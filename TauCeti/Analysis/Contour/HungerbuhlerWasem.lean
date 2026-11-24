@@ -5,17 +5,12 @@ Authors: Chris Birkbeck
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Meromorphic.Basic
 public import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.On
-public import TauCeti.Analysis.Contour.MeromorphicLaurent
 public import TauCeti.Analysis.Contour.PolarPart.Decomposition
 public import TauCeti.Analysis.Contour.PwC1ImmersionOn
 public import TauCeti.Analysis.Contour.RegularityConditions
-public import TauCeti.Analysis.Contour.Residue.Basic
-public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
+import TauCeti.Analysis.Calculus.FDeriv.FiniteExceptions
 import TauCeti.Analysis.Contour.ConditionDischarge
 import TauCeti.Analysis.Contour.InvSubCPVExistence
 import TauCeti.Analysis.Contour.Residue.Assembly
@@ -23,37 +18,47 @@ import TauCeti.Analysis.Contour.Winding.Number.Reverse
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finset.Basic
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.FlatnessOne
+import TauCeti.Analysis.Complex.Laurent.Expansion
+import TauCeti.Analysis.Contour.Residue.Cycle
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # The Hungerbühler–Wasem generalized residue theorem
 
-HW Thm 3.3: for `f` holomorphic on `U ∖ S` and meromorphic at each point of the finite `S` lying
-in `U`, and a **null-homologous, closed** piecewise-`C¹` **immersion** `γ` in `U` rooted off the
-poles, under the regularity conditions (A′) and (B), the set-level Cauchy principal value of `f`
-along `γ` exists and equals `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f` — with the generalized
-(non-integer) winding numbers as weights, valid when singularities lie **on** the curve; a point
-of `S` outside `U` has winding number `0` and contributes nothing. A singularity `s` on `γ` with
-`n_s(γ) = ½` contributes the summand `πi · Res_s f` to that sum. In the valence formula `f` is the
-logarithmic derivative of a modular form, with simple poles at the zeros of the form, and a zero at
-the smooth boundary point `i` of the modular fundamental domain contributes such a summand. The
-single-singularity case `S = {s}` with `n_s(γ) = ½` is `hasCauchyPV_half_residue`: there `s` is
-the only singularity of `f` in `U`, and the principal value is `πi · Res_s f`.
+HW Thm 3.3: for `f` holomorphic on `U ∖ S`, for a finite `S`, and a **null-homologous, closed**
+piecewise-`C¹` **immersion** `γ` in `U` rooted off `S`, along which `f` is meromorphic at the
+points of `S` it meets, under the regularity conditions (A′) and (B), the set-level Cauchy
+principal value of `f` along `γ` exists and equals `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f` — with the
+generalized (non-integer) winding numbers as weights, valid when singularities lie **on** the
+curve. The points of `S` in `U` off the curve may be isolated singularities of any kind, and a
+point of `S` outside `U` has winding number `0` and contributes nothing. A singularity `s` on `γ`
+with `n_s(γ) = ½` contributes the summand `πi · Res_s f` to that sum. In the valence formula `f`
+is the logarithmic derivative of a modular form, with simple poles at the zeros of the form, and a
+zero at the smooth boundary point `i` of the modular fundamental domain contributes such a
+summand. The single-singularity case `S = {s}` with `n_s(γ) = ½` is `hasCauchyPV_half_residue`:
+there `s` is the only singularity of `f` in `U`, and the principal value is `πi · Res_s f`.
 
-The proof instantiates the canonical polar decomposition, discharges the conditions into the
-per-pole hypotheses, and assembles the residue sum; a reversed parametrization (`b ≤ a`) reduces to
-the oriented case through the orientation lemmas, every ingredient being endpoint-swap invariant.
-That assembly is kept separate from the null-homology hypothesis, which enters only at the last step
-to kill the analytic remainder — so the splitting it factors through is available to callers that
-must add several curves up before any of them bounds.
+The proof first splits off the singular parts of `f` at the points of `S` in `U` off the curve
+(`DifferentiableOn.exists_sum_singularParts`): holomorphic on the curve, they integrate to their
+winding-weighted residues by the classical residue theorem, and what remains is meromorphic at
+every point of `S` in `U`. For that remainder the proof instantiates the canonical polar
+decomposition, discharges the conditions into the per-pole hypotheses, and assembles the residue
+sum; a reversed parametrization (`b ≤ a`) reduces to the oriented case through the orientation
+lemmas, every ingredient being endpoint-swap invariant. That assembly is kept separate from the
+null-homology hypothesis, which enters only at the last step to kill the analytic remainder — so
+the splitting it factors through is available to callers that must add several curves up before
+any of them bounds.
 
 ## Main results
 
 * `Contour.PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_conditions` —
   the null-homology-free splitting of the principal value into the analytic remainder's contour
   integral and the winding-weighted residue sum, in either parametrization orientation.
+* `DifferentiableOn.exists_sum_singularParts` — the singular parts of a function at finitely many
+  isolated singularities split off, leaving a removable singularity at each and the other residues
+  intact.
 * `Contour.hungerbuhlerWasem_residueTheorem` — HW Thm 3.3.
 * `Contour.hasCauchyPV_half_residue` — the single-singularity (`S = {s}`), winding-`½` on-cycle
   case.
@@ -144,15 +149,9 @@ theorem PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_
     have h := h_core.symm
     rwa [h_val, neg_neg] at h
 
-/-- **The Hungerbühler–Wasem generalized residue theorem** (HW Thm 3.3): for `f` holomorphic
-on `U ∖ S` and meromorphic at each point of the finite `S` lying in `U`, and a null-homologous
-closed piecewise-`C¹` immersion `γ` in `U` rooted off the poles, under conditions (A′) and (B)
-the set-level Cauchy principal value of `f` along `γ` is
-`2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`, with the generalized (non-integer) winding numbers as
-weights — valid when singularities of `f` lie **on** the curve. A point of `S` outside `U` has
-winding number `0` by null-homology, so neither `S ⊆ U` nor meromorphy of `f` at such a point is
-assumed. -/
-theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
+/-- The Hungerbühler–Wasem theorem for `f` meromorphic at every point of `S` in `U`. -/
+private theorem hungerbuhlerWasem_residueTheorem_of_meromorphicAt {f : ℂ → ℂ} {U : Set ℂ}
+    (hU : IsOpen U)
     (S : Finset ℂ) (γ : ℝ → ℂ) (a b : ℝ) (hγ_imm : IsPwC1ImmersionOn γ a b)
     (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
     (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U) (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
@@ -161,6 +160,8 @@ theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : I
     HasCauchyPV γ a b f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) := by
   classical
+  -- The polar-part decomposition of `f` splits the residue sum off the principal value, and the
+  -- analytic remainder integrates to `0` by the homology Cauchy theorem.
   -- Restrict to the singularities inside `U`; the others have winding number `0`.
   have hsub : S.filter (· ∈ U) ⊆ S := Finset.filter_subset _ _
   have hf' : DifferentiableOn ℂ f (U \ ((S.filter (· ∈ U) : Finset ℂ) : Set ℂ)) := by
@@ -178,6 +179,135 @@ theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : I
   rwa [PolarPartDecomposition.intervalIntegral_deriv_smul_analyticRemainder_eq_zero
     (PolarPartDecomposition.ofMeromorphic hf' hmero') hU
     hγ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval hγU hclosed hnull, zero_add, hsum] at h
+
+/-- **Splitting off the singular parts at finitely many isolated singularities.** Let `f` be
+differentiable on `U ∖ S`, for `U` open and `S` finite, and let `T` be a finite subset of `U`.
+Then there are functions `q s`, for `s ∈ T`, each analytic off `s` and tending to `0` at infinity
+(the singular part of the Laurent expansion of `f` at `s`), such that `f - ∑_{s ∈ T} q s` is
+differentiable on `U ∖ (S ∪ T)` and has a removable singularity at each point of `T`, and the
+residue of `f` at each point of `U` is that of `f - ∑_{s ∈ T} q s` plus, at a point `s ∈ T`, that
+of `q s`. -/
+theorem _root_.DifferentiableOn.exists_sum_singularParts {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {U : Set ℂ} {S T : Finset ℂ}
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (hU : IsOpen U) (hT : ∀ s ∈ T, s ∈ U) :
+    ∃ q : ℂ → ℂ → E,
+      (∀ s ∈ T, AnalyticOnNhd ℂ (q s) {s}ᶜ ∧ Tendsto (q s) (cocompact ℂ) (𝓝 0)) ∧
+      DifferentiableOn ℂ (fun z ↦ f z - ∑ s ∈ T, q s z) (U \ ((S : Set ℂ) ∪ T)) ∧
+      (∀ s ∈ T, ∃ g : ℂ → E, AnalyticAt ℂ g s ∧
+        (fun z ↦ f z - ∑ s' ∈ T, q s' z) =ᶠ[𝓝[≠] s] g) ∧
+      ∀ s ∈ U, residue f s =
+        residue (fun z ↦ f z - ∑ s' ∈ T, q s' z) s + if s ∈ T then residue (q s) s else 0 := by
+  classical
+  choose! q hq hq_lim g hg hfq using fun s (hs : s ∈ T) ↦
+    exists_analyticOnNhd_compl_singleton_tendsto_cocompact_sub_analyticAt
+      (hf.eventually_differentiableAt_nhdsNE_of_finite hU S.finite_toSet (hT s hs))
+  -- Near a point `s ∈ T`, `f` minus the singular parts is analytic.
+  have hrem : ∀ s ∈ T, (fun z ↦ f z - ∑ s' ∈ T, q s' z) =ᶠ[𝓝[≠] s]
+      fun z ↦ g s z - ∑ s' ∈ T.erase s, q s' z := fun s hs ↦ by
+    filter_upwards [hfq s hs] with z hz
+    rw [← Finset.add_sum_erase T _ hs, ← hz]
+    abel
+  have hremA : ∀ s ∈ T, AnalyticAt ℂ (fun z ↦ g s z - ∑ s' ∈ T.erase s, q s' z) s :=
+    fun s hs ↦ (hg s hs).sub (Finset.analyticAt_fun_sum _ fun s' hs' ↦
+      hq s' (Finset.mem_of_mem_erase hs') s (Finset.ne_of_mem_erase hs').symm)
+  have hQ : ∀ z ∉ (T : Set ℂ), AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) z := fun z hz ↦
+    Finset.analyticAt_fun_sum _ fun s hs ↦ hq s hs z fun h ↦ hz (by
+      rw [mem_singleton_iff.1 h]
+      exact hs)
+  refine ⟨q, fun s hs ↦ ⟨hq s hs, hq_lim s hs⟩, (hf.mono (sdiff_subset_sdiff_right
+    subset_union_left)).sub fun z hz ↦ (hQ z fun h ↦ hz.2 (Or.inr h)).differentiableAt
+      |>.differentiableWithinAt,
+    fun s hs ↦ ⟨_, hremA s hs, hrem s hs⟩, fun s hsU ↦ ?_⟩
+  have hfs := hf.eventually_differentiableAt_nhdsNE_of_finite hU S.finite_toSet hsU
+  by_cases hsT : s ∈ T
+  · have hqs : ∀ᶠ z in 𝓝[≠] s, DifferentiableAt ℂ (q s) z :=
+      eventually_mem_nhdsWithin.mono fun z hz ↦ (hq s hsT z hz).differentiableAt
+    have h2 : residue (f - q s) s = 0 := by
+      rw [residue_congr_nhdsNE (f := f - q s) (hfq s hsT),
+        residue_eq_zero_of_analyticAt (hg s hsT)]
+    rw [residue_sub hfs hqs, sub_eq_zero] at h2
+    rw [residue_congr_nhdsNE (hrem s hsT), residue_eq_zero_of_analyticAt (hremA s hsT),
+      ite_eq_left hsT, h2, zero_add]
+  · have h3 := residue_sub (g := fun z ↦ ∑ s' ∈ T, q s' z) hfs
+      (((hQ s hsT).eventually_analyticAt.filter_mono nhdsWithin_le_nhds).mono
+        fun _ h ↦ h.differentiableAt)
+    rw [residue_eq_zero_of_analyticAt (hQ s hsT), sub_zero] at h3
+    rw [ite_eq_right hsT, add_zero]
+    exact h3.symm
+
+/-- A function holomorphic off a point `s` that the closed curve avoids, such as the singular part
+of a Laurent expansion at `s`, has principal value `2πi · n_s(γ) · Res_s q` along the curve. -/
+private theorem hasCauchyPV_of_analyticOnNhd_compl_singleton {γ : ℝ → ℂ} {a b : ℝ} {q : ℂ → ℂ}
+    {s : ℂ} (hγ : AbsolutelyContinuousOnInterval γ a b) (hclosed : γ a = γ b)
+    (hs : s ∉ γ '' uIcc a b) (hq : AnalyticOnNhd ℂ q {s}ᶜ) :
+    HasCauchyPV γ a b q
+      (2 * (Real.pi : ℂ) * Complex.I * (windingNumber γ a b s * residue q s)) := by
+  -- The principal value is the contour integral, which the residue theorem for `s` evaluates.
+  have hne : ∀ t ∈ uIcc a b, γ t ≠ s := fun t ht h ↦ hs ⟨t, ht, h⟩
+  have hint : IntervalIntegrable (fun t ↦ q (γ t) * deriv γ t) MeasureTheory.volume a b :=
+    hγ.intervalIntegrable_deriv_of_finiteDimensional.continuousOn_mul
+      (ContinuousOn.comp (g := q) (fun z hz ↦ (hq z hz).continuousAt.continuousWithinAt)
+        hγ.continuousOn fun t ht ↦ hne t ht)
+  have hres := classicalResidueTheorem_nullHomologous (S := {s}) (f := q) isOpen_univ
+    (fun z hz ↦ (hq z (by simpa using hz.2)).differentiableAt.differentiableWithinAt) hγ
+    (fun _ _ ↦ mem_univ _) hclosed (fun t ht h ↦ hne t ht (by simpa using h))
+    (isNullHomologous_iff.mpr fun z hz ↦ absurd (mem_univ z) hz)
+  rw [Finset.sum_singleton, smul_eq_mul, smul_eq_mul] at hres
+  convert HasCauchyPV.of_integrable hint using 1
+  rw [← hres]
+  exact intervalIntegral.integral_congr fun t _ ↦ by rw [smul_eq_mul, mul_comm]
+
+/-- **The Hungerbühler–Wasem generalized residue theorem** (HW Thm 3.3): for `f` holomorphic
+on `U ∖ S`, and a null-homologous closed piecewise-`C¹` immersion `γ` in `U` rooted off `S` along
+which `f` is meromorphic at the points of `S` it meets, under conditions (A′) and (B) the set-level
+Cauchy principal value of `f` along `γ` is `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`, with the generalized
+(non-integer) winding numbers as weights — valid when singularities of `f` lie **on** the curve.
+The points of `S` in `U` off the curve may be isolated singularities of any kind, and a point of `S`
+outside `U` has winding number `0` by null-homology, so nothing is assumed of `f` there. -/
+theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
+    (S : Finset ℂ) (γ : ℝ → ℂ) (a b : ℝ) (hγ_imm : IsPwC1ImmersionOn γ a b)
+    (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
+    (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U) (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
+    (hmero : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b → MeromorphicAt f s)
+    (hnull : IsNullHomologous γ a b U)
+    (hA : ConditionAprime γ a b f S) (hB : ConditionB γ a b f) :
+    HasCauchyPV γ a b f
+      (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) := by
+  classical
+  have hγ := hγ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval
+  -- Split off the singular parts of `f` at the points of `S` in `U` off the curve.
+  set T := S.filter fun s ↦ s ∈ U ∧ s ∉ γ '' uIcc a b
+  have hTS : ∀ s ∈ T, s ∈ S ∧ s ∈ U ∧ s ∉ γ '' uIcc a b := fun s hs ↦ by
+    simpa [T] using hs
+  obtain ⟨q, hq, hFd, hFm, hres⟩ := hf.exists_sum_singularParts hU fun s hs ↦ (hTS s hs).2.1
+  rw [union_eq_left.2 fun s hs ↦ Finset.mem_coe.2 (hTS s hs).1] at hFd
+  have hQ : ∀ t ∈ uIcc a b, AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) (γ t) := fun t ht ↦
+    Finset.analyticAt_fun_sum _ fun s hs ↦ (hq s hs).1 _ fun h ↦ (hTS s hs).2.2 ⟨t, ht, h⟩
+  -- The theorem for meromorphic integrands applies to `f` minus those singular parts.
+  have hF := hungerbuhlerWasem_residueTheorem_of_meromorphicAt hU S γ a b hγ_imm hclosed hγa hγU
+    hFd (fun s hs hsU ↦ by
+      by_cases hsT : s ∈ T
+      · obtain ⟨g, hg, hfg⟩ := hFm s hsT
+        exact hg.meromorphicAt.congr hfg.symm
+      · obtain ⟨t, ht, rfl⟩ : s ∈ γ '' uIcc a b := by
+          by_contra hcon
+          exact hsT (Finset.mem_filter.2 ⟨hs, hsU, hcon⟩)
+        exact (hmero _ hs ⟨t, ht, rfl⟩).sub (hQ t ht).meromorphicAt)
+    hnull (hA.sub_analyticAt hQ) (hB.sub_analyticAt hQ)
+  -- Each singular part integrates along `γ` to its winding-weighted residue.
+  have hsing := HasCauchyPV.sum fun s (hs : s ∈ T) ↦
+    hasCauchyPV_of_analyticOnNhd_compl_singleton hγ hclosed (hTS s hs).2.2 (hq s hs).1
+  convert hF.add hsing using 1
+  · funext z
+    ring
+  · rw [← Finset.mul_sum, ← mul_add, Finset.sum_filter, ← Finset.sum_add_distrib]
+    refine congrArg _ (Finset.sum_congr rfl fun s hs ↦ ?_)
+    by_cases hsU : s ∈ U
+    · rw [hres s hsU, mul_add, apply_ite (windingNumber γ a b s * ·), mul_zero]
+      congr 1
+      exact if_congr (by simp [T, hs]) rfl rfl
+    · rw [isNullHomologous_iff.mp hnull s hsU]
+      simp
 
 /-- **Half-residue: the winding-`½` on-cycle case of HW Thm 3.3** — the `S = {s}`
 specialisation: when the generalized winding number of the closed, null-homologous immersion
@@ -206,8 +336,8 @@ theorem hasCauchyPV_half_residue {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
 
 /-! ### The simple-pole form
 
-When every pole on the curve is simple, conditions (A′) and (B) hold automatically:
-first-order flatness is every immersion's geometry, and the sector condition
+When every prescribed singularity on the curve is at worst a simple pole, conditions (A′) and (B)
+hold automatically — first-order flatness is every immersion's geometry, and the sector condition
 only constrains poles of order `> 1`. This is HW's own base regime (Thm 3.3's unconditional
 case, "`C` only contains singularities of `f` which are poles of order `1`"), and the form
 the argument principle and the valence formula need: a logarithmic derivative has only
@@ -267,16 +397,18 @@ theorem conditionB_of_simple_poles {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ → �
       (by rw [← Set.Icc_min_max]; exact Set.left_mem_Icc.mpr min_le_max)))⟩
 
 /-- **The generalized residue theorem for simple poles** — HW Thm 3.3's unconditional regime:
-when every prescribed singularity on the curve is at worst a simple pole
-(`meromorphicOrderAt f s ≥ -1`), conditions (A′) and (B) hold automatically, and the
-principal value is the winding-weighted residue sum with no regularity hypotheses beyond the
-immersion. A pole off the curve can have any order and contributes its winding-weighted residue.
-A point of `S` outside `U` has winding number `0` by null-homology and contributes nothing. -/
+when every prescribed singularity on the curve is at worst a simple pole of `f`
+(`meromorphicOrderAt f s ≥ -1`), conditions (A′) and (B) hold automatically, and the principal
+value is the winding-weighted residue sum with no regularity hypotheses beyond the immersion. The
+points of `S` in `U` off the curve may be isolated singularities of any kind, and a point of `S`
+outside `U` has winding number `0` by null-homology and contributes nothing. The form the
+argument principle and the valence formula need. -/
 theorem hungerbuhlerWasem_residueTheorem_of_simple_poles {f : ℂ → ℂ} {U : Set ℂ}
     (hU : IsOpen U) (S : Finset ℂ) (γ : ℝ → ℂ) (a b : ℝ) (hγ_imm : IsPwC1ImmersionOn γ a b)
     (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
     (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U) (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
-    (hmero : ∀ s ∈ S, s ∈ U → MeromorphicAt f s) (hnull : IsNullHomologous γ a b U)
+    (hmero : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b → MeromorphicAt f s)
+    (hnull : IsNullHomologous γ a b U)
     (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
       ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     HasCauchyPV γ a b f
