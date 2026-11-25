@@ -44,6 +44,10 @@ is equivalent to generation of the coordinate ring by matrix coefficients and th
   of the coordinate morphism for any basis.
 * `TauCeti.Comodule.isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top`: the
   matrix-coefficient criterion for faithfulness.
+* `TauCeti.Comodule.IsFaithful.of_surjective`: a finite free comodule surjecting onto a
+  faithful comodule is faithful.
+* `TauCeti.Comodule.IsFaithful.prod_left`, `TauCeti.Comodule.IsFaithful.prod_right`: a direct
+  sum with a faithful summand is faithful when the other summand is finite free.
 * `TauCeti.Comodule.isFaithful_corestrict_of_surjective`: corestriction along a surjective
   bialgebra morphism preserves faithfulness.
 * `TauCeti.Comodule.pointsAction_injective_of_isFaithful`: a faithful comodule separates
@@ -324,6 +328,55 @@ theorem isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top
           (HopfAlgebra.antipodeAlgHom k H) = ⊤ := by
   rw [isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom (b := b),
     isClosedImmersion_coordinateGroupSchemeHom_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top]
+
+section Surjective
+
+variable {M N : Type u}
+  [AddCommMonoid M] [Module k M] [Comodule k H M]
+  [AddCommMonoid N] [Module k N] [Comodule k H N]
+
+/-- A finite free comodule surjecting onto a faithful comodule is faithful. -/
+theorem IsFaithful.of_surjective [Module.Free k M] [Module.Finite k M]
+    (hN : IsFaithful (k := k) (H := H) (V := N))
+    (f : Hom k H M N) (hf : Function.Surjective f) :
+    IsFaithful (k := k) (H := H) (V := M) := by
+  obtain ⟨_, b, -⟩ := isFaithful_def.mp hN
+  apply (isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top
+    ((Module.Free.chooseBasis k M).reindex (Fintype.equivFin _))).mpr
+  apply top_unique
+  rw [← (isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top b).mp hN]
+  have hle := matrixCoefficientSubalgebra_le_of_surjective f hf
+  exact sup_le_sup hle (Subalgebra.map_mono hle)
+
+end Surjective
+
+section Product
+
+variable {M : Type u} [AddCommMonoid M] [Module k M] [Comodule k H M]
+
+attribute [local instance] Prod
+
+/-- A direct sum with a faithful first summand is faithful when the second summand is
+finite free over `k`. -/
+theorem IsFaithful.prod_left [Module.Free k V] [Module.Finite k V]
+    (hM : IsFaithful (k := k) (H := H) (V := M)) :
+    IsFaithful (k := k) (H := H) (V := M × V) := by
+  obtain ⟨_, b, -⟩ := isFaithful_def.mp hM
+  let : Module.Free k M := Module.Free.of_basis b
+  let : Module.Finite k M := Module.Finite.of_basis b
+  exact hM.of_surjective prodFst (fun m ↦ ⟨(m, 0), rfl⟩)
+
+/-- A direct sum with a faithful second summand is faithful when the first summand is
+finite free over `k`. -/
+theorem IsFaithful.prod_right [Module.Free k M] [Module.Finite k M]
+    (hV : IsFaithful (k := k) (H := H) (V := V)) :
+    IsFaithful (k := k) (H := H) (V := M × V) := by
+  obtain ⟨_, b, -⟩ := isFaithful_def.mp hV
+  let : Module.Free k V := Module.Free.of_basis b
+  let : Module.Finite k V := Module.Finite.of_basis b
+  exact hV.of_surjective prodSnd (fun v ↦ ⟨(0, v), rfl⟩)
+
+end Product
 
 /-- A faithful comodule separates algebra-valued points. -/
 theorem pointsAction_injective_of_isFaithful
