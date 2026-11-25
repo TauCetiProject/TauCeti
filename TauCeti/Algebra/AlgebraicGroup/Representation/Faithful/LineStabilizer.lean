@@ -57,7 +57,11 @@ theorem exists_isFaithful_line_stabilizer {k H : Type u} [Field k]
   refine ⟨M, ((m : ⋀[k]^n U), 0),
     Module.isUnimodular_of_apply_eq_one (f := f.comp (LinearMap.fst k _ V)) hf,
     hV.prod_right, ?_⟩
-  exact (Submodule.stabilizerHopfIdeal_span_singleton_prod_zero (H := H)
-    (V := V) m).trans hLI
+  change (k ∙ (m, (0 : V))).stabilizerHopfIdeal H = I
+  have hspan : k ∙ (m, (0 : V)) = (k ∙ m).prod (⊥ : Submodule k V) := by
+    simpa only [Submodule.map_span, Set.image_singleton, LinearMap.inl_apply] using
+      (Submodule.map_inl (k ∙ m) (M₂ := V))
+  rw [hspan, Submodule.stabilizerHopfIdeal_prod_bot]
+  exact hLI
 
 end TauCeti.HopfIdeal
