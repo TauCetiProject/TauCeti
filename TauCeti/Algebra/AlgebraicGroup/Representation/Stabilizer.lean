@@ -47,8 +47,6 @@ applies to nonreduced subgroup schemes over any field.
 * `Submodule.stabilizerHopfIdeal`: the Hopf ideal of the stabilizer of `W`.
 * `Submodule.stabilizerHopfIdeal_le_ker_iff`: its points are the points carrying `A ⊗ W` onto
   itself.
-* `Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint`: its points over
-  any commutative value algebra preserve the scalar extension of `W`.
 * `Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`: its rational points are the
   rational points carrying `W` onto itself.
 * `Submodule.stabilizerHopfIdeal_le_iff`: its universal property among Hopf ideals.
@@ -287,8 +285,8 @@ theorem mem_lieSubalgebra_stabilizerHopfIdeal_iff (W : Submodule k M)
     · exact hzero ψ w h
     · rw [Derivation.apply_antipode, hzero ψ w h, neg_zero]
 
-/-- An algebra-valued point lies in the stabilizer of `W` exactly when its action carries the
-scalar extension of `W` onto itself. -/
+/-- An algebra-valued point of `G = Spec H` lies in the stabilizer of `W` as a subgroup of
+`G(A)` exactly when its action carries the scalar extension of `W` onto itself. -/
 theorem stabilizerHopfIdeal_le_ker_iff (W : Submodule k M) {A : Type*} [CommRing A]
     [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
     (W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker g.ofConv ↔
@@ -322,17 +320,6 @@ theorem stabilizerHopfIdeal_le_ker_iff (W : Submodule k M) {A : Type*} [CommRing
     · rw [SetLike.mem_coe, RingHom.mem_ker, ← hinv]
       exact (mapsTo_endOfPoint_baseChange_iff W (g⁻¹).ofConv).mp hginv ψ w w.property
 
-/-- An algebra-valued point lies in the stabilizer of `W` as a subgroup of `H(A)` exactly when its
-action carries `A ⊗ W` onto itself. -/
-theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint (W : Submodule k M)
-    {A : Type*} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
-        (W.stabilizerHopfIdeal H) (CommAlgCat.of k A) ↔
-      (W.baseChange A).map (Comodule.endOfPoint M g.ofConv) = W.baseChange A := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simpa only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker] using
-    W.stabilizerHopfIdeal_le_ker_iff g
-
 /-- A rational point lies in the stabilizer of `W` exactly when its action carries `W` onto
 itself. -/
 theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
@@ -354,8 +341,12 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
     simp only [e, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.lid_symm_apply]
     rw [Comodule.endOfPoint_tmul, one_smul,
       Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-  rw [W.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint g,
-    hbc, ← map_comp, hcomp, map_comp]
+  have hmem : g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+      (W.stabilizerHopfIdeal H) (CommAlgCat.of k k) ↔
+      (W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker g.ofConv := by
+    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+    simp only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+  rw [hmem, W.stabilizerHopfIdeal_le_ker_iff g, hbc, ← map_comp, hcomp, map_comp]
   exact (map_injective_of_injective (TensorProduct.lid k M).symm.injective).eq_iff
 
 end Hopf

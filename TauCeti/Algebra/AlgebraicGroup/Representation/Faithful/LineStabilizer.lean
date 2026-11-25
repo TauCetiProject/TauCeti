@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
 
 /-!
 # Faithful Chevalley line representations
@@ -18,6 +18,9 @@ its generator as `(m, 0)`. This preserves the line stabilizer and makes the repr
 
 Equality of Hopf ideals is recovered from points over all commutative value algebras, retaining
 the subgroup's infinitesimal structure. Neither algebraic closedness nor reducedness is needed.
+
+Faithfulness also realizes stabilizers of complete flags as closed subgroups of upper triangular
+groups. Their solvability supplies the solvability argument in the proof of completeness of `G/B`.
 
 ## References
 

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.LinearAlgebra.Unimodular
 
@@ -20,7 +20,7 @@ rings; checking only field-valued points would lose the infinitesimal fiber rela
 
 The construction uses
 `HopfIdeal.exists_finite_subcomodule_exteriorPower_unimodular_line_stabilizer`
-from `ExteriorStabilizer.Character`,
+from `ExteriorStabilizer.Basic`,
 `Comodule.pointsAction`, and scalar-extended dual evaluation. It supplies the algebraic
 fiber relation used to compare a projective orbit with a homogeneous quotient.
 
@@ -129,6 +129,8 @@ theorem exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient
   refine ⟨V, n, hV, m, huni, fun A g h ↦ ?_⟩
   exact I.coset_eq_iff_exists_units_matrixCoefficient (m : ⋀[k]^n V) huni A
     (fun a ↦ by
-      rw [← hstab, Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint]) g h
+      rw [← hstab, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+      simpa only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker] using
+        (k ∙ m).stabilizerHopfIdeal_le_ker_iff a) g h
 
 end TauCeti.HopfIdeal
