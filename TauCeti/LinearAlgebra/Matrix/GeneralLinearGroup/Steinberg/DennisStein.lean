@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
+public import TauCeti.Algebra.Ring.Commute
 
 /-!
 # Dennis–Stein symbols in the Steinberg group
@@ -179,10 +180,9 @@ private theorem one_add_single_dennisStein {i j : ι} (hij : i ≠ j) {r s : R}
   set v : R := ((u⁻¹ : Rˣ) : R)
   have hvu : v * u = 1 := u.inv_mul
   have huv : (u : R) * v = 1 := u.mul_inv
-  have hsv : Commute s v := by
-    refine Commute.units_inv_right (Commute.symm ?_)
+  have hsv : Commute s v := Commute.units_inv_right (by
     rw [hu]
-    exact (Commute.one_left s).sub_left (hrs.mul_left (Commute.refl s))
+    exact hrs.symm.one_sub_mul_right (Commute.refl s))
   -- the coefficients of `E_{ji}` and `E_{ij}` vanish
   have h₁ : -(s * v) + s + -(s * v) * -r * s = 0 := by
     have e : s * v - s * v * (r * s) = s := by
@@ -281,7 +281,7 @@ theorem dennisStein_eq_commutatorElement_h_h {i j k : ι} (hij : i ≠ j) (hik :
     simp only [_root_.mul_inv_rev, inv_inv, neg_mul, mul_neg, neg_neg, mul_inv_cancel_left]] at key
   have hru : r * u = u * r := Units.ext (by
     rw [Units.val_mul, Units.val_mul, hu.unit_spec]
-    exact ((Commute.one_right _).sub_right ((Commute.refl _).mul_right hrs)).eq)
+    exact ((Commute.refl _).one_sub_mul_right hrs).eq)
   rw [mul_inv_eq_iff_eq_mul.mp key, w_mul_w, neg_neg, ← commutatorElement_inv,
     commutatorElement_h_h hij hik hjk, hru]
   group
@@ -387,9 +387,8 @@ theorem dennisSteinSymbol_zero_right (r : R) (hrs : Commute r 0) (hu : IsUnit (1
 unit, then `⟨r, s⟩ = {r, 1 - r s}`. -/
 theorem dennisSteinSymbol_eq_steinbergSymbol (r : Rˣ) {s : R} (hrs : Commute (r : R) s)
     (hu : IsUnit (1 - r * s)) :
-    dennisSteinSymbol (r : R) s hrs hu = steinbergSymbol r hu.unit (Commute.units_val_iff.mp (by
-      rw [hu.unit_spec]
-      exact (Commute.one_right _).sub_right ((Commute.refl _).mul_right hrs))) := by
+    dennisSteinSymbol (r : R) s hrs hu = steinbergSymbol r hu.unit (Commute.units_val_iff.mp
+      (hu.unit_spec.symm ▸ (Commute.refl (r : R)).one_sub_mul_right hrs)) := by
   refine Subtype.ext ?_
   rw [coe_dennisSteinSymbol hrs hu (by decide : (0 : ℕ) ≠ 2),
     dennisStein_eq_commutatorElement_h_h _ (by decide : (0 : ℕ) ≠ 1) (by decide) r hrs hu]
