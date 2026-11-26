@@ -311,7 +311,8 @@ theorem ofIdealClassEquiv_symm_ofIdealClass (c : Additive (ClassGroup A)) :
     (ofIdealClassEquiv A K).symm (ofIdealClass A K c) = c := by
   rw [← ofIdealClassEquiv_apply, AddEquiv.symm_apply_apply]
 
-/-- The ideal class corresponding to the reduced class of a nonzero integral ideal is its class. -/
+/-- The ideal class corresponding to the reduced class of a nonzero integral ideal is its
+class. -/
 @[simp]
 theorem ofIdealClassEquiv_symm_classOf_ideal (I : (Ideal A)⁰)
     (h : classOf A (I : Ideal A) 1 ∈ classGroup A K A) :
