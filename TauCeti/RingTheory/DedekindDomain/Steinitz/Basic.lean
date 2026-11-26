@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Ideal
 public import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
 import TauCeti.LinearAlgebra.Dimension.Pi
+import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 import TauCeti.RingTheory.FractionalIdeal.Projective
 
 /-!
