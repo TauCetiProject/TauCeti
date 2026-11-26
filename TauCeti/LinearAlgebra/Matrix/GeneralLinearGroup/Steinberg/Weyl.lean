@@ -383,21 +383,12 @@ theorem coe_toGL_w {i j : ι} (hij : i ≠ j) (u : Rˣ) :
     hij.symm, ← Matrix.single_neg]
   abel
 
-/-- The image of `h_{ij}(u)` in `GL ι R` is the diagonal matrix with `u` at `i`, `u⁻¹` at `j` and
-`1` elsewhere. -/
-@[simp]
-theorem toGL_h {i j : ι} (hij : i ≠ j) (u : Rˣ) :
-    toGL (h hij u) = diagGL (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) := by
-  apply Units.ext
-  have hprod : (toGL (h hij u) : Matrix ι ι R) = 1 - Matrix.single i i 1 - Matrix.single j j 1 +
-      Matrix.single i i (u : R) + Matrix.single j j ((u⁻¹ : Rˣ) : R) := by
-    rw [h_def, map_mul, Units.val_mul, coe_toGL_w, coe_toGL_w]
-    simp only [sub_eq_add_neg, Matrix.single_neg]
-    simp [mul_add, add_mul, Matrix.single_mul_single_same, Matrix.single_mul_single_of_ne, hij,
-      hij.symm]
-    simp only [← Matrix.single_neg]
-    abel
-  rw [hprod, diagGL_coe]
+/-- The diagonal matrix with `u` at `i`, `u⁻¹` at `j` and `1` elsewhere is
+`1 + (u - 1) E_{ii} + (u⁻¹ - 1) E_{jj}`, for `i ≠ j`. -/
+theorem coe_diagGL_mulSingle_mul_mulSingle_inv {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    (diagGL (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) : Matrix ι ι R) =
+      1 + Matrix.single i i ((u : R) - 1) + Matrix.single j j (((u⁻¹ : Rˣ) : R) - 1) := by
+  rw [diagGL_coe]
   ext p q
   rw [Matrix.diagonal_apply]
   by_cases hpq : p = q
@@ -412,6 +403,24 @@ theorem toGL_h {i j : ι} (hij : i ≠ j) (u : Rˣ) :
   · have hi : ¬(i = p ∧ i = q) := fun h ↦ hpq (h.1.symm.trans h.2)
     have hj : ¬(j = p ∧ j = q) := fun h ↦ hpq (h.1.symm.trans h.2)
     simp [hpq, hi, hj]
+
+/-- The image of `h_{ij}(u)` in `GL ι R` is the diagonal matrix with `u` at `i`, `u⁻¹` at `j` and
+`1` elsewhere. -/
+@[simp]
+theorem toGL_h {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    toGL (h hij u) = diagGL (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) := by
+  apply Units.ext
+  have hprod : (toGL (h hij u) : Matrix ι ι R) = 1 - Matrix.single i i 1 - Matrix.single j j 1 +
+      Matrix.single i i (u : R) + Matrix.single j j ((u⁻¹ : Rˣ) : R) := by
+    rw [h_def, map_mul, Units.val_mul, coe_toGL_w, coe_toGL_w]
+    simp only [sub_eq_add_neg, Matrix.single_neg]
+    simp [mul_add, add_mul, Matrix.single_mul_single_same, Matrix.single_mul_single_of_ne, hij,
+      hij.symm]
+    simp only [← Matrix.single_neg]
+    abel
+  rw [hprod, coe_diagGL_mulSingle_mul_mulSingle_inv hij]
+  simp only [sub_eq_add_neg, Matrix.single_add, Matrix.single_neg]
+  abel
 
 end FiniteIndex
 

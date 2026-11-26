@@ -202,8 +202,8 @@ private theorem one_add_single_dennisStein {i j : ι} (hij : i ≠ j) {r s : R}
     calc -(s * v) * -r = v * (r * s) := by rw [neg_mul_neg, hsv.eq, mul_assoc, ← hrs.eq]
       _ = v - 1 := by rw [← hvu, hu, mul_sub, mul_one, sub_sub_cancel]
   have h₄ : -r * s = u - 1 := by rw [hu, sub_sub_cancel_left, neg_mul]
-  rw [expand, h₁, h₂, h₃, h₄, zero_mul, add_zero, single_zero,
-    single_zero, add_zero, add_zero]
+  rw [expand, h₁, h₂, h₃, h₄]
+  simp
 
 /-- The four elementary factors `x_{ji}(-s u⁻¹) x_{ij}(-r) x_{ji}(s) x_{ij}(u⁻¹ r)` of the
 Dennis–Stein word map to the diagonal matrix `diag(u, u⁻¹)` at `(i, j)`, where `u = 1 - r s`. -/
@@ -211,26 +211,9 @@ theorem toGL_dennisStein_mul_h {i j : ι} (hij : i ≠ j) {r s : R} (hrs : Commu
     (hu : IsUnit (1 - r * s)) :
     toGL (dennisStein hij r s hu * h hij hu.unit) =
       diagGL (Pi.mulSingle i hu.unit * Pi.mulSingle j hu.unit⁻¹) := by
-  -- `diag(u, u⁻¹)` at `(i, j)` is `1 + (u - 1) E_{ii} + (u⁻¹ - 1) E_{jj}`
-  have hdiag (u : Rˣ) : (diagGL (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) : Matrix ι ι R) =
-      1 + single i i ((u : R) - 1) + single j j (((u⁻¹ : Rˣ) : R) - 1) := by
-    rw [diagGL_coe]
-    ext p q
-    by_cases hpq : p = q
-    · subst hpq
-      by_cases hpi : p = i
-      · subst hpi
-        simp [hij, hij.symm]
-      · by_cases hpj : p = j
-        · subst hpj
-          simp [hij, hpi]
-        · simp [hpi, hpj, Ne.symm hpi, Ne.symm hpj]
-    · have hi : ¬(i = p ∧ i = q) := fun h ↦ hpq (h.1.symm.trans h.2)
-      have hj : ¬(j = p ∧ j = q) := fun h ↦ hpq (h.1.symm.trans h.2)
-      simp [hpq, hi, hj]
   rw [dennisStein_def, inv_mul_cancel_right]
   apply Units.ext
-  rw [hdiag]
+  rw [coe_diagGL_mulSingle_mul_mulSingle_inv hij]
   simp only [map_mul, Units.val_mul, toGL_x, coe_transvectionUnit_eq_one_add_single]
   exact one_add_single_dennisStein hij hrs hu.unit_spec
 
@@ -266,8 +249,7 @@ private theorem x_mul_x_mul_x_mul_x_eq_w_mul_w {i j k : ι} (hij : i ≠ j) (hik
       calc ((r⁻¹ : Rˣ) : R) * (u⁻¹ : Rˣ) = (((r⁻¹ : Rˣ) : R) * u + s) * (u⁻¹ : Rˣ) := by
             rw [hru]
         _ = (r⁻¹ : Rˣ) + s * (u⁻¹ : Rˣ) := by rw [add_mul, mul_assoc, Units.mul_inv, mul_one]
-    rw [mul_sub, sub_mul, Units.inv_mul, one_mul, hcval, ← mul_assoc, mul_assoc _ (r : R),
-      Units.mul_inv, mul_one, e, add_sub_cancel_left]
+    simp [hcval, mul_sub, sub_mul, mul_assoc, e]
   -- `w_{ij}(-r) x_{ij}(c - r) w_{ij}(-r)⁻¹ = x_{ji}(-s u⁻¹)`
   have hconj : w hij (-r) * x hij ((c : R) - r) = x hij.symm (-(s * (u⁻¹ : Rˣ))) * w hij (-r) := by
     refine mul_inv_eq_iff_eq_mul.mp ?_
@@ -314,6 +296,13 @@ open IndexedSteinbergGroup
 
 variable {R : Type*} [Ring R]
 
+/-- The canonical map `Stₙ(R) →* St(R)` sends `⟨r, s⟩_{ij}` to `⟨r, s⟩_{ij}`. -/
+@[simp]
+theorem ofFin_dennisStein {n : ℕ} {i j : Fin n} (hij : i ≠ j) (r s : R)
+    (hu : IsUnit (1 - r * s)) :
+    ofFin R n (dennisStein hij r s hu) = dennisStein (Fin.val_ne_of_ne hij) r s hu := by
+  simp [dennisStein_def]
+
 /-- When `r` and `s` commute, the Dennis–Stein word `⟨r, s⟩_{ij}` of `St(R)` lies in the kernel
 `K₂(R)` of `St(R) → GL_∞(R)`. -/
 @[simp]
@@ -322,9 +311,7 @@ theorem toStableGL_dennisStein {i j : ℕ} (hij : i ≠ j) {r s : R} (hrs : Comm
   have hi : i < max i j + 1 := by omega
   have hj : j < max i j + 1 := by omega
   have hij' : (⟨i, hi⟩ : Fin (max i j + 1)) ≠ ⟨j, hj⟩ := fun e ↦ hij (congrArg Fin.val e)
-  have key : ofFin R _ (dennisStein hij' r s hu) = dennisStein hij r s hu := by
-    simp [dennisStein_def]
-  rw [← key, toStableGL_ofFin, toGL_dennisStein hij' hrs, map_one]
+  rw [← ofFin_dennisStein hij', toStableGL_ofFin, toGL_dennisStein hij' hrs, map_one]
 
 /-- When `r` and `s` commute, the Dennis–Stein word `⟨r, s⟩_{ij}` is central in `St(R)`. -/
 theorem dennisStein_mem_center {i j : ℕ} (hij : i ≠ j) {r s : R} (hrs : Commute r s)
@@ -406,15 +393,12 @@ theorem dennisSteinSymbol_eq_steinbergSymbol (r : Rˣ) {s : R} (hrs : Commute (r
   refine Subtype.ext ?_
   rw [coe_dennisSteinSymbol hrs hu (by decide : (0 : ℕ) ≠ 2),
     dennisStein_eq_commutatorElement_h_h _ (by decide : (0 : ℕ) ≠ 1) (by decide) r hrs hu]
-  refine (coe_steinbergSymbol_eq_commutatorElement _ ?_ ?_).symm
-  · rw [toStableGL_h _ r (n := 3) (by decide) (by decide)]
-    congr 2
-    funext p
-    fin_cases p <;> simp
-  · rw [toStableGL_h _ hu.unit (n := 3) (by decide) (by decide)]
-    congr 2
-    funext p
-    fin_cases p <;> simp
+  refine (coe_steinbergSymbol_eq_commutatorElement _ ?_ ?_).symm <;>
+  · rw [toStableGL_h (n := 3)]
+    · congr 2
+      funext p
+      fin_cases p <;> simp
+    all_goals decide
 
 /-- **Steinberg symbols are Dennis–Stein symbols**: for commuting units `u` and `v`,
 `{u, v} = ⟨u, u⁻¹ (1 - v)⟩`. -/
