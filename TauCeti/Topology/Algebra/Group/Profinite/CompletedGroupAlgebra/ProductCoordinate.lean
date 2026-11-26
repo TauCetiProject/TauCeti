@@ -174,9 +174,7 @@ theorem prodPowerSeriesCoordinate_map_singleOneRingHom (φ : PowerSeries ℤ_[p]
   have hm : MonoidAlgebra.mapAlgEquiv ℤ_[p] C (powerSeriesCoordinate hΓ hγ)
       (MonoidAlgebra.single 1 φ) = MonoidAlgebra.single 1 (powerSeriesCoordinate hΓ hγ φ) :=
     MonoidAlgebra.mapAlgHom_single (powerSeriesCoordinate hΓ hγ).toAlgHom 1 φ
-  rw [prodPowerSeriesCoordinate, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-    MonoidAlgebra.powerSeriesAlgEquiv_symm_map_singleOneRingHom, hm,
-    coe_monoidAlgebraProdEquiv, monoidAlgebraProdHom_single_one]
+  simp [prodPowerSeriesCoordinate, hm]
 
 /-- **Group elements in the coordinate.** The coordinate sends the product of the group element
 `c` of `ℤ_p[C]` with the binomial series `(1 + X) ^ u` to the group element `(c, γ ^ u)`. -/
@@ -184,9 +182,7 @@ theorem prodPowerSeriesCoordinate_C_single_mul_map_binomialSeries (c : C) (u : �
     prodPowerSeriesCoordinate C hΓ hγ (PowerSeries.C (MonoidAlgebra.single c 1) *
         PowerSeries.map MonoidAlgebra.singleOneRingHom (PowerSeries.binomialSeries ℤ_[p] u)) =
       of ℤ_[p] (C × Γ) (c, hΓ.padicPow γ u) := by
-  rw [map_mul, prodPowerSeriesCoordinate_C_single_one,
-    prodPowerSeriesCoordinate_map_singleOneRingHom, powerSeriesCoordinate_binomialSeries, map_of,
-    MonoidHom.inr_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+  simp [powerSeriesCoordinate_binomialSeries, map_of, ← (of ℤ_[p] (C × Γ)).map_mul]
 
 /-- **The finite levels through the coordinate.** For an open normal subgroup `U` of `Γ`, a power
 series over `ℤ_p[C]` projects to zero at the level `{1} × U` of `ℤ_p[[C × Γ]]` exactly when

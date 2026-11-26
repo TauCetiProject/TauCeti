@@ -102,13 +102,22 @@ theorem padicUnitsCoordinate_def :
         (domCongr ℤ_[p] (padicIntUnitsEquivZModUnitsProd p).symm) :=
   (rfl)
 
+/-- The inverse coordinate of `ℤ_p[[ℤ_pˣ]]` transports `ℤ_p[[ℤ_pˣ]]` along the decomposition
+`ℤ_pˣ ≃ₜ* Δ × ℤ_p` and then applies the inverse product coordinate of `ℤ_p[[Δ × ℤ_p]]`. -/
+theorem padicUnitsCoordinate_symm_def :
+    (padicUnitsCoordinate p).symm =
+      (domCongr ℤ_[p] (padicIntUnitsEquivZModUnitsProd p)).trans
+        (prodPowerSeriesCoordinate (ZMod (p ^ padicUnitsDepth p))ˣ
+          (isProP_multiplicative_padicInt p)
+          (topologicallyGenerates_ofAdd_one_padicInt p)).symm := by
+  ext
+  simp [padicUnitsCoordinate_def, AlgEquiv.symm_trans_apply, domCongr_symm]
+
 /-- The coordinate sends `T` to `[γ] - 1`, for the generator `γ = exp q`. -/
 @[simp]
 theorem padicUnitsCoordinate_X :
     padicUnitsCoordinate p X = of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1 := by
-  rw [padicUnitsCoordinate, AlgEquiv.trans_apply, prodPowerSeriesCoordinate_X, map_sub,
-    map_one (domCongr ℤ_[p] _), domCongr_of, ← padicIntUnitsEquivZModUnitsProd_padicUnitsGenerator,
-    ContinuousMulEquiv.symm_apply_apply]
+  simp [padicUnitsCoordinate, ← padicIntUnitsEquivZModUnitsProd_padicUnitsGenerator]
 
 /-- The coordinate sends `1 + T` to the group element `γ = exp q`. -/
 @[simp]
@@ -123,9 +132,7 @@ theorem padicUnitsCoordinate_C_single (δ : (ZMod (p ^ padicUnitsDepth p))ˣ) (a
     padicUnitsCoordinate p (C (MonoidAlgebra.single δ a)) =
       algebraMap ℤ_[p] (completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ) a *
         of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ) := by
-  rw [padicUnitsCoordinate, AlgEquiv.trans_apply, prodPowerSeriesCoordinate_C_single, map_mul,
-    AlgEquiv.commutes, domCongr_of, ← padicIntUnitsEquivZModUnitsProd_padicUnitsSection,
-    ContinuousMulEquiv.symm_apply_apply]
+  simp [padicUnitsCoordinate, ← padicIntUnitsEquivZModUnitsProd_padicUnitsSection]
 
 /-- The coordinate sends the group element `δ` of `ℤ_p[Δ]` to the group element `ω(δ)`. -/
 theorem padicUnitsCoordinate_C_single_one (δ : (ZMod (p ^ padicUnitsDepth p))ˣ) :
@@ -165,9 +172,8 @@ theorem padicUnitsCoordinate_symm_of (x : ℤ_[p]ˣ) :
         PowerSeries.map MonoidAlgebra.singleOneRingHom
           (binomialSeries ℤ_[p] (padicIntUnitsEquivZModUnitsProd p x).2.toAdd) := by
   refine (padicUnitsCoordinate p).symm_apply_eq.mpr ?_
-  rw [padicUnitsCoordinate_C_single_mul_map_binomialSeries, ofAdd_toAdd,
-    ← padicIntUnitsEquivZModUnitsProd_apply_fst, ← padicIntUnitsEquivZModUnitsProd_symm_apply,
-    ContinuousMulEquiv.symm_apply_apply]
+  simp [padicUnitsCoordinate_C_single_mul_map_binomialSeries,
+    ← padicIntUnitsEquivZModUnitsProd_apply_fst, ← padicIntUnitsEquivZModUnitsProd_symm_apply]
 
 /-- The inverse coordinate sends the generator `γ = exp q` to `1 + T`. -/
 @[simp]
@@ -206,8 +212,6 @@ theorem isLocalRing_completedGroupAlgebra_padicIntUnits_iff :
       e.symm.toRingEquiv.toRingHom)
       fun a ↦ ⟨e (C a), by simp⟩
   · intro
-    have : IsLocalRing (PowerSeries (MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ)) :=
-      inferInstanceAs (IsLocalRing (MvPowerSeries Unit _))
     exact IsLocalRing.of_surjective' e.toRingEquiv.toRingHom e.surjective
 
 end IsLocalRing
@@ -226,13 +230,7 @@ theorem continuous_padicUnitsCoordinate : Continuous (padicUnitsCoordinate p) :=
 
 /-- The inverse coordinate is continuous, so the coordinate is a homeomorphism. -/
 theorem continuous_padicUnitsCoordinate_symm : Continuous (padicUnitsCoordinate p).symm := by
-  have h : ⇑(padicUnitsCoordinate p).symm =
-      (prodPowerSeriesCoordinate (ZMod (p ^ padicUnitsDepth p))ˣ
-        (isProP_multiplicative_padicInt p) (topologicallyGenerates_ofAdd_one_padicInt p)).symm ∘
-        domCongr ℤ_[p] (padicIntUnitsEquivZModUnitsProd p) :=
-    funext fun x ↦ by rw [padicUnitsCoordinate_def, AlgEquiv.symm_trans_apply, domCongr_symm,
-      ContinuousMulEquiv.symm_symm, Function.comp_apply]
-  rw [h, coe_domCongr]
+  rw [padicUnitsCoordinate_symm_def, AlgEquiv.coe_trans, coe_domCongr]
   exact (continuous_prodPowerSeriesCoordinate_symm _ _ _).comp
     (continuous_map ℤ_[p] _ (map_continuous (padicIntUnitsEquivZModUnitsProd p)))
 
