@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Entropy.FiniteType
-public import TauCeti.Dynamics.SymbolicDynamics.FiniteTypeTwoSided
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 import Mathlib.Dynamics.TopologicalEntropy.Subset
 
@@ -32,7 +32,8 @@ is at most the one-sided one. The second inequality needs neither hypothesis on 
 
 ## Main results
 
-* `TauCeti.coverEntropy_shift_sftTwoSided_le`: the two-sided entropy is at most the one-sided one.
+* `TauCeti.coverEntropy_shift_sftTwoSided_le_sftOneSided`: the two-sided entropy is at most the
+  one-sided one.
 * `TauCeti.coverEntropy_shift_sftTwoSided`: the entropy formula.
 -/
 
@@ -44,11 +45,6 @@ open scoped SetRel ENNReal
 namespace TauCeti
 
 variable {α : Type*}
-
-/-- Configurations agreeing on a set of coordinates form a symmetric relation. -/
-instance isSymm_agreeOn {G : Type*} (S : Set G) :
-    (agreeOn S : SetRel (G → α) (G → α)).IsSymm where
-  symm _ _ h i hi := (h i hi).symm
 
 /-- Reading a two-sided configuration from the coordinate `-c` on. -/
 private def readFrom (c : ℕ) (x : ℤ → α) : ℕ → α := fun m ↦ x (m - c)
@@ -66,7 +62,7 @@ variable [UniformSpace α] [DiscreteUniformity α]
 
 /-- The topological entropy of the two-sided subshift of finite type of any relation `A` is at most
 that of the one-sided one. -/
-theorem coverEntropy_shift_sftTwoSided_le (A : α → α → Bool) :
+theorem coverEntropy_shift_sftTwoSided_le_sftOneSided (A : α → α → Bool) :
     coverEntropy (shift (1 : ℤ)) (sftTwoSided A) ≤
       coverEntropy (shift (1 : ℕ)) (sftOneSided A) := by
   rw [coverEntropy_eq_iSup_basis Pi.hasBasis_uniformity_of_discreteUniformity]
@@ -102,18 +98,13 @@ theorem coverEntropy_shift_sftTwoSided_le (A : α → α → Bool) :
 omit [DiscreteUniformity α] in
 /-- The topological entropy of the two-sided subshift of finite type is at least that of the
 one-sided one when every symbol has a predecessor. -/
-theorem coverEntropy_shift_sftOneSided_le (A : α → α → Bool) (hcol : ∀ j, ∃ i, A i j) :
+theorem coverEntropy_shift_sftOneSided_le_sftTwoSided (A : α → α → Bool)
+    (hcol : ∀ j, ∃ i, A i j) :
     coverEntropy (shift (1 : ℕ)) (sftOneSided A) ≤
       coverEntropy (shift (1 : ℤ)) (sftTwoSided A) := by
-  have hsemi : Semiconj (restrictNat (α := α)) (shift (1 : ℤ)) (shift (1 : ℕ)) := by
-    intro x
-    funext m
-    simp [shift_apply]
-  have huc : UniformContinuous (restrictNat (α := α)) :=
-    uniformContinuous_pi.2 fun n ↦ by
-      simpa only [restrictNat_apply] using Pi.uniformContinuous_proj _ (n : ℤ)
   rw [← image_restrictNat_sftTwoSided hcol]
-  exact coverEntropy_image_le_of_uniformContinuous hsemi huc _
+  exact coverEntropy_image_le_of_uniformContinuous semiconj_restrictNat
+    uniformContinuous_restrictNat _
 
 /-- **Entropy of a two-sided subshift of finite type.** For a finite discrete alphabet and a
 relation `A` in which every symbol has a successor and a predecessor, the two-sided subshift of
@@ -124,8 +115,8 @@ theorem coverEntropy_shift_sftTwoSided [Fintype α] {A : α → α → Bool} (hr
     coverEntropy (shift (1 : ℤ)) (sftTwoSided A) =
       ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A)) := by
   rw [← coverEntropy_shift_sftOneSided hrow]
-  exact le_antisymm (coverEntropy_shift_sftTwoSided_le A)
-    (coverEntropy_shift_sftOneSided_le A hcol)
+  exact le_antisymm (coverEntropy_shift_sftTwoSided_le_sftOneSided A)
+    (coverEntropy_shift_sftOneSided_le_sftTwoSided A hcol)
 
 /-- The `liminf` topological entropy of a two-sided subshift of finite type is also
 `log (spectralRadius ℝ M)`. -/

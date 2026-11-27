@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Dynamics.Entropy.FiniteType
-public import TauCeti.Dynamics.Entropy.FiniteTypeTwoSided
+public import TauCeti.Dynamics.Entropy.FiniteType.TwoSided
 
 /-!
 # Worked example: the two-sided golden-mean shift
@@ -22,12 +22,6 @@ open Set Dynamics SymbolicDynamics.FullShift TauCeti Real
 open scoped goldenRatio
 
 namespace TauCeti.FiniteTypeEntropyExamples
-
-/-- Every symbol has a predecessor for the golden-mean relation. -/
-theorem goldenMean_col (j : Fin 2) : ∃ i, goldenMean i j := by
-  refine ⟨0, ?_⟩
-  have h := congrFun (congrFun sftTransitionMatrix_goldenMean 0) j
-  fin_cases j <;> simpa [sftTransitionMatrix_apply] using h
 
 /-- The two-sided golden-mean shift has topological entropy `log ((1 + √5) / 2)`. -/
 example [UniformSpace (Fin 2)] [DiscreteUniformity (Fin 2)] :

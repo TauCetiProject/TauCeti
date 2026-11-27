@@ -66,6 +66,10 @@ theorem agreeOn_anti {S S' : Set G} (h : S ⊆ S') :
     (agreeOn S' : SetRel (G → α) (G → α)) ⊆ agreeOn S :=
   fun _ hp i hi ↦ hp i (h hi)
 
+/-- Configurations agreeing on a set of coordinates form a symmetric relation. -/
+instance isSymm_agreeOn (S : Set G) : (agreeOn S : SetRel (G → α) (G → α)).IsSymm where
+  symm _ _ h i hi := (h i hi).symm
+
 /-- Extend a word on `S` to a configuration, by an arbitrary symbol off `S`. -/
 noncomputable def extendWord [Nonempty α] (S : Finset G) (w : S → α) : G → α :=
   open Classical in fun i ↦ if h : i ∈ S then w ⟨i, h⟩ else Classical.arbitrary α

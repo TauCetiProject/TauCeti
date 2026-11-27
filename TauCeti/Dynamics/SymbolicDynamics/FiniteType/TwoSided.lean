@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.UniformSpace.Pi
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType
 
 /-!
@@ -24,6 +25,8 @@ choosing predecessors.
 ## Main results
 
 * `TauCeti.mapsTo_shift_sftTwoSided`: the shift maps `sftTwoSided A` into itself.
+* `TauCeti.semiconj_restrictNat`, `TauCeti.uniformContinuous_restrictNat`: restriction to the
+  coordinates `n : ℕ` is a uniformly continuous semiconjugacy between the shifts.
 * `TauCeti.image_restrictNat_sftTwoSided`: if every symbol has a predecessor, restricting to the
   coordinates `n : ℕ` maps `sftTwoSided A` onto `sftOneSided A`.
 -/
@@ -66,6 +69,18 @@ def restrictNat (x : ℤ → α) : ℕ → α := fun n ↦ x n
 @[simp]
 theorem restrictNat_apply (x : ℤ → α) (n : ℕ) : restrictNat x n = x n :=
   (rfl)
+
+/-- Restriction to the coordinates `n : ℕ` intertwines the two-sided and one-sided shifts. -/
+theorem semiconj_restrictNat :
+    Function.Semiconj (restrictNat (α := α)) (shift (1 : ℤ)) (shift (1 : ℕ)) := by
+  intro x
+  funext m
+  simp [shift_apply]
+
+/-- Restriction to the coordinates `n : ℕ` is uniformly continuous. -/
+theorem uniformContinuous_restrictNat [UniformSpace α] :
+    UniformContinuous (restrictNat (α := α)) :=
+  Pi.uniformContinuous_precomp' _ ((↑) : ℕ → ℤ)
 
 /-- Restriction to the coordinates `n : ℕ` maps `sftTwoSided A` into `sftOneSided A`. -/
 theorem restrictNat_mem_sftOneSided {A : α → α → Bool} {x : ℤ → α} (hx : x ∈ sftTwoSided A) :
