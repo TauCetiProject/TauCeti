@@ -66,10 +66,7 @@ theorem zero_rows_unique_optimum (A : Matrix (Fin 0) (Fin 1) ℝ) :
   obtain ⟨h1, h2, h0, _, _⟩ := zero_rows_feasible_assignments A
   have hord : q₀.1 ≤ q₀.2 := fun _ => by norm_num [q₀]
   have hfix := (isFixedPt_step_zero_rows_iff A q₀ q₀).mpr Within.rfl
-  have hrun := coe_publicRun_nonempty_of_isFixedPt_step hord hfix
-  have hlim := endpointLimit_eq_self_of_isFixedPt hfix
-  obtain ⟨_, hmax, huniq⟩ := unique_full_width_optimum A q₀ hrun
-  rw [hlim] at hmax huniq
+  obtain ⟨_, hmax, huniq⟩ := unique_full_width_optimum_of_isFixedPt A q₀ hord hfix
   refine ⟨h1, h2, ⟨?_, ?_⟩, h0, hmax, huniq⟩
   · intro hw
     have hh := hw.fst_le (.inl 0)
@@ -89,10 +86,11 @@ theorem empty_dim_unique_optimum (A : Matrix (Fin 0) (Fin 0) ℝ) (q₀ : Raw 0 
   have hord : q₀.1 ≤ q₀.2 := fun c => c.elim Fin.elim0 Fin.elim0
   have hfix := (isFixedPt_step_zero_rows_iff A q₀ q₀).mpr Within.rfl
   have hrun := coe_publicRun_nonempty_of_isFixedPt_step hord hfix
-  obtain ⟨hfeas, hmax, _⟩ := unique_full_width_optimum A q₀ hrun
+  obtain ⟨hfeas, hmax, _⟩ := unique_full_width_optimum_of_isFixedPt A q₀ hord hfix
+  rw [endpointLimit_eq_self_of_isFixedPt hfix]
   refine ⟨hrun, hfeas, by simp [objective_eq_sum_add_sum], hmax, ?_⟩
   intro p hp
-  rw [hp.eq_canonical, Subsingleton.elim p.endpoints (endpointLimit A q₀)]
+  rw [hp.eq_canonical, Subsingleton.elim p.endpoints q₀]
 
 /-- A row summing two variable coordinates, used to distinguish joint and variable-only width. -/
 def widthComparisonMatrix : Matrix (Fin 1) (Fin 2) ℝ := fun _ _ => 1
@@ -109,43 +107,61 @@ def widthComparisonSmaller : Raw 2 1 :=
 def variableWidth (p : Assignment 2 1) : ℝ :=
   ∑ j : Fin 2, (p.endpoints.2 (.inl j) - p.endpoints.1 (.inl j))
 
+private theorem widthComparison_products (q : Raw 2 1)
+    (hq : q = widthComparisonInitial ∨ q = widthComparisonSmaller) (i : Fin 1) (j : Fin 2) :
+    zLo widthComparisonMatrix q i j = 0 ∧ zHi widthComparisonMatrix q i j = 1 := by
+  have hA : 0 ≤ widthComparisonMatrix i j := by norm_num [widthComparisonMatrix]
+  constructor
+  · rw [zLo_of_nonneg hA]
+    rcases hq with rfl | rfl <;>
+      norm_num [widthComparisonMatrix, widthComparisonInitial, widthComparisonSmaller]
+  · rw [zHi_of_nonneg hA]
+    rcases hq with rfl | rfl <;>
+      norm_num [widthComparisonMatrix, widthComparisonInitial, widthComparisonSmaller]
+
 private theorem widthComparison_feasible (q : Raw 2 1)
     (hq : q = widthComparisonInitial ∨ q = widthComparisonSmaller) :
     IsFeasible widthComparisonMatrix widthComparisonInitial
       (canonical widthComparisonMatrix q) := by
-  have hzLo (r : Raw 2 1) (i : Fin 1) (j : Fin 2) :
-      zLo widthComparisonMatrix r i j = r.1 (.inl j) := by
-    rw [zLo_of_nonneg (A := widthComparisonMatrix) (q := r) (i := i) (j := j)
-      (by norm_num [widthComparisonMatrix])]
-    norm_num [widthComparisonMatrix]
-  have hzHi (r : Raw 2 1) (i : Fin 1) (j : Fin 2) :
-      zHi widthComparisonMatrix r i j = r.2 (.inl j) := by
-    rw [zHi_of_nonneg (A := widthComparisonMatrix) (q := r) (i := i) (j := j)
-      (by norm_num [widthComparisonMatrix])]
-    norm_num [widthComparisonMatrix]
+  have hzLo (i : Fin 1) (j : Fin 2) : zLo widthComparisonMatrix q i j = 0 :=
+    (widthComparison_products q hq i j).1
+  have hzHi (i : Fin 1) (j : Fin 2) : zHi widthComparisonMatrix q i j = 1 :=
+    (widthComparison_products q hq i j).2
+  -- Enumerate the two indices with a kernel-checked decision, independently of the univ encoding.
+  have hFin2 : (Finset.univ : Finset (Fin 2)) = {0, 1} := by decide
   rcases hq with rfl | rfl <;>
     refine
-      { fst_le_snd := ?_
-        within := ?_
+      { fst_le_snd := by
+          simp only [canonical_endpoints]
+          intro c; cases c <;> norm_num [widthComparisonInitial, widthComparisonSmaller]
+        within := by
+          apply within_iff.mpr
+          constructor <;> intro c <;> cases c <;>
+            norm_num [canonical_endpoints, widthComparisonInitial, widthComparisonSmaller]
         zL_eq := fun _ _ => by simp only [canonical_zL, canonical_endpoints]
         zU_eq := fun _ _ => by simp only [canonical_zU, canonical_endpoints]
-        sum_zL_le := ?_
-        le_sum_zU := ?_
-        div_le_of_pos := ?_
-        le_div_of_pos := ?_
-        div_le_of_neg := ?_
-        le_div_of_neg := ?_ }
-  all_goals simp only [canonical_endpoints, canonical_zL, canonical_zU, hzLo, hzHi]
-  all_goals
-    solve
-    | exact within_iff.mpr ⟨fun c => by cases c <;> norm_num [widthComparisonInitial,
-        widthComparisonSmaller], fun c => by cases c <;> norm_num [widthComparisonInitial,
-        widthComparisonSmaller]⟩
-    | intro c; cases c <;> norm_num [widthComparisonInitial, widthComparisonSmaller]
-    | intro i; norm_num [widthComparisonInitial, widthComparisonSmaller, Fin.sum_univ_two]
-    | intro i j h; fin_cases j <;> norm_num [widthComparisonMatrix,
-        widthComparisonInitial, widthComparisonSmaller,
-        show (Finset.univ : Finset (Fin 2)) = {0, 1} from rfl] at *
+        sum_zL_le := by
+          intro i
+          simp only [canonical_zL, canonical_endpoints, hzLo]
+          norm_num [widthComparisonInitial, widthComparisonSmaller, Fin.sum_univ_two]
+        le_sum_zU := by
+          intro i
+          simp only [canonical_zU, canonical_endpoints, hzHi]
+          norm_num [widthComparisonInitial, widthComparisonSmaller, Fin.sum_univ_two]
+        div_le_of_pos := by
+          intro i j _
+          simp only [canonical_zU, canonical_endpoints, hzHi]
+          fin_cases j <;> norm_num [widthComparisonMatrix, widthComparisonInitial,
+            widthComparisonSmaller, hFin2]
+        le_div_of_pos := by
+          intro i j _
+          simp only [canonical_zL, canonical_endpoints, hzLo]
+          fin_cases j <;> norm_num [widthComparisonMatrix, widthComparisonInitial,
+            widthComparisonSmaller, hFin2]
+        div_le_of_neg := by
+          intro i j h; norm_num [widthComparisonMatrix] at h
+        le_div_of_neg := by
+          intro i j h; norm_num [widthComparisonMatrix] at h }
 
 /-- The two feasible width-comparison assignments have joint widths four and three but equal
 variable width two, which is an upper bound for every feasible assignment. -/
@@ -193,9 +209,7 @@ theorem variable_only_maximizers_distinct :
   have hfix := (isFeasible_canonical_iff.mp hf0).2
   have hord := (isFeasible_canonical_iff.mp hf0).1
   have hlim := endpointLimit_eq_self_of_isFixedPt hfix
-  have hrun := coe_publicRun_nonempty_of_isFixedPt_step hord hfix
-  have hmax := (unique_full_width_optimum A q₀ hrun).2.1
-  rw [hlim] at hmax
+  have hmax := (unique_full_width_optimum_of_isFixedPt A q₀ hord hfix).2.1
   refine ⟨hf0, hf1, isMaxOn_iff.mpr (fun p hp => ?_),
     isMaxOn_iff.mpr (fun p hp => ?_), ?_, hlim, hmax, ?_⟩
   · rw [hv0]
