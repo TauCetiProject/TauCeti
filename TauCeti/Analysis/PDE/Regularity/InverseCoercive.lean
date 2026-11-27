@@ -297,10 +297,11 @@ theorem exists_ae_ae_value_le_mul_value_of_isUniformlyEllipticAE (ratio : ℝ) :
 /-- **Meyers' higher integrability estimate.** In every dimension `n ≥ 1` there is a constant `A`,
 depending only on the dimension and the normalization of the additive Haar measure `mu`, with the
 following property. Fix a bound `ratio` for the ellipticity ratio and
-`0 < ε ≤ meyersGain n (A (1 + ratio²))`. There is a constant `C`, depending only on `A`, `ratio`
-and `ε`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the
-inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let
-`F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, that is
+`0 < ε ≤ meyersGain n (A (1 + ratio²))`. There is a constant `C`, depending only on the
+dimension, the normalization of `mu`, `ratio` and `ε`, such that the following holds. Let `a` be
+measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`,
+`Λ ≤ ratio · λ`, not necessarily symmetric, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak
+solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, that is
 `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. Then for every ball `B(x₀, R) ⊆ Ω`,
 
 `⨍_{B(x₀, R/2)} ‖∇u‖^(2+ε) ≤ C ((⨍_{B(x₀, R)} ‖∇u‖²)^((2+ε)/2) + ⨍_{B(x₀, R)} (‖F‖/λ)^(2+ε))`.
