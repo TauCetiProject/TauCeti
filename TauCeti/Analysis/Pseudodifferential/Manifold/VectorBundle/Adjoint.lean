@@ -515,16 +515,11 @@ private theorem inner_apply_eq_sum_sum_re_inner {K L : ℕ}
       (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
         (s k)).restrictScalars ℂ) (complexInnerSection (s k) u) x)
           (complexInnerSection (σ l) v x)).re := by
-  have hu : u = ∑ k, complexInnerSection (s k) u • s k := ContMDiffSection.ext fun y ↦ by
-    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-      ContMDiffSection.smul_apply_of_normedAlgebra, complexInnerSection_apply, hs]
   have hPu (l : Fin L) : Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (σ l x)) (P u x) =
       ∑ k, complexInnerSection (σ l) (P (complexInnerSection (s k) u • s k)) x := by
-    conv_lhs => rw [hu]
+    conv_lhs => rw [← ContMDiffSection.sum_complexInnerSection_smul_eq hs u]
     simp only [map_sum, ContMDiffSection.coe_sum, Finset.sum_apply, complexInnerSection_apply]
-  have hre := Module.Dual.re_extendRCLike_apply (𝕜 := ℂ) (innerₗ _ (P u x)) (v x)
-  rw [RCLike.re_to_complex, innerₗ_apply_apply] at hre
-  rw [← hre, ← hσ x (v x), map_sum, Complex.re_sum, Finset.sum_comm]
+  rw [← re_extendRCLike_innerₗ, ← hσ x (v x), map_sum, Complex.re_sum, Finset.sum_comm]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [map_smul, smul_eq_mul, ← conj_extendRCLike_innerₗ (hF x) (σ l x) (P u x), hPu, map_sum,
     Finset.mul_sum, Complex.re_sum]
@@ -549,11 +544,7 @@ private theorem inner_sum_sum_apply_eq_sum_sum_re_inner {K L : ℕ}
       (s k)).restrictScalars ℂ ∘ₗ B l k ∘ₗ complexInnerSection (σ l)) v x⟫ =
       ∑ k, ∑ l, (inner ℂ (complexInnerSection (s k) u x)
         (B l k (complexInnerSection (σ l) v) x)).re := by
-  have hre := Module.Dual.re_extendRCLike_apply (𝕜 := ℂ) (innerₗ _ (u x))
-    ((∑ k, ∑ l, (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
-      (s k)).restrictScalars ℂ ∘ₗ B l k ∘ₗ complexInnerSection (σ l)) v x)
-  rw [RCLike.re_to_complex, innerₗ_apply_apply] at hre
-  rw [← hre]
+  rw [← re_extendRCLike_innerₗ]
   simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply, ContMDiffSection.coe_sum, Finset.sum_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra, map_sum, map_smul, smul_eq_mul, Complex.re_sum]

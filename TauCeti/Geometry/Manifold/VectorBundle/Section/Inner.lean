@@ -34,7 +34,8 @@ it is the Hermitian metric whose real part they are.
 Over a compact manifold, a complex bundle of finite rank has a finite *Parseval frame*: finitely
 many smooth sections `s k` with `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre
 (`TauCeti.exists_sum_extendRCLike_innerₗ_smul_eq`). Every smooth section `u` is then the finite
-sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the frame sections with smooth coefficients, which reduces operators
+sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the frame sections with smooth coefficients
+(`ContMDiffSection.sum_complexInnerSection_smul_eq`), which reduces operators
 between bundles to finitely many operators on complex-valued functions.
 
 For a locally finite measure that is positive on open sets of a Hausdorff σ-compact manifold, the
@@ -54,6 +55,8 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   a smooth section pairing to zero with every compactly supported smooth section vanishes.
 * `TauCeti.exists_sum_extendRCLike_innerₗ_smul_eq`: a complex bundle of finite rank over a compact
   manifold has a finite Parseval frame of smooth sections.
+* `ContMDiffSection.sum_complexInnerSection_smul_eq`: the expansion `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a
+  section in a Parseval frame.
 -/
 
 public section
@@ -206,6 +209,17 @@ noncomputable def complexInnerSection (s : Cₛ^n⟮I; F, V⟯) :
 theorem complexInnerSection_apply (s r : Cₛ^n⟮I; F, V⟯) (x : M) :
     complexInnerSection s r x = Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s x)) (r x) :=
   (rfl)
+
+/-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
+`y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the
+finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the `s k` with complex-valued `C^n` coefficients. Such
+frames exist over a compact manifold (`TauCeti.exists_sum_extendRCLike_innerₗ_smul_eq`). -/
+theorem sum_complexInnerSection_smul_eq {ι : Type*} [Fintype ι] {s : ι → Cₛ^n⟮I; F, V⟯}
+    (hs : ∀ x (y : V x), ∑ k, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s k x)) y • s k x = y)
+    (u : Cₛ^n⟮I; F, V⟯) : ∑ k, complexInnerSection (s k) u • s k = u :=
+  ext fun x ↦ by
+    simp only [coe_sum, Finset.sum_apply, smul_apply_of_normedAlgebra, complexInnerSection_apply,
+      hs]
 
 end ContMDiffSection
 
