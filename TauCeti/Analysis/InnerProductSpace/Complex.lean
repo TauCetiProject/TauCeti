@@ -57,8 +57,6 @@ complex-linear functional as `l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
 * `OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ`: the expansion of a complex-linear functional
   in a real orthonormal basis.
-* `TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq`: the expansion of a complex-linear functional in a
-  family of real orthonormal bases weighted by a partition of unity `∑ᵢ rᵢ² = 1`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -225,30 +223,6 @@ theorem OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ {ι : Type*} [Fintype 
     ring
   rw [h2, hI, ← mul_assoc, Complex.I_mul_I]
   ring
-
-/-- **Expansion in a family of real orthonormal bases.** If `∑ᵢ rᵢ² = 1` and `(eᵢ a)ₐ` is a real
-orthonormal basis of `E` whenever `rᵢ ≠ 0`, then every complex-linear functional `l` on `E` is
-`l y = ∑ᵢ ∑ₐ ½ rᵢ l (eᵢ a) ⟪rᵢ eᵢ a, y⟫_ℂ`, for the complex-linear extensions
-`⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` of `⟪v, ·⟫`. -/
-theorem TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {r : ι → ℝ} (hr : ∑ i, r i ^ 2 = 1) {e : ι → κ → E}
-    (he : ∀ i, r i ≠ 0 → Orthonormal ℝ (e i) ∧ ⊤ ≤ Submodule.span ℝ (Set.range (e i)))
-    (l : Module.Dual ℂ E) (y : E) :
-    ∑ i, ∑ a, 2⁻¹ * (r i * l (e i a)) *
-      Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (r i • e i a)) y = l y := by
-  have key (i : ι) : ∑ a, 2⁻¹ * (r i * l (e i a)) *
-      Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (r i • e i a)) y = ((r i ^ 2 : ℝ) : ℂ) * l y := by
-    by_cases hri : r i = 0
-    · simp [hri]
-    obtain ⟨hon, hsp⟩ := he i hri
-    rw [(OrthonormalBasis.mk hon hsp).eq_sum_mul_extendRCLike_innerₗ l y, OrthonormalBasis.coe_mk,
-      Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    simp only [TauCeti.extendRCLike_innerₗ_apply, real_inner_smul_left]
-    push_cast
-    ring
-  rw [Finset.sum_congr rfl fun i _ ↦ key i, ← Finset.sum_mul, ← Complex.ofReal_sum, hr,
-    Complex.ofReal_one, one_mul]
 
 /-- **Parseval families and the complex pairings.** Let `E` be a complex vector space with a real
 inner product, and `(vᵢ)` a finite family with `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for every `y`, a Parseval frame
