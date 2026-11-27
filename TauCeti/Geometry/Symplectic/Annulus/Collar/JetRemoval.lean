@@ -21,8 +21,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Removing the first-order jet of a map of the strip along a boundary line
@@ -184,8 +185,10 @@ theorem stripJetCorrection_add_int (hα : Periodic α 1) (hβ : Periodic β 1) (
       β (p.1 + t * α p.1 * (ε * w (p.2 / ε))) := by
     rw [add_right_comm]
     simpa using hβ.int_mul k (p.1 + t * α p.1 * (ε * w (p.2 / ε)))
-  ext <;> simp [hβ']
-  ring
+  ext
+  · simp only [Prod.mk_add_mk]
+    ring
+  · simp only [hβ', Prod.mk_add_mk, add_zero]
 
 /-- The jet correction is `C^n` jointly in the time and the point when `α`, `β` and the profile
 are. -/
@@ -198,6 +201,32 @@ theorem contDiff_stripJetCorrection {n : WithTop ℕ∞} (hα : ContDiff ℝ n �
 
 /-! ### The two triangular factors -/
 
+/-- The edge shear is differentiable at `p` when `α` is differentiable at `p.1` and the profile is
+differentiable at `p.2 / ε`. -/
+theorem differentiableAt_stripEdgeShear {p : ℝ × ℝ} (hα : DifferentiableAt ℝ α p.1)
+    (hw : DifferentiableAt ℝ w (p.2 / ε)) : DifferentiableAt ℝ (stripEdgeShear α w ε t) p := by
+  rw [show stripEdgeShear α w ε t = _ from funext (stripEdgeShear_apply α w ε t)]
+  have hc : DifferentiableAt ℝ (fun q : ℝ × ℝ ↦ q.2 / ε) p := by fun_prop
+  exact (differentiableAt_fst.add (((hα.comp p differentiableAt_fst).const_mul t).mul
+    ((hw.comp p hc).const_mul ε))).prodMk differentiableAt_snd
+
+/-- The edge rescaling is differentiable at `p` when `β` is differentiable at `p.1` and the profile
+is differentiable at `p.2 / ε`. -/
+theorem differentiableAt_stripEdgeScaling {p : ℝ × ℝ} (hβ : DifferentiableAt ℝ β p.1)
+    (hw : DifferentiableAt ℝ w (p.2 / ε)) : DifferentiableAt ℝ (stripEdgeScaling β w ε t) p := by
+  rw [show stripEdgeScaling β w ε t = _ from funext (stripEdgeScaling_apply β w ε t)]
+  have hc : DifferentiableAt ℝ (fun q : ℝ × ℝ ↦ q.2 / ε) p := by fun_prop
+  exact differentiableAt_fst.prodMk (differentiableAt_snd.add
+    ((((hβ.comp p differentiableAt_fst).sub_const 1).const_mul t).mul ((hw.comp p hc).const_mul ε)))
+
+/-- The rescaled profile `s ↦ ε w(s / ε)` has derivative `w'(y / ε)` at `y`. -/
+private theorem hasDerivAt_mul_comp_div {y : ℝ} (hw : DifferentiableAt ℝ w (y / ε))
+    (hε : ε ≠ 0) : HasDerivAt (fun s ↦ ε * w (s / ε)) (deriv w (y / ε)) y := by
+  have h : HasDerivAt (fun s ↦ w (s / ε)) (deriv w (y / ε) * (1 / ε)) y :=
+    hw.hasDerivAt.comp y ((hasDerivAt_id' y).div_const ε)
+  convert h.const_mul ε using 1
+  field_simp
+
 /-- The derivative of the edge shear along a horizontal line is `1 + t α'(x) ε w(y / ε)`. -/
 theorem hasDerivAt_stripEdgeShear_fst {x : ℝ} (hα : DifferentiableAt ℝ α x) (t y : ℝ) :
     HasDerivAt (fun x ↦ (stripEdgeShear α w ε t (x, y)).1)
@@ -205,22 +234,17 @@ theorem hasDerivAt_stripEdgeShear_fst {x : ℝ} (hα : DifferentiableAt ℝ α x
   have h : HasDerivAt (fun x ↦ x + t * α x * (ε * w (y / ε)))
       (1 + t * deriv α x * (ε * w (y / ε))) x :=
     (hasDerivAt_id' x).add ((hα.hasDerivAt.const_mul t).mul_const (ε * w (y / ε)))
-  exact h
+  simpa only [stripEdgeShear_apply] using h
 
 /-- The derivative of the edge rescaling along a vertical line is `1 + t (β(x) - 1) w'(y / ε)`. -/
 theorem hasDerivAt_stripEdgeScaling_snd {y : ℝ} (hw : DifferentiableAt ℝ w (y / ε))
     (hε : ε ≠ 0) (t x : ℝ) :
     HasDerivAt (fun y ↦ (stripEdgeScaling β w ε t (x, y)).2)
       (1 + t * (β x - 1) * deriv w (y / ε)) y := by
-  have h₁ : HasDerivAt (fun s ↦ ε * w (s / ε)) (deriv w (y / ε)) y := by
-    have h₂ : HasDerivAt (fun s ↦ w (s / ε)) (deriv w (y / ε) * (1 / ε)) y :=
-      hw.hasDerivAt.comp y ((hasDerivAt_id' y).div_const ε)
-    convert h₂.const_mul ε using 1
-    field_simp
   have h : HasDerivAt (fun y ↦ y + t * (β x - 1) * (ε * w (y / ε)))
       (1 + t * (β x - 1) * deriv w (y / ε)) y :=
-    (hasDerivAt_id' y).add (h₁.const_mul (t * (β x - 1)))
-  exact h
+    (hasDerivAt_id' y).add ((hasDerivAt_mul_comp_div hw hε).const_mul (t * (β x - 1)))
+  simpa only [stripEdgeScaling_apply] using h
 
 /-- Where its derivative `1 + t α'(x) ε w(y / ε)` is positive, the edge shear is strictly
 increasing along the horizontal line at height `y`. -/
@@ -253,7 +277,7 @@ theorem bijective_stripEdgeShear (hα : Differentiable ℝ α) (hαp : Periodic 
     have hf : Continuous f := by
       simp only [f, CircleDeg1Lift.coe_mk, OrderHom.coe_mk, stripEdgeShear_apply]
       fun_prop
-    exact f.continuous_iff_surjective.1 hf
+    simpa only [f, CircleDeg1Lift.coe_mk, OrderHom.coe_mk] using f.continuous_iff_surjective.1 hf
   refine ⟨fun ⟨x, y⟩ ⟨x', y'⟩ hpq ↦ ?_, fun q ↦ ?_⟩
   · obtain rfl : y = y' := congrArg Prod.snd hpq
     rw [(strictMono_stripEdgeShear_fst hα (hpos · y)).injective (congrArg Prod.fst hpq)]
@@ -288,36 +312,40 @@ theorem bijective_stripEdgeScaling (hw : Differentiable ℝ w) (hwc : HasCompact
   · obtain ⟨y, hy⟩ := hsurj q.1 q.2
     exact ⟨(q.1, y), Prod.ext rfl hy⟩
 
+/-- A continuous linear map of the plane preserving the first coordinate is lower triangular, so
+it is invertible when its diagonal entry `(L (0, 1)).2` is nonzero
+(`ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq`). -/
+private theorem isInvertible_of_fst_apply_eq {L : ℝ × ℝ →L[ℝ] ℝ × ℝ}
+    (h₁ : ∀ v, (L v).1 = v.1) (h₂ : (L (0, 1)).2 ≠ 0) : L.IsInvertible := by
+  refine (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq (ContinuousLinearMap.ext h₁)).2
+    (ContinuousLinearMap.isInvertible_iff_ne_zero.2 fun h ↦ h₂ ?_)
+  simpa using congr($h 1)
+
+/-- A continuous linear map of the plane preserving the second coordinate is upper triangular, so
+it is invertible when its diagonal entry `(L (1, 0)).1` is nonzero. Swapping the coordinates
+reduces this to `TauCeti.isInvertible_of_fst_apply_eq`. -/
+private theorem isInvertible_of_snd_apply_eq {L : ℝ × ℝ →L[ℝ] ℝ × ℝ}
+    (h₂ : ∀ v, (L v).2 = v.2) (h₁ : (L (1, 0)).1 ≠ 0) : L.IsInvertible := by
+  set e := ContinuousLinearEquiv.prodComm ℝ ℝ ℝ
+  have h : ((e : ℝ × ℝ →L[ℝ] ℝ × ℝ) ∘L L ∘L (e : ℝ × ℝ →L[ℝ] ℝ × ℝ)).IsInvertible :=
+    isInvertible_of_fst_apply_eq (fun v ↦ by simpa [e] using h₂ v.swap) (by simpa [e] using h₁)
+  simpa only [ContinuousLinearMap.isInvertible_equiv_comp,
+    ContinuousLinearMap.isInvertible_comp_equiv] using h
+
 /-- Where `1 + t α'(x) ε w(y / ε)` is positive, the differential of the edge shear is invertible:
 it is upper triangular with diagonal entries this derivative and `1`. -/
 theorem isInvertible_fderiv_stripEdgeShear {p : ℝ × ℝ} (hα : DifferentiableAt ℝ α p.1)
     (hw : DifferentiableAt ℝ w (p.2 / ε)) (hpos : 0 < 1 + t * deriv α p.1 * (ε * w (p.2 / ε))) :
     (fderiv ℝ (stripEdgeShear α w ε t) p).IsInvertible := by
-  have hd : DifferentiableAt ℝ (stripEdgeShear α w ε t) p :=
-    (differentiableAt_fst.add (((hα.comp p differentiableAt_fst).const_mul t).mul
-      ((hw.comp p (by fun_prop : DifferentiableAt ℝ (fun q : ℝ × ℝ ↦ q.2 / ε) p)).const_mul
-        ε))).prodMk differentiableAt_snd
-  set L := fderiv ℝ (stripEdgeShear α w ε t) p
-  have hL : HasFDerivAt (stripEdgeShear α w ε t) L p := hd.hasFDerivAt
-  -- The second component of the shear is the height.
-  have h₂ (v : ℝ × ℝ) : (L v).2 = v.2 := by
-    have := hL.snd.unique (hasFDerivAt_snd (p := p))
-    exact congr($this v)
-  -- Along the horizontal direction the first component moves at the positive slope.
-  have h₁ : (L (1, 0)).1 = 1 + t * deriv α p.1 * (ε * w (p.2 / ε)) := by
-    have hc : HasDerivAt (fun s : ℝ ↦ ((s, p.2) : ℝ × ℝ)) (1, 0) p.1 :=
-      (hasDerivAt_id _).prodMk (hasDerivAt_const _ _)
-    have h := hL.fst.comp_hasDerivAt (x := p.1) hc
-    exact h.unique (hasDerivAt_stripEdgeShear_fst (w := w) (ε := ε) hα t p.2)
-  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 <|
-    (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  have hv₂ : v.2 = 0 := by rw [← h₂, hv, Prod.snd_zero]
-  have hv' : v = v.1 • ((1, 0) : ℝ × ℝ) := by ext <;> simp [hv₂]
-  have hv₁ : v.1 * (1 + t * deriv α p.1 * (ε * w (p.2 / ε))) = 0 := by
-    have := congr(($hv).1)
-    rw [hv', map_smul] at this
-    simpa [h₁] using this
-  rw [hv', (mul_eq_zero.1 hv₁).resolve_right hpos.ne', zero_smul]
+  have hL := (differentiableAt_stripEdgeShear (t := t) hα hw).hasFDerivAt
+  refine isInvertible_of_snd_apply_eq (fun v ↦ ?_) ?_
+  · -- The second component of the shear is the height.
+    have h := hL.snd
+    simp only [stripEdgeShear_snd] at h
+    exact congr($(h.unique hasFDerivAt_snd) v)
+  · -- Along the horizontal direction the first component moves at the positive slope.
+    have h := hL.fst.comp_hasDerivAt p.1 (hasDerivAt_prodMk_left p.1 p.2)
+    exact (h.unique (hasDerivAt_stripEdgeShear_fst (w := w) (ε := ε) hα t p.2)).trans_ne hpos.ne'
 
 /-- Where `1 + t (β(x) - 1) w'(y / ε)` is positive, the differential of the edge rescaling is
 invertible: it is lower triangular with diagonal entries `1` and this derivative. -/
@@ -325,31 +353,15 @@ theorem isInvertible_fderiv_stripEdgeScaling {p : ℝ × ℝ} (hβ : Differentia
     (hw : DifferentiableAt ℝ w (p.2 / ε)) (hε : ε ≠ 0)
     (hpos : 0 < 1 + t * (β p.1 - 1) * deriv w (p.2 / ε)) :
     (fderiv ℝ (stripEdgeScaling β w ε t) p).IsInvertible := by
-  have hd : DifferentiableAt ℝ (stripEdgeScaling β w ε t) p :=
-    differentiableAt_fst.prodMk (differentiableAt_snd.add
-      ((((hβ.comp p differentiableAt_fst).sub_const 1).const_mul t).mul
-        ((hw.comp p (by fun_prop : DifferentiableAt ℝ (fun q : ℝ × ℝ ↦ q.2 / ε) p)).const_mul ε)))
-  set L := fderiv ℝ (stripEdgeScaling β w ε t) p
-  have hL : HasFDerivAt (stripEdgeScaling β w ε t) L p := hd.hasFDerivAt
-  -- The first component of the rescaling is the abscissa.
-  have h₁ (v : ℝ × ℝ) : (L v).1 = v.1 := by
-    have := hL.fst.unique (hasFDerivAt_fst (p := p))
-    exact congr($this v)
-  -- Along the vertical direction the second component moves at the positive slope.
-  have h₂ : (L (0, 1)).2 = 1 + t * (β p.1 - 1) * deriv w (p.2 / ε) := by
-    have hc : HasDerivAt (fun s : ℝ ↦ ((p.1, s) : ℝ × ℝ)) (0, 1) p.2 :=
-      (hasDerivAt_const _ _).prodMk (hasDerivAt_id _)
-    have h := hL.snd.comp_hasDerivAt (x := p.2) hc
-    exact h.unique (hasDerivAt_stripEdgeScaling_snd (β := β) hw hε t p.1)
-  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 <|
-    (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  have hv₁ : v.1 = 0 := by rw [← h₁, hv, Prod.fst_zero]
-  have hv' : v = v.2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp [hv₁]
-  have hv₂ : v.2 * (1 + t * (β p.1 - 1) * deriv w (p.2 / ε)) = 0 := by
-    have := congr(($hv).2)
-    rw [hv', map_smul] at this
-    simpa [h₂] using this
-  rw [hv', (mul_eq_zero.1 hv₂).resolve_right hpos.ne', zero_smul]
+  have hL := (differentiableAt_stripEdgeScaling (t := t) hβ hw).hasFDerivAt
+  refine isInvertible_of_fst_apply_eq (fun v ↦ ?_) ?_
+  · -- The first component of the rescaling is the abscissa.
+    have h := hL.fst
+    simp only [stripEdgeScaling_fst] at h
+    exact congr($(h.unique hasFDerivAt_fst) v)
+  · -- Along the vertical direction the second component moves at the positive slope.
+    have h := hL.snd.comp_hasDerivAt p.2 (hasDerivAt_prodMk_right p.1 p.2)
+    exact (h.unique (hasDerivAt_stripEdgeScaling_snd (β := β) hw hε t p.1)).trans_ne hpos.ne'
 
 /-- When the edge rescaling is increasing along the vertical lines and the profile vanishes at
 `0` and `1 / ε`, the jet correction maps the strip `ℝ × [0, 1]` onto itself and its complement
@@ -365,7 +377,8 @@ theorem preimage_stripJetCorrection_univ_prod_Icc (hw : Differentiable ℝ w) (h
     simp only [stripEdgeScaling_apply, zero_div, hw0, hw1, mul_zero, add_zero] at e₀ e₁
     exact and_congr e₀ e₁
   ext p
-  have hSp : stripEdgeShear α w ε t p = ((stripEdgeShear α w ε t p).1, p.2) := rfl
+  have hSp : stripEdgeShear α w ε t p = ((stripEdgeShear α w ε t p).1, p.2) :=
+    Prod.ext rfl (stripEdgeShear_snd α w ε t p)
   simp only [mem_preimage, mem_prod, mem_univ, true_and, stripJetCorrection_apply]
   rw [hSp]
   exact key _ p.2
@@ -377,46 +390,31 @@ theorem isInvertible_fderiv_stripJetCorrection (hα : Differentiable ℝ α)
     (hS : ∀ x y, 0 < 1 + t * deriv α x * (ε * w (y / ε)))
     (hV : ∀ x y, 0 < 1 + t * (β x - 1) * deriv w (y / ε)) (p : ℝ × ℝ) :
     (fderiv ℝ (stripJetCorrection α β w ε t) p).IsInvertible := by
-  have hSd : Differentiable ℝ (stripEdgeShear α w ε t) := by
-    unfold stripEdgeShear
-    fun_prop
-  have hVd : Differentiable ℝ (stripEdgeScaling β w ε t) := by
-    unfold stripEdgeScaling
-    fun_prop
-  rw [stripJetCorrection_def, fderiv_comp p (hVd _) (hSd p)]
+  rw [stripJetCorrection_def, fderiv_comp p (differentiableAt_stripEdgeScaling (hβ _) (hw _))
+    (differentiableAt_stripEdgeShear (hα _) (hw _))]
   exact (isInvertible_fderiv_stripEdgeScaling (hβ _) (hw _) hε (hV _ _)).comp
     (isInvertible_fderiv_stripEdgeShear (hα _) (hw _) (hS _ _))
 
 /-! ### The differential along the line `y = 0` -/
 
 /-- A map fixing the line `y = 0` pointwise has differential fixing its direction `(1, 0)` at the
-points of the line where it is differentiable. -/
-theorem fderiv_mk_zero_apply_one_zero {h : ℝ × ℝ → ℝ × ℝ} {x : ℝ}
+points of the line where it is differentiable: this is the partial derivative of
+`TauCeti.fderiv_apply_mk_one_zero` along the line. -/
+private theorem fderiv_mk_zero_apply_one_zero {h : ℝ × ℝ → ℝ × ℝ} {x : ℝ}
     (hh : DifferentiableAt ℝ h (x, 0)) (hfix : ∀ x : ℝ, h (x, 0) = (x, 0)) :
     fderiv ℝ h (x, 0) (1, 0) = (1, 0) := by
-  have hc : HasDerivAt (fun s : ℝ ↦ ((s, 0) : ℝ × ℝ)) (1, 0) x :=
-    (hasDerivAt_id' x).prodMk (hasDerivAt_const x 0)
-  have hcomp := hh.hasFDerivAt.comp_hasDerivAt x hc
-  rw [show h ∘ (fun s : ℝ ↦ ((s, 0) : ℝ × ℝ)) = fun s ↦ (s, 0) from funext hfix] at hcomp
-  exact hcomp.unique hc
+  rw [fderiv_apply_mk_one_zero hh]
+  simpa only [hfix] using (hasDerivAt_prodMk_left x (0 : ℝ)).deriv
 
 /-- The jet correction is differentiable at the points of the line `y = 0`. -/
 private theorem differentiableAt_stripJetCorrection_mk_zero {x : ℝ}
     (hα : DifferentiableAt ℝ α x) (hβ : DifferentiableAt ℝ β x) (hw : DifferentiableAt ℝ w 0)
     (hw0 : w 0 = 0) : DifferentiableAt ℝ (stripJetCorrection α β w ε t) (x, 0) := by
   have hw' : DifferentiableAt ℝ w ((x, (0 : ℝ)).2 / ε) := by simpa using hw
-  have hc : DifferentiableAt ℝ (fun q : ℝ × ℝ ↦ ε * w (q.2 / ε)) (x, 0) :=
-    (hw'.comp (x, 0) (by fun_prop : DifferentiableAt ℝ (fun q : ℝ × ℝ ↦ q.2 / ε) (x, 0))).const_mul
-      ε
-  have hS : DifferentiableAt ℝ (stripEdgeShear α w ε t) (x, 0) :=
-    (differentiableAt_fst.add (((hα.comp (x, 0) differentiableAt_fst).const_mul t).mul hc)).prodMk
-      differentiableAt_snd
-  have hV : DifferentiableAt ℝ (stripEdgeScaling β w ε t) (x, 0) :=
-    differentiableAt_fst.prodMk (differentiableAt_snd.add
-      ((((hβ.comp (x, 0) differentiableAt_fst).sub_const 1).const_mul t).mul hc))
+  have hV := differentiableAt_stripEdgeScaling (p := (x, 0)) (t := t) hβ hw'
   have hS0 : stripEdgeShear α w ε t (x, 0) = (x, 0) := by simp [stripEdgeShear_apply, hw0]
   rw [← hS0] at hV
-  exact hV.comp (x, 0) hS
+  exact hV.comp (x, 0) (differentiableAt_stripEdgeShear hα hw')
 
 /-- Along the vertical line through a point `(x, 0)`, the jet correction has velocity
 `(t α(x), 1 + t (β(x) - 1))` at `(x, 0)`. -/
@@ -424,22 +422,18 @@ private theorem hasDerivAt_stripJetCorrection_mk {x : ℝ} (hβ : Differentiable
     (hw0 : w 0 = 0) (hw1 : deriv w 0 = 1) (hε : ε ≠ 0) :
     HasDerivAt (fun s ↦ stripJetCorrection α β w ε t (x, s))
       (t * α x, 1 + t * (β x - 1)) 0 := by
+  have hw' : DifferentiableAt ℝ w (0 / ε) := by
+    simpa using differentiableAt_of_deriv_ne_zero (hw1.trans_ne one_ne_zero)
   have hc : HasDerivAt (fun s ↦ ε * w (s / ε)) 1 0 := by
-    have hw' : DifferentiableAt ℝ w (0 / ε) := by
-      simpa using differentiableAt_of_deriv_ne_zero (hw1.trans_ne one_ne_zero)
-    have h₂ : HasDerivAt (fun s ↦ w (s / ε)) (deriv w (0 / ε) * (1 / ε)) 0 :=
-      hw'.hasDerivAt.comp 0 ((hasDerivAt_id' 0).div_const ε)
-    convert h₂.const_mul ε using 1
-    field_simp
-    simp [hw1]
+    simpa [hw1] using hasDerivAt_mul_comp_div hw' hε
   have h₁ : HasDerivAt (fun s ↦ x + t * α x * (ε * w (s / ε))) (t * α x * 1) 0 :=
     (hc.const_mul (t * α x)).const_add x
   have hβ' : DifferentiableAt ℝ β (x + t * α x * (ε * w (0 / ε))) := by simpa [hw0] using hβ
   have hA := ((hβ'.hasDerivAt.comp 0 h₁).sub_const 1).const_mul t
   have h₂ : HasDerivAt (fun s ↦ s + t * (β (x + t * α x * (ε * w (s / ε))) - 1) * (ε * w (s / ε)))
       _ 0 := (hasDerivAt_id' 0).add (hA.mul hc)
-  have h : HasDerivAt (fun s ↦ stripJetCorrection α β w ε t (x, s)) _ 0 := h₁.prodMk h₂
-  convert h using 1
+  simp only [stripJetCorrection_apply, stripEdgeShear_apply, stripEdgeScaling_apply]
+  convert h₁.prodMk h₂ using 1
   simp [hw0]
 
 /-- **The differential of the jet correction along the line `y = 0`.** At `(x, 0)` the jet
@@ -462,7 +456,9 @@ theorem hasFDerivAt_stripJetCorrection_mk_zero {x : ℝ} (hα : DifferentiableAt
     (hasDerivAt_stripJetCorrection_mk (α := α) (t := t) hβ hw0 hw1 hε)
   have hv : v = v.1 • ((1, 0) : ℝ × ℝ) + v.2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp
   rw [hv, map_add, map_smul, map_smul, h₁, h₂]
-  ext <;> simp
+  ext <;> simp only [add_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_snd', Prod.smul_mk, smul_eq_mul,
+    mul_one, mul_zero, Prod.mk_add_mk, zero_add, add_zero]
   ring
 
 /-- **The jet correction removes the first-order jet.** Let `h` fix the line `y = 0` pointwise and
@@ -480,8 +476,9 @@ theorem hasFDerivAt_comp_stripJetCorrection_one_mk_zero {h : ℝ × ℝ → ℝ 
   refine (hh'.comp (x, 0) hK).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   have hv : v + v.2 • ((1 * α x, 1 * (β x - 1)) : ℝ × ℝ) =
       v.1 • ((1, 0) : ℝ × ℝ) + v.2 • ((α x, β x) : ℝ × ℝ) := by
-    ext <;> simp
-    ring
+    obtain ⟨a, b⟩ := v
+    simp only [Prod.smul_mk, smul_eq_mul, Prod.mk_add_mk, Prod.mk.injEq]
+    constructor <;> ring
   simp only [ContinuousLinearMap.comp_apply, add_apply,
     ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.coe_snd']
@@ -493,7 +490,8 @@ commuting with the deck translations, fixing the line `y = 0` pointwise and mapp
 `ℝ × [0, 1]` into itself, with invertible differential along the line. Then there are `C^n`
 functions `α`, `β` of period `1`, with `β > 0`, such that `Dh (x, 0)` sends `(α(x), β(x))` to the
 vertical unit vector `(0, 1)`. Writing `Dh (x, 0) (0, 1) = (a(x), b(x))`, they are `β = 1 / b` and
-`α = -a / b`; here `b > 0` because `h` maps the strip into itself. -/
+`α = -a / b`; here `b ≥ 0` because `h` maps the strip into itself, and `b ≠ 0` because `Dh (x, 0)`
+is invertible. -/
 theorem exists_periodic_fderiv_mk_zero_apply_eq {n : WithTop ℕ∞} {h : ℝ × ℝ → ℝ × ℝ}
     (hh : ContDiff ℝ (n + 1) h)
     (hper : ∀ (p : ℝ × ℝ) (k : ℤ), h (p + ((k : ℝ), 0)) = h p + ((k : ℝ), 0))
@@ -542,10 +540,10 @@ theorem exists_periodic_fderiv_mk_zero_apply_eq {n : WithTop ℕ∞} {h : ℝ ×
   have hb' := (hb x).ne'
   rw [hv, map_add, map_smul, map_smul, h₁, ← hN]
   ext
-  · simp
+  · simp only [Prod.fst_add, Prod.smul_fst, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero]
     field_simp
     ring
-  · simp
+  · simp only [Prod.snd_add, Prod.smul_snd, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero, zero_add]
     field_simp
 
 /-! ### Profiles -/
@@ -705,8 +703,10 @@ the identity outside the collar `|y| < η`, and `h ∘ K_1` is tangent to the id
 line. The family `K_t` is `C^n` jointly in `t` and the point
 (`TauCeti.contDiff_stripJetCorrection`), fixes the line pointwise
 (`TauCeti.stripJetCorrection_mk_zero`) and commutes with the deck translations
-(`TauCeti.stripJetCorrection_add_int`); so `h ∘ K_t` deforms `h` into a map to which
-`TauCeti.exists_pos_forall_injOn_stripCollarStraightening` applies. -/
+(`TauCeti.stripJetCorrection_add_int`); so `h ∘ K_t` deforms `h` into a map `h ∘ K_1` satisfying
+the hypotheses `hfix` and `hedge` of `TauCeti.exists_pos_forall_injOn_stripCollarStraightening`.
+Injectivity on the strip, which that theorem also requires, passes from `h` to `h ∘ K_1` because
+`K_1` maps the strip bijectively onto itself. -/
 theorem exists_stripJetCorrection_hasFDerivAt_comp_one {n : WithTop ℕ∞} (hn : 1 ≤ n)
     {h : ℝ × ℝ → ℝ × ℝ} (hh : ContDiff ℝ (n + 1) h)
     (hper : ∀ (p : ℝ × ℝ) (k : ℤ), h (p + ((k : ℝ), 0)) = h p + ((k : ℝ), 0))
