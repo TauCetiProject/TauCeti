@@ -52,7 +52,7 @@ product (`TauCeti.trace_adjoint_traceFreePart_mul`). In particular `C_ℂ` is, u
   `tr (T* C_ℂ x) = h (τ_ℂ T, x)`.
 * `TauCeti.SeibergWitten.cliffordRestrictionComplexAdjoint_cliffordRestrictionComplex`:
   `C_ℂ* C_ℂ = 4`.
-* `TauCeti.SeibergWitten.cliffordRestrictionComplex_cliffordRestrictionComplexAdjoint`:
+* `SeibergWitten.cliffordRestrictionComplex_cliffordRestrictionComplexAdjoint_eq_traceFreePart`:
   `C_ℂ C_ℂ* = 4 traceFreePart`.
 * `TauCeti.SeibergWitten.trace_adjoint_cliffordRestrictionComplex_mul`: the Hilbert–Schmidt
   normalization `tr (C_ℂ(x)* C_ℂ(y)) = 4 h (x, y)`.
@@ -254,7 +254,7 @@ include hρ
 /-- **`C_ℂ C_ℂ* = 4 traceFreePart`**: on a positive half-spinor space of complex dimension two,
 `C_ℂ (τ_ℂ T) = 4 (T - (tr T / 2) Id)`, four times the orthogonal projection onto the trace-free
 endomorphisms for the Hilbert–Schmidt product. -/
-theorem cliffordRestrictionComplex_cliffordRestrictionComplexAdjoint
+theorem cliffordRestrictionComplex_cliffordRestrictionComplexAdjoint_eq_traceFreePart
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (T : positiveHalfSpinors o ρ →L[ℂ] positiveHalfSpinors o ρ) :
     cliffordRestrictionComplex o ρ hkl (cliffordRestrictionComplexAdjoint o ρ hkl T) =
