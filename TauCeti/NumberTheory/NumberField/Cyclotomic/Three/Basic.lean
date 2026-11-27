@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
 public import Mathlib.RingTheory.RootsOfUnity.Lemmas
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 
 /-!
 # Basic facts about the Eisenstein integers
@@ -16,14 +17,15 @@ Let `K = ℚ(ζ₃)`, so that `𝓞 K = ℤ[ζ]` for a primitive cube root of un
 elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
 
 * `TauCeti.finrank_ringOfIntegers_three`: `𝓞 K` has rank `2` over `ℤ`;
-* `IsPrimitiveRoot.toInteger_sub_one_sq_dvd_three`: the square of `ζ - 1`, the prime above `3`,
-  divides `3`;
+* `IsPrimitiveRoot.toInteger_sub_one_dvd_three`, `IsPrimitiveRoot.toInteger_sub_one_sq_dvd_three`:
+  `ζ - 1`, the prime above `3`, and its square divide `3`;
 * `IsPrimitiveRoot.minpoly_toInteger_eq_X_sq_add_X_add_one`: the minimal polynomial of `ζ` over
   `ℤ` is `X² + X + 1`;
 * `IsPrimitiveRoot.trace_toInteger_of_three`, `IsPrimitiveRoot.norm_toInteger_of_three`: `ζ` has
   trace `-1` and norm `1`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_three`: the norm of `a + b ζ` is
   `a² - ab + b²`;
+* `TauCeti.norm_nonneg_of_three`: every norm from `ℤ[ζ]` to `ℤ` is nonnegative;
 * `Units.norm_eq_one_of_isCyclotomicExtension_three`: every unit of `ℤ[ζ]` has norm `1`.
 -/
 
@@ -49,6 +51,10 @@ variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
 theorem toInteger_sub_one_sq_dvd_three : (hζ.toInteger - 1) ^ 2 ∣ (3 : 𝓞 K) := by
   obtain ⟨z, _, hz⟩ := hζ.toInteger_isPrimitiveRoot.self_sub_one_pow_dvd_order (k := 2) (by decide)
   exact ⟨z, by simpa only [Nat.cast_ofNat, mul_comm] using hz⟩
+
+/-- `ζ - 1`, the prime above `3`, divides `3` in `𝓞 K`. -/
+theorem toInteger_sub_one_dvd_three : hζ.toInteger - 1 ∣ (3 : 𝓞 K) :=
+  (dvd_pow_self _ two_ne_zero).trans hζ.toInteger_sub_one_sq_dvd_three
 
 /-- The minimal polynomial over `ℤ` of a primitive cube root of unity `ζ ∈ 𝓞 K` is
 `X² + X + 1`. -/
@@ -93,6 +99,19 @@ theorem norm_intCast_add_intCast_mul_toInteger_of_three [NumberField K]
   ring
 
 end IsPrimitiveRoot
+
+namespace TauCeti
+
+/-- In the third cyclotomic field, the norm from `𝓞 K = ℤ[ζ]` to `ℤ` is nonnegative: the norm of
+`a + b ζ` is `a² - ab + b²`. -/
+theorem norm_nonneg_of_three {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K]
+    (x : 𝓞 K) : 0 ≤ Algebra.norm ℤ x := by
+  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three]
+  nlinarith [sq_nonneg (a - b), sq_nonneg a, sq_nonneg b]
+
+end TauCeti
 
 namespace Units
 

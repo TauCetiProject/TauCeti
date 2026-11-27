@@ -151,16 +151,12 @@ theorem IsPrimaryEisenstein.cubic_reciprocity {π₁ π₂ : 𝓞 K} (hπ₁ : I
   have := hmax hp₁
   have := hmax hp₂
   -- The norms of `π₁` and `π₂` are nonnegative, so their ideal norms differ and are coprime.
-  have hnorm (π : 𝓞 K) : 0 ≤ Algebra.norm ℤ π := by
-    have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
-    obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) π
-    rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three]
-    nlinarith [sq_nonneg (a - b), sq_nonneg a, sq_nonneg b]
   have h₁₂ : (absNorm (span {π₁})).Coprime (absNorm (span {π₂})) := by
     refine NumberField.coprime_absNorm_of_absNorm_ne (IsCyclotomicExtension.finrank (n := 3) K
       (Polynomial.cyclotomic.irreducible_rat (by norm_num))) fun h ↦ hN ?_
     rw [absNorm_span_singleton, absNorm_span_singleton] at h
-    rw [← Int.natAbs_of_nonneg (hnorm π₁), ← Int.natAbs_of_nonneg (hnorm π₂), h]
+    rw [← Int.natAbs_of_nonneg (norm_nonneg_of_three π₁),
+      ← Int.natAbs_of_nonneg (norm_nonneg_of_three π₂), h]
   have hc₁ := hπ₁.absNorm_span_singleton_coprime_three
   have hc₂ := hπ₂.absNorm_span_singleton_coprime_three
   -- With `x = (π₂ / π₁)_3`, `y = (π₁ / π₂)_3`, `a = (N(π₁) / π₂)_3` and `b = (N(π₂) / π₁)_3`, the
