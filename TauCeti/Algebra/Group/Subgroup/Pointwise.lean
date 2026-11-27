@@ -153,9 +153,9 @@ theorem conj_smul_sup_eq_sup_of_map_mk' (g : G)
     (h : MulAut.conj (QuotientGroup.mk' Q g) • H.map (QuotientGroup.mk' Q) =
       K.map (QuotientGroup.mk' Q)) :
     MulAut.conj g • H ⊔ Q = K ⊔ Q := by
-  -- `Subgroup.map_map_conj` is stated with `Subgroup.map`, definitionally the pointwise action.
-  have h' : (MulAut.conj g • H).map (QuotientGroup.mk' Q) = K.map (QuotientGroup.mk' Q) :=
-    (map_map_conj H _ g).trans h
+  have h' := map_map_conj H (QuotientGroup.mk' Q) g
+  rw [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul,
+    TauCeti.map_conj_eq_conj_smul, h] at h'
   have := congrArg (comap (QuotientGroup.mk' Q)) h'
   rwa [comap_map_eq, comap_map_eq, QuotientGroup.ker_mk'] at this
 
