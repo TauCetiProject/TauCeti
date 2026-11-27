@@ -31,6 +31,8 @@ subspaces are the maximal abelian subspaces of `⊤`.
 * `Submodule.IsMaximalAbelianIn.mem_of_forall_lie_eq_zero`,
   `Submodule.exists_isMaximalAbelianIn_ge`: a maximal abelian subspace of `S` is its own
   centralizer in `S`, and every abelian subspace of `S` lies in a maximal one.
+* `Submodule.IsMaximalAbelianIn.eq_bot_iff`: a maximal abelian subspace of `S` is zero exactly
+  when `S` is.
 * `TauCeti.exists_maximal_commuting_submodule`: every Lie algebra has a maximal commutative
   subspace.
 -/
@@ -52,11 +54,6 @@ def IsMaximalAbelianIn (𝔱 S : Submodule R L) : Prop :=
 theorem isMaximalAbelianIn_iff_maximal {𝔱 S : Submodule R L} :
     𝔱.IsMaximalAbelianIn S ↔
       Maximal (fun 𝔟 : Submodule R L ↦ 𝔟 ≤ S ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) 𝔱 :=
-  Iff.rfl
-
-theorem isMaximalAbelianIn_iff {𝔱 S : Submodule R L} :
-    𝔱.IsMaximalAbelianIn S ↔ (𝔱 ≤ S ∧ ∀ x ∈ 𝔱, ∀ y ∈ 𝔱, ⁅x, y⁆ = 0) ∧
-      ∀ ⦃𝔟 : Submodule R L⦄, (𝔟 ≤ S ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) → 𝔱 ≤ 𝔟 → 𝔟 ≤ 𝔱 :=
   Iff.rfl
 
 namespace IsMaximalAbelianIn
@@ -97,6 +94,14 @@ theorem mem_of_forall_lie_eq_zero (h𝔱 : 𝔱.IsMaximalAbelianIn S) (hx : x �
       hcomm a ha, hcomm b hb, ← lie_skew x b, neg_zero, smul_zero, add_zero]
   exact h𝔱.le_of_ge (sup_le h𝔱.le ((span_singleton_le_iff_mem _ _).mpr hx)) hab le_sup_left
     (mem_sup_right (mem_span_singleton_self x))
+
+/-- A maximal abelian subspace of `S` is zero exactly when `S` is. -/
+theorem eq_bot_iff (h𝔱 : 𝔱.IsMaximalAbelianIn S) : 𝔱 = ⊥ ↔ S = ⊥ := by
+  refine ⟨fun h ↦ Submodule.eq_bot_iff _ |>.mpr fun x hx ↦ ?_, fun h ↦ le_bot_iff.mp (h ▸ h𝔱.le)⟩
+  rw [← Submodule.mem_bot R, ← h]
+  exact h𝔱.mem_of_forall_lie_eq_zero hx fun t ht ↦ by
+    rw [h, mem_bot] at ht
+    rw [ht, zero_lie]
 
 end IsMaximalAbelianIn
 

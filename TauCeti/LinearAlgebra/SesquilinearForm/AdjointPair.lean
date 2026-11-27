@@ -133,6 +133,18 @@ theorem apply_aeval_apply_eq_apply_aeval_map {R V M₂ : Type*} [CommSemiring R]
   | MX G _ ih =>
     simpa [mul_comm (G.map σ) X, adj] using ih (U' a) y
 
+/-- If `B` is anisotropic (`B v v = 0` only for `v = 0`) and `B (f v) w = c • B v (f w)` for all
+`v`, `w`, then every vector killed by a power of `f` is killed by `f`: if `f² v = 0` then
+`B (f v) (f v) = c • B v (f² v) = 0`. This applies to self-adjoint (`c = 1`) and skew-adjoint
+(`c = -1`) endomorphisms. -/
+theorem apply_eq_zero_of_pow_apply_eq_zero (hB : ∀ v, B v v = 0 → v = 0) {c : R}
+    (hf : ∀ v w, B (f v) w = c • B v (f w)) : ∀ (k : ℕ) {v : M}, (f ^ k) v = 0 → f v = 0
+  | 0, v, hv => by simp_all
+  | k + 1, v, hv => by
+    have hffv : f (f v) = 0 :=
+      apply_eq_zero_of_pow_apply_eq_zero hB hf k (by rwa [← mul_apply_eq_comp, ← pow_succ])
+    exact hB _ (by rw [hf, hffv, map_zero, smul_zero])
+
 end CommSemiring
 
 variable {R M M₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup M₂]
@@ -425,18 +437,6 @@ theorem hasEigenvalue_neg_iff (hB : B.Nondegenerate) (h : B.IsSkewAdjoint f) {μ
 end Field
 
 end IsSkewAdjoint
-
-/-- If `B` is anisotropic (`B v v = 0` only for `v = 0`) and `B (f v) w = c • B v (f w)` for all
-`v`, `w`, then every vector killed by a power of `f` is killed by `f`: if `f² v = 0` then
-`B (f v) (f v) = c • B v (f² v) = 0`. This applies to self-adjoint (`c = 1`) and skew-adjoint
-(`c = -1`) endomorphisms. -/
-theorem apply_eq_zero_of_pow_apply_eq_zero (hB : ∀ v, B v v = 0 → v = 0) {c : R}
-    (hf : ∀ v w, B (f v) w = c • B v (f w)) : ∀ (k : ℕ) {v : M}, (f ^ k) v = 0 → f v = 0
-  | 0, v, hv => by simp_all
-  | k + 1, v, hv => by
-    have hffv : f (f v) = 0 :=
-      apply_eq_zero_of_pow_apply_eq_zero hB hf k (by rwa [← mul_apply_eq_comp, ← pow_succ])
-    exact hB _ (by rw [hf, hffv, map_zero, smul_zero])
 
 namespace IsSelfAdjoint
 

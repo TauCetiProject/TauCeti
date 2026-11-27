@@ -65,8 +65,9 @@ with `𝔥 ∩ 𝔨` normalizes `𝔥`, hence lies in `𝔥`.
   `LieEquiv.IsMaximalAbelianInP.apply_mem_of_le`: `𝔥 ∩ 𝔭 = 𝔞` for every nilpotent Lie subalgebra
   `𝔥 ⊇ 𝔞`, and `𝔥` is `θ`-stable.
 * `LieEquiv.IsMaximalAbelianInP.isMaximalAbelianInM_inf_fixedSubalgebra`,
-  `LieEquiv.IsMaximalAbelianInP.toSubmodule_eq_sup_of_isCartanSubalgebra`: every Cartan subalgebra
-  `𝔥 ⊇ 𝔞` is `𝔞 ⊕ 𝔱` with `𝔱 = 𝔥 ∩ 𝔨` maximal abelian in `𝔪`.
+  `LieEquiv.IsMaximalAbelianInP.toSubmodule_eq_sup_of_isCartanSubalgebra`,
+  `LieEquiv.IsMaximalAbelianInP.eq_cartanSubalgebra_of_isCartanSubalgebra`: every Cartan
+  subalgebra `𝔥 ⊇ 𝔞` is `𝔞 ⊕ 𝔱` with `𝔱 = 𝔥 ∩ 𝔨` maximal abelian in `𝔪`.
 
 ## References
 
@@ -123,13 +124,8 @@ theorem mem_of_forall_lie_eq_zero (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱)
 
 /-- A maximal abelian subspace of `𝔪` is zero exactly when `𝔪` is. -/
 theorem eq_bot_iff (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱) :
-    𝔱 = ⊥ ↔ 𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule = ⊥ := by
-  refine ⟨fun h ↦ Submodule.eq_bot_iff _ |>.mpr fun x hx ↦ ?_,
-    fun h ↦ le_bot_iff.mp (h ▸ h𝔱.le_restrictedRootSpace_zero_inf)⟩
-  rw [← Submodule.mem_bot R, ← h]
-  exact h𝔱.mem_of_forall_lie_eq_zero hx fun t ht ↦ by
-    rw [h, mem_bot] at ht
-    rw [ht, zero_lie]
+    𝔱 = ⊥ ↔ 𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule = ⊥ :=
+  (isMaximalAbelianInM_iff_isMaximalAbelianIn.mp h𝔱).eq_bot_iff
 
 /-- The sum `𝔞 + 𝔱` of a maximal abelian subspace `𝔞` of `𝔭` and a maximal abelian subspace `𝔱`
 of `𝔪 ⊆ 𝔤_0` is abelian. -/
@@ -349,6 +345,15 @@ theorem toSubmodule_eq_sup_of_isCartanSubalgebra (hθ : θ.IsCartanInvolution)
     ⟨add_mem hx (h𝔥 x hx), add_apply_mem_fixedSubalgebra hθ.involutive x⟩
   exact Submodule.mem_of_add_mem_of_sub_mem (IsUnit.mk0 _ two_ne_zero) (mem_sup_right hk)
     (mem_sup_left hp)
+
+/-- **Every Cartan subalgebra containing `𝔞` is maximally split**: it is the Lie subalgebra
+`LieEquiv.IsMaximalAbelianInM.cartanSubalgebra` attached to `𝔞` and to the maximal abelian
+subspace `𝔥 ∩ 𝔨` of `𝔪`. -/
+theorem eq_cartanSubalgebra_of_isCartanSubalgebra (hθ : θ.IsCartanInvolution)
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (𝔥 : LieSubalgebra K L) [𝔥.IsCartanSubalgebra]
+    (h𝔞𝔥 : 𝔞 ≤ 𝔥.toSubmodule) :
+    𝔥 = (h𝔞.isMaximalAbelianInM_inf_fixedSubalgebra hθ 𝔥 h𝔞𝔥).cartanSubalgebra h𝔞 :=
+  LieSubalgebra.toSubmodule_injective (h𝔞.toSubmodule_eq_sup_of_isCartanSubalgebra hθ 𝔥 h𝔞𝔥)
 
 end IsMaximalAbelianInP
 
