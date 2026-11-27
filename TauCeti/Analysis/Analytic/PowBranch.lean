@@ -11,8 +11,9 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- Proof-only: products, powers and composites of analytic functions.
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
--- Proof-only: the isolated-zeros dichotomy `AnalyticAt.eventually_eq_or_eventually_ne`.
-import Mathlib.Analysis.Analytic.IsolatedZeros
+-- Proof-only: isolated coincidences of finitely many analytic pairs,
+-- `AnalyticAt.eventually_nhdsNE_forall_mem_finset_ne`.
+import TauCeti.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Local injectivity and isolated coincidences of power branches
@@ -37,9 +38,9 @@ Branches with independent tangent lines are treated in
   for some `k`th root of unity `ζ ≠ 1` (`AnalyticAt.exists_mem_nhds_injOn_pow_prod_or`), and that
   exception is exactly the failure of local injectivity
   (`AnalyticAt.exists_mem_nhds_injOn_pow_prod_iff`). In the exceptional case every point near `0`
-  other than `0` shares its value with another point. So a branch whose injective points
-  accumulate at `0`, as they do for a simple curve, whose noninjective points contain no open set,
-  is injective near `0` (`AnalyticAt.exists_mem_nhds_injOn_pow_prod_of_frequently`).
+  other than `0` shares its value with another nearby point. So a branch is injective near `0` as
+  soon as, for some neighbourhood `U` of `0`, the points of `U` sharing their value with no other
+  point of `U` accumulate at `0` (`AnalyticAt.exists_mem_nhds_injOn_pow_prod_of_frequently`).
 * **Isolation of tangent branches.** Over an algebraically closed field, let
   `u₁ z = (z ^ k₁, f₁ z)` and `u₂ w = (w ^ k₂, f₂ w)`. A coincidence `u₁ z = u₂ w` with
   `z = t ^ k₂ ≠ 0` forces `w = β t ^ k₁` for a `k₂`th root of unity `β`, so the coincidences near
@@ -66,15 +67,6 @@ open scoped Topology
 variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 namespace AnalyticAt
-
-/-- For finitely many pairs `g₁ β`, `g₂ β` of functions analytic at `0`, none of which agree near
-`0`, near `0` and off `0` every pair takes different values. -/
-private theorem eventually_nhdsNE_forall_mem_finset_ne {ι : Type*} (s : Finset ι)
-    {g₁ g₂ : ι → 𝕜 → F} (hg₁ : ∀ β ∈ s, AnalyticAt 𝕜 (g₁ β) 0)
-    (hg₂ : ∀ β ∈ s, AnalyticAt 𝕜 (g₂ β) 0) (h : ∀ β ∈ s, ¬∀ᶠ t in 𝓝 0, g₁ β t = g₂ β t) :
-    ∀ᶠ t in 𝓝[≠] (0 : 𝕜), ∀ β ∈ s, g₁ β t ≠ g₂ β t :=
-  (eventually_all_finset s).2 fun β hβ =>
-    ((hg₁ β hβ).eventually_eq_or_eventually_ne (hg₂ β hβ)).resolve_left (h β hβ)
 
 /-! ### Local injectivity of a power branch -/
 
@@ -131,19 +123,22 @@ theorem exists_mem_nhds_injOn_pow_prod_iff (hf : AnalyticAt 𝕜 f 0) (hk : k �
   exact hζ1 (mul_right_cancel₀ (mem_compl_singleton_iff.1 hz0) (by rw [hζz, one_mul]))
 
 /-- A **power branch** `z ↦ (z ^ k, f z)` with `k ≠ 0` and `f` analytic at `0` is injective on a
-neighbourhood of `0` if its injective points, those `z` at which no `w ≠ z` takes the same value,
-accumulate at `0`. For the branch of a simple curve the noninjective points contain no open set,
-so this holds. -/
+neighbourhood of `0` if, for some neighbourhood `U` of `0`, its injective points in `U`, those `z`
+at which no `w ≠ z` in `U` takes the same value, accumulate at `0`. Only the values of `f` on `U`
+enter, so a branch read in a chart `U` can meet this hypothesis whatever `f` does off `U`. -/
 theorem exists_mem_nhds_injOn_pow_prod_of_frequently (hf : AnalyticAt 𝕜 f 0) (hk : k ≠ 0)
-    (h : ∃ᶠ z in 𝓝[≠] (0 : 𝕜), ∀ w, (w ^ k, f w) = (z ^ k, f z) → w = z) :
+    (h : ∃ U ∈ 𝓝 (0 : 𝕜), ∃ᶠ z in 𝓝[≠] 0, ∀ w ∈ U, (w ^ k, f w) = (z ^ k, f z) → w = z) :
     ∃ U ∈ 𝓝 (0 : 𝕜), InjOn (fun z => (z ^ k, f z)) U := by
   refine (hf.exists_mem_nhds_injOn_pow_prod_or hk).resolve_right ?_
   rintro ⟨ζ, hζk, hζ1, hfζ⟩
-  obtain ⟨z, hinj, hz0, hfz⟩ :=
-    (h.and_eventually (eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds hfζ))).exists
+  obtain ⟨U, hU, h⟩ := h
+  have hζU : ∀ᶠ z in 𝓝 (0 : 𝕜), ζ * z ∈ U ∧ f (ζ * z) = f z :=
+    (((continuous_const_mul ζ).tendsto' 0 0 (mul_zero ζ)).eventually hU).and hfζ
+  obtain ⟨z, hinj, hz0, hζzU, hfz⟩ :=
+    (h.and_eventually (eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds hζU))).exists
   refine hζ1 (mul_right_cancel₀ (mem_compl_singleton_iff.1 hz0) ?_)
   rw [one_mul]
-  exact hinj (ζ * z) (by simp [mul_pow, hζk, hfz])
+  exact hinj (ζ * z) hζzU (by simp [mul_pow, hζk, hfz])
 
 end Injectivity
 
