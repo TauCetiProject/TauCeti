@@ -158,6 +158,7 @@ theorem extendRCLike_innerₗ_apply (v w : E) :
 
 /-- The real part of the complex-linear extension `⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is the real
 inner product `⟪v, w⟫`. -/
+@[simp]
 theorem re_extendRCLike_innerₗ (v w : E) :
     (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w).re = ⟪v, w⟫_ℝ := by
   rw [← RCLike.re_to_complex, Module.Dual.re_extendRCLike_apply, innerₗ_apply_apply]
