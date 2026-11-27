@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Topology.VectorBundle.Section
 public import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Topology.VectorBundle.OrthonormalTrivialization
 
@@ -104,21 +105,7 @@ theorem smul_mem_compactlySupportedSections {c : B → ℝ} (hc : Continuous c) 
     (fun x ↦ c x • X x) ∈ compactlySupportedSections F E :=
   continuous_smul_and_hasCompactSupport hc hX
 
-omit [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] in
-/-- The closed support of the fibre norm of `c • X` lies in the closed support of `c`. -/
-theorem tsupport_norm_smul_subset_left (c : B → ℝ) (X : ∀ x, E x) :
-    tsupport (fun x ↦ ‖c x • X x‖) ⊆ tsupport c :=
-  closure_mono fun x hx ↦ by
-    simp only [mem_support, ne_eq, norm_smul, mul_eq_zero, not_or, norm_eq_zero] at hx ⊢
-    exact hx.1
-
 end Sections
-
-/-- A section vanishes off the closed support of its fibre norm. -/
-theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B → Type*}
-    [∀ x, NormedAddCommGroup (E x)] {X : ∀ x, E x} {x : B}
-    (hx : x ∉ tsupport fun x ↦ ‖X x‖) : X x = 0 :=
-  norm_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun x ↦ ‖X x‖) hx)
 
 end TauCeti
 

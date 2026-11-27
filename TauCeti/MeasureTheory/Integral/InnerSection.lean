@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Topology.VectorBundle.CompactlySupportedSection
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Integrals of fibre inner products of sections

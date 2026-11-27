@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.VectorValued
 import TauCeti.MeasureTheory.Measure.Glue
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Compactness.Lindelof
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.PartitionOfUnity.Basic
