@@ -40,7 +40,7 @@ singular chains.
   because the singular chain sequence of a pair is short exact. In homology, the quotient of the
   stages `a ≤ b` of `CochainComplex.filtrationFunctor` has cohomology `Hₙ(X b, X a)` in degree `-n`
   (`TauCeti.filteredSpaceCokernelHomologyIso`), naturally in the stages
-  (`TauCeti.homologyMap_cokernelMap_comp_filteredSpaceCokernelHomologyIso_hom`).
+  (`TauCeti.homologyMap_cokernelMapOfLE_comp_filteredSpaceCokernelHomologyIso_hom`).
 * **First page.** The object at `(p, q)` on the first page (numbered `2` in the indexing of
   `CochainComplex.spectralSequence`) is the relative singular homology `Hₙ(X (q + 1), X q)` with
   `p + q = -n` (`TauCeti.filteredSpaceSpectralSequenceFirstPageXIso`); it vanishes when
@@ -286,34 +286,19 @@ lemma filteredSpaceSpectralSequenceFirstPageXIso_congr (pq : ℤ × ℤ) (a b : 
 singular homology induced by the identity of `X c`, the map from the total pair to the outer pair
 of the triple `(X c, X b, X a)`. -/
 @[reassoc]
-theorem homologyMap_cokernelMap_comp_filteredSpaceCokernelHomologyIso_hom {a b c : ℤ}
+theorem homologyMap_cokernelMapOfLE_comp_filteredSpaceCokernelHomologyIso_hom {a b c : ℤ}
     (hab : a ≤ b) (hbc : b ≤ c) (m : ℤ) (n : ℕ) (hn : m = -n) :
-    HomologicalComplex.homologyMap (cokernel.map
-        ((CochainComplex.filtrationFunctor _
-          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
-            (eIntHomOfLE (hab.trans hbc)))
-        ((CochainComplex.filtrationFunctor _
-          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
-            (eIntHomOfLE hbc))
-        ((CochainComplex.filtrationFunctor _
-          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
-            (eIntHomOfLE hab)) (𝟙 _) (by rw [Category.comp_id, ← Functor.map_comp]; rfl)) m ≫
+    HomologicalComplex.homologyMap (CochainComplex.cokernelMapOfLE
+        (CochainComplex.filtrationFunctor _
+          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)) hab hbc) m ≫
       (filteredSpaceCokernelHomologyIso R hX hbc m n hn).hom =
     (filteredSpaceCokernelHomologyIso R hX (hab.trans hbc) m n hn).hom ≫
       TopPair.singularHomologyMap
         (TopTriple.totalToOuter.app (TopTriple.ofInclusions (hX hab) (hX hbc))) R n := by
   -- On chains, both composites are the quotient map from the chains of `X c` to the relative
   -- chains of `(X c, X b)`.
-  have hc : cokernel.map
-        ((CochainComplex.filtrationFunctor _
-          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
-            (eIntHomOfLE (hab.trans hbc)))
-        ((CochainComplex.filtrationFunctor _
-          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
-            (eIntHomOfLE hbc))
-        ((CochainComplex.filtrationFunctor _
-          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
-            (eIntHomOfLE hab)) (𝟙 _) (by rw [Category.comp_id, ← Functor.map_comp]; rfl) ≫
+  have hc : CochainComplex.cokernelMapOfLE (CochainComplex.filtrationFunctor _
+          (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)) hab hbc ≫
         (cokernelFiltrationFunctorMapIso R hX (eIntHomOfLE hbc)).hom =
       (cokernelFiltrationFunctorMapIso R hX (eIntHomOfLE (hab.trans hbc))).hom ≫
         extendMap (TopPair.singularChainComplexMap
@@ -330,7 +315,7 @@ theorem homologyMap_cokernelMap_comp_filteredSpaceCokernelHomologyIso_hom {a b c
         (TopTriple.singularChainComplexπ_comp_totalToOuter
           (TopTriple.ofInclusions (hX hab) (hX hbc)) R))
     refine (cancel_epi (cokernel.π _)).1 ?_
-    rw [cokernel.map, cokernel.π_desc_assoc, Category.id_comp,
+    rw [CochainComplex.cokernelMapOfLE, cokernel.map, cokernel.π_desc_assoc, Category.id_comp,
       π_cokernelFiltrationFunctorMapIso_hom]
     refine Eq.trans ?_
       (π_cokernelFiltrationFunctorMapIso_hom_assoc R hX (eIntHomOfLE (hab.trans hbc)) _).symm

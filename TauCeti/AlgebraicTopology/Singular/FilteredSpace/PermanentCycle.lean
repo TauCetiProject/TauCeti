@@ -21,7 +21,7 @@ If each of them comes from `Hₙ(X (q + 1), X a)` for some `a ≤ q - r + 1`, th
 `CochainComplex.spectralSequence_page_d_eq_zero_of_forall_comp_eq_zero` for the filtration of the
 singular chains of `Y` by the singular chains of the `X q`, read through the identifications of the
 quotients of the filtration with relative singular chains
-(`TauCeti.homologyMap_cokernelMap_comp_filteredSpaceCokernelHomologyIso_hom`).
+(`TauCeti.homologyMap_cokernelMapOfLE_comp_filteredSpaceCokernelHomologyIso_hom`).
 
 The lifting hypothesis is stated without elements: every morphism out of `Hₙ(X (q + 1), X q)` that
 vanishes on the classes coming from `Hₙ(X (q + 1), X a)` vanishes on those coming from
@@ -73,9 +73,9 @@ theorem filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero (r :
   refine CochainComplex.spectralSequence_page_d_eq_zero_of_forall_comp_eq_zero _ r hr p q a
     (p + q) ha rfl ?_
   intro Z φ hφ
-  have e₁ := homologyMap_cokernelMap_comp_filteredSpaceCokernelHomologyIso_hom R hX h₁ h₂
+  have e₁ := homologyMap_cokernelMapOfLE_comp_filteredSpaceCokernelHomologyIso_hom R hX h₁ h₂
     (p + q) n hn
-  have e₂ := homologyMap_cokernelMap_comp_filteredSpaceCokernelHomologyIso_hom R hX h₃ h₂
+  have e₂ := homologyMap_cokernelMapOfLE_comp_filteredSpaceCokernelHomologyIso_hom R hX h₃ h₂
     (p + q) n hn
   -- Transport `φ` to the relative homology of `(X (q + 1), X q)` and apply the hypothesis there.
   -- The pairs are indexed through proofs of the inequalities, so the composites agree only up to

@@ -35,11 +35,6 @@ For a filtered space, the hypothesis says that the classes of `H_n(X_{q+1}, X_q)
 `H_n(X_{q+1}, X_{q-1})` come from `H_n(X_{q+1}, X_a)`. This is how the higher differentials of the
 Serre spectral sequence of a product vanish.
 
-## Main definitions
-
-* `CochainComplex.cokernelMapOfLE`: for `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of
-  stages induced by `G_a ⟶ G_b`.
-
 ## Main results
 
 * `CochainComplex.spectralSequence_page_d_eq_zero_of_forall_comp_eq_zero`: if the cycles of the
@@ -61,14 +56,7 @@ open TauCeti (eIntHomOfLE)
 namespace CochainComplex
 
 variable {C : Type*} [Category* C] [Abelian C] (G : EInt ⥤ CochainComplex C ℤ)
-
-/-- For stages `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of stages of `G` induced by
-the transition map `G_a ⟶ G_b`. -/
-noncomputable abbrev cokernelMapOfLE {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
-    cokernel (G.map (eIntHomOfLE (hab.trans hbc))) ⟶ cokernel (G.map (eIntHomOfLE hbc)) :=
-  cokernel.map _ _ (G.map (eIntHomOfLE hab)) (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl)
-
-variable [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
+  [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
 
 /-- If every first-page cycle at `(p, q)` lifts to `H^n(G_{q+1}/G_a)`, the connecting map
 `H^n(G_{q+1}/G_q) ⟶ H^{n+1}(G_q/G_a)` vanishes on the image of `H^n(G_{q+1}/G_{q-1})`: it vanishes
