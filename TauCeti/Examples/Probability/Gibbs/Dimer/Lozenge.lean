@@ -63,7 +63,9 @@ theorem dirac_emptyConfig_cylinder (F E : Finset TriEdge) (ω ω' : TriEdge → 
 theorem not_isLozengeGibbs_dirac_emptyConfig : ¬ IsLozengeGibbs (Measure.dirac emptyConfig) := by
   intro h
   obtain ⟨-, h, -⟩ := isLozengeGibbs_iff.1 h
-  rw [Measure.dirac_apply, indicator_of_mem (by exact not_isTiling_emptyConfig)] at h
+  have hmem : emptyConfig ∈ {ω : TriEdge → Bool | ¬ IsTiling univ {e | ω e = true}} :=
+    mem_ofPred.2 not_isTiling_emptyConfig
+  rw [Measure.dirac_apply, indicator_of_mem hmem] at h
   simp at h
 
 end TauCeti.Examples.LozengeGibbs

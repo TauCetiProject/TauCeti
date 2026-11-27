@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.HexGraph
 public import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
 public import TauCeti.Probability.Gibbs.Dimer.Invariant
 import TauCeti.Dynamics.Ergodic.Action.Map
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Probability.Process.Tail.ProperAction
 
@@ -148,8 +149,9 @@ theorem isLozengeGibbs_iff_isDimerGibbs {μ : Measure (TriEdge → Bool)} :
     simp only [Finset.mem_map_equiv, Equiv.symm_apply_apply]
     refine imp_congr_right fun _ => ?_
     rw [← ψ.forall_congr_right]
-    simp only [Equiv.symm_apply_apply, ψ, TriEdge.coe_equivHexGraphEdgeSet, TriEdge.mem_dualEdge]
-    exact ⟨fun h e' ⟨f, hf, hf'⟩ => h f e' hf hf', fun h f e' hf hf' => h e' ⟨f, hf, hf'⟩⟩
+    simp only [Equiv.symm_apply_apply, ψ, TriEdge.coe_equivHexGraphEdgeSet,
+      TriEdge.exists_mem_dualEdge_and_mem_dualEdge_iff, forall_exists_index, and_imp]
+    exact forall_comm
 
 /-- The lozenge Gibbs measures form a convex set. -/
 theorem convex_setOf_isLozengeGibbs :
@@ -162,10 +164,8 @@ theorem convex_setOf_isLozengeGibbs :
 /-! ### Translations -/
 
 /-- The translations of configurations on the edges of the triangular lattice are measurable. -/
-instance : MeasurableConstVAdd (ℤ × ℤ) (TriEdge → Bool) where
-  measurable_const_vadd w := Measurable.of_eval fun e => by
-    simp only [vadd_config_apply]
-    exact measurable_pi_apply _
+instance : MeasurableConstVAdd (ℤ × ℤ) (TriEdge → Bool) :=
+  measurableConstVAdd_of_vadd_apply vadd_config_apply
 
 /-- The translations act on configurations on the edges of `hexGraph` by
 `(g • ω) e = ω (g⁻¹ • e)`. -/
@@ -198,17 +198,9 @@ theorem exists_forall_smul_notMem_hexGraph (F Λ : Finset hexGraph.edgeSet) :
     letI := hexGraphEdgeSetMulAction
     ∃ g : Multiplicative (ℤ × ℤ), ∀ e ∈ F, g • e ∉ Λ := by
   let _ := hexGraphEdgeSetMulAction
-  refine Probability.exists_forall_smul_notMem_of_proper
-    (Probability.finite_setOf_exists_smul_mem_of_injective fun s => ?_) F Λ
-  obtain ⟨e, rfl⟩ := TriEdge.equivHexGraphEdgeSet.surjective s
-  intro g g' h
-  have h' : TriEdge.equivHexGraphEdgeSet (g.toAdd +ᵥ e) =
-      TriEdge.equivHexGraphEdgeSet (g'.toAdd +ᵥ e) := by
-    rwa [TriEdge.equivHexGraphEdgeSet_vadd, TriEdge.equivHexGraphEdgeSet_vadd, ofAdd_toAdd,
-      ofAdd_toAdd, ← hexGraphEdgeSetMulAction_smul, ← hexGraphEdgeSetMulAction_smul]
-  have := congrArg TriEdge.v (TriEdge.equivHexGraphEdgeSet.injective h')
-  simp only [TriEdge.vadd_v, add_left_inj] at this
-  exact Multiplicative.toAdd.injective this
+  exact Probability.exists_forall_smul_notMem_of_proper
+    (Probability.finite_setOf_exists_smul_mem_of_injective
+      hexGraphEdgeSetMulAction_smul_left_injective) F Λ
 
 /-! ### Invariant and ergodic lozenge Gibbs measures -/
 
@@ -263,7 +255,7 @@ theorem mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd {μ : Measure (T
     (hμ : μ ∈ lozengeGibbsInvariant) :
     μ ∈ extremePoints ℝ≥0∞ lozengeGibbsInvariant ↔ ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) μ := by
   have := hμ.1.isProbabilityMeasure
-  have : Countable (Multiplicative (ℤ × ℤ)) := inferInstanceAs (Countable (ℤ × ℤ))
+  have : Countable (Multiplicative (ℤ × ℤ)) := .of_equiv _ Multiplicative.ofAdd
   have hset : {μ : Measure (TriEdge → Bool) |
       IsProbabilityMeasure μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ} =
       invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) 1 := by

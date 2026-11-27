@@ -46,6 +46,8 @@ corresponding to the pair of its white and its black face.
 * `TauCeti.existsUnique_mem_edges_of_hexGraph_adj`: adjacent faces share a unique edge.
 * `TauCeti.TriEdge.equivHexGraphEdgeSet_vadd`, `TauCeti.TriEdge.equivHexGraphEdgeSet_rot`: the
   bijection between the edges of the lattice and of `hexGraph` commutes with translations and `ρ`.
+* `TauCeti.hexGraphEdgeSetMulAction_smul_left_injective`: the translations act freely on the
+  edges of `hexGraph`.
 * `TauCeti.vertexCycle_isCycle`, `TauCeti.toFinset_support_vertexCycle`: the six faces at a vertex
   form a `6`-cycle of `hexGraph`.
 * `TauCeti.hexGraph_existsUnique_infinite_supp_of_finite`: for finite `R`, exactly one component
@@ -105,6 +107,12 @@ theorem dualEdge_def (e : TriEdge) : e.dualEdge = s(e.whiteFace, e.blackFace) :=
 `e`. -/
 @[simp] theorem mem_dualEdge {e : TriEdge} {f : TriFace} : f ∈ e.dualEdge ↔ e ∈ f.edges := by
   rw [dualEdge, Sym2.mem_iff, TriFace.mem_edges_iff]
+
+/-- The edges of `hexGraph` crossing `e` and `e'` share a vertex exactly when `e` and `e'` lie on
+a common face. -/
+theorem exists_mem_dualEdge_and_mem_dualEdge_iff {e e' : TriEdge} :
+    (∃ f, f ∈ e.dualEdge ∧ f ∈ e'.dualEdge) ↔ ∃ f : TriFace, e ∈ f.edges ∧ e' ∈ f.edges := by
+  simp only [mem_dualEdge]
 
 theorem dualEdge_mem_edgeSet (e : TriEdge) : e.dualEdge ∈ hexGraph.edgeSet :=
   e.hexGraph_adj_whiteFace_blackFace
@@ -318,6 +326,21 @@ def hexGraphRot : hexGraph ≃g hexGraph :=
     TriEdge.equivHexGraphEdgeSet (w +ᵥ e) =
       (hexGraphTranslation (.ofAdd w)).mapEdgeSet (TriEdge.equivHexGraphEdgeSet e) :=
   Subtype.ext (TriEdge.dualEdge_vadd w e)
+
+/-- The translations act freely on the edges of `hexGraph`. -/
+theorem hexGraphEdgeSetMulAction_smul_left_injective (s : hexGraph.edgeSet) :
+    letI := hexGraphEdgeSetMulAction
+    Function.Injective (· • s : Multiplicative (ℤ × ℤ) → hexGraph.edgeSet) := by
+  let _ := hexGraphEdgeSetMulAction
+  obtain ⟨e, rfl⟩ := TriEdge.equivHexGraphEdgeSet.surjective s
+  intro g g' h
+  have hs (g : Multiplicative (ℤ × ℤ)) :
+      g • TriEdge.equivHexGraphEdgeSet e = TriEdge.equivHexGraphEdgeSet (g.toAdd +ᵥ e) := by
+    rw [TriEdge.equivHexGraphEdgeSet_vadd, ofAdd_toAdd, hexGraphEdgeSetMulAction_smul]
+  simp only [hs] at h
+  have := congrArg TriEdge.v (TriEdge.equivHexGraphEdgeSet.injective h)
+  simp only [TriEdge.vadd_v, add_left_inj] at this
+  exact Multiplicative.toAdd.injective this
 
 /-- The bijection `TriEdge.equivHexGraphEdgeSet` commutes with the rotation `ρ`. -/
 @[simp] theorem TriEdge.equivHexGraphEdgeSet_rot (e : TriEdge) :
