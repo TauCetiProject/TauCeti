@@ -20,8 +20,9 @@ of complexes of representations `C(X', A'; k) ⟶ (k_χ ⊗ C(Y'; k))[n]`
 An equivariant map of pairs `f : (X, A) ⟶ (X', A')` pushes relative chains forward equivariantly
 (`TopPair.singularChainsRepMap`), as an equivariant map `h : Y ⟶ Y'` pushes chains forward
 (`TauCeti.singularChainsRepMap`). Forgetting the action, these are the singular chain maps of `f`
-(`TopPair.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`) and of `h`, also after
-twisting by `χ` and shifting by `n`
+(`TopPair.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`, in
+`TauCeti.AlgebraicTopology.Singular.ModuleChains.Relative`) and of `h`, also after twisting by `χ`
+and shifting by `n`
 (`TauCeti.map_extendMap_map_singularChainsRepMap_comp_singularChainsRepTwistExtendForget₂Iso_hom`).
 If `p₀' ∘ f = h ∘ p₀`, the pull-back `f^* φ'` is semi-invariant for `χ`, and
 
@@ -41,9 +42,9 @@ naturality of that Thom isomorphism under such maps.
 
 ## Main results
 
-* `TopPair.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`: forgetting the action,
-  the equivariant relative chain map is the relative singular chain map
-  `TopPair.singularChainComplexMap`.
+* `TauCeti.map_extendMap_map_singularChainsRepMap_comp_singularChainsRepTwistExtendForget₂Iso_hom`:
+  forgetting the action, the twisted and shifted equivariant chain map is the shifted singular
+  chain map.
 * `TopPair.singularChainsRepMap_comp_singularChainsRepCap`: naturality of the equivariant cap
   product.
 
@@ -140,28 +141,6 @@ variable {k : Type u} [CommRing k] {G : Type u} [Group G]
   [MulAction G P'.fst] [MulAction G P'.snd] [ContinuousConstSMul G P'.fst]
   [ContinuousConstSMul G P'.snd] (hP' : ∀ (g : G) x, P'.map (g • x) = g • P'.map x)
   (f : P ⟶ P') (hf : ∀ (g : G) x, Hom.fst f (g • x) = g • Hom.fst f x)
-
-/-- **Forgetting the action, `TopPair.singularChainsRepMap` is the relative singular chain map**
-`TopPair.singularChainComplexMap` of the map of pairs. -/
-@[reassoc]
-theorem map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom :
-    ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
-        (singularChainsRepMap k G hP hP' f hf) ≫ (P'.singularChainsRepForget₂Iso k G hP').hom =
-      (P.singularChainsRepForget₂Iso k G hP).hom ≫
-        singularChainComplexMap f (ModuleCat.of k k) := by
-  rw [← cancel_epi (((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
-      (P.singularChainsRepπ k G hP)), ← Functor.map_comp_assoc,
-    singularChainsRepπ_comp_singularChainsRepMap, Functor.map_comp, Category.assoc,
-    map_singularChainsRepπ_singularChainsRepForget₂Iso_hom,
-    map_singularChainsRepπ_singularChainsRepForget₂Iso_hom_assoc]
-  -- the absolute square, then the naturality of the quotient onto the relative chains. The
-  -- forgetful isomorphism lands in `(singularChains k).obj P'.fst`, which is the source
-  -- `(toSSetPair.obj P').right.chainComplex` of the quotient only after unfolding `toSSetPair`,
-  -- so the composite is not type-correct at the transparency at which `rw` matches, and the two
-  -- squares are composed as terms
-  exact ((TauCeti.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom_assoc k (Hom.fst f)
-    hf _).trans (_ ≫= singularChainComplexπ_pair_naturality f _)).trans
-      (Category.assoc _ _ _).symm
 
 variable {Y Y' : TopCat.{u}} [MulAction G Y] [ContinuousConstSMul G Y] [MulAction G Y']
   [ContinuousConstSMul G Y'] {p₀ : P.fst ⟶ Y} (hp₀ : ∀ (g : G) x, p₀ (g • x) = g • p₀ x)

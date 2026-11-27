@@ -33,7 +33,9 @@ quotient maps from the chains of the ambient space
 A map of pairs of `G`-spaces with equivariant ambient map pushes relative chains forward
 equivariantly (`TopPair.singularChainsRepMap`), by descent through the cokernel from the
 equivariant chain map `TauCeti.singularChainsRepMap` of the ambient map
-(`TopPair.singularChainsRepπ_comp_singularChainsRepMap`); this respects identities and composition.
+(`TopPair.singularChainsRepπ_comp_singularChainsRepMap`); this respects identities and composition,
+and forgetting the action it is the relative singular chain map of the pair
+(`TopPair.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`).
 
 These complexes are the relative form of the geometric resolutions of group homology: for a pair of
 free `G`-spaces covering a pair `(B, A)`, the coinvariants of the relative chains with coefficients
@@ -58,6 +60,9 @@ to `D` (`TopPair.coinvariantsTensorSingularChainsRepIsoTwisted`, in
   in every degree.
 * `TopPair.projective_singularChainsRep_X`: for a free action on the ambient space, the terms are
   projective.
+* `TopPair.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`: forgetting the action,
+  the equivariant relative chain map is the relative singular chain map
+  `TopPair.singularChainComplexMap`.
 
 ## References
 
@@ -327,5 +332,36 @@ theorem map_singularChainsRepπ_singularChainsRepForget₂Iso_hom :
         ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _))
     ((TopPair.toSSetPair.obj P).isColimitCokernelCoforkChainComplex (ModuleCat.of k k)) _
     WalkingParallelPair.one
+
+section Map
+
+variable {P k G} {P' : TopPair.{u}} [MulAction G P'.fst] [MulAction G P'.snd]
+  [ContinuousConstSMul G P'.fst] [ContinuousConstSMul G P'.snd]
+  (hP' : ∀ (g : G) x, P'.map (g • x) = g • P'.map x)
+  (f : P ⟶ P') (hf : ∀ (g : G) x, Hom.fst f (g • x) = g • Hom.fst f x)
+
+/-- **Forgetting the action, `TopPair.singularChainsRepMap` is the relative singular chain map**
+`TopPair.singularChainComplexMap` of the map of pairs. -/
+@[reassoc]
+theorem map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom :
+    ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
+        (singularChainsRepMap k G hP hP' f hf) ≫ (P'.singularChainsRepForget₂Iso k G hP').hom =
+      (P.singularChainsRepForget₂Iso k G hP).hom ≫
+        singularChainComplexMap f (ModuleCat.of k k) := by
+  rw [← cancel_epi (((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
+      (P.singularChainsRepπ k G hP)), ← Functor.map_comp_assoc,
+    singularChainsRepπ_comp_singularChainsRepMap, Functor.map_comp, Category.assoc,
+    map_singularChainsRepπ_singularChainsRepForget₂Iso_hom,
+    map_singularChainsRepπ_singularChainsRepForget₂Iso_hom_assoc]
+  -- the absolute square, then the naturality of the quotient onto the relative chains. The
+  -- forgetful isomorphism lands in `(singularChains k).obj P'.fst`, which is the source
+  -- `(toSSetPair.obj P').right.chainComplex` of the quotient only after unfolding `toSSetPair`,
+  -- so the composite is not type-correct at the transparency at which `rw` matches, and the two
+  -- squares are composed as terms
+  exact ((TauCeti.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom_assoc k (Hom.fst f)
+    hf _).trans (_ ≫= singularChainComplexπ_pair_naturality f _)).trans
+      (Category.assoc _ _ _).symm
+
+end Map
 
 end TopPair
