@@ -250,9 +250,10 @@ private def ballExtendₗ : HolderSpace α (unitBallOpens ℂ) ℂ →ₗ[ℝ] �
 
 private theorem ballExtendₗ_apply (f : HolderSpace α (unitBallOpens ℂ) ℂ) {z : ℂ}
     (hz : z ∈ ball (0 : ℂ) 1) :
-    ballExtendₗ f z = f ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩ :=
-  Subtype.val_injective.extend_apply (f : unitBallOpens ℂ → ℂ) 0
-    ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩
+    ballExtendₗ f z = f ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩ := by
+  rw [ballExtendₗ, LinearMap.comp_apply, Function.ExtendByZero.linearMap_apply,
+    Function.extend_val_apply (mem_unitBallOpens_iff_mem_ball.2 hz), LinearMap.coe_mk,
+    AddHom.coe_mk]
 
 /-- An element of `C^{0,α}(D)`, extended by zero to `ℂ`, is integrable on the open disc. -/
 private theorem integrableOn_ballExtendₗ (f : HolderSpace α (unitBallOpens ℂ) ℂ) :

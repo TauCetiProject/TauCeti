@@ -65,9 +65,10 @@ closed disc which are restrictions of functions `C²` at every point of the clos
 pairing `f ↦ (g ↦ ∫_{|z| < 1} Re (g f))` with the adjoint kernel
 (`TauCeti.unitDiscAdjointPairing k`) is onto, since an adjoint solution `G` is `-I` times a
 polynomial and pairs with `conj G` to `∫_{|z| < 1} |G|²`, which vanishes only for `G = 0`
-(`TauCeti.eq_zero_of_integral_ball_normSq_eq_zero`), and its kernel is the image
-`TauCeti.unitDiscCauchyRiemannRange k`. So the cokernel is the dual of the adjoint kernel, of
-real dimension `(-k - 1).toNat` (`TauCeti.finrank_quotient_unitDiscCauchyRiemannRange`).
+(`TauCeti.unitDiscAdjointKernel_eq_zero_of_integral_ball_normSq_eq_zero`), and its kernel is
+the image `TauCeti.unitDiscCauchyRiemannRange k`. So the cokernel is the dual of the adjoint
+kernel, of real dimension `(-k - 1).toNat`
+(`TauCeti.finrank_quotient_unitDiscCauchyRiemannRange`).
 
 ## Main definitions
 
@@ -502,8 +503,8 @@ theorem mem_ker_unitDiscAdjointPairingOf_iff {e : E} {F : ℂ → ℂ}
 /-- **An adjoint solution with vanishing `L²` norm is zero.** If `v` restricts on the closed unit
 disc to an adjoint solution `g` and `∫_{|z| < 1} |v|² = 0`, then `g = 0`: `g` is `-I` times a
 polynomial, which then vanishes on the open disc. -/
-theorem eq_zero_of_integral_ball_normSq_eq_zero {g : unitDiscAdjointKernel k} {v : ℂ → ℂ}
-    (hv : (closedBall (0 : ℂ) 1).domRestrict v = g)
+theorem unitDiscAdjointKernel_eq_zero_of_integral_ball_normSq_eq_zero
+    {g : unitDiscAdjointKernel k} {v : ℂ → ℂ} (hv : (closedBall (0 : ℂ) 1).domRestrict v = g)
     (h0 : ∫ z in ball (0 : ℂ) 1, normSq (v z) = 0) : g = 0 := by
   obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
   set G : ℂ → ℂ := fun z ↦ -I * p.eval z
@@ -538,7 +539,7 @@ theorem unitDiscAdjointPairingOf_surjective
     simpa using LinearMap.congr_fun hg e
   rw [unitDiscAdjointPairingOf_apply_of_eq (v := fun z ↦ -I * p.eval z) he hp] at h0
   simp only [Polynomial.eval_mul, Polynomial.eval_C, mul_conj, ofReal_re] at h0
-  exact eq_zero_of_integral_ball_normSq_eq_zero hp h0
+  exact unitDiscAdjointKernel_eq_zero_of_integral_ball_normSq_eq_zero hp h0
 
 end Pairing
 

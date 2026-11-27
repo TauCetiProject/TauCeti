@@ -40,8 +40,7 @@ theorem linearMap_apply_of_notMem_range {ι κ : Type*} {e : ι → κ} (v : ι 
 /-- Extension by zero from a set `s` of the restriction of `v` to `s` agrees with `v` on `s`. -/
 theorem linearMap_val_apply_of_domRestrict_eq {α : Type*} {s : Set α} {g : s → M} {v : α → M}
     (hv : s.domRestrict v = g) {a : α} (ha : a ∈ s) : linearMap R M Subtype.val g a = v a := by
-  rw [linearMap_apply, Function.extend_val_apply ha, ← hv]
-  rfl
+  rw [linearMap_apply, Function.extend_val_apply ha, ← hv, Set.domRestrict_apply]
 
 /-- Extension by zero along an injective index map sends the basis vector at `i` to the basis
 vector at `e i`. -/
