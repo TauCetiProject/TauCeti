@@ -541,7 +541,7 @@ theorem continuous_weightedSliceChartSnd [NeZero b] : Continuous (weightedSliceC
 
 /-- Two points of the disc have the same image under the slice chart over `z₁ ≠ 0` exactly when the
 circle maps the slice point over the first to the slice point over the second. -/
-private theorem weightedSliceChartFst_eq_iff_exists [NeZero a]
+theorem weightedSliceChartFst_eq_iff_exists [NeZero a]
     {w w' : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}} :
     weightedSliceChartFst a b ε w = weightedSliceChartFst a b ε w' ↔
       ∃ u : Circle,
