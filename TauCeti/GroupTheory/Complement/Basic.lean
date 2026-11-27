@@ -49,8 +49,8 @@ theorem IsComplement'.normal_left_of_le_normalizer (h : N.IsComplement' K)
     (hLE : K ≤ normalizer (N : Set G)) : N.Normal :=
   normal_of_le_normalizer_of_sup_eq_top hLE h.sup_eq_top
 
-/-- If `Q ≤ H` is normalized by a complement `H` of the normal subgroup `N`, then every subgroup
-`K` containing `Q` and meeting `N` trivially normalizes `Q`. -/
+/-- If a complement `H` of the normal subgroup `N` normalizes `Q`, then every subgroup `K`
+containing `Q` and meeting `N` trivially normalizes `Q`. -/
 theorem IsComplement'.le_normalizer_of_le [N.Normal] {Q : Subgroup G}
     (hH : N.IsComplement' H) (hHQ : H ≤ normalizer (Q : Set G)) (hQK : Q ≤ K)
     (hNK : Disjoint N K) : K ≤ normalizer (Q : Set G) := by
