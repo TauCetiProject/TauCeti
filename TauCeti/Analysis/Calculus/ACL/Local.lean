@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.ACL.Fubini
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Locality of `ACL` and `ACL^p` maps
@@ -42,37 +44,18 @@ of the uniform subdivision. -/
 private theorem exists_mem_Icc_grid {a b t : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N)
     (ht : t ∈ Icc a b) :
     ∃ m : Fin N, t ∈ Icc (a + m * ((b - a) / N)) (a + (m + 1) * ((b - a) / N)) := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hw : 0 < (b - a) / N := div_pos (sub_pos.2 hab) hN'
-  set w := (b - a) / N with hw_def
-  have hNw : (N : ℝ) * w = b - a := by rw [hw_def]; field_simp
-  set r := (t - a) / w with hr_def
-  have hr0 : 0 ≤ r := div_nonneg (sub_nonneg.2 ht.1) hw.le
-  have hrw : r * w = t - a := by rw [hr_def]; field_simp
-  have hrN : r ≤ N := by
-    by_contra h
-    have : (N : ℝ) * w < r * w := mul_lt_mul_of_pos_right (not_le.1 h) hw
-    linarith [ht.2]
-  rcases hrN.lt_or_eq with hlt | heq
-  · refine ⟨⟨⌊r⌋₊, (Nat.floor_lt hr0).2 hlt⟩, ?_, ?_⟩
-    · have h := mul_le_mul_of_nonneg_right (Nat.floor_le hr0) hw.le
-      simp only
-      linarith
-    · have h := mul_le_mul_of_nonneg_right (Nat.lt_floor_add_one r).le hw.le
-      simp only
-      linarith
-  · refine ⟨⟨N - 1, Nat.sub_lt hN one_pos⟩, ?_, ?_⟩
-    · have : ((N - 1 : ℕ) : ℝ) ≤ N := by exact_mod_cast Nat.sub_le N 1
-      have h := mul_le_mul_of_nonneg_right this hw.le
-      simp only
-      rw [heq] at hrw
-      linarith
-    · have hN1 : ((N - 1 : ℕ) : ℝ) + 1 = N := by
-        rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hN.ne'), Nat.cast_one]
-        ring
-      simp only [hN1]
-      rw [heq] at hrw
-      linarith
+  have hba : 0 < b - a := sub_pos.2 hab
+  have hw : 0 ≤ (b - a) / N := div_nonneg hba.le (Nat.cast_nonneg N)
+  -- The cell of `t` is the arc of the unit interval containing `(t - a) / (b - a)`.
+  let s : unitInterval := ⟨(t - a) / (b - a), div_nonneg (sub_nonneg.2 ht.1) hba.le,
+    (div_le_one hba).2 (by linarith [ht.2])⟩
+  have hs : (N : ℝ) * s * ((b - a) / N) = t - a := by
+    have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+    simp only [s]
+    field_simp
+  refine ⟨⟨unitInterval.arcIndex N s, unitInterval.arcIndex_lt hN s⟩, ?_, ?_⟩
+  · linarith [mul_le_mul_of_nonneg_right (unitInterval.arcIndex_le_mul N s) hw]
+  · linarith [mul_le_mul_of_nonneg_right (unitInterval.mul_le_arcIndex_add_one hN s) hw]
 
 /-- **Fubini across a common face.** Two boxes with the same sides in every direction but the
 `i`-th have, for a property `P` depending only on the coordinates other than the `i`-th, the same
@@ -210,19 +193,6 @@ theorem isACLOn_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin n) → F}
       exact ae_absolutelyContinuousOnInterval_lineFunction_of_forall_exists_isOpen hab
         (fun x hx ↦ h x (hQ hx)) i
 
-/-- `L^p` on finitely many sets is `L^p` on their union. -/
-private theorem memLp_restrict_biUnion_finset {α ι E : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] {μ : Measure α} {f : α → E} {p : ℝ≥0∞} (s : Finset ι) {S : ι → Set α}
-    (h : ∀ i ∈ s, MemLp f p (μ.restrict (S i))) : MemLp f p (μ.restrict (⋃ i ∈ s, S i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s _ ih =>
-    rw [Finset.set_biUnion_insert]
-    exact ((h i (Finset.mem_insert_self i s)).add_measure
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))).mono_measure
-      (Measure.restrict_union_le _ _)
-
 /-- **Locality of `ACL^p`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood on which `u` is
 `ACL^p`, then `u` is `ACL^p` on `Ω`. -/
 theorem isACLpOn_of_forall_exists_isOpen [NormedSpace ℝ F] {u : EuclideanSpace ℝ (Fin n) → F}
@@ -230,26 +200,10 @@ theorem isACLpOn_of_forall_exists_isOpen [NormedSpace ℝ F] {u : EuclideanSpace
     (h : ∀ x ∈ Ω, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLpOn u p U) : IsACLpOn u p Ω where
   isACLOn := isACLOn_of_forall_exists_isOpen fun x hx ↦
     (h x hx).imp fun _ hU ↦ ⟨hU.1, hU.2.1, hU.2.2.isACLOn⟩
-  memLp_formalDeriv K hKΩ hK := by
-    classical
-    choose! U hUo hxU hU using h
-    -- Cover `K` by finitely many balls whose closures lie in the sets `U`.
-    have hball (x : EuclideanSpace ℝ (Fin n)) (hx : x ∈ K) :
-        ∃ r > 0, closedBall x r ⊆ U x := by
-      obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.1 (hUo x (hKΩ hx)) x (hxU x (hKΩ hx))
-      exact ⟨r / 2, half_pos hr, (closedBall_subset_ball (half_lt_self hr)).trans hsub⟩
-    choose! r hr hrU using hball
-    obtain ⟨t, htK, ht, hcover⟩ := hK.elim_finite_subcover_image (b := K)
-      (c := fun x ↦ ball x (r x)) (fun x _ ↦ isOpen_ball)
-      (fun x hx ↦ mem_biUnion hx (mem_ball_self (hr x hx)))
-    have hsub : K ⊆ ⋃ x ∈ ht.toFinset, K ∩ closedBall x (r x) := by
-      intro y hy
-      obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover hy)
-      exact mem_iUnion₂.2 ⟨x, ht.mem_toFinset.2 hxt, hy, ball_subset_closedBall hyx⟩
-    refine (memLp_restrict_biUnion_finset ht.toFinset fun x hx ↦ ?_).mono_measure
-      (Measure.restrict_mono hsub le_rfl)
-    have hxK := htK (ht.mem_toFinset.1 hx)
-    exact (hU x (hKΩ hxK)).memLp_formalDeriv _
-      (inter_subset_right.trans (hrU x hxK)) (hK.inter_right isClosed_closedBall)
+  memLp_formalDeriv K hKΩ hK := hK.memLp_restrict_of_forall_nhdsWithin fun x hx ↦ by
+    obtain ⟨U, hUo, hxU, hU⟩ := h x (hKΩ hx)
+    obtain ⟨r, hr, hrU⟩ := nhds_basis_closedBall.mem_iff.1 (hUo.mem_nhds hxU)
+    exact ⟨K ∩ closedBall x r, inter_mem_nhdsWithin K (closedBall_mem_nhds x hr),
+      hU.memLp_formalDeriv _ (inter_subset_right.trans hrU) (hK.inter_right isClosed_closedBall)⟩
 
 end TauCeti
