@@ -570,13 +570,9 @@ theorem familyNormalModelSpinor_add (u₀ : positiveHalfSpinors o ρ)
     familyNormalModelSpinor e u₀ (Ξ₁ + Ξ₂) (Η₁ + Η₂) =
       familyNormalModelSpinor e u₀ Ξ₁ Η₁ + familyNormalModelSpinor e u₀ Ξ₂ Η₂ := by
   funext y
-  simp only [familyNormalModelSpinor_apply, Pi.add_apply]
-  rw [show (fun z ↦ Ξ₁ (baseCoord e y, z) + Ξ₂ (baseCoord e y, z)) =
-      (fun z ↦ Ξ₁ (baseCoord e y, z)) + fun z ↦ Ξ₂ (baseCoord e y, z) from rfl,
-    show (fun z ↦ Η₁ (baseCoord e y, z) + Η₂ (baseCoord e y, z)) =
-      (fun z ↦ Η₁ (baseCoord e y, z)) + fun z ↦ Η₂ (baseCoord e y, z) from rfl,
-    Vortex.sectionValue_add, Vortex.sectionValue_add, add_smul, add_smul]
-  abel
+  simp only [familyNormalModelSpinor_apply, Vortex.sectionValue_apply, Pi.add_apply,
+    PiLp.add_apply, ofReal_add]
+  module
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The section `α_Ξ (w, z) = 2 (Ξ₂ + i Ξ₃)` of a family, as a function of `(w, z)`, is

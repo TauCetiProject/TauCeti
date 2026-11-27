@@ -148,14 +148,18 @@ private theorem familyNormalModelSpinor_eq_add (u₀ : positiveHalfSpinors o ρ)
   rw [← familyNormalModelSpinor_comp_snd, ← familyNormalModelSpinor_add, Pi.zero_comp, add_zero,
     add_sub_cancel]
 
+omit [Fact (finrank ℝ V = 4)] in
+/-- The slice over a base point of the family minus that slice vanishes. -/
+private theorem slice_sub_comp_snd_eq_zero (w₀ : ℂ) :
+    (fun z ↦ (Φ - (fun z ↦ Φ (w₀, z)) ∘ Prod.snd : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (w₀, z)) =
+      0 := by
+  funext z
+  simp
+
 /-- The spinor of the family minus its slice over the base point of `y` vanishes at `y`. -/
 private theorem familyNormalModelSpinor_sub_comp_snd_apply (u₀ : positiveHalfSpinors o ρ) :
     familyNormalModelSpinor e u₀ (Φ - (fun z ↦ Φ (baseCoord e y, z)) ∘ Prod.snd) 0 y = 0 := by
-  have h : (fun z ↦ (Φ - (fun z ↦ Φ (baseCoord e y, z)) ∘ Prod.snd :
-      ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (baseCoord e y, z)) = 0 := by
-    funext z
-    simp
-  rw [familyNormalModelSpinor_apply, h]
+  rw [familyNormalModelSpinor_apply, slice_sub_comp_snd_eq_zero]
   simp [Vortex.sectionValue_apply]
 
 omit [Fact (finrank ℝ V = 4)] in
@@ -176,11 +180,7 @@ private theorem normalRow_sub_comp_snd (w₀ z₀ : ℂ) :
         z₀ +
       normalBaseCoupling (fderiv ℝ (fun w ↦ (0 : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (w, z₀)) w₀) =
       0 := by
-  have h : (fun z ↦ (Φ - (fun z ↦ Φ (w₀, z)) ∘ Prod.snd : ℂ × ℂ → EuclideanSpace ℝ (Fin 4))
-      (w₀, z)) = 0 := by
-    funext z
-    simp
-  rw [h, Vortex.gaugeFixedOperator_zero]
+  rw [slice_sub_comp_snd_eq_zero, Vortex.gaugeFixedOperator_zero]
   simp
 
 omit [Fact (finrank ℝ V = 4)] in
