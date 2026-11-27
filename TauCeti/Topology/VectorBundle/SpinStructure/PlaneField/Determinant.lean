@@ -179,60 +179,52 @@ theorem frame_smul_axisPlaneInclusion {x : X} (p : (planeFieldFrameLift s o hR h
   rw [← axisRotation_axisPlaneInclusion]
   exact Fiber.frame_smul_apply _ _ _
 
+/-- **An adapted frame reads orthogonality to `R x` as orthogonality to `e₀`**: since the frame
+is an isometry sending `e₀` to `R x`, a vector `v` is orthogonal to `R x` exactly when `p⁻¹ v` is
+orthogonal to `e₀`. -/
+theorem frame_symm_mem_orthogonal_iff {x : X} (p : (planeFieldFrameLift s o hR hR₁ hF).P x)
+    (v : E x) :
+    p.val.frame.symm v ∈ (ℝ ∙ EuclideanSpace.single (0 : Fin 3) (1 : ℝ))ᗮ ↔ v ∈ (ℝ ∙ R x)ᗮ := by
+  rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
+    Submodule.mem_orthogonal_singleton_iff_inner_right,
+    ← planeFieldFrameLift_frame_apply_single_zero s o hR hR₁ hF p,
+    LinearIsometryEquiv.inner_map_eq_flip]
+
 /-- **An adapted frame carries the plane `⟨e₁, e₂⟩` onto the plane field**: the image of
 `Re w e₁ + Im w e₂` under an adapted frame at `x` is orthogonal to `R x`, and every vector
 orthogonal to `R x` is such an image. -/
 theorem mem_orthogonal_iff_exists_frame_axisPlaneInclusion {x : X}
     (p : (planeFieldFrameLift s o hR hR₁ hF).P x) (v : E x) :
     v ∈ (ℝ ∙ R x)ᗮ ↔ ∃ w, p.val.frame (axisPlaneInclusion w) = v := by
-  conv_lhs => rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
-    ← planeFieldFrameLift_frame_apply_single_zero s o hR hR₁ hF p,
-    ← p.val.frame.apply_symm_apply v, LinearIsometryEquiv.inner_map_map,
-    ← Submodule.mem_orthogonal_singleton_iff_inner_right, ← range_axisPlaneInclusion,
-    LinearMap.mem_range]
+  rw [← frame_symm_mem_orthogonal_iff p, ← range_axisPlaneInclusion, LinearMap.mem_range]
   exact exists_congr fun w ↦ p.val.frame.eq_symm_apply
 
 variable (s o hR hR₁ hF) in
-/-- The real linear map `[p, w] ↦ p (Re w e₁ + Im w e₂)` from `P ×_{angle} ℂ` to `E x`, read
-through an arbitrary adapted frame `p₀` (`planeFieldDetLinearMap_mk`). -/
+/-- The real linear map `[p, w] ↦ p (Re w e₁ + Im w e₂)` from `P ×_{angle} ℂ` to `E x`, descended
+from the frames (`planeFieldDetLinearMap_mk`). -/
 private def planeFieldDetLinearMap (x : X) :
     AssociatedBundle axisRotationGroup (planeFieldFrameLift s o hR hR₁ hF).P
         (SpinCStructure.LiftDeterminantModel axisSpinCLiftContinuousMonoidHom) x →ₗ[ℝ] E x :=
-  let p₀ : (planeFieldFrameLift s o hR hR₁ hF).P x := Classical.arbitrary _
-  p₀.val.frame.toLinearEquiv.toLinearMap ∘ₗ (axisPlaneInclusion : ℂ →ₗ[ℝ] ℝ³) ∘ₗ
-    ((SpinCStructure.LiftDeterminantModel.toComplex (σ := axisSpinCLiftContinuousMonoidHom)
-        |>.toLinearEquiv.toLinearMap) ∘ₗ
-      (AssociatedBundle.mkContinuousLinearEquiv ℂ axisRotationGroup p₀).symm.toLinearMap
-        ).restrictScalars ℝ
-
-/-- The comparison read through the frame `q` sends `[p, w]` to `p (Re w e₁ + Im w e₂)`. -/
-private theorem planeFieldDetLinearMap_mk_aux {x : X}
-    (q p : (planeFieldFrameLift s o hR hR₁ hF).P x)
-    (w : SpinCStructure.LiftDeterminantModel axisSpinCLiftContinuousMonoidHom) :
-    q.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex
-        ((AssociatedBundle.mkContinuousLinearEquiv ℂ axisRotationGroup q).symm
-          (AssociatedBundle.mk _ p w)))) =
-      p.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex w)) := by
-  have hp : op (PrincipalBundle.division axisRotationGroup q p) • q = p :=
-    PrincipalBundle.smul_division (G := axisRotationGroup) q p
-  rw [AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk,
-    toComplex_smul_axisSpinCLiftContinuousMonoidHom, ← frame_smul_axisPlaneInclusion, hp]
+  AssociatedBundle.descendLinearMap ℂ axisRotationGroup _ fun p ↦
+    p.val.frame.toLinearEquiv.toLinearMap ∘ₗ (axisPlaneInclusion : ℂ →ₗ[ℝ] ℝ³) ∘ₗ
+      (SpinCStructure.LiftDeterminantModel.toComplex (σ := axisSpinCLiftContinuousMonoidHom)
+        |>.toLinearEquiv.toLinearMap.restrictScalars ℝ)
 
 /-- The comparison sends `[p, w]` to `p (Re w e₁ + Im w e₂)`, in every adapted frame `p`. -/
 private theorem planeFieldDetLinearMap_mk {x : X} (p : (planeFieldFrameLift s o hR hR₁ hF).P x)
     (w : SpinCStructure.LiftDeterminantModel axisSpinCLiftContinuousMonoidHom) :
     planeFieldDetLinearMap s o hR hR₁ hF x (AssociatedBundle.mk _ p w) =
-      p.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex w)) :=
-  planeFieldDetLinearMap_mk_aux _ p w
+      p.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex w)) := by
+  refine AssociatedBundle.descendLinearMap_mk (fun q g w ↦ ?_) p w
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe]
+  rw [toComplex_smul_axisSpinCLiftContinuousMonoidHom, frame_smul_axisPlaneInclusion]
 
 /-- The comparison is injective: frames and `axisPlaneInclusion` are injective. -/
 private theorem injective_planeFieldDetLinearMap (x : X) :
-    Function.Injective (planeFieldDetLinearMap s o hR hR₁ hF x) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  obtain ⟨p, w, rfl⟩ := AssociatedBundle.exists_mk v
-  rw [planeFieldDetLinearMap_mk, LinearIsometryEquiv.map_eq_zero_iff,
-    injective_axisPlaneInclusion.eq_iff' (map_zero _), LinearIsometryEquiv.map_eq_zero_iff] at hv
-  rw [hv, AssociatedBundle.mk_zero]
+    Function.Injective (planeFieldDetLinearMap s o hR hR₁ hF x) :=
+  AssociatedBundle.injective_descendLinearMap fun p ↦ p.val.frame.injective.comp
+    (injective_axisPlaneInclusion.comp SpinCStructure.LiftDeterminantModel.toComplex.injective)
 
 /-- The image of the comparison is the plane `(ℝ R x)^⊥`. -/
 private theorem range_planeFieldDetLinearMap (x : X) :
@@ -267,8 +259,9 @@ plane carrying `p e₁` to `p e₂`. -/
 theorem planeFieldDetEquiv_mk {x : X} (p : (planeFieldFrameLift s o hR hR₁ hF).P x)
     (w : SpinCStructure.LiftDeterminantModel axisSpinCLiftContinuousMonoidHom) :
     (planeFieldDetEquiv s o hR hR₁ hF x (AssociatedBundle.mk _ p w) : E x) =
-      p.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex w)) :=
-  planeFieldDetLinearMap_mk p w
+      p.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex w)) := by
+  rw [planeFieldDetEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply, planeFieldDetLinearMap_mk]
 
 /-- **The inverse of the plane-field comparison** reads a vector `v` of the plane `(ℝ R x)^⊥` in
 an adapted frame `p`: it is `[p, a + b i]`, where `a` and `b` are the `e₁`- and `e₂`-coordinates of
