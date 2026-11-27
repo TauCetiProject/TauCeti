@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.StableManifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Dynamics.Flow.LevelCrossing
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
@@ -170,6 +169,33 @@ variable (hC : ∀ p ∈ C, f p = c)
   (hDo : ∀ q ∈ D, ∀ᶠ r in 𝓝 q, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0 → r ∈ D)
 include hC hCo hD hDo
 
+/-- Under transversality at `y`, near `y` a chart of the maximal atlas flattens
+`W^u(C) ∩ W^s(D)` onto the intersection of the tangent spaces of `W^u(C)` and `W^s(D)`, which is
+the tangent space of `W^u(C) ∩ W^s(D)` at `y`. -/
+private theorem transverse_inter
+    (hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q)
+    (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) y) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ q ∈ D, hX.flow.stableSet q) y) = ⊤) :
+    (∃ ψ : OpenPartialHomeomorph M E, y ∈ ψ.source ∧
+      ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
+      IsSliceChart ψ
+        ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) y) ⊓
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ q ∈ D, hX.flow.stableSet q) y) :
+            Submodule ℝ E) : Set E)
+        ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q)) ∧
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+        ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) y) =
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) y) ⊓
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ q ∈ D, hX.flow.stableSet q) y) := by
+  obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy.1
+  obtain ⟨q, hq, hyq⟩ := mem_iUnion₂.1 hy.2
+  obtain ⟨L₁, ψ₁, -, hy₁, hψ₁, h₁⟩ := hX.exists_isSliceChart_biUnion_unstableSet hC hCo hp hyp
+  obtain ⟨L₂, ψ₂, -, hy₂, hψ₂, h₂⟩ := hX.exists_isSliceChart_biUnion_stableSet hD hDo hq hyq
+  exact ⟨exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
+      hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _),
+    span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
+      hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _)⟩
+
 /-- **Transverse unstable and stable manifolds meet in an embedded submanifold.** If `W^u(C)` and
 `W^s(D)` meet transversally at `y`, then near `y` a chart of the maximal atlas flattens their
 intersection, the set of points on trajectories from `C` to `D`, onto the intersection of their
@@ -184,13 +210,8 @@ theorem exists_biUnion_unstableSet_inter_biUnion_stableSet_chart
         ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) y) ⊓
           Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ q ∈ D, hX.flow.stableSet q) y) :
             Submodule ℝ E) : Set E)
-        ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) := by
-  obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy.1
-  obtain ⟨q, hq, hyq⟩ := mem_iUnion₂.1 hy.2
-  obtain ⟨L₁, ψ₁, -, hy₁, hψ₁, h₁⟩ := hX.exists_isSliceChart_biUnion_unstableSet hC hCo hp hyp
-  obtain ⟨L₂, ψ₂, -, hy₂, hψ₂, h₂⟩ := hX.exists_isSliceChart_biUnion_stableSet hD hDo hq hyq
-  exact exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
-    hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _)
+        ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) :=
+  (hX.transverse_inter hC hCo hD hDo hy htr).1
 
 /-- **The tangent space of a transverse intersection.** If `W^u(C)` and `W^s(D)` meet transversally
 at `y`, then the tangent space of `W^u(C) ∩ W^s(D)` at `y` is the intersection of their tangent
@@ -202,13 +223,8 @@ theorem span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
         ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) y) =
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) y) ⊓
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ q ∈ D, hX.flow.stableSet q) y) := by
-  obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy.1
-  obtain ⟨q, hq, hyq⟩ := mem_iUnion₂.1 hy.2
-  obtain ⟨L₁, ψ₁, -, hy₁, hψ₁, h₁⟩ := hX.exists_isSliceChart_biUnion_unstableSet hC hCo hp hyp
-  obtain ⟨L₂, ψ₂, -, hy₂, hψ₂, h₂⟩ := hX.exists_isSliceChart_biUnion_stableSet hD hDo hq hyq
-  exact span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
-    hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _)
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ q ∈ D, hX.flow.stableSet q) y) :=
+  (hX.transverse_inter hC hCo hD hDo hy htr).2
 
 /-- **The dimension of a transverse intersection.** If `W^u(C)` and `W^s(D)` meet transversally at
 a point `y` of `W^u(p) ∩ W^s(q)`, with `p ∈ C` and `q ∈ D`, then the tangent space of
@@ -311,13 +327,6 @@ theorem existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
     (hX.strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy) ⟨hyp, hyq⟩
     ⟨(hD q hq).symm ▸ hde, (hC p hp).symm ▸ hec⟩
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
-/-- At a point `y` that is not critical, `df_y (X y) < 0`, read in the preferred chart at `y`. -/
-theorem fderiv_comp_chartAt_symm_apply_lt_zero (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
-    fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) (X y) < 0 := by
-  rw [TauCeti.fderiv_comp_chartAt_symm]
-  exact hX.mvfderiv_apply_lt_zero y hy
-
 /-- **Levels are transverse to invariant sets away from the critical points.** At a point `y` of a
 set `T` invariant under the flow where `f` is not critical, the tangent space of `T` and the kernel
 of `df_y`, the tangent space of the level of `f` through `y`, span the tangent space of `M`: the
@@ -326,12 +335,9 @@ theorem span_mtangentConeAt_sup_ker_eq_top_of_isInvariant {T : Set M}
     (hT : IsInvariant hX.flow T) (hyT : y ∈ T) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊔ (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ := by
   have hmem := Submodule.subset_span (R := ℝ) (hX.mem_mtangentConeAt_of_isInvariant hT hyT)
-  rw [TauCeti.ker_mvfderiv_eq_ker_fderiv_comp_chartAt_symm]
-  refine top_unique ?_
-  rw [← LinearMap.span_singleton_sup_ker_eq_top
-    (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ)
-    (hX.fderiv_comp_chartAt_symm_apply_lt_zero hy).ne]
-  exact sup_le_sup_right ((Submodule.span_singleton_le_iff_mem (R := ℝ) (M := E) _ _).2 hmem) _
+  exact top_unique ((LinearMap.span_singleton_sup_ker_eq_top _
+    (hX.mvfderiv_apply_lt_zero y hy).ne).ge.trans
+      (sup_le_sup_right ((Submodule.span_singleton_le_iff_mem _ _).2 hmem) _))
 
 /-- **A level cuts an invariant set in one dimension less.** At a point `y` of a set `T` invariant
 under the flow where `f` is not critical, cutting the tangent space of `T` by the hyperplane
@@ -370,6 +376,30 @@ variable (hfs : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) {T : Set M} (hT : IsInva
   (hs : IsSliceChart ψ ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) : Submodule ℝ E) : Set E) T)
 include hfs hT hyT hy hψ hyψ hs
 
+/-- Let `f` be smooth and `T` a set invariant under the flow, flattened onto its tangent space near
+a point `y ∈ T` where `f` is not critical by a chart of the maximal atlas. If `f y = e`, then near
+`y` a chart of the maximal atlas flattens `T ∩ {f = e}` onto the tangent space of `T` cut by
+`ker df_y`, which is the tangent space of `T ∩ {f = e}` at `y`. -/
+private theorem inter_level_of_isInvariant (hye : f y = e) :
+    (∃ ψ' : OpenPartialHomeomorph M E, y ∈ ψ'.source ∧
+      ψ' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
+      IsSliceChart ψ' ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊓
+          (mvfderiv 𝓘(ℝ, E) f y).ker : Submodule ℝ E) : Set E) (T ∩ {x | f x = e})) ∧
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (T ∩ {x | f x = e}) y) =
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊓ (mvfderiv 𝓘(ℝ, E) f y).ker := by
+  have hlevel : {x | f x = e} = f ⁻¹' {e} := by
+    ext
+    simp
+  -- Subspaces of the tangent space at `y`, such as `ker df_y`, are read as subspaces of `E`.
+  have hcc (V : Submodule ℝ E) : V.ClosedComplemented := .of_finiteDimensional V
+  have hrange := range_mvfderiv_eq_top_of_mfderiv_ne_zero hy
+  have htr := hX.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant hT hyT hy
+  rw [hlevel]
+  exact ⟨exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
+      hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr (hcc _) (hcc _) (hcc _),
+    span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
+      hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr (hcc _) (hcc _) (hcc _)⟩
+
 /-- **A regular level cuts a flattened invariant set in a flattened slice.** Let `f` be smooth and
 `T` a set invariant under the flow, flattened onto its tangent space near a point `y ∈ T` where `f`
 is not critical by a chart `ψ` of the maximal atlas. If `f y = e`, then near `y` a chart of the
@@ -379,16 +409,8 @@ theorem exists_isSliceChart_inter_level_of_isInvariant (hye : f y = e) :
     ∃ ψ' : OpenPartialHomeomorph M E, y ∈ ψ'.source ∧
       ψ' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
       IsSliceChart ψ' ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊓
-          (mvfderiv 𝓘(ℝ, E) f y).ker : Submodule ℝ E) : Set E) (T ∩ {x | f x = e}) := by
-  have hlevel : {x | f x = e} = f ⁻¹' {e} := by
-    ext
-    simp
-  -- Subspaces of the tangent space at `y`, such as `ker df_y`, are read as subspaces of `E`.
-  have hcc (V : Submodule ℝ E) : V.ClosedComplemented := .of_finiteDimensional V
-  rw [hlevel]
-  exact exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
-    hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye (range_mvfderiv_eq_top_of_mfderiv_ne_zero hy)
-    (hX.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant hT hyT hy) (hcc _) (hcc _) (hcc _)
+          (mvfderiv 𝓘(ℝ, E) f y).ker : Submodule ℝ E) : Set E) (T ∩ {x | f x = e}) :=
+  (hX.inter_level_of_isInvariant hfs hT hyT hy hψ hyψ hs hye).1
 
 /-- **The tangent space of a regular level slice of an invariant set.** Let `f` be smooth and `T` a
 set invariant under the flow, flattened onto its tangent space near a point `y ∈ T` where `f` is not
@@ -396,16 +418,8 @@ critical by a chart of the maximal atlas. If `f y = e`, then the tangent space o
 `T ∩ {f = e}` at `y` is the tangent space of `T` cut by `ker df_y`. -/
 theorem span_mtangentConeAt_inter_level_of_isInvariant (hye : f y = e) :
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (T ∩ {x | f x = e}) y) =
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊓ (mvfderiv 𝓘(ℝ, E) f y).ker := by
-  have hlevel : {x | f x = e} = f ⁻¹' {e} := by
-    ext
-    simp
-  -- Subspaces of the tangent space at `y`, such as `ker df_y`, are read as subspaces of `E`.
-  have hcc (V : Submodule ℝ E) : V.ClosedComplemented := .of_finiteDimensional V
-  rw [hlevel]
-  exact span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
-    hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye (range_mvfderiv_eq_top_of_mfderiv_ne_zero hy)
-    (hX.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant hT hyT hy) (hcc _) (hcc _) (hcc _)
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊓ (mvfderiv 𝓘(ℝ, E) f y).ker :=
+  (hX.inter_level_of_isInvariant hfs hT hyT hy hψ hyψ hs hye).2
 
 end InvariantLevelSlice
 
