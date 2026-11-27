@@ -109,7 +109,6 @@ theorem subsingleton_cohomology_pullback_of_forall_subsingleton_cohomology_fiber
   obtain ⟨P, -, hP, -, hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback_of_compactSpace M hM hfin
   have := (hP n).1
-  have := (hP (n + 1)).1
   have := (hP (n + 1)).2
   obtain ⟨e⟩ := hPY R' Y g H n
   have := P.subsingleton_homology_extendScalars_of_forall_subsingleton
@@ -129,7 +128,6 @@ theorem subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber {n : ℕ
   obtain ⟨P, -, hP, hPX, hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback_of_compactSpace M hM hfin
   have := (hP n).1
-  have := (hP (n + 1)).1
   have := (hP (n + 1)).2
   obtain ⟨e⟩ := hPX n
   have := P.subsingleton_homology_of_forall_subsingleton
@@ -154,7 +152,6 @@ theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton {
     exists_finite_projective_complex_cohomology_pullback_of_compactSpace M hM hfin
   have := (hP ((n + 1 : ℕ) : ℤ)).1
   have := (hP ((n + 1 : ℕ) : ℤ)).2
-  have := (hP ((n + 1 : ℕ) + 1 : ℤ)).1
   have := (hP ((n + 1 : ℕ) + 1 : ℤ)).2
   obtain ⟨e⟩ := hPX n
   obtain ⟨e'⟩ := hPY R' Y g H n
@@ -179,7 +176,6 @@ theorem projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
   have := (hP 0).2
   have := (hP 1).1
   have := (hP 1).2
-  have := (hP (((1 : ℕ) : ℤ) + 1)).1
   have := (hP (((1 : ℕ) : ℤ) + 1)).2
   -- The complex `P` vanishes in degree `-1`, so its homology in degree `0` is a kernel.
   have hd : P.d (-1) 0 = 0 := (P.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
