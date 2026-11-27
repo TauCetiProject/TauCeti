@@ -356,6 +356,7 @@ theorem coe_localCoordCompactlySupported (hι : IsOpenEmbedding ι) (hιe : rang
 
 /-- A compactly supported continuous section supported in the range of `ι` is the local section of
 its compactly supported coordinates. -/
+@[simp]
 theorem localSectionₗ_localCoordCompactlySupported (hι : IsOpenEmbedding ι)
     (hιe : range ι ⊆ e.baseSet) (X : compactlySupportedSections F E)
     (hX : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ range ι) :
@@ -365,6 +366,7 @@ theorem localSectionₗ_localCoordCompactlySupported (hι : IsOpenEmbedding ι)
 
 /-- The compactly supported coordinates of the local section of a compactly supported continuous
 coordinate field are that field. -/
+@[simp]
 theorem localCoordCompactlySupported_localSectionₗ (hι : IsOpenEmbedding ι)
     (hιe : range ι ⊆ e.baseSet) (f : C_c(Ω, F))
     (hf : tsupport (fun x ↦ ‖(e.localSectionₗ ι hι hιe f : ∀ x, E x) x‖) ⊆ range ι) :

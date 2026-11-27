@@ -356,22 +356,6 @@ private theorem exists_glued [SecondCountableTopology B]
   · rw [← Measure.restrict_eq_self _ hWV, hres, Measure.restrict_eq_self _ hWV]
     exact hsup (s n) W hW hWV
 
-omit [FiniteDimensional ℝ H] [T2Space B] [ChartedSpace H B] in
-/-- Against a measure finite on compact sets and an a.e.-strongly measurable section of norm one
-almost everywhere, the fibre inner product with a compactly supported continuous section is
-integrable. -/
-theorem integrable_inner_compactlySupportedSections [SecondCountableTopology B] {μ : Measure B}
-    [IsFiniteMeasureOnCompacts μ] {η : ∀ x, E x} (hηm : AEStronglyMeasurableSection ℝ F μ η)
-    (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1) (X : compactlySupportedSections F E) :
-    Integrable (fun x ↦ ⟪η x, (X : ∀ x, E x) x⟫) μ := by
-  have hXc := continuous_of_mem_compactlySupportedSections X.property
-  refine Integrable.mono' (hXc.norm_bundle_of_continuousFiberNorm.integrable_of_hasCompactSupport
-    (hasCompactSupport_of_mem_compactlySupportedSections X.property))
-    (hηm.aestronglyMeasurable_inner (.of_continuous hXc)) ?_
-  filter_upwards [hη] with x hx
-  rw [Real.norm_eq_abs]
-  exact (abs_real_inner_le_norm _ _).trans (by rw [hx, one_mul])
-
 omit [IsContinuousRiemannianBundle F E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ H]
   [ChartedSpace H B] [T2Space B] [BorelSpace B] in
 /-- On a set of finite measure with the open-set formula, some section of norm at most one
@@ -395,7 +379,7 @@ private theorem exists_le_apply_add {μ : Measure B} {W : Set B} (hW : μ W = su
 
 variable [SecondCountableTopology B] {μ : Measure B} {η : ∀ x, E x} {V : ℕ → Set B}
 
-omit [FiniteDimensional ℝ H] [ChartedSpace H B] in
+omit [FiniteDimensional ℝ H] [ChartedSpace H B] [FiniteDimensional ℝ F] in
 /-- A pair that represents `L` on each set of an open cover represents `L`: a partition of unity
 subordinate to the cover splits each section into finitely many sections supported in the sets of
 the cover. -/
@@ -420,7 +404,8 @@ private theorem apply_eq_integral_of_isRepOn [LocallyCompactSpace B] [IsFiniteMe
       (hrep i).rep _ ((tsupport_norm_smul_subset_left _ _).trans (hρ i))
     _ = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ := by
       rw [← integral_finsetSum _ fun i _ ↦
-        integrable_inner_compactlySupportedSections (hrep 0).meas (hrep 0).norm (Y i)]
+        integrable_inner_compactlySupportedSections (hrep 0).meas
+          ((hrep 0).norm.mono fun _ h ↦ h.le) (Y i)]
       refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
       conv_rhs => rw [hXY]
       simp only [Submodule.coe_sum, Finset.sum_apply, inner_sum]
@@ -433,9 +418,10 @@ private theorem supOn_le_of_apply_eq_integral (hη : ∀ᵐ x ∂μ, ‖η x‖ 
     (hrep : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ)
     (W : Set B) : supOn L W ≤ μ W :=
   iSup₂_le fun X hXW ↦ iSup_le fun hX ↦ hrep X ▸
-    (Real.ofReal_le_eNorm _).trans (eNorm_integral_inner_le_measure hη hX hXW)
+    (Real.ofReal_le_eNorm _).trans
+      (eNorm_integral_inner_le_measure (hη.mono fun _ h ↦ h.le) hX hXW)
 
-omit [FiniteDimensional ℝ H] [ChartedSpace H B] [T2Space B] in
+omit [FiniteDimensional ℝ H] [ChartedSpace H B] [T2Space B] [FiniteDimensional ℝ F] in
 /-- The loss in replacing the unit section `η` by a section `X` of norm at most one, weighted by a
 cutoff `a ≤ 1` vanishing off `S`, is at most the loss `μ S - L X` on all of `S`. -/
 private theorem integral_sub_apply_smul_le [IsFiniteMeasureOnCompacts μ]
@@ -446,7 +432,7 @@ private theorem integral_sub_apply_smul_le [IsFiniteMeasureOnCompacts μ]
     (haS : ∀ x ∉ S, a x = 0) (X : compactlySupportedSections F E)
     (hXS : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ S) (hX : ∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) :
     ∫ x, a x ∂μ - L ⟨_, smul_mem_compactlySupportedSections ha X.property⟩ ≤ μ.real S - L X := by
-  have hint := integrable_inner_compactlySupportedSections hηm hη
+  have hint := integrable_inner_compactlySupportedSections hηm (hη.mono fun _ h ↦ h.le)
   have hZ := hint ⟨_, smul_mem_compactlySupportedSections ha X.property⟩
   simp only [inner_smul_right] at hZ
   have hint_a : Integrable a μ := ha.integrable_of_hasCompactSupport hac
@@ -459,7 +445,7 @@ private theorem integral_sub_apply_smul_le [IsFiniteMeasureOnCompacts μ]
     ← integral_sub hfin (hint X).integrableOn]
   refine setIntegral_mono_ae_restrict (hint_a.sub hZ).integrableOn
     (hfin.sub (hint X).integrableOn) ?_
-  filter_upwards [ae_restrict_of_ae (ae_abs_inner_le_one hη hX)] with x hx
+  filter_upwards [ae_restrict_of_ae (ae_abs_inner_le_one (hη.mono fun _ h ↦ h.le) hX)] with x hx
   nlinarith [ha1 x, le_abs_self ⟪η x, (X : ∀ x, E x) x⟫]
 
 omit [FiniteDimensional ℝ H] [ChartedSpace H B] [IsContinuousRiemannianBundle F E]
@@ -485,7 +471,7 @@ private theorem norm_le_one_and_tsupport_subset_of_sum (t : Finset ℕ) {a : ℕ
     rw [mem_support, norm_ne_zero_iff]
     exact right_ne_zero_of_smul hix
 
-omit [FiniteDimensional ℝ H] [ChartedSpace H B] in
+omit [FiniteDimensional ℝ H] [ChartedSpace H B] [FiniteDimensional ℝ F] in
 /-- A cutoff `χ` with values in `[0, 1]` and compact support in an open set `W'` of compact
 closure is split by a partition of unity into finitely many pieces supported in sets of the cover;
 on each piece a nearly optimal section exists by the local formula, and their weighted sum is a
@@ -539,7 +525,7 @@ private theorem exists_integral_sub_le_apply [LocallyCompactSpace B] [IsFiniteMe
     nlinarith
   linarith
 
-omit [FiniteDimensional ℝ H] [ChartedSpace H B] in
+omit [FiniteDimensional ℝ H] [ChartedSpace H B] [FiniteDimensional ℝ F] in
 /-- The open-set formula, inequality `μ K ≤ sup`: a cutoff `χ` of `K` supported in `W` has
 integral at least `μ K`, and nearly optimal sections for it exist by
 `exists_integral_sub_le_apply`. -/
@@ -600,10 +586,10 @@ theorem exists_apply_eq_integral_inner_section
 
 omit [FiniteDimensional ℝ H] [ChartedSpace H B] [IsContinuousRiemannianBundle F E]
   [FiniteDimensional ℝ F] [SecondCountableTopology B] [T2Space B] [BorelSpace B] in
-/-- A functional represented by a measure finite on compact sets and a section of norm one almost
-everywhere is bounded on the sections of norm at most one supported in each compact set. -/
+/-- A functional represented by a measure finite on compact sets and a section of norm at most one
+almost everywhere is bounded on the sections of norm at most one supported in each compact set. -/
 theorem exists_le_of_apply_eq_integral_inner_section {μ : Measure B} [IsFiniteMeasureOnCompacts μ]
-    {η : ∀ x, E x} (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1)
+    {η : ∀ x, E x} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
     (h : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ)
     (K : Set B) (hK : IsCompact K) :
     ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
@@ -629,7 +615,7 @@ theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section {μ₁ μ₂ : M
   classical
   rcases isEmpty_or_nonempty B with hB | hB
   · exact ⟨Subsingleton.elim _ _, ae_of_all _ fun x ↦ isEmptyElim x⟩
-  have hL := exists_le_of_apply_eq_integral_inner_section hη₁ h₁
+  have hL := exists_le_of_apply_eq_integral_inner_section (hη₁.mono fun _ h ↦ h.le) h₁
   choose U hUo hxU _ huniq using exists_nhds_isRepOn (H := H) hL
   obtain ⟨s, hs⟩ := exists_seq_iUnion_eq_univ_of_mem_nhds fun x ↦ (hUo x).mem_nhds (hxU x)
   have hrepOn {μ : Measure B} [IsFiniteMeasureOnCompacts μ] {η : ∀ x, E x}
