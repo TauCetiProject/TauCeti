@@ -59,6 +59,8 @@ complex-linear functional as `l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
   in a real orthonormal basis.
 * `TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq`: the expansion of a complex-linear functional in a
   family of real orthonormal bases weighted by a partition of unity `∑ᵢ rᵢ² = 1`.
+* `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
+  inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
 
 public section
@@ -247,5 +249,18 @@ theorem TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq {ι κ : Type*} [Fintype ι
     ring
   rw [Finset.sum_congr rfl fun i _ ↦ key i, ← Finset.sum_mul, ← Complex.ofReal_sum, hr,
     Complex.ofReal_one, one_mul]
+
+/-- **Parseval families and the complex pairings.** Let `E` be a complex vector space with a real
+inner product, and `(vᵢ)` a finite family with `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for every `y`, a Parseval frame
+for the real inner product. Then `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex-linear extensions
+`⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` of `⟪v, ·⟫`. -/
+theorem TauCeti.sum_extendRCLike_innerₗ_smul_eq {ι : Type*} [Fintype ι] {v : ι → E}
+    (hv : ∀ y, ∑ i, ⟪v i, y⟫_ℝ • v i = y) (y : E) :
+    ∑ i, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (v i)) y • v i = (2 : ℂ) • y := by
+  have h (z : E) : ∑ i, (⟪v i, z⟫_ℝ : ℂ) • v i = z := by
+    simpa only [← Complex.coe_algebraMap, algebraMap_smul] using hv z
+  simp only [TauCeti.extendRCLike_innerₗ_apply, sub_smul, Finset.sum_sub_distrib, mul_smul]
+  rw [← Finset.smul_sum, h, h, smul_smul, Complex.I_mul_I, neg_one_smul, sub_neg_eq_add,
+    two_smul]
 
 end ExtendRCLike

@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
 
 /-!
 # Formal adjoints of pseudodifferential operators between vector bundles
@@ -35,6 +36,10 @@ form of the scalar theorem
 `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_integral_inner_eq`, to which it is
 reduced. As there, proper support of `Q` is a hypothesis: the adjoint identity only involves the
 values of `Q` on compactly supported sections.
+
+On a compact manifold of positive dimension and for a finite measure, such a formal adjoint always
+exists (`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`), the
+bundle form of `TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq`.
 
 Its principal symbol is the adjoint of that of `P`: for every covector `ξ ∈ T*ₓM`,
 `⟪σ_m(P)(x, ξ) u, w⟫ = ⟪u, σ_m(Q)(x, ξ) w⟫` for `u ∈ E_x` and `w ∈ F_x`
@@ -76,6 +81,19 @@ of `F` at `x`, so the principal symbol of `f ↦ ⟪σ, P (f s)⟫_ℂ` at `ξ` 
 adjoints of each other, so their principal symbols are complex conjugate, and taking real parts
 gives the identity for the fibre inner products.
 
+On a compact manifold `M` of positive dimension and for a finite measure `μ`, formal adjoints
+exist (`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`). Take
+finitely many sections `sₖ` of `E` and `σₗ` of `F` forming Parseval frames of every fibre
+(`IsCompact.exists_sum_inner_smul_apply_eq`), so that `u = ½ ∑ₖ ⟪sₖ, u⟫_ℂ sₖ` for every section
+`u` of `E` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`), and likewise for `F`. Then
+`⟪P u, v⟫_ℂ = ¼ ∑ₖ ∑ₗ ⟪Aₖₗ ⟪sₖ, u⟫_ℂ, ⟪σₗ, v⟫_ℂ⟫` for the scalar operators
+`Aₖₗ f = ⟪σₗ, P (f sₖ)⟫_ℂ`, which are classical pseudodifferential operators of order `m`. With
+formal adjoints `Bₖₗ` of the `Aₖₗ` on `M`
+(`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq`), the operator
+`Q v = ¼ ∑ₖ ∑ₗ Bₖₗ(⟪σₗ, v⟫_ℂ) sₖ` is a formal adjoint of `P`; it is checked on the complex
+pairings (`LinearMap.isFormalAdjoint_iff_forall_integral_complexInnerSection_eq`), and it is a
+classical pseudodifferential operator by the first theorem of this file.
+
 ## Main results
 
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`: a properly
@@ -88,6 +106,11 @@ gives the identity for the fibre inner products.
 * `TauCeti.isSectionClassicalEllipticAt_iff_of_isFormalAdjoint`,
   `TauCeti.isSectionClassicalElliptic_iff_of_isFormalAdjoint`: the formal adjoint is elliptic
   exactly where `P` is.
+* `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`: on a compact
+  manifold every classical pseudodifferential operator of order `m` between vector bundles has a
+  formal adjoint, a classical pseudodifferential operator of order `m`.
+* `TauCeti.IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_isFormalAdjoint`: the
+  formal adjoint of an elliptic operator on a compact manifold is elliptic.
 
 ## References
 
@@ -103,7 +126,7 @@ noncomputable section
 
 open Bundle Set MeasureTheory TauCeti
 open ContMDiffSection (complexInnerSection complexInnerSection_apply)
-open scoped ContDiff Manifold RealInnerProductSpace Topology
+open scoped ComplexConjugate ContDiff Manifold RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -469,5 +492,158 @@ theorem isSectionClassicalElliptic_iff_of_isFormalAdjoint
 
 
 end Adjoint
+
+/-! ### Existence of formal adjoints on a compact manifold -/
+
+section Compact
+
+variable [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] {m : ℝ}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+
+/-- If sections `sₖ` of `E` and `σₗ` of `F` expand every section as `u = ½ ∑ₖ ⟪sₖ, u⟫_ℂ sₖ` and
+`v = ½ ∑ₗ ⟪σₗ, v⟫_ℂ σₗ`, then the pairing `⟪P u, v⟫_ℂ` is the sum of the scalar pairings
+`¼ ⟪Aₖₗ ⟪sₖ, u⟫_ℂ, ⟪σₗ, v⟫_ℂ⟫` of the entries `Aₖₗ f = ⟪σₗ, P (f sₖ)⟫_ℂ`. -/
+private theorem complexInnerSection_apply_eq_sum_sum
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫) {N N' : ℕ}
+    {s : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hs : ∀ u, ∑ i, (2⁻¹ : ℂ) • (complexInnerSection (s i) u • s i) = u)
+    {σ : Fin N' → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hσ : ∀ v, ∑ i, (2⁻¹ : ℂ) • (complexInnerSection (σ i) v • σ i) = v)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (x : M) :
+    complexInnerSection (P u) v x = ∑ k, ∑ l, 4⁻¹ * inner ℂ
+      ((complexInnerSection (σ l) ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ (s k)).restrictScalars ℂ)
+        (complexInnerSection (s k) u) x) (complexInnerSection (σ l) v x) := by
+  have hc (l : Fin N') : Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (P u x)) (σ l x) =
+      conj (∑ k, 2⁻¹ * complexInnerSection (σ l) (P (complexInnerSection (s k) u • s k)) x) := by
+    rw [← conj_extendRCLike_innerₗ (hF x), ← complexInnerSection_apply]
+    conv_lhs => rw [← hs u]
+    simp [ContMDiffMap.complex_smul_apply]
+  conv_lhs => rw [← hσ v]
+  simp only [map_sum, map_smul, ContMDiffMap.coe_sum, Finset.sum_apply,
+    ContMDiffMap.complex_smul_apply, complexInnerSection_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra, smul_eq_mul, hc, map_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
+  simp only [RCLike.inner_apply', map_inv₀, map_ofNat, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply, complexInnerSection_apply]
+  ring
+
+/-- The pairing `⟪u, Q v⟫_ℂ` with `Q v = ¼ ∑ₖ ∑ₗ Bₖₗ(⟪σₗ, v⟫_ℂ) sₖ` is the sum of the scalar
+pairings `¼ ⟪⟪sₖ, u⟫_ℂ, Bₖₗ ⟪σₗ, v⟫_ℂ⟫`. -/
+private theorem complexInnerSection_sum_sum_apply_eq
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫) {N N' : ℕ}
+    (s : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (σ : Fin N' → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (B : Fin N → Fin N' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (x : M) :
+    complexInnerSection u ((∑ k, ∑ l, (4⁻¹ : ℂ) •
+      ((LinearMap.toSpanSingleton _ _ (s k)).restrictScalars ℂ ∘ₗ B k l ∘ₗ
+        complexInnerSection (σ l))) v) x =
+      ∑ k, ∑ l, 4⁻¹ * inner ℂ (complexInnerSection (s k) u x)
+        (B k l (complexInnerSection (σ l) v) x) := by
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply, map_sum, map_smul,
+    ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.complex_smul_apply,
+    complexInnerSection_apply, ContMDiffSection.smul_apply_of_normedAlgebra, smul_eq_mul]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [← conj_extendRCLike_innerₗ (hE x) (s k x) (u x), RCLike.inner_apply']
+  ring
+
+variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+
+omit [∀ x, IsScalarTower ℝ ℂ (F x)] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
+/-- On a compact manifold, finitely many sections `sᵢ` of `E` expand every section as
+`u = ½ ∑ᵢ ⟪sᵢ, u⟫_ℂ sᵢ`, for the complex pairings: the complex form of a finite Parseval frame
+(`IsCompact.exists_sum_inner_smul_apply_eq`). -/
+private theorem exists_sum_complexInnerSection_smul_eq [FiniteDimensional ℂ V] :
+    ∃ (N : ℕ) (s : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∀ u, ∑ i, (2⁻¹ : ℂ) • (complexInnerSection (s i) u • s i) = u := by
+  obtain ⟨N, s, -, hs⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+  refine ⟨N, s, fun u ↦ ContMDiffSection.ext fun x ↦ ?_⟩
+  have h := sum_extendRCLike_innerₗ_smul_eq (hs x (mem_univ x)) (u x)
+  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, ContMDiffSection.coe_smul_of_normedAlgebra,
+    Pi.smul_apply, ContMDiffSection.smul_apply_of_normedAlgebra, complexInnerSection_apply]
+  rw [← Finset.smul_sum, h, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+
+/-- **Formal adjoints of pseudodifferential operators between bundles exist on a compact
+manifold.** Let `E` and `F` be smooth complex vector bundles of finite rank over a compact
+manifold `M` modelled on `ℝⁿ` with `n ≠ 0`, whose fibres carry smooth real inner products
+invariant under multiplication by `i`, the real parts of Hermitian metrics, and let `μ` be a
+finite measure on `M` with a smooth positive density. Every classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m` has a formal adjoint `Q : Γ(F) → Γ(E)` for these inner products and
+`μ`, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` (`LinearMap.IsFormalAdjoint`), which is a classical
+pseudodifferential operator of order `m`. Its principal symbol is the adjoint of that of `P`
+(`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`), and it is unique
+(`LinearMap.IsFormalAdjoint.unique`).
+
+With finite Parseval frames `sₖ` of `E` and `σₗ` of `F`, `P` is the sum of the operators
+`u ↦ ¼ Aₖₗ(⟪sₖ, u⟫_ℂ) σₗ` built from its scalar entries `Aₖₗ f = ⟪σₗ, P (f sₖ)⟫_ℂ`, and `Q` is
+the sum of the operators `v ↦ ¼ Bₖₗ(⟪σₗ, v⟫_ℂ) sₖ` built from formal adjoints `Bₖₗ` of the
+`Aₖₗ` (`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq`). -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint [NeZero n]
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [BorelSpace M]
+    {μ : Measure M} [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ Q ∈ sectionClassicalPseudodifferentialOperators m,
+      (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ := by
+  obtain ⟨N, s, hs⟩ := exists_sum_complexInnerSection_smul_eq (n := n) (V := V) (E := E)
+  obtain ⟨N', σ, hσ⟩ := exists_sum_complexInnerSection_smul_eq (n := n) (V := W) (E := F)
+  -- Formal adjoints `Bₖₗ` of the scalar entries `Aₖₗ f = ⟪σₗ, P (f sₖ)⟫_ℂ` of `P`.
+  choose B _ hAB _ using fun k l ↦
+    exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq hμ
+      (complexInnerSection_comp_comp_toSpanSingleton_mem hP (s k)
+        (ContMDiffSection.isClosed_tsupport (σ l)).isCompact)
+  set Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
+    ∑ k, ∑ l, (4⁻¹ : ℂ) • ((LinearMap.toSpanSingleton _ _ (s k)).restrictScalars ℂ ∘ₗ B k l ∘ₗ
+      complexInnerSection (σ l))
+  have hint (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      Integrable (fun x ↦ inner ℂ (f x) (g x)) μ :=
+    (f.contMDiff.continuous.inner g.contMDiff.continuous).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  -- Both pairings are sums of the scalar pairings of `Aₖₗ` and `Bₖₗ`, which agree after
+  -- integration.
+  have hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ := by
+    refine LinearMap.isFormalAdjoint_iff_forall_integral_complexInnerSection_eq.2 fun a b ↦ ?_
+    simp only [complexInnerSection_apply_eq_sum_sum hF hs hσ,
+      Q, complexInnerSection_sum_sum_apply_eq hE]
+    rw [integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun l _ ↦ (hint _ _).const_mul _,
+      integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun l _ ↦ (hint _ _).const_mul _]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [integral_finsetSum _ fun l _ ↦ (hint _ _).const_mul _,
+      integral_finsetSum _ fun l _ ↦ (hint _ _).const_mul _]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [integral_const_mul, integral_const_mul, hAB k l]
+  exact ⟨Q, mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
+    (.of_compactSpace Q) hPQ, hPQ⟩
+
+/-- **The formal adjoint of an elliptic operator between bundles is elliptic.** Under the
+hypotheses of `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`,
+the formal adjoint of an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order
+`m` is an elliptic classical pseudodifferential operator `Γ(F) → Γ(E)` of order `m`. -/
+theorem IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_isFormalAdjoint [NeZero n]
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [BorelSpace M]
+    {μ : Measure M} [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    ∃ Q ∈ sectionClassicalPseudodifferentialOperators m, IsSectionClassicalElliptic m Q ∧
+      (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ := by
+  obtain ⟨Q, hQ, hPQ⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint hμ hE hF hP
+  exact ⟨Q, hQ, (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1 hPQ).2 hPe, hPQ⟩
+
+end Compact
 
 end TauCeti
