@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 
 /-!
@@ -37,13 +38,8 @@ open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
 /-- `z ↦ 1 / (z + i)` is holomorphic on the upper half-plane. -/
 theorem differentiableOn_inv_add_I :
-    DifferentiableOn ℂ (fun z : ℂ ↦ (z + I)⁻¹) upperHalfPlaneSet := by
-  refine (differentiableOn_id.add_const I).inv fun z hz ↦ ?_
-  intro h
-  have := congrArg im h
-  simp only [id, add_im, I_im, zero_im] at this
-  have hz' : 0 < z.im := hz
-  linarith
+    DifferentiableOn ℂ (fun z : ℂ ↦ (z + I)⁻¹) upperHalfPlaneSet :=
+  (differentiableOn_id.add_const I).inv fun _ hz ↦ add_I_ne_zero_of_im_nonneg (le_of_lt hz)
 
 /-- On the line `Im z = y`, `|1 / (x + iy + i)|² = (π / (y + 1)) P((y + 1) i, x)`. -/
 private theorem enorm_inv_add_I_rpow_two {y : ℝ} (hy : 0 < y) (x : ℝ) :
@@ -92,7 +88,7 @@ theorem upperHalfPlaneHardyNorm_two_inv_add_I :
     rw [← eLpNorm_inv_add_I_add_mul_I hy]
     exact eLpNorm_le_upperHalfPlaneHardyNorm (F := fun z : ℂ ↦ (z + I)⁻¹) 2 hy
 
-/-- **`‖1 / (z + i)‖²_{H²} = π`**, the value in the roadmap's Check. -/
+/-- **`‖1 / (z + i)‖²_{H²} = π`**. -/
 theorem upperHalfPlaneHardyNorm_two_inv_add_I_sq :
     upperHalfPlaneHardyNorm 2 (fun z : ℂ ↦ (z + I)⁻¹) ^ 2 = ENNReal.ofReal π := by
   rw [upperHalfPlaneHardyNorm_two_inv_add_I, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
@@ -105,16 +101,12 @@ theorem memUpperHalfPlaneHardy_two_inv_add_I :
     rw [upperHalfPlaneHardyNorm_two_inv_add_I]
     exact ENNReal.ofReal_lt_top⟩
 
-/-- `x + i ≠ 0` for real `x`. -/
-private theorem ofReal_add_I_ne_zero (x : ℝ) : (x : ℂ) + I ≠ 0 := fun h ↦ by
-  simpa using congrArg im h
-
 /-- **`∫ dx / (x + i)² = 0`**: the boundary integral of the square of `1 / (z + i) ∈ H²(ℂ₊)`
 vanishes, as the product law requires. -/
 theorem integral_inv_ofReal_add_I_sq : ∫ x : ℝ, (((x : ℂ) + I) ^ 2)⁻¹ = 0 := by
   have hderiv : ∀ x : ℝ, HasDerivAt (fun x : ℝ ↦ -((x : ℂ) + I)⁻¹) ((((x : ℂ) + I) ^ 2)⁻¹) x :=
     fun x ↦ by
-    have h := ((hasDerivAt_id (x : ℂ)).add_const I).inv (ofReal_add_I_ne_zero x)
+    have h := ((hasDerivAt_id (x : ℂ)).add_const I).inv (add_I_ne_zero_of_im_nonneg (by simp))
     convert (h.comp_ofReal (z := x)).neg using 1
     · ext; simp
     · simp [neg_div]

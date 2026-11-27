@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.MeanInequalitiesPow
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -15,18 +16,21 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 /-!
 # Linear operations and bounded multipliers on Hardy spaces of the upper half-plane
 
-`H^p(ℂ₊)` (`TauCeti.MemUpperHalfPlaneHardy`) is stable under the linear operations and under
-multiplication by bounded holomorphic functions.
+`H^p(ℂ₊)` (`TauCeti.MemUpperHalfPlaneHardy`) is stable under scalar multiplication, under
+addition (for every `p`, by the quasi-triangle inequality with Mathlib's constant
+`ENNReal.LpAddConst p`), and under multiplication by bounded holomorphic functions.
 
 ## Main results
 
 * `TauCeti.upperHalfPlaneHardyNorm_const_smul`: `‖c F‖_p = |c| ‖F‖_p`.
 * `TauCeti.upperHalfPlaneHardyNorm_add_le`: the triangle inequality `‖F + G‖_p ≤ ‖F‖_p + ‖G‖_p`
   for `1 ≤ p`.
+* `TauCeti.upperHalfPlaneHardyNorm_add_le'`: the quasi-triangle inequality
+  `‖F + G‖_p ≤ ENNReal.LpAddConst p * (‖F‖_p + ‖G‖_p)` for every `p`.
 * `TauCeti.upperHalfPlaneHardyNorm_mul_le`: **bounded multipliers**, `‖G F‖_p ≤ C ‖F‖_p` when
   `|G| ≤ C` on `ℂ₊`.
-* `TauCeti.MemUpperHalfPlaneHardy.mul`: `G F ∈ H^p(ℂ₊)` for `F ∈ H^p(ℂ₊)` and `G` holomorphic and
-  bounded on `ℂ₊`.
+* `TauCeti.MemUpperHalfPlaneHardy.bdd_mul`: `G F ∈ H^p(ℂ₊)` for `F ∈ H^p(ℂ₊)` and `G`
+  holomorphic and bounded on `ℂ₊`.
 -/
 
 public section
@@ -54,6 +58,15 @@ theorem upperHalfPlaneHardyNorm_add_le (hp : 1 ≤ p) (F G : ℂ → ℂ) :
   upperHalfPlaneHardyNorm_le_iff.2 fun _ hy ↦ (eLpNorm_add_le hp).trans
     (add_le_add (eLpNorm_le_upperHalfPlaneHardyNorm p hy) (eLpNorm_le_upperHalfPlaneHardyNorm p hy))
 
+/-- **The quasi-triangle inequality for the Hardy norm**: for every `p`,
+`‖F + G‖_p ≤ ENNReal.LpAddConst p * (‖F‖_p + ‖G‖_p)`, where the constant is `1` for `1 ≤ p`. -/
+theorem upperHalfPlaneHardyNorm_add_le' (p : ℝ≥0∞) (F G : ℂ → ℂ) :
+    upperHalfPlaneHardyNorm p (F + G) ≤
+      ENNReal.LpAddConst p * (upperHalfPlaneHardyNorm p F + upperHalfPlaneHardyNorm p G) :=
+  upperHalfPlaneHardyNorm_le_iff.2 fun _ hy ↦ (eLpNorm_add_le' p).trans <| mul_le_mul_right
+    (add_le_add (eLpNorm_le_upperHalfPlaneHardyNorm p hy) (eLpNorm_le_upperHalfPlaneHardyNorm p hy))
+    _
+
 /-- **Bounded multipliers**: if `G` and `F` are continuous on the upper half-plane and `|G| ≤ C`
 there, then `‖G F‖_p ≤ C ‖F‖_p`. -/
 theorem upperHalfPlaneHardyNorm_mul_le (hG : ContinuousOn G upperHalfPlaneSet)
@@ -80,16 +93,17 @@ theorem MemUpperHalfPlaneHardy.const_smul (hF : MemUpperHalfPlaneHardy p F) (c :
     rw [upperHalfPlaneHardyNorm_const_smul]
     exact ENNReal.mul_lt_top eNorm_lt_top hF.upperHalfPlaneHardyNorm_lt_top⟩
 
-/-- For `1 ≤ p`, `H^p(ℂ₊)` is closed under addition. -/
-theorem MemUpperHalfPlaneHardy.add (hp : 1 ≤ p) (hF : MemUpperHalfPlaneHardy p F)
+/-- `H^p(ℂ₊)` is closed under addition. -/
+theorem MemUpperHalfPlaneHardy.add (hF : MemUpperHalfPlaneHardy p F)
     (hG : MemUpperHalfPlaneHardy p G) : MemUpperHalfPlaneHardy p (F + G) :=
   (memUpperHalfPlaneHardy_iff _ _).2 ⟨hF.differentiableOn.add hG.differentiableOn,
-    (upperHalfPlaneHardyNorm_add_le hp F G).trans_lt
-    (ENNReal.add_lt_top.2 ⟨hF.upperHalfPlaneHardyNorm_lt_top, hG.upperHalfPlaneHardyNorm_lt_top⟩)⟩
+    (upperHalfPlaneHardyNorm_add_le' p F G).trans_lt <| ENNReal.mul_lt_top
+      (ENNReal.LpAddConst_lt_top p)
+      (ENNReal.add_lt_top.2 ⟨hF.upperHalfPlaneHardyNorm_lt_top, hG.upperHalfPlaneHardyNorm_lt_top⟩)⟩
 
 /-- **Bounded multipliers**: the product of a function in `H^p(ℂ₊)` with a function holomorphic
 and bounded on the upper half-plane is in `H^p(ℂ₊)`. -/
-theorem MemUpperHalfPlaneHardy.mul (hF : MemUpperHalfPlaneHardy p F)
+theorem MemUpperHalfPlaneHardy.bdd_mul (hF : MemUpperHalfPlaneHardy p F)
     (hG : DifferentiableOn ℂ G upperHalfPlaneSet) {C : ℝ≥0}
     (hGC : ∀ z ∈ upperHalfPlaneSet, ‖G z‖ ≤ C) : MemUpperHalfPlaneHardy p (G * F) :=
   (memUpperHalfPlaneHardy_iff _ _).2 ⟨hG.mul hF.differentiableOn,
