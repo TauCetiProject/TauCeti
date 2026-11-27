@@ -71,6 +71,8 @@ proves smoothness.
 * `TauCeti.sectionLeadingCoefficient_mkPiRing_compContinuousLinearMap`:
   `A_x(ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v) = (1 / m!) [⋯[P, ξ₁], …, ξₘ] v`.
 * `TauCeti.eq_sectionLeadingCoefficient_iff`: uniqueness.
+* `TauCeti.sectionLeadingCoefficient_add`, `TauCeti.sectionLeadingCoefficient_smul`: linearity in
+  the operator.
 * `TauCeti.sectionLeadingCoefficient_apply_eq_sum`: the contraction formula for any finite family
   of covectors `cⱼ` and vectors `eⱼ` with `∑ⱼ ξ(eⱼ) cⱼ = ξ`.
 * `TauCeti.sectionLeadingCoefficient_domDomCongr`: symmetry.
@@ -258,6 +260,45 @@ theorem sectionLeadingCoefficient_eq_zero_of_mem_differentialOperators (hx : I.I
   ((eq_sectionLeadingCoefficient_iff hx P 0).2 fun ξ v ↦ by
     simp [sectionCommutatorSymbol_eq_zero_of_mem_differentialOperators hx P hP]).symm
 
+/-! ### Linearity in the operator -/
+
+/-- The leading coefficient of the zero operator is zero. -/
+@[simp]
+theorem sectionLeadingCoefficient_zero (hx : I.IsInteriorPoint x) :
+    sectionLeadingCoefficient I hx
+      (0 : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) = 0 :=
+  ((eq_sectionLeadingCoefficient_iff hx _ 0).2 fun ξ v ↦ by simp).symm
+
+/-- The leading coefficient is additive in the operator. -/
+@[simp]
+theorem sectionLeadingCoefficient_add (hx : I.IsInteriorPoint x)
+    (P₁ P₂ : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    sectionLeadingCoefficient I hx (P₁ + P₂) =
+      sectionLeadingCoefficient I hx P₁ + sectionLeadingCoefficient I hx P₂ :=
+  ((eq_sectionLeadingCoefficient_iff hx _ _).2 fun ξ v ↦ by simp [smul_add]).symm
+
+/-- The leading coefficient commutes with scalar multiplication of the operator. -/
+@[simp]
+theorem sectionLeadingCoefficient_smul (hx : I.IsInteriorPoint x) (c : ℝ)
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    sectionLeadingCoefficient I hx (c • P) = c • sectionLeadingCoefficient I hx P :=
+  ((eq_sectionLeadingCoefficient_iff hx _ _).2 fun ξ v ↦ by simp [smul_comm c]).symm
+
+/-- The leading coefficient of `-P` is minus that of `P`. -/
+@[simp]
+theorem sectionLeadingCoefficient_neg (hx : I.IsInteriorPoint x)
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    sectionLeadingCoefficient I hx (-P) = -sectionLeadingCoefficient I hx P :=
+  ((eq_sectionLeadingCoefficient_iff hx _ _).2 fun ξ v ↦ by simp).symm
+
+/-- The leading coefficient of `P₁ - P₂` is the difference of the leading coefficients. -/
+@[simp]
+theorem sectionLeadingCoefficient_sub (hx : I.IsInteriorPoint x)
+    (P₁ P₂ : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    sectionLeadingCoefficient I hx (P₁ - P₂) =
+      sectionLeadingCoefficient I hx P₁ - sectionLeadingCoefficient I hx P₂ :=
+  ((eq_sectionLeadingCoefficient_iff hx _ _).2 fun ξ v ↦ by simp [smul_sub]).symm
+
 /-! ### Comparison with the jet factor -/
 
 /-- **The leading coefficient through jets.** On a boundaryless manifold, the leading coefficient
@@ -273,8 +314,8 @@ theorem sectionLeadingCoefficient_eq_jetFactorOfMemDifferentialOperators_comp_of
   refine LinearMap.ext_mkPiRing_compContinuousLinearMap fun ξ v ↦ ?_
   have hm : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   rw [sectionLeadingCoefficient_mkPiRing_compContinuousLinearMap,
-    sectionCommutatorSymbol_apply_eq_jetFactorOfMemDifferentialOperators, map_nsmul, map_nsmul,
-    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ hm, one_smul, LinearMap.comp_apply]
+    sectionCommutatorSymbol_apply_eq_jetFactorOfMemDifferentialOperators]
+  simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hm]
 
 /-! ### Smoothness of the leading coefficient -/
 
