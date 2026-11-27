@@ -37,6 +37,9 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
 * `TauCeti.measurePreserving_euclideanPlaneEquivProd`: the coordinates of the Euclidean plane
   identify its volume with the product of Lebesgue measures on `ℝ × ℝ`.
 * `TauCeti.euclideanPlaneEquivProdL`: the same coordinates as a continuous linear equivalence.
+* `TauCeti.measurePreserving_euclideanSpaceEquivProd`: splitting off the `i`-th coordinate,
+  `TauCeti.euclideanSpaceEquivProd i`, identifies the volume of `ℝⁿ⁺¹` with the product of the
+  volumes of `ℝ` and `ℝⁿ`.
 -/
 
 public section
@@ -226,5 +229,25 @@ theorem euclideanPlaneEquivProdL_symm_zero_one :
 theorem measurePreserving_euclideanPlaneEquivProd :
     MeasurePreserving euclideanPlaneEquivProd :=
   (volume_preserving_finTwoArrow ℝ).comp (volume_preserving_symm_measurableEquiv_toLp (Fin 2))
+
+/-- The coordinates `(xᵢ, (x_j)_{j ≠ i})` of a point `x` of `ℝⁿ⁺¹`, splitting off the `i`-th
+coordinate, as a measurable equivalence onto `ℝ × ℝⁿ`. It preserves volume
+(`TauCeti.measurePreserving_euclideanSpaceEquivProd`). -/
+noncomputable def euclideanSpaceEquivProd {n : ℕ} (i : Fin (n + 1)) :
+    EuclideanSpace ℝ (Fin (n + 1)) ≃ᵐ ℝ × (Fin n → ℝ) :=
+  (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).symm.trans
+    (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) i)
+
+@[simp]
+theorem euclideanSpaceEquivProd_symm_apply {n : ℕ} (i : Fin (n + 1)) (p : ℝ × (Fin n → ℝ)) :
+    (euclideanSpaceEquivProd i).symm p = WithLp.toLp 2 (i.insertNth p.1 p.2) := by
+  simp [euclideanSpaceEquivProd, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
+
+/-- Splitting off the `i`-th coordinate carries the volume of `ℝⁿ⁺¹` to the product of the volumes
+of `ℝ` and `ℝⁿ`. -/
+theorem measurePreserving_euclideanSpaceEquivProd {n : ℕ} (i : Fin (n + 1)) :
+    MeasurePreserving (euclideanSpaceEquivProd i) volume volume :=
+  (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) i).comp
+    (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin (n + 1)))
 
 end TauCeti

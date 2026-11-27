@@ -10,6 +10,7 @@ public import Mathlib.Analysis.BoundedVariation
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.ACL.Fubini
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.Topology.UrysohnsLemma
 
 /-!
@@ -37,10 +38,10 @@ hence of bounded variation, hence differentiable almost everywhere, componentwis
 As a consequence, the formal derivative of a sum of `ACL` maps, or of the composition of an `ACL`
 map with a continuous linear map `L : F → F'`, is almost everywhere the sum of the formal
 derivatives, or `L ∘ u'` (`TauCeti.IsACLOn.formalDeriv_add_ae_eq`,
-`TauCeti.IsACLOn.formalDeriv_comp_ae_eq`). Pointwise these identities need the partial
+`ContinuousLinearMap.comp_formalDeriv_ae_eq`). Pointwise these identities need the partial
 derivatives to exist (`TauCeti.formalDeriv_add_of_lineDifferentiableAt`,
-`TauCeti.formalDeriv_comp_of_lineDifferentiableAt`). Hence `ACL^p` on an open set is closed under
-sums, differences, finite sums and composition with continuous linear maps
+`ContinuousLinearMap.comp_formalDeriv_of_lineDifferentiableAt`). Hence `ACL^p` on an open set is
+closed under sums, differences, finite sums and composition with continuous linear maps
 (`TauCeti.IsACLpOn.add`, `TauCeti.IsACLpOn.sub`, `TauCeti.IsACLpOn.sum`,
 `ContinuousLinearMap.comp_isACLpOn`), so under linear combinations.
 
@@ -186,11 +187,11 @@ theorem IsACLOn.formalDeriv_add_ae_eq [FiniteDimensional ℝ F] (hu : IsACLOn u 
 
 /-- The formal derivative of the composition of an `ACL` map into a finite-dimensional space with
 a continuous linear map `L` is almost everywhere `L ∘ u'`. -/
-theorem IsACLOn.formalDeriv_comp_ae_eq [FiniteDimensional ℝ F] (L : F →L[ℝ] F')
-    (hu : IsACLOn u Ω) (hΩ : IsOpen Ω) :
+theorem _root_.ContinuousLinearMap.comp_formalDeriv_ae_eq [FiniteDimensional ℝ F]
+    (L : F →L[ℝ] F') (hu : IsACLOn u Ω) (hΩ : IsOpen Ω) :
     formalDeriv (L ∘ u) =ᵐ[volume.restrict Ω] fun x ↦ L.comp (formalDeriv u x) := by
   filter_upwards [ae_all_iff.2 (hu.ae_lineDifferentiableAt hΩ)] with x hx
-  exact formalDeriv_comp_of_lineDifferentiableAt L hx
+  exact L.comp_formalDeriv_of_lineDifferentiableAt hx
 
 /-- The sum of two `ACL^p` maps on an open set, with values in a finite-dimensional space, is
 `ACL^p`. -/
@@ -229,7 +230,7 @@ theorem _root_.ContinuousLinearMap.comp_isACLpOn [FiniteDimensional ℝ F] (L : 
   isACLOn := L.comp_isACLOn hu.isACLOn
   memLp_formalDeriv K hKΩ hK := by
     have h : formalDeriv (L ∘ u) =ᵐ[volume.restrict K] fun x ↦ L.comp (formalDeriv u x) :=
-      ae_restrict_of_ae_restrict_of_subset hKΩ (hu.isACLOn.formalDeriv_comp_ae_eq L hΩ)
+      ae_restrict_of_ae_restrict_of_subset hKΩ (L.comp_formalDeriv_ae_eq hu.isACLOn hΩ)
     exact (MemLp.ae_eq h.symm
       ((ContinuousLinearMap.compL ℝ (EuclideanSpace ℝ (Fin n)) F F' L).comp_memLp'
         (hu.memLp_formalDeriv K hKΩ hK)))

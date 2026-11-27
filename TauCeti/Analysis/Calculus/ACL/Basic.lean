@@ -12,8 +12,6 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -42,7 +40,7 @@ normed space. Openness of `Ω` is assumed only for the `C¹` result.
   pointwise: a sum may have a partial derivative where neither summand has one, and `L ∘ u` may
   have one where `u` has none when `L` is not injective. They do commute where the partial
   derivatives of the summands, or of `u`, exist (`TauCeti.formalDeriv_add_of_lineDifferentiableAt`,
-  `TauCeti.formalDeriv_comp_of_lineDifferentiableAt`).
+  `ContinuousLinearMap.comp_formalDeriv_of_lineDifferentiableAt`).
 * `TauCeti.coordinateBox a b` is the closed coordinate box `Π_j [a_j, b_j]`, and
   `TauCeti.lineFunction u x i` is the line function `t ↦ u(x + (t - xᵢ) eᵢ)` of `u` through `x` in
   the `i`-th direction. A box has volume `∏ⱼ ENNReal.ofReal (bⱼ - aⱼ)`
@@ -171,29 +169,18 @@ theorem formalDeriv_add_of_lineDifferentiableAt {u v : EuclideanSpace ℝ (Fin n
   refine EuclideanSpace.ext_continuousLinearMap_single fun i ↦ ?_
   rw [add_apply, formalDeriv_apply_single, formalDeriv_apply_single,
     formalDeriv_apply_single]
-  -- A line derivative is the derivative of the restriction to the line `t ↦ x + t eᵢ`.
-  have h : HasLineDerivAt ℝ (u + v)
-      (lineDeriv ℝ u x (EuclideanSpace.single i 1) + lineDeriv ℝ v x (EuclideanSpace.single i 1))
-      x (EuclideanSpace.single i 1) := by
-    simpa only [HasLineDerivAt, Pi.add_apply] using
-      HasDerivAt.fun_add (hu i).hasLineDerivAt (hv i).hasLineDerivAt
-  exact h.lineDeriv
+  exact ((hu i).hasLineDerivAt.add (hv i).hasLineDerivAt).lineDeriv
 
 /-- Where all partial derivatives of `u` exist, the formal derivative of `L ∘ u`, for a
 continuous linear map `L`, is `L ∘ u'`. -/
-theorem formalDeriv_comp_of_lineDifferentiableAt {F' : Type*} [NormedAddCommGroup F']
-    [NormedSpace ℝ F'] (L : F →L[ℝ] F') {u : EuclideanSpace ℝ (Fin n) → F}
-    {x : EuclideanSpace ℝ (Fin n)}
+theorem _root_.ContinuousLinearMap.comp_formalDeriv_of_lineDifferentiableAt {F' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] (L : F →L[ℝ] F')
+    {u : EuclideanSpace ℝ (Fin n) → F} {x : EuclideanSpace ℝ (Fin n)}
     (hu : ∀ i, LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1)) :
     formalDeriv (L ∘ u) x = L.comp (formalDeriv u x) := by
   refine EuclideanSpace.ext_continuousLinearMap_single fun i ↦ ?_
   rw [ContinuousLinearMap.comp_apply, formalDeriv_apply_single, formalDeriv_apply_single]
-  -- A line derivative is the derivative of the restriction to the line `t ↦ x + t eᵢ`.
-  have h : HasLineDerivAt ℝ (L ∘ u) (L (lineDeriv ℝ u x (EuclideanSpace.single i 1))) x
-      (EuclideanSpace.single i 1) := by
-    simpa only [HasLineDerivAt, Function.comp_def] using
-      L.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hu i).hasLineDerivAt
-  exact h.lineDeriv
+  exact (L.comp_hasLineDerivAt (hu i).hasLineDerivAt).lineDeriv
 
 /-- The norm of the formal derivative is at most the sum of the norms of the partial
 derivatives. -/
@@ -409,15 +396,9 @@ then `u` has an `i`-th partial derivative at `x`. -/
 theorem lineDifferentiableAt_of_differentiableAt_lineFunction
     {u : EuclideanSpace ℝ (Fin n) → F} {x : EuclideanSpace ℝ (Fin n)} {i : Fin n}
     (h : DifferentiableAt ℝ (lineFunction u x i) (x i)) :
-    LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1) := by
-  have heq : (fun t : ℝ ↦ u (x + t • EuclideanSpace.single i 1)) =
-      fun t ↦ lineFunction u x i (x i + t) := by
-    funext t
-    simp [lineFunction_apply]
-  have h' : HasDerivAt (lineFunction u x i) (deriv (lineFunction u x i) (x i)) (x i + 0) := by
-    simpa using h.hasDerivAt
-  rw [LineDifferentiableAt, heq]
-  exact (h'.comp_const_add (x i) 0).differentiableAt
+    LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1) :=
+  (h.hasDerivAt.hasLineDerivAt_of_add_smul (c := x i)
+    (Eventually.of_forall fun t ↦ by simp [lineFunction_apply])).lineDifferentiableAt
 
 /-- For `x` in a coordinate box and `t ∈ [aᵢ, bᵢ]`, the point `x + (t - xᵢ) eᵢ` lies in the box:
 the segment of the line function through `x` is the one of the box. -/

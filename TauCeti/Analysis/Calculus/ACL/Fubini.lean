@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.ACL.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!
 # `ACL` maps through the faces of a box
@@ -20,7 +21,8 @@ with Fubini's theorem (`MeasureTheory.volume_preserving_piFinSuccAbove`): the ex
 `Q` is the product of `[aᵢ, bᵢ]` with the exceptional set in the face, and the product measure of
 a product set is the product of the measures, with no measurability assumption. The splitting is
 the volume-preserving measurable equivalence `TauCeti.euclideanSpaceEquivProd i : ℝⁿ⁺¹ ≃ ℝ × ℝⁿ`
-(`TauCeti.measurePreserving_euclideanSpaceEquivProd`).
+(`TauCeti.measurePreserving_euclideanSpaceEquivProd`), from
+`TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace`.
 
 The line function of `u` through `x` in the `i`-th direction is such a property of `x`, so the
 condition of `TauCeti.IsACLOn` is equivalent to the classical one of Martio, Rickman and Väisälä:
@@ -43,26 +45,6 @@ noncomputable section
 namespace TauCeti
 
 variable {n : ℕ}
-
-/-- The coordinates `(xᵢ, (x_j)_{j ≠ i})` of a point `x` of `ℝⁿ⁺¹`, splitting off the `i`-th
-coordinate, as a measurable equivalence onto `ℝ × ℝⁿ`. It preserves volume
-(`TauCeti.measurePreserving_euclideanSpaceEquivProd`). -/
-def euclideanSpaceEquivProd (i : Fin (n + 1)) :
-    EuclideanSpace ℝ (Fin (n + 1)) ≃ᵐ ℝ × (Fin n → ℝ) :=
-  (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).symm.trans
-    (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) i)
-
-@[simp]
-theorem euclideanSpaceEquivProd_symm_apply (i : Fin (n + 1)) (p : ℝ × (Fin n → ℝ)) :
-    (euclideanSpaceEquivProd i).symm p = WithLp.toLp 2 (i.insertNth p.1 p.2) := by
-  simp [euclideanSpaceEquivProd, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
-
-/-- Splitting off the `i`-th coordinate carries the volume of `ℝⁿ⁺¹` to the product of the volumes
-of `ℝ` and `ℝⁿ`. -/
-theorem measurePreserving_euclideanSpaceEquivProd (i : Fin (n + 1)) :
-    MeasurePreserving (euclideanSpaceEquivProd i) volume volume :=
-  (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) i).comp
-    (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin (n + 1)))
 
 /-- **Fubini for the faces of a box.** Let `P` be a property of points of `ℝⁿ⁺¹` that depends
 only on the coordinates other than the `i`-th. If `aᵢ < bᵢ`, then `P` holds at almost every point
