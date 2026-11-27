@@ -183,7 +183,7 @@ def compactFlux (σ : closedForms J M 2) (hΦ : Φ.final ∈ SmoothForm.diffeomo
     compactlySupportedDeRhamCohomology J M 1 :=
   compactlySupportedDeRhamCohomology.mk J 1
     ⟨Φ.fluxForm σ.val, (mem_compactlySupportedClosedForms J).mpr ⟨hc, Φ.fluxForm_mem_closedForms
-      ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ⟩⟩
+      (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ⟩⟩
 
 /-- The compactly supported flux is the compactly supported class of the flux form. -/
 theorem compactFlux_def (σ : closedForms J M 2)
@@ -191,7 +191,7 @@ theorem compactFlux_def (σ : closedForms J M 2)
     (hc : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1) :
     Φ.compactFlux σ hΦ hc = compactlySupportedDeRhamCohomology.mk J 1
       ⟨Φ.fluxForm σ.val, (mem_compactlySupportedClosedForms J).mpr ⟨hc, Φ.fluxForm_mem_closedForms
-        ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ⟩⟩ :=
+        (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ⟩⟩ :=
   (rfl)
 
 /-- **Forgetting supports gives the flux.** The comparison map `H¹_c(M) → H¹_dR(M)` sends the
@@ -257,7 +257,7 @@ theorem compactFlux_trans [R1Space M] (σ : closedForms J M 2)
     (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ) :
     (Φ.trans Ψ).compactFlux σ h hc = Ψ.compactFlux σ hΨ hcΨ + Φ.compactFlux σ hΦ hcΦ := by
   obtain ⟨g, hg0, hg⟩ := Φ.exists_fluxForm_trans_sub_sub_eq_mextDerivₗ Ψ
-    ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property))
+    (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property)
   rw [SmoothForm.mem_diffeomorphStabilizer.mp hΨ] at hg
   -- The primitive `g` vanishes outside `K`, so it is compactly supported.
   have hgc : g ∈ compactlySupportedForms J M 0 :=

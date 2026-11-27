@@ -100,8 +100,7 @@ theorem mpullback_torusSymplecticForm_mem_exactForms [SimplyConnectedSpace C]
     SmoothForm.mpullback w hw (torusSymplecticForm p) ∈ exactForms I C 2 := by
   have hclosed (i : ι ⊕ ι) :
       SmoothForm.mpullback w hw (torusTimeForm p i) ∈ closedForms I C 1 :=
-    (mem_closedForms I _).mpr
-      ((SmoothForm.isClosed_def _).mp ((isClosed_torusTimeForm p i).mpullback w hw))
+    ((isClosed_torusTimeForm p i).mpullback w hw).mem_closedForms
   rw [torusSymplecticForm_def, map_sum]
   refine Submodule.sum_mem _ fun j _ ↦ ?_
   have h := SmoothForm.wedge_mem_exactForms_of_simplyConnectedSpace (hclosed (.inl j))

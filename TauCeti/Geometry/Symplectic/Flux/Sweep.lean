@@ -137,7 +137,7 @@ theorem homologyPeriodHom_fluxForm_loopClass (σ : closedForms J M 2)
       -rectangleIntegral σ.val.val (fun p ↦ Φ (projIcc 0 1 zero_le_one p.2, c p.1)) (0, 0) (1, 1)
           := by
   have hclosed : Φ.fluxForm σ.val ∈ closedForms J M 1 := Φ.fluxForm_mem_closedForms
-    ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ
+    (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ
   rw [homologyPeriodHom_loopClass,
     pathClassIntegral_mk_eq_pathIntegral ((Φ.fluxForm σ.val).isSmoothForm.of_le (by simp))
       ((mem_closedForms J _).mp hclosed) hc hγ,
@@ -352,7 +352,7 @@ theorem period_flux_ofMul_eq_rectangleIntegral [FiniteDimensional ℝ E] [T2Spac
     deRhamCohomology.period x (Φ.flux σ hΦ) (Additive.ofMul (.of (.mk γ))) =
       rectangleIntegral σ.val.val (Φ.sweep c) (0, 0) (1, 1) := by
   have hcl := Φ.fluxForm_mem_closedForms
-    ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ
+    (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ
   rw [flux_def, deRhamCohomology.period_mk, periodHom_ofMul_eq_pathIntegral
     ((Φ.fluxForm σ.val).isSmoothForm.of_le (by simp)) ((mem_closedForms J _).mp hcl) hc hγ,
     pathIntegral_fluxForm_eq_rectangleIntegral Φ σ.val hc]

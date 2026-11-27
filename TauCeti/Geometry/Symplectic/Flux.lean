@@ -260,14 +260,14 @@ def flux (σ : closedForms J M 2) (hΦ : Φ.final ∈ SmoothForm.diffeomorphStab
     deRhamCohomology J M 1 :=
   deRhamCohomology.mk J 1
     ⟨Φ.fluxForm σ.val, Φ.fluxForm_mem_closedForms
-      ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ⟩
+      (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ⟩
 
 /-- The flux is the de Rham class of the flux form. -/
 theorem flux_def (σ : closedForms J M 2)
     (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val) :
     Φ.flux σ hΦ = deRhamCohomology.mk J 1
       ⟨Φ.fluxForm σ.val, Φ.fluxForm_mem_closedForms
-      ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ⟩ :=
+      (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ⟩ :=
   (rfl)
 
 /-! ### The constant diffeotopy -/
@@ -538,7 +538,7 @@ theorem flux_eq_of_homotopy (σ : closedForms J M 2)
     Ψ.flux σ (Φ.final_eq_of_homotopy hG₁ h₁ ▸ hΦ) = Φ.flux σ hΦ := by
   rw [flux_def, flux_def, ← sub_eq_zero, ← map_sub, deRhamCohomology.mk_eq_zero_iff]
   exact Φ.fluxForm_sub_fluxForm_mem_exactForms
-    ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hG hG₀ hG₁ h₀ h₁
+    (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hG hG₀ hG₁ h₀ h₁
 
 variable {Φ} in
 /-- **Homotopic diffeotopies have the same flux** (`TauCeti.Diffeotopy.Homotopic`) with respect to

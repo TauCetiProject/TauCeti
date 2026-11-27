@@ -180,7 +180,7 @@ theorem flux_eq_mk_eulerianFluxForm (σ : closedForms J M 2)
       deRhamCohomology.mk J 1
         ⟨⟨Φ.eulerianFluxForm σ.val, (Φ.isSmoothForm_eulerianFluxForm hΦ).mem_smoothBundleForms⟩,
           (mem_closedForms J _).2 (Φ.mextDeriv_eulerianFluxForm_eq_zero
-            ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ)⟩ := by
+            (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ)⟩ := by
   have hsymm := SmoothForm.final_mem_diffeomorphStabilizer
     (SmoothForm.timeSlice_symm_mem_diffeomorphStabilizer hΦ)
   rw [← neg_neg (Φ.flux σ _), ← Φ.flux_symm σ _ hsymm, flux_def, ← map_neg]

@@ -396,7 +396,7 @@ theorem hamiltonianGroup_eq_isotopyStabilizer [Subsingleton (deRhamCohomology I 
   refine le_antisymm hamiltonianGroup_le_isotopyStabilizer fun φ hφ ↦ ?_
   obtain ⟨Φ, hΦ, rfl⟩ := mem_isotopyStabilizer.1 hφ
   exact Diffeotopy.final_mem_hamiltonianGroup_of_flux_eq_zero
-    ⟨σ, (mem_closedForms I σ).2 ((isClosed_def σ).1 hσ.isClosed)⟩
+    ⟨σ, hσ.isClosed.mem_closedForms⟩
     hσ.isNondegenerate hΦ (Subsingleton.elim _ _)
 
 end Kernel
