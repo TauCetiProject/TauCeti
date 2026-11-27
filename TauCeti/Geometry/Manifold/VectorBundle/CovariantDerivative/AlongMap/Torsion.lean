@@ -69,6 +69,18 @@ theorem sectionCoord_mfderiv_eventuallyEq [IsManifold I 1 M] [IsManifold J 1 N] 
   -- the goal with `ContinuousLinearMap.comp_apply` and `rfl` unfolds it.
   rfl
 
+/-- At the centre `x`, the derivative of the coordinate expression `φ ∘ f` of `f` in the chart of
+`N` at `f x` is `df_x`, since that chart has the identity as derivative at its centre. -/
+theorem mvfderiv_extChartAt_comp_apply_self [IsManifold J 1 N] {f : M → N} {x : M}
+    (hf : MDifferentiableAt I J f x) (v : TangentSpace I x) :
+    mvfderiv I (extChartAt J (f x) ∘ f) x v = mfderiv I J f x v := by
+  rw [mvfderiv_apply_eq_mfderiv_apply,
+    mfderiv_comp x (mdifferentiableAt_extChartAt (mem_chart_source G (f x))) hf,
+    ContinuousLinearMap.comp_apply, TauCeti.mfderiv_extChartAt_eq_id]
+  -- `ContinuousLinearMap.id ℝ F` acts on `TangentSpace J (f x)`, which is `F` by definition;
+  -- `ContinuousLinearMap.id_apply` does not match through this unfolding, so `rfl` closes it.
+  rfl
+
 /-- For a map `f` which is `C²` at `x` and a vector field `Y` differentiable at `x`, the reading
 of `df Y` in the chart of `N` at `f x` is differentiable at `x`. -/
 theorem mdifferentiableAt_sectionCoord_mfderiv [IsManifold I 2 M] [IsManifold J 2 N] {f : M → N}
@@ -118,19 +130,10 @@ theorem alongMap_mfderiv_sub_alongMap_mfderiv [CompleteSpace E] [IsManifold I 2 
         (cov.isCovariantDerivativeOn (s := (trivializationAt F (TangentSpace J) (f x)).baseSet))
         (f x) (mfderiv I J f x (X x)) (mfderiv I J f x (Y x)) :=
     christoffelForm_comm ht _ (f x) (mem_extChartAt_source (f x)) _ _
-  -- At `x`, the chart at `f x` has the identity as derivative, so `d(φ ∘ f)_x = df_x`.
-  have hd (v : TangentSpace I x) :
-      mvfderiv I (extChartAt J (f x) ∘ f) x v = mfderiv I J f x v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply,
-      mfderiv_comp x (mdifferentiableAt_extChartAt (mem_chart_source G (f x)))
-        (hf1.mdifferentiableAt one_ne_zero), ContinuousLinearMap.comp_apply,
-      mfderiv_extChartAt_eq_id]
-    -- `ContinuousLinearMap.id ℝ F` acts on `TangentSpace J (f x)`, which is `F` by definition;
-    -- `ContinuousLinearMap.id_apply` does not match through this unfolding, so `rfl` closes it.
-    rfl
   rw [alongMap_apply, alongMap_apply, (sectionCoord_mfderiv_eventuallyEq hf1 Y).mvfderiv_eq,
     (sectionCoord_mfderiv_eventuallyEq hf1 X).mvfderiv_eq, hΓ, add_sub_add_right_eq_sub,
-    ← map_sub, ← hbr, hd]
+    ← map_sub, ← hbr,
+    mvfderiv_extChartAt_comp_apply_self (hf1.mdifferentiableAt one_ne_zero)]
   -- `symmL` at the chart centre is the identity on the model fibre `F = TangentSpace J (f x)`;
   -- `rw` cannot use the lemma since its argument `v : F` is typed as a tangent vector here.
   exact symmL_trivializationAt_self (I := J) (f x) _

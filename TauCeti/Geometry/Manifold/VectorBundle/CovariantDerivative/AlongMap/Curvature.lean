@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -179,14 +180,8 @@ theorem alongMap_alongMap_sub_alongMap_alongMap [CompleteSpace E]
   have hsymm' (v : F) : e.symm (f x) v = v := by
     rw [← e.symmL_apply (R := ℝ) he]
     exact hsymm v
-  have hd (v : TangentSpace I x) : mvfderiv I φ x v = mfderiv I J f x v := by
-    rw [hφ_def, mvfderiv_apply_eq_mfderiv_apply,
-      mfderiv_comp x (mdifferentiableAt_extChartAt (mem_chart_source G (f x)))
-        (hf.mdifferentiableAt (by norm_num)),
-      ContinuousLinearMap.comp_apply, TauCeti.mfderiv_extChartAt_eq_id]
-    -- `ContinuousLinearMap.id ℝ F` acts on `TangentSpace J (f x)`, which is `F` by definition;
-    -- `ContinuousLinearMap.id_apply` does not match through this unfolding, so `rfl` closes it.
-    rfl
+  have hd (v : TangentSpace I x) : mvfderiv I φ x v = mfderiv I J f x v :=
+    mvfderiv_extChartAt_comp_apply_self (hf.mdifferentiableAt (by norm_num)) v
   have hVx : V x = w x := by
     rw [hw_def, sectionCoord_apply]
     exact (e.symmL_continuousLinearMapAt (R := ℝ) he (V x)).symm.trans (hsymm _)
