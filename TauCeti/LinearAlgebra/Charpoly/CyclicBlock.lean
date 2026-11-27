@@ -300,7 +300,15 @@ theorem charpoly_restrict_pow_eq [NeZero f] (hV : DirectSum.IsInternal V)
 section Prod
 
 variable {R M₁ M₂ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
-  [Module R M₂] [Module.Free R M₁] [Module.Finite R M₁] [Module.Free R M₂] [Module.Finite R M₂]
+  [Module R M₂]
+
+/-- The two factors of `M₁ × M₂`, indexed by `ZMod 2`, form an internal direct sum. -/
+private lemma isInternal_range_inl_inr :
+    DirectSum.IsInternal (![range (inl R M₁ M₂), range (inr R M₁ M₂)] : ZMod 2 → _) :=
+  (DirectSum.isInternal_submodule_iff_isCompl _ (i := 0) (j := 1) (by decide)
+    (Set.ext fun i ↦ by fin_cases i <;> simp)).mpr isCompl_range_inl_inr
+
+variable [Module.Free R M₁] [Module.Finite R M₁] [Module.Free R M₂] [Module.Finite R M₂]
 
 /-- **Two-block determinant.** The endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` of `M₁ × M₂`, with block
 matrix `[[0, B], [C, 0]]`, has characteristic polynomial that of `B ∘ C` with `X ^ 2` substituted
@@ -312,34 +320,18 @@ theorem X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst (B : M₂ →ₗ[R] M�
   nontriviality R
   set F := (B ∘ₗ snd R M₁ M₂).prod (C ∘ₗ fst R M₁ M₂)
   -- the two factors, indexed by `ZMod 2`, which `F` exchanges
-  let V : ZMod 2 → Submodule R (M₁ × M₂) := fun i ↦
-    if i = 0 then range (inl R M₁ M₂) else range (inr R M₁ M₂)
-  have hcases : ∀ i : ZMod 2, i = 0 ∨ i = 1 := by decide
-  have hV0 : V 0 = range (inl R M₁ M₂) := by simp [V]
-  have hV1 : V 1 = range (inr R M₁ M₂) := by simp [V]
-  let e₁ : M₁ ≃ₗ[R] V 0 :=
-    (LinearEquiv.ofInjective _ (inl_injective (R := R))).trans (LinearEquiv.ofEq _ _ hV0.symm)
-  let e₂ : M₂ ≃ₗ[R] V 1 :=
-    (LinearEquiv.ofInjective _ (inr_injective (R := R))).trans (LinearEquiv.ofEq _ _ hV1.symm)
+  let V : ZMod 2 → Submodule R (M₁ × M₂) := ![range (inl R M₁ M₂), range (inr R M₁ M₂)]
+  let e₁ : M₁ ≃ₗ[R] V 0 := LinearEquiv.ofInjective _ inl_injective
+  let e₂ : M₂ ≃ₗ[R] V 1 := LinearEquiv.ofInjective _ inr_injective
   have : ∀ i, Module.Free R (V i) := fun i ↦ by
-    rcases hcases i with rfl | rfl
+    fin_cases i
     exacts [.of_equiv e₁, .of_equiv e₂]
   have : ∀ i, Module.Finite R (V i) := fun i ↦ by
-    rcases hcases i with rfl | rfl
+    fin_cases i
     exacts [.equiv e₁, .equiv e₂]
-  have hV : DirectSum.IsInternal V := by
-    refine (DirectSum.isInternal_submodule_iff_isCompl V (i := 0) (j := 1) (by decide)
-      (Set.ext fun i ↦ by simpa using hcases i)).mpr ?_
-    rw [hV0, hV1]
-    exact isCompl_range_inl_inr
   have hF : ∀ i, MapsTo F (V i) (V (i + 1)) := fun i ↦ by
-    rcases hcases i with rfl | rfl
-    · rw [zero_add, hV0, hV1]
-      rintro _ ⟨v, rfl⟩
-      exact ⟨C v, by simp [F]⟩
-    · rw [show (1 + 1 : ZMod 2) = 0 by decide, hV0, hV1]
-      rintro _ ⟨v, rfl⟩
-      exact ⟨B v, by simp [F]⟩
+    fin_cases i <;> rintro _ ⟨v, rfl⟩
+    exacts [⟨C v, by simp [F]⟩, ⟨B v, by simp [F]⟩]
   -- on the first factor, `F ^ 2` is `B ∘ C`
   have hrestrict : ((F ^ 2).restrict (mapsTo_pow_self hF 0)).charpoly = (B ∘ₗ C).charpoly := by
     rw [← LinearEquiv.charpoly_conj e₁ (B ∘ₗ C)]
@@ -347,10 +339,11 @@ theorem X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst (B : M₂ →ₗ[R] M�
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨v, rfl⟩ := e₁.surjective x
     rw [LinearEquiv.conj_apply_apply, e₁.symm_apply_apply]
-    ext <;> simp [F, e₁, sq]
-  have h := X_pow_mul_charpoly_eq_X_pow_mul_expand hV hF 0
-  rwa [hrestrict, ← e₁.finrank_eq, Module.finrank_prod, Nat.add_sub_cancel_left,
-    Nat.add_one_sub_one, one_mul] at h
+    have he₁ : ∀ v, (e₁ v : M₁ × M₂) = inl R M₁ M₂ v := fun _ ↦ rfl
+    ext <;> simp [F, he₁, sq]
+  have h := X_pow_mul_charpoly_eq_X_pow_mul_expand isInternal_range_inl_inr hF 0
+  rw [hrestrict, ← e₁.finrank_eq, Module.finrank_prod] at h
+  simpa using h
 
 /-- **Two-block determinant**, equal-rank case: the endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` of
 `M₁ × M₂` has characteristic polynomial that of `B ∘ C` with `X ^ 2` substituted for `X`. -/

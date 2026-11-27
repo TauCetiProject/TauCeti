@@ -27,12 +27,14 @@ contraction with `T ^ 2` substituted for `T`:
 when `W₁` and `W₂` have the same dimension (`TauCeti.FriedbergJacquet.charpoly_offDiagonalBlock`),
 and up to a power of `T` in general.
 
-This is how regular semisimplicity of `δ(X)` is read off the contraction. Away from
-characteristic `2`, `δ(X)` has a separable characteristic polynomial exactly when `r₁(X)` has one
-and is invertible (`TauCeti.FriedbergJacquet.separable_charpoly_offDiagonalBlock_iff`): an
-eigenvalue `0` of `r₁(X)` becomes a repeated eigenvalue `0` of `δ(X)`. In particular a Hom map whose
-off-diagonal block has a separable characteristic polynomial is invertible, in every
-characteristic (`TauCeti.FriedbergJacquet.bijective_of_separable_charpoly_offDiagonalBlock`).
+This is how regular semisimplicity of `δ(X)` is read off the contraction. When `W₁` and `W₂` have
+the same dimension and away from characteristic `2`, `δ(X)` has a separable characteristic
+polynomial exactly when `r₁(X)` has one and is invertible
+(`TauCeti.FriedbergJacquet.separable_charpoly_offDiagonalBlock_iff`): an eigenvalue `0` of `r₁(X)`
+becomes a repeated eigenvalue `0` of `δ(X)`. In particular, when `W₁` and `W₂` have the same
+dimension, a Hom map whose off-diagonal block has a separable characteristic polynomial is
+invertible, in every characteristic
+(`TauCeti.FriedbergJacquet.bijective_of_separable_charpoly_offDiagonalBlock`).
 
 For instance, for the standard rank-two hermitian spaces and `X = diag(1, 0)`, the contraction
 `r₁(X) = diag(-1, 0)` has the separable characteristic polynomial `T (T + 1)`, but `δ(X)` has
@@ -40,15 +42,15 @@ characteristic polynomial `T ^ 2 (T ^ 2 + 1)`, with the double root `0`.
 
 ## Main results
 
-* `TauCeti.FriedbergJacquet.offDiagonalBlock_sq`: `δ(X) ^ 2 = diag(r₁(X), r₂(X))`.
 * `TauCeti.FriedbergJacquet.X_pow_finrank_mul_charpoly_offDiagonalBlock`: the characteristic
   polynomial of `δ(X)` in terms of that of `r₁(X)`, for arbitrary dimensions.
 * `TauCeti.FriedbergJacquet.charpoly_offDiagonalBlock`: the equal-dimension form
   `charpoly δ(X) = charpoly r₁(X) (T ^ 2)`.
-* `TauCeti.FriedbergJacquet.separable_charpoly_offDiagonalBlock_iff`: `δ(X)` has a separable
-  characteristic polynomial exactly when `r₁(X)` does and is invertible.
-* `TauCeti.FriedbergJacquet.bijective_of_separable_charpoly_offDiagonalBlock`: then `X` is
-  invertible.
+* `TauCeti.FriedbergJacquet.separable_charpoly_offDiagonalBlock_iff`: when `W₁` and `W₂` have the
+  same dimension, away from characteristic `2`, `δ(X)` has a separable characteristic polynomial
+  exactly when `r₁(X)` does and is invertible.
+* `TauCeti.FriedbergJacquet.bijective_of_separable_charpoly_offDiagonalBlock`: then, when `W₁` and
+  `W₂` have the same dimension, `X` is invertible.
 
 ## References
 
@@ -66,16 +68,7 @@ namespace TauCeti.FriedbergJacquet
 variable {K V₁ V₂ : Type*} [Field K] [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂]
   [Module K V₂] {σ : K →+* K} {ε : ℤˣ}
   (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : SignedHermitianSpace K V₂ σ ε)
-  [FiniteDimensional K V₂]
-
-/-- The off-diagonal block squares to the block-diagonal endomorphism of the two contractions:
-`δ(X) ^ 2 = diag(r₁(X), r₂(X))`. -/
-theorem offDiagonalBlock_sq (X : V₂ →ₗ[K] V₁) :
-    offDiagonalBlock H₁ H₂ X ^ 2 =
-      (leftContraction H₁ H₂ X).prodMap (rightContraction H₁ H₂ X) := by
-  ext v <;> simp [sq]
-
-variable [FiniteDimensional K V₁]
+  [FiniteDimensional K V₁] [FiniteDimensional K V₂]
 
 /-- The characteristic polynomial of the off-diagonal block `δ(X)` is that of the contraction
 `r₁(X) = -X X^τ` with `T ^ 2` substituted for `T`, up to powers of `T` accounting for the
@@ -83,10 +76,7 @@ dimensions: `T ^ dim W₁ * charpoly δ(X) (T) = T ^ dim W₂ * charpoly r₁(X)
 theorem X_pow_finrank_mul_charpoly_offDiagonalBlock (X : V₂ →ₗ[K] V₁) :
     Polynomial.X ^ finrank K V₁ * (offDiagonalBlock H₁ H₂ X).charpoly =
       Polynomial.X ^ finrank K V₂ * Polynomial.expand K 2 (leftContraction H₁ H₂ X).charpoly := by
-  have hδ : offDiagonalBlock H₁ H₂ X = (X ∘ₗ LinearMap.snd K V₁ V₂).prod
-      ((-signedHermitianHomAdjoint H₂ H₁ X) ∘ₗ LinearMap.fst K V₁ V₂) :=
-    LinearMap.ext fun v ↦ by simp
-  rw [hδ, leftContraction_def, ← LinearMap.comp_neg]
+  rw [offDiagonalBlock_eq_prod, leftContraction_def, ← LinearMap.comp_neg]
   exact LinearMap.X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst _ _
 
 /-- When `W₁` and `W₂` have the same dimension, the characteristic polynomial of the off-diagonal
@@ -95,9 +85,8 @@ block `δ(X)` is that of the contraction `r₁(X) = -X X^τ` with `T ^ 2` substi
 theorem charpoly_offDiagonalBlock (h : finrank K V₁ = finrank K V₂) (X : V₂ →ₗ[K] V₁) :
     (offDiagonalBlock H₁ H₂ X).charpoly =
       Polynomial.expand K 2 (leftContraction H₁ H₂ X).charpoly := by
-  have := X_pow_finrank_mul_charpoly_offDiagonalBlock H₁ H₂ X
-  rw [h] at this
-  exact (Polynomial.isRegular_X_pow _).left.eq_iff.mp this
+  rw [offDiagonalBlock_eq_prod, leftContraction_def, ← LinearMap.comp_neg]
+  exact LinearMap.charpoly_prod_comp_snd_comp_fst h _ _
 
 /-- **Regular semisimplicity through contraction.** Away from characteristic `2` and when `W₁` and
 `W₂` have the same dimension, the off-diagonal block `δ(X)` has a separable characteristic
@@ -108,8 +97,7 @@ theorem separable_charpoly_offDiagonalBlock_iff (h2 : (2 : K) ≠ 0)
     (offDiagonalBlock H₁ H₂ X).charpoly.Separable ↔
       (leftContraction H₁ H₂ X).charpoly.Separable ∧ IsUnit (leftContraction H₁ H₂ X) := by
   rw [charpoly_offDiagonalBlock H₁ H₂ h, Polynomial.separable_expand_iff one_lt_two
-    (by exact_mod_cast h2), LinearMap.isUnit_iff_isUnit_det,
-    ← LinearMap.isUnit_coeff_zero_charpoly_iff, isUnit_iff_ne_zero]
+    (by exact_mod_cast h2), LinearMap.isUnit_iff_coeff_zero_charpoly_ne_zero]
 
 /-- When `W₁` and `W₂` have the same dimension, a Hom map `X : W₂ → W₁` whose off-diagonal block
 `δ(X)` has a separable characteristic polynomial is invertible. -/
@@ -118,10 +106,9 @@ theorem bijective_of_separable_charpoly_offDiagonalBlock (h : finrank K V₁ = f
     Function.Bijective X := by
   rw [charpoly_offDiagonalBlock H₁ H₂ h] at hX
   -- the contraction `r₁(X) = -X X^τ` is invertible, so `X` is surjective
-  have hr : IsUnit (leftContraction H₁ H₂ X) := by
-    rw [LinearMap.isUnit_iff_isUnit_det, ← LinearMap.isUnit_coeff_zero_charpoly_iff,
-      isUnit_iff_ne_zero]
-    exact hX.coeff_zero_ne_zero_of_expand one_lt_two
+  have hr : IsUnit (leftContraction H₁ H₂ X) :=
+    LinearMap.isUnit_iff_coeff_zero_charpoly_ne_zero.mpr <|
+      hX.coeff_zero_ne_zero_of_expand one_lt_two
   have hsurj : Function.Surjective X := fun v ↦ by
     obtain ⟨w, hw⟩ := (Module.End.isUnit_iff _).mp hr |>.2 v
     exact ⟨-signedHermitianHomAdjoint H₂ H₁ X w, by simpa using hw⟩

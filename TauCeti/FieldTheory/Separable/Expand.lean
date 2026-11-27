@@ -23,14 +23,21 @@ If `n` vanishes in `F`, of characteristic `p` say, then `f = X - 1` is separable
 but `f (X ^ p) = (X - 1) ^ p` is not.
 
 For `n = 2` this is the criterion behind characteristic polynomials of the shape `P (X ^ 2)`, as for
-an endomorphism of a product exchanging the two factors: such an endomorphism has a separable
-characteristic polynomial exactly when its square on one factor has a separable characteristic
-polynomial and is invertible.
+an endomorphism of a product of two factors of the same rank exchanging them: away from
+characteristic `2`, such an endomorphism has a separable characteristic polynomial exactly when its
+square on one factor has a separable characteristic polynomial and is invertible.
 -/
 
 public section
 
 namespace Polynomial
+
+/-- If `f (X ^ n)` is separable for some `n ≠ 0`, then so is `f`. -/
+theorem Separable.of_expand {R : Type*} [CommSemiring R] {n : ℕ} {f : R[X]} (hn : n ≠ 0)
+    (hf : (expand R n f).Separable) : f.Separable := by
+  -- `f (X ^ n)` is coprime to its derivative `f' (X ^ n) * (n * X ^ (n - 1))`
+  rw [separable_def, derivative_expand] at hf
+  exact (isCoprime_expand hn).mp hf.of_mul_right_left
 
 variable {F : Type*} [Field F] {n : ℕ} {f : F[X]}
 
@@ -38,19 +45,6 @@ variable {F : Type*} [Field F] {n : ℕ} {f : F[X]}
 theorem isCoprime_expand_X_iff (hn : 0 < n) : IsCoprime (expand F n f) X ↔ f.coeff 0 ≠ 0 := by
   rw [isCoprime_comm, irreducible_X.coprime_iff_not_dvd, X_dvd_iff, coeff_expand hn]
   simp
-
-/-- If `f (X ^ n)` is separable for some `n > 0`, then so is `f`: a common irreducible factor
-`g` of `f` and `f'` would give a common nonunit factor `g (X ^ n)` of `f (X ^ n)` and its
-derivative. -/
-theorem Separable.of_expand (hn : 0 < n) (hf : (expand F n f).Separable) : f.Separable := by
-  have hcop : IsCoprime (expand F n f) (expand F n (derivative f)) := by
-    rw [separable_def, derivative_expand] at hf
-    exact hf.of_mul_right_left
-  refine isCoprime_of_irreducible_dvd (fun h ↦ hf.ne_zero (by rw [h.1, map_zero]))
-    fun g hg hgf hgf' ↦ hg.not_isUnit ?_
-  have := isLocalHom_expand F hn
-  exact (isUnit_map_iff (expand F n) g).mp <|
-    hcop.isUnit_of_dvd' (_root_.map_dvd (expand F n) hgf) (_root_.map_dvd (expand F n) hgf')
 
 /-- If `f (X ^ n)` is separable for some `n > 1`, then `f 0 ≠ 0`: a root `0` of `f` would be a
 multiple root of `f (X ^ n)`. No assumption on the characteristic is needed. -/
