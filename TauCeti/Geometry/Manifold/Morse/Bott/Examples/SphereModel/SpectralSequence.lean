@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
-import TauCeti.Data.Int.Interval
+public import TauCeti.Data.Int.Interval
 
 /-!
 # The critical-value spectral sequences of the two-cap and four-component sphere models
@@ -161,18 +161,18 @@ private theorem eq_of_intCast_mem_Ioc {ι : Type*} (f : ι → ℤ) (q : ℤ) (C
   rw [intCast_mem_band_iff] at hC hD
   rw [hC, hD]
 
-/-- A map `f` with `e' (f x) = e x` for linear equivalences `e` and `e'` is bijective. -/
-private theorem bijective_of_linearEquiv_apply_eq {M N : Type*} [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] {f : M → N} (e : M ≃ₗ[R] R) (e' : N ≃ₗ[R] R)
-    (h : ∀ x, e' (f x) = e x) : Function.Bijective f := by
-  obtain rfl : f = e'.symm ∘ e := funext fun x ↦ by simp [← h]
-  exact e'.symm.bijective.comp e.bijective
-
 /-! ### The two-cap sphere -/
 
 section TwoCap
 
 open TwoCapSphereComponent
+
+/-- The boundaries of the two-cap model preserve the coordinate grading: they vanish. -/
+theorem twoCapSphere_boundary_mem (C : TwoCapSphereComponent) (j : ℤ)
+    (x : Fin (TwoCapSphereComponent.dim C + 1) → R)
+    (_ : x ∈ coordinateGrading R (TwoCapSphereComponent.dim C) j) :
+    (twoCapSphere R).boundary C x ∈ coordinateGrading R (TwoCapSphereComponent.dim C) (j - 1) := by
+  simp [twoCapSphere_boundary]
 
 /-- The pushforwards of the two-cap model strictly lower the level. -/
 theorem twoCapSphere_pushforward_eq_zero_of_level_le (C D : TwoCapSphereComponent)
@@ -185,8 +185,8 @@ equator and `1` of the poles and the cut values `q - 1`. -/
 noncomputable abbrev twoCapSphereSpectralSequence :=
   (twoCapSphere R).spectralSequence (fun C ↦ (level C : ℝ))
     twoCapSphere_pushforward_eq_zero_of_level_le
-    (S := fun C ↦ coordinateGrading R (TwoCapSphereComponent.dim C)) (fun C _ _ _ ↦ by simp)
-    twoCapSphere_pushforward_mem (fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) 1)
+    (S := fun C ↦ coordinateGrading R (TwoCapSphereComponent.dim C)) twoCapSphere_boundary_mem
+    twoCapSphere_pushforward_mem (monotone_intCast_sub 1)
 
 variable (R) in
 /-- **The first page of the two-cap model** at `(p, q)`, with `p + q = -n`, is the module of chains
@@ -194,11 +194,11 @@ of total degree `n` on the components of level `q`. -/
 noncomputable def twoCapSphereFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n) :
     ((twoCapSphereSpectralSequence R).page 2).X pq ≅
       ((twoCapSphere R).complexOn (fun C ↦ (level C : ℝ))
-        twoCapSphere_pushforward_eq_zero_of_level_le (fun C _ _ _ ↦ by simp)
+        twoCapSphere_pushforward_eq_zero_of_level_le twoCapSphere_boundary_mem
         twoCapSphere_pushforward_mem (Ioc ((pq.2 : ℝ) - 1) (((pq.2 + 1 : ℤ) : ℝ) - 1))).X n :=
   (twoCapSphere R).spectralSequenceFirstPageXIsoX (fun C ↦ (level C : ℝ))
-    twoCapSphere_pushforward_eq_zero_of_level_le (fun C _ _ _ ↦ by simp)
-    twoCapSphere_pushforward_mem (fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) 1)
+    twoCapSphere_pushforward_eq_zero_of_level_le twoCapSphere_boundary_mem
+    twoCapSphere_pushforward_mem (monotone_intCast_sub 1)
     twoCapSphere_boundary pq n hn
     (eq_of_intCast_mem_Ioc level pq.2)
 
@@ -360,8 +360,8 @@ theorem twoCapSphereEquatorOneEquiv_page_two_d
     twoCapSphereEquatorOneEquiv R (((twoCapSphereSpectralSequence R).page 2).d (-3, 1) (-1, 0) x) =
       (twoCapSpherePolesEquiv R x).1 + (twoCapSpherePolesEquiv R x).2 := by
   have h := (twoCapSphere R).spectralSequenceFirstPageXIsoX_hom_page_two_d _
-    twoCapSphere_pushforward_eq_zero_of_level_le (fun C _ _ _ ↦ by simp)
-    twoCapSphere_pushforward_mem (fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) 1)
+    twoCapSphere_pushforward_eq_zero_of_level_le twoCapSphere_boundary_mem
+    twoCapSphere_pushforward_mem (monotone_intCast_sub 1)
     twoCapSphere_boundary
     (pq := (-3, 1)) (pq' := (-1, 0)) (n := 2) (n' := 1) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (eq_of_intCast_mem_Ioc level _) (eq_of_intCast_mem_Ioc level _) x
@@ -393,7 +393,8 @@ and `1`. -/
 theorem twoCapSphereSpectralSequence_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) (pq pq' : ℤ × ℤ) :
     ((twoCapSphereSpectralSequence R).page r).d pq pq' = 0 := by
   by_cases hrel : (ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)).Rel pq pq'
-  · have hq : pq'.2 = pq.2 + (1 - r) := by rw [← hrel]; rfl
+  · simp only [ComplexShape.up'] at hrel
+    have hq : pq'.2 = pq.2 + (1 - r) := by simp [← hrel]
     refine (twoCapSphereSpectralSequence R).page_d_eq_zero_of_le le_rfl ?_ r (by lia)
     by_cases h : pq.2 = 0 ∨ pq.2 = 1
     · refine Or.inr (isZero_twoCapSphereSpectralSequence_page_two_X pq' ?_ ?_ ?_) <;>
@@ -556,6 +557,14 @@ section FourComponent
 
 open FourComponentSphereComponent
 
+/-- The boundaries of the four-component model preserve the coordinate grading: they vanish. -/
+theorem fourComponentSphere_boundary_mem (C : FourComponentSphereComponent) (j : ℤ)
+    (x : Fin (FourComponentSphereComponent.dim C + 1) → R)
+    (_ : x ∈ coordinateGrading R (FourComponentSphereComponent.dim C) j) :
+    (fourComponentSphere R).boundary C x ∈
+      coordinateGrading R (FourComponentSphereComponent.dim C) (j - 1) := by
+  simp [fourComponentSphere_boundary]
+
 /-- The pushforwards of the four-component model strictly lower the level. -/
 theorem fourComponentSphere_pushforward_eq_zero_of_level_le (C D : FourComponentSphereComponent)
     (h : (level C : ℝ) ≤ level D) : (fourComponentSphere R).pushforward C D = 0 := by
@@ -568,8 +577,8 @@ variable (R) in
 noncomputable abbrev fourComponentSphereSpectralSequence :=
   (fourComponentSphere R).spectralSequence (fun C ↦ (level C : ℝ))
     fourComponentSphere_pushforward_eq_zero_of_level_le
-    (S := fun C ↦ coordinateGrading R (FourComponentSphereComponent.dim C)) (fun C _ _ _ ↦ by simp)
-    fourComponentSphere_pushforward_mem (fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) 1)
+    (S := fun C ↦ coordinateGrading R (FourComponentSphereComponent.dim C))
+    fourComponentSphere_boundary_mem fourComponentSphere_pushforward_mem (monotone_intCast_sub 1)
 
 variable (R) in
 /-- **The first page of the four-component model** at `(p, q)`, with `p + q = -n`, is the module of
@@ -578,12 +587,12 @@ noncomputable def fourComponentSphereFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ)
     (hn : pq.1 + pq.2 = -n) :
     ((fourComponentSphereSpectralSequence R).page 2).X pq ≅
       ((fourComponentSphere R).complexOn (fun C ↦ (level C : ℝ))
-        fourComponentSphere_pushforward_eq_zero_of_level_le (fun C _ _ _ ↦ by simp)
+        fourComponentSphere_pushforward_eq_zero_of_level_le fourComponentSphere_boundary_mem
         fourComponentSphere_pushforward_mem
         (Ioc ((pq.2 : ℝ) - 1) (((pq.2 + 1 : ℤ) : ℝ) - 1))).X n :=
   (fourComponentSphere R).spectralSequenceFirstPageXIsoX (fun C ↦ (level C : ℝ))
-    fourComponentSphere_pushforward_eq_zero_of_level_le (fun C _ _ _ ↦ by simp)
-    fourComponentSphere_pushforward_mem (fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) 1)
+    fourComponentSphere_pushforward_eq_zero_of_level_le fourComponentSphere_boundary_mem
+    fourComponentSphere_pushforward_mem (monotone_intCast_sub 1)
     fourComponentSphere_boundary pq n
     hn (eq_of_intCast_mem_Ioc level pq.2)
 
@@ -655,8 +664,8 @@ theorem fourComponentSphereFirstPageEquiv_page_two_d_neg_three_one
         (((fourComponentSphereSpectralSequence R).page 2).d (-3, 1) (-1, 0) x) =
       fourComponentSphereFirstPageEquiv R southPole 0 (-3, 1) 2 (by simp) (by simp) x := by
   have h := (fourComponentSphere R).spectralSequenceFirstPageXIsoX_hom_page_two_d _
-    fourComponentSphere_pushforward_eq_zero_of_level_le (fun C _ _ _ ↦ by simp)
-    fourComponentSphere_pushforward_mem (fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) 1)
+    fourComponentSphere_pushforward_eq_zero_of_level_le fourComponentSphere_boundary_mem
+    fourComponentSphere_pushforward_mem (monotone_intCast_sub 1)
     fourComponentSphere_boundary
     (pq := (-3, 1)) (pq' := (-1, 0)) (n := 2) (n' := 1) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (eq_of_intCast_mem_Ioc level _) (eq_of_intCast_mem_Ioc level _) x
@@ -678,8 +687,8 @@ theorem fourComponentSphereFirstPageEquiv_page_two_d_neg_four_three
         (((fourComponentSphereSpectralSequence R).page 2).d (-4, 3) (-2, 2) x) =
       fourComponentSphereFirstPageEquiv R highCircle 0 (-4, 3) 1 (by simp) (by simp) x := by
   have h := (fourComponentSphere R).spectralSequenceFirstPageXIsoX_hom_page_two_d _
-    fourComponentSphere_pushforward_eq_zero_of_level_le (fun C _ _ _ ↦ by simp)
-    fourComponentSphere_pushforward_mem (fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) 1)
+    fourComponentSphere_pushforward_eq_zero_of_level_le fourComponentSphere_boundary_mem
+    fourComponentSphere_pushforward_mem (monotone_intCast_sub 1)
     fourComponentSphere_boundary
     (pq := (-4, 3)) (pq' := (-2, 2)) (n := 1) (n' := 0) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (eq_of_intCast_mem_Ioc level _) (eq_of_intCast_mem_Ioc level _) x
@@ -690,13 +699,21 @@ theorem fourComponentSphereFirstPageEquiv_page_two_d_neg_four_three
 
 /-- The first differential of the four-component model from `S` to `C₀` is bijective. -/
 theorem fourComponentSphereSpectralSequence_page_two_d_neg_three_one_bijective :
-    Function.Bijective (((fourComponentSphereSpectralSequence R).page 2).d (-3, 1) (-1, 0)) :=
-  bijective_of_linearEquiv_apply_eq _ _ fourComponentSphereFirstPageEquiv_page_two_d_neg_three_one
+    Function.Bijective (((fourComponentSphereSpectralSequence R).page 2).d (-3, 1) (-1, 0)) := by
+  -- the differential followed by one linear equivalence is another one
+  refine (EquivLike.comp_bijective _
+    (fourComponentSphereFirstPageEquiv R lowCircle 1 (-1, 0) 1 (by simp) (by simp))).1 ?_
+  rw [Function.comp_def, funext fourComponentSphereFirstPageEquiv_page_two_d_neg_three_one]
+  exact LinearEquiv.bijective _
 
 /-- The first differential of the four-component model from `C₃` to `N` is bijective. -/
 theorem fourComponentSphereSpectralSequence_page_two_d_neg_four_three_bijective :
-    Function.Bijective (((fourComponentSphereSpectralSequence R).page 2).d (-4, 3) (-2, 2)) :=
-  bijective_of_linearEquiv_apply_eq _ _ fourComponentSphereFirstPageEquiv_page_two_d_neg_four_three
+    Function.Bijective (((fourComponentSphereSpectralSequence R).page 2).d (-4, 3) (-2, 2)) := by
+  -- the differential followed by one linear equivalence is another one
+  refine (EquivLike.comp_bijective _
+    (fourComponentSphereFirstPageEquiv R northPole 0 (-2, 2) 0 (by simp) (by simp))).1 ?_
+  rw [Function.comp_def, funext fourComponentSphereFirstPageEquiv_page_two_d_neg_four_three]
+  exact LinearEquiv.bijective _
 
 /-- The first page of the four-component model vanishes off the six positions `(0, 0)`,
 `(-1, 0)`, `(-3, 1)`, `(-2, 2)`, `(-4, 3)` and `(-5, 3)`. -/
@@ -729,10 +746,10 @@ theorem isZero_fourComponentSphereSpectralSequence_page_X (r : ℤ) (hr : 3 ≤ 
   have := (ModuleCat.mono_iff_injective _).2 hb'.1
   have hprev (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
       (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).prev b = a :=
-    (ComplexShape.up' _).prev_eq' (by rw [← h]; rfl)
+    (ComplexShape.up' _).prev_eq' (by simp [ComplexShape.up', ← h])
   have hnext (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
       (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).next a = b :=
-    (ComplexShape.up' _).next_eq' (by rw [← h]; rfl)
+    (ComplexShape.up' _).next_eq' (by simp [ComplexShape.up', ← h])
   by_cases h₁ : pq = (-1, 0)
   · subst h₁
     exact E.isZero_page_X_add_one_of_epi le_rfl (hprev (-3, 1) _ (by norm_num))
@@ -764,8 +781,9 @@ drop three from `C₃` to `C₀` induces no differential. -/
 theorem fourComponentSphereSpectralSequence_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r)
     (pq pq' : ℤ × ℤ) : ((fourComponentSphereSpectralSequence R).page r).d pq pq' = 0 := by
   by_cases hrel : (ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)).Rel pq pq'
-  · have h₁ : pq'.1 = pq.1 + r := by rw [← hrel]; rfl
-    have h₂ : pq'.2 = pq.2 + (1 - r) := by rw [← hrel]; rfl
+  · simp only [ComplexShape.up'] at hrel
+    have h₁ : pq'.1 = pq.1 + r := by simp [← hrel]
+    have h₂ : pq'.2 = pq.2 + (1 - r) := by simp [← hrel]
     refine (fourComponentSphereSpectralSequence R).page_d_eq_zero_of_le (r := 3) (by norm_num) ?_ r
       hr
     by_cases h : pq = (0, 0) ∨ pq = (-5, 3)

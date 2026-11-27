@@ -275,11 +275,11 @@ theorem complexOn_d_eq_zero (s : Set ℝ) [s.OrdConnected] [DecidablePred (· �
     ext x : 2
     refine Subtype.ext ((B.chainComplexOn_d_apply _ _ hboundary hpushforward j x).trans
       (funext fun D ↦ ?_))
-    rw [B.restrict_differential_apply_of_value_eq v hv s hs, hB]
-    -- The right side is the value at `D` of the zero chain of the band, which is `0` only after
-    -- unfolding the term of the complex to the total-degree piece.
-    simp
-    rfl
+    rw [B.restrict_differential_apply_of_value_eq v hv s hs, hB, LinearMap.zero_apply, smul_zero,
+      ModuleCat.hom_zero, LinearMap.zero_apply]
+    -- the right side is the value at `D` of the zero element of the total-degree submodule
+    exact congrFun (ZeroMemClass.coe_zero ((B.restrict (fun C ↦ v C ∈ s) _).totalDegree
+      (restrictGrading (fun C ↦ v C ∈ s) S) j)).symm D
   · exact (B.complexOn v hv hboundary hpushforward s).shape i j hij
 
 /-- **The first page of the critical-value spectral sequence of Bott data with zero boundary.** If
