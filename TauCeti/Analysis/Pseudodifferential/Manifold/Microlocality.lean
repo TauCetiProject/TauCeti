@@ -48,8 +48,9 @@ At a point of the chart source, read everything in the chart `e`. A test functio
 target, extended to `M` through `e`, is sent by `Q` to the extension of `φ · Op(a) (ψ g)`. The
 functional `T` is real, and on the extension of a complex test function `f` it is the real part
 of `D (f)`, where `D = S₁ - i Sᵢ` is assembled from the components `S₁`, `Sᵢ` of `T` along `1`
-and `i`. Likewise the components `C₁`, `Cᵢ` of `T ∘ Q` assemble to `X = C₁ - i Cᵢ`, and these
-two facts say exactly that
+and `i` (`Bundle.Trivialization.complexChartComponent`,
+`Bundle.Trivialization.re_complexPairing_complexChartComponent`). Likewise the components `C₁`,
+`Cᵢ` of `T ∘ Q` assemble to `X = C₁ - i Cᵢ`, and these two facts say exactly that
 
 `X (χ) = D (φ · Op(a) (ψ χ))`
 
@@ -58,7 +59,8 @@ the wave front set (`TauCeti.Symbol.waveFrontSet_subset_of_forall_apply_eq_compl
 so `WF(X) ⊆ WF(D)`. Since the components of `T` are real, `D` is microlocally smooth at `(y, ±η)`
 when `T` is microlocally smooth at the covector read as `η` at `y`. Then so is `X`, and every
 component of `T ∘ Q`, being the real part `Re (v X) = (v X + conj (v X)) / 2` for some `v ∈ ℂ`, is
-microlocally smooth at `(y, η)`.
+microlocally smooth at `(y, η)`
+(`Bundle.Trivialization.forall_isMicrolocallySmoothAt_chartComponent_iff`).
 
 ## Main results
 
@@ -115,88 +117,14 @@ private theorem pseudodifferentialCLM_chartTest (φ ψ : 𝓓(⟨e.target, e.ope
   by_cases hp : p ∈ e.source
   · rw [e.chartQuantization_apply_of_mem he φ ψ a _ (v := w) (fun y ↦ ?_) hp,
       contMDiffMapEquiv_apply, Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hp,
-      Trivial.symmL_trivialization, hf]
-    · rfl
+      Trivial.symmL_trivialization, hf, ContinuousLinearMap.id_apply]
     rw [hw, contMDiffMapEquiv_apply]
     by_cases hy : y ∈ e.target
     · rw [Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ (e.map_target hy), e.right_inv hy,
-        Trivial.symmL_trivialization]
-      rfl
+        Trivial.symmL_trivialization, ContinuousLinearMap.id_apply]
     · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h)]
   · rw [e.chartQuantization_apply_of_notMem he φ ψ a _ hp, contMDiffMapEquiv_apply,
       Trivialization.chartTestCLM_apply_of_notMem _ _ _ _ _ hp]
-
-/-- The components along `1` and `i` of a real functional `T` in the chart, assembled into the
-complex distribution `S₁ - i Sᵢ`. -/
-private abbrev complexComponent (T : BundleTest 𝓘(ℝ, CoordinateSpace n) ℂ (Trivial M ℂ) →L_c[ℝ] ℝ) :
-    𝓓'(⟨e.target, e.open_target⟩, ℂ) :=
-  (Trivial.trivialization M ℂ).chartComponent e (contMDiffOn_of_mem_maximalAtlas he) (by simp) T 1 +
-    (-I) • (Trivial.trivialization M ℂ).chartComponent e (contMDiffOn_of_mem_maximalAtlas he)
-      (by simp) T I
-
-omit [CompactSpace M] in
-/-- A real functional `T` on the extension of a complex test function `f` is the real part of
-`(S₁ - i Sᵢ) (f)`. -/
-private theorem apply_chartTest_eq_re
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) ℂ (Trivial M ℂ) →L_c[ℝ] ℝ)
-    (f : 𝓓(⟨e.target, e.open_target⟩, ℂ)) :
-    T (chartTest he f) = ((complexComponent he T).complexPairing f).re := by
-  -- `f = (re f) • 1 + (im f) • i`.
-  have hf : f = TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (1 : ℂ))
-      (TestFunction.postcompCLM (𝕜 := ℝ) reCLM f) +
-      TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ I)
-        (TestFunction.postcompCLM (𝕜 := ℝ) imCLM f) := by
-    ext y
-    simp
-  conv_lhs => rw [hf]
-  simp [complexPairing_apply, Trivialization.chartComponent_apply]
-
-omit [CompactSpace M] in
-/-- Every component of a real functional `S` in the chart is the real part of a complex multiple of
-`S₁ - i Sᵢ`: the component along `v` is `Re (v (S₁ - i Sᵢ))`. -/
-private theorem chartComponent_eq_mapCLM_smul_complexComponent
-    (S : BundleTest 𝓘(ℝ, CoordinateSpace n) ℂ (Trivial M ℂ) →L_c[ℝ] ℝ) (v : ℂ) :
-    (Trivial.trivialization M ℂ).chartComponent e (contMDiffOn_of_mem_maximalAtlas he) (by simp) S
-      v = mapCLM (ofRealCLM ∘L reCLM) (v • complexComponent he S) := by
-  ext χ
-  -- `χ v = (re v) (χ • 1) + (im v) (χ • i)`.
-  have hχ : TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) χ =
-      v.re • TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (1 : ℂ)) χ +
-        v.im • TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ I) χ := by
-    ext y
-    apply Complex.ext <;> simp [mul_comm]
-  simp [Trivialization.chartComponent_apply, hχ]
-
-omit [CompactSpace M] in
-/-- If `S₁ - i Sᵢ` is microlocally smooth at `(y, η)` and at `(y, -η)`, then every component of the
-real functional `S` in the chart is microlocally smooth at `(y, η)`. -/
-private theorem isMicrolocallySmoothAt_chartComponent_of_complexComponent
-    {S : BundleTest 𝓘(ℝ, CoordinateSpace n) ℂ (Trivial M ℂ) →L_c[ℝ] ℝ} {y η : CoordinateSpace n}
-    (h : (complexComponent he S).IsMicrolocallySmoothAt y η)
-    (h' : (complexComponent he S).IsMicrolocallySmoothAt y (-η)) (v : ℂ) :
-    ((Trivial.trivialization M ℂ).chartComponent e (contMDiffOn_of_mem_maximalAtlas he) (by simp) S
-      v).IsMicrolocallySmoothAt y η := by
-  rw [chartComponent_eq_mapCLM_smul_complexComponent, mapCLM_ofRealCLM_comp_reCLM]
-  refine ((h.smul v).add ?_).smul _
-  rw [isMicrolocallySmoothAt_conj_iff]
-  exact h'.smul v
-
-omit [CompactSpace M] in
-/-- If every component of the real functional `T` in the chart is microlocally smooth at `(y, η)`,
-then `S₁ - i Sᵢ` is microlocally smooth at `(y, η)` and, since the components are real, at
-`(y, -η)`. -/
-private theorem isMicrolocallySmoothAt_complexComponent
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) ℂ (Trivial M ℂ) →L_c[ℝ] ℝ} {y η : CoordinateSpace n}
-    (h : ∀ v, ((Trivial.trivialization M ℂ).chartComponent e (contMDiffOn_of_mem_maximalAtlas he)
-      (by simp) T v).IsMicrolocallySmoothAt y η) {ζ : CoordinateSpace n} (hζ : ζ = η ∨ ζ = -η) :
-    (complexComponent he T).IsMicrolocallySmoothAt y ζ := by
-  have hT (v : ℂ) : ((Trivial.trivialization M ℂ).chartComponent e
-      (contMDiffOn_of_mem_maximalAtlas he) (by simp) T v).IsMicrolocallySmoothAt y ζ := by
-    rcases hζ with rfl | rfl
-    · exact h v
-    · rw [← isMicrolocallySmoothAt_conj_iff, Trivialization.mapCLM_conj_chartComponent]
-      exact h v
-  exact (hT 1).add ((hT I).smul (-I))
 
 /-- In the chart, the components of the transpose `T ∘ Q` of a chart quantization `Q` assemble to
 the transpose of the compression `φ · Op(a) (ψ ·)` applied to those of `T`:
@@ -207,23 +135,26 @@ private theorem complexComponent_pseudodifferentialDualCLM_apply
     (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {w : 𝓢(CoordinateSpace n, ℂ)}
     {f : 𝓓(⟨e.target, e.open_target⟩, ℂ)} (hw : ∀ y, w y = ((ψ y * χ y : ℝ) : ℂ))
     (hf : ∀ y, f y = φ y * quantizeSchwartzValue a.toSymbol.coefficient w y) :
-    complexComponent he (pseudodifferentialDualCLM
-      (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ ψ a) T) χ =
-      (complexComponent he T).complexPairing f := by
+    (Trivial.trivialization M ℂ).complexChartComponent e (contMDiffOn_of_mem_maximalAtlas he)
+      (by simp) (pseudodifferentialDualCLM
+        (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ ψ a) T) χ =
+      ((Trivial.trivialization M ℂ).complexChartComponent e (contMDiffOn_of_mem_maximalAtlas he)
+        (by simp) T).complexPairing f := by
   set S := pseudodifferentialDualCLM
     (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ ψ a) T
   set C := (Trivial.trivialization M ℂ).chartComponent e (contMDiffOn_of_mem_maximalAtlas he)
     (by simp) S
+  set D := (Trivial.trivialization M ℂ).complexChartComponent e
+    (contMDiffOn_of_mem_maximalAtlas he) (by simp) T
   -- The component of `T ∘ Q` along `v` is `Re (v (S₁ - i Sᵢ)(T) (φ · Op(a) (ψ χ)))`.
-  have hC (v : ℂ) : C v χ = ((v * (complexComponent he T).complexPairing f).re : ℂ) := by
+  have hC (v : ℂ) : C v χ = ((v * D.complexPairing f).re : ℂ) := by
     simp only [C, S, Trivialization.chartComponent_apply, pseudodifferentialDualCLM_apply]
     rw [pseudodifferentialCLM_chartTest he φ ψ a (w := v • w) (f := v • f) (fun y ↦ ?_)
-      (fun y ↦ ?_), apply_chartTest_eq_re, map_smul, smul_eq_mul]
+      (fun y ↦ ?_), ← Trivialization.re_complexPairing_complexChartComponent, map_smul,
+      smul_eq_mul]
     · simp [hw, mul_comm, mul_left_comm]
     · simp [hf, quantizeSchwartzValue_smul_right, mul_left_comm]
-  have hS : complexComponent he S χ = C 1 χ + -I * C I χ := by
-    simp [C, complexComponent]
-  rw [hS, hC, hC]
+  rw [Trivialization.complexChartComponent_apply, hC, hC]
   apply Complex.ext <;> simp
 
 /-- **A chart quantization in its chart.** At a point `x` of the chart source and a nonzero
@@ -245,19 +176,14 @@ private theorem isMicrolocallySmoothAt_pseudodifferentialDualCLM_chartQuantizati
   have hη : η ≠ 0 := mt (e.toDual_symm_comp_mfderiv_symm_eq_zero_iff hc hcs hx).1 hξ
   rw [isMicrolocallySmoothAt_iff _ hc hcs hct hx] at h ⊢
   -- `S₁ - i Sᵢ` of `T ∘ Q` is the transpose of a compression applied to that of `T`, so it is
-  -- microlocally smooth at `(e x, ±η)`.
+  -- microlocally smooth at `(e x, ±η)` where that of `T` is.
   have hWF := Symbol.waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul φ ψ a.toSymbol
     fun χ _ _ hw hf ↦ complexComponent_pseudodifferentialDualCLM_apply he φ ψ a T χ hw hf
-  have hS {ζ : CoordinateSpace n} (hζ : ζ = η ∨ ζ = -η) :
-      (complexComponent he (pseudodifferentialDualCLM
-        (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ ψ a) T))
-        |>.IsMicrolocallySmoothAt (e x) ζ :=
-    isMicrolocallySmoothAt_of_notMem_waveFrontSet (e.map_source hx)
-      (by rcases hζ with rfl | rfl <;> simpa) fun hm ↦
-        (Distribution.mem_waveFrontSet_iff.1 (hWF hm)).2.2
-          (isMicrolocallySmoothAt_complexComponent he h hζ)
-  exact isMicrolocallySmoothAt_chartComponent_of_complexComponent he (hS (.inl rfl))
-    (hS (.inr rfl))
+  rw [Trivialization.forall_isMicrolocallySmoothAt_chartComponent_iff] at h ⊢
+  exact ⟨isMicrolocallySmoothAt_of_notMem_waveFrontSet (e.map_source hx) hη fun hm ↦
+      (Distribution.mem_waveFrontSet_iff.1 (hWF hm)).2.2 h.1,
+    isMicrolocallySmoothAt_of_notMem_waveFrontSet (e.map_source hx) (neg_ne_zero.2 hη)
+      fun hm ↦ (Distribution.mem_waveFrontSet_iff.1 (hWF hm)).2.2 h.2⟩
 
 omit [MemTrivializationAtlas (Trivial.trivialization M ℂ)] in
 /-- **A chart quantization away from its chart.** At a point outside the chart source, the
@@ -339,15 +265,7 @@ theorem IsMicrolocallySmoothAt.pseudodifferentialDualCLM
       rw [pseudodifferentialDualCLM_add hQ hQ']
       exact hQT.add hQ'T
     · refine ⟨zero_mem _, ?_⟩
-      have h0 : pseudodifferentialDualCLM (zero_mem (classicalPseudodifferentialOperators
-          (M := M) m)) T = 0 := by
-        ext u
-        have hu : pseudodifferentialCLM (zero_mem (classicalPseudodifferentialOperators (M := M) m))
-            u = 0 := BundleTest.ext fun p ↦ by
-          rw [← contMDiffMapEquiv_apply, contMDiffMapEquiv_pseudodifferentialCLM]
-          simp
-        simp [hu]
-      rw [h0]
+      rw [pseudodifferentialDualCLM_zero, _root_.zero_apply]
       exact isMicrolocallySmoothAt_zero x ξ
     · refine ⟨(e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) (φ i) (ψ i)
         (a i), ?_⟩

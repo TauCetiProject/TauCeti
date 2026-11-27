@@ -130,25 +130,6 @@ theorem waveFrontSet_transposeDistribution_subset (ha : a.HasNearDiagonalKernel 
 
 /-! ### Compressions on an open set -/
 
-/-- A kernel cutoff equal to `1` at all differences `x - y` of points `x ∈ K` and `y ∈ L` of two
-compact sets, supported in a ball. -/
-private theorem exists_support_subset_ball_and_eq_one {K L : Set (CoordinateSpace n)}
-    (hK : IsCompact K) (hL : IsCompact L) :
-    ∃ (χ₀ : 𝓢(CoordinateSpace n, ℂ)) (R : ℝ), Function.support χ₀ ⊆ ball 0 R ∧
-      ∀ x ∈ K, ∀ y ∈ L, χ₀ (x - y) = 1 := by
-  obtain ⟨r, hr⟩ := ((hK.prod hL).image continuous_sub).isBounded.subset_closedBall 0
-  let b : ContDiffBump (0 : CoordinateSpace n) :=
-    ⟨max r 0 + 1, max r 0 + 2, by positivity, by linarith⟩
-  have hb : ContDiff ℝ ∞ fun z ↦ (b z : ℂ) := ofRealCLM.contDiff.comp b.contDiff
-  refine ⟨(b.hasCompactSupport.comp_left ofReal_zero).toSchwartzMap hb, max r 0 + 2,
-    fun z hz ↦ ?_, fun x hx y hy ↦ ?_⟩
-  · rw [← b.support_eq]
-    simpa using hz
-  · have hxy : x - y ∈ closedBall (0 : CoordinateSpace n) b.rIn :=
-      closedBall_subset_closedBall (by simp [b]; linarith [le_max_left r 0])
-        (hr ⟨(x, y), ⟨hx, hy⟩, rfl⟩)
-    simp [b.one_of_mem_closedBall hxy]
-
 /-- The kernel cutoff by `χ₀` of `φ a` quantizes at `y` to `φ(y) Op(a) g (y)`, if `χ₀(y - z) = 1`
 wherever `g(z) ≠ 0`. -/
 private theorem quantizeSchwartzValue_kernelCutoff_smulLeft {φ : CoordinateSpace n → ℂ}
