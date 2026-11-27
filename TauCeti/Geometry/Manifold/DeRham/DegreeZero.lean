@@ -211,12 +211,9 @@ since every point is a connected component. For an infinite manifold both sides 
 convention. -/
 theorem finrank_deRhamCohomology_zero_of_discreteTopology [DiscreteTopology M] :
     Module.finrank ℝ (deRhamCohomology I M 0) = Nat.card M := by
-  have hmk : Function.Injective (ConnectedComponents.mk : M → ConnectedComponents M) :=
-    fun x y h ↦ by
-      have hy : y ∈ connectedComponent x := ConnectedComponents.coe_eq_coe'.1 h.symm
-      rwa [connectedComponent_eq_singleton, Set.mem_singleton_iff, eq_comm] at hy
-  rw [finrank_deRhamCohomology_zero_eq_natCard_connectedComponents,
-    Nat.card_congr (Equiv.ofBijective _ ⟨hmk, ConnectedComponents.surjective_coe⟩).symm]
+  rw [finrank_deRhamCohomology_zero_eq_natCard_connectedComponents]
+  exact (Nat.card_eq_of_bijective _ ⟨ConnectedComponents.mk_injective,
+    ConnectedComponents.surjective_coe⟩).symm
 
 /-- On a preconnected noncompact manifold, the only compactly supported closed `0`-form is zero:
 its function is locally constant, hence constant, and a nonzero constant function on a noncompact

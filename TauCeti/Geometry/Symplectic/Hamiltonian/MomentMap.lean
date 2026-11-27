@@ -193,16 +193,25 @@ theorem isClosed_preimage_singleton (h : σ.IsMomentMap a μ) (c : Module.Dual �
   rw [this]
   exact isClosed_iInter fun Z ↦ isClosed_eq (h.contMDiff Z).continuous continuous_const
 
-/-- Adding a constant `ν ∈ 𝔤*` to a moment map gives a moment map of the same action. -/
-theorem add_const (h : σ.IsMomentMap a μ) (ν : Module.Dual ℝ 𝔤) :
-    σ.IsMomentMap a fun x ↦ μ x + ν where
+/-- Adding a locally constant map `ν : M → 𝔤*` to a moment map gives a moment map of the same
+action, since the components of `ν` have zero differential. On a disconnected manifold these are
+more than the constant shifts of `TauCeti.SmoothTwoForm.IsMomentMap.add_const`. -/
+theorem add_locallyConstant (h : σ.IsMomentMap a μ) (ν : LocallyConstant M (Module.Dual ℝ 𝔤)) :
+    σ.IsMomentMap a fun x ↦ μ x + ν x where
   contMDiff Z := by
     simp only [LinearMap.add_apply]
-    exact (h.contMDiff Z).add contMDiff_const
+    exact (h.contMDiff Z).add (ν.isLocallyConstant.comp fun f ↦ f Z).contMDiff
   isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
+    have hν : IsLocallyConstant fun y ↦ ν y Z := ν.isLocallyConstant.comp fun f ↦ f Z
     simp only [LinearMap.add_apply]
-    rw [mvfderiv_fun_add (h.mdifferentiableAt Z x) mdifferentiableAt_const, mvfderiv_const,
-      add_zero, h.eval₂_apply]
+    rw [mvfderiv_fun_add (h.mdifferentiableAt Z x)
+        ((hν.contMDiff (n := 1)).mdifferentiableAt one_ne_zero),
+      hν.mvfderiv_eq_zero, add_zero, h.eval₂_apply]
+
+/-- Adding a constant `ν ∈ 𝔤*` to a moment map gives a moment map of the same action. -/
+theorem add_const (h : σ.IsMomentMap a μ) (ν : Module.Dual ℝ 𝔤) :
+    σ.IsMomentMap a fun x ↦ μ x + ν :=
+  h.add_locallyConstant (LocallyConstant.const M ν)
 
 /-- The negative of a moment map for `σ` is a moment map of the same action for the opposite
 form `-σ`. -/
@@ -278,21 +287,6 @@ theorem isMomentMap_iff_exists_eq_add [PreconnectedSpace M] (h : σ.IsMomentMap 
       (h.mfderiv_sub_eq_zero h' Z) x x₀
   rw [LinearMap.add_apply, LinearMap.sub_apply, ← hc]
   ring
-
-/-- Adding a locally constant map `ν : M → 𝔤*` to a moment map gives a moment map of the same
-action, since the components of `ν` have zero differential. On a disconnected manifold these are
-more than the constant shifts of `TauCeti.SmoothTwoForm.IsMomentMap.add_const`. -/
-theorem add_locallyConstant (h : σ.IsMomentMap a μ) (ν : LocallyConstant M (Module.Dual ℝ 𝔤)) :
-    σ.IsMomentMap a fun x ↦ μ x + ν x where
-  contMDiff Z := by
-    simp only [LinearMap.add_apply]
-    exact (h.contMDiff Z).add (ν.isLocallyConstant.comp fun f ↦ f Z).contMDiff
-  isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
-    have hν : IsLocallyConstant fun y ↦ ν y Z := ν.isLocallyConstant.comp fun f ↦ f Z
-    simp only [LinearMap.add_apply]
-    rw [mvfderiv_fun_add (h.mdifferentiableAt Z x)
-        ((hν.contMDiff (n := 1)).mdifferentiableAt one_ne_zero),
-      hν.mvfderiv_eq_zero, add_zero, h.eval₂_apply]
 
 /-- **Uniqueness of moment maps on an arbitrary manifold.** The moment maps of an infinitesimal
 action are exactly the shifts `x ↦ μ x + ν x` of any one moment map `μ` by locally constant maps
