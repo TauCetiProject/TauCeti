@@ -230,10 +230,9 @@ in the direction of the `i`-th basis vector. -/
 private theorem euclideanSpaceEquivProd_symm_eq_add_smul_single (y : Fin n → ℝ) (t : ℝ) :
     (euclideanSpaceEquivProd i).symm (t, y) =
       WithLp.toLp 2 (i.insertNth (0 : ℝ) y) + t • EuclideanSpace.single i (1 : ℝ) := by
-  have hpi : i.insertNth t y = i.insertNth (0 : ℝ) y + t • Pi.single i (1 : ℝ) := by
-    funext j
-    refine Fin.succAboveCases i ?_ ?_ j <;> simp
-  simp [hpi]
+  rw [euclideanSpaceEquivProd_symm_apply,
+    EuclideanSpace.toLp_insertNth_eq_add_sub_smul_single i 0 t y]
+  simp
 
 /-- Fubini's theorem in the coordinates supplied by `TauCeti.euclideanSpaceEquivProd i`. -/
 private theorem lintegral_eq_lintegral_euclideanSpaceEquivProd_symm

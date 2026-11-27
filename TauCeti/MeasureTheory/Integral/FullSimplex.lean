@@ -82,13 +82,10 @@ theorem setIntegral_fullSimplex_eq_iterated {p : ℕ}
   -- the `j`-th coordinate.
   set Δ := fullSimplex (p + 1)
   have hΔc : IsCompact Δ := isCompact_fullSimplex _
-  set e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (p + 1) ↦ ℝ) j
-  set Γ := e.symm.trans (MeasurableEquiv.toLp 2 (Fin (p + 1) → ℝ))
-  have hΓ : MeasurePreserving Γ :=
-    (PiLp.volume_preserving_toLp _).comp
-      (volume_preserving_piFinSuccAbove (fun _ : Fin (p + 1) ↦ ℝ) j).symm
-  have hΓγ (q : ℝ × (Fin p → ℝ)) : Γ q = toLp 2 (j.insertNth q.1 q.2) := by
-    simp [Γ, e, MeasurableEquiv.piFinSuccAbove_symm_apply]
+  set Γ := (euclideanSpaceEquivProd j).symm
+  have hΓ : MeasurePreserving Γ := (measurePreserving_euclideanSpaceEquivProd j).symm
+  have hΓγ (q : ℝ × (Fin p → ℝ)) : Γ q = toLp 2 (j.insertNth q.1 q.2) :=
+    euclideanSpaceEquivProd_symm_apply j q
   set S : Set (ℝ × (Fin p → ℝ)) := Γ ⁻¹' Δ
   have hmem (y : Fin p → ℝ) (t : ℝ) :
       (t, y) ∈ S ↔ y ∈ coordinateSimplex (Fin p) ∧ t ∈ Icc 0 (1 - ∑ k, y k) := by
