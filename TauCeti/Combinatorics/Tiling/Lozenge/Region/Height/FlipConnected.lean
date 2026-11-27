@@ -36,8 +36,6 @@ the result applies to all tilings of such a region.
 
 ## Main statements
 
-* `TauCeti.IsHeightFunctionOn.isTiling_tilingOfHeightOn_of_eqOn`: whether the free tiling of a
-  height function on `R` is a tiling of `R` depends only on its values on `∂R`.
 * `TauCeti.IsHeightFunctionOn.exists_highFlipEdges_subset_tilingOfHeightOn`: if `H ≤ H'` on the
   boundary of a finite region and `H' < H` somewhere, a flip lowering `H` is available at a vertex
   where `H' < H` whose six faces lie in the region.
@@ -62,16 +60,6 @@ open Relation
 variable {R : Set TriFace} {H H' : ℤ × ℤ → ℤ}
 
 namespace IsHeightFunctionOn
-
-/-- **Tileability depends only on the boundary values**: if two height functions on `R` agree on
-the boundary vertices and the free tiling of the first is a tiling of `R`, so is the free tiling of
-the second. -/
-theorem isTiling_tilingOfHeightOn_of_eqOn (hH : IsHeightFunctionOn R H)
-    (hH' : IsHeightFunctionOn R H') (hM : IsTiling R (tilingOfHeightOn R H))
-    (hbd : Set.EqOn H H' (boundaryVertices R)) : IsTiling R (tilingOfHeightOn R H') := by
-  refine hH'.isTiling_tilingOfHeightOn_iff.2 fun e he => ?_
-  rw [← hbd (target_mem_boundaryVertices he), ← hbd (v_mem_boundaryVertices he)]
-  exact hH.isTiling_tilingOfHeightOn_iff.1 hM e he
 
 /-- Every positive direction has coordinate sum `1` or `2`. -/
 private theorem latticeDir_fst_add_snd_mem (k : Fin 3) :
