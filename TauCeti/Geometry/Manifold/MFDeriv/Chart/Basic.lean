@@ -49,6 +49,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `TauCeti.hasMFDerivAt_extChartAt_self`, `TauCeti.mfderiv_extChartAt_eq_id`, and
     `TauCeti.hasMFDerivAt_extChartAt_symm_self`: the preferred extended chart (and, without
     boundary, its inverse) has the identity as its derivative at its centre.
+  - `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence a map read in the preferred chart at the
+    image of `x` has derivative `mfderiv` at `x`.
   - `TauCeti.writtenInExtChartAt_self_eq` and `MDifferentiableAt.mfderiv_eq_fderivWithin_self`: a
     map of model spaces reads in charts as `I' ∘ g ∘ I.symm`, with `mfderiv` its derivative on
     `range I`.
@@ -267,6 +269,20 @@ smoothness hypothesis on the atlas. -/
 theorem mfderiv_extChartAt_eq_id (x : M) :
     mfderiv I 𝓘(𝕜, E) (extChartAt I x) x = ContinuousLinearMap.id 𝕜 E :=
   (hasMFDerivAt_extChartAt_self x).mfderiv
+
+/-- At the centre `x`, the derivative of the coordinate expression `extChartAt I' (f x) ∘ f` of a
+map `f` differentiable at `x` is `mfderiv I I' f x`, since the chart at `f x` has the identity as
+derivative at its centre. -/
+theorem mvfderiv_extChartAt_comp_apply_self [IsManifold I' 1 M'] {f : M → M'} {x : M}
+    (hf : MDifferentiableAt I I' f x) (v : TangentSpace I x) :
+    mvfderiv I (extChartAt I' (f x) ∘ f) x v = mfderiv I I' f x v := by
+  -- `mvfderiv` is `mfderiv` followed by `fromTangentSpace`, the identity of `E'` by definition.
+  change mfderiv I 𝓘(𝕜, E') (extChartAt I' (f x) ∘ f) x v = _
+  rw [mfderiv_comp x (mdifferentiableAt_extChartAt (mem_chart_source H' (f x))) hf,
+    ContinuousLinearMap.comp_apply, mfderiv_extChartAt_eq_id]
+  -- `ContinuousLinearMap.id 𝕜 E'` acts on `TangentSpace I' (f x)`, which is `E'` by definition;
+  -- `ContinuousLinearMap.id_apply` does not match through this unfolding, so `rfl` closes it.
+  rfl
 
 /-- On a boundaryless manifold, the inverse of the preferred extended chart at `x` has the identity
 as its manifold derivative at the chart image `extChartAt I x x` of its centre. There is no

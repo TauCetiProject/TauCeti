@@ -31,7 +31,7 @@ parametrized-surface identity `CovariantDerivative.alongCurve_alongCurve_sub_alo
 
 The proof reads everything in the chart of `N` at `f x`. With `w` and `φ` the chart readings of
 `V` and of `f`, and `Γ` the Christoffel map of the chart, `∇_Y V` reads as
-`dw(Y) + Γ(w, dφ(Y))` near `x` (`CovariantDerivative.alongMap_apply_of_mem_baseSet`).
+`dw(Y) + Γ(w, dφ(Y))` near `x` (`CovariantDerivative.sectionCoord_alongMap_eventuallyEq`).
 Differentiating once more along `X` and antisymmetrizing, the second derivatives of `w` and `φ`
 give the bracket term (`mvfderiv_mlieBracket`), the mixed terms `Γ(dw(X), dφ(Y))` cancel, and the
 remaining terms are the chart formula for the curvature tensor
@@ -69,30 +69,6 @@ variable
   (cov : _root_.CovariantDerivative J F (TangentSpace J : N → Type _))
   [ContMDiffCovariantDerivative cov ∞]
   {f : M → N} {V : Π y : M, TangentSpace J (f y)} {x : M}
-
-omit [T2Space N] [ContMDiffCovariantDerivative cov ∞] in
-/-- Near `x`, the covariant derivative of `V` along `f` in the direction of a field `Y`, read in
-the chart of `N` at `f x`, is `dw(Y) + Γ(w, dφ(Y))`. -/
-private theorem sectionCoord_alongMap_eventuallyEq
-    (hV : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (V y)) x)
-    (Y : Π y : M, TangentSpace I y) :
-    letI e := trivializationAt F (TangentSpace J) (f x)
-    letI Γ := christoffelMap (e := e) (finBasis ℝ F) (cov.isCovariantDerivativeOn (s := e.baseSet))
-    letI w := sectionCoord ℝ (F := F) f V (f x)
-    sectionCoord ℝ (F := F) f (fun y ↦ cov.alongMap I f V y (Y y)) (f x) =ᶠ[𝓝 x]
-      fun y ↦ mvfderiv I w y (Y y) +
-        Γ (f y) (w y) (mvfderiv I (extChartAt J (f x) ∘ f) y (Y y)) := by
-  let e := trivializationAt F (TangentSpace J) (f x)
-  have he : f x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  have hf : ContMDiffAt I J 2 f x :=
-    (Bundle.contMDiffAt_proj (IB := J) (F := F) (TangentSpace J)).comp x hV
-  have hV₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1
-    (hV.of_le (by norm_num))
-  filter_upwards [hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds he), hV₁]
-    with y hy hVy
-  rw [sectionCoord_apply,
-    cov.alongMap_apply_of_mem_baseSet (hVy.mdifferentiableAt one_ne_zero) hy,
-    e.continuousLinearMapAt_symmL hy]
 
 /-- **The iterated covariant derivative in the chart at `f x`.** For a field `V` along `f` which is
 `C²` at `x` and a field `Y` differentiable at `x`, the covariant derivative of `∇_Y V` along `f`
@@ -139,10 +115,8 @@ private theorem alongMap_alongMap_eq_symmL
   have h3 : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ Γ (f y) (w y) (mvfderiv I φ y (Y y))) x :=
     (hΓd.comp x hfd).clm_apply hwd |>.clm_apply h2
   -- Near `x`, `∇_Y V` reads as `dw(Y) + Γ(w, dφ(Y))` in the chart.
-  have hev := sectionCoord_alongMap_eventuallyEq cov hV Y
-  have hU : MDifferentiableAt I J.tangent
-      (fun y ↦ TotalSpace.mk' F (f y) (cov.alongMap I f V y (Y y))) x :=
-    (mdifferentiableAt_sectionCoord_iff f _ hfd he).1 ((h1.add h3).congr_of_eventuallyEq hev)
+  have hev := cov.sectionCoord_alongMap_eventuallyEq (hV.of_le (by norm_num)) Y
+  have hU := cov.mdifferentiableAt_alongMap_apply (n := ∞) (by simp) hV hY
   rw [cov.alongMap_apply_of_mem_baseSet hU he, hev.mvfderiv_eq, hev.eq_of_nhds,
     ← Pi.add_def, mvfderiv_add h1 h3, add_apply,
     TauCeti.mvfderiv_comp_clm_apply_apply hΓd hfd hwd h2]
@@ -181,7 +155,7 @@ theorem alongMap_alongMap_sub_alongMap_alongMap [CompleteSpace E]
     rw [← e.symmL_apply (R := ℝ) he]
     exact hsymm v
   have hd (v : TangentSpace I x) : mvfderiv I φ x v = mfderiv I J f x v :=
-    mvfderiv_extChartAt_comp_apply_self (hf.mdifferentiableAt (by norm_num)) v
+    TauCeti.mvfderiv_extChartAt_comp_apply_self (hf.mdifferentiableAt (by norm_num)) v
   have hVx : V x = w x := by
     rw [hw_def, sectionCoord_apply]
     exact (e.symmL_continuousLinearMapAt (R := ℝ) he (V x)).symm.trans (hsymm _)
