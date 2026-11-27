@@ -38,7 +38,8 @@ Branches with independent tangent lines are treated in
   for some `k`th root of unity `ζ ≠ 1` (`AnalyticAt.exists_mem_nhds_injOn_pow_prodMk_or`), and that
   exception is exactly the failure of local injectivity
   (`AnalyticAt.exists_mem_nhds_injOn_pow_prodMk_iff`). In the exceptional case every point near `0`
-  other than `0` shares its value with another nearby point. So a branch is injective near `0` as
+  other than `0` shares its value with another nearby point
+  (`TauCeti.eventually_nhdsNE_exists_ne_pow_prodMk_eq`). So a branch is injective near `0` as
   soon as, for some neighbourhood `U` of `0`, the points of `U` sharing their value with no other
   point of `U` accumulate at `0` (`AnalyticAt.exists_mem_nhds_injOn_pow_prodMk_of_frequently`).
 * **Isolation of tangent branches.** Over an algebraically closed field, let
@@ -63,6 +64,23 @@ public section
 
 open Filter Set Polynomial
 open scoped Topology
+
+namespace TauCeti
+
+/-- If `f (ζ z) = f z` near `0` for a `k`th root of unity `ζ ≠ 1`, then every point `z ≠ 0`
+near `0` shares the value of the **power branch** `z ↦ (z ^ k, f z)` with the point `ζ z ≠ z`,
+which lies in any prescribed neighbourhood `U` of `0`. -/
+theorem eventually_nhdsNE_exists_ne_pow_prodMk_eq {𝕜 F : Type*} [NormedField 𝕜] {f : 𝕜 → F}
+    {k : ℕ} {ζ : 𝕜} {U : Set 𝕜} (hζk : ζ ^ k = 1) (hζ1 : ζ ≠ 1)
+    (hfζ : ∀ᶠ z in 𝓝 0, f (ζ * z) = f z) (hU : U ∈ 𝓝 (0 : 𝕜)) :
+    ∀ᶠ z in 𝓝[≠] (0 : 𝕜), ∃ w ∈ U, w ≠ z ∧ (w ^ k, f w) = (z ^ k, f z) := by
+  have hζU : ∀ᶠ z in 𝓝 (0 : 𝕜), ζ * z ∈ U ∧ f (ζ * z) = f z :=
+    (((continuous_const_mul ζ).tendsto' 0 0 (mul_zero ζ)).eventually hU).and hfζ
+  filter_upwards [eventually_mem_nhdsWithin, nhdsWithin_le_nhds hζU] with z hz0 ⟨hζzU, hfz⟩
+  refine ⟨ζ * z, hζzU, fun hζz => hζ1 ?_, by simp [mul_pow, hζk, hfz]⟩
+  exact mul_right_cancel₀ (mem_compl_singleton_iff.1 hz0) (by rw [hζz, one_mul])
+
+end TauCeti
 
 variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
@@ -113,14 +131,10 @@ theorem exists_mem_nhds_injOn_pow_prodMk_iff (hf : AnalyticAt 𝕜 f 0) (hk : k 
       ¬∃ ζ : 𝕜, ζ ^ k = 1 ∧ ζ ≠ 1 ∧ ∀ᶠ z in 𝓝 0, f (ζ * z) = f z := by
   refine ⟨?_, (hf.exists_mem_nhds_injOn_pow_prodMk_or hk).resolve_right⟩
   rintro ⟨U, hU, hinj⟩ ⟨ζ, hζk, hζ1, hfζ⟩
-  have hζU : ∀ᶠ z in 𝓝 (0 : 𝕜), ζ * z ∈ U :=
-    ((continuous_const_mul ζ).tendsto' 0 0 (mul_zero ζ)).eventually hU
-  have hev : ∀ᶠ z in 𝓝 (0 : 𝕜), z ∈ U ∧ ζ * z ∈ U ∧ f (ζ * z) = f z :=
-    (eventually_mem_set.2 hU).and (hζU.and hfζ)
-  obtain ⟨z, hz0, hzU, hζzU, hfz⟩ :=
-    (eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds hev)).exists (f := 𝓝[≠] (0 : 𝕜))
-  have hζz : ζ * z = z := hinj hζzU hzU (by simp [mul_pow, hζk, hfz])
-  exact hζ1 (mul_right_cancel₀ (mem_compl_singleton_iff.1 hz0) (by rw [hζz, one_mul]))
+  obtain ⟨z, ⟨w, hwU, hwz, heq⟩, hzU⟩ :=
+    ((TauCeti.eventually_nhdsNE_exists_ne_pow_prodMk_eq hζk hζ1 hfζ hU).and
+      (nhdsWithin_le_nhds (eventually_mem_set.2 hU))).exists
+  exact hwz (hinj hwU hzU heq)
 
 /-- A **power branch** `z ↦ (z ^ k, f z)` with `k ≠ 0` and `f` analytic at `0` is injective on a
 neighbourhood of `0` if, for some neighbourhood `U` of `0`, its injective points in `U`, those `z`
@@ -132,13 +146,9 @@ theorem exists_mem_nhds_injOn_pow_prodMk_of_frequently (hf : AnalyticAt 𝕜 f 0
   refine (hf.exists_mem_nhds_injOn_pow_prodMk_or hk).resolve_right ?_
   rintro ⟨ζ, hζk, hζ1, hfζ⟩
   obtain ⟨U, hU, h⟩ := h
-  have hζU : ∀ᶠ z in 𝓝 (0 : 𝕜), ζ * z ∈ U ∧ f (ζ * z) = f z :=
-    (((continuous_const_mul ζ).tendsto' 0 0 (mul_zero ζ)).eventually hU).and hfζ
-  obtain ⟨z, hinj, hz0, hζzU, hfz⟩ :=
-    (h.and_eventually (eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds hζU))).exists
-  refine hζ1 (mul_right_cancel₀ (mem_compl_singleton_iff.1 hz0) ?_)
-  rw [one_mul]
-  exact hinj (ζ * z) hζzU (by simp [mul_pow, hζk, hfz])
+  obtain ⟨z, hinj, w, hwU, hwz, heq⟩ :=
+    (h.and_eventually (TauCeti.eventually_nhdsNE_exists_ne_pow_prodMk_eq hζk hζ1 hfζ hU)).exists
+  exact hwz (hinj w hwU heq)
 
 end Injectivity
 
