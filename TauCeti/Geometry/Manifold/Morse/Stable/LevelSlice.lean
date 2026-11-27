@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
-import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Dynamics.Flow.Lyapunov
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Morse.Bott.Transversality
-import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.Logic.Relation
 
 /-!
@@ -446,6 +443,14 @@ theorem tendsto_flow_levelCrossingTime (hab : a ≠ b)
   refine h.congr fun i ↦ ?_
   rw [← Flow.map_add, sub_add_cancel]
 
+/-- `W^u(a) ∩ W^s(b)` is invariant under the flow of `X` seen as a Morse–Bott pseudo-gradient,
+which is the same flow. -/
+private theorem isInvariant_bott_unstableSet_inter_stableSet :
+    IsInvariant hX.isBottAdaptedPseudoGradient.flow
+      (hX.flow.unstableSet a ∩ hX.flow.stableSet b) := by
+  rw [hX.isBottAdaptedPseudoGradient_flow]
+  exact hX.flow.isInvariant_unstableSet_inter_stableSet a b
+
 /-- **Levels are transverse to connecting trajectories.** At a point `y` of `W^u(a) ∩ W^s(b)` with
 `a ≠ b`, the tangent space of `W^u(a) ∩ W^s(b)` and the kernel of `df_y`, the tangent space of the
 level of `f` through `y`, span the tangent space of `M`. -/
@@ -453,15 +458,11 @@ theorem span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top
     (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
     Submodule.span ℝ
         (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y) ⊔
-      (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ := by
-  have hmem := hX.mem_span_mtangentConeAt_unstableSet_inter_stableSet hy
-  rw [TauCeti.ker_mvfderiv_eq_ker_fderiv_comp_chartAt_symm]
-  refine top_unique ?_
-  rw [← LinearMap.span_singleton_sup_ker_eq_top
-    (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ)
-    (hX.isBottAdaptedPseudoGradient.fderiv_comp_chartAt_symm_apply_lt_zero
-      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)).ne]
-  exact sup_le_sup_right ((Submodule.span_singleton_le_iff_mem (R := ℝ) (M := E) _ _).2 hmem) _
+      (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ :=
+  -- This is the Morse–Bott statement for the invariant set `W^u(a) ∩ W^s(b)`.
+  hX.isBottAdaptedPseudoGradient.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant
+    hX.isInvariant_bott_unstableSet_inter_stableSet hy
+    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)
 
 /-- Under transversality, the level slice through `y` is cut out of `W^u(a) ∩ W^s(b)` by a
 transverse regular level set: it is flattened by a chart of the maximal atlas, and its tangent
@@ -484,26 +485,13 @@ private theorem level_slice (hf : IsMorse 𝓘(ℝ, E) f) (hab : a ≠ b)
         (mvfderiv 𝓘(ℝ, E) f y).ker := by
   obtain ⟨q, hyq, hq, hs⟩ := hX.exists_unstableSet_inter_stableSet_chart hX hf hy htr
   rw [← hX.span_mtangentConeAt_unstableSet_inter_stableSet hX hf hy htr] at hs
-  -- The level `{f = c}` is a regular level set near `y`, since `df_y (X y) < 0`.
-  have hlevel : {x | f x = c} = f ⁻¹' {c} := by
-    ext
-    simp
-  have hrange : (mvfderiv 𝓘(ℝ, E) f y).range = ⊤ := by
-    rw [← TauCeti.fderiv_comp_chartAt_symm]
-    exact LinearMap.range_eq_top_of_surjective _
-      (hX.isBottAdaptedPseudoGradient.surjective_fderiv_comp_chartAt_symm
-        (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy))
-  have htr' := hX.span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top
-    hab hy
-  -- In finite dimensions every subspace is complemented.
-  have hcc (p : Submodule ℝ E) : p.ClosedComplemented := .of_finiteDimensional p
-  rw [hlevel]
-  exact ⟨exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hq hs
-      hyq isOpen_univ (mem_univ y) hf.contMDiff.contMDiffOn hyc hrange htr'
-      (hcc _) (hcc _) (hcc _),
-    span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hq hs hyq
-      isOpen_univ (mem_univ y) hf.contMDiff.contMDiffOn hyc hrange htr'
-      (hcc _) (hcc _) (hcc _)⟩
+  -- This is the Morse–Bott level slice of the invariant set `W^u(a) ∩ W^s(b)`.
+  have hT := hX.isInvariant_bott_unstableSet_inter_stableSet (a := a) (b := b)
+  have hy0 := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy
+  exact ⟨hX.isBottAdaptedPseudoGradient.exists_isSliceChart_inter_level_of_isInvariant
+      hf.contMDiff hT hy hy0 hq hyq hs hyc,
+    hX.isBottAdaptedPseudoGradient.span_mtangentConeAt_inter_level_of_isInvariant
+      hf.contMDiff hT hy hy0 hq hyq hs hyc⟩
 
 /-- **The level slice of a transverse intersection is an embedded submanifold.** If the unstable
 manifold of a critical point `a` and the stable manifold of a different critical point `b` meet
@@ -557,15 +545,10 @@ theorem finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifo
       manifoldMorseIndex 𝓘(ℝ, E) f b + 1 = manifoldMorseIndex 𝓘(ℝ, E) f a := by
   rw [(hX.level_slice hf hab hy htr hyc).2]
   -- Cutting by the hyperplane `ker df_y`, which misses the velocity `X y`, drops one dimension.
-  have hcut : Module.finrank ℝ ↥(Submodule.span ℝ
-        (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y) ⊓
-          (mvfderiv 𝓘(ℝ, E) f y).ker) + 1 =
-      Module.finrank ℝ (Submodule.span ℝ
-        (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y)) :=
-    LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero _
-      (hX.mem_span_mtangentConeAt_unstableSet_inter_stableSet hy)
-      (hX.mvfderiv_apply_lt_zero y
-        (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)).ne
+  have hcut :=
+    hX.isBottAdaptedPseudoGradient.finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant
+      hX.isInvariant_bott_unstableSet_inter_stableSet hy
+      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)
   have hW :=
     hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex hX hf hy htr
   omega
