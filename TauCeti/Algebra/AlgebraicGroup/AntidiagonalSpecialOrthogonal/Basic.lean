@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 
 /-!
 # The special orthogonal group of the antidiagonal form
@@ -39,9 +40,9 @@ The diagonal torus `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)` is in
 ## Main declarations
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.formMatrix`: the antidiagonal matrix `J_l`.
-* `TauCeti.AntidiagonalSpecialOrthogonal.formAdjoint`: the adjoint `J_l Yᵀ J_l` for `J_l`; a
-  matrix `g` preserves `J_l` exactly when `g * formAdjoint g = 1`
-  (`mul_formMatrix_mul_transpose_eq_iff`).
+* `TauCeti.AntidiagonalSpecialOrthogonal.formMatrix_mul_transpose_mul_formMatrix`: the adjoint
+  `J_l Yᵀ J_l` for `J_l` is the antitranspose `Matrix.antitranspose`; a matrix `g` preserves `J_l`
+  exactly when `g * gᴬ = 1` (`mul_formMatrix_mul_transpose_eq_iff`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.pointsSubgroup`: the subgroup
   `{g ∈ GL_l(A) : det g = 1, g J_l gᵀ = J_l}`, with its maps along ring homomorphisms.
 * `TauCeti.AntidiagonalSpecialOrthogonal.definingHopfIdeal`,
@@ -171,6 +172,12 @@ theorem diagonal_mul_formMatrix_mul_transpose_diagonal_eq_iff (d : Fin l → T) 
     ext i j
     rw [diagonal_mul_formMatrix_mul_transpose_diagonal, formMatrix_apply, h]
 
+/-- Framing the transpose by `J_l` gives the antitranspose: `J_l Yᵀ J_l = Yᴬ`. -/
+theorem formMatrix_mul_transpose_mul_formMatrix (Y : Matrix (Fin l) (Fin l) T) :
+    formMatrix T l * Yᵀ * formMatrix T l = Y.antitranspose := by
+  ext i j
+  rw [mul_formMatrix_apply, formMatrix_mul_apply, transpose_apply, antitranspose_apply]
+
 /-- For an upper triangular `g`, the entry of `g J_l gᵀ` at `(i, l - 1 - i)` is
 `g i i * g (l - 1 - i) (l - 1 - i)`. -/
 theorem mul_formMatrix_mul_transpose_apply_rev {g : Matrix (Fin l) (Fin l) T}
@@ -187,87 +194,30 @@ theorem mul_formMatrix_mul_transpose_apply_rev {g : Matrix (Fin l) (Fin l) T}
 
 end FormMatrixRing
 
-/-! ### The adjoint for `J_l` -/
-
-section FormAdjoint
-
-section NonAssocSemiring
-
-variable {S : Type*} [NonAssocSemiring S] {l : ℕ}
-
-/-- **The adjoint `J_l Yᵀ J_l` for the form `J_l`.** A matrix `g` preserves `J_l`, in the sense
-`g J_l gᵀ = J_l`, exactly when `g * formAdjoint g = 1` (`mul_formMatrix_mul_transpose_eq_iff`). -/
-def formAdjoint (Y : Matrix (Fin l) (Fin l) S) : Matrix (Fin l) (Fin l) S :=
-  formMatrix S l * Yᵀ * formMatrix S l
-
-/-- The entries of the adjoint: `formAdjoint Y` is `Y` reflected in the antidiagonal. -/
-theorem formAdjoint_apply (Y : Matrix (Fin l) (Fin l) S) (i j : Fin l) :
-    formAdjoint Y i j = Y (Fin.rev j) (Fin.rev i) := by
-  rw [formAdjoint, mul_formMatrix_apply, formMatrix_mul_apply, transpose_apply]
-
-/-- The adjoint is additive. -/
-theorem formAdjoint_add (Y Z : Matrix (Fin l) (Fin l) S) :
-    formAdjoint (Y + Z) = formAdjoint Y + formAdjoint Z := by
-  ext i j
-  simp only [formAdjoint_apply, Matrix.add_apply]
-
-/-- The adjoint fixes the identity. -/
-@[simp]
-theorem formAdjoint_one : formAdjoint (1 : Matrix (Fin l) (Fin l) S) = 1 := by
-  rw [formAdjoint, transpose_one, Matrix.mul_one, formMatrix_mul_self]
-
-end NonAssocSemiring
-
-/-- The adjoint commutes with negation. -/
-theorem formAdjoint_neg {S : Type*} [NonAssocRing S] {l : ℕ} (Y : Matrix (Fin l) (Fin l) S) :
-    formAdjoint (-Y) = -formAdjoint Y := by
-  ext i j
-  simp only [formAdjoint_apply, Matrix.neg_apply]
-
-/-- **A matrix preserves `J_l` exactly when its adjoint is a right inverse**:
-`g J_l gᵀ = J_l ↔ g * formAdjoint g = 1`. -/
-theorem mul_formMatrix_mul_transpose_eq_iff {S : Type*} [Semiring S] {l : ℕ}
-    (g : Matrix (Fin l) (Fin l) S) :
-    g * formMatrix S l * gᵀ = formMatrix S l ↔ g * formAdjoint g = 1 := by
+/-- **A matrix preserves `J_l` exactly when its antitranspose is a right inverse**:
+`g J_l gᵀ = J_l ↔ g * gᴬ = 1`. -/
+theorem mul_formMatrix_mul_transpose_eq_iff {T : Type*} [Semiring T] {l : ℕ}
+    (g : Matrix (Fin l) (Fin l) T) :
+    g * formMatrix T l * gᵀ = formMatrix T l ↔ g * g.antitranspose = 1 := by
+  rw [← formMatrix_mul_transpose_mul_formMatrix]
   constructor
   · intro h
-    rw [formAdjoint, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h, formMatrix_mul_self]
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h, formMatrix_mul_self]
   · intro h
-    calc g * formMatrix S l * gᵀ = g * formAdjoint g * formMatrix S l := by
-          rw [formAdjoint, Matrix.mul_assoc g, Matrix.mul_assoc g, Matrix.mul_assoc,
-            formMatrix_mul_self, Matrix.mul_one]
-      _ = formMatrix S l := by rw [h, Matrix.one_mul]
+    calc g * formMatrix T l * gᵀ =
+          g * (formMatrix T l * gᵀ * formMatrix T l) * formMatrix T l := by
+          simp only [Matrix.mul_assoc, formMatrix_mul_self, Matrix.mul_one]
+      _ = formMatrix T l := by rw [h, Matrix.one_mul]
 
-variable {S : Type*} [CommSemiring S] {l : ℕ}
-
-/-- The adjoint reverses products. -/
-theorem formAdjoint_mul (Y Z : Matrix (Fin l) (Fin l) S) :
-    formAdjoint (Y * Z) = formAdjoint Z * formAdjoint Y := by
-  simp only [formAdjoint, transpose_mul, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (formMatrix S l) (formMatrix S l) (Yᵀ * formMatrix S l),
-    formMatrix_mul_self, Matrix.one_mul]
-
-/-- The adjoint fixes scalar matrices. -/
-@[simp]
-theorem formAdjoint_algebraMap (c : S) :
-    formAdjoint (algebraMap S (Matrix (Fin l) (Fin l) S) c) = algebraMap S _ c := by
-  rw [formAdjoint, algebraMap_eq_diagonal, diagonal_transpose, ← algebraMap_eq_diagonal,
-    ← Algebra.commutes, Matrix.mul_assoc, formMatrix_mul_self, Matrix.mul_one]
-
-/-- The adjoint of a polynomial in `Y` is the same polynomial in the adjoint of `Y`. -/
-theorem formAdjoint_aeval (Y : Matrix (Fin l) (Fin l) S) (p : Polynomial S) :
-    formAdjoint (Polynomial.aeval Y p) = Polynomial.aeval (formAdjoint Y) p := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, formAdjoint_add, hp, hq]
-  | monomial n c =>
-    rw [Polynomial.aeval_monomial, Polynomial.aeval_monomial, formAdjoint_mul,
-      formAdjoint_algebraMap, ← Algebra.commutes]
-    congr 1
-    induction n with
-    | zero => rw [pow_zero, pow_zero, formAdjoint_one]
-    | succ n ih => rw [pow_succ, pow_succ', formAdjoint_mul, ih]
-
-end FormAdjoint
+/-- The matrices preserving `J_l` are closed under products. -/
+theorem mul_mul_formMatrix_mul_transpose_mul {T : Type*} [CommSemiring T] {l : ℕ}
+    {a b : Matrix (Fin l) (Fin l) T}
+    (ha : a * formMatrix T l * aᵀ = formMatrix T l)
+    (hb : b * formMatrix T l * bᵀ = formMatrix T l) :
+    a * b * formMatrix T l * (a * b)ᵀ = formMatrix T l :=
+  calc a * b * formMatrix T l * (a * b)ᵀ = a * (b * formMatrix T l * bᵀ) * aᵀ := by
+        simp only [transpose_mul, Matrix.mul_assoc]
+    _ = formMatrix T l := by rw [hb, ha]
 
 /-- The determinant of `J_l` is a unit, as `J_l² = 1`. -/
 theorem isUnit_det_formMatrix {T : Type*} [CommRing T] {l : ℕ} : IsUnit (formMatrix T l).det :=

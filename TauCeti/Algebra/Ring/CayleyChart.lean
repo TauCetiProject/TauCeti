@@ -72,6 +72,8 @@ provides the algebra behind Cayley charts of unitary groups.
   such as reading fibre endomorphisms in a trivialization.
 * `TauCeti.cayleyCoord_one_eq_mul_geom_sum`: for nilpotent `x` with `x ^ n = 0`, the Cayley
   coordinate `cayleyCoord 1 x` is the polynomial `(1 - x) * ∑_{i < n} (-x) ^ i`.
+* `TauCeti.map_cayleyCoord_one_of_isNilpotent`: on nilpotent elements, `cayleyCoord 1` commutes
+  with all ring homomorphisms.
 
 ## References
 
@@ -408,10 +410,21 @@ denominator `1 + x` is inverted by the geometric series in `-x`, so
 theorem cayleyCoord_one_eq_mul_geom_sum {x : A} {n : ℕ} (hx : x ^ n = 0) :
     cayleyCoord 1 x = (1 - x) * ∑ i ∈ range n, (-x) ^ i := by
   have hn : (-x) ^ n = 0 := by rw [neg_pow, hx, mul_zero]
-  let u : Aˣ := ⟨1 + x, ∑ i ∈ range n, (-x) ^ i,
-    by rw [← sub_neg_eq_add, mul_neg_geom_sum, hn, sub_zero],
-    by rw [← sub_neg_eq_add, geom_sum_mul_neg, hn, sub_zero]⟩
-  rw [cayleyCoord_def, show 1 + x = (u : A) from rfl, Ring.inverse_unit]
-  rfl
+  have hr : (1 + x) * ∑ i ∈ range n, (-x) ^ i = 1 := by
+    rw [← sub_neg_eq_add, mul_neg_geom_sum, hn, sub_zero]
+  have hl : (∑ i ∈ range n, (-x) ^ i) * (1 + x) = 1 := by
+    rw [← sub_neg_eq_add, geom_sum_mul_neg, hn, sub_zero]
+  rw [cayleyCoord_def, ← mul_one (Ring.inverse (1 + x)),
+    (Ring.inverse_mul_eq_iff_eq_mul _ _ _ (isUnit_iff_exists.mpr ⟨_, hr, hl⟩)).mpr hr.symm]
+
+/-- **Ring homomorphisms commute with the Cayley coordinate of nilpotent elements**:
+`f (cayleyCoord 1 x) = cayleyCoord 1 (f x)` for nilpotent `x`. -/
+theorem map_cayleyCoord_one_of_isNilpotent {S F : Type*} [Ring S] [FunLike F A S]
+    [RingHomClass F A S] (f : F) {x : A} (hx : IsNilpotent x) :
+    f (cayleyCoord 1 x) = cayleyCoord 1 (f x) := by
+  obtain ⟨n, hn⟩ := hx
+  rw [cayleyCoord_one_eq_mul_geom_sum hn,
+    cayleyCoord_one_eq_mul_geom_sum (x := f x) (by rw [← map_pow, hn, map_zero])]
+  simp [map_sum]
 
 end TauCeti

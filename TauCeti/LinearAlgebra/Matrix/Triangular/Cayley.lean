@@ -20,6 +20,7 @@ triangular and upper unitriangular matrices, provided `2` is invertible for the 
 
 * `Matrix.isUpperUnitriangular_cayleyCoord_one_of_isUpperTriangular_of_diag_eq_zero`: the Cayley
   coordinate of a strictly upper triangular matrix is upper unitriangular.
+* `Matrix.isUnit_two_of_isUnit`: `2` is a unit in the matrix ring when it is one in the base ring.
 * `Matrix.IsUpperUnitriangular.isUnit_one_add`: for upper unitriangular `u` and `2` a unit,
   `1 + u` is invertible.
 * `Matrix.IsUpperUnitriangular.isUpperTriangular_cayleyCoord_one`,
@@ -46,15 +47,19 @@ theorem isUpperUnitriangular_cayleyCoord_one_of_isUpperTriangular_of_diag_eq_zer
   exact h1.mul (isUpperUnitriangular_geom_sum_card_of_isUpperTriangular_of_diag_eq_zero hY.neg
     fun i ↦ by rw [Matrix.neg_apply, hd, neg_zero])
 
+/-- `2` is a unit in the matrix ring when it is one in the base ring. -/
+theorem isUnit_two_of_isUnit [CommSemiring R] (h2 : IsUnit (2 : R)) :
+    IsUnit (2 : Matrix n n R) := by
+  rw [← map_ofNat (algebraMap R (Matrix n n R)) 2]
+  exact h2.map _
+
 variable [CommRing R] {u : Matrix n n R}
 
 /-- For an upper unitriangular `u`, `1 + u` is invertible when `2` is a unit. -/
 theorem IsUpperUnitriangular.isUnit_one_add (hu : u.IsUpperUnitriangular)
     (h2 : IsUnit (2 : R)) : IsUnit (1 + u) := by
-  have h2' : IsUnit (2 : Matrix n n R) := by
-    rw [← map_ofNat (algebraMap R (Matrix n n R)) 2]
-    exact h2.map _
-  have h := hu.isNilpotent_sub_one.isUnit_add_left_of_commute h2' (Commute.ofNat_right _ 2)
+  have h := hu.isNilpotent_sub_one.isUnit_add_left_of_commute (isUnit_two_of_isUnit h2)
+    (Commute.ofNat_right _ 2)
   rwa [← one_add_one_eq_two, add_assoc, add_sub_cancel] at h
 
 /-- The Cayley coordinate of an upper unitriangular matrix is upper triangular when `2` is a

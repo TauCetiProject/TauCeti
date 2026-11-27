@@ -49,7 +49,8 @@ commutative base ring; contravariantly, the torus is a closed subgroup of `SO_l^
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusEntry`: the diagonal entries
   `t_i`, `1`, `t_{l-1-i}⁻¹` built from units; their diagonal matrix lies in `SO_l^J`
   (`diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose`,
-  `det_diagonal_diagonalTorusEntry`).
+  `det_diagonal_diagonalTorusEntry`), and they are the weight characters of the diagonal torus
+  (`diagonalTorusEntry_eq_torusCharacter`).
 
 ## References
 
@@ -343,6 +344,7 @@ theorem diagonalTorusEntry_of_val_eq_rev (t : Fin l → Aˣ) {i : Fin l}
   simp only [diagonalTorusEntry, h1, h2, ↓reduceIte]
 
 /-- Entries in mirror-image positions are inverse to each other. -/
+@[simp]
 theorem diagonalTorusEntry_mul_rev (t : Fin l → Aˣ) (i : Fin l) :
     diagonalTorusEntry t i * diagonalTorusEntry t (Fin.rev i) = 1 := by
   simp only [diagonalTorusEntry, Fin.rev_rev]
@@ -364,6 +366,7 @@ theorem map_diagonalTorusEntry {B F : Type*} [Monoid B] [FunLike F A B] [MonoidH
 end Monoid
 
 /-- The entries multiply to `1`. -/
+@[simp]
 theorem prod_diagonalTorusEntry [CommMonoid A] (t : Fin l → Aˣ) :
     ∏ i, diagonalTorusEntry t i = 1 :=
   Finset.prod_ninvolution Fin.rev (diagonalTorusEntry_mul_rev t)
@@ -381,6 +384,24 @@ theorem diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose [Semiring A]
 theorem det_diagonal_diagonalTorusEntry [CommRing A] (t : Fin l → Aˣ) :
     (diagonal (diagonalTorusEntry t)).det = 1 := by
   rw [det_diagonal, prod_diagonalTorusEntry]
+
+/-- **The entries are the weight characters of the diagonal torus**: for the units `s_k = t_k`,
+`k < l / 2`, the entry at `i` is the character of `diagonalTorusWeight l i` at `s`, the `i`-th
+diagonal entry of the point `diagonalTorusPoints` of `s` (`pointsMulEquiv_diagonalTorusPoints`). -/
+theorem diagonalTorusEntry_eq_torusCharacter [CommRing A] (t : Fin l → Aˣ) (i : Fin l) :
+    diagonalTorusEntry t i =
+      torusCharacter (fun k : ULift.{u} (Fin (l / 2)) ↦ t (Fin.castLE (Nat.div_le_self l 2) k.down))
+        (diagonalTorusWeight.{u} l i) := by
+  rcases lt_trichotomy (i : ℕ) (Fin.rev i) with h | h | h
+  · obtain ⟨k, rfl⟩ : ∃ k : Fin (l / 2), Fin.castLE (Nat.div_le_self l 2) k = i :=
+      ⟨⟨i, by rw [Fin.val_rev] at h; omega⟩, rfl⟩
+    rw [diagonalTorusEntry_of_lt _ h, torusCharacter_diagonalTorusWeight_castLE]
+  · rw [diagonalTorusEntry_of_val_eq_rev _ h,
+      diagonalTorusWeight_eq_zero_of_rev_eq (Fin.ext h.symm), torusCharacter_zero, Units.val_one]
+  · obtain ⟨k, hk⟩ : ∃ k : Fin (l / 2), Fin.castLE (Nat.div_le_self l 2) k = Fin.rev i :=
+      ⟨⟨Fin.rev i, by rw [Fin.val_rev] at h ⊢; omega⟩, rfl⟩
+    rw [diagonalTorusEntry_of_rev_lt _ h, ← hk, ← Fin.rev_rev i, ← hk,
+      torusCharacter_diagonalTorusWeight_rev_castLE]
 
 end Entry
 

@@ -11,6 +11,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.Algebra.Ring.CayleyChart
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.LinearAlgebra.Matrix.Antitranspose.Cayley
 import TauCeti.LinearAlgebra.Matrix.Triangular.Cayley
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -28,11 +29,12 @@ the diagonal torus (`t_i t_{l-1-i} = 1`, and `1` in the middle;
 `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusEntry`) and `u` upper unitriangular. The
 Cayley coordinate `TauCeti.cayleyCoord 1`, `x ↦ (1 - x)(1 + x)⁻¹`, is an involution when `2` is
 invertible, so the unipotent factor is `u = (1 - Y)(1 + Y)⁻¹` for the strictly upper triangular
-`Y = (1 - u)(1 + u)⁻¹`, which satisfies `J_l Yᵀ J_l = -Y`
-(`TauCeti.AntidiagonalSpecialOrthogonal.formAdjoint`); since `Y` is nilpotent, `u` is a
+`Y = (1 - u)(1 + u)⁻¹`, which satisfies `J_l Yᵀ J_l = -Y`, that is `Yᴬ = -Y` for the
+antitranspose `Matrix.antitranspose` (`Matrix.antitranspose_cayleyCoord_one`); since `Y` is
+nilpotent, `u` is a
 polynomial in `Y` (`TauCeti.cayleyCoord_one_eq_mul_geom_sum`). The matrix `Y` is free in
 its entries `(i, j)` with `i < j` and `i + j < l - 1`; the others are determined by
-`J_l Yᵀ J_l = -Y`, which forces the antidiagonal entries to vanish when `2` is invertible.
+`Yᴬ = -Y`, which forces the antidiagonal entries to vanish when `2` is invertible.
 Polynomial coordinates for the torus entries `t_i` and these entries of `Y`, with the `t_i`
 inverted, give the parameter ring; the universal point of `B` evaluates the coordinates and
 recovers itself, so the coordinate algebra embeds in the parameter ring, whose spectrum is
@@ -59,48 +61,6 @@ open Matrix Polynomial WithConv CategoryTheory
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular
 
-/-! ### The Cayley coordinate and the form `J_l` -/
-
-section Cayley
-
-variable {S : Type*} [CommRing S] {l : ℕ}
-
-open Finset in
-/-- For `Y` with `Y ^ l = 0` and `J_l Yᵀ J_l = -Y`, the Cayley coordinate `(1 - Y)(1 + Y)⁻¹`
-preserves `J_l`. -/
-private theorem cayleyCoord_one_mul_formAdjoint {Y : Matrix (Fin l) (Fin l) S} (hY : Y ^ l = 0)
-    (hadj : formAdjoint Y = -Y) : cayleyCoord 1 Y * formAdjoint (cayleyCoord 1 Y) = 1 := by
-  have hc : cayleyCoord 1 Y = aeval Y ((1 - X) * ∑ i ∈ range l, (-X : S[X]) ^ i) := by
-    simp [cayleyCoord_one_eq_mul_geom_sum hY, map_sum]
-  have h3 : aeval (-Y) ((1 - X) * ∑ i ∈ range l, (-X : S[X]) ^ i) =
-      aeval Y ((1 + X) * ∑ i ∈ range l, (X : S[X]) ^ i) := by
-    simp [map_sum]
-  have h4 : ((1 - X) * ∑ i ∈ range l, (-X : S[X]) ^ i) *
-      ((1 + X) * ∑ i ∈ range l, (X : S[X]) ^ i) = (1 - (-X) ^ l) * (1 - X ^ l) := by
-    rw [← mul_neg_geom_sum, ← mul_neg_geom_sum]; ring
-  rw [hc, formAdjoint_aeval, hadj, h3, ← map_mul, h4]
-  simp [neg_pow Y, hY]
-
-/-- The Cayley coordinate `Y = (1 - u)(1 + u)⁻¹` of a matrix `u` preserving `J_l`, with `1 + u`
-invertible, satisfies `J_l Yᵀ J_l = -Y`. -/
-private theorem formAdjoint_cayleyCoord_one {u : Matrix (Fin l) (Fin l) S} (hu : IsUnit (1 + u))
-    (hadj : u * formAdjoint u = 1) :
-    formAdjoint (cayleyCoord 1 u) = -cayleyCoord 1 u := by
-  set Y := cayleyCoord 1 u
-  have h2 := congrArg formAdjoint (cayleyCoord_mul_add hu)
-  rw [formAdjoint_mul, formAdjoint_add, formAdjoint_one, sub_eq_add_neg, formAdjoint_add,
-    formAdjoint_neg, formAdjoint_one] at h2
-  have h3 : (1 + u) * formAdjoint Y = u - 1 := by
-    calc (1 + u) * formAdjoint Y = u * ((1 + formAdjoint u) * formAdjoint Y) := by
-          rw [← mul_assoc, mul_add, hadj, mul_one, add_comm]
-      _ = u - 1 := by rw [h2, mul_add, mul_one, mul_neg, hadj, ← sub_eq_add_neg]
-  have h5 : (1 + u) * (formAdjoint Y + Y) = 0 := by
-    rw [mul_add, h3, one_add_mul_cayleyCoord_one hu]
-    abel
-  exact eq_neg_of_add_eq_zero_left (hu.mul_right_eq_zero.mp h5)
-
-end Cayley
-
 /-! ### Parameters -/
 
 section Parameters
@@ -108,7 +68,7 @@ section Parameters
 variable {l : ℕ} {A : Type*} [CommRing A]
 
 /-- The matrix with `x (i, j)` at `i < j`, `i + j < l - 1`, and the entries forced by
-`formAdjoint Y = -Y` elsewhere above the diagonal. -/
+`Yᴬ = -Y` elsewhere above the diagonal. -/
 private def nilMatrix (x : Fin l × Fin l → A) : Matrix (Fin l) (Fin l) A :=
   fun i j ↦ if i < j then
     if (i : ℕ) + j < l - 1 then x (i, j)
@@ -123,19 +83,19 @@ private theorem isUpperTriangular_nilMatrix (x : Fin l × Fin l → A) :
 private theorem nilMatrix_apply_self (x : Fin l × Fin l → A) (i : Fin l) : nilMatrix x i i = 0 := by
   simp [nilMatrix]
 
-private theorem formAdjoint_nilMatrix (x : Fin l × Fin l → A) :
-    formAdjoint (nilMatrix x) = -nilMatrix x := by
+private theorem antitranspose_nilMatrix (x : Fin l × Fin l → A) :
+    (nilMatrix x).antitranspose = -nilMatrix x := by
   ext i j
-  rw [formAdjoint_apply, Matrix.neg_apply, nilMatrix, nilMatrix]
+  rw [antitranspose_apply, Matrix.neg_apply, nilMatrix, nilMatrix]
   simp only [Fin.rev_lt_rev, Fin.val_rev, Fin.rev_rev]
   split_ifs <;> rw [Fin.lt_def] at * <;> first | (exfalso; omega) | simp
 
 private theorem eq_nilMatrix [Invertible (2 : A)] {Y : Matrix (Fin l) (Fin l) A}
-    (hY : Y.IsUpperTriangular) (hd : ∀ i, Y i i = 0) (hadj : formAdjoint Y = -Y) :
+    (hY : Y.IsUpperTriangular) (hd : ∀ i, Y i i = 0) (hadj : Y.antitranspose = -Y) :
     Y = nilMatrix fun p ↦ Y p.1 p.2 := by
   ext i j
   have h := congrFun (congrFun hadj i) j
-  rw [formAdjoint_apply, Matrix.neg_apply] at h
+  rw [antitranspose_apply, Matrix.neg_apply] at h
   rw [nilMatrix]
   split_ifs with h1 h2 h3
   · rfl
@@ -213,12 +173,10 @@ private theorem isUpperUnitriangular_unipotentPart (hdet : g.det = 1) :
   rw [unipotentPart, diagonal_mul, apply_self_eq_diagonalTorusEntry hg hform hdet,
     diagonalTorusEntry_inv_mul]
 
-private theorem unipotentPart_mul_formAdjoint :
-    unipotentPart hg hform * formAdjoint (unipotentPart hg hform) = 1 := by
-  rw [← mul_formMatrix_mul_transpose_eq_iff, unipotentPart, transpose_mul, Matrix.mul_assoc,
-    Matrix.mul_assoc, ← Matrix.mul_assoc (formMatrix A l), ← Matrix.mul_assoc g,
-    ← Matrix.mul_assoc g, hform, ← Matrix.mul_assoc]
-  exact diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose _
+private theorem unipotentPart_mul_antitranspose :
+    unipotentPart hg hform * (unipotentPart hg hform).antitranspose = 1 :=
+  (mul_formMatrix_mul_transpose_eq_iff _).mp <| mul_mul_formMatrix_mul_transpose_mul
+    (diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose _) hform
 
 /-- **An upper triangular point of `SO_l^J` is `diag(t) · cayleyCoord 1 Y`** for the diagonal
 units `t` and the strictly upper triangular `Y = cayleyCoord 1 (diag(t)⁻¹ g)`, when `2` is
@@ -228,13 +186,11 @@ private theorem diagonal_mul_cayleyCoord_one_nilMatrix [Invertible (2 : A)] (hde
         cayleyCoord 1 (nilMatrix fun p ↦ cayleyCoord 1 (unipotentPart hg hform) p.1 p.2) = g := by
   have hu := isUpperUnitriangular_unipotentPart hg hform hdet
   have h2 : IsUnit (2 : A) := isUnit_of_invertible 2
-  have h2' : IsUnit (2 : Matrix (Fin l) (Fin l) A) := by
-    rw [← map_ofNat (algebraMap A (Matrix (Fin l) (Fin l) A)) 2]
-    exact h2.map _
   have hU := hu.isUnit_one_add h2
   rw [← eq_nilMatrix (hu.isUpperTriangular_cayleyCoord_one h2) (hu.cayleyCoord_one_apply_diag h2)
-      (formAdjoint_cayleyCoord_one hU (unipotentPart_mul_formAdjoint hg hform)),
-    cayleyCoord_one_cayleyCoord_one h2' hU, diagonal_diagonalTorusEntry_mul_unipotentPart]
+      (antitranspose_cayleyCoord_one hU (unipotentPart_mul_antitranspose hg hform)),
+    cayleyCoord_one_cayleyCoord_one (isUnit_two_of_isUnit h2) hU,
+    diagonal_diagonalTorusEntry_mul_unipotentPart]
 
 end Decomposition
 
@@ -245,12 +201,6 @@ end Parameters
 section Map
 
 variable {l : ℕ} {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
-
-private theorem map_cayleyCoord_one {Y : Matrix (Fin l) (Fin l) A} (hY : Y ^ l = 0) :
-    (cayleyCoord 1 Y).map f = cayleyCoord 1 (Y.map f) := by
-  have hY' : Y.map f ^ l = 0 := by rw [← f.mapMatrix_apply, ← map_pow, hY, map_zero]
-  rw [cayleyCoord_one_eq_mul_geom_sum hY, cayleyCoord_one_eq_mul_geom_sum hY']
-  simp only [← f.mapMatrix_apply, map_mul, map_sub, map_one, map_sum, map_pow, map_neg]
 
 private theorem map_nilMatrix (x : Fin l × Fin l → A) :
     (nilMatrix x).map f = nilMatrix (f ∘ x) := by
@@ -290,13 +240,12 @@ private theorem paramMatrix_mem (t : Fin l → Aˣ) (x : Fin l × Fin l → A) :
     paramMatrix t x * formMatrix A l * (paramMatrix t x)ᵀ = formMatrix A l ∧
       (paramMatrix t x).IsUpperTriangular := by
   have hC := (mul_formMatrix_mul_transpose_eq_iff _).mpr
-    (cayleyCoord_one_mul_formAdjoint (pow_nilMatrix x) (formAdjoint_nilMatrix x))
-  refine ⟨?_, (blockTriangular_diagonal _).mul
-    (isUpperUnitriangular_cayleyCoord_one_nilMatrix x).isUpperTriangular⟩
-  rw [paramMatrix, transpose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-    ← Matrix.mul_assoc (formMatrix A l), ← Matrix.mul_assoc (cayleyCoord 1 _),
-    ← Matrix.mul_assoc (cayleyCoord 1 _), hC, ← Matrix.mul_assoc]
-  exact diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose t
+    (cayleyCoord_one_mul_antitranspose_cayleyCoord_one ⟨l, pow_nilMatrix x⟩
+      (antitranspose_nilMatrix x))
+  exact ⟨mul_mul_formMatrix_mul_transpose_mul
+    (diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose t) hC,
+    (blockTriangular_diagonal _).mul
+      (isUpperUnitriangular_cayleyCoord_one_nilMatrix x).isUpperTriangular⟩
 
 end ParameterPoint
 
@@ -397,8 +346,8 @@ private theorem map_paramMatrix_evaluateParameterRing :
   obtain ⟨hdet, hform, hg⟩ := genericMatrix_prop K l
   conv_rhs => rw [← diagonal_mul_cayleyCoord_one_nilMatrix hg hform hdet]
   rw [← AlgHom.coe_toRingHom, paramMatrix, ← RingHom.mapMatrix_apply, map_mul,
-    RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, map_cayleyCoord_one _ (pow_nilMatrix _),
-    map_nilMatrix, diagonal_map (map_zero _)]
+    map_cayleyCoord_one_of_isNilpotent _ ⟨l, pow_nilMatrix _⟩, RingHom.mapMatrix_apply,
+    RingHom.mapMatrix_apply, map_nilMatrix, diagonal_map (map_zero _)]
   congr 3
   · ext k
     rw [map_diagonalTorusEntry]
