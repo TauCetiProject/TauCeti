@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -16,6 +17,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 
 /-!
 # Łojasiewicz's inequality for the norm square of a weight moment map
@@ -35,12 +37,12 @@ whose gradient flow is Kirwan's norm-square flow. This file proves that `p` sati
 
 `λ |p x - p x₀| ^ 3 ≤ ‖Dp(x)‖ ^ 4`, that is, `‖Dp(x)‖ ≥ λ' |p x - p x₀| ^ (3 / 4)`
 
-(`TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`). With this exponent, the
-finite-length theorem `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz` applies to gradient
-trajectories of `p`. The critical points of `p` are degenerate in general, and the exponent `1 / 2`
-of a nondegenerate or Morse–Bott critical point fails: for a single nonzero weight, `ν = 0` and
-`W = 0`, the polynomial is `p(z) = ‖w‖² |z|⁴`, whose gradient has norm `4 ‖w‖² |z|³`, of the
-order of `p ^ (3 / 4)`.
+(`TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`, and in the second form
+`TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`). With this exponent, the finite-length theorem
+`TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz` applies to gradient trajectories of `p`. The
+critical points of `p` are degenerate in general, and the exponent `1 / 2` of a nondegenerate or
+Morse–Bott critical point fails: for a single nonzero weight, `ν = 0` and `W = 0`, the polynomial
+is `p(z) = ‖w‖² |z|⁴`, whose gradient has norm `4 ‖w‖² |z|³`, of the order of `p ^ (3 / 4)`.
 
 ## The argument
 
@@ -74,6 +76,8 @@ for fewer vectors. This is an induction on the number of vectors.
 * `TauCeti.exists_pos_mul_norm_sum_smul_pow_three_le`: the cone inequality.
 * `TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`: Łojasiewicz's gradient
   inequality with exponent `3 / 4` for `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²`.
+* `TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`: the same inequality in the form
+  `c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖` taken by `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`.
 
 ## References
 
@@ -110,16 +114,6 @@ private theorem mul_sq_le_of_eq_add {t u p q g S P Q : ℝ} (ht0 : 0 ≤ t) (ht1
   nlinarith [mul_le_mul_of_nonneg_left h ht0, mul_le_of_le_one_left (sq_nonneg p) ht1,
     mul_le_of_le_one_left (sq_nonneg q) ht1]
 
-/-- Near a point where `g` vanishes, a power `g ^ n` with `n ≥ 1` is `O(g)`. -/
-private theorem isBigO_pow_self {α : Type*} {l : Filter α} {g : α → ℝ}
-    (hg : Tendsto g l (𝓝 0)) {n : ℕ} (hn : 1 ≤ n) : (fun x ↦ g x ^ n) =O[l] g := by
-  refine IsBigO.of_bound' ?_
-  filter_upwards [hg.eventually (Metric.closedBall_mem_nhds 0 one_pos)] with x hx
-  rw [dist_zero_right] at hx
-  rw [norm_pow]
-  calc ‖g x‖ ^ n ≤ ‖g x‖ ^ 1 := pow_le_pow_of_le_one (norm_nonneg _) hx hn
-    _ = ‖g x‖ := pow_one _
-
 /-! ### The cone inequality -/
 
 /-- The cone inequality `c ‖∑ sᵢ aᵢ‖³ ≤ ∑ sᵢ ⟪∑ sⱼ aⱼ, aᵢ⟫²` for the vectors `a i`, `i ∈ T`, and
@@ -134,17 +128,22 @@ private theorem norm_sum_smul_sq (T : Finset ι) (a : ι → E) (s : ι → ℝ)
   rw [← real_inner_self_eq_norm_sq, inner_sum]
   simp only [inner_smul_right]
 
+/-- If `∑ sᵢ cᵢ² = 0` with `s ≥ 0`, then every `sᵢ cᵢ` vanishes. -/
+private theorem mul_eq_zero_of_sum_mul_sq_eq_zero {T : Finset ι} {s c : ι → ℝ}
+    (hs : ∀ i ∈ T, 0 ≤ s i) (h : ∑ i ∈ T, s i * c i ^ 2 = 0) : ∀ i ∈ T, s i * c i = 0 := by
+  intro i hi
+  rcases mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun j hj ↦
+      mul_nonneg (hs j hj) (sq_nonneg _)).1 h i hi) with h0 | h0
+  · rw [h0, zero_mul]
+  · rw [pow_eq_zero_iff two_ne_zero |>.1 h0, mul_zero]
+
 /-- If `∑ sᵢ ⟪g, aᵢ⟫² = 0` for `s ≥ 0` and `g = ∑ sⱼ aⱼ`, then `g = 0`. -/
 private theorem sum_smul_eq_zero_of_sum_eq_zero {T : Finset ι} {a : ι → E} {s : ι → ℝ}
     (hs : ∀ i ∈ T, 0 ≤ s i) (h : ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 = 0) :
     ∑ i ∈ T, s i • a i = 0 := by
-  rw [sum_eq_zero_iff_of_nonneg fun i hi ↦ mul_nonneg (hs i hi) (sq_nonneg _)] at h
   have : ‖∑ i ∈ T, s i • a i‖ ^ 2 = 0 := by
     rw [norm_sum_smul_sq]
-    refine sum_eq_zero fun i hi ↦ ?_
-    rcases mul_eq_zero.1 (h i hi) with h0 | h0
-    · simp [h0]
-    · simp [pow_eq_zero_iff two_ne_zero |>.1 h0]
+    exact sum_eq_zero (mul_eq_zero_of_sum_mul_sq_eq_zero hs h)
   simpa using this
 
 /-! ### The residual and the slope -/
@@ -157,6 +156,14 @@ private def resid (ν : E) (a : ι → E) (T : Finset ι) (x : E × (ι → ℝ)
 private def slope (W : Submodule ℝ E) [W.HasOrthogonalProjection] (ν : E) (a : ι → E)
     (T : Finset ι) (x : E × (ι → ℝ)) : ℝ :=
   ‖W.starProjection (resid ν a T x)‖ ^ 2 + ∑ i ∈ T, x.2 i * ⟪resid ν a T x, a i⟫ ^ 2
+
+private theorem resid_apply (ν : E) (a : ι → E) (T : Finset ι) (x : E × (ι → ℝ)) :
+    resid ν a T x = ν + x.1 + ∑ i ∈ T, x.2 i • a i := rfl
+
+private theorem slope_apply (W : Submodule ℝ E) [W.HasOrthogonalProjection] (ν : E) (a : ι → E)
+    (T : Finset ι) (x : E × (ι → ℝ)) :
+    slope W ν a T x =
+      ‖W.starProjection (resid ν a T x)‖ ^ 2 + ∑ i ∈ T, x.2 i * ⟪resid ν a T x, a i⟫ ^ 2 := rfl
 
 /-- The feasible pairs `(η, s)`: `η ∈ W` and `s ≥ 0` on `T`. -/
 private def feasible (W : Submodule ℝ E) (T : Finset ι) : Set (E × (ι → ℝ)) :=
@@ -181,7 +188,7 @@ private theorem sq_norm_starProjection_le_slope (W : Submodule ℝ E) [W.HasOrth
 private theorem mul_inner_sq_le_slope (W : Submodule ℝ E) [W.HasOrthogonalProjection]
     (ν : E) (a : ι → E) {T : Finset ι} {x : E × (ι → ℝ)} (hx : ∀ i ∈ T, 0 ≤ x.2 i) {i : ι}
     (hi : i ∈ T) : x.2 i * ⟪resid ν a T x, a i⟫ ^ 2 ≤ slope W ν a T x := by
-  unfold slope
+  rw [slope_apply]
   exact (single_le_sum (f := fun j ↦ x.2 j * ⟪resid ν a T x, a j⟫ ^ 2)
     (fun j hj ↦ mul_nonneg (hx j hj) (sq_nonneg _)) hi).trans
     (le_add_of_nonneg_left (sq_nonneg _))
@@ -193,21 +200,8 @@ private theorem slope_nonneg (W : Submodule ℝ E) [W.HasOrthogonalProjection]
 
 private theorem resid_sub_resid (ν : E) (a : ι → E) (T : Finset ι) (x y : E × (ι → ℝ)) :
     resid ν a T x - resid ν a T y = (x.1 - y.1) + ∑ i ∈ T, (x.2 i - y.2 i) • a i := by
-  simp only [resid, sub_smul, sum_sub_distrib]
+  simp only [resid_apply, sub_smul, sum_sub_distrib]
   abel
-
-/-- A vector orthogonal to `W` and to the vectors `a i`, `i ∈ N`, is orthogonal to their span. -/
-private theorem mem_orthogonal_sup_span {W : Submodule ℝ E} {a : ι → E} {N : Finset ι} {y : E}
-    (hW : y ∈ Wᗮ) (hN : ∀ i ∈ N, ⟪y, a i⟫ = 0) :
-    y ∈ (W ⊔ Submodule.span ℝ (a '' N))ᗮ := by
-  rw [← Submodule.inf_orthogonal]
-  refine ⟨hW, ?_⟩
-  have : Submodule.span ℝ (a '' N) ≤ (ℝ ∙ y)ᗮ := by
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨i, hi, rfl⟩
-    exact Submodule.mem_orthogonal_singleton_iff_inner_right.2 (hN i hi)
-  exact (Submodule.mem_orthogonal' _ _).2 fun u hu ↦
-    Submodule.mem_orthogonal_singleton_iff_inner_right.1 (this hu)
 
 private theorem inner_sq_le_norm_sq_mul (x y : E) : ⟪x, y⟫ ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
   rw [← mul_pow, ← sq_abs]
@@ -219,51 +213,6 @@ section Local
 
 variable [FiniteDimensional ℝ E] (W : Submodule ℝ E) (ν : E) (a : ι → E)
   (T : Finset ι) (x₀ : E × (ι → ℝ))
-
-/-- On the span `K` of `W` and of finitely many vectors `a i`, `i ∈ N`, the quadratic form
-`‖P_W y‖² + ∑_{i ∈ N} ⟪y, aᵢ⟫²` dominates a multiple of `‖P_K y‖²`. -/
-private theorem exists_sq_norm_starProjection_le (N : Finset ι) :
-    ∃ C, ∀ y : E, ‖(W ⊔ Submodule.span ℝ (a '' N)).starProjection y‖ ^ 2 ≤
-      C * (‖W.starProjection y‖ ^ 2 + ∑ i ∈ N, ⟪y, a i⟫ ^ 2) := by
-  set K := W ⊔ Submodule.span ℝ (a '' N)
-  let L : K →ₗ[ℝ] E × (N → ℝ) :=
-    LinearMap.prod (W.starProjection.toLinearMap ∘ₗ K.subtype)
-      (LinearMap.pi fun i : N ↦ (innerSL ℝ (a i)).toLinearMap ∘ₗ K.subtype)
-  have hL1 (z : K) : (L z).1 = W.starProjection (z : E) := rfl
-  have hL2 (z : K) (i : N) : (L z).2 i = ⟪a i, (z : E)⟫ := rfl
-  have hL : LinearMap.ker L = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun y hy ↦ ?_
-    have h1 : W.starProjection (y : E) = 0 := by rw [← hL1, hy]; rfl
-    have h2 : ∀ i ∈ N, ⟪a i, (y : E)⟫ = 0 := fun i hi ↦ by rw [← hL2 y ⟨i, hi⟩, hy]; rfl
-    have hyK : (y : E) ∈ Kᗮ := mem_orthogonal_sup_span
-      ((Submodule.starProjection_apply_eq_zero_iff W).1 h1) fun i hi ↦ by
-        rw [real_inner_comm]; exact h2 i hi
-    have : (y : E) ∈ K ⊓ Kᗮ := ⟨y.property, hyK⟩
-    rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at this
-    exact Subtype.ext this
-  obtain ⟨C₀, -, hC₀⟩ := LinearMap.exists_antilipschitzWith L hL
-  refine ⟨(C₀ : ℝ) ^ 2, fun y ↦ ?_⟩
-  set q := ‖W.starProjection y‖ ^ 2 + ∑ i ∈ N, ⟪y, a i⟫ ^ 2
-  have hq : 0 ≤ q := add_nonneg (sq_nonneg _) (sum_nonneg fun _ _ ↦ sq_nonneg _)
-  have hy := hC₀.le_mul_norm (map_zero L) ⟨K.starProjection y, K.starProjection_apply_mem y⟩
-  have hLy : ‖L ⟨K.starProjection y, K.starProjection_apply_mem y⟩‖ ≤ √q := by
-    refine norm_prod_le_iff.2 ⟨?_, (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ ?_⟩
-    · have : W.starProjection (K.starProjection y) = W.starProjection y := by
-        simpa using congrArg (· y) (Submodule.starProjection_comp_starProjection_of_le
-          (le_sup_left : W ≤ K))
-      rw [hL1, this]
-      exact Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sum_nonneg fun _ _ ↦ sq_nonneg _))
-    · have hai : a i ∈ K := le_sup_right (α := Submodule ℝ E)
-        (Submodule.subset_span ⟨i, i.property, rfl⟩)
-      have : ⟪a i, K.starProjection y⟫ = ⟪y, a i⟫ := by
-        rw [← Submodule.inner_starProjection_left_eq_right,
-          (Submodule.starProjection_eq_self_iff).2 hai, real_inner_comm]
-      rw [hL2, this, Real.norm_eq_abs]
-      exact Real.abs_le_sqrt <| (single_le_sum (f := fun j ↦ ⟪y, a j⟫ ^ 2)
-        (fun _ _ ↦ sq_nonneg _) i.property).trans (le_add_of_nonneg_left (sq_nonneg _))
-  calc ‖K.starProjection y‖ ^ 2 ≤ ((C₀ : ℝ) * √q) ^ 2 :=
-        pow_le_pow_left₀ (norm_nonneg _) (hy.trans (by gcongr)) 2
-    _ = (C₀ : ℝ) ^ 2 * q := by rw [mul_pow, Real.sq_sqrt hq]
 
 /-- The span of `W` and of the vectors `a i` with `x₀.2 i > 0`. -/
 private def critSpan : Submodule ℝ E :=
@@ -278,15 +227,25 @@ private theorem mem_critSpan {i : ι} (hi : i ∈ T) (h : 0 < x₀.2 i) : a i �
 private theorem resid_mem_orthogonal_critSpan (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0) :
     resid ν a T x₀ ∈ (critSpan W a T x₀)ᗮ :=
-  mem_orthogonal_sup_span ((Submodule.starProjection_apply_eq_zero_iff W).1 hW) fun i hi ↦ by
-    rw [Finset.mem_filter] at hi
-    exact (mul_eq_zero.1 (hT i hi.1)).resolve_left hi.2.ne'
+  Submodule.mem_orthogonal_sup_span_iff.2 ⟨(Submodule.starProjection_apply_eq_zero_iff W).1 hW, by
+    rintro _ ⟨i, hi, rfl⟩
+    rw [Finset.coe_filter, Set.mem_ofPred_eq] at hi
+    exact (mul_eq_zero.1 (hT i hi.1)).resolve_left hi.2.ne'⟩
 
 private theorem slope_eq_zero (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0) : slope W ν a T x₀ = 0 := by
-  unfold slope
-  rw [hW, norm_zero, zero_pow two_ne_zero, zero_add]
+  rw [slope_apply, hW, norm_zero, zero_pow two_ne_zero, zero_add]
   exact sum_eq_zero fun i hi ↦ by rw [sq, ← mul_assoc, hT i hi, zero_mul]
+
+/-- At a feasible point, the slope vanishes exactly when the projection of the residual to `W` and
+every product `x₀.2 i * ⟪u₀, a i⟫` vanish. -/
+private theorem slope_eq_zero_iff (hx₀ : ∀ i ∈ T, 0 ≤ x₀.2 i) :
+    slope W ν a T x₀ = 0 ↔
+      W.starProjection (resid ν a T x₀) = 0 ∧ ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ slope_eq_zero h.1 h.2⟩
+  rw [slope_apply, add_eq_zero_iff_of_nonneg (sq_nonneg _)
+    (sum_nonneg fun i hi ↦ mul_nonneg (hx₀ i hi) (sq_nonneg _))] at h
+  exact ⟨by simpa using h.1, mul_eq_zero_of_sum_mul_sq_eq_zero hx₀ h.2⟩
 
 private theorem tendsto_slope (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0) :
@@ -299,20 +258,27 @@ private theorem tendsto_snd_apply (i : ι) :
     Tendsto (fun x : E × (ι → ℝ) ↦ x.2 i) (𝓝[feasible W T] x₀) (𝓝 (x₀.2 i)) :=
   (((continuous_apply i).comp continuous_snd).tendsto x₀).mono_left nhdsWithin_le_nhds
 
+/-- If `f` tends to `c > 0` and `f * g ≤ slope` with `g ≥ 0` at feasible points, then
+`g = O(slope)`. -/
+private theorem isBigO_slope_of_mul_le {f g : E × (ι → ℝ) → ℝ} {c : ℝ} (hc : 0 < c)
+    (hf : Tendsto f (𝓝[feasible W T] x₀) (𝓝 c))
+    (h : ∀ x ∈ feasible W T, 0 ≤ g x ∧ f x * g x ≤ slope W ν a T x) :
+    g =O[𝓝[feasible W T] x₀] slope W ν a T := by
+  refine IsBigO.of_bound (2 / c) ?_
+  filter_upwards [hf.eventually_const_lt (half_lt_self hc), self_mem_nhdsWithin] with x hx hxS
+  obtain ⟨hg, hfg⟩ := h x hxS
+  rw [Real.norm_of_nonneg hg, Real.norm_of_nonneg (slope_nonneg W ν a hxS.2), div_mul_eq_mul_div,
+    le_div_iff₀ hc]
+  nlinarith [mul_le_mul_of_nonneg_right hx.le hg]
+
 /-- A coefficient whose weight is not orthogonal to the critical residual is `O(slope)`. -/
 private theorem isBigO_snd_slope {i : ι} (hi : i ∈ T) (hc : ⟪resid ν a T x₀, a i⟫ ≠ 0) :
     (fun x ↦ x.2 i) =O[𝓝[feasible W T] x₀] slope W ν a T := by
-  set c := ⟪resid ν a T x₀, a i⟫
-  have hlim : Tendsto (fun x ↦ ⟪resid ν a T x, a i⟫ ^ 2) (𝓝[feasible W T] x₀) (𝓝 (c ^ 2)) :=
-    ((((continuous_resid ν a T).inner continuous_const).pow 2).tendsto x₀).mono_left
-      nhdsWithin_le_nhds
-  have hc2 : 0 < c ^ 2 := by positivity
-  refine IsBigO.of_bound (2 / c ^ 2) ?_
-  filter_upwards [hlim.eventually_const_lt (half_lt_self hc2), self_mem_nhdsWithin] with x hx hxS
-  have h1 := mul_inner_sq_le_slope W ν a hxS.2 hi
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (hxS.2 i hi),
-    abs_of_nonneg (slope_nonneg W ν a hxS.2), div_mul_eq_mul_div, le_div_iff₀ hc2]
-  nlinarith [mul_le_mul_of_nonneg_left hx.le (hxS.2 i hi)]
+  refine isBigO_slope_of_mul_le (by positivity : 0 < ⟪resid ν a T x₀, a i⟫ ^ 2)
+    (((((continuous_resid ν a T).inner continuous_const).pow 2).tendsto x₀).mono_left
+      nhdsWithin_le_nhds) fun x hx ↦ ⟨hx.2 i hi, ?_⟩
+  rw [mul_comm]
+  exact mul_inner_sq_le_slope W ν a hx.2 hi
 
 /-- The component of the displacement of the residual along `critSpan` is `O(slope)`. -/
 private theorem isBigO_sq_norm_starProjection_critSpan
@@ -320,7 +286,7 @@ private theorem isBigO_sq_norm_starProjection_critSpan
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0) :
     (fun x ↦ ‖(critSpan W a T x₀).starProjection (resid ν a T x - resid ν a T x₀)‖ ^ 2)
       =O[𝓝[feasible W T] x₀] slope W ν a T := by
-  obtain ⟨C, hC⟩ := exists_sq_norm_starProjection_le W a (T.filter fun i ↦ 0 < x₀.2 i)
+  obtain ⟨C, hC⟩ := W.exists_sq_norm_starProjection_sup_span_le a (T.filter fun i ↦ 0 < x₀.2 i)
   have h0 : (critSpan W a T x₀).starProjection (resid ν a T x₀) = 0 :=
     (Submodule.starProjection_apply_eq_zero_iff _).2 (resid_mem_orthogonal_critSpan hW hT)
   have hq : (fun x ↦ ‖W.starProjection (resid ν a T x)‖ ^ 2 +
@@ -332,13 +298,8 @@ private theorem isBigO_sq_norm_starProjection_critSpan
         abs_of_nonneg (slope_nonneg W ν a hx.2)]
       exact sq_norm_starProjection_le_slope W ν a hx.2
     · rw [Finset.mem_filter] at hi
-      refine IsBigO.of_bound (2 / x₀.2 i) ?_
-      filter_upwards [(tendsto_snd_apply i).eventually_const_lt (half_lt_self hi.2),
-        self_mem_nhdsWithin] with x hx hxS
-      have h1 := mul_inner_sq_le_slope W ν a hxS.2 hi.1
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _),
-        abs_of_nonneg (slope_nonneg W ν a hxS.2), div_mul_eq_mul_div, le_div_iff₀ hi.2]
-      nlinarith [mul_le_mul_of_nonneg_right hx.le (sq_nonneg ⟪resid ν a T x, a i⟫)]
+      exact isBigO_slope_of_mul_le hi.2 (tendsto_snd_apply i) fun x hx ↦
+        ⟨sq_nonneg _, mul_inner_sq_le_slope W ν a hx.2 hi.1⟩
   refine IsBigO.trans (IsBigO.of_bound C (Eventually.of_forall fun x ↦ ?_)) hq
   rw [map_sub, h0, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _),
     abs_of_nonneg (add_nonneg (sq_nonneg _) (sum_nonneg fun _ _ ↦ sq_nonneg _))]
@@ -419,7 +380,8 @@ private theorem isBigO_norm_sum_zero_pow_three (hx₀ : x₀ ∈ feasible W T)
   have hr : (fun x ↦ ‖∑ i ∈ T.filter (fun i ↦ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)),
       x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i)‖ ^ 2)
         =O[𝓝[feasible W T] x₀] slope W ν a T :=
-    ((isBigO_sum_not_slope hx₀).norm_left.pow 2).trans (isBigO_pow_self hl one_le_two)
+    ((isBigO_sum_not_slope hx₀).norm_left.pow 2).trans
+      (((hl.isBigO_one ℝ).mul (isBigO_refl _ _)).congr (fun _ ↦ (sq _).symm) fun _ ↦ one_mul _)
   have hsum := IsBigO.fun_sum (l := 𝓝[feasible W T] x₀) (g := slope W ν a T)
     (A := fun i (x : E × (ι → ℝ)) ↦ x.2 i * ⟪∑ j ∈ T.filter
       (fun j ↦ x₀.2 j = 0 ∧ ⟪resid ν a T x₀, a j⟫ = 0), x.2 j • (critSpan W a T x₀)ᗮ.starProjection
@@ -465,7 +427,8 @@ private theorem isBigO_norm_resid_sub_pow_three (hx₀ : x₀ ∈ feasible W T)
     exact pow_le_pow_of_le_one (norm_nonneg _)
       ((Submodule.norm_starProjection_apply_le _ _).trans hx) (by norm_num)
   have hr := ((isBigO_sum_not_slope hx₀).norm_left.pow 3).trans
-    (isBigO_pow_self hl (by norm_num : 1 ≤ 3))
+    ((((hl.pow 2).isBigO_one ℝ).mul (isBigO_refl _ _)).congr (fun _ ↦ (pow_succ _ 2).symm)
+      fun _ ↦ one_mul _)
   refine IsBigO.trans (IsBigO.of_bound' ?_) (((hP3.const_mul_left 4).add
     ((isBigO_norm_sum_zero_pow_three hx₀ hW hT hcone).const_mul_left 16)).add
       (hr.const_mul_left 16))
@@ -575,21 +538,7 @@ private theorem isBigO_abs_sub_pow_three (hx₀ : x₀ ∈ feasible W T)
       _ ≤ slope W ν a T x ^ 2 := by
         rw [mul_one]; exact pow_le_pow_left₀ (half_pos h).le hsx.le 2
   · -- At a critical point both parts of the slope vanish.
-    have hsum := h.symm
-    unfold slope at hsum
-    have hnn : 0 ≤ ∑ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ ^ 2 :=
-      sum_nonneg fun i hi ↦ mul_nonneg (hx₀.2 i hi) (sq_nonneg _)
-    have hW : W.starProjection (resid ν a T x₀) = 0 := by
-      have : ‖W.starProjection (resid ν a T x₀)‖ ^ 2 = 0 := by
-        linarith [sq_nonneg (‖W.starProjection (resid ν a T x₀)‖)]
-      simpa using this
-    have hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0 := by
-      have h0 := (sum_eq_zero_iff_of_nonneg fun i hi ↦ mul_nonneg (hx₀.2 i hi) (sq_nonneg _)).1
-        (by linarith [sq_nonneg (‖W.starProjection (resid ν a T x₀)‖)])
-      intro i hi
-      rcases mul_eq_zero.1 (h0 i hi) with h1 | h1
-      · rw [h1, zero_mul]
-      · rw [pow_eq_zero_iff two_ne_zero |>.1 h1, mul_zero]
+    obtain ⟨hW, hT⟩ := (slope_eq_zero_iff hx₀.2).1 h.symm
     exact isBigO_abs_sub_pow_three_of_crit hx₀ hW hT hcone
 
 end Local
@@ -628,7 +577,7 @@ private theorem exists_coneIneq_nhdsWithin_of_sum_smul_eq_zero {T : Finset ι}
       c * ‖∑ i ∈ T, s i • a i‖ ^ 3 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 := by
   classical
   have hres (s : ι → ℝ) : resid (0 : E) a T ((0 : E), s) = ∑ i ∈ T, s i • a i := by
-    simp [resid]
+    simp [resid_apply]
   have hZ : (T.filter fun i ↦ s₀ i = 0 ∧ ⟪resid (0 : E) a T ((0 : E), s₀), a i⟫ = 0) ⊂ T := by
     refine Finset.filter_ssubset.2 ?_
     by_contra! hall
@@ -647,7 +596,7 @@ private theorem exists_coneIneq_nhdsWithin_of_sum_smul_eq_zero {T : Finset ι}
     fun s ⟨hs, hsT⟩ ↦ ?_⟩
   have hQ : 0 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 :=
     sum_nonneg fun i _ ↦ mul_nonneg (hsT.1 i) (sq_nonneg _)
-  simp only [Set.mem_ofPred_eq, Function.comp_apply, slope, hres, hg, norm_zero,
+  simp only [Set.mem_ofPred_eq, Function.comp_apply, slope_apply, hres, hg, norm_zero,
     Submodule.starProjection_bot, zero_apply, zero_pow two_ne_zero, sub_zero, zero_add] at hs
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
     abs_of_nonneg (by positivity)] at hs
@@ -763,19 +712,16 @@ private theorem fderiv_normSq_apply [Fintype ι] (W : Submodule ℝ E) [W.HasOrt
   have hPu : ⟪u, W.starProjection u⟫ = ‖W.starProjection u‖ ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, Submodule.inner_starProjection_left_eq_right,
       Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ _)]
-  simp only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_add, smul_add,
-    Complex.real_smul, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.coe_fst', Submodule.coe_subtypeL, Submodule.subtype_apply,
-    Submodule.coe_orthogonalProjectionOnto_apply, coe_innerSL_apply, hPu, nsmul_eq_mul,
-    Nat.cast_ofNat, sum_apply, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_snd',
-    ContinuousLinearMap.proj_apply, Complex.inner, Complex.mul_re, Complex.ofReal_re,
-    Complex.ofReal_im, zero_mul, sub_zero, Complex.conj_re, Complex.mul_im, add_zero,
-    Complex.conj_im, mul_neg, sub_neg_eq_add, map_sum, map_smul, smul_eq_mul, mul_sum]
-  rw [mul_add, mul_sum]
-  congr 1
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  ring
+  have hD : (W.subtypeL.comp (ContinuousLinearMap.fst ℝ W (ι → ℂ)) + ∑ i,
+      ((2 • innerSL ℝ (x.2 i)).comp ((ContinuousLinearMap.proj i).comp
+        (ContinuousLinearMap.snd ℝ W (ι → ℂ)))).smulRight (w i))
+        (W.orthogonalProjectionOnto u, fun i ↦ ⟪u, w i⟫ • x.2 i) =
+      W.starProjection u + ∑ i, (2 * (⟪u, w i⟫ * ‖x.2 i‖ ^ 2)) • w i := by
+    simp [-Complex.real_smul]
+  rw [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, hD, inner_add_right, hPu,
+    inner_sum, nsmul_eq_mul, Nat.cast_ofNat, mul_sum]
+  simp_rw [real_inner_smul_right]
+  exact congrArg (2 * ·) (congrArg (_ + ·) (sum_congr rfl fun i _ ↦ by ring))
 
 /-- The differential of `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²` dominates the slope at
 `(η, (‖zᵢ‖²)ᵢ)`: `4 · slope ≤ ‖Dp‖²`. It is tested on the vector `(P_W u, (⟪u, wᵢ⟫ zᵢ)ᵢ)`. -/
@@ -788,7 +734,8 @@ private theorem four_mul_slope_le_norm_fderiv_sq [Fintype ι] (W : Submodule ℝ
   set S := slope W ν w univ ((x.1 : E), fun i ↦ ‖x.2 i‖ ^ 2)
   set L := fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x
   set h : W × (ι → ℂ) := (W.orthogonalProjectionOnto u, fun i ↦ ⟪u, w i⟫ • x.2 i)
-  have hS : S = ‖W.starProjection u‖ ^ 2 + ∑ i, ‖x.2 i‖ ^ 2 * ⟪u, w i⟫ ^ 2 := rfl
+  have hS : S = ‖W.starProjection u‖ ^ 2 + ∑ i, ‖x.2 i‖ ^ 2 * ⟪u, w i⟫ ^ 2 := by
+    simp only [S, u, slope_apply, resid_apply]
   have hS0 : 0 ≤ S := slope_nonneg W ν w fun i _ ↦ sq_nonneg _
   have hLh : 2 * S ≤ L h := by
     rw [hval, hS]
@@ -819,10 +766,10 @@ private theorem four_mul_slope_le_norm_fderiv_sq [Fintype ι] (W : Submodule ℝ
 
 /-- **The cone inequality.** For finitely many vectors `a i` of a real inner product space there
 is `c > 0` such that `c ‖∑ sᵢ aᵢ‖³ ≤ ∑ sᵢ ⟪∑ sⱼ aⱼ, aᵢ⟫²` for all nonnegative coefficients `s`.
-The right side is a quarter of the squared norm of the gradient of `z ↦ ‖∑ ‖zᵢ‖² aᵢ‖²` at a point
-with `‖zᵢ‖² = sᵢ`, and `‖∑ sᵢ aᵢ‖²` is its value, so this is Łojasiewicz's gradient inequality with
-exponent `3 / 4` at the origin. The exponent `3 / 4` cannot be lowered: for a single vector, both
-sides are multiples of `s³`. -/
+The right side is one sixteenth of the squared Euclidean norm of the gradient of
+`z ↦ ‖∑ ‖zᵢ‖² aᵢ‖²` at a point with `‖zᵢ‖² = sᵢ`, and `‖∑ sᵢ aᵢ‖²` is its value, so this is
+Łojasiewicz's gradient inequality with exponent `3 / 4` at the origin. The exponent `3 / 4` cannot
+be lowered: for a single vector, both sides are multiples of `s³`. -/
 theorem exists_pos_mul_norm_sum_smul_pow_three_le [Fintype ι] (a : ι → E) :
     ∃ c > 0, ∀ s : ι → ℝ, (∀ i, 0 ≤ s i) →
       c * ‖∑ i, s i • a i‖ ^ 3 ≤ ∑ i, s i * ⟪∑ j, s j • a j, a i⟫ ^ 2 := by
@@ -843,9 +790,10 @@ be finitely many weights. The polynomial
 `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²`
 
 on `W × ℂ^ι` satisfies, near every point `x₀`, the gradient inequality with exponent `3 / 4`:
-`λ |p x - p x₀| ^ 3 ≤ ‖Dp(x)‖ ^ 4` for some `λ > 0`, that is,
-`‖Dp(x)‖ ≥ λ' |p x - p x₀| ^ (3 / 4)`. At degenerate critical points the exponent `1 / 2` of a
-Morse–Bott point fails, as for `p(z) = |z|⁴` (one weight, `ν = 0`, `W = 0`). -/
+`λ |p x - p x₀| ^ 3 ≤ ‖Dp(x)‖ ^ 4` for some `λ > 0`. Its fourth root
+`c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖` is `TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`. At
+degenerate critical points the exponent `1 / 2` of a Morse–Bott point fails, as for
+`p(z) = |z|⁴` (one weight, `ν = 0`, `W = 0`). -/
 theorem exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four [FiniteDimensional ℝ E] [Fintype ι]
     {W : Submodule ℝ E} (ν : E) (w : ι → E) (x₀ : W × (ι → ℂ)) :
     ∃ lam > 0, ∀ᶠ x in 𝓝 x₀,
@@ -863,15 +811,37 @@ theorem exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four [FiniteDimensional 
       hmap).exists_pos
   refine ⟨16 / C, by positivity, ?_⟩
   filter_upwards [hCb.bound] with x hx
-  have hS0 : 0 ≤ slope W ν w univ (π x) := slope_nonneg W ν w fun i _ ↦ sq_nonneg _
+  set S := slope W ν w univ ((x.1 : E), fun i ↦ ‖x.2 i‖ ^ 2)
+  have hS0 : 0 ≤ S := slope_nonneg W ν w fun i _ ↦ sq_nonneg _
   rw [Function.comp_apply, Function.comp_apply, Real.norm_of_nonneg (by positivity),
     Real.norm_of_nonneg (sq_nonneg _)] at hx
+  simp only [π, resid_apply] at hx
   calc 16 / C * |‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2 -
         ‖ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i‖ ^ 2| ^ 3
-      ≤ 16 / C * (C * slope W ν w univ (π x) ^ 2) := by gcongr; exact hx
-    _ = (4 * slope W ν w univ (π x)) ^ 2 := by field_simp; ring
+      ≤ 16 / C * (C * S ^ 2) := mul_le_mul_of_nonneg_left hx (by positivity)
+    _ = (4 * S) ^ 2 := by field_simp; ring
     _ ≤ (‖fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x‖ ^ 2) ^ 2 :=
         pow_le_pow_left₀ (by positivity) (four_mul_slope_le_norm_fderiv_sq W ν w x) 2
     _ = _ := by ring
+
+/-- **Łojasiewicz's gradient inequality for the norm square of a weight moment map**, in the form
+`c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖` taken by `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`:
+the fourth root of `TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`, for the
+polynomial `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²` on `W × ℂ^ι`. -/
+theorem exists_mul_abs_sub_rpow_le_norm_fderiv [FiniteDimensional ℝ E] [Fintype ι]
+    {W : Submodule ℝ E} (ν : E) (w : ι → E) (x₀ : W × (ι → ℂ)) :
+    ∃ c > 0, ∀ᶠ x in 𝓝 x₀,
+      c * |‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2 - ‖ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i‖ ^ 2|
+          ^ (3 / 4 : ℝ)
+        ≤ ‖fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x‖ := by
+  obtain ⟨lam, hlam, h⟩ := exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four ν w x₀
+  refine ⟨lam ^ (1 / 4 : ℝ), by positivity, h.mono fun x hx ↦ ?_⟩
+  set A := |‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2 - ‖ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i‖ ^ 2|
+  have hA : 0 ≤ A := abs_nonneg _
+  have h4 : (lam ^ (1 / 4 : ℝ) * A ^ (3 / 4 : ℝ)) ^ 4 = lam * A ^ 3 := by
+    rw [mul_pow, ← Real.rpow_natCast, ← Real.rpow_natCast (A ^ (3 / 4 : ℝ)),
+      ← Real.rpow_mul hlam.le, ← Real.rpow_mul hA, ← Real.rpow_natCast A 3]
+    norm_num
+  exact le_of_pow_le_pow_left₀ four_ne_zero (by positivity) (h4 ▸ hx)
 
 end TauCeti
