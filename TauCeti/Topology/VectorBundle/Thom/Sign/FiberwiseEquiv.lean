@@ -53,9 +53,11 @@ systems (`TauCeti.thomPairSignFiberMap_comp_twistedHomologyMap_thomPairMapOfFibe
 
 ## Main definitions and results
 
-* `TauCeti.singularHomologyMap_complZeroPairIso_orientedFiberGenerator`: a linear isomorphism of
-  fibres carries the generator attached to an orientation to the generator attached to its image.
-* `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`: the isomorphism `Φ^*π^*o(E) ≅ π'^*o(E')`.
+* `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`: the isomorphism `Φ^*π^*o(E) ≅ π'^*o(E')`, with
+  components `TauCeti.thomPairSignLocalSystemIsoOfFiberwise_hom_app` and
+  `TauCeti.thomPairSignLocalSystemIsoOfFiberwise_inv_app`, evaluated at orientations by
+  `TauCeti.liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_hom_app_apply` and
+  `TauCeti.liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply`.
 * `TauCeti.thomPairSignFiberMap_comp_twistedHomologyMap_thomPairMapOfFiberwise`: `Φ` intertwines
   the fibre maps into the orientation-twisted homology of the Thom pairs.
 * `TauCeti.twistedHomologyMap_thomPairMapOfFiberwise_thomPairSignFiberClass`: `Φ` carries fibre
@@ -79,109 +81,12 @@ noncomputable section
 open Bundle CategoryTheory Module
 open TauCeti.VectorBundleOrientationCover (signLocalSystem signLocalSystemIsoOfFiberwise
   liftFiberEquiv liftFiberEquiv_apply
+  signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_hom_app_apply
   signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_inv_app_apply)
 
 universe w
 
 namespace TauCeti
-
-section Generator
-
-variable {K : Type w} [Ring K] {B : Type w} [TopologicalSpace B] {F : Type w}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {E : B → Type w}
-  [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
-  [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] {B' : Type w}
-  [TopologicalSpace B'] {E' : B' → Type w} [TopologicalSpace (TotalSpace F E')]
-  [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)] [∀ b, TopologicalSpace (E' b)]
-  [FiberBundle F E'] [VectorBundle ℝ F E'] {ι : Type*} [Fintype ι] (ω : Orientation ℝ F ι)
-  (hι : Fintype.card ι = finrank ℝ F)
-
-include hι in
-/-- The case of `TauCeti.singularHomologyMap_complZeroPairIso_orientedFiberGenerator` for an
-orientation which the preferred trivialization at `b'` reads as `ω`: read in the preferred
-trivializations, `A` is an automorphism `T` of `F`, acting on `Hᵣ(F, F ∖ {0})` by the sign of its
-determinant, and that sign tells whether the trivialization at `b` reads `A o` as `ω` or `-ω`. -/
-private theorem singularHomologyMap_complZeroPairIso_orientedFiberGenerator_of_mapOrientation_eq
-    {b' : B'} {b : B} (A : E' b' ≃L[ℝ] E b) {o : Orientation ℝ (E' b') ι}
-    (ho : (trivializationAt F E' b').mapOrientation ι
-      (FiberBundle.mem_baseSet_trivializationAt' b') o = ω) :
-    TopPair.singularHomologyMap A.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F)
-        (orientedFiberGenerator K ω o) =
-      orientedFiberGenerator K ω (Orientation.map ι A.toLinearEquiv o) := by
-  set e' := trivializationAt F E' b'
-  have he' : b' ∈ e'.baseSet := FiberBundle.mem_baseSet_trivializationAt' b'
-  set e := trivializationAt F E b
-  have he : b ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b
-  set T : F ≃L[ℝ] F := (e'.continuousLinearEquivAt ℝ b' he').symm.trans
-    (A.trans (e.continuousLinearEquivAt ℝ b he))
-  have hmap : e.mapOrientation ι he (Orientation.map ι A.toLinearEquiv o) =
-      Orientation.map ι T.toLinearEquiv ω := by
-    -- The trivializations read orientations through their linear equivalences at the fibre.
-    have hlin' : (e'.continuousLinearEquivAt ℝ b' he').toLinearEquiv = e'.linearEquivAt ℝ b' he' :=
-      rfl
-    have hlin : (e.continuousLinearEquivAt ℝ b he).toLinearEquiv = e.linearEquivAt ℝ b he := rfl
-    rw [← ho, Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply, ← hlin,
-      ← hlin', ← Orientation.map_trans, ← Orientation.map_trans]
-    congr 2
-    ext x
-    simp only [T, LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply]
-  have hTH : TopPair.singularHomologyMap T.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F) =
-      (SignType.sign (T : F →L[ℝ] F).det : ℤ) • 𝟙 _ := by
-    rw [ContinuousLinearEquiv.complZeroPairIso_hom]
-    exact singularHomologyMap_continuousLinearMap_compl_zero (f := (T : F →L[ℝ] F))
-      (hf := T.mapsTo_compl_zero) ..
-  -- `A` is the trivialization at `b'`, followed by `T` and the inverse trivialization at `b`.
-  have hcomp : (e'.continuousLinearEquivAt ℝ b' he').complZeroPairIso.inv ≫
-      A.complZeroPairIso.hom =
-        T.complZeroPairIso.hom ≫ (e.continuousLinearEquivAt ℝ b he).complZeroPairIso.inv := by
-    have hA : A = (e'.continuousLinearEquivAt ℝ b' he').trans
-        (T.trans (e.continuousLinearEquivAt ℝ b he).symm) := by
-      ext x
-      simp only [T, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply]
-    conv_lhs => rw [hA]
-    rw [ContinuousLinearEquiv.complZeroPairIso_trans, ContinuousLinearEquiv.complZeroPairIso_trans,
-      ContinuousLinearEquiv.complZeroPairIso_symm]
-    simp
-  rw [orientedFiberGenerator_of_mapOrientation_eq (K := K) ω hι e' he' ho,
-    ← ConcreteCategory.comp_apply, ← TopPair.singularHomologyMap_comp, hcomp,
-    TopPair.singularHomologyMap_comp, ConcreteCategory.comp_apply, hTH]
-  have hdet : (T : F →L[ℝ] F).det ≠ 0 := (LinearEquiv.isUnit_det' T.toLinearEquiv).ne_zero
-  rcases hdet.lt_or_gt with h | h
-  · rw [orientedFiberGenerator_of_mapOrientation_eq_neg ω hι e he
-      (hmap.trans ((Orientation.map_eq_neg_iff_det_neg _ _ hι).2 h)), sign_neg h]
-    simp
-  · rw [orientedFiberGenerator_of_mapOrientation_eq ω hι e he
-      (hmap.trans ((Orientation.map_eq_iff_det_pos _ _ hι).2 h)), sign_pos h]
-    simp
-
-include hι in
-/-- **Linear isomorphisms of fibres carry oriented generators to oriented generators.** For
-bundles `E'` and `E` with the same model fibre `F`, normalized by the same orientation `ω` of `F`,
-a continuous linear isomorphism `A : E'_{b'} ≃ E_b` carries the generator of
-`Hᵣ(E'_{b'}, E'_{b'} ∖ {0}; K)` attached to an orientation `o` to the generator of
-`Hᵣ(E_b, E_b ∖ {0}; K)` attached to the transported orientation `A o`. -/
-theorem singularHomologyMap_complZeroPairIso_orientedFiberGenerator {b' : B'} {b : B}
-    (A : E' b' ≃L[ℝ] E b) (o : Orientation ℝ (E' b') ι) :
-    TopPair.singularHomologyMap A.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F)
-        (orientedFiberGenerator K ω o) =
-      orientedFiberGenerator K ω (Orientation.map ι A.toLinearEquiv o) := by
-  have he' := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E') b'
-  rcases ((trivializationAt F E' b').mapOrientation ι he' o).eq_or_eq_neg ω
-    (Nat.card_eq_fintype_card.trans hι) with ho | ho
-  · exact singularHomologyMap_complZeroPairIso_orientedFiberGenerator_of_mapOrientation_eq ω hι A ho
-  -- Otherwise `-o` is read as `ω`, and both sides change sign with the orientation.
-  have ho' : (trivializationAt F E' b').mapOrientation ι he' (-o) = ω := by
-    rw [Trivialization.mapOrientation_neg, ho]
-    exact neg_neg ω
-  have h := singularHomologyMap_complZeroPairIso_orientedFiberGenerator_of_mapOrientation_eq
-    (K := K) ω hι A ho'
-  have hneg : Orientation.map ι A.toLinearEquiv (-o) = -Orientation.map ι A.toLinearEquiv o :=
-    Module.Ray.map_neg _ o
-  rw [orientedFiberGenerator_neg ω hι, map_neg, hneg, orientedFiberGenerator_neg ω hι] at h
-  exact neg_injective h
-
-end Generator
 
 section ThomClass
 
@@ -221,24 +126,82 @@ def thomPairSignLocalSystemIsoOfFiberwise :
           ((FundamentalGroupoid.map (⟨π F E', FiberBundle.continuous_proj F E'⟩ :
             C(TotalSpace F E', B))).map p) : _)
 
+/-- **The components of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`.** Over a vector `w` of
+`E'`, unfolding `TauCeti.thomPairSignLocalSystem` (`TauCeti.thomPairSignLocalSystem_def`) and
+identifying the base point of `Φ w` with that of `w`, the component is that of
+`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise` at the base point of `w`. -/
+theorem thomPairSignLocalSystemIsoOfFiberwise_hom_app
+    (w : FundamentalGroupoid (thomPair F E').fst) :
+    (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).hom.app w =
+      ((LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
+          (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E) (R := R) hι))).app w ≫
+        eqToHom (congrArg (fun b ↦ (signLocalSystem F E R hι).obj (FundamentalGroupoid.mk b))
+          (congrArg TotalSpace.proj
+            (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ w.as))) ≫
+        (signLocalSystemIsoOfFiberwise R hι hι hφ).hom.app (FundamentalGroupoid.mk w.as.proj) ≫
+        (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E') (R := R) hι).symm).app w := by
+  -- All the transports are identities once `TauCeti.thomPairSignLocalSystem` is unfolded.
+  ext z
+  rfl
+
+/-- The inverse components of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`: over a vector `w` of
+`E'`, they are those of `TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise` at the
+base point of `w`, up to the same transports as in
+`TauCeti.thomPairSignLocalSystemIsoOfFiberwise_hom_app`. -/
+theorem thomPairSignLocalSystemIsoOfFiberwise_inv_app
+    (w : FundamentalGroupoid (thomPair F E').fst) :
+    (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv.app w =
+      (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E') (R := R) hι)).app w ≫
+        (signLocalSystemIsoOfFiberwise R hι hι hφ).inv.app (FundamentalGroupoid.mk w.as.proj) ≫
+        eqToHom (congrArg (fun b ↦ (signLocalSystem F E R hι).obj (FundamentalGroupoid.mk b))
+          (congrArg TotalSpace.proj
+            (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ w.as)).symm) ≫
+        ((LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
+          (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E) (R := R) hι).symm)).app w := by
+  -- All the transports are identities once `TauCeti.thomPairSignLocalSystem` is unfolded.
+  ext z
+  rfl
+
+/-- Evaluated at an orientation `o`, the component of
+`TauCeti.thomPairSignLocalSystemIsoOfFiberwise` over a vector `w` of `E'` is evaluation at the
+transported orientation `φ o`. -/
+theorem liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_hom_app_apply
+    (w : FundamentalGroupoid (thomPair F E').fst) (o : Orientation ℝ (E' w.as.proj) ι)
+    (z : ((LocalCoefficientSystem.pullback
+      (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).obj
+        (thomPairSignLocalSystem F E R hι)).obj w) :
+    liftFiberEquiv hι ⟨w.as.proj, o⟩ rfl
+        ((eqToHom (thomPairSignLocalSystem_def (F := F) (E := E') (R := R) hι)).app w
+          ((thomPairSignLocalSystemIsoOfFiberwise R hι hφ).hom.app w z)) =
+      liftFiberEquiv hι ⟨w.as.proj, Orientation.map ι (φ w.as.proj).toLinearEquiv o⟩
+        (congrArg TotalSpace.proj
+          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ w.as)).symm
+        (((LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
+          (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E) (R := R) hι))).app w z) := by
+  exact (liftFiberEquiv_apply hι _ _ _).trans
+    ((signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_hom_app_apply hι hι hφ
+      (FundamentalGroupoid.mk w.as.proj) z o).trans (liftFiberEquiv_apply hι _ _ _).symm)
+
 /-- Evaluated at the transported orientation `φ o`, the inverse of
 `TauCeti.thomPairSignLocalSystemIsoOfFiberwise` over a vector `w` of `E'` is evaluation at `o`. -/
-private theorem liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply
-    (w : TotalSpace F E') (o : Orientation ℝ (E' w.proj) ι)
-    (y : (thomPairSignLocalSystem F E' R hι).obj (FundamentalGroupoid.mk w)) :
-    liftFiberEquiv hι (x := w.proj)
-        ⟨w.proj, Orientation.map ι (φ w.proj).toLinearEquiv o⟩ rfl
-        (((thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv.app (FundamentalGroupoid.mk w)) y) =
-      liftFiberEquiv hι (x := w.proj) ⟨w.proj, o⟩ rfl y := by
-  -- The components of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise` are those of the isomorphism
-  -- of orientation systems over the base.
-  have h : ((thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv.app (FundamentalGroupoid.mk w)) y =
-      ((signLocalSystemIsoOfFiberwise R hι hι hφ).inv.app (FundamentalGroupoid.mk w.proj)) y :=
-    rfl
-  rw [h, liftFiberEquiv_apply]
-  exact (signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_inv_app_apply
-    hι hι hφ (FundamentalGroupoid.mk w.proj) y o).trans
-    (liftFiberEquiv_apply hι ⟨w.proj, o⟩ rfl y).symm
+theorem liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply
+    (w : FundamentalGroupoid (thomPair F E').fst) (o : Orientation ℝ (E' w.as.proj) ι)
+    (y : (thomPairSignLocalSystem F E' R hι).obj w) :
+    liftFiberEquiv hι ⟨w.as.proj, Orientation.map ι (φ w.as.proj).toLinearEquiv o⟩
+        (congrArg TotalSpace.proj
+          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ w.as)).symm
+        (((LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
+          (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E) (R := R) hι))).app w
+          ((thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv.app w y)) =
+      liftFiberEquiv hι ⟨w.as.proj, o⟩ rfl
+        ((eqToHom (thomPairSignLocalSystem_def (F := F) (E := E') (R := R) hι)).app w y) := by
+  exact (liftFiberEquiv_apply hι _ _ _).trans
+    ((signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_inv_app_apply hι hι hφ
+      (FundamentalGroupoid.mk w.as.proj) y o).trans (liftFiberEquiv_apply hι _ _ _).symm)
 
 omit [FiniteDimensional ℝ F] in
 /-- Transport along `TauCeti.thomPairSignLocalSystem_def`, pulled back along any map, does not
@@ -294,6 +257,10 @@ private theorem twistedHomologyCoefficientMap_comp_twistedHomologyMap_fiberThomP
   ext v
   apply (liftFiberEquiv (R := R) hι (x := b)
     ⟨b, Orientation.map ι (φ b).toLinearEquiv o⟩ rfl).injective
+  -- In both branches, `erw` evaluates the composite on `v`: the components of the composite are
+  -- maps between fibres over `(thomPair F E').fst` and over `TopCat.of (TotalSpace F E')`, which
+  -- agree only after unfolding `TauCeti.thomPair` and `TopPair.ofSubset`; for the same reason
+  -- `TauCeti.liftFiberEquiv_fiberThomPairSignLocalSystemIso_inv_app_apply` is rewritten by `erw`.
   refine (?_ : _ = (1 : R)).trans (?_ : (1 : R) = _)
   · rw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, eqToHom_app]
     erw [TopPair.fstPullbackCompIso_inv_app, Category.id_comp, ModuleCat.comp_apply,
@@ -301,8 +268,9 @@ private theorem twistedHomologyCoefficientMap_comp_twistedHomologyMap_fiberThomP
     have key := liftFiberEquiv_fiberThomPairSignLocalSystemIso_inv_app_apply (E := E') hι b o v
       (1 : R)
     erw [pullback_map_eqToHom_app_apply] at key
+    -- What remains is the evaluation of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`.
     exact (liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply R hι hφ
-      (TotalSpace.mk b v.as) o _).trans key
+      (FundamentalGroupoid.mk (TotalSpace.mk b v.as)) o _).trans key
   · rw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, eqToHom_app]
     erw [TopPair.fstPullbackCompIso_inv_app, Category.id_comp, ModuleCat.comp_apply,
       ModuleCat.comp_apply, ModuleCat.comp_apply,
@@ -391,7 +359,7 @@ theorem twistedCohomologyMap_thomPairMapOfFiberwise_twistedThomClass (ω : Orien
   erw [TopPair.twistedKronecker_twistedCohomologyCoefficientMap,
     TopPair.twistedKronecker_twistedCohomologyMap]
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply]
-  erw [twistedHomologyMap_thomPairMapOfFiberwise_thomPairSignFiberClass]
+  rw [twistedHomologyMap_thomPairMapOfFiberwise_thomPairSignFiberClass]
   exact twistedKronecker_twistedThomClass_thomPairSignFiberClass hι ω b
 
 end ThomClass
