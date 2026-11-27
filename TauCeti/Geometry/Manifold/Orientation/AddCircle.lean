@@ -41,6 +41,8 @@ circles whose derivative is multiplication by a positive (negative) real number 
 * `AddCircle.orientation p`: the orientation of `AddCircle p` on which `dt_p` is positive.
 * `AddCircle.orientation_eq_orientationAt_orientation_iff`, `AddCircle.orientationAt_orientation`:
   its tangent orientations.
+* `AddCircle.finrankOrientation p`, `AddCircle.orientationAt_finrankOrientation`: the same
+  orientation, indexed by `Fin (finrank ℝ ℝ)`.
 * `AddCircle.orientation_eq_isOrientedAtlas_orientation`: it is the orientation of the atlas.
 * `AddCircle.orientationAt_orientation_prod_orientation`: the product orientation of a torus of
   circles is the orientation of the standard frame of `ℝ × ℝ`.
@@ -138,6 +140,24 @@ theorem orientationAt_orientation (x : AddCircle p) :
   -- The time form sends the tangent vector `1` to `1`.
   rw [timeForm_apply]
   exact one_pos.trans_eq (Module.Basis.singleton_apply (Fin 1) ℝ 0).symm
+
+/-- The positive orientation of `AddCircle p`, indexed by `Fin (finrank ℝ ℝ)` rather than `Fin 1`:
+the index type of the orientations of a manifold modelled on `ℝ` against which the fundamental
+signs of Morse theory are measured (`TauCeti.IsAdaptedPseudoGradient.fundamentalSign`). -/
+protected def finrankOrientation :
+    Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin (Module.finrank ℝ ℝ)) :=
+  (AddCircle.orientation p).reindex (finCongr (Module.finrank_self ℝ).symm)
+
+/-- At every point of `AddCircle p`, whose tangent spaces are read as `ℝ`, the reindexed positive
+orientation is the orientation of `ℝ` in which `1` is positive. -/
+@[simp]
+theorem orientationAt_finrankOrientation (x : AddCircle p) :
+    (AddCircle.finrankOrientation p).orientationAt x =
+      ((Module.Basis.singleton (Fin 1) ℝ).reindex
+        (finCongr (Module.finrank_self ℝ).symm)).orientation := by
+  rw [AddCircle.finrankOrientation, Manifold.Orientation.orientationAt_reindex,
+    orientationAt_orientation, Module.Basis.orientation_reindex]
+  rfl
 
 /-- The positive orientation of `AddCircle p` is the orientation of its oriented atlas, in which
 every chart carries the tangent orientation to the orientation of `ℝ` in which `1` is

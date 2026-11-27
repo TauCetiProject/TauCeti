@@ -581,10 +581,10 @@ private theorem signedMorseBoundaryCoeff_circleCosTwo_self (hδ : 0 < δ)
     (𝔬 : MorseOrientation (circleCosTwo δ r) X) (j : Fin 2) :
     hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r j) =
       -hX.fundamentalSign 𝔬
-          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+          (AddCircle.finrankOrientation (2 * π))
           (circleCosTwoMaxCrit δ r j) *
         𝔬.augmentationSign (circleCosTwoMinCrit δ r j) := by
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
+  set oM := AddCircle.finrankOrientation (2 * π)
   have hpq : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) =
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMinCrit δ r j) + 1 := by
     rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMinCrit hδ]
@@ -595,10 +595,8 @@ private theorem signedMorseBoundaryCoeff_circleCosTwo_self (hδ : 0 < δ)
     exact ⟨coe_mem_unstableSet_circleCosTwoMax hδ hX j, coe_mem_stableSet_circleCosTwoMin hδ hX j⟩
   set b := (Module.Basis.singleton (Fin 1) ℝ).reindex (finCongr (finrank_self ℝ).symm)
   -- The tangent spaces of the circle are `ℝ`, read through the local real lifts.
-  have hb : b.orientation = oM.orientationAt z := by
-    rw [Manifold.Orientation.orientationAt_reindex, AddCircle.orientationAt_orientation,
-      Module.Basis.orientation_reindex]
-    rfl
+  have hb : b.orientation = oM.orientationAt z :=
+    (AddCircle.orientationAt_finrankOrientation _ z).symm
   have hsign := fundamentalSign_mul_trajectorySign_of_finrank_eq_one
     (isMorse_circleCosTwo hδ.ne' r) (finrank_self ℝ) 𝔬 oM hpq hz b hb ⟨0, by simp⟩
   -- At `z`, `df` is `-2 δ` on the positive tangent vector `b 0 = 1`.
@@ -637,10 +635,10 @@ theorem signedMorseBoundaryCoeff_circleCosTwo (hδ : 0 < δ)
     hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) =
       (if i = j then -1 else 1) *
         hX.fundamentalSign 𝔬
-          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+          (AddCircle.finrankOrientation (2 * π))
           (circleCosTwoMaxCrit δ r j) *
         𝔬.augmentationSign (circleCosTwoMinCrit δ r i) := by
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
+  set oM := AddCircle.finrankOrientation (2 * π)
   have hη (k : Fin 2) := 𝔬.augmentationSign_eq_one_or_eq_neg_one
     (manifoldMorseIndex_circleCosTwoMinCrit hδ r k)
   have hdiag := signedMorseBoundaryCoeff_circleCosTwo_self hδ hX 𝔬 j
@@ -678,7 +676,7 @@ theorem signedMorseBoundaryCoeff_circleCosTwo_eq_ite (hδ : 0 < δ)
     (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
     {𝔬 : MorseOrientation (circleCosTwo δ r) X}
     (hmax : ∀ j, hX.fundamentalSign 𝔬
-      ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+      (AddCircle.finrankOrientation (2 * π))
       (circleCosTwoMaxCrit δ r j) = 1)
     (hmin : ∀ i, 𝔬.augmentationSign (circleCosTwoMinCrit δ r i) = -1) (i j : Fin 2) :
     hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) =
@@ -695,11 +693,11 @@ theorem exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one (hδ : 0 < �
     (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) :
     ∃ 𝔬 : MorseOrientation (circleCosTwo δ r) X,
       (∀ j, hX.fundamentalSign 𝔬
-        ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+        (AddCircle.finrankOrientation (2 * π))
         (circleCosTwoMaxCrit δ r j) = 1) ∧
       ∀ i, 𝔬.augmentationSign (circleCosTwoMinCrit δ r i) = -1 := by
   classical
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
+  set oM := AddCircle.finrankOrientation (2 * π)
   obtain ⟨𝔬₀⟩ := hX.nonempty_morseOrientation
   -- Reverse the orientations at the maxima of sign `-1` and at the minima of sign `1`.
   refine ⟨𝔬₀.reverse {p | hX.fundamentalSign 𝔬₀ oM p = -1 ∨ 𝔬₀.augmentationSign p = 1},
@@ -798,10 +796,10 @@ private theorem signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_eq_sub_mul
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} →₀ R) (i : Fin 2) :
     hX.signedMorseBoundaryAt 𝔬 hf R 0 c (circleCosTwoMinEquiv hδ r i) =
       (c (circleCosTwoMaxEquiv hδ r (i + 1)) * (hX.fundamentalSign 𝔬
-          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+          (AddCircle.finrankOrientation (2 * π))
           (circleCosTwoMaxCrit δ r (i + 1)) : R) -
         c (circleCosTwoMaxEquiv hδ r i) * (hX.fundamentalSign 𝔬
-          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+          (AddCircle.finrankOrientation (2 * π))
           (circleCosTwoMaxCrit δ r i) : R)) *
         (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) := by
   rw [signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_eq_sum, Fin.sum_univ_two,
@@ -837,11 +835,11 @@ theorem signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff (hδ : 0 < δ)
     hX.signedMorseBoundaryAt 𝔬 hf R 0 c = 0 ↔
       c ⟨circleCosTwoMaxCrit δ r 0, manifoldMorseIndex_circleCosTwoMaxCrit hδ r 0⟩ *
           (hX.fundamentalSign 𝔬
-            ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+            (AddCircle.finrankOrientation (2 * π))
             (circleCosTwoMaxCrit δ r 0) : R) =
         c ⟨circleCosTwoMaxCrit δ r 1, manifoldMorseIndex_circleCosTwoMaxCrit hδ r 1⟩ *
           (hX.fundamentalSign 𝔬
-            ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+            (AddCircle.finrankOrientation (2 * π))
             (circleCosTwoMaxCrit δ r 1) : R) := by
   -- The sign `η_i = ±1` is a unit, so it cancels from `(∂ c)(q_i) = (⋯) η_i = 0`.
   have hcancel (i : Fin 2) (x : R) :
@@ -863,7 +861,7 @@ orientations and every ring `R` of coefficients, the integral Morse homology of
 theorem nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo (hδ : 0 < δ)
     (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) :
     Nonempty ((hX.signedMorseComplex 𝔬 hf R hsq).homology 1 ≃ₗ[R] R) := by
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
+  set oM := AddCircle.finrankOrientation (2 * π)
   set K := hX.signedMorseComplex 𝔬 hf R hsq
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
   have hε (j : Fin 2) : ε j * ε j = 1 :=
@@ -925,7 +923,7 @@ theorem mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff (hδ : 0 < δ)
         c ⟨circleCosTwoMinCrit δ r 1, manifoldMorseIndex_circleCosTwoMinCrit hδ r 1⟩ *
           (𝔬.augmentationSign (circleCosTwoMinCrit δ r 1) : R) = 0 := by
   rw [LinearMap.mem_range, ← circleCosTwoMinEquiv_apply hδ 0, ← circleCosTwoMinEquiv_apply hδ 1]
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
+  set oM := AddCircle.finrankOrientation (2 * π)
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
   set η : Fin 2 → R := fun i ↦ (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R)
   have hε (j : Fin 2) : ε j * ε j = 1 :=

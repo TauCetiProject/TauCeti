@@ -289,11 +289,6 @@ private theorem sign_circleCosTwoMinCrit_eq {r₁ : ℝ}
     fundamentalSign_of_morseIndex_ne (by
       rw [manifoldMorseIndex_circleCosTwoMinCrit hδ, finrank_self]; exact zero_ne_one), hs]
 
-/-- An orientation of the circle, to state the signs at minima, which do not depend on it. -/
-private noncomputable def addCircleOrientation :
-    Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)) :=
-  (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
-
 include hρ h0 h1
 
 /-- The half-turn `r₀ + π ρ` has residual rotation `0`: it carries each critical point to the
@@ -361,9 +356,11 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi
             (contDiff_const.add (contDiff_const.mul hρ) : ContDiff ℝ ∞ fun t ↦ r₀ + π * ρ t) C) a b)
           (isMorse_circleCosTwo hδ.ne' (r₀ + π)) R (Finsupp.single (circleCosTwoMinCrit δ r₀ j) 1) =
         Finsupp.single (circleCosTwoMinCrit δ (r₀ + π) (j + 1)) 1 :=
-  hX.eventually_signedContinuationMap_single_add_pi 𝔬₀ hρ h0 h1 hδ addCircleOrientation 𝔬₁
+  hX.eventually_signedContinuationMap_single_add_pi 𝔬₀ hρ h0 h1 hδ
+    (AddCircle.finrankOrientation (2 * π)) 𝔬₁
     (by simp [coe_circleCosTwoMinCrit, circleCosTwoMin_add_pi, add_assoc])
-    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ addCircleOrientation 𝔬₁ hs) R
+    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ (AddCircle.finrankOrientation (2 * π)) 𝔬₁
+      hs) R
 
 /-- A third-turn `r₀ + (π / 3) ρ` has residual rotation `π / 3`: it carries each critical point to
 the critical point tracked from it along the path. -/
@@ -435,9 +432,11 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi_div_t
           (isMorse_circleCosTwo hδ.ne' (r₀ + π / 3)) R
           (Finsupp.single (circleCosTwoMinCrit δ r₀ j) 1) =
         Finsupp.single (circleCosTwoMinCrit δ (r₀ + π / 3) j) 1 :=
-  hX.eventually_signedContinuationMap_single_add_pi_div_three 𝔬₀ hρ h0 h1 hδ addCircleOrientation 𝔬₁
+  hX.eventually_signedContinuationMap_single_add_pi_div_three 𝔬₀ hρ h0 h1 hδ
+    (AddCircle.finrankOrientation (2 * π)) 𝔬₁
     (by rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMinCrit, circleCosTwoMin_add_coe])
-    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ addCircleOrientation 𝔬₁ hs) R
+    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ (AddCircle.finrankOrientation (2 * π)) 𝔬₁
+      hs) R
 
 /-- The concatenation of the third-turns `r₀ + (π / 3) ρ` and `r₀ + π / 3 + (π / 3) ρ`, run at
 double speed, is `r₀` for `t ≤ 1/6` and `r₀ + 2 π / 3` for `t ≥ 5/6`; its residual rotation is
@@ -517,10 +516,11 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_two_mul_
           (Finsupp.single (circleCosTwoMinCrit δ r₀ j) 1) =
         Finsupp.single (circleCosTwoMinCrit δ (r₀ + 2 * π / 3) (j + 1)) 1 :=
   hX.eventually_signedContinuationMap_single_add_two_mul_pi_div_three 𝔬₀ hρ h0 h1 hδ
-    addCircleOrientation 𝔬₁ (by
+    (AddCircle.finrankOrientation (2 * π)) 𝔬₁ (by
     rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMinCrit, circleCosTwoMin_add_coe, ← add_sub_assoc,
       circleCosTwoMin_sub_pi])
-    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ addCircleOrientation 𝔬₁ hs) R
+    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ (AddCircle.finrankOrientation (2 * π)) 𝔬₁
+      hs) R
 
 end Examples
 
