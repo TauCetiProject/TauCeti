@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 import TauCeti.GroupTheory.FiniteAbelian.Generators
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
 # The norm of an extension of the augmentation ideal

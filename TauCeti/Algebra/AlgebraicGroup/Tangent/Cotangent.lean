@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Ideal.Cotangent
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The cotangent space at the identity
@@ -67,35 +68,24 @@ abbrev AugmentationIdeal :=
 the augmentation ideal `ker ε` modulo its square. -/
 abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 
-/-- The linear displacement of an element from the scalar selected by the counit. -/
-private noncomputable def counitDisplacement : A →ₗ[R] A :=
-  LinearMap.id - (Algebra.linearMap R A).comp (counit (R := R))
-
-/-- The counit displacement regarded as an element of the augmentation ideal. -/
-private noncomputable def augmentationProjection : A →ₗ[R] AugmentationIdeal R A :=
-  (counitDisplacement R A).codRestrict ((AugmentationIdeal R A).restrictScalars R)
-    fun a => by simp [AugmentationIdeal, counitDisplacement]
-
 /-- The first-order displacement from the identity, sending `a` to the class of
 `a - ε(a)` in the augmentation ideal modulo its square. -/
-noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A where
-  __ := ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
-    (augmentationProjection R A)
+noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
+  ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
+    (((LinearEquiv.ofEq (RingHom.ker (_root_.Bialgebra.counitAlgHom R A))
+      (AugmentationIdeal R A) rfl).restrictScalars R).toLinearMap.comp
+      (_root_.Bialgebra.counitAlgHom R A).augmentationProjection)
 
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  rw [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  rw [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
-  apply Subtype.ext
-  calc
-    ((augmentationProjection R A a : AugmentationIdeal R A) : A) =
-        counitDisplacement R A a := LinearMap.codRestrict_apply _ _ a
-    _ = _ := by
-      rw [counitDisplacement, LinearMap.sub_apply, LinearMap.id_apply,
-        LinearMap.comp_apply, Algebra.linearMap_apply]
+  ext
+  exact (_root_.Bialgebra.counitAlgHom R A).coe_augmentationProjection a
 
 /-- The cotangent map vanishes on the unit of the coordinate algebra. -/
 @[simp]
@@ -126,20 +116,30 @@ lemma cotangentMap_mul (a b : A) :
     cotangentMap R A (a * b) =
       counit (R := R) a • cotangentMap R A b +
         counit (R := R) b • cotangentMap R A a := by
-  rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply]
-  apply (AugmentationIdeal R A).toCotangent_eq.mpr
-  rw [pow_two]
-  let x : AugmentationIdeal R A :=
-    ⟨a - algebraMap R A (counit (R := R) a), by simp⟩
-  let y : AugmentationIdeal R A :=
-    ⟨b - algebraMap R A (counit (R := R) b), by simp⟩
-  have hxy : (x : A) * (y : A) ∈
-      AugmentationIdeal R A * AugmentationIdeal R A :=
-    Ideal.mul_mem_mul x.prop y.prop
-  convert hxy using 1
-  · dsimp [x, y]
-    simp only [_root_.Bialgebra.counit_mul, Algebra.smul_def, map_mul]
-    ring
+  let ε := _root_.Bialgebra.counitAlgHom R A
+  let π := ε.augmentationProjection
+  have hmem_sq : (π a : A) * (π b : A) ∈ AugmentationIdeal R A ^ 2 :=
+    pow_two (AugmentationIdeal R A) ▸ Ideal.mul_mem_mul (π a).prop (π b).prop
+  have hmem : (π a : A) * (π b : A) ∈ AugmentationIdeal R A :=
+    Ideal.mul_le_left (Ideal.mul_mem_mul (π a).prop (π b).prop)
+  have hzero : (AugmentationIdeal R A).toCotangent ⟨(π a : A) * (π b : A), hmem⟩ = 0 :=
+    ((AugmentationIdeal R A).toCotangent_eq_zero _).mpr hmem_sq
+  have heq : (⟨(π (a * b) : A), (π (a * b)).prop⟩ : AugmentationIdeal R A) =
+      counit (R := R) a • ⟨(π b : A), (π b).prop⟩ +
+        counit (R := R) b • ⟨(π a : A), (π a).prop⟩ +
+        ⟨(π a : A) * (π b : A), hmem⟩ := by
+    ext
+    exact congrArg Subtype.val (ε.augmentationProjection_mul a b)
+  have hmul : ((AugmentationIdeal R A).toCotangent.restrictScalars R)
+      ⟨(π (a * b) : A), (π (a * b)).prop⟩ =
+      counit (R := R) a • cotangentMap R A b + counit (R := R) b • cotangentMap R A a +
+        (AugmentationIdeal R A).toCotangent ⟨(π a : A) * (π b : A), hmem⟩ := by
+    rw [heq, map_add, map_add, map_smul, map_smul]
+    simp [cotangentMap_apply, π, ε]
+  have h_lhs : cotangentMap R A (a * b) = ((AugmentationIdeal R A).toCotangent.restrictScalars R)
+      ⟨(π (a * b) : A), (π (a * b)).prop⟩ := by
+    simp [cotangentMap_apply, π, ε]
+  exact h_lhs.trans (hmul.trans (by rw [hzero, add_zero]))
 
 /-- The preimage of the augmentation ideal of `K` under a bialgebra map `f : H → K` is the
 augmentation ideal of `H`, because `f` commutes with the counits. -/

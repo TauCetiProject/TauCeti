@@ -10,8 +10,13 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.Data.Matrix.Diagonal
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.Algebra.Tower
+import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.RingTheory.Localization.Algebra
+import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Clearing a finite family of denominators in a localization
@@ -38,6 +43,8 @@ of polynomials, over the localization.
 * `TauCeti.IsLocalization.exists_polynomial_map_eq_smul`: some element of the submonoid multiplies
   every member of a finite family of polynomials over the localization into the image of the
   polynomials over the base ring.
+* `TauCeti.exists_semilinear_ne_zero`: pulling back a nonzero `S`-linear functional into
+  `FractionRing k` to a nonzero `f`-semilinear functional into `k`.
 -/
 
 public section
@@ -123,5 +130,53 @@ lemma exists_polynomial_map_eq_smul (M : Submonoid A) [IsLocalization M S] {κ :
 end
 
 end TauCeti.IsLocalization
+
+namespace TauCeti
+
+/-- Given a ring homomorphism `f : S →+* k` into an integral domain `k` and a nonzero
+`S`-linear functional `M →ₗ[S] FractionRing k` on a finite `S`-module `M`, there is a nonzero
+`f`-semilinear functional `M →ₛₗ[f] k`. -/
+theorem exists_semilinear_ne_zero {S k : Type*} [CommRing S] [CommRing k] [IsDomain k]
+    (f : S →+* k) {M : Type*} [AddCommGroup M] [Module S M] [Module.Finite S M]
+    (l : letI : Algebra S (FractionRing k) := ((algebraMap k (FractionRing k)).comp f).toAlgebra
+      M →ₗ[S] FractionRing k)
+    (hl : l ≠ 0) :
+    ∃ l₀ : M →ₛₗ[f] k, l₀ ≠ 0 := by
+  have hl_add (a b : M) : l (a + b) = l a + l b := map_add l a b
+  have hl_smul (s : S) (m : M) : l (s • m) = algebraMap k (FractionRing k) (f s) * l m := by
+    simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+  let : Algebra S k := f.toAlgebra
+  have hs1 (s : S) : s • (1 : k) = f s := by
+    rw [Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra]
+  have hsmul (s : S) (z : FractionRing k) : s • z = algebraMap k (FractionRing k) (f s) * z := by
+    rw [← one_smul k z, ← smul_assoc, hs1, Algebra.smul_def, one_smul]
+  let l' : M →ₗ[S] FractionRing k :=
+    { toFun := l
+      map_add' := hl_add
+      map_smul' s m := by rw [hl_smul, RingHom.id_apply, hsmul] }
+  let L : TensorProduct S k M →ₗ[k] FractionRing k := l'.liftBaseChange k
+  let R : Submodule k (FractionRing k) := LinearMap.range L
+  have : Module.Finite k R := Module.Finite.range L
+  obtain ⟨m, hm⟩ : ∃ m, l m ≠ 0 := by simpa [LinearMap.ext_iff] using hl
+  have hm_mem : l m ∈ R := ⟨1 ⊗ₜ[S] m, by simp [L, l']⟩
+  have hm_ne : (⟨l m, hm_mem⟩ : R) ≠ 0 := by simpa [Subtype.ext_iff] using hm
+  obtain ⟨φ, hφ⟩ :=
+    (TauCeti.Module.Dual.injective_eval_iff.mp
+      (TauCeti.Module.Dual.injective_eval_of_finite (R := k) (M := R)))
+      ⟨l m, hm_mem⟩ hm_ne
+  let ψ : M →ₛₗ[f] k :=
+    { toFun x := φ (L.rangeRestrict (1 ⊗ₜ[S] x))
+      map_add' x y := by simp [TensorProduct.tmul_add]
+      map_smul' s x := by
+        rw [← TensorProduct.smul_tmul, hs1]
+        have h1 : f s = f s • (1 : k) := by simp
+        conv_lhs => rw [h1, ← TensorProduct.smul_tmul' (M := k)]
+        simp [smul_eq_mul] }
+  refine ⟨ψ, fun h ↦ hφ ?_⟩
+  have hL : L.rangeRestrict (1 ⊗ₜ[S] m) = ⟨l m, hm_mem⟩ :=
+    Subtype.ext (LinearMap.liftBaseChange_one_tmul k l' m)
+  simpa [ψ, hL] using DFunLike.congr_fun h m
+
+end TauCeti
 
 end

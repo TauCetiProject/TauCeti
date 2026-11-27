@@ -37,6 +37,9 @@ envelopes.
 ## Main declarations
 
 * `AlgHom.sub_algebraMap_apply_mem_ker`: `x - algebraMap R A (ε x) ∈ ker ε`.
+* `AlgHom.augmentationProjection`: the `R`-linear projection `A →ₗ[R] ker ε`,
+  `x ↦ x - algebraMap R A (ε x)`.
+* `AlgHom.augmentationProjection_mul`: product formula for `ε.augmentationProjection (a * b)`.
 * `AlgHom.isAugmentation_ker`: `ker ε` is an augmentation ideal.
 * `AlgHom.equivProdKer`: the `R`-linear splitting `A ≃ₗ[R] R × ker ε`,
   `x ↦ (ε x, x - algebraMap R A (ε x))`.
@@ -59,11 +62,72 @@ public section
 
 namespace AlgHom
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
-
 /-- An element differs from the scalar given by its augmentation by an element of the kernel. -/
-theorem sub_algebraMap_apply_mem_ker (x : A) : x - algebraMap R A (ε x) ∈ RingHom.ker ε := by
-  simp [RingHom.mem_ker]
+theorem sub_algebraMap_apply_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) (x : A) : x - algebraMap R A (ε x) ∈ RingHom.ker ε := by
+  rw [RingHom.mem_ker]
+  have hneg : 1 + ε (-1) = 0 := by
+    simpa using (map_add ε 1 (-1)).symm
+  calc ε (x - algebraMap R A (ε x))
+    _ = ε (x + (-1) * algebraMap R A (ε x)) := by rw [sub_eq_add_neg, neg_one_mul]
+    _ = ε x + ε (-1) * ε x := by
+      simp only [map_add, map_mul, AlgHom.commutes, Algebra.algebraMap_self_apply]
+    _ = (1 + ε (-1)) * ε x := by rw [add_mul, one_mul]
+    _ = 0 := by simp [hneg]
+
+/-- The `R`-linear projection `x ↦ x - algebraMap R A (ε x)` onto the kernel of an augmentation
+`ε : A →ₐ[R] R`. -/
+def augmentationProjection {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) : A →ₗ[R] RingHom.ker ε where
+  toFun x := ⟨x - algebraMap R A (ε x), ε.sub_algebraMap_apply_mem_ker x⟩
+  map_add' x y := by
+    ext
+    simp [sub_add_sub_comm]
+  map_smul' r x := by
+    ext
+    simp [Algebra.smul_def, mul_sub]
+
+/-- Coercing `ε.augmentationProjection x` to `A` gives `x - algebraMap R A (ε x)`. -/
+@[simp]
+theorem coe_augmentationProjection {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) (x : A) :
+    (ε.augmentationProjection x : A) = x - algebraMap R A (ε x) :=
+  (rfl)
+
+/-- The augmentation projection vanishes on `1`. -/
+@[simp]
+theorem augmentationProjection_one {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) :
+    ε.augmentationProjection 1 = 0 := by
+  ext
+  simp
+
+/-- On elements of `RingHom.ker ε`, `ε.augmentationProjection` is the identity. -/
+@[simp]
+theorem augmentationProjection_of_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) {x : A} (hx : x ∈ RingHom.ker ε) :
+    ε.augmentationProjection x = ⟨x, hx⟩ := by
+  ext
+  simp [RingHom.mem_ker.mp hx]
+
+/-- Product identity for `AlgHom.augmentationProjection` in `RingHom.ker ε`. -/
+theorem augmentationProjection_mul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) (a b : A) :
+    ε.augmentationProjection (a * b) =
+      ε a • ε.augmentationProjection b + ε b • ε.augmentationProjection a +
+        (ε.augmentationProjection a : A) • ε.augmentationProjection b := by
+  ext
+  simp only [coe_augmentationProjection, Submodule.coe_add, Submodule.coe_smul_of_tower,
+    smul_eq_mul, Algebra.smul_def, map_mul]
+  have hcomm : a * algebraMap R A (ε b) = algebraMap R A (ε b) * a :=
+    (Algebra.commutes (ε b) a).symm
+  have hmul : algebraMap R A (ε b) * algebraMap R A (ε a) =
+      algebraMap R A (ε a) * algebraMap R A (ε b) := by
+    rw [← map_mul (algebraMap R A), ← map_mul (algebraMap R A), mul_comm]
+  rw [add_right_comm, ← add_mul, add_sub_cancel, mul_sub, mul_sub, hcomm, sub_add_sub_cancel,
+    hmul]
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
 
 /-- The kernel of an `R`-algebra map `A →ₐ[R] R` is a complement of the scalars `1 : Submodule R A`,
 that is, an augmentation ideal. -/
