@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Topology.Instances.RealVectorSpace
 
 /-!
 # Strong continuity of continuous representations
@@ -28,6 +29,8 @@ continuous representations.
   to the quotient by it preserve strong continuity.
 * `ContRepresentation.exists_norm_le_of_isCompact`: the operators of a strongly continuous
   representation on a Banach space are uniformly bounded on compact sets.
+* `ContRepresentation.exists_norm_apply_le_of_isCompact`: the same bound in the form
+  `‖π g v‖ ≤ C * ‖v‖`, for a real Banach space and any normed scalar field.
 * `ContRepresentation.continuous_subrepresentation_of_finiteDimensional`: the restriction of a
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 -/
@@ -74,6 +77,33 @@ theorem exists_norm_le_of_isCompact (hπ : ∀ v, Continuous fun g ↦ π g v) {
   exact ⟨C, fun y hy ↦ hC ⟨y, hy⟩⟩
 
 end LocalBound
+
+section LocalBoundReal
+
+variable {𝕜 G V : Type*} [NormedField 𝕜] [Monoid G] [TopologicalSpace G]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [CompleteSpace V]
+  {π : ContRepresentation 𝕜 G V}
+
+/-- **Local uniform boundedness, over `ℝ`.** The operators of a strongly continuous
+representation on a real Banach space are uniformly bounded on every compact set. Unlike
+`ContRepresentation.exists_norm_le_of_isCompact`, the scalar field `𝕜` may be any normed field
+(for instance a trivially normed one): the operators are bounded as real-linear maps. -/
+theorem exists_norm_apply_le_of_isCompact (hπ : ∀ v, Continuous fun g ↦ π g v) {K : Set G}
+    (hK : IsCompact K) : ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ := by
+  -- The continuity proof is stated for the additive map itself, so that the coercion lemma
+  -- `AddMonoidHom.coe_toRealLinearMap` applies to `L`.
+  let L (g : K) : V →L[ℝ] V :=
+    (π g).toLinearMap.toAddMonoidHom.toRealLinearMap (by simpa using (π g).continuous)
+  obtain ⟨C, hC⟩ := banach_steinhaus (g := L) fun v ↦ by
+    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hπ v).continuousOn
+    exact ⟨C, fun g ↦ hC g g.property⟩
+  refine ⟨max C 0, le_max_right _ _, fun g hg v ↦ ?_⟩
+  calc ‖π g v‖ = ‖L ⟨g, hg⟩ v‖ := by simp [L]
+    _ ≤ ‖L ⟨g, hg⟩‖ * ‖v‖ := (L ⟨g, hg⟩).le_opNorm v
+    _ ≤ max C 0 * ‖v‖ :=
+      mul_le_mul_of_nonneg_right ((hC ⟨g, hg⟩).trans (le_max_left _ _)) (norm_nonneg v)
+
+end LocalBoundReal
 
 section FiniteDimensional
 
