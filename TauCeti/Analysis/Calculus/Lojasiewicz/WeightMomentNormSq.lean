@@ -17,6 +17,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 
 /-!
@@ -38,8 +40,11 @@ whose gradient flow is Kirwan's norm-square flow. This file proves that `p` sati
 `λ |p x - p x₀| ^ 3 ≤ ‖Dp(x)‖ ^ 4`, that is, `‖Dp(x)‖ ≥ λ' |p x - p x₀| ^ (3 / 4)`
 
 (`TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`, and in the second form
-`TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`). With this exponent, the finite-length theorem
-`TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz` applies to gradient trajectories of `p`. The
+`TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`). Here `‖Dp(x)‖` is the operator norm of the
+differential for Mathlib's sup norm on `W × (ι → ℂ)`, which is at least the Euclidean norm of the
+gradient and at most `√(1 + card ι)` times it. Gradient trajectories are taken for the Euclidean
+norm, so applying the finite-length theorem `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz` to
+them needs this comparison of norms, which changes the constant but not the exponent. The
 critical points of `p` are degenerate in general, and the exponent `1 / 2` of a nondegenerate or
 Morse–Bott critical point fails: for a single nonzero weight, `ν = 0` and `W = 0`, the polynomial
 is `p(z) = ‖w‖² |z|⁴`, whose gradient has norm `4 ‖w‖² |z|³`, of the order of `p ^ (3 / 4)`.
@@ -77,7 +82,7 @@ for fewer vectors. This is an induction on the number of vectors.
 * `TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`: Łojasiewicz's gradient
   inequality with exponent `3 / 4` for `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²`.
 * `TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`: the same inequality in the form
-  `c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖` taken by `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`.
+  `c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖`, with `‖Dp(x)‖` the operator norm for the sup norm.
 
 ## References
 
@@ -203,10 +208,6 @@ private theorem resid_sub_resid (ν : E) (a : ι → E) (T : Finset ι) (x y : E
   simp only [resid_apply, sub_smul, sum_sub_distrib]
   abel
 
-private theorem inner_sq_le_norm_sq_mul (x y : E) : ⟪x, y⟫ ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
-  rw [← mul_pow, ← sq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm x y) 2
-
 /-! ### The local estimate at a critical point -/
 
 section Local
@@ -218,11 +219,46 @@ variable [FiniteDimensional ℝ E] (W : Submodule ℝ E) (ν : E) (a : ι → E)
 private def critSpan : Submodule ℝ E :=
   W ⊔ Submodule.span ℝ (a '' ↑(T.filter fun i ↦ 0 < x₀.2 i))
 
+/-- The indices `i ∈ T` where the critical coefficient `x₀.2 i` and the critical pairing
+`⟪u₀, a i⟫` both vanish. -/
+private def zeroIdx : Finset ι :=
+  T.filter fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0
+
+/-- The other indices of `T`. -/
+private def restIdx : Finset ι :=
+  T.filter fun i ↦ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)
+
+/-- The weight `a i` projected orthogonally to `critSpan`. -/
+private def projWeight (i : ι) : E :=
+  (critSpan W a T x₀)ᗮ.starProjection (a i)
+
+/-- The combination `∑ x.2 i • projWeight i` of the projected weights over `zeroIdx`. -/
+private def zeroPart (x : E × (ι → ℝ)) : E :=
+  ∑ i ∈ zeroIdx ν a T x₀, x.2 i • projWeight W a T x₀ i
+
+/-- The combination `∑ x.2 i • projWeight i` of the projected weights over `restIdx`. -/
+private def restPart (x : E × (ι → ℝ)) : E :=
+  ∑ i ∈ restIdx ν a T x₀, x.2 i • projWeight W a T x₀ i
+
 variable {W ν a T x₀}
+
+omit [FiniteDimensional ℝ E] in
+private theorem mem_zeroIdx {i : ι} :
+    i ∈ zeroIdx ν a T x₀ ↔ i ∈ T ∧ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0 :=
+  Finset.mem_filter
+
+omit [FiniteDimensional ℝ E] in
+private theorem mem_restIdx {i : ι} :
+    i ∈ restIdx ν a T x₀ ↔ i ∈ T ∧ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0) :=
+  Finset.mem_filter
 
 omit [FiniteDimensional ℝ E] in
 private theorem mem_critSpan {i : ι} (hi : i ∈ T) (h : 0 < x₀.2 i) : a i ∈ critSpan W a T x₀ :=
   le_sup_right (α := Submodule ℝ E) (Submodule.subset_span ⟨i, by simp [hi, h], rfl⟩)
+
+private theorem projWeight_eq_zero {i : ι} (hi : i ∈ T) (h : 0 < x₀.2 i) :
+    projWeight W a T x₀ i = 0 :=
+  Submodule.starProjection_orthogonal_apply_eq_zero (mem_critSpan hi h)
 
 private theorem resid_mem_orthogonal_critSpan (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0) :
@@ -306,91 +342,76 @@ private theorem isBigO_sq_norm_starProjection_critSpan
   exact hC _
 
 /-- Off `critSpan`, the displacement of the residual is the combination of the projected weights
-with the coefficients `x.2 i`, split along the indices where the critical coefficient and the
-critical pairing both vanish, and the others. -/
+with the coefficients `x.2 i`, split along `zeroIdx` and `restIdx`. -/
 private theorem orthogonal_starProjection_resid_sub (hx₀ : x₀ ∈ feasible W T) {x : E × (ι → ℝ)}
     (hx : x ∈ feasible W T) :
     (critSpan W a T x₀)ᗮ.starProjection (resid ν a T x - resid ν a T x₀) =
-      ∑ i ∈ T.filter (fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0),
-          x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i) +
-        ∑ i ∈ T.filter (fun i ↦ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)),
-          x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i) := by
+      zeroPart W ν a T x₀ x + restPart W ν a T x₀ x := by
   have h1 : x.1 - x₀.1 ∈ critSpan W a T x₀ :=
     le_sup_left (α := Submodule ℝ E) (W.sub_mem hx.1 hx₀.1)
-  rw [sum_filter_add_sum_filter_not, resid_sub_resid, map_add, map_sum,
-    Submodule.starProjection_orthogonal_apply_eq_zero h1, zero_add]
+  rw [zeroPart, restPart, zeroIdx, restIdx, sum_filter_add_sum_filter_not, resid_sub_resid,
+    map_add, map_sum, Submodule.starProjection_orthogonal_apply_eq_zero h1, zero_add]
   refine sum_congr rfl fun i hi ↦ ?_
-  rw [map_smul, sub_smul]
+  rw [map_smul, sub_smul, projWeight]
   rcases (hx₀.2 i hi).lt_or_eq with h | h
   · rw [Submodule.starProjection_orthogonal_apply_eq_zero (mem_critSpan hi h)]; simp
   · simp [← h]
 
-/-- The part of the displacement off `critSpan` along indices with a nonzero critical pairing is
-`O(slope)`. -/
-private theorem isBigO_sum_not_slope (hx₀ : x₀ ∈ feasible W T) :
-    (fun x : E × (ι → ℝ) ↦ ∑ i ∈ T.filter (fun i ↦ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)),
-        x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i))
-      =O[𝓝[feasible W T] x₀] slope W ν a T := by
+/-- The part of the displacement off `critSpan` along `restIdx` is `O(slope)`. -/
+private theorem isBigO_restPart_slope (hx₀ : x₀ ∈ feasible W T) :
+    restPart W ν a T x₀ =O[𝓝[feasible W T] x₀] slope W ν a T := by
+  unfold restPart
   refine IsBigO.fun_sum fun i hi ↦ ?_
-  rw [Finset.mem_filter, not_and_or] at hi
+  rw [mem_restIdx, not_and_or] at hi
   by_cases hc : ⟪resid ν a T x₀, a i⟫ = 0
   · have h : 0 < x₀.2 i := by
       rcases hi.2 with h | h
       · exact lt_of_le_of_ne (hx₀.2 i hi.1) (Ne.symm h)
       · exact absurd hc h
-    simp only [Submodule.starProjection_orthogonal_apply_eq_zero (mem_critSpan hi.1 h), smul_zero]
+    simp only [projWeight_eq_zero hi.1 h, smul_zero]
     exact isBigO_zero _ _
   · refine IsBigO.trans (isBigO_of_le _ fun x ↦ ?_)
-      ((isBigO_snd_slope hi.1 hc).const_mul_left ‖(critSpan W a T x₀)ᗮ.starProjection (a i)‖)
+      ((isBigO_snd_slope hi.1 hc).const_mul_left ‖projWeight W a T x₀ i‖)
     rw [norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_norm, mul_comm]
 
-/-- On the indices where the critical coefficient and pairing both vanish, the pairing of the
-residual with a weight splits into the pairings of the three parts of the displacement. -/
+/-- On `zeroIdx`, the pairing of the residual with a weight splits into the pairings of the three
+parts of the displacement. -/
 private theorem inner_resid_eq (hx₀ : x₀ ∈ feasible W T) {x : E × (ι → ℝ)}
     (hx : x ∈ feasible W T) {i : ι} (hi : ⟪resid ν a T x₀, a i⟫ = 0) :
     ⟪resid ν a T x, a i⟫ =
       ⟪(critSpan W a T x₀).starProjection (resid ν a T x - resid ν a T x₀), a i⟫ +
-        ⟪∑ j ∈ T.filter (fun j ↦ x₀.2 j = 0 ∧ ⟪resid ν a T x₀, a j⟫ = 0),
-          x.2 j • (critSpan W a T x₀)ᗮ.starProjection (a j),
-          (critSpan W a T x₀)ᗮ.starProjection (a i)⟫ +
-        ⟪∑ j ∈ T.filter (fun j ↦ ¬(x₀.2 j = 0 ∧ ⟪resid ν a T x₀, a j⟫ = 0)),
-          x.2 j • (critSpan W a T x₀)ᗮ.starProjection (a j),
-          (critSpan W a T x₀)ᗮ.starProjection (a i)⟫ := by
+        ⟪zeroPart W ν a T x₀ x, projWeight W a T x₀ i⟫ +
+        ⟪restPart W ν a T x₀ x, projWeight W a T x₀ i⟫ := by
   set K := critSpan W a T x₀
   set δ := resid ν a T x - resid ν a T x₀
-  have hb : ⟪Kᗮ.starProjection δ, a i⟫ = ⟪Kᗮ.starProjection δ, Kᗮ.starProjection (a i)⟫ := by
-    rw [Submodule.inner_starProjection_left_eq_right, Submodule.inner_starProjection_left_eq_right,
+  have hb : ⟪Kᗮ.starProjection δ, a i⟫ = ⟪Kᗮ.starProjection δ, projWeight W a T x₀ i⟫ := by
+    rw [projWeight, Submodule.inner_starProjection_left_eq_right,
+      Submodule.inner_starProjection_left_eq_right,
       Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ _)]
   rw [add_assoc, ← inner_add_left, ← orthogonal_starProjection_resid_sub hx₀ hx, ← hb,
     ← inner_add_left, Submodule.starProjection_add_starProjection_orthogonal,
     ← zero_add ⟪δ, a i⟫, ← hi, ← inner_add_left, add_sub_cancel]
 
-/-- The part of the displacement off `critSpan` along the indices where the critical coefficient
-and pairing both vanish has cube `O(slope)`, by the cone inequality for the projected weights. -/
-private theorem isBigO_norm_sum_zero_pow_three (hx₀ : x₀ ∈ feasible W T)
+/-- The part of the displacement off `critSpan` along `zeroIdx` has cube `O(slope)`, by the cone
+inequality for the projected weights. -/
+private theorem isBigO_norm_zeroPart_pow_three (hx₀ : x₀ ∈ feasible W T)
     (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0)
-    (hcone : ConeIneq (T.filter fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)
-      fun i ↦ (critSpan W a T x₀)ᗮ.starProjection (a i)) :
-    (fun x : E × (ι → ℝ) ↦ ‖∑ i ∈ T.filter (fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0),
-        x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i)‖ ^ 3)
-      =O[𝓝[feasible W T] x₀] slope W ν a T := by
+    (hcone : ConeIneq (zeroIdx ν a T x₀) (projWeight W a T x₀)) :
+    (fun x ↦ ‖zeroPart W ν a T x₀ x‖ ^ 3) =O[𝓝[feasible W T] x₀] slope W ν a T := by
   obtain ⟨c, hc, hcone⟩ := hcone
   have hl := tendsto_slope hW hT
-  have hr : (fun x ↦ ‖∑ i ∈ T.filter (fun i ↦ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)),
-      x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i)‖ ^ 2)
-        =O[𝓝[feasible W T] x₀] slope W ν a T :=
-    ((isBigO_sum_not_slope hx₀).norm_left.pow 2).trans
-      (((hl.isBigO_one ℝ).mul (isBigO_refl _ _)).congr (fun _ ↦ (sq _).symm) fun _ ↦ one_mul _)
+  have hr : (fun x ↦ ‖restPart W ν a T x₀ x‖ ^ 2) =O[𝓝[feasible W T] x₀] slope W ν a T := by
+    simpa only [pow_one] using (isBigO_restPart_slope hx₀).norm_pow_of_tendsto_zero hl one_le_two
+  have hcs (y z : E) : ⟪y, z⟫ ^ 2 ≤ ‖y‖ ^ 2 * ‖z‖ ^ 2 := by
+    simpa only [sq, real_inner_self_eq_norm_mul_norm] using real_inner_mul_inner_self_le y z
   have hsum := IsBigO.fun_sum (l := 𝓝[feasible W T] x₀) (g := slope W ν a T)
-    (A := fun i (x : E × (ι → ℝ)) ↦ x.2 i * ⟪∑ j ∈ T.filter
-      (fun j ↦ x₀.2 j = 0 ∧ ⟪resid ν a T x₀, a j⟫ = 0), x.2 j • (critSpan W a T x₀)ᗮ.starProjection
-        (a j), (critSpan W a T x₀)ᗮ.starProjection (a i)⟫ ^ 2)
-    (s := T.filter fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0) fun i hi ↦ by
-    have hiZ := Finset.mem_filter.1 hi
+    (A := fun i x ↦ x.2 i * ⟪zeroPart W ν a T x₀ x, projWeight W a T x₀ i⟫ ^ 2)
+    (s := zeroIdx ν a T x₀) fun i hi ↦ by
+    have hiZ := mem_zeroIdx.1 hi
     refine IsBigO.trans (IsBigO.of_bound' ?_) ((((isBigO_refl _ _).const_mul_left 3).add
       ((isBigO_sq_norm_starProjection_critSpan hW hT).const_mul_left (3 * ‖a i‖ ^ 2))).add
-      (hr.const_mul_left (3 * ‖(critSpan W a T x₀)ᗮ.starProjection (a i)‖ ^ 2)))
+      (hr.const_mul_left (3 * ‖projWeight W a T x₀ i‖ ^ 2)))
     filter_upwards [self_mem_nhdsWithin, (tendsto_snd_apply i).eventually_lt_const
       (by rw [hiZ.2.1]; exact one_pos : x₀.2 i < 1)] with x hx hx1
     have h0 : 0 ≤ x.2 i := hx.2 i hiZ.1
@@ -398,21 +419,20 @@ private theorem isBigO_norm_sum_zero_pow_three (hx₀ : x₀ ∈ feasible W T)
       (add_nonneg (add_nonneg (mul_nonneg zero_le_three (slope_nonneg W ν a hx.2))
         (by positivity)) (by positivity))]
     refine (mul_sq_le_of_eq_add h0 hx1.le (inner_resid_eq hx₀ hx hiZ.2.2)
-      (mul_inner_sq_le_slope W ν a hx.2 hiZ.1) (inner_sq_le_norm_sq_mul _ _)
-      (inner_sq_le_norm_sq_mul _ _)).trans_eq ?_
+      (mul_inner_sq_le_slope W ν a hx.2 hiZ.1) (hcs _ _) (hcs _ _)).trans_eq ?_
     ring
   refine IsBigO.trans (IsBigO.of_bound c⁻¹ ?_) hsum
   filter_upwards [self_mem_nhdsWithin] with x hx
+  have hxZ (i : ι) (hi : i ∈ zeroIdx ν a T x₀) : 0 ≤ x.2 i := hx.2 i (mem_zeroIdx.1 hi).1
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (sum_nonneg fun i hi ↦
-    mul_nonneg (hx.2 i (Finset.mem_filter.1 hi).1) (sq_nonneg _)), le_inv_mul_iff₀ hc]
-  exact hcone x.2 fun i hi ↦ hx.2 i (Finset.mem_filter.1 hi).1
+    mul_nonneg (hxZ i hi) (sq_nonneg _)), le_inv_mul_iff₀ hc, zeroPart]
+  exact hcone x.2 hxZ
 
 /-- The displacement of the residual has cube `O(slope)`. -/
 private theorem isBigO_norm_resid_sub_pow_three (hx₀ : x₀ ∈ feasible W T)
     (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0)
-    (hcone : ConeIneq (T.filter fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)
-      fun i ↦ (critSpan W a T x₀)ᗮ.starProjection (a i)) :
+    (hcone : ConeIneq (zeroIdx ν a T x₀) (projWeight W a T x₀)) :
     (fun x ↦ ‖resid ν a T x - resid ν a T x₀‖ ^ 3) =O[𝓝[feasible W T] x₀] slope W ν a T := by
   have hl := tendsto_slope hW hT
   have hδ : Tendsto (fun x ↦ resid ν a T x - resid ν a T x₀) (𝓝[feasible W T] x₀) (𝓝 0) := by
@@ -426,29 +446,22 @@ private theorem isBigO_norm_resid_sub_pow_three (hx₀ : x₀ ∈ feasible W T)
     rw [norm_pow, norm_pow, norm_norm]
     exact pow_le_pow_of_le_one (norm_nonneg _)
       ((Submodule.norm_starProjection_apply_le _ _).trans hx) (by norm_num)
-  have hr := ((isBigO_sum_not_slope hx₀).norm_left.pow 3).trans
-    ((((hl.pow 2).isBigO_one ℝ).mul (isBigO_refl _ _)).congr (fun _ ↦ (pow_succ _ 2).symm)
-      fun _ ↦ one_mul _)
+  have hr : (fun x ↦ ‖restPart W ν a T x₀ x‖ ^ 3) =O[𝓝[feasible W T] x₀] slope W ν a T := by
+    simpa only [pow_one] using
+      (isBigO_restPart_slope hx₀).norm_pow_of_tendsto_zero hl (by norm_num : 1 ≤ 3)
   refine IsBigO.trans (IsBigO.of_bound' ?_) (((hP3.const_mul_left 4).add
-    ((isBigO_norm_sum_zero_pow_three hx₀ hW hT hcone).const_mul_left 16)).add
+    ((isBigO_norm_zeroPart_pow_three hx₀ hW hT hcone).const_mul_left 16)).add
       (hr.const_mul_left 16))
   filter_upwards [self_mem_nhdsWithin] with x hx
   have hdec := Submodule.starProjection_add_starProjection_orthogonal (K := critSpan W a T x₀)
     (resid ν a T x - resid ν a T x₀)
   rw [orthogonal_starProjection_resid_sub hx₀ hx] at hdec
-  have hn : ‖resid ν a T x - resid ν a T x₀‖ ≤
-      ‖(critSpan W a T x₀).starProjection (resid ν a T x - resid ν a T x₀)‖ +
-        (‖∑ i ∈ T.filter (fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0),
-          x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i)‖ +
-        ‖∑ i ∈ T.filter (fun i ↦ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)),
-          x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i)‖) := by
+  set p := ‖(critSpan W a T x₀).starProjection (resid ν a T x - resid ν a T x₀)‖
+  set q := ‖zeroPart W ν a T x₀ x‖
+  set r := ‖restPart W ν a T x₀ x‖
+  have hn : ‖resid ν a T x - resid ν a T x₀‖ ≤ p + (q + r) := by
     conv_lhs => rw [← hdec]
     exact (norm_add_le _ _).trans (add_le_add le_rfl (norm_add_le _ _))
-  set p := ‖(critSpan W a T x₀).starProjection (resid ν a T x - resid ν a T x₀)‖
-  set q := ‖∑ i ∈ T.filter (fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0),
-    x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i)‖
-  set r := ‖∑ i ∈ T.filter (fun i ↦ ¬(x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)),
-    x.2 i • (critSpan W a T x₀)ᗮ.starProjection (a i)‖
   have hp : 0 ≤ p := norm_nonneg _
   have hq : 0 ≤ q := norm_nonneg _
   have hr' : 0 ≤ r := norm_nonneg _
@@ -463,12 +476,11 @@ private theorem isBigO_norm_resid_sub_pow_three (hx₀ : x₀ ∈ feasible W T)
 /-- **The local estimate at a critical point.** At a critical point `x₀` of the slope, where the
 projection of the residual to `W` and every product `x₀.2 i * ⟪u₀, a i⟫` vanish, the cube of the
 change of `‖u‖²` is `O(slope²)`, provided the cone inequality holds for the projected weights on
-the indices where `x₀.2 i` and `⟪u₀, a i⟫` both vanish. -/
+`zeroIdx`, the indices where `x₀.2 i` and `⟪u₀, a i⟫` both vanish. -/
 private theorem isBigO_abs_sub_pow_three_of_crit (hx₀ : x₀ ∈ feasible W T)
     (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0)
-    (hcone : ConeIneq (T.filter fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)
-      fun i ↦ (critSpan W a T x₀)ᗮ.starProjection (a i)) :
+    (hcone : ConeIneq (zeroIdx ν a T x₀) (projWeight W a T x₀)) :
     (fun x ↦ |‖resid ν a T x‖ ^ 2 - ‖resid ν a T x₀‖ ^ 2| ^ 3)
       =O[𝓝[feasible W T] x₀] fun x ↦ slope W ν a T x ^ 2 := by
   have hl := tendsto_slope hW hT
@@ -479,11 +491,7 @@ private theorem isBigO_abs_sub_pow_three_of_crit (hx₀ : x₀ ∈ feasible W T)
     · simp only [hc, mul_zero]
       exact isBigO_zero _ _
     · simpa only [mul_comm] using (isBigO_snd_slope hi hc).const_mul_left ⟪resid ν a T x₀, a i⟫
-  have h3 : (fun x ↦ slope W ν a T x ^ 3) =O[𝓝[feasible W T] x₀]
-      fun x ↦ slope W ν a T x ^ 2 := by
-    exact ((isBigO_refl (fun x ↦ slope W ν a T x ^ 2) _).mul (hl.isBigO_one ℝ)).congr
-      (fun x ↦ by ring) fun x ↦ mul_one _
-  have hA := ((hlin.const_mul_left 2).norm_left.pow 3).trans h3
+  have hA := (hlin.const_mul_left 2).norm_pow_of_tendsto_zero hl (by norm_num : 2 ≤ 3)
   have hB := (isBigO_norm_resid_sub_pow_three hx₀ hW hT hcone).pow 2
   refine IsBigO.trans (IsBigO.of_bound' ?_) ((hA.add hB).const_mul_left 4)
   filter_upwards [self_mem_nhdsWithin] with x hx
@@ -513,11 +521,10 @@ private theorem isBigO_abs_sub_pow_three_of_crit (hx₀ : x₀ ∈ feasible W T)
     _ = 4 * (|2 * ∑ i ∈ T, x.2 i * ⟪resid ν a T x₀, a i⟫| ^ 3 + (B ^ 3) ^ 2) := by ring
 
 /-- **The local estimate.** At every feasible point `x₀`, the cube of the change of `‖u‖²` is
-`O(slope²)`, provided the cone inequality holds for the projected weights on the indices where
-`x₀.2 i` and `⟪u₀, a i⟫` both vanish. -/
+`O(slope²)`, provided the cone inequality holds for the projected weights on `zeroIdx`, the
+indices where `x₀.2 i` and `⟪u₀, a i⟫` both vanish. -/
 private theorem isBigO_abs_sub_pow_three (hx₀ : x₀ ∈ feasible W T)
-    (hcone : ConeIneq (T.filter fun i ↦ x₀.2 i = 0 ∧ ⟪resid ν a T x₀, a i⟫ = 0)
-      fun i ↦ (critSpan W a T x₀)ᗮ.starProjection (a i)) :
+    (hcone : ConeIneq (zeroIdx ν a T x₀) (projWeight W a T x₀)) :
     (fun x ↦ |‖resid ν a T x‖ ^ 2 - ‖resid ν a T x₀‖ ^ 2| ^ 3)
       =O[𝓝[feasible W T] x₀] fun x ↦ slope W ν a T x ^ 2 := by
   rcases (slope_nonneg W ν a hx₀.2).lt_or_eq with h | h
@@ -578,8 +585,8 @@ private theorem exists_coneIneq_nhdsWithin_of_sum_smul_eq_zero {T : Finset ι}
   classical
   have hres (s : ι → ℝ) : resid (0 : E) a T ((0 : E), s) = ∑ i ∈ T, s i • a i := by
     simp [resid_apply]
-  have hZ : (T.filter fun i ↦ s₀ i = 0 ∧ ⟪resid (0 : E) a T ((0 : E), s₀), a i⟫ = 0) ⊂ T := by
-    refine Finset.filter_ssubset.2 ?_
+  have hZ : zeroIdx (0 : E) a T ((0 : E), s₀) ⊂ T := by
+    rw [zeroIdx, Finset.filter_ssubset]
     by_contra! hall
     have h1 := hs₀.2.2
     rw [sum_eq_zero fun i hi ↦ (hall i hi).1] at h1
@@ -790,7 +797,8 @@ be finitely many weights. The polynomial
 `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²`
 
 on `W × ℂ^ι` satisfies, near every point `x₀`, the gradient inequality with exponent `3 / 4`:
-`λ |p x - p x₀| ^ 3 ≤ ‖Dp(x)‖ ^ 4` for some `λ > 0`. Its fourth root
+`λ |p x - p x₀| ^ 3 ≤ ‖Dp(x)‖ ^ 4` for some `λ > 0`, where `‖Dp(x)‖` is the operator norm for the
+sup norm on `W × (ι → ℂ)`. Its fourth root
 `c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖` is `TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`. At
 degenerate critical points the exponent `1 / 2` of a Morse–Bott point fails, as for
 `p(z) = |z|⁴` (one weight, `ν = 0`, `W = 0`). -/
@@ -825,9 +833,12 @@ theorem exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four [FiniteDimensional 
     _ = _ := by ring
 
 /-- **Łojasiewicz's gradient inequality for the norm square of a weight moment map**, in the form
-`c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖` taken by `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`:
-the fourth root of `TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`, for the
-polynomial `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²` on `W × ℂ^ι`. -/
+`c |p x - p x₀| ^ (3 / 4) ≤ ‖Dp(x)‖`: the fourth root of
+`TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`, for the polynomial
+`p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²` on `W × ℂ^ι`. Here `‖Dp(x)‖` is the operator norm for the sup
+norm on `W × (ι → ℂ)`. It is at most `√(1 + card ι)` times the Euclidean norm of the gradient, so
+the Euclidean form needed to apply `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz` to gradient
+trajectories holds with a smaller constant and the same exponent. -/
 theorem exists_mul_abs_sub_rpow_le_norm_fderiv [FiniteDimensional ℝ E] [Fintype ι]
     {W : Submodule ℝ E} (ν : E) (w : ι → E) (x₀ : W × (ι → ℂ)) :
     ∃ c > 0, ∀ᶠ x in 𝓝 x₀,
@@ -836,12 +847,8 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv [FiniteDimensional ℝ E] [Fintyp
         ≤ ‖fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x‖ := by
   obtain ⟨lam, hlam, h⟩ := exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four ν w x₀
   refine ⟨lam ^ (1 / 4 : ℝ), by positivity, h.mono fun x hx ↦ ?_⟩
-  set A := |‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2 - ‖ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i‖ ^ 2|
-  have hA : 0 ≤ A := abs_nonneg _
-  have h4 : (lam ^ (1 / 4 : ℝ) * A ^ (3 / 4 : ℝ)) ^ 4 = lam * A ^ 3 := by
-    rw [mul_pow, ← Real.rpow_natCast, ← Real.rpow_natCast (A ^ (3 / 4 : ℝ)),
-      ← Real.rpow_mul hlam.le, ← Real.rpow_mul hA, ← Real.rpow_natCast A 3]
-    norm_num
-  exact le_of_pow_le_pow_left₀ four_ne_zero (by positivity) (h4 ▸ hx)
+  have h := rpow_mul_rpow_le_of_mul_pow_le (h := hx) hlam.le (abs_nonneg _) (by positivity)
+    four_ne_zero
+  rwa [Nat.cast_ofNat, Nat.cast_ofNat] at h
 
 end TauCeti
