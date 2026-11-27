@@ -21,7 +21,9 @@ triangular lattice where it is `true`; it is a plane tiling when that set meets 
 exactly one edge. Through the bijection `TriEdge.equivHexGraphEdgeSet` between the edges of the
 lattice and the edges of the dual hexagonal graph `hexGraph`, configurations on `TriEdge` are
 configurations on `hexGraph.edgeSet` (`TauCeti.lozengeConfigEquiv`), and plane tilings are dimer
-configurations of `hexGraph` (`TauCeti.isTiling_univ_iff_isDimerConfiguration`).
+configurations of `hexGraph` (`TauCeti.isTiling_univ_iff_isDimerConfiguration`). The bijection
+`lozengeConfigEquiv` pulls the cylinders on the images of finite sets of edges back to cylinders
+(`TauCeti.preimage_lozengeConfigEquiv_setOf_forall_mem_map`).
 
 `TauCeti.IsLozengeGibbs μ` is the cylinder form of the dimer Gibbs property for unit weights: `μ`
 is a probability measure, the configurations that are not plane tilings are `μ`-null, and for
@@ -38,7 +40,9 @@ translations (`TauCeti.mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd`)
 transported from the dimer statements `SimpleGraph.isExtreme_dimerGibbsInvariant` and
 `ErgodicSMul.iff_mem_extremePoints` for `hexGraph`, unit weights and `Multiplicative (ℤ × ℤ)`
 acting by the translations `hexGraphTranslation`; `lozengeConfigEquiv` intertwines the
-translations of configurations (`TauCeti.lozengeConfigEquiv_vadd`).
+translations of configurations (`TauCeti.lozengeConfigEquiv_vadd`), so it pushes invariant
+probability measures forward to invariant probability measures
+(`TauCeti.map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq`).
 
 ## References
 
@@ -70,6 +74,18 @@ def lozengeConfigEquiv : (TriEdge → Bool) ≃ᵐ (hexGraph.edgeSet → Bool) :
 @[simp] theorem lozengeConfigEquiv_symm_apply (ω : hexGraph.edgeSet → Bool) (e : TriEdge) :
     lozengeConfigEquiv.symm ω e = ω (TriEdge.equivHexGraphEdgeSet e) := by
   obtain ⟨ω, rfl⟩ := lozengeConfigEquiv.surjective ω
+  simp
+
+/-- `lozengeConfigEquiv` pulls the cylinder of `lozengeConfigEquiv ω` on the image of a set `E` of
+edges back to the cylinder of `ω` on `E`. -/
+theorem preimage_lozengeConfigEquiv_setOf_forall_mem_map (E : Finset TriEdge)
+    (ω : TriEdge → Bool) :
+    lozengeConfigEquiv ⁻¹'
+        {η | ∀ s ∈ E.map TriEdge.equivHexGraphEdgeSet.toEmbedding, η s = lozengeConfigEquiv ω s} =
+      {η | ∀ e ∈ E, η e = ω e} := by
+  ext η
+  simp only [mem_preimage, mem_ofPred_eq]
+  rw [← TriEdge.equivHexGraphEdgeSet.forall_congr_right]
   simp
 
 /-- **Plane tilings are dimer configurations of `hexGraph`.** -/
@@ -111,47 +127,32 @@ theorem IsLozengeGibbs.isProbabilityMeasure {μ : Measure (TriEdge → Bool)}
 along the bijection between the edges of the lattice and of `hexGraph`. -/
 theorem isLozengeGibbs_iff_isDimerGibbs {μ : Measure (TriEdge → Bool)} :
     IsLozengeGibbs μ ↔ hexGraph.IsDimerGibbs 1 (μ.map lozengeConfigEquiv) := by
-  set ψ := TriEdge.equivHexGraphEdgeSet
-  have hmap (s : Set (hexGraph.edgeSet → Bool)) :
-      μ.map lozengeConfigEquiv s = μ (lozengeConfigEquiv ⁻¹' s) :=
-    lozengeConfigEquiv.map_apply s
-  have hcyl (E : Finset TriEdge) (ω : TriEdge → Bool) :
-      μ.map lozengeConfigEquiv {η | ∀ s ∈ E.map ψ.toEmbedding, η s = lozengeConfigEquiv ω s} =
-        μ {η | ∀ e ∈ E, η e = ω e} := by
-    rw [hmap]
-    congr 1
-    ext η
-    simp only [mem_preimage, mem_ofPred_eq]
-    rw [← ψ.forall_congr_right]
-    simp [ψ]
   rw [isLozengeGibbs_iff, isDimerGibbs_iff, isProbabilityMeasure_iff, isProbabilityMeasure_iff,
-    hmap, preimage_univ, hmap]
+    lozengeConfigEquiv.map_apply, preimage_univ, lozengeConfigEquiv.map_apply]
   refine and_congr_right fun _ => and_congr ?_ ?_
+  -- The non-tilings are the preimage of the non-dimer configurations.
   · congr! 2
     ext ω
     simp [isTiling_univ_iff_isDimerConfiguration]
+  -- Transport the quantifiers over `F`, `E`, `ω`, `ω'` along `TriEdge.equivHexGraphEdgeSet` and
+  -- `lozengeConfigEquiv`.
   simp only [dimerWeight_one, ENNReal.ofReal_one, one_mul]
-  rw [← (Equiv.finsetCongr ψ).forall_congr_right]
+  rw [← (Equiv.finsetCongr TriEdge.equivHexGraphEdgeSet).forall_congr_right]
   refine forall_congr' fun F => ?_
-  rw [← (Equiv.finsetCongr ψ).forall_congr_right]
+  rw [← (Equiv.finsetCongr TriEdge.equivHexGraphEdgeSet).forall_congr_right]
   refine forall_congr' fun E => ?_
   rw [← lozengeConfigEquiv.toEquiv.forall_congr_right]
   refine forall_congr' fun ω => ?_
   rw [← lozengeConfigEquiv.toEquiv.forall_congr_right]
   refine forall_congr' fun ω' => ?_
-  simp only [MeasurableEquiv.coe_toEquiv, Equiv.finsetCongr_apply, ← hcyl,
-    ← isTiling_univ_iff_isDimerConfiguration]
-  refine imp_congr_right fun _ => imp_congr_right fun _ => imp_congr ?_ (imp_congr ?_ Iff.rfl)
-  · rw [← ψ.forall_congr_right]
-    simp [ψ]
-  · rw [← ψ.forall_congr_right]
-    refine forall_congr' fun e => ?_
-    simp only [Finset.mem_map_equiv, Equiv.symm_apply_apply]
-    refine imp_congr_right fun _ => ?_
-    rw [← ψ.forall_congr_right]
-    simp only [Equiv.symm_apply_apply, ψ, TriEdge.coe_equivHexGraphEdgeSet,
-      TriEdge.exists_mem_dualEdge_and_mem_dualEdge_iff, forall_exists_index, and_imp]
-    exact forall_comm
+  -- The tiling, window and cylinder conditions now match their `hexGraph` forms; only the
+  -- agreement off `F` remains.
+  simp only [MeasurableEquiv.coe_toEquiv, Equiv.finsetCongr_apply, lozengeConfigEquiv.map_apply,
+    preimage_lozengeConfigEquiv_setOf_forall_mem_map, ← isTiling_univ_iff_isDimerConfiguration,
+    ← TriEdge.forall_mem_edges_imp_mem_iff_hexGraph]
+  refine imp_congr_right fun _ => imp_congr_right fun _ => imp_congr ?_ Iff.rfl
+  rw [← TriEdge.equivHexGraphEdgeSet.forall_congr_right]
+  simp
 
 /-- The lozenge Gibbs measures form a convex set. -/
 theorem convex_setOf_isLozengeGibbs :
@@ -192,6 +193,21 @@ theorem lozengeConfigEquiv_vadd (w : ℤ × ℤ) (ω : TriEdge → Bool) :
     ← TriEdge.equivHexGraphEdgeSet_vadd, lozengeConfigEquiv_apply, lozengeConfigEquiv_apply,
     vadd_config_apply]
 
+/-- The push-forward along `lozengeConfigEquiv` of a translation-invariant probability measure is a
+translation-invariant probability measure on configurations on the edges of `hexGraph`. -/
+theorem map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq
+    (μ : Measure (TriEdge → Bool)) [IsProbabilityMeasure μ]
+    [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] :
+    letI := hexGraphConfigMulAction
+    μ.map lozengeConfigEquiv ∈
+      invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool) 1 :=
+  let _ := hexGraphConfigMulAction
+  mem_invariantMeasuresOfMeasureUnivEq_iff.2
+    ⟨(lozengeConfigEquiv.measurableEmbedding.smulInvariantMeasure_map_iff
+        fun g ω => lozengeConfigEquiv_vadd g.toAdd ω).2
+      (vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative.1 inferInstance),
+    by rw [lozengeConfigEquiv.map_apply, preimage_univ, measure_univ]⟩
+
 /-- Every finite set of edges of `hexGraph` can be moved off every finite set of edges by a
 translation. -/
 theorem exists_forall_smul_notMem_hexGraph (F Λ : Finset hexGraph.edgeSet) :
@@ -227,24 +243,17 @@ theorem isExtreme_lozengeGibbsInvariant :
     refine ⟨?_, hi₁⟩
     let _ := hexGraphEdgeSetMulAction
     let _ := hexGraphConfigMulAction
-    have hmem (ν : Measure (TriEdge → Bool)) [IsProbabilityMeasure ν]
-        [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) ν] :
-        ν.map lozengeConfigEquiv ∈
-          invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool) 1 :=
-      mem_invariantMeasuresOfMeasureUnivEq_iff.2
-        ⟨(lozengeConfigEquiv.measurableEmbedding.smulInvariantMeasure_map_iff
-            fun g ω => lozengeConfigEquiv_vadd g.toAdd ω).2
-          (vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative.1 inferInstance),
-        by rw [lozengeConfigEquiv.map_apply, preimage_univ, measure_univ]⟩
     have hface := isExtreme_dimerGibbsInvariant
       (Iso.exists_compHom_smul_eq_mapEdgeSet hexGraphTranslation) hexGraphConfigMulAction_smul
       (w := 1) (fun _ => one_pos) exists_forall_smul_notMem_hexGraph
     refine isLozengeGibbs_iff_isDimerGibbs.2 (mem_dimerGibbsInvariant_iff.1
-      (hface.left_mem_of_mem_openSegment (hmem μ₁) (hmem μ₂)
+      (hface.left_mem_of_mem_openSegment
+        (map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq μ₁)
+        (map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq μ₂)
         (mem_dimerGibbsInvariant_iff.2 ⟨?_, isLozengeGibbs_iff_isDimerGibbs.1 hμ⟩)
         ⟨a, b, ha, hb, hab, ?_⟩)).2
     · have := hμ.isProbabilityMeasure
-      exact hmem _
+      exact map_lozengeConfigEquiv_mem_invariantMeasuresOfMeasureUnivEq _
     · rw [Measure.map_add _ _ lozengeConfigEquiv.measurable, Measure.map_smul, Measure.map_smul]
       all_goals exact lozengeConfigEquiv.measurable.aemeasurable
 

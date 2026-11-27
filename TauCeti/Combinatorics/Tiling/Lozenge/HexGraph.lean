@@ -44,6 +44,8 @@ corresponding to the pair of its white and its black face.
 * `TauCeti.hexGraph_isBipartiteWith`: `hexGraph` is bipartite, with the white and the black faces
   as parts.
 * `TauCeti.existsUnique_mem_edges_of_hexGraph_adj`: adjacent faces share a unique edge.
+* `TauCeti.TriEdge.forall_mem_edges_imp_mem_iff_hexGraph`: edges on a common face are, through
+  `TriEdge.equivHexGraphEdgeSet`, the edges of `hexGraph` sharing a vertex.
 * `TauCeti.TriEdge.equivHexGraphEdgeSet_vadd`, `TauCeti.TriEdge.equivHexGraphEdgeSet_rot`: the
   bijection between the edges of the lattice and of `hexGraph` commutes with translations and `ρ`.
 * `TauCeti.hexGraphEdgeSetMulAction_smul_left_injective`: the translations act freely on the
@@ -108,12 +110,6 @@ theorem dualEdge_def (e : TriEdge) : e.dualEdge = s(e.whiteFace, e.blackFace) :=
 @[simp] theorem mem_dualEdge {e : TriEdge} {f : TriFace} : f ∈ e.dualEdge ↔ e ∈ f.edges := by
   rw [dualEdge, Sym2.mem_iff, TriFace.mem_edges_iff]
 
-/-- The edges of `hexGraph` crossing `e` and `e'` share a vertex exactly when `e` and `e'` lie on
-a common face. -/
-theorem exists_mem_dualEdge_and_mem_dualEdge_iff {e e' : TriEdge} :
-    (∃ f, f ∈ e.dualEdge ∧ f ∈ e'.dualEdge) ↔ ∃ f : TriFace, e ∈ f.edges ∧ e' ∈ f.edges := by
-  simp only [mem_dualEdge]
-
 theorem dualEdge_mem_edgeSet (e : TriEdge) : e.dualEdge ∈ hexGraph.edgeSet :=
   e.hexGraph_adj_whiteFace_blackFace
 
@@ -176,6 +172,18 @@ theorem TriEdge.equivHexGraphEdgeSet_symm_mem_edges (s : hexGraph.edgeSet) {f : 
   obtain ⟨e, rfl⟩ := TriEdge.equivHexGraphEdgeSet.surjective s
   rw [Equiv.symm_apply_apply]
   rwa [TriEdge.coe_equivHexGraphEdgeSet, TriEdge.mem_dualEdge] at hf
+
+/-- A set `E` of edges contains every edge lying on a common face with an edge of `F` exactly when
+its image in `hexGraph` contains every edge sharing a vertex with an edge of the image of `F`. -/
+theorem TriEdge.forall_mem_edges_imp_mem_iff_hexGraph (F E : Finset TriEdge) :
+    (∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) ↔
+      ∀ s ∈ F.map TriEdge.equivHexGraphEdgeSet.toEmbedding, ∀ s' : hexGraph.edgeSet,
+        (∃ v, v ∈ (s : Sym2 TriFace) ∧ v ∈ (s' : Sym2 TriFace)) →
+          s' ∈ E.map TriEdge.equivHexGraphEdgeSet.toEmbedding := by
+  simp only [← TriEdge.equivHexGraphEdgeSet.forall_congr_right, Finset.mem_map_equiv,
+    Equiv.symm_apply_apply, TriEdge.coe_equivHexGraphEdgeSet, TriEdge.mem_dualEdge,
+    forall_exists_index, and_imp]
+  exact forall₂_congr fun _ _ => forall_comm
 
 /-! ### Neighbours and degrees -/
 
