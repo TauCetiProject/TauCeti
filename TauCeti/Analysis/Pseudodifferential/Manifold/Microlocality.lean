@@ -113,17 +113,17 @@ private theorem pseudodifferentialCLM_chartTest (φ ψ : 𝓓(⟨e.target, e.ope
     pseudodifferentialCLM (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ ψ a)
       (chartTest he g) = chartTest he f := by
   refine BundleTest.ext fun p ↦ ?_
-  rw [← contMDiffMapEquiv_apply, contMDiffMapEquiv_pseudodifferentialCLM, ← contMDiffMapEquiv_apply]
+  rw [pseudodifferentialCLM_apply]
   by_cases hp : p ∈ e.source
   · rw [e.chartQuantization_apply_of_mem he φ ψ a _ (v := w) (fun y ↦ ?_) hp,
-      contMDiffMapEquiv_apply, Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hp,
+      Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hp,
       Trivial.symmL_trivialization, hf, ContinuousLinearMap.id_apply]
     rw [hw, contMDiffMapEquiv_apply]
     by_cases hy : y ∈ e.target
     · rw [Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ (e.map_target hy), e.right_inv hy,
         Trivial.symmL_trivialization, ContinuousLinearMap.id_apply]
     · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h)]
-  · rw [e.chartQuantization_apply_of_notMem he φ ψ a _ hp, contMDiffMapEquiv_apply,
+  · rw [e.chartQuantization_apply_of_notMem he φ ψ a _ hp,
       Trivialization.chartTestCLM_apply_of_notMem _ _ _ _ _ hp]
 
 /-- In the chart, the components of the transpose `T ∘ Q` of a chart quantization `Q` assemble to
@@ -209,22 +209,13 @@ private theorem isMicrolocallySmoothAt_pseudodifferentialDualCLM_chartQuantizati
     rw [smulLeftDualCLM_apply, pseudodifferentialDualCLM_apply, pseudodifferentialDualCLM_apply]
     congr 1
     refine BundleTest.ext fun p ↦ ?_
-    rw [← contMDiffMapEquiv_apply, contMDiffMapEquiv_pseudodifferentialCLM,
-      ← contMDiffMapEquiv_apply, contMDiffMapEquiv_pseudodifferentialCLM]
-    by_cases hp : p ∈ e.source
-    · rw [e.chartQuantization_apply_of_mem he φ ψ a _
-          (v := e.cutoffPushforwardSchwartz he ψ (contMDiffMapEquiv _ M ℂ u)) (fun y ↦ ?_) hp,
-        e.chartQuantization_apply_of_mem he φ ψ a _
-          (fun y ↦ e.cutoffPushforwardSchwartz_apply he ψ _ y) hp]
-      rw [e.cutoffPushforwardSchwartz_apply he, contMDiffMapEquiv_apply, contMDiffMapEquiv_apply,
-        smulLeftCLM_apply]
-      by_cases hy : y ∈ tsupport ψ
-      · have hyt := ψ.tsupport_subset hy
-        rw [e.cutoffPullback_one_apply_of_mem he _ (e.map_target hyt), e.right_inv hyt,
-          hψ₁.self_of_nhdsSet y hy, one_smul]
-      · simp [image_eq_zero_of_notMem_tsupport hy]
-    · rw [e.chartQuantization_apply_of_notMem he φ ψ a _ hp,
-        e.chartQuantization_apply_of_notMem he φ ψ a _ hp]
+    rw [pseudodifferentialCLM_apply, pseudodifferentialCLM_apply]
+    refine DFunLike.congr_fun (e.chartQuantization_apply_eq_of_eqOn he φ ψ a ?_) p
+    rintro _ ⟨y, hy, rfl⟩
+    have hyt := ψ.tsupport_subset hy
+    rw [contMDiffMapEquiv_apply, contMDiffMapEquiv_apply, smulLeftCLM_apply,
+      e.cutoffPullback_one_apply_of_mem he _ (e.map_target hyt), e.right_inv hyt,
+      hψ₁.self_of_nhdsSet y hy, one_smul]
   rw [← hS, isMicrolocallySmoothAt_def]
   exact isMicrolocallyAt_smulLeftDualCLM_of_notMem_tsupport _
     isInvariantMicrolocalRegularity_isMicrolocallySmoothAt S hxf ξ

@@ -65,7 +65,7 @@ spatial support, and they are the pieces that are patched together on manifolds.
   (`TauCeti.Symbol.hasNearDiagonalKernel_kernelCutoff`), and so has `L ∘ a ∘ K` for constant
   maps `L`, `K` of the fibres (`TauCeti.Symbol.HasNearDiagonalKernel.map`). For compact sets `K`,
   `L` there is such a `χ` equal to `1` on `K - L`
-  (`TauCeti.Symbol.exists_support_subset_ball_and_eq_one`).
+  (`SchwartzMap.exists_support_subset_ball_and_eq_one`).
 * `TauCeti.Symbol.isSmoothing_kernelCutoff_sub`: if `χ = 1` near `0`, then `c - b` is smoothing.
 * `TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq`: a cutoff
   equal to one on the full propagation ball preserves quantization.
@@ -669,27 +669,6 @@ theorem hasNearDiagonalKernel_kernelCutoff {R : ℝ} (hχ : Function.support χ 
     quantizeSchwartzValue_kernelCutoff_eq_zero χ b fun y hy ↦ hu y ?_
   have h := hχ hy
   rwa [Metric.mem_ball, dist_zero_right, ← dist_eq_norm, dist_comm] at h
-
-/-- **Kernel cutoffs for compact sets.** For compact sets `K` and `L` there is a Schwartz function
-`χ₀` supported in a ball about `0` and equal to `1` at all differences `x - y` of points `x ∈ K`
-and `y ∈ L`. The kernel cutoff by `χ₀` then has kernel near the diagonal
-(`TauCeti.Symbol.hasNearDiagonalKernel_kernelCutoff`) and does not change the kernel on `K × L`. -/
-theorem exists_support_subset_ball_and_eq_one {K L : Set (CoordinateSpace n)}
-    (hK : IsCompact K) (hL : IsCompact L) :
-    ∃ (χ₀ : 𝓢(CoordinateSpace n, ℂ)) (R : ℝ), Function.support χ₀ ⊆ Metric.ball 0 R ∧
-      ∀ x ∈ K, ∀ y ∈ L, χ₀ (x - y) = 1 := by
-  obtain ⟨r, hr⟩ := ((hK.prod hL).image continuous_sub).isBounded.subset_closedBall 0
-  let b : ContDiffBump (0 : CoordinateSpace n) :=
-    ⟨max r 0 + 1, max r 0 + 2, by positivity, by linarith⟩
-  have hb : ContDiff ℝ ∞ fun z ↦ (b z : ℂ) := Complex.ofRealCLM.contDiff.comp b.contDiff
-  refine ⟨(b.hasCompactSupport.comp_left Complex.ofReal_zero).toSchwartzMap hb, max r 0 + 2,
-    fun z hz ↦ ?_, fun x hx y hy ↦ ?_⟩
-  · rw [← b.support_eq]
-    simpa using hz
-  · have hxy : x - y ∈ Metric.closedBall (0 : CoordinateSpace n) b.rIn :=
-      Metric.closedBall_subset_closedBall (by simp [b]; linarith [le_max_left r 0])
-        (hr ⟨(x, y), ⟨hx, hy⟩, rfl⟩)
-    simp [b.one_of_mem_closedBall hxy]
 
 end Quantization
 

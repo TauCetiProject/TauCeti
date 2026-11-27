@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Microlocality
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 
 /-!
 # The transpose of a properly supported operator on distributions
@@ -171,7 +172,7 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
   let D' : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) := cutoffCLM φ₁.contDiff hφ₁Ω D
   -- Cut off the kernel of `φ · Op(a)` near the diagonal, without changing it on inputs supported
   -- in the support of `ψ`.
-  obtain ⟨χ₀, R, hχ₀, hχ₀1⟩ := exists_support_subset_ball_and_eq_one
+  obtain ⟨χ₀, R, hχ₀, hχ₀1⟩ := SchwartzMap.exists_support_subset_ball_and_eq_one
     φ.hasCompactSupport.isCompact ψ.hasCompactSupport.isCompact
   have hφc : ContDiff ℝ ∞ fun y ↦ (φ y : ℂ) := ofRealCLM.contDiff.comp φ.contDiff
   have hc := hasNearDiagonalKernel_kernelCutoff χ₀ hχ₀ (smulLeft hφc a)
