@@ -47,8 +47,7 @@ theorem wedgePow_two_div_rpow_eq_two :
     (β.wedgePow 2 v /
         (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow 2 v) ^
         (1 / ((2 : ℕ) : ℝ)) = 2 := by
-  rw [wedgePow_ofComplexModule hβ hE, hev, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-    mul_div_assoc, div_self hv, mul_one, Fin.prod_univ_two]
+  rw [wedgePow_div_eq_prod_relEigenvalues hβ hE v hv, hev, Fin.prod_univ_two]
   rw [show ((![4, 1] : Fin 2 → ℝ) 0 * ![4, 1] 1) = (2 : ℝ) ^ (2 : ℝ) by norm_num,
     ← Real.rpow_mul (by norm_num)]
   norm_num
@@ -58,9 +57,9 @@ theorem wedge_wedgePow_one_wedgePow_one_div_eq :
     wedge (β.wedgePow 1) ((alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow 1)
         (v ∘ Fin.cast (by omega)) /
       (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow 2 v = 5 / 2 := by
-  rw [wedge_wedgePow_wedgePow_ofComplexModule hβ hE (by omega) v, hev, mul_div_assoc,
-    div_self hv, mul_one, MvPolynomial.esymm_one]
-  norm_num [Fin.sum_univ_two, Nat.factorial]
+  rw [wedge_wedgePow_wedgePow_div_eq_normalizedEsymm hβ hE (by omega) v hv, hev,
+    normalizedEsymm_def, MvPolynomial.esymm_one]
+  norm_num [Fin.sum_univ_two]
 
 /-- **The Maclaurin form inequality at `λ[β] = (4, 1)`, `k = 1`, `n = 2`** reads `2 ≤ 5 / 2`. -/
 theorem maclaurin_sides_eq_two_and_five_div_two :
@@ -104,7 +103,7 @@ theorem wedge_wedgePow_kahlerForm_wedgePow_div_rpow_eq_one {k l : ℕ} (hkl : k 
         (1 / (k : ℝ)) = 1 := by
   rw [wedge_wedgePow_wedgePow_div_eq_normalizedEsymm alternatingFormEquiv_kahlerForm_apply_I_smul
       hn hkl v hv, relEigenvalues_alternatingFormEquiv_kahlerForm,
-    normalizedEsymm_one (by rw [Fintype.card_fin]; omega), Real.one_rpow]
+    normalizedEsymm_one_right (by rw [Fintype.card_fin]; omega), Real.one_rpow]
 
 end KahlerForm
 

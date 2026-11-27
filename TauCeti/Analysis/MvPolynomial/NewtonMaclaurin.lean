@@ -97,7 +97,7 @@ theorem normalizedEsymm_card_fin {n : ℕ} (μ : Fin n → ℝ) : normalizedEsym
 
 /-- `S_k(1, …, 1) = 1` for `k ≤ n`, where `n` is the cardinality of `ι`. -/
 @[simp]
-theorem normalizedEsymm_one {k : ℕ} (hk : k ≤ Fintype.card ι) :
+theorem normalizedEsymm_one_right {k : ℕ} (hk : k ≤ Fintype.card ι) :
     normalizedEsymm k (1 : ι → ℝ) = 1 := by
   rw [normalizedEsymm, div_eq_one_iff_eq (by exact_mod_cast (Nat.choose_pos hk).ne')]
   simp [esymm, card_powersetCard]
