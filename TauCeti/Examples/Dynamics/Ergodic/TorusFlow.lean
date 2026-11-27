@@ -20,7 +20,9 @@ For an additive subgroup `Λ` of `ℂ` (a lattice, say) and `θ ∈ ℂ`, the li
 satisfies the eigenfunction equation `f(t +ᵥ x) = exp(2πiat) f(x)` everywhere with eigenvalue
 `a = ⟨μ, θ⟩` (`TorusFlow.mode_vadd`). When `⟨μ, θ⟩ ≠ 0` it is therefore not almost everywhere
 constant for any nonzero measure invariant under the flow (`TorusFlow.not_exists_ae_eq_const_mode`),
-so by the eigenfunction criterion the flow is not weakly mixing for such a measure.
+so by the eigenfunction criterion (`MeasureTheory.Measure.isWeaklyMixing_iff_forall_eigenfunction`,
+which also needs the action to be jointly measurable) the flow is not weakly mixing for an
+invariant probability measure.
 -/
 
 public section
@@ -32,7 +34,7 @@ open scoped Real InnerProductSpace
 
 namespace TauCeti.Examples.LinearTorusFlow
 
-/-- The torus `ℂ / Λ`, carrying the linear flow `z ↦ z + tθ`. -/
+/-- The quotient `ℂ / Λ` (a torus when `Λ` is a lattice), carrying the linear flow `z ↦ z + tθ`. -/
 @[expose] def TorusFlow (Λ : AddSubgroup ℂ) (_θ : ℂ) : Type := ℂ ⧸ Λ
 
 namespace TorusFlow
@@ -46,30 +48,52 @@ instance instMeasurableSpace : MeasurableSpace (TorusFlow Λ θ) :=
   inferInstanceAs (MeasurableSpace (ℂ ⧸ Λ))
 
 /-- The class in `ℂ / Λ` of a complex number. -/
-@[expose] def mk (z : ℂ) : TorusFlow Λ θ := (z : ℂ ⧸ Λ)
+def mk (z : ℂ) : TorusFlow Λ θ := (z : ℂ ⧸ Λ)
 
 theorem mk_surjective : Function.Surjective (mk : ℂ → TorusFlow Λ θ) :=
   QuotientAddGroup.mk_surjective
+
+theorem mk_eq_mk_iff {z w : ℂ} : (mk z : TorusFlow Λ θ) = mk w ↔ -z + w ∈ Λ :=
+  QuotientAddGroup.eq
+
+@[simp] theorem mk_zero : (mk 0 : TorusFlow Λ θ) = 0 := by rfl
+
+@[simp] theorem mk_add (z w : ℂ) : (mk (z + w) : TorusFlow Λ θ) = mk z + mk w := by rfl
+
+@[simp] theorem mk_neg (z : ℂ) : (mk (-z) : TorusFlow Λ θ) = -mk z := by rfl
+
+/-- A function on `ℂ / Λ` is measurable exactly when its composite with `mk` is. -/
+theorem measurable_from_mk {β : Type*} [MeasurableSpace β] {f : TorusFlow Λ θ → β} :
+    Measurable f ↔ Measurable (f ∘ mk) :=
+  measurable_from_quotient
+
+theorem measurable_mk : Measurable (mk : ℂ → TorusFlow Λ θ) :=
+  measurable_from_mk.1 measurable_id
 
 /-- The flow `t ↦ tθ` as an additive map `ℝ → ℂ / Λ`. -/
 def flowHom (Λ : AddSubgroup ℂ) (θ : ℂ) : ℝ →+ ℂ ⧸ Λ :=
   (QuotientAddGroup.mk' Λ).comp ((AddMonoidHom.mulRight θ).comp Complex.ofRealHom.toAddMonoidHom)
 
-/-- The linear flow `z ↦ z + tθ` on `ℂ / Λ`. -/
+@[simp] theorem flowHom_apply (t : ℝ) : flowHom Λ θ t = ((t * θ : ℂ) : ℂ ⧸ Λ) := by rfl
+
+/-- The linear flow `z ↦ z + tθ` on `ℂ / Λ`. The `show` only unfolds the type synonym
+`TorusFlow Λ θ := ℂ ⧸ Λ`, to which `AddAction.compHom` applies. -/
 instance instAddAction : AddAction ℝ (TorusFlow Λ θ) :=
   show AddAction ℝ (ℂ ⧸ Λ) from AddAction.compHom (ℂ ⧸ Λ) (flowHom Λ θ)
 
-theorem vadd_mk (t : ℝ) (z : ℂ) : t +ᵥ (mk z : TorusFlow Λ θ) = mk (z + t * θ) := by
-  change flowHom Λ θ t + ((z : ℂ) : ℂ ⧸ Λ) = ((z + t * θ : ℂ) : ℂ ⧸ Λ)
-  simp [flowHom, add_comm]
+/-- The flow at time `t` is translation by the class of `tθ`; this holds by definition of
+`AddAction.compHom`. -/
+theorem vadd_eq_mk_add (t : ℝ) (x : TorusFlow Λ θ) : t +ᵥ x = mk (t * θ) + x := by rfl
+
+@[simp] theorem vadd_mk (t : ℝ) (z : ℂ) : t +ᵥ (mk z : TorusFlow Λ θ) = mk (z + t * θ) := by
+  rw [vadd_eq_mk_add, ← mk_add, add_comm]
 
 /-- Each time-`t` map of the flow is measurable. -/
 instance instMeasurableConstVAdd : MeasurableConstVAdd ℝ (TorusFlow Λ θ) where
   measurable_const_vadd t := by
-    refine measurable_from_quotient.2 ?_
-    change Measurable fun z : ℂ => t +ᵥ (mk z : TorusFlow Λ θ)
-    simp_rw [vadd_mk]
-    exact measurable_quotient_mk''.comp (measurable_add_const _)
+    refine measurable_from_mk.2 ?_
+    simp only [Function.comp_def, vadd_mk]
+    exact measurable_mk.comp (measurable_add_const _)
 
 /-- `exp(2πi⟨μ, z⟩)` only depends on `z` modulo `Λ` when `⟨μ, λ⟩ ∈ ℤ` for every `λ ∈ Λ`. -/
 theorem exp_inner_eq_of_sub_mem {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n) {z w : ℂ}
@@ -78,8 +102,7 @@ theorem exp_inner_eq_of_sub_mem {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪
   obtain ⟨n, hn⟩ := hμ _ h
   have hw : ⟪μ, w⟫_ℝ = ⟪μ, z⟫_ℝ + n := by
     rw [← hn, ← inner_add_right, add_neg_cancel_left]
-  rw [hw, ofReal_add, mul_add, add_mul, exp_add, ofReal_intCast,
-    show 2 * π * (n : ℂ) * I = n * (2 * π * I) by ring, exp_int_mul_two_pi_mul_I, mul_one]
+  exact exp_eq_exp_iff_exists_int.2 ⟨-n, by rw [hw]; push_cast; ring⟩
 
 /-- The mode `f(z) = exp(2πi⟨μ, z⟩)` on `ℂ / Λ`, for `μ` in the dual of `Λ`. -/
 def mode {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n) : TorusFlow Λ θ → ℂ :=
@@ -88,18 +111,18 @@ def mode {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n) : Tor
 
 variable {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n)
 
-theorem mode_mk (z : ℂ) : mode (θ := θ) hμ (mk z) = exp (2 * π * ⟪μ, z⟫_ℝ * I) :=
-  by unfold mode mk; rfl
+@[simp] theorem mode_mk (z : ℂ) : mode (θ := θ) hμ (mk z) = exp (2 * π * ⟪μ, z⟫_ℝ * I) := by
+  rfl
 
 /-- The mode has modulus `1`. -/
-theorem norm_mode (x : TorusFlow Λ θ) : ‖mode hμ x‖ = 1 := by
+@[simp] theorem norm_mode (x : TorusFlow Λ θ) : ‖mode hμ x‖ = 1 := by
   obtain ⟨z, rfl⟩ := mk_surjective x
   rw [mode_mk, show 2 * π * (⟪μ, z⟫_ℝ : ℂ) * I = ((2 * π * ⟪μ, z⟫_ℝ : ℝ) : ℂ) * I by
     push_cast; ring, norm_exp_ofReal_mul_I]
 
 theorem measurable_mode : Measurable (mode (θ := θ) hμ) :=
-  measurable_from_quotient.2 <| by
-    change Measurable fun z : ℂ => exp (2 * π * ⟪μ, z⟫_ℝ * I)
+  measurable_from_mk.2 <| by
+    simp only [Function.comp_def, mode_mk]
     fun_prop
 
 /-- **The mode is an eigenfunction** of the linear flow, with eigenvalue `⟨μ, θ⟩`:
