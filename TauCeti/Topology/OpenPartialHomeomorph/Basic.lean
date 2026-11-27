@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
+public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Topology.PartialHomeomorph.Basic
 
 /-!
@@ -45,6 +46,9 @@ or target are also sent to locally closed subsets of the ambient space.
   source, as a continuous map.
 * `OpenPartialHomeomorph.isOpenEmbedding_domRestrict`: its restriction to an open subset of the
   source is an open embedding.
+* `OpenPartialHomeomorph.exists_isOpenEmbedding_range_eq`: its inverse, on the image of an open
+  subset `U` of the source, is an open embedding of an open subset of the target space with range
+  `U`.
 * `Topology.IsOpenEmbedding.of_continuousOn_inverse`: a continuous map with a continuous inverse
   on an open set containing its range is an open embedding, being an open partial homeomorphism
   with source the whole space.
@@ -123,6 +127,16 @@ theorem isOpenEmbedding_domRestrict {U : Set X} (hU : IsOpen U) (hUs : U ⊆ e.s
 theorem sourceRestrict_preimage {a : X} (ha : a ∈ e.source) :
     e.sourceRestrict ⁻¹' {e a} ⊆ ContinuousMap.subtypeVal e.source ⁻¹' {a} :=
   fun x hx ↦ e.injOn x.property ha hx
+
+/-- The inverse of an open partial homeomorphism, on the image of an open subset `U` of its source,
+is an open embedding of an open subset of the target space with range `U`. -/
+theorem exists_isOpenEmbedding_range_eq {U : Set X} (hU : IsOpen U) (hUs : U ⊆ e.source) :
+    ∃ (Ω : TopologicalSpace.Opens Y) (ι : Ω → X), Topology.IsOpenEmbedding ι ∧
+      Set.range ι = U := by
+  let h := e.homeomorphOfImageSubsetSource hUs rfl
+  refine ⟨⟨e '' U, e.isOpen_image_of_subset_source hU hUs⟩, Subtype.val ∘ h.symm,
+    hU.isOpenEmbedding_subtypeVal.comp h.symm.isOpenEmbedding, ?_⟩
+  rw [Set.range_comp, h.symm.surjective.range_eq, Set.image_univ, Subtype.range_coe]
 
 end OpenPartialHomeomorph
 
