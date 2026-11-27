@@ -44,7 +44,11 @@ coefficients, `a` is close to its value at the point on a small half-ball, and t
 The estimate also holds near a flat portion `∂Ω ∩ B(y₀, 2R)` of the boundary of any open `Ω`,
 for local solutions vanishing there and coefficients close to an elliptic matrix on `B(y₀, R)`
 (`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le`). This is the step
-from frozen coefficients at a boundary point to the estimate on domains flattened by charts.
+from frozen coefficients at a boundary point to the estimate on domains flattened by charts. Its
+two steps are public: the extension of a local solution by zero across a boundary portion
+(`TauCeti.PDE.exists_w1p_ball_forall_energyFormH1_eq`), and the estimate on a half-ball for the
+extended function (`TauCeti.PDE.exists_eLpNorm_gradient_ball_inter_le`), which a flattening
+change of variables transports to curved boundary portions.
 
 ## The argument
 
@@ -806,10 +810,25 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
         push_cast
         ring
 
-/-- The `W^{1,p}` estimate on a half-ball for coefficients close to an elliptic matrix, not
-necessarily symmetric: the constant antisymmetric part `K` of the matrix does not change the energy
-form against `H¹₀(B(y₀, R) ∩ H)`, so subtracting it reduces the estimate to the symmetric case. -/
-private theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ∞)
+/-- **The `W^{1,p}` estimate on a half-ball.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There are
+constants `C`, `δ > 0` and `θ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following
+property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `y₀` lie on its boundary hyperplane, and let
+`A` be a constant matrix, uniformly elliptic with constants `λ, Λ` and not necessarily symmetric.
+Let `a` be measurable on `B(y₀, R) ∩ H` with bilinear form within `δ` of that of `A` there. Let
+`w ∈ H¹(B(y₀, R))` vanish off `H` and solve `-∂ᵢ(aⁱʲ ∂ⱼw) = -div G` weakly in `B(y₀, R) ∩ H`,
+tested against `H¹₀(B(y₀, R) ∩ H)`. If `w`, `∇w` and `G` lie in `Lᵖ(B(y₀, R) ∩ H)`, then
+
+`‖∇w‖_{Lᵖ(B(y₀, θR) ∩ H)} ≤`
+`  C (‖G‖_{Lᵖ(B(y₀, R) ∩ H)} + |B(y₀, R)|^(1/p - 1/2) ‖∇w‖_{L²(B(y₀, R) ∩ H)})`.
+
+This is the half-ball form of the local estimate
+`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le`, for functions
+already extended by zero across the boundary, as
+`TauCeti.PDE.exists_w1p_ball_forall_energyFormH1_eq` provides; it is the form a change of
+variables flattening a curved boundary portion transports. The constant antisymmetric part of `A`
+does not change the energy form against `H¹₀(B(y₀, R) ∩ H)`, so subtracting it reduces the
+estimate to the symmetric case. -/
+theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ∞)
     (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧
       ∀ {H : Opens E} {ν y₀ : E} {c₀ R : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -852,13 +871,15 @@ private theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 <
     exact (ha y hy hyH).trans (min_le_left _ _)
   · rw [energyFormH1_add_const_eq_of_transpose_eq_neg (b := 0) (c := 0) hcoeff hKt, hweq v]
 
-/-- **Extension across a flat boundary portion.** Let `Ω ∩ B(y₀, 2R) = H ∩ B(y₀, 2R)` and let
-`u ∈ H¹(Ω)` vanish on the flat boundary portion `∂Ω ∩ B(y₀, 2R)`, in the sense that `χ u ∈ H¹₀(Ω)`
-for every smooth `χ` compactly supported in `B(y₀, 2R)`. Then there is `w ∈ H¹(B(y₀, R))` vanishing
-off `H` and agreeing with `u` on `B(y₀, R) ∩ H`. If `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in
-`Ω`, tested against test functions, with `a` bounded and `G ∈ L²` on `B(y₀, R) ∩ H`, then `w` solves
-the same equation in `B(y₀, R) ∩ H`, tested against `H¹₀(B(y₀, R) ∩ H)`. -/
-private theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : E} {R Lam : ℝ}
+/-- **Extension across a boundary portion.** Let `H` be open, let `Ω ∩ B(y₀, 2R) = H ∩ B(y₀, 2R)`
+and let `u ∈ H¹(Ω)` vanish on the boundary portion `∂Ω ∩ B(y₀, 2R)`, in the sense that
+`χ u ∈ H¹₀(Ω)` for every smooth `χ` compactly supported in `B(y₀, 2R)`. Then there is
+`w ∈ H¹(B(y₀, R))` vanishing off `H` and agreeing with `u` on `B(y₀, R) ∩ H`. If `u` solves
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, tested against test functions, with `a` bounded and `G ∈ L²`
+on `B(y₀, R) ∩ H`, then `w` solves the same equation in `B(y₀, R) ∩ H`, tested against
+`H¹₀(B(y₀, R) ∩ H)`. For a half-space `H` the boundary portion is flat; for the region above a
+graph it is curved. -/
+theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : E} {R Lam : ℝ}
     (hR : 0 < R) (hΩ : (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R))
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hLam : 0 ≤ Lam)
     (ham : AEStronglyMeasurable a (volume.restrict (ball y₀ R ∩ H)))
