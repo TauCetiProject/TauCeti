@@ -131,6 +131,25 @@ theorem sub_mem_descendingTuples (r : ℕ) : (fun i : Fin r ↦ r - (i : ℕ)) �
   convert ite_mem_descendingTuples 0 r using 2 with i
   split_ifs with hi <;> simp [hi]
 
+/-- A strictly decreasing tuple of positive integers with first entry `x` and tail `t`:
+`(x, t₀, …, t_{r-1})` is decreasing exactly when `t` is and every entry of `t` is below `x`. -/
+theorem cons_mem_descendingTuples {r x : ℕ} {t : Fin r → ℕ} :
+    (Fin.cons x t : Fin (r + 1) → ℕ) ∈ descendingTuples (r + 1) ↔
+      0 < x ∧ (∀ i, t i < x) ∧ t ∈ descendingTuples r := by
+  simp only [mem_descendingTuples, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
+  constructor
+  · rintro ⟨⟨hx, ht⟩, h⟩
+    refine ⟨hx, fun i ↦ by simpa using h (Fin.succ_pos i), ht, fun i j hij ↦ ?_⟩
+    simpa using h (Fin.succ_lt_succ_iff.mpr hij)
+  · rintro ⟨hx, hlt, ht, h⟩
+    refine ⟨⟨hx, ht⟩, fun i j hij ↦ ?_⟩
+    cases j using Fin.cases with
+    | zero => exact absurd hij (Fin.not_lt_zero i)
+    | succ j =>
+      cases i using Fin.cases with
+      | zero => simpa using hlt j
+      | succ i => simpa using h (Fin.succ_lt_succ_iff.mp hij)
+
 /-- The term `∏ i, n_i ^ (-k_i)` of the multiple zeta series of the index `k` at the tuple `n`. -/
 def term (k : List ℕ) (n : Fin k.length → ℕ) : ℝ := ∏ i, ((n i : ℝ) ^ k[i])⁻¹
 
