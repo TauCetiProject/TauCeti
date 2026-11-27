@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -30,6 +31,8 @@ continuous representations.
   strongly continuous.
 * `ContRepresentation.continuous_trivial_prod` and `ContRepresentation.continuous_trivial`: the
   trivial representation acts jointly continuously, and is continuous into the operators.
+* `ContRepresentation.continuous_prod_of_continuous`: a representation that is continuous in the
+  operator norm acts jointly continuously.
 * `ContRepresentation.exists_norm_le_of_isCompact`: the operators of a strongly continuous
   representation on a Banach space are uniformly bounded on compact sets.
 * `ContRepresentation.continuous_prod_of_continuous_apply`: conversely, a strongly continuous
@@ -88,6 +91,19 @@ theorem continuous_trivial : Continuous (trivial 𝕜 G V) :=
   (continuous_const (y := (1 : V →L[𝕜] V))).congr fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl
 
 end Trivial
+
+section OperatorNorm
+
+variable {𝕜 G V : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [TopologicalSpace G]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] {π : ContRepresentation 𝕜 G V}
+
+/-- A representation that is continuous in the operator norm has a jointly continuous action
+`(g, v) ↦ π g v`. -/
+theorem continuous_prod_of_continuous (hπ : Continuous π) :
+    Continuous fun p : G × V ↦ π p.1 p.2 :=
+  hπ.fst'.clm_apply continuous_snd
+
+end OperatorNorm
 
 section LocalBound
 

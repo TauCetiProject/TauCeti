@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Compact.LocallyConvex.IsotypicProjector
+public import TauCeti.RepresentationTheory.Compact.LocallyConvex.IsotypicProjector.Basic
 import TauCeti.RepresentationTheory.Compact.Invariants
 
 /-!

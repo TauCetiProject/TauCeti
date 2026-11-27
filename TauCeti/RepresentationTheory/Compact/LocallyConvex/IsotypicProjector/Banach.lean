@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Compact.LocallyConvex.IsotypicProjector
-public import TauCeti.RepresentationTheory.Compact.LocallyConvex.IntegratedBanach
+public import TauCeti.RepresentationTheory.Compact.LocallyConvex.IsotypicProjector.Basic
+public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.Banach
 
 /-!
 # Isotypic projectors on Banach representations of compact groups

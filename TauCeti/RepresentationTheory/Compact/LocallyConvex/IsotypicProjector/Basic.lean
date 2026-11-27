@@ -7,10 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.Character.Isotypic.Basic
 public import TauCeti.RepresentationTheory.Compact.LocallyConvex.GFiniteDensity
-public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated
+public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.Basic
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RepresentationTheory.Compact.Character.Isotypic.Skeleton
+import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.Banach
 import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 
@@ -121,12 +122,9 @@ theorem locallyConvexIsotypicProjector_apply_eq_apply_isotypicProjector {V : Typ
     (x : V) :
     locallyConvexIsotypicProjector π hπ σ hσ (T x) = T (isotypicProjector ρ hρ σ hσ x) := by
   have : CompleteSpace V := FiniteDimensional.completeSpace k V
-  have hρ' : Continuous fun p : G × V ↦ ρ p.1 p.2 :=
-    isBoundedBilinearMap_apply.continuous.comp (hρ.prodMap continuous_id)
+  have hρ' := continuous_prod_of_continuous hρ
   rw [locallyConvexIsotypicProjector_apply, ← apply_locallyConvexIntegratedOperator_apply π hπ ρ hρ'
-    T hT, isotypicProjector_apply, locallyConvexIntegratedOperator_apply,
-    ContinuousMap.compactIntegral_eq_integral]
-  simp only [ContinuousMap.coe_mk]
+    T hT, isotypicProjector_apply, locallyConvexIntegratedOperator_apply_eq_integral]
 
 /-- A composite `e_σ ∘ e_τ` is determined by the finite-dimensional projectors: it equals a
 self-intertwiner `A` once `A (T x) = T (e^ρ_σ (e^ρ_τ x))` for every intertwiner `T` from a model

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Compact.Integrated
-public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated
+public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.Basic
 
 /-!
 # The integrated operator of a Banach representation
