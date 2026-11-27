@@ -62,7 +62,12 @@ When `∂ ∘ ∂ = 0`, the boundary is the differential of the **Morse complex 
 grading `C^{-n} = C_n` of differential graded modules, with the families supported on the critical
 points of Morse index `n` in degree `-n` (`TauCeti.twistedMorseGrading`), the boundary having
 degree one there (`TauCeti.IsAdaptedPseudoGradient.isHomogeneous_twistedMorseBoundary`), so that it
-compares directly with the DG Morse complex.
+compares directly with the DG Morse complex. Under the Morse–Smale condition it is functorial in
+the local system: a morphism `η : L ⟶ K`, applied to the coefficient at every critical point, is a
+cochain map (`IsMorseSmale.twistedMorseComplexMap`), compatibly with identities and composition, so
+isomorphic local systems give isomorphic Morse complexes (`IsMorseSmale.twistedMorseComplexIso`),
+and `∂ ∘ ∂ = 0` passes along isomorphisms
+(`IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_iso`).
 
 ## Main definitions
 
@@ -75,6 +80,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseBoundary`: the Morse boundary with coefficients in `L`.
 * `twistedMorseComplex`: the Morse complex with coefficients in `L`, when the boundary squares to
   zero.
+* `IsMorseSmale.twistedMorseComplexMap`, `IsMorseSmale.twistedMorseComplexIso`: the map and the
+  isomorphism of Morse complexes induced by a morphism and an isomorphism of local systems.
 
 In the namespace `TauCeti`:
 
@@ -511,6 +518,128 @@ theorem twistedMorseComplexXEquiv_d_of_add_one_eq {n n' : ℤ} (hn : n + 1 = n')
       hX.twistedMorseBoundary 𝔬 L hf (twistedMorseComplexXEquiv hf hsq n c) := by
   unfold twistedMorseComplexXEquiv twistedMorseComplex
   exact gradedCochainComplexXEquiv_d_of_add_one_eq hn c
+
+/-- Two cochain maps into the Morse complex with coefficients in `L` agree when they agree on the
+underlying families. -/
+theorem twistedMorseComplex_hom_ext {C : CochainComplex (ModuleCat.{max v w} R) ℤ}
+    {φ ψ : C ⟶ hX.twistedMorseComplex 𝔬 L hf hsq}
+    (hφψ : ∀ n (c : C.X n),
+      (twistedMorseComplexXEquiv hf hsq n ((φ.f n).hom c) :
+          (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) =
+        twistedMorseComplexXEquiv hf hsq n ((ψ.f n).hom c)) :
+    φ = ψ := by
+  ext n c
+  exact (twistedMorseComplexXEquiv hf hsq n).injective (Subtype.ext (hφψ n c))
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- A morphism of local systems, applied at every critical point, preserves the Morse-index
+grading. -/
+private theorem isHomogeneous_piMap_app {K : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
+    (η : L ⟶ K) :
+    LinearMap.IsHomogeneous
+      (LinearMap.piMap fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        (η.app (FundamentalGroupoid.mk (p : M))).hom)
+      (twistedMorseGrading f L) (twistedMorseGrading f K) 0 := by
+  refine LinearMap.isHomogeneous_def.2 fun n c hc ↦ ?_
+  rw [add_zero, mem_twistedMorseGrading_iff] at *
+  intro p hp
+  simp [hc p hp]
+
+namespace IsMorseSmale
+
+variable (h : hX.IsMorseSmale) {K K' : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
+
+include h hsq in
+/-- **`∂² = 0` is invariant under isomorphisms of local systems**: if the Morse boundary with
+coefficients in `L` squares to zero, so does the Morse boundary with coefficients in any local
+system isomorphic to `L`. -/
+theorem twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_iso (e : L ≅ K) :
+    hX.twistedMorseBoundary 𝔬 K hf ∘ₗ hX.twistedMorseBoundary 𝔬 K hf = 0 := by
+  refine LinearMap.ext fun c ↦ funext fun q ↦ ?_
+  -- Write `c` as the image of the family `e⁻¹ ∘ c` of `L` and move `e` through both boundaries.
+  have hc : c = fun p : criticalPoints 𝓘(ℝ, E) f ↦
+      e.hom.app (FundamentalGroupoid.mk (p : M))
+        (e.inv.app (FundamentalGroupoid.mk (p : M)) (c p)) :=
+    funext fun p : criticalPoints 𝓘(ℝ, E) f ↦
+      (e.inv_hom_id_app_apply (FundamentalGroupoid.mk (p : M)) (c p)).symm
+  rw [hc, LinearMap.comp_apply, ← funext (h.twistedMorseBoundary_naturality hf e.hom _),
+    ← h.twistedMorseBoundary_naturality hf e.hom, ← LinearMap.comp_apply, hsq,
+    LinearMap.zero_apply, Pi.zero_apply, map_zero, LinearMap.zero_apply, Pi.zero_apply]
+
+variable (hsqK : hX.twistedMorseBoundary 𝔬 K hf ∘ₗ hX.twistedMorseBoundary 𝔬 K hf = 0)
+  (hsqK' : hX.twistedMorseBoundary 𝔬 K' hf ∘ₗ hX.twistedMorseBoundary 𝔬 K' hf = 0)
+
+/-- **The map of Morse complexes induced by a morphism of local systems.** Under the Morse–Smale
+condition, a morphism `η : L ⟶ K` of local systems, applied to the coefficient at every critical
+point, commutes with the twisted boundaries
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_naturality`) and so is a
+cochain map from the Morse complex with coefficients in `L` to the Morse complex with coefficients
+in `K`. -/
+noncomputable def twistedMorseComplexMap (η : L ⟶ K) :
+    hX.twistedMorseComplex 𝔬 L hf hsq ⟶ hX.twistedMorseComplex 𝔬 K hf hsqK :=
+  gradedCochainComplexHom
+    (LinearMap.piMap fun p : criticalPoints 𝓘(ℝ, E) f ↦
+      (η.app (FundamentalGroupoid.mk (p : M))).hom)
+    (isHomogeneous_piMap_app η) fun _ c ↦
+      funext fun q ↦ (h.twistedMorseBoundary_naturality hf η c q).symm
+
+/-- On the underlying families, the map of Morse complexes induced by `η` applies `η` to the
+coefficient at every critical point. -/
+@[simp]
+theorem twistedMorseComplexXEquiv_twistedMorseComplexMap_f_apply (η : L ⟶ K) (n : ℤ)
+    (c : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
+    (twistedMorseComplexXEquiv hf hsqK n
+        (((h.twistedMorseComplexMap hf hsq hsqK η).f n).hom c) :
+          (q : criticalPoints 𝓘(ℝ, E) f) → K.obj (FundamentalGroupoid.mk (q : M))) p =
+      η.app (FundamentalGroupoid.mk (p : M))
+        ((twistedMorseComplexXEquiv hf hsq n c :
+          (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p) := by
+  unfold twistedMorseComplexXEquiv twistedMorseComplexMap twistedMorseComplex
+  exact congrFun (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ n c) p
+
+/-- The map of Morse complexes induced by the identity of a local system is the identity. -/
+@[simp]
+theorem twistedMorseComplexMap_id : h.twistedMorseComplexMap hf hsq hsq (𝟙 L) = 𝟙 _ :=
+  twistedMorseComplex_hom_ext hf hsq fun n c ↦ funext fun p ↦ by
+    rw [twistedMorseComplexXEquiv_twistedMorseComplexMap_f_apply]
+    simp
+
+/-- The maps of Morse complexes induced by morphisms of local systems compose. -/
+@[reassoc]
+theorem twistedMorseComplexMap_comp (η : L ⟶ K) (η' : K ⟶ K') :
+    h.twistedMorseComplexMap hf hsq hsqK' (η ≫ η') =
+      h.twistedMorseComplexMap hf hsq hsqK η ≫ h.twistedMorseComplexMap hf hsqK hsqK' η' :=
+  twistedMorseComplex_hom_ext hf hsqK' fun n c ↦ funext fun p ↦ by
+    rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+      twistedMorseComplexXEquiv_twistedMorseComplexMap_f_apply,
+      twistedMorseComplexXEquiv_twistedMorseComplexMap_f_apply,
+      twistedMorseComplexXEquiv_twistedMorseComplexMap_f_apply]
+    simp
+
+/-- **Isomorphic local systems give isomorphic Morse complexes.** Under the Morse–Smale condition,
+an isomorphism `e : L ≅ K` of local systems, applied to the coefficient at every critical point,
+is an isomorphism of the Morse complexes with coefficients in `L` and in `K`. -/
+noncomputable def twistedMorseComplexIso (e : L ≅ K) :
+    hX.twistedMorseComplex 𝔬 L hf hsq ≅ hX.twistedMorseComplex 𝔬 K hf hsqK where
+  hom := h.twistedMorseComplexMap hf hsq hsqK e.hom
+  inv := h.twistedMorseComplexMap hf hsqK hsq e.inv
+  hom_inv_id := by rw [← twistedMorseComplexMap_comp, e.hom_inv_id, twistedMorseComplexMap_id]
+  inv_hom_id := by rw [← twistedMorseComplexMap_comp, e.inv_hom_id, twistedMorseComplexMap_id]
+
+/-- The isomorphism of Morse complexes induced by `e : L ≅ K` is the map induced by `e.hom`. -/
+@[simp]
+theorem twistedMorseComplexIso_hom (e : L ≅ K) :
+    (h.twistedMorseComplexIso hf hsq hsqK e).hom = h.twistedMorseComplexMap hf hsq hsqK e.hom :=
+  (rfl)
+
+/-- The inverse of the isomorphism of Morse complexes induced by `e : L ≅ K` is the map induced by
+`e.inv`. -/
+@[simp]
+theorem twistedMorseComplexIso_inv (e : L ≅ K) :
+    (h.twistedMorseComplexIso hf hsq hsqK e).inv = h.twistedMorseComplexMap hf hsqK hsq e.inv :=
+  (rfl)
+
+end IsMorseSmale
 
 end Complex
 
