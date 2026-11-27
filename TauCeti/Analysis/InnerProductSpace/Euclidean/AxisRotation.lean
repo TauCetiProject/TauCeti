@@ -268,7 +268,7 @@ theorem axisPlaneInclusion_eq_of_apply_zero {v : ℝ³} (hv : v 0 = 0) :
   fin_cases i <;> simp [hv]
 
 /-- `axisPlaneInclusion` is injective. -/
-theorem injective_axisPlaneInclusion : Function.Injective axisPlaneInclusion :=
+theorem axisPlaneInclusion_injective : Function.Injective axisPlaneInclusion :=
   fun w w' h ↦ Complex.ext
     (by simpa using congrArg (fun v : ℝ³ ↦ v 1) h) (by simpa using congrArg (fun v : ℝ³ ↦ v 2) h)
 

@@ -270,7 +270,7 @@ theorem descendLinearMap_mk {b : B} [Module S (AssociatedBundle G P F b)]
     PrincipalBundle.smul_division]
 
 /-- The induced linear map is injective when every map of the family is. -/
-theorem injective_descendLinearMap {b : B} [Module S (AssociatedBundle G P F b)]
+theorem descendLinearMap_injective {b : B} [Module S (AssociatedBundle G P F b)]
     [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] {φ : P b → F →ₗ[S] M}
     (hφ : ∀ p, Function.Injective (φ p)) : Function.Injective (descendLinearMap 𝕜 G P φ) :=
   (hφ _).comp (mkContinuousLinearEquiv 𝕜 G (F := F) _).symm.injective

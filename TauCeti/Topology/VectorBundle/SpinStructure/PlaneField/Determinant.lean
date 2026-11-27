@@ -187,8 +187,8 @@ theorem frame_smul_axisPlaneInclusion {x : X} (p : (planeFieldFrameLift s o hR h
 /-- **An adapted frame reads orthogonality to `R x` as orthogonality to `e₀`**: since the frame
 is an isometry sending `e₀` to `R x`, a vector `v` is orthogonal to `R x` exactly when `p⁻¹ v` is
 orthogonal to `e₀`. -/
-theorem frame_symm_mem_orthogonal_iff {x : X} (p : (planeFieldFrameLift s o hR hR₁ hF).P x)
-    (v : E x) :
+theorem planeFieldFrameLift_frame_symm_mem_orthogonal_iff {x : X}
+    (p : (planeFieldFrameLift s o hR hR₁ hF).P x) (v : E x) :
     p.val.frame.symm v ∈ (ℝ ∙ EuclideanSpace.single (0 : Fin 3) (1 : ℝ))ᗮ ↔ v ∈ (ℝ ∙ R x)ᗮ := by
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
     Submodule.mem_orthogonal_singleton_iff_inner_right,
@@ -201,7 +201,8 @@ orthogonal to `R x` is such an image. -/
 theorem mem_orthogonal_iff_exists_frame_axisPlaneInclusion {x : X}
     (p : (planeFieldFrameLift s o hR hR₁ hF).P x) (v : E x) :
     v ∈ (ℝ ∙ R x)ᗮ ↔ ∃ w, p.val.frame (axisPlaneInclusion w) = v := by
-  rw [← frame_symm_mem_orthogonal_iff p, ← range_axisPlaneInclusion, LinearMap.mem_range]
+  rw [← planeFieldFrameLift_frame_symm_mem_orthogonal_iff p, ← range_axisPlaneInclusion,
+    LinearMap.mem_range]
   exact exists_congr fun w ↦ p.val.frame.eq_symm_apply
 
 variable (s o hR hR₁ hF) in
@@ -226,10 +227,10 @@ private theorem planeFieldDetLinearMap_mk {x : X} (p : (planeFieldFrameLift s o 
   rw [toComplex_smul_axisSpinCLiftContinuousMonoidHom, frame_smul_axisPlaneInclusion]
 
 /-- The comparison is injective: frames and `axisPlaneInclusion` are injective. -/
-private theorem injective_planeFieldDetLinearMap (x : X) :
+private theorem planeFieldDetLinearMap_injective (x : X) :
     Function.Injective (planeFieldDetLinearMap s o hR hR₁ hF x) :=
-  AssociatedBundle.injective_descendLinearMap fun p ↦ p.val.frame.injective.comp
-    (injective_axisPlaneInclusion.comp SpinCStructure.LiftDeterminantModel.toComplex.injective)
+  AssociatedBundle.descendLinearMap_injective fun p ↦ p.val.frame.injective.comp
+    (axisPlaneInclusion_injective.comp SpinCStructure.LiftDeterminantModel.toComplex.injective)
 
 /-- The image of the comparison is the plane `(ℝ R x)^⊥`. -/
 private theorem range_planeFieldDetLinearMap (x : X) :
@@ -254,7 +255,7 @@ def planeFieldDetEquiv (x : X) :
     AssociatedBundle axisRotationGroup (planeFieldFrameLift s o hR hR₁ hF).P
         (SpinCStructure.LiftDeterminantModel axisSpinCLiftContinuousMonoidHom) x ≃ₗ[ℝ]
       (ℝ ∙ R x)ᗮ :=
-  (LinearEquiv.ofInjective _ (injective_planeFieldDetLinearMap x)).trans
+  (LinearEquiv.ofInjective _ (planeFieldDetLinearMap_injective x)).trans
     (LinearEquiv.ofEq _ _ (range_planeFieldDetLinearMap x))
 
 /-- **The plane-field comparison** sends `[p, w]` to `p (Re w e₁ + Im w e₂)`; in particular it
