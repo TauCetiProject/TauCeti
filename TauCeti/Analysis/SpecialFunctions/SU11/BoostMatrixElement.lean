@@ -10,8 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The matrix elements `𝔓^τ_{mn}(cosh t)` of the boosts of `SU(1,1)`
@@ -128,8 +128,8 @@ theorem boostFactor_zero_left (θ : ℝ) : boostFactor 0 θ = 1 := by
 
 @[simp]
 theorem conj_boostFactor (t θ : ℝ) : conj (boostFactor t θ) = boostFactor t (-θ) := by
-  simp only [boostFactor_def, map_add, map_mul, conj_ofReal, ← exp_conj, conj_I, ofReal_neg]
-  ring_nf
+  simp only [boostFactor_def, map_add, map_mul, conj_ofReal, ← exp_conj, conj_I, ofReal_neg,
+    mul_neg, neg_mul]
 
 /-- The base `A_t` is `2π`-periodic in the angle. -/
 theorem periodic_boostFactor (t : ℝ) : Function.Periodic (boostFactor t) (2 * π) := fun θ => by
@@ -210,14 +210,6 @@ private theorem integral_integrand_comp_add_pi (τ : ℂ) (n : ℝ) (k : ℤ) (t
   rw [integral_comp_add_right, zero_add, add_comm (2 * π),
     (periodic_integrand τ n k t).intervalIntegral_add_eq π 0, zero_add]
 
-/-- The substitution `θ ↦ -θ` on a period of the integrand. -/
-private theorem integral_integrand_comp_neg (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
-    ∫ θ in (0 : ℝ)..2 * π, integrand τ n k t (-θ) =
-      ∫ θ in (0 : ℝ)..2 * π, integrand τ n k t θ := by
-  have h := (periodic_integrand τ n k t).intervalIntegral_add_eq (-(2 * π)) 0
-  rw [neg_add_cancel, zero_add] at h
-  rw [integral_comp_neg, neg_zero, h]
-
 /-- **Value at the identity.** `𝔓^τ_{n+k,n}(1) = δ_{k0}`. -/
 theorem boostMatrixElement_zero (τ : ℂ) (n : ℝ) (k : ℤ) :
     boostMatrixElement τ (n + k) n 0 = if k = 0 then 1 else 0 := by
@@ -242,7 +234,7 @@ theorem fourierCoeffOn_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) (k : ℤ) :
         (fun θ => boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)) k =
       boostMatrixElement τ (n + k) n t := by
   rw [fourierCoeffOn_eq_integral, boostMatrixElement_eq_integrand,
-    ← integral_integrand_comp_neg τ n k t, sub_zero, real_smul, one_div,
+    ← (periodic_integrand τ n k t).intervalIntegral_comp_neg, sub_zero, real_smul, one_div,
     ofReal_inv]
   congr 1
   refine integral_congr fun θ _ => ?_
@@ -273,24 +265,25 @@ theorem boostMatrixElement_neg_neg (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     boostMatrixElement τ (-(n + k)) (-n) t = boostMatrixElement τ (n + k) n t := by
   have h : -(n + k) = -n + (-k : ℤ) := by push_cast; ring
   rw [h, boostMatrixElement_eq_integrand, boostMatrixElement_eq_integrand,
-    ← integral_integrand_comp_neg τ n k t]
+    ← (periodic_integrand τ n k t).intervalIntegral_comp_neg]
   congr 1
   refine integral_congr fun θ _ => ?_
   simp only [integrand, neg_neg, ofReal_neg, Int.cast_neg]
-  rw [show τ + -(n : ℂ) = τ - n by ring, show τ - -(n : ℂ) = τ + n by ring]
-  ring_nf
+  rw [show τ + -(n : ℂ) = τ - n by ring, show τ - -(n : ℂ) = τ + n by ring,
+    show -(k : ℂ) * θ * I = k * -θ * I by ring]
+  ring
 
 /-- **Conjugation.** `conj 𝔓^τ_{mn} = 𝔓^{conj τ}_{mn}` for `m = n + k`, `k ∈ ℤ`. -/
 theorem conj_boostMatrixElement (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     conj (boostMatrixElement τ (n + k) n t) = boostMatrixElement (conj τ) (n + k) n t := by
   rw [boostMatrixElement_eq_integrand, boostMatrixElement_eq_integrand, map_mul, map_inv₀,
     conj_ofReal, ← intervalIntegral_conj,
-    ← integral_integrand_comp_neg (conj τ) n k t]
+    ← (periodic_integrand (conj τ) n k t).intervalIntegral_comp_neg]
   congr 1
   refine integral_congr fun θ _ => ?_
   simp only [integrand, map_mul, conj_boostFactor_cpow, map_add, map_sub, conj_ofReal, neg_neg,
     ← exp_conj, map_intCast, conj_I, ofReal_neg]
-  ring_nf
+  rw [show (k : ℂ) * θ * -I = k * -θ * I by ring]
 
 /-- **Laplace's integral.** `𝔓^τ_{00}(cosh t) = π⁻¹ ∫₀^π (cosh t + sinh t cos φ)^τ dφ`, the
 classical integral representation of the Legendre function `P_τ(cosh t)`. -/
@@ -306,23 +299,13 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
       simp only [slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t φ), ↓reduceIte, add_neg_cancel]
       exact ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos.le⟩
     rw [← mul_cpow harg, boostFactor_mul_boostFactor_neg]
-  have hg : Continuous g := by
-    have : g = fun φ => boostFactor t φ ^ τ * boostFactor t (-φ) ^ τ :=
-      funext fun φ => (hprod φ).symm
-    rw [this]
-    exact ((continuous_boostFactor t).cpow continuous_const
-      (boostFactor_mem_slitPlane t)).mul (((continuous_boostFactor t).comp continuous_neg).cpow
-        continuous_const fun φ => boostFactor_mem_slitPlane t (-φ))
-  -- The symmetry `φ ↦ 2π - φ` carries `∫_π^{2π}` onto `∫_0^π`.
-  have hhalf : ∫ φ in π..2 * π, g φ = ∫ φ in (0 : ℝ)..π, g φ := by
-    have h := intervalIntegral.integral_comp_sub_left g (a := 0) (b := π) (2 * π)
-    simp only [hg_def, Real.cos_two_pi_sub] at h
-    rw [show 2 * π - π = π by ring, sub_zero] at h
-    exact h.symm
+  -- `g` is even and `2π`-periodic, so its integral over `[0, 2π]` is twice that over `[0, π]`.
+  have hper : Function.Periodic g (2 * π) := fun φ => by simp only [hg_def, Real.cos_add_two_pi]
+  have heven : Function.Even g := fun φ => by simp only [hg_def, Real.cos_neg]
   simp only [boostMatrixElement_def, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
     mul_one, hprod]
-  rw [← integral_add_adjacent_intervals (b := π) (hg.intervalIntegrable _ _)
-    (hg.intervalIntegrable _ _), hhalf]
+  rw [hper.intervalIntegral_eq_two_smul_of_even heven, mul_div_cancel_left₀ π two_ne_zero,
+    real_smul]
   push_cast
   ring
 
@@ -415,11 +398,16 @@ private theorem boostMatrixElement_eq_integral_cintegrand (τ : ℂ) (m n t : �
   rw [boostMatrixElement_def, intervalIntegral.integral_of_le Real.two_pi_pos.le]
   simp only [cintegrand, cbase_ofReal]
 
+/-- The circle integral is analytic in the degree and the complex rapidity at a real rapidity. -/
+private theorem analyticAt_integral_cintegrand (m n : ℝ) (τ : ℂ) (t : ℝ) :
+    AnalyticAt ℂ (fun p => ∫ θ in Ioc 0 (2 * π), cintegrand m n p θ) (τ, t) :=
+  analyticOnNhd_integral_cintegrand m n (τ, t) ⟨mem_univ _, ofReal_mem_goodSet t⟩
+
 /-- **Holomorphy in the degree.** `τ ↦ 𝔓^τ_{mn}(cosh t)` is entire. -/
 theorem differentiable_boostMatrixElement_degree (m n t : ℝ) :
     Differentiable ℂ fun τ => boostMatrixElement τ m n t := by
   intro τ
-  have h := analyticOnNhd_integral_cintegrand m n (τ, t) ⟨mem_univ _, ofReal_mem_goodSet t⟩
+  have h := analyticAt_integral_cintegrand m n τ t
   have hf : AnalyticAt ℂ (fun σ : ℂ => (σ, (t : ℂ))) τ := analyticAt_id.prod analyticAt_const
   have h' : AnalyticAt ℂ (fun σ : ℂ => ∫ θ in Ioc 0 (2 * π), cintegrand m n (σ, t) θ) τ :=
     AnalyticAt.comp (f := fun σ : ℂ => (σ, (t : ℂ))) h hf
@@ -430,7 +418,7 @@ theorem differentiable_boostMatrixElement_degree (m n t : ℝ) :
 theorem contDiff_boostMatrixElement_radius (τ : ℂ) (m n : ℝ) :
     ContDiff ℝ ω fun t => boostMatrixElement τ m n t := by
   refine contDiff_omega_iff_analyticOnNhd.mpr fun t _ => ?_
-  have h := analyticOnNhd_integral_cintegrand m n (τ, t) ⟨mem_univ _, ofReal_mem_goodSet t⟩
+  have h := analyticAt_integral_cintegrand m n τ t
   have hf : AnalyticAt ℂ (fun z : ℂ => (τ, z)) t := analyticAt_const.prod analyticAt_id
   have h' : AnalyticAt ℂ (fun z : ℂ => ∫ θ in Ioc 0 (2 * π), cintegrand m n (τ, z) θ) t :=
     AnalyticAt.comp (f := fun z : ℂ => (τ, z)) h hf
