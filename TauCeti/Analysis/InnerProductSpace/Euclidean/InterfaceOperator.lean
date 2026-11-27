@@ -32,6 +32,8 @@ Laplacian of a graph.
 ## Main statements
 
 * `TauCeti.interfaceOperator_zero`: `L_0 = 0`.
+* `TauCeti.interfaceOperator_isSymmetric`: `L_A` is symmetric.
+* `TauCeti.interfaceOperator_apply_mem_simplexTangent`: `L_A` takes values in `E^{(q−1)}`.
 * `TauCeti.inner_interfaceOperator_self`: `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i − a_j)²`.
 * `TauCeti.inner_interfaceOperator_self_nonneg`: for nonnegative `A`, `⟨a, L_A a⟩ ≥ 0`.
 * `TauCeti.inner_interfaceOperator_self_pos`: positive definiteness on `E^{(q−1)}` when the
@@ -99,6 +101,30 @@ theorem interfaceOperator_apply (A : Fin q → Fin q → ℝ) (a : EuclideanSpac
 theorem interfaceOperator_zero (q : ℕ) : interfaceOperator q 0 = 0 := by
   ext a : 1
   simp [interfaceOperator_apply]
+
+/-- The interface operator takes values in the tangent space `E^{(q−1)}` of the simplex. -/
+theorem interfaceOperator_apply_mem_simplexTangent (A : Fin q → Fin q → ℝ)
+    (a : EuclideanSpace ℝ (Fin q)) : interfaceOperator q A a ∈ simplexTangent q := by
+  rw [interfaceOperator_apply]
+  exact sum_mem fun i _ => sum_mem fun j _ => by
+    split_ifs
+    · refine Submodule.smul_mem _ _ ?_
+      simp [sum_sub_distrib]
+    · exact zero_mem _
+
+/-- The interface operator is symmetric:
+`⟨L_A a, b⟩ = Σ_{i<j} A_ij (a_i − a_j)(b_i − b_j) = ⟨a, L_A b⟩`. -/
+theorem interfaceOperator_isSymmetric (A : Fin q → Fin q → ℝ) :
+    (interfaceOperator q A).toLinearMap.IsSymmetric := by
+  intro a b
+  simp only [ContinuousLinearMap.coe_coe, interfaceOperator_apply, sum_inner, inner_sum]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+  split_ifs
+  · simp only [inner_smul_left, inner_smul_right, inner_sub_left, inner_sub_right,
+      EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right, map_one, one_mul,
+      RCLike.conj_to_real]
+    ring
+  · simp
 
 /-- **The quadratic form of the interface operator**: `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i − a_j)²`. -/
 theorem inner_interfaceOperator_self (A : Fin q → Fin q → ℝ) (a : EuclideanSpace ℝ (Fin q)) :

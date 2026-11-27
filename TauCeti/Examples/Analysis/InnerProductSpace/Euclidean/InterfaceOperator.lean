@@ -15,8 +15,9 @@ import Mathlib.Combinatorics.SimpleGraph.Hasse
   `A_23 = φ(b)` and `A_13 = 0`; with any `p, r > 0` in place of `φ(a)`, `φ(b)`, the edges `{1, 2}`
   and `{2, 3}` connect the graph, `⟨a, L_A a⟩ = p (a_1 − a_2)² + r (a_2 − a_3)²`, and it vanishes
   on `E^{(2)}` only at `a = 0`. (Indices are `0, 1, 2` in Lean.)
-* **A boundary point of the simplex.** The cluster `(E, ∅, ∅)` has `A = 0`, and `L_0 = 0`, which
-  is not positive definite on `E^{(2)}`.
+* **A boundary point of the simplex.** At a vertex of the simplex, such as the cluster
+  `(E, ∅, ∅)`, all interface areas vanish; that cluster fact is not formalized here. The Check
+  only verifies that `L_0` kills `(1, −1, 0) ∈ E^{(2)}`, so it is not positive definite there.
 * **`q = 2`.** `L_A (e_1 − e_2) = 2 A_12 (e_1 − e_2)`, and `L_A` reads only the entries with
   `i < j`: changing `A_21` changes nothing.
 -/
@@ -51,9 +52,10 @@ theorem inner_interfaceOperator_threeIntervals_pos {p r : ℝ} (hp : 0 < p) (hr 
   · rw [SimpleGraph.pathGraph_adj] at hadj
     fin_cases i <;> fin_cases j <;> simp_all [threeIntervals]
 
-/-- The cluster `(E, ∅, ∅)`, a vertex of the simplex, has all interface areas `0`, and the
-interface operator of the zero matrix vanishes (`interfaceOperator_zero`), so `L_0` is not
-positive definite on `E^{(2)}`: it kills `(1, −1, 0)`. -/
+/-- The interface operator of the zero matrix kills `(1, −1, 0) ∈ E^{(2)}`
+(`interfaceOperator_zero`), so `L_0` is not positive definite on `E^{(2)}`. This is the operator
+at a vertex of the simplex, such as the cluster `(E, ∅, ∅)`, whose interface areas vanish; that
+cluster fact is not formalized here. -/
 example : ⟪(EuclideanSpace.single 0 1 - EuclideanSpace.single 1 1 : EuclideanSpace ℝ (Fin 3)),
     interfaceOperator 3 0
       (EuclideanSpace.single 0 1 - EuclideanSpace.single 1 1)⟫_ℝ = 0 := by
