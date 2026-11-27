@@ -11,6 +11,9 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- Proof-only: products, powers and composites of analytic functions.
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
+-- Proof-only: equal powers differ by a root of unity,
+-- `TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul`.
+import TauCeti.RingTheory.RootsOfUnity.PowFiber
 -- Proof-only: isolated coincidences of finitely many analytic pairs,
 -- `TauCeti.eventually_nhdsNE_forall_mem_finset_ne`.
 import TauCeti.Analysis.Analytic.IsolatedZeros
@@ -111,17 +114,14 @@ theorem exists_mem_nhds_injOn_pow_prodMk_or (hf : AnalyticAt 𝕜 f 0) (hk : k �
         Finset.ne_of_mem_erase hζs, h⟩
   refine ⟨_, eventually_nhdsWithin_iff.1 hne, fun z hz w _ hzw => ?_⟩
   obtain ⟨hpow, hfzw⟩ := Prod.mk.inj hzw
+  obtain ⟨ζ, rfl⟩ := (TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul hk).1 hpow
+  rw [rootsOfUnity.smul_eq_mul] at hfzw ⊢
   by_cases hz0 : z = 0
-  · subst hz0
-    rw [zero_pow hk, eq_comm, pow_eq_zero_iff hk] at hpow
-    exact hpow.symm
-  have hζk : (w / z) ^ k = 1 := by rw [div_pow, ← hpow, div_self (pow_ne_zero _ hz0)]
-  have hw : w = w / z * z := (div_mul_cancel₀ w hz0).symm
-  by_contra hzw'
-  refine hz (mem_compl_singleton_iff.2 hz0) (w / z) (Finset.mem_erase.2 ⟨fun h => hzw' ?_,
-    (mem_nthRootsFinset (Nat.pos_of_ne_zero hk) 1).2 hζk⟩) ?_
-  · rw [hw, h, one_mul]
-  · rw [← hw, hfzw]
+  · rw [hz0, mul_zero]
+  by_contra hζz
+  exact hz (mem_compl_singleton_iff.2 hz0) _ (Finset.mem_erase.2 ⟨fun h => hζz (by rw [h, one_mul]),
+    (mem_nthRootsFinset (Nat.pos_of_ne_zero hk) 1).2 ((mem_rootsOfUnity' k _).1 ζ.property)⟩)
+    hfzw.symm
 
 /-- A **power branch** `z ↦ (z ^ k, f z)` with `k ≠ 0` and `f` analytic at `0` is injective on a
 neighbourhood of `0` if and only if there is no `k`th root of unity `ζ ≠ 1` with `f (ζ z) = f z`
@@ -182,21 +182,19 @@ theorem eventually_nhdsNE_pow_prodMk_ne_or (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf�
   refine eventually_nhdsWithin_iff.2 (hsmall.mono fun ⟨z, w⟩ hp hp0 heq => ?_)
   obtain ⟨hpow, hf⟩ := Prod.mk.inj heq
   simp only at hp hpow hf
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hk₁, eq_comm, pow_eq_zero_iff hk₂] at hpow
-    exact hp0 (by rw [hpow, mem_singleton_iff, Prod.mk_eq_zero]; exact ⟨rfl, rfl⟩)
   -- Write `z = t ^ k₂`; then `w = β t ^ k₁` for a `k₂`th root of unity `β`.
   obtain ⟨t, rfl⟩ := IsAlgClosed.exists_pow_nat_eq z (Nat.pos_of_ne_zero hk₂)
-  have ht0 : t ≠ 0 := fun ht => hz0 (by rw [ht, zero_pow hk₂])
-  have hβ : (w / t ^ k₁) ^ k₂ = 1 := by
-    rw [div_pow, ← hpow, ← pow_mul, ← pow_mul, mul_comm k₂ k₁, div_self (pow_ne_zero _ ht0)]
+  obtain ⟨β, rfl⟩ := (TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul hk₂).1
+    (show (t ^ k₁) ^ k₂ = w ^ k₂ by rw [← hpow]; ring)
+  rw [rootsOfUnity.smul_eq_mul] at hp0 hf
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    exact hp0 (by simp [hk₁, hk₂])
   have htδ : ‖t‖ < δ := by
     rw [norm_pow] at hp
     exact (pow_lt_pow_iff_left₀ (norm_nonneg t) hδ.le hk₂).1 hp
-  refine hδne (by rwa [dist_zero_right]) (mem_compl_singleton_iff.2 ht0) (w / t ^ k₁)
-    ((mem_nthRootsFinset (Nat.pos_of_ne_zero hk₂) 1).2 hβ) ?_
-  rw [div_mul_cancel₀ w (pow_ne_zero k₁ ht0), hf]
+  exact hδne (by rwa [dist_zero_right]) (mem_compl_singleton_iff.2 ht0) _
+    ((mem_nthRootsFinset (Nat.pos_of_ne_zero hk₂) 1).2 ((mem_rootsOfUnity' k₂ _).1 β.property)) hf
 
 /-- Over an algebraically closed field, two **power branches** `z ↦ (z ^ k₁, f₁ z)` and
 `w ↦ (w ^ k₂, f₂ w)`, with `k₁, k₂ ≠ 0` and `f₁`, `f₂` analytic at `0`, meet near the origin only
@@ -217,8 +215,7 @@ theorem eventually_nhdsNE_pow_prodMk_ne_iff (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf
     exact fun h => pow_ne_zero k₂ ht (congrArg Prod.fst h)
   obtain ⟨t, ht, hft⟩ := ((hφ.eventually hne).and (nhdsWithin_le_nhds hf)).exists
   refine ht (Prod.ext ?_ hft)
-  dsimp only
-  rw [mul_pow, hβ, one_mul, ← pow_mul, ← pow_mul, mul_comm k₂ k₁]
+  linear_combination -(t ^ k₁) ^ k₂ * hβ
 
 end Tangent
 
