@@ -9,8 +9,11 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Etale
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Smooth
 import TauCeti.Algebra.MonoidAlgebra.Etale
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.GroupTheory.Torsion
 
 /-!
@@ -59,24 +62,12 @@ universe u
 
 variable {S : Scheme.{u}} (M : Type u) [AddCommGroup M] [AddGroup.FG M]
 
-/-- The diagonalizable group scheme `Spec R[G]` is étale over `R` exactly when the group algebra
-`R[G]` is an étale `R`-algebra. -/
-private theorem etale_groupScheme_iff (R : Type u) [CommRing R] (G : FGCommGrpCat.{u}) :
-    Etale (DiagonalizableGroup.groupScheme R G).X.hom ↔ Algebra.Etale R (MonoidAlgebra R G) := by
-  rw [DiagonalizableGroup.groupScheme_def,
-    morphismProperty_hopfSpec_obj_X_hom_iff (P := @Etale) R,
-    HasRingHomProperty.Spec_iff (P := @Etale)]
-  exact RingHom.etale_algebraMap
-
 /-- The fibre of `D_S(M)` at `s` is smooth exactly when the order of the torsion subgroup of `M`
 is invertible in the residue field `κ(s)`. -/
 private theorem smooth_fiberToSpecResidueField_diagonalizable_iff (s : S) :
     Smooth ((diagonalizable S M).X.hom.fiberToSpecResidueField s) ↔
       (Nat.card (AddCommGroup.torsion M) : S.residueField s) ≠ 0 := by
   obtain ⟨p, _⟩ := ExpChar.exists (S.residueField s)
-  -- Instance search does not find `RespectsIso @Smooth` at the current Mathlib pin.
-  have : MorphismProperty.RespectsIso (@Smooth : MorphismProperty Scheme.{u}) :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
   -- The fibre is the base change of `D_S(M)` to `Spec κ(s)`, which is `Spec κ(s)[M]`.
   refine (MorphismProperty.over_iso_iff (@Smooth)
     ((Grp.forget _).mapIso (diagonalizableFiberIso M s))).trans <|
@@ -85,8 +76,10 @@ private theorem smooth_fiberToSpecResidueField_diagonalizable_iff (s : S) :
   rcases ‹ExpChar (S.residueField s) p› with _ | ⟨hp⟩
   · simpa using Nat.card_pos.ne'
   · rw [ne_eq, CharP.cast_eq_zero_iff _ p, AddCommGroup.prime_dvd_natCard_torsion_iff hp]
-    -- The character group is `Multiplicative M`, where `g ^ p = 1` is `p • g = 0` in `M`.
-    exact ⟨fun h ⟨g, hg0, hg⟩ ↦ hg0 (h g hg), fun h g hg ↦ by_contra fun hg0 ↦ h ⟨g, hg0, hg⟩⟩
+    -- The character group is `Multiplicative M`; transfer its `p`-torsion condition to `M`.
+    change (∀ g : Multiplicative M, g ^ p = 1 → g = 1) ↔ _
+    simp only [Multiplicative.forall, ← ofAdd_nsmul, ofAdd_eq_one, not_exists, not_and,
+      not_imp_not]
 
 /-- **Smoothness of diagonalizable group schemes** (SGA 3, Exp. VIII, 2.1 e)). For a finitely
 generated abelian group `M`, the diagonalizable group scheme `D_S(M)` is smooth over `S` exactly
@@ -114,25 +107,24 @@ the order `Nat.card M` is `0`, so over a nonempty base `D_S(M)` is étale only i
 (`finite_of_etale_diagonalizable`). -/
 theorem etale_diagonalizable_iff :
     Etale (diagonalizable S M).X.hom ↔ S.IsInvertibleOn (Nat.card M) := by
-  -- Instance search does not find `RespectsIso @Etale` at the current Mathlib pin.
-  have : MorphismProperty.RespectsIso (@Etale : MorphismProperty Scheme.{u}) :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
   refine ⟨fun _ ↦ (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ S).mpr fun s ↦ ?_,
     fun h ↦ ?_⟩
   · -- The fibre at `s` is étale, and it is `Spec κ(s)[M]`.
     have : Etale ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj
         (diagonalizable S M)).X.hom :=
       inferInstanceAs (Etale (pullback.snd _ (S.fromSpecResidueField s)))
-    exact ((MonoidAlgebra.etale_iff_isUnit_card _ _).mp <| (etale_groupScheme_iff _ _).mp <|
-      (MorphismProperty.over_iso_iff (@Etale)
-        ((Grp.forget _).mapIso (diagonalizableFiberIso M s))).mp this).ne_zero
+    exact ((MonoidAlgebra.etale_iff_isUnit_card _ _).mp <|
+      (DiagonalizableGroup.etale_groupScheme_iff _ _).mp <|
+        (MorphismProperty.over_iso_iff (@Etale)
+          ((Grp.forget _).mapIso (diagonalizableFiberIso M s))).mp this).ne_zero
   · -- `D_S(M)` is the base change of `Spec Γ(S, ⊤)[M]` along `S ⟶ Spec Γ(S, ⊤)`, and the order
     -- of `M` is a unit in `Γ(S, ⊤)`.
     have hu : IsUnit (Nat.card M : Γ(S, ⊤)) := (Scheme.isInvertibleOn_iff_isUnit _ S).mp h
     have : Etale (diagonalizable (Spec Γ(S, ⊤)) M).X.hom :=
       (MorphismProperty.over_iso_iff (@Etale)
         ((Grp.forget _).mapIso (diagonalizableSpecIso M Γ(S, ⊤)))).mpr <|
-          (etale_groupScheme_iff _ _).mpr (MonoidAlgebra.etale_of_isUnit_card _ _ hu)
+          (DiagonalizableGroup.etale_groupScheme_iff _ _).mpr
+            (MonoidAlgebra.etale_of_isUnit_card _ _ hu)
     have : Etale ((Over.pullback S.toSpecΓ).mapGrp.obj (diagonalizable (Spec Γ(S, ⊤)) M)).X.hom :=
       inferInstanceAs (Etale (pullback.snd _ S.toSpecΓ))
     exact (MorphismProperty.over_iso_iff (@Etale)
