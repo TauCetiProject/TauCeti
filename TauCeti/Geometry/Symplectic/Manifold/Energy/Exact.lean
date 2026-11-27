@@ -149,7 +149,7 @@ theorem apply_eq_of_isPseudoholomorphicAt_of_subsingleton_deRhamCohomology
   apply_eq_of_integralTopForm_mpullback_eq_zero hu ho hhol htame (by
     rw [SmoothForm.coe_mpullback]
     exact integralTopForm_mpullback_eq_zero_of_subsingleton_deRhamCohomology o hu U huU
-      hclosed.mem_closedForms) c c'
+      ((mem_closedForms I form).2 ((SmoothForm.isClosed_def form).1 hclosed))) c c'
 
 variable [FiniteDimensional ℝ E] [BoundarylessManifold I X] [T2Space X]
 
@@ -168,7 +168,7 @@ theorem apply_eq_of_isPseudoholomorphicAt_of_nullhomotopic (hclosed : form.IsClo
   apply_eq_of_integralTopForm_mpullback_eq_zero hu ho hhol htame (by
     rw [SmoothForm.coe_mpullback]
     exact integralTopForm_mpullback_eq_zero_of_nullhomotopic (f := ⟨u, hu.continuous⟩) o hu hnull
-      hclosed.mem_closedForms) c c'
+      ((mem_closedForms I form).2 ((SmoothForm.isClosed_def form).1 hclosed))) c c'
 
 /-- **Closed pseudoholomorphic curves in contractible regions are constant.** Let `u` be a smooth
 pseudoholomorphic map from a compact connected boundaryless surface `(C, j)`, oriented so that the

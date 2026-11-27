@@ -53,7 +53,8 @@ variable {ι : Type*} [Fintype ι] (p : ι → ℝ) [∀ i, Fact (0 < p i)]
 /-- The coordinate time form `dt_i` of the torus `∀ i, AddCircle (p i)`, as a closed form. -/
 def torusTimeClosedForm (i : ι) :
     closedForms (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1 :=
-  ⟨torusTimeForm p i, (isClosed_torusTimeForm p i).mem_closedForms⟩
+  ⟨torusTimeForm p i, (mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1
+    (isClosed_torusTimeForm p i))⟩
 
 /-- The underlying form of `torusTimeClosedForm p i` is the coordinate time form `dt_i`. -/
 @[simp]

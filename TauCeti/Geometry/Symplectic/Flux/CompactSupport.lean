@@ -183,7 +183,7 @@ def compactFlux (σ : closedForms J M 2) (hΦ : Φ.final ∈ SmoothForm.diffeomo
     compactlySupportedDeRhamCohomology J M 1 :=
   compactlySupportedDeRhamCohomology.mk J 1
     ⟨Φ.fluxForm σ.val, (mem_compactlySupportedClosedForms J).mpr ⟨hc, Φ.fluxForm_mem_closedForms
-      (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ⟩⟩
+      ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ⟩⟩
 
 /-- The compactly supported flux is the compactly supported class of the flux form. -/
 theorem compactFlux_def (σ : closedForms J M 2)
@@ -191,7 +191,7 @@ theorem compactFlux_def (σ : closedForms J M 2)
     (hc : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1) :
     Φ.compactFlux σ hΦ hc = compactlySupportedDeRhamCohomology.mk J 1
       ⟨Φ.fluxForm σ.val, (mem_compactlySupportedClosedForms J).mpr ⟨hc, Φ.fluxForm_mem_closedForms
-        (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property) hΦ⟩⟩ :=
+        ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ⟩⟩ :=
   (rfl)
 
 /-- **Forgetting supports gives the flux.** The comparison map `H¹_c(M) → H¹_dR(M)` sends the
@@ -257,7 +257,7 @@ theorem compactFlux_trans [R1Space M] (σ : closedForms J M 2)
     (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ) :
     (Φ.trans Ψ).compactFlux σ h hc = Ψ.compactFlux σ hΨ hcΨ + Φ.compactFlux σ hΦ hcΦ := by
   obtain ⟨g, hg0, hg⟩ := Φ.exists_fluxForm_trans_sub_sub_eq_mextDerivₗ Ψ
-    (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property)
+    ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property))
   rw [SmoothForm.mem_diffeomorphStabilizer.mp hΨ] at hg
   -- The primitive `g` vanishes outside `K`, so it is compactly supported.
   have hgc : g ∈ compactlySupportedForms J M 0 :=
@@ -456,7 +456,7 @@ theorem exists_compactFlux_eq (σ : closedForms J M 2)
   have hc : IsCompleteVectorField X :=
     isCompleteVectorField_of_isCompact_of_eq_zero_off (X.contMDiff.of_le (by simp)) hK hXK
   have hσc : SmoothForm.IsClosed σ.val :=
-    SmoothForm.mem_closedForms_iff_isClosed.1 σ.property
+    (SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property)
   have hΦ := compactlySupportedFlowDiffeotopy_eq_globalFlowDiffeotopy le_top X.contMDiff hK hXK hc 1
   refine ⟨compactlySupportedFlowDiffeotopy le_top X.contMDiff hK hXK 1, K, hK,
     compactlySupportedFlowDiffeotopy_eqOn_compl le_top X.contMDiff hK hXK 1,

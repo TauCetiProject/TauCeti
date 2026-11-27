@@ -283,7 +283,8 @@ theorem apply_eq_of_isPseudoholomorphicAt_const {V : Type*} [NormedAddCommGroup 
     -- `NormedSpace.fromTangentSpace` is Mathlib's identification of `TangentSpace 𝓘(ℝ, V) x`
     -- with `V`, which is the identity map.
     exact hBJ v hv
-  · exact (SmoothTwoForm.isClosed_const B).mem_closedForms
+  · exact (mem_closedForms _ _).mpr
+      ((SmoothForm.isClosed_def _).mp (SmoothTwoForm.isClosed_const B))
 
 /-! ### Closed curves in block almost complex structures -/
 

@@ -227,7 +227,7 @@ theorem flux_trans (σ : closedForms J M 2) (hΦ : Φ.final ∈ SmoothForm.diffe
     (h : (Φ.trans Ψ).final ∈ SmoothForm.diffeomorphStabilizer σ.val) :
     (Φ.trans Ψ).flux σ h = Ψ.flux σ hΨ + Φ.flux σ hΦ := by
   have key := Φ.fluxForm_trans_sub_sub_mem_exactForms Ψ
-    (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property)
+    ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property))
   rw [SmoothForm.mem_diffeomorphStabilizer.mp hΨ, sub_sub] at key
   rw [flux_def, flux_def, flux_def, ← map_add, ← sub_eq_zero, ← map_sub,
     deRhamCohomology.mk_eq_zero_iff]

@@ -106,7 +106,8 @@ functional invariant under the shears. -/
 private def descForm (ℓ : Cover →L[ℝ] ℝ) (hℓ : ∀ a p, ℓ (shear a p) = ℓ p) :
     closedForms 𝓘(ℝ, Cover) KodairaThurston 1 :=
   ⟨SmoothForm.descend (coverForm ℓ) (mpullback_smul_coverForm hℓ),
-    (SmoothForm.isClosed_descend_iff.2 (isClosed_coverForm ℓ)).mem_closedForms⟩
+    (mem_closedForms _ _).2 <| (SmoothForm.isClosed_def _).1 <|
+      SmoothForm.isClosed_descend_iff.2 (isClosed_coverForm ℓ)⟩
 
 /-- The descended form pulls back to the differential of `ℓ` on the cover. -/
 private theorem mpullback_mk_descForm (ℓ : Cover →L[ℝ] ℝ) (hℓ : ∀ a p, ℓ (shear a p) = ℓ p) :

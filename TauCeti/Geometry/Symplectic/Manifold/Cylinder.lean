@@ -78,7 +78,8 @@ theorem isClosed_cylinderAreaForm : (cylinderAreaForm p).IsClosed :=
 
 /-- The area form `dr ∧ dθ` of the cylinder, as a closed form. -/
 def cylinderAreaClosedForm : closedForms (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × AddCircle p) 2 :=
-  ⟨cylinderAreaForm p, (isClosed_cylinderAreaForm p).mem_closedForms⟩
+  ⟨cylinderAreaForm p, (mem_closedForms _ _).mpr
+    ((SmoothForm.isClosed_def _).mp (isClosed_cylinderAreaForm p))⟩
 
 /-- The underlying form of the closed area form is `dr ∧ dθ`. -/
 @[simp]
@@ -98,7 +99,8 @@ theorem cylinderAreaForm_mem_exactForms :
     rw [SmoothForm.coe_mpullback, mextDerivₗ_apply, SmoothForm.coe_ofFunction]
     exact (SmoothForm.mpullback_realLineCoordForm _).symm
   rw [cylinderAreaForm]
-  exact SmoothForm.wedge_mem_exactForms_of_left_mem hdr
-    ((AddCircle.isClosed_timeForm p).mpullback Prod.snd contMDiff_snd).mem_closedForms
+  exact SmoothForm.wedge_mem_exactForms_of_left_mem hdr ((mem_closedForms _ _).mpr
+    ((SmoothForm.isClosed_def _).mp
+      ((AddCircle.isClosed_timeForm p).mpullback Prod.snd contMDiff_snd)))
 
 end TauCeti

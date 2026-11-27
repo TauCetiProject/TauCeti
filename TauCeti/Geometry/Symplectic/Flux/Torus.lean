@@ -275,7 +275,7 @@ theorem Diffeotopy.exists_flux_torusTranslationDiffeotopy_eq_flux
   refine ⟨v, hv, fun σ h h' ↦ ?_⟩
   rw [Diffeotopy.flux_def, Diffeotopy.flux_def, ← sub_eq_zero, ← map_sub,
     deRhamCohomology.mk_eq_zero_iff]
-  exact hσ σ.val (SmoothForm.mem_closedForms_iff_isClosed.1 σ.property)
+  exact hσ σ.val ((SmoothForm.isClosed_def _).mpr ((mem_closedForms _ σ.val).mp σ.property))
 
 end Loop
 

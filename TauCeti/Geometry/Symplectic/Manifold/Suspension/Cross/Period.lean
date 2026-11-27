@@ -104,8 +104,10 @@ def wedgeTimeForm :
   ⟨SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
       (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)),
     SmoothForm.wedge_mem_closedForms
-      ((AddCircle.isClosed_timeForm 1).mpullback _ _).mem_closedForms
-      ((isClosed_timeForm φ).mpullback _ _).mem_closedForms⟩
+      ((mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1
+        ((AddCircle.isClosed_timeForm 1).mpullback _ _)))
+      ((mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1
+        ((isClosed_timeForm φ).mpullback _ _)))⟩
 
 omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
 /-- The closed form `ds ∧ dt` is the wedge of the pulled back time forms. -/
@@ -123,7 +125,7 @@ def verticalForm (hσc : σ.IsClosed) :
     closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) 2 :=
   closedForms.mpullback Prod.snd contMDiff_snd 2
     ⟨fiberForm φ σ hσ,
-      (isClosed_fiberForm_iff.2 hσc).mem_closedForms⟩
+      (mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1 (isClosed_fiberForm_iff.2 hσc))⟩
 
 omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
 /-- The vertical form is the fiber form pulled back along the projection to the mapping torus. -/
@@ -138,7 +140,7 @@ variable (hσ) in
 def suspensionClosedForm (hσc : σ.IsClosed) :
     closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) 2 :=
   ⟨suspensionForm φ σ hσ,
-    (isClosed_suspensionForm_iff.2 hσc).mem_closedForms⟩
+    (mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1 (isClosed_suspensionForm_iff.2 hσc))⟩
 
 omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
 /-- The closed form `Ω` is the suspension form. -/
