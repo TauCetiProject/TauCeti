@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.B
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FrameBound
+import TauCeti.Geometry.Manifold.VectorField.FrameBound
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Closed
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 

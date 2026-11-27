@@ -14,12 +14,12 @@ import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 Let `π` be a strongly continuous representation of a real Lie group `G` on a Banach space `V`.
 For a left-invariant derivation `Y`, the derived action `dπ(Y)` on smooth vectors is closable: if
-smooth vectors `vₙ → v` and `dπ(Y) vₙ → z` in `V`, then `t ↦ π(exp tY) v` is differentiable at
-`0` with derivative `z`, so `lieDerivative π Y v = z`. Along the one-parameter subgroup
-`t ↦ exp(tY)` the derivatives `π(exp tY) dπ(Y) vₙ` converge locally uniformly to `π(exp tY) z`,
-because the operators `π g` are uniformly bounded on compact sets
-(`ContRepresentation.exists_norm_apply_le_of_isCompact`), so the limit `t ↦ π(exp tY) v` has
-derivative `z` at `0`. This does not show that the limit `v` is a smooth vector.
+smooth vectors `vₙ → v` and `dπ(Y) vₙ → z` in `V`, then `lieDerivative π Y v = z`. In the
+proof, along the one-parameter subgroup `t ↦ exp(tY)` the derivatives `π(exp tY) dπ(Y) vₙ`
+converge locally uniformly to `π(exp tY) z`, because the operators `π g` are uniformly bounded on
+compact sets (`ContRepresentation.exists_norm_apply_le_of_isCompact`), so the limit
+`t ↦ π(exp tY) v` has derivative `z` at `0`; the statement records only the resulting equation
+`lieDerivative π Y v = z`. This does not show that the limit `v` is a smooth vector.
 
 ## Main results
 
@@ -46,8 +46,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- **The derived action is closable.** If `vₙ → v` and `dπ(Y) vₙ → z` in `V` for smooth
 vectors `vₙ` of a strongly continuous representation on a Banach space, then
-`t ↦ π(exp tY) v` is differentiable at `0` with derivative `z`, so `lieDerivative π Y v = z`.
-The limit `v` itself is not shown to be a smooth vector. -/
+`lieDerivative π Y v = z`. The limit `v` itself is not shown to be a smooth vector. -/
 theorem lieDerivative_eq_of_tendsto [CompleteSpace V]
     (hπ : ∀ v, Continuous fun g ↦ π g v) (Y : LeftInvariantDerivation I G)
     {u : ℕ → V} (hu : ∀ n, IsLieSmoothVector I π (u n)) {v z : V}
