@@ -226,6 +226,18 @@ abbrev filteredSpaceSpectralSequence :=
     (CochainComplex.filtrationFunctor _
       (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX))
 
+/-- **The homology of a quotient of two stages of the filtration of a space.** For `a ≤ b`, the
+cohomology in degree `m = -n` of the quotient `F_b / F_a` of the filtration of the singular chains
+of `Y` by those of the `X q`, written as the cokernel of a transition map of
+`CochainComplex.filtrationFunctor`, is the relative singular homology `Hₙ(X b, X a)`. -/
+def filteredSpaceCokernelHomologyIso {a b : ℤ} (hab : a ≤ b) (m : ℤ) (n : ℕ) (hn : m = -n) :
+    (cokernel ((CochainComplex.filtrationFunctor _
+      (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
+        (eIntHomOfLE hab))).homology m ≅
+      (TopPair.ofInclusion (hX hab)).singularHomology R n :=
+  (homologyFunctor A _ m).mapIso (cokernelFiltrationFunctorMapIso R hX _) ≪≫
+    extendHomologyIso _ ComplexShape.embeddingDownNat hn.symm
+
 /-- **The first page of the spectral sequence of a filtered space.** The object at `(p, q)` on the
 first page (numbered `2`, as in `CochainComplex.spectralSequence`) is the relative singular
 homology `Hₙ(X (q + 1), X q)`, where `p + q = -n`. The indices `q`, `q + 1` and `p + q` are given
@@ -235,8 +247,7 @@ def filteredSpaceSpectralSequenceFirstPageXIso (pq : ℤ × ℤ) (a b : ℤ) (ha
     ((filteredSpaceSpectralSequence R hX).page 2).X pq ≅
       (TopPair.ofInclusion (hX (by lia : a ≤ b))).singularHomology R n :=
   CochainComplex.spectralSequenceFirstPageXIsoCokernel _ pq a b ha hb m hm ≪≫
-    (homologyFunctor A _ _).mapIso (cokernelFiltrationFunctorMapIso R hX _) ≪≫
-    extendHomologyIso _ ComplexShape.embeddingDownNat hn.symm
+    filteredSpaceCokernelHomologyIso R hX (by lia) m n hn
 
 /-- The identification of the first page with relative singular homology is the identification
 `TauCeti.chainFiltrationSpectralSequenceFirstPageXIso` of the first page with the homology of the
@@ -249,8 +260,8 @@ lemma filteredSpaceSpectralSequenceFirstPageXIso_hom (pq : ℤ × ℤ) (a b : �
         homologyMap ((TopPair.ofInclusion (hX (by lia : a ≤ b))).cokernelSingularChainComplexIso
           R).hom n := by
   rw [chainFiltrationSpectralSequenceFirstPageXIso_eq]
-  simp only [filteredSpaceSpectralSequenceFirstPageXIso, cokernelFiltrationFunctorMapIso,
-    Iso.trans_hom, Category.assoc]
+  simp only [filteredSpaceSpectralSequenceFirstPageXIso, filteredSpaceCokernelHomologyIso,
+    cokernelFiltrationFunctorMapIso, Iso.trans_hom, Category.assoc]
   -- The identifications are composites of isomorphisms whose types mention the pair
   -- `(X b, X a)` through `hX`, so they are composed with terms rather than `rw`.
   exact congrArg (_ ≫ ·) <|
@@ -268,18 +279,6 @@ lemma filteredSpaceSpectralSequenceFirstPageXIso_congr (pq : ℤ × ℤ) (a b : 
       filteredSpaceSpectralSequenceFirstPageXIso R hX pq a b ha hb m' hm' n hn' := by
   subst hm hm'
   rfl
-
-/-- **The homology of a quotient of two stages of the filtration of a space.** For `a ≤ b`, the
-cohomology in degree `m = -n` of the quotient `F_b / F_a` of the filtration of the singular chains
-of `Y` by those of the `X q`, written as the cokernel of a transition map of
-`CochainComplex.filtrationFunctor`, is the relative singular homology `Hₙ(X b, X a)`. -/
-def filteredSpaceCokernelHomologyIso {a b : ℤ} (hab : a ≤ b) (m : ℤ) (n : ℕ) (hn : m = -n) :
-    (cokernel ((CochainComplex.filtrationFunctor _
-      (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)).map
-        (eIntHomOfLE hab))).homology m ≅
-      (TopPair.ofInclusion (hX hab)).singularHomology R n :=
-  (homologyFunctor A _ m).mapIso (cokernelFiltrationFunctorMapIso R hX _) ≪≫
-    extendHomologyIso _ ComplexShape.embeddingDownNat hn.symm
 
 /-- **The homology of the quotients of the filtration of a space is natural in the stages.** For
 `a ≤ b ≤ c`, the map `H^m(F_c/F_a) ⟶ H^m(F_c/F_b)` induced by the inclusion `F_a ⊆ F_b` is, under
@@ -584,8 +583,8 @@ theorem filteredSpaceSpectralSequence_first_page_d_eq (p : ℤ) (n : ℕ)
           (filteredSpaceSpectralSequenceFirstPageXIso R hX (p + 2, q - 1) (q - 1) q rfl (by lia)
             (p + q + 1) (by lia) n (by lia)).inv := by
   rw [CochainComplex.spectralSequence_first_page_d_eq]
-  simp only [filteredSpaceSpectralSequenceFirstPageXIso, Iso.trans_hom, Iso.trans_inv,
-    Category.assoc]
+  simp only [filteredSpaceSpectralSequenceFirstPageXIso, filteredSpaceCokernelHomologyIso,
+    Iso.trans_hom, Iso.trans_inv, Category.assoc]
   congr 1
   rw [(Iso.eq_comp_inv ((homologyFunctor A _ (p + q + 1)).mapIso
       (cokernelFiltrationFunctorMapIso R hX _) ≪≫ extendHomologyIso _ _ _)).2
@@ -777,8 +776,8 @@ theorem filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality (pq : ℤ × �
         (filteredSpaceSpectralSequenceFirstPageXIso R hX' pq a b ha hb m hm n hn).hom =
       (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a b ha hb m hm n hn).hom ≫
         TopPair.singularHomologyMap (filteredSpaceStepMap hX hX' g hg (by lia)) R n := by
-  simp only [filteredSpaceSpectralSequenceFirstPageXIso, Iso.trans_hom,
-    filteredSpaceSpectralSequenceMap_def]
+  simp only [filteredSpaceSpectralSequenceFirstPageXIso, filteredSpaceCokernelHomologyIso,
+    Iso.trans_hom, filteredSpaceSpectralSequenceMap_def]
   -- Compare the graded pieces at the chain level, then pass to homology.
   rw [CochainComplex.spectralSequenceFirstPageXIsoCokernel_hom_naturality_assoc]
   refine (congrArg (_ ≫ ·) ?_).trans (Category.assoc _ _ _).symm
@@ -1101,8 +1100,8 @@ theorem filteredSpaceSpectralSequenceFirstPageXIso_hom_coefficient_naturality (p
       (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a b ha hb m hm n hn).hom ≫
         HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor A).map φ).app
           (TopPair.toSSetPair.obj (TopPair.ofInclusion (hX (by lia : a ≤ b))))) n := by
-  simp only [filteredSpaceSpectralSequenceFirstPageXIso, Iso.trans_hom,
-    filteredSpaceSpectralSequenceCoefficientMap_def]
+  simp only [filteredSpaceSpectralSequenceFirstPageXIso, filteredSpaceCokernelHomologyIso,
+    Iso.trans_hom, filteredSpaceSpectralSequenceCoefficientMap_def]
   rw [CochainComplex.spectralSequenceFirstPageXIsoCokernel_hom_naturality_assoc]
   refine (congrArg (_ ≫ ·) ?_).trans (Category.assoc _ _ _).symm
   -- As for `TauCeti.filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality`, the complexes are

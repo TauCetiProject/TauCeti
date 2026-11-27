@@ -18,7 +18,9 @@ to `H^n(G_{q+1}/G_a)` for some `a ≤ q - r + 1`. Then the differential `d_r` of
 `(p, q)` vanishes (`CochainComplex.spectralSequence_page_d_eq_zero_of_forall_comp_eq_zero`).
 
 The lifting hypothesis is stated without elements: every morphism out of `H^n(G_{q+1}/G_q)` that
-vanishes on the image of `H^n(G_{q+1}/G_a)` vanishes on the image of `H^n(G_{q+1}/G_{q-1})`.
+vanishes on the image of `H^n(G_{q+1}/G_a)` vanishes on the image of `H^n(G_{q+1}/G_{q-1})`. These
+images are taken along the maps `G_c/G_a ⟶ G_c/G_b` of quotients for `a ≤ b ≤ c`
+(`CochainComplex.cokernelMapOfLE`).
 
 The proof computes `d_r` through the monomorphism `CochainComplex.fromSpectralSequencePageX`
 (`CochainComplex.d_fromSpectralSequencePageX`): on the element represented by
@@ -32,6 +34,11 @@ connecting map vanishes on such lifts by exactness.
 For a filtered space, the hypothesis says that the classes of `H_n(X_{q+1}, X_q)` coming from
 `H_n(X_{q+1}, X_{q-1})` come from `H_n(X_{q+1}, X_a)`. This is how the higher differentials of the
 Serre spectral sequence of a product vanish.
+
+## Main definitions
+
+* `CochainComplex.cokernelMapOfLE`: for `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of
+  stages induced by `G_a ⟶ G_b`.
 
 ## Main results
 
@@ -54,44 +61,34 @@ open TauCeti (eIntHomOfLE)
 namespace CochainComplex
 
 variable {C : Type*} [Category* C] [Abelian C] (G : EInt ⥤ CochainComplex C ℤ)
-  [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
 
-/-- The map of cokernels induced by an identity ladder is the identity. -/
-private lemma cokernel_map_id_id {X Y : CochainComplex C ℤ} (f : X ⟶ Y) :
-    cokernel.map f f (𝟙 X) (𝟙 Y) (by simp) = 𝟙 _ := by
-  refine (cancel_epi (cokernel.π _)).1 ?_
-  simp
+/-- For stages `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of stages of `G` induced by
+the transition map `G_a ⟶ G_b`. -/
+noncomputable abbrev cokernelMapOfLE {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    cokernel (G.map (eIntHomOfLE (hab.trans hbc))) ⟶ cokernel (G.map (eIntHomOfLE hbc)) :=
+  cokernel.map _ _ (G.map (eIntHomOfLE hab)) (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl)
+
+variable [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
 
 /-- If every first-page cycle at `(p, q)` lifts to `H^n(G_{q+1}/G_a)`, the connecting map
 `H^n(G_{q+1}/G_q) ⟶ H^{n+1}(G_q/G_a)` vanishes on the image of `H^n(G_{q+1}/G_{q-1})`: it vanishes
 on the lifts by exactness. -/
 private lemma homologyMap_cokernelMap_comp_δ_eq_zero (q a n : ℤ) (ha : a ≤ q)
     (h : ∀ ⦃Z : C⦄ (φ : (cokernel (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))).homology n ⟶ Z),
-      HomologicalComplex.homologyMap
-          (cokernel.map (G.map (eIntHomOfLE (show a ≤ q + 1 by lia)))
-            (G.map (eIntHomOfLE (show q ≤ q + 1 by lia))) (G.map (eIntHomOfLE ha))
-            (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl)) n ≫ φ = 0 →
+      HomologicalComplex.homologyMap (cokernelMapOfLE G ha (show q ≤ q + 1 by lia)) n ≫ φ = 0 →
         HomologicalComplex.homologyMap
-          (cokernel.map (G.map (eIntHomOfLE (show q - 1 ≤ q + 1 by lia)))
-            (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))
-            (G.map (eIntHomOfLE (show q - 1 ≤ q by lia))) (𝟙 _)
-            (by rw [Category.comp_id, ← G.map_comp]; rfl)) n ≫ φ = 0) :
+          (cokernelMapOfLE G (show q - 1 ≤ q by lia) (show q ≤ q + 1 by lia)) n ≫ φ = 0) :
     HomologicalComplex.homologyMap
-        (cokernel.map (G.map (eIntHomOfLE (show q - 1 ≤ q + 1 by lia)))
-          (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))
-          (G.map (eIntHomOfLE (show q - 1 ≤ q by lia))) (𝟙 _)
-          (by rw [Category.comp_id, ← G.map_comp]; rfl)) n ≫
+        (cokernelMapOfLE G (show q - 1 ≤ q by lia) (show q ≤ q + 1 by lia)) n ≫
       (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE ha))
         (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))).δ n (n + 1) rfl = 0 := by
   have h₁ : q ≤ q + 1 := by lia
-  have h₂ : a ≤ q + 1 := by lia
   have hS := TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE ha))
     (G.map (eIntHomOfLE h₁))
   refine h (hS.δ n (n + 1) rfl) ?_
   -- The map `H^n(G_{q+1}/G_a) ⟶ H^n(G_{q+1}/G_q)` is the second map of the short exact sequence
   -- `G_q/G_a ⟶ G_{q+1}/G_a ⟶ G_{q+1}/G_q`, up to the identification of `G_{q+1}/G_a`.
-  have he : cokernel.map (G.map (eIntHomOfLE h₂)) (G.map (eIntHomOfLE h₁)) (G.map (eIntHomOfLE ha))
-      (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl) =
+  have he : cokernelMapOfLE G ha h₁ =
       (cokernelIsoOfEq (by rw [← G.map_comp]; rfl)).inv ≫
         (TauCeti.cokernelCompSequence (G.map (eIntHomOfLE ha)) (G.map (eIntHomOfLE h₁))).g := by
     refine (cancel_epi (cokernel.π _)).1 ?_
@@ -106,10 +103,7 @@ are compared by naturality. -/
 private lemma homologyMap_cokernelMap_comp_δ_eq_zero_of_le (r : ℤ) (hr : 3 ≤ r) (q a n : ℤ)
     (ha : a ≤ q - r + 1)
     (h : HomologicalComplex.homologyMap
-        (cokernel.map (G.map (eIntHomOfLE (show q - 1 ≤ q + 1 by lia)))
-          (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))
-          (G.map (eIntHomOfLE (show q - 1 ≤ q by lia))) (𝟙 _)
-          (by rw [Category.comp_id, ← G.map_comp]; rfl)) n ≫
+        (cokernelMapOfLE G (show q - 1 ≤ q by lia) (show q ≤ q + 1 by lia)) n ≫
       (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE (show a ≤ q by lia)))
         (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))).δ n (n + 1) rfl = 0) :
     HomologicalComplex.homologyMap
@@ -135,8 +129,7 @@ private lemma homologyMap_cokernelMap_comp_δ_eq_zero_of_le (r : ℤ) (hr : 3 �
     (b := G.map (eIntHomOfLE h₉)) (a' := G.map (eIntHomOfLE h₂)) (b' := G.map (eIntHomOfLE h₉))
     (G.map (eIntHomOfLE ha)) (𝟙 _) (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl) (by simp)
   have hψ : ψ.τ₃ = 𝟙 _ := by
-    simp only [ψ, TauCeti.cokernelCompSequenceMap_τ₃]
-    exact cokernel_map_id_id _
+    simp [ψ]
   have hφδ := HomologicalComplex.HomologySequence.δ_naturality φ
     (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE h₂)) (G.map (eIntHomOfLE h₉)))
     (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE h₂)) (G.map (eIntHomOfLE h₃)))
@@ -151,12 +144,8 @@ private lemma homologyMap_cokernelMap_comp_δ_eq_zero_of_le (r : ℤ) (hr : 3 �
   have hfac : cokernel.map (G.map (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)))
       (G.map (eIntHomOfLE h₃)) (G.map (eIntHomOfLE (show q - r + 2 ≤ q by lia)))
       (G.map (eIntHomOfLE h₄)) (by simp only [← G.map_comp]; rfl) =
-      cokernel.map (G.map (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)))
-          (G.map (eIntHomOfLE (show q - 1 ≤ q + 1 by lia))) (G.map (eIntHomOfLE h₁)) (𝟙 _)
-          (by rw [Category.comp_id, ← G.map_comp]; rfl) ≫
-        cokernel.map (G.map (eIntHomOfLE (show q - 1 ≤ q + 1 by lia)))
-          (G.map (eIntHomOfLE h₉)) (G.map (eIntHomOfLE (show q - 1 ≤ q by lia))) (𝟙 _)
-          (by rw [Category.comp_id, ← G.map_comp]; rfl) ≫ φ.τ₃ := by
+      cokernelMapOfLE G h₁ (show q - 1 ≤ q + 1 by lia) ≫
+        cokernelMapOfLE G (show q - 1 ≤ q by lia) h₉ ≫ φ.τ₃ := by
     refine (cancel_epi (cokernel.π _)).1 ?_
     simp only [φ, TauCeti.cokernelCompSequenceMap_τ₃, cokernel.π_desc, cokernel.π_desc_assoc,
       Category.id_comp]
@@ -175,14 +164,9 @@ theorem spectralSequence_page_d_eq_zero_of_forall_comp_eq_zero (r : ℤ) (hr : 3
     (p q a n : ℤ) (ha : a ≤ q - r + 1) (hn : n = p + q)
     (h : ∀ ⦃Z : C⦄ (φ : (cokernel (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))).homology n ⟶ Z),
       HomologicalComplex.homologyMap
-          (cokernel.map (G.map (eIntHomOfLE (show a ≤ q + 1 by lia)))
-            (G.map (eIntHomOfLE (show q ≤ q + 1 by lia))) (G.map (eIntHomOfLE (show a ≤ q by lia)))
-            (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl)) n ≫ φ = 0 →
+          (cokernelMapOfLE G (show a ≤ q by lia) (show q ≤ q + 1 by lia)) n ≫ φ = 0 →
         HomologicalComplex.homologyMap
-          (cokernel.map (G.map (eIntHomOfLE (show q - 1 ≤ q + 1 by lia)))
-            (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))
-            (G.map (eIntHomOfLE (show q - 1 ≤ q by lia))) (𝟙 _)
-            (by rw [Category.comp_id, ← G.map_comp]; rfl)) n ≫ φ = 0) :
+          (cokernelMapOfLE G (show q - 1 ≤ q by lia) (show q ≤ q + 1 by lia)) n ≫ φ = 0) :
     ((spectralSequence G).page r).d (p, q) (p + r, q - r + 1) = 0 := by
   have h₂ : 2 ≤ r := by lia
   have hδ := homologyMap_cokernelMap_comp_δ_eq_zero_of_le G r hr q a n ha

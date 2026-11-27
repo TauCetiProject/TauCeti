@@ -678,10 +678,10 @@ private lemma mono_singularHomologyMap_totalToOuter_preimageSkeleton_id (q : ℤ
   refine (TopPair.isZero_singularHomology_ofInclusion_congr _ _
     (skeletonLT_zero_subset_skeletonLT C (c + 1)) ?_ ?_ (c + 1)).2
     (isZero_singularHomology_skeletonBasePair_of_lt C (ModuleCat.of K K) (Nat.lt_succ_self c))
-  · rw [preimageSkeleton_def, show (q - 1 + 1).toNat = c + 1 by lia]
-    rfl
-  · rw [preimageSkeleton_def, show ((-1 : ℤ) + 1).toNat = 0 by lia]
-    rfl
+  · rw [preimageSkeleton_def, show (q - 1 + 1).toNat = c + 1 by lia, _root_.TopCat.coe_id,
+      preimage_id]
+  · rw [preimageSkeleton_def, show ((-1 : ℤ) + 1).toNat = 0 by lia, _root_.TopCat.coe_id,
+      preimage_id]
 
 /-- The key step of `singularHomologyMap_comp_singularHomologyδ_eq_zero`, for `q = c + 1`: through
 the inverse of the cross product `H_{q+1}(X^{q+1}, X^q) ⊗ H_b(F) ≅ Hₙ(E_{q+1}, E_q)`, the classes
@@ -782,14 +782,7 @@ variable (C) in
 projection `p : B × F ⟶ B`, a relative CW complex `C ⊆ B` and a field `K`, every differential of
 every page `r ≥ 3` (the second page and beyond, in the numbering of
 `TauCeti.filteredSpaceSpectralSequence`) of the Serre spectral sequence of `p` vanishes. In the
-classical indexing, `d_r = 0` for all `r ≥ 2`.
-
-By `TauCeti.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero` it suffices that
-each cycle of the first differential at the classical position `(k, t)` comes from
-`H_{k+t}(p⁻¹(Xᵏ), p⁻¹(X⁻¹); K)`. By the relative Künneth theorem, such a cycle is a sum of cross
-products `aᵢ × bᵢ` of cellular cycles `aᵢ` of the base with classes of `F`, and a cellular cycle
-comes from `H_k(Xᵏ, X⁻¹; K)` since `H_{k-1}(Xᵏ⁻², X⁻¹; K) = 0`. The cross product takes values
-in homology with coefficients in `K ⊗ K`, which the unitor identifies with `K`. -/
+classical indexing, `d_r = 0` for all `r ≥ 2`. -/
 theorem serreSpectralSequence_fst_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) (pq pq' : ℤ × ℤ) :
     ((serreSpectralSequence C (fst B F) K).page r).d pq pq' = 0 := by
   by_cases hrel : (ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)).Rel pq pq'
