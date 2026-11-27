@@ -49,6 +49,11 @@ energy of test sections by `∫ ‖D_u ξ‖²` and an `L²` norm on a compact s
 of Peetre's argument
 (`exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_integral_le`).
 
+For an `ω`-compatible complex structure `J₀`, an element `(√ρ ξ, ξ_s, ξ_t)` of `W^{1,2}_0(U, V)`
+with `ξ_s + J₀ ξ_t = 0` has `ξ_s = ξ_t = 0`
+(`TauCeti.SymplecticForm.ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero`): its symplectic area
+`∫_U ω(ξ_s, ξ_t)`, which vanishes on `W^{1,2}_0`, is then the energy `∫_U ω(ξ_t, J₀ ξ_t)`.
+
 The coefficient field is continuous where the data are regular along `u`
 (`continuousOn_floerConformalJetCoeff`), and for a family of data `(J_μ, K_{s,μ}, K_{t,μ})` that is
 regular jointly in the parameter it is continuous jointly in the parameter and the domain point
@@ -449,5 +454,38 @@ theorem exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_inte
     _ ≤ √(k * (‖D x‖ + ‖R x‖) ^ 2) := Real.sqrt_le_sqrt hx2
     _ = √k * (‖D x‖ + ‖R x‖) := by
       rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+
+/-- **A `J₀`-holomorphic element of `W^{1,2}_0` has vanishing derivatives.** Let `J₀` be an
+`ω`-compatible complex structure, and let the derivative components of an `L²` jet
+`(√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}_0(U, V)` satisfy the Cauchy–Riemann equation `ξ_s + J₀ ξ_t = 0`. Then
+`ξ_s = ξ_t = 0`: the symplectic area `∫_U ω(ξ_s, ξ_t)` of an element of `W^{1,2}_0` vanishes
+(`TauCeti.ConformalSobolev.integral_bilinForm_eq_zero_of_mem_H1`), and here it is the energy
+`∫_U ω(ξ_t, J₀ ξ_t)` of `ξ_t` for the metric `ω(·, J₀ ·)`. -/
+theorem ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero (ω : SymplecticForm V)
+    {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
+    {x : Lp (V × V × V) 2 (volume.restrict U)} (hx : x ∈ H1 V U ρ)
+    (hD : ∀ᵐ z ∂(volume.restrict U), (x z).2.1 + J₀ (x z).2.2 = 0) :
+    ∀ᵐ z ∂(volume.restrict U), (x z).2 = 0 := by
+  have harea := integral_bilinForm_eq_zero_of_mem_H1 ω.isAlt hx
+  -- Along the Cauchy–Riemann equation, `ω(ξ_s, ξ_t) = ω(ξ_t, J₀ ξ_t)`.
+  have hg : (fun z ↦ ω.toBilinForm (x z).2.1 (x z).2.2) =ᵐ[volume.restrict U]
+      fun z ↦ ω.associatedBilinForm J₀ (x z).2.2 (x z).2.2 := by
+    filter_upwards [hD] with z hz
+    rw [eq_neg_of_add_eq_zero_left hz, map_neg, LinearMap.neg_apply, ω.isAlt.neg_eq,
+      associatedBilinForm_apply]
+  rw [integral_congr_ae hg] at harea
+  have hc : MemLp (fun z ↦ (x z).2.2) 2 (volume.restrict U) :=
+    (memLp_congr_ae (((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL x)).1 (Lp.memLp _)
+  have hint : Integrable (fun z ↦ ω.associatedBilinForm J₀ (x z).2.2 (x z).2.2)
+      (volume.restrict U) := by
+    have := ((ω.associatedBilinForm J₀).toContinuousBilinearMap).memLp_of_bilin 1 hc hc
+    simpa [LinearMap.toContinuousBilinearMap_apply, memLp_one_iff_integrable] using this
+  -- The energy of `ξ_t` vanishes, so `ξ_t = 0`, and then `ξ_s = -J₀ ξ_t = 0`.
+  filter_upwards [(integral_eq_zero_iff_of_nonneg
+    (fun z ↦ by simpa using h₀.positive.nonneg (x z).2.2) hint).1 harea, hD] with z hz hz'
+  have hc0 : (x z).2.2 = 0 := h₀.positive.anisotropic _ (by simpa using hz)
+  rw [hc0, map_zero, add_zero] at hz'
+  exact Prod.ext hz' hc0
 
 end TauCeti.SymplecticForm

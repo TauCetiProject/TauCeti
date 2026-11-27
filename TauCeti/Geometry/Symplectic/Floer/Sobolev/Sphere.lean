@@ -8,12 +8,14 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Sphere
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Analysis.Fredholm.SemiFredholm
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Infinity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The linearized Floer operator on `W^{1,2}` of the Riemann sphere
@@ -28,7 +30,8 @@ In the coordinate `w` the round metric is `4 ρ |dw|²` for the conformal weight
 
 `ρ(w) = (1 + |w|²)⁻²` (`TauCeti.Floer.sphereWeight`),
 
-a conformal weight on the whole plane (`TauCeti.Floer.isWeight_sphereWeight`). The Sobolev space
+a conformal weight on the whole plane (`TauCeti.Floer.isWeight_sphereWeight`), integrable since
+the sphere has finite area (`TauCeti.Floer.integrable_sphereWeight`). The Sobolev space
 `TauCeti.ConformalSobolev.H1 V univ ρ` of `TauCeti.Analysis.Sobolev.Conformal` is the completion
 of the compactly supported sections of the plane in the norm `∫ (ρ ‖ξ‖² + ‖∂s ξ‖² + ‖∂t ξ‖²)`,
 the squared `W^{1,2}` norm of the sphere up to the constant `4` in front of `ρ`, since the
@@ -111,6 +114,19 @@ theorem isWeight_sphereWeight : IsWeight univ sphereWeight where
   pos z _ := by
     rw [sphereWeight_apply]
     positivity
+
+/-- **The Riemann sphere has finite area.** The conformal weight `ρ(w) = (1 + |w|²)⁻²` of the
+round metric is integrable over the plane. -/
+theorem integrable_sphereWeight : Integrable sphereWeight := by
+  have hC : Integrable (fun w : ℂ ↦ ((1 : ℝ) + ‖w‖ ^ 2) ^ (-(4 : ℝ) / 2)) :=
+    integrable_rpow_neg_one_add_norm_sq (by norm_num [Complex.finrank_real_complex])
+  refine ((Complex.measurePreserving_equivRealProdCLM_symm.integrable_comp_emb
+    Complex.equivRealProdCLM.symm.toHomeomorph.measurableEmbedding).2 hC).congr
+    (Eventually.of_forall fun z ↦ ?_)
+  have h1 : (0 : ℝ) ≤ 1 + ‖Complex.equivRealProdCLM.symm z‖ ^ 2 := by positivity
+  simp only [comp_apply, sphereWeight_apply]
+  rw [show (-(4 : ℝ) / 2) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg h1, Real.rpow_natCast,
+    sq_norm_equivRealProdCLM_symm, add_assoc]
 
 end Floer
 
