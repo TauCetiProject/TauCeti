@@ -25,6 +25,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.Flat.TensorProduct
+import TauCeti.RingTheory.Ideal.ArtinRees
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Finite
 
@@ -215,15 +216,9 @@ private theorem Flat.of_forall_mem_range_rTensor_inclusion_inf_pow [IsNoetherian
     Flat R M := by
   refine of_forall_mem_range_rTensor_inclusion_inf_pow_of_isHausdorff (I := I)
     (fun J _ n ↦ ?_) (fun J _ ↦ ⟨fun t ht ↦ ?_⟩) hker
-  · -- Artin–Rees: `J ⊓ I ^ (n + k) = I ^ n (J ⊓ I ^ k) ⊆ I ^ n J`.
-    obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul (M := R) J
-    refine ⟨n + k, fun c hc ↦ ?_⟩
-    have := hk (n + k) (Nat.le_add_left k n)
-    rw [Nat.add_sub_cancel] at this
-    have hc' : c ∈ I ^ (n + k) • (⊤ : Submodule R R) ⊓ J :=
-      ⟨by simpa [smul_eq_mul, Ideal.mul_top] using hc.2, hc.1⟩
-    rw [this] at hc'
-    exact Submodule.smul_mono le_rfl inf_le_right hc'
+  · -- Artin–Rees: `J ⊓ I ^ (n + k) ≤ I ^ n J`.
+    obtain ⟨k, hk⟩ := I.exists_inf_pow_add_le_pow_smul J
+    exact ⟨n + k, hk n⟩
   · -- Krull's intersection theorem for the finite `S`-module `M ⊗[R] J`, which `S` acts on through
     -- the left factor; it receives `t` through the symmetry of the tensor product.
     have hcomm (n : ℕ) : TensorProduct.comm R J M t ∈ (I ^ n • ⊤ : Submodule R (M ⊗[R] J)) :=

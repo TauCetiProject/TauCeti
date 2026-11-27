@@ -76,12 +76,9 @@ theorem of_faithfullyFlat_quotient_smul_top [Module.Flat A M] {J : Ideal A}
     (eq_top_iff.mpr fun x _ ↦ ?_)
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   have hx : x ∈ m • (⊤ : Submodule A M) := by rw [h]; exact Submodule.mem_top
-  refine Submodule.smul_induction_on (p := fun x : M ↦ (Submodule.Quotient.mk x :
-    M ⧸ J • (⊤ : Submodule A M)) ∈ m.map (Ideal.Quotient.mk J) • ⊤) hx (fun r hr y _ ↦ ?_)
-    fun y z hy hz ↦ ?_
-  · rw [← Module.Quotient.mk_smul_mk]
-    exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hr) Submodule.mem_top
-  · rw [Submodule.Quotient.mk_add]
-    exact add_mem hy hz
+  -- The quotient map sends `m M` into `m (M ⧸ J M)`, which is `(m ⧸ J) (M ⧸ J M)`.
+  rw [← Submodule.restrictScalars_mem A, ← Ideal.Quotient.algebraMap_eq,
+    Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
+  exact Submodule.smul_top_le_comap_smul_top m (J • ⊤ : Submodule A M).mkQ hx
 
 end Module.FaithfullyFlat
