@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Analysis.Complex.UnitDisc.AdjointBoundary
 public import TauCeti.Analysis.Complex.UnitDisc.RiemannHilbert
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
@@ -40,6 +39,12 @@ there. By Green's formula, for `g` holomorphic on the disc and continuous on its
 
 `∫_{|z| < 1} g f dA = (2 i)⁻¹ ∮_{|z| = 1} g (T f) dz`.
 
+Both steps only use that `T f` is a primitive of `f` for `∂/∂(conj z)`, real `C¹` near the closed
+disc, and are stated for any such primitive `T`
+(`TauCeti.integral_ball_re_mul_conjWirtingerDeriv_eq_zero_of_conjWirtingerDeriv_eq`,
+`TauCeti.fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_conjWirtingerDeriv_eq_zero`), so
+that they also apply to Hölder forcing, whose Cauchy transform is only `C^{1,α}`.
+
 *Necessity.* A solution `u` differs from `T f` by a function `h` holomorphic on the disc, and
 `∮ g h dz = 0` by Cauchy's theorem. On the circle `w g(w) u(w)` is purely imaginary for an adjoint
 solution `g` (`TauCeti.re_mul_mul_eq_zero_of_adjoint_boundary`), so the real part of the boundary
@@ -57,8 +62,9 @@ term vanishes.
 **The cokernel.** On the real vector space `TauCeti.unitDiscCauchyRiemannData` of functions on the
 closed disc which are restrictions of functions `C²` at every point of the closed disc, the
 pairing `f ↦ (g ↦ ∫_{|z| < 1} Re (g f))` with the adjoint kernel
-(`TauCeti.unitDiscAdjointPairing k`) is onto, since an adjoint solution is a polynomial and pairs
-nontrivially with a bump function times its conjugate, and its kernel is the image
+(`TauCeti.unitDiscAdjointPairing k`) is onto, since an adjoint solution `G` is `-I` times a
+polynomial and pairs with `conj G` to `∫_{|z| < 1} |G|²`, which vanishes only for `G = 0`
+(`TauCeti.eq_zero_of_integral_ball_normSq_eq_zero`), and its kernel is the image
 `TauCeti.unitDiscCauchyRiemannRange k`. So the cokernel is the dual of the adjoint kernel, of
 real dimension `(-k - 1).toNat` (`TauCeti.finrank_quotient_unitDiscCauchyRiemannRange`).
 
@@ -74,7 +80,12 @@ real dimension `(-k - 1).toNat` (`TauCeti.finrank_quotient_unitDiscCauchyRiemann
 
 * `TauCeti.integral_ball_re_mul_eq_zero_of_conjWirtingerDeriv_eq`: adjoint solutions annihilate
   `∂u/∂(conj z)` for every solution `u` with right-hand side `C¹` on the closed disc, without
-  regularity of `u` at the boundary.
+  regularity of `u` at the boundary;
+  `TauCeti.integral_ball_re_mul_conjWirtingerDeriv_eq_zero_of_conjWirtingerDeriv_eq` is the same
+  statement against any primitive `T` of the right-hand side that is `C¹` near the closed disc.
+* `TauCeti.fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_conjWirtingerDeriv_eq_zero`: for
+  such a primitive `T`, orthogonality to the adjoint solutions makes the Fourier coefficients of
+  the boundary defect of `T` vanish in the range `k < n < 0`.
 * `TauCeti.exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_iff`: the solvability criterion.
 * `TauCeti.unitDiscAdjointPairing_surjective`, `TauCeti.ker_unitDiscAdjointPairing`,
   `TauCeti.unitDiscCauchyRiemannCokernelEquiv`: the pairing identifies the cokernel with the dual
@@ -105,22 +116,18 @@ open scoped ComplexConjugate Real
 
 variable {k : ℤ} {f : ℂ → ℂ}
 
-/-! ### Green's formula against the Cauchy transform -/
+/-! ### Green's formula against a primitive -/
 
-/-- **Green's formula against the Cauchy transform.** For `g` holomorphic on the open unit disc
-and continuous on its closure, and `f` compactly supported `C¹`,
-`∫_{|z| < 1} g f dA = (2 i)⁻¹ ∮_{|z| = 1} g (T f) dz`, stated for real parts. -/
-private theorem integral_ball_re_mul_eq_re_circleIntegral_cauchyTransform {g : ℂ → ℂ}
-    (hg : DiffContOnCl ℂ g (ball 0 1)) (hc : HasCompactSupport f) (hf : ContDiff ℝ 1 f) :
-    ∫ z in ball (0 : ℂ) 1, (g z * f z).re =
-      ((2 * I)⁻¹ * ∮ z in C(0, 1), g z * cauchyTransform f z).re := by
-  have hT : ContDiff ℝ 1 (cauchyTransform f) := hc.contDiff_cauchyTransform hf
-  have h := integral_ball_smul_conjWirtingerDeriv_eq_circleIntegral_of_diffContOnCl one_pos hg
-    (ξ := cauchyTransform f) fun z _ ↦ hT.contDiffAt
-  simp only [smul_eq_mul, hc.conjWirtingerDeriv_cauchyTransform hf] at h
-  have hint : IntegrableOn (fun z ↦ g z * f z) (ball (0 : ℂ) 1) :=
-    ((hg.continuousOn_ball.mul hf.continuous.continuousOn).integrableOn_compact
-      (isCompact_closedBall 0 1)).mono_set ball_subset_closedBall
+/-- **Green's formula against a primitive.** For `g` holomorphic on the open unit disc and
+continuous on its closure, and `T` real `C¹` near the closed disc,
+`∫_{|z| < 1} g ∂T/∂(conj z) dA = (2 i)⁻¹ ∮_{|z| = 1} g T dz`, stated for real parts. -/
+private theorem integral_ball_re_mul_conjWirtingerDeriv_eq_re_circleIntegral {g T : ℂ → ℂ}
+    (hg : DiffContOnCl ℂ g (ball 0 1)) (hT : ∀ z ∈ closedBall (0 : ℂ) 1, ContDiffAt ℝ 1 T z) :
+    ∫ z in ball (0 : ℂ) 1, (g z * conjWirtingerDeriv T z 1).re =
+      ((2 * I)⁻¹ * ∮ z in C(0, 1), g z * T z).re := by
+  have h := integral_ball_smul_conjWirtingerDeriv_eq_circleIntegral_of_diffContOnCl one_pos hg hT
+  have hint := integrableOn_ball_smul_conjWirtingerDeriv hg.continuousOn_ball hT
+  simp only [smul_eq_mul] at h hint
   rw [← h]
   exact reCLM.integral_comp_comm hint
 
@@ -152,29 +159,34 @@ private theorem re_inv_two_I_mul_circleIntegral_eq_zero {u v : ℂ → ℂ}
     intervalIntegral.integral_ofReal]
   simp
 
-/-- Adjoint solutions annihilate `∂u/∂(conj z)` for compactly supported `C¹` right-hand sides. -/
-private theorem integral_ball_re_mul_eq_zero_of_hasCompactSupport {u v : ℂ → ℂ}
-    (hc : HasCompactSupport f) (hf : ContDiff ℝ 1 f) (huc : ContinuousOn u (closedBall 0 1))
+/-- **Adjoint solutions annihilate the image, against a primitive.** Let `T` be real `C¹` near the
+closed unit disc, and let `u` be continuous on the closed disc and real differentiable on the open
+disc, with `∂u/∂(conj z) = ∂T/∂(conj z)` on the open disc and boundary values on the rotating line,
+`u w = w ^ k * conj (u w)` on the unit circle. Then `∫_{|z| < 1} Re (v ∂T/∂(conj z)) = 0` for every
+`v` restricting on the closed disc to an adjoint solution. No regularity of `u` at the boundary is
+assumed: `u` differs from `T` by a function holomorphic on the disc. -/
+theorem integral_ball_re_mul_conjWirtingerDeriv_eq_zero_of_conjWirtingerDeriv_eq {u v T : ℂ → ℂ}
+    (hT : ∀ z ∈ closedBall (0 : ℂ) 1, ContDiffAt ℝ 1 T z) (huc : ContinuousOn u (closedBall 0 1))
     (hud : DifferentiableOn ℝ u (ball 0 1))
-    (hu : ∀ z ∈ ball (0 : ℂ) 1, conjWirtingerDeriv u z 1 = f z)
+    (hu : ∀ z ∈ ball (0 : ℂ) 1, conjWirtingerDeriv u z 1 = conjWirtingerDeriv T z 1)
     (hub : ∀ w ∈ sphere (0 : ℂ) 1, u w = w ^ k * conj (u w))
     (hv : (closedBall (0 : ℂ) 1).domRestrict v ∈ unitDiscAdjointKernel k) :
-    ∫ z in ball (0 : ℂ) 1, (v z * f z).re = 0 := by
+    ∫ z in ball (0 : ℂ) 1, (v z * conjWirtingerDeriv T z 1).re = 0 := by
   obtain ⟨v', hv', hbv', hres⟩ := mem_unitDiscAdjointKernel_iff.1 hv
-  have hT : ContDiff ℝ 1 (cauchyTransform f) := hc.contDiff_cauchyTransform hf
-  -- `h = u - T f` is holomorphic on the disc.
-  have hh : DiffContOnCl ℂ (u - cauchyTransform f) (ball 0 1) :=
+  have hTc : ContinuousOn T (closedBall 0 1) :=
+    continuousOn_of_forall_continuousAt fun z hz ↦ (hT z hz).continuousAt
+  -- `h = u - T` is holomorphic on the disc.
+  have hh : DiffContOnCl ℂ (u - T) (ball 0 1) :=
     diffContOnCl_sub_of_conjWirtingerDeriv_eq isOpen_ball
-      (by rwa [closure_ball 0 one_ne_zero]) hT.continuous.continuousOn hud
-      (hT.differentiable one_ne_zero).differentiableOn fun z hz ↦ by
-        rw [hu z hz, hc.conjWirtingerDeriv_cauchyTransform hf]
+      (by rwa [closure_ball 0 one_ne_zero]) (by rwa [closure_ball 0 one_ne_zero]) hud
+      (fun z hz ↦ ((hT z (ball_subset_closedBall hz)).differentiableAt one_ne_zero
+        ).differentiableWithinAt) hu
   have hsph : sphere (0 : ℂ) 1 ⊆ closedBall 0 1 := sphere_subset_closedBall
   -- Cauchy's theorem for `v' h`.
-  have hcauchy : (∮ z in C(0, 1), v' z * (u - cauchyTransform f) z) = 0 := by
+  have hcauchy : (∮ z in C(0, 1), v' z * (u - T) z) = 0 := by
     simpa only [smul_eq_mul] using (hv'.smul hh).circleIntegral_eq_zero zero_le_one
-  have hsplit : (∮ z in C(0, 1), v' z * cauchyTransform f z) =
-      (∮ z in C(0, 1), v' z * u z) -
-        ∮ z in C(0, 1), v' z * (u - cauchyTransform f) z := by
+  have hsplit : (∮ z in C(0, 1), v' z * T z) =
+      (∮ z in C(0, 1), v' z * u z) - ∮ z in C(0, 1), v' z * (u - T) z := by
     have hs := circleIntegral.integral_sub
       (((hv'.continuousOn_ball.mono hsph).mul (huc.mono hsph)).circleIntegrable zero_le_one)
       (((hv'.continuousOn_ball.mono hsph).mul (hh.continuousOn_ball.mono hsph)).circleIntegrable
@@ -185,7 +197,8 @@ private theorem integral_ball_re_mul_eq_zero_of_hasCompactSupport {u v : ℂ →
   have heq : ∀ z ∈ ball (0 : ℂ) 1, v z = v' z := fun z hz ↦
     (congrFun hres ⟨z, ball_subset_closedBall hz⟩).symm
   rw [setIntegral_congr_fun measurableSet_ball fun z hz ↦ by rw [heq z hz],
-    integral_ball_re_mul_eq_re_circleIntegral_cauchyTransform hv' hc hf, hsplit, hcauchy, sub_zero]
+    integral_ball_re_mul_conjWirtingerDeriv_eq_re_circleIntegral hv' hT, hsplit, hcauchy,
+    sub_zero]
   exact re_inv_two_I_mul_circleIntegral_eq_zero hbv' hub
 
 /-- **Adjoint solutions annihilate the image.** Let `f` be `C¹` at every point of the closed unit
@@ -205,10 +218,14 @@ theorem integral_ball_re_mul_eq_zero_of_conjWirtingerDeriv_eq {u v : ℂ → ℂ
     ∫ z in ball (0 : ℂ) 1, (v z * f z).re = 0 := by
   obtain ⟨g, hg, hc, hgf⟩ :=
     (isCompact_closedBall 0 1).exists_contDiff_eventuallyEq 1 hf
-  have hfg (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : f z = g z :=
-    (hgf z (ball_subset_closedBall hz)).eq_of_nhds.symm
+  -- The Cauchy transform of `g` is a `C¹` primitive of `f` on the disc.
+  have hfg (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
+      f z = conjWirtingerDeriv (cauchyTransform g) z 1 := by
+    rw [hc.conjWirtingerDeriv_cauchyTransform hg]
+    exact (hgf z (ball_subset_closedBall hz)).eq_of_nhds.symm
   rw [setIntegral_congr_fun measurableSet_ball fun z hz ↦ by rw [hfg z hz]]
-  exact integral_ball_re_mul_eq_zero_of_hasCompactSupport hc hg huc hud
+  exact integral_ball_re_mul_conjWirtingerDeriv_eq_zero_of_conjWirtingerDeriv_eq
+    (fun z _ ↦ (hc.contDiff_cauchyTransform hg).contDiffAt) huc hud
     (fun z hz ↦ (hu z hz).trans (hfg z hz)) hub hv
 
 /-! ### Sufficiency -/
@@ -238,15 +255,17 @@ private theorem domRestrict_mem_unitDiscAdjointKernel_neg_sub_two {m i : ℕ} (h
     rw [← mul_assoc, mul_neg, I_mul_I, neg_neg, one_mul]
 
 /-- The boundary integral of the test adjoint solution `-I (b z ^ i + conj b z ^ (m - i))` against
-a continuous function `T`, in terms of the Fourier coefficients `a` of `θ ↦ T(e^{iθ})`. -/
-private theorem circleIntegral_neg_I_mul_mul {T : ℂ → ℂ} (hT : Continuous T) {m i : ℕ}
+a function `T` continuous on the unit circle, in terms of the Fourier coefficients `a` of
+`θ ↦ T(e^{iθ})`. -/
+private theorem circleIntegral_neg_I_mul_mul {T : ℂ → ℂ} (hT : ContinuousOn T (sphere (0 : ℂ) 1))
+    {m i : ℕ}
     (hi : i ≤ m) (b : ℂ) :
     (∮ z in C(0, 1), -I * (b * z ^ i + conj b * z ^ (m - i)) * T z) =
       2 * π * (b * fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) (-1 - i) +
         conj b * fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ))
           (-(m : ℤ) - 2 - (-1 - i))) := by
   have hci (j : ℕ) (β : ℂ) : CircleIntegrable (fun z ↦ β * (z ^ j * T z)) 0 1 :=
-    (continuous_const.mul ((continuous_pow j).mul hT)).continuousOn.circleIntegrable zero_le_one
+    (continuousOn_const.mul ((continuous_pow j).continuousOn.mul hT)).circleIntegrable zero_le_one
   have hlin : (fun z ↦ -I * (b * z ^ i + conj b * z ^ (m - i)) * T z) =
       fun z ↦ -I * (b * (z ^ i * T z) + conj b * (z ^ (m - i) * T z)) := by
     funext z
@@ -278,20 +297,21 @@ private theorem re_inv_two_I_mul_pairing (A B : ℂ) :
     conj_re, conj_im, I_re, I_im, ofReal_re, ofReal_im, neg_re, neg_im, add_re, add_im]
   ring
 
-/-- **Sufficiency of the orthogonality.** If `∫_{|z| < 1} Re (v f) = 0` for every adjoint
-solution `v`, the Fourier coefficients of the boundary defect of the Cauchy transform vanish in
-the range `k < n < 0`. -/
-private theorem fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_eq_zero
-    (hc : HasCompactSupport f) (hf : ContDiff ℝ 1 f)
+/-- **Sufficiency of the orthogonality.** Let `T` be real `C¹` near the closed unit disc. If
+`∫_{|z| < 1} Re (v ∂T/∂(conj z)) = 0` for every adjoint solution `v`, the Fourier coefficients of
+the boundary defect `θ ↦ e^{ikθ} conj (T(e^{iθ})) - T(e^{iθ})` vanish in the range `k < n < 0`,
+which is the solvability condition of the Riemann–Hilbert problem with this data. -/
+theorem fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_conjWirtingerDeriv_eq_zero
+    {T : ℂ → ℂ} (hT : ∀ z ∈ closedBall (0 : ℂ) 1, ContDiffAt ℝ 1 T z)
     (H : ∀ v : ℂ → ℂ, (closedBall (0 : ℂ) 1).domRestrict v ∈ unitDiscAdjointKernel k →
-      ∫ z in ball (0 : ℂ) 1, (v z * f z).re = 0)
+      ∫ z in ball (0 : ℂ) 1, (v z * conjWirtingerDeriv T z 1).re = 0)
     (n : ℤ) (hkn : k < n) (hn : n < 0) :
     fourierCoeffOn Real.two_pi_pos
-      (fun θ ↦ circleMap 0 1 θ ^ k * conj (cauchyTransform f (circleMap 0 1 θ)) -
-        cauchyTransform f (circleMap 0 1 θ)) n = 0 := by
-  have hT : Continuous (cauchyTransform f) := (hc.contDiff_cauchyTransform hf).continuous
-  rw [fourierCoeffOn_circleMap_zpow_mul_conj_sub hT]
-  set a : ℤ → ℂ := fourierCoeffOn Real.two_pi_pos (fun θ ↦ cauchyTransform f (circleMap 0 1 θ))
+      (fun θ ↦ circleMap 0 1 θ ^ k * conj (T (circleMap 0 1 θ)) - T (circleMap 0 1 θ)) n = 0 := by
+  have hTc : ContinuousOn T (sphere (0 : ℂ) 1) := fun z hz ↦
+    (hT z (sphere_subset_closedBall hz)).continuousAt.continuousWithinAt
+  rw [fourierCoeffOn_circleMap_zpow_mul_conj_sub hTc]
+  set a : ℤ → ℂ := fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ))
   -- Write `k = -m - 2` and `n = -1 - i` with `i ≤ m`.
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = -(m : ℤ) - 2 := ⟨(-k - 2).toNat, by omega⟩
   obtain ⟨i, rfl⟩ : ∃ i : ℕ, n = -1 - i := ⟨(-1 - n).toNat, by omega⟩
@@ -302,8 +322,8 @@ private theorem fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_eq_zero
   have hg : DiffContOnCl ℂ (fun z ↦ -I * (b * z ^ i + conj b * z ^ (m - i))) (ball 0 1) :=
     ((differentiable_const _).mul (((differentiable_const _).mul (differentiable_id.pow i)).add
       ((differentiable_const _).mul (differentiable_id.pow (m - i))))).diffContOnCl
-  rw [integral_ball_re_mul_eq_re_circleIntegral_cauchyTransform hg hc hf,
-    circleIntegral_neg_I_mul_mul hT him, re_inv_two_I_mul_pairing, neg_eq_zero, mul_eq_zero,
+  rw [integral_ball_re_mul_conjWirtingerDeriv_eq_re_circleIntegral hg hT,
+    circleIntegral_neg_I_mul_mul hTc him, re_inv_two_I_mul_pairing, neg_eq_zero, mul_eq_zero,
     normSq_eq_zero] at hH
   exact hH.resolve_left Real.pi_ne_zero
 
@@ -330,15 +350,19 @@ theorem exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_iff
   have hfg (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : f z = g z :=
     (hgf z (ball_subset_closedBall hz)).eq_of_nhds.symm
   have hint (v : ℂ → ℂ) : ∫ z in ball (0 : ℂ) 1, (v z * f z).re =
-      ∫ z in ball (0 : ℂ) 1, (v z * g z).re :=
-    setIntegral_congr_fun measurableSet_ball fun z hz ↦ by rw [hfg z hz]
+      ∫ z in ball (0 : ℂ) 1, (v z * conjWirtingerDeriv (cauchyTransform g) z 1).re :=
+    setIntegral_congr_fun measurableSet_ball fun z hz ↦ by
+      rw [hfg z hz, hc.conjWirtingerDeriv_cauchyTransform hg1]
   refine ⟨fun ⟨u, huc, hud, hu, hub⟩ v hv ↦ (hint v).trans
-    (integral_ball_re_mul_eq_zero_of_hasCompactSupport hc hg1 huc hud
-      (fun z hz ↦ (hu z hz).trans (hfg z hz)) hub hv), fun H ↦ ?_⟩
+    (integral_ball_re_mul_conjWirtingerDeriv_eq_zero_of_conjWirtingerDeriv_eq
+      (fun z _ ↦ (hc.contDiff_cauchyTransform hg1).contDiffAt) huc hud
+      (fun z hz ↦ by rw [hu z hz, hfg z hz, hc.conjWirtingerDeriv_cauchyTransform hg1]) hub hv),
+    fun H ↦ ?_⟩
   obtain ⟨u, huc, hud, hu, hub⟩ :=
-    exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_of_fourierCoeffOn_eq_zero hc hg
-      fun n hkn hn ↦ fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_eq_zero hc hg1
-        (fun v hv ↦ (hint v).symm.trans (H v hv)) n hkn hn
+    exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_of_fourierCoeffOn_eq_zero hc hg <|
+      fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_conjWirtingerDeriv_eq_zero
+        (fun z _ ↦ (hc.contDiff_cauchyTransform hg1).contDiffAt)
+        (fun v hv ↦ (hint v).symm.trans (H v hv))
   exact ⟨u, huc, hud, fun z hz ↦ (hu z hz).trans (hfg z hz).symm, hub⟩
 
 /-- **Check: the cokernel for `k = -2`.** For the boundary condition of Maslov index `-2`, a
@@ -548,51 +572,44 @@ theorem unitDiscCauchyRiemannRange_eq_top (hk : -1 ≤ k) : unitDiscCauchyRieman
     Subtype.ext ((Submodule.eq_bot_iff _).1 (unitDiscAdjointKernel_eq_bot hk) g g.property)
   rw [hg, map_zero, LinearMap.zero_apply]
 
-/-- An adjoint solution annihilated by all data is zero: it is `-I` times a polynomial `p`, and
-the data `χ conj (-I p)` for a bump function `χ` pairs with it to `∫ χ |p|²`. -/
+/-- **An adjoint solution with vanishing `L²` norm is zero.** If `v` restricts on the closed unit
+disc to an adjoint solution `g` and `∫_{|z| < 1} |v|² = 0`, then `g = 0`: `g` is `-I` times a
+polynomial, which then vanishes on the open disc. -/
+theorem eq_zero_of_integral_ball_normSq_eq_zero {g : unitDiscAdjointKernel k} {v : ℂ → ℂ}
+    (hv : (closedBall (0 : ℂ) 1).domRestrict v = g)
+    (h0 : ∫ z in ball (0 : ℂ) 1, normSq (v z) = 0) : g = 0 := by
+  obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
+  set G : ℂ → ℂ := fun z ↦ -I * p.eval z
+  have hvG (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : v z = G z :=
+    congrFun (hv.trans hp.symm) ⟨z, ball_subset_closedBall hz⟩
+  rw [setIntegral_congr_fun measurableSet_ball fun z hz ↦ by rw [hvG z hz]] at h0
+  have hcont : Continuous fun z ↦ normSq (G z) :=
+    continuous_normSq.comp (continuous_const.mul p.continuous)
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
+    (Filter.Eventually.of_forall fun z ↦ normSq_nonneg (G z))
+    (hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 1) |>.mono_set
+      ball_subset_closedBall)).1 h0
+  have hzero := Measure.eqOn_open_of_ae_eq hae isOpen_ball hcont.continuousOn continuousOn_const
+  -- So `p` vanishes on the open disc.
+  have hp0 : p = 0 := Polynomial.eq_zero_of_infinite_isRoot p
+    ((infinite_of_mem_nhds 0 (ball_mem_nhds 0 one_pos)).mono fun z hz ↦ by
+      simpa [G] using hzero hz)
+  ext z
+  rw [← hp]
+  simp [G, hp0]
+
+/-- An adjoint solution annihilated by all data is zero: it is `-I` times a polynomial `G`, and the
+data `conj G` pairs with it to `∫_{|z| < 1} |G|²`. -/
 private theorem eq_zero_of_forall_unitDiscAdjointPairing_eq_zero (g : unitDiscAdjointKernel k)
     (hg : ∀ f, unitDiscAdjointPairing k f g = 0) : g = 0 := by
-  obtain ⟨p, -, hp⟩ := mem_unitDiscCauchyRiemannKernel_iff_exists_eval.1
-    (mem_unitDiscAdjointKernel_iff_smul_mem.1 g.property)
+  obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
   set G : ℂ → ℂ := fun z ↦ -I * p.eval z
   have hG : ContDiff ℝ 2 G :=
     ((differentiable_const _).mul p.differentiable).contDiff.restrict_scalars ℝ
-  have hGg : (closedBall (0 : ℂ) 1).domRestrict G = g := funext fun z ↦ by
-    have := congrFun hp z
-    simp only [Pi.smul_apply, smul_eq_mul] at this
-    simp only [Set.domRestrict_apply, G, this, ← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
-  let χ : ContDiffBump (0 : ℂ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
-  set F : ℂ → ℂ := fun z ↦ (χ z : ℂ) * conj (G z)
-  have hF : ContDiff ℝ 2 F := (ofRealCLM.contDiff.comp χ.contDiff).mul (conjCLE.contDiff.comp hG)
-  have h0 := hg ⟨_, F, fun _ _ ↦ hF.contDiffAt, rfl⟩
-  rw [unitDiscAdjointPairing_apply_of_domRestrict_eq (F := F) rfl hGg] at h0
-  have hint (z : ℂ) : (G z * F z).re = χ z * normSq (G z) := by
-    simp only [F, mul_left_comm (G z), mul_conj, ← ofReal_mul, ofReal_re]
-  simp only [hint] at h0
-  have hcont : Continuous fun z ↦ χ z * normSq (G z) :=
-    χ.continuous.mul (continuous_normSq.comp hG.continuous)
-  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
-    (Filter.Eventually.of_forall fun z ↦ mul_nonneg χ.nonneg (normSq_nonneg _))
-    (hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 1) |>.mono_set
-      ball_subset_closedBall)).1 h0
-  have hzero := Measure.eqOn_open_of_ae_eq hae isOpen_ball hcont.continuousOn
-    continuousOn_const
-  -- So `p` vanishes on the disc of radius `1 / 4`, where `χ = 1`.
-  have hp0 : p = 0 := by
-    refine Polynomial.eq_zero_of_infinite_isRoot p
-      ((infinite_of_mem_nhds 0 (closedBall_mem_nhds 0 (by norm_num : (0 : ℝ) < 1 / 4))).mono
-        fun z hz ↦ ?_)
-    have hz1 : z ∈ ball (0 : ℂ) 1 := by
-      rw [mem_closedBall_zero_iff] at hz
-      rw [mem_ball_zero_iff]
-      linarith
-    have := hzero hz1
-    simp only [χ.one_of_mem_closedBall hz, one_mul, Pi.zero_apply, normSq_eq_zero, G,
-      mul_eq_zero, neg_eq_zero, I_ne_zero, false_or] at this
-    exact this
-  ext z
-  rw [← hGg]
-  simp [G, hp0]
+  have h0 := hg ⟨_, fun z ↦ conj (G z), fun _ _ ↦ (conjCLE.contDiff.comp hG).contDiffAt, rfl⟩
+  rw [unitDiscAdjointPairing_apply_of_domRestrict_eq (F := fun z ↦ conj (G z)) rfl hp] at h0
+  simp only [mul_conj, ofReal_re] at h0
+  exact eq_zero_of_integral_ball_normSq_eq_zero hp h0
 
 /-- **The pairing with the adjoint solutions is onto**: every functional on the adjoint kernel is
 the pairing with some data. -/
