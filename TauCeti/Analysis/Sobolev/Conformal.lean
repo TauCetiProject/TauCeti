@@ -17,6 +17,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
+import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -70,7 +71,10 @@ elliptic estimate on such a domain into finite-dimensional kernel and closed ran
   `U`, acts on `L²` jets by `f ↦ M f` (`TauCeti.jetOperator 2 (volume.restrict U) M`). On the jet
   of a test section `ξ` this is the first-order operator `ξ ↦ M (√ρ ξ, ∂s ξ, ∂t ξ)`
   (`TauCeti.ConformalSobolev.jetOperator_toLp_jet_ae_eq`), and its restriction to `H1` is the
-  realization of that operator from `W^{1,2}_0(U, V)` to `L²(U, W)`.
+  realization of that operator from `W^{1,2}_0(U, V)` to `L²(U, W)`. When `M` acts on weighted
+  values only and vanishes off a compact set `K ⊆ U`, this realization is controlled by the
+  weighted value on `K`, so it is compact by Rellich's theorem
+  (`TauCeti.ConformalSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero`).
 * **Peetre's argument.** An operator `D` on `H1` satisfying an estimate
   `‖x‖ ≤ C (‖D x‖ + ‖√ρ ξ‖_{L²(K)})` on the jets `x` of test sections `ξ` has finite-dimensional
   kernel (`TauCeti.ConformalSobolev.finiteDimensional_ker_of_estimate`) and closed range
@@ -690,6 +694,66 @@ theorem jetOperator_toLp_jet_ae_eq (hρ : IsWeight U ρ) {M : ℝ × ℝ → V �
   filter_upwards [coeFn_jetOperator hM ((memLp_jet hρ hξ).toLp (jet ρ ξ)),
     (memLp_jet hρ hξ).coeFn_toLp] with z h₁ h₂
   rw [h₁, h₂]
+
+/-- A coefficient field acting on weighted values only and vanishing off a measurable set `K`
+gives an operator on `L²` jets controlled by the weighted value on `K`. -/
+private theorem norm_jetOperator_le_mul_norm_restrictWeightedValue
+    {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ (volume.restrict U))
+    (hval : ∀ᵐ z ∂volume.restrict U, ∀ a b : V, G z (0, a, b) = 0) {K : Set (ℝ × ℝ)}
+    (hK : MeasurableSet K) (hout : ∀ᵐ z ∂volume.restrict U, z ∉ K → G z = 0) {C : ℝ}
+    (hC₀ : 0 ≤ C) (hC : ∀ᵐ z ∂volume.restrict U, ‖G z‖ ≤ C)
+    (f : Lp (V × V × V) 2 (volume.restrict U)) :
+    ‖jetOperator 2 (volume.restrict U) G f‖ ≤ C * ‖restrictWeightedValue V U K f‖ := by
+  have hae : (jetOperator 2 (volume.restrict U) G f : ℝ × ℝ → W) =ᵐ[volume.restrict U]
+      K.indicator fun z ↦ G z ((f z).1, 0, 0) := by
+    filter_upwards [coeFn_jetOperator hG f, hval, hout] with z h₁ h₂ h₃
+    rw [h₁]
+    by_cases hz : z ∈ K
+    · rw [indicator_of_mem hz]
+      calc G z (f z) = G z (((f z).1, 0, 0) + (0, (f z).2.1, (f z).2.2)) := by
+            congr 1
+            ext <;> simp
+        _ = G z ((f z).1, 0, 0) := by rw [map_add, h₂, add_zero]
+    · rw [indicator_of_notMem hz, h₃ hz, zero_apply]
+  have hle : eLpNorm (fun z ↦ G z ((f z).1, 0, 0)) 2 ((volume.restrict U).restrict K) ≤
+      ENNReal.ofReal C * eLpNorm (restrictWeightedValue V U K f) 2
+        ((volume.restrict U).restrict K) := by
+    have hmeas : AEStronglyMeasurable (fun z ↦ G z ((f z).1, 0, 0)) (volume.restrict U) :=
+      (ContinuousLinearMap.id ℝ (V × V × V →L[ℝ] W)).aestronglyMeasurable_comp₂
+        hG.aestronglyMeasurable ((continuous_fst.prodMk continuous_const).comp_aestronglyMeasurable
+          (Lp.aestronglyMeasurable f))
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas.restrict ?_ 2
+    filter_upwards [ae_restrict_of_ae hC, coeFn_restrictWeightedValue K f] with z h₁ h₂
+    rw [h₂]
+    calc ‖G z ((f z).1, 0, 0)‖ ≤ ‖G z‖ * ‖((f z).1, (0 : V), (0 : V))‖ := (G z).le_opNorm _
+      _ ≤ C * ‖(f z).1‖ := by
+        rw [show ‖((f z).1, (0 : V), (0 : V))‖ = ‖(f z).1‖ by simp [Prod.norm_def]]
+        exact mul_le_mul_of_nonneg_right h₁ (norm_nonneg _)
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hae,
+    eLpNorm_indicator_eq_eLpNorm_restrict hK.nullMeasurableSet]
+  calc _ ≤ (ENNReal.ofReal C * eLpNorm (restrictWeightedValue V U K f) 2
+        ((volume.restrict U).restrict K)).toReal :=
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) hle
+    _ = _ := by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC₀]
+
+/-- **Zeroth-order operators with compactly supported coefficients are compact on `W^{1,2}_0`.**
+If the coefficient field `G` is essentially bounded on `U`, acts on weighted values only,
+`G z (0, a, b) = 0`, and vanishes off a compact set `K ⊆ U`, then the operator
+`ξ ↦ (z ↦ G z (√ρ ξ z))`, that is `(jetOperator 2 (volume.restrict U) G).comp (H1 V U ρ).subtypeL`,
+is compact from `W^{1,2}_0(U, V)` to `L²(U, W)`. It is controlled by the weighted value on `K`,
+which is compact by Rellich's theorem. -/
+theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero [FiniteDimensional ℝ V]
+    [CompleteSpace W] (hρ : IsWeight U ρ) {G : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ (volume.restrict U))
+    (hval : ∀ᵐ z ∂volume.restrict U, ∀ a b : V, G z (0, a, b) = 0) {K : Set (ℝ × ℝ)}
+    (hK : IsCompact K) (hKU : K ⊆ U) (hout : ∀ᵐ z ∂volume.restrict U, z ∉ K → G z = 0) :
+    IsCompactOperator ((jetOperator 2 (volume.restrict U) G).comp (H1 V U ρ).subtypeL) :=
+  IsCompactOperator.of_norm_le_mul_norm
+    (T₀ := ((restrictWeightedValue V U K).comp (H1 V U ρ).subtypeL).toLinearMap)
+    (isCompactOperator_restrictWeightedValue_comp_subtypeL hρ hK hKU)
+    (T := ((jetOperator 2 (volume.restrict U) G).comp (H1 V U ρ).subtypeL).toLinearMap) fun x ↦
+      norm_jetOperator_le_mul_norm_restrictWeightedValue hG hval hK.measurableSet hout
+        lpNorm_nonneg (ae_le_lpNorm_exponent_top hG) x
 
 end Operator
 
