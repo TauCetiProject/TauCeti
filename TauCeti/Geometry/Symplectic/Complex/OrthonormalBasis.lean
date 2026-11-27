@@ -95,6 +95,10 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
   coordinates (`OrthonormalBasis.complexCoords_centralizerToUnitaryGroup_apply`,
   `OrthonormalBasis.coe_centralizerToUnitaryGroup_apply`,
   `OrthonormalBasis.continuous_centralizerToUnitaryGroup`).
+* `OrthonormalBasis.unitaryGroupToCentralizer`: conversely, the orthogonal transformation commuting
+  with `J₀` acting as a given unitary matrix in the complex coordinates
+  (`OrthonormalBasis.complexCoords_unitaryGroupToCentralizer_apply`,
+  `OrthonormalBasis.continuous_unitaryGroupToCentralizer`).
 * `ContinuousLinearMap.orthonormal_adaptedFourFrame`, `ContinuousLinearMap.adaptedFourBasis`: for
   an orthogonal complex structure `K`, a unit vector `a` and a vector `c` with nonzero residual
   `ContinuousLinearMap.complexLineResidual`, the vectors `(a, K a, u, K u)`, with `u` the
@@ -817,19 +821,25 @@ private theorem complexCoords_frameRotation_apply (g : Matrix.unitaryGroup (Fin 
       (g : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ e.complexCoords 2 v :=
   (e.complexCoords 2).apply_symm_apply _
 
-/-- The automorphism `frameRotation e g` is a rotation: it preserves norms because `g` is unitary
-and the complex coordinates are isometric, and its real determinant is `|det g|² = 1`. -/
+/-- The automorphism `frameRotation e g` preserves norms, because `g` is unitary and the complex
+coordinates are isometric. -/
+private theorem norm_frameRotation_apply (g : Matrix.unitaryGroup (Fin 2) ℂ) (v : V) :
+    ‖frameRotation e g v‖ = ‖v‖ := by
+  rw [← e.norm_toLp_complexCoords (n := 2), complexCoords_frameRotation_apply,
+    ← e.norm_toLp_complexCoords (n := 2) v]
+  have h := Matrix.UnitaryGroup.toLinearIsometryEquiv_apply g
+    (WithLp.toLp 2 (e.complexCoords 2 v))
+  rw [WithLp.ofLp_toLp] at h
+  rw [← h, LinearIsometryEquiv.norm_map]
+
+/-- The automorphism `frameRotation e g` is a rotation: it preserves norms
+(`norm_frameRotation_apply`), and its real determinant is `|det g|² = 1`. -/
 private theorem frameRotation_mem_specialOrthogonalGroup (hQ : ∀ v, Q v = -‖v‖ ^ 2)
     (g : Matrix.unitaryGroup (Fin 2) ℂ) :
     frameRotation e g ∈ QuadraticMap.specialOrthogonalGroup Q := by
   refine QuadraticMap.mem_specialOrthogonalGroup_iff.2
     ⟨QuadraticMap.mem_orthogonalGroup_iff.2 fun v ↦ ?_, Units.ext ?_⟩
-  · rw [hQ, hQ, ← e.norm_toLp_complexCoords (n := 2), complexCoords_frameRotation_apply,
-      ← e.norm_toLp_complexCoords (n := 2) v]
-    have h := Matrix.UnitaryGroup.toLinearIsometryEquiv_apply g
-      (WithLp.toLp 2 (e.complexCoords 2 v))
-    rw [WithLp.ofLp_toLp] at h
-    rw [← h, LinearIsometryEquiv.norm_map]
+  · rw [hQ, hQ, norm_frameRotation_apply]
   · rw [LinearEquiv.coe_det, Units.val_one]
     have h := LinearMap.det_conj
       (((Matrix.UnitaryGroup.toLinearEquiv g).restrictScalars ℝ : (Fin 2 → ℂ) ≃ₗ[ℝ] _) :
@@ -1108,6 +1118,50 @@ theorem centralizerToUnitaryGroupContinuousMonoidHom_apply (g : Subgroup.central
     e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂ g =
       e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g :=
   (rfl)
+
+/-- **The complex rotation of a unitary matrix.** For a unitary frame `e` of an orthogonal complex
+structure `J₀`, `J₀ e₀ = e₁` and `J₀ e₂ = e₃`, the orthogonal transformation commuting with `J₀`
+that acts as the unitary matrix `U` in the complex coordinates `e.complexCoords 2`
+(`OrthonormalBasis.complexCoords_unitaryGroupToCentralizer_apply`). It is a right inverse of
+`OrthonormalBasis.centralizerToUnitaryGroup`
+(`OrthonormalBasis.centralizerToUnitaryGroup_unitaryGroupToCentralizer`). -/
+noncomputable def unitaryGroupToCentralizer (U : Matrix.unitaryGroup (Fin 2) ℂ) :
+    Subgroup.centralizer {J₀} :=
+  ⟨Unitary.linearIsometryEquiv.symm
+      { toLinearEquiv := TauCeti.AlmostComplexStructure.frameRotation e U
+        norm_map' := TauCeti.AlmostComplexStructure.norm_frameRotation_apply U },
+    Subgroup.mem_centralizer_singleton_iff.2 (Subtype.ext (ContinuousLinearMap.ext fun v ↦
+      (TauCeti.AlmostComplexStructure.frameRotation_apply_almostComplexStructure
+        (J := almostComplexStructureOfUnitary hJ₀) h₀ h₂ U v)))⟩
+
+/-- The complex rotation `unitaryGroupToCentralizer U` acts as `U` in the complex coordinates of
+the frame. -/
+theorem complexCoords_unitaryGroupToCentralizer_apply (U : Matrix.unitaryGroup (Fin 2) ℂ)
+    (v : V) :
+    e.complexCoords 2 (((e.unitaryGroupToCentralizer hJ₀ h₀ h₂ U : unitary (V →L[ℝ] V)) :
+        V →L[ℝ] V) v) =
+      (U : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ e.complexCoords 2 v :=
+  TauCeti.AlmostComplexStructure.complexCoords_frameRotation_apply U v
+
+/-- The matrix of the complex rotation `unitaryGroupToCentralizer U` is `U`. -/
+@[simp]
+theorem centralizerToUnitaryGroup_unitaryGroupToCentralizer (U : Matrix.unitaryGroup (Fin 2) ℂ) :
+    e.centralizerToUnitaryGroup hJ₀ h₀ h₂ (e.unitaryGroupToCentralizer hJ₀ h₀ h₂ U) = U :=
+  Subtype.ext
+    (e.complexCoordsMatrix_eq (e.complexCoords_unitaryGroupToCentralizer_apply hJ₀ h₀ h₂ U))
+
+/-- The complex rotation of a unitary matrix depends continuously on it, for the operator norm. -/
+@[fun_prop]
+theorem continuous_unitaryGroupToCentralizer :
+    Continuous (e.unitaryGroupToCentralizer hJ₀ h₀ h₂) := by
+  have : FiniteDimensional ℝ V := e.toBasis.finiteDimensional_of_finite
+  refine continuous_induced_rng.2 (continuous_induced_rng.2 (continuous_clm_apply.2 fun v ↦ ?_))
+  have hM : Continuous fun U : Matrix.unitaryGroup (Fin 2) ℂ ↦
+      (U : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ e.complexCoords 2 v :=
+    continuous_subtypeVal.matrix_mulVec continuous_const
+  exact ((e.complexCoords 2).symm.toLinearMap.continuous_of_finiteDimensional.comp hM).congr
+    fun U ↦ (e.complexCoords 2).symm_apply_eq.2
+      (e.complexCoords_unitaryGroupToCentralizer_apply hJ₀ h₀ h₂ U v).symm
 
 end CentralizerUnitaryGroup
 

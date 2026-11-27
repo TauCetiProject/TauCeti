@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.Algebra.Quaternion.ComplexMatrix
-import TauCeti.Algebra.Quaternion.NormForm
-import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # A continuous section of the unitary group over the unit sphere
@@ -21,11 +19,12 @@ the orbit map `g ↦ g e₀` has a continuous section on the whole sphere: in th
 
 `!![a, -conj b; b, conj a]`
 
-is unitary, of determinant one, with first column `(a, b)`. The transformation acting by this
-matrix in the complex coordinates of `e` is `OrthonormalBasis.sphereCentralizer e u`. It commutes
-with `J₀`, which acts in these coordinates by `i`, sends `e₀` to `u`
-(`OrthonormalBasis.sphereCentralizer_apply_zero`), and depends continuously on `u`
-(`OrthonormalBasis.continuous_sphereCentralizer`).
+is unitary, of determinant one, with first column `(a, b)`: it is the matrix of the unit quaternion
+with first column `(a, b)` (`Quaternion.toComplexMatrix_ofFirstColumn`). The transformation acting
+by this matrix in the complex coordinates of `e` (`OrthonormalBasis.unitaryGroupToCentralizer`) is
+`OrthonormalBasis.sphereCentralizer e u`. It commutes with `J₀`, which acts in these coordinates
+by `i`, sends `e₀` to `u` (`OrthonormalBasis.sphereCentralizer_apply_zero`), and depends
+continuously on `u` (`OrthonormalBasis.continuous_sphereCentralizer`).
 
 This is the identification of the unit sphere `S³ ⊆ ℂ²` with `SU(2)`, read in a unitary frame.
 Composed with a continuous family of unit vectors, it corrects a continuous family of unitary
@@ -61,86 +60,35 @@ open scoped Matrix ComplexConjugate
 
 namespace OrthonormalBasis
 
-/-- The matrix `!![a, -conj b; b, conj a]` with first column `z = (a, b)`. -/
-private def firstColumnMatrix (z : Fin 2 → ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![z 0, -conj (z 1); z 1, conj (z 0)]
-
-/-- The matrix with first column `z` is the matrix of the quaternion with first column `z`. -/
-private theorem firstColumnMatrix_eq_toComplexMatrix (z : Fin 2 → ℂ) :
-    firstColumnMatrix z = Quaternion.toComplexMatrix (Quaternion.ofFirstColumn z) := by
-  rw [Quaternion.toComplexMatrix_apply]
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    simp [firstColumnMatrix]
-
-/-- The matrix with first column `z` is unitary when `z` is a unit vector: it is the matrix of a
-unit quaternion. -/
-private theorem firstColumnMatrix_mem_unitaryGroup {z : Fin 2 → ℂ}
-    (hz : ‖WithLp.toLp 2 z‖ = 1) : firstColumnMatrix z ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
-  rw [firstColumnMatrix_eq_toComplexMatrix]
-  refine Matrix.specialUnitaryGroup_le_unitaryGroup
-    (Quaternion.mem_specialUnitaryGroup_toComplexMatrix
-      ((Quaternion.mem_unitary_iff_normSq_eq_one _).2 ?_))
-  have h2 := congrArg (· ^ 2) hz
-  simp only [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, one_pow] at h2
-  rw [Quaternion.normSq_def']
-  simp only [Quaternion.re_ofFirstColumn, Quaternion.imI_ofFirstColumn,
-    Quaternion.imJ_ofFirstColumn, Quaternion.imK_ofFirstColumn]
-  simp only [Complex.sq_norm, Complex.normSq_apply] at h2
-  linear_combination h2
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
   (e : OrthonormalBasis (Fin 4) ℝ V) {J₀ : unitary (V →L[ℝ] V)}
   (hJ₀ : ∀ v, (J₀ : V →L[ℝ] V) ((J₀ : V →L[ℝ] V) v) = -v)
   (h₀ : (J₀ : V →L[ℝ] V) (e 0) = e 1) (h₂ : (J₀ : V →L[ℝ] V) (e 2) = e 3)
 
-/-- The unitary matrix `firstColumnMatrix (e.complexCoords 2 u)` of a unit vector `u`, whose first
-column is the vector of complex coordinates of `u`. -/
+omit [CompleteSpace V] in
+/-- The complex coordinates `(a, b)` of a unit vector satisfy `‖a‖² + ‖b‖² = 1`. -/
+private theorem norm_complexCoords_sq_add (u : sphere (0 : V) 1) :
+    ‖e.complexCoords 2 u 0‖ ^ 2 + ‖e.complexCoords 2 u 1‖ ^ 2 = 1 := by
+  have h := congrArg (· ^ 2) (e.norm_toLp_complexCoords (n := 2) u)
+  simpa only [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, WithLp.ofLp_toLp,
+    mem_sphere_zero_iff_norm.1 u.property, one_pow] using h
+
+/-- The special unitary matrix `!![a, -conj b; b, conj a]` of a unit vector `u` with complex
+coordinates `(a, b)`: the matrix of the unit quaternion with first column `(a, b)`. -/
 private def sphereMatrix (u : sphere (0 : V) 1) : Matrix.unitaryGroup (Fin 2) ℂ :=
-  ⟨firstColumnMatrix (e.complexCoords 2 u), firstColumnMatrix_mem_unitaryGroup (by
-    rw [norm_toLp_complexCoords, mem_sphere_zero_iff_norm.1 u.property])⟩
-
-/-- The real linear equivalence of `V` acting in the complex coordinates of `e` by the unitary
-matrix `sphereMatrix e u`. -/
-private def sphereLinearEquiv (u : sphere (0 : V) 1) : V ≃ₗ[ℝ] V :=
-  ((e.complexCoords 2).trans ((Matrix.UnitaryGroup.toLinearEquiv
-    (e.sphereMatrix u)).restrictScalars ℝ)).trans (e.complexCoords 2).symm
+  ⟨Quaternion.toComplexMatrix (Quaternion.ofFirstColumn (e.complexCoords 2 u)),
+    Matrix.specialUnitaryGroup_le_unitaryGroup
+      (Quaternion.toComplexMatrix_ofFirstColumn_mem_specialUnitaryGroup
+        (e.norm_complexCoords_sq_add u))⟩
 
 omit [CompleteSpace V] in
-private theorem complexCoords_sphereLinearEquiv_apply (u : sphere (0 : V) 1) (v : V) :
-    e.complexCoords 2 (e.sphereLinearEquiv u v) =
-      firstColumnMatrix (e.complexCoords 2 u) *ᵥ e.complexCoords 2 v := by
-  simp only [sphereLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-    LinearEquiv.restrictScalars_apply]
-  exact Matrix.toLin'_apply _ _
-
-/-- `sphereLinearEquiv` preserves norms, since unitary matrices do and the complex coordinates
-of `e` are isometric. -/
-private def sphereIsometry (u : sphere (0 : V) 1) : V ≃ₗᵢ[ℝ] V where
-  toLinearEquiv := e.sphereLinearEquiv u
-  norm_map' v := by
-    have hM := (Matrix.UnitaryGroup.toLinearIsometryEquiv (e.sphereMatrix u)).norm_map
-      (WithLp.toLp 2 (e.complexCoords 2 v))
-    rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, WithLp.ofLp_toLp] at hM
-    rw [← norm_toLp_complexCoords (n := 2) e, complexCoords_sphereLinearEquiv_apply,
-      ← norm_toLp_complexCoords (n := 2) e v]
-    exact hM
-
-omit [CompleteSpace V] in
-private theorem complexCoords_sphereIsometry_apply (u : sphere (0 : V) 1) (v : V) :
-    e.complexCoords 2 (e.sphereIsometry u v) =
-      firstColumnMatrix (e.complexCoords 2 u) *ᵥ e.complexCoords 2 v :=
-  e.complexCoords_sphereLinearEquiv_apply u v
-
-include hJ₀ h₀ h₂ in
-private theorem sphereIsometry_mem_centralizer (u : sphere (0 : V) 1) :
-    Unitary.linearIsometryEquiv.symm (e.sphereIsometry u) ∈ Subgroup.centralizer {J₀} := by
-  have hg (x : V) : (e.sphereIsometry u : V →L[ℝ] V) x = e.sphereIsometry u x := (rfl)
-  refine Subgroup.mem_centralizer_singleton_iff.2 (Subtype.ext (ContinuousLinearMap.ext fun v ↦
-    (e.complexCoords 2).injective ?_))
-  simp only [Submonoid.coe_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
-    Unitary.coe_symm_linearIsometryEquiv_apply, hg, e.complexCoords_two_unitary_apply hJ₀ h₀ h₂,
-    complexCoords_sphereIsometry_apply, Matrix.mulVec_smul]
+private theorem continuous_sphereMatrix : Continuous e.sphereMatrix := by
+  have : FiniteDimensional ℝ V := e.toBasis.finiteDimensional_of_finite
+  have hu : Continuous fun u : sphere (0 : V) 1 ↦ e.complexCoords 2 (u : V) :=
+    (e.complexCoords 2).toLinearMap.continuous_of_finiteDimensional.comp continuous_subtypeVal
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, sphereMatrix, Quaternion.toComplexMatrix_ofFirstColumn]
+  fun_prop
 
 /-- **The unitary transformation sending `e₀` to a unit vector `u`.** For a unitary frame `e` of
 an orthogonal complex structure `J₀` on a four-dimensional space, `J₀ e₀ = e₁` and
@@ -150,8 +98,7 @@ matrix `!![a, -conj b; b, conj a]`, where `(a, b)` are the complex coordinates o
 (`OrthonormalBasis.sphereCentralizer_apply_zero`) and depends continuously on `u`
 (`OrthonormalBasis.continuous_sphereCentralizer`). -/
 def sphereCentralizer (u : sphere (0 : V) 1) : Subgroup.centralizer {J₀} :=
-  ⟨Unitary.linearIsometryEquiv.symm (e.sphereIsometry u),
-    e.sphereIsometry_mem_centralizer hJ₀ h₀ h₂ u⟩
+  e.unitaryGroupToCentralizer hJ₀ h₀ h₂ (e.sphereMatrix u)
 
 /-- In the complex coordinates of `e`, `sphereCentralizer e u` acts by the matrix
 `!![a, -conj b; b, conj a]` of the complex coordinates `(a, b)` of `u`. -/
@@ -159,8 +106,9 @@ theorem complexCoords_sphereCentralizer_apply (u : sphere (0 : V) 1) (v : V) :
     e.complexCoords 2 (((e.sphereCentralizer hJ₀ h₀ h₂ u : unitary (V →L[ℝ] V)) :
         V →L[ℝ] V) v) =
       !![e.complexCoords 2 u 0, -conj (e.complexCoords 2 u 1);
-        e.complexCoords 2 u 1, conj (e.complexCoords 2 u 0)] *ᵥ e.complexCoords 2 v :=
-  e.complexCoords_sphereIsometry_apply u v
+        e.complexCoords 2 u 1, conj (e.complexCoords 2 u 0)] *ᵥ e.complexCoords 2 v := by
+  rw [sphereCentralizer, complexCoords_unitaryGroupToCentralizer_apply, sphereMatrix,
+    Subtype.coe_mk, Quaternion.toComplexMatrix_ofFirstColumn]
 
 /-- **`sphereCentralizer e u` sends `e₀` to `u`.** -/
 @[simp]
@@ -174,25 +122,7 @@ theorem sphereCentralizer_apply_zero (u : sphere (0 : V) 1) :
 
 /-- **`sphereCentralizer e u` depends continuously on `u`**, for the operator norm. -/
 @[fun_prop]
-theorem continuous_sphereCentralizer : Continuous (e.sphereCentralizer hJ₀ h₀ h₂) := by
-  have : FiniteDimensional ℝ V := e.toBasis.finiteDimensional_of_finite
-  refine continuous_induced_rng.2 (continuous_induced_rng.2 (continuous_clm_apply.2 fun v ↦ ?_))
-  have hcc : Continuous (e.complexCoords 2) :=
-    (e.complexCoords 2).toLinearMap.continuous_of_finiteDimensional
-  have hcc' : Continuous (e.complexCoords 2).symm :=
-    (e.complexCoords 2).symm.toLinearMap.continuous_of_finiteDimensional
-  have hu : Continuous fun u : sphere (0 : V) 1 ↦ e.complexCoords 2 (u : V) :=
-    hcc.comp continuous_subtypeVal
-  have hM : Continuous fun u : sphere (0 : V) 1 ↦
-      !![e.complexCoords 2 u 0, -conj (e.complexCoords 2 u 1);
-        e.complexCoords 2 u 1, conj (e.complexCoords 2 u 0)] *ᵥ e.complexCoords 2 v := by
-    refine continuous_pi fun i ↦ ?_
-    fin_cases i <;> simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;>
-      simp only [Fin.zero_eta, Fin.isValue, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.cons_val_one] <;>
-      fun_prop
-  refine (hcc'.comp hM).congr fun u ↦ ?_
-  simp only [Function.comp_apply]
-  rw [LinearEquiv.symm_apply_eq, complexCoords_sphereCentralizer_apply]
+theorem continuous_sphereCentralizer : Continuous (e.sphereCentralizer hJ₀ h₀ h₂) :=
+  (e.continuous_unitaryGroupToCentralizer hJ₀ h₀ h₂).comp e.continuous_sphereMatrix
 
 end OrthonormalBasis

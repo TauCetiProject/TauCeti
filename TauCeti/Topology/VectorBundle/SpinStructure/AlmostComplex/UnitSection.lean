@@ -44,12 +44,9 @@ of the lift to the circle. In the complex coordinates of `e` the circle consists
 `diag (1, z)`, on which the lift is the `Spinᶜ` lift of the rotations of the plane `⟨e₂, e₃⟩`
 (`OrthonormalBasis.spinCUnitary_unitaryTorusHom_mulSingle_one`).
 
-On a product `X = S¹ × Y` with `T = ∂ₛ` and an almost complex structure preserving the plane field
-`ξ ⊆ TY` orthogonal to `J ∂ₛ`, the circle reduction is the stabilization by `∂ₛ` of the
-`SO(2)`-reduction of `TY` given by the unit vector field `J ∂ₛ`, from which the `Spinᶜ` structure
-of the plane field `ξ` is built (`TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructure`). This
-is the step at which the canonical `Spinᶜ` structure of a symplectic mapping torus product is
-compared with the pullback of the `Spinᶜ` structure of the plane field on the three-manifold.
+The intended application is a product `X = S¹ × Y` with `T = ∂ₛ`, where the plane field
+`ξ ⊆ TY` orthogonal to `J ∂ₛ` carries its own `Spinᶜ` structure
+(`TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructure`).
 
 ## Main definitions
 
@@ -133,8 +130,8 @@ theorem toSpecialOrthogonal_comp_unitarySectionSpinCLift :
           MulAction.stabilizer
             (unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) (e 0)).subtype := by
   rw [unitarySectionSpinCLift, ← MonoidHom.comp_assoc,
-    toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂, MonoidHom.comp_assoc]
-  rfl
+    toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂, MonoidHom.comp_assoc,
+    Subgroup.subtype_comp_inclusion]
 
 end CircleLift
 
@@ -303,6 +300,18 @@ private def toCanonicalSpinC (x : X)
     (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P x :=
   canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ (toUnitaryFrame hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ p)
 
+/-- `toUnitaryFrame` is equivariant along the inclusion of the circle into `U(ℝ⁴, J₀)`: both
+sides are the frame of `p` composed with `g`. -/
+private theorem toUnitaryFrame_smul {x : X}
+    (p : (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).P x)
+    (g : (Subgroup.centralizer {J₀} ⊓
+        MulAction.stabilizer
+          (unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) (e 0) :
+      Subgroup (unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))))) :
+    toUnitaryFrame hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ (op g • p) =
+      op (Subgroup.inclusion inf_le_left g) • toUnitaryFrame hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ p :=
+  Subtype.ext (rfl)
+
 private theorem toCanonicalSpinC_smul (x : X)
     (p : (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).P x)
     (g : (Subgroup.centralizer {J₀} ⊓
@@ -313,8 +322,7 @@ private theorem toCanonicalSpinC_smul (x : X)
       op (unitarySectionSpinCLift hJ₀ e h₀ h₂ g) •
         toCanonicalSpinC hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ x p := by
   rw [toCanonicalSpinC, toCanonicalSpinC, unitarySectionSpinCLift_apply,
-    ← canonicalSpinCStructureInl_smul]
-  exact congrArg _ (Subtype.ext (rfl))
+    ← canonicalSpinCStructureInl_smul, toUnitaryFrame_smul]
 
 private theorem continuous_toCanonicalSpinC :
     Continuous fun p : TotalSpace
@@ -343,7 +351,7 @@ private theorem continuous_toCanonicalSpinC :
       (S := unitaryFrames F J J₀ ∩ sectionFrames F T (e 0))).congr fun p ↦ ?_
     simp only [Function.comp_def, coe_reductionTotalSpaceHomeomorph,
       coe_reductionTotalSpaceEquiv_apply]
-    rfl
+    dsimp only [Function.comp, toUnitaryFrame]
   exact (continuous_canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂).comp hincl
 
 /-- **The canonical `Spinᶜ` structure from a unit section.** For a rank-four bundle with a
