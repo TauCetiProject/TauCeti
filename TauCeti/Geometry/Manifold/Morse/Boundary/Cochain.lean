@@ -50,7 +50,8 @@ manifolds.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `morseCochainComplex`: the mod-two Morse cochain complex.
+* `morseCochainComplex`: the mod-two Morse cochain complex, with
+  `morseCochainComplex_d_hom_hom_apply` evaluating the coboundary `δa = a ∘ ∂` on a chain.
 * `morseCohomologyEquiv`: the Kronecker pairing identifies the Morse cohomology in degree `i` with
   the dual of the Morse homology in degree `i` (`morseCohomologyEquiv_apply`).
 * `finrank_homology_morseCochainComplex`: the Morse cohomology and homology have the same
@@ -123,6 +124,17 @@ theorem morseCochainComplex_d_apply (i : ℕ)
     (a : (h.morseComplex hf).X i ⟶ ModuleCat.of (ZMod 2) (ULift.{u} (ZMod 2))) :
     (h.morseCochainComplex hf).d i (i + 1) a = (h.morseComplex hf).d (i + 1) i ≫ a :=
   (rfl)
+
+/-- The Morse coboundary of a cochain `a` of index `i`, evaluated on a chain `c` of index `i + 1`,
+is the value of `a` on the graded Morse boundary of `c`. -/
+@[simp]
+theorem morseCochainComplex_d_hom_hom_apply (i : ℕ) (a : (h.morseCochainComplex hf).X i)
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i + 1} →₀ ZMod 2) :
+    (((h.morseCochainComplex hf).d i (i + 1)).hom a).hom c = a.hom (h.morseBoundaryAt hf i c) := by
+  -- `erw`: `morseCochainComplex_d_apply` and `morseComplex_d_apply` apply morphisms through the
+  -- concrete-category coercion, and the cochain `a` is an element of a term of the complex rather
+  -- than syntactically a morphism, so the rewrites only match up to unfolding these coercions.
+  erw [h.morseCochainComplex_d_apply hf i a, ConcreteCategory.comp_apply, morseComplex_d_apply]
 
 /-- **Morse cohomology is dual to Morse homology.** The Kronecker pairing identifies the mod-two
 Morse cohomology in degree `i` with the space of linear forms on the mod-two Morse homology in
