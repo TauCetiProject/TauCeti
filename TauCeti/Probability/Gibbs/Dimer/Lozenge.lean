@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.HexGraph
 public import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
 public import TauCeti.Probability.Gibbs.Dimer.Invariant
 import TauCeti.Dynamics.Ergodic.Action.Map
-import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Probability.Process.Tail.ProperAction
 
@@ -32,13 +31,13 @@ equal mass. It is `IsDimerGibbs hexGraph 1` read along `lozengeConfigEquiv`
 (`TauCeti.convex_setOf_isLozengeGibbs`).
 
 The translation-invariant lozenge Gibbs measures `TauCeti.lozengeGibbsInvariant` form a face of the
-translation-invariant probability measures (`TauCeti.lozengeGibbsInvariant_isExtreme`), and an
+translation-invariant probability measures (`TauCeti.isExtreme_lozengeGibbsInvariant`), and an
 invariant lozenge Gibbs measure is extreme among them if and only if it is ergodic under the
-translations (`TauCeti.lozengeGibbs_extreme_iff_ergodic`). Both are transported from the dimer
-statements `SimpleGraph.isExtreme_dimerGibbsInvariant` and `ErgodicSMul.iff_mem_extremePoints` for
-`hexGraph`, unit weights and `Multiplicative (ℤ × ℤ)` acting by the translations
-`hexGraphTranslation`; `lozengeConfigEquiv` intertwines the translations of configurations
-(`TauCeti.lozengeConfigEquiv_vadd`).
+translations (`TauCeti.mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd`). Both are
+transported from the dimer statements `SimpleGraph.isExtreme_dimerGibbsInvariant` and
+`ErgodicSMul.iff_mem_extremePoints` for `hexGraph`, unit weights and `Multiplicative (ℤ × ℤ)`
+acting by the translations `hexGraphTranslation`; `lozengeConfigEquiv` intertwines the
+translations of configurations (`TauCeti.lozengeConfigEquiv_vadd`).
 
 ## References
 
@@ -60,14 +59,12 @@ namespace TauCeti
 
 /-- Configurations on the edges of the triangular lattice are configurations on the edges of
 `hexGraph`, through the bijection `TriEdge.equivHexGraphEdgeSet`. -/
-def lozengeConfigEquiv : (TriEdge → Bool) ≃ᵐ (hexGraph.edgeSet → Bool) where
-  toEquiv := TriEdge.equivHexGraphEdgeSet.arrowCongr (Equiv.refl Bool)
-  measurable_toFun := measurable_pi_iff.2 fun _ => measurable_pi_apply _
-  measurable_invFun := measurable_pi_iff.2 fun _ => measurable_pi_apply _
+def lozengeConfigEquiv : (TriEdge → Bool) ≃ᵐ (hexGraph.edgeSet → Bool) :=
+  MeasurableEquiv.arrowCongr' TriEdge.equivHexGraphEdgeSet (MeasurableEquiv.refl Bool)
 
 @[simp] theorem lozengeConfigEquiv_apply (ω : TriEdge → Bool) (e : TriEdge) :
     lozengeConfigEquiv ω (TriEdge.equivHexGraphEdgeSet e) = ω e := by
-  simp [lozengeConfigEquiv, MeasurableEquiv.coe_mk, Equiv.arrowCongr_apply]
+  simp [lozengeConfigEquiv, MeasurableEquiv.arrowCongr', ← MeasurableEquiv.coe_toEquiv]
 
 @[simp] theorem lozengeConfigEquiv_symm_apply (ω : hexGraph.edgeSet → Bool) (e : TriEdge) :
     lozengeConfigEquiv.symm ω e = ω (TriEdge.equivHexGraphEdgeSet e) := by
@@ -164,6 +161,12 @@ theorem convex_setOf_isLozengeGibbs :
 
 /-! ### Translations -/
 
+/-- The translations of configurations on the edges of the triangular lattice are measurable. -/
+instance : MeasurableConstVAdd (ℤ × ℤ) (TriEdge → Bool) where
+  measurable_const_vadd w := Measurable.of_eval fun e => by
+    simp only [vadd_config_apply]
+    exact measurable_pi_apply _
+
 /-- The translations act on configurations on the edges of `hexGraph` by
 `(g • ω) e = ω (g⁻¹ • e)`. -/
 abbrev hexGraphConfigMulAction : MulAction (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool) :=
@@ -213,6 +216,7 @@ theorem exists_forall_smul_notMem_hexGraph (F Λ : Finset hexGraph.edgeSet) :
 def lozengeGibbsInvariant : Set (Measure (TriEdge → Bool)) :=
   {μ | IsLozengeGibbs μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ}
 
+@[simp]
 theorem mem_lozengeGibbsInvariant_iff {μ : Measure (TriEdge → Bool)} :
     μ ∈ lozengeGibbsInvariant ↔
       IsLozengeGibbs μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ :=
@@ -220,7 +224,7 @@ theorem mem_lozengeGibbsInvariant_iff {μ : Measure (TriEdge → Bool)} :
 
 /-- **The face property for lozenge tilings.** The invariant lozenge Gibbs measures form a face of
 the translation-invariant probability measures on configurations. -/
-theorem lozengeGibbsInvariant_isExtreme :
+theorem isExtreme_lozengeGibbsInvariant :
     IsExtreme ℝ≥0∞
       {μ : Measure (TriEdge → Bool) |
         IsProbabilityMeasure μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ}
@@ -255,21 +259,18 @@ theorem lozengeGibbsInvariant_isExtreme :
 /-- **Ergodic lozenge Gibbs measures are the extreme ones.** An invariant lozenge Gibbs measure is
 an extreme point of the invariant lozenge Gibbs measures if and only if it is ergodic under the
 translations. -/
-theorem lozengeGibbs_extreme_iff_ergodic {μ : Measure (TriEdge → Bool)}
+theorem mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd {μ : Measure (TriEdge → Bool)}
     (hμ : μ ∈ lozengeGibbsInvariant) :
     μ ∈ extremePoints ℝ≥0∞ lozengeGibbsInvariant ↔ ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) μ := by
   have := hμ.1.isProbabilityMeasure
   have : Countable (Multiplicative (ℤ × ℤ)) := inferInstanceAs (Countable (ℤ × ℤ))
-  have : MeasurableConstSMul (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) :=
-    measurableConstSMul_of_smul_apply fun g ω e => by
-      simp only [← toAdd_vadd, toAdd_inv, vadd_config_apply]
   have hset : {μ : Measure (TriEdge → Bool) |
       IsProbabilityMeasure μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ} =
       invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) 1 := by
     ext ν
     rw [mem_invariantMeasuresOfMeasureUnivEq_iff, mem_ofPred_eq, isProbabilityMeasure_iff,
       vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative, and_comm]
-  rw [lozengeGibbsInvariant_isExtreme.extremePoints_eq, mem_inter_iff, hset,
+  rw [isExtreme_lozengeGibbsInvariant.extremePoints_eq, mem_inter_iff, hset,
     ergodicVAdd_iff_ergodicSMul_multiplicative, ErgodicSMul.iff_mem_extremePoints]
   exact and_iff_right hμ
 
