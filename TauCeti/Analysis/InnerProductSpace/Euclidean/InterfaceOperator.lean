@@ -20,7 +20,9 @@ entries with `i < j`. As a quadratic form, `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i 
 For nonnegative `A` it is positive semidefinite, and it is positive definite on `E^{(q−1)}` as
 soon as some connected graph on `{0, …, q − 1}` has `A_ij > 0` on each of its edges `{i, j}`,
 `i < j`: a vector with `⟨a, L_A a⟩ = 0` has `a_i = a_j` along every edge, so it is constant, and
-a constant vector with coordinate sum `0` vanishes.
+a constant vector with coordinate sum `0` vanishes. This follows the argument of Mathlib's
+`SimpleGraph.lapMatrix_toLinearMap₂'_apply'_eq_zero_iff_forall_reachable` for the unweighted
+Laplacian of a graph.
 
 ## Main definitions
 
@@ -29,6 +31,7 @@ a constant vector with coordinate sum `0` vanishes.
 
 ## Main statements
 
+* `TauCeti.interfaceOperator_zero`: `L_0 = 0`.
 * `TauCeti.inner_interfaceOperator_self`: `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i − a_j)²`.
 * `TauCeti.inner_interfaceOperator_self_nonneg`: for nonnegative `A`, `⟨a, L_A a⟩ ≥ 0`.
 * `TauCeti.inner_interfaceOperator_self_pos`: positive definiteness on `E^{(q−1)}` when the
@@ -63,6 +66,7 @@ def simplexTangent (q : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin q)) where
     simp only [Set.mem_ofPred_eq, PiLp.smul_apply, smul_eq_mul, ← mul_sum] at hx ⊢
     rw [hx, mul_zero]
 
+@[simp]
 theorem mem_simplexTangent {x : EuclideanSpace ℝ (Fin q)} :
     x ∈ simplexTangent q ↔ ∑ i, x i = 0 :=
   Iff.rfl
@@ -90,6 +94,12 @@ theorem interfaceOperator_apply (A : Fin q → Fin q → ℝ) (a : EuclideanSpac
   · simp [EuclideanSpace.inner_single_left, smul_smul]
   · rfl
 
+/-- The interface operator of the zero matrix vanishes. -/
+@[simp]
+theorem interfaceOperator_zero (q : ℕ) : interfaceOperator q 0 = 0 := by
+  ext a : 1
+  simp [interfaceOperator_apply]
+
 /-- **The quadratic form of the interface operator**: `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i − a_j)²`. -/
 theorem inner_interfaceOperator_self (A : Fin q → Fin q → ℝ) (a : EuclideanSpace ℝ (Fin q)) :
     ⟪a, interfaceOperator q A a⟫_ℝ =
@@ -102,15 +112,19 @@ theorem inner_interfaceOperator_self (A : Fin q → Fin q → ℝ) (a : Euclidea
     ring
   · simp
 
+private theorem interfaceOperator_term_nonneg {A : Fin q → Fin q → ℝ}
+    (hA : ∀ i j, i < j → 0 ≤ A i j) (a : EuclideanSpace ℝ (Fin q)) (i j : Fin q) :
+    0 ≤ if i < j then A i j * (a i - a j) ^ 2 else 0 := by
+  split_ifs with hij
+  · exact mul_nonneg (hA i j hij) (sq_nonneg _)
+  · exact le_rfl
+
 /-- For entries `A_ij ≥ 0`, `i < j`, the interface operator is positive semidefinite. -/
 theorem inner_interfaceOperator_self_nonneg {A : Fin q → Fin q → ℝ}
     (hA : ∀ i j, i < j → 0 ≤ A i j) (a : EuclideanSpace ℝ (Fin q)) :
     0 ≤ ⟪a, interfaceOperator q A a⟫_ℝ := by
   rw [inner_interfaceOperator_self]
-  refine sum_nonneg fun i _ => sum_nonneg fun j _ => ?_
-  split_ifs with hij
-  · exact mul_nonneg (hA i j hij) (sq_nonneg _)
-  · exact le_rfl
+  exact sum_nonneg fun i _ => sum_nonneg fun j _ => interfaceOperator_term_nonneg hA a i j
 
 /-- If `⟨a, L_A a⟩ = 0` for entries `A_ij ≥ 0`, then `a_i = a_j` whenever `i < j` and
 `A_ij > 0`. -/
@@ -121,15 +135,10 @@ theorem eq_of_inner_interfaceOperator_self_eq_zero {A : Fin q → Fin q → ℝ}
   rw [inner_interfaceOperator_self] at ha
   have hnn : ∀ i ∈ (univ : Finset (Fin q)),
       0 ≤ ∑ j : Fin q, if i < j then A i j * (a i - a j) ^ 2 else 0 := fun i _ =>
-    sum_nonneg fun j _ => by
-      split_ifs with h
-      · exact mul_nonneg (hA i j h) (sq_nonneg _)
-      · exact le_rfl
+    sum_nonneg fun j _ => interfaceOperator_term_nonneg hA a i j
   have hi := (sum_eq_zero_iff_of_nonneg hnn).1 ha i (mem_univ i)
-  have hj := (sum_eq_zero_iff_of_nonneg fun j _ => by
-    split_ifs with h
-    · exact mul_nonneg (hA i j h) (sq_nonneg _)
-    · exact le_rfl).1 hi j (mem_univ j)
+  have hj := (sum_eq_zero_iff_of_nonneg fun j _ => interfaceOperator_term_nonneg hA a i j).1 hi j
+    (mem_univ j)
   rw [ite_eq_left hij, mul_eq_zero] at hj
   have := hj.resolve_left hpos.ne'
   rwa [sq_eq_zero_iff, sub_eq_zero] at this

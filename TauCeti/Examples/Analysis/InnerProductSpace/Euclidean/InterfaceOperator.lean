@@ -51,15 +51,11 @@ theorem inner_interfaceOperator_threeIntervals_pos {p r : ℝ} (hp : 0 < p) (hr 
   · rw [SimpleGraph.pathGraph_adj] at hadj
     fin_cases i <;> fin_cases j <;> simp_all [threeIntervals]
 
-/-- At a boundary point of the simplex, such as the cluster `(E, ∅, ∅)` with all interface areas
-`0`, the interface operator vanishes. -/
-theorem interfaceOperator_zero (q : ℕ) : interfaceOperator q (fun _ _ => 0) = 0 := by
-  ext a : 1
-  simp [interfaceOperator_apply]
-
-/-- `L_0` is not positive definite on `E^{(2)}`: it kills `(1, −1, 0)`. -/
+/-- The cluster `(E, ∅, ∅)`, a vertex of the simplex, has all interface areas `0`, and the
+interface operator of the zero matrix vanishes (`interfaceOperator_zero`), so `L_0` is not
+positive definite on `E^{(2)}`: it kills `(1, −1, 0)`. -/
 example : ⟪(EuclideanSpace.single 0 1 - EuclideanSpace.single 1 1 : EuclideanSpace ℝ (Fin 3)),
-    interfaceOperator 3 (fun _ _ => 0)
+    interfaceOperator 3 0
       (EuclideanSpace.single 0 1 - EuclideanSpace.single 1 1)⟫_ℝ = 0 := by
   simp [interfaceOperator_zero]
 
@@ -70,7 +66,7 @@ theorem interfaceOperator_two (A : Fin 2 → Fin 2 → ℝ) :
         EuclideanSpace ℝ (Fin 2)) := by
   rw [interfaceOperator_apply]
   simp [Fin.sum_univ_two]
-  ring_nf
+  module
 
 /-- `L_A` reads only the entries with `i < j`: changing `A_21` changes nothing. -/
 example (A : Fin 2 → Fin 2 → ℝ) (c : ℝ) :
