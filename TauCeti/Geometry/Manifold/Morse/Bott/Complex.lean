@@ -86,7 +86,8 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   correspondences and the total differential.
 * `TauCeti.BottChainData.totalDegree`, `TauCeti.BottChainData.chainComplex`: the total-degree
   pieces and the Bott chain complex.
-* `TauCeti.coordinateGrading`: the grading of `Fin (d + 1) → R` by coordinates.
+* `TauCeti.coordinateGrading`: the grading of `Fin (d + 1) → R` by coordinates, and
+  `TauCeti.coordinateGradingEquiv`: its piece of degree `i` is `R`, by the coordinate `i`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
   (`TauCeti.BottChainData.differential_ofBoundary_apply`).
@@ -310,6 +311,33 @@ theorem single_comp_proj_mem_coordinateGrading {d e : ℕ} {j : ℤ} (a : Fin (d
   · have : i ≠ b := fun h ↦ hi (by rw [h]; omega)
     simp [this]
   · simp [hx a ha]
+
+/-- **The piece of degree `j` of the coordinate grading is `R`.** For `j = i`, the elements of
+`Fin (d + 1) → R` of degree `j` are the multiples of the coordinate `i`, and the coefficient of that
+coordinate is a linear isomorphism onto `R`. -/
+def coordinateGradingEquiv {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j) :
+    coordinateGrading R d j ≃ₗ[R] R where
+  toFun x := x.val i
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun r := ⟨Pi.single i r, mem_coordinateGrading_iff.2 fun k hk ↦
+    Pi.single_eq_of_ne (M := fun _ ↦ R) (fun hki : k = i ↦ hk (hki ▸ h)) r⟩
+  left_inv x := Subtype.ext (funext fun k ↦ by
+    by_cases hk : k = i
+    · subst hk
+      simp
+    · simp [hk, mem_coordinateGrading_iff.1 x.property k fun hkj ↦ hk (Fin.ext (by omega))])
+  right_inv r := by simp
+
+@[simp]
+theorem coordinateGradingEquiv_apply {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j)
+    (x : coordinateGrading R d j) : coordinateGradingEquiv i h x = x.val i :=
+  (rfl)
+
+@[simp]
+theorem coordinateGradingEquiv_symm_apply_coe {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j)
+    (r : R) : ((coordinateGradingEquiv i h).symm r).val = Pi.single i r :=
+  (rfl)
 
 end CoordinateGrading
 

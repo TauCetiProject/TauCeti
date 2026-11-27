@@ -351,8 +351,8 @@ private theorem spectralSequenceFirstPageXIsoX_hom_page_two_d_aux (p q k : ℤ)
 boundary.** If the bands `Ioc (a q) (a (q + 1))` and `Ioc (a (q + 1)) (a (q + 2))` each contain a
 single critical value, then under the identifications of the first page with the chains of the bands
 (`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`), the differential from `(p, q + 1)` to
-`(p + 2, q)` sends a chain `x` of the upper band to the part on the lower band of its Bott
-differential, the chain `∑_C F_CD (x C)` on the components `D` of the lower band. -/
+`(p + 2, q)` sends the class of a chain `x` of the upper band to the part on the lower band of its
+Bott differential, the chain `∑_C F_CD (x C)` on the components `D` of the lower band. -/
 theorem spectralSequenceFirstPageXIsoX_hom_page_two_d {pq pq' : ℤ × ℤ} {n n' : ℤ}
     (hp : pq'.1 = pq.1 + 2) (hq : pq.2 = pq'.2 + 1) (hn : pq.1 + pq.2 = -n)
     (hn' : pq'.1 + pq'.2 = -n')
@@ -360,23 +360,34 @@ theorem spectralSequenceFirstPageXIsoX_hom_page_two_d {pq pq' : ℤ × ℤ} {n n
       v C = v D)
     (hband' : ∀ C D, v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1)) → v D ∈ Ioc (a pq'.2) (a (pq'.2 + 1)) →
       v C = v D)
-    (x : (B.complexOn v hv hboundary hpushforward (Ioc (a pq.2) (a (pq.2 + 1)))).X n) :
+    (x : ((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq) :
     ((B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq' n' hn'
         hband').hom.hom
-      (((B.spectralSequence v hv hboundary hpushforward ha).page 2).d pq pq'
-        ((B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq n hn
-          hband).inv.hom x)) :
+      (((B.spectralSequence v hv hboundary hpushforward ha).page 2).d pq pq' x) :
         (B.restrict (fun C ↦ v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1)))
           (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _)).totalDegree
             (restrictGrading (fun C ↦ v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1))) S) n').val =
-      restrictProj R (fun C ↦ v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1))) (B.differential x.val) := by
+      restrictProj R (fun C ↦ v C ∈ Ioc (a pq'.2) (a (pq'.2 + 1)))
+        (B.differential ((B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq n
+          hn hband).hom.hom x :
+            (B.restrict (fun C ↦ v C ∈ Ioc (a pq.2) (a (pq.2 + 1)))
+              (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _)).totalDegree
+                (restrictGrading (fun C ↦ v C ∈ Ioc (a pq.2) (a (pq.2 + 1))) S) n).val) := by
   obtain ⟨p, q⟩ := pq'
   obtain ⟨p₀, q₀⟩ := pq
   dsimp only at hp hq hn hn' hband hband' x ⊢
   subst hp hq
   obtain rfl : n = n' + 1 := by lia
+  -- write `x` as the class of the chain `y` of the upper band
+  set e := B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB (p₀, q + 1)
+    (n' + 1) hn hband
+  obtain ⟨y, rfl⟩ : ∃ y, e.inv.hom y = x :=
+    ⟨_, by rw [← ModuleCat.comp_apply, Iso.hom_inv_id, ModuleCat.id_apply]⟩
+  have hy : e.hom.hom (e.inv.hom y) = y := by
+    rw [← ModuleCat.comp_apply, Iso.inv_hom_id, ModuleCat.id_apply]
+  rw [hy]
   exact B.spectralSequenceFirstPageXIsoX_hom_page_two_d_aux v hv hboundary hpushforward ha hB
-    p₀ q n' hn hband' hband x
+    p₀ q n' hn hband' hband y
 
 end ZeroBoundary
 
