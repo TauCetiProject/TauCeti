@@ -67,6 +67,25 @@ inequality in space and in time
 the evolutions of data in homogeneous Besov spaces, defined as such limits, as solutions of the
 wave equation.
 
+For forcing that is only integrable on `[0, T]`, the solution is continuous on `[0, T]`
+(`TauCeti.continuousOn_waveDuhamelSolution`) and Lipschitz in the forcing in `L¹(0, T; L²)`
+(`TauCeti.norm_waveDuhamelSolution_sub_waveDuhamelSolution_le`). Approximating the forcing by
+continuous ones gives the **weak formulation of the Cauchy problem on `[0, T]`**: for every `C²`
+function `θ` vanishing with its derivative at `T`,
+
+`∫₀ᵀ θ''(t) ⟪φ, u(t)⟫ dt = θ(0) ⟪φ, g⟫ - θ'(0) ⟪φ, f⟫ + ∫₀ᵀ θ(t) (⟪ψ, u(t)⟫ + ⟪φ, G(t)⟫) dt`
+
+(`TauCeti.setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution`), which tests the equation on
+`(0, T)` and both initial conditions. It passes to limits of solutions in `L^q(0, T; L^r_x)`
+(`TauCeti.tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution`), and so to sums of
+series of solutions, such as the dyadic Duhamel series for data in homogeneous Besov spaces and
+forcings known only through their dyadic blocks
+(`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block`): the sum `U` of
+such a series satisfies the weak formulation with the data and forcing terms summed over the
+series (`TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`), and in
+particular `∂ₜ²U - ΔU = ∑ᵢ Gᵢ` in the sense of distributions on `(0, T) × E`
+(`TauCeti.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`).
+
 Integrating twice in time, Taylor's formula of order one gives the **weak formulation**: for all
 such `φ, ψ` and every time `t`,
 
@@ -100,7 +119,17 @@ they are differentiated by `TauCeti.hasDerivAt_waveSinPropagator_apply`,
 * `TauCeti.integral_deriv_deriv_mul_integral_inner_eq_of_tendsto_waveDuhamelSolution`: limits of
   free waves in a mixed norm `L^q_t L^r_x` solve the wave equation in the sense of distributions;
 * `TauCeti.inner_waveDuhamelSolution`, `TauCeti.inner_toLp_waveDuhamelSolution`: Duhamel's formula
-  satisfies the weak formulation, integrated twice in time.
+  satisfies the weak formulation, integrated twice in time;
+* `TauCeti.waveDuhamelSolution_sum`: superposition of finitely many solutions;
+* `TauCeti.norm_waveDuhamelSolution_sub_waveDuhamelSolution_le`,
+  `TauCeti.continuousOn_waveDuhamelSolution`: stability in the forcing and continuity on `[0, T]`
+  for forcing integrable on `[0, T]`;
+* `TauCeti.setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution`: the weak formulation of the
+  Cauchy problem on `[0, T]` for forcing integrable on `[0, T]`;
+* `TauCeti.tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution`,
+  `TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`,
+  `TauCeti.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`: limits and sums of
+  series of such solutions in a mixed norm `L^q(0, T; L^r_x)` are weak solutions.
 
 ## References
 
@@ -180,6 +209,16 @@ theorem waveDuhamelSolution_add (f₁ f₂ g₁ g₂ : Lp F 2 (volume : Measure 
     intervalIntegral.integral_add hG₁.waveSinPropagator_sub_apply hG₂.waveSinPropagator_sub_apply]
   abel
 
+/-- **Superposition** of finitely many solutions: for forcings integrable between `0` and `t`, the
+solution with summed data and forcing is the sum of the solutions at time `t`. -/
+theorem waveDuhamelSolution_sum {ι : Type*} (s : Finset ι)
+    (f g : ι → Lp F 2 (volume : Measure E)) {G : ι → ℝ → Lp F 2 (volume : Measure E)} {t : ℝ}
+    (hG : ∀ i ∈ s, IntervalIntegrable (G i) volume 0 t) :
+    waveDuhamelSolution F (∑ i ∈ s, f i) (∑ i ∈ s, g i) (∑ i ∈ s, G i) t =
+      ∑ i ∈ s, waveDuhamelSolution F (f i) (g i) (G i) t := by
+  simp only [waveDuhamelSolution_def, map_sum, Finset.sum_apply, Finset.sum_add_distrib]
+  rw [intervalIntegral.integral_finsetSum fun i hi ↦ (hG i hi).waveSinPropagator_sub_apply]
+
 /-- Every `L²` Fourier multiplier commutes with the solution: for a forcing integrable between `0`
 and `t`, applying it to the solution at time `t` gives the solution at time `t` with the multiplier
 applied to the data and to the forcing. -/
@@ -253,6 +292,41 @@ theorem IsWaveSolutionOn.eq_waveDuhamelSolution {u u' u'' G : ℝ → Lp F 2 (vo
   rw [hu.eq_waveCosPropagator_add_waveSinPropagator_add_integral h0 ht hG, sub_zero,
     waveDuhamelSolution_def]
 
+/-- **Stability in the forcing.** For forcings `G` and `H` integrable on `[0, T]` and a time
+`t ∈ [0, T]`, the solutions with the same data differ at time `t` by at most
+`T ∫₀ᵀ ‖G(s) - H(s)‖ ds`. -/
+theorem norm_waveDuhamelSolution_sub_waveDuhamelSolution_le (f g : Lp F 2 (volume : Measure E))
+    {G H : ℝ → Lp F 2 (volume : Measure E)} {T t : ℝ} (hG : IntegrableOn G (Set.Icc 0 T))
+    (hH : IntegrableOn H (Set.Icc 0 T)) (ht : t ∈ Set.Icc 0 T) :
+    ‖waveDuhamelSolution F f g G t - waveDuhamelSolution F f g H t‖ ≤
+      T * ∫ s in Set.Icc 0 T, ‖G s - H s‖ := by
+  have hsub : Set.uIcc 0 t ⊆ Set.Icc 0 T := by
+    rw [Set.uIcc_of_le ht.1]
+    exact Set.Icc_subset_Icc le_rfl ht.2
+  have hGi : IntervalIntegrable G volume 0 t := (hG.mono_set hsub).intervalIntegrable
+  have hHi : IntervalIntegrable H volume 0 t := (hH.mono_set hsub).intervalIntegrable
+  rw [waveDuhamelSolution_def, waveDuhamelSolution_def, add_sub_add_left_eq_sub,
+    ← intervalIntegral.integral_sub hGi.waveSinPropagator_sub_apply
+      hHi.waveSinPropagator_sub_apply]
+  simp_rw [← map_sub]
+  -- On `[0, t]`, `‖D⁻¹ sin ((t - s)D)‖ ≤ t - s ≤ T`.
+  calc _ ≤ ∫ s in (0 : ℝ)..t, T * ‖G s - H s‖ := by
+        refine intervalIntegral.norm_integral_le_of_norm_le ht.1
+          (Eventually.of_forall fun s hs ↦ ?_) ((hGi.sub hHi).norm.const_mul T)
+        refine ((waveSinPropagator F (t - s)).le_opNorm _).trans
+          (mul_le_mul_of_nonneg_right ((norm_waveSinPropagator_le _).trans ?_) (norm_nonneg _))
+        rw [abs_of_nonneg (by linarith [hs.2])]
+        linarith [hs.1, ht.2]
+    _ = T * ∫ s in Set.Ioc 0 t, ‖G s - H s‖ := by
+        rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le ht.1]
+    _ ≤ T * ∫ s in Set.Icc 0 T, ‖G s - H s‖ :=
+        mul_le_mul_of_nonneg_left (setIntegral_mono_set (hG.sub hH).norm
+          (ae_of_all _ fun _ ↦ norm_nonneg _)
+          (Eventually.of_forall
+            (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc le_rfl ht.2) :
+              Set.Ioc 0 t ⊆ Set.Icc 0 T)))
+          (ht.1.trans ht.2)
+
 section Duhamel
 
 variable {G : ℝ → Lp F 2 (volume : Measure E)}
@@ -299,6 +373,29 @@ theorem continuous_waveDuhamelSolution (f g : Lp F 2 (volume : Measure E)) (hG :
     (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous (a₀ := 0)
       (f := fun t s ↦ waveSinPropagator F (t - s) (G s)) (continuous_waveSinPropagator_uncurry.comp
         ((continuous_fst.sub continuous_snd).prodMk (hG.comp continuous_snd))) continuous_id)
+
+/-- For forcing integrable on `[0, T]`, the solution is continuous on `[0, T]` with values in `L²`.
+It is the uniform limit on `[0, T]` of the solutions with continuous forcings approximating `G` in
+`L¹(0, T; L²)` (`TauCeti.norm_waveDuhamelSolution_sub_waveDuhamelSolution_le`). -/
+theorem continuousOn_waveDuhamelSolution (f g : Lp F 2 (volume : Measure E)) {T : ℝ}
+    (hG : IntegrableOn G (Set.Icc 0 T)) :
+    ContinuousOn (waveDuhamelSolution F f g G) (Set.Icc 0 T) := by
+  have := Measure.Regular.restrict_of_measure_ne_top (μ := (volume : Measure ℝ))
+    (measure_Icc_lt_top (a := (0 : ℝ)) (b := T)).ne
+  refine continuousOn_of_uniform_approx_of_continuousOn fun u hu ↦ ?_
+  obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
+  obtain ⟨H, -, hHG, hHc, hHi⟩ :=
+    Integrable.exists_hasCompactSupport_integral_sub_le hG (ε := ε / (|T| + 1)) (by positivity)
+  refine ⟨waveDuhamelSolution F f g H, (continuous_waveDuhamelSolution f g hHc).continuousOn,
+    fun t ht ↦ hεu ?_⟩
+  have hT : 0 ≤ T := ht.1.trans ht.2
+  rw [dist_eq_norm]
+  calc _ ≤ T * ∫ s in Set.Icc 0 T, ‖G s - H s‖ :=
+        norm_waveDuhamelSolution_sub_waveDuhamelSolution_le f g hG hHi ht
+    _ ≤ T * (ε / (|T| + 1)) := mul_le_mul_of_nonneg_left hHG hT
+    _ < ε := by
+        rw [abs_of_nonneg hT, mul_div_assoc', div_lt_iff₀ (by positivity)]
+        nlinarith
 
 variable {φ ψ : Lp F 2 (volume : Measure E)}
 
@@ -483,6 +580,164 @@ theorem integral_deriv_deriv_mul_inner_waveDuhamelSolution
     (hint hθ.continuous hca' hθc)
   rw [h₂, h₁, neg_neg]
 
+/-- The wave equation for continuous forcing, tested against `θ(t) φ(x)` on `[0, T]` for a `C²`
+function `θ` vanishing with its derivative at `T`, by integrating by parts twice on `[0, T]`. -/
+private theorem setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution_of_continuous
+    (hφψ : Δ (φ : 𝓢'(E, F)) = (ψ : 𝓢'(E, F))) (f g : Lp F 2 (volume : Measure E))
+    (hG : Continuous G) {θ : ℝ → ℂ} (hθ : ContDiff ℝ 2 θ) {T : ℝ} (hT : 0 ≤ T) (hθT : θ T = 0)
+    (hθ'T : deriv θ T = 0) :
+    ∫ t in Set.Icc 0 T, deriv (deriv θ) t * ⟪φ, waveDuhamelSolution F f g G t⟫ =
+      θ 0 * ⟪φ, g⟫ - deriv θ 0 * ⟪φ, f⟫ +
+        ∫ t in Set.Icc 0 T, θ t * (⟪ψ, waveDuhamelSolution F f g G t⟫ + ⟪φ, G t⟫) := by
+  set a : ℝ → ℂ := fun t ↦ ⟪φ, waveDuhamelSolution F f g G t⟫
+  have ha (t : ℝ) : HasDerivAt a (deriv a t) t :=
+    (hasDerivAt_inner_waveDuhamelSolution hφψ f g hG t).differentiableAt.hasDerivAt
+  have ha' (t : ℝ) := hasDerivAt_deriv_inner_waveDuhamelSolution hφψ f g hG t
+  have ha₀ : deriv a 0 = ⟪φ, g⟫ := (hasDerivAt_inner_waveDuhamelSolution_zero hφψ f g hG).deriv
+  have ha0 : a 0 = ⟪φ, f⟫ := by simp [a]
+  have hθ' : ContDiff ℝ 1 (deriv θ) := hθ.deriv' (n := 1)
+  have hθ'' (t : ℝ) : HasDerivAt (deriv θ) (deriv (deriv θ) t) t :=
+    (hθ'.differentiable one_ne_zero t).hasDerivAt
+  have hθ₀ (t : ℝ) : HasDerivAt θ (deriv θ t) t := (hθ.differentiable (by norm_num) t).hasDerivAt
+  have hca' : Continuous (deriv a) := continuous_iff_continuousAt.2 fun t ↦ (ha' t).continuousAt
+  have hcb : Continuous fun t ↦ ⟪ψ, waveDuhamelSolution F f g G t⟫ + ⟪φ, G t⟫ :=
+    (continuous_const.inner (continuous_waveDuhamelSolution f g hG)).add
+      (continuous_const.inner hG)
+  simp only [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hT]
+  -- Integrate by parts twice: `∫₀ᵀ θ'' a = -θ'(0) a(0) - ∫₀ᵀ θ' a'` and
+  -- `∫₀ᵀ θ' a' = -θ(0) a'(0) - ∫₀ᵀ θ a''`, the boundary terms at `T` vanishing.
+  have h₁ := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := T)
+    (fun t _ ↦ hθ'' t) (fun t _ ↦ ha t)
+    ((hθ'.continuous_deriv le_rfl).intervalIntegrable _ _) (hca'.intervalIntegrable _ _)
+  have h₂ := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := T)
+    (fun t _ ↦ hθ₀ t) (fun t _ ↦ ha' t) (hθ'.continuous.intervalIntegrable _ _)
+    (hcb.intervalIntegrable _ _)
+  rw [hθ'T, zero_mul, zero_sub, ha0] at h₁
+  rw [hθT, zero_mul, zero_sub, ha₀] at h₂
+  linear_combination h₁ - h₂
+
+/-- For forcings `G` and `K` integrable on `[0, T]` and a continuous function `w` bounded by `M` on
+`[0, T]`, the pairings `∫₀ᵀ w(t) ⟪χ, u(t)⟫ dt` of the two solutions with the same data differ by at
+most `M ‖χ‖ T² ∫₀ᵀ ‖G(s) - K(s)‖ ds`. -/
+private theorem norm_setIntegral_mul_inner_waveDuhamelSolution_sub_le
+    (f g : Lp F 2 (volume : Measure E)) {K : ℝ → Lp F 2 (volume : Measure E)} {T : ℝ}
+    (hT : 0 ≤ T) (hG : IntegrableOn G (Set.Icc 0 T)) (hK : IntegrableOn K (Set.Icc 0 T))
+    {w : ℝ → ℂ} (hw : Continuous w) {M : ℝ} (hM : ∀ t ∈ Set.Icc 0 T, ‖w t‖ ≤ M)
+    (χ : Lp F 2 (volume : Measure E)) :
+    ‖(∫ t in Set.Icc 0 T, w t * ⟪χ, waveDuhamelSolution F f g G t⟫) -
+        ∫ t in Set.Icc 0 T, w t * ⟪χ, waveDuhamelSolution F f g K t⟫‖ ≤
+      M * ‖χ‖ * T * (∫ s in Set.Icc 0 T, ‖G s - K s‖) * T := by
+  have hI {K : ℝ → Lp F 2 (volume : Measure E)} (hK : IntegrableOn K (Set.Icc 0 T)) :
+      IntegrableOn (fun t ↦ w t * ⟪χ, waveDuhamelSolution F f g K t⟫) (Set.Icc 0 T) :=
+    (hw.continuousOn.mul (continuousOn_const.inner
+      (continuousOn_waveDuhamelSolution f g hK))).integrableOn_Icc
+  rw [← integral_sub (hI hG) (hI hK)]
+  simp_rw [← mul_sub, ← inner_sub_right]
+  refine (norm_setIntegral_le_of_norm_le_const
+    (C := M * (‖χ‖ * (T * ∫ s in Set.Icc 0 T, ‖G s - K s‖))) measure_Icc_lt_top
+    fun t ht ↦ ?_).trans (le_of_eq (by rw [Real.volume_real_Icc_of_le hT, sub_zero]; ring))
+  rw [norm_mul]
+  exact mul_le_mul (hM t ht) ((norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left
+    (norm_waveDuhamelSolution_sub_waveDuhamelSolution_le f g hG hK ht) (norm_nonneg _)))
+    (norm_nonneg _) ((norm_nonneg _).trans (hM t ht))
+
+/-- For forcings `G` and `K` integrable on `[0, T]` and a continuous function `w` bounded by `M ≥ 0`
+on `[0, T]`, the right-hand sides `∫₀ᵀ w(t) (⟪χ, u(t)⟫ + ⟪φ, G(t)⟫) dt` of the weak formulation for
+the two solutions with the same data differ by at most
+`(M ‖χ‖ T² + M ‖φ‖) ∫₀ᵀ ‖G(s) - K(s)‖ ds`. -/
+private theorem norm_setIntegral_mul_inner_add_setIntegral_mul_inner_sub_le
+    (f g : Lp F 2 (volume : Measure E)) {K : ℝ → Lp F 2 (volume : Measure E)} {T : ℝ}
+    (hT : 0 ≤ T) (hG : IntegrableOn G (Set.Icc 0 T)) (hK : IntegrableOn K (Set.Icc 0 T))
+    {w : ℝ → ℂ} (hw : Continuous w) {M : ℝ} (hM : ∀ t ∈ Set.Icc 0 T, ‖w t‖ ≤ M) (hM0 : 0 ≤ M)
+    (χ : Lp F 2 (volume : Measure E)) :
+    ‖((∫ t in Set.Icc 0 T, w t * ⟪χ, waveDuhamelSolution F f g G t⟫) +
+          ∫ t in Set.Icc 0 T, w t * ⟪φ, G t⟫) -
+        ((∫ t in Set.Icc 0 T, w t * ⟪χ, waveDuhamelSolution F f g K t⟫) +
+          ∫ t in Set.Icc 0 T, w t * ⟪φ, K t⟫)‖ ≤
+      (M * ‖χ‖ * T * T + M * ‖φ‖) * ∫ s in Set.Icc 0 T, ‖G s - K s‖ := by
+  have hI {K : ℝ → Lp F 2 (volume : Measure E)} (hK : IntegrableOn K (Set.Icc 0 T) volume) :
+      IntegrableOn (fun t ↦ w t * ⟪φ, K t⟫) (Set.Icc 0 T) volume :=
+    IntegrableOn.continuousOn_mul hw.continuousOn (Integrable.const_inner (𝕜 := ℂ) φ hK)
+      isCompact_Icc
+  -- The forcing terms differ by at most `M ‖φ‖ ∫₀ᵀ ‖G - K‖`.
+  have hf : ‖(∫ t in Set.Icc 0 T, w t * ⟪φ, G t⟫) - ∫ t in Set.Icc 0 T, w t * ⟪φ, K t⟫‖ ≤
+      M * ‖φ‖ * ∫ s in Set.Icc 0 T, ‖G s - K s‖ := by
+    rw [← integral_sub (hI hG) (hI hK)]
+    simp_rw [← mul_sub, ← inner_sub_right]
+    refine (norm_integral_le_of_norm_le (((hG.sub hK).norm.const_mul (M * ‖φ‖)))
+      (ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦ ?_)).trans
+        (le_of_eq (by rw [integral_const_mul]; rfl))
+    rw [norm_mul, mul_assoc]
+    exact mul_le_mul (hM t ht) (norm_inner_le_norm _ _) (norm_nonneg _) hM0
+  rw [add_sub_add_comm]
+  refine ((norm_add_le _ _).trans (add_le_add
+    (norm_setIntegral_mul_inner_waveDuhamelSolution_sub_le f g hT hG hK hw hM χ) hf)).trans
+      (le_of_eq (by ring))
+
+/-- **The weak formulation of the Cauchy problem on `[0, T]`.** Let `T ≥ 0`, let `G` be integrable
+on `[0, T]`, let `φ ∈ L²` have `Δφ = ψ ∈ L²`, and let `θ` be a `C²` function of time vanishing with
+its derivative at `T`. Then the solution
+`u(t) = cos (tD) f + D⁻¹ sin (tD) g + ∫₀ᵗ D⁻¹ sin ((t - s)D) G(s) ds` satisfies
+
+`∫₀ᵀ θ''(t) ⟪φ, u(t)⟫ dt = θ(0) ⟪φ, g⟫ - θ'(0) ⟪φ, f⟫ + ∫₀ᵀ θ(t) (⟪ψ, u(t)⟫ + ⟪φ, G(t)⟫) dt`.
+
+This is `∂ₜ²u - Δu = G` on `(0, T)` tested against `θ(t) φ(x)`, together with the initial
+conditions `u(0) = f` and `∂ₜu(0) = g`, which give the boundary terms at `t = 0`. -/
+theorem setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution
+    (hφψ : Δ (φ : 𝓢'(E, F)) = (ψ : 𝓢'(E, F))) (f g : Lp F 2 (volume : Measure E)) {T : ℝ}
+    (hT : 0 ≤ T) (hG : IntegrableOn G (Set.Icc 0 T)) {θ : ℝ → ℂ} (hθ : ContDiff ℝ 2 θ)
+    (hθT : θ T = 0) (hθ'T : deriv θ T = 0) :
+    ∫ t in Set.Icc 0 T, deriv (deriv θ) t * ⟪φ, waveDuhamelSolution F f g G t⟫ =
+      θ 0 * ⟪φ, g⟫ - deriv θ 0 * ⟪φ, f⟫ +
+        ∫ t in Set.Icc 0 T, θ t * (⟪ψ, waveDuhamelSolution F f g G t⟫ + ⟪φ, G t⟫) := by
+  have hθ'' : Continuous (deriv (deriv θ)) := (hθ.deriv' (n := 1)).continuous_deriv le_rfl
+  obtain ⟨M₂, hM₂⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
+    hθ''.continuousOn
+  obtain ⟨M₀, hM₀⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
+    hθ.continuous.continuousOn
+  have hM₀0 : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ 0 ⟨le_rfl, hT⟩)
+  have hM₂0 : 0 ≤ M₂ := (norm_nonneg _).trans (hM₂ 0 ⟨le_rfl, hT⟩)
+  have hsplit {K : ℝ → Lp F 2 (volume : Measure E)} (hK : IntegrableOn K (Set.Icc 0 T)) :
+      ∫ t in Set.Icc 0 T, θ t * (⟪ψ, waveDuhamelSolution F f g K t⟫ + ⟪φ, K t⟫) =
+        (∫ t in Set.Icc 0 T, θ t * ⟪ψ, waveDuhamelSolution F f g K t⟫) +
+          ∫ t in Set.Icc 0 T, θ t * ⟪φ, K t⟫ := by
+    simp_rw [mul_add]
+    exact integral_add ((hθ.continuous.continuousOn.mul (continuousOn_const.inner
+      (continuousOn_waveDuhamelSolution f g hK))).integrableOn_Icc)
+      (IntegrableOn.continuousOn_mul hθ.continuous.continuousOn
+        (Integrable.const_inner (𝕜 := ℂ) φ hK) isCompact_Icc)
+  rw [hsplit hG]
+  set C := M₂ * ‖φ‖ * T * T + (M₀ * ‖ψ‖ * T * T + M₀ * ‖φ‖)
+  -- Both sides are Lipschitz in the forcing in `L¹(0, T; L²)`, and the identity holds for the
+  -- continuous forcings, which are dense there.
+  refine eq_of_forall_dist_le fun ε hε ↦ ?_
+  have := Measure.Regular.restrict_of_measure_ne_top (μ := (volume : Measure ℝ))
+    (measure_Icc_lt_top (a := (0 : ℝ)) (b := T)).ne
+  obtain ⟨H, -, hHG, hHc, hHi⟩ :=
+    Integrable.exists_hasCompactSupport_integral_sub_le hG (ε := ε / (C + 1)) (by positivity)
+  have hH := setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution_of_continuous hφψ f g hHc hθ hT
+    hθT hθ'T
+  rw [hsplit hHi] at hH
+  rw [dist_eq_norm]
+  calc _ = ‖((∫ t in Set.Icc 0 T, deriv (deriv θ) t * ⟪φ, waveDuhamelSolution F f g G t⟫) -
+          ∫ t in Set.Icc 0 T, deriv (deriv θ) t * ⟪φ, waveDuhamelSolution F f g H t⟫) -
+        (((∫ t in Set.Icc 0 T, θ t * ⟪ψ, waveDuhamelSolution F f g G t⟫) +
+            ∫ t in Set.Icc 0 T, θ t * ⟪φ, G t⟫) -
+          ((∫ t in Set.Icc 0 T, θ t * ⟪ψ, waveDuhamelSolution F f g H t⟫) +
+            ∫ t in Set.Icc 0 T, θ t * ⟪φ, H t⟫))‖ := by
+        congr 1
+        linear_combination hH
+    _ ≤ C * ∫ s in Set.Icc 0 T, ‖G s - H s‖ :=
+        ((norm_sub_le _ _).trans (add_le_add
+          (norm_setIntegral_mul_inner_waveDuhamelSolution_sub_le f g hT hG hHi hθ'' hM₂ φ)
+          (norm_setIntegral_mul_inner_add_setIntegral_mul_inner_sub_le f g hT hG hHi
+            hθ.continuous hM₀ hM₀0 ψ))).trans (le_of_eq (by ring))
+    _ ≤ C * (ε / (C + 1)) := mul_le_mul_of_nonneg_left hHG (by positivity)
+    _ ≤ ε := by
+        rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+        nlinarith
+
+
 open Topology in
 /-- **Limits of free waves in mixed norm solve the wave equation.** Let
 `uᵢ(t) = cos (tD) fᵢ + D⁻¹ sin (tD) gᵢ` be the free waves with data `fᵢ, gᵢ ∈ L²`, indexed along
@@ -536,5 +791,183 @@ theorem integral_deriv_deriv_mul_integral_inner_eq_of_tendsto_waveDuhamelSolutio
     (hconv (Δ φ) hθ.continuous hθc)
 
 end Duhamel
+
+/-! ### Limits of solutions with integrable forcing -/
+
+section Limits
+
+variable {ι : Type*} {q r : ℝ≥0∞} [Fact (1 ≤ r)] {T : ℝ}
+
+/-- Against `ϑ(t) χ(x)` on `[0, T]`, the pairings of solutions with forcings integrable on `[0, T]`
+converge to those of their limit `U` in `L^q(0, T; L^r_x)`, `1 ≤ q`. -/
+private theorem tendsto_setIntegral_mul_inner_toLp_waveDuhamelSolution {l : Filter ι}
+    [l.IsCountablyGenerated] (hq : 1 ≤ q) {f g : ι → Lp F 2 (volume : Measure E)}
+    {G : ι → ℝ → Lp F 2 (volume : Measure E)} (hG : ∀ i, IntegrableOn (G i) (Set.Icc 0 T))
+    {U : ℝ → Lp F r (volume : Measure E)}
+    (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun i ↦
+      eLpNorm (⇑(U t) - ⇑(waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) l (𝓝 0))
+    (hlim : Tendsto (fun i ↦ eLpNorm (fun t ↦
+      eLpNorm (⇑(U t) - ⇑(waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) q
+        (volume.restrict (Set.Icc 0 T))) l (𝓝 0))
+    (χ : 𝓢(E, F)) {ϑ : ℝ → ℂ} (hϑ : Continuous ϑ) :
+    Tendsto (fun i ↦ ∫ t in Set.Icc 0 T,
+        ϑ t * ⟪χ.toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫) l
+      (𝓝 (∫ t in Set.Icc 0 T, ϑ t * ∫ x, ⟪χ x, U t x⟫)) := by
+  have hpair (h : Lp F 2 (volume : Measure E)) : ∫ x, ⟪χ x, h x⟫ = ⟪χ.toLp 2 volume, h⟫ := by
+    rw [L2.inner_def]
+    exact integral_congr_ae (by filter_upwards [χ.coeFn_toLp 2] with x hx; rw [hx])
+  have hcont (i : ι) : ContinuousOn
+      (fun t ↦ ⟪χ.toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫) (Set.Icc 0 T) :=
+    continuousOn_const.inner (continuousOn_waveDuhamelSolution (f i) (g i) (hG i))
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
+    hϑ.continuousOn
+  simp_rw [← hpair]
+  have := (ENNReal.HolderConjugate.conjExponent hq).symm
+  have := (ENNReal.HolderConjugate.conjExponent (Fact.out : (1 : ℝ≥0∞) ≤ r)).symm
+  refine tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub
+    (p := q.conjExponent) (r := r.conjExponent)
+    (MemLp.of_bound hϑ.aestronglyMeasurable M (ae_restrict_of_forall_mem measurableSet_Icc hM))
+    (χ.memLp _) (ae_of_all _ fun t ↦ Lp.memLp (U t))
+    (ae_of_all _ fun t i ↦ MemLp.integrable_inner_of_holderConjugate (q := 2) (q' := 2)
+      (χ.memLp 2) (Lp.memLp _)) (fun i ↦ ?_) (fun i ↦ ?_) hae hlim
+  · simp_rw [hpair]
+    exact (hcont i).aestronglyMeasurable measurableSet_Icc
+  · simp_rw [hpair]
+    exact (hϑ.continuousOn.mul (hcont i)).integrableOn_Icc
+
+/-- **Limits of solutions in mixed norm are weak solutions of the Cauchy problem.** Let `T ≥ 0`,
+let `uᵢ(t) = cos (tD) fᵢ + D⁻¹ sin (tD) gᵢ + ∫₀ᵗ D⁻¹ sin ((t - s)D) Gᵢ(s) ds` be solutions with
+data `fᵢ, gᵢ ∈ L²` and forcings `Gᵢ` integrable on `[0, T]`, indexed along a countably generated
+filter, and let `U : ℝ → L^r` with `uᵢ(t) → U(t)` in `L^r` for almost every `t ∈ [0, T]` and
+`uᵢ → U` in `L^q(0, T; L^r_x)`, `1 ≤ q`. Then for every Schwartz function `φ` and every `C²`
+function `θ` of time vanishing with its derivative at `T`, the terms
+
+`θ(0) ⟪φ, gᵢ⟫ - θ'(0) ⟪φ, fᵢ⟫ + ∫₀ᵀ θ(t) ⟪φ, Gᵢ(t)⟫ dt`
+
+of the weak formulation (`TauCeti.setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution`) that
+involve the data and the forcing converge, to
+`∫₀ᵀ θ''(t) ∫ ⟪φ(x), U(t)(x)⟫ dx dt - ∫₀ᵀ θ(t) ∫ ⟪Δφ(x), U(t)(x)⟫ dx dt`. Neither `U(t)` nor any
+limit of the data or of the forcings needs to lie in `L²`. -/
+theorem tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution {l : Filter ι}
+    [l.IsCountablyGenerated] (hq : 1 ≤ q) (hT : 0 ≤ T) {f g : ι → Lp F 2 (volume : Measure E)}
+    {G : ι → ℝ → Lp F 2 (volume : Measure E)} (hG : ∀ i, IntegrableOn (G i) (Set.Icc 0 T))
+    {U : ℝ → Lp F r (volume : Measure E)}
+    (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun i ↦
+      eLpNorm (⇑(U t) - ⇑(waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) l (𝓝 0))
+    (hlim : Tendsto (fun i ↦ eLpNorm (fun t ↦
+      eLpNorm (⇑(U t) - ⇑(waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) q
+        (volume.restrict (Set.Icc 0 T))) l (𝓝 0))
+    (φ : 𝓢(E, F)) {θ : ℝ → ℂ} (hθ : ContDiff ℝ 2 θ) (hθT : θ T = 0) (hθ'T : deriv θ T = 0) :
+    Tendsto (fun i ↦ θ 0 * ⟪φ.toLp 2 volume, g i⟫ - deriv θ 0 * ⟪φ.toLp 2 volume, f i⟫ +
+        ∫ t in Set.Icc 0 T, θ t * ⟪φ.toLp 2 volume, G i t⟫) l
+      (𝓝 ((∫ t in Set.Icc 0 T, deriv (deriv θ) t * ∫ x, ⟪φ x, U t x⟫) -
+        ∫ t in Set.Icc 0 T, θ t * ∫ x, ⟪(Δ φ) x, U t x⟫)) := by
+  have hφ : Δ ((φ.toLp 2 volume : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) =
+      (((Δ φ).toLp 2 volume : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) := by
+    simp
+  -- Each solution satisfies the weak formulation of its own Cauchy problem.
+  have heq (i : ι) : θ 0 * ⟪φ.toLp 2 volume, g i⟫ - deriv θ 0 * ⟪φ.toLp 2 volume, f i⟫ +
+      ∫ t in Set.Icc 0 T, θ t * ⟪φ.toLp 2 volume, G i t⟫ =
+        (∫ t in Set.Icc 0 T, deriv (deriv θ) t *
+          ⟪φ.toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫) -
+        ∫ t in Set.Icc 0 T, θ t *
+          ⟪(Δ φ).toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫ := by
+    have h₁ : IntegrableOn (fun t ↦ θ t *
+        ⟪(Δ φ).toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫) (Set.Icc 0 T) :=
+      (hθ.continuous.continuousOn.mul (continuousOn_const.inner
+        (continuousOn_waveDuhamelSolution (f i) (g i) (hG i)))).integrableOn_Icc
+    have h₂ : IntegrableOn (fun t ↦ θ t * ⟪φ.toLp 2 volume, G i t⟫) (Set.Icc 0 T) volume :=
+      IntegrableOn.continuousOn_mul hθ.continuous.continuousOn
+        (Integrable.const_inner (𝕜 := ℂ) _ (hG i)) isCompact_Icc
+    rw [setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution hφ (f i) (g i) hT (hG i) hθ hθT
+      hθ'T]
+    simp_rw [mul_add]
+    rw [integral_add h₁ h₂]
+    ring
+  have hθ'' : Continuous (deriv (deriv θ)) := (hθ.deriv' (n := 1)).continuous_deriv le_rfl
+  simp_rw [heq]
+  exact (tendsto_setIntegral_mul_inner_toLp_waveDuhamelSolution hq hG hae hlim φ hθ'').sub
+    (tendsto_setIntegral_mul_inner_toLp_waveDuhamelSolution hq hG hae hlim (Δ φ) hθ.continuous)
+
+/-- **Sums of series of solutions in mixed norm are weak solutions of the Cauchy problem.** Let
+`T ≥ 0` and let `uᵢ(t) = cos (tD) fᵢ + D⁻¹ sin (tD) gᵢ + ∫₀ᵗ D⁻¹ sin ((t - s)D) Gᵢ(s) ds`, `i` in a
+countable type, be solutions with data `fᵢ, gᵢ ∈ L²` and forcings `Gᵢ` integrable on `[0, T]`, whose
+series converges to `U : ℝ → L^r` in `L^r` at almost every `t ∈ [0, T]` and in `L^q(0, T; L^r_x)`,
+`1 ≤ q`, as for the dyadic Duhamel series with Besov data and dyadic forcing
+(`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block`). Then for every
+Schwartz function `φ` and every `C²` function `θ` of time vanishing with its derivative at `T`, the
+series of the data and forcing terms converges:
+
+`∑ᵢ (θ(0) ⟪φ, gᵢ⟫ - θ'(0) ⟪φ, fᵢ⟫ + ∫₀ᵀ θ(t) ⟪φ, Gᵢ(t)⟫ dt)`
+`  = ∫₀ᵀ θ''(t) ∫ ⟪φ(x), U(t)(x)⟫ dx dt - ∫₀ᵀ θ(t) ∫ ⟪Δφ(x), U(t)(x)⟫ dx dt`.
+
+That is, `U` is a weak solution on `[0, T)` of the Cauchy problem whose data and forcing are the
+sums of the series of the `fᵢ`, `gᵢ` and `Gᵢ`, tested against `θ(t) φ(x)`. -/
+theorem hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution [Countable ι]
+    (hq : 1 ≤ q) (hT : 0 ≤ T) {f g : ι → Lp F 2 (volume : Measure E)}
+    {G : ι → ℝ → Lp F 2 (volume : Measure E)} (hG : ∀ i, IntegrableOn (G i) (Set.Icc 0 T))
+    {U : ℝ → Lp F r (volume : Measure E)}
+    (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ι ↦
+      eLpNorm (⇑(U t) - ⇑(∑ i ∈ s, waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) atTop
+        (𝓝 0))
+    (hlim : Tendsto (fun s : Finset ι ↦ eLpNorm (fun t ↦
+      eLpNorm (⇑(U t) - ⇑(∑ i ∈ s, waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) q
+        (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0))
+    (φ : 𝓢(E, F)) {θ : ℝ → ℂ} (hθ : ContDiff ℝ 2 θ) (hθT : θ T = 0) (hθ'T : deriv θ T = 0) :
+    HasSum (fun i ↦ θ 0 * ⟪φ.toLp 2 volume, g i⟫ - deriv θ 0 * ⟪φ.toLp 2 volume, f i⟫ +
+        ∫ t in Set.Icc 0 T, θ t * ⟪φ.toLp 2 volume, G i t⟫)
+      ((∫ t in Set.Icc 0 T, deriv (deriv θ) t * ∫ x, ⟪φ x, U t x⟫) -
+        ∫ t in Set.Icc 0 T, θ t * ∫ x, ⟪(Δ φ) x, U t x⟫) := by
+  -- On `[0, T]` the partial sums of the series are the solutions with the summed data.
+  have hsum (s : Finset ι) {t : ℝ} (ht : t ∈ Set.Icc 0 T) :
+      ∑ i ∈ s, waveDuhamelSolution F (f i) (g i) (G i) t =
+        waveDuhamelSolution F (∑ i ∈ s, f i) (∑ i ∈ s, g i) (∑ i ∈ s, G i) t := by
+    have hsub : Set.uIcc 0 t ⊆ Set.Icc 0 T := by
+      rw [Set.uIcc_of_le ht.1]
+      exact Set.Icc_subset_Icc le_rfl ht.2
+    exact (waveDuhamelSolution_sum s f g fun i _ ↦
+      ((hG i).mono_set hsub).intervalIntegrable).symm
+  have h := tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution
+    (l := atTop) (f := fun s : Finset ι ↦ ∑ i ∈ s, f i) (g := fun s ↦ ∑ i ∈ s, g i)
+    (G := fun s ↦ ∑ i ∈ s, G i) hq hT (fun s ↦ integrable_finsetSum' s fun i _ ↦ hG i)
+    (U := U) ?_ ?_ φ hθ hθT hθ'T
+  · refine h.congr fun s ↦ ?_
+    simp only [inner_sum, Finset.mul_sum, Finset.sum_apply]
+    rw [integral_finsetSum s fun i _ ↦ IntegrableOn.continuousOn_mul
+      hθ.continuous.continuousOn (Integrable.const_inner (𝕜 := ℂ) _ (hG i)) isCompact_Icc,
+      ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  · filter_upwards [hae, ae_restrict_mem measurableSet_Icc] with t ht htT
+    simpa only [hsum _ htT] using ht
+  · refine hlim.congr fun s ↦ eLpNorm_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with t htT
+    rw [hsum s htT]
+
+/-- **Sums of series of solutions in mixed norm solve the wave equation in the sense of
+distributions on `(0, T) × E`.** In the setting of
+`TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`, let the `C²` function
+`θ` vanish with its derivative at both `0` and `T`. Then the series of the forcing terms converges,
+and the sum `U` satisfies `∂ₜ²U - ΔU = ∑ᵢ Gᵢ` tested against `θ(t) φ(x)`:
+
+`∑ᵢ ∫₀ᵀ θ(t) ⟪φ, Gᵢ(t)⟫ dt`
+`  = ∫₀ᵀ θ''(t) ∫ ⟪φ(x), U(t)(x)⟫ dx dt - ∫₀ᵀ θ(t) ∫ ⟪Δφ(x), U(t)(x)⟫ dx dt`. -/
+theorem hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution [Countable ι]
+    (hq : 1 ≤ q) (hT : 0 ≤ T) {f g : ι → Lp F 2 (volume : Measure E)}
+    {G : ι → ℝ → Lp F 2 (volume : Measure E)} (hG : ∀ i, IntegrableOn (G i) (Set.Icc 0 T))
+    {U : ℝ → Lp F r (volume : Measure E)}
+    (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ι ↦
+      eLpNorm (⇑(U t) - ⇑(∑ i ∈ s, waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) atTop
+        (𝓝 0))
+    (hlim : Tendsto (fun s : Finset ι ↦ eLpNorm (fun t ↦
+      eLpNorm (⇑(U t) - ⇑(∑ i ∈ s, waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) q
+        (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0))
+    (φ : 𝓢(E, F)) {θ : ℝ → ℂ} (hθ : ContDiff ℝ 2 θ) (hθ0 : θ 0 = 0) (hθ'0 : deriv θ 0 = 0)
+    (hθT : θ T = 0) (hθ'T : deriv θ T = 0) :
+    HasSum (fun i ↦ ∫ t in Set.Icc 0 T, θ t * ⟪φ.toLp 2 volume, G i t⟫)
+      ((∫ t in Set.Icc 0 T, deriv (deriv θ) t * ∫ x, ⟪φ x, U t x⟫) -
+        ∫ t in Set.Icc 0 T, θ t * ∫ x, ⟪(Δ φ) x, U t x⟫) := by
+  simpa [hθ0, hθ'0] using hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution hq hT
+    hG hae hlim φ hθ hθT hθ'T
+
+end Limits
 
 end TauCeti

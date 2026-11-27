@@ -61,8 +61,15 @@ pairs `(∞, r)`, `2 ≤ r ≤ ∞`, with `γ = n / 2 - n / r`
 (`ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block`); at `(∞, ∞)`
 the sum `U` is bounded uniformly on `[0, T] × E`.
 
-This file proves only the convergence of the series and the estimate of its sum `U`: that `U`
-satisfies `∂ₜ²u - Δu = F` in a weak sense and attains the data `f` and `g` is not proved here.
+This file proves the convergence of the series and the estimate of its sum `U`. That `U` is a weak
+solution is `TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`, in
+`TauCeti.Analysis.PDE.Wave.WeakSolution`: tested against `θ(t) ψ(x)` for a Schwartz function `ψ`
+and a `C²` function `θ` vanishing with its derivative at `T`, it satisfies the weak formulation of
+the Cauchy problem, with the data and forcing terms summed over the blocks. For `θ` vanishing also
+at `0` with its derivative, this says that `∂ₜ²U - ΔU = ∑ⱼ Gⱼ` in the sense of distributions on
+`(0, T) × E`, the series of the forcing blocks converging against `θ(t) ψ(x)`
+(`TauCeti.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`). The attainment of the
+data `f` and `g` is tested there only jointly, through the sum of the data terms.
 
 When the data are `L²` functions `f₀`, `g₀` and the forcing is a function `G₀ : ℝ → L²(E)`
 integrable on `[0, T]`, with blocks `Gⱼ(s) = Pⱼ G₀(s)`, any such sum agrees with Duhamel's formula
