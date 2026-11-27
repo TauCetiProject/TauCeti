@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Chevalley
 
 /-!
@@ -17,9 +18,10 @@ coefficients of the characteristic polynomial of the generic matrix) to `det g` 
 (`chi_charpolyCoeffInvariant_zero`, `chi_charpolyCoeffInvariant_one`), and two matrices have the
 same image exactly when they have the same trace and determinant (`chi_eq_chi_iff`).
 
-A unipotent matrix `(1 a; 0 1)` and the identity both map to `(tr, det) = (2, 1)`
-(`chi_unipotent`), although for `a ≠ 0` they are not conjugate (`exists_conj_unipotent_eq_one_iff`):
-`χ` does not separate a non-semisimple class from its semisimple part.
+A unipotent matrix `(1 a; 0 1)` (Mathlib's `Matrix.GeneralLinearGroup.upperRightHom a`) and the
+identity both map to `(tr, det) = (2, 1)` (`chi_upperRightHom`), although for `a ≠ 0` they are not
+conjugate (`exists_conj_upperRightHom_eq_one_iff`): `χ` does not separate a non-semisimple class
+from its semisimple part.
 -/
 
 public section
@@ -73,32 +75,16 @@ theorem chi_eq_chi_iff (g h : GL (Fin 2) K) :
   · rintro ⟨ht, hd⟩
     rw [ht, hd]
 
-/-- The unipotent matrix `(1 a; 0 1)` in `GL₂(K)`. -/
-def unipotent (a : K) : GL (Fin 2) K where
-  val := !![1, a; 0, 1]
-  inv := !![1, -a; 0, 1]
-  val_inv := by simp [one_fin_two]
-  inv_val := by simp [one_fin_two]
-
 /-- **A unipotent matrix and the identity have the same image `(2, 1)`** in `Conj_{GL₂}(K)`. -/
-theorem chi_unipotent (a : K) : chi (unipotent a) = chi 1 := by
+theorem chi_upperRightHom (a : K) : chi (GeneralLinearGroup.upperRightHom a) = chi 1 := by
   rw [chi_eq_chi_iff]
-  simp [unipotent, trace_fin_two, det_fin_two, one_fin_two]
+  simp [trace_fin_two, det_fin_two, one_fin_two]
 
 /-- **The unipotent matrix `(1 a; 0 1)` is conjugate to the identity only when `a = 0`**: so
 `χ`, which identifies the two, does not separate conjugacy classes of non-semisimple elements. -/
-theorem exists_conj_unipotent_eq_one_iff (a : K) :
-    (∃ P : GL (Fin 2) K, P * unipotent a * P⁻¹ = 1) ↔ a = 0 := by
-  constructor
-  · rintro ⟨P, hP⟩
-    have hu : unipotent a = 1 := by
-      have := congrArg (fun x ↦ P⁻¹ * x * P) hP
-      simpa [mul_assoc] using this
-    have := congrArg (fun x : GL (Fin 2) K ↦ (x : Matrix (Fin 2) (Fin 2) K) 0 1) hu
-    simpa [unipotent] using this
-  · rintro rfl
-    refine ⟨1, ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [unipotent]
+theorem exists_conj_upperRightHom_eq_one_iff (a : K) :
+    (∃ P : GL (Fin 2) K, P * GeneralLinearGroup.upperRightHom a * P⁻¹ = 1) ↔ a = 0 := by
+  simp only [conj_eq_one_iff, exists_const]
+  exact GeneralLinearGroup.injective_upperRightHom.eq_iff' (AddChar.map_zero_eq_one _)
 
 end TauCeti.GeneralLinear.GLTwoConjCheck
