@@ -12,7 +12,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
 -- Proof-only: isolated coincidences of finitely many analytic pairs,
--- `AnalyticAt.eventually_nhdsNE_forall_mem_finset_ne`.
+-- `TauCeti.eventually_nhdsNE_forall_mem_finset_ne`.
 import TauCeti.Analysis.Analytic.IsolatedZeros
 
 /-!
@@ -35,19 +35,19 @@ Branches with independent tangent lines are treated in
   `ζ`. For each of the finitely many roots `ζ ≠ 1` the difference `f (ζ z) - f z` is analytic at
   `0`, so it either vanishes near `0` or has no zero in a punctured neighbourhood of `0`. Hence a
   power branch is injective on a neighbourhood of `0` unless `f ∘ (ζ * ·)` and `f` agree near `0`
-  for some `k`th root of unity `ζ ≠ 1` (`AnalyticAt.exists_mem_nhds_injOn_pow_prod_or`), and that
+  for some `k`th root of unity `ζ ≠ 1` (`AnalyticAt.exists_mem_nhds_injOn_pow_prodMk_or`), and that
   exception is exactly the failure of local injectivity
-  (`AnalyticAt.exists_mem_nhds_injOn_pow_prod_iff`). In the exceptional case every point near `0`
+  (`AnalyticAt.exists_mem_nhds_injOn_pow_prodMk_iff`). In the exceptional case every point near `0`
   other than `0` shares its value with another nearby point. So a branch is injective near `0` as
   soon as, for some neighbourhood `U` of `0`, the points of `U` sharing their value with no other
-  point of `U` accumulate at `0` (`AnalyticAt.exists_mem_nhds_injOn_pow_prod_of_frequently`).
+  point of `U` accumulate at `0` (`AnalyticAt.exists_mem_nhds_injOn_pow_prodMk_of_frequently`).
 * **Isolation of tangent branches.** Over an algebraically closed field, let
   `u₁ z = (z ^ k₁, f₁ z)` and `u₂ w = (w ^ k₂, f₂ w)`. A coincidence `u₁ z = u₂ w` with
   `z = t ^ k₂ ≠ 0` forces `w = β t ^ k₁` for a `k₂`th root of unity `β`, so the coincidences near
   the origin are the zeros near `0` of the finitely many analytic functions
   `t ↦ f₁ (t ^ k₂) - f₂ (β t ^ k₁)`. The origin is therefore an isolated coincidence exactly when
-  none of them vanishes identically near `0` (`AnalyticAt.eventually_nhdsNE_pow_prod_ne_or`,
-  `AnalyticAt.eventually_nhdsNE_pow_prod_ne_iff`); otherwise the two branches share the arc
+  none of them vanishes identically near `0` (`AnalyticAt.eventually_nhdsNE_pow_prodMk_ne_or`,
+  `AnalyticAt.eventually_nhdsNE_pow_prodMk_ne_iff`); otherwise the two branches share the arc
   `t ↦ u₁ (t ^ k₂) = u₂ (β t ^ k₁)`.
 
 ## References
@@ -76,7 +76,7 @@ variable {f : 𝕜 → F} {k : ℕ}
 
 /-- A **power branch** `z ↦ (z ^ k, f z)` with `k ≠ 0` and `f` analytic at `0` is injective on a
 neighbourhood of `0`, unless `f (ζ z) = f z` near `0` for some `k`th root of unity `ζ ≠ 1`. -/
-theorem exists_mem_nhds_injOn_pow_prod_or (hf : AnalyticAt 𝕜 f 0) (hk : k ≠ 0) :
+theorem exists_mem_nhds_injOn_pow_prodMk_or (hf : AnalyticAt 𝕜 f 0) (hk : k ≠ 0) :
     (∃ U ∈ 𝓝 (0 : 𝕜), InjOn (fun z => (z ^ k, f z)) U) ∨
       ∃ ζ : 𝕜, ζ ^ k = 1 ∧ ζ ≠ 1 ∧ ∀ᶠ z in 𝓝 0, f (ζ * z) = f z := by
   classical
@@ -86,7 +86,7 @@ theorem exists_mem_nhds_injOn_pow_prod_or (hf : AnalyticAt 𝕜 f 0) (hk : k ≠
   -- Off `0`, no root of unity `ζ ≠ 1` identifies `f (ζ z)` with `f z`.
   have hne : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), ∀ ζ ∈ (nthRootsFinset k (1 : 𝕜)).erase 1,
       f (ζ * z) ≠ f z :=
-    eventually_nhdsNE_forall_mem_finset_ne _
+    TauCeti.eventually_nhdsNE_forall_mem_finset_ne
       (fun ζ _ => hf.comp_of_eq (analyticAt_const.mul analyticAt_id) (mul_zero ζ))
       (fun _ _ => hf) fun ζ hζs h => hζ ⟨ζ,
         (mem_nthRootsFinset (Nat.pos_of_ne_zero hk) 1).1 (Finset.mem_of_mem_erase hζs),
@@ -108,10 +108,10 @@ theorem exists_mem_nhds_injOn_pow_prod_or (hf : AnalyticAt 𝕜 f 0) (hk : k ≠
 /-- A **power branch** `z ↦ (z ^ k, f z)` with `k ≠ 0` and `f` analytic at `0` is injective on a
 neighbourhood of `0` if and only if there is no `k`th root of unity `ζ ≠ 1` with `f (ζ z) = f z`
 near `0`. -/
-theorem exists_mem_nhds_injOn_pow_prod_iff (hf : AnalyticAt 𝕜 f 0) (hk : k ≠ 0) :
+theorem exists_mem_nhds_injOn_pow_prodMk_iff (hf : AnalyticAt 𝕜 f 0) (hk : k ≠ 0) :
     (∃ U ∈ 𝓝 (0 : 𝕜), InjOn (fun z => (z ^ k, f z)) U) ↔
       ¬∃ ζ : 𝕜, ζ ^ k = 1 ∧ ζ ≠ 1 ∧ ∀ᶠ z in 𝓝 0, f (ζ * z) = f z := by
-  refine ⟨?_, (hf.exists_mem_nhds_injOn_pow_prod_or hk).resolve_right⟩
+  refine ⟨?_, (hf.exists_mem_nhds_injOn_pow_prodMk_or hk).resolve_right⟩
   rintro ⟨U, hU, hinj⟩ ⟨ζ, hζk, hζ1, hfζ⟩
   have hζU : ∀ᶠ z in 𝓝 (0 : 𝕜), ζ * z ∈ U :=
     ((continuous_const_mul ζ).tendsto' 0 0 (mul_zero ζ)).eventually hU
@@ -126,10 +126,10 @@ theorem exists_mem_nhds_injOn_pow_prod_iff (hf : AnalyticAt 𝕜 f 0) (hk : k �
 neighbourhood of `0` if, for some neighbourhood `U` of `0`, its injective points in `U`, those `z`
 at which no `w ≠ z` in `U` takes the same value, accumulate at `0`. Only the values of `f` on `U`
 enter, so a branch read in a chart `U` can meet this hypothesis whatever `f` does off `U`. -/
-theorem exists_mem_nhds_injOn_pow_prod_of_frequently (hf : AnalyticAt 𝕜 f 0) (hk : k ≠ 0)
+theorem exists_mem_nhds_injOn_pow_prodMk_of_frequently (hf : AnalyticAt 𝕜 f 0) (hk : k ≠ 0)
     (h : ∃ U ∈ 𝓝 (0 : 𝕜), ∃ᶠ z in 𝓝[≠] 0, ∀ w ∈ U, (w ^ k, f w) = (z ^ k, f z) → w = z) :
     ∃ U ∈ 𝓝 (0 : 𝕜), InjOn (fun z => (z ^ k, f z)) U := by
-  refine (hf.exists_mem_nhds_injOn_pow_prod_or hk).resolve_right ?_
+  refine (hf.exists_mem_nhds_injOn_pow_prodMk_or hk).resolve_right ?_
   rintro ⟨ζ, hζk, hζ1, hfζ⟩
   obtain ⟨U, hU, h⟩ := h
   have hζU : ∀ᶠ z in 𝓝 (0 : 𝕜), ζ * z ∈ U ∧ f (ζ * z) = f z :=
@@ -151,7 +151,7 @@ variable [IsAlgClosed 𝕜] {f₁ f₂ : 𝕜 → F} {k₁ k₂ : ℕ}
 /-- Over an algebraically closed field, two **power branches** `z ↦ (z ^ k₁, f₁ z)` and
 `w ↦ (w ^ k₂, f₂ w)`, with `k₁, k₂ ≠ 0` and `f₁`, `f₂` analytic at `0`, meet near the origin only
 at `(0, 0)`, unless `f₁ (t ^ k₂) = f₂ (β t ^ k₁)` near `0` for some `k₂`th root of unity `β`. -/
-theorem eventually_nhdsNE_pow_prod_ne_or (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf₂ : AnalyticAt 𝕜 f₂ 0)
+theorem eventually_nhdsNE_pow_prodMk_ne_or (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf₂ : AnalyticAt 𝕜 f₂ 0)
     (hk₁ : k₁ ≠ 0) (hk₂ : k₂ ≠ 0) :
     (∀ᶠ p in 𝓝[≠] (0 : 𝕜 × 𝕜), (p.1 ^ k₁, f₁ p.1) ≠ (p.2 ^ k₂, f₂ p.2)) ∨
       ∃ β : 𝕜, β ^ k₂ = 1 ∧ ∀ᶠ t in 𝓝 0, f₁ (t ^ k₂) = f₂ (β * t ^ k₁) := by
@@ -161,7 +161,7 @@ theorem eventually_nhdsNE_pow_prod_ne_or (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf₂
   -- Off `0`, no root of unity `β` identifies `f₁ (t ^ k₂)` with `f₂ (β t ^ k₁)`.
   have hne : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), ∀ β ∈ nthRootsFinset k₂ (1 : 𝕜),
       f₁ (t ^ k₂) ≠ f₂ (β * t ^ k₁) :=
-    eventually_nhdsNE_forall_mem_finset_ne (g₁ := fun _ t => f₁ (t ^ k₂)) _
+    TauCeti.eventually_nhdsNE_forall_mem_finset_ne (g₁ := fun _ t => f₁ (t ^ k₂))
       (fun _ _ => hf₁.comp_of_eq (analyticAt_id.pow k₂) (by simp [hk₂]))
       (fun _ _ => hf₂.comp_of_eq (analyticAt_const.mul (analyticAt_id.pow k₁)) (by simp [hk₁]))
       fun β hβ h' => h ⟨β, (mem_nthRootsFinset (Nat.pos_of_ne_zero hk₂) 1).1 hβ, h'⟩
@@ -192,11 +192,11 @@ theorem eventually_nhdsNE_pow_prod_ne_or (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf₂
 `w ↦ (w ^ k₂, f₂ w)`, with `k₁, k₂ ≠ 0` and `f₁`, `f₂` analytic at `0`, meet near the origin only
 at `(0, 0)` if and only if they share no arc `t ↦ (t ^ k₂, β t ^ k₁)` with `β ^ k₂ = 1`, that is,
 `f₁ (t ^ k₂) = f₂ (β t ^ k₁)` near `0` for no `k₂`th root of unity `β`. -/
-theorem eventually_nhdsNE_pow_prod_ne_iff (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf₂ : AnalyticAt 𝕜 f₂ 0)
+theorem eventually_nhdsNE_pow_prodMk_ne_iff (hf₁ : AnalyticAt 𝕜 f₁ 0) (hf₂ : AnalyticAt 𝕜 f₂ 0)
     (hk₁ : k₁ ≠ 0) (hk₂ : k₂ ≠ 0) :
     (∀ᶠ p in 𝓝[≠] (0 : 𝕜 × 𝕜), (p.1 ^ k₁, f₁ p.1) ≠ (p.2 ^ k₂, f₂ p.2)) ↔
       ¬∃ β : 𝕜, β ^ k₂ = 1 ∧ ∀ᶠ t in 𝓝 0, f₁ (t ^ k₂) = f₂ (β * t ^ k₁) := by
-  refine ⟨?_, (hf₁.eventually_nhdsNE_pow_prod_ne_or hf₂ hk₁ hk₂).resolve_right⟩
+  refine ⟨?_, (hf₁.eventually_nhdsNE_pow_prodMk_ne_or hf₂ hk₁ hk₂).resolve_right⟩
   rintro hne ⟨β, hβ, hf⟩
   -- The arc `t ↦ (t ^ k₂, β t ^ k₁)` leaves the origin and consists of coincidences.
   have hφ : Tendsto (fun t : 𝕜 => (t ^ k₂, β * t ^ k₁)) (𝓝[≠] 0) (𝓝[≠] 0) := by
