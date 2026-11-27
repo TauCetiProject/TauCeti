@@ -405,6 +405,22 @@ theorem coeff_relTrace_of_mem_centralizer (a : conjInvariants R Q) {c : G}
   simp only [hconj, Finset.sum_const, Finset.card_univ, Subgroup.index_eq_card,
     Fintype.card_eq_nat_card]
 
+/-- The coefficient of `x a x⁻¹` at `c`, for `a ∈ R[G]^Q`, only depends on the coset `xQ`. -/
+theorem coeff_inv_mul_mul_eq_of_inv_mul_mem (a : conjInvariants R Q) (c : G) {x y : G}
+    (hxy : x⁻¹ * y ∈ Q) :
+    (a : MonoidAlgebra R G).coeff (x⁻¹ * c * x) = (a : MonoidAlgebra R G).coeff (y⁻¹ * c * y) := by
+  rw [← mem_conjInvariants_iff_coeff.1 a.property _ (Q.inv_mem hxy) (x⁻¹ * c * x)]
+  congr 1
+  group
+
+/-- The coefficient of `Tr_Q^P(a)` at `c` is `∑_{xQ ∈ P/Q} a(x⁻¹ c x)`, the summand evaluated at
+the chosen representatives. -/
+theorem coeff_relTrace (a : conjInvariants R Q) (c : G) :
+    (relTrace R Q P a : MonoidAlgebra R G).coeff c =
+      ∑ q : P ⧸ Q.subgroupOf P, (a : MonoidAlgebra R G).coeff ((q.out : G)⁻¹ * c * q.out) := by
+  rw [coe_relTrace, coeff_sum]
+  simp only [Finsupp.finsetSum_apply, coeff_conjRepresentation]
+
 variable (hQP : Q ≤ P)
 
 /-- On `R[G]^P`, viewed inside `R[G]^Q`, the relative trace is multiplication by `|P : Q|`. -/
