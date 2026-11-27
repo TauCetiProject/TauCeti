@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.VectorValued
 import TauCeti.MeasureTheory.Measure.Glue
 import TauCeti.Topology.Compactness.Lindelof
@@ -56,15 +57,16 @@ Near each point, a chart of `B` and a linear trivialization of `E` with isometri
 common domain with the compactly supported continuous vector fields on an open set of `H`, fibre
 norms with Euclidean norms (`Bundle.Trivialization.localSectionₗ`). The Riesz representation
 theorem for vector fields, `TauCeti.RealRMK.exists_apply_eq_integral_inner`, then gives the local
-measure and unit section (`TauCeti.exists_local_apply_eq_integral_inner`), and its uniqueness gives
-uniqueness on each open subset of the domain
-(`TauCeti.restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner`). Countably many such domains
-cover `B`; the local pairs agree on overlaps, so they glue (`TauCeti.existsUnique_restrict_eq`,
-`TauCeti.ae_restrict_find_eq`). A partition of unity subordinate to the cover splits each section
-into finitely many local ones, which gives the representation. For the formula on an open set `W`,
-a cutoff of a compact `K ⊆ W` is split by the partition of unity, and on each piece a nearly
-optimal local section exists by the local formula; their weighted sum is a section of norm at most
-one supported in `W` with `L` at least `‖L‖ (K) - ε`.
+measure and unit section (`Bundle.Trivialization.exists_local_apply_eq_integral_inner`), and its
+uniqueness gives uniqueness on each open subset of the domain
+(`Bundle.Trivialization.restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner`). Countably many
+such domains cover `B`; the local pairs agree on overlaps, so they glue
+(`TauCeti.existsUnique_restrict_eq`, `TauCeti.ae_restrict_find_eq`). A partition of unity
+subordinate to the cover splits each section into finitely many local ones, which gives the
+representation. For the formula on an open set `W`, a cutoff of a compact `K ⊆ W` is split by the
+partition of unity, and on each piece a nearly optimal local section exists by the local formula;
+their weighted sum is a section of norm at most one supported in `W` with `L` at least
+`‖L‖ (K) - ε`.
 
 ## References
 
@@ -79,25 +81,9 @@ noncomputable section
 open Bundle MeasureTheory Set TopologicalSpace Function Topology
 open scoped ENNReal Topology InnerProductSpace RealInnerProductSpace CompactlySupported
 
-namespace TauCeti
+namespace Bundle.Trivialization
 
-/-- The integral of the fibre inner product with a section supported in `S` is the integral over
-`S`. -/
-theorem setIntegral_inner_eq_integral_of_tsupport_norm_subset {B : Type*} [TopologicalSpace B]
-    {E : B → Type*} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-    [MeasurableSpace B] {ν : Measure B} {ξ X : ∀ x, E x} {S : Set B}
-    (hX : tsupport (fun x ↦ ‖X x‖) ⊆ S) :
-    ∫ x in S, ⟪ξ x, X x⟫ ∂ν = ∫ x, ⟪ξ x, X x⟫ ∂ν :=
-  setIntegral_eq_integral_of_ae_compl_eq_zero (ae_of_all _ fun x hx ↦ by
-    rw [eq_zero_of_notMem_tsupport_norm fun h ↦ hx (hX h), inner_zero_right])
-
-/-- Against a section of norm one almost everywhere, the fibre inner product with a section of
-norm at most one is at most one in absolute value almost everywhere. -/
-private theorem ae_abs_inner_le_one {B : Type*} [MeasurableSpace B] {E : B → Type*}
-    [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] {μ : Measure B}
-    {η X : ∀ x, E x} (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1) (hX : ∀ x, ‖X x‖ ≤ 1) :
-    ∀ᵐ x ∂μ, |⟪η x, X x⟫| ≤ 1 :=
-  hη.mono fun x hx ↦ (abs_real_inner_le_norm _ _).trans (by rw [hx, one_mul]; exact hX x)
+open TauCeti
 
 section Local
 
@@ -131,26 +117,26 @@ theorem exists_local_apply_eq_integral_inner
       ∀ W : Set B, IsOpen W → W ⊆ range ι → μ W =
         ⨆ (X : compactlySupportedSections F E) (_ : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ W)
           (_ : ∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1), ENNReal.ofReal (L X) := by
-  let S := e.localSectionₗ ι he hι hιe
+  let S := e.localSectionₗ ι hι hιe
   have hSapply (f : C_c(Ω, F)) : (S f : ∀ x, E x) = e.localSection ι f :=
-    e.coe_localSectionₗ_apply he hι hιe f
-  let coord := e.localCoordCompactlySupported ι he hι hιe
+    e.coe_localSectionₗ_apply hι hιe f
+  let coord := e.localCoordCompactlySupported ι hι hιe
   have hcoord (X : compactlySupportedSections F E)
       (hX : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ range ι) :
-      ⇑(coord X hX) = e.localCoord ι X := e.coe_localCoordCompactlySupported he hι hιe X hX
+      ⇑(coord X hX) = e.localCoord ι X := e.coe_localCoordCompactlySupported hι hιe X hX
   have hS (X : compactlySupportedSections F E)
       (hX : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ range ι) : S (coord X hX) = X :=
-    e.localSectionₗ_localCoordCompactlySupported he hι hιe X hX
+    e.localSectionₗ_localCoordCompactlySupported hι hιe X hX
   have hSn (f : C_c(Ω, F)) (hf : ∀ y, ‖f y‖ ≤ 1) (x : B) : ‖(S f : ∀ x, E x) x‖ ≤ 1 :=
     hSapply f ▸ e.norm_localSection_le he hι.injective hιe zero_le_one hf x
   have hSs (f : C_c(Ω, F)) : tsupport (fun x ↦ ‖(S f : ∀ x, E x) x‖) ⊆ ι '' tsupport f :=
-    hSapply f ▸ e.tsupport_norm_localSection_subset he hι.continuous hιe f.hasCompactSupport
+    hSapply f ▸ e.tsupport_norm_localSection_subset hι.continuous f.hasCompactSupport
   have hLΩ : ∀ K : Set Ω, IsCompact K → ∃ C : ℝ, ∀ f : C_c(Ω, F), tsupport f ⊆ K →
       (∀ y, ‖f y‖ ≤ 1) → (L ∘ₗ S) f ≤ C := by
     intro K hK
     obtain ⟨C, hC⟩ := hL _ (hK.image hι.continuous)
     exact ⟨C, fun f hfK hf ↦ hC _ ((hSs f).trans (image_mono hfK)) (hSn f hf)⟩
-  obtain ⟨μ, η, hμ, hηm, hη, hrep, hU⟩ := RealRMK.exists_apply_eq_integral_inner hLΩ
+  obtain ⟨μ, η, hμ, hηm, hη, hrep, hU⟩ := TauCeti.RealRMK.exists_apply_eq_integral_inner hLΩ
   have hme := hι.measurableEmbedding
   refine ⟨μ.map ι, e.localSection ι η, by simp [hme.map_apply], fun K hK hKι ↦ ?_, ?_, ?_,
     fun X hX ↦ ?_, fun W hW hWι ↦ ?_⟩
@@ -167,15 +153,14 @@ theorem exists_local_apply_eq_integral_inner
     refine (hrep _).trans (integral_congr_ae (ae_of_all _ fun y ↦ ?_))
     dsimp only
     rw [hSapply, hcoord X hX, e.localSection_localCoord hι.injective hιe hX,
-      e.localSection_apply hι.injective hιe, e.inner_symm_apply_left he (hιe ⟨y, rfl⟩),
-      e.localCoord_apply]
+      e.inner_localSection_apply_left he hι.injective hιe]
   · rw [hme.map_apply, hU _ (hW.preimage hι.continuous)]
     refine le_antisymm (iSup₂_le fun f hfW ↦ iSup_le fun hf ↦ ?_)
       (iSup₂_le fun X hXW ↦ iSup_le fun hX ↦ ?_)
     · exact le_iSup₂_of_le (S f) ((hSs f).trans ((image_mono hfW).trans
         (image_preimage_subset ι W))) (le_iSup_of_le (hSn f hf) le_rfl)
     · refine le_iSup₂_of_le (coord X (hXW.trans hWι)) (hcoord X _ ▸
-        (e.tsupport_localCoord_subset he hι.continuous hιe X).trans (preimage_mono hXW))
+        (e.tsupport_localCoord_subset hι.continuous hιe X).trans (preimage_mono hXW))
         (le_iSup_of_le (fun y ↦ ?_) ?_)
       · rw [hcoord X (hXW.trans hWι), e.norm_localCoord he hιe]
         exact hX _
@@ -195,7 +180,7 @@ private theorem apply_localSectionₗ_eq_integral_comap [SecondCountableTopology
       L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ) :
     IsFiniteMeasureOnCompacts (μ.comap ι) ∧ AEStronglyMeasurable (e.localCoord ι η) (μ.comap ι) ∧
       (∀ᵐ y ∂μ.comap ι, ‖e.localCoord ι η y‖ = 1) ∧ ∀ f : C_c(Ω, F),
-        (L ∘ₗ e.localSectionₗ ι he hι hιe) f = ∫ y, ⟪e.localCoord ι η y, f y⟫ ∂μ.comap ι := by
+        (L ∘ₗ e.localSectionₗ ι hι hιe) f = ∫ y, ⟪e.localCoord ι η y, f y⟫ ∂μ.comap ι := by
   have hme := hι.measurableEmbedding
   refine ⟨⟨fun K hK ↦ ?_⟩, ?_, ?_, fun f ↦ ?_⟩
   · rw [hme.comap_apply]
@@ -211,17 +196,16 @@ private theorem apply_localSectionₗ_eq_integral_comap [SecondCountableTopology
       exact ae_restrict_of_ae hη
     filter_upwards [hme.ae_map_iff.1 this] with y hy
     rw [e.norm_localCoord he hιe, hy]
-  · have hS := e.coe_localSectionₗ_apply he hι hιe f
-    have hsupp : tsupport (fun x ↦ ‖(e.localSectionₗ ι he hι hιe f : ∀ x, E x) x‖) ⊆ range ι := by
+  · have hS := e.coe_localSectionₗ_apply hι hιe f
+    have hsupp : tsupport (fun x ↦ ‖(e.localSectionₗ ι hι hιe f : ∀ x, E x) x‖) ⊆ range ι := by
       rw [hS]
-      exact (e.tsupport_norm_localSection_subset he hι.continuous hιe
-        f.hasCompactSupport).trans (image_subset_range _ _)
+      exact (e.tsupport_norm_localSection_subset hι.continuous f.hasCompactSupport).trans
+        (image_subset_range _ _)
     rw [LinearMap.comp_apply, h _ hsupp, ← setIntegral_eq_integral_of_ae_compl_eq_zero
       (ae_of_all _ fun x hx ↦ ?_), ← hme.map_comap, hme.integral_map]
     · refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
       dsimp only
-      rw [hS, e.localSection_apply hι.injective hιe, real_inner_comm,
-        e.inner_symm_apply_left he (hιe ⟨y, rfl⟩), real_inner_comm, e.localCoord_apply]
+      rw [hS, e.inner_localSection_apply_right he hι.injective hιe]
     · rw [hS, e.localSection_of_notMem f hx, inner_zero_right]
 
 omit [MeasurableSpace F] [BorelSpace F] in
@@ -247,8 +231,8 @@ theorem restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner [SecondCountableT
     apply_localSectionₗ_eq_integral_comap e he hι hιe hμ₁ hη₁m hη₁ h₁
   obtain ⟨hν₂, hτ₂m, hτ₂, hr₂⟩ :=
     apply_localSectionₗ_eq_integral_comap e he hι hιe hμ₂ hη₂m hη₂ h₂
-  have hν := RealRMK.measure_eq_of_apply_eq_integral_inner hτ₁m hτ₂m hτ₁ hτ₂ hr₁ hr₂
-  have hτ := RealRMK.ae_eq_of_apply_eq_integral_inner hτ₁m hτ₂m hτ₁ hτ₂ hr₁ hr₂
+  have hν := TauCeti.RealRMK.measure_eq_of_apply_eq_integral_inner hτ₁m hτ₂m hτ₁ hτ₂ hr₁ hr₂
+  have hτ := TauCeti.RealRMK.ae_eq_of_apply_eq_integral_inner hτ₁m hτ₂m hτ₁ hτ₂ hr₁ hr₂
   refine ⟨by rw [← hme.map_comap, ← hme.map_comap, hν], ?_⟩
   rw [← hme.map_comap, hme.ae_map_iff]
   filter_upwards [hτ] with y hy
@@ -257,6 +241,10 @@ theorem restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner [SecondCountableT
     ← e.symm_apply_apply_mk (hιe ⟨y, rfl⟩) (η₂ (ι y)), hy]
 
 end Local
+
+end Bundle.Trivialization
+
+namespace TauCeti
 
 section Global
 
@@ -310,14 +298,14 @@ private theorem exists_nhds_isRepOn [T2Space B] [FiniteDimensional ℝ H] [Secon
   have hU : IsOpen U := φ.open_source.inter e.open_baseSet
   refine ⟨U, hU, ⟨mem_chart_source H x, hxe⟩, ?_, fun W hW hWU μ₁ μ₂ η₁ η₂ h₁ h₂ ↦ ?_⟩
   · obtain ⟨Ω, ι, hι, hιU⟩ := φ.exists_isOpenEmbedding_range_eq hU inter_subset_left
-    obtain ⟨μ, η, hμc, hμK, hηm, hη, hrep, hsup⟩ := exists_local_apply_eq_integral_inner e he hι
+    obtain ⟨μ, η, hμc, hμK, hηm, hη, hrep, hsup⟩ := e.exists_local_apply_eq_integral_inner he hι
       (hιU ▸ inter_subset_right) hL
     rw [hιU] at hμc hμK hrep hsup
     exact ⟨μ, η, hμc, ⟨hμK, hηm, hη, hrep⟩, hsup⟩
   · obtain ⟨Ω, ι, hι, hιW⟩ := φ.exists_isOpenEmbedding_range_eq hW (hWU.trans inter_subset_left)
     have hWe : range ι ⊆ e.baseSet := hιW ▸ hWU.trans inter_subset_right
     rw [← hιW] at h₁ h₂ ⊢
-    exact restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner e he hι hWe h₁.finite h₂.finite
+    exact e.restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner he hι hWe h₁.finite h₂.finite
       h₁.meas h₂.meas h₁.norm h₂.norm h₁.rep h₂.rep
 
 omit [FiniteDimensional ℝ H] [T2Space B] in
@@ -361,8 +349,8 @@ private theorem exists_glued [T2Space B] [FiniteDimensional ℝ H] [SecondCounta
     filter_upwards [hae k, by rw [hres]; exact ae_restrict_of_ae (hrepμ (s k)).norm] with x hx h1
     rw [hx, h1]
   · rw [(hrepμ (s n)).rep X hX,
-      ← setIntegral_inner_eq_integral_of_tsupport_norm_subset (ν := μ (s n)) hX,
-      ← setIntegral_inner_eq_integral_of_tsupport_norm_subset (ν := μ') hX, ← hres]
+      ← setIntegral_inner_eq_integral_of_tsupport_norm_subset (μ := μ (s n)) hX,
+      ← setIntegral_inner_eq_integral_of_tsupport_norm_subset (μ := μ') hX, ← hres]
     exact integral_congr_ae ((hae n).mono fun x hx ↦ by simp only [hx])
   · rw [← Measure.restrict_eq_self _ hWV, hres, Measure.restrict_eq_self _ hWV]
     exact hsup (s n) W hW hWV
@@ -454,16 +442,9 @@ omit [FiniteDimensional ℝ H] [ChartedSpace H B] [IsContinuousRiemannianBundle 
 `μ W`. -/
 private theorem supOn_le_of_apply_eq_integral (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1)
     (hrep : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ)
-    {W : Set B} (hW : MeasurableSet W) : supOn L W ≤ μ W := by
-  refine iSup₂_le fun X hXW ↦ iSup_le fun hX ↦ ?_
-  rw [hrep X, ← lintegral_indicator_one hW]
-  refine (Real.ofReal_le_eNorm _).trans ((eNorm_integral_le_lintegral_eNorm _).trans
-    (lintegral_mono_ae ?_))
-  filter_upwards [ae_abs_inner_le_one hη hX] with x hx
-  by_cases hxW : x ∈ W
-  · rw [indicator_of_mem hxW, Pi.one_apply, Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_one]
-    exact hx
-  · simp [eq_zero_of_notMem_tsupport_norm fun h ↦ hxW (hXW h)]
+    (W : Set B) : supOn L W ≤ μ W :=
+  iSup₂_le fun X hXW ↦ iSup_le fun hX ↦ hrep X ▸
+    (Real.ofReal_le_eNorm _).trans (eNorm_integral_inner_le_measure hη hX hXW)
 
 omit [FiniteDimensional ℝ H] [ChartedSpace H B] [T2Space B] in
 /-- The loss in replacing the unit section `η` by a section `X` of norm at most one, weighted by a
@@ -625,12 +606,12 @@ theorem exists_apply_eq_integral_inner_section
   have := isFiniteMeasureOnCompacts_of_isRepOn hVo hVu hrep
   have hrepX := apply_eq_integral_of_isRepOn hVo hVu hrep
   refine ⟨μ, η, this, (hrep 0).meas, (hrep 0).norm, hrepX, fun W hW ↦ le_antisymm ?_
-    (supOn_le_of_apply_eq_integral (hrep 0).norm hrepX hW.measurableSet)⟩
+    (supOn_le_of_apply_eq_integral (hrep 0).norm hrepX W)⟩
   rw [hW.measure_eq_iSup_isCompact μ]
   exact iSup₂_le fun K hKW ↦ iSup_le fun hK ↦ measure_le_supOn hVo hVu hrep hsup hrepX hW hK hKW
 
 omit [FiniteDimensional ℝ H] [ChartedSpace H B] [IsContinuousRiemannianBundle F E]
-  [FiniteDimensional ℝ F] [SecondCountableTopology B] in
+  [FiniteDimensional ℝ F] [SecondCountableTopology B] [T2Space B] [BorelSpace B] in
 /-- A functional represented by a measure finite on compact sets and a section of norm one almost
 everywhere is bounded on the sections of norm at most one supported in each compact set. -/
 theorem exists_le_of_apply_eq_integral_inner_section {μ : Measure B} [IsFiniteMeasureOnCompacts μ]
@@ -639,15 +620,11 @@ theorem exists_le_of_apply_eq_integral_inner_section {μ : Measure B} [IsFiniteM
     (K : Set B) (hK : IsCompact K) :
     ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
       tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C := by
-  refine ⟨∫ x, K.indicator (1 : B → ℝ) x ∂μ, fun X hXK hX ↦ ?_⟩
+  refine ⟨μ.real K, fun X hXK hX ↦ ?_⟩
   rw [h X]
-  refine (le_abs_self _).trans (Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le
-    ((integrable_indicator_iff hK.measurableSet).2 (integrableOn_const hK.measure_lt_top.ne)) ?_)
-  filter_upwards [ae_abs_inner_le_one hη hX] with x hx
-  by_cases hxK : x ∈ K
-  · rwa [indicator_of_mem hxK, Pi.one_apply, Real.norm_eq_abs]
-  · rw [indicator_of_notMem hxK, eq_zero_of_notMem_tsupport_norm fun h ↦ hxK (hXK h),
-      inner_zero_right, norm_zero]
+  refine (le_abs_self _).trans ?_
+  rw [← Real.norm_eq_abs, ← toReal_eNorm]
+  exact ENNReal.toReal_mono hK.measure_lt_top.ne (eNorm_integral_inner_le_measure hη hX hXK)
 
 include H in
 /-- **Uniqueness in the Riesz representation theorem for sections.** Two measures finite on
