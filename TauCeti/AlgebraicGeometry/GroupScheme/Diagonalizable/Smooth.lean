@@ -76,10 +76,10 @@ private theorem smooth_fiberToSpecResidueField_diagonalizable_iff (s : S) :
   rcases ‹ExpChar (S.residueField s) p› with _ | ⟨hp⟩
   · simpa using Nat.card_pos.ne'
   · rw [ne_eq, CharP.cast_eq_zero_iff _ p, AddCommGroup.prime_dvd_natCard_torsion_iff hp]
-    -- The character group is `Multiplicative M`; transfer its `p`-torsion condition to `M`.
-    change (∀ g : Multiplicative M, g ^ p = 1 → g = 1) ↔ _
-    simp only [Multiplicative.forall, ← ofAdd_nsmul, ofAdd_eq_one, not_exists, not_and,
-      not_imp_not]
+    -- The character group `FGCommGrpCat.of (Multiplicative M)` has carrier `Multiplicative M`;
+    -- unfold the carrier and transfer its `p`-torsion condition to `M`.
+    simp only [FGCommGrpCat.carrier, Multiplicative.forall, ← ofAdd_nsmul, ofAdd_eq_one,
+      not_exists, not_and, not_imp_not]
 
 /-- **Smoothness of diagonalizable group schemes** (SGA 3, Exp. VIII, 2.1 e)). For a finitely
 generated abelian group `M`, the diagonalizable group scheme `D_S(M)` is smooth over `S` exactly
