@@ -296,10 +296,10 @@ theorem apply_mem_of_le (hθ : θ.IsCartanInvolution) (h𝔞 : θ.IsMaximalAbeli
   rw [hθx]
   exact sub_mem hx (smul_mem _ _ (h𝔞𝔥 ha))
 
-/-- **Every Cartan subalgebra containing `𝔞` is maximally split.** For a Cartan involution `θ`, a
-maximal abelian subspace `𝔞` of `𝔭` and a Cartan subalgebra `𝔥` containing `𝔞`, the intersection
-`𝔥 ∩ 𝔨` is a maximal abelian subspace of `𝔪 = 𝔤_0 ∩ 𝔨`. That `𝔥` is then `𝔞 ⊕ (𝔥 ∩ 𝔨)` is
-`LieEquiv.IsMaximalAbelianInP.toSubmodule_eq_sup_of_isCartanSubalgebra`. -/
+/-- **`𝔥 ∩ 𝔨` is a maximal abelian subspace of `𝔪`** for a Cartan subalgebra `𝔥` containing `𝔞`.
+For a Cartan involution `θ`, a maximal abelian subspace `𝔞` of `𝔭` and a Cartan subalgebra `𝔥`
+containing `𝔞`, the intersection `𝔥 ∩ 𝔨` is a maximal abelian subspace of `𝔪 = 𝔤_0 ∩ 𝔨`. That `𝔥`
+is then `𝔞 ⊕ (𝔥 ∩ 𝔨)` is `LieEquiv.IsMaximalAbelianInP.toSubmodule_eq_sup_of_isCartanSubalgebra`. -/
 theorem isMaximalAbelianInM_inf_fixedSubalgebra (hθ : θ.IsCartanInvolution)
     (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (𝔥 : LieSubalgebra K L) [𝔥.IsCartanSubalgebra]
     (h𝔞𝔥 : 𝔞 ≤ 𝔥.toSubmodule) :
