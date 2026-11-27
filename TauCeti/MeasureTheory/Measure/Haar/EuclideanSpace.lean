@@ -40,6 +40,10 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
 * `TauCeti.measurePreserving_euclideanSpaceEquivProd`: splitting off the `i`-th coordinate,
   `TauCeti.euclideanSpaceEquivProd i`, identifies the volume of `ℝⁿ⁺¹` with the product of the
   volumes of `ℝ` and `ℝⁿ`.
+* `TauCeti.euclideanSpaceEquivProd_symm_eq_add_smul_single`: along its first argument, the inverse
+  chart is the coordinate line in the direction of the `i`-th basis vector.
+* `TauCeti.lintegral_eq_lintegral_euclideanSpaceEquivProd_symm`: Fubini's theorem in these
+  coordinates, integrating first along the `i`-th coordinate line.
 -/
 
 public section
@@ -257,5 +261,27 @@ theorem measurePreserving_euclideanSpaceEquivProd {n : ℕ} (i : Fin (n + 1)) :
     MeasurePreserving (euclideanSpaceEquivProd i) volume volume :=
   (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) i).comp
     (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin (n + 1)))
+
+/-- Read along its first argument, the inverse of the chart `euclideanSpaceEquivProd i` is the
+straight line through the point with `i`-th coordinate `0` and remaining coordinates `y`, in the
+direction of the `i`-th basis vector. -/
+theorem euclideanSpaceEquivProd_symm_eq_add_smul_single {n : ℕ} (i : Fin (n + 1))
+    (y : Fin n → ℝ) (t : ℝ) :
+    (euclideanSpaceEquivProd i).symm (t, y) =
+      WithLp.toLp 2 (i.insertNth (0 : ℝ) y) + t • EuclideanSpace.single i (1 : ℝ) := by
+  rw [euclideanSpaceEquivProd_symm_apply,
+    EuclideanSpace.toLp_insertNth_eq_add_sub_smul_single i 0 t y]
+  simp
+
+/-- Fubini's theorem in the coordinates supplied by `euclideanSpaceEquivProd i`: the integral of a
+measurable function over `ℝⁿ⁺¹` is the iterated integral, first along the `i`-th coordinate and
+then over the remaining coordinates. -/
+theorem lintegral_eq_lintegral_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (n + 1))
+    {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ≥0∞} (hw : Measurable w) :
+    ∫⁻ x, w x = ∫⁻ y, ∫⁻ t, w ((euclideanSpaceEquivProd i).symm (t, y)) := by
+  have he := (measurePreserving_euclideanSpaceEquivProd i).symm
+  rw [← he.lintegral_comp hw]
+  exact lintegral_prod_symm (fun z => w ((euclideanSpaceEquivProd i).symm z))
+    (hw.comp he.measurable).aemeasurable
 
 end TauCeti

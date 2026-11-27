@@ -224,25 +224,6 @@ section Slab
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {n : ℕ} {u : EuclideanSpace ℝ (Fin (n + 1)) → F} {i : Fin (n + 1)} {a b : ℝ}
 
-/-- Read along its first argument, the inverse of the chart `TauCeti.euclideanSpaceEquivProd i`
-is the straight line through the point with `i`-th coordinate `0` and remaining coordinates `y`,
-in the direction of the `i`-th basis vector. -/
-private theorem euclideanSpaceEquivProd_symm_eq_add_smul_single (y : Fin n → ℝ) (t : ℝ) :
-    (euclideanSpaceEquivProd i).symm (t, y) =
-      WithLp.toLp 2 (i.insertNth (0 : ℝ) y) + t • EuclideanSpace.single i (1 : ℝ) := by
-  rw [euclideanSpaceEquivProd_symm_apply,
-    EuclideanSpace.toLp_insertNth_eq_add_sub_smul_single i 0 t y]
-  simp
-
-/-- Fubini's theorem in the coordinates supplied by `TauCeti.euclideanSpaceEquivProd i`. -/
-private theorem lintegral_eq_lintegral_euclideanSpaceEquivProd_symm
-    {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ≥0∞} (hw : Measurable w) :
-    ∫⁻ x, w x = ∫⁻ y, ∫⁻ t, w ((euclideanSpaceEquivProd i).symm (t, y)) := by
-  have he := (measurePreserving_euclideanSpaceEquivProd i).symm
-  rw [← he.lintegral_comp hw]
-  exact lintegral_prod_symm (fun z => w ((euclideanSpaceEquivProd i).symm z))
-    (hw.comp he.measurable).aemeasurable
-
 /-- Along the line `t ↦ (euclideanSpaceEquivProd i).symm (t, y)`, the function `u` has derivative
 the directional derivative of `u` in the `i`-th coordinate direction. Only differentiability at
 the single point of the line is needed. -/
@@ -352,7 +333,7 @@ theorem eLpNorm_le_eLpNorm_fderiv_of_support_subset_slab (hu : ContDiff ℝ 1 u)
       (fun t ht => by simpa using hsupp _ (Function.mem_support.2 ht)) hr
   calc ∫⁻ x, ‖u x‖ₑ ^ r
       = ∫⁻ y, ∫⁻ t, ‖u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r :=
-        lintegral_eq_lintegral_euclideanSpaceEquivProd_symm hmu
+        lintegral_eq_lintegral_euclideanSpaceEquivProd_symm i hmu
     _ ≤ ∫⁻ y, ENNReal.ofReal ((b - a) ^ r) *
           ∫⁻ t, ‖fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r :=
         lintegral_mono hline
@@ -360,7 +341,7 @@ theorem eLpNorm_le_eLpNorm_fderiv_of_support_subset_slab (hu : ContDiff ℝ 1 u)
           ∫⁻ y, ∫⁻ t, ‖fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r :=
         lintegral_const_mul' _ _ (by finiteness)
     _ = ENNReal.ofReal ((b - a) ^ r) * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ r := by
-        rw [lintegral_eq_lintegral_euclideanSpaceEquivProd_symm hmf]
+        rw [lintegral_eq_lintegral_euclideanSpaceEquivProd_symm i hmf]
 
 /-- **The Poincaré inequality on a ball.** A `C¹` function on `ℝ^{n+1}` supported in a ball of
 radius `R` satisfies `‖u‖_p ≤ 2R ‖Du‖_p` for every `1 ≤ p ≤ ∞`.
