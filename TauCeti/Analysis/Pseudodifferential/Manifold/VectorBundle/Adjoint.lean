@@ -274,8 +274,8 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint
     ⟨hQ.sectionEntry t ψ hψ w t' χ hχ ℓ, fun K hK ↦ ?_⟩
   -- On functions supported in `K`, the cut-off frame section `ψ t⁻¹ w` may be replaced by a
   -- section `σ` with compact support. The outputs `Q (f σ)` are then supported in a compact set
-  -- `K'`, covered by finitely many open sets `N (c i)` carrying orthonormal frames `e (c i)`, with
-  -- `∑ᵢ gᵢ² = 1` on `K'`.
+  -- `K'`, which has a finite Parseval frame `(s i)` of compactly supported sections
+  -- (`IsCompact.exists_sum_inner_smul_apply_eq`).
   obtain ⟨σ, hσ, hfσ⟩ :=
     hK.exists_isCompact_tsupport_forall_smul_eq ℂ (t.cutoffFrameSection ψ hψ w)
   obtain ⟨K', hK', hQK', -⟩ := isSectionProperlySupported_iff.1 hQ K hK
