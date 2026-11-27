@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Wave.Energy
 import TauCeti.Analysis.Calculus.Taylor.OrderOne
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Function.ContinuousApproximation
-import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -415,7 +414,7 @@ private theorem setIntegral_mul_inner_waveDuhamelSolution_add_inner
         ∫ t in Set.Icc 0 T, w t * ⟪χ, K t⟫ := by
   simp_rw [mul_add]
   exact integral_add (integrableOn_mul_inner_waveDuhamelSolution f g hK hw ξ)
-    (hK.continuousOn_mul_const_inner hw isCompact_Icc χ)
+    (IntegrableOn.continuousOn_mul hw (hK.const_inner χ) isCompact_Icc)
 
 variable {φ ψ : Lp F 2 (volume : Measure E)}
 
@@ -675,8 +674,9 @@ private theorem norm_setIntegral_mul_inner_add_setIntegral_mul_inner_sub_le
   -- The forcing terms differ by at most `M ‖φ‖ ∫₀ᵀ ‖G - K‖`.
   have hf : ‖(∫ t in Set.Icc 0 T, w t * ⟪φ, G t⟫) - ∫ t in Set.Icc 0 T, w t * ⟪φ, K t⟫‖ ≤
       M * ‖φ‖ * ∫ s in Set.Icc 0 T, ‖G s - K s‖ := by
-    rw [← integral_sub (hG.continuousOn_mul_const_inner hw.continuousOn isCompact_Icc φ)
-      (hK.continuousOn_mul_const_inner hw.continuousOn isCompact_Icc φ)]
+    rw [← integral_sub
+      (IntegrableOn.continuousOn_mul hw.continuousOn (hG.const_inner φ) isCompact_Icc)
+      (IntegrableOn.continuousOn_mul hw.continuousOn (hK.const_inner φ) isCompact_Icc)]
     simp_rw [← mul_sub, ← inner_sub_right]
     refine (norm_integral_le_of_norm_le (((hG.sub hK).norm.const_mul (M * ‖φ‖)))
       (ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦ ?_)).trans
@@ -904,7 +904,8 @@ theorem hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution [Cou
   · refine h.congr fun s ↦ ?_
     simp only [inner_sum, Finset.mul_sum, Finset.sum_apply]
     rw [integral_finsetSum s fun i _ ↦
-        (hG i).continuousOn_mul_const_inner hθ.continuous.continuousOn isCompact_Icc _,
+        IntegrableOn.continuousOn_mul hθ.continuous.continuousOn ((hG i).const_inner _)
+          isCompact_Icc,
       ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
   · filter_upwards [hae, ae_restrict_mem measurableSet_Icc] with t ht htT
     simpa only [hsum _ htT] using ht
