@@ -29,6 +29,13 @@ on `(-t, t]`.
 * `TauCeti.upperHalfPlaneHardyNorm_cexp_mul_paleyWienerFunction_le`:
   `‖e^{itz} F‖_{H²} ≤ √(2π ∫_{-t}^{t} |φ|²)`.
 * `TauCeti.memUpperHalfPlaneHardy_cexp_mul_paleyWienerFunction`: `e^{itz} F ∈ H²(ℂ₊)`.
+
+## References
+
+* L. Mauth, *On pointwise convergence of the non-linear Fourier transform*, arXiv:2210.12286,
+  Lemma 10 (first half: `e^{itz} F ∈ H²(ℂ₊)` for `F ∈ PW_t`).
+* R. E. A. C. Paley, N. Wiener, *Fourier transforms in the complex domain*, Amer. Math. Soc.
+  Colloq. Publ. 19, 1934.
 -/
 
 public section
@@ -50,16 +57,11 @@ theorem cexp_mul_paleyWienerFunction_add_mul_I (t : ℝ) (φ : ℝ → ℂ) (x y
         paleyWienerFunction t (fun s ↦ φ s * (Real.exp (-((s + t) * y)) : ℂ)) x := by
   simp only [paleyWienerFunction_def, ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun s _ ↦ ?_
-  simp only [ofReal_exp]
-  rw [show cexp (I * t * (x + y * I)) * (φ s * cexp (I * s * (x + y * I))) =
-      φ s * cexp (I * t * (x + y * I) + I * s * (x + y * I)) by rw [Complex.exp_add]; ring,
-    show cexp (I * t * x) * (φ s * cexp (((-((s + t) * y) : ℝ) : ℂ)) * cexp (I * s * x)) =
-      φ s * cexp (I * t * x + ((-((s + t) * y) : ℝ) : ℂ) + I * s * x) by
-        rw [Complex.exp_add, Complex.exp_add]; ring]
-  congr 2
-  push_cast
-  ring_nf
-  rw [I_sq]
+  have h : I * t * (x + y * I) + I * s * (x + y * I) =
+      I * t * x + ((-((s + t) * y) : ℝ) : ℂ) + I * s * x := by
+    push_cast
+    linear_combination (s + t) * y * I_sq
+  rw [ofReal_exp, mul_left_comm, ← Complex.exp_add, h, Complex.exp_add, Complex.exp_add]
   ring
 
 /-- **`e^{itz} F` in the Hardy space, norm bound.** For `t ≥ 0` and `φ ∈ L²(-t, t)` with
