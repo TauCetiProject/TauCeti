@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.StableManifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # Transverse trajectory spaces between critical submanifolds of a Morse–Bott function
@@ -107,10 +109,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsBottAdaptedPseudoGradient
 
-/-- In finite dimensions every subspace is closed and complemented. -/
-private theorem closedComplemented (V : Submodule ℝ E) : V.ClosedComplemented :=
-  .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
-
 variable (hX : IsBottAdaptedPseudoGradient f X)
 include hX
 
@@ -185,7 +183,7 @@ theorem exists_biUnion_unstableSet_inter_biUnion_stableSet_chart
   obtain ⟨L₁, ψ₁, -, hy₁, hψ₁, h₁⟩ := hX.exists_isSliceChart_biUnion_unstableSet hC hCo hp hyp
   obtain ⟨L₂, ψ₂, -, hy₂, hψ₂, h₂⟩ := hX.exists_isSliceChart_biUnion_stableSet hD hDo hq hyq
   exact exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
-    hy₂ htr (closedComplemented _) (closedComplemented _) (closedComplemented _)
+    hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _)
 
 /-- **The tangent space of a transverse intersection.** If `W^u(C)` and `W^s(D)` meet transversally
 at `y`, then the tangent space of `W^u(C) ∩ W^s(D)` at `y` is the intersection of their tangent
@@ -203,7 +201,7 @@ theorem span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet
   obtain ⟨L₁, ψ₁, -, hy₁, hψ₁, h₁⟩ := hX.exists_isSliceChart_biUnion_unstableSet hC hCo hp hyp
   obtain ⟨L₂, ψ₂, -, hy₂, hψ₂, h₂⟩ := hX.exists_isSliceChart_biUnion_stableSet hD hDo hq hyq
   exact span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
-    hy₂ htr (closedComplemented _) (closedComplemented _) (closedComplemented _)
+    hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _)
 
 /-- **The dimension of a transverse intersection.** If `W^u(C)` and `W^s(D)` meet transversally at
 a point `y` of `W^u(p) ∩ W^s(q)`, with `p ∈ C` and `q ∈ D`, then the tangent space of
@@ -306,25 +304,21 @@ theorem existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
     (hX.strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy) ⟨hyp, hyq⟩
     ⟨(hD q hq).symm ▸ hde, (hC p hp).symm ▸ hec⟩
 
-/-- Along a trajectory between disjoint pieces, `df_y (X y) < 0`, read in the preferred chart at
-`y`. -/
-private theorem fderiv_comp_chartAt_symm_apply_lt_zero (hCD : Disjoint C D)
-    (hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) :
+omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
+/-- At a point `y` that is not critical, `df_y (X y) < 0`, read in the preferred chart at `y`. -/
+theorem fderiv_comp_chartAt_symm_apply_lt_zero (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
     fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) (X y) < 0 := by
   rw [TauCeti.fderiv_comp_chartAt_symm]
-  exact hX.mvfderiv_apply_lt_zero y
-    (hX.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy)
+  exact hX.mvfderiv_apply_lt_zero y hy
 
-/-- Along a trajectory between disjoint pieces, `df_y` is onto `ℝ`, read in the preferred chart at
-`y`: it does not vanish on `X y`. -/
-private theorem surjective_fderiv_comp_chartAt_symm (hCD : Disjoint C D)
-    (hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) :
+omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
+/-- At a point `y` that is not critical, `df_y` is onto `ℝ`, read in the preferred chart at `y`: it
+does not vanish on `X y`. -/
+theorem surjective_fderiv_comp_chartAt_symm (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
     Function.Surjective (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y)) := by
-  -- A linear form that is negative on some vector `v` of the model space is nonzero.
-  have key : ∀ v : E, fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) v < 0 →
-      (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ) ≠ 0 := fun v hv h0 ↦
-    hv.ne (by rw [← ContinuousLinearMap.coe_coe, h0, LinearMap.zero_apply])
-  exact LinearMap.surjective_of_ne_zero (key _ (hX.fderiv_comp_chartAt_symm_apply_lt_zero hCD hy))
+  obtain ⟨v, hv⟩ : ∃ v : E, fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) v ≠ 0 :=
+    ⟨X y, (hX.fderiv_comp_chartAt_symm_apply_lt_zero hy).ne⟩
+  exact fun r ↦ ⟨(r / fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) v) • v, by simp [hv]⟩
 
 /-- **Levels are transverse to trajectories between disjoint pieces.** At a point `y` of
 `W^u(C) ∩ W^s(D)` with `C` and `D` disjoint, the tangent space of `W^u(C) ∩ W^s(D)` and the kernel
@@ -341,7 +335,8 @@ theorem span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet_sup_ker_
   refine top_unique ?_
   rw [← LinearMap.span_singleton_sup_ker_eq_top
     (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ)
-    (hX.fderiv_comp_chartAt_symm_apply_lt_zero hCD hy).ne]
+    (hX.fderiv_comp_chartAt_symm_apply_lt_zero
+      (hX.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy)).ne]
   exact sup_le_sup_right ((Submodule.span_singleton_le_iff_mem (R := ℝ) (M := E) _ _).2 hmem) _
 
 end LevelCrossing
@@ -380,19 +375,24 @@ private theorem level_slice
   rw [← hX.span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet hC hCo hD hDo hy
     htr] at hs
   -- The level `{f = e}` is a regular level set near `y`, since `df_y (X y) < 0`.
-  have hlevel : {x | f x = e} = f ⁻¹' {e} := rfl
+  have hlevel : {x | f x = e} = f ⁻¹' {e} := by
+    ext
+    simp
   have hrange : (mvfderiv 𝓘(ℝ, E) f y).range = ⊤ := by
     rw [← TauCeti.fderiv_comp_chartAt_symm]
-    exact LinearMap.range_eq_top_of_surjective _ (hX.surjective_fderiv_comp_chartAt_symm hCD hy)
+    exact LinearMap.range_eq_top_of_surjective _ (hX.surjective_fderiv_comp_chartAt_symm
+      (hX.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy))
   have htr' :=
     hX.span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet_sup_ker_eq_top hCD hy
+  -- Subspaces of the tangent space at `y`, such as `ker df_y`, are read as subspaces of `E`.
+  have hcc (V : Submodule ℝ E) : V.ClosedComplemented := .of_finiteDimensional V
   rw [hlevel]
   exact ⟨exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
       hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr'
-      (closedComplemented _) (closedComplemented (E := E) _) (closedComplemented _),
+      (hcc _) (hcc _) (hcc _),
     span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs hyψ
       isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr'
-      (closedComplemented _) (closedComplemented (E := E) _) (closedComplemented _)⟩
+      (hcc _) (hcc _) (hcc _)⟩
 
 /-- **The level slice of a transverse trajectory space is an embedded submanifold.** If `W^u(C)`
 and `W^s(D)` meet transversally at `y`, with `C` and `D` disjoint, and `f y = e`, then near `y` a
@@ -447,26 +447,20 @@ theorem finrank_span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet_
         Module.finrank ℝ E := by
   have hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q :=
     ⟨mem_iUnion₂.2 ⟨p, hp, hyp⟩, mem_iUnion₂.2 ⟨q, hq, hyq⟩⟩
-  have hsup :=
-    hX.span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet_sup_ker_eq_top hCD hy
-  have hslice := (hX.level_slice hfs hC hCo hD hDo hCD hy htr hye).2
-  rw [TauCeti.ker_mvfderiv_eq_ker_fderiv_comp_chartAt_symm] at hsup hslice
-  -- Cutting by the hyperplane `ker df_y`, which is transverse, lowers the dimension by one.
-  have hdim := Submodule.finrank_sup_add_finrank_inf_eq
-    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-      ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) y))
-    (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y)).ker
-  rw [hsup, finrank_top, ← hslice] at hdim
-  -- The kernel of the nonzero linear form `df_y` is a hyperplane.
-  have hker := LinearMap.finrank_range_add_finrank_ker
-    (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ)
-  rw [LinearMap.range_eq_top_of_surjective _ (hX.surjective_fderiv_comp_chartAt_symm hCD hy),
-    finrank_top, Module.finrank_self] at hker
+  rw [(hX.level_slice hfs hC hCo hD hDo hCD hy htr hye).2]
+  -- Cutting by the hyperplane `ker df_y`, which misses the velocity `X y`, drops one dimension.
+  have hcut : Module.finrank ℝ ↥(Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+        ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) y) ⊓
+          (mvfderiv 𝓘(ℝ, E) f y).ker) + 1 =
+      Module.finrank ℝ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+        ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) y)) :=
+    LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero _
+      (Submodule.subset_span (R := ℝ) (hX.mem_mtangentConeAt_of_isInvariant
+        (Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet _ C D) hy))
+    (hX.mvfderiv_apply_lt_zero y
+      (hX.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy)).ne
   have hW := hX.finrank_span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet_add
     hC hCo hD hDo hp hyp hq hyq htr
-  have : Module.finrank ℝ (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y)).ker =
-      Module.finrank ℝ (LinearMap.ker
-        (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ)) := rfl
   omega
 
 /-- **Transverse level slices are embedded submanifolds.** Let the Morse index of `-f` be `k` on

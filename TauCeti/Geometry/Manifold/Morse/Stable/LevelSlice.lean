@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.Morse.Bott.Transversality
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.Logic.Relation
 
 /-!
@@ -134,35 +137,17 @@ namespace IsAdaptedPseudoGradient
 variable (hX : IsAdaptedPseudoGradient f X)
 include hX
 
-/-- Along a trajectory joining distinct critical points, `df_y (X y) < 0`, read in the preferred
-chart at `y`. -/
-private theorem fderiv_comp_chartAt_symm_apply_lt_zero
-    (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
-    fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) (X y) < 0 := by
-  rw [TauCeti.fderiv_comp_chartAt_symm]
-  exact hX.mvfderiv_apply_lt_zero y (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)
-
-/-- Along a trajectory joining distinct critical points, `df_y` is onto `ℝ`, read in the preferred
-chart at `y`: it does not vanish on `X y`. -/
-private theorem surjective_fderiv_comp_chartAt_symm
-    (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
-    Function.Surjective (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y)) := by
-  -- A linear form that is negative on some vector `v` of the model space is nonzero.
-  have key : ∀ v : E, fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) v < 0 →
-      (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ) ≠ 0 := fun v hv h0 ↦
-    hv.ne (by rw [← ContinuousLinearMap.coe_coe, h0, LinearMap.zero_apply])
-  exact LinearMap.surjective_of_ne_zero
-    (key _ (hX.fderiv_comp_chartAt_symm_apply_lt_zero hab hy))
-
 /-- **`f` strictly decreases along a connecting trajectory.** A trajectory from a critical point
 `a` to a different critical point `b` meets no critical point, so `f` is strictly antitone along
 it. -/
 theorem strictAnti_flow_of_mem_unstableSet_inter_stableSet
     (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
-    StrictAnti fun t ↦ f (hX.flow t y) :=
-  hX.strictAnti_comp (hX.isMIntegralCurve_flow y)
-    fun t ↦ hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet
-      hab (hX.flow.isInvariant_unstableSet_inter_stableSet a b t hy)
+    StrictAnti fun t ↦ f (hX.flow t y) := by
+  -- This is the Morse–Bott statement for the disjoint pieces `{a}` and `{b}`.
+  have hB := hX.isBottAdaptedPseudoGradient
+  have h := hB.strictAnti_flow_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
+    (Set.disjoint_singleton.2 hab) (by simpa [hX.isBottAdaptedPseudoGradient_flow] using hy)
+  rwa [hX.isBottAdaptedPseudoGradient_flow] at h
 
 /-- **Connecting trajectories lie strictly between the critical values of their ends.** A point
 `y` on a trajectory from a critical point `a` to a different critical point `b` satisfies
@@ -474,7 +459,8 @@ theorem span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top
   refine top_unique ?_
   rw [← LinearMap.span_singleton_sup_ker_eq_top
     (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ)
-    (hX.fderiv_comp_chartAt_symm_apply_lt_zero hab hy).ne]
+    (hX.isBottAdaptedPseudoGradient.fderiv_comp_chartAt_symm_apply_lt_zero
+      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)).ne]
   exact sup_le_sup_right ((Submodule.span_singleton_le_iff_mem (R := ℝ) (M := E) _ _).2 hmem) _
 
 /-- Under transversality, the level slice through `y` is cut out of `W^u(a) ∩ W^s(b)` by a
@@ -505,12 +491,12 @@ private theorem level_slice (hf : IsMorse 𝓘(ℝ, E) f) (hab : a ≠ b)
   have hrange : (mvfderiv 𝓘(ℝ, E) f y).range = ⊤ := by
     rw [← TauCeti.fderiv_comp_chartAt_symm]
     exact LinearMap.range_eq_top_of_surjective _
-      (hX.surjective_fderiv_comp_chartAt_symm hab hy)
+      (hX.isBottAdaptedPseudoGradient.surjective_fderiv_comp_chartAt_symm
+        (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy))
   have htr' := hX.span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top
     hab hy
   -- In finite dimensions every subspace is complemented.
-  have hcc (p : Submodule ℝ E) : p.ClosedComplemented :=
-    .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
+  have hcc (p : Submodule ℝ E) : p.ClosedComplemented := .of_finiteDimensional p
   rw [hlevel]
   exact ⟨exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hq hs
       hyq isOpen_univ (mem_univ y) hf.contMDiff.contMDiffOn hyc hrange htr'
@@ -569,20 +555,17 @@ theorem finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifo
     Module.finrank ℝ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
         (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) y)) +
       manifoldMorseIndex 𝓘(ℝ, E) f b + 1 = manifoldMorseIndex 𝓘(ℝ, E) f a := by
-  have hsup := hX.span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top hab hy
-  have hslice := (hX.level_slice hf hab hy htr hyc).2
-  rw [TauCeti.ker_mvfderiv_eq_ker_fderiv_comp_chartAt_symm] at hsup hslice
-  -- Cutting by the hyperplane `ker df_y`, which is transverse, lowers the dimension by one.
-  have hdim := Submodule.finrank_sup_add_finrank_inf_eq
-    (Submodule.span ℝ
-      (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y))
-    (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y)).ker
-  rw [hsup, finrank_top, ← hslice] at hdim
-  have hker := LinearMap.finrank_range_add_finrank_ker
-    (fderiv ℝ (f ∘ (chartAt E y).symm) (chartAt E y y) : E →ₗ[ℝ] ℝ)
-  rw [LinearMap.range_eq_top_of_surjective _
-      (hX.surjective_fderiv_comp_chartAt_symm hab hy), finrank_top,
-    Module.finrank_self] at hker
+  rw [(hX.level_slice hf hab hy htr hyc).2]
+  -- Cutting by the hyperplane `ker df_y`, which misses the velocity `X y`, drops one dimension.
+  have hcut : Module.finrank ℝ ↥(Submodule.span ℝ
+        (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y) ⊓
+          (mvfderiv 𝓘(ℝ, E) f y).ker) + 1 =
+      Module.finrank ℝ (Submodule.span ℝ
+        (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y)) :=
+    LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero _
+      (hX.mem_span_mtangentConeAt_unstableSet_inter_stableSet hy)
+      (hX.mvfderiv_apply_lt_zero y
+        (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)).ne
   have hW :=
     hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex hX hf hy htr
   omega
