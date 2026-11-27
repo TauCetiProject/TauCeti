@@ -308,13 +308,20 @@ theorem areaTransgression_torusClassHom (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 
   rw [h, hp]
 
 /-- **A loop of constant seamed paths has zero area transgression.** If each path of a loop `p` of
-`φ⁻¹`-seamed paths is constant, at a smooth `1`-periodic family `x s` of fixed points of `φ`, the
-torus it sweeps out lies over a circle of `M`, and its area transgression vanishes. -/
+`φ⁻¹`-seamed paths is constant, at a smooth `1`-periodic family `x s` (whose points are then
+fixed by `φ`, by the seam condition), the torus it sweeps out lies over a circle of `M`, and its
+area transgression vanishes. -/
 theorem areaTransgression_torusClassHom_eq_zero_of_const {x : ℝ → M}
-    (hx : ContMDiff 𝓘(ℝ) I ∞ x) (hfix : ∀ s, φ.symm (x s) = x s) (hper : ∀ s, x (s + 1) = x s)
+    (hx : ContMDiff 𝓘(ℝ) I ∞ x) (hper : ∀ s, x (s + 1) = x s)
     {γ : SeamedPath φ.toHomeomorph.symm} (p : Ω^ (Fin 1) (SeamedPath φ.toHomeomorph.symm) γ)
     (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = x s) :
     areaTransgression hσ hσc (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p⟧)) = 0 := by
+  -- The seam condition of the constant path `p (fun _ ↦ s)` makes `x s` a fixed point of `φ⁻¹`
+  -- for `s ∈ [0, 1]`, and periodicity extends this to all `s`.
+  have hfix (s : ℝ) : φ.symm (x s) = x s := by
+    have h := (p fun _ ↦ ⟨Int.fract s, Int.fract_nonneg s, (Int.fract_lt_one s).le⟩).property
+    rw [hp, hp, Periodic.apply_fract hper] at h
+    exact h.symm
   rw [areaTransgression_torusClassHom hσ hσc (u := x ∘ Prod.fst) (hx.comp contDiff_fst.contMDiff)
     (fun s _ ↦ (hfix s).symm) (fun s _ ↦ hper s) p hp, rectangleIntegral_comp_fst, neg_zero]
 
