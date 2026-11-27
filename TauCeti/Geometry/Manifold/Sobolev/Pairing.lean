@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+public import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
@@ -63,6 +65,8 @@ and these `L²` pairings with Schwartz functions separate the points of `H^s(ℝ
   `∫ ⟪v, u⟫ dμ`.
 * `TauCeti.chartSobolevPairing_comp_chartSobolevInclusion`: the pairings of the different orders
   agree along the inclusions `H^s(M) ⊆ H^r(M)`.
+* `TauCeti.chartSobolevPairing_apply_eq_inner_chartSobolevSpaceZeroEquivLp`: at order `0` the
+  pairing is the `L²(μ)` inner product, through `H⁰(M) ≃ L²(M, μ)`.
 * `TauCeti.chartSobolevPairing_comp_of_forall_integral_inner_eq`: transposition of an operator
   with a formal adjoint.
 * `TauCeti.chartSobolevPairing_apply_eq_zero_of_mem_range`: the range of an extension of `P` is
@@ -311,6 +315,19 @@ theorem chartSobolevPairing_comp_chartSobolevInclusion
   (chartSobolevPairing_eq hμ hψ _ fun u ↦ by
     rw [ContinuousLinearMap.comp_apply, chartSobolevInclusion_toChartSobolevSpace,
       chartSobolevPairing_toChartSobolevSpace hμ hψ]).symm
+
+/-- **The pairing of order `0` is the `L²` inner product.** Through the isomorphism
+`H⁰(M) ≃ L²(M, μ)` (`TauCeti.chartSobolevSpaceZeroEquivLp`), pairing an element of `H⁰(M)` with a
+smooth function `v` is taking its `L²(μ)` inner product with `v`. -/
+theorem chartSobolevPairing_apply_eq_inner_chartSobolevSpaceZeroEquivLp
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (x : chartSobolevSpace he ψ 0) :
+    chartSobolevPairing μ he ψ v 0 x =
+      ⟪ContMDiffMap.toL2 μ v, chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ x⟫_ℂ := by
+  rw [chartSobolevPairing_eq hμ hψ (innerSL ℂ (ContMDiffMap.toL2 μ v) ∘L
+      (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ : chartSobolevSpace he ψ 0 →L[ℂ] Lp ℂ 2 μ))
+      fun u ↦ by simp [← ContMDiffMap.toL2_apply, ContMDiffMap.inner_toL2],
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, innerSL_apply_apply]
 
 /-- The `L²` pairing of a Schwartz function `b` with the `i`-th component of an element `x` of
 `H^s(M)` is the pairing of `x` with the smooth function `(ρᵢ⁻¹ ψᵢ b) ∘ eᵢ` on `M`, where `ρᵢ` is
