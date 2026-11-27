@@ -33,7 +33,7 @@ The two composites are the complex counterparts of `C* C = 4` and of `C C* = 4` 
 projection onto the trace-free self-adjoint endomorphisms: `C_ℂ* C_ℂ = 4` and
 `C_ℂ C_ℂ* = 4 traceFreePart`, four times the projection `T ↦ T - (tr T / 2) Id` onto the
 trace-free endomorphisms (`TauCeti.traceFreePart`), which is orthogonal for the Hilbert–Schmidt
-product (`TauCeti.trace_adjoint_sub_traceFreePart_mul`). In particular `C_ℂ` is, up to the factor
+product (`TauCeti.trace_adjoint_traceFreePart_mul`). In particular `C_ℂ` is, up to the factor
 `2`, an isometry for the Hermitian and Hilbert–Schmidt products, `tr (C_ℂ(x)* C_ℂ(y)) = 4 h (x, y)`.
 
 ## Main definitions
@@ -159,9 +159,8 @@ private theorem cliffordRestrictionComplexAdjointReal_I_smul
   have hII : Complex.I • Complex.I • T = -T := by
     rw [smul_smul, Complex.I_mul_I]
     exact neg_one_smul ℂ T
-  rw [cliffordRestrictionComplexAdjointReal_apply, cliffordRestrictionComplexAdjointReal_apply, hII,
-    map_neg, tmul_neg, smul_sub, smul_tmul', smul_tmul', smul_eq_mul, smul_eq_mul, mul_one,
-    Complex.I_mul_I, neg_tmul]
+  simp only [cliffordRestrictionComplexAdjointReal_apply, hII, map_neg, tmul_neg, smul_sub,
+    smul_tmul', smul_eq_mul, mul_one, Complex.I_mul_I, neg_tmul]
   abel
 
 /-- **The adjoint `τ_ℂ` of the complex-linear Clifford map** for the Hermitian form of
@@ -211,15 +210,12 @@ theorem trace_adjoint_mul_cliffordRestrictionComplex
   induction x with
   | tmul z β =>
     -- Both sides are `z (Re w + i Im w)` for `w = tr (T* C(iβ))`.
-    rw [cliffordRestrictionComplex_tmul, ContinuousLinearMap.toLinearMap_smul, mul_smul_comm,
-      map_smul, cliffordRestrictionComplexAdjoint_apply, map_sub, LinearMap.sub_apply,
-      LinearMap.BilinForm.sesqComplexification_tmul_tmul,
-      LinearMap.BilinForm.sesqComplexification_tmul_tmul, innerₗ_apply_apply, innerₗ_apply_apply,
-      ← re_trace_adjoint_mul_cliffordRestriction o hρ hkl,
-      inner_cliffordRestrictionAdjoint_I_smul o hρ hkl, smul_eq_mul, map_one, Complex.conj_I]
-    -- `w = Re w + i Im w`.
-    conv_lhs => rw [← Complex.re_add_im (LinearMap.trace ℂ _ _)]
-    ring
+    simp only [cliffordRestrictionComplex_tmul, cliffordRestrictionComplexAdjoint_apply,
+      ContinuousLinearMap.toLinearMap_smul, mul_smul_comm, map_smul, map_sub, LinearMap.sub_apply,
+      LinearMap.BilinForm.sesqComplexification_tmul_tmul, innerₗ_apply_apply,
+      inner_cliffordRestrictionAdjoint_I_smul o hρ hkl,
+      ← re_trace_adjoint_mul_cliffordRestriction o hρ hkl]
+    refine Complex.ext ?_ ?_ <;> simp <;> ring
   | add x y hx hy => simp only [map_add, ContinuousLinearMap.toLinearMap_add, mul_add, hx, hy]
 
 end Adjunction
@@ -247,12 +243,9 @@ theorem cliffordRestrictionComplexAdjoint_cliffordRestrictionComplex
       (4 : ℂ) • x := by
   induction x with
   | tmul z α =>
-    rw [cliffordRestrictionComplex_tmul, map_smul, cliffordRestrictionComplexAdjoint_apply,
+    simp [cliffordRestrictionComplexAdjoint_apply,
       cliffordRestrictionAdjoint_cliffordRestriction o ρ hQ hkl h₂,
-      cliffordRestrictionAdjoint_I_smul_cliffordRestriction o ρ hQ hkl, tmul_zero, sub_zero,
-      ← smul_tmul, smul_tmul', smul_tmul', smul_eq_mul, smul_eq_mul, Complex.real_smul]
-    push_cast
-    ring_nf
+      cliffordRestrictionAdjoint_I_smul_cliffordRestriction o ρ hQ hkl, smul_tmul', mul_comm]
   | add x y hx hy => simp only [map_add, hx, hy, smul_add]
 
 variable {ρ}
@@ -267,13 +260,10 @@ theorem cliffordRestrictionComplex_cliffordRestrictionComplexAdjoint
     cliffordRestrictionComplex o ρ hkl (cliffordRestrictionComplexAdjoint o ρ hkl T) =
       (4 : ℂ) • traceFreePart ℂ (positiveHalfSpinors o ρ) T := by
   -- `C(τ T) = 2 (T + T*)₀` and `C(τ (i T)) = 2 i (T - T*)₀`.
-  rw [cliffordRestrictionComplexAdjoint_apply, map_sub, cliffordRestrictionComplex_tmul,
-    cliffordRestrictionComplex_tmul, one_smul,
-    cliffordRestriction_cliffordRestrictionAdjoint_eq_traceFreePart o hQ hρ hkl h₂,
-    cliffordRestriction_cliffordRestrictionAdjoint_eq_traceFreePart o hQ hρ hkl h₂,
-    map_smulₛₗ, map_add, map_add, map_smul, map_smul]
-  simp only [Complex.conj_I, ← Complex.coe_smul, smul_smul]
-  match_scalars
+  simp only [cliffordRestrictionComplexAdjoint_apply, map_sub, cliffordRestrictionComplex_tmul,
+    cliffordRestriction_cliffordRestrictionAdjoint_eq_traceFreePart o hQ hρ hkl h₂, map_smulₛₗ,
+    map_add, Complex.conj_I, ← Complex.coe_smul, smul_smul]
+  match_scalars <;> simp
   · linear_combination (-2 : ℂ) * Complex.I_mul_I
   · linear_combination (2 : ℂ) * Complex.I_mul_I
 

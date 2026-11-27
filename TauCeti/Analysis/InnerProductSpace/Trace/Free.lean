@@ -68,7 +68,7 @@ pairing `tr (T* U) = tr (T U)` is real.
   `TauCeti.traceFreePart_id`: `traceFreePart` projects onto the trace-free endomorphisms along the
   scalars.
 * `TauCeti.trace_traceFreePart_mul`: the projection is orthogonal for the trace pairing, and
-  `TauCeti.trace_adjoint_sub_traceFreePart_mul`: for the Hilbert–Schmidt product `tr (T* U)`.
+  `TauCeti.trace_adjoint_traceFreePart_mul`: for the Hilbert–Schmidt product `tr (T* U)`.
 * `ContinuousLinearEquiv.traceFreePart_conjContinuousAlgEquiv`: conjugation by a continuous linear
   equivalence commutes with the projection.
 * `TauCeti.finrank_traceFreeSelfAdjoint`: the trace-free self-adjoint endomorphisms of a complex
@@ -303,12 +303,13 @@ theorem trace_traceFreePart_mul {U : E →L[𝕜] E} (hU : LinearMap.trace 𝕜 
     LinearMap.trace 𝕜 E (traceFreePart 𝕜 E T * U) = LinearMap.trace 𝕜 E (T * U) := by
   simp [traceFreePart_apply, sub_mul, hU, Module.End.mul_eq_comp]
 
-/-- `traceFreePart` is orthogonal for the Hilbert–Schmidt product `(T, U) ↦ tr (T* U)`: the
-scalar part `T - traceFreePart T` of `T` is orthogonal to every trace-free `U`. -/
-theorem trace_adjoint_sub_traceFreePart_mul [CompleteSpace E] {U : E →L[𝕜] E}
+/-- `traceFreePart` is orthogonal for the Hilbert–Schmidt product `(T, U) ↦ tr (T* U)`: against a
+trace-free `U`, the trace-free part of `T` pairs as `T` does. -/
+theorem trace_adjoint_traceFreePart_mul [CompleteSpace E] {U : E →L[𝕜] E}
     (hU : LinearMap.trace 𝕜 E U = 0) (T : E →L[𝕜] E) :
-    LinearMap.trace 𝕜 E (ContinuousLinearMap.adjoint (T - traceFreePart 𝕜 E T) * U) = 0 := by
-  simp [traceFreePart_apply, hU, map_smulₛₗ, ContinuousLinearMap.adjoint_id,
+    LinearMap.trace 𝕜 E (ContinuousLinearMap.adjoint (traceFreePart 𝕜 E T) * U) =
+      LinearMap.trace 𝕜 E (ContinuousLinearMap.adjoint T * U) := by
+  simp [traceFreePart_apply, sub_mul, hU, map_smulₛₗ, ContinuousLinearMap.adjoint_id,
     ContinuousLinearMap.toLinearMap_smul, Module.End.mul_eq_comp]
 
 /-- The trace-free part of a self-adjoint endomorphism is self-adjoint. -/
