@@ -1222,6 +1222,12 @@ theorem positiveEndChart_positiveEndCoord (q : Puncture) {z : ℝ × ℝ}
     endChart_apply, ContinuousLinearEquiv.symm_apply_apply, q.cylindricalEndLift_endCoord hz,
     ContinuousLinearEquiv.apply_symm_apply]
 
+/-- At a positive height of an end, the positive end chart inverts the positive end coordinates. -/
+theorem positiveEndChart_positiveEndCoord_of_pos {q : Puncture} {z : ℝ × ℝ}
+    (hz : 0 < (positiveEndCoord q z).1) : positiveEndChart q (positiveEndCoord q z) = z :=
+  positiveEndChart_positiveEndCoord q
+    (q.ne_endCenter_of_endSign_mul_re_endCoord_pos (by rwa [← fst_positiveEndCoord]))
+
 /-- The positive end coordinates recover a point of the cylinder from its image under the positive
 end chart, up to an integer shift of the angular coordinate. -/
 theorem exists_positiveEndCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :

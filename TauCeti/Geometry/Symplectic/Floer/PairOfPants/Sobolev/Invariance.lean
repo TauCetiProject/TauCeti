@@ -159,7 +159,7 @@ target point along the graph of `u` at every parameter of `s`, are independent o
 outside the truncation `S_R`, and have essentially bounded coefficient fields: the coefficient
 fields are jointly continuous in `(p, z)` over the compact truncation `S_R`, hence converge in
 `L^∞(S)`. -/
-private theorem continuousOn_floerConformalSobolevOperator_family (ω : SymplecticForm V) {P : Type*}
+theorem continuousOn_floerConformalSobolevOperator_family (ω : SymplecticForm V) {P : Type*}
     [NormedAddCommGroup P] [NormedSpace ℝ P] {s : Set P} {J : P × (ℝ × ℝ) → V → V →L[ℝ] V}
     {Ks Kt : P × (ℝ × ℝ) → V → ℝ} {R : ℝ} {u : ℝ × ℝ → V}
     (hJ : ∀ p ∈ s, ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 (uncurry J) ((p, z), u z))

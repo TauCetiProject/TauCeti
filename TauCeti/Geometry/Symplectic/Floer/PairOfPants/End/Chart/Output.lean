@@ -28,6 +28,9 @@ file records its norm and direction, and how it moves under a translation of the
   lies beyond the height `T` of the end chart `c + φ'_∞` recentred at `c`, for `|c| ≤ 1`.
   Whenever `φ'_∞(ζ) = φ'_∞(ζ') + c`, read in `ℂ` the point `φ'_∞(ζ')` is `φ'_∞(ζ) - c`
   (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_eq_sub`).
+* `TauCeti.Floer.exists_positiveEndChart_eq_or_positiveEndChart_inf_add_eq_of_notMem_truncation`:
+  off a truncation of `S`, a point lies far out on an input end or on the output end recentred at
+  `c`.
 * `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `1`,
   the output end translated by `c` with `|c| ≤ 1` stays in `S`.
 -/
@@ -114,6 +117,23 @@ theorem exists_positiveEndChart_inf_eq_add {c : ℝ} (hc : |c| ≤ 1) {T : ℝ} 
   · rw [endBandCoord_apply]
     exact (lt_fst_positiveEndCoord_inf_iff hw0).2 hw
   · rw [positiveEndChart_endBandCoord inf (by rwa [endCenter_inf]), sub_add_cancel]
+
+/-- Off the truncation `S_{R + 1}`, with `R ≥ 0`, a point of the pair of pants `S` lies beyond the
+height `R` of an input end in its positive end chart `φ'_q`, or beyond the height `R` of the
+output end in the end chart `c + φ'_∞` recentred at `c`, for `|c| ≤ 1`. -/
+theorem exists_positiveEndChart_eq_or_positiveEndChart_inf_add_eq_of_notMem_truncation {c : ℝ}
+    (hc : |c| ≤ 1) {R : ℝ} (hR : 0 ≤ R) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hzR : Complex.equivRealProdCLM.symm z ∉ truncation (R + 1)) :
+    (∃ q ≠ inf, ∃ ζ : ℝ × ℝ, R < ζ.1 ∧ positiveEndChart q ζ = z) ∨
+      ∃ ζ : ℝ × ℝ, R < ζ.1 ∧ positiveEndChart inf ζ + (c, 0) = z := by
+  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzR
+  have hzq := positiveEndChart_positiveEndCoord q
+    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
+  by_cases hqi : q = inf
+  · subst hqi
+    obtain ⟨ζ, hζ, -, hζz⟩ := exists_positiveEndChart_inf_eq_add hc hR hq
+    exact .inr ⟨ζ, hζ, by rw [← hζz, hzq]⟩
+  · exact .inl ⟨q, hqi, _, by linarith, hzq⟩
 
 /-- If `φ'_∞(ζ) = φ'_∞(ζ') + c`, then, read in `ℂ`, the point `φ'_∞(ζ')` is `φ'_∞(ζ) - c`. -/
 theorem equivRealProdCLM_symm_positiveEndChart_inf_eq_sub {c : ℝ} {ζ ζ' : ℝ × ℝ}
