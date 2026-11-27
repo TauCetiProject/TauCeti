@@ -22,6 +22,9 @@ For a linear family of functions `P : Λ →ₗ[R] E → F`, moving the paramete
 The derivative of a point `u + μ • (u' - u)` of the segment between two differentiable maps is the
 corresponding point of the segment between their derivatives
 (`TauCeti.fderiv_add_smul_sub_apply`).
+
+The derivative of the composition `y ↦ f (c - y)` with a point reflection is `-f'(c - y)`
+(`TauCeti.fderiv_comp_const_sub`).
 -/
 
 public section
@@ -64,6 +67,23 @@ theorem fderiv_add_smul_sub_apply {𝕜 E F : Type*} [NontriviallyNormedField �
     fderiv 𝕜 (u + μ • (u' - u)) z v = fderiv 𝕜 u z v + μ • (fderiv 𝕜 u' z v - fderiv 𝕜 u z v) := by
   rw [(hu.hasFDerivAt.add ((hu'.hasFDerivAt.sub hu.hasFDerivAt).const_smul μ)).fderiv]
   simp
+
+/-- The derivative of `y ↦ f (c - y)`, the composition with the point reflection `y ↦ c - y`, is
+`-f'(c - y)`. Both sides vanish when `f` is not differentiable at `c - y`. -/
+theorem fderiv_comp_const_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (f : E → F) (c y : E) : fderiv 𝕜 (fun y ↦ f (c - y)) y = -fderiv 𝕜 f (c - y) := by
+  by_cases hf : DifferentiableAt 𝕜 f (c - y)
+  · have h := hf.hasFDerivAt.comp y ((hasFDerivAt_id y).const_sub c)
+    rw [Function.comp_def] at h
+    rw [h.fderiv]
+    ext
+    simp
+  · have hf' : ¬ DifferentiableAt 𝕜 (fun y ↦ f (c - y)) y := fun h ↦ hf <| by
+      rw [← sub_sub_cancel c y] at h
+      have h' := h.comp (c - y) ((differentiableAt_id (x := c - y)).const_sub c)
+      simpa [Function.comp_def] using h'
+    rw [fderiv_zero_of_not_differentiableAt hf, fderiv_zero_of_not_differentiableAt hf', neg_zero]
 
 end TauCeti
 
