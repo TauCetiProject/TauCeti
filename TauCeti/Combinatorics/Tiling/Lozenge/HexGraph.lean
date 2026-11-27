@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Lattice
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Paths
@@ -32,6 +33,7 @@ corresponding to the pair of its white and its black face.
   edge set of `hexGraph`.
 * `TauCeti.hexGraphTranslation`, `TauCeti.hexGraphRot`: translations and the rotation `ρ` as
   automorphisms of `hexGraph`.
+* `TauCeti.hexGraphEdgeSetMulAction`: the translations acting on the edges of `hexGraph`.
 * `TauCeti.vertexCycle`: the six faces at a vertex, as a closed walk of `hexGraph`.
 
 ## Main statements
@@ -291,6 +293,16 @@ def hexGraphTranslation : Multiplicative (ℤ × ℤ) →* (hexGraph ≃g hexGra
 
 @[simp] theorem hexGraphTranslation_symm_apply (w : Multiplicative (ℤ × ℤ)) (f : TriFace) :
     (hexGraphTranslation w).symm f = -w.toAdd +ᵥ f := (rfl)
+
+/-- The translations `Multiplicative (ℤ × ℤ)` act on the edges of `hexGraph` through the graph
+automorphisms `hexGraphTranslation`. -/
+abbrev hexGraphEdgeSetMulAction : MulAction (Multiplicative (ℤ × ℤ)) hexGraph.edgeSet :=
+  MulAction.compHom _ hexGraphTranslation
+
+theorem hexGraphEdgeSetMulAction_smul (g : Multiplicative (ℤ × ℤ)) (s : hexGraph.edgeSet) :
+    letI := hexGraphEdgeSetMulAction
+    g • s = (hexGraphTranslation g).mapEdgeSet s :=
+  (rfl)
 
 /-- The rotation `ρ` acts on `hexGraph` by a graph automorphism. -/
 def hexGraphRot : hexGraph ≃g hexGraph :=

@@ -11,7 +11,7 @@ public import TauCeti.Probability.Gibbs.Dimer.Lozenge
 # Checks for lozenge Gibbs measures
 
 The point mass at the empty configuration `emptyConfig` satisfies every cylinder identity of
-`TauCeti.IsLozengeGibbs` and is a probability measure (`dirac_emptyConfig_cylinder`): for `F ≠ ∅`
+`TauCeti.IsLozengeGibbs` (`dirac_emptyConfig_cylinder`): for `F ≠ ∅`
 the window `E` contains the three edges of a face containing an edge of `F`, on which a plane
 tiling has an edge, so neither cylinder contains the empty configuration; for `F = ∅` the two
 tilings are equal. But it gives full mass to a configuration that is not a plane tiling

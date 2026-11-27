@@ -8,7 +8,9 @@ module
 public import TauCeti.Combinatorics.Tiling.Lozenge.HexGraph
 public import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
 public import TauCeti.Probability.Gibbs.Dimer.Invariant
+import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Probability.Process.Tail.ProperAction
 
 /-!
@@ -162,21 +164,11 @@ theorem convex_setOf_isLozengeGibbs :
 
 /-! ### Translations -/
 
-/-- The translations `Multiplicative (ℤ × ℤ)` act on the edges of `hexGraph` through the graph
-automorphisms `hexGraphTranslation`. -/
-abbrev hexGraphEdgeSetMulAction : MulAction (Multiplicative (ℤ × ℤ)) hexGraph.edgeSet :=
-  MulAction.compHom _ hexGraphTranslation
-
 /-- The translations act on configurations on the edges of `hexGraph` by
 `(g • ω) e = ω (g⁻¹ • e)`. -/
 abbrev hexGraphConfigMulAction : MulAction (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool) :=
   letI := hexGraphEdgeSetMulAction
   arrowAction
-
-theorem hexGraphEdgeSetMulAction_smul (g : Multiplicative (ℤ × ℤ)) (s : hexGraph.edgeSet) :
-    letI := hexGraphEdgeSetMulAction
-    g • s = (hexGraphTranslation g).mapEdgeSet s :=
-  (rfl)
 
 theorem hexGraphConfigMulAction_smul (g : Multiplicative (ℤ × ℤ)) (ω : hexGraph.edgeSet → Bool)
     (s : hexGraph.edgeSet) :
@@ -190,32 +182,12 @@ theorem lozengeConfigEquiv_vadd (w : ℤ × ℤ) (ω : TriEdge → Bool) :
     letI := hexGraphConfigMulAction
     lozengeConfigEquiv (w +ᵥ ω) = Multiplicative.ofAdd w • lozengeConfigEquiv ω := by
   let _ := hexGraphEdgeSetMulAction
+  let _ := hexGraphConfigMulAction
   funext s
   obtain ⟨e, rfl⟩ := TriEdge.equivHexGraphEdgeSet.surjective s
-  have h : (Multiplicative.ofAdd w)⁻¹ • TriEdge.equivHexGraphEdgeSet e =
-      TriEdge.equivHexGraphEdgeSet (-w +ᵥ e) := by
-    rw [TriEdge.equivHexGraphEdgeSet_vadd]
-    rfl
-  change lozengeConfigEquiv (w +ᵥ ω) (TriEdge.equivHexGraphEdgeSet e) =
-    lozengeConfigEquiv ω ((Multiplicative.ofAdd w)⁻¹ • TriEdge.equivHexGraphEdgeSet e)
-  rw [h, lozengeConfigEquiv_apply, lozengeConfigEquiv_apply, vadd_config_apply]
-
-/-- The push-forward of a translation-invariant measure to the configurations on `hexGraph` is
-invariant. -/
-theorem smulInvariantMeasure_map_lozengeConfigEquiv {μ : Measure (TriEdge → Bool)}
-    [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] :
-    letI := hexGraphConfigMulAction
-    SMulInvariantMeasure (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool)
-      (μ.map lozengeConfigEquiv) := by
-  let _ := hexGraphConfigMulAction
-  refine ⟨fun g s hs => ?_⟩
-  rw [lozengeConfigEquiv.map_apply, lozengeConfigEquiv.map_apply]
-  have : lozengeConfigEquiv ⁻¹' ((fun x => g • x) ⁻¹' s) =
-      (fun ω => Multiplicative.toAdd g +ᵥ ω) ⁻¹' (lozengeConfigEquiv ⁻¹' s) := by
-    ext ω
-    simp only [mem_preimage, lozengeConfigEquiv_vadd, ofAdd_toAdd]
-  rw [this]
-  exact VAddInvariantMeasure.measure_preimage_vadd _ (lozengeConfigEquiv.measurable hs)
+  rw [hexGraphConfigMulAction_smul, ← ofAdd_neg, hexGraphEdgeSetMulAction_smul,
+    ← TriEdge.equivHexGraphEdgeSet_vadd, lozengeConfigEquiv_apply, lozengeConfigEquiv_apply,
+    vadd_config_apply]
 
 /-- Every finite set of edges of `hexGraph` can be moved off every finite set of edges by a
 translation. -/
@@ -229,8 +201,8 @@ theorem exists_forall_smul_notMem_hexGraph (F Λ : Finset hexGraph.edgeSet) :
   intro g g' h
   have h' : TriEdge.equivHexGraphEdgeSet (g.toAdd +ᵥ e) =
       TriEdge.equivHexGraphEdgeSet (g'.toAdd +ᵥ e) := by
-    rw [TriEdge.equivHexGraphEdgeSet_vadd, TriEdge.equivHexGraphEdgeSet_vadd]
-    exact h
+    rwa [TriEdge.equivHexGraphEdgeSet_vadd, TriEdge.equivHexGraphEdgeSet_vadd, ofAdd_toAdd,
+      ofAdd_toAdd, ← hexGraphEdgeSetMulAction_smul, ← hexGraphEdgeSetMulAction_smul]
   have := congrArg TriEdge.v (TriEdge.equivHexGraphEdgeSet.injective h')
   simp only [TriEdge.vadd_v, add_left_inj] at this
   exact Multiplicative.toAdd.injective this
@@ -263,40 +235,22 @@ theorem lozengeGibbsInvariant_isExtreme :
         [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) ν] :
         ν.map lozengeConfigEquiv ∈
           invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool) 1 :=
-      mem_invariantMeasuresOfMeasureUnivEq_iff.2 ⟨smulInvariantMeasure_map_lozengeConfigEquiv,
+      mem_invariantMeasuresOfMeasureUnivEq_iff.2
+        ⟨(lozengeConfigEquiv.measurableEmbedding.smulInvariantMeasure_map_iff
+            fun g ω => lozengeConfigEquiv_vadd g.toAdd ω).2
+          (vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative.1 inferInstance),
         by rw [lozengeConfigEquiv.map_apply, preimage_univ, measure_univ]⟩
-    have hΓ (g : Multiplicative (ℤ × ℤ)) : ∃ φ : hexGraph ≃g hexGraph,
-        ∀ e, g • e = φ.mapEdgeSet e := ⟨hexGraphTranslation g, fun _ => rfl⟩
-    have hface := isExtreme_dimerGibbsInvariant hΓ (fun _ _ _ => rfl) (w := 1)
-      (fun _ => one_pos) exists_forall_smul_notMem_hexGraph
+    have hface := isExtreme_dimerGibbsInvariant
+      (Iso.exists_compHom_smul_eq_mapEdgeSet hexGraphTranslation) hexGraphConfigMulAction_smul
+      (w := 1) (fun _ => one_pos) exists_forall_smul_notMem_hexGraph
     refine isLozengeGibbs_iff_isDimerGibbs.2 (mem_dimerGibbsInvariant_iff.1
       (hface.left_mem_of_mem_openSegment (hmem μ₁) (hmem μ₂)
         (mem_dimerGibbsInvariant_iff.2 ⟨?_, isLozengeGibbs_iff_isDimerGibbs.1 hμ⟩)
         ⟨a, b, ha, hb, hab, ?_⟩)).2
-    · have : VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (a • μ₁ + b • μ₂) :=
-        ⟨fun c s hs => by
-          simp only [add_apply, smul_apply, VAddInvariantMeasure.measure_preimage_vadd c hs]⟩
-      have := hμ.isProbabilityMeasure
+    · have := hμ.isProbabilityMeasure
       exact hmem _
     · rw [Measure.map_add _ _ lozengeConfigEquiv.measurable, Measure.map_smul, Measure.map_smul]
       all_goals exact lozengeConfigEquiv.measurable.aemeasurable
-
-/-- On configurations, invariance under the translations `ℤ × ℤ` is invariance under
-`Multiplicative (ℤ × ℤ)`. -/
-theorem vaddInvariantMeasure_iff_smulInvariantMeasure {μ : Measure (TriEdge → Bool)} :
-    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ ↔
-      SMulInvariantMeasure (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) μ :=
-  ⟨fun h => ⟨fun c _ hs => h.measure_preimage_vadd c.toAdd hs⟩,
-    fun h => ⟨fun c _ hs => h.measure_preimage_smul (.ofAdd c) hs⟩⟩
-
-/-- On configurations, ergodicity under the translations `ℤ × ℤ` is ergodicity under
-`Multiplicative (ℤ × ℤ)`. -/
-theorem ergodicVAdd_iff_ergodicSMul {μ : Measure (TriEdge → Bool)} :
-    ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) μ ↔
-      ErgodicSMul (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) μ := by
-  rw [ergodicVAdd_iff, ergodicSMul_iff, vaddInvariantMeasure_iff_smulInvariantMeasure]
-  exact and_congr_right fun _ => ⟨fun h _ hs hinv => h hs fun c => hinv (.ofAdd c),
-    fun h _ hs hinv => h hs fun c => hinv c.toAdd⟩
 
 /-- **Ergodic lozenge Gibbs measures are the extreme ones.** An invariant lozenge Gibbs measure is
 an extreme point of the invariant lozenge Gibbs measures if and only if it is ergodic under the
@@ -307,15 +261,16 @@ theorem lozengeGibbs_extreme_iff_ergodic {μ : Measure (TriEdge → Bool)}
   have := hμ.1.isProbabilityMeasure
   have : Countable (Multiplicative (ℤ × ℤ)) := inferInstanceAs (Countable (ℤ × ℤ))
   have : MeasurableConstSMul (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) :=
-    measurableConstSMul_of_smul_apply fun _ _ _ => rfl
+    measurableConstSMul_of_smul_apply fun g ω e => by
+      simp only [← toAdd_vadd, toAdd_inv, vadd_config_apply]
   have hset : {μ : Measure (TriEdge → Bool) |
       IsProbabilityMeasure μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ} =
       invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) 1 := by
     ext ν
     rw [mem_invariantMeasuresOfMeasureUnivEq_iff, mem_ofPred_eq, isProbabilityMeasure_iff,
-      vaddInvariantMeasure_iff_smulInvariantMeasure, and_comm]
+      vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative, and_comm]
   rw [lozengeGibbsInvariant_isExtreme.extremePoints_eq, mem_inter_iff, hset,
-    ergodicVAdd_iff_ergodicSMul, ErgodicSMul.iff_mem_extremePoints]
+    ergodicVAdd_iff_ergodicSMul_multiplicative, ErgodicSMul.iff_mem_extremePoints]
   exact and_iff_right hμ
 
 end TauCeti
