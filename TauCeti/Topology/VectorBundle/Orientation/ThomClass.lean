@@ -95,7 +95,7 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
   orientation negates the generator (`TauCeti.orientedFiberGenerator_neg`), as does reversing `ω`
   (`TauCeti.orientedFiberGenerator_neg_left`), and the generator spans the fibre homology
   (`TauCeti.span_orientedFiberGenerator`, `TauCeti.orientedFiberGenerator_hom_ext`).
-* `TauCeti.singularHomologyMap_complZeroPairIso_orientedFiberGenerator`: a continuous linear
+* `TauCeti.singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator`: a continuous linear
   isomorphism of fibres carries the generator attached to an orientation to the generator attached
   to the transported orientation.
 * `TauCeti.VectorBundleOrientation.existsUnique_singularCohomology_thomPair_fiber`: there is a
@@ -378,11 +378,11 @@ variable {B' : Type w} [TopologicalSpace B'] {E' : B' → Type w}
   [TopologicalSpace (TotalSpace F E')] [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)]
   [∀ b, TopologicalSpace (E' b)] [FiberBundle F E'] [VectorBundle ℝ F E']
 
-/-- The case of `TauCeti.singularHomologyMap_complZeroPairIso_orientedFiberGenerator` for an
+/-- The case of `TauCeti.singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator` for an
 orientation which the preferred trivialization at `b'` reads as `ω`: read in the preferred
 trivializations, `A` is an automorphism `T` of `F`, acting on `Hᵣ(F, F ∖ {0})` by the sign of its
 determinant, and that sign tells whether the trivialization at `b` reads `A o` as `ω` or `-ω`. -/
-private theorem singularHomologyMap_complZeroPairIso_orientedFiberGenerator_of_mapOrientation_eq
+private theorem singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_of_mapOrientation_eq
     {b' : B'} {b : B} (A : E' b' ≃L[ℝ] E b) {o : Orientation ℝ (E' b') ι}
     (ho : (trivializationAt F E' b').mapOrientation ι
       (FiberBundle.mem_baseSet_trivializationAt' b') o = ω) :
@@ -444,7 +444,7 @@ a continuous linear isomorphism `A : E'_{b'} ≃ E_b` carries the generator of
 `Hᵣ(E'_{b'}, E'_{b'} ∖ {0}; K)` attached to an orientation `o` to the generator of
 `Hᵣ(E_b, E_b ∖ {0}; K)` attached to the transported orientation `A o`. -/
 @[simp]
-theorem singularHomologyMap_complZeroPairIso_orientedFiberGenerator {b' : B'} {b : B}
+theorem singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator {b' : B'} {b : B}
     (A : E' b' ≃L[ℝ] E b) (o : Orientation ℝ (E' b') ι) :
     TopPair.singularHomologyMap A.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F)
         (orientedFiberGenerator K ω o) =
@@ -452,12 +452,13 @@ theorem singularHomologyMap_complZeroPairIso_orientedFiberGenerator {b' : B'} {b
   have he' := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E') b'
   rcases ((trivializationAt F E' b').mapOrientation ι he' o).eq_or_eq_neg ω
     (Nat.card_eq_fintype_card.trans hι) with ho | ho
-  · exact singularHomologyMap_complZeroPairIso_orientedFiberGenerator_of_mapOrientation_eq ω hι A ho
+  · exact
+      singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_of_mapOrientation_eq ω hι A ho
   -- Otherwise `-o` is read as `ω`, and both sides change sign with the orientation.
   have ho' : (trivializationAt F E' b').mapOrientation ι he' (-o) = ω := by
     rw [Trivialization.mapOrientation_neg, ho]
     exact neg_neg ω
-  have h := singularHomologyMap_complZeroPairIso_orientedFiberGenerator_of_mapOrientation_eq
+  have h := singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_of_mapOrientation_eq
     (K := K) ω hι A ho'
   have hneg : Orientation.map ι A.toLinearEquiv (-o) = -Orientation.map ι A.toLinearEquiv o :=
     Module.Ray.map_neg _ o
