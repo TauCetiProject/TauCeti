@@ -142,14 +142,15 @@ theorem splitCartanSubmodule_le_cartanP :
 
 variable {e}
 
-/-- The commutation of `X` with `H_i`, entrywise. -/
-private theorem coe_splitCartanElement_mul_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
+/-- The entries of `H_i X`. -/
+theorem coe_splitCartanElement_mul_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
     (a b : p ⊕ q) :
     ((splitCartanElement e i : Matrix (p ⊕ q) (p ⊕ q) ℝ) * X) a b =
       (if a = .inl i then X (.inr (e i)) b else 0) + if a = .inr (e i) then X (.inl i) b else 0 :=
   by simp [add_mul, single_mul_apply]
 
-private theorem mul_coe_splitCartanElement_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
+/-- The entries of `X H_i`. -/
+theorem mul_coe_splitCartanElement_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
     (a b : p ⊕ q) :
     (X * (splitCartanElement e i : Matrix (p ⊕ q) (p ⊕ q) ℝ)) a b =
       (if b = .inr (e i) then X a (.inl i) else 0) + if b = .inl i then X a (.inr (e i)) else 0 :=
