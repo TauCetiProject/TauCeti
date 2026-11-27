@@ -481,7 +481,7 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone_forall_decay_fourierChar {T : �
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- Let `φ = φ₀ + ∑ᵢ φᵢ` with `φ₀` supported off the support of `T`. A bound on the pairings of
 `T` with the pieces `φᵢ 𝐞 (-⟪Φ ·, η⟫)` bounds the pairing with `φ 𝐞 (-⟪Φ ·, η⟫)` by their sum. -/
-private theorem one_add_pow_mul_norm_complexPairing_le_sum {T : 𝓓'(Ω, ℂ)} {Φ : E → E'}
+theorem one_add_pow_mul_norm_complexPairing_le_sum {T : 𝓓'(Ω, ℂ)} {Φ : E → E'}
     (hΦ : ContDiffOn ℝ ∞ Φ Ω) {φ φ₀ : 𝓓(Ω, ℂ)} {ι : Type*} [Fintype ι] {φs : ι → 𝓓(Ω, ℂ)}
     (hsum : φ₀ + ∑ i, φs i = φ) (hφ₀ : Disjoint (tsupport φ₀) (dsupport T)) {η : E'} {N : ℕ}
     {C : ι → ℝ} (hC : ∀ i, ∀ ψ : 𝓓(Ω, ℂ), (∀ y, ψ y = φs i y * 𝐞 (-⟪Φ y, η⟫)) →

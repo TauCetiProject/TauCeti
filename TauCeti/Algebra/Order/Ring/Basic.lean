@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -84,9 +85,8 @@ theorem mul_mul_mul_le_of_le_mul_one_add_pow {α : Type*} [Semifield α] [Linear
   calc t * (κ * F * G) = κ * (t * F) * G := by ring
     _ ≤ κ * (M * (1 + a) ^ N) * G := by gcongr
     _ = κ * M * ((1 + a) ^ (N + r) * G) * ((1 + a) ^ r)⁻¹ := by
-      rw [pow_add, mul_right_comm ((1 + a) ^ N), mul_assoc _ _ ((1 + a) ^ r)⁻¹,
-        mul_inv_cancel_right₀ hr.ne']
-      ring
+      rw [pow_add]
+      field_simp
     _ ≤ κ * M * C * ((1 + a) ^ r)⁻¹ :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hC (mul_nonneg hκ hM))
         (inv_nonneg.2 hr.le)

@@ -73,7 +73,7 @@ public section
 noncomputable section
 
 open Function Set TopologicalSpace TestFunction Distribution
-open scoped Distributions InnerProduct
+open scoped Distributions InnerProduct ContDiff
 
 namespace TauCeti
 
@@ -146,15 +146,34 @@ end WaveFrontSeminormIndex
 
 namespace WaveFrontSpace
 
-/-- The pushforward `T ↦ A_* (χ T)` as a linear map `𝓓'_Γ(Ω) → 𝓓'_{Γ'}(Ω')`,
-`Γ' = pushforwardCone (supp χ) A Γ`, before its continuity is proved. -/
-private def cutoffPushforwardₗ (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E') :
-    WaveFrontSpace Ω Γ →ₗ[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) A Γ) where
-  toFun u := mk (Distribution.cutoffPushforwardCLM χ A A.contDiff.contDiffOn u.toDistribution)
-    (waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone χ A.contDiff.contDiffOn
+/-- The pushforward `T ↦ Φ_* (χ T)` along a map `Φ` smooth on `Ω` as a linear map
+`𝓓'_Γ(Ω) → 𝓓'_{Γ'}(Ω')`, `Γ' = pushforwardCone (supp χ) Φ Γ`, before its continuity is proved.
+Its continuity is proved below for a linear map (`cutoffPushforwardCLM`), and for a smooth map
+when `Γ` is a closed cone of nonzero covectors (`cutoffPushforwardCLMOfContDiffOn`). -/
+def cutoffPushforwardₗ (χ : 𝓓(Ω, ℝ)) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) :
+    WaveFrontSpace Ω Γ →ₗ[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) Φ Γ) where
+  toFun u := mk (Distribution.cutoffPushforwardCLM χ Φ hΦ u.toDistribution)
+    (waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone χ hΦ
       u.waveFrontSet_toDistribution_subset)
   map_add' _ _ := ext (by simp)
   map_smul' _ _ := ext (by ext; simp)
+
+@[simp]
+theorem toDistribution_cutoffPushforwardₗ (χ : 𝓓(Ω, ℝ)) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω)
+    (u : WaveFrontSpace Ω Γ) :
+    (cutoffPushforwardₗ (Ω' := Ω') χ hΦ u).toDistribution =
+      Distribution.cutoffPushforwardCLM χ Φ hΦ u.toDistribution :=
+  toDistribution_mk _ _
+
+/-- The pushforward `T ↦ Φ_* (χ T)` is continuous from `𝓓'_Γ(Ω)` into `𝓓'(Ω')`. -/
+theorem continuous_toDistribution_comp_cutoffPushforwardₗ (χ : 𝓓(Ω, ℝ)) {Φ : E → E'}
+    (hΦ : ContDiffOn ℝ ∞ Φ Ω) :
+    Continuous (toDistribution ∘ₗ cutoffPushforwardₗ (Γ := Γ) (Ω' := Ω') χ hΦ) := by
+  have h : ⇑(toDistribution ∘ₗ cutoffPushforwardₗ (Γ := Γ) (Ω' := Ω') χ hΦ) =
+      Distribution.cutoffPushforwardCLM χ Φ hΦ ∘ toDistribution :=
+    funext (toDistribution_cutoffPushforwardₗ χ hΦ)
+  rw [h]
+  exact (Distribution.cutoffPushforwardCLM χ Φ hΦ).continuous.comp continuous_toDistribution
 
 /-- **The seminorms of a pushforward.** For every seminorm `‖·‖_{f,V,N}` of
 `𝓓'_{Γ'}(Ω')`, `Γ' = pushforwardCone (supp χ) A Γ`, there is `C ≥ 0` with
@@ -162,8 +181,9 @@ private def cutoffPushforwardₗ (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E') :
 `C = (1 + c) ^ N` when `‖η‖ ≤ c ‖Aᵀ η‖` on `V`. -/
 private theorem exists_seminorm_cutoffPushforwardₗ_le (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E')
     (i : WaveFrontSeminormIndex Ω' (pushforwardCone (tsupport χ) A Γ)) :
-    ∃ C, 0 ≤ C ∧ ∀ u : WaveFrontSpace Ω Γ, WaveFrontSpace.seminorm i (cutoffPushforwardₗ χ A u) ≤
-      C * WaveFrontSpace.seminorm (i.cutoffPushforward χ A) u := by
+    ∃ C, 0 ≤ C ∧ ∀ u : WaveFrontSpace Ω Γ,
+      WaveFrontSpace.seminorm i (cutoffPushforwardₗ χ A.contDiff.contDiffOn u) ≤
+        C * WaveFrontSpace.seminorm (i.cutoffPushforward χ A) u := by
   by_cases h : ∃ x ∈ tsupport χ, A x ∈ tsupport i.cutoff
   · obtain ⟨x, hx, hAx⟩ := h
     obtain ⟨c, hc, hle⟩ :=
@@ -175,11 +195,10 @@ private theorem exists_seminorm_cutoffPushforwardₗ_le (χ : 𝓓(Ω, ℝ)) (A 
       nlinarith [hle η hη, norm_nonneg ((A†) η)]
     have hmem : (A†) η ∈ (i.cutoffPushforward χ A).cone := subset_closure ⟨η, hη, rfl⟩
     calc (1 + ‖η‖) ^ i.order *
-          ‖(cutoffPushforwardₗ χ A u).toDistribution.localFourier i.cutoff η‖
+          ‖(cutoffPushforwardₗ χ A.contDiff.contDiffOn u).toDistribution.localFourier i.cutoff η‖
         = (1 + ‖η‖) ^ i.order *
             ‖u.toDistribution.localFourier (i.cutoffPushforward χ A).cutoff ((A†) η)‖ := by
-          simp only [cutoffPushforwardₗ, LinearMap.coe_mk, AddHom.coe_mk, toDistribution_mk]
-          rw [localFourier_cutoffPushforwardCLM,
+          rw [toDistribution_cutoffPushforwardₗ, localFourier_cutoffPushforwardCLM,
             WaveFrontSeminormIndex.cutoffPushforward_cutoff]
       _ ≤ ((1 + c) * (1 + ‖(A†) η‖)) ^ i.order *
             ‖u.toDistribution.localFourier (i.cutoffPushforward χ A).cutoff ((A†) η)‖ := by
@@ -201,8 +220,7 @@ private theorem exists_seminorm_cutoffPushforwardₗ_le (χ : 𝓓(Ω, ℝ)) (A 
     refine ⟨0, le_rfl, fun u ↦ ?_⟩
     rw [zero_mul]
     refine seminorm_le_bound i _ le_rfl fun η _ ↦ ?_
-    simp only [cutoffPushforwardₗ, LinearMap.coe_mk, AddHom.coe_mk, toDistribution_mk]
-    rw [localFourier_cutoffPushforwardCLM, hψ,
+    rw [toDistribution_cutoffPushforwardₗ, localFourier_cutoffPushforwardCLM, hψ,
       localFourier_zero_cutoff, norm_zero, mul_zero]
 
 /-- **Continuity of the pushforward in the normal topology.** For a linear map `A` and a test
@@ -212,15 +230,8 @@ function `χ`, the pushforward `T ↦ A_* (χ T)` is a continuous linear map
 of `‖T‖_{χ (f ∘ A), Aᵀ V, N}`. -/
 def cutoffPushforwardCLM (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E') :
     WaveFrontSpace Ω Γ →L[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) A Γ) :=
-  ⟨cutoffPushforwardₗ χ A, continuous_linearMap_of_le _
-    (by
-      have h : ⇑(toDistribution ∘ₗ cutoffPushforwardₗ (Γ := Γ) (Ω' := Ω') χ A) =
-          Distribution.cutoffPushforwardCLM χ A A.contDiff.contDiffOn ∘ toDistribution := by
-        funext u
-        exact toDistribution_mk _ _
-      rw [h]
-      exact (Distribution.cutoffPushforwardCLM χ A A.contDiff.contDiffOn).continuous.comp
-        continuous_toDistribution) fun i ↦ by
+  ⟨cutoffPushforwardₗ χ A.contDiff.contDiffOn, continuous_linearMap_of_le _
+    (continuous_toDistribution_comp_cutoffPushforwardₗ χ A.contDiff.contDiffOn) fun i ↦ by
       obtain ⟨C, hC, h⟩ := exists_seminorm_cutoffPushforwardₗ_le χ A i
       refine ⟨C.toNNReal • WaveFrontSpace.seminorm (i.cutoffPushforward χ A),
         (continuous_seminorm _).const_smul _, fun u ↦ ?_⟩

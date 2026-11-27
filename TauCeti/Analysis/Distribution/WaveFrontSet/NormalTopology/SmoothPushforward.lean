@@ -51,7 +51,7 @@ pieces `φ` supported in such neighbourhoods.
 
 For one piece `φ`, the function `χ₁ 𝐞 (-⟪Φ ·, η⟫)`, with `χ₁` equal to one near `supp φ`, is
 expanded in a Fourier series of modulated cutoffs on a compact set
-(`Distribution.exists_hasSum_fourier_smul_modulate_of_eq_mul`), which writes the pairing as
+(`TestFunction.exists_hasSum_fourier_smul_modulate_of_eq_mul`), which writes the pairing as
 
 `T (φ 𝐞 (-⟪Φ ·, η⟫)) = ∑ m, κ 𝓕 (χ₁ 𝐞 (-⟪Φ ·, η⟫)) (m) T (φ e_(-m))`.
 
@@ -332,8 +332,8 @@ private theorem exists_seminorm_complexPairing_le_of_phase {φ : 𝓓(Ω, ℂ)} 
     ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ, ∀ η ∈ V,
       ∀ ψ : 𝓓(Ω, ℂ), (∀ x, ψ x = φ x * 𝐞 (-⟪Φ x, η⟫)) →
         (1 + ‖η‖) ^ N * ‖u.toDistribution.complexPairing ψ‖ ≤ p u := by
-  obtain ⟨χ₁, K, χ, Λ, L, _, _, hχ₁, hχ₁c, hχ₁UΩ, hΛχ, hΛmod, hexp⟩ :=
-    exists_hasSum_fourier_smul_modulate_of_eq_mul φ hU hφU
+  obtain ⟨χ₁, K, χ, Λ, L, _, _, hχ₁, hχ₁c, hχ₁UΩ, -, hΛχ, hΛmod, hexp⟩ :=
+    φ.exists_hasSum_fourier_smul_modulate_of_eq_mul hU hφU
   have hphase (η : E') : ContDiffOn ℝ ∞ (fun x ↦ (𝐞 (-⟪Φ x, η⟫) : ℂ)) Ω :=
     (hΦ.inner ℝ contDiffOn_const).neg.fourierChar
   obtain ⟨M, hM, hgood, hbad⟩ := exists_bounds_fourier_mul_fourierChar hχ₁ hχ₁c hχ₁UΩ hΦ hc hUV N
@@ -430,44 +430,21 @@ private theorem exists_seminorm_localFourier_cutoffPushforward_le
     fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxU _⟩
   obtain ⟨φ₀, φs, hφ₀, hφs, hsum⟩ := ψ₀.exists_add_sum_eq_of_tsupport_subset_biUnion_union
     (t := t) hU isOpen_empty (subset_union_of_subset_left ht ∅)
-  have hφ₀0 : φ₀ = 0 := by
-    ext x
-    by_contra hx
-    exact hφ₀ (subset_tsupport _ hx)
   choose p hp hpφ using fun i : t ↦ exists_seminorm_complexPairing_le_of_phase (hU i) (hφs i)
     (hA i) (hAcone i) (hUA i) hΦ j.isClosed_cone (hc i) (hUV i) j.order
   refine ⟨∑ i, p i, Seminorm.continuous_finsetSum fun i _ ↦ hp i, fun u η hη ↦ ?_⟩
-  -- The localized Fourier transform at `η` pairs `T` with `ψ₀ 𝐞 (-⟪Φ ·, η⟫)`, the sum of the
-  -- pieces `φᵢ 𝐞 (-⟪Φ ·, η⟫)`.
+  -- The localized Fourier transform at `η` pairs `T` with `ψ₀ 𝐞 (-⟪Φ ·, η⟫)`, which is bounded
+  -- by the sum of the bounds on the pieces `φᵢ 𝐞 (-⟪Φ ·, η⟫)`.
   have he : ContDiffOn ℝ ∞ (fun x ↦ (𝐞 (-⟪Φ x, η⟫) : ℂ)) Ω :=
     (hΦ.inner ℝ contDiffOn_const).neg.fourierChar
   obtain ⟨ψ, hψ⟩ := exists_coe_eq_smul_of_contDiffOn he ψ₀
-  choose ψs hψs using fun i : t ↦ exists_coe_eq_smul_of_contDiffOn he (φs i)
-  have hψsum : ψ = ∑ i, ψs i := by
-    ext x
-    simp only [hψ, sum_apply, hψs, ← Finset.smul_sum, ← hsum, hφ₀0, zero_add]
-  rw [localFourier_cutoffPushforwardCLM_eq_complexPairing (ψ := ψ) _ _ _ fun x ↦ by
-    rw [hψ]; exact mul_comm _ _, hψsum, map_sum]
-  calc (1 + ‖η‖) ^ j.order * ‖∑ i, u.toDistribution.complexPairing (ψs i)‖
-      ≤ ∑ i, (1 + ‖η‖) ^ j.order * ‖u.toDistribution.complexPairing (ψs i)‖ := by
-        rw [← Finset.mul_sum]
-        gcongr
-        exact norm_sum_le _ _
-    _ ≤ ∑ i, p i u := Finset.sum_le_sum fun i _ ↦ hpφ i u η hη (ψs i) fun x ↦ by
-        rw [hψs]; exact mul_comm _ _
-    _ = (∑ i, p i) u := by simp
+  have hψ' (x : E) : ψ x = ψ₀ x * 𝐞 (-⟪Φ x, η⟫) := by rw [hψ]; exact mul_comm _ _
+  rw [localFourier_cutoffPushforwardCLM_eq_complexPairing (ψ := ψ) _ _ _ hψ']
+  refine (one_add_pow_mul_norm_complexPairing_le_sum hΦ hsum
+    ((empty_disjoint _).mono_left hφ₀) (fun i ↦ hpφ i u η hη) hψ').trans_eq ?_
+  simp
 
 /-! ### The pushforward on `𝓓'_Γ(Ω)` -/
-
-/-- The pushforward `T ↦ Φ_* (χ T)` along a smooth map as a linear map
-`𝓓'_Γ(Ω) → 𝓓'_{Γ'}(Ω')`, `Γ' = pushforwardCone (supp χ) Φ Γ`, before its continuity is proved. -/
-private def cutoffPushforwardOfContDiffOnₗ (χ : 𝓓(Ω, ℝ)) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) :
-    WaveFrontSpace Ω Γ →ₗ[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) Φ Γ) where
-  toFun u := mk (Distribution.cutoffPushforwardCLM χ Φ hΦ u.toDistribution)
-    (waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone χ hΦ
-      u.waveFrontSet_toDistribution_subset)
-  map_add' _ _ := ext (by simp)
-  map_smul' _ _ := ext (by ext; simp)
 
 /-- **Continuity of the pushforward along a smooth map in the normal topology.** Let `Γ` be a
 closed cone of nonzero covectors over `Ω`, `Φ` a map smooth on `Ω` and `χ` a test function. The
@@ -478,19 +455,11 @@ def cutoffPushforwardCLMOfContDiffOn (χ : 𝓓(Ω, ℝ)) {Φ : E → E'} (hΦ :
     (hΓ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ))
     (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0) :
     WaveFrontSpace Ω Γ →L[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) Φ Γ) :=
-  ⟨cutoffPushforwardOfContDiffOnₗ χ hΦ, continuous_linearMap_of_le _
-    (by
-      have h : ⇑(toDistribution ∘ₗ cutoffPushforwardOfContDiffOnₗ (Γ := Γ) (Ω' := Ω') χ hΦ) =
-          Distribution.cutoffPushforwardCLM χ Φ hΦ ∘ toDistribution := by
-        funext u
-        exact toDistribution_mk _ _
-      rw [h]
-      exact (Distribution.cutoffPushforwardCLM χ Φ hΦ).continuous.comp
-        continuous_toDistribution) fun i ↦ by
+  ⟨cutoffPushforwardₗ χ hΦ, continuous_linearMap_of_le _
+    (continuous_toDistribution_comp_cutoffPushforwardₗ χ hΦ) fun i ↦ by
       obtain ⟨p, hp, h⟩ := exists_seminorm_localFourier_cutoffPushforward_le hΓ hcone hΓ0 χ hΦ i
       exact ⟨p, hp, fun u ↦ seminorm_le_bound i _ (apply_nonneg _ _) fun η hη ↦ by
-        simpa only [cutoffPushforwardOfContDiffOnₗ, LinearMap.coe_mk, AddHom.coe_mk,
-          toDistribution_mk] using h u η hη⟩⟩
+        simpa only [toDistribution_cutoffPushforwardₗ] using h u η hη⟩⟩
 
 @[simp]
 theorem toDistribution_cutoffPushforwardCLMOfContDiffOn (χ : 𝓓(Ω, ℝ)) {Φ : E → E'}
@@ -499,7 +468,7 @@ theorem toDistribution_cutoffPushforwardCLMOfContDiffOn (χ : 𝓓(Ω, ℝ)) {Φ
     (u : WaveFrontSpace Ω Γ) :
     (cutoffPushforwardCLMOfContDiffOn (Ω' := Ω') χ hΦ hΓ hcone hΓ0 u).toDistribution =
       Distribution.cutoffPushforwardCLM χ Φ hΦ u.toDistribution :=
-  toDistribution_mk _ _
+  toDistribution_cutoffPushforwardₗ χ hΦ u
 
 /-- For a linear map `A`, the pushforward along `A` as a smooth map is
 `TauCeti.WaveFrontSpace.cutoffPushforwardCLM`, which needs no assumption on `Γ`. -/

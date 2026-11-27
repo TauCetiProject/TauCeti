@@ -12,6 +12,7 @@ import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
+import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Fourier.Continuous
@@ -423,16 +424,9 @@ private def goodTerm (f : WithLp 2 (E × D) → ℂ) (h : E → ℂ) (g : D → 
     (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * (f (ζ + m) * g (-(m : WithLp 2 (E × D)).snd) *
       h (-(m : WithLp 2 (E × D)).fst))) m
 
-/-- The coefficients `(covolume L)⁻¹ f (ζ + m) g (-m.snd)` of the lattice series of the tensor
-product, for the `m` with `-m.fst ∉ A₁`. -/
-private def badCoeff (f : WithLp 2 (E × D) → ℂ) (g : D → ℂ) (ζ : WithLp 2 (E × D))
-    (m : ZLattice.dual L) : ℂ :=
-  {m : ZLattice.dual L | -(m : WithLp 2 (E × D)).fst ∉ A₁}.indicator
-    (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * (f (ζ + m) * g (-(m : WithLp 2 (E × D)).snd))) m
-
 variable {L A₁}
 
-/-! The values of `goodTerm` and `badCoeff` on either side of the split `-m.fst ∈ A₁`. -/
+/-! The values of `goodTerm` on either side of the split `-m.fst ∈ A₁`. -/
 
 section Split
 
@@ -447,16 +441,6 @@ private theorem goodTerm_of_mem (hm : -(m : WithLp 2 (E × D)).fst ∈ A₁) :
 private theorem goodTerm_of_notMem (hm : -(m : WithLp 2 (E × D)).fst ∉ A₁) :
     goodTerm L A₁ f h g ζ m = 0 :=
   indicator_of_notMem (s := {m : ZLattice.dual L | -(m : WithLp 2 (E × D)).fst ∈ A₁}) hm _
-
-private theorem badCoeff_of_mem (hm : -(m : WithLp 2 (E × D)).fst ∈ A₁) :
-    badCoeff L A₁ f g ζ m = 0 :=
-  indicator_of_notMem (s := {m : ZLattice.dual L | -(m : WithLp 2 (E × D)).fst ∉ A₁})
-    (not_not_intro hm) _
-
-private theorem badCoeff_of_notMem (hm : -(m : WithLp 2 (E × D)).fst ∉ A₁) :
-    badCoeff L A₁ f g ζ m =
-      (ZLattice.covolume L : ℂ)⁻¹ * (f (ζ + m) * g (-(m : WithLp 2 (E × D)).snd)) :=
-  indicator_of_mem (s := {m : ZLattice.dual L | -(m : WithLp 2 (E × D)).fst ∉ A₁}) hm _
 
 end Split
 
@@ -475,14 +459,16 @@ private theorem localFourier_tensorProduct_eq_add (S : 𝓓'(Ω, ℂ)) (T : 𝓓
     {φ : 𝓓(W, ℂ)} (hφ : EqOn (χ : WithLp 2 (E × D) → ℂ) 1 (support φ)) (ζ : WithLp 2 (E × D))
     (hgood : Summable (goodTerm L A₁ (𝓕 (φ : WithLp 2 (E × D) → ℂ)) (S.localFourier χ₁)
       (T.localFourier χ₂) ζ))
-    (hbad : Summable fun m ↦ badCoeff L A₁ (𝓕 (φ : WithLp 2 (E × D) → ℂ)) (T.localFourier χ₂) ζ m
-      • χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) :
+    (hbad : Summable fun m ↦ offConeCoeff L (WithLp.fst ⁻¹' A₁)
+      (fun ζ m ↦ 𝓕 (φ : WithLp 2 (E × D) → ℂ) (ζ + m) * T.localFourier χ₂ (-m.snd)) ζ m •
+        χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) :
     (transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
         (S.tensorProduct T hV.subset)).localFourier φ ζ =
       (∑' m, goodTerm L A₁ (𝓕 (φ : WithLp 2 (E × D) → ℂ)) (S.localFourier χ₁)
         (T.localFourier χ₂) ζ m) +
-      S.complexPairing (ofSupportedIn χ₁.tsupport_subset (∑' m, badCoeff L A₁
-        (𝓕 (φ : WithLp 2 (E × D) → ℂ)) (T.localFourier χ₂) ζ m •
+      S.complexPairing (ofSupportedIn χ₁.tsupport_subset (∑' m, offConeCoeff L
+        (WithLp.fst ⁻¹' A₁)
+        (fun ζ m ↦ 𝓕 (φ : WithLp 2 (E × D) → ℂ) (ζ + m) * T.localFourier χ₂ (-m.snd)) ζ m •
           χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst)) := by
   set f : WithLp 2 (E × D) → ℂ := 𝓕 (φ : WithLp 2 (E × D) → ℂ)
   -- The terms with `-m.fst ∉ A₁` sum to the pairing of `S` with the series of modulated cutoffs.
@@ -492,9 +478,9 @@ private theorem localFourier_tensorProduct_eq_add (S : 𝓓'(Ω, ℂ)) (T : 𝓓
   rw [localFourier_transportCLM_tensorProduct S T hV hW hχ, WithLp.neg_fst, WithLp.neg_snd,
     add_comm (m : WithLp 2 (E × D)) ζ]
   by_cases hm : -(m : WithLp 2 (E × D)).fst ∈ A₁
-  · rw [goodTerm_of_mem hm, badCoeff_of_mem hm, zero_mul, add_zero]
+  · rw [goodTerm_of_mem hm, offConeCoeff_of_mem L hm, zero_mul, add_zero]
     ring
-  · rw [goodTerm_of_notMem hm, badCoeff_of_notMem hm, zero_add]
+  · rw [goodTerm_of_notMem hm, offConeCoeff_of_notMem L hm, zero_add]
     ring
 
 /-! ### Estimates for the two parts -/
@@ -569,40 +555,33 @@ private theorem one_add_norm_pow_mul_norm_tsum_goodTerm_le {f : WithLp 2 (E × D
     _ = _ := by field_simp
 
 /-- **A coefficient with `-m.fst ∉ A₁`.** If the weighted products of `f` and `g` are bounded by
-`C` for `n.fst ∉ A₁`, then `(1 + ‖ζ‖) ^ N ‖badCoeff m‖ (1 + ‖m‖) ^ P ≤ ‖(covolume L)⁻¹‖ C`. -/
-private theorem one_add_pow_mul_norm_badCoeff_le {f : WithLp 2 (E × D) → ℂ} {g : D → ℂ}
+`C` for `n.fst ∉ A₁`, then `(1 + ‖ζ‖) ^ N ‖offConeCoeff m‖ (1 + ‖m‖) ^ P ≤ ‖(covolume L)⁻¹‖ C`. -/
+private theorem one_add_pow_mul_norm_offConeCoeff_le {f : WithLp 2 (E × D) → ℂ} {g : D → ℂ}
     {ζ : WithLp 2 (E × D)} {N P : ℕ} {C : ℝ} (hC : 0 ≤ C)
     (hfg : ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
       (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C) (m : ZLattice.dual L) :
-    (1 + ‖ζ‖) ^ N * ‖badCoeff L A₁ f g ζ m‖ * (1 + ‖(m : WithLp 2 (E × D))‖) ^ P ≤
+    (1 + ‖ζ‖) ^ N * ‖offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m‖ *
+        (1 + ‖(m : WithLp 2 (E × D))‖) ^ P ≤
       ‖(ZLattice.covolume L : ℂ)⁻¹‖ * C := by
   by_cases hm : -(m : WithLp 2 (E × D)).fst ∈ A₁
-  · rw [badCoeff_of_mem hm, norm_zero, mul_zero, zero_mul]
+  · rw [offConeCoeff_of_mem L hm, norm_zero, mul_zero, zero_mul]
     exact mul_nonneg (norm_nonneg _) hC
-  · rw [badCoeff_of_notMem hm, norm_mul]
+  · rw [offConeCoeff_of_notMem L hm, norm_mul]
     have H := bound_neg (m : WithLp 2 (E × D))
       (hfg (-(m : WithLp 2 (E × D))) (by rwa [WithLp.neg_fst]))
     refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left H (norm_nonneg _))
     ring
 
-/-- A coefficient with `-m.fst ∉ A₁` depends continuously on `ζ` when `f` is continuous. -/
-private theorem continuous_badCoeff {f : WithLp 2 (E × D) → ℂ} (hf : Continuous f) (g : D → ℂ)
-    (m : ZLattice.dual L) : Continuous fun ζ ↦ badCoeff L A₁ f g ζ m := by
-  by_cases hm : -(m : WithLp 2 (E × D)).fst ∈ A₁
-  · simp only [badCoeff_of_mem hm]
-    exact continuous_const
-  · simp only [badCoeff_of_notMem hm]
-    fun_prop
-
 /-- **The terms of the series off `A₁`, weighted.** If the weighted products of `f` and `g` are
 bounded by `C` to order `q + k` in `n` for `n.fst ∉ A₁`, then the products of the weighted
 coefficients with the `k`-th seminorms of the modulated cutoffs are bounded by a constant times
 `(1 + ‖m‖)⁻ᵠ`. -/
-private theorem one_add_pow_mul_norm_badCoeff_mul_seminorm_le {Ω : Opens E} (χ₁ : 𝓓(Ω, ℂ))
+private theorem one_add_pow_mul_norm_offConeCoeff_mul_seminorm_le {Ω : Opens E} (χ₁ : 𝓓(Ω, ℂ))
     {f : WithLp 2 (E × D) → ℂ} {g : D → ℂ} {ζ : WithLp 2 (E × D)} {N q k : ℕ} {C : ℝ}
     (hC : 0 ≤ C) (hfg : ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
       (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ (q + k) * ‖f (ζ - n) * g n.snd‖) ≤ C) (m : ZLattice.dual L) :
-    (1 + ‖ζ‖) ^ N * ‖badCoeff L A₁ f g ζ m‖ *
+    (1 + ‖ζ‖) ^ N *
+        ‖offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m‖ *
         N[ℂ]_{⟨tsupport χ₁, χ₁.hasCompactSupport.isCompact⟩, k}
           (χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) ≤
       ‖(ZLattice.covolume L : ℂ)⁻¹‖ * C * (ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤
@@ -611,30 +590,34 @@ private theorem one_add_pow_mul_norm_badCoeff_mul_seminorm_le {Ω : Opens E} (χ
   set Sk := ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤
     ⟨tsupport χ₁, χ₁.hasCompactSupport.isCompact⟩ k χ₁.toSupportedInTSupport
   have _hSk : 0 ≤ Sk := apply_nonneg _ _
-  have h := one_add_pow_mul_norm_badCoeff_le (L := L) (A₁ := A₁) (P := q + k) hC hfg m
+  have h := one_add_pow_mul_norm_offConeCoeff_le (L := L) (A₁ := A₁) (P := q + k) hC hfg m
   rw [pow_add] at h
   have hmod := χ₁.toSupportedInTSupport.seminorm_modulate_le_of_norm_le
     (WithLp.norm_fst_le (x := (m : WithLp 2 (E × D)))) k
   rw [le_mul_inv_iff₀ (by positivity)]
-  calc (1 + ‖ζ‖) ^ N * ‖badCoeff L A₁ f g ζ m‖ *
+  calc (1 + ‖ζ‖) ^ N *
+        ‖offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m‖ *
         N[ℂ]_{⟨tsupport χ₁, χ₁.hasCompactSupport.isCompact⟩, k}
           (χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) *
           (1 + ‖(m : WithLp 2 (E × D))‖) ^ q
-      ≤ (1 + ‖ζ‖) ^ N * ‖badCoeff L A₁ f g ζ m‖ *
+      ≤ (1 + ‖ζ‖) ^ N *
+          ‖offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m‖ *
           (Sk * (1 + 2 * π) ^ k * (1 + ‖(m : WithLp 2 (E × D))‖) ^ k) *
           (1 + ‖(m : WithLp 2 (E × D))‖) ^ q := by gcongr
-    _ = (1 + ‖ζ‖) ^ N * ‖badCoeff L A₁ f g ζ m‖ *
+    _ = (1 + ‖ζ‖) ^ N *
+          ‖offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m‖ *
           ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q * (1 + ‖(m : WithLp 2 (E × D))‖) ^ k) *
             (Sk * (1 + 2 * π) ^ k) := by ring
     _ ≤ _ := by gcongr
 
 /-- The series of the modulated cutoffs with the coefficients off `A₁` converges in `𝓓_K`. -/
-private theorem summable_badCoeff_smul_modulate [DiscreteTopology L] [IsZLattice ℝ L]
+private theorem summable_offConeCoeff_smul_modulate [DiscreteTopology L] [IsZLattice ℝ L]
     {Ω : Opens E} (χ₁ : 𝓓(Ω, ℂ)) {f : WithLp 2 (E × D) → ℂ} {g : D → ℂ}
     {ζ : WithLp 2 (E × D)} {N : ℕ}
     (hfg : ∀ P : ℕ, ∃ C, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
       (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C) :
-    Summable fun m ↦ badCoeff L A₁ f g ζ m •
+    Summable fun m ↦
+      offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m •
       χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst := by
   set q := Module.finrank ℤ (ZLattice.dual L) + 1
   have hq := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := q) (by omega)
@@ -646,7 +629,7 @@ private theorem summable_badCoeff_smul_modulate [DiscreteTopology L] [IsZLattice
         (1 + 2 * π) ^ k) * ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q)⁻¹ / (1 + ‖ζ‖) ^ N
   have hb (k : ℕ) : Summable (b k) := (hq.mul_left _).div_const _
   refine ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ ?_
-  have h := one_add_pow_mul_norm_badCoeff_mul_seminorm_le (A₁ := A₁) χ₁
+  have h := one_add_pow_mul_norm_offConeCoeff_mul_seminorm_le (A₁ := A₁) χ₁
     (le_max_right (C (q + k)) 0) (fun n hn ↦ (hC (q + k) n hn).trans (le_max_left _ _)) m
   rw [le_div_iff₀ hζ]
   linarith
@@ -654,13 +637,14 @@ private theorem summable_badCoeff_smul_modulate [DiscreteTopology L] [IsZLattice
 /-- **The coefficients off `A₁` tend to zero.** Weighted by `(1 + ‖ζ‖) ^ N`, the coefficients
 with `-m.fst ∉ A₁` still decay like `(1 + ‖ζ‖)⁻¹` along the cone `Λ`, when the weighted products
 of `f` and `g` are bounded to order `N + 1` in `ζ`. -/
-private theorem tendsto_one_add_pow_mul_badCoeff {Λ : Set (WithLp 2 (E × D))} (hΛ : IsClosed Λ)
+private theorem tendsto_one_add_pow_mul_offConeCoeff {Λ : Set (WithLp 2 (E × D))} (hΛ : IsClosed Λ)
     {f : WithLp 2 (E × D) → ℂ} {g : D → ℂ} {N : ℕ} {C : ℝ} (hC : 0 ≤ C)
     (hfg : ∀ ζ ∈ Λ, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
       (1 + ‖ζ‖) ^ (N + 1) * ((1 + ‖n‖) ^ 0 * ‖f (ζ - n) * g n.snd‖) ≤ C)
     (m : ZLattice.dual L) :
     Tendsto (fun ζ : Λ ↦ (((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) *
-      badCoeff L A₁ f g ζ m) (cocompact Λ) (𝓝 0) := by
+      offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m)
+      (cocompact Λ) (𝓝 0) := by
   have hnormV : Tendsto (fun ζ : Λ ↦ ‖(ζ : WithLp 2 (E × D))‖) (cocompact Λ) atTop :=
     tendsto_norm_cocompact_atTop.comp hΛ.isClosedEmbedding_subtypeVal.tendsto_cocompact
   have hinv := (tendsto_inv_atTop_zero.comp
@@ -668,7 +652,7 @@ private theorem tendsto_one_add_pow_mul_badCoeff {Λ : Set (WithLp 2 (E × D))} 
   rw [mul_zero] at hinv
   refine squeeze_zero_norm (fun ζ ↦ ?_) hinv
   have hζ : 0 < 1 + ‖(ζ : WithLp 2 (E × D))‖ := by positivity
-  have h := one_add_pow_mul_norm_badCoeff_le (L := L) hC (hfg ζ ζ.property) m
+  have h := one_add_pow_mul_norm_offConeCoeff_le (L := L) hC (hfg ζ ζ.property) m
   rw [pow_zero, mul_one, pow_succ] at h
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), Function.comp_apply,
     le_mul_inv_iff₀ hζ]
@@ -685,7 +669,8 @@ private theorem isCompact_insert_range_tsum [DiscreteTopology L] [IsZLattice ℝ
     (hfg : ∀ N' P : ℕ, ∃ C, ∀ ζ ∈ Λ, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
       (1 + ‖ζ‖) ^ N' * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C) :
     IsCompact (insert 0 (range fun ζ : Λ ↦ ∑' m : ZLattice.dual L,
-      ((((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f g ζ m) •
+      ((((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) *
+        offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m) •
         χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst)) := by
   set q := Module.finrank ℤ (ZLattice.dual L) + 1
   have hq := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := q) (by omega)
@@ -698,21 +683,23 @@ private theorem isCompact_insert_range_tsum [DiscreteTopology L] [IsZLattice ℝ
     a * max (C N (q + k)) 0 * (Sk k * (1 + 2 * π) ^ k) * ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q)⁻¹
   have hb (k : ℕ) : Summable (b k) := hq.mul_left _
   set c : Λ → ZLattice.dual L → ℂ := fun ζ m ↦
-    (((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f g ζ m
+    (((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) *
+      offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m
   have hbound (ζ : Λ) (k : ℕ) (m : ZLattice.dual L) :
       ‖c ζ m‖ * N[ℂ]_{K, k} (χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) ≤
         b k m := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    exact one_add_pow_mul_norm_badCoeff_mul_seminorm_le χ₁ (le_max_right _ _)
+    exact one_add_pow_mul_norm_offConeCoeff_mul_seminorm_le χ₁ (le_max_right _ _)
       (fun n hn ↦ (hC N (q + k) ζ ζ.property n hn).trans (le_max_left _ _)) m
   -- Each coefficient is continuous in `ζ`.
   have hcont (m : ZLattice.dual L) : Continuous fun ζ : Λ ↦ c ζ m :=
     (Complex.continuous_ofReal.comp ((continuous_const.add
       (continuous_norm.comp continuous_subtypeVal)).pow N)).mul
-        ((continuous_badCoeff hf g m).comp continuous_subtypeVal)
+        (continuous_offConeCoeff L (ξ := Subtype.val)
+          (a := fun _ ζ m ↦ f (ζ + m) * g (-m.snd)) (by fun_prop))
   -- Each coefficient tends to zero at infinity in `Λ`, by the bound of order `N + 1`.
   have hlim (m : ZLattice.dual L) : Tendsto (fun ζ : Λ ↦ c ζ m) (cocompact Λ) (𝓝 0) :=
-    tendsto_one_add_pow_mul_badCoeff hΛ (le_max_right (C (N + 1) 0) 0)
+    tendsto_one_add_pow_mul_offConeCoeff hΛ (le_max_right (C (N + 1) 0) 0)
       (fun ζ hζ n hn ↦ (hC (N + 1) 0 ζ hζ n hn).trans (le_max_left _ _)) m
   exact ContDiffMapSupportedIn.isCompact_insert_range_tsum_smul_of_dominated hb hbound hcont hlim
 
@@ -774,12 +761,13 @@ private theorem exists_seminorm_localFourier_tensorProduct_le_of_cutoff (T : �
     (h := S.localFourier χ₁) (le_max_right C 0) (apply_nonneg _ u)
     (fun n ↦ (hCK ζ hζ n).1.trans (by gcongr; exact le_max_left _ _))
     (fun a ha ↦ WaveFrontSpace.le_seminorm i u ha) hq
-  have hsum := summable_badCoeff_smul_modulate (L := L) (A₁ := A₁) χ₁ (N := N)
+  have hsum := summable_offConeCoeff_smul_modulate (L := L) (A₁ := A₁) χ₁ (N := N)
     fun P ↦ (hbad N P).imp fun _ h n hn ↦ h ζ hζ n hn
   rw [localFourier_tensorProduct_eq_add hV hW S T hχ hL hφ ζ hgood hsum]
   -- The terms off `A₁`: the weighted series lies in the compact set `hQ`.
   have hbadle := hp'le u (ofSupportedIn χ₁.tsupport_subset (∑' m : ZLattice.dual L,
-      ((((1 + ‖ζ‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f g ζ m) •
+      ((((1 + ‖ζ‖) ^ N : ℝ) : ℂ) *
+        offConeCoeff L (WithLp.fst ⁻¹' A₁) (fun ζ m ↦ f (ζ + m) * g (-m.snd)) ζ m) •
         χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst))
     (mem_image_of_mem _ (mem_insert_of_mem _ ⟨⟨ζ, hζ⟩, rfl⟩))
   rw [← mul_norm_complexPairing_tsum_smul S χ₁.tsupport_subset (by positivity) hsum] at hbadle

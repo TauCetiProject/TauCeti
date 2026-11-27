@@ -54,7 +54,7 @@ decays rapidly, and the remaining terms are controlled by the rapid decay of `a_
   supported in a fixed compact set with bounded derivatives
   (`Distribution.exists_forall_norm_localFourier_le`); it is moreover Lipschitz with a
   polynomially growing constant (`Distribution.exists_norm_localFourier_sub_le`).
-* `Distribution.exists_hasSum_fourier_smul_modulate_of_eq_mul`: a cutoff `φ g`, `g` smooth on
+* `TestFunction.exists_hasSum_fourier_smul_modulate_of_eq_mul`: a cutoff `φ g`, `g` smooth on
   `Ω`, is the image under multiplication by `φ` of a Fourier series of modulated cutoffs.
 * `Distribution.exists_forall_hasSum_localFourier_of_eq_mul`,
   `Distribution.exists_hasSum_localFourier_of_eq_mul`: the localized Fourier transform with
@@ -318,16 +318,18 @@ theorem exists_norm_localFourier_sub_le (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)
 /-- **A Fourier expansion in modulated cutoffs.** For a cutoff `φ` and an open set
 `U ⊇ tsupport φ` there are a smooth compactly supported function `χ₁` with
 `tsupport χ₁ ⊆ U ∩ Ω`, a compact set `K`, a function `χ ∈ 𝓓_K`, a full lattice `L` and a
-continuous linear map `Λ : 𝓓_K → 𝓓(Ω)`, multiplication by `φ`, with `Λ χ = φ` and
+continuous linear map `Λ : 𝓓_K → 𝓓(Ω)`, multiplication by `φ` (`Λ h = φ h`), with `Λ χ = φ` and
 `T (Λ (h.modulate w)) = T.localFourier (Λ h) (-w)` for every distribution `T`, such that for every
 `g` smooth on `Ω` the function `χ₁ g` is smooth and every cutoff `ψ = φ g` is the image under `Λ`
 of the sum in `𝓓_K` of the series `∑ m : L^∨, ((covolume L)⁻¹ 𝓕 (χ₁ g) (m)) • χ.modulate m`. The
 same data serve for every `g`. -/
-theorem exists_hasSum_fourier_smul_modulate_of_eq_mul [MeasurableSpace E] [BorelSpace E]
+theorem _root_.TestFunction.exists_hasSum_fourier_smul_modulate_of_eq_mul [MeasurableSpace E]
+    [BorelSpace E]
     (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) :
     ∃ (χ₁ : E → ℝ) (K : Compacts E) (χ : 𝓓_{K}(E, ℂ)) (Λ : 𝓓_{K}(E, ℂ) →L[ℂ] 𝓓(Ω, ℂ))
       (L : Submodule ℤ E) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L),
-      ContDiff ℝ ∞ χ₁ ∧ HasCompactSupport χ₁ ∧ tsupport χ₁ ⊆ U ∩ Ω ∧ Λ χ = φ ∧
+      ContDiff ℝ ∞ χ₁ ∧ HasCompactSupport χ₁ ∧ tsupport χ₁ ⊆ U ∩ Ω ∧
+      (∀ (h : 𝓓_{K}(E, ℂ)) (x : E), Λ h x = φ x * h x) ∧ Λ χ = φ ∧
       (∀ (T : 𝓓'(Ω, ℂ)) (h : 𝓓_{K}(E, ℂ)) (w : E),
         T.complexPairing (Λ (h.modulate w)) = T.localFourier (Λ h) (-w)) ∧
       ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ContDiff ℝ ∞ (fun x ↦ (χ₁ x : ℂ) * g x) ∧
@@ -361,7 +363,7 @@ theorem exists_hasSum_fourier_smul_modulate_of_eq_mul [MeasurableSpace E] [Borel
   have hΛ (h : 𝓓_{K}(E, ℂ)) (x : E) : Λ h x = φ x * h x := by
     simp [Λ, bilinLeftCLM_apply, mul_comm]
   refine ⟨χ₁, K, χ, Λ, L, inferInstance, inferInstance, hχ₁, hχ₁c,
-    hχ₁K₁.trans hK₁Ω, ?_, fun T h w ↦ ?_, fun g hg ↦ ?_⟩
+    hχ₁K₁.trans hK₁Ω, hΛ, ?_, fun T h w ↦ ?_, fun g hg ↦ ?_⟩
   · ext x
     by_cases hx : φ x = 0
     · simp [hΛ, hx]
@@ -399,7 +401,7 @@ cutoff `φ` and an open set `U ⊇ tsupport φ` there are a discrete subgroup `L
 `T (ψ e_η) = ∑ m : L, κ 𝓕 (χ g) (m) T (φ e_(η - m))`
 for every frequency `η`. This is the discrete form of the convolution formula
 `(φ g T)^ = ĝ * (φ T)^`: the coefficients are those of a Fourier series of `χ g` on a compact set
-around the support of `φ` (`Distribution.exists_hasSum_fourier_smul_modulate_of_eq_mul`), and the
+around the support of `φ` (`TestFunction.exists_hasSum_fourier_smul_modulate_of_eq_mul`), and the
 same `L`, `κ` and `χ` serve for every `g`. -/
 theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSpace E]
     (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) :
@@ -408,8 +410,8 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
       ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ∀ ⦃ψ : 𝓓(Ω, ℂ)⦄, (∀ x, ψ x = φ x * g x) → ∀ η,
         HasSum (fun m : L ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m * T.localFourier φ (η - m))
           (T.localFourier ψ η) := by
-  obtain ⟨χ₁, K, χ, Λ, L, _, _, hχ₁, hχ₁c, hχ₁s, hΛχ, hΛmod, hexp⟩ :=
-    exists_hasSum_fourier_smul_modulate_of_eq_mul φ hU hφU
+  obtain ⟨χ₁, K, χ, Λ, L, _, _, hχ₁, hχ₁c, hχ₁s, -, hΛχ, hΛmod, hexp⟩ :=
+    φ.exists_hasSum_fourier_smul_modulate_of_eq_mul hU hφU
   refine ⟨ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹, χ₁, inferInstance, hχ₁, hχ₁c, hχ₁s,
     fun g hg ψ hψ η ↦ ?_⟩
   obtain ⟨f, hΛf, hf⟩ := (hexp hg).2 hψ
