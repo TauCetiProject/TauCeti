@@ -48,8 +48,9 @@ as the Riemann–Roch formula for discs predicts.
   (`TauCeti.rotatingLineConjWirtingerDerivL_surjective`).
 * **The cokernel.** The pairing is onto, since an adjoint solution `g`, which is `-I` times a
   polynomial `G`, pairs with the restriction of `conj G` to `∫_{|z| < 1} |G|²`. So it identifies
-  the cokernel with the dual of the adjoint kernel (`TauCeti.rotatingLineCokernelEquiv`), of real
-  dimension `(-k - 1).toNat` (`TauCeti.finrank_quotient_range_rotatingLineConjWirtingerDerivL`).
+  the cokernel with the dual of the adjoint kernel
+  (`TauCeti.rotatingLineConjWirtingerDerivCokerEquiv`), of real dimension `(-k - 1).toNat`
+  (`TauCeti.finrank_quotient_range_rotatingLineConjWirtingerDerivL`).
 * **Fredholm property and index.** With finite-dimensional kernel and cokernel the operator is
   Fredholm (`TauCeti.isFredholm_rotatingLineConjWirtingerDerivL`), of index
   `(k + 1).toNat - (-k - 1).toNat = k + 1` (`TauCeti.index_rotatingLineConjWirtingerDerivL`). For
@@ -82,7 +83,8 @@ boundary marked point `1`: the kernel of `∂/∂(conj z)` is the constant maps 
   solutions `TauCeti.unitDiscCauchyRiemannKernel k`, by the values on the closed disc.
 * `TauCeti.rotatingLineAdjointPairing k α`: the pairing `f ↦ (g ↦ ∫_{|z| < 1} Re (g f))` of
   `C^{0,α}(D)` with the adjoint solutions.
-* `TauCeti.rotatingLineCokernelEquiv`: the cokernel is the dual of the adjoint kernel.
+* `TauCeti.rotatingLineConjWirtingerDerivCokerEquiv`: the cokernel is the dual of the adjoint
+  kernel.
 * `TauCeti.rotatingLineZeroEvalEquiv`: the isomorphism `u ↦ (∂u/∂(conj z), Re u(1))` from `X_0`
   onto `C^{0,α}(D) × ℝ`.
 * `TauCeti.rotatingLinePiZeroEvalEquiv`: the same isomorphism for maps `D → ℂ^ι` with boundary
@@ -246,14 +248,14 @@ theorem finrank_ker_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α �
 real-linear map. -/
 private def ballExtendₗ : HolderSpace α (unitBallOpens ℂ) ℂ →ₗ[ℝ] ℂ → ℂ :=
   Function.ExtendByZero.linearMap ℝ ℂ Subtype.val ∘ₗ
-    { toFun f := f, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+    { toFun f := f
+      map_add' f g := funext (HolderSpace.add_apply f g)
+      map_smul' c f := funext (HolderSpace.smul_apply c f) }
 
 private theorem ballExtendₗ_apply (f : HolderSpace α (unitBallOpens ℂ) ℂ) {z : ℂ}
     (hz : z ∈ ball (0 : ℂ) 1) :
     ballExtendₗ f z = f ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩ := by
-  rw [ballExtendₗ, LinearMap.comp_apply, Function.ExtendByZero.linearMap_apply,
-    Function.extend_val_apply (mem_unitBallOpens_iff_mem_ball.2 hz), LinearMap.coe_mk,
-    AddHom.coe_mk]
+  simp [ballExtendₗ, Function.extend_val_apply (mem_unitBallOpens_iff_mem_ball.2 hz)]
 
 /-- An element of `C^{0,α}(D)`, extended by zero to `ℂ`, is integrable on the open disc. -/
 private theorem integrableOn_ballExtendₗ (f : HolderSpace α (unitBallOpens ℂ) ℂ) :
@@ -275,7 +277,7 @@ pairing `TauCeti.unitDiscAdjointPairingOf` for the values of `f` on the open dis
 `0 < α < 1` its kernel is the image of the Cauchy–Riemann operator on `X_k`
 (`TauCeti.range_rotatingLineConjWirtingerDerivL`) and it is onto
 (`TauCeti.rotatingLineAdjointPairing_surjective`), so it identifies the cokernel with the dual of
-the adjoint kernel (`TauCeti.rotatingLineCokernelEquiv`). -/
+the adjoint kernel (`TauCeti.rotatingLineConjWirtingerDerivCokerEquiv`). -/
 def rotatingLineAdjointPairing :
     HolderSpace α (unitBallOpens ℂ) ℂ →ₗ[ℝ] Dual ℝ (unitDiscAdjointKernel k) :=
   unitDiscAdjointPairingOf k ballExtendₗ integrableOn_ballExtendₗ
@@ -371,7 +373,7 @@ variable (k α) in
 /-- **The cokernel as the dual of the adjoint kernel.** For `0 < α < 1`, the pairing identifies
 `C^{0,α}(D)` modulo the image of the Cauchy–Riemann operator on `X_k` with the dual of the adjoint
 kernel `TauCeti.unitDiscAdjointKernel k`. -/
-def rotatingLineCokernelEquiv (hα0 : 0 < α) (hα1 : α < 1) :
+def rotatingLineConjWirtingerDerivCokerEquiv (hα0 : 0 < α) (hα1 : α < 1) :
     (HolderSpace α (unitBallOpens ℂ) ℂ ⧸ (rotatingLineConjWirtingerDerivL k α).range) ≃ₗ[ℝ]
       Dual ℝ (unitDiscAdjointKernel k) :=
   (Submodule.quotEquivOfEq _ _ (range_rotatingLineConjWirtingerDerivL hα0 hα1)).trans
@@ -380,12 +382,12 @@ def rotatingLineCokernelEquiv (hα0 : 0 < α) (hα1 : α < 1) :
 
 /-- The class of `f` in the cokernel corresponds to its pairing with the adjoint solutions. -/
 @[simp]
-theorem rotatingLineCokernelEquiv_mk (hα0 : 0 < α) (hα1 : α < 1)
+theorem rotatingLineConjWirtingerDerivCokerEquiv_mk (hα0 : 0 < α) (hα1 : α < 1)
     (f : HolderSpace α (unitBallOpens ℂ) ℂ) :
-    rotatingLineCokernelEquiv k α hα0 hα1 (Submodule.Quotient.mk f) =
+    rotatingLineConjWirtingerDerivCokerEquiv k α hα0 hα1 (Submodule.Quotient.mk f) =
       rotatingLineAdjointPairing k α f := by
-  rw [rotatingLineCokernelEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [rotatingLineConjWirtingerDerivCokerEquiv, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- **The dimension of the cokernel.** For `0 < α < 1`, the cokernel of the Cauchy–Riemann
 operator on `X_k` has real dimension `-1 - k` for `k ≤ -1` and `0` for `k ≥ -1`, the dimension of
@@ -393,8 +395,8 @@ the adjoint kernel. -/
 theorem finrank_quotient_range_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
     finrank ℝ (HolderSpace α (unitBallOpens ℂ) ℂ ⧸ (rotatingLineConjWirtingerDerivL k α).range) =
       (-k - 1).toNat := by
-  rw [(rotatingLineCokernelEquiv k α hα0 hα1).finrank_eq, Subspace.dual_finrank_eq,
-    finrank_unitDiscAdjointKernel]
+  rw [(rotatingLineConjWirtingerDerivCokerEquiv k α hα0 hα1).finrank_eq,
+    Subspace.dual_finrank_eq, finrank_unitDiscAdjointKernel]
 
 /-! ### Fredholm property and index -/
 
@@ -404,7 +406,7 @@ operator. -/
 theorem isFredholm_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
     (rotatingLineConjWirtingerDerivL k α).IsFredholm :=
   .of_finite_ker_coker _ (finiteDimensional_ker_rotatingLineConjWirtingerDerivL hα0 hα1.le)
-    (rotatingLineCokernelEquiv k α hα0 hα1).symm.finiteDimensional
+    (rotatingLineConjWirtingerDerivCokerEquiv k α hα0 hα1).symm.finiteDimensional
 
 /-- **The Riemann–Roch formula on the disc in rank one.** For every integer `k` and `0 < α < 1`,
 the Fredholm index of `∂/∂(conj z) : X_k → C^{0,α}(D)` is `k + 1 = χ(D) + μ`, for the Maslov
