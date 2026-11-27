@@ -270,6 +270,7 @@ theorem singularChainsRepMap_id :
 variable {k G} in
 /-- The equivariant relative chain map of a composite of maps of pairs is the composite of the
 equivariant relative chain maps. -/
+@[reassoc]
 theorem singularChainsRepMap_comp {P'' : TopPair.{u}} [MulAction G P''.fst] [MulAction G P''.snd]
     [ContinuousConstSMul G P''.fst] [ContinuousConstSMul G P''.snd]
     (hP'' : ∀ (g : G) x, P''.map (g • x) = g • P''.map x) (f' : P' ⟶ P'')
