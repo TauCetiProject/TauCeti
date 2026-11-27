@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ContDiff.FlatPathConcat
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Signed
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.RotatingField
 import TauCeti.Algebra.AddCircle
@@ -95,25 +96,6 @@ public section
 
 open Filter Module Set
 open scoped ContDiff Manifold Real
-
-/-- **Concatenating two flat paths of rotations is smooth.** Let `ρ` be smooth, `0` for `t ≤ 1/3`
-and `1` for `t ≥ 2/3`. The concatenation of the paths `r₀ + c ρ` and `r₀ + c + c ρ`, run at double
-speed on `[0, 1/2]` and `[1/2, 1]`, is smooth: near `t = 1/2` both pieces equal `r₀ + c`. -/
-theorem ContDiff.ite_add_mul_comp_two_mul {ρ : ℝ → ℝ} (hρ : ContDiff ℝ ∞ ρ)
-    (h0 : ∀ t ≤ 1 / 3, ρ t = 0) (h1 : ∀ t, 2 / 3 ≤ t → ρ t = 1) (r₀ c : ℝ) :
-    ContDiff ℝ ∞ fun t : ℝ ↦
-      if t ≤ 1 / 2 then r₀ + c * ρ (2 * t) else r₀ + c + c * ρ (2 * t - 1) := by
-  -- The concatenation is `r₀ + c (ρ (2 t) + ρ (2 t - 1))`: one of the two terms is constant on
-  -- each half.
-  have h : (fun t : ℝ ↦ if t ≤ 1 / 2 then r₀ + c * ρ (2 * t) else r₀ + c + c * ρ (2 * t - 1)) =
-      fun t ↦ r₀ + c * (ρ (2 * t) + ρ (2 * t - 1)) := by
-    funext t
-    split_ifs with ht
-    · rw [h0 (2 * t - 1) (by linarith), add_zero]
-    · rw [h1 (2 * t) (by linarith)]
-      ring
-  rw [h]
-  fun_prop
 
 namespace TauCeti
 
@@ -307,15 +289,10 @@ private theorem sign_circleCosTwoMinCrit_eq {r₁ : ℝ}
     fundamentalSign_of_morseIndex_ne (by
       rw [manifoldMorseIndex_circleCosTwoMinCrit hδ, finrank_self]; exact zero_ne_one), hs]
 
-include h0 in
-/-- The path `r₀ + c ρ` is `r₀` for `t ≤ 1/3`. -/
-private theorem add_mul_eq_left (c : ℝ) : ∀ t ≤ 1 / 3, r₀ + c * ρ t = r₀ := fun t ht ↦ by
-  rw [h0 t ht, mul_zero, add_zero]
-
-include h1 in
-/-- The path `r₀ + c ρ` is `r₀ + c` for `t ≥ 2/3`. -/
-private theorem add_mul_eq_right (c : ℝ) : ∀ t ≥ 2 / 3, r₀ + c * ρ t = r₀ + c := fun t ht ↦ by
-  rw [h1 t ht, mul_one]
+/-- An orientation of the circle, to state the signs at minima, which do not depend on it. -/
+private noncomputable def addCircleOrientation :
+    Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)) :=
+  (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
 
 include hρ h0 h1
 
@@ -339,8 +316,8 @@ private theorem eventually_signedContinuationMap_single_add_pi
   have hc : r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π = 0 := by push_cast; ring
   exact hX.eventually_signedContinuationMap_single_of_sign_eq 𝔬₀ hδ oM 𝔬₁
     (contDiff_const.add (contDiff_const.mul hρ) : ContDiff ℝ ∞ fun t ↦ r₀ + π * ρ t)
-    (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (add_mul_eq_left h0 π)
-    (add_mul_eq_right h1 π) 1 (by rw [hc, abs_zero]; positivity)
+    (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (add_mul_eq_self_of_le h0 r₀ π)
+    (add_mul_eq_add_of_ge h1 r₀ π) 1 (by rw [hc, abs_zero]; positivity)
     (by rw [hc, AddCircle.coe_zero, add_zero, hpq]) hs R
 
 /-- **The half-turn sends each maximum to the maximum at the same angle.** For the path
@@ -383,13 +360,10 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi
           (continuationTransition C (contMDiff_circleRotatingContinuationField hX.contMDiff
             (contDiff_const.add (contDiff_const.mul hρ) : ContDiff ℝ ∞ fun t ↦ r₀ + π * ρ t) C) a b)
           (isMorse_circleCosTwo hδ.ne' (r₀ + π)) R (Finsupp.single (circleCosTwoMinCrit δ r₀ j) 1) =
-        Finsupp.single (circleCosTwoMinCrit δ (r₀ + π) (j + 1)) 1 := by
-  -- The signs at minima do not involve an orientation of the circle; any one will do.
-  have oM : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)) :=
-    (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
-  exact hX.eventually_signedContinuationMap_single_add_pi 𝔬₀ hρ h0 h1 hδ oM 𝔬₁
+        Finsupp.single (circleCosTwoMinCrit δ (r₀ + π) (j + 1)) 1 :=
+  hX.eventually_signedContinuationMap_single_add_pi 𝔬₀ hρ h0 h1 hδ addCircleOrientation 𝔬₁
     (by simp [coe_circleCosTwoMinCrit, circleCosTwoMin_add_pi, add_assoc])
-    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ oM 𝔬₁ hs) R
+    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ addCircleOrientation 𝔬₁ hs) R
 
 /-- A third-turn `r₀ + (π / 3) ρ` has residual rotation `π / 3`: it carries each critical point to
 the critical point tracked from it along the path. -/
@@ -413,8 +387,8 @@ private theorem eventually_signedContinuationMap_single_add_pi_div_three
   have hc : r₀ + π / 3 - r₀ - ((0 : ℤ) : ℝ) * π = π / 3 := by push_cast; ring
   exact hX.eventually_signedContinuationMap_single_of_sign_eq 𝔬₀ hδ oM 𝔬₁
     (contDiff_const.add (contDiff_const.mul hρ) : ContDiff ℝ ∞ fun t ↦ r₀ + π / 3 * ρ t)
-    (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (add_mul_eq_left h0 (π / 3))
-    (add_mul_eq_right h1 (π / 3)) 0
+    (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (add_mul_eq_self_of_le h0 r₀ (π / 3))
+    (add_mul_eq_add_of_ge h1 r₀ (π / 3)) 0
     (by rw [hc, abs_of_pos (by positivity)]; linarith [Real.pi_pos]) (by rw [hc, hpq]) hs R
 
 /-- **A third of a turn agrees with the tracked maxima.** For the path `r = r₀ + (π / 3) ρ`, with
@@ -460,13 +434,10 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi_div_t
             C) a b)
           (isMorse_circleCosTwo hδ.ne' (r₀ + π / 3)) R
           (Finsupp.single (circleCosTwoMinCrit δ r₀ j) 1) =
-        Finsupp.single (circleCosTwoMinCrit δ (r₀ + π / 3) j) 1 := by
-  -- The signs at minima do not involve an orientation of the circle; any one will do.
-  have oM : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)) :=
-    (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
-  exact hX.eventually_signedContinuationMap_single_add_pi_div_three 𝔬₀ hρ h0 h1 hδ oM 𝔬₁
+        Finsupp.single (circleCosTwoMinCrit δ (r₀ + π / 3) j) 1 :=
+  hX.eventually_signedContinuationMap_single_add_pi_div_three 𝔬₀ hρ h0 h1 hδ addCircleOrientation 𝔬₁
     (by rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMinCrit, circleCosTwoMin_add_coe])
-    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ oM 𝔬₁ hs) R
+    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ addCircleOrientation 𝔬₁ hs) R
 
 /-- The concatenation of the third-turns `r₀ + (π / 3) ρ` and `r₀ + π / 3 + (π / 3) ρ`, run at
 double speed, is `r₀` for `t ≤ 1/6` and `r₀ + 2 π / 3` for `t ≥ 5/6`; its residual rotation is
@@ -491,14 +462,10 @@ private theorem eventually_signedContinuationMap_single_add_two_mul_pi_div_three
   have hc : r₀ + 2 * π / 3 - r₀ - ((1 : ℤ) : ℝ) * π = 2 * π / 3 - π := by push_cast; ring
   refine hX.eventually_signedContinuationMap_single_of_sign_eq 𝔬₀ hδ oM 𝔬₁
     (hρ.ite_add_mul_comp_two_mul h0 h1 r₀ (π / 3)) (t₀ := 1 / 6) (t₁ := 5 / 6)
-    (by norm_num) (by norm_num) (fun t ht ↦ ?_) (fun t ht ↦ ?_) 1
+    (by norm_num) (by norm_num) (ite_add_mul_comp_two_mul_eq_self_of_le h0 r₀ (π / 3))
+    (fun t ht ↦ (ite_add_mul_comp_two_mul_eq_add_of_ge h1 r₀ (π / 3) t ht).trans (by ring)) 1
     (by rw [hc]; exact abs_lt.2 ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩)
     (by rw [hc, hpq]) hs R
-  · simp only [show t ≤ 1 / 2 by linarith, ↓reduceIte, h0 _ (by linarith : 2 * t ≤ 1 / 3),
-      mul_zero, add_zero]
-  · simp only [show ¬t ≤ 1 / 2 by linarith [ht.le], ↓reduceIte,
-      h1 _ (by linarith [ht.le] : 2 / 3 ≤ 2 * t - 1)]
-    ring
 
 /-- **The concatenation of two third-turns exchanges the tracked maxima.** For the concatenation of
 the third-turns `Γ₁ = r₀ + (π / 3) ρ` and `Γ₂ = r₀ + π / 3 + (π / 3) ρ`, run at double speed on
@@ -525,9 +492,8 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMaxCrit_add_two_mul_
           (Finsupp.single (circleCosTwoMaxCrit δ r₀ j) 1) =
         Finsupp.single (circleCosTwoMaxCrit δ (r₀ + 2 * π / 3) (j + 1)) 1 :=
   hX.eventually_signedContinuationMap_single_add_two_mul_pi_div_three 𝔬₀ hρ h0 h1 hδ oM 𝔬₁ (by
-    rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMaxCrit, circleCosTwoMax_add_coe,
-      ← circleCosTwoMax_add_pi, circleCosTwoMax_def, circleCosTwoMax_def]
-    exact AddCircle.coe_eq_coe_iff_exists_zsmul.2 ⟨1, by rw [one_zsmul]; ring⟩)
+    rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMaxCrit, circleCosTwoMax_add_coe, ← add_sub_assoc,
+      circleCosTwoMax_sub_pi])
     (hX.sign_circleCosTwoMaxCrit_eq 𝔬₀ hδ oM 𝔬₁ hs) R
 
 /-- **The concatenation of two third-turns exchanges the tracked minima.** For the concatenation of
@@ -549,15 +515,12 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_two_mul_
             (hρ.ite_add_mul_comp_two_mul h0 h1 r₀ (π / 3)) C) a b)
           (isMorse_circleCosTwo hδ.ne' (r₀ + 2 * π / 3)) R
           (Finsupp.single (circleCosTwoMinCrit δ r₀ j) 1) =
-        Finsupp.single (circleCosTwoMinCrit δ (r₀ + 2 * π / 3) (j + 1)) 1 := by
-  -- The signs at minima do not involve an orientation of the circle; any one will do.
-  have oM : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)) :=
-    (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
-  exact hX.eventually_signedContinuationMap_single_add_two_mul_pi_div_three 𝔬₀ hρ h0 h1 hδ oM 𝔬₁ (by
-    rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMinCrit, circleCosTwoMin_add_coe,
-      ← circleCosTwoMin_add_pi, circleCosTwoMin_def, circleCosTwoMin_def]
-    exact AddCircle.coe_eq_coe_iff_exists_zsmul.2 ⟨1, by rw [one_zsmul]; ring⟩)
-    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ oM 𝔬₁ hs) R
+        Finsupp.single (circleCosTwoMinCrit δ (r₀ + 2 * π / 3) (j + 1)) 1 :=
+  hX.eventually_signedContinuationMap_single_add_two_mul_pi_div_three 𝔬₀ hρ h0 h1 hδ
+    addCircleOrientation 𝔬₁ (by
+    rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMinCrit, circleCosTwoMin_add_coe, ← add_sub_assoc,
+      circleCosTwoMin_sub_pi])
+    (hX.sign_circleCosTwoMinCrit_eq 𝔬₀ hδ addCircleOrientation 𝔬₁ hs) R
 
 end Examples
 

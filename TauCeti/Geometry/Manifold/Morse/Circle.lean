@@ -44,7 +44,8 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
 * `TauCeti.circleCosTwoMax_add_coe`, `TauCeti.circleCosTwoMin_add_coe`,
   `TauCeti.circleCosTwoMax_sub_coe`: rotating the function moves the labelled points with it.
 * `TauCeti.circleCosTwo_add_pi`: rotating the function by `π` does not change it;
-  `TauCeti.circleCosTwoMax_add_pi`, `TauCeti.circleCosTwoMin_add_pi`: it exchanges the labels.
+  `TauCeti.circleCosTwoMax_add_pi`, `TauCeti.circleCosTwoMin_add_pi`: it exchanges the labels, and
+  so does rotating it by `-π` (`TauCeti.circleCosTwoMax_sub_pi`, `TauCeti.circleCosTwoMin_sub_pi`).
 * `TauCeti.circleCosTwoMaxCrit`, `TauCeti.circleCosTwoMinCrit`: the same points as elements of
   the set of critical points, the basis elements of the Morse complex;
   `TauCeti.circleCosTwoMaxCrit_ne_circleCosTwoMinCrit`: a maximum is never a minimum among them.
@@ -256,6 +257,22 @@ theorem circleCosTwoMin_add_pi (r : ℝ) (j : Fin 2) :
     circleCosTwoMin (r + π) j = circleCosTwoMin r (j + 1) := by
   rw [circleCosTwoMin_def, circleCosTwoMin_def, add_right_comm r π,
     ← circleCosTwoMax_def, ← circleCosTwoMax_def, circleCosTwoMax_add_pi]
+
+/-- Rotating the function by `-π` also exchanges the labels of its maxima: the maximum
+`r - π + j π` is `r + (j + 1) π`. -/
+@[simp]
+theorem circleCosTwoMax_sub_pi (r : ℝ) (j : Fin 2) :
+    circleCosTwoMax (r - π) j = circleCosTwoMax r (j + 1) := by
+  have h := circleCosTwoMax_add_pi (r - π) (j + 1)
+  rwa [sub_add_cancel, add_assoc, show (1 + 1 : Fin 2) = 0 from rfl, add_zero, eq_comm] at h
+
+/-- Rotating the function by `-π` also exchanges the labels of its minima: the minimum
+`r - π + π / 2 + j π` is `r + π / 2 + (j + 1) π`. -/
+@[simp]
+theorem circleCosTwoMin_sub_pi (r : ℝ) (j : Fin 2) :
+    circleCosTwoMin (r - π) j = circleCosTwoMin r (j + 1) := by
+  have h := circleCosTwoMin_add_pi (r - π) (j + 1)
+  rwa [sub_add_cancel, add_assoc, show (1 + 1 : Fin 2) = 0 from rfl, add_zero, eq_comm] at h
 
 /-! ### The function in charts -/
 

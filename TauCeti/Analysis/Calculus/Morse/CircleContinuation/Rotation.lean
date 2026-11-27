@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.CircleContinuation.Basin
 public import TauCeti.Geometry.Manifold.Morse.Circle
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.Calculus.ContDiff.FlatPathConcat
 import TauCeti.Topology.Circle.AddCircle
 
 /-!
@@ -332,13 +333,13 @@ variable {ρ : ℝ → ℝ}
 
 /-- A rotation `r₀ + c ρ` with `ρ = 0` for `t ≤ 1/3` is `r₀` on `(0, 1/6]`. -/
 private theorem rotation_eq_left (h0 : ∀ t ≤ 1 / 3, ρ t = 0) (c : ℝ) :
-    ∀ t ∈ Ioc (0 : ℝ) (1 / 6), r₀ + c * ρ t = r₀ := fun t ht ↦ by
-  rw [h0 t (by linarith [ht.2]), mul_zero, add_zero]
+    ∀ t ∈ Ioc (0 : ℝ) (1 / 6), r₀ + c * ρ t = r₀ := fun t ht ↦
+  add_mul_eq_self_of_le h0 r₀ c t (by linarith [ht.2])
 
 /-- A rotation `r₀ + c ρ` with `ρ = 1` for `t ≥ 2/3` is `r₀ + c` on `[5/6, 1)`. -/
 private theorem rotation_eq_right (h1 : ∀ t, 2 / 3 ≤ t → ρ t = 1) (c : ℝ) :
-    ∀ t ∈ Ico (5 / 6 : ℝ) 1, r₀ + c * ρ t = r₀ + c := fun t ht ↦ by
-  rw [h1 t (by linarith [ht.1]), mul_one]
+    ∀ t ∈ Ico (5 / 6 : ℝ) 1, r₀ + c * ρ t = r₀ + c := fun t ht ↦
+  add_mul_eq_add_of_ge h1 r₀ c t (by linarith [ht.1])
 
 /-- **A sufficient smallness condition.** If `δ < π / 100`, then
 `2 δ ∫_{1/6}^{5/6} (t (1 - t²))⁻¹ dt < π / 12`. So the smallness hypothesis of the examples below
@@ -457,13 +458,9 @@ private theorem concat_rotation (h0 : ∀ t ≤ 1 / 3, ρ t = 0) (h1 : ∀ t, 2 
       (if t ≤ 1 / 2 then r₀ + π / 3 * ρ (2 * t) else r₀ + π / 3 + π / 3 * ρ (2 * t - 1)) = r₀) ∧
     ∀ t ∈ Ico (5 / 6 : ℝ) 1,
       (if t ≤ 1 / 2 then r₀ + π / 3 * ρ (2 * t) else r₀ + π / 3 + π / 3 * ρ (2 * t - 1)) =
-        r₀ + 2 * π / 3 := by
-  refine ⟨fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-  · simp only [show t ≤ 1 / 2 by linarith [ht.2], ↓reduceIte,
-      h0 _ (by linarith [ht.2] : 2 * t ≤ 1 / 3), mul_zero, add_zero]
-  · simp only [show ¬t ≤ 1 / 2 by linarith [ht.1], ↓reduceIte,
-      h1 _ (by linarith [ht.1] : 2 / 3 ≤ 2 * t - 1)]
-    ring
+        r₀ + 2 * π / 3 :=
+  ⟨fun t ht ↦ ite_add_mul_comp_two_mul_eq_self_of_le h0 r₀ (π / 3) t ht.2,
+    fun t ht ↦ (ite_add_mul_comp_two_mul_eq_add_of_ge h1 r₀ (π / 3) t ht.1).trans (by ring)⟩
 
 /-- **The concatenation of two third-turns is the exchange, on minima.** Under the hypotheses on `ρ`
 and `δ` of `TauCeti.tendsto_coe_circleCosTwoMin_add_pi_iff`, for the concatenation of

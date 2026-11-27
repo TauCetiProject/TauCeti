@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Basic
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.Calculus.ContDiff.FlatPathConcat
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
@@ -393,8 +394,8 @@ private theorem morseContinuationMap_circleCylinderField_add_mul_single {c : ℝ
   morseContinuationMap_circleCylinderField_single (r := fun t ↦ r₀ + c * ρ t) (a := 1 / 6)
     (b := 5 / 6) (n := n) hδ (by norm_num) (by norm_num) (by norm_num)
     (continuous_const.add (continuous_const.mul hρ)).continuousOn
-    (fun t ht ↦ by rw [h0 t (by linarith [ht.2]), mul_zero, add_zero])
-    (fun t ht ↦ by rw [h1 t (by linarith [ht.1]), mul_one])
+    (fun t ht ↦ add_mul_eq_self_of_le h0 r₀ c t (by linarith [ht.2]))
+    (fun t ht ↦ add_mul_eq_add_of_ge h1 r₀ c t (by linarith [ht.1]))
     (by rw [add_sub_cancel_left]; linarith [pi_pos]) (by rw [add_sub_cancel_left]; exact hpq)
 
 /-- The coefficient of the half-turn `r₀ + π ρ`, whose residual rotation is `0`: it carries each
@@ -490,15 +491,12 @@ private theorem morseContinuationMap_circleCylinderField_add_two_mul_pi_div_thre
     intro t ht
     rw [ht, h1 _ (by norm_num), h0 _ (by norm_num)]
     ring
-  refine morseContinuationMap_circleCylinderField_single (a := 1 / 6) (b := 5 / 6) (n := 1) hδ
-    (by norm_num) (by norm_num) (by norm_num) hcont.continuousOn (fun t ht ↦ ?_) (fun t ht ↦ ?_)
+  exact morseContinuationMap_circleCylinderField_single (a := 1 / 6) (b := 5 / 6) (n := 1) hδ
+    (by norm_num) (by norm_num) (by norm_num) hcont.continuousOn
+    (fun t ht ↦ ite_add_mul_comp_two_mul_eq_self_of_le h0 r₀ (π / 3) t ht.2)
+    (fun t ht ↦ (ite_add_mul_comp_two_mul_eq_add_of_ge h1 r₀ (π / 3) t ht.1).trans (by ring))
     (by rw [add_sub_cancel_left, Int.cast_one, one_mul]; linarith [pi_pos])
     (by rwa [add_sub_cancel_left, Int.cast_one, one_mul])
-  · simp only [show t ≤ 1 / 2 by linarith [ht.2], ↓reduceIte,
-      h0 _ (by linarith [ht.2] : 2 * t ≤ 1 / 3), mul_zero, add_zero]
-  · simp only [show ¬t ≤ 1 / 2 by linarith [ht.1], ↓reduceIte,
-      h1 _ (by linarith [ht.1] : 2 / 3 ≤ 2 * t - 1)]
-    ring
 
 /-- **The concatenation of two third-turns exchanges the tracked maxima.** For the concatenation of
 the third-turns `Γ₁ = r₀ + (π / 3) ρ` and `Γ₂ = r₀ + π / 3 + (π / 3) ρ`, run at double speed on
@@ -514,9 +512,8 @@ theorem morseContinuationMap_single_circleCosTwoMaxCrit_add_two_mul_pi_div_three
       (Finsupp.single (circleCosTwoMaxCrit δ r₀ j) 1) =
       Finsupp.single (circleCosTwoMaxCrit δ (r₀ + 2 * π / 3) (j + 1)) 1 :=
   morseContinuationMap_circleCylinderField_add_two_mul_pi_div_three_single hρ h0 h1 hδ hT (by
-    rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMaxCrit, circleCosTwoMax_add_coe,
-      ← circleCosTwoMax_add_pi, circleCosTwoMax_def, circleCosTwoMax_def]
-    exact coe_eq_coe_iff_exists_zsmul.2 ⟨1, by rw [one_zsmul]; ring⟩)
+    rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMaxCrit, circleCosTwoMax_add_coe, ← add_sub_assoc,
+      circleCosTwoMax_sub_pi])
 
 /-- **The concatenation of two third-turns exchanges the tracked minima.** For the concatenation of
 the third-turns `Γ₁ = r₀ + (π / 3) ρ` and `Γ₂ = r₀ + π / 3 + (π / 3) ρ`, run at double speed on
@@ -529,9 +526,8 @@ theorem morseContinuationMap_single_circleCosTwoMinCrit_add_two_mul_pi_div_three
       (Finsupp.single (circleCosTwoMinCrit δ r₀ j) 1) =
       Finsupp.single (circleCosTwoMinCrit δ (r₀ + 2 * π / 3) (j + 1)) 1 :=
   morseContinuationMap_circleCylinderField_add_two_mul_pi_div_three_single hρ h0 h1 hδ hT (by
-    rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMinCrit, circleCosTwoMin_add_coe,
-      ← circleCosTwoMin_add_pi, circleCosTwoMin_def, circleCosTwoMin_def]
-    exact coe_eq_coe_iff_exists_zsmul.2 ⟨1, by rw [one_zsmul]; ring⟩)
+    rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMinCrit, circleCosTwoMin_add_coe, ← add_sub_assoc,
+      circleCosTwoMin_sub_pi])
 
 end Examples
 
