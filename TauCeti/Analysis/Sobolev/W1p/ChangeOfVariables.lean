@@ -32,7 +32,8 @@ derivative is bounded, `‖DΦ‖ ≤ L` on `U`, and that its Jacobian is bounde
 `∇(u ∘ Φ)(x) = DΦ(x)* (∇u)(Φ x)` almost everywhere on `U`,
 
 where `DΦ(x)*` is the adjoint of the derivative. It is a bounded linear operator
-`TauCeti.W1p.compL`, of norm at most `max 1 L * c ^ (-1/p)`.
+`TauCeti.W1p.compL`, of norm at most `max 1 L * c ^ (-1/p)`, and it commutes with restriction to
+smaller open sets (`TauCeti.W1p.restrictL_compL`).
 
 The Jacobian bound makes precomposition bounded on `Lᵖ`
 (`MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`,
@@ -432,6 +433,27 @@ theorem W1p.compL_compL_of_leftInvOn {Ψ : E → E} {L' c' : ℝ} (hΨ : Differe
       (W1p.value_compL_ae Ψ hp hΨ hΨinj hΨmaps hΨL hc' hΨdet u),
     ae_restrict_mem U.isOpen.measurableSet] with x h1 h2 hx
   rw [h1, h2, hΨΦ hx]
+
+/-- **Restriction commutes with a change of variables.** If `Φ` maps `U` into `V` and the smaller
+open sets `U₁ ⊆ U` into `V₁ ⊆ V`, restricting `u ∘ Φ` to `U₁` is composing the restriction of `u` to
+`V₁` with `Φ`. -/
+theorem W1p.restrictL_compL {U₁ V₁ : Opens E} (hU : U₁ ≤ U) (hV : V₁ ≤ V)
+    (hmaps₁ : MapsTo Φ U₁ V₁) (u : W1p mu V p) :
+    W1p.restrictL hU (W1p.compL Φ hp hΦ hinj hmaps hL hc hdet u) =
+      W1p.compL Φ hp (hΦ.mono hU) (hinj.mono hU) hmaps₁ (fun x hx => hL x (hU hx)) hc
+        (fun x hx => hdet x (hU hx)) (W1p.restrictL hV u) := by
+  refine W1p.ext_value (Lp.ext ?_)
+  filter_upwards [W1p.value_restrictL_ae hU (W1p.compL Φ hp hΦ hinj hmaps hL hc hdet u),
+    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU)
+      (W1p.value_compL_ae Φ hp hΦ hinj hmaps hL hc hdet u),
+    W1p.value_compL_ae Φ hp _ _ hmaps₁ _ hc _ (W1p.restrictL hV u),
+    ae_comp_of_map_absolutelyContinuous
+      ((hΦ.mono hU).continuousOn.aemeasurable U₁.isOpen.measurableSet)
+      (Measure.absolutelyContinuous_of_le_smul
+        (map_restrict_le_smul_restrict_of_differentiableOn mu U₁.isOpen (hΦ.mono hU)
+          (hinj.mono hU) hmaps₁ hc fun x hx => hdet x (hU hx)))
+      (W1p.value_restrictL_ae hV u)] with x h1 h2 h3 h4
+  rw [h1, h2, h3, h4]
 
 end ChangeOfVariables
 

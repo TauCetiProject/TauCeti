@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # The `W^{1,p}` estimate up to a differentiable graph
@@ -75,9 +74,10 @@ preserves volume and `DΦ`, `DΨ` are bounded by `1 + K`, the norms of `∇u` an
 `G'`, agree up to factors `1 + K`.
 
 For the local estimate, `u` is first extended by zero across the graph to `w ∈ H¹(B(x₀, R))`
-(`TauCeti.PDE.exists_w1p_ball_forall_energyFormH1_eq`). The shear maps the ball
-`B(y₀, R / (1 + K))` about `y₀ = Ψ x₀` into `B(x₀, R)`, and `w ∘ Φ` there vanishes off `H` and
-solves the transformed equation in the half-ball, so the half-ball estimate
+(`TauCeti.PDE.exists_w1p_ball_forall_energyFormH1_eq`, through the localization step
+`TauCeti.PDE.eLpNorm_gradient_inter_ball_le_of_forall_w1p_ball` shared with the flat case). The
+shear maps the ball `B(y₀, R / (1 + K))` about `y₀ = Ψ x₀` into `B(x₀, R)`, and `w ∘ Φ` there
+vanishes off `H` and solves the transformed equation in the half-ball, so the half-ball estimate
 `TauCeti.PDE.exists_eLpNorm_gradient_ball_inter_le` applies to it. The inverse shear maps
 `B(x₀, θR) ∩ Ω` back into the smaller half-ball on which that estimate holds.
 
@@ -458,40 +458,32 @@ open scoped Distributions Gradient
 
 variable {γ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {ν : EuclideanSpace ℝ (Fin (n + 1))} {K : ℝ≥0}
 
-/-- A differentiable function with `‖Dγ‖ ≤ K` is `K`-Lipschitz, so the shears by `γ` and `-γ`
-are `(1 + K)`-Lipschitz. -/
-private theorem lipschitzWith_shearAlong_of_norm_fderiv_le (hν : ‖ν‖ = 1)
-    (hγ : Differentiable ℝ γ) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) :
-    LipschitzWith (1 + K) (shearAlong γ ν) ∧ LipschitzWith (1 + K) (shearAlong (-γ) ν) := by
-  have hγL : LipschitzWith K γ := lipschitzWith_of_nnNorm_fderiv_le hγ fun x => by
-    rw [← NNReal.coe_le_coe, coe_nnNorm]
-    exact hK x
-  exact ⟨lipschitzWith_shearAlong hν.le hγL, lipschitzWith_shearAlong hν.le hγL.neg⟩
+/-- Precomposition `w ↦ w ∘ Φ` with the shear `Φ = shearAlong γ ν`, from `H¹(V)` to `H¹(U)` for open
+`U` that `Φ` maps into `V`: the change of variables `TauCeti.W1p.compL` with `‖DΦ‖ ≤ 1 + K` and
+`|det DΦ| = 1`. -/
+private noncomputable def compShearAlongL (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
+    (hmaps : MapsTo (shearAlong γ ν) U V) : W1p volume V 2 →L[ℝ] W1p volume U 2 :=
+  W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top (differentiable_shearAlong hγ).differentiableOn
+    (injective_shearAlong hγν).injOn hmaps
+    (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
+    (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge)
 
-/-- The shear `Φ = shearAlong γ ν` maps the ball `B(Ψ x₀, ρ / (1 + K))` about the image of `x₀`
-under the inverse shear `Ψ = shearAlong (-γ) ν` into `B(x₀, ρ)`. -/
-private theorem mapsTo_shearAlong_ball (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) (x₀ : E) (ρ : ℝ) :
-    MapsTo (shearAlong γ ν) (ball (shearAlong (-γ) ν x₀) (ρ / (1 + K))) (ball x₀ ρ) := by
-  intro y hy
-  have h := (lipschitzWith_shearAlong_of_norm_fderiv_le hν hγ hK).1.dist_le_mul y
-    (shearAlong (-γ) ν x₀)
-  rw [shearAlong_shearAlong_neg hγν] at h
-  rw [mem_ball] at hy ⊢
-  push_cast at h
-  calc dist (shearAlong γ ν y) x₀ ≤ (1 + K) * dist y (shearAlong (-γ) ν x₀) := h
-    _ < (1 + K) * (ρ / (1 + K)) := mul_lt_mul_of_pos_left hy (by positivity)
-    _ = ρ := mul_div_cancel₀ ρ (by positivity)
+/-- The value of `w ∘ Φ`, for the shear `Φ = shearAlong γ ν`. -/
+private theorem value_compShearAlongL_ae (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
+    (hmaps : MapsTo (shearAlong γ ν) U V) (w : W1p volume V 2) :
+    W1p.value (compShearAlongL hν hγ hγν hK hmaps w) =ᵐ[volume.restrict U]
+      fun y => W1p.value w (shearAlong γ ν y) :=
+  W1p.value_compL_ae _ _ _ _ _ _ _ _ w
 
-/-- The inverse shear `Ψ = shearAlong (-γ) ν` maps `B(x₀, ρ)` into `B(Ψ x₀, (1 + K) ρ)`. -/
-private theorem mapsTo_shearAlong_neg_ball (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) (x₀ : E) (ρ : ℝ) :
-    MapsTo (shearAlong (-γ) ν) (ball x₀ ρ) (ball (shearAlong (-γ) ν x₀) ((1 + K) * ρ)) := by
-  intro x hx
-  have h := (lipschitzWith_shearAlong_of_norm_fderiv_le hν hγ hK).2.dist_le_mul x x₀
-  rw [mem_ball] at hx ⊢
-  push_cast at h
-  exact h.trans_lt (mul_lt_mul_of_pos_left hx (by positivity))
+/-- The gradient of `w ∘ Φ`, for the shear `Φ = shearAlong γ ν`: `∇(w ∘ Φ) = DΦ* (∇w ∘ Φ)`. -/
+private theorem gradient_compShearAlongL_ae (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
+    (hmaps : MapsTo (shearAlong γ ν) U V) (w : W1p volume V 2) :
+    W1p.gradient (compShearAlongL hν hγ hγν hK hmaps w) =ᵐ[volume.restrict U]
+      fun y => (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient w (shearAlong γ ν y)) :=
+  W1p.gradient_compL_ae _ _ _ _ _ _ _ _ w
 
 /-- For a unit vector `ν` and `γ` invariant along `ν`, the shear `shearAlong γ ν` maps `y` into the
 region `{γ < ⟪·, ν⟫}` above the graph exactly when `y` lies in the half-space `{0 < ⟪·, ν⟫}`. -/
@@ -501,43 +493,16 @@ private theorem shearAlong_mem_iff (hν : ‖ν‖ = 1) (hγν : ∀ x (t : ℝ)
   rw [hD, hH]
   exact Set.ext_iff.1 (preimage_shearAlong_setOf_lt_inner hν hγν) y
 
-/-- Restricting `w ∘ Φ` to `U₁` is composing the restriction of `w` to `V₁` with `Φ`, for the shear
-`Φ = shearAlong γ ν` mapping `U` into `V` and `U₁` into `V₁`. -/
-private theorem restrictL_compL_shearAlong (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K)
-    {U V U₁ V₁ : Opens E} (hU : U₁ ≤ U) (hV : V₁ ≤ V) (hmaps : MapsTo (shearAlong γ ν) U V)
-    (hmaps₁ : MapsTo (shearAlong γ ν) U₁ V₁) (w : W1p volume V 2) :
-    W1p.restrictL hU (W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top
-      (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hmaps
-      (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-      (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge) w) =
-      W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top
-        (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hmaps₁
-        (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-        (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge) (W1p.restrictL hV w) := by
-  have hq := (measurePreserving_shearAlong volume hγ hγν).quasiMeasurePreserving.restrict hmaps₁
-  refine W1p.ext_value (Lp.ext ?_)
-  filter_upwards [W1p.value_restrictL_ae (mu := volume) (p := 2) hU _,
-    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU)
-      (W1p.value_compL_ae (shearAlong γ ν) ENNReal.ofNat_ne_top
-        (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hmaps
-        (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-        (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge) w),
-    W1p.value_compL_ae (shearAlong γ ν) ENNReal.ofNat_ne_top
-      (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hmaps₁
-      (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-      (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge) (W1p.restrictL hV w),
-    hq.ae_eq_comp (W1p.value_restrictL_ae hV w)] with y h1 h2 h3 h4
-  rw [h1, h2, h3]
-  exact h4.symm
-
-/-- **The equation along the shear, on a ball.** Let `V ⊆ B(x₀, R) ∩ D` be the open set that the
-inverse shear `Ψ = shearAlong (-γ) ν` maps onto `B(Ψ x₀, R / (1 + K)) ∩ H`. If `w` solves
-`-∂ᵢ(aⁱʲ ∂ⱼw) = -div G` in `B(x₀, R) ∩ D`, tested against `H¹₀`, then `w ∘ Φ`,
-`Φ = shearAlong γ ν`, solves the transformed equation in `B(Ψ x₀, R / (1 + K)) ∩ H`. -/
-private theorem energyFormH1_compL_shearAlong_ball_eq (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+/-- **The equation along the shear, on a ball.** Let the shear `Φ = shearAlong γ ν` map
+`B(Ψ x₀, R / (1 + K))` into `B(x₀, R)`, for the inverse shear `Ψ = shearAlong (-γ) ν`. If `w` solves
+`-∂ᵢ(aⁱʲ ∂ⱼw) = -div G` in `B(x₀, R) ∩ D`, tested against `H¹₀`, then `w ∘ Φ` solves the
+transformed equation in `B(Ψ x₀, R / (1 + K)) ∩ H`. -/
+private theorem energyFormH1_compShearAlongL_ball_eq (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {D H : Opens E}
     (hD : ∀ x, x ∈ D ↔ γ x < ⟪x, ν⟫_ℝ) (hH : ∀ y, y ∈ H ↔ 0 < ⟪y, ν⟫_ℝ) {x₀ : E} {R : ℝ}
+    (hB : MapsTo (shearAlong γ ν)
+      ((⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩ : Opens E) : Set E)
+      (⟨ball x₀ R, isOpen_ball⟩ : Opens E))
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {G : E → E}
     (w : W1p volume (⟨ball x₀ R, isOpen_ball⟩ : Opens E) 2)
     (hweq : ∀ v : W1p0 volume ((⟨ball x₀ R, isOpen_ball⟩ : Opens E) ⊓ D) 2,
@@ -548,34 +513,29 @@ private theorem energyFormH1_compL_shearAlong_ball_eq (hν : ‖ν‖ = 1) (hγ 
     (v : W1p0 volume
       ((⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩ : Opens E) ⊓ H) 2) :
     energyFormH1 (pullbackPrincipal (shearAlong γ ν) a) 0 0
-        (W1p.restrictL inf_le_left (W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top
-          (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn
-          (mapsTo_shearAlong_ball hν hγ hγν hK x₀ R)
-          (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-          (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge) w))
+        (W1p.restrictL inf_le_left (compShearAlongL hν hγ hγν hK hB w))
         (v : W1p volume
           ((⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩ : Opens E) ⊓ H) 2) =
       ∫ y in (⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩ : Opens E) ⊓ H,
         ⟪pullbackDrift (shearAlong γ ν) G y, W1p.gradient (v : W1p volume
           ((⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩ : Opens E) ⊓ H) 2) y⟫_ℝ := by
-  have hΨc := (lipschitzWith_shearAlong_of_norm_fderiv_le hν hγ hK).2.continuous
   let B : Opens E := ⟨ball x₀ R, isOpen_ball⟩
   let B₁ : Opens E := ⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩
   -- `V = Φ(B₁ ∩ H)`, the part of `B ∩ D` that `Ψ` maps into `B₁ ∩ H`.
-  let V : Opens E :=
-    ⟨shearAlong (-γ) ν ⁻¹' ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball.preimage hΨc⟩ ⊓ D
-  have hVB : V ≤ B ⊓ D := fun x hx => ⟨show x ∈ ball x₀ R by
-    simpa only [shearAlong_shearAlong_neg hγν] using
-      mapsTo_shearAlong_ball hν hγ hγν hK x₀ R hx.1, hx.2⟩
+  let V : Opens E := ⟨shearAlong (-γ) ν ⁻¹' ball (shearAlong (-γ) ν x₀) (R / (1 + K)),
+    isOpen_ball.preimage (differentiable_shearAlong hγ.neg).continuous⟩ ⊓ D
+  have hVB : V ≤ B ⊓ D := fun x hx => ⟨Opens.mem_mk.2 (by
+    simpa only [shearAlong_shearAlong_neg hγν, Opens.coe_mk] using
+      hB (mem_preimage.1 (Opens.mem_mk.1 hx.1))),
+    hx.2⟩
   have hmaps : MapsTo (shearAlong γ ν) ((B₁ ⊓ H : Opens E) : Set E) V := fun y hy =>
-    ⟨show shearAlong (-γ) ν (shearAlong γ ν y) ∈ ball (shearAlong (-γ) ν x₀) (R / (1 + K)) by
-      rw [shearAlong_neg_shearAlong hγν]
-      exact hy.1,
+    ⟨Opens.mem_mk.2 (mem_preimage.2 (by rw [shearAlong_neg_shearAlong hγν]; exact hy.1)),
       (shearAlong_mem_iff hν hγν hD hH y).2 hy.2⟩
   have hΨmaps : MapsTo (shearAlong (-γ) ν) (V : Set E) (B₁ ⊓ H : Opens E) := fun x hx =>
-    ⟨hx.1, (shearAlong_mem_iff hν hγν hD hH _).1 (by
-      rw [shearAlong_shearAlong_neg hγν]
-      exact hx.2)⟩
+    ⟨Opens.mem_mk.2 (mem_preimage.1 (Opens.mem_mk.1 hx.1)),
+      (shearAlong_mem_iff hν hγν hD hH _).1 (by
+        rw [shearAlong_shearAlong_neg hγν]
+        exact hx.2)⟩
   -- The equation of `w`, restricted to `V`.
   have hweqV (v : W1p0 volume V 2) :
       energyFormH1 a 0 0 (W1p.restrictL (hVB.trans inf_le_left) w) (v : W1p volume V 2) =
@@ -588,8 +548,9 @@ private theorem energyFormH1_compL_shearAlong_ball_eq (hν : ‖ν‖ = 1) (hγ 
       h]
     simp
   -- On `B₁ ∩ H`, the restriction of `w ∘ Φ` is the change of variables of `w` on `V`.
-  have hrestr := restrictL_compL_shearAlong hν hγ hγν hK (inf_le_left : B₁ ⊓ H ≤ B₁)
-    (hVB.trans inf_le_left) (mapsTo_shearAlong_ball hν hγ hγν hK x₀ R) hmaps w
+  have hrestr : W1p.restrictL inf_le_left (compShearAlongL hν hγ hγν hK hB w) =
+      compShearAlongL hν hγ hγν hK hmaps (W1p.restrictL (hVB.trans inf_le_left) w) :=
+    W1p.restrictL_compL _ _ _ _ _ _ _ _ inf_le_left (hVB.trans inf_le_left) hmaps w
   have key := energyFormH1_compL_eq_setIntegral_add_setIntegral_inner (mu := volume)
       (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hmaps
       (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
@@ -605,7 +566,7 @@ private theorem energyFormH1_compL_shearAlong_ball_eq (hν : ‖ν‖ = 1) (hγ 
   exact key
 
 /-- **Flattening a local solution.** Let `y₀ = Ψ x₀` be the image of `x₀` under the inverse shear
-`Ψ = shearAlong (-γ) ν` and let `r = R / (1 + K)`, so that the shear `Φ = shearAlong γ ν` maps
+`Ψ = shearAlong (-γ) ν`, let `r = R / (1 + K)`, and let the shear `Φ = shearAlong γ ν` map
 `B(y₀, r)` into `B(x₀, R)`. If `w ∈ H¹(B(x₀, R))` vanishes off the region `D = {γ < ⟪·, ν⟫}` above
 the graph and solves `-∂ᵢ(aⁱʲ ∂ⱼw) = -div G` in `B(x₀, R) ∩ D`, tested against `H¹₀`, then
 `w ∘ Φ ∈ H¹(B(y₀, r))` vanishes off the half-space `H = {0 < ⟪·, ν⟫}`, solves the transformed
@@ -613,6 +574,9 @@ equation in `B(y₀, r) ∩ H`, and has gradient `DΦ* (∇w ∘ Φ)`. -/
 private theorem exists_shearAlong_ball (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {D H : Opens E}
     (hD : ∀ x, x ∈ D ↔ γ x < ⟪x, ν⟫_ℝ) (hH : ∀ y, y ∈ H ↔ 0 < ⟪y, ν⟫_ℝ) {x₀ : E} {R : ℝ}
+    (hB : MapsTo (shearAlong γ ν)
+      ((⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩ : Opens E) : Set E)
+      (⟨ball x₀ R, isOpen_ball⟩ : Opens E))
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {G : E → E}
     (w : W1p volume (⟨ball x₀ R, isOpen_ball⟩ : Opens E) 2)
     (hw0 : ∀ᵐ x ∂volume.restrict (ball x₀ R), x ∉ D → W1p.value w x = 0)
@@ -636,26 +600,17 @@ private theorem exists_shearAlong_ball (hν : ‖ν‖ = 1) (hγ : Differentiabl
         (fun y => W1p.value w (shearAlong γ ν y)) ∧
       W1p.gradient w₁ =ᵐ[volume.restrict (ball (shearAlong (-γ) ν x₀) (R / (1 + K)))]
         (fun y => (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient w (shearAlong γ ν y))) := by
-  have hB₁ : MapsTo (shearAlong γ ν)
-      ((⟨ball (shearAlong (-γ) ν x₀) (R / (1 + K)), isOpen_ball⟩ : Opens E) : Set E)
-      (⟨ball x₀ R, isOpen_ball⟩ : Opens E) := mapsTo_shearAlong_ball hν hγ hγν hK x₀ R
-  have hq := (measurePreserving_shearAlong volume hγ hγν).quasiMeasurePreserving.restrict hB₁
-  have hv₁ := W1p.value_compL_ae _ ENNReal.ofNat_ne_top
-    (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hB₁
-    (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-    (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge) w
-  refine ⟨_, ?_, energyFormH1_compL_shearAlong_ball_eq hν hγ hγν hK hD hH w hweq, hv₁, ?_⟩
-  · filter_upwards [hv₁, hq.ae hw0] with y h1 h2 hyH
-    rw [h1]
-    exact h2 fun h => hyH ((shearAlong_mem_iff hν hγν hD hH y).1 h)
-  · exact W1p.gradient_compL_ae _ ENNReal.ofNat_ne_top
-      (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hB₁
-      (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-      (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge) w
+  have hq := (measurePreserving_shearAlong volume hγ hγν).quasiMeasurePreserving.restrict hB
+  have hv₁ := value_compShearAlongL_ae hν hγ hγν hK hB w
+  refine ⟨_, ?_, energyFormH1_compShearAlongL_ball_eq hν hγ hγν hK hD hH hB w hweq, hv₁,
+    gradient_compShearAlongL_ae hν hγ hγν hK hB w⟩
+  filter_upwards [hv₁, hq.ae hw0] with y h1 h2 hyH
+  rw [h1]
+  exact h2 fun h => hyH ((shearAlong_mem_iff hν hγν hD hH y).1 h)
 
 /-- **Norms along the shear.** If `g₁ = DΦ* (g ∘ Φ)` almost everywhere on `B(Ψ x₀, r)`, for the
-shear `Φ = shearAlong γ ν` with inverse `Ψ`, then on the part `s ∩ H` of `B(Ψ x₀, r)` that `Φ` maps
-into a measurable `t`, `‖g₁‖_{L^q(s ∩ H)} ≤ (1 + K) ‖g‖_{L^q(t)}`. -/
+shear `Φ = shearAlong γ ν` with inverse `Ψ`, then for a subset `s` of `B(Ψ x₀, r)` that `Φ` maps
+into a measurable `t`, `‖g₁‖_{L^q(s)} ≤ (1 + K) ‖g‖_{L^q(t)}`. -/
 private theorem eLpNorm_le_of_ae_eq_adjoint_shearAlong (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {x₀ : E} {r : ℝ}
     {s t : Set E} (hs : s ⊆ ball (shearAlong (-γ) ν x₀) r) (ht : MeasurableSet t)
@@ -679,8 +634,9 @@ shear `Φ = shearAlong γ ν` with inverse `Ψ`, and `(1 + K) ρ ≤ ρ' ≤ r`,
 `‖g‖_{L^q(B(x₀, ρ) ∩ D)} ≤ (1 + K) ‖g₁‖_{L^q(B(Ψ x₀, ρ') ∩ H)}`. -/
 private theorem eLpNorm_le_of_ae_eq_adjoint_shearAlong_neg (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {D H : Opens E} (hD : ∀ x, x ∈ D ↔ γ x < ⟪x, ν⟫_ℝ)
-    (hH : ∀ y, y ∈ H ↔ 0 < ⟪y, ν⟫_ℝ) {x₀ : E} {ρ ρ' r : ℝ} (hρ : (1 + K) * ρ ≤ ρ') (hρ' : ρ' ≤ r)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) (hγL : LipschitzWith K γ) {D H : Opens E}
+    (hD : ∀ x, x ∈ D ↔ γ x < ⟪x, ν⟫_ℝ) (hH : ∀ y, y ∈ H ↔ 0 < ⟪y, ν⟫_ℝ) {x₀ : E} {ρ ρ' r : ℝ}
+    (hρ : (1 + K) * ρ ≤ ρ') (hρ' : ρ' ≤ r)
     {g g₁ : E → E} (hgm : AEStronglyMeasurable g (volume.restrict (ball x₀ ρ ∩ D)))
     (hg₁ : g₁ =ᵐ[volume.restrict (ball (shearAlong (-γ) ν x₀) r)]
       fun y => (fderiv ℝ (shearAlong γ ν) y).adjoint (g (shearAlong γ ν y))) (q : ℝ≥0∞) :
@@ -689,7 +645,8 @@ private theorem eLpNorm_le_of_ae_eq_adjoint_shearAlong_neg (hν : ‖ν‖ = 1)
         eLpNorm g₁ q (volume.restrict (ball (shearAlong (-γ) ν x₀) ρ' ∩ H)) := by
   have hmpΨ := measurePreserving_shearAlong volume hγ.neg (neg_apply_add_smul_eq hγν)
   have hmaps : MapsTo (shearAlong (-γ) ν) (ball x₀ ρ ∩ D) (ball (shearAlong (-γ) ν x₀) ρ' ∩ H) :=
-    fun x hx => ⟨ball_subset_ball hρ (mapsTo_shearAlong_neg_ball hν hγ hK x₀ ρ hx.1),
+    fun x hx => ⟨ball_subset_ball (by push_cast; exact hρ)
+      ((lipschitzWith_shearAlong hν.le hγL.neg).mapsTo_ball (by positivity) x₀ ρ hx.1),
       (shearAlong_mem_iff hν hγν hD hH _).1 (by rw [shearAlong_shearAlong_neg hγν]; exact hx.2)⟩
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := fun x => g₁ (shearAlong (-γ) ν x)) hgm ?_
     q).trans (mul_le_mul_right (hmpΨ.eLpNorm_comp_restrict_le_of_mapsTo
@@ -700,14 +657,16 @@ private theorem eLpNorm_le_of_ae_eq_adjoint_shearAlong_neg (hν : ‖ν‖ = 1)
     norm_gradient_comp_shearAlong_le hν hγ hγν hK (g := g) (h := g₁) hx
 
 /-- **The flattened problem.** Let `w₁ = w ∘ Φ` on `B(y₀, r)`, `y₀ = Ψ x₀`, `r = R / (1 + K)`, for
-the shear `Φ = shearAlong γ ν` with inverse `Ψ`. If on `B(x₀, R)` the derivative `Dγ` is within `δ`
-of `Dγ(x₀)` and, on `B(x₀, R) ∩ D`, the coefficient `a` is within `δ` of a constant `A` with
-`‖A‖ ≤ M`, then on `B(y₀, r) ∩ H` the transformed coefficient is measurable and within
-`δ ((1 + K)² + 2 M (1 + K))` of the transformed constant, and the value of `w₁`, its gradient and
-the transformed datum `G'` are controlled in `Lᵖ` by those of `w` and `G` on `B(x₀, R) ∩ D`. -/
+the shear `Φ = shearAlong γ ν` with inverse `Ψ`, mapping `B(y₀, r)` into `B(x₀, R)`. If on
+`B(x₀, R)` the derivative `Dγ` is within `δ` of `Dγ(x₀)` and, on `B(x₀, R) ∩ D`, the coefficient
+`a` is within `δ` of a constant `A` with `‖A‖ ≤ M`, then on `B(y₀, r) ∩ H` the transformed
+coefficient is measurable and within `δ ((1 + K)² + 2 M (1 + K))` of the transformed constant, and
+the value of `w₁`, its gradient and the transformed datum `G'` are controlled in `Lᵖ` by those of
+`w` and `G` on `B(x₀, R) ∩ D`. -/
 private theorem shearAlong_ball_hypotheses (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {D H : Opens E}
     (hD : ∀ x, x ∈ D ↔ γ x < ⟪x, ν⟫_ℝ) (hH : ∀ y, y ∈ H ↔ 0 < ⟪y, ν⟫_ℝ) {x₀ : E} {R δ M : ℝ}
+    (hB : MapsTo (shearAlong γ ν) (ball (shearAlong (-γ) ν x₀) (R / (1 + K))) (ball x₀ R))
     {p : ℝ≥0∞} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hAM : ‖matrixBilinearForm A‖ ≤ M)
     (hγs : ∀ x ∈ ball x₀ R, ‖fderiv ℝ γ x - fderiv ℝ γ x₀‖ ≤ δ)
@@ -740,7 +699,7 @@ private theorem shearAlong_ball_hypotheses (hν : ‖ν‖ = 1) (hγ : Different
   have hSm : MeasurableSet (ball x₀ R ∩ (D : Set E)) :=
     measurableSet_ball.inter D.isOpen.measurableSet
   have hmapsS : MapsTo (shearAlong γ ν) (ball (shearAlong (-γ) ν x₀) (R / (1 + K)) ∩ H)
-      (ball x₀ R ∩ D) := fun y hy => ⟨mapsTo_shearAlong_ball hν hγ hγν hK x₀ R hy.1, (hΦD y).2 hy.2⟩
+      (ball x₀ R ∩ D) := fun y hy => ⟨hB hy.1, (hΦD y).2 hy.2⟩
   -- `Φ` carries `U = Φ⁻¹(S)` onto `S = B(x₀, R) ∩ D`, preserving volume.
   let S : Opens E := ⟨ball x₀ R, isOpen_ball⟩ ⊓ D
   let U : Opens E := ⟨shearAlong γ ν ⁻¹' (ball x₀ R ∩ D),
@@ -820,10 +779,12 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_graph {p : ℝ≥0∞} 
   intro D ν x₀ γ R a A hν hγ hγν hK hD hx₀ hR ham hA hγs has w G hw0 hweq hwvp hwgp hGp
   -- Flatten by the shear `Φ = shearAlong γ ν`, onto the half-space `H`.
   let H : Opens E := ⟨{y | 0 < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
+  have hγL : LipschitzWith K γ := lipschitzWith_of_nnNorm_fderiv_le hγ fun x => mod_cast hK x
+  have hB := mapsTo_shearAlong_ball_shearAlong_neg hν.le hγν hγL x₀ R
   obtain ⟨w₁, hw0₁, hweq₁, hv₁, hg₁⟩ :=
-    exists_shearAlong_ball (K := K) hν hγ hγν hK (H := H) hD (fun _ => Iff.rfl) w hw0 hweq
+    exists_shearAlong_ball (K := K) hν hγ hγν hK (H := H) hD (fun _ => Iff.rfl) hB w hw0 hweq
   obtain ⟨ham', hclose, hv₁p, hgle, hG'p, hG'le⟩ := shearAlong_ball_hypotheses hν hγ hγν hK hD
-    (H := H) (fun _ => Iff.rfl) ((hA.opNorm_matrixBilinearForm_le (mem_univ x₀)).trans
+    (H := H) (fun _ => Iff.rfl) hB ((hA.opNorm_matrixBilinearForm_le (mem_univ x₀)).trans
       (le_abs_self Lam)) hγs has ham hGp hwvp hv₁ hg₁
   have hy₀ : ⟪shearAlong (-γ) ν x₀, ν⟫_ℝ = 0 := by
     rw [real_inner_shearAlong hν, Pi.neg_apply, hx₀]
@@ -834,7 +795,7 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_graph {p : ℝ≥0∞} 
     ((hgle p).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hwgp)) hG'p
   -- Back along the inverse shear, from `B(Ψ x₀, min θ₀ 1 R / (1 + K))` to `B(x₀, θ R)`.
   have hback := eLpNorm_le_of_ae_eq_adjoint_shearAlong_neg (ρ := min θ₀ 1 / (1 + K) ^ 2 * R)
-    (ρ' := min θ₀ 1 * (R / (1 + K))) hν hγ hγν hK hD (H := H) (fun _ => Iff.rfl)
+    (ρ' := min θ₀ 1 * (R / (1 + K))) hν hγ hγν hK hγL hD (H := H) (fun _ => Iff.rfl)
     (le_of_eq (by field_simp)) (mul_le_of_le_one_left (div_pos hR hκ).le (min_le_right _ _))
     ((Lp.aestronglyMeasurable (W1p.gradient w)).mono_measure (Measure.restrict_mono
       (inter_subset_left.trans (ball_subset_ball (mul_le_of_le_one_left hR.le hθ1))) le_rfl)) hg₁ p
@@ -871,9 +832,11 @@ in `B(x₀, 2R)`. If `u`, `∇u` and `G` lie in `Lᵖ(Ω ∩ B(x₀, R))`, then
 `  C (‖G‖_{Lᵖ(Ω ∩ B(x₀, R))} + |B(x₀, R)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(x₀, R))})`.
 
 Nothing is assumed about the rest of `∂Ω`, nor about `a` away from `Ω ∩ B(x₀, R)`. For a `C¹` graph
-and coefficients continuous up to the boundary, `A` can be `a(x₀)` and `R` small. For `γ = 0` this
-is the flat estimate `TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le`.
--/
+and coefficients continuous up to the boundary, `A` can be `a(x₀)` and `R` small. For `γ` constant
+the boundary portion is flat, as in
+`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le`; both are proved from
+an estimate for functions extended by zero, by
+`TauCeti.PDE.eLpNorm_gradient_inter_ball_le_of_forall_w1p_ball`. -/
 theorem exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le_of_graph {p : ℝ≥0∞}
     (hp : 2 < p) (hp_top : p ≠ ∞) (lam Lam : ℝ) (K : ℝ≥0) :
     ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧
@@ -906,30 +869,17 @@ theorem exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le_of_grap
   intro Ω ν x₀ γ R a A hν hγ hγν hK hx₀ hR hΩ ham hA hγs has u G hu hu0 hvp hgp hGp
   -- Inside `B(x₀, 2R)`, `Ω` is the region `D` above the graph.
   let D : Opens E := ⟨{x | γ x < ⟪x, ν⟫_ℝ}, isOpen_lt hγ.continuous (by fun_prop)⟩
-  have hinter {ρ : ℝ} (hρ : ρ ≤ 2 * R) : (Ω : Set E) ∩ ball x₀ ρ = ball x₀ ρ ∩ D := by
-    have hsub := ball_subset_ball (x := x₀) hρ
-    calc (Ω : Set E) ∩ ball x₀ ρ = (Ω : Set E) ∩ ball x₀ (2 * R) ∩ ball x₀ ρ := by
-          rw [inter_assoc, inter_eq_right.2 hsub]
-      _ = {x | γ x < ⟪x, ν⟫_ℝ} ∩ ball x₀ (2 * R) ∩ ball x₀ ρ := by rw [hΩ]
-      _ = ball x₀ ρ ∩ D := by rw [inter_assoc, inter_eq_right.2 hsub, inter_comm]; rfl
-  have hR2 : R ≤ 2 * R := by linarith
   have hΩD {x : E} (hx : x ∈ ball x₀ R) (hxD : x ∈ D) : x ∈ Ω :=
-    (show x ∈ (Ω : Set E) ∩ ball x₀ R by rw [hinter hR2]; exact ⟨hx, hxD⟩).1
-  have hθR : θ * R ≤ R := mul_le_of_le_one_left hR.le hθ1
-  rw [hinter hR2] at ham hvp hgp hGp ⊢
-  rw [hinter (hθR.trans hR2)]
-  -- Extend `u` by zero across the graph and apply the estimate on the ball.
-  have := isFiniteMeasure_restrict_ball_inter volume x₀ R D
-  obtain ⟨w, hw0, hweq, hwv, hwg⟩ := exists_w1p_ball_forall_energyFormH1_eq (H := D) hR hΩ
+    (hΩ.symm.subset ⟨Opens.mem_mk.1 hxD, ball_subset_ball (by linarith) hx⟩).1
+  exact eLpNorm_gradient_inter_ball_le_of_forall_w1p_ball (D := D) hp.le hR hθ1 hΩ
     (by linarith [hA.upper_nonneg] : (0 : ℝ) ≤ Lam + 1) ham
     (fun x hx hxD => hA.opNorm_matrixBilinearForm_le_add (mem_univ 0)
-      ((has x hx (hΩD hx hxD)).trans (min_le_right _ _))) u hu hu0 (hGp.mono_exponent hp.le)
-  have hmain := h hν hγ hγν hK (fun _ => Iff.rfl) hx₀ hR ham hA
-    (fun x hx => (hγs x hx).trans (min_le_left _ _))
-    (fun x hx hxD => (has x hx (hΩD hx hxD)).trans (min_le_left _ _)) w G hw0 hweq
-    (hvp.ae_eq hwv.symm) (hgp.ae_eq hwg.symm) hGp
-  rwa [eLpNorm_congr_ae hwg, eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset
-    (inter_subset_inter_left _ (ball_subset_ball hθR)) hwg)] at hmain
+      ((has x hx (hΩD hx hxD)).trans (min_le_right _ _)))
+    (fun ham' hGp' w hw0 hweq hwvp hwgp => h hν hγ hγν hK (fun _ => Iff.rfl) hx₀ hR ham' hA
+      (fun x hx => (hγs x hx).trans (min_le_left _ _))
+      (fun x hx hxD => (has x hx (hΩD hx hxD)).trans (min_le_left _ _)) w G hw0 hweq hwvp hwgp
+      hGp')
+    u hu hu0 hvp hgp hGp
 
 end Local
 

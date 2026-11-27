@@ -48,7 +48,9 @@ from frozen coefficients at a boundary point to the estimate on domains flattene
 two steps are public: the extension of a local solution by zero across a boundary portion
 (`TauCeti.PDE.exists_w1p_ball_forall_energyFormH1_eq`), and the estimate on a half-ball for the
 extended function (`TauCeti.PDE.exists_eLpNorm_gradient_ball_inter_le`), which a flattening
-change of variables transports to curved boundary portions.
+change of variables transports to curved boundary portions. The passage from an estimate for
+extended functions on a ball to one for local solutions holds for any open `D` agreeing with `Ω`
+near the boundary point (`TauCeti.PDE.eLpNorm_gradient_inter_ball_le_of_forall_w1p_ball`).
 
 ## The argument
 
@@ -306,16 +308,8 @@ private theorem restrictL_shearCompOnL {U V U₁ V₁ : Opens E} {e w : E} (hew 
     (hU : U₁ ≤ U) (hV : V₁ ≤ V) (hmaps : MapsTo (transvectionL e (-w)) U V)
     (hmaps₁ : MapsTo (transvectionL e (-w)) U₁ V₁) (u : W1p volume V 2) :
     W1p.restrictL hU (shearCompOnL e w hew hmaps u) =
-      shearCompOnL e w hew hmaps₁ (W1p.restrictL hV u) := by
-  have hq := (measurePreserving_transvectionL volume
-    (inner_neg_right_eq_zero hew)).quasiMeasurePreserving.restrict hmaps₁
-  refine W1p.ext_value (Lp.ext ?_)
-  filter_upwards [W1p.value_restrictL_ae hU (shearCompOnL e w hew hmaps u),
-    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU)
-      (value_shearCompOnL_ae hew hmaps u), value_shearCompOnL_ae hew hmaps₁ (W1p.restrictL hV u),
-    hq.ae_eq_comp (W1p.value_restrictL_ae hV u)] with x h1 h2 h3 h4
-  rw [h1, h2, h3]
-  exact h4.symm
+      shearCompOnL e w hew hmaps₁ (W1p.restrictL hV u) :=
+  W1p.restrictL_compL _ _ _ _ _ _ _ _ hU hV hmaps₁ u
 
 /-- **The weak equation along the shear.** If `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `V`, tested
 against `H¹₀(V)`, then `u ∘ Φ`, `Φ x = x - ⟪e, x⟫ w`, solves the transformed equation in `U`, for
@@ -943,6 +937,74 @@ theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : E} {R La
       with x h1 h2
     rw [← h1, hwu, h2]
 
+/-- **From functions extended by zero to local solutions.** Let `D` be open with
+`Ω ∩ B(y₀, 2R) = D ∩ B(y₀, 2R)`, let `2 ≤ p`, `θ ≤ 1`, and let `a` be measurable on `Ω ∩ B(y₀, R)`
+and bounded on `B(y₀, R) ∩ D`. Suppose that, when `a` is measurable and `G` lies in `Lᵖ` on
+`B(y₀, R) ∩ D`, every `w ∈ H¹(B(y₀, R))` vanishing off `D`, solving `-∂ᵢ(aⁱʲ ∂ⱼw) = -div G` in
+`B(y₀, R) ∩ D`, tested against `H¹₀(B(y₀, R) ∩ D)`, and with `w`, `∇w` in `Lᵖ(B(y₀, R) ∩ D)`,
+satisfies
+
+`‖∇w‖_{Lᵖ(B(y₀, θR) ∩ D)} ≤ C (‖G‖_{Lᵖ(B(y₀, R) ∩ D)} + c ‖∇w‖_{L²(B(y₀, R) ∩ D)})`.
+
+Then every `u ∈ H¹(Ω)` solving the equation weakly in `Ω`, tested against test functions, and
+vanishing on the boundary portion `∂Ω ∩ B(y₀, 2R)` (`χ u ∈ H¹₀(Ω)` for every smooth `χ` compactly
+supported in `B(y₀, 2R)`), with `u`, `∇u` and `G` in `Lᵖ(Ω ∩ B(y₀, R))`, satisfies
+
+`‖∇u‖_{Lᵖ(Ω ∩ B(y₀, θR))} ≤ C (‖G‖_{Lᵖ(Ω ∩ B(y₀, R))} + c ‖∇u‖_{L²(Ω ∩ B(y₀, R))})`.
+
+The function `w` is the extension of `u` by zero across the boundary portion,
+`TauCeti.PDE.exists_w1p_ball_forall_energyFormH1_eq`. This is the localization step shared by the
+local estimates near a flat and near a curved boundary portion. -/
+theorem eLpNorm_gradient_inter_ball_le_of_forall_w1p_ball {p : ℝ≥0∞} (hp : 2 ≤ p)
+    {Ω D : Opens E} {y₀ : E} {R θ Lam : ℝ} {C c : ℝ≥0∞} (hR : 0 < R) (hθ : θ ≤ 1)
+    (hΩ : (Ω : Set E) ∩ ball y₀ (2 * R) = (D : Set E) ∩ ball y₀ (2 * R))
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hLam : 0 ≤ Lam)
+    (ham : AEStronglyMeasurable a (volume.restrict ((Ω : Set E) ∩ ball y₀ R)))
+    (hbd : ∀ x ∈ ball y₀ R, x ∈ D → ‖matrixBilinearForm (a x)‖ ≤ Lam) {G : E → E}
+    (hball : AEStronglyMeasurable a (volume.restrict (ball y₀ R ∩ D)) →
+      MemLp G p (volume.restrict (ball y₀ R ∩ D)) →
+      ∀ w : W1p volume (⟨ball y₀ R, isOpen_ball⟩ : Opens E) 2,
+        (∀ᵐ x ∂volume.restrict (ball y₀ R), x ∉ D → W1p.value w x = 0) →
+        (∀ v : W1p0 volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ D) 2,
+          energyFormH1 a 0 0 (W1p.restrictL inf_le_left w)
+            (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ D) 2) =
+              ∫ x in (⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ D, ⟪G x, W1p.gradient
+                (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ D) 2) x⟫_ℝ) →
+        MemLp (W1p.value w) p (volume.restrict (ball y₀ R ∩ D)) →
+        MemLp (W1p.gradient w) p (volume.restrict (ball y₀ R ∩ D)) →
+        eLpNorm (W1p.gradient w) p (volume.restrict (ball y₀ (θ * R) ∩ D)) ≤
+          C * (eLpNorm G p (volume.restrict (ball y₀ R ∩ D)) +
+            c * eLpNorm (W1p.gradient w) 2 (volume.restrict (ball y₀ R ∩ D))))
+    (u : W1p volume Ω 2)
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ)
+    (hu0 : ∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
+        W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω] fun x => χ x * W1p.value u x)
+    (hvp : MemLp (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)))
+    (hgp : MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)))
+    (hGp : MemLp G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) :
+    eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ≤
+      C * (eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
+        c * eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) := by
+  -- Inside `B(y₀, 2R)`, `Ω` is `D`.
+  have hinter {r : ℝ} (hr : r ≤ 2 * R) : (Ω : Set E) ∩ ball y₀ r = ball y₀ r ∩ D := by
+    have hsub := ball_subset_ball (x := y₀) hr
+    calc (Ω : Set E) ∩ ball y₀ r = (Ω : Set E) ∩ ball y₀ (2 * R) ∩ ball y₀ r := by
+          rw [inter_assoc, inter_eq_right.2 hsub]
+      _ = (D : Set E) ∩ ball y₀ (2 * R) ∩ ball y₀ r := by rw [hΩ]
+      _ = ball y₀ r ∩ D := by rw [inter_assoc, inter_eq_right.2 hsub, inter_comm]
+  have hθR : θ * R ≤ R := mul_le_of_le_one_left hR.le hθ
+  rw [hinter (r := R) (by linarith)] at ham hvp hgp hGp ⊢
+  rw [hinter (r := θ * R) (by linarith)]
+  -- Extend `u` by zero across the boundary portion and apply the estimate on the ball.
+  have := isFiniteMeasure_restrict_ball_inter volume y₀ R D
+  obtain ⟨w, hw0, hweq, hwv, hwg⟩ :=
+    exists_w1p_ball_forall_energyFormH1_eq hR hΩ hLam ham hbd u hu hu0 (hGp.mono_exponent hp)
+  have hmain := hball ham hGp w hw0 hweq (hvp.ae_eq hwv.symm) (hgp.ae_eq hwg.symm)
+  rwa [eLpNorm_congr_ae hwg, eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset
+    (inter_subset_inter_left _ (ball_subset_ball hθR)) hwg)] at hmain
+
 /-- **The local `W^{1,p}` estimate near a flat boundary portion.** Let `2 < p < ∞` and
 `0 < λ ≤ Λ`. There are constants `C`, `δ > 0` and `θ > 0`, depending only on `n`, `p`, `λ` and
 `Λ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `y₀` lie on its
@@ -988,30 +1050,16 @@ theorem exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le {p : �
   obtain ⟨C, δ, θ, hδ, hθ, h⟩ := exists_eLpNorm_gradient_ball_inter_le (n := n) hp hp_top lam Lam
   refine ⟨C, min δ 1, min θ 1, lt_min hδ one_pos, lt_min hθ one_pos, ?_⟩
   intro Ω H ν y₀ c₀ R a A hν hH hy₀ hR hΩ ham hA ha u G hu hu0 hvp hgp hGp
-  -- Inside `B(y₀, 2R)`, `Ω` is the half-space.
-  have hinter {r : ℝ} (hr : r ≤ 2 * R) : (Ω : Set E) ∩ ball y₀ r = ball y₀ r ∩ H := by
-    have hsub := ball_subset_ball (x := y₀) hr
-    calc (Ω : Set E) ∩ ball y₀ r = (Ω : Set E) ∩ ball y₀ (2 * R) ∩ ball y₀ r := by
-          rw [inter_assoc, inter_eq_right.2 hsub]
-      _ = (H : Set E) ∩ ball y₀ (2 * R) ∩ ball y₀ r := by rw [hΩ]
-      _ = ball y₀ r ∩ H := by rw [inter_assoc, inter_eq_right.2 hsub, inter_comm]
-  rw [hinter (r := R) (by linarith)] at ham hvp hgp hGp ⊢
-  rw [hinter (r := min θ 1 * R) (by nlinarith [min_le_right θ 1])]
-  have := isFiniteMeasure_restrict_ball_inter volume y₀ R H
-  obtain ⟨w, hw0, hweq, hwv, hwg⟩ := exists_w1p_ball_forall_energyFormH1_eq hR hΩ
+  refine eLpNorm_gradient_inter_ball_le_of_forall_w1p_ball hp.le hR (min_le_right θ 1) hΩ
     (by linarith [hA.upper_nonneg] : (0 : ℝ) ≤ Lam + 1) ham
     (fun x hx hxH =>
       hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((ha x hx hxH).trans (min_le_right _ _)))
-    u hu hu0 (hGp.mono_exponent hp.le)
-  have hmain := h hν hH hy₀ hR ham hA (fun x hx hxH => (ha x hx hxH).trans (min_le_left _ _))
-    w G hw0 hweq (hvp.ae_eq hwv.symm) (hgp.ae_eq hwg.symm) hGp
-  rw [eLpNorm_congr_ae hwg] at hmain
-  refine (eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset
-    (inter_subset_inter_left _ (ball_subset_ball ?_)) hwg.symm)).trans_le
-    ((eLpNorm_mono_measure _ (Measure.restrict_mono
-      (inter_subset_inter_left _ (ball_subset_ball ?_)) le_rfl)).trans hmain)
-  · nlinarith [min_le_right θ 1]
-  · nlinarith [min_le_left θ 1]
+    (fun ham' hGp' w hw0 hweq hwvp hwgp => ?_) u hu hu0 hvp hgp hGp
+  -- The half-ball estimate holds on `B(y₀, θR)`, which contains `B(y₀, min θ 1 R)`.
+  exact (eLpNorm_mono_measure _ (Measure.restrict_mono (inter_subset_inter_left _
+    (ball_subset_ball (mul_le_mul_of_nonneg_right (min_le_left θ 1) hR.le))) le_rfl)).trans
+    (h hν hH hy₀ hR ham' hA (fun x hx hxH => (ha x hx hxH).trans (min_le_left _ _)) w G hw0 hweq
+      hwvp hwgp hGp')
 
 end PDE
 
