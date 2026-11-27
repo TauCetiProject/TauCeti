@@ -592,7 +592,7 @@ theorem mpullback_comp_prod_swap_apply {u : ℝ × ℝ → M} {z : ℝ × ℝ}
   have hv : (fun i ↦ (ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)
       (![((1 : ℝ), (0 : ℝ)), (0, 1)] i)) = ![((1 : ℝ), (0 : ℝ)), (0, 1)] ∘ Equiv.swap 0 1 := by
     ext i : 1
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
   exact (congrArg (mpullback 𝓘(ℝ, ℝ × ℝ) I u ω z.swap) hv).trans
     ((mpullback 𝓘(ℝ, ℝ × ℝ) I u ω z.swap).toAlternatingMap.map_swap
       (v := ![((1 : ℝ), (0 : ℝ)), (0, 1)]) (by decide))

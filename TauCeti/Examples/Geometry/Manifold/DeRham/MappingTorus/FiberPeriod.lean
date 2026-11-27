@@ -86,21 +86,25 @@ theorem areaTransgression_horizontalLoop :
         (addCircleProdFundamentalClass 1 1)) = 1 := by
   -- The loop is traced by `u (s, t) = ([t], [s])`, the quotient map after exchanging coordinates.
   let u : ℝ × ℝ → T2 := fun z ↦ ((z.2 : UnitAddCircle), (z.1 : UnitAddCircle))
+  -- Its derivative exchanges the two coordinates.
   have hd (z : ℝ × ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) u z
-      ((ContinuousLinearMap.id ℝ (ℝ × ℝ)).comp
-        ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ))) :=
-    (AddCircle.hasMFDerivAt_prodMap_coe 1 1 (z.2, z.1)).comp z
-      ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)).hasMFDerivAt
+      ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)) :=
+    ContinuousLinearMap.id_comp ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod
+      (ContinuousLinearMap.fst ℝ ℝ ℝ)) ▸ (AddCircle.hasMFDerivAt_prodMap_coe 1 1 (z.2, z.1)).comp z
+        ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)).hasMFDerivAt
+  have hv (z v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) u z v = v.swap := by
+    rw [(hd z).mfderiv]
+    exact ContinuousLinearMap.prod_apply _ _ v
   have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) ∞ u :=
     (AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞).contMDiff.comp
       (contDiff_snd.prodMk contDiff_fst).contMDiff
   -- The integrand is `(dx ∧ dy)((0, 1), (1, 0)) = -1`.
   have hval (z : ℝ × ℝ) : areaForm.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) u z (1, 0),
       mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) u z (0, 1)] = -1 := by
-    rw [(hd z).mfderiv]
-    -- `areaForm` is the wedge of the time forms, and the derivative of `u` exchanges the two
-    -- standard vectors, so the integrand is `eval₂_wedge_timeForm` at `(0, 1)` and `(1, 0)`.
-    exact (SmoothBundleForm.eval₂_apply _ (u z) ((0 : ℝ), (1 : ℝ)) ((1 : ℝ), (0 : ℝ))).symm.trans
+    -- `areaForm` is the wedge of the time forms, so the integrand is `eval₂_wedge_timeForm` at
+    -- `(0, 1)` and `(1, 0)`.
+    rw [hv, hv, Prod.swap_prod_mk, Prod.swap_prod_mk, areaForm]
+    exact (SmoothBundleForm.eval₂_apply _ (u z) (0, 1) (1, 0)).symm.trans
       ((AddCircle.eval₂_wedge_timeForm 1 1 (u z) _ _).trans (by norm_num))
   rw [SmoothMappingTorus.areaTransgression_singularHomologyMap_sectionFamily _ _ hu
     (fun s t ↦ by simp [u]) horizontalLoop (fun s t ↦ rfl), neg_eq_iff_eq_neg, rectangleIntegral_eq]
