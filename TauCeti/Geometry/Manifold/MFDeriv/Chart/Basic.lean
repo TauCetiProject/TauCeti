@@ -273,15 +273,17 @@ theorem mfderiv_extChartAt_eq_id (x : M) :
 /-- At the centre `x`, the derivative of the coordinate expression `extChartAt I' (f x) ∘ f` of a
 map `f` differentiable at `x` is `mfderiv I I' f x`, since the chart at `f x` has the identity as
 derivative at its centre. -/
-theorem mvfderiv_extChartAt_comp_apply_self [IsManifold I' 1 M'] {f : M → M'} {x : M}
+theorem mvfderiv_extChartAt_comp_apply_self {f : M → M'} {x : M}
     (hf : MDifferentiableAt I I' f x) (v : TangentSpace I x) :
     mvfderiv I (extChartAt I' (f x) ∘ f) x v = mfderiv I I' f x v := by
-  -- `mvfderiv` is `mfderiv` followed by `fromTangentSpace`, the identity of `E'` by definition.
-  change mfderiv I 𝓘(𝕜, E') (extChartAt I' (f x) ∘ f) x v = _
-  rw [mfderiv_comp x (mdifferentiableAt_extChartAt (mem_chart_source H' (f x))) hf,
+  -- The rewrite lemma `mvfderiv_apply_eq_mfderiv_apply` lives in `MFDeriv/NormedSpace`, which
+  -- imports this file, so `mvfderiv` is unfolded through its definition here.
+  rw [mvfderiv, ContinuousLinearMap.comp_apply,
+    mfderiv_comp x (hasMFDerivAt_extChartAt_self (f x)).mdifferentiableAt hf,
     ContinuousLinearMap.comp_apply, mfderiv_extChartAt_eq_id]
-  -- `ContinuousLinearMap.id 𝕜 E'` acts on `TangentSpace I' (f x)`, which is `E'` by definition;
-  -- `ContinuousLinearMap.id_apply` does not match through this unfolding, so `rfl` closes it.
+  -- `fromTangentSpace` and `ContinuousLinearMap.id 𝕜 E'` both act on `TangentSpace I' (f x)`,
+  -- which is `E'` by definition; their `apply` lemmas do not match through this unfolding, so
+  -- `rfl` closes the goal.
   rfl
 
 /-- On a boundaryless manifold, the inverse of the preferred extended chart at `x` has the identity

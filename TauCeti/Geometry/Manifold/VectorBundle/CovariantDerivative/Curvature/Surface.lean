@@ -67,6 +67,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : ℝ → ℝ → M} {W : ∀ q r, TangentSpace I (f q r)} {u v : ℝ}
 
 omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- Along a curve `γ` in the parameter plane with velocity `d` at `t`, covariant differentiation of
+a field on a parametrized surface is covariant differentiation along the uncurried surface in the
+direction `d`. -/
+private theorem alongCurve_comp_eq_alongMap {V : Π z : ℝ × ℝ, TangentSpace I (f z.1 z.2)}
+    {γ : ℝ → ℝ × ℝ} {d : ℝ × ℝ} {t : ℝ} (hγ : HasDerivAt γ d t)
+    (hV : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
+      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (V z)) (γ t)) :
+    alongCurve cov ((fun z : ℝ × ℝ ↦ f z.1 z.2) ∘ γ) (fun s ↦ V (γ s)) t =
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (γ t) d := by
+  have h := alongMap_curveVelocity (f := fun z : ℝ × ℝ ↦ f z.1 z.2) cov V
+    hγ.differentiableAt.mdifferentiableAt hV
+  rw [curveVelocity_eq_deriv, hγ.deriv] at h
+  exact h.symm
+
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
 /-- Along the second-parameter curve through `(q, r)`, covariant differentiation of a field on a
 parametrized surface is covariant differentiation along the uncurried surface in the direction
 `∂_r = (0, 1)`. -/
@@ -74,13 +89,9 @@ private theorem alongCurve_snd_eq_alongMap {V : Π z : ℝ × ℝ, TangentSpace 
     {q r : ℝ} (hV : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
       (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (V z)) (q, r)) :
     alongCurve cov (f q) (fun r ↦ V (q, r)) r =
-      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (q, r) ((0 : ℝ), (1 : ℝ)) := by
-  have hγ : HasDerivAt (fun t : ℝ ↦ (q, t)) ((0 : ℝ), (1 : ℝ)) r :=
-    (hasDerivAt_const r q).prodMk (hasDerivAt_id r)
-  have h := alongMap_curveVelocity (f := fun z : ℝ × ℝ ↦ f z.1 z.2) cov V
-    hγ.differentiableAt.mdifferentiableAt hV
-  rw [curveVelocity_eq_deriv, hγ.deriv] at h
-  exact h.symm
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (q, r) ((0 : ℝ), (1 : ℝ)) :=
+  alongCurve_comp_eq_alongMap cov (γ := fun t ↦ (q, t)) (d := ((0 : ℝ), (1 : ℝ)))
+    ((hasDerivAt_const r q).prodMk (hasDerivAt_id r)) hV
 
 omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
 /-- Along the first-parameter curve through `(q, r)`, covariant differentiation of a field on a
@@ -90,13 +101,9 @@ private theorem alongCurve_fst_eq_alongMap {V : Π z : ℝ × ℝ, TangentSpace 
     {q r : ℝ} (hV : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
       (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (V z)) (q, r)) :
     alongCurve cov (fun q ↦ f q r) (fun q ↦ V (q, r)) q =
-      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (q, r) ((1 : ℝ), (0 : ℝ)) := by
-  have hγ : HasDerivAt (fun t : ℝ ↦ (t, r)) ((1 : ℝ), (0 : ℝ)) q :=
-    (hasDerivAt_id q).prodMk (hasDerivAt_const q r)
-  have h := alongMap_curveVelocity (f := fun z : ℝ × ℝ ↦ f z.1 z.2) cov V
-    hγ.differentiableAt.mdifferentiableAt hV
-  rw [curveVelocity_eq_deriv, hγ.deriv] at h
-  exact h.symm
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (q, r) ((1 : ℝ), (0 : ℝ)) :=
+  alongCurve_comp_eq_alongMap cov (γ := fun t ↦ (t, r)) (d := ((1 : ℝ), (0 : ℝ)))
+    ((hasDerivAt_id q).prodMk (hasDerivAt_const q r)) hV
 
 omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
 /-- Near `u`, the covariant derivatives of `W` along the second-parameter curves through `(q, v)`
