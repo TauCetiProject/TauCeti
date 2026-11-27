@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Normed.Module.FilledHull
+import Mathlib.Analysis.Complex.BranchLogRoot
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.DiscreteSubset
@@ -99,6 +103,10 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 * `TauCeti.HasContinuousLogOn` — the predicate, with `TauCeti.hasContinuousLogOn_iff` exposing it,
   and its closure properties `TauCeti.HasContinuousLogOn.mul`, `.inv`, `.div`, `.pow`, `.mono`,
   `.congr`.
+* `Convex.hasContinuousLogOn` — a continuous function without zeros on an open convex set has a
+  continuous logarithm there.
+* `TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn` — a uniform limit, on a compact set, of
+  functions with continuous logarithms has one too if it is continuous and has no zeros.
 * `TauCeti.hasContinuousLogOn_of_mapsTo_slitPlane` — a function landing in the slit plane has the
   principal logarithm.
 * `TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one` — a preconnected set of logarithms of `1` is
@@ -418,6 +426,44 @@ theorem mem_filledHull_or_mem_filledHull_of_not_hasContinuousLogOn (hK : IsClose
     (by rw [Complex.rank_real_complex]; norm_num) hKb fun hb =>
       h (hasContinuousLogOn_sub_div_sub hK hb)
 
+/-! ## Uniform limits -/
+
+/-- **Continuous logarithms pass to uniform limits without zeros.** Let `F i` converge uniformly
+on a compact set `K` to a continuous function `φ` without zeros on `K`. If `F i` has a continuous
+logarithm on `K` for infinitely many `i` (frequently along `l`), then so does `φ`: for such `i`
+close enough to `φ`, the quotient `F i / φ` lies in the disc of radius one about `1`, where the
+principal logarithm is continuous. -/
+theorem HasContinuousLogOn.of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} {K : Set X}
+    {F : ι → X → ℂ} {φ : X → ℂ} (hK : IsCompact K) (hφ : ContinuousOn φ K)
+    (hφ₀ : ∀ x ∈ K, φ x ≠ 0) (hF : TendstoUniformlyOn F φ l K)
+    (hlog : ∃ᶠ i in l, HasContinuousLogOn (F i) K) : HasContinuousLogOn φ K := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact hasContinuousLogOn_iff.2 ⟨0, continuousOn_empty _, fun _ hx ↦ hx.elim⟩
+  obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne hφ.norm
+  have hδ : 0 < ‖φ x₀‖ := norm_pos_iff.2 (hφ₀ x₀ hx₀)
+  obtain ⟨i, hi, hlogi⟩ := ((Metric.tendstoUniformlyOn_iff.1 hF _ hδ).and_frequently hlog).exists
+  have hq : HasContinuousLogOn (fun x ↦ F i x / φ x) K := by
+    refine hasContinuousLogOn_of_mapsTo_slitPlane (hlogi.continuousOn.div hφ hφ₀) fun x hx ↦ ?_
+    have hx0 := hφ₀ x hx
+    have hlt : ‖F i x / φ x - 1‖ < 1 := by
+      rw [← div_self hx0, ← sub_div, norm_div, div_lt_one (norm_pos_iff.2 hx0), ← dist_eq_norm,
+        dist_comm]
+      exact (hi x hx).trans_le (hmin hx)
+    simpa using Complex.mem_slitPlane_of_norm_lt_one hlt
+  exact (hlogi.div hq).congr fun x hx ↦ div_div_cancel₀ (hlogi.ne_zero hx)
+
 end TauCeti
+
+/-- **A function without zeros on an open convex set has a continuous logarithm.** An open convex
+set is simply connected, so Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp` applies. -/
+theorem Convex.hasContinuousLogOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {U : Set E} (hU : Convex ℝ U) (hUo : IsOpen U) {g : E → ℂ} (hg : ContinuousOn g U)
+    (hg₀ : ∀ x ∈ U, g x ≠ 0) : TauCeti.HasContinuousLogOn g U := by
+  rcases U.eq_empty_or_nonempty with rfl | hne
+  · exact TauCeti.hasContinuousLogOn_iff.2 ⟨0, continuousOn_empty _, fun _ hx ↦ hx.elim⟩
+  have : ContractibleSpace U := hU.contractibleSpace hne
+  obtain ⟨h, hc, he⟩ := Complex.exists_continuousOn_eqOn_exp_comp
+    (SimplyConnectedSpace.ofContractible U) hUo hg fun ⟨x, hx, hx0⟩ ↦ hg₀ x hx hx0
+  exact TauCeti.hasContinuousLogOn_iff.2 ⟨h, hc, fun x hx ↦ he hx⟩
 
 end
