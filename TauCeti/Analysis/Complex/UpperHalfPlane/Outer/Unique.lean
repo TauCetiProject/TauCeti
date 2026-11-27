@@ -95,7 +95,7 @@ theorem exists_eqOn_mul_upperHalfPlaneOuter (hh : Integrable h upperHalfPlanePoi
   have hconst := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
     (convex_halfSpace_im_gt 0).isPreconnected UpperHalfPlane.isOpen_upperHalfPlaneSet
     (hF.div (differentiableOn_upperHalfPlaneOuter hh) fun z _ ↦ upperHalfPlaneOuter_ne_zero h z)
-    hI fun z hz ↦ (show ‖g z‖ ≤ ‖g I‖ by rw [hg1 z hz, hg1 I hI])
+    hI (isMaxOn_iff.2 fun z hz ↦ ((hg1 z hz).trans (hg1 I hI).symm).le)
   refine ⟨g I, hg1 I hI, fun z hz ↦ ?_⟩
   have hz' : g z = g I := hconst hz
   simp only [g] at hz' ⊢
@@ -129,7 +129,7 @@ theorem upperHalfPlaneOuter_congr_ae (hhk : h =ᵐ[volume] k) :
 theorem upperHalfPlaneOuter_ofReal_mul_I_eq_norm (heven : ∀ x, h (-x) = h x) (y : ℝ) :
     upperHalfPlaneOuter h (y * I) = ‖upperHalfPlaneOuter h (y * I)‖ := by
   rw [upperHalfPlaneOuter_def, ← re_add_im (upperHalfPlaneSchwarzIntegralFun _ _),
-    im_upperHalfPlaneSchwarzIntegralFun_ofReal_mul_I_eq_zero heven, ofReal_zero, zero_mul,
-    add_zero, ← ofReal_exp, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    im_upperHalfPlaneSchwarzIntegralFun_ofReal_mul_I_eq_zero heven]
+  simp [← ofReal_exp]
 
 end TauCeti
