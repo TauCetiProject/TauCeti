@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -213,18 +213,14 @@ private theorem integral_integrand_comp_add_pi (τ : ℂ) (n : ℝ) (k : ℤ) (t
 /-- **Value at the identity.** `𝔓^τ_{n+k,n}(1) = δ_{k0}`. -/
 theorem boostMatrixElement_zero (τ : ℂ) (n : ℝ) (k : ℤ) :
     boostMatrixElement τ (n + k) n 0 = if k = 0 then 1 else 0 := by
-  have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.two_pi_pos.ne'
-  simp only [boostMatrixElement_eq_integrand, integrand, boostFactor_zero_left, one_cpow, one_mul]
-  split_ifs with hk
-  · simp only [hk, Int.cast_zero, zero_mul, exp_zero, intervalIntegral.integral_const, sub_zero,
-      real_smul, mul_one]
-    exact inv_mul_cancel₀ hπ
-  · have hc : (k : ℂ) * I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hk) I_ne_zero
-    have h := integral_exp_mul_complex (a := 0) (b := 2 * π) hc
-    simp only [show ∀ θ : ℝ, (k : ℂ) * I * θ = k * θ * I from fun θ => by ring] at h
-    rw [h, show (k : ℂ) * ((2 * π : ℝ) : ℂ) * I = k * (2 * π * I) by push_cast; ring,
-      exp_int_mul_two_pi_mul_I]
-    simp
+  have h := (periodic_integrand τ n k 0).intervalIntegral_add_eq 0 (-π)
+  rw [zero_add, show -π + 2 * π = π by ring] at h
+  rw [boostMatrixElement_eq_integrand, h]
+  simp only [integrand, boostFactor_zero_left, one_cpow, one_mul, integral_cexp_intCast_mul_mul_I]
+  split_ifs
+  · push_cast
+    field_simp
+  · simp
 
 /-- `𝔓^τ_{n+k,n}(cosh t)` is the `k`th Fourier coefficient on `[0, 2π]` of
 `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}`, so the matrix elements with fixed `τ`, `n`, `t` determine
