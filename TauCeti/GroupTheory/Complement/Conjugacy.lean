@@ -26,8 +26,8 @@ For abelian `N`, a complement `K` is the stabilizer of its own class in Mathlib'
 the base point conjugates the stabilizer. For solvable `N`, one passes to the quotient by an
 abelian minimal normal subgroup `A ≤ N` and finishes with the abelian case inside the subgroup
 `K ⊔ A`. For solvable `G ⧸ N`, a nontrivial normal `p`-subgroup `Q` of one complement lies in a
-conjugate of the other (as `p` does not divide `|N|`), and normalizes it; one then applies
-induction either in `G ⧸ Q`, when `Q` is normal, or in the normalizer of `Q`.
+conjugate `K₁` of the other (as `p` does not divide `|N|`), and `K₁` normalizes `Q`; one then
+applies induction either in `G ⧸ Q`, when `Q` is normal, or in the normalizer of `Q`.
 
 ## Main results
 
