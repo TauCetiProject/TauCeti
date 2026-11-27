@@ -53,6 +53,8 @@ times the density of the Poisson measure:
 * `TauCeti.integrable_subtractedResolventKernel_mul`: for `h ∈ L¹(Π)` the integrand of `S[h]` is
   integrable off the real axis.
 * `TauCeti.re_upperHalfPlaneSchwarzIntegralFun`: `Re S[h] = P[h]` for a real `h ∈ L¹(Π)`.
+* `TauCeti.im_upperHalfPlaneSchwarzIntegralFun_ofReal_mul_I_eq_zero`: for an even real `h`,
+  `S[h]` is real on the imaginary axis.
 * `TauCeti.upperHalfPlaneSchwarzIntegralFun_eq_upperHalfPlaneSchwarzIntegral_withDensity`: for a
   nonnegative `h`, `S[h]` is the Schwarz integral of the measure `h dx`.
 * `TauCeti.upperHalfPlaneSchwarzIntegralFun_add`, `TauCeti.upperHalfPlaneSchwarzIntegralFun_sub`:
@@ -76,7 +78,7 @@ noncomputable section
 
 open Complex MeasureTheory
 
-open scoped Real ENNReal NNReal
+open scoped Real ENNReal NNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -245,6 +247,28 @@ theorem re_upperHalfPlaneSchwarzIntegralFun {h : ℝ → ℝ}
     rcases eq_or_ne z.im 0 with hz | hz
     · simp [upperHalfPlanePoissonKernel_eq, hz]
     · exact absurd (integrable_subtractedResolventKernel_mul hh.ofReal hz) hK
+
+/-- **The Schwarz integral of even data is real on the imaginary axis.** For an even real `h`,
+`S[h](iy)` is real: since `K(iy, -t) = -conj K(iy, t)`, the integral `∫ K(iy, t) h(t) dt` is
+purely imaginary. -/
+theorem im_upperHalfPlaneSchwarzIntegralFun_ofReal_mul_I_eq_zero {h : ℝ → ℝ}
+    (heven : ∀ x, h (-x) = h x) (y : ℝ) :
+    (upperHalfPlaneSchwarzIntegralFun (fun x ↦ (h x : ℂ)) (y * I)).im = 0 := by
+  set J := ∫ t, subtractedResolventKernel (y * I) t * (h t : ℂ) with hJdef
+  have hJ : J = -conj J := by
+    calc J = ∫ t, subtractedResolventKernel (y * I) (-t) * (h (-t) : ℂ) :=
+          (integral_neg_eq_self (fun t ↦ subtractedResolventKernel (y * I) t * (h t : ℂ))
+            volume).symm
+      _ = ∫ t, -conj (subtractedResolventKernel (y * I) t * (h t : ℂ)) := by
+          simp only [subtractedResolventKernel_ofReal_mul_I_neg, heven, map_mul, conj_ofReal,
+            neg_mul]
+      _ = -conj J := by rw [integral_neg, integral_conj]
+  have hre : J.re = 0 := by
+    have := congrArg re hJ
+    simp only [neg_re, conj_re] at this
+    linarith
+  rw [upperHalfPlaneSchwarzIntegralFun_def, ← hJdef]
+  simp [← ofReal_inv, hre]
 
 /-- **For a nonnegative density, `S[h]` is the Schwarz integral of the measure `h dx`.** -/
 theorem upperHalfPlaneSchwarzIntegralFun_eq_upperHalfPlaneSchwarzIntegral_withDensity

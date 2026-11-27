@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Outer.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Convex
-import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Limit
 
 /-!
@@ -36,9 +34,8 @@ For a real `h ∈ L¹(Π)` let `O_h = exp (S[h])` be the outer function with bou
 The converse half of the boundedness criterion uses the nontangential boundary modulus
 `|O_h(z)| → e^{h(x)}` (`TauCeti.ae_tendsto_nontangentialFilter_norm_upperHalfPlaneOuter`).
 Uniqueness: `F / O_h` is holomorphic with modulus `1` on the connected open set `ℂ₊`, hence
-constant by the maximum modulus principle. Symmetry: the kernel of `S[h]` at `iy` satisfies
-`K(iy, -t) = -conj K(iy, t)`, so for even `h` the integral `∫ K(iy, t) h(t) dt` is purely
-imaginary and `S[h](iy)` is real.
+constant by the maximum modulus principle. Symmetry: for even `h`, `S[h](iy)` is real
+(`TauCeti.im_upperHalfPlaneSchwarzIntegralFun_ofReal_mul_I_eq_zero`).
 
 ## References
 
@@ -50,7 +47,6 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Filter Topology Set
-open scoped Real ComplexConjugate
 open UpperHalfPlane (upperHalfPlaneSet)
 
 namespace TauCeti
@@ -128,41 +124,12 @@ theorem upperHalfPlaneOuter_congr_ae (hhk : h =ᵐ[volume] k) :
 
 /-! ### Even boundary data -/
 
-/-- On the imaginary axis the kernel of the Schwarz integral satisfies
-`K(iy, -t) = -conj K(iy, t)`. -/
-private theorem subtractedResolventKernel_ofReal_mul_I_neg (y t : ℝ) :
-    subtractedResolventKernel (y * I) (-t) = -conj (subtractedResolventKernel (y * I) t) := by
-  simp only [subtractedResolventKernel_def, map_sub, map_inv₀, map_div₀, map_add, map_one,
-    map_pow, map_mul, conj_ofReal, conj_I, ofReal_neg, neg_sq]
-  rw [show -(t : ℂ) - y * I = -((t : ℂ) - y * -I) by ring, inv_neg]
-  ring
-
 /-- **Outer functions of even data are positive on the imaginary axis**: for even `h`,
 `O_h(iy) = |O_h(iy)|`, a positive real. -/
 theorem upperHalfPlaneOuter_ofReal_mul_I_eq_norm (heven : ∀ x, h (-x) = h x) (y : ℝ) :
     upperHalfPlaneOuter h (y * I) = ‖upperHalfPlaneOuter h (y * I)‖ := by
-  set J := ∫ t, subtractedResolventKernel (y * I) t * (h t : ℂ)
-  have hJ : J = -conj J := by
-    calc J = ∫ t, subtractedResolventKernel (y * I) (-t) * (h (-t) : ℂ) :=
-          (integral_neg_eq_self (fun t ↦ subtractedResolventKernel (y * I) t * (h t : ℂ))
-            volume).symm
-      _ = ∫ t, -conj (subtractedResolventKernel (y * I) t * (h t : ℂ)) := by
-          simp only [subtractedResolventKernel_ofReal_mul_I_neg, heven, map_mul, conj_ofReal,
-            neg_mul]
-      _ = -conj J := by rw [integral_neg, integral_conj]
-  have hre : J.re = 0 := by
-    have := congrArg re hJ
-    simp only [neg_re, conj_re] at this
-    linarith
-  have hJ' : J = (J.im : ℂ) * I := by
-    conv_lhs => rw [← re_add_im J]
-    rw [hre, ofReal_zero, zero_add]
-  have hS : upperHalfPlaneSchwarzIntegralFun (fun x ↦ (h x : ℂ)) (y * I) = (J.im / π : ℝ) := by
-    rw [upperHalfPlaneSchwarzIntegralFun_def]
-    change ((π : ℂ) * I)⁻¹ * J = _
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    calc ((π : ℂ) * I)⁻¹ * J = ((π : ℂ) * I)⁻¹ * ((J.im : ℂ) * I) := by rw [← hJ']
-      _ = _ := by push_cast; field_simp
-  rw [upperHalfPlaneOuter_def, hS, ← ofReal_exp, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+  rw [upperHalfPlaneOuter_def, ← re_add_im (upperHalfPlaneSchwarzIntegralFun _ _),
+    im_upperHalfPlaneSchwarzIntegralFun_ofReal_mul_I_eq_zero heven, ofReal_zero, zero_mul,
+    add_zero, ← ofReal_exp, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
 
 end TauCeti
