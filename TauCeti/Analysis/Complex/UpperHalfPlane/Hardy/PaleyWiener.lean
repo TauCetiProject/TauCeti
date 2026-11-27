@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Fourier.PaleyWiener
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -62,12 +62,6 @@ theorem cexp_mul_paleyWienerFunction_add_mul_I (t : ℝ) (φ : ℝ → ℂ) (x y
   rw [I_sq]
   ring
 
-/-- The `L²` norm of a square-integrable function on `ℝ` is the square root of `∫ |g|²`. -/
-private theorem eLpNorm_two_eq_ofReal_sqrt {g : ℝ → ℂ} (hg : MemLp g 2) :
-    eLpNorm g 2 = ENNReal.ofReal √(∫ x, ‖g x‖ ^ 2) := by
-  rw [hg.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top, Real.sqrt_eq_rpow]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, one_div]
-
 /-- **`e^{itz} F` in the Hardy space, norm bound.** For `t ≥ 0` and `φ ∈ L²(-t, t)` with
 Paley–Wiener function `F`, `‖e^{itz} F‖_{H²} ≤ √(2π ∫_{-t}^{t} |φ|²)`. -/
 theorem upperHalfPlaneHardyNorm_cexp_mul_paleyWienerFunction_le (ht : 0 ≤ t)
@@ -94,7 +88,7 @@ theorem upperHalfPlaneHardyNorm_cexp_mul_paleyWienerFunction_le (ht : 0 ≤ t)
       rw [cexp_mul_paleyWienerFunction_add_mul_I, norm_mul,
         show I * t * x = ((t * x : ℝ) : ℂ) * I by push_cast; ring, norm_exp_ofReal_mul_I,
         one_mul])
-  rw [hline, eLpNorm_two_eq_ofReal_sqrt (memLp_paleyWienerFunction ht hψ),
+  rw [hline, (memLp_paleyWienerFunction ht hψ).eLpNorm_two_eq_ofReal_sqrt_integral,
     integral_norm_paleyWienerFunction_sq ht hψ]
   gcongr
   have hφ2 := (memLp_two_iff_integrable_sq_norm hφ.aestronglyMeasurable).1 hφ
