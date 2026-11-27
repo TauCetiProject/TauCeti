@@ -123,6 +123,24 @@ theorem IsLozengeGibbs.isProbabilityMeasure {μ : Measure (TriEdge → Bool)}
     (h : IsLozengeGibbs μ) : IsProbabilityMeasure μ :=
   h.1
 
+theorem IsLozengeGibbs.measure_setOf_not_isTiling {μ : Measure (TriEdge → Bool)}
+    (h : IsLozengeGibbs μ) : μ {ω | ¬ IsTiling univ {e | ω e = true}} = 0 :=
+  h.2.1
+
+/-- A lozenge Gibbs measure is carried by plane tilings. -/
+theorem IsLozengeGibbs.ae_isTiling {μ : Measure (TriEdge → Bool)} (h : IsLozengeGibbs μ) :
+    ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true} :=
+  ae_iff.2 h.measure_setOf_not_isTiling
+
+/-- The cylinder identity `μ[ω]_E = μ[ω']_E` of a lozenge Gibbs measure. -/
+theorem IsLozengeGibbs.cylinder {μ : Measure (TriEdge → Bool)} (h : IsLozengeGibbs μ)
+    {F E : Finset TriEdge} {ω ω' : TriEdge → Bool}
+    (hω : IsTiling univ {e | ω e = true}) (hω' : IsTiling univ {e | ω' e = true})
+    (hF : ∀ e ∉ F, ω e = ω' e)
+    (hE : ∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) :
+    μ {η | ∀ e ∈ E, η e = ω e} = μ {η | ∀ e ∈ E, η e = ω' e} :=
+  h.2.2 F E ω ω' hω hω' hF hE
+
 /-- **Lozenge Gibbs measures are the dimer Gibbs measures of `hexGraph`** for unit weights, read
 along the bijection between the edges of the lattice and of `hexGraph`. -/
 theorem isLozengeGibbs_iff_isDimerGibbs {μ : Measure (TriEdge → Bool)} :
