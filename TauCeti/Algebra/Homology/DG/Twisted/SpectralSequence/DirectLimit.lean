@@ -310,13 +310,11 @@ noncomputable def indexClassicalHomologyFunctor (a b : ℤ) : ι ⥤ ModuleCat.{
   map g := HomologicalComplex.homologyMap (ContinuationCocycle.indexClassicalMap hM
     (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) (a + 2 * b + 1)) (b + 1)
   map_id i := by
-    rw [S.homologyMap_indexClassicalMap_eq hM h𝒜 (𝟙 i), CategoryTheory.Functor.map_id,
-      SpectralSequence.id_hom, HomologicalComplex.id_f, Category.id_comp, Iso.inv_hom_id]
+    simp [S.homologyMap_indexClassicalMap_eq hM h𝒜 (𝟙 i), -indexSpectralSequenceFunctor_map]
   map_comp g g' := by
-    rw [S.homologyMap_indexClassicalMap_eq hM h𝒜 (g ≫ g'),
+    simp [S.homologyMap_indexClassicalMap_eq hM h𝒜 (g ≫ g'),
       S.homologyMap_indexClassicalMap_eq hM h𝒜 g, S.homologyMap_indexClassicalMap_eq hM h𝒜 g',
-      CategoryTheory.Functor.map_comp, SpectralSequence.comp_hom, HomologicalComplex.comp_f]
-    simp only [Category.assoc, Iso.hom_inv_id_assoc]
+      -indexSpectralSequenceFunctor_map]
 
 /-- The value of `indexClassicalHomologyFunctor` at `i` is the homology of the classical complex
 of `m i`. -/
