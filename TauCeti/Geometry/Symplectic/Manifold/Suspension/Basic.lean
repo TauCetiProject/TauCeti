@@ -273,17 +273,13 @@ theorem isNondegenerate_suspensionForm_iff :
 /-- The form `Ω = ds ∧ dt + σ_v` is closed exactly when `σ` is. -/
 @[simp]
 theorem isClosed_suspensionForm_iff : (suspensionForm φ σ hσ).IsClosed ↔ σ.IsClosed := by
-  have hclosed {k : ℕ}
-      {β : SmoothForm (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) ℝ k} :
-      β ∈ closedForms _ _ k ↔ β.IsClosed :=
-    (mem_closedForms (φ := β)).trans (SmoothForm.isClosed_def β).symm
   -- The wedge `ds ∧ dt` of closed forms is closed.
   have hdsdt : (SmoothForm.wedge
       (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
       (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ))).IsClosed :=
-    hclosed.1 (SmoothForm.wedge_mem_closedForms
-      (hclosed.2 ((AddCircle.isClosed_timeForm 1).mpullback _ _))
-      (hclosed.2 ((isClosed_timeForm φ).mpullback _ _)))
+    SmoothForm.mem_closedForms_iff_isClosed.1 (SmoothForm.wedge_mem_closedForms
+      ((AddCircle.isClosed_timeForm 1).mpullback _ _).mem_closedForms
+      ((isClosed_timeForm φ).mpullback _ _).mem_closedForms)
   rw [← isClosed_fiberForm_iff (hσ := hσ)]
   refine ⟨fun h ↦ ?_, fun h ↦ hdsdt.add (h.mpullback _ _)⟩
   -- Conversely, `σ_v` is the pullback of `Ω - ds ∧ dt` along the section `y ↦ (0, y)`.

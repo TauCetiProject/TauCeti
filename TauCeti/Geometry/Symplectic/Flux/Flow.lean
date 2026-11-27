@@ -199,7 +199,7 @@ theorem exists_flux_eq [CompactSpace M] (σ : closedForms I M 2)
   have hc : IsCompleteVectorField X :=
     isCompleteVectorField_of_compactSpace (X.contMDiff.of_le (by simp))
   have hσc : SmoothForm.IsClosed σ.val :=
-    (SmoothForm.isClosed_def _).2 ((mem_closedForms I σ.val).1 σ.property)
+    SmoothForm.mem_closedForms_iff_isClosed.1 σ.property
   have hslice := timeSlice_globalFlowDiffeotopy_mem_diffeomorphStabilizer hσc hX hc 1
   refine ⟨globalFlowDiffeotopy le_top X.contMDiff hc 1, ?_, hslice, ?_⟩
   · rw [final_def]

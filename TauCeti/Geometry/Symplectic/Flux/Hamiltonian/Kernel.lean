@@ -236,7 +236,7 @@ private theorem exists_homotopicWith_refl_isHamiltonian_trans_symm (σ : closedF
     (h : Φ.flux σ (final_mem_diffeomorphStabilizer hΦσ) = 0) :
     ∃ Ψ : Diffeotopy I ∞ M, HomotopicWith (diffeomorphStabilizer σ.val) Ψ (refl I ∞ M) ∧
       (Φ.trans Ψ.symm).IsHamiltonian σ.val := by
-  have hσc : σ.val.IsClosed := (isClosed_def _).2 ((mem_closedForms I σ.val).1 σ.property)
+  have hσc : σ.val.IsClosed := SmoothForm.mem_closedForms_iff_isClosed.1 σ.property
   -- A basis `[ι_(Y i) σ]` of `H¹_dR(M)` by complete symplectic vector fields `Y i`, and the
   -- smooth coordinates `a i` of the velocity classes of `φ` in it.
   let b := Module.finBasis ℝ (deRhamCohomology I M 1)

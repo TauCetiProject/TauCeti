@@ -456,7 +456,7 @@ theorem exists_compactFlux_eq (σ : closedForms J M 2)
   have hc : IsCompleteVectorField X :=
     isCompleteVectorField_of_isCompact_of_eq_zero_off (X.contMDiff.of_le (by simp)) hK hXK
   have hσc : SmoothForm.IsClosed σ.val :=
-    (SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property)
+    SmoothForm.mem_closedForms_iff_isClosed.1 σ.property
   have hΦ := compactlySupportedFlowDiffeotopy_eq_globalFlowDiffeotopy le_top X.contMDiff hK hXK hc 1
   refine ⟨compactlySupportedFlowDiffeotopy le_top X.contMDiff hK hXK 1, K, hK,
     compactlySupportedFlowDiffeotopy_eqOn_compl le_top X.contMDiff hK hXK 1,

@@ -87,10 +87,16 @@ theorem mem_closedForms {k : ℕ} (φ : SmoothForm I M ℝ k) :
     Submodule.coe_zero]
 
 variable {I} in
+/-- A smooth form lies in the submodule of closed forms precisely when it is closed. -/
+theorem SmoothForm.mem_closedForms_iff_isClosed {k : ℕ} {φ : SmoothForm I M ℝ k} :
+    φ ∈ closedForms I M k ↔ φ.IsClosed :=
+  (TauCeti.mem_closedForms I φ).trans (SmoothForm.isClosed_def φ).symm
+
+variable {I} in
 /-- A closed smooth form lies in the submodule of closed forms. -/
 theorem SmoothForm.IsClosed.mem_closedForms {k : ℕ} {φ : SmoothForm I M ℝ k} (hφ : φ.IsClosed) :
     φ ∈ closedForms I M k :=
-  (TauCeti.mem_closedForms I φ).2 ((SmoothForm.isClosed_def φ).1 hφ)
+  SmoothForm.mem_closedForms_iff_isClosed.2 hφ
 
 /-- A smooth form is closed precisely when its exterior derivative, as a smooth form, vanishes. -/
 theorem mem_closedForms_iff_mextDerivₗ_eq_zero {k : ℕ} (φ : SmoothForm I M ℝ k) :

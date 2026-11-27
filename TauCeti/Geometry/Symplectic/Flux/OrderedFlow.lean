@@ -150,7 +150,7 @@ theorem flux_orderedGlobalFlowDiffeotopy (σ : closedForms I M 2)
     (orderedGlobalFlowDiffeotopy le_top (fun i ↦ Y i) (fun i ↦ (Y i).contMDiff) hc A hA hA₀).flux
       σ hΦ = ∑ i, A i 1 • SmoothTwoForm.interiorClass σ.val ⟨Y i, hY i⟩ := by
   have hσ : SmoothForm.IsClosed σ.val :=
-    (SmoothForm.isClosed_def _).2 ((mem_closedForms I σ.val).1 σ.property)
+    SmoothForm.mem_closedForms_iff_isClosed.1 σ.property
   induction k with
   | zero =>
     rw [Fin.sum_univ_zero]

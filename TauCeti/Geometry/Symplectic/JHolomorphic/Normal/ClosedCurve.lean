@@ -176,8 +176,7 @@ theorem apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure {u : C → 
     (β := stdComplexSymplecticForm.toBilinForm.toContinuousBilinearMap)
     stdComplexSymplecticForm.isAlt stdComplexSymplecticForm_tames
     (θ := fun _ ↦ stdComplexSymplecticForm.constSmooth) (fun z₀ w v hv ↦ ?_)
-    (fun _ ↦ (mem_closedForms _ _).mpr ((SmoothForm.isClosed_def _).mp
-      (SymplecticForm.isClosed_constSmooth _))) hu ho hhol c c'
+    (fun _ ↦ (SymplecticForm.isClosed_constSmooth _).mem_closedForms) hu ho hhol c c'
   rw [fiberAlmostComplexStructure_smoothNormalModelStructure]
   exact SmoothTwoForm.tames_iff.1
     (SymplecticForm.tames_constSmooth_iff.2 stdComplexSymplecticForm_tames) w v hv
