@@ -68,7 +68,10 @@ private theorem smooth_fiberToSpecResidueField_diagonalizable_iff (s : S) :
     Smooth ((diagonalizable S M).X.hom.fiberToSpecResidueField s) ↔
       (Nat.card (AddCommGroup.torsion M) : S.residueField s) ≠ 0 := by
   obtain ⟨p, _⟩ := ExpChar.exists (S.residueField s)
-  -- The fibre is the base change of `D_S(M)` to `Spec κ(s)`, which is `Spec κ(s)[M]`.
+  -- Unfolded, the fibre map is `pullback.snd _ (S.fromSpecResidueField s)`. By the definition of
+  -- `Over.pullback` (`Over.pullback_obj_hom`), this is also the structure morphism of the base
+  -- change of `D_S(M)` to `Spec κ(s)`, and that base change is `Spec κ(s)[M]`.
+  dsimp only [Scheme.Hom.fiberToSpecResidueField, Scheme.Hom.fiber]
   refine (MorphismProperty.over_iso_iff (@Smooth)
     ((Grp.forget _).mapIso (diagonalizableFiberIso M s))).trans <|
       (DiagonalizableGroup.smooth_groupScheme_iff _ p _).trans ?_
@@ -90,8 +93,9 @@ theorem smooth_diagonalizable_iff :
     Smooth (diagonalizable S M).X.hom ↔ S.IsInvertibleOn (Nat.card (AddCommGroup.torsion M)) := by
   simp_rw [Scheme.isInvertibleOn_iff_forall_residueField_ne_zero,
     ← smooth_fiberToSpecResidueField_diagonalizable_iff]
-  exact ⟨fun _ s ↦ inferInstanceAs (Smooth (pullback.snd _ (S.fromSpecResidueField s))),
-    Smooth.of_smooth_fiberToSpecResidueField _⟩
+  refine ⟨fun h s ↦ ?_, Smooth.of_smooth_fiberToSpecResidueField _⟩
+  dsimp only [Scheme.Hom.fiberToSpecResidueField, Scheme.Hom.fiber]
+  infer_instance
 
 /-- For a torsion-free finitely generated abelian group `M`, such as `ℤⁿ`, the diagonalizable
 group scheme `D_S(M)` is smooth over every base `S`. In particular `𝔾_m = D_S(ℤ)` is smooth. -/
