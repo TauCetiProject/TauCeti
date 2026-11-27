@@ -93,21 +93,6 @@ private theorem sectionCoord_alongMap_eventuallyEq
     cov.alongMap_apply_of_mem_baseSet (hVy.mdifferentiableAt one_ne_zero) hy,
     e.continuousLinearMapAt_symmL hy]
 
-omit [IsManifold I 2 M] [FiniteDimensional ℝ F] [T2Space N] [IsManifold J ∞ N]
-  [ContMDiffCovariantDerivative cov ∞] in
-/-- The product and chain rules for `y ↦ Γ (f y) (w y) (ψ y)`. -/
-private theorem mvfderiv_comp_apply_apply {Γ : N → F →L[ℝ] F →L[ℝ] F} {w ψ : M → F}
-    (hΓ : MDifferentiableAt J 𝓘(ℝ, F →L[ℝ] F →L[ℝ] F) Γ (f x))
-    (hf : MDifferentiableAt I J f x) (hw : MDifferentiableAt I 𝓘(ℝ, F) w x)
-    (hψ : MDifferentiableAt I 𝓘(ℝ, F) ψ x) (v : TangentSpace I x) :
-    mvfderiv I (fun y ↦ Γ (f y) (w y) (ψ y)) x v =
-      mvfderiv J Γ (f x) (mfderiv I J f x v) (w x) (ψ x) + Γ (f x) (mvfderiv I w x v) (ψ x) +
-        Γ (f x) (w x) (mvfderiv I ψ x v) := by
-  have hΓf : MDifferentiableAt I 𝓘(ℝ, F →L[ℝ] F →L[ℝ] F) (fun y ↦ Γ (f y)) x := hΓ.comp x hf
-  rw [TauCeti.mvfderiv_clm_apply (hΓf.clm_apply hw) hψ, TauCeti.mvfderiv_clm_apply hΓf hw,
-    show (fun y ↦ Γ (f y)) = Γ ∘ f from rfl, mvfderiv_comp_apply x hΓ hf]
-  simp only [add_apply]
-
 /-- **The iterated covariant derivative in the chart at `f x`.** For a field `V` along `f` which is
 `C²` at `x` and a field `Y` differentiable at `x`, the covariant derivative of `∇_Y V` along `f`
 in the direction `v`, read in the chart of `N` at `f x`. -/
@@ -141,9 +126,7 @@ private theorem alongMap_alongMap_eq_symmL
   have hf : ContMDiffAt I J 2 f x :=
     (Bundle.contMDiffAt_proj (IB := J) (F := F) (TangentSpace J)).comp x hV
   have hfd : MDifferentiableAt I J f x := hf.mdifferentiableAt (by norm_num)
-  have hw : ContMDiffAt I 𝓘(ℝ, F) 2 w x :=
-    ((contMDiffWithinAt_sectionCoord_iff f V (hf.contMDiffWithinAt (s := Set.univ)) he).2
-      hV.contMDiffWithinAt).contMDiffAt Filter.univ_mem
+  have hw : ContMDiffAt I 𝓘(ℝ, F) 2 w x := contMDiffAt_sectionCoord f V hV he
   have hwd : MDifferentiableAt I 𝓘(ℝ, F) w x := hw.mdifferentiableAt (by norm_num)
   have hφ : ContMDiffAt I 𝓘(ℝ, F) 2 φ x := (contMDiffAt_extChartAt (n := 2)).comp x hf
   have := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ∞) e.open_baseSet
@@ -160,9 +143,8 @@ private theorem alongMap_alongMap_eq_symmL
       (fun y ↦ TotalSpace.mk' F (f y) (cov.alongMap I f V y (Y y))) x :=
     (mdifferentiableAt_sectionCoord_iff f _ hfd he).1 ((h1.add h3).congr_of_eventuallyEq hev)
   rw [cov.alongMap_apply_of_mem_baseSet hU he, hev.mvfderiv_eq, hev.eq_of_nhds,
-    show (fun y ↦ mvfderiv I w y (Y y) + Γ (f y) (w y) (mvfderiv I φ y (Y y))) =
-      (fun y ↦ mvfderiv I w y (Y y)) + fun y ↦ Γ (f y) (w y) (mvfderiv I φ y (Y y)) from rfl,
-    mvfderiv_add h1 h3, add_apply, mvfderiv_comp_apply_apply hΓd hfd hwd h2]
+    ← Pi.add_def, mvfderiv_add h1 h3, add_apply,
+    TauCeti.mvfderiv_comp_clm_apply_apply hΓd hfd hwd h2]
 
 /-- **Covariant derivatives along a map commute up to curvature.** For a smooth connection `∇` on
 the tangent bundle of `N`, a field `V` along `f : M → N` which is `C²` at `x` (as a map into the
@@ -190,9 +172,7 @@ theorem alongMap_alongMap_sub_alongMap_alongMap [CompleteSpace E]
   set φ := extChartAt J (f x) ∘ f with hφ_def
   have hf : ContMDiffAt I J 2 f x :=
     (Bundle.contMDiffAt_proj (IB := J) (F := F) (TangentSpace J)).comp x hV
-  have hw : ContMDiffAt I 𝓘(ℝ, F) 2 w x :=
-    ((contMDiffWithinAt_sectionCoord_iff f V (hf.contMDiffWithinAt (s := Set.univ)) he).2
-      hV.contMDiffWithinAt).contMDiffAt Filter.univ_mem
+  have hw : ContMDiffAt I 𝓘(ℝ, F) 2 w x := contMDiffAt_sectionCoord f V hV he
   have hφ : ContMDiffAt I 𝓘(ℝ, F) 2 φ x := (contMDiffAt_extChartAt (n := 2)).comp x hf
   -- At the chart centre the trivialization is the identity and `dφ_x = df_x`.
   have hsymm (v : F) : e.symmL ℝ (f x) v = v := symmL_trivializationAt_self (I := J) (f x) v
@@ -204,6 +184,8 @@ theorem alongMap_alongMap_sub_alongMap_alongMap [CompleteSpace E]
       mfderiv_comp x (mdifferentiableAt_extChartAt (mem_chart_source G (f x)))
         (hf.mdifferentiableAt (by norm_num)),
       ContinuousLinearMap.comp_apply, TauCeti.mfderiv_extChartAt_eq_id]
+    -- `ContinuousLinearMap.id ℝ F` acts on `TangentSpace J (f x)`, which is `F` by definition;
+    -- `ContinuousLinearMap.id_apply` does not match through this unfolding, so `rfl` closes it.
     rfl
   have hVx : V x = w x := by
     rw [hw_def, sectionCoord_apply]
@@ -223,6 +205,9 @@ theorem alongMap_alongMap_sub_alongMap_alongMap [CompleteSpace E]
   have hadd (a a' : F) (c : TangentSpace J (f x)) :
       Γ (f x) (a + a') c = Γ (f x) a c + Γ (f x) a' c := by
     rw [map_add]
+    -- `c : TangentSpace J (f x)` is applied to maps on `F`, which is the same type by definition;
+    -- `add_apply` does not match through this unfolding (nor with `c : F` at the uses), so `rfl`
+    -- closes it.
     rfl
   congr 1
   simp only [map_sub, hd]

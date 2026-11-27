@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The induced connection of an isometric immersion into a Riemannian manifold
@@ -46,32 +45,6 @@ public section
 
 open Bundle FiberBundle Manifold Filter VectorField
 open scoped ContDiff Manifold Topology
-
-namespace TauCeti
-
-open TauCeti.Manifold
-
-variable
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
-
-/-- For a map `f` which is `C²` at `x` and a vector field `Y` differentiable at `x`, the reading
-of `df Y` in the chart of `N` at `f x` is differentiable at `x`. -/
-theorem mdifferentiableAt_sectionCoord_mfderiv [IsManifold I 2 M] [IsManifold J 2 N] {f : M → N}
-    {x : M} (hf : ContMDiffAt I J 2 f x) {Y : Π y : M, TangentSpace I y}
-    (hY : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x) :
-    MDifferentiableAt I 𝓘(ℝ, F)
-      (sectionCoord ℝ (F := F) f (fun y ↦ mfderiv I J f y (Y y)) (f x)) x := by
-  have hφ : ContMDiffAt I 𝓘(ℝ, F) 2 (extChartAt J (f x) ∘ f) x :=
-    (contMDiffAt_extChartAt (n := 2)).comp x hf
-  exact (mdifferentiableAt_mvfderiv_apply hφ le_rfl hY).congr_of_eventuallyEq
-    (sectionCoord_mfderiv_eventuallyEq (hf.of_le (by norm_num)) Y)
-
-end TauCeti
 
 namespace CovariantDerivative
 
