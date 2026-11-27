@@ -62,6 +62,9 @@ polynomial in those coefficients (`MvPolynomial.range_vietaAlgHom`).
   Chevalley restriction map of `GLₙ` over a domain is injective.
 * `TauCeti.GeneralLinear.charpolyCoeffAlgEquiv`: `R[c₀^{±1}, c₁, …, c_{n-1}] ≃ O(GLₙ)^{GLₙ}`.
 * `TauCeti.GeneralLinear.isIso_charpolyQuotientMap`: `Conj_{GLₙ} ≅ 𝔸^{n-1} × 𝔾ₘ`.
+* `TauCeti.GeneralLinear.comp_val_eq_iff_charpoly_eq`: on points with values in any algebra over a
+  domain, the quotient map `χ : GLₙ ⟶ Conj_{GLₙ}` is the characteristic polynomial: two points have
+  the same image exactly when their matrices have the same characteristic polynomial.
 
 ## References
 
@@ -419,5 +422,58 @@ instance isIso_charpolyQuotientMap : IsIso (charpolyQuotientMap R n) := by
   infer_instance
 
 end Domain
+
+/-! ### Points of `Conj_{GLₙ}` -/
+
+section Points
+
+variable {R : Type u} [CommRing R] {n : ℕ} {A : Type*} [CommRing A] [Algebra R A]
+
+/-- At a point `x` of `GLₙ`, the coefficient of the characteristic polynomial of the generic matrix
+is that coefficient of the characteristic polynomial of the matrix of `x`. -/
+theorem ofConv_charpoly_coeff_genericMatrix (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A))
+    (k : ℕ) :
+    x.ofConv ((genericMatrix R n).charpoly.coeff k) =
+      ((genericMatrix R n).map x.ofConv).charpoly.coeff k := by
+  rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom]
+
+/-- **Points with the same image in `Conj_{GLₙ}` have the same characteristic polynomial.** If two
+points of `GLₙ` agree on the conjugation invariants, their matrices have the same characteristic
+polynomial, since its coefficients are invariants. -/
+theorem charpoly_eq_of_comp_val_eq {x y : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)}
+    (h : x.ofConv.comp (HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n)).val =
+      y.ofConv.comp (HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n)).val) :
+    ((genericMatrix R n).map x.ofConv).charpoly = ((genericMatrix R n).map y.ofConv).charpoly := by
+  ext k
+  have := AlgHom.congr_fun h (charpolyCoeffInvariant R n k)
+  simpa [ofConv_charpoly_coeff_genericMatrix] using this
+
+/-- **The quotient map `χ : GLₙ ⟶ Conj_{GLₙ}` on points is the characteristic polynomial**, over a
+domain: two points of `GLₙ` with values in any `R`-algebra have the same image in
+`Conj_{GLₙ}`, that is, agree on the conjugation invariants, exactly when their matrices have the
+same characteristic polynomial. -/
+theorem comp_val_eq_iff_charpoly_eq [IsDomain R] [NeZero n]
+    {x y : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)} :
+    x.ofConv.comp (HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n)).val =
+        y.ofConv.comp (HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n)).val ↔
+      ((genericMatrix R n).map x.ofConv).charpoly =
+        ((genericMatrix R n).map y.ofConv).charpoly := by
+  refine ⟨charpoly_eq_of_comp_val_eq, fun h ↦ ?_⟩
+  -- Both sides agree on the image of `charpolyCoeffAlgHom`, which is all of the invariants.
+  have key : (x.ofConv.comp (HopfAlgebra.conjugationInvariants R _).val).comp
+      (charpolyCoeffAlgHom R n) =
+      (y.ofConv.comp (HopfAlgebra.conjugationInvariants R _).val).comp
+        (charpolyCoeffAlgHom R n) := by
+    apply AlgHom.toRingHom_injective
+    refine IsLocalization.ringHom_ext
+      (Submonoid.powers (MvPolynomial.X (0 : Fin n) : MvPolynomial (Fin n) R)) ?_
+    refine MvPolynomial.ringHom_ext (fun r ↦ ?_) (fun i ↦ ?_)
+    · simp
+    · simp [ofConv_charpoly_coeff_genericMatrix, h]
+  ext f
+  obtain ⟨z, rfl⟩ := charpolyCoeffAlgHom_surjective (R := R) (n := n) f
+  exact AlgHom.congr_fun key z
+
+end Points
 
 end TauCeti.GeneralLinear
