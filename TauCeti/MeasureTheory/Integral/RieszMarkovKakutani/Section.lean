@@ -19,6 +19,7 @@ import Mathlib.Topology.UrysohnsLemma
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.VectorValued
 import TauCeti.MeasureTheory.Measure.Glue
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Compactness.Lindelof
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.PartitionOfUnity.Basic
@@ -277,10 +278,10 @@ private theorem IsRepOn.mono {W W' : Set B} {μ : Measure B} {η : ∀ x, E x}
   ⟨fun K hK hKW ↦ h.finite K hK (hKW.trans hW), h.meas, h.norm,
     fun X hX ↦ h.rep X (hX.trans hW)⟩
 
-omit [FiniteDimensional ℝ H] [T2Space B] in
+include H in
 /-- Every point has an open neighbourhood `U` on which `L` has a representation, with the
 open-set formula, and on whose open subsets representations are unique. -/
-private theorem exists_nhds_isRepOn [T2Space B] [FiniteDimensional ℝ H] [SecondCountableTopology B]
+private theorem exists_nhds_isRepOn [SecondCountableTopology B]
     (hL : ∀ K : Set B, IsCompact K → ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
       tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C)
     (x : B) :
@@ -290,9 +291,8 @@ private theorem exists_nhds_isRepOn [T2Space B] [FiniteDimensional ℝ H] [Secon
       ∀ W, IsOpen W → W ⊆ U → ∀ (μ₁ μ₂ : Measure B) (η₁ η₂ : ∀ x, E x), IsRepOn L W μ₁ η₁ →
         IsRepOn L W μ₂ η₂ → μ₁.restrict W = μ₂.restrict W ∧ ∀ᵐ x ∂μ₁.restrict W, η₁ x = η₂ x := by
   borelize H F
-  obtain ⟨e, he_lin, hxe, he⟩ :=
+  obtain ⟨e, _, hxe, he⟩ :=
     (stdOrthonormalBasis ℝ F).exists_orthonormal_trivialization (E := E) x
-  have := he_lin
   let φ := chartAt H x
   let U := φ.source ∩ e.baseSet
   have hU : IsOpen U := φ.open_source.inter e.open_baseSet
@@ -308,10 +308,10 @@ private theorem exists_nhds_isRepOn [T2Space B] [FiniteDimensional ℝ H] [Secon
     exact e.restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner he hι hWe h₁.finite h₂.finite
       h₁.meas h₂.meas h₁.norm h₂.norm h₁.rep h₂.rep
 
-omit [FiniteDimensional ℝ H] [T2Space B] in
+include H in
 /-- The local representations glue along a countable cover to a pair `(μ, η)` that represents `L`
 on each set of the cover, with the open-set formula on its open subsets. -/
-private theorem exists_glued [T2Space B] [FiniteDimensional ℝ H] [SecondCountableTopology B]
+private theorem exists_glued [SecondCountableTopology B]
     [Nonempty B]
     (hL : ∀ K : Set B, IsCompact K → ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
       tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C) :
@@ -393,18 +393,6 @@ private theorem exists_le_apply_add {μ : Measure B} {W : Set B} (hW : μ W = su
     linarith
 
 variable [SecondCountableTopology B] {μ : Measure B} {η : ∀ x, E x} {V : ℕ → Set B}
-
-omit [FiniteDimensional ℝ H] [ChartedSpace H B] [IsContinuousRiemannianBundle F E]
-  [FiniteDimensional ℝ F] [SecondCountableTopology B] [BorelSpace B] in
-/-- A measure that is finite on the compact subsets of each set of an open cover is finite on
-compact sets. -/
-private theorem isFiniteMeasureOnCompacts_of_isRepOn (hVo : ∀ n, IsOpen (V n))
-    (hVu : ⋃ n, V n = univ) (hrep : ∀ n, IsRepOn L (V n) μ η) : IsFiniteMeasureOnCompacts μ := by
-  refine ⟨fun K hK ↦ ?_⟩
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover V hVo (hVu ▸ subset_univ K)
-  obtain ⟨K', hK'c, hK'V, rfl⟩ := hK.finite_compact_cover t V (fun i _ ↦ hVo i) ht
-  exact (measure_biUnion_finset_le t K').trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦
-    (hrep i).finite _ (hK'c i) (hK'V i))
 
 omit [FiniteDimensional ℝ H] [ChartedSpace H B] in
 /-- A pair that represents `L` on each set of an open cover represents `L`: a partition of unity
@@ -602,7 +590,7 @@ theorem exists_apply_eq_integral_inner_section
     · simp [hX]
   have : LocallyCompactSpace B := ChartedSpace.locallyCompactSpace H B
   obtain ⟨μ, η, V, hVo, hVu, hrep, hsup⟩ := exists_glued (H := H) hL
-  have := isFiniteMeasureOnCompacts_of_isRepOn hVo hVu hrep
+  have := isFiniteMeasureOnCompacts_of_iUnion_eq_univ hVo hVu fun n ↦ (hrep n).finite
   have hrepX := apply_eq_integral_of_isRepOn hVo hVu hrep
   refine ⟨μ, η, this, (hrep 0).meas, (hrep 0).norm, hrepX, fun W hW ↦ le_antisymm ?_
     (supOn_le_of_apply_eq_integral (hrep 0).norm hrepX W)⟩

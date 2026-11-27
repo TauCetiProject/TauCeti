@@ -376,6 +376,16 @@ theorem localSectionₗ_localCoordCompactlySupported (hι : IsOpenEmbedding ι)
   Subtype.ext (by rw [coe_localSectionₗ_apply, coe_localCoordCompactlySupported,
     localSection_localCoord e hι.injective hιe hX])
 
+/-- The compactly supported coordinates of the local section of a compactly supported continuous
+coordinate field are that field. -/
+theorem localCoordCompactlySupported_localSectionₗ (hι : IsOpenEmbedding ι)
+    (hιe : range ι ⊆ e.baseSet) (f : C_c(Ω, F))
+    (hf : tsupport (fun x ↦ ‖(e.localSectionₗ ι hι hιe f : ∀ x, E x) x‖) ⊆ range ι) :
+    e.localCoordCompactlySupported ι hι hιe (e.localSectionₗ ι hι hιe f) hf = f :=
+  CompactlySupportedContinuousMap.ext fun y ↦ by
+    rw [coe_localCoordCompactlySupported, coe_localSectionₗ_apply,
+      localCoord_localSection e hι.injective hιe]
+
 end Bundle.Trivialization
 
 namespace Bundle.Trivialization
