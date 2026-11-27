@@ -398,14 +398,10 @@ private theorem singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_
   have hmap : e.mapOrientation ι he (Orientation.map ι A.toLinearEquiv o) =
       Orientation.map ι T.toLinearEquiv ω := by
     -- The trivializations read orientations through their linear equivalences at the fibre.
-    have hlin' : (e'.continuousLinearEquivAt ℝ b' he').toLinearEquiv = e'.linearEquivAt ℝ b' he' :=
-      LinearEquiv.ext fun v ↦ (e'.continuousLinearEquivAt_apply' ⟨b', v⟩
-        (e'.mem_source.2 he')).trans (e'.linearEquivAt_apply b' he' v).symm
-    have hlin : (e.continuousLinearEquivAt ℝ b he).toLinearEquiv = e.linearEquivAt ℝ b he :=
-      LinearEquiv.ext fun v ↦ (e.continuousLinearEquivAt_apply' ⟨b, v⟩ (e.mem_source.2 he)).trans
-        (e.linearEquivAt_apply b he v).symm
-    rw [← ho, Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply, ← hlin,
-      ← hlin', ← Orientation.map_trans, ← Orientation.map_trans]
+    rw [← ho, Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply,
+      ← e.continuousLinearEquivAt_toLinearEquiv ℝ he,
+      ← e'.continuousLinearEquivAt_toLinearEquiv ℝ he', ← Orientation.map_trans,
+      ← Orientation.map_trans]
     congr 2
     ext x
     simp only [T, LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
