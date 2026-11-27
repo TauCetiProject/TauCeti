@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel
+public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
@@ -51,7 +51,7 @@ first differential is the part of the Bott differential between adjacent bands
   ones). By the convergence of the spectral sequence
   (`TauCeti.BottChainData.spectralSequencePageXIsoGraded`) these are the graded pieces of the
   homology of the Bott complex, `R` in the total degrees `2` and `0` and zero in total degree `1`,
-  as computed directly in `TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel`.
+  as computed directly in `TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel.Basic`.
 * **Four components.** Every band contains a single component. The first page is `R` at the
   positions of the coordinates `i` of the chains on the components `C`, the position of total
   degree `i + λ_C` in the band `level C`, and vanishes elsewhere
