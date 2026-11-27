@@ -18,7 +18,9 @@ every point of `Q` exactly when it holds at the points of `Q` over almost every 
 (`TauCeti.ae_restrict_coordinateBox_iff_ae_face`). The proof splits off the `i`-th coordinate
 with Fubini's theorem (`MeasureTheory.volume_preserving_piFinSuccAbove`): the exceptional set in
 `Q` is the product of `[aᵢ, bᵢ]` with the exceptional set in the face, and the product measure of
-a product set is the product of the measures, with no measurability assumption.
+a product set is the product of the measures, with no measurability assumption. The splitting is
+the volume-preserving measurable equivalence `TauCeti.euclideanSpaceEquivProd i : ℝⁿ⁺¹ ≃ ℝ × ℝⁿ`
+(`TauCeti.measurePreserving_euclideanSpaceEquivProd`).
 
 The line function of `u` through `x` in the `i`-th direction is such a property of `x`, so the
 condition of `TauCeti.IsACLOn` is equivalent to the classical one of Martio, Rickman and Väisälä:
@@ -42,6 +44,26 @@ namespace TauCeti
 
 variable {n : ℕ}
 
+/-- The coordinates `(xᵢ, (x_j)_{j ≠ i})` of a point `x` of `ℝⁿ⁺¹`, splitting off the `i`-th
+coordinate, as a measurable equivalence onto `ℝ × ℝⁿ`. It preserves volume
+(`TauCeti.measurePreserving_euclideanSpaceEquivProd`). -/
+def euclideanSpaceEquivProd (i : Fin (n + 1)) :
+    EuclideanSpace ℝ (Fin (n + 1)) ≃ᵐ ℝ × (Fin n → ℝ) :=
+  (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).symm.trans
+    (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) i)
+
+@[simp]
+theorem euclideanSpaceEquivProd_symm_apply (i : Fin (n + 1)) (p : ℝ × (Fin n → ℝ)) :
+    (euclideanSpaceEquivProd i).symm p = WithLp.toLp 2 (i.insertNth p.1 p.2) := by
+  simp [euclideanSpaceEquivProd, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
+
+/-- Splitting off the `i`-th coordinate carries the volume of `ℝⁿ⁺¹` to the product of the volumes
+of `ℝ` and `ℝⁿ`. -/
+theorem measurePreserving_euclideanSpaceEquivProd (i : Fin (n + 1)) :
+    MeasurePreserving (euclideanSpaceEquivProd i) volume volume :=
+  (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) i).comp
+    (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin (n + 1)))
+
 /-- **Fubini for the faces of a box.** Let `P` be a property of points of `ℝⁿ⁺¹` that depends
 only on the coordinates other than the `i`-th. If `aᵢ < bᵢ`, then `P` holds at almost every point
 of the box `Π_j [a_j, b_j]` iff, for almost every `y` in the face `Π_{j ≠ i} [a_j, b_j]`, it holds
@@ -54,25 +76,17 @@ theorem ae_restrict_coordinateBox_iff_ae_face {a b : Fin (n + 1) → ℝ} {i : F
         P (WithLp.toLp 2 (i.insertNth t₀ y)) := by
   set face : Set (Fin n → ℝ) := Icc (fun k ↦ a (i.succAbove k)) (fun k ↦ b (i.succAbove k))
   set B : Set (Fin n → ℝ) := {y | ¬P (WithLp.toLp 2 (i.insertNth t₀ y))} ∩ face
-  let e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵐ ℝ × (Fin n → ℝ) :=
-    (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).symm.trans
-      (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) i)
-  have he : MeasurePreserving e volume volume :=
-    (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) i).comp
-      (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin (n + 1)))
-  have he_symm (p : ℝ × (Fin n → ℝ)) :
-      e.symm p = (WithLp.toLp 2 (i.insertNth p.1 p.2) : EuclideanSpace ℝ (Fin (n + 1))) := by
-    simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
   -- The exceptional set in the box is the product of `[aᵢ, bᵢ]` with the one in the face.
-  have hpre : e.symm ⁻¹' ({x | ¬P x} ∩ coordinateBox a b) = Icc (a i) (b i) ×ˢ B := by
+  have hpre : (euclideanSpaceEquivProd i).symm ⁻¹' ({x | ¬P x} ∩ coordinateBox a b) =
+      Icc (a i) (b i) ×ˢ B := by
     ext ⟨t, y⟩
-    simp only [mem_preimage, he_symm, mem_inter_iff, mem_ofPred_eq,
+    simp only [mem_preimage, euclideanSpaceEquivProd_symm_apply, mem_inter_iff, mem_ofPred_eq,
       toLp_insertNth_mem_coordinateBox_iff, mem_prod, B, face]
     rw [EuclideanSpace.toLp_insertNth_eq_add_sub_smul_single i t₀ t y, hP]
     tauto
   have hvol : volume ({x | ¬P x} ∩ coordinateBox a b) = ENNReal.ofReal (b i - a i) * volume B := by
-    rw [← he.symm.measure_preimage_equiv, hpre, Measure.volume_eq_prod, Measure.prod_prod,
-      Real.volume_Icc]
+    rw [← (measurePreserving_euclideanSpaceEquivProd i).symm.measure_preimage_equiv, hpre,
+      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc]
   rw [ae_iff, Measure.restrict_apply' (measurableSet_coordinateBox a b), ae_iff,
     Measure.restrict_apply' measurableSet_Icc, hvol]
   simp [not_le.2 hab, B, face]

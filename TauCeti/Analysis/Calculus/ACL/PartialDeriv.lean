@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.ACL.Algebra
 public import Mathlib.Analysis.BoundedVariation
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.ACL.Fubini
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -24,13 +22,14 @@ is, almost everywhere on `Ω`, the derivative of `u` along the coordinate lines
 (`TauCeti.IsACLOn.ae_hasLineDerivAt`), and its value `0` where a partial derivative fails to exist
 plays no role.
 
-The proof covers `Ω` by countably many closed coordinate boxes with rational vertices. On such a
-box `Q`, `u` agrees near `Q` with a map `g` continuous on all of `ℝⁿ`
-(`ContinuousOn.exists_continuous_eqOn_of_isClosed`), so the points where `g` has an `i`-th partial
-derivative form a Borel set (`measurableSet_lineDifferentiableAt`). By Fubini's theorem
-(`MeasureTheory.volume_preserving_piFinSuccAbove`, `MeasureTheory.Measure.ae_ae_comm`) it is
-enough that, over almost every point of the face of `Q` orthogonal to `eᵢ`, the line function of
-`g` is differentiable at almost every point of `[aᵢ, bᵢ]`. That holds because the line function is
+The proof covers `Ω` by countably many closed coordinate boxes with rational vertices
+(`IsOpen.subset_iUnion_coordinateBox_rat`). On such a box `Q`, `u` agrees near `Q` with a map `g`
+continuous on all of `ℝⁿ` (`ContinuousOn.exists_continuous_eqOn_of_isClosed`), so the points
+where `g` has an `i`-th partial derivative form a Borel set (`measurableSet_lineDifferentiableAt`).
+By Fubini's theorem (`TauCeti.measurePreserving_euclideanSpaceEquivProd`,
+`MeasureTheory.Measure.ae_ae_comm`) it is enough that, over almost every point of the face of `Q`
+orthogonal to `eᵢ`, the line function of `g` is differentiable at almost every point of
+`[aᵢ, bᵢ]`. That holds because the line function is
 absolutely continuous on `[aᵢ, bᵢ]` (`TauCeti.ae_absolutelyContinuousOnInterval_lineFunction_iff`),
 hence of bounded variation, hence differentiable almost everywhere, componentwise in a basis of
 `F` (`BoundedVariationOn.ae_differentiableAt_of_mem_uIcc`).
@@ -64,60 +63,14 @@ namespace TauCeti
 variable {n : ℕ} {F F' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup F'] [NormedSpace ℝ F']
 
-/-! ### Partial derivatives from line functions -/
-
-/-- If the line function of `u` through `x` in the `i`-th direction is differentiable at `xᵢ`,
-then `u` has an `i`-th partial derivative at `x`. -/
-theorem lineDifferentiableAt_of_differentiableAt_lineFunction
-    {u : EuclideanSpace ℝ (Fin n) → F} {x : EuclideanSpace ℝ (Fin n)} {i : Fin n}
-    (h : DifferentiableAt ℝ (lineFunction u x i) (x i)) :
-    LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1) := by
-  have heq : (fun t : ℝ ↦ u (x + t • EuclideanSpace.single i 1)) =
-      fun t ↦ lineFunction u x i (x i + t) := by
-    funext t
-    simp [lineFunction_apply]
-  have h' : HasDerivAt (lineFunction u x i) (deriv (lineFunction u x i) (x i)) (x i + 0) := by
-    simpa using h.hasDerivAt
-  change DifferentiableAt ℝ (fun t : ℝ ↦ u (x + t • EuclideanSpace.single i 1)) 0
-  rw [heq]
-  exact (h'.comp_const_add (x i) 0).differentiableAt
-
-/-- Where all partial derivatives of `u` and `v` exist, the formal derivative of `u + v` is the
-sum of their formal derivatives. -/
-theorem formalDeriv_add_of_lineDifferentiableAt {u v : EuclideanSpace ℝ (Fin n) → F}
-    {x : EuclideanSpace ℝ (Fin n)}
-    (hu : ∀ i, LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1))
-    (hv : ∀ i, LineDifferentiableAt ℝ v x (EuclideanSpace.single i 1)) :
-    formalDeriv (u + v) x = formalDeriv u x + formalDeriv v x := by
-  refine EuclideanSpace.ext_continuousLinearMap_single fun i ↦ ?_
-  change _ = formalDeriv u x _ + formalDeriv v x _
-  rw [formalDeriv_apply_single, formalDeriv_apply_single, formalDeriv_apply_single]
-  have h : HasLineDerivAt ℝ (u + v)
-      (lineDeriv ℝ u x (EuclideanSpace.single i 1) + lineDeriv ℝ v x (EuclideanSpace.single i 1))
-      x (EuclideanSpace.single i 1) :=
-    HasDerivAt.add (hu i).hasLineDerivAt (hv i).hasLineDerivAt
-  exact h.lineDeriv
-
-/-- Where all partial derivatives of `u` exist, the formal derivative of `L ∘ u`, for a
-continuous linear map `L`, is `L ∘ u'`. -/
-theorem formalDeriv_comp_of_lineDifferentiableAt (L : F →L[ℝ] F')
-    {u : EuclideanSpace ℝ (Fin n) → F} {x : EuclideanSpace ℝ (Fin n)}
-    (hu : ∀ i, LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1)) :
-    formalDeriv (L ∘ u) x = L.comp (formalDeriv u x) := by
-  refine EuclideanSpace.ext_continuousLinearMap_single fun i ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, formalDeriv_apply_single, formalDeriv_apply_single]
-  have h : HasLineDerivAt ℝ (L ∘ u) (L (lineDeriv ℝ u x (EuclideanSpace.single i 1))) x
-      (EuclideanSpace.single i 1) :=
-    HasFDerivAt.comp_hasDerivAt (0 : ℝ) L.hasFDerivAt (hu i).hasLineDerivAt
-  exact h.lineDeriv
-
 /-! ### Almost-everywhere existence of the partial derivatives -/
 
 /-- **Partial derivatives on a box, continuous case.** Let `g : ℝⁿ → F` be continuous, with `F`
 finite-dimensional. If its line function in the `i`-th direction is absolutely continuous on
 `[aᵢ, bᵢ]` through almost every point of the box `Π_j [a_j, b_j]`, then the `i`-th partial
 derivative of `g` exists at almost every point of the box. -/
-theorem ae_lineDifferentiableAt_of_continuous [FiniteDimensional ℝ F]
+theorem _root_.Continuous.ae_lineDifferentiableAt_of_ae_absolutelyContinuousOnInterval
+    [FiniteDimensional ℝ F]
     {g : EuclideanSpace ℝ (Fin n) → F} (hg : Continuous g) {a b : Fin n → ℝ} (i : Fin n)
     (hac : ∀ᵐ x ∂volume.restrict (coordinateBox a b),
       AbsolutelyContinuousOnInterval (lineFunction g x i) (a i) (b i)) :
@@ -126,22 +79,10 @@ theorem ae_lineDifferentiableAt_of_continuous [FiniteDimensional ℝ F]
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := i.pos; omega⟩
   rcases lt_or_ge (a i) (b i) with hab | hab
   swap
-  · -- A box with `bᵢ ≤ aᵢ` is a null set.
-    have h0 : volume (coordinateBox a b) = 0 := by
-      rw [volume_coordinateBox]
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (ENNReal.ofReal_eq_zero.2 (by linarith))
-    simp [Measure.restrict_eq_zero.2 h0]
+  · simp [Measure.restrict_eq_zero.2 (volume_coordinateBox_eq_zero hab)]
   have hface := (ae_absolutelyContinuousOnInterval_lineFunction_iff g hab (a i)).1 hac
   rw [ae_restrict_iff' measurableSet_Icc] at hface
-  let e : EuclideanSpace ℝ (Fin (m + 1)) ≃ᵐ ℝ × (Fin m → ℝ) :=
-    (MeasurableEquiv.toLp 2 (Fin (m + 1) → ℝ)).symm.trans
-      (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) i)
-  have he : MeasurePreserving e volume volume :=
-    (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) i).comp
-      (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin (m + 1)))
-  have he_symm (p : ℝ × (Fin m → ℝ)) :
-      e.symm p = (WithLp.toLp 2 (i.insertNth p.1 p.2) : EuclideanSpace ℝ (Fin (m + 1))) := by
-    simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
+  set e := euclideanSpaceEquivProd i
   have hmeas : MeasurableSet {p : ℝ × (Fin m → ℝ) |
       e.symm (p.1, p.2) ∈ coordinateBox a b →
         LineDifferentiableAt ℝ g (e.symm (p.1, p.2)) (EuclideanSpace.single i 1)} := by
@@ -151,13 +92,14 @@ theorem ae_lineDifferentiableAt_of_continuous [FiniteDimensional ℝ F]
     convert this.preimage e.symm.measurable using 1
     ext p
     simp [imp_iff_not_or]
-  rw [ae_restrict_iff' (measurableSet_coordinateBox a b), ← he.symm.map_eq,
+  rw [ae_restrict_iff' (measurableSet_coordinateBox a b),
+    ← (measurePreserving_euclideanSpaceEquivProd i).symm.map_eq,
     e.symm.measurableEmbedding.ae_map_iff, Measure.volume_eq_prod, Measure.ae_prod_iff_ae_ae hmeas,
     Measure.ae_ae_comm hmeas]
   filter_upwards [hface] with y hy
   by_cases hyf : y ∈ Icc (fun k ↦ a (i.succAbove k)) (fun k ↦ b (i.succAbove k))
   · filter_upwards [(hy hyf).boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hQ
-    rw [he_symm] at hQ ⊢
+    rw [euclideanSpaceEquivProd_symm_apply] at hQ ⊢
     rw [toLp_insertNth_mem_coordinateBox_iff] at hQ
     have hL : lineFunction g (WithLp.toLp 2 (i.insertNth t y)) i =
         lineFunction g (WithLp.toLp 2 (i.insertNth (a i) y)) i := by
@@ -169,7 +111,7 @@ theorem ae_lineDifferentiableAt_of_continuous [FiniteDimensional ℝ F]
     rw [hL, hX]
     exact ht (by rw [uIcc_of_le hab.le]; exact hQ.1)
   · filter_upwards with t hQ
-    rw [he_symm, toLp_insertNth_mem_coordinateBox_iff] at hQ
+    rw [euclideanSpaceEquivProd_symm_apply, toLp_insertNth_mem_coordinateBox_iff] at hQ
     exact absurd hQ.2 hyf
 
 /-- **Partial derivatives of an `ACL` map on a box.** Let `u` be `ACL` on an open set `Ω`, with
@@ -182,13 +124,8 @@ theorem IsACLOn.ae_lineDifferentiableAt_coordinateBox [FiniteDimensional ℝ F]
       LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1) := by
   by_cases hab : ∀ j, a j < b j
   swap
-  · -- A box with `bⱼ ≤ aⱼ` for some `j` is a null set.
-    obtain ⟨j, hj⟩ := not_forall.1 hab
-    have h0 : volume (coordinateBox a b) = 0 := by
-      rw [volume_coordinateBox]
-      exact Finset.prod_eq_zero (Finset.mem_univ j)
-        (ENNReal.ofReal_eq_zero.2 (by linarith [not_lt.1 hj]))
-    simp [Measure.restrict_eq_zero.2 h0]
+  · obtain ⟨j, hj⟩ := not_forall.1 hab
+    simp [Measure.restrict_eq_zero.2 (volume_coordinateBox_eq_zero (not_lt.1 hj))]
   -- A continuous map `g` agreeing with `u` on a closed neighbourhood of the box.
   obtain ⟨δ, hδ, hδΩ⟩ := (isCompact_coordinateBox a b).exists_cthickening_subset_open hΩ hQ
   obtain ⟨g, hg, hgu⟩ :=
@@ -204,37 +141,9 @@ theorem IsACLOn.ae_lineDifferentiableAt_coordinateBox [FiniteDimensional ℝ F]
     rw [uIcc_of_le (hab i).le] at ht
     rw [lineFunction_apply, lineFunction_apply]
     exact (hgu (self_subset_cthickening _ (add_sub_smul_single_mem_coordinateBox hxQ ht))).symm
-  filter_upwards [ae_lineDifferentiableAt_of_continuous hg i hac,
+  filter_upwards [hg.ae_lineDifferentiableAt_of_ae_absolutelyContinuousOnInterval i hac,
     ae_restrict_mem (measurableSet_coordinateBox a b)] with x hx hxQ
   exact (hloc x hxQ).lineDifferentiableAt_iff.1 hx
-
-/-- Every open set of `ℝⁿ` is covered by the closed coordinate boxes with rational vertices and
-nonempty interior that it contains. -/
-theorem subset_iUnion_coordinateBox_rat {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsOpen Ω) :
-    Ω ⊆ ⋃ s ∈ {s : (Fin n → ℚ) × (Fin n → ℚ) | (∀ j, (s.1 j : ℝ) < s.2 j) ∧
-        coordinateBox (fun j ↦ (s.1 j : ℝ)) (fun j ↦ (s.2 j : ℝ)) ⊆ Ω},
-      coordinateBox (fun j ↦ (s.1 j : ℝ)) (fun j ↦ (s.2 j : ℝ)) := by
-  intro x hx
-  let E := EuclideanSpace.equiv (Fin n) ℝ
-  have hΩ' : IsOpen (E.symm ⁻¹' Ω) := hΩ.preimage E.symm.continuous
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hΩ' (E x) (by simpa using hx)
-  have ha (j : Fin n) : ∃ q : ℚ, x j - ε / 2 < q ∧ (q : ℝ) < x j :=
-    exists_rat_btwn (by linarith)
-  have hb (j : Fin n) : ∃ q : ℚ, x j < q ∧ (q : ℝ) < x j + ε / 2 :=
-    exists_rat_btwn (by linarith)
-  choose a ha₁ ha₂ using ha
-  choose b hb₁ hb₂ using hb
-  refine mem_biUnion (x := (a, b)) ⟨fun j ↦ (ha₂ j).trans (hb₁ j), fun y hy ↦ ?_⟩
-    (mem_coordinateBox.2 fun j ↦ ⟨(ha₂ j).le, (hb₁ j).le⟩)
-  have hyE : E y ∈ ball (E x) ε := by
-    rw [mem_ball, dist_pi_lt_iff hε]
-    intro j
-    have := mem_coordinateBox.1 hy j
-    simp only [mem_Icc] at this
-    rw [Real.dist_eq, abs_lt]
-    change -ε < y j - x j ∧ y j - x j < ε
-    constructor <;> linarith [ha₁ j, hb₂ j, this.1, this.2]
-  simpa using hball hyE
 
 /-- **Partial derivatives of `ACL` maps exist almost everywhere.** If `u` is `ACL` on an open set
 `Ω` and takes values in a finite-dimensional space, then for every `i` its `i`-th partial derivative
@@ -243,7 +152,7 @@ theorem IsACLOn.ae_lineDifferentiableAt [FiniteDimensional ℝ F]
     {u : EuclideanSpace ℝ (Fin n) → F} {Ω : Set (EuclideanSpace ℝ (Fin n))} (hu : IsACLOn u Ω)
     (hΩ : IsOpen Ω) (i : Fin n) :
     ∀ᵐ x ∂volume.restrict Ω, LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1) :=
-  ae_restrict_of_ae_restrict_of_subset (subset_iUnion_coordinateBox_rat hΩ)
+  ae_restrict_of_ae_restrict_of_subset hΩ.subset_iUnion_coordinateBox_rat
     ((ae_restrict_biUnion_iff _ (Set.to_countable _) _).2 fun _ hs ↦
       hu.ae_lineDifferentiableAt_coordinateBox hΩ hs.2 i)
 

@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -38,17 +40,23 @@ normed space. Openness of `Ω` is assumed only for the `C¹` result.
   `TauCeti.lineDeriv_neg_left`, `ContinuousLinearEquiv.comp_lineDeriv`). Sums and compositions with
   continuous linear maps that are not equivalences need not commute with the formal derivative
   pointwise: a sum may have a partial derivative where neither summand has one, and `L ∘ u` may
-  have one where `u` has none when `L` is not injective.
+  have one where `u` has none when `L` is not injective. They do commute where the partial
+  derivatives of the summands, or of `u`, exist (`TauCeti.formalDeriv_add_of_lineDifferentiableAt`,
+  `TauCeti.formalDeriv_comp_of_lineDifferentiableAt`).
 * `TauCeti.coordinateBox a b` is the closed coordinate box `Π_j [a_j, b_j]`, and
   `TauCeti.lineFunction u x i` is the line function `t ↦ u(x + (t - xᵢ) eᵢ)` of `u` through `x` in
   the `i`-th direction. A box has volume `∏ⱼ ENNReal.ofReal (bⱼ - aⱼ)`
-  (`TauCeti.volume_coordinateBox`).
+  (`TauCeti.volume_coordinateBox`), so it is null if `bⱼ ≤ aⱼ` for some `j`
+  (`TauCeti.volume_coordinateBox_eq_zero`). An open set is covered by the boxes with rational
+  vertices and nonempty interior that it contains (`IsOpen.subset_iUnion_coordinateBox_rat`).
   A point of `ℝⁿ⁺¹` lies in a box iff its `i`-th coordinate lies in `[aᵢ, bᵢ]` and its other
   coordinates lie in the face `Π_{j ≠ i} [a_j, b_j]`
   (`TauCeti.toLp_insertNth_mem_coordinateBox_iff`).
   For `x` in a box and `t ∈ [aᵢ, bᵢ]`, the point `x + (t - xᵢ) eᵢ` stays in the box
   (`TauCeti.add_sub_smul_single_mem_coordinateBox`), and the line function depends only on the
-  coordinates of `x` other than the `i`-th (`TauCeti.lineFunction_add_smul_single`). Taking line
+  coordinates of `x` other than the `i`-th (`TauCeti.lineFunction_add_smul_single`). Where the
+  line function through `x` is differentiable at `xᵢ`, `u` has an `i`-th partial derivative at `x`
+  (`TauCeti.lineDifferentiableAt_of_differentiableAt_lineFunction`). Taking line
   functions commutes with the pointwise operations and with composition
   (`TauCeti.lineFunction_add`, `TauCeti.lineFunction_smul`, `TauCeti.lineFunction_comp`, ...).
 * `TauCeti.IsACLOn u Ω`: `u` is continuous on `Ω` and, for every closed coordinate box `Q ⊆ Ω` with
@@ -153,6 +161,40 @@ theorem _root_.ContinuousLinearEquiv.comp_formalDeriv {F' : Type*} [NormedAddCom
   funext fun _ ↦ EuclideanSpace.ext_continuousLinearMap_single fun i ↦ by
     simp
 
+/-- Where all partial derivatives of `u` and `v` exist, the formal derivative of `u + v` is the
+sum of their formal derivatives. -/
+theorem formalDeriv_add_of_lineDifferentiableAt {u v : EuclideanSpace ℝ (Fin n) → F}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hu : ∀ i, LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1))
+    (hv : ∀ i, LineDifferentiableAt ℝ v x (EuclideanSpace.single i 1)) :
+    formalDeriv (u + v) x = formalDeriv u x + formalDeriv v x := by
+  refine EuclideanSpace.ext_continuousLinearMap_single fun i ↦ ?_
+  rw [add_apply, formalDeriv_apply_single, formalDeriv_apply_single,
+    formalDeriv_apply_single]
+  -- A line derivative is the derivative of the restriction to the line `t ↦ x + t eᵢ`.
+  have h : HasLineDerivAt ℝ (u + v)
+      (lineDeriv ℝ u x (EuclideanSpace.single i 1) + lineDeriv ℝ v x (EuclideanSpace.single i 1))
+      x (EuclideanSpace.single i 1) := by
+    simpa only [HasLineDerivAt, Pi.add_apply] using
+      HasDerivAt.fun_add (hu i).hasLineDerivAt (hv i).hasLineDerivAt
+  exact h.lineDeriv
+
+/-- Where all partial derivatives of `u` exist, the formal derivative of `L ∘ u`, for a
+continuous linear map `L`, is `L ∘ u'`. -/
+theorem formalDeriv_comp_of_lineDifferentiableAt {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] (L : F →L[ℝ] F') {u : EuclideanSpace ℝ (Fin n) → F}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hu : ∀ i, LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1)) :
+    formalDeriv (L ∘ u) x = L.comp (formalDeriv u x) := by
+  refine EuclideanSpace.ext_continuousLinearMap_single fun i ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, formalDeriv_apply_single, formalDeriv_apply_single]
+  -- A line derivative is the derivative of the restriction to the line `t ↦ x + t eᵢ`.
+  have h : HasLineDerivAt ℝ (L ∘ u) (L (lineDeriv ℝ u x (EuclideanSpace.single i 1))) x
+      (EuclideanSpace.single i 1) := by
+    simpa only [HasLineDerivAt, Function.comp_def] using
+      L.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hu i).hasLineDerivAt
+  exact h.lineDeriv
+
 /-- The norm of the formal derivative is at most the sum of the norms of the partial
 derivatives. -/
 theorem norm_formalDeriv_le (u : EuclideanSpace ℝ (Fin n) → F) (x : EuclideanSpace ℝ (Fin n)) :
@@ -222,6 +264,40 @@ theorem volume_coordinateBox (a b : Fin n → ℝ) :
   rw [coordinateBox_eq_preimage_Icc, PiLp.coe_continuousLinearEquiv,
     (PiLp.volume_preserving_ofLp (Fin n)).measure_preimage measurableSet_Icc.nullMeasurableSet,
     Real.volume_Icc_pi]
+
+/-- A closed coordinate box with `bⱼ ≤ aⱼ` for some `j` is a null set. -/
+theorem volume_coordinateBox_eq_zero {a b : Fin n → ℝ} {j : Fin n} (h : b j ≤ a j) :
+    volume (coordinateBox a b) = 0 := by
+  rw [volume_coordinateBox]
+  exact Finset.prod_eq_zero (Finset.mem_univ j) (ENNReal.ofReal_eq_zero.2 (by linarith))
+
+/-- Every open set of `ℝⁿ` is covered by the closed coordinate boxes with rational vertices and
+nonempty interior that it contains. -/
+theorem _root_.IsOpen.subset_iUnion_coordinateBox_rat {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (hΩ : IsOpen Ω) :
+    Ω ⊆ ⋃ s ∈ {s : (Fin n → ℚ) × (Fin n → ℚ) | (∀ j, (s.1 j : ℝ) < s.2 j) ∧
+        coordinateBox (fun j ↦ (s.1 j : ℝ)) (fun j ↦ (s.2 j : ℝ)) ⊆ Ω},
+      coordinateBox (fun j ↦ (s.1 j : ℝ)) (fun j ↦ (s.2 j : ℝ)) := by
+  intro x hx
+  let E := EuclideanSpace.equiv (Fin n) ℝ
+  have hΩ' : IsOpen (E.symm ⁻¹' Ω) := hΩ.preimage E.symm.continuous
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hΩ' (E x) (by simpa using hx)
+  have ha (j : Fin n) : ∃ q : ℚ, x j - ε / 2 < q ∧ (q : ℝ) < x j :=
+    exists_rat_btwn (by linarith)
+  have hb (j : Fin n) : ∃ q : ℚ, x j < q ∧ (q : ℝ) < x j + ε / 2 :=
+    exists_rat_btwn (by linarith)
+  choose a ha₁ ha₂ using ha
+  choose b hb₁ hb₂ using hb
+  refine mem_biUnion (x := (a, b)) ⟨fun j ↦ (ha₂ j).trans (hb₁ j), fun y hy ↦ ?_⟩
+    (mem_coordinateBox.2 fun j ↦ ⟨(ha₂ j).le, (hb₁ j).le⟩)
+  have hyE : E y ∈ ball (E x) ε := by
+    rw [mem_ball, dist_pi_lt_iff hε]
+    intro j
+    have := mem_coordinateBox.1 hy j
+    simp only [mem_Icc] at this
+    simp only [E, PiLp.coe_continuousLinearEquiv, Real.dist_eq, abs_lt]
+    constructor <;> linarith [ha₁ j, hb₂ j, this.1, this.2]
+  simpa using hball hyE
 
 /-- The **line function** of `u` through `x` in the `i`-th coordinate direction,
 `t ↦ u(x + (t - xᵢ) eᵢ)`: its value at `t` is the value of `u` at the point obtained from `x` by
@@ -327,6 +403,21 @@ theorem lineFunction_add_smul_single (u : EuclideanSpace ℝ (Fin n) → F)
   split_ifs with h
   · rfl
   · simp [h]
+
+/-- If the line function of `u` through `x` in the `i`-th direction is differentiable at `xᵢ`,
+then `u` has an `i`-th partial derivative at `x`. -/
+theorem lineDifferentiableAt_of_differentiableAt_lineFunction
+    {u : EuclideanSpace ℝ (Fin n) → F} {x : EuclideanSpace ℝ (Fin n)} {i : Fin n}
+    (h : DifferentiableAt ℝ (lineFunction u x i) (x i)) :
+    LineDifferentiableAt ℝ u x (EuclideanSpace.single i 1) := by
+  have heq : (fun t : ℝ ↦ u (x + t • EuclideanSpace.single i 1)) =
+      fun t ↦ lineFunction u x i (x i + t) := by
+    funext t
+    simp [lineFunction_apply]
+  have h' : HasDerivAt (lineFunction u x i) (deriv (lineFunction u x i) (x i)) (x i + 0) := by
+    simpa using h.hasDerivAt
+  rw [LineDifferentiableAt, heq]
+  exact (h'.comp_const_add (x i) 0).differentiableAt
 
 /-- For `x` in a coordinate box and `t ∈ [aᵢ, bᵢ]`, the point `x + (t - xᵢ) eᵢ` lies in the box:
 the segment of the line function through `x` is the one of the box. -/
