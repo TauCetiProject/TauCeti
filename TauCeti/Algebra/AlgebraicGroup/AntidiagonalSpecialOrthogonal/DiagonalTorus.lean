@@ -46,6 +46,10 @@ commutative base ring; contravariantly, the torus is a closed subgroup of `SO_l^
   to the diagonal matrix of the weight characters.
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusCoordinateMap_baseChange`: compatibility
   with scalar extension.
+* `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusEntry`: the diagonal entries
+  `t_i`, `1`, `t_{l-1-i}⁻¹` built from units; their diagonal matrix lies in `SO_l^J`
+  (`diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose`,
+  `det_diagonal_diagonalTorusEntry`).
 
 ## References
 
@@ -303,5 +307,81 @@ theorem diagonalTorus_def :
         (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (diagonalTorusCoordinateMap R l).op ≫
         eqToHom (groupScheme_def R l).symm :=
   (rfl)
+
+/-! ### Diagonal entries from units -/
+
+section Entry
+
+variable {A : Type*} {l : ℕ}
+
+section Monoid
+
+variable [Monoid A]
+
+/-- **The diagonal entries `t_i`, `1`, `t_{l - 1 - i}⁻¹` of a point of the diagonal torus.**
+From units `t i`, of which only those with `i < l - 1 - i` are used, the entry at `i` is `t i` for
+`i < l - 1 - i`, `(t (l - 1 - i))⁻¹` for `l - 1 - i < i`, and `1` in the middle. -/
+def diagonalTorusEntry (t : Fin l → Aˣ) (i : Fin l) : A :=
+  if (i : ℕ) < Fin.rev i then t i else if (Fin.rev i : ℕ) < i then ↑(t (Fin.rev i))⁻¹ else 1
+
+/-- Before the middle, the entry is the unit itself. -/
+theorem diagonalTorusEntry_of_lt (t : Fin l → Aˣ) {i : Fin l} (h : (i : ℕ) < Fin.rev i) :
+    diagonalTorusEntry t i = t i := by
+  simp only [diagonalTorusEntry, h, ↓reduceIte]
+
+/-- After the middle, the entry is the inverse of the unit in the mirror-image position. -/
+theorem diagonalTorusEntry_of_rev_lt (t : Fin l → Aˣ) {i : Fin l} (h : (Fin.rev i : ℕ) < i) :
+    diagonalTorusEntry t i = ↑(t (Fin.rev i))⁻¹ := by
+  have h' : ¬ ((i : ℕ) < Fin.rev i) := by omega
+  simp only [diagonalTorusEntry, h, h', ↓reduceIte]
+
+/-- The middle entry, for odd `l`, is `1`. -/
+theorem diagonalTorusEntry_of_val_eq_rev (t : Fin l → Aˣ) {i : Fin l}
+    (h : (i : ℕ) = Fin.rev i) : diagonalTorusEntry t i = 1 := by
+  have h1 : ¬ ((i : ℕ) < Fin.rev i) := by omega
+  have h2 : ¬ ((Fin.rev i : ℕ) < i) := by omega
+  simp only [diagonalTorusEntry, h1, h2, ↓reduceIte]
+
+/-- Entries in mirror-image positions are inverse to each other. -/
+theorem diagonalTorusEntry_mul_rev (t : Fin l → Aˣ) (i : Fin l) :
+    diagonalTorusEntry t i * diagonalTorusEntry t (Fin.rev i) = 1 := by
+  simp only [diagonalTorusEntry, Fin.rev_rev]
+  split_ifs <;> first | (exfalso; omega) | simp
+
+/-- Inverting the units inverts the entries. -/
+theorem diagonalTorusEntry_inv_mul (t : Fin l → Aˣ) (i : Fin l) :
+    diagonalTorusEntry (fun j ↦ (t j)⁻¹) i * diagonalTorusEntry t i = 1 := by
+  simp only [diagonalTorusEntry, inv_inv]
+  split_ifs <;> simp
+
+/-- The entries commute with monoid homomorphisms. -/
+theorem map_diagonalTorusEntry {B F : Type*} [Monoid B] [FunLike F A B] [MonoidHomClass F A B]
+    (f : F) (t : Fin l → Aˣ) (i : Fin l) :
+    f (diagonalTorusEntry t i) = diagonalTorusEntry (fun j ↦ Units.map (f : A →* B) (t j)) i := by
+  simp only [diagonalTorusEntry]
+  split_ifs <;> simp
+
+end Monoid
+
+/-- The entries multiply to `1`. -/
+theorem prod_diagonalTorusEntry [CommMonoid A] (t : Fin l → Aˣ) :
+    ∏ i, diagonalTorusEntry t i = 1 :=
+  Finset.prod_ninvolution Fin.rev (diagonalTorusEntry_mul_rev t)
+    (fun i hi hrev ↦ hi (diagonalTorusEntry_of_val_eq_rev t (by rw [hrev])))
+    (fun _ ↦ Finset.mem_univ _) Fin.rev_rev
+
+/-- The diagonal matrix of the entries preserves `J_l`. -/
+theorem diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose [Semiring A]
+    (t : Fin l → Aˣ) :
+    diagonal (diagonalTorusEntry t) * formMatrix A l * (diagonal (diagonalTorusEntry t))ᵀ =
+      formMatrix A l :=
+  (diagonal_mul_formMatrix_mul_transpose_diagonal_eq_iff _).mpr (diagonalTorusEntry_mul_rev t)
+
+/-- The diagonal matrix of the entries has determinant one. -/
+theorem det_diagonal_diagonalTorusEntry [CommRing A] (t : Fin l → Aˣ) :
+    (diagonal (diagonalTorusEntry t)).det = 1 := by
+  rw [det_diagonal, prod_diagonalTorusEntry]
+
+end Entry
 
 end TauCeti.AntidiagonalSpecialOrthogonal
