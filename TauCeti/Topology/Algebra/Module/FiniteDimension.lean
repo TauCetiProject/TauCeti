@@ -99,7 +99,12 @@ basis `(eₖ)` of `E` with coordinate functionals `(eᵏ)` (`Module.Basis.sum_co
 linear map out of `E →L[𝕜] G` is determined by its values on the rank-one maps `ξ ⊗ v`
 (`LinearMap.ext_smulRight`), and a linear map out of `E →L[𝕜] E' →L[𝕜] G` by its values on the
 rank-one maps `ξ ⊗ η ⊗ v` (`LinearMap.ext_smulRight_smulRight`). A continuous functional `ξ` is
-`∑ₖ ξ(eₖ) eᵏ` (`Module.Basis.sum_apply_smul_coord_toContinuousLinearMap`).
+`∑ₖ ξ(eₖ) eᵏ` (`Module.Basis.sum_apply_smul_coord_toContinuousLinearMap`). Likewise a continuous
+multilinear map `A : E × ⋯ × E → G` is the sum of the rank-one maps
+`e^{k₁} ⊗ ⋯ ⊗ e^{kₘ} ⊗ A(e_{k₁}, …, e_{kₘ})`, built with `ContinuousMultilinearMap.mkPiRing`
+(`Module.Basis.sum_mkPiRing_compContinuousLinearMap`), so a linear map out of these multilinear
+maps is determined by its values on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`
+(`LinearMap.ext_mkPiRing_compContinuousLinearMap`).
 
 A closed subspace `S` of finite codimension has a topological complement inside every dense
 subspace `D`: `Submodule.exists_le_isTopCompl_of_dense`. Consequently `S ⊔ D` is the whole space
@@ -550,6 +555,33 @@ theorem LinearMap.ext_smulRight_smulRight {E' W : Type*} [AddCommGroup E'] [Modu
   LinearMap.ext_smulRight fun ξ L ↦ LinearMap.congr_fun
     (LinearMap.ext_smulRight (T := T ∘ₗ ξ.smulRightₗ) (T' := T' ∘ₗ ξ.smulRightₗ)
       fun η v ↦ h ξ η v) L
+
+/-- A continuous multilinear map `A` on a finite-dimensional space is the sum of the rank-one maps
+`e^{k₁} ⊗ ⋯ ⊗ e^{kₘ} ⊗ A(e_{k₁}, …, e_{kₘ})`, that is
+`(u₁, …, uₘ) ↦ e^{k₁}(u₁) ⋯ e^{kₘ}(uₘ) A(e_{k₁}, …, e_{kₘ})`, over a basis `(eₖ)` and its
+coordinate functionals `(eᵏ)`. -/
+theorem Module.Basis.sum_mkPiRing_compContinuousLinearMap {ι κ : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] (b : Module.Basis κ 𝕜 E)
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) G) :
+    ∑ k : ι → κ, (ContinuousMultilinearMap.mkPiRing 𝕜 ι (A fun i ↦ b (k i))).compContinuousLinearMap
+      (fun i ↦ LinearMap.toContinuousLinearMap (b.coord (k i))) = A := by
+  ext u
+  conv_rhs => rw [← funext fun i ↦ b.sum_repr (u i), A.map_sum]
+  simp [A.map_smul_univ]
+
+/-- Linear maps out of the continuous multilinear maps `E × ⋯ × E → G`, for a finite-dimensional
+`E`, agree as soon as they agree on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`,
+`(u₁, …, uₘ) ↦ ξ₁(u₁) ⋯ ξₘ(uₘ) v`. -/
+theorem LinearMap.ext_mkPiRing_compContinuousLinearMap {ι W : Type*} [Fintype ι]
+    [AddCommGroup W] [Module 𝕜 W] {T T' : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) G →ₗ[𝕜] W}
+    (h : ∀ (ξ : ι → E →L[𝕜] 𝕜) (v : G),
+      T ((ContinuousMultilinearMap.mkPiRing 𝕜 ι v).compContinuousLinearMap ξ) =
+        T' ((ContinuousMultilinearMap.mkPiRing 𝕜 ι v).compContinuousLinearMap ξ)) :
+    T = T' := by
+  classical
+  refine LinearMap.ext fun A ↦ ?_
+  rw [← (Module.finBasis 𝕜 E).sum_mkPiRing_compContinuousLinearMap A]
+  simp only [map_sum, h]
 
 end SmulRight
 
