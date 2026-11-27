@@ -31,10 +31,10 @@ and that `c² = 1` unless it is zero.
 * `LieAlgebra.Orthogonal.finrank_restrictedRootSpace_rankOne`: **`m_{±λ} = n - 1`**, where
   `n = r + 1`.
 * `LieAlgebra.Orthogonal.restrictedRoots_rankOne`: **`Σ = {±λ}`** for nonempty `r`.
-* `LieAlgebra.Orthogonal.rankOneCompactHom`: the embedding `𝔰𝔬(r) → 𝔰𝔬(1, r + 1)` on the block
-  of the indices `j : r`, injective
-  (`LieAlgebra.Orthogonal.rankOneCompactHom_injective`), with range
-  **`𝔪 = 𝔤_0 ∩ 𝔨 = 𝔰𝔬(n - 1)`** (`LieAlgebra.Orthogonal.range_rankOneCompactHom`).
+* `LieAlgebra.Orthogonal.isCompl_range_rankOneIndex`: the indices `j : r` are the complement of
+  `0'`, so `LieAlgebra.Orthogonal.range_splitCompactHom` gives
+  **`𝔪 = 𝔤_0 ∩ 𝔨 = 𝔰𝔬(n - 1)`**, the image of the injective
+  `LieAlgebra.Orthogonal.splitCompactHom Unit Function.Embedding.some`.
 
 ## References
 
@@ -190,14 +190,11 @@ private theorem apply_of_lie_eq_smul {c : ℝ} {X : so' Unit (Option r) ℝ}
     (fun Y : so' Unit (Option r) ℝ ↦ (Y : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) a b) hX
   simp only [coe_lie_rankOne_apply, SetLike.val_smul, Matrix.smul_apply,
     smul_eq_mul] at h
-  have hdiag := diag_eq_zero_of_mem_so' X.property
-  have hd (a : Unit ⊕ Option r) : (X : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) a a = 0 :=
-    congrFun hdiag a
   refine ⟨fun j ↦ by simpa using h (.inl ()) (.inr (some j)),
     fun j ↦ by simpa using h (.inr none) (.inr (some j)), ?_, fun i j ↦ by
       simpa using (h (.inr (some i)) (.inr (some j))).symm⟩
   have := h (.inl ()) (.inr none)
-  simp only [↓reduceIte, reduceCtorEq, add_zero, hd] at this
+  simp only [↓reduceIte, reduceCtorEq, add_zero, apply_self_of_mem_so' X.property] at this
   linarith
 
 /-- **An eigenvector of `ad H` with nonzero eigenvalue `c`** is `∑ⱼ X_(0, j) (P_j + cQ_j)`. -/
@@ -207,8 +204,6 @@ theorem eq_sum_smul_rankOneRootVector {c : ℝ} (hc : c ≠ 0) {X : so' Unit (Op
       rankOneRootVector r c j := by
   obtain ⟨h1, -, h3, h4⟩ := apply_of_lie_eq_smul hX
   have hM := X.property
-  have hd (a : Unit ⊕ Option r) : (X : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) a a = 0 :=
-    congrFun (diag_eq_zero_of_mem_so' hM) a
   have h3' : (X : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) (.inl ()) (.inr none) = 0 :=
     (mul_eq_zero.mp h3).resolve_left hc
   have h4' (i j : r) :
@@ -218,12 +213,12 @@ theorem eq_sum_smul_rankOneRootVector {c : ℝ} (hc : c ≠ 0) {X : so' Unit (Op
   simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, Matrix.sum_apply,
     Matrix.smul_apply, coe_rankOneRootVector_apply, smul_eq_mul]
   rcases a with ⟨⟩ | (_ | i) <;> rcases b with ⟨⟩ | (_ | j)
-  · simp [hd]
+  · simp [apply_self_of_mem_so' hM]
   · simp [h3']
   · simp
   · rw [apply_inr_inl_of_mem_so' hM]
     simp [h3']
-  · simp [hd]
+  · simp [apply_self_of_mem_so' hM]
   · simp [h1, mul_comm]
   · rw [apply_inr_inl_of_mem_so' hM]
     simp
@@ -304,145 +299,13 @@ theorem restrictedRoots_rankOne [Nonempty r] :
 
 /-! ### `𝔪 = 𝔰𝔬(n - 1)` -/
 
-variable (r) in
-/-- The matrix of `𝔰𝔬(1, r + 1)` with block `M` on the indices `j : r` and zeros elsewhere. -/
-def rankOneCompactMatrix (M : Matrix r r ℝ) : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ :=
-  fun a b ↦ match a, b with
-    | .inr (some i), .inr (some j) => M i j
-    | _, _ => 0
-
 omit [Fintype r] [DecidableEq r] in
-/-- On the block of the indices `j : r`, the entries are those of `M`. -/
-@[simp]
-theorem rankOneCompactMatrix_some_some (M : Matrix r r ℝ) (i j : r) :
-    rankOneCompactMatrix r M (.inr (some i)) (.inr (some j)) = M i j :=
-  (rfl)
-
-omit [Fintype r] [DecidableEq r] in
-/-- The row of the index `0` vanishes. -/
-@[simp]
-theorem rankOneCompactMatrix_inl (M : Matrix r r ℝ) (a : Unit) (b : Unit ⊕ Option r) :
-    rankOneCompactMatrix r M (.inl a) b = 0 :=
-  (rfl)
-
-omit [Fintype r] [DecidableEq r] in
-/-- The column of the index `0` vanishes. -/
-@[simp]
-theorem rankOneCompactMatrix_inl_right (M : Matrix r r ℝ) (a : Unit ⊕ Option r) (b : Unit) :
-    rankOneCompactMatrix r M a (.inl b) = 0 := by
-  rcases a with _ | (_ | _) <;> rfl
-
-omit [Fintype r] [DecidableEq r] in
-/-- The row of the index `0'` vanishes. -/
-@[simp]
-theorem rankOneCompactMatrix_none (M : Matrix r r ℝ) (b : Unit ⊕ Option r) :
-    rankOneCompactMatrix r M (.inr none) b = 0 :=
-  (rfl)
-
-omit [Fintype r] [DecidableEq r] in
-/-- The column of the index `0'` vanishes. -/
-@[simp]
-theorem rankOneCompactMatrix_none_right (M : Matrix r r ℝ) (a : Unit ⊕ Option r) :
-    rankOneCompactMatrix r M a (.inr none) = 0 := by
-  rcases a with _ | (_ | _) <;> rfl
-
-omit [DecidableEq r] in
-/-- `rankOneCompactMatrix` is multiplicative. -/
-theorem rankOneCompactMatrix_mul (M N : Matrix r r ℝ) :
-    rankOneCompactMatrix r M * rankOneCompactMatrix r N = rankOneCompactMatrix r (M * N) := by
-  refine Matrix.ext fun a b ↦ ?_
-  rcases a with _ | (_ | i) <;> rcases b with _ | (_ | j) <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_option]
-
-/-- The block matrix of a skew-symmetric `M` lies in `𝔰𝔬(1, r + 1)`. -/
-theorem rankOneCompactMatrix_mem_so' {M : Matrix r r ℝ} (hM : M ∈ so r ℝ) :
-    rankOneCompactMatrix r M ∈ so' Unit (Option r) ℝ := by
-  rw [mem_so] at hM
-  have hM' (i j : r) : M j i = -M i j := by
-    simpa using congrFun (congrFun hM i) j
-  rw [mem_so'_iff_forall]
-  intro a b
-  rcases a with _ | (_ | i) <;> rcases b with _ | (_ | j) <;> simp [indefiniteDiagonal]
-  linarith [hM' i j]
-
-variable (r) in
-/-- The embedding `𝔰𝔬(r) → 𝔰𝔬(1, r + 1)` on the block of the indices `j : r`; its range is
-`𝔪 = 𝔤_0 ∩ 𝔨` (`range_rankOneCompactHom`). -/
-def rankOneCompactHom : so r ℝ →ₗ⁅ℝ⁆ so' Unit (Option r) ℝ where
-  toFun M := ⟨rankOneCompactMatrix r M, rankOneCompactMatrix_mem_so' M.property⟩
-  map_add' M N := Subtype.ext <| Matrix.ext fun a b ↦ by
-    rcases a with _ | (_ | i) <;> rcases b with _ | (_ | j) <;> simp
-  map_smul' c M := Subtype.ext <| Matrix.ext fun a b ↦ by
-    rcases a with _ | (_ | i) <;> rcases b with _ | (_ | j) <;> simp
-  map_lie' {M N} := Subtype.ext <| by
-    simp only [LieSubalgebra.coe_bracket, Ring.lie_def, rankOneCompactMatrix_mul]
-    refine Matrix.ext fun a b ↦ ?_
-    rcases a with _ | (_ | i) <;> rcases b with _ | (_ | j) <;> simp
-
-/-- `rankOneCompactHom` puts `M` on the block of the indices `j : r`. -/
-@[simp]
-theorem coe_rankOneCompactHom (M : so r ℝ) :
-    (rankOneCompactHom r M : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) =
-      rankOneCompactMatrix r M :=
-  (rfl)
-
-/-- `rankOneCompactHom` is injective. -/
-theorem rankOneCompactHom_injective : Function.Injective (rankOneCompactHom r) := by
-  intro M N h
-  refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-  simpa using congrFun (congrFun (congrArg Subtype.val h) (.inr (some i))) (.inr (some j))
-
-/-- **`𝔪 = 𝔰𝔬(n - 1)`**: for `𝔞 = ℝH` in `𝔰𝔬(1, n)`, `𝔪 = 𝔤_0 ∩ 𝔨` is the image of `𝔰𝔬(n - 1)`
-on the block of the indices `j : r`. -/
-theorem range_rankOneCompactHom :
-    (rankOneCompactHom r).range.toSubmodule =
-      (splitCartanSubmodule (rankOneIndex r)).restrictedRootSpace 0 ⊓
-        ((so' Unit (Option r) ℝ).restrictNegConjTranspose
-          fun _ ↦ conjTranspose_mem_so').toLieHom.fixedSubalgebra.toSubmodule := by
-  ext X
-  simp only [LieSubalgebra.mem_toSubmodule, LieHom.mem_range, Submodule.mem_inf,
-    LieSubalgebra.mem_fixedSubalgebra_restrictNegConjTranspose_iff,
-    conjTranspose_eq_transpose_of_trivial]
-  rw [mem_restrictedRootSpace_rankOne_iff, LinearMap.zero_apply, zero_smul]
-  have hM := X.property
-  have hd (a : Unit ⊕ Option r) : (X : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) a a = 0 :=
-    congrFun (diag_eq_zero_of_mem_so' hM) a
-  constructor
-  · rintro ⟨M, rfl⟩
-    refine ⟨Subtype.ext (Matrix.ext fun a b ↦ ?_), Matrix.ext fun a b ↦ ?_⟩
-    · rw [coe_lie_rankOne_apply]
-      rcases a with _ | (_ | i) <;> rcases b with _ | (_ | j) <;> simp
-    · have hMt := M.property
-      rw [mem_so] at hMt
-      rcases a with _ | (_ | i) <;> rcases b with _ | (_ | j) <;> simp
-      have := congrFun (congrFun hMt i) j
-      simp only [transpose_apply, Matrix.neg_apply] at this
-      linarith
-  · rintro ⟨hX, hXt⟩
-    obtain ⟨h1, h2, -, -⟩ := apply_of_lie_eq_smul (c := 0) (hX.trans (zero_smul ℝ X).symm)
-    simp only [zero_mul] at h1 h2
-    have h0 : (X : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) (.inl ()) (.inr none) = 0 := by
-      have h := congrFun (congrFun hXt (.inr none)) (.inl ())
-      rw [transpose_apply, Matrix.neg_apply, apply_inr_inl_of_mem_so' hM] at h
-      linarith
-    let M : so r ℝ :=
-      ⟨Matrix.of fun i j ↦
-        (X : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℝ) (.inr (some i)) (.inr (some j)), by
-      rw [mem_so]
-      ext i j
-      exact apply_inr_inr_of_mem_so' hM _ _⟩
-    refine ⟨M, Subtype.ext (Matrix.ext fun a b ↦ ?_)⟩
-    rw [coe_rankOneCompactHom]
-    rcases a with ⟨⟩ | (_ | i) <;> rcases b with ⟨⟩ | (_ | j)
-    · simp [hd]
-    · simp [h0]
-    · simp [h2]
-    · simp [apply_inr_inl_of_mem_so' hM, h0]
-    · simp [hd]
-    · simp [h1]
-    · simp [apply_inr_inl_of_mem_so' hM, h2]
-    · rw [apply_inr_inr_of_mem_so' hM none (some i), h1]
-      simp
-    · rfl
+/-- The indices `j : r` of `Option r` are the complement of `0'`, so
+`LieAlgebra.Orthogonal.range_splitCompactHom` identifies `𝔪 = 𝔤_0 ∩ 𝔨` with the image of
+`𝔰𝔬(r)` on them. -/
+theorem isCompl_range_rankOneIndex :
+    IsCompl (Set.range (rankOneIndex r)) (Set.range (Function.Embedding.some (α := r))) := by
+  rw [Function.Embedding.some_apply, Set.range_const, ← Set.compl_range_some]
+  exact isCompl_compl.symm
 
 end LieAlgebra.Orthogonal

@@ -51,16 +51,17 @@ example : finrank ℝ ((splitCartanSubmodule (rankOneIndex (Fin (n - 1)))).restr
     (-rankOneRestrictedRoot _)) = n - 1 := by
   rw [finrank_restrictedRootSpace_rankOne (by simp), Fintype.card_fin]
 
-/-- `𝔪 = 𝔤_0 ∩ 𝔨` is the image of `𝔰𝔬(n - 1)`. -/
-example : (rankOneCompactHom (Fin (n - 1))).range.toSubmodule =
+/-- `𝔪 = 𝔤_0 ∩ 𝔨` is the image of `𝔰𝔬(n - 1)` on the indices `j : Fin (n - 1)`. -/
+example : (splitCompactHom Unit (Function.Embedding.some (α := Fin (n - 1)))).range.toSubmodule =
     (splitCartanSubmodule (rankOneIndex (Fin (n - 1)))).restrictedRootSpace 0 ⊓
       ((so' Unit (Option (Fin (n - 1))) ℝ).restrictNegConjTranspose
         fun _ ↦ conjTranspose_mem_so').toLieHom.fixedSubalgebra.toSubmodule :=
-  range_rankOneCompactHom
+  range_splitCompactHom isCompl_range_rankOneIndex
 
 /-- `𝔰𝔬(n - 1)` is isomorphic, as a Lie algebra, to the image `𝔪`. -/
 noncomputable example :
-    so (Fin (n - 1)) ℝ ≃ₗ⁅ℝ⁆ (rankOneCompactHom (Fin (n - 1))).range :=
-  LieEquiv.ofInjective _ rankOneCompactHom_injective
+    so (Fin (n - 1)) ℝ ≃ₗ⁅ℝ⁆
+      (splitCompactHom Unit (Function.Embedding.some (α := Fin (n - 1)))).range :=
+  LieEquiv.ofInjective _ (splitCompactHom_injective _)
 
 end TauCeti.Examples.RestrictedRootSoNOne
