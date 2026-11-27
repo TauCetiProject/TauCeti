@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import TauCeti.Geometry.Manifold.Flow.HittingTime
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Morse.Bott.Transversality
+import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
 # Transverse intersections of unstable and stable manifolds

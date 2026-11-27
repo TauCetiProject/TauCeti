@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 import TauCeti.Dynamics.Flow.Lyapunov
-import TauCeti.Geometry.Manifold.Morse.Bott.Transversality
+import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 import TauCeti.Logic.Relation
 
 /-!
