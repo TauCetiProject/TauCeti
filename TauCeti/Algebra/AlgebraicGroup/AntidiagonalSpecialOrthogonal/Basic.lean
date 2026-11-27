@@ -178,20 +178,6 @@ theorem formMatrix_mul_transpose_mul_formMatrix (Y : Matrix (Fin l) (Fin l) T) :
   ext i j
   rw [mul_formMatrix_apply, formMatrix_mul_apply, transpose_apply, antitranspose_apply]
 
-/-- For an upper triangular `g`, the entry of `g J_l gᵀ` at `(i, l - 1 - i)` is
-`g i i * g (l - 1 - i) (l - 1 - i)`. -/
-theorem mul_formMatrix_mul_transpose_apply_rev {g : Matrix (Fin l) (Fin l) T}
-    (hg : g.IsUpperTriangular) (i : Fin l) :
-    (g * formMatrix T l * gᵀ) i (Fin.rev i) = g i i * g (Fin.rev i) (Fin.rev i) := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (Fin.rev i)]
-  · rw [mul_formMatrix_apply, transpose_apply, Fin.rev_rev]
-  · intro j _ hji
-    rw [mul_formMatrix_apply, transpose_apply]
-    rcases lt_or_gt_of_ne hji with h | h
-    · rw [show g (Fin.rev i) j = 0 from hg h, mul_zero]
-    · rw [show g i (Fin.rev j) = 0 from hg (Fin.rev_lt_iff.mp h), zero_mul]
-  · simp
-
 end FormMatrixRing
 
 /-- **A matrix preserves `J_l` exactly when its antitranspose is a right inverse**:

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Ring.CayleyChart
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Matrix.Antitranspose.Cayley
@@ -189,7 +189,7 @@ private theorem diagonal_mul_cayleyCoord_one_nilMatrix [Invertible (2 : A)] (hde
   have hU := hu.isUnit_one_add h2
   rw [← eq_nilMatrix (hu.isUpperTriangular_cayleyCoord_one h2) (hu.cayleyCoord_one_apply_diag h2)
       (antitranspose_cayleyCoord_one hU (unipotentPart_mul_antitranspose hg hform)),
-    cayleyCoord_one_cayleyCoord_one (isUnit_two_of_isUnit h2) hU,
+    cayleyCoord_one_cayleyCoord_one h2.ofNat_of_algebra hU,
     diagonal_diagonalTorusEntry_mul_unipotentPart]
 
 end Decomposition
@@ -200,7 +200,8 @@ end Parameters
 
 section Map
 
-variable {l : ℕ} {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+variable {l : ℕ} {A B F : Type*} [CommRing A] [CommRing B] [FunLike F A B] [RingHomClass F A B]
+  (f : F)
 
 private theorem map_nilMatrix (x : Fin l × Fin l → A) :
     (nilMatrix x).map f = nilMatrix (f ∘ x) := by
@@ -330,6 +331,32 @@ private theorem evaluateParameterRing_algebraMap (p : Parameters K l) :
       evaluateParameters K l p :=
   IsLocalization.Away.lift_eq _ (isUnit_evaluateParameters_prodVars K l) _
 
+/-- The torus parameters evaluate to the diagonal units of the universal point. -/
+private theorem evaluateParameterRing_diagonalTorusEntry_paramUnit :
+    (fun i ↦ evaluateParameterRing K l (diagonalTorusEntry (paramUnit K l) i)) =
+      diagonalTorusEntry
+        (diagUnits (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1) := by
+  have h (j : Fin l) :
+      Units.map (evaluateParameterRing K l : ParameterRing K l →* coordinateHopfAlgebra K l)
+          (paramUnit K l j) =
+        diagUnits (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1 j := by
+    ext
+    rw [Units.coe_map, MonoidHom.coe_ofClass, paramUnit, IsUnit.unit_spec,
+      evaluateParameterRing_algebraMap, val_diagUnits, evaluateParameters, MvPolynomial.aeval_X,
+      Sum.elim_inl]
+  ext i
+  simp only [map_diagonalTorusEntry, h]
+
+/-- The nilpotent parameters evaluate to the Cayley coordinates of the unipotent part of the
+universal point. -/
+private theorem evaluateParameterRing_comp_paramNil :
+    evaluateParameterRing K l ∘ paramNil K l = fun p ↦
+      cayleyCoord 1
+        (unipotentPart (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1) p.1 p.2 := by
+  ext p
+  rw [Function.comp_apply, paramNil, evaluateParameterRing_algebraMap, evaluateParameters,
+    MvPolynomial.aeval_X, Sum.elim_inr]
+
 variable [Invertible (2 : K)]
 
 /-- `2` is invertible in the coordinate algebra when it is in `K`. -/
@@ -343,22 +370,12 @@ attribute [local instance] invertibleTwo
 private theorem map_paramMatrix_evaluateParameterRing :
     (paramMatrix (paramUnit K l) (paramNil K l)).map (evaluateParameterRing K l) =
       genericMatrix K l := by
-  obtain ⟨hdet, hform, hg⟩ := genericMatrix_prop K l
-  conv_rhs => rw [← diagonal_mul_cayleyCoord_one_nilMatrix hg hform hdet]
-  rw [← AlgHom.coe_toRingHom, paramMatrix, ← RingHom.mapMatrix_apply, map_mul,
-    map_cayleyCoord_one_of_isNilpotent _ ⟨l, pow_nilMatrix _⟩, RingHom.mapMatrix_apply,
-    RingHom.mapMatrix_apply, map_nilMatrix, diagonal_map (map_zero _)]
-  congr 3
-  · ext k
-    rw [map_diagonalTorusEntry]
-    congr 1
-    ext m
-    simp only [Units.coe_map, MonoidHom.coe_ofClass, paramUnit, IsUnit.unit_spec]
-    exact (evaluateParameterRing_algebraMap K l _).trans
-      (by simp [evaluateParameters, val_diagUnits])
-  · ext p
-    simp only [Function.comp_apply, RingHom.coe_coe, paramNil]
-    exact (evaluateParameterRing_algebraMap K l _).trans (by simp [evaluateParameters])
+  conv_rhs => rw [← diagonal_mul_cayleyCoord_one_nilMatrix (genericMatrix_prop K l).2.2
+    (genericMatrix_prop K l).2.1 (genericMatrix_prop K l).1]
+  rw [paramMatrix, ← AlgHom.mapMatrix_apply, map_mul,
+    map_cayleyCoord_one_of_isNilpotent _ ⟨l, pow_nilMatrix _⟩, AlgHom.mapMatrix_apply,
+    AlgHom.mapMatrix_apply, map_nilMatrix, diagonal_map (map_zero _),
+    evaluateParameterRing_diagonalTorusEntry_paramUnit, evaluateParameterRing_comp_paramNil]
 
 private theorem evaluateParameterRing_point :
     pointsSubgroupMap (evaluateParameterRing K l : ParameterRing K l →+* _) (parameterPoint K l) =
