@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
 public import Mathlib.RingTheory.RootsOfUnity.Lemmas
 public import TauCeti.RingTheory.Norm.Quadratic
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 
 /-!
 # Basic facts about the Eisenstein integers
@@ -25,7 +24,6 @@ elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
   trace `-1` and norm `1`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_three`: the norm of `a + b ζ` is
   `a² - ab + b²`;
-* `TauCeti.norm_nonneg_of_three`: every norm from `ℤ[ζ]` to `ℤ` is nonnegative;
 * `Units.norm_eq_one_of_isCyclotomicExtension_three`: every unit of `ℤ[ζ]` has norm `1`.
 -/
 
@@ -99,19 +97,6 @@ theorem norm_intCast_add_intCast_mul_toInteger_of_three [NumberField K]
   ring
 
 end IsPrimitiveRoot
-
-namespace TauCeti
-
-/-- In the third cyclotomic field, the norm from `𝓞 K = ℤ[ζ]` to `ℤ` is nonnegative: the norm of
-`a + b ζ` is `a² - ab + b²`. -/
-theorem norm_nonneg_of_three {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K]
-    (x : 𝓞 K) : 0 ≤ Algebra.norm ℤ x := by
-  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three]
-  nlinarith [sq_nonneg (a - b), sq_nonneg a, sq_nonneg b]
-
-end TauCeti
 
 namespace Units
 

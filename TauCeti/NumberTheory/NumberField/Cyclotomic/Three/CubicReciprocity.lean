@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.PID
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -155,8 +156,9 @@ theorem IsPrimaryEisenstein.cubic_reciprocity {π₁ π₂ : 𝓞 K} (hπ₁ : I
     refine NumberField.coprime_absNorm_of_absNorm_ne (IsCyclotomicExtension.finrank (n := 3) K
       (Polynomial.cyclotomic.irreducible_rat (by norm_num))) fun h ↦ hN ?_
     rw [absNorm_span_singleton, absNorm_span_singleton] at h
-    rw [← Int.natAbs_of_nonneg (norm_nonneg_of_three π₁),
-      ← Int.natAbs_of_nonneg (norm_nonneg_of_three π₂), h]
+    have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 3) K (by norm_num)
+    rw [← Int.natAbs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex π₁),
+      ← Int.natAbs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex π₂), h]
   have hc₁ := hπ₁.absNorm_span_singleton_coprime_three
   have hc₂ := hπ₂.absNorm_span_singleton_coprime_three
   -- With `x = (π₂ / π₁)_3`, `y = (π₁ / π₂)_3`, `a = (N(π₁) / π₂)_3` and `b = (N(π₂) / π₁)_3`, the

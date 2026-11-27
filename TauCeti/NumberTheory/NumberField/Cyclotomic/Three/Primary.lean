@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.PID
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.RingTheory.Norm.Congruence
 
 /-!
@@ -40,7 +41,8 @@ already satisfies the closure property `IsPrimaryEisenstein.neg_mul`. Its conten
   generates an ideal whose norm is prime to `3`.
 
 The normalisation `c ≡ 1 (mod 3)`, `TauCeti.IsOneModThree`, is closed under products, which makes
-generators `≡ 1 (mod 3)` of ideals multiplicative. An element satisfies it exactly when its
+generators `≡ 1 (mod 3)` of ideals multiplicative; `TauCeti.oneModThreeSubmonoid` packages these
+elements as a submonoid. An element satisfies it exactly when its
 negative is primary (`TauCeti.isPrimaryEisenstein_neg_iff`), and its content for `ℤ[ω]` is:
 
 * `IsPrimitiveRoot.isOneModThree_add_mul_iff`: `a + b ω ≡ 1 (mod 3)` if and only if `a ≡ 1` and
@@ -157,6 +159,19 @@ theorem IsOneModThree.pow (hx : IsOneModThree x) (n : ℕ) : IsOneModThree (x ^ 
 theorem IsOneModThree.prod {ι : Type*} {s : Finset ι} {f : ι → R}
     (h : ∀ i ∈ s, IsOneModThree (f i)) : IsOneModThree (∏ i ∈ s, f i) :=
   Finset.prod_induction f IsOneModThree (fun _ _ ↦ IsOneModThree.mul) isOneModThree_one h
+
+variable (R) in
+/-- The submonoid of elements `≡ 1 (mod 3)`. In `ℤ[ω]` these are the elements called primary in
+the analytic theory of cubic Gauss sums, the domain of the characters built on them later. -/
+def oneModThreeSubmonoid : Submonoid R where
+  carrier := {x | IsOneModThree x}
+  mul_mem' := IsOneModThree.mul
+  one_mem' := isOneModThree_one
+
+/-- Membership in `oneModThreeSubmonoid` is `IsOneModThree`. -/
+@[simp]
+theorem mem_oneModThreeSubmonoid : x ∈ oneModThreeSubmonoid R ↔ IsOneModThree x :=
+  Iff.rfl
 
 /-- The norm of an element `≡ 1 (mod 3)` is `≡ 1 (mod 3)`: `x ≡ 1 (mod 3)` in an `R`-algebra `S`
 gives `N(x) ≡ 1 (mod 3)` in `R`. -/
@@ -416,8 +431,10 @@ theorem isOneModThree_unit_iff {u : (𝓞 K)ˣ} : IsOneModThree (u : 𝓞 K) ↔
 congruent to `1` modulo `3`. -/
 theorem IsOneModThree.absNorm_span_singleton_modEq_one {x : 𝓞 K} (hx : IsOneModThree x) :
     Ideal.absNorm (Ideal.span {x}) ≡ 1 [MOD 3] := by
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 3) K (by norm_num)
   rw [← Int.natCast_modEq_iff, Ideal.absNorm_span_singleton, Int.natCast_natAbs,
-    abs_of_nonneg (norm_nonneg_of_three x), Int.modEq_comm, Int.modEq_iff_dvd]
+    abs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex x), Int.modEq_comm,
+    Int.modEq_iff_dvd]
   exact hx.norm (R := ℤ)
 
 end TauCeti
