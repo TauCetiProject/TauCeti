@@ -38,8 +38,8 @@ must be used in each block. The final low endpoint is the first integer halving 
 `max k₀ T`. The factor `J / 2 + 1` pays at most half a unit per block and one unit at `X`; its
 coefficient counts spectral points with multiplicity. The theorem is an error transfer and
 makes no assertion about the availability of the half-interval formula or of a zero count. -/
-theorem exists_norm_sum_mul_vonMangoldt_add_zero_sum_le_of_half_interval {N k₀ : ℕ}
-    (χ : DirichletCharacter ℂ N) (Z : Finset ℂ) (m : ℂ → ℕ) {X T C : ℝ}
+theorem exists_norm_sum_mul_vonMangoldt_add_sum_mul_cpow_sub_cpow_div_le_of_half_interval
+    {N k₀ : ℕ} (χ : DirichletCharacter ℂ N) (Z : Finset ℂ) (m : ℂ → ℕ) {X T C : ℝ}
     (hX : 1 ≤ X) (hT : 0 ≤ T) (hK : 2 ≤ max k₀ ⌈T⌉₊) (hC : 0 ≤ C)
     (hZ : ∀ ρ ∈ Z, ρ.re ≤ 1)
     (hblock : ∀ k : ℕ, k₀ ≤ k → T ≤ k → k ≤ ⌊X⌋₊ →
