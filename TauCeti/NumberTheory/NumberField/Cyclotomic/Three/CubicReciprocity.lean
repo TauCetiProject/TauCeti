@@ -194,8 +194,7 @@ private theorem cubic_reciprocity_of_isUnit {π γ : 𝓞 K} (hγ : IsPrimaryEis
     hζ.zeta_sub_one_prime'.not_isUnit (isUnit_of_dvd_one h)
   have hγ' : γ = -1 := by
     have := (hζ.existsUnique_isPrimaryEisenstein_unit_mul h1).unique
-      (y₁ := hu.unit) (y₂ := -1) (by simpa using hγ)
-      (by simpa using (isPrimaryEisenstein_intCast_iff (K := K) (a := -1)).mpr (by decide))
+      (y₁ := hu.unit) (y₂ := -1) (by simpa using hγ) (by simp)
     simpa using congrArg Units.val this
   -- Both symbols are trivial: `(-1 / π)_3 = 1` and `γ 𝓞 K` is the unit ideal.
   rw [span_singleton_eq_top.mpr hu, powerResidueSymbolIdeal_top, hγ']
