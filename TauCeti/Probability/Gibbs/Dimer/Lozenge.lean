@@ -71,6 +71,12 @@ def lozengeConfigEquiv : (TriEdge → Bool) ≃ᵐ (hexGraph.edgeSet → Bool) :
     lozengeConfigEquiv ω (TriEdge.equivHexGraphEdgeSet e) = ω e := by
   simp [lozengeConfigEquiv, MeasurableEquiv.arrowCongr', ← MeasurableEquiv.coe_toEquiv]
 
+/-- `lozengeConfigEquiv ω` at an arbitrary edge of `hexGraph`; `lozengeConfigEquiv_apply` is the
+simp normal form at edges written as `TriEdge.equivHexGraphEdgeSet e`. -/
+theorem lozengeConfigEquiv_apply' (ω : TriEdge → Bool) (s : hexGraph.edgeSet) :
+    lozengeConfigEquiv ω s = ω (TriEdge.equivHexGraphEdgeSet.symm s) := by
+  rw [← lozengeConfigEquiv_apply ω, Equiv.apply_symm_apply]
+
 @[simp] theorem lozengeConfigEquiv_symm_apply (ω : hexGraph.edgeSet → Bool) (e : TriEdge) :
     lozengeConfigEquiv.symm ω e = ω (TriEdge.equivHexGraphEdgeSet e) := by
   obtain ⟨ω, rfl⟩ := lozengeConfigEquiv.surjective ω
