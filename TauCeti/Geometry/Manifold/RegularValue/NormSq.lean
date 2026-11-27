@@ -5,20 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Regular values of the squared norm
 
 On a real inner product space every nonzero value of `x ↦ ‖x‖²` is regular
 (`TauCeti.isRegularValue_norm_sq`): the derivative at `x` is `v ↦ 2 ⟪x, v⟫`, which is onto as soon
-as `x ≠ 0`.
+as `x ≠ 0`. More generally, for a subspace `K` with orthogonal projection `P`, the map
+`x ↦ ‖P x‖²` has derivative `v ↦ 2 ⟪P x, v⟫` (`Submodule.hasFDerivAt_norm_sq_starProjection`) and
+gradient `2 P x`, and every nonzero value of it is regular
+(`Submodule.isRegularValue_norm_sq_starProjection`).
 -/
 
 public section
 
-open scoped Manifold
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -42,3 +48,51 @@ theorem isRegularValue_norm_sq {c : ℝ} (hc : c ≠ 0) :
   field_simp [hx2]
 
 end TauCeti
+
+namespace Submodule
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (K : Submodule ℝ E)
+  [K.HasOrthogonalProjection]
+
+/-- The squared norm of the orthogonal projection onto `K` has derivative `v ↦ 2 ⟪P x, v⟫`. -/
+theorem hasFDerivAt_norm_sq_starProjection (x : E) :
+    HasFDerivAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ))
+      ((2 : ℝ) • innerSL ℝ (K.starProjection x)) x := by
+  convert (K.starProjection.hasFDerivAt (x := x)).norm_sq using 1
+  ext v
+  simp [K.inner_starProjection_left_eq_right, two_mul]
+
+/-- The squared norm of the orthogonal projection onto `K` has gradient `2 P x`. -/
+theorem hasGradientAt_norm_sq_starProjection [CompleteSpace E] (x : E) :
+    HasGradientAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) ((2 : ℝ) • K.starProjection x)
+      x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert K.hasFDerivAt_norm_sq_starProjection x using 1
+  ext v
+  simp
+
+/-- The squared norm of the orthogonal projection onto `K` is smooth. -/
+theorem contMDiff_norm_sq_starProjection :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun x : E ↦ ‖K.starProjection x‖ ^ (2 : ℕ)) :=
+  ((contDiff_norm_sq ℝ).comp K.starProjection.contDiff).contMDiff
+
+/-- Every nonzero value of `x ↦ ‖P x‖²` is a regular value: the derivative `v ↦ 2 ⟪P x, v⟫` at a
+point with `P x ≠ 0` is onto. -/
+theorem isRegularValue_norm_sq_starProjection {c : ℝ} (hc : c ≠ 0) :
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ‖K.starProjection x‖ ^ (2 : ℕ)) c := by
+  rw [isRegularValue_iff]
+  intro x hx
+  have hx2 : ‖K.starProjection x‖ ^ 2 ≠ 0 := by
+    intro h
+    exact hc (hx.symm.trans h)
+  rw [isRegularPoint_iff_surjective_fderiv, (K.hasFDerivAt_norm_sq_starProjection x).fderiv]
+  intro t
+  refine ⟨(t / (2 * ‖K.starProjection x‖ ^ 2)) • K.starProjection x, ?_⟩
+  have hx1 : ‖K.starProjection x‖ ≠ 0 := fun h ↦ hx2 (by rw [h]; ring)
+  simp only [FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, inner_smul_right,
+    real_inner_self_eq_norm_sq, smul_eq_mul]
+  field_simp
+
+end Submodule

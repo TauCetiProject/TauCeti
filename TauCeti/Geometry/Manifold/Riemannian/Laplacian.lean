@@ -28,6 +28,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
+import TauCeti.Geometry.Manifold.RegularValue.NormSq
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
@@ -1179,6 +1180,28 @@ theorem hessian_eq_iteratedFDeriv_model_space
             (NormedSpace.fromTangentSpace x w) := by rw [toDual_comp_gradient]
         _ = _ := (iteratedFDeriv_two_apply f x
           ![NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w]).symm
+
+/-- In the standard flat metric, the Hessian of `x ↦ ‖P x‖²` for the orthogonal projection `P`
+onto `K` is `2 ⟪P v, w⟫`. -/
+theorem _root_.Submodule.hessian_norm_sq_starProjection
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (K : Submodule ℝ F) (x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x v w =
+      2 * inner ℝ (K.starProjection (NormedSpace.fromTangentSpace x v))
+        (NormedSpace.fromTangentSpace x w) := by
+  have hgrad : ∇ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) = ⇑((2 : ℝ) • K.starProjection) :=
+    funext fun y ↦ (K.hasGradientAt_norm_sq_starProjection y).gradient
+  have hd : fderiv ℝ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) =
+      ⇑((2 : ℝ) • (innerSL ℝ).comp K.starProjection) := by
+    funext y
+    rw [(K.hasFDerivAt_norm_sq_starProjection y).fderiv]
+    ext v
+    simp
+  rw [hessian_eq_iteratedFDeriv_model_space
+      (by rw [hgrad]; exact ContinuousLinearMap.differentiableAt _),
+    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
+    ContinuousLinearMap.fderiv]
+  simp
 
 /-- At a point `x` where `∇ f` is differentiable, the Laplace–Beltrami operator of the standard
 Riemannian metric equals Mathlib's flat Laplacian `Δ f`. This fixes the sign convention as

@@ -10,6 +10,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.RegularValue.NormSq
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -18,9 +19,10 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 # The gradient on a normed space
 
 On a flat inner product space with its standard Riemannian metric, the manifold gradient agrees
-with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient. For an
-arbitrary Riemannian metric on a normed space, the gradient is read in linear coordinates through
-its pairing with constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric
+with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient, and the
+squared norm of an orthogonal projection `P` has gradient `2 P x`. For an arbitrary Riemannian
+metric on a normed space, the gradient is read in linear coordinates through its pairing with
+constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric
 coefficient field `g`.
 
 Every nonzero continuous linear functional has nonzero gradient for any positive Riemannian
@@ -111,6 +113,17 @@ theorem mgradient_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
   rw [mgradient_eq_gradient]
   simp [gradient, fderiv_norm_sq_apply, hx]
   rfl
+
+/-- In the standard flat metric, the gradient of `x ↦ ‖P x‖²` for the orthogonal projection `P`
+onto `K`, read in `F`, is `2 P x`. -/
+theorem _root_.Submodule.fromTangentSpace_mgradient_norm_sq_starProjection {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (K : Submodule ℝ F)
+    (x : F) :
+    NormedSpace.fromTangentSpace x
+        (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x) =
+      (2 : ℝ) • K.starProjection x := by
+  rw [mgradient_eq_gradient_of_eq rfl, (K.hasGradientAt_norm_sq_starProjection x).gradient]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- A genuine nonzero linear defining functional has nonzero native metric gradient. -/
 theorem _root_.ContinuousLinearMap.mgradient_ne_zero {F : Type*} [NormedAddCommGroup F]
