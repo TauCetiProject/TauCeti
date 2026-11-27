@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Algebra.Order.Ring.Basic
@@ -26,6 +27,10 @@ sequences, uniformly in `x`
 parameter lies in a topological space, the coefficients depend continuously on it and the weight
 tends to infinity at infinity, then the weighted series together with `0` form a compact set of
 `𝓓_K` (`ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate`).
+
+The coefficients of such series used in the proofs of continuity are those of a lattice expansion
+over the dual lattice, restricted to the `m` with `-m` off a cone `A`
+(`TauCeti.offConeCoeff`). They inherit continuity and joint decay from the full coefficients.
 
 These are the compactness arguments behind the continuity of pullbacks in the normal topology of
 Hörmander's spaces `𝓓'_Γ`: there `a x m` are the coefficients of a lattice series of a localized
@@ -124,3 +129,57 @@ theorem isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate {X : Type*} [T
     _ ≤ C := hC x m
 
 end ContDiffMapSupportedIn
+
+namespace TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (L : Submodule ℤ E)
+
+/-- The coefficients `(covolume L)⁻¹ a(ξ, m)` of a lattice series over the dual lattice of `L`,
+for the `m` with `-m ∉ A`, and `0` for the other `m`. -/
+def offConeCoeff (A : Set E) (a : F → E → ℂ) (ξ : F) (m : ZLattice.dual L) : ℂ :=
+  {m : ZLattice.dual L | -(m : E) ∉ A}.indicator
+    (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * a ξ m) m
+
+/-- The coefficients vanish for the `m` with `-m ∈ A`. -/
+@[simp]
+theorem offConeCoeff_of_mem {A : Set E} {a : F → E → ℂ} {ξ : F} {m : ZLattice.dual L}
+    (hm : -(m : E) ∈ A) : offConeCoeff L A a ξ m = 0 :=
+  indicator_of_notMem (s := {m : ZLattice.dual L | -(m : E) ∉ A}) (by simpa using hm) _
+
+/-- The coefficient of an `m` with `-m ∉ A` is `(covolume L)⁻¹ a(ξ, m)`. -/
+@[simp]
+theorem offConeCoeff_of_notMem {A : Set E} {a : F → E → ℂ} {ξ : F} {m : ZLattice.dual L}
+    (hm : -(m : E) ∉ A) : offConeCoeff L A a ξ m = (ZLattice.covolume L : ℂ)⁻¹ * a ξ m :=
+  indicator_of_mem (s := {m : ZLattice.dual L | -(m : E) ∉ A}) hm _
+
+/-- If `a(ξ, m)` decays rapidly in `1 + ‖m‖ + ‖ξ‖` for `ξ ∈ V` and `-m ∉ A`, the coefficients off
+`A` decay rapidly in `1 + ‖ξ‖ + ‖m‖` for `ξ ∈ V` and all `m`. -/
+theorem exists_one_add_add_pow_mul_norm_offConeCoeff_le [Norm F] {A : Set E} {V : Set F}
+    {a : F → E → ℂ}
+    (ha : ∀ M : ℕ, ∃ C, ∀ (m : E) (ξ : F), ξ ∈ V → -m ∉ A → (1 + ‖m‖ + ‖ξ‖) ^ M * ‖a ξ m‖ ≤ C)
+    (M : ℕ) :
+    ∃ C, ∀ (ξ : V) (m : ZLattice.dual L),
+      (1 + ‖(ξ : F)‖ + ‖(m : E)‖) ^ M * ‖offConeCoeff L A a ξ m‖ ≤ C := by
+  obtain ⟨C, hC⟩ := ha M
+  refine ⟨‖(ZLattice.covolume L : ℂ)⁻¹‖ * max C 0, fun ξ m ↦ ?_⟩
+  by_cases hm : -(m : E) ∈ A
+  · rw [offConeCoeff_of_mem L hm, norm_zero, mul_zero]
+    positivity
+  rw [offConeCoeff_of_notMem L hm, norm_mul, add_right_comm, mul_left_comm]
+  gcongr
+  exact (hC m ξ ξ.property hm).trans (le_max_left _ _)
+
+/-- The coefficients off `A` depend continuously on a parameter `x`, through both the function
+`a x` and the point `ξ x`, when `a x (ξ x) m` does. -/
+theorem continuous_offConeCoeff {X : Type*} [TopologicalSpace X] {A : Set E}
+    {a : X → F → E → ℂ} {ξ : X → F} {m : ZLattice.dual L}
+    (hac : Continuous fun x ↦ a x (ξ x) m) :
+    Continuous fun x ↦ offConeCoeff L A (a x) (ξ x) m := by
+  by_cases hm : -(m : E) ∈ A
+  · simp only [offConeCoeff_of_mem L hm]
+    exact continuous_const
+  · simp only [offConeCoeff_of_notMem L hm]
+    exact continuous_const.mul hac
+
+end TauCeti

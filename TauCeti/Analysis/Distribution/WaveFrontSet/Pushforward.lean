@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.CutoffPushforward
 public import TauCeti.Analysis.Distribution.Pushforward
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Basic
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -58,9 +59,9 @@ with value `c` the pushforward of `T` is the multiple `T χ` of the point mass a
 (`Distribution.waveFrontSet_cutoffPushforwardCLM_const`). When the differential of `Φ` is
 surjective, its transpose is injective and these covectors do not occur.
 
-For a linear map `A` and a fixed set `Γ`, the pushforwards of all distributions with wave front
-set in `Γ` therefore have wave front set in one fixed set `TauCeti.pushforwardCone (supp χ) A Γ`,
-which depends on `Γ` and `supp χ` but not on the distribution.
+For a fixed set `Γ`, the pushforwards of all distributions with wave front set in `Γ` therefore
+have wave front set in one fixed set `TauCeti.pushforwardCone (supp χ) Φ Γ`, which depends on `Γ`
+and `supp χ` but not on the distribution.
 
 ## Main results
 
@@ -84,11 +85,15 @@ which depends on `Γ` and `supp χ` but not on the distribution.
   on `supp χ ∩ supp T`, `WF(Φ_* (χ T)) ⊆ {(Φ x, η) | x ∈ supp χ ∩ supp T, (x, DΦ(x)ᵀ η) ∈ WF(T)}`.
 * `Distribution.waveFrontSet_cutoffPushforwardCLM_const`: the pushforward along a constant map
   with value `c` has wave front set `{c} × (E' \ {0})` whenever `T χ ≠ 0`.
-* `TauCeti.pushforwardCone K A Γ`: the set of covectors `(A x, η)`, `x ∈ K`, with
-  `(x, Aᵀ η) ∈ Γ`, or `η ≠ 0` and `Aᵀ η = 0`.
+* `TauCeti.exists_one_add_norm_add_norm_pow_mul_norm_fourier_le`: joint rapid decay of the
+  Fourier coefficients `𝓕 (χ 𝐞 (-⟪Φ ·, η⟫)) (m)` away from the decay cone.
+* `TauCeti.exists_bounds_fourier_mul_fourierChar`: the bound `(1 + ‖η‖) ^ N ‖·‖ ≲ (1 + ‖m‖) ^ N`
+  of these coefficients for all `m`, and their joint rapid decay off the cone.
+* `TauCeti.pushforwardCone K Φ Γ`: the set of covectors `(Φ x, η)`, `x ∈ K`, with
+  `(x, DΦ(x)ᵀ η) ∈ Γ`, or `η ≠ 0` and `DΦ(x)ᵀ η = 0`.
 * `Distribution.waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone`: the pushforward of a
-  distribution with wave front set in `Γ` along a linear map has wave front set in the fixed set
-  `pushforwardCone (supp χ) A Γ`, independent of the distribution.
+  distribution with wave front set in `Γ` along a smooth map has wave front set in the fixed set
+  `pushforwardCone (supp χ) Φ Γ`, independent of the distribution.
 
 ## References
 
@@ -230,90 +235,55 @@ private theorem exists_contDiff_fourier_eq [MeasurableSpace E] [BorelSpace E] {�
     ring
 
 omit [FiniteDimensional ℝ E'] [FiniteDimensional ℝ E] in
-/-- A term of the expansion in the decay cone: if `(1 + ‖m‖) ^ (N + r) G ≤ Cd`, `F ≤ I` and
-`ε (1 + ‖η‖) ≤ 1 + ‖m‖`, then `(1 + ‖η‖) ^ N (κ F G) ≤ κ I ε⁻ᴺ Cd (1 + ‖m‖) ^ (-r)`. -/
-private theorem one_add_pow_mul_le_of_decay {a b κ F G I ε Cd : ℝ} {N r : ℕ} (ha : 0 ≤ a)
-    (hb : 0 ≤ b) (hε : 0 < ε) (hε1 : ε ≤ 1) (hab : ε * b ≤ a) (hκ : 0 ≤ κ) (hF0 : 0 ≤ F)
-    (hF : F ≤ I) (hG0 : 0 ≤ G) (hG : (1 + a) ^ (N + r) * G ≤ Cd) :
-    (1 + b) ^ N * (κ * F * G) ≤ κ * I * ε⁻¹ ^ N * Cd * ((1 + a) ^ r)⁻¹ := by
-  have hba : 1 + b ≤ ε⁻¹ * (1 + a) := by rw [le_inv_mul_iff₀ hε]; nlinarith
-  calc (1 + b) ^ N * (κ * F * G) ≤ (ε⁻¹ * (1 + a)) ^ N * (κ * I * G) := by gcongr
-    _ = κ * I * ε⁻¹ ^ N * ((1 + a) ^ (N + r) * G) * ((1 + a) ^ r)⁻¹ := by
-      rw [pow_add, mul_pow]; field_simp
-    _ ≤ κ * I * ε⁻¹ ^ N * Cd * ((1 + a) ^ r)⁻¹ := by
-      have hI : 0 ≤ κ * I * ε⁻¹ ^ N := by have := hF0.trans hF; positivity
-      gcongr
-
-omit [FiniteDimensional ℝ E'] [FiniteDimensional ℝ E] in
-/-- A term of the expansion where the phase is non-stationary: if `G ≤ C₀ (1 + ‖m‖) ^ k`,
-`(1 + ‖Λ‖) ^ (N + k + r) F ≤ CB` and `‖m‖ + ‖η‖ ≤ 2 ‖Λ‖`, then
-`(1 + ‖η‖) ^ N (κ F G) ≤ κ C₀ 2 ^ (N + k + r) CB (1 + ‖m‖) ^ (-r)`. -/
-private theorem one_add_pow_mul_le_of_nonstationary {a b l κ F G C₀ CB : ℝ} {N k r : ℕ}
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b ≤ 2 * l) (hκ : 0 ≤ κ) (hF0 : 0 ≤ F) (hC₀ : 0 ≤ C₀)
-    (hG : G ≤ C₀ * (1 + a) ^ k) (hF : (1 + l) ^ (N + k + r) * F ≤ CB) :
-    (1 + b) ^ N * (κ * F * G) ≤ κ * C₀ * 2 ^ (N + k + r) * CB * ((1 + a) ^ r)⁻¹ := by
-  have hab' : (1 + a) ^ (k + r) * (1 + b) ^ N ≤ 2 ^ (N + k + r) * (1 + l) ^ (N + k + r) := by
-    rw [← mul_pow]
-    calc (1 + a) ^ (k + r) * (1 + b) ^ N ≤ (1 + a + b) ^ (k + r) * (1 + a + b) ^ N :=
-          mul_le_mul (pow_le_pow_left₀ (by positivity) (by linarith) _)
-            (pow_le_pow_left₀ (by positivity) (by linarith) _) (by positivity) (by positivity)
-      _ = (1 + a + b) ^ (N + k + r) := by rw [← pow_add]; ring_nf
-      _ ≤ (2 * (1 + l)) ^ (N + k + r) := by gcongr; linarith
+/-- A term of the expansion where the phase is non-stationary: if `G ≤ C₀ (1 + ‖m‖) ^ k` and
+`(1 + (‖m‖ + ‖η‖)) ^ (N + k + r) F ≤ CB`, then
+`(1 + ‖η‖) ^ N (κ F G) ≤ κ C₀ CB (1 + ‖m‖) ^ (-r)`. -/
+private theorem one_add_pow_mul_le_of_nonstationary {a b κ F G C₀ CB : ℝ} {N k r : ℕ}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hκ : 0 ≤ κ) (hF0 : 0 ≤ F) (hC₀ : 0 ≤ C₀)
+    (hG : G ≤ C₀ * (1 + a) ^ k) (hF : (1 + (a + b)) ^ (N + k + r) * F ≤ CB) :
+    (1 + b) ^ N * (κ * F * G) ≤ κ * C₀ * CB * ((1 + a) ^ r)⁻¹ := by
+  have hab : (1 + a) ^ (k + r) * (1 + b) ^ N ≤ (1 + (a + b)) ^ (N + k + r) := by
+    rw [← add_assoc]
+    exact TauCeti.one_add_pow_mul_one_add_pow_le ha hb (by omega)
   calc (1 + b) ^ N * (κ * F * G) ≤ (1 + b) ^ N * (κ * F * (C₀ * (1 + a) ^ k)) := by gcongr
     _ = κ * C₀ * F * ((1 + a) ^ (k + r) * (1 + b) ^ N) * ((1 + a) ^ r)⁻¹ := by
       rw [pow_add]; field_simp
-    _ ≤ κ * C₀ * F * (2 ^ (N + k + r) * (1 + l) ^ (N + k + r)) * ((1 + a) ^ r)⁻¹ := by gcongr
-    _ = κ * C₀ * 2 ^ (N + k + r) * ((1 + l) ^ (N + k + r) * F) * ((1 + a) ^ r)⁻¹ := by ring
-    _ ≤ κ * C₀ * 2 ^ (N + k + r) * CB * ((1 + a) ^ r)⁻¹ := by gcongr
+    _ ≤ κ * C₀ * F * (1 + (a + b)) ^ (N + k + r) * ((1 + a) ^ r)⁻¹ := by gcongr
+    _ = κ * C₀ * ((1 + (a + b)) ^ (N + k + r) * F) * ((1 + a) ^ r)⁻¹ := by ring
+    _ ≤ κ * C₀ * CB * ((1 + a) ^ r)⁻¹ := by gcongr
 
-/-- **Rapid decay of the Fourier coefficients against a nonlinear phase.** In the setting of
-`Distribution.exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase`, let `χ` be a smooth
-compactly supported function with `tsupport χ ⊆ U ∩ Ω`. Each term
-`κ 𝓕 (χ 𝐞 (-⟪Φ ·, η⟫)) (m) T (φ e_(-m))` of the Fourier expansion of `T (φ 𝐞 (-⟪Φ ·, η⟫))` is
-bounded by `C (1 + ‖η‖) ^ (-N) (1 + ‖m‖) ^ (-r)`: either `-m` lies in the decay cone with `‖m‖`
-comparable to `‖η‖`, or the phase `⟪x, m⟫ + ⟪Φ x, η⟫` is non-stationary on `tsupport χ`. -/
-private theorem exists_forall_one_add_pow_mul_norm_le [MeasurableSpace E] [BorelSpace E]
-    {T : 𝓓'(Ω, ℂ)} {φ : 𝓓(Ω, ℂ)} {Γ : Set E}
-    (hdecay : ∀ N : ℕ, ∃ C, ∀ ξ ∈ Γ, (1 + ‖ξ‖) ^ N * ‖T.localFourier φ ξ‖ ≤ C)
-    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) {U : Set E}
-    (hχUΩ : tsupport χ ⊆ U ∩ Ω) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) {Γ' : Set E'} {c : ℝ}
-    (hc : 0 < c) (hΓ' : ∀ x ∈ U, ∀ η ∈ Γ', c * ‖η‖ ≤ ‖((fderiv ℝ Φ x)†) η‖ ∧
-      closedBall (((fderiv ℝ Φ x)†) η) (c * ‖((fderiv ℝ Φ x)†) η‖) ⊆ Γ) (κ : ℂ) (r N : ℕ) :
-    ∃ C, ∀ η ∈ Γ', ∀ m : E, (1 + ‖η‖) ^ N * ‖κ * 𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m *
-      T.localFourier φ (0 - m)‖ ≤ C * ((1 + ‖m‖) ^ r)⁻¹ := by
+/-- **Joint decay of the Fourier coefficients against a nonlinear phase.** Let `χ` be a smooth
+compactly supported function with `tsupport χ ⊆ U ∩ Ω`, and `Φ` a map smooth on `Ω`. Suppose that
+on `U` the pulled-back covectors `ξ = DΦ(x)ᵀ η`, for `η` in a set `V`, satisfy `c ‖η‖ ≤ ‖ξ‖` and
+have their conic balls `closedBall ξ (c ‖ξ‖)` in a set `A`. Then the Fourier coefficients
+`𝓕 (χ 𝐞 (-⟪Φ ·, η⟫)) (m)` decay rapidly in `(m, η)` jointly, for `η ∈ V`, away from the frequencies
+`m` with `-m ∈ A` and `‖m‖ ≳ ‖η‖`: there, the phase `⟪x, m⟫ + ⟪Φ x, η⟫` is non-stationary on the
+support of `χ`. -/
+theorem _root_.TauCeti.exists_one_add_norm_add_norm_pow_mul_norm_fourier_le
+    [MeasurableSpace E] [BorelSpace E] {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (hχc : HasCompactSupport χ) {U : Set E} (hχUΩ : tsupport χ ⊆ U ∩ Ω) {Φ : E → E'}
+    (hΦ : ContDiffOn ℝ ∞ Φ Ω) {A : Set E} {V : Set E'} {c : ℝ} (hc : 0 < c)
+    (hV : ∀ x ∈ U, ∀ η ∈ V, c * ‖η‖ ≤ ‖((fderiv ℝ Φ x)†) η‖ ∧
+      closedBall (((fderiv ℝ Φ x)†) η) (c * ‖((fderiv ℝ Φ x)†) η‖) ⊆ A) (L : ℕ) :
+    ∃ C, ∀ η ∈ V, ∀ m : E, ¬(-m ∈ A ∧ min (c / 2) 1 * ‖η‖ ≤ ‖m‖) →
+      (1 + (‖m‖ + ‖η‖)) ^ L * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖ ≤ C := by
   obtain ⟨Ψ, hΨ, hdΦΨ, hcoef⟩ := exists_contDiff_fourier_eq hχc (hχUΩ.trans inter_subset_right) hΦ
   have hdΨ (x : E) : fderiv ℝ (fun y ↦ (y, Ψ y)) x =
       (ContinuousLinearMap.id ℝ E).prod (fderiv ℝ Ψ x) :=
     ((hasFDerivAt_id x).prodMk (hΨ.differentiable (by simp) x).hasFDerivAt).fderiv
-  -- The constants: the bound `M` of `DΦ` on `tsupport χ`, the polynomial growth
-  -- `C₀ (1 + ‖ξ‖) ^ k` of `ξ ↦ T (φ e_ξ)` and its decay `Cd` of order `N + r` on `Γ`.
+  -- The bound `M` of `DΦ` on `tsupport χ` and the constant of non-stationarity.
   obtain ⟨M₀, hM₀⟩ := hχc.exists_bound_of_continuousOn (hΨ.continuous_fderiv (by simp)).continuousOn
-  obtain ⟨C₀, k, hF⟩ := exists_norm_localFourier_le T φ
-  have hC₀ : 0 ≤ C₀ := (norm_nonneg _).trans (by simpa using hF 0)
-  obtain ⟨Cd, hCd⟩ := hdecay (N + r)
-  set ε := min (c / 2) 1
   set c₀ := (1 + (max M₀ 0 + 1) / min (c * c) (c / 2))⁻¹
   obtain ⟨CB, hCB⟩ := TauCeti.exists_one_add_norm_pow_mul_norm_integral_fourierChar_le
     MeasureTheory.volume (ofRealCLM.contDiff.comp hχ) (hχc.comp_left ofReal_zero)
-    (contDiff_id.prodMk hΨ) (inv_pos.2 (by positivity) : 0 < c₀) (N + k + r)
-  refine ⟨max (‖κ‖ * (∫ x, ‖(χ x : ℂ)‖) * ε⁻¹ ^ N * Cd) (‖κ‖ * C₀ * 2 ^ (N + k + r) * CB),
-    fun η hη m ↦ ?_⟩
-  rw [norm_mul, norm_mul, zero_sub]
-  by_cases hA : -m ∈ Γ ∧ ε * ‖η‖ ≤ ‖m‖
-  · -- Frequencies `-m` in the decay cone, with `‖m‖ ≳ ‖η‖`: the decay of `T (φ e_(-m))`.
-    refine (one_add_pow_mul_le_of_decay (I := ∫ x, ‖(χ x : ℂ)‖) (norm_nonneg _) (norm_nonneg _)
-      (lt_min (by positivity)
-        one_pos) (min_le_right _ _) hA.2 (norm_nonneg _) (norm_nonneg _)
-      ((Real.norm_fourier_le_integral_norm _ _).trans_eq (by simp)) (norm_nonneg _)
-      (by simpa using hCd (-m) hA.1)).trans (by gcongr; exact le_max_left _ _)
-  -- Otherwise the phase is non-stationary: non-stationary phase and polynomial growth.
+    (contDiff_id.prodMk hΨ) (inv_pos.2 (by positivity) : 0 < c₀) L
+  refine ⟨2 ^ L * CB, fun η hη m hA ↦ ?_⟩
   have hnd : ∀ x ∈ tsupport (fun x ↦ (χ x : ℂ)),
       c₀ * ‖pairCovector m η‖ ≤ ‖pairCovector m η ∘L fderiv ℝ (fun y ↦ (y, Ψ y)) x‖ := by
     intro x hx
-    have hxK : x ∈ tsupport χ := by
-      exact tsupport_comp_subset ofReal_zero χ hx
+    have hxK : x ∈ tsupport χ := tsupport_comp_subset ofReal_zero χ hx
     rw [hdΨ, pairCovector_comp_prod, innerSL_apply_norm, hdΦΨ x hxK]
-    obtain ⟨h1, h2⟩ := hΓ' x (hχUΩ hxK).1 η hη
+    obtain ⟨h1, h2⟩ := hV x (hχUΩ hxK).1 η hη
     refine mul_norm_pairCovector_le hc (le_max_right _ _) h1 ?_ h2 hA
     calc ‖((fderiv ℝ Φ x)†) η‖ ≤ ‖(fderiv ℝ Φ x)†‖ * ‖η‖ := ContinuousLinearMap.le_opNorm _ _
       _ = ‖fderiv ℝ Φ x‖ * ‖η‖ := by rw [LinearIsometryEquiv.norm_map]
@@ -323,9 +293,92 @@ private theorem exists_forall_one_add_pow_mul_norm_le [MeasurableSpace E] [Borel
   have hB := hCB _ hnd
   simp only [id, Function.comp_apply, ofRealCLM_apply] at hB
   rw [← hcoef] at hB
-  exact (one_add_pow_mul_le_of_nonstationary (norm_nonneg _) (norm_nonneg _)
-    (norm_add_norm_le_two_mul_norm_pairCovector m η) (norm_nonneg _) (norm_nonneg _) hC₀
-    (by simpa using hF (-m)) hB).trans (by gcongr; exact le_max_right _ _)
+  have h2 : 1 + (‖m‖ + ‖η‖) ≤ 2 * (1 + ‖pairCovector m η‖) := by
+    linarith [norm_add_norm_le_two_mul_norm_pairCovector m η]
+  calc (1 + (‖m‖ + ‖η‖)) ^ L * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖
+      ≤ (2 * (1 + ‖pairCovector m η‖)) ^ L * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖ := by
+        gcongr
+    _ = 2 ^ L * ((1 + ‖pairCovector m η‖) ^ L *
+        ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖) := by rw [mul_pow, mul_assoc]
+    _ ≤ 2 ^ L * CB := by gcongr
+
+/-- **Bounds on the Fourier coefficients against a nonlinear phase.** In the setting of
+`TauCeti.exists_one_add_norm_add_norm_pow_mul_norm_fourier_le`, the coefficients
+`𝓕 (χ 𝐞 (-⟪Φ ·, η⟫)) (m)`, `η ∈ V`, satisfy `(1 + ‖η‖) ^ N ‖·‖ ≤ M (1 + ‖m‖) ^ N` for every `m`,
+and for the `m` with `-m ∉ A` they decay rapidly in `1 + ‖m‖ + ‖η‖`. -/
+theorem _root_.TauCeti.exists_bounds_fourier_mul_fourierChar [MeasurableSpace E] [BorelSpace E]
+    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) {U : Set E}
+    (hχUΩ : tsupport χ ⊆ U ∩ Ω) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) {A : Set E}
+    {V : Set E'} {c : ℝ} (hc : 0 < c)
+    (hV : ∀ x ∈ U, ∀ η ∈ V, c * ‖η‖ ≤ ‖((fderiv ℝ Φ x)†) η‖ ∧
+      closedBall (((fderiv ℝ Φ x)†) η) (c * ‖((fderiv ℝ Φ x)†) η‖) ⊆ A) (N : ℕ) :
+    ∃ M, 0 ≤ M ∧ (∀ η ∈ V, ∀ m : E,
+      (1 + ‖η‖) ^ N * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖ ≤ M * (1 + ‖m‖) ^ N) ∧
+      ∀ k : ℕ, ∃ C, ∀ (m : E) (η : E'), η ∈ V → -m ∉ A →
+        (1 + ‖m‖ + ‖η‖) ^ k * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖ ≤ C := by
+  set ε := min (c / 2) 1
+  have hε : 0 < ε := lt_min (by positivity) one_pos
+  set I : ℝ := ∫ x, ‖(χ x : ℂ)‖
+  choose CB hCB using
+    TauCeti.exists_one_add_norm_add_norm_pow_mul_norm_fourier_le hχ hχc hχUΩ hΦ hc hV
+  have hI : 0 ≤ I * ε⁻¹ ^ N := by positivity
+  refine ⟨max (I * ε⁻¹ ^ N) (CB N), hI.trans (le_max_left _ _), fun η hη m ↦ ?_, fun k ↦
+    ⟨CB k, fun m η hη hm ↦ by rw [add_assoc]; exact hCB k η hη m fun h ↦ hm h.1⟩⟩
+  by_cases hA : -m ∈ A ∧ ε * ‖η‖ ≤ ‖m‖
+  · -- Frequencies `-m` in the decay cone with `‖m‖ ≳ ‖η‖`: the trivial bound.
+    have h1 := TauCeti.one_add_le_inv_mul_one_add hε (min_le_right _ _) hA.2
+    have h2 : ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖ ≤ I :=
+      (Real.norm_fourier_le_integral_norm _ _).trans_eq (by simp [I])
+    calc (1 + ‖η‖) ^ N * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖
+        ≤ (ε⁻¹ * (1 + ‖m‖)) ^ N * I := by gcongr
+      _ = I * ε⁻¹ ^ N * (1 + ‖m‖) ^ N := by rw [mul_pow]; ring
+      _ ≤ max (I * ε⁻¹ ^ N) (CB N) * (1 + ‖m‖) ^ N := by gcongr; exact le_max_left _ _
+  · -- Otherwise the phase is non-stationary.
+    calc (1 + ‖η‖) ^ N * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖
+        ≤ (1 + (‖m‖ + ‖η‖)) ^ N * ‖𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m‖ := by
+          gcongr
+          linarith [norm_nonneg m]
+      _ ≤ max (I * ε⁻¹ ^ N) (CB N) * 1 := by
+          rw [mul_one]
+          exact (hCB N η hη m hA).trans (le_max_right _ _)
+      _ ≤ max (I * ε⁻¹ ^ N) (CB N) * (1 + ‖m‖) ^ N :=
+          mul_le_mul_of_nonneg_left (one_le_pow₀ (by linarith [norm_nonneg m]))
+            (hI.trans (le_max_left _ _))
+
+/-- **Rapid decay of the Fourier coefficients against a nonlinear phase.** In the setting of
+`Distribution.exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase`, let `χ` be a smooth
+compactly supported function with `tsupport χ ⊆ U ∩ Ω`. Each term
+`κ 𝓕 (χ 𝐞 (-⟪Φ ·, η⟫)) (m) T (φ e_(-m))` of the Fourier expansion of `T (φ 𝐞 (-⟪Φ ·, η⟫))` is
+bounded by `C (1 + ‖η‖) ^ (-N) (1 + ‖m‖) ^ (-r)`: either `-m` lies in the decay cone, or the
+coefficient decays jointly in `(m, η)` (`TauCeti.exists_bounds_fourier_mul_fourierChar`). -/
+private theorem exists_forall_one_add_pow_mul_norm_le [MeasurableSpace E] [BorelSpace E]
+    {T : 𝓓'(Ω, ℂ)} {φ : 𝓓(Ω, ℂ)} {Γ : Set E}
+    (hdecay : ∀ N : ℕ, ∃ C, ∀ ξ ∈ Γ, (1 + ‖ξ‖) ^ N * ‖T.localFourier φ ξ‖ ≤ C)
+    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) {U : Set E}
+    (hχUΩ : tsupport χ ⊆ U ∩ Ω) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) {Γ' : Set E'} {c : ℝ}
+    (hc : 0 < c) (hΓ' : ∀ x ∈ U, ∀ η ∈ Γ', c * ‖η‖ ≤ ‖((fderiv ℝ Φ x)†) η‖ ∧
+      closedBall (((fderiv ℝ Φ x)†) η) (c * ‖((fderiv ℝ Φ x)†) η‖) ⊆ Γ) (κ : ℂ) (r N : ℕ) :
+    ∃ C, ∀ η ∈ Γ', ∀ m : E, (1 + ‖η‖) ^ N * ‖κ * 𝓕 (fun x ↦ (χ x : ℂ) * 𝐞 (-⟪Φ x, η⟫)) m *
+      T.localFourier φ (0 - m)‖ ≤ C * ((1 + ‖m‖) ^ r)⁻¹ := by
+  -- The constants: the polynomial growth `C₀ (1 + ‖ξ‖) ^ k` of `ξ ↦ T (φ e_ξ)`, its decay `Cd` of
+  -- order `N + r` on `Γ`, and the bounds `M`, `CB` of the coefficients on and off the cone `-Γ`.
+  obtain ⟨C₀, k, hF⟩ := exists_norm_localFourier_le T φ
+  have hC₀ : 0 ≤ C₀ := (norm_nonneg _).trans (by simpa using hF 0)
+  obtain ⟨Cd, hCd⟩ := hdecay (N + r)
+  obtain ⟨M, hM, hgood, hbad⟩ :=
+    TauCeti.exists_bounds_fourier_mul_fourierChar hχ hχc hχUΩ hΦ hc hΓ' N
+  obtain ⟨CB, hCB⟩ := hbad (N + k + r)
+  refine ⟨max (‖κ‖ * M * Cd) (‖κ‖ * C₀ * CB), fun η hη m ↦ ?_⟩
+  rw [norm_mul, norm_mul, zero_sub]
+  by_cases hA : -m ∈ Γ
+  · -- Frequencies `-m` in the decay cone: the decay of `T (φ e_(-m))`.
+    exact (TauCeti.mul_mul_mul_le_of_le_mul_one_add_pow (norm_nonneg _) (norm_nonneg _) hM
+      (norm_nonneg _) (hgood η hη m) (by simpa using hCd (-m) hA)).trans
+        (by gcongr; exact le_max_left _ _)
+  -- Otherwise the phase is non-stationary: joint decay and polynomial growth.
+  exact (one_add_pow_mul_le_of_nonstationary (CB := CB) (norm_nonneg _) (norm_nonneg _)
+    (norm_nonneg _) (norm_nonneg _) hC₀ (by simpa using hF (-m))
+    (by rw [← add_assoc]; exact hCB m η hη hA)).trans (by gcongr; exact le_max_right _ _)
 
 /-- **Rapid decay against a nonlinear phase.** Let `φ` be a cutoff whose localized Fourier
 transform decays rapidly on a set `Γ`, and `Φ : E → E'` a map smooth on `Ω`. Suppose that on a
@@ -641,37 +694,40 @@ variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finite
 
 /-! ### A fixed target set for pushforwards -/
 
-/-- The covectors `(A x, η)` with `x ∈ K` such that `(x, Aᵀ η) ∈ Γ`, or `η ≠ 0` and `Aᵀ η = 0`.
-For `K = supp χ` it contains the wave front set of the pushforward `A_* (χ T)` of every
-distribution `T` with wave front set in `Γ`
+/-- The covectors `(Φ x, η)` with `x ∈ K` such that `(x, DΦ(x)ᵀ η) ∈ Γ`, or `η ≠ 0` and
+`DΦ(x)ᵀ η = 0`. For `K = supp χ` it contains the wave front set of the pushforward `Φ_* (χ T)`
+of every distribution `T` with wave front set in `Γ`
 (`Distribution.waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone`). When `Γ` contains no
-zero covectors, it consists of the nonzero covectors `(A x, η)`, `x ∈ K`, with
-`(x, Aᵀ η) ∈ Γ ∪ (K × {0})`. -/
-def pushforwardCone (K : Set E) (A : E →L[ℝ] E') (Γ : Set (E × E)) : Set (E' × E') :=
-  {p | ∃ x ∈ K, A x = p.1 ∧ ((x, (A†) p.2) ∈ Γ ∨ (p.2 ≠ 0 ∧ (A†) p.2 = 0))}
+zero covectors, it consists of the nonzero covectors `(Φ x, η)`, `x ∈ K`, with
+`(x, DΦ(x)ᵀ η) ∈ Γ ∪ (K × {0})`. For a linear map `A`, `DA(x) = A`. -/
+def pushforwardCone (K : Set E) (Φ : E → E') (Γ : Set (E × E)) : Set (E' × E') :=
+  {p | ∃ x ∈ K, Φ x = p.1 ∧ ((x, ((fderiv ℝ Φ x)†) p.2) ∈ Γ ∨
+    (p.2 ≠ 0 ∧ ((fderiv ℝ Φ x)†) p.2 = 0))}
 
 @[simp]
-theorem mem_pushforwardCone {K : Set E} {A : E →L[ℝ] E'} {Γ : Set (E × E)} {p : E' × E'} :
-    p ∈ pushforwardCone K A Γ ↔
-      ∃ x ∈ K, A x = p.1 ∧ ((x, (A†) p.2) ∈ Γ ∨ (p.2 ≠ 0 ∧ (A†) p.2 = 0)) :=
+theorem mem_pushforwardCone {K : Set E} {Φ : E → E'} {Γ : Set (E × E)} {p : E' × E'} :
+    p ∈ pushforwardCone K Φ Γ ↔
+      ∃ x ∈ K, Φ x = p.1 ∧ ((x, ((fderiv ℝ Φ x)†) p.2) ∈ Γ ∨
+        (p.2 ≠ 0 ∧ ((fderiv ℝ Φ x)†) p.2 = 0)) :=
   Iff.rfl
 
-/-- `pushforwardCone K A Γ` is monotone in `K` and in `Γ`. -/
-theorem pushforwardCone_mono {K K' : Set E} {A : E →L[ℝ] E'} {Γ Γ' : Set (E × E)} (hK : K ⊆ K')
-    (hΓ : Γ ⊆ Γ') : pushforwardCone K A Γ ⊆ pushforwardCone K' A Γ' :=
+/-- `pushforwardCone K Φ Γ` is monotone in `K` and in `Γ`. -/
+theorem pushforwardCone_mono {K K' : Set E} {Φ : E → E'} {Γ Γ' : Set (E × E)} (hK : K ⊆ K')
+    (hΓ : Γ ⊆ Γ') : pushforwardCone K Φ Γ ⊆ pushforwardCone K' Φ Γ' :=
   fun _ ⟨x, hx, hxp, h⟩ ↦ ⟨x, hK hx, hxp, h.imp_left fun h ↦ hΓ h⟩
 
-/-- Over a point `A x` with `x ∈ K`, a frequency `η` outside `pushforwardCone K A Γ` has
-`(x, Aᵀ η) ∉ Γ`. -/
-theorem notMem_of_notMem_pushforwardCone {K : Set E} {A : E →L[ℝ] E'} {Γ : Set (E × E)} {x : E}
-    (hx : x ∈ K) {η : E'} (h : (A x, η) ∉ pushforwardCone K A Γ) : (x, (A†) η) ∉ Γ :=
+/-- Over a point `Φ x` with `x ∈ K`, a frequency `η` outside `pushforwardCone K Φ Γ` has
+`(x, DΦ(x)ᵀ η) ∉ Γ`. -/
+theorem notMem_of_notMem_pushforwardCone {K : Set E} {Φ : E → E'} {Γ : Set (E × E)} {x : E}
+    (hx : x ∈ K) {η : E'} (h : (Φ x, η) ∉ pushforwardCone K Φ Γ) :
+    (x, ((fderiv ℝ Φ x)†) η) ∉ Γ :=
   fun hΓ ↦ h ⟨x, hx, rfl, .inl hΓ⟩
 
-/-- Over a point `A x` with `x ∈ K`, a frequency `η` outside `pushforwardCone K A Γ` with
-`Aᵀ η = 0` is zero. -/
-theorem eq_zero_of_adjoint_apply_eq_zero_of_notMem_pushforwardCone {K : Set E} {A : E →L[ℝ] E'}
-    {Γ : Set (E × E)} {x : E} (hx : x ∈ K) {η : E'} (h : (A x, η) ∉ pushforwardCone K A Γ)
-    (h0 : (A†) η = 0) : η = 0 :=
+/-- Over a point `Φ x` with `x ∈ K`, a frequency `η` outside `pushforwardCone K Φ Γ` with
+`DΦ(x)ᵀ η = 0` is zero. -/
+theorem eq_zero_of_adjoint_apply_eq_zero_of_notMem_pushforwardCone {K : Set E} {Φ : E → E'}
+    {Γ : Set (E × E)} {x : E} (hx : x ∈ K) {η : E'} (h : (Φ x, η) ∉ pushforwardCone K Φ Γ)
+    (h0 : ((fderiv ℝ Φ x)†) η = 0) : η = 0 :=
   by_contra fun hη ↦ h ⟨x, hx, rfl, .inr ⟨hη, h0⟩⟩
 
 end TauCeti
@@ -685,14 +741,13 @@ variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finite
   {Ω : Opens E} {Ω' : Opens E'}
 
 /-- **The wave front set of a pushforward lies in a fixed set.** If the wave front set of `T` lies
-in `Γ`, the wave front set of the pushforward `A_* (χ T)` lies in `pushforwardCone (supp χ) A Γ`,
-a set independent of `T`. -/
-theorem waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone (χ : 𝓓(Ω, ℝ))
-    (A : E →L[ℝ] E') {Γ : Set (E × E)} {T : 𝓓'(Ω, ℂ)} (hT : T.waveFrontSet ⊆ Γ) :
-    (cutoffPushforwardCLM χ A A.contDiff.contDiffOn T : 𝓓'(Ω', ℂ)).waveFrontSet ⊆
-      pushforwardCone (tsupport χ) A Γ := fun p hp ↦ by
+in `Γ`, the wave front set of the pushforward `Φ_* (χ T)` along a smooth map lies in
+`pushforwardCone (supp χ) Φ Γ`, a set independent of `T`. -/
+theorem waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone (χ : 𝓓(Ω, ℝ)) {Φ : E → E'}
+    (hΦ : ContDiffOn ℝ ∞ Φ Ω) {Γ : Set (E × E)} {T : 𝓓'(Ω, ℂ)} (hT : T.waveFrontSet ⊆ Γ) :
+    (cutoffPushforwardCLM χ Φ hΦ T : 𝓓'(Ω', ℂ)).waveFrontSet ⊆
+      pushforwardCone (tsupport χ) Φ Γ := fun p hp ↦ by
   obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_cutoffPushforwardCLM_subset T hp
-  rw [A.fderiv] at h
   exact ⟨x, hx.1, hxp, h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).2.1, h⟩⟩
 
 end Distribution

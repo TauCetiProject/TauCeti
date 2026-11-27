@@ -54,6 +54,8 @@ decays rapidly, and the remaining terms are controlled by the rapid decay of `a_
   supported in a fixed compact set with bounded derivatives
   (`Distribution.exists_forall_norm_localFourier_le`); it is moreover Lipschitz with a
   polynomially growing constant (`Distribution.exists_norm_localFourier_sub_le`).
+* `Distribution.exists_hasSum_fourier_smul_modulate_of_eq_mul`: a cutoff `φ g`, `g` smooth on
+  `Ω`, is the image under multiplication by `φ` of a Fourier series of modulated cutoffs.
 * `Distribution.exists_forall_hasSum_localFourier_of_eq_mul`,
   `Distribution.exists_hasSum_localFourier_of_eq_mul`: the localized Fourier transform with
   cutoff `φ g` is a superposition of translates of the one with cutoff `φ`, whose coefficients
@@ -313,27 +315,32 @@ theorem exists_norm_localFourier_sub_le (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)
   calc ‖T.localFourier ψ η‖ ≤ C * (B * ‖θ‖) * (1 + ‖η‖) ^ k := hC ψ hsupp _ hψder η
     _ = _ := by rw [hθ]; ring
 
-/-- **The localized Fourier transform of a smooth multiple, with explicit coefficients.** For a
-cutoff `φ` and an open set `U ⊇ tsupport φ` there are a discrete subgroup `L` of `E`, a constant
-`κ` and a smooth compactly supported function `χ` with `tsupport χ ⊆ U ∩ Ω` such that for every
-`g` smooth on `Ω` and every cutoff `ψ = φ g`,
-`T (ψ e_η) = ∑ m : L, κ 𝓕 (χ g) (m) T (φ e_(η - m))`
-for every frequency `η`. This is the discrete form of the convolution formula
-`(φ g T)^ = ĝ * (φ T)^`: the coefficients are those of a Fourier series of `χ g` on a compact set
-around the support of `φ`, and the same `L`, `κ` and `χ` serve for every `g`. -/
-theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSpace E]
-    (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) :
-    ∃ (L : Submodule ℤ E) (κ : ℂ) (χ : E → ℝ), DiscreteTopology L ∧ ContDiff ℝ ∞ χ ∧
-      HasCompactSupport χ ∧ tsupport χ ⊆ U ∩ Ω ∧
-      ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ∀ ⦃ψ : 𝓓(Ω, ℂ)⦄, (∀ x, ψ x = φ x * g x) → ∀ η,
-        HasSum (fun m : L ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m * T.localFourier φ (η - m))
-          (T.localFourier ψ η) := by
+/-- **A Fourier expansion in modulated cutoffs.** For a cutoff `φ` and an open set
+`U ⊇ tsupport φ` there are a smooth compactly supported function `χ₁` with
+`tsupport χ₁ ⊆ U ∩ Ω`, a compact set `K`, a function `χ ∈ 𝓓_K`, a full lattice `L` and a
+continuous linear map `Λ : 𝓓_K → 𝓓(Ω)`, multiplication by `φ`, with `Λ χ = φ` and
+`T (Λ (h.modulate w)) = T.localFourier (Λ h) (-w)` for every distribution `T`, such that for every
+`g` smooth on `Ω` the function `χ₁ g` is smooth and every cutoff `ψ = φ g` is the image under `Λ`
+of the sum in `𝓓_K` of the series `∑ m : L^∨, ((covolume L)⁻¹ 𝓕 (χ₁ g) (m)) • χ.modulate m`. The
+same data serve for every `g`. -/
+theorem exists_hasSum_fourier_smul_modulate_of_eq_mul [MeasurableSpace E] [BorelSpace E]
+    (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) :
+    ∃ (χ₁ : E → ℝ) (K : Compacts E) (χ : 𝓓_{K}(E, ℂ)) (Λ : 𝓓_{K}(E, ℂ) →L[ℂ] 𝓓(Ω, ℂ))
+      (L : Submodule ℤ E) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L),
+      ContDiff ℝ ∞ χ₁ ∧ HasCompactSupport χ₁ ∧ tsupport χ₁ ⊆ U ∩ Ω ∧ Λ χ = φ ∧
+      (∀ (T : 𝓓'(Ω, ℂ)) (h : 𝓓_{K}(E, ℂ)) (w : E),
+        T.complexPairing (Λ (h.modulate w)) = T.localFourier (Λ h) (-w)) ∧
+      ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ContDiff ℝ ∞ (fun x ↦ (χ₁ x : ℂ) * g x) ∧
+        ∀ ⦃ψ : 𝓓(Ω, ℂ)⦄, (∀ x, ψ x = φ x * g x) →
+          ∃ f : 𝓓_{K}(E, ℂ), Λ f = ψ ∧ HasSum (fun m : ZLattice.dual L ↦
+            ((ZLattice.covolume L : ℂ)⁻¹ * 𝓕 (fun x ↦ (χ₁ x : ℂ) * g x) m) •
+              χ.modulate (m : E)) f := by
   -- Nested compact sets `tsupport φ ⊆ K₁ ⊆ K₂ ⊆ Ω` and cutoffs `χ₁, χ₂` adapted to them.
   obtain ⟨K₁, hK₁, hφK₁, hK₁Ω⟩ := exists_compact_between φ.hasCompactSupport
     (hU.inter Ω.isOpen) (subset_inter hφU φ.tsupport_subset)
   obtain ⟨K₂, hK₂, hK₁K₂, hK₂Ω⟩ :=
     exists_compact_between hK₁ Ω.isOpen (hK₁Ω.trans inter_subset_right)
-  obtain ⟨χ₁, hχ₁, -, hχ₁1, -, hχ₁s⟩ :=
+  obtain ⟨χ₁, hχ₁, -, hχ₁1, hχ₁c, hχ₁s⟩ :=
     φ.hasCompactSupport.exists_contDiff_cutoff isOpen_interior hφK₁
   obtain ⟨χ₂, hχ₂, -, hχ₂1, -, hχ₂s⟩ := hK₁.exists_contDiff_cutoff isOpen_interior hK₁K₂
   let K : Compacts E := ⟨K₂, hK₂⟩
@@ -341,56 +348,77 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
   have hχ₁φ {x : E} (hx : φ x ≠ 0) : χ₁ x = 1 := interior_subset (hχ₁1 (subset_tsupport _ hx))
   have hχ₂K₁ {x : E} (hx : x ∈ K₁) : χ₂ x = 1 := interior_subset (hχ₂1 hx)
   have hχ₁K₁ : tsupport χ₁ ⊆ K₁ := hχ₁s.trans interior_subset
-  have hχ₂c : ContDiff ℝ ∞ fun x ↦ (χ₂ x : ℂ) := ofRealCLM.contDiff.comp hχ₂
   have hχK : support (fun x ↦ (χ₂ x : ℂ)) ⊆ K₂ := fun x hx ↦
     interior_subset (hχ₂s (subset_tsupport _ (by simpa using hx)))
-  let χ : 𝓓_{K}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset hχ₂c hχK
-  -- A lattice none of whose nonzero translates of `K` meet `K`.
+  let χ : 𝓓_{K}(E, ℂ) :=
+    ContDiffMapSupportedIn.of_support_subset (ofRealCLM.contDiff.comp hχ₂) hχK
+  have hχ (x : E) : χ x = χ₂ x := ContDiffMapSupportedIn.coe_of_support_subset _ _ x
+  -- A lattice none of whose nonzero translates of `K₂` meet `K₂`.
   obtain ⟨L, _, _, hL⟩ := ZLattice.exists_forall_add_mem_eq_zero_of_isBounded hK₂.isBounded
-  refine ⟨ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹, χ₁, inferInstance, hχ₁,
-    hK₁.of_isClosed_subset (isClosed_tsupport _) hχ₁K₁, hχ₁K₁.trans hK₁Ω,
-    fun g hg ψ hψ η ↦ ?_⟩
-  -- The function `χ₁ g`, expanded in the modulations of the cutoff `χ₂`.
+  -- Multiplication by `φ` and inclusion into the test functions on `Ω`.
+  let Λ : 𝓓_{K}(E, ℂ) →L[ℂ] 𝓓(Ω, ℂ) :=
+    TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff ∘L ofSupportedInCLM ℂ hKΩ
+  have hΛ (h : 𝓓_{K}(E, ℂ)) (x : E) : Λ h x = φ x * h x := by
+    simp [Λ, bilinLeftCLM_apply, mul_comm]
+  refine ⟨χ₁, K, χ, Λ, L, inferInstance, inferInstance, hχ₁, hχ₁c,
+    hχ₁K₁.trans hK₁Ω, ?_, fun T h w ↦ ?_, fun g hg ↦ ?_⟩
+  · ext x
+    by_cases hx : φ x = 0
+    · simp [hΛ, hx]
+    · simp [hΛ, hχ, hχ₂K₁ (hφK₁.trans interior_subset (subset_tsupport _ hx))]
+  · rw [localFourier_eq_complexPairing_mul_modulate T hKΩ (φ := φ) (f := h) (hΛ h) (-w), neg_neg]
+    simp [Λ]
+  -- The function `χ₁ g`, smooth and supported in `K`, and its expansion.
   have hχ₁g : ContDiff ℝ ∞ fun x ↦ (χ₁ x : ℂ) * g x := by
     simpa [Complex.real_smul] using hg.contDiff_smul_of_tsupport_subset Ω.isOpen
       hχ₁.contDiffOn (hχ₁K₁.trans (hK₁Ω.trans inter_subset_right))
-  have hfK : support (fun x ↦ (χ₁ x : ℂ) * g x) ⊆ K₂ := fun x hx ↦
+  refine ⟨hχ₁g, fun ψ hψ ↦ ?_⟩
+  have hgK : support (fun x ↦ (χ₁ x : ℂ) * g x) ⊆ K₂ := fun x hx ↦
     interior_subset (hK₁K₂ (hχ₁K₁ (subset_tsupport _ (by simpa using left_ne_zero_of_mul hx))))
-  let f : 𝓓_{K}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset hχ₁g hfK
-  have hχ : EqOn χ 1 (support f) := fun x hx ↦ by
+  set f : 𝓓_{K}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset hχ₁g hgK
+  have hf (x : E) : f x = (χ₁ x : ℂ) * g x := ContDiffMapSupportedIn.coe_of_support_subset _ _ x
+  have hχf : EqOn χ 1 (support f) := fun x hx ↦ by
     have hx' : χ₁ x ≠ 0 := by
-      simpa [f, ContDiffMapSupportedIn.coe_of_support_subset] using left_ne_zero_of_mul hx
-    simp [χ, ContDiffMapSupportedIn.coe_of_support_subset, hχ₂K₁ (hχ₁K₁ (subset_tsupport _ hx'))]
-  have hexp := ContDiffMapSupportedIn.hasSum_fourier_smul_modulate L f χ
-    (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.property h)) hχ
-  -- Pair the expansion with `T`, after modulating by `-η` and multiplying by `φ`.
-  let Λ : 𝓓_{K}(E, ℂ) →L[ℂ] ℂ := T.complexPairing ∘L
-    (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff ∘L
-      ofSupportedInCLM ℂ hKΩ ∘L ContDiffMapSupportedIn.modulateCLM (-η))
-  have hΛ (h : 𝓓_{K}(E, ℂ)) : Λ h = T.complexPairing
-      (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff
-        (ofSupportedIn hKΩ (h.modulate (-η)))) := by
-    simp only [Λ, ContinuousLinearMap.comp_apply, coe_ofSupportedInCLM,
-      ContDiffMapSupportedIn.modulateCLM_apply]
-  have h1 : Λ f = T.localFourier ψ η := by
-    rw [hΛ, localFourier_eq_complexPairing_mul_modulate T hKΩ (φ := φ) (f := f) fun x ↦ ?_]
-    by_cases hx : φ x = 0
-    · simp [hψ, hx]
-    · simp [f, ContDiffMapSupportedIn.coe_of_support_subset, hψ, hχ₁φ hx]
-  have h2 (m : ZLattice.dual L) (a : ℂ) :
-      Λ (a • χ.modulate m) = a * T.localFourier φ (η - m) := by
-    rw [map_smul, smul_eq_mul, hΛ, ContDiffMapSupportedIn.modulate_modulate,
-      localFourier_eq_complexPairing_mul_modulate T hKΩ (φ := φ) (f := χ) fun x ↦ ?_, neg_sub,
-      sub_eq_add_neg]
+      rw [mem_support, hf] at hx
+      simpa using left_ne_zero_of_mul hx
+    simp [hχ, hχ₂K₁ (hχ₁K₁ (subset_tsupport _ hx'))]
+  refine ⟨f, ?_, ?_⟩
+  · ext x
+    rw [hΛ, hψ]
     by_cases hx : φ x = 0
     · simp [hx]
-    · simp [χ, ContDiffMapSupportedIn.coe_of_support_subset,
-        hχ₂K₁ (hφK₁.trans interior_subset (subset_tsupport _ hx))]
-  have hmap := hexp.map Λ Λ.continuous
-  rw [h1] at hmap
-  convert hmap using 1
-  ext m
-  exact (h2 m _).symm
+    · simp [hf, hχ₁φ hx]
+  · have h := ContDiffMapSupportedIn.hasSum_fourier_smul_modulate L f χ
+      (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.property h)) hχf
+    rwa [show (f : E → ℂ) = fun x ↦ (χ₁ x : ℂ) * g x from funext hf] at h
+
+/-- **The localized Fourier transform of a smooth multiple, with explicit coefficients.** For a
+cutoff `φ` and an open set `U ⊇ tsupport φ` there are a discrete subgroup `L` of `E`, a constant
+`κ` and a smooth compactly supported function `χ` with `tsupport χ ⊆ U ∩ Ω` such that for every
+`g` smooth on `Ω` and every cutoff `ψ = φ g`,
+`T (ψ e_η) = ∑ m : L, κ 𝓕 (χ g) (m) T (φ e_(η - m))`
+for every frequency `η`. This is the discrete form of the convolution formula
+`(φ g T)^ = ĝ * (φ T)^`: the coefficients are those of a Fourier series of `χ g` on a compact set
+around the support of `φ` (`Distribution.exists_hasSum_fourier_smul_modulate_of_eq_mul`), and the
+same `L`, `κ` and `χ` serve for every `g`. -/
+theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSpace E]
+    (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) :
+    ∃ (L : Submodule ℤ E) (κ : ℂ) (χ : E → ℝ), DiscreteTopology L ∧ ContDiff ℝ ∞ χ ∧
+      HasCompactSupport χ ∧ tsupport χ ⊆ U ∩ Ω ∧
+      ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ∀ ⦃ψ : 𝓓(Ω, ℂ)⦄, (∀ x, ψ x = φ x * g x) → ∀ η,
+        HasSum (fun m : L ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m * T.localFourier φ (η - m))
+          (T.localFourier ψ η) := by
+  obtain ⟨χ₁, K, χ, Λ, L, _, _, hχ₁, hχ₁c, hχ₁s, hΛχ, hΛmod, hexp⟩ :=
+    exists_hasSum_fourier_smul_modulate_of_eq_mul φ hU hφU
+  refine ⟨ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹, χ₁, inferInstance, hχ₁, hχ₁c, hχ₁s,
+    fun g hg ψ hψ η ↦ ?_⟩
+  obtain ⟨f, hΛf, hf⟩ := (hexp hg).2 hψ
+  -- Pair the expansion with `T`, after modulating by `-η`.
+  have hmap := hf.mapL (T.complexPairing ∘L Λ ∘L ContDiffMapSupportedIn.modulateCLM (-η))
+  simp only [ContinuousLinearMap.comp_apply, ContDiffMapSupportedIn.modulateCLM_apply, map_smul,
+    smul_eq_mul, ContDiffMapSupportedIn.modulate_modulate, hΛmod, hΛχ, hΛf, neg_neg] at hmap
+  convert hmap using 3 with m
+  rw [neg_add, neg_neg, neg_add_eq_sub]
 
 /-- **The localized Fourier transform of a smooth multiple.** If the cutoff `ψ` is `φ g` with `g`
 smooth on `Ω`, then there are a subgroup `L` of `E` and rapidly decreasing coefficients `a : L → ℂ`

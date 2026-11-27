@@ -93,7 +93,7 @@ theorem eq_zero_of_adjoint_apply_eq_zero {χ : 𝓓(Ω, ℝ)} {A : E →L[ℝ] E
     (hx : x ∈ tsupport χ) (hAx : A x ∈ tsupport i.cutoff) {η : E'} (hη : η ∈ i.cone)
     (h0 : (A†) η = 0) : η = 0 :=
   eq_zero_of_adjoint_apply_eq_zero_of_notMem_pushforwardCone hx
-    (disjoint_left.1 i.disjoint (mk_mem_prod hAx hη)) h0
+    (disjoint_left.1 i.disjoint (mk_mem_prod hAx hη)) (by rwa [A.fderiv])
 
 /-- The data `(χ (f ∘ A), Aᵀ V, N)` on `Ω` of a seminorm of `𝓓'_Γ(Ω)`, for the data
 `i = (f, V, N)` of a seminorm of `𝓓'_{Γ'}(Ω')`, `Γ' = pushforwardCone (supp χ) A Γ`. The cone is
@@ -120,7 +120,7 @@ def cutoffPushforward (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E')
         fun _ hη h0 ↦ i.eq_zero_of_adjoint_apply_eq_zero hxχ hAx hη h0
     obtain ⟨η, hη, rfl⟩ := hclosed.closure_eq ▸ hξ
     exact notMem_of_notMem_pushforwardCone hxχ
-      (disjoint_left.1 i.disjoint (mk_mem_prod hAx hη)) hΓ
+      (disjoint_left.1 i.disjoint (mk_mem_prod hAx hη)) (by rwa [A.fderiv])
 
 @[simp]
 theorem cutoffPushforward_cutoff (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E')
@@ -151,7 +151,7 @@ namespace WaveFrontSpace
 private def cutoffPushforwardₗ (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E') :
     WaveFrontSpace Ω Γ →ₗ[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) A Γ) where
   toFun u := mk (Distribution.cutoffPushforwardCLM χ A A.contDiff.contDiffOn u.toDistribution)
-    (waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone χ A
+    (waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone χ A.contDiff.contDiffOn
       u.waveFrontSet_toDistribution_subset)
   map_add' _ _ := ext (by simp)
   map_smul' _ _ := ext (by ext; simp)

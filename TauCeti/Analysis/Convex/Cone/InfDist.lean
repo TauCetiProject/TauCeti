@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
@@ -26,6 +27,10 @@ homogeneous:
 Consequently the distance from a nonnegative combination `∑ cᵢ xᵢ` to `C` is at most
 `∑ cᵢ dist(xᵢ, C)`. This is how an estimate on the distance of a sum of two-forms to a cone of
 positive forms is split into estimates on the summands.
+
+For a continuous linear map `P` and a cone `V`, the frequencies `η` whose image `P η` lies within
+relative distance `ε` of `V` form a closed cone `TauCeti.nearCone P V ε`. Such cones are the
+thickenings of a closed cone of frequencies used to separate it from a wave front set.
 -/
 
 public section
@@ -90,3 +95,34 @@ theorem infDist_smul {c : ℝ} (hc : 0 ≤ c) (x : E) :
   exact infDist_smul_of_smul_mem (fun t ht ξ hξ ↦ C.smul_mem ht.le hξ) hc x
 
 end PointedCone
+
+namespace TauCeti
+
+variable {F : Type*} [SeminormedAddCommGroup F] [Module ℝ F] [Module ℝ E]
+
+/-- The closed set `{η | dist (P η, V) ≤ ε ‖η‖}` of the frequencies whose image under `P` lies
+within relative distance `ε` of `V`; a cone when `V` is closed under positive scaling
+(`smul_mem_nearCone`). -/
+def nearCone (P : E →L[ℝ] F) (V : Set F) (ε : ℝ) : Set E :=
+  {η | infDist (P η) V ≤ ε * ‖η‖}
+
+@[simp]
+theorem mem_nearCone {P : E →L[ℝ] F} {V : Set F} {ε : ℝ} {η : E} :
+    η ∈ nearCone P V ε ↔ infDist (P η) V ≤ ε * ‖η‖ :=
+  Iff.rfl
+
+theorem isClosed_nearCone (P : E →L[ℝ] F) (V : Set F) (ε : ℝ) :
+    IsClosed (nearCone P V ε) :=
+  isClosed_le ((continuous_infDist_pt V).comp P.continuous) (continuous_const.mul continuous_norm)
+
+/-- `nearCone P V ε` is closed under multiplication by positive scalars when `V` is. -/
+theorem smul_mem_nearCone [NormSMulClass ℝ E] [NormSMulClass ℝ F] (P : E →L[ℝ] F) {V : Set F}
+    (hVcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ V, t • ξ ∈ V) {ε : ℝ} (t : ℝ) (ht : 0 < t)
+    (η : E) (hη : η ∈ nearCone P V ε) : t • η ∈ nearCone P V ε := by
+  simp only [nearCone, Set.mem_ofPred_eq, map_smul, norm_smul, Real.norm_of_nonneg ht.le] at hη ⊢
+  calc infDist (t • P η) V ≤ t * infDist (P η) V :=
+        (infDist_smul_of_smul_mem hVcone ht _).le
+    _ ≤ t * (ε * ‖η‖) := by gcongr
+    _ = ε * (t * ‖η‖) := by ring
+
+end TauCeti

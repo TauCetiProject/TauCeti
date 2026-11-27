@@ -102,90 +102,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace TauCeti
 
-/-! ### The cone `A` of the source seminorms -/
-
-section Cone
-
-/-- The closed cone `{η | dist (P η, V) ≤ ε ‖η‖}` of the frequencies whose image under `P` lies
-within relative distance `ε` of `V`. -/
-private def nearCone (P : E →L[ℝ] E) (V : Set E) (ε : ℝ) : Set E :=
-  {η | infDist (P η) V ≤ ε * ‖η‖}
-
-omit [FiniteDimensional ℝ E] in
-private theorem isClosed_nearCone (P : E →L[ℝ] E) (V : Set E) (ε : ℝ) :
-    IsClosed (nearCone P V ε) :=
-  isClosed_le ((continuous_infDist_pt V).comp P.continuous) (continuous_const.mul continuous_norm)
-
-omit [FiniteDimensional ℝ E] in
-private theorem smul_mem_nearCone (P : E →L[ℝ] E) {V : Set E}
-    (hVcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ V, t • ξ ∈ V) {ε : ℝ} (t : ℝ) (ht : 0 < t)
-    (η : E) (hη : η ∈ nearCone P V ε) : t • η ∈ nearCone P V ε := by
-  simp only [nearCone, mem_ofPred_eq, map_smul, norm_smul, Real.norm_of_nonneg ht.le] at hη ⊢
-  calc infDist (t • P η) V ≤ t * infDist (P η) V :=
-        (infDist_smul_of_smul_mem hVcone ht _).le
-    _ ≤ t * (ε * ‖η‖) := by gcongr
-    _ = ε * (t * ‖η‖) := by ring
-
-/-- Since `Γ` is a closed cone of nonzero covectors over `Ω`, if no covector `η` of `Γ` over `y₀`
-has `P η` in the closed cone `V`, then no covector of `Γ` over a neighbourhood of `y₀` lies in the
-cone `{η | dist (P η, V) ≤ ε ‖η‖}`, for small `ε > 0`. The function
-`max (dist (y, y₀), dist (P η, V))` is positive on the compact set of unit covectors of `Γ` over
-a closed ball around `y₀`, so it is bounded below there by some `κ > 0`. -/
-private theorem exists_forall_notMem_of_infDist_le {Ω : Opens E} {Γ : Set (E × E)}
-    (hΓ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ))
-    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0)
-    {y₀ : E} (hy₀ : y₀ ∈ Ω) (P : E →L[ℝ] E) {V : Set E} (hV : IsClosed V) (hV0 : (0 : E) ∈ V)
-    (hVcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ V, t • ξ ∈ V) (h : ∀ η, P η ∈ V → (y₀, η) ∉ Γ) :
-    ∃ ε > 0, ∀ y, dist y y₀ < ε → ∀ η ∈ nearCone P V ε, (y, η) ∉ Γ := by
-  obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen y₀ hy₀
-  set C : Set (E × E) := closedBall y₀ (r / 2) ×ˢ sphere (0 : E) 1
-  have hCΩ : C ⊆ (Ω : Set E) ×ˢ {0}ᶜ := fun p hp ↦
-    ⟨hrΩ (closedBall_subset_ball (half_lt_self hr) hp.1),
-      ne_zero_of_mem_unit_sphere (⟨p.2, hp.2⟩ : sphere (0 : E) 1)⟩
-  -- The unit covectors of `Γ` over `closedBall y₀ (r / 2)` form a compact set `S`.
-  set S := C \ (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ)
-  have hS : IsCompact S := ((isCompact_closedBall _ _).prod (isCompact_sphere _ _)).diff hΓ
-  set k : E × E → ℝ := fun p ↦ max (dist p.1 y₀) (infDist (P p.2) V)
-  have hk : Continuous k := (continuous_fst.dist continuous_const).max
-    ((continuous_infDist_pt V).comp (P.continuous.comp continuous_snd))
-  have hkpos : ∀ p ∈ S, 0 < k p := by
-    rintro ⟨y, η⟩ ⟨hpC, hpΓ⟩
-    have hΓ' : (y, η) ∈ Γ := by
-      by_contra hn
-      exact hpΓ ⟨hCΩ hpC, hn⟩
-    by_contra hle
-    push Not at hle
-    have hy : y = y₀ := dist_le_zero.1 ((le_max_left _ _).trans hle)
-    have hPη : P η ∈ V := (hV.mem_iff_infDist_zero ⟨0, hV0⟩).2
-      (le_antisymm ((le_max_right _ _).trans hle) infDist_nonneg)
-    exact h η hPη (hy ▸ hΓ')
-  obtain ⟨κ, hκ, hκS⟩ : ∃ κ > 0, ∀ p ∈ S, κ ≤ k p := by
-    rcases S.eq_empty_or_nonempty with hS0 | hS0
-    · exact ⟨1, one_pos, by simp [hS0]⟩
-    · obtain ⟨p, hp, hmin⟩ := hS.exists_isMinOn hS0 hk.continuousOn
-      exact ⟨k p, hkpos p hp, fun q hq ↦ hmin hq⟩
-  refine ⟨min (r / 2) κ / 2, by positivity, fun y hy η hη hyη ↦ ?_⟩
-  -- Rescale `η` to the unit sphere: `(y, η / ‖η‖)` lies in `S` but `k` is less than `κ` there.
-  have hηpos : 0 < ‖η‖ := norm_pos_iff.2 (hΓ0 _ hyη)
-  set t := ‖η‖⁻¹
-  have ht : 0 < t := inv_pos.2 hηpos
-  have hmem : (y, t • η) ∈ S := by
-    refine ⟨⟨?_, ?_⟩, fun h' ↦ h'.2 (hcone _ hyη t ht)⟩
-    · rw [mem_closedBall]
-      linarith [min_le_left (r / 2) κ]
-    · rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg ht.le,
-        inv_mul_cancel₀ hηpos.ne']
-  have h2 : infDist (P (t • η)) V < κ := by
-    rw [map_smul]
-    calc infDist (t • P η) V ≤ t * infDist (P η) V :=
-          (infDist_smul_of_smul_mem hVcone ht _).le
-      _ ≤ t * (min (r / 2) κ / 2 * ‖η‖) := by gcongr; exact hη
-      _ = min (r / 2) κ / 2 := by rw [mul_left_comm, inv_mul_cancel₀ hηpos.ne', mul_one]
-      _ < κ := by linarith [min_le_right (r / 2) κ]
-  exact absurd (hκS _ hmem) (not_le.2 (max_lt (by linarith [min_le_right (r / 2) κ]) h2))
-
-end Cone
-
 /-! ### Non-stationary phase for the coefficients -/
 
 section Coefficient
@@ -301,54 +217,6 @@ private theorem exists_one_add_norm_pow_mul_norm_coeff_le_mul {ψ : E → ℂ} (
 
 end Coefficient
 
-/-! ### The terms of the lattice series off the cone
-
-The coefficients off the cone, `badCoeff`, adapt the private helper of the same name in
-`NormalTopology/Pullback.lean` to coefficients `a(ξ, m)` that are not translates of one function.
-The domination and compactness of their weighted lattice series are the shared
-`ContDiffMapSupportedIn.exists_summable_one_add_pow_mul_norm_mul_seminorm_modulate_le` and
-`ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate`. -/
-
-section Series
-
-variable [MeasurableSpace E] [BorelSpace E] {L : Submodule ℤ E}
-
-/-- The coefficients `(covolume L)⁻¹ a(ξ, m)` of the lattice series, for the `m` with `-m ∉ A`. -/
-private def badCoeff (L : Submodule ℤ E) (A : Set E) (a : E → E → ℂ) (ξ : E)
-    (m : ZLattice.dual L) : ℂ :=
-  {m : ZLattice.dual L | -(m : E) ∉ A}.indicator
-    (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * a ξ m) m
-
-/-- If `a(ξ, m)` decays rapidly in `1 + ‖m‖ + ‖ξ‖` for `ξ ∈ V` and `-m ∉ A`, the coefficients off
-`A` decay rapidly in `1 + ‖ξ‖ + ‖m‖` for `ξ ∈ V` and all `m`. -/
-private theorem exists_one_add_add_pow_mul_norm_badCoeff_le {A V : Set E} {a : E → E → ℂ}
-    (ha : ∀ M : ℕ, ∃ C, ∀ m ξ : E, ξ ∈ V → -m ∉ A → (1 + ‖m‖ + ‖ξ‖) ^ M * ‖a ξ m‖ ≤ C) (M : ℕ) :
-    ∃ C, ∀ (ξ : V) (m : ZLattice.dual L),
-      (1 + ‖(ξ : E)‖ + ‖(m : E)‖) ^ M * ‖badCoeff L A a ξ m‖ ≤ C := by
-  obtain ⟨C, hC⟩ := ha M
-  refine ⟨‖(ZLattice.covolume L : ℂ)⁻¹‖ * max C 0, fun ξ m ↦ ?_⟩
-  by_cases hm : -(m : E) ∈ A
-  · simp only [badCoeff, indicator_of_notMem (s := {m : ZLattice.dual L | -(m : E) ∉ A})
-      (by simpa using hm), norm_zero, mul_zero]
-    positivity
-  rw [badCoeff, indicator_of_mem (s := {m : ZLattice.dual L | -(m : E) ∉ A}) hm, norm_mul,
-    add_right_comm, mul_left_comm]
-  gcongr
-  exact (hC m ξ ξ.property hm).trans (le_max_left _ _)
-
-/-- The coefficients off `A` depend continuously on `ξ` when `a(ξ, m)` does. -/
-private theorem continuous_badCoeff {A : Set E} {a : E → E → ℂ}
-    (hac : ∀ m, Continuous fun ξ ↦ a ξ m) (m : ZLattice.dual L) :
-    Continuous fun ξ ↦ badCoeff L A a ξ m := by
-  by_cases hm : -(m : E) ∈ A
-  · simp only [badCoeff, mem_ofPred_eq, hm, not_true_eq_false, not_false_eq_true,
-      indicator_of_notMem]
-    exact continuous_const
-  · simp only [badCoeff, indicator_of_mem (s := {m : ZLattice.dual L | -(m : E) ∉ A}) hm]
-    exact continuous_const.mul (hac m)
-
-end Series
-
 /-! ### The seminorm estimates -/
 
 namespace WaveFrontSpace
@@ -398,14 +266,15 @@ private theorem hasSum_coeff_mul_localFourier (T : 𝓓'(Ω, ℂ)) {ψ : 𝓓(U,
   congr 3
   ring
 
-/-- **The terms off the cone sum to a pairing.** The terms `badCoeff ξ m · T (χ e_(-m))` of the
-lattice series sum to the pairing of `T` with the series of the modulated cutoffs `χ e_(-m)`. -/
-private theorem hasSum_badCoeff_mul_localFourier (T : 𝓓'(Ω, ℂ)) {K : Compacts E}
+/-- **The terms off the cone sum to a pairing.** The terms `offConeCoeff ξ m · T (χ e_(-m))` of
+the lattice series sum to the pairing of `T` with the series of the modulated cutoffs `χ e_(-m)`. -/
+private theorem hasSum_offConeCoeff_mul_localFourier (T : 𝓓'(Ω, ℂ)) {K : Compacts E}
     (hKΩ : (K : Set E) ⊆ Ω) (χ : 𝓓_{K}(E, ℂ)) {L : Submodule ℤ E} {A : Set E} {a : E → E → ℂ}
-    {ξ : E} (hbs : Summable fun m ↦ badCoeff L A a ξ m • χ.modulate (m : E)) :
-    HasSum (fun m : ZLattice.dual L ↦ badCoeff L A a ξ m *
+    {ξ : E} (hbs : Summable fun m ↦ offConeCoeff L A a ξ m • χ.modulate (m : E)) :
+    HasSum (fun m : ZLattice.dual L ↦ offConeCoeff L A a ξ m *
         T.localFourier (ofSupportedIn hKΩ χ) (-(m : E)))
-      (T.complexPairing (ofSupportedIn hKΩ (∑' m, badCoeff L A a ξ m • χ.modulate (m : E)))) := by
+      (T.complexPairing
+        (ofSupportedIn hKΩ (∑' m, offConeCoeff L A a ξ m • χ.modulate (m : E)))) := by
   refine ((T.complexPairing.comp (ofSupportedInCLM ℂ hKΩ)).hasSum hbs.hasSum).congr_fun
     fun m ↦ ?_
   rw [ContinuousLinearMap.comp_apply, map_smul, map_smul, smul_eq_mul, coe_ofSupportedInCLM,
@@ -425,9 +294,9 @@ private theorem one_add_pow_mul_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {ψ : 
     (hC₁ : ∀ m : E, (1 + ‖ξ‖) ^ N * ‖coeff (ψ : E → ℂ) g ξ m‖ ≤ C₁ * (1 + ‖m‖) ^ N)
     (hS : ∀ m : E, -m ∈ A →
       (1 + ‖m‖) ^ (N + q) * ‖T.localFourier (ofSupportedIn hKΩ χ) (-m)‖ ≤ S)
-    (hbs : Summable fun m ↦ badCoeff L A (coeff (ψ : E → ℂ) g) ξ m • χ.modulate (m : E))
+    (hbs : Summable fun m ↦ offConeCoeff L A (coeff (ψ : E → ℂ) g) ξ m • χ.modulate (m : E))
     (hP' : ‖T.complexPairing (ofSupportedIn hKΩ (∑' m : ZLattice.dual L,
-      ((((1 + ‖ξ‖) ^ N : ℝ) : ℂ) * badCoeff L A (coeff (ψ : E → ℂ) g) ξ m) •
+      ((((1 + ‖ξ‖) ^ N : ℝ) : ℂ) * offConeCoeff L A (coeff (ψ : E → ℂ) g) ξ m) •
         χ.modulate (m : E)))‖ ≤ P') :
     (1 + ‖ξ‖) ^ N * ‖(Distribution.compCLMOfOpenPartialHomeomorph e he he' hU hUΩ T).localFourier
       ψ ξ‖ ≤ ‖(ZLattice.covolume L : ℂ)⁻¹‖ * C₁ *
@@ -452,10 +321,10 @@ private theorem one_add_pow_mul_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {ψ : 
   have hgs : Summable good := Summable.of_norm_bounded (hq.mul_left _) hgood
   have hsplit := (hasSum_coeff_mul_localFourier (he := he) (he' := he') (hU := hU)
     (hUΩ := hUΩ) T hge hKΩ hχ L hL ξ).unique ((hgs.hasSum.add
-      (hasSum_badCoeff_mul_localFourier T hKΩ χ hbs)).congr_fun fun m ↦ by
+      (hasSum_offConeCoeff_mul_localFourier T hKΩ χ hbs)).congr_fun fun m ↦ by
         by_cases hm : -(m : E) ∈ A
-        · simp [good, badCoeff, hm, a, cL, F]
-        · simp [good, badCoeff, hm, mul_assoc, cL, a])
+        · simp [good, hm, a, cL, F]
+        · simp [good, hm, mul_assoc, cL, a])
   have h1 : w * ‖∑' m, good m‖ ≤
       ‖cL‖ * C₁ * (∑' m : ZLattice.dual L, ((1 + ‖(m : E)‖) ^ q)⁻¹) * S := by
     have := tsum_of_norm_bounded (hq.hasSum.mul_left (‖cL‖ * C₁ * S * w⁻¹)) hgood
@@ -465,9 +334,9 @@ private theorem one_add_pow_mul_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {ψ : 
   rw [← mul_norm_complexPairing_tsum_smul T hKΩ hw.le hbs] at hP'
   rw [hsplit]
   calc w * ‖∑' m, good m + T.complexPairing (ofSupportedIn hKΩ
-        (∑' m, badCoeff L A a ξ m • χ.modulate (m : E)))‖
+        (∑' m, offConeCoeff L A a ξ m • χ.modulate (m : E)))‖
       ≤ w * ‖∑' m, good m‖ + w * ‖T.complexPairing (ofSupportedIn hKΩ
-          (∑' m, badCoeff L A a ξ m • χ.modulate (m : E)))‖ := by
+          (∑' m, offConeCoeff L A a ξ m • χ.modulate (m : E)))‖ := by
         rw [← mul_add]; gcongr; exact norm_add_le _ _
     _ ≤ _ := add_le_add h1 hP'
 
@@ -506,16 +375,17 @@ private theorem exists_seminorm_localFourier_le_of_cutoff
       (1 + ‖m‖ + ‖ξ‖) ^ M * ‖coeff (ψ : E → ℂ) g ξ m‖ ≤ C := by
     obtain ⟨C, hC⟩ := exists_one_add_norm_pow_mul_norm_coeff_le (V := V) ψ.contDiff
       ψ.hasCompactSupport hg hε hM₁ hgP hgM M
-    exact ⟨C, fun m ξ hξ hm ↦ hC m ξ (Or.inl ⟨hξ, not_le.1 hm⟩)⟩
-  have ha' := exists_one_add_add_pow_mul_norm_badCoeff_le (L := L) ha
+    exact ⟨C, fun m ξ hξ hm ↦ hC m ξ (Or.inl ⟨hξ, not_le.1 fun h ↦ hm (mem_nearCone.2 h)⟩)⟩
+  have ha' := exists_one_add_add_pow_mul_norm_offConeCoeff_le (L := L) ha
   obtain ⟨p', hp', hp'le⟩ := exists_continuous_seminorm_norm_complexPairing_le (Γ := Γ)
     ((ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate
       (ZLattice.dual L) (w := fun ξ : V ↦ ‖(ξ : E)‖)
-      (a := fun ξ m ↦ badCoeff L A (coeff (ψ : E → ℂ) g) ξ m) (fun _ ↦ norm_nonneg _)
+      (a := fun ξ m ↦ offConeCoeff L A (coeff (ψ : E → ℂ) g) ξ m) (fun _ ↦ norm_nonneg _)
       (continuous_norm.comp continuous_subtypeVal)
       (tendsto_norm_cocompact_atTop.comp hV.isClosedEmbedding_subtypeVal.tendsto_cocompact)
-      (fun m ↦ (continuous_badCoeff (continuous_coeff ψ.continuous ψ.hasCompactSupport
-        hg.continuous) m).comp continuous_subtypeVal) ha' χ N).image
+      (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ coeff (ψ : E → ℂ) g)
+        ((continuous_coeff ψ.continuous ψ.hasCompactSupport hg.continuous m).comp
+          continuous_subtypeVal)) ha' χ N).image
           (continuous_ofSupportedIn hKΩ))
   obtain ⟨b, hb, -, hbound⟩ :=
     ContDiffMapSupportedIn.exists_summable_one_add_pow_mul_norm_mul_seminorm_modulate_le
@@ -554,7 +424,7 @@ private theorem exists_mem_nhds_forall_exists_seminorm_le
   have hx₀s : x₀ ∈ e.source := hU hx₀
   have hy₀ : e x₀ ∈ Ω := hUΩ hx₀
   -- No covector of `Γ` near `e x₀` lies in the cone `{η | dist (De(x₀)ᵀ η, V) ≤ ε ‖η‖}`.
-  obtain ⟨ε, hε, hεΓ⟩ := exists_forall_notMem_of_infDist_le hΓ hcone hΓ0 hy₀
+  obtain ⟨ε, hε, hεΓ⟩ := exists_forall_notMem_of_infDist_le Ω.isOpen hΓ hcone hΓ0 hy₀
     ((fderiv ℝ e x₀)†) hV hV0 hVcone fun η hη hΓη ↦
       hx₀V _ hη (mem_covectorPullback.2 ⟨hx₀, η, hΓη, rfl⟩)
   -- A smooth `g` equal to `e` near `x₀`.
