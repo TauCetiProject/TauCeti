@@ -134,55 +134,6 @@ namespace BundleTest
 
 open Bundle.Trivialization
 
-omit [FiniteDimensional ℂ V] [∀ x, IsScalarTower ℝ ℂ (E x)] in
-/-- **A chart test as a section with a complex coefficient.** Extending `φ • v` through a chart `c`
-and a frame `tE` gives the section `f • ρ tE⁻¹ v`, where `f` is the complex pullback of `φ` through
-any chart `e` with the same inverse as `c` on the support of a cutoff `χ` equal to `1` on the
-support of `φ`, and `ρ` is a cutoff on `M` equal to `1` over the support of `χ`. -/
-private theorem val_symm_chartTestCLM_eq_smul_cutoffFrameSection
-    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {tE : Trivialization V (π V E)} [MemTrivializationAtlas tE] (hcE : c.source ⊆ tE.baseSet)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {χ : 𝓓(⟨c.target, c.open_target⟩, ℝ)} {Ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hΨ : (Ψ : CoordinateSpace n → ℝ) = χ) (heq : EqOn e.symm c.symm (tsupport χ))
-    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : tsupport ρ ⊆ tE.baseSet)
-    (hρχ : ∀ y ∈ tsupport χ, ρ (c.symm y) = 1) {φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)}
-    (hχφ : ∀ y ∈ tsupport φ, χ y = 1) {u : 𝓢(CoordinateSpace n, ℂ)}
-    (hu : ∀ z ∈ c.target, u z = φ z) (v : V) :
-    ((ofCompactlySupported _ V E).symm (tE.chartTestCLM c (contMDiffOn_of_mem_maximalAtlas hc) hcE
-      (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ))).val =
-      e.complexCutoffPullback he Ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) •
-        tE.cutoffFrameSection ρ hρ v := by
-  -- The chart test of `φ • v` is the chart cut-off section of `u v` by `χ`, since `χ = 1` on the
-  -- support of `φ` and `u = φ` on the chart target.
-  have hφ : TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ =
-      χ.smulSchwartzMap (u.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v)) := by
-    ext y
-    simp only [TestFunction.postcompCLM_apply, Function.comp_apply,
-      ContinuousLinearMap.toSpanSingleton_apply, TestFunction.smulSchwartzMap_apply,
-      SchwartzMap.postcompCLM_apply]
-    by_cases hy : y ∈ tsupport φ
-    · rw [hχφ y hy, one_smul, hu y (φ.tsupport_subset hy), Complex.coe_smul]
-    rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
-    by_cases hyc : y ∈ c.target
-    · rw [hu y hyc, image_eq_zero_of_notMem_tsupport hy, Complex.ofReal_zero, zero_smul,
-        smul_zero]
-    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hyc (χ.tsupport_subset h), zero_smul]
-  -- Pull back through `c` instead of `e`.
-  rw [OpenPartialHomeomorph.complexCutoffPullback_congr he hc hΨ (hΨ ▸ heq),
-    ← tE.chartCutoffSection_postcompCLM_toSpanSingleton hc hcE χ u v ρ hρ hρχ,
-    val_symm_chartTestCLM, hφ]
-  -- Both sides are the chart test section of `χ • u v`.
-  refine ContMDiffSection.ext fun p ↦ ?_
-  by_cases hp : p ∈ c.source
-  · rw [chartTestSection_apply_of_mem _ _ _ _ _ hp,
-      tE.chartCutoffSection_apply_of_mem hc hcE _ _ hp, tE.symmL_apply (hcE hp),
-      TestFunction.smulSchwartzMap_apply]
-  · rw [chartTestSection_apply_of_notMem _ _ _ _ _ hp,
-      tE.chartCutoffSection_apply_of_notMem hc hcE _ _ hp]
-
 /-- **One piece of `P` read in a frame.** Let `ρ'` be a smooth function supported in the source of
 a chart `e'` over which `F` is trivialized by `t'`, where `e'` agrees with a chart `e`, and let `Φ`
 and `θ` be cutoffs equal to `1` on the support of `ρ'` read through `e` and `e'`. If the section
@@ -255,56 +206,6 @@ private theorem smulLeftCLM_eq_sum_chartTestCLM [SigmaCompactSpace M]
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hp (hρ'e' h), zero_smul]
     exact (Finset.sum_eq_zero fun j _ ↦ chartTestCLM_apply_of_notMem _ _ _ _ _ hp).symm
 
-omit [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [VectorBundle ℂ W F] in
-/-- **A cut-off chart component near a regular covector.** Let `e'` be a chart over which `F` is
-trivialized by `t'`, whose inverse agrees with that of a chart `c` near `c x`, and `θ` a cutoff
-supported in the target of `e'`. If `T` is microlocally smooth at the covector `ξ` at `x`, then the
-component of `T` along `w` in `e'` and `t'`, cut off by `θ` and extended by zero to `ℝⁿ`, is
-microlocally smooth at `c x` in the direction of `ξ` read in the chart `c`. If `c x` is not in the
-target of `e'`, it is not in the support of the cut-off component. -/
-private theorem isMicrolocallySmoothAt_cutoffCLM_chartComponent
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ}
-    {c e' : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {t' : Trivialization W (π W F)} [MemTrivializationAtlas t'] (he't : e'.source ⊆ t'.baseSet)
-    {θ : CoordinateSpace n → ℝ} (hθ : ContDiff ℝ ∞ θ)
-    (hθs : tsupport θ ∩ (⊤ : Opens (CoordinateSpace n)) ⊆ e'.target) (w : W) {x : M}
-    (hx : x ∈ c.source) (hsymm : e'.symm =ᶠ[𝓝 (c x)] c.symm)
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (h : IsMicrolocallySmoothAt T x ξ) :
-    (Distribution.cutoffCLM hθ hθs
-      (t'.chartComponent e' (contMDiffOn_of_mem_maximalAtlas he') he't T w)).IsMicrolocallySmoothAt
-        (c x) ((toDual ℝ (CoordinateSpace n)).symm
-          (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) := by
-  set S := t'.chartComponent e' (contMDiffOn_of_mem_maximalAtlas he') he't T w
-  by_cases hy : c x ∈ e'.target
-  · -- The point `x` lies in the source of `e'`, which reads it at `c x`.
-    have hxe : e'.symm (c x) = x := hsymm.self_of_nhds.trans (c.left_inv hx)
-    have hxs : x ∈ e'.source := hxe ▸ e'.map_target hy
-    have hex : e' x = c x := by
-      have := e'.right_inv hy
-      rwa [hxe] at this
-    have hT := (isMicrolocallySmoothAt_iff T (contMDiffOn_of_mem_maximalAtlas he')
-      (contMDiffOn_symm_of_mem_maximalAtlas he') he't hxs ξ).1 h w
-    have hd : mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) e'.symm (e' x) =
-        mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x) := by
-      rw [hex]
-      exact hsymm.mfderiv_eq
-    rw [hd, hex] at hT
-    -- Over the target of `e'`, the cut-off component is `θ S`.
-    have hres : (Distribution.restrictCLM (Distribution.cutoffCLM hθ hθs S) :
-        𝓓'(⟨e'.target, e'.open_target⟩, ℂ)) = Distribution.smulLeftCLM hθ S := by
-      ext φ
-      rw [Distribution.restrictCLM_apply, Distribution.cutoffCLM_apply,
-        Distribution.smulLeftCLM_apply]
-      congr 1
-      ext z
-      simp [TestFunction.smulLeftCLM_apply]
-    rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff
-      (Ω' := ⟨e'.target, e'.open_target⟩) le_top hy, hres]
-    exact hT.smulLeftCLM hθ
-  · refine Distribution.isMicrolocallySmoothAt_of_notMem_dsupport trivial (fun hd ↦ hy ?_) _
-    exact hθs ⟨(Distribution.dsupport_cutoffCLM_subset_inter hθ hθs S hd).1, trivial⟩
-
 /-- **One piece of the transpose in a chart.** Let `c` be a chart over which `E` is trivialized by
 `tE`, `χ` a cutoff on its target, `e` a chart whose inverse agrees with that of `c` on the support
 of `χ`, and `ρ'` a compactly supported smooth function supported in the source of `e` and in the
@@ -366,9 +267,11 @@ private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallySmoothAt [S
   refine ⟨∑ j, D j, fun φ hφ ↦ ?_, fun x hx hsymm ξ hξ h ↦ ?_⟩
   · set w := TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM
       (TestFunction.monoCLM ℝ φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ))
-    have hs := val_symm_chartTestCLM_eq_smul_cutoffFrameSection hc hcE he (Ψ := Ψ) rfl heq hρ
-      (fun y hy ↦ hρ1 y (Or.inl hy)) hφ (u := w.hasCompactSupport.toSchwartzMap w.contDiff)
-      (fun z _ ↦ by simp [w]) v
+    -- The extension of `φ v` is the pullback of `φ` through `e` times `ρ tE⁻¹ v`.
+    have hs := tE.chartTestSection_postcompCLM_toSpanSingleton hc hcE χ hφ
+      (u := w.hasCompactSupport.toSchwartzMap w.contDiff) (fun z _ ↦ by simp [w]) v ρ hρ
+      fun y hy ↦ hρ1 y (Or.inl hy)
+    rw [← val_symm_chartTestCLM, c.complexCutoffPullback_congr hc he (ψ' := Ψ) rfl heq.symm] at hs
     rw [smulLeftCLM_eq_sum_chartTestCLM hP hρ v he hρ't he' he't (he's ▸ inter_subset_left)
       (fun p _ ↦ by simp [e']) hρ'e' hΦ1 θ.contDiff hθs hθ1 b hR ha hs, map_sum, ofReal_sum,
       _root_.sum_apply]
@@ -380,7 +283,8 @@ private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallySmoothAt [S
     exact Distribution.IsMicrolocallySmoothAt.sum _ trivial fun j _ ↦
       hDm j _ _ ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c
         (contMDiffOn_of_mem_maximalAtlas hc) (contMDiffOn_symm_of_mem_maximalAtlas hc) hx).not.2 hξ)
-        (isMicrolocallySmoothAt_cutoffCLM_chartComponent he' he't θ.contDiff hθs (b j) hx hsymm' h)
+        (isMicrolocallySmoothAt_cutoffCLM_chartComponent (contMDiffOn_of_mem_maximalAtlas he')
+          (contMDiffOn_symm_of_mem_maximalAtlas he') he't θ.contDiff hθs (b j) hx hsymm' h)
 
 /-- **The transpose in a chart as a sum of pieces.** Let `c` be a chart over which `E` is
 trivialized by `tE`, `χ` a cutoff on its target equal to `1` on an open set `B`, and `g k` finitely
