@@ -457,6 +457,16 @@ private theorem familyNormalModelConnection_eq_ofSubsingletonLIE
   rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
   simp
 
+/-- The connection of the normal model of a family is additive in the family. -/
+theorem familyNormalModelConnection_add (Ξ₁ Ξ₂ Η₁ Η₂ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    familyNormalModelConnection e (Ξ₁ + Ξ₂) (Η₁ + Η₂) =
+      familyNormalModelConnection e Ξ₁ Η₁ + familyNormalModelConnection e Ξ₂ Η₂ := by
+  funext y
+  simp only [familyNormalModelConnection_eq_ofSubsingletonLIE, Pi.add_apply, ← map_add,
+    PiLp.add_apply, add_smul]
+  congr 1
+  abel
+
 variable {Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
 
 /-- The connection of the normal model of a family is differentiable where the family is. -/
@@ -553,6 +563,20 @@ theorem coe_familyNormalModelSpinor (u₀ : positiveHalfSpinors o ρ)
         Vortex.sectionValue (fun z ↦ Η (baseCoord e y, z)) (normalCoord e y) •
           (pairedSpinor e u₀ : W) :=
   (rfl)
+
+/-- The spinor of the normal model of a family is additive in the family. -/
+theorem familyNormalModelSpinor_add (u₀ : positiveHalfSpinors o ρ)
+    (Ξ₁ Ξ₂ Η₁ Η₂ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    familyNormalModelSpinor e u₀ (Ξ₁ + Ξ₂) (Η₁ + Η₂) =
+      familyNormalModelSpinor e u₀ Ξ₁ Η₁ + familyNormalModelSpinor e u₀ Ξ₂ Η₂ := by
+  funext y
+  simp only [familyNormalModelSpinor_apply, Pi.add_apply]
+  rw [show (fun z ↦ Ξ₁ (baseCoord e y, z) + Ξ₂ (baseCoord e y, z)) =
+      (fun z ↦ Ξ₁ (baseCoord e y, z)) + fun z ↦ Ξ₂ (baseCoord e y, z) from rfl,
+    show (fun z ↦ Η₁ (baseCoord e y, z) + Η₂ (baseCoord e y, z)) =
+      (fun z ↦ Η₁ (baseCoord e y, z)) + fun z ↦ Η₂ (baseCoord e y, z) from rfl,
+    Vortex.sectionValue_add, Vortex.sectionValue_add, add_smul, add_smul]
+  abel
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The section `α_Ξ (w, z) = 2 (Ξ₂ + i Ξ₃)` of a family, as a function of `(w, z)`, is
