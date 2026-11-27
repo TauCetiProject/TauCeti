@@ -48,8 +48,8 @@ with the product of circles of period `p`, for instance the angle torus `(ℝ / 
 
 ## Main results
 
-* `Module.Basis.orbitRelQuotientLatticeDiffeomorph_mk`,
-  `Module.Basis.orbitRelQuotientLatticeDiffeomorph_symm_coe`: the diffeomorphism and its inverse
+* `Module.Basis.orbitRelQuotientLatticeDiffeomorph_apply_mk`,
+  `Module.Basis.orbitRelQuotientLatticeDiffeomorph_symm_apply`: the diffeomorphism and its inverse
   on representatives.
 * `Module.Basis.coe_orbitRelQuotientLatticeDiffeomorph_one`: for `p = 1` it is the homeomorphism
   `Module.Basis.orbitRelQuotientLatticeEquiv`.
@@ -58,7 +58,8 @@ with the product of circles of period `p`, for instance the angle torus `(ℝ / 
   coordinate map of `b`.
 * `Module.Basis.mpullback_orbitRelQuotientLatticeDiffeomorph_torusTimeForm_apply`: it pulls the
   coordinate time form `dθᵢ` back to `p dxᵢ`.
-* `AddCircle.piOrbitRelQuotientDiffeomorph_mk`, `AddCircle.piOrbitRelQuotientDiffeomorph_symm_coe`,
+* `AddCircle.piOrbitRelQuotientDiffeomorph_apply_mk`,
+  `AddCircle.piOrbitRelQuotientDiffeomorph_symm_apply`,
   `AddCircle.mfderiv_piOrbitRelQuotientDiffeomorph_mk`: the same for the standard torus.
 
 ## References
@@ -110,11 +111,11 @@ private theorem circleEquiv_mk (x : E) :
     circleEquiv b p (Quotient.mk (AddAction.orbitRel L E) x) =
       fun i ↦ ((scaledCoord b p x i : ℝ) : AddCircle p) := by
   funext i
-  -- The equivalence applies `equivAddCircle` to each circle coordinate of `b`.
-  change AddCircle.equivAddCircle (1 : ℝ) p one_ne_zero (Fact.out : 0 < p).ne'
-    (b.orbitRelQuotientLatticeEquiv (Quotient.mk (AddAction.orbitRel L E) x) i) = _
-  rw [orbitRelQuotientLatticeEquiv_apply_mk, AddCircle.equivAddCircle_apply_mk, scaledCoord_apply,
-    inv_one, one_mul, mul_comm]
+  -- The coercion of `toEquiv` is that of the homeomorphism by definition, but `ContinuousAddEquiv`
+  -- has no `simp` lemma saying so.
+  have he : ⇑b.orbitRelQuotientLatticeEquiv.toEquiv = b.orbitRelQuotientLatticeEquiv := rfl
+  simp only [circleEquiv, Equiv.trans_apply, he, Equiv.piCongrRight_apply, Pi.map_apply]
+  simp [scaledCoord_apply, mul_comm]
 
 private theorem circleEquiv_symm_coe (t : ι → ℝ) :
     (circleEquiv b p).symm (fun i ↦ (t i : AddCircle p)) =
@@ -122,8 +123,8 @@ private theorem circleEquiv_symm_coe (t : ι → ℝ) :
   rw [Equiv.symm_apply_eq, circleEquiv_mk]
   funext i
   have hp : p ≠ 0 := (Fact.out : 0 < p).ne'
-  rw [scaledCoord_apply, scaledCoordInv_apply, ← Basis.equivFun_apply,
-    LinearEquiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul, mul_inv_cancel_left₀ hp]
+  rw [scaledCoord_apply, scaledCoordInv_apply, ← Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+  simp [hp]
 
 /-- **Circle coordinates of period `p` on a lattice quotient.** For a `ℤ`-basis `b` of a full
 lattice `L` in `E` and `p > 0`, the map `[x] ↦ ([p xᵢ]_p)ᵢ`, where `xᵢ` are the coordinates of `x`
@@ -149,7 +150,7 @@ def orbitRelQuotientLatticeDiffeomorph :
 /-- The circle coordinates of period `p` of the class of `x` are `p` times the coordinates of `x`
 in the basis `b`, reduced modulo `p`. -/
 @[simp]
-theorem orbitRelQuotientLatticeDiffeomorph_mk (x : E) (i : ι) :
+theorem orbitRelQuotientLatticeDiffeomorph_apply_mk (x : E) (i : ι) :
     b.orbitRelQuotientLatticeDiffeomorph p n (Quotient.mk (AddAction.orbitRel L E) x) i =
       ((p * (b.ofZLatticeBasis ℝ L).repr x i : ℝ) : AddCircle p) := by
   rw [← scaledCoord_apply]
@@ -158,7 +159,7 @@ theorem orbitRelQuotientLatticeDiffeomorph_mk (x : E) (i : ι) :
 /-- The inverse circle coordinates send the angles `([tᵢ]_p)ᵢ` to the class of
 `∑ᵢ (tᵢ / p) bᵢ`. -/
 @[simp]
-theorem orbitRelQuotientLatticeDiffeomorph_symm_coe (t : ι → ℝ) :
+theorem orbitRelQuotientLatticeDiffeomorph_symm_apply (t : ι → ℝ) :
     (b.orbitRelQuotientLatticeDiffeomorph p n).symm (fun i ↦ (t i : AddCircle p)) =
       Quotient.mk (AddAction.orbitRel L E) ((b.ofZLatticeBasis ℝ L).equivFun.symm (p⁻¹ • t)) := by
   rw [← scaledCoordInv_apply]
@@ -211,9 +212,8 @@ theorem mfderiv_orbitRelQuotientLatticeDiffeomorph_mk (hn : n ≠ 0) (x : E) (v 
       p * (b.ofZLatticeBasis ℝ L).repr v i := by
   have h := DFunLike.congr_fun
     (b.hasMFDerivAt_orbitRelQuotientLatticeDiffeomorph_mk p n hn x).mfderiv v
-  -- The value of `p • equivFunL` at `v` is `p • equivFun v`, whose coordinates are those of
-  -- `repr v`; the tangent spaces are `E` and `ι → ℝ` by definition.
-  exact (congrFun h i).trans rfl
+  -- The derivative `p • equivFunL` is `scaledCoord b p` by definition.
+  exact (congrFun h i).trans (scaledCoord_apply b p v i)
 
 /-- **Normalization of the angle forms.** The circle coordinates of period `p` pull the coordinate
 time form `dθᵢ` of the torus `ι → AddCircle p` back to `p` times the `i`-th coordinate form of the
@@ -235,14 +235,6 @@ namespace AddCircle
 
 variable (p : ℝ) [Fact (0 < p)] (ι : Type*) [Fintype ι] (n : ℕ∞ω)
 
-/-- The real basis of the standard lattice `ℤ^ι` determined by its standard `ℤ`-basis is the
-standard basis of `ι → ℝ`. -/
-private theorem ofZLatticeBasis_restrictScalars_piBasisFun :
-    ((Pi.basisFun ℝ ι).restrictScalars ℤ).ofZLatticeBasis ℝ (span ℤ (range (Pi.basisFun ℝ ι))) =
-      Pi.basisFun ℝ ι :=
-  Basis.eq_of_apply_eq fun i ↦ by
-    rw [Basis.ofZLatticeBasis_apply, Basis.restrictScalars_apply]
-
 /-- **The standard torus as a product of circles of period `p`.** The orbit space
 `ℝ^ι / ℤ^ι` of translation by the standard lattice `ℤ^ι = span ℤ (range (Pi.basisFun ℝ ι))`, the
 standard torus of `TauCeti.torusFamilyDiffeomorphProd`, is `C^n` diffeomorphic to the torus
@@ -255,18 +247,18 @@ def piOrbitRelQuotientDiffeomorph :
 
 /-- The standard torus is identified with `ι → AddCircle p` by `[x] ↦ ([p xᵢ]_p)ᵢ`. -/
 @[simp]
-theorem piOrbitRelQuotientDiffeomorph_mk (x : ι → ℝ) (i : ι) :
+theorem piOrbitRelQuotientDiffeomorph_apply_mk (x : ι → ℝ) (i : ι) :
     piOrbitRelQuotientDiffeomorph p ι n
         (Quotient.mk (AddAction.orbitRel (span ℤ (range (Pi.basisFun ℝ ι))) (ι → ℝ)) x) i =
       ((p * x i : ℝ) : AddCircle p) := by
-  simp [piOrbitRelQuotientDiffeomorph, ofZLatticeBasis_restrictScalars_piBasisFun]
+  simp [piOrbitRelQuotientDiffeomorph, Basis.ofZLatticeBasis_restrictScalars_piBasisFun]
 
 /-- The inverse identification sends the angles `([tᵢ]_p)ᵢ` to the class of `p⁻¹ t`. -/
 @[simp]
-theorem piOrbitRelQuotientDiffeomorph_symm_coe (t : ι → ℝ) :
+theorem piOrbitRelQuotientDiffeomorph_symm_apply (t : ι → ℝ) :
     (piOrbitRelQuotientDiffeomorph p ι n).symm (fun i ↦ (t i : AddCircle p)) =
       Quotient.mk (AddAction.orbitRel (span ℤ (range (Pi.basisFun ℝ ι))) (ι → ℝ)) (p⁻¹ • t) := by
-  simp [piOrbitRelQuotientDiffeomorph, ofZLatticeBasis_restrictScalars_piBasisFun]
+  simp [piOrbitRelQuotientDiffeomorph, Basis.ofZLatticeBasis_restrictScalars_piBasisFun]
 
 /-- The identification of the standard torus with `ι → AddCircle p` has derivative `p` times the
 identity of `ι → ℝ` at every point. -/
@@ -277,6 +269,6 @@ theorem mfderiv_piOrbitRelQuotientDiffeomorph_mk (hn : n ≠ 0) (x v : ι → �
       p * v i := by
   rw [piOrbitRelQuotientDiffeomorph,
     Module.Basis.mfderiv_orbitRelQuotientLatticeDiffeomorph_mk _ _ _ hn,
-    ofZLatticeBasis_restrictScalars_piBasisFun, Pi.basisFun_repr]
+    Basis.ofZLatticeBasis_restrictScalars_piBasisFun, Pi.basisFun_repr]
 
 end AddCircle
