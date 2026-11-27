@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Cochain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.ChainMap
 public import TauCeti.Algebra.Homology.ModuleCat.Bilinear
 import TauCeti.Algebra.Module.ZMod.Sign
-import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # The mod-two Morse cup product on cohomology
@@ -25,18 +24,21 @@ file makes it a product of the graded mod-two Morse cochain complexes
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainComplex`, whose cochains of degree `i`
 are the linear forms on the Morse chains of index `i`, and descends it to Morse cohomology.
 
-**Cochains.** A cochain `a` of degree `i` extends by zero to a linear form on all Morse chains,
-which vanishes on the critical points of index other than `i`. For cochains `a` of degree `i` of
+**Cochains.** A cochain `a` of degree `i` extends by zero to a linear form on all Morse chains
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainExtension`), which vanishes on the
+critical points of index other than `i`, and a linear form on all Morse chains restricts to a
+cochain of each degree (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainRestriction`).
+For cochains `a` of degree `i` of
 `f₁` and `b` of degree `j` of `f₂`, and `i + j = n`, the cochain `a ∪ b` of degree `n` of `f₀`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct`) is the cup product of these
 extensions, restricted to the chains of index `n`. Its value at a critical point `p` of index `n`
 is the sum over the critical points `q` of `f₁` of index `i` and `r` of `f₂` of index `j` of the
 number of points of the Y-slice from `p` to `q` and `r` modulo two times `a q * b r`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct_hom_single`). Since the total
-Morse boundary lowers the index by exactly one
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundaryAt_subtypeDomain`), the extension by
-zero of the coboundary `δa = a ∘ ∂` is the extension of `a` composed with the total boundary, and
-the Leibniz rule of the total cup product becomes the Leibniz rule of the graded one
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct_hom_single`). Since the
+extension by zero of the coboundary `δa = a ∘ ∂` is the extension of `a` composed with the total
+boundary (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainExtension_d`), and similarly
+for restriction, the Leibniz rule of the total cup product becomes the Leibniz rule of the graded
+one
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCochainComplex_d_morseCochainCupProduct`),
 in the form `δ(a ∪ b) = δa ∪ b + (-1) ^ i a ∪ δb` of a product of cochains, whose sign is `1`
 modulo two.
@@ -56,8 +58,6 @@ complexes of modules `TauCeti.CochainComplex.moduleCatHomologyMap₂`.
 
 ## Main definitions
 
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainExtension`: a mod-two Morse cochain of
-  degree `i` extended by zero to a linear form on all mod-two Morse chains.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct`: the cup product of
   mod-two Morse cochains of degrees `i` and `j`, a cochain of degree `i + j`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct`: the mod-two
@@ -65,8 +65,6 @@ complexes of modules `TauCeti.CochainComplex.moduleCatHomologyMap₂`.
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainExtension_d`: the extension by zero of
-  `δa` is the extension of `a` composed with the total Morse boundary.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct_hom_apply`: the cup product
   of cochains is the restriction of the cup product of their extensions by zero.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct_hom_single`: its value at a
@@ -99,95 +97,11 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f f₀ f₁ f₂ : M → ℝ} {X X₀ X₁ X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {f₀ f₁ f₂ : M → ℝ} {X₀ X₁ X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
 
 namespace IsMorseSmale
-
-/-! ### Graded cochains and linear forms on all Morse chains -/
-
-section Extension
-
-variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-
-/-- **A Morse cochain as a linear form on all Morse chains.** A mod-two Morse cochain of degree `i`
-extended by zero to a linear form on all mod-two Morse chains: its value on a chain is its value on
-the part of index `i` of the chain (`morseCochainExtension_apply`). -/
-def morseCochainExtension (i : ℕ) :
-    (h.morseCochainComplex hf).X i →ₗ[ZMod 2]
-      ((criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) where
-  toFun a := ULift.moduleEquiv.toLinearMap ∘ₗ a.hom ∘ₗ
-    Finsupp.lsubtypeDomain {p : criticalPoints 𝓘(ℝ, E) f | manifoldMorseIndex 𝓘(ℝ, E) f p = i}
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- The value of the extension by zero of a cochain `a` of degree `i` on a chain `c` is the value
-of `a` on the part of index `i` of `c`. -/
-theorem morseCochainExtension_apply (i : ℕ) (a : (h.morseCochainComplex hf).X i)
-    (c : criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) :
-    h.morseCochainExtension hf i a c =
-      (a.hom (c.subtypeDomain fun p : criticalPoints 𝓘(ℝ, E) f ↦
-        manifoldMorseIndex 𝓘(ℝ, E) f p = i)).down := by
-  unfold morseCochainExtension
-  rfl
-
-/-- The extension by zero of a cochain `a` of degree `i` takes at a critical point `q` of index `i`
-the value of `a` at `q`. -/
-theorem morseCochainExtension_single_of_eq (i : ℕ) (a : (h.morseCochainComplex hf).X i)
-    {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = i) :
-    h.morseCochainExtension hf i a (Finsupp.single q 1) = (a.hom (Finsupp.single ⟨q, hq⟩ 1)).down :=
-  (h.morseCochainExtension_apply hf i a _).trans <| congrArg (fun c ↦ (a.hom c).down) <|
-    Finsupp.subtypeDomain_single_of_pos (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq 1
-
-/-- The extension by zero of a cochain of degree `i` vanishes at the critical points of index other
-than `i`. -/
-@[simp]
-theorem morseCochainExtension_single_of_ne (i : ℕ) (a : (h.morseCochainComplex hf).X i)
-    {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q ≠ i) :
-    h.morseCochainExtension hf i a (Finsupp.single q 1) = 0 :=
-  (h.morseCochainExtension_apply hf i a _).trans <|
-    (congrArg (fun c ↦ (a.hom c).down) <|
-      Finsupp.subtypeDomain_single_of_neg (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦
-        manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq 1).trans <| congrArg ULift.down (map_zero a.hom)
-
-/-- A linear form on all mod-two Morse chains restricted to the chains of index `n`, as a Morse
-cochain of degree `n`. -/
-private def cochainRestriction (n : ℕ) :
-    ((criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) →ₗ[ZMod 2]
-      (h.morseCochainComplex hf).X n where
-  toFun φ := ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ φ ∘ₗ
-    Finsupp.lmapDomain (ZMod 2) (ZMod 2) Subtype.val)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private theorem cochainRestriction_hom_apply (n : ℕ)
-    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2)
-    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ZMod 2) :
-    ((cochainRestriction h hf n φ).hom c).down = φ (c.mapDomain Subtype.val) :=
-  rfl
-
-/-- **Extension by zero and the coboundary.** The extension by zero of the coboundary `δa = a ∘ ∂`
-of a cochain `a` is the extension of `a` composed with the total mod-two Morse boundary. -/
-theorem morseCochainExtension_d (i : ℕ) (a : (h.morseCochainComplex hf).X i) :
-    h.morseCochainExtension hf (i + 1) (((h.morseCochainComplex hf).d i (i + 1)).hom a) =
-      h.morseCochainExtension hf i a ∘ₗ h.morseBoundary hf := by
-  refine LinearMap.ext fun c ↦ ?_
-  rw [LinearMap.comp_apply, morseCochainExtension_apply, morseCochainExtension_apply,
-    morseCochainComplex_d_hom_hom_apply, morseBoundaryAt_subtypeDomain]
-
-/-- The coboundary of the restriction of a linear form `φ` is the restriction of `φ` composed with
-the total Morse boundary. -/
-private theorem morseCochainComplex_d_cochainRestriction (n : ℕ)
-    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
-    ((h.morseCochainComplex hf).d n (n + 1)).hom (cochainRestriction h hf n φ) =
-      cochainRestriction h hf (n + 1) (φ ∘ₗ h.morseBoundary hf) := by
-  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ULift.ext ?_)
-  exact (congrArg ULift.down (h.morseCochainComplex_d_hom_hom_apply hf n _ c)).trans
-    (congrArg φ (h.mapDomain_morseBoundaryAt hf c))
-
-end Extension
 
 /-! ### The cup product of Morse cochains -/
 
@@ -210,7 +124,7 @@ def morseCochainCupProduct (i j n : ℕ) (_hn : i + j = n) :
     (h₁.morseCochainComplex hf₁).X i →ₗ[ZMod 2] (h₂.morseCochainComplex hf₂).X j →ₗ[ZMod 2]
       (h₀.morseCochainComplex hf₀).X n :=
   ((morseCupProduct f₀ hf₁ hf₂ (hX₀.morseYSlice hX₁ hX₂)).compl₁₂ (h₁.morseCochainExtension hf₁ i)
-    (h₂.morseCochainExtension hf₂ j)).compr₂ (cochainRestriction h₀ hf₀ n)
+    (h₂.morseCochainExtension hf₂ j)).compr₂ (h₀.morseCochainRestriction hf₀ n)
 
 /-- **The cup product of cochains on a chain.** The value of `a ∪ b` on a chain `c` of index `n` is
 the value on `c` of the cup product of the extensions of `a` and `b` by zero to linear forms on all
@@ -222,7 +136,7 @@ theorem morseCochainCupProduct_hom_apply {i j n : ℕ} (hn : i + j = n)
       morseCupProduct f₀ hf₁ hf₂ (hX₀.morseYSlice hX₁ hX₂)
         (h₁.morseCochainExtension hf₁ i a) (h₂.morseCochainExtension hf₂ j b)
         (c.mapDomain Subtype.val) :=
-  (rfl)
+  h₀.morseCochainRestriction_hom_apply hf₀ n _ c
 
 /-- **The cup product of cochains at a critical point.** The value of `a ∪ b` at a critical point
 `p` of `f₀` of index `n` is the sum, over the critical points `q` of `f₁` of index `i` and `r` of
@@ -291,7 +205,8 @@ theorem morseCochainComplex_d_morseCochainCupProduct {i j n : ℕ} (hn : i + j =
           (((h₂.morseCochainComplex hf₂).d j (j + 1)).hom b) := by
   rw [ZModModule.neg_one_pow_zsmul]
   simp only [IsMorseSmale.morseCochainCupProduct, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
-    IsMorseSmale.morseCochainExtension_d, IsMorseSmale.morseCochainComplex_d_cochainRestriction,
+    IsMorseSmale.morseCochainExtension_d,
+    IsMorseSmale.morseCochainComplex_d_morseCochainRestriction,
     h.morseCupProduct_comp_morseBoundary h₀ h₁ h₂ hf₀ hf₁ hf₂, map_add]
 
 /-- **The mod-two Morse cup product on cohomology.** For a Morse–Smale triple `(X₀, X₁, X₂)` of
