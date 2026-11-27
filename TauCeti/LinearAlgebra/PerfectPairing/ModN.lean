@@ -67,15 +67,15 @@ theorem injective_pairing [NeZero n] {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ} (hB :
     Function.Injective (pairing n B) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
-  induction x using QuotientAddGroup.induction_on with | H x => ?_
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
   have hdvd : ∀ y, (n : ℤ) ∣ B x y := fun y ↦ by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    exact DFunLike.congr_fun hx y
+    simpa [pairing_mk_apply] using DFunLike.congr_fun hx y
   obtain ⟨g, hg⟩ := LinearMap.exists_smul_eq_of_forall_dvd
     (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne n))).left hdvd
   obtain ⟨x', rfl⟩ := hB.2 g
   have hx' : x = (n : ℤ) • x' := hB.1 (by rw [map_zsmul, hg])
-  refine (QuotientAddGroup.eq_zero_iff _).2 ⟨x', ?_⟩
+  refine (Submodule.Quotient.mk_eq_zero _).2 ⟨x', ?_⟩
   simp [hx']
 
 /-- If `N` is free, the reduction modulo `n` of a pairing `B` with `B` onto the dual of `N` is

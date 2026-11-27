@@ -37,6 +37,12 @@ This file proves the twist-index facts below.
   `[s ι < 0] + [s χ < 0] + [s (χ + ι) < 0]` (`TauCeti.twistIndex_eq_of_finrank_eq_two`) and is at
   most `3` (`TauCeti.twistIndex_le_three`). As an element of `Fin 4` it is the label
   `TauCeti.twistLabel`.
+* **Classes modulo two.** For a lattice of rank two, reducing the determinant pairing of a basis,
+  which for a positive basis of `H₁` of a torus is the intersection pairing, modulo two identifies
+  `Λ / 2Λ = H₁(C; ℤ / 2)` with the sign characters (`TauCeti.intersectionCharacterEquiv`). The
+  identification does not depend on the basis nor on the orientation
+  (`TauCeti.intersectionCharacterEquiv_mkQ_apply`), and it re-indexes the twist index by the
+  nonzero classes (`TauCeti.twistIndex_eq_natCard_modN`).
 
 How sign characters pull back to finite covers of `C`, in particular to the double cover defined by
 a nonzero sign character, is described in `TauCeti.GroupTheory.Index.DomRestrict`.
@@ -129,34 +135,33 @@ sign character `y ↦ det_b [x, y] mod 2`, for any basis `b` of `Λ`
 positive basis is the intersection pairing of `H₁`, so this is the intersection pairing with `x`
 modulo two. It is a bijection because the determinant pairing of `b` is perfect. -/
 noncomputable def intersectionCharacterEquiv (h : finrank ℤ Λ = 2) : ModN Λ 2 ≃+ (Λ →+ ZMod 2) :=
-  ModN.pairingEquiv 2 (finBasisOfFinrankEq ℤ Λ h).detPairing
+  ModN.pairingEquiv 2 (finBasisOfFinrankEq ℤ Λ h).det.toMultilinearMap.toBilinMap
     (LinearMap.IsPerfPair.bijective_left _)
 
 /-- The sign character of the class of `x` takes the value `det_b [x, y] mod 2` at `y`, for every
 basis `b` of `Λ`: the identification does not depend on the basis, nor on the orientation. -/
 theorem intersectionCharacterEquiv_mkQ_apply (h : finrank ℤ Λ = 2) (b : Basis (Fin 2) ℤ Λ)
     (x y : Λ) : intersectionCharacterEquiv h (ModN.mkQ 2 x) y = (b.det ![x, y] : ZMod 2) := by
-  have hdet : ((finBasisOfFinrankEq ℤ Λ h).det b : ZMod 2) = 1 := by
+  let b₀ := finBasisOfFinrankEq ℤ Λ h
+  -- `det_b₀ = det_b₀ b • det_b`, and `det_b₀ b` is a unit of `ℤ`, so it is `1` modulo two.
+  have hdet : (b₀.det b : ZMod 2) = 1 := by
     rcases Int.isUnit_iff.1 (Basis.isUnit_det _ b) with h₁ | h₁ <;> rw [h₁] <;> decide
-  rw [intersectionCharacterEquiv, ModN.coe_pairingEquiv, ModN.pairing_mkQ_apply,
-    Basis.detPairing_eq_smul b, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul,
-    Int.cast_mul, hdet, one_mul, Basis.detPairing_apply_eq_det]
+  have hb := congr($(b₀.det.eq_smul_basis_det b) ![x, y])
+  simp [intersectionCharacterEquiv, b₀, hb, hdet]
 
 @[simp]
 theorem intersectionCharacterEquiv_mkQ_apply_self (h : finrank ℤ Λ = 2) (x : Λ) :
     intersectionCharacterEquiv h (ModN.mkQ 2 x) x = 0 := by
-  rw [intersectionCharacterEquiv_mkQ_apply h (finBasisOfFinrankEq ℤ Λ h),
-    ← Basis.detPairing_apply_eq_det, Basis.detPairing_self, Int.cast_zero]
+  simp [intersectionCharacterEquiv,
+    (AlternatingMap.isAlt_toBilinMap (finBasisOfFinrankEq ℤ Λ h).det).self_eq_zero x]
 
 /-- The identification is symmetric: the character of `x` at `y` is the character of `y` at `x`.
 -/
 theorem intersectionCharacterEquiv_mkQ_apply_comm (h : finrank ℤ Λ = 2) (x y : Λ) :
     intersectionCharacterEquiv h (ModN.mkQ 2 x) y =
       intersectionCharacterEquiv h (ModN.mkQ 2 y) x := by
-  let b := finBasisOfFinrankEq ℤ Λ h
-  rw [intersectionCharacterEquiv_mkQ_apply h b, intersectionCharacterEquiv_mkQ_apply h b,
-    ← Basis.detPairing_apply_eq_det, ← Basis.detPairing_apply_eq_det, ← LinearMap.flip_apply,
-    Basis.flip_detPairing, LinearMap.neg_apply, LinearMap.neg_apply, Int.cast_neg,
+  simp [intersectionCharacterEquiv,
+    ← (AlternatingMap.isAlt_toBilinMap (finBasisOfFinrankEq ℤ Λ h).det).neg x y,
     ZMod.neg_eq_self_mod_two]
 
 /-- On `ℤ × ℤ` the class of `x` goes to the sign character `y ↦ x₁ y₂ - x₂ y₁ mod 2`. For the
@@ -165,9 +170,8 @@ goes to the character nontrivial on the orbit only, and the class of the orbit t
 nontrivial on the circle only. -/
 theorem intersectionCharacterEquiv_mkQ_apply_prod (h : finrank ℤ (ℤ × ℤ) = 2) (x y : ℤ × ℤ) :
     intersectionCharacterEquiv h (ModN.mkQ 2 x) y = ((x.1 * y.2 - x.2 * y.1 : ℤ) : ZMod 2) := by
-  rw [intersectionCharacterEquiv_mkQ_apply h (Basis.finTwoProd ℤ),
-    ← Basis.detPairing_apply_eq_det, Basis.detPairing_apply]
-  simp
+  rw [intersectionCharacterEquiv_mkQ_apply h (Basis.finTwoProd ℤ)]
+  simp [Basis.det_apply, Matrix.det_fin_two, Basis.toMatrix_apply, mul_comm]
 
 /-- **The twist index indexed by classes.** The twist index of signs `s` on the sign characters
 of a lattice of rank two counts the nonzero classes of `Λ / 2Λ = H₁(C; ℤ / 2)` whose intersection
