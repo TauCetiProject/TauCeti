@@ -34,9 +34,10 @@ This file proves, in the namespace `TauCeti.SymplecticForm`:
   operators of all members are Fredholm as soon as one is, and then they all have the same index
   (`isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_family`).
 
-The second statement is the homotopy axiom of the index of the pair-of-pants operator: the index
-depends on the end Hamiltonians only through their homotopy class among Hamiltonians for which the
-asymptotic orbits stay nondegenerate. Its cylinder counterpart is
+The second statement is a homotopy axiom of the index of the pair-of-pants operator: the index is
+unchanged along a `C²` homotopy of the end Hamiltonians that keeps the asymptotic orbits `x_q`
+fixed and nondegenerate, with the end structures `J_q` and the map `u` fixed. Its cylinder
+counterpart is
 `TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_and_index_eq_of_family`. With fixed end
 Hamiltonians it is the invariance of the index under a change of the data over the core
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pairOfPants_data`), which is
@@ -133,11 +134,8 @@ private theorem eventually_forall_norm_hamiltonianVectorField_positiveEndHamilto
   have h := hp (t, y) ⟨ht, hy⟩
   simp only [Φ, G, sub_self, norm_zero, add_zero, Real.dist_eq, zero_sub, abs_neg] at h
   rw [abs_of_nonneg (by positivity)] at h
-  constructor <;> linarith [norm_nonneg (ω.hamiltonianVectorField
-    (positiveEndHamiltonian (H p) q t) y - ω.hamiltonianVectorField
-      (positiveEndHamiltonian (H lam) q t) y), norm_nonneg (fderiv ℝ
-        (ω.hamiltonianVectorField (positiveEndHamiltonian (H p) q t)) y - fderiv ℝ
-          (ω.hamiltonianVectorField (positiveEndHamiltonian (H lam) q t)) y)]
+  exact ⟨(le_add_of_nonneg_right (norm_nonneg _)).trans h.le,
+    (le_add_of_nonneg_left (norm_nonneg _)).trans h.le⟩
 
 /-- **Uniform closeness on an end.** Let `(J_p, K_{s,p}, K_{t,p})`, `p ∈ s`, be a family of Floer
 data on `S` which beyond the height `R ≥ 2` of the end `q` are the structures `J_q(t)` and the
