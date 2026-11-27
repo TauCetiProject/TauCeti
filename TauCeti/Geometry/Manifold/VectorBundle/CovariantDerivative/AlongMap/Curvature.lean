@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
