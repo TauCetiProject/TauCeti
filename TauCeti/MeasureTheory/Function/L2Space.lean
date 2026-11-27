@@ -65,6 +65,9 @@ The integral of `⟪f x, c⟫` is `⟪∫ f, c⟫` (`integral_inner_left`), the 
 symmetric (`integral_inner_conj_symm`), and the integral of the Hilbert space
 adjoints `(f x)†` of an operator-valued function is `(∫ f)†`
 (`ContinuousLinearMap.integral_adjoint`).
+On a compact set, the weighted pairing `w x * ⟪c, K x⟫` of an integrable `K` with a fixed vector
+`c` against a continuous weight `w` is integrable
+(`MeasureTheory.IntegrableOn.continuousOn_mul_const_inner`).
 Indicators of any countably spanning generating π-system of finite-measure sets have
 dense real linear span in L². For initial intervals of a second-countable linear order, a
 continuous linear map out of `L²` therefore takes almost everywhere `m`-measurable values
@@ -513,6 +516,15 @@ theorem ContinuousLinearMap.integral_adjoint {V W : Type*} [NormedAddCommGroup V
     (by simp)).toContinuousLinearEquiv.integral_comp_comm f
 
 end IntegralInner
+
+/-- For `K` integrable and `w` continuous on a compact set `s`, the weighted pairing
+`x ↦ w x * ⟪c, K x⟫` of `K` with a fixed vector `c` is integrable on `s`. -/
+theorem MeasureTheory.IntegrableOn.continuousOn_mul_const_inner {X 𝕜 E : Type*}
+    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
+    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {K : X → E} {s : Set X}
+    (hK : IntegrableOn K s μ) {w : X → 𝕜} (hw : ContinuousOn w s) (hs : IsCompact s) (c : E) :
+    IntegrableOn (fun x ↦ w x * ⟪c, K x⟫_𝕜) s μ :=
+  IntegrableOn.continuousOn_mul hw (Integrable.const_inner c hK) hs
 
 namespace TauCeti
 
