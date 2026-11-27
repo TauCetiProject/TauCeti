@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 public import TauCeti.Geometry.Manifold.VectorField.LieBracket
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The torsion identity along a map
@@ -22,9 +21,8 @@ For a torsion-free `∇` and a map `f` which is `C²` at `x`, the pulled-back to
 `∇_X (df Y) - ∇_Y (df X) = df [X, Y]` holds at `x`
 (`CovariantDerivative.alongMap_mfderiv_sub_alongMap_mfderiv`). Read in the chart of `N` at `f x`,
 `df Y` is the derivative of the coordinate expression `φ ∘ f` of `f` along `Y`
-(`TauCeti.Manifold.sectionCoord_mfderiv_eventuallyEq`), so for `f` of class `C²` this reading is
-differentiable (`TauCeti.Manifold.mdifferentiableAt_sectionCoord_mfderiv`). The derivative terms
-then give `d(φ ∘ f) [X, Y]` by the symmetry of second derivatives (`mvfderiv_mlieBracket`), and the
+(`TauCeti.Manifold.sectionCoord_mfderiv_eventuallyEq`). The derivative terms then give
+`d(φ ∘ f) [X, Y]` by the symmetry of second derivatives (`mvfderiv_mlieBracket`), and the
 Christoffel terms cancel because the Christoffel form of a torsion-free connection is symmetric
 (`TauCeti.Manifold.christoffelForm_comm`).
 
@@ -68,18 +66,6 @@ theorem sectionCoord_mfderiv_eventuallyEq [IsManifold I 1 M] [IsManifold J 1 N] 
   -- space is written `TangentSpace J (f y)` or `F`, equal by definition, so `rw` cannot close
   -- the goal with `ContinuousLinearMap.comp_apply` and `rfl` unfolds it.
   rfl
-
-/-- For a map `f` which is `C²` at `x` and a vector field `Y` differentiable at `x`, the reading
-of `df Y` in the chart of `N` at `f x` is differentiable at `x`. -/
-theorem mdifferentiableAt_sectionCoord_mfderiv [IsManifold I 2 M] [IsManifold J 2 N] {f : M → N}
-    {x : M} (hf : ContMDiffAt I J 2 f x) {Y : Π y : M, TangentSpace I y}
-    (hY : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x) :
-    MDifferentiableAt I 𝓘(ℝ, F)
-      (sectionCoord ℝ (F := F) f (fun y ↦ mfderiv I J f y (Y y)) (f x)) x := by
-  have hφ : ContMDiffAt I 𝓘(ℝ, F) 2 (extChartAt J (f x) ∘ f) x :=
-    (contMDiffAt_extChartAt (n := 2)).comp x hf
-  exact (TauCeti.mdifferentiableAt_mvfderiv_apply hφ le_rfl hY).congr_of_eventuallyEq
-    (sectionCoord_mfderiv_eventuallyEq (hf.of_le (by norm_num)) Y)
 
 end TauCeti.Manifold
 

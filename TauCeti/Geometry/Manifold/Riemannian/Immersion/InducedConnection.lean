@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 
 /-!
 # The induced connection of an isometric immersion into a Riemannian manifold
@@ -94,8 +95,8 @@ theorem IsLeviCivitaConnection.inner_apply_eq_inner_alongMap (h : covM.IsLeviCiv
         fun y ↦ inner ℝ (mfderiv I J f y (V y)) (mfderiv I J f y (W y)) :=
       hg.mono fun y hy ↦ hy (V y) (W y)
     rw [heq.mvfderiv_eq, hcov.mvfderiv_inner_alongMap hf1
-      (mdifferentiableAt_sectionCoord_mfderiv hf hV)
-      (mdifferentiableAt_sectionCoord_mfderiv hf hW),
+      (ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt hf le_rfl hV)
+      (ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt hf le_rfl hW),
       real_inner_comm _ (mfderiv I J f x (V x))]
   -- The differential carries brackets to differences of covariant derivatives along `f`.
   have hbracket {U V W : Π y : M, TangentSpace I y} (hU : MDiffAt (T% U) x)

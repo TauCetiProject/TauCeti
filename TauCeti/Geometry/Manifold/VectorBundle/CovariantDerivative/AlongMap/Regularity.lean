@@ -167,9 +167,9 @@ theorem contMDiffAt_alongMap_apply
     |>.congr_of_eventuallyEq ?_ |>.contMDiffWithinAt
   exact cov.sectionCoord_alongMap_eventuallyEq (hV.of_le le_add_self) X
 
-/-- Differentiating a tangent field along a map which is `C²` at `x`, in the direction of a vector
-field differentiable at `x`, gives a field along the map differentiable at `x`. This also holds at
-boundary and corner points of the source. -/
+/-- Differentiating a tangent field `V` along `f` which is `C²` at `x` (as a map into the tangent
+bundle), in the direction of a vector field differentiable at `x`, gives a field along `f`
+differentiable at `x`. This also holds at boundary and corner points of the source. -/
 theorem mdifferentiableAt_alongMap_apply (hn : 1 ≤ n)
     (hV : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (V y)) x)
     {X : Π y : M, TangentSpace I y}

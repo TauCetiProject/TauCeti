@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regul
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 /-!
 # The Gauss and Codazzi equations for an isometric immersion into a Riemannian manifold
 
@@ -142,8 +143,8 @@ private theorem alongMap_alongMap_mfderiv_eq_add (h : covM.IsLeviCivitaConnectio
         (by simpa using contMDiffAt_mfderiv_apply hU hxU hf hZ)
         ((hY x hxU).contMDiffAt hx)).mdifferentiableAt (by simp))
       (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
-  have hdYZ := mdifferentiableAt_sectionCoord_mfderiv ((hf.contMDiffAt hx).of_le (by simp))
-    (mdifferentiableAt_of_contMDiffOn hU hxU hYZ)
+  have hdYZ := ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt
+    (hf.contMDiffAt hx) (by simp) (mdifferentiableAt_of_contMDiffOn hU hxU hYZ)
   have hB : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f
       (fun y ↦ immersionSecondFundamentalForm cov f Y Z y) (f x)) x := by
     refine (hDYT.sub hdYZ).congr_of_eventuallyEq (hGF.mono fun y hy ↦ ?_)
@@ -182,7 +183,8 @@ private theorem inner_alongMap_alongMap_mfderiv (h : covM.IsLeviCivitaConnection
     inner_coe_orthogonalNormalSpace_mfderiv ⟨_, immersionNormalConnection_mem _ X x⟩, add_zero,
     inner_immersionShapeOperator_mfderiv hcov (hf2.mdifferentiableAt (by simp)) hB
       (.of_forall fun y ↦ immersionSecondFundamentalForm_mem Y Z y) X
-      (mdifferentiableAt_sectionCoord_mfderiv hf2 (hd hW)),
+      (ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt hf2 le_rfl
+        (hd hW)),
     real_inner_comm (immersionSecondFundamentalForm cov f X W x), sub_eq_add_neg]
 
 /-- **The Gauss equation for vector fields.** Let `f : M → N` be a map which is smooth and whose
