@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -84,6 +85,12 @@ theorem mem_closedForms {k : ℕ} (φ : SmoothForm I M ℝ k) :
     φ ∈ closedForms I M k ↔ mextDeriv φ.val = 0 := by
   simp only [closedForms, LinearMap.mem_ker, ← Subtype.val_inj, mextDerivₗ_apply,
     Submodule.coe_zero]
+
+variable {I} in
+/-- A closed smooth form lies in the submodule of closed forms. -/
+theorem SmoothForm.IsClosed.mem_closedForms {k : ℕ} {φ : SmoothForm I M ℝ k} (hφ : φ.IsClosed) :
+    φ ∈ closedForms I M k :=
+  (TauCeti.mem_closedForms I φ).2 ((SmoothForm.isClosed_def φ).1 hφ)
 
 /-- A smooth form is closed precisely when its exterior derivative, as a smooth form, vanishes. -/
 theorem mem_closedForms_iff_mextDerivₗ_eq_zero {k : ℕ} (φ : SmoothForm I M ℝ k) :

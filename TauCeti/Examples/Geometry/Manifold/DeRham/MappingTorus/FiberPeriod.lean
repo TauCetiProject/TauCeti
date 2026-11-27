@@ -49,10 +49,8 @@ def areaForm : SmoothTwoForm (𝓘(ℝ).prod 𝓘(ℝ)) T2 :=
 /-- The area form of the torus is closed. -/
 theorem isClosed_areaForm : areaForm.IsClosed :=
   (SmoothForm.isClosed_def _).2 ((mem_closedForms _ _).1 (SmoothForm.wedge_mem_closedForms
-    ((mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1
-      ((AddCircle.isClosed_timeForm 1).mpullback _ _)))
-    ((mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1
-      ((AddCircle.isClosed_timeForm 1).mpullback _ _)))))
+    ((AddCircle.isClosed_timeForm 1).mpullback _ _).mem_closedForms
+    ((AddCircle.isClosed_timeForm 1).mpullback _ _).mem_closedForms))
 
 /-- The identity of the torus preserves its area form. -/
 theorem mpullback_refl_areaForm :

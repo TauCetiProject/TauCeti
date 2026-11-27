@@ -107,17 +107,33 @@ the period `⟨[σ_v], ·⟩` of the closed fiber form `σ_v` (`TauCeti.SmoothMa
 integral singular homology. -/
 def fiberPeriodHom :
     ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 2 →+ ℝ :=
-  closedFormHomologyPeriod ⟨fiberForm φ σ hσ,
-    (mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1 (isClosed_fiberForm_iff.2 hσc))⟩
+  closedFormHomologyPeriod ⟨fiberForm φ σ hσ, (isClosed_fiberForm_iff.2 hσc).mem_closedForms⟩
 
 /-- The fiber period homomorphism is the period homomorphism of the fiber form. -/
 theorem fiberPeriodHom_apply
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 2) :
-    fiberPeriodHom hσ hσc c = closedFormHomologyPeriod ⟨fiberForm φ σ hσ,
-      (mem_closedForms _ _).2 ((SmoothForm.isClosed_def _).1 (isClosed_fiberForm_iff.2 hσc))⟩ c :=
+    fiberPeriodHom hσ hσc c = closedFormHomologyPeriod
+      ⟨fiberForm φ σ hσ, (isClosed_fiberForm_iff.2 hσc).mem_closedForms⟩ c :=
   (rfl)
 
 variable {u : ℝ × ℝ → M}
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
+  [SigmaCompactSpace M] in
+/-- The map `(t, s) ↦ (t, u(s, t))` of the plane into `ℝ × M` is smooth when `u` is. -/
+private theorem contMDiff_fst_prodMk_comp_swap (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod I) ∞ fun z : ℝ × ℝ ↦ (z.1, u (z.2, z.1)) :=
+  contDiff_fst.contMDiff.prodMk (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
+  [SigmaCompactSpace M] in
+/-- A map of the torus that reads `(t, s) ↦ [t, u(s, t)]` on the real coordinates is
+`(t, s) ↦ (t, u(s, t))` followed by the quotient map `ℝ × M → Y_φ`. -/
+private theorem comp_prodMap_coe_eq {G : UnitAddCircle × UnitAddCircle → SmoothMappingTorus φ}
+    (hG : ∀ t s : ℝ, G (t, s) = mk φ t (u (s, t))) :
+    G ∘ Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle) =
+      uncurry (mk φ) ∘ fun z : ℝ × ℝ ↦ (z.1, u (z.2, z.1)) :=
+  funext fun z ↦ hG z.1 z.2
 
 omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
 /-- A map of the torus into the mapping torus that reads `(t, s) ↦ [t, u(s, t)]` on the real
@@ -127,39 +143,9 @@ private theorem contMDiff_of_apply_coe_coe (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ)
     (hG : ∀ t s : ℝ, G (t, s) = mk φ t (u (s, t))) :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod I) ∞ G := by
   rw [← (AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞).contMDiff_comp_iff
-    (QuotientAddGroup.mk_surjective.prodMap QuotientAddGroup.mk_surjective) le_rfl]
-  have hcomp : G ∘ Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle) =
-      uncurry (mk φ) ∘ fun z : ℝ × ℝ ↦ (z.1, u (z.2, z.1)) :=
-    funext fun z ↦ hG z.1 z.2
-  rw [hcomp]
-  exact (contMDiff_uncurry_mk φ).comp
-    (contDiff_fst.contMDiff.prodMk (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff))
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
-  [SigmaCompactSpace M] in
-/-- Exchanging the two coordinates of a map of the plane changes the sign of the pullback of a
-two-form on the standard frame. -/
-private theorem mpullback_comp_swap_apply (hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u)
-    (β : RoughForm I M ℝ 2) (z : ℝ × ℝ) :
-    TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ fun z : ℝ × ℝ ↦ (z.2, z.1)) β z ![(1, 0), (0, 1)] =
-      -TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I u β (z.2, z.1) ![(1, 0), (0, 1)] := by
-  have hsw : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ fun z : ℝ × ℝ ↦ (z.2, z.1) :=
-    (contDiff_snd.prodMk contDiff_fst).contMDiff
-  rw [TauCeti.mpullback_comp (hsw.mdifferentiable (by simp)) hu, TauCeti.mpullback_apply]
-  have hd : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ (z.2, z.1)) z =
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ) :=
-    ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)).hasMFDerivAt.mfderiv
-  -- The derivative of the swap exchanges the two tangent vectors, which changes the sign of the
-  -- two-form.
-  have hv : (fun i ↦ mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ (z.2, z.1)) z
-      (![((1 : ℝ), (0 : ℝ)), (0, 1)] i)) =
-      ![((1 : ℝ), (0 : ℝ)), (0, 1)] ∘ Equiv.swap (0 : Fin 2) 1 := by
-    rw [hd]
-    ext i : 1
-    fin_cases i <;> rfl
-  exact (congrArg (TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I u β (z.2, z.1)) hv).trans
-    ((TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I u β (z.2, z.1)).toAlternatingMap.map_swap
-      (v := ![((1 : ℝ), (0 : ℝ)), (0, 1)]) (by decide))
+    (QuotientAddGroup.mk_surjective.prodMap QuotientAddGroup.mk_surjective) le_rfl,
+    comp_prodMap_coe_eq hG]
+  exact (contMDiff_uncurry_mk φ).comp (contMDiff_fst_prodMk_comp_swap hu)
 
 omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
 /-- On the real coordinates of the torus, a map `(t, s) ↦ [t, u(s, t)]` pulls the fiber form back
@@ -174,11 +160,7 @@ private theorem mpullback_fiberForm_apply_coe_coe (hu : ContMDiff 𝓘(ℝ, ℝ 
   have hq : MDifferentiable 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle)) :=
     (AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞).contMDiff.mdifferentiable (by simp)
-  have hh : ContMDiff 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod I) ∞ fun z : ℝ × ℝ ↦ (z.1, u (z.2, z.1)) :=
-    contDiff_fst.contMDiff.prodMk (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)
-  have hcomp : G ∘ Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle) =
-      uncurry (mk φ) ∘ fun z : ℝ × ℝ ↦ (z.1, u (z.2, z.1)) :=
-    funext fun z ↦ hG z.1 z.2
+  have hh := contMDiff_fst_prodMk_comp_swap hu
   -- Read the pullback along `G` at `[z]` as the pullback along `G ∘ q` at `z`, where the quotient
   -- map `q : ℝ × ℝ → UnitAddCircle × UnitAddCircle` has derivative the identity.
   have h₁ : (SmoothForm.mpullback G hGs (fiberForm φ σ hσ)).val
@@ -195,13 +177,13 @@ private theorem mpullback_fiberForm_apply_coe_coe (hu : ContMDiff 𝓘(ℝ, ℝ 
       TauCeti.mpullback (𝓘(ℝ).prod I) I Prod.snd σ.val := by
     rw [← SmoothForm.coe_mpullback _ (contMDiff_uncurry_mk φ), mpullback_uncurry_mk_fiberForm,
       SmoothForm.coe_mpullback]
-  rw [h₁, hcomp, TauCeti.mpullback_comp (hh.mdifferentiable (by simp))
+  rw [h₁, comp_prodMap_coe_eq hG, TauCeti.mpullback_comp (hh.mdifferentiable (by simp))
       ((contMDiff_uncurry_mk φ).mdifferentiable (by simp)), hmk,
     ← TauCeti.mpullback_comp (hh.mdifferentiable (by simp)) mdifferentiable_snd]
-  have hsnd : Prod.snd ∘ (fun z : ℝ × ℝ ↦ (z.1, u (z.2, z.1))) = u ∘ fun z : ℝ × ℝ ↦ (z.2, z.1) :=
+  have hsnd : Prod.snd ∘ (fun z : ℝ × ℝ ↦ (z.1, u (z.2, z.1))) = u ∘ Prod.swap :=
     rfl
   rw [hsnd]
-  exact mpullback_comp_swap_apply (hu.mdifferentiable (by simp)) σ.val z
+  exact TauCeti.mpullback_comp_prod_swap_apply (hu.mdifferentiableAt (by simp)) σ.val
 
 /-- **The fiber period of a swept torus is its area.** Let `u : ℝ × ℝ → M` be smooth and let
 `G : (ℝ / ℤ)² → Y_φ` be the torus that reads `(t, s) ↦ [t, u(s, t)]` on the real coordinates, so
@@ -221,8 +203,10 @@ theorem fiberPeriodHom_singularHomologyMap_addCircleProdFundamentalClass
   have hf (z : ℝ × ℝ) : f z = σ.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] :=
     mpullback_apply_pair _ _ _ _ _
+  -- The period lemma is stated for the continuous map built from the smooth map `G`.
+  have hGc : (⟨G, hGs.continuous⟩ : C(_, _)) = G := ContinuousMap.ext fun _ ↦ rfl
   -- The period is the integral of the pullback over the torus, read on a fundamental square.
-  rw [fiberPeriodHom_apply, ← show (⟨G, hGs.continuous⟩ : C(_, _)) = G from rfl,
+  rw [fiberPeriodHom_apply, ← hGc,
     closedFormHomologyPeriod_singularHomologyMap_addCircleProdFundamentalClass hGs,
     AddCircle.integralTopForm_prod_eq_setIntegral 1 1
       ((SmoothForm.isSmoothForm _).integrableTopForm
