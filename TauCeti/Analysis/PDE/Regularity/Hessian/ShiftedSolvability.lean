@@ -253,20 +253,14 @@ private theorem exists_eq_sub_smul_value_of_contraction_one (hp : 1 < p) (hp_top
   refine ⟨w, Lp.ext ?_⟩
   have hf := Lp.coeFn_neg f
   rw [← hw] at hf
-  have hΔ := Wkp.value_laplacianL_zero_ae_eq_trace (mu := volume) (Omega := ⊤) (p := p) w
-  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hf hΔ ⊢
-  filter_upwards [hf, hΔ, hT (Wkp.iteratedGradient 1 w),
+  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hf ⊢
+  filter_upwards [hf, Wkp.smul_valueL_sub_laplacianL_ae μ w, hT (Wkp.iteratedGradient 1 w),
     (Lp.coeFn_sub (T (Wkp.iteratedGradient 1 w)) (μ • Wkp.value 2 w)).filter_mono
       Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_smul μ (Wkp.value 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_sub (μ • Wkp.valueL 2 w) (Wkp.valueL 0 (Wkp.laplacianL 0 w))).filter_mono
-      Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_smul μ (Wkp.valueL 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-    with x h₁ h₂ h₃ h₄ h₅ h₆ h₇
-  rw [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₆, Pi.sub_apply,
-    h₇, Pi.smul_apply, Wkp.valueL_apply, Wkp.valueL_apply, h₂, Pi.neg_apply] at h₁
+    (Lp.coeFn_smul μ (Wkp.value 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
+    with x h₁ h₂ h₃ h₄ h₅
+  rw [h₂, Pi.neg_apply] at h₁
   rw [h₄, Pi.sub_apply, h₅, Pi.smul_apply, h₃, contraction_one, traceCLM_apply, smul_eq_mul]
-  rw [smul_eq_mul] at h₁
   linarith
 
 /-- **The method of continuity from `Δ - μ`.** Let `T t`, `t ∈ [0, 1]`, be operators on the `Lᵖ`

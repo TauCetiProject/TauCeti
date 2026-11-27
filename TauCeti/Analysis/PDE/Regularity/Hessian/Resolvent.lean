@@ -50,7 +50,8 @@ is bounded by the open mapping theorem.
 ## Main declarations
 
 * `TauCeti.Wkp.oneSubLaplacianL`: the bounded operator `w ↦ w - Δw` from `W^{2,p}(E)` to
-  `Lᵖ(E)`, which is `w - tr D²w` almost everywhere (`TauCeti.Wkp.oneSubLaplacianL_ae`).
+  `Lᵖ(E)`, which is `w - tr D²w` almost everywhere (`TauCeti.Wkp.oneSubLaplacianL_ae`, the case
+  `μ = 1` of `TauCeti.Wkp.smul_valueL_sub_laplacianL_ae` for `μ - Δ`).
 * `TauCeti.Wkp.heatResolventKernel_convolution_oneSubLaplacianL_ae_eq`: `G₁ ⋆ (w - Δw) = w`.
 * `TauCeti.Wkp.oneSubLaplacianL_injective`, `TauCeti.Wkp.oneSubLaplacianL_surjective`: `1 - Δ` is
   a bijection for `1 < p < ∞`.
@@ -95,15 +96,24 @@ theorem oneSubLaplacianL_apply (w : Wkp (volume : Measure E) ⊤ p 2) :
   rw [oneSubLaplacianL, _root_.sub_apply, ContinuousLinearMap.comp_apply, valueL_apply,
     valueL_apply]
 
+/-- The operator `μ - Δ` on `W^{2,p}(E)` sends `w` to the class of `x ↦ μ w(x) - tr D²w(x)`,
+where `D²w` is the weak Hessian. -/
+theorem smul_valueL_sub_laplacianL_ae (μ : ℝ) (w : Wkp (volume : Measure E) ⊤ p 2) :
+    ((μ • valueL 2 - valueL 0 ∘L laplacianL 0 : Wkp (volume : Measure E) ⊤ p 2 →L[ℝ]
+        Lp ℝ p ((volume : Measure E).restrict (⊤ : Opens E))) w : E → ℝ) =ᵐ[volume]
+      fun x ↦ μ * value 2 w x - LinearMap.trace ℝ E (iteratedGradient 1 w x) := by
+  rw [← Measure.ae_restrict_coe_opens_top]
+  filter_upwards [Lp.coeFn_sub (μ • valueL 2 w) (valueL 0 (laplacianL 0 w)),
+    Lp.coeFn_smul μ (valueL 2 w), value_laplacianL_zero_ae_eq_trace w] with x h₁ h₂ h₃
+  rw [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₁, Pi.sub_apply, h₂,
+    Pi.smul_apply, valueL_apply, valueL_apply, h₃, smul_eq_mul]
+
 /-- `TauCeti.Wkp.oneSubLaplacianL` sends `w` to the class of `x ↦ w(x) - tr D²w(x)`, where `D²w`
 is the weak Hessian. -/
 theorem oneSubLaplacianL_ae (w : Wkp (volume : Measure E) ⊤ p 2) :
     (oneSubLaplacianL w : E → ℝ) =ᵐ[volume]
       fun x ↦ value 2 w x - LinearMap.trace ℝ E (iteratedGradient 1 w x) := by
-  rw [← Measure.ae_restrict_coe_opens_top]
-  filter_upwards [Lp.coeFn_sub (value 2 w) (value 0 (laplacianL 0 w)),
-    value_laplacianL_zero_ae_eq_trace w] with x h₁ h₂
-  rw [oneSubLaplacianL_apply, h₁, Pi.sub_apply, h₂]
+  simpa only [oneSubLaplacianL, one_smul, one_mul] using smul_valueL_sub_laplacianL_ae 1 w
 
 /-- The value of `w ∈ W^{2,p}(E)` and its weak Laplacian lie on the graph of the distributional
 Laplacian on `Lᵖ(E)`. -/
@@ -177,15 +187,9 @@ theorem smul_valueL_sub_laplacianL_surjective (hp : 1 < p) (hp_top : p ≠ ⊤) 
       exact hg ⟨φ, hφ, hc, fun _ _ ↦ Opens.mem_top _⟩
   refine ⟨w, Lp.ext ?_⟩
   rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
-  have hΔ := value_laplacianL_zero_ae_eq_trace (mu := (volume : Measure E)) (Omega := ⊤) (p := p) w
-  rw [Measure.ae_restrict_coe_opens_top] at hΔ
-  filter_upwards [(Lp.coeFn_sub (μ • valueL 2 w) (valueL 0 (laplacianL 0 w))).filter_mono
-      Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_smul μ (valueL 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top, hΔ, hwv,
-    hwtr, Lp.coeFn_sub (μ • R y') y', Lp.coeFn_smul μ (R y')] with x h₁ h₂ h₃ h₄ h₅ h₆ h₇
-  rw [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₁, Pi.sub_apply, h₂,
-    Pi.smul_apply, valueL_apply, valueL_apply, h₃, h₄, h₅, h₆, Pi.sub_apply, h₇, Pi.smul_apply,
-    coeFn_castLpₗᵢ, smul_eq_mul]
+  filter_upwards [smul_valueL_sub_laplacianL_ae μ w, hwv, hwtr, Lp.coeFn_sub (μ • R y') y',
+    Lp.coeFn_smul μ (R y')] with x h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, Pi.sub_apply, h₅, Pi.smul_apply, coeFn_castLpₗᵢ, smul_eq_mul]
   ring
 
 /-- **`1 - Δ` is onto `Lᵖ(E)` from `W^{2,p}(E)`** for `1 < p < ∞`: every `f ∈ Lᵖ(E)` is
