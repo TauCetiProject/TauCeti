@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -13,8 +14,10 @@ import TauCeti.Combinatorics.SimpleGraph.Finite
 
 The adjacency matrix `G.adjMatrix R` and the degree matrix `G.degMatrix R` of a simple graph have
 entries built from `0`, `1` and natural-number casts, so applying a coefficient map entrywise
-gives the same matrix over the target ring. The entries of the square of the adjacency matrix
-count common neighbours, and the row sums of the adjacency matrix of a `d`-regular graph are `d`.
+gives the same matrix over the target ring; in particular an equality of characteristic
+polynomials of adjacency matrices over `ℚ` holds over every commutative ring. The entries of the
+square of the adjacency matrix count common neighbours, and the row sums of the adjacency matrix
+of a `d`-regular graph are `d`.
 
 The adjacency, degree and Laplacian matrices are additive over the union `G ⊔ H` of two
 edge-disjoint graphs on one vertex type. Consequently, for `G ≤ H` the Laplacian of the graph
@@ -27,6 +30,8 @@ spectra under adding edges rest on this decomposition.
   and `1` to `1`.
 * `SimpleGraph.degMatrix_map`: the degree matrix is preserved by any additive map sending `1`
   to `1`.
+* `SimpleGraph.charpoly_adjMatrix_eq_of_rat`: two graphs whose rational adjacency matrices have
+  the same characteristic polynomial have this property over every commutative ring.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`: for a `d`-regular graph, `A J = d J`,
@@ -60,6 +65,20 @@ theorem degMatrix_map [AddMonoidWithOne R] [AddMonoidWithOne S] [AddMonoidHomCla
     (G.degMatrix R).map f = G.degMatrix S := by
   ext v w
   simp [degMatrix, diagonal_apply, apply_ite f, map_natCast' f (map_one f)]
+
+variable (R) in
+/-- Two graphs whose adjacency matrices over `ℚ` have the same characteristic polynomial have
+adjacency matrices with the same characteristic polynomial over every commutative ring `R`. -/
+theorem charpoly_adjMatrix_eq_of_rat [Fintype V] [DecidableEq V] {W : Type*} [Fintype W]
+    [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
+    (h : (G.adjMatrix ℚ).charpoly = (H.adjMatrix ℚ).charpoly) [CommRing R] :
+    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
+  -- both polynomials come from `ℤ[X]`, which injects into `ℚ[X]`
+  have hℤ : (G.adjMatrix ℤ).charpoly = (H.adjMatrix ℤ).charpoly := by
+    refine Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective ?_
+    rw [← charpoly_map, ← charpoly_map, adjMatrix_map, adjMatrix_map, h]
+  rw [← adjMatrix_map (G := G) (R := ℤ) (Int.castRingHom R),
+    ← adjMatrix_map (G := H) (R := ℤ) (Int.castRingHom R), charpoly_map, charpoly_map, hℤ]
 
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/
