@@ -24,7 +24,8 @@ For coprime weights, `k ↦ b k` is a bijection of `ℤ / a`, so the residual gr
 the `a`-th roots of unity, exactly as in the standard cone of angle `2π / a`: two points `w, w'`
 of the disc go to the same orbit exactly when `w ^ a = w' ^ a`
 (`TauCeti.Toric.weightedSliceChartFst_eq_iff_pow_eq`). The quotient of a disc by the `a`-th roots
-of unity is again a disc, with coordinate `w ↦ w ^ a`. So the open set of orbits with `z₁ ≠ 0` is
+of unity is again a disc, with coordinate `w ↦ w ^ a`
+(`TauCeti.rootsOfUnityBallQuotientHomeomorph`). So the open set of orbits with `z₁ ≠ 0` is
 homeomorphic to the disc of radius `√(2 ε / b) ^ a`, by the **cone chart**
 (`TauCeti.Toric.weightedConeChartFst`)
 
@@ -135,21 +136,16 @@ theorem weightedSliceChartFst_eq_iff_pow_eq [NeZero a] (hab : a.Coprime b)
     simp only [coneCoord_weightedRotation] at h
     rwa [coneCoord_weightedSliceFst ha w.property, coneCoord_weightedSliceFst ha w'.property] at h
   · intro h
-    rcases eq_or_ne (w : ℂ) 0 with hw | hw
-    · have hw' : (w' : ℂ) = 0 := by
-        rwa [hw, zero_pow ha.ne', eq_comm, pow_eq_zero_iff ha.ne'] at h
-      exact ⟨1, by rw [weightedRotation_one, hw, hw']⟩
-    -- The quotient `ξ = w' / w` is an `a`-th root of unity. By Bézout, `x a + y b = 1`, and the
-    -- circle element `ξ ^ y` is an `a`-th root of unity whose `b`-th power is `ξ`.
-    have hn : ‖(w' : ℂ)‖ = ‖(w : ℂ)‖ := by
-      have := congrArg norm h
-      rw [norm_pow, norm_pow] at this
-      exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) ha.ne').1 this).symm
-    set ξ : Circle := ⟨(w' : ℂ) / w, mem_sphere_zero_iff_norm.2 (by
-      rw [norm_div, hn, div_self (norm_ne_zero_iff.2 hw)])⟩
-    have hξ : (ξ : ℂ) = (w' : ℂ) / w := (rfl)
+    -- `w' = ζ w` for an `a`-th root of unity `ζ`. By Bézout, `x a + y b = 1`, and the circle
+    -- element `ξ ^ y` is an `a`-th root of unity whose `b`-th power is `ξ = ζ`.
+    obtain ⟨ζ, hζ⟩ := (pow_eq_pow_iff_exists_rootsOfUnity_smul (NeZero.ne a)).1 h
+    set ξ : Circle := ⟨((ζ : ℂˣ) : ℂ),
+      mem_sphere_zero_iff_norm.2 (Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property)⟩
+    have hξζ : (ξ : ℂ) = ((ζ : ℂˣ) : ℂ) := (rfl)
+    have hξ : (ξ : ℂ) * w = w' := by rw [hξζ, ← rootsOfUnity.smul_eq_mul, hζ]
     have hξa : ξ ^ a = 1 := by
-      rw [← Circle.coe_eq_one, Circle.coe_pow, hξ, div_pow, ← h, div_self (pow_ne_zero _ hw)]
+      rw [← Circle.coe_eq_one, Circle.coe_pow, hξζ, ← Units.val_pow_eq_pow_val,
+        (mem_rootsOfUnity a (ζ : ℂˣ)).1 ζ.property, Units.val_one]
     obtain ⟨x, y, hxy⟩ := Nat.isCoprime_iff_coprime.2 hab
     refine ⟨ξ ^ y, ?_⟩
     have hua : (ξ ^ y) ^ a = 1 := by rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul,
@@ -157,8 +153,7 @@ theorem weightedSliceChartFst_eq_iff_pow_eq [NeZero a] (hab : a.Coprime b)
     have hub : (ξ ^ y) ^ b = ξ := by
       rw [← zpow_natCast, ← zpow_mul, show y * (b : ℤ) = 1 - a * x by linarith, zpow_sub,
         zpow_one, zpow_mul, zpow_natCast, hξa, one_zpow, inv_one, mul_one]
-    rw [weightedRotation_weightedSliceFst hua, ← Circle.coe_pow, hub, hξ,
-      div_mul_cancel₀ _ hw]
+    rw [weightedRotation_weightedSliceFst hua, ← Circle.coe_pow, hub, hξ]
 
 /-- **The residual action over `z₂ ≠ 0` has the orbits of the standard cone.** For coprime weights,
 two points `u, u'` of the disc `a |u|² < 2 ε` go to the same orbit under the slice chart over
@@ -196,34 +191,17 @@ private theorem isQuotientMap_sliceChartFstCod [NeZero a] :
     obtain ⟨w, rfl⟩ := hq
     exact ⟨w, rfl⟩
 
-/-- The power map `w ↦ w ^ a` sends the disc `b |w|² < 2 ε` into the disc of radius
-`√(2 ε / b) ^ a`. -/
-private theorem pow_mem_ball [NeZero a] [NeZero b] (w : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}) :
-    (w : ℂ) ^ a ∈ Metric.ball (0 : ℂ) (√(2 * ε / b) ^ a) := by
-  rw [mem_ball_zero_iff, norm_pow]
-  exact pow_lt_pow_left₀ ((norm_lt_sqrt_iff (NeZero.pos b)).2 w.property) (norm_nonneg _)
-    (NeZero.ne a)
+/-- The disc `b |w|² < 2 ε` of the slice over `z₁ ≠ 0` is the disc of radius `√(2 ε / b)`, as a
+set invariant under the `a`-th roots of unity. -/
+private def sliceDiscHomeomorphFst [NeZero a] [NeZero b] :
+    {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε} ≃ₜ rootsOfUnityBall a √(2 * ε / b) :=
+  (Homeomorph.refl ℂ).subtype fun _ ↦
+    (mem_rootsOfUnityBall.trans (norm_lt_sqrt_iff (NeZero.pos b))).symm
 
-/-- The power map `w ↦ w ^ a` from the disc `b |w|² < 2 ε` onto the disc of radius
-`√(2 ε / b) ^ a`. -/
-private def slicePowFst [NeZero a] [NeZero b] :
-    C({w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}, Metric.ball (0 : ℂ) (√(2 * ε / b) ^ a)) :=
-  ⟨fun w ↦ ⟨(w : ℂ) ^ a, pow_mem_ball w⟩, (continuous_subtypeVal.pow a).subtype_mk _⟩
-
-private theorem coe_slicePowFst [NeZero a] [NeZero b] (w : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}) :
-    (slicePowFst (a := a) w : ℂ) = (w : ℂ) ^ a :=
+private theorem coe_sliceDiscHomeomorphFst [NeZero a] [NeZero b]
+    (w : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}) :
+    (sliceDiscHomeomorphFst (a := a) w : ℂ) = w :=
   (rfl)
-
-private theorem isQuotientMap_slicePowFst [NeZero a] [NeZero b] :
-    IsQuotientMap (slicePowFst (a := a) (b := b) (ε := ε)) := by
-  have hD : IsOpen {w : ℂ | b * ‖w‖ ^ 2 < 2 * ε} :=
-    isOpen_lt (continuous_const.mul (continuous_norm.pow 2)) continuous_const
-  refine IsOpenMap.isQuotientMap ?_ (map_continuous _) ?_
-  · exact ((Complex.isOpenQuotientMap_pow a).isOpenMap.comp hD.isOpenMap_subtypeVal).codRestrict _
-  · rintro ⟨t, ht⟩
-    rw [← image_pow_ball (Real.sqrt_nonneg _)] at ht
-    obtain ⟨w, hw, rfl⟩ := ht
-    exact ⟨⟨w, (norm_lt_sqrt_iff (NeZero.pos b)).1 (mem_ball_zero_iff.1 hw)⟩, rfl⟩
 
 variable (a b ε) in
 /-- **The cone chart over `z₁ ≠ 0`** of the orbit space of the weighted ellipsoid
@@ -236,13 +214,14 @@ def weightedConeChartFst [NeZero a] [NeZero b] (hab : a.Coprime b) :
     (Quotient.mk _ '' {z : weightedEllipsoid a b ε | (z : ℂ × ℂ).1 ≠ 0} :
       Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε))) ≃ₜ
       Metric.ball (0 : ℂ) (√(2 * ε / b) ^ a) :=
-  ((isQuotientMap_sliceChartFstCod (a := a) (b := b) (ε := ε)).homeomorph.symm.trans
-    (Homeomorph.Quotient.congrRight (r := Setoid.ker (sliceChartFstCod (a := a) (b := b) (ε := ε)))
-      (r' := Setoid.ker (slicePowFst (a := a) (b := b) (ε := ε))) fun w w' ↦ by
-      rw [Setoid.ker_def, Setoid.ker_def, ← Subtype.coe_inj, ← Subtype.coe_inj,
-        coe_sliceChartFstCod, coe_sliceChartFstCod, coe_slicePowFst, coe_slicePowFst]
-      exact weightedSliceChartFst_eq_iff_pow_eq hab)).trans
-    (isQuotientMap_slicePowFst (a := a) (b := b) (ε := ε)).homeomorph
+  (isQuotientMap_sliceChartFstCod (a := a) (b := b) (ε := ε)).homeomorph.symm.trans
+    ((Homeomorph.Quotient.congr sliceDiscHomeomorphFst fun w w' ↦ by
+      rw [Setoid.ker_def, ← Subtype.coe_inj, coe_sliceChartFstCod, coe_sliceChartFstCod,
+        weightedSliceChartFst_eq_iff_pow_eq hab, MulAction.orbitRel_apply,
+        SubMulAction.mem_orbit_subMul_iff, ← MulAction.orbitRel_apply,
+        orbitRel_rootsOfUnity_apply (NeZero.ne a), coe_sliceDiscHomeomorphFst,
+        coe_sliceDiscHomeomorphFst]).trans
+      (rootsOfUnityBallQuotientHomeomorph (Real.sqrt_nonneg _)))
 
 /-- **The slice chart followed by the cone chart is the power map.** The cone chart over `z₁ ≠ 0`
 sends the orbit of the slice point over `w` to `w ^ a`. -/
@@ -261,8 +240,8 @@ theorem coe_weightedConeChartFst_weightedSliceChartFst [NeZero a] [NeZero b] (ha
       (Subtype.ext (by rw [IsQuotientMap.homeomorph_apply, Setoid.kerLift_mk,
         coe_sliceChartFstCod]))
   rw [weightedConeChartFst, Homeomorph.trans_apply, Homeomorph.trans_apply, h,
-    Homeomorph.Quotient.congrRight_mk, IsQuotientMap.homeomorph_apply, Setoid.kerLift_mk,
-    coe_slicePowFst]
+    Homeomorph.Quotient.congr_mk, coe_rootsOfUnityBallQuotientHomeomorph_mk,
+    coe_sliceDiscHomeomorphFst]
 
 /-- **The cone chart over `z₁ ≠ 0` in coordinates.** For a point `z` of the ellipsoid with
 `z₁ ≠ 0`, the cone chart sends its orbit to `z₂ ^ a (conj z₁ / |z₁|) ^ b`. -/
@@ -328,19 +307,31 @@ def weightedConeChartSnd [NeZero a] [NeZero b] (hab : a.Coprime b) :
       rw [← swapOrbitHomeomorph_mem_image_snd_ne_zero_iff, Homeomorph.apply_symm_apply]).trans
     (weightedConeChartFst b a ε hab.symm)
 
+/-- The cone chart over `z₂ ≠ 0` is the cone chart over `z₁ ≠ 0` for the exchanged weights, applied
+after the exchange of coordinates. -/
+private theorem weightedConeChartSnd_apply [NeZero a] [NeZero b] (hab : a.Coprime b)
+    (q : (Quotient.mk _ '' {z : weightedEllipsoid a b ε | (z : ℂ × ℂ).2 ≠ 0} :
+      Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε)))) :
+    weightedConeChartSnd a b ε hab q =
+      weightedConeChartFst b a ε hab.symm ⟨(swapOrbitHomeomorph a b ε).symm q, by
+        rw [← swapOrbitHomeomorph_mem_image_snd_ne_zero_iff, Homeomorph.apply_symm_apply]
+        exact q.property⟩ :=
+  (rfl)
+
 /-- **The cone chart over `z₂ ≠ 0` in coordinates.** For a point `z` of the ellipsoid with
 `z₂ ≠ 0`, the cone chart sends its orbit to `z₁ ^ b (conj z₂ / |z₂|) ^ a`. -/
 theorem coe_weightedConeChartSnd_mk [NeZero a] [NeZero b] (hab : a.Coprime b)
     {z : weightedEllipsoid a b ε} (hz : (z : ℂ × ℂ).2 ≠ 0) :
     (weightedConeChartSnd a b ε hab ⟨Quotient.mk _ z, mem_image_of_mem _ hz⟩ : ℂ) =
       (z : ℂ × ℂ).1 ^ b * (conj (z : ℂ × ℂ).2 / ‖(z : ℂ × ℂ).2‖) ^ a := by
-  set z' : weightedEllipsoid b a ε := ⟨(z : ℂ × ℂ).swap, swap_mem_weightedEllipsoid.2 z.property⟩
+  let z' : weightedEllipsoid b a ε := ⟨(z : ℂ × ℂ).swap, swap_mem_weightedEllipsoid.2 z.property⟩
+  have hz' : (z' : ℂ × ℂ).1 ≠ 0 := by rwa [Prod.fst_swap]
   have h : (swapOrbitHomeomorph a b ε).symm (Quotient.mk _ z) = Quotient.mk _ z' := by
     rw [Homeomorph.symm_apply_eq, swapOrbitHomeomorph_mk]
-    rfl
-  have h' := coe_weightedConeChartFst_mk (ε := ε) hab.symm (z := z') hz
-  simp only [← h] at h'
-  exact h'
+    exact congrArg _ (Subtype.ext (Prod.swap_swap _).symm)
+  rw [weightedConeChartSnd_apply]
+  simp only [h]
+  rw [coe_weightedConeChartFst_mk hab.symm hz', Prod.fst_swap, Prod.snd_swap]
 
 /-- **The slice chart followed by the cone chart is the power map.** The cone chart over `z₂ ≠ 0`
 sends the orbit of the slice point over `u` to `u ^ b`. -/
@@ -359,7 +350,7 @@ theorem coe_weightedConeChartSnd_weightedSliceChartSnd [NeZero a] [NeZero b] (ha
   simp only [← weightedSliceChartSnd_apply] at h
   rw [h]
   have := coneCoord_weightedSliceFst (a := b) (b := a) (NeZero.pos b) u.property
-  rwa [weightedSliceSnd_eq_swap]
+  simpa only [weightedSliceSnd_eq_swap, Prod.fst_swap, Prod.snd_swap] using this
 
 /-- **The inverse of the cone chart over `z₂ ≠ 0`** sends `t` to the orbit of the slice point over
 any `b`-th root `u` of `t`. -/
@@ -379,14 +370,19 @@ theorem weightedConeChartSnd_symm_apply [NeZero a] [NeZero b] (hab : a.Coprime b
 
 /-! ### The overlap of the cone charts -/
 
+/-- For `z₁ ≠ 0`, the norm of `z₂ ^ a (conj z₁ / |z₁|) ^ b` is `|z₂| ^ a`. -/
+private theorem norm_coneCoord {z₁ z₂ : ℂ} (hz₁ : z₁ ≠ 0) :
+    ‖z₂ ^ a * (conj z₁ / ‖z₁‖) ^ b‖ = ‖z₂‖ ^ a := by
+  rw [norm_mul, norm_pow, norm_pow, norm_div, RCLike.norm_conj, Complex.norm_real, norm_norm,
+    div_self (norm_ne_zero_iff.2 hz₁), one_pow, mul_one]
+
 /-- On the cone chart over `z₁ ≠ 0`, the norm of the coordinate of the orbit of `z` is
 `|z₂| ^ a`. -/
 theorem norm_weightedConeChartFst [NeZero a] [NeZero b] (hab : a.Coprime b)
     {z : weightedEllipsoid a b ε} (hz : (z : ℂ × ℂ).1 ≠ 0) :
     ‖(weightedConeChartFst a b ε hab ⟨Quotient.mk _ z, mem_image_of_mem _ hz⟩ : ℂ)‖ =
       ‖(z : ℂ × ℂ).2‖ ^ a := by
-  rw [coe_weightedConeChartFst_mk hab hz, norm_mul, norm_pow, norm_pow, norm_div, RCLike.norm_conj,
-    Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.2 hz), one_pow, mul_one]
+  rw [coe_weightedConeChartFst_mk hab hz, norm_coneCoord hz]
 
 /-- On the cone chart over `z₂ ≠ 0`, the norm of the coordinate of the orbit of `z` is
 `|z₁| ^ b`. -/
@@ -394,8 +390,7 @@ theorem norm_weightedConeChartSnd [NeZero a] [NeZero b] (hab : a.Coprime b)
     {z : weightedEllipsoid a b ε} (hz : (z : ℂ × ℂ).2 ≠ 0) :
     ‖(weightedConeChartSnd a b ε hab ⟨Quotient.mk _ z, mem_image_of_mem _ hz⟩ : ℂ)‖ =
       ‖(z : ℂ × ℂ).1‖ ^ b := by
-  rw [coe_weightedConeChartSnd_mk hab hz, norm_mul, norm_pow, norm_pow, norm_div, RCLike.norm_conj,
-    Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.2 hz), one_pow, mul_one]
+  rw [coe_weightedConeChartSnd_mk hab hz, norm_coneCoord hz]
 
 /-- **The two cone coordinates have conjugate phases.** On the overlap of the cone charts, where
 both coordinates of `z` are nonzero, the product of the two cone coordinates of the orbit of `z` is
@@ -406,10 +401,6 @@ theorem weightedConeChartFst_mul_weightedConeChartSnd [NeZero a] [NeZero b] (hab
         (weightedConeChartSnd a b ε hab ⟨Quotient.mk _ z, mem_image_of_mem _ hz₂⟩ : ℂ) =
       ((‖(z : ℂ × ℂ).2‖ ^ a * ‖(z : ℂ × ℂ).1‖ ^ b : ℝ) : ℂ) := by
   rw [coe_weightedConeChartFst_mk hab hz₁, coe_weightedConeChartSnd_mk hab hz₂]
-  have h₁ : (z : ℂ × ℂ).1 * conj (z : ℂ × ℂ).1 = (‖(z : ℂ × ℂ).1‖ : ℂ) ^ 2 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
-  have h₂ : (z : ℂ × ℂ).2 * conj (z : ℂ × ℂ).2 = (‖(z : ℂ × ℂ).2‖ : ℂ) ^ 2 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
   have hn₁ : (‖(z : ℂ × ℂ).1‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz₁)
   have hn₂ : (‖(z : ℂ × ℂ).2‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz₂)
   calc (z : ℂ × ℂ).2 ^ a * (conj (z : ℂ × ℂ).1 / ‖(z : ℂ × ℂ).1‖) ^ b *
@@ -417,8 +408,8 @@ theorem weightedConeChartFst_mul_weightedConeChartSnd [NeZero a] [NeZero b] (hab
       = ((z : ℂ × ℂ).2 * conj (z : ℂ × ℂ).2 / ‖(z : ℂ × ℂ).2‖) ^ a *
           ((z : ℂ × ℂ).1 * conj (z : ℂ × ℂ).1 / ‖(z : ℂ × ℂ).1‖) ^ b := by ring
     _ = _ := by
-      rw [h₁, h₂, sq, sq, mul_div_assoc, mul_div_assoc, div_self hn₁, div_self hn₂, mul_one,
-        mul_one]
+      rw [Complex.mul_conj', Complex.mul_conj', sq, sq, mul_div_assoc, mul_div_assoc,
+        div_self hn₁, div_self hn₂, mul_one, mul_one]
       push_cast
       ring
 
