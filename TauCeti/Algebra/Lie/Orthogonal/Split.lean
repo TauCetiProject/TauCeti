@@ -503,6 +503,13 @@ theorem splitCompactMatrix_smul {f : s ↪ q} (c : ℝ) (M : Matrix s s ℝ) :
     (fun a b h ↦ by simp [splitCompactMatrix_apply_of_forall_ne _ a b h]) fun _ _ ↦ by simp
 
 omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- `splitCompactMatrix` commutes with negation. -/
+theorem splitCompactMatrix_neg {f : s ↪ q} (M : Matrix s s ℝ) :
+    splitCompactMatrix p f (-M) = -splitCompactMatrix p f M :=
+  ext_of_forall_ne (splitCompactMatrix_apply_of_forall_ne _)
+    (fun a b h ↦ by simp [splitCompactMatrix_apply_of_forall_ne _ a b h]) fun _ _ ↦ by simp
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
 /-- `splitCompactMatrix` commutes with subtraction. -/
 theorem splitCompactMatrix_sub {f : s ↪ q} (M N : Matrix s s ℝ) :
     splitCompactMatrix p f (M - N) = splitCompactMatrix p f M - splitCompactMatrix p f N :=
@@ -536,8 +543,8 @@ theorem splitCompactMatrix_mul {f : s ↪ q} (M N : Matrix s s ℝ) :
 theorem splitCompactMatrix_mem_so' {f : s ↪ q} {M : Matrix s s ℝ}
     (hM : M ∈ so s ℝ) : splitCompactMatrix p f M ∈ so' p q ℝ := by
   rw [mem_so] at hM
-  rw [mem_so', splitCompactMatrix_transpose, hM, ← neg_one_smul ℝ M,
-    splitCompactMatrix_smul, neg_one_smul, splitCompactMatrix, indefiniteDiagonal_eq_fromBlocks]
+  rw [mem_so', splitCompactMatrix_transpose, hM, splitCompactMatrix_neg, splitCompactMatrix,
+    indefiniteDiagonal_eq_fromBlocks]
   simp [fromBlocks_multiply]
 
 variable (p) in
@@ -550,9 +557,7 @@ noncomputable def splitCompactHom (f : s ↪ q) : so s ℝ →ₗ⁅ℝ⁆ so' p
   map_smul' c M := Subtype.ext <| by
     simp only [RingHom.id_apply, SetLike.val_smul, splitCompactMatrix_smul]
   map_lie' {M N} := Subtype.ext <| by
-    change splitCompactMatrix p f ⁅(M : Matrix s s ℝ), N⁆ =
-      ⁅splitCompactMatrix p f M, splitCompactMatrix p f N⁆
-    rw [Ring.lie_def, Ring.lie_def, splitCompactMatrix_sub, splitCompactMatrix_mul,
+    simp only [LieSubalgebra.coe_bracket, Ring.lie_def, splitCompactMatrix_sub,
       splitCompactMatrix_mul]
 
 /-- `splitCompactHom` puts `M` on the indices `f i` of `q`. -/
@@ -633,8 +638,7 @@ theorem range_splitCompactHom {f : s ↪ q} (hef : IsCompl (Set.range e) (Set.ra
       simp [sum_lie, lie_splitCartanElement_splitCompactHom hef.disjoint]
     · have hM := M.property
       rw [mem_so] at hM
-      rw [coe_splitCompactHom, splitCompactMatrix_transpose, hM,
-        ← neg_one_smul ℝ (M : Matrix s s ℝ), splitCompactMatrix_smul, neg_one_smul]
+      rw [coe_splitCompactHom, splitCompactMatrix_transpose, hM, splitCompactMatrix_neg]
   · rintro ⟨hX, hXt⟩
     have hrow := apply_eq_zero_of_lie_splitCartanElement_eq_zero_of_transpose
       hef.compl_eq.le (fun i ↦ hX ⟨_, splitCartanElement_mem_splitCartanSubmodule e i⟩) hXt
