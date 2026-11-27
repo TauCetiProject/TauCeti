@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
@@ -62,15 +63,11 @@ private theorem tensorialAt_immersionSecondFundamentalForm_left (Y : Π y : M, T
 omit [FiniteDimensional ℝ E] in
 private theorem tensorialAt_immersionSecondFundamentalForm_right
     (hf : ContMDiffAt I J 2 f x) (X : Π y : M, TangentSpace I y) :
-    TensorialAt I E (fun Y ↦ immersionSecondFundamentalForm cov f X Y x) x := by
-  have coord {W : Π y : M, TangentSpace I y} (hW : MDiffAt (T% W) x) :
-      MDifferentiableAt I 𝓘(ℝ, F)
-        (sectionCoord ℝ (F := F) f (fun y ↦ mfderiv I J f y (W y)) (f x)) x := by
-    have h := hf.contMDiffAt_tangentMap (X := (W x : TangentBundle I M)) (m := 1) (by norm_num)
-    exact mdifferentiableAt_sectionCoord f _ ((h.mdifferentiableAt one_ne_zero).comp
-      x hW) (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
-  exact ⟨fun {g Y} hg hY ↦ immersionSecondFundamentalForm_smul_right X Y g hg (coord hY),
-    fun {Y Z} hY hZ ↦ immersionSecondFundamentalForm_add_right X Y Z (coord hY) (coord hZ)⟩
+    TensorialAt I E (fun Y ↦ immersionSecondFundamentalForm cov f X Y x) x where
+  smul := fun {g Y} hg hY ↦ immersionSecondFundamentalForm_smul_right X Y g hg
+    (mdifferentiableAt_sectionCoord_mfderiv hf hY)
+  add := fun {Y Z} hY hZ ↦ immersionSecondFundamentalForm_add_right X Y Z
+    (mdifferentiableAt_sectionCoord_mfderiv hf hY) (mdifferentiableAt_sectionCoord_mfderiv hf hZ)
 
 variable (cov f x) in
 open Classical in
