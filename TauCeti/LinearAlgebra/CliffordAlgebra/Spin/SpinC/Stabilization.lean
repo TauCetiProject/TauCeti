@@ -60,13 +60,12 @@ order of the pair because it sends a bivector `ι u ι w` to `-ι u ι w = ι w 
 
 ## Main results
 
-* `OrthonormalBasis.realSpinGroupEquiv_spinCircle`,
-  `OrthonormalBasis.realSpinCGroupHom_spinCCircle`: the frame comparison of Spin and `Spinᶜ`
-  groups carries the plane lifts of an ordered pair to those of the reversed pair.
 * `TauCeti.toSpecialOrthogonal_realCliffordSpinCFirstInclusion_cons`,
   `TauCeti.det_realCliffordSpinCFirstInclusion`,
   `TauCeti.realCliffordSpinCFirstInclusion_injective`: the stabilization fixes the new first
   coordinate, preserves the determinant character and is injective.
+* `TauCeti.realCliffordSpinCFirstInclusion_spinCCircle`: the stabilization sends the plane lift of
+  `(eᵢ, eⱼ)` to that of `(eᵢ₊₁, eⱼ₊₁)`.
 * `TauCeti.centralizerToUnitaryGroup_stabilizedAxisRotation`: the unitary matrix of `1 ⊕ g` is
   `diag (1, z)`.
 * `TauCeti.realCliffordSpinCFirstInclusion_axisSpinCLift`: the stabilized axis lift is the unitary
@@ -84,51 +83,6 @@ public section
 noncomputable section
 
 open CliffordAlgebra QuadraticMap
-
-/-! ### The plane lifts under the frame comparison -/
-
-namespace OrthonormalBasis
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {Q : QuadraticForm ℝ V}
-  {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ V) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-  {u w : Fin (n + 0) → ℝ} (huw : (TauCeti.realCliffordForm n 0).IsOrtho u w)
-  (h : TauCeti.realCliffordForm n 0 u * TauCeti.realCliffordForm n 0 w = 1)
-  (huw' : Q.IsOrtho (b.negRealCliffordFormIsometryEquiv hQ w)
-    (b.negRealCliffordFormIsometryEquiv hQ u))
-  (h' : Q (b.negRealCliffordFormIsometryEquiv hQ w) *
-    Q (b.negRealCliffordFormIsometryEquiv hQ u) = 1)
-
-/-- **The frame comparison of Spin groups reverses the plane of a circle subgroup.** The Spin
-comparison along `b` carries the circle subgroup `Re y + Im y ι u ι w` of the positive-definite
-coordinate form to the circle subgroup of the reversed pair `(w, u)`, read in `V` through `b`: it
-sends the bivector `ι u ι w` to `-ι u ι w`, which is `ι w ι u` since `u` and `w` are orthogonal. -/
-theorem realSpinGroupEquiv_spinCircle (y : Circle) :
-    b.realSpinGroupEquiv hQ (spinCircle _ u w huw h y) =
-      spinCircle Q _ _ huw' h' y := by
-  set f := b.negRealCliffordFormIsometryEquiv hQ
-  have hy : spinGroupToEven _ (spinCircle _ u w huw h y) =
-      algebraMap ℝ _ (y : ℂ).re + (y : ℂ).im • (even.ι (TauCeti.realCliffordForm n 0)).bilin u w :=
-    Subtype.ext (by simp [coe_spinGroupToEven_apply, coe_even_ι_bilin])
-  apply Subtype.ext
-  rw [← coe_spinGroupToEven_apply, spinGroupToEven_realSpinGroupEquiv, hy, map_add, map_smul,
-    AlgEquiv.commutes, realEvenCliffordEquiv_ι, coe_spinCircle, ι_mul_ι_comm_of_isOrtho huw']
-  simp [coe_even_ι_bilin, f]
-
-/-- **The frame comparison of `Spinᶜ` groups reverses the plane of a plane lift.** The `Spinᶜ`
-comparison along `b` carries the lift `CliffordAlgebra.spinCCircle` of the rotations of the plane
-of `(u, w)`, for the positive-definite coordinate form, to the lift for the reversed pair `(w, u)`,
-read in `V` through `b`. The two lifts rotate the same oriented plane: for the positive-definite
-form the lift of `(u, w)` turns the plane by `z⁻¹` from `u` towards `w`, and for `Q v = -‖v‖²`
-the lift of `(w, u)` turns it by `z` from `w` towards `u`. -/
-theorem realSpinCGroupHom_spinCCircle
-    (hpos : TauCeti.realCliffordForm n 0 ≠ 0) (hQ₀ : Q ≠ 0) (z : Circle) :
-    b.realSpinCGroupHom hQ hpos hQ₀ (spinCCircle _ hpos u w huw h z) =
-      spinCCircle Q hQ₀ _ _ huw' h' z := by
-  obtain ⟨y, rfl⟩ := z.exists_pow_nat_eq two_ne_zero
-  rw [spinCCircle_sq, spinCCircle_sq, realSpinCGroupHom_mk,
-    b.realSpinGroupEquiv_spinCircle hQ huw h huw' h']
-
-end OrthonormalBasis
 
 namespace TauCeti
 
@@ -163,6 +117,14 @@ theorem realCliffordSpinCFirstInclusion_mk
   rw [realCliffordSpinCFirstInclusion_eq_spinCGroupMap, Isometry.spinCGroupMap_mk,
     realCliffordSpinFirstInclusion_eq_spinGroupMap]
 
+/-- The stabilization sends `[s, 1]` to `[s, 1]`, with `s` stabilized by
+`TauCeti.realCliffordSpinFirstInclusion`. -/
+@[simp]
+theorem realCliffordSpinCFirstInclusion_ofSpin (s : CliffordAlgebra.realCliffordSpinGroupZero n) :
+    realCliffordSpinCFirstInclusion n (spinCGroup.ofSpin _ _ s) =
+      spinCGroup.ofSpin _ _ (realCliffordSpinFirstInclusion n s) := by
+  simp [spinCGroup.ofSpin_apply]
+
 /-- The stabilization sends the central element `[1, z]` to `[1, z]`. -/
 @[simp]
 theorem realCliffordSpinCFirstInclusion_ofCircle (z : Circle) :
@@ -195,6 +157,30 @@ theorem realCliffordSpinCFirstInclusion_injective :
   refine (realCliffordSpinFirstInclusionIsometry n).spinCGroupMap_injective _ _ ?_
   rw [← realCliffordSpinFirstInclusion_eq_spinGroupMap]
   exact realCliffordSpinFirstInclusion_injective n
+
+/-- **The stabilization of a coordinate plane lift.** The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)`
+sends the lift `CliffordAlgebra.spinCCircle` of the rotations of the plane of `(eᵢ, eⱼ)` in `ℝⁿ` to
+the lift of the rotations of the plane of `(eᵢ₊₁, eⱼ₊₁)` in `ℝⁿ⁺¹`. -/
+theorem realCliffordSpinCFirstInclusion_spinCCircle {i j : Fin n} (hij : i ≠ j) (z : Circle) :
+    realCliffordSpinCFirstInclusion n
+        (spinCCircle (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0).ne_zero
+          (Pi.single i 1) (Pi.single j 1) (isOrtho_realCliffordForm_single hij 1 1)
+          (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
+          z) =
+      spinCCircle (realCliffordForm (n + 1) 0) (nondegenerate_realCliffordForm (n + 1) 0).ne_zero
+        (Pi.single i.succ 1) (Pi.single j.succ 1)
+        (isOrtho_realCliffordForm_single (p := n + 1) (q := 0)
+          ((Fin.succ_injective n).ne hij) 1 1)
+        (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
+        z := by
+  have hf (k : Fin n) := realCliffordSpinFirstInclusionIsometry_single n k 1
+  rw [realCliffordSpinCFirstInclusion_eq_spinCGroupMap, spinCGroupMap_spinCCircle]
+  · simp only [hf]
+  case huw' =>
+    rw [hf, hf]
+    exact isOrtho_realCliffordForm_single (p := n + 1) (q := 0) ((Fin.succ_injective n).ne hij) 1 1
+  case h' =>
+    rw [hf, hf, realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul]
 
 end FirstInclusion
 
@@ -289,27 +275,27 @@ theorem realCliffordSpinCFirstInclusion_axisSpinCLift (g : axisRotationGroup) :
       unitarySpinCLift hJ₀ (EuclideanSpace.basisFun (Fin 4) ℝ) h₀ h₂
         (stabilizedAxisRotation hJ₀ h₀ h₂ g) := by
   set e := EuclideanSpace.basisFun (Fin 4) ℝ
-  -- The stabilization sends the pair `(e₂, e₁)` of `ℝ³` to the pair `(e₃, e₂)` of `ℝ⁴`.
-  have hf (i : Fin 3) := realCliffordSpinFirstInclusionIsometry_single 3 i 1
-  have huw : (realCliffordForm 4 0).IsOrtho
-      (realCliffordSpinFirstInclusionIsometry 3 (Pi.single 2 1))
-      (realCliffordSpinFirstInclusionIsometry 3 (Pi.single 1 1)) := by
-    rw [hf, hf]
-    exact isOrtho_realCliffordForm_single (by decide) 1 1
-  have h : realCliffordForm 4 0 (realCliffordSpinFirstInclusionIsometry 3 (Pi.single 2 1)) *
-      realCliffordForm 4 0 (realCliffordSpinFirstInclusionIsometry 3 (Pi.single 1 1)) = 1 := by
-    rw [hf, hf, realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul]
-  rw [unitarySpinCLift_eq_comp hJ₀ e h₀ h₂ negNormSqForm_apply negNormSqForm_ne_zero,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.eq_symm_apply,
-    OrthonormalBasis.centralizerSpinCLift_eq_comp, MonoidHom.comp_apply,
-    centralizerToUnitaryGroup_stabilizedAxisRotation,
-    OrthonormalBasis.spinCUnitary_unitaryTorusHom_mulSingle_one, axisSpinCLift_eq_comp,
-    MonoidHom.comp_apply, realCliffordSpinCFirstInclusion_eq_spinCGroupMap,
-    spinCGroupMap_spinCCircle (huw' := huw) (h' := h), OrthonormalBasis.coe_realSpinCGroupEquiv,
-    OrthonormalBasis.realSpinCGroupHom_spinCCircle]
-  · simp [hf, e]
-  · simpa [hf, e] using e.isOrtho_apply negNormSqForm_apply (i := 2) (j := 3) (by decide)
-  · simp [hf]
+  -- The unitary side: `1 ⊕ g` is `diag (1, z)`, whose lift is the plane lift of `(e₂, e₃)` for the
+  -- form `v ↦ -‖v‖²`, read in the coordinate group through the frame comparison.
+  have hunit : unitarySpinCLift hJ₀ e h₀ h₂ (stabilizedAxisRotation hJ₀ h₀ h₂ g) =
+      (e.realSpinCGroupEquiv negNormSqForm_apply (nondegenerate_realCliffordForm 4 0).ne_zero
+        negNormSqForm_ne_zero).symm
+        (spinCCircle negNormSqForm negNormSqForm_ne_zero (e 2) (e 3)
+          (e.isOrtho_apply negNormSqForm_apply (by decide))
+          (e.map_apply_mul_map_apply negNormSqForm_apply 2 3) (axisRotationAngle g)) := by
+    rw [unitarySpinCLift_eq_comp hJ₀ e h₀ h₂ negNormSqForm_apply negNormSqForm_ne_zero,
+      MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      OrthonormalBasis.centralizerSpinCLift_eq_comp, MonoidHom.comp_apply,
+      centralizerToUnitaryGroup_stabilizedAxisRotation,
+      OrthonormalBasis.spinCUnitary_unitaryTorusHom_mulSingle_one]
+  -- The stabilized side: the plane lift of `(e₂, e₁)` in `ℝ³` stabilizes to that of `(e₃, e₂)` in
+  -- `ℝ⁴`, which the frame comparison carries to the plane lift of the reversed pair `(e₂, e₃)`.
+  rw [hunit, MulEquiv.eq_symm_apply, axisSpinCLift_eq_comp, MonoidHom.comp_apply,
+    realCliffordSpinCFirstInclusion_spinCCircle 3 (by decide),
+    OrthonormalBasis.coe_realSpinCGroupEquiv, OrthonormalBasis.realSpinCGroupHom_spinCCircle]
+  · simp [e]
+  case huw' => simpa [e] using e.isOrtho_apply negNormSqForm_apply (i := 2) (j := 3) (by decide)
+  case h' => simp
 
 /-- **The stabilized `Spinᶜ` lift of a plane field is the canonical `Spinᶜ` lift of `U(2)`**, as
 homomorphisms from the rotations of `ℝ³` about the first axis to `Spinᶜ(4)`. -/
