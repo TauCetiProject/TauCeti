@@ -39,6 +39,11 @@ divisors of `ℤ_p`, once its three hypotheses are checked for `ι`:
 * `TauCeti.ContinuousCohomology.rationalizationEquiv`: the resulting `ℤ_p`-linear isomorphism
   `ℚ_p ⊗[ℤ_p] Hⁿ(G, T) ≃ Hⁿ(G, V)`, with `rationalizationEquiv_one_tmul` identifying it with the
   map induced by `ι` on `1 ⊗ x`.
+* `TauCeti.ContinuousCohomology.isLocalizedModule_powers_coeffMap_of_bijective`: the map is also a
+  localization at the powers of `p`, so `Hⁿ(G, V)` is the colimit of `Hⁿ(G, T)` under
+  multiplication by `p`; elementwise, `exists_pow_smul_eq_coeffMap` and `coeffMap_eq_zero_iff`.
+* `TauCeti.ContinuousCohomology.ker_coeffMap_eq_torsion`: the kernel of `Hⁿ(G, T) → Hⁿ(G, V)` is
+  the torsion submodule of `Hⁿ(G, T)`.
 
 ## References
 
@@ -49,6 +54,39 @@ public section
 
 open CategoryTheory TopRep
 open scoped TensorProduct
+
+namespace TauCeti
+
+/-- **Localizing at the nonzero divisors of `ℤ_p` is localizing at the powers of `p`.** Every
+nonzero `s ∈ ℤ_p` is a unit times a power of `p`, so a localization of a `ℤ_p`-module at the nonzero
+divisors is one at the powers of `p`: the colimit of `M →p M →p ⋯`. -/
+theorem isLocalizedModule_powers_of_nonZeroDivisors_padicInt {p : ℕ} [Fact p.Prime]
+    {M M' : Type*} [AddCommGroup M] [Module ℤ_[p] M] [AddCommGroup M'] [Module ℤ_[p] M']
+    (f : M →ₗ[ℤ_[p]] M') [IsLocalizedModule (nonZeroDivisors ℤ_[p]) f] :
+    IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) f := by
+  have hdec (s : nonZeroDivisors ℤ_[p]) :
+      ∃ (u : ℤ_[p]ˣ) (k : ℕ), (s : ℤ_[p]) = u * (p : ℤ_[p]) ^ k :=
+    ⟨_, _, PadicInt.unitCoeff_spec (nonZeroDivisors.coe_ne_zero s)⟩
+  have hp (k : ℕ) : (p : ℤ_[p]) ^ k ∈ nonZeroDivisors ℤ_[p] :=
+    mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k (by exact_mod_cast (Fact.out : p.Prime).ne_zero))
+  refine ⟨fun x ↦ ?_, fun y ↦ ?_, fun {x₁ x₂} h ↦ ?_⟩
+  · obtain ⟨k, hk⟩ := x.property
+    simpa [← hk] using IsLocalizedModule.map_units f ⟨_, hp k⟩
+  · obtain ⟨⟨m, s⟩, hs⟩ := IsLocalizedModule.surj (nonZeroDivisors ℤ_[p]) f y
+    obtain ⟨u, k, hsk⟩ := hdec s
+    refine ⟨(u⁻¹ • m, ⟨_, k, rfl⟩), ?_⟩
+    rw [Submonoid.smul_def, LinearMap.map_smul_of_tower, ← hs, Submonoid.smul_def, hsk, ← smul_smul,
+      Units.smul_def, Units.smul_def, smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      one_smul]
+  · obtain ⟨c, hc⟩ := IsLocalizedModule.exists_of_eq (S := nonZeroDivisors ℤ_[p]) h
+    obtain ⟨u, k, hck⟩ := hdec c
+    refine ⟨⟨_, k, rfl⟩, ?_⟩
+    rw [Submonoid.smul_def, Submonoid.smul_def, hck, ← smul_smul, ← smul_smul] at hc
+    have hc' : u • ((p : ℤ_[p]) ^ k • x₁) = u • ((p : ℤ_[p]) ^ k • x₂) := by
+      simpa [Units.smul_def] using hc
+    simpa [Submonoid.smul_def] using MulAction.injective u hc'
+
+end TauCeti
 
 namespace TauCeti.ContinuousCohomology
 
@@ -168,5 +206,47 @@ theorem rationalizationEquiv_one_tmul (n : ℕ) (x : continuousCohomology n T) :
   haveI := isLocalizedModule_coeffMap_of_bijective hι n
   IsLocalizedModule.linearEquiv_apply (nonZeroDivisors ℤ_[p])
     (TensorProduct.mk ℤ_[p] ℚ_[p] (continuousCohomology n T) 1) _ x
+
+
+/-- **Rationalisation is localization at the powers of `p`.** The map `Hⁿ(G, T) → Hⁿ(G, V)` is a
+localization at the powers of `p`, so `Hⁿ(G, V)` is the colimit of
+`Hⁿ(G, T) →p Hⁿ(G, T) →p ⋯`, not an inverse limit. -/
+theorem isLocalizedModule_powers_coeffMap_of_bijective (n : ℕ) :
+    IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) (coeffMap ι n).hom.toLinearMap :=
+  haveI := isLocalizedModule_coeffMap_of_bijective hι n
+  isLocalizedModule_powers_of_nonZeroDivisors_padicInt _
+
+/-- Every class in `Hⁿ(G, V)` becomes the image of a class in `Hⁿ(G, T)` after multiplication by a
+power of `p`. -/
+theorem exists_pow_smul_eq_coeffMap (n : ℕ) (y : continuousCohomology n V) :
+    ∃ (k : ℕ) (x : continuousCohomology n T), (p : ℤ_[p]) ^ k • y = (coeffMap ι n).hom x := by
+  have := isLocalizedModule_powers_coeffMap_of_bijective hι n
+  obtain ⟨⟨x, ⟨_, k, rfl⟩⟩, hx⟩ :=
+    IsLocalizedModule.surj (Submonoid.powers (p : ℤ_[p])) (coeffMap ι n).hom.toLinearMap y
+  exact ⟨k, x, hx⟩
+
+/-- A class in `Hⁿ(G, T)` maps to zero in `Hⁿ(G, V)` exactly when a power of `p` kills it. -/
+theorem coeffMap_eq_zero_iff (n : ℕ) (x : continuousCohomology n T) :
+    (coeffMap ι n).hom x = 0 ↔ ∃ k : ℕ, (p : ℤ_[p]) ^ k • x = 0 := by
+  have := isLocalizedModule_powers_coeffMap_of_bijective hι n
+  have := IsLocalizedModule.eq_zero_iff (Submonoid.powers (p : ℤ_[p]))
+    (f := (coeffMap ι n).hom.toLinearMap) (m := x)
+  simp only [ContinuousLinearMap.coe_coe] at this
+  rw [this]
+  constructor
+  · rintro ⟨⟨_, k, rfl⟩, hk⟩
+    exact ⟨k, hk⟩
+  · rintro ⟨k, hk⟩
+    exact ⟨⟨_, k, rfl⟩, hk⟩
+
+/-- **The kernel of rationalisation is the torsion.** The kernel of `Hⁿ(G, T) → Hⁿ(G, V)` is the
+torsion submodule of `Hⁿ(G, T)`. -/
+theorem ker_coeffMap_eq_torsion (n : ℕ) :
+    LinearMap.ker (coeffMap ι n).hom.toLinearMap =
+      Submodule.torsion ℤ_[p] (continuousCohomology n T) := by
+  have := isLocalizedModule_coeffMap_of_bijective hι n
+  ext x
+  rw [LinearMap.mem_ker, Submodule.mem_torsion_iff]
+  exact IsLocalizedModule.eq_zero_iff (nonZeroDivisors ℤ_[p]) (coeffMap ι n).hom.toLinearMap
 
 end TauCeti.ContinuousCohomology
