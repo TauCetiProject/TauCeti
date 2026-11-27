@@ -25,8 +25,9 @@ two, `B` is geometrically connected.
 
 The proof writes the coordinate algebra of `B` over any field `K` with `2 ≠ 0` as a retract of a
 domain, a localized polynomial ring. A point `g` of `B` factors as `g = diag(t) · u` with `t` in
-the diagonal torus (`t_i t_{l-1-i} = 1`, and `1` in the middle;
-`TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusEntry`) and `u` upper unitriangular. The
+the diagonal torus (`t_i t_{l-1-i} = 1`, and `1` in the middle: the entries are the characters
+`TauCeti.torusCharacter s (TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusWeight l i)` of
+units `s_k`, `k < l / 2`) and `u` upper unitriangular. The
 Cayley coordinate `TauCeti.cayleyCoord 1`, `x ↦ (1 - x)(1 + x)⁻¹`, is an involution when `2` is
 invertible, so the unipotent factor is `u = (1 - Y)(1 + Y)⁻¹` for the strictly upper triangular
 `Y = (1 - u)(1 + u)⁻¹`, which satisfies `J_l Yᵀ J_l = -Y`, that is `Yᴬ = -Y` for the
@@ -35,7 +36,7 @@ nilpotent, `u` is a
 polynomial in `Y` (`TauCeti.cayleyCoord_one_eq_mul_geom_sum`). The matrix `Y` is free in
 its entries `(i, j)` with `i < j` and `i + j < l - 1`; the others are determined by
 `Yᴬ = -Y`, which forces the antidiagonal entries to vanish when `2` is invertible.
-Polynomial coordinates for the torus entries `t_i` and these entries of `Y`, with the `t_i`
+Polynomial coordinates for the torus units `s_k` and these entries of `Y`, with the `s_k`
 inverted, give the parameter ring; the universal point of `B` evaluates the coordinates and
 recovers itself, so the coordinate algebra embeds in the parameter ring, whose spectrum is
 irreducible.
@@ -51,8 +52,8 @@ the Cayley coordinate of `TauCeti.Algebra.Ring.CayleyChart` in place of the symm
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §21, for the decomposition of a trigonalizable group as
-  a torus times its unipotent part.
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 16.33, for the decomposition of a trigonalizable
+  group as its unipotent part and a torus.
 -/
 
 public section
@@ -110,6 +111,32 @@ private theorem eq_nilMatrix [Invertible (2 : A)] {Y : Matrix (Fin l) (Fin l) A}
     · exact hY h4
     · rw [h4, hd]
 
+/-- Mirror-image diagonal entries of a diagonal-torus point are inverse to each other. -/
+private theorem torusCharacter_mul_rev (s : ULift.{0} (Fin (l / 2)) → Aˣ) (i : Fin l) :
+    (torusCharacter s (diagonalTorusWeight l i) : A) *
+        torusCharacter s (diagonalTorusWeight l (Fin.rev i)) = 1 := by
+  rw [diagonalTorusWeight_rev, torusCharacter_neg, Units.mul_inv]
+
+/-- The diagonal entries of a diagonal-torus point multiply to `1`. -/
+private theorem prod_torusCharacter (s : ULift.{0} (Fin (l / 2)) → Aˣ) :
+    ∏ i, (torusCharacter s (diagonalTorusWeight l i) : A) = 1 := by
+  rw [← Units.coe_prod, ← torusCharacter_sum, sum_diagonalTorusWeight_eq_zero, torusCharacter_zero,
+    Units.val_one]
+
+/-- The diagonal entries of the inverse point invert the entries. -/
+private theorem torusCharacter_inv_mul (s : ULift.{0} (Fin (l / 2)) → Aˣ) (i : Fin l) :
+    (torusCharacter s⁻¹ (diagonalTorusWeight l i) : A) *
+        torusCharacter s (diagonalTorusWeight l i) = 1 := by
+  rw [← Units.val_mul, ← torusCharacter_mul, inv_mul_cancel, torusCharacter_one, Units.val_one]
+
+/-- The diagonal matrix of a diagonal-torus point preserves `J_l`. -/
+private theorem diagonal_torusCharacter_mul_formMatrix_mul_transpose
+    (s : ULift.{0} (Fin (l / 2)) → Aˣ) :
+    diagonal (fun i ↦ (torusCharacter s (diagonalTorusWeight l i) : A)) * formMatrix A l *
+        (diagonal fun i ↦ (torusCharacter s (diagonalTorusWeight l i) : A))ᵀ =
+      formMatrix A l :=
+  (diagonal_mul_formMatrix_mul_transpose_diagonal_eq_iff _).mpr (torusCharacter_mul_rev s)
+
 section Decomposition
 
 variable {g : Matrix (Fin l) (Fin l) A} (hg : g.IsUpperTriangular)
@@ -132,57 +159,72 @@ private theorem val_inv_diagUnits (i : Fin l) :
     ((diagUnits hg hform i)⁻¹ : Aˣ) = g (Fin.rev i) (Fin.rev i) :=
   Units.inv_eq_of_mul_eq_one_right (by rw [val_diagUnits, mul_apply_rev_eq_one hg hform])
 
-private theorem apply_self_eq_diagonalTorusEntry (hdet : g.det = 1) (i : Fin l) :
-    g i i = diagonalTorusEntry (diagUnits hg hform) i := by
+/-- The diagonal-torus point of `g`: the units `g k k` for `k < l / 2`. -/
+private def torusPoint (k : ULift.{0} (Fin (l / 2))) : Aˣ :=
+  diagUnits hg hform (Fin.castLE (Nat.div_le_self l 2) k.down)
+
+private theorem apply_self_eq_torusCharacter (hdet : g.det = 1) (i : Fin l) :
+    g i i = torusCharacter (torusPoint hg hform) (diagonalTorusWeight l i) := by
   have hoff (j : Fin l) (hj : (j : ℕ) ≠ Fin.rev j) :
-      g j j = diagonalTorusEntry (diagUnits hg hform) j := by
+      g j j = torusCharacter (torusPoint hg hform) (diagonalTorusWeight l j) := by
     rcases lt_or_gt_of_ne hj with h | h
-    · rw [diagonalTorusEntry_of_lt _ h, val_diagUnits]
-    · rw [diagonalTorusEntry_of_rev_lt _ h, val_inv_diagUnits, Fin.rev_rev]
+    · obtain ⟨k, rfl⟩ : ∃ k : Fin (l / 2), Fin.castLE (Nat.div_le_self l 2) k = j :=
+        ⟨⟨j, by rw [Fin.val_rev] at h; omega⟩, rfl⟩
+      rw [torusCharacter_diagonalTorusWeight_castLE, torusPoint, val_diagUnits]
+    · obtain ⟨k, hk⟩ : ∃ k : Fin (l / 2), Fin.castLE (Nat.div_le_self l 2) k = Fin.rev j :=
+        ⟨⟨Fin.rev j, by rw [Fin.val_rev] at h ⊢; omega⟩, rfl⟩
+      rw [← Fin.rev_rev j, ← hk, torusCharacter_diagonalTorusWeight_rev_castLE, torusPoint,
+        val_inv_diagUnits]
   by_cases hi : (i : ℕ) = Fin.rev i
   · -- The middle entry: the determinant is the product of the diagonal entries, and the others
     -- multiply to `1` in mirror-image pairs.
     have hrest : ∏ j ∈ Finset.univ.erase i, g j j =
-        ∏ j ∈ Finset.univ.erase i, diagonalTorusEntry (diagUnits hg hform) j :=
+        ∏ j ∈ Finset.univ.erase i,
+          (torusCharacter (torusPoint hg hform) (diagonalTorusWeight l j) : A) :=
       Finset.prod_congr rfl fun j hj ↦ hoff j fun hj' ↦ Finset.ne_of_mem_erase hj
         (Fin.ext (by simp only [Fin.val_rev] at hi hj' ⊢; omega))
+    have hmid : (torusCharacter (torusPoint hg hform) (diagonalTorusWeight l i) : A) = 1 := by
+      rw [diagonalTorusWeight_eq_zero_of_rev_eq (Fin.ext hi.symm), torusCharacter_zero,
+        Units.val_one]
     have h1 := Finset.mul_prod_erase Finset.univ (fun j ↦ g j j) (Finset.mem_univ i)
-    have h2 := Finset.mul_prod_erase Finset.univ (diagonalTorusEntry (diagUnits hg hform))
+    have h2 := Finset.mul_prod_erase Finset.univ
+      (fun j ↦ (torusCharacter (torusPoint hg hform) (diagonalTorusWeight l j) : A))
       (Finset.mem_univ i)
-    rw [diagonalTorusEntry_of_val_eq_rev _ hi, one_mul, prod_diagonalTorusEntry] at h2
+    rw [hmid, one_mul, prod_torusCharacter] at h2
     rw [← det_of_isUpperTriangular hg, hdet, hrest, h2, mul_one] at h1
-    rw [diagonalTorusEntry_of_val_eq_rev _ hi, h1]
+    rw [hmid, h1]
   · exact hoff i hi
 
 /-- The unipotent part `diag(t)⁻¹ g` of an upper triangular point `g` of `SO_l^J`. -/
 private def unipotentPart : Matrix (Fin l) (Fin l) A :=
-  diagonal (diagonalTorusEntry fun i ↦ (diagUnits hg hform i)⁻¹) * g
+  diagonal (fun i ↦ (torusCharacter (torusPoint hg hform)⁻¹ (diagonalTorusWeight l i) : A)) * g
 
-private theorem diagonal_diagonalTorusEntry_mul_unipotentPart :
-    diagonal (diagonalTorusEntry (diagUnits hg hform)) * unipotentPart hg hform = g := by
+private theorem diagonal_torusCharacter_mul_unipotentPart :
+    diagonal (fun i ↦ (torusCharacter (torusPoint hg hform) (diagonalTorusWeight l i) : A)) *
+      unipotentPart hg hform = g := by
   rw [unipotentPart, ← Matrix.mul_assoc, diagonal_mul_diagonal]
   convert Matrix.one_mul g
   rw [← diagonal_one]
   congr 1
   ext i
-  rw [mul_comm, diagonalTorusEntry_inv_mul]
+  rw [mul_comm, torusCharacter_inv_mul]
 
 private theorem isUpperUnitriangular_unipotentPart (hdet : g.det = 1) :
     (unipotentPart hg hform).IsUpperUnitriangular := by
   refine (isUpperUnitriangular_iff _).mpr ⟨(blockTriangular_diagonal _).mul hg, fun i ↦ ?_⟩
-  rw [unipotentPart, diagonal_mul, apply_self_eq_diagonalTorusEntry hg hform hdet,
-    diagonalTorusEntry_inv_mul]
+  rw [unipotentPart, diagonal_mul, apply_self_eq_torusCharacter hg hform hdet,
+    torusCharacter_inv_mul]
 
 private theorem unipotentPart_mul_antitranspose :
     unipotentPart hg hform * (unipotentPart hg hform).antitranspose = 1 :=
   (mul_formMatrix_mul_transpose_eq_iff _).mp <| mul_mul_formMatrix_mul_transpose_mul
-    (diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose _) hform
+    (diagonal_torusCharacter_mul_formMatrix_mul_transpose _) hform
 
 /-- **An upper triangular point of `SO_l^J` is `diag(t) · cayleyCoord 1 Y`** for the diagonal
 units `t` and the strictly upper triangular `Y = cayleyCoord 1 (diag(t)⁻¹ g)`, when `2` is
 invertible. -/
 private theorem diagonal_mul_cayleyCoord_one_nilMatrix [Invertible (2 : A)] (hdet : g.det = 1) :
-    diagonal (diagonalTorusEntry (diagUnits hg hform)) *
+    diagonal (fun i ↦ (torusCharacter (torusPoint hg hform) (diagonalTorusWeight l i) : A)) *
         cayleyCoord 1 (nilMatrix fun p ↦ cayleyCoord 1 (unipotentPart hg hform) p.1 p.2) = g := by
   have hu := isUpperUnitriangular_unipotentPart hg hform hdet
   have h2 : IsUnit (2 : A) := isUnit_of_invertible 2
@@ -190,7 +232,7 @@ private theorem diagonal_mul_cayleyCoord_one_nilMatrix [Invertible (2 : A)] (hde
   rw [← eq_nilMatrix (hu.isUpperTriangular_cayleyCoord_one h2) (hu.cayleyCoord_one_apply_diag h2)
       (antitranspose_cayleyCoord_one hU (unipotentPart_mul_antitranspose hg hform)),
     cayleyCoord_one_cayleyCoord_one h2.ofNat_of_algebra hU,
-    diagonal_diagonalTorusEntry_mul_unipotentPart]
+    diagonal_torusCharacter_mul_unipotentPart]
 
 end Decomposition
 
@@ -217,34 +259,33 @@ section ParameterPoint
 
 variable {l : ℕ} {A : Type*} [CommRing A]
 
-private theorem pow_nilMatrix (x : Fin l × Fin l → A) : nilMatrix x ^ l = 0 := by
-  simpa using pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero
-    (isUpperTriangular_nilMatrix x) (nilMatrix_apply_self x)
-
 private theorem isUpperUnitriangular_cayleyCoord_one_nilMatrix (x : Fin l × Fin l → A) :
     (cayleyCoord 1 (nilMatrix x)).IsUpperUnitriangular :=
   isUpperUnitriangular_cayleyCoord_one_of_isUpperTriangular_of_diag_eq_zero
     (isUpperTriangular_nilMatrix x) (nilMatrix_apply_self x)
 
-/-- The matrix `diag(t) · cayleyCoord 1 Y` built from torus parameters `t` and nilpotent
-parameters `x`. -/
-private noncomputable def paramMatrix (t : Fin l → Aˣ) (x : Fin l × Fin l → A) :
-    Matrix (Fin l) (Fin l) A :=
-  diagonal (diagonalTorusEntry t) * cayleyCoord 1 (nilMatrix x)
+/-- The matrix `diag(t) · cayleyCoord 1 Y` built from torus parameters `s`, with `t` the diagonal
+entries of the diagonal-torus point `s`, and nilpotent parameters `x`. -/
+private noncomputable def paramMatrix (s : ULift.{0} (Fin (l / 2)) → Aˣ)
+    (x : Fin l × Fin l → A) : Matrix (Fin l) (Fin l) A :=
+  diagonal (fun i ↦ (torusCharacter s (diagonalTorusWeight l i) : A)) *
+    cayleyCoord 1 (nilMatrix x)
 
-private theorem det_paramMatrix (t : Fin l → Aˣ) (x : Fin l × Fin l → A) :
-    (paramMatrix t x).det = 1 := by
-  rw [paramMatrix, det_mul, det_diagonal_diagonalTorusEntry,
+private theorem det_paramMatrix (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l × Fin l → A) :
+    (paramMatrix s x).det = 1 := by
+  rw [paramMatrix, det_mul, det_diagonal, prod_torusCharacter,
     (isUpperUnitriangular_cayleyCoord_one_nilMatrix x).det_eq_one, one_mul]
 
-private theorem paramMatrix_mem (t : Fin l → Aˣ) (x : Fin l × Fin l → A) :
-    paramMatrix t x * formMatrix A l * (paramMatrix t x)ᵀ = formMatrix A l ∧
-      (paramMatrix t x).IsUpperTriangular := by
+private theorem paramMatrix_mem (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l × Fin l → A) :
+    paramMatrix s x * formMatrix A l * (paramMatrix s x)ᵀ = formMatrix A l ∧
+      (paramMatrix s x).IsUpperTriangular := by
   have hC := (mul_formMatrix_mul_transpose_eq_iff _).mpr
-    (cayleyCoord_one_mul_antitranspose_cayleyCoord_one ⟨l, pow_nilMatrix x⟩
+    (cayleyCoord_one_mul_antitranspose_cayleyCoord_one
+      (isNilpotent_of_isUpperTriangular_of_diag_eq_zero (isUpperTriangular_nilMatrix x)
+        (nilMatrix_apply_self x))
       (antitranspose_nilMatrix x))
   exact ⟨mul_mul_formMatrix_mul_transpose_mul
-    (diagonal_diagonalTorusEntry_mul_formMatrix_mul_transpose t) hC,
+    (diagonal_torusCharacter_mul_formMatrix_mul_transpose s) hC,
     (blockTriangular_diagonal _).mul
       (isUpperUnitriangular_cayleyCoord_one_nilMatrix x).isUpperTriangular⟩
 
@@ -258,19 +299,20 @@ universe u
 
 variable (K : Type u) [CommRing K] (l : ℕ)
 
-/-- Polynomial parameters: torus coordinates `t i` and nilpotent coordinates `x (i, j)`. -/
-private abbrev Parameters := MvPolynomial (Fin l ⊕ Fin l × Fin l) K
+/-- Polynomial parameters: torus coordinates `s k` and nilpotent coordinates `x (i, j)`. -/
+private abbrev Parameters := MvPolynomial (ULift.{0} (Fin (l / 2)) ⊕ Fin l × Fin l) K
 
 /-- The product of the torus coordinates. -/
-private noncomputable def prodVars : Parameters K l := ∏ i : Fin l, MvPolynomial.X (Sum.inl i)
+private noncomputable def prodVars : Parameters K l :=
+  ∏ k : ULift.{0} (Fin (l / 2)), MvPolynomial.X (Sum.inl k)
 
 /-- The parameter ring, with the torus coordinates inverted. -/
 private abbrev ParameterRing := Localization.Away (prodVars K l)
 
 /-- The torus coordinates as units of the parameter ring. -/
-private noncomputable def paramUnit (i : Fin l) : (ParameterRing K l)ˣ :=
+private noncomputable def paramUnit (k : ULift.{0} (Fin (l / 2))) : (ParameterRing K l)ˣ :=
   (isUnit_of_dvd_unit (_root_.map_dvd (algebraMap (Parameters K l) (ParameterRing K l))
-    (Finset.dvd_prod_of_mem (fun j ↦ MvPolynomial.X (Sum.inl j)) (Finset.mem_univ i)))
+    (Finset.dvd_prod_of_mem (fun j ↦ MvPolynomial.X (Sum.inl j)) (Finset.mem_univ k)))
     (IsLocalization.Away.algebraMap_isUnit (prodVars K l))).unit
 
 /-- The nilpotent coordinates in the parameter ring. -/
@@ -306,20 +348,18 @@ private theorem genericMatrix_prop :
   rw [mem_pointsSubgroup_iff, AntidiagonalSpecialOrthogonal.mem_pointsSubgroup_iff] at h
   exact ⟨h.1.1, h.1.2, h.2⟩
 
-/-- Evaluate the parameters at the universal point: `t i ↦ g i i` and `x ↦ cayleyCoord 1 u`. -/
+/-- Evaluate the parameters at the universal point: `s k ↦ g k k` and `x ↦ cayleyCoord 1 u`. -/
 private noncomputable def evaluateParameters : Parameters K l →ₐ[K] coordinateHopfAlgebra K l :=
-  MvPolynomial.aeval (Sum.elim (fun i ↦ genericMatrix K l i i)
+  MvPolynomial.aeval (Sum.elim
+    (fun k ↦ (torusPoint (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1 k : _))
     (fun p ↦ cayleyCoord 1
       (unipotentPart (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1) p.1 p.2))
 
-private theorem evaluateParameters_prodVars : evaluateParameters K l (prodVars K l) = 1 := by
-  rw [prodVars, map_prod]
-  simp only [evaluateParameters, MvPolynomial.aeval_X, Sum.elim_inl]
-  rw [← det_of_isUpperTriangular (genericMatrix_prop K l).2.2, (genericMatrix_prop K l).1]
-
 private theorem isUnit_evaluateParameters_prodVars :
     IsUnit (evaluateParameters K l (prodVars K l)) := by
-  rw [evaluateParameters_prodVars]; exact isUnit_one
+  rw [prodVars, map_prod]
+  simp only [evaluateParameters, MvPolynomial.aeval_X, Sum.elim_inl, ← Units.coe_prod]
+  exact Units.isUnit _
 
 /-- Evaluation of the localized parameters at the universal point. -/
 private noncomputable def evaluateParameterRing :
@@ -331,21 +371,21 @@ private theorem evaluateParameterRing_algebraMap (p : Parameters K l) :
       evaluateParameters K l p :=
   IsLocalization.Away.lift_eq _ (isUnit_evaluateParameters_prodVars K l) _
 
-/-- The torus parameters evaluate to the diagonal units of the universal point. -/
-private theorem evaluateParameterRing_diagonalTorusEntry_paramUnit :
-    (fun i ↦ evaluateParameterRing K l (diagonalTorusEntry (paramUnit K l) i)) =
-      diagonalTorusEntry
-        (diagUnits (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1) := by
-  have h (j : Fin l) :
-      Units.map (evaluateParameterRing K l : ParameterRing K l →* coordinateHopfAlgebra K l)
-          (paramUnit K l j) =
-        diagUnits (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1 j := by
-    ext
-    rw [Units.coe_map, MonoidHom.coe_ofClass, paramUnit, IsUnit.unit_spec,
-      evaluateParameterRing_algebraMap, val_diagUnits, evaluateParameters, MvPolynomial.aeval_X,
-      Sum.elim_inl]
+/-- The torus parameters evaluate to the diagonal entries of the universal point. -/
+private theorem evaluateParameterRing_torusCharacter_paramUnit :
+    (fun i ↦ evaluateParameterRing K l
+        (torusCharacter (paramUnit K l) (diagonalTorusWeight l i) : ParameterRing K l)) =
+      fun i ↦ (torusCharacter (torusPoint (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1)
+        (diagonalTorusWeight l i) : coordinateHopfAlgebra K l) := by
+  have h : (fun k ↦ Units.map
+        ((evaluateParameterRing K l : ParameterRing K l →+* coordinateHopfAlgebra K l) :
+          ParameterRing K l →* coordinateHopfAlgebra K l) (paramUnit K l k)) =
+      torusPoint (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1 := by
+    ext k
+    rw [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, paramUnit, IsUnit.unit_spec,
+      evaluateParameterRing_algebraMap, evaluateParameters, MvPolynomial.aeval_X, Sum.elim_inl]
   ext i
-  simp only [map_diagonalTorusEntry, h]
+  rw [← h, ← map_torusCharacter, Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe]
 
 /-- The nilpotent parameters evaluate to the Cayley coordinates of the unipotent part of the
 universal point. -/
@@ -373,9 +413,11 @@ private theorem map_paramMatrix_evaluateParameterRing :
   conv_rhs => rw [← diagonal_mul_cayleyCoord_one_nilMatrix (genericMatrix_prop K l).2.2
     (genericMatrix_prop K l).2.1 (genericMatrix_prop K l).1]
   rw [paramMatrix, ← AlgHom.mapMatrix_apply, map_mul,
-    map_cayleyCoord_one_of_isNilpotent _ ⟨l, pow_nilMatrix _⟩, AlgHom.mapMatrix_apply,
-    AlgHom.mapMatrix_apply, map_nilMatrix, diagonal_map (map_zero _),
-    evaluateParameterRing_diagonalTorusEntry_paramUnit, evaluateParameterRing_comp_paramNil]
+    map_cayleyCoord_of_isUnit _ (isNilpotent_of_isUpperTriangular_of_diag_eq_zero
+      (isUpperTriangular_nilMatrix _) (nilMatrix_apply_self _)).isUnit_one_add,
+    map_one, AlgHom.mapMatrix_apply, AlgHom.mapMatrix_apply, map_nilMatrix,
+    diagonal_map (map_zero _), evaluateParameterRing_torusCharacter_paramUnit,
+    evaluateParameterRing_comp_paramNil]
 
 private theorem evaluateParameterRing_point :
     pointsSubgroupMap (evaluateParameterRing K l : ParameterRing K l →+* _) (parameterPoint K l) =

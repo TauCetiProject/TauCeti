@@ -72,8 +72,8 @@ provides the algebra behind Cayley charts of unitary groups.
   such as reading fibre endomorphisms in a trivialization.
 * `TauCeti.cayleyCoord_one_eq_mul_geom_sum`: for nilpotent `x` with `x ^ n = 0`, the Cayley
   coordinate `cayleyCoord 1 x` is the polynomial `(1 - x) * ∑_{i < n} (-x) ^ i`.
-* `TauCeti.map_cayleyCoord_one_of_isNilpotent`: on nilpotent elements, `cayleyCoord 1` commutes
-  with all ring homomorphisms.
+* `TauCeti.map_cayleyCoord_of_isUnit`: when `j + J` is invertible, `cayleyCoord j J` commutes with
+  all ring homomorphisms.
 
 ## References
 
@@ -417,14 +417,15 @@ theorem cayleyCoord_one_eq_mul_geom_sum {x : A} {n : ℕ} (hx : x ^ n = 0) :
   rw [cayleyCoord_def, ← mul_one (Ring.inverse (1 + x)),
     (Ring.inverse_mul_eq_iff_eq_mul _ _ _ (isUnit_iff_exists.mpr ⟨_, hr, hl⟩)).mpr hr.symm]
 
-/-- **Ring homomorphisms commute with the Cayley coordinate of nilpotent elements**:
-`f (cayleyCoord 1 x) = cayleyCoord 1 (f x)` for nilpotent `x`. -/
-theorem map_cayleyCoord_one_of_isNilpotent {S F : Type*} [Ring S] [FunLike F A S]
-    [RingHomClass F A S] (f : F) {x : A} (hx : IsNilpotent x) :
-    f (cayleyCoord 1 x) = cayleyCoord 1 (f x) := by
-  obtain ⟨n, hn⟩ := hx
-  rw [cayleyCoord_one_eq_mul_geom_sum hn,
-    cayleyCoord_one_eq_mul_geom_sum (x := f x) (by rw [← map_pow, hn, map_zero])]
-  simp [map_sum]
+/-- **Ring homomorphisms commute with the Cayley coordinate** where its denominator `j + J` is a
+unit: `f (cayleyCoord j J) = cayleyCoord (f j) (f J)`. -/
+theorem map_cayleyCoord_of_isUnit {S F : Type*} [Ring S] [FunLike F A S] [RingHomClass F A S]
+    (f : F) {j J : A} (hJ : IsUnit (j + J)) :
+    f (cayleyCoord j J) = cayleyCoord (f j) (f J) := by
+  obtain ⟨u, hu⟩ := hJ
+  have hfu : (Units.map (f : A →* S) u : S) = f j + f J := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, hu, map_add]
+  rw [cayleyCoord_def, cayleyCoord_def, ← hu, ← hfu, Ring.inverse_unit, Ring.inverse_unit,
+    map_mul, map_sub, Units.coe_map_inv, MonoidHom.coe_ofClass]
 
 end TauCeti
