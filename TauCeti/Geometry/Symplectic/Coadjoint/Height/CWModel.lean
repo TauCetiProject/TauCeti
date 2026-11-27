@@ -151,7 +151,8 @@ theorem mem_image_mk_iff_manifoldMorseIndex_weylQuotientEquivCriticalPoints
 /-- The critical points of index `m` of a regular height on `O_μ` correspond to the cosets
 `w W_μ` with `2 n(w) = m`, through the Weyl indexing `weylQuotientEquivCriticalPoints`: the
 inverse sends the class of `w` to the Weyl group point `[n_w]`
-(`coe_criticalPointsManifoldMorseIndexEquivQuotientStabilizer_symm_apply_mk`). -/
+(`coe_criticalPointsManifoldMorseIndexEquivQuotientStabilizer_symm_apply` and
+`IsRootPlaneDecomposition.coe_weylQuotientEquivCriticalPoints_mk`). -/
 def criticalPointsManifoldMorseIndexEquivQuotientStabilizer
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
@@ -203,26 +204,6 @@ theorem coe_criticalPointsManifoldMorseIndexEquivQuotientStabilizer_symm_apply
             BoundarylessManifold.isInteriorPoint μ))) =
       hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX c :=
   (rfl)
-
-/-- The inverse of `criticalPointsManifoldMorseIndexEquivQuotientStabilizer` sends the class of
-`w` modulo `W_μ`, for `w` with `2 n(w) = m`, to the Weyl group point `[n_w]`. -/
-theorem coe_criticalPointsManifoldMorseIndexEquivQuotientStabilizer_symm_apply_mk
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
-    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {X : t} (hX : ∀ i, α i X ≠ 0)
-    {m : ℕ} (w : T.normalizerQuotient)
-    (hw : 2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m) :
-    ((hD.criticalPointsManifoldMorseIndexEquivQuotientStabilizer hT hB hsep hF ht μ hX m).symm
-        ⟨w, w, hw, rfl⟩ :
-        G ⧸ (coadjointRepresentation ℝ I G).stabilizer
-          (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-            BoundarylessManifold.isInteriorPoint μ))) =
-      normalizerQuotientToCoadjointOrbit B hB μ w :=
-  hD.coe_weylQuotientEquivCriticalPoints_mk hT hB hsep ht μ hX w
 
 /-- **The CW model of a coadjoint orbit** (Bott). In a root-plane decomposition `𝔤 = t + Σ F_i`
 with planes of dimension two over the image `t` of the Lie algebra of a maximal torus `T` of a
