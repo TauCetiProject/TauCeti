@@ -8,10 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Wave.Energy
 import TauCeti.Analysis.Calculus.Taylor.OrderOne
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.ContinuousApproximation
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
