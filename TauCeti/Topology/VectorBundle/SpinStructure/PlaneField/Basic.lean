@@ -46,9 +46,10 @@ the frame of the point `[p, 1]` over an adapted frame `p` is `p` itself
 (`TauCeti.OrthonormalFrameBundle.toFrame_planeFieldSpinCStructureInl`), so it sends `e₀` to `R`
 (`TauCeti.OrthonormalFrameBundle.frameAt_planeFieldSpinCStructureInl_apply_single_zero`). The
 determinant character of the lift is the angle of the rotation (`TauCeti.det_axisSpinCLift`), so
-the determinant line of this structure is expected to be the line bundle associated to the adapted
-frames by the rotation of `ξ`, that is `ξ` regarded as a complex line; this identification is not
-constructed here.
+the determinant line of this structure is the line bundle associated to the adapted frames by the
+rotation of `ξ`, that is `ξ` regarded as a complex line; this identification is
+`TauCeti.OrthonormalFrameBundle.planeFieldDeterminantLineEquivPlane`, in
+`TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Determinant`.
 
 The construction takes a continuous section of unit vectors. A nowhere vanishing vector field gives
 one after normalisation, which is not done here.
