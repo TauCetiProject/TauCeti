@@ -117,8 +117,6 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   `WF(Op(a) T) ⊆ WF(T)` for every distribution `T`.
 * `TauCeti.Symbol.singularSupport_quantizeDistribution_subset`: **pseudolocality**,
   `singsupp (Op(a) T) ⊆ singsupp T`.
-* `TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`: on distributions, the adjoint symbol
-  `a*` acts as the transpose of `Op(a)`, `Op(a*) T (φ) = T (conj (Op(a) φ))`.
 * `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySmoothAt`:
   for a distribution `T`, the transpose `φ ↦ T (Re (Op(a) φ))` is a distribution which is
   microlocally smooth wherever `T` is. This is how operators between bundles act on the components
@@ -401,23 +399,6 @@ theorem singularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKerne
   exact image_mono (waveFrontSet_quantizeDistribution_subset ha T)
 
 /-! ### The transpose action on real distributions -/
-
-/-- **`Op(a*)` on distributions is the transpose of `Op(a)`.** The quantization on distributions of
-the adjoint symbol `a*` (`TauCeti.Symbol.properAdjoint`) pairs a real test function `φ` with `T` as
-`T` with the complex conjugate of `Op(a) φ`. -/
-theorem quantizeDistribution_properAdjoint_apply (ha : a.HasNearDiagonalKernel R) {R' : ℝ}
-    (hR : R < R') (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ))
-    (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
-    quantizeDistribution (ha.properAdjoint hR) T φ =
-      T.complexPairing (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap
-        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ))) := by
-  rw [quantizeDistribution_apply,
-    ← quantizeTestFunctionCLM_properAdjoint (ha.properAdjoint hR) (lt_add_one R')]
-  congr 3
-  ext x
-  -- The adjoint symbol of `a*` is `a`.
-  rw [quantizeTestFunctionCLM_apply, quantizeTestFunctionCLM_apply,
-    properAdjoint_properAdjoint ha hR]
 
 /-- **The transpose of a properly supported operator does not enlarge wave front sets.** Let `T` be
 a distribution on `ℝⁿ` and `a` a scalar symbol whose quantization has kernel supported within

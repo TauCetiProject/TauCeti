@@ -114,17 +114,6 @@ theorem exists_hasNearDiagonalKernel_of_eq_complexChartCompression {m : ℝ}
     rw [h0, map_zero, ContMDiffMap.coe_zero, Pi.zero_apply, smul_zero]
   · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
 
-omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] in
-/-- A cutoff on the target of a chart equal to `1` on the image of a compact subset of its
-source. -/
-private theorem exists_forall_mem_eq_one {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    {K : Set M} (hK : IsCompact K) (hKe : K ⊆ e.source) :
-    ∃ Φ : 𝓓(⟨e.target, e.open_target⟩, ℝ), ∀ p ∈ K, Φ (e p) = 1 := by
-  obtain ⟨Φ, hΦ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨e.target, e.open_target⟩) (hK.image_of_continuousOn (e.continuousOn.mono hKe))
-    (image_subset_iff.2 fun p hp ↦ e.map_source (hKe hp))
-  exact ⟨Φ, fun p hp ↦ hΦ1.self_of_nhdsSet _ (mem_image_of_mem _ hp)⟩
-
 end Chart
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -145,7 +134,7 @@ namespace BundleTest
 
 open Bundle.Trivialization
 
-omit [FiniteDimensional ℂ V] in
+omit [FiniteDimensional ℂ V] [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- **A chart test as a section with a complex coefficient.** Extending `φ • v` through a chart `c`
 and a frame `tE` gives the section `f • ρ tE⁻¹ v`, where `f` is the complex pullback of `φ` through
 any chart `e` with the same inverse as `c` on the support of a cutoff `χ` equal to `1` on the
@@ -166,28 +155,33 @@ private theorem val_symm_chartTestCLM_eq_smul_cutoffFrameSection
       (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ))).val =
       e.complexCutoffPullback he Ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) •
         tE.cutoffFrameSection ρ hρ v := by
+  -- The chart test of `φ • v` is the chart cut-off section of `u v` by `χ`, since `χ = 1` on the
+  -- support of `φ` and `u = φ` on the chart target.
+  have hφ : TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ =
+      χ.smulSchwartzMap (u.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v)) := by
+    ext y
+    simp only [TestFunction.postcompCLM_apply, Function.comp_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, TestFunction.smulSchwartzMap_apply,
+      SchwartzMap.postcompCLM_apply]
+    by_cases hy : y ∈ tsupport φ
+    · rw [hχφ y hy, one_smul, hu y (φ.tsupport_subset hy), Complex.coe_smul]
+    rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
+    by_cases hyc : y ∈ c.target
+    · rw [hu y hyc, image_eq_zero_of_notMem_tsupport hy, Complex.ofReal_zero, zero_smul,
+        smul_zero]
+    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hyc (χ.tsupport_subset h), zero_smul]
   -- Pull back through `c` instead of `e`.
-  rw [OpenPartialHomeomorph.complexCutoffPullback_congr he hc hΨ (hΨ ▸ heq)]
+  rw [OpenPartialHomeomorph.complexCutoffPullback_congr he hc hΨ (hΨ ▸ heq),
+    ← tE.chartCutoffSection_postcompCLM_toSpanSingleton hc hcE χ u v ρ hρ hρχ,
+    val_symm_chartTestCLM, hφ]
+  -- Both sides are the chart test section of `χ • u v`.
   refine ContMDiffSection.ext fun p ↦ ?_
-  rw [val_symm_chartTestCLM, ContMDiffSection.smul_apply_of_normedAlgebra,
-    cutoffFrameSection_apply]
   by_cases hp : p ∈ c.source
   · rw [chartTestSection_apply_of_mem _ _ _ _ _ hp,
-      OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem hc _ _ hp]
-    simp only [TestFunction.postcompCLM_apply, Function.comp_apply,
-      ContinuousLinearMap.toSpanSingleton_apply, ContMDiffMap.coe_ofContDiff,
-      hu _ (c.map_source hp)]
-    by_cases hφ : φ (c p) = 0
-    · simp [hφ]
-    · have hcp : c p ∈ tsupport χ := subset_tsupport _ fun h ↦ by
-        rw [hχφ _ (subset_tsupport _ hφ)] at h; exact one_ne_zero h
-      rw [hχφ _ (subset_tsupport _ hφ), ← c.left_inv hp, hρχ _ hcp, c.left_inv hp,
-        tE.symmL_apply (hcE hp)]
-      rw [← tE.symmL_apply (R := ℝ) (hcE hp), ← tE.symmL_apply (R := ℝ) (hcE hp), map_smul,
-        one_smul, one_smul]
-      exact RCLike.real_smul_eq_coe_smul (K := ℂ) _ _
+      tE.chartCutoffSection_apply_of_mem hc hcE _ _ hp, tE.symmL_apply (hcE hp),
+      TestFunction.smulSchwartzMap_apply]
   · rw [chartTestSection_apply_of_notMem _ _ _ _ _ hp,
-      OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem hc _ _ hp, zero_smul]
+      tE.chartCutoffSection_apply_of_notMem hc hcE _ _ hp]
 
 /-- **One piece of `P` read in a frame.** Let `ρ'` be a smooth function supported in the source of
 a chart `e'` over which `F` is trivialized by `t'`, where `e'` agrees with a chart `e`, and let `Φ`
@@ -242,6 +236,9 @@ private theorem smulLeftCLM_eq_sum_chartTestCLM [SigmaCompactSpace M]
     by_cases hρ'p : ρ' p = 0
     · simp [hρ'p]
     have hpρ' : p ∈ tsupport ρ' := subset_tsupport _ hρ'p
+    have hθp : θ (e p) = 1 := hee' hp ▸ hθ1 p hpρ'
+    have hre (f : StrongDual ℝ W) (y : W) : (StrongDual.extendRCLike (𝕜 := ℂ) f y).re = f y := by
+      rw [← RCLike.re_to_complex, StrongDual.re_extendRCLike_apply]
     -- The coordinates of `ρ' p • P s p` in the frame `t'` are the real parts of the entries.
     have hcoord (j : ι) : θ (e p) • reCLM (Φ (e p) • sectionEntry tE ρ hρ v t' ρ' hρ'
         (StrongDual.extendRCLike (𝕜 := ℂ) (b.coord j).toContinuousLinearMap) P
@@ -250,13 +247,10 @@ private theorem smulLeftCLM_eq_sum_chartTestCLM [SigmaCompactSpace M]
           ((w.hasCompactSupport.toSchwartzMap w.contDiff).smooth ⊤))) p) =
         b.repr (t'.continuousLinearMapAt ℝ p (ρ' p • P (((ofCompactlySupported _ V E).symm
           s₀).val) p)) j := by
-      rw [reCLM_apply, ← hee' hp, hθ1 p hpρ', hee' hp, hΦ p hpρ', sectionEntry_apply, ← hs,
+      -- The complex and real frame readings of `F` at `p` agree.
+      simp [hθp, hΦ p hpρ', sectionEntry_apply, ← hs, hre,
         t'.continuousLinearMapAt_apply_of_mem ℂ (hρ' hpρ'),
         ← t'.continuousLinearMapAt_apply_of_mem ℝ (hρ' hpρ')]
-      simp only [smul_eq_mul, map_smul, Finsupp.smul_apply]
-      rw [one_smul, one_mul, Complex.smul_re, smul_eq_mul, ← RCLike.re_to_complex,
-        StrongDual.re_extendRCLike_apply]
-      simp
     simp_rw [hcoord, b.sum_repr, t'.symmL_continuousLinearMapAt (he't hp)]
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hp (hρ'e' h), zero_smul]
     exact (Finset.sum_eq_zero fun j _ ↦ chartTestCLM_apply_of_notMem _ _ _ _ _ hp).symm
@@ -354,8 +348,8 @@ private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallySmoothAt [S
   have he's : e'.source = e.source ∩ t'.baseSet := e.restr_source' _ t'.open_baseSet
   have he't : e'.source ⊆ t'.baseSet := he's ▸ inter_subset_right
   have hρ'e' : tsupport ρ' ⊆ e'.source := he's ▸ subset_inter hρ'e hρ't
-  obtain ⟨Φ, hΦ1⟩ := exists_forall_mem_eq_one hρ'c hρ'e
-  obtain ⟨θ, hθ1⟩ := exists_forall_mem_eq_one hρ'c hρ'e'
+  obtain ⟨Φ, hΦ1⟩ := OpenPartialHomeomorph.exists_testFunction_forall_mem_eq_one hρ'c hρ'e
+  obtain ⟨θ, hθ1⟩ := OpenPartialHomeomorph.exists_testFunction_forall_mem_eq_one hρ'c hρ'e'
   have hθs : tsupport θ ∩ (⊤ : Opens (CoordinateSpace n)) ⊆ e'.target :=
     inter_subset_left.trans θ.tsupport_subset
   -- The entries of `P` along `v` and the complex-linear extensions of a real basis of `W`.
@@ -429,9 +423,7 @@ private theorem restrictCLM_chartComponent_sectionPseudodifferentialDualCLM_eq_s
     have hs : ((ofCompactlySupported _ V E).symm (tE.chartTestCLM c
         (contMDiffOn_of_mem_maximalAtlas hc) hcE (TestFunction.postcompCLM
           (ContinuousLinearMap.toSpanSingleton ℝ v) φ))).val.tsupport ⊆ c.symm '' tsupport χ := by
-      rw [val_symm_chartTestCLM, tsupport_chartTestSection, show ⇑(TestFunction.postcompCLM
-        (ContinuousLinearMap.toSpanSingleton ℝ v) φ) = ContinuousLinearMap.toSpanSingleton ℝ v ∘ φ
-          from TestFunction.postcompCLM_apply _ _]
+      rw [val_symm_chartTestCLM, tsupport_chartTestSection, TestFunction.postcompCLM_apply]
       refine image_mono ((tsupport_comp_subset (map_zero _) φ).trans fun y hy ↦ ?_)
       exact subset_tsupport _ (by rw [mem_support, hφχ y hy]; exact one_ne_zero)
     have hΦ₀p (p : M) : Φ₀ p = P ((ofCompactlySupported _ V E).symm (tE.chartTestCLM c
@@ -459,13 +451,11 @@ theorem IsMicrolocallySmoothAt.sectionPseudodifferentialDualCLM [SigmaCompactSpa
     IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP T) x ξ := by
   classical
   -- The model space is nontrivial, since it carries the nonzero covector `ξ`.
-  have : Nontrivial (CoordinateSpace n) := by
-    by_contra hn
-    rw [not_nontrivial_iff_subsingleton] at hn
-    refine hξ (ContinuousLinearMap.ext fun u ↦ ?_)
-    rw [_root_.zero_apply]
-    convert ξ.map_zero
-    exact @Subsingleton.elim (CoordinateSpace n) hn u 0
+  obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hξ
+  have : Nontrivial (CoordinateSpace n) :=
+    nontrivial_of_ne (α := CoordinateSpace n) u 0 fun h ↦ hu (by
+      rw [_root_.zero_apply, h]
+      exact ξ.map_zero)
   -- A chart `c` at `x` over which `E` is trivial, and a cutoff `χ` equal to `1` near `c x`.
   obtain ⟨c, hc, hxc, hcE, -⟩ :=
     exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
