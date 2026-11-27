@@ -46,7 +46,8 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   that of the stationary cylinder are controlled by those of `u` and `v`
   (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`); for the
   `t`-derivative no derivative of the cutoff enters
-  (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`).
+  (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`), so it is bounded uniformly in `R` when those
+  of `u`, `v` and `x` are (`TauCeti.Floer.norm_fderiv_preglue_apply_le`).
 * **Locality.** For `s < -1` the Floer operator of `w_R` is that of `u` at `(s + R, t)`, and for
   `s > 1` that of `v` at `(s - R, t)`
   (`TauCeti.SymplecticForm.floerOperator_preglue_of_lt_neg_one`,
@@ -377,6 +378,20 @@ theorem norm_fderiv_preglue_apply_sub_le {x' : V} (hx : HasDerivAt x x' z.2)
     stdComplexLineImag_fst, stdComplexLineImag_snd, one_smul, smul_zero, zero_smul, add_zero]
   rw [add_assoc, add_sub_cancel_left]
   exact norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _) (norm_pregluingCutoff_smul_le _ _)
+
+/-- **The `t`-derivative of the pre-glued map is bounded uniformly in the gluing parameter.** If
+the `t`-derivatives of `u` and `v` are bounded by `B` and the velocity `x'` of the loop by `B'`,
+the `t`-derivative of the pre-glued map is bounded by `2 B + 3 B'`, whatever `R`. -/
+theorem norm_fderiv_preglue_apply_le {x' : ℝ → V} (hx : ∀ t, HasDerivAt x (x' t) t)
+    (hu : Differentiable ℝ u) (hv : Differentiable ℝ v) {B B' : ℝ}
+    (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
+    (hx'B : ∀ t, ‖x' t‖ ≤ B') : ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ 2 * B + 3 * B' := by
+  have h := norm_fderiv_preglue_apply_sub_le (R := R) (hx z.2) (hu _) (hv _)
+  simp only [stdComplexLineImag] at h
+  linarith [norm_le_norm_sub_add (fderiv ℝ (preglue x u v R) z (0, 1)) (x' z.2),
+    norm_sub_le (fderiv ℝ u (z + (R, 0)) (0, 1)) (x' z.2),
+    norm_sub_le (fderiv ℝ v (z - (R, 0)) (0, 1)) (x' z.2), huB (z + (R, 0)), hvB (z - (R, 0)),
+    hx'B z.2]
 
 end Floer
 
