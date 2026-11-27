@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Esymm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.TopPower
 public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.HermitianForm
-import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
+public import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
 
 /-!
 # The Maclaurin inequality for wedge powers of a positive (1,1)-form
@@ -37,8 +37,10 @@ and the inequality is Maclaurin's inequality `S_m^{1/m} ≤ S_k^{1/k}` for nonne
 
 ## Main results
 
-Both results are in the namespace `TauCeti.AlmostComplexStructure`.
+All results are in the namespace `TauCeti.AlmostComplexStructure`.
 
+* `wedge_wedgePow_wedgePow_div_eq_normalizedEsymm`: the quotient `(β ^ k ∧ ω ^ l) / ω ^ n` is
+  `S_k(λ[β])` for `k + l = n`, on a tuple where `ω ^ n` does not vanish.
 * `wedge_wedgePow_wedgePow_div_rpow_le_wedge_wedgePow_wedgePow_div_rpow`: the Maclaurin form
   inequality between the mixed wedge powers `β ^ m ∧ ω ^ (n - m)` and `β ^ k ∧ ω ^ (n - k)`.
 * `wedgePow_div_rpow_le_wedge_wedgePow_wedgePow_div_rpow`: its case `m = n`, against the top
@@ -64,9 +66,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
   {α : E [⋀^Fin 2]→L[ℝ] ℝ} (hα : ∀ u v : E, α ![I • u, I • v] = α ![u, v])
 include hα
 
-/-- On a tuple `v` with `ω ^ n (v) ≠ 0`, the quotient `(α ^ k ∧ ω ^ l)(v) / ω ^ n (v)` is the
-normalized elementary symmetric function `S_k(λ[α])` of the eigenvalues of `α`. -/
-private theorem wedge_wedgePow_wedgePow_div_eq_normalizedEsymm {n k l : ℕ}
+/-- For a real two-form `α` of type (1,1) on a complex inner product space of dimension `n` and
+`k + l = n`, on a tuple `v` with `ω ^ n (v) ≠ 0`, the quotient `(α ^ k ∧ ω ^ l)(v) / ω ^ n (v)` is
+the normalized elementary symmetric function `S_k(λ[α])` of the eigenvalues of `α`. -/
+theorem wedge_wedgePow_wedgePow_div_eq_normalizedEsymm {n k l : ℕ}
     (hn : finrank ℂ E = n) (hkl : k + l = n) (v : Fin (2 * n) → E)
     (hv : (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v ≠ 0) :
     wedge (α.wedgePow k) ((alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow l)
