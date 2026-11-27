@@ -26,13 +26,21 @@ continuous representations.
 * `ContRepresentation.continuous_subrepresentation_apply` and
   `ContRepresentation.continuous_quotient_apply`: restriction to an invariant submodule and descent
   to the quotient by it preserve strong continuity.
+* `ContRepresentation.continuous_apply_of_continuous_prod`: a jointly continuous action is
+  strongly continuous.
+* `ContRepresentation.continuous_trivial_prod` and `ContRepresentation.continuous_trivial`: the
+  trivial representation acts jointly continuously, and is continuous into the operators.
 * `ContRepresentation.exists_norm_le_of_isCompact`: the operators of a strongly continuous
   representation on a Banach space are uniformly bounded on compact sets.
+* `ContRepresentation.continuous_prod_of_continuous_apply`: conversely, a strongly continuous
+  representation of a locally compact group on a Banach space has a jointly continuous action.
 * `ContRepresentation.continuous_subrepresentation_of_finiteDimensional`: the restriction of a
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 -/
 
 public section
+
+open Filter
 
 namespace ContRepresentation
 
@@ -41,6 +49,16 @@ section StrongContinuity
 variable {R G V : Type*} [Ring R] [Monoid G] [TopologicalSpace G] [AddCommGroup V]
   [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
   {π : ContRepresentation R G V} {W : Submodule R V} {hW : ∀ g, ∀ v ∈ W, π g v ∈ W}
+
+/-- A representation whose action `(g, v) ↦ π g v` is jointly continuous is strongly continuous. -/
+theorem continuous_apply_of_continuous_prod (hπ : Continuous fun p : G × V ↦ π p.1 p.2) (v : V) :
+    Continuous fun g ↦ π g v :=
+  hπ.comp (continuous_id.prodMk continuous_const)
+
+variable (R G V) in
+/-- The trivial representation acts jointly continuously: `(g, v) ↦ v`. -/
+theorem continuous_trivial_prod : Continuous fun p : G × V ↦ trivial R G V p.1 p.2 := by
+  simpa only [trivial_apply] using continuous_snd
 
 /-- Restricting a strongly continuous representation to an invariant submodule gives a strongly
 continuous representation. -/
@@ -59,6 +77,18 @@ theorem continuous_quotient_apply (hπ : ∀ v, Continuous fun g ↦ π g v) (x 
 
 end StrongContinuity
 
+section Trivial
+
+variable (𝕜 G V : Type*) [NormedField 𝕜] [Monoid G] [TopologicalSpace G] [AddCommGroup V]
+  [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+
+/-- The trivial representation is continuous into the continuous linear endomorphisms: it is the
+constant map to the identity. -/
+theorem continuous_trivial : Continuous (trivial 𝕜 G V) :=
+  (continuous_const (y := (1 : V →L[𝕜] V))).congr fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl
+
+end Trivial
+
 section LocalBound
 
 variable {𝕜 G V : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [TopologicalSpace G]
@@ -72,6 +102,20 @@ theorem exists_norm_le_of_isCompact (hπ : ∀ v, Continuous fun g ↦ π g v) {
     obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hπ v).continuousOn
     exact ⟨C, fun y ↦ hC y y.property⟩
   exact ⟨C, fun y hy ↦ hC ⟨y, hy⟩⟩
+
+/-- **Joint continuity.** A strongly continuous representation of a locally compact group on a
+Banach space has a jointly continuous action `(g, v) ↦ π g v`: on a compact neighbourhood of `g₀`
+the operators are uniformly bounded, so the maps `π g` are uniformly Lipschitz there. -/
+theorem continuous_prod_of_continuous_apply [WeaklyLocallyCompactSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) : Continuous fun p : G × V ↦ π p.1 p.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨g₀, _⟩ ↦ ?_
+  obtain ⟨K, hK, hg₀⟩ := exists_compact_mem_nhds g₀
+  obtain ⟨C, hC⟩ := exists_norm_le_of_isCompact hπ hK
+  refine (continuousOn_prod_of_continuousOn_lipschitzOnWith' _ C.toNNReal
+    (fun g hg ↦ ((π g : V →L[𝕜] V).lipschitzWith.weaken ?_).lipschitzOnWith)
+    (fun v _ ↦ (hπ v).continuousOn)).continuousAt (prod_mem_nhds hg₀ univ_mem)
+  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
+  exact (hC g hg).trans (le_max_left _ _)
 
 end LocalBound
 
