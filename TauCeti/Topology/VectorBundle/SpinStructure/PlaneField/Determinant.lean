@@ -177,7 +177,12 @@ theorem frame_smul_axisPlaneInclusion {x : X} (p : (planeFieldFrameLift s o hR h
     (op g • p).val.frame (axisPlaneInclusion w) =
       p.val.frame (axisPlaneInclusion (axisRotationAngle g * w)) := by
   rw [← axisRotation_axisPlaneInclusion]
-  exact Fiber.frame_smul_apply _ _ _
+  -- The fibre `P x` is the reduction fibre only up to unfolding `planeFieldFrameLift`
+  -- (`planeFieldFrameLift_P`), so `rw` cannot see the subgroup action: `g` acts on adapted frames
+  -- as an orthogonal transformation (`ReductionFiber.val_smul`), which precomposes the frame with
+  -- `g` (`Fiber.frame_smul_apply`).
+  exact (congrArg (·.frame (axisPlaneInclusion w)) (ReductionFiber.val_smul (op g) p)).trans
+    (Fiber.frame_smul_apply _ _ _)
 
 /-- **An adapted frame reads orthogonality to `R x` as orthogonality to `e₀`**: since the frame
 is an isometry sending `e₀` to `R x`, a vector `v` is orthogonal to `R x` exactly when `p⁻¹ v` is
@@ -260,8 +265,7 @@ theorem planeFieldDetEquiv_mk {x : X} (p : (planeFieldFrameLift s o hR hR₁ hF)
     (w : SpinCStructure.LiftDeterminantModel axisSpinCLiftContinuousMonoidHom) :
     (planeFieldDetEquiv s o hR hR₁ hF x (AssociatedBundle.mk _ p w) : E x) =
       p.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex w)) := by
-  rw [planeFieldDetEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.ofInjective_apply, planeFieldDetLinearMap_mk]
+  simp [planeFieldDetEquiv, planeFieldDetLinearMap_mk]
 
 /-- **The inverse of the plane-field comparison** reads a vector `v` of the plane `(ℝ R x)^⊥` in
 an adapted frame `p`: it is `[p, a + b i]`, where `a` and `b` are the `e₁`- and `e₂`-coordinates of

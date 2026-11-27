@@ -266,9 +266,8 @@ theorem descendLinearMap_mk {b : B} [Module S (AssociatedBundle G P F b)]
     [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] {φ : P b → F →ₗ[S] M}
     (hφ : ∀ (p : P b) (g : G) (v : F), φ (op g • p) v = φ p (g • v)) (p : P b) (v : F) :
     descendLinearMap 𝕜 G P φ (mk G p v) = φ p v := by
-  rw [descendLinearMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
-    mkContinuousLinearEquiv_symm_apply_mk, ← hφ, PrincipalBundle.smul_division]
+  simp [descendLinearMap, mkContinuousLinearEquiv_symm_apply_mk, ← hφ,
+    PrincipalBundle.smul_division]
 
 /-- The induced linear map is injective when every map of the family is. -/
 theorem injective_descendLinearMap {b : B} [Module S (AssociatedBundle G P F b)]
