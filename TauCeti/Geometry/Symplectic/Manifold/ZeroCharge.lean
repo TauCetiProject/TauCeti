@@ -16,6 +16,9 @@ import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.NearlyHolomorphic
 import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 import TauCeti.Analysis.Complex.Conformal.LocalIndex
+import TauCeti.Analysis.Complex.UnitDisc.Retraction
+import TauCeti.Topology.Circle.FreeLoop
+import TauCeti.Topology.Circle.Normalize
 
 /-!
 # The zero charges of discs and the zero set of a pseudoholomorphic function
@@ -54,6 +57,14 @@ compact fibre, and additivity over disjoint open sets. For additivity, the subdi
 `z ↦ c + r z` with `r > 0` preserve the canonical orientation of `ℂ`, being holomorphic
 (`TauCeti.comap_coe_comp_subdisc_complexHomologicalOrientation`).
 
+The zero charge is additive under products: if the zeros of `f ∘ σ` and of `g ∘ σ` form compact
+sets, the zero charge for `f * g` is the sum of those for `f` and for `g`
+(`ContinuousMap.zeroCharge_mul`). Along a circle in `𝔻` enclosing all these zeros, the direction
+of `(f * g) ∘ σ` is the product of the directions of `f ∘ σ` and of `g ∘ σ`, and degrees of circle
+maps add under products (`ContinuousMap.circleDegree_mul`). Hence the zero charge for `f ^ n` is
+`n` times that for `f` (`ContinuousMap.zeroCharge_pow`, with no compactness hypothesis), and that
+for a finite product is the sum over the factors (`ContinuousMap.zeroCharge_prod`).
+
 If `f ∘ σ` extends to a function `φ` holomorphic on the unit disc, a compact `σ⁻¹(Z)` is finite
 (`TauCeti.finite_preimage_preimage_zero`). The zero charge is then the sum of the orders of
 vanishing of `φ` at the points of `σ⁻¹(Z)`
@@ -78,6 +89,13 @@ cohomology assignment to the zero set of `f` (`TauCeti.PositiveCohomologyAssignm
 whose integer of a holomorphic disc is the sum of the orders of vanishing of `f` along it. No
 hypothesis that `σ` is nonconstant is needed.
 
+By the product law, the assignment of the zero set of a product is the sum of those of the zero
+sets of its factors (`TauCeti.PositiveCohomologyAssignment.charge_add_zeroSet`). For
+`J`-holomorphic `f i` and positive integers `m i`, the weighted sum `∑ i, m i • A_i` of the
+assignments `A_i` of the zero sets of the `f i`, the assignment of the cycle `∑ i, m i C_i` with
+`C_i = f i⁻¹(0)`, gives a disc its zero charge for the local defining function `∏ i, f i ^ m i`
+(`TauCeti.PositiveCohomologyAssignment.charge_sum_smul_zeroSet`).
+
 ## Main definitions
 
 * `ContinuousMap.zeroCharge f σ`: the local degree of `f ∘ σ` at `0`.
@@ -91,6 +109,11 @@ hypothesis that `σ` is nonconstant is needed.
 * `ContinuousMap.zeroCharge_congr`: discs agreeing near the zeros of both have the same zero
   charge.
 * `ContinuousMap.zeroCharge_mul_left`: gauge invariance under nonvanishing multipliers.
+* `ContinuousMap.zeroCharge_mul`, `ContinuousMap.zeroCharge_pow`, `ContinuousMap.zeroCharge_prod`:
+  zero charges add under products of functions.
+* `TauCeti.PositiveCohomologyAssignment.charge_add_zeroSet`,
+  `TauCeti.PositiveCohomologyAssignment.charge_sum_smul_zeroSet`: the sum of the assignments of the
+  zero sets of the factors of `∏ i, f i ^ m i`, weighted by the `m i`, is its zero charge.
 * `ContinuousMap.zeroCharge_eq_degree_toBasedLoop`: the zero charge is the winding number along a
   circle enclosing the zeros.
 * `TauCeti.finite_preimage_preimage_zero`: if `f ∘ σ` extends holomorphically, a compact
@@ -303,6 +326,96 @@ theorem zeroCharge_eq_degree_toBasedLoop {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {z₀
   refine o.localDegree_comap_eq_degree_toBasedLoop hr hz₀ (fun w hw ↦ ?_) fun ζ hζ ↦ ?_
   · exact hzero (e' w) hw
   · exact hu ζ (mem_ball_zero_iff.1 hζ)
+
+/-! ### Products -/
+
+/-- The zero charge of `σ` is the degree of the direction of `f ∘ σ` along the circle of radius
+`r < 1` about `0`, when every zero of `f ∘ σ` has norm less than `r`. -/
+private theorem zeroCharge_eq_circleDegree {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {r : ℝ} (hr : 0 < r)
+    (hr₁ : r < 1) (hzero : ∀ z : 𝔻, f (σ z) = 0 → ‖(z : ℂ)‖ < r)
+    (hne : ∀ ζ : Circle, f (σ (radialRetractionToUnitDisc r hr.le hr₁ (r * ζ))) ≠ 0) :
+    zeroCharge f σ = (normalizeToCircle ⟨fun ζ : Circle ↦
+      f (σ (radialRetractionToUnitDisc r hr.le hr₁ (r * ζ))), by fun_prop⟩ hne).circleDegree := by
+  rw [← Circle.degree_toBasedLoop]
+  refine zeroCharge_eq_degree_toBasedLoop hr (closedBall_subset_ball hr₁)
+    (fun z hz ↦ mem_ball_zero_iff.2 (hzero z hz)) fun ζ hζ ↦ ?_
+  -- On the circle of radius `r`, the radial retraction is the identity.
+  have hmk : Complex.UnitDisc.mk _ hζ = radialRetractionToUnitDisc r hr.le hr₁ (r * ζ) := by
+    rw [← Complex.UnitDisc.coe_inj, Complex.UnitDisc.coe_mk,
+      coe_radialRetractionToUnitDisc_apply_of_norm_le (by simp [abs_of_pos hr]), zero_add]
+  rw [coe_normalizeToCircle_apply, ContinuousMap.coe_mk, hmk]
+
+/-- **Multiplicativity.** If the zeros of `f ∘ σ` and of `g ∘ σ` form compact subsets of the disc,
+the zero charge of `σ` for `f * g` is the sum of its zero charges for `f` and for `g`: along a
+circle enclosing all these zeros, the direction of `(f * g) ∘ σ` is the product of the directions
+of `f ∘ σ` and of `g ∘ σ`, and the degrees of circle maps add under products. -/
+theorem zeroCharge_mul {f g : C(Y, ℂ)} {σ : C(𝔻, Y)} (hf : IsCompact (σ ⁻¹' (f ⁻¹' {0})))
+    (hg : IsCompact (σ ⁻¹' (g ⁻¹' {0}))) :
+    zeroCharge (f * g) σ = zeroCharge f σ + zeroCharge g σ := by
+  obtain ⟨ρ₀, r, hρ₀, hρ₀r, hr₁, hK⟩ :=
+    Complex.UnitDisc.exists_forall_norm_lt_of_isCompact (hf.union hg)
+  have hr : 0 < r := hρ₀.trans_lt hρ₀r
+  set R := radialRetractionToUnitDisc r hr.le hr₁
+  -- The zeros of `f ∘ σ` and of `g ∘ σ` lie inside the circle of radius `r`, and `R` maps that
+  -- circle to itself.
+  have hlt {z : 𝔻} (hz : f (σ z) = 0 ∨ g (σ z) = 0) : ‖(z : ℂ)‖ < r := (hK z hz).trans hρ₀r
+  have hnorm (ζ : Circle) : ‖(R (r * ζ) : ℂ)‖ = r := by
+    rw [norm_coe_radialRetractionToUnitDisc_apply]
+    simp [abs_of_pos hr]
+  have hfne (ζ : Circle) : f (σ (R (r * ζ))) ≠ 0 := fun h ↦ (hlt (.inl h)).ne (hnorm ζ)
+  have hgne (ζ : Circle) : g (σ (R (r * ζ))) ≠ 0 := fun h ↦ (hlt (.inr h)).ne (hnorm ζ)
+  rw [zeroCharge_eq_circleDegree hr hr₁ (fun z hz ↦ hlt (by simpa using hz))
+      (fun ζ ↦ by simpa using mul_ne_zero (hfne ζ) (hgne ζ)),
+    zeroCharge_eq_circleDegree hr hr₁ (fun z hz ↦ hlt (.inl hz)) hfne,
+    zeroCharge_eq_circleDegree hr hr₁ (fun z hz ↦ hlt (.inr hz)) hgne, ← circleDegree_mul]
+  congr 1
+  ext ζ
+  simp [mul_div_mul_comm]
+
+/-- The zeros of `f ^ n ∘ σ` form a compact set when those of `f ∘ σ` do. -/
+private theorem isCompact_preimage_preimage_pow_zero {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (hf : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) (n : ℕ) : IsCompact (σ ⁻¹' ((f ^ n) ⁻¹' {0})) :=
+  hf.of_isClosed_subset ((isClosed_singleton.preimage (f ^ n).continuous).preimage σ.continuous)
+    fun z hz ↦ eq_zero_of_pow_eq_zero (by simpa using hz)
+
+/-- The zero charge of `σ` for `f ^ n` is `n` times its zero charge for `f`. If the zeros of
+`f ∘ σ` do not form a compact set, neither do those of `f ^ n ∘ σ` for `n ≠ 0`, and both zero
+charges vanish. -/
+theorem zeroCharge_pow (f : C(Y, ℂ)) (σ : C(𝔻, Y)) (n : ℕ) :
+    zeroCharge (f ^ n) σ = n * zeroCharge f σ := by
+  by_cases hf : IsCompact (σ ⁻¹' (f ⁻¹' {0}))
+  · induction n with
+    | zero =>
+      simpa using zeroCharge_eq_zero_of_forall_ne_zero (f := 1) (σ := σ) fun _ ↦ one_ne_zero
+    | succ n ih =>
+      rw [pow_succ, zeroCharge_mul (isCompact_preimage_preimage_pow_zero hf n) hf, ih]
+      push_cast
+      ring
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simpa using zeroCharge_eq_zero_of_forall_ne_zero (f := 1) (σ := σ) fun _ ↦ one_ne_zero
+    have hfib : σ ⁻¹' ((f ^ n) ⁻¹' {0}) = σ ⁻¹' (f ⁻¹' {0}) := by
+      ext z
+      simp [hn]
+    rw [zeroCharge_of_not_isCompact hf, zeroCharge_of_not_isCompact (hfib ▸ hf), mul_zero]
+
+/-- The zero charge of `σ` for a finite product `∏ i ∈ s, f i` is the sum of its zero charges for
+the factors, when the zeros of each `f i ∘ σ` form a compact subset of the disc. -/
+theorem zeroCharge_prod {ι : Type*} (s : Finset ι) {f : ι → C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (hf : ∀ i ∈ s, IsCompact (σ ⁻¹' (f i ⁻¹' {0}))) :
+    zeroCharge (∏ i ∈ s, f i) σ = ∑ i ∈ s, zeroCharge (f i) σ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa using zeroCharge_eq_zero_of_forall_ne_zero (f := 1) (σ := σ) fun _ ↦ one_ne_zero
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, IsCompact (σ ⁻¹' (f j ⁻¹' {0})) := fun j hj ↦ hf j (by simp [hj])
+    -- The zeros of the product along `σ` are those of its factors.
+    have hprod : IsCompact (σ ⁻¹' (⇑(∏ j ∈ s, f j) ⁻¹' {0})) :=
+      (s.isCompact_biUnion hs).of_isClosed_subset
+        ((isClosed_singleton.preimage (∏ j ∈ s, f j).continuous).preimage σ.continuous)
+        fun z hz ↦ by simpa [Finset.prod_eq_zero_iff] using hz
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, zeroCharge_mul (hf i (by simp)) hprod,
+      ih hs]
 
 end ContinuousMap
 
@@ -532,6 +645,41 @@ theorem PositiveCohomologyAssignment.charge_zeroSet
     (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) :
     (PositiveCohomologyAssignment.zeroSet hf).charge σ h = f.zeroCharge σ :=
   (rfl)
+
+/-- **The zero set of a product.** For `J`-holomorphic `f` and `g`, the sum of the assignments of
+the zero sets of `f` and of `g` gives a disc its zero charge for `f * g`. -/
+theorem PositiveCohomologyAssignment.charge_add_zeroSet {g : C(Y, ℂ)}
+    (hf : IsPseudoholomorphic J (AlmostComplexStructure.ofComplexModule ℂ).constSmooth f)
+    (hg : IsPseudoholomorphic J (AlmostComplexStructure.ofComplexModule ℂ).constSmooth g)
+    (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' (f ⁻¹' {0} ∪ g ⁻¹' {0}))) :
+    ((zeroSet hf).add (zeroSet hg) (isClosed_singleton.preimage f.continuous)
+      (isClosed_singleton.preimage g.continuous)).charge σ h = (f * g).zeroCharge σ := by
+  have hf' := h.of_isClosed_subset ((isClosed_singleton.preimage f.continuous).preimage
+    σ.continuous) (preimage_mono subset_union_left)
+  have hg' := h.of_isClosed_subset ((isClosed_singleton.preimage g.continuous).preimage
+    σ.continuous) (preimage_mono subset_union_right)
+  rw [charge_add _ _ _ _ σ h hf' hg', charge_zeroSet, charge_zeroSet,
+    ContinuousMap.zeroCharge_mul hf' hg']
+
+/-- **The zero set of a product of powers.** For finitely many `J`-holomorphic functions `f i` and
+positive integers `m i`, the sum of the multiples `m i • A_i` of the assignments `A_i` of the zero
+sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`. So the assignment of the cycle
+`∑ i, m i C_i`, for `C_i` the zero set of `f i`, is that of the local defining function
+`∏ i, f i ^ m i`. -/
+theorem PositiveCohomologyAssignment.charge_sum_smul_zeroSet {ι : Type*} [Fintype ι]
+    {f : ι → C(Y, ℂ)}
+    (hf : ∀ i, IsPseudoholomorphic J (AlmostComplexStructure.ofComplexModule ℂ).constSmooth (f i))
+    (m : ι → ℕ+) (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' ⋃ i, f i ⁻¹' {0})) :
+    (sum (fun i ↦ m i • zeroSet (hf i))
+      fun i ↦ isClosed_singleton.preimage (f i).continuous).charge σ h =
+      (∏ i, f i ^ (m i : ℕ)).zeroCharge σ := by
+  have hf' (i : ι) : IsCompact (σ ⁻¹' (f i ⁻¹' {0})) :=
+    h.of_isClosed_subset ((isClosed_singleton.preimage (f i).continuous).preimage σ.continuous)
+      (preimage_mono (subset_iUnion (fun i ↦ f i ⁻¹' {0}) i))
+  rw [charge_sum _ _ σ h hf', ContinuousMap.zeroCharge_prod _ fun i _ ↦
+    ContinuousMap.isCompact_preimage_preimage_pow_zero (hf' i) _]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [charge_smul, charge_zeroSet, ContinuousMap.zeroCharge_pow]
 
 end Pseudoholomorphic
 
