@@ -60,39 +60,19 @@ section Restriction
 
 variable {R S G H : Type*} [CommSemiring R] [CommSemiring S] [Group G] [Group H]
 
-/-- Restriction of coefficients `z ↦ z_H` commutes with applying a ring homomorphism to the
-coefficients. -/
-theorem comapDomainLinearMap_mapRingHom (f : R →+* S) (ι : H →* G) (hι : Function.Injective ι)
-    (x : MonoidAlgebra R G) :
-    comapDomainLinearMap ι hι (mapRingHom G f x) =
-      mapRingHom H f (comapDomainLinearMap ι hι x) := by
-  ext h
-  simp [coeff_mapRingHom]
-
 /-- Restriction of coefficients on centres commutes with scalar extension: `(f_* z)_H = f_*(z_H)`
 for `z ∈ Z(R[G])`. -/
 theorem centerComapDomain_centerMapRingHom (f : R →+* S) (ι : H →* G)
     (hι : Function.Injective ι) (z : Subalgebra.center R (MonoidAlgebra R G)) :
     centerComapDomain ι hι (centerMapRingHom G f z) =
       centerMapRingHom H f (centerComapDomain ι hι z) :=
-  Subtype.ext (by simp [comapDomainLinearMap_mapRingHom])
+  Subtype.ext (by simp)
 
 end Restriction
 
 section ScalarExtension
 
 variable {k k' G H : Type*} [Field k] [Field k'] [Group G] [Group H] [Finite G]
-
-/-- The images of the central elements of `R[G]` span the centre of `S[G]` over `S`: they contain
-the class sums. -/
-theorem span_range_centerMapRingHom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
-    Submodule.span S (Set.range (centerMapRingHom G f)) = ⊤ := by
-  classical
-  have := Fintype.ofFinite G
-  rw [eq_top_iff, ← (classSumBasis (k := S) (G := G)).span_eq, Submodule.span_le]
-  rintro _ ⟨C, rfl⟩
-  exact Submodule.subset_span
-    ⟨classSumCenter C, by rw [classSumBasis_apply, centerMapRingHom_classSumCenter]⟩
 
 variable {ι : H →* G} {hι : Function.Injective ι}
 
