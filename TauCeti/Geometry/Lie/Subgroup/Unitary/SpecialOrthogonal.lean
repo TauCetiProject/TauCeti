@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialOrthogonal
 public import TauCeti.Geometry.Lie.Exponential.OneParameter
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 
+public import TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 import TauCeti.Geometry.Lie.Functor
@@ -41,9 +43,16 @@ differential of the smooth homomorphism from `SO(n)` into the invertible matrice
 commutator bracket (`TauCeti.Lie.groupLieAlgebra_units_ad_apply`), and the differential of a smooth
 homomorphism preserves brackets (`ContMDiffMonoidMorphism.groupLieAlgebraMap_lie`).
 
+It also intertwines the adjoint representation of the Lie group `SO(n)` with conjugation of
+skew-symmetric matrices, `Ad_g A = g A gᵀ` (`TauCeti.specialOrthogonalAdjointRepresentation`):
+conjugation by `g` on `SO(n)` is the restriction of the linear map `A ↦ g A gᵀ` of the matrices
+(`TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`).
+
 For `n = 3`, composing with the hat map `TauCeti.soThreeEquiv` identifies the dual of the Lie
 algebra of `SO(3)` with `ℝ³` (`TauCeti.specialOrthogonalThreeDualEquiv`), and the coadjoint
-stabilizer of the functional of `m ≠ 0` is the line of infinitesimal rotations about `m`.
+stabilizer of the functional of `m ≠ 0` is the line of infinitesimal rotations about `m`. In these
+coordinates the coadjoint action of `SO(3)` is the rotation of `ℝ³`, `Ad*_g ν_m = ν_(g m)`
+(`TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`).
 
 As for the special unitary group, matrices carry the `ℓ²` operator norm: the statements are made
 with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.
@@ -52,6 +61,8 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
 
 * `TauCeti.specialOrthogonalLieAlgebraEquiv`: the Lie algebra of `SO(n)` is isomorphic to `so(n)` as
   a Lie algebra, by the differential of the inclusion at the identity.
+* `TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`: the adjoint action of `SO(n)`
+  on `so(n)` is `A ↦ g A gᵀ`.
 * `TauCeti.finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three`: the Lie algebra of `SO(3)` has
   dimension `3`.
 * `TauCeti.specialOrthogonalThreeDualEquiv`: the dual of the Lie algebra of `SO(3)` is `ℝ³`, the
@@ -61,6 +72,8 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
   `TauCeti.lieAnnihilator_specialOrthogonalThreeDualEquiv_eq_top_iff`: the coadjoint stabilizer of
   `ν_m` in the Lie algebra of `SO(3)` is the line of infinitesimal rotations about `m` for
   `m ≠ 0`, and all of it only for `m = 0`.
+* `TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`: the coadjoint action of
+  `SO(3)` is the rotation of `ℝ³`, `Ad*_g ν_m = ν_(g m)`.
 
 ## References
 
@@ -73,7 +86,7 @@ public section
 noncomputable section
 
 open Manifold NormedSpace
-open scoped ContDiff Manifold Matrix.Norms.L2Operator
+open scoped ContDiff Manifold Matrix Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -241,6 +254,57 @@ theorem coe_specialOrthogonalLieAlgebraEquiv_apply
     LieEquiv.toLinearEquiv_ofBijective, LinearEquiv.ofBijective_apply,
     coe_specialOrthogonalLieAlgebraMap_apply]
 
+/-- **The adjoint action of `SO(n)` is conjugation of skew-symmetric matrices.** Through the
+identification of the Lie algebra of `SO(n)` with `so(n)`, the adjoint action `Ad_g` of the Lie
+group is the algebraic adjoint action `A ↦ g A gᵀ`
+(`TauCeti.specialOrthogonalAdjointRepresentation`). -/
+theorem specialOrthogonalLieAlgebraEquiv_adjointRepresentation
+    (g : Matrix.specialOrthogonalGroup n ℝ)
+    (ξ : GroupLieAlgebra (Matrix.specialUnitaryGroup.model n ℝ)
+      (Matrix.specialOrthogonalGroup n ℝ)) :
+    specialOrthogonalLieAlgebraEquiv n
+        (Lie.adjointRepresentation ℝ (Matrix.specialUnitaryGroup.model n ℝ)
+          (Matrix.specialOrthogonalGroup n ℝ) g ξ) =
+      specialOrthogonalAdjointRepresentation n ℝ g (specialOrthogonalLieAlgebraEquiv n ξ) := by
+  refine Subtype.ext ?_
+  rw [coe_specialOrthogonalAdjointRepresentation_apply, coe_specialOrthogonalLieAlgebraEquiv_apply,
+    coe_specialOrthogonalLieAlgebraEquiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+    mvfderiv_apply_eq_mfderiv_apply, Lie.adjointRepresentation_apply,
+    Lie.adjointContinuousLinearMap_apply]
+  -- Conjugation by `g` on `SO(n)` is the restriction of the linear map `A ↦ g A gᵀ`.
+  let L : Matrix n n ℝ →L[ℝ] Matrix n n ℝ := (ContinuousLinearMap.mul ℝ (Matrix n n ℝ)
+    (g : Matrix n n ℝ)).comp ((ContinuousLinearMap.mul ℝ (Matrix n n ℝ)).flip
+      (g : Matrix n n ℝ)ᵀ)
+  have hconj : Subtype.val ∘ Lie.conjDiffeomorph
+      (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g = L ∘ Subtype.val := by
+    funext h
+    simp [L, mul_assoc, ← Matrix.coe_specialOrthogonalGroup_inv]
+  have hval : MDifferentiableAt (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
+      (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) 1 :=
+    Matrix.specialUnitaryGroup.contMDiff_val.mdifferentiableAt (by simp)
+  have hc : Lie.conjDiffeomorph (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g 1 = 1 := by
+    simp
+  have hval' : HasMFDerivAt (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
+      (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ)
+      (Lie.conjDiffeomorph (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g 1)
+      (mfderiv (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
+        (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) 1) := by
+    rw [hc]
+    exact hval.hasMFDerivAt
+  -- The chain rule computes the derivative of `Subtype.val ∘ conj g = L ∘ Subtype.val` twice.
+  have hlhs := hval'.comp 1
+    ((Lie.conjDiffeomorph (I := Matrix.specialUnitaryGroup.model n ℝ) (n := 1) g).mdifferentiable
+      one_ne_zero 1).hasMFDerivAt
+  rw [hconj] at hlhs
+  have heq := hlhs.mfderiv.symm.trans ((L.hasMFDerivAt (x := (1 : Matrix n n ℝ))).comp 1
+    hval.hasMFDerivAt).mfderiv
+  -- Both sides of `heq` applied to `ξ` unfold the compositions and the identity casts of tangent
+  -- spaces of the model space of matrices.
+  exact (congrArg (fun T ↦ T ξ) heq).trans (Matrix.mul_assoc (g : Matrix n n ℝ)
+    (mfderiv (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
+      (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) 1 ξ)
+    (g : Matrix n n ℝ)ᵀ).symm
+
 /-! ### The dual of the Lie algebra of `SO(3)` -/
 
 section Three
@@ -313,6 +377,23 @@ theorem lieAnnihilator_specialOrthogonalThreeDualEquiv_eq_top_iff {m : Fin 3 →
     (LieSubalgebra.mem_comap _ _).2 (h ▸ LieSubalgebra.mem_top _)⟩
   obtain ⟨ξ, rfl⟩ := (specialOrthogonalLieAlgebraEquiv (Fin 3)).surjective A
   exact (LieSubalgebra.mem_comap _ _).1 (h ▸ LieSubalgebra.mem_top ξ)
+
+/-- **The coadjoint action of `SO(3)` is the rotation of `ℝ³`**: `Ad*_g ν_m = ν_(g m)`, where
+`Ad*` is the coadjoint representation of the Lie group `SO(3)` and `ν_m` is the functional of
+`TauCeti.specialOrthogonalThreeDualEquiv`. -/
+@[simp]
+theorem coadjointRepresentation_specialOrthogonalThreeDualEquiv
+    (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (m : Fin 3 → ℝ) :
+    Lie.coadjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+        (Matrix.specialOrthogonalGroup (Fin 3) ℝ) g (specialOrthogonalThreeDualEquiv m) =
+      specialOrthogonalThreeDualEquiv ((g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ m) := by
+  refine LinearMap.ext fun ξ ↦ ?_
+  rw [Lie.coadjointRepresentation_apply, ← Lie.adjointRepresentation_apply,
+    specialOrthogonalThreeDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
+    LinearEquiv.trans_apply, LinearEquiv.dualMap_apply, LieEquiv.coe_toLinearEquiv,
+    specialOrthogonalLieAlgebraEquiv_adjointRepresentation,
+    ← specialOrthogonalCoadjointRepresentation_apply_apply,
+    specialOrthogonalCoadjointRepresentation_soThreeDualEquiv]
 
 end Three
 
