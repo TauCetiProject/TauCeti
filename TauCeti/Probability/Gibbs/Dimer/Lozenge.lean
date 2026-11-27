@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tiling.Lozenge.HexGraph
 public import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
 public import TauCeti.Probability.Gibbs.Dimer.Invariant
+import TauCeti.Algebra.Group.TypeTags.Countable
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.TypeTags
@@ -288,7 +289,6 @@ theorem mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd {μ : Measure (T
     (hμ : μ ∈ lozengeGibbsInvariant) :
     μ ∈ extremePoints ℝ≥0∞ lozengeGibbsInvariant ↔ ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) μ := by
   have := hμ.1.isProbabilityMeasure
-  have : Countable (Multiplicative (ℤ × ℤ)) := .of_equiv _ Multiplicative.ofAdd
   have hset : {μ : Measure (TriEdge → Bool) |
       IsProbabilityMeasure μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ} =
       invariantMeasuresOfMeasureUnivEq (Multiplicative (ℤ × ℤ)) (TriEdge → Bool) 1 := by
