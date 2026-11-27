@@ -238,6 +238,14 @@ noncomputable def euclideanSpaceEquivProd {n : ℕ} (i : Fin (n + 1)) :
   (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).symm.trans
     (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) i)
 
+/-- The chart `euclideanSpaceEquivProd i` sends `x` to its `i`-th coordinate and the remaining
+coordinates. -/
+@[simp]
+theorem euclideanSpaceEquivProd_apply {n : ℕ} (i : Fin (n + 1))
+    (x : EuclideanSpace ℝ (Fin (n + 1))) :
+    euclideanSpaceEquivProd i x = (x i, i.removeNth (WithLp.ofLp x)) := by
+  simp [euclideanSpaceEquivProd, MeasurableEquiv.piFinSuccAbove, Fin.insertNthEquiv]
+
 @[simp]
 theorem euclideanSpaceEquivProd_symm_apply {n : ℕ} (i : Fin (n + 1)) (p : ℝ × (Fin n → ℝ)) :
     (euclideanSpaceEquivProd i).symm p = WithLp.toLp 2 (i.insertNth p.1 p.2) := by
