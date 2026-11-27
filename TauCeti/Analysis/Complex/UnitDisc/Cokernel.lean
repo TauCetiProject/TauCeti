@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 import TauCeti.Analysis.Complex.Wirtinger.Green
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
 # The cokernel of the Cauchy–Riemann operator on the disc with a rotating-line boundary condition
@@ -72,6 +73,10 @@ real dimension `(-k - 1).toNat` (`TauCeti.finrank_quotient_unitDiscCauchyRiemann
 
 * `TauCeti.unitDiscCauchyRiemannData`: the restrictions to the closed unit disc of the functions
   `C²` at every point of the closed disc.
+* `TauCeti.unitDiscAdjointPairingOf k ι hι`: the pairing `e ↦ (g ↦ ∫_{|z| < 1} Re (g (ι e)))`
+  with the adjoint solutions of any real vector space of forcing terms, given on the open disc by
+  integrable functions; it is onto as soon as the forcing terms realize the conjugate of every
+  polynomial (`TauCeti.unitDiscAdjointPairingOf_surjective`).
 * `TauCeti.unitDiscAdjointPairing k`: the pairing of data with the adjoint solutions.
 * `TauCeti.unitDiscCauchyRiemannRange k`: the data `f` for which the boundary problem with
   `∂u/∂(conj z) = f` is solvable.
@@ -424,33 +429,128 @@ theorem unitDiscCauchyRiemannData.ext {f g : unitDiscCauchyRiemannData}
 private noncomputable abbrev discExtend : (closedBall (0 : ℂ) 1 → ℂ) →ₗ[ℝ] ℂ → ℂ :=
   Function.ExtendByZero.linearMap ℝ ℂ Subtype.val
 
-/-- Extension by zero of the restriction of `v` agrees with `v` on the closed disc. -/
-private theorem discExtend_apply {g : closedBall (0 : ℂ) 1 → ℂ} {v : ℂ → ℂ}
-    (hv : (closedBall (0 : ℂ) 1).domRestrict v = g) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
-    discExtend g z = v z := by
-  rw [Function.ExtendByZero.linearMap_apply, Function.extend_val_apply hz, ← hv]
-  rfl
-
-/-- The restriction of an extension by zero is the original function. -/
-private theorem domRestrict_discExtend (g : closedBall (0 : ℂ) 1 → ℂ) :
-    (closedBall (0 : ℂ) 1).domRestrict (discExtend g) = g :=
-  funext fun z ↦ by
-    rw [Set.domRestrict_apply, Function.ExtendByZero.linearMap_apply,
-        Function.extend_val_apply z.property]
-
-/-- The pairing integrand of an adjoint solution with data is integrable on the disc. -/
-private theorem integrableOn_discExtend_mul (g : unitDiscAdjointKernel k)
-    (f : unitDiscCauchyRiemannData) :
-    IntegrableOn (fun z ↦ (discExtend g z * discExtend f z).re) (ball (0 : ℂ) 1) := by
+/-- The product of an adjoint solution with a function integrable on the disc is integrable on the
+disc. -/
+private theorem integrableOn_discExtend_mul (g : unitDiscAdjointKernel k) {F : ℂ → ℂ}
+    (hF : IntegrableOn F (ball (0 : ℂ) 1)) :
+    IntegrableOn (fun z ↦ (discExtend g z * F z).re) (ball (0 : ℂ) 1) := by
   obtain ⟨v, hv, -, hgv⟩ := mem_unitDiscAdjointKernel_iff.1 g.property
-  obtain ⟨F, hF, hfF⟩ := f.property
-  have hint : IntegrableOn (fun z ↦ v z * F z) (ball (0 : ℂ) 1) :=
-    ((hv.continuousOn_ball.mul fun z hz ↦ (hF z hz).continuousAt.continuousWithinAt)
-      |>.integrableOn_compact (isCompact_closedBall 0 1)).mono_set ball_subset_closedBall
-  refine hint.re.congr_fun (fun z hz ↦ ?_) measurableSet_ball
-  rw [discExtend_apply hgv (ball_subset_closedBall hz), discExtend_apply hfF
+  refine (hF.continuousOn_mul_of_subset hv.continuousOn_ball (isCompact_closedBall 0 1)
+    measurableSet_ball ball_subset_closedBall).re.congr_fun (fun z hz ↦ ?_) measurableSet_ball
+  rw [Function.ExtendByZero.linearMap_val_apply_of_domRestrict_eq ℝ hgv
     (ball_subset_closedBall hz)]
   rfl
+
+section Pairing
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {ι : E →ₗ[ℝ] ℂ → ℂ}
+
+variable (k ι) in
+/-- **The pairing of forcing terms with adjoint solutions.** For a real vector space `E` of
+forcing terms, viewed as functions on the open disc by a real-linear map `ι` with values
+integrable on the disc, `e` pairs with an adjoint solution `g` to `∫_{|z| < 1} Re (g (ι e))`.
+It is onto when `ι` realizes the conjugate of every polynomial on the disc
+(`TauCeti.unitDiscAdjointPairingOf_surjective`). -/
+noncomputable def unitDiscAdjointPairingOf (hι : ∀ e, IntegrableOn (ι e) (ball (0 : ℂ) 1)) :
+    E →ₗ[ℝ] Module.Dual ℝ (unitDiscAdjointKernel k) :=
+  LinearMap.mk₂ ℝ (fun e g ↦ ∫ z in ball (0 : ℂ) 1, (discExtend g z * ι e z).re)
+    (fun e₁ e₂ g ↦ by
+      simp only [map_add, Pi.add_apply, mul_add, add_re]
+      exact integral_add (integrableOn_discExtend_mul g (hι e₁))
+        (integrableOn_discExtend_mul g (hι e₂)))
+    (fun r e g ↦ by
+      simp only [map_smul, Pi.smul_apply, real_smul, smul_eq_mul]
+      rw [← integral_const_mul]
+      congr 1 with z
+      rw [mul_left_comm, re_ofReal_mul])
+    (fun e g₁ g₂ ↦ by
+      simp only [Submodule.coe_add, map_add, Pi.add_apply, add_mul, add_re]
+      exact integral_add (integrableOn_discExtend_mul g₁ (hι e))
+        (integrableOn_discExtend_mul g₂ (hι e)))
+    (fun r e g ↦ by
+      simp only [Submodule.coe_smul, map_smul, Pi.smul_apply, real_smul, smul_eq_mul]
+      rw [← integral_const_mul]
+      congr 1 with z
+      rw [mul_assoc, re_ofReal_mul])
+
+variable {hι : ∀ e, IntegrableOn (ι e) (ball (0 : ℂ) 1)}
+
+/-- The pairing of `e`, given by `F` on the open disc, with an adjoint solution `g`, the
+restriction of `v` to the closed disc, is `∫_{|z| < 1} Re (v F)`. -/
+theorem unitDiscAdjointPairingOf_apply_of_eq {e : E} {g : unitDiscAdjointKernel k} {F v : ℂ → ℂ}
+    (hF : EqOn (ι e) F (ball (0 : ℂ) 1)) (hv : (closedBall (0 : ℂ) 1).domRestrict v = g) :
+    unitDiscAdjointPairingOf k ι hι e g = ∫ z in ball (0 : ℂ) 1, (v z * F z).re :=
+  setIntegral_congr_fun measurableSet_ball fun z hz ↦ by
+    rw [Function.ExtendByZero.linearMap_val_apply_of_domRestrict_eq ℝ hv
+      (ball_subset_closedBall hz), hF hz]
+
+/-- The forcing terms `e`, given by `F` on the open disc, in the kernel of the pairing are those
+with `F` orthogonal to every adjoint solution. -/
+theorem mem_ker_unitDiscAdjointPairingOf_iff {e : E} {F : ℂ → ℂ}
+    (hF : EqOn (ι e) F (ball (0 : ℂ) 1)) :
+    e ∈ LinearMap.ker (unitDiscAdjointPairingOf k ι hι) ↔
+      ∀ v : ℂ → ℂ, (closedBall (0 : ℂ) 1).domRestrict v ∈ unitDiscAdjointKernel k →
+        ∫ z in ball (0 : ℂ) 1, (v z * F z).re = 0 := by
+  rw [LinearMap.mem_ker]
+  refine ⟨fun h v hv ↦ ?_, fun H ↦ LinearMap.ext fun g ↦ ?_⟩
+  · rw [← unitDiscAdjointPairingOf_apply_of_eq (hι := hι) (g := ⟨_, hv⟩) hF rfl, h,
+      LinearMap.zero_apply]
+  · obtain ⟨v, -, -, hvg⟩ := mem_unitDiscAdjointKernel_iff.1 g.property
+    rw [unitDiscAdjointPairingOf_apply_of_eq hF hvg, LinearMap.zero_apply]
+    exact H v (hvg ▸ g.property)
+
+/-- **An adjoint solution with vanishing `L²` norm is zero.** If `v` restricts on the closed unit
+disc to an adjoint solution `g` and `∫_{|z| < 1} |v|² = 0`, then `g = 0`: `g` is `-I` times a
+polynomial, which then vanishes on the open disc. -/
+theorem eq_zero_of_integral_ball_normSq_eq_zero {g : unitDiscAdjointKernel k} {v : ℂ → ℂ}
+    (hv : (closedBall (0 : ℂ) 1).domRestrict v = g)
+    (h0 : ∫ z in ball (0 : ℂ) 1, normSq (v z) = 0) : g = 0 := by
+  obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
+  set G : ℂ → ℂ := fun z ↦ -I * p.eval z
+  have hvG (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : v z = G z :=
+    congrFun (hv.trans hp.symm) ⟨z, ball_subset_closedBall hz⟩
+  rw [setIntegral_congr_fun measurableSet_ball fun z hz ↦ by rw [hvG z hz]] at h0
+  have hcont : Continuous fun z ↦ normSq (G z) :=
+    continuous_normSq.comp (continuous_const.mul p.continuous)
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
+    (Filter.Eventually.of_forall fun z ↦ normSq_nonneg (G z))
+    (hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 1) |>.mono_set
+      ball_subset_closedBall)).1 h0
+  have hzero := Measure.eqOn_open_of_ae_eq hae isOpen_ball hcont.continuousOn continuousOn_const
+  -- So `p` vanishes on the open disc.
+  have hp0 : p = 0 := Polynomial.eq_zero_of_infinite_isRoot p
+    ((infinite_of_mem_nhds 0 (ball_mem_nhds 0 one_pos)).mono fun z hz ↦ by
+      simpa [G] using hzero hz)
+  ext z
+  rw [← hp]
+  simp [G, hp0]
+
+/-- **The pairing with the adjoint solutions is onto** when `ι` realizes the conjugate of every
+polynomial on the open disc: an adjoint solution `g`, which is `-I` times a polynomial `G`, pairs
+with a forcing term given by `conj G` to `∫_{|z| < 1} |G|²`. -/
+theorem unitDiscAdjointPairingOf_surjective
+    (hconj : ∀ p : Polynomial ℂ, ∃ e, EqOn (ι e) (fun z ↦ conj (p.eval z)) (ball (0 : ℂ) 1)) :
+    Function.Surjective (unitDiscAdjointPairingOf k ι hι) := by
+  refine LinearMap.flip_injective_iff₂.mp ((injective_iff_map_eq_zero _).2 fun g hg ↦ ?_)
+  obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
+  obtain ⟨e, he⟩ := hconj (Polynomial.C (-I) * p)
+  have h0 : unitDiscAdjointPairingOf k ι hι e g = 0 := by
+    simpa using LinearMap.congr_fun hg e
+  rw [unitDiscAdjointPairingOf_apply_of_eq (v := fun z ↦ -I * p.eval z) he hp] at h0
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, mul_conj, ofReal_re] at h0
+  exact eq_zero_of_integral_ball_normSq_eq_zero hp h0
+
+end Pairing
+
+/-- The data, extended by zero from the closed disc, are integrable on the open disc. -/
+private theorem integrableOn_discExtend (f : unitDiscCauchyRiemannData) :
+    IntegrableOn (discExtend f) (ball (0 : ℂ) 1) := by
+  obtain ⟨F, hF, hfF⟩ := f.property
+  refine ((ContinuousOn.integrableOn_compact (isCompact_closedBall 0 1)
+    fun z hz ↦ (hF z hz).continuousAt.continuousWithinAt).mono_set ball_subset_closedBall)
+    |>.congr_fun (fun z hz ↦ ?_) measurableSet_ball
+  rw [Function.ExtendByZero.linearMap_val_apply_of_domRestrict_eq ℝ hfF
+    (ball_subset_closedBall hz)]
 
 /-- **The pairing of data with adjoint solutions**: `f` pairs with `g` to
 `∫_{|z| < 1} Re (g f)`. Its kernel is the image of the Cauchy–Riemann operator
@@ -459,23 +559,8 @@ private theorem integrableOn_discExtend_mul (g : unitDiscAdjointKernel k)
 adjoint kernel. -/
 noncomputable def unitDiscAdjointPairing (k : ℤ) :
     unitDiscCauchyRiemannData →ₗ[ℝ] Module.Dual ℝ (unitDiscAdjointKernel k) :=
-  LinearMap.mk₂ ℝ (fun f g ↦ ∫ z in ball (0 : ℂ) 1, (discExtend g z * discExtend f z).re)
-    (fun f₁ f₂ g ↦ by
-      simp only [Submodule.coe_add, map_add, Pi.add_apply, mul_add, add_re]
-      exact integral_add (integrableOn_discExtend_mul g f₁) (integrableOn_discExtend_mul g f₂))
-    (fun r f g ↦ by
-      simp only [Submodule.coe_smul, map_smul, Pi.smul_apply, real_smul, smul_eq_mul]
-      rw [← integral_const_mul]
-      congr 1 with z
-      rw [mul_left_comm, re_ofReal_mul])
-    (fun f g₁ g₂ ↦ by
-      simp only [Submodule.coe_add, map_add, Pi.add_apply, add_mul, add_re]
-      exact integral_add (integrableOn_discExtend_mul g₁ f) (integrableOn_discExtend_mul g₂ f))
-    (fun r f g ↦ by
-      simp only [Submodule.coe_smul, map_smul, Pi.smul_apply, real_smul, smul_eq_mul]
-      rw [← integral_const_mul]
-      congr 1 with z
-      rw [mul_assoc, re_ofReal_mul])
+  unitDiscAdjointPairingOf k (discExtend ∘ₗ unitDiscCauchyRiemannData.subtype)
+    integrableOn_discExtend
 
 /-- The pairing of data `f` with an adjoint solution `g`, in terms of their extensions by zero. -/
 @[simp]
@@ -484,7 +569,7 @@ theorem unitDiscAdjointPairing_apply (f : unitDiscCauchyRiemannData)
     unitDiscAdjointPairing k f g = ∫ z in ball (0 : ℂ) 1,
       (Function.extend Subtype.val (g : closedBall (0 : ℂ) 1 → ℂ) 0 z *
         Function.extend Subtype.val (f : closedBall (0 : ℂ) 1 → ℂ) 0 z).re := by
-  simp [unitDiscAdjointPairing]
+  simp [unitDiscAdjointPairing, unitDiscAdjointPairingOf]
 
 /-- The pairing of data `f`, the restriction of `F`, with an adjoint solution `g`, the restriction
 of `v`. -/
@@ -493,9 +578,9 @@ theorem unitDiscAdjointPairing_apply_of_domRestrict_eq {f : unitDiscCauchyRieman
     (hF : (closedBall (0 : ℂ) 1).domRestrict F = f)
     (hv : (closedBall (0 : ℂ) 1).domRestrict v = g) :
     unitDiscAdjointPairing k f g = ∫ z in ball (0 : ℂ) 1, (v z * F z).re :=
-  setIntegral_congr_fun measurableSet_ball fun z hz ↦ by
-    rw [discExtend_apply hv (ball_subset_closedBall hz),
-      discExtend_apply hF (ball_subset_closedBall hz)]
+  unitDiscAdjointPairingOf_apply_of_eq (fun _ hz ↦
+    Function.ExtendByZero.linearMap_val_apply_of_domRestrict_eq ℝ hF (ball_subset_closedBall hz))
+    hv
 
 /-- The data `f`, the restriction of `F`, in the kernel of the pairing are those with `F`
 orthogonal to every adjoint solution. -/
@@ -503,17 +588,9 @@ private theorem mem_ker_unitDiscAdjointPairing_iff {f : unitDiscCauchyRiemannDat
     (hF : (closedBall (0 : ℂ) 1).domRestrict F = f) :
     f ∈ LinearMap.ker (unitDiscAdjointPairing k) ↔
       ∀ v : ℂ → ℂ, (closedBall (0 : ℂ) 1).domRestrict v ∈ unitDiscAdjointKernel k →
-        ∫ z in ball (0 : ℂ) 1, (v z * F z).re = 0 := by
-  rw [LinearMap.mem_ker]
-  constructor
-  · intro h v hv
-    rw [← unitDiscAdjointPairing_apply_of_domRestrict_eq (g := ⟨_, hv⟩) hF rfl, h,
-      LinearMap.zero_apply]
-  · intro H
-    ext g
-    have hg := domRestrict_discExtend g
-    rw [unitDiscAdjointPairing_apply_of_domRestrict_eq hF hg, LinearMap.zero_apply]
-    exact H _ (by rw [hg]; exact g.property)
+        ∫ z in ball (0 : ℂ) 1, (v z * F z).re = 0 :=
+  mem_ker_unitDiscAdjointPairingOf_iff fun _ hz ↦
+    Function.ExtendByZero.linearMap_val_apply_of_domRestrict_eq ℝ hF (ball_subset_closedBall hz)
 
 /-- Solvability of the boundary problem is membership in the kernel of the pairing. -/
 private theorem exists_iff_mem_ker_unitDiscAdjointPairing (f : unitDiscCauchyRiemannData) :
@@ -572,52 +649,15 @@ theorem unitDiscCauchyRiemannRange_eq_top (hk : -1 ≤ k) : unitDiscCauchyRieman
     Subtype.ext ((Submodule.eq_bot_iff _).1 (unitDiscAdjointKernel_eq_bot hk) g g.property)
   rw [hg, map_zero, LinearMap.zero_apply]
 
-/-- **An adjoint solution with vanishing `L²` norm is zero.** If `v` restricts on the closed unit
-disc to an adjoint solution `g` and `∫_{|z| < 1} |v|² = 0`, then `g = 0`: `g` is `-I` times a
-polynomial, which then vanishes on the open disc. -/
-theorem eq_zero_of_integral_ball_normSq_eq_zero {g : unitDiscAdjointKernel k} {v : ℂ → ℂ}
-    (hv : (closedBall (0 : ℂ) 1).domRestrict v = g)
-    (h0 : ∫ z in ball (0 : ℂ) 1, normSq (v z) = 0) : g = 0 := by
-  obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
-  set G : ℂ → ℂ := fun z ↦ -I * p.eval z
-  have hvG (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : v z = G z :=
-    congrFun (hv.trans hp.symm) ⟨z, ball_subset_closedBall hz⟩
-  rw [setIntegral_congr_fun measurableSet_ball fun z hz ↦ by rw [hvG z hz]] at h0
-  have hcont : Continuous fun z ↦ normSq (G z) :=
-    continuous_normSq.comp (continuous_const.mul p.continuous)
-  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
-    (Filter.Eventually.of_forall fun z ↦ normSq_nonneg (G z))
-    (hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 1) |>.mono_set
-      ball_subset_closedBall)).1 h0
-  have hzero := Measure.eqOn_open_of_ae_eq hae isOpen_ball hcont.continuousOn continuousOn_const
-  -- So `p` vanishes on the open disc.
-  have hp0 : p = 0 := Polynomial.eq_zero_of_infinite_isRoot p
-    ((infinite_of_mem_nhds 0 (ball_mem_nhds 0 one_pos)).mono fun z hz ↦ by
-      simpa [G] using hzero hz)
-  ext z
-  rw [← hp]
-  simp [G, hp0]
-
-/-- An adjoint solution annihilated by all data is zero: it is `-I` times a polynomial `G`, and the
-data `conj G` pairs with it to `∫_{|z| < 1} |G|²`. -/
-private theorem eq_zero_of_forall_unitDiscAdjointPairing_eq_zero (g : unitDiscAdjointKernel k)
-    (hg : ∀ f, unitDiscAdjointPairing k f g = 0) : g = 0 := by
-  obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
-  set G : ℂ → ℂ := fun z ↦ -I * p.eval z
-  have hG : ContDiff ℝ 2 G :=
-    ((differentiable_const _).mul p.differentiable).contDiff.restrict_scalars ℝ
-  have h0 := hg ⟨_, fun z ↦ conj (G z), fun _ _ ↦ (conjCLE.contDiff.comp hG).contDiffAt, rfl⟩
-  rw [unitDiscAdjointPairing_apply_of_domRestrict_eq (F := fun z ↦ conj (G z)) rfl hp] at h0
-  simp only [mul_conj, ofReal_re] at h0
-  exact eq_zero_of_integral_ball_normSq_eq_zero hp h0
-
 /-- **The pairing with the adjoint solutions is onto**: every functional on the adjoint kernel is
 the pairing with some data. -/
 theorem unitDiscAdjointPairing_surjective :
-    Function.Surjective (unitDiscAdjointPairing k) := by
-  refine LinearMap.flip_injective_iff₂.mp ((injective_iff_map_eq_zero _).2 fun g hg ↦ ?_)
-  exact eq_zero_of_forall_unitDiscAdjointPairing_eq_zero g fun f ↦ by
-    simpa using LinearMap.congr_fun hg f
+    Function.Surjective (unitDiscAdjointPairing k) :=
+  unitDiscAdjointPairingOf_surjective fun p ↦
+    ⟨⟨_, fun z ↦ conj (p.eval z), fun _ _ ↦ (conjCLE.contDiff.comp
+      (p.differentiable.contDiff.restrict_scalars ℝ)).contDiffAt, rfl⟩, fun _ hz ↦
+      Function.ExtendByZero.linearMap_val_apply_of_domRestrict_eq (v := fun z ↦ conj (p.eval z))
+        ℝ rfl (ball_subset_closedBall hz)⟩
 
 /-- **The cokernel as the dual of the adjoint kernel.** The data modulo the image of the
 Cauchy–Riemann operator are identified with the dual of the adjoint kernel by the pairing. -/

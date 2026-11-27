@@ -15,7 +15,6 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Holder
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
-import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Holder.Normed
 
@@ -95,6 +94,8 @@ boundary marked point `1`: the kernel of `∂/∂(conj z)` is the constant maps 
   `(k + 1).toNat`.
 * `TauCeti.range_rotatingLineConjWirtingerDerivL`: the image is the kernel of the pairing with
   the adjoint solutions.
+* `TauCeti.mem_ker_rotatingLineAdjointPairing_iff`: the kernel of the pairing consists of the
+  forcing terms orthogonal to every adjoint solution.
 * `TauCeti.rotatingLineConjWirtingerDerivL_surjective`: surjectivity for `k ≥ -1`.
 * `TauCeti.finrank_quotient_range_rotatingLineConjWirtingerDerivL`: the cokernel has dimension
   `(-k - 1).toNat`.
@@ -253,74 +254,36 @@ private theorem ballExtendₗ_apply (f : HolderSpace α (unitBallOpens ℂ) ℂ)
   Subtype.val_injective.extend_apply (f : unitBallOpens ℂ → ℂ) 0
     ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩
 
-/-- Extension by zero from the closed unit disc to `ℂ` agrees with `v` on the closed disc. -/
-private theorem extend_val_apply_of_domRestrict_eq {g : closedBall (0 : ℂ) 1 → ℂ} {v : ℂ → ℂ}
-    (hv : (closedBall (0 : ℂ) 1).domRestrict v = g) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
-    Function.ExtendByZero.linearMap ℝ ℂ Subtype.val g z = v z := by
-  rw [Function.ExtendByZero.linearMap_apply, Function.extend_val_apply hz, ← hv]
-  rfl
-
-/-- The product of a function continuous on the closed disc with an element of `C^{0,α}(D)` is
-integrable on the open disc. -/
-private theorem integrableOn_ball_re_mul_ballExtendₗ {v : ℂ → ℂ}
-    (hv : ContinuousOn v (closedBall 0 1)) (f : HolderSpace α (unitBallOpens ℂ) ℂ) :
-    IntegrableOn (fun z ↦ (v z * ballExtendₗ f z).re) (ball (0 : ℂ) 1) := by
+/-- An element of `C^{0,α}(D)`, extended by zero to `ℂ`, is integrable on the open disc. -/
+private theorem integrableOn_ballExtendₗ (f : HolderSpace α (unitBallOpens ℂ) ℂ) :
+    IntegrableOn (ballExtendₗ f) (ball (0 : ℂ) 1) := by
   have hF : ContinuousOn (ballExtendₗ f) (ball 0 1) := by
     rw [continuousOn_iff_continuous_domRestrict]
     convert f.continuous.comp (continuous_subtypeVal.subtype_mk
       fun x : ball (0 : ℂ) 1 ↦ mem_unitBallOpens_iff_mem_ball.2 x.property) using 1
     exact funext fun x ↦ ballExtendₗ_apply f x.property
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn hv
-  refine ⟨(continuous_re.comp_continuousOn ((hv.mono ball_subset_closedBall).mul hF))
-    |>.aestronglyMeasurable measurableSet_ball, .restrict_of_bounded (C := M * ‖f‖)
-      measure_ball_lt_top ((ae_restrict_iff' measurableSet_ball).2 (.of_forall fun z hz ↦ ?_))⟩
+  refine ⟨hF.aestronglyMeasurable measurableSet_ball, .restrict_of_bounded (C := ‖f‖)
+    measure_ball_lt_top ((ae_restrict_iff' measurableSet_ball).2 (.of_forall fun z hz ↦ ?_))⟩
   rw [ballExtendₗ_apply f hz]
-  calc ‖(v z * f _).re‖ ≤ ‖v z * f _‖ := abs_re_le_norm _
-    _ ≤ M * ‖f‖ := by
-      rw [norm_mul]
-      exact mul_le_mul (hM z (ball_subset_closedBall hz)) (f.norm_apply_le _) (norm_nonneg _)
-        ((norm_nonneg _).trans (hM z (ball_subset_closedBall hz)))
-
-/-- The pairing integrand of an adjoint solution with an element of `C^{0,α}(D)` is integrable on
-the open disc. -/
-private theorem integrableOn_ball_re_extend_mul_ballExtendₗ (g : unitDiscAdjointKernel k)
-    (f : HolderSpace α (unitBallOpens ℂ) ℂ) :
-    IntegrableOn (fun z ↦ (Function.ExtendByZero.linearMap ℝ ℂ Subtype.val
-      (g : closedBall (0 : ℂ) 1 → ℂ) z * ballExtendₗ f z).re) (ball (0 : ℂ) 1) := by
-  obtain ⟨v, hv, -, hvg⟩ := mem_unitDiscAdjointKernel_iff.1 g.property
-  refine (integrableOn_ball_re_mul_ballExtendₗ hv.continuousOn_ball f).congr_fun
-    (fun z hz ↦ ?_) measurableSet_ball
-  rw [extend_val_apply_of_domRestrict_eq hvg (ball_subset_closedBall hz)]
+  exact f.norm_apply_le _
 
 variable (k α) in
 /-- **The pairing of Hölder forcing with the adjoint solutions**: `f ∈ C^{0,α}(D)` pairs with an
-adjoint solution `g` of `TauCeti.unitDiscAdjointKernel k` to `∫_{|z| < 1} Re (g f)`. For
+adjoint solution `g` of `TauCeti.unitDiscAdjointKernel k` to `∫_{|z| < 1} Re (g f)`, the
+pairing `TauCeti.unitDiscAdjointPairingOf` for the values of `f` on the open disc. For
 `0 < α < 1` its kernel is the image of the Cauchy–Riemann operator on `X_k`
 (`TauCeti.range_rotatingLineConjWirtingerDerivL`) and it is onto
 (`TauCeti.rotatingLineAdjointPairing_surjective`), so it identifies the cokernel with the dual of
 the adjoint kernel (`TauCeti.rotatingLineCokernelEquiv`). -/
 def rotatingLineAdjointPairing :
     HolderSpace α (unitBallOpens ℂ) ℂ →ₗ[ℝ] Dual ℝ (unitDiscAdjointKernel k) :=
-  LinearMap.mk₂ ℝ (fun f g ↦ ∫ z in ball (0 : ℂ) 1, (Function.ExtendByZero.linearMap ℝ ℂ
-      Subtype.val (g : closedBall (0 : ℂ) 1 → ℂ) z * ballExtendₗ f z).re)
-    (fun f₁ f₂ g ↦ by
-      simp only [map_add, Pi.add_apply, mul_add, add_re]
-      exact integral_add (integrableOn_ball_re_extend_mul_ballExtendₗ g f₁)
-        (integrableOn_ball_re_extend_mul_ballExtendₗ g f₂))
-    (fun r f g ↦ by
-      simp only [map_smul, Pi.smul_apply, real_smul, smul_eq_mul]
-      rw [← integral_const_mul]
-      congr 1 with z
-      rw [mul_left_comm, re_ofReal_mul])
-    (fun f g₁ g₂ ↦ by
-      simp only [Submodule.coe_add, map_add, Pi.add_apply, add_mul, add_re]
-      exact integral_add (integrableOn_ball_re_extend_mul_ballExtendₗ g₁ f)
-        (integrableOn_ball_re_extend_mul_ballExtendₗ g₂ f))
-    (fun r f g ↦ by
-      simp only [Submodule.coe_smul, map_smul, Pi.smul_apply, real_smul, smul_eq_mul]
-      rw [← integral_const_mul]
-      congr 1 with z
-      rw [mul_assoc, re_ofReal_mul])
+  unitDiscAdjointPairingOf k ballExtendₗ integrableOn_ballExtendₗ
+
+/-- The values of `f ∈ C^{0,α}(D)` on the open disc, extended by zero, agree there with any `F`
+that restricts to `f`. -/
+private theorem eqOn_ballExtendₗ {f : HolderSpace α (unitBallOpens ℂ) ℂ} {F : ℂ → ℂ}
+    (hF : ∀ z : unitBallOpens ℂ, F z = f z) : EqOn (ballExtendₗ f) F (ball (0 : ℂ) 1) :=
+  fun z hz ↦ by rw [ballExtendₗ_apply f hz, ← hF]
 
 /-- The pairing of `f ∈ C^{0,α}(D)`, the restriction of `F` to the open disc, with an adjoint
 solution `g`, the restriction of `v` to the closed disc, is `∫_{|z| < 1} Re (v F)`. -/
@@ -328,23 +291,16 @@ theorem rotatingLineAdjointPairing_apply_of_eq {f : HolderSpace α (unitBallOpen
     {g : unitDiscAdjointKernel k} {F v : ℂ → ℂ} (hF : ∀ z : unitBallOpens ℂ, F z = f z)
     (hv : (closedBall (0 : ℂ) 1).domRestrict v = g) :
     rotatingLineAdjointPairing k α f g = ∫ z in ball (0 : ℂ) 1, (v z * F z).re :=
-  setIntegral_congr_fun measurableSet_ball fun z hz ↦ by
-    rw [extend_val_apply_of_domRestrict_eq hv (ball_subset_closedBall hz), ballExtendₗ_apply f hz,
-      ← hF]
+  unitDiscAdjointPairingOf_apply_of_eq (eqOn_ballExtendₗ hF) hv
 
 /-- The forcing `f`, the restriction of `F` to the open disc, in the kernel of the pairing are
 those with `F` orthogonal to every adjoint solution. -/
-private theorem mem_ker_rotatingLineAdjointPairing_iff {f : HolderSpace α (unitBallOpens ℂ) ℂ}
+theorem mem_ker_rotatingLineAdjointPairing_iff {f : HolderSpace α (unitBallOpens ℂ) ℂ}
     {F : ℂ → ℂ} (hF : ∀ z : unitBallOpens ℂ, F z = f z) :
     f ∈ LinearMap.ker (rotatingLineAdjointPairing k α) ↔
       ∀ v : ℂ → ℂ, (closedBall (0 : ℂ) 1).domRestrict v ∈ unitDiscAdjointKernel k →
-        ∫ z in ball (0 : ℂ) 1, (v z * F z).re = 0 := by
-  rw [LinearMap.mem_ker]
-  refine ⟨fun h v hv ↦ ?_, fun H ↦ LinearMap.ext fun g ↦ ?_⟩
-  · rw [← rotatingLineAdjointPairing_apply_of_eq (g := ⟨_, hv⟩) hF rfl, h, LinearMap.zero_apply]
-  · obtain ⟨v, -, -, hvg⟩ := mem_unitDiscAdjointKernel_iff.1 g.property
-    rw [rotatingLineAdjointPairing_apply_of_eq hF hvg, LinearMap.zero_apply]
-    exact H v (hvg ▸ g.property)
+        ∫ z in ball (0 : ℂ) 1, (v z * F z).re = 0 :=
+  mem_ker_unitDiscAdjointPairingOf_iff (eqOn_ballExtendₗ hF)
 
 /-- **The image of the Cauchy–Riemann operator on `X_k`.** For `0 < α < 1` and every integer `k`,
 `f ∈ C^{0,α}(D)` is `∂u/∂(conj z)` for some `u ∈ X_k` exactly when `∫_{|z| < 1} Re (g f) = 0` for
@@ -397,26 +353,18 @@ adjoint kernel is the pairing with some `f ∈ C^{0,α}(D)`: an adjoint solution
 times a polynomial `G`, pairs with the restriction of `conj G` to `∫_{|z| < 1} |G|²`. -/
 theorem rotatingLineAdjointPairing_surjective (hα0 : 0 < α) (hα1 : α ≤ 1) :
     Function.Surjective (rotatingLineAdjointPairing k α) := by
-  refine LinearMap.flip_injective_iff₂.mp ((injective_iff_map_eq_zero _).2 fun g hg ↦ ?_)
-  obtain ⟨p, hp⟩ := exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel g.property
-  set G : ℂ → ℂ := fun z ↦ -I * p.eval z
-  have hG : ContDiff ℝ 1 fun z ↦ conj (G z) := conjCLE.contDiff.comp
-    (((differentiable_const _).mul p.differentiable).contDiff.restrict_scalars ℝ)
+  refine unitDiscAdjointPairingOf_surjective fun p ↦ ?_
+  have hG : ContDiff ℝ 1 fun z ↦ conj (p.eval z) :=
+    conjCLE.contDiff.comp (p.differentiable.contDiff.restrict_scalars ℝ)
   obtain ⟨K, hGH⟩ := hG.contDiffOn.exists_holderOnWith (convex_closedBall (0 : ℂ) 1)
     (isCompact_closedBall 0 1) hα1
-  -- The restriction of `conj G` to the open disc, as an element of `C^{0,α}(D)`.
-  set f : HolderSpace α (unitBallOpens ℂ) ℂ := HolderSpace.compLipschitzL
+  -- The restriction of `conj p` to the open disc, as an element of `C^{0,α}(D)`.
+  refine ⟨HolderSpace.compLipschitzL
     (fun z : unitBallOpens ℂ ↦ (⟨z, ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1
       z.property)⟩ : closedBall (0 : ℂ) 1))
     (LipschitzWith.subtype_mk (LipschitzWith.subtypeVal _) _)
-    (HolderSpace.ofHolderOnWith hα0 (isCompact_closedBall 0 1) hGH)
-  have h0 : rotatingLineAdjointPairing k α f g = 0 := by
-    simpa using LinearMap.congr_fun hg f
-  rw [rotatingLineAdjointPairing_apply_of_eq (F := fun z ↦ conj (G z))
-    (fun _ ↦ by simp only [f, HolderSpace.compLipschitzL_apply, HolderSpace.ofHolderOnWith_apply])
-    hp] at h0
-  simp only [mul_conj, ofReal_re] at h0
-  exact eq_zero_of_integral_ball_normSq_eq_zero hp h0
+    (HolderSpace.ofHolderOnWith hα0 (isCompact_closedBall 0 1) hGH), eqOn_ballExtendₗ fun _ ↦ ?_⟩
+  simp only [HolderSpace.compLipschitzL_apply, HolderSpace.ofHolderOnWith_apply]
 
 variable (k α) in
 /-- **The cokernel as the dual of the adjoint kernel.** For `0 < α < 1`, the pairing identifies
