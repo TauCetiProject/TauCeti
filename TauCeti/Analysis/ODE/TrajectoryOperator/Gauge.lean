@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.Algebra.Module.LinearMap.Index
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Changes of trivialization of the trajectory operator
@@ -49,9 +51,6 @@ covered here.
 
 ## Main declarations
 
-* `TauCeti.memLp_top_deriv_of_comp_eq_id`: the pointwise inverse `Ψ` of a differentiable path `Φ`
-  of operators between Banach spaces has the essentially bounded derivative `-Ψ Φ' Ψ` when `Ψ` and
-  `Φ'` are essentially bounded.
 * `TauCeti.WeakDerivStep.gaugeL`: multiplication `u ↦ Φ u` by a `C¹` path of operators with
   essentially bounded values and derivative, on the weak-derivative graph over `Lᵖ`.
 * `TauCeti.WeakDerivStep.prev_gaugeL`: its value is the product of `Φ` with the value of `u`.
@@ -82,35 +81,7 @@ noncomputable section
 open MeasureTheory TopologicalSpace
 open scoped ENNReal
 
-namespace TauCeti
-
-/-- The pointwise two-sided inverse `Ψ` of a path `U` of operators between Banach spaces,
-differentiable on an open set `s`, has the derivative `-Ψ U' Ψ` on `s`. So it is essentially
-bounded on `s` when `Ψ` and `U'` are. -/
-theorem memLp_top_deriv_of_comp_eq_id {H K : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
-    [CompleteSpace H] [NormedAddCommGroup K] [NormedSpace ℝ K] {mu : Measure ℝ} {s : Set ℝ}
-    (hs : IsOpen s) {U : ℝ → H →L[ℝ] K} {Ψ : ℝ → K →L[ℝ] H} (hU : DifferentiableOn ℝ U s)
-    (hU' : MemLp (deriv U) ∞ (mu.restrict s)) (hΨ : MemLp Ψ ∞ (mu.restrict s))
-    (hΨU : ∀ t ∈ s, Ψ t ∘L U t = ContinuousLinearMap.id ℝ H)
-    (hUΨ : ∀ t ∈ s, U t ∘L Ψ t = ContinuousLinearMap.id ℝ K) :
-    MemLp (deriv Ψ) ∞ (mu.restrict s) := by
-  have hd : -(fun t ↦ Ψ t ∘L (deriv U t ∘L Ψ t)) =ᵐ[mu.restrict s] deriv Ψ := by
-    filter_upwards [ae_restrict_mem hs.measurableSet] with t ht
-    exact ((hasDerivAt_of_comp_eq_id ((hU t ht).differentiableAt (hs.mem_nhds ht)).hasDerivAt
-      (Filter.eventually_of_mem (hs.mem_nhds ht) hΨU)
-      (Filter.eventually_of_mem (hs.mem_nhds ht) hUΨ)).deriv).symm
-  -- The product `-Ψ U' Ψ` of essentially bounded paths is essentially bounded.
-  have h₁ : MemLp (fun t ↦ deriv U t ∘L Ψ t) ∞ (mu.restrict s) :=
-    hU'.of_bilin (fun A B ↦ ContinuousLinearMap.compL ℝ K H K A B) 1 hΨ
-      (ContinuousLinearMap.compL ℝ K H K).continuous₂
-      (ae_of_all _ fun t ↦ by simpa using (deriv U t).opNNNorm_comp_le (Ψ t))
-  have h₂ : MemLp (fun t ↦ Ψ t ∘L (deriv U t ∘L Ψ t)) ∞ (mu.restrict s) :=
-    hΨ.of_bilin (fun A B ↦ ContinuousLinearMap.compL ℝ K K H A B) 1 h₁
-      (ContinuousLinearMap.compL ℝ K K H).continuous₂
-      (ae_of_all _ fun t ↦ by simpa using (Ψ t).opNNNorm_comp_le (deriv U t ∘L Ψ t))
-  exact h₂.neg.ae_eq hd
-
-namespace WeakDerivStep
+namespace TauCeti.WeakDerivStep
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {mu : Measure ℝ} [mu.IsAddHaarMeasure] {Omega : Opens ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -390,11 +361,7 @@ theorem ker_trajectoryOperator_eq_map_gaugeL :
       (LinearMap.ker (trajectoryOperator (p := p) B).toLinearMap).map
         (gaugeL (p := p) hΦ hΦL hΦ'L).toLinearMap := by
   rw [trajectoryOperator_eq_pointwiseApplyEquiv_comp hΦ hΦL hΦ'L hΨL hΨΦ hAB,
-    ContinuousLinearMap.toLinearMap_comp,
-    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp,
-    LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm,
-    ContinuousLinearEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm]
+    ContinuousLinearMap.ker_equiv_comp_comp_symm]
   exact congrArg (Submodule.map · _) (LinearMap.ext (gaugeEquiv_apply hΦ hΦL hΦ'L hΨL hΨΦ))
 
 /-- **The Fredholm property does not depend on the trivialization**: `D_A` is Fredholm exactly
@@ -416,6 +383,4 @@ theorem index_trajectoryOperator_eq_of_gauge :
 
 end Invertible
 
-end WeakDerivStep
-
-end TauCeti
+end TauCeti.WeakDerivStep

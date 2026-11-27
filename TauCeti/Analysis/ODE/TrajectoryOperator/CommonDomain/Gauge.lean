@@ -10,8 +10,9 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain
 public import TauCeti.MeasureTheory.Function.Lp.Holder
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.ODE.TrajectoryOperator.Gauge
 import TauCeti.Analysis.Sobolev.WeakDeriv.OperatorFactor
+import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Changes of trivialization along `s` of the trajectory operator over a common domain
@@ -21,13 +22,14 @@ essentially bounded family of operators `D →L[ℝ] H`. The operator `D_A u = (
 from `Lᵖ(Ω, D) ∩ W^{1,p}(Ω, H)` to `Lᵖ(Ω, H)` is
 `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator ι A`.
 
-A change of trivialization along `s` consists of a `C¹` path `U : ℝ → H →L[ℝ] K` and an
-essentially bounded path `V` of operators `D →L[ℝ] D'` which intertwine the embeddings,
-`ι' ∘ V(s) = U(s) ∘ ι`. Multiplication by `V` sends `Lᵖ(Ω, D) ∩ W^{1,p}(Ω, H)` to
-`Lᵖ(Ω, D') ∩ W^{1,p}(Ω, K)`: the weak derivative of `ι' ∘ V u = U (ι ∘ u)` is
-`U' (ι ∘ u) + U (ι ∘ u)'` by the Leibniz rule with an operator-valued factor on the line
-(`TauCeti.HasWeakLineDerivOn.contDiffOn_clm_apply_deriv`), which holds for infinite-dimensional
-`H` and `K`. This is `TauCeti.WeakDerivStep.domainGaugeL`. The product rule gives
+A change of trivialization along `s` consists of a path `U : ℝ → H →L[ℝ] K`, `C¹` on `Ω` with
+`U` and `U'` essentially bounded, and an essentially bounded path `V` of operators `D →L[ℝ] D'`
+which intertwine the embeddings, `ι' ∘ V(s) = U(s) ∘ ι`. Multiplication by `V` sends
+`Lᵖ(Ω, D) ∩ W^{1,p}(Ω, H)` to `Lᵖ(Ω, D') ∩ W^{1,p}(Ω, K)`: the weak derivative of
+`ι' ∘ V u = U (ι ∘ u)` is `U' (ι ∘ u) + U (ι ∘ u)'` by the Leibniz rule with an operator-valued
+factor on the line (`TauCeti.HasWeakLineDerivOn.contDiffOn_clm_apply_deriv`), which holds for
+infinite-dimensional `H` and `K`. This is `TauCeti.WeakDerivStep.domainGaugeL`. The product rule
+gives
 
 `D_B (V u) = U (D_A u)` whenever `B V + U' ι = U A`,
 
@@ -41,11 +43,11 @@ and `D_B` have kernels corresponding under multiplication by `V`, one is Fredhol
 other is, and their indices agree.
 
 This is the transport of the operator `∂ₛ + A(s)` over a common domain along changes of
-trivialization that depend on `s` with `C¹` dependence in operator norm. It extends
-`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Conjugation`, where the change of
-trivialization is constant, and `TauCeti.Analysis.ODE.TrajectoryOperator.Gauge`, where the
-spaces are finite-dimensional and `ι` is the identity. The identity `B V + U' ι = U A` is required
-only almost everywhere, and the graph spaces use an additive Haar measure on the line.
+trivialization that depend on `s` with `C¹` dependence in operator norm, with `U` and `U'`
+essentially bounded. It extends `TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Conjugation`,
+where the change of trivialization is constant, and `TauCeti.Analysis.ODE.TrajectoryOperator.Gauge`,
+where the spaces are finite-dimensional and `ι` is the identity. The identity `B V + U' ι = U A` is
+required only almost everywhere, and the graph spaces use an additive Haar measure on the line.
 
 ## Main declarations
 
@@ -125,6 +127,29 @@ private theorem snd_domainGaugeJetL
     add_apply, prevL_apply, weakFDerivL_apply,
     ContinuousLinearMap.holderL_apply_apply, WithLp.toLp_snd, ContinuousLinearMap.compLpL_apply]
 
+omit [CompleteSpace K] in
+/-- Before it is lifted to `ℝ →L[ℝ] K`, the derivative component of `domainGaugeJetL` is almost
+everywhere the pointwise product-rule sum `U (ι ∘ u)' + U' (ι ∘ u)`. -/
+private theorem holder_add_holder_ae_eq (hUL : UL =ᵐ[mu.restrict Omega] U)
+    (hU'L : U'L =ᵐ[mu.restrict Omega] deriv U)
+    (u : WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega))) :
+    ⇑((ContinuousLinearMap.id ℝ (H →L[ℝ] K)).holder p U'L
+          (ι.compLpL p (mu.restrict Omega) (prev _ u)) +
+        (ContinuousLinearMap.id ℝ (H →L[ℝ] K)).holder p UL
+          ((ContinuousLinearMap.apply ℝ H (1 : ℝ)).compLp (weakFDeriv _ u))) =ᵐ[mu.restrict Omega]
+      fun s ↦ U s (weakFDeriv _ u s 1) +
+        deriv U s (ι.compLpL p (mu.restrict Omega) (prev _ u) s) := by
+  let base := ι.compLpL p (mu.restrict Omega)
+  let HK := ContinuousLinearMap.id ℝ (H →L[ℝ] K)
+  let ev := ContinuousLinearMap.apply ℝ H (1 : ℝ)
+  filter_upwards [Lp.coeFn_add (HK.holder p U'L (base (prev base u)))
+      (HK.holder p UL (ev.compLp (weakFDeriv base u))),
+    HK.coeFn_holder (r := p) U'L (base (prev base u)),
+    HK.coeFn_holder (r := p) UL (ev.compLp (weakFDeriv base u)),
+    ev.coeFn_compLp (weakFDeriv base u), hUL, hU'L] with s hsum h₁ h₂ h₃ hUs hU's
+  rw [hsum, Pi.add_apply, h₁, h₂, h₃, hUs, hU's]
+  simp [HK, ev, base, add_comm]
+
 private theorem domainGaugeJetL_mem (hU : ContDiffOn ℝ 1 U Omega)
     (hUL : UL =ᵐ[mu.restrict Omega] U) (hU'L : U'L =ᵐ[mu.restrict Omega] deriv U)
     (hUV : ∀ᵐ s ∂mu.restrict Omega, ι' ∘L VL s = U s ∘L ι)
@@ -147,13 +172,7 @@ private theorem domainGaugeJetL_mem (hU : ContDiffOn ℝ 1 U Omega)
         with s h₁ h₂ h₃ hs
       rw [h₁, h₂, ← ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, hs,
         ContinuousLinearMap.comp_apply, ← h₃]
-    · filter_upwards [Lp.coeFn_add (HK.holder p U'L (base (prev base u)))
-          (HK.holder p UL (ev.compLp (weakFDeriv base u))),
-        HK.coeFn_holder (r := p) U'L (base (prev base u)),
-        HK.coeFn_holder (r := p) UL (ev.compLp (weakFDeriv base u)),
-        ev.coeFn_compLp (weakFDeriv base u), hUL, hU'L] with s hsum h₁ h₂ h₃ hUs hU's
-      rw [hsum, Pi.add_apply, h₁, h₂, h₃, hUs, hU's]
-      simp [HK, ev, add_comm]
+    · exact (holder_add_holder_ae_eq hUL hU'L u).symm
   refine (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).mpr ?_
   rw [fst_domainGaugeJetL, snd_domainGaugeJetL]
   exact hD.hasWeakFDerivOn_toSpanSingletonLIE_compLp
@@ -220,20 +239,15 @@ theorem familyDomainTrajectoryOperator_domainGaugeL (hU : ContDiffOn ℝ 1 U Ome
     familyDomainTrajectoryOperator_apply_ae ι A u,
     lift.coeFn_compLp (HK.holder p U'L (base (prev base u)) +
       HK.holder p UL (ev.compLp (weakFDeriv base u))),
-    Lp.coeFn_add (HK.holder p U'L (base (prev base u)))
-      (HK.holder p UL (ev.compLp (weakFDeriv base u))),
-    HK.coeFn_holder (r := p) U'L (base (prev base u)),
-    HK.coeFn_holder (r := p) UL (ev.compLp (weakFDeriv base u)),
-    ev.coeFn_compLp (weakFDeriv base u), DD.coeFn_holder (r := p) VL (prev base u),
-    ι.coeFn_compLpL (prev base u), hUL, hU'L, hAB] with s hBs h₁ hAs hl hsum h₂ h₃ h₄ h₅ h₆ hUs
-    hU's hABs
+    holder_add_holder_ae_eq hUL hU'L u, DD.coeFn_holder (r := p) VL (prev base u),
+    ι.coeFn_compLpL (prev base u), hUL, hAB] with s hBs h₁ hAs hl hsum h₅ h₆ hUs hABs
   have hcomp := congrArg (fun T : D →L[ℝ] K ↦ T (prev base u s)) hABs
   simp only [add_apply, ContinuousLinearMap.comp_apply] at hcomp
-  rw [hBs, h₁, hAs, hl, hsum, Pi.add_apply, h₂, h₃, h₄, h₅, h₆, hUs, hU's]
-  simp only [lift, HK, DD, ev, LinearIsometry.coe_toContinuousLinearMap,
+  rw [hBs, h₁, hAs, hl, hsum, h₅, h₆, hUs]
+  simp only [lift, HK, DD, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.coe_toLinearIsometry, ContinuousLinearMap.toSpanSingletonLIE_apply,
     add_apply, ContinuousLinearMap.toSpanSingleton_apply, one_smul, ContinuousLinearMap.id_apply,
-    ContinuousLinearMap.apply_apply, map_add, base] at hcomp ⊢
+    map_add, base] at hcomp ⊢
   rw [← hcomp]
   abel
 
@@ -250,9 +264,11 @@ private theorem ae_comp_inv_eq (hUV : ∀ᵐ s ∂mu.restrict Omega, ι' ∘L VL
     (hVW : ∀ᵐ s ∂mu.restrict Omega, VL s ∘L WL s = ContinuousLinearMap.id ℝ D') :
     ∀ᵐ s ∂mu.restrict Omega, ι ∘L WL s = Ψ s ∘L ι' := by
   filter_upwards [hUV, hVW, ae_restrict_mem Omega.isOpen.measurableSet] with s hs hVWs hsΩ
-  calc ι ∘L WL s = (Ψ s ∘L U s) ∘L ι ∘L WL s := by rw [hΨU s hsΩ]; rfl
-    _ = Ψ s ∘L (ι' ∘L VL s) ∘L WL s := by rw [hs]; rfl
-    _ = Ψ s ∘L ι' := by rw [ContinuousLinearMap.comp_assoc, hVWs]; rfl
+  calc ι ∘L WL s = (Ψ s ∘L U s) ∘L ι ∘L WL s := by
+        rw [hΨU s hsΩ, ContinuousLinearMap.id_comp]
+    _ = Ψ s ∘L (ι' ∘L VL s) ∘L WL s := by
+        rw [hs, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc]
+    _ = Ψ s ∘L ι' := by rw [ContinuousLinearMap.comp_assoc, hVWs, ContinuousLinearMap.comp_id]
 
 omit [CompleteSpace K] [mu.IsAddHaarMeasure] in
 /-- The derivative of the pointwise inverse `Ψ` of `U` is essentially bounded. -/
@@ -372,12 +388,7 @@ theorem ker_familyDomainTrajectoryOperator_eq_map_domainGaugeL :
       (LinearMap.ker (familyDomainTrajectoryOperator (p := p) ι A).toLinearMap).map
         (domainGaugeL (p := p) hU hUL hU'L hUV).toLinearMap := by
   rw [familyDomainTrajectoryOperator_eq_pointwiseApplyEquiv_comp hU hUL hU'L hUV hΨL hΨU hUΨ hWV
-      hVW hAB,
-    ContinuousLinearMap.toLinearMap_comp,
-    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp,
-    LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm,
-    ContinuousLinearEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm]
+      hVW hAB, ContinuousLinearMap.ker_equiv_comp_comp_symm]
   exact congrArg (Submodule.map · _)
     (LinearMap.ext (domainGaugeEquiv_apply hU hUL hU'L hUV hΨL hΨU hUΨ hWV hVW))
 
