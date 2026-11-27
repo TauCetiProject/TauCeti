@@ -534,7 +534,7 @@ private theorem exists_integral_sub_le_apply [LocallyCompactSpace B] [IsFiniteMe
     · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
   have haS (i : ℕ) (x : B) (hx : x ∉ W' ∩ V i) : a i x = 0 := by
     by_contra h
-    have hx' := subset_tsupport _ (show x ∈ support (a i) from h)
+    have hx' := subset_tsupport _ (mem_support.2 h)
     exact hx ⟨hχW' (tsupport_mul_subset_left hx'), hρ i (tsupport_mul_subset_right hx')⟩
   obtain ⟨hY1, hYW⟩ := norm_le_one_and_tsupport_subset_of_sum t ha ha0
     (fun x ↦ (hsa x).trans_le (hχ01 x).2) X hX1

@@ -92,7 +92,7 @@ theorem ae_restrict_find_eq {V : ℕ → Set α} {μ : ℕ → Measure α} {E : 
     with x hx hxD
   have hk : Nat.find (hcov x) = k := by
     have := hxD.1
-    rw [← preimage_find_eq_disjointed V hcov k] at this
+    rw [← preimage_find_eq_disjointed V hcov k, mem_preimage, mem_singleton_iff] at this
     exact this
   rw [hk, hx]
 
