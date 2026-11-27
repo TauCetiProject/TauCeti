@@ -53,8 +53,12 @@ curve through `1` with the constant `C`; the latter involves no inversion.
   family along a direction.
 * `TauCeti.norm_fderiv_le_of_comp_eq_id`: the bound `‖dg‖ ≤ D B' D` on the derivative of a
   pointwise two-sided inverse `g` of `f`, from `‖g‖ ≤ D` and `‖df‖ ≤ B'`.
+* `TauCeti.contDiffOn_of_comp_eq_id`: a pointwise two-sided inverse of a `C^n` family on a set is
+  `C^n` on that set.
 * `HasDerivAt.clm_inverse_of_completeSpace`: the Banach-space specialization for a one-variable
   inverse family.
+* `TauCeti.hasDerivAt_of_comp_eq_id`: the derivative `g' = -g A' g` of a pointwise two-sided
+  inverse `g` of a one-variable family `A` near the base point.
 * `HasDerivAt.clm_inverse_apply_of_completeSpace`: the Banach-space specialization acting on a
   vector curve.
 * `ContDiffAt.inverse` and `ContDiff.inverse`: the ring inverse of a `C^n` family of units
@@ -316,6 +320,14 @@ theorem TauCeti.norm_fderiv_le_of_comp_eq_id {g : E → H →L[𝕜'] G} {D B' :
         exact ((fderiv 𝕜 f x).le_opNorm e).trans (by gcongr)
     _ = D * B' * D * ‖e‖ := by ring
 
+/-- A pointwise two-sided inverse `g` of a `C^n` family `f` of continuous linear maps between
+Banach spaces is `C^n` on every set on which it inverts `f`. -/
+theorem TauCeti.contDiffOn_of_comp_eq_id [CompleteSpace G] {g : E → H →L[𝕜'] G}
+    (hf : ContDiffOn 𝕜 n f s) (hgf : ∀ y ∈ s, (g y).comp (f y) = ContinuousLinearMap.id 𝕜' G)
+    (hfg : ∀ y ∈ s, (f y).comp (g y) = ContinuousLinearMap.id 𝕜' H) : ContDiffOn 𝕜 n g s :=
+  (hf.clm_inverse fun y hy ↦ .of_inverse (hfg y hy) (hgf y hy)).congr
+    fun y hy ↦ (ContinuousLinearMap.inverse_eq (hfg y hy) (hgf y hy)).symm
+
 end ScalarTower
 
 variable {t₀ : 𝕜} {A : 𝕜 → E →L[𝕜] F} {A' : E →L[𝕜] F} {w : 𝕜 → F} {w' : F}
@@ -347,6 +359,20 @@ theorem HasDerivAt.clm_inverse_of_completeSpace [CompleteSpace E]
     HasDerivAt (fun t => (A t).inverse)
       (-((A t₀).inverse.comp (A'.comp (A t₀).inverse))) t₀ := by
   simpa using (hA.hasFDerivAt.clm_inverse_of_completeSpace hA0Inv).hasDerivAt
+
+/-- The derivative of a pointwise two-sided inverse `g` of a family `A` of continuous linear maps
+between Banach spaces, where `g` inverts `A` near `t₀`: `g' = -g A' g`. -/
+theorem TauCeti.hasDerivAt_of_comp_eq_id [CompleteSpace E] {g : 𝕜 → F →L[𝕜] E}
+    (hA : HasDerivAt A A' t₀)
+    (hgA : ∀ᶠ t in 𝓝 t₀, (g t).comp (A t) = ContinuousLinearMap.id 𝕜 E)
+    (hAg : ∀ᶠ t in 𝓝 t₀, (A t).comp (g t) = ContinuousLinearMap.id 𝕜 F) :
+    HasDerivAt g (-((g t₀).comp (A'.comp (g t₀)))) t₀ := by
+  have hg : (fun t ↦ (A t).inverse) =ᶠ[𝓝 t₀] g := by
+    filter_upwards [hgA, hAg] with t h₁ h₂
+    exact ContinuousLinearMap.inverse_eq h₂ h₁
+  rw [← hg.eq_of_nhds]
+  exact (hA.clm_inverse_of_completeSpace
+    (.of_inverse hAg.self_of_nhds hgA.self_of_nhds)).congr_of_eventuallyEq hg.symm
 
 /-- The derivative of an inverse family of continuous linear maps between Banach spaces, acting
 on a differentiable vector curve. -/

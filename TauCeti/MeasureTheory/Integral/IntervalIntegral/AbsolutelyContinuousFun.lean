@@ -51,6 +51,10 @@ fundamental-theorem results to curves.
   with an integrable derivative off a countable set is absolutely continuous.
 * `IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral'`: indefinite integrals
   with base point in the integrability interval are absolutely continuous in any real normed space.
+* `AbsolutelyContinuousOnInterval.exists_forall_clm_apply_eq_add_intervalIntegral`: the
+  fundamental theorem of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of
+  operators between arbitrary real normed spaces: `Φ v` is a constant plus the primitive of
+  `Φ' v + Φ v'`.
 * `IntervalIntegrable.integral_mul_pow_integral`: for a real `g` with primitive `G` based at `c`,
   `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`;
   `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.
@@ -289,6 +293,42 @@ theorem IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral'
   rw [dist_eq_norm, intervalIntegral.integral_interval_sub_left hx hy,
     Real.dist_eq, intervalIntegral.integral_interval_sub_left hx.norm hy.norm]
   exact intervalIntegral.norm_integral_le_abs_integral_norm
+
+namespace AbsolutelyContinuousOnInterval
+
+variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] [CompleteSpace G] {Φ : ℝ → F →L[ℝ] G} {v v' : ℝ → F} {a b : ℝ}
+
+/-- **The fundamental theorem of calculus for `Φ v`**, for an absolutely continuous curve `v`
+with derivative `v'` almost everywhere and a factor `Φ` that is `C¹` on `[a, b]`: on `[a, b]`,
+the curve `Φ v` is a constant plus the primitive of `Φ' v + Φ v'`. -/
+theorem exists_forall_clm_apply_eq_add_intervalIntegral
+    (hv : AbsolutelyContinuousOnInterval v a b) (hab : a ≤ b)
+    (hΦ : ContDiffOn ℝ 1 Φ (Icc a b)) (hvd : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt v (v' t) t)
+    (hgI : IntervalIntegrable (fun t ↦ deriv Φ t (v t) + Φ t (v' t)) volume a b) :
+    ∃ C, ∀ t ∈ Icc a b, Φ t (v t) = C + ∫ s in a..t, (deriv Φ s (v s) + Φ s (v' s)) := by
+  have hwac : AbsolutelyContinuousOnInterval (fun t ↦ Φ t (v t)) a b :=
+    (ContDiffOn.absolutelyContinuousOnInterval (uIcc_of_le hab ▸ hΦ)).clm_apply hv
+  -- `Φ v` minus the primitive has derivative zero almost everywhere, so it is constant.
+  have hP0 : ∀ᵐ t, t ∈ uIcc a b → HasDerivAt
+      (fun t ↦ Φ t (v t) - ∫ s in a..t, (deriv Φ s (v s) + Φ s (v' s))) 0 t := by
+    filter_upwards [hvd, hgI.ae_hasDerivAt_integral, volume.ae_ne a, volume.ae_ne b]
+      with t hvt hit hta htb ht
+    rw [uIcc_of_le hab] at ht
+    have htI : t ∈ Ioo a b := ⟨lt_of_le_of_ne ht.1 (Ne.symm hta), lt_of_le_of_ne ht.2 htb⟩
+    have hΦt : HasDerivAt Φ (deriv Φ t) t :=
+      ((hΦ.differentiableOn one_ne_zero t ht).differentiableAt
+        (Icc_mem_nhds htI.1 htI.2)).hasDerivAt
+    exact ((hΦt.clm_apply (hvt (uIoc_of_le hab ▸ Ioo_subset_Ioc_self htI))).sub
+      (hit (uIcc_of_le hab ▸ ht) a left_mem_uIcc)).congr_deriv (sub_self _)
+  obtain ⟨C, hC⟩ := (hwac.sub (hgI.absolutelyContinuousOnInterval_intervalIntegral'
+    left_mem_uIcc)).const_of_ae_hasDerivAt_zero hP0
+  refine ⟨C, fun t ht ↦ ?_⟩
+  have hCt := hC t (uIcc_of_le hab ▸ ht)
+  rw [Pi.sub_apply, sub_eq_iff_eq_add] at hCt
+  rw [hCt, add_comm]
+
+end AbsolutelyContinuousOnInterval
 
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
 of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This

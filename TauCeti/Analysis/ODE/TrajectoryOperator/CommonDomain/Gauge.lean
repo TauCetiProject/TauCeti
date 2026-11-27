@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain
 public import TauCeti.MeasureTheory.Function.Lp.Holder
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.ODE.TrajectoryOperator.Gauge
 import TauCeti.Analysis.Sobolev.WeakDeriv.OperatorFactor
 
 /-!
@@ -33,7 +34,8 @@ essentially bounded path `V` of operators `D →L[ℝ] D'` which intertwine the 
 that is `B = (U A - U' ι) V⁻¹` when `V` is invertible
 (`TauCeti.WeakDerivStep.familyDomainTrajectoryOperator_domainGaugeL`). When `U` and `V` have
 pointwise two-sided inverses `Ψ` and `W`, essentially bounded, the inverse `Ψ` is again `C¹`, with
-the essentially bounded derivative `-Ψ U' Ψ`, so multiplication by `V` is an isomorphism of the
+the essentially bounded derivative `-Ψ U' Ψ` (`TauCeti.contDiffOn_of_comp_eq_id`,
+`TauCeti.memLp_top_deriv_of_comp_eq_id`), so multiplication by `V` is an isomorphism of the
 graph spaces (`TauCeti.WeakDerivStep.domainGaugeEquiv`), and `D_B = U ∘ D_A ∘ V⁻¹`. Hence `D_A`
 and `D_B` have kernels corresponding under multiplication by `V`, one is Fredholm exactly when the
 other is, and their indices agree.
@@ -121,9 +123,7 @@ private theorem snd_domainGaugeJetL
   simp only [domainGaugeJetL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     ContinuousLinearEquiv.coe_coe, WithLp.prodContinuousLinearEquiv_symm_apply,
     add_apply, prevL_apply, weakFDerivL_apply,
-    ContinuousLinearMap.holderL_apply_apply, WithLp.toLp_snd]
-  -- `L.compLpL p μ f` is `L.compLp f` by definition of `ContinuousLinearMap.compLpL`.
-  rfl
+    ContinuousLinearMap.holderL_apply_apply, WithLp.toLp_snd, ContinuousLinearMap.compLpL_apply]
 
 private theorem domainGaugeJetL_mem (hU : ContDiffOn ℝ 1 U Omega)
     (hUL : UL =ᵐ[mu.restrict Omega] U) (hU'L : U'L =ᵐ[mu.restrict Omega] deriv U)
@@ -237,18 +237,6 @@ theorem familyDomainTrajectoryOperator_domainGaugeL (hU : ContDiffOn ℝ 1 U Ome
   rw [← hcomp]
   abel
 
-omit [mu.IsAddHaarMeasure] in
-/-- The pointwise identity `Ψ Φ = 1` on `Omega` for the `L∞` classes of `Φ` and `Ψ`. -/
-private theorem ae_comp_eq_id {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {Φ : ℝ → X →L[ℝ] Y} {Ψ : ℝ → Y →L[ℝ] X}
-    {ΦL : Lp (X →L[ℝ] Y) ∞ (mu.restrict Omega)} {ΨL : Lp (Y →L[ℝ] X) ∞ (mu.restrict Omega)}
-    (hΦL : ΦL =ᵐ[mu.restrict Omega] Φ) (hΨL : ΨL =ᵐ[mu.restrict Omega] Ψ)
-    (hΨΦ : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L Φ s = ContinuousLinearMap.id ℝ X) :
-    ∀ᵐ s ∂mu.restrict Omega, ΨL s ∘L ΦL s = ContinuousLinearMap.id ℝ X := by
-  filter_upwards [hΦL, hΨL, ae_restrict_mem Omega.isOpen.measurableSet] with s hΦs hΨs hs
-  rw [hΦs, hΨs]
-  exact hΨΦ s hs
-
 section Invertible
 
 variable {Ψ : ℝ → K →L[ℝ] H} {ΨL : Lp (K →L[ℝ] H) ∞ (mu.restrict Omega)}
@@ -266,53 +254,15 @@ private theorem ae_comp_inv_eq (hUV : ∀ᵐ s ∂mu.restrict Omega, ι' ∘L VL
     _ = Ψ s ∘L (ι' ∘L VL s) ∘L WL s := by rw [hs]; rfl
     _ = Ψ s ∘L ι' := by rw [ContinuousLinearMap.comp_assoc, hVWs]; rfl
 
-omit [mu.IsAddHaarMeasure] [CompleteSpace H] [CompleteSpace K] in
-/-- On `Omega`, `U s` is invertible with inverse `Ψ s`. -/
-private theorem isInvertible_and_inverse_eq
-    (hΨU : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L U s = ContinuousLinearMap.id ℝ H)
-    (hUΨ : ∀ s ∈ (Omega : Set ℝ), U s ∘L Ψ s = ContinuousLinearMap.id ℝ K) {s : ℝ}
-    (hs : s ∈ (Omega : Set ℝ)) : (U s).IsInvertible ∧ (U s).inverse = Ψ s :=
-  ⟨.of_inverse (hUΨ s hs) (hΨU s hs), ContinuousLinearMap.inverse_eq (hUΨ s hs) (hΨU s hs)⟩
-
-/-- The `L∞` class `-Ψ U' Ψ` of the derivative of the pointwise inverse `Ψ` of `U`. -/
-private def invDerivL (U'L : Lp (H →L[ℝ] K) ∞ (mu.restrict Omega))
-    (ΨL : Lp (K →L[ℝ] H) ∞ (mu.restrict Omega)) : Lp (K →L[ℝ] H) ∞ (mu.restrict Omega) :=
-  -(ContinuousLinearMap.compL ℝ K K H).holder ∞ ΨL
-    ((ContinuousLinearMap.compL ℝ K H K).holder ∞ U'L ΨL)
-
 omit [CompleteSpace K] [mu.IsAddHaarMeasure] in
-/-- `invDerivL U'L ΨL` is an `L∞` class of the derivative of the pointwise inverse `Ψ` of `U`. -/
-private theorem invDerivL_ae_eq (hU : ContDiffOn ℝ 1 U Omega)
+/-- The derivative of the pointwise inverse `Ψ` of `U` is essentially bounded. -/
+private theorem memLp_deriv_of_comp_eq_id (hU : ContDiffOn ℝ 1 U Omega)
     (hU'L : U'L =ᵐ[mu.restrict Omega] deriv U) (hΨL : ΨL =ᵐ[mu.restrict Omega] Ψ)
     (hΨU : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L U s = ContinuousLinearMap.id ℝ H)
     (hUΨ : ∀ s ∈ (Omega : Set ℝ), U s ∘L Ψ s = ContinuousLinearMap.id ℝ K) :
-    invDerivL U'L ΨL =ᵐ[mu.restrict Omega] deriv Ψ := by
-  filter_upwards [Lp.coeFn_neg ((ContinuousLinearMap.compL ℝ K K H).holder ∞ ΨL
-      ((ContinuousLinearMap.compL ℝ K H K).holder ∞ U'L ΨL)),
-    (ContinuousLinearMap.compL ℝ K K H).coeFn_holder (r := ∞) ΨL
-      ((ContinuousLinearMap.compL ℝ K H K).holder ∞ U'L ΨL),
-    (ContinuousLinearMap.compL ℝ K H K).coeFn_holder (r := ∞) U'L ΨL, hΨL, hU'L,
-    ae_restrict_mem Omega.isOpen.measurableSet] with s h₀ h₁ h₂ hΨs hU's hs
-  -- Near `s`, `Ψ` is the inverse of `U`, whose derivative is `-Ψ U' Ψ`.
-  have hd : HasDerivAt U (deriv U s) s :=
-    ((hU.differentiableOn one_ne_zero s hs).differentiableAt
-      (Omega.isOpen.mem_nhds hs)).hasDerivAt
-  have hΨ : Ψ =ᶠ[nhds s] fun t ↦ (U t).inverse := by
-    filter_upwards [Omega.isOpen.mem_nhds hs] with t ht
-    exact (isInvertible_and_inverse_eq hΨU hUΨ ht).2.symm
-  obtain ⟨hinv, hΨs'⟩ := isInvertible_and_inverse_eq hΨU hUΨ hs
-  rw [invDerivL, h₀, Pi.neg_apply, h₁, h₂, hΨs, hU's,
-    ((hd.clm_inverse_of_completeSpace hinv).congr_of_eventuallyEq hΨ).deriv, hΨs',
-    ContinuousLinearMap.compL_apply, ContinuousLinearMap.compL_apply]
-
-omit [CompleteSpace K] in
-/-- The pointwise inverse `Ψ` of a `C¹` path `U` is `C¹` on `Omega`. -/
-private theorem contDiffOn_of_comp_eq_id (hU : ContDiffOn ℝ 1 U Omega)
-    (hΨU : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L U s = ContinuousLinearMap.id ℝ H)
-    (hUΨ : ∀ s ∈ (Omega : Set ℝ), U s ∘L Ψ s = ContinuousLinearMap.id ℝ K) :
-    ContDiffOn ℝ 1 Ψ Omega :=
-  (hU.clm_inverse fun _ hs ↦ (isInvertible_and_inverse_eq hΨU hUΨ hs).1).congr
-    fun _ hs ↦ (isInvertible_and_inverse_eq hΨU hUΨ hs).2.symm
+    MemLp (deriv Ψ) ∞ (mu.restrict Omega) :=
+  memLp_top_deriv_of_comp_eq_id Omega.isOpen (hU.differentiableOn one_ne_zero)
+    ((Lp.memLp U'L).ae_eq hU'L) ((Lp.memLp ΨL).ae_eq hΨL) hΨU hUΨ
 
 /-- Multiplication by `W` undoes multiplication by `V` on the graph spaces where `W V = 1`. -/
 private theorem domainGaugeL_domainGaugeL_of_comp_eq_id {U₂ : ℝ → K →L[ℝ] H}
@@ -338,21 +288,24 @@ variable (hU : ContDiffOn ℝ 1 U Omega) (hUL : UL =ᵐ[mu.restrict Omega] U)
 
 /-- **Multiplication by an invertible change of trivialization** as an isomorphism from the graph
 space over `ι` to the graph space over `ι'`, with inverse the multiplication by the pointwise
-inverse `W` of `V`. Here `U` has the pointwise two-sided inverse `Ψ` on `Omega`; only the `L∞`
-classes `ΨL` and `WL` of the inverses are needed, as `Ψ` is then `C¹` with the essentially
+inverse `W` of `V`. Here `U` has the pointwise two-sided inverse `Ψ` on `Omega`, with `L∞` class
+`ΨL`, and `V` has the almost everywhere two-sided inverse `W`, given by its `L∞` class `WL`. No
+`L∞` class of the derivative of `Ψ` needs to be supplied, as `Ψ` is `C¹` with the essentially
 bounded derivative `-Ψ U' Ψ`. -/
 def domainGaugeEquiv :
     WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega)) ≃L[ℝ]
       WeakDerivStep mu Omega p (ι'.compLpL p (mu.restrict Omega)) :=
   ContinuousLinearEquiv.ofContinuousLinearMap (domainGaugeL hU hUL hU'L hUV)
     (domainGaugeL (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL
-      (invDerivL_ae_eq hU hU'L hΨL hΨU hUΨ) (ae_comp_inv_eq hUV hΨU hVW))
+      (memLp_deriv_of_comp_eq_id hU hU'L hΨL hΨU hUΨ).coeFn_toLp (ae_comp_inv_eq hUV hΨU hVW))
     (ContinuousLinearMap.ext (domainGaugeL_domainGaugeL_of_comp_eq_id
-      (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL (invDerivL_ae_eq hU hU'L hΨL hΨU hUΨ)
-      (ae_comp_inv_eq hUV hΨU hVW) hU hUL hU'L hUV hVW))
+      (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL
+      (memLp_deriv_of_comp_eq_id hU hU'L hΨL hΨU hUΨ).coeFn_toLp (ae_comp_inv_eq hUV hΨU hVW)
+      hU hUL hU'L hUV hVW))
     (ContinuousLinearMap.ext (domainGaugeL_domainGaugeL_of_comp_eq_id hU hUL hU'L hUV
-      (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL (invDerivL_ae_eq hU hU'L hΨL hΨU hUΨ)
-      (ae_comp_inv_eq hUV hΨU hVW) hWV))
+      (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL
+      (memLp_deriv_of_comp_eq_id hU hU'L hΨL hΨU hUΨ).coeFn_toLp (ae_comp_inv_eq hUV hΨU hVW)
+      hWV))
 
 /-- The isomorphism `domainGaugeEquiv` is multiplication by `V`. -/
 @[simp]
@@ -391,14 +344,18 @@ theorem familyDomainTrajectoryOperator_eq_holderL_comp_domainGaugeEquiv_symm :
   conv_lhs =>
     rw [← (domainGaugeEquiv (p := p) hU hUL hU'L hUV hΨL hΨU hUΨ hWV hVW).apply_symm_apply w]
   rw [domainGaugeEquiv_apply, familyDomainTrajectoryOperator_domainGaugeL hU hUL hU'L hUV hAB]
-  -- The right side is the composite applied to `w`, by definition.
-  rfl
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.holderL_apply_apply,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- `D_B = U ∘ D_A ∘ V⁻¹`, with multiplication by `U` on `Lᵖ` written as the isomorphism
 `MeasureTheory.Lp.pointwiseApplyEquiv`. -/
 private theorem familyDomainTrajectoryOperator_eq_pointwiseApplyEquiv_comp :
     familyDomainTrajectoryOperator (p := p) ι' B =
-      (Lp.pointwiseApplyEquiv p (ae_comp_eq_id hUL hΨL hΨU) (ae_comp_eq_id hΨL hUL hUΨ) :
+      (Lp.pointwiseApplyEquiv p
+          (Lp.ae_comp_eq_id_of_ae_eq hUL hΨL
+            (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hΨU))
+          (Lp.ae_comp_eq_id_of_ae_eq hΨL hUL
+            (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hUΨ)) :
           Lp H p (mu.restrict Omega) →L[ℝ] Lp K p (mu.restrict Omega)) ∘L
         familyDomainTrajectoryOperator ι A ∘L
           ((domainGaugeEquiv (p := p) hU hUL hU'L hUV hΨL hΨU hUΨ hWV hVW).symm :

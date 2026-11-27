@@ -7,13 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Sobolev.WeakDeriv.AddHaar
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
-import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # The Leibniz rule on the line with an operator-valued factor
@@ -39,11 +36,11 @@ on `[a, b]`, which is absolutely continuous with derivative `u'` almost everywhe
 (`TauCeti.HasWeakLineDerivOn.absolutelyContinuousOnInterval`,
 `TauCeti.HasWeakLineDerivOn.ae_hasDerivAt`). The product `w t = Φ t (v t)` is then absolutely
 continuous, as the image of the absolutely continuous pair `(Φ, v)` under the smooth evaluation
-map, and has the derivative `g = Φ' v + Φ u'` almost everywhere. The difference of `w` and the
-primitive of `g` is absolutely continuous with derivative zero almost everywhere, hence constant
-(`AbsolutelyContinuousOnInterval.const_of_ae_hasDerivAt_zero`, which holds in every normed
-space). So `Φ u` is almost everywhere a constant plus the primitive of `g`, which has the weak
-derivative `g` (`TauCeti.hasWeakLineDerivOn_intervalIntegral_left`).
+map (`AbsolutelyContinuousOnInterval.clm_apply`), and has the derivative `g = Φ' v + Φ u'` almost
+everywhere. So `w` is a constant plus the primitive of `g`
+(`AbsolutelyContinuousOnInterval.exists_forall_clm_apply_eq_add_intervalIntegral`, which holds in
+every normed space), and `Φ u` is almost everywhere a constant plus the primitive of `g`, which has
+the weak derivative `g` (`TauCeti.hasWeakLineDerivOn_intervalIntegral_left`).
 
 ## References
 
@@ -59,40 +56,6 @@ namespace TauCeti
 
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] [CompleteSpace G] {u u' : ℝ → F} {Φ : ℝ → F →L[ℝ] G}
-
-/-- The fundamental theorem of calculus for `Φ v`, for an absolutely continuous curve `v` with
-derivative `v'` almost everywhere and a factor `Φ` that is `C¹` near `[a, b]`: on `[a, b]`, the
-curve `Φ v` is a constant plus the primitive of `Φ' v + Φ v'`. -/
-private theorem exists_forall_clm_apply_eq_add_intervalIntegral {Ω : Set ℝ} (hΩ : IsOpen Ω)
-    {a b : ℝ} (hab : a < b) (hsub : Icc a b ⊆ Ω) (hΦ : ContDiffOn ℝ 1 Φ Ω) {v v' : ℝ → F}
-    (hvac : AbsolutelyContinuousOnInterval v a b)
-    (hvd : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt v (v' t) t)
-    (hgI : IntervalIntegrable (fun t ↦ deriv Φ t (v t) + Φ t (v' t)) volume a b) :
-    ∃ C, ∀ t ∈ Icc a b, Φ t (v t) = C + ∫ s in a..t, (deriv Φ s (v s) + Φ s (v' s)) := by
-  -- `Φ v` is absolutely continuous on `[a, b]`, as the image of the pair `(Φ, v)`.
-  have hwac : AbsolutelyContinuousOnInterval (fun t ↦ Φ t (v t)) a b := by
-    have hΦac : AbsolutelyContinuousOnInterval Φ a b :=
-      ContDiffOn.absolutelyContinuousOnInterval (hΦ.mono (uIcc_of_le hab.le ▸ hsub))
-    exact (hΦac.prodMk hvac).comp_of_contDiffAt (φ := fun q : (F →L[ℝ] G) × F ↦ q.1 q.2)
-      fun _ _ ↦ (contDiff_fst.clm_apply contDiff_snd).contDiffAt
-  -- `Φ v` minus the primitive has derivative zero almost everywhere, so it is constant.
-  have hP0 : ∀ᵐ t, t ∈ uIcc a b → HasDerivAt
-      (fun t ↦ Φ t (v t) - ∫ s in a..t, (deriv Φ s (v s) + Φ s (v' s))) 0 t := by
-    filter_upwards [hvd, hgI.ae_hasDerivAt_integral, volume.ae_ne a, volume.ae_ne b]
-      with t hvt hit hta htb ht
-    rw [uIcc_of_le hab.le] at ht
-    have htI : t ∈ Ioo a b := ⟨lt_of_le_of_ne ht.1 (Ne.symm hta), lt_of_le_of_ne ht.2 htb⟩
-    have hΦt : HasDerivAt Φ (deriv Φ t) t :=
-      ((hΦ.differentiableOn one_ne_zero t (hsub ht)).differentiableAt
-        (hΩ.mem_nhds (hsub ht))).hasDerivAt
-    exact ((hΦt.clm_apply (hvt (uIoc_of_le hab.le ▸ Ioo_subset_Ioc_self htI))).sub
-      (hit (uIcc_of_le hab.le ▸ ht) a left_mem_uIcc)).congr_deriv (sub_self _)
-  obtain ⟨C, hC⟩ := (hwac.sub (hgI.absolutelyContinuousOnInterval_intervalIntegral'
-    left_mem_uIcc)).const_of_ae_hasDerivAt_zero hP0
-  refine ⟨C, fun t ht ↦ ?_⟩
-  have hCt := hC t (uIcc_of_le hab.le ▸ ht)
-  rw [Pi.sub_apply, sub_eq_iff_eq_add] at hCt
-  rw [hCt, add_comm]
 
 /-- The Leibniz rule with a `C¹` operator-valued factor on a bounded open interval whose closure
 lies in the open set on which the factor is `C¹`. -/
@@ -115,8 +78,8 @@ private theorem HasWeakLineDerivOn.contDiffOn_clm_apply_deriv_Ioo {Ω : Set ℝ}
       ((hΦc.mono Ioo_subset_Icc_self).aestronglyMeasurable measurableSet_Ioo)
       ((ae_restrict_iff' measurableSet_Ioo).2 (ae_of_all _ fun t ht ↦
         hC t (Ioo_subset_Icc_self ht))) hu'
-  obtain ⟨C, hC⟩ := exists_forall_clm_apply_eq_add_intervalIntegral hΩ hab hsub hΦ
-    (h.absolutelyContinuousOnInterval hu' hv hae hab.le)
+  obtain ⟨C, hC⟩ := (h.absolutelyContinuousOnInterval hu' hv hae
+    hab.le).exists_forall_clm_apply_eq_add_intervalIntegral hab.le (hΦ.mono hsub)
     (h.ae_hasDerivAt (hv.mono Ioo_subset_Icc_self) hae hab.le)
     ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2 hgi)
   -- Hence `Φ u` is almost everywhere a constant plus the primitive of `g`.

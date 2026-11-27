@@ -29,7 +29,8 @@ Pointwise application `f ↦ (x ↦ Φ x (f x))` of an `L^∞` function `Φ` of 
 Hölder multiplication `L^∞ × L^p → L^p`. Where `Ψ Φ = 1` almost everywhere it is undone by
 application of `Ψ` (`ContinuousLinearMap.holder_holder_of_comp_eq_id`), so for a two-sided
 pointwise inverse it is a continuous linear equivalence `MeasureTheory.Lp.pointwiseApplyEquiv`
-from `L^p(E)` to `L^p(F)`.
+from `L^p(E)` to `L^p(F)`. The `L^∞` classes of pointwise inverse functions are again pointwise
+inverse almost everywhere (`MeasureTheory.Lp.ae_comp_eq_id_of_ae_eq`).
 -/
 
 public section
@@ -112,6 +113,14 @@ namespace MeasureTheory.Lp
 variable {α 𝕜 E F : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {Φ : Lp (E →L[𝕜] F) ∞ μ} {Ψ : Lp (F →L[𝕜] E) ∞ μ}
+
+/-- The `L^∞` classes `Φ` and `Ψ` of functions `f` and `g` of operators with `g f = 1` almost
+everywhere satisfy `Ψ Φ = 1` almost everywhere. -/
+theorem ae_comp_eq_id_of_ae_eq {f : α → E →L[𝕜] F} {g : α → F →L[𝕜] E} (hΦ : Φ =ᵐ[μ] f)
+    (hΨ : Ψ =ᵐ[μ] g) (hgf : ∀ᵐ x ∂μ, g x ∘L f x = ContinuousLinearMap.id 𝕜 E) :
+    ∀ᵐ x ∂μ, Ψ x ∘L Φ x = ContinuousLinearMap.id 𝕜 E := by
+  filter_upwards [hΦ, hΨ, hgf] with x hΦx hΨx hx
+  rwa [hΦx, hΨx]
 
 variable (p) in
 /-- **Pointwise application of an invertible `L^∞` function of operators** `Φ x : E →L F` as an
