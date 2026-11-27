@@ -64,8 +64,8 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   `Lᵖ(ℝ²)` by the jet on `P` (`TauCeti.eLpNorm_fderiv_smul_le_of_tsupport_subset`). A map
   whose jet is in `Lᵖ` has its directional derivatives in `Lᵖ`
   (`MeasureTheory.MemLp.fderiv_apply_of_jet`).
-* The **restricted value** `TauCeti.StripSobolev.restrictValue T` takes an `L²` jet on the strip
-  to its value on the compact piece `[-T, T] × [0, 1]`, the operator whose compactness is
+* The **restricted value** `TauCeti.StripSobolev.restrictValue p T` takes an `Lᵖ` jet on the
+  strip to its value on the compact piece `[-T, T] × [0, 1]`, the operator whose compactness is
   Rellich's theorem on the cylinder and on the strip.
 * **Multiplication by a function `β(s)`** acts on jets through the coefficient field
   `TauCeti.StripSobolev.cutoffCoeff`, `(ξ, ξ_s, ξ_t) ↦ (β ξ, β ξ_s + β' ξ, β ξ_t)`, the change of
@@ -309,18 +309,24 @@ theorem integral_strip_eq_setIntegral_of_jet_eq_zero {E : Type*} [NormedAddCommG
 
 /-! ### The restricted value -/
 
-/-- The value of an `L²` jet on the strip, restricted to the compact piece `[-T, T] × [0, 1]`. -/
-def restrictValue (T : ℝ) :
-    Lp (V × V × V) 2 stripMeasure →L[ℝ]
-      Lp V 2 (stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)) :=
-  (LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure 2 (Icc (-T) T ×ˢ Icc 0 1)).comp
-    ((ContinuousLinearMap.fst ℝ V (V × V)).compLpL 2 stripMeasure)
+section RestrictValue
 
-/-- The restricted value of an `L²` jet is represented by the first component of the jet. -/
-theorem coeFn_restrictValue (T : ℝ) (f : Lp (V × V × V) 2 stripMeasure) :
-    restrictValue T f =ᵐ[stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)] fun z ↦ (f z).1 :=
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- The value of an `Lᵖ` jet on the strip, restricted to the compact piece `[-T, T] × [0, 1]`. -/
+def restrictValue (T : ℝ) :
+    Lp (V × V × V) p stripMeasure →L[ℝ]
+      Lp V p (stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)) :=
+  (LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure p (Icc (-T) T ×ˢ Icc 0 1)).comp
+    ((ContinuousLinearMap.fst ℝ V (V × V)).compLpL p stripMeasure)
+
+/-- The restricted value of an `Lᵖ` jet is represented by the first component of the jet. -/
+theorem coeFn_restrictValue (T : ℝ) (f : Lp (V × V × V) p stripMeasure) :
+    restrictValue p T f =ᵐ[stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)] fun z ↦ (f z).1 :=
   (LpToLpRestrictCLM_coeFn ℝ _ _).trans
     (ae_restrict_of_ae ((ContinuousLinearMap.fst ℝ V (V × V)).coeFn_compLpL f))
+
+end RestrictValue
 
 /-! ### Multiplication by a function of `s` -/
 
@@ -652,7 +658,7 @@ theorem sq_norm_jetLp_le_integral [HasLpJets 2 S] (ξ : S) (hξ : ContDiff ℝ 1
 /-- The squared norm of the restricted value of the jet of an element `ξ` of `S` is the integral
 of `‖ξ‖²` over `[-T, T] × [0, 1]`. -/
 theorem sq_norm_restrictValue_jetLp [HasLpJets 2 S] (T : ℝ) (ξ : S) :
-    ‖restrictValue T (jetLp 2 S ξ)‖ ^ 2 =
+    ‖restrictValue 2 T (jetLp 2 S ξ)‖ ^ 2 =
       ∫ z in Icc (-T) T ×ˢ Icc (0 : ℝ) 1, ‖(ξ : ℝ × ℝ → V) z‖ ^ 2 := by
   -- On subsets of the strip, the strip measure is Lebesgue measure.
   have hμ : stripMeasure.restrict (Icc (-T) T ×ˢ Icc (0 : ℝ) 1) =
@@ -661,7 +667,7 @@ theorem sq_norm_restrictValue_jetLp [HasLpJets 2 S] (T : ℝ) (ξ : S) :
       inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
   rw [← Lp.integral_norm_sq_eq_norm_sq, ← hμ]
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_restrictValue T (jetLp 2 S ξ), ae_restrict_of_ae (coeFn_jetLp 2 ξ)]
+  filter_upwards [coeFn_restrictValue 2 T (jetLp 2 S ξ), ae_restrict_of_ae (coeFn_jetLp 2 ξ)]
     with z h₁ h₂
   rw [h₁, h₂, jet_apply]
 
