@@ -111,8 +111,9 @@ theorem etale_diagonalizable_iff :
     fun h ↦ ?_⟩
   · -- The fibre at `s` is étale, and it is `Spec κ(s)[M]`.
     have : Etale ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj
-        (diagonalizable S M)).X.hom :=
-      inferInstanceAs (Etale (pullback.snd _ (S.fromSpecResidueField s)))
+        (diagonalizable S M)).X.hom := by
+      rw [Functor.mapGrp_obj_X]
+      exact MorphismProperty.baseChange_obj (P := @Etale) _ _ ‹_›
     exact ((MonoidAlgebra.etale_iff_isUnit_card _ _).mp <|
       (DiagonalizableGroup.etale_groupScheme_iff _ _).mp <|
         (MorphismProperty.over_iso_iff (@Etale)
@@ -125,8 +126,10 @@ theorem etale_diagonalizable_iff :
         ((Grp.forget _).mapIso (diagonalizableSpecIso M Γ(S, ⊤)))).mpr <|
           (DiagonalizableGroup.etale_groupScheme_iff _ _).mpr
             (MonoidAlgebra.etale_of_isUnit_card _ _ hu)
-    have : Etale ((Over.pullback S.toSpecΓ).mapGrp.obj (diagonalizable (Spec Γ(S, ⊤)) M)).X.hom :=
-      inferInstanceAs (Etale (pullback.snd _ S.toSpecΓ))
+    have : Etale ((Over.pullback S.toSpecΓ).mapGrp.obj
+        (diagonalizable (Spec Γ(S, ⊤)) M)).X.hom := by
+      rw [Functor.mapGrp_obj_X]
+      exact MorphismProperty.baseChange_obj (P := @Etale) _ _ ‹_›
     exact (MorphismProperty.over_iso_iff (@Etale)
       ((Grp.forget _).mapIso (diagonalizableBaseChangeIso M S.toSpecΓ))).mp this
 
