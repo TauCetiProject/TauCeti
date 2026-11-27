@@ -201,12 +201,12 @@ private theorem apply_localSectionₗ_eq_integral_comap [SecondCountableTopology
       rw [hS]
       exact (e.tsupport_norm_localSection_subset hι.continuous f.hasCompactSupport).trans
         (image_subset_range _ _)
-    rw [LinearMap.comp_apply, h _ hsupp, ← setIntegral_eq_integral_of_ae_compl_eq_zero
-      (ae_of_all _ fun x hx ↦ ?_), ← hme.map_comap, hme.integral_map]
-    · refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-      dsimp only
-      rw [hS, e.inner_localSection_apply_right he hι.injective hιe]
-    · rw [hS, e.localSection_of_notMem f hx, inner_zero_right]
+    rw [LinearMap.comp_apply, h _ hsupp,
+      ← setIntegral_inner_eq_integral_of_tsupport_norm_subset hsupp, ← hme.map_comap,
+      hme.integral_map]
+    refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+    dsimp only
+    rw [hS, e.inner_localSection_apply_right he hι.injective hιe]
 
 omit [MeasurableSpace F] [BorelSpace F] in
 /-- **Uniqueness in the local Riesz representation for sections.** Over a second-countable base,
@@ -479,15 +479,11 @@ omit [FiniteDimensional ℝ H] [ChartedSpace H B] [IsContinuousRiemannianBundle 
 /-- A sum `∑ aᵢ • Xᵢ` of sections of norm at most one, with nonnegative weights of sum at most one,
 has norm at most one, and is supported in the union of the supports of the `Xᵢ`. -/
 private theorem norm_le_one_and_tsupport_subset_of_sum (t : Finset ℕ) {a : ℕ → B → ℝ}
-    (ha : ∀ i, Continuous (a i)) (ha0 : ∀ i x, 0 ≤ a i x) (ha1 : ∀ x, ∑ i ∈ t, a i x ≤ 1)
-    (X : ℕ → compactlySupportedSections F E) (hX : ∀ i x, ‖(X i : ∀ x, E x) x‖ ≤ 1) :
-    let Y : compactlySupportedSections F E :=
-      ∑ i ∈ t, ⟨_, smul_mem_compactlySupportedSections (ha i) (X i).property⟩
-    (∀ x, ‖(Y : ∀ x, E x) x‖ ≤ 1) ∧
-      tsupport (fun x ↦ ‖(Y : ∀ x, E x) x‖) ⊆ ⋃ i ∈ t, tsupport fun x ↦ ‖(X i : ∀ x, E x) x‖ := by
-  intro Y
-  have hYx (x : B) : (Y : ∀ x, E x) x = ∑ i ∈ t, a i x • (X i : ∀ x, E x) x := by
-    simp only [Y, Submodule.coe_sum, Finset.sum_apply]
+    (ha0 : ∀ i x, 0 ≤ a i x) (ha1 : ∀ x, ∑ i ∈ t, a i x ≤ 1)
+    (X : ℕ → compactlySupportedSections F E) (hX : ∀ i x, ‖(X i : ∀ x, E x) x‖ ≤ 1)
+    {Y : ∀ x, E x} (hYx : ∀ x, Y x = ∑ i ∈ t, a i x • (X i : ∀ x, E x) x) :
+    (∀ x, ‖Y x‖ ≤ 1) ∧
+      tsupport (fun x ↦ ‖Y x‖) ⊆ ⋃ i ∈ t, tsupport fun x ↦ ‖(X i : ∀ x, E x) x‖ := by
   refine ⟨fun x ↦ ?_, closure_minimal (fun x hx ↦ ?_)
     (isClosed_biUnion_finset fun i _ ↦ isClosed_tsupport _)⟩
   · rw [hYx]
@@ -536,8 +532,11 @@ private theorem exists_integral_sub_le_apply [LocallyCompactSpace B] [IsFiniteMe
     by_contra h
     have hx' := subset_tsupport _ (mem_support.2 h)
     exact hx ⟨hχW' (tsupport_mul_subset_left hx'), hρ i (tsupport_mul_subset_right hx')⟩
-  obtain ⟨hY1, hYW⟩ := norm_le_one_and_tsupport_subset_of_sum t ha ha0
+  obtain ⟨hY1, hYW⟩ := norm_le_one_and_tsupport_subset_of_sum t ha0
     (fun x ↦ (hsa x).trans_le (hχ01 x).2) X hX1
+    (Y := ((∑ i ∈ t, ⟨_, smul_mem_compactlySupportedSections (ha i) (X i).property⟩ :
+      compactlySupportedSections F E) : ∀ x, E x))
+    fun x ↦ by simp only [Submodule.coe_sum, Finset.sum_apply]
   refine ⟨_, hYW.trans (iUnion₂_subset fun i _ ↦ (hXS i).trans inter_subset_left), hY1, ?_⟩
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ t) ↦ (integral_sub_apply_smul_le (hrep 0).meas
     (hrep 0).norm hrepX (hSfin i) (ha i) hχc.mul_right (ha1 i) (haS i) (X i) (hXS i)
