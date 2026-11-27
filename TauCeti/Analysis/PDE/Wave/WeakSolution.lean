@@ -703,7 +703,7 @@ private theorem norm_setIntegral_mul_inner_add_setIntegral_mul_inner_sub_le
     simp_rw [← mul_sub, ← inner_sub_right]
     refine (norm_integral_le_of_norm_le (((hG.sub hK).norm.const_mul (M * ‖φ‖)))
       (ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦ ?_)).trans
-        (le_of_eq (by rw [integral_const_mul]; rfl))
+        (le_of_eq (by simp only [integral_const_mul, Pi.sub_apply]))
     rw [norm_mul, mul_assoc]
     exact mul_le_mul (hM t ht) (norm_inner_le_norm _ _) (norm_nonneg _) hM0
   rw [add_sub_add_comm]
@@ -770,6 +770,12 @@ private theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 (volu
   rw [L2.inner_def]
   exact integral_congr_ae (by filter_upwards [χ.coeFn_toLp 2] with x hx; rw [hx])
 
+/-- The distributional Laplacian of a Schwartz function in `L²` is the Laplacian in `L²`. -/
+private theorem laplacian_toLp_eq_toLp_laplacian (χ : 𝓢(E, F)) :
+    Δ ((χ.toLp 2 : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) =
+      (((Δ χ).toLp 2 : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) := by
+  simp
+
 omit [CompleteSpace F] in
 /-- Against `ϑ(t) χ(x)` with `ϑ ∈ L^{q'}(μ)`, the pairings of `uᵢ : ℝ → L²` converge to those of
 their limit `U : ℝ → L^r`, if `uᵢ(t) → U(t)` in `L^r` for `μ`-almost every `t` and `uᵢ → U` in
@@ -823,10 +829,8 @@ theorem integral_deriv_deriv_mul_integral_inner_eq_of_tendsto_waveDuhamelSolutio
     exact tendsto_integral_mul_inner_toLp_of_tendsto hq hae hlim χ
       (hϑ.memLp_of_hasCompactSupport hϑc) (fun i ↦ (hcont i).aestronglyMeasurable)
       fun i ↦ (hϑ.mul (hcont i)).integrable_of_hasCompactSupport hϑc.mul_right
-  have hφ : Δ ((φ.toLp 2 : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) =
-      (((Δ φ).toLp 2 : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) := by
-    simp
-  have heq (i : ι) := integral_deriv_deriv_mul_inner_waveDuhamelSolution hφ (f i) (g i)
+  have heq (i : ι) := integral_deriv_deriv_mul_inner_waveDuhamelSolution
+    (laplacian_toLp_eq_toLp_laplacian φ) (f i) (g i)
     continuous_zero hθ hθc
   simp only [Pi.zero_apply, inner_zero_right, add_zero] at heq
   have hθ' : ContDiff ℝ 1 (deriv θ) := hθ.deriv' (n := 1)
@@ -893,9 +897,6 @@ theorem tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution {l : Fi
         ∫ t in Set.Icc 0 T, θ t * ⟪φ.toLp 2 volume, G i t⟫) l
       (𝓝 ((∫ t in Set.Icc 0 T, deriv (deriv θ) t * ∫ x, ⟪φ x, U t x⟫) -
         ∫ t in Set.Icc 0 T, θ t * ∫ x, ⟪(Δ φ) x, U t x⟫)) := by
-  have hφ : Δ ((φ.toLp 2 volume : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) =
-      (((Δ φ).toLp 2 volume : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) := by
-    simp
   -- Each solution satisfies the weak formulation of its own Cauchy problem.
   have heq (i : ι) : θ 0 * ⟪φ.toLp 2 volume, g i⟫ - deriv θ 0 * ⟪φ.toLp 2 volume, f i⟫ +
       ∫ t in Set.Icc 0 T, θ t * ⟪φ.toLp 2 volume, G i t⟫ =
@@ -903,7 +904,8 @@ theorem tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution {l : Fi
           ⟪φ.toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫) -
         ∫ t in Set.Icc 0 T, θ t *
           ⟪(Δ φ).toLp 2 volume, waveDuhamelSolution F (f i) (g i) (G i) t⟫ := by
-    rw [setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution hφ (f i) (g i) hT (hG i) hθ hθT
+    rw [setIntegral_deriv_deriv_mul_inner_waveDuhamelSolution
+      (laplacian_toLp_eq_toLp_laplacian φ) (f i) (g i) hT (hG i) hθ hθT
       hθ'T, setIntegral_mul_inner_waveDuhamelSolution_add_inner (f i) (g i) (hG i)
       hθ.continuous.continuousOn]
     ring
