@@ -5,8 +5,8 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Exact.Functor
-public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Square
 
 /-!
@@ -36,6 +36,8 @@ shows that both functors of the equivalence preserve and reflect conflations.
   operations and the identity and composition laws for `ExactStructure.IsConflationExact`.
   `ExactEquiv.ofReflects` constructs one from an equivalence that preserves and reflects
   conflations, and `ExactStructure.exactEquivTransport` packages transport as an exact equivalence.
+  `ExactEquiv.transport_eq` identifies the target of any exact equivalence with the transported
+  structure. The bundle and its `refl`, `symm` and `trans` API follow `TauCeti.GradedExactEquiv`.
 
 ## References
 
@@ -350,9 +352,6 @@ variable [Category.{v₁} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiprodu
 variable [Category.{v₂} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
 variable [Category.{v₃} K] [Preadditive K] [HasZeroObject K] [HasBinaryBiproducts K]
 
-local instance (e : C ≌ D) : e.functor.Additive :=
-  e.functor.additive_of_preserves_binary_products
-
 /-- An exact equivalence of Quillen exact categories is an additive equivalence whose functor
 and inverse preserve the distinguished conflations. See Bühler, *Exact categories*, Section 5. -/
 @[ext]
@@ -367,10 +366,6 @@ structure ExactEquiv (E : ExactStructure C) (E' : ExactStructure D) where
 namespace ExactEquiv
 
 variable {E : ExactStructure C} {E' : ExactStructure D} {E'' : ExactStructure K}
-
-/-- The functor of an exact equivalence is additive because it preserves binary products. -/
-instance functor_additive (e : ExactEquiv E E') : e.equiv.functor.Additive :=
-  e.equiv.functor.additive_of_preserves_binary_products
 
 /-- The identity equivalence preserves an exact structure in both directions. -/
 protected def refl (E : ExactStructure C) : ExactEquiv E E where
@@ -393,6 +388,16 @@ protected def symm (e : ExactEquiv E E') : ExactEquiv E' E where
 /-- Reversing an exact equivalence reverses its underlying equivalence. -/
 @[simp]
 theorem symm_equiv (e : ExactEquiv E E') : e.symm.equiv = e.equiv.symm :=
+  (rfl)
+
+/-- Reversing an exact equivalence twice recovers the original exact equivalence. -/
+@[simp]
+theorem symm_symm (e : ExactEquiv E E') : e.symm.symm = e :=
+  (rfl)
+
+/-- The inverse of the identity exact equivalence is itself. -/
+@[simp]
+theorem refl_symm (E : ExactStructure C) : (ExactEquiv.refl E).symm = ExactEquiv.refl E :=
   (rfl)
 
 /-- Composing exact equivalences gives an exact equivalence. -/
@@ -439,6 +444,13 @@ theorem conflation_map_inverse_iff (e : ExactEquiv E E') {S : ShortComplex D} :
     E.Conflation (S.map e.equiv.inverse) ↔ E'.Conflation S := by
   simpa only [symm_equiv, CategoryTheory.Equivalence.symm_functor] using
     e.symm.conflation_map_iff (S := S)
+
+/-- The target exact structure of an exact equivalence is the transport of the source along its
+underlying equivalence. -/
+theorem transport_eq (e : ExactEquiv E E') : E.transport e.equiv = E' := by
+  apply ExactStructure.ext
+  intro S
+  exact (E.transport_conflation_iff e.equiv S).trans e.conflation_map_inverse_iff
 
 end ExactEquiv
 
