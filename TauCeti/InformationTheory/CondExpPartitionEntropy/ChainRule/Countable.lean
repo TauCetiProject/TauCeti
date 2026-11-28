@@ -135,7 +135,7 @@ private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
       ring
     simp_rw [hterm]
     rw [tsum_add, ENNReal.tsum_mul_right, hsum, ← ENNReal.ofReal_mul hp.1]
-    rw [show p x * -log (p x) = negMulLog (p x) by simp [negMulLog_eq_neg]]
+    simp only [negMulLog_eq_neg, mul_neg, p]
   have hpm : AEMeasurable (fun x ↦ ENNReal.ofReal (negMulLog (p x))) μ :=
     (continuous_negMulLog.measurable.comp
       ((stronglyMeasurable_condAtomProb a i).mono hm).measurable).ennreal_ofReal.aemeasurable
