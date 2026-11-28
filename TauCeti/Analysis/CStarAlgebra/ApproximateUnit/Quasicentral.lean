@@ -60,8 +60,9 @@ The proof follows Arveson's Hahn–Banach / Mazur convexification argument:
 * `TwoSidedIdeal.exists_ge_norm_lt_one_commutator_lt`: finite-set commutator approximation by a
   positive strict contraction above a given positive strict contraction in a closed two-sided ideal.
 * `TwoSidedIdeal.quasicentralApproximateUnit`: the canonical quasicentral approximate unit filter
-  of a closed two-sided ideal, with basis `TwoSidedIdeal.hasBasis_quasicentralApproximateUnit` and
-  universal property `TwoSidedIdeal.le_quasicentralApproximateUnit_iff`.
+  of a closed two-sided ideal, with basis `TwoSidedIdeal.hasBasis_quasicentralApproximateUnit`,
+  membership characterization `TwoSidedIdeal.mem_quasicentralApproximateUnit_iff`, and universal
+  property `TwoSidedIdeal.le_quasicentralApproximateUnit_iff`.
 * `TwoSidedIdeal.exists_quasicentral_approximateUnit`: existence of a positive contractive
   quasicentral approximate unit filter for any closed two-sided ideal.
 * `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit`: in a separable C⋆-algebra, every closed
@@ -283,6 +284,20 @@ theorem hasBasis_quasicentralApproximateUnit :
       (fun p => {e : A | e ∈ I ∧ (p.fst : A) ≤ e ∧ ‖e‖ ≤ 1 ∧
         ∀ a ∈ p.snd.fst, ‖e * a - a * e‖ < p.snd.snd}) :=
   I.isBasis_quasicentralApproximateUnit.hasBasis
+
+/-- Membership in `I.quasicentralApproximateUnit` expressed with separate witnesses: a positive
+strict contraction `e₀ ∈ I`, a finite subset `F` of `A`, and a tolerance `ε > 0` whose
+corresponding section lies in `s`. -/
+theorem mem_quasicentralApproximateUnit_iff {s : Set A} :
+    s ∈ I.quasicentralApproximateUnit ↔
+      ∃ e₀ ∈ I, 0 ≤ e₀ ∧ ‖e₀‖ < 1 ∧ ∃ F : Finset A, ∃ ε > 0,
+        {e : A | e ∈ I ∧ e₀ ≤ e ∧ ‖e‖ ≤ 1 ∧ ∀ a ∈ F, ‖e * a - a * e‖ < ε} ⊆ s := by
+  rw [I.hasBasis_quasicentralApproximateUnit.mem_iff]
+  constructor
+  · rintro ⟨⟨⟨e₀, he₀I, he₀₀, he₀₁⟩, F, ε⟩, hε, hs⟩
+    exact ⟨e₀, he₀I, he₀₀, he₀₁, F, ε, hε, hs⟩
+  · rintro ⟨e₀, he₀I, he₀₀, he₀₁, F, ε, hε, hs⟩
+    exact ⟨(⟨e₀, he₀I, he₀₀, he₀₁⟩, F, ε), hε, hs⟩
 
 instance neBot_quasicentralApproximateUnit : I.quasicentralApproximateUnit.NeBot :=
   I.hasBasis_quasicentralApproximateUnit.neBot_iff.mpr fun {p} hp => by

@@ -37,7 +37,8 @@ An element `h` of a (possibly nonunital) complex C⋆-algebra `A` is *strictly p
 (`TauCeti.CStarAlgebra.IsStrictlyPositive h`, defined in
 `TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal`) if `0 ≤ h` and the corner `h * A * h`
 is dense in `A`. This generalizes the unital notion `_root_.IsStrictlyPositive` (`0 ≤ h ∧ IsUnit h`,
-recovered in `TauCeti.CStarAlgebra.IsStrictlyPositive.iff_of_unital`), and provides the
+recovered in `TauCeti.CStarAlgebra.isStrictlyPositive_iff_of_unital` in
+`TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal`), and provides the
 standard characterization of σ-unital C⋆-algebras (those admitting a countable approximate unit).
 
 For any `0 ≤ h`, the continuous functional calculus yields the monotone sequence of positive strict
@@ -65,9 +66,6 @@ every `a : A`. When `h` is strictly positive, `eₙ` is an increasing approximat
   `tendsto_apply_strictlyPositiveApproximateUnit_of_isNondegenerate`:
   order, cone, dense-range *-homomorphism permanence, and nondegenerate-representation actions
   of strict positivity.
-* `TauCeti.CStarAlgebra.IsStrictlyPositive.iff_of_unital`:
-  in a unital C⋆-algebra, `TauCeti.CStarAlgebra.IsStrictlyPositive h` coincides with
-  `0 ≤ h ∧ IsUnit h`.
 * `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` and
   `exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero`: constructing strictly positive
   elements from positive families not jointly annihilated by any nonzero positive functional.
@@ -787,18 +785,6 @@ theorem exists_seq_monotone_isIncreasingApproximateUnit_of_separableSpace
     exists_isStrictlyPositive_of_separableSpace
 
 end NonUnital
-
-section Unital
-
-variable {D : Type*} [CStarAlgebra D] [PartialOrder D]
-
-/-- In a unital C⋆-algebra, `TauCeti.CStarAlgebra.IsStrictlyPositive h` coincides with
-`0 ≤ h ∧ IsUnit h` (i.e. Mathlib's `_root_.IsStrictlyPositive h`). -/
-theorem IsStrictlyPositive.iff_of_unital {h : D} :
-    CStarAlgebra.IsStrictlyPositive h ↔ 0 ≤ h ∧ IsUnit h :=
-  isStrictlyPositive_iff_of_unital.trans _root_.IsStrictlyPositive.iff_of_unital
-
-end Unital
 
 end TauCeti.CStarAlgebra
 
