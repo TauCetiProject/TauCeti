@@ -151,27 +151,28 @@ private theorem ghostMap_sum_verschiebung_teichmuller
   funext n
   let g := (Pi.evalRingHom (fun _ : T ↦ R) n).comp (ghostMap (S := T) (R := R))
   have hg (y : BigWittVector T R) : g y = ghostMap y n := rfl
-  calc
-    g (∑ d ∈ s, verschiebung d (teichmuller (T / d) (x.coeff d))) =
-        ∑ d ∈ s, g (verschiebung d (teichmuller (T / d) (x.coeff d))) := map_sum g _ _
-    _ = ∑ d ∈ (n : ℕ).divisors, (d : R) * x.coeff d ^ ((n : ℕ) / d) := by
-      rw [← Finset.sum_subset (fun d hd ↦ hs d (T.mem_of_dvd n.property
-        (Nat.dvd_of_mem_divisors hd)))]
-      · refine Finset.sum_congr rfl fun d hd ↦ ?_
-        have hdn := Nat.dvd_of_mem_divisors hd
-        let k : T / d := ⟨(n : ℕ) / d, TruncationSet.div_mem_div n.property hdn⟩
-        have hk : (⟨d * (k : ℕ), TruncationSet.mem_div.mp k.property⟩ : T) = n :=
-          Subtype.ext (Nat.mul_div_cancel' hdn)
-        simpa only [hg, hk, ghostMap_teichmuller] using
-          ghostMap_verschiebung_mul d (teichmuller (T / d) (x.coeff d)) k
-      · intro d _ hd
-        have hdn : ¬ d ∣ (n : ℕ) := fun hd' ↦ hd
-          (Nat.mem_divisors.2 ⟨hd', T.ne_zero_of_mem n.property⟩)
-        simpa only [hg] using
-          ghostMap_verschiebung_of_not_dvd d (teichmuller (T / d) (x.coeff d)) hdn
-    _ = g (restrict h x) := by
-      rw [← ghostPolynomial_eq_sum]
-      simpa only [hg, ghostMap_apply] using (ghostMap_restrict h x n).symm
+  simpa only [hg] using
+    calc
+      g (∑ d ∈ s, verschiebung d (teichmuller (T / d) (x.coeff d))) =
+          ∑ d ∈ s, g (verschiebung d (teichmuller (T / d) (x.coeff d))) := map_sum g _ _
+      _ = ∑ d ∈ (n : ℕ).divisors, (d : R) * x.coeff d ^ ((n : ℕ) / d) := by
+        rw [← Finset.sum_subset (fun d hd ↦ hs d (T.mem_of_dvd n.property
+          (Nat.dvd_of_mem_divisors hd)))]
+        · refine Finset.sum_congr rfl fun d hd ↦ ?_
+          have hdn := Nat.dvd_of_mem_divisors hd
+          let k : T / d := ⟨(n : ℕ) / d, TruncationSet.div_mem_div n.property hdn⟩
+          have hk : (⟨d * (k : ℕ), TruncationSet.mem_div.mp k.property⟩ : T) = n :=
+            Subtype.ext (Nat.mul_div_cancel' hdn)
+          simpa only [hg, hk, ghostMap_teichmuller] using
+            ghostMap_verschiebung_mul d (teichmuller (T / d) (x.coeff d)) k
+        · intro d _ hd
+          have hdn : ¬ d ∣ (n : ℕ) := fun hd' ↦ hd
+            (Nat.mem_divisors.2 ⟨hd', T.ne_zero_of_mem n.property⟩)
+          simpa only [hg] using
+            ghostMap_verschiebung_of_not_dvd d (teichmuller (T / d) (x.coeff d)) hdn
+      _ = g (restrict h x) := by
+        rw [← ghostPolynomial_eq_sum]
+        simpa only [hg, ghostMap_apply] using (ghostMap_restrict h x n).symm
 
 /-- On a finite restriction, the Witt vector is the sum of Verschiebung translates of the
 Teichmüller representatives of its coefficients. The sum can use any finite set containing every
