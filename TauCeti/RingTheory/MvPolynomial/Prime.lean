@@ -22,6 +22,8 @@ written in its roots.
 ## Main results
 
 * `MvPolynomial.X_sub_X_dvd_iff`: `X i - X j ∣ p` iff `rename (Function.update id i j) p = 0`.
+* `MvPolynomial.X_sub_X_dvd_of_rename_swap`: if `2` is regular in `R`, `X i - X j` divides every
+  polynomial that changes sign when `i` and `j` are exchanged.
 * `MvPolynomial.prime_X_sub_X`: over a domain, `X i - X j` is prime for `i ≠ j`.
 -/
 
@@ -50,6 +52,23 @@ theorem X_sub_X_dvd_iff {i j : σ} {p : MvPolynomial σ R} :
         exact neg_mem (Ideal.mem_span_singleton_self _)
       · simp [Function.update_of_ne hk]
     simpa [h] using (congr($hcomp p)).symm
+
+/-- If `2` is regular in `R`, a polynomial that changes sign when the variables `i` and `j` are
+exchanged is divisible by `X i - X j`. -/
+theorem X_sub_X_dvd_of_rename_swap (h2 : IsLeftRegular (2 : R)) {i j : σ} {p : MvPolynomial σ R}
+    (hp : rename (Equiv.swap i j) p = -p) : X i - X j ∣ p := by
+  refine X_sub_X_dvd_iff.2 ?_
+  -- On the diagonal `X i = X j` the transposition acts trivially, so the value of `p` there
+  -- equals its own negative.
+  have hcomp : Function.update id i j ∘ Equiv.swap i j = Function.update id i j := by
+    ext k
+    simp only [Function.comp_apply, Function.update_apply, id, Equiv.swap_apply_def]
+    split_ifs <;> grind
+  have hneg : rename (Function.update id i j) p = -rename (Function.update id i j) p := by
+    conv_lhs => rw [← neg_neg p, ← hp, map_neg, rename_rename, hcomp]
+  refine MvPolynomial.ext _ _ fun m ↦ h2 ?_
+  have := congrArg (fun q ↦ q.coeff m) (add_eq_zero_iff_eq_neg.2 hneg)
+  simpa [two_mul] using this
 
 omit [DecidableEq σ] in
 /-- Over a domain, the difference `X i - X j` of two distinct variables is prime. -/

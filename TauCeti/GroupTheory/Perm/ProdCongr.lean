@@ -28,6 +28,8 @@ circles of a toroidal grid, is read off a single permutation.
 * `Equiv.Perm.IsCycleOn.prodCongrLeft`, `Equiv.Perm.IsCycleOn.prodCongrRight`: if the permutation
   over `b` is one cycle on `s`, then the product permutation is one cycle on the slice
   `s ×ˢ {b}`, respectively `{a} ×ˢ t`.
+* `Equiv.Perm.exists_prodCongrRight_eq`: every permutation of `α × β` that fixes the first
+  coordinate is of the form `Equiv.prodCongrRight τ`.
 -/
 
 public section
@@ -100,5 +102,19 @@ theorem IsCycleOn.prodCongrRight {τ : α → Perm β} {t : Set β} {a : α} (h 
   · refine (sameCycle_prodCongrRight_iff τ).2 ⟨hp.1.trans hq.1.symm, ?_⟩
     rw [Set.mem_singleton_iff.1 hp.1]
     exact h.2 hp.2 hq.2
+
+/-- A permutation of `α × β` that preserves the first coordinate acts on each fibre `{a} × β` by a
+permutation of `β`. -/
+theorem exists_prodCongrRight_eq {w : Perm (α × β)} (hw : ∀ v, (w v).1 = v.1) :
+    ∃ τ : α → Perm β, Equiv.prodCongrRight τ = w := by
+  have hw' (v : α × β) : (w⁻¹ v).1 = v.1 := by simpa using (hw (w⁻¹ v)).symm
+  refine ⟨fun a ↦ ⟨fun b ↦ (w (a, b)).2, fun b ↦ (w⁻¹ (a, b)).2, fun b ↦ ?_, fun b ↦ ?_⟩,
+    Equiv.ext fun v ↦ Prod.ext (hw v).symm rfl⟩
+  · change (w⁻¹ (a, (w (a, b)).2)).2 = b
+    rw [show (a, (w (a, b)).2) = w (a, b) from Prod.ext (hw (a, b)).symm rfl]
+    simp
+  · change (w (a, (w⁻¹ (a, b)).2)).2 = b
+    rw [show (a, (w⁻¹ (a, b)).2) = w⁻¹ (a, b) from Prod.ext (hw' (a, b)).symm rfl]
+    simp
 
 end Equiv.Perm
