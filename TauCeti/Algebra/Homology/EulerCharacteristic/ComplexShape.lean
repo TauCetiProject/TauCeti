@@ -87,42 +87,34 @@ theorem sum_χ_smul_X_eq_sum_χ_smul_homology [c.EulerCharSigns]
       v (K.homology i) + v (Abelian.image (K.d (c.prev i) i)) +
         v (Abelian.image (K.d i (c.next i))) := fun i ↦
     (K.sc i).map_X₂_eq_add_image P v hv (hP _) (hP _) (hP _)
-  -- Rewrite the outgoing and incoming boundary terms as sums over `s` indexed by `c.Rel`.
+  -- Rewrite the outgoing and incoming boundary terms as unguarded sums over `s`.
   have hout : ∀ i ∈ s, v (Abelian.image (K.d i (c.next i))) =
-      ∑ j ∈ s, if c.Rel i j then v (Abelian.image (K.d i j)) else 0 := by
+      ∑ j ∈ s, v (Abelian.image (K.d i j)) := by
     intro i _
     symm
     rw [Finset.sum_eq_single (c.next i)]
-    · split_ifs with hrel
-      · rfl
-      · exact (P.map_eq_zero_of_isZero hv
-          (TauCeti.Abelian.isZero_abelianImage_of_eq_zero (K.shape _ _ hrel))).symm
     · intro j _ hne
-      exact ite_eq_right fun h ↦ absurd (c.next_eq' h).symm hne
+      exact P.map_eq_zero_of_isZero hv (TauCeti.Abelian.isZero_abelianImage_of_eq_zero
+        (K.shape _ _ fun h ↦ hne (c.next_eq' h).symm))
     · intro hmem
-      rw [P.map_eq_zero_of_isZero hv
-        (TauCeti.Abelian.isZero_abelianImage_of_isZero_tgt _ (hs _ hmem)), ite_self]
+      exact P.map_eq_zero_of_isZero hv
+        (TauCeti.Abelian.isZero_abelianImage_of_isZero_tgt _ (hs _ hmem))
   have hin : ∀ j ∈ s, v (Abelian.image (K.d (c.prev j) j)) =
-      ∑ i ∈ s, if c.Rel i j then v (Abelian.image (K.d i j)) else 0 := by
+      ∑ i ∈ s, v (Abelian.image (K.d i j)) := by
     intro j _
     symm
     rw [Finset.sum_eq_single (c.prev j)]
-    · split_ifs with hrel
-      · rfl
-      · exact (P.map_eq_zero_of_isZero hv
-          (TauCeti.Abelian.isZero_abelianImage_of_eq_zero (K.shape _ _ hrel))).symm
     · intro i _ hne
-      exact ite_eq_right fun h ↦ absurd (c.prev_eq' h).symm hne
+      exact P.map_eq_zero_of_isZero hv (TauCeti.Abelian.isZero_abelianImage_of_eq_zero
+        (K.shape _ _ fun h ↦ hne (c.prev_eq' h).symm))
     · intro hmem
-      rw [P.map_eq_zero_of_isZero hv
-        (TauCeti.Abelian.isZero_abelianImage_of_isZero_src _ (hs _ hmem)), ite_self]
+      exact P.map_eq_zero_of_isZero hv
+        (TauCeti.Abelian.isZero_abelianImage_of_isZero_src _ (hs _ hmem))
   -- Expand `v (K.X i)` in the sum and cancel the paired boundary sums using `c.χ_next`.
   have hsum : ∑ i ∈ s, (c.χ i : ℤ) • v (K.X i) =
       ∑ i ∈ s, (c.χ i : ℤ) • v (K.homology i) +
-      (∑ i ∈ s, ∑ j ∈ s,
-        if c.Rel i j then (c.χ i : ℤ) • v (Abelian.image (K.d i j)) else 0) +
-      (∑ j ∈ s, ∑ i ∈ s,
-        if c.Rel i j then (c.χ j : ℤ) • v (Abelian.image (K.d i j)) else 0) := by
+      (∑ i ∈ s, ∑ j ∈ s, (c.χ i : ℤ) • v (Abelian.image (K.d i j))) +
+      (∑ j ∈ s, ∑ i ∈ s, (c.χ j : ℤ) • v (Abelian.image (K.d i j))) := by
     calc ∑ i ∈ s, (c.χ i : ℤ) • v (K.X i)
         = ∑ i ∈ s, ((c.χ i : ℤ) • v (K.homology i) +
             (c.χ i : ℤ) • v (Abelian.image (K.d i (c.next i))) +
@@ -139,26 +131,23 @@ theorem sum_χ_smul_X_eq_sum_χ_smul_homology [c.EulerCharSigns]
           · congr 1
             refine Finset.sum_congr rfl fun i hi ↦ ?_
             rw [hout i hi, Finset.smul_sum]
-            refine Finset.sum_congr rfl fun j _ ↦ ?_
-            split_ifs <;> simp
           · refine Finset.sum_congr rfl fun j hj ↦ ?_
             rw [hin j hj, Finset.smul_sum]
-            refine Finset.sum_congr rfl fun i _ ↦ ?_
-            split_ifs <;> simp
   have hcancel :
-      (∑ i ∈ s, ∑ j ∈ s,
-          if c.Rel i j then (c.χ i : ℤ) • v (Abelian.image (K.d i j)) else 0) +
-      (∑ j ∈ s, ∑ i ∈ s,
-          if c.Rel i j then (c.χ j : ℤ) • v (Abelian.image (K.d i j)) else 0) = 0 := by
+      (∑ i ∈ s, ∑ j ∈ s, (c.χ i : ℤ) • v (Abelian.image (K.d i j))) +
+      (∑ j ∈ s, ∑ i ∈ s, (c.χ j : ℤ) • v (Abelian.image (K.d i j))) = 0 := by
     rw [Finset.sum_comm (s := s) (t := s) (f := fun j i ↦
-      if c.Rel i j then (c.χ j : ℤ) • v (Abelian.image (K.d i j)) else 0),
+        (c.χ j : ℤ) • v (Abelian.image (K.d i j))),
       ← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     by_cases hrel : c.Rel i j
-    · simp only [hrel, ↓reduceIte, c.χ_next hrel, Units.val_neg, neg_smul, add_neg_cancel]
-    · simp [hrel]
+    · simp only [c.χ_next hrel, Units.val_neg, neg_smul, add_neg_cancel]
+    · have hzero : v (Abelian.image (K.d i j)) = 0 :=
+        P.map_eq_zero_of_isZero hv
+          (TauCeti.Abelian.isZero_abelianImage_of_eq_zero (K.shape _ _ hrel))
+      simp [hzero]
   rw [hsum, add_assoc, hcancel, add_zero]
 
 /-- **Euler--Poincaré for an additive invariant on a finitely supported complex of arbitrary

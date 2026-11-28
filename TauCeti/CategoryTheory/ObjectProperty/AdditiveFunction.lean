@@ -77,7 +77,7 @@ same value on isomorphic objects in `P`. -/
 lemma map_eq_of_iso (hv : P.IsAdditiveOn v) {X Y : C} (e : X ≅ Y) (hX : P X) : v X = v Y := by
   obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
   let S : ShortComplex C := ShortComplex.mk e.hom (0 : Y ⟶ Z) (by simp)
-  have hepi : Epi S.g := ⟨fun _ _ _ ↦ hZ.eq_of_src _ _⟩
+  have hepi : Epi S.g := hZ.epi S.g
   have hExact : S.Exact :=
     (ShortComplex.HomologyData.ofIsColimitCokernelCofork S rfl _
       (CokernelCofork.IsColimit.ofEpiOfIsZero (CokernelCofork.ofπ (0 : Y ⟶ Z) comp_zero)
