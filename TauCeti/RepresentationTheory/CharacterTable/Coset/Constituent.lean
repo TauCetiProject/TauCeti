@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 import Mathlib.GroupTheory.IndexNormal
 import TauCeti.GroupTheory.PGroup.FixedPointSum
 import TauCeti.RepresentationTheory.CharacterTable.Automorphism.Quotient
+import TauCeti.RepresentationTheory.CharacterTable.CoefficientAction
 import TauCeti.RepresentationTheory.CharacterTable.Coset.Pairing
 import TauCeti.RepresentationTheory.CharacterTable.Coset.Orthogonality
 import TauCeti.RepresentationTheory.CharacterTable.CyclicExtension
@@ -151,5 +152,78 @@ theorem characterPairing_ne_zero_of_index_not_dvd_of_eq_on_coset (hp : N.index.P
       rw [Int.cast_mul, hc, characterPairing_apply (comap N.subtype X), ← hψres]
       simp only [comap_apply, Function.comp_apply, Subgroup.subtype_apply, ha'])
   exact hnd (Int.cast_injective (hm.symm.trans hpair) ▸ hd)
+
+private theorem index_dvd_characterPairing_of_vanishes_on_coset_aux
+    (hp : N.index.Prime) {x : G} {X : ClassFunction k G}
+    (hX : X.val ∈ virtualCharacters k G) (hvan : ∀ n : N, X.val (x * n) = 0)
+    {Y : ClassFunction k N} (hY : Y.val ∈ virtualCharacters k N)
+    (hYx : ∀ n : N, Y.val (MulAut.conjNormal x n) = Y.val n) :
+    ∃ a : ℤ, (N.index : ℤ) ∣ a ∧ characterPairing (comap N.subtype X) Y = a := by
+  by_cases hx : x ∈ N
+  · have hres : comap N.subtype X = 0 := by
+      apply Subtype.ext
+      funext n
+      simpa [← mul_assoc] using hvan ((⟨x, hx⟩ : N)⁻¹ * n)
+    exact ⟨0, dvd_zero _, by simp [hres]⟩
+  refine exists_index_dvd_characterPairing_of_dvd_stable_coefficients hp
+    (comap_mem_virtualCharacters N.subtype hX) hY (comap_subtype_apply_conjNormal X)
+    (apply_conjNormal_eq_of_isCoatom Y (N.isCoatom_of_index_prime hp) hx hYx) ?_
+  intro θ hθ hθinv
+  obtain ⟨ψ, hψ, hres⟩ := exists_irreducibleCharacter_extension_of_index_prime hp hx hθ
+    (funext (hθinv x))
+  obtain ⟨a, ha, ha'⟩ := index_dvd_pairing_of_coset_pairing_eq_zero hp hX
+    (irreducibleCharacters_subset_virtualCharacters hψ) x (by simp [hvan])
+  obtain ⟨c, hc⟩ := exists_characterPairing_eq_intCast hY
+    (irreducibleCharacters_subset_virtualCharacters hθ)
+  refine ⟨a * c, dvd_mul_of_dvd_left ha _, ?_⟩
+  rw [Int.cast_mul, hc, characterPairing_apply (comap N.subtype X), ← hres]
+  simpa only [comap_apply, Function.comp_apply, Subgroup.subtype_apply] using
+    congrArg (· * (c : k)) ha'
+
+/-- If a virtual character vanishes on a coset `xN` of a normal subgroup of prime index, its
+restriction pairs to a multiple of the index with every `x`-stable virtual character of `N`. -/
+theorem index_dvd_characterPairing_of_vanishes_on_coset {k : Type*} [Field k] [CharZero k]
+    (hp : N.index.Prime) {x : G} {X : ClassFunction k G}
+    (hX : X.val ∈ virtualCharacters k G) (hvan : ∀ n : N, X.val (x * n) = 0)
+    {Y : ClassFunction k N} (hY : Y.val ∈ virtualCharacters k N)
+    (hYx : ∀ n : N, Y.val (MulAut.conjNormal x n) = Y.val n) :
+    ∃ a : ℤ, (N.index : ℤ) ∣ a ∧ characterPairing (comap N.subtype X) Y = a := by
+  let i := algebraMap k (AlgebraicClosure k)
+  have hXmap : (map i X).val ∈ virtualCharacters _ G := by
+    rw [funext (map_apply i X)]
+    exact i.comp_mem_virtualCharacters hX
+  have hYmap : (map i Y).val ∈ virtualCharacters _ N := by
+    rw [funext (map_apply i Y)]
+    exact i.comp_mem_virtualCharacters hY
+  obtain ⟨a, ha, hpair⟩ := index_dvd_characterPairing_of_vanishes_on_coset_aux
+    (x := x) hp hXmap (fun n ↦ by rw [map_apply, hvan, map_zero]) hYmap
+    (fun n ↦ by simp only [map_apply, hYx])
+  have hmap : comap N.subtype (map i X) = map i (comap N.subtype X) := by
+    exact Subtype.ext (funext fun n ↦ by simp only [comap_apply, map_apply])
+  rw [hmap, characterPairing_map, ← map_intCast i] at hpair
+  exact ⟨a, ha, i.injective hpair⟩
+
+/-- When `X` is `s` times `Z` on `xN`, the pairing of `X|ₙ` against an `x`-stable virtual
+character is `s` times the corresponding pairing for `Z|ₙ`, modulo the prime index. In particular,
+if the first pairing is nonzero modulo the index, the second pairing is nonzero. -/
+theorem characterPairing_modEq_of_eq_smul_on_coset {k : Type*} [Field k] [CharZero k]
+    (hp : N.index.Prime) {x : G} {X Z : ClassFunction k G}
+    (hX : X.val ∈ virtualCharacters k G) (hZ : Z.val ∈ virtualCharacters k G)
+    {s : ℤ} (hcos : ∀ n : N, X.val (x * n) = (s : k) * Z.val (x * n))
+    {Y : ClassFunction k N} (hY : Y.val ∈ virtualCharacters k N)
+    (hYx : ∀ n : N, Y.val (MulAut.conjNormal x n) = Y.val n) :
+    ∃ a c : ℤ, characterPairing (comap N.subtype X) Y = a ∧
+      characterPairing (comap N.subtype Z) Y = c ∧ a ≡ s * c [ZMOD (N.index : ℤ)] := by
+  obtain ⟨a, ha⟩ := exists_characterPairing_eq_intCast (comap_mem_virtualCharacters N.subtype hX) hY
+  obtain ⟨c, hc⟩ := exists_characterPairing_eq_intCast (comap_mem_virtualCharacters N.subtype hZ) hY
+  have hD : (X - (s : k) • Z).val ∈ virtualCharacters k G := by
+    simpa only [Submodule.coe_sub, Submodule.coe_smul, Int.cast_smul_eq_zsmul] using
+      (virtualCharacters k G).sub_mem hX ((virtualCharacters k G).zsmul_mem hZ s)
+  obtain ⟨r, hr, hpair⟩ := index_dvd_characterPairing_of_vanishes_on_coset hp hD (x := x)
+    (by simp [hcos, smul_eq_mul]) hY hYx
+  have heq : a - s * c = r := Int.cast_injective (α := k) (by
+    simpa only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, ha, hc,
+      Int.cast_sub, Int.cast_mul, smul_eq_mul] using hpair)
+  exact ⟨a, c, ha, hc, Int.modEq_iff_dvd.mpr (by simpa [← heq, dvd_sub_comm] using hr)⟩
 
 end TauCeti
