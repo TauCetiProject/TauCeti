@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Perturbation.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
-public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.WeakCauchyRiemann
 
 /-!
@@ -41,9 +41,9 @@ of the zero count for sections solving a weak Cauchy–Riemann inequality
 for `C¹` kernel elements of operators with continuous coefficients
 (`TauCeti.IsRealCauchyRiemannOperator.ncard_le_evalFundamentalClass_complexEulerClass`), the
 holomorphic charts and the complex-linear trivializations carry the complex orientations of `X`
-and `L` to that of `ℂ`. So if `X` is connected (`[ConnectedSpace X]`) and `s` is not identically
-zero, it has finitely many zeros; if it has finitely many zeros, it has at most `c₁(L)[X]` of them;
-and if `X` is connected and `c₁(L)[X] < 0`, the kernel is zero.
+and `L` to that of `ℂ`. For a nonzero `s` on a connected `X` the zeros are finite, and the analytic
+orders of the local similarity factors add up to `c₁(L)[X]`. A section with finitely many zeros
+has at most `c₁(L)[X]` of them. If `X` is connected and `c₁(L)[X] < 0`, the kernel is zero.
 
 Kernel elements of the realization of a smooth operator are smooth
 (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_of_sobolevL_eq_zero`), so for `α = 0` the
@@ -57,6 +57,8 @@ In the namespace `TauCeti.IsRealCauchyRiemannOperator`:
   element solves a weak Cauchy–Riemann inequality with an `Lᵖ_loc` bound.
 * `finite_setOf_toSection_eq_zero_of_perturbedSobolevL_eq_zero`: on a connected `X`, a nonzero
   kernel element on a line bundle has finitely many zeros.
+* `exists_zeroOrders_of_perturbedSobolevL_eq_zero`: the positive analytic orders of those zeros
+  are independent of the covering chart and sum to `c₁(L)[X]`.
 * `ncard_le_evalFundamentalClass_complexEulerClass_of_perturbedSobolevL_eq_zero`: a kernel
   element with finitely many zeros has at most `c₁(L)[X]` of them.
 * `eq_zero_of_evalFundamentalClass_complexEulerClass_lt_ncard_of_perturbedSobolevL_eq_zero` and
@@ -230,6 +232,91 @@ theorem finite_setOf_toSection_eq_zero_of_perturbedSobolevL_eq_zero [ConnectedSp
     (fun z ↦ (h (i z)).2.2.1) (fun z ↦ (h (i z)).2.2.2)
     (Function.ne_iff.1 ((SobolevSection.toSection_eq_zero_iff
       (hasContinuousRepresentatives A hq)).not.2 hne))
+
+private def complexLineOrientation : VectorBundleOrientation ℂ L (Fin 2) :=
+  VectorBundleOrientation.reindex (finCongr (by rw [finrank_self]))
+    (VectorBundleOrientation.complex ℂ L)
+
+include hq in
+omit [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
+  [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)] in
+private theorem sectionIndex_eq_analyticOrderNatAt_of_coord_eventually_eq_mul
+    (i : Fin A.n) {z : X} (hz : z ∈ A.dom i) {v σ : ℂ → ℂ}
+    (hv : ContinuousAt v (chartAt ℂ (A.center i) z)) (hv₀ : v (chartAt ℂ (A.center i) z) ≠ 0)
+    (hσ : AnalyticAt ℂ σ (chartAt ℂ (A.center i) z))
+    (hfac : ∀ᶠ w in 𝓝 (chartAt ℂ (A.center i) z),
+      A.coord i ξ.toSection w = v w * σ w) :
+    (complexLineOrientation (L := L)).sectionIndex Complex.finrank_real_complex
+      (complexHomologicalOrientation X)
+      (SobolevSection.continuous_toSection (hasContinuousRepresentatives A hq) ξ) z =
+      analyticOrderNatAt σ (chartAt ℂ (A.center i) z) := by
+  rw [← A.preferredChartReading_center] at hfac
+  exact VectorBundleOrientation.sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_mul
+    _ _ _ _ (trivializationAt ℂ L (A.center i)) (chartAt ℂ (A.center i))
+    (A.dom_subset_baseSet _ hz) (A.dom_subset_chart_source _ hz)
+    (Eventually.of_forall fun _ hx ↦
+      VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ _ hx)
+    (localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
+      (IsManifold.chart_mem_maximalAtlas (n := 1) (A.center i)) (A.dom_subset_chart_source _ hz))
+    hv hv₀ hσ hfac
+
+include hD hDs hq in
+/-- **The first Chern number is the sum of the orders of the zeros.** For a nonzero element of the
+kernel of the realization of `D₀ + α` on a complex line bundle over a connected compact Riemann
+surface, the continuous representative has finitely many zeros. Each zero has a positive order
+equal to the order of the analytic factor in every covering chart. The sum of these orders is the
+evaluation of the first Chern class on the fundamental class. -/
+theorem exists_zeroOrders_of_perturbedSobolevL_eq_zero
+    [CompactSpace X] [ConnectedSpace X]
+    (hξ : hD.perturbedSobolevL A hDs volume hp hqp α ξ = 0) (hne : ξ ≠ 0) :
+    ∃ hZ : {z | ξ.toSection z = 0}.Finite, ∃ m : X → ℕ,
+      (∀ z, ξ.toSection z = 0 → 0 < m z ∧ ∀ i, z ∈ A.dom i →
+        ∃ v σ : ℂ → ℂ,
+          ContinuousAt v (chartAt ℂ (A.center i) z) ∧ v (chartAt ℂ (A.center i) z) ≠ 0 ∧
+          AnalyticAt ℂ σ (chartAt ℂ (A.center i) z) ∧
+          (∀ᶠ w in 𝓝 (chartAt ℂ (A.center i) z), A.coord i ξ.toSection w = v w * σ w) ∧
+          analyticOrderNatAt σ (chartAt ℂ (A.center i) z) = m z) ∧
+      (∑ z ∈ hZ.toFinset, (m z : ℤ)) =
+        ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
+          (lineFirstChernClass ℂ L (finrank_self ℂ))).down := by
+  have hZ := finite_setOf_toSection_eq_zero_of_perturbedSobolevL_eq_zero A hD hDs hp hq hqp α hξ hne
+  let hs := SobolevSection.continuous_toSection (hasContinuousRepresentatives A hq) ξ
+  let idx := (complexLineOrientation (L := L)).sectionIndex Complex.finrank_real_complex
+    (complexHomologicalOrientation X) hs
+  obtain ⟨g, G, h⟩ := exists_weakChartData A hD hDs hp hq hqp α hξ
+  have hfactor (z : X) (i : Fin A.n) (hi : z ∈ A.dom i) :=
+    exists_eventually_eq_mul_of_hasWeakConjWirtingerDerivOn_of_norm_le
+      (by exact_mod_cast hp) (h i).2.1 (h i).1 (h i).2.2.1 (h i).2.2.2
+      (A.mem_image.2 ⟨z, hi, rfl⟩)
+  have hpos (z : X) (hz : ξ.toSection z = 0) : 0 < idx z := by
+    obtain ⟨i, hi⟩ := A.exists_mem_dom z
+    have hiso : ∀ᶠ x in 𝓝[≠] z, ξ.toSection x ≠ 0 :=
+      inf_principal_eq_bot.1 (isDiscrete_iff_nhdsNE.1 hZ.isDiscrete z hz)
+    exact VectorBundleOrientation.sectionIndex_pos_of_hasWeakConjWirtingerDerivOn_of_norm_le
+      _ _ _ hs (trivializationAt ℂ L (A.center i)) (chartAt ℂ (A.center i))
+      (A.dom_subset_baseSet _ hi) (A.dom_subset_chart_source _ hi)
+      (Eventually.of_forall fun _ hx ↦
+        VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ _ hx)
+      (localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
+        (IsManifold.chart_mem_maximalAtlas (n := 1) (A.center i)) (A.dom_subset_chart_source _ hi))
+      (by exact_mod_cast hp) (A.mem_image.2 ⟨z, hi, rfl⟩) (h i).2.1 (h i).1 (h i).2.2.1
+      (h i).2.2.2 hz hiso
+  refine ⟨hZ, fun z ↦ (idx z).toNat, fun z hz ↦ ⟨?_, ?_⟩, ?_⟩
+  · change 0 < (idx z).toNat
+    have := hpos z hz
+    omega
+  · intro i hi
+    obtain ⟨v, σ, hv, hv₀, hσ, hfac⟩ := hfactor z i hi
+    rw [A.preferredChartReading_center] at hfac
+    have heq : idx z = _ := sectionIndex_eq_analyticOrderNatAt_of_coord_eventually_eq_mul
+      A hq i hi hv hv₀ hσ hfac
+    exact ⟨v, σ, hv, hv₀, hσ, hfac, (congrArg Int.toNat heq).symm⟩
+  · rw [lineFirstChernClass_def, complexEulerClass_def,
+      VectorBundleOrientation.evalFundamentalClass_eulerClass_eq_sum_sectionIndex
+        _ _ _ hs Complex.finrank_real_complex hZ]
+    refine Finset.sum_congr rfl fun z hz ↦ ?_
+    exact Int.toNat_of_nonneg (hpos z (hZ.mem_toFinset.1 hz)).le
 
 open VectorBundleOrientation in
 include hD hDs hq in
