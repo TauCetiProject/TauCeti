@@ -40,13 +40,8 @@ structure IsPureEpi (p : L ⟶ M) : Prop where
     ∃ g : P ⟶ L, g ≫ p = f
 
 /-- A pure epimorphism is epic because maps from representables lift along it. -/
-theorem IsPureEpi.epi {p : L ⟶ M} (hp : IsPureEpi p) : Epi p := by
-  have : M.obj.Additive := (additiveFunctor_iff _).1 M.property
-  apply (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_of_epi_map
-  refine p.hom.epi_of_preadditiveYoneda_lifts fun Y f ↦ ?_
-  obtain ⟨g, hg⟩ := hp.lift (isFinitelyPresentedFunctor_preadditiveYoneda_obj Y)
-    (ObjectProperty.homMk f : (yoneda C).obj Y ⟶ M)
-  exact ⟨g.hom, congrArg (fun k ↦ k.hom) hg⟩
+theorem IsPureEpi.epi {p : L ⟶ M} (hp : IsPureEpi p) : Epi p :=
+  epi_of_yoneda_lifts C p fun Y f ↦ hp.lift (isFinitelyPresentedFunctor_preadditiveYoneda_obj Y) f
 
 /-- A morphism is a pure epimorphism if and only if every map from a finitely presented
 module lifts along it. -/
@@ -85,12 +80,12 @@ theorem IsPureEpi.exists_of_commSq {S : ShortComplex (ModCat.{v} C)} (hp : IsPur
   simp [hc, Preadditive.comp_sub, hdb', sq.w]
 
 /-- In a short exact sequence, the quotient map is pure if and only if every commutative
-square from a morphism between finitely presented modules into the kernel inclusion admits
-a lift of its left leg across the top morphism. -/
+square into the kernel inclusion admits a lift of its left leg across the top morphism
+when that morphism has finitely generated source and finitely presented target. -/
 theorem _root_.CategoryTheory.ShortComplex.ShortExact.isPureEpi_iff_exists_of_commSq
     {S : ShortComplex (ModCat.{v} C)} (hS : S.ShortExact) :
     IsPureEpi S.g ↔
-      ∀ ⦃U V : ModCat.{v} C⦄, IsFinitelyPresentedFunctor U.obj → IsFinitelyPresentedFunctor V.obj →
+      ∀ ⦃U V : ModCat.{v} C⦄, IsFinitelyGeneratedFunctor U.obj → IsFinitelyPresentedFunctor V.obj →
         ∀ ⦃d : U ⟶ V⦄ ⦃a : U ⟶ S.X₁⦄ ⦃b : V ⟶ S.X₂⦄, CommSq d a b S.f →
           ∃ c : V ⟶ S.X₁, d ≫ c = a := by
   have : Mono S.f := hS.mono_f
@@ -100,7 +95,7 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.isPureEpi_iff_exists_of_co
     have hQ : IsFinitelyPresentedFunctor (cokernel d).obj :=
       IsFinitelyPresentedFunctor.of_isColimit_cokernelCofork
         (isColimitCoforkMapOfIsColimit' I (cokernel.condition d) (cokernelIsCokernel d))
-        hU.isFinitelyGeneratedFunctor hV
+        hU hV
     exact hp.exists_of_commSq hS.exact hQ sq
   · intro h
     have : Epi S.g := hS.epi_g
@@ -111,7 +106,7 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.isPureEpi_iff_exists_of_co
     have : Epi q := by simpa only [CokernelCofork.π_ofπ] using Cofork.IsColimit.epi hq'
     obtain ⟨b, hb⟩ := Projective.factors (q ≫ f) S.g
     obtain ⟨a, ha⟩ := hS.exact.lift' (d ≫ b) (by simp [Category.assoc, hb, reassoc_of% hq])
-    obtain ⟨c, hc⟩ := h (isFinitelyPresentedFunctor_of_isFiniteFree hU)
+    obtain ⟨c, hc⟩ := h (isFinitelyPresentedFunctor_of_isFiniteFree hU).isFinitelyGeneratedFunctor
       (isFinitelyPresentedFunctor_of_isFiniteFree hV) (CommSq.mk ha.symm)
     have hkill : d ≫ (b - c ≫ S.f) = 0 := by
       simp [Preadditive.comp_sub, ← Category.assoc, hc, ha]

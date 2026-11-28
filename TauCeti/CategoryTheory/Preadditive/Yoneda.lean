@@ -69,6 +69,8 @@ which is moreover additive.
   are equal.
 * `CategoryTheory.preadditiveYoneda_obj_hom_app_apply`: a morphism `α` out of `(-, Y)` sends
   `g : X ⟶ Y` to `G(g)` of `α (𝟙 Y)`.
+* `CategoryTheory.exists_preadditiveYoneda_obj_hom_app_id_eq`: every element of an additive
+  functor at `Y` is the value of a morphism out of `(-, Y)` on `𝟙 Y`.
 * `CategoryTheory.NatTrans.epi_of_preadditiveYoneda_lifts`: a natural transformation into an
   additive functor is epic if every morphism from a representable lifts along it.
 * `CategoryTheory.exists_comp_eq_preadditiveYoneda_obj_of_epi`: lifting along an epimorphism out of
@@ -143,11 +145,12 @@ theorem preadditiveYoneda_obj_hom_app_apply {Y : C} {G : Cᵒᵖ ⥤ AddCommGrpC
     α.app (op X) g = G.map g.op (α.app (op Y) (𝟙 Y)) := by
   simpa using NatTrans.naturality_apply α g.op (𝟙 Y)
 
-private theorem exists_preadditiveYoneda_obj_hom_app_id_eq {Y : C}
+/-- For an additive functor `F`, every element of `F(Y)` is the value of a morphism from
+`(-, Y)` to `F` on the identity of `Y`. -/
+theorem exists_preadditiveYoneda_obj_hom_app_id_eq {Y : C}
     {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}} [F.Additive] (x : F.obj (op Y)) :
     ∃ f : preadditiveYoneda.obj Y ⟶ F, f.app (op Y) (𝟙 Y) = x := by
-  let e := yonedaEquiv (F := F ⋙ forget AddCommGrpCat) (X := Y)
-  let α := e.symm x
+  let α := (yonedaEquiv (F := F ⋙ forget AddCommGrpCat) (X := Y)).symm x
   have happ (Z : Cᵒᵖ) (a : Z.unop ⟶ Y) : α.app Z a = F.map a.op x :=
     yonedaEquiv_symm_app_apply (F := F ⋙ forget AddCommGrpCat) x Z a
   -- The ordinary Yoneda morphism is additive at each component since `F` is additive.
@@ -159,7 +162,8 @@ private theorem exists_preadditiveYoneda_obj_hom_app_id_eq {Y : C}
       naturality Z W h := by
         ext (a : Z.unop ⟶ Y)
         exact α.naturality_apply h a }
-  exact ⟨f, e.apply_symm_apply x⟩
+  refine ⟨f, (happ (op Y) (𝟙 Y)).trans ?_⟩
+  rw [op_id, Functor.map_id, AddCommGrpCat.id_apply]
 
 /-- A natural transformation into an additive functor is epic if every morphism from a
 representable lifts along it. -/

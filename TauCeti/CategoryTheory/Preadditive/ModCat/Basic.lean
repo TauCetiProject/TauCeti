@@ -90,6 +90,17 @@ instance (X : C) : Projective ((yoneda C).obj X) where
     obtain ⟨s, hs⟩ := exists_comp_eq_preadditiveYoneda_obj_of_epi π.hom g.hom
     exact ⟨ObjectProperty.homMk s, ObjectProperty.hom_ext _ hs⟩
 
+/-- A module morphism is epic if every morphism from a representable module lifts along it. -/
+theorem epi_of_yoneda_lifts {L M : ModCat.{v} C} (p : L ⟶ M)
+    (h : ∀ ⦃X : C⦄ (f : (yoneda C).obj X ⟶ M),
+      ∃ g : (yoneda C).obj X ⟶ L, g ≫ p = f) : Epi p := by
+  have : M.obj.Additive := (additiveFunctor_iff _).1 M.property
+  apply (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_of_epi_map
+  refine p.hom.epi_of_preadditiveYoneda_lifts fun X f ↦ ?_
+  obtain ⟨g, hg⟩ := h (ObjectProperty.homMk f : (yoneda C).obj X ⟶ M)
+  exact ⟨g.hom, by
+    rw [← ObjectProperty.FullSubcategory.comp_hom, hg, ObjectProperty.homMk_hom]⟩
+
 end ModCat
 
 section Linear

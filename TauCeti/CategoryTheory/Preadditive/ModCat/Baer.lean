@@ -205,13 +205,7 @@ private theorem maximal_graph_isIso (hE : E.Baer)
     IsIso (s.arrow ≫ biprod.fst) := by
   let p := s.arrow ≫ biprod.fst
   have : Mono p := hs.prop
-  have : Epi p := by
-    have : M.obj.Additive := (additiveFunctor_iff _).1 M.property
-    apply (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_of_epi_map
-    refine p.hom.epi_of_preadditiveYoneda_lifts fun Y f ↦ ?_
-    obtain ⟨g, hg⟩ := maximal_graph_factors hE s hs
-      (ObjectProperty.homMk f : (yoneda C).obj Y ⟶ M)
-    exact ⟨g.hom, congrArg (fun k ↦ k.hom) hg⟩
+  have : Epi p := epi_of_yoneda_lifts C p fun _ f ↦ maximal_graph_factors hE s hs f
   exact isIso_of_mono_of_epi p
 
 end
