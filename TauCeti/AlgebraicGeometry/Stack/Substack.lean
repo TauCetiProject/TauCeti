@@ -113,6 +113,17 @@ lemma ι_app_obj (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
     (P.ι.app T).toFunctor.obj M = M.obj :=
   (rfl)
 
+/-- The essential image of the inclusion on each fibre consists of the substack objects. -/
+@[simp↓]
+lemma essImage_ι_app (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    (M : X.toSchPseudofunctor.obj T) :
+    (P.ι.app T).toFunctor.essImage M ↔ P.prop T M := by
+  constructor
+  · rintro ⟨N, ⟨e⟩⟩
+    exact (P.prop T).prop_of_iso e N.property
+  · intro h
+    exact ⟨⟨M, h⟩, ⟨Iso.refl M⟩⟩
+
 /-- A substack inclusion is full on every fibre category. -/
 instance full_ι_app (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
     (P.ι.app T).toFunctor.Full := by
@@ -166,6 +177,17 @@ lemma comap_prop (P : Substack Y) (f : Hom X Y) (T : LocallyDiscrete Scheme.{u}�
     (M : X.toSchPseudofunctor.obj T) :
     (P.comap f).prop T M ↔ P.prop T ((f.app T).toFunctor.obj M) :=
   Pseudofunctor.ObjectProperty.inverseImage_prop P.toObjectProperty f T M
+
+/-- A morphism lifts to an inverse image exactly when its composite lifts to the substack. -/
+theorem exists_lift_comap_iff (P : Substack Z) (f : Y.toSchPseudofunctor ⟶ Z.toSchPseudofunctor)
+    (h : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor) :
+    (∃ g : X.toSchPseudofunctor ⟶ (P.comap f).toStackInGroupoids.toSchPseudofunctor,
+      Nonempty (g ≫ (P.comap f).ι ≅ h)) ↔
+      ∃ g : X.toSchPseudofunctor ⟶ P.toStackInGroupoids.toSchPseudofunctor,
+        Nonempty (g ≫ P.ι ≅ h ≫ f) := by
+  rw [(P.comap f).exists_lift_iff h, P.exists_lift_iff]
+  simp only [comap_prop, Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
+    Functor.comp_obj]
 
 /-- Inverse image preserves inclusion of substacks. -/
 theorem monotone_comap (f : Hom X Y) : Monotone (fun P : Substack Y ↦ P.comap f) :=

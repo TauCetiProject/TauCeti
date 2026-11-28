@@ -60,6 +60,8 @@ variable {B : Type u} [Bicategory.{w, v} B] {F G : B ⥤ᵖ Cat.{v', u'}}
 variable (P : G.ObjectProperty) [P.IsClosedUnderMapObj]
 
 /-- Lift a strong transformation whose component functors land in the full subcategories. -/
+-- The endpoints of the lift comparison compute to the same object in each fibre.
+@[expose]
 def lift (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.obj M)) :
     F ⟶ P.fullsubcategory where
   app X := ((P.prop X).lift (η.app X).toFunctor (h X)).toCatHom
@@ -94,6 +96,20 @@ def liftCompιIso (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.ob
       (𝟙 _ ≫ (η.naturality f).hom.toNatTrans.app M ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫
         (G.map f).toFunctor.map (𝟙 _)
     simp)
+
+/-- The forward lift comparison acts as the identity on each fibre object. -/
+@[simp]
+lemma liftCompιIso_hom_app_app (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.obj M))
+    (X : B) (M : F.obj X) :
+    ((P.liftCompιIso η h).hom.as.app X).toNatTrans.app M = 𝟙 ((η.app X).toFunctor.obj M) :=
+  (rfl)
+
+/-- The inverse lift comparison acts as the identity on each fibre object. -/
+@[simp]
+lemma liftCompιIso_inv_app_app (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.obj M))
+    (X : B) (M : F.obj X) :
+    ((P.liftCompιIso η h).inv.as.app X).toNatTrans.app M = 𝟙 ((η.app X).toFunctor.obj M) :=
+  (rfl)
 
 /-- Every modification between composites with the inclusion lifts uniquely. -/
 def fullyFaithfulPostcompι (F : B ⥤ᵖ Cat.{v', u'}) : (postcomp F P.ι).FullyFaithful where
