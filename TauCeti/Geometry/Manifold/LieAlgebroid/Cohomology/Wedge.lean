@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Cohomology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating.Wedge
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating.Extension
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Wedge calculus on Lie algebroid cochains
@@ -25,17 +26,6 @@ open Bundle Manifold
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.LieAlgebroid
-private lemma linearEquiv_cast_cast {R ι : Type*} {M : ι → Type*} [Semiring R]
-    [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)] {m p q : ι}
-    (h₁ : m = p) (h₂ : p = q) (η : M m) :
-    LinearEquiv.cast (R := R) (M := M) h₂ (LinearEquiv.cast (R := R) (M := M) h₁ η) =
-      LinearEquiv.cast (R := R) (M := M) (h₁.trans h₂) η := by
-  cases h₁; cases h₂; rfl
-
-private lemma linearEquiv_cast_rfl {R ι : Type*} {M : ι → Type*} [Semiring R]
-    [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)] {m : ι} (h : m = m) (η : M m) :
-    LinearEquiv.cast (R := R) (M := M) h η = η := by
-  cases h; rfl
 
 section Wedge
 open ContMDiffSection (wedge wedge_zero_left wedge_zero_right wedge_comm wedge_apply_zero_right
@@ -109,7 +99,7 @@ private lemma extDeriv_wedge_zero_left {l : ℕ} (φ : A.Cochain 0) (ψ : A.Coch
           (Nat.add_assoc 0 l 1).symm (wedge φ (A.extDeriv l ψ)) := by
   simp only [wedge_zero_left, A.trivialEquiv_alternatingIsEmptyEquiv]
   rw [A.extDeriv_cast, A.extDeriv_smul, LinearEquiv.symm_apply_apply, map_add]
-  simp only [pow_zero, one_smul, linearEquiv_cast_cast]
+  simp only [pow_zero, one_smul, LinearEquiv.cast_cast]
 private lemma extDeriv_wedge_zero_right {k : ℕ} (φ : A.Cochain (k + 1)) (ψ : A.Cochain 0) :
     A.extDeriv (k + 1 + 0) (wedge φ ψ) = LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := A.Cochain)
         (Nat.add_right_comm (k + 1) 1 0) (wedge (A.extDeriv (k + 1) φ) ψ) +
@@ -117,7 +107,7 @@ private lemma extDeriv_wedge_zero_right {k : ℕ} (φ : A.Cochain (k + 1)) (ψ :
         (Nat.add_assoc (k + 1) 0 1).symm (wedge φ (A.extDeriv 0 ψ)) := by
   simp only [wedge_zero_right, A.trivialEquiv_alternatingIsEmptyEquiv]
   rw [A.extDeriv_cast, A.extDeriv_smul, LinearEquiv.symm_apply_apply, wedge_comm φ (A.extDeriv 0 ψ)]
-  simp only [LinearMapClass.map_smul_of_tower (S := C^∞⟮I, M; ℝ⟯), linearEquiv_cast_cast,
+  simp only [LinearMapClass.map_smul_of_tower (S := C^∞⟮I, M; ℝ⟯), LinearEquiv.cast_cast,
     zero_add, mul_one, smul_smul, ← pow_add, Even.neg_one_pow ⟨k + 1, rfl⟩, one_smul]
   exact add_comm _ _
 /-- **Graded Leibniz rule** for `A.extDeriv` with respect to `ContMDiffSection.wedge`. -/
@@ -139,7 +129,8 @@ theorem extDeriv_wedge {k l : ℕ} (φ : A.Cochain k) (ψ : A.Cochain l) :
       interior_wedge a (A.extDeriv (k + 1) φ) ψ, interior_wedge a φ (A.extDeriv (l + 1) ψ),
       A.interior_extDeriv_succ, A.extDeriv_cast, map_add, map_sub, LinearMap.sub_apply,
       ih₁, ih₂, LinearMapClass.map_smul_of_tower (S := C^∞⟮I, M; ℝ⟯),
-      LinearMapClass.map_smul_of_tower (S := ℝ), linearEquiv_cast_cast, linearEquiv_cast_rfl]
+      LinearMapClass.map_smul_of_tower (S := ℝ), LinearEquiv.cast_cast, LinearEquiv.cast_refl,
+      LinearEquiv.refl_apply]
     simp only [smul_add (M := ℝ) (A := A.Cochain (k + 1 + l + 1)),
       smul_sub (M := ℝ) (A := A.Cochain (k + 1 + l + 1)),
       smul_smul (M := ℝ) (α := A.Cochain (k + 1 + l + 1)),

@@ -13,14 +13,14 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearM
 # Paired wedges in alternating-bundle trivializations
 
 Fibrewise paired wedges commute with passing into bundle coordinates wherever the coefficient
-trivializations are valid (`TauCeti.inCoordinates_pairedWedge`).
+trivializations are valid (`ContinuousLinearMap.inCoordinates_pairedWedge`).
 -/
 
 public section
 
 open Bundle
 
-namespace TauCeti
+namespace ContinuousLinearMap
 
 variable {FW F₁ F₂ F₃ M : Type*} [TopologicalSpace M] [NormedAddCommGroup FW] [NormedSpace ℝ FW]
   [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
@@ -56,4 +56,4 @@ theorem inCoordinates_pairedWedge {k l : ℕ} {x₀ y : M}
   simp only [Trivialization.continuousLinearMapAt_apply, Trivialization.symm_linearMapAt _ h₁,
     Trivialization.symm_linearMapAt _ h₂, Function.comp_def]
 
-end TauCeti
+end ContinuousLinearMap

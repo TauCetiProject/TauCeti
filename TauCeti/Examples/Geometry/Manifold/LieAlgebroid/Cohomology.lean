@@ -34,9 +34,9 @@ local notation "VFℝ" => Cₛ^∞⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ
 local notation "C∞ℝ" => C^∞⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯
 
 private theorem tangent_real_bracket_eq (u v : VFℝ) :
-    (tangent 𝓘(ℝ, ℝ) ℝ).bracket u v = (realFieldCoord u * lineDerivation ℝ 1 (realFieldCoord v) -
-      realFieldCoord v * lineDerivation ℝ 1 (realFieldCoord u)) • constVectorFieldSection ∞ 1 := by
-  ext x; simp [mlieBracket_realField_apply, ContMDiffSection.smul_apply]
+    (tangent 𝓘(ℝ, ℝ) ℝ).bracket u v = (u.realFieldCoord * lineDerivation ℝ 1 v.realFieldCoord -
+      v.realFieldCoord * lineDerivation ℝ 1 u.realFieldCoord) • constVectorFieldSection ∞ 1 := by
+  ext x; simp [ContMDiffSection.mlieBracket_realField_apply, ContMDiffSection.smul_apply]
 
 /-- The Lie algebroid on `Tℝ` with rescaled anchor `ρ(∂_x) = x ∂_x` and bracket
 `[f ∂_x, g ∂_x] = x (f g' - g f') ∂_x`. -/
@@ -48,8 +48,8 @@ def scaledTangentReal : LieAlgebroid 𝓘(ℝ, ℝ) ℝ (TangentSpace 𝓘(ℝ, 
   bracket_self _ := by simp [(tangent 𝓘(ℝ, ℝ) ℝ).bracket_self]
   bracket_bracket u v w := by
     simp only [LinearMap.mk₂_apply, tangent_real_bracket_eq, ← mul_smul,
-      realFieldCoord_smul_constVectorFieldSection, ← add_smul, Derivation.leibniz, map_sub,
-      smul_eq_mul]; congr 1; ring
+      ContMDiffMap.realFieldCoord_smul_constVectorFieldSection, ← add_smul, Derivation.leibniz,
+      map_sub, smul_eq_mul]; congr 1; ring
   bracket_smul_apply u v f x := by
     simp only [LinearMap.mk₂_apply, ContMDiffSection.smul_apply,
       (tangent 𝓘(ℝ, ℝ) ℝ).bracket_smul_apply, tangent_anchor_apply, FunLike.coe_smul,

@@ -31,6 +31,8 @@ Conjugating an algebra homomorphism into `Module.End` by `LinearEquiv.conjAlgEqu
 pointwise intertwining (`LinearEquiv.conjAlgEquiv_toAlgHom_comp_eq_iff`).
 Following the identification of equal submodules by an inclusion is the other inclusion,
 `Submodule.subtype_comp_ofEq`.
+Casting a module family along equal indices collapses under composition (`LinearEquiv.cast_cast`)
+and reduces to the identity equivalence on a reflexive equality (`LinearEquiv.cast_refl`).
 -/
 
 public section
@@ -123,6 +125,22 @@ theorem conjAlgEquiv_toAlgHom_comp_eq_iff {R S A M₁ M₂ : Type*}
       congrArg (fun f : A →ₐ[R] Module.End S M₂ ↦ f a (e t)) h
   · obtain ⟨t, rfl⟩ := e.surjective y
     simp [LinearEquiv.conjAlgEquiv_apply, h]
+
+/-- Casting a module family along a reflexive index equality is the identity equivalence. -/
+@[simp]
+theorem cast_refl {R ι : Type*} {M : ι → Type*} [Semiring R]
+    [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)] {m : ι} (h : m = m := rfl) :
+    LinearEquiv.cast (R := R) (M := M) h = LinearEquiv.refl R (M m) := by
+  cases h; rfl
+
+/-- Successive casts of a module family along index equalities collapse to a single cast along
+the composite equality. -/
+theorem cast_cast {R ι : Type*} {M : ι → Type*} [Semiring R]
+    [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)] {m p q : ι}
+    (h₁ : m = p) (h₂ : p = q) (η : M m) :
+    LinearEquiv.cast (R := R) (M := M) h₂ (LinearEquiv.cast (R := R) (M := M) h₁ η) =
+      LinearEquiv.cast (R := R) (M := M) (h₁.trans h₂) η := by
+  cases h₁; cases h₂; rfl
 
 end LinearEquiv
 

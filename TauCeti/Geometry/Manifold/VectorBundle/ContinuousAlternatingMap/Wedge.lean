@@ -65,7 +65,8 @@ theorem _root_.ContMDiffWithinAt.pairedWedge_section {μ : ∀ y, V₁ y →L[�
       [(trivializationAt F₁ V₁ x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F₁ V₁ x),
        (trivializationAt F₂ V₂ x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F₂ V₂ x),
        (trivializationAt F₃ V₃ x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F₃ V₃ x)]
-      with y h₁ h₂ h₃ using TauCeti.inCoordinates_pairedWedge (μ y) (hμ y) (φ y) (ψ y) h₁ h₂ h₃
+      with y h₁ h₂ h₃ using
+        ContinuousLinearMap.inCoordinates_pairedWedge (μ y) (hμ y) (φ y) (ψ y) h₁ h₂ h₃
   exact h.congr_of_eventuallyEq (heq.filter_mono nhdsWithin_le_nhds) heq.eq_of_nhds
 
 /-- Pointwise regularity of a fibrewise paired wedge on `W`. -/
