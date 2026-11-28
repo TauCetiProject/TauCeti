@@ -41,8 +41,9 @@ This file supplies:
   `MemWkpLoc.memLpLoc_of_hasWeakFDerivOn`), first-order characterization for continuous functions
   (`ContinuousOn.memWkpLoc_one_iff`), classical differentiability criterion
   (`memWkpLoc_one_of_differentiableOn`), `Cᵏ` membership (`ContDiffOn.memWkpLoc`,
-  `ContDiff.memWkpLoc`, `ContinuousLinearMap.memWkpLoc_affine`), and identification of derivatives
-  of `Cᵏ` representatives on sets agreeing almost everywhere with their interior
+  `ContDiffOn.memWkpLoc_of_uniqueDiffOn`, `ContDiff.memWkpLoc`,
+  `ContinuousLinearMap.memWkpLoc_affine`), and identification of derivatives of `Cᵏ`
+  representatives on sets agreeing almost everywhere with their interior
   (`MemWkpLoc.hasWeakFDerivOn_fderiv_of_contDiffOn`, `MemWkpLoc.iteratedFDeriv_of_contDiffOn`);
 * `TauCeti.WeakDerivChainLe`, comparing the `Lᵖ` norms of two maps and recursively every pair of
   their weak derivatives through a given order.
@@ -467,6 +468,38 @@ theorem _root_.ContDiffOn.memWkpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ
     refine memWkpLoc_succ_iff.2
       ⟨(hf.continuousOn.mono hU).memLpLoc, fderiv ℝ f, ?_, contDiffOn_memWkpLoc_max hD hU⟩
     exact (hf.of_le (by simp)).hasWeakFDerivOn_fderiv.mono (interior_subset.trans hU)
+
+private theorem contDiffOn_memWkpLoc_of_uniqueDiffOn_max [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] {F : Type max u v} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {f : E → F} (hf : ContDiffOn ℝ k f U) (hU : UniqueDiffOn ℝ U) :
+    MemWkpLoc p U k f μ := by
+  induction k generalizing F with
+  | zero => exact hf.continuousOn.memLpLoc
+  | succ k ih =>
+    refine memWkpLoc_succ_iff.2
+      ⟨hf.continuousOn.memLpLoc, fderivWithin ℝ f U, ?_, ih (hf.fderivWithin hU le_rfl)⟩
+    refine ((hf.of_le (by simp)).mono interior_subset).hasWeakFDerivOn_fderiv.congr_ae_deriv
+      ((ae_restrict_iff' (Opens.interior U).isOpen.measurableSet).2
+        (Filter.Eventually.of_forall fun z hz ↦ ?_))
+    exact (fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hz)).symm
+
+/-- **`Cᵏ` up to the boundary.** A map that is `Cᵏ` on a set `U` of unique differentiability, such
+as a half-disc `Ω ∩ {0 ≤ im}`, has locally `Lᵖ` weak derivatives through order `k` on `U`, with
+bounds reaching its boundary, for every exponent. The first weak derivative is the derivative
+within `U`, which is continuous up to the boundary of `U`. -/
+theorem _root_.ContDiffOn.memWkpLoc_of_uniqueDiffOn [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] [CompleteSpace F] (hf : ContDiffOn ℝ k f U) (hU : UniqueDiffOn ℝ U) :
+    MemWkpLoc p U k f μ := by
+  cases k with
+  | zero => exact hf.continuousOn.memLpLoc
+  | succ k =>
+    refine memWkpLoc_succ_iff.2
+      ⟨hf.continuousOn.memLpLoc, fderivWithin ℝ f U, ?_,
+        contDiffOn_memWkpLoc_of_uniqueDiffOn_max (hf.fderivWithin hU le_rfl) hU⟩
+    refine ((hf.of_le (by simp)).mono interior_subset).hasWeakFDerivOn_fderiv.congr_ae_deriv
+      ((ae_restrict_iff' (Opens.interior U).isOpen.measurableSet).2
+        (Filter.Eventually.of_forall fun z hz ↦ ?_))
+    exact (fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hz)).symm
 
 /-- A `Cᵏ` map on the whole space is in the local class `W^{k,p}` on every set, for every
 exponent. -/

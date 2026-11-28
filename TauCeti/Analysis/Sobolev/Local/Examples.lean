@@ -763,12 +763,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem memWkpLoc_one_norm_rpow_smul_id {α : ℝ} (hα : -1 < α)
     (hp : MemLpLoc q S (fun x : E => ‖x‖ ^ α) μ) :
     MemWkpLoc q S 1 (fun x : E => ‖x‖ ^ α • x) μ := by
+  have hα' : -max 1 (Module.finrank ℝ E : ℝ) < α :=
+    lt_of_le_of_lt (neg_le_neg (le_max_left _ _)) hα
   refine memWkpLoc_succ_iff.2 ⟨(continuous_norm_rpow_smul_self hα).continuousOn.memLpLoc, _,
-    hasWeakFDerivOn_norm_rpow_smul_self hα _,
+    hasWeakFDerivOn_norm_rpow_smul_self hα' _,
     memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K hKS hK => ?_)⟩
   have hbase : MemLp (fun x : E => ‖x‖ ^ α) q (μ.restrict K) := memLpLoc_iff.1 hp K hKS hK
   refine (hbase.const_mul (1 + |α|)).of_le
-    ((hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hα
+    ((hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hα'
       (⊤ : Opens E)).locallyIntegrableOn_deriv.mono_set (subset_univ K)).aestronglyMeasurable
     (Eventually.of_forall fun x => ?_)
   rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (Real.rpow_nonneg (norm_nonneg x) _))]
