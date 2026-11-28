@@ -15,10 +15,10 @@ import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 
 A proper generalizing morphism, such as a proper flat morphism, between irreducible schemes
 locally of finite type over a field is finite if the schemes have equal Krull dimension.
-Closedness bounds the dimension of the closure of the image of a point by the dimension of its
-closure in the source. Lifting generalizations similarly bounds the codimension of the image.
-The sum of these dimensions is the same in the source and target, so the dimension of the point
-closure is constant along each fibre. Properness and finite fibres then give finiteness.
+
+For proper flat morphisms satisfying these hypotheses, the criterion reduces finiteness to an
+equality of dimensions. In particular, it shows that a surjective homomorphism between
+abelian varieties of equal dimension is an isogeny, since such homomorphisms are proper and flat.
 
 ## References
 
@@ -33,14 +33,16 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-/-- A proper generalizing morphism over a field between irreducible schemes of equal Krull
-dimension is finite. The target is locally of finite type over the field. -/
+/-- A proper generalizing morphism between irreducible schemes of equal Krull dimension is finite
+if the target is locally of finite type over a field. -/
 theorem isFinite_of_generalizingMap_of_topologicalKrullDim_eq (k : Type u) [Field k]
     {X Y : Scheme.{u}}
-    [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
+    [Y.Over (Spec (.of k))]
     [IrreducibleSpace X] [IrreducibleSpace Y] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
-    (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsProper f] (hf : GeneralizingMap f)
+    (f : X ⟶ Y) [IsProper f] (hf : GeneralizingMap f)
     (hdim : topologicalKrullDim X = topologicalKrullDim Y) : IsFinite f := by
+  let : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
+  have : f.IsOver (Spec (.of k)) := ⟨rfl⟩
   have hX : LocallyOfFiniteType (X ↘ Spec (.of k)) := by
     rw [← comp_over f (Spec (.of k))]
     infer_instance

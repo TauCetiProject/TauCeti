@@ -30,9 +30,7 @@ universe u
 /-- A surjective homomorphism between abelian varieties of the same dimension is an isogeny. -/
 theorem isIsogeny_of_surjective_of_dim_eq {K : Type u} [Field K] {A B : AbelianVariety K}
     (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] (hdim : A.dim = B.dim) : IsIsogeny f := by
-  let : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
   let : B.toScheme.Over (Spec (.of K)) := ⟨B.toOver.hom⟩
-  have : (Hom.toSchemeHom f).IsOver (Spec (.of K)) := ⟨Hom.toSchemeHom_comp_hom f⟩
   have : LocallyOfFiniteType (B.toScheme ↘ Spec (.of K)) :=
     inferInstanceAs (LocallyOfFiniteType B.toOver.hom)
   have : IsProper (Hom.toSchemeHom f ≫ B.toOver.hom) := by
