@@ -11,11 +11,12 @@ public import TauCeti.Topology.VectorBundle.Pullback
 /-!
 # Orbit-quotient descent for pullback vector bundles
 
-Equivariant pullbacks of upstairs sections along `MulActionHom.orbitRelQuotientMap`
-(`MulActionHom.pullbackOrbitSection`, `MulActionHom.orbitRelQuotientRec_pullbackOrbitSection`,
-`MulActionHom.lift_pullbackOrbitSection`), and compatibility of `MulAction.orbitRelQuotientRec`
-with `Bundle.Pullback.lift` for equivariantly pulled-back linear bundle-map families
-(`MulActionHom.lift_totalSpaceMap_pullbackOrbitSection_orbitRelQuotientRec`).
+Pullback of upstairs families along an equivariant map `ψ` (`MulActionHom.pullbackOrbitSection`,
+`MulActionHom.lift_pullbackOrbitSection`), commutation with quotient descent comparing this to
+pullback of the descended section along `ψ.orbitRelQuotientMap`
+(`MulActionHom.orbitRelQuotientRec_pullbackOrbitSection`), and compatibility of
+`MulAction.orbitRelQuotientRec` with `Bundle.Pullback.lift` for equivariantly pulled-back linear
+bundle-map families (`MulActionHom.lift_totalSpaceMap_pullbackOrbitSection_orbitRelQuotientRec`).
 -/
 
 public section

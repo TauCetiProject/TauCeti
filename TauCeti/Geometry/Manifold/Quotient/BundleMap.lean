@@ -149,12 +149,21 @@ theorem _root_.ContMDiff.totalSpaceMap_pullbackOrbitSection_orbitRelQuotientRec 
           (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
           (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) p.proj p.snd)) := by
   let f := ψ.orbitRelQuotientContinuousMap hψ.continuous
+  have hcoe : ⇑f = ψ.orbitRelQuotientMap := ψ.coe_orbitRelQuotientContinuousMap hψ.continuous
   refine (Bundle.Pullback.contMDiff_fiberwise
     (fun q v ↦ MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ q v)
     ((contMDiff_totalSpaceMap_orbitRelQuotientRec_iff (hφ := hφ) hm).2 hφ_smooth) f
-    (contMDiff_orbitRelQuotientMap hm hψ)).congr fun p ↦ congrArg (fun T : V (f p.proj) →L[𝕜]
-      W (f p.proj) ↦ TotalSpace.mk' F₂ (E := ⇑f *ᵖ W) p.proj (T p.snd))
-      (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ p.proj)
+    (contMDiff_orbitRelQuotientMap hm hψ)).congr fun p ↦ ?_
+  refine TotalSpace.ext rfl ?_
+  have aux {g₁ g₂ : MulAction.orbitRel.Quotient G M} (hg : g₁ = g₂) {v₁ : V g₁} {v₂ : V g₂}
+      (hv : v₁ ≍ v₂) :
+      MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ g₁ v₁ ≍
+        MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ g₂ v₂ := by
+    subst hg; cases eq_of_heq hv; rfl
+  have hrec := heq_of_eq (congrArg (fun T : V (ψ.orbitRelQuotientMap p.proj) →L[𝕜]
+      W (ψ.orbitRelQuotientMap p.proj) ↦ T p.snd)
+    (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ p.proj))
+  exact hrec.trans (aux (congrFun hcoe p.proj).symm HEq.rfl)
 
 /-- If a `G`-invariant linear family `φ` satisfies the upstairs `C^m` bundle-diffeomorphism
 criterion over `M`, its equivariant pullback along a `C^m` map `ψ : M' →ₑ[σ] M` (`m ≤ n`) descends
@@ -176,6 +185,7 @@ theorem exists_bundleDiffeomorph_pullbackOrbitSection_orbitRelQuotientRec {ψ : 
             (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
             (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) p.proj p.snd) := by
   let f := ψ.orbitRelQuotientContinuousMap hψ.continuous
+  have hcoe : ⇑f = ψ.orbitRelQuotientMap := ψ.coe_orbitRelQuotientContinuousMap hψ.continuous
   refine (exists_bundleDiffeomorph_iff (IB := I') (fun q' ↦ MulAction.orbitRelQuotientRec
     (V := fun q' ↦ (⇑f *ᵖ V) q' →L[𝕜] (⇑f *ᵖ W) q')
     (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
@@ -185,9 +195,16 @@ theorem exists_bundleDiffeomorph_pullbackOrbitSection_orbitRelQuotientRec {ψ : 
       (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ q) :=
     Quotient.mk_surjective.forall.2 fun x ↦ by
       simpa only [MulAction.orbitRelQuotientRec_mk] using hbij x
-  exact (congrArg (fun T : V (f q') →L[𝕜] W (f q') ↦ Function.Bijective (T : V (f q') → W (f q')))
-    (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ q')).mpr
-    (hbij_q (f q'))
+  have hbij' : Function.Bijective
+      (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ
+        (ψ.orbitRelQuotientMap q')) :=
+    hbij_q (ψ.orbitRelQuotientMap q')
+  have aux {g₁ g₂ : MulAction.orbitRel.Quotient G M} (hg : g₁ = g₂)
+      {T₁ : V g₁ →L[𝕜] W g₁} {T₂ : V g₂ →L[𝕜] W g₂} (hT : T₁ ≍ T₂) :
+      Function.Bijective (T₁ : V g₁ → W g₁) ↔ Function.Bijective (T₂ : V g₂ → W g₂) := by
+    subst hg; cases eq_of_heq hT; rfl
+  refine (aux (congrFun hcoe q') ?_).mpr hbij'
+  exact heq_of_eq (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ q')
 
 end EquivariantPullback
 

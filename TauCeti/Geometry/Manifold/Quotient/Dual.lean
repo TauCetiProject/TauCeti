@@ -72,7 +72,8 @@ variable {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
     V₂ (Quotient.mk (MulAction.orbitRel G M) x)}
 
 /-- If an invariant Hom-bundle family `φ` is `C^m` upstairs (`m ≤ n`), the descent of its fibrewise
-dual (transpose) family is a `C^m` section of the dual Hom bundle on `M ⧸ G`. -/
+dual (transpose) family is a `C^m` section of the bundle of continuous linear maps from the
+strong dual of `V₂` to the strong dual of `V₁` on `M ⧸ G`. -/
 theorem _root_.ContMDiff.section_dual_precomp_orbitRelQuotientRec
     (hφ_smooth : ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) m (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂)
       (E := fun q ↦ V₁ q →L[𝕜] V₂ q) (Quotient.mk (MulAction.orbitRel G M) x) (φ x)))
@@ -103,10 +104,21 @@ theorem contMDiff_totalSpaceMap_dual_precomp_orbitRelQuotientRec_iff (hm : m ≤
       ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) m (fun x ↦ (TotalSpace.mk' (F₁ →L[𝕜] F₂) x (φ x) :
         TotalSpace (F₁ →L[𝕜] F₂) (⇑(⟨Quotient.mk _, continuous_quotient_mk'⟩ :
           C(M, MulAction.orbitRel.Quotient G M)) *ᵖ (fun q ↦ V₁ q →L[𝕜] V₂ q)))) := by
-  conv_lhs =>
-    enter [4, p]
-    rw [← MulAction.apply_orbitRelQuotientRec (fun _ A ↦ ContinuousLinearMap.precomp 𝕜 A) hφ]
-  rw [contMDiff_totalSpaceMap_dual_precomp_iff, contMDiff_totalSpaceMap_orbitRelQuotientRec_iff hm]
+  have hfun : (fun p : TotalSpace (StrongDual 𝕜 F₂) (fun q ↦ StrongDual 𝕜 (V₂ q)) ↦
+        TotalSpace.mk' (StrongDual 𝕜 F₁) (E := fun q ↦ StrongDual 𝕜 (V₁ q)) p.proj
+          (MulAction.orbitRelQuotientRec
+            (V := fun q ↦ StrongDual 𝕜 (V₂ q) →L[𝕜] StrongDual 𝕜 (V₁ q))
+            (fun x ↦ ContinuousLinearMap.precomp 𝕜 (φ x)) (MulAction.apply_smul_heq
+              (fun _ A ↦ ContinuousLinearMap.precomp 𝕜 A) hφ) p.proj p.snd)) =
+      fun p ↦ TotalSpace.mk' (StrongDual 𝕜 F₁) (E := fun q ↦ StrongDual 𝕜 (V₁ q)) p.proj
+        (ContinuousLinearMap.precomp 𝕜 (MulAction.orbitRelQuotientRec
+          (V := fun q ↦ V₁ q →L[𝕜] V₂ q) φ hφ p.proj) p.snd) := by
+    funext p
+    rw [← MulAction.apply_orbitRelQuotientRec
+      (W := fun q ↦ StrongDual 𝕜 (V₂ q) →L[𝕜] StrongDual 𝕜 (V₁ q))
+      (fun _ (A : _ →L[𝕜] _) ↦ ContinuousLinearMap.precomp 𝕜 A) hφ]
+  rw [hfun, contMDiff_totalSpaceMap_dual_precomp_iff,
+    contMDiff_totalSpaceMap_orbitRelQuotientRec_iff hm]
 
 /-- In finite dimensions over a complete field, the descended dual linear family underlies a `C^m`
 diffeomorphism of dual total spaces (`m ≤ n`) iff `φ` is a `C^m` section of the pulled-back Hom
@@ -124,10 +136,20 @@ theorem exists_bundleDiffeomorph_dual_precomp_orbitRelQuotientRec_iff (hm : m �
           TotalSpace (F₁ →L[𝕜] F₂) (⇑(⟨Quotient.mk _, continuous_quotient_mk'⟩ :
             C(M, MulAction.orbitRel.Quotient G M)) *ᵖ (fun q ↦ V₁ q →L[𝕜] V₂ q)))) ∧
         ∀ x, Function.Bijective (φ x) := by
-  conv_lhs =>
-    enter [1, Φ, 2, p]
-    rw [← MulAction.apply_orbitRelQuotientRec (fun _ A ↦ ContinuousLinearMap.precomp 𝕜 A) hφ]
-  rw [exists_bundleDiffeomorph_dual_precomp_iff,
+  have hfun : (fun p : TotalSpace (StrongDual 𝕜 F₂) (fun q ↦ StrongDual 𝕜 (V₂ q)) ↦
+        TotalSpace.mk' (StrongDual 𝕜 F₁) (E := fun q ↦ StrongDual 𝕜 (V₁ q)) p.proj
+          (MulAction.orbitRelQuotientRec
+            (V := fun q ↦ StrongDual 𝕜 (V₂ q) →L[𝕜] StrongDual 𝕜 (V₁ q))
+            (fun x ↦ ContinuousLinearMap.precomp 𝕜 (φ x)) (MulAction.apply_smul_heq
+              (fun _ A ↦ ContinuousLinearMap.precomp 𝕜 A) hφ) p.proj p.snd)) =
+      fun p ↦ TotalSpace.mk' (StrongDual 𝕜 F₁) (E := fun q ↦ StrongDual 𝕜 (V₁ q)) p.proj
+        (ContinuousLinearMap.precomp 𝕜 (MulAction.orbitRelQuotientRec
+          (V := fun q ↦ V₁ q →L[𝕜] V₂ q) φ hφ p.proj) p.snd) := by
+    funext p
+    rw [← MulAction.apply_orbitRelQuotientRec
+      (W := fun q ↦ StrongDual 𝕜 (V₂ q) →L[𝕜] StrongDual 𝕜 (V₁ q))
+      (fun _ (A : _ →L[𝕜] _) ↦ ContinuousLinearMap.precomp 𝕜 A) hφ]
+  rw [hfun, exists_bundleDiffeomorph_dual_precomp_iff,
     exists_bundleDiffeomorph_orbitRelQuotientRec_iff hm]
 
 end FiniteRank

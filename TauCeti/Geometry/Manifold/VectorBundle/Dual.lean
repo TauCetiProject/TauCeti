@@ -193,6 +193,43 @@ def bundleDualDiffeomorph (e : ∀ x, V₁ x ≃L[𝕜] V₂ x)
       ⟨p.proj, ContinuousLinearMap.precomp 𝕜 (e p.proj).symm.toContinuousLinearMap p.snd⟩ := by
   simp [bundleDualDiffeomorph]
 
+/-- Dualizing the identity family of fibrewise equivalences gives the identity diffeomorphism of
+dual total spaces. -/
+@[simp] theorem bundleDualDiffeomorph_refl
+    [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
+    (he : ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₁)) n
+      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₁ p.proj
+        (ContinuousLinearEquiv.refl 𝕜 (V₁ p.proj) p.snd)) := by
+      simpa only [ContinuousLinearEquiv.coe_refl, id_eq] using contMDiff_id) :
+    bundleDualDiffeomorph (IB := IB) (n := n)
+        (fun x ↦ ContinuousLinearEquiv.refl 𝕜 (V₁ x)) he =
+      Diffeomorph.refl (IB.prod 𝓘(𝕜, StrongDual 𝕜 F₁))
+        (TotalSpace (StrongDual 𝕜 F₁) (fun x ↦ StrongDual 𝕜 (V₁ x))) n := by
+  refine Diffeomorph.ext fun p ↦ ?_
+  simp
+
+/-- Dualizing a composite of fibrewise equivalences reverses the order of the induced dual
+bundle diffeomorphisms. -/
+theorem bundleDualDiffeomorph_trans {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃]
+    [FiniteDimensional 𝕜 F₃] {V₃ : B → Type*}
+    [∀ x, AddCommGroup (V₃ x)] [∀ x, Module 𝕜 (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+    [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul 𝕜 (V₃ x)]
+    [TopologicalSpace (TotalSpace F₃ V₃)] [FiberBundle F₃ V₃] [VectorBundle 𝕜 F₃ V₃]
+    {e₁ : ∀ x, V₁ x ≃L[𝕜] V₂ x} {e₂ : ∀ x, V₂ x ≃L[𝕜] V₃ x}
+    (he₁ : ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₂)) n
+      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ p.proj (e₁ p.proj p.snd)))
+    (he₂ : ContMDiff (IB.prod 𝓘(𝕜, F₂)) (IB.prod 𝓘(𝕜, F₃)) n
+      (fun p : TotalSpace F₂ V₂ ↦ TotalSpace.mk' F₃ p.proj (e₂ p.proj p.snd)))
+    (he₁₂ : ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₃)) n
+      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₃ p.proj ((e₁ p.proj).trans (e₂ p.proj) p.snd)) :=
+      he₂.comp he₁) :
+    bundleDualDiffeomorph (IB := IB) (n := n) (fun x ↦ (e₁ x).trans (e₂ x)) he₁₂ =
+      (bundleDualDiffeomorph (IB := IB) (n := n) e₂ he₂).trans
+        (bundleDualDiffeomorph (IB := IB) (n := n) e₁ he₁) := by
+  refine Diffeomorph.ext fun p ↦ ?_
+  simp only [Diffeomorph.coe_trans, Function.comp_apply, bundleDualDiffeomorph_apply]
+  congr 1
+
 /-- In finite dimensions over a complete field, the fibrewise dual of `ψ : ∀ x, V₁ x →L[𝕜] V₂ x`
 underlies a `C^n` diffeomorphism of dual total spaces iff `ψ` underlies a `C^n` diffeomorphism of
 the original total spaces. -/

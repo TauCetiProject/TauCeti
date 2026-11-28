@@ -71,4 +71,83 @@ theorem exists_bundleDiffeomorph_orbitRelQuotientRec_iff_contMDiff_and_det_ne_ze
 
 end Manifold
 
+section DetBundleMap
+
+section Pure
+
+variable {G X 𝕜 F₁ F₂ : Type*} [Group G] [MulAction G X] [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  {V₁ V₂ : MulAction.orbitRel.Quotient G X → Type*}
+  [∀ q, AddCommGroup (V₁ q)] [∀ q, Module 𝕜 (V₁ q)] [∀ q, TopologicalSpace (V₁ q)]
+  [∀ q, AddCommGroup (V₂ q)] [∀ q, Module 𝕜 (V₂ q)] [∀ q, TopologicalSpace (V₂ q)]
+
+/-- Determinant-line functoriality commutes with quotient descent
+`MulAction.orbitRelQuotientRec`. -/
+theorem DetBundle.map_orbitRelQuotientRec (hr : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F₂)
+    {φ : ∀ x : X, V₁ (Quotient.mk (MulAction.orbitRel G X) x) →L[𝕜]
+      V₂ (Quotient.mk (MulAction.orbitRel G X) x)}
+    (hφ : ∀ (g : G) (x : X), φ (g • x) ≍ φ x) (q : MulAction.orbitRel.Quotient G X) :
+    DetBundle.map hr (MulAction.orbitRelQuotientRec (V := fun q ↦ V₁ q →L[𝕜] V₂ q) φ hφ q) =
+      MulAction.orbitRelQuotientRec
+        (V := fun q ↦ DetBundle 𝕜 F₁ V₁ q →L[𝕜] DetBundle 𝕜 F₂ V₂ q)
+        (fun x ↦ DetBundle.map hr (φ x))
+        (MulAction.apply_smul_heq (fun q (A : V₁ q →L[𝕜] V₂ q) ↦ DetBundle.map hr A) hφ) q :=
+  MulAction.apply_orbitRelQuotientRec (fun q (A : V₁ q →L[𝕜] V₂ q) ↦ DetBundle.map hr A) hφ q
+
+end Pure
+
+variable {G M 𝕜 E H : Type*} [Group G] [MulAction G M] [TopologicalSpace M]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [ChartedSpace H M] {m n : ℕ∞ω} [ProperlyDiscontinuousSMul G M]
+  [ContinuousConstSMul G M] [IsCancelSMul G M] [T2Space M] [LocallyCompactSpace M]
+  [IsManifold I n M] [ContMDiffConstSMul I n G M] [CompleteSpace 𝕜] {F₁ F₂ : Type*}
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [FiniteDimensional 𝕜 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [FiniteDimensional 𝕜 F₂]
+  {V₁ V₂ : MulAction.orbitRel.Quotient G M → Type*}
+  [∀ q, AddCommGroup (V₁ q)] [∀ q, Module 𝕜 (V₁ q)] [∀ q, TopologicalSpace (V₁ q)]
+  [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  [∀ q, AddCommGroup (V₂ q)] [∀ q, Module 𝕜 (V₂ q)] [∀ q, TopologicalSpace (V₂ q)]
+  [∀ q, IsTopologicalAddGroup (V₂ q)] [∀ q, ContinuousSMul 𝕜 (V₂ q)]
+  [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
+
+/-- If an invariant Hom-bundle family `φ` between equal-rank bundles is `C^m` upstairs (`m ≤ n`),
+the descent of `x ↦ DetBundle.map hr (φ x)` is a `C^m` Hom-bundle section between the determinant
+line bundles over `M ⧸ G`. -/
+theorem _root_.ContMDiff.section_detBundle_map_orbitRelQuotientRec
+    (hr : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F₂)
+    {φ : ∀ x : M, V₁ (Quotient.mk (MulAction.orbitRel G M) x) →L[𝕜]
+      V₂ (Quotient.mk (MulAction.orbitRel G M) x)}
+    (hφ_smooth : ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) m (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂)
+      (E := fun q ↦ V₁ q →L[𝕜] V₂ q) (Quotient.mk (MulAction.orbitRel G M) x) (φ x)))
+    (hφ : ∀ (g : G) (x : M), φ (g • x) ≍ φ x) (hm : m ≤ n) :
+    ContMDiff I (I.prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) m (fun q ↦ TotalSpace.mk' (𝕜 →L[𝕜] 𝕜)
+      (E := fun q ↦ DetBundle 𝕜 F₁ V₁ q →L[𝕜] DetBundle 𝕜 F₂ V₂ q) q
+      (MulAction.orbitRelQuotientRec
+        (V := fun q ↦ DetBundle 𝕜 F₁ V₁ q →L[𝕜] DetBundle 𝕜 F₂ V₂ q)
+        (fun x ↦ DetBundle.map hr (φ x))
+        (MulAction.apply_smul_heq (fun q (A : V₁ q →L[𝕜] V₂ q) ↦ DetBundle.map hr A) hφ) q)) :=
+  (contMDiff_section_orbitRelQuotientRec_iff hm).2 (hφ_smooth.detBundle_map hr)
+
+/-- If an invariant Hom-bundle family `φ` between equal-rank bundles is `C^m` upstairs (`m ≤ n`),
+the descent of `x ↦ DetBundle.map hr (φ x)` induces a `C^m` map of determinant total spaces over
+`M ⧸ G`. -/
+theorem _root_.ContMDiff.totalSpaceMap_detBundle_map_orbitRelQuotientRec
+    (hr : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F₂)
+    {φ : ∀ x : M, V₁ (Quotient.mk (MulAction.orbitRel G M) x) →L[𝕜]
+      V₂ (Quotient.mk (MulAction.orbitRel G M) x)}
+    (hφ_smooth : ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) m (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂)
+      (E := fun q ↦ V₁ q →L[𝕜] V₂ q) (Quotient.mk (MulAction.orbitRel G M) x) (φ x)))
+    (hφ : ∀ (g : G) (x : M), φ (g • x) ≍ φ x) (hm : m ≤ n) :
+    ContMDiff (I.prod 𝓘(𝕜)) (I.prod 𝓘(𝕜)) m
+      (fun p : TotalSpace 𝕜 (DetBundle 𝕜 F₁ V₁) ↦ TotalSpace.mk' 𝕜 p.proj
+        (MulAction.orbitRelQuotientRec
+          (V := fun q ↦ DetBundle 𝕜 F₁ V₁ q →L[𝕜] DetBundle 𝕜 F₂ V₂ q)
+          (fun x ↦ DetBundle.map hr (φ x))
+          (MulAction.apply_smul_heq (fun q (A : V₁ q →L[𝕜] V₂ q) ↦ DetBundle.map hr A) hφ)
+          p.proj p.snd)) :=
+  (contMDiff_hom_bundle_iff (IB := I) _).1
+    (hφ_smooth.section_detBundle_map_orbitRelQuotientRec hr hφ hm)
+
+end DetBundleMap
+
 end TauCeti

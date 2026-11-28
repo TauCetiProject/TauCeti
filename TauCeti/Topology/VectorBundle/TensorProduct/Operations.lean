@@ -139,6 +139,22 @@ def _root_.ContinuousLinearMap.tensorMap (f : V₁ →L[𝕜] V₁') (g : V₂ �
     (g : V₂ →L[𝕜] V₂') :
     (f.tensorMap g).toLinearMap = _root_.TensorProduct.map f.toLinearMap g.toLinearMap := (rfl)
 
+/-- The tensor product of two identity continuous linear maps is the identity. -/
+@[simp] theorem _root_.ContinuousLinearMap.tensorMap_id :
+    (ContinuousLinearMap.id 𝕜 V₁).tensorMap (ContinuousLinearMap.id 𝕜 V₂) =
+      ContinuousLinearMap.id 𝕜 (V₁ ⊗[𝕜] V₂) :=
+  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun _root_.TensorProduct.map_id x
+
+/-- Tensor product of continuous linear maps respects composition. -/
+theorem _root_.ContinuousLinearMap.tensorMap_comp {V₁'' V₂'' : Type*}
+    [AddCommGroup V₁''] [Module 𝕜 V₁''] [TopologicalSpace V₁'']
+    [AddCommGroup V₂''] [Module 𝕜 V₂''] [TopologicalSpace V₂'']
+    [TopologicalSpace (V₁'' ⊗[𝕜] V₂'')] [IsModuleTopology 𝕜 (V₁'' ⊗[𝕜] V₂'')]
+    (f₂ : V₁' →L[𝕜] V₁'') (g₂ : V₂' →L[𝕜] V₂'') (f₁ : V₁ →L[𝕜] V₁') (g₁ : V₂ →L[𝕜] V₂') :
+    (f₂.comp f₁).tensorMap (g₂.comp g₁) = (f₂.tensorMap g₂).comp (f₁.tensorMap g₁) :=
+  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun
+    (_root_.TensorProduct.map_comp f₂.toLinearMap g₂.toLinearMap f₁.toLinearMap g₁.toLinearMap) x
+
 end SingleFiberMap
 
 section CommRingFiber
@@ -164,6 +180,25 @@ theorem bundleTensorMap_eq (f : ∀ x, E₁ x →L[𝕜] E₁' x) (g : ∀ x, E�
 @[simp] theorem bundleTensorMap_tmul (f : ∀ x, E₁ x →L[𝕜] E₁' x) (g : ∀ x, E₂ x →L[𝕜] E₂' x)
     (x : B) (v : E₁ x) (w : E₂ x) :
     bundleTensorMap f g x (v ⊗ₜ[𝕜] w) = f x v ⊗ₜ[𝕜] g x w := by simp [bundleTensorMap]
+
+/-- Fibrewise tensor product of identity maps is the identity on each tensor fibre. -/
+@[simp] theorem bundleTensorMap_id (x : B) :
+    bundleTensorMap (fun y ↦ ContinuousLinearMap.id 𝕜 (E₁ y))
+        (fun y ↦ ContinuousLinearMap.id 𝕜 (E₂ y)) x =
+      ContinuousLinearMap.id 𝕜 (E₁ x ⊗[𝕜] E₂ x) := by
+  rw [bundleTensorMap_eq, ContinuousLinearMap.tensorMap_id]
+
+/-- Fibrewise tensor product of continuous linear maps respects composition on each fibre. -/
+theorem bundleTensorMap_comp {E₁'' E₂'' : B → Type*}
+    [∀ x, AddCommGroup (E₁'' x)] [∀ x, Module 𝕜 (E₁'' x)] [∀ x, TopologicalSpace (E₁'' x)]
+    [∀ x, AddCommGroup (E₂'' x)] [∀ x, Module 𝕜 (E₂'' x)] [∀ x, TopologicalSpace (E₂'' x)]
+    [∀ x, TopologicalSpace (E₁'' x ⊗[𝕜] E₂'' x)] [∀ x, IsModuleTopology 𝕜 (E₁'' x ⊗[𝕜] E₂'' x)]
+    (f₂ : ∀ x, E₁' x →L[𝕜] E₁'' x) (g₂ : ∀ x, E₂' x →L[𝕜] E₂'' x)
+    (f₁ : ∀ x, E₁ x →L[𝕜] E₁' x) (g₁ : ∀ x, E₂ x →L[𝕜] E₂' x) (x : B) :
+    bundleTensorMap (fun y ↦ (f₂ y).comp (f₁ y)) (fun y ↦ (g₂ y).comp (g₁ y)) x =
+      (bundleTensorMap f₂ g₂ x).comp (bundleTensorMap f₁ g₁ x) := by
+  rw [bundleTensorMap_eq, bundleTensorMap_eq, bundleTensorMap_eq,
+    ContinuousLinearMap.tensorMap_comp]
 variable (e₁ : ∀ x, E₁ x ≃L[𝕜] E₁' x) (e₂ : ∀ x, E₂ x ≃L[𝕜] E₂' x)
 /-- Fibrewise continuous linear equivalence of tensor products induced by two families of
 continuous linear equivalences. -/

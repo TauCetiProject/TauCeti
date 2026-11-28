@@ -936,11 +936,14 @@ theorem ContMDiffWithinAt.clm_bundle_precomp (V₃ : B → Type*) {n : ℕ∞ω}
       (F₁ →L[𝕜] F₃) (fun z ↦ V₁ z →L[𝕜] V₃ z) (b x) (b y) (b x) (b y)
         (ContinuousLinearMap.precomp (V₃ (b y)) (A y))) =ᶠ[𝓝[insert x s] x]
       fun y ↦ L (ContinuousLinearMap.inCoordinates F₁ V₁ F₂ V₂ (b x) (b y) (b x) (b y) (A y)) := by
+    have hL (T : F₁ →L[𝕜] F₂) : L T = ContinuousLinearMap.precomp F₃ T := by
+      ext g v
+      simp [L, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply]
     filter_upwards
       [hA.1.insert.continuousWithinAt.eventually_mem_baseSet_trivializationAt F₁ V₁,
         hA.1.insert.continuousWithinAt.eventually_mem_baseSet_trivializationAt F₃ V₃]
       with y hy₁ hy₃
-    exact ContinuousLinearMap.inCoordinates_precomp V₃ (A y) hy₁ hy₃
+    rw [ContinuousLinearMap.inCoordinates_precomp V₃ (A y) hy₁ hy₃, hL]
   exact (L.contDiff.contMDiff.contMDiffAt.comp_contMDiffWithinAt x
     hA.2).congr_of_eventuallyEq_insert heq
 

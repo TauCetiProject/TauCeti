@@ -36,6 +36,8 @@ For `𝕜 = ℂ`, the determinant bundle is a complex line bundle.
 
 The construction is natural:
 
+* a family of continuous linear maps between equal-rank bundles induces a continuous linear map on
+  determinant lines (`TauCeti.DetBundle.map`);
 * a continuous fibrewise linear isomorphism `e` between two vector bundles with model fibre `F`
   induces the isomorphism of determinant lines `TauCeti.DetBundle.congrHomeomorph e`, given on
   each fibre by `LinearEquiv.exteriorPower`, functorially (`TauCeti.DetBundle.congrEquiv_refl`,
@@ -140,6 +142,69 @@ theorem linearEquiv_apply (v : DetBundle 𝕜 F E x) : linearEquiv 𝕜 F E x v 
 @[simp]
 theorem linearEquiv_symm_apply (v : ⋀[𝕜]^(finrank 𝕜 F) (E x)) :
     (linearEquiv 𝕜 F E x).symm v = v := (rfl)
+
+section Map
+
+variable {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃]
+  {E₁ E₂ E₃ : B → Type*}
+  [∀ x, AddCommGroup (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+  [∀ x, AddCommGroup (E₂ x)] [∀ x, Module 𝕜 (E₂ x)] [∀ x, TopologicalSpace (E₂ x)]
+  [∀ x, AddCommGroup (E₃ x)] [∀ x, Module 𝕜 (E₃ x)] [∀ x, TopologicalSpace (E₃ x)]
+
+/-- The continuous linear map on determinant lines `⋀ʳ (E₁ x) →L[𝕜] ⋀ʳ (E₂ x)` induced by
+`A : E₁ x →L[𝕜] E₂ x` when `finrank 𝕜 F₁ = finrank 𝕜 F₂`. -/
+def map (hr : finrank 𝕜 F₁ = finrank 𝕜 F₂) {x : B} (A : E₁ x →L[𝕜] E₂ x) :
+    DetBundle 𝕜 F₁ E₁ x →L[𝕜] DetBundle 𝕜 F₂ E₂ x where
+  toLinearMap := (linearEquiv 𝕜 F₂ E₂ x).symm.toLinearMap ∘ₗ
+    (LinearEquiv.ofEq _ _ (congrArg (⋀[𝕜]^· (E₂ x)) hr)).toLinearMap ∘ₗ
+      exteriorPower.map (finrank 𝕜 F₁) A.toLinearMap ∘ₗ (linearEquiv 𝕜 F₁ E₁ x).toLinearMap
+  cont := IsModuleTopology.continuous_of_linearMap _
+
+/-- `TauCeti.DetBundle.map` sends a wedge `v₁ ∧ ⋯ ∧ vᵣ` to `A v₁ ∧ ⋯ ∧ A vᵣ`. -/
+theorem map_ιMulti (hr : finrank 𝕜 F₁ = finrank 𝕜 F₂) {x : B} (A : E₁ x →L[𝕜] E₂ x)
+    (v : Fin (finrank 𝕜 F₁) → E₁ x) :
+    map (F₁ := F₁) (F₂ := F₂) hr A ((linearEquiv 𝕜 F₁ E₁ x).symm (exteriorPower.ιMulti 𝕜 _ v)) =
+      (linearEquiv 𝕜 F₂ E₂ x).symm
+        (exteriorPower.ιMulti 𝕜 _ fun j ↦ A (v (Fin.cast hr.symm j))) := by
+  apply (linearEquiv 𝕜 F₂ E₂ x).injective
+  apply Subtype.ext
+  simp only [map, ContinuousLinearMap.coe_mk', LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearEquiv.coe_ofEq_apply,
+    exteriorPower.map_apply_ιMulti, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
+  rw [List.ofFn_congr hr]
+  simp
+
+/-- The determinant-line map induced by the identity is the identity. -/
+@[simp]
+theorem map_id (x : B) :
+    map (F₁ := F₁) (F₂ := F₁) rfl (ContinuousLinearMap.id 𝕜 (E₁ x)) =
+      ContinuousLinearMap.id 𝕜 (DetBundle 𝕜 F₁ E₁ x) := by
+  ext v
+  simp [map]
+
+/-- Determinant-line maps compose functorially. -/
+theorem map_comp (hr₁ : finrank 𝕜 F₁ = finrank 𝕜 F₂) (hr₂ : finrank 𝕜 F₂ = finrank 𝕜 F₃) {x : B}
+    (A₂ : E₂ x →L[𝕜] E₃ x) (A₁ : E₁ x →L[𝕜] E₂ x) :
+    map (F₁ := F₁) (F₂ := F₃) (hr₁.trans hr₂) (A₂.comp A₁) =
+      (map (F₁ := F₂) (F₂ := F₃) hr₂ A₂).comp (map (F₁ := F₁) (F₂ := F₂) hr₁ A₁) := by
+  have h : (map (F₁ := F₁) (F₂ := F₃) (hr₁.trans hr₂) (A₂.comp A₁)).toLinearMap ∘ₗ
+      (linearEquiv 𝕜 F₁ E₁ x).symm.toLinearMap =
+      ((map (F₁ := F₂) (F₂ := F₃) hr₂ A₂).comp
+        (map (F₁ := F₁) (F₂ := F₂) hr₁ A₁)).toLinearMap ∘ₗ
+        (linearEquiv 𝕜 F₁ E₁ x).symm.toLinearMap := by
+    apply exteriorPower.linearMap_ext
+    ext v
+    simp only [LinearMap.compAlternatingMap_apply, LinearMap.coe_comp, Function.comp_apply,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
+    exact (map_ιMulti (hr₁.trans hr₂) (A₂.comp A₁) v).trans (by
+      rw [map_ιMulti hr₁ A₁ v, map_ιMulti hr₂ A₂]; rfl)
+  ext v
+  have hv := LinearMap.congr_fun h (linearEquiv 𝕜 F₁ E₁ x v)
+  simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using hv
+
+end Map
 
 section Chart
 
@@ -323,6 +388,15 @@ def vectorPrebundle : VectorPrebundle 𝕜 𝕜 (DetBundle 𝕜 F E) where
     ext v : 1
     exact pretrivialization_apply_mk _ _ v
 
+/-- Every pretrivialization in `(vectorPrebundle 𝕜 F E).pretrivializationAtlas` is induced by a
+trivialization in the atlas of `E`. -/
+theorem mem_vectorPrebundle_pretrivializationAtlas
+    {e' : Pretrivialization 𝕜 (π 𝕜 (DetBundle 𝕜 F E))}
+    (he' : e' ∈ (vectorPrebundle 𝕜 F E).pretrivializationAtlas) :
+    ∃ (e : Trivialization F (π F E)) (_ : MemTrivializationAtlas e),
+      e' = pretrivialization e :=
+  he'
+
 /-- The topology of the determinant line bundle, for which the trivializations induced from those
 of `E` are local trivializations. -/
 instance topologicalSpaceTotalSpace : TopologicalSpace (TotalSpace 𝕜 (DetBundle 𝕜 F E)) :=
@@ -394,6 +468,41 @@ theorem coordChangeL_trivialization (e e' : Trivialization F (π F E)) [MemTrivi
   rw [Trivialization.coordChangeL_apply (trivialization e) (trivialization e') hx,
     trivialization_symm_apply e hx.1,
     trivialization_apply_mk e' hx.2, chartCoord_chartCoord_symm]
+
+/-- In preferred trivializations at `x₀`, `TauCeti.DetBundle.map hr A` acts on `𝕜` by
+multiplication by the determinant of `ContinuousLinearMap.inCoordinates ... A` in the model
+bases `Module.finBasis`. -/
+theorem inCoordinates_map {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+    [FiniteDimensional 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+    [FiniteDimensional 𝕜 F₂] {E₁ E₂ : B → Type*}
+    [∀ x, AddCommGroup (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+    [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+    [∀ x, AddCommGroup (E₂ x)] [∀ x, Module 𝕜 (E₂ x)] [∀ x, TopologicalSpace (E₂ x)]
+    [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
+    (hr : finrank 𝕜 F₁ = finrank 𝕜 F₂) {x₀ x : B}
+    (hx₁ : x ∈ (trivializationAt F₁ E₁ x₀).baseSet)
+    (hx₂ : x ∈ (trivializationAt F₂ E₂ x₀).baseSet) (A : E₁ x →L[𝕜] E₂ x) :
+    ContinuousLinearMap.inCoordinates 𝕜 (DetBundle 𝕜 F₁ E₁) 𝕜 (DetBundle 𝕜 F₂ E₂)
+        x₀ x x₀ x (map hr A) =
+      ((Module.finBasis 𝕜 F₂).continuousDet fun j ↦
+        ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ x₀ x x₀ x A
+          (Module.finBasis 𝕜 F₁ (Fin.cast hr.symm j))) • ContinuousLinearMap.id 𝕜 𝕜 := by
+  ext
+  have hsymm : (chartCoord (trivializationAt F₁ E₁ x₀) hx₁).symm 1 =
+      (linearEquiv 𝕜 F₁ E₁ x).symm (exteriorPower.ιMulti 𝕜 _ fun i ↦
+        (trivializationAt F₁ E₁ x₀).symm x (Module.finBasis 𝕜 F₁ i)) := by
+    apply (chartCoord (trivializationAt F₁ E₁ x₀) hx₁).injective
+    rw [LinearEquiv.apply_symm_apply, chartCoord_ιMulti]
+    simp [(Module.finBasis 𝕜 F₁).det_self, (trivializationAt F₁ E₁ x₀).apply_mk_symm hx₁]
+  have hx₁' : x ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F₁ E₁) x₀).baseSet := hx₁
+  have hx₂' : x ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F₂ E₂) x₀).baseSet := hx₂
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
+  rw [Trivialization.symmL_apply _ hx₁', Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hx₂']
+  simp only [trivializationAt_eq, trivialization_symm_apply _ hx₁, hsymm, map_ιMulti,
+    trivialization_apply_mk _ hx₂, chartCoord_ιMulti, Trivialization.symmL_apply _ hx₁,
+    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hx₂,
+    smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one]
+  simp
 
 end Bundle
 

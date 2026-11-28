@@ -91,11 +91,18 @@ theorem contMDiff_totalSpaceMap_bundleTensorLift_orbitRelQuotientRec_iff
       ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂ →L[𝕜] F₃)) m (fun x ↦ TotalSpace.mk'
         (F₁ →L[𝕜] F₂ →L[𝕜] F₃) (E := fun q ↦ V₁ q →L[𝕜] V₂ q →L[𝕜] V₃ q)
         (Quotient.mk (MulAction.orbitRel G M) x) (Φ x)) := by
-  conv_lhs =>
-    enter [4, p]
+  have hfun : (fun p : TotalSpace (ProjectiveTensor 𝕜 F₁ F₂) (fun q ↦ V₁ q ⊗[𝕜] V₂ q) ↦
+        TotalSpace.mk' F₃ p.proj (MulAction.orbitRelQuotientRec
+          (V := fun q ↦ V₁ q ⊗[𝕜] V₂ q →L[𝕜] V₃ q) (fun x ↦ (Φ x).tensorLift)
+          (MulAction.apply_smul_heq (fun _ (B : _ →L[𝕜] _ →L[𝕜] _) ↦ B.tensorLift) hΦ)
+          p.proj p.snd)) =
+      fun p ↦ TotalSpace.mk' F₃ p.proj (bundleTensorLift
+        (MulAction.orbitRelQuotientRec (V := fun q ↦ V₁ q →L[𝕜] V₂ q →L[𝕜] V₃ q) Φ hΦ)
+        p.proj p.snd) := by
+    funext p
     rw [← MulAction.apply_orbitRelQuotientRec (fun _ (B : _ →L[𝕜] _ →L[𝕜] _) ↦ B.tensorLift) hΦ,
       ← bundleTensorLift_eq]
-  rw [← contMDiff_hom_bundle_iff (IB := I) (bundleTensorLift
+  rw [hfun, ← contMDiff_hom_bundle_iff (IB := I) (bundleTensorLift
       (MulAction.orbitRelQuotientRec (V := fun q ↦ V₁ q →L[𝕜] V₂ q →L[𝕜] V₃ q) Φ hΦ)),
     contMDiff_bundleTensorLift_iff, contMDiff_section_orbitRelQuotientRec_iff hm]
 

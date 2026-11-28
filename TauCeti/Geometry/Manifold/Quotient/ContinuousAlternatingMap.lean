@@ -14,7 +14,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 Let `q : M → M ⧸ G` be the orbit projection of a free properly discontinuous action by `C^n` maps
 on a `C^n` manifold `M`. For vector bundles over `M ⧸ G`, quotient descent preserves `C^m`
 regularity (`m ≤ n`) of alternating-map domain pullbacks
-(`ContMDiff.section_compContinuousLinearMap_orbitRelQuotientRec`).
+(`ContMDiff.section_compContinuousLinearMap_orbitRelQuotientRec`), provided that at the analytic
+order `m = ω` the arity factorial is nonzero in `𝕜`.
 -/
 
 public section
@@ -46,8 +47,9 @@ variable {G M 𝕜 E H ι F₁ F₂ F₃ : Type*} [Group G] [MulAction G M] [Top
   [TopologicalSpace (TotalSpace F₃ V₃)] [FiberBundle F₃ V₃] [VectorBundle 𝕜 F₃ V₃]
 
 /-- If an invariant alternating-map family `α` and an invariant linear family `A` are `C^m`
-upstairs (`m ≤ n`), the descent of `x ↦ (α x).compContinuousLinearMap (A x)` is a `C^m` section of
-the alternating-map bundle over `M ⧸ G`. -/
+upstairs (`m ≤ n`), with `((Fintype.card ι).factorial : 𝕜) ≠ 0` when `m = ω`, the descent of
+`x ↦ (α x).compContinuousLinearMap (A x)` is a `C^m` section of the alternating-map bundle over
+`M ⧸ G`. -/
 theorem _root_.ContMDiff.section_compContinuousLinearMap_orbitRelQuotientRec
     {α : ∀ x : M, V₂ (Quotient.mk (MulAction.orbitRel G M) x) [⋀^ι]→L[𝕜]
       V₃ (Quotient.mk (MulAction.orbitRel G M) x)}

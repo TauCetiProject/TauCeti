@@ -97,7 +97,21 @@ def bundleDualEquiv (e : ∀ x, V₁ x ≃L[𝕜] V₂ x) (x : B) :
 
 @[simp] theorem bundleDualEquiv_symm (e : ∀ x, V₁ x ≃L[𝕜] V₂ x) (x : B) :
     (bundleDualEquiv e x).symm = bundleDualEquiv (fun y ↦ (e y).symm) x := by
-  ext β w; simp [bundleDualEquiv, ContinuousLinearEquiv.arrowCongr_apply]
+  simp [bundleDualEquiv]
+
+/-- The identity family of fibrewise equivalences induces the identity on each dual fibre. -/
+@[simp] theorem bundleDualEquiv_refl (x : B) :
+    bundleDualEquiv (fun y ↦ ContinuousLinearEquiv.refl 𝕜 (V₁ y)) x =
+      ContinuousLinearEquiv.refl 𝕜 (StrongDual 𝕜 (V₁ x)) := by
+  ext α v; simp
+
+/-- Fibrewise dualization reverses composition of fibrewise continuous linear equivalences. -/
+theorem bundleDualEquiv_trans {V₃ : B → Type*}
+    [∀ x, AddCommGroup (V₃ x)] [∀ x, Module 𝕜 (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+    (e₁ : ∀ x, V₁ x ≃L[𝕜] V₂ x) (e₂ : ∀ x, V₂ x ≃L[𝕜] V₃ x) (x : B) :
+    bundleDualEquiv (fun y ↦ (e₁ y).trans (e₂ y)) x =
+      (bundleDualEquiv e₂ x).trans (bundleDualEquiv e₁ x) := by
+  ext α v; simp
 
 end DualEquiv
 

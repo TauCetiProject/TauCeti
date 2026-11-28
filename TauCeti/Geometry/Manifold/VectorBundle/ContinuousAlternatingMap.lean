@@ -228,7 +228,8 @@ variable {𝕜 ι EB EM HB HM B M F₁ F₂ F₃ : Type*} [NontriviallyNormedFie
   {s : Set M} {x : M} {n : ℕ∞ω}
 
 /-- Pulling back a `C^n` section of an alternating-map bundle along a `C^n` Hom-bundle section over
-the same base map `b` preserves `C^n` regularity within `s` at `x`. -/
+the same base map `b` preserves `C^n` regularity within `s` at `x`, provided the arity factorial is
+nonzero in `𝕜` when `n = ω`. -/
 theorem ContMDiffWithinAt.continuousAlternatingMap_bundle_compContinuousLinearMap
     (hα : ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, F₂ [⋀^ι]→L[𝕜] F₃)) n (fun y ↦ TotalSpace.mk'
       (F₂ [⋀^ι]→L[𝕜] F₃) (E := fun z ↦ V₂ z [⋀^ι]→L[𝕜] V₃ z) (b y) (α y)) s x)
@@ -258,7 +259,7 @@ theorem ContMDiffWithinAt.continuousAlternatingMap_bundle_compContinuousLinearMa
   exact hpull.congr_of_eventuallyEq_insert heq
 
 /-- Pulling back a `C^n` section of an alternating-map bundle along a `C^n` Hom-bundle section at
-`x` is `C^n` at `x`. -/
+`x` is `C^n` at `x`, provided the arity factorial is nonzero in `𝕜` when `n = ω`. -/
 theorem ContMDiffAt.continuousAlternatingMap_bundle_compContinuousLinearMap
     (hα : ContMDiffAt IM (IB.prod 𝓘(𝕜, F₂ [⋀^ι]→L[𝕜] F₃)) n (fun y ↦ TotalSpace.mk'
       (F₂ [⋀^ι]→L[𝕜] F₃) (E := fun z ↦ V₂ z [⋀^ι]→L[𝕜] V₃ z) (b y) (α y)) x)
@@ -272,7 +273,7 @@ theorem ContMDiffAt.continuousAlternatingMap_bundle_compContinuousLinearMap
   ContMDiffWithinAt.continuousAlternatingMap_bundle_compContinuousLinearMap hα hA hn
 
 /-- Pulling back a `C^n` section of an alternating-map bundle along a `C^n` Hom-bundle section on
-`s` is `C^n` on `s`. -/
+`s` is `C^n` on `s`, provided the arity factorial is nonzero in `𝕜` when `n = ω`. -/
 theorem ContMDiffOn.continuousAlternatingMap_bundle_compContinuousLinearMap
     (hα : ContMDiffOn IM (IB.prod 𝓘(𝕜, F₂ [⋀^ι]→L[𝕜] F₃)) n (fun y ↦ TotalSpace.mk'
       (F₂ [⋀^ι]→L[𝕜] F₃) (E := fun z ↦ V₂ z [⋀^ι]→L[𝕜] V₃ z) (b y) (α y)) s)
@@ -286,7 +287,7 @@ theorem ContMDiffOn.continuousAlternatingMap_bundle_compContinuousLinearMap
   fun y hy ↦ (hα y hy).continuousAlternatingMap_bundle_compContinuousLinearMap (hA y hy) hn
 
 /-- Pulling back a `C^n` section of an alternating-map bundle along a `C^n` Hom-bundle section is
-`C^n`. -/
+`C^n`, provided the arity factorial is nonzero in `𝕜` when `n = ω`. -/
 theorem ContMDiff.continuousAlternatingMap_bundle_compContinuousLinearMap
     (hα : ContMDiff IM (IB.prod 𝓘(𝕜, F₂ [⋀^ι]→L[𝕜] F₃)) n (fun y ↦ TotalSpace.mk'
       (F₂ [⋀^ι]→L[𝕜] F₃) (E := fun z ↦ V₂ z [⋀^ι]→L[𝕜] V₃ z) (b y) (α y)))
