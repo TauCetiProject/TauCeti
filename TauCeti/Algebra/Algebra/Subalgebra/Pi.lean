@@ -41,7 +41,8 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
 `i` and `0` at `j`, and the product of these is the indicator `Pi.single i 1` of `i`
 (`Subalgebra.single_one_mem_of_separatesPoints`). Over an integral domain `R`, the same product
 without division produces an element vanishing off `i` and nonzero at `i`
-(`Subalgebra.exists_supported_single`).
+(`Subalgebra.exists_supported_single`); multiplying by such an element acts as the scalar given by
+evaluation at `i` (`Subalgebra.mul_eq_smul_of_supported_single`).
 
 ## Main results
 
@@ -53,6 +54,8 @@ without division produces an element vanishing off `i` and nonzero at `i`
   a finite `O`-algebra `B` (in particular `ι → O`).
 * `Subalgebra.exists_supported_single`: a point-separating subalgebra of `ι → R` over an integral
   domain contains, for each `i`, an element vanishing off `i` and nonzero at `i`.
+* `Subalgebra.mul_eq_smul_of_supported_single`: multiplication by an element supported at `i`
+  is the scalar action of evaluation at `i`.
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
@@ -115,6 +118,18 @@ theorem exists_supported_single {R ι : Type*} [CommRing R] [IsDomain R] [Finite
     exact Finset.prod_eq_zero (Finset.mem_univ ⟨j, hj⟩) (hgj ⟨j, hj⟩)
   · rw [Finset.prod_apply]
     exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ hgi j
+
+/-- Multiplication by an element of a subalgebra of `ι → R` vanishing off `i` is scalar
+multiplication by evaluation at `i`. -/
+theorem mul_eq_smul_of_supported_single {R ι : Type*} [CommSemiring R]
+    {S : Subalgebra R (ι → R)} {i : ι} {b : S} (hb : ∀ j ≠ i, (b : ι → R) j = 0) (g : S) :
+    b * g = (g : ι → R) i • b := by
+  apply Subtype.ext
+  funext j
+  by_cases hj : j = i
+  · subst hj
+    simp [mul_comm]
+  · simp [hb j hj]
 
 variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 

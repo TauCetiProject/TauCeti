@@ -46,18 +46,6 @@ private theorem mem_supportIdeal {S : Finset X} {f : A} :
     f ∈ supportIdeal A S ↔ ∀ x ∉ S, evalAt A x f = 0 := by
   simp [supportIdeal]
 
-private theorem mul_eq_smul_of_supported_single {x : X} {b : A}
-    (hb : ∀ y ≠ x, evalAt A y b = 0) (g : A) :
-    b * g = evalAt A x g • b := by
-  apply Subtype.ext
-  funext y
-  -- `A` is a subalgebra of functions, so multiplication evaluates pointwise.
-  change evalAt A y b * evalAt A y g = evalAt A x g * evalAt A y b
-  by_cases hy : y = x
-  · subst y
-    exact mul_comm _ _
-  · rw [hb y hy, zero_mul, mul_zero]
-
 variable {M : Type*} [AddCommGroup M] [Module A M]
 
 private theorem smul_mem_torsionBySet_vanishingOn {Z : Finset X} {g : A}
@@ -125,6 +113,8 @@ private theorem length_coordinate_step [DecidableEq X] {Z S : Finset X} {x : X} 
   let I := (supportIdeal A Z).map (evalAt A x)
   obtain ⟨g, hg, hga⟩ := (Ideal.mem_map_iff_of_surjective _ (evalAt A x).augmentation_surjective).mp
     (IsPrincipal.generator_mem I)
+  -- `evalAt` is evaluation of the underlying function.
+  replace hga : (g : X → O) x = IsPrincipal.generator I := hga
   have ha : IsPrincipal.generator I ≠ 0 := by
     intro ha
     have hbZ : b ∈ supportIdeal A Z := mem_supportIdeal.mpr fun y hy ↦ hb y (fun he ↦ hy (he ▸ hx))
@@ -139,7 +129,7 @@ private theorem length_coordinate_step [DecidableEq X] {Z S : Finset X} {x : X} 
     -- The torsion predicate acts on the underlying `M` element of `n : N`.
     change (k : A) • (b • (n : M)) = 0
     rw [← mul_smul, mul_comm, mul_eq_smul_of_supported_single hb]
-    have hk : evalAt A x k = 0 := k.property
+    have hk : (k : X → O) x = 0 := k.property
     simp [hk]
   have hk : LinearMap.ker f ≤ N'.comap N.subtype := by
     intro n hn
