@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.PNat.Prime
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
+import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
@@ -22,7 +24,8 @@ character `G →* (Additive zHat)ˣ`. The assembled character is continuous when
 finite-level characters are continuous.
 
 The kernels of the reductions `(Additive zHat)ˣ →* (ZMod n)ˣ` form the open principal congruence
-subgroups `TauCeti.zHat.detGamma n`, with join `detGamma m ⊔ detGamma n = detGamma (gcd m n)`
+subgroups `TauCeti.zHat.unitsCongruenceSubgroup n`, with join
+`unitsCongruenceSubgroup (PNat.gcd m n) = unitsCongruenceSubgroup m ⊔ unitsCongruenceSubgroup n`
 via the primewise unit decomposition.
 
 ## Main definitions
@@ -31,7 +34,7 @@ via the primewise unit decomposition.
   `(Additive zHat)ˣ ≃ₜ* ∀ ℓ : Nat.Primes, ℤ_[ℓ]ˣ`.
 * `TauCeti.zHat.unitsLift`: the character into the profinite units assembled from compatible
   characters at every finite level.
-* `TauCeti.zHat.detGamma`: the principal congruence subgroup of level `n : ℕ+` in
+* `TauCeti.zHat.unitsCongruenceSubgroup`: the principal congruence subgroup of level `n : ℕ+` in
   `(Additive zHat)ˣ`.
 
 ## Main results
@@ -45,8 +48,11 @@ via the primewise unit decomposition.
   integer `n` is surjective onto `(ZMod n)ˣ`.
 * `TauCeti.zHat.surjective_of_forall_surjective_unitsMap_toZMod`: a continuous map from a compact
   space into `(Additive zHat)ˣ` is surjective when it is surjective at every finite level.
-* `TauCeti.zHat.detGamma_one`, `TauCeti.zHat.detGamma_le_detGamma_of_dvd`,
-  `TauCeti.zHat.detGamma_gcd_eq_sup`: level-one, divisibility, and join laws for `detGamma`.
+* `TauCeti.zHat.unitsCongruenceSubgroup_one`,
+  `TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd`,
+  `TauCeti.zHat.mem_unitsCongruenceSubgroup_iff_forall_component`,
+  `TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup`: level-one, divisibility, primewise
+  membership, and join laws for `unitsCongruenceSubgroup`.
 
 ## References
 
@@ -250,44 +256,52 @@ section Congruence
 
 /-- The principal congruence subgroup of level `n : ℕ+` in `(Additive zHat)ˣ`, consisting of
 units reducing to `1` modulo `n`. -/
-noncomputable def detGamma (n : ℕ+) : OpenSubgroup (Additive zHat.{u})ˣ where
+noncomputable def unitsCongruenceSubgroup (n : ℕ+) : OpenSubgroup (Additive zHat.{u})ˣ where
   toSubgroup := (Units.map (toZMod.{u} n).toMonoidHom).ker
   isOpen' := (isOpen_discrete {1}).preimage (Continuous.units_map _ (continuous_toZMod n))
 
+/-- The underlying subgroup of `unitsCongruenceSubgroup n` is the kernel of reduction modulo `n` on
+units. -/
+theorem toSubgroup_unitsCongruenceSubgroup (n : ℕ+) :
+    (unitsCongruenceSubgroup.{u} n).toSubgroup = (Units.map (toZMod.{u} n).toMonoidHom).ker :=
+  (rfl)
+
 @[simp]
-theorem mem_detGamma_iff (n : ℕ+) (a : (Additive zHat.{u})ˣ) :
-    a ∈ detGamma.{u} n ↔ Units.map (toZMod.{u} n).toMonoidHom a = 1 :=
+theorem mem_unitsCongruenceSubgroup_iff (n : ℕ+) (a : (Additive zHat.{u})ˣ) :
+    a ∈ unitsCongruenceSubgroup.{u} n ↔ Units.map (toZMod.{u} n).toMonoidHom a = 1 :=
   Iff.rfl
 
-/-- `detGamma 1` is the whole unit group `(Additive zHat)ˣ`. -/
+/-- `unitsCongruenceSubgroup 1` is the whole unit group `(Additive zHat)ˣ`. -/
 @[simp]
-theorem detGamma_one : detGamma.{u} 1 = ⊤ :=
+theorem unitsCongruenceSubgroup_one : unitsCongruenceSubgroup.{u} 1 = ⊤ :=
   OpenSubgroup.ext fun a ↦ by
-    simp only [mem_detGamma_iff, OpenSubgroup.mem_top, iff_true]
+    simp only [mem_unitsCongruenceSubgroup_iff, OpenSubgroup.mem_top, iff_true]
     apply Units.ext
     simp only [PNat.one_coe]
     exact Subsingleton.elim _ _
 
-/-- `detGamma n ≤ detGamma m` whenever `m ∣ n`. -/
-theorem detGamma_le_detGamma_of_dvd {m n : ℕ+} (h : (m : ℕ) ∣ n) :
-    detGamma.{u} n ≤ detGamma.{u} m := by
+/-- `unitsCongruenceSubgroup n ≤ unitsCongruenceSubgroup m` whenever `m ∣ n`. -/
+theorem unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd {m n : ℕ+} (h : (m : ℕ) ∣ n) :
+    unitsCongruenceSubgroup.{u} n ≤ unitsCongruenceSubgroup.{u} m := by
   intro a ha
-  rw [mem_detGamma_iff] at ha ⊢
+  rw [mem_unitsCongruenceSubgroup_iff] at ha ⊢
   apply Units.ext
   have hval := congrArg (ZMod.castHom h (ZMod m)) (congrArg Units.val ha)
   rw [Units.val_one, map_one] at hval
   simpa [Units.coe_map, cast_toZMod h] using hval
 
-private theorem mem_detGamma_iff_forall_component {n : ℕ+} {a : (Additive zHat.{u})ˣ} :
-    a ∈ detGamma.{u} n ↔ ∀ ℓ : Nat.Primes,
+/-- Membership in `unitsCongruenceSubgroup n` is checked prime-power by prime-power on the
+`ℓ`-adic components. -/
+theorem mem_unitsCongruenceSubgroup_iff_forall_component {n : ℕ+} {a : (Additive zHat.{u})ˣ} :
+    a ∈ unitsCongruenceSubgroup.{u} n ↔ ∀ ℓ : Nat.Primes,
       Units.map (PadicInt.toZModPow ((n : ℕ).factorization ℓ)).toMonoidHom
         (unitsEquivPiPadicInt a ℓ) = 1 := by
   constructor
   · intro ha ℓ
     have hdvd : (ℓ : ℕ) ^ (n : ℕ).factorization ℓ ∣ n := Nat.ordProj_dvd n ℓ
     let m : ℕ+ := ⟨(ℓ : ℕ) ^ (n : ℕ).factorization ℓ, pow_pos ℓ.property.pos _⟩
-    have hm := detGamma_le_detGamma_of_dvd (m := m) hdvd ha
-    rw [mem_detGamma_iff] at hm
+    have hm := unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd (m := m) hdvd ha
+    rw [mem_unitsCongruenceSubgroup_iff] at hm
     apply Units.ext
     have hval : toZMod.{u} m (a : Additive zHat.{u}) = 1 := by
       simpa [Units.coe_map] using congrArg Units.val hm
@@ -295,7 +309,7 @@ private theorem mem_detGamma_iff_forall_component {n : ℕ+} {a : (Additive zHat
       unitsEquivPiPadicInt_apply, Units.val_one]
     exact (toZModPow_component ℓ ((n : ℕ).factorization ℓ) _).trans hval
   · intro h
-    rw [mem_detGamma_iff]
+    rw [mem_unitsCongruenceSubgroup_iff]
     apply Units.ext
     simp only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe, Units.val_one]
     refine ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd fun p k hp _ hpk ↦ ?_
@@ -312,53 +326,51 @@ private theorem mem_detGamma_iff_forall_component {n : ℕ+} {a : (Additive zHat
     rw [cast_toZMod_eq_toZModPow_component n hpk, ← PadicInt.cast_toZModPow k _ hle, hℓ,
       ZMod.cast_one (pow_dvd_pow p hle), ZMod.cast_one hpk]
 
+private theorem ker_unitsMap_toZModPow_le_of_le {p : ℕ} [Fact p.Prime] {e₁ e₂ : ℕ} (h : e₁ ≤ e₂) :
+    (Units.map (PadicInt.toZModPow e₂ : ℤ_[p] →+* ZMod (p ^ e₂)).toMonoidHom).ker ≤
+      (Units.map (PadicInt.toZModPow e₁ : ℤ_[p] →+* ZMod (p ^ e₁)).toMonoidHom).ker := by
+  intro x hx
+  rw [MonoidHom.mem_ker] at hx ⊢
+  apply Units.ext
+  have hcast := congrArg (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ e₁))) (congrArg Units.val hx)
+  rw [Units.val_one, map_one] at hcast
+  simpa [Units.coe_map, PadicInt.cast_toZModPow e₁ e₂ h] using hcast
+
 /-- **Join law for principal congruence subgroups of `ℤ̂ˣ`:**
-`detGamma m ⊔ detGamma n = detGamma (gcd m n)`. -/
-theorem detGamma_gcd_eq_sup (m n : ℕ+) :
-    detGamma.{u} m ⊔ detGamma.{u} n =
-      detGamma.{u} ⟨Nat.gcd m n, Nat.gcd_pos_of_pos_left n m.pos⟩ := by
-  classical
-  let d : ℕ+ := ⟨Nat.gcd m n, Nat.gcd_pos_of_pos_left n m.pos⟩
-  have hd : (d : ℕ) = Nat.gcd m n := rfl
-  refine le_antisymm
-    (sup_le (detGamma_le_detGamma_of_dvd (Nat.gcd_dvd_left _ _))
-      (detGamma_le_detGamma_of_dvd (Nat.gcd_dvd_right _ _)))
-    fun a ha ↦ ?_
-  let x : ∀ ℓ : Nat.Primes, ℤ_[ℓ]ˣ := fun ℓ ↦
-    if (m : ℕ).factorization ℓ ≤ (n : ℕ).factorization ℓ then unitsEquivPiPadicInt a ℓ else 1
-  let y : ∀ ℓ : Nat.Primes, ℤ_[ℓ]ˣ := fun ℓ ↦
-    if (m : ℕ).factorization ℓ ≤ (n : ℕ).factorization ℓ then 1 else unitsEquivPiPadicInt a ℓ
-  have hmul : unitsEquivPiPadicInt.symm x * unitsEquivPiPadicInt.symm y = a := by
-    apply unitsEquivPiPadicInt.injective
-    ext ℓ
-    simp only [map_mul, ContinuousMulEquiv.apply_symm_apply, Pi.mul_apply, Units.val_mul, x, y]
-    split_ifs <;> simp
-  have hx : unitsEquivPiPadicInt.symm x ∈ detGamma.{u} m := by
-    rw [mem_detGamma_iff_forall_component]
-    intro ℓ
-    rw [ContinuousMulEquiv.apply_symm_apply]
-    dsimp only [x]
-    split_ifs with hle
-    · have hfac : (d : ℕ).factorization ℓ = (m : ℕ).factorization ℓ := by
-        rw [hd, Nat.factorization_gcd m.ne_zero n.ne_zero]
-        exact min_eq_left hle
-      rw [← hfac]
-      exact mem_detGamma_iff_forall_component.mp (ha : a ∈ detGamma.{u} d) ℓ
-    · simp
-  have hy : unitsEquivPiPadicInt.symm y ∈ detGamma.{u} n := by
-    rw [mem_detGamma_iff_forall_component]
-    intro ℓ
-    rw [ContinuousMulEquiv.apply_symm_apply]
-    dsimp only [y]
-    split_ifs with hle
-    · simp
-    · have hfac : (d : ℕ).factorization ℓ = (n : ℕ).factorization ℓ := by
-        rw [hd, Nat.factorization_gcd m.ne_zero n.ne_zero]
-        exact min_eq_right (le_of_not_ge hle)
-      rw [← hfac]
-      exact mem_detGamma_iff_forall_component.mp (ha : a ∈ detGamma.{u} d) ℓ
-  rw [← hmul]
-  exact Subgroup.mul_mem_sup hx hy
+`unitsCongruenceSubgroup (PNat.gcd m n) = unitsCongruenceSubgroup m ⊔ unitsCongruenceSubgroup n`. -/
+theorem unitsCongruenceSubgroup_gcd_eq_sup (m n : ℕ+) :
+    unitsCongruenceSubgroup.{u} (PNat.gcd m n) =
+      unitsCongruenceSubgroup.{u} m ⊔ unitsCongruenceSubgroup.{u} n := by
+  let K (k : ℕ+) (ℓ : Nat.Primes) : Subgroup ℤ_[ℓ]ˣ :=
+    (Units.map (PadicInt.toZModPow ((k : ℕ).factorization ℓ)).toMonoidHom).ker
+  have hmap (k : ℕ+) : (unitsCongruenceSubgroup.{u} k).toSubgroup =
+      (Subgroup.pi Set.univ (K k)).map unitsEquivPiPadicInt.toMulEquiv.symm.toMonoidHom := by
+    refine Eq.trans ?_
+      (Subgroup.comap_equiv_eq_map_symm unitsEquivPiPadicInt.toMulEquiv
+        (Subgroup.pi Set.univ (K k)))
+    ext a
+    simpa [K, Subgroup.mem_pi] using
+      mem_unitsCongruenceSubgroup_iff_forall_component.{u} (n := k) (a := a)
+  have hcomp (ℓ : Nat.Primes) : K m ℓ ≤ K n ℓ ∨ K n ℓ ≤ K m ℓ := by
+    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
+    · exact Or.inr (ker_unitsMap_toZModPow_le_of_le hle)
+    · exact Or.inl (ker_unitsMap_toZModPow_le_of_le hle)
+  have hpi_gcd : (fun ℓ ↦ K m ℓ ⊔ K n ℓ) = K (PNat.gcd m n) := by
+    funext ℓ
+    have hgcd : (PNat.gcd m n : ℕ).factorization ℓ =
+        min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
+      rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
+      rfl
+    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
+    · rw [sup_of_le_left (ker_unitsMap_toZModPow_le_of_le hle)]
+      exact congrArg (fun e ↦ (Units.map (PadicInt.toZModPow e).toMonoidHom).ker)
+        (hgcd.trans (min_eq_left hle)).symm
+    · rw [sup_of_le_right (ker_unitsMap_toZModPow_le_of_le hle)]
+      exact congrArg (fun e ↦ (Units.map (PadicInt.toZModPow e).toMonoidHom).ker)
+        (hgcd.trans (min_eq_right hle)).symm
+  apply OpenSubgroup.toSubgroup_injective
+  rw [OpenSubgroup.toSubgroup_sup, hmap, hmap, hmap, ← Subgroup.map_sup,
+    Subgroup.sup_pi_eq_pi _ _ hcomp, hpi_gcd]
 
 end Congruence
 

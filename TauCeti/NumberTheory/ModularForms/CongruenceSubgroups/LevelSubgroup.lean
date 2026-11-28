@@ -212,21 +212,8 @@ approximation, and the second lifts to `!![u, 0; 0, 1]`. -/
 theorem exists_map_castHom_eq_and_det_eq (g : GL (Fin 2) (ZMod n)) {u : (ZMod m)ˣ}
     (hu : ZMod.unitsMap h u = GeneralLinearGroup.det g) :
     ∃ g' : GL (Fin 2) (ZMod m),
-      GeneralLinearGroup.map (ZMod.castHom h (ZMod n)) g' = g ∧ GeneralLinearGroup.det g' = u := by
-  set f := GeneralLinearGroup.map (n := Fin 2) (ZMod.castHom h (ZMod n))
-  have hD (v : (ZMod m)ˣ) : f (GL2Borel.mk v 1 0) = GL2Borel.mk (ZMod.unitsMap h v) 1 0 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [f, GeneralLinearGroup.map_apply, ZMod.unitsMap_def, -ZMod.castHom_apply]
-  -- The determinant-one factor `s = g * !![det g, 0; 0, 1]⁻¹` lifts through `SL(2, ℤ)`.
-  set s := g * (GL2Borel.mk (GeneralLinearGroup.det g) 1 0)⁻¹ with hs
-  have hs1 : s ∈ (GeneralLinearGroup.det : GL (Fin 2) (ZMod n) →* _).ker := by
-    simp [hs]
-  obtain ⟨γ, hγ⟩ := (range_mapGL_zmod n).ge hs1
-  have hγ' : f (mapGL (ZMod m) γ) = s := by
-    rw [← hγ, map_mapGL_int]
-  refine ⟨mapGL (ZMod m) γ * GL2Borel.mk u 1 0, ?_, by simp⟩
-  rw [map_mul, hD, hu, hγ', hs, inv_mul_cancel_right]
+      GeneralLinearGroup.map (ZMod.castHom h (ZMod n)) g' = g ∧ GeneralLinearGroup.det g' = u :=
+  exists_map_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g (by simpa [ZMod.unitsMap_def] using hu)
 
 /-- **The reduction `GL₂(ℤ / m) → GL₂(ℤ / n)` is surjective** for `n ∣ m` and `m ≠ 0`. For
 `m = 0` it is the reduction from `GL₂(ℤ)`, whose determinants are only `±1`. -/

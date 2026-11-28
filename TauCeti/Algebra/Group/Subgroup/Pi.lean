@@ -27,6 +27,8 @@ a family of subgroups of a single group).
   characteristic `simp` lemmas for evaluating `piEquiv` and its inverse.
 * `Subgroup.card_pi`, `AddSubgroup.card_pi`:
   `Nat.card (Subgroup.pi Set.univ H) = ∏ i, Nat.card (H i)`.
+* `Subgroup.sup_pi_eq_pi`, `AddSubgroup.sup_pi_eq_pi`: the join of two product subgroups with
+  coordinatewise comparable factors is the product of their coordinatewise joins.
 -/
 
 public section
@@ -75,5 +77,41 @@ theorem card_pi [Fintype η] (H : ∀ i, Subgroup (f i)) :
   exact Nat.card_congr (piEquiv H).toEquiv
 
 end Card
+
+section Sup
+
+variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+
+/-- **Coordinatewise join of product subgroups:** if at each coordinate one of `H i`, `K i`
+contains the other, then `Subgroup.pi Set.univ H ⊔ Subgroup.pi Set.univ K` is the product of the
+coordinatewise joins `H i ⊔ K i`. -/
+@[to_additive
+/-- **Coordinatewise join of additive product subgroups:** if at each coordinate one of `H i`,
+`K i` contains the other, then `AddSubgroup.pi Set.univ H ⊔ AddSubgroup.pi Set.univ K` is the
+product of the coordinatewise joins `H i ⊔ K i`. -/]
+theorem sup_pi_eq_pi (H K : ∀ i, Subgroup (G i)) (hHK : ∀ i, H i ≤ K i ∨ K i ≤ H i) :
+    Subgroup.pi Set.univ H ⊔ Subgroup.pi Set.univ K = Subgroup.pi Set.univ fun i ↦ H i ⊔ K i := by
+  classical
+  refine le_antisymm (sup_le (fun _ ha i hi ↦ Subgroup.mem_sup_left (ha i hi))
+      (fun _ ha i hi ↦ Subgroup.mem_sup_right (ha i hi))) fun a ha ↦ ?_
+  let x : ∀ i, G i := fun i ↦ if H i ≤ K i then 1 else a i
+  let y : ∀ i, G i := fun i ↦ if H i ≤ K i then a i else 1
+  have hx : x ∈ Subgroup.pi Set.univ H := fun i hi ↦ by
+    dsimp only [x]
+    split_ifs with hle
+    · exact (H i).one_mem
+    · exact (sup_eq_left.mpr ((hHK i).resolve_left hle)) ▸ (ha i hi)
+  have hy : y ∈ Subgroup.pi Set.univ K := fun i hi ↦ by
+    dsimp only [y]
+    split_ifs with hle
+    · exact (sup_eq_right.mpr hle) ▸ (ha i hi)
+    · exact (K i).one_mem
+  have hmul : x * y = a := funext fun i ↦ by
+    dsimp only [Pi.mul_apply, x, y]
+    split_ifs <;> simp
+  rw [← hmul]
+  exact Subgroup.mul_mem_sup hx hy
+
+end Sup
 
 end Subgroup

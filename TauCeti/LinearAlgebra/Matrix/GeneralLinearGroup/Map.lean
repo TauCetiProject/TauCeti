@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
--- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
+-- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -33,8 +33,8 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
-* `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
-  units congruent to `1` modulo `I`.
+* `Matrix.GeneralLinearGroup.map_det_ker_map`: the determinants of `ker (GL_n(R) → GL_n(S))` are
+  the units in `ker (Rˣ → Sˣ)`.
 * `Matrix.GeneralLinearGroup.map_upperRightHom`: change of scalars sends the unipotent matrix
   `[[1, b], [0, 1]]` to the unipotent matrix with entry `f b`.
 * `Matrix.GeneralLinearGroup.map_mem_glpos_iff`: a monotone ring hom preserves and reflects
@@ -116,12 +116,12 @@ theorem ker_map_quotientMk_mono {I J : Ideal R} (h : I ≤ J) :
       (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk J)).ker := fun _ hg ↦
   (mem_ker_map_quotientMk_iff J).2 fun i j ↦ h ((mem_ker_map_quotientMk_iff I).1 hg i j)
 
-/-- **The determinants of the principal level are the units congruent to `1`**: for a nonempty
-finite index type `n`, the image under `det` of `ker(GL_n(R) → GL_n(R ⧸ I))` is
-`ker(Rˣ → (R ⧸ I)ˣ)`. -/
-theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
-    (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker.map det =
-      (Units.map (Ideal.Quotient.mk I : R →* R ⧸ I)).ker := by
+/-- **The determinants of the reduction kernel are the units in the ring kernel**: for a nonempty
+finite index type `n` and ring hom `f : R →+* S`, the image under `det` of `ker(GL_n(R) → GL_n(S))`
+is `ker(Rˣ → Sˣ)`. -/
+theorem map_det_ker_map [Nonempty n] (f : R →+* S) :
+    (Matrix.GeneralLinearGroup.map (n := n) f).ker.map det =
+      (Units.map (f : R →* S)).ker := by
   -- `≤`: the determinant commutes with reduction; `≥`: a diagonal matrix with a single entry `u`.
   refine le_antisymm ?_ fun u hu ↦ ?_
   · rintro _ ⟨g, hg, rfl⟩

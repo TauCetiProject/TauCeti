@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.Nat.GCD.Basic
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
@@ -41,6 +42,8 @@ coprime only to `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
 * `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
+* `Nat.find_dvd_of_gcd_closed`: for a nonempty, positive, gcd-closed predicate on `ℕ`, the least
+  witness divides every witness.
 -/
 
 public section
@@ -106,5 +109,20 @@ theorem two_le_of_not_dvd {m b : ℕ} [NeZero m] (hb : ¬m ∣ b) : 2 ≤ m :=
 /-- If `b` is prime to `m ≥ 2`, then `m ∤ b`. -/
 theorem Coprime.not_dvd_of_two_le {m b : ℕ} (hb : b.Coprime m) (hm : 2 ≤ m) : ¬m ∣ b :=
   fun h ↦ by have := (Nat.coprime_comm.mp hb).eq_one_of_dvd h; lia
+
+/-- For a nonempty, positive, gcd-closed predicate on `ℕ`, the least witness divides every
+witness. -/
+theorem find_dvd_of_gcd_closed {P : ℕ → Prop} [DecidablePred P]
+    (hne : ∃ n : ℕ, P n) (hpos : ∀ {n}, P n → 0 < n)
+    (hgcd : ∀ {m n : ℕ}, P m → P n → P (Nat.gcd m n))
+    {n : ℕ} (hPn : P n) :
+    Nat.find hne ∣ n := by
+  have hm : P (Nat.find hne) := Nat.find_spec hne
+  have hd : P (Nat.gcd (Nat.find hne) n) := hgcd hm hPn
+  have hmin : Nat.find hne ≤ Nat.gcd (Nat.find hne) n := Nat.find_min' hne hd
+  have hd_eq : Nat.gcd (Nat.find hne) n = Nat.find hne :=
+    Nat.le_antisymm (Nat.le_of_dvd (hpos hm) (Nat.gcd_dvd_left _ _)) hmin
+  rw [← hd_eq]
+  exact Nat.gcd_dvd_right _ n
 
 end Nat

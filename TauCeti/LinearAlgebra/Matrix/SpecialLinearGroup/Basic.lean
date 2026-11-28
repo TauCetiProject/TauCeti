@@ -14,6 +14,10 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ZMod.Units
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+-- Non-public: `map_mapGL_int` and `toGL_slFactor_mul_diagGL` are used only in
+-- `exists_map_eq_and_det_eq`.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 
 /-!
 # Special linear groups: reduction, centers, and coordinate descriptions
@@ -137,6 +141,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.card_center_subgroupOf_eq_one_or_two`: that order is `1` or `2`,
   needing no hypothesis beyond `NoZeroDivisors R`.
 * `TauCeti.range_mapGL_zmod`: the reduction `SL(2, ℤ) → GL₂(ℤ / N)` has image `SL₂(ℤ / N)`.
+* `TauCeti.exists_map_eq_and_det_eq`: lifting an element of `GL₂(ℤ / N)` along any ring
+  homomorphism `S →+* ZMod N` with a prescribed determinant.
 
 ## References
 
@@ -869,5 +875,28 @@ theorem range_mapGL_zmod (N : ℕ) :
   rw [mapGL, MonoidHom.range_comp, MonoidHom.range_eq_top_of_surjective _ (by
     simpa only [algebraMap_int_eq] using map_intCast_zmod_surjective (d := N)),
     ← MonoidHom.range_eq_map, range_toGL_eq_ker_det]
+
+/-- **Lifting modulo `N` with a prescribed determinant along any ring homomorphism.** Given
+`f : S →+* ZMod N`, `g : GL (Fin 2) (ZMod N)`, and `u : Sˣ` mapping to `det g`, `g` lifts to
+`g' : GL (Fin 2) S` with `det g' = u`. Writing `g = toGL g.slFactor * diag(1, det g)`, strong
+approximation lifts `g.slFactor` through `SL(2, ℤ)` and `diag(1, det g)` lifts to
+`diag(1, u)`. -/
+theorem exists_map_eq_and_det_eq {S : Type*} [CommRing S] (N : ℕ) (f : S →+* ZMod N)
+    (g : GL (Fin 2) (ZMod N)) {u : Sˣ}
+    (hu : Units.map (f : S →* ZMod N) u = GeneralLinearGroup.det g) :
+    ∃ g' : GL (Fin 2) S,
+      GeneralLinearGroup.map f g' = g ∧ GeneralLinearGroup.det g' = u := by
+  have hs : (toGL g.slFactor : GL (Fin 2) (ZMod N)) ∈
+      (GeneralLinearGroup.det : GL (Fin 2) (ZMod N) →* _).ker := by
+    rw [MonoidHom.mem_ker, coeToGL_det]
+  obtain ⟨γ, hγ⟩ := (range_mapGL_zmod N).ge hs
+  refine ⟨mapGL S γ * diagGL ![1, u], ?_, ?_⟩
+  · have hdiag : (fun i : Fin 2 ↦ Units.map (f : S →* ZMod N) (![1, u] i)) =
+        ![1, GeneralLinearGroup.det g] := by
+      funext i
+      fin_cases i <;> simp [hu]
+    rw [map_mul, SpecialLinearGroup.map_mapGL_int, hγ, map_diagGL, hdiag,
+      GeneralLinearGroup.toGL_slFactor_mul_diagGL]
+  · rw [map_mul, det_mapGL, det_diagGL_one_left, one_mul]
 
 end TauCeti

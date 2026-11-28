@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Mathlib.RingTheory.ZMod
 import Mathlib.RingTheory.ZMod.LocalRing
 import Mathlib.SetTheory.Cardinal.NatCard
@@ -60,9 +61,10 @@ A surjective ring homomorphism `f : R →+* S` that reflects units (`IsLocalHom 
 reduction `ℤ/pᵏ → 𝔽_p`, multiplies the order of `GL n` by `|ker f| ^ (n²)`: an `n × n` matrix is
 invertible exactly when its image is, and the entrywise map on matrices is a surjective local
 homomorphism whose kernel is the matrices with entries in `ker f`. Combined with the Chinese
-remainder theorem this yields the factored formula for `Nat.card (GL (Fin 2) (ZMod N))` matching
-LMFDB's `full_torsion_field_degree` for every `N : ℕ` (at `N = 0`, `GL₂(ℤ)` is infinite, so
-`Nat.card` returns `0` by Mathlib's convention for infinite types).
+remainder theorem this yields the factored formula for `Nat.card (GL (Fin 2) (ZMod N))`: for
+`N ≥ 1` it matches the `GL₂(ℤ/Nℤ)` degree formula (LMFDB's `full_torsion_field_degree` when the
+mod-`N` Galois image is all of `GL₂(ℤ/Nℤ)`), with products over `N.primeFactors`; at `N = 0`,
+`GL₂(ℤ)` is infinite, so `Nat.card` returns `0` by Mathlib's convention while `0.primeFactors = ∅`.
 
 ## Main results
 
@@ -75,12 +77,17 @@ LMFDB's `full_torsion_field_degree` for every `N : ℕ` (at `N = 0`, `GL₂(ℤ)
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
 * `TauCeti.natCard_GL_zmod_pow`: `|GL ι (ℤ/p^{k+1})| = (p^k)^{|ι|²} · |GL ι (ℤ/p)|` for `p ≠ 0`.
+* `TauCeti.natCard_GL_zmod_eq_prod_factorization`: prime-factorization formula for
+  `Nat.card (GL ι (ZMod N))` for `N ≠ 0`.
 * `TauCeti.natCard_GL_fin_two_zmod`:
-  `Nat.card (GL (Fin 2) (ZMod N)) = φ(N) · N · (N / ∏_{p∣N} p)² · ∏_{p∣N} (p² - 1)`.
+  `Nat.card (GL (Fin 2) (ZMod N)) =`
+  `φ(N) · N · (N / ∏_{p ∈ N.primeFactors} p)² · ∏_{p ∈ N.primeFactors} (p² - 1)`.
 
 ## References
 
-* LMFDB, `full_torsion_field_degree` (factored degree formula for `GL₂(ℤ/Nℤ)`).
+* LMFDB, `full_torsion_field_degree` (factored degree formula for `GL₂(ℤ/Nℤ)` at positive levels
+  `N ≥ 1`, i.e., `[ℚ(E[N]) : ℚ]` when the mod-`N` image is surjective).
+* F. Diamond and J. Shurman, *A First Course in Modular Forms*, GTM 228, Springer, 2005, §1.2.
 -/
 
 public section
@@ -197,47 +204,54 @@ theorem natCard_GL_zmod_pow {ι : Type*} [Fintype ι] [DecidableEq ι] (p k : �
       (ZMod.castHom_surjective (dvd_pow_self p k.succ_ne_zero)),
     ZMod.natCard_ker_castHom p (by rw [pow_succ]) hp]
 
-private theorem natCard_GL_fin_two_zmod_factor {N p : ℕ} (hpN : p ∈ N.primeFactors) :
-    Nat.card (GL (Fin 2) (ZMod (p ^ N.factorization p))) =
-      Nat.totient (p ^ N.factorization p) * p ^ N.factorization p *
-        (p ^ (N.factorization p - 1)) ^ 2 * (p ^ 2 - 1) := by
-  have hN : N ≠ 0 := by rintro rfl; simp at hpN
-  have hp : p.Prime := Nat.prime_of_mem_primeFactors hpN
-  have : Fact p.Prime := ⟨hp⟩
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have hpos : 0 < N.factorization p :=
-    hp.factorization_pos_of_dvd hN (Nat.dvd_of_mem_primeFactors hpN)
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_one.mpr hpos
-  rw [hk, Nat.add_sub_cancel, natCard_GL_zmod_pow p k, Fintype.card_fin,
-    natCard_GL_fin_two_eq_sq_sub_one_mul (ZMod p), Nat.card_eq_fintype_card, ZMod.card,
-    Nat.totient_prime_pow_succ hp, pow_succ]
-  ring
+/-- **`Nat.card` of `GL ι (ℤ/N)`** as a product over the prime factorization of `N ≠ 0`. -/
+theorem natCard_GL_zmod_eq_prod_factorization {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {N : ℕ} (hN : N ≠ 0) :
+    Nat.card (GL ι (ZMod N)) = N.factorization.prod fun p k ↦
+      (p ^ (k - 1)) ^ (Fintype.card ι * Fintype.card ι) * Nat.card (GL ι (ZMod p)) := by
+  have : NeZero N := ⟨hN⟩
+  let e : GL ι (ZMod N) ≃*
+      ∀ p : N.primeFactors, GL ι (ZMod ((p : ℕ) ^ N.factorization p)) :=
+    (GeneralLinearGroup.mapEquiv ι (ZMod.equivPi N hN)).trans (GeneralLinearGroup.piEquiv _)
+  rw [Nat.card_congr e.toEquiv, Nat.card_pi,
+    Finset.prod_coe_sort N.primeFactors
+      (fun p ↦ Nat.card (GL ι (ZMod (p ^ N.factorization p)))),
+    Finsupp.prod, Nat.support_factorization]
+  refine Finset.prod_congr rfl fun p hp ↦ ?_
+  have hpr : p.Prime := Nat.prime_of_mem_primeFactors hp
+  have : NeZero p := ⟨hpr.ne_zero⟩
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_one.mpr
+    (hpr.factorization_pos_of_dvd hN (Nat.dvd_of_mem_primeFactors hp))
+  rw [hk, Nat.add_sub_cancel, natCard_GL_zmod_pow p k]
 
 /-- **`Nat.card` of `GL₂(ℤ/N)`** in the factored form
-`φ(N) · N · (N / ∏_{p ∣ N} p)² · ∏_{p ∣ N} (p² − 1)` (see the LMFDB `full_torsion_field_degree`
-citation in the module overview). Holds for all `N : ℕ`: at `N = 0`, `GL₂(ℤ)` is infinite, so
-`Nat.card` returns `0` by convention. -/
+`φ(N) · N · (N / ∏_{p ∈ N.primeFactors} p)² · ∏_{p ∈ N.primeFactors} (p² − 1)` (for `N ≥ 1`,
+see the LMFDB `full_torsion_field_degree` citation in the module overview). Holds for all `N : ℕ`:
+at `N = 0`, `GL₂(ℤ)` is infinite, so `Nat.card` returns `0` by convention and `0.primeFactors = ∅`.
+-/
 theorem natCard_GL_fin_two_zmod (N : ℕ) :
     Nat.card (GL (Fin 2) (ZMod N)) =
       Nat.totient N * N * (N / ∏ p ∈ N.primeFactors, p) ^ 2 *
         ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
   rcases eq_or_ne N 0 with rfl | hN
   · have : Infinite (GL (Fin 2) (ZMod 0)) :=
-      Infinite.of_injective
-        (fun n : ZMod 0 ↦ GeneralLinearGroup.mk'' !![(1 : ZMod 0), n; 0, 1]
-          (by simp [Matrix.det_fin_two_of]))
-        fun m n h ↦ by
-          simpa using congrArg
-            (fun x : GL (Fin 2) (ZMod 0) ↦ (x : Matrix (Fin 2) (Fin 2) (ZMod 0)) 0 1) h
+      Infinite.of_injective GeneralLinearGroup.upperRightHom
+        GeneralLinearGroup.injective_upperRightHom
     simp
-  have : NeZero N := ⟨hN⟩
-  let e : GL (Fin 2) (ZMod N) ≃*
-      ∀ p : N.primeFactors, GL (Fin 2) (ZMod ((p : ℕ) ^ N.factorization p)) :=
-    (GeneralLinearGroup.mapEquiv (Fin 2) (ZMod.equivPi N hN)).trans (GeneralLinearGroup.piEquiv _)
-  rw [Nat.card_congr e.toEquiv, Nat.card_pi,
-    Finset.prod_coe_sort N.primeFactors
-      (fun p ↦ Nat.card (GL (Fin 2) (ZMod (p ^ N.factorization p)))),
-    Finset.prod_congr rfl fun p hp ↦ natCard_GL_fin_two_zmod_factor hp]
+  rw [natCard_GL_zmod_eq_prod_factorization hN, Finsupp.prod, Nat.support_factorization]
+  have hfac : ∀ p ∈ N.primeFactors,
+      (p ^ (N.factorization p - 1)) ^ (Fintype.card (Fin 2) * Fintype.card (Fin 2)) *
+          Nat.card (GL (Fin 2) (ZMod p)) =
+        Nat.totient (p ^ N.factorization p) * p ^ N.factorization p *
+          (p ^ (N.factorization p - 1)) ^ 2 * (p ^ 2 - 1) := fun p hp ↦ by
+    have hpr : p.Prime := Nat.prime_of_mem_primeFactors hp
+    have : Fact p.Prime := ⟨hpr⟩
+    obtain ⟨k, hk⟩ := Nat.exists_eq_add_one.mpr
+      (hpr.factorization_pos_of_dvd hN (Nat.dvd_of_mem_primeFactors hp))
+    rw [hk, Nat.add_sub_cancel, Fintype.card_fin, natCard_GL_fin_two_eq_sq_sub_one_mul (ZMod p),
+      Nat.card_eq_fintype_card, ZMod.card, Nat.totient_prime_pow_succ hpr, pow_succ]
+    ring
+  rw [Finset.prod_congr rfl hfac]
   simp only [Finset.prod_mul_distrib]
   have htot : ∏ p ∈ N.primeFactors, Nat.totient (p ^ N.factorization p) = N.totient := by
     rw [Nat.totient_eq_prod_factorization hN]

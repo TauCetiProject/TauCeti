@@ -90,6 +90,8 @@ elements has no proper subgroup of index less than `p`.
   products of representatives for the two successive ranges.
 * `Subgroup.relIndex_withCenter_eq_two`, `Subgroup.index_eq_two_mul_index_withCenter`: the same
   two facts on `Γ.withCenter`, when the centre is `{1, a}` and `a ∉ Γ`.
+* `Subgroup.index_inf_of_mul_eq_univ`: if `(H : Set G) * (K : Set G) = Set.univ`, then
+  `(H ⊓ K).index = H.index * K.index`.
 -/
 
 
@@ -526,6 +528,30 @@ theorem index_eq_two_mul_index_withCenter (ha : a ∈ Subgroup.center G) (haΓ :
     (hcenter : ∀ c ∈ Subgroup.center G, c = 1 ∨ c = a) : Γ.index = 2 * Γ.withCenter.index :=
   Subgroup.withCenter_def Γ ▸
     index_eq_two_mul_index_sup _ Subgroup.le_normalizer_of_normal ha haΓ hcenter
+
+open scoped Pointwise in
+/-- If `(H : Set G) * (K : Set G) = Set.univ`, then `(H ⊓ K).index = H.index * K.index`. -/
+@[to_additive
+/-- If `(H : Set G) + (K : Set G) = Set.univ`, then `(H ⊓ K).index = H.index * K.index`. -/]
+theorem index_inf_of_mul_eq_univ {H K : Subgroup G}
+    (hmul : (H : Set G) * (K : Set G) = Set.univ) :
+    (H ⊓ K).index = H.index * K.index := by
+  rw [Subgroup.index_inf]
+  congr 1
+  rw [← Subgroup.relIndex_top_right]
+  refine Nat.card_congr (Equiv.ofBijective
+    (Subgroup.quotientSubgroupOfEmbeddingOfLE H (le_top : K ≤ ⊤))
+    ⟨(Subgroup.quotientSubgroupOfEmbeddingOfLE H le_top).injective, fun x ↦ ?_⟩)
+  refine Quotient.inductionOn' x fun ⟨g, _⟩ ↦ ?_
+  have hg : g⁻¹ ∈ (H : Set G) * (K : Set G) := by
+    rw [hmul]
+    trivial
+  obtain ⟨h, hh, k, hk, hhk⟩ := Set.mem_mul.mp hg
+  refine ⟨QuotientGroup.mk ⟨k⁻¹, K.inv_mem hk⟩, ?_⟩
+  rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, Subgroup.mem_subgroupOf,
+    Subgroup.coe_mul, InvMemClass.coe_inv, Subgroup.coe_inclusion, inv_inv]
+  have hkg : k * g = h⁻¹ := by rw [← inv_inv g, ← hhk, _root_.mul_inv_rev, mul_inv_cancel_left]
+  exact hkg ▸ H.inv_mem hh
 
 end Subgroup
 

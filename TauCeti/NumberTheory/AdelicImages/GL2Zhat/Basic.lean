@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.PNat.Prime
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Topology.Algebra.OpenSubgroup
@@ -13,6 +14,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Units
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -29,14 +31,14 @@ compact, totally disconnected, Hausdorff topological group.
 Entrywise reduction modulo `n : ℕ+` gives continuous surjective group homomorphisms
 `GL2Zhat.red n : GL2Zhat →* GL (Fin 2) (ZMod n)`, whose kernels are the open normal principal
 congruence subgroups `GL2Zhat.Gamma n`. These reductions separate points and identify `GL₂(ℤ̂)` as
-the inverse limit of the finite groups `GL₂(ℤ / n)`. Every open subgroup of `GL₂(ℤ̂)` contains some
-`Gamma n`.
+the inverse limit of the finite groups `GL₂(ℤ / n)`. The subgroups `Gamma n` form a neighborhood
+basis of `1`, so every open subgroup of `GL₂(ℤ̂)` contains some `Gamma n`.
 
 The Chinese remainder decomposition `Additive zHat ≃+* ∀ ℓ : Nat.Primes, ℤ_[ℓ]` induces a
 topological group isomorphism
 `GL2Zhat.piPadicEquiv : GL2Zhat ≃ₜ* ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ]`, yielding continuous open
 surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
-`Gamma m ⊔ Gamma n = Gamma (gcd m n)`.
+`Gamma (PNat.gcd m n) = Gamma m ⊔ Gamma n`.
 
 ## Main definitions
 
@@ -55,7 +57,8 @@ surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
   `TauCeti.GL2Zhat.existsUnique_forall_red_eq`: inverse-limit properties of `GL₂(ℤ̂)`.
 * `TauCeti.GL2Zhat.Gamma_le_Gamma_iff`, `TauCeti.GL2Zhat.Gamma_lcm_eq_inf`,
   `TauCeti.GL2Zhat.Gamma_gcd_eq_sup`: lattice and divisibility laws for `Gamma`.
-* `OpenSubgroup.exists_Gamma_le`: every open subgroup of `GL₂(ℤ̂)` contains some `Gamma n`.
+* `TauCeti.GL2Zhat.nhds_one_hasBasis_Gamma`, `OpenSubgroup.exists_Gamma_le`: `Gamma n` forms a
+  neighborhood basis of `1` and every open subgroup of `GL₂(ℤ̂)` contains some `Gamma n`.
 * `TauCeti.GL2Zhat.isOpenMap_proj`, `TauCeti.GL2Zhat.proj_surjective`,
   `TauCeti.GL2Zhat.redPadicPow_proj`: properties of the `ℓ`-adic projections and their compatibility
   with reduction modulo `ℓ ^ k`.
@@ -71,7 +74,7 @@ public section
 
 namespace TauCeti
 
-open Matrix
+open Matrix Filter Topology
 
 /-- The profinite group `GL₂(ℤ̂) = GL (Fin 2) (Additive zHat.{0})`. -/
 abbrev GL2Zhat : Type := GL (Fin 2) (Additive zHat.{0})
@@ -83,6 +86,10 @@ section Reduction
 /-- Reduction modulo `n : ℕ+`, given by entrywise reduction `zHat.toZMod n`. -/
 noncomputable def red (n : ℕ+) : GL2Zhat →* GL (Fin 2) (ZMod n) :=
   GeneralLinearGroup.map (zHat.toZMod n)
+
+/-- `red n` is the entrywise map induced by `zHat.toZMod n`. -/
+theorem red_eq_map (n : ℕ+) : red n = GeneralLinearGroup.map (zHat.toZMod n) :=
+  (rfl)
 
 @[simp]
 theorem red_apply (n : ℕ+) (g : GL2Zhat) (i j : Fin 2) :
@@ -103,31 +110,8 @@ theorem continuous_red (n : ℕ+) : Continuous (red n) :=
 /-- Reduction modulo `n : ℕ+` is surjective onto `GL₂(ℤ / n)`. -/
 theorem red_surjective (n : ℕ+) : Function.Surjective (red n) := fun g ↦ by
   obtain ⟨u, hu⟩ := zHat.unitsMap_toZMod_surjective.{0} n g.det
-  let dg : GL (Fin 2) (ZMod n) :=
-    GeneralLinearGroup.mk'' !![(g.det : ZMod n), 0; 0, 1] (by simp [Matrix.det_fin_two_of])
-  let du : GL2Zhat :=
-    GeneralLinearGroup.mk'' !![(u : Additive zHat.{0}), 0; 0, 1] (by simp [Matrix.det_fin_two_of])
-  let s := g * dg⁻¹
-  have hs : s ∈ (GeneralLinearGroup.det : GL (Fin 2) (ZMod n) →* _).ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv]
-    have hdet : GeneralLinearGroup.det dg = g.det := by
-      apply Units.ext
-      simp [dg, Matrix.det_fin_two_of]
-    rw [hdet, mul_inv_cancel]
-  obtain ⟨γ, hγ⟩ := (TauCeti.range_mapGL_zmod n).ge hs
-  have hγ_red : red n (SpecialLinearGroup.mapGL (Additive zHat.{0}) γ) = s := by
-    rw [← hγ]
-    ext i j
-    simp [SpecialLinearGroup.mapGL_coe_matrix, map_intCast]
-  have hu_red : red n du = dg := by
-    have hu' : zHat.toZMod n (u : Additive zHat.{0}) =
-        (g : Matrix (Fin 2) (Fin 2) (ZMod n)).det := by
-      have hval := congrArg Units.val hu
-      simpa [Units.coe_map] using hval
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [du, dg, hu']
-  refine ⟨SpecialLinearGroup.mapGL (Additive zHat.{0}) γ * du, ?_⟩
-  rw [map_mul, hγ_red, hu_red, inv_mul_cancel_right]
+  obtain ⟨g', hg', _⟩ := TauCeti.exists_map_eq_and_det_eq n (zHat.toZMod n) g hu
+  exact ⟨g', hg'⟩
 
 /-- Compatibility of reductions along divisibility. -/
 @[simp]
@@ -142,7 +126,6 @@ theorem map_castHom_comp_red {m n : ℕ+} (h : (m : ℕ) ∣ n) :
   MonoidHom.ext (map_castHom_red h)
 
 /-- An element of `GL₂(ℤ̂)` is determined by its reductions modulo every `n : ℕ+`. -/
-@[ext (iff := false)]
 theorem red_ext {g₁ g₂ : GL2Zhat} (h : ∀ n : ℕ+, red n g₁ = red n g₂) : g₁ = g₂ := by
   apply Units.ext
   apply Matrix.ext
@@ -209,6 +192,10 @@ noncomputable def Gamma (n : ℕ+) : OpenSubgroup GL2Zhat where
   toSubgroup := (red n).ker
   isOpen' := (isOpen_discrete {1}).preimage (continuous_red n)
 
+/-- The underlying subgroup of `Gamma n` is the kernel of `red n`. -/
+theorem toSubgroup_Gamma (n : ℕ+) : (Gamma n).toSubgroup = (red n).ker :=
+  (rfl)
+
 @[simp]
 theorem mem_Gamma_iff (n : ℕ+) (g : GL2Zhat) : g ∈ Gamma n ↔ red n g = 1 :=
   Iff.rfl
@@ -234,16 +221,22 @@ theorem Gamma_le_Gamma_of_dvd {m n : ℕ+} (h : (m : ℕ) ∣ n) : Gamma n ≤ G
 `Gamma n ≤ Gamma m ↔ m ∣ n`. -/
 theorem Gamma_le_Gamma_iff {m n : ℕ+} : Gamma n ≤ Gamma m ↔ (m : ℕ) ∣ n := by
   refine ⟨fun h ↦ ?_, Gamma_le_Gamma_of_dvd⟩
-  let g : GL2Zhat := GeneralLinearGroup.mk'' !![1, (n : Additive zHat.{0}); 0, 1]
-    (by simp [Matrix.det_fin_two_of])
+  let g : GL2Zhat := GeneralLinearGroup.upperRightHom (n : Additive zHat.{0})
   have hgn : g ∈ Gamma n := by
-    rw [mem_Gamma_iff]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [g]
-  have hgm := congrArg
-    (fun x : GL (Fin 2) (ZMod m) ↦ (x : Matrix (Fin 2) (Fin 2) (ZMod m)) 0 1)
-    ((mem_Gamma_iff m g).mp (h hgn))
-  simpa [g, ZMod.natCast_eq_zero_iff] using hgm
+    rw [mem_Gamma_iff, red, GeneralLinearGroup.map_upperRightHom, map_natCast,
+      ZMod.natCast_self, AddChar.map_zero_eq_one]
+  have hgm : GeneralLinearGroup.upperRightHom (n : ZMod m) =
+      GeneralLinearGroup.upperRightHom (0 : ZMod m) := by
+    calc GeneralLinearGroup.upperRightHom (n : ZMod m)
+        = GeneralLinearGroup.upperRightHom (zHat.toZMod m (n : Additive zHat.{0})) :=
+            congrArg GeneralLinearGroup.upperRightHom
+              (map_natCast (zHat.toZMod m) (n : ℕ)).symm
+      _ = red m g :=
+            (GeneralLinearGroup.map_upperRightHom (zHat.toZMod m) (n : Additive zHat.{0})).symm
+      _ = 1 := (mem_Gamma_iff m g).mp (h hgn)
+      _ = GeneralLinearGroup.upperRightHom (0 : ZMod m) :=
+            (AddChar.map_zero_eq_one _).symm
+  exact (ZMod.natCast_eq_zero_iff n m).mp (GeneralLinearGroup.injective_upperRightHom hgm)
 
 private theorem mem_Gamma_of_forall_prime_pow {n : ℕ+} {g : GL2Zhat}
     (h : ∀ (p k : ℕ) (hp : p.Prime), p ^ k ∣ n →
@@ -269,16 +262,17 @@ private theorem mem_Gamma_of_forall_prime_pow {n : ℕ+} {g : GL2Zhat}
     · exact ZMod.cast_zero
   exact hcast_lhs.trans (hq_ij.trans hcast_rhs.symm)
 
-/-- The intersection of `Gamma m` and `Gamma n` is `Gamma (lcm m n)`. -/
+/-- The intersection of `Gamma m` and `Gamma n` is `Gamma (PNat.lcm m n)`. -/
 theorem Gamma_lcm_eq_inf (m n : ℕ+) :
-    Gamma ⟨Nat.lcm m n, Nat.lcm_pos m.pos n.pos⟩ = Gamma m ⊓ Gamma n := by
+    Gamma (PNat.lcm m n) = Gamma m ⊓ Gamma n := by
   apply le_antisymm
-  · exact le_inf (Gamma_le_Gamma_of_dvd (Nat.dvd_lcm_left _ _))
-      (Gamma_le_Gamma_of_dvd (Nat.dvd_lcm_right _ _))
+  · exact le_inf (Gamma_le_Gamma_of_dvd (PNat.lcm_coe m n ▸ Nat.dvd_lcm_left _ _))
+      (Gamma_le_Gamma_of_dvd (PNat.lcm_coe m n ▸ Nat.dvd_lcm_right _ _))
   · intro g hg
     refine mem_Gamma_of_forall_prime_pow fun p k hp hpk ↦ ?_
-    have hle : k ≤ (Nat.lcm m n).factorization p :=
-      (hp.pow_dvd_iff_le_factorization (Nat.lcm_ne_zero m.ne_zero n.ne_zero)).mp hpk
+    have hle : k ≤ (Nat.lcm m n).factorization p := by
+      rw [← PNat.lcm_coe m n]
+      exact (hp.pow_dvd_iff_le_factorization (PNat.lcm m n).ne_zero).mp hpk
     rw [Nat.factorization_lcm m.ne_zero n.ne_zero, Finsupp.sup_apply, le_max_iff] at hle
     rcases hle with hm | hn
     · exact Gamma_le_Gamma_of_dvd ((hp.pow_dvd_iff_le_factorization m.ne_zero).mpr hm) hg.1
@@ -289,45 +283,37 @@ theorem iInf_Gamma_eq_bot : (⨅ n : ℕ+, (Gamma n).toSubgroup) = ⊥ := by
   ext g
   simp [Subgroup.mem_iInf, red_ext_iff]
 
+/-- The principal congruence subgroups `Gamma n` form a neighborhood basis of `1` in
+`GL₂(ℤ̂)`. -/
+theorem nhds_one_hasBasis_Gamma :
+    (𝓝 (1 : GL2Zhat)).HasBasis (fun _ : ℕ+ ↦ True) fun n ↦ (Gamma n : Set GL2Zhat) := by
+  refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨n, _, hn⟩ ↦ ?_⟩⟩
+  · obtain ⟨U, hUs, hUopen, h1U⟩ := mem_nhds_iff.mp hs
+    obtain ⟨H, hHU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hUopen h1U
+    have hdir : Directed (· ≥ ·) fun n : ℕ+ ↦ (Gamma n).toSubgroup := fun m n ↦
+      ⟨m * n,
+        Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_right (m : ℕ) n),
+        Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_left (n : ℕ) m)⟩
+    obtain ⟨n, hn⟩ := Subgroup.exists_le_of_iInf_le_of_directed (fun n ↦ (Gamma n).isClosed)
+      hdir H.isOpen (iInf_Gamma_eq_bot ▸ bot_le)
+    exact ⟨n, trivial, (SetLike.coe_subset_coe.mpr hn).trans (hHU.trans hUs)⟩
+  · exact Filter.mem_of_superset (Gamma n).mem_nhds_one hn
+
 /-- **Every open subgroup of `GL₂(ℤ̂)` contains a principal congruence subgroup `Gamma n`.** -/
 theorem _root_.OpenSubgroup.exists_Gamma_le (H : OpenSubgroup GL2Zhat) : ∃ n : ℕ+, Gamma n ≤ H := by
-  have hclosed : ∀ n : ℕ+, IsClosed ((Gamma n).toSubgroup : Set GL2Zhat) :=
-    fun n ↦ (Gamma n).isClosed
-  have hdir : Directed (· ≥ ·) fun n : ℕ+ ↦ (Gamma n).toSubgroup := fun m n ↦
-    ⟨m * n,
-      Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_right (m : ℕ) n),
-      Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_left (n : ℕ) m)⟩
-  have hinf : (⨅ n : ℕ+, (Gamma n).toSubgroup) ≤ H.toSubgroup := by
-    rw [iInf_Gamma_eq_bot]
-    exact bot_le
-  exact Subgroup.exists_le_of_iInf_le_of_directed hclosed hdir H.isOpen hinf
-
-/-- The quotient `GL₂(ℤ̂) ⧸ Gamma n` is canonically isomorphic to `GL₂(ℤ / n)`. -/
-noncomputable def quotientGammaEquiv (n : ℕ+) :
-    GL2Zhat ⧸ (Gamma n).toSubgroup ≃* GL (Fin 2) (ZMod n) :=
-  QuotientGroup.quotientKerEquivOfSurjective (red n) (red_surjective n)
-
-@[simp]
-theorem quotientGammaEquiv_mk (n : ℕ+) (g : GL2Zhat) :
-    quotientGammaEquiv n (g : GL2Zhat ⧸ (Gamma n).toSubgroup) = red n g := by
-  rw [quotientGammaEquiv, QuotientGroup.quotientKerEquivOfSurjective]
-  rfl
+  obtain ⟨n, -, hn⟩ := nhds_one_hasBasis_Gamma.mem_iff.mp H.mem_nhds_one
+  exact ⟨n, hn⟩
 
 /-- The index of `Gamma n` in `GL₂(ℤ̂)` is `|GL₂(ℤ / n)|`. -/
 theorem index_Gamma (n : ℕ+) :
     (Gamma n).toSubgroup.index = Nat.card (GL (Fin 2) (ZMod n)) := by
-  rw [Subgroup.index_eq_card, Nat.card_congr (quotientGammaEquiv n).toEquiv]
+  dsimp only [Gamma]
+  rw [Subgroup.index_ker, MonoidHom.range_eq_top_of_surjective _ (red_surjective n),
+    Subgroup.card_top]
 
 end CongruenceSubgroups
 
 section DeterminantAndSL2
-
-/-- Reduction modulo `n` intertwines determinants. -/
-@[simp]
-theorem map_toZMod_det (n : ℕ+) (g : GL2Zhat) :
-    Units.map (zHat.toZMod n : Additive zHat.{0} →* ZMod n) (GeneralLinearGroup.det g) =
-      GeneralLinearGroup.det (red n g) :=
-  (GeneralLinearGroup.map_det (zHat.toZMod n) g).symm
 
 /-- `SL₂(ℤ̂)`, the kernel of the determinant homomorphism on `GL₂(ℤ̂)`. -/
 noncomputable def SL2Zhat : Subgroup GL2Zhat :=
@@ -432,57 +418,41 @@ theorem mem_Gamma_iff_forall_proj {n : ℕ+} {g : GL2Zhat} :
     have hqm : (q : ℕ) ∣ m := pow_dvd_pow p hle
     rw [← map_castHom_red hqm g, hm1, map_one]
 
-/-- **Join law for principal congruence subgroups:** `Gamma m ⊔ Gamma n = Gamma (gcd m n)`. -/
+/-- **Join law for principal congruence subgroups:**
+`Gamma (PNat.gcd m n) = Gamma m ⊔ Gamma n`. -/
 theorem Gamma_gcd_eq_sup (m n : ℕ+) :
-    Gamma m ⊔ Gamma n = Gamma ⟨Nat.gcd m n, Nat.gcd_pos_of_pos_left n m.pos⟩ := by
-  classical
-  let d : ℕ+ := ⟨Nat.gcd m n, Nat.gcd_pos_of_pos_left n m.pos⟩
-  have hd : (d : ℕ) = Nat.gcd m n := rfl
-  refine le_antisymm
-    (sup_le (Gamma_le_Gamma_of_dvd (Nat.gcd_dvd_left _ _))
-      (Gamma_le_Gamma_of_dvd (Nat.gcd_dvd_right _ _)))
-    fun g hg ↦ ?_
-  let a : ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ] := fun ℓ ↦
-    if (m : ℕ).factorization ℓ ≤ (n : ℕ).factorization ℓ then proj ℓ g else 1
-  let b : ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ] := fun ℓ ↦
-    if (m : ℕ).factorization ℓ ≤ (n : ℕ).factorization ℓ then 1 else proj ℓ g
-  have hmul : piPadicEquiv.symm a * piPadicEquiv.symm b = g := by
-    apply piPadicEquiv.injective
-    ext ℓ i j
-    simp only [map_mul, piPadicEquiv_apply, proj_piPadicEquiv_symm, a, b]
-    split_ifs <;> simp
-  have ha : piPadicEquiv.symm a ∈ Gamma m := by
-    rw [mem_Gamma_iff_forall_proj]
-    intro ℓ
-    rw [proj_piPadicEquiv_symm]
-    dsimp only [a]
-    split_ifs with hle
-    · have hfac : (d : ℕ).factorization ℓ = (m : ℕ).factorization ℓ := by
-        rw [hd, Nat.factorization_gcd m.ne_zero n.ne_zero]
-        exact min_eq_left hle
-      have hgℓ := mem_Gamma_iff_forall_proj.mp (hg : g ∈ Gamma d) ℓ
-      rwa [hfac] at hgℓ
-    · simp
-  have hb : piPadicEquiv.symm b ∈ Gamma n := by
-    rw [mem_Gamma_iff_forall_proj]
-    intro ℓ
-    rw [proj_piPadicEquiv_symm]
-    dsimp only [b]
-    split_ifs with hle
-    · simp
-    · have hfac : (d : ℕ).factorization ℓ = (n : ℕ).factorization ℓ := by
-        rw [hd, Nat.factorization_gcd m.ne_zero n.ne_zero]
-        exact min_eq_right (le_of_not_ge hle)
-      have hgℓ := mem_Gamma_iff_forall_proj.mp (hg : g ∈ Gamma d) ℓ
-      rwa [hfac] at hgℓ
-  rw [← hmul]
-  exact Subgroup.mul_mem_sup ha hb
+    Gamma (PNat.gcd m n) = Gamma m ⊔ Gamma n := by
+  let K (k : ℕ+) (ℓ : Nat.Primes) : Subgroup (GL (Fin 2) ℤ_[ℓ]) :=
+    (redPadicPow (ℓ : ℕ) ((k : ℕ).factorization ℓ)).ker
+  have hmap (k : ℕ+) : (Gamma k).toSubgroup =
+      (Subgroup.pi Set.univ (K k)).map piPadicEquiv.toMulEquiv.symm.toMonoidHom := by
+    refine Eq.trans ?_
+      (Subgroup.comap_equiv_eq_map_symm piPadicEquiv.toMulEquiv (Subgroup.pi Set.univ (K k)))
+    ext g
+    simpa [K, Subgroup.mem_pi] using mem_Gamma_iff_forall_proj (n := k) (g := g)
+  have hcomp (ℓ : Nat.Primes) : K m ℓ ≤ K n ℓ ∨ K n ℓ ≤ K m ℓ := by
+    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
+    · exact Or.inr (ker_redPadicPow_le_of_le hle)
+    · exact Or.inl (ker_redPadicPow_le_of_le hle)
+  have hpi_gcd : (fun ℓ ↦ K m ℓ ⊔ K n ℓ) = K (PNat.gcd m n) := by
+    funext ℓ
+    have hgcd : (PNat.gcd m n : ℕ).factorization ℓ =
+        min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
+      rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
+      rfl
+    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
+    · rw [sup_of_le_left (ker_redPadicPow_le_of_le hle)]
+      exact congrArg (fun e ↦ (redPadicPow (ℓ : ℕ) e).ker) (hgcd.trans (min_eq_left hle)).symm
+    · rw [sup_of_le_right (ker_redPadicPow_le_of_le hle)]
+      exact congrArg (fun e ↦ (redPadicPow (ℓ : ℕ) e).ker) (hgcd.trans (min_eq_right hle)).symm
+  apply OpenSubgroup.toSubgroup_injective
+  rw [OpenSubgroup.toSubgroup_sup, hmap, hmap, hmap, ← Subgroup.map_sup,
+    Subgroup.sup_pi_eq_pi _ _ hcomp, hpi_gcd]
 
 /-- Two principal congruence subgroups of coprime moduli generate `GL₂(ℤ̂)`. -/
 theorem Gamma_sup_Gamma_eq_top_of_coprime {m n : ℕ+} (h : Nat.Coprime m n) :
-    Gamma m ⊔ Gamma n = ⊤ := by
-  have hd : (⟨Nat.gcd m n, Nat.gcd_pos_of_pos_left n m.pos⟩ : ℕ+) = 1 := Subtype.ext h
-  exact (Gamma_gcd_eq_sup m n).trans ((congrArg Gamma hd).trans Gamma_one)
+    Gamma m ⊔ Gamma n = ⊤ :=
+  (Gamma_gcd_eq_sup m n).symm.trans ((congrArg Gamma (Subtype.ext h)).trans Gamma_one)
 
 end ProductDecomposition
 
