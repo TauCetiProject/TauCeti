@@ -72,30 +72,31 @@ theorem detChar_apply (χ : MulChar k ℂ) (c : SimilarityClass k) :
 theorem detChar_ofEnd (χ : MulChar k ℂ) {V : Type*} [AddCommGroup V] [Module k V]
     [Module.Finite k V] (g : Module.End k V) :
     χ.detChar (ofEnd g) = χ (LinearMap.det g) := by
-  rw [detChar, dim_ofEnd, charpoly_ofEnd, LinearMap.det_eq_sign_charpoly_coeff]
+  simp only [detChar_apply, dim_ofEnd, charpoly_ofEnd]
+  rw [LinearMap.det_eq_sign_charpoly_coeff]
 
 /-- On a dimension-zero similarity class, `χ.detChar` takes the value `1`. -/
 @[simp]
 theorem detChar_eq_one_of_dim_eq_zero (χ : MulChar k ℂ) {o : SimilarityClass k} (h : o.dim = 0) :
     χ.detChar o = 1 := by
   have : Subsingleton (Fin o.dim → k) := by rw [h]; infer_instance
-  rw [← ofEnd_rep o, detChar_ofEnd, LinearMap.det_eq_one_of_subsingleton, map_one]
+  rw [← ofEnd_rep o]
+  simp [-ofEnd_rep, LinearMap.det_eq_one_of_subsingleton]
 
 /-- The determinant character is multiplicative along an invariant subspace and its quotient. -/
 theorem detChar_ofEnd_eq_mul (χ : MulChar k ℂ) {V : Type*} [AddCommGroup V] [Module k V]
     [Module.Finite k V] {g : Module.End k V} {U : Submodule k V} (hU : U ∈ g.invtSubmodule) :
     χ.detChar (ofEnd g) =
       χ.detChar (ofEnd (g.invtRestrict hU)) * χ.detChar (ofEnd (g.invtQuot hU)) := by
-  rw [detChar_ofEnd, detChar_ofEnd, detChar_ofEnd, Module.End.invtRestrict_def,
-    Module.End.invtQuot_def, ← map_mul,
-    LinearMap.det_eq_det_mul_det U g ((Module.End.mem_invtSubmodule g).1 hU)]
+  simp only [detChar_ofEnd, Module.End.invtRestrict_def, Module.End.invtQuot_def, ← map_mul]
+  rw [LinearMap.det_eq_det_mul_det U g ((Module.End.mem_invtSubmodule g).1 hU)]
 
 /-- Restricting `χ.detChar` to `GL_n(k)` via `toClassFunction` gives `χ ∘ det`. -/
 @[simp]
 theorem toClassFunction_detChar (χ : MulChar k ℂ) {n : Type*} [Fintype n] [DecidableEq n]
     (g : Matrix.GeneralLinearGroup n k) :
     (χ.detChar.toClassFunction n).val g = χ (g : Matrix n n k).det := by
-  rw [toClassFunction_apply, detChar_ofEnd, LinearMap.det_toLin']
+  simp only [toClassFunction_apply, detChar_ofEnd, LinearMap.det_toLin']
 
 end Field
 
@@ -110,16 +111,17 @@ noncomputable def detTwist (χ : MulChar k ℂ) : HallAlgebra k →ₐ[ℂ] Hall
     { toFun F c := χ.detChar c * F c
       map_add' F H := by ext c; simp [mul_add]
       map_smul' a F := by ext c; simp [mul_left_comm] }
+  have hf (F : HallAlgebra k) (c : SimilarityClass k) : f F c = χ.detChar c * F c := rfl
   AlgHom.ofLinearMap f
     (by
       ext c
       by_cases h : c.dim = 0
-      · simp [f, h, detChar_eq_one_of_dim_eq_zero]
-      · simp [f, h])
+      · simp [hf, h, detChar_eq_one_of_dim_eq_zero]
+      · simp [hf, h])
     (by
       intro F H
       refine ext_ofEnd fun n g ↦ ?_
-      simp only [f, LinearMap.coe_mk, AddHom.coe_mk, HallAlgebra.mul_ofEnd, mul_finsum]
+      simp only [hf, HallAlgebra.mul_ofEnd, mul_finsum]
       refine finsum_congr fun U ↦ ?_
       rw [detChar_ofEnd_eq_mul χ U.property]
       ring)
@@ -128,7 +130,7 @@ noncomputable def detTwist (χ : MulChar k ℂ) : HallAlgebra k →ₐ[ℂ] Hall
 @[simp]
 theorem detTwist_apply (χ : MulChar k ℂ) (F : HallAlgebra k) (c : SimilarityClass k) :
     χ.detTwist F c = χ.detChar c * F c := by
-  rfl
+  simp only [detTwist, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- Twisting by `χ.detChar` commutes with restriction to similarity classes of a given rank. -/
 @[simp]
@@ -144,8 +146,8 @@ theorem toClassFunction_detTwist (χ : MulChar k ℂ) (F : HallAlgebra k) {n : T
     [DecidableEq n] (g : Matrix.GeneralLinearGroup n k) :
     ((χ.detTwist F).toClassFunction n).val g =
       χ (g : Matrix n n k).det * (F.toClassFunction n).val g := by
-  rw [toClassFunction_apply, detTwist_apply, detChar_ofEnd, LinearMap.det_toLin',
-    toClassFunction_apply]
+  simp only [toClassFunction_apply, detTwist_apply]
+  rw [← toClassFunction_apply χ.detChar, toClassFunction_detChar]
 
 end Finite
 
