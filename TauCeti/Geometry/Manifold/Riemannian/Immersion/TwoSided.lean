@@ -461,7 +461,7 @@ def normalSectionsOddSphereFunctionsLinearEquiv {f : K}
     (hm : m + 1 ≤ n) (hr : finrank ℝ V = finrank ℝ E + 1) :
     letI := orthogonalNormalFiberBundle hf hinj hm hr
     letI := orthogonalNormalVectorBundle hf hinj hm hr
-    VectorBundle.continuousSectionsSubmodule (Fin 1 → ℝ)
+    VectorBundle.continuousSectionsSubmodule ℝ (Fin 1 → ℝ)
       (fun x ↦ orthogonalNormalSpace I J f x) ≃ₗ[ℝ]
       VectorBundle.oddSphereFunctions (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) := by
   let := orthogonalNormalFiberBundle hf hinj hm hr
@@ -470,6 +470,45 @@ def normalSectionsOddSphereFunctionsLinearEquiv {f : K}
     ⟨continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f⟩
   exact VectorBundle.continuousSectionsOddSphereFunctionsLinearEquiv _ _
     (Module.finrank_fin_fun ℝ)
+
+/-- The odd function corresponding to a normal field is its coefficient in the unit normal. -/
+@[simp]
+theorem normalSectionsOddSphereFunctionsLinearEquiv_apply {f : K}
+    (hf : ContMDiff I J n f) (hinj : ∀ x, Function.Injective (mfderiv I J f x))
+    (hm : m + 1 ≤ n) (hr : finrank ℝ V = finrank ℝ E + 1) :
+    letI := orthogonalNormalFiberBundle hf hinj hm hr
+    letI := orthogonalNormalVectorBundle hf hinj hm hr
+    ∀ (s : VectorBundle.continuousSectionsSubmodule ℝ (Fin 1 → ℝ)
+          (fun x ↦ orthogonalNormalSpace I J f x))
+        (v : sphereBundle (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x)),
+      ((normalSectionsOddSphereFunctionsLinearEquiv hf hinj hm hr) s).val v =
+        inner ℝ (s.val v.val.proj) v.val.snd := by
+  let := orthogonalNormalFiberBundle hf hinj hm hr
+  let := orthogonalNormalVectorBundle hf hinj hm hr
+  have : ContinuousFiberNorm (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) :=
+    ⟨continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f⟩
+  intro s v
+  exact VectorBundle.continuousSectionsOddSphereFunctionsLinearEquiv_apply _ _
+    (Module.finrank_fin_fun ℝ) s v
+
+/-- The normal field corresponding to an odd function is its value times the unit normal. -/
+@[simp]
+theorem normalSectionsOddSphereFunctionsLinearEquiv_symm_apply {f : K}
+    (hf : ContMDiff I J n f) (hinj : ∀ x, Function.Injective (mfderiv I J f x))
+    (hm : m + 1 ≤ n) (hr : finrank ℝ V = finrank ℝ E + 1) :
+    letI := orthogonalNormalFiberBundle hf hinj hm hr
+    letI := orthogonalNormalVectorBundle hf hinj hm hr
+    ∀ (g : VectorBundle.oddSphereFunctions (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x))
+        (v : sphereBundle (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x)),
+      ((normalSectionsOddSphereFunctionsLinearEquiv hf hinj hm hr).symm g).val v.val.proj =
+        g.val v • v.val.snd := by
+  let := orthogonalNormalFiberBundle hf hinj hm hr
+  let := orthogonalNormalVectorBundle hf hinj hm hr
+  have : ContinuousFiberNorm (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) :=
+    ⟨continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f⟩
+  intro g v
+  exact VectorBundle.continuousSectionsOddSphereFunctionsLinearEquiv_symm_apply _ _
+    (Module.finrank_fin_fun ℝ) g v
 
 end SphereBundle
 

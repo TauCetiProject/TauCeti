@@ -35,21 +35,6 @@ variable {B : Type u} [TopologicalSpace B]
   (E : B → Type u) [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
 
-/-- The submodule of sections whose maps into the total space are continuous. -/
-def continuousSectionsSubmodule : Submodule ℝ (∀ b, E b) where
-  carrier := {s | Continuous fun b ↦ TotalSpace.mk' F b (s b)}
-  zero_mem' := Bundle.Trivialization.continuous_zeroSection ℝ
-  add_mem' hs ht := Continuous.add_section ℝ hs ht
-  smul_mem' c {_} hs :=
-    (continuous_smul ℝ F E).comp ((continuous_const (y := c)).prodMk hs)
-
-/-- Membership in the submodule means continuity of the section as a map into the total space. -/
-@[simp]
-theorem mem_continuousSectionsSubmodule (s : ∀ b, E b) :
-    s ∈ continuousSectionsSubmodule F E ↔
-      Continuous fun b ↦ TotalSpace.mk' F b (s b) := by
-  rfl
-
 /-- Continuous real-valued functions on the unit sphere bundle that are odd under fibre negation. -/
 def oddSphereFunctions : Submodule ℝ C(sphereBundle F E, ℝ) where
   carrier := {g | ∀ v, g (sphereBundleNeg F E v) = -g v}
@@ -69,13 +54,14 @@ variable [ContinuousFiberNorm F E]
 
 /-- Take the inner product of a continuous section with the unit vector at each point
 of the sphere bundle. -/
-def sectionToOddSphereFunction (s : continuousSectionsSubmodule F E) :
+def sectionToOddSphereFunction (s : continuousSectionsSubmodule ℝ F E) :
     oddSphereFunctions F E :=
   ⟨⟨fun v ↦ inner ℝ (s.val v.val.proj) v.val.snd,
     Continuous.inner_bundle_of_continuousFiberNorm (𝕜 := ℝ)
       (b := fun v : sphereBundle F E ↦ v.val.proj)
       (v := fun v ↦ s.val v.val.proj) (w := fun v ↦ v.val.snd)
-      (s.property.comp ((FiberBundle.continuous_proj F E).comp continuous_subtypeVal))
+      (((mem_continuousSectionsSubmodule ℝ F E s.val).1 s.property).comp
+        ((FiberBundle.continuous_proj F E).comp continuous_subtypeVal))
       continuous_subtypeVal⟩,
     fun v ↦ by
       have h := congrArg (fun p : TotalSpace F E ↦ inner ℝ (s.val p.proj) p.snd)
@@ -84,7 +70,7 @@ def sectionToOddSphereFunction (s : continuousSectionsSubmodule F E) :
 
 /-- The odd function associated to a continuous section is its coefficient in the unit vector. -/
 @[simp]
-theorem sectionToOddSphereFunction_apply (s : continuousSectionsSubmodule F E)
+theorem sectionToOddSphereFunction_apply (s : continuousSectionsSubmodule ℝ F E)
     (v : sphereBundle F E) :
     (sectionToOddSphereFunction F E s).val v = inner ℝ (s.val v.val.proj) v.val.snd := by
   rfl
@@ -136,13 +122,15 @@ private theorem descendedSection_proj (hF : finrank ℝ F = 1)
 
 /-- Descend the continuous vector `g(v) • v` to a section of the real line bundle. -/
 def oddSphereFunctionToSection (hF : finrank ℝ F = 1) (g : oddSphereFunctions F E) :
-    continuousSectionsSubmodule F E :=
+    continuousSectionsSubmodule ℝ F E :=
   ⟨fun b ↦ cast (congrArg E (descendedSection_proj F E hF g b))
       (descendedSection F E hF g b).snd,
-    (descendedSection F E hF g).continuous.congr fun b ↦
-      (TotalSpace.mk_cast (descendedSection_proj F E hF g b) _).symm⟩
+    (mem_continuousSectionsSubmodule ℝ F E _).2 <|
+      (descendedSection F E hF g).continuous.congr fun b ↦
+        (TotalSpace.mk_cast (descendedSection_proj F E hF g b) _).symm⟩
 
 /-- Over a unit vector `v`, the section reconstructed from `g` has value `g(v) • v`. -/
+@[simp]
 theorem oddSphereFunctionToSection_apply_proj (hF : finrank ℝ F = 1)
     (g : oddSphereFunctions F E) (v : sphereBundle F E) :
     (oddSphereFunctionToSection F E hF g).val v.val.proj = g.val v • v.val.snd := by
@@ -152,9 +140,8 @@ theorem oddSphereFunctionToSection_apply_proj (hF : finrank ℝ F = 1)
 
 /-- Continuous sections of a real line bundle correspond linearly to odd continuous functions
 on its unit sphere double cover. -/
-@[expose]
 def continuousSectionsOddSphereFunctionsLinearEquiv (hF : finrank ℝ F = 1) :
-    continuousSectionsSubmodule F E ≃ₗ[ℝ] oddSphereFunctions F E where
+    continuousSectionsSubmodule ℝ F E ≃ₗ[ℝ] oddSphereFunctions F E where
   toFun := sectionToOddSphereFunction F E
   invFun := oddSphereFunctionToSection F E hF
   left_inv s := by
@@ -177,5 +164,21 @@ def continuousSectionsOddSphereFunctionsLinearEquiv (hF : finrank ℝ F = 1) :
     apply Subtype.ext
     ext v
     exact real_inner_smul_left _ _ _
+
+/-- The equivalence sends a continuous section to its inner-product coefficient. -/
+@[simp]
+theorem continuousSectionsOddSphereFunctionsLinearEquiv_apply (hF : finrank ℝ F = 1)
+    (s : continuousSectionsSubmodule ℝ F E) (v : sphereBundle F E) :
+    ((continuousSectionsOddSphereFunctionsLinearEquiv F E hF) s).val v =
+      inner ℝ (s.val v.val.proj) v.val.snd :=
+  sectionToOddSphereFunction_apply F E s v
+
+/-- The inverse recovers the section by scaling the unit vector with the odd function. -/
+@[simp]
+theorem continuousSectionsOddSphereFunctionsLinearEquiv_symm_apply (hF : finrank ℝ F = 1)
+    (g : oddSphereFunctions F E) (v : sphereBundle F E) :
+    ((continuousSectionsOddSphereFunctionsLinearEquiv F E hF).symm g).val v.val.proj =
+      g.val v • v.val.snd :=
+  oddSphereFunctionToSection_apply_proj F E hF g v
 
 end TauCeti.VectorBundle
