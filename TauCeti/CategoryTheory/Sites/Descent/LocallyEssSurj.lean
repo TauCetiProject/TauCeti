@@ -135,8 +135,8 @@ theorem localImageSieve_mem [η.IsLocallyEssSurj J] {U : C} (z : G.obj (.mk (op 
 
 end LocalImageSieve
 
-/-- A composite of locally essentially surjective strong transformations is locally essentially
-surjective, using the covering sieve obtained by binding the two covers. -/
+/-- The composite of locally essentially surjective strong transformations for the same
+Grothendieck topology is locally essentially surjective. -/
 theorem isLocallyEssSurj_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
     (α : F ⟶ G) (β : G ⟶ H) {J : GrothendieckTopology C}
     [α.IsLocallyEssSurj J] [β.IsLocallyEssSurj J] :
@@ -146,6 +146,7 @@ theorem isLocallyEssSurj_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
     choose y e using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦ h f hf
     choose S hS hLift using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦
       IsLocallyEssSurj.exists_covering_lift (η := α) (J := J) (y hf)
+    -- Bind the cover for lifting along β with the covers for the local lifts along α.
     refine ⟨Sieve.bind R S, J.bind_covering hR hS, ?_⟩
     rintro W _ ⟨V, g, f, hf, hg, rfl⟩
     obtain ⟨x, ⟨a⟩⟩ := hLift hf g hg

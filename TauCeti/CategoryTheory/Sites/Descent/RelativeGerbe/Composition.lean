@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
-import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
 /-!
 # Composition of relative gerbes
 
-Strong transformations that are relative gerbes for a Grothendieck topology are closed under
-composition. The two local lifting conditions are each proved by binding two covering sieves.
+For a fixed Grothendieck topology, it suffices to check the relative-gerbe property on the two
+factors to conclude that their composite is a relative gerbe.
+
+## References
+
+* [Stacks Project, Lemma 8.11.6](https://stacks.math.columbia.edu/tag/06NY)
 -/
 
 public section
@@ -28,38 +31,7 @@ variable {C : Type u} [Category.{v} C]
   {F G H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   (α : F ⟶ G) (β : G ⟶ H) {J : GrothendieckTopology C}
 
-/-- Express the pullback morphism equation in terms of the component functor. -/
-private theorem mapPullHom_eq_map_iff {U V : C} (f : V ⟶ U)
-    {x x' : F.obj (.mk (op U))}
-    (a : (F.map f.op.toLoc).toFunctor.obj x ⟶ (F.map f.op.toLoc).toFunctor.obj x')
-    (b : (α.app (.mk (op U))).toFunctor.obj x ⟶ (α.app (.mk (op U))).toFunctor.obj x') :
-    α.mapPullHom a = (G.map f.op.toLoc).toFunctor.map b ↔
-      (α.app (.mk (op V))).toFunctor.map a =
-        (α.naturality f.op.toLoc).hom.toNatTrans.app x ≫
-          (G.map f.op.toLoc).toFunctor.map b ≫
-            (α.naturality f.op.toLoc).inv.toNatTrans.app x' := by
-  constructor
-  · intro h
-    rw [← h, mapPullHom_def]
-    simp
-  · intro h
-    rw [mapPullHom_def, h]
-    simp
-
-/-- Local lifting of isomorphisms expressed using `mapPullHom`. -/
-private theorem exists_covering_liftIso_mapPullHom [α.IsRelativeGerbe J] {U : C}
-    {x x' : F.obj (.mk (op U))}
-    (b : (α.app (.mk (op U))).toFunctor.obj x ≅ (α.app (.mk (op U))).toFunctor.obj x') :
-    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
-      ∃ a : (F.map f.op.toLoc).toFunctor.obj x ≅ (F.map f.op.toLoc).toFunctor.obj x',
-        α.mapPullHom a.hom = (G.map f.op.toLoc).toFunctor.map b.hom := by
-  obtain ⟨R, hR, h⟩ := IsRelativeGerbe.exists_covering_liftIso (η := α) (J := J) b
-  refine ⟨R, hR, fun V f hf ↦ ?_⟩
-  obtain ⟨a, ha⟩ := h f hf
-  exact ⟨a, (mapPullHom_eq_map_iff α f a.hom b.hom).2 ha⟩
-
-/-- A composite of relative gerbes is a relative gerbe. Each local lift comes from first lifting
-along `β` and then lifting along `α` over the resulting cover. -/
+/-- The composite of relative gerbes for the same topology is a relative gerbe. -/
 theorem isRelativeGerbe_comp [α.IsRelativeGerbe J] [β.IsRelativeGerbe J] :
     (α ≫ β).IsRelativeGerbe J where
   toIsLocallyEssSurj := isLocallyEssSurj_comp α β
@@ -67,6 +39,7 @@ theorem isRelativeGerbe_comp [α.IsRelativeGerbe J] [β.IsRelativeGerbe J] :
     -- The composite component is the composite of the two component functors.
     change (β.app (.mk (op U))).toFunctor.obj ((α.app (.mk (op U))).toFunctor.obj x) ≅
       (β.app (.mk (op U))).toFunctor.obj ((α.app (.mk (op U))).toFunctor.obj x') at b
+    -- Lift along β, then lift along α over the resulting cover.
     obtain ⟨R, hR, h⟩ := exists_covering_liftIso_mapPullHom β (J := J) b
     choose y hy using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦ h f hf
     let y' ⦃V : C⦄ ⦃f : V ⟶ U⦄ (hf : R f) :=
@@ -78,7 +51,8 @@ theorem isRelativeGerbe_comp [α.IsRelativeGerbe J] [β.IsRelativeGerbe J] :
     obtain ⟨a, ha⟩ := hLift hf g hg
     let a' := F.compIso f.op g.op (g ≫ f).op op_comp.symm x ≪≫
       a ≪≫ (F.compIso f.op g.op (g ≫ f).op op_comp.symm x').symm
-    refine ⟨a', (mapPullHom_eq_map_iff (α ≫ β) (g ≫ f) a'.hom b.hom).1 ?_⟩
+    refine ⟨a', ((α ≫ β).mapPullHom_eq_map_iff a'.hom
+      ((H.map (g ≫ f).op.toLoc).toFunctor.map b.hom)).1 ?_⟩
     rw [comp_mapPullHom]
     have hα : α.mapPullHom a'.hom = pullHom (y hf).hom g (g ≫ f) (g ≫ f) rfl rfl := by
       -- Expand the hom of the transported isomorphism to apply the composition rule.
@@ -86,14 +60,14 @@ theorem isRelativeGerbe_comp [α.IsRelativeGerbe J] [β.IsRelativeGerbe J] :
         a.hom ≫ (F.compIso f.op g.op (g ≫ f).op op_comp.symm x').inv) = _
       rw [mapPullHom_comp, mapPullHom_comp, ha, pullHom_eq_compIso]
       simp only [compIso_hom, compIso_inv, mapPullHom_mapComp'_hom, mapPullHom_mapComp'_inv,
-        y', Iso.trans_hom, Iso.symm_hom, naturalityObjIso_hom, naturalityObjIso_inv,
-        Functor.map_comp, Category.assoc]
-      -- Cancel the naturality isomorphisms used to transport the first lift.
-      rw [← Functor.map_comp_assoc, Cat.Hom.inv_hom_id_toNatTrans_app]
-      erw [Functor.map_id, Category.id_comp]
-      rw [← Functor.map_comp_assoc _ ((α.naturality f.op.toLoc).inv.toNatTrans.app x'),
-        Cat.Hom.inv_hom_id_toNatTrans_app]
-      erw [Functor.map_id, Category.id_comp]
+        Category.assoc]
+      -- Undo the transport of the first lift before applying the pullback functor.
+      have hcancel : (α.naturalityObjIso f.op.toLoc x).inv ≫ (y' hf).hom ≫
+          (α.naturalityObjIso f.op.toLoc x').hom = (y hf).hom := by
+        simp [y']
+      have hmap := congrArg (G.map g.op.toLoc).toFunctor.map hcancel
+      simp only [Functor.map_comp, naturalityObjIso_hom, naturalityObjIso_inv] at hmap
+      rw [reassoc_of% hmap]
     rw [hα, mapPullHom_pullHom, hy, pullHom_map]
     rfl
 
