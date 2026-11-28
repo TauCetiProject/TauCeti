@@ -49,6 +49,11 @@ standard Haar measure, where `r₂` is the number of complex places and `d_K` th
 def volIntegralAdeles : ℝ≥0 :=
   2 ^ nrComplexPlaces K / NNReal.sqrt ‖(discr K : ℝ)‖₊
 
+/-- The standard volume of the integral finite adeles in terms of the field discriminant. -/
+theorem volIntegralAdeles_def :
+    volIntegralAdeles K = 2 ^ nrComplexPlaces K / NNReal.sqrt ‖(discr K : ℝ)‖₊ :=
+  (rfl)
+
 /-- The volume `2^{r₂}/√|d_K|` of the integral finite adeles is nonzero. -/
 theorem volIntegralAdeles_ne_zero : volIntegralAdeles K ≠ 0 := by
   simp [volIntegralAdeles, discr_ne_zero]

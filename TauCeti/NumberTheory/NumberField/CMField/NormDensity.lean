@@ -33,7 +33,7 @@ density at `α` of the push-forward of `Φ₀ dμ^ι` under the map `x ↦ x*x` 
 interpretation is not formalised here.
 
 The measure `μ` is a parameter: the density scales by `c ^ |ι|` when `μ` is scaled by `c`
-(`MeasureTheory.Measure.normDensity_smul_measure`). The density of the roadmap uses the standard
+(`MeasureTheory.Measure.normDensity_smul_measure`). The standard density uses the standard
 Haar measure `TauCeti.GlobalNumberFields.standardFiniteAdeleHaar` of `𝔸_f`, for which `Ô` has
 volume `vol(Ô) = 2^{r₂}/√|d_E|` in each coordinate; this is `TauCeti.standardNormDensity`. The
 integrals are Bochner integrals; `δ` is the iterated integral, with no claim of absolute
@@ -85,6 +85,11 @@ the Haar measure for which `Ô` has volume `vol(Ô) = 2^{r₂}/√|d_E|` in each
 the self-adjoint finite adeles with the Haar measure giving the dual lattice volume one. -/
 def standardNormDensity (Φ₀ : (ι → 𝔸ᶠ[E]) → ℂ) (α : 𝔸ᶠ[E]) : ℂ :=
   normDensity E (standardFiniteAdeleHaar E) Φ₀ α
+
+/-- The standard density is `normDensity` for the standard finite-adelic Haar measure. -/
+theorem standardNormDensity_def (Φ₀ : (ι → 𝔸ᶠ[E]) → ℂ) (α : 𝔸ᶠ[E]) :
+    standardNormDensity E Φ₀ α = normDensity E (standardFiniteAdeleHaar E) Φ₀ α :=
+  (rfl)
 
 end TauCeti
 
