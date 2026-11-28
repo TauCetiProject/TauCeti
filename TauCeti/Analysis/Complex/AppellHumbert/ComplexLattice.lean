@@ -35,9 +35,9 @@ Appell–Humbert multiplier (`ZLattice.isAppellHumbertMultiplier_sigmaSign`). It
 quasi-periodicity `σ (z + l) = ε (l) exp (η (l) (z + l / 2)) σ (z)` of the Weierstrass sigma
 function (`PeriodPair.weierstrassSigma_add_coe_of_div_two_mem` and
 `PeriodPair.weierstrassSigma_add_coe_of_div_two_notMem`). The datum `ZLattice.sigmaSignData Λ` of
-`(H, ε)` is intended for the reduced sigma function `σ (z) exp (-s₂ z² / 2)`, for a suitable
-constant `s₂` of `Λ`, which is expected to be a theta function of degree one for it; this file does
-not prove that.
+`(H, ε)` is that of the reduced sigma function `σ (z) exp (-s₂ z² / 2)`, for a suitable constant
+`s₂` of `Λ`, which is a theta function of degree one for it
+(`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`, in the file of the reduced sigma function).
 
 The area of `Λ` is Mathlib's Lebesgue covolume `ZLattice.covolume Λ`, which for a `ℤ`-basis `a, b`
 is `|Im (ā b)|` (`ZLattice.covolume_eq_abs_im`); no separate notion of area is introduced. The
