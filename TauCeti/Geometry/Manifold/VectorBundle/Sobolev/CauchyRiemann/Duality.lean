@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Green
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Annihilator
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Difference
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.PartitionOfUnity
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Gram
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChartHaar
@@ -686,6 +687,34 @@ theorem index_sobolevL_eq_finrank_sub (hp : 1 < p) (hp_top : p ≠ ⊤)
       finrank ℝ (hD.sobolevL A hDs volume p).ker - finrank ℝ (hD.kerFormalAdjoint cov) := by
   rw [ContinuousLinearMap.index_eq_finrank_sub,
     ← finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top hcov hJ hV]
+
+include hD hDs in
+/-- If the zeroth-order term of `D` vanishes, a submodule described by the connection's
+formal adjoint equation computes the Sobolev cokernel dimension. -/
+theorem finrank_quotient_range_sobolevL_eq_finrank_of_difference_eq_zero
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hcov : cov.IsMetricCompatible)
+    (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
+      ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
+    (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
+    (hzero : ∀ x, hD.difference (IsCovariantDerivativeOn.isRealCauchyRiemannOperator_zeroOnePart
+      (ofComplexManifold ℂ M) cov.isCovariantDerivativeOnUniv) x = 0)
+    (S : Submodule ℝ (Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x))
+    (hS : ∀ η, η ∈ S ↔
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞
+        (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y)
+          x (η x)) ∧
+      (∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) ∧
+      ∀ x, cov.formalAdjoint (CovariantDerivative.leviCivitaConnection 𝓘(ℝ, ℂ) M) η x = 0) :
+    finrank ℝ (zeroOneSobolevSections A volume p 0 ⧸ (hD.sobolevL A hDs volume p).range) =
+      finrank ℝ S := by
+  have hker : hD.kerFormalAdjoint cov = S := by
+    ext η
+    rw [hS, hD.mem_kerFormalAdjoint cov]
+    exact and_congr Iff.rfl (and_congr Iff.rfl (forall_congr' fun x ↦ by
+      rw [hD.formalAdjoint_eq_covariant_of_difference_eq_zero cov η x (hzero x)]))
+  rw [finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top
+    hcov hJ hV, hker]
 
 end IsRealCauchyRiemannOperator
 
