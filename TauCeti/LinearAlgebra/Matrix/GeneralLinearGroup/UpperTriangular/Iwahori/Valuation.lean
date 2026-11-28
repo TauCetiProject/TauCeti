@@ -156,6 +156,10 @@ theorem diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular {t : m → K�
   · rw [diagGL_mul_mul_inv_apply]
     simpa [Pi.inv_apply, Units.val_inv_eq_inv_val, mul_comm, mul_assoc] using hdiag i
 
+section
+
+variable {A : ValuationSubring K}
+
 /-- Every diagonal entry of an element of the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)` has
 valuation `1`. -/
 theorem valuation_diag_eq_one_of_mem_map_iwahoriOne {g : GL m K}
@@ -200,13 +204,16 @@ theorem transvectionUnit_mem_map_iwahoriOne_iff {i j : m} (hij : i ≠ j)
   · intro h
     have hc_le : A.valuation c ≤ 1 := h.elim (fun ⟨_, hle⟩ ↦ hle) (fun ⟨_, hlt⟩ ↦ hlt.le)
     let a : A := ⟨c, (A.valuation_le_one_iff c).mp hc_le⟩
+    rw [Subgroup.mem_map]
     refine ⟨transvectionUnit hij a, ?_, map_transvectionUnit (algebraMap A K) hij a⟩
-    rw [SetLike.mem_coe, ← comap_generalLinearGroupMap_residue_upperUnitriangularGroup,
+    rw [← comap_generalLinearGroupMap_residue_upperUnitriangularGroup,
       Subgroup.mem_comap, map_transvectionUnit]
     rcases h with ⟨hlt, -⟩ | ⟨-, hlt⟩
     · exact transvectionUnit_mem_upperUnitriangularGroup hlt _
     · rw [(IsLocalRing.residue_eq_zero_iff a).mpr ((A.valuation_lt_one_iff a).mpr hlt),
         transvectionUnit_zero]
       exact one_mem _
+
+end
 
 end TauCeti
