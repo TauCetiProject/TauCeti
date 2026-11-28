@@ -23,6 +23,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
+* `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
   `∏ i ∈ Finset.range p, τ^[i] δ`.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
@@ -62,6 +63,15 @@ theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
   induction p with
   | zero => simp
   | succ p ih => rw [twistedNorm_succ, twistedNorm_succ, map_mul, h, ih]
+
+/-- The twisted norm of the left Lang defect `x⁻¹ * τ x` telescopes to the defect for `τ^[n]`. -/
+theorem twistedNorm_inv_mul_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (x : G) :
+    τ.twistedNorm n (x⁻¹ * τ x) = x⁻¹ * (⇑τ)^[n] x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [twistedNorm_succ, ih, Function.iterate_succ_apply', map_mul, map_inv]
+    simp [mul_assoc]
 
 /-- In a commutative monoid, the twisted norm equals `∏ i ∈ range p, τ^[i] δ`. -/
 theorem twistedNorm_eq_prod_iterate {C : Type*} [CommMonoid C] (τ : C →* C) (p : ℕ) (δ : C) :
