@@ -82,9 +82,7 @@ scheme-theoretically central. -/
 theorem isCentral_of_isNormal_of_charZero [CharZero k] (hn : I.IsNormal) (hp : I ≠ ⊥) :
     I.IsCentral := by
   let Q := CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) I
-  let _ : Algebra.Smooth k Q :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k Q)
-  let _ : IsReduced Q := isReduced_of_smooth k Q
+  let _ : IsReduced Q := HopfAlgebra.isReduced_of_charZero k Q
   exact isCentral_of_isNormal_of_isReduced hn hp
 
 end TauCeti.Symplectic
