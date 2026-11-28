@@ -57,14 +57,14 @@ private theorem map_extendScalars_mul (f : R →+* S) :
     AddMonoidHom.comp_apply, SplitK0.of_mul_of, SplitK0.map_of]
   let e (X : (finiteProjectiveModules R).FullSubcategory) :
       S ⊗[R] X.obj ≃ₗ[S] (f.finiteProjectiveModulesExtendScalars.obj X).obj :=
-    (BalancedExtension.equivTensorProduct R S X.obj).symm.trans
+    (BalancedExtension.tensorProductEquiv R S X.obj).symm.trans
       (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj X)).symm.toLinearEquiv
   exact SplitK0.of_extendScalars_obj (P := P ⊗ Q)
     (Q := f.finiteProjectiveModulesExtendScalars.obj P ⊗
       f.finiteProjectiveModulesExtendScalars.obj Q) <|
     (BalancedExtension.congr f
       (eqToIso (FiniteProjectiveModules.tensorObj_obj R P Q)).toLinearEquiv).trans
-      ((BalancedExtension.equivTensorProduct R S (P.obj ⊗[R] Q.obj)).trans
+      ((BalancedExtension.tensorProductEquiv R S (P.obj ⊗[R] Q.obj)).trans
         ((TensorProduct.AlgebraTensorModule.distribBaseChange R S P.obj Q.obj).trans
           ((TensorProduct.congr (e P) (e Q)).trans
             (eqToIso (FiniteProjectiveModules.tensorObj_obj S _ _)).symm.toLinearEquiv)))
@@ -80,7 +80,7 @@ noncomputable def finiteProjectiveModulesSplitK0Extend (f : R →+* S) :
     let : Algebra R S := f.toAlgebra
     rw [SplitK0.one_def, SplitK0.one_def, AddMonoidHom.toFun_eq_coe, SplitK0.map_of]
     exact SplitK0.of_extendScalars_obj (Q := 𝟙_ (finiteProjectiveModules S).FullSubcategory)
-      ((BalancedExtension.equivTensorProduct R S R).trans
+      ((BalancedExtension.tensorProductEquiv R S R).trans
         ((TensorProduct.AlgebraTensorModule.rid R S S).trans
           (eqToIso (FiniteProjectiveModules.tensorUnit_obj S)).symm.toLinearEquiv))
   map_mul' := map_extendScalars_mul f

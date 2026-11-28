@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Topology.Sets.Clopens
 
 /-!
 # Idempotents along maps of prime spectra
@@ -14,7 +15,8 @@ Idempotents of a commutative ring correspond to clopen subsets of its prime spec
 (`PrimeSpectrum.isIdempotentElemEquivClopens`), and a ring homomorphism `f : R →+* S` sends the
 clopen set `D(e)` of an idempotent `e` to its preimage `D(f e)` under `Spec S → Spec R`: the
 idempotent of the preimage of a clopen set is the image of its idempotent
-(`PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`).
+(`PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`,
+`PrimeSpectrum.isIdempotentElemEquivClopens_symm_comap`).
 Consequently, topological properties of the spectral map control how `f` acts on idempotents:
 
 * if `Spec S → Spec R` is surjective, then `f` is injective on idempotents;
@@ -47,6 +49,20 @@ theorem isIdempotentElemEquivClopens_symm_preimage {R S : Type*} [CommRing R] [C
         (isIdempotentElemEquivClopens.symm U).prop.map f⟩ := by
   rw [OrderIso.symm_apply_eq]
   -- Both sets are the preimage of the basic open set of `e_U`, which is `U`.
+  ext x
+  rw [coe_isIdempotentElemEquivClopens_apply, ← comap_basicOpen,
+    basicOpen_isIdempotentElemEquivClopens_symm]
+  simp
+
+/-- **Idempotents of clopen pullbacks.** For a ring homomorphism `f : R →+* S` and a clopen
+subset `U` of `Spec R` with idempotent `e_U`, the idempotent of `Clopens.comap _ U` is
+`f e_U`. -/
+theorem isIdempotentElemEquivClopens_symm_comap {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (U : Clopens (PrimeSpectrum R)) :
+    isIdempotentElemEquivClopens.symm (Clopens.comap ⟨comap f, continuous_comap f⟩ U) =
+      ⟨f (isIdempotentElemEquivClopens.symm U).val,
+        (isIdempotentElemEquivClopens.symm U).prop.map f⟩ := by
+  rw [OrderIso.symm_apply_eq]
   ext x
   rw [coe_isIdempotentElemEquivClopens_apply, ← comap_basicOpen,
     basicOpen_isIdempotentElemEquivClopens_symm]

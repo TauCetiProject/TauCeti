@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.Topology.LocallyConstant.Fiber
 
 import TauCeti.Order.Disjoint
 
@@ -17,8 +16,7 @@ import TauCeti.Order.Disjoint
 Mathlib's `PrimeSpectrum.isIdempotentElemEquivClopens` identifies idempotents `e : R` of a
 commutative ring with clopen subsets `U` of `Spec R` via `U = D(e)`. This file records
 compatibility of that identification with membership in prime ideals, disjoint unions, and complete
-orthogonal families of idempotents (in particular for the clopen fibers of a locally constant
-function on `Spec R`).
+orthogonal families of idempotents.
 
 ## Main results
 
@@ -27,10 +25,8 @@ function on `Spec R`).
   orthogonal idempotents.
 * `PrimeSpectrum.isIdempotentElemEquivClopens_symm_finset_sup`: finite disjoint unions correspond
   to sums of idempotents.
-* `PrimeSpectrum.completeOrthogonalIdempotents_isIdempotentElemEquivClopens_symm` and
-  `PrimeSpectrum.completeOrthogonalIdempotents_fiberClopens`: finite clopen partitions of `Spec R`
-  (in particular the fibers of a locally constant function) give complete orthogonal families of
-  idempotents.
+* `PrimeSpectrum.completeOrthogonalIdempotents_isIdempotentElemEquivClopens_symm`: finite clopen
+  partitions of `Spec R` give complete orthogonal families of idempotents.
 -/
 
 public section
@@ -89,17 +85,6 @@ theorem completeOrthogonalIdempotents_isIdempotentElemEquivClopens_symm {ι : Ty
   complete := by
     rw [← isIdempotentElemEquivClopens_symm_finset_sup Finset.univ U (fun _ _ _ _ h ↦ hdisj h),
       hcover, isIdempotentElemEquivClopens_symm_top]
-
-/-- The idempotents attached to the clopen fibers of a locally constant function on `Spec R` form
-a complete orthogonal family indexed by the finite range of the function. -/
-theorem completeOrthogonalIdempotents_fiberClopens {α : Type*}
-    (f : LocallyConstant (PrimeSpectrum R) α) :
-    CompleteOrthogonalIdempotents
-      fun a : f.range_finite.toFinset ↦
-        (isIdempotentElemEquivClopens.symm (f.fiberClopens a.val)).val :=
-  completeOrthogonalIdempotents_isIdempotentElemEquivClopens_symm _
-    (fun _ _ hab ↦ f.pairwise_disjoint_fiberClopens (Subtype.coe_ne_coe.2 hab))
-    (by simpa [Finset.sup_coe] using f.finset_sup_fiberClopens)
 
 end CommRing
 

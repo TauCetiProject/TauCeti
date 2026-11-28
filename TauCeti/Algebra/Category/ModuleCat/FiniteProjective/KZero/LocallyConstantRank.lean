@@ -14,19 +14,20 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Semiloca
 import TauCeti.Order.Disjoint
 import TauCeti.RingTheory.Idempotents.Clopen.Basic
 import TauCeti.RingTheory.Idempotents.Module
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.CharFn
+import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
-# Reduced `K₀`, clopen section naturality, and semilocal / PID rank classifications
+# Reduced `K₀`, clopen section partitions, and semilocal / PID rank classifications
 
-Building on the locally constant rank homomorphism `TauCeti.FiniteProjectiveModules.rank` and its
-section `TauCeti.FiniteProjectiveModules.rankSection` from
+Building on the locally constant rank homomorphism `TauCeti.FiniteProjectiveModules.rank`, its
+section `TauCeti.FiniteProjectiveModules.rankSection`, and their scalar-extension naturality from
 `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.StalkRank`, this file records:
 
-* Naturality of `rank` and `rankSection` under the ring-homomorphism scalar extension
-  `RingHom.finiteProjectiveModulesSplitK0Extend`, together with partition formulas and the
-  realization of `rankSection` on `ℕ`-valued functions via `TauCeti.ClopenRankModule`.
+* Partition formulas and the realization of `rankSection` on `ℕ`-valued functions via
+  `PrimeSpectrum.ClopenGlued`.
 * The reduced `K₀` ideal `TauCeti.FiniteProjectiveModules.reducedK0 R := RingHom.ker (rank R)` and
   the additive splitting `TauCeti.FiniteProjectiveModules.splitK0EquivProdReducedK0` of
   `K₀(proj R)` into `LocallyConstant (PrimeSpectrum R) ℤ × reducedK0 R`.
@@ -45,9 +46,6 @@ section `TauCeti.FiniteProjectiveModules.rankSection` from
 
 ## Main results
 
-* `TauCeti.FiniteProjectiveModules.rank_comp_extend` and
-  `TauCeti.FiniteProjectiveModules.extend_comp_rankSection`: naturality of `rank` and
-  `rankSection` under `RingHom.finiteProjectiveModulesSplitK0Extend`.
 * `TauCeti.FiniteProjectiveModules.rankSection_eq_sum_of_partition` and
   `TauCeti.FiniteProjectiveModules.rankSection_map_natCast`: partition and clopen-glued module
   formulas for `rankSection`.
@@ -71,6 +69,7 @@ public section
 
 open CategoryTheory MonoidalCategory TopologicalSpace
 open PrimeSpectrum (isIdempotentElemEquivClopens)
+open scoped Pointwise
 
 universe u
 
@@ -85,22 +84,6 @@ theorem rank_of_free (P : (finiteProjectiveModules R).FullSubcategory) [Module.F
       LocallyConstant.const (PrimeSpectrum R) (Module.finrank R P.obj : ℤ) := by
   ext p
   simp [congrFun (Module.rankAtStalk_eq_finrank_of_free (R := R) (M := P.obj)) p]
-
-/-- **Naturality of rank under scalar extension.** For `f : R →+* S`, rank commutes with scalar
-extension along `f` and pullback of locally constant functions along `Spec S → Spec R`. -/
-theorem rank_comp_extend {S : Type u} [CommRing S] (f : R →+* S) :
-    (rank S).comp f.finiteProjectiveModulesSplitK0Extend =
-      (LocallyConstant.comapRingHom ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩).comp
-        (rank R) :=
-  RingHom.ext fun x ↦ by
-    ext p
-    simp [RingHom.finiteProjectiveModulesSplitK0Extend_apply, rank_map]
-
-@[simp]
-theorem rank_extend_apply {S : Type u} [CommRing S] (f : R →+* S)
-    (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (q : PrimeSpectrum S) :
-    rank S (f.finiteProjectiveModulesSplitK0Extend x) q = rank R x (q.comap f) :=
-  DFunLike.congr_fun (DFunLike.congr_fun (rank_comp_extend R f) x) q
 
 end Rank
 
@@ -124,21 +107,17 @@ theorem of_clopenProjective_sup_of_disjoint {U V : Clopens (PrimeSpectrum R)} (h
       SplitK0.of.{u} (clopenProjective R U) + SplitK0.of.{u} (clopenProjective R V) := by
   let eU := (isIdempotentElemEquivClopens.symm U).property
   let eV := (isIdempotentElemEquivClopens.symm V).property
-  let eUV := (isIdempotentElemEquivClopens.symm (U ⊔ V)).property
   refine SplitK0.of_eq_add_of_linearEquiv_prod (X := clopenProjective R (U ⊔ V))
     (P := clopenProjective R U) (Q := clopenProjective R V) ?_
-  exact (eqToIso (clopenProjective_obj R (U ⊔ V))).toLinearEquiv.trans <|
-    eUV.spanSingletonEquivQuotientOneSub.symm.trans <|
-      (LinearEquiv.ofEq _ _ (by
-        rw [PrimeSpectrum.isIdempotentElemEquivClopens_symm_sup_of_disjoint h])).trans <|
-        (eU.spanSingletonAddEquivProd eV
-          (PrimeSpectrum.isIdempotentElemEquivClopens_symm_mul_eq_zero_of_disjoint h)
-          (PrimeSpectrum.isIdempotentElemEquivClopens_symm_mul_eq_zero_of_disjoint h.symm)).trans <|
-          LinearEquiv.prodCongr
-            (eU.spanSingletonEquivQuotientOneSub.trans
-              (eqToIso (clopenProjective_obj R U)).symm.toLinearEquiv)
-            (eV.spanSingletonEquivQuotientOneSub.trans
-              (eqToIso (clopenProjective_obj R V)).symm.toLinearEquiv)
+  exact (clopenProjectiveEquivSpanSingleton R (U ⊔ V)).trans <|
+    (LinearEquiv.ofEq _ _ (by
+      rw [PrimeSpectrum.isIdempotentElemEquivClopens_symm_sup_of_disjoint h])).trans <|
+      (eU.spanSingletonAddEquivProd eV
+        (PrimeSpectrum.isIdempotentElemEquivClopens_symm_mul_eq_zero_of_disjoint h)
+        (PrimeSpectrum.isIdempotentElemEquivClopens_symm_mul_eq_zero_of_disjoint h.symm)).trans <|
+        LinearEquiv.prodCongr
+          (clopenProjectiveEquivSpanSingleton R U).symm
+          (clopenProjectiveEquivSpanSingleton R V).symm
 
 theorem of_clopenProjective_finset_sup {ι : Type*} (s : Finset ι)
     (U : ι → Clopens (PrimeSpectrum R)) (hdisj : (s : Set ι).PairwiseDisjoint U) :
@@ -146,14 +125,6 @@ theorem of_clopenProjective_finset_sup {ι : Type*} (s : Finset ι)
       ∑ i ∈ s, SplitK0.of.{u} (clopenProjective R (U i)) :=
   hdisj.map_finset_sup (fun V ↦ SplitK0.of.{u} (clopenProjective R V))
     (of_clopenProjective_bot R) fun _ _ h ↦ of_clopenProjective_sup_of_disjoint R h
-
-theorem extend_clopenProjective {S : Type u} [CommRing S] (f : R →+* S)
-    (U : Clopens (PrimeSpectrum R)) :
-    f.finiteProjectiveModulesSplitK0Extend (SplitK0.of.{u} (clopenProjective R U)) =
-      SplitK0.of.{u} (clopenProjective S
-        (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)) :=
-  (RingHom.finiteProjectiveModulesSplitK0Extend_of f _).trans
-    (SplitK0.of_extendScalars_obj (balancedExtensionClopenProjectiveEquiv f U))
 
 /-- `rankSection R g` is computed by any finite clopen partition of `Spec R` on which `g` is
 constant on each piece. -/
@@ -184,46 +155,39 @@ private theorem clopenRankPiece_obj (f : LocallyConstant (PrimeSpectrum R) ℕ) 
   (rfl)
 
 /-- On a nonnegative locally constant function `f : Spec R → ℕ`, the rank section produces the
-class of the clopen-glued module `ClopenRankModule R f`. -/
+class of the clopen-glued module `PrimeSpectrum.ClopenGlued f`. -/
 theorem rankSection_map_natCast (f : LocallyConstant (PrimeSpectrum R) ℕ) :
     rankSection R (f.map (Nat.cast : ℕ → ℤ)) = SplitK0.of.{u} (clopenRankObj R f) := by
   let s := f.range_finite.toFinset
+  have hsmul (k : ℕ) :
+      PrimeSpectrum.fiberIdempotent f.isLocallyConstant k • (⊤ : Submodule R R) =
+        Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k)).val} := by
+    have hidem : PrimeSpectrum.fiberIdempotent f.isLocallyConstant k =
+        (isIdempotentElemEquivClopens.symm (f.fiberClopens k)).val :=
+      ((PrimeSpectrum.eq_fiberIdempotent_iff f.isLocallyConstant
+        (isIdempotentElemEquivClopens.symm (f.fiberClopens k)).prop).2
+        ((congrArg SetLike.coe (PrimeSpectrum.basicOpen_isIdempotentElemEquivClopens_symm _)).trans
+          (LocallyConstant.coe_fiberClopens f k))).symm
+    ext x
+    rw [hidem, Submodule.mem_smul_pointwise_iff_exists, Ideal.mem_span_singleton]
+    exact ⟨fun ⟨y, _, hy⟩ ↦ ⟨y, hy.symm⟩, fun ⟨y, hy⟩ ↦ ⟨y, trivial, hy.symm⟩⟩
   rw [rankSection_eq_sum_of_partition R _ s f.fiberClopens (Nat.cast : ℕ → ℤ)
     (f.pairwise_disjoint_fiberClopens.set_pairwise _) f.finset_sup_fiberClopens
     (fun _ _ _ hp ↦ congrArg (Nat.cast : ℕ → ℤ) (LocallyConstant.mem_fiberClopens.1 hp))]
   rw [SplitK0.of_eq_sum_of_linearEquiv_pi (X := clopenRankObj R f)
       (fun k : s ↦ clopenRankPiece R f k.val)
       ((eqToIso (clopenRankObj_obj R f)).toLinearEquiv.trans
-        ((ClopenRankModule.equivPi R f).trans
-          (LinearEquiv.piCongrRight fun k ↦
-            (LinearEquiv.piCongrRight fun _ ↦
-              (isIdempotentElemEquivClopens.symm
-                (f.fiberClopens k.val)).property.spanSingletonEquivQuotientOneSub.trans
-                (eqToIso (clopenProjective_obj R (f.fiberClopens k.val))).symm.toLinearEquiv).trans
-              (eqToIso (clopenRankPiece_obj R f k.val)).symm.toLinearEquiv))),
+        (LinearEquiv.piCongrRight fun k ↦
+          (LinearEquiv.piCongrRight fun _ ↦
+            (LinearEquiv.ofEq _ _ (hsmul k.val)).trans
+              (clopenProjectiveEquivSpanSingleton R (f.fiberClopens k.val)).symm).trans
+            (eqToIso (clopenRankPiece_obj R f k.val)).symm.toLinearEquiv)),
     ← Finset.sum_coe_sort s]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [SplitK0.of_eq_sum_of_linearEquiv_pi (X := clopenRankPiece R f k.val)
       (fun _ : Fin k.val ↦ clopenProjective R (f.fiberClopens k.val))
       (eqToIso (clopenRankPiece_obj R f k.val)).toLinearEquiv,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, ← natCast_zsmul]
-
-/-- **Naturality of the rank section under scalar extension.** -/
-theorem extend_comp_rankSection {S : Type u} [CommRing S] (f : R →+* S) :
-    f.finiteProjectiveModulesSplitK0Extend.comp (rankSection R) =
-      (rankSection S).comp
-        (LocallyConstant.comapRingHom
-          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩) :=
-  RingHom.ext fun g ↦ by
-    simp only [RingHom.comp_apply, RingHom.finiteProjectiveModulesSplitK0Extend_apply,
-      map_rankSection]
-    exact congrArg (rankSection S) (LocallyConstant.ext fun _ ↦ rfl)
-
-theorem extend_rankSection {S : Type u} [CommRing S] (f : R →+* S)
-    (g : LocallyConstant (PrimeSpectrum R) ℤ) :
-    f.finiteProjectiveModulesSplitK0Extend (rankSection R g) =
-      rankSection S (g.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩) :=
-  DFunLike.congr_fun (extend_comp_rankSection R f) g
 
 end RankSection
 
@@ -251,9 +215,8 @@ theorem mem_reducedK0_iff_forall_localization
     {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory} :
     x ∈ reducedK0 R ↔ ∀ p : PrimeSpectrum R,
       (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
-        0 := by
-  simpa [RingHom.finiteProjectiveModulesSplitK0Extend_apply] using
-    rank_eq_zero_iff_forall_map_eq_zero x
+        0 :=
+  mem_reducedK0_iff.trans (rank_eq_zero_iff_forall_extend_eq_zero x)
 
 /-- **Splitting of `K₀(proj R)`.** The rank homomorphism and its clopen section split
 `K₀(proj R)` additively into `LocallyConstant (PrimeSpectrum R) ℤ × reducedK0 R`. -/

@@ -58,8 +58,6 @@ commutativity is assumed.
   matrix on row vectors, `S ⊗_R (Rⁿ e) ≃ Sⁿ f(e)`.
 * `TauCeti.BalancedExtension.rangeMulVecBilinEquiv`: extension of the column range of an
   idempotent matrix, `(e Rⁿ) ⊗_R S ≃ f(e) Sⁿ`.
-* `TauCeti.BalancedExtension.equivTensorProduct`: identification with Mathlib's tensor product
-  `S ⊗[R] P` when `R` is commutative and `S` is an `R`-algebra.
 
 The extension of the zero module is zero by the `Subsingleton` instances of
 `TauCeti.BalancedTensorProduct`, since `TauCeti.BalancedExtension` is an `abbrev`.
@@ -904,92 +902,3 @@ end TensorProduct
 end BalancedExtension
 
 end TauCeti
-
-namespace TauCeti.BalancedExtension
-
-section Algebra
-
-open scoped TensorProduct
-
-variable (R : Type u₁) (S : Type u₂) [CommRing R] [Ring S] [Algebra R S]
-  (P : Type v) [AddCommGroup P] [Module R P]
-
-private noncomputable def equivTensorProductFwd :
-    P →ₛₗ[algebraMap R S] S ⊗[R] P where
-  toFun p := (1 : S) ⊗ₜ[R] p
-  map_add' p₁ p₂ := TensorProduct.tmul_add 1 p₁ p₂
-  map_smul' r p := by
-    rw [TensorProduct.tmul_smul]
-    exact (algebraMap_smul S r ((1 : S) ⊗ₜ[R] p)).symm
-
-private theorem equivTensorProductFwd_apply (p : P) :
-    equivTensorProductFwd R S P p = (1 : S) ⊗ₜ[R] p := (rfl)
-
-private noncomputable def equivTensorProductToFun :
-    BalancedExtension (algebraMap R S) P →ₗ[S] S ⊗[R] P :=
-  lift (equivTensorProductFwd R S P)
-
-private theorem equivTensorProductToFun_tmul (s : S) (p : P) :
-    equivTensorProductToFun R S P (tmul (algebraMap R S) s p) = s ⊗ₜ[R] p := by
-  simp [equivTensorProductToFun, equivTensorProductFwd_apply, TensorProduct.smul_tmul']
-
-private noncomputable def equivTensorProductInvR :
-    S ⊗[R] P →+ BalancedExtension (algebraMap R S) P :=
-  letI : Module R (BalancedExtension (algebraMap R S) P) :=
-    Module.compHom (BalancedExtension (algebraMap R S) P) (algebraMap R S)
-  have smul_def (r : R) (x : BalancedExtension (algebraMap R S) P) :
-      r • x = algebraMap R S r • x := rfl
-  (TensorProduct.lift <| LinearMap.mk₂ R (fun s p ↦ tmul (algebraMap R S) s p)
-    (fun s₁ s₂ p ↦ add_tmul s₁ s₂ p)
-    (fun r s p ↦ by rw [smul_def, Algebra.smul_def, ← smul_tmul])
-    (fun s p₁ p₂ ↦ tmul_add s p₁ p₂)
-    (fun r s p ↦ by rw [smul_def, tmul_smul, ← Algebra.commutes, ← smul_tmul])).toAddMonoidHom
-
-private theorem equivTensorProductInvR_tmul (s : S) (p : P) :
-    equivTensorProductInvR R S P (s ⊗ₜ[R] p) = tmul (algebraMap R S) s p := by
-  simp [equivTensorProductInvR]
-
-private noncomputable def equivTensorProductInv :
-    S ⊗[R] P →ₗ[S] BalancedExtension (algebraMap R S) P where
-  toFun := equivTensorProductInvR R S P
-  map_add' := (equivTensorProductInvR R S P).map_add
-  map_smul' s x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul s' p =>
-      simp only [TensorProduct.smul_tmul', smul_eq_mul, RingHom.id_apply,
-        equivTensorProductInvR_tmul, smul_tmul]
-    | add x y hx hy => simp only [smul_add, _root_.map_add, RingHom.id_apply, hx, hy]
-
-private theorem equivTensorProductInv_tmul (s : S) (p : P) :
-    equivTensorProductInv R S P (s ⊗ₜ[R] p) = tmul (algebraMap R S) s p :=
-  equivTensorProductInvR_tmul R S P s p
-
-/-- **Comparison with Mathlib's tensor product.** When `R` is commutative and `S` is an
-`R`-algebra, the balanced extension of scalars along `algebraMap R S` is `S`-linearly isomorphic
-to `S ⊗[R] P`, sending `s ⊗ p` to `s ⊗ₜ[R] p`. -/
-noncomputable def equivTensorProduct :
-    BalancedExtension (algebraMap R S) P ≃ₗ[S] S ⊗[R] P :=
-  LinearEquiv.ofLinearMap (equivTensorProductToFun R S P) (equivTensorProductInv R S P)
-    (LinearMap.ext fun x ↦ by
-      induction x using TensorProduct.inductionOn with
-      | tmul s p =>
-        simp only [LinearMap.comp_apply, LinearMap.id_apply, equivTensorProductInv_tmul,
-          equivTensorProductToFun_tmul]
-      | add x y hx hy => simp only [_root_.map_add, hx, hy])
-    (hom_ext fun p ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.id_apply,
-        equivTensorProductToFun_tmul, equivTensorProductInv_tmul])
-
-@[simp]
-theorem equivTensorProduct_tmul (s : S) (p : P) :
-    equivTensorProduct R S P (tmul (algebraMap R S) s p) = s ⊗ₜ[R] p :=
-  equivTensorProductToFun_tmul R S P s p
-
-@[simp]
-theorem equivTensorProduct_symm_tmul (s : S) (p : P) :
-    (equivTensorProduct R S P).symm (s ⊗ₜ[R] p) = tmul (algebraMap R S) s p :=
-  equivTensorProductInv_tmul R S P s p
-
-end Algebra
-
-end TauCeti.BalancedExtension

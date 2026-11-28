@@ -7,33 +7,33 @@ module
 
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
-public import TauCeti.RingTheory.Idempotents.Clopen.Basic
-public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
+public import TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition
 
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.Idempotents.BalancedExtension
-import TauCeti.RingTheory.Idempotents.Projective
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
+import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
-# Clopen-glued finitely generated projective modules
+# Zero and base-change API for clopen-glued modules
 
-For a locally constant function `f : PrimeSpectrum R → ℕ`, the compact space `Spec R` forces the
-range of `f` to be finite, so the clopen fibers `f⁻¹{k}` yield a complete orthogonal family of
-idempotents. Gluing free modules of rank `k` over each fiber defines the finitely generated
-projective module `TauCeti.ClopenRankModule R f` of stalk rank `f`, compatible with arbitrary
-scalar extension and specializing to `0` and `Rⁿ` on zero and constant functions.
+This file extends the clopen-glued module `PrimeSpectrum.ClopenGlued` from
+`TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition` with its vanishing on the zero rank
+function (`PrimeSpectrum.subsingleton_clopenGlued_zero`) and compatibility with arbitrary extension
+of scalars (`PrimeSpectrum.balancedExtensionClopenGluedEquiv`), together with its coordinatewise
+pure-tensor evaluation rule (`PrimeSpectrum.coe_balancedExtensionClopenGluedEquiv_tmul`).
 
 ## Main definitions
 
-* `TauCeti.ClopenRankModule`: the finitely generated projective `R`-module of prescribed locally
-  constant rank `f : LocallyConstant (PrimeSpectrum R) ℕ`.
-* `TauCeti.ClopenRankModule.balancedExtensionEquiv`: compatibility of `ClopenRankModule` with
-  arbitrary extension of scalars.
+* `PrimeSpectrum.balancedExtensionClopenGluedEquiv`: compatibility of `PrimeSpectrum.ClopenGlued`
+  with arbitrary extension of scalars along `φ : R →+* S`.
 
 ## Main results
 
-* `TauCeti.ClopenRankModule.rankAtStalk_eq`: `ClopenRankModule R f` has stalk rank `f`.
+* `PrimeSpectrum.subsingleton_clopenGlued_zero`: `PrimeSpectrum.ClopenGlued 0` is a
+  subsingleton.
+* `PrimeSpectrum.coe_balancedExtensionClopenGluedEquiv_tmul`: coordinatewise evaluation of
+  `PrimeSpectrum.balancedExtensionClopenGluedEquiv` on pure tensors.
 
 ## References
 
@@ -43,190 +43,153 @@ scalar extension and specializing to `0` and `Rⁿ` on zero and constant functio
 
 public section
 
-open scoped TensorProduct
+open scoped Pointwise
 open TopologicalSpace
-open PrimeSpectrum (isIdempotentElemEquivClopens)
 
 universe u v
 
-namespace TauCeti
+namespace PrimeSpectrum
 
-/-- The finitely generated projective `R`-module obtained by gluing free modules of rank `f p`
-along the clopen rank fibers of a locally constant function `f : PrimeSpectrum R → ℕ`. -/
-def ClopenRankModule (R : Type u) [CommRing R] (f : LocallyConstant (PrimeSpectrum R) ℕ) :
-    Type u :=
-  ∀ k : f.range_finite.toFinset, Fin k.val →
-    (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R)
-
-namespace ClopenRankModule
-
-variable (R : Type u) [CommRing R] (f : LocallyConstant (PrimeSpectrum R) ℕ)
-
-noncomputable instance instAddCommGroup : AddCommGroup (ClopenRankModule R f) :=
-  inferInstanceAs (AddCommGroup (∀ k : f.range_finite.toFinset, Fin k.val →
-    (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R)))
-
-noncomputable instance instModule : Module R (ClopenRankModule R f) :=
-  inferInstanceAs (Module R (∀ k : f.range_finite.toFinset, Fin k.val →
-    (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R)))
-
-/-- The defining identification of `ClopenRankModule R f` with the product over the finite range
-of `f`. -/
-noncomputable def equivPi :
-    ClopenRankModule R f ≃ₗ[R]
-      ∀ k : f.range_finite.toFinset, Fin k.val →
-        (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R) :=
-  LinearEquiv.refl R _
-
-private theorem instFinite_factor (k : f.range_finite.toFinset) :
-    Module.Finite R
-      (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R) :=
-  Module.Finite.iff_fg.2 (Submodule.fg_span_singleton _)
-
-private theorem instProjective_factor (k : f.range_finite.toFinset) :
-    Module.Projective R
-      (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R) :=
-  (isIdempotentElemEquivClopens.symm _).property.projective_span_singleton
-
-private theorem instProjective_pi_factor (k : f.range_finite.toFinset) :
-    Module.Projective R (Fin k.val →
-      (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R)) :=
-  have := instProjective_factor R f k
-  Module.Projective.of_equiv (DFinsupp.linearEquivFunOnFintype (R := R))
-
-instance instFinite : Module.Finite R (ClopenRankModule R f) :=
-  have := instFinite_factor R f
-  Module.Finite.equiv (equivPi R f).symm
-
-instance instProjective : Module.Projective R (ClopenRankModule R f) :=
-  have := instProjective_pi_factor R f
-  Module.Projective.of_equiv
-    ((DFinsupp.linearEquivFunOnFintype (R := R)).trans (equivPi R f).symm)
-
-/-- `ClopenRankModule R f` has stalk rank `f p` at every prime `p`. -/
-@[simp]
-theorem rankAtStalk_eq (p : PrimeSpectrum R) :
-    Module.rankAtStalk (R := R) (ClopenRankModule R f) p = f p := by
-  have := instFinite_factor R f
-  have := instProjective_factor R f
-  have := instProjective_pi_factor R f
-  have (k : f.range_finite.toFinset) : Module.Flat R
-      (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R) :=
-    Module.Flat.of_projective
-  have (k : f.range_finite.toFinset) : Module.Flat R (Fin k.val →
-      (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R)) :=
-    Module.Flat.of_projective
-  have hfactor (k : f.range_finite.toFinset) :
-      Module.rankAtStalk (R := R) (Fin k.val →
-        (Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k.val)).val} : Ideal R)) p =
-        if f p = k.val then k.val else 0 := by
-    rw [Module.rankAtStalk_pi, finsum_eq_sum_of_fintype]
-    simp [(isIdempotentElemEquivClopens.symm _).property.rankAtStalk_span_singleton,
-      PrimeSpectrum.mem_asIdeal_isIdempotentElemEquivClopens_symm_iff]
-  rw [Module.rankAtStalk_eq_of_equiv (equivPi R f), Module.rankAtStalk_pi,
-    finsum_eq_sum_of_fintype,
-    Finset.sum_eq_single_of_mem ⟨f p, f.range_finite.mem_toFinset.2 ⟨p, rfl⟩⟩ (Finset.mem_univ _)]
-  · simpa using hfactor ⟨f p, f.range_finite.mem_toFinset.2 ⟨p, rfl⟩⟩
-  · intro k _ hkne
-    have hne : f p ≠ k.val := fun h ↦ hkne (Subtype.ext h.symm)
-    simp [hfactor, hne]
+private theorem smul_top_eq_span_singleton {R : Type*} [CommRing R] (e : R) :
+    e • (⊤ : Submodule R R) = Ideal.span {e} := by
+  ext x
+  rw [Submodule.mem_smul_pointwise_iff_exists, Ideal.mem_span_singleton]
+  exact ⟨fun ⟨y, _, hy⟩ ↦ ⟨y, hy.symm⟩, fun ⟨y, hy⟩ ↦ ⟨y, trivial, hy.symm⟩⟩
 
 /-- The clopen-glued module for the zero rank function is trivial. -/
-instance subsingleton_zero : Subsingleton (ClopenRankModule R 0) :=
-  let z : LocallyConstant (PrimeSpectrum R) ℕ := 0
-  (equivPi R z).toEquiv.subsingleton_congr.2 <|
-    have (k : z.range_finite.toFinset) : Subsingleton (Fin k.val →
-        (Ideal.span {(isIdempotentElemEquivClopens.symm (z.fiberClopens k.val)).val} : Ideal R)) :=
-      by
-      obtain ⟨_, hp⟩ := z.range_finite.mem_toFinset.1 k.property
-      have hk : k.val = 0 := hp.symm
-      rw [hk]
-      infer_instance
-    inferInstance
-
-/-- Reindexing equivalence between clopen-glued modules for equal locally constant rank
-functions. -/
-noncomputable def equivOfEq {f₁ f₂ : LocallyConstant (PrimeSpectrum R) ℕ} (h : f₁ = f₂) :
-    ClopenRankModule R f₁ ≃ₗ[R] ClopenRankModule R f₂ := by
-  subst h
-  exact LinearEquiv.refl R _
-
-/-- The clopen-glued module for the constant rank function `n` is linearly isomorphic to `Rⁿ`. -/
-noncomputable def constEquiv (n : ℕ) :
-    ClopenRankModule R (LocallyConstant.const (PrimeSpectrum R) n) ≃ₗ[R] (Fin n → R) :=
-  open Classical in
-  if hR : Subsingleton R then
-    let _ := Module.subsingleton R (ClopenRankModule R (LocallyConstant.const (PrimeSpectrum R) n))
-    let _ := Module.subsingleton R (Fin n → R)
-    LinearEquiv.ofSubsingleton _ _
-  else
-    let _ : Nontrivial R := not_subsingleton_iff_nontrivial.1 hR
-    let c := LocallyConstant.const (PrimeSpectrum R) n
-    let k₀ : c.range_finite.toFinset :=
-      ⟨n, c.range_finite.mem_toFinset.2 ⟨Classical.arbitrary _, rfl⟩⟩
-    have huniq (k : c.range_finite.toFinset) : k = k₀ :=
-      let ⟨_, hp⟩ := c.range_finite.mem_toFinset.1 k.property; Subtype.ext hp.symm
-    have htop : c.fiberClopens n = ⊤ := Clopens.ext (by ext p; simp [c])
-    have he1 : (isIdempotentElemEquivClopens.symm (c.fiberClopens n)).val = 1 := by
-      rw [htop, PrimeSpectrum.isIdempotentElemEquivClopens_symm_top]
-    (equivPi R c).trans
-      { toFun x i := (x k₀ i : R)
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl
-        invFun y k i := ⟨y (Fin.cast (congrArg Subtype.val (huniq k)) i), by
-          have hk : k.val = n := congrArg Subtype.val (huniq k)
-          have hek : (isIdempotentElemEquivClopens.symm (c.fiberClopens k.val)).val = 1 := by
-            rw [hk, he1]
-          rw [hek, Ideal.span_singleton_one]; trivial⟩
-        left_inv x := funext fun k ↦ by
-          -- `k` appears in the dependent domain `Fin k.val` and codomain `Ideal.span ...`;
-          -- substituting `k = k₀` reduces `Fin.cast _ i` to `i` and identifies the ideal types.
-          cases huniq k
-          rfl
-        right_inv _ := rfl }
-
-/-- Extension of scalars along `φ : R →+* S` carries `ClopenRankModule R f` to the clopen-glued
-module of the pulled-back rank function on `Spec S`. -/
-noncomputable def balancedExtensionEquiv {S : Type v} [CommRing S] (φ : R →+* S) :
-    BalancedExtension φ (ClopenRankModule R f) ≃ₗ[S]
-      ClopenRankModule S (f.comap ⟨PrimeSpectrum.comap φ, PrimeSpectrum.continuous_comap φ⟩) := by
-  let f' := f.comap ⟨PrimeSpectrum.comap φ, PrimeSpectrum.continuous_comap φ⟩
-  have hsub : (f'.range_finite.toFinset : Set ℕ) ⊆ (f.range_finite.toFinset : Set ℕ) :=
-    fun k hk ↦
-      let ⟨q, hq⟩ := f'.range_finite.mem_toFinset.1 (Finset.mem_coe.1 hk)
-      Finset.mem_coe.2 <| f.range_finite.mem_toFinset.2 ⟨PrimeSpectrum.comap φ q, hq⟩
-  have hsubsingleton (k : ℕ) (_ : k ∈ (f.range_finite.toFinset : Set ℕ))
-      (hk : k ∉ (f'.range_finite.toFinset : Set ℕ)) :
-      Subsingleton (Fin k →
-        (Ideal.span {(isIdempotentElemEquivClopens.symm (f'.fiberClopens k)).val} : Ideal S)) := by
-    have hbot : f'.fiberClopens k = ⊥ := Clopens.ext <| Set.eq_empty_iff_forall_notMem.2
-      fun q hq ↦ hk (Finset.mem_coe.2 <| f'.range_finite.mem_toFinset.2 ⟨q, by simpa using hq⟩)
-    have : Subsingleton
-        (Ideal.span {(isIdempotentElemEquivClopens.symm (f'.fiberClopens k)).val} : Ideal S) := by
-      rw [hbot, PrimeSpectrum.isIdempotentElemEquivClopens_symm_bot, Ideal.span_singleton_zero]
-      infer_instance
+instance subsingleton_clopenGlued_zero (R : Type u) [CommRing R] :
+    Subsingleton (ClopenGlued (0 : LocallyConstant (PrimeSpectrum R) ℕ)) :=
+  have (k : (0 : LocallyConstant (PrimeSpectrum R) ℕ).range_finite.toFinset) :
+      Subsingleton (Fin k.val →
+        ↥(fiberIdempotent (0 : LocallyConstant (PrimeSpectrum R) ℕ).isLocallyConstant k.val •
+          (⊤ : Submodule R R))) := by
+    obtain ⟨_, hp⟩ := (0 : LocallyConstant (PrimeSpectrum R) ℕ).range_finite.mem_toFinset.1
+      k.property
+    have hk : k.val = 0 := hp.symm
+    rw [hk]
     infer_instance
-  have hmap (k : ℕ) : φ (isIdempotentElemEquivClopens.symm (f.fiberClopens k)).val =
-      (isIdempotentElemEquivClopens.symm (f'.fiberClopens k)).val := by
-    have hpre : f'.fiberClopens k =
-        ⟨PrimeSpectrum.comap φ ⁻¹' (f.fiberClopens k : Set (PrimeSpectrum R)),
-          (f.fiberClopens k).isClopen.preimage (PrimeSpectrum.continuous_comap φ)⟩ :=
-      (LocallyConstant.preimage_fiberClopens
-        ⟨PrimeSpectrum.comap φ, PrimeSpectrum.continuous_comap φ⟩ f k).symm.trans
-        (Clopens.ext (Clopens.coe_comap _ _))
-    rw [hpre]
-    exact congrArg Subtype.val
-      (PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage φ (f.fiberClopens k)).symm
-  exact ((BalancedExtension.congr φ (equivPi R f)).trans <|
-    (BalancedExtension.piEquiv φ _ _).trans <|
-      LinearEquiv.piCongrRight fun k ↦
-        (BalancedExtension.piEquiv φ _ _).trans <|
-          LinearEquiv.piCongrRight fun _ ↦
-            ((isIdempotentElemEquivClopens.symm
-              _).property.balancedExtensionSpanSingletonEquiv φ).trans
-              (LinearEquiv.ofEq _ _ (by rw [hmap]))).trans
-    ((LinearEquiv.piRestrictOfSubsingleton S _ hsub hsubsingleton).trans (equivPi S f').symm)
+  inferInstance
 
-end ClopenRankModule
+section BaseChange
 
-end TauCeti
+variable {R : Type u} [CommRing R] (f : LocallyConstant (PrimeSpectrum R) ℕ)
+
+/-- Every value in the finite range of `f ∘ Spec φ` lies in the finite range of `f`. -/
+theorem mem_range_finite_of_mem_comap {S : Type v} [CommRing S] (φ : R →+* S) {k : ℕ}
+    (hk : k ∈ (f.comap ⟨comap φ, continuous_comap φ⟩).range_finite.toFinset) :
+    k ∈ f.range_finite.toFinset := by
+  obtain ⟨q, hq⟩ :=
+    (f.comap ⟨comap φ, continuous_comap φ⟩).range_finite.mem_toFinset.1 hk
+  exact f.range_finite.mem_toFinset.2 ⟨comap φ q, hq⟩
+
+private theorem fiberIdempotent_eq {R' : Type*} [CommRing R']
+    (g : LocallyConstant (PrimeSpectrum R') ℕ) (k : ℕ) :
+    fiberIdempotent g.isLocallyConstant k =
+      (isIdempotentElemEquivClopens.symm (g.fiberClopens k)).val :=
+  ((eq_fiberIdempotent_iff g.isLocallyConstant
+    (isIdempotentElemEquivClopens.symm (g.fiberClopens k)).prop).2
+    ((congrArg SetLike.coe (basicOpen_isIdempotentElemEquivClopens_symm _)).trans
+      (LocallyConstant.coe_fiberClopens g k))).symm
+
+private theorem map_fiberIdempotent {S : Type v} [CommRing S] (φ : R →+* S) (k : ℕ) :
+    φ (fiberIdempotent f.isLocallyConstant k) =
+      fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k := by
+  rw [fiberIdempotent_eq, fiberIdempotent_eq, ← LocallyConstant.preimage_fiberClopens]
+  exact (congrArg Subtype.val
+    (isIdempotentElemEquivClopens_symm_comap φ (f.fiberClopens k))).symm
+
+private noncomputable def factorBalancedExtensionEquiv {S : Type v} [CommRing S] (φ : R →+* S)
+    (k : ℕ) :
+    TauCeti.BalancedExtension φ
+        ↥(fiberIdempotent f.isLocallyConstant k • (⊤ : Submodule R R)) ≃ₗ[S]
+      ↥(fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k •
+        (⊤ : Submodule S S)) :=
+  (TauCeti.BalancedExtension.congr φ
+    (LinearEquiv.ofEq _ _ (smul_top_eq_span_singleton _))).trans <|
+    ((isIdempotentElem_fiberIdempotent f.isLocallyConstant k).balancedExtensionSpanSingletonEquiv
+      φ).trans <|
+      (LinearEquiv.ofEq _ _ (by rw [map_fiberIdempotent])).trans
+        (LinearEquiv.ofEq _ _ (smul_top_eq_span_singleton _)).symm
+
+private theorem coe_ofEq_submodule {S : Type*} [Ring S] {p q : Submodule S S} (h : p = q)
+    (y : p) : (LinearEquiv.ofEq p q h y : S) = (y : S) :=
+  (rfl)
+
+@[simp]
+private theorem coe_factorBalancedExtensionEquiv_tmul {S : Type v} [CommRing S] (φ : R →+* S)
+    (k : ℕ) (s : S)
+    (x : ↥(fiberIdempotent f.isLocallyConstant k • (⊤ : Submodule R R))) :
+    (factorBalancedExtensionEquiv f φ k (TauCeti.BalancedExtension.tmul φ s x) : S) =
+      s * φ (x : R) := by
+  simp only [factorBalancedExtensionEquiv, LinearEquiv.trans_apply,
+    TauCeti.BalancedExtension.congr_tmul, LinearEquiv.ofEq_symm, coe_ofEq_submodule]
+  exact (IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul φ
+    (isIdempotentElem_fiberIdempotent f.isLocallyConstant k) s _).trans (by rfl)
+
+private noncomputable def rankPieceBalancedExtensionEquiv {S : Type v} [CommRing S] (φ : R →+* S)
+    (k : ℕ) :
+    TauCeti.BalancedExtension φ
+        (Fin k → ↥(fiberIdempotent f.isLocallyConstant k • (⊤ : Submodule R R))) ≃ₗ[S]
+      (Fin k → ↥(fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k •
+        (⊤ : Submodule S S))) :=
+  (TauCeti.BalancedExtension.piEquiv φ (Fin k) _).trans
+    (LinearEquiv.piCongrRight fun _ ↦ factorBalancedExtensionEquiv f φ k)
+
+@[simp]
+private theorem coe_rankPieceBalancedExtensionEquiv_tmul {S : Type v} [CommRing S] (φ : R →+* S)
+    (k : ℕ) (s : S)
+    (x : Fin k → ↥(fiberIdempotent f.isLocallyConstant k • (⊤ : Submodule R R))) (i : Fin k) :
+    (rankPieceBalancedExtensionEquiv f φ k (TauCeti.BalancedExtension.tmul φ s x) i : S) =
+      s * φ (x i : R) := by
+  simp only [rankPieceBalancedExtensionEquiv, LinearEquiv.trans_apply,
+    TauCeti.BalancedExtension.piEquiv_tmul, LinearEquiv.piCongrRight_apply,
+    coe_factorBalancedExtensionEquiv_tmul]
+
+private theorem range_comap_subset {S : Type v} [CommRing S] (φ : R →+* S) :
+    ((f.comap ⟨comap φ, continuous_comap φ⟩).range_finite.toFinset : Set ℕ) ⊆
+      (f.range_finite.toFinset : Set ℕ) :=
+  fun _ hk ↦ mem_range_finite_of_mem_comap f φ hk
+
+private theorem subsingleton_rankPiece_of_notMem_comap {S : Type v} [CommRing S] (φ : R →+* S)
+    (k : ℕ) (_ : k ∈ (f.range_finite.toFinset : Set ℕ))
+    (hk : k ∉ ((f.comap ⟨comap φ, continuous_comap φ⟩).range_finite.toFinset : Set ℕ)) :
+    Subsingleton (Fin k →
+      ↥(fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k •
+        (⊤ : Submodule S S))) := by
+  have h0 :
+      fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k = 0 :=
+    (fiberIdempotent_eq_zero_iff _).2 fun hmem ↦
+      hk ((f.comap ⟨comap φ, continuous_comap φ⟩).range_finite.mem_toFinset.2 hmem)
+  have : Subsingleton
+      ↥(fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k •
+        (⊤ : Submodule S S)) := by
+    rw [h0, zero_smul, Submodule.zero_eq_bot]
+    infer_instance
+  infer_instance
+
+/-- Extension of scalars along `φ : R →+* S` carries `PrimeSpectrum.ClopenGlued f` to the
+clopen-glued module of the pulled-back rank function on `Spec S`. -/
+noncomputable def balancedExtensionClopenGluedEquiv {S : Type v} [CommRing S] (φ : R →+* S) :
+    TauCeti.BalancedExtension φ (ClopenGlued f) ≃ₗ[S]
+      ClopenGlued (f.comap ⟨comap φ, continuous_comap φ⟩) :=
+  ((TauCeti.BalancedExtension.piEquiv φ f.range_finite.toFinset _).trans
+    (LinearEquiv.piCongrRight fun k ↦ rankPieceBalancedExtensionEquiv f φ k.val)).trans
+    (LinearEquiv.piRestrictOfSubsingleton S _ (range_comap_subset f φ)
+      (subsingleton_rankPiece_of_notMem_comap f φ))
+
+/-- Coordinatewise evaluation of `PrimeSpectrum.balancedExtensionClopenGluedEquiv` on a pure
+tensor `s ⊗ x`. -/
+@[simp]
+theorem coe_balancedExtensionClopenGluedEquiv_tmul {S : Type v} [CommRing S] (φ : R →+* S)
+    (s : S) (x : ClopenGlued f)
+    (k : (f.comap ⟨comap φ, continuous_comap φ⟩).range_finite.toFinset)
+    (i : Fin k.val) :
+    (balancedExtensionClopenGluedEquiv f φ (TauCeti.BalancedExtension.tmul φ s x) k i : S) =
+      s * φ (x ⟨k.val, mem_range_finite_of_mem_comap f φ k.property⟩ i : R) := by
+  simp only [balancedExtensionClopenGluedEquiv, LinearEquiv.trans_apply]
+  rw [LinearEquiv.piRestrictOfSubsingleton_apply, LinearEquiv.piCongrRight_apply,
+    TauCeti.BalancedExtension.piEquiv_tmul, coe_rankPieceBalancedExtensionEquiv_tmul]
+
+end BaseChange
+
+end PrimeSpectrum

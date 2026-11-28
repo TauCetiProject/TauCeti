@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Idempotents.BaseChange
-public import TauCeti.RingTheory.Idempotents.Clopen.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
+public import TauCeti.Topology.LocallyConstant.Fiber
 
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -44,8 +45,18 @@ variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M]
 complete orthogonal family. -/
 theorem completeOrthogonalIdempotents_rank :
     CompleteOrthogonalIdempotents fun k : ranks R M ↦
-      (isIdempotentElemEquivClopens.symm ((rankLocallyConstant R M).fiberClopens k.val)).val :=
-  PrimeSpectrum.completeOrthogonalIdempotents_fiberClopens (rankLocallyConstant R M)
+      (isIdempotentElemEquivClopens.symm ((rankLocallyConstant R M).fiberClopens k.val)).val := by
+  have h (k : ranks R M) :
+      (isIdempotentElemEquivClopens.symm ((rankLocallyConstant R M).fiberClopens k.val)).val =
+        PrimeSpectrum.fiberIdempotent (isLocallyConstant_rankAtStalk (R := R) (M := M)) k.val :=
+    (PrimeSpectrum.eq_fiberIdempotent_iff (isLocallyConstant_rankAtStalk (R := R) (M := M))
+      (isIdempotentElemEquivClopens.symm _).prop).2 <| by
+      rw [congrArg SetLike.coe (PrimeSpectrum.basicOpen_isIdempotentElemEquivClopens_symm _)]
+      ext p
+      simp
+  simpa only [h] using PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent
+    (isLocallyConstant_rankAtStalk (R := R) (M := M)) (s := ranks R M)
+    fun k hk ↦ by simpa using hk
 
 /-- A finitely presented flat module splits as the product of its base changes to the quotients
 cutting out its constant-rank loci. -/
