@@ -333,7 +333,10 @@ private theorem norm_stationaryPhase_rescale {V : Type u} [NormedAddCommGroup V]
 
 /-- The uniform leading term for a holomorphic phase with an isolated critical point.
 The measure is Lebesgue measure on the complex coordinates, multiplied by
-`(‖β‖ / (2 * Real.pi)) ^ n`. -/
+`(‖β‖ / (2 * Real.pi)) ^ n`.
+
+The proof follows L. Hörmander, *The Analysis of Linear Partial Differential Operators I*,
+Theorem 7.7.5. -/
 theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ : ℝ} (hr : 0 < r)
     (hΛ : 0 < Λ) :
     ∃ C : ℝ, ∀ (x₀ : Fin n → ℂ) (g : (Fin n → ℂ) → ℂ),
