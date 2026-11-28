@@ -25,7 +25,7 @@ every factor, as recorded by `smoothTensorInducedMackeyIso_resolutionAugmentatio
 For a `U`-invariant degree-`n` cocycle, the tensor of its orbitwise diagonals has degree
 `[G : U] * n`, is `V`-invariant, and has zero differential. The three computation rules are
 `Subgroup.tprod_diagonal_mem_smoothTensorInducedMackeyResolutionPiece`,
-`Subgroup.smoothTensorInducedMackeyResolutionModule_ρ_tprod_diagonal`, and
+`Subgroup.smoothTensorInducedMackeyModule_ρ_tprod_diagonal`, and
 `Subgroup.smoothTensorInducedMackeyResolutionDifferential_tprod_diagonal_eq_zero`.
 They use algebraic regrouping and the ambient degree rule, the invariant diagonal, and
 the iterated slot-sum formula, respectively.
@@ -56,38 +56,7 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R] [DiscreteTopology R]
 /-- The tensor product of the orbitwise tensor inductions of the restrictions of the original
 coinduced resolution. Its factors are indexed by double cosets. -/
 noncomputable abbrev smoothTensorInducedMackeyResolutionModule :=
-  (toSmoothDiscrete R V).obj (DiscreteRep.piTensorProduct fun D ↦
-    (ofSmoothDiscrete R V).obj
-      ((toSmoothDiscrete R V).obj
-        (DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
-          ((ofSmoothDiscrete R _).obj
-            ((toSmoothDiscrete R _).obj
-              (DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
-                ((ofSmoothDiscrete R U).obj (smoothGradedResolutionFunctor.obj A))))))))
-
-/-- The Mackey resolution acts by tensoring the discrete tensor-induced actions on its
-orbit factors. -/
-theorem _root_.Subgroup.smoothTensorInducedMackeyResolutionModule_ρ_apply (g : V)
-    (z : (smoothTensorInducedMackeyResolutionModule U V hU r t A).obj.V) :
-    (smoothTensorInducedMackeyResolutionModule U V hU r t A).obj.ρ g z =
-      PiTensorProduct.map (fun D ↦
-        (DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
-          (DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
-            ((ofSmoothDiscrete R U).obj (smoothGradedResolutionFunctor.obj A)))).ρ g) z := by
-  let B := (ofSmoothDiscrete R U).obj (smoothGradedResolutionFunctor.obj A)
-  let C D := DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D)) B
-  let M D := DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D))
-    (t D) (C D)
-  let M' D := (ofSmoothDiscrete R V).obj ((toSmoothDiscrete R V).obj
-    (DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D))
-      (t D) ((ofSmoothDiscrete R _).obj ((toSmoothDiscrete R _).obj (C D)))))
-  have h D : (M' D).ρ g = (M D).ρ g := by
-    ext x
-    exact (ofSmoothDiscrete_obj_ρ_apply R V _ g x).trans
-      (toSmoothDiscrete_obj_obj_ρ_apply (M D) g x)
-  exact (toSmoothDiscrete_obj_obj_ρ_apply (DiscreteRep.piTensorProduct M') g z).trans
-    ((DiscreteRep.piTensorProduct_ρ_apply M' g z).trans
-      (congrArg (fun f ↦ PiTensorProduct.map f z) (funext h)))
+  U.smoothTensorInducedMackeyModule V hU r t (smoothGradedResolutionFunctor.obj A)
 
 section OrbitGrading
 
@@ -138,7 +107,7 @@ theorem smoothTensorInducedMackeyResolutionPiece_ρ_mem (n : ℤ) (g : V)
     exact Representation.isHomogeneous_wreathTensor _ hρ _
   have he : ((smoothTensorInducedMackeyResolutionModule U V hU r t A).obj.ρ g) z =
       PiTensorProduct.map (fun D ↦ (M D).ρ g) z :=
-    U.smoothTensorInducedMackeyResolutionModule_ρ_apply V hU r t A g z
+    U.smoothTensorInducedMackeyModule_ρ_apply V hU r t (smoothGradedResolutionFunctor.obj A) g z
   have h := (PiTensorProduct.isHomogeneous_map hM).map_mem hz
   rw [Finset.sum_const_zero, add_zero] at h
   exact he.symm ▸ h
@@ -187,7 +156,7 @@ theorem smoothTensorInducedMackeyResolutionDifferential_apply_smoothTensorInduce
 
 /-- Inverse Mackey regrouping sends a vector killed by the ambient differential to a vector
 killed by the orbitwise differential. -/
-theorem _root_.Subgroup.smoothTensorInducedMackeyIso_inv_differential_eq_zero
+theorem _root_.Subgroup.smoothTensorInducedMackeyResolutionDifferential_apply_inv_eq_zero
     {z : ((smoothTensorInducedGradedResolutionFunctor U hU s).obj A).obj.V}
     (hz : (smoothTensorInducedGradedResolutionDifferential U hU s A).hom.hom z = 0) :
     (smoothTensorInducedMackeyResolutionDifferential U V hU r hr t s A).hom.hom
@@ -448,31 +417,6 @@ theorem smoothTensorInducedMackeyIso_resolutionAugmentation
   have h := smoothTensorInducedMackeyIso_hom_naturality_apply U V hU r hr t s
     (smoothGradedResolutionAugmentationApp A) z
   rw [hf] at h
-  exact h
-
-/-- The tensor of orbitwise diagonals of a `U`-invariant vector is fixed by each `g : V`. -/
-theorem _root_.Subgroup.smoothTensorInducedMackeyResolutionModule_ρ_tprod_diagonal
-    {z : A.obj.gradedResolutionModule} (hinv : ∀ u, A.obj.gradedResolutionTopRep.ρ u z = z)
-    (g : V) :
-    (smoothTensorInducedMackeyResolutionModule U V hU r t A).obj.ρ g
-        (PiTensorProduct.tprod R (fun D ↦ PiTensorProduct.tprod R
-          (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z))) =
-      PiTensorProduct.tprod R (fun D ↦ PiTensorProduct.tprod R
-        (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z)) := by
-  let B := (ofSmoothDiscrete R U).obj (smoothGradedResolutionFunctor.obj A)
-  have hB (u : U) : B.ρ u z = z :=
-    (ofSmoothDiscrete_obj_ρ_apply R U (smoothGradedResolutionFunctor.obj A) u z).trans
-      ((smoothGradedResolutionFunctor_obj_obj_ρ_apply A u z).trans (hinv u))
-  refine (U.smoothTensorInducedMackeyResolutionModule_ρ_apply V hU r t A g _).trans ?_
-  refine (PiTensorProduct.map_tprod _ _).trans ?_
-  congr 1
-  funext D
-  let C := DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D)) B
-  have hC : z ∈ C.ρ.invariants := fun u ↦
-    (DiscreteRep.res_ρ_apply _ _ B u z).trans (hB _)
-  refine (DiscreteRep.tensorInduced_ρ_apply _ _ (t D) C g _).trans ?_
-  have h := (C.ρ.tensorInducedDiagonal (t D) ⟨z, hC⟩).property g
-  simp only [Representation.coe_tensorInducedDiagonal] at h
   exact h
 
 variable [Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G))]

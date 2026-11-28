@@ -24,9 +24,9 @@ the additive comparison needed before identifying the orbitwise class with a cup
 
 `Subgroup.res_smoothTensorInducedDiagonalClass` specializes the class comparison to a
 diagonal cocycle and identifies the representative explicitly as the tensor of its orbitwise
-diagonals, using `Subgroup.smoothTensorInducedMackeyIso_inv_tprod_const` and
-the degree, fixedness, and differential lemmas for orbitwise diagonals in
-`DoubleCoset.Complex`.
+diagonals, using `Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod_const` and
+the orbitwise degree and differential rules in `DoubleCoset.Complex` and fixedness rule in
+`DoubleCoset.Discrete`.
 
 ## References
 
@@ -234,10 +234,11 @@ theorem res_gradedCohomologyClass_smoothTensorInducedGradedResolutionContraction
           (smoothGradedResolutionFunctor.obj A)).inv.hom.hom z)
         (smoothTensorInducedMackeyIso_inv_mem_resolutionPiece U V hU r hr t s A n z hz)
         (fun g ↦ by
-          have h := U.smoothTensorInducedMackeyIso_inv_ρ_eq_self V hU r hr t s
+          have h := U.ρ_smoothTensorInducedMackeyIso_inv_eq_self V hU r hr t s
             (smoothGradedResolutionFunctor.obj A) (z := z) g
           exact h (hinv g.val))
-        (U.smoothTensorInducedMackeyIso_inv_differential_eq_zero V hU r hr t s A hdz) := by
+        (U.smoothTensorInducedMackeyResolutionDifferential_apply_inv_eq_zero
+          V hU r hr t s A hdz) := by
   rw [TopRep.ResolutionContraction.gradedCohomologyClass_def
     (smoothTensorInducedGradedResolutionContraction U hU s A hA) z hz hinv hdz]
   refine (res_cohomologyClass_smoothTensorInducedGradedResolutionContraction_mackey
@@ -265,7 +266,9 @@ theorem _root_.Subgroup.res_smoothTensorInducedDiagonalClass [LocallyCompactSpac
         (PiTensorProduct.tprod R (fun D ↦ PiTensorProduct.tprod R
           (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z)))
         (U.tprod_diagonal_mem_smoothTensorInducedMackeyResolutionPiece V hU r hr t A hz)
-        (U.smoothTensorInducedMackeyResolutionModule_ρ_tprod_diagonal V hU r t A hinv)
+        (U.smoothTensorInducedMackeyModule_ρ_tprod_diagonal V hU r t
+          (smoothGradedResolutionFunctor.obj A)
+          (fun u ↦ (smoothGradedResolutionFunctor_obj_obj_ρ_apply A u z).trans (hinv u)))
         (U.smoothTensorInducedMackeyResolutionDifferential_tprod_diagonal_eq_zero
           V hU r hr t s A hdz) := by
   rw [smoothTensorInducedDiagonalClass_eq]
@@ -275,7 +278,7 @@ theorem _root_.Subgroup.res_smoothTensorInducedDiagonalClass [LocallyCompactSpac
     (smoothTensorInducedGradedResolutionFunctor_obj_ρ_tprod_const U hU s A hinv)
     (smoothTensorInducedGradedResolutionDifferential_tprod_const_eq_zero U hU s A hdz)).trans ?_
   congr 1
-  exact U.smoothTensorInducedMackeyIso_inv_tprod_const V hU r hr t s
+  exact U.smoothTensorInducedMackeyIso_inv_apply_tprod_const V hU r hr t s
     (smoothGradedResolutionFunctor.obj A)
     (fun u ↦ (smoothGradedResolutionFunctor_obj_obj_ρ_apply A u z).trans (hinv u))
 
