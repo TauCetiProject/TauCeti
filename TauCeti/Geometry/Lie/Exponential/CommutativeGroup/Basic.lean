@@ -54,7 +54,8 @@ its Lie algebra by a lattice.
   the quotient of the Lie algebra by the kernel of the exponential is compact.
 * `TauCeti.span_ker_lieExpAddMonoidHom_eq_top`, `TauCeti.isZLattice_lieExpLattice` and
   `TauCeti.finrank_lieExpLattice`: for a compact commutative Lie group the kernel of the
-  exponential is a lattice of full rank in the Lie algebra.
+  exponential is a lattice of full rank in the Lie algebra; `TauCeti.finrank_ker_lieExpAddMonoidHom`
+  is the rank of the kernel itself.
 
 ## References
 
@@ -343,6 +344,14 @@ theorem finrank_lieExpLattice :
       Module.finrank ℝ (LeftInvariantDerivation I G) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   exact ZLattice.rank ℝ _
+
+omit [IsTopologicalGroup G] in
+/-- The rank of the kernel of the exponential is the dimension of the group. -/
+theorem finrank_ker_lieExpAddMonoidHom :
+    Module.finrank ℤ (lieExpAddMonoidHom (I := I) (G := G)).ker =
+      Module.finrank ℝ (LeftInvariantDerivation I G) :=
+  (lieExpAddMonoidHom (I := I) (G := G)).ker.toIntSubmoduleEquiv.finrank_eq.symm.trans
+    finrank_lieExpLattice
 
 end Compact
 

@@ -188,21 +188,19 @@ def lieExpKerFunctorFullyFaithful : lieExpKerFunctor.{u, v, w}.FullyFaithful whe
     exact lieMap_lieExpKerPreimage g X
   preimage_map {G K} f := by
     apply ObjectProperty.hom_ext
-    apply hom_ext
-    refine DFunLike.ext _ _ fun x ↦ ?_
-    have h := (existsUnique_continuousMonoidHom_lieMap_ker (I := G.obj.modelWithCorners)
+    apply Hom.toContinuousMonoidHom_injective
+    rw [ObjectProperty.homMk_hom, Hom.toContinuousMonoidHom_ofHom_toContMDiffMonoidMorphism]
+    exact (existsUnique_continuousMonoidHom_lieMap_ker (I := G.obj.modelWithCorners)
       (I' := K.obj.modelWithCorners) (lieExpKerFunctor.map f).hom.hom.toAddMonoidHom).unique
       (lieMap_lieExpKerPreimage (lieExpKerFunctor.map f))
       (fun X ↦ (coe_lieExpKerFunctor_map_hom_hom_apply f X).symm)
-    rw [ObjectProperty.homMk_hom, hom_ofHom, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
-    exact (DFunLike.congr_fun h x).trans (congrFun (Hom.coe_toContinuousMonoidHom f.hom) x)
 
 instance : lieExpKerFunctor.{u, v, w}.Full := lieExpKerFunctorFullyFaithful.full
 
 instance : lieExpKerFunctor.{u, v, w}.Faithful := lieExpKerFunctorFullyFaithful.faithful
 
 /-- The `n`-dimensional torus `(S¹)ⁿ`, as a compact connected commutative Lie group. -/
-@[expose] def standardTorus (n : ℕ) : isTorus.{0, 0, 0}.FullSubcategory :=
+def standardTorus (n : ℕ) : isTorus.{0, 0, 0}.FullSubcategory :=
   ⟨LieGroupCat.of (ModelWithCorners.pi fun _ : Fin n ↦ 𝓡 1) (Fin n → Circle), isTorus_of⟩
 
 theorem standardTorus_obj (n : ℕ) :
@@ -213,25 +211,19 @@ theorem standardTorus_obj (n : ℕ) :
 /-- The exponential lattice of `(S¹)ⁿ` has rank `n`. -/
 theorem finrank_lieExpKerFunctor_obj_standardTorus (n : ℕ) :
     Module.finrank ℤ (lieExpKerFunctor.obj (standardTorus n)).obj = n := by
-  let T := (standardTorus n).obj
-  let K := (lieExpAddMonoidHom (I := T.modelWithCorners) (G := T)).ker
-  have h : Module.finrank ℤ K = n := by
-    rw [← K.toIntSubmoduleEquiv.finrank_eq, finrank_lieExpLattice,
-      finrank_leftInvariantDerivation_eq_modelVectorSpace BoundarylessManifold.isInteriorPoint]
-    -- The model vector space of `standardTorus n` is the product of `n` copies of that of `𝓡 1`
-    -- (`standardTorus_obj`).
-    exact (Module.finrank_pi_fintype (R := ℝ)
-      (M := fun _ : Fin n ↦ EuclideanSpace ℝ (Fin 1))).trans (by simp)
   -- The carrier of `lieExpKerFunctor.obj (standardTorus n)` is `ker(exp)`
   -- (`lieExpKerFunctor_obj_obj`).
-  exact h
+  refine (finrank_ker_lieExpAddMonoidHom (I := (standardTorus n).obj.modelWithCorners)
+    (G := (standardTorus n).obj)).trans ?_
+  rw [finrank_leftInvariantDerivation_eq_modelVectorSpace BoundarylessManifold.isInteriorPoint,
+    standardTorus_obj, Module.finrank_pi_fintype]
+  simp
 
 instance : lieExpKerFunctor.{0, 0, 0}.EssSurj where
   mem_essImage M := by
     let n := Module.finrank ℤ M.obj
-    let e : (lieExpKerFunctor.obj (standardTorus n)).obj ≃ₗ[ℤ] M.obj :=
-      (Module.finBasisOfFinrankEq ℤ _ (finrank_lieExpKerFunctor_obj_standardTorus n)).equiv
-        (Module.finBasisOfFinrankEq ℤ M.obj rfl) (Equiv.refl _)
+    let e := LinearEquiv.ofFinrankEq (lieExpKerFunctor.obj (standardTorus n)).obj M.obj
+      (finrank_lieExpKerFunctor_obj_standardTorus n)
     exact ⟨standardTorus n, ⟨isFreeFiniteIntModule.fullyFaithfulι.preimageIso e.toModuleIso⟩⟩
 
 /-- **Tori are equivalent to their exponential lattices** (Knapp, Cor. 1.103(c)): `T ↦ ker(exp_T)`

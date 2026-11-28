@@ -40,7 +40,8 @@ to every simply connected object.
   morphisms and smooth homomorphisms, with `hom_id`, `hom_comp`, `hom_ofHom`, `ofHom_hom` and
   `hom_ext`, and `ofHom_id` and `ofHom_comp` for conversion of identities and composites.
 * `TauCeti.LieGroupCat.Hom.toContinuousMonoidHom`: the underlying continuous homomorphism, with
-  `_id`, `_comp`, `coe_toContinuousMonoidHom` and `_ofHom_toContMDiffMonoidMorphism`.
+  `_id`, `_comp`, `coe_toContinuousMonoidHom`, `_ofHom_toContMDiffMonoidMorphism`, `_injective`
+  and `_inj`.
 * `TauCeti.LieGroupCat.lieAlgebra`: the finite-dimensional Lie algebra of a bundled group.
 * `TauCeti.LieGroupCat.isoMk`: construct an isomorphism from inverse smooth homomorphisms,
   with `isoMk_hom_hom` and `isoMk_inv_hom`.
@@ -215,6 +216,17 @@ def Hom.toContinuousMonoidHom (f : G ⟶ K) : G →ₜ* K :=
 @[simp]
 theorem Hom.coe_toContinuousMonoidHom (f : G ⟶ K) : ⇑(Hom.toContinuousMonoidHom f) = f.hom :=
   (rfl)
+
+/-- A morphism is determined by its continuous homomorphism. -/
+theorem Hom.toContinuousMonoidHom_injective :
+    Function.Injective (Hom.toContinuousMonoidHom : (G ⟶ K) → G →ₜ* K) := fun f g h ↦
+  hom_ext (DFunLike.coe_injective (by
+    rw [← Hom.coe_toContinuousMonoidHom, h, Hom.coe_toContinuousMonoidHom]))
+
+@[simp]
+theorem Hom.toContinuousMonoidHom_inj {f g : G ⟶ K} :
+    Hom.toContinuousMonoidHom f = Hom.toContinuousMonoidHom g ↔ f = g :=
+  Hom.toContinuousMonoidHom_injective.eq_iff
 
 /-- The continuous homomorphism of the identity morphism is the identity. -/
 @[simp]
