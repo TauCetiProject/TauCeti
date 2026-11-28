@@ -48,7 +48,9 @@ example {A : Type u} [CommRing A] {C : Type v} [Category.{w} C] [Abelian C] [Lin
       ((Q.mapEndAlgHom A K).comp α).rangeRestrict h :=
   ⟨AlgHom.subalgebraMap_surjective α.range _,
     AlgHom.subalgebraMap_surjective α.range _,
-    homotopyToDerivedActionRangeEquivQ_apply_rangeRestrict A K α h⟩
+    Subtype.ext <| by
+      rw [homotopyToDerivedActionRangeEquivQ_coe]
+      exact AlgHom.congr_fun (homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom A K) (α h)⟩
 
 attribute [local instance] HasDerivedCategory.standard
 

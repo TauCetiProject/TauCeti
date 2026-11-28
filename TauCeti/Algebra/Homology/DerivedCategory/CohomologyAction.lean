@@ -44,20 +44,26 @@ Main declarations:
   * `DerivedCategory.ghostIdeal`: the two-sided ideal of ghosts in `End X`, defined via
     `TwoSidedIdeal.ker X.cohomologyActionRingHom` independently of any coefficient ring `R`.
 * **Ghost nilpotence and annihilator bounds**:
-  * `DerivedCategory.exists_comp_truncLEι_eq_mul_asHom_of_homologyFunctor_map_eq_zero` and
-  `DerivedCategory.exists_comp_truncLEι_eq_list_prod_asHom_of_isLE_of_homologyFunctor_map_eq_zero`:
-    for `X` concentrated in degrees `≤ b` (`X.IsLE b`), an ordered product `l.prod` of
-    endomorphisms acting by zero on `H^i(X)` for `a < i ≤ b` (`a + l.length = b`) factors through
-    `τ_{≤ a} X ⟶ X`.
+  * `DerivedCategory.exists_comp_truncLEι_eq_mul_asHom_of_homologyFunctor_map_eq_zero`:
+    if `e : End X` factors through `τ_{≤ b₁} X ⟶ X` and `f : End X` induces zero on `H^{b₁}(X)`,
+    then `f * e` factors through `τ_{≤ b₀} X ⟶ X` whenever `b₀ + 1 = b₁`.
+  * `DerivedCategory.exists_comp_truncLEι_eq_list_prod_asHom_of_isLE_of_homologyFunctor_map_eq_zero`
+    (when `X.IsLE b` and `a + l.length = b`): an ordered product `l.prod` of endomorphisms acting by
+    zero on `H^i(X)` for `a < i ≤ b` factors through `τ_{≤ a} X ⟶ X`.
   * `DerivedCategory.list_prod_eq_zero_of_isGE_of_isLE_of_homologyFunctor_map_eq_zero` and
     `DerivedCategory.list_prod_ofFn_eq_zero_of_isGE_of_isLE_of_isGhost`: if `X` is
-    concentrated in `[a, b]`, every ordered product of more than `b - a` ghosts in `End X`
-    vanishes (in particular, any ordered product of `(b - a).toNat + 1` ghosts vanishes).
-  * `DerivedCategory.actionGhostKer`,
-    `DerivedCategory.exists_comp_truncLEι_of_isLE_of_le_actionGhostKer_of_mem_pow`, and
-    `DerivedCategory.pow_le_ker_of_le_actionGhostKer`: for any ring homomorphism
-    `α : F` (`[RingHomClass F H (End X)]`) and ideal `I ≤ actionGhostKer α`, `I ^ n ≤ RingHom.ker α`
-    whenever `b < a + n`.
+    concentrated in `[a, b]` (`X.IsGE a`, `X.IsLE b`), every ordered product of more than `b - a`
+    ghosts in `End X` vanishes (in particular, any ordered product of `(b - a).toNat + 1` ghosts
+    vanishes).
+  * `DerivedCategory.actionGhostKer`: for any ring homomorphism `α : F`
+    (`[RingHomClass F H (End X)]`), the two-sided ideal of elements of `H` sent to ghosts in
+    `End X`.
+  * `DerivedCategory.exists_comp_truncLEι_of_isLE_of_le_actionGhostKer_of_mem_pow`: for `X`
+    concentrated in degrees `≤ b` (`X.IsLE b`), any ideal `I ≤ actionGhostKer α`, and `a + n = b`,
+    every `x ∈ I ^ n` acts via a morphism factoring through `τ_{≤ a} X ⟶ X`.
+  * `DerivedCategory.pow_le_ker_of_le_actionGhostKer`: if `X` is concentrated in `[a, b]`
+    (`X.IsGE a`, `X.IsLE b`) and `I ≤ actionGhostKer α`, then `I ^ n ≤ RingHom.ker α` whenever
+    `b < a + n`.
   * `DerivedCategory.ghostIdeal_asIdeal_pow_eq_bot`,
     `AlgHom.imageGhostIdeal`, `AlgHom.imageGhostIdeal_pow_eq_bot`,
     and `AlgHom.imageGhostIdealQuotientEquivCohomologyImage`: the ghost ideal on `α.range` is
@@ -200,18 +206,6 @@ theorem mem_ghostIdeal_iff {X : DerivedCategory C} {f : End X} :
     f ∈ X.ghostIdeal ↔ f.IsGhost := by
   rw [ghostIdeal, TwoSidedIdeal.mem_ker, End.isGhost_iff_cohomologyActionRingHom_eq_zero]
 
-section Linear
-
-variable (R : Type t) [CommSemiring R] [Linear R C] [Linear R (DerivedCategory C)]
-  [∀ i : ℤ, (homologyFunctor C i).Linear R]
-
-/-- Membership in `RingHom.ker (X.cohomologyAction R)` is equivalent to `End.IsGhost`. -/
-theorem mem_ringHom_ker_cohomologyAction_iff {X : DerivedCategory C} {f : End X} :
-    f ∈ RingHom.ker (X.cohomologyAction R) ↔ f.IsGhost := by
-  rw [RingHom.mem_ker, End.isGhost_iff_cohomologyAction_eq_zero R]
-
-end Linear
-
 end GhostMembership
 
 section GhostNilpotence
@@ -317,9 +311,8 @@ instance actionGhostKer_isTwoSided {H : Type t} [Semiring H] {X : DerivedCategor
 theorem ker_le_actionGhostKer {H : Type t} [Semiring H] {X : DerivedCategory C}
     {F : Type*} [FunLike F H (End X)] [RingHomClass F H (End X)] (α : F) :
     RingHom.ker α ≤ actionGhostKer α := by
-  intro h hh
-  rw [mem_actionGhostKer_iff, RingHom.mem_ker.mp hh]
-  exact End.isGhost_zero
+  unfold actionGhostKer
+  exact Ideal.ker_le_comap α
 
 /-- If `X` is concentrated in degrees `≤ b` and `I ≤ actionGhostKer α`, then every `x ∈ I ^ n`
 acts via a morphism factoring through `τ_{≤ a} X ⟶ X` whenever `a + n = b`. -/

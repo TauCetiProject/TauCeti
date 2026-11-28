@@ -15,6 +15,7 @@ import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle
 import TauCeti.CategoryTheory.Preadditive.NSMul
+import TauCeti.Data.ZMod.Four
 import TauCeti.Data.ZMod.MulCastHom
 
 /-!
@@ -224,12 +225,7 @@ private theorem zmod2ShortComplex_not_isSplitEpi : ¬ IsSplitEpi zmod2ShortCompl
     have hsmul : s.hom ((2 : ℤ) • (1 : ZMod 2)) = (2 : ℤ) • s.hom (1 : ZMod 2) :=
       map_zsmul s.hom (2 : ℤ) (1 : ZMod 2)
     rw [← hsmul, show (2 : ℤ) • (1 : ZMod 2) = 0 by decide, map_zero]
-  generalize hx : (s (1 : ZMod 2) : ZMod 4) = x at h1 h2
-  fin_cases x
-  · exact (by decide : (0 : ZMod 2) ≠ 1) h1
-  · exact (by decide : (2 : ℤ) • (1 : ZMod 4) ≠ 0) h2
-  · exact (by decide : (0 : ZMod 2) ≠ 1) h1
-  · exact (by decide : (2 : ℤ) • (3 : ZMod 4) ≠ 0) h2
+  exact (by decide : (0 : ZMod 2) ≠ 1) ((ZMod.castHom_eq_zero_of_two_smul_eq_zero h2).symm.trans h1)
 
 private noncomputable def zmod2Ext1Map :
     (singleFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ (ZMod 2)) ⟶
