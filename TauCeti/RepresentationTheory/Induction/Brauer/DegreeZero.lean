@@ -26,7 +26,11 @@ remaining term is the degree-zero part of a character inflated from the quotient
 
 ## References
 
-* P. Deligne, *Les constantes des équations fonctionnelles des fonctions L* (1973).
+* P. Deligne, *Les constantes des équations fonctionnelles des fonctions L*, Proposition 1.5,
+  Lecture Notes in Mathematics 349 (1973), p. 510.
+* Levent Alpöge's formalization,
+  `Development/AbelianVarietyTheory/PublishedTheorems/GaloisCohomology₂/BrauerDegreeZero.lean`
+  (`GlobalTheory.Published.BrauerDegreeZero`).
 -/
 
 public section
