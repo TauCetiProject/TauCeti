@@ -51,6 +51,24 @@ noncomputable def cubeClass (c : LineBundleClass G.left) : LineBundleClass ((G �
   let z := snd (G ⊗ G) G
   pairing c (x * y) z / (pairing c x z * pairing c y z)
 
+/-- The cube class of the trivial line bundle is trivial. -/
+@[simp]
+lemma cubeClass_one : cubeClass (1 : LineBundleClass G.left) = 1 := by
+  simp only [cubeClass, pairing_one, mul_one, div_one]
+
+/-- The cube class of a tensor product is the product of the cube classes. -/
+-- Let the base-twist simp rule apply before expanding the product.
+@[simp low]
+lemma cubeClass_mul (c d : LineBundleClass G.left) :
+    cubeClass (c * d) = c.cubeClass * d.cubeClass := by
+  simp only [cubeClass, pairing_mul]
+  rw [mul_mul_mul_comm, mul_div_mul_comm]
+
+/-- The cube class of the inverse line-bundle class is the inverse of its cube class. -/
+@[simp]
+lemma cubeClass_inv (c : LineBundleClass G.left) : cubeClass c⁻¹ = (c.cubeClass)⁻¹ := by
+  simp only [cubeClass, pairing_inv, mul_inv, inv_div']
+
 /-- The cube class is the alternating product over the eight subsets of three coordinates. -/
 lemma cubeClass_eq (c : LineBundleClass G.left) :
     let x := fst (G ⊗ G) G ≫ fst G G
