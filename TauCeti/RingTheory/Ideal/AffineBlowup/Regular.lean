@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
 import TauCeti.RingTheory.Localization.Tower
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
@@ -33,13 +36,19 @@ If `x, y` generate the maximal ideal `𝔪` of `A`, then `x, y` is a regular seq
 regular and `A ⧸ 𝔪` is a field, so the chart `A[𝔪/x]` is a regular ring. The charts of `x` and
 of `y` cover the blowup of `Spec A` at its closed point, so this blowup is a regular scheme; this is
 the local computation behind the regularity of the blowup of a regular two-dimensional scheme at a
-closed point, in `TauCeti/AlgebraicGeometry/Blowup/Regular.lean`.
+closed point, in `TauCeti/AlgebraicGeometry/Blowup/Regular.lean`. The local rings of the chart at
+the closed points of the exceptional line are moreover two-dimensional, so blowing up such a point
+again stays in the same setting.
 
 ## Main results
 
 * `RingTheory.Sequence.IsWeaklyRegular.isRegularRing_affineBlowup`: for a weakly regular sequence
   `a, g` on a Noetherian ring with `R_a` and `R ⧸ (a, g)` regular, the affine blowup algebra
   `R[(a, g)/a]` is a regular ring.
+* `RingTheory.Sequence.IsWeaklyRegular.height_eq_two_of_isMaximal`: when `a, g` generate a maximal
+  ideal of a Noetherian ring `R`, every maximal ideal of `R[(a, g)/a]` containing `a` has height
+  two, so the local rings of the blowup at closed points of the exceptional divisor are again
+  two-dimensional.
 * `TauCeti.IsRegularLocalRing.isRegularRing_affineBlowup_maximalIdeal`: for a regular local ring
   `A` of dimension two and an element `x` of a pair generating its maximal ideal `𝔪`, the affine
   blowup algebra `A[𝔪/x]` is a regular ring.
@@ -94,6 +103,44 @@ theorem isRegularRing_affineBlowup [IsNoetherianRing R] (hag : IsWeaklyRegular R
     rw [← Set.mem_preimage, M.preimage_comap_regularLocus,
       TauCeti.Excellence.regularLocus_eq_univ]
     trivial
+
+/-- **Closed points of the exceptional fibre have height two.** Let `a, g` be a weakly regular
+sequence on a Noetherian ring `R` generating a maximal ideal, and let `S` be a localization of `R`
+away from `a`. Every maximal ideal `q` of the chart `R[(a, g)/a]` that contains `a`, a closed point
+of the exceptional divisor of the blowup of `Spec R` at `V(a, g)`, has height two. Indeed `(a)` is
+a prime of height one, as `R[(a, g)/a] ⧸ (a)` is the polynomial ring `(R ⧸ (a, g))[X]` over a field
+and `a` is a nonzerodivisor, and `q ⊋ (a)` lies above a closed point of this affine line. -/
+theorem height_eq_two_of_isMaximal [IsNoetherianRing R] (hag : IsWeaklyRegular R [a, g])
+    [(Ideal.span {a, g}).IsMaximal] (q : Ideal ((Ideal.span {a, g}).affineBlowup a S))
+    [q.IsMaximal] (hq : algebraMap R ((Ideal.span {a, g}).affineBlowup a S) a ∈ q) :
+    q.height = 2 := by
+  have : IsNoetherianRing ((Ideal.span {a, g}).affineBlowup a S) :=
+    isNoetherianRing_of_ringEquiv _ (Ideal.adjoinRootEquivAffineBlowup S hag).toRingEquiv
+  let := Ideal.Quotient.field (Ideal.span {a, g})
+  let e := (Ideal.affineBlowupQuotEquivPolynomial S hag).toRingEquiv
+  -- The exceptional divisor `(a)` is prime, as its quotient is the affine line over a field.
+  have : (Ideal.span {algebraMap R ((Ideal.span {a, g}).affineBlowup a S) a}).IsPrime := by
+    rw [← Ideal.Quotient.isDomain_iff_prime]
+    exact e.toMulEquiv.isDomain _
+  -- It is strictly contained in `q`, since the affine line is not a field.
+  have hlt : Ideal.span {algebraMap R ((Ideal.span {a, g}).affineBlowup a S) a} < q := by
+    refine lt_of_le_of_ne ((Ideal.span_singleton_le_iff_mem _).mpr hq) fun h ↦ ?_
+    have hmax := h ▸ ‹q.IsMaximal›
+    rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient] at hmax
+    exact Polynomial.not_isField _ (e.symm.toMulEquiv.isField hmax)
+  have ha := (Ideal.isRegular_algebraMap_affineBlowup (I := Ideal.span {a, g}) (a := a)
+    (S := S)).mem_nonZeroDivisors
+  have hone := Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors ha
+    fun hu ↦ Ideal.IsPrime.ne_top' (q.eq_top_of_isUnit_mem hq hu)
+  refine le_antisymm ?_ ?_
+  · -- Krull: `ht q ≤ dim (R[(a, g)/a] ⧸ (a)) + 1 = dim (R ⧸ (a, g))[X] + 1 = 2`.
+    have h := Ideal.height_le_ringKrullDim_quotient_add_one hq
+    rw [ringKrullDim_eq_of_ringEquiv e, Polynomial.ringKrullDim_of_isNoetherianRing,
+      ringKrullDim_eq_zero_of_field, zero_add, ← WithBot.coe_one, ← WithBot.coe_add,
+      WithBot.coe_le_coe, one_add_one_eq_two] at h
+    exact h
+  · have h := Ideal.height_add_one_le_of_lt_of_isPrime hlt
+    rwa [hone, one_add_one_eq_two] at h
 
 end RingTheory.Sequence.IsWeaklyRegular
 
