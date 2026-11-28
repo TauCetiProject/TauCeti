@@ -26,6 +26,7 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 
 * `Complex.exp_pi_mul_I_mul_eq_of_sub_eq`: `exp (π i a) = exp (π i b)` whenever `a - b` is an
   even integer.
+* `Complex.exp_pi_mul_I_mul_intCast_of_odd`: `exp (π i n) = -1` for an odd integer `n`.
 * `Complex.exists_int_eq_of_exp_pi_mul_I_eq`: if `exp (π x i)` is an integer for real `x`, then
   `x` is an integer `k` and `exp (π x i) = (-1) ^ k`.
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
@@ -61,6 +62,10 @@ namespace Complex
 theorem exp_pi_mul_I_mul_eq_of_sub_eq {a b : ℂ} {m : ℤ} (h : a - b = 2 * m) :
     cexp (π * I * a) = cexp (π * I * b) :=
   exp_eq_exp_iff_exists_int.mpr ⟨m, by linear_combination (π * I) * h⟩
+
+/-- `exp (π i n) = -1` for an odd integer `n`. -/
+theorem exp_pi_mul_I_mul_intCast_of_odd {n : ℤ} (hn : Odd n) : cexp (π * I * n) = -1 := by
+  rw [mul_comm, exp_intCast_mul, exp_pi_mul_I, hn.neg_one_zpow]
 
 /-- If `exp (π x i)` is an integer `u` for a real number `x`, then `x` is an integer `k` with
 `(-1) ^ k = u`. -/
