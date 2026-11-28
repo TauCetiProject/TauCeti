@@ -159,11 +159,11 @@ theorem Integrable.const_inf {X β : Type*} [MeasurableSpace X] [NormedAddCommGr
     [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β] {μ : Measure X} {f : X → β}
     (hf : Integrable f μ) {c : β} (hc : 0 ≤ c) :
     Integrable (fun x ↦ c ⊓ f x) μ :=
-  hf.norm.mono' (aestronglyMeasurable_const.inf hf.aestronglyMeasurable) <|
-    Filter.Eventually.of_forall fun x ↦ HasSolidNorm.solid <| by
-      refine sup_le (inf_le_right.trans (le_abs_self _)) ?_
-      rw [neg_inf]
-      exact sup_le ((neg_nonpos.2 hc).trans (abs_nonneg _)) (neg_le_abs _)
+  hf.mono (aestronglyMeasurable_const.inf hf.aestronglyMeasurable) <|
+    Filter.Eventually.of_forall fun x ↦ by
+      have hle := norm_inf_sub_inf_le_norm (f x) 0 c
+      simp only [inf_of_le_left hc, sub_zero, inf_comm] at hle
+      exact hle
 
 /-- A function that is nonzero at an atom of infinite mass is not integrable. -/
 theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpace α]

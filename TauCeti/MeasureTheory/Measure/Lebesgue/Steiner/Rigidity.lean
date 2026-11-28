@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.BoundedVariation.Slicing.Equality
-import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Perimeter
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Variational
 
 /-!
@@ -26,9 +24,10 @@ null-measurable set of finite volume with Steiner symmetral `S_e s = steinerSymm
    sections that, for almost every `y ∈ A`, do not agree almost everywhere with any interval
    (`OrdConnected` set) satisfies
    `(1 - δ) P(S_e s) + 2 √(2 δ - δ²) |A| ≤ P(s)`
-   (`TauCeti.ofReal_mul_perimeter_steinerSymmetrization_add_le_perimeter`). Optimizing in `δ` gives
-   the parameter-free Pythagorean excess inequality
-   `P(S_e s)² + 4 |A|² ≤ P(s)²`
+   (`TauCeti.ofReal_mul_perimeter_steinerSymmetrization_add_le_perimeter`). Rewriting
+   `MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter` via
+   `TauCeti.perimeter_steinerSymmetrization_eq_iSup` gives the parameter-free Pythagorean excess
+   inequality `P(S_e s)² + 4 |A|² ≤ P(s)²`
    (`TauCeti.perimeter_steinerSymmetrization_sq_add_four_mul_volume_sq_le`), which holds in
    particular for the full family of noninterval sections up to null sets
    (`TauCeti.perimeter_steinerSymmetrization_sq_add_four_mul_volume_noninterval_sq_le`).
@@ -91,42 +90,8 @@ theorem perimeter_steinerSymmetrization_sq_add_four_mul_volume_sq_le
       ∀ I : Set ℝ, I.OrdConnected → ¬{t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I) :
     perimeter volume ⊤ (steinerSymmetrization e he s) ^ 2 + 4 * volume A ^ 2 ≤
       perimeter volume ⊤ s ^ 2 := by
-  set P := perimeter volume ⊤ s
-  set P₀ := perimeter volume ⊤ (steinerSymmetrization e he s)
-  rcases eq_or_ne P ⊤ with hPtop | hPfin
-  · simp [hPtop]
-  have hP₀_le : P₀ ≤ P := perimeter_steinerSymmetrization_le e he hs hfin
-  have hP₀_fin : P₀ ≠ ⊤ := ne_top_of_le_ne_top hPfin hP₀_le
-  have h2A : 2 * volume A ≤ P := by
-    have h1 := ofReal_mul_perimeter_steinerSymmetrization_add_le_perimeter e he hs hfin hbad
-      (δ := 1) zero_le_one le_rfl
-    rw [sub_self, ENNReal.ofReal_zero, zero_mul, zero_add] at h1
-    norm_num at h1
-    exact h1
-  have hA_fin : volume A ≠ ⊤ := fun htop => hPfin (top_unique (by simpa [htop] using h2A))
-  set p := P.toReal; set p₀ := P₀.toReal; set a := (volume A).toReal
-  have hp0 : 0 ≤ p := ENNReal.toReal_nonneg
-  have hp₀0 : 0 ≤ p₀ := ENNReal.toReal_nonneg
-  have ha0 : 0 ≤ a := ENNReal.toReal_nonneg
-  have hreal : p₀ ^ 2 + 4 * a ^ 2 ≤ p ^ 2 := by
-    have hsq : p₀ ^ 2 + (2 * a) ^ 2 ≤ p ^ 2 := by
-      refine (sq_add_sq_le_sq_iff_forall_mul_add_mul_le hp₀0 (by positivity) hp0).2
-        fun c s' hc0 hs'0 hcs => ?_
-      have hc1 : c ≤ 1 := by nlinarith [sq_nonneg s']
-      have hlt := ENNReal.toReal_mono hPfin
-        (ofReal_mul_perimeter_steinerSymmetrization_add_le_perimeter e he hs hfin hbad
-          (δ := 1 - c) (sub_nonneg.2 hc1) (by linarith))
-      rw [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hP₀_fin)
-        (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num) ENNReal.ofReal_ne_top) hA_fin)] at hlt
-      have h1 : 1 - (1 - c) = c := by ring
-      have h2 : 2 * (1 - c) - (1 - c) ^ 2 = s' ^ 2 := by linarith
-      rw [h1, h2, Real.sqrt_sq hs'0] at hlt
-      have hlt' : c * p₀ + 2 * s' * a ≤ p := by simpa [p, p₀, a, hc0, hs'0] using hlt
-      linarith
-    linarith
-  have hof := ENNReal.ofReal_le_ofReal hreal
-  rw [ENNReal.ofReal_add (sq_nonneg p₀) (mul_nonneg (by positivity) (sq_nonneg a))] at hof
-  simpa [p, p₀, a, hp0, hp₀0, ha0, hPfin, hP₀_fin, hA_fin] using hof
+  rw [perimeter_steinerSymmetrization_eq_iSup e he hs hfin]
+  exact hs.iSup_sq_add_four_mul_volume_sq_le_perimeter hfin e he hbad
 
 /-- **Pythagorean noninterval excess for the full family of noninterval sections.** For any
 null-measurable set `s` of finite volume and any unit vector `e`,

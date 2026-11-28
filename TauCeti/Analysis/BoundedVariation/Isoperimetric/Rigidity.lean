@@ -24,13 +24,19 @@ unique sets attaining equality in the sharp De Giorgi perimeter inequality
 `P(s)^n = n^n ω_n |s|^(n - 1)`
 
 (`MeasureTheory.NullMeasurableSet.perimeter_pow_eq_iff_exists_ae_eq_ball`), as well as in its
-extended-real and real-valued fractional-power formulations
-(`MeasureTheory.NullMeasurableSet.ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff`,
-`MeasureTheory.NullMeasurableSet.mul_volume_real_rpow_mul_eq_perimeter_toReal_iff`). In dimension
-`n ≥ 2`, dropping the positive-volume hypothesis adds only the null sets
-(`MeasureTheory.NullMeasurableSet.perimeter_pow_eq_iff_of_two_le`); in dimension `n = 1` the
-exponent `n - 1 = 0` makes `1^1 ω_1 |s|^0 = 2` nonzero for null sets while `P(s) = 0` (see
-`MeasureTheory.NullMeasurableSet.perimeter_eq_zero_iff`).
+extended-real and real-valued fractional-power formulations, where
+`MeasureTheory.NullMeasurableSet.ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff_exists_ae_eq_ball`
+and
+`MeasureTheory.NullMeasurableSet.mul_volume_real_rpow_mul_eq_perimeter_toReal_iff_exists_ae_eq_ball`
+both characterize open balls. For positive dimension `n > 0`, these express the classical equality
+`n ω_n ^ (1 / n) |s| ^ (1 - 1 / n) = P(s)` (in `ℝ≥0∞` or `ℝ`); in dimension `n = 0`
+(`Subsingleton E`), Lean uses `0⁻¹ = 0`, so the equality reduces to `0 = P(s)` in the corresponding
+codomain and holds identically alongside `s = univ = ball 0 1`. In dimension `n ≥ 2`, dropping the
+positive-volume hypothesis adds only the null sets (see
+`MeasureTheory.NullMeasurableSet.perimeter_pow_eq_iff_volume_eq_zero_or_exists_ae_eq_ball_of_two_le`
+for `n ≥ 2`), whereas in dimension `n = 1` the exponent `n - 1 = 0` makes `1^1 ω_1 |s|^0 = 2`
+nonzero for null sets while `P(s) = 0`
+(see `MeasureTheory.NullMeasurableSet.perimeter_eq_zero_iff`).
 
 ## Proof strategy
 
@@ -126,7 +132,7 @@ finite-volume null-measurable set `s` in a space of dimension `n ≥ 2`, equalit
 `P(s)^n ≥ n^n ω_n |s|^(n - 1)` if and only if `s` is either null or almost everywhere equal to an
 open ball of positive radius. The bound `2 ≤ n` is sharp: in dimension `1`, null sets satisfy
 `P(s)^1 = 0 ≠ 2 = 1^1 ω_1 |s|^0`. -/
-theorem perimeter_pow_eq_iff_of_two_le
+theorem perimeter_pow_eq_iff_volume_eq_zero_or_exists_ae_eq_ball_of_two_le
     {s : Set E} (hs : NullMeasurableSet s volume) (hμs : volume s ≠ ⊤)
     (hn : 2 ≤ finrank ℝ E) :
     perimeter volume ⊤ s ^ finrank ℝ E =
@@ -139,9 +145,11 @@ theorem perimeter_pow_eq_iff_of_two_le
   · simpa only [hs0, false_or] using hs.perimeter_pow_eq_iff_exists_ae_eq_ball hμs hs0
 
 /-- **Euclidean ball rigidity, extended-real fractional-power form.** For a null-measurable set `s`
-of finite positive volume, `n ω_n ^ (1 / n) |s| ^ (1 - 1 / n) = P(s)` in `ℝ≥0∞` if and only if `s`
-agrees almost everywhere with an open ball of positive radius. -/
-theorem ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff
+of finite positive volume in positive dimension `n > 0`, `n ω_n ^ (1 / n) |s| ^ (1 - 1 / n) = P(s)`
+in `ℝ≥0∞` if and only if `s` agrees almost everywhere with an open ball of positive radius. In
+dimension `n = 0` (`Subsingleton E`), Lean uses `0⁻¹ = 0`, so the equality reduces to `0 = P(s)` in
+`ℝ≥0∞` and holds identically alongside `s = univ = ball 0 1`. -/
+theorem ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff_exists_ae_eq_ball
     {s : Set E} (hs : NullMeasurableSet s volume) (hμs : volume s ≠ ⊤) (hs0 : volume s ≠ 0) :
     ENNReal.ofReal (finrank ℝ E * volume.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹ *
         volume.real s ^ (1 - (finrank ℝ E : ℝ)⁻¹)) = perimeter volume ⊤ s ↔
@@ -157,15 +165,18 @@ theorem ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff
     (ENNReal.pow_right_strictMono hn).injective.eq_iff]
 
 /-- **Euclidean ball rigidity, real-valued fractional-power form.** For a null-measurable set `s`
-of finite positive volume and finite perimeter, `n ω_n ^ (1 / n) |s| ^ (1 - 1 / n) = P(s).toReal`
-if and only if `s` agrees almost everywhere with an open ball of positive radius. -/
-theorem mul_volume_real_rpow_mul_eq_perimeter_toReal_iff
+of finite positive volume and finite perimeter in positive dimension `n > 0`,
+`n ω_n ^ (1 / n) |s| ^ (1 - 1 / n) = P(s).toReal` if and only if `s` agrees almost everywhere with
+an open ball of positive radius. In dimension `n = 0` (`Subsingleton E`), Lean uses `0⁻¹ = 0`, so
+the equality reduces to `0 = P(s).toReal` in `ℝ` and holds identically alongside
+`s = univ = ball 0 1`. -/
+theorem mul_volume_real_rpow_mul_eq_perimeter_toReal_iff_exists_ae_eq_ball
     {s : Set E} (hs : NullMeasurableSet s volume) (hμs : volume s ≠ ⊤) (hs0 : volume s ≠ 0)
     (hP : perimeter volume ⊤ s ≠ ⊤) :
     finrank ℝ E * volume.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹ *
         volume.real s ^ (1 - (finrank ℝ E : ℝ)⁻¹) = (perimeter volume ⊤ s).toReal ↔
       ∃ c : E, ∃ r : ℝ, 0 < r ∧ s =ᵐ[volume] ball c r := by
-  rw [← hs.ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff hμs hs0]
+  rw [← hs.ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff_exists_ae_eq_ball hμs hs0]
   refine ⟨fun h => ?_, fun h => ?_⟩
   · rw [h, ENNReal.ofReal_toReal hP]
   · rw [← h, ENNReal.toReal_ofReal (by positivity)]

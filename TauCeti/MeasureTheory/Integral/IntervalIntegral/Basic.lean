@@ -631,21 +631,35 @@ theorem integrable_and_integral_swap_of_continuous {Y E : Type*} [TopologicalSpa
     [T2Space Y] [MeasurableSpace Y] [OpensMeasurableSpace (ℝ × Y)] [NormedAddCommGroup E]
     [NormedSpace ℝ E] (a b : ℝ) {K : Set Y} (hK : IsCompact K) {P : ℝ × Y → E}
     (hP : Continuous P) (hvan : ∀ u ∈ Ι a b, ∀ y ∉ K, P (u, y) = 0)
-    (μ : Measure Y := by volume_tac) [IsFiniteMeasureOnCompacts μ] [SFinite μ] :
+    (μ : Measure Y := by volume_tac) [IsFiniteMeasureOnCompacts μ] :
     Integrable (fun y : Y => ∫ u in a..b, P (u, y)) μ ∧
       (∫ u in a..b, ∫ y : Y, P (u, y) ∂μ) = ∫ y : Y, (∫ u in a..b, P (u, y)) ∂μ := by
-  have hint : Integrable P ((volume.restrict (Ι a b)).prod μ) := by
-    rw [Measure.restrict_prod_eq_prod_univ]
-    exact (hP.continuousOn.integrableOn_compact (isCompact_uIcc.prod hK)).of_forall_sdiff_eq_zero
-      (measurableSet_uIoc.prod MeasurableSet.univ) fun ⟨u, y⟩ ⟨⟨hu, _⟩, hnot⟩ =>
-        hvan u hu y fun hy => hnot ⟨uIoc_subset_uIcc hu, hy⟩
-  refine ⟨?_, intervalIntegral_integral_swap (f := Function.curry P) hint⟩
-  rcases le_total a b with hab | hab
-  · simpa only [_root_.intervalIntegral.integral_of_le hab, uIoc_of_le hab] using
-      hint.integral_prod_right
-  · simp_rw [_root_.intervalIntegral.integral_of_ge hab]
-    rw [uIoc_of_ge hab] at hint
-    exact hint.integral_prod_right.neg
+  have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+  have hint : Integrable P ((volume.restrict (Ι a b)).prod (μ.restrict K)) := by
+    rw [← Measure.restrict_restrict_of_subset (Subset.rfl : K ⊆ K) (μ := μ), Measure.prod_restrict]
+    exact (hP.continuousOn.integrableOn_compact (isCompact_uIcc.prod hK)
+      (μ := volume.prod (μ.restrict K))).mono_set
+      (Set.prod_mono uIoc_subset_uIcc Subset.rfl)
+  have hzero (y : Y) (hy : y ∉ K) : (∫ u in a..b, P (u, y)) = 0 := by
+    rw [_root_.intervalIntegral.integral_congr_ae (.of_forall fun u hu => hvan u hu y hy),
+      _root_.intervalIntegral.integral_zero]
+  have hint_res : Integrable (fun y : Y => ∫ u in a..b, P (u, y)) (μ.restrict K) := by
+    rcases le_total a b with hab | hab
+    · simpa only [_root_.intervalIntegral.integral_of_le hab, uIoc_of_le hab] using
+        hint.integral_prod_right
+    · simp_rw [_root_.intervalIntegral.integral_of_ge hab]
+      rw [uIoc_of_ge hab] at hint
+      exact hint.integral_prod_right.neg
+  refine ⟨IntegrableOn.integrable_of_forall_notMem_eq_zero hint_res hzero, ?_⟩
+  have hswap := intervalIntegral_integral_swap (f := Function.curry P) hint
+  have hlhs : (∫ u in a..b, ∫ y : Y, P (u, y) ∂μ) =
+      ∫ u in a..b, ∫ y : Y, P (u, y) ∂(μ.restrict K) :=
+    _root_.intervalIntegral.integral_congr_ae (.of_forall fun u hu =>
+      (setIntegral_eq_integral_of_forall_compl_eq_zero (hvan u hu)).symm)
+  have hrhs : (∫ y : Y, (∫ u in a..b, P (u, y)) ∂(μ.restrict K)) =
+      ∫ y : Y, (∫ u in a..b, P (u, y)) ∂μ :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero hzero
+  exact hlhs.trans (hswap.trans hrhs)
 
 end TauCeti.intervalIntegral
 

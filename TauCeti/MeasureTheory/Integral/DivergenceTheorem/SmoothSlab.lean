@@ -35,10 +35,13 @@ over the smooth symmetric slab `{ (y : E) + t • e | |t| < ℓ y / 2 }`.
 * `TauCeti.slabHorizAvg`: the horizontal boundary-average test vector field
   `y ↦ (1 / 2) • (P_eᗮ (ψ₀ (y + (ℓ y / 2) • e)) + P_eᗮ (ψ₀ (y - (ℓ y / 2) • e)))` in
   `𝓓^{n}(⊤, (ℝ ∙ e)ᗮ)`.
+* `TauCeti.slabVerticalDiff`: the vertical boundary half-difference
+  `(y, t) ↦ (1 / 2) * (⟪e, ψ₀ (y + (t / 2) • e)⟫ - ⟪e, ψ₀ (y - (t / 2) • e)⟫)`.
 
 ## Main results
 
-* `TauCeti.slabHorizAvg_apply`: pointwise evaluation of `TauCeti.slabHorizAvg`.
+* `TauCeti.slabHorizAvg_apply`, `TauCeti.slabVerticalDiff_apply`: pointwise evaluations of
+  `TauCeti.slabHorizAvg` and `TauCeti.slabVerticalDiff`.
 * `TauCeti.tsupport_slabHorizAvg_subset`: the support of `TauCeti.slabHorizAvg` is contained in the
   transverse projection of `tsupport ψ₀`.
 * `TauCeti.integrable_and_integral_horizontal_divergence_symmSlab_eq`: for `ContDiff ℝ 1 ℓ`, the
@@ -46,16 +49,17 @@ over the smooth symmetric slab `{ (y : E) + t • e | |t| < ℓ y / 2 }`.
   `ℓ y / 2` equals `-∫ y, fderiv ℝ ℓ y (slabHorizAvg e he ψ₀ hℓ y)` (matching the set integral
   over the smooth symmetric slab when `0 ≤ ℓ y` almost everywhere).
 * `TauCeti.continuous_and_integrable_slabVerticalDiff`: continuity and integrability of the
-  longitudinal boundary half-difference.
+  longitudinal boundary half-difference `y ↦ slabVerticalDiff e ψ₀ y (ℓ y)`.
 * `TauCeti.integrable_and_integral_divergenceCLM_symmSlab_eq`: for `ContDiff ℝ 1 ℓ`, the iterated
   oriented interval integral of `divergenceCLM ψ₀` from `-(ℓ y / 2)` to `ℓ y / 2` splits into
-  twice the integral of the longitudinal boundary half-difference minus
+  twice the integral of `y ↦ slabVerticalDiff e ψ₀ y (ℓ y)` minus
   `∫ y, fderiv ℝ ℓ y (slabHorizAvg e he ψ₀ hℓ y)` (matching the set integral over the smooth
   symmetric slab when `0 ≤ ℓ y` almost everywhere).
 * `TauCeti.norm_sq_slabHorizAvg_add_slabVerticalDiff_sq_le_one`: when `‖ψ₀‖ ≤ 1`, the horizontal
-  average and vertical half-difference satisfy `‖slabHorizAvg e he ψ₀ hℓ y‖ ^ 2 + d y ^ 2 ≤ 1`.
+  average and vertical half-difference satisfy
+  `‖slabHorizAvg e he ψ₀ hℓ y‖ ^ 2 + slabVerticalDiff e ψ₀ y (ℓ y) ^ 2 ≤ 1`.
 * `TauCeti.abs_slabVerticalDiff_le`: pointwise cutoff bound `min 1 (Mψ * |t|)` for the vertical
-  boundary half-difference when `‖ψ₀‖ ≤ 1` and `‖D⟪e, ψ₀ ·⟫‖ ≤ Mψ`.
+  boundary half-difference `slabVerticalDiff e ψ₀ y t` when `‖ψ₀‖ ≤ 1` and `‖D⟪e, ψ₀ ·⟫‖ ≤ Mψ`.
 -/
 
 public section
@@ -91,7 +95,8 @@ def slabHorizAvg (e : E) (he : ‖e‖ = 1) (ψ₀ : 𝓓(Ω, E)) {n : ℕ∞}
         ((ℝ ∙ e)ᗮ.subtypeL.contDiff.add ((hℓ.div_const 2).neg.smul (contDiff_const (c := e)))))
     exact (h1.add h2).const_smul (2 : ℝ)⁻¹
   hasCompactSupport' := by
-    obtain ⟨hK, h0⟩ := ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv e he
+    obtain ⟨hK, h0⟩ :=
+      ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm e he
     refine .of_support_subset_isCompact hK fun y hy => ?_
     by_contra hyK
     exact hy (by simp only [h0 hyK (ℓ y / 2), h0 hyK (-(ℓ y / 2)), map_zero, add_zero, smul_zero])
@@ -105,27 +110,38 @@ theorem slabHorizAvg_apply (e : E) (he : ‖e‖ = 1) (ψ₀ : 𝓓(Ω, E)) {n :
       ((ℝ ∙ e)ᗮ.orthogonalProjectionOnto (ψ₀ ((y : E) + (ℓ y / 2) • e)) +
         (ℝ ∙ e)ᗮ.orthogonalProjectionOnto (ψ₀ ((y : E) + (-(ℓ y / 2)) • e))) := (rfl)
 
+/-- The vertical boundary half-difference `(1 / 2) * (⟪e, ψ₀ (y + (t / 2) • e)⟫ -
+⟪e, ψ₀ (y - (t / 2) • e)⟫)` at transverse basepoint `y` and thickness `t`. -/
+def slabVerticalDiff (e : E) (ψ₀ : 𝓓(Ω, E)) (y : (ℝ ∙ e)ᗮ) (t : ℝ) : ℝ :=
+  (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (t / 2) • e)⟫ - ⟪e, ψ₀ ((y : E) + (-(t / 2)) • e)⟫)
+
+/-- Pointwise evaluation of `TauCeti.slabVerticalDiff`. -/
+@[simp]
+theorem slabVerticalDiff_apply (e : E) (ψ₀ : 𝓓(Ω, E)) (y : (ℝ ∙ e)ᗮ) (t : ℝ) :
+    slabVerticalDiff e ψ₀ y t =
+      (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (t / 2) • e)⟫ -
+        ⟪e, ψ₀ ((y : E) + (-(t / 2)) • e)⟫) := (rfl)
+
 /-- The topological support of `TauCeti.slabHorizAvg` is contained in the transverse projection of
 `tsupport ψ₀` under `TauCeti.orthogonalLineEquiv e he`. -/
 theorem tsupport_slabHorizAvg_subset (e : E) (he : ‖e‖ = 1) (ψ₀ : 𝓓(Ω, E)) {n : ℕ∞}
     {ℓ : (ℝ ∙ e)ᗮ → ℝ} (hℓ : ContDiff ℝ n ℓ) :
     tsupport (slabHorizAvg e he ψ₀ hℓ) ⊆
       Prod.fst '' ((orthogonalLineEquiv e he).symm '' tsupport ψ₀) := by
-  obtain ⟨hK, h0⟩ := ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv e he
+  obtain ⟨hK, h0⟩ := ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm e he
   refine closure_minimal (fun y hy => ?_) hK.isClosed
   by_contra hyK
   exact hy (by simp only [slabHorizAvg_apply, h0 hyK (ℓ y / 2), h0 hyK (-(ℓ y / 2)),
     map_zero, add_zero, smul_zero])
 
 /-- Pointwise Pythagorean bound for the horizontal average `TauCeti.slabHorizAvg` and vertical
-half-difference of `ψ₀` with `‖ψ₀‖ ≤ 1` on the boundary of a smooth symmetric slab. -/
+half-difference `TauCeti.slabVerticalDiff` of `ψ₀` with `‖ψ₀‖ ≤ 1` on the boundary of a smooth
+symmetric slab. -/
 theorem norm_sq_slabHorizAvg_add_slabVerticalDiff_sq_le_one (e : E) (he : ‖e‖ = 1)
     (ψ₀ : 𝓓(Ω, E)) (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) {n : ℕ∞} {ℓ : (ℝ ∙ e)ᗮ → ℝ}
     (hℓ : ContDiff ℝ n ℓ) (y : (ℝ ∙ e)ᗮ) :
-    ‖slabHorizAvg e he ψ₀ hℓ y‖ ^ 2 +
-      ((2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (ℓ y / 2) • e)⟫ -
-        ⟪e, ψ₀ ((y : E) + (-(ℓ y / 2)) • e)⟫)) ^ 2 ≤ 1 := by
-  rw [slabHorizAvg_apply]
+    ‖slabHorizAvg e he ψ₀ hℓ y‖ ^ 2 + slabVerticalDiff e ψ₀ y (ℓ y) ^ 2 ≤ 1 := by
+  rw [slabHorizAvg_apply, slabVerticalDiff_apply]
   set x1 := (y : E) + (ℓ y / 2) • e
   set x2 := (y : E) + (-(ℓ y / 2)) • e
   set u1 := (ℝ ∙ e)ᗮ.orthogonalProjectionOnto (ψ₀ x1)
@@ -149,16 +165,14 @@ theorem norm_sq_slabHorizAvg_add_slabVerticalDiff_sq_le_one (e : E) (he : ‖e�
   rw [← norm_add_smul_sq e he]
   exact pow_le_one₀ (norm_nonneg z) hz1
 
-/-- Pointwise bound `|(2 : ℝ)⁻¹ * (⟪e, ψ₀ (y + (t / 2) • e)⟫ - ⟪e, ψ₀ (y - (t / 2) • e)⟫)| ≤
-min 1 (Mψ * |t|)` for the vertical boundary half-difference of a test vector field `ψ₀` with
-`‖ψ₀‖ ≤ 1` and `‖D⟪e, ψ₀ ·⟫‖ ≤ Mψ`. -/
+/-- Pointwise bound `|slabVerticalDiff e ψ₀ y t| ≤ min 1 (Mψ * |t|)` for the vertical boundary
+half-difference of a test vector field `ψ₀` with `‖ψ₀‖ ≤ 1` and `‖D⟪e, ψ₀ ·⟫‖ ≤ Mψ`. -/
 theorem abs_slabVerticalDiff_le (e : E) (he : ‖e‖ = 1) (ψ₀ : 𝓓(Ω, E))
     (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) {Mψ : ℝ}
     (hMψ : ∀ x, ‖fderiv ℝ (fun z : E => ⟪e, ψ₀ z⟫) x‖ ≤ Mψ)
     (y : (ℝ ∙ e)ᗮ) (t : ℝ) :
-    |(2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (t / 2) • e)⟫ -
-        ⟪e, ψ₀ ((y : E) + (-(t / 2)) • e)⟫)| ≤
-      min 1 (Mψ * |t|) := by
+    |slabVerticalDiff e ψ₀ y t| ≤ min 1 (Mψ * |t|) := by
+  rw [slabVerticalDiff_apply]
   have hM0 : 0 ≤ Mψ := (norm_nonneg _).trans (hMψ 0)
   set f : E → ℝ := fun z => ⟪e, ψ₀ z⟫
   have hf : Differentiable ℝ f := ((innerSL ℝ e).contDiff.comp ψ₀.contDiff).differentiable (by simp)
@@ -212,7 +226,8 @@ theorem integrable_and_integral_horizontal_divergence_symmSlab_eq (e : E) (he : 
       (((ℝ ∙ e)ᗮ.subtypeL.contDiff.comp contDiff_fst).add (contDiff_snd.smul contDiff_const)))
   let a : (ℝ ∙ e)ᗮ → ℝ := fun y => ℓ y / 2
   have ha : ContDiff ℝ 1 a := hℓ.div_const 2
-  obtain ⟨hK, hψ0⟩ := ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv e he
+  obtain ⟨hK, hψ0⟩ :=
+    ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm e he
   have hA0 {y : (ℝ ∙ e)ᗮ} (hy : y ∉ Prod.fst '' ((orthogonalLineEquiv e he).symm '' tsupport ψ₀))
       (t : ℝ) : A y t = 0 := by simp [hA_def, hψ0 hy t]
   obtain ⟨hP1c, hP2c⟩ :=
@@ -257,14 +272,12 @@ theorem integrable_and_integral_horizontal_divergence_symmSlab_eq (e : E) (he : 
     hK.integral_mul_trace_fderiv_comp_mul_eq_neg (hA.of_le (by simp)) hA0 ha,
     intervalIntegral.integral_neg]
 
-/-- Continuity and integrability of the longitudinal boundary half-difference at `±(ℓ y / 2)` for
-a continuous signed thickness profile `ℓ`. -/
+/-- Continuity and integrability of the longitudinal boundary half-difference `slabVerticalDiff`
+at `ℓ y` for a continuous signed thickness profile `ℓ`. -/
 theorem continuous_and_integrable_slabVerticalDiff (e : E) (he : ‖e‖ = 1)
     (ψ₀ : 𝓓(Ω, E)) {ℓ : (ℝ ∙ e)ᗮ → ℝ} (hℓ : Continuous ℓ) :
-    Continuous (fun y : (ℝ ∙ e)ᗮ => (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (ℓ y / 2) • e)⟫ -
-        ⟪e, ψ₀ ((y : E) + (-(ℓ y / 2)) • e)⟫)) ∧
-      Integrable (fun y : (ℝ ∙ e)ᗮ => (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (ℓ y / 2) • e)⟫ -
-        ⟪e, ψ₀ ((y : E) + (-(ℓ y / 2)) • e)⟫)) volume := by
+    Continuous (fun y : (ℝ ∙ e)ᗮ => slabVerticalDiff e ψ₀ y (ℓ y)) ∧
+      Integrable (fun y : (ℝ ∙ e)ᗮ => slabVerticalDiff e ψ₀ y (ℓ y)) volume := by
   have hpos : Continuous fun y : (ℝ ∙ e)ᗮ => ⟪e, ψ₀ ((y : E) + (ℓ y / 2) • e)⟫ :=
     (innerSL ℝ e).continuous.comp (ψ₀.continuous.comp
       ((ℝ ∙ e)ᗮ.subtypeL.continuous.add ((hℓ.div_const 2).smul continuous_const)))
@@ -272,40 +285,36 @@ theorem continuous_and_integrable_slabVerticalDiff (e : E) (he : ‖e‖ = 1)
     (innerSL ℝ e).continuous.comp (ψ₀.continuous.comp
       ((ℝ ∙ e)ᗮ.subtypeL.continuous.add
         ((hℓ.div_const 2).neg.smul continuous_const)))
-  have hdc : Continuous fun y : (ℝ ∙ e)ᗮ => (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (ℓ y / 2) • e)⟫ -
-      ⟪e, ψ₀ ((y : E) + (-(ℓ y / 2)) • e)⟫) :=
+  have hdc : Continuous fun y : (ℝ ∙ e)ᗮ => slabVerticalDiff e ψ₀ y (ℓ y) :=
     continuous_const.mul (hpos.sub hneg)
-  obtain ⟨hK, h0⟩ := ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv e he
+  obtain ⟨hK, h0⟩ := ψ₀.hasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm e he
   refine ⟨hdc, hdc.integrable_of_hasCompactSupport (.of_support_subset_isCompact hK fun y hy => ?_)⟩
   by_contra hyK
-  exact hy (by simp only [h0 hyK (ℓ y / 2), h0 hyK (-(ℓ y / 2)), inner_zero_right, sub_self,
-    mul_zero])
+  exact hy (by simp only [slabVerticalDiff_apply, h0 hyK (ℓ y / 2), h0 hyK (-(ℓ y / 2)),
+    inner_zero_right, sub_self, mul_zero])
 
 /-- For any `C¹` signed thickness profile `ℓ : (ℝ ∙ e)ᗮ → ℝ`, the iterated oriented interval
 integral `∫ y, ∫ t in (-(ℓ y / 2))..(ℓ y / 2), divergenceCLM ψ₀ ((y : E) + t • e)` splits into
-twice the integral of the longitudinal boundary half-difference minus the pairing of `Dℓ` with the
-transverse boundary average `TauCeti.slabHorizAvg`. When `0 ≤ ℓ y` almost everywhere, this oriented
-interval integral coincides with the set integral over the smooth symmetric slab
+twice the integral of `TauCeti.slabVerticalDiff` minus the pairing of `Dℓ` with the transverse
+boundary average `TauCeti.slabHorizAvg`. When `0 ≤ ℓ y` almost everywhere, this oriented interval
+integral coincides with the set integral over the smooth symmetric slab
 `{ (y : E) + t • e | |t| < ℓ y / 2 }`. -/
 theorem integrable_and_integral_divergenceCLM_symmSlab_eq (e : E) (he : ‖e‖ = 1)
     (ψ₀ : 𝓓(Ω, E)) {ℓ : (ℝ ∙ e)ᗮ → ℝ} (hℓ : ContDiff ℝ 1 ℓ) :
     Integrable (fun y : (ℝ ∙ e)ᗮ =>
         ∫ t in (-(ℓ y / 2))..(ℓ y / 2), divergenceCLM ψ₀ ((y : E) + t • e)) volume ∧
       (∫ y : (ℝ ∙ e)ᗮ, ∫ t in (-(ℓ y / 2))..(ℓ y / 2), divergenceCLM ψ₀ ((y : E) + t • e)) =
-        2 * (∫ y : (ℝ ∙ e)ᗮ, (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (ℓ y / 2) • e)⟫ -
-          ⟪e, ψ₀ ((y : E) + (-(ℓ y / 2)) • e)⟫)) -
+        2 * (∫ y : (ℝ ∙ e)ᗮ, slabVerticalDiff e ψ₀ y (ℓ y)) -
         ∫ y : (ℝ ∙ e)ᗮ, fderiv ℝ ℓ y (slabHorizAvg e he ψ₀ hℓ y) := by
   obtain ⟨hi1, heq1⟩ := integrable_and_integral_horizontal_divergence_symmSlab_eq e he ψ₀ hℓ
   obtain ⟨-, hdi⟩ := continuous_and_integrable_slabVerticalDiff e he ψ₀ hℓ.continuous
-  let d : (ℝ ∙ e)ᗮ → ℝ := fun y =>
-    (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (ℓ y / 2) • e)⟫ - ⟪e, ψ₀ ((y : E) + (-(ℓ y / 2)) • e)⟫)
   have hline (y : (ℝ ∙ e)ᗮ) :
       (∫ t in (-(ℓ y / 2))..(ℓ y / 2), divergenceCLM ψ₀ ((y : E) + t • e)) =
         (∫ t in (-(ℓ y / 2))..(ℓ y / 2), LinearMap.trace ℝ (ℝ ∙ e)ᗮ
           (fderiv ℝ (fun z : (ℝ ∙ e)ᗮ =>
             (ℝ ∙ e)ᗮ.orthogonalProjectionOnto (ψ₀ ((z : E) + t • e))) y :
             (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ)) +
-        2 * d y := by
+        2 * slabVerticalDiff e ψ₀ y (ℓ y) := by
     have hg : ContDiff ℝ ∞ (fun s : ℝ => ⟪e, ψ₀ ((y : E) + s • e)⟫) :=
       (innerSL ℝ e).contDiff.comp (ψ₀.contDiff.comp
         (contDiff_const.add (contDiff_id.smul contDiff_const)))
@@ -325,8 +334,9 @@ theorem integrable_and_integral_divergenceCLM_symmSlab_eq (e : E) (he : ‖e‖ 
       ext t; linarith [divergenceCLM_orthogonalLine_eq e he ψ₀ y t]
     simp_rw [divergenceCLM_orthogonalLine_eq e he ψ₀ y]
     rw [intervalIntegral.integral_add hi_h hi_v,
-      intervalIntegral.integral_deriv_eq_sub (fun s _ => hg.differentiable (by simp) s) hi_v]
-    simp only [d]; ring
+      intervalIntegral.integral_deriv_eq_sub (fun s _ => hg.differentiable (by simp) s) hi_v,
+      slabVerticalDiff_apply]
+    ring
   refine ⟨(hi1.add (hdi.const_mul 2)).congr (.of_forall fun y => (hline y).symm), ?_⟩
   simp_rw [hline]
   rw [integral_add hi1 (hdi.const_mul 2), heq1, integral_const_mul]

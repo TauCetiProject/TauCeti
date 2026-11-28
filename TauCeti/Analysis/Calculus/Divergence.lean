@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Topology.Algebra.Module.Trace

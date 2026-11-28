@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
 import TauCeti.Analysis.BoundedVariation.Slicing.Equality
-import TauCeti.Analysis.Sobolev.Mollification.Basic
+import TauCeti.Analysis.Sobolev.Mollification.Divergence
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.SmoothSlab
@@ -67,29 +67,6 @@ namespace TauCeti
 
 section SmoothSymmetricSlab
 
-section
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Steiner mollification comparison bound for the vertical boundary half-difference. -/
-private theorem abs_slabVerticalDiff_le_add_abs_sub (e : E) (he : ‖e‖ = 1) (ψ₀ : 𝓓(⊤, E))
-    (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) {Mψ : ℝ}
-    (hMψ : ∀ x, ‖fderiv ℝ (fun z : E => ⟪e, ψ₀ z⟫) x‖ ≤ Mψ)
-    (y : (ℝ ∙ e)ᗮ) {t : ℝ} (ht : 0 ≤ t) (L : ℝ) :
-    |(2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (t / 2) • e)⟫ -
-        ⟪e, ψ₀ ((y : E) + (-(t / 2)) • e)⟫)| ≤
-      min 1 (Mψ * L) + Mψ * |t - L| := by
-  have hM0 : 0 ≤ Mψ := (norm_nonneg _).trans (hMψ 0)
-  have hcore := abs_slabVerticalDiff_le e he ψ₀ hψ1 hMψ y t
-  rw [abs_of_nonneg ht] at hcore
-  have hsub : min 1 (Mψ * t) - min 1 (Mψ * L) ≤ Mψ * |t - L| := by
-    refine (le_abs_self _).trans ((abs_min_sub_min_le_max 1 (Mψ * t) 1 (Mψ * L)).trans ?_)
-    rw [sub_self, abs_zero, ← mul_sub, abs_mul, abs_of_nonneg hM0]
-    exact max_le (mul_nonneg hM0 (abs_nonneg _)) le_rfl
-  linarith
-
-end
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -100,17 +77,14 @@ private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : �
     (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) {L : (ℝ ∙ e)ᗮ → ℝ} (hLi : Integrable L volume)
     (ρ : ContDiffBump (0 : (ℝ ∙ e)ᗮ)) :
     ∃ φ : 𝓓(⊤, (ℝ ∙ e)ᗮ),
-      Integrable (fun y : (ℝ ∙ e)ᗮ => (2 : ℝ)⁻¹ *
-        (⟪e, ψ₀ ((y : E) + ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2) • e)⟫ -
-          ⟪e, ψ₀ ((y : E) + (-((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2)) • e)⟫)) volume ∧
+      Integrable (fun y : (ℝ ∙ e)ᗮ => slabVerticalDiff e ψ₀ y
+        ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y)) volume ∧
       (∀ z, ‖φ z‖ ^ 2 + (ρ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y : (ℝ ∙ e)ᗮ =>
-        (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2) • e)⟫ -
-          ⟪e, ψ₀ ((y : E) + (-((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2)) • e)⟫)) z ^ 2 ≤ 1) ∧
+        slabVerticalDiff e ψ₀ y ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y)) z ^ 2 ≤ 1) ∧
       (∫ y : (ℝ ∙ e)ᗮ, ∫ t in (-((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2))..
           ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2), divergenceCLM ψ₀ ((y : E) + t • e)) =
-        2 * (∫ y : (ℝ ∙ e)ᗮ, (2 : ℝ)⁻¹ *
-          (⟪e, ψ₀ ((y : E) + ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2) • e)⟫ -
-            ⟪e, ψ₀ ((y : E) + (-((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y / 2)) • e)⟫)) +
+        2 * (∫ y : (ℝ ∙ e)ᗮ, slabVerticalDiff e ψ₀ y
+          ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L) y)) +
         ∫ z : (ℝ ∙ e)ᗮ, divergenceCLM φ z * L z := by
   set L_ρ := ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L
   have hLρ_s : ContDiff ℝ ∞ L_ρ :=
@@ -118,9 +92,7 @@ private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : �
       hLi.locallyIntegrable
   set B := slabHorizAvg e he ψ₀ hLρ_s with hB_def
   set φ := B.mollify volume ρ (subset_univ _) with hφ_def
-  set d : (ℝ ∙ e)ᗮ → ℝ := fun y =>
-    (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (L_ρ y / 2) • e)⟫ -
-      ⟪e, ψ₀ ((y : E) + (-(L_ρ y / 2)) • e)⟫)
+  set d : (ℝ ∙ e)ᗮ → ℝ := fun y => slabVerticalDiff e ψ₀ y (L_ρ y)
   obtain ⟨-, hdi⟩ : Continuous d ∧ Integrable d volume :=
     continuous_and_integrable_slabVerticalDiff e he ψ₀ hLρ_s.continuous
   refine ⟨φ, hdi, fun z => ?_, ?_⟩
@@ -179,9 +151,7 @@ private theorem symmSlab_integral_le_variational_add_err (e : E) (he : ‖e‖ =
       ((ρ.hasCompactSupport_normed (μ := volume)).convolutionExists_left _
         (ρ.continuous_normed (μ := volume)) hLi.locallyIntegrable y) fun _ _ => measureReal_nonneg
   obtain ⟨φ, hdi, hφ_sq, hslab⟩ := exists_mollified_slabField e he ψ₀ hψ1 hLi ρ
-  set d : (ℝ ∙ e)ᗮ → ℝ := fun y =>
-    (2 : ℝ)⁻¹ * (⟪e, ψ₀ ((y : E) + (L_ρ y / 2) • e)⟫ -
-      ⟪e, ψ₀ ((y : E) + (-(L_ρ y / 2)) • e)⟫)
+  set d : (ℝ ∙ e)ᗮ → ℝ := fun y => slabVerticalDiff e ψ₀ y (L_ρ y)
   have hφ1 (z : (ℝ ∙ e)ᗮ) : ‖φ z‖ ≤ 1 := by
     nlinarith [norm_nonneg (φ z), hφ_sq z, sq_nonneg ((ρ.normed volume ⋆[lsmul ℝ ℝ, volume] d) z)]
   have hwi : IntegrableOn (fun z : (ℝ ∙ e)ᗮ => √(1 - ‖φ z‖ ^ 2)) D volume :=
@@ -195,8 +165,15 @@ private theorem symmSlab_integral_le_variational_add_err (e : E) (he : ‖e‖ =
     (hLi.const_mul Mψ).const_inf zero_le_one
   have hL_err : Integrable (L_ρ - L) volume :=
     ((ρ.integrable_normed (μ := volume)).integrable_convolution (lsmul ℝ ℝ) hLi).sub hLi
-  have hd_le (y : (ℝ ∙ e)ᗮ) : |d y| ≤ min 1 (Mψ * L y) + Mψ * |L_ρ y - L y| :=
-    abs_slabVerticalDiff_le_add_abs_sub e he ψ₀ hψ1 hMψ y (hLρ0 y) (L y)
+  have hd_le (y : (ℝ ∙ e)ᗮ) : |d y| ≤ min 1 (Mψ * L y) + Mψ * |L_ρ y - L y| := by
+    have hcore := abs_slabVerticalDiff_le e he ψ₀ hψ1 hMψ y (L_ρ y)
+    rw [abs_of_nonneg (hLρ0 y)] at hcore
+    have hinf := norm_inf_sub_inf_le_norm (Mψ * L_ρ y) (Mψ * L y) (1 : ℝ)
+    simp only [Real.norm_eq_abs, inf_comm _ (1 : ℝ)] at hinf
+    have hcap : min 1 (Mψ * L_ρ y) - min 1 (Mψ * L y) ≤ Mψ * |L_ρ y - L y| := by
+      refine (le_abs_self _).trans (hinf.trans_eq ?_)
+      rw [← mul_sub, abs_mul, abs_of_nonneg hM0]
+    linarith
   have hg0 (z : (ℝ ∙ e)ᗮ) (hz : z ∈ Dᶜ) : min 1 (Mψ * L z) = 0 := by
     have hz0 : volume {t : ℝ | (z : E) + t • e ∈ s} = 0 := by simpa [D] using hz
     simp [hL_def, measureReal_def, hz0]

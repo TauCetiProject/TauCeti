@@ -80,7 +80,7 @@ diffeomorphisms.
   coordinate in `orthogonalLineEquiv` equals the orthogonal projection onto `(ℝ ∙ e)ᗮ`.
 * `TauCeti.coe_orthogonalProjectionOnto_add_inner_smul`: decomposes a vector into its
   projection onto `(ℝ ∙ e)ᗮ` and its component along the unit vector `e`.
-* `HasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv`: the transverse
+* `HasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm`: the transverse
   projection of the topological support of a compactly supported function is compact, and the
   function vanishes along every line outside it.
 -/
@@ -417,7 +417,7 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
 /-- For a compactly supported function `f : E → F`, the transverse projection of `tsupport f`
 under `orthogonalLineEquiv e he` is compact, and `f` vanishes uniformly along every line outside
 it. -/
-theorem _root_.HasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv
+theorem _root_.HasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm
     {F : Type*} [Zero F] {f : E → F} (hf : HasCompactSupport f) (e : E) (he : ‖e‖ = 1) :
     IsCompact (Prod.fst '' ((orthogonalLineEquiv e he).symm '' tsupport f)) ∧
       ∀ {y : (ℝ ∙ e)ᗮ},
