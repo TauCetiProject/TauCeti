@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Covering.BalancedProduct.RightTranslation
 public import TauCeti.CategoryTheory.Action.Basic
+public import TauCeti.GroupTheory.GroupAction.Hom
 public import Mathlib.CategoryTheory.Adjunction.Basic
 
 /-!
@@ -79,23 +80,6 @@ theorem induced_ρ_mk (Z : Action (Type u) K) (k g : G) (z : Z.V) :
 
 variable {K}
 
-/-- Equivariant maps along the coercion `K → G` are the equivariant maps along `K.subtype`: the two
-functions are equal (`Subgroup.coe_subtype`), though only up to unfolding. -/
-private def subtypeHomEquiv {Z : Type*} [MulAction K Z] {Y : Type*} [MulAction G Y] :
-    (Z →ₑ[((↑) : K → G)] Y) ≃ (Z →ₑ[⇑K.subtype] Y) where
-  toFun := MulActionHom.ofEq (Subgroup.coe_subtype K).symm
-  invFun := MulActionHom.ofEq (Subgroup.coe_subtype K)
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-private theorem subtypeHomEquiv_apply {Z : Type*} [MulAction K Z] {Y : Type*} [MulAction G Y]
-    (φ : Z →ₑ[((↑) : K → G)] Y) (z : Z) : subtypeHomEquiv φ z = φ z :=
-  (rfl)
-
-private theorem subtypeHomEquiv_symm_apply {Z : Type*} [MulAction K Z] {Y : Type*}
-    [MulAction G Y] (φ : Z →ₑ[⇑K.subtype] Y) (z : Z) : subtypeHomEquiv.symm φ z = φ z :=
-  (rfl)
-
 /-- **The hom-equivalence of induction and restriction**: maps of `G`-sets out of `G ×_K Z` are
 maps of `K`-sets into the restriction of `Y`, by restriction along `z ↦ [1, z]`, with inverse
 `ι ↦ ([g, z] ↦ g • ι z)`. It is `TauCeti.BalancedProduct.liftEquivRightTranslation` read through
@@ -104,7 +88,7 @@ def indResHomEquiv (Z : Action (Type u) K) (Y : Action (Type u) G) :
     (induced K Z ⟶ Y) ≃ (Z ⟶ (Action.res (Type u) K.subtype).obj Y) :=
   Action.homEquivMulActionHom.trans
     ((liftEquivRightTranslation K Z.V Y.V).symm.trans
-      (subtypeHomEquiv.trans Action.resHomEquiv.symm))
+      ((MulActionHom.ofEqEquiv (Subgroup.coe_subtype K).symm).trans Action.resHomEquiv.symm))
 
 variable {Z : Action (Type u) K} {Y : Action (Type u) G}
 
@@ -112,8 +96,13 @@ variable {Z : Action (Type u) K} {Y : Action (Type u) G}
 @[simp]
 theorem indResHomEquiv_apply_hom (f : induced K Z ⟶ Y) (z : Z.V) :
     (indResHomEquiv Z Y f).hom z = f.hom (mk K (K.toRightTranslation 1) z) := by
+  -- `erw` rather than `rw` or `simp`: the first equivalence of the composite has carrier
+  -- `(induced K Z).V →[G] Y.V` and the second `BalancedProduct K K.RightTranslation Z.V →[G] Y.V`.
+  -- These agree only after unfolding `induced` and Mathlib's `Action.ofMulAction`, so the
+  -- composite is type-correct only up to that unfolding, and `Equiv.trans_apply` fails to rewrite
+  -- under `rw` and `simp`.
   erw [indResHomEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply,
-    Action.resHomEquiv_symm_apply_hom, subtypeHomEquiv_apply,
+    Action.resHomEquiv_symm_apply_hom, MulActionHom.ofEqEquiv_apply,
     liftEquivRightTranslation_symm_apply_apply, Action.homEquivMulActionHom_apply,
     Action.Hom.toMulActionHom_apply]
 
