@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
@@ -114,6 +115,12 @@ instance [SecondCountableTopology E] : SecondCountableTopology (UpperHalfSpace E
   inferInstanceAs (SecondCountableTopology (upperHalfSpaceOpens E))
 
 variable {E}
+
+instance instMeasurableSpace : MeasurableSpace (UpperHalfSpace E) :=
+  borel _
+
+instance instBorelSpace : BorelSpace (UpperHalfSpace E) :=
+  ⟨rfl⟩
 
 /-- The point of `E × ℝ` represented by a point of the upper half-space. -/
 @[coe]
@@ -275,6 +282,8 @@ theorem tangentSpaceCastModel_mfderiv {F : Type*} [NormedAddCommGroup F] [Normed
       ((Subtype.val : upperHalfSpaceOpens E → WithLp 2 (E × ℝ)) ∘ f) x v =
       mfderiv 𝓘(ℝ, F) 𝓘(ℝ, WithLp 2 (E × ℝ)) f x v :=
     TauCeti.Manifold.mfderiv_subtype_val_comp_apply _
+  -- Unfold the composed subtype inclusion to the ambient coercion. simp cannot type-check
+  -- h1 at its default transparency because it must also unfold the model tangent spaces.
   change (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, WithLp 2 (E × ℝ))
     (fun y ↦ (f y : WithLp 2 (E × ℝ))) x v) = _ at h1
   rw [mfderiv_eq_fderiv, h.fderiv] at h1

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.HalfSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Completeness
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
@@ -86,12 +85,6 @@ instance instCompleteSpace [FiniteDimensional ℝ E] : CompleteSpace (UpperHalfS
 /-- In finite dimension the closed hyperbolic balls in upper half-space are compact. -/
 instance instProperSpace [FiniteDimensional ℝ E] : ProperSpace (UpperHalfSpace E) :=
   TauCeti.Manifold.properSpace_of_completeSpace 𝓘(ℝ, WithLp 2 (E × ℝ))
-
-instance instMeasurableSpace : MeasurableSpace (UpperHalfSpace E) :=
-  borel _
-
-instance instBorelSpace : BorelSpace (UpperHalfSpace E) :=
-  ⟨rfl⟩
 
 /-- A map between upper half-spaces that is the restriction of a `C¹` map `A` of the ambient
 Euclidean spaces is `1`-Lipschitz for the hyperbolic distances when `A` is `1`-Lipschitz for the
