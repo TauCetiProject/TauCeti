@@ -95,9 +95,11 @@ private theorem not_sparseBase_relations {p a b c i j : ℕ} (hp : p.Prime)
       (by simpa only [← l₀_def] using hij.trans hj)
       ⟨ε, hε, by simpa only [Nat.cast_ofNat] using hb⟩
   · obtain ⟨v, u, hu, he, hd⟩ := P.exists_sparseBase_dyadic s
+    have hpgt : 2 < p := by
+      have := hp.two_le
+      omega
     have hn : ¬p ∣ 2 ^ (s + (v + 2)) := fun h ↦
-      (not_le_of_gt (show 2 < p by have := hp.two_le; omega))
-        (Nat.le_of_dvd (by decide) (hp.dvd_of_dvd_pow h))
+      (not_le_of_gt hpgt) (Nat.le_of_dvd (by decide) (hp.dvd_of_dvd_pow h))
     have hd' := Nat.dvd_ordCompl_of_dvd_not_dvd hd hn
     have hsmall : 2 * i * (p + 1) < 2 ^ s :=
       (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 (hij.trans hj).le)).trans_lt hsize
@@ -120,8 +122,8 @@ theorem exists_large_sparse_places {n H L : ℕ} (hbox : (2 * l₀ s * H) ^ n �
           ¬ ∃ ε ε' : ZMod m, ε ^ 2 = 1 ∧ ε' ^ 2 = 1 ∧
             f b = ε * (p : ZMod m) ^ i * f a ∧ f c = ε' * (p : ZMod m) ^ j * f a := by
   classical
-  obtain ⟨A, hA, hcard, hmean⟩ := exists_eq_and_eq_of_add_mul_modEq
-    (show 0 < 2 * l₀ s by rw [l₀_def]; positivity) hbox
+  have hl : 0 < 2 * l₀ s := by rw [l₀_def]; positivity
+  obtain ⟨A, hA, hcard, hmean⟩ := exists_eq_and_eq_of_add_mul_modEq hl hbox
   have hcop : (1 + 3 * l₀ s * P.q₀).Coprime (P.q₁ s) := by
     by_contra h
     obtain ⟨p, hp, hg, hq⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
