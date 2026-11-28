@@ -42,13 +42,12 @@ variable {k : Type u} [Field k]
 
 private theorem topologicalKrullDim_closure_orbitMap_image_le
     (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [MonObj G] [ModObj G X]
-    [LocallyOfFiniteType G.hom] [CompactSpace G.left] [LocallyOfFiniteType X.hom]
+    [LocallyOfFiniteType G.hom] [CompactSpace G.left]
     (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (A : Set G.left) :
     topologicalKrullDim (closure ((orbitMap G x).left '' A)) ≤ topologicalKrullDim (closure A) := by
   let : G.left.Over (Spec (.of k)) := ⟨G.hom⟩
   let : X.left.Over (Spec (.of k)) := ⟨X.hom⟩
   have : LocallyOfFiniteType (G.left ↘ Spec (.of k)) := ‹LocallyOfFiniteType G.hom›
-  have : LocallyOfFiniteType (X.left ↘ Spec (.of k)) := ‹LocallyOfFiniteType X.hom›
   have : QuasiCompact G.hom := (quasiCompact_iff_compactSpace G.hom).mpr inferInstance
   have : IsNoetherian G.left := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType G.hom
   have : (orbitMap G x).left.IsOver (Spec (.of k)) := ⟨(orbitMap G x).w⟩
@@ -58,7 +57,7 @@ private theorem topologicalKrullDim_closure_orbitMap_image_le
 The family may be empty. -/
 theorem topologicalKrullDim_closure_iUnion_orbit_le {J : Type v} [Finite J]
     (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [MonObj G] [ModObj G X]
-    [LocallyOfFiniteType G.hom] [CompactSpace G.left] [LocallyOfFiniteType X.hom]
+    [LocallyOfFiniteType G.hom] [CompactSpace G.left]
     (x : J → (𝟙_ (Over (Spec (.of k))) ⟶ X)) :
     topologicalKrullDim (closure (⋃ i, orbit G (x i))) ≤ topologicalKrullDim G.left := by
   rw [topologicalKrullDim_closure_iUnion]
@@ -74,7 +73,7 @@ is bounded by the dimension of the original acting monoid. -/
 theorem topologicalKrullDim_closure_iUnion_orbit_baseChange_le
     (K : Type u) [Field K] [Algebra k K]
     (G : Over (Spec (.of k))) [MonObj G] [LocallyOfFiniteType G.hom] [CompactSpace G.left]
-    {X : Over (Spec (.of K))} [LocallyOfFiniteType X.hom]
+    {X : Over (Spec (.of K))}
     [ModObj ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).obj G) X]
     {J : Type v} [Finite J] (x : J → (𝟙_ (Over (Spec (.of K))) ⟶ X)) :
     let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
@@ -89,7 +88,7 @@ theorem topologicalKrullDim_closure_iUnion_orbit_baseChange_le
 most that of the closure of the family in the acting monoid. -/
 theorem topologicalKrullDim_closure_section_translates_le {J : Type v}
     (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [MonObj G] [ModObj G X]
-    [LocallyOfFiniteType G.hom] [CompactSpace G.left] [LocallyOfFiniteType X.hom]
+    [LocallyOfFiniteType G.hom] [CompactSpace G.left]
     (points : J → (𝟙_ (Over (Spec (.of k))) ⟶ G)) (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
     topologicalKrullDim (closure (Set.range fun i ↦
       (points i • x).left (IsLocalRing.closedPoint k))) ≤
@@ -123,7 +122,7 @@ the family to be all elements of a subgroup of rational points. -/
 theorem topologicalKrullDim_closure_baseChange_section_translates_le {J : Type v}
     (K : Type u) [Field K] [Algebra k K]
     (G : Over (Spec (.of k))) [MonObj G] [LocallyOfFiniteType G.hom] [CompactSpace G.left]
-    {X : Over (Spec (.of K))} [LocallyOfFiniteType X.hom]
+    {X : Over (Spec (.of K))}
     [ModObj ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).obj G) X]
     (points : J → (𝟙_ (Over (Spec (.of k))) ⟶ G)) (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
     let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
