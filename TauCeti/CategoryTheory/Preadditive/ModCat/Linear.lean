@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Linear.FullSubcategory
-public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Module-valued lifts of additive functors

@@ -43,6 +43,7 @@ theorem additiveWhiskeringLeft_map_hom (J : C ⥤ D) [J.Additive] {F G : D ⥤+ 
     ((J.additiveWhiskeringLeft E).map φ).hom = whiskerLeft J φ.hom :=
   (rfl)
 
+/-- Precomposition with an additive functor is additive on the additive functor categories. -/
 instance (J : C ⥤ D) [J.Additive] : (J.additiveWhiskeringLeft E).Additive :=
   inferInstanceAs (ObjectProperty.lift _ (_ ⋙ (whiskeringLeft C D E).obj J) _).Additive
 

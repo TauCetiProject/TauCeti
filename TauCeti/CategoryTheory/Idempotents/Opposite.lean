@@ -30,13 +30,21 @@ instance isEquivalence_whiskeringLeft_toKaroubi_op :
   let restrictOp := (whiskeringLeft Cᵒᵖ (Karoubi C)ᵒᵖ E).obj (toKaroubi C).op
   let restrict := (whiskeringLeft C (Karoubi C) Eᵒᵖ).obj (toKaroubi C)
   -- Turn contravariant functors to `E` into covariant functors to `Eᵒᵖ`.
-  have h : restrictOp.op ⋙ (leftOpRightOpEquiv C E).functor =
-      (leftOpRightOpEquiv (Karoubi C) E).functor ⋙ restrict := rfl
+  let restrictionIso : restrictOp.op ⋙ (leftOpRightOpEquiv C E).functor ≅
+      (leftOpRightOpEquiv (Karoubi C) E).functor ⋙ restrict :=
+    NatIso.ofComponents (fun F ↦ rightOpCompOp (toKaroubi C) F.unop) (by
+      intro F G α
+      apply NatTrans.ext
+      funext X
+      dsimp only [restrictOp, restrict]
+      simp only [Functor.comp_map, NatTrans.comp_app, rightOpCompOp_hom_app,
+        leftOpRightOpEquiv_functor_map_app, Functor.op_map, Quiver.Hom.unop_op,
+        whiskeringLeft_obj_map, whiskerLeft_app, Functor.op_obj]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm)
   have : restrict.IsEquivalence := inferInstanceAs
     ((whiskeringLeft C (Karoubi C) Eᵒᵖ).obj (toKaroubi C)).IsEquivalence
-  have : (restrictOp.op ⋙ (leftOpRightOpEquiv C E).functor).IsEquivalence := by
-    rw [h]
-    infer_instance
+  have : (restrictOp.op ⋙ (leftOpRightOpEquiv C E).functor).IsEquivalence :=
+    isEquivalence_of_iso restrictionIso.symm
   let := isEquivalence_of_comp_right restrictOp.op (leftOpRightOpEquiv C E).functor
   exact restrictOp.op.asEquivalence.unop.isEquivalence_functor
 
