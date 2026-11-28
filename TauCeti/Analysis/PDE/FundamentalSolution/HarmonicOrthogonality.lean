@@ -335,12 +335,14 @@ theorem apply_eq_zero_of_isFilledIn_of_harmonicOnNhd_of_fundamentalSolution [Mea
   have hW0 : laplacianCLM ℝ E _ W θ = 0 := by
     rw [Distribution.laplacianCLM_apply_apply,
       Distribution.map_eq_map_of_eventuallyEq W hΔ0, map_zero]
-  have hχθ0 : T (TestFunction.cutoffTopCLM χ θ) = 0 := by
+  have hχθ0 :
+      T (TestFunction.cutoffCLM χ.contDiff (inter_subset_left.trans χ.tsupport_subset) θ) = 0 := by
     have hpois := congrArg (fun D : 𝓓'((⊤ : Opens E), F) ↦ D θ)
       (laplacianCLM_cutoffConvolutionCLM χ hG_loc hG_lap T)
-    rw [hW0, neg_apply, cutoffTopCLM_apply] at hpois
+    rw [hW0, neg_apply, Distribution.cutoffCLM_apply] at hpois
     exact neg_eq_zero.1 hpois.symm
-  have hψ_eq : (ψ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)] TestFunction.cutoffTopCLM χ θ := by
+  have hψ_eq : (ψ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)]
+      TestFunction.cutoffCLM χ.contDiff (inter_subset_left.trans χ.tsupport_subset) θ := by
     refine Filter.EventuallyEq.filter_mono ?_ (nhdsSet_mono hTK)
     filter_upwards [hψ, hχ1, hθh] with y hy₁ hy₂ hy₃; simp [hy₁, hy₂, hy₃]
   rw [Distribution.map_eq_map_of_eventuallyEq T hψ_eq, hχθ0]

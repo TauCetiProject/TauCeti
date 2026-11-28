@@ -153,7 +153,7 @@ theorem translatePairing_smul_kernel (T : 𝓓'(Ω, F)) (c : ℝ) (ρ : 𝓓(V, 
   ext x
   have hsupp : tsupport ⇑(c • ρ) = tsupport ⇑ρ := by
     rw [FunLike.coe_smul]
-    exact congrArg closure (by ext y; simp [hc])
+    exact congrArg closure (Function.support_const_smul_of_ne_zero c (ρ : E → ℝ) hc)
   by_cases hx : MapsTo (· + x) (tsupport ⇑ρ) Ω
   · rw [Pi.smul_apply,
       translatePairing_eq T (φ := c • ρ.translateOfMapsTo hx) fun y => by simp,
