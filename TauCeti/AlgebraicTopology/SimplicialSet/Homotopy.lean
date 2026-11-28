@@ -657,8 +657,8 @@ by
     (opObjEquiv ((opIso ⦋n⦌).inv.app _ σ),
       opObjEquiv ((opIso ⦋1⦌).inv.app _ e)) i.rev).rev = _
   refine (congrArg Fin.rev (contraction_h_app_apply
-    (opObjEquiv ((opIso ⦋n⦌).inv.app _ σ))
-    (opObjEquiv ((opIso ⦋1⦌).inv.app _ e)) i.rev)).trans ?_
+    (opObjEquiv ((opIso ⦋n⦌).inv.app _ σ),
+      opObjEquiv ((opIso ⦋1⦌).inv.app _ e)) i.rev)).trans ?_
   rw [opIso_inv_app_hom_apply, opIso_inv_app_hom_apply,
     opObjEquiv_opObjEquiv_symm_apply, opObjEquiv_opObjEquiv_symm_apply, Fin.rev_rev]
   by_cases h : e i = 0

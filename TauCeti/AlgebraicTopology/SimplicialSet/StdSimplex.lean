@@ -32,6 +32,7 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   simplices.
 * `SSet.stdSimplex.const_app_apply`: the constant map at a vertex of `Δ[n]` sends every simplex
   to the constant simplex at that vertex.
+* `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
 * `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
   vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
 * `SSet.stdSimplex.δ_objMk_orderEmbOfFin`: the faces of the increasing enumeration of a set of
@@ -175,6 +176,14 @@ lemma yonedaEquiv_id_apply (n : ℕ) (j : Fin (n + 1)) : yonedaEquiv (𝟙 (Δ[n
 @[simp]
 lemma const_apply (n : ℕ) (k : Fin (n + 1)) (d : ℕ) (t : Fin (d + 1)) :
     stdSimplex.const n k (op ⦋d⦌) t = k :=
+  (rfl)
+
+/-- Simplicial operators fix the constant simplices of `Δ[n]`: the image of the simplex
+concentrated in the vertex `k` is again concentrated in `k`. -/
+@[simp]
+lemma map_const (n : ℕ) (k : Fin (n + 1)) {m m' : SimplexCategoryᵒᵖ} (f : m ⟶ m') :
+    Δ[n].map f (stdSimplex.const n k m) = stdSimplex.const n k m' :=
+  -- `Δ[n].map f` precomposes with `f.unop`, and a constant map precomposed is constant.
   (rfl)
 
 /-- The vertices of the image of a simplex `x` of `Δ[n]` under a simplicial operator `f` are the
@@ -327,11 +336,12 @@ noncomputable def contraction (n : ℕ) :
     rfl
   rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩
 
-/-- Vertexwise evaluation of the standard simplex contraction. -/
+/-- The contraction replaces each vertex by zero when its interval coordinate is zero. -/
 @[simp]
-lemma contraction_h_app_apply {n m : ℕ} (σ : Δ[n] _⦋m⦌) (e : Δ[1] _⦋m⦌)
-    (i : Fin (m + 1)) :
-    dsimp% (contraction n).h.app (op ⦋m⦌) (σ, e) i = if e i = 0 then 0 else σ i :=
+lemma contraction_h_app_apply {n d : ℕ}
+    (p : (Δ[n] : SSet.{u}) _⦋d⦌ × (Δ[1] : SSet.{u}) _⦋d⦌) (k : Fin (d + 1)) :
+    dsimp% (contraction n).h.app _ p k =
+      if p.2 k = 0 then 0 else p.1 k :=
   (rfl)
 
 /-- The contraction of `Δ[n]` onto its initial vertex fixes that vertex. -/
@@ -342,7 +352,7 @@ lemma lift_const_zero_contraction_h {Z : SSet.{u}} (n : ℕ) (f : Z ⟶ Δ[1]) :
   ext ⟨⟨m⟩⟩ z i
   -- Evaluate the pairing, keeping the contraction behind its component API.
   refine congrArg Fin.val ((contraction_h_app_apply
-    ((SSet.const (obj₀Equiv.symm (0)) : Z ⟶ Δ[n]).app _ z) (f.app _ z) i).trans ?_)
+    (((SSet.const (obj₀Equiv.symm (0)) : Z ⟶ Δ[n]).app _ z), f.app _ z) i).trans ?_)
   have hc : (SSet.const (obj₀Equiv.symm (0)) : Z ⟶ Δ[n]).app _ z i = 0 :=
     const_app_apply _ z i
   simp only [hc, ite_self]
