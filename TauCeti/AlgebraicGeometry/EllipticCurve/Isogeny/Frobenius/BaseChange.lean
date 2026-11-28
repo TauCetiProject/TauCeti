@@ -113,12 +113,14 @@ theorem fieldPullback_baseChangeFrobenius_mapBaseChange
     (baseChangeFrobenius K W).fieldPullback
       (W.functionFieldMapBaseChange (FiniteField.frobeniusAlgHom F K) z) =
       z ^ Fintype.card F := by
-  obtain ⟨hc, hx, hy⟩ := W.functionFieldMapBaseChange_spec (FiniteField.frobeniusAlgHom F K)
   have h : (baseChangeFrobenius K W).fieldPullback.toRingHom.comp
       (W.functionFieldMapBaseChange (FiniteField.frobeniusAlgHom F K)) =
       (FiniteField.frobeniusAlgHom F (W⁄K).toAffine.FunctionField).toRingHom := by
     apply FunctionField.ringHom_ext <;>
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, hc, hx, hy,
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        WeierstrassCurve.functionFieldMapBaseChange_algebraMap,
+        WeierstrassCurve.functionFieldMapBaseChange_genericX,
+        WeierstrassCurve.functionFieldMapBaseChange_genericY,
         AlgHom.commutes, FiniteField.frobeniusAlgHom_apply, map_pow,
         fieldPullback_baseChangeFrobenius_genericX, fieldPullback_baseChangeFrobenius_genericY,
         Fintype.card_eq_nat_card]

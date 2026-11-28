@@ -270,7 +270,7 @@ noncomputable def WeierstrassCurve.functionFieldMapBaseChange {k K L : Type*}
 open scoped WeierstrassCurve in
 /-- The map along a coefficient algebra homomorphism acts on constants and the two generic
 coordinates by the corresponding rules for `Affine.FunctionField.map`. -/
-theorem WeierstrassCurve.functionFieldMapBaseChange_spec {k K L : Type*}
+private theorem WeierstrassCurve.functionFieldMapBaseChange_spec {k K L : Type*}
     [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
     (W : WeierstrassCurve k) (f : K →ₐ[k] L) :
     (∀ a, W.functionFieldMapBaseChange f (algebraMap K (W⁄K).toAffine.FunctionField a) =
@@ -285,5 +285,36 @@ theorem WeierstrassCurve.functionFieldMapBaseChange_spec {k K L : Type*}
   exact ⟨WeierstrassCurve.Affine.FunctionField.map_algebraMap _ _,
     WeierstrassCurve.Affine.FunctionField.map_genericX _ _,
     WeierstrassCurve.Affine.FunctionField.map_genericY _ _⟩
+
+open scoped WeierstrassCurve in
+/-- The function-field map along a coefficient algebra homomorphism applies that homomorphism
+to constants. -/
+@[simp]
+theorem WeierstrassCurve.functionFieldMapBaseChange_algebraMap {k K L : Type*}
+    [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
+    (W : WeierstrassCurve k) (f : K →ₐ[k] L) (a : K) :
+    W.functionFieldMapBaseChange f (algebraMap K (W⁄K).toAffine.FunctionField a) =
+      algebraMap L (W⁄L).toAffine.FunctionField (f a) :=
+  (W.functionFieldMapBaseChange_spec f).1 a
+
+open scoped WeierstrassCurve in
+/-- The function-field map along a coefficient algebra homomorphism preserves the generic
+`x`-coordinate. -/
+@[simp]
+theorem WeierstrassCurve.functionFieldMapBaseChange_genericX {k K L : Type*}
+    [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
+    (W : WeierstrassCurve k) (f : K →ₐ[k] L) :
+    W.functionFieldMapBaseChange f (W⁄K).toAffine.genericX = (W⁄L).toAffine.genericX :=
+  (W.functionFieldMapBaseChange_spec f).2.1
+
+open scoped WeierstrassCurve in
+/-- The function-field map along a coefficient algebra homomorphism preserves the generic
+`y`-coordinate. -/
+@[simp]
+theorem WeierstrassCurve.functionFieldMapBaseChange_genericY {k K L : Type*}
+    [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
+    (W : WeierstrassCurve k) (f : K →ₐ[k] L) :
+    W.functionFieldMapBaseChange f (W⁄K).toAffine.genericY = (W⁄L).toAffine.genericY :=
+  (W.functionFieldMapBaseChange_spec f).2.2
 
 end

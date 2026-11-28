@@ -117,11 +117,13 @@ theorem functionFieldGaloisAction_genericY (σ : K ≃ₐ[F] K) :
 /-- For a coefficient automorphism, the function-field map agrees with the coefficient action. -/
 theorem functionFieldMapBaseChange_eq_galoisAction (σ : K ≃ₐ[F] K) :
     W.functionFieldMapBaseChange σ.toAlgHom = (W.functionFieldGaloisAction σ).toRingHom := by
-  obtain ⟨hc, hx, hy⟩ := W.functionFieldMapBaseChange_spec σ.toAlgHom
-  exact Affine.FunctionField.ringHom_ext
-    (fun a ↦ (hc a).trans (W.functionFieldGaloisAction_algebraMap σ a).symm)
-    (hx.trans (W.functionFieldGaloisAction_genericX σ).symm)
-    (hy.trans (W.functionFieldGaloisAction_genericY σ).symm)
+  apply Affine.FunctionField.ringHom_ext <;>
+    simp only [functionFieldMapBaseChange_algebraMap, functionFieldMapBaseChange_genericX,
+      functionFieldMapBaseChange_genericY, RingEquiv.toRingHom_eq_coe,
+      RingEquiv.coe_toRingHom, AlgEquiv.coe_toAlgHom,
+      functionFieldGaloisAction_algebraMap, functionFieldGaloisAction_genericX,
+      functionFieldGaloisAction_genericY]
+  exact fun _ ↦ trivial
 
 /-- **The Galois action fixes the function field defined over the ground field.** -/
 @[simp]
