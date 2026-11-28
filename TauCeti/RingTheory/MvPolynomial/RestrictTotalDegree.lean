@@ -46,6 +46,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   at most `m`, whose coordinates are the coefficients.
 * `TauCeti.finrank_restrictTotalDegree`: the polynomials of total degree at most `m` in
   `d = card σ` variables have dimension `(m + d choose d)`.
+* `MvPolynomial.map_restrictTotalDegree_uniqueAlgEquiv`,
+  `MvPolynomial.restrictTotalDegreeEquivDegreeLT`: in one variable, `uniqueAlgEquiv` identifies
+  `restrictTotalDegree σ R d` with `Polynomial.degreeLT R (d + 1)`.
 * `MvPolynomial.boundedCoefficientEquiv`: monomial coefficients as finite coordinates on tuples of
   bounded-degree polynomials.
 * `MvPolynomial.tupleEvaluation`, `MvPolynomial.tupleEvaluation_injective`: evaluation of tuples
@@ -153,6 +156,38 @@ theorem _root_.TauCeti.finrank_restrictTotalDegree (σ R : Type*) [Fintype σ] [
   classical
   rw [Module.finrank_eq_nat_card_basis (basisRestrictTotalDegree σ R m),
     TauCeti.natCard_degree_le_eq_choose, Nat.card_eq_fintype_card, add_comm]
+
+private theorem setOf_degree_le_eq_lt [Unique σ] (d : ℕ) :
+    {μ : σ →₀ ℕ | μ.degree ≤ d} = {μ : σ →₀ ℕ | μ default < d + 1} := by
+  ext μ
+  simp [Finsupp.degree_eq_sum]
+
+/-- In one variable, `uniqueAlgEquiv` maps `restrictTotalDegree σ R d` onto
+`Polynomial.degreeLT R (d + 1)`. -/
+theorem map_restrictTotalDegree_uniqueAlgEquiv [Unique σ] (d : ℕ) :
+    (restrictTotalDegree σ R d).map (uniqueAlgEquiv R σ).toLinearMap =
+      Polynomial.degreeLT R (d + 1) := by
+  rw [restrictTotalDegree_eq_restrictSupport, setOf_degree_le_eq_lt,
+    map_restrictSupport_uniqueAlgEquiv]
+
+variable (σ R) in
+/-- In one variable, `uniqueAlgEquiv` restricts to an `R`-linear equivalence between
+`restrictTotalDegree σ R d` and `Polynomial.degreeLT R (d + 1)`. -/
+noncomputable def restrictTotalDegreeEquivDegreeLT [Unique σ] (d : ℕ) :
+    restrictTotalDegree σ R d ≃ₗ[R] Polynomial.degreeLT R (d + 1) :=
+  (uniqueAlgEquiv R σ).toLinearEquiv.ofSubmodules _ _
+    (map_restrictTotalDegree_uniqueAlgEquiv d)
+
+@[simp]
+theorem coe_restrictTotalDegreeEquivDegreeLT_apply [Unique σ] (d : ℕ)
+    (p : restrictTotalDegree σ R d) :
+    (restrictTotalDegreeEquivDegreeLT σ R d p : Polynomial R) = uniqueAlgEquiv R σ p.val := (rfl)
+
+@[simp]
+theorem coe_restrictTotalDegreeEquivDegreeLT_symm_apply [Unique σ] (d : ℕ)
+    (q : Polynomial.degreeLT R (d + 1)) :
+    ((restrictTotalDegreeEquivDegreeLT σ R d).symm q : MvPolynomial σ R) =
+      (uniqueAlgEquiv R σ).symm q.val := (rfl)
 
 section Coordinates
 
