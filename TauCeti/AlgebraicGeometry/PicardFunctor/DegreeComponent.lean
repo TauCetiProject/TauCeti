@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.FieldPoint
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.CategoryTheory.Sites.Whiskering
@@ -44,7 +45,10 @@ through every fppf cover of `T`, since the cover splits over it
 `Picᵈ_{X/S}(T)` exactly when it has degree `d` on every geometric fibre of `X_T ⟶ T`, and the
 zero section lies in `Pic⁰`. Over a nonempty test scheme the components are disjoint. For `f`
 quasi-compact and separated, the components commute with base change `S' ⟶ S` through
-`relativePicardFppfSheafBaseChangeIso`.
+`relativePicardFppfSheafBaseChangeIso`. At a point `Spec L ⟶ S` with values in a field, for
+`f` quasi-compact and quasi-separated, the class of a line bundle on the fibre lies in
+`Picᵈ_{X/S}` exactly when its degree over `L` is `d`, since extending the ground field does not
+change degrees.
 
 For a smooth proper geometrically connected family of curves:
 
@@ -79,6 +83,10 @@ locally constant.
   Picard sheaf;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafBaseChangeIso_hom_app_mem_relativePicardDegree`
   `FppfSubfunctor_iff`: base change of the components.
+* `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor`
+  `_iff_eulerDegree_eq`, `TauCeti.AlgebraicGeometry.picardSheafPoints.ofLineBundleClass_mem_`
+  `relativePicardDegreeFppfSubfunctor_iff`: at a field-valued point, and for the section attached
+  to a line bundle on a scheme over a field, the degree component is read off from the degree.
 
 ## References
 
@@ -589,6 +597,45 @@ theorem relativePicardFppfSheafBaseChangeIso_hom_app_mem_relativePicardDegreeFpp
       (relativePicardFppfSheafFiberDegree_baseChangeIso_hom_app f g (T := T) ξ σ))
 
 end BaseChange
+
+section FieldPoint
+
+variable [QuasiCompact f] [QuasiSeparated f] {L : Type u} [Field L] (g : Spec (.of L) ⟶ S)
+
+/-- **`Picᵈ_{X/S}` at a field-valued point.** For `f` quasi-compact and quasi-separated and a
+point `g : Spec L ⟶ S`, the class of a line bundle on `X_L = Spec L ×_S X` lies in
+`Picᵈ_{X/S}` at `g` exactly when its degree over `L` is `d`: extending the ground field to a
+geometric point does not change the degree. The field `L` need not be perfect or algebraically
+closed. -/
+theorem relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
+    {d : ℤ} (a : LineBundleClass (pullback g f)) :
+    (relativePicardToFppfSheaf f).app (op (Over.mk g)) (relativePicardAddPresheafMk f _ a) ∈
+        (relativePicardDegreeFppfSubfunctor f d).obj (op (Over.mk g)) ↔
+      letI : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
+      LineBundleClass.eulerDegree L a = d := by
+  rw [relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff]
+  exact ⟨fun h ↦ (relativePicardFiberDegree_mk_eq_eulerDegree f g _ a).symm.trans
+    (h (AlgebraicClosure L) (Spec.map (CommRingCat.ofHom (algebraMap L (AlgebraicClosure L))))),
+    fun h _ _ _ ξ ↦ (relativePicardFiberDegree_mk_eq_eulerDegree f g ξ a).trans h⟩
+
+/-- **The degree of the section attached to a line bundle.** For a quasi-compact quasi-separated
+scheme `X` over a field `k`, the section `ofLineBundleClass` of `Pic_{X/k}` attached to a
+line-bundle class on `X` lies in `Picᵈ_{X/k}(k)` exactly when the class has degree `d`. -/
+theorem picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff
+    {k : Type u} [Field k] [X.Over (Spec (.of k))] [QuasiCompact (X ↘ Spec (.of k))]
+    [QuasiSeparated (X ↘ Spec (.of k))] {d : ℤ} (a : LineBundleClass X) :
+    picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (Additive.ofMul a) ∈
+        (relativePicardDegreeFppfSubfunctor (X ↘ Spec (.of k)) d).obj (op (Over.mk (𝟙 _))) ↔
+      a.eulerDegree k = d := by
+  let _ : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
+    ⟨pullback.fst _ _⟩
+  rw [picardSheafPoints.ofLineBundleClass_apply, toMul_ofMul]
+  -- `ofLineBundleClass` lands in `picardSheafPoints`, which is the sheaf's value at `𝟙 Spec k`.
+  exact (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
+    _ _ _).trans (by rw [LineBundleClass.eulerDegree_pullback_of_isIso _
+      (pullback.condition.symm.trans (Category.comp_id _))])
+
+end FieldPoint
 
 end
 
