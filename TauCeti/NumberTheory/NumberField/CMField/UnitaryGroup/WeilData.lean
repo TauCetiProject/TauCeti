@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 
 /-!
 # Weil data of a CM field
