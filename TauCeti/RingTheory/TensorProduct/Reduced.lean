@@ -13,10 +13,9 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.LocalProperties.Reduced
-import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.RingTheory.FiniteType.Tensor.Product
-import TauCeti.RingTheory.Localization.TensorProduct
+import TauCeti.RingTheory.Localization.Reduced
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.IsDomain
 
@@ -124,16 +123,11 @@ theorem isReduced_tensorProduct_of_isLocalization {k : Type*} [CommRing k] {A : 
     [Algebra k A] (M : Submonoid A) (B : Type*) [CommRing B] [Algebra k B] [Algebra A B]
     [IsScalarTower k A B] [IsLocalization M B] (L : Type*) [CommRing L] [Algebra k L]
     [IsReduced (A ⊗[k] L)] : IsReduced (B ⊗[k] L) := by
-  -- `B ⊗[k] L` is the localization of `A ⊗[k] L` at the image of `M`
-  let φ : A ⊗[k] L →ₐ[k] B ⊗[k] L :=
-    Algebra.TensorProduct.map (IsScalarTower.toAlgHom k A B) (AlgHom.id k L)
-  algebraize [φ.toRingHom]
-  have := IsLocalization.tensorProduct_tensorProduct_of_algebraMap_eq k L M B rfl
-  -- `isReduced_localizationPreserves` needs both rings in one universe, so pass through the
-  -- `Localization` instance instead
-  let e := IsLocalization.algEquiv (Algebra.algebraMapSubmonoid (A ⊗[k] L) M) (B ⊗[k] L)
-    (Localization (Algebra.algebraMapSubmonoid (A ⊗[k] L) M))
-  exact isReduced_of_injective e e.injective
+  -- `B ⊗[k] L ≃ₐ[B] B ⊗[A] (A ⊗[k] L)`, and base-changing `A ⊗[k] L` along `A → B` preserves
+  -- reducedness (`IsLocalization.isReduced_tensorProduct`).
+  have : IsReduced (B ⊗[A] (A ⊗[k] L)) := IsLocalization.isReduced_tensorProduct M
+  exact isReduced_of_injective (Algebra.TensorProduct.cancelBaseChange k A B B L).symm
+    (Algebra.TensorProduct.cancelBaseChange k A B B L).symm.injective
 
 /-- The tensor product of a reduced algebra over a domain `k` with the rational function field
 `RatFunc k` is reduced. -/
