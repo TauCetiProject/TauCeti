@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -47,8 +46,6 @@ density.
 
 ## Main results
 
-* `TauCeti.Fock.raiseOp_eq_oscRaise`, `TauCeti.Fock.lowerOp_eq_oscLower`: the raising and lowering
-  operators are the oscillator operators.
 * `TauCeti.Fock.hasDerivAt_weilRep_polyVector_of_eq_one`: along a curve through the identity
   with velocity `Y`, the orbit of `v_P` has derivative `v_{dω(Y) P}`.
 * `TauCeti.Fock.hasDerivAt_weilRep_polyVector`: the derivative at a general point.
@@ -81,26 +78,6 @@ namespace TauCeti.Fock
 open ReproducingModel
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
-
-/-! ### The raising and lowering operators as oscillator operators -/
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- The raising operator `A_i` of the Fock model is the oscillator operator `R i` for the
-variables of sign `1` as the even ones. -/
-theorem raiseOp_eq_oscRaise (i : ι) : raiseOp ε i = oscRaise ℂ (fun j ↦ ε j = 1) i := by
-  refine LinearMap.ext fun P ↦ ?_
-  rcases Int.units_eq_one_or (ε i) with hi | hi
-  · simp [hi]
-  · simp [hi, oscRaise_apply_of_neg (p := fun j ↦ ε j = 1) (by simp [hi] : ¬ε i = 1)]
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- The lowering operator `B_i` of the Fock model is the oscillator operator `L i` for the
-variables of sign `1` as the even ones. -/
-theorem lowerOp_eq_oscLower (i : ι) : lowerOp ε i = oscLower ℂ (fun j ↦ ε j = 1) i := by
-  refine LinearMap.ext fun P ↦ ?_
-  rcases Int.units_eq_one_or (ε i) with hi | hi
-  · simp [hi]
-  · simp [hi, oscLower_apply_of_neg (p := fun j ↦ ε j = 1) (by simp [hi] : ¬ε i = 1)]
 
 /-! ### The derivative -/
 

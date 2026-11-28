@@ -16,8 +16,9 @@ too. This is Mathlib's `deriv_conj_conj` for a function with `conj ∘ f ∘ con
 
 If a curve `f` in a normed star algebra preserves `a` in the sense that `star (f s) * a * f s = a`
 near `t`, its derivative is skew for `a`: `star f' * a * f t + star (f t) * a * f' = 0`. At a
-point where `f t = 1` this says that `a * f'` is skew-adjoint; for matrices it says that the
-velocity at the identity of a curve in the unitary group of a Gram matrix lies in its Lie algebra.
+point where `f t = 1` and `star a = a` this says that `a * f'` is skew-adjoint; for matrices it
+says that the velocity at the identity of a curve in the unitary group of a Gram matrix lies in
+its Lie algebra.
 
 ## Main results
 
