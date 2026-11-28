@@ -319,25 +319,20 @@ theorem mul_pow_lt_exp_neg_one_mul_pow {n : ℕ} {x : ℝ} (hx : 0 ≤ x)
     subst hnz
     simp only [Nat.cast_zero, zero_div] at h
     linarith
-  rcases hx.eq_or_lt with rfl | hx0
-  · simp only [zero_pow hn.ne', mul_zero, zero_add, one_pow, mul_one]
-    exact exp_pos (-1)
   have hx1pos : 0 < x + 1 := by linarith
   have hn1gt : (1 : ℝ) < (n : ℝ) + 1 := by exact_mod_cast (by omega : 1 < n + 1)
   have hlogpos : 0 < log ((n : ℝ) + 1) + 1 := by linarith [log_pos hn1gt]
   have hdiv : log ((n : ℝ) + 1) + 1 < (n : ℝ) / (x + 1) :=
     (lt_div_iff₀ hx1pos).mpr (by have := (lt_div_iff₀ hlogpos).mp h; nlinarith)
-  have hne : -1 / (x + 1) ≠ 0 := by positivity
-  have hadd : x / (x + 1) < exp (-1 / (x + 1)) := by
-    have hexp := add_one_lt_exp hne
-    have heq : -1 / (x + 1) + 1 = x / (x + 1) := by field_simp; ring
-    rwa [heq] at hexp
-  have hpow : (x / (x + 1)) ^ n < exp (-((n : ℝ) / (x + 1))) := by
-    calc
-      (x / (x + 1)) ^ n < (exp (-1 / (x + 1))) ^ n :=
-        pow_lt_pow_left₀ hadd (by positivity) hn.ne'
-      _ = exp ((n : ℝ) * (-1 / (x + 1))) := by rw [← exp_natCast_mul]
-      _ = exp (-((n : ℝ) / (x + 1))) := by ring_nf
+  have htle : (n : ℝ) / (x + 1) ≤ (n : ℝ) :=
+    div_le_self (Nat.cast_nonneg n) (by linarith)
+  have hpow : (x / (x + 1)) ^ n ≤ exp (-((n : ℝ) / (x + 1))) := by
+    have h1 := one_sub_div_pow_le_exp_neg (n := n) htle
+    have heq : 1 - ((n : ℝ) / (x + 1)) / (n : ℝ) = x / (x + 1) := by
+      have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+      field_simp
+      ring
+    rwa [heq] at h1
   have hexp_bound : exp (-((n : ℝ) / (x + 1))) < exp (-1) / ((n : ℝ) + 1) := by
     calc
       exp (-((n : ℝ) / (x + 1))) < exp (-(log ((n : ℝ) + 1) + 1)) :=
@@ -346,9 +341,8 @@ theorem mul_pow_lt_exp_neg_one_mul_pow {n : ℕ} {x : ℝ} (hx : 0 ≤ x)
       _ = exp (-1) / ((n : ℝ) + 1) := by
         rw [exp_neg (log _), exp_log (by positivity), div_eq_mul_inv]
   have hrat : (x ^ n / (x + 1) ^ n) * ((n : ℝ) + 1) < exp (-1) := by
-    have hlt := hpow.trans hexp_bound
-    rw [div_pow, lt_div_iff₀ (by positivity)] at hlt
-    exact hlt
+    have hlt := hpow.trans_lt hexp_bound
+    rwa [div_pow, lt_div_iff₀ (by positivity)] at hlt
   calc
     ((n : ℝ) + 1) * x ^ n
         = ((x ^ n / (x + 1) ^ n) * ((n : ℝ) + 1)) * (x + 1) ^ n := by field_simp

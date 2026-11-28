@@ -21,6 +21,10 @@ import Mathlib.Tactic.Ring
 
 This file proves upper and lower bounds on the descent-indexed Eulerian numbers
 `TauCeti.eulerianNumber n q`, following Appendix C (Lemmas C.1–C.5) of Lawrence–Sawin.
+In particular, the specialized quadratic comparisons
+(`TauCeti.two_mul_eulerianNumber_lt_mul_sub_one` and `TauCeti.mul_eulerianNumber_two_lt_sq`) are
+used to rule out candidate exterior-power weight multiplicities in the Lawrence–Sawin
+big-monodromy argument.
 
 ## Main results
 
@@ -40,7 +44,8 @@ This file proves upper and lower bounds on the descent-indexed Eulerian numbers
 ## References
 
 * B. Lawrence and W. Sawin, *The Shafarevich conjecture for hypersurfaces in abelian varieties*,
-  Annals of Mathematics 202 (2025), Appendix C, Lemmas C.1–C.5, pp. 116–118.
+  Annals of Mathematics 202 (2025), Appendix C, Lemmas C.1–C.5
+  (arXiv:2004.09046v5, PDF pp. 116–118).
 -/
 
 public section
@@ -121,67 +126,6 @@ theorem one_sub_exp_neg_one_mul_pow_le_eulerianNumber {n q : ℕ}
   have hkey := mul_pow_lt_exp_neg_one_mul_pow (Nat.cast_nonneg q) hq
   linarith
 
-/-! ### Fast computable row table for finite base cases -/
-
-private def nextEulerianRow (row : List ℕ) : List ℕ :=
-  1 :: List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
-    (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)
-
-private def eulerianRow : ℕ → List ℕ
-  | 0 => [1]
-  | n + 1 => nextEulerianRow (eulerianRow n)
-
-private lemma eulerianRow_length (n : ℕ) : (eulerianRow n).length = n + 1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [eulerianRow, nextEulerianRow, List.length_cons, List.length_zipWith,
-      List.length_range, List.length_zip, List.length_append, List.length_drop, ih]
-    omega
-
-private lemma nextEulerianRow_getD_succ (row : List ℕ) (k : ℕ) :
-    (nextEulerianRow row).getD (k + 1) 0 =
-      if k < row.length then
-        (k + 2) * row.getD (k + 1) 0 + (row.length - 1 - k) * row.getD k 0
-      else 0 := by
-  simp only [nextEulerianRow, List.getD_eq_getElem?_getD, List.getElem?_cons_succ]
-  have hlen_zip : (List.zipWith
-      (fun j p => (j + 2) * p.1 + (row.length - 1 - j) * p.2)
-      (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)).length = row.length := by
-    simp only [List.length_zipWith, List.length_range, List.length_zip, List.length_append,
-      List.length_drop, List.length_singleton]
-    omega
-  split_ifs with hk
-  · have hk' : k < (List.zipWith _ _ _).length := hlen_zip ▸ hk
-    rw [List.getElem?_eq_getElem hk', Option.getD_some, List.getElem_zipWith]
-    simp only [List.getElem_range, List.getElem_zip]
-    have hdrop : (row.drop 1 ++ [0])[k]'(by
-        simp only [List.length_append, List.length_drop, List.length_singleton]; omega) =
-        (row[k + 1]?).getD 0 := by
-      rcases lt_or_ge (k + 1) row.length with hk1 | hk1
-      · have hlt_drop : k < (row.drop 1).length := by simp; omega
-        rw [List.getElem_append_left hlt_drop, List.getElem_drop,
-          List.getElem?_eq_getElem hk1, Option.getD_some]
-        congr 1; omega
-      · have hlen_drop : (row.drop 1).length = row.length - 1 := List.length_drop
-        rw [List.getElem_append_right (by omega : (row.drop 1).length ≤ k)]
-        simp [List.getElem?_eq_none hk1]
-    rw [hdrop, List.getElem?_eq_getElem hk, Option.getD_some]
-  · rw [List.getElem?_eq_none (by rw [hlen_zip]; exact Nat.le_of_not_lt hk), Option.getD_none]
-
-private lemma eulerianRow_getD (n q : ℕ) :
-    (eulerianRow n).getD q 0 = eulerianNumber n q := by
-  induction n generalizing q with
-  | zero => cases q <;> simp [eulerianRow]
-  | succ n ih =>
-    cases q with
-    | zero => simp [eulerianRow, nextEulerianRow]
-    | succ k =>
-      rw [eulerianRow, nextEulerianRow_getD_succ, eulerianRow_length]
-      split_ifs with hk
-      · rw [ih (k + 1), ih k, Nat.add_sub_cancel, eulerianNumber_succ_succ]
-      · exact (eulerianNumber_eq_zero_of_le (by omega) (by omega)).symm
-
 private lemma eulerianNumber_two_ge_66 {n : ℕ} (hn : 5 ≤ n) : 66 ≤ eulerianNumber n 2 := by
   induction n, hn using Nat.le_induction with
   | base => simp
@@ -215,7 +159,7 @@ theorem mul_eulerianNumber_two_lt_sq {n : ℕ} (hn : 11 ≤ n) :
   have h : 27 * n ≤ eulerianNumber n 1 ∧ 27 * eulerianNumber n 2 < eulerianNumber n 1 ^ 2 := by
     induction n, hn using Nat.le_induction with
     | base =>
-      rw [← eulerianRow_getD, ← eulerianRow_getD]
+      rw [eulerianNumber_eq_eulerianRec, eulerianNumber_eq_eulerianRec]
       decide
     | succ m _hm ih =>
       rcases ih with ⟨ha, hb⟩
@@ -256,24 +200,26 @@ private lemma mul_sq_le_sixtySix_mul_sub_one {n r : ℕ} (h66 : 66 ≤ eulerianN
   rw [Nat.cast_mul, Nat.cast_sub hpos, Nat.cast_one]
   nlinarith
 
+private lemma pow_sq_le_sq_eulerianNumber {n s : ℕ} (hs : 1 ≤ s)
+    (hcutoff : (s : ℝ) < (n : ℝ) / (Real.log ((n : ℝ) + 1) + 1)) :
+    (25 : ℝ) / 64 * ((s : ℝ) ^ 2) ^ n ≤ (eulerianNumber n (s - 1) : ℝ) ^ 2 := by
+  have hlow := one_sub_exp_neg_one_mul_pow_le_eulerianNumber (n := n) (q := s - 1) (by
+    rwa [Nat.cast_sub hs, Nat.cast_one, sub_add_cancel])
+  have hlow' : (5 : ℝ) / 8 * (s : ℝ) ^ n ≤ (eulerianNumber n (s - 1) : ℝ) := by
+    rw [Nat.cast_sub hs, Nat.cast_one, sub_add_cancel] at hlow
+    exact (mul_le_mul_of_nonneg_right five_eighths_lt_one_sub_exp_neg_one.le
+      (by positivity)).trans hlow
+  calc
+    (25 : ℝ) / 64 * ((s : ℝ) ^ 2) ^ n = ((5 : ℝ) / 8 * (s : ℝ) ^ n) ^ 2 := by
+      rw [mul_pow, ← pow_mul, mul_comm 2 n, pow_mul]; norm_num
+    _ ≤ (eulerianNumber n (s - 1) : ℝ) ^ 2 := pow_le_pow_left₀ (by positivity) hlow' 2
+
 private lemma two_mul_eulerianNumber_lt_of_small_r {n r : ℕ} (hn : 21 ≤ n) (hr : 3 ≤ r)
     (h66 : 66 ≤ eulerianNumber n (r - 1))
     (hsmall : (r : ℝ) < (n : ℝ) / (Real.log ((n : ℝ) + 1) + 1)) :
     2 * eulerianNumber n (3 * r - 2) <
       eulerianNumber n (r - 1) * (eulerianNumber n (r - 1) - 1) := by
-  have hlow := one_sub_exp_neg_one_mul_pow_le_eulerianNumber (n := n) (q := r - 1)
-    (by rw [Nat.cast_sub (by omega : 1 ≤ r), Nat.cast_one, sub_add_cancel]; exact hsmall)
-  have hlow' : (5 : ℝ) / 8 * (r : ℝ) ^ n ≤ (eulerianNumber n (r - 1) : ℝ) := by
-    have hr_eq : ((r - 1 : ℕ) : ℝ) + 1 = (r : ℝ) := by
-      rw [Nat.cast_sub (by omega : 1 ≤ r), Nat.cast_one]; ring
-    rw [hr_eq] at hlow
-    exact (mul_le_mul_of_nonneg_right five_eighths_lt_one_sub_exp_neg_one.le (by positivity)).trans
-      hlow
-  have hsq : (25 : ℝ) / 64 * ((r : ℝ) ^ 2) ^ n ≤ (eulerianNumber n (r - 1) : ℝ) ^ 2 := by
-    calc
-      (25 : ℝ) / 64 * ((r : ℝ) ^ 2) ^ n = ((5 : ℝ) / 8 * (r : ℝ) ^ n) ^ 2 := by
-        rw [mul_pow, ← pow_mul, mul_comm 2 n, pow_mul]; norm_num
-      _ ≤ (eulerianNumber n (r - 1) : ℝ) ^ 2 := pow_le_pow_left₀ (by positivity) hlow' 2
+  have hsq := pow_sq_le_sq_eulerianNumber (by omega : 1 ≤ r) hsmall
   have hup : (eulerianNumber n (3 * r - 2) : ℝ) ≤ (3 * (r : ℝ) - 1) ^ n := by
     have hup_nat : (eulerianNumber n (3 * r - 2) : ℝ) ≤ (((3 * r - 2 : ℕ) : ℝ) + 1) ^ n := by
       exact_mod_cast eulerianNumber_le_pow n (3 * r - 2)
@@ -311,26 +257,15 @@ private lemma two_mul_eulerianNumber_lt_of_large_r {n r : ℕ} (hn : 21 ≤ n) (
   have hmono : eulerianNumber n (r₀ - 1) ≤ eulerianNumber n (r - 1) :=
     eulerianNumber_monotoneOn n (Set.mem_Iic.mpr (by omega)) (Set.mem_Iic.mpr (by omega))
       (by omega)
-  have hlow := one_sub_exp_neg_one_mul_pow_le_eulerianNumber (n := n) (q := r₀ - 1)
-    (by rw [Nat.cast_sub (Nat.succ_pos _), Nat.cast_one, sub_add_cancel]; exact hr₀_lt)
-  have hlow' : (5 : ℝ) / 8 * (r₀ : ℝ) ^ n ≤ (eulerianNumber n (r - 1) : ℝ) := by
-    have hr₀_eq : ((r₀ - 1 : ℕ) : ℝ) + 1 = (r₀ : ℝ) := by
-      rw [Nat.cast_sub (Nat.succ_pos _), Nat.cast_one]; ring
-    rw [hr₀_eq] at hlow
-    have h1 := mul_le_mul_of_nonneg_right five_eighths_lt_one_sub_exp_neg_one.le
-      (by positivity : 0 ≤ (r₀ : ℝ) ^ n)
-    exact (h1.trans hlow).trans (by exact_mod_cast hmono)
+  have hsq_r₀ := pow_sq_le_sq_eulerianNumber (Nat.succ_pos _) hr₀_lt
   have hn_sq : (n : ℝ) ≤ (r₀ : ℝ) ^ 2 := by
-    have hlt_sqrt := Nat.lt_succ_sqrt (n - 1)
-    exact_mod_cast (by dsimp [r₀]; rw [Nat.pow_two]; rw [Nat.succ_eq_add_one] at hlt_sqrt; omega :
-      n ≤ r₀ ^ 2)
+    exact_mod_cast (by omega : n ≤ (n - 1) + 1).trans (Nat.succ_le_succ_sqrt' (n - 1))
   have hsq : (25 : ℝ) / 64 * (n : ℝ) ^ n ≤ (eulerianNumber n (r - 1) : ℝ) ^ 2 := by
     calc
       (25 : ℝ) / 64 * (n : ℝ) ^ n ≤ (25 : ℝ) / 64 * ((r₀ : ℝ) ^ 2) ^ n :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hn_sq n) (by norm_num)
-      _ = ((5 : ℝ) / 8 * (r₀ : ℝ) ^ n) ^ 2 := by
-        rw [mul_pow, ← pow_mul, mul_comm 2 n, pow_mul]; norm_num
-      _ ≤ (eulerianNumber n (r - 1) : ℝ) ^ 2 := pow_le_pow_left₀ (by positivity) hlow' 2
+      _ ≤ (eulerianNumber n (r₀ - 1) : ℝ) ^ 2 := hsq_r₀
+      _ ≤ (eulerianNumber n (r - 1) : ℝ) ^ 2 := by gcongr
   have hfact_nat : 2 * 66 * 64 * n.factorial < 65 * 25 * n ^ n := by
     have h6 := Nat.six_mul_factorial_le_pow (by omega : 4 ≤ n)
     calc
@@ -357,14 +292,14 @@ theorem two_mul_eulerianNumber_lt_mul_sub_one {n r : ℕ} (hr : 3 ≤ r) (hrn : 
   rcases le_or_gt n (3 * r - 2) with hzero | hlt
   · rw [eulerianNumber_eq_zero_of_le (by omega) hzero, mul_zero]
     exact Nat.mul_pos (by omega) (by omega)
-  -- For `5 ≤ n ≤ 20`, verify directly via the computable row table `eulerianRow`.
+  -- For `5 ≤ n ≤ 20`, verify directly via the computable row table `eulerianRec`.
   · rcases lt_or_ge n 21 with hn20 | hn21
     · have hcheck : ∀ m ∈ Finset.Icc 5 20, ∀ s ∈ Finset.Icc 3 (m - 2),
-          2 * (eulerianRow m).getD (3 * s - 2) 0 <
-            (eulerianRow m).getD (s - 1) 0 * ((eulerianRow m).getD (s - 1) 0 - 1) := by
+          2 * eulerianRec m (3 * s - 2) <
+            eulerianRec m (s - 1) * (eulerianRec m (s - 1) - 1) := by
         decide
       have := hcheck n (Finset.mem_Icc.mpr ⟨hn5, by omega⟩) r (Finset.mem_Icc.mpr ⟨hr, hrn⟩)
-      simpa only [eulerianRow_getD] using this
+      simpa only [eulerianNumber_eq_eulerianRec] using this
     -- For `n ≥ 21`, split at `r = n / (log (n + 1) + 1)`: small `r` bounds
     -- `A(n, 3r - 2) ≤ (3r - 1)^n`, while large `r` uses `r₀ = ⌊√(n - 1)⌋ + 1` and `n!`.
     · rcases lt_or_ge (r : ℝ) ((n : ℝ) / (Real.log ((n : ℝ) + 1) + 1)) with hsmall | hlarge

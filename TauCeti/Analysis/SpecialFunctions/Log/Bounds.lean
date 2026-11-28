@@ -256,33 +256,22 @@ theorem log_log_two_le : log (log 2) ≤ -0.366512 := by
   norm_num at hb
   linarith
 
-private lemma add_one_lt_exp_of_taylor {n m : ℕ} {a y : ℝ} (hn : (n : ℝ) + 1 ≤ (m : ℝ))
-    (ha : 0 ≤ a) (hay : a ≤ y)
-    (hpoly : (m : ℝ) < 1 + a + a ^ 2 / 2 + a ^ 3 / 6 + a ^ 4 / 24 + a ^ 5 / 120 +
-      a ^ 6 / 720 + a ^ 7 / 5040) :
-    (n : ℝ) + 1 < exp y := by
-  have h1 := sum_le_exp_of_nonneg ha 8
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial] at h1
-  have h2 := exp_le_exp.mpr hay
-  linarith
-
 private lemma nat_add_one_lt_exp_of_natSqrt_ge_eight {n : ℕ}
     (hr₀ : 8 ≤ Nat.sqrt (n - 1) + 1) :
     (n : ℝ) + 1 < exp ((n : ℝ) / ((Nat.sqrt (n - 1) + 1 : ℕ) : ℝ) - 1) := by
   set r₀ : ℕ := Nat.sqrt (n - 1) + 1
   set y : ℝ := (n : ℝ) / (r₀ : ℝ) - 1
   have hr₀_pos : (0 : ℝ) < (r₀ : ℝ) := by positivity
-  have hsq_le : (Nat.sqrt (n - 1)) ^ 2 ≤ n - 1 := by
-    simpa [Nat.pow_two] using Nat.sqrt_le (n - 1)
-  have hsq_ge49 : 49 ≤ n - 1 := by
-    have h7 : 7 ≤ Nat.sqrt (n - 1) := by omega
-    nlinarith
   have hsq1 : (r₀ - 1) ^ 2 + 1 ≤ n := by
+    have h7 : 7 ≤ Nat.sqrt (n - 1) := by omega
+    have hle : (Nat.sqrt (n - 1)) ^ 2 ≤ n - 1 := by
+      simpa [Nat.pow_two] using Nat.sqrt_le (n - 1)
     have hr1 : r₀ - 1 = Nat.sqrt (n - 1) := by simp [r₀]
-    rw [hr1]; omega
-  have hsq2 : n ≤ r₀ ^ 2 := by
-    have h := Nat.lt_succ_sqrt (n - 1)
-    dsimp [r₀]; rw [Nat.pow_two]; rw [Nat.succ_eq_add_one] at h; omega
+    have hpos : 0 < n - 1 := by nlinarith
+    rw [hr1]
+    omega
+  have hsq2 : n ≤ r₀ ^ 2 :=
+    (by omega : n ≤ (n - 1) + 1).trans (Nat.succ_le_succ_sqrt' (n - 1))
   have hy_lower : (r₀ : ℝ) - 3 ≤ y := by
     have hsq : ((r₀ : ℝ) - 1) ^ 2 + 1 ≤ (n : ℝ) := by
       have hsq' : ((r₀ - 1 : ℕ) : ℝ) ^ 2 + 1 ≤ (n : ℝ) := by exact_mod_cast hsq1
@@ -314,39 +303,43 @@ private lemma nat_add_one_lt_exp_of_natSqrt_lt_eight {n : ℕ} (hn : 21 ≤ n)
   have hsq1 : (r₀ - 1) ^ 2 ≤ n - 1 := by
     have hr1 : r₀ - 1 = Nat.sqrt (n - 1) := by simp [r₀]
     rw [hr1, Nat.pow_two]; exact Nat.sqrt_le (n - 1)
-  have hsq2 : n ≤ r₀ ^ 2 := by
-    have h := Nat.lt_succ_sqrt (n - 1)
-    dsimp [r₀]; rw [Nat.pow_two]; rw [Nat.succ_eq_add_one] at h; omega
+  have hsq2 : n ≤ r₀ ^ 2 :=
+    (by omega : n ≤ (n - 1) + 1).trans (Nat.succ_le_succ_sqrt' (n - 1))
   have hr₀_ge : 5 ≤ r₀ := by
     have : 4 ≤ Nat.sqrt (n - 1) := Nat.le_sqrt.mpr (by omega)
     omega
+  have hstep {m : ℕ} {a : ℝ} (hm : n + 1 ≤ m) (ha : 0 ≤ a) (hay : a ≤ y)
+      (hpoly : (m : ℝ) < ∑ k ∈ Finset.range 8, a ^ k / (k.factorial : ℝ)) :
+      (n : ℝ) + 1 < exp y :=
+    (by exact_mod_cast hm : (n : ℝ) + 1 ≤ m).trans_lt
+      (hpoly.trans_le ((sum_le_exp_of_nonneg ha 8).trans (exp_le_exp.mpr hay)))
   rcases (by omega : r₀ = 5 ∨ r₀ = 6 ∨ r₀ = 7) with h5 | h6 | h7
   · rw [h5] at hsq1 hsq2; norm_num at hsq1 hsq2
     rcases eq_or_lt_of_le hn with rfl | hn22
-    · exact add_one_lt_exp_of_taylor (m := 22) (a := 16 / 5) (by norm_num) (by norm_num)
-        (by dsimp [y]; rw [h5]; norm_num) (by norm_num)
-    · exact add_one_lt_exp_of_taylor (m := 26) (a := 17 / 5)
-        (by exact_mod_cast (by omega : n + 1 ≤ 26)) (by norm_num)
+    · exact hstep (m := 22) (a := 16 / 5) (by omega) (by norm_num)
+        (by dsimp [y]; rw [h5]; norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
+    · exact hstep (m := 26) (a := 17 / 5) (by omega) (by norm_num)
         (by have : (22 : ℝ) ≤ n := by exact_mod_cast hn22
-            dsimp [y]; rw [h5]; norm_num; linarith) (by norm_num)
+            dsimp [y]; rw [h5]; norm_num; linarith)
+        (by norm_num [Finset.sum_range_succ, Nat.factorial])
   · rw [h6] at hsq1 hsq2; norm_num at hsq1 hsq2
     rcases eq_or_lt_of_le (by omega : 26 ≤ n) with rfl | hn27
-    · exact add_one_lt_exp_of_taylor (m := 27) (a := 10 / 3) (by norm_num) (by norm_num)
-        (by dsimp [y]; rw [h6]; norm_num) (by norm_num)
+    · exact hstep (m := 27) (a := 10 / 3) (by omega) (by norm_num)
+        (by dsimp [y]; rw [h6]; norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
     · rcases lt_or_ge n 30 with hn30 | hn30
-      · exact add_one_lt_exp_of_taylor (m := 30) (a := 7 / 2)
-          (by exact_mod_cast (by omega : n + 1 ≤ 30)) (by norm_num)
+      · exact hstep (m := 30) (a := 7 / 2) (by omega) (by norm_num)
           (by have : (27 : ℝ) ≤ n := by exact_mod_cast hn27
-              dsimp [y]; rw [h6]; norm_num; linarith) (by norm_num)
-      · exact add_one_lt_exp_of_taylor (m := 37) (a := 4)
-          (by exact_mod_cast (by omega : n + 1 ≤ 37)) (by norm_num)
+              dsimp [y]; rw [h6]; norm_num; linarith)
+          (by norm_num [Finset.sum_range_succ, Nat.factorial])
+      · exact hstep (m := 37) (a := 4) (by omega) (by norm_num)
           (by have : (30 : ℝ) ≤ n := by exact_mod_cast hn30
-              dsimp [y]; rw [h6]; norm_num; linarith) (by norm_num)
+              dsimp [y]; rw [h6]; norm_num; linarith)
+          (by norm_num [Finset.sum_range_succ, Nat.factorial])
   · rw [h7] at hsq1 hsq2; norm_num at hsq1 hsq2
-    exact add_one_lt_exp_of_taylor (m := 50) (a := 30 / 7)
-      (by exact_mod_cast (by omega : n + 1 ≤ 50)) (by norm_num)
+    exact hstep (m := 50) (a := 30 / 7) (by omega) (by norm_num)
       (by have : (37 : ℝ) ≤ n := by exact_mod_cast (by omega : 37 ≤ n)
-          dsimp [y]; rw [h7]; norm_num; linarith) (by norm_num)
+          dsimp [y]; rw [h7]; norm_num; linarith)
+      (by norm_num [Finset.sum_range_succ, Nat.factorial])
 
 /-- For `21 ≤ n`, `Nat.sqrt (n - 1) + 1 < n / (log (n + 1) + 1)`. -/
 theorem natSqrt_pred_add_one_lt_div_log {n : ℕ} (hn : 21 ≤ n) :

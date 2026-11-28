@@ -12,14 +12,17 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import TauCeti.RingTheory.Polynomial.Eulerian
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.SuccPred
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Eulerian numbers and basic identities
@@ -27,6 +30,13 @@ import Mathlib.Tactic.Ring
 This file defines the descent and ascent counts of permutations of `Fin n` and the
 descent-indexed Eulerian numbers `TauCeti.eulerianNumber n q`, counting permutations of `Fin n`
 with `q` descents.
+
+Use the counting definition `TauCeti.eulerianNumber` (via `Equiv.Perm.descentCount` and
+`Equiv.Perm.ascentCount`) for permutation and bijection arguments such as row sums, reversal
+symmetry, and the insertion recurrence; use the fast row-based recurrence `TauCeti.eulerianRec`
+(via `TauCeti.eulerianNumber_eq_eulerianRec`) to evaluate entries without enumerating permutations
+in `decide`-based finite checks; and use the coefficient bridge `TauCeti.eulerianPolynomial_coeff`
+to transfer identities between Eulerian numbers and `TauCeti.eulerianPolynomial`.
 
 By convention, `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`, while for `n ≥ 1`,
 `eulerianNumber n q = 0` for `q ≥ n`. This matches Stanley's `A(n, q + 1)` for `n ≥ 1` (whereas
@@ -40,7 +50,7 @@ coefficients of `TauCeti.eulerianPolynomial n`.
 * `Equiv.Perm.ascentCount`: the number of positions `i` with `i + 1 < n` and `σ i < σ (i + 1)`.
 * `TauCeti.eulerianNumber`: `eulerianNumber n q` is the number of permutations of `Fin n` with
   `q` descents.
-* `TauCeti.eulerianRec`: the computable Pascal-style recurrence agreeing with `eulerianNumber`.
+* `TauCeti.eulerianRec`: the computable row-based Pascal recurrence agreeing with `eulerianNumber`.
 
 ## Main results
 
@@ -125,55 +135,38 @@ theorem descentCount_one_perm (n : ℕ) : (1 : Equiv.Perm (Fin n)).descentCount 
   · simp [Fin.lt_def]
   · simp
 
+private lemma card_adjacent_filter {n : ℕ} (P : Fin (n + 1) → Fin (n + 1) → Prop)
+    [DecidableRel P] :
+    (Finset.univ.filter fun i : Fin (n + 1) =>
+      if h : i.val + 1 < n + 1 then P i ⟨i.val + 1, h⟩ else False).card =
+      (Finset.univ.filter fun i : Fin n => P i.castSucc i.succ).card := by
+  have hset :
+      (Finset.univ.filter fun i : Fin (n + 1) =>
+        if h : i.val + 1 < n + 1 then P i ⟨i.val + 1, h⟩ else False) =
+      (Finset.univ.filter fun i : Fin n => P i.castSucc i.succ).map Fin.castSuccEmb := by
+    ext i
+    refine Fin.lastCases ?_ (fun j => ?_) i
+    · simp
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
+        Fin.castSuccEmb_apply, Fin.castSucc_inj, exists_eq_right]
+      split_ifs with h
+      · rfl
+      · exact absurd (Nat.succ_lt_succ j.isLt) h
+  rw [hset, Finset.card_map]
+
 /-- Adjacent-position formula for the descent count of a permutation of `Fin (n + 1)`:
 `σ.descentCount` is the number of `i : Fin n` with `σ i.succ < σ i.castSucc`. -/
 theorem descentCount_succ {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
     σ.descentCount = (Finset.univ.filter fun i : Fin n => σ i.succ < σ i.castSucc).card := by
   rw [descentCount]
-  refine Finset.card_bij (fun i hi => ⟨i.val, by
-    have hmem := (Finset.mem_filter.mp hi).2
-    by_cases h : i.val + 1 < n + 1
-    · exact Nat.lt_of_succ_lt_succ h
-    · simp [h] at hmem⟩) ?_ ?_ ?_
-  · intro i hi
-    have hmem := (Finset.mem_filter.mp hi).2
-    by_cases h : i.val + 1 < n + 1
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      simp only [h, ↓reduceDIte] at hmem
-      exact hmem
-    · simp [h] at hmem
-  · intro i₁ _ i₂ _ h
-    exact Fin.ext (Fin.mk.inj h)
-  · intro j hj
-    refine ⟨j.castSucc, ?_, rfl⟩
-    have hlt : j.val + 1 < n + 1 := Nat.succ_lt_succ j.isLt
-    have hmem : σ ⟨j.val + 1, hlt⟩ < σ j.castSucc := (Finset.mem_filter.mp hj).2
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hlt, hmem]⟩
+  exact card_adjacent_filter fun a b => σ b < σ a
 
 /-- Adjacent-position formula for the ascent count of a permutation of `Fin (n + 1)`:
 `σ.ascentCount` is the number of `i : Fin n` with `σ i.castSucc < σ i.succ`. -/
 theorem ascentCount_succ {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
     σ.ascentCount = (Finset.univ.filter fun i : Fin n => σ i.castSucc < σ i.succ).card := by
   rw [ascentCount]
-  refine Finset.card_bij (fun i hi => ⟨i.val, by
-    have hmem := (Finset.mem_filter.mp hi).2
-    by_cases h : i.val + 1 < n + 1
-    · exact Nat.lt_of_succ_lt_succ h
-    · simp [h] at hmem⟩) ?_ ?_ ?_
-  · intro i hi
-    have hmem := (Finset.mem_filter.mp hi).2
-    by_cases h : i.val + 1 < n + 1
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      simp only [h, ↓reduceDIte] at hmem
-      exact hmem
-    · simp [h] at hmem
-  · intro i₁ _ i₂ _ h
-    exact Fin.ext (Fin.mk.inj h)
-  · intro j hj
-    refine ⟨j.castSucc, ?_, rfl⟩
-    have hlt : j.val + 1 < n + 1 := Nat.succ_lt_succ j.isLt
-    have hmem : σ j.castSucc < σ ⟨j.val + 1, hlt⟩ := (Finset.mem_filter.mp hj).2
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hlt, hmem]⟩
+  exact card_adjacent_filter fun a b => σ a < σ b
 
 /-- Every adjacent pair `(i, i + 1)` in `Fin n` is either a descent or an ascent of `σ`, so
 `σ.descentCount + σ.ascentCount = n - 1` (including `0 + 0 = 0 - 1` when `n = 0`). -/
@@ -182,7 +175,7 @@ theorem descentCount_add_ascentCount {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   rcases n with _ | m
   · simp
   · rw [descentCount_succ, ascentCount_succ, Nat.succ_sub_one]
-    have hdisj : Disjoint
+    have hdisj : _root_.Disjoint
         (Finset.univ.filter fun i : Fin m => σ i.succ < σ i.castSucc)
         (Finset.univ.filter fun i : Fin m => σ i.castSucc < σ i.succ) := by
       rw [Finset.disjoint_filter]
@@ -209,6 +202,25 @@ theorem descentCount_le {n : ℕ} (σ : Equiv.Perm (Fin n)) : σ.descentCount �
   · simp
   · exact Nat.le_pred_of_lt (descentCount_lt_of_pos hn σ)
 
+/-- A permutation of a nonempty `Fin n` has strictly fewer than `n` ascents. -/
+theorem ascentCount_lt_of_pos {n : ℕ} (hn : 0 < n) (σ : Equiv.Perm (Fin n)) :
+    σ.ascentCount < n := by
+  have h := descentCount_add_ascentCount σ
+  omega
+
+/-- Every permutation of `Fin n` has at most `n - 1` ascents (including `0 ≤ 0 - 1` when `n = 0`).
+-/
+theorem ascentCount_le {n : ℕ} (σ : Equiv.Perm (Fin n)) : σ.ascentCount ≤ n - 1 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact Nat.le_pred_of_lt (ascentCount_lt_of_pos hn σ)
+
+/-- The identity permutation of `Fin n` has `n - 1` ascents. -/
+@[simp]
+theorem ascentCount_one_perm (n : ℕ) : (1 : Equiv.Perm (Fin n)).ascentCount = n - 1 := by
+  have h := descentCount_add_ascentCount (1 : Equiv.Perm (Fin n))
+  simpa using h
+
 /-- The identity permutation is the unique permutation of `Fin n` with zero descents. -/
 @[simp]
 theorem descentCount_eq_zero_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) :
@@ -231,17 +243,8 @@ theorem descentCount_mul_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   rcases n with _ | m
   · simp
   · rw [descentCount_succ, ascentCount_succ]
-    refine Finset.card_bij (fun i _ => i.rev) ?_ (fun _ _ _ _ h => Fin.rev_injective h) ?_
-    · intro i hi
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.Perm.mul_apply,
-        Fin.revPerm_apply] at hi
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      simpa [Fin.rev_succ, Fin.rev_castSucc] using hi
-    · intro j hj
-      refine ⟨j.rev, ?_, Fin.rev_rev j⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.Perm.mul_apply,
-        Fin.revPerm_apply, Fin.rev_succ, Fin.rev_castSucc, Fin.rev_rev]
-      exact (Finset.mem_filter.mp hj).2
+    refine Finset.card_equiv (Fin.revPerm (n := m)) fun i => ?_
+    simp [Equiv.Perm.mul_apply, Fin.rev_succ, Fin.rev_castSucc]
 
 /-- Value complementation (`Fin.revPerm * σ`, replacing each value `σ i` by `n - 1 - σ i`) turns
 descents of `σ` into ascents, so `(Fin.revPerm * σ).descentCount = σ.ascentCount`. -/
@@ -255,231 +258,175 @@ theorem descentCount_revPerm_mul {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     ext i
     simp [Fin.rev_lt_rev]
 
-/-! ### Inserting `Fin.last n` into a permutation of `Fin n` -/
+private lemma revPerm_mul_revPerm (n : ℕ) :
+    (Fin.revPerm * Fin.revPerm : Equiv.Perm (Fin n)) = 1 := by
+  ext x; simp
 
-private lemma insertLastFun_bijective {n : ℕ} (p : Fin (n + 1)) (σ : Equiv.Perm (Fin n)) :
-    Function.Bijective
-      (p.insertNth (α := fun _ => Fin (n + 1)) (Fin.last n) fun i => (σ i).castSucc) := by
-  rw [Fintype.bijective_iff_injective_and_card]
-  refine ⟨fun x y hxy => ?_, rfl⟩
-  by_cases hx : x = p <;> by_cases hy : y = p
-  · exact hx.trans hy.symm
-  · subst hx
-    obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hy
-    simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove] at hxy
-    exact absurd hxy (Fin.castSucc_lt_last _).ne'
-  · subst hy
-    obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hx
-    simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove] at hxy
-    exact absurd hxy (Fin.castSucc_lt_last _).ne
-  · obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hx
-    obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hy
-    simp only [Fin.insertNth_apply_succAbove] at hxy
-    rw [σ.injective (Fin.castSucc_inj.mp hxy)]
-
-private noncomputable def insertLast {n : ℕ} (p : Fin (n + 1)) (σ : Equiv.Perm (Fin n)) :
-    Equiv.Perm (Fin (n + 1)) :=
-  Equiv.ofBijective _ (insertLastFun_bijective p σ)
-
+/-- Position reversal turns ascents of `σ` into descents, so
+`(σ * Fin.revPerm).ascentCount = σ.descentCount`. -/
 @[simp]
-private lemma insertLast_apply_self {n : ℕ} (p : Fin (n + 1)) (σ : Equiv.Perm (Fin n)) :
-    insertLast p σ p = Fin.last n :=
-  Fin.insertNth_apply_same (α := fun _ => Fin (n + 1)) p (Fin.last n) fun i => (σ i).castSucc
+theorem ascentCount_mul_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    (σ * Fin.revPerm).ascentCount = σ.descentCount := by
+  have h := descentCount_mul_revPerm (σ * Fin.revPerm)
+  rw [mul_assoc, revPerm_mul_revPerm, mul_one] at h
+  exact h.symm
 
+/-- Value complementation turns ascents of `σ` into descents, so
+`(Fin.revPerm * σ).ascentCount = σ.descentCount`. -/
 @[simp]
-private lemma insertLast_apply_succAbove {n : ℕ} (p : Fin (n + 1)) (σ : Equiv.Perm (Fin n))
-    (i : Fin n) : insertLast p σ (p.succAbove i) = (σ i).castSucc :=
-  Fin.insertNth_apply_succAbove (α := fun _ => Fin (n + 1)) p (Fin.last n)
-    (fun i => (σ i).castSucc) i
+theorem ascentCount_revPerm_mul {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    (Fin.revPerm * σ).ascentCount = σ.descentCount := by
+  have h := descentCount_revPerm_mul (Fin.revPerm * σ)
+  rw [← mul_assoc, revPerm_mul_revPerm, one_mul] at h
+  exact h.symm
 
-private lemma insertLast_uncurry_bijective (n : ℕ) :
-    Function.Bijective (fun q : Fin (n + 1) × Equiv.Perm (Fin n) => insertLast q.1 q.2) := by
-  rw [Fintype.bijective_iff_injective_and_card]
-  refine ⟨fun ⟨p₁, σ₁⟩ ⟨p₂, σ₂⟩ h => ?_, ?_⟩
-  · have hp : p₁ = p₂ := by
-      have h1 := congrArg (fun τ : Equiv.Perm (Fin (n + 1)) => τ p₁) h
-      rw [insertLast_apply_self] at h1
-      by_contra hne
-      obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hne
-      rw [← hj, insertLast_apply_succAbove] at h1
-      exact (Fin.castSucc_lt_last _).ne h1.symm
-    subst hp
-    congr 1
-    ext i
-    have h2 := congrArg (fun τ : Equiv.Perm (Fin (n + 1)) => τ (p₁.succAbove i)) h
-    rw [insertLast_apply_succAbove, insertLast_apply_succAbove] at h2
-    exact congrArg Fin.val (Fin.castSucc_inj.mp h2)
-  · rw [Fintype.card_prod, Fintype.card_perm, Fintype.card_perm, Fintype.card_fin,
-      Fintype.card_fin, Nat.factorial_succ]
+/-- The reversal permutation `Fin.revPerm` is the unique permutation of `Fin n` with zero
+ascents. -/
+@[simp]
+theorem ascentCount_eq_zero_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.ascentCount = 0 ↔ σ = Fin.revPerm := by
+  rw [← descentCount_mul_revPerm, descentCount_eq_zero_iff]
+  constructor
+  · intro h
+    calc
+      σ = (σ * Fin.revPerm) * Fin.revPerm := by rw [mul_assoc, revPerm_mul_revPerm, mul_one]
+      _ = Fin.revPerm := by rw [h, one_mul]
+  · intro h
+    rw [h, revPerm_mul_revPerm]
 
-private noncomputable def insertLastEquiv (n : ℕ) :
-    Fin (n + 1) × Equiv.Perm (Fin n) ≃ Equiv.Perm (Fin (n + 1)) :=
-  Equiv.ofBijective _ (insertLast_uncurry_bijective n)
+/-! ### Inserting `Fin.last n` via `Equiv.Perm.snocFin` -/
 
-private lemma insertLastEquiv_apply {n : ℕ} (p : Fin (n + 1)) (σ : Equiv.Perm (Fin n)) :
-    insertLastEquiv n (p, σ) = insertLast p σ :=
-  rfl
+private lemma snocFin_inv_self {n : ℕ} (p : Fin (n + 1)) (σ : Equiv.Perm (Fin n)) :
+    (Equiv.Perm.snocFin p σ⁻¹)⁻¹ p = Fin.last n :=
+  Equiv.Perm.snocFin_symm_self p σ⁻¹
 
-private lemma descentCount_insertLast_zero {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
-    (insertLast 0 σ).descentCount = σ.descentCount + 1 := by
+private lemma snocFin_inv_succAbove {n : ℕ} (p : Fin (n + 1)) (σ : Equiv.Perm (Fin n))
+    (i : Fin n) : (Equiv.Perm.snocFin p σ⁻¹)⁻¹ (p.succAbove i) = (σ i).castSucc := by
+  simpa using Equiv.Perm.snocFin_symm_succAbove p σ⁻¹ (σ i)
+
+private lemma descentCount_snocFin_inv_zero {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
+    ((Equiv.Perm.snocFin 0 σ⁻¹)⁻¹).descentCount = σ.descentCount + 1 := by
   rw [descentCount_succ, descentCount_succ]
   have hsplit : (Finset.univ.filter fun i : Fin (m + 1) =>
-      insertLast 0 σ i.succ < insertLast 0 σ i.castSucc) =
+      (Equiv.Perm.snocFin 0 σ⁻¹)⁻¹ i.succ <
+        (Equiv.Perm.snocFin 0 σ⁻¹)⁻¹ i.castSucc) =
       insert 0 ((Finset.univ.filter fun j : Fin m => σ j.succ < σ j.castSucc).map
         (Fin.succEmb m)) := by
     ext i
     refine Fin.cases ?_ (fun j => ?_) i
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.castSucc_zero,
-        insertLast_apply_self, Fin.succ_zero_eq_one, Finset.mem_insert, true_or, iff_true]
+        snocFin_inv_self, Fin.succ_zero_eq_one, Finset.mem_insert, true_or, iff_true]
       have h1 : (1 : Fin (m + 2)) = (0 : Fin (m + 2)).succAbove 0 := by
         rw [Fin.succAbove_zero]; rfl
-      rw [h1, insertLast_apply_succAbove]
+      rw [h1, snocFin_inv_succAbove]
       exact Fin.castSucc_lt_last _
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.succ_ne_zero, false_or, Finset.mem_map]
-      have h1 : j.succ.succ = (0 : Fin (m + 2)).succAbove j.succ := by
-        rw [Fin.succAbove_zero]
+      have h1 : j.succ.succ = (0 : Fin (m + 2)).succAbove j.succ := by rw [Fin.succAbove_zero]
       have h2 : j.succ.castSucc = (0 : Fin (m + 2)).succAbove j.castSucc := by
-        rw [Fin.succAbove_zero]
-        exact Fin.ext rfl
-      rw [h1, h2, insertLast_apply_succAbove, insertLast_apply_succAbove,
-        Fin.castSucc_lt_castSucc_iff]
+        rw [Fin.succAbove_zero]; exact Fin.ext rfl
+      rw [h1, h2, snocFin_inv_succAbove, snocFin_inv_succAbove, Fin.castSucc_lt_castSucc_iff]
       constructor
-      · intro h
-        exact ⟨j, h, rfl⟩
+      · intro h; exact ⟨j, h, rfl⟩
       · rintro ⟨a, ha, hae⟩
         have hja : a = j := Fin.succ_inj.mp hae
-        subst hja
-        exact ha
+        subst hja; exact ha
   rw [hsplit, Finset.card_insert_of_notMem (by simp), Finset.card_map, add_comm]
 
-private lemma descentCount_insertLast_last {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
-    (insertLast (Fin.last (m + 1)) σ).descentCount = σ.descentCount := by
+private lemma descentCount_snocFin_inv_last {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
+    ((Equiv.Perm.snocFin (Fin.last (m + 1)) σ⁻¹)⁻¹).descentCount = σ.descentCount := by
   rw [descentCount_succ, descentCount_succ]
   have hsplit : (Finset.univ.filter fun i : Fin (m + 1) =>
-      insertLast (Fin.last (m + 1)) σ i.succ < insertLast (Fin.last (m + 1)) σ i.castSucc) =
+      (Equiv.Perm.snocFin (Fin.last (m + 1)) σ⁻¹)⁻¹ i.succ <
+        (Equiv.Perm.snocFin (Fin.last (m + 1)) σ⁻¹)⁻¹ i.castSucc) =
       (Finset.univ.filter fun j : Fin m => σ j.succ < σ j.castSucc).map Fin.castSuccEmb := by
     ext i
     refine Fin.lastCases ?_ (fun j => ?_) i
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.succ_last,
-        insertLast_apply_self, Finset.mem_map, Fin.castSuccEmb_apply]
+        snocFin_inv_self, Finset.mem_map, Fin.castSuccEmb_apply]
       constructor
-      · intro h
-        exact absurd h (not_lt_of_ge (Fin.le_last _))
-      · rintro ⟨j, _, hj⟩
-        exact absurd hj (Fin.castSucc_lt_last _).ne
+      · intro h; exact absurd h (not_lt_of_ge (Fin.le_last _))
+      · rintro ⟨j, _, hj⟩; exact absurd hj (Fin.castSucc_lt_last _).ne
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Fin.castSuccEmb_apply, Fin.castSucc_inj, exists_eq_right]
       have h1 : j.castSucc.succ = (Fin.last (m + 1)).succAbove j.succ := by
-        rw [Fin.succAbove_last]
-        exact Fin.ext rfl
+        rw [Fin.succAbove_last]; exact Fin.ext rfl
       have h2 : j.castSucc.castSucc = (Fin.last (m + 1)).succAbove j.castSucc := by
         rw [Fin.succAbove_last]
-      rw [h1, h2, insertLast_apply_succAbove, insertLast_apply_succAbove,
-        Fin.castSucc_lt_castSucc_iff]
+      rw [h1, h2, snocFin_inv_succAbove, snocFin_inv_succAbove, Fin.castSucc_lt_castSucc_iff]
   rw [hsplit, Finset.card_map]
 
-private def insertShift {m : ℕ} (k j : Fin m) : Fin (m + 1) :=
-  if j < k then j.castSucc else if j = k then k.succ else j.succ
-
-private lemma insertShift_injective {m : ℕ} (k : Fin m) : Function.Injective (insertShift k) := by
-  intro a b hab
-  dsimp [insertShift] at hab
-  split_ifs at hab with ha1 ha2 hb1 hb2 <;>
-    simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at hab <;> omega
-
-private lemma descent_insertLast_succ_castSucc_insertShift_iff {m : ℕ} (k : Fin m)
+private lemma descent_snocFin_succ_castSucc_iff {m : ℕ} (k : Fin m)
     (σ : Equiv.Perm (Fin (m + 1))) (j : Fin m) :
-    (insertLast k.succ.castSucc σ (insertShift k j).succ <
-      insertLast k.succ.castSucc σ (insertShift k j).castSucc) ↔
+    ((Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹ (k.castSucc.succAbove j).succ <
+      (Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹ (k.castSucc.succAbove j).castSucc) ↔
       if j = k then True else σ j.succ < σ j.castSucc := by
   set p : Fin (m + 2) := k.succ.castSucc
-  dsimp [insertShift]
-  rcases lt_trichotomy j k with hjk | heq | hjk
-  · have h1 : (j.castSucc : Fin (m + 1)).castSucc = p.succAbove j.castSucc := by
+  rcases lt_trichotomy j k with hjk | rfl | hjk
+  · have hlt : j.castSucc < k.castSucc := Fin.castSucc_lt_castSucc_iff.mpr hjk
+    rw [Fin.succAbove_of_castSucc_lt _ _ hlt]
+    have h1 : (j.castSucc : Fin (m + 1)).castSucc = p.succAbove j.castSucc := by
       rw [Fin.succAbove_of_castSucc_lt]
       exact Fin.lt_def.mpr (Nat.lt_succ_of_lt (Fin.lt_def.mp hjk))
     have h2 : (j.castSucc : Fin (m + 1)).succ = p.succAbove j.succ := by
       rw [Fin.succAbove_of_castSucc_lt]
       · exact Fin.ext rfl
       · exact Fin.lt_def.mpr (Nat.succ_lt_succ (Fin.lt_def.mp hjk))
-    simp only [hjk, ↓reduceIte, hjk.ne]
-    rw [h1, h2, insertLast_apply_succAbove, insertLast_apply_succAbove,
-      Fin.castSucc_lt_castSucc_iff]
-  · subst heq
-    simp only [lt_irrefl, ↓reduceIte]
+    simp only [hjk.ne, ↓reduceIte]
+    rw [h1, h2, snocFin_inv_succAbove, snocFin_inv_succAbove, Fin.castSucc_lt_castSucc_iff]
+  · rw [Fin.succAbove_of_le_castSucc _ _ le_rfl]
     have hk1 : (j.succ : Fin (m + 1)).castSucc = p := Fin.ext rfl
     have hk2 : (j.succ : Fin (m + 1)).succ = p.succAbove j.succ := by
-      rw [Fin.succAbove_of_le_castSucc]
-      exact le_rfl
-    rw [hk1, hk2, insertLast_apply_self, insertLast_apply_succAbove]
-    simp [Fin.castSucc_lt_last]
-  · have h1 : (j.succ : Fin (m + 1)).castSucc = p.succAbove j.castSucc := by
+      rw [Fin.succAbove_of_le_castSucc _ _ le_rfl]
+    simp only [↓reduceIte, hk1, hk2, snocFin_inv_self, snocFin_inv_succAbove, Fin.castSucc_lt_last]
+  · have hle : k.castSucc ≤ j.castSucc := Fin.castSucc_le_castSucc_iff.mpr hjk.le
+    rw [Fin.succAbove_of_le_castSucc _ _ hle]
+    have h1 : (j.succ : Fin (m + 1)).castSucc = p.succAbove j.castSucc := by
       rw [Fin.succAbove_of_le_castSucc]
       · exact Fin.ext rfl
       · exact Fin.le_def.mpr (Nat.succ_le_of_lt (Fin.lt_def.mp hjk))
     have h2 : (j.succ : Fin (m + 1)).succ = p.succAbove j.succ := by
       rw [Fin.succAbove_of_le_castSucc]
       exact Fin.le_def.mpr (Nat.le_succ_of_le (Nat.succ_le_of_lt (Fin.lt_def.mp hjk)))
-    simp only [not_lt_of_gt hjk, ↓reduceIte, hjk.ne']
-    rw [h1, h2, insertLast_apply_succAbove, insertLast_apply_succAbove,
-      Fin.castSucc_lt_castSucc_iff]
+    simp only [hjk.ne', ↓reduceIte]
+    rw [h1, h2, snocFin_inv_succAbove, snocFin_inv_succAbove, Fin.castSucc_lt_castSucc_iff]
 
-private lemma not_descent_insertLast_succ_castSucc_castSucc {m : ℕ} (k : Fin m)
+private lemma not_descent_snocFin_succ_castSucc_castSucc {m : ℕ} (k : Fin m)
     (σ : Equiv.Perm (Fin (m + 1))) :
-    ¬ (insertLast k.succ.castSucc σ (k.castSucc : Fin (m + 1)).succ <
-        insertLast k.succ.castSucc σ (k.castSucc : Fin (m + 1)).castSucc) := by
+    ¬ ((Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹ (k.castSucc : Fin (m + 1)).succ <
+        (Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹ (k.castSucc : Fin (m + 1)).castSucc) := by
   set p : Fin (m + 2) := k.succ.castSucc
   have hk1 : (k.castSucc : Fin (m + 1)).succ = p := Fin.ext rfl
   have hk2 : (k.castSucc : Fin (m + 1)).castSucc = p.succAbove k.castSucc := by
-    rw [Fin.succAbove_of_castSucc_lt]
-    exact Fin.lt_def.mpr (by simp [p])
-  rw [hk1, hk2, insertLast_apply_self, insertLast_apply_succAbove]
+    rw [Fin.succAbove_of_castSucc_lt]; exact Fin.lt_def.mpr (by simp [p])
+  rw [hk1, hk2, snocFin_inv_self, snocFin_inv_succAbove]
   exact not_lt_of_ge (Fin.le_last _)
 
-private lemma filter_descent_insertLast_succ_castSucc {m : ℕ} (k : Fin m)
+private lemma filter_descent_snocFin_succ_castSucc {m : ℕ} (k : Fin m)
     (σ : Equiv.Perm (Fin (m + 1))) :
     (Finset.univ.filter fun i : Fin (m + 1) =>
-      insertLast k.succ.castSucc σ i.succ < insertLast k.succ.castSucc σ i.castSucc) =
+      (Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹ i.succ <
+        (Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹ i.castSucc) =
       (Finset.univ.filter fun j : Fin m =>
-        if j = k then True else σ j.succ < σ j.castSucc).map
-        ⟨insertShift k, insertShift_injective k⟩ := by
+        if j = k then True else σ j.succ < σ j.castSucc).map k.castSucc.succAboveEmb := by
   ext i
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-    Function.Embedding.coeFn_mk]
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Fin.succAboveEmb_apply]
   constructor
   · intro hi
-    rcases lt_trichotomy i k.castSucc with hlt | heq | hgt
-    · let j : Fin m := ⟨i.val, (Fin.lt_def.mp hlt).trans k.isLt⟩
-      have hjk : j < k := Fin.lt_def.mpr hlt
-      have hf_eq : insertShift k j = i := by
-        dsimp [insertShift]; simp only [hjk, ↓reduceIte]; exact Fin.ext rfl
-      refine ⟨j, ?_, hf_eq⟩
-      rw [← descent_insertLast_succ_castSucc_insertShift_iff k σ j, hf_eq]
-      exact hi
-    · exact absurd (heq ▸ hi) (not_descent_insertLast_succ_castSucc_castSucc k σ)
-    · rcases eq_or_lt_of_le (Nat.succ_le_of_lt (Fin.lt_def.mp hgt)) with heq' | hgt'
-      · refine ⟨k, by simp, ?_⟩
-        dsimp [insertShift]; simp only [lt_irrefl, ↓reduceIte]; exact Fin.ext heq'
-      · have hgt'' : k.val + 1 < i.val := by simpa using hgt'
-        let j : Fin m := ⟨i.val - 1, by have := i.isLt; omega⟩
-        have hjk : k < j := Fin.lt_def.mpr (by dsimp [j]; omega)
-        have hf_eq : insertShift k j = i := by
-          dsimp [insertShift]
-          simp only [not_lt_of_gt hjk, ↓reduceIte, hjk.ne']
-          ext; simp [j]; omega
-        refine ⟨j, ?_, hf_eq⟩
-        rw [← descent_insertLast_succ_castSucc_insertShift_iff k σ j, hf_eq]
-        exact hi
+    have hne : i ≠ k.castSucc := by
+      rintro rfl
+      exact not_descent_snocFin_succ_castSucc_castSucc k σ hi
+    obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hne
+    exact ⟨j, (descent_snocFin_succ_castSucc_iff k σ j).mp hi, rfl⟩
   · rintro ⟨j, hj, rfl⟩
-    exact (descent_insertLast_succ_castSucc_insertShift_iff k σ j).mpr hj
+    exact (descent_snocFin_succ_castSucc_iff k σ j).mpr hj
 
-private lemma descentCount_insertLast_succ_castSucc {m : ℕ} (k : Fin m)
+private lemma descentCount_snocFin_inv_succ_castSucc {m : ℕ} (k : Fin m)
     (σ : Equiv.Perm (Fin (m + 1))) :
-    (insertLast k.succ.castSucc σ).descentCount =
+    ((Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹).descentCount =
       if σ k.succ < σ k.castSucc then σ.descentCount else σ.descentCount + 1 := by
   rw [descentCount_succ, descentCount_succ,
-    filter_descent_insertLast_succ_castSucc, Finset.card_map]
+    filter_descent_snocFin_succ_castSucc, Finset.card_map]
   split_ifs with hkd
   · congr 1
     ext j
@@ -518,15 +465,8 @@ theorem eulerianNumber_eq_card_ascentCount (n q : ℕ) :
     eulerianNumber n q =
       (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => σ.ascentCount = q).card := by
   rw [eulerianNumber]
-  have hrev : (Fin.revPerm * Fin.revPerm : Equiv.Perm (Fin n)) = 1 := by ext x; simp
-  refine Finset.card_bij (fun σ _ => σ * Fin.revPerm) ?_ (fun _ _ _ _ h => mul_right_cancel h) ?_
-  · intro σ hσ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-    rw [← Equiv.Perm.descentCount_mul_revPerm (σ * Fin.revPerm), mul_assoc, hrev, mul_one, hσ]
-  · intro τ hτ
-    refine ⟨τ * Fin.revPerm, ?_, by rw [mul_assoc, hrev, mul_one]⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ ⊢
-    simpa [Equiv.Perm.descentCount_mul_revPerm] using hτ
+  refine Finset.card_equiv (Equiv.mulRight (Fin.revPerm (n := n))) fun σ => ?_
+  simp
 
 /-- The zeroth row of Eulerian numbers: `eulerianNumber 0 q = if q = 0 then 1 else 0`. -/
 @[simp]
@@ -545,24 +485,26 @@ theorem eulerianNumber_zero_zero : eulerianNumber 0 0 = 1 := by simp
 /-- Vanishing in the zeroth row: `eulerianNumber 0 (q + 1) = 0`. -/
 theorem eulerianNumber_zero_succ (q : ℕ) : eulerianNumber 0 (q + 1) = 0 := by simp
 
-/-- For `1 ≤ n ≤ q`, `eulerianNumber n q = 0`. -/
-theorem eulerianNumber_eq_zero_of_le {n q : ℕ} (hn : 1 ≤ n) (hq : n ≤ q) :
+/-- Exact vanishing bound for Eulerian numbers: `eulerianNumber n q = 0` whenever `n - 1 < q`. -/
+theorem eulerianNumber_eq_zero_of_sub_one_lt {n q : ℕ} (hq : n - 1 < q) :
     eulerianNumber n q = 0 := by
   rw [eulerianNumber, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   intro σ _
-  exact (lt_of_lt_of_le (Equiv.Perm.descentCount_lt_of_pos hn σ) hq).ne
+  exact (lt_of_le_of_lt (Equiv.Perm.descentCount_le σ) hq).ne
+
+/-- For `1 ≤ n ≤ q`, `eulerianNumber n q = 0`. -/
+theorem eulerianNumber_eq_zero_of_le {n q : ℕ} (hn : 1 ≤ n) (hq : n ≤ q) :
+    eulerianNumber n q = 0 :=
+  eulerianNumber_eq_zero_of_sub_one_lt (by omega)
 
 /-- For `n < q`, `eulerianNumber n q = 0`. -/
-theorem eulerianNumber_eq_zero_of_lt {n q : ℕ} (hq : n < q) : eulerianNumber n q = 0 := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq.ne'
-    simp
-  · exact eulerianNumber_eq_zero_of_le hn hq.le
+theorem eulerianNumber_eq_zero_of_lt {n q : ℕ} (hq : n < q) : eulerianNumber n q = 0 :=
+  eulerianNumber_eq_zero_of_sub_one_lt (by omega)
 
 /-- For `1 ≤ n`, `eulerianNumber n n = 0`. -/
 @[simp]
 theorem eulerianNumber_self {n : ℕ} (hn : 1 ≤ n) : eulerianNumber n n = 0 :=
-  eulerianNumber_eq_zero_of_le hn le_rfl
+  eulerianNumber_eq_zero_of_sub_one_lt (by omega)
 
 /-- Every row starts with `eulerianNumber n 0 = 1`. -/
 @[simp]
@@ -602,38 +544,26 @@ theorem eulerianNumber_symm {n q : ℕ} (hq : q < n) :
   have hsum := Equiv.Perm.descentCount_add_ascentCount σ
   omega
 
-private lemma eulerianNumber_succ_eq_sum_insertLast_fiber (m q : ℕ) :
+private lemma sum_univ_ite_zero {α : Type*} [Fintype α] (P : α → Prop) [DecidablePred P]
+    (c : ℕ) :
+    ∑ x : α, (if P x then c else 0) = c * (Finset.univ.filter P).card := by
+  rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_comm]
+
+private lemma eulerianNumber_succ_eq_sum_snocFin_fiber (m q : ℕ) :
     eulerianNumber (m + 2) (q + 1) =
       ∑ σ : Equiv.Perm (Fin (m + 1)),
         (Finset.univ.filter fun p : Fin (m + 2) =>
-          (Equiv.Perm.insertLastEquiv (m + 1) (p, σ)).descentCount = q + 1).card := by
-  have hfilt :
-      (Finset.univ.filter fun τ : Equiv.Perm (Fin (m + 2)) => τ.descentCount = q + 1) =
-      (Finset.univ.filter fun τ : Equiv.Perm (Fin (m + 2)) =>
-        τ.descentCount = q + 1).filter
-        (fun τ => ((Equiv.Perm.insertLastEquiv (m + 1)).symm τ).2 ∈ Finset.univ) := by
-    simp
-  rw [eulerianNumber, hfilt, ← Finset.sum_card_fiberwise_eq_card_filter
-    (Finset.univ.filter fun τ : Equiv.Perm (Fin (m + 2)) => τ.descentCount = q + 1)
-    Finset.univ (fun τ => ((Equiv.Perm.insertLastEquiv (m + 1)).symm τ).2)]
-  simp_rw [Finset.filter_filter]
+          ((Equiv.Perm.snocFin p σ⁻¹)⁻¹).descentCount = q + 1).card := by
+  let e : Fin (m + 2) × Equiv.Perm (Fin (m + 1)) ≃ Equiv.Perm (Fin (m + 2)) :=
+    (Equiv.prodCongr (Equiv.refl (Fin (m + 2))) (Equiv.inv (Equiv.Perm (Fin (m + 1))))).trans
+      ((Equiv.Perm.snocFinEquiv (m + 1)).trans (Equiv.inv (Equiv.Perm (Fin (m + 2)))))
+  rw [eulerianNumber, Finset.card_filter, ← Equiv.sum_comp e, Fintype.sum_prod_type_right]
   refine Finset.sum_congr rfl fun σ _ => ?_
-  refine Finset.card_bij (fun τ _ => ((Equiv.Perm.insertLastEquiv (m + 1)).symm τ).1) ?_ ?_ ?_
-  · intro τ hτ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ ⊢
-    have hpair : (Equiv.Perm.insertLastEquiv (m + 1)
-        (((Equiv.Perm.insertLastEquiv (m + 1)).symm τ).1, σ)) = τ := by
-      rw [← hτ.2, Equiv.apply_symm_apply]
-    simpa [hpair] using hτ.1
-  · intro τ₁ hτ₁ τ₂ hτ₂ hfst
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ₁ hτ₂
-    apply (Equiv.Perm.insertLastEquiv (m + 1)).symm.injective
-    ext <;> simp [hfst, hτ₁.2, hτ₂.2]
-  · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-    exact ⟨Equiv.Perm.insertLastEquiv (m + 1) (p, σ), by simp [hp], by simp⟩
+  rw [Finset.card_filter]
+  simp only [e, Equiv.coe_trans, Function.comp_apply, Equiv.prodCongr_apply, Equiv.coe_refl,
+    Prod.map_apply, id_eq, Equiv.inv_apply, Equiv.Perm.snocFinEquiv_apply]
 
-private lemma sum_insertLast_mid_descentCount {m : ℕ} (q : ℕ) (σ : Equiv.Perm (Fin (m + 1))) :
+private lemma sum_snocFin_mid_descentCount {m : ℕ} (q : ℕ) (σ : Equiv.Perm (Fin (m + 1))) :
     ∑ k : Fin m, (if (if σ k.succ < σ k.castSucc then σ.descentCount
         else σ.descentCount + 1) = q + 1 then 1 else 0) =
       (if σ.descentCount = q + 1 then σ.descentCount else 0) +
@@ -651,43 +581,36 @@ private lemma sum_insertLast_mid_descentCount {m : ℕ} (q : ℕ) (σ : Equiv.Pe
       simp only [hn, ↓reduceIte, hgt, zero_add]
       split_ifs with h1 h2 <;> simp_all
   simp_rw [hsplit_k, Finset.sum_add_distrib]
-  have hd_sum : ∑ k : Fin m,
-      (if σ k.succ < σ k.castSucc then (if σ.descentCount = q + 1 then 1 else 0) else 0) =
-      if σ.descentCount = q + 1 then σ.descentCount else 0 := by
-    rw [Equiv.Perm.descentCount_succ, ← Finset.sum_filter]; split_ifs <;> simp
-  have ha_sum : ∑ k : Fin m,
-      (if σ k.castSucc < σ k.succ then (if σ.descentCount = q then 1 else 0) else 0) =
-      if σ.descentCount = q then σ.ascentCount else 0 := by
-    rw [Equiv.Perm.ascentCount_succ, ← Finset.sum_filter]; split_ifs <;> simp
-  rw [hd_sum, ha_sum]
+  rw [sum_univ_ite_zero (fun k : Fin m => σ k.succ < σ k.castSucc),
+    sum_univ_ite_zero (fun k : Fin m => σ k.castSucc < σ k.succ),
+    ← Equiv.Perm.descentCount_succ, ← Equiv.Perm.ascentCount_succ]
+  split_ifs <;> simp
 
-private lemma card_insertLast_fiber_descentCount (m q : ℕ) (σ : Equiv.Perm (Fin (m + 1))) :
+private lemma card_snocFin_fiber_descentCount (m q : ℕ) (σ : Equiv.Perm (Fin (m + 1))) :
     (Finset.univ.filter fun p : Fin (m + 2) =>
-      (Equiv.Perm.insertLastEquiv (m + 1) (p, σ)).descentCount = q + 1).card =
+      ((Equiv.Perm.snocFin p σ⁻¹)⁻¹).descentCount = q + 1).card =
       (if σ.descentCount = q + 1 then q + 2 else 0) +
         (if σ.descentCount = q then m + 1 - q else 0) := by
   have hcard_p : (Finset.univ.filter fun p : Fin (m + 2) =>
-      (Equiv.Perm.insertLastEquiv (m + 1) (p, σ)).descentCount = q + 1).card =
+      ((Equiv.Perm.snocFin p σ⁻¹)⁻¹).descentCount = q + 1).card =
       (if σ.descentCount + 1 = q + 1 then 1 else 0) +
       (if σ.descentCount = q + 1 then 1 else 0) +
       ∑ k : Fin m, if (if σ k.succ < σ k.castSucc then σ.descentCount
           else σ.descentCount + 1) = q + 1 then 1 else 0 := by
     rw [Finset.card_filter, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
-    have h0' : (Equiv.Perm.insertLastEquiv (m + 1) (0, σ)).descentCount = σ.descentCount + 1 := by
-      rw [Equiv.Perm.insertLastEquiv_apply]
-      exact Equiv.Perm.descentCount_insertLast_zero σ
-    have hlast' : (Equiv.Perm.insertLastEquiv (m + 1) ((Fin.last m).succ, σ)).descentCount =
-        σ.descentCount := by
-      rw [Equiv.Perm.insertLastEquiv_apply, Fin.succ_last]
-      exact Equiv.Perm.descentCount_insertLast_last σ
+    have h0' := congrArg (fun d => if d = q + 1 then 1 else 0)
+      (Equiv.Perm.descentCount_snocFin_inv_zero σ)
+    have hlast' := congrArg (fun d => if d = q + 1 then 1 else 0)
+      (Equiv.Perm.descentCount_snocFin_inv_last σ)
     have hmid' : ∀ k : Fin m,
-        (Equiv.Perm.insertLastEquiv (m + 1) (k.castSucc.succ, σ)).descentCount =
-          if σ k.succ < σ k.castSucc then σ.descentCount else σ.descentCount + 1 := by
+        (if ((Equiv.Perm.snocFin k.castSucc.succ σ⁻¹)⁻¹).descentCount = q + 1
+          then 1 else 0) =
+          if (if σ k.succ < σ k.castSucc then σ.descentCount else σ.descentCount + 1) = q + 1
+            then 1 else 0 := by
       intro k
-      rw [Equiv.Perm.insertLastEquiv_apply, Fin.succ_castSucc]
-      exact Equiv.Perm.descentCount_insertLast_succ_castSucc k σ
-    simp_rw [h0', hlast', hmid']; ring
-  rw [hcard_p, sum_insertLast_mid_descentCount]
+      rw [Fin.succ_castSucc, Equiv.Perm.descentCount_snocFin_inv_succ_castSucc]
+    simp_rw [Fin.succ_last, h0', hlast', hmid']; ring
+  rw [hcard_p, sum_snocFin_mid_descentCount]
   have htot := Equiv.Perm.descentCount_add_ascentCount σ
   rw [Nat.succ_sub_one] at htot
   split_ifs <;> omega
@@ -699,37 +622,91 @@ theorem eulerianNumber_succ_succ (n q : ℕ) :
       (q + 2) * eulerianNumber n (q + 1) + (n - q) * eulerianNumber n q := by
   rcases n with _ | m
   · simp [eulerianNumber_eq_zero_of_le (by omega : 1 ≤ 1) (by omega : 1 ≤ q + 1)]
-  · rw [eulerianNumber_succ_eq_sum_insertLast_fiber]
-    simp_rw [card_insertLast_fiber_descentCount, Finset.sum_add_distrib]
-    have h1 : ∑ σ : Equiv.Perm (Fin (m + 1)), (if σ.descentCount = q + 1 then q + 2 else 0) =
-        (q + 2) * eulerianNumber (m + 1) (q + 1) := by
-      rw [eulerianNumber, Finset.card_filter, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun σ _ => by split_ifs <;> simp
-    have h2 : ∑ σ : Equiv.Perm (Fin (m + 1)), (if σ.descentCount = q then m + 1 - q else 0) =
-        (m + 1 - q) * eulerianNumber (m + 1) q := by
-      rw [eulerianNumber, Finset.card_filter, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun σ _ => by split_ifs <;> simp
-    rw [h1, h2]
+  · rw [eulerianNumber_succ_eq_sum_snocFin_fiber]
+    simp_rw [card_snocFin_fiber_descentCount, Finset.sum_add_distrib, sum_univ_ite_zero]
+    simp only [eulerianNumber_def]
 
-/-- Computable Pascal-style recurrence for `eulerianNumber n q`. -/
-@[expose] def eulerianRec : ℕ → ℕ → ℕ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | _ + 1, 0 => 1
-  | n + 1, q + 1 => (q + 2) * eulerianRec n (q + 1) + (n - q) * eulerianRec n q
+/-- Computable row-based Pascal recurrence for `eulerianNumber n q`. -/
+@[expose] def eulerianRec (n q : ℕ) : ℕ :=
+  let nextRow (row : List ℕ) : List ℕ :=
+    1 :: List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
+      (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)
+  (Nat.rec (motive := fun _ => List ℕ) [1] (fun _ r => nextRow r) n).getD q 0
 
-/-- `eulerianNumber` agrees with the computable recurrence `eulerianRec`. -/
-theorem eulerianNumber_eq_eulerianRec (n q : ℕ) : eulerianNumber n q = eulerianRec n q := by
+private def nextEulerianRow (row : List ℕ) : List ℕ :=
+  1 :: List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
+    (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)
+
+private def eulerianRow : ℕ → List ℕ
+  | 0 => [1]
+  | n + 1 => nextEulerianRow (eulerianRow n)
+
+private lemma eulerianRow_eq_rec (n : ℕ) :
+    eulerianRow n = Nat.rec (motive := fun _ => List ℕ) [1] (fun _ r => nextEulerianRow r) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact congrArg nextEulerianRow ih
+
+private lemma eulerianRow_length (n : ℕ) : (eulerianRow n).length = n + 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [eulerianRow, nextEulerianRow, List.length_cons, List.length_zipWith,
+      List.length_range, List.length_zip, List.length_append, List.length_drop, ih]
+    omega
+
+private lemma nextEulerianRow_getD_succ (row : List ℕ) (k : ℕ) :
+    (nextEulerianRow row).getD (k + 1) 0 =
+      if k < row.length then
+        (k + 2) * row.getD (k + 1) 0 + (row.length - 1 - k) * row.getD k 0
+      else 0 := by
+  simp only [nextEulerianRow, List.getD_eq_getElem?_getD, List.getElem?_cons_succ]
+  have hlen_zip : (List.zipWith
+      (fun j p => (j + 2) * p.1 + (row.length - 1 - j) * p.2)
+      (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)).length = row.length := by
+    simp only [List.length_zipWith, List.length_range, List.length_zip, List.length_append,
+      List.length_drop, List.length_singleton]
+    omega
+  split_ifs with hk
+  · have hk' : k < (List.zipWith _ _ _).length := hlen_zip ▸ hk
+    rw [List.getElem?_eq_getElem hk', Option.getD_some, List.getElem_zipWith]
+    simp only [List.getElem_range, List.getElem_zip]
+    have hdrop : (row.drop 1 ++ [0])[k]'(by
+        simp only [List.length_append, List.length_drop, List.length_singleton]; omega) =
+        (row[k + 1]?).getD 0 := by
+      rcases lt_or_ge (k + 1) row.length with hk1 | hk1
+      · have hlt_drop : k < (row.drop 1).length := by simp; omega
+        rw [List.getElem_append_left hlt_drop, List.getElem_drop,
+          List.getElem?_eq_getElem hk1, Option.getD_some]
+        congr 1; omega
+      · have hlen_drop : (row.drop 1).length = row.length - 1 := List.length_drop
+        rw [List.getElem_append_right (by omega : (row.drop 1).length ≤ k)]
+        simp [List.getElem?_eq_none hk1]
+    rw [hdrop, List.getElem?_eq_getElem hk, Option.getD_some]
+  · rw [List.getElem?_eq_none (by rw [hlen_zip]; exact Nat.le_of_not_lt hk), Option.getD_none]
+
+private lemma eulerianRow_getD (n q : ℕ) :
+    (eulerianRow n).getD q 0 = eulerianNumber n q := by
   induction n generalizing q with
-  | zero =>
-    cases q with
-    | zero => simp [eulerianRec]
-    | succ q => simp [eulerianRec]
+  | zero => cases q <;> simp [eulerianRow]
   | succ n ih =>
     cases q with
-    | zero => simp [eulerianRec]
-    | succ q =>
-      rw [eulerianNumber_succ_succ, eulerianRec, ih (q + 1), ih q]
+    | zero => simp [eulerianRow, nextEulerianRow]
+    | succ k =>
+      rw [eulerianRow, nextEulerianRow_getD_succ, eulerianRow_length]
+      split_ifs with hk
+      · rw [ih (k + 1), ih k, Nat.add_sub_cancel, eulerianNumber_succ_succ]
+      · exact (eulerianNumber_eq_zero_of_le (by omega) (by omega)).symm
+
+/-- `eulerianNumber` agrees with the computable row-based recurrence `eulerianRec`. -/
+theorem eulerianNumber_eq_eulerianRec (n q : ℕ) : eulerianNumber n q = eulerianRec n q := by
+  rw [← eulerianRow_getD n q, eulerianRow_eq_rec]
+  rfl
+
+@[csimp]
+theorem eulerianNumber_eq_eulerianRec_csimp :
+    @TauCeti.eulerianNumber = @TauCeti.eulerianRec :=
+  funext fun n => funext fun q => eulerianNumber_eq_eulerianRec n q
 
 /-- Small Eulerian value `eulerianNumber 2 1 = 1`. -/
 @[simp] theorem eulerianNumber_two_one : eulerianNumber 2 1 = 1 := by
@@ -786,6 +763,41 @@ private lemma worpitzky_step (n q j : ℕ) (hjq : j ≤ q) :
       _ = _ := by ring
   · simp [eulerianNumber_eq_zero_of_lt hnj]
 
+private lemma sum_eulerianNumber_succ_mul_choose (n q : ℕ) :
+    ∑ j ∈ Finset.range (q + 1),
+        eulerianNumber (n + 1) j * (n + 1 + q - j).choose (n + 1) =
+      ∑ j ∈ Finset.range (q + 1),
+        ((j + 1) * eulerianNumber n j * (n + 1 + q - j).choose (n + 1) +
+          (n - j) * eulerianNumber n j * (n + q - j).choose (n + 1)) := by
+  have hL : ∑ j ∈ Finset.range (q + 1),
+      eulerianNumber (n + 1) j * (n + 1 + q - j).choose (n + 1) =
+      (n + 1 + q).choose (n + 1) +
+        (∑ k ∈ Finset.range q, (k + 2) * eulerianNumber n (k + 1) * (n + q - k).choose (n + 1) +
+         ∑ k ∈ Finset.range q, (n - k) * eulerianNumber n k * (n + q - k).choose (n + 1)) := by
+    rw [Finset.sum_range_succ', eulerianNumber_zero_right, one_mul, Nat.sub_zero, add_comm,
+      ← Finset.sum_add_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hsub : n + 1 + q - (k + 1) = n + q - k := by omega
+    rw [eulerianNumber_succ_succ, hsub, add_mul]
+  have hhead : (n + 1 + q).choose (n + 1) +
+      ∑ k ∈ Finset.range q, (k + 2) * eulerianNumber n (k + 1) * (n + q - k).choose (n + 1) =
+      ∑ j ∈ Finset.range (q + 1),
+        (j + 1) * eulerianNumber n j * (n + 1 + q - j).choose (n + 1) := by
+    rw [Finset.sum_range_succ', eulerianNumber_zero_right, zero_add, one_mul, one_mul,
+      Nat.sub_zero, add_comm]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hsub : n + 1 + q - (k + 1) = n + q - k := by omega
+    have hadd : k + 1 + 1 = k + 2 := by omega
+    rw [hsub, hadd]
+  have htail : ∑ k ∈ Finset.range q, (n - k) * eulerianNumber n k * (n + q - k).choose (n + 1) =
+      ∑ j ∈ Finset.range (q + 1), (n - j) * eulerianNumber n j * (n + q - j).choose (n + 1) := by
+    have hsub : n + q - q = n := by omega
+    rw [Finset.sum_range_succ, hsub, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self n), mul_zero,
+      add_zero]
+  rw [hL, ← add_assoc, hhead, htail, ← Finset.sum_add_distrib]
+
 /-- **Worpitzky's identity**:
 `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * C(n + q - j, n)`. -/
 theorem pow_eq_sum_eulerianNumber_mul_choose (n q : ℕ) :
@@ -795,53 +807,19 @@ theorem pow_eq_sum_eulerianNumber_mul_choose (n q : ℕ) :
   | zero => simp
   | succ n ih =>
     apply Nat.eq_of_mul_eq_mul_left (Nat.succ_pos n)
-    rw [pow_succ', ← mul_assoc, mul_comm (n + 1) (q + 1), mul_assoc, ih q, Finset.mul_sum]
-    have hsplit : ∑ j ∈ Finset.range (q + 1),
-        eulerianNumber (n + 1) j * (n + 1 + q - j).choose (n + 1) =
-        (n + 1 + q).choose (n + 1) +
-        ∑ k ∈ Finset.range q,
-          ((k + 2) * eulerianNumber n (k + 1) + (n - k) * eulerianNumber n k) *
-            (n + q - k).choose (n + 1) := by
-      rw [Finset.sum_range_succ', eulerianNumber_zero_right, one_mul, Nat.sub_zero, add_comm]
-      refine congrArg₂ (· + ·) rfl (Finset.sum_congr rfl fun k _ => ?_)
-      have hsub : n + 1 + q - (k + 1) = n + q - k := by omega
-      rw [eulerianNumber_succ_succ, hsub]
-    have hsum_split : ∑ k ∈ Finset.range q,
-        ((k + 2) * eulerianNumber n (k + 1) + (n - k) * eulerianNumber n k) *
-          (n + q - k).choose (n + 1) =
-        ∑ k ∈ Finset.range q, (k + 2) * eulerianNumber n (k + 1) * (n + q - k).choose (n + 1) +
-        ∑ k ∈ Finset.range q, (n - k) * eulerianNumber n k * (n + q - k).choose (n + 1) := by
-      simp_rw [add_mul, Finset.sum_add_distrib]
-    rw [hsplit, hsum_split, Finset.mul_sum]
-    have htail : ∑ k ∈ Finset.range q,
-        (n - k) * eulerianNumber n k * (n + q - k).choose (n + 1) =
-        ∑ j ∈ Finset.range (q + 1),
-          (n - j) * eulerianNumber n j * (n + q - j).choose (n + 1) := by
-      have hsub : n + q - q = n := by omega
-      rw [Finset.sum_range_succ, hsub,
-        Nat.choose_eq_zero_of_lt (Nat.lt_succ_self n), mul_zero, add_zero]
-    have hhead : (n + 1 + q).choose (n + 1) +
-        ∑ k ∈ Finset.range q, (k + 2) * eulerianNumber n (k + 1) * (n + q - k).choose (n + 1) =
-        ∑ j ∈ Finset.range (q + 1),
-          (j + 1) * eulerianNumber n j * (n + 1 + q - j).choose (n + 1) := by
-      rw [Finset.sum_range_succ', eulerianNumber_zero_right]
-      simp only [zero_add, one_mul, Nat.sub_zero]
-      rw [add_comm ((n + 1 + q).choose (n + 1))]
-      refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun k _ => ?_) rfl
-      have hsub : n + 1 + q - (k + 1) = n + q - k := by omega
-      have hadd : k + 1 + 1 = k + 2 := by ring
-      rw [hsub, hadd]
-    rw [htail, ← add_assoc, hhead, ← Finset.sum_add_distrib, Finset.mul_sum]
+    rw [pow_succ', ← mul_assoc, mul_comm (n + 1) (q + 1), mul_assoc, ih q, Finset.mul_sum,
+      Finset.mul_sum, sum_eulerianNumber_succ_mul_choose, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j hj =>
       worpitzky_step n q j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))
 
 /-- Closed form for `eulerianNumber n 1`: `A(n, 1) = 2 ^ n - n - 1`. -/
 theorem eulerianNumber_one_right (n : ℕ) : eulerianNumber n 1 = 2 ^ n - n - 1 := by
   have hw := pow_eq_sum_eulerianNumber_mul_choose n 1
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
+    eulerianNumber_zero_right, one_mul, Nat.sub_zero, Nat.add_sub_cancel, Nat.choose_self,
+    mul_one, Nat.choose_succ_self_right] at hw
   have htwo : 1 + 1 = 2 := by norm_num
-  rw [Finset.sum_range_succ, Finset.sum_range_one, eulerianNumber_zero_right, one_mul,
-    Nat.sub_zero, Nat.add_sub_cancel, Nat.choose_self, mul_one,
-    Nat.choose_succ_self_right, htwo] at hw
+  rw [htwo] at hw
   omega
 
 /-- Every entry `eulerianNumber n q` with `q < n` is strictly positive. -/
@@ -858,8 +836,28 @@ theorem eulerianNumber_pos_of_lt {n q : ℕ} (hq : q < n) : 0 < eulerianNumber n
       have hsub : 0 < n - q := Nat.sub_pos_of_lt hq'
       exact Nat.add_pos_right _ (Nat.mul_pos hsub hpos)
 
+/-- Exact support characterization for Eulerian numbers:
+`0 < eulerianNumber n q ↔ q = 0 ∨ q < n`. -/
+@[grind =]
+theorem eulerianNumber_pos_iff (n q : ℕ) :
+    0 < eulerianNumber n q ↔ q = 0 ∨ q < n := by
+  constructor
+  · intro h
+    by_contra hnot
+    have hzero : eulerianNumber n q = 0 := by
+      apply eulerianNumber_eq_zero_of_sub_one_lt
+      by_cases hq0 : q = 0
+      · exact absurd (Or.inl hq0) hnot
+      · have : n ≤ q := Nat.le_of_not_lt fun hlt => hnot (Or.inr hlt)
+        omega
+    omega
+  · rintro (rfl | hlt)
+    · simp
+    · exact eulerianNumber_pos_of_lt hlt
+
 /-- The coefficients of `TauCeti.eulerianPolynomial n` are the Eulerian numbers
 `eulerianNumber n q`. -/
+@[simp]
 theorem eulerianPolynomial_coeff (n q : ℕ) :
     (eulerianPolynomial n).coeff q = (eulerianNumber n q : ℤ) := by
   induction n generalizing q with
@@ -936,17 +934,9 @@ theorem eulerianNumber_le_succ_of_two_mul_le {n q : ℕ} (hq : 2 * (q + 1) ≤ n
         rfl
 
 /-- On the first half `Set.Iic (n / 2)`, `eulerianNumber n` is monotone. -/
-theorem eulerianNumber_monotoneOn (n : ℕ) : MonotoneOn (eulerianNumber n) (Set.Iic (n / 2)) := by
-  intro a _ b hb hab
-  have hb' : b ≤ n / 2 := Set.mem_Iic.mp hb
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    have hstep := ih (Set.mem_Iic.mpr (by omega)) (Nat.le_add_right a d) (by omega)
-    have hsucc : eulerianNumber n (a + d) ≤ eulerianNumber n (a + d + 1) :=
-      eulerianNumber_le_succ_of_two_mul_le (by omega)
-    exact hstep.trans hsucc
+theorem eulerianNumber_monotoneOn (n : ℕ) : MonotoneOn (eulerianNumber n) (Set.Iic (n / 2)) :=
+  monotoneOn_of_le_add_one Set.ordConnected_Iic fun _ _ _ hb =>
+    eulerianNumber_le_succ_of_two_mul_le (by have := Set.mem_Iic.mp hb; omega)
 
 /-- On the second half `Set.Ici ((n - 1) / 2)`, `eulerianNumber n` is antitone. -/
 theorem eulerianNumber_antitoneOn (n : ℕ) :
