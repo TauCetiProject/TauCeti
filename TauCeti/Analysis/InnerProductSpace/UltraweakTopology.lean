@@ -44,7 +44,7 @@ The ultraweak topology sits between the others: it is coarser than the ultrastro
 (`continuous_ofUltrastrong`, `continuous_toWOT`). On norm-bounded sets it agrees with the weak
 operator topology (`isInducing_restrict_toWOT`): for a uniformly bounded net, weak operator and
 ultraweak convergence are equivalent, so bounded sets have the same weak operator and ultraweak
-closures (`ofCLM_mem_closure_image_iff_of_norm_le`, `closure_image_ofCLM_of_closure_image_WOT`).
+closures (`ofCLM_mem_closure_image_iff_of_norm_le`, `closure_image_ofCLM_of_closure_image_wot`).
 
 The ultraweakly continuous linear functionals are the square-summable vector functionals
 `A ↦ ∑ₙ ⟪ηₙ, A ξₙ⟫` (`ContinuousLinearMapUltraweak.exists_tsum_inner_apply_eq` and
@@ -519,7 +519,7 @@ theorem ofCLM_mem_closure_image_iff_of_norm_le {t : Set (E →L[𝕜] F)} {C : �
 /-- **Bounded-set closure transfer from the weak operator topology.** If a norm-bounded set `t`
 of operators into a complete inner product space has weak operator closure `u`, then its ultraweak
 closure is also `u`. -/
-theorem closure_image_ofCLM_of_closure_image_WOT {t u : Set (E →L[𝕜] F)} {C : ℝ}
+theorem closure_image_ofCLM_of_closure_image_wot {t u : Set (E →L[𝕜] F)} {C : ℝ}
     (ht : ∀ T ∈ t, ‖T‖ ≤ C)
     (hwot : closure (ContinuousLinearMapWOT.ofCLM '' t) = ContinuousLinearMapWOT.ofCLM '' u) :
     closure (ofCLM '' t) = ofCLM '' u := by
