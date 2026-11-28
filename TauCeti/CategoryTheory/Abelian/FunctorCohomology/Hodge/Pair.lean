@@ -138,6 +138,11 @@ lemma hom_ext {f g : P ⟶ Q} (halg : f.alg = g.alg) (hlin : ∀ v, f.lin v = g.
   obtain rfl : l = l' := LinearMap.ext hlin
   rfl
 
+/-- The semilinear map of a morphism of Hodge pairs is semilinear over its algebra map. -/
+lemma lin_smul (f : P ⟶ Q) (a : P.alg) (v : Fin P.rank → P.alg) :
+    f.lin (a • v) = f.alg a • f.lin v :=
+  f.lin.map_smulₛₗ a v
+
 /-- The semilinear map of a morphism `(A, Aᵐ) ⟶ (B, Bⁿ)` is determined by the images of the
 standard basis vectors: it sends `v` to `∑ i, a (v i) • f(eᵢ)`. -/
 lemma lin_apply_eq_sum (f : P ⟶ Q) (v : Fin P.rank → P.alg) :
@@ -145,13 +150,8 @@ lemma lin_apply_eq_sum (f : P ⟶ Q) (v : Fin P.rank → P.alg) :
   conv_lhs => rw [← Finset.univ_sum_single v]
   simp only [map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← mul_one (v i), ← smul_eq_mul, Pi.single_smul', LinearMap.map_smulₛₗ, smul_eq_mul,
-    mul_one, RingHom.coe_coe]
-
-/-- The semilinear map of a morphism of Hodge pairs is semilinear over its algebra map. -/
-lemma lin_smul (f : P ⟶ Q) (a : P.alg) (v : Fin P.rank → P.alg) :
-    f.lin (a • v) = f.alg a • f.lin v :=
-  f.lin.map_smulₛₗ a v
+  have hv : Pi.single i (v i) = v i • Pi.single i (1 : P.alg) := by simp [← Pi.single_smul']
+  rw [hv, lin_smul]
 
 /-- The semilinear map of a morphism of Hodge pairs is `k`-linear. -/
 @[simp]
@@ -170,11 +170,8 @@ noncomputable def sqZeroMap (f : P ⟶ Q) :
       map_add' v w := by rw [map_add, TrivSqZeroExt.inr_add]
       map_smul' t v := by rw [lin_smul_of_tower, TrivSqZeroExt.inr_smul, RingHom.id_apply] }
     (fun _ _ ↦ TrivSqZeroExt.inr_mul_inr _ _ _)
-    (fun a v ↦ (congrArg TrivSqZeroExt.inr (lin_smul f a v)).trans
-      (TrivSqZeroExt.inl_mul_inr _ _).symm)
-    (fun a v ↦ (congrArg (fun w ↦ TrivSqZeroExt.inr (f.lin w)) (op_smul_eq_smul a v)).trans <|
-      (congrArg TrivSqZeroExt.inr ((lin_smul f a v).trans (op_smul_eq_smul _ _).symm)).trans
-        (TrivSqZeroExt.inr_mul_inl _ _).symm)
+    (fun a v ↦ by simp [TrivSqZeroExt.inl_mul_inr])
+    (fun a v ↦ by simp [TrivSqZeroExt.inr_mul_inl])
 
 @[simp]
 lemma fst_sqZeroMap (f : P ⟶ Q) (x : TrivSqZeroExt P.alg (Fin P.rank → P.alg)) :
@@ -248,8 +245,8 @@ lemma exteriorMap_algebraMap (f : P ⟶ Q) (a : P.alg) :
 @[simp]
 lemma exteriorMap_smul (f : P ⟶ Q) (t : k) (x : ExteriorAlgebra P.alg (Fin P.rank → P.alg)) :
     exteriorMap f (t • x) = t • exteriorMap f x := by
-  rw [Algebra.smul_def, Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply k P.alg,
-    exteriorMap_algebraMap, AlgHom.commutes, ← IsScalarTower.algebraMap_apply]
+  rw [← algebraMap_smul P.alg t x, Algebra.smul_def, map_mul]
+  simp [← Algebra.smul_def]
 
 /-- `exteriorMap f` is determined by its values on scalars and on the generators `ι v`. -/
 private lemma exteriorMap_ext {S : Type*} [Semiring S]
@@ -547,21 +544,25 @@ private lemma ofAlgHom_comp_liftOfIsLocalization {Q : HodgePair.{u} k} (f : P �
     refine Fintype.sum_equiv (finCongr h.symm) _ _ fun i ↦ ?_
     simp [IsLocalization.lift_eq]
 
+/-- The algebra map of the composite of `(A, Aⁿ) ⟶ (S, Sⁿ)` with any morphism out of `(S, Sⁿ)`
+sends `M` to units. -/
+private lemma isUnit_ofAlgHom_comp_alg {Q : HodgePair.{u} k} (g : L ⟶ Q) :
+    ∀ m ∈ M, IsUnit ((ofAlgHom (IsScalarTower.toAlgHom k P.alg L.alg) h ≫ g).alg m) :=
+  fun m hm ↦ by
+    rw [comp_alg_apply, ofAlgHom_alg_apply]
+    exact (IsLocalization.map_units L.alg ⟨m, hm⟩).map g.alg
+
 /-- **Morphisms out of a localisation.** Let `L = (S, Sⁿ)` be a Hodge pair whose algebra `S` is the
 localisation of the algebra `A` of `P = (A, Aⁿ)` at a submonoid `M`, with the same index set as
 `P`. Precomposition with `(A, Aⁿ) ⟶ (S, Sⁿ)` identifies the morphisms out of `L` with the morphisms
 out of `P` whose algebra map sends every element of `M` to a unit. -/
 noncomputable def homEquivOfIsLocalization (Q : HodgePair.{u} k) :
     (L ⟶ Q) ≃ {f : P ⟶ Q // ∀ m ∈ M, IsUnit (f.alg m)} where
-  toFun g := ⟨ofAlgHom (IsScalarTower.toAlgHom k P.alg L.alg) h ≫ g, fun m hm ↦ by
-    rw [comp_alg_apply, ofAlgHom_alg_apply]
-    exact (IsLocalization.map_units L.alg ⟨m, hm⟩).map g.alg⟩
+  toFun g := ⟨ofAlgHom (IsScalarTower.toAlgHom k P.alg L.alg) h ≫ g,
+    isUnit_ofAlgHom_comp_alg M h g⟩
   invFun f := liftOfIsLocalization M h f.val f.property
   left_inv g := by
-    have hg : ∀ m ∈ M, IsUnit ((ofAlgHom (IsScalarTower.toAlgHom k P.alg L.alg) h ≫ g).alg m) :=
-      fun m hm ↦ by
-        rw [comp_alg_apply, ofAlgHom_alg_apply]
-        exact (IsLocalization.map_units L.alg ⟨m, hm⟩).map g.alg
+    have hg := isUnit_ofAlgHom_comp_alg M h g
     have halg : (liftOfIsLocalization M h _ hg).alg = g.alg :=
       AlgHom.toRingHom_injective <| IsLocalization.ringHom_ext M <| RingHom.ext fun a ↦ by
         rw [liftOfIsLocalization_alg]
