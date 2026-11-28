@@ -212,7 +212,7 @@ theorem faceAffineChartMap_comp_specAlgebraMap (hτσ : τ.IsFaceOf σ) :
 
 /-- If `m` exposes the face `τ` of a finitely generated cone `σ`, the image of the chart of
 `τ` in the chart of `σ` is the basic open set where the monomial of `m` does not vanish. -/
-theorem range_faceAffineChartMap_of_eq (hσ : σ.FG) (hτσ : τ.IsFaceOf σ)
+theorem range_faceAffineChartMap_eq_basicOpen_of_inf_ker_eq (hσ : σ.FG) (hτσ : τ.IsFaceOf σ)
     (m : dualSemigroup hi σ)
     (hm : σ ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter m)) = τ) :
     Set.range (faceAffineChartMap R hi hτσ) =
@@ -232,7 +232,7 @@ theorem range_faceAffineChartMap (hσ : σ.FG) (m : dualSemigroup hi σ) :
       (PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup hi m).1 m.property))) =
       (PrimeSpectrum.basicOpen (single m (1 : R)) :
         Set (PrimeSpectrum (affineChartRing R hi σ))) :=
-  range_faceAffineChartMap_of_eq R hi hσ _ m rfl
+  range_faceAffineChartMap_eq_basicOpen_of_inf_ker_eq R hi hσ _ m rfl
 
 namespace IsLatticeRational
 
@@ -256,9 +256,9 @@ theorem range_faceAffineChartMap_inf (hσ : IsLatticeRational i σ) (hτσ : τ.
   have single_add_one : single (⟨m₁, hm₁⟩ + ⟨m₂, hm₂⟩ : dualSemigroup hi σ) (1 : R) =
       single ⟨m₁, hm₁⟩ 1 * single ⟨m₂, hm₂⟩ 1 := by
     rw [single_mul_single, mul_one]
-  rw [range_faceAffineChartMap_of_eq R hi hσ.fg hτσ ⟨m₁, hm₁⟩ h₁,
-    range_faceAffineChartMap_of_eq R hi hσ.fg hυσ ⟨m₂, hm₂⟩ h₂,
-    range_faceAffineChartMap_of_eq R hi hσ.fg _ (⟨m₁, hm₁⟩ + ⟨m₂, hm₂⟩)
+  rw [range_faceAffineChartMap_eq_basicOpen_of_inf_ker_eq R hi hσ.fg hτσ ⟨m₁, hm₁⟩ h₁,
+    range_faceAffineChartMap_eq_basicOpen_of_inf_ker_eq R hi hσ.fg hυσ ⟨m₂, hm₂⟩ h₂,
+    range_faceAffineChartMap_eq_basicOpen_of_inf_ker_eq R hi hσ.fg _ (⟨m₁, hm₁⟩ + ⟨m₂, hm₂⟩)
       (by rw [AddSubmonoid.coe_add, map_add, PointedCone.inf_ker_add
         ((mem_dualSemigroup hi m₁).1 hm₁) ((mem_dualSemigroup hi m₂).1 hm₂), h₁, h₂]),
     single_add_one, PrimeSpectrum.basicOpen_mul]

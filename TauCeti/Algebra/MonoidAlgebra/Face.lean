@@ -132,6 +132,14 @@ theorem mem_faceIdeal_iff (p : AddMonoidAlgebra R M) :
   rw [faceIdeal_def, mem_ideal_span_of'_image_iff fun d m (hm : m ∉ F) h ↦ hm (hF h).2]
   simp
 
+include hF in
+/-- Membership in a face ideal means its support avoids the face. -/
+theorem mem_faceIdeal_iff_support_subset (p : AddMonoidAlgebra R M) :
+    p ∈ F.faceIdeal R ↔ (p.coeff.support : Set M) ⊆ (F : Set M)ᶜ := by
+  rw [F.mem_faceIdeal_iff hF, Finsupp.support_subset_iff]
+  simp only [Set.mem_compl_iff, not_not]
+  exact ⟨fun h a ha ↦ h ⟨a, ha⟩, fun h a ↦ h a a.property⟩
+
 /-- The monomial face ideal is exactly the kernel of restriction. -/
 theorem ker_faceRestriction : RingHom.ker (F.faceRestriction hF R) = F.faceIdeal R := by
   ext p
@@ -179,19 +187,14 @@ theorem faceIdeal_comap_mapDomainRingHom_of_injective {P : Type*} [AddCommMonoid
     intro a b hab
     simp only [AddSubmonoid.mem_comap, map_add] at hab ⊢
     exact hF hab
+  classical
   ext f
-  rw [Ideal.mem_comap, F.mem_faceIdeal_iff hF, (F.comap j).mem_faceIdeal_iff hcomap]
-  simp only [mapDomainRingHom_apply, coeff_mapDomain]
-  constructor
-  · intro hf a
-    simpa only [Finsupp.mapDomain_apply_of_injective hj] using
-      hf ⟨j a, AddSubmonoid.mem_comap.mp a.property⟩
-  · intro hf a
-    by_cases ha : (a : M) ∈ Set.range j
-    · obtain ⟨b, hb⟩ := ha
-      rw [← hb, Finsupp.mapDomain_apply_of_injective hj]
-      exact hf ⟨b, AddSubmonoid.mem_comap.mpr (hb ▸ a.property)⟩
-    · exact Finsupp.mapDomain_of_notMem_range _ _ ha
+  rw [Ideal.mem_comap, F.mem_faceIdeal_iff_support_subset hF,
+    (F.comap j).mem_faceIdeal_iff_support_subset hcomap]
+  rw [mapDomainRingHom_apply, coeff_mapDomain,
+    Finsupp.mapDomain_support_of_injective hj, Finset.coe_image, Set.image_subset_iff]
+  simp only [Set.subset_def, Set.mem_preimage, Set.mem_compl_iff, SetLike.mem_coe,
+    AddSubmonoid.mem_comap]
 
 section CoefficientChange
 
