@@ -177,6 +177,26 @@ instance : (functionFieldFunctor k).Faithful := (fullyFaithfulFunctionFieldFunct
 
 section EssImage
 
+section CommRing
+
+variable {k : Type u} [CommRing k]
+
+/-- A field `L` that is essentially of finite type over `k` is the function field of the affine
+scheme of a finitely generated `k`-subalgebra `A` of `L` whose fraction field is `L`. -/
+private lemma exists_iso_functionFieldFunctor_obj (L : Type u) [Field L] [Algebra k L]
+    [Algebra.EssFiniteType k L] :
+    ∃ X : DominantRationalMapCat k, Nonempty (CommAlgCat.of k L ≅
+      CommAlgCat.of k X.toScheme.functionField) := by
+  let A := Algebra.EssFiniteType.subalgebra k L
+  have := Algebra.EssFiniteType.isFractionRing_subalgebra k L
+  let _ : (Spec (.of A)).Over (Spec (.of k)) := ⟨Spec.algebraMap k A⟩
+  have : LocallyOfFiniteType (Spec (.of A) ↘ Spec (.of k)) := LocallyOfFiniteType.Spec_algebraMap
+  let X : DominantRationalMapCat k := ⟨Spec (.of A)⟩
+  exact ⟨X, ⟨(CommAlgCat.isoMk (Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion
+    (𝟙 (Spec (.of A))) (Category.id_comp _) L)).symm⟩⟩
+
+end CommRing
+
 variable {k : Type u} [Field k]
 
 /-- A `k`-algebra isomorphic to the function field of an object of `DominantRationalMapCat k` is a
@@ -188,21 +208,6 @@ private lemma isField_essFiniteType_of_iso {L : CommAlgCat.{u} k} (X : DominantR
   let f := CommAlgCat.algEquivOfIso e
   refine ⟨f.toMulEquiv.isField (Field.toIsField X.toScheme.functionField), ?_⟩
   exact .of_surjective f.symm.toAlgHom f.symm.surjective
-
-/-- A field `L` that is essentially of finite type over `k` is the function field of the affine
-scheme of a finitely generated `k`-subalgebra `A` of `L` whose fraction field is `L`. -/
-private lemma exists_iso_functionFieldFunctor_obj (L : Type u) [Field L] [Algebra k L]
-    [Algebra.EssFiniteType k L] :
-    ∃ X : DominantRationalMapCat k, Nonempty (CommAlgCat.of k L ≅
-      CommAlgCat.of k X.toScheme.functionField) := by
-  let A := Algebra.EssFiniteType.subalgebra k L
-  have := Algebra.EssFiniteType.isFractionRing_subalgebra k L
-  let _ : (Spec (.of A)).Over (Spec (.of k)) := ⟨Spec.algebraMap k A⟩
-  have : LocallyOfFiniteType (Spec (.of A) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (Spec.algebraMap k A))
-  let X : DominantRationalMapCat k := ⟨Spec (.of A)⟩
-  exact ⟨X, ⟨(CommAlgCat.isoMk (Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion
-    (𝟙 (Spec (.of A))) (Category.id_comp _) L)).symm⟩⟩
 
 /-- **The essential image of the function-field functor** consists of the finitely generated field
 extensions of `k`: a commutative `k`-algebra is isomorphic to the function field of an integral
