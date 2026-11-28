@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 import TauCeti.Algebra.Lie.Orthogonal.Basic
-import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
 # Composing isotropic splittings, and removing hyperbolic planes
