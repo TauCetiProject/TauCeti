@@ -22,17 +22,17 @@ learner makes at most `⌊log₂ |H|⌋` mistakes.
 
 ## Main definitions
 
-* `TauCeti.versionSpace H s`: the members of `H` consistent with every example of `s`.
-* `TauCeti.halvingLearner H`: the majority vote of the version space, ties to `true`.
+* `Set.versionSpace H s`: the members of `H` consistent with every example of `s`.
+* `Set.halvingLearner H`: the majority vote of the version space, ties to `true`.
 
 ## Main results
 
-* `TauCeti.two_mul_ncard_versionSpace_append_singleton_le`: a mistake of the halving learner at
+* `Set.two_mul_ncard_versionSpace_append_singleton_le`: a mistake of the halving learner at
   least halves a finite version space.
-* `TauCeti.two_pow_mistakes_halvingLearner_mul_ncard_versionSpace_le`: on a finite class,
+* `Set.two_pow_mistakes_halvingLearner_mul_ncard_versionSpace_le`: on a finite class,
   `2 ^ M * |versionSpace H s| ≤ |H|`, where `M` is the number of mistakes of the halving learner
   on `s`.
-* `TauCeti.mistakeBound_halvingLearner_le`: the halving bound, `mistakeBound (halvingLearner H) H
+* `Set.mistakeBound_halvingLearner_le`: the halving bound, `mistakeBound (halvingLearner H) H
   ≤ ⌊log₂ |H|⌋` for a finite class `H`.
 
 The finiteness of `H` is necessary: `Set.ncard` is `0` on an infinite set, so the right-hand side
@@ -49,7 +49,9 @@ is then `0`, while the halving learner on the thresholds `x ↦ decide (x < a)` 
 
 public section
 
-namespace TauCeti
+namespace Set
+
+open TauCeti
 
 variable {X : Type*}
 
@@ -100,6 +102,7 @@ noncomputable def halvingLearner (H : Set (X → Bool)) : Learner X := fun s x �
 
 /-- The halving learner predicts `true` at `x` exactly when at least half of the version space
 is `true` at `x`. -/
+@[simp]
 theorem halvingLearner_eq_true_iff {H : Set (X → Bool)} {s : List (X × Bool)} {x : X} :
     halvingLearner H s x = true ↔
       (versionSpace H s).ncard ≤ 2 * {h ∈ versionSpace H s | h x = true}.ncard := by
@@ -156,4 +159,4 @@ theorem mistakeBound_halvingLearner_le (H : Set (X → Bool)) (hH : H.Finite) :
     ((Nat.le_mul_of_pos_right _ hV).trans
       (two_pow_mistakes_halvingLearner_mul_ncard_versionSpace_le H hH s))
 
-end TauCeti
+end Set

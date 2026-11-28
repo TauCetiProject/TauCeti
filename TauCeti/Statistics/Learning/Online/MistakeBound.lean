@@ -25,7 +25,7 @@ that a fixed sequence does not; the mistake bound is a supremum over fixed finit
   examples and the next instance to a predicted label.
 * `TauCeti.mistakes A s`: the number of rounds `i` of `s` at which the prediction of `A` from the
   first `i` examples differs from the label of example `i`.
-* `TauCeti.IsRealizable H s`: some member of `H` gives every example of `s` its label.
+* `Set.IsRealizable H s`: some member of `H` gives every example of `s` its label.
 * `TauCeti.mistakeBound A H`: the supremum in `ℕ∞` of `mistakes A s` over the sequences `s`
   that `H` realizes.
 
@@ -87,6 +87,12 @@ theorem mistakes_append_singleton (A : Learner X) (s : List (X × Bool)) (p : X 
     simp [List.take_append_of_le_length i.isLt.le, List.getElem_append_left]
   · by_cases h : A s p.1 = p.2 <;> simp [h]
 
+end TauCeti
+
+namespace Set
+
+variable {X : Type*}
+
 /-- A sequence of labelled examples is realizable by the class `H` when one member of `H` gives
 every example its label. -/
 def IsRealizable (H : Set (X → Bool)) (s : List (X × Bool)) : Prop :=
@@ -108,20 +114,26 @@ theorem IsRealizable.mono {H H' : Set (X → Bool)} (hH : H ⊆ H') {s : List (X
 theorem not_isRealizable_empty (s : List (X × Bool)) : ¬IsRealizable ∅ s := by
   simp [IsRealizable]
 
+end Set
+
+namespace TauCeti
+
+variable {X : Type*}
+
 /-- The mistake bound of the learner `A` on the class `H`: the supremum in `ℕ∞` of its numbers
 of mistakes over all finite sequences realizable by `H`. -/
 noncomputable def mistakeBound (A : Learner X) (H : Set (X → Bool)) : ℕ∞ :=
-  ⨆ (s : List (X × Bool)) (_ : IsRealizable H s), (mistakes A s : ℕ∞)
+  ⨆ (s : List (X × Bool)) (_ : H.IsRealizable s), (mistakes A s : ℕ∞)
 
 /-- On a realizable sequence a learner makes at most its mistake bound of mistakes. -/
 theorem mistakes_le_mistakeBound (A : Learner X) {H : Set (X → Bool)} {s : List (X × Bool)}
-    (hs : IsRealizable H s) : (mistakes A s : ℕ∞) ≤ mistakeBound A H :=
-  le_iSup₂ (f := fun s (_ : IsRealizable H s) ↦ (mistakes A s : ℕ∞)) s hs
+    (hs : H.IsRealizable s) : (mistakes A s : ℕ∞) ≤ mistakeBound A H :=
+  le_iSup₂ (f := fun s (_ : H.IsRealizable s) ↦ (mistakes A s : ℕ∞)) s hs
 
 /-- A bound on `mistakeBound A H` is a bound on the number of mistakes of `A` on each sequence
 realizable by `H`. -/
 theorem mistakeBound_le_iff {A : Learner X} {H : Set (X → Bool)} {n : ℕ∞} :
-    mistakeBound A H ≤ n ↔ ∀ s, IsRealizable H s → (mistakes A s : ℕ∞) ≤ n :=
+    mistakeBound A H ≤ n ↔ ∀ s, H.IsRealizable s → (mistakes A s : ℕ∞) ≤ n :=
   iSup₂_le_iff
 
 /-- The mistake bound of a learner is monotone in the class. -/
@@ -132,6 +144,6 @@ theorem mistakeBound_mono (A : Learner X) {H H' : Set (X → Bool)} (hH : H ⊆ 
 /-- On the empty class every learner has mistake bound `0`. -/
 @[simp]
 theorem mistakeBound_empty (A : Learner X) : mistakeBound A (∅ : Set (X → Bool)) = 0 :=
-  nonpos_iff_eq_zero.1 <| mistakeBound_le_iff.2 fun s hs ↦ absurd hs (not_isRealizable_empty s)
+  nonpos_iff_eq_zero.1 <| mistakeBound_le_iff.2 fun s hs ↦ absurd hs (Set.not_isRealizable_empty s)
 
 end TauCeti
