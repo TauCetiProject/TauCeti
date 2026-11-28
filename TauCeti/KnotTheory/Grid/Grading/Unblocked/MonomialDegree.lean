@@ -101,6 +101,7 @@ variable {R} {deg : GridState n → (Fin n →₀ ℕ) → ι}
 
 /-- A chain is supported in a set of degrees exactly when every monomial occurring in it has
 degree in that set. -/
+@[simp]
 theorem mem_monomialDegreeSupported {S : Set ι} {c : GridChainMinus R n} :
     c ∈ monomialDegreeSupported R deg S ↔ ∀ x : GridState n, ∀ e ∈ (c x).support, deg x e ∈ S := by
   simp only [monomialDegreeSupported, Submodule.mem_iInf, Submodule.mem_comap,

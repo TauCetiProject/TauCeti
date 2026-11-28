@@ -16,7 +16,8 @@ import TauCeti.KnotTheory.Grid.Homology.Bigraded.Finite
 /-!
 # The Maslov--Alexander bigrading on knot grid homology over `R[U]`
 
-For a knot grid `G`, the `(O-Maslov, Alexander)` bigrading of `GH⁻(G)` equips the `R[U]`-module
+For a knot grid `G` and any commutative ring `R` of characteristic two (`[CommRing R] [CharP R 2]`),
+the `(O-Maslov, Alexander)` bigrading of `GH⁻(G)` equips the `R[U]`-module
 `G.unblockedHomology R` with an internal `ℤ × ℤ`-grading over `R`
 (`GridDiagram.IsKnot.bigradedUnblockedHomologyGrading`). Under the knot module structure every grid
 variable acts as `U`, so multiplication by `U` lowers bidegree by `(2, 1)`
@@ -30,8 +31,9 @@ characteristic two (`OddComponentGridDiagram.finrank_bigradedUnblockedHomologyPi
 positive-`finrank` `U`-tower on knot grids
 (`GridDiagram.IsKnot.finrank_bigradedUnblockedHomologyGrading_piece_pos`).
 
-Two knot grids, possibly of different sizes, have isomorphic `GH⁻` as Maslov--Alexander bigraded
-`R[U]`-modules (`GridDiagram.IsKnot.BigradedUnblockedHomologyIsomorphic`, in
+Over any commutative ring `R` of characteristic two, two knot grids, possibly of different sizes,
+have isomorphic `GH⁻` as Maslov--Alexander bigraded `R[U]`-modules
+(`GridDiagram.IsKnot.BigradedUnblockedHomologyIsomorphic`, in
 `TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation`) when some `R[U]`-linear equivalence between
 their homologies preserves bidegrees. Coarsening along `Prod.snd` shows that every bigraded
 `R[U]`-isomorphism preserves `τ` (`BigradedUnblockedHomologyIsomorphic.tau_eq`), and restricting to

@@ -14,7 +14,8 @@ import TauCeti.KnotTheory.Grid.TorusLink.Rectangle
 /-!
 # The bigraded `GH⁻` piece-`finrank` invariant of grid knots
 
-For a grid link with one component, `GridLink.IsKnot.bigradedUnblockedHomologyPieceFinrank` is the
+For a grid link with one component and any commutative ring `K` of characteristic two
+(`[CommRing K] [CharP K 2]`), `GridLink.IsKnot.bigradedUnblockedHomologyPieceFinrank` is the
 ground-ring `finrank` of the Maslov--Alexander bidegree-`g` piece of `GH⁻` on any presenting knot
 grid diagram. Independence of the chosen diagram follows from bigraded grid-move invariance
 (`GridDiagram.IsKnot.finrank_bigradedUnblockedHomologyGrading_piece_eq_of_movesTo`). The computation

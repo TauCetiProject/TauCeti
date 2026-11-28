@@ -90,11 +90,12 @@ private theorem finite_ker_unblockedDifferential_monomialDegreeSupported
     convert LinearMap.finite_ker_baseChange (F := ZMod 2) (A := R)
       (M := ↥(monomialDegreeSupported (ZMod 2) deg S)) (N := GridChainMinus (ZMod 2) n)
       (G.unblockedDifferentialSupported (ZMod 2) deg S)
-  have hker := LinearEquiv.map_ker_of_comm (baseChangeSupportedEquiv (ZMod 2) R deg S)
+  have hker := LinearEquiv.map_ker_of_intertwine (baseChangeSupportedEquiv (ZMod 2) R deg S)
     (baseChangeChainEquiv n (ZMod 2) R)
     ((G.unblockedDifferentialSupported (ZMod 2) deg S).baseChange R)
     (G.unblockedDifferentialSupported R deg S)
-    (G.baseChange_unblockedDifferential_comm_supported (ZMod 2) R deg S)
+    fun d ↦ (LinearMap.congr_fun
+      (G.baseChange_unblockedDifferential_comm_supported (ZMod 2) R deg S) d).symm
   exact Module.Finite.equiv
     (((baseChangeSupportedEquiv (ZMod 2) R deg S).submoduleMap _).trans (LinearEquiv.ofEq _ _ hker))
 

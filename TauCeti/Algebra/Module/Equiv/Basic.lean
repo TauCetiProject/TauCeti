@@ -47,10 +47,10 @@ that commutes with the `R`-algebra structure maps restricts to an `R`-linear map
   with `algebraMap R` preserves `R`-scalar multiplication.
 * `LinearEquiv.map_range_lcomp`: transport of precomposition ranges along an isomorphism
   of arrows, over a semiring and with any compatible hom-space scalars and target.
-* `LinearEquiv.map_ker_of_intertwine` and `LinearEquiv.map_range_of_intertwine`: transport of
-  kernels and ranges across an intertwining semilinear equivalence.
-* `LinearEquiv.map_ker_of_comm`: transport of kernels across a commuting square with linear
-  equivalences on the vertical sides.
+* `LinearEquiv.map_ker_of_intertwine`: transport of kernels across a commuting square with
+  semilinear equivalences on the vertical sides.
+* `LinearEquiv.map_range_of_intertwine`: transport of ranges across an intertwining semilinear
+  equivalence.
 * `LinearEquiv.conj_pow` and `LinearEquiv.ker_conj`: conjugation by a semilinear equivalence
   commutes with powers and transports kernels.
 * `LinearEquiv.eq_conjRingEquiv_apply_iff`: the conjugate `f ∘ d ∘ f⁻¹` of an endomorphism
@@ -285,25 +285,30 @@ end Precomposition
 
 section Intertwining
 
-variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N]
-  [Module R M] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
-  [RingHomInvPair σ' σ]
-
-/-- If a semilinear equivalence `e` intertwines two endomorphisms `f` and `g` pointwise
-(`g (e d) = e (f d)`), it carries the kernel of `f` onto the kernel of `g`. -/
+/-- If semilinear equivalences `e₁` and `e₂` intertwine two linear maps `f` and `g` pointwise
+(`g (e₁ d) = e₂ (f d)`), then `e₁` carries the kernel of `f` onto the kernel of `g`. -/
 theorem map_ker_of_intertwine
-    (e : M ≃ₛₗ[σ] N) (f : M →ₗ[R] M) (g : N →ₗ[S] N)
-    (h : ∀ d, g (e d) = e (f d)) :
-    Submodule.map (e : M →ₛₗ[σ] N) (LinearMap.ker f) = LinearMap.ker g := by
+    {R S M₁ M₂ N₁ N₂ : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module S M₂]
+    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module S N₂]
+    {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    (e₁ : M₁ ≃ₛₗ[σ] M₂) (e₂ : N₁ ≃ₛₗ[σ] N₂)
+    (f : M₁ →ₗ[R] N₁) (g : M₂ →ₗ[S] N₂)
+    (h : ∀ d, g (e₁ d) = e₂ (f d)) :
+    Submodule.map (e₁ : M₁ →ₛₗ[σ] M₂) (LinearMap.ker f) = LinearMap.ker g := by
   ext c
   simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe]
   constructor
   · rintro ⟨d, hd, rfl⟩
     rw [h d, hd, map_zero]
   · intro hc
-    refine ⟨e.symm c, ?_, e.apply_symm_apply c⟩
-    have : e (f (e.symm c)) = 0 := by rw [← h, e.apply_symm_apply, hc]
-    exact e.map_eq_zero_iff.mp this
+    refine ⟨e₁.symm c, ?_, e₁.apply_symm_apply c⟩
+    have : e₂ (f (e₁.symm c)) = 0 := by rw [← h, e₁.apply_symm_apply, hc]
+    exact e₂.map_eq_zero_iff.mp this
+
+variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N]
+  [Module R M] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
+  [RingHomInvPair σ' σ]
 
 /-- If a semilinear equivalence `e` intertwines two endomorphisms `f` and `g` pointwise
 (`g (e d) = e (f d)`), it carries the range of `f` onto the range of `g`. -/
@@ -320,26 +325,6 @@ theorem map_range_of_intertwine
     exact ⟨f (e.symm b), ⟨e.symm b, rfl⟩, by rw [← h, e.apply_symm_apply]⟩
 
 end Intertwining
-
-section CommSquare
-
-/-- If a commuting square of linear maps has linear equivalences on its vertical sides
-(`e₂ ∘ f₁ = f₂ ∘ e₁`), then `e₁` maps the kernel of `f₁` onto the kernel of `f₂`. -/
-theorem map_ker_of_comm {R M₁ M₂ N₁ N₂ : Type*} [Semiring R]
-    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
-    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂]
-    (e₁ : M₁ ≃ₗ[R] M₂) (e₂ : N₁ ≃ₗ[R] N₂) (f₁ : M₁ →ₗ[R] N₁) (f₂ : M₂ →ₗ[R] N₂)
-    (hcomm : e₂.toLinearMap.comp f₁ = f₂.comp e₁.toLinearMap) :
-    (LinearMap.ker f₁).map e₁.toLinearMap = LinearMap.ker f₂ := by
-  have hpre : LinearMap.ker f₁ = (LinearMap.ker f₂).comap e₁.toLinearMap := by
-    ext x
-    have hx := LinearMap.congr_fun hcomm x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx
-    simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
-    rw [← e₂.map_eq_zero_iff, hx]
-  rw [hpre, Submodule.map_comap_eq_of_surjective e₁.surjective]
-
-end CommSquare
 
 section ConjRingEquiv
 
@@ -390,7 +375,7 @@ theorem conj_pow (e : M ≃ₛₗ[σ] N) (f : Module.End R M) (k : ℕ) :
 @[simp]
 theorem ker_conj (e : M ≃ₛₗ[σ] N) (f : Module.End R M) :
     LinearMap.ker (e.conj f) = (LinearMap.ker f).map (e : M →ₛₗ[σ] N) :=
-  (map_ker_of_intertwine e f (e.conj f) fun d => by simp).symm
+  (map_ker_of_intertwine e e f (e.conj f) fun d => by simp).symm
 
 /-- Conjugation by a semilinear equivalence `e` carries the range of `f` to its image under `e`. -/
 @[simp]

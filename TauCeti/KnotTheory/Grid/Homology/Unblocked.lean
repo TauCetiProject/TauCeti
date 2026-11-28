@@ -279,7 +279,7 @@ theorem map_mem_ker_unblockedDifferential_of_intertwining {c : GridChainMinus R 
 unblocked differentials. -/
 private noncomputable def unblockedCyclesEquivOfIntertwining :
     LinearMap.ker (G.unblockedDifferential R) ≃ₛₗ[σ] LinearMap.ker (G'.unblockedDifferential R) :=
-  e.ofSubmodules _ _ (e.map_ker_of_intertwine _ _ he)
+  e.ofSubmodules _ _ (e.map_ker_of_intertwine e _ _ he)
 
 omit [CharP R 2] in
 /-- The cycle equivalence acts on underlying chains by `e`. -/

@@ -11,16 +11,17 @@ public import TauCeti.KnotTheory.Grid.Homology.Commutation.Invariance
 /-!
 # Commutation invariance of bigraded unblocked grid homology
 
-For validated column-commutation data `C` on a grid diagram `G`, the pentagon-counting homology map
-`GridDiagram.unblockedHomologyCommutationMap` upgrades to the semilinear equivalence
-`GridDiagram.unblockedHomologyCommutationEquiv`
+Over any commutative ring `R` of characteristic two, for validated column-commutation data `C` on
+a grid diagram `G`, the pentagon-counting homology map `GridDiagram.unblockedHomologyCommutationMap`
+upgrades to the semilinear equivalence `GridDiagram.unblockedHomologyCommutationEquiv`
 (`TauCeti.KnotTheory.Grid.Homology.Commutation.Invariance`). When `G` has an odd number of link
 components, this equivalence preserves and reflects every `(O-Maslov, Alexander)` homogeneous piece
 (`unblockedHomologyCommutationMap_mem_bigradedPiece_iff`), inducing ground-ring linear equivalences
 `bigradedUnblockedHomologyCommutationEquiv` in each bidegree.
 
-For a knot grid, specializing all grid variables to `U` makes the commutation map of any column turn
-`C` homogeneous of bidegree `G.commutationBidegree C` over `K[U]`
+Over any commutative ring `K` of characteristic two, specializing all grid variables to `U` on a
+knot grid makes the commutation map of any column turn `C` homogeneous of bidegree
+`G.commutationBidegree C` over `K[U]`
 (`isHomogeneous_unblockedHomologyCommutationLinearMap_bigraded`). See
 `TauCeti.KnotTheory.Grid.Homology.Bigraded.Invariance` for bigraded commutation invariance
 (`bigradedUnblockedHomologyIsomorphic_swapColumns`,

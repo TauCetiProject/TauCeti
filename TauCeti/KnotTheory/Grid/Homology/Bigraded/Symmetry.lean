@@ -12,20 +12,21 @@ public import TauCeti.KnotTheory.Grid.Homology.Transpose
 /-!
 # Diagonal reflection and half-turn on bigraded unblocked grid homology
 
-The diagonal reflection `G ↦ G.transpose` and the half-turn `G ↦ G.rotate` induce semilinear
-equivalences `GridDiagram.unblockedHomologyTransposeEquiv` and
-`GridDiagram.unblockedHomologyRotateEquiv` on `GH⁻` (`Homology/Transpose.lean` and
-`Homology/HalfTurn.lean`). On chains with an odd number of link components, both involutions
-identify each `(O-Maslov, Alexander)` piece
+Over any commutative ring `R` of characteristic two, the diagonal reflection `G ↦ G.transpose` and
+the half-turn `G ↦ G.rotate` induce semilinear equivalences
+`GridDiagram.unblockedHomologyTransposeEquiv` and `GridDiagram.unblockedHomologyRotateEquiv` on
+`GH⁻` (`Homology/Transpose.lean` and `Homology/HalfTurn.lean`). On chains with an odd number of
+link components (over any commutative semiring), both involutions identify each
+`(O-Maslov, Alexander)` piece
 (`OddComponentGridDiagram.transposeRenameEquiv_mem_bigradedChainMinusPiece_iff` and
-`OddComponentGridDiagram.halfTurnRenameEquiv_mem_bigradedChainMinusPiece_iff`), so on homology they
-identify every bidegree piece and restrict to ground-ring linear equivalences
+`OddComponentGridDiagram.halfTurnRenameEquiv_mem_bigradedChainMinusPiece_iff`), so in characteristic
+two they identify every bidegree piece on homology and restrict to ground-ring linear equivalences
 `bigradedUnblockedHomologyTransposeEquiv` and `bigradedUnblockedHomologyRotateEquiv`.
 
-For a knot grid, specializing all grid variables to `U` makes both symmetries `K[U]`-linear, giving
-Maslov--Alexander bigraded `K[U]`-isomorphisms `bigradedUnblockedHomologyIsomorphic_transpose`
-(`Homology/Transpose.lean`) and `bigradedUnblockedHomologyIsomorphic_rotate`
-(`Homology/HalfTurn.lean`).
+Over any commutative ring `K` of characteristic two, specializing all grid variables to `U` on a
+knot grid makes both symmetries `K[U]`-linear, giving Maslov--Alexander bigraded `K[U]`-isomorphisms
+`bigradedUnblockedHomologyIsomorphic_transpose` (`Homology/Transpose.lean`) and
+`bigradedUnblockedHomologyIsomorphic_rotate` (`Homology/HalfTurn.lean`).
 
 ## References
 

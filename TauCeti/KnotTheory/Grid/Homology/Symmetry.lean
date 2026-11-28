@@ -67,7 +67,7 @@ noncomputable def fullyBlockedCyclesEquivOfIntertwining :
     G.fullyBlockedCycles ≃ₗ[ZMod 2] G'.fullyBlockedCycles := by
   apply e.ofSubmodules
   rw [G.fullyBlockedCycles_eq_ker, G'.fullyBlockedCycles_eq_ker]
-  exact e.map_ker_of_intertwine G.fullyBlockedDifferential
+  exact e.map_ker_of_intertwine e G.fullyBlockedDifferential
     G'.fullyBlockedDifferential he
 
 /-- The induced cycle equivalence acts on underlying chains by the intertwining map. -/
