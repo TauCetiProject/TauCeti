@@ -74,12 +74,8 @@ lemma noiseKernel_def (ρ : ℝ) (x y : ι → ZMod 2) :
 `(1 - ρ) / 2` where they differ. -/
 lemma noiseKernel_eq_prod_ite (ρ : ℝ) (x y : ι → ZMod 2) :
     noiseKernel ρ x y = ∏ i, if x i = y i then (1 + ρ) / 2 else (1 - ρ) / 2 := by
-  -- The sign `(-1) ^ (a + b).val` of two bits is `1` if they agree and `-1` otherwise.
-  have h (a b : ZMod 2) : (-1 : ℝ) ^ (a + b).val = if a = b then 1 else -1 := by
-    obtain rfl | rfl : a = 0 ∨ a = 1 := by decide +revert
-    all_goals obtain rfl | rfl : b = 0 ∨ b = 1 := by decide +revert
-    all_goals try simp only [show (1 + 1 : ZMod 2) = 0 from rfl]
-    all_goals norm_num [ZMod.val_one]
+  -- The sum of two bits is `0` if they agree and `1` otherwise.
+  have h (a b : ZMod 2) : (a + b).val = if a = b then 0 else 1 := by decide +revert
   refine prod_congr rfl fun i _ ↦ ?_
   rw [h]
   split_ifs <;> ring
