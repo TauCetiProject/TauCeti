@@ -18,10 +18,12 @@ Matrices over a measure space inherit the product measure on their entries via
 Haar volume from its entries. The volume of the matrices with entries in a set is the volume
 of that set raised to the number of entries.
 
-Column-stacking vectorization preserves product Lebesgue measure, also when either index type
-is empty. Thus a density on Euclidean vector coordinates transfers to a matrix density without
-a Jacobian factor. The row-indexed presentation has the same property. The proofs regroup product
-coordinates and use Mathlib's Euclidean volume normalization.
+Row-major coordinates preserve product Lebesgue measure by
+`TauCeti.measurePreserving_curry` and `PiLp.volume_preserving_ofLp`. Column-stacking can
+equivalently be constructed using `TauCeti.measurePreserving_piCurry` and
+`PiLp.volume_preserving_toLp`; here it is derived from the row-major result using
+`MeasureTheory.volume_measurePreserving_piCongrLeft`.
+These results also cover empty index types, so densities transfer without a Jacobian factor.
 -/
 
 public section
@@ -77,43 +79,37 @@ end Matrix
 
 namespace TauCeti
 
+/-- Reading row-indexed Euclidean coordinates as a real matrix preserves volume. -/
+theorem volume_preserving_matrixRowMajorMeasurableEquiv {m n : Type*} [Fintype m] [Fintype n] :
+    MeasurePreserving (matrixRowMajorMeasurableEquiv (m := m) (n := n) (p := 2) (α := ℝ))
+      volume volume := by
+  have hrow := measurePreserving_curry (fun _ : m => fun _ : n => (volume : Measure ℝ))
+  have hmatrix := Matrix.volume_preserving_ofMeasurableEquiv m n ℝ
+  have hofLp := PiLp.volume_preserving_ofLp (m × n)
+  rw [volume_pi] at hofLp
+  have h := hmatrix.comp (hrow.comp hofLp)
+  refine h.congr (MeasurableEquiv.measurable _) (ae_of_all _ fun X => ?_)
+  ext i j
+  simp only [Function.comp_apply, matrixRowMajorMeasurableEquiv_apply,
+    Matrix.ofMeasurableEquiv_apply, MeasurableEquiv.coe_curry, Function.curry_apply,
+    Matrix.of_apply]
+
 /-- Column-stacking vectorization carries product Lebesgue measure on real matrices to Euclidean
 volume on the vectorized coordinates. -/
 theorem volume_preserving_matrixVecMeasurableEquiv {m n : Type*} [Fintype m] [Fintype n] :
     MeasurePreserving (matrixVecMeasurableEquiv (m := m) (n := n) (α := ℝ) 2) volume volume := by
-  let e : n × m ≃ (Σ _ : m, n) :=
-    (Equiv.prodComm n m).trans (Equiv.sigmaEquivProd m n).symm
-  have hc := (measurePreserving_piCurry (fun _ : m => fun _ : n => (volume : Measure ℝ))).symm
-    (MeasurableEquiv.piCurry _)
-  have hr := (measurePreserving_piCongrLeft (fun _ : (Σ _ : m, n) => (volume : Measure ℝ)) e).symm
-    (MeasurableEquiv.piCongrLeft _ e)
-  have hp := PiLp.volume_preserving_toLp (n × m)
-  rw [volume_pi] at hp
-  have h := hp.comp (hr.comp hc)
-  have ho := (Matrix.volume_preserving_ofMeasurableEquiv m n ℝ).symm
-    (Matrix.ofMeasurableEquiv m n ℝ)
-  simp only [volume_pi] at ho
-  refine (h.comp ho).congr (MeasurableEquiv.measurable _) (ae_of_all _ fun X => ?_)
-  rw [matrixVecMeasurableEquiv_apply]
-  ext ⟨j, i⟩
-  simp only [MeasurableEquiv.piCongrLeft, Equiv.trans_apply, Equiv.prodComm_apply,
-    MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk, Function.comp_apply,
-    Matrix.ofMeasurableEquiv_symm_apply, Equiv.piCongrLeft_symm_apply, Prod.swap_prod_mk,
-    Equiv.sigmaEquivProd_symm_apply, MeasurableEquiv.piCurry_symm_apply, Sigma.uncurry,
-    Matrix.of_symm_apply, Matrix.vec, e]
-
-/-- Reading row-indexed Euclidean coordinates as a real matrix preserves volume. -/
-theorem volume_preserving_matrixRowMeasurableEquiv {m n : Type*} [Fintype m] [Fintype n] :
-    MeasurePreserving (matrixRowMeasurableEquiv (m := m) (n := n) (p := 2) (α := ℝ))
-      volume volume := by
-  have hrow := measurePreserving_curry (fun _ : m => fun _ : n => (volume : Measure ℝ))
-  have hmatrix := Matrix.volume_preserving_ofMeasurableEquiv m n ℝ
-  have h := hmatrix.comp (hrow.comp (PiLp.volume_preserving_ofLp (m × n)))
+  let e := MeasurableEquiv.piCongrLeft (fun _ : m × n => ℝ) (Equiv.prodComm n m)
+  have hreindex := (volume_measurePreserving_piCongrLeft
+    (fun _ : m × n => ℝ) (Equiv.prodComm n m)).symm e
+  have hswap := (PiLp.volume_preserving_toLp (n × m)).comp
+    (hreindex.comp (PiLp.volume_preserving_ofLp (m × n)))
+  have h := hswap.comp
+    ((volume_preserving_matrixRowMajorMeasurableEquiv (m := m) (n := n)).symm
+      (matrixRowMajorMeasurableEquiv 2))
   refine h.congr (MeasurableEquiv.measurable _) (ae_of_all _ fun X => ?_)
-  ext i j
-  simp only [Function.comp_apply, matrixRowMeasurableEquiv_apply,
-    Matrix.ofMeasurableEquiv_apply, MeasurableEquiv.coe_curry, Function.curry_apply,
-    Matrix.of_apply]
+  ext ⟨j, i⟩
+  simp [e, Function.comp_apply, MeasurableEquiv.piCongrLeft,
+    Equiv.piCongrLeft_symm_apply, Matrix.vec]
 
 end TauCeti
 

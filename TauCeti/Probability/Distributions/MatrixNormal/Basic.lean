@@ -25,6 +25,10 @@ covariances proportional to `V` and `U`. Transposition exchanges the two covaria
 transpose of a matrix normal matrix with parameters `M`, `U`, `V` is matrix normal with parameters
 `Mᵀ`, `V`, `U`.
 
+When `U` and `V` are positive semidefinite, reindexing
+`map_comp_vec_matrixNormalMeasure` along `Prod.swap` gives the equivalent row-major presentation:
+the covariance at row-column pairs `(i, j)` and `(k, l)` is `U i k * V j l`.
+
 The covariance parameters are only required to be positive semidefinite, so singular laws are
 included. If `U` or `V` is not positive semidefinite, the law is the point mass at `M`; this is
 an explicit branch, because the Kronecker product of two negative definite matrices is positive
@@ -34,6 +38,10 @@ definite. Matrices with an empty row or column type also give the point mass.
 
 * `TauCeti.Probability.map_vec_matrixNormalMeasure`: the vectorized law is multivariate
   Gaussian with Kronecker covariance.
+* `TauCeti.Probability.map_rowMajor_matrixNormalMeasure`: the row-major coordinates are
+  multivariate Gaussian with covariance indexed directly by row-column pairs.
+* `TauCeti.Probability.matrixNormalMeasure_eq_map_rowMajor`: the law is the image of its row-major
+  Gaussian presentation.
 * `TauCeti.Probability.covariance_matrixNormalMeasure`: entries have covariance
   `U i k * V j l`.
 * `TauCeti.Probability.map_transpose_matrixNormalMeasure`: the transpose is matrix normal with
@@ -139,7 +147,7 @@ theorem matrixNormalMeasure_of_subsingleton [Subsingleton (Matrix ι κ ℝ)] (M
 
 /-- For positive semidefinite covariances, reading the vectorized entries along any map of indices
 gives a multivariate Gaussian with the reindexed mean and Kronecker covariance. -/
-private theorem map_comp_vec_matrixNormalMeasure [Fintype α] [DecidableEq α] (M : Matrix ι κ ℝ)
+theorem map_comp_vec_matrixNormalMeasure [Fintype α] [DecidableEq α] (M : Matrix ι κ ℝ)
     {U : Matrix ι ι ℝ} {V : Matrix κ κ ℝ} (hU : U.PosSemidef) (hV : V.PosSemidef) (f : α → κ × ι) :
     (matrixNormalMeasure M U V).map (fun X => WithLp.toLp 2 fun a => X.vec (f a)) =
       multivariateGaussian (WithLp.toLp 2 fun a => M.vec (f a)) ((V ⊗ₖ U).submatrix f f) := by
@@ -147,6 +155,48 @@ private theorem map_comp_vec_matrixNormalMeasure [Fintype α] [DecidableEq α] (
   rw [← map_vec_matrixNormalMeasure M hU hV, Measure.map_map (by fun_prop) (by fun_prop)]
     at h
   simpa [Function.comp_def] using h
+
+/-- If `U` and `V` are positive semidefinite, the row-major coordinates of a matrix normal matrix
+are multivariate Gaussian. Their covariance at `(i, j)` and `(k, l)` is
+`U i k * V j l`. -/
+theorem map_rowMajor_matrixNormalMeasure (M : Matrix ι κ ℝ)
+    {U : Matrix ι ι ℝ} {V : Matrix κ κ ℝ}
+    (hU : U.PosSemidef) (hV : V.PosSemidef) :
+    (matrixNormalMeasure M U V).map (matrixRowMajorMeasurableEquiv 2).symm =
+      multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ => M ij.1 ij.2)
+        (Matrix.of fun (ij kl : ι × κ) => U ij.1 kl.1 * V ij.2 kl.2) := by
+  have h := map_comp_vec_matrixNormalMeasure M hU hV Prod.swap
+  have hcov :
+      (V ⊗ₖ U).submatrix Prod.swap Prod.swap =
+        Matrix.of fun (ij kl : ι × κ) => U ij.1 kl.1 * V ij.2 kl.2 := by
+    ext ij kl
+    simp [mul_comm]
+  have hcoord :
+      (⇑(matrixRowMajorMeasurableEquiv 2).symm :
+          Matrix ι κ ℝ → WithLp 2 (ι × κ → ℝ)) =
+        fun X => WithLp.toLp 2 fun a => X.vec (Prod.swap a) := by
+    funext X
+    rw [matrixRowMajorMeasurableEquiv_symm_apply]
+    congr 1
+  have hmean :
+      (fun a : ι × κ => M.vec (Prod.swap a)) = fun a => M a.1 a.2 := by
+    funext ⟨i, j⟩
+    rfl
+  rw [hcov, ← hcoord, hmean] at h
+  exact h
+
+/-- If `U` and `V` are positive semidefinite, a matrix normal law is the image of a row-major
+multivariate Gaussian. Its covariance at row-column pairs `(i, j)` and `(k, l)` is
+`U i k * V j l`. -/
+theorem matrixNormalMeasure_eq_map_rowMajor (M : Matrix ι κ ℝ)
+    {U : Matrix ι ι ℝ} {V : Matrix κ κ ℝ}
+    (hU : U.PosSemidef) (hV : V.PosSemidef) :
+    matrixNormalMeasure M U V =
+      (multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ => M ij.1 ij.2)
+        (Matrix.of fun (ij kl : ι × κ) => U ij.1 kl.1 * V ij.2 kl.2)).map
+          (matrixRowMajorMeasurableEquiv 2) := by
+  exact ((matrixRowMajorMeasurableEquiv 2).symm.map_apply_eq_iff_map_symm_apply_eq).mp
+    (map_rowMajor_matrixNormalMeasure M hU hV)
 
 /-- For positive semidefinite covariances, each entry of a matrix normal matrix is a real
 Gaussian, with variance the product of the corresponding diagonal entries of the row and column
