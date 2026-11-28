@@ -17,9 +17,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 For an `L`-series `F(s) = ∑ aₙ n⁻ˢ` converging absolutely on the line `Re s = c > 0`, the
 truncated Perron integral `(2πi)⁻¹ ∫_{c-iT}^{c+iT} F(s) xˢ ds / s` approximates the summatory
 function `∑_{n ≤ x} aₙ`. This file gives the error with explicit constants, in the two forms
-of the explicit literature. Both hold at every `x ≥ 0`, including an integer `x` carrying a
-nonzero coefficient, which the smoothed-step estimate
-`TauCeti.norm_truncatedPerron_LSeries_sub_sum_le` excludes.
+of the explicit literature. They hold at every `x ≥ 0` (every `x > 0` for the form with a free
+cut-off), including an integer `x` carrying a nonzero coefficient, which the smoothed-step
+estimate `TauCeti.norm_truncatedPerron_LSeries_sub_sum_le` excludes.
 
 The input is a bound for the truncated Perron kernel `K(y) = TauCeti.truncatedPerronKernel y c T`
 against the right-continuous step `1_{y ≥ 1}`. Besides the smoothed-step estimate
@@ -471,32 +471,26 @@ private theorem perronError_le_cutoff {f : ℕ → ℂ} {x c T L : ℝ} (hx : 0 
 
 /-- **The explicit truncated Perron formula with a free cut-off** (Cully-Hugill and Johnston,
 Theorem 2.1). Let the `L`-series of `f` converge absolutely on the line `Re s = c > 0`, and let
-`x ≥ 0`, `T > 0` and `L > 0`. Then
+`x > 0`, `T > 0` and `L > 0`. Then
 `∑_{n ≤ x} f n = (2πi)⁻¹ ∫_{c-iT}^{c+iT} L(f, s) xˢ ds / s + O*(E)` with
 `E = (x ^ c / (π L T)) ∑ₙ |f n| / n ^ c + (π T)⁻¹ ∫_{θ'/T}^{L} S(u) du / u²` and
 `S(u) = ∑_{|log (x / n)| ≤ u} |f n| e^{c u}`, where `θ'` is `TauCeti.perronKernelCutoff` and
 `‖LSeries.term f c n‖` is `|f n| / n ^ c`. The integral is over `(θ'/T, L]`, so that it vanishes
-when `L ≤ θ'/T`; the source assumes `L ≥ θ'/T`. -/
-theorem bigOStar_sum_truncatedPerron_LSeries_cutoff {f : ℕ → ℂ} {x c T L : ℝ} (hx : 0 ≤ x)
+when `L ≤ θ'/T`; the source assumes `L ≥ θ'/T`. The hypothesis `x > 0` keeps the window
+`|log (x / n)| ≤ u` finite: at `x = 0` it would admit every `n > 0`. -/
+theorem bigOStar_sum_truncatedPerron_LSeries_cutoff {f : ℕ → ℂ} {x c T L : ℝ} (hx : 0 < x)
     (hc : 0 < c) (hT : 0 < T) (hL : 0 < L) (h : LSeriesSummable f c) :
     BigOStar (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, f n)
       (((2 * π : ℝ) : ℂ)⁻¹ * ∫ t in -T..T, LSeries f ((c : ℂ) + t * I) * perronIntegrand x c t)
       (x ^ c / (π * L * T) * ∑' n : ℕ, ‖LSeries.term f c n‖ +
         (π * T)⁻¹ * ∫ u in Ioc (perronKernelCutoff / T) L, ∑' n : ℕ,
           if 0 < n ∧ |Real.log (x / n)| ≤ u then ‖f n‖ * Real.exp (c * u) / u ^ 2 else 0) := by
-  rcases hx.eq_or_lt with rfl | hx'
-  · -- At `x = 0` both sides of the comparison vanish and the error is nonnegative.
-    refine (bigOStar_sum_truncatedPerron_LSeries le_rfl hc hT.le h).weaken ?_
-    simp only [Real.zero_rpow hc.ne', zero_div, mul_zero, tsum_zero]
-    exact add_nonneg (mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ norm_nonneg _))
-      (mul_nonneg (by positivity) (integral_nonneg fun u ↦ tsum_nonneg fun n ↦ by
-        split_ifs <;> positivity))
   have ha : 0 < perronKernelCutoff / T := div_pos perronKernelCutoff_pos hT
   -- Only the indices `n ≤ x e^L` contribute to the integral over `u ≤ L`.
   have hzero (n : ℕ) (hn : n ∉ Finset.range (⌊x * Real.exp L⌋₊ + 1)) (u : ℝ)
       (hu : u ∈ Ioc (perronKernelCutoff / T) L) :
       (if 0 < n ∧ |Real.log (x / n)| ≤ u then ‖f n‖ * Real.exp (c * u) / u ^ 2 else 0) = 0 :=
-    ite_norm_mul_exp_div_sq_eq_zero hx' (by simpa [Nat.lt_succ_iff] using hn) hu.2
+    ite_norm_mul_exp_div_sq_eq_zero hx (by simpa [Nat.lt_succ_iff] using hn) hu.2
   have hS : Summable fun n : ℕ ↦ ∫ u in Ioc (perronKernelCutoff / T) L,
       (if 0 < n ∧ |Real.log (x / n)| ≤ u then ‖f n‖ * Real.exp (c * u) / u ^ 2 else 0) :=
     summable_of_ne_finset_zero fun n hn ↦ by
@@ -509,8 +503,8 @@ theorem bigOStar_sum_truncatedPerron_LSeries_cutoff {f : ℕ → ℂ} {x c T L :
   rw [← integral_tsum_of_summable_integral_norm
     (fun n ↦ integrableOn_Ioc_ite_norm_mul_exp_div_sq ha n) hSnorm, ← tsum_mul_left,
     ← tsum_mul_left, ← Summable.tsum_add ((summable_norm_iff.2 h).mul_left _) (hS.mul_left _)]
-  refine (bigOStar_sum_truncatedPerron_LSeries hx hc hT.le h).weaken
-    ((summable_perronError h x T).tsum_le_tsum (fun n ↦ perronError_le_cutoff hx' hc hT hL n)
+  refine (bigOStar_sum_truncatedPerron_LSeries hx.le hc hT.le h).weaken
+    ((summable_perronError h x T).tsum_le_tsum (fun n ↦ perronError_le_cutoff hx hc hT hL n)
       (((summable_norm_iff.2 h).mul_left _).add (hS.mul_left _)))
 
 end TauCeti
