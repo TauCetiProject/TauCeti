@@ -28,10 +28,11 @@ namespace TauCeti.OneSidedBound.Parameters
 
 open Filter Real
 
-/-- Put `W = x^(ε/6)`. For sufficiently large integer `x`, a level-window start `U` between
-`m L` and `24 m L` lies in `[W, W^(A+7)]`, and width `W` fits inside width `√L`. The required
-modulus `q₂(s)²` is also at most `W^(A+7)`. Here `m` is the number of lifts and `L = log b`
-is given through its cutoff bounds `W^6 ≤ L ≤ W^6 + 1`. -/
+/-- Choose a natural exponent parameter `A` with `66 q₀ d ≤ (ε/6) A` and put `W = x^(ε/6)`.
+For all sufficiently large integers `x`, suppose the lift count satisfies `1 ≤ m ≤ 2√x` and
+`L` (typically `log b`) satisfies `W^6 ≤ L ≤ W^6 + 1`. Then any level-window start `U` with
+`m L ≤ U ≤ 24 m L` lies in `[W, W^(A+7)]`, and the width satisfies `W ≤ √L`. For tower ranks
+`s` with `q₂(s) ≤ x^(33 q₀ d)`, the required modulus `q₂(s)²` is at most `W^(A+7)`. -/
 theorem eventually_level_prime_window_bounds (P : Parameters) {ε : ℝ} {A : ℕ}
     (hA : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A) :
     ∀ᶠ x : ℕ in atTop,
