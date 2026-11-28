@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerUnits
 import Mathlib.Data.Int.Order.Units
 import TauCeti.Combinatorics.Additive.NoRelation
 import TauCeti.Data.ZMod.SignedPowers
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SparseExponents
 
 /-!
 # Sparse families of cyclotomic place labels
@@ -24,6 +25,8 @@ requirement on `Φ_b` while preserving sparsity up to the required prime cutoff.
 
 The cardinality bound comes from `exists_eq_and_eq_of_add_mul_modEq` and is preserved on passing
 to labels by `Parameters.injOn_neg_pow_towerUnit`.
+`Parameters.exists_large_sparse_tower_places` uses `exists_large_sparse_exponents` to give
+a cardinality bound in terms of the tower degree and the loss scale `W`.
 
 The sparsity condition and construction follow `New.Parameters.IsSparse` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` and `New.Parameters.exists_large_isSparse` in
@@ -175,5 +178,30 @@ theorem exists_large_sparse_place_labels {s L n H : ℕ} (hbox : (2 * l₀ s * H
   · intro σ hσ
     obtain ⟨e, _, rfl⟩ := mem_image.mp hσ
     exact P.unitsMap_neg_pow_towerUnit (dvd_mul_left _ _) (P.q₀_dvd_q₁ s) e
+
+/-- If a digit box of dimension `n + 1` costs at most `W`, `2 ^ s ≤ W ^ (n + 2)`, and the
+prime cutoff fits the dyadic budget, there is a sparse family of labels of class `-1` whose
+cardinality times `W ^ 6` covers the tower degree. This is the loss bound of the sparse
+place construction in `New.Parameters.exists_isSparse` of
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_large_sparse_tower_places {s n L : ℕ} {W : ℝ}
+    (ho : (2 : ℝ) ^ s ≤ W ^ (n + 2)) (hbase : (2 * (l₀ s : ℝ)) ^ (n + 1) ≤ W)
+    (hsize : 2 * l₀ s * (L + 1) < 2 ^ s) :
+    ∃ S : Finset (ZMod (P.q₁ s))ˣ, P.IsSparse s L S ∧
+      (∀ x ∈ S, ZMod.unitsMap (P.q₀_dvd_q₁ s) x = -1) ∧
+      (towerDeg s : ℝ) ≤ S.card * W ^ 6 := by
+  obtain ⟨A, hA, hcard, hmean⟩ := exists_large_sparse_exponents (Nat.succ_pos n) ho hbase
+  let f := fun a : ℕ ↦ -(P.towerUnit s ^ a)
+  refine ⟨A.image f, ?_, ?_, ?_⟩
+  · rw [coe_image]
+    exact P.isSparse_neg_pow_towerUnit_image hsize
+      (fun a ha b hb c hc u v hu hv huv h ↦ (hmean a ha b hb c hc u v hu hv huv h).1)
+  · intro x hx
+    obtain ⟨a, _, rfl⟩ := mem_image.mp hx
+    exact P.unitsMap_neg_pow_towerUnit (dvd_mul_left _ _) (P.q₀_dvd_q₁ s) a
+  · rw [card_image_of_injOn ((P.injOn_neg_pow_towerUnit s).mono
+      (fun a ha ↦ Set.mem_Iio.mpr (hA a ha)))]
+    exact hcard
 
 end TauCeti.OneSidedBound.Parameters
