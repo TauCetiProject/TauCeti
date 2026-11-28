@@ -42,8 +42,8 @@ sum. This is what makes the trace of a character over its Galois orbit determine
 
 The fourth is the independence of the sequences of powers `n ↦ μ ^ n` of distinct scalars: the
 weighted power sums `∑ μ ∈ s, μ ^ k * f μ` in all positive degrees `k` determine the weights
-`f μ` of the nonzero `μ`. This is how traces of powers of an operator determine the dimensions of
-its generalized eigenspaces of nonzero eigenvalue.
+`f μ` of the nonzero `μ`. In characteristic zero, this is how traces of powers of an operator
+determine the dimensions of its generalized eigenspaces of nonzero eigenvalue.
 
 ## Main results
 

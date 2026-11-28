@@ -26,11 +26,12 @@ gives
 `tr (f ^ l * X) = ∑ μ, μ ^ l * tr (X|V_μ)`,
 
 the sum running over any finite set of scalars containing the eigenvalues of `f`. For `X = 1` the
-trace of `X|V_μ` is the dimension of `V_μ`.
+trace of `X|V_μ` is the dimension of `V_μ` cast into the field.
 
 Together with the independence of the sequences `l ↦ μ ^ l` for distinct `μ`
-(`Finset.apply_eq_of_forall_sum_pow_succ_mul_eq`), these formulas read off the dimensions of the
-generalized eigenspaces of nonzero eigenvalue from the traces of the positive powers of `f`.
+(`Finset.apply_eq_of_forall_sum_pow_succ_mul_eq`), in characteristic zero these formulas read off
+the dimensions of the generalized eigenspaces of nonzero eigenvalue from the traces of the
+positive powers of `f`.
 
 ## Main results
 
@@ -44,7 +45,7 @@ generalized eigenspaces of nonzero eigenvalue from the traces of the positive po
 * `Module.End.trace_restrict_maxGenEigenspace_eq_of_trace_pow_succ_mul_eq`: the traces of
   `f ^ l * X` for `l ≥ 1` determine the trace of `X` on each generalized eigenspace of `f` of
   nonzero eigenvalue; `Module.End.finrank_maxGenEigenspace_eq_of_trace_pow_succ_eq` is the case
-  `X = 1`, for the dimensions.
+  `X = 1`, for the dimensions in characteristic zero.
 -/
 
 public section
