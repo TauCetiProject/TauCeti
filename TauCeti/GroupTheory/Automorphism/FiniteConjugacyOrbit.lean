@@ -21,6 +21,8 @@ Inner automorphisms act trivially, so the action factors through the outer autom
 ## Main declarations
 
 * `MonoidHom.ConjugacyClass`: the classes of group homomorphisms under simultaneous conjugation.
+* `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
+  identity and composition of pullbacks.
 * `TauCeti.HasFiniteConjugacyOrbitUnder`: finiteness of the orbit of a class under pullback.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_finiteIndex`: the orbit-stabilizer criterion.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_outer`: the equivalent condition on the outer orbit.
@@ -80,18 +82,27 @@ theorem pullback_conjugacyClass (f : G' →* G) (ρ : G →* K) :
   unfold pullback conjugacyClass
   rfl
 
+/-- Pullback along the identity leaves a conjugacy class unchanged. -/
+@[simp]
+theorem pullback_id (c : ConjugacyClass G K) : pullback (MonoidHom.id G) c = c := by
+  refine Quotient.inductionOn c fun ρ ↦ ?_
+  change pullback (MonoidHom.id G) ρ.conjugacyClass = ρ.conjugacyClass
+  rw [pullback_conjugacyClass, comp_id]
+
+/-- Pullback along a composite is successive pullback in the reverse order. -/
+@[simp]
+theorem pullback_comp {G'' : Type*} [Group G''] (f : G' →* G) (g : G'' →* G')
+    (c : ConjugacyClass G K) :
+    pullback (f.comp g) c = pullback g (pullback f c) := by
+  refine Quotient.inductionOn c fun ρ ↦ ?_
+  change pullback (f.comp g) ρ.conjugacyClass = pullback g (pullback f ρ.conjugacyClass)
+  simp only [pullback_conjugacyClass, comp_assoc]
+
 /-- The left action of source automorphisms on classes is precomposition by the inverse. -/
 instance : MulAction (MulAut G) (ConjugacyClass G K) where
   smul φ := pullback φ.symm.toMonoidHom
-  one_smul c := by
-    refine Quotient.inductionOn c fun ρ ↦ ?_
-    change (ρ.comp (MonoidHom.id G)).conjugacyClass = ρ.conjugacyClass
-    rw [comp_id]
-  mul_smul φ ψ c := by
-    refine Quotient.inductionOn c fun ρ ↦ ?_
-    change (ρ.comp (φ * ψ).symm.toMonoidHom).conjugacyClass =
-      ((ρ.comp ψ.symm.toMonoidHom).comp φ.symm.toMonoidHom).conjugacyClass
-    congr 1
+  one_smul c := pullback_id c
+  mul_smul φ ψ c := pullback_comp ψ.symm.toMonoidHom φ.symm.toMonoidHom c
 
 /-- Source automorphisms act by pullback along their inverses. -/
 @[simp]
