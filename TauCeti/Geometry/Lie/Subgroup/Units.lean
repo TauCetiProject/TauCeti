@@ -104,6 +104,7 @@ theorem mem_linearLieAlgebra_iff :
 theorem linearLieAlgebra_ambientConnectedComponentOfOne (G : Subgroup Rˣ) :
     G.ambientConnectedComponentOfOne.linearLieAlgebra = G.linearLieAlgebra := by
   ext D
+  rw [mem_linearLieAlgebra_iff, mem_linearLieAlgebra_iff]
   refine ⟨fun h t ↦ G.ambientConnectedComponentOfOne_le (h t), fun h t ↦ ?_⟩
   let f : ℝ → Rˣ := fun s ↦ TauCeti.expUnit (s • D)
   have hf : Continuous f := TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)

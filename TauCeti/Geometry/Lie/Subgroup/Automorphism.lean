@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Lie.NormedModel
 import TauCeti.Analysis.Normed.Algebra.Derivation.Exponential
-import TauCeti.Geometry.Lie.Subgroup.Image
 import TauCeti.Topology.Algebra.Lie.Bracket
 
 /-!
@@ -197,20 +196,15 @@ private def adjointRange : LieSubalgebra ℝ AmbientLieAlgebra :=
 private theorem lieExp_image_adjointRange :
     lieExp '' (adjointRange (L := L) : Set AmbientLieAlgebra) =
       Set.range (fun x : V ↦ expUnit (adV x)) := by
-  ext g
-  constructor
-  · rintro ⟨X, hX, rfl⟩
-    simp only [SetLike.mem_coe, adjointRange, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom,
-      LieHom.mem_range] at hX
-    obtain ⟨x, hx⟩ := hX
-    refine ⟨x, ?_⟩
-    rw [lieExp_eq_expUnit, ← unitsLieAlgebraLieEquiv_apply]
-    exact congrArg expUnit hx
-  · rintro ⟨x, rfl⟩
-    refine ⟨unitsLieAlgebraLieEquiv.symm (adV x), ?_, ?_⟩
-    · simp only [SetLike.mem_coe, adjointRange, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom,
-        LieEquiv.apply_symm_apply, LieHom.mem_range_self]
-    · rw [lieExp_eq_expUnit, ← unitsLieAlgebraLieEquiv_apply, LieEquiv.apply_symm_apply]
+  have hexp : lieExp (I := 𝓘(ℝ, End)) = expUnit ∘ unitsLieAlgebraLieEquiv :=
+    funext lieExp_eq_expUnit_unitsLieAlgebraLieEquiv
+  have hcarrier : (adjointRange (L := L) : Set AmbientLieAlgebra) =
+      unitsLieAlgebraLieEquiv ⁻¹' ((adV).range : Set End) :=
+    Set.ext fun _ ↦ LieSubalgebra.mem_comap _ _
+  rw [hexp, Set.image_comp, hcarrier,
+    Set.image_preimage_eq (f := (unitsLieAlgebraLieEquiv : AmbientLieAlgebra → End)) _
+      (EquivLike.surjective unitsLieAlgebraLieEquiv),
+    LieHom.coe_range, ← Set.range_comp']
 
 variable [LieAlgebra.IsKilling ℝ L]
 
@@ -255,11 +249,8 @@ theorem innerAutomorphismSubgroup_eq_ambientConnectedComponentOfOne :
     ext X
     simp only [adjointRange, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom]
     rw [← hLie, Subgroup.mem_linearLieSubalgebra, LieEquiv.symm_apply_apply]
-  have hGen := d.subtypeVal.range_eq_closure_lieExp_image
-  have hMap : lieMap d.subtypeVal = d.lieMapSubtypeVal :=
-    LieHom.ext fun X ↦ (d.lieMapSubtypeVal_apply X).symm
-  rw [d.toMonoidHom_subtypeVal, Subgroup.range_subtype, hMap, hRange, lieExp_image_adjointRange]
-    at hGen
+  have hGen := d.eq_closure_lieExp_image
+  rw [hRange, lieExp_image_adjointRange] at hGen
   exact hGen.symm
 
 /-- The analytic inner automorphism subgroup of a Lie algebra with nondegenerate Killing form
@@ -319,11 +310,6 @@ private def adjointRangeEquiv :
     (Subgroup.linearLieSubalgebra_eq_map (innerAutomorphismSubgroup L)).symm.trans
       linearLieSubalgebra_innerAutomorphismSubgroup_eq_range_continuousAd
 
-private theorem coe_adjointRangeEquiv
-    (X : lieSubalgebraOfSubgroup (I := 𝓘(ℝ, End)) (innerAutomorphismSubgroup L)) :
-    (adjointRangeEquiv X : End) = unitsLieAlgebraLieEquiv X :=
-  LieEquiv.ofSubalgebras_apply _ _ _ _ _
-
 /-- For a Lie algebra with nondegenerate Killing form, the adjoint map identifies the original
 Lie algebra with the Lie algebra of its analytic inner automorphism group. -/
 def adjointLieEquivInnerAutomorphismSubgroup :
@@ -341,7 +327,12 @@ theorem unitsLieAlgebraLieEquiv_lieMapSubtypeVal_adjointLieEquivInnerAutomorphis
       ((innerAutomorphismSubgroupData L).lieMapSubtypeVal
         (adjointLieEquivInnerAutomorphismSubgroup (L := L) x)) =
       adV (NormedModel.lieEquiv.symm x) := by
-  rw [← EmbeddedLieSubgroupData.lieEquivLieSubalgebraOfSubgroup_apply, ← coe_adjointRangeEquiv]
+  rw [← EmbeddedLieSubgroupData.lieEquivLieSubalgebraOfSubgroup_apply]
+  -- The restriction has the same underlying map by `LieEquiv.ofSubalgebras_apply`.
+  -- Expose its coerced application so its inverse in the composite can cancel.
+  change (adjointRangeEquiv
+    ((innerAutomorphismSubgroupData L).lieEquivLieSubalgebraOfSubgroup
+      (adjointLieEquivInnerAutomorphismSubgroup (L := L) x)) : End) = _
   simp only [adjointLieEquivInnerAutomorphismSubgroup, LieEquiv.trans_apply,
     LieEquiv.apply_symm_apply]
   exact congrArg Subtype.val ((adV).equivRangeOfInjective_apply _ _)
@@ -354,8 +345,8 @@ theorem coe_lieExp_adjointLieEquivInnerAutomorphismSubgroup (x : L) :
       (adjointLieEquivInnerAutomorphismSubgroup (L := L) x) : Endˣ) =
       expUnit (adV (NormedModel.lieEquiv.symm x)) := by
   let d := innerAutomorphismSubgroupData L
-  rw [← d.subtypeVal_apply, map_lieExp, ← d.lieMapSubtypeVal_apply, lieExp_eq_expUnit,
-    ← unitsLieAlgebraLieEquiv_apply,
+  rw [← d.subtypeVal_apply, map_lieExp, ← d.lieMapSubtypeVal_apply,
+    lieExp_eq_expUnit_unitsLieAlgebraLieEquiv,
     unitsLieAlgebraLieEquiv_lieMapSubtypeVal_adjointLieEquivInnerAutomorphismSubgroup]
 
 end TauCeti.Lie

@@ -206,6 +206,13 @@ theorem unitsLieAlgebraLieEquiv_apply (X : LeftInvariantDerivation 𝓘(ℝ, R) 
     unitsLieAlgebraLieEquiv X = unitsLieAlgebraEquiv X := by
   rfl
 
+/-- In the canonical Lie-algebra coordinates on the units, the abstract exponential is the
+Banach-algebra exponential packaged as a unit. -/
+theorem lieExp_eq_expUnit_unitsLieAlgebraLieEquiv
+    (X : LeftInvariantDerivation 𝓘(ℝ, R) Rˣ) :
+    lieExp X = TauCeti.expUnit (unitsLieAlgebraLieEquiv X) := by
+  rw [unitsLieAlgebraLieEquiv_apply, lieExp_eq_expUnit]
+
 /-- The inverse units Lie equivalence has the same map as the inverse canonical linear
 equivalence. -/
 @[simp]
