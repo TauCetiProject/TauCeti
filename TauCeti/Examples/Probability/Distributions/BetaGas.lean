@@ -31,11 +31,25 @@ example : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
     (-1 : ℝ) < (x ^ 2 / 2) / log |x| :=
   TauCeti.eventually_quadratic_div_log_abs_gt (-1)
 
+example : Integrable (fun x : ℝ => (1 + |x|) ^ (-2 : ℝ) * exp (-0 * (0 : ℝ))) :=
+  TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
+    (p := -2) (a := 0) (c := 0) (V := fun _ => 0)
+    (by norm_num) (by norm_num) (by fun_prop) (by filter_upwards with x; norm_num)
+
+example : Integrable (fun x : ℝ => (1 + |x|) ^ (-3 : ℝ) * exp (-1 * (0 : ℝ))) :=
+  TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
+    (p := -3) (a := 1) (c := -1) (V := fun _ => 0)
+    (by norm_num) (by norm_num) (by fun_prop) (by
+      filter_upwards [Filter.tendsto_comap.eventually (Filter.eventually_ge_atTop (1 : ℝ))]
+        with x hx
+      have h := Real.log_nonneg hx
+      linarith)
+
 example {V : ℝ → ℝ} (hV : Continuous V)
     (hRatio : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
       (3 / 2 : ℝ) ≤ V x / log |x|) :
     Integrable (betaGasWeight 1 2 V) (volume : Measure (Fin 1 → ℝ)) :=
-  integrable_betaGasWeight_of_eventually_le_div_log_of_exponent 1 (by norm_num)
+  integrable_betaGasWeight_of_eventually_le_div_log_of_exponent 1
     (by norm_num) hV (by norm_num) hRatio
 
 example (hint : Integrable (betaGasWeight n β V)
@@ -93,17 +107,19 @@ example : ¬ Integrable (fun x : ℝ => |x| ^ (0 : ℝ) * exp (-0 * x ^ 2)) := b
   have hparams := TauCeti.integrable_abs_rpow_mul_exp_neg_mul_sq_iff.mp h
   norm_num at hparams
 
-example : betaGasPartitionFunction 2 1 (fun t : ℝ => t ^ 2 / 2) = 4 * sqrt π := by
+example : hermiteBetaPartition 1 2 = 4 * sqrt π := by
+  rw [← betaGasPartitionFunction_quadratic_eq_hermite]
   rw [betaGasPartitionFunction_two_quadratic_eq (by norm_num : (0 : ℝ) < 1)]
   norm_num [Real.Gamma_one, Real.rpow_natCast]
 
-example : betaGasPartitionFunction 2 2 (fun t : ℝ => t ^ 2 / 2) = π := by
+example : hermiteBetaPartition 2 2 = π := by
   have hGamma : Gamma (3 / 2 : ℝ) = sqrt π / 2 := by
     have h := Real.Gamma_add_one (s := (1 / 2 : ℝ)) (by norm_num)
     rw [Real.Gamma_one_half_eq] at h
     norm_num at h ⊢
     convert h using 1; ring
-  rw [betaGasPartitionFunction_two_quadratic_eq (by norm_num : (0 : ℝ) < 2)]
+  rw [← betaGasPartitionFunction_quadratic_eq_hermite,
+    betaGasPartitionFunction_two_quadratic_eq (by norm_num : (0 : ℝ) < 2)]
   norm_num [Real.rpow_natCast, Real.rpow_neg, hGamma]
   calc
     _ = sqrt π * sqrt π := by ring

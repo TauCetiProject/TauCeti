@@ -7,8 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Gamma
 public import TauCeti.Probability.Distributions.BetaGas.Basic
+public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite
 
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Measure.Lebesgue.DifferenceMidpoint
 
 /-!
@@ -25,6 +27,8 @@ choices `β = 1` and `β = 2` give the `2 × 2` GOE and GUE eigenvalue weights i
 
 * `betaGasPartitionFunction_two_quadratic_eq` evaluates the general beta-gas partition function
   for the quadratic potential at `n = 2` and `0 < β`.
+* `betaGasPartitionFunction_quadratic_eq_hermite` connects the quadratic specialization to the
+  existing Hermite beta-ensemble partition function for every size.
 -/
 
 public section
@@ -54,10 +58,6 @@ private lemma betaGasUncenter_weight (β : ℝ) (p : ℝ × ℝ) :
   rw [hd, hexp, exp_add]
   ring
 
-private lemma rpow_div_eq_mul_rpow_neg {a b q : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    (a / b) ^ q = a ^ q * b ^ (-q) := by
-  rw [div_rpow ha hb, div_eq_mul_inv, ← rpow_neg hb]
-
 private lemma betaGas_integral_algebra {β : ℝ} (hβ : 0 < β) :
     (β / 4) ^ (-((β + 1) / 2)) * Gamma ((β + 1) / 2) *
         (β ^ (-(1 : ℝ) / 2) * sqrt π) =
@@ -73,7 +73,8 @@ private lemma betaGas_integral_algebra {β : ℝ} (hβ : 0 < β) :
         β ^ (-((β + 1) / 2)) * 2 ^ (β + 1) := by
     calc
       _ = β ^ (-((β + 1) / 2)) * 4 ^ ((β + 1) / 2) := by
-        rw [rpow_div_eq_mul_rpow_neg hβ.le (by norm_num : (0 : ℝ) ≤ 4), neg_neg]
+        rw [Real.div_rpow_eq_rpow_neg_mul_rpow hβ.le (by norm_num : (0 : ℝ) < 4), neg_neg]
+        ring
       _ = _ := by rw [h4]
   have hβpow :
       β ^ (-((β + 1) / 2)) * β ^ (-(1 : ℝ) / 2) =
@@ -143,6 +144,25 @@ private theorem betaGasPartitionFunction_two_quadratic_eq_pair (β : ℝ) :
   filter_upwards with x
   simpa only [MeasurableEquiv.finTwoArrow_apply, Function.comp_apply] using
     betaGasWeight_two_quadratic_eq β x
+
+/-- The quadratic beta-gas weight agrees with the Hermite beta-ensemble weight. -/
+theorem betaGasWeight_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
+    betaGasWeight n β (fun t => t ^ 2 / 2) x = hermiteBetaWeight β n x := by
+  rw [betaGasWeight_def, hermiteBetaWeight_def]
+  have hpairs :
+      (∏ p ∈ betaGasPairs n, |x p.1 - x p.2| ^ β) =
+        ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
+    rw [Finset.prod_finset_product (betaGasPairs n) Finset.univ
+      (fun i => Finset.Ioi i) (by intro z; simp)]
+  rw [hpairs, ← Finset.sum_div]
+  congr 2
+  ring
+
+/-- The quadratic beta-gas and Hermite beta-ensemble partition functions agree. -/
+theorem betaGasPartitionFunction_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
+    betaGasPartitionFunction n β (fun t => t ^ 2 / 2) = hermiteBetaPartition β n := by
+  rw [betaGasPartitionFunction_def, hermiteBetaPartition_def]
+  exact integral_congr_ae (Filter.Eventually.of_forall (betaGasWeight_quadratic_eq_hermite n β))
 
 /-- The quadratic-potential beta-gas partition function at `n = 2`, for positive inverse
 temperature. -/

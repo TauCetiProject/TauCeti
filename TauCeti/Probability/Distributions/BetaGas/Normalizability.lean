@@ -16,8 +16,8 @@ For a continuous potential, `0 < β ≤ β'`, and `1 < β'`, the weight is integ
 The Vandermonde product contributes a coordinate power `β * (n - 1)`; the growth assumption
 dominates it by a power with exponent below `-1`, uniformly in `n`. The partition function is
 then positive and the beta-gas measure is a probability. The Gaussian case is a specialization.
-For a fixed nonzero `n`, a separate result requires only the corresponding exponent to be below
-`-1`, allowing weaker growth than the uniform-in-size condition.
+For a fixed `n`, a separate result requires only the corresponding exponent to be below `-1`,
+allowing weaker growth than the uniform-in-size condition.
 
 ## References
 
@@ -93,10 +93,10 @@ theorem betaGasWeight_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
       intro i _
       ring
 
-/-- For a nonempty gas, the coordinate majorant is integrable when the logarithmic
-growth coefficient makes its exponent strictly smaller than `-1`. -/
+/-- The coordinate majorant is integrable when the logarithmic growth coefficient makes its
+exponent strictly smaller than `-1`; this condition implies that the gas is nonempty. -/
 theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
-    (n : ℕ) (hn : 0 < n) {β c : ℝ} (hβ : 0 < β)
+    (n : ℕ) {β c : ℝ} (hβ : 0 < β)
     {V : ℝ → ℝ} (hV : Continuous V)
     (hq : β * ((n - 1 : ℕ) : ℝ) - (β * (n : ℝ) / 2) * c < -1)
     (hRatio : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
@@ -104,6 +104,11 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
     Integrable (betaGasWeight n β V)
       (volume : Measure (Fin n → ℝ)) := by
   classical
+  have hn : 0 < n := by
+    by_contra h
+    have : n = 0 := by omega
+    subst n
+    norm_num at hq
   let a : ℝ := β * (n : ℝ) / 2
   let p : ℝ := β * ((n - 1 : ℕ) : ℝ)
   have ha : 0 < a := by
@@ -117,7 +122,7 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
       (volume : Measure (Fin n → ℝ)) :=
     Integrable.fintype_prod fun _ =>
       integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
-        (by positivity) ha hq hV hGrowth
+        ha.le hq hV hGrowth
   apply Integrable.mono' hmajor
     ((continuous_betaGasWeight n hβ.le hV).aestronglyMeasurable)
   filter_upwards with x
@@ -140,7 +145,7 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log (n : ℕ) {β β' : �
     simp
   · have hnle : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn
     apply integrable_betaGasWeight_of_eventually_le_div_log_of_exponent n
-      (Nat.pos_of_ne_zero hn) hβ hV _ hRatio
+      hβ hV _ hRatio
     have hq : β * ((n - 1 : ℕ) : ℝ) -
         (β * (n : ℝ) / 2) * (2 * β' / β) < -1 := by
       have hncast : (n : ℝ) = ((n - 1 : ℕ) : ℝ) + 1 := by

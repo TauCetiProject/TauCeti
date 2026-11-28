@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -80,48 +81,61 @@ theorem eventually_mul_log_abs_le_of_eventually_le_div_log {l : Filter ℝ} {V :
   exact (le_div_iff₀ (Real.log_pos hxlarge)).mp hx
 
 private theorem one_add_abs_rpow_mul_exp_neg_le {p a c x vx : ℝ}
-    (hp : 0 ≤ p) (ha : 0 < a) (hq : p - a * c ≤ 0)
+    (ha : 0 ≤ a)
     (hx : 1 ≤ |x|) (hVx : c * log |x| ≤ vx) :
     (1 + |x|) ^ p * exp (-a * vx) ≤
-      (2 ^ p * 2 ^ (-(p - a * c))) * (1 + |x|) ^ (p - a * c) := by
+      2 ^ max (a * c) 0 * (1 + |x|) ^ (p - a * c) := by
   have hxabs : 0 < |x| := lt_of_lt_of_le zero_lt_one hx
-  have hpoly : (1 + |x|) ^ p ≤ (2 * |x|) ^ p :=
-    Real.rpow_le_rpow (by positivity) (by nlinarith) hp
-  have hexp : exp (-a * vx) ≤ |x| ^ (-a * c) := by
+  have hexp : exp (-a * vx) ≤ |x| ^ (-(a * c)) := by
     rw [Real.rpow_def_of_pos hxabs]
     apply exp_le_exp.mpr
     have hmul := mul_le_mul_of_nonpos_left hVx (by linarith : -a ≤ 0)
     nlinarith [hmul]
+  have hbase : 0 < 1 + |x| := by positivity
+  have hratio_pos : 0 < |x| / (1 + |x|) := div_pos hxabs hbase
+  have hratio_lo : (1 / 2 : ℝ) ≤ |x| / (1 + |x|) := by
+    rw [le_div_iff₀ hbase]
+    linarith
+  have hratio_hi : |x| / (1 + |x|) ≤ 1 := by
+    rw [div_le_one hbase]
+    linarith
+  have hratio :
+      (|x| / (1 + |x|)) ^ (-(a * c)) ≤ 2 ^ max (a * c) 0 := by
+    by_cases hac : 0 ≤ a * c
+    · calc
+        _ ≤ (1 / 2 : ℝ) ^ (-(a * c)) :=
+          Real.rpow_le_rpow_of_nonpos (by norm_num) hratio_lo (by linarith)
+        _ = 2 ^ (a * c) := by
+          rw [one_div, Real.inv_rpow (by positivity), Real.rpow_neg (by positivity), inv_inv]
+        _ = _ := by rw [max_eq_left hac]
+    · calc
+        _ ≤ (1 : ℝ) ^ (-(a * c)) :=
+          Real.rpow_le_rpow hratio_pos.le hratio_hi (by linarith)
+        _ = _ := by simp [max_eq_right (le_of_not_ge hac)]
+  have hfactor :
+      (1 + |x|) ^ p * |x| ^ (-(a * c)) =
+        (1 + |x|) ^ (p - a * c) * (|x| / (1 + |x|)) ^ (-(a * c)) := by
+    symm
+    rw [Real.div_rpow_eq_rpow_neg_mul_rpow hxabs.le hbase, neg_neg, ← mul_assoc,
+      ← Real.rpow_add hbase]
+    congr 2
+    ring
   calc
-    _ ≤ (2 * |x|) ^ p * |x| ^ (-a * c) :=
-      mul_le_mul hpoly hexp (by positivity) (by positivity)
-    _ = 2 ^ p * |x| ^ (p - a * c) := by
-      rw [Real.mul_rpow (by positivity) (by positivity)]
-      rw [mul_assoc, ← Real.rpow_add hxabs]
-      congr 2
-      ring
-    _ ≤ (2 ^ p * 2 ^ (-(p - a * c))) * (1 + |x|) ^ (p - a * c) := by
-      have hpow : |x| ^ (p - a * c) ≤
-          2 ^ (-(p - a * c)) * (1 + |x|) ^ (p - a * c) := by
-        calc
-          _ ≤ ((1 + |x|) / 2) ^ (p - a * c) :=
-            Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) hq
-          _ = _ := by
-            rw [Real.div_rpow (by positivity) (by positivity),
-              Real.rpow_neg (by positivity)]
-            ring
-      have htwo : 0 ≤ (2 : ℝ) ^ p := by positivity
-      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hpow htwo
+    _ ≤ (1 + |x|) ^ p * |x| ^ (-(a * c)) :=
+      mul_le_mul_of_nonneg_left hexp (by positivity)
+    _ = _ := hfactor
+    _ ≤ _ := by
+      simpa only [mul_comm] using
+        mul_le_mul_of_nonneg_left hratio (Real.rpow_nonneg hbase.le _)
 
-/-- A continuous potential with sufficient logarithmic growth dominates a
-polynomial factor and makes the resulting exponential weight integrable. -/
+/-- A continuous potential with sufficient logarithmic growth makes the exponentially
+weighted real-power factor integrable, including when the exponential coefficient is zero. -/
 theorem integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth {p a c : ℝ} {V : ℝ → ℝ}
-    (hp : 0 ≤ p) (ha : 0 < a) (hq : p - a * c < -1)
+    (ha : 0 ≤ a) (hq : p - a * c < -1)
     (hV : Continuous V)
     (hGrowth : ∀ᶠ x in Filter.comap abs Filter.atTop, c * log |x| ≤ V x) :
     Integrable (fun x : ℝ => (1 + |x|) ^ p * exp (-a * V x)) volume := by
   let q : ℝ := p - a * c
-  have hqneg : q ≤ 0 := by dsimp [q]; linarith
   have hmajor : Integrable (fun x : ℝ => (1 + |x|) ^ q) volume := by
     have hdim : (Module.finrank ℝ ℝ : ℝ) < -q := by
       simp only [Module.finrank_self, Nat.cast_one]
@@ -135,12 +149,12 @@ theorem integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth {p a c : ℝ} {V :
     exact (hbase.rpow_const (fun x => Or.inl (by positivity))).mul hexp
   have hbig : (fun x : ℝ => (1 + |x|) ^ p * exp (-a * V x)) =O[Filter.comap abs atTop]
       (fun x : ℝ => (1 + |x|) ^ q) := by
-    apply Asymptotics.IsBigO.of_bound (2 ^ p * 2 ^ (-q))
+    apply Asymptotics.IsBigO.of_bound (2 ^ max (a * c) 0)
     filter_upwards [hGrowth, Filter.tendsto_comap.eventually (Filter.eventually_ge_atTop 1)]
       with x hxGrowth hx
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Real.norm_eq_abs,
       abs_of_nonneg (Real.rpow_nonneg (by positivity) q)]
-    exact one_add_abs_rpow_mul_exp_neg_le hp ha hqneg hx hxGrowth
+    exact one_add_abs_rpow_mul_exp_neg_le ha hx hxGrowth
   rw [comap_abs_atTop, ← cocompact_eq_atBot_atTop] at hbig
   exact hg.locallyIntegrable.integrable_of_isBigO_cocompact hbig
     (hmajor.integrableAtFilter _)
