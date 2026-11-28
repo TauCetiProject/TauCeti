@@ -217,14 +217,14 @@ end IsCommonRibetElement
 
 /-- **Common Ribet elements for determinants.** Let `S` contain the families of the
 coefficients of the characteristic polynomials of the `u x g`, and let every `u x`, `x ∈ 𝓧`, fix
-the basis vector `e_{j₀}`, so that the column `j₀` of every `u x g - 1` vanishes. Then an `f ∈ S`
-that multiplies every family `x ↦ det (∑_g θ_g (u x g - 1))` into `𝒥`, has at every `x ∈ 𝓧` no
-monomial properly dividing `∏ j, X j`, and has coefficient `c` at `∏ j, X j` in `f π`, is a common
-Ribet element for these determinants. -/
+some basis vector `e_{j₀}` (depending on `x`), so that the column `j₀` of every `u x g - 1`
+vanishes. Then an `f ∈ S` that multiplies every family `x ↦ det (∑_g θ_g (u x g - 1))` into `𝒥`,
+has at every `x ∈ 𝓧` no monomial properly dividing `∏ j, X j`, and has coefficient `c` at
+`∏ j, X j` in `f π`, is a common Ribet element for these determinants. -/
 theorem isCommonRibetElement_det [Fintype J] [Monoid G] {𝒥 : Submodule S (Y → MvPolynomial J L)}
     (u : Y → G →* Matrix σ σ L)
     (hS : ∀ g n, (fun x ↦ MvPolynomial.C ((u x g).charpoly.coeff n)) ∈ S) {𝓧 : Set Y}
-    {j₀ : σ} (hfix : ∀ x ∈ 𝓧, ∀ g i, u x g i j₀ = (1 : Matrix σ σ L) i j₀) (π : 𝓧) {c : L}
+    (hfix : ∀ x ∈ 𝓧, ∃ j₀, ∀ g i, u x g i j₀ = (1 : Matrix σ σ L) i j₀) (π : 𝓧) {c : L}
     {f : S}
     (hmul : ∀ θ : G →₀ O, (f : Y → MvPolynomial J L) *
       (fun x ↦ MvPolynomial.C (Finsupp.linearCombination O (fun g ↦ u x g - 1) θ).det) ∈ 𝒥)
@@ -235,9 +235,9 @@ theorem isCommonRibetElement_det [Fintype J] [Monoid G] {𝒥 : Submodule S (Y �
       (fun (θ : G →₀ O) x ↦ (Finsupp.linearCombination O (fun g ↦ u x g - 1) θ).det) π c f where
   C_mem θ := C_det_linearCombination_sub_one_mem u hS θ
   eq_zero θ x := by
+    obtain ⟨j₀, hj₀⟩ := hfix x.val x.property
     refine det_eq_zero_of_column_eq_zero j₀ fun i ↦ ?_
-    simp [Finsupp.linearCombination_apply, Finsupp.sum, Matrix.sum_apply,
-      hfix x.val x.property _ i]
+    simp [Finsupp.linearCombination_apply, Finsupp.sum, Matrix.sum_apply, hj₀ _ i]
   mul_mem := hmul
   coeff_eq_zero := hcoeff
   coeff_eq := hπ
