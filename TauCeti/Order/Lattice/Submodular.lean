@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Order.SupClosed
-import Mathlib.Data.Finset.Card
+import Mathlib.Tactic.Abel
 
 /-!
 # Submodular functions on lattices
@@ -28,7 +28,8 @@ or network representation.
   submodularity.
 * `TauCeti.isSubmodular_finsetSum`: summing fixed vertex weights over a finite set is submodular.
 * `TauCeti.isSubmodular_neg_iff_forall_insert`: supermodularity on finite sets is equivalent to
-  increasing increments under insertion.
+  increasing insertion increments: for `S ⊆ T` and `i ∉ T`, adding `i` gives at least as
+  large a gain in `T` as in `S`.
 * `TauCeti.IsSubmodular.isMinOn_sup_inf`: uncrossing by join and meet. If `IsMinOn f s a` and
   `IsMinOn f t b` (with no membership `a ∈ s` or `b ∈ t` required), `a ⊓ b ∈ s` and `a ⊔ b ∈ t`,
   then `f` attains its minimum over `t` at `a ⊔ b` and over `s` at `a ⊓ b`.
@@ -136,8 +137,8 @@ theorem isSublattice_minimizers [Add K] [Preorder K] [AddLeftMono K] [AddRightMo
 end IsSubmodular
 
 open Finset in
-/-- A function on finite sets is supermodular precisely when the increment under insertion
-increases with the set into which the element is inserted. -/
+/-- A function on finite sets is supermodular precisely when, for `S ⊆ T` and `i ∉ T`,
+adding `i` gives at least as large a gain in `T` as in `S`. -/
 theorem isSubmodular_neg_iff_forall_insert {ι : Type*} [DecidableEq ι]
     [AddCommGroup K] [Preorder K] [IsOrderedAddMonoid K] (v : Finset ι → K) :
     IsSubmodular (-v) ↔
@@ -166,14 +167,13 @@ theorem isSubmodular_neg_iff_forall_insert {ι : Type*} [DecidableEq ι]
       have herase := ih (S.erase i) (erase_ssubset hiS)
       rw [← insert_union, insert_erase hiS] at hgain
       rw [erase_inter, erase_eq_of_notMem (fun hi ↦ hiT (mem_inter.mp hi).2)] at herase
-      rw [add_comm (v (S ∪ T)), ← sub_le_sub_iff]
       calc
-        v S - v (S ∪ T) ≤ v (S.erase i) - v (S.erase i ∪ T) := by
-          apply sub_le_sub_iff.mpr
-          simpa only [add_comm (v (S ∪ T))] using sub_le_sub_iff.mp hgain
-        _ ≤ v (S ∩ T) - v T := by
-          apply sub_le_sub_iff.mpr
-          simpa only [add_comm (v (S ∩ T))] using herase
+        v S + v T = (v (S.erase i) + v T) + (v S - v (S.erase i)) := by abel
+        _ ≤ (v (S.erase i ∪ T) + v (S ∩ T)) + (v S - v (S.erase i)) :=
+          add_le_add herase le_rfl
+        _ ≤ (v (S.erase i ∪ T) + v (S ∩ T)) +
+            (v (S ∪ T) - v (S.erase i ∪ T)) := add_le_add le_rfl hgain
+        _ = v (S ∪ T) + v (S ∩ T) := by abel
 
 namespace IsSymmSubmodular
 
