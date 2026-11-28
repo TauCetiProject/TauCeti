@@ -17,9 +17,9 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 
+import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Sigma
-import TauCeti.Topology.Homeomorph.Sigma
 import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.Topology.VectorBundle.IsEmpty
 import TauCeti.Topology.VectorBundle.Smul
@@ -664,8 +664,8 @@ private noncomputable def gluedOfBundlesHomeomorph :
     (ofBundles 𝕜 r V E e).GluedTotalSpace ≃ₜ Σ n : ℕ, TotalSpace (Fin n → 𝕜) (E n) :=
   letI (n : ℕ) := totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x
   Homeomorph.sigmaCongrRight
-    (X := fun n ↦ TotalSpace (Fin n → 𝕜) (fun x : {x : X // r x = n} ↦ V x.val))
-    (Y := fun n ↦ TotalSpace (Fin n → 𝕜) (E n))
+    (β₁ := fun n ↦ TotalSpace (Fin n → 𝕜) (fun x : {x : X // r x = n} ↦ V x.val))
+    (β₂ := fun n ↦ TotalSpace (Fin n → 𝕜) (E n))
     fun n ↦
       totalSpaceHomeomorphOfContinuousLinearEquiv (Fin n → 𝕜) (e n)
         (isInducing_totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x)
@@ -680,23 +680,26 @@ noncomputable def ofBundlesHomeomorph :
     ofBundlesHomeomorph 𝕜 r V E e p =
       ⟨r p.proj, ⟨⟨p.proj, rfl⟩, e (r p.proj) ⟨p.proj, rfl⟩ p.snd⟩⟩ := by
   let _ (n : ℕ) := totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x
-  rw [ofBundlesHomeomorph, Homeomorph.trans_apply,
-    (ofBundles 𝕜 r V E e).totalSpaceHomeomorph_symm_apply]
-  refine (Homeomorph.sigmaCongrRight_apply _ _).trans ?_
-  exact congrArg (Sigma.mk (r p.proj))
-    (totalSpaceHomeomorphOfContinuousLinearEquiv_apply (Fin (r p.proj) → 𝕜) (e (r p.proj)) _ _)
+  rw [ofBundlesHomeomorph, Homeomorph.trans_apply, totalSpaceHomeomorph_symm_apply]
+  change (Homeomorph.sigmaCongrRight fun n ↦
+    totalSpaceHomeomorphOfContinuousLinearEquiv (Fin n → 𝕜) (e n)
+      (isInducing_totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x))
+    ⟨r p.proj, ⟨⟨p.proj, rfl⟩, p.snd⟩⟩ = _
+  rw [Homeomorph.sigmaCongrRight_apply, totalSpaceHomeomorphOfContinuousLinearEquiv_apply]
 
 @[simp] theorem ofBundlesHomeomorph_symm_apply (n : ℕ) (p : TotalSpace (Fin n → 𝕜) (E n)) :
     (ofBundlesHomeomorph 𝕜 r V E e).symm ⟨n, p⟩ = ⟨p.proj.val, (e n p.proj).symm p.snd⟩ := by
   let _ (n : ℕ) := totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x
-  rw [ofBundlesHomeomorph, Homeomorph.symm_trans_apply]
-  refine (congrArg (ofBundles 𝕜 r V E e).totalSpaceHomeomorph
-    (Homeomorph.sigmaCongrRight_symm_apply _ _)).trans ?_
-  dsimp only
-  refine (congrArg (fun q ↦ (ofBundles 𝕜 r V E e).totalSpaceHomeomorph ⟨n, q⟩)
-    (totalSpaceHomeomorphOfContinuousLinearEquiv_symm_apply (Fin n → 𝕜) (e n) _ p)).trans ?_
-  exact (ofBundles 𝕜 r V E e).totalSpaceHomeomorph_apply
-    ⟨n, ⟨p.proj, (e n p.proj).symm p.snd⟩⟩
+  have h : (gluedOfBundlesHomeomorph 𝕜 r V E e).symm ⟨n, p⟩ =
+      (⟨n, ⟨p.proj, (e n p.proj).symm p.snd⟩⟩ : (ofBundles 𝕜 r V E e).GluedTotalSpace) := by
+    change (Homeomorph.sigmaCongrRight fun n ↦
+      totalSpaceHomeomorphOfContinuousLinearEquiv (Fin n → 𝕜) (e n)
+        (isInducing_totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x)).symm ⟨n, p⟩ = _
+    rw [Homeomorph.sigmaCongrRight_symm, Homeomorph.sigmaCongrRight_apply,
+      totalSpaceHomeomorphOfContinuousLinearEquiv_symm_apply]
+    rfl
+  rw [ofBundlesHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm, h,
+    (ofBundles 𝕜 r V E e).totalSpaceHomeomorph_apply]
 
 end OfBundles
 

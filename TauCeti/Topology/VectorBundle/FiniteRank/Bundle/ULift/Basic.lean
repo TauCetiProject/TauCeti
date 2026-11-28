@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Module.Equiv.Basic
+public import TauCeti.Topology.Constructions.SumProd
 public import TauCeti.Topology.FiberBundle.TotalSpace
-public import TauCeti.Topology.Homeomorph.Sigma
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
 public import TauCeti.Topology.VectorBundle.ULift
 
@@ -94,7 +94,8 @@ noncomputable def uliftTotalSpaceHomeomorph :
       (V.ulift : FiniteRankBundle.{max w w'} 𝕜 X).Fiber ≃ₜ _).symm p =
       ⟨p.proj, ULift.up p.snd⟩ := by
   simp only [uliftTotalSpaceHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
-    Homeomorph.sigmaCongrRight_symm_apply, FiniteRankBundle.totalSpaceHomeomorph_symm_apply,
+    Homeomorph.sigmaCongrRight_symm, Homeomorph.sigmaCongrRight_apply,
+    FiniteRankBundle.totalSpaceHomeomorph_symm_apply,
     TauCeti.uliftTotalSpaceHomeomorph_symm_apply, FiniteRankBundle.totalSpaceHomeomorph_apply]
 
 end ULift
