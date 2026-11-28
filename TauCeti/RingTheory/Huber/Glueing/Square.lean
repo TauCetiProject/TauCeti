@@ -118,32 +118,31 @@ variable {T : Type*} [Semiring T]
 `f₂ : T →+* R₂` along `R → R₁ × R₂`. -/
 noncomputable def GlueingSquare.lift (h : GlueingSquare R R₁ R₂ R₁₂) (f₁ : T →+* R₁)
     (f₂ : T →+* R₂) (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) : T →+* R :=
-  let φ t := (h.exact_sub (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))
-  let h1 t : algebraMap R R₁ (φ t).choose = f₁ t := congrArg Prod.fst (φ t).choose_spec
-  let h2 t : algebraMap R R₂ (φ t).choose = f₂ t := congrArg Prod.snd (φ t).choose_spec
-  { toFun t := (φ t).choose
-    map_one' := h.injective (Prod.ext ((h1 1).trans <| (map_one f₁).trans (map_one _).symm)
-      ((h2 1).trans <| (map_one f₂).trans (map_one _).symm))
-    map_zero' := h.injective (Prod.ext ((h1 0).trans <| (map_zero f₁).trans (map_zero _).symm)
-      ((h2 0).trans <| (map_zero f₂).trans (map_zero _).symm))
-    map_add' a b := h.injective (Prod.ext ((h1 _).trans <| (map_add f₁ a b).trans <|
-      (congrArg₂ (· + ·) (h1 a).symm (h1 b).symm).trans (map_add (algebraMap R R₁) _ _).symm)
-      ((h2 _).trans <| (map_add f₂ a b).trans <|
-      (congrArg₂ (· + ·) (h2 a).symm (h2 b).symm).trans (map_add (algebraMap R R₂) _ _).symm))
-    map_mul' a b := h.injective (Prod.ext ((h1 _).trans <| (map_mul f₁ a b).trans <|
-      (congrArg₂ (· * ·) (h1 a).symm (h1 b).symm).trans (map_mul (algebraMap R R₁) _ _).symm)
-      ((h2 _).trans <| (map_mul f₂ a b).trans <|
-      (congrArg₂ (· * ·) (h2 a).symm (h2 b).symm).trans (map_mul (algebraMap R R₂) _ _).symm)) }
+  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
+  let e := RingEquiv.ofBijective ι.rangeRestrict
+    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
+  e.symm.toRingHom.comp ((f₁.prod f₂).codRestrict ι.range fun t ↦
+    (h.exact_sub (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t)))
 
 @[simp] theorem GlueingSquare.algebraMap_lift_left (h : GlueingSquare R R₁ R₂ R₁₂) (f₁ : T →+* R₁)
     (f₂ : T →+* R₂) (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) (t : T) :
-    algebraMap R R₁ (h.lift f₁ f₂ hf t) = f₁ t :=
-  congrArg Prod.fst ((h.exact_sub _).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))).choose_spec
+    algebraMap R R₁ (h.lift f₁ f₂ hf t) = f₁ t := by
+  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
+  let e := RingEquiv.ofBijective ι.rangeRestrict
+    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
+  exact congrArg (fun x : ι.range ↦ (x : R₁ × R₂).1) (e.apply_symm_apply
+    ((f₁.prod f₂).codRestrict ι.range (fun t ↦
+      (h.exact_sub (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))) t))
 @[simp] theorem GlueingSquare.algebraMap_lift_right (h : GlueingSquare R R₁ R₂ R₁₂)
     (f₁ : T →+* R₁) (f₂ : T →+* R₂)
     (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) (t : T) :
-    algebraMap R R₂ (h.lift f₁ f₂ hf t) = f₂ t :=
-  congrArg Prod.snd ((h.exact_sub _).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))).choose_spec
+    algebraMap R R₂ (h.lift f₁ f₂ hf t) = f₂ t := by
+  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
+  let e := RingEquiv.ofBijective ι.rangeRestrict
+    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
+  exact congrArg (fun x : ι.range ↦ (x : R₁ × R₂).2) (e.apply_symm_apply
+    ((f₁.prod f₂).codRestrict ι.range (fun t ↦
+      (h.exact_sub (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))) t))
 @[simp] theorem GlueingSquare.comp_lift_left (h : GlueingSquare R R₁ R₂ R₁₂) (f₁ : T →+* R₁)
     (f₂ : T →+* R₂) (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) :
     (algebraMap R R₁).comp (h.lift f₁ f₂ hf) = f₁ := RingHom.ext (h.algebraMap_lift_left f₁ f₂ hf)
