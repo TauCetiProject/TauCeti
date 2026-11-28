@@ -21,12 +21,14 @@ polynomial of degree `n`), `Polynomial.freePoly R n` is the universal polynomial
 
 ## Main results
 
-* `Polynomial.coeff_freePoly`, `Polynomial.coeff_freePoly_fin`, `Polynomial.coeff_freePoly_zero`,
-  `Polynomial.coeff_freePoly_of_le`, `Polynomial.coeff_freePoly_of_lt`,
-  `Polynomial.natDegree_freePoly`, `Polynomial.degree_freePoly`, `Polynomial.leadingCoeff_freePoly`,
-  `Polynomial.map_map_freePoly`, `Polynomial.map_freePoly_eq_iff`,
-  `Polynomial.map_algHom_freePoly_eq_iff`, `Polynomial.map_aeval_coeff_freePoly`: coefficient,
-  degree, base-change, and universal specialization lemmas for `Polynomial.freePoly`.
+* `Polynomial.freePoly_def`, `Polynomial.coeff_freePoly`, `Polynomial.coeff_freePoly_fin`,
+  `Polynomial.coeff_freePoly_zero`, `Polynomial.coeff_freePoly_of_le`,
+  `Polynomial.coeff_freePoly_of_lt`, `Polynomial.natDegree_freePoly`, `Polynomial.degree_freePoly`,
+  `Polynomial.leadingCoeff_freePoly`, `Polynomial.map_map_freePoly`,
+  `Polynomial.map_rename_rev_freePoly`, `Polynomial.map_freePoly_eq_iff`,
+  `Polynomial.map_algHom_freePoly_eq_iff`, `Polynomial.map_aeval_coeff_freePoly`: defining
+  equation, coefficient, degree, base-change, reversal, and universal specialization lemmas for
+  `Polynomial.freePoly`.
 * `Polynomial.UniversalCoprimeFactorizationRing.homEquiv_mkₐ_comp_fst` and
   `Polynomial.UniversalCoprimeFactorizationRing.homEquiv_mkₐ_comp_snd`: composing a point of the
   universal coprime factorization ring with values in `R` with the reduction `R → R ⧸ I` reduces
@@ -48,6 +50,11 @@ coefficients over `MvPolynomial (Fin (n + 1)) R`, the nonmonic counterpart of
 `Polynomial.freeMonic`. -/
 noncomputable def freePoly : (MvPolynomial (Fin (n + 1)) R)[X] :=
   ∑ i : Fin (n + 1), C (MvPolynomial.X i) * X ^ (i : ℕ)
+
+/-- Unfolding `Polynomial.freePoly` outside this module. -/
+theorem freePoly_def :
+    freePoly R n = ∑ i : Fin (n + 1), C (MvPolynomial.X i) * X ^ (i : ℕ) :=
+  (rfl)
 
 variable {R n}
 
@@ -116,6 +123,19 @@ theorem leadingCoeff_freePoly [Nontrivial R] :
 theorem map_map_freePoly {S : Type*} [CommSemiring S] (φ : R →+* S) (n : ℕ) :
     (freePoly R n).map (MvPolynomial.map φ) = freePoly S n := by
   simp [freePoly, Polynomial.map_sum]
+
+/-- Reversing the coefficients of the universal polynomial `Polynomial.freePoly R n` is the
+reversal of the polynomial. -/
+theorem map_rename_rev_freePoly (n : ℕ) :
+    (freePoly R n).map (MvPolynomial.rename Fin.rev).toRingHom = (freePoly R n).reverse := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact Subsingleton.elim _ _
+  ext k : 2
+  rw [coeff_reverse, natDegree_freePoly, coeff_map]
+  rcases le_or_gt k n with hk | hk
+  · rw [revAt_le hk, coeff_freePoly_of_le hk, coeff_freePoly_of_le (Nat.sub_le n k)]
+    simp [Fin.ext_iff, Fin.val_rev]
+  · rw [coeff_freePoly_of_lt hk, revAt_eq_self_of_lt hk, coeff_freePoly_of_lt hk, map_zero]
 
 /-- **Characteristic specialization property of `Polynomial.freePoly`.** For any polynomial
 `p : S[X]` of `natDegree` at most `n`, a ring homomorphism

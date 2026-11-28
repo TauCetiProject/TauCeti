@@ -260,17 +260,6 @@ theorem formDiscr_C_mul (n : ℕ) (c : R) (G : R[X]) :
     map_pow]
   simp [ψ]
 
-/-- Reversing the coefficients of the universal polynomial is the reversal of the polynomial. -/
-private theorem map_rename_rev_freePoly (n : ℕ) :
-    (freePoly ℤ n).map (MvPolynomial.rename Fin.rev).toRingHom = (freePoly ℤ n).reverse := by
-  ext k : 2
-  rw [coeff_reverse, natDegree_freePoly, coeff_map]
-  rcases le_or_gt k n with hk | hk
-  · rw [revAt_le hk, coeff_freePoly_of_le hk, coeff_freePoly_of_le (Nat.sub_le n k)]
-    simp [Fin.ext_iff, Fin.val_rev]
-  · rw [coeff_freePoly_of_lt hk, revAt_eq_self_of_lt hk, coeff_freePoly_of_lt hk,
-      map_zero]
-
 /-- The universal discriminant is invariant under reversing the order of the coefficients. -/
 private theorem rename_rev_universalDiscr (n : ℕ) :
     MvPolynomial.rename Fin.rev (universalDiscr n) = universalDiscr n := by
