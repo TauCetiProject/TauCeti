@@ -101,7 +101,7 @@ section Countable
 
 variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- A norm-separable set of continuous linear maps admits a countable norming set in
 the domain unit ball. The same set recovers the norm of every map in the

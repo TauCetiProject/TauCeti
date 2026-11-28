@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Uniform
 public import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
@@ -22,12 +23,13 @@ injectivity of the reversed integral pairing.
 
 This representation passes distributional test-function bounds to actual `Lᵖ` weak derivatives.
 
-The same holds for functions with values in a Hilbert space `H`, on an arbitrary measure space,
-where `Lᵖ(μ; H⋆)` represents the continuous dual of `Lᵠ(μ; H)` by `g ↦ (f ↦ ∫ g x (f x) dμ)`,
-with `H⋆ = StrongDual 𝕜 H` (`MeasureTheory.Lp.strongDualEquiv`). The pairing is bilinear, with no
-complex conjugation. It is the Bochner integral pairing `TauCeti.bochnerDualMap`, an isometry for
-finite exponents whose range norms `Lᵠ(μ; H)`, and surjectivity again follows from reflexivity of
-`Lᵠ(μ; H)`, which is uniformly convex.
+The same holds, on an arbitrary measure space, for functions with values in a uniformly convex
+Banach space `H`, such as a Hilbert space: `Lᵖ(μ; H⋆)` represents the continuous dual of
+`Lᵠ(μ; H)` by `g ↦ (f ↦ ∫ g x (f x) dμ)`, with `H⋆ = StrongDual 𝕜 H`
+(`MeasureTheory.Lp.strongDualEquiv`). The pairing is bilinear, with no complex conjugation. It is
+the Bochner integral pairing `TauCeti.bochnerDualMap`, an isometry for finite exponents whose
+range norms `Lᵠ(μ; H)`, and surjectivity again follows from reflexivity of `Lᵠ(μ; H)`, which is
+uniformly convex.
 
 For a real inner product space `E` with a finite orthonormal basis `b`, the dual of the product
 `(Lᵠ)ᶥ` is represented by `Lᵖ(α; E)`: a functional `Λ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a field
@@ -37,7 +39,7 @@ For a real inner product space `E` with a finite orthonormal basis `b`, the dual
 
 * `MeasureTheory.Lp.dualEquiv`: the isometric isomorphism `Lᵖ(μ) ≃ (Lᵠ(μ))⋆`.
 * `MeasureTheory.Lp.strongDualEquiv`: the isometric isomorphism `Lᵖ(μ; H⋆) ≃ (Lᵠ(μ; H))⋆` for a
-  Hilbert space `H`.
+  uniformly convex Banach space `H`.
 * `MeasureTheory.Lp.exists_memLp_forall_dual_pi_apply_eq`: the representation of functionals on
   `(Lᵠ)ᶥ` by `Lᵖ(α; E)`.
 
@@ -142,11 +144,12 @@ theorem exists_memLp_forall_dual_pi_apply_eq {ι E : Type*} [Fintype ι] [Normed
 
 end Scalar
 
-/-! ### Functionals on `Lᵠ` with values in a Hilbert space -/
+/-! ### Functionals on `Lᵠ` with values in a uniformly convex space -/
 
 section StrongDual
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H] [CompleteSpace H]
+  [UniformConvexSpace H]
 
 variable (𝕜 μ p q) in
 /-- The integral pairing `g ↦ (f ↦ ∫ g x (f x) dμ)` as a linear isometry from `Lᵖ(μ; H⋆)` to the
@@ -156,7 +159,7 @@ private noncomputable def toStrongDual (hp : p ≠ ∞) :
   toLinearMap := TauCeti.bochnerDualMap 𝕜 H μ q p
   norm_map' := TauCeti.norm_bochnerDualMap_of_ne_top hp
 
-omit [CompleteSpace H] in
+omit [CompleteSpace H] [UniformConvexSpace H] in
 private theorem toStrongDual_apply (hp : p ≠ ∞) (g : Lp (StrongDual 𝕜 H) p μ) (f : Lp H q μ) :
     toStrongDual 𝕜 μ p q hp g f = TauCeti.bochnerDualMap 𝕜 H μ q p g f :=
   rfl
@@ -164,9 +167,6 @@ private theorem toStrongDual_apply (hp : p ≠ ∞) (g : Lp (StrongDual 𝕜 H) 
 private theorem toStrongDual_surjective (hp : p ≠ ∞) (hq : 1 < q) (hq_top : q ≠ ∞) :
     Function.Surjective (toStrongDual 𝕜 μ p q hp (H := H)) := by
   -- `Lᵠ(μ; H)` is reflexive, since `H` is uniformly convex.
-  have : UniformConvexSpace H := by
-    let := InnerProductSpace.rclikeToReal 𝕜 H
-    infer_instance
   refine LinearIsometry.surjective_of_surjective_inclusionInDoubleDual _
     (surjective_inclusionInDoubleDual (𝕜 := 𝕜) (μ := μ) hq hq_top)
     fun f hf ↦ norm_le_zero_iff.1 <|
@@ -176,10 +176,10 @@ private theorem toStrongDual_surjective (hp : p ≠ ∞) (hq : 1 < q) (hq_top : 
   simp
 
 variable (𝕜 μ p q) in
-/-- **Duality of Lebesgue–Bochner spaces with values in a Hilbert space.** On an arbitrary measure
-space, for Hölder conjugate exponents `1 < p, q < ∞` and a Hilbert space `H`, the integral pairing
-`g ↦ (f ↦ ∫ g x (f x) dμ)` identifies `Lᵖ(μ; H⋆)`, `H⋆ = StrongDual 𝕜 H`, linearly and
-isometrically with the continuous dual of `Lᵠ(μ; H)`. -/
+/-- **Duality of Lebesgue–Bochner spaces with uniformly convex values.** On an arbitrary measure
+space, for Hölder conjugate exponents `1 < p, q < ∞` and a uniformly convex Banach space `H`, such
+as a Hilbert space, the integral pairing `g ↦ (f ↦ ∫ g x (f x) dμ)` identifies `Lᵖ(μ; H⋆)`,
+`H⋆ = StrongDual 𝕜 H`, linearly and isometrically with the continuous dual of `Lᵠ(μ; H)`. -/
 noncomputable def strongDualEquiv (hq : 1 < q) (hq_top : q ≠ ∞) :
     Lp (StrongDual 𝕜 H) p μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp H q μ) :=
   LinearIsometryEquiv.ofSurjective _

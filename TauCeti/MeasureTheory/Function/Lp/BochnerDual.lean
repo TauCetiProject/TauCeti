@@ -5,59 +5,57 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import TauCeti.MeasureTheory.Function.Holder
+public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # The integral pairing between Bochner spaces
 
-For Hölder conjugate exponents `1 ≤ p, q ≤ ∞` and a normed space `X` over a complete nontrivially
-normed field `𝕜` with a compatible real structure, the integral pairing `⟨f, g⟩ = ∫ g s (f s) dμ`
-of `f ∈ Lᵖ(μ; X)` with `g ∈ L^q(μ; X⋆)` gives the canonical contraction
+For Hölder conjugate exponents `1 ≤ p, q ≤ ∞` and a normed space `X`, the integral pairing
+`⟨f, g⟩ = ∫ g s (f s) dμ` of `f ∈ Lᵖ(μ; X)` with `g ∈ L^q(μ; X⋆)` gives the canonical contraction
 
-`TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X⋆) →L[𝕜] (Lᵖ(μ; X))⋆`.
+`TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X⋆) →L[𝕜] (Lᵖ(μ; X))⋆`,
 
-It is Mathlib's bilinear `Lp` pairing `ContinuousLinearMap.lpPairing` of the evaluation map
-`X⋆ × X → 𝕜`, with the arguments ordered so that `L^q(μ; X⋆)` acts on `Lᵖ(μ; X)`. The pairing is
-bilinear, also over `ℂ`.
-
-The main results compute norms through this pairing, for `𝕜 = ℝ` or `ℂ`.
+defined with its evaluation and naturality lemmas in `TauCeti.MeasureTheory.Function.Holder`.
+This file computes norms through this pairing, for `𝕜 = ℝ` or `ℂ`.
 
 * `TauCeti.norm_bochnerDualMap_of_ne_top` and `TauCeti.norm_bochnerDualMap`: the map is an
   isometry when `q < ∞`, on an arbitrary measure space, and for all conjugate exponents on a
   σ-finite measure space. In particular its range is closed.
-* `TauCeti.norm_bochnerDualMap_linftySigma` and
-  `TauCeti.isometry_bochnerDualMap_comp_subtypeL_linftySigma`: at `p = 1`, `q = ∞`, the map is
-  isometric on an arbitrary measure space when restricted to the support-restricted space
-  `TauCeti.linftySigma`.
+* `TauCeti.norm_bochnerDualMap_linftySigma`,
+  `TauCeti.isometry_bochnerDualMap_comp_subtypeL_linftySigma` and
+  `TauCeti.isClosed_range_bochnerDualMap_comp_subtypeL_linftySigma`: at `p = 1`, `q = ∞`, the map
+  is isometric, with closed range, on an arbitrary measure space when restricted to the
+  support-restricted space `TauCeti.linftySigma`.
 * `TauCeti.norm_le_of_dual_pairing_bound_of_ne_top` and `TauCeti.norm_le_of_dual_pairing_bound`:
   conversely, the functions in `L^q(μ; X⋆)` norm `Lᵖ(μ; X)`, when `p < ∞` on an arbitrary measure
   space and for all conjugate exponents on a σ-finite measure space.
 * `TauCeti.norm_le_of_dual_pairing_bound_linftySigma` and
   `TauCeti.norm_le_of_linftySigma_pairing_bound`: on an arbitrary measure space, `L¹(μ; X⋆)`
   norms `TauCeti.linftySigma 𝕜 X μ`, and `TauCeti.linftySigma 𝕜 X⋆ μ` norms `L¹(μ; X)`.
-* `ContinuousLinearMap.bochnerDualMap_apply_compLp`: naturality of the pairing for bounded linear
-  maps of the target and their adjoints `ContinuousLinearMap.precomp`.
+* `TauCeti.bochnerDualMap_inclusionInDoubleDual_compLp_apply`: pairing `g` with `f` is pairing
+  the bidual image of `f` with `g`.
 
 ## Implementation notes
 
 The isometry theorems reduce to the scalar norming theorems for `Lᵖ(μ)` against simple test
 functions, such as `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_mul_le`. The strongly
 measurable almost norming vectors of
-`MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_norming` turn `g` into the scalar
-function `s ↦ g s (x s)`, whose `L^q` norm is almost that of `g` and is normed by the scalar
+`MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_almost_norming` turn `g` into the
+scalar function `s ↦ g s (x s)`, whose `L^q` norm is almost that of `g` and is normed by the scalar
 test functions `φ` through the vector test functions `φ • x`. The norming statements are the
 isometry theorems for `X⋆` with the exponents exchanged, applied to the image of `f` in
 `Lᵖ(μ; X⋆⋆)` under the isometric embedding into the bidual
 (`TauCeti.bochnerDualMap_inclusionInDoubleDual_compLp_apply`). To test `f ∈ L¹(μ; X)` against
-`TauCeti.linftySigma`, a test function in `L∞(μ; X⋆)` is cut down to a measurable set on which `μ`
-is σ-finite and off which `f` vanishes.
+`TauCeti.linftySigma`, a test function in `L∞(μ; X⋆)` is cut down, by
+`MeasureTheory.Lp.indicatorMultiplication`, to a measurable set on which `μ` is σ-finite and off
+which `f` vanishes.
 
 ## References
 
@@ -74,30 +72,10 @@ namespace TauCeti
 
 section Pairing
 
-variable {𝕜 S X : Type*} [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
-  [CompleteSpace 𝕜] [MeasurableSpace S] {μ : Measure S}
+variable {𝕜 S X : Type*} [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
+  [SMulCommClass ℝ 𝕜 𝕜] [CompleteSpace 𝕜] [MeasurableSpace S] {μ : Measure S}
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   [q.HolderConjugate p]
-
-variable (𝕜 X μ p q) in
-/-- The integral pairing `g ↦ (f ↦ ∫ g s (f s) dμ)` from `L^q(μ; X⋆)` to the continuous dual of
-`Lᵖ(μ; X)`, for Hölder conjugate exponents `p` and `q`. This abbreviation of Mathlib's bilinear
-pairing `ContinuousLinearMap.lpPairing` of the evaluation map only fixes the order of the
-arguments. -/
-noncomputable abbrev bochnerDualMap : Lp (StrongDual 𝕜 X) q μ →L[𝕜] StrongDual 𝕜 (Lp X p μ) :=
-  (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).lpPairing μ q p
-
-/-- The integral formula for the pairing of `g ∈ L^q(μ; X⋆)` with `f ∈ Lᵖ(μ; X)`. -/
-@[simp]
-theorem bochnerDualMap_apply (g : Lp (StrongDual 𝕜 X) q μ) (f : Lp X p μ) :
-    bochnerDualMap 𝕜 X μ p q g f = ∫ s, g s (f s) ∂μ := by
-  simp [ContinuousLinearMap.lpPairing_eq_integral]
-
-/-- The integral pairing is a contraction: Hölder's inequality. -/
-theorem norm_bochnerDualMap_apply_le (g : Lp (StrongDual 𝕜 X) q μ) :
-    ‖bochnerDualMap 𝕜 X μ p q g‖ ≤ ‖g‖ :=
-  ((bochnerDualMap 𝕜 X μ p q).le_opNorm g).trans <| mul_le_of_le_one_left (norm_nonneg g) <|
-    (ContinuousLinearMap.norm_lpPairing_le _).trans ContinuousLinearMap.norm_id_le
 
 /-- Pairing `g ∈ L^q(μ; X⋆)` with `f ∈ Lᵖ(μ; X)` is pairing the image of `f` in `Lᵖ(μ; X⋆⋆)`
 under the embedding into the bidual with `g`. (The named arguments of `compLp` only help the
@@ -114,33 +92,6 @@ theorem bochnerDualMap_inclusionInDoubleDual_compLp_apply (f : Lp X p μ)
   rw [hs, NormedSpace.dual_def]
 
 end Pairing
-
-end TauCeti
-
-namespace ContinuousLinearMap
-
-open TauCeti
-
-variable {𝕜 S X Y : Type*} [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
-  [CompleteSpace 𝕜] [MeasurableSpace S] {μ : Measure S}
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
-
-/-- **Naturality of the integral pairing.** For a bounded linear map `T : X →L[𝕜] Y`, pairing
-`g ∈ L^q(μ; Y⋆)` with `T ∘ f` is pairing the pullback `s ↦ g s ∘L T` by the adjoint
-`T.precomp 𝕜` with `f ∈ Lᵖ(μ; X)`. -/
-theorem bochnerDualMap_apply_compLp (T : X →L[𝕜] Y) (g : Lp (StrongDual 𝕜 Y) q μ)
-    (f : Lp X p μ) :
-    bochnerDualMap 𝕜 Y μ p q g (T.compLp f) =
-      bochnerDualMap 𝕜 X μ p q ((T.precomp 𝕜).compLp g) f := by
-  simp only [bochnerDualMap_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [T.coeFn_compLp f, (T.precomp 𝕜).coeFn_compLp g] with s hf hg
-  simp [hf, hg]
-
-end ContinuousLinearMap
-
-namespace TauCeti
 
 section Norm
 
@@ -208,8 +159,10 @@ theorem norm_bochnerDualMap [SigmaFinite μ] (g : Lp (StrongDual 𝕜 X) q μ) :
 /-- **The integral pairing on the support-restricted infinity space.** On an arbitrary measure
 space, the functional `f ↦ ∫ g s (f s) dμ` on `L¹(μ; X)` has norm `‖g‖_∞` for every `g` in the
 support-restricted space `L∞_σ(μ; X⋆) = TauCeti.linftySigma 𝕜 X⋆ μ`. For the whole native space
-`L∞(μ; X⋆)` this fails when `μ` has a measurable set of infinite measure with no measurable subset
-of finite positive measure: every integrable function vanishes almost everywhere on it. -/
+`L∞(μ; X⋆)` this fails when `X⋆` is nontrivial and `μ` has a measurable set `t` of infinite
+measure with no measurable subset of finite positive measure: every integrable function vanishes
+almost everywhere on `t`, so the class of `1_t x'` for a nonzero constant `x' ∈ X⋆` is a nonzero
+element of the kernel. -/
 @[simp]
 theorem norm_bochnerDualMap_linftySigma (g : linftySigma 𝕜 (StrongDual 𝕜 X) μ) :
     ‖bochnerDualMap 𝕜 X μ 1 ∞ (g : Lp (StrongDual 𝕜 X) ∞ μ)‖ = ‖g‖ := by
@@ -235,7 +188,9 @@ theorem isometry_bochnerDualMap [SigmaFinite μ] : Isometry (bochnerDualMap 𝕜
 the support-restricted space `TauCeti.linftySigma 𝕜 X⋆ μ` is an isometry. -/
 theorem isometry_bochnerDualMap_comp_subtypeL_linftySigma :
     Isometry ((bochnerDualMap 𝕜 X μ 1 ∞).comp (linftySigma 𝕜 (StrongDual 𝕜 X) μ).subtypeL) :=
-  AddMonoidHomClass.isometry_of_norm _ norm_bochnerDualMap_linftySigma
+  AddMonoidHomClass.isometry_of_norm _ fun g ↦ by
+    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+    exact norm_bochnerDualMap_linftySigma g
 
 /-- On an arbitrary measure space, the integral pairing has closed range for `q < ∞`. -/
 theorem isClosed_range_bochnerDualMap_of_ne_top (hq : q ≠ ∞) :
@@ -247,6 +202,13 @@ theorem isClosed_range_bochnerDualMap [SigmaFinite μ] :
     IsClosed (Set.range (bochnerDualMap 𝕜 X μ p q)) :=
   isometry_bochnerDualMap.isClosedEmbedding.isClosed_range
 
+/-- On an arbitrary measure space, the integral pairing `L∞(μ; X⋆) → (L¹(μ; X))⋆` restricted to
+the support-restricted space `TauCeti.linftySigma 𝕜 X⋆ μ` has closed range. -/
+theorem isClosed_range_bochnerDualMap_comp_subtypeL_linftySigma :
+    IsClosed (Set.range
+      ((bochnerDualMap 𝕜 X μ 1 ∞).comp (linftySigma 𝕜 (StrongDual 𝕜 X) μ).subtypeL)) :=
+  isometry_bochnerDualMap_comp_subtypeL_linftySigma.isClosedEmbedding.isClosed_range
+
 /-- The core of the norming theorems: if the integral pairing for `X⋆` with the exponents
 exchanged is isometric at the image of `f ∈ Lᵖ(μ; X)` in `Lᵖ(μ; X⋆⋆)`, then a bound on the
 pairings of `f` with the `g ∈ L^q(μ; X⋆)` bounds `‖f‖_p`. -/
@@ -257,11 +219,11 @@ private theorem norm_le_of_dual_pairing_bound_of_norm_eq (f : Lp X p μ) {C : �
         (NormedSpace.inclusionInDoubleDual 𝕜 X) f‖)
     (hbound : ∀ g : Lp (StrongDual 𝕜 X) q μ, ‖bochnerDualMap 𝕜 X μ p q g f‖ ≤ C * ‖g‖) :
     ‖f‖ ≤ C := by
+  -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry.
+  have hLi : ⇑(NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)) =
+      NormedSpace.inclusionInDoubleDual 𝕜 X := rfl
   have hJ : Isometry (NormedSpace.inclusionInDoubleDual 𝕜 X) :=
-    AddMonoidHomClass.isometry_of_norm (NormedSpace.inclusionInDoubleDual 𝕜 X) fun x ↦ by
-      -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry.
-      change ‖NormedSpace.inclusionInDoubleDualLi 𝕜 x‖ = ‖x‖
-      exact LinearIsometry.norm_map _ x
+    hLi ▸ (NormedSpace.inclusionInDoubleDualLi 𝕜).isometry
   rw [← ContinuousLinearMap.norm_compLp_of_isometry (𝕜' := 𝕜) (F := StrongDual 𝕜 (StrongDual 𝕜 X))
     (L := NormedSpace.inclusionInDoubleDual 𝕜 X) hJ, ← hnorm]
   exact ContinuousLinearMap.opNorm_le_bound _ hC fun g ↦ by
@@ -293,8 +255,9 @@ theorem norm_le_of_dual_pairing_bound_linftySigma (f : linftySigma 𝕜 X μ) {C
     ‖f‖ ≤ C := by
   rw [← Submodule.norm_coe]
   exact norm_le_of_dual_pairing_bound_of_norm_eq _ hC
-    (norm_bochnerDualMap_linftySigma ⟨_, ContinuousLinearMap.compLp_mem_linftySigma _ f.property⟩)
-    hbound
+    ((norm_bochnerDualMap_linftySigma
+      ⟨_, ContinuousLinearMap.compLp_mem_linftySigma _ f.property⟩).trans
+        (Submodule.norm_coe _).symm) hbound
 
 /-- **The support-restricted infinity space norms `L¹(μ; X)`.** On an arbitrary measure space,
 for `f ∈ L¹(μ; X)` and a constant `C ≥ 0`, if `‖∫ g s (f s) dμ‖ ≤ C ‖g‖_∞` for every `g` in
@@ -309,28 +272,28 @@ theorem norm_le_of_linftySigma_pairing_bound (f : Lp X 1 μ) {C : ℝ} (hC : 0 �
     ((Lp.memLp f).aefinStronglyMeasurable one_ne_zero ENNReal.one_ne_top).exists_set_sigmaFinite
   refine norm_le_of_dual_pairing_bound_of_ne_top (𝕜 := 𝕜) (q := ∞) ENNReal.one_ne_top f hC
     fun g ↦ ?_
-  have hgt : MemLp (t.indicator g) ∞ μ := (Lp.memLp g).indicator ht.nullMeasurableSet
-  have hmem : hgt.toLp _ ∈ linftySigma 𝕜 (StrongDual 𝕜 X) μ := by
-    rw [mem_linftySigma_iff_of_ae_eq hgt.coeFn_toLp,
+  -- The cut-down `1_t g` lies in `L∞_σ(μ; X⋆)` and pairs with `f` as `g` does.
+  have hmem : Lp.indicatorMultiplication 𝕜 ∞ ht g ∈ linftySigma 𝕜 (StrongDual 𝕜 X) μ := by
+    rw [mem_linftySigma_iff_of_ae_eq (Lp.indicatorMultiplication_ae ht g),
       aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFinite]
-    exact ⟨hgt.aestronglyMeasurable, t, ht,
+    exact ⟨(Lp.aestronglyMeasurable g).indicator ht, t, ht,
       ae_restrict_of_forall_mem ht.compl fun s hs ↦ Set.indicator_of_notMem hs _, hσ⟩
-  calc ‖bochnerDualMap 𝕜 X μ 1 ∞ g f‖
-      = ‖bochnerDualMap 𝕜 X μ 1 ∞ ((⟨_, hmem⟩ : linftySigma 𝕜 (StrongDual 𝕜 X) μ) :
-          Lp (StrongDual 𝕜 X) ∞ μ) f‖ := by
-        simp only [bochnerDualMap_apply]
-        congr 1
-        refine integral_congr_ae ?_
-        filter_upwards [hgt.coeFn_toLp, ae_restrict_iff' ht.compl |>.1 hvan] with s hs hfs
-        by_cases hst : s ∈ t
-        · simp [hs, hst]
-        · simp [hs, hst, hfs hst]
-    _ ≤ C * ‖hgt.toLp _‖ := hbound _
+  set gₜ : linftySigma 𝕜 (StrongDual 𝕜 X) μ := ⟨_, hmem⟩
+  have hpair : bochnerDualMap 𝕜 X μ 1 ∞ g f =
+      bochnerDualMap 𝕜 X μ 1 ∞ (gₜ : Lp (StrongDual 𝕜 X) ∞ μ) f := by
+    rw [Submodule.coe_mk, bochnerDualMap_apply,
+      bochnerDualMap_apply_of_ae_eq (Lp.indicatorMultiplication_ae ht g) .rfl]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_iff' ht.compl |>.1 hvan] with s hfs
+    by_cases hst : s ∈ t
+    · simp [hst]
+    · simp [hst, hfs hst]
+  calc ‖bochnerDualMap 𝕜 X μ 1 ∞ g f‖ = ‖bochnerDualMap 𝕜 X μ 1 ∞ (gₜ : Lp _ ∞ μ) f‖ := by
+        rw [hpair]
+    _ ≤ C * ‖gₜ‖ := hbound gₜ
     _ ≤ C * ‖g‖ := by
-        gcongr
-        rw [Lp.norm_toLp, Lp.norm_def]
-        exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top g)
-          (eLpNorm_indicator_le _ ht.nullMeasurableSet)
+        rw [← Submodule.norm_coe, Submodule.coe_mk]
+        exact mul_le_mul_of_nonneg_left (Lp.norm_indicatorMultiplication_apply_le ht g) hC
 
 end Norm
 

@@ -52,7 +52,7 @@ theorem AEStronglyMeasurable.eLpNorm_le_of_forall_eLpNorm_apply_le {G : S → E 
       eLpNorm (fun s ↦ G s (x s)) r μ ≤ C) :
     eLpNorm G r μ ≤ C := by
   refine ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ?_
-  obtain ⟨x, hx, hxc, hx1, hGx⟩ := hG.exists_stronglyMeasurable_norming
+  obtain ⟨x, hx, hxc, hx1, hGx⟩ := hG.exists_stronglyMeasurable_almost_norming
     (ENNReal.toReal_lt_of_lt_ofReal (by simpa using ha))
   calc a * eLpNorm G r μ = eLpNorm (fun s ↦ a * ‖G s‖ₑ) r μ := by
         rw [eLpNorm_const_mul_ennreal hG.eNorm.aestronglyMeasurable, eLpNorm_eNorm G hG]
