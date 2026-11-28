@@ -87,15 +87,16 @@ private def scaledUnit (g : oddSphereFunctions F E) : C(sphereBundle F E, TotalS
     (continuous_smul ℝ F E).comp (g.val.continuous.prodMk continuous_subtypeVal)⟩
 
 omit [ContinuousFiberNorm F E] in
+private theorem scaledUnit_apply (g : oddSphereFunctions F E) (v : sphereBundle F E) :
+    scaledUnit F E g v = TotalSpace.mk' F v.val.proj (g.val v • v.val.snd) := rfl
+
+omit [ContinuousFiberNorm F E] in
 private theorem scaledUnit_factorsThrough (hF : finrank ℝ F = 1) (g : oddSphereFunctions F E) :
     Function.FactorsThrough (scaledUnit F E g) (sphereBundleProj F E) := by
   intro v w h
   rcases eq_or_eq_sphereBundleNeg_of_sphereBundleProj_eq hF h.symm with rfl | rfl
   · rfl
-  · change TotalSpace.mk' F v.val.proj (g.val v • v.val.snd) =
-      TotalSpace.mk' F (sphereBundleNeg F E v).val.proj
-        (g.val (sphereBundleNeg F E v) • (sphereBundleNeg F E v).val.snd)
-    rw [g.property v]
+  · rw [scaledUnit_apply, scaledUnit_apply, g.property v]
     have h := congrArg (fun p : TotalSpace F E ↦ TotalSpace.mk' F p.proj (-g.val v • p.snd))
       (coe_sphereBundleNeg_apply F E v)
     refine (Eq.trans h ?_).symm
@@ -153,9 +154,9 @@ def continuousSectionsOddSphereFunctionsLinearEquiv (hF : finrank ℝ F = 1) :
   right_inv g := by
     apply Subtype.ext
     ext v
-    change inner ℝ ((oddSphereFunctionToSection F E hF g).val v.val.proj) v.val.snd = g.val v
-    rw [oddSphereFunctionToSection_apply_proj, real_inner_smul_left, real_inner_self_eq_norm_sq,
-      mem_sphereBundle.1 v.property, one_pow, mul_one]
+    rw [sectionToOddSphereFunction_apply, oddSphereFunctionToSection_apply_proj,
+      real_inner_smul_left,
+      real_inner_self_eq_norm_sq, mem_sphereBundle.1 v.property, one_pow, mul_one]
   map_add' s t := by
     apply Subtype.ext
     ext v
