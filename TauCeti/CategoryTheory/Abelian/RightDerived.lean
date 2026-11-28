@@ -96,6 +96,31 @@ instance linear_injectiveResolutions (R : Type*) [Semiring R] [Linear R C] :
 
 variable {C} {D : Type*} [Category* D] [Abelian D]
 
+/-- Homology of the chosen resolutions computes the classical right derived functor.
+This comparison isolates the association and chosen-resolution presentation of `rightDerived`. -/
+noncomputable def Functor.rightDerivedHomologyIso (F : C ⥤ D) [F.Additive] (n : ℕ) :
+    injectiveResolutions C ⋙ F.mapHomotopyCategory (ComplexShape.up ℕ) ⋙
+      HomotopyCategory.homologyFunctor D (ComplexShape.up ℕ) n ≅ F.rightDerived n :=
+  (Functor.associator _ _ _).symm
+
+@[simp]
+lemma Functor.rightDerivedHomologyIso_hom_app (F : C ⥤ D) [F.Additive] (n : ℕ) (X : C) :
+    (F.rightDerivedHomologyIso n).hom.app X = 𝟙 _ :=
+  (rfl)
+
+/-- The chosen-resolution homology comparison commutes with transformations of functors. -/
+@[reassoc]
+lemma Functor.rightDerivedHomologyIso_hom_app_naturality (F : C ⥤ D) {G : C ⥤ D}
+    [F.Additive] [G.Additive] (τ : F ⟶ G) (n : ℕ) (X : C) :
+    (HomotopyCategory.homologyFunctor D (ComplexShape.up ℕ) n).map
+        ((τ.mapHomotopyCategory (ComplexShape.up ℕ)).app ((injectiveResolutions C).obj X)) ≫
+      (G.rightDerivedHomologyIso n).hom.app X =
+    (F.rightDerivedHomologyIso n).hom.app X ≫ (τ.rightDerived n).app X := by
+  -- Mathlib defines the classical transformation by whiskering its chosen-resolution map
+  -- with homology; the associator comparison has identity components.
+  simp only [rightDerivedHomologyIso_hom_app]
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
 /-- Right derived functors of an additive functor are additive. -/
 instance Functor.additive_rightDerived (F : C ⥤ D) [F.Additive] (q : ℕ) :
     (F.rightDerived q).Additive :=
@@ -464,6 +489,23 @@ noncomputable def rightDerivedPostcompIso (n : ℕ) :
   rightDerivedCompIso F G (𝟭 C) (F ⋙ G) (Functor.leftUnitor _).symm n ≪≫
     Functor.leftUnitor _
 
+omit [HasInjectiveResolutions C] [G.PreservesHomology] in
+/-- Left-unit coherence for the complex comparison underlying exact postcomposition. -/
+private lemma comparisonComplexIso_leftUnitor (K : CochainComplex C ℕ) :
+    (comparisonComplexIso F G (𝟭 C) (F ⋙ G) (Functor.leftUnitor (F ⋙ G)).symm K).hom =
+      ((F ⋙ G).mapHomologicalComplex (ComplexShape.up ℕ)).map
+        ((Functor.mapHomologicalComplexIdIso C (ComplexShape.up ℕ)).app K).inv := by
+  ext k
+  simp only [comparisonComplexIso, Functor.comp_obj, Functor.mapHomologicalComplex_obj_X,
+    Functor.id_obj, Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Iso.app_inv,
+    HomologicalComplex.comp_f,
+    Functor.mapHomologicalComplexCompIso_hom_app_f, Functor.leftUnitor_inv_app,
+    Functor.mapHomologicalComplexCompIso_inv_app_f, Iso.refl_inv, NatTrans.id_app,
+    Category.comp_id, Functor.mapHomologicalComplex_map_f]
+  exact ((F ⋙ G).map_id _).symm.trans
+    (congrArg (F ⋙ G).map
+      (Functor.mapHomologicalComplexIdIso_inv_app_f C (ComplexShape.up ℕ) K k).symm)
+
 /-- On an injective resolution the postcomposition comparison is the inverse of the
 comparison expressing preservation of homology. -/
 @[reassoc]
@@ -480,18 +522,6 @@ lemma rightDerivedPostcompIso_hom_app_injectiveResolution {X : C}
   let e : J.cocomplex ≅ I.cocomplex :=
     (Functor.mapHomologicalComplexIdIso C c).app I.cocomplex
   let H := HomologicalComplex.homologyFunctor D' c n
-  have hcomp :
-      ((Functor.mapHomologicalComplexCompIso (Functor.leftUnitor E).symm c).app I.cocomplex ≪≫
-        ((Functor.mapHomologicalComplexCompIso (Iso.refl (𝟭 C ⋙ E)) c).app I.cocomplex).symm).hom =
-        (E.mapHomologicalComplex c).map e.inv := by
-    ext k
-    simp only [Functor.comp_obj, Functor.mapHomologicalComplex_obj_X, Functor.id_obj,
-      Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Iso.app_inv, HomologicalComplex.comp_f,
-      Functor.mapHomologicalComplexCompIso_hom_app_f, Functor.leftUnitor_inv_app,
-      Functor.mapHomologicalComplexCompIso_inv_app_f, Iso.refl_inv, NatTrans.id_app,
-      Category.comp_id, Functor.mapHomologicalComplex_map_f]
-    exact (E.map_id _).symm.trans
-      (congrArg E.map (Functor.mapHomologicalComplexIdIso_inv_app_f C c I.cocomplex k).symm)
   have haug : J.ι.f 0 ≫ e.hom.f 0 = 𝟙 X ≫ I.ι.f 0 := by
     calc
       _ = (𝟭 C).map (I.ι.f 0) ≫ 𝟙 (I.cocomplex.X 0) :=
@@ -508,7 +538,8 @@ lemma rightDerivedPostcompIso_hom_app_injectiveResolution {X : C}
   refine (Category.comp_id _).trans (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) ?_))
   calc
     _ = H.map ((E.mapHomologicalComplex c).map e.inv) ≫ (J.isoRightDerivedObj E n).inv :=
-      congrArg (fun f ↦ H.map f ≫ (J.isoRightDerivedObj E n).inv) hcomp
+      congrArg (fun f ↦ H.map f ≫ (J.isoRightDerivedObj E n).inv)
+        (comparisonComplexIso_leftUnitor F G I.cocomplex)
     _ = _ := by
       rw [hres, ← Functor.comp_map, ← Functor.map_comp_assoc, Iso.inv_hom_id,
         Functor.map_id, Category.id_comp]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
-public import Mathlib.CategoryTheory.Abelian.RightDerived
+public import TauCeti.CategoryTheory.Abelian.RightDerived
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Homology
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 public import TauCeti.Algebra.Homology.Functor.Extend
@@ -116,10 +116,12 @@ def Functor.rightDerivedFunctorPlusHomologyIso (n : ℕ) :
         isoWhiskerRight F.mapHomotopyCategoryPlusCompι _ ≪≫ Functor.associator _ _ _) ≪≫
       (Functor.associator _ _ _).symm ≪≫
       isoWhiskerRight (injectiveResolutionsPlusCompιIso C) _ ≪≫ Functor.associator _ _ _
-    _ ≅ _ := isoWhiskerLeft (injectiveResolutions C)
-      (isoWhiskerRight (F.mapHomotopyCategoryExtendIso upNat) _ ≪≫ Functor.associator _ _ _ ≪≫
-        isoWhiskerLeft _ ((upNat).extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl)) ≪≫
-      (Functor.associator _ _ _).symm
+    _ ≅ injectiveResolutions C ⋙ F.mapHomotopyCategory (.up ℕ) ⋙
+        HomotopyCategory.homologyFunctor D (.up ℕ) n :=
+      isoWhiskerLeft (injectiveResolutions C)
+        (isoWhiskerRight (F.mapHomotopyCategoryExtendIso upNat) _ ≪≫ Functor.associator _ _ _ ≪≫
+          isoWhiskerLeft _ ((upNat).extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl))
+    _ ≅ F.rightDerived n := F.rightDerivedHomologyIso n
 
 /-- The comparison is induced by the augmentation into the chosen injective resolution,
 the inverse of the derived unit, and the homology comparison for extension by zero. -/
@@ -137,7 +139,8 @@ lemma Functor.rightDerivedFunctorPlusHomologyIso_hom_app (n : ℕ) (X : C) :
       H.map ((F.mapHomotopyCategory (.up ℤ)).map ((injectiveResolutionsPlusCompιIso C).hom.app X)) ≫
       H.map ((F.mapHomotopyCategoryExtendIso upNat).hom.app I) ≫
       ((upNat).extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl).hom.app
-        ((F.mapHomotopyCategory _).obj I) := by
+        ((F.mapHomotopyCategory _).obj I) ≫
+      (F.rightDerivedHomologyIso n).hom.app X := by
   dsimp only
   have hunit : (asIso (whiskerLeft (injectiveResolutionsPlus C)
       F.rightDerivedFunctorPlusUnith)).inv.app X =
@@ -151,7 +154,6 @@ lemma Functor.rightDerivedFunctorPlusHomologyIso_hom_app (n : ℕ) (X : C) :
     Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app,
     Functor.whiskerRight_app, Functor.comp_map, Functor.comp_obj, hunit, Category.id_comp,
     Category.comp_id, Category.assoc]
-  dsimp only [Functor.rightDerived, Functor.rightDerivedToHomotopyCategory, Functor.comp_obj]
 
 variable {F} {G : C ⥤ D} [G.Additive]
 
@@ -165,14 +167,6 @@ private lemma inv_unith_app_naturality (τ : F ⟶ G) (X : C) :
   apply (cancel_epi (F.rightDerivedFunctorPlusUnith.app ((injectiveResolutionsPlus C).obj X))).1
   simp only [NatTrans.rightDerivedFunctorPlus_fach_app_assoc, IsIso.hom_inv_id_assoc,
     IsIso.hom_inv_id, Category.comp_id]
-
-omit [HasDerivedCategory C] [HasDerivedCategory D] in
-/-- The classical derived transformation applies homology to its component on the chosen
-injective resolution. -/
-private lemma rightDerived_app_eq_homotopy (τ : F ⟶ G) (n : ℕ) (X : C) :
-    (τ.rightDerived n).app X = (HomotopyCategory.homologyFunctor D (.up ℕ) n).map
-      ((τ.mapHomotopyCategory (.up ℕ)).app ((injectiveResolutions C).obj X)) :=
-  (rfl)
 
 variable (F) in
 /-- The comparison with the classical right derived functors is natural in the additive functor. -/
@@ -204,11 +198,12 @@ lemma Functor.rightDerivedFunctorPlusHomologyIso_hom_naturality (τ : F ⟶ G) (
   have hHomology :
       Hℤ.map (((upNat).extendHomotopyFunctor D).map m) ≫
           e.hom.app ((G.mapHomotopyCategory (.up ℕ)).obj I) =
-        e.hom.app ((F.mapHomotopyCategory (.up ℕ)).obj I) ≫ (τ.rightDerived n).app X := by
-    rw [rightDerived_app_eq_homotopy]
+        e.hom.app ((F.mapHomotopyCategory (.up ℕ)).obj I) ≫
+          (HomotopyCategory.homologyFunctor D (.up ℕ) n).map m := by
     have h := e.hom.naturality m
     simp only [Functor.comp_map, ComplexShape.embeddingUpNat_f] at h
     exact h
+  have hClassical := F.rightDerivedHomologyIso_hom_app_naturality τ n X
   simp only [NatTrans.comp_app, whiskerLeft_app, whiskerRight_app]
   simp only [Functor.map_comp, Functor.comp_map, Functor.comp_obj]
     at hAugmentation hUnit hLocalization hInclusion hResolutionMap hExtension
@@ -219,7 +214,8 @@ lemma Functor.rightDerivedFunctorPlusHomologyIso_hom_naturality (τ : F ⟶ G) (
     (CommSq.mk hLocalization.symm).horiz_comp <|
     (CommSq.mk hInclusion.symm).horiz_comp <|
     (CommSq.mk hResolutionMap.symm).horiz_comp <|
-    (CommSq.mk hExtension.symm).horiz_comp (CommSq.mk hHomology.symm)
+    (CommSq.mk hExtension.symm).horiz_comp <|
+    (CommSq.mk hHomology.symm).horiz_comp (CommSq.mk hClassical.symm)
   calc
     _ = _ := congrArg (_ ≫ ·) (G.rightDerivedFunctorPlusHomologyIso_hom_app n X)
     _ = _ := hSquare.w.symm

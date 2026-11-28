@@ -119,6 +119,25 @@ lemma mapHomologicalComplexExtendIso_hom_app (K : HomologicalComplex C c) :
       (F.mapHomologicalComplexExtendObjIso e K).hom :=
   (rfl)
 
+variable {e} in
+/-- The chain-level comparison for extension by zero commutes with transformations of
+zero-preserving functors. -/
+@[reassoc]
+lemma mapHomologicalComplexExtendObjIso_hom_app_naturality {G : C ⥤ D}
+    [G.PreservesZeroMorphisms] (τ : F ⟶ G) (K : HomologicalComplex C c) :
+    (τ.mapHomologicalComplex c').app (K.extend e) ≫
+        (G.mapHomologicalComplexExtendObjIso e K).hom =
+      (F.mapHomologicalComplexExtendObjIso e K).hom ≫
+        HomologicalComplex.extendMap ((τ.mapHomologicalComplex c).app K) e := by
+  ext i'
+  by_cases hi : ∃ i, e.f i = i'
+  · obtain ⟨i, rfl⟩ := hi
+    simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
+      mapHomologicalComplexExtendObjIso_hom_f, mapHomologicalComplexExtendXIso_hom _ e rfl,
+      HomologicalComplex.extendMap_f _ e rfl]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc, ← τ.naturality_assoc]
+  · exact (F.map_isZero (K.isZero_extend_X e i' (by simpa using hi))).eq_of_src _ _
+
 end ZeroMorphisms
 
 variable [Preadditive C] [HasZeroObject C] [Preadditive D] [HasZeroObject D]
@@ -164,19 +183,6 @@ lemma mapHomotopyCategoryExtendIso_hom_app_naturality (F : C ⥤ D) {G : C ⥤ D
       (F.mapHomotopyCategoryExtendIso e).hom.app K ≫
         (e.extendHomotopyFunctor D).map ((τ.mapHomotopyCategory c).app K) := by
   obtain ⟨L, rfl⟩ := HomotopyCategory.quotient_obj_surjective K
-  have h :
-      (τ.mapHomologicalComplex c').app (L.extend e) ≫
-          (G.mapHomologicalComplexExtendObjIso e L).hom =
-        (F.mapHomologicalComplexExtendObjIso e L).hom ≫
-          HomologicalComplex.extendMap ((τ.mapHomologicalComplex c).app L) e := by
-    ext i'
-    by_cases hi : ∃ i, e.f i = i'
-    · obtain ⟨i, rfl⟩ := hi
-      simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
-        mapHomologicalComplexExtendObjIso_hom_f, mapHomologicalComplexExtendXIso_hom _ e rfl,
-        HomologicalComplex.extendMap_f _ e rfl]
-      simp only [Category.assoc, Iso.inv_hom_id_assoc, ← τ.naturality_assoc]
-    · exact (F.map_isZero (L.isZero_extend_X e i' (by simpa using hi))).eq_of_src _ _
   have hτ :
       (τ.mapHomotopyCategory c').app
           ((e.extendHomotopyFunctor C).obj ((HomotopyCategory.quotient C c).obj L)) =
@@ -186,6 +192,8 @@ lemma mapHomotopyCategoryExtendIso_hom_app_naturality (F : C ⥤ D) {G : C ⥤ D
     NatTrans.mapHomotopyCategory_app, HomotopyCategory.quotient_obj_as,
     e.extendHomotopyFunctor_map_quotient_map]
   let Q := HomotopyCategory.quotient D c'
-  exact (Q.map_comp _ _).symm.trans ((congrArg Q.map h).trans (Q.map_comp _ _))
+  exact (Q.map_comp _ _).symm.trans
+    ((congrArg Q.map (F.mapHomologicalComplexExtendObjIso_hom_app_naturality τ L)).trans
+      (Q.map_comp _ _))
 
 end CategoryTheory.Functor
