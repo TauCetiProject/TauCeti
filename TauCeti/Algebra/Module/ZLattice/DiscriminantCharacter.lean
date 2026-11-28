@@ -99,9 +99,9 @@ theorem discriminantPairingChar_mk_mk (hL : IsIntegral L) (x y : dual L) :
     ratModelDiscriminantGroupEquiv_mk, TauCeti.IntegralLattice.discriminantPairing_mk,
     TauCeti.expCircle_coe, ← ratModel_form_ratModelDualEquiv_cast hL x y, Complex.ofReal_ratCast]
 
-/-- For integral full lattices, the pairing phase on the discriminant group of an orthogonal
-sum is the product of the pairing phases of the two component classes. -/
-@[simp]
+/-- For integral full lattices, the pairing phase at `(γ, δ)` on the discriminant group of the
+orthogonal sum is the product of the phases at `(γ₁, δ₁)` and `(γ₂, δ₂)`, where the subscripts
+denote the projections under `discriminantGroupOrthSumEquiv`. -/
 theorem discriminantPairingChar_orthSum (h : IsIntegral (orthSum L M))
     (γ δ : DiscriminantGroup (orthSum L M)) :
     h.discriminantPairingChar γ δ =
@@ -184,7 +184,6 @@ theorem discriminantQuadraticChar_mk (hL : IsEven L) (x : dual L) :
 
 /-- For even full lattices, the quadratic phase on the discriminant group of an orthogonal sum
 is the product of the quadratic phases of the two component classes. -/
-@[simp]
 theorem discriminantQuadraticChar_orthSum (h : IsEven (orthSum L M))
     (γ : DiscriminantGroup (orthSum L M)) :
     h.discriminantQuadraticChar γ =
