@@ -125,10 +125,8 @@ private lemma surjective_specMap_tripleTrd {B : Type u} [CommRing B] (I : Ideal 
     apply le_antisymm _ bot_le
     rw [Ideal.mul_le]
     intro a ha b hb
-    rw [RingHom.mem_ker] at ha hb
-    -- The projection is the third coordinate of the enclosing product ring.
-    change a.val.2.2 = 0 at ha
-    change b.val.2.2 = 0 at hb
+    simp only [RingHom.mem_ker, p, CommRingCat.hom_ofHom, tripleTrd, RingHom.comp_apply,
+      Subring.subtype_apply, RingHom.coe_snd] at ha hb
     obtain ⟨h₁₁, h₂₂, -, -⟩ := triple_coordinate_products_eq_zero hI a b
     simp only [ha, hb, sub_zero] at h₁₁ h₂₂
     exact Ideal.mem_bot.mpr (Subtype.ext (Prod.ext h₁₁ (Prod.ext h₂₂ (mul_eq_zero_of_left ha _))))
@@ -395,10 +393,7 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
     rw [← MonObj.comp_one (quotientPointHom t I)]
     apply Over.OverMorphism.ext
     have he : Spec.map (CommRingCat.ofHom (c 1)) ≫ inc = (1 : Over.mk t ⟶ G.X).left := hc 1
-    -- Preserve the composite over the larger test ring to apply its coordinate formula.
-    change (quotientPointHom t I).left ≫ (j ≫ p).left =
-      (quotientPointHom t I).left ≫ (1 : Over.mk t ⟶ G.X).left
-    rw [hd, ← he]
+    simp only [Over.comp_left _ _ _ (quotientPointHom t I), hd, ← he]
     simp only [quotientPointHom, Over.homMk_left, ← Category.assoc, ← Spec.map_comp,
       ← CommRingCat.ofHom_comp, hmod]
   let y : reductionKernel G t I := ⟨j ≫ p, MonoidHom.mem_ker.mpr hred⟩
