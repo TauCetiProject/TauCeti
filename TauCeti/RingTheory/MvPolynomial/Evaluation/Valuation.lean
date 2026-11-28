@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import TauCeti.Algebra.MvPolynomial.Funext
+public import TauCeti.RingTheory.LocalRing.MvPolynomial
 
 /-!
 # Evaluating polynomial combinations over valuation rings
 
-If integral polynomials are linearly independent after reduction, a linear combination over the
-fraction field has an integral evaluation point where its value has the size of a largest scalar
-coefficient. The point can also be chosen where an auxiliary polynomial of nonzero reduction
-has unit value. This allows a determinant factor to be included without losing the bound.
+Over a valuation ring with infinite residue field, suppose a finite family of integral
+polynomials is linearly independent after reduction. A linear combination over the fraction
+field has an integral evaluation point where its value attains the maximum coefficient valuation.
+The point can also be chosen where an auxiliary polynomial of nonzero reduction has unit value.
+This allows a determinant factor to be included without losing the bound.
 
 The selection statement is motivated by `New.exists_norm_le_norm_sum_mul_eval` in
 `grh/src/New/Derivatives/Divisibility/Count.lean` of
@@ -26,21 +25,6 @@ The selection statement is motivated by `New.exists_norm_le_norm_sum_mul_eval` i
 public section
 
 open IsLocalRing
-
-namespace MvPolynomial
-
-/-- Over a local ring with infinite residue field, a multivariate polynomial takes a unit value
-if and only if its reduction is nonzero. -/
-theorem exists_isUnit_eval_iff {R σ : Type*} [CommRing R] [IsLocalRing R]
-    [Infinite (ResidueField R)] (p : MvPolynomial σ R) :
-    (∃ x, IsUnit (eval x p)) ↔ map (residue R) p ≠ 0 := by
-  simp only [← residue_ne_zero_iff_isUnit, map_eval]
-  refine ⟨fun ⟨x, hx⟩ h ↦ hx (by simp [h]), fun h ↦ ?_⟩
-  obtain ⟨y, hy⟩ := exists_eval_ne_zero h
-  obtain ⟨x, rfl⟩ := residue_surjective.comp_left y
-  exact ⟨x, hy⟩
-
-end MvPolynomial
 
 namespace Valuation
 
