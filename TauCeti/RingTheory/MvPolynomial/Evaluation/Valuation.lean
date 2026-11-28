@@ -73,8 +73,7 @@ theorem exists_isUnit_eval_and_map_sum_mul_eval_eq_sup {K Γ σ ι : Type*} [Fie
   obtain ⟨x, hx⟩ := (exists_isUnit_eval_iff (Q * g)).2 (by simpa using mul_ne_zero hQ hg)
   rw [map_mul, (Commute.all _ _).isUnit_mul_iff] at hx
   have heval : (∑ k, c k * (eval x (P k) : K)) = c i * (eval x Q : K) := by
-    have he (k : ι) : eval x (a k • P k) = a k * eval x (P k) := by simp [smul_eq_C_mul]
-    simp only [Q, map_sum, he]
+    simp only [Q, map_sum, MvPolynomial.smul_eval]
     push_cast
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
