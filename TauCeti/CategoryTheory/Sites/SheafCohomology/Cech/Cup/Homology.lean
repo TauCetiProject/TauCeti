@@ -162,13 +162,20 @@ theorem cechComplexCup_assoc {P₁ P₂ P₃ P₁₂ P₂₃ P₁₂₃ : Cᵒ�
     (z : ((cechComplexFunctor U).obj P₃).homology r) :
     cechComplexCup U μ₁₂₃ hμ₁₂₃ pq r n hn (cechComplexCup U μ₁₂ hμ₁₂ p q pq hpq x y) z =
       cechComplexCup U μ₁₂₃' hμ₁₂₃' p qr n (by omega) x
-        (cechComplexCup U μ₂₃ hμ₂₃ q r qr hqr y z) := by
-  obtain ⟨a, rfl⟩ := moduleCat_homologyπ_surjective _ p x
-  obtain ⟨b, rfl⟩ := moduleCat_homologyπ_surjective _ q y
-  obtain ⟨c, rfl⟩ := moduleCat_homologyπ_surjective _ r z
-  simp only [cechComplexCup_homologyπ]; congr 1; apply moduleCat_iCycles_injective
-  simpa only [iCycles_cechCupCycles] using
-    cechCupCochain_assoc U μ₁₂ μ₁₂₃ μ₂₃ μ₁₂₃' hμ₁₂ hμ₂₃ hassoc p q r pq qr n hpq hqr hn _ _ _
+        (cechComplexCup U μ₂₃ hμ₂₃ q r qr hqr y z) :=
+  TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc
+    (fun p q n h ↦ cechCupCochain U μ₁₂ p q n h)
+    (fun p q n h a b ↦ d_cechCupCochain U μ₁₂ hμ₁₂ p q n h a b)
+    (fun p q n h ↦ cechCupCochain U μ₂₃ p q n h)
+    (fun p q n h a b ↦ d_cechCupCochain U μ₂₃ hμ₂₃ p q n h a b)
+    (fun p q n h ↦ cechCupCochain U μ₁₂₃ p q n h)
+    (fun p q n h a b ↦ d_cechCupCochain U μ₁₂₃ hμ₁₂₃ p q n h a b)
+    (fun p q n h ↦ cechCupCochain U μ₁₂₃' p q n h)
+    (fun p q n h a b ↦ d_cechCupCochain U μ₁₂₃' hμ₁₂₃' p q n h a b)
+    hpq hn hqr (by omega)
+    (fun a b c ↦
+      cechCupCochain_assoc U μ₁₂ μ₁₂₃ μ₂₃ μ₁₂₃' hμ₁₂ hμ₂₃ hassoc p q r pq qr n hpq hqr hn a b c)
+    x y z
 
 /-- **Graded commutativity of the cup product on fixed-family Čech cohomology.** -/
 theorem cechComplexCup_comm [Quiver.IsThin C]
@@ -254,9 +261,12 @@ theorem cechComplexCup_unit_left (μ : ∀ X : Cᵒᵖ, P.obj X →ₗ[R] Q.obj 
     (e : ∀ X : Cᵒᵖ, P.obj X) (he : ∀ {X Y : Cᵒᵖ} (f : X ⟶ Y), P.map f (e X) = e Y)
     (hl : ∀ X y, μ X (e X) y = y) (q : ℕ) (y : ((cechComplexFunctor U).obj Q).homology q) :
     cechComplexCup U μ hμ 0 q q (zero_add q) (cechUnitClass U P e he) y = y := by
-  obtain ⟨b, rfl⟩ := moduleCat_homologyπ_surjective _ q y
-  rw [cechUnitClass, cechComplexCup_homologyπ]; congr 1; apply moduleCat_iCycles_injective
-  simpa using cechCupCochain_unit_left U μ e he hl q _
+  rw [cechUnitClass]
+  exact TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_left
+    (fun p q n h ↦ cechCupCochain U μ p q n h)
+    (fun p q n h a b ↦ d_cechCupCochain U μ hμ p q n h a b)
+    (cechUnitCochain U P e) (d_cechUnitCochain U P e he)
+    (fun b ↦ cechCupCochain_unit_left U μ e he hl q b) y
 
 /-- Right unit law for `cechComplexCup`. -/
 @[simp]
@@ -265,9 +275,12 @@ theorem cechComplexCup_unit_right (μ : ∀ X : Cᵒᵖ, P.obj X →ₗ[R] Q.obj
     (e : ∀ X : Cᵒᵖ, Q.obj X) (he : ∀ {X Y : Cᵒᵖ} (f : X ⟶ Y), Q.map f (e X) = e Y)
     (hr : ∀ X x, μ X x (e X) = x) (p : ℕ) (x : ((cechComplexFunctor U).obj P).homology p) :
     cechComplexCup U μ hμ p 0 p (add_zero p) x (cechUnitClass U Q e he) = x := by
-  obtain ⟨a, rfl⟩ := moduleCat_homologyπ_surjective _ p x
-  rw [cechUnitClass, cechComplexCup_homologyπ]; congr 1; apply moduleCat_iCycles_injective
-  simpa using cechCupCochain_unit_right U μ e he hr p _
+  rw [cechUnitClass]
+  exact TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_right
+    (fun p q n h ↦ cechCupCochain U μ p q n h)
+    (fun p q n h a b ↦ d_cechCupCochain U μ hμ p q n h a b)
+    (cechUnitCochain U Q e) (d_cechUnitCochain U Q e he)
+    (fun a ↦ cechCupCochain_unit_right U μ e he hr p a) x
 
 /-- Any cochain map sending `cechUnitCochain` to `cechUnitCochain` sends `cechUnitClass` to
 `cechUnitClass`. -/
