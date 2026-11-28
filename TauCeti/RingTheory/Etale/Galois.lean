@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Action.Concrete
 public import Mathlib.CategoryTheory.Galois.ContAction
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.Etale.Finite
-public import TauCeti.Algebra.GroupAction.AlgHom
 public import TauCeti.RingTheory.TotallySplit
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.Algebra.Pi
@@ -86,8 +85,6 @@ theory, the `Ω`-valued points of a finite product of fields are the points of i
 
 ## Main results
 
-* `Algebra.Etale.algHomTensorProductEquivPi_lTensor`: the action of `Gal(Ω/K)` on the scalar
-  factor permutes the components of `algHomTensorProductEquivPi`.
 * `Algebra.Etale.pi_id_injective`: the `Ω`-valued points of an étale `K`-algebra separate its
   elements.
 * `Algebra.Etale.mem_range_pi_id_iff`: a function on the `Ω`-valued points of an étale
@@ -141,16 +138,6 @@ theorem pi_id_injective [IsSepClosed Ω] [Algebra.Etale K A] :
   exact (tensorProductEquivPi K Ω A).injective.comp
     (TensorProduct.includeRight_injective (algebraMap K Ω).injective)
 
-/-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
-of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/
-theorem tensorProductEquivPi_map [IsSepClosed Ω] [Algebra.Etale K A] (σ : Ω ≃ₐ[K] Ω)
-    (t : Ω ⊗[K] A) (φ : A →ₐ[K] Ω) :
-    tensorProductEquivPi K Ω A (_root_.TensorProduct.map σ.toLinearMap LinearMap.id t) φ =
-      σ (tensorProductEquivPi K Ω A t (σ⁻¹ • φ)) := by
-  induction t using _root_.TensorProduct.inductionOn with
-  | tmul ω a => simp
-  | add x y hx hy => simp [hx, hy]
-
 /-- **Galois descent for an étale algebra.** For an étale algebra `A` over a field `K` and a
 separable closure `Ω` of `K`, a function `h` on the `Ω`-valued points of `A` is evaluation at an
 element of `A` if and only if it is `Gal(Ω/K)`-equivariant: `h (σ • φ) = σ (h φ)`. -/
@@ -168,23 +155,6 @@ theorem mem_range_pi_id_iff [IsSepClosed Ω] [IsGalois K Ω] [Algebra.Etale K A]
         fun σ ↦ (tensorProductEquivPi K Ω A).injective <| funext fun φ ↦ by
           rw [tensorProductEquivPi_map, hh, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
     exact ⟨a, funext fun φ ↦ by simp⟩
-
-variable {C : Type*} [CommRing C] [Algebra A C]
-
-/-- **Galois equivariance of the splitting.** Apply `σ ∈ Aut(Ω/K)` to the scalar factor of
-`A ⊗[K] Ω`. The `φ`-component of the image of an `A`-algebra map `g : C → A ⊗[K] Ω` is `σ`
-composed with the `σ⁻¹ • φ`-component of `g`. -/
-theorem algHomTensorProductEquivPi_lTensor [IsFiniteSplit Ω (Ω ⊗[K] A)]
-    (σ : Ω ≃ₐ[K] Ω) (g : C →ₐ[A] A ⊗[K] Ω) (φ : A →ₐ[K] Ω) :
-    (algHomTensorProductEquivPi K Ω A C Ω
-        ((Algebra.TensorProduct.lTensor A (σ : Ω →ₐ[K] Ω)).comp g) φ : C →+* Ω) =
-      (σ : Ω →+* Ω).comp (algHomTensorProductEquivPi K Ω A C Ω g (σ⁻¹ • φ)) := by
-  ext c
-  simp only [algHomTensorProductEquivPi_apply, AlgHom.comp_apply, RingHom.coe_comp,
-    Function.comp_apply, RingHom.coe_coe]
-  induction g c using _root_.TensorProduct.inductionOn with
-  | tmul a ω => simp
-  | add x y hx hy => simp_all
 
 end CommRing
 

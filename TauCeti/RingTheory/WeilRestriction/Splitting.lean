@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.TotallySplit
 public import TauCeti.RingTheory.WeilRestriction.Basic
-public import TauCeti.RingTheory.Etale.Galois
 
 /-!
 # Splitting of a Weil restriction over a separably closed field
@@ -86,8 +86,11 @@ theorem splittingEquiv_apply (x : WeilRestriction K B C →ₐ[K] Ω) (τ : B �
     (splittingEquiv K B C Ω x τ : C →+* Ω) c =
       Algebra.TensorProduct.productMap τ (AlgHom.id K Ω) (homEquiv K B C Ω x c) := by
   rw [splittingEquiv, Equiv.trans_apply, algHomTensorProductEquivPi_apply]
-  -- For the target `Ω`, the scalar map from `Ω` is the identity.
-  rfl
+  have h : (IsScalarTower.toAlgHom K Ω Ω).comp τ = τ := by
+    apply AlgHom.ext
+    intro b
+    exact _root_.Algebra.algebraMap_self_apply (τ b)
+  rw [h]
 
 /-- The point of `Res_{B/K} C` attached to a family `f` of points has `τ`-component `f τ`:
 following `homEquiv` of it by `b ⊗ ω ↦ τ b * ω` gives `f τ`. This is not a `simp` lemma, since
@@ -119,6 +122,6 @@ theorem splittingEquiv_algEquiv_comp (σ : Ω ≃ₐ[K] Ω) (x : WeilRestriction
     (splittingEquiv K B C Ω ((σ : Ω →ₐ[K] Ω).comp x) τ : C →+* Ω) =
       (σ : Ω →+* Ω).comp (splittingEquiv K B C Ω x (σ⁻¹ • τ)) := by
   rw [splittingEquiv, Equiv.trans_apply, homEquiv_comp]
-  exact Algebra.Etale.algHomTensorProductEquivPi_lTensor σ _ τ
+  exact algHomTensorProductEquivPi_lTensor σ _ τ
 
 end TauCeti.Algebra.WeilRestriction

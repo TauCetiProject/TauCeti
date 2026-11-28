@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.TotallySplit
 public import TauCeti.RingTheory.WeilRestriction.Basic
 public import TauCeti.RingTheory.PiTensorProduct.Map
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Splitting the coordinate algebra of a Weil restriction
@@ -96,7 +97,7 @@ theorem conjugateHomEquiv_symm_apply (τ : B →ₐ[K] Ω)
 variable {C} in
 /-- Two maps out of a conjugate agree if their restrictions to `C` agree. -/
 @[ext]
-theorem conjugateHom_ext {τ : B →ₐ[K] Ω} {f g : Conjugate C τ →ₐ[Ω] T}
+theorem Conjugate.algHom_ext {τ : B →ₐ[K] Ω} {f g : Conjugate C τ →ₐ[Ω] T}
     (h : f.toRingHom.comp (conjugateInclude C τ) = g.toRingHom.comp (conjugateInclude C τ)) :
     f = g :=
   (conjugateHomEquiv C τ).injective <| Subtype.ext <| RingHom.ext fun c ↦ by
@@ -142,7 +143,7 @@ private theorem baseChangeSplittingHomEquiv_comp (g : T →ₐ[Ω] T')
     (f : (Ω ⊗[K] WeilRestriction K B C) →ₐ[Ω] T) (τ : B →ₐ[K] Ω) :
     baseChangeSplittingHomEquiv K B Ω C (g.comp f) τ =
       g.comp (baseChangeSplittingHomEquiv K B Ω C f τ) := by
-  apply conjugateHom_ext
+  apply Conjugate.algHom_ext
   apply RingHom.ext
   intro c
   simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply,
@@ -157,8 +158,7 @@ private theorem baseChangeSplittingHomEquiv_comp (g : T →ₐ[Ω] T')
   have hφ : gK.comp ψ = φ := AlgHom.ext fun b ↦ g.commutes (τ b)
   have hmap : (productMap φ (AlgHom.id K T')).comp (lTensor B gK) =
       gK.comp (productMap ψ (AlgHom.id K T)) := by
-    rw [comp_productMap, hφ, AlgHom.comp_id]
-    exact Algebra.TensorProduct.ext' (by simp)
+    rw [productMap_comp_lTensor, AlgHom.id_comp, comp_productMap, hφ, AlgHom.comp_id]
   exact AlgHom.congr_fun hmap (homEquiv K B C T ((f.restrictScalars K).comp includeRight) c)
 
 variable (K B Ω C)
@@ -193,45 +193,54 @@ noncomputable def baseChangeSplittingAlgEquiv :
 
 variable {K B Ω C}
 
+private theorem baseChangeSplittingAlgEquiv_symm_toAlgHom :
+    letI := Fintype.ofFinite (B →ₐ[K] Ω)
+    (baseChangeSplittingAlgEquiv K B Ω C).symm.toAlgHom =
+      PiTensorProduct.productMap
+        (baseChangeSplittingHomEquiv K B Ω C (AlgHom.id Ω (Ω ⊗[K] WeilRestriction K B C))) := by
+  classical
+  rfl
+
+private theorem baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom
+    [DecidableEq (B →ₐ[K] Ω)] (τ : B →ₐ[K] Ω) :
+    (baseChangeSplittingAlgEquiv K B Ω C).symm.toAlgHom.comp
+        (PiTensorProduct.singleAlgHom τ) =
+      baseChangeSplittingHomEquiv K B Ω C (AlgHom.id Ω (Ω ⊗[K] WeilRestriction K B C)) τ := by
+  let := Fintype.ofFinite (B →ₐ[K] Ω)
+  rw [baseChangeSplittingAlgEquiv_symm_toAlgHom,
+    PiTensorProduct.productMap_comp_singleAlgHom]
+
 /-- The inverse of the splitting sends the copy of `c` in the `τ`-factor to the
 universal point at `c` evaluated along `τ` on the coefficient factor. -/
 @[simp↓]
 theorem baseChangeSplittingAlgEquiv_symm_singleAlgHom_conjugateInclude
-    [decEq : DecidableEq (B →ₐ[K] Ω)] (τ : B →ₐ[K] Ω) (c : C) :
+    [DecidableEq (B →ₐ[K] Ω)] (τ : B →ₐ[K] Ω) (c : C) :
     (baseChangeSplittingAlgEquiv K B Ω C).symm
         (PiTensorProduct.singleAlgHom τ (conjugateInclude C τ c)) =
       Algebra.TensorProduct.productMap
         ((IsScalarTower.toAlgHom K Ω (Ω ⊗[K] WeilRestriction K B C)).comp τ)
         includeRight (universalPoint K B C c) := by
-  -- The splitting was constructed with `Classical.decEq`; unfolding needs the same instance.
-  have h : decEq = Classical.decEq (B →ₐ[K] Ω) := Subsingleton.elim _ _
-  cases h
-  classical
-  let := Fintype.ofFinite (B →ₐ[K] Ω)
-  rw [baseChangeSplittingAlgEquiv, AlgEquiv.ofAlgHom_symm_apply,
-    PiTensorProduct.productMap_singleAlgHom, baseChangeSplittingHomEquiv_apply]
-  simp only [homEquiv_apply, AlgHom.comp_apply]
-  let S := Ω ⊗[K] WeilRestriction K B C
-  let φ := (IsScalarTower.toAlgHom K Ω S).comp τ
-  have hmap : (productMap φ (AlgHom.id K S)).comp
-      (lTensor B (((AlgHom.id Ω S).restrictScalars K).comp includeRight)) =
-        productMap φ includeRight :=
-    Algebra.TensorProduct.ext' (by simp)
-  exact AlgHom.congr_fun hmap (universalPoint K B C c)
+  change (baseChangeSplittingAlgEquiv K B Ω C).symm.toAlgHom _ = _
+  rw [← AlgHom.comp_apply, baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom,
+    baseChangeSplittingHomEquiv_apply, homEquiv_apply]
+  change ((productMap _ (AlgHom.id K _)).comp (lTensor B _)) (universalPoint K B C c) = _
+  have hid :
+      (AlgHom.id Ω (Ω ⊗[K] WeilRestriction K B C)).restrictScalars K = AlgHom.id K _ :=
+    AlgHom.ext fun _ ↦ rfl
+  rw [productMap_comp_lTensor, AlgHom.id_comp, hid, AlgHom.id_comp]
 
 /-- Acting by `σ` on the scalars of the base-changed Weil restriction carries the copy
 of `c` in the factor at `τ` to its copy in the factor at `σ ∘ τ`. Together with its action
 on `Ω`, this describes the semilinear permutation of the conjugates. -/
 theorem baseChangeSplittingAlgEquiv_map_singleAlgHom_conjugateInclude
     [DecidableEq (B →ₐ[K] Ω)] (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K] Ω) (c : C) :
-    let e := baseChangeSplittingAlgEquiv K B Ω C
-    e (Algebra.TensorProduct.map (σ : Ω →ₐ[K] Ω) (AlgHom.id K (WeilRestriction K B C))
-        (e.symm (PiTensorProduct.singleAlgHom τ (conjugateInclude C τ c)))) =
-      PiTensorProduct.singleAlgHom ((σ : Ω →ₐ[K] Ω).comp τ)
-        (conjugateInclude C ((σ : Ω →ₐ[K] Ω).comp τ) c) := by
-  apply (baseChangeSplittingAlgEquiv K B Ω C).symm.injective
-  simp only [AlgEquiv.symm_apply_apply,
-    baseChangeSplittingAlgEquiv_symm_singleAlgHom_conjugateInclude]
+    Algebra.TensorProduct.map (σ : Ω →ₐ[K] Ω) (AlgHom.id K (WeilRestriction K B C))
+        ((baseChangeSplittingAlgEquiv K B Ω C).symm
+          (PiTensorProduct.singleAlgHom τ (conjugateInclude C τ c))) =
+      (baseChangeSplittingAlgEquiv K B Ω C).symm
+        (PiTensorProduct.singleAlgHom ((σ : Ω →ₐ[K] Ω).comp τ)
+          (conjugateInclude C ((σ : Ω →ₐ[K] Ω).comp τ) c)) := by
+  simp only [baseChangeSplittingAlgEquiv_symm_singleAlgHom_conjugateInclude]
   let S := Ω ⊗[K] WeilRestriction K B C
   let ι := IsScalarTower.toAlgHom K Ω S
   have hmap : (Algebra.TensorProduct.map (σ : Ω →ₐ[K] Ω) (AlgHom.id K _)).comp

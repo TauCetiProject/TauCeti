@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TotallySplit
+public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Algebra.Pi
 
@@ -37,6 +38,11 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   by the `Ω`-points of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange`: the same splitting after
   extending scalars to an `Ω`-algebra.
+* `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange_self`: extending from `Ω` to itself
+  recovers the original splitting.
+* `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi_map`: the scalar action on the splitting.
+* `TauCeti.Algebra.IsFiniteSplit.algHomTensorProductEquivPi_lTensor`: equivariance of the map
+  decomposition.
 * `TauCeti.Algebra.IsFiniteSplit.algHomTensorProductEquivPi`: the corresponding decomposition
   of maps into the base-changed algebra.
 -/
@@ -103,6 +109,17 @@ theorem tensorProductEquivPi_tmul [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)
     (φ : A →ₐ[K] Ω) : tensorProductEquivPi K Ω A (ω ⊗ₜ a) φ = ω * φ a := by
   simp [tensorProductEquivPi]
 
+variable {K Ω A} in
+/-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
+of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/
+theorem tensorProductEquivPi_map [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] (σ : Ω ≃ₐ[K] Ω)
+    (t : Ω ⊗[K] A) (φ : A →ₐ[K] Ω) :
+    tensorProductEquivPi K Ω A (_root_.TensorProduct.map σ.toLinearMap LinearMap.id t) φ =
+      σ (tensorProductEquivPi K Ω A t (σ⁻¹ • φ)) := by
+  induction t using _root_.TensorProduct.inductionOn with
+  | tmul ω a => simp
+  | add x y hx hy => simp [hx, hy]
+
 variable (C : Type*) [CommRing C] [Algebra A C]
 variable (T : Type*) [CommRing T] [Algebra K T] [Algebra Ω T]
   [IsScalarTower K Ω T] [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)]
@@ -125,6 +142,17 @@ with the image of `φ a` in `T`. -/
 theorem tensorProductEquivPiBaseChange_tmul (t : T) (a : A) (φ : A →ₐ[K] Ω) :
     tensorProductEquivPiBaseChange K Ω A T (t ⊗ₜ[K] a) φ = algebraMap Ω T (φ a) * t := by
   simp [tensorProductEquivPiBaseChange, Algebra.smul_def]
+
+/-- Extending scalars from `Ω` to itself recovers the original splitting. -/
+theorem tensorProductEquivPiBaseChange_self :
+    tensorProductEquivPiBaseChange K Ω A Ω = tensorProductEquivPi K Ω A := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply Algebra.TensorProduct.ext'
+  intro ω a
+  ext φ
+  simp only [AlgEquiv.coe_toAlgHom, tensorProductEquivPiBaseChange_tmul,
+    tensorProductEquivPi_tmul, _root_.Algebra.algebraMap_self, RingHom.id_apply]
+  exact mul_comm _ _
 
 variable {K Ω A T}
 
@@ -185,5 +213,20 @@ theorem productMap_algHomTensorProductEquivPi_symm_apply
     productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T)
       ((algHomTensorProductEquivPi K Ω A C T).symm f c) = (f φ : C →+* T) c := by
   rw [← algHomTensorProductEquivPi_apply, Equiv.apply_symm_apply]
+
+/-- **Galois equivariance of the splitting.** Apply `σ ∈ Aut(Ω/K)` to the scalar factor of
+`A ⊗[K] Ω`. The `φ`-component of the image of an `A`-algebra map `g : C → A ⊗[K] Ω` is `σ`
+composed with the `σ⁻¹ • φ`-component of `g`. -/
+theorem algHomTensorProductEquivPi_lTensor
+    (σ : Ω ≃ₐ[K] Ω) (g : C →ₐ[A] A ⊗[K] Ω) (φ : A →ₐ[K] Ω) :
+    (algHomTensorProductEquivPi K Ω A C Ω
+        ((Algebra.TensorProduct.lTensor A (σ : Ω →ₐ[K] Ω)).comp g) φ : C →+* Ω) =
+      (σ : Ω →+* Ω).comp (algHomTensorProductEquivPi K Ω A C Ω g (σ⁻¹ • φ)) := by
+  ext c
+  simp only [algHomTensorProductEquivPi_apply, AlgHom.comp_apply, RingHom.coe_comp,
+    Function.comp_apply, RingHom.coe_coe]
+  induction g c using _root_.TensorProduct.inductionOn with
+  | tmul a ω => simp
+  | add x y hx hy => simp_all
 
 end TauCeti.Algebra.IsFiniteSplit
