@@ -86,17 +86,6 @@ theorem trace_restrict_pow_mul_maxGenEigenspace {f X : End K V} (h : Commute f X
     simp only [pow_succ', mul_assoc]
     rw [trace_restrict_mul_maxGenEigenspace hl μ, ih, ← mul_assoc]
 
-/-- The trace of the identity on a generalized eigenspace is its dimension, written for the
-restriction of `1` that `Module.End.trace_pow_mul_eq_sum` produces. -/
-theorem trace_restrict_one_maxGenEigenspace (f : End K V) (μ : K) :
-    trace K (f.maxGenEigenspace μ)
-        ((1 : End K V).restrict (f.mapsTo_maxGenEigenspace_of_comm (Commute.one_right f) μ)) =
-      finrank K (f.maxGenEigenspace μ) := by
-  have h1 : (1 : End K V).restrict (f.mapsTo_maxGenEigenspace_of_comm (Commute.one_right f) μ) =
-      1 := LinearMap.ext fun x ↦ Subtype.ext <|
-    (coe_restrict_apply _ x).trans (by rw [one_apply_eq_self, one_apply_eq_self])
-  rw [h1, trace_one]
-
 variable [IsAlgClosed K]
 
 /-- **The trace of `f ^ l * X` along the generalized eigenspaces of `f`.** For `X` commuting
@@ -130,7 +119,9 @@ theorem trace_pow_eq_sum_finrank (f : End K V) (s : Finset K)
     (hs : ∀ μ, f.HasEigenvalue μ → μ ∈ s) (l : ℕ) :
     trace K V (f ^ l) = ∑ μ ∈ s, μ ^ l * (finrank K (f.maxGenEigenspace μ) : K) := by
   rw [← mul_one (f ^ l), trace_pow_mul_eq_sum (Commute.one_right f) s hs l]
-  simp only [trace_restrict_one_maxGenEigenspace]
+  -- Restricting the identity is definitionally `1`; normalize it so `trace_one` matches.
+  change (∑ μ ∈ s, μ ^ l * trace K (f.maxGenEigenspace μ) 1) = _
+  simp only [trace_one]
 
 variable {V' : Type*} [AddCommGroup V'] [Module K V'] [FiniteDimensional K V']
 
@@ -168,7 +159,9 @@ theorem finrank_maxGenEigenspace_eq_of_trace_pow_succ_eq [CharZero K] {f : End K
     finrank K (f.maxGenEigenspace μ) = finrank K (f'.maxGenEigenspace μ) := by
   have h := trace_restrict_maxGenEigenspace_eq_of_trace_pow_succ_mul_eq (Commute.one_right f)
     (Commute.one_right f') (fun l ↦ by rw [mul_one, mul_one, htr]) hμ
-  rw [trace_restrict_one_maxGenEigenspace, trace_restrict_one_maxGenEigenspace] at h
+  -- Both identity restrictions are definitionally `1`, the input expected by `trace_one`.
+  change trace K (f.maxGenEigenspace μ) 1 = trace K (f'.maxGenEigenspace μ) 1 at h
+  rw [trace_one, trace_one] at h
   exact_mod_cast h
 
 end Module.End

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 
+import TauCeti.LinearAlgebra.Vandermonde
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
@@ -144,17 +145,14 @@ theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomai
     (s : Finset M) {f g : M → M}
     (h : ∀ l : ℕ, ∑ μ ∈ s, μ ^ (l + 1) * f μ = ∑ μ ∈ s, μ ^ (l + 1) * g μ) {μ : M}
     (hμ : μ ∈ s) (hμ₀ : μ ≠ 0) : f μ = g μ := by
-  have hli := (linearIndependent_monoidHom (Multiplicative ℕ) M).comp (powersHom M)
-    (powersHom M).injective
-  have key := linearIndependent_iff'.mp hli s (fun μ ↦ μ * (f μ - g μ)) ?_ μ hμ
-  · exact sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_left hμ₀)
-  · funext n
-    have hn := sub_eq_zero.mpr (h n.toAdd)
-    rw [← Finset.sum_sub_distrib] at hn
-    simp only [Finset.sum_apply, Pi.smul_apply, Function.comp_apply, powersHom_apply,
-      smul_eq_mul, Pi.zero_apply]
-    rw [← hn]
-    refine Finset.sum_congr rfl fun ν _ ↦ ?_
-    ring
+  by_contra hne
+  obtain ⟨l, -, hl⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (θ := id) (w := fun ν ↦ ν * (f ν - g ν)) (fun _ _ _ _ h ↦ h)
+    ⟨μ, hμ, mul_ne_zero hμ₀ (sub_ne_zero.mpr hne)⟩
+  apply hl
+  have hn := sub_eq_zero.mpr (h l)
+  rw [← Finset.sum_sub_distrib] at hn
+  rw [← hn]
+  exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
 
 end Finset
