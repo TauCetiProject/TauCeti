@@ -210,7 +210,7 @@ noncomputable def componentCycleSimpleOrbitEquiv :
     b.componentCycleSimpleOrbitEquiv σ hσ C ⟦i⟧ = ⟦⟨i.val, by rw [i.property]⟩⟧ := (rfl)
 
 omit C in
-/-- **Sigma-orbit bijection**: grouping `(σ ^ c)`-simple-root orbits by `σ`-component cycles
+/-- **Sigma-orbit bijection**: grouping `σ`-orbits of simple roots within each `σ`-component cycle
 bijects with `σ`-orbits on the full simple-root support `b.support`. -/
 noncomputable def componentCycleSigmaSimpleOrbitEquiv :
     (Σ O : Quotient (SameCycle.setoid σ.componentEquiv),
@@ -335,7 +335,7 @@ noncomputable def componentCycleSimpleOrbitBasis :
     Module.Basis (Quotient (SameCycle.setoid (b.componentCycleSupportPerm σ hσ C))) R
       (P.componentCycleFixedSubmodule σ C) :=
   letI := Fintype.ofFinite {i : b.support // SameCycle σ.componentEquiv C (P.componentOf (i : ι))}
-  (Perm.basisPermFixedBasis (b.componentCycleWeightBasis σ C) (cycleWeightEquiv (P := P) σ C)
+  ((b.componentCycleWeightBasis σ C).basisPermFixedBasis (cycleWeightEquiv (P := P) σ C)
     (b.componentCycleSupportPerm σ hσ C) fun i ↦ Subtype.ext <| by
       rw [coe_cycleWeightEquiv_apply, b.coe_componentCycleWeightBasis_apply,
         b.coe_componentCycleWeightBasis_apply, b.coe_componentCycleSupportPerm_apply,
@@ -357,7 +357,8 @@ theorem coe_componentCycleSimpleOrbitBasis_eq_sum
   let := Fintype.ofFinite
     {i : b.support // SameCycle σ.componentEquiv C (P.componentOf (i : ι))}
   rw [componentCycleSimpleOrbitBasis, Module.Basis.map_apply,
-    coe_componentCycleFixedEquiv_apply, Perm.coe_basisPermFixedBasis_apply, Submodule.coe_sum]
+    coe_componentCycleFixedEquiv_apply, Module.Basis.coe_basisPermFixedBasis_apply,
+    Submodule.coe_sum]
   exact Finset.sum_congr (by ext; simp) fun j _ ↦ b.coe_componentCycleWeightBasis_apply σ C j
 
 /-- Each vector of `componentCycleSimpleOrbitBasis` is the `σ`-orbit sum of its representative. -/
@@ -426,39 +427,63 @@ noncomputable def componentReturnBaseOrbitEquiv :
     b.componentReturnBaseOrbitEquiv σ hσ C ⟦i⟧ = ⟦b.componentReturnSupportEquiv C i⟧ := by
   simp [componentReturnBaseOrbitEquiv]
 
-private noncomputable def componentReturnFixedEquiv :
-    (σ.componentReturn C).weightEquiv.toLinearMap.fixedSubmodule ≃ₗ[K]
-      LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap :=
-  LinearEquiv.ofEq _ _
-    (congrArg LinearMap.fixedSubmodule (LinearMap.ext (σ.componentReturn C).weightEquiv_apply))
-
-@[simp] private theorem coe_componentReturnFixedEquiv_apply
-    (z : (σ.componentReturn C).weightEquiv.toLinearMap.fixedSubmodule) :
-    (componentReturnFixedEquiv (P := P) σ C z : P.componentSpace C) = z.val := (rfl)
-
-@[simp] private theorem coe_componentReturnFixedEquiv_symm_apply
-    (u : LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap) :
-    ((componentReturnFixedEquiv (P := P) σ C).symm u).val = u.val := (rfl)
-
 /-- **The simple-orbit `K`-basis of the return fixed space**
 `LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap`. -/
 noncomputable def componentReturnSimpleOrbitBasis :
     Module.Basis (Quotient (SameCycle.setoid (b.componentReturnSupportPerm σ hσ C))) K
       (LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap) :=
-  letI := Fintype.ofFinite {i : b.support // P.componentOf (i : ι) = C}
-  (Perm.basisPermFixedBasis (b.componentWeightBasis C) (σ.componentReturn C).weightEquiv
-    (b.componentReturnSupportPerm σ hσ C) fun i ↦ Subtype.ext <| by
-      rw [Equiv.weightEquiv_apply, Equiv.coe_componentReturn_weightMap_apply,
-        b.coe_componentWeightBasis_apply, b.coe_componentWeightBasis_apply,
-        b.coe_componentReturnSupportPerm_apply, ← σ.indexEquiv_pow,
-        Hom.root_weightMap_apply P P _ (σ ^ _).toHom]).map
-    (componentReturnFixedEquiv (P := P) σ C)
+  ((b.componentBase C).fixedSubmoduleBasis
+    (fun _ hj ↦ b.indexEquiv_componentReturn_mem_support hσ hj)).reindex
+    (b.componentReturnBaseOrbitEquiv σ hσ C).symm
+
+/-- `componentReturnSimpleOrbitBasis` agrees with `(b.componentBase C).fixedSubmoduleBasis` via
+`b.componentReturnBaseOrbitEquiv`. -/
+theorem componentReturnSimpleOrbitBasis_eq_fixedSubmoduleBasis
+    (o : Quotient (SameCycle.setoid (b.componentReturnSupportPerm σ hσ C))) :
+    b.componentReturnSimpleOrbitBasis σ hσ C o =
+      (b.componentBase C).fixedSubmoduleBasis
+        (fun _ hj ↦ b.indexEquiv_componentReturn_mem_support hσ hj)
+        (b.componentReturnBaseOrbitEquiv σ hσ C o) := by
+  simp [componentReturnSimpleOrbitBasis]
 
 @[simp] theorem componentReturnSimpleOrbitBasis_repr
     (u : LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap)
     (i : {i : b.support // P.componentOf (i : ι) = C}) :
     (b.componentReturnSimpleOrbitBasis σ hσ C).repr u ⟦i⟧ =
-      b.toWeightBasis.repr (u : M) i.val := by simp [componentReturnSimpleOrbitBasis]
+      b.toWeightBasis.repr (u : M) i.val := by
+  classical
+  rw [componentReturnSimpleOrbitBasis, Module.Basis.repr_reindex_apply, _root_.Equiv.symm_symm,
+    b.componentReturnBaseOrbitEquiv_mk, Base.fixedSubmoduleBasis_repr]
+  conv_rhs => rw [← ((b.componentBase C).toWeightBasis).sum_repr u.val]
+  rw [Submodule.coe_sum, map_sum, Finsupp.finsetSum_apply,
+    Finset.sum_eq_single (b.componentReturnSupportEquiv C i)]
+  · rw [Submodule.coe_smul_of_tower, map_smul, Finsupp.smul_apply, Base.toWeightBasis_apply,
+      P.coe_componentPairing_root, coe_componentReturnSupportEquiv_apply,
+      ← b.toWeightBasis_apply i.val, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul,
+      mul_one]
+  · intro k _ hk
+    rw [Submodule.coe_smul_of_tower, map_smul, Finsupp.smul_apply, Base.toWeightBasis_apply,
+      P.coe_componentPairing_root]
+    have hk' : (⟨((k : C.supp) : ι), (b.mem_support_componentBase C).mp k.property⟩ : b.support) ≠
+        i.val := fun h ↦ hk (Subtype.ext (Subtype.ext
+      ((congrArg (Subtype.val : b.support → ι) h).trans
+        (b.coe_componentReturnSupportEquiv_apply C i).symm)))
+    rw [← b.toWeightBasis_apply ⟨((k : C.supp) : ι), (b.mem_support_componentBase C).mp k.property⟩,
+      Module.Basis.repr_self, Finsupp.single_eq_of_ne hk'.symm, smul_zero]
+  · intro hnot
+    exact False.elim (hnot (Finset.mem_univ _))
+
+/-- Each vector of `componentReturnSimpleOrbitBasis` is its representative's return orbit sum. -/
+theorem coe_componentReturnSimpleOrbitBasis_apply
+    (o : Quotient (SameCycle.setoid (b.componentReturnSupportPerm σ hσ C))) :
+    ((b.componentReturnSimpleOrbitBasis σ hσ C o :
+        LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap) : P.componentSpace C) =
+      (P.componentPairing C).orbitSum (σ.componentReturn C)
+        ⟨o.out.val, (C.mem_supp_iff _).mpr o.out.property⟩ := by
+  conv_lhs => rw [← Quotient.out_eq o]
+  rw [b.componentReturnSimpleOrbitBasis_eq_fixedSubmoduleBasis, b.componentReturnBaseOrbitEquiv_mk,
+    (b.componentBase C).coe_fixedSubmoduleBasis_mk]
+  exact congrArg _ (Subtype.ext (b.coe_componentReturnSupportEquiv_apply C o.out))
 
 open Classical in
 /-- Each vector of `componentReturnSimpleOrbitBasis` is the sum of the simple roots in its
@@ -469,32 +494,17 @@ theorem coe_componentReturnSimpleOrbitBasis_eq_sum
     ((b.componentReturnSimpleOrbitBasis σ hσ C o :
         LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap) : M) =
       ∑ j ∈ Finset.univ.filter (fun j ↦ (⟦j⟧ : Quotient _) = o), P.root (j.val : ι) := by
-  let := Fintype.ofFinite {i : b.support // P.componentOf (i : ι) = C}
-  rw [componentReturnSimpleOrbitBasis, Module.Basis.map_apply,
-    coe_componentReturnFixedEquiv_apply, Perm.coe_basisPermFixedBasis_apply, Submodule.coe_sum]
-  exact Finset.sum_congr (by ext; simp) fun j _ ↦ b.coe_componentWeightBasis_apply C j
-
-/-- Each vector of `componentReturnSimpleOrbitBasis` is its representative's return orbit sum. -/
-theorem coe_componentReturnSimpleOrbitBasis_apply
-    (o : Quotient (SameCycle.setoid (b.componentReturnSupportPerm σ hσ C))) :
-    ((b.componentReturnSimpleOrbitBasis σ hσ C o :
-        LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap) : P.componentSpace C) =
-      (P.componentPairing C).orbitSum (σ.componentReturn C)
-        ⟨o.out.val, (C.mem_supp_iff _).mpr o.out.property⟩ := by
-  classical
-  let := Fintype.ofFinite {i : b.support // P.componentOf (i : ι) = C}
-  apply Subtype.ext
-  rw [b.coe_componentReturnSimpleOrbitBasis_eq_sum, (P.componentPairing C).orbitSum_eq_sum_range,
-    Submodule.coe_sum]
-  refine (Eq.trans (by
-    convert Perm.sum_filter_quotient_eq_sum_range (b.componentReturnSupportPerm σ hσ C)
-      (fun j ↦ (⟨j.val, (C.mem_supp_iff _).mpr j.property⟩ : C.supp))
-      (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : C.supp → ι) h)))
-      (σ.componentReturn C).indexEquiv
-      (fun j ↦ Subtype.ext (by
-        rw [b.coe_componentReturnSupportPerm_apply, Equiv.coe_componentReturn_indexEquiv_apply]))
-      (fun k ↦ P.root (k : ι)) o) ?_)
-  exact Finset.sum_congr rfl fun r _ ↦ (P.coe_componentPairing_root C _).symm
+  rw [congrArg Subtype.val (b.coe_componentReturnSimpleOrbitBasis_apply σ hσ C o),
+    (P.componentPairing C).orbitSum_eq_sum_range, Submodule.coe_sum]
+  refine (Finset.sum_congr rfl fun r _ ↦ P.coe_componentPairing_root C _).trans ?_
+  symm
+  convert Perm.sum_filter_quotient_eq_sum_range (b.componentReturnSupportPerm σ hσ C)
+    (fun j ↦ (⟨j.val, (C.mem_supp_iff _).mpr j.property⟩ : C.supp))
+    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : C.supp → ι) h)))
+    (σ.componentReturn C).indexEquiv
+    (fun j ↦ Subtype.ext (by
+      rw [b.coe_componentReturnSupportPerm_apply, Equiv.coe_componentReturn_indexEquiv_apply]))
+    (fun k ↦ P.root (k : ι)) o
 
 /-- **Simple-orbit coordinates are preserved unchanged by `componentCycleDiag`.** -/
 @[simp] theorem componentCycleSimpleOrbitBasis_repr_componentCycleDiag
@@ -519,28 +529,6 @@ theorem coe_componentReturnSimpleOrbitBasis_apply
   rw [b.componentCycleSimpleOrbitBasis_repr_componentCycleDiag, Module.Basis.repr_self,
     Module.Basis.repr_self, Finsupp.single_apply, Finsupp.single_apply]
   simp only [(b.componentCycleSimpleOrbitEquiv σ hσ C).apply_eq_iff_eq]
-
-/-- `componentReturnSimpleOrbitBasis` agrees with `(b.componentBase C).fixedSubmoduleBasis` via
-`b.componentReturnBaseOrbitEquiv`. -/
-theorem componentReturnSimpleOrbitBasis_eq_fixedSubmoduleBasis
-    (o : Quotient (SameCycle.setoid (b.componentReturnSupportPerm σ hσ C))) :
-    b.componentReturnSimpleOrbitBasis σ hσ C o =
-      (b.componentBase C).fixedSubmoduleBasis
-        (fun _ hj ↦ b.indexEquiv_componentReturn_mem_support hσ hj)
-        (b.componentReturnBaseOrbitEquiv σ hσ C o) := by
-  induction o using Quotient.ind with | _ i =>
-  apply Subtype.ext
-  rw [b.componentReturnBaseOrbitEquiv_mk,
-    (b.componentBase C).coe_fixedSubmoduleBasis_mk _ (b.componentReturnSupportEquiv C i),
-    b.coe_componentReturnSimpleOrbitBasis_apply]
-  have hsc : SameCycle (b.componentReturnSupportPerm σ hσ C)
-      i (Quotient.mk (SameCycle.setoid (b.componentReturnSupportPerm σ hσ C)) i).out :=
-    ((Perm.sameCycle_out_iff (b.componentReturnSupportPerm σ hσ C)).mpr rfl).symm
-  obtain ⟨k, hk⟩ := hsc.exists_nat_pow_eq
-  refine (P.componentPairing C).orbitSum_eq_of_mem
-    ((P.componentPairing C).mem_orbitIndices_iff_exists_pow.mpr ⟨k, Subtype.ext ?_⟩)
-  rw [Equiv.coe_componentReturn_indexEquiv_pow_apply, pow_mul]
-  simpa [b.coe_componentReturnSupportPerm_pow] using congrArg (fun x ↦ (x.val : ι)) hk
 
 omit C in
 /-- Each vector of `componentCycleSimpleOrbitBasis` agrees in `M` with `b.fixedSubmoduleBasis`

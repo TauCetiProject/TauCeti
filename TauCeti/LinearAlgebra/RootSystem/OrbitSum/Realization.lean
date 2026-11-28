@@ -77,7 +77,7 @@ variable {P : RootPairing ι R M N} [P.IsRootSystem] (b : P.Base) {σ : P.Aut}
 noncomputable def fixedSubmoduleBasis (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) :
     Module.Basis (Quotient (Equiv.Perm.SameCycle.setoid (b.supportPerm hσ))) R
       (LinearMap.fixedSubmodule σ.weightMap) :=
-  (Equiv.Perm.basisPermFixedBasis b.toWeightBasis σ.weightEquiv (b.supportPerm hσ) fun j ↦ by
+  (b.toWeightBasis.basisPermFixedBasis σ.weightEquiv (b.supportPerm hσ) fun j ↦ by
     rw [Equiv.weightEquiv_apply, b.toWeightBasis_apply, Hom.root_weightMap_apply P P _ σ.toHom,
       b.toWeightBasis_apply, b.coe_supportPerm_apply]).map
     (LinearEquiv.ofEq _ _ (congrArg LinearMap.fixedSubmodule (LinearMap.ext σ.weightEquiv_apply)))

@@ -19,8 +19,9 @@ component pairing of a component cycle via `RootPairing.componentCycleDiag`:
   spaces are orthogonal under `P.RootForm`, over any commutative ring.
 * `RootPairing.Equiv.bilinForm_componentCycleSum`, `RootPairing.Equiv.form_componentCycleSum`,
   and `RootPairing.Equiv.rootForm_componentCycleSum`: the cycle sum scales any `σ`-invariant
-  bilinear form orthogonal across distinct component spaces (in particular any `InvariantForm`
-  or `RootForm` over any commutative ring) by the cycle length.
+  bilinear form orthogonal across distinct component spaces—in particular `RootForm` over any
+  commutative ring (for finite `ι`), and any `InvariantForm` over a domain with `2 ≠ 0`—by the
+  cycle length.
 * `RootPairing.InvariantForm.form_componentCycleDiag` and
   `RootPairing.InvariantForm.cartanRatio_componentCycleDiag`: a `σ`-invariant form scales by the
   cycle length under diagonal transport, preserving Cartan ratios when the cycle length is nonzero.
