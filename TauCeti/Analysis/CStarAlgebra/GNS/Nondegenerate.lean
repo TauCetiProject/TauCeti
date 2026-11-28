@@ -11,7 +11,6 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.State.Unitization
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import Mathlib.Analysis.InnerProductSpace.StarOrder
-import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 import TauCeti.Analysis.CStarAlgebra.Quotient
 
@@ -219,7 +218,8 @@ theorem denseRange_gnsInr_gnsVector (ω : A →P[ℂ] ℂ) :
       rw [hlin]
       have hlim_eq : x.fst • f.gnsVector + f.toGNS (x.snd : A⁺¹) = f.toGNS x := by
         rw [PositiveLinearMap.gnsVector_def, ← PositiveLinearMap.toGNS_apply, ← map_smul, ← map_add,
-          Unitization.fst_smul_one_add_inr_snd]
+          ← Unitization.inl_one (R := ℂ) A, ← Unitization.inl_smul, smul_eq_mul, mul_one,
+          Unitization.inl_fst_add_inr_snd_eq]
       rwa [hlim_eq] at h'
     exact mem_closure_of_tendsto hlim (.of_forall fun e => ⟨x.fst • e + x.snd, rfl⟩)
   exact f.denseRange_toGNS.induction_on ξ isClosed_closure hx
