@@ -40,21 +40,19 @@ def liftAdjunction (adj : I.map f ⊣ I.map g) : f ⊣ g where
   counit := InducedCategory.homMk ((I.mapMul g f).hom ≫ adj.counit ≫ (I.mapUnit b.obj).inv)
   left_triangle := by
     apply InducedCategory.hom_ext
-    dsimp [Bicategory.leftZigzag, bicategoricalComp, Bicategory.whiskerLeft,
-      Bicategory.whiskerRight, Bicategory.associator, Bicategory.leftUnitor,
-      Bicategory.rightUnitor]
-    dsimp only [CategoryStruct.comp, CategoryStruct.id, InducedCategory.homMk]
-    simp [InducedCategory.isoMk, InducedCategory.homMk, CategoryStruct.id]
+    -- Characteristic lemmas expand whiskering and coherence; only vertical composition
+    -- and identity wrappers need normalization here. Conjugate the ambient triangle
+    -- by the boundary comparisons.
+    simp [Bicategory.leftZigzag, bicategoricalComp, CategoryStruct.comp,
+      CategoryStruct.id]
     simpa [Bicategory.leftZigzag, Bicategory.rightZigzag, bicategoricalComp] using congrArg
       (fun θ ↦ (I.mapMul (I.unit a.obj) f).hom ≫ (I.mapUnit a.obj).hom ▷ I.map f ≫ θ ≫
         I.map f ◁ (I.mapUnit b.obj).inv ≫ (I.mapMul f (I.unit b.obj)).inv) adj.left_triangle
   right_triangle := by
     apply InducedCategory.hom_ext
-    dsimp [Bicategory.rightZigzag, bicategoricalComp, Bicategory.whiskerLeft,
-      Bicategory.whiskerRight, Bicategory.associator, Bicategory.leftUnitor,
-      Bicategory.rightUnitor]
-    dsimp only [CategoryStruct.comp, CategoryStruct.id, InducedCategory.homMk]
-    simp [InducedCategory.isoMk, InducedCategory.homMk, CategoryStruct.id]
+    -- As above, use the characteristic lemmas and conjugate the ambient triangle.
+    simp [Bicategory.rightZigzag, bicategoricalComp, CategoryStruct.comp,
+      CategoryStruct.id]
     simpa [Bicategory.leftZigzag, Bicategory.rightZigzag, bicategoricalComp] using congrArg
       (fun θ ↦ (I.mapMul g (I.unit a.obj)).hom ≫ I.map g ◁ (I.mapUnit a.obj).hom ≫ θ ≫
         (I.mapUnit b.obj).inv ▷ I.map g ≫ (I.mapMul (I.unit b.obj) g).inv) adj.right_triangle
