@@ -62,8 +62,7 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
 
 The notion is that of `New.IsIdempotentKernel` (file
 `src/Lib/General/Measure/IdempotentKernel.lean`) in grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), the idempotent
-kernel of roadmap ShortGRH/HolomorphicDiscreteSeriesOfUnitaryGroups §2.8.
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
