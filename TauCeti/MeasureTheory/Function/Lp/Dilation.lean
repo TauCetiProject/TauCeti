@@ -419,8 +419,9 @@ theorem norm_eq_mul_addHaarScalarFactor_rpow_of_ae_eq {E' F G 𝕜 : Type*}
   have hg : eLpNorm (fun x ↦ g (B x + b)) p (μ.restrict s) =
       (Measure.addHaarScalarFactor (μ.map B) ν : ℝ≥0∞) ^ (1 / p).toReal *
         eLpNorm g p (ν.restrict t) := by
-    change eLpNorm (g ∘ fun x ↦ B x + b) p (μ.restrict s) = _
-    rw [← he.eLpNorm_map_measure, hmap, eLpNorm_smul_measure_of_ne_zero hC₀, smul_eq_mul]
+    have hcomp := (he.eLpNorm_map_measure (g := (g : F → G)) (p := p) (μ := μ.restrict s)).symm
+    rw [hmap, eLpNorm_smul_measure_of_ne_zero hC₀, smul_eq_mul] at hcomp
+    simpa only [Function.comp_def] using hcomp
   obtain ⟨_, htoReal⟩ := toReal_mul_rpow_eLpNorm (c := ‖c‖ₑ)
     (a := Measure.addHaarScalarFactor (μ.map B) ν) (by simp) ENNReal.coe_ne_top g
   have hsmul : (fun x ↦ c • g (B x + b)) = c • fun x ↦ g (B x + b) := rfl

@@ -358,9 +358,9 @@ theorem addHaarScalarFactor_map_continuousLinearEquiv_symm [LocallyCompactSpace 
   have hmap : μ =
       ((addHaarScalarFactor (μ.map B) ν * addHaarScalarFactor (ν.map B.symm) μ : _) :
         ℝ≥0∞) • μ := by
+    have hcomp : (B.symm ∘ B : E → E) = id := funext B.symm_apply_apply
     have h1' := congrArg (Measure.map B.symm) h1
-    rw [map_map B.symm.continuous.measurable B.continuous.measurable,
-      show (B.symm ∘ B : E → E) = id from funext B.symm_apply_apply, map_id,
+    rw [map_map B.symm.continuous.measurable B.continuous.measurable, hcomp, map_id,
       Measure.map_smul, h2, smul_smul, ← ENNReal.coe_mul] at h1'
     · exact h1'
     · exact B.symm.continuous.measurable.aemeasurable

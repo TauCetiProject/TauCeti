@@ -123,6 +123,15 @@ theorem compLinearIsometryEquiv_apply (he : MeasurePreserving e μ ν)
       compAffineEquiv μ e.toContinuousLinearEquiv 0 (by simpa using hUW) k u := by
   simp [compLinearIsometryEquiv]
 
+/-- Evaluating `(compLinearIsometryEquiv he hUW k).symm` applies `(compAffineEquiv ...).symm` with
+zero translation. -/
+theorem compLinearIsometryEquiv_symm_apply (he : MeasurePreserving e μ ν)
+    (hUW : (U : Set E) = e ⁻¹' W) (k : ℕ) (u : Wkp μ U p k) :
+    (compLinearIsometryEquiv (p := p) he hUW k).symm u =
+      (compAffineEquiv μ e.toContinuousLinearEquiv 0 (by simpa using hUW) k).symm u := by
+  rw [LinearIsometryEquiv.symm_apply_eq, compLinearIsometryEquiv_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
+
 /-- For a measure-preserving linear isometry `e`, `compAffineL` with zero translation agrees with
 `TauCeti.Wkp.compLinearIsometryEquiv`. -/
 theorem compAffineL_apply_eq_compLinearIsometryEquiv {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -143,8 +152,8 @@ theorem compLinearIsometryEquiv_symm (he : MeasurePreserving e μ ν)
           MeasurePreserving e.symm ν μ)
         (by ext y; simp [hUW]) k := by
   refine LinearIsometryEquiv.ext fun u ↦ ?_
-  change (compAffineEquiv μ e.toContinuousLinearEquiv 0 (hUW_affine hUW) k).symm u = _
-  rw [compAffineEquiv_symm, compLinearIsometryEquiv_apply, compAffineEquiv_eq_iff]
+  rw [compLinearIsometryEquiv_symm_apply, compAffineEquiv_symm, compLinearIsometryEquiv_apply,
+    compAffineEquiv_eq_iff]
   filter_upwards [value_compAffineEquiv_ae ν e.symm.toContinuousLinearEquiv 0
       (by ext y; simp [hUW]) k u] with y hy
   simpa using hy
