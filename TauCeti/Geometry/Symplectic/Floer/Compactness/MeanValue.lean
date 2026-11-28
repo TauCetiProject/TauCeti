@@ -408,7 +408,7 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
     have hzc : eℂ y ∈ closedBall c r := hcl_sub hy
     have h1 := (hbd hp (hΩD (hcr hzc)) (huK hzc).1 (huK hzc).2 (hdiff _ hzc) (hfl _ hzc)).1
     have h4 : ‖fderiv ℝ w y 1‖ ^ 2 ≤ cL * ‖fderiv ℝ (e ∘ u) (eℂ y)‖ ^ 2 :=
-      norm_fderiv_continuousLinearEquiv_comp_equivRealProdCLM_one_sq_le L (e ∘ u) y
+      L.norm_fderiv_comp_equivRealProdCLM_one_sq_le (e ∘ u) y
     have h5 := he_nn _ hzc
     have hcL_nn : 0 ≤ cL := by positivity
     dsimp only [A₁, B₁]
@@ -449,7 +449,7 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
   have hup := (hbd hp (hΩD (hcr hc_mem)) (huK hc_mem).1 (huK hc_mem).2 (hdiff c hc_mem)
     (hfl c hc_mem)).2
   have hre_w : ‖fderiv ℝ (e ∘ u) c stdComplexLineReal‖ ^ 2 ≤ cLs * ‖fderiv ℝ w y₀ 1‖ ^ 2 :=
-    norm_fderiv_stdComplexLineReal_sq_le_continuousLinearEquiv_comp_equivRealProdCLM L (e ∘ u) c
+    L.norm_fderiv_stdComplexLineReal_sq_le_comp_equivRealProdCLM (e ∘ u) c
   have hint_nn : 0 ≤ ∫ z in ball c r, ω.floerEnergyDensity (Ks p) (Kt p) u z :=
     setIntegral_nonneg measurableSet_ball fun z hz ↦ he_nn z (ball_subset_closedBall hz)
   have hπr_nn : 0 ≤ π * r ^ 2 := by positivity

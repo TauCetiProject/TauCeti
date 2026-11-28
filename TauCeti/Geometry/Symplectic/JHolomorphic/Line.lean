@@ -46,8 +46,8 @@ continuous.
   `TauCeti.equivRealProdCLM_I`.
 * `TauCeti.fderiv_comp_equivRealProdCLM_one` and `TauCeti.fderiv_comp_equivRealProdCLM_I`: read
   in the complex coordinate, the derivatives in the directions `1` and `i` are `∂s` and `∂t`;
-  `TauCeti.norm_fderiv_continuousLinearEquiv_comp_equivRealProdCLM_one_sq_le` and
-  `TauCeti.norm_fderiv_stdComplexLineReal_sq_le_continuousLinearEquiv_comp_equivRealProdCLM`
+  `ContinuousLinearEquiv.norm_fderiv_comp_equivRealProdCLM_one_sq_le` and
+  `ContinuousLinearEquiv.norm_fderiv_stdComplexLineReal_sq_le_comp_equivRealProdCLM`
   compare `‖∂ₛ(L ∘ v ∘ equivRealProdCLM)‖²` and `‖fderiv ℝ v‖²` / `‖∂ₛv‖²` across a continuous
   linear equivalence `L`.
 * `ContinuousLinearMap.norm_apply_stdComplexLineImag_sub_le`: the value of a map
@@ -162,7 +162,7 @@ lemma fderiv_comp_equivRealProdCLM_I {E : Type*} [NormedAddCommGroup E] [NormedS
 /-- Composing `v : ℝ × ℝ → E` with a continuous linear equivalence `L : E ≃L[ℝ] F` and
 `Complex.equivRealProdCLM` bounds `‖∂ₛ(L ∘ v ∘ Complex.equivRealProdCLM)‖²` by
 `‖L‖² * ‖fderiv ℝ v‖²`. -/
-theorem norm_fderiv_continuousLinearEquiv_comp_equivRealProdCLM_one_sq_le
+theorem _root_.ContinuousLinearEquiv.norm_fderiv_comp_equivRealProdCLM_one_sq_le
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     (L : E ≃L[ℝ] F) (v : ℝ × ℝ → E) (y : ℂ) :
@@ -188,7 +188,7 @@ theorem norm_fderiv_continuousLinearEquiv_comp_equivRealProdCLM_one_sq_le
 
 /-- Inverse coordinate comparison: `‖∂ₛv(c)‖²` is bounded by `‖L.symm‖²` times
 `‖∂ₛ(L ∘ v ∘ Complex.equivRealProdCLM)(Complex.equivRealProdCLM.symm c)‖²`. -/
-theorem norm_fderiv_stdComplexLineReal_sq_le_continuousLinearEquiv_comp_equivRealProdCLM
+theorem _root_.ContinuousLinearEquiv.norm_fderiv_stdComplexLineReal_sq_le_comp_equivRealProdCLM
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     (L : E ≃L[ℝ] F) (v : ℝ × ℝ → E) (c : ℝ × ℝ) :
