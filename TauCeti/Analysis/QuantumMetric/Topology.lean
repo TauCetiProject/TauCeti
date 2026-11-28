@@ -12,9 +12,9 @@ public import TauCeti.Analysis.Normed.Order.StateSpace
 # The topology of the state distance
 
 An extended Lipschitz seminorm gives an extended metric on the states of an order-unit
-space. Its topology is finer than the weak-star topology: convergence for the state distance
-implies convergence on the finite domain by the evaluation estimate, and then convergence
-everywhere by density and the common norm bound of states.
+space. When the norm is the order-unit norm (`IsOrderUnitNorm e`), the metric topology is finer
+than the weak-star topology. The evaluation estimate gives convergence on the finite domain,
+and density and the common norm bound of states extend convergence to the whole space.
 
 `stateEMetricSpace` is an explicit structure, rather than an instance. The state space retains
 its inherited weak-star topology. Comparisons use the explicit topology of the metric. The filter
@@ -59,9 +59,11 @@ theorem edist_stateEMetricSpace (φ ψ : OrderUnit.stateSpace e) :
 constant equal to its seminorm. -/
 theorem lipschitzWith_eval (a : L.domain) :
     letI := L.stateEMetricSpace
-    LipschitzWith (L a).toNNReal (fun φ : OrderUnit.stateSpace e => (φ : WeakDual ℝ E) a) :=
-  fun φ ψ => L.lipschitzOnWith_eval a 1 (OrderUnit.apply_eq_one_of_mem_stateSpace φ.property)
-    (OrderUnit.apply_eq_one_of_mem_stateSpace ψ.property)
+    LipschitzWith (L a).toNNReal (fun φ : OrderUnit.stateSpace e => (φ : WeakDual ℝ E) a) := by
+  intro φ ψ
+  simpa only [L.edist_stateEMetricSpace, L.edist_weakDualEMetricSpace] using
+    L.lipschitzOnWith_eval a 1 (OrderUnit.apply_eq_one_of_mem_stateSpace φ.property)
+      (OrderUnit.apply_eq_one_of_mem_stateSpace ψ.property)
 
 end Topological
 
@@ -78,8 +80,8 @@ theorem isCompact_stateSpace_inter_setOf_stateEDist_le (he : IsOrderUnitNorm e)
   exact (he.isCompact_stateSpace).inter_right
     ((L.isClosed_setOf_stateEDist_le r).preimage (continuous_id.prodMk continuous_const))
 
-/-- Convergence for the state distance implies weak-star convergence, along any filter.
-No finiteness or Lip-norm condition on the distance is needed. -/
+/-- Under `IsOrderUnitNorm e`, convergence for the state distance implies weak-star convergence
+along any filter. -/
 theorem tendsto_of_stateEDist_tendsto_zero (he : IsOrderUnitNorm e) {ι : Type*} {l : Filter ι}
     {φ : ι → OrderUnit.stateSpace e} {ψ : OrderUnit.stateSpace e}
     (h : Tendsto (fun i => L.stateEDist (φ i) ψ) l (𝓝 0)) :
@@ -87,17 +89,13 @@ theorem tendsto_of_stateEDist_tendsto_zero (he : IsOrderUnitNorm e) {ι : Type*}
   tendsto_subtype_rng.2 <| L.tendsto_weakDual_of_stateEDist_tendsto_zero
     (.of_forall fun i => (he.norm_toStrongDual_of_mem_stateSpace (φ i).property).le) h
 
-/-- The state metric topology is finer than the inherited weak-star topology. -/
+/-- Under `IsOrderUnitNorm e`, the state metric topology is finer than the inherited
+weak-star topology. -/
 theorem stateEMetricSpace_toTopologicalSpace_le (he : IsOrderUnitNorm e) :
     L.stateEMetricSpace.toUniformSpace.toTopologicalSpace ≤
-      inferInstanceAs (TopologicalSpace (OrderUnit.stateSpace e)) := by
-  refine le_of_nhds_le_nhds fun ψ => tendsto_id'.1 ?_
-  let := L.stateEMetricSpace
-  let : TopologicalSpace (OrderUnit.stateSpace e) :=
-    L.stateEMetricSpace.toUniformSpace.toTopologicalSpace
-  exact L.tendsto_of_stateEDist_tendsto_zero he (φ := id) (ψ := ψ)
-    (by simpa only [L.edist_stateEMetricSpace] using
-      (tendsto_iff_edist_tendsto_0.1 (tendsto_id : Tendsto id (𝓝 ψ) (𝓝 ψ))))
+      inferInstanceAs (TopologicalSpace (OrderUnit.stateSpace e)) :=
+  L.weakDualEMetricSpace_induced_toTopologicalSpace_le _ fun _ hφ =>
+    (he.norm_toStrongDual_of_mem_stateSpace hφ).le
 
 end Normed
 
