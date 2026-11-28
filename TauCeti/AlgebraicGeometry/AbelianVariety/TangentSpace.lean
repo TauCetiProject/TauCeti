@@ -198,6 +198,10 @@ theorem finrank_tangentSpace_eq_dim (A : AbelianVariety K) :
     ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed A.toOver.hom
       A.isClosed_singleton_zeroPoint]
 
+/-- The dimension of an abelian variety is a natural number. -/
+lemma exists_dim_eq_natCast (A : AbelianVariety K) : ∃ n : ℕ, A.dim = n :=
+  ⟨Module.finrank K A.TangentSpace, (finrank_tangentSpace_eq_dim A).symm⟩
+
 end
 
 end AbelianVariety
