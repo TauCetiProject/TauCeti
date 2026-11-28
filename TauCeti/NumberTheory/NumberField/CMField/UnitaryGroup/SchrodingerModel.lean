@@ -15,9 +15,9 @@ import TauCeti.NumberTheory.NumberField.CMField.AddChar
 
 Let `E` be a CM field with Weil data `W`, `𝔸_f` its finite adeles with complex conjugation
 `a ↦ conj a`, `Ô` the integral finite adeles, and `ψ₀` the self-dual character of `𝔸_f`
-(`TauCeti.WeilData.selfDualAddChar`). Let `e` be an idempotent of `𝔸_f`, such as the place
-idempotent `e_S` of a set `S` of finite places
-(`IsDedekindDomain.FiniteAdeleRing.placeIdempotent S`), so that `conj e` is the indicator of the
+(`TauCeti.WeilData.selfDualAddChar`). Let `e` be an idempotent of `𝔸_f`, such as the indicator
+`e_S` of a set `S` of finite places
+(`IsDedekindDomain.FiniteAdeleRing.indicatorOne S`), so that `conj e` is the indicator of the
 conjugate set `conj S`. The set `S` is disjoint from `conj S` exactly when `e · conj e = 0`, and
 then `e + conj e` is the indicator of `S ∪ conj S`.
 
@@ -62,7 +62,7 @@ The operators and their laws correspond to `New.schrodingerAct`,
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Weil/MixedModel/SchwartzBruhat.lean`, which works with the indicator of a set of places
 disjoint from its conjugate. Here the two composition laws are stated for any idempotent `e`
-with `e · conj e = 0`, and the others for the place idempotent of a set of places; the proofs
+with `e · conj e = 0`, and the others for the indicator of a set of places; the proofs
 follow grh-lean's, reducing each law to a scalar identity in `e`,
 `conj e`, `½` and `c₀` and to the triviality of `ψ₀` on `Ô` and on the elements `z + conj z`.
 
@@ -190,31 +190,31 @@ theorem semichar_smul_schrodingerAct (he : IsIdempotentElem e) (hc : e * star e 
     semichar_apply, ← AddChar.map_add_eq_mul, hk, hsum, key, AddChar.map_add_eq_mul,
     W.selfDualAddChar_add_star, mul_one]
 
-/-- **The box indicator is the vacuum.** Let `e` be the place idempotent of a set `S` of places
+/-- **The box indicator is the vacuum.** Let `e` be the indicator of a set `S` of places
 with `e · conj e = 0`, and `y` a vector with `(e + conj e) y` integral. The Schrödinger operator
 of `y`, corrected by the semicharacter of `(e + conj e) y`, fixes the indicator of the box
 `B_S = {x : e x ∈ Ô^n}`. -/
 theorem semichar_smul_schrodingerAct_indicator_integralBox {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hc : placeIdempotent (K := E) S * star (placeIdempotent (K := E) S) = 0)
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {y : n → FiniteAdeleRing (𝓞 E) E}
-    (hy : ∀ i, (placeIdempotent (K := E) S + star (placeIdempotent (K := E) S)) * y i ∈
+    (hy : ∀ i, (indicatorOne (K := E) S + star (indicatorOne (K := E) S)) * y i ∈
       integralAdeles (𝓞 E) E) :
-    (W.semichar ((placeIdempotent (K := E) S + star (placeIdempotent (K := E) S)) • y) : ℂ) •
-        W.schrodingerAct (placeIdempotent S) y
+    (W.semichar ((indicatorOne (K := E) S + star (indicatorOne (K := E) S)) • y) : ℂ) •
+        W.schrodingerAct (indicatorOne S) y
           (((integralBox (K := E) (ι := n) S).toAddSubgroup :
             Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1) =
       ((integralBox (K := E) (ι := n) S).toAddSubgroup :
         Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1 := by
   classical
-  set e := placeIdempotent (K := E) S
-  have he : IsIdempotentElem e := isIdempotentElem_placeIdempotent S
+  set e := indicatorOne (K := E) S
+  have he : IsIdempotentElem e := isIdempotentElem_indicatorOne S
   have hmem (z : n → FiniteAdeleRing (𝓞 E) E) :
       z ∈ (integralBox (K := E) (ι := n) S).toAddSubgroup ↔ ∀ i, e * z i ∈ integralAdeles (𝓞 E) E :=
     (mem_integralBox_iff S z).trans <| by
       simp only [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul, e]
   -- `y` is integral at `S`, as `e = e (e + conj e)`.
   have hyS : y ∈ (integralBox (K := E) (ι := n) S).toAddSubgroup := (hmem y).2 fun i ↦ by
-    have h := mul_mem (placeIdempotent_mem_integralAdeles (K := E) S) (hy i)
+    have h := mul_mem (indicatorOne_mem_integralAdeles (K := E) S) (hy i)
     rwa [← mul_assoc, mul_add, he.eq, hc, add_zero] at h
   rw [W.semichar_smul_schrodingerAct he hc]
   refine funext fun x ↦ ?_
@@ -242,17 +242,17 @@ theorem semichar_smul_schrodingerAct_indicator_integralBox {S : Set (HeightOneSp
   rw [(by simpa using (W.forall_selfDualAddChar_mul_eq_one_iff _).2 hint 1 (one_mem _) :
     W.selfDualAddChar _ = 1), Circle.coe_one, mul_one]
 
-/-- Let `e` be the place idempotent of a set `S` of places with `e · conj e = 0`. On a function
+/-- Let `e` be the indicator of a set `S` of places with `e · conj e = 0`. On a function
 that is Schwartz–Bruhat above `S`, a vector `e y` at the places of `S` acts by **translation**:
 `ρ(e y) Ψ = Ψ(· + y)`. -/
 theorem schrodingerAct_smul {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hc : placeIdempotent (K := E) S * star (placeIdempotent (K := E) S) = 0)
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ)
     (y : n → FiniteAdeleRing (𝓞 E) E) :
-    W.schrodingerAct (placeIdempotent S) (placeIdempotent (K := E) S • y) Ψ =
+    W.schrodingerAct (indicatorOne S) (indicatorOne (K := E) S • y) Ψ =
       fun x ↦ Ψ (x + y) := by
-  set e := placeIdempotent (K := E) S
-  have he : IsIdempotentElem e := isIdempotentElem_placeIdempotent S
+  set e := indicatorOne (K := E) S
+  have he : IsIdempotentElem e := isIdempotentElem_indicatorOne S
   have hΨe (x : n → FiniteAdeleRing (𝓞 E) E) : Ψ (e • x) = Ψ x := by
     rw [← projectPlaces_eq_smul, hΨ.project_eq]
   refine funext fun x ↦ ?_
@@ -263,17 +263,17 @@ theorem schrodingerAct_smul {S : Set (HeightOneSpectrum (𝓞 E))}
   rw [schrodingerAct_apply, hphase, AddChar.map_zero_eq_one, Circle.coe_one, one_mul,
     ← hΨe, smul_add, smul_smul, he.eq, ← smul_add, hΨe]
 
-/-- Let `e` be the place idempotent of a set `S` of places with `e · conj e = 0`. On a function
+/-- Let `e` be the indicator of a set `S` of places with `e · conj e = 0`. On a function
 that is Schwartz–Bruhat above `S`, a vector `conj e · y` at the conjugate places acts by
 **multiplication by a character**: `(ρ(conj e · y) Ψ)(x) = ψ₀(y* e x) · Ψ(x)`. -/
 theorem schrodingerAct_star_smul {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hc : placeIdempotent (K := E) S * star (placeIdempotent (K := E) S) = 0)
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ)
     (y : n → FiniteAdeleRing (𝓞 E) E) :
-    W.schrodingerAct (placeIdempotent S) (star (placeIdempotent (K := E) S) • y) Ψ =
-      fun x ↦ W.selfDualAddChar (star y ⬝ᵥ (placeIdempotent (K := E) S • x)) * Ψ x := by
-  set e := placeIdempotent (K := E) S
-  have he : IsIdempotentElem e := isIdempotentElem_placeIdempotent S
+    W.schrodingerAct (indicatorOne S) (star (indicatorOne (K := E) S) • y) Ψ =
+      fun x ↦ W.selfDualAddChar (star y ⬝ᵥ (indicatorOne (K := E) S • x)) * Ψ x := by
+  set e := indicatorOne (K := E) S
+  have he : IsIdempotentElem e := isIdempotentElem_indicatorOne S
   have hΨe (x : n → FiniteAdeleRing (𝓞 E) E) : Ψ (e • x) = Ψ x := by
     rw [← projectPlaces_eq_smul, hΨ.project_eq]
   refine funext fun x ↦ ?_
@@ -288,14 +288,14 @@ theorem schrodingerAct_star_smul {S : Set (HeightOneSpectrum (𝓞 E))}
     rw [← hΨe, smul_add, smul_smul, hc, zero_smul, add_zero, hΨe]
   rw [schrodingerAct_apply, hphase, hpart]
 
-/-- The Schrödinger operators above the place idempotent of a set `S` of places keep the
+/-- The Schrödinger operators above the indicator of a set `S` of places keep the
 functions that are Schwartz–Bruhat above `S`. -/
 theorem isSchwartzBruhatAbove_schrodingerAct {S : Set (HeightOneSpectrum (𝓞 E))}
     {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ)
     (y : n → FiniteAdeleRing (𝓞 E) E) :
-    IsSchwartzBruhatAbove S (W.schrodingerAct (placeIdempotent S) y Ψ) := by
-  set e := placeIdempotent (K := E) S
-  have he : IsIdempotentElem e := isIdempotentElem_placeIdempotent S
+    IsSchwartzBruhatAbove S (W.schrodingerAct (indicatorOne S) y Ψ) := by
+  set e := indicatorOne (K := E) S
+  have he : IsIdempotentElem e := isIdempotentElem_indicatorOne S
   set h := algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹
   -- `ρ(y) Ψ` is a translate of `Ψ` times a locally constant phase that only sees `e x`.
   have hφ : IsLocallyConstant fun x : n → FiniteAdeleRing (𝓞 E) E ↦

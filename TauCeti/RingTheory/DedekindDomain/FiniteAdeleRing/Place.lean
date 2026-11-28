@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # The finite adele ring at a single place or a set of places
@@ -28,16 +29,15 @@ The multiplicative counterpart of `single K v` is Mathlib's
 `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletion`, which puts `1` rather than `0` at the other
 places; it is a closed embedding as well.
 
-For a set `S` of places, possibly infinite or empty, `placeIdempotent S` is the finite adele equal
-to `1` at the places of `S` and `0` elsewhere, and `projectPlaces S` multiplies each coordinate of
-a vector in a power of `𝔸ᶠ` by it, keeping the components at `S` and setting the others to `0`.
-This projection is continuous, additive, idempotent and commutes with finite ideles.
+For a set `S` of places, possibly infinite or empty, `projectPlaces S` multiplies each
+coordinate of a vector in a power of `𝔸ᶠ` by the indicator
+`IsDedekindDomain.FiniteAdeleRing.indicatorOne S`, keeping the components at `S` and setting the
+others to `0`. This projection is continuous, additive, idempotent and commutes with finite ideles.
 
 ## Main definitions
 
 * `IsDedekindDomain.FiniteAdeleRing.proj`: the projection onto the completion at a finite place.
 * `IsDedekindDomain.FiniteAdeleRing.single`: the finite adeles supported at a single place.
-* `IsDedekindDomain.FiniteAdeleRing.placeIdempotent`: the idempotent of a set of places.
 * `IsDedekindDomain.FiniteAdeleRing.projectPlaces`: projection of an adelic vector onto a set of
   places.
 
@@ -255,39 +255,13 @@ section ProjectPlaces
 
 variable {ι : Type*}
 
-open Classical in
-/-- The finite adele equal to one at the places of `S` and zero elsewhere. -/
-noncomputable def placeIdempotent (S : Set (HeightOneSpectrum R)) : FiniteAdeleRing R K :=
-  ⟨fun v ↦ if v ∈ S then 1 else 0, Filter.Eventually.of_forall fun v ↦ by
-    dsimp
-    split_ifs <;> simp⟩
-
-open Classical in
-/-- The components of the place idempotent. -/
-@[simp]
-theorem placeIdempotent_apply (S : Set (HeightOneSpectrum R)) (v : HeightOneSpectrum R) :
-    placeIdempotent (K := K) S v = if v ∈ S then 1 else 0 := (rfl)
-
-/-- The place idempotent is idempotent. -/
-theorem isIdempotentElem_placeIdempotent (S : Set (HeightOneSpectrum R)) :
-    IsIdempotentElem (placeIdempotent (K := K) S) := by
-  refine FiniteAdeleRing.ext K fun v ↦ ?_
-  rw [mul_apply]
-  by_cases hv : v ∈ S <;> simp [hv]
-
-/-- The place idempotent is integral. -/
-theorem placeIdempotent_mem_integralAdeles (S : Set (HeightOneSpectrum R)) :
-    placeIdempotent (K := K) S ∈ integralAdeles R K := by
-  refine mem_integralAdeles.2 fun v ↦ ?_
-  by_cases hv : v ∈ S <;> simp [hv]
-
 /-- Projection of an adelic vector onto a set of finite places. -/
 noncomputable def projectPlaces (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
-    ι → FiniteAdeleRing R K := fun i ↦ placeIdempotent S * x i
+    ι → FiniteAdeleRing R K := fun i ↦ indicatorOne S * x i
 
-/-- Projection onto `S` is multiplication by the place idempotent of `S`. -/
+/-- Projection onto `S` is multiplication by the indicator of `S`. -/
 theorem projectPlaces_eq_smul (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
-    projectPlaces S x = placeIdempotent (K := K) S • x := (rfl)
+    projectPlaces S x = indicatorOne (K := K) S • x := (rfl)
 
 open Classical in
 /-- Projection is computed by keeping the selected components. -/
@@ -295,7 +269,7 @@ open Classical in
 theorem projectPlaces_apply (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K)
     (i : ι) (v : HeightOneSpectrum R) :
     projectPlaces S x i v = if v ∈ S then x i v else 0 := by
-  simp [projectPlaces, mul_apply]
+  simp [projectPlaces, mul_apply, indicatorOne_apply]
 
 /-- Projection onto places is continuous, also for an infinite set of places. -/
 @[fun_prop]
