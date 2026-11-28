@@ -21,7 +21,9 @@ The coefficient semiring need only be commutative; no norm or topology is requir
 `MvPowerSeries σ A` forms a scalar tower with power-series multiplication, `MvPowerSeries.X_ne_zero`
 records that every coordinate variable `X s` is nonzero over a nontrivial semiring,
 `MvPowerSeries.coeff_X_add_X_pow` is the binomial formula for the coefficients of `(X + Y) ^ n` in
-`R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring), and
+`R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring),
+`MvPowerSeries.coeff_single_add_single_eq_zero` reads off the vanishing of the coefficients of a
+two-variable series supported in a box `[0, N) × [0, N)`, and
 `MvPowerSeries.mem_support` together with `support_zero`, `support_add`, `support_smul_subset`,
 `support_neg`, and `support_sub` bridges `Function.support` with `MvPowerSeries.coeff` and the
 algebraic operations on `MvPowerSeries`, and `MvPowerSeries.coeff_map_mul_mem` shows that left
@@ -76,6 +78,18 @@ theorem coeff_X_add_X_pow (d : Fin 2 →₀ ℕ) (n : ℕ) :
     simpa [← MvPolynomial.coeff_coe] using MvPolynomial.coeff_add_pow (R := ℕ) d n
   simpa only [← coeff_map, map_pow, map_add, map_X, Nat.coe_castRingHom, apply_ite,
     Nat.cast_zero] using congrArg (Nat.castRingHom R) hnat
+
+/-- If the coefficients of a two-variable power series vanish outside the box `[0, N) × [0, N)`,
+then its coefficient at `X₀^i X₁^j` vanishes once `i` or `j` reaches `N`. -/
+theorem coeff_single_add_single_eq_zero {f : MvPowerSeries (Fin 2) R} {N : ℕ}
+    (hf : ∀ ν, coeff ν f ≠ 0 → ν 0 < N ∧ ν 1 < N) {i j : ℕ} (h : N ≤ i ∨ N ≤ j) :
+    coeff (Finsupp.single 0 i + Finsupp.single 1 j) f = 0 := by
+  by_contra hne
+  have := hf _ hne
+  simp only [Fin.isValue, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq,
+    Fin.zero_eq_one_iff, OfNat.ofNat_ne_one, not_false_eq_true, Finsupp.single_eq_of_ne, add_zero,
+    Fin.one_eq_zero_iff, zero_add] at this
+  omega
 
 /-- An exponent `α` belongs to `f.support` if and only if `coeff α f ≠ 0`. -/
 theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :

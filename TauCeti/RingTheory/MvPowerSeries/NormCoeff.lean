@@ -35,6 +35,8 @@ families of automorphic forms.
 ## Main results
 
 * `MvPowerSeries.prod_pow_nonneg`: the rate `∏ i, s i ^ t i` is nonnegative.
+* `MvPowerSeries.nonneg_and_nonneg_or_eq_zero_of_norm_coeff_le`: an isotropic bound
+  `‖coeff ν f‖ ≤ C η^{|ν|}` forces `0 ≤ C`, and `0 ≤ η` unless `C = 0`.
 * `MvPowerSeries.prod_pow_add`: the rate is multiplicative in the exponent.
 * `MvPowerSeries.prod_pow_single`: the rate of the exponent `single i n` is `s i ^ n`.
 * `MvPowerSeries.norm_coeff_monomial_le_prod_pow`: the bound of a monomial.
@@ -70,6 +72,18 @@ theorem prod_pow_add {c : σ → ℝ} (s t : σ →₀ ℕ) :
 theorem prod_pow_single {s : σ → ℝ} (i : σ) (n : ℕ) :
     (Finsupp.single i n).prod (s · ^ ·) = s i ^ n :=
   Finsupp.prod_single_index (pow_zero _)
+
+/-- An isotropic geometric coefficient bound `‖coeff ν f‖ ≤ C η^{|ν|}`, in at least one variable,
+forces `0 ≤ C`, and `0 ≤ η` unless `C = 0`: the constant coefficient gives `0 ≤ C`, and the
+coefficient of a single variable gives `0 ≤ C η`. -/
+theorem nonneg_and_nonneg_or_eq_zero_of_norm_coeff_le [SeminormedRing R] [Nonempty σ]
+    {f : MvPowerSeries σ R} {η C : ℝ} (h : ∀ ν : σ →₀ ℕ, ‖coeff ν f‖ ≤ C * η ^ ν.degree) :
+    0 ≤ C ∧ (0 ≤ η ∨ C = 0) := by
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (h 0)
+  refine ⟨hC, or_iff_not_imp_left.2 fun hη ↦ ?_⟩
+  have h1 := (norm_nonneg _).trans (h (Finsupp.single (Classical.arbitrary σ) 1))
+  rw [Finsupp.degree_single, pow_one] at h1
+  nlinarith
 
 section Ring
 

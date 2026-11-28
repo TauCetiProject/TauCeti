@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Dagger.WashnitzerAlgebra
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.NumberTheory.Padics.Factorial
 
 /-!
@@ -27,18 +29,23 @@ c_{mn} = ∑_{s ≥ 0} ∑_{i ≤ m} ∑_{j ≤ n}
 
 For polynomial arrays this is a finite sum and computes the product in every algebra in which
 `∂ x - x ∂ = c` (`TauCeti.Dagger.sum_mul_sum_eq_sum_coeff_weylMul`). For infinite arrays the sum
-over `s` is infinite.
+over `s` is infinite, and the same formula defines a coefficientwise extension of this
+multiplication, `TauCeti.Dagger.weylMul`.
 
-Over a complete field with an ultrametric norm, take `c = π⁻¹` with `π ^ (p - 1) = -p`. The
-coefficient arrays of Kedlaya's overconvergent Weyl algebra `D†` are those with
-`liminf v_p(a_{ij}) / (i + j) > 0`, which are exactly the overconvergent series of the
-Monsky–Washnitzer algebra `K⟨X₀, X₁⟩†` (`TauCeti.Dagger.mem_washnitzerAlgebra_iff_norm_coeff_le`).
-For two such arrays the sums defining `c_{mn}` converge, and the product array is again
-overconvergent. The factor `s! c^s` grows only polynomially in `s`, because the `p`-adic valuation
-of `s!` falls short of `s / (p - 1)` by at most the number of base-`p` digits of `s`
-(`TauCeti.norm_factorial_mul_pow_le`), so it is absorbed by the geometric decay of the
-coefficients. The same estimate holds for every constant `c` with `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`, over
-every complete normed commutative ring with an ultrametric norm and `‖1‖ = 1`.
+We state the analytic results in terms of norms. Over a normed commutative ring `K` with an
+ultrametric norm and `‖1‖ = 1`, call an array overconvergent if `‖a_ν‖ ≤ C ρ^{-|ν|}` for some
+`ρ > 1`, that is, if it lies in the Monsky–Washnitzer algebra `K⟨X₀, X₁⟩†`
+(`TauCeti.Dagger.mem_washnitzerAlgebra_iff_norm_coeff_le`). Suppose `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`.
+For two overconvergent arrays the array `weylMul c f g` is again overconvergent, and when `K` is
+moreover complete the sums defining its coefficients converge. The factor `s! c^s` grows only
+polynomially in `s`, because the `p`-adic valuation of `s!` falls short of `s / (p - 1)` by at
+most the number of base-`p` digits of `s` (`TauCeti.norm_factorial_mul_pow_le`), so it is absorbed
+by the geometric decay of the coefficients.
+
+For Kedlaya's overconvergent Weyl algebra `D†`, let `K` be a complete field whose norm induces the
+`p`-adic valuation, `‖a‖ = p^{-v_p(a)}`, and take `c = π⁻¹` with `π ^ (p - 1) = -p`, so that
+`‖c‖ ^ (p - 1) = ‖p‖⁻¹`. The coefficient arrays of `D†` are those with
+`liminf v_p(a_{ij}) / (i + j) > 0`, which for this norm is the overconvergence condition above.
 
 ## Main definitions
 
@@ -49,16 +56,23 @@ every complete normed commutative ring with an ultrametric norm and `‖1‖ = 1
 
 * `TauCeti.Dagger.coeff_weylMul_eq_sum_range`: on polynomial arrays, the series defining the
   coefficients of `weylMul` are finite sums.
+* `TauCeti.Dagger.lt_two_mul_of_coeff_weylMul_ne_zero`: if both arrays are supported in
+  `[0, N) × [0, N)`, then `weylMul c f g` is supported in `[0, 2N) × [0, 2N)`.
+* `TauCeti.Dagger.one_weylMul`, `TauCeti.Dagger.weylMul_one`: the constant array `1` is a unit
+  for `weylMul` on all arrays.
 * `TauCeti.Dagger.sum_mul_sum_eq_sum_coeff_weylMul`: on polynomial arrays, `weylMul` computes the
   product in any algebra with `∂ x = x ∂ + c`.
-* `TauCeti.Dagger.norm_weylMulTerm_le`, `TauCeti.Dagger.norm_coeff_weylMul_le`: if both arrays
-  are bounded by `C η^{|ν|}`, then `‖weylMulTerm c f g m n s‖ ≤ C² ‖s! c^s‖ η^{2s} η^{m+n}`, and
-  the coefficients of `weylMul c f g` are bounded by `C² M η^{|ν|}` for every bound `M` of
-  `‖s! c^s‖ η^{2s}`.
-* `TauCeti.Dagger.summable_weylMulTerm`: for overconvergent arrays the series over `s` converges.
-* `TauCeti.Dagger.weylMul_mem_washnitzerAlgebra`: the product array `weylMul c f g` of two
-  overconvergent arrays is overconvergent; `TauCeti.Dagger.weylMul_inv_mem_washnitzerAlgebra` is
-  the case `c = π⁻¹` with `π ^ (p - 1) = -p`.
+* `TauCeti.Dagger.norm_weylMulTerm_le`, `TauCeti.Dagger.norm_coeff_weylMul_le`: over an
+  ultrametric ring, if both arrays are bounded by `C η^{|ν|}`, then
+  `‖weylMulTerm c f g m n s‖ ≤ C² ‖s! c^s‖ η^{2s} η^{m+n}`, and the coefficients of
+  `weylMul c f g` are bounded by `C² M η^{|ν|}` for every bound `M` of `‖s! c^s‖ η^{2s}`.
+  Neither needs completeness or a bound on `c`.
+* `TauCeti.Dagger.weylMul_mem_washnitzerAlgebra`: if `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`, the array
+  `weylMul c f g` of two overconvergent arrays is overconvergent; this needs no completeness.
+  `TauCeti.Dagger.weylMul_inv_mem_washnitzerAlgebra` is the case `c = π⁻¹` with
+  `π ^ (p - 1) = -p` over a field.
+* `TauCeti.Dagger.summable_weylMulTerm`: over a complete ultrametric ring, if
+  `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`, then for overconvergent arrays the series over `s` converges.
 
 ## References
 
@@ -98,50 +112,6 @@ theorem weylMulTerm_def (c : K) (f g : MvPowerSeries (Fin 2) K) (m n s : ℕ) :
         ((((j + s).choose s * (m - i + s).choose s * s ! : ℕ) : K) * c ^ s) :=
   (rfl)
 
-/-- **Reindexing the contractions of a product.** Fix the number `s` of contractions. The products
-`(x^i ∂^J) (x^k ∂^l)` with `J, k ≥ s` and all indices below `N` are in bijection with the data
-`m < 2N`, `n < 2N`, `i ≤ m`, `j ≤ n`, via `J = j + s`, `k = m - i + s` and `l = n - j`, so that
-`m = i + (k - s)` and `n = (J - s) + l` are the exponents of the result. -/
-private theorem sum_range_four_eq_sum_range_four {M : Type*} [AddCommMonoid M] {N : ℕ} (s : ℕ)
-    {F : ℕ → ℕ → ℕ → ℕ → M}
-    (hF : ∀ i J k l, N ≤ i ∨ N ≤ J ∨ N ≤ k ∨ N ≤ l ∨ J < s ∨ k < s → F i J k l = 0) :
-    ∑ i ∈ range N, ∑ J ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N, F i J k l =
-      ∑ m ∈ range (2 * N), ∑ n ∈ range (2 * N), ∑ i ∈ range (m + 1), ∑ j ∈ range (n + 1),
-        F i (j + s) (m - i + s) (n - j) := by
-  calc ∑ i ∈ range N, ∑ J ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N, F i J k l
-      = ∑ i ∈ range N, ∑ j ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N, F i (j + s) (k + s) l :=
-        sum_congr rfl fun i _ ↦ (sum_range_eq_sum_range_add_of_eq_zero s fun J hJ ↦
-          sum_eq_zero fun k _ ↦ sum_eq_zero fun l _ ↦ hF _ _ _ _ (by omega)).trans <|
-            sum_congr rfl fun j _ ↦ sum_range_eq_sum_range_add_of_eq_zero s fun k hk ↦
-              sum_eq_zero fun l _ ↦ hF _ _ _ _ (by omega)
-    _ = ∑ i ∈ range N, ∑ k ∈ range N, ∑ j ∈ range N, ∑ l ∈ range N, F i (j + s) (k + s) l :=
-        sum_congr rfl fun _ _ ↦ sum_comm
-    _ = ∑ m ∈ range (2 * N), ∑ i ∈ range (m + 1), ∑ j ∈ range N, ∑ l ∈ range N,
-          F i (j + s) (m - i + s) l :=
-        (sum_range_add_antidiagonal_of_support N N
-          (fun q ↦ ∑ j ∈ range N, ∑ l ∈ range N, F q.1 (j + s) (q.2 + s) l)
-          fun i k hik ↦ sum_eq_zero fun j _ ↦ sum_eq_zero fun l _ ↦
-            hF _ _ _ _ (by omega)).symm.trans
-          (by rw [two_mul]; simp_rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk])
-    _ = ∑ m ∈ range (2 * N), ∑ i ∈ range (m + 1), ∑ n ∈ range (2 * N), ∑ j ∈ range (n + 1),
-          F i (j + s) (m - i + s) (n - j) :=
-        sum_congr rfl fun m _ ↦ sum_congr rfl fun i _ ↦
-          (sum_range_add_antidiagonal_of_support N N (fun q ↦ F i (q.1 + s) (m - i + s) q.2)
-            fun j l hjl ↦ hF _ _ _ _ (by omega)).symm.trans
-            (by rw [two_mul]; simp_rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk])
-    _ = _ := sum_congr rfl fun _ _ ↦ sum_comm
-
-/-- A coefficient array supported in `[0, N) × [0, N)` vanishes at `(i, j)` once `i` or `j`
-reaches `N`. -/
-private theorem coeff_single_add_single_eq_zero {f : MvPowerSeries (Fin 2) K} {N : ℕ}
-    (hf : ∀ ν, coeff ν f ≠ 0 → ν 0 < N ∧ ν 1 < N) {i j : ℕ} (h : N ≤ i ∨ N ≤ j) :
-    coeff (single 0 i + single 1 j) f = 0 := by
-  by_contra hne
-  have := hf _ hne
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq, zero_ne_one,
-    not_false_eq_true, Finsupp.single_eq_of_ne, add_zero, one_ne_zero, zero_add] at this
-  omega
-
 variable {A : Type*} [Semiring A] [Algebra K A]
 
 /-- The product of two normal-ordered monomials in an algebra with `∂ x = x ∂ + c`, written as a
@@ -165,13 +135,15 @@ private theorem pow_mul_pow_mul_pow_mul_pow_eq_sum {c : K} {x d : A}
 
 variable [TopologicalSpace K]
 
-/-- The **product of differential operators in normal order**, on coefficient arrays: the
-coefficient of `x^m ∂^n` in `weylMul c f g` is defined as the sum `∑' s, weylMulTerm c f g m n s`.
-When these series converge, it is the coefficient of `x^m ∂^n` in the product of
-`∑ f_{ij} x^i ∂^j` and `∑ g_{kl} x^k ∂^l` in the Weyl algebra with `∂ x - x ∂ = c`: for instance
-for polynomial arrays (`TauCeti.Dagger.sum_mul_sum_eq_sum_coeff_weylMul`), or for overconvergent
-arrays over a complete ring (`TauCeti.Dagger.summable_weylMulTerm`). Where a series diverges,
-`tsum` returns `0`. -/
+/-- The **coefficientwise extension of the normal-ordered Weyl product** to coefficient arrays:
+the coefficient of `x^m ∂^n` in `weylMul c f g` is defined as the sum
+`∑' s, weylMulTerm c f g m n s`, the formula for the coefficient of `x^m ∂^n` in the product of
+`∑ f_{ij} x^i ∂^j` and `∑ g_{kl} x^k ∂^l` in the Weyl algebra with `∂ x - x ∂ = c`. On polynomial
+arrays these sums are finite and `weylMul` is that product
+(`TauCeti.Dagger.sum_mul_sum_eq_sum_coeff_weylMul`). On infinite arrays the series need not
+converge; they do for overconvergent arrays over a complete ultrametric ring when
+`‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` (`TauCeti.Dagger.summable_weylMulTerm`). Where a series diverges, `tsum`
+returns `0`. -/
 noncomputable def weylMul (c : K) (f g : MvPowerSeries (Fin 2) K) : MvPowerSeries (Fin 2) K :=
   fun ν ↦ ∑' s, weylMulTerm c f g (ν 0) (ν 1) s
 
@@ -191,6 +163,58 @@ theorem coeff_weylMul_eq_sum_range {c : K} {f g : MvPowerSeries (Fin 2) K} {N : 
       rw [coeff_single_add_single_eq_zero hf (.inr (by simp only [mem_range, not_lt] at hs; omega))]
       simp
   rw [coeff_weylMul, tsum_eq_sum hvan]
+
+/-- **`weylMul` of polynomial arrays is polynomial.** If `f` and `g` are supported in
+`[0, N) × [0, N)`, then `weylMul c f g` is supported in `[0, 2N) × [0, 2N)`. -/
+theorem lt_two_mul_of_coeff_weylMul_ne_zero {c : K} {f g : MvPowerSeries (Fin 2) K} {N : ℕ}
+    (hf : ∀ ν, coeff ν f ≠ 0 → ν 0 < N ∧ ν 1 < N) (hg : ∀ ν, coeff ν g ≠ 0 → ν 0 < N ∧ ν 1 < N)
+    (ν : Fin 2 →₀ ℕ) (hν : coeff ν (weylMul c f g) ≠ 0) : ν 0 < 2 * N ∧ ν 1 < 2 * N := by
+  by_contra hlt
+  refine hν ?_
+  rw [coeff_weylMul_eq_sum_range hf]
+  refine sum_eq_zero fun s _ ↦ sum_eq_zero fun i hi ↦ sum_eq_zero fun j hj ↦ ?_
+  rw [mem_range] at hi hj
+  -- Either the coefficient of `f` lies outside the box, or that of `g` does.
+  by_cases hfi : i < N ∧ j + s < N
+  · rw [coeff_single_add_single_eq_zero hg (by omega), mul_zero, zero_mul]
+  · rw [coeff_single_add_single_eq_zero hf (by omega), zero_mul, zero_mul]
+
+/-- The constant array `1` is a left unit for `weylMul`. -/
+@[simp]
+theorem one_weylMul (c : K) (f : MvPowerSeries (Fin 2) K) : weylMul c 1 f = f := by
+  ext ν
+  have h1 (μ : Fin 2 →₀ ℕ) (hμ : coeff μ (1 : MvPowerSeries (Fin 2) K) ≠ 0) :
+      μ 0 < 1 ∧ μ 1 < 1 := by
+    rw [coeff_one] at hμ
+    split_ifs at hμ with h
+    · simp [h]
+    · exact absurd rfl hμ
+  have hν : single 0 (ν 0) + single 1 (ν 1) = ν := by
+    ext i
+    fin_cases i <;> simp
+  rw [coeff_weylMul_eq_sum_range h1, sum_range_one, weylMulTerm_def,
+    sum_eq_single_of_mem 0 (by simp) fun i _ hi ↦ sum_eq_zero fun j _ ↦ by simp [coeff_one, hi],
+    sum_eq_single_of_mem 0 (by simp) fun j _ hj ↦ by simp [coeff_one, hj]]
+  simp [hν]
+
+/-- The constant array `1` is a right unit for `weylMul`. -/
+@[simp]
+theorem weylMul_one (c : K) (f : MvPowerSeries (Fin 2) K) : weylMul c f 1 = f := by
+  ext ν
+  have hν : single 0 (ν 0) + single 1 (ν 1) = ν := by
+    ext i
+    fin_cases i <;> simp
+  -- A contraction `s ≠ 0` would need a coefficient of `1` of positive degree.
+  have hs (s : ℕ) (hs : s ≠ 0) : weylMulTerm c f 1 (ν 0) (ν 1) s = 0 :=
+    sum_eq_zero fun i _ ↦ sum_eq_zero fun j _ ↦ by simp [coeff_one, hs]
+  rw [coeff_weylMul, tsum_eq_single 0 hs, weylMulTerm_def,
+    sum_eq_single_of_mem (ν 0) (by simp) fun i hi hne ↦ sum_eq_zero fun j _ ↦ by
+      rw [mem_range] at hi
+      simp [coeff_one, -Finsupp.single_tsub, show ν 0 - i ≠ 0 by omega],
+    sum_eq_single_of_mem (ν 1) (by simp) fun j hj hne ↦ by
+      rw [mem_range] at hj
+      simp [coeff_one, -Finsupp.single_tsub, show ν 1 - j ≠ 0 by omega]]
+  simp [hν]
 
 /-- **`weylMul` computes products of polynomial operators.** Let `x` and `d` be elements of a
 `K`-algebra with `d * x = x * d + c`, and let `f`, `g` be coefficient arrays supported in
@@ -228,7 +252,7 @@ theorem sum_mul_sum_eq_sum_coeff_weylMul {c : K} {x d : A}
           T s i J k l := (sum_congr rfl fun _ _ ↦ sum_comm).trans sum_comm
     _ = ∑ s ∈ range N, ∑ m ∈ range (2 * N), ∑ n ∈ range (2 * N), ∑ i ∈ range (m + 1),
           ∑ j ∈ range (n + 1), T s i (j + s) (m - i + s) (n - j) :=
-        sum_congr rfl fun s _ ↦ sum_range_four_eq_sum_range_four s fun i J k l h ↦ by
+        sum_congr rfl fun s _ ↦ sum_range_four_eq_sum_range_two_mul s fun i J k l h ↦ by
           rw [hT]
           rcases h with h | h | h | h | h | h
           · simp [ha i J (.inl h)]
@@ -261,16 +285,6 @@ variable {K : Type*} [NormedCommRing K] [IsUltrametricDist K] {f g : MvPowerSeri
 private theorem degree_single_add_single (i j : ℕ) :
     (single 0 i + single 1 j : Fin 2 →₀ ℕ).degree = i + j := by
   simp [Finsupp.degree_eq_sum, Fin.sum_univ_two]
-
-omit [IsUltrametricDist K] in
-/-- A coefficient bound `‖a_ν‖ ≤ C η^{|ν|}` forces `0 ≤ C`, and `0 ≤ η` unless `C = 0`. -/
-private theorem nonneg_and_nonneg_or_eq_zero_of_norm_coeff_le {η C : ℝ}
-    (h : ∀ ν : Fin 2 →₀ ℕ, ‖coeff ν f‖ ≤ C * η ^ ν.degree) : 0 ≤ C ∧ (0 ≤ η ∨ C = 0) := by
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (h 0)
-  refine ⟨hC, or_iff_not_imp_left.2 fun hη ↦ ?_⟩
-  have h1 := (norm_nonneg _).trans (h (single 0 1))
-  rw [Finsupp.degree_single, pow_one] at h1
-  nlinarith
 
 variable [NormOneClass K] (p : ℕ) [Fact p.Prime] {c : K}
 
@@ -331,11 +345,11 @@ theorem norm_coeff_weylMul_le {η C M : ℝ}
   gcongr
   exact hM s
 
-/-- **The product of two overconvergent operators is overconvergent** (Kedlaya,
-Proposition 4.1.3). If `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` and `f`, `g` are overconvergent coefficient
-arrays, then so is the coefficient array `weylMul c f g`. Its coefficients are the sums
-`∑' s, weylMulTerm c f g m n s`, so it is the coefficient array of the product when these series
-converge, for instance when `K` is complete (`TauCeti.Dagger.summable_weylMulTerm`). -/
+/-- **`weylMul` preserves overconvergence** (Kedlaya, Proposition 4.1.3). If
+`‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` and `f`, `g` are overconvergent coefficient arrays, then so is the array
+`weylMul c f g`. This bound needs no completeness of `K`; when `K` is complete, the series
+`∑' s, weylMulTerm c f g m n s` defining its coefficients also converge
+(`TauCeti.Dagger.summable_weylMulTerm`). -/
 theorem weylMul_mem_washnitzerAlgebra (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹)
     (hf : f ∈ washnitzerAlgebra (Fin 2) K) (hg : g ∈ washnitzerAlgebra (Fin 2) K) :
     weylMul c f g ∈ washnitzerAlgebra (Fin 2) K := by
@@ -355,7 +369,8 @@ variable [CompleteSpace K]
 /-- **The coefficients of a product of overconvergent operators converge** (Kedlaya,
 Proposition 4.1.3). If `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`, for instance `c = π⁻¹` with `π ^ (p - 1) = -p`,
 and `f`, `g` are overconvergent coefficient arrays, then for every `m` and `n` the series
-`∑_s weylMulTerm c f g m n s` defining the coefficient of `x^m ∂^n` in their product converges. -/
+`∑_s weylMulTerm c f g m n s` defining the coefficient of `x^m ∂^n` in `weylMul c f g`
+converges. -/
 theorem summable_weylMulTerm (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹)
     (hf : f ∈ washnitzerAlgebra (Fin 2) K) (hg : g ∈ washnitzerAlgebra (Fin 2) K) (m n : ℕ) :
     Summable (weylMulTerm c f g m n) := by
@@ -372,10 +387,10 @@ theorem summable_weylMulTerm (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹)
 end Analytic
 
 /-- **Kedlaya's overconvergent product.** Let `π ∈ K` satisfy `π ^ (p - 1) = -p`, the
-normalisation of Dwork's `π`. In the Weyl algebra with `∂ x - x ∂ = π⁻¹`, the coefficient array
-`weylMul π⁻¹ f g` of two overconvergent coefficient arrays is overconvergent. It is the
-coefficient array of their product when the series defining it converge, for instance when `K` is
-complete (`TauCeti.Dagger.summable_weylMulTerm`). -/
+normalisation of Dwork's `π`. For the commutation constant `c = π⁻¹`, the array
+`weylMul π⁻¹ f g` of two overconvergent coefficient arrays is overconvergent. This needs no
+completeness of `K`; when `K` is complete, the series defining its coefficients converge
+(`TauCeti.Dagger.summable_weylMulTerm`). -/
 theorem weylMul_inv_mem_washnitzerAlgebra {K : Type*} [NormedField K] [IsUltrametricDist K]
     (p : ℕ) [Fact p.Prime] {f g : MvPowerSeries (Fin 2) K} {π : K} (hπ : π ^ (p - 1) = -p)
     (hf : f ∈ washnitzerAlgebra (Fin 2) K) (hg : g ∈ washnitzerAlgebra (Fin 2) K) :
