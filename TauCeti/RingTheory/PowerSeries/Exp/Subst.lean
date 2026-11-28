@@ -23,6 +23,7 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
 ## Main declarations
 
 * `PowerSeries.subst_exp_add`: `exp (a + b) = exp a * exp b`.
+* `PowerSeries.subst_exp_sum`: the finite-sum formula for substitutable series.
 
 ## Provenance
 
@@ -61,5 +62,20 @@ theorem subst_exp_add {a b : MvPowerSeries σ A} (ha : HasSubst a) (hb : HasSubs
     MvPowerSeries.subst_comp_subst_apply (HasSubst.of_constantCoeff_zero hF).const hab _
   simpa [MvPowerSeries.subst_add hab, MvPowerSeries.subst_mul hab, h_comm,
     MvPowerSeries.subst_X hab] using congrArg (MvPowerSeries.subst ![a, b]) h_univ
+
+/-- The exponential of a finite sum of substitutable series is the product of their
+exponentials. -/
+theorem subst_exp_sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ A}
+    (hf : ∀ i ∈ s, HasSubst (f i)) :
+    (exp A).subst (∑ i ∈ s, f i) = ∏ i ∈ s, (exp A).subst (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp [subst_zero_eq_C_constantCoeff]
+  | @insert i s hi ih =>
+    have hfi := hf i (Finset.mem_insert_self i s)
+    have hfs j (hj : j ∈ s) := hf j (Finset.mem_insert_of_mem hj)
+    have hsum : HasSubst (∑ j ∈ s, f j) := (HasSubst.ideal (S := A)).sum_mem hfs
+    rw [Finset.sum_insert hi, Finset.prod_insert hi, subst_exp_add hfi hsum, ih hfs]
 
 end PowerSeries
