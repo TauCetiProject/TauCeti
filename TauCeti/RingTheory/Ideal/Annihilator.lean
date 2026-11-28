@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Regular.LinearMap
+public import Mathlib.Algebra.Module.Injective
+import TauCeti.Algebra.Module.Injective.SelfInjective
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.Nilpotent.Defs
 
@@ -23,12 +25,18 @@ Noetherian ring with two minimal primes, as in `IsLocalRing.isDomain_of_isIntegr
 A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero element: its last
 nonzero power does.
 
+Over a self-injective commutative ring, every finitely generated ideal is its double
+annihilator, by the Ikeda--Nakayama criterion
+`TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero`.
+
 ## Main results
 
 * `Ideal.exists_mem_annihilator_sup_isSMulRegular`: in a reduced Noetherian ring, every ideal
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
+* `Ideal.annihilator_annihilator_of_fg`: a finitely generated ideal of a self-injective
+  commutative ring equals its double annihilator.
 -/
 
 public section
@@ -64,3 +72,21 @@ theorem Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent {R : Type*} [Comm
   have hmem := Ideal.mul_mem_mul hx hsmem
   rwa [← pow_succ', Nat.sub_add_cancel (pos_nilpotencyClass_iff.mpr hI), pow_nilpotencyClass hI,
     Ideal.zero_eq_bot, Ideal.mem_bot] at hmem
+
+/-- A finitely generated ideal in a self-injective commutative ring is its double
+annihilator. -/
+@[simp]
+theorem Ideal.annihilator_annihilator_of_fg {R : Type*} [CommRing R] [Module.Injective R R]
+    (I : Ideal R) (hI : I.FG) : I.annihilator.annihilator = I := by
+  obtain ⟨n, a, ha⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨c, rfl⟩ := TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero (a := a) (x := x)
+      fun r hr ↦ by
+        rw [mul_comm]
+        exact Submodule.mem_annihilator.mp hx r (by
+          rw [← ha, Submodule.mem_annihilator_span]
+          rintro ⟨_, i, rfl⟩
+          exact hr i)
+    exact I.sum_mem fun i _ ↦ I.mul_mem_right _ (ha ▸ Submodule.subset_span ⟨i, rfl⟩)
+  · exact Submodule.le_annihilator_iff.mpr (Submodule.mul_annihilator I)

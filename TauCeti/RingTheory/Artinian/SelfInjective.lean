@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Injective
-public import TauCeti.RingTheory.LocalRing.Quotient
-import TauCeti.Algebra.Module.Injective.Bidual
+public import TauCeti.RingTheory.Ideal.Annihilator
+public import Mathlib.RingTheory.Artinian.Module
 
 /-!
 # Noetherian self-injective commutative rings are artinian
@@ -19,11 +18,11 @@ chain condition.
 
 For a local ring with finite residue field, `TauCeti.IsLocalRing.finite_of_isArtinianRing`
 then proves that the ring is finite.
-Thus finite coefficient duality applies to noetherian self-injective local rings without
-an additional finiteness assumption on the ring.
+Thus finite coefficient duality applies to noetherian self-injective local rings with
+finite residue field, without an additional finiteness assumption on the ring.
 
-The double-annihilator argument uses the reflexivity of finitely presented modules from
-`TauCeti.Algebra.Module.Injective.Bidual`, applied to the quotient by the ideal.
+The double-annihilator theorem in `TauCeti.RingTheory.Ideal.Annihilator` uses the
+Ikeda--Nakayama annihilator criterion for self-injective rings.
 
 ## References
 
@@ -33,30 +32,6 @@ The double-annihilator argument uses the reflexivity of finitely presented modul
 -/
 
 public section
-
-/-- A finitely generated ideal in a self-injective commutative ring is its double
-annihilator. -/
-@[simp]
-theorem Ideal.annihilator_annihilator_of_fg {R : Type*} [CommRing R] [Module.Injective R R]
-    (I : Ideal R) (hI : I.FG) : I.annihilator.annihilator = I := by
-  have : Module.FinitePresentation R (R ⧸ I) :=
-    Module.finitePresentation_of_surjective I.mkQ I.mkQ_surjective
-      (by rwa [Submodule.ker_mkQ])
-  apply le_antisymm
-  · intro x hx
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    apply (Module.bijective_dual_eval R (R ⧸ I)).injective
-    ext f
-    have hfx (r : R) : f (Ideal.Quotient.mk I r) = r * f (Ideal.Quotient.mk I 1) := by
-      simpa using (f.comp I.mkQ).map_smul r 1
-    have hf : f (Ideal.Quotient.mk I 1) ∈ I.annihilator :=
-      Submodule.mem_annihilator.mpr fun r hr ↦ by
-        rw [smul_eq_mul, mul_comm, ← hfx]
-        simp [Ideal.Quotient.eq_zero_iff_mem.mpr hr]
-    have hx' := Submodule.mem_annihilator.mp hx _ hf
-    simpa only [smul_eq_mul, ← hfx, map_zero, Module.Dual.eval_apply,
-      LinearMap.zero_apply] using hx'
-  · exact Submodule.le_annihilator_iff.mpr (Submodule.mul_annihilator I)
 
 namespace TauCeti
 

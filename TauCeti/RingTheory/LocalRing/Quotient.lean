@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.LocalRing.Quotient
-import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.RingTheory.Artinian.Cardinality
 
 /-!
 # The maximal ideal and the cotangent space of a quotient of a local ring
@@ -260,10 +260,13 @@ theorem exists_maximalIdeal_pow_le_ker {S : Type*} [CommRing S] [IsLocalRing S] 
     _ = RingHom.ker f := by rw [hn, Ideal.zero_eq_bot, RingHom.ker_eq_comap_bot]
 
 variable (R) in
-/-- An Artinian commutative local ring with finite residue field is finite. -/
+/-- An Artinian commutative local ring with finite residue field is finite.
+This specializes `TauCeti.finite_of_isArtinianRing` using the unique maximal ideal; its proof
+uses Mathlib's `IsArtinianRing.quotNilradicalPowEquivPi` and `Ideal.finite_quotient_pow`. -/
 theorem finite_of_isArtinianRing [IsArtinianRing R] [Finite (ResidueField R)] : Finite R := by
-  have : Finite (R ⧸ (⊥ : Ideal R)) :=
-    finite_quotient_iff.mpr (exists_maximalIdeal_pow_le_of_isArtinianRing_quotient ⊥)
-  exact Finite.of_equiv _ (RingEquiv.quotientBot R).toEquiv
+  apply TauCeti.finite_of_isArtinianRing
+  intro m
+  rw [eq_maximalIdeal m.isMaximal]
+  exact inferInstanceAs (Finite (ResidueField R))
 
 end TauCeti.IsLocalRing
