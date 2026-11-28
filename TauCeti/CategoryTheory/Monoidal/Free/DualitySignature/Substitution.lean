@@ -660,15 +660,15 @@ private theorem comp_lift_mapRightDualIso (I : Interpretation T D) (σ : Substit
     (X : S.FreeRigid) :
     (σ.toFunctor ⋙ FreeRigid.lift I.obj I.coupon).mapRightDualIso X = Iso.refl _ := by
   ext
-  refine (congrArg Iso.hom
-    (Functor.mapRightDualIso_comp (FreeRigid.lift I.obj I.coupon) X)).trans ?_
-  rw [Iso.trans_hom, FreeRigid.lift_mapRightDualIso, Iso.refl_hom, Functor.mapIso_hom]
   have hhom : (σ.toFunctor.mapRightDualIso X).hom = 𝟙 (σ.toFunctor.obj Xᘁ) := by
     rw [Substitution.toFunctor_mapRightDualIso, Iso.refl_hom]
   have hmap : (FreeRigid.lift I.obj I.coupon).map (σ.toFunctor.mapRightDualIso X).hom =
-      𝟙 ((FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj Xᘁ)) :=
-    (congrArg (FreeRigid.lift I.obj I.coupon).map hhom).trans (FreeRigid.liftMap_id _ _ _)
-  exact (congrArg (· ≫ 𝟙 _) hmap).trans (Category.id_comp _)
+      𝟙 ((FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj Xᘁ)) := by
+    rw [hhom]
+    exact FreeRigid.liftMap_id _ _ _
+  rw [Functor.mapRightDualIso_comp, Iso.trans_hom, FreeRigid.lift_mapRightDualIso,
+    Iso.refl_hom, Functor.mapIso_hom, hmap]
+  exact Category.id_comp _
 
 private theorem comp_lift_mapLeftDualIso (I : Interpretation T D) (σ : Substitution S T)
     (X : S.FreeRigid) :
@@ -676,25 +676,28 @@ private theorem comp_lift_mapLeftDualIso (I : Interpretation T D) (σ : Substitu
   ext
   refine ExactPairing.leftDualHom_ext
     (Y := (σ.toFunctor ⋙ FreeRigid.lift I.obj I.coupon).obj X) ?_
+  have hμ_map : (FreeRigid.lift I.obj I.coupon).map (Functor.LaxMonoidal.μ σ.toFunctor X (ᘁX)) =
+      𝟙 ((FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj (X ⊗ ᘁX))) := by
+    rw [Substitution.toFunctor_μ]
+    exact FreeRigid.liftMap_id _ _ _
   have hμ : Functor.LaxMonoidal.μ (σ.toFunctor ⋙ FreeRigid.lift I.obj I.coupon) X (ᘁX) =
       𝟙 ((FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj X) ⊗
-        (FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj (ᘁX))) :=
-    ((Functor.LaxMonoidal.comp_μ σ.toFunctor (FreeRigid.lift I.obj I.coupon) X (ᘁX)).trans
-      (congrArg₂ (· ≫ ·) (lift_μ _ _ _ _)
-        ((congrArg (FreeRigid.lift I.obj I.coupon).map
-          (Substitution.toFunctor_μ σ X (ᘁX))).trans (FreeRigid.liftMap_id _ _ _)))).trans
-      (Category.id_comp _)
-  have hη : Functor.OplaxMonoidal.η (σ.toFunctor ⋙ FreeRigid.lift I.obj I.coupon) = 𝟙 (𝟙_ D) :=
-    ((Functor.OplaxMonoidal.comp_η σ.toFunctor (FreeRigid.lift I.obj I.coupon)).trans
-      (congrArg₂ (· ≫ ·) (FreeRigid.liftMap_id _ _ _) (lift_η _ _))).trans
-      (Category.id_comp _)
+        (FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj (ᘁX))) := by
+    rw [Functor.LaxMonoidal.comp_μ, lift_μ, hμ_map]
+    exact Category.id_comp _
+  have hη_map : (FreeRigid.lift I.obj I.coupon).map (Functor.OplaxMonoidal.η σ.toFunctor) =
+      𝟙 (𝟙_ D) := by
+    rw [Substitution.toFunctor_η]
+    exact FreeRigid.liftMap_id _ _ _
+  have hη : Functor.OplaxMonoidal.η (σ.toFunctor ⋙ FreeRigid.lift I.obj I.coupon) = 𝟙 (𝟙_ D) := by
+    rw [Functor.OplaxMonoidal.comp_η, hη_map, lift_η]
+    exact Category.comp_id _
   have hε : (FreeRigid.lift I.obj I.coupon).map (σ.toFunctor.map (ε_ (ᘁX : S.FreeRigid) X)) =
       ε_ (ᘁ((FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj X)))
         ((FreeRigid.lift I.obj I.coupon).obj (σ.toFunctor.obj X)) :=
     (congrArg (FreeRigid.lift I.obj I.coupon).map (lift_map_evaluation_leftDual _ _ X)).trans
       (lift_map_evaluation_leftDual _ _ (σ.toFunctor.obj X))
-  refine (Functor.whiskerLeft_mapLeftDualIso_hom_evaluation X).trans ?_
-  refine (congrArg₂ (· ≫ ·) hμ (congrArg₂ (· ≫ ·) hε hη)).trans ?_
+  rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation, Functor.comp_map, hμ, hη, hε]
   exact ((Category.id_comp _).trans (Category.comp_id _)).trans
     ((congrArg (· ≫ _) (MonoidalCategory.whiskerLeft_id _ _)).trans (Category.id_comp _)).symm
 
