@@ -278,8 +278,9 @@ theorem UnitSimpleClasses.ne_zero_iff_exists_comp_π_ne_zero {Z : C} (h : Z ⟶ 
 
 /-- An additive functor sends the selected unit-summand idempotent `π I ≫ ι I` to the identity
 on `F.obj (𝟙_ C)` whenever it kills all other simple unit summands `J ≠ I`. -/
-theorem UnitSimpleClasses.map_π_comp_ι_eq_id {D : Type u₂} [Category.{v₂} D] [Preadditive D]
-    (F : C ⥤ D) [F.Additive] {I : UnitSimpleClasses C} (h : ∀ J ≠ I, IsZero (F.obj J.repr)) :
+theorem _root_.CategoryTheory.Functor.map_π_comp_ι_eq_id {D : Type u₂} [Category.{v₂} D]
+    [Preadditive D] (F : C ⥤ D) [F.Additive] {I : UnitSimpleClasses C}
+    (h : ∀ J ≠ I, IsZero (F.obj J.repr)) :
     F.map (UnitSimpleClasses.π I ≫ UnitSimpleClasses.ι I) = 𝟙 (F.obj (𝟙_ C)) := by
   classical
   let := Fintype.ofFinite (UnitSimpleClasses C)
@@ -290,9 +291,9 @@ theorem UnitSimpleClasses.map_π_comp_ι_eq_id {D : Type u₂} [Category.{v₂} 
 
 omit [MonoidalCategory C] in
 /-- A functor preserves non-zeroness along any nonzero morphism out of a simple object. -/
-theorem not_isZero_obj_of_hom_ne_zero {D : Type u₂} [Category.{v₂} D] [HasZeroMorphisms D]
-    (F : C ⥤ D) {S Z : C} [Simple S] {f : S ⟶ Z} (hf : f ≠ 0) (hS : ¬ IsZero (F.obj S)) :
-    ¬ IsZero (F.obj Z) := fun hZ ↦ by
+theorem _root_.CategoryTheory.Functor.not_isZero_obj_of_hom_ne_zero {D : Type u₂} [Category.{v₂} D]
+    [HasZeroMorphisms D] (F : C ⥤ D) {S Z : C} [Simple S] {f : S ⟶ Z} (hf : f ≠ 0)
+    (hS : ¬ IsZero (F.obj S)) : ¬ IsZero (F.obj Z) := fun hZ ↦ by
   have := isSplitMono_of_nonzero_from_simple hf
   exact hS (IsZero.of_mono_eq_zero (F.map f) (hZ.eq_of_tgt _ _))
 
@@ -300,8 +301,8 @@ private theorem exists_unitSimpleClasses_iso_of_functor (F : C ⥤ C) [F.Additiv
     {X : C} [Simple X] (u : X ≅ F.obj (𝟙_ C)) :
     ∃ I : UnitSimpleClasses C, Nonempty (F.obj I.repr ≅ X) :=
   letI := Limits.preservesBiproductsOfShape_of_finite (UnitSimpleClasses C) F
-  exists_iso_of_isBilimit_of_simple
-    (Limits.isBilimitOfPreserves F UnitSimpleClasses.tensorUnitBiconeIsBilimit) u
+  (Limits.isBilimitOfPreserves F
+    UnitSimpleClasses.tensorUnitBiconeIsBilimit).exists_iso_of_isBilimit_of_simple u
 
 variable [MonoidalPreadditive C]
 
@@ -342,7 +343,7 @@ the identity on `𝟙_ C ⊗ X`. -/
 theorem π_comp_ι_whiskerRight_leftUnitClass (X : C) [Simple X] :
     (UnitSimpleClasses.π (leftUnitClass X) ≫ UnitSimpleClasses.ι (leftUnitClass X)) ▷ X =
       𝟙 (𝟙_ C ⊗ X) :=
-  UnitSimpleClasses.map_π_comp_ι_eq_id (tensorRight X) fun _ ↦ isZero_unitRepr_tensorObj_of_ne
+  (tensorRight X).map_π_comp_ι_eq_id fun _ ↦ isZero_unitRepr_tensorObj_of_ne
 
 /-- For any simple object `X`, tensoring on the left with `(leftUnitClass X).repr` leaves `X`
 isomorphic to itself, via the summand inclusion and the left unitor. -/
@@ -365,7 +366,7 @@ the identity on `X ⊗ 𝟙_ C`. -/
 theorem whiskerLeft_π_comp_ι_rightUnitClass (X : C) [Simple X] :
     X ◁ (UnitSimpleClasses.π (rightUnitClass X) ≫ UnitSimpleClasses.ι (rightUnitClass X)) =
       𝟙 (X ⊗ 𝟙_ C) :=
-  UnitSimpleClasses.map_π_comp_ι_eq_id (tensorLeft X) fun _ ↦ isZero_tensorObj_unitRepr_of_ne
+  (tensorLeft X).map_π_comp_ι_eq_id fun _ ↦ isZero_tensorObj_unitRepr_of_ne
 
 /-- For any simple object `X`, tensoring on the right with `(rightUnitClass X).repr` leaves `X`
 isomorphic to itself, via the summand inclusion and the right unitor. -/
@@ -456,7 +457,7 @@ unit class. -/
 theorem leftUnitClass_eq_of_hom_ne_zero {X Y U : C} [Simple X] [Simple U]
     {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) : leftUnitClass U = leftUnitClass X := by
   symm; rw [leftUnitClass_eq_iff]; intro hz
-  exact not_isZero_obj_of_hom_ne_zero (tensorLeft (leftUnitClass U).repr) hf
+  exact (tensorLeft (leftUnitClass U).repr).not_isZero_obj_of_hom_ne_zero hf
     (not_isZero_leftUnitClass_tensorObj U)
     (((tensorRight Y).map_isZero hz).of_iso (α_ _ X Y).symm)
 
@@ -465,7 +466,7 @@ unit class. -/
 theorem rightUnitClass_eq_of_hom_ne_zero {X Y U : C} [Simple Y] [Simple U]
     {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) : rightUnitClass U = rightUnitClass Y := by
   symm; rw [rightUnitClass_eq_iff]; intro hz
-  exact not_isZero_obj_of_hom_ne_zero (tensorRight (rightUnitClass U).repr) hf
+  exact (tensorRight (rightUnitClass U).repr).not_isZero_obj_of_hom_ne_zero hf
     (not_isZero_tensorObj_rightUnitClass U)
     (((tensorLeft X).map_isZero hz).of_iso (α_ X Y _))
 

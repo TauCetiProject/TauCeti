@@ -24,8 +24,9 @@ simple object isomorphic to the point of a bilimit bicone is isomorphic to one o
   the target of a nonzero monomorphism which is not an isomorphism.
 * `TauCeti.exists_simple_hom_ne_zero_of_iso_sigma`: a nonzero object that decomposes as a
   coproduct of simple objects receives a nonzero morphism from a simple object.
-* `TauCeti.exists_isIso_bicone_ι_comp_of_simple` and `TauCeti.exists_iso_of_isBilimit_of_simple`: a
-  simple object isomorphic to the point of a bilimit bicone is isomorphic to one of its summands.
+* `CategoryTheory.Limits.Bicone.IsBilimit.exists_isIso_bicone_ι_comp_of_simple` and
+  `CategoryTheory.Limits.Bicone.IsBilimit.exists_iso_of_isBilimit_of_simple`: a simple object
+  isomorphic to the point of a bilimit bicone is isomorphic to one of its summands.
 -/
 
 public section
@@ -58,6 +59,12 @@ theorem exists_simple_hom_ne_zero_of_iso_sigma {Y : C} (hY : ¬IsZero Y) {ι : T
   refine ⟨a i, ha i, Sigma.ι a i ≫ e.inv, fun h ↦ CategoryTheory.id_ne_zero (a i) ?_⟩
   simpa using h =≫ (e.hom ≫ Sigma.π a i)
 
+end TauCeti
+
+namespace CategoryTheory.Limits.Bicone.IsBilimit
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C]
+
 /-- A simple object isomorphic to the point of a bilimit bicone is isomorphic to one of the
 summands via the corresponding bicone inclusion. -/
 theorem exists_isIso_bicone_ι_comp_of_simple {X : C} [Simple X] {ι : Type*} {a : ι → C}
@@ -74,7 +81,7 @@ theorem exists_isIso_bicone_ι_comp_of_simple {X : C} [Simple X] {ι : Type*} {a
 /-- If the point of a bilimit bicone is simple, then some summand is isomorphic to it. -/
 theorem exists_iso_of_isBilimit_of_simple {X : C} [Simple X] {ι : Type*} {a : ι → C}
     {b : Bicone a} (hb : b.IsBilimit) (u : X ≅ b.pt) : ∃ i : ι, Nonempty (a i ≅ X) :=
-  let ⟨i, _⟩ := exists_isIso_bicone_ι_comp_of_simple hb u
+  let ⟨i, _⟩ := hb.exists_isIso_bicone_ι_comp_of_simple u
   ⟨i, ⟨asIso (b.ι i ≫ u.inv)⟩⟩
 
-end TauCeti
+end CategoryTheory.Limits.Bicone.IsBilimit
