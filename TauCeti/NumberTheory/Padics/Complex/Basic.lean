@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
@@ -204,3 +205,27 @@ example :
   with_reducible_and_instances rfl
 
 end PadicAlgCl
+
+namespace Nat
+
+/-- A natural number not divisible by `p` has norm one in `ℂ_[p]`. -/
+theorem padicComplex_norm_natCast_eq_one (p : ℕ) [Fact p.Prime] {m : ℕ} (hm : ¬p ∣ m) :
+    ‖(m : ℂ_[p])‖ = 1 := by
+  rw [← PadicComplex.coe_natCast, PadicComplex.norm_extends,
+    ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), PadicAlgCl.norm_extends,
+    Padic.norm_natCast_eq_one_iff]
+  exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hm
+
+/-- Every integer power of a natural number not divisible by `p` has norm one in `ℂ_[p]`. -/
+theorem padicComplex_norm_natCast_zpow_eq_one (p : ℕ) [Fact p.Prime] {m : ℕ}
+    (hm : ¬p ∣ m) (k : ℤ) : ‖(m : ℂ_[p]) ^ k‖ = 1 := by
+  rw [norm_zpow, padicComplex_norm_natCast_eq_one p hm, one_zpow]
+
+/-- A ring homomorphism from `ℂ` sends an integer power of a natural number not divisible by `p`
+to an element of norm one in `ℂ_[p]`. -/
+theorem padicComplex_norm_place_natCast_zpow_eq_one (p : ℕ) [Fact p.Prime] {m : ℕ}
+    (hm : ¬p ∣ m) (k : ℤ) (place : ℂ →+* ℂ_[p]) : ‖place ((m : ℂ) ^ k)‖ = 1 := by
+  rw [map_zpow₀, map_natCast]
+  exact padicComplex_norm_natCast_zpow_eq_one p hm k
+
+end Nat

@@ -480,3 +480,18 @@ theorem sum_Ioc_dist_le {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing
   simpa using Nat.mono_cast (α := R) (hcard.trans card_le_two)
 
 end Finset
+
+namespace Nat
+
+/-- The first `z` odd numbers, written using natural subtraction, sum to `z ^ 2`. -/
+theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
+    ∑ j ∈ Finset.Icc 1 z, (2 * j - 1) = z ^ 2 := by
+  induction z with
+  | zero => simp
+  | succ z ih =>
+      rw [Finset.sum_Icc_succ_top (Nat.succ_le_succ (Nat.zero_le z)), ih]
+      have h : 2 * (z + 1) - 1 = 2 * z + 1 := by omega
+      rw [h]
+      ring
+
+end Nat
