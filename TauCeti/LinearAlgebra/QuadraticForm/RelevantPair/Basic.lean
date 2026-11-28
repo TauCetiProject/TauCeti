@@ -19,8 +19,9 @@ nonzero scalar `c ∈ Kˣ`, where `H^j` is the orthogonal sum of `j` hyperbolic 
 orthogonal relevant pair equips this datum with a chosen scalar `c` and an explicit isometric
 equivalence `W^⊥ ≃qᵢ H^j ⊥ ⟨c⟩`, distinguishing an anisotropic line generator.
 
-Because `W` is nondegenerate and finite-dimensional, `V` decomposes orthogonally as `W ⊥ W^⊥`,
-so `V` is itself finite-dimensional and nondegenerate of dimension `dim W + 2j + 1`.
+When `W` is finite-dimensional, nondegeneracy of `W` yields the orthogonal decomposition
+`V ≃qᵢ W ⊥ W^⊥`, so `V` is itself finite-dimensional and nondegenerate of dimension
+`dim W + 2j + 1`.
 
 ## Main definitions
 
@@ -350,7 +351,8 @@ theorem polar_hyperbolicMap_lineVector (x : Fin j → Fin 2 → K) :
   have h := F.complementEquiv.symm.polar_apply (x, (0 : K)) (0, (1 : K))
   have hr : polar ((hyperbolicSum K j).prod ((F.lineCoeff : K) • QuadraticMap.sq))
       (x, (0 : K)) (0, (1 : K)) = 0 := by
-    simp [QuadraticMap.polar]
+    rw [QuadraticMap.polar_prod, ← QuadraticMap.polarBilin_apply_apply,
+      ← QuadraticMap.polarBilin_apply_apply, map_zero, map_zero, LinearMap.zero_apply, add_zero]
   rw [hr, ← QuadraticMap.polarBilin_apply_apply, QuadraticMap.polarBilin_restrict,
     LinearMap.domRestrict₁₂_apply, QuadraticMap.polarBilin_apply_apply] at h
   exact h

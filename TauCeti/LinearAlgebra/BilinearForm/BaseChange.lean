@@ -134,32 +134,41 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
 
+private theorem ker_baseChange_pairing {M N : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [Module.Free R A]
+    (B : M →ₗ[R] N →ₗ[R] R) (B_A : A ⊗[R] M →ₗ[A] A ⊗[R] N →ₗ[A] A)
+    (hB : ∀ (a a' : A) (m : M) (n : N), B_A (a ⊗ₜ[R] m) (a' ⊗ₜ[R] n) = B m n • (a * a')) :
+    LinearMap.ker B_A = (LinearMap.ker B).baseChange A := by
+  classical
+  refine le_antisymm (fun x hx => ?_) (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_)
+  · let b := Module.Free.chooseBasis R A
+    let e := TensorProduct.equivFinsuppOfBasisLeft (N := M) b
+    -- Evaluating the extended pairing and then taking a scalar coordinate is the same as
+    -- evaluating the original pairing on the corresponding tensor coordinate.
+    have hcoord (z : A ⊗[R] M) (i) (n : N) :
+        B (e z i) n = b.repr (B_A z (1 ⊗ₜ[R] n)) i := by
+      induction z with
+      | tmul a m => simp [e, hB, mul_comm]
+      | add z z' hz hz' => simp [hz, hz']
+    have hmem (i) : e x i ∈ LinearMap.ker B :=
+      LinearMap.ext fun n => by simpa [LinearMap.mem_ker.1 hx] using hcoord x i n
+    rw [← e.symm_apply_apply x, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
+    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ =>
+      Submodule.tmul_mem_baseChange_of_mem _ (hmem i)
+  · rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+      LinearMap.mem_ker]
+    refine TensorProduct.AlgebraTensorModule.ext fun a' n => ?_
+    simp [hB, LinearMap.mem_ker.1 hm]
+
 variable (A) in
 /-- **The kernel of a bilinear form commutes with free scalar extension.** The left kernel of the
 base change of `B` to a free `R`-algebra `A` is the base change of the left kernel of `B`, with no
 finiteness assumption on the module carrying the form. In particular this holds for every
 extension of fields, even in infinite dimension. -/
 theorem ker_baseChange [Module.Free R A] (B : LinearMap.BilinForm R M) :
-    LinearMap.ker (B.baseChange A) = (LinearMap.ker B).baseChange A := by
-  classical
-  refine le_antisymm (fun x hx => ?_) (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_)
-  · let b := Module.Free.chooseBasis R A
-    let e := TensorProduct.equivFinsuppOfBasisLeft (N := M) b
-    -- Evaluating the extended form and then taking a scalar coordinate is the same as evaluating
-    -- the original form on the corresponding tensor coordinate.
-    have hcoord (z : A ⊗[R] M) (i) (w : M) :
-        B (e z i) w = b.repr (B.baseChange A z (1 ⊗ₜ[R] w)) i := by
-      induction z with
-      | tmul a m => simp [e, mul_comm]
-      | add z z' hz hz' => simp [hz, hz']
-    have hmem (i) : e x i ∈ LinearMap.ker B :=
-      LinearMap.ext fun w => by simpa [LinearMap.mem_ker.1 hx] using hcoord x i w
-    rw [← e.symm_apply_apply x, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
-    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ =>
-      Submodule.tmul_mem_baseChange_of_mem _ (hmem i)
-  · rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_ker]
-    ext y
-    simp [LinearMap.mem_ker.1 hm]
+    LinearMap.ker (B.baseChange A) = (LinearMap.ker B).baseChange A :=
+  ker_baseChange_pairing B (B.baseChange A) fun a a' m n =>
+    LinearMap.BilinForm.baseChange_tmul B a m a' n
 
 variable (A) in
 /-- **The orthogonal complement of any submodule commutes with free scalar extension.** For any
@@ -170,34 +179,30 @@ theorem orthogonal_baseChange [Module.Free R A] (B : LinearMap.BilinForm R M)
     (S : Submodule R M) :
     (LinearMap.BilinForm.orthogonal B S).baseChange A =
       LinearMap.BilinForm.orthogonal (B.baseChange A) (S.baseChange A) := by
-  classical
-  refine le_antisymm (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_) (fun x hx => ?_)
-  · rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
-      LinearMap.BilinForm.mem_orthogonal_iff]
-    intro y hy
-    have hker : S.baseChange A ≤ LinearMap.ker ((B.baseChange A).flip (1 ⊗ₜ[R] m)) := by
-      rw [Submodule.baseChange_le_iff_le_comap]
-      intro s hs
-      rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
-        LinearMap.mem_ker, LinearMap.BilinForm.flip_apply, LinearMap.BilinForm.baseChange_tmul,
-        LinearMap.BilinForm.mem_orthogonal_iff.mp hm s hs, zero_smul]
-    exact hker hy
-  · let b := Module.Free.chooseBasis R A
-    let e := TensorProduct.equivFinsuppOfBasisLeft (N := M) b
-    have hcoord (z : A ⊗[R] M) (i) (w : M) :
-        B w (e z i) = b.repr (B.baseChange A (1 ⊗ₜ[R] w) z) i := by
-      induction z with
-      | tmul a m => simp [e, mul_comm]
-      | add z z' hz hz' => simp [hz, hz']
-    have hmem (i) : e x i ∈ LinearMap.BilinForm.orthogonal B S := by
-      rw [LinearMap.BilinForm.mem_orthogonal_iff]
-      intro s hs
-      have h0 := LinearMap.BilinForm.mem_orthogonal_iff.mp hx (1 ⊗ₜ[R] s)
-        (Submodule.tmul_mem_baseChange_of_mem 1 hs)
-      simp [hcoord x i s, h0]
-    rw [← e.symm_apply_apply x, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
-    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ =>
-      Submodule.tmul_mem_baseChange_of_mem _ (hmem i)
+  let B_S : M →ₗ[R] S →ₗ[R] R := B.flip.compl₂ S.subtype
+  let B_A_S : A ⊗[R] M →ₗ[A] A ⊗[R] S →ₗ[A] A :=
+    (B.baseChange A).flip.compl₂ (S.subtype.baseChange A)
+  have hkerS : LinearMap.ker B_S = LinearMap.BilinForm.orthogonal B S := by
+    ext m
+    simp [B_S, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.BilinForm.mem_orthogonal_iff]
+  have hkerAS :
+      LinearMap.ker B_A_S = LinearMap.BilinForm.orthogonal (B.baseChange A) (S.baseChange A) := by
+    ext x
+    rw [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff]
+    refine ⟨fun hx y hy => ?_, fun hx => ?_⟩
+    · have hle : S.baseChange A ≤ LinearMap.ker ((B.baseChange A).flip x) := by
+        rw [Submodule.baseChange_le_iff_le_comap]
+        intro s hs
+        rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+          LinearMap.mem_ker, LinearMap.BilinForm.flip_apply]
+        simpa [B_A_S] using LinearMap.congr_fun hx ((1 : A) ⊗ₜ[R] ⟨s, hs⟩)
+      exact hle hy
+    · refine TensorProduct.AlgebraTensorModule.ext fun a s => ?_
+      simpa [B_A_S] using hx (a ⊗ₜ[R] (s : M)) (Submodule.tmul_mem_baseChange_of_mem a s.property)
+  have htmul (a a' : A) (m : M) (s : S) :
+      B_A_S (a ⊗ₜ[R] m) (a' ⊗ₜ[R] s) = B_S m s • (a * a') := by
+    simp [B_A_S, B_S, mul_comm]
+  rw [← hkerS, ← ker_baseChange_pairing B_S B_A_S htmul, hkerAS]
 
 variable (A) in
 /-- A free scalar extension preserves left separation of a bilinear form, with no finiteness

@@ -95,7 +95,9 @@ theorem ofProd_stabilizerHom_apply [FiniteDimensional K W] (g : specialOrthogona
   have hy : (0, y) ∈ (ofProd Q_W hW j c).orthogonal := by
     rw [OrthogonalRelevantPair.mem_orthogonal_iff]
     intro w'
-    simp [QuadraticMap.polar]
+    rw [(ofProd Q_W hW j c).toOrthogonalRelevantPair_embed, ofProd_embed_apply,
+      QuadraticMap.polar_prod]
+    simp [← QuadraticMap.polarBilin_apply_apply]
   have hsplit : (w, y) = (ofProd Q_W hW j c).embed w + (0, y) := by simp
   rw [hsplit, map_add, map_add]
   dsimp only [FramedOrthogonalRelevantPair.stabilizerHom]

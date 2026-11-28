@@ -1041,20 +1041,14 @@ theorem orthogonal_polarBilin_range_inl
     LinearMap.BilinForm.orthogonal (Q₁.prod Q₂).polarBilin
         (LinearMap.range (Isometry.inl Q₁ Q₂).toLinearMap) =
       LinearMap.range (Isometry.inr Q₁ Q₂).toLinearMap := by
+  rw [show (Isometry.inr Q₁ Q₂).toLinearMap = LinearMap.inr R M₁ M₂ from
+      LinearMap.ext fun _ ↦ rfl, LinearMap.range_inr]
   ext x
   simp only [LinearMap.BilinForm.mem_orthogonal_iff, LinearMap.mem_range, Isometry.coe_toLinearMap,
-    Isometry.inl_apply, Isometry.inr_apply, polarBilin_apply_apply, forall_exists_index,
-    forall_apply_eq_imp_iff]
-  constructor
-  · intro hx
-    refine ⟨x.2, Prod.ext (hQ₁.2 x.1 fun y ↦ ?_).symm rfl⟩
-    have hy := hx y
-    rw [polarBilin_apply_apply]
-    simp only [QuadraticMap.polar, prod_apply, Prod.fst_add, Prod.snd_add, zero_add, map_zero,
-      add_zero] at hy ⊢
-    linear_combination hy
-  · rintro ⟨m₂, rfl⟩ w
-    simp [QuadraticMap.polar]
+    Isometry.inl_apply, polarBilin_apply_apply, forall_exists_index, forall_apply_eq_imp_iff,
+    QuadraticMap.polar_prod, polar_zero_left, add_zero, LinearMap.mem_ker, LinearMap.fst_apply]
+  exact ⟨fun hx ↦ hQ₁.2 x.1 fun y ↦ by simpa [polarBilin_apply_apply] using hx y,
+    fun hx w ↦ by simp [hx]⟩
 
 /-- When `Q₁` has nondegenerate polar bilinear form, the restriction of `Q₁.prod Q₂` to the polar
 orthogonal complement of the first summand `range (Isometry.inl Q₁ Q₂)` is isometric to `Q₂`. -/
@@ -1068,8 +1062,10 @@ noncomputable def orthogonalRangeInlEquiv
         (LinearMap.range (Isometry.inl Q₁ Q₂).toLinearMap))
       (LinearMap.range (Isometry.inr Q₁ Q₂).toLinearMap)
       (by
-        rw [IsometryEquiv.refl_toLinearMap, Submodule.map_id]
-        exact orthogonal_polarBilin_range_inl Q₁ Q₂ hQ₁)).trans
+        ext v
+        simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+          IsometryEquiv.coe_toLinearEquiv, IsometryEquiv.refl_apply, exists_eq_right]
+        rw [orthogonal_polarBilin_range_inl Q₁ Q₂ hQ₁])).trans
     ((Isometry.inr Q₁ Q₂).equivRestrictRange
       (show Function.Injective (Isometry.inr Q₁ Q₂) from
         fun _ _ h ↦ LinearMap.inr_injective (R := R) (M := M₁) (M₂ := M₂) h)).symm
