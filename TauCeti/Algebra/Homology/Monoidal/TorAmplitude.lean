@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+import Mathlib.Algebra.Homology.SingleHomology
 import TauCeti.Algebra.Homology.Monoidal.Flat
 
 /-!
@@ -15,7 +16,8 @@ import TauCeti.Algebra.Homology.Monoidal.Flat
 Tor-amplitude tests cohomological bounds after derived tensoring with objects of the abelian
 category placed in degree zero. A K-flat complex computes these tests by termwise tensoring.
 In particular, a bounded complex of flat objects has Tor-amplitude in the interval of its terms.
-If bounded-above flat K-flat resolutions are available, Tor-amplitude also gives a bounded flat
+When tensoring with every object preserves finite colimits and flat K-flat resolutions
+retaining the chosen upper bound `b` are available, Tor-amplitude also gives a bounded flat
 representative by lower cohomological truncation.
 
 ## References
@@ -27,7 +29,7 @@ representative by lower cohomological truncation.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits MonoidalCategory HomologicalComplex
+open CategoryTheory CategoryTheory.Limits MonoidalCategory HomologicalComplex ZeroObject
 
 namespace DerivedCategory
 
@@ -67,7 +69,7 @@ namespace HasTorAmplitude
 variable {a b : ℤ} {K L : DerivedCategory C}
 
 /-- Separate lower and upper bounds on all derived tensor tests give a Tor-amplitude bound. -/
-lemma of_isGE_isLE
+lemma of_isGE_derivedTensor_of_isLE_derivedTensor
     (ha : ∀ M : C, (((TauCeti.derivedTensor C).obj K).obj ((singleFunctor C 0).obj M)).IsGE a)
     (hb : ∀ M : C, (((TauCeti.derivedTensor C).obj K).obj ((singleFunctor C 0).obj M)).IsLE b) :
     K.HasTorAmplitude a b :=
@@ -131,13 +133,22 @@ lemma hasTorAmplitude_Q_obj (P : CochainComplex C ℤ) (a b : ℤ) [P.IsKFlat]
   rw [hasTorAmplitude_Q_obj_iff]
   intro M
   let T : CochainComplex C ℤ := ((tensorLeft M).mapHomologicalComplex (.up ℤ)).obj P
-  have : T.IsStrictlyGE a := (T.isStrictlyGE_iff a).2 fun i hi ↦
-    (tensorLeft M).map_isZero (P.isZero_of_isStrictlyGE a i hi)
-  have : T.IsStrictlyLE b := (T.isStrictlyLE_iff b).2 fun i hi ↦
-    (tensorLeft M).map_isZero (P.isZero_of_isStrictlyLE b i hi)
+  have : T.IsStrictlyGE a := inferInstance
+  have : T.IsStrictlyLE b := inferInstance
   exact ⟨inferInstanceAs (T.IsGE a), inferInstanceAs (T.IsLE b)⟩
 
-/-- A flat object placed in one degree has Tor-amplitude concentrated in that degree. -/
+/-- The zero object has Tor-amplitude in every interval, including an empty interval. -/
+@[simp]
+lemma hasTorAmplitude_zero (a b : ℤ) : (0 : DerivedCategory C).HasTorAmplitude a b := by
+  have : CochainComplex.IsKFlat (0 : CochainComplex C ℤ) :=
+    ⟨fun A _ ↦ acyclic_of_isZero _
+      ((((curriedTensor C).mapBifunctorLeft (.up ℤ) (.up ℤ) A).map_isZero
+        (isZero_zero _)).of_iso (tensorBraiding _ A))⟩
+  have h := hasTorAmplitude_Q_obj (0 : CochainComplex C ℤ) a b
+  exact h.of_iso ((Q.map_isZero (isZero_zero _)).isoZero)
+
+/-- If tensoring with `M` preserves finite limits and finite colimits, then `M` placed in one
+degree has Tor-amplitude concentrated in that degree. -/
 lemma hasTorAmplitude_singleFunctor_obj (M : C) (n : ℤ)
     [PreservesFiniteLimits (tensorLeft M)] [PreservesFiniteColimits (tensorLeft M)] :
     ((singleFunctor C n).obj M).HasTorAmplitude n n := by
@@ -145,10 +156,41 @@ lemma hasTorAmplitude_singleFunctor_obj (M : C) (n : ℤ)
   rw [← Q_obj_single_obj]
   exact hasTorAmplitude_Q_obj ((single C (.up ℤ) n).obj M) n n
 
-/-- If every complex strictly bounded above by `b` has a K-flat resolution by flat objects
-with the same upper bound, then Tor-amplitude in `[a, b]` is equivalent to admitting a flat
-representative whose terms vanish outside `[a, b]`. -/
-theorem hasTorAmplitude_iff_exists_flat_model_of_exists_quasiIso
+/-- A bounded flat representative gives a Tor-amplitude bound, assuming tensoring with every
+object preserves finite colimits. No resolution procedure is needed. -/
+lemma hasTorAmplitude_of_exists_flat_model [∀ M : C, PreservesFiniteColimits (tensorLeft M)]
+    {K : DerivedCategory C} {a b : ℤ}
+    (h : ∃ P : CochainComplex C ℤ, P.IsStrictlyGE a ∧ P.IsStrictlyLE b ∧
+      (∀ i, PreservesFiniteLimits (tensorLeft (P.X i))) ∧ Nonempty (Q.obj P ≅ K)) :
+    K.HasTorAmplitude a b := by
+  obtain ⟨P, hPa, hPb, hflat, ⟨e⟩⟩ := h
+  have := P.isKFlat_of_bounded_flat a b
+  exact (hasTorAmplitude_Q_obj P a b).of_iso e
+
+/-- A flat K-flat model retaining the upper bound `b` can be truncated to the Tor interval.
+Tensoring with every object is assumed to preserve finite colimits. -/
+lemma HasTorAmplitude.exists_flat_model_of_iso
+    [∀ M : C, PreservesFiniteColimits (tensorLeft M)]
+    {K : DerivedCategory C} {a b : ℤ} (hK : K.HasTorAmplitude a b)
+    (P : CochainComplex C ℤ) [P.IsKFlat] [P.IsStrictlyLE b]
+    (hflat : ∀ i, a ≤ i → PreservesFiniteLimits (tensorLeft (P.X i))) (eP : Q.obj P ≅ K) :
+    ∃ T : CochainComplex C ℤ, T.IsStrictlyGE a ∧ T.IsStrictlyLE b ∧
+      (∀ i, PreservesFiniteLimits (tensorLeft (T.X i))) ∧ Nonempty (Q.obj T ≅ K) := by
+  have hP := hK.of_iso eP.symm
+  have : P.IsGE a := (isGE_Q_obj_iff P a).mp hP.isGE
+  have h (M : C) :
+      (((tensorLeft M).mapHomologicalComplex (.up ℤ)).obj P).ExactAt (a - 1) :=
+    (CochainComplex.isGE_iff _ a).mp ((hasTorAmplitude_Q_obj_iff P a b).mp hP M).1
+      (a - 1) (by omega)
+  exact ⟨P.truncGE a, inferInstance, inferInstance,
+    fun i ↦ P.preservesFiniteLimits_tensorLeft_truncGE_X a i hflat h,
+    ⟨(asIso (Q.map (P.πTruncGE a))).symm ≪≫ eP⟩⟩
+
+/-- Assume tensoring with every object preserves finite colimits. If every complex strictly
+bounded above by `b` has a K-flat resolution by flat objects with the same upper bound,
+Tor-amplitude in `[a, b]` is equivalent to admitting a flat representative whose terms vanish
+outside `[a, b]`. -/
+theorem hasTorAmplitude_iff_exists_flat_model_of_has_boundedAbove_flat_resolutions
     [∀ M : C, PreservesFiniteColimits (tensorLeft M)]
     {K : DerivedCategory C} {a b : ℤ}
     (hresolve : ∀ L : CochainComplex C ℤ, L.IsStrictlyLE b →
@@ -157,23 +199,35 @@ theorem hasTorAmplitude_iff_exists_flat_model_of_exists_quasiIso
     K.HasTorAmplitude a b ↔
       ∃ P : CochainComplex C ℤ, P.IsStrictlyGE a ∧ P.IsStrictlyLE b ∧
         (∀ i, PreservesFiniteLimits (tensorLeft (P.X i))) ∧ Nonempty (Q.obj P ≅ K) := by
-  constructor
-  · intro hK
-    have := hK.isLE
-    obtain ⟨L, hL, ⟨e⟩⟩ := K.exists_iso_Q_obj_of_isLE b
-    obtain ⟨P, π, hπ, hflat, hKFlat, hPb⟩ := hresolve L hL
-    let eP : Q.obj P ≅ K := asIso (Q.map π) ≪≫ e.symm
-    have hP := hK.of_iso eP.symm
-    have : P.IsGE a := (isGE_Q_obj_iff P a).mp hP.isGE
-    have h (M : C) :
-        (((tensorLeft M).mapHomologicalComplex (.up ℤ)).obj P).ExactAt (a - 1) :=
-      (CochainComplex.isGE_iff _ a).mp ((hasTorAmplitude_Q_obj_iff P a b).mp hP M).1
-        (a - 1) (by omega)
-    exact ⟨P.truncGE a, inferInstance, inferInstance,
-      fun i ↦ P.preservesFiniteLimits_tensorLeft_truncGE_X a i h,
-      ⟨(asIso (Q.map (P.πTruncGE a))).symm ≪≫ eP⟩⟩
-  · rintro ⟨P, hPa, hPb, hflat, ⟨e⟩⟩
-    have := P.isKFlat_of_bounded_flat a b
-    exact (hasTorAmplitude_Q_obj P a b).of_iso e
+  refine ⟨fun hK ↦ ?_, hasTorAmplitude_of_exists_flat_model⟩
+  have := hK.isLE
+  obtain ⟨L, hL, ⟨e⟩⟩ := K.exists_iso_Q_obj_of_isLE b
+  obtain ⟨P, π, hπ, hflat, hKFlat, hPb⟩ := hresolve L hL
+  exact hK.exists_flat_model_of_iso P (fun i _ ↦ hflat i) (asIso (Q.map π) ≪≫ e.symm)
+
+/-- Under bounded-above flat K-flat resolutions retaining the bound `n`, an object placed in
+degree `n` has Tor-amplitude `[n, n]` exactly when it is flat. Tensoring with every object is
+assumed to preserve finite colimits. -/
+lemma hasTorAmplitude_singleFunctor_obj_iff_of_has_boundedAbove_flat_resolutions
+    [∀ M : C, PreservesFiniteColimits (tensorLeft M)] (M : C) (n : ℤ)
+    (hresolve : ∀ L : CochainComplex C ℤ, L.IsStrictlyLE n →
+      ∃ (P : CochainComplex C ℤ) (π : P ⟶ L) (_ : QuasiIso π)
+        (_ : ∀ i, PreservesFiniteLimits (tensorLeft (P.X i))) (_ : P.IsKFlat), P.IsStrictlyLE n) :
+    ((singleFunctor C n).obj M).HasTorAmplitude n n ↔ PreservesFiniteLimits (tensorLeft M) := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ hasTorAmplitude_singleFunctor_obj M n⟩
+  obtain ⟨P, hPa, hPb, hflat, ⟨e⟩⟩ :=
+    (hasTorAmplitude_iff_exists_flat_model_of_has_boundedAbove_flat_resolutions hresolve).mp h
+  rw [← Q_obj_single_obj] at e
+  let eH : P.homology n ≅ M :=
+    ((homologyFunctorFactors C n).app P).symm ≪≫ (homologyFunctor C n).mapIso e ≪≫
+      (homologyFunctorFactors C n).app _ ≪≫ singleObjHomologySelfIso (.up ℤ) n M
+  have hd₁ : P.d (n - 1) n = 0 :=
+    (P.isZero_of_isStrictlyGE n (n - 1) (by omega)).eq_of_src _ _
+  have hd₂ : P.d n (n + 1) = 0 :=
+    (P.isZero_of_isStrictlyLE n (n + 1) (by omega)).eq_of_tgt _ _
+  let eM : P.X n ≅ M := P.pOpcyclesIso (n - 1) n (by simp) hd₁ ≪≫
+    (P.isoHomologyι n (n + 1) (by simp) hd₂).symm ≪≫ eH
+  have := hflat n
+  exact preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso eM)
 
 end DerivedCategory
