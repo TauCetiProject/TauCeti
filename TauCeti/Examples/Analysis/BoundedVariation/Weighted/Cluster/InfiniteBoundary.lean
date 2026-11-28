@@ -34,9 +34,8 @@ theorem weightedPerimeter_eq_top {W : ℝ → ℝ} (hW : ContDiff ℝ 1 W) :
     locallyIntegrableOn_indicator_const measurableSet_intervals.nullMeasurableSet 1
   have hle := mul_totalVariationOn_le_weightedVariation (Ω := unitIoo) (m := ⟨m, hm.le⟩)
     hW hu fun x hx ↦ by
-      change x ∈ (unitIoo : Set ℝ) at hx
-      rw [coe_unitIoo] at hx
-      exact hbound x ⟨hx.1.le, hx.2.le⟩
+      have hx' : x ∈ Ioo (0 : ℝ) 1 := coe_unitIoo ▸ hx
+      exact hbound x ⟨hx'.1.le, hx'.2.le⟩
   have hm0 : (⟨m, hm.le⟩ : ℝ≥0) ≠ 0 := NNReal.coe_ne_zero.1 hm.ne'
   rw [← perimeter_def, ← weightedPerimeter_def, perimeter_eq_top,
     ENNReal.mul_top (ENNReal.coe_ne_zero.2 hm0)] at hle
@@ -47,10 +46,9 @@ This applies to the standard Gaussian weight by `TauCeti.contDiff_gaussianWeight
 theorem not_exists_cluster_intervals_compl {W : ℝ → ℝ} (hW : ContDiff ℝ 1 W) :
     ¬ ∃ C : Cluster W 2, C.cell = ![intervals, intervalsᶜ] := by
   rintro ⟨C, hC⟩
-  have hle := weightedPerimeter_mono (W := W) (s := intervals) (show unitIoo ≤ ⊤ from le_top)
-  have hfinite := C.weightedPerimeter_lt_top 0
-  rw [hC] at hfinite
-  change weightedPerimeter W ⊤ intervals < ∞ at hfinite
+  have hle := weightedPerimeter_mono (W := W) (s := intervals) (Ω' := unitIoo) (Ω := ⊤) le_top
+  have hfinite : weightedPerimeter W ⊤ intervals < ∞ := by
+    simpa only [hC, Matrix.cons_val_zero] using C.weightedPerimeter_lt_top 0
   exact (not_lt_of_ge ((weightedPerimeter_eq_top hW).ge.trans hle)) hfinite
 
 end TauCeti.Examples.FedererCriterionLine
