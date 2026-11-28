@@ -56,6 +56,8 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   `ℤ_[p] ^ r'` have `r = r'`.
 * `Submodule.torsion_padicInt`: the torsion submodule of a `ℤ_[p]`-module is its torsion subgroup.
   This is purely algebraic, the `ℤ_[p]` counterpart of `Submodule.torsion_int`.
+* `PadicInt.smul_eq_appr_nsmul`: on an element killed by `p ^ n`, a `p`-adic integer acts as its
+  approximation modulo `p ^ n`, a natural number. This is purely algebraic as well.
 * `TauCeti.restrictScalars_pPowerTorsion`: over `ℤ_p`, the `p`-power torsion is the whole torsion
   submodule.
 * `TauCeti.isTorsionFree_quotient_pPowerTorsion`: modulo its `p`-power torsion, a `ℤ_p`-module
@@ -240,6 +242,16 @@ theorem Submodule.torsion_padicInt :
     obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hx
     exact ⟨⟨n, mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.mpr hn.ne')⟩,
       by simpa [Nat.cast_smul_eq_nsmul] using hnx⟩
+
+variable {p} in
+/-- **`ℤ_[p]` acts through its approximations on an element killed by `p ^ n`**: if
+`p ^ n • x = 0`, then `a • x = a.appr n • x` for every `a ∈ ℤ_[p]`, where the natural number
+`a.appr n` is congruent to `a` modulo `p ^ n`. So on a `ℤ_[p]`-module killed by `p ^ n` every
+additive map commutes with the action of `ℤ_[p]` through `ℤ/p^n`. -/
+theorem PadicInt.smul_eq_appr_nsmul (a : ℤ_[p]) {n : ℕ} {x : M} (hx : (p : ℤ_[p]) ^ n • x = 0) :
+    a • x = a.appr n • x := by
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp (PadicInt.appr_spec n a)
+  rw [← sub_eq_zero, ← Nat.cast_smul_eq_nsmul ℤ_[p], ← sub_smul, ← hb, mul_smul, hx, smul_zero]
 
 namespace TauCeti
 

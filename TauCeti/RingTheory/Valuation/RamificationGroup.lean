@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The action of a decomposition group on its valuation subring
@@ -18,7 +19,9 @@ because `L` is the field of fractions of `A`, that an element of the decompositi
 an element of `L` into `A` exactly when that element already lies in `A`, which characterizes the
 decomposition group, and that Mathlib's `ValuationSubring.inertiaSubgroup` consists of the
 elements acting trivially on residues, that is, moving every element of `A` by an element of the
-maximal ideal.
+maximal ideal. Decomposition and inertia groups move along a ring automorphism `c` of `L`, which
+need not fix `K`: if `c ∘ g = g' ∘ c`, then `g'` lies in the decomposition (inertia) group of the
+translate `c • A` exactly when `g` lies in that of `A`.
 
 ## Main results
 
@@ -38,6 +41,13 @@ maximal ideal.
   inertia group exactly when it fixes the residue of every element of `A`.
 * `ValuationSubring.mem_inertiaSubgroup_iff_sub_mem_maximalIdeal`: equivalently, when it moves
   every element of `A` by an element of the maximal ideal.
+* `ValuationSubring.mem_map_inertiaSubgroup_iff`: an automorphism of `L` lies in the image of the
+  inertia group exactly when it lies in the decomposition group and moves every element of `A` by a
+  nonunit of `A`.
+* `ValuationSubring.mem_decompositionSubgroup_smul_iff_of_semiconj`,
+  `ValuationSubring.mem_map_inertiaSubgroup_smul_iff_of_semiconj`: if a ring automorphism `c` of
+  `L`, not necessarily fixing `K`, intertwines `g` with `g'`, then `g'` lies in the decomposition
+  (inertia) group of `c • A` exactly when `g` lies in that of `A`.
 * `ValuationSubring.residue_smul_eq_pow_iff`: an element of the decomposition group acts on the
   residue of `x` as the `q`-th power exactly when `g x - x ^ q` is a nonunit of `A`.
 * `ValuationSubring.map_restrictScalarsHom_inertiaSubgroup`: the inertia group of `A` over an
@@ -168,6 +178,58 @@ theorem map_restrictScalarsHom_inertiaSubgroup (A : ValuationSubring L)
     have hZ : τ ∈ A.decompositionSubgroup E :=
       (restrictScalars_mem_decompositionSubgroup_iff A τ).mp (hτg ▸ g.property)
     exact ⟨τ, ⟨⟨τ, hZ⟩, (hiff hτ).mpr hg, rfl⟩, AlgEquiv.ext hτ⟩
+
+/-- **The inertia group as a subgroup of `Gal(L/K)`, elementwise**: an automorphism lies in the
+image of the inertia group of `A` exactly when it lies in the decomposition group of `A` and moves
+every element of `A` by a nonunit of `A`. -/
+theorem mem_map_inertiaSubgroup_iff (A : ValuationSubring L) (σ : L ≃ₐ[K] L) :
+    σ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype ↔
+      σ ∈ A.decompositionSubgroup K ∧ ∀ x ∈ A, σ x - x ∈ A.nonunits := by
+  refine ⟨?_, fun ⟨hσ, h⟩ ↦ ⟨⟨σ, hσ⟩, ?_, rfl⟩⟩
+  · rintro ⟨g, hg, rfl⟩
+    refine ⟨g.property, fun x hx ↦ ?_⟩
+    have := (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A g).mp hg ⟨x, hx⟩
+    rwa [← coe_mem_nonunits_iff, AddSubgroupClass.coe_sub, coe_decompositionSubgroup_smul] at this
+  · refine (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A _).mpr fun x ↦ ?_
+    rw [← coe_mem_nonunits_iff, AddSubgroupClass.coe_sub, coe_decompositionSubgroup_smul]
+    exact h x x.property
+
+section Semiconj
+
+variable {c : L ≃+* L} {g g' : L ≃ₐ[K] L}
+
+/-- **Decomposition groups along a ring automorphism.** If a ring automorphism `c` of `L`
+intertwines `g` with `g'`, that is `c ∘ g = g' ∘ c`, then `g'` lies in the decomposition group of
+the translate `c • A` exactly when `g` lies in that of `A`. The automorphism `c` need not fix
+`K`. -/
+theorem mem_decompositionSubgroup_smul_iff_of_semiconj (h : Function.Semiconj c g g')
+    (A : ValuationSubring L) :
+    g' ∈ (c • A).decompositionSubgroup K ↔ g ∈ A.decompositionSubgroup K := by
+  simp only [mem_decompositionSubgroup_iff]
+  refine c.surjective.forall.trans (forall_congr' fun x ↦ ?_)
+  rw [← h x, ← RingAut.smul_def, ← RingAut.smul_def, smul_mem_pointwise_smul_iff,
+    smul_mem_pointwise_smul_iff]
+
+/-- **Inertia groups along a ring automorphism.** If a ring automorphism `c` of `L` intertwines
+`g` with `g'`, that is `c ∘ g = g' ∘ c`, then `g'` lies in the inertia group of the translate
+`c • A` exactly when `g` lies in that of `A`. The automorphism `c` need not fix `K`. -/
+theorem mem_map_inertiaSubgroup_smul_iff_of_semiconj (h : Function.Semiconj c g g')
+    (A : ValuationSubring L) :
+    g' ∈ ((c • A).inertiaSubgroup K).map ((c • A).decompositionSubgroup K).subtype ↔
+      g ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype := by
+  rw [mem_map_inertiaSubgroup_iff, mem_map_inertiaSubgroup_iff,
+    mem_decompositionSubgroup_smul_iff_of_semiconj h]
+  refine and_congr_right fun _ ↦ ?_
+  -- an element of `c • A` is `c x` with `x ∈ A`, moved by `g'` to `c (g x)`
+  refine ⟨fun h' x hx ↦ ?_, fun h' y hy ↦ ?_⟩
+  · have := h' (c x) (by rwa [← RingAut.smul_def, smul_mem_pointwise_smul_iff])
+    rwa [← h x, ← map_sub, ← RingAut.smul_def, smul_mem_nonunits_pointwise_smul_iff] at this
+  · obtain ⟨x, rfl⟩ := c.surjective y
+    rw [← RingAut.smul_def, smul_mem_pointwise_smul_iff] at hy
+    rw [← h x, ← map_sub, ← RingAut.smul_def, smul_mem_nonunits_pointwise_smul_iff]
+    exact h' x hy
+
+end Semiconj
 
 end ValuationSubring
 
