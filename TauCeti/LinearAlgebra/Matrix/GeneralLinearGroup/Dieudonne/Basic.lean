@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DieudonneDeterminant
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Dieudonne.Determinant
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Surjective
 
 /-!
 # Further properties of the Dieudonné determinant over a division ring
 
-Extending `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DieudonneDeterminant`, this file proves
+Extending `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Dieudonne.Determinant`, this file proves
 further formulas and corollaries for `TauCeti.dieudonneDet : GL n D →* Group.Abelianization Dˣ`:
 membership in the elementary subgroup, scalar, stabilization, and block-unipotent matrices,
 normality of `TauCeti.elementarySubgroup n D` at every finite matrix size, and the finite-rank
