@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
 public import TauCeti.Topology.VectorBundle.SphereBundle.Orientation
+public import TauCeti.Topology.VectorBundle.SphereBundle.OddSections
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Analysis.Normed.Module.Orientation
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -452,6 +453,23 @@ theorem not_isTwoSidedHypersurface_iff_connectedSpace_sphereBundle [ConnectedSpa
     not_not]
   exact nonempty_vectorBundleOrientation_iff_not_connectedSpace_sphereBundle
     (continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f) (Module.finrank_fin_fun ℝ)
+
+/-- Continuous normal fields along an immersed hypersurface correspond linearly to continuous
+functions on the unit normal double cover that change sign under the deck involution. -/
+def normalSectionsOddSphereFunctionsLinearEquiv {f : K}
+    (hf : ContMDiff I J n f) (hinj : ∀ x, Function.Injective (mfderiv I J f x))
+    (hm : m + 1 ≤ n) (hr : finrank ℝ V = finrank ℝ E + 1) :
+    letI := orthogonalNormalFiberBundle hf hinj hm hr
+    letI := orthogonalNormalVectorBundle hf hinj hm hr
+    VectorBundle.continuousSectionsSubmodule (Fin 1 → ℝ)
+      (fun x ↦ orthogonalNormalSpace I J f x) ≃ₗ[ℝ]
+      VectorBundle.oddSphereFunctions (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) := by
+  let := orthogonalNormalFiberBundle hf hinj hm hr
+  let := orthogonalNormalVectorBundle hf hinj hm hr
+  have : ContinuousFiberNorm (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) :=
+    ⟨continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f⟩
+  exact VectorBundle.continuousSectionsOddSphereFunctionsLinearEquiv _ _
+    (Module.finrank_fin_fun ℝ)
 
 end SphereBundle
 
