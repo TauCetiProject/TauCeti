@@ -11,10 +11,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -46,10 +46,13 @@ functions, which is `π ^ (-3 / 2)` times the integral with `b = 1/12` and `s = 
 * `TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`,
   `TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi`: the derivative in `z` of the
   integral is the integral of the kernel with `s` replaced by `s + 1`.
-* `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop`: the kernel tends to zero at infinity.
-* `TauCeti.integral_cpow_mul_cexp_neg_mul_cpow_Ioi`: complex-exponent and complex-rate
-  counterpart of Mathlib's `integral_rpow_mul_exp_neg_mul_rpow`.
-* `TauCeti.hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`: the everywhere convergent
+* `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop`,
+  `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_pow_atTop`: the kernel tends to zero at infinity.
+* `TauCeti.integral_cpow_mul_cexp_neg_mul_cpow_Ioi`,
+  `TauCeti.integral_cpow_mul_cexp_neg_mul_pow_Ioi`: complex-exponent and complex-rate
+  counterpart of Mathlib's `integral_rpow_mul_exp_neg_mul_rpow` (and its natural-power form).
+* `TauCeti.hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`,
+  `TauCeti.hasSum_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi`: the everywhere convergent
   Maclaurin series in `z` of the half-line superlinear exponential-power Laplace integral.
 -/
 
@@ -141,6 +144,15 @@ theorem tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop {p : ℝ} (hp : 1 < p) {b :
     ← Real.exp_add]
   ring_nf
 
+/-- Natural-power companion to `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop`:
+for `1 < n`, `0 < b.re`, and every `s z : ℂ`, the kernel
+`t ↦ (t : ℂ) ^ s * exp (z * t - b * (t : ℂ) ^ n)` tends to zero at infinity. -/
+theorem tendsto_cpow_mul_cexp_mul_sub_mul_pow_atTop {n : ℕ} (hn : 1 < n) {b : ℂ}
+    (hb : 0 < b.re) (s z : ℂ) :
+    Tendsto (fun t : ℝ => (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ n)) atTop (𝓝 0) := by
+  simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
+    tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop (p := n) (by exact_mod_cast hn) hb s z
+
 /-- For `0 < p`, `0 < b.re`, and `-1 < s.re`,
 `∫ t in Ioi 0, (t : ℂ) ^ s * exp (-b * (t : ℂ) ^ (p : ℂ)) =
   b ^ (-(s + 1) / p) * (1 / p) * Γ ((s + 1) / p)`,
@@ -188,6 +200,17 @@ theorem integral_cpow_mul_cexp_neg_mul_cpow_Ioi {p : ℝ} (hp : 0 < p) {b s : �
             neg_div]
           ring
 
+/-- Natural-power companion to `TauCeti.integral_cpow_mul_cexp_neg_mul_cpow_Ioi`:
+for `0 < n`, `0 < b.re`, and `-1 < s.re`,
+`∫ t in Ioi 0, (t : ℂ) ^ s * exp (-b * (t : ℂ) ^ n) =
+  b ^ (-(s + 1) / n) * (1 / n) * Γ ((s + 1) / n)`. -/
+theorem integral_cpow_mul_cexp_neg_mul_pow_Ioi {n : ℕ} (hn : 0 < n) {b s : ℂ}
+    (hb : 0 < b.re) (hs : -1 < s.re) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ n) =
+      b ^ (-(s + 1) / n) * (1 / (n : ℂ)) * Complex.Gamma ((s + 1) / n) := by
+  simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
+    integral_cpow_mul_cexp_neg_mul_cpow_Ioi (p := n) (by exact_mod_cast hn) hb hs
+
 /-- **Series expansion of a superlinear exponential-power Laplace integral.** For `1 < p`,
 `0 < b.re`, `-1 < s.re`, and every `z : ℂ`,
 `∫ t in Ioi 0, (t : ℂ) ^ s * exp (z * t - b * (t : ℂ) ^ (p : ℂ)) =
@@ -206,13 +229,14 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
     (‖z‖ ^ n / (n ! : ℝ)) * (t ^ (s.re + n) * rexp (-b.re * t ^ p))
   have hbound_sum : ∀ t : ℝ, 0 < t →
       HasSum (fun n => bound n t) (t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p)) := fun t ht => by
-    have hexp := Real.exp_eq_exp_ℝ ▸
-      hasSum_mul_pow_div_factorial_mul_exp ‖z‖ t (t ^ s.re) (-b.re * t ^ p)
+    have hexp := (Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp (‖z‖ * t)).mul_right
+      (t ^ s.re * rexp (-b.re * t ^ p))
     convert hexp using 1
     · ext n
-      simp only [bound]
+      simp only [bound, mul_pow]
       rw [Real.rpow_add ht, Real.rpow_natCast]
-    · rw [sub_eq_add_neg, neg_mul]
+      ring
+    · rw [← mul_assoc, mul_comm (rexp _), mul_assoc, ← Real.exp_add, sub_eq_add_neg, neg_mul]
   have hdom : HasSum (fun n => ∫ t in Ioi (0 : ℝ), F n t)
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ (p : ℂ))) := by
     refine hasSum_integral_of_dominated_convergence bound
@@ -229,18 +253,34 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
         (fun t (ht : 0 < t) => (hbound_sum t ht).tsum_eq.symm) measurableSet_Ioi
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
       have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-      have hexp := Complex.exp_eq_exp_ℂ ▸
-        hasSum_mul_pow_div_factorial_mul_exp z (t : ℂ) ((t : ℂ) ^ s) (-b * (t : ℂ) ^ (p : ℂ))
+      have hexp := (Complex.exp_eq_exp_ℂ ▸
+        NormedSpace.expSeries_div_hasSum_exp (z * (t : ℂ))).mul_right
+        ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
       convert hexp using 1
       · ext n
-        simp only [F]
+        simp only [F, mul_pow]
         rw [Complex.cpow_add _ _ ht0, Complex.cpow_natCast]
-      · rw [sub_eq_add_neg, neg_mul]
+        ring
+      · rw [← mul_assoc, mul_comm (cexp _), mul_assoc, ← Complex.exp_add, sub_eq_add_neg, neg_mul]
   refine hdom.congr_fun fun n => ?_
   have hsn : -1 < (s + n).re := by
     rw [Complex.add_re, Complex.natCast_re]
     linarith [n.cast_nonneg (α := ℝ)]
   simp only [F]
   rw [integral_const_mul, integral_cpow_mul_cexp_neg_mul_cpow_Ioi hp0 hb hsn]
+
+/-- Natural-power companion to `TauCeti.hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`:
+for `1 < n`, `0 < b.re`, `-1 < s.re`, and every `z : ℂ`,
+`∫ t in Ioi 0, (t : ℂ) ^ s * exp (z * t - b * (t : ℂ) ^ n) =
+  ∑' m, z ^ m / m! * (b ^ (-(s + m + 1) / n) * (1 / n) * Γ ((s + m + 1) / n))`. -/
+theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi {n : ℕ} (hn : 1 < n) {b s : ℂ}
+    (hb : 0 < b.re) (hs : -1 < s.re) (z : ℂ) :
+    HasSum
+      (fun m : ℕ =>
+        z ^ m / (m ! : ℂ) *
+          (b ^ (-(s + m + 1) / n) * (1 / (n : ℂ)) * Complex.Gamma ((s + m + 1) / n)))
+      (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ n)) := by
+  simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
+    hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi (p := n) (by exact_mod_cast hn) hb hs z
 
 end TauCeti

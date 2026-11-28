@@ -123,21 +123,19 @@ theorem _root_.Real.scorerHi_ofReal (x : ℝ) : TauCeti.scorerHi x = Real.scorer
 
 /-! ### Moment integrals -/
 
-/-- The moment integrand of `Hi` is the power-decay kernel with `p = 3`, `s = n` and
+/-- The moment integrand of `Hi` is the power-decay kernel with `n = 3`, `s = k` and
 `b = 1/3`. -/
 private theorem pow_mul_cexp_neg_cube_div_three_add_mul_eq (n : ℕ) (z : ℂ) (t : ℝ) :
     (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t) =
-      (t : ℂ) ^ (n : ℂ) * cexp (z * t - (1 / 3 : ℂ) * (t : ℂ) ^ ((3 : ℝ) : ℂ)) := by
-  have hexp : -(t : ℂ) ^ 3 / 3 + z * t = z * t - (1 / 3 : ℂ) * (t : ℂ) ^ ((3 : ℝ) : ℂ) := by
-    rw [ofReal_ofNat, cpow_ofNat]
-    ring
-  rw [cpow_natCast, hexp]
+      (t : ℂ) ^ (n : ℂ) * cexp (z * t - (1 / 3 : ℂ) * (t : ℂ) ^ 3) := by
+  rw [cpow_natCast]
+  ring_nf
 
 /-- For every natural number `n` and complex `z`, the moment integrand
 `t ↦ tⁿ exp(−t³/3 + z t)` is Bochner integrable on `(0, ∞)`. -/
 private theorem integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul (n : ℕ) (z : ℂ) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t)) (Ioi 0) :=
-  (integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi (p := 3) (b := 1 / 3) (s := n)
+  (integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi (n := 3) (b := 1 / 3) (s := n)
     (by norm_num) (by norm_num) (by simp; linarith [n.cast_nonneg (α := ℝ)]) z).congr_fun
     (fun t _ => (pow_mul_cexp_neg_cube_div_three_add_mul_eq n z t).symm) measurableSet_Ioi
 
@@ -155,13 +153,12 @@ private theorem hasDerivAt_integral_pow_mul_cexp_neg_cube_div_three_add_mul (n :
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (n + 1) * cexp (-(t : ℂ) ^ 3 / 3 + z * t)) z := by
   have h := hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi (n := 3) (b := 1 / 3) (s := n)
     (by norm_num) (by norm_num) (by simp; linarith [n.cast_nonneg (α := ℝ)]) z
-  have hexp (w : ℂ) (t : ℝ) : w * t - (1 / 3 : ℂ) * (t : ℂ) ^ 3 = -(t : ℂ) ^ 3 / 3 + w * t := by
-    ring
   refine (h.congr_of_eventuallyEq (.of_forall fun w => ?_)).congr_deriv ?_
-  · refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-    rw [cpow_natCast, hexp]
-  · refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-    rw [← Nat.cast_add_one, cpow_natCast, hexp]
+  · exact setIntegral_congr_fun measurableSet_Ioi fun t _ =>
+      pow_mul_cexp_neg_cube_div_three_add_mul_eq n w t
+  · rw [← Nat.cast_add_one]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t _ =>
+      (pow_mul_cexp_neg_cube_div_three_add_mul_eq (n + 1) z t).symm
 
 /-! ### Derivatives of `Hi` -/
 
@@ -227,7 +224,7 @@ private theorem integral_sq_mul_cexp_sub_mul_cexp_neg_cube_div_three_add_mul (z 
     ((Complex.integrableOn_cexp_neg_cube_div_three_add_mul z).const_mul z)
   -- `g` is the negated kernel of `TauCeti.MeasureTheory.Integral.Exp.PowerDecay` with `s = 0`.
   have htend : Tendsto g atTop (𝓝 0) := by
-    have h := (tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop (p := 3) (b := 1 / 3)
+    have h := (tendsto_cpow_mul_cexp_mul_sub_mul_pow_atTop (n := 3) (b := 1 / 3)
       (by norm_num) (by norm_num) 0 z).neg
     rw [neg_zero] at h
     refine h.congr fun t => ?_
@@ -261,7 +258,7 @@ theorem _root_.Nat.iterate_deriv_scorerHi_zero (n : ℕ) :
   have hint :
       ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + 0 * t) =
         ∫ t in Ioi (0 : ℝ),
-          (t : ℂ) ^ (n : ℂ) * cexp (-(1 / 3 : ℂ) * (t : ℂ) ^ ((3 : ℝ) : ℂ)) := by
+          (t : ℂ) ^ (n : ℂ) * cexp (-(1 / 3 : ℂ) * (t : ℂ) ^ 3) := by
     refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
     simpa only [zero_mul, zero_sub, neg_mul] using pow_mul_cexp_neg_cube_div_three_add_mul_eq n 0 t
   have hpow : (1 / 3 : ℂ) ^ (-((n : ℂ) + 1) / 3) * (1 / (3 : ℂ)) =
@@ -271,9 +268,9 @@ theorem _root_.Nat.iterate_deriv_scorerHi_zero (n : ℕ) :
       inv_cpow_neg_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 3), ofReal_ofNat,
       ← cpow_neg_one, ← cpow_add _ _ (by norm_num), hexp]
   rw [Nat.iterate_deriv_scorerHi, hint,
-    integral_cpow_mul_cexp_neg_mul_cpow_Ioi (p := 3) (b := 1 / 3) (s := n)
+    integral_cpow_mul_cexp_neg_mul_pow_Ioi (n := 3) (b := 1 / 3) (s := n)
       (by norm_num) (by norm_num) (by simp; linarith [n.cast_nonneg (α := ℝ)]),
-    ofReal_ofNat, hpow]
+    Nat.cast_ofNat, hpow]
   ring
 
 /-- The value `Hi(0) = 3^{−2/3} Γ(1/3) / π`. -/

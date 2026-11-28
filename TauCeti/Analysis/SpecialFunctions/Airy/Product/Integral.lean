@@ -39,9 +39,10 @@ that `Ai² + Bi²` solves the third-order product differential equation `w''' �
 
 * `TauCeti.airyAi_sq_add_airyBi_sq_eq_regularizedHGFun` — `Ai(z)² + Bi(z)²` in terms of products
   of `₀F₁(; 2 / 3; z³ / 9)` and `₀F₁(; 4 / 3; z³ / 9)`.
-* `TauCeti.airyAi_sq_add_airyBi_sq_eq_integral` and
-  `TauCeti.airyAi_sq_add_airyBi_sq_ofReal_eq_integral` — DLMF 9.11.4 for complex and real
-  arguments.
+* `TauCeti.airyAi_sq_add_airyBi_sq_eq_integral`,
+  `TauCeti.airyAi_sq_add_airyBi_sq_ofReal_eq_integral`, and
+  `TauCeti.integrableOn_cexp_sub_cube_div_twelve_mul_cpow` — DLMF 9.11.4 for complex and real
+  arguments, and integrability of its defining integrand on `(0, ∞)`.
 * `TauCeti.hasSum_airyAi_sq_add_airyBi_sq` — the everywhere convergent Maclaurin series of
   `Ai(z)² + Bi(z)²`, absolutely convergent by `TauCeti.summable_norm_airyAi_sq_add_airyBi_sq`.
 * `TauCeti.four_mul_airyAi_zero_sq` — the origin identity
@@ -116,17 +117,15 @@ theorem airyAi_sq_add_airyBi_sq_eq_regularizedHGFun (z : ℂ) :
 
 /-- Rewrite the cubic exponent `z * t - t ^ 3 / 12` in `PowerDecay` kernel form. -/
 private theorem sub_cube_div_twelve_eq (z : ℂ) (t : ℝ) :
-    z * t - (t : ℂ) ^ 3 / 12 = z * t - (1 / 12 : ℂ) * (t : ℂ) ^ ((3 : ℝ) : ℂ) := by
-  rw [ofReal_ofNat, cpow_ofNat]
+    z * t - (t : ℂ) ^ 3 / 12 = z * t - (1 / 12 : ℂ) * (t : ℂ) ^ 3 := by
   ring
 
-/-- On `(0, ∞)` the moment integrand of DLMF 9.11.4 is the power-decay kernel with `p = 3`,
-`s = n - 1/2` and `b = 1/12`. -/
+/-- On `(0, ∞)` the moment integrand of DLMF 9.11.4 is the power-decay kernel with `n = 3`,
+`s = k - 1/2` and `b = 1/12`. -/
 private theorem pow_mul_cexp_sub_cube_div_twelve_mul_cpow_eq {t : ℝ} (ht : 0 < t) (n : ℕ)
     (z : ℂ) :
     (t : ℂ) ^ n * cexp (z * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ) =
-      (t : ℂ) ^ ((n : ℂ) - 1 / 2) *
-        cexp (z * t - (1 / 12 : ℂ) * (t : ℂ) ^ ((3 : ℝ) : ℂ)) := by
+      (t : ℂ) ^ ((n : ℂ) - 1 / 2) * cexp (z * t - (1 / 12 : ℂ) * (t : ℂ) ^ 3) := by
   have hpow : (t : ℂ) ^ n * (t : ℂ) ^ (-1 / 2 : ℂ) = (t : ℂ) ^ ((n : ℂ) - 1 / 2) := by
     rw [← cpow_natCast, ← cpow_add _ _ (ofReal_ne_zero.mpr ht.ne')]
     ring_nf
@@ -138,7 +137,7 @@ private theorem integrableOn_pow_mul_cexp_sub_cube_div_twelve_mul_cpow (n : ℕ)
     IntegrableOn
       (fun t : ℝ => (t : ℂ) ^ n * cexp (z * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ))
       (Ioi 0) :=
-  (integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi (p := 3) (b := 1 / 12)
+  (integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi (n := 3) (b := 1 / 12)
     (s := (n : ℂ) - 1 / 2) (by norm_num) (by norm_num)
     (by simp; linarith [n.cast_nonneg (α := ℝ)]) z).congr_fun
     (fun _ ht => (pow_mul_cexp_sub_cube_div_twelve_mul_cpow_eq ht n z).symm) measurableSet_Ioi
@@ -159,25 +158,24 @@ private theorem hasSum_integral_airy_product_series (z : ℂ) :
       ((π : ℂ) ^ (-3 / 2 : ℂ) *
         ∫ t in Ioi (0 : ℝ),
           cexp (z * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ)) := by
-  have hsum := (hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi
-    (p := 3) (b := 1 / 12) (s := -1 / 2) (by norm_num) (by norm_num) (by norm_num) z).mul_left
+  have hsum := (hasSum_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi
+    (n := 3) (b := 1 / 12) (s := -1 / 2) (by norm_num) (by norm_num) (by norm_num) z).mul_left
     ((π : ℂ) ^ (-3 / 2 : ℂ))
   have hint :
       ∫ t in Ioi (0 : ℝ),
-          (t : ℂ) ^ (-1 / 2 : ℂ) * cexp (z * t - (1 / 12 : ℂ) * (t : ℂ) ^ ((3 : ℝ) : ℂ)) =
+          (t : ℂ) ^ (-1 / 2 : ℂ) * cexp (z * t - (1 / 12 : ℂ) * (t : ℂ) ^ 3) =
         ∫ t in Ioi (0 : ℝ), cexp (z * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ) := by
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
     simpa only [Nat.cast_zero, zero_sub, pow_zero, one_mul, neg_div] using
       (pow_mul_cexp_sub_cube_div_twelve_mul_cpow_eq ht 0 z).symm
   rw [hint] at hsum
   refine hsum.congr_fun fun m => ?_
-  have harg : ((-1 / 2 : ℂ) + m + 1) / ((3 : ℝ) : ℂ) = ((m : ℂ) + 1 / 2) / 3 := by
-    push_cast; ring
-  have h12 : (1 / 12 : ℂ) ^ (-((-1 / 2 : ℂ) + m + 1) / ((3 : ℝ) : ℂ)) =
+  have harg : ((-1 / 2 : ℂ) + m + 1) / (3 : ℂ) = ((m : ℂ) + 1 / 2) / 3 := by ring
+  have h12 : (1 / 12 : ℂ) ^ (-((-1 / 2 : ℂ) + m + 1) / (3 : ℂ)) =
       (12 : ℂ) ^ (((m : ℂ) + 1 / 2) / 3) := by
     rw [neg_div, harg, one_div, ← ofReal_ofNat 12,
       inv_cpow_neg_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 12), ofReal_ofNat]
-  rw [h12, harg, ofReal_ofNat]
+  rw [Nat.cast_ofNat, h12, harg]
   ring
 
 /-! ### Duplication–triplication identification of the Maclaurin coefficients -/
@@ -498,13 +496,9 @@ private theorem hasDerivAt_integral_pow_mul_cexp_sub_cube_div_twelve_mul_cpow (n
   have hF (k : ℕ) (w : ℂ) :
       ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ k * cexp (w * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ) =
         ∫ t in Ioi (0 : ℝ),
-          (t : ℂ) ^ ((k : ℂ) - 1 / 2) * cexp (w * t - (1 / 12 : ℂ) * (t : ℂ) ^ 3) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
-    have hpow : (t : ℂ) ^ k * (t : ℂ) ^ (-1 / 2 : ℂ) = (t : ℂ) ^ ((k : ℂ) - 1 / 2) := by
-      rw [← cpow_natCast, ← cpow_add _ _ (ofReal_ne_zero.mpr ht.ne')]
-      ring_nf
-    rw [mul_right_comm, hpow]
-    ring_nf
+          (t : ℂ) ^ ((k : ℂ) - 1 / 2) * cexp (w * t - (1 / 12 : ℂ) * (t : ℂ) ^ 3) :=
+    setIntegral_congr_fun measurableSet_Ioi fun _ ht =>
+      pow_mul_cexp_sub_cube_div_twelve_mul_cpow_eq ht k w
   have hcast : ((n : ℂ) - 1 / 2) + 1 = ((n + 1 : ℕ) : ℂ) - 1 / 2 := by
     push_cast
     ring
@@ -576,9 +570,9 @@ private theorem integral_product_equation_kernel (z : ℂ) :
   have hint := ((integrableOn_pow_mul_cexp_sub_cube_div_twelve_mul_cpow 3 z).sub
     ((integrableOn_pow_mul_cexp_sub_cube_div_twelve_mul_cpow 1 z).const_mul (4 * z))).sub
     ((integrableOn_cexp_sub_cube_div_twelve_mul_cpow z).const_mul (2 : ℂ))
-  -- `g` is `-4` times the power-decay kernel with `p = 3`, `s = 1/2` and `b = 1/12`.
+  -- `g` is `-4` times the power-decay kernel with `n = 3`, `s = 1/2` and `b = 1/12`.
   have htend : Tendsto g atTop (𝓝 0) := by
-    have h := (tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop (p := 3) (b := 1 / 12)
+    have h := (tendsto_cpow_mul_cexp_mul_sub_mul_pow_atTop (n := 3) (b := 1 / 12)
       (by norm_num) (by norm_num) (1 / 2) z).const_mul (-4)
     rw [mul_zero] at h
     refine h.congr' ?_

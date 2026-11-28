@@ -25,7 +25,9 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 This file develops integrability, vertical-strip norm bounds, positive scaling, and complex
 differentiation with respect to the Mellin exponent (see
-`TauCeti.MeasureTheory.Integral.Exp.PowerDecay` for differentiation in the Laplace parameter) for
+`TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi` in
+`TauCeti.MeasureTheory.Integral.Exp.PowerDecay` for differentiation in the Laplace parameter,
+specialized with `n := 2`, exponent `s - 1`, and precomposed with negation `z ↦ -z`) for
 half-line integrals of the form
 
   `∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u)`
