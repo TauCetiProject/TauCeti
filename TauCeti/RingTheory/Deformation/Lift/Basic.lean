@@ -158,12 +158,12 @@ theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B �
 theorem strictKernelMap_surjective {A B : ArtinLocalAlg Λ k}
     (f : A ⟶ B) (hf : Function.Surjective f.hom.left.hom) :
     Function.Surjective (strictKernelMap n f) := by
-  intro a
-  obtain ⟨b, hb, hba⟩ :=
-    (GeneralLinearGroup.map_surjective (f.hom.left.hom : A.obj.left →+* B.obj.left)
-      hf).surjOn_preimage (t := (B.strictKernel n : Set (GL n B.obj.left))) a.property
-  exact ⟨⟨b, (map_mem_strictKernel_iff f).mp hb⟩,
-    Subtype.ext ((coe_strictKernelMap_apply f _).trans hba)⟩
+  let φ := GeneralLinearGroup.map (n := n) (f.hom.left.hom : A.obj.left →+* B.obj.left)
+  have h : A.strictKernel n = (B.strictKernel n).comap φ := by
+    ext a
+    exact (map_mem_strictKernel_iff f).symm
+  exact (φ.subgroupComap_surjective (B.strictKernel n)
+    (GeneralLinearGroup.map_surjective _ hf)).comp (MulEquiv.subgroupCongr h).surjective
 
 /-- Over the residue field the strict kernel is trivial: reduction to `k` is the identity. -/
 @[simp]

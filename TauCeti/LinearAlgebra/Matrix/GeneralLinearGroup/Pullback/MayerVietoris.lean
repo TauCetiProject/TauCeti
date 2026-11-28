@@ -5,21 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Matrix.Pullback
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
-public import TauCeti.RingTheory.LocalRing.Pullback
 
 /-!
-# Invertible matrices and algebraic `K₁` of a fibre product of rings
+# Algebraic `K₁` of a fibre product of rings
 
 Let `π₁ : A₁ →+* Q` and `π₂ : A₂ →+* Q` be ring homomorphisms and let
 `D = A₁ ×_Q A₂ = RingHom.pullback π₁ π₂` be their fibre product, with projections
-`p₁ : D →+* A₁` and `p₂ : D →+* A₂`. Matrices over `D` are pairs of matrices over `A₁` and `A₂`
-which agree over `Q` (`RingHom.pullbackMatrixEquiv`), and so are invertible matrices:
-
-```text
-GLₙ(D) ≃* GLₙ(A₁) ×_{GLₙ(Q)} GLₙ(A₂).
-```
+`p₁ : D →+* A₁` and `p₂ : D →+* A₂`.
 
 When at least one of `π₁` and `π₂` is surjective, `D` with `p₁`, `p₂` is a *Milnor square*, and
 algebraic `K₁` satisfies the first exactness statement of the Mayer–Vietoris sequence
@@ -39,11 +33,6 @@ leg is used only to lift this elementary matrix.
 The composite of the two maps is trivial for every commutative square, with no surjectivity
 assumption (`TauCeti.AlgebraicK1.map_pullback_comm_sq`). Injectivity of `K₁(D) → K₁(A₁) × K₁(A₂)`
 is not claimed, and is false in general.
-
-## Main definitions
-
-* `RingHom.pullbackGLEquiv`: the isomorphism of `GLₙ(A₁ ×_Q A₂)` with the fibre product subgroup
-  of `GLₙ(A₁) × GLₙ(A₂)`.
 
 ## Main results
 
@@ -65,74 +54,6 @@ public section
 noncomputable section
 
 open Matrix
-
-/-! ## Invertible matrices over a fibre product -/
-
-namespace RingHom
-
-variable {R S T : Type*} [Ring R] [Ring S] [Semiring T] (f : R →+* T) (g : S →+* T)
-  (n : Type*) [Fintype n] [DecidableEq n]
-
-/-- **Invertible matrices over a fibre product.** `GLₙ(R ×_T S)` is isomorphic to the subgroup of
-pairs `(u₁, u₂)` in `GLₙ(R) × GLₙ(S)` whose images in `GLₙ(T)` agree, by sending an invertible
-matrix to its two entrywise projections. This is `RingHom.pullbackUnitsEquiv` for the matrix
-rings, transported along `RingHom.pullbackMatrixEquiv`. -/
-def pullbackGLEquiv :
-    GL n (f.pullback g) ≃*
-      ((Units.map (f.mapMatrix (m := n) : Matrix n n R →* Matrix n n T)).comp
-          (MonoidHom.fst (GL n R) (GL n S))).eqLocus
-        ((Units.map (g.mapMatrix (m := n) : Matrix n n S →* Matrix n n T)).comp
-          (MonoidHom.snd (GL n R) (GL n S))) :=
-  (Units.mapEquiv (pullbackMatrixEquiv f g (n := n)).toMulEquiv).trans
-    ((f.mapMatrix (m := n)).pullbackUnitsEquiv (g.mapMatrix (m := n)))
-
-variable {n}
-
-/-- The first component of `pullbackGLEquiv` is the entrywise first projection. -/
-@[simp]
-theorem coe_pullbackGLEquiv_apply_fst (u : GL n (f.pullback g)) :
-    ((pullbackGLEquiv f g n u : GL n R × GL n S).1 : GL n R) =
-      Units.map
-        ((f.pullbackFst g).mapMatrix (m := n) : Matrix n n (f.pullback g) →* Matrix n n R) u := by
-  ext i j
-  simp [pullbackGLEquiv]
-
-/-- The second component of `pullbackGLEquiv` is the entrywise second projection. -/
-@[simp]
-theorem coe_pullbackGLEquiv_apply_snd (u : GL n (f.pullback g)) :
-    ((pullbackGLEquiv f g n u : GL n R × GL n S).2 : GL n S) =
-      Units.map
-        ((f.pullbackSnd g).mapMatrix (m := n) : Matrix n n (f.pullback g) →* Matrix n n S) u := by
-  ext i j
-  simp [pullbackGLEquiv]
-
-/-- The invertible matrix over `R ×_T S` glued from a compatible pair `(u₁, u₂)` projects to `u₁`
-over `R`. -/
-@[simp]
-theorem unitsMap_pullbackFst_pullbackGLEquiv_symm
-    (v : ((Units.map (f.mapMatrix (m := n) : Matrix n n R →* Matrix n n T)).comp
-          (MonoidHom.fst (GL n R) (GL n S))).eqLocus
-        ((Units.map (g.mapMatrix (m := n) : Matrix n n S →* Matrix n n T)).comp
-          (MonoidHom.snd (GL n R) (GL n S)))) :
-    Units.map ((f.pullbackFst g).mapMatrix (m := n) : Matrix n n (f.pullback g) →* Matrix n n R)
-        ((pullbackGLEquiv f g n).symm v) = v.val.1 := by
-  rw [← coe_pullbackGLEquiv_apply_fst, MulEquiv.apply_symm_apply]
-
-/-- The invertible matrix over `R ×_T S` glued from a compatible pair `(u₁, u₂)` projects to `u₂`
-over `S`. -/
-@[simp]
-theorem unitsMap_pullbackSnd_pullbackGLEquiv_symm
-    (v : ((Units.map (f.mapMatrix (m := n) : Matrix n n R →* Matrix n n T)).comp
-          (MonoidHom.fst (GL n R) (GL n S))).eqLocus
-        ((Units.map (g.mapMatrix (m := n) : Matrix n n S →* Matrix n n T)).comp
-          (MonoidHom.snd (GL n R) (GL n S)))) :
-    Units.map ((f.pullbackSnd g).mapMatrix (m := n) : Matrix n n (f.pullback g) →* Matrix n n S)
-        ((pullbackGLEquiv f g n).symm v) = v.val.2 := by
-  rw [← coe_pullbackGLEquiv_apply_snd, MulEquiv.apply_symm_apply]
-
-end RingHom
-
-/-! ## The Mayer–Vietoris sequence of algebraic `K₁` -/
 
 namespace TauCeti.AlgebraicK1
 
