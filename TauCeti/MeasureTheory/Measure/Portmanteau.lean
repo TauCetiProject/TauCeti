@@ -70,10 +70,17 @@ approximations of nonnegative bounded continuous functions.
 
 ## Source
 
-* `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter` is
-  adapted from Mathlib's proof of `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`
-  (`Mathlib/MeasureTheory/Measure/Portmanteau.lean`), replacing the countably generated closed-set
-  portmanteau step with the arbitrary-filter finite Riemann-sum `(O) ⇒ (T)` argument in
+* `MeasureTheory.ProbabilityMeasure.limsup_measureReal_le_of_forall_lipschitz_integral_tendsto` is
+  adapted from the thickened-indicator closed-set `limsup` bound in the reverse direction of
+  Mathlib's `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`
+  (`Mathlib/MeasureTheory/Measure/Portmanteau.lean`).
+* `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter`
+  retains Mathlib's derivation of those closed-set `limsup` bounds (via
+  `MeasureTheory.ProbabilityMeasure.limsup_measureReal_le_of_forall_lipschitz_integral_tendsto`),
+  and replaces only the step from closed-set bounds to weak convergence—which in Mathlib requires
+  `Filter.IsCountablyGenerated`—with
+  `MeasureTheory.limsup_measure_closed_le_iff_liminf_measure_open_ge`
+  and the arbitrary-filter finite Riemann-sum `(O) ⇒ (T)` argument in
   `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf_of_filter`.
 
 ## References
@@ -418,7 +425,11 @@ theorem tendsto_of_forall_isOpen_le_liminf_of_filter
 
 /-- If the integrals of all bounded Lipschitz functions against `μs` converge to their integrals
 against `μ` along a nontrivial filter `L`, then `limsup (μs ·).real s ≤ μ.real s` for every
-closed set `s`. -/
+closed set `s`.
+
+Adapted from the thickened-indicator closed-set `limsup` bound in Mathlib's
+`MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`
+(`Mathlib/MeasureTheory/Measure/Portmanteau.lean`). -/
 theorem limsup_measureReal_le_of_forall_lipschitz_integral_tendsto
     {X ι : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     {L : Filter ι} [NeBot L] {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X}

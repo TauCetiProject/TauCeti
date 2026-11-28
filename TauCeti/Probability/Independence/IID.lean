@@ -50,6 +50,30 @@ integrable statistics.
 * `TauCeti.ae_tendsto_sampleMean_of_iid` and `TauCeti.tendstoInMeasure_sampleMean_of_iid` —
   strong and weak laws of large numbers for an integrable statistic of an i.i.d. sequence.
 
+## Source
+
+* `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi` builds directly on Tau Ceti's
+  `TauCeti.Probability.iIndepFun_eval_infinitePi`
+  (`TauCeti/Probability/Independence/InfinitePi.lean`) and Mathlib's
+  `measurePreserving_eval_infinitePi` (`Mathlib/Probability/ProductMeasure.lean`), from which
+  `TauCeti.isIndependentIdenticallyDistributed_eval_pi` follows via
+  `MeasureTheory.Measure.infinitePi_eq_pi`.
+* The finite and infinite product-law characterizations
+  (`TauCeti.IsIndependentIdenticallyDistributed.map_fun_eq_pi`,
+  `TauCeti.isIndependentIdenticallyDistributed_iff_map_fun_eq_pi`,
+  `TauCeti.IsIndependentIdenticallyDistributed.map_fun_eq_infinitePi`, and
+  `TauCeti.isIndependentIdenticallyDistributed_iff_map_fun_eq_infinitePi`) wrap Mathlib's
+  `ProbabilityTheory.iIndepFun.map_fun_eq_pi_map` and
+  `ProbabilityTheory.iIndepFun_iff_map_fun_eq_pi_map`
+  (`Mathlib/Probability/Independence/Basic.lean`),
+  `ProbabilityTheory.iIndepFun.map_fun_eq_infinitePi_map`, and
+  `ProbabilityTheory.iIndepFun_iff_map_fun_eq_infinitePi_map`
+  (`Mathlib/Probability/Independence/InfinitePi.lean`).
+* `TauCeti.ae_tendsto_sampleMean_of_iid` and `TauCeti.tendstoInMeasure_sampleMean_of_iid` reduce to
+  Mathlib's `ProbabilityTheory.strong_law_ae` (`Mathlib/Probability/StrongLaw.lean`) and
+  `MeasureTheory.tendstoInMeasure_of_tendsto_ae`
+  (`Mathlib/MeasureTheory/Function/ConvergenceInMeasure.lean`).
+
 ## References
 
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Proposition 2.16,
