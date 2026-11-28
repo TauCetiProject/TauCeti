@@ -65,6 +65,14 @@ section Comparison
 variable {R : Type*} [Ring R] {D : Type*} [Category* D] [Abelian D] [Linear R D]
   [EnoughProjectives D]
 
+/-- The comparison with the cohomology of the Hom complex unopposes the inverse comparison
+for the left-derived functor, then identifies the two homology objects by `homologyUnop`. -/
+theorem isoExt_hom_eq {X : D} (P : ProjectiveResolution X) (n : ℕ) (Z : D) :
+    (P.isoExt n Z).hom =
+      (P.isoLeftDerivedObj ((linearYoneda R D).obj Z).rightOp n).inv.unop ≫
+        (HomologicalComplex.homologyUnop _ n).inv := by
+  rfl
+
 /-- A chain map lifting `f : X ⟶ Y` between projective resolutions induces the map
 `Extⁿ(Y, Z) ⟶ Extⁿ(X, Z)` under the cohomological computations of `Ext`. -/
 @[reassoc]
@@ -81,11 +89,7 @@ theorem isoExt_hom_naturality {X Y : D} (f : X ⟶ Y)
   have hExt : ((_root_.Ext R D n).map f.op).app Z ≫ (P.isoLeftDerivedObj F n).inv.unop =
       (Q.isoLeftDerivedObj F n).inv.unop ≫ (HomologicalComplex.homologyMap ψ n).unop :=
     congrArg Quiver.Hom.unop h
-  have hP : (P.isoExt n Z).hom = (P.isoLeftDerivedObj F n).inv.unop ≫
-      (HomologicalComplex.homologyUnop _ n).inv := by rfl
-  have hQ : (Q.isoExt n Z).hom = (Q.isoLeftDerivedObj F n).inv.unop ≫
-      (HomologicalComplex.homologyUnop _ n).inv := by rfl
-  rw [hP, hQ]
+  rw [isoExt_hom_eq (R := R) P n Z, isoExt_hom_eq (R := R) Q n Z]
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hExt).trans
     ((Category.assoc _ _ _).trans
       ((congrArg (_ ≫ ·) (TauCeti.HomologicalComplex.homologyUnop_inv_naturality ψ n)).trans
