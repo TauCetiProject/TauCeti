@@ -110,7 +110,7 @@ theorem BoundedAutomorphicFunction.exists_openSubgroup (f : V.BoundedAutomorphic
 
 /-- The finite action coerces to right translation of bounded continuous functions. -/
 @[simp]
-theorem coe_boundedAutomorphicRepresentation (k : finiteAdelicUnitaryGroup E ι)
+theorem coe_boundedAutomorphicRepresentation_apply (k : finiteAdelicUnitaryGroup E ι)
     (f : V.BoundedAutomorphicFunction) :
     (V.boundedAutomorphicRepresentation k f : adelicUnitaryGroup E s →ᵇ ℂ) =
       rightRegular ℂ ℂ (adelicUnitaryGroup E s) (adelicUnitaryGroup.ofFinite E s k) f.val := by
@@ -121,7 +121,7 @@ theorem coe_boundedAutomorphicRepresentation (k : finiteAdelicUnitaryGroup E ι)
 theorem norm_boundedAutomorphicRepresentation (k : finiteAdelicUnitaryGroup E ι)
     (f : V.BoundedAutomorphicFunction) :
     ‖V.boundedAutomorphicRepresentation k f‖ = ‖f‖ := by
-  rw [← Submodule.norm_coe, coe_boundedAutomorphicRepresentation, norm_rightRegular,
+  rw [← Submodule.norm_coe, coe_boundedAutomorphicRepresentation_apply, norm_rightRegular,
     Submodule.norm_coe]
 
 /-- Finite right translation is a smooth representation. -/
@@ -180,7 +180,7 @@ theorem mem_boundedAutomorphicFunctionsOfLevel_iff
       ∀ k ∈ K, ∀ g, f (g * adelicUnitaryGroup.ofFinite E s k) = f g := by
   simp only [boundedAutomorphicFunctionsOfLevel, Representation.mem_invariants,
     MonoidHom.comp_apply, BoundedAutomorphicFunction.ext_iff,
-    coe_boundedAutomorphicRepresentation, rightRegular_apply,
+    coe_boundedAutomorphicRepresentation_apply, rightRegular_apply,
     Subgroup.coe_subtype, Subtype.forall]
 
 /-- Every bounded automorphic function has a compact open level inside the standard
