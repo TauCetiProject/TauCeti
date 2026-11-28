@@ -20,6 +20,10 @@ are the basic tool for testing statements about `G`-sets on points.
 * `Action.instMulActionV`: `G` acts on the underlying set of a `G`-set.
 * `Action.hom_comm_apply`: a map of `G`-sets commutes with the actions on underlying elements.
 * `Action.Hom.toMulActionHom`: a map of `G`-sets as a `G`-map of underlying sets.
+* `Action.homEquivMulActionHom`: maps of `G`-sets are the `G`-maps of underlying sets, with
+  inverse `Action.Hom.ofMulActionHom`.
+* `Action.resHomEquiv`: maps into a restricted `G`-set are the equivariant maps along the
+  restriction.
 * `CategoryTheory.Action.leftRegularHom`: the orbit map of a point of a `G`-set, as a map of
   `G`-sets out of the left regular `G`-set.
 * `CategoryTheory.Action.leftRegularHom_injective`: the orbit map is injective in the point.
@@ -96,4 +100,58 @@ def Action.Hom.toMulActionHom {X Y : Action (Type u) G} (f : X ⟶ Y) : X.V →[
 @[simp]
 theorem Action.Hom.toMulActionHom_apply {X Y : Action (Type u) G} (f : X ⟶ Y) (x : X.V) :
     f.toMulActionHom x = f.hom x :=
+  (rfl)
+
+/-- A `G`-map of underlying sets as a map of `G`-sets. -/
+@[expose] def Action.Hom.ofMulActionHom {X Y : Action (Type u) G} (φ : X.V →[G] Y.V) : X ⟶ Y where
+  hom := TypeCat.ofHom fun x ↦ φ x
+  comm g := ConcreteCategory.hom_ext _ _ fun x ↦ φ.map_smul' g x
+
+/-- `Action.Hom.ofMulActionHom φ` applies `φ` to underlying points. -/
+@[simp]
+theorem Action.Hom.ofMulActionHom_hom_apply {X Y : Action (Type u) G} (φ : X.V →[G] Y.V)
+    (x : X.V) : (Action.Hom.ofMulActionHom φ).hom x = φ x :=
+  (rfl)
+
+/-- **Maps of `G`-sets are the `G`-maps of underlying sets.** -/
+@[expose] def Action.homEquivMulActionHom {X Y : Action (Type u) G} : (X ⟶ Y) ≃ (X.V →[G] Y.V) where
+  toFun := Action.Hom.toMulActionHom
+  invFun := Action.Hom.ofMulActionHom
+  left_inv _ := Action.hom_ext _ _ (ConcreteCategory.hom_ext _ _ fun _ ↦ rfl)
+  right_inv _ := MulActionHom.ext fun _ ↦ rfl
+
+@[simp]
+theorem Action.homEquivMulActionHom_apply {X Y : Action (Type u) G} (f : X ⟶ Y) :
+    Action.homEquivMulActionHom f = f.toMulActionHom :=
+  (rfl)
+
+@[simp]
+theorem Action.homEquivMulActionHom_symm_apply {X Y : Action (Type u) G} (φ : X.V →[G] Y.V) :
+    Action.homEquivMulActionHom.symm φ = Action.Hom.ofMulActionHom φ :=
+  (rfl)
+
+/-- **Maps into a restricted `G`-set are the equivariant maps along the restriction**: for a monoid
+homomorphism `ψ : K →* G`, maps of `K`-sets from `Z` to the restriction of a `G`-set `Y` are the
+maps of underlying sets with `f (k • z) = ψ k • f z`. -/
+@[expose] def Action.resHomEquiv {K : Type u} [Monoid K] {ψ : K →* G} {Z : Action (Type u) K}
+    {Y : Action (Type u) G} : (Z ⟶ (Action.res (Type u) ψ).obj Y) ≃ (Z.V →ₑ[ψ] Y.V) where
+  toFun f :=
+    { toFun x := f.hom x
+      map_smul' k x := Action.hom_comm_apply f k x }
+  invFun φ :=
+    { hom := TypeCat.ofHom fun x ↦ φ x
+      comm k := ConcreteCategory.hom_ext _ _ fun x ↦ φ.map_smul' k x }
+  left_inv _ := Action.hom_ext _ _ (ConcreteCategory.hom_ext _ _ fun _ ↦ rfl)
+  right_inv _ := MulActionHom.ext fun _ ↦ rfl
+
+@[simp]
+theorem Action.resHomEquiv_apply {K : Type u} [Monoid K] {ψ : K →* G} {Z : Action (Type u) K}
+    {Y : Action (Type u) G} (f : Z ⟶ (Action.res (Type u) ψ).obj Y) (x : Z.V) :
+    Action.resHomEquiv f x = f.hom x :=
+  (rfl)
+
+@[simp]
+theorem Action.resHomEquiv_symm_apply_hom {K : Type u} [Monoid K] {ψ : K →* G}
+    {Z : Action (Type u) K} {Y : Action (Type u) G} (φ : Z.V →ₑ[ψ] Y.V) (x : Z.V) :
+    (Action.resHomEquiv.symm φ).hom x = φ x :=
   (rfl)
