@@ -348,6 +348,16 @@ theorem val_update (f : BoundedFlow lo hi s t)
     (f.update r).val = f.val + r.val := by
   rw [val_def, update_toFun, excessAt_residualUpdate, val_def, val_def]
 
+/-- Swapping the terminals before and after a residual update gives the update by the residual
+assignment with its terminals swapped. -/
+theorem update_swap_eq_swap_update (f : BoundedFlow lo hi s t)
+    (r : BoundedFlow 0 (residualCapacity lo hi f.toFun) t s) :
+    f.update r.swap =
+      (f.swap.update (r.congr rfl
+        (congrArg (residualCapacity lo hi) (swap_toFun f).symm) rfl rfl)).swap := by
+  apply BoundedFlow.ext
+  simp only [update_toFun, swap_toFun, congr_apply_toFun]
+
 end Ordered
 
 /-- A bounded `s`–`t` assignment attains the cut bound of a vertex set `S` containing `s` but not
@@ -491,8 +501,8 @@ assignment exactly when the reverse residual assignment is maximum. -/
 theorem isMinimum_update_swap_iff (f : BoundedFlow lo hi s t)
     (r : BoundedFlow 0 (residualCapacity lo hi f.toFun) t s) :
     (f.update r.swap).IsMinimum ↔ r.IsMaximum := by
-  rw [← isMaximum_swap]
-  exact f.swap.isMaximum_update_iff r
+  rw [← isMaximum_swap, update_swap_eq_swap_update, swap_swap, isMaximum_update_iff,
+    isMaximum_congr_iff]
 
 end Lattice
 
@@ -697,7 +707,8 @@ theorem BoundedFlow.exists_update_swap_eq_of_le [Lattice K] [IsOrderedAddMonoid 
     ∃ r : Flow (residualCapacity lo hi f.toFun) t s,
       f.update r.toBoundedFlow.swap = g := by
   obtain ⟨r, hr⟩ := f.swap.exists_update_eq_of_le g.swap (by simpa using neg_le_neg hgf)
-  exact ⟨r, congrArg BoundedFlow.swap hr⟩
+  refine ⟨r, (f.update_swap_eq_swap_update r.toBoundedFlow).trans ?_⟩
+  exact congrArg BoundedFlow.swap hr
 
 /-- Every ordinary `s`–`t` flow `g` of value at least that of `f` is the augmentation of `f` by an
 ordinary `s`–`t` flow of the residual network of `f`, necessarily of value `g.val - f.val`. -/
