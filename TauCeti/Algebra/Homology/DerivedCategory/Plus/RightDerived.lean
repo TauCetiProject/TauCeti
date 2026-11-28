@@ -71,15 +71,9 @@ variable {C : Type u₁} [Category.{v₁} C] [Abelian C] [HasDerivedCategory.{w�
 cochain complex of injective objects. -/
 instance isIso_rightDerivedFunctorPlusUnit_app_of_injective
     (K : CochainComplex.Plus C) [∀ n, Injective (K.obj.X n)] :
-    IsIso (F.rightDerivedFunctorPlusUnit.app K) := by
-  let e := CochainComplex.Plus.liftInjectiveIso K inferInstance
-  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map e.hom) ≫
-      F.rightDerivedFunctorPlusUnit.app K) := by
-    have hnat := F.rightDerivedFunctorPlusUnit.naturality e.hom
-    simp only [Functor.comp_obj, Functor.comp_map] at hnat
-    rw [hnat]
-    infer_instance
-  exact IsIso.of_isIso_comp_left (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map e.hom)) _
+    IsIso (F.rightDerivedFunctorPlusUnit.app K) :=
+  (NatTrans.isIso_app_iff_of_iso F.rightDerivedFunctorPlusUnit
+    (CochainComplex.Plus.liftInjectiveIso K inferInstance)).1 inferInstance
 
 /-- **Bounded-below right derived functors from acyclic resolutions.** Given a quasi-isomorphism
 `ι : K ⟶ L` in `CochainComplex.Plus C` such that `F.rightDerivedFunctorPlusUnit.app L` is an

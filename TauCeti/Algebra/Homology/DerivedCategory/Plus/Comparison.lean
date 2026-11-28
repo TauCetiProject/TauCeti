@@ -165,14 +165,7 @@ private lemma isIso_rightDerivedCompNatTrans :
       (by dsimp [rightDerivedCompUnit₁]; infer_instance)
       inferInstance
       (hU I)
-  have hnat := (rightDerivedCompNatTrans F₁ F₂ U V e).naturality iso.hom
-  have : IsIso ((F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus).map iso.hom ≫
-      (rightDerivedCompNatTrans F₁ F₂ U V e).app X) := by
-    rw [hnat]
-    infer_instance
-  exact IsIso.of_isIso_comp_left
-    ((F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus).map iso.hom)
-    ((rightDerivedCompNatTrans F₁ F₂ U V e).app X)
+  exact (NatTrans.isIso_app_iff_of_iso _ iso).1 hiso
 
 include hU in
 /-- **Exact-functor comparison for bounded-below right derived functors.**
