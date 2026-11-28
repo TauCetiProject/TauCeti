@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.NumberTheory.MulChar.Basic
 import Mathlib.Analysis.Normed.Ring.Finite
 
 /-!
 # Circle-valued multiplicative characters
 
-For a commutative monoid with finite unit group, complex multiplicative characters are
+For a commutative monoid with torsion unit group, complex multiplicative characters are
 equivalent to circle-valued homomorphisms on units. The equivalence refines Mathlib's
 `MulChar.mulEquivToUnitHom` using `IsOfFinOrder.norm_eq_one` for the character values.
 -/
@@ -21,34 +22,34 @@ public noncomputable section
 
 namespace MulChar
 
-variable {R : Type*} [CommMonoid R] [Finite Rˣ]
+variable {R : Type*} [CommMonoid R]
 
-/-- Restrict a complex multiplicative character to the finite unit group and take its values
-in the circle. The inverse extends the character by zero off the units. -/
-def mulEquivToCircle : MulChar R ℂ ≃* (Rˣ →* Circle) :=
-  let restrict (χ : MulChar R ℂ) : Rˣ →* Circle :=
-    { toFun := fun u ↦ ⟨χ u, mem_sphere_zero_iff_norm.2
-        (((χ : R →* ℂ).comp (Units.coeHom R)).isOfFinOrder
-          (isOfFinOrder_of_finite u)).norm_eq_one⟩
-      map_one' := Circle.ext (map_one χ)
-      map_mul' := fun u v ↦ Circle.ext (map_mul χ (u : R) (v : R)) }
-  let extend (χ : Rˣ →* Circle) : MulChar R ℂ :=
-    ofUnitHom (Circle.toUnits.comp χ)
-  have hextend (χ : Rˣ →* Circle) (u : Rˣ) : extend χ u = (χ u : ℂ) :=
-    ofUnitHom_coe (Circle.toUnits.comp χ) u
-  { toFun := restrict
-    invFun := extend
-    left_inv := fun χ ↦ MulChar.ext fun u ↦ hextend (restrict χ) u
-    right_inv := fun χ ↦ MonoidHom.ext fun u ↦ Circle.ext (hextend χ u)
-    map_mul' := fun χ ψ ↦ MonoidHom.ext fun u ↦ Circle.ext (MulChar.mul_apply χ ψ u) }
+/-- For a torsion unit group, restricting a complex multiplicative character to the units
+gives a circle-valued homomorphism. The inverse extends it by zero off the units. -/
+def mulEquivToCircleValuedHom (h : IsMulTorsion Rˣ) : MulChar R ℂ ≃* (Rˣ →* Circle) :=
+  let restrict (f : Rˣ →* ℂˣ) : Rˣ →* Circle :=
+    let g := (Units.coeHom ℂ).comp f
+    g.codRestrict (Submonoid.unitSphere ℂ) fun u ↦
+      mem_sphere_zero_iff_norm.2 (g.isOfFinOrder (h u)).norm_eq_one
+  have hval (f : Rˣ →* ℂˣ) (u : Rˣ) : (restrict f u : ℂ) = (f u : ℂ) := rfl
+  mulEquivToUnitHom.trans
+    { toFun := restrict
+      invFun := Circle.toUnits.comp
+      left_inv := fun f ↦ MonoidHom.ext fun u ↦ Units.ext (by
+        simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0, hval])
+      right_inv := fun f ↦ MonoidHom.ext fun u ↦ Circle.ext (by
+        simp only [hval, MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0])
+      map_mul' := fun f g ↦ MonoidHom.ext fun u ↦ Circle.ext (by
+        simp only [hval, MonoidHom.mul_apply, Units.val_mul, Circle.coe_mul]) }
 
 /-- On a unit, the circle-valued character has the original complex value. -/
-@[simp] theorem coe_mulEquivToCircle_apply (χ : MulChar R ℂ) (u : Rˣ) :
-    (mulEquivToCircle χ u : ℂ) = χ u := (rfl)
+@[simp] theorem coe_mulEquivToCircleValuedHom_apply (h : IsMulTorsion Rˣ)
+    (χ : MulChar R ℂ) (u : Rˣ) : (mulEquivToCircleValuedHom h χ u : ℂ) = χ u := (rfl)
 
 /-- The extension by zero agrees with the original circle-valued homomorphism on units. -/
-@[simp] theorem mulEquivToCircle_symm_apply_coe (χ : Rˣ →* Circle) (u : Rˣ) :
-    mulEquivToCircle.symm χ u = (χ u : ℂ) := by
-  rw [← coe_mulEquivToCircle_apply, MulEquiv.apply_symm_apply]
+@[simp] theorem mulEquivToCircleValuedHom_symm_apply_coe (h : IsMulTorsion Rˣ)
+    (χ : Rˣ →* Circle) (u : Rˣ) :
+    (mulEquivToCircleValuedHom h).symm χ u = (χ u : ℂ) := by
+  rw [← coe_mulEquivToCircleValuedHom_apply h, MulEquiv.apply_symm_apply]
 
 end MulChar
