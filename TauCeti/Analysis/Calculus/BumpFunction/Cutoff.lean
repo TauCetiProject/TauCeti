@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Algebra.Order.Field.SquareGap
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.Analysis.Calculus.FDeriv.RadialField
 import TauCeti.Analysis.Calculus.Gradient
@@ -177,6 +178,28 @@ theorem _root_.IsCompact.exists_contDiff_cutoff_eventuallyEq_one [NormedSpace �
         (∀ x ∈ K, ∀ᶠ y in 𝓝 x, ψ y = 1) ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ U := by
   obtain ⟨ψ, hψ, hr, h1, hc, hs⟩ := hK.exists_contDiff_cutoff hU hKU
   exact ⟨ψ, hψ, hr, fun x hx => mem_interior_iff_mem_nhds.1 (h1 hx), hc, hs⟩
+
+/-- **A cutoff between concentric balls with bounded derivatives.** For `r < R` there is a smooth
+`χ` with topological support in `ball 0 R`, equal to `1` near every point of `closedBall 0 r`,
+whose derivatives of order at most `N` are bounded everywhere by a single constant `D`. -/
+theorem exists_bounded_smooth_cutoff [NormedSpace ℝ E] [FiniteDimensional ℝ E] (N : ℕ) {r R : ℝ}
+    (hrR : r < R) :
+    ∃ χ : E → ℝ, ∃ D : ℝ, 0 ≤ D ∧ ContDiff ℝ ∞ χ ∧ tsupport χ ⊆ Metric.ball 0 R ∧
+      (∀ x ∈ Metric.closedBall 0 r, χ =ᶠ[𝓝 x] fun _ ↦ 1) ∧
+      ∀ j ≤ N, ∀ x, ‖iteratedFDeriv ℝ j χ x‖ ≤ D := by
+  obtain ⟨χ, hχ, -, hχ1, hχc, hχs⟩ :=
+    (isCompact_closedBall (0 : E) r).exists_contDiff_cutoff_eventuallyEq_one Metric.isOpen_ball
+      (Metric.closedBall_subset_ball hrR)
+  -- The derivatives are bounded on the compact support and vanish off it.
+  have hχn : ContDiffOn ℝ N χ univ := (hχ.of_le (by simp)).contDiffOn
+  obtain ⟨D, hD, hDb⟩ := hχn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
+    isOpen_univ hχc.isCompact (subset_univ _)
+  refine ⟨χ, D, hD, hχ, hχs, hχ1, fun j hj x ↦ ?_⟩
+  by_cases hx : x ∈ tsupport χ
+  · exact hDb j (by exact_mod_cast hj) x hx
+  · rw [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (tsupport_iteratedFDeriv_subset j hx'),
+      norm_zero]
+    exact hD
 
 /-- **A cutoff between sublevel sets.** Let `ν : E → ℝ` be continuous with compact sublevel set
 `{ν ≤ a}`, and let `a < b`. There is a smooth function `ψ` with values in `[0, 1]`, equal to `1`

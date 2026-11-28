@@ -8,10 +8,26 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Fourier.StationaryPhase.SmoothCutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
-/-! # Integration by parts with a normalized phase derivative -/
+/-!
+# Integration by parts with a normalized phase derivative
+
+Away from critical points of the phase, an oscillatory integral
+`∫ exp (i * φ x / s) • a x dx` is `O(|s| ^ N)`.
+`TauCeti.norm_integral_oscillation_le_of_directional_coefficients` proves this by integrating by
+parts `N` times: if smooth coefficients `vᵢ` and unit directions `wᵢ` satisfy
+`∑ vᵢ x * Dφ x wᵢ = 1` on the support of `a`, each integration by parts gains a factor `s` and
+replaces `a` by the divergence-type amplitude `∑ D (vᵢ • a) wᵢ`, whose derivatives are bounded
+explicitly by the Leibniz rule.
+
+`TauCeti.exists_norm_integral_oscillation_le_of_fderiv_lower` constructs such coefficients from a
+lower bound `δ ≤ ‖Dφ‖` on a compact set, as smooth functions of `Dφ`. The resulting constant
+depends only on the compact set, `N`, `δ` and a bound for the derivatives of the phase, uniformly
+over phases and over complex normed amplitudes. In the holomorphic stationary-phase theorem
+`TauCeti.stationaryPhase_leadingTerm`, this bounds the contribution of the part of the amplitude
+supported away from the critical point.
+-/
 
 public section
 
@@ -58,6 +74,7 @@ private theorem norm_iteratedFDeriv_divergenceAmplitude_le {N j : ℕ} (hj : j �
   have hle : (j : ℕ∞ω) ≤ N := by exact_mod_cast hj
   have hc := fun i ↦ (((hv i).smul ha).fderiv_right (m := N)
     (by exact_mod_cast le_rfl)).clm_apply (contDiff_const (c := w i))
+  -- Unfold `divergenceAmplitude` to its defining sum.
   change ‖iteratedFDeriv ℝ j
     (fun x ↦ ∑ i, fderiv ℝ (v i • a) x (w i)) x‖ ≤ _
   rw [iteratedFDeriv_fun_sum_apply (fun i _ ↦ ((hc i).of_le hle).contDiffAt)]
@@ -159,6 +176,7 @@ theorem norm_integral_oscillation_le_of_directional_coefficients
     {s : ℝ} (hs : s ≠ 0) :
     ‖∫ x, Complex.exp (Complex.I * ((φ x / s : ℝ) : ℂ)) • a x ∂μ‖ ≤
       (Fintype.card ι * 2 ^ N * B) ^ N * μ.real K * S * |s| ^ N := by
+  -- State the bound with the local name `oscillation` for the exponential.
   change ‖∫ x, oscillation φ s x • a x ∂μ‖ ≤ _
   induction N generalizing a S with
   | zero =>
@@ -209,6 +227,8 @@ private theorem exists_directional_coefficients {δ : ℝ} (hδ : 0 < δ) :
   have hw (i) : ‖w i‖ ≤ 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (ha i).le), ← div_eq_inv_mul]
     exact (div_le_one (ha i)).2 (le_max_right ..)
+  -- The coefficients are `q i ℓ = ℓ (w i) / ener ℓ`, with the energy truncated below so that
+  -- they are smooth; for `‖ℓ‖ ≥ δ` the truncation is inactive and `∑ q i ℓ * ℓ (w i) = 1`.
   let ev (i : Fin (Module.finrank ℝ H)) : (H →L[ℝ] ℝ) →L[ℝ] ℝ :=
     ContinuousLinearMap.apply ℝ ℝ (w i)
   let ener (ℓ : H →L[ℝ] ℝ) := ∑ i, ev i ℓ ^ 2
@@ -240,6 +260,7 @@ private theorem exists_directional_coefficients {δ : ℝ} (hδ : 0 < δ) :
       rw [map_sum]
       apply Finset.sum_congr rfl
       intro i _
+      -- Unfold `ev i` and `w i`.
       change ℓ (b.repr x i • b i) = (a i * b.repr x i) * ℓ ((a i)⁻¹ • b i)
       simp only [map_smul, smul_eq_mul]
       field_simp [(ha i).ne']
@@ -271,6 +292,7 @@ private theorem exists_directional_coefficients {δ : ℝ} (hδ : 0 < δ) :
     _ = ∑ i, ev i ℓ ^ 2 * (ener ℓ)⁻¹ := by
       apply Finset.sum_congr rfl
       intro i _
+      -- The summand `q i ℓ * ℓ (w i)` is `q i ℓ * ev i ℓ` by definition of `ev`.
       change q i ℓ * ev i ℓ = _
       dsimp [q]
       rw [smoothLowerTruncation_of_right_le (by linarith) hener]
@@ -289,7 +311,7 @@ theorem exists_norm_integral_oscillation_le_of_fderiv_lower (K : Set H) (hK : Is
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : H → ℝ), ContDiff ℝ (N + 1 : ℕ) φ →
       (∀ x ∈ K, δ ≤ ‖fderiv ℝ φ x‖) →
       (∀ j ≤ N, ∀ x ∈ K, ‖iteratedFDeriv ℝ (j + 1) φ x‖ ≤ M) →
-      ∀ (V : Type u) [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+      ∀ (V : Type u) [NormedAddCommGroup V] [NormedSpace ℂ V]
         (a : H → V) (S : ℝ), 0 ≤ S → ContDiff ℝ N a →
         (∀ x ∉ K, a x = 0) →
         (∀ j ≤ N, ∀ x ∈ K, ‖iteratedFDeriv ℝ j a x‖ ≤ S) →
@@ -309,7 +331,7 @@ theorem exists_norm_integral_oscillation_le_of_fderiv_lower (K : Set H) (hK : Is
   refine ⟨(Module.finrank ℝ H * 2 ^ N * P) ^ N * ν.real K, by
     have : 1 ≤ D := le_max_left _ _
     dsimp [P]; positivity, ?_⟩
-  intro φ hφ hlo hhi V _ _ _ a S hS ha haK hab s hs
+  intro φ hφ hlo hhi V _ _ a S hS ha haK hab s hs
   let v := fun i x ↦ q i (fderiv ℝ φ x)
   have hD : 1 ≤ D := le_max_left _ _
   have hf : ContDiff ℝ N (fderiv ℝ φ) := hφ.fderiv_right (by exact_mod_cast le_rfl)

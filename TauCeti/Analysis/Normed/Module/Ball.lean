@@ -152,6 +152,13 @@ open scoped symmDiff
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E} {r R : ℝ}
 
+/-- A ball about zero is closed under scaling by `t ∈ [0, 1]`. -/
+theorem smul_mem_ball_zero_of_mem_Icc (hx : x ∈ Metric.ball 0 r) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
+    t • x ∈ Metric.ball 0 r := by
+  rw [mem_ball_zero_iff] at hx ⊢
+  rw [norm_smul, Real.norm_of_nonneg ht.1]
+  exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt hx
+
 /-- Sets that agree on `Metric.ball x (r * R)` have preimages under `y ↦ x + r • y`, `r > 0`, that
 agree on `Metric.ball 0 R`. -/
 theorem preimage_add_smul_inter_ball_eq {a b : Set E} (hr : 0 < r)

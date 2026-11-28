@@ -8,7 +8,21 @@ module
 public import TauCeti.Analysis.Fourier.StationaryPhase.SplitQuadratic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
-/-! # Quadratic stationary phase on a complex vector space -/
+/-!
+# Quadratic stationary phase on a complex vector space
+
+The model phase on `ℂⁿ` is `Re ((-i / 2) * ∑ wᵢ ^ 2) = Im (∑ wᵢ ^ 2) / 2`. In the real coordinates
+`wᵢ = xᵢ + i yᵢ` it is the split pairing `⟪y, x⟫`, so the estimate for the split quadratic form
+(`TauCeti.exists_norm_integral_splitQuadratic_sub_le`) applies after this measure-preserving
+change of coordinates.
+
+`TauCeti.exists_norm_integral_sum_sq_sub_le` combines it with a complex linear change of
+coordinates `L` with bounded norms in both directions: the integral against the phase
+`Re ((-i / 2) * ∑ (L z)ᵢ ^ 2) / s`, multiplied by the real Jacobian of `L`, is
+`(2π|s|)ⁿ • a 0` up to an error `O(|s| ^ (n + 1))`, uniformly in `L` and the amplitude. In the
+holomorphic stationary-phase theorem `TauCeti.stationaryPhase_leadingTerm`, this computes the
+leading term once the phase has been reduced to a sum of squares.
+-/
 
 public section
 
@@ -43,6 +57,7 @@ private theorem re_neg_I_sum_sq (n : ℕ)
     (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
     ((-Complex.I / 2) * ∑ i : Fin n, (⟨p.1 i, p.2 i⟩ : ℂ) ^ 2).re = ⟪p.2, p.1⟫ := by
   rw [Finset.mul_sum]
+  -- Restate the goal with the local definitions unfolded.
   change Complex.reAddGroupHom (∑ i : Fin n, _) = _
   rw [map_sum]
   rw [PiLp.inner_apply]
@@ -65,6 +80,8 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
                 (∫ z, Complex.exp (Complex.I *
                   ((((-Complex.I / 2) * ∑ i, (L z i) ^ 2).re / s : ℝ) : ℂ)) • a z) -
             (2 * Real.pi * |s|) ^ n • a 0‖ ≤ C * S * |s| ^ (n + 1) := by
+  -- Step 1: transport the amplitude to split coordinates by `T = L⁻¹ ∘ J`, with support and
+  -- derivative bounds.
   let J := splitCoordinates n
   let R' := ‖J.symm.toContinuousLinearMap‖ * A * R
   set M := max 1 (A * ‖J.toContinuousLinearMap‖)
@@ -80,6 +97,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
   have hT : ‖T.toContinuousLinearMap‖ ≤ M := by
     refine (ContinuousLinearMap.opNorm_comp_le (L.symm.toContinuousLinearMap.restrictScalars ℝ)
       J.toContinuousLinearMap).trans ?_
+    -- Restate the goal with the local definitions unfolded.
     change ‖L.symm.toContinuousLinearMap.restrictScalars ℝ‖ * ‖J.toContinuousLinearMap‖ ≤ M
     rw [ContinuousLinearMap.norm_restrictScalars]
     exact (mul_le_mul_of_nonneg_right hLinv (norm_nonneg _)).trans (le_max_right ..)
@@ -94,6 +112,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
     have hF : ‖F.toContinuousLinearMap‖ ≤ ‖J.symm.toContinuousLinearMap‖ * A := by
       refine (ContinuousLinearMap.opNorm_comp_le J.symm.toContinuousLinearMap
         (L.toContinuousLinearMap.restrictScalars ℝ)).trans ?_
+      -- Restate the goal with the local definitions unfolded.
       change ‖J.symm.toContinuousLinearMap‖ * ‖L.toContinuousLinearMap.restrictScalars ℝ‖ ≤ _
       rw [ContinuousLinearMap.norm_restrictScalars]
       exact mul_le_mul_of_nonneg_left hL (norm_nonneg _)
@@ -102,12 +121,15 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
   have hb : ContDiff ℝ (n + 3 : ℕ) b := ha.comp T.toContinuousLinearMap.contDiff
   have hbS (j : ℕ) (hj : j ≤ n + 3) (p) :
       ‖iteratedFDeriv ℝ j b p‖ ≤ S * M ^ (n + 3) := by
+    -- Restate the goal with the local definitions unfolded.
     change ‖iteratedFDeriv ℝ j (a ∘ T.toContinuousLinearMap) p‖ ≤ _
     rw [T.toContinuousLinearMap.iteratedFDeriv_comp_right ha p (by exact_mod_cast hj)]
     refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
     rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     exact mul_le_mul (hS j hj _) ((pow_le_pow_left₀ (norm_nonneg _) hT j).trans
       (pow_le_pow_right₀ (le_max_left ..) hj)) (by positivity) hS₀
+  -- Step 2: identify the phase with the split pairing at scale `σ`, change variables by `J` and
+  -- `L`, and apply the split estimate.
   let σ := -(2 * Real.pi * s)
   have hσ : σ ≠ 0 := neg_ne_zero.mpr (mul_ne_zero (by positivity) hs)
   have hσabs : |σ| = 2 * Real.pi * |s| := by
@@ -138,6 +160,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
     simpa [D, abs_of_pos (inv_pos.mpr hD)] using h
   have hchange : (∫ z, f z) = D • ∫ z, f (L z) := by
     have hi := L.toHomeomorph.toMeasurableEquiv.measurableEmbedding.integral_map (μ := volume) f
+    -- Restate the goal with the local definitions unfolded.
     change (∫ z, f z ∂Measure.map (L : (Fin n → ℂ) → (Fin n → ℂ)) volume) =
       ∫ z, f (L z) at hi
     rw [hmap, integral_smul_measure, ENNReal.toReal_ofReal (inv_nonneg.mpr hD.le)] at hi
@@ -147,6 +170,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
       measurePreserving_splitCoordinates n
     rw [← hmp.integral_comp' f]
     refine integral_congr_ae (Filter.Eventually.of_forall fun p ↦ ?_)
+    -- Restate the goal with the local definitions unfolded.
     change (𝐞 (-⟪p.2, σ⁻¹ • p.1⟫) : ℂ) • b p = f (J p)
     rw [heq]
     rfl
@@ -154,6 +178,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
   rw [hi, hchange, hσabs] at h
   convert h using 1
   · have hzero : b (0, 0) = a 0 := by
+      -- Restate the goal with the local definitions unfolded.
       change a (T 0) = a 0
       rw [map_zero]
     simp [f, hzero, D]

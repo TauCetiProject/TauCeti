@@ -691,6 +691,29 @@ theorem norm_iteratedFDeriv_smul_le_of_isOpen {𝕜' : Type*} [NormedField 𝕜'
   refine h.trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [iteratedFDerivWithin_of_isOpen i hU hx, iteratedFDerivWithin_of_isOpen _ hU hx]
 
+/-- **Leibniz bound from uniform bounds at a point.** If `c` and `f` are `C^N` on an open set
+containing `x`, and their derivatives of order at most `N` at `x` are bounded by `A` and `B`, then
+every derivative of order `i ≤ N` of `z ↦ c z • f z` at `x` is at most `2 ^ N * A * B`. -/
+theorem norm_iteratedFDeriv_smul_le_of_uniform_bounds {𝕜' : Type*} [NormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} {f : E → F}
+    {U : Set E} (hU : IsOpen U) {x : E} (hx : x ∈ U) {N : ℕ} (hc : ContDiffOn 𝕜 N c U)
+    (hf : ContDiffOn 𝕜 N f U) {A B : ℝ} (hcb : ∀ i ≤ N, ‖iteratedFDeriv 𝕜 i c x‖ ≤ A)
+    (hfb : ∀ i ≤ N, ‖iteratedFDeriv 𝕜 i f x‖ ≤ B) (i : ℕ) (hi : i ≤ N) :
+    ‖iteratedFDeriv 𝕜 i (fun y ↦ c y • f y) x‖ ≤ 2 ^ N * A * B := by
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hcb 0 (Nat.zero_le _))
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hfb 0 (Nat.zero_le _))
+  refine (norm_iteratedFDeriv_smul_le_of_isOpen hU hc hf hx (by exact_mod_cast hi)).trans ?_
+  calc
+    _ ≤ ∑ k ∈ Finset.range (i + 1), (i.choose k : ℝ) * A * B := by
+      gcongr with k hk
+      · exact hcb k ((Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)).trans hi)
+      · exact hfb _ ((Nat.sub_le ..).trans hi)
+    _ = 2 ^ i * A * B := by
+      rw [← Finset.sum_mul, ← Finset.sum_mul]
+      congr 2
+      exact_mod_cast Nat.sum_range_choose i
+    _ ≤ _ := by gcongr; norm_num
+
 /-- **Leibniz bound from bounds at a point.** If the derivatives of order `i ≤ n` of `c` at `x`
 are bounded by `M i` and those of `f` by a single constant `C`, then the order-`n` derivative of
 `z ↦ c z • f z` at `x` is at most `(∑_{i ≤ n} C(n, i) M i) C`. -/

@@ -8,14 +8,51 @@ module
 public import TauCeti.Analysis.Fourier.StationaryPhase.Basic
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Holomorphic
+import TauCeti.Analysis.Complex.SmoothExtension
 import TauCeti.Analysis.Fourier.StationaryPhase.AwayFromCritical
 import TauCeti.Analysis.Fourier.StationaryPhase.ComplexQuadratic
-import TauCeti.Analysis.Fourier.StationaryPhase.HolomorphicChart
 import TauCeti.Analysis.Fourier.StationaryPhase.HolomorphicCoordinates
 import TauCeti.Analysis.Fourier.StationaryPhase.QuadraticIntegral
 import TauCeti.Analysis.Fourier.StationaryPhase.Transport
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.MeasureTheory.Integral.CompactlySupported
 
-/-! # Stationary phase for holomorphic phases -/
+/-!
+# Stationary phase for holomorphic phases
+
+The main result `TauCeti.stationaryPhase_leadingTerm` is the leading term of the method of
+stationary phase for a holomorphic phase, in the `2n` real coordinates of `ℂⁿ`. Let `g` be
+holomorphic on `ball x₀ (2 * r)` and bounded there by `Λ`, with a critical point `x₀` and the
+gradient lower bound `‖x - x₀‖ ≤ Λ * ‖∇g x‖` on `closedBall x₀ r`. Then the Hessian `H` of `g` at
+`x₀` is nondegenerate, and for every `C^(2n+2)` amplitude `a` supported in `closedBall x₀ r` with
+derivatives bounded by `S`,
+
+`(‖β‖ / 2π) ^ n • ∫ exp (i * Re (β * g x / t)) • a x dx`
+`  = exp (i * Re (β * g x₀ / t)) * (‖t‖ ^ n / ‖det H‖) • a x₀ + O(S * ‖t‖ ^ (n + 1))`,
+
+with a constant depending only on `n`, `β`, `r` and `Λ`.
+
+The proof first treats the centered phase `Im g / s` with `x₀ = 0`
+(`exists_norm_integral_stationaryPhase_centered`). A cutoff splits the amplitude into a part near
+the critical point and a part away from it. Near the critical point, the Taylor matrix of the phase
+(`TauCeti.exists_bounded_analytic_taylor_matrix`), the quadratic chart and normalization
+(`TauCeti.exists_bounded_analytic_quadratic_chart`,
+`TauCeti.exists_bounded_complex_quadratic_normalization`), the inverse chart
+(`TauCeti.exists_bounded_analytic_inverse_chart`) and the transport of the amplitude
+(`TauCeti.exists_bounded_transported_amplitude`) reduce the integral to the quadratic model
+(`TauCeti.exists_norm_integral_sum_sq_sub_le`). Away from the critical point, the gradient bound
+makes the phase nonstationary (`TauCeti.norm_le_mul_norm_fderiv_re_of_norm_le_gradient`), and
+integration by parts (`TauCeti.exists_norm_integral_oscillation_le_of_fderiv_lower`) bounds the
+integral by `O(|s| ^ (n + 1))`. The general theorem follows by translating `x₀` to `0` and
+rotating `β * g / t` into this form.
+
+## References
+
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, Theorem 7.7.5.
+-/
 
 public section
 
@@ -84,23 +121,6 @@ private theorem exists_amplitude_decomposition {E : Type*} [NormedAddCommGroup E
       (ha₀.of_le (by exact_mod_cast hj))]
     exact (norm_sub_le _ _).trans ((add_le_add (hab j hj x) (ha₀b j hj x)).trans_eq (by ring))
 
-private theorem integrable_smul_of_eqOn_compact {E V : Type*}
-    [TopologicalSpace E] [R1Space E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
-    [NormedAddCommGroup V] [NormedSpace ℂ V] {K : Set E} (hK : IsCompact K)
-    {p p' : E → ℂ} (hp' : Continuous p') (hp : EqOn p p' K) {a : E → V} (ha : Continuous a)
-    (has : ∀ x ∉ K, a x = 0) : Integrable (fun x ↦ p x • a x) μ := by
-  have h : (fun x ↦ p x • a x) = fun x ↦ p' x • a x := by
-    funext x
-    by_cases hx : x ∈ K
-    · rw [hp hx]
-    · simp [has x hx]
-  rw [h]
-  refine (hp'.smul ha).integrable_of_hasCompactSupport ?_
-  apply HasCompactSupport.of_support_subset_isCompact hK
-  intro x hx
-  exact by_contra fun h ↦ hx (by simp [has x h])
-
 private theorem exists_imaginary_phase_extension (n N : ℕ) {r Λ d : ℝ}
     (hr : 0 < r) (hΛ : 0 < Λ) :
     ∃ P : ℝ, ∀ g : (Fin n → ℂ) → ℂ,
@@ -131,22 +151,13 @@ private theorem exists_imaginary_phase_extension (n N : ℕ) {r Λ d : ℝ}
       (by simpa only [sub_zero] using hgrad x hx.1)
     have heq : φ =ᶠ[nhds x] fun y ↦ (-I * g y).re := by
       filter_upwards [hg'eq x hx.1] with y hy
+      -- Restate the hypothesis with the local definitions unfolded.
       change g' y = g y at hy
       simp [φ, hy, neg_mul]
     rw [← heq.fderiv_eq, sub_zero, norm_neg, norm_I, div_one] at hgl
     have hdist : d ≤ ‖x‖ := by simpa only [mem_ball, dist_zero_right, not_lt] using hx.2
     exact (div_le_iff₀ (by positivity : 0 < 2 * Λ)).2
       (by simpa only [mul_comm (2 * Λ)] using hdist.trans hgl)
-
-private theorem norm_sub_le_of_det_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {J : ℝ} (hJ : 0 < J) {D S B : ℝ} {x y : V} (hD : J⁻¹ ≤ D) (hS : 0 ≤ S)
-    (h : ‖J • x - B • y‖ ≤ S) : ‖x - (B / J) • y‖ ≤ D * S := by
-  have hmul : J • (x - (B / J) • y) = J • x - B • y := by
-    rw [smul_sub, smul_smul, mul_div_cancel₀ _ hJ.ne']
-  rw [← hmul, norm_smul, Real.norm_of_nonneg hJ.le] at h
-  have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
-  rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
-  exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
 
 private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 ≤ n)
     {r Λ : ℝ} (hr : 0 < r) (hΛ : 0 < Λ) :
@@ -172,6 +183,8 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
   have hN : N ≤ 2 * n + 2 := by dsimp [N]; omega
   let d : ℝ := n.factorial * Λ ^ n
   have hd : 0 < d := by positivity
+  -- Step 1: uniform constants from the Taylor matrix, the quadratic normalization and chart, the
+  -- inverse chart, the transport, the quadratic model, the cutoff and the nonstationary estimate.
   obtain ⟨M, -, hm⟩ := exists_bounded_analytic_taylor_matrix n hr Λ
   let K : Set Mat := closedBall 0 M ∩ {H | d⁻¹ ≤ ‖H.det‖} ∩ {H | H.IsSymm}
   have hK : IsCompact K := by
@@ -198,6 +211,7 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
   obtain ⟨W, hW, haway⟩ :=
     exists_norm_integral_oscillation_le_of_fderiv_lower.{u} (ν := volume) F hF (n + 1) hδ P
   refine ⟨max 0 Q * T * J * d + W * (1 + J), by positivity, ?_⟩
+  -- Step 2: for a given phase, its Morse coordinates `L ∘ e` and the split `a = a₀ + a₁`.
   intro g hg hgb hcrit hgrad V _ _ _ a S ha has hab H
   have hS : 0 ≤ S := (norm_nonneg _).trans (hab 0 (Nat.zero_le _) 0)
   have hgan : AnalyticOnNhd ℂ g (ball 0 (2 * r)) :=
@@ -210,6 +224,7 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
   have hDK : D 0 ∈ K :=
     ⟨⟨by simpa only [mem_closedBall, dist_zero_right] using hDb 0 h0r,
       by rw [hD0]; exact hHlower⟩, hDs 0 h0r⟩
+  -- Restate the hypothesis with the local definitions unfolded.
   change D 0 = H at hD0
   have hHK : H ∈ K := hD0 ▸ hDK
   obtain ⟨L, hL, hLi, hLq, hLj⟩ := hq H hHK
@@ -226,6 +241,7 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
     (by simpa only [he] using hen) heder V a₀ (J * S)
     (ha₀.of_le (by exact_mod_cast hN)) ha₀s (fun j hj ↦ ha₀b j (hj.trans hN))
   obtain ⟨φ, hφ, hφeq, hφb, hφlo⟩ := hext g hgan hgb hgrad
+  -- Step 3: the quadratic model bounds the `a₀` part and integration by parts the `a₁` part.
   refine ⟨hHd, fun s hs ↦ ?_⟩
   let p (x : E) := oscillatoryKernel s (g x).im
   let p' (x : E) := oscillatoryKernel s (φ x)
@@ -267,6 +283,7 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
       rw [congrFun haeq x]
       exact smul_add _ _ _
     rw [heqa]
+    -- Restate the goal with the local definitions unfolded.
     change (∫ x, p x • a₀ x + p x • a₁ x) = _
     rw [integral_add]
     · exact hfun a₀ ha₀.continuous fun x hx ↦ ha₀s x
@@ -278,10 +295,11 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
     have h := hQ L hL hLi V b (T * (J * S)) hb hbs hbb s hs
     rw [hLj, hb0, ha₀0] at h
     have hbound : ‖H.det‖⁻¹ ≤ d := by simpa only [norm_inv] using hHi
-    have h' := norm_sub_le_of_det_smul (norm_pos_iff.mpr hHd) hbound
+    have h' := norm_sub_div_smul_le_of_norm_smul_sub_smul_le (norm_pos_iff.mpr hHd) hbound
       (show 0 ≤ max 0 Q * (T * (J * S)) * |s| ^ (n + 1) by positivity)
       (h.trans (by gcongr; exact le_max_right ..))
     exact h'.trans_eq (by ring)
+  -- Restate the goal with the local definitions unfolded.
   change ‖(∫ x, p x • a x) - k • lead‖ ≤ _
   rw [hsplit, hi₀, add_sub_right_comm, ← smul_sub]
   refine (norm_add_le _ _).trans ?_
@@ -303,6 +321,7 @@ private theorem norm_det_hessian_translate_smul {n : ℕ} {g : (Fin n → ℂ) �
   have hmat : (Matrix.of fun i j : Fin n ↦
       iteratedFDeriv ℂ 2 (c • fun x ↦ g (x₀ + x)) 0 ![Pi.single i 1, Pi.single j 1]) = c • H := by
     ext i j
+    -- Restate the goal with the local definitions unfolded.
     change iteratedFDeriv ℂ 2 (c • fun x ↦ g (x₀ + x)) 0 _ = c • iteratedFDeriv ℂ 2 g x₀ _
     rw [iteratedFDeriv_const_smul_apply hg', smul_apply, iteratedFDeriv_comp_add_left, add_zero]
   rw [hmat, Matrix.det_smul, Complex.norm_mul, norm_pow, hc, one_pow, one_mul]
@@ -377,6 +396,8 @@ theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ 
       iteratedFDeriv ℂ 2 g x₀ ![Pi.single i 1, Pi.single j 1]
     obtain ⟨hHd, -⟩ := det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient hr hg hcrit hgrad
     refine ⟨hHd, fun t ht ↦ ?_⟩
+    -- Reduce to the centered estimate: translate `x₀` to `0` and rotate `β * g / t` into
+    -- `c • g` with `‖c‖ = 1`, at scale `s = ‖t‖ / ‖β‖`.
     let s := ‖t‖ / ‖β‖
     have htpos := norm_pos_iff.2 ht
     have hs : 0 < s := div_pos htpos hβp
@@ -398,6 +419,7 @@ theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ 
       (hg.comp ((differentiable_const x₀).add differentiable_id).differentiableOn hgb').const_smul c
     have hder (x : E) : fderiv ℂ G x = c • fderiv ℂ g (tr x) := by
       rw [fderiv_const_smul_field]
+      -- Restate the goal with the local definitions unfolded.
       change c • fderiv ℂ (fun y ↦ g (x₀ + y)) x = _
       rw [fderiv_comp_add_left]
     have hG0 : fderiv ℂ G 0 = 0 := by
@@ -416,6 +438,7 @@ theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ 
     have ha' : ContDiff ℝ (2 * n + 2 : ℕ) a' := ha.comp (contDiff_const.add contDiff_id)
     have has' (x : E) (hx : x ∉ closedBall 0 r) : a' x = 0 := has _ (by rwa [mem_closedBall, htr])
     have hab' (j : ℕ) (hj : j ≤ 2 * n + 2) (x : E) : ‖iteratedFDeriv ℝ j a' x‖ ≤ S := by
+      -- Restate the goal with the local definitions unfolded.
       change ‖iteratedFDeriv ℝ j (fun y ↦ a (x₀ + y)) x‖ ≤ _
       rw [iteratedFDeriv_comp_add_left]
       exact hab j hj _
@@ -425,21 +448,25 @@ theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ 
       ((hg.analyticOnNhd_of_finiteDimensional isOpen_ball x₀
         (mem_ball_self (by positivity))).contDiffAt) hcn
     have hGb (x : E) (hx : x ∈ ball 0 (2 * r)) : ‖G x‖ ≤ Λ := by
+      -- Restate the goal with the local definitions unfolded.
       change ‖c • g (tr x)‖ ≤ Λ
       rw [norm_smul, hcn, one_mul]
       exact hgb _ (hgb' x hx)
+    -- Apply the centered estimate, then undo the translation and the rescaling.
     obtain ⟨-, hest⟩ := hc G hgc hGb hG0 hGg V a' S ha' has' hab'
     have h := hest s hs.ne'
     have habs : |s| = s := abs_of_pos hs
     let p (x : E) := exp (I * ((β * (g x / t)).re : ℂ))
     have hp (x : E) : oscillatoryKernel s (G x).im = p (tr x) := by
       have he : G x = (I * (β * (g (tr x) / t))) * (s : ℂ) := by
+        -- Restate the goal with the local definitions unfolded.
         change (I * β / t * (s : ℂ)) * g (tr x) = _
         ring
       unfold oscillatoryKernel p
       rw [he, mul_im, ofReal_im, ofReal_re, mul_zero, zero_add,
         I_mul_im, mul_div_cancel_right₀ _ hs.ne']
     simp only [hp, habs] at h
+    -- Restate the goal with the local definitions unfolded.
     change ‖(∫ x, p (tr x) • a' x) -
         p (tr 0) • (((2 * Real.pi * s) ^ n / ‖H'.det‖ : ℝ) • a' 0)‖ ≤
       C * S * s ^ (n + 1) at h

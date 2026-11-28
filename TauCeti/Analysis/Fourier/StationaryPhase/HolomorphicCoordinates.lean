@@ -12,9 +12,25 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.TaylorIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.Basic
 
-/-! # The averaged complex Hessian -/
+/-!
+# The averaged complex Hessian
+
+Taylor's formula with integral remainder writes a holomorphic phase `g` on `ball 0 (2 * r)` in
+`ℂⁿ` as `g x = g 0 + Dg 0 x + ½ B x (x, x)`, where `B x = ∫₀¹ 2 (1 - t) D²g (t • x) dt` is the
+averaged Hessian. `TauCeti.exists_bounded_analytic_taylor_matrix` shows that the matrix of `B x`
+is analytic and symmetric on `ball 0 r`, equals the Hessian of `g` at `0`, and is bounded by a
+constant depending only on `n`, `r` and a bound `Λ` for `g`; the bound comes from the Cauchy
+estimates `TauCeti.exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball`.
+
+In the holomorphic stationary-phase theorem `TauCeti.stationaryPhase_leadingTerm`, this is the
+analytic family of quadratic forms to which the quadratic chart
+`TauCeti.exists_bounded_analytic_quadratic_chart` is applied, producing Morse coordinates for the
+phase.
+-/
 
 public section
 
@@ -38,13 +54,6 @@ private local instance : NormedSpace ℂ (E →L[ℂ] E →L[ℂ] ℂ) :=
 private local instance : NormedSpace ℝ (E →L[ℂ] E →L[ℂ] ℂ) :=
   NormedSpace.complexToReal
 
-private theorem smul_mem_ball_zero {x : E} {r : ℝ}
-    (hx : x ∈ ball 0 r) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    t • x ∈ ball 0 r := by
-  rw [mem_ball_zero_iff] at hx ⊢
-  rw [norm_smul, Real.norm_of_nonneg ht.1]
-  exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt hx
-
 variable [FiniteDimensional ℂ E]
 
 private noncomputable def averagedHessian (g : E → ℂ) (x : E) : E →L[ℂ] E →L[ℂ] ℂ :=
@@ -56,7 +65,8 @@ private theorem continuousOn_averagedHessian_integrand {g : E → ℂ} {r : ℝ}
     ContinuousOn (fun t : ℝ ↦ (2 * (1 - t)) • fderiv ℂ (fderiv ℂ g) (t • x)) (Icc 0 1) :=
   (by fun_prop : Continuous fun t : ℝ ↦ 2 * (1 - t)).continuousOn.smul
     ((hg.fderiv_of_isOpen isOpen_ball |>.fderiv_of_isOpen isOpen_ball).continuousOn.comp
-      ((continuous_id.smul continuous_const).continuousOn) (fun _ ht ↦ smul_mem_ball_zero hx ht))
+      ((continuous_id.smul continuous_const).continuousOn)
+        (fun _ ht ↦ smul_mem_ball_zero_of_mem_Icc hx ht))
 
 omit [FiniteDimensional ℂ E] in
 private theorem averagedHessian_apply {g : E → ℂ} {r : ℝ}
@@ -66,6 +76,7 @@ private theorem averagedHessian_apply {g : E → ℂ} {r : ℝ}
   let D := fun t : ℝ ↦ (2 * (1 - t)) • fderiv ℂ (fderiv ℂ g) (t • x)
   have hi : IntegrableOn D (Icc 0 1) :=
     (continuousOn_averagedHessian_integrand hg hx).integrableOn_compact isCompact_Icc
+  -- `averagedHessian g x` is by definition the integral of `D`.
   change ((∫ t in Icc (0 : ℝ) 1, D t) u) v = _
   rw [ContinuousLinearMap.integral_apply hi]
   rw [ContinuousLinearMap.integral_apply]
@@ -86,7 +97,7 @@ private theorem analyticOnNhd_averagedHessian {g : E → ℂ} {r : ℝ}
     refine ⟨ball 0 r, isOpen_ball.mem_nhds hx, fun _ ↦ 2 * M, integrable_const _, ?_⟩
     filter_upwards [hAE] with t ht y hy
     rw [norm_smul, Real.norm_of_nonneg (by linarith [ht.2])]
-    exact mul_le_mul (by linarith [ht.1]) (hM _ (smul_mem_ball_zero hy ht))
+    exact mul_le_mul (by linarith [ht.1]) (hM _ (smul_mem_ball_zero_of_mem_Icc hy ht))
       (norm_nonneg _) (by positivity)
   · filter_upwards [hAE] with t ht
     have hlin : DifferentiableOn ℂ (fun x : E ↦ t • x) (ball 0 r) := by
@@ -96,7 +107,7 @@ private theorem analyticOnNhd_averagedHessian {g : E → ℂ} {r : ℝ}
       rw [heq]
       exact differentiableOn_id.const_smul (t : ℂ)
     have hD := ((hg.fderiv_of_isOpen isOpen_ball).fderiv_of_isOpen isOpen_ball).differentiableOn
-    have hcomp := hD.comp hlin (fun _ hx ↦ smul_mem_ball_zero hx ht)
+    have hcomp := hD.comp hlin (fun _ hx ↦ smul_mem_ball_zero_of_mem_Icc hx ht)
     exact hcomp.const_smul (2 * (1 - t))
 
 omit [FiniteDimensional ℂ E] in
@@ -123,7 +134,7 @@ private theorem averagedHessian_symmetric {g : E → ℂ} {r : ℝ}
   apply setIntegral_congr_fun measurableSet_Icc
   intro t ht
   have h : ContDiffAt ℂ ω g (t • x) :=
-    (hg _ (smul_mem_ball_zero hx ht)).contDiffAt
+    (hg _ (smul_mem_ball_zero_of_mem_Icc hx ht)).contDiffAt
   exact congrArg ((2 * (1 - t)) • ·) (h.isSymmSndFDerivAt_of_omega u v)
 
 omit [FiniteDimensional ℂ E] in
@@ -131,7 +142,7 @@ private theorem taylor_averagedHessian {g : E → ℂ} {r : ℝ} (hr : 0 < r)
     (hg : AnalyticOnNhd ℂ g (ball 0 r)) {x : E} (hx : x ∈ ball 0 r) :
     g x = g 0 + fderiv ℂ g 0 x + (2 : ℝ)⁻¹ • averagedHessian g x x x := by
   have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : AnalyticAt ℂ g (0 + t • x) :=
-    hg _ (by simpa only [zero_add] using smul_mem_ball_zero hx ht)
+    hg _ (by simpa only [zero_add] using smul_mem_ball_zero_of_mem_Icc hx ht)
   have h := map_add_eq_sum_add_integral_iteratedFDeriv (n := 1) (x := 0) (y := x)
     (fun t ht ↦ ((hseg t ht).restrictScalars (𝕜 := ℝ)).contDiffAt)
   simp only [zero_add, Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial_zero,
@@ -150,9 +161,10 @@ private theorem taylor_averagedHessian {g : E → ℂ} {r : ℝ} (hr : 0 < r)
       apply setIntegral_congr_fun measurableSet_Icc
       intro t ht
       have hdiff : ContDiffAt ℂ 2 g (t • x) :=
-        (hg _ (smul_mem_ball_zero hx ht)).contDiffAt
+        (hg _ (smul_mem_ball_zero_of_mem_Icc hx ht)).contDiffAt
       dsimp only
       rw [← hdiff.restrictScalars_iteratedFDeriv (𝕜 := ℝ), smul_smul]
+      -- Restricting scalars does not change the values of the second derivative.
       change (1 - t) • iteratedFDeriv ℂ 2 g (t • x) (fun _ ↦ x) =
         (2⁻¹ * (2 * (1 - t)) : ℝ) • fderiv ℂ (fderiv ℂ g) (t • x) x x
       rw [iteratedFDeriv_two_apply]
@@ -193,6 +205,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
           iteratedFDeriv ℂ 2 g 0 ![Pi.single i 1, Pi.single j 1]) ∧
         (∀ x ∈ ball 0 r, (B x).IsSymm) ∧
         (∀ x ∈ ball 0 r, g x = g 0 + fderiv ℂ g 0 x + (2⁻¹ : ℂ) * (B x).toBilin' x x) := by
+  -- Step 1: the Cauchy estimate bounds the Hessian of `g` by `D` on `ball 0 r`.
   let T := matrixOfContinuousBilin n
   obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball
     (E := Fin n → ℂ) (F := ℂ) 2 (c := 0) (show r < 2 * r by linarith)
@@ -203,6 +216,8 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
   have hnorm (x : Fin n → ℂ) (hx : x ∈ ball 0 r) : ‖fderiv ℂ (fderiv ℂ g) x‖ ≤ D := by
     rw [← norm_iteratedFDeriv_one (𝕜 := ℂ), norm_iteratedFDeriv_fderiv]
     exact (hC g Λ hg hob x (ball_subset_closedBall hx)).trans (le_max_right ..)
+  -- Step 2: the averaged Hessian `B` and its matrix `T ∘ B`: bound, value at `0`, symmetry and
+  -- the Taylor formula.
   let B := averagedHessian g
   have hlocal := hg.mono (ball_subset_ball (show r ≤ 2 * r by linarith))
   have hb := analyticOnNhd_averagedHessian hlocal hnorm
@@ -217,9 +232,10 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
         (isCompact_Icc.measure_lt_top) fun t ht ↦ ?_).trans_eq
         (by simp [Real.volume_real_Icc])
       rw [norm_smul, Real.norm_of_nonneg (by linarith [ht.2])]
-      exact mul_le_mul (by linarith [ht.1]) (hnorm (t • x) (smul_mem_ball_zero hx ht))
+      exact mul_le_mul (by linarith [ht.1]) (hnorm (t • x) (smul_mem_ball_zero_of_mem_Icc hx ht))
         (norm_nonneg _) (by norm_num)
     have hentry (i j : Fin n) : ‖T (B x) i j‖ ≤ 2 * D := by
+      -- `T` is `toMatrix'` of the associated bilinear form.
       change ‖(B x).toBilinForm.toMatrix' i j‖ ≤ 2 * D
       rw [LinearMap.BilinForm.toMatrix'_apply, ContinuousLinearMap.toBilinForm_apply]
       exact ((ContinuousLinearMap.le_opNorm _ _).trans (by
@@ -227,13 +243,16 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
         exact (ContinuousLinearMap.le_opNorm _ _).trans_eq
           (by rw [Pi.norm_single, norm_one, mul_one]))).trans hB
     let P : NNReal := ⟨n * (2 * D), by positivity⟩
+    -- Compare `nnnorm`s, where the operator norm is the maximal row sum.
     change (‖T (B x)‖₊ : ℝ) ≤ (P : ℝ)
     rw [NNReal.coe_le_coe, Matrix.linfty_opNNNorm_def]
     refine Finset.sup_le fun i _ ↦ NNReal.coe_le_coe.mp ?_
     rw [NNReal.coe_sum]
+    -- Cast the row sum back from `NNReal`.
     change (∑ j : Fin n, ‖T (B x) i j‖) ≤ n * (2 * D)
     exact (Finset.sum_le_sum fun j _ ↦ hentry i j).trans_eq (by simp)
   · ext i j
+    -- `T ∘ B` at `0` is `toMatrix'` of the bilinear form of `B 0`.
     change (B 0).toBilinForm.toMatrix' i j = _
     rw [LinearMap.BilinForm.toMatrix'_apply, ContinuousLinearMap.toBilinForm_apply]
     simp [B, averagedHessian_zero, iteratedFDeriv_two_apply]
@@ -241,8 +260,10 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
     rw [← Matrix.isSymm_toBilin'_iff_isSymm, Function.comp_apply, heq]
     exact ⟨fun u v ↦ averagedHessian_symmetric hlocal hx u v⟩
   · intro x hx
+    -- Unfold the composite `T ∘ B`.
     change g x = g 0 + fderiv ℂ g 0 x + (2⁻¹ : ℂ) * (T (B x)).toBilin' x x
     rw [heq]
+    -- `B` is the local name of `averagedHessian g`.
     change g x = g 0 + fderiv ℂ g 0 x + (2⁻¹ : ℂ) * averagedHessian g x x x
     rw [← Complex.ofReal_ofNat (n := 2), ← Complex.ofReal_inv]
     exact taylor_averagedHessian hr hlocal hx

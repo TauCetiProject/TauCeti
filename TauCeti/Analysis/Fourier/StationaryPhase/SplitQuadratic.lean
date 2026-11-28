@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.SliceLimit
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.MeasureTheory.Integral.CompactlySupported
 
 /-!
 # Stationary phase for the split quadratic form
@@ -27,55 +29,7 @@ universe u
 variable {E : Type*} {V : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup V] [NormedSpace ℂ V]
 
-private theorem norm_iteratedFDeriv_slice_sub_le {a : E × E → V} {N j : ℕ}
-    (ha : ContDiff ℝ (N + 1 : ℕ) a) {S : ℝ}
-    (hS : ∀ i ≤ N + 1, ∀ p, ‖iteratedFDeriv ℝ i a p‖ ≤ S) (hj : j ≤ N) (x y : E) :
-    ‖iteratedFDeriv ℝ j (fun z ↦ a (x, z) - a (0, z)) y‖ ≤ S * ‖x‖ := by
-  have hs (w : E) : ContDiff ℝ j (fun z ↦ a (w, z)) :=
-    (ha.of_le (by exact_mod_cast (show j ≤ N + 1 by omega))).comp
-      (contDiff_const.prodMk contDiff_id)
-  change ‖iteratedFDeriv ℝ j ((fun z ↦ a (x, z)) - (fun z ↦ a (0, z))) y‖ ≤ S * ‖x‖
-  rw [iteratedFDeriv_sub_apply (hs x).contDiffAt (hs 0).contDiffAt,
-    ha.contDiffAt.iteratedFDeriv_prod_right j (by exact_mod_cast (show j ≤ N + 1 by omega)),
-    ha.contDiffAt.iteratedFDeriv_prod_right j (by exact_mod_cast (show j ≤ N + 1 by omega))]
-  rw [show (iteratedFDeriv ℝ j a (x, y)).compContinuousLinearMap
-        (fun _ ↦ ContinuousLinearMap.inr ℝ E E) -
-      (iteratedFDeriv ℝ j a (0, y)).compContinuousLinearMap
-        (fun _ ↦ ContinuousLinearMap.inr ℝ E E) = ContinuousMultilinearMap.compContinuousLinearMap
-      (iteratedFDeriv ℝ j a (x, y) - iteratedFDeriv ℝ j a (0, y))
-      (fun _ ↦ ContinuousLinearMap.inr ℝ E E) by
-    ext m
-    rfl]
-  refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
-  have hp : (∏ _i : Fin j, ‖ContinuousLinearMap.inr ℝ E E‖) ≤ 1 := by
-    simpa using pow_le_one₀ (norm_nonneg (ContinuousLinearMap.inr ℝ E E))
-      (ContinuousLinearMap.norm_inr_le_one ℝ E E) (n := j)
-  refine (mul_le_of_le_one_right (norm_nonneg _) hp).trans ?_
-  have hd : Differentiable ℝ (iteratedFDeriv ℝ j a) :=
-    ha.differentiable_iteratedFDeriv (by exact_mod_cast (show j < N + 1 by omega))
-  simpa using Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (s := univ)
-    (fun p _ ↦ hd p) (fun p _ ↦ by rw [norm_fderiv_iteratedFDeriv]; exact hS _ (by omega) p)
-    convex_univ (mem_univ (0, y)) (mem_univ (x, y))
-
-omit [InnerProductSpace ℝ E] [NormedSpace ℂ V] in
-private theorem tsupport_slice_subset {a : E × E → V} {R : ℝ}
-    (ha : tsupport a ⊆ Metric.closedBall 0 R) (x : E) :
-    tsupport (fun y ↦ a (x, y)) ⊆ Metric.closedBall 0 R := by
-  refine closure_minimal ?_ Metric.isClosed_closedBall
-  intro y hy
-  have h := ha (subset_tsupport a (show (x, y) ∈ Function.support a from hy))
-  rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def] at h
-  exact Metric.mem_closedBall.mpr (by simpa using (le_max_right ‖x‖ ‖y‖).trans h)
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-omit [NormedSpace ℂ V] in
-private theorem integrable_slice {a : E × E → V} {R : ℝ}
-    (ha : Continuous a) (hc : tsupport a ⊆ Metric.closedBall 0 R) (x : E) :
-    Integrable (fun y ↦ a (x, y)) :=
-  (ha.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 R)
-      ((subset_tsupport _).trans (tsupport_slice_subset hc x)))
 
 private theorem integrable_fourier_slice_zero {a : E × E → V} {R S : ℝ} {N : ℕ}
     (hN : Module.finrank ℝ E < N) (ha : ContDiff ℝ N a)
@@ -165,6 +119,8 @@ theorem exists_norm_integral_splitQuadratic_sub_le (R : ℝ) :
   refine ⟨K * ∫ w, weight w, ?_⟩
   intro V _ _ _ a S ha hc hS s hs
   have ha' : ContDiff ℝ N a := ha.of_le (by exact_mod_cast (show N ≤ d + 3 by omega))
+  -- Fourier inversion in the second variable: the integral is `|s| ^ d ∫ g (s • w)`, compared
+  -- with `∫ f = a (0, 0)` through the slice estimate `norm_fourier_slice_scaled_sub_le`.
   let f (w : E) : V := 𝓕 (fun y ↦ a (0, y)) w
   let g (x : E) : V := 𝓕 (fun y ↦ a (x, y)) (s⁻¹ • x)
   have hfi : Integrable f := integrable_fourier_slice_zero
@@ -182,6 +138,7 @@ theorem exists_norm_integral_splitQuadratic_sub_le (R : ℝ) :
   have hg : Integrable g := by
     simpa only [g, Real.fourier_eq] using hai.integral_prod_left
   have heq (w : E) : g (s • w) = 𝓕 (fun y ↦ a (s • w, y)) w := by
+    -- Restate the goal with the local definitions unfolded.
     change 𝓕 (fun y ↦ a (s • w, y)) (s⁻¹ • s • w) = _
     rw [inv_smul_smul₀ hs]
   have hb (w : E) : ‖g (s • w) - f w‖ ≤ K * S * |s| * weight w := by
@@ -190,6 +147,7 @@ theorem exists_norm_integral_splitQuadratic_sub_le (R : ℝ) :
   calc
     _ = |s| ^ d * ‖∫ w, g (s • w) - f w‖ := by
       rw [Measure.volume_eq_prod, integral_prod _ hai]
+      -- Restate the goal with the local definitions unfolded.
       change ‖(∫ x, g x) - |s| ^ d • a (0, 0)‖ = _
       rw [← hf, integral_sub (hg.comp_smul hs) hfi, Measure.integral_comp_smul, abs_inv, abs_pow]
       conv_rhs =>

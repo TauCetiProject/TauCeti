@@ -5,12 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.StationaryPhase.SmoothCutoff
+public import TauCeti.Analysis.Fourier.StationaryPhase.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Complex.SmoothExtension
 import TauCeti.LinearAlgebra.Complex.Determinant
 
-/-! # Transport of a compactly supported amplitude through a holomorphic chart -/
+/-!
+# Transport of a compactly supported amplitude through a holomorphic chart
+
+`TauCeti.exists_bounded_transported_amplitude` changes variables in an oscillatory integral along
+a normalized holomorphic chart `e` of `ℂⁿ`, such as the inverse chart produced by
+`TauCeti.exists_bounded_analytic_inverse_chart`. An amplitude `a` supported in
+`closedBall 0 (ρ / 32)` is replaced by `b = χ • (J • a ∘ ψ)`, where `ψ` is a smooth extension of
+`e.symm` with uniformly bounded derivatives, `J` is its real Jacobian determinant and `χ` is a
+cutoff. Then `∫ p • a = ∫ q • b` whenever `p = q ∘ e` on the source of `e`. The new amplitude has
+`b 0 = a 0`, support in `closedBall 0 (ρ / 8)` and derivatives bounded by `C * S`, uniformly in
+the chart and the amplitude. On the target, the real Jacobian of the holomorphic map `e.symm` is
+the squared modulus of its complex determinant, so no absolute value is needed.
+
+In the holomorphic stationary-phase theorem `TauCeti.stationaryPhase_leadingTerm`, this moves the
+part of the amplitude near the critical point into the Morse coordinates of the phase.
+-/
 
 public section
 
@@ -40,6 +57,7 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
           ∀ p q : (Fin n → ℂ) → ℂ, (∀ x ∈ ball 0 ρ, p x = q (e x)) →
             (∫ x, p x • a x) = ∫ x, q x • b x := by
   let E := Fin n → ℂ
+  -- Step 1: uniform constants for the extension of `e.symm`, the cutoff and the determinant.
   obtain ⟨A, -, hψ⟩ := exists_contDiff_extension_of_analyticOnNhd_ball (E := E) (F := E)
     (N + 1) (show ρ / 8 < ρ / 4 by linarith) ρ
   obtain ⟨χ, B, hB, hχ, hχs, hχ1, hχb⟩ := exists_bounded_smooth_cutoff (E := E) N
@@ -51,6 +69,7 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
     isOpen_univ (isCompact_closedBall (0 : E →L[ℝ] E) D) (subset_univ _)
   let M : ℝ := N.factorial * D ^ N
   refine ⟨(2 ^ N * B) * (2 ^ N * (M * P)) * M, by positivity, ?_⟩
+  -- Step 2: derivative bounds for the Jacobian `jaco` and for `a ∘ ψ`.
   intro e hsrc ht he0 he hei hen hinv V _ _ _ a S ha has hab
   have hS : 0 ≤ S := (norm_nonneg _).trans (hab 0 (Nat.zero_le _) 0)
   obtain ⟨ψ, hψn, hψε, hψb⟩ := hψ e.symm he hei
@@ -86,6 +105,8 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
         dsimp [M]
         rw [mul_right_comm]
         gcongr
+  -- Step 3: the transported amplitude `b`, its value at `0`, its support and derivative bounds,
+  -- and the change of variables along `e.symm`.
   let d (x : E) := jaco x • a (ψ x)
   let b (x : E) := χ x • d x
   have hd : ContDiff ℝ N d := hJ.smul hcA
@@ -101,6 +122,7 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
   have hJnonneg (x : E) (hx : x ∈ U) : 0 ≤ jaco x := by
     dsimp [jaco]
     rw [hder x hx]
+    -- Restate the goal with the local definitions unfolded.
     change 0 ≤ LinearMap.det ((fderiv ℂ e.symm x).toLinearMap.restrictScalars ℝ)
     rw [LinearMap.det_restrictScalars_eq_normSq]
     exact Complex.normSq_nonneg _
@@ -164,6 +186,7 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
       · simp [has _ hmem]
     simp only
     rw [hpq _ hxs, e.right_inv (hUt hx), ← hder x hx]
+    -- Restate the goal with the local definitions unfolded.
     change |jaco x| • (q x • a (e.symm x)) = q x • b x
     rw [abs_of_nonneg (hJnonneg x hx), smul_comm]
     congr 1

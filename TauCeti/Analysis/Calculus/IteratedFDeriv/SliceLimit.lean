@@ -37,6 +37,9 @@ over `ℝ`, where the mean value inequality holds.
   uniformly on `K` to those of `x ↦ f (a₀, x)` along any filter `l ≤ 𝓝 a₀`.
 * `ContDiffOn.exists_forall_norm_iteratedFDeriv_slice_sub_le`: if `f` is `C^(i+1)`, they converge
   at rate `O(‖a - a₀‖)`, uniformly on `K`.
+* `TauCeti.norm_iteratedFDeriv_slice_sub_le`: the global form with an explicit constant. If the
+  derivatives of order at most `N + 1` of a `C^(N+1)` map `a` on `P × E` are bounded by `S`, then
+  the derivatives of order `j ≤ N` of `y ↦ a (x, y) - a (0, y)` are bounded by `S * ‖x‖`.
 -/
 
 public section
@@ -159,3 +162,44 @@ theorem exists_forall_norm_iteratedFDeriv_slice_sub_le {f : P × E → F} {D : S
 end Real
 
 end ContDiffOn
+
+namespace TauCeti
+
+/-- **Lipschitz dependence of the derivatives of slices, with explicit constant.** If the
+derivatives of order at most `N + 1` of a `C^(N+1)` map `a : P × E → V` are bounded by `S`
+everywhere, then for `j ≤ N` the `j`-th derivative of `y ↦ a (x, y) - a (0, y)` is bounded by
+`S * ‖x‖`. -/
+theorem norm_iteratedFDeriv_slice_sub_le {P E V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {a : P × E → V} {N j : ℕ} (ha : ContDiff ℝ (N + 1 : ℕ) a) {S : ℝ}
+    (hS : ∀ i ≤ N + 1, ∀ p, ‖iteratedFDeriv ℝ i a p‖ ≤ S) (hj : j ≤ N) (x : P) (y : E) :
+    ‖iteratedFDeriv ℝ j (fun z ↦ a (x, z) - a (0, z)) y‖ ≤ S * ‖x‖ := by
+  have hjN : (j : WithTop ℕ∞) ≤ (N + 1 : ℕ) := by exact_mod_cast (show j ≤ N + 1 by omega)
+  have hs (w : P) : ContDiff ℝ j (fun z ↦ a (w, z)) :=
+    (ha.of_le hjN).comp (contDiff_const.prodMk contDiff_id)
+  -- The function in the goal is the pointwise difference of the two slices, and both slice
+  -- derivatives are restrictions of the total derivative to the second factor.
+  change ‖iteratedFDeriv ℝ j ((fun z ↦ a (x, z)) - (fun z ↦ a (0, z))) y‖ ≤ S * ‖x‖
+  rw [iteratedFDeriv_sub_apply (hs x).contDiffAt (hs 0).contDiffAt,
+    ha.contDiffAt.iteratedFDeriv_prod_right j hjN, ha.contDiffAt.iteratedFDeriv_prod_right j hjN]
+  -- Restriction to the second factor is linear in the multilinear map; both sides agree on every
+  -- family of vectors by definition of `compContinuousLinearMap`.
+  rw [show (iteratedFDeriv ℝ j a (x, y)).compContinuousLinearMap
+        (fun _ ↦ ContinuousLinearMap.inr ℝ P E) -
+      (iteratedFDeriv ℝ j a (0, y)).compContinuousLinearMap
+        (fun _ ↦ ContinuousLinearMap.inr ℝ P E) =
+      (iteratedFDeriv ℝ j a (x, y) - iteratedFDeriv ℝ j a (0, y)).compContinuousLinearMap
+        (fun _ ↦ ContinuousLinearMap.inr ℝ P E) from by ext m; rfl]
+  refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
+  have hp : (∏ _i : Fin j, ‖ContinuousLinearMap.inr ℝ P E‖) ≤ 1 := by
+    simpa using pow_le_one₀ (norm_nonneg (ContinuousLinearMap.inr ℝ P E))
+      (ContinuousLinearMap.norm_inr_le_one ℝ P E) (n := j)
+  refine (mul_le_of_le_one_right (norm_nonneg _) hp).trans ?_
+  -- The mean value inequality along the segment from `(0, y)` to `(x, y)`.
+  have hd : Differentiable ℝ (iteratedFDeriv ℝ j a) :=
+    ha.differentiable_iteratedFDeriv (by exact_mod_cast (show j < N + 1 by omega))
+  simpa using Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (s := Set.univ)
+    (fun p _ ↦ hd p) (fun p _ ↦ by rw [norm_fderiv_iteratedFDeriv]; exact hS _ (by omega) p)
+    convex_univ (Set.mem_univ (0, y)) (Set.mem_univ (x, y))
+
+end TauCeti

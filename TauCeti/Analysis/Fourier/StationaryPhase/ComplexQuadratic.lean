@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Fourier.StationaryPhase.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Normed.Algebra.SquareRoot
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
@@ -16,7 +17,28 @@ import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Topology.Instances.Matrix
 
-/-! # Normalization of complex quadratic phases -/
+/-!
+# Normalization of complex quadratic phases
+
+Near a nondegenerate critical point, the quadratic part of a holomorphic phase is a complex
+symmetric matrix. This file brings it to the standard form `∑ zᵢ ^ 2`, uniformly over the
+families of matrices that arise in the holomorphic stationary-phase theorem
+`TauCeti.stationaryPhase_leadingTerm`.
+
+* `TauCeti.exists_complex_quadratic_normalization`: a nonsingular symmetric `H` is
+  `∑ (L x)ᵢ ^ 2` for a linear automorphism `L` of `ℂⁿ` whose real Jacobian is `‖det H‖`. This is
+  the source of the factor `1 / ‖det H‖` in the leading term.
+* `TauCeti.exists_bounded_complex_quadratic_normalization`: on a compact set of nonsingular
+  symmetric matrices, the coordinates `L` and their inverses can be chosen with a common norm
+  bound. Near a fixed `A`, the coordinates for `H` are those for `A` composed with the congruence
+  `R = √(A⁻¹ H)`, for which `Rᵀ A R = H` (`TauCeti.sqrtNearOne`).
+* `TauCeti.exists_bounded_analytic_quadratic_chart`: an analytic family `B x` of symmetric
+  matrices with `B 0` in such a compact set admits an analytic chart `f` with `f 0 = 0` and
+  `Df 0 = id`, bounded on a ball of uniform radius, such that
+  `(B x) (x, x) = (B 0) (f x, f x)`. Applied to the Taylor matrix of the phase (from
+  `TauCeti.Analysis.Fourier.StationaryPhase.HolomorphicCoordinates`), this is the holomorphic
+  Morse lemma reducing the phase to a quadratic form, with uniform bounds.
+-/
 
 public section
 
@@ -25,22 +47,6 @@ open Filter LinearMap Matrix Metric Set Topology
 namespace TauCeti
 
 open scoped Matrix.Norms.Operator
-
-private theorem analyticOnNhd_complex_sqrtNearOne {A : Type*} [NormedRing A]
-    [NormedAlgebra ℂ A] [CompleteSpace A] :
-    AnalyticOnNhd ℂ (sqrtNearOne A) (Metric.ball 1 1) := by
-  intro x hx
-  rw [Metric.mem_ball, dist_eq_norm] at hx
-  let a : ℂ := ((2⁻¹ : ℝ) : ℂ)
-  have hsum := ((binomialSeries A a).hasFPowerSeriesOnBall
-    (zero_lt_one.trans_le (binomialSeries_radius_ge_one_of_normedRing a))).analyticAt_of_mem
-      (mem_eball_binomialSeries_radius hx a)
-  have hsub : AnalyticAt ℂ (fun z : A ↦ z - 1) x := analyticAt_id.sub analyticAt_const
-  have he (z : A) : (binomialSeries A a).sum (z - 1) = sqrtNearOne A z := by
-    rw [binomialSeries_sum_eq_tsum, sqrtNearOne_eq_tsum]
-    simp only [a, ← Complex.ofReal_choose, RCLike.real_smul_eq_coe_smul (K := ℂ)]
-    rfl
-  exact (hsum.comp_of_eq hsub rfl).congr (Filter.Eventually.of_forall he)
 
 private theorem sqrtNearOne_matrix_congr {n : ℕ} {A H : Matrix (Fin n) (Fin n) ℂ}
     (hA : A.IsSymm) (hdet : IsUnit A.det) (hH : H.IsSymm) (hclose : ‖A⁻¹ * H - 1‖ < 1) :
@@ -72,12 +78,14 @@ private theorem sqrtNearOne_matrix_congr {n : ℕ} {A H : Matrix (Fin n) (Fin n)
       hasSum_sqrtNearOne hclose
     have h := hT.map L hadj
     have hL (j : ℕ) : L (X ^ j) = X ^ j := hpow j
+    -- `L` is `adj` bundled as a real linear map.
     change HasSum (fun j ↦ Ring.choose (2⁻¹ : ℝ) j • X ^ j) (L T)
     simpa only [Function.comp_def, map_smul, hL] using h
   have hfix : adj T = T := hsum.unique (hasSum_sqrtNearOne hclose)
   have hAT : Tᵀ * A = A * T := by
     simpa only [adj, ← Matrix.mul_assoc, A.mul_nonsing_inv hdet, Matrix.one_mul] using
       congrArg (fun S ↦ A * S) hfix
+  -- `T` is the local name of the square root in the goal.
   change Tᵀ * A * T = H
   rw [hAT, Matrix.mul_assoc, show T * T = A⁻¹ * H from mul_self_sqrtNearOne hclose,
     A.mul_nonsing_inv_cancel_left H hdet]
@@ -97,6 +105,8 @@ theorem exists_bounded_analytic_quadratic_chart {n : ℕ} {K : Set (Matrix (Fin 
           ∀ x ∈ Metric.ball 0 R, (B x).toBilin' x x = (B 0).toBilin' (f x) (f x) := by
   let E := Fin n → ℂ
   let Mat := Matrix (Fin n) (Fin n) ℂ
+  -- Step 1: `T` bounds `‖H⁻¹‖` on `K`, `C` bounds `‖DB‖`, and `ε` keeps `sqrtNearOne` bounded;
+  -- together they fix the radius `R`.
   obtain ⟨T, hT⟩ := hK.bddAbove_image (f := fun H ↦ ‖(H : Mat)⁻¹‖)
     (fun H hH ↦ (continuous_id.continuousAt.matrix_inv (hKdet H hH)).norm.continuousWithinAt)
   obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball
@@ -137,6 +147,7 @@ theorem exists_bounded_analytic_quadratic_chart {n : ℕ} {K : Set (Matrix (Fin 
       _ < _ := by
         have hlt := (mem_ball_zero_iff.1 hx).trans_le (min_le_right ..)
         simpa only [mul_comm D] using (lt_div_iff₀ hD).1 hlt
+  -- Step 2: the chart `f x = Q x *ᵥ x` with `Q x = √((B 0)⁻¹ * B x)`, and its properties.
   let Q := fun x ↦ sqrtNearOne Mat (Z x)
   have hQ : AnalyticOnNhd ℂ Q (Metric.ball 0 R) := fun x hx ↦
     (analyticOnNhd_complex_sqrtNearOne _ (by
@@ -166,12 +177,15 @@ theorem exists_bounded_analytic_quadratic_chart {n : ℕ} {K : Set (Matrix (Fin 
       (hQ 0 (Metric.mem_ball_self hR)).differentiableAt).hasFDerivAt.clm_apply
         (hasFDerivAt_id (𝕜 := ℂ) (0 : E))
     have he := h.fderiv
+    -- `he` concerns the unfolded composite, whose local name is `f`.
     change fderiv ℂ f 0 = _ at he
     rw [he]
     ext x i
     simp only [ContinuousLinearMap.comp_apply, id_eq, map_zero, add_zero,
       Function.comp_apply, hQ0]
+    -- `Aop 1` is `Matrix.toLin' 1`, which acts by `mulVec`.
     change (Matrix.toLin' (1 : Mat) x) i = x i
+    -- Restate the goal with the local definitions unfolded.
     change ((1 : Mat) *ᵥ x) i = x i
     rw [Matrix.one_mulVec]
   · intro x hx
@@ -203,7 +217,8 @@ theorem exists_complex_quadratic_normalization {n : ℕ} {H : Matrix (Fin n) (Fi
       L.toLinearMap L.toLinearMap = B := by
     exact LinearMap.ext₂ fun x y ↦ e.map_app' x y
   refine ⟨L, fun x ↦ ?_, ?_⟩
-  · change B x x = _
+  · -- `B` is the local name of `H.toBilin'`.
+    change B x x = _
     rw [← hcomp]
     simp [D, Matrix.toBilin'_apply', dotProduct, pow_two]
   · have h := BilinForm.det_toMatrix_comp (Pi.basisFun ℂ (Fin n)) (Pi.basisFun ℂ (Fin n))
@@ -224,15 +239,6 @@ private theorem eventually_complex_symmetric_congr {n : ℕ} {A : Matrix (Fin n)
     ∃ R : Matrix (Fin n) (Fin n) ℂ → Matrix (Fin n) (Fin n) ℂ,
       ContinuousAt R A ∧ R A = 1 ∧
         ∀ᶠ H in 𝓝 A, H.IsSymm → (R H)ᵀ * A * R H = H := by
-  let adj : Matrix (Fin n) (Fin n) ℂ → Matrix (Fin n) (Fin n) ℂ := fun R ↦ A⁻¹ * Rᵀ * A
-  have hadj : Continuous adj :=
-    (continuous_const.mul continuous_id.matrix_transpose).mul continuous_const
-  have hadj_mul (R S : Matrix (Fin n) (Fin n) ℂ) : adj (R * S) = adj S * adj R := by
-    simp only [adj, transpose_mul, Matrix.mul_assoc, A.mul_nonsing_inv_cancel_left _ hdet]
-  have hadj_C {H : Matrix (Fin n) (Fin n) ℂ} (hH : H.IsSymm) :
-      adj (A⁻¹ * H) = A⁻¹ * H := by
-    simp only [adj, transpose_mul, transpose_nonsing_inv, hA.eq, hH.eq]
-    simp [Matrix.mul_assoc, A.nonsing_inv_mul hdet]
   let C : Matrix (Fin n) (Fin n) ℂ → Matrix (Fin n) (Fin n) ℂ := fun H ↦ A⁻¹ * H
   have hC : Continuous C := continuous_const.mul continuous_id
   have hC₁ : C A = 1 := A.nonsing_inv_mul hdet
@@ -240,15 +246,10 @@ private theorem eventually_complex_symmetric_congr {n : ℕ} {A : Matrix (Fin n)
   have hca : Tendsto C (𝓝 A) (𝓝 1) := hC₁ ▸ hC.tendsto A
   refine ⟨R, continuousAt_sqrtNearOne.comp_of_eq hC.continuousAt hC₁,
     by simp [R, hC₁, sqrtNearOne_one], ?_⟩
-  filter_upwards [hca.eventually eventually_mul_self_sqrtNearOne,
-    hca.eventually (eventually_sqrtNearOne_fixed hadj.continuousAt hadj_mul)] with H hsq hfixed
-  intro hH
-  have hs : adj (R H) = R H := hfixed (hadj_C hH)
-  have hAR : (R H)ᵀ * A = A * R H := by
-    have h := congrArg (fun S ↦ A * S) hs
-    simpa only [adj, ← Matrix.mul_assoc, A.mul_nonsing_inv hdet, Matrix.one_mul] using h
-  rw [hAR, Matrix.mul_assoc, show R H * R H = A⁻¹ * H from hsq,
-    A.mul_nonsing_inv_cancel_left H hdet]
+  -- Near `A`, the matrix `A⁻¹ * H` lies in the unit ball about `1`, where the square root is a
+  -- congruence from `A` to `H`.
+  filter_upwards [hca.eventually (Metric.ball_mem_nhds 1 one_pos)] with H hH hsym
+  exact sqrtNearOne_matrix_congr hA hdet hsym (by simpa [C, dist_eq_norm] using hH)
 
 private theorem eventually_exists_bounded_complex_quadratic_normalization
     {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.IsSymm) (hdet : A.det ≠ 0) :
@@ -259,6 +260,7 @@ private theorem eventually_exists_bounded_complex_quadratic_normalization
         LinearMap.det (L.toLinearEquiv.toLinearMap.restrictScalars ℝ) = ‖H.det‖ := by
   obtain ⟨L₀, hL₀, hdet₀⟩ := exists_complex_quadratic_normalization hA hdet
   obtain ⟨R, hR, hR₁, hcongr⟩ := eventually_complex_symmetric_congr hA (isUnit_iff_ne_zero.mpr hdet)
+  -- Step 1: near `A`, `R H` and `(R H)⁻¹` are close to `1`, hence bounded and invertible.
   let toCLM := (Matrix.toLin' (R := ℂ) (m := Fin n) (n := Fin n)).trans
     (LinearMap.toContinuousLinearMap (𝕜 := ℂ) (E := Fin n → ℂ) (F' := Fin n → ℂ))
   have hc : Continuous toCLM := toCLM.toLinearMap.continuous_of_finiteDimensional
@@ -269,6 +271,7 @@ private theorem eventually_exists_bounded_complex_quadratic_normalization
     hR.matrix_inv (by rw [hR₁, Matrix.det_one]; exact one_ne_zero)
   have ht : Tendsto R (𝓝 A) (𝓝 1) := hR₁ ▸ hR
   have hti : Tendsto (fun H ↦ (R H)⁻¹) (𝓝 A) (𝓝 1) := by
+    -- `ContinuousAt` is by definition this `Tendsto` statement.
     change Tendsto (fun H ↦ (R H)⁻¹) (𝓝 A) (𝓝 ((R A)⁻¹)) at hRinv
     simpa only [hR₁, inv_one] using hRinv
   have hu : ∀ᶠ H in 𝓝 A, IsUnit (R H).det := by
@@ -277,6 +280,7 @@ private theorem eventually_exists_bounded_complex_quadratic_normalization
       continuous_id.matrix_det.continuousAt
     filter_upwards [hd.eventually_ne (by simp : Matrix.det (1 : Matrix (Fin n) (Fin n) ℂ) ≠ 0)]
       with B hB using isUnit_iff_ne_zero.mpr hB
+  -- Step 2: the coordinates `L = L₀ ∘ R H`, using `(R H)ᵀ * A * R H = H`.
   let e₀ := L₀.toContinuousLinearEquiv
   let M := max ‖e₀.toContinuousLinearMap‖ ‖e₀.symm.toContinuousLinearMap‖ * (‖toCLM 1‖ + 1)
   refine ⟨M, mul_nonneg ((norm_nonneg _).trans (le_max_left ..)) (by positivity), ?_⟩
@@ -307,6 +311,7 @@ private theorem eventually_exists_bounded_complex_quadratic_normalization
     have hbil : A.toBilin'.comp (R H).toLin' (R H).toLin' = H.toBilin' := by
       rw [Matrix.toBilin'_comp, hcon hH]
     rw [← hbil]
+    -- Unfold `BilinForm.comp`; `L x` is `L₀ (R H *ᵥ x)` by definition of the composite.
     change A.toBilin' ((R H).toLin' x) ((R H).toLin' x) = ∑ i, (L x i) ^ 2
     rw [hL₀]
     rfl

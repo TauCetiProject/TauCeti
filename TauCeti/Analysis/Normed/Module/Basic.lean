@@ -305,6 +305,19 @@ theorem nonneg_of_forall_norm_eq_abs_le {E : Type*} [NormedAddCommGroup E] [Norm
   obtain ⟨z, hz⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).2 hR
   exact (abs_nonneg _).trans (hbd z (mem_sphere_zero_iff_norm.1 hz))
 
+
+/-- **Dividing out a positive scalar.** If `‖J • x - B • y‖ ≤ S` with `0 < J`, then
+`x - (B / J) • y` has norm at most `D * S` for every `D ≥ J⁻¹`. -/
+theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] {J : ℝ} (hJ : 0 < J) {D S B : ℝ} {x y : V} (hD : J⁻¹ ≤ D) (hS : 0 ≤ S)
+    (h : ‖J • x - B • y‖ ≤ S) : ‖x - (B / J) • y‖ ≤ D * S := by
+  have hmul : J • (x - (B / J) • y) = J • x - B • y := by
+    rw [smul_sub, smul_smul, mul_div_cancel₀ _ hJ.ne']
+  rw [← hmul, norm_smul, Real.norm_of_nonneg hJ.le] at h
+  have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
+  rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
+  exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
+
 end TauCeti
 
 /-- A nonempty bounded open set in a nontrivial real normed space has positive diameter. -/

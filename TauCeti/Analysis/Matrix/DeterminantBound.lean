@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Factorial determinant bounds for norms and logarithms
@@ -26,6 +29,9 @@ row has an entry of positive absolute value.
 
 * `Matrix.norm_det_le_factorial_prod`: `‖A.det‖ ≤ n! · ∏ i, b i` when `‖A i j‖ ≤ b i`.
 * `Matrix.log_abv_det_le`: `log (abv A.det) ≤ log n! + ∑ i, log (b i)` when `A.det ≠ 0`.
+* `TauCeti.det_ne_zero_and_norm_inv_le_of_norm_lower`: a continuous linear endomorphism `L` of
+  `Fin n → 𝕜` with `‖v‖ ≤ Λ * ‖L v‖` is invertible, and `‖(det L)⁻¹‖ ≤ n! * Λ ^ n`, by the norm
+  form applied to the matrix of `L⁻¹`.
 
 ## References
 
@@ -78,3 +84,33 @@ theorem log_abv_det_le {R : Type*} [CommRing R] (A : Matrix n n R) (abv : Absolu
   exact Real.log_le_log (abv.pos hdet) (abv_det_le_factorial_prod A abv hA)
 
 end Matrix
+
+namespace TauCeti
+
+/-- **A lower bound makes the determinant invertible, with a factorial bound.** If a continuous
+linear endomorphism `L` of `Fin n → 𝕜` satisfies `‖v‖ ≤ Λ * ‖L v‖`, then `det L ≠ 0` and
+`‖(det L)⁻¹‖ ≤ n! * Λ ^ n`: the entries of the matrix of `L⁻¹` are bounded by `Λ`. -/
+theorem det_ne_zero_and_norm_inv_le_of_norm_lower {𝕜 : Type*} [NormedField 𝕜] {n : ℕ}
+    (L : (Fin n → 𝕜) →L[𝕜] (Fin n → 𝕜)) {Λ : ℝ} (hlower : ∀ v, ‖v‖ ≤ Λ * ‖L v‖) :
+    LinearMap.det L.toLinearMap ≠ 0 ∧ ‖(LinearMap.det L.toLinearMap)⁻¹‖ ≤ n.factorial * Λ ^ n := by
+  -- The lower bound makes `L` injective, hence a linear automorphism `e`.
+  have hinj : Function.Injective L.toLinearMap := LinearMap.ker_eq_bot.mp
+    (LinearMap.ker_eq_bot'.2 fun v (hv : L v = 0) ↦ by simpa [hv] using hlower v)
+  let e := LinearEquiv.ofInjectiveEndo L.toLinearMap hinj
+  have he (v : Fin n → 𝕜) : ‖e.symm v‖ ≤ Λ * ‖v‖ := by
+    simpa [show L (e.symm v) = v from e.apply_symm_apply v] using hlower (e.symm v)
+  -- The entries of the matrix of `e⁻¹` are bounded by `Λ`, which bounds `det e⁻¹`.
+  have hb (i j : Fin n) : ‖LinearMap.toMatrix' e.symm.toLinearMap i j‖ ≤ Λ := by
+    rw [LinearMap.toMatrix'_apply]
+    exact (norm_le_pi_norm _ _).trans (by simpa [Pi.norm_single] using he (Pi.single j 1))
+  have hdet := Matrix.norm_det_le_factorial_prod _ hb
+  rw [LinearMap.det_toMatrix'] at hdet
+  -- `det e⁻¹` is the inverse of `det L`, since `e` is `L` as a linear map.
+  have hmul : LinearMap.det L.toLinearMap * LinearMap.det e.symm.toLinearMap = 1 :=
+    e.det_mul_det_symm
+  have hne : LinearMap.det L.toLinearMap ≠ 0 := left_ne_zero_of_mul_eq_one hmul
+  have hsymm : LinearMap.det e.symm.toLinearMap = (LinearMap.det L.toLinearMap)⁻¹ :=
+    eq_inv_of_mul_eq_one_right hmul
+  exact ⟨hne, by simpa [hsymm] using hdet⟩
+
+end TauCeti
