@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.InformationTheory.Coding.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
+public import TauCeti.InformationTheory.Hamming
 
 /-!
 # The Singleton bound
@@ -16,14 +17,13 @@ A code `C` of length `n` with at least two words and minimum distance `d` over a
 `q` letters has at most `q ^ (n - d + 1)` words. A linear code of rank `k` over a semiring with
 the strong rank condition, for instance a field, has `k + d ≤ n + 1`. Both follow from one
 observation: if fewer than `d` coordinates lie outside a set `s` of coordinates, then two distinct
-words of `C` differ somewhere in `s`, so restriction to `s` is injective on `C`.
+words of `C` differ somewhere in `s`, so restriction to `s` is injective on `C`. The distance
+bound behind it is `TauCeti.hammingDist_le_card_compl_of_restrict_eq`.
 
 ## Main results
 
 * `Set.injOn_restrict_of_card_compl_lt_hammingMinDist`: restriction to `s` (`Finset.restrict`)
   is injective on `C` when `#sᶜ < d(C)`.
-* `Set.exists_finset_card_eq_card_compl_lt_hammingMinDist`: for a code with at least two words,
-  some `s` with `n - d + 1` coordinates has `#sᶜ < d(C)`.
 * `Set.natCard_le_prod_of_card_compl_lt_hammingMinDist`: then `|C| ≤ ∏_{i ∈ s} |β i|`, for
   alphabets `β i` that may depend on the coordinate.
 * `Set.natCard_le_pow_card_sub_hammingMinDist_add_one`: **the Singleton bound**
@@ -53,11 +53,8 @@ theorem injOn_restrict_of_card_compl_lt_hammingMinDist [DecidableEq ι] (s : Fin
     (hs : #sᶜ < C.hammingMinDist) : C.InjOn s.restrict := by
   intro x hx y hy hxy
   by_contra hne
-  have hle : hammingDist x y ≤ #sᶜ := by
-    rw [hammingDist]
-    refine Finset.card_le_card fun i hi ↦ Finset.mem_compl.2 fun his ↦ (Finset.mem_filter.1 hi).2 ?_
-    simpa using congr_fun hxy ⟨i, his⟩
-  exact absurd hs (not_lt.2 ((hammingMinDist_le hx hy hne).trans hle))
+  exact absurd hs (not_lt.2 ((hammingMinDist_le hx hy hne).trans
+    (TauCeti.hammingDist_le_card_compl_of_restrict_eq hxy)))
 
 /-- If fewer than `d(C)` coordinates lie outside `s`, then `|C| ≤ ∏_{i ∈ s} |β i|`. -/
 theorem natCard_le_prod_of_card_compl_lt_hammingMinDist [DecidableEq ι] [∀ i, Fintype (β i)]
@@ -69,7 +66,8 @@ theorem natCard_le_prod_of_card_compl_lt_hammingMinDist [DecidableEq ι] [∀ i,
 
 /-- If `C` has at least two words, some set `s` of `n - d(C) + 1` coordinates leaves fewer than
 `d(C)` coordinates outside. -/
-theorem exists_finset_card_eq_card_compl_lt_hammingMinDist [DecidableEq ι] (hC : C.Nontrivial) :
+private theorem exists_finset_card_eq_card_compl_lt_hammingMinDist [DecidableEq ι]
+    (hC : C.Nontrivial) :
     ∃ s : Finset ι, #s = Fintype.card ι - C.hammingMinDist + 1 ∧ #sᶜ < C.hammingMinDist := by
   have hd := hammingMinDist_pos_iff.2 hC
   have hdn : C.hammingMinDist ≤ Fintype.card ι := hammingMinDist_le_card
