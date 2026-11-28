@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 
-import TauCeti.Geometry.Manifold.Boundary.Collar.Shrink
-import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.Depth
+import TauCeti.Geometry.Manifold.Boundary.Collar.Scale
+import TauCeti.Geometry.Manifold.Boundary.Depth
 import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.Basic
 import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Boundary.OutwardExistence
