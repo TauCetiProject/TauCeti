@@ -37,6 +37,8 @@ produced by Montel's theorem in several variables.
   holomorphic.
 * `TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace`: on a locally compact
   complex normed space, a locally uniform limit of holomorphic maps on an open set is holomorphic.
+* `TauCeti.tsum_eqOn_sum_add_tail_and_differentiableOn`: splitting a uniformly bounded series
+  with holomorphic tail terms into a finite prefix plus a holomorphic tail on an open set.
 * `IsOpen.exists_differentiableOn_eqOn_add_tsum`: the telescoping step in exhaustion proofs of
   the `\bar∂`-lemma. Local solutions `h k` whose consecutive differences are holomorphic on an open
   set `U`, corrected by holomorphic approximations `P k` of these differences, converge to a
@@ -139,6 +141,23 @@ theorem TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace [Local
 
 namespace TauCeti
 
+/-- For a series `∑' j, g j` on an open set `U` of a complex normed space whose shifted terms
+`g (j + N)` are holomorphic on `U` and uniformly bounded by a summable sequence `r j`, the sum
+splits on `U` into the first `N` terms plus a `ℂ`-differentiable tail. -/
+theorem tsum_eqOn_sum_add_tail_and_differentiableOn [CompleteSpace E]
+    (g : ℕ → V → E) {U : Set V} (hU : IsOpen U) (N : ℕ) {r : ℕ → ℝ} (hr : Summable r)
+    (hhol : ∀ j, DifferentiableOn ℂ (g (j + N)) U)
+    (hbd : ∀ j, ∀ y ∈ U, ‖g (j + N) y‖ ≤ r j) :
+    EqOn (fun y ↦ ∑' j, g j y)
+        (fun y ↦ ∑ j ∈ Finset.range N, g j y + ∑' j, g (j + N) y) U ∧
+      DifferentiableOn ℂ (fun y ↦ ∑' j, g (j + N) y) U := by
+  refine ⟨fun y hy ↦ ?_, ?_⟩
+  · have hs_y : Summable fun j ↦ g j y :=
+      (summable_nat_add_iff N).1 (.of_norm_bounded hr fun j ↦ hbd j y hy)
+    exact (hs_y.sum_add_tsum_nat_add N).symm
+  · exact (tendstoUniformlyOn_tsum hr hbd).differentiableOn
+      (.of_forall fun _ ↦ DifferentiableOn.fun_sum fun j _ ↦ hhol j) hU
+
 /-- **Telescoping step.** If consecutive differences `h (k + 1) - h k`, from the `m`-th on, are
 holomorphic on an open set `U` of a complex normed space and are approximated within `2⁻ᵏ` on `U`
 by functions `P k` holomorphic on `U`, then on `U` the corrected limit
@@ -150,20 +169,19 @@ theorem _root_.IsOpen.exists_differentiableOn_eqOn_add_tsum [CompleteSpace E] {h
     ∃ K : V → E, DifferentiableOn ℂ K U ∧
       EqOn (fun z ↦ h 0 z + ∑' k, (h (k + 1) - h k - P k) z) (h m + K) U := by
   set e : ℕ → V → E := fun k ↦ h (k + 1) - h k - P k
-  have hsumm : Summable fun k ↦ (1 / 2 : ℝ) ^ (k + m) :=
-    (summable_nat_add_iff m).2 summable_geometric_two
-  refine ⟨fun z ↦ ∑' k, e (k + m) z - ∑ k ∈ Finset.range m, P k z, ?_, fun z hz ↦ ?_⟩
-  · refine DifferentiableOn.sub ?_ (DifferentiableOn.fun_sum fun k _ ↦ hP k)
-    refine (tendstoUniformlyOn_tsum hsumm fun k z hz ↦ hP_le _ (Nat.le_add_left m k) z hz)
-      |>.differentiableOn (Eventually.of_forall fun s ↦ DifferentiableOn.fun_sum fun k _ ↦ ?_) hU
-    exact (hdiff (k + m) (Nat.le_add_left m k)).sub (hP (k + m))
-  · have hs : Summable fun k ↦ e k z := (summable_nat_add_iff m).1 <|
-      .of_norm_bounded hsumm fun k ↦ hP_le _ (Nat.le_add_left m k) z hz
-    have htel : ∑ k ∈ Finset.range m, e k z = h m z - h 0 z - ∑ k ∈ Finset.range m, P k z := by
-      simp only [e, Pi.sub_apply, Finset.sum_sub_distrib, Finset.sum_range_sub fun k ↦ h k z]
-    simp only [Pi.add_apply]
-    rw [← hs.sum_add_tsum_nat_add m, htel]
-    abel
+  obtain ⟨hsplit, htail⟩ := tsum_eqOn_sum_add_tail_and_differentiableOn e hU m
+    ((summable_nat_add_iff m).2 summable_geometric_two)
+    (fun k ↦ (hdiff (k + m) (Nat.le_add_left m k)).sub (hP (k + m)))
+    fun k z hz ↦ hP_le _ (Nat.le_add_left m k) z hz
+  refine ⟨fun z ↦ ∑' k, e (k + m) z - ∑ k ∈ Finset.range m, P k z,
+    htail.sub (DifferentiableOn.fun_sum fun k _ ↦ hP k), fun z hz ↦ ?_⟩
+  have htel : ∑ k ∈ Finset.range m, e k z = h m z - h 0 z - ∑ k ∈ Finset.range m, P k z := by
+    simp only [e, Pi.sub_apply, Finset.sum_sub_distrib, Finset.sum_range_sub fun k ↦ h k z]
+  simp only [Pi.add_apply]
+  have hsz : (∑' k, (h (k + 1) - h k - P k) z) =
+      ∑ k ∈ Finset.range m, e k z + ∑' k, e (k + m) z := hsplit hz
+  rw [hsz, htel]
+  abel
 
 /-- **Telescoping step on growing balls.** If consecutive differences `h (k + 1) - h k` are
 holomorphic on the growing balls `ball c (r k)` of a complex normed space and are approximated

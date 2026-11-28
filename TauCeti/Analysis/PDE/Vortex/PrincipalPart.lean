@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Data.Multiset.Fintype
-import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma
+import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma.Basic
 import TauCeti.Analysis.PDE.Vortex.LogVariation
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas

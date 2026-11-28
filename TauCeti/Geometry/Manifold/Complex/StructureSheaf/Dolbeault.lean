@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-public import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma
+public import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype

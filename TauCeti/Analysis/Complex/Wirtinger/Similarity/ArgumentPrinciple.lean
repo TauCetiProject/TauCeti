@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Analytic.ZeroCount
-import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma
+import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma.Basic
 import TauCeti.Analysis.Complex.Wirtinger.Green
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
 import TauCeti.Analysis.Complex.ZeroMultiplicity

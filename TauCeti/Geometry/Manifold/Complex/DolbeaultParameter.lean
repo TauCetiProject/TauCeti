@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import TauCeti.Analysis.Complex.Wirtinger.OpenDomain
+import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma.Parameter
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 
