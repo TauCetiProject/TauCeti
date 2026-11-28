@@ -735,12 +735,14 @@ private theorem stretchSimilarityHomAux_apply (hlam : lam ∈ dominantChamber P 
     {n : ℕ} (hn : 0 < n) (π : LSPath P b lam) :
     stretchSimilarityHomAux hlam hn π = π.stretch n hn := by
   apply toRatPLPath_injective (nsmul_mem_dominantChamber P b n hlam)
-  rw [toRatPLPath_def, toRatPLPath_def, toPLPath_stretch, stretchSimilarityHomAux,
-    NormalCrystal.SimilarityHom.comp_apply, NormalCrystal.SimilarityHom.comp_apply,
-    NormalCrystal.SimilarityHom.coe_ofStrictHom, NormalCrystal.SimilarityHom.coe_ofStrictHom,
-    NormalCrystal.StrictIso.coe_toStrictHom, NormalCrystal.StrictIso.coe_toStrictHom,
-    toPLPath_toPLPathComponentIso_symm, PLPath.straightComponentDilationSimilarityHom_apply,
-    toPLPathComponentIso_apply, toPLPathHom_apply]
+  simp only [toRatPLPath_def, stretchSimilarityHomAux, NormalCrystal.SimilarityHom.comp_apply,
+    NormalCrystal.SimilarityHom.coe_ofStrictHom, NormalCrystal.StrictIso.coe_toStrictHom]
+  calc
+    _ = _ := toPLPath_toPLPathComponentIso_symm _ _ _ _
+    _ = _ := PLPath.straightComponentDilationSimilarityHom_apply _ _ _ hn _
+    _ = (π.toPLPath ℚ _).map ((n : ℚ) • LinearMap.id) := by
+        rw [toPLPathComponentIso_apply, toPLPathHom_apply]
+    _ = _ := (toPLPath_stretch ℚ _ π n hn).symm
 
 /-- **Kashiwara–Littelmann similarity morphism `B(λ) → B(n • λ)`** on the normal crystal of
 Lakshmibai–Seshadri paths, induced by `LSPath.stretch`. -/
