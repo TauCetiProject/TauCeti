@@ -124,7 +124,7 @@ private theorem IsHermitian.exists_isUnit_det_and_conjTranspose_mul_mul_apply_se
   refine ⟨updateCol 1 i (z • v), ?_, ?_⟩
   · have hdet : (updateCol (1 : Matrix n n R) i (z • v)).det = z * v i := by
       rw [← det_transpose, ← updateRow_transpose, transpose_one, det_updateRow_one]
-      rfl
+      rw [Pi.smul_apply, smul_eq_mul]
     rw [hdet]
     exact (hyu.unit⁻¹).isUnit.mul hvi
   · have hscale : star (z • v) ⬝ᵥ b *ᵥ (z • v) =

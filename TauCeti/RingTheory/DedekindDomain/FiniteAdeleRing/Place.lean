@@ -99,6 +99,19 @@ theorem coe_integralProj_apply (v : HeightOneSpectrum R) (a : integralAdeles R K
     (integralProj K v a : v.adicCompletion K) = (a : FiniteAdeleRing R K) v :=
   (RingHom.coe_restrict_apply _ _ _ _ a).trans (proj_apply v (a : FiniteAdeleRing R K))
 
+variable (K) in
+/-- The projection of integral finite adeles into the completion at a finite place. -/
+@[expose] noncomputable def integralCompletionProj (v : HeightOneSpectrum R) :
+    integralAdeles R K →+* v.adicCompletion K :=
+  (v.adicCompletionIntegers K).subtype.comp (integralProj K v)
+
+/-- The completion projection of an integral adele reads off its component. -/
+@[simp]
+theorem integralCompletionProj_apply (v : HeightOneSpectrum R) (a : integralAdeles R K) :
+    integralCompletionProj K v a = (a : FiniteAdeleRing R K) v := by
+  rw [integralCompletionProj, RingHom.comp_apply, ValuationSubring.subtype_apply,
+    coe_integralProj_apply]
+
 /-! ### Finite adeles supported at one place -/
 
 variable (K) in

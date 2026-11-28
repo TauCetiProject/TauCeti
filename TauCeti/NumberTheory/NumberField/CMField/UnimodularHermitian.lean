@@ -92,9 +92,8 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_conjPlace_eq
     obtain ⟨y, hy, hyu⟩ := exists_adicCompletionCongr_mul_self_eq h h2 hne
       (adicCompletionIntegers.isUnit_iff_valued_eq_one.1 hu) (by rw [← hstar, hsu])
     refine ⟨⟨y, hy⟩, Subtype.ext ?_⟩
-    change ((star (⟨y, hy⟩ : w.adicCompletionIntegers E) : w.adicCompletionIntegers E) :
-      w.adicCompletion E) * y = u
-    rwa [hstar]
+    rw [MulMemClass.coe_mul, hstar]
+    exact hyu
   exact hB.exists_conjTranspose_mul_mul_eq_one hdet h2O hnorm
 
 end IsDedekindDomain.HeightOneSpectrum
@@ -111,11 +110,11 @@ private theorem map_conjTranspose_mul_mul_apply_place [Fintype ι]
     {w w' : HeightOneSpectrum (𝓞 E)}
     (hw : ∀ x, w'.valuation E ((complexConj E).toRingEquiv x) = w.valuation E x)
     (M b N : Matrix ι ι (integralAdeles (𝓞 E) E)) :
-    (Mᴴ * b * N).map ((w'.adicCompletionIntegers E).subtype.comp (integralProj E w')) =
-      ((M.map ((w.adicCompletionIntegers E).subtype.comp (integralProj E w))).map
+    (Mᴴ * b * N).map (integralCompletionProj E w') =
+      ((M.map (integralCompletionProj E w)).map
         (HeightOneSpectrum.adicCompletionCongr w w' _ hw))ᵀ *
-        b.map ((w'.adicCompletionIntegers E).subtype.comp (integralProj E w')) *
-        N.map ((w'.adicCompletionIntegers E).subtype.comp (integralProj E w')) := by
+        b.map (integralCompletionProj E w') *
+        N.map (integralCompletionProj E w') := by
   rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_conjTranspose_apply_place M hw]
 
 open Classical in
@@ -126,13 +125,13 @@ the pair `{w, conj w}` (for a well-ordering of the places) and with `1` at the s
 private theorem map_conjTranspose_mul_mul_apply_place_eq_one [Fintype ι] [DecidableEq ι]
     {b k : Matrix ι ι (integralAdeles (𝓞 E) E)} (hb : b.IsHermitian) (hdet : IsUnit b.det)
     {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace ≠ w)
-    (h₁ : k.map ((w.adicCompletionIntegers E).subtype.comp (integralProj E w)) =
+    (h₁ : k.map (integralCompletionProj E w) =
       (if WellOrderingRel w w.conjPlace then b⁻¹ else 1).map
-        ((w.adicCompletionIntegers E).subtype.comp (integralProj E w)))
-    (h₂ : k.map ((w.conjPlace.adicCompletionIntegers E).subtype.comp (integralProj E w.conjPlace)) =
+        (integralCompletionProj E w))
+    (h₂ : k.map (integralCompletionProj E w.conjPlace) =
       (if WellOrderingRel w.conjPlace w then b⁻¹ else 1).map
-        ((w.conjPlace.adicCompletionIntegers E).subtype.comp (integralProj E w.conjPlace))) :
-    (kᴴ * b * k).map ((w.adicCompletionIntegers E).subtype.comp (integralProj E w)) = 1 := by
+        (integralCompletionProj E w.conjPlace)) :
+    (kᴴ * b * k).map (integralCompletionProj E w) = 1 := by
   -- `k` agrees with `N₁` at `w` and with `N₂` at `conj w`, where `N₂ᴴ * b * N₁ = 1`
   suffices hN : (if WellOrderingRel w.conjPlace w then b⁻¹ else 1)ᴴ * b *
       (if WellOrderingRel w w.conjPlace then b⁻¹ else 1) = 1 by
@@ -161,7 +160,7 @@ private theorem exists_local_congruence [Fintype ι] [DecidableEq ι]
         (∀ i j, K i j ∈ w.adicCompletionIntegers E) ∧
         (K.map (HeightOneSpectrum.adicCompletionCongr w w _
           (HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq h)))ᵀ *
-          b.map ((w.adicCompletionIntegers E).subtype.comp (integralProj E w)) * K = 1 := by
+          b.map (integralCompletionProj E w) * K = 1 := by
   let _ := w.adicCompletionIntegersStarRing h
   let B := b.map (integralProj E w)
   have hB : B.IsHermitian := by
@@ -170,12 +169,12 @@ private theorem exists_local_congruence [Fintype ι] [DecidableEq ι]
     apply Subtype.ext
     rw [conjTranspose_apply, w.coe_star_adicCompletionIntegers h]
     have hp := congrArg (fun M ↦ M.map
-      ((w.adicCompletionIntegers E).subtype.comp (integralProj E w))) hb.eq
+      (integralCompletionProj E w)) hb.eq
     rw [Matrix.map_conjTranspose_apply_place b
       (HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq h)] at hp
     exact congrFun (congrFun hp i) j
   have hdetB : IsUnit B.det := by
-    change IsUnit (b.map (integralProj E w)).det
+    dsimp only [B]
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
     exact hdet.map _
   obtain ⟨KO, -, hKO⟩ := w.exists_conjTranspose_mul_mul_eq_one_of_conjPlace_eq h
@@ -190,7 +189,7 @@ private theorem exists_local_congruence [Fintype ι] [DecidableEq ι]
       ValuationSubring.subtype_apply, w.coe_star_adicCompletionIntegers h]
   rw [hKOσ]
   simpa only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _),
-    B, Matrix.map_map, RingHom.coe_comp] using
+    B, Matrix.map_map, integralCompletionProj, RingHom.coe_comp] using
     congrArg (fun M ↦ M.map (w.adicCompletionIntegers E).subtype) hKO
 
 /-- **Unimodular hermitian matrices over the integral finite adeles have orthonormal bases.** Let
@@ -212,7 +211,7 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq [Fintype ι] 
   let Kc (w : HeightOneSpectrum (𝓞 E)) : Matrix ι ι (w.adicCompletion E) :=
     if h : w.conjPlace = w then K w h
     else (if WellOrderingRel w w.conjPlace then b⁻¹ else 1).map
-      ((w.adicCompletionIntegers E).subtype.comp (integralProj E w))
+      (integralCompletionProj E w)
   have hKc_mem (w : HeightOneSpectrum (𝓞 E)) (i j : ι) :
       Kc w i j ∈ w.adicCompletionIntegers E := by
     simp only [Kc]
@@ -224,15 +223,14 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq [Fintype ι] 
     ⟨integralEmbedding fun w ↦ ⟨Kc w i j, hKc_mem w i j⟩,
       mem_integralAdeles.2 fun w ↦ by rw [integralEmbedding_apply]; exact hKc_mem w i j⟩
   have hk (w : HeightOneSpectrum (𝓞 E)) :
-      k.map ((w.adicCompletionIntegers E).subtype.comp (integralProj E w)) = Kc w :=
+      k.map (integralCompletionProj E w) = Kc w :=
     Matrix.ext fun i j ↦ by
-      simp only [map_apply, RingHom.comp_apply, ValuationSubring.subtype_apply,
-        coe_integralProj_apply]
+      simp only [map_apply, integralCompletionProj_apply]
       exact integralEmbedding_apply _ w
   have hplace (w : HeightOneSpectrum (𝓞 E)) : (kᴴ * b * k).map
-        ((w.adicCompletionIntegers E).subtype.comp (integralProj E w)) =
+        (integralCompletionProj E w) =
       (1 : Matrix ι ι (integralAdeles (𝓞 E) E)).map
-        ((w.adicCompletionIntegers E).subtype.comp (integralProj E w)) := by
+        (integralCompletionProj E w) := by
     rw [Matrix.map_one _ (map_zero _) (map_one _)]
     by_cases h : w.conjPlace = w
     · rw [map_conjTranspose_mul_mul_apply_place
@@ -244,8 +242,7 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq [Fintype ι] 
   refine ⟨k, ?_⟩
   have hkb : kᴴ * b * k = 1 := Matrix.ext fun i j ↦
     Subtype.ext (FiniteAdeleRing.ext E fun w ↦ by
-      simpa only [map_apply, RingHom.comp_apply, ValuationSubring.subtype_apply,
-        coe_integralProj_apply] using congrFun (congrFun (hplace w) i) j)
+      simpa only [map_apply, integralCompletionProj_apply] using congrFun (congrFun (hplace w) i) j)
   exact ⟨IsUnit.of_mul_eq_one_right _ hkb, hkb⟩
 
 /-- **Unimodular hermitian matrices over the integral finite adeles have orthonormal bases, under

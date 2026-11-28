@@ -244,11 +244,11 @@ theorem Matrix.map_conjTranspose_apply_place {E : Type*} [Field E] [NumberField 
     {m n : Type*} (M : Matrix m n (integralAdeles (𝓞 E) E))
     {w w' : HeightOneSpectrum (𝓞 E)}
     (hw : ∀ x, w'.valuation E ((complexConj E).toRingEquiv x) = w.valuation E x) :
-    Mᴴ.map ((w'.adicCompletionIntegers E).subtype.comp (integralProj E w')) =
-      ((M.map ((w.adicCompletionIntegers E).subtype.comp (integralProj E w))).map
+    Mᴴ.map (integralCompletionProj E w') =
+      ((M.map (integralCompletionProj E w)).map
         (HeightOneSpectrum.adicCompletionCongr w w' _ hw))ᵀ :=
   Matrix.ext fun i j ↦ by
-    simp only [RingHom.comp_apply, ValuationSubring.subtype_apply, coe_integralProj_apply,
+    simp only [integralCompletionProj_apply,
       Matrix.map_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply, coe_star_integralAdeles,
       star_apply_eq_adicCompletionCongr hw]
 

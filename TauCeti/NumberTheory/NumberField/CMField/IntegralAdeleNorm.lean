@@ -102,8 +102,8 @@ theorem exists_adicCompletionCongr_mul_self_eq
     (Subtype.ext (by rw [hσO, hσu]))
   exact ⟨y, y.property, by
     have hh := congrArg Subtype.val hy
-    change (σO y : w.adicCompletion E) * (y : w.adicCompletion E) = u at hh
-    rwa [hσO] at hh⟩
+    rw [MulMemClass.coe_mul, hσO] at hh
+    exact hh⟩
 
 end IsDedekindDomain.HeightOneSpectrum
 
