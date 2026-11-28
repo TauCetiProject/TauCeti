@@ -458,7 +458,7 @@ theorem IsCMPoint.norm_map_scaledDiscr_mul_le_one (h : L.IsCMPoint d t)
   have h2 : ‖ι (2 ^ 12)‖ ≤ 1 := by
     rw [map_pow, map_ofNat, norm_pow]
     exact pow_le_one₀ (norm_nonneg _) (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one R 2)
-  have hcycle := IsUltrametricDist.norm_le_one_of_perm σ
+  have hcycle := IsUltrametricDist.norm_le_one_of_step σ
     (s := fun x ↦ ι ((Lr x).scaledDiscr (b * tr x)))
     (s' := fun x ↦ ι ((Lr x).scaledDiscr ((1 - b) * tr x)))
     (s₀ := fun x ↦ ι ((Lr x).scaledDiscr (tr x)))
@@ -486,13 +486,10 @@ theorem IsCMPoint.norm_map_scaledDiscr_le_one (h : L.IsCMPoint d t) (ι : ℂ �
   exacts [h.norm_map_scaledDiscr_mul_le_one hd hsq hω ι,
     h.norm_map_scaledDiscr_mul_le_one hd hsq (one_sub_eq_cmOmega_or_eq_conj hω) ι]
 
-end Integral
-
 /-- **`s_Λ(t)` is a unit at every prime.** For `d ≡ 7 mod 8` squarefree, a lattice `Λ` with CM
-point `t`, and a ring homomorphism `ι` from `ℂ` into an ultrametric commutative ring with
-multiplicative norm and `‖1‖ = 1` (such as `ℂ_[p]`), `‖ι (s_Λ(t))‖ = 1`. -/
-theorem IsCMPoint.norm_map_scaledDiscr_eq_one {R : Type*} [SeminormedCommRing R] [NormOneClass R]
-    [NormMulClass R] [IsUltrametricDist R] (h : L.IsCMPoint d t) (ι : ℂ →+* R) :
+point `t`, and a ring homomorphism `ι` from `ℂ` into an ultrametric ring with multiplicative norm
+and `‖1‖ = 1` (such as `ℂ_[p]`), `‖ι (s_Λ(t))‖ = 1`. -/
+theorem IsCMPoint.norm_map_scaledDiscr_eq_one (h : L.IsCMPoint d t) (ι : ℂ →+* R) :
     ‖ι (L.scaledDiscr t)‖ = 1 := by
   have hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1 := .inr (by omega)
   have : NeZero d := ⟨by omega⟩
@@ -502,9 +499,12 @@ theorem IsCMPoint.norm_map_scaledDiscr_eq_one {R : Type*} [SeminormedCommRing R]
   rw [finprod_eq_prod_of_fintype] at hprod
   have hle (x : _) : ‖ι ((Lr x).scaledDiscr (tr x))‖ ≤ 1 :=
     (htr x).norm_map_scaledDiscr_le_one hd hsq ι
+  -- `z ↦ ‖ι z‖` is multiplicative from `ℂ` to `ℝ`, so it carries over the product identity
   have hnorm : ∏ x, ‖ι ((Lr x).scaledDiscr (tr x))‖ = 1 := by
-    rw [← norm_prod, ← map_prod, hprod]
-    simp [norm_pow]
+    have h := map_prod ((normHom : R →*₀ ℝ).toMonoidHom.comp ι.toMonoidHom)
+      (fun x ↦ (Lr x).scaledDiscr (tr x)) Finset.univ
+    rw [hprod] at h
+    simpa [norm_pow] using h.symm
   -- `Λ` is homothetic to the representative of its class `x₀`
   obtain ⟨x₀, hhom⟩ := h.exists_homothetic hsq Lr hLr
   rw [(htr x₀).scaledDiscr_eq_of_homothetic hd h hhom]
@@ -514,6 +514,8 @@ theorem IsCMPoint.norm_map_scaledDiscr_eq_one {R : Type*} [SeminormedCommRing R]
   rw [← hnorm, ← Finset.mul_prod_erase _ _ (Finset.mem_univ x₀)]
   exact mul_le_of_le_one_right (norm_nonneg _)
     (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun x _ ↦ hle x)
+
+end Integral
 
 end Chain
 
@@ -540,12 +542,11 @@ theorem IsCMLattice.norm_map_le_one {R : Type*} [SeminormedRing R] [NormOneClass
       exact_mod_cast IsUltrametricDist.norm_natCast_le_one R 64
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) four_ne_zero).mp h4
 
-variable {R : Type*} [SeminormedCommRing R] [NormOneClass R] [NormMulClass R]
-  [IsUltrametricDist R]
+variable {R : Type*} [SeminormedRing R] [NormOneClass R] [NormMulClass R] [IsUltrametricDist R]
 
 /-- **The discriminant of a CM lattice is a unit at every prime.** For `d ≡ 7 mod 8` squarefree, a
-CM lattice `(Λ, t, a₁)` and a ring homomorphism `ι` from `ℂ` into an ultrametric commutative ring
-with multiplicative norm and `‖1‖ = 1` (such as `ℂ_[p]`), `‖ι a₁ ^ 4 - 64‖ = 1`. -/
+CM lattice `(Λ, t, a₁)` and a ring homomorphism `ι` from `ℂ` into an ultrametric ring with
+multiplicative norm and `‖1‖ = 1` (such as `ℂ_[p]`), `‖ι a₁ ^ 4 - 64‖ = 1`. -/
 theorem IsCMLattice.norm_map_pow_four_sub_sixty_four_eq_one (hd : d % 8 = 7) (hsq : Squarefree d)
     (h : L.IsCMLattice d t a₁) (ι : ℂ →+* R) : ‖ι a₁ ^ 4 - 64‖ = 1 := by
   rw [← map_pow, ← map_ofNat ι 64, ← map_sub, ← h.isNormalizedPointed.scaledDiscr_eq]

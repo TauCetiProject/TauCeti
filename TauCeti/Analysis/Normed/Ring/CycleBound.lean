@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Ultra
-public import Mathlib.GroupTheory.Perm.Basic
 import Mathlib.Data.Fintype.Lattice
 
 /-!
@@ -15,8 +14,8 @@ import Mathlib.Data.Fintype.Lattice
 Let `R` be an ultrametric seminormed ring with multiplicative seminorm. If two elements `x`, `y`
 have `‖x + y‖ ≤ 1` and `‖x y‖ > 1`, then `‖x‖ = ‖y‖`, so `‖x‖² = ‖x y‖`
 (`IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one`): a norm above one is replaced by its
-square root. For a permutation `σ` of a finite set, this shows that numbers `s(c)` satisfying
-suitable relations between `c` and `σ c` are integral (`IsUltrametricDist.norm_le_one_of_perm`):
+square root. For a map `σ` from a finite set to itself, this shows that numbers `s(c)` satisfying
+suitable relations between `c` and `σ c` are integral (`IsUltrametricDist.norm_le_one_of_step`):
 the least norm above one would be followed by a smaller one.
 
 This is the ultrametric step of the proof that the discriminant of a lattice with complex
@@ -49,12 +48,12 @@ theorem norm_sq_eq_norm_mul_of_norm_add_le_one {x y : R} (h_add : ‖x + y‖ �
   have h_eq := norm_eq_of_add_norm_lt_max h_max
   rw [norm_mul, ← h_eq, sq]
 
-/-- **Integrality along a cycle.** Let `σ` be a permutation of a finite set and `s`, `s'`, `s₀`
+/-- **Integrality along a cycle.** Let `σ` be a map from a finite set to itself and `s`, `s'`, `s₀`
 functions with values in an ultrametric ring with multiplicative seminorm such that, for every
 `c`, the sum `s c + s' c + s₀ c` and the product `s c * s' (σ c)` are integral, and
 `‖s (σ c) * s₀ (σ c)‖ = ‖s c‖`. Then every `s c` is integral: a norm `‖s c‖ > 1` is replaced by
 its square root at the step `c ↦ σ c`, so no such norm can be the least one. -/
-theorem norm_le_one_of_perm {X : Type*} [Finite X] (σ : Equiv.Perm X) {s s' s₀ : X → R}
+theorem norm_le_one_of_step {X : Type*} [Finite X] (σ : X → X) {s s' s₀ : X → R}
     (h_sum : ∀ c, ‖s c + s' c + s₀ c‖ ≤ 1) (h_dual : ∀ c, ‖s c * s' (σ c)‖ ≤ 1)
     (h_step : ∀ c, ‖s (σ c) * s₀ (σ c)‖ = ‖s c‖) (c : X) : ‖s c‖ ≤ 1 := by
   have halve (c : X) (hc : 1 < ‖s c‖) : ‖s (σ c)‖ ^ 2 = ‖s c‖ := by
