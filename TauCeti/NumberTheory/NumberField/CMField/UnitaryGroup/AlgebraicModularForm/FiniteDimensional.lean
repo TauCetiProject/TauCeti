@@ -81,15 +81,18 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [Finite (DoubleCoset.Quotient (V.finiteRationalPoints :
     Set (finiteAdelicUnitaryGroup E ι)) (K : Set _))] [FiniteDimensional k W]
 
+/-- Transfer finiteness of the rational class set to the range presentation used by coinduction. -/
+local instance finite_doubleCoset_finiteRationalEmbedding_range :
+    Finite (DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
+      Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)) := by
+  simpa only [finiteRationalPoints_def] using
+    (inferInstance : Finite (DoubleCoset.Quotient
+      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)))
+
 /-- Algebraic modular forms of character level with a finite double coset class set and
 finite-dimensional coefficients form a finite-dimensional space. -/
 instance finiteDimensional_algebraicModularFormsOfLevel :
     FiniteDimensional k (V.algebraicModularFormsOfLevel ρ K χ) := by
-  have : Finite (DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
-      Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)) := by
-    simpa only [finiteRationalPoints_def] using
-      (inferInstance : Finite (DoubleCoset.Quotient
-        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)))
   rw [algebraicModularFormsOfLevel_def]
   infer_instance
 
@@ -99,11 +102,6 @@ theorem finrank_algebraicModularFormsOfLevel_le :
     Module.finrank k (V.algebraicModularFormsOfLevel ρ K χ) ≤
       Nat.card (DoubleCoset.Quotient (V.finiteRationalPoints :
         Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)) * Module.finrank k W := by
-  have : Finite (DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
-      Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)) := by
-    simpa only [finiteRationalPoints_def] using
-      (inferInstance : Finite (DoubleCoset.Quotient
-        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)))
   rw [finiteRationalPoints_def]
   have hle : V.algebraicModularFormsOfLevel ρ K χ ≤
       weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
