@@ -28,6 +28,10 @@ reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the 
 `a ↦ (1 + a) ^ n` over `[0, 1]`, where that function is convex. This is the upper counterpart of
 Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
 
+In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1` preserves a
+lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
+linear programme at `1` without losing feasibility.
+
 ## Main results
 
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
@@ -36,6 +40,8 @@ Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
+* `TauCeti.one_le_mul_min_one_add_min_one`: `1 ≤ a min(x, 1) + min(y, 1)` from `1 ≤ a x + y` for
+  `x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
 -/
 
 public section
@@ -90,5 +96,23 @@ theorem natCast_mul_nonneg {α : Type*} [Semiring α] [PartialOrder α] [IsOrder
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   · exact mul_nonneg (Nat.cast_nonneg _) (hb hn)
+
+/-- Clipping at `1` preserves a covering inequality: for `x, y ≥ 0` and `a = 0` or `1 ≤ a`,
+`1 ≤ a x + y` implies `1 ≤ a min(x, 1) + min(y, 1)`. -/
+theorem one_le_mul_min_one_add_min_one {α : Type*} [Semiring α] [LinearOrder α]
+    [IsOrderedRing α] {a x y : α} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : a = 0 ∨ 1 ≤ a)
+    (h : 1 ≤ a * x + y) :
+    1 ≤ a * min x 1 + min y 1 := by
+  have ha0 : 0 ≤ a := ha.elim (·.ge) zero_le_one.trans
+  rcases le_total y 1 with hy1 | hy1
+  · rw [min_eq_left hy1]
+    rcases le_total x 1 with hx1 | hx1
+    · rwa [min_eq_left hx1]
+    · rw [min_eq_right hx1, mul_one]
+      rcases ha with rfl | ha
+      · simpa using h
+      · exact le_add_of_le_of_nonneg ha hy
+  · rw [min_eq_right hy1]
+    exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx zero_le_one))
 
 end TauCeti
