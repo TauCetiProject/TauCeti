@@ -158,25 +158,25 @@ variable {α β γ E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace 
   [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Moves the innermost of three iterated integrals outermost. -/
-theorem lintegral_lintegral_lintegral_rotate {ρ : Measure γ} [SFinite μ] [SFinite ν] [SFinite ρ]
+theorem lintegral_lintegral_lintegral_rotate [SFinite μ] [SFinite ν] [SFinite κ]
     {k : α → β × γ → ℝ≥0∞}
     (hk : Measurable fun p : α × (β × γ) ↦ k p.1 p.2) :
-    (∫⁻ b, ∫⁻ c, ∫⁻ a, k a (b, c) ∂μ ∂ρ ∂ν) =
-      ∫⁻ a, ∫⁻ b, ∫⁻ c, k a (b, c) ∂ρ ∂ν ∂μ := by
+    (∫⁻ b, ∫⁻ c, ∫⁻ a, k a (b, c) ∂μ ∂κ ∂ν) =
+      ∫⁻ a, ∫⁻ b, ∫⁻ c, k a (b, c) ∂κ ∂ν ∂μ := by
   have hInner (b : β) : Measurable fun p : γ × α ↦ k p.2 (b, p.1) :=
     hk.comp (measurable_snd.prodMk (measurable_const.prodMk measurable_fst))
   have hOuter : Measurable fun p : (α × β) × γ ↦ k p.1.1 (p.1.2, p.2) :=
     hk.comp ((measurable_fst.comp measurable_fst).prodMk
       ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
-  have hSections : Measurable fun p : α × β ↦ ∫⁻ c, k p.1 (p.2, c) ∂ρ :=
+  have hSections : Measurable fun p : α × β ↦ ∫⁻ c, k p.1 (p.2, c) ∂κ :=
     hOuter.lintegral_prod_right'
-  have hSwap : Measurable fun p : β × α ↦ ∫⁻ c, k p.2 (p.1, c) ∂ρ :=
+  have hSwap : Measurable fun p : β × α ↦ ∫⁻ c, k p.2 (p.1, c) ∂κ :=
     hSections.comp measurable_swap
   calc
-    _ = ∫⁻ b, ∫⁻ a, ∫⁻ c, k a (b, c) ∂ρ ∂μ ∂ν := by
+    _ = ∫⁻ b, ∫⁻ a, ∫⁻ c, k a (b, c) ∂κ ∂μ ∂ν := by
       refine lintegral_congr fun b ↦ ?_
-      exact lintegral_lintegral_swap (μ := ρ) (ν := μ) (hInner b).aemeasurable
-    _ = ∫⁻ a, ∫⁻ b, ∫⁻ c, k a (b, c) ∂ρ ∂ν ∂μ :=
+      exact lintegral_lintegral_swap (μ := κ) (ν := μ) (hInner b).aemeasurable
+    _ = ∫⁻ a, ∫⁻ b, ∫⁻ c, k a (b, c) ∂κ ∂ν ∂μ :=
       lintegral_lintegral_swap (μ := ν) (ν := μ) hSwap.aemeasurable
 
 /-- The truncated integral `t ↦ ∫⁻ x in {x | R t x}, g x ∂μ` of an a.e.-measurable integrand is
