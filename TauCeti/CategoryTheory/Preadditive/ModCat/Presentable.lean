@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.Presentable.StrongGenerator
 public import TauCeti.CategoryTheory.Functor.LocallySmall
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
@@ -49,22 +49,12 @@ instance (X : C) : IsFinitelyPresentable.{v} ((yoneda C).obj X) := by
 private lemma isSeparating_ofObj_yoneda [EssentiallySmall.{v} C] :
     (ObjectProperty.ofObj ((equivSmallModel.{v} C).inverse ⋙ yoneda C).obj).IsSeparating := by
   intro F G f g h
-  apply ObjectProperty.hom_ext
-  ext Y x
+  apply isSeparating_yoneda f g
+  rintro _ ⟨Y⟩ a
   let e := equivSmallModel.{v} C
-  let X := e.functor.obj Y.unop
-  have hs := (isIso_iff_bijective
-    ((coyonedaYonedaIsoEvaluation Y.unop).hom.app F)).1 inferInstance
-  obtain ⟨a, ha⟩ := hs.2 (ULift.up x)
-  let i := (yoneda C).mapIso (e.unitIso.app Y.unop)
-  have eq := h _ (ObjectProperty.ofObj_apply (e.inverse ⋙ yoneda C).obj X) (i.inv ≫ a)
-  have hab : a ≫ f = a ≫ g := by
-    simpa using congrArg (i.hom ≫ ·) eq
-  have hx : a.hom.app Y (𝟙 Y.unop) = x := by
-    simpa only [coyonedaYonedaIsoEvaluation_hom_app_down] using
-      congrArg (fun y : ULift.{u} (F.obj.obj Y) ↦ y.down) ha
-  simpa [Function.comp_def, hx] using
-    congrArg (fun t : (yoneda C).obj Y.unop ⟶ G ↦ t.hom.app Y (𝟙 Y.unop)) hab
+  let i := (yoneda C).mapIso (e.unitIso.app Y)
+  have h' := h _ ⟨e.functor.obj Y⟩ (i.inv ≫ a)
+  simpa using congrArg (i.hom ≫ ·) h'
 
 /-- The representable modules indexed by a small model of `C` form a strong generating family. -/
 lemma isStrongGenerator_ofObj_yoneda [EssentiallySmall.{v} C] :
@@ -363,8 +353,13 @@ theorem isCardinalPresentable_aleph_one_iff [EssentiallySmall.{v} C] (F : ModCat
       ∃ (I J : Type v) (_ : Countable I) (_ : Countable J) (X : I → C) (Y : J → C)
         (d : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (X i)),
         Nonempty (cokernel d ≅ F) := by
-  simpa [HasCardinalLT, lt_aleph_one_iff, mk_le_aleph0_iff, and_assoc, and_left_comm,
-    exists_prop] using isCardinalPresentable_iff_cokernel_of_representables ℵ₁ F
+  rw [isCardinalPresentable_iff_cokernel_of_representables]
+  simp only [hasCardinalLT_iff_cardinal_mk_lt, lt_aleph_one_iff, mk_le_aleph0_iff]
+  constructor
+  · rintro ⟨I, J, hI, hJ, X, Y, d, h⟩
+    exact ⟨I, J, hI, hJ, X, Y, d, h⟩
+  · rintro ⟨I, J, hI, hJ, X, Y, d, h⟩
+    exact ⟨I, J, hI, hJ, X, Y, d, h⟩
 
 /-- A module is finitely presentable exactly when its underlying functor has a finite
 presentation by representables. -/

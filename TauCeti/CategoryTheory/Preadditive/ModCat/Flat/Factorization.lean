@@ -54,12 +54,8 @@ private theorem exists_yonedaMatrix
 private theorem exists_biproduct_desc_app_id (y : ∀ j, F.obj.obj (op (Y j))) :
     ∃ p : (⨁ (yoneda C).obj ∘ Y) ⟶ F, ∀ j,
       (biproduct.ι ((yoneda C).obj ∘ Y) j ≫ p).hom.app (op (Y j)) (𝟙 (Y j)) = y j := by
-  have := (additiveFunctor_iff F.obj).1 F.property
-  refine ⟨biproduct.desc fun j ↦ ObjectProperty.homMk (preadditiveYonedaHomOfElement (y j)),
-    fun j ↦ ?_⟩
-  rw [biproduct.ι_desc]
-  exact (preadditiveYonedaHomOfElement_app_apply (y j) (op (Y j)) (𝟙 (Y j))).trans
-    (ConcreteCategory.congr_hom (F.obj.map_id (op (Y j))) (y j))
+  refine ⟨biproduct.desc (fun j ↦ yonedaHomEquiv.symm (y j)), fun j ↦ ?_⟩
+  rw [biproduct.ι_desc, ← yonedaHomEquiv_apply, AddEquiv.apply_symm_apply]
 
 private theorem biproduct_lift_comp_app_id {A : C} (β : ∀ j, A ⟶ Y j)
     (p : (⨁ (yoneda C).obj ∘ Y) ⟶ F) :

@@ -45,7 +45,7 @@ theorem isFiniteFree_def {F : ModCat.{v} C} :
   · rintro ⟨n, Y, ⟨e⟩⟩
     exact ⟨n, Y, ⟨(ι C).preimageIso (e ≪≫ (ιSigmaYonedaIso Y).symm)⟩⟩
   · rintro ⟨n, Y, ⟨e⟩⟩
-    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ ((ιSigmaYonedaIso Y).symm).symm⟩⟩
+    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ ιSigmaYonedaIso Y⟩⟩
 
 /-- Finite free modules are equivalently the finite biproducts of representable modules,
 up to isomorphism. -/
@@ -65,7 +65,7 @@ instance : (isFiniteFree C).IsClosedUnderIsomorphisms where
 /-- A finite coproduct of representable modules is finite free. -/
 theorem isFiniteFree_coproduct_yoneda {n : ℕ} (Y : Fin n → C) :
     isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) :=
-  (isFiniteSumOfRepresentables_sigma Y).of_iso ((ιSigmaYonedaIso Y).symm)
+  (isFiniteSumOfRepresentables_sigma Y).of_iso (ιSigmaYonedaIso Y).symm
 
 /-- A finite biproduct of representable modules is finite free. -/
 theorem isFiniteFree_biproduct_yoneda {n : ℕ} (Y : Fin n → C) :
