@@ -310,6 +310,51 @@ theorem gradedGram_apply_eq_zero_of_add_ne_zero [Zero R] [One R] [Neg R] (N : R)
     simp [Fin.val_rev] at h
     omega
 
+section Pairings
+
+variable [Fintype X] [NonAssocRing R] {N : R}
+
+/-- The entry of `v ᵥ* gradedGram X s N` at `l` vanishes when `v` vanishes at every basis vector
+of grade `-grade l`, since the graded Gram matrix pairs only opposite grades. -/
+theorem vecMul_gradedGram_apply_eq_zero {v : X ⊕ Fin s → R} {l : X ⊕ Fin s}
+    (hv : ∀ m, gradedGrade X s m + gradedGrade X s l = 0 → v m = 0) :
+    (v ᵥ* gradedGram X s N) l = 0 := by
+  rw [vecMul_apply_eq_sum]
+  refine Finset.sum_eq_zero fun m _ ↦ ?_
+  by_cases hm : gradedGrade X s m + gradedGrade X s l = 0
+  · rw [hv m hm, zero_mul]
+  · rw [gradedGram_apply_eq_zero_of_add_ne_zero N hm, mul_zero]
+
+/-- The graded Gram matrix pairs `v` and `w` to zero when, for any two basis vectors of opposite
+grades, `v` vanishes at the first or `w` at the second. -/
+theorem dotProduct_gradedGram_mulVec_eq_zero {v w : X ⊕ Fin s → R}
+    (h : ∀ k l, gradedGrade X s k + gradedGrade X s l = 0 → v k = 0 ∨ w l = 0) :
+    v ⬝ᵥ gradedGram X s N *ᵥ w = 0 := by
+  rw [dotProduct]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  by_cases hk : v k = 0
+  · rw [hk, zero_mul]
+  · suffices (gradedGram X s N *ᵥ w) k = 0 by rw [this, mul_zero]
+    rw [mulVec, dotProduct]
+    refine Finset.sum_eq_zero fun l _ ↦ ?_
+    by_cases hkl : gradedGrade X s k + gradedGrade X s l = 0
+    · rw [(h k l hkl).resolve_left hk, mul_zero]
+    · rw [gradedGram_apply_eq_zero_of_add_ne_zero N hkl, zero_mul]
+
+variable [StarAddMonoid R] {d : ℤ} {x w : X ⊕ Fin s → R}
+
+/-- A vector `x` supported in grades `> d` is orthogonal to every vector `w` supported in grades
+`≥ -d`, for the form of the graded Gram matrix. -/
+theorem star_dotProduct_gradedGram_mulVec_eq_zero (hx : ∀ p, gradedGrade X s p ≤ d → x p = 0)
+    (hw : ∀ q, gradedGrade X s q < -d → w q = 0) :
+    star x ⬝ᵥ gradedGram X s N *ᵥ w = 0 :=
+  dotProduct_gradedGram_mulVec_eq_zero fun k l hkl ↦ by
+    by_cases hk : gradedGrade X s k ≤ d
+    · exact .inl (by rw [Pi.star_apply, hx k hk, star_zero])
+    · exact .inr (hw l (by omega))
+
+end Pairings
+
 /-- The graded Gram matrix is block diagonal, with the identity on `X`. -/
 theorem gradedGram_eq_fromBlocks [Zero R] [One R] [Neg R] (N : R) :
     gradedGram X s N = fromBlocks 1 0 0 (gradedGram X s N).toBlocks₂₂ := by
