@@ -122,11 +122,8 @@ theorem complexConj_trans_complexConj :
 
 variable {K} in
 /-- The automorphisms of a CM field `K` over `K⁺` are the identity and complex conjugation. -/
-theorem eq_one_or_eq_complexConj (σ : K ≃ₐ[K⁺] K) : σ = 1 ∨ σ = complexConj K := by
-  have hcard : Nat.card (K ≃ₐ[K⁺] K) = 2 :=
-    (IsQuadraticExtension.finrank_eq_two K⁺ K) ▸ IsGalois.card_aut_eq_finrank K⁺ K
-  exact or_iff_not_imp_left.2 fun h ↦
-    ((Nat.card_eq_two_iff' 1).1 hcard).unique h (complexConj_ne_one K)
+theorem eq_one_or_eq_complexConj (σ : K ≃ₐ[K⁺] K) : σ = 1 ∨ σ = complexConj K :=
+  Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq K⁺ K (complexConj_ne_one K) σ
 
 /-- **Hilbert's Theorem 90 for a CM field.** A unit `x` of a CM field satisfies
 `x * conj x = 1` if and only if `x = conj y / y` for a unit `y`. -/
