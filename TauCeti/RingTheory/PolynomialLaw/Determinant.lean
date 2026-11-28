@@ -260,21 +260,34 @@ theorem toFun_tmul_one {S : Type*} [CommSemiring S] [Algebra A S] (s : S) :
   rw [D.isMultiplicative.toFun_one] at h
   simpa [Algebra.TensorProduct.one_def, smul_tmul'] using h
 
-/-- After scalar extension to `A[X]`, `D(1 ⊗ x + X ⊗ 1) = ∑ᵢ Λᵢ(x) X^(d - i)`. -/
-theorem rid_toFun_one_tmul_add_X_tmul_one (x : R) :
-    Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun A[X] (1 ⊗ₜ x + X ⊗ₜ 1)) =
-      ∑ i ∈ Finset.range (d + 1), C (D.charCoeff i x) * X ^ (d - i) := by
-  simp [toFun_tmul_add_tmul_one, smul_eq_C_mul]
+/-- Over a commutative `A`-algebra `S`, `D(1 ⊗ x + X ⊗ 1)` in `S[X]` is the sum of
+`X^(d - i)` weighted by the images of the characteristic coefficients `Λᵢ(x)` in `S`. -/
+theorem rid_toFun_one_tmul_add_X_tmul_one {S : Type*} [CommSemiring S] [Algebra A S] (x : R) :
+    Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] (1 ⊗ₜ x + X ⊗ₜ 1)) =
+      ∑ i ∈ Finset.range (d + 1), C (algebraMap A S (D.charCoeff i x)) * X ^ (d - i) := by
+  rw [D.toFun_tmul_add_tmul_one, map_sum]
+  simp only [one_pow, one_mul, Algebra.TensorProduct.rid_tmul, Algebra.smul_def,
+    IsScalarTower.algebraMap_apply A S S[X], Polynomial.algebraMap_apply, Algebra.algebraMap_self,
+    RingHom.id_apply]
+
+/-- For `i ≤ d`, the coefficient of `X^(d - i)` in `D(1 ⊗ x + X ⊗ 1)` over `S[X]` is the image
+of `Λᵢ(x)` in the commutative `A`-algebra `S`. -/
+theorem coeff_rid_toFun_one_tmul_add_X_tmul_one_algebraMap {S : Type*} [CommSemiring S]
+    [Algebra A S] {i : ℕ} (hi : i ≤ d) (x : R) :
+    (Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] (1 ⊗ₜ x + X ⊗ₜ 1))).coeff (d - i) =
+      algebraMap A S (D.charCoeff i x) := by
+  rw [rid_toFun_one_tmul_add_X_tmul_one, finsetSum_coeff,
+    Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega)) fun j hj hji ↦ by
+      rw [coeff_C_mul_X_pow, ite_eq_right (by simp only [Finset.mem_range] at hj; omega)],
+    coeff_C_mul_X_pow, ite_eq_left rfl]
 
 /-- For `i ≤ d`, the coefficient of `X^(d - i)` in `D(1 ⊗ x + X ⊗ 1)`, computed after scalar
 extension to `A[X]`, is `Λᵢ(x)`. -/
 theorem coeff_rid_toFun_one_tmul_add_X_tmul_one {i : ℕ} (hi : i ≤ d) (x : R) :
     (Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun A[X] (1 ⊗ₜ x + X ⊗ₜ 1))).coeff (d - i) =
       D.charCoeff i x := by
-  rw [rid_toFun_one_tmul_add_X_tmul_one, finsetSum_coeff,
-    Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega)) fun j hj hji ↦ by
-      rw [coeff_C_mul_X_pow, ite_eq_right (by simp at hj; omega)],
-    coeff_C_mul_X_pow, ite_eq_left rfl]
+  simpa only [Algebra.algebraMap_self_apply] using
+    D.coeff_rid_toFun_one_tmul_add_X_tmul_one_algebraMap (S := A) hi x
 
 /-- `D(s x + t) = ∑ᵢ sⁱ t^(d - i) Λᵢ(x)` for scalars `s, t ∈ A`. -/
 theorem map_smul_add_algebraMap (s t : A) (x : R) :
@@ -297,24 +310,12 @@ theorem monic_rid_toFun_one_tmul_add_X_tmul_one
     (S : Type*) [CommSemiring S] [Algebra A S] (x : R) :
     (Algebra.TensorProduct.rid A A S[X]
       (D.toLaw.toFun S[X] (1 ⊗ₜ x + (X : S[X]) ⊗ₜ 1))).Monic := by
-  have hexpand : Algebra.TensorProduct.rid A A S[X]
-      (D.toLaw.toFun S[X] (1 ⊗ₜ x + (X : S[X]) ⊗ₜ 1)) =
-      ∑ i ∈ Finset.range (d + 1), C (algebraMap A S (D.charCoeff i x)) * X ^ (d - i) := by
-    rw [D.toFun_tmul_add_tmul_one, map_sum]
-    simp only [one_pow, one_mul, Algebra.TensorProduct.rid_tmul, Algebra.smul_def,
-      IsScalarTower.algebraMap_apply A S S[X], Polynomial.algebraMap_apply,
-      Algebra.algebraMap_self, RingHom.id_apply]
-  rw [hexpand]
   apply monic_of_natDegree_le_of_coeff_eq_one d
-  · exact natDegree_sum_le_of_forall_le _ _ fun i _ ↦
+  · rw [D.rid_toFun_one_tmul_add_X_tmul_one]
+    exact natDegree_sum_le_of_forall_le _ _ fun i _ ↦
       (natDegree_C_mul_X_pow_le _ _).trans (Nat.sub_le d i)
-  · rw [finsetSum_coeff]
-    simp only [coeff_C_mul_X_pow]
-    rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr (by lia))]
-    · simp only [Nat.sub_zero, ite_true, D.charCoeff_zero, _root_.map_one]
-    · intro i hi hne
-      have hid := Finset.mem_range.mp hi
-      rw [ite_eq_right (by lia)]
+  · simpa only [Nat.sub_zero, D.charCoeff_zero, _root_.map_one] using
+      D.coeff_rid_toFun_one_tmul_add_X_tmul_one_algebraMap (S := S) (Nat.zero_le d) x
 
 section IsCancelAdd
 
