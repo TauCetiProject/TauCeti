@@ -202,6 +202,7 @@ theorem isClosed_singleton_diagonal (x : WithConstructibleTopology X) :
   exact mem_singleton_iff.2 (ext h.1.symm heq)
 
 /-- A point is closed exactly when its two endpoints coincide. -/
+@[simp]
 theorem isClosed_singleton_iff (q : WLocalization X) :
     IsClosed ({q} : Set (WLocalization X)) ↔
       toBase q = WithTopology.ofTopology (componentLabel q) := by
@@ -215,6 +216,7 @@ theorem isClosed_singleton_iff (q : WLocalization X) :
     exact isClosed_singleton_diagonal _
 
 /-- Two points belong to the same connected component exactly when their labels agree. -/
+@[simp]
 theorem mem_connectedComponent_iff {q r : WLocalization X} :
     q ∈ connectedComponent r ↔ componentLabel q = componentLabel r := by
   constructor
@@ -357,6 +359,13 @@ def map (f : X → Y) (hf : Continuous f) (q : WLocalization X) : WLocalization 
 theorem toBase_map {f : X → Y} (hf : Continuous f) (q : WLocalization X) :
     toBase (map f hf q) = f (toBase q) := (rfl)
 
+/-- The counit commutes with the map induced on w-localizations. -/
+@[simp]
+theorem toBase_naturality {f : X → Y} (hf : Continuous f) :
+    toBase ∘ map f hf = f ∘ toBase := by
+  funext q
+  exact toBase_map hf q
+
 @[simp]
 theorem componentLabel_map {f : X → Y} (hf : Continuous f) (q : WLocalization X) :
     componentLabel (map f hf q) =
@@ -407,6 +416,13 @@ noncomputable def lift (hY : IsWLocalSpace Y) (f : Y → X) (hf : Continuous f)
 @[simp]
 theorem toBase_lift (hY : IsWLocalSpace Y) {f : Y → X} (hf : Continuous f) (y : Y) :
     toBase (lift hY f hf y) = f y := (rfl)
+
+/-- Composing the canonical lift with the counit recovers the original map. -/
+@[simp]
+theorem toBase_comp_lift (hY : IsWLocalSpace Y) {f : Y → X} (hf : Continuous f) :
+    toBase ∘ lift hY f hf = f := by
+  funext y
+  exact toBase_lift hY hf y
 
 @[simp]
 theorem componentLabel_lift (hY : IsWLocalSpace Y) {f : Y → X} (hf : Continuous f) (y : Y) :
