@@ -8,9 +8,8 @@ module
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Log
 public import Mathlib.RingTheory.LocalRing.Defs
-import Mathlib.Data.Nat.Factorization.Basic
-import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Data.Nat.Choose.Multinomial
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # Clearing multinomial denominators in a local ring
@@ -31,28 +30,11 @@ namespace IsLocalRing
 /-- In a local ring where the prime `p` is not a unit, `p ^ e` clears the multinomial
 denominator if `e` is at least `s.card - 1` times the base-`p` logarithm of the sum of the
 parts. In particular, `s.card * f` works uniformly when that sum is at most `p ^ f`. -/
-theorem exists_multinomial_mul_eq_prime_pow {R ι : Type*} [CommRing R] [IsLocalRing R]
+theorem exists_multinomial_mul_eq_prime_pow {R ι : Type*} [Ring R] [IsLocalRing R]
     {p e : ℕ} (hp : p.Prime) (hpR : ¬ IsUnit (p : R)) (s : Finset ι) (a : ι → ℕ)
     (he : (s.card - 1) * Nat.log p (∑ i ∈ s, a i) ≤ e) :
-    ∃ c : R, (Nat.multinomial s a : R) * c = (p : R) ^ e := by
-  let n := Nat.multinomial s a
-  have hn : n ≠ 0 := (Nat.multinomial_pos s a).ne'
-  have hfac : n.factorization p ≤ e := (Nat.factorization_multinomial_le s a p).trans he
-  have hchar : ringChar (ResidueField R) = p :=
-    (hp.eq_one_or_self_of_dvd _ (not_not.mp (isUnit_natCast_iff_not_dvd.not.mp hpR))).resolve_left
-      (CharP.ringChar_ne_one (R := ResidueField R))
-  have hu : IsUnit ((n / p ^ n.factorization p : ℕ) : R) :=
-    isUnit_natCast_iff_not_dvd.mpr (by rw [hchar]; exact Nat.not_dvd_ordCompl hp hn)
-  obtain ⟨u, hu⟩ := hu
-  have hsplit : (n : R) = (p : R) ^ n.factorization p * ↑u := by
-    rw [hu]
-    simpa only [Nat.cast_mul, Nat.cast_pow] using
-      congrArg (Nat.cast : ℕ → R) (Nat.ordProj_mul_ordCompl_eq_self n p).symm
-  refine ⟨↑u⁻¹ * (p : R) ^ (e - n.factorization p), ?_⟩
-  calc
-    (n : R) * (↑u⁻¹ * (p : R) ^ (e - n.factorization p)) =
-        (p : R) ^ n.factorization p * (p : R) ^ (e - n.factorization p) := by
-      rw [hsplit, mul_assoc, ← mul_assoc (↑u : R), Units.mul_inv, one_mul]
-    _ = (p : R) ^ e := by rw [← pow_add, Nat.add_sub_of_le hfac]
+    ∃ c : R, (Nat.multinomial s a : R) * c = (p : R) ^ e :=
+  exists_natCast_mul_eq_prime_pow hp hpR (Nat.multinomial_pos s a).ne'
+    ((Nat.factorization_multinomial_le_mul_log s a p).trans he)
 
 end IsLocalRing

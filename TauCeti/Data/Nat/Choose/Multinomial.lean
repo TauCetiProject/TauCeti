@@ -26,7 +26,7 @@ namespace Nat
 
 /-- The multiplicity of `p` in a multinomial coefficient for `s.card` parts is bounded by
 `s.card - 1` times the base-`p` logarithm of the sum of the parts. -/
-theorem factorization_multinomial_le {ι : Type*} (s : Finset ι) (a : ι → ℕ) (p : ℕ) :
+theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : ι → ℕ) (p : ℕ) :
     (multinomial s a).factorization p ≤ (s.card - 1) * log p (∑ i ∈ s, a i) := by
   induction s using Finset.cons_induction with
   | empty => simp
