@@ -145,11 +145,8 @@ theorem isSubmersion_reindex_of_injective {m₁ m₂ : ℕ} {α : Fin (m₁ + 1)
         tangentSpaceCast IM (π (y.val (α i₂))) (π (y.val (α i₁)))
           (mfderiv IY IM π (y.val (α i₂)) (u i₂)) := by
     have hx := (mem_range_mfderiv_coe_iteratedFiberProduct_iff hn hπ m₁ x u).1 ⟨η, rfl⟩
-    change (fun z : Fin (m₁ + 1) → Y ↦ ∀ i₁ i₂ : Fin (m₁ + 1),
-      mfderiv IY IM π (z i₁) (u i₁) =
-        tangentSpaceCast IM (π (z i₂)) (π (z i₁))
-          (mfderiv IY IM π (z i₂) (u i₂))) (y.val ∘ α)
-    rw [← IteratedFiberProduct.coe_reindex α y]
+    dsimp only [x] at hx
+    rw [IteratedFiberProduct.coe_reindex] at hx
     exact hx
   let w₀ : TangentSpace IM (π (y.val (α 0))) := mfderiv IY IM π (y.val (α 0)) (u 0)
   have hsurj : ∀ j : Fin (m₂ + 1),
