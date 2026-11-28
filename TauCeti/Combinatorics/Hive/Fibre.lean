@@ -706,7 +706,7 @@ private theorem vertex_three_eq_center_of_ne_zero {p : Vertex 3}
 
 /-- At size `3`, `(1, 1, 1)` is the unique strictly interior vertex of `Δ₃`, so a hive is
 determined by its boundary and its value at `(1, 1, 1)`. -/
-theorem eq_of_boundary_eq_of_interior_eq_three {R : Type*} [AddCommGroup R] [Preorder R]
+theorem ext_three_of_boundary_eq_of_center_eq {R : Type*} [AddCommGroup R] [Preorder R]
     {h₁ h₂ : Hive 3 R} (hb : h₁.boundary = h₂.boundary)
     (hm : h₁ ⟨1, 1, 1, rfl⟩ = h₂ ⟨1, 1, 1, rfl⟩) : h₁ = h₂ := by
   refine ext fun p => ?_
@@ -726,7 +726,7 @@ interior vertex `(1, 1, 1)`. -/
 theorem fixedIntegerHive_three_ext {B : Fin 3 → Fin 3 → ℤ}
     (k₁ k₂ : FixedIntegerHive B)
     (hmid : k₁.val ⟨1, 1, 1, rfl⟩ = k₂.val ⟨1, 1, 1, rfl⟩) : k₁ = k₂ :=
-  Subtype.ext <| eq_of_boundary_eq_of_interior_eq_three (k₁.property.trans k₂.property.symm) hmid
+  Subtype.ext <| ext_three_of_boundary_eq_of_center_eq (k₁.property.trans k₂.property.symm) hmid
 
 end IntegerFibre
 
