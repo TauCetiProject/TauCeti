@@ -56,9 +56,8 @@ theorem lintegral_normalFlatMass_slice_sub_slice_le {K₁ K₂ : ℝ≥0}
   have hv_meas : Measurable fun x : Ω => v x := hv.continuousOn.domRestrict.measurable
   let Au (t : ℝ) : Set Ω := {x : Ω | u x < t}
   let Av (t : ℝ) : Set Ω := {x : Ω | v x < t}
-  have hAu (t : ℝ) : MeasurableSet (Au t) := measurableSet_lt hu_meas (measurable_const (a := t))
-  have hAv (t : ℝ) : MeasurableSet (Av t) := measurableSet_lt hv_meas (measurable_const (a := t))
-  -- Step 1: decompose `⟨T, v, t⟩ - ⟨T, u, t⟩ = Rt + ∂St` to bound its normal flat mass a.e.
+  have hAu (t : ℝ) : MeasurableSet (Au t) := measurableSet_lt hu_meas measurable_const
+  have hAv (t : ℝ) : MeasurableSet (Av t) := measurableSet_lt hv_meas measurable_const
   let μ : Measure Ω := massMeasure T + massMeasure (T ∘L extDerivCLM)
   have hae_bound : ∀ᵐ t : ℝ, (slice T v t - slice T u t).normalFlatMass ≤ μ (Av t ∆ Au t) := by
     filter_upwards [ae_isNormal_massRestrict_lt_of_lipschitzOnWith hT hu,
@@ -70,28 +69,22 @@ theorem lintegral_normalFlatMass_slice_sub_slice_le {K₁ K₂ : ℝ≥0}
       massRestrict (T ∘L extDerivCLM) (hAu t))
     have hdecomp : slice T v t - slice T u t = Rt + St ∘L extDerivCLM := by
       ext φ; simp [St, Rt, slice_apply _ hu_meas, slice_apply _ hv_meas]; ring
-    have hRt_normal : IsNormal Rt := by
-      have hRt_eq : Rt = (slice T v t - slice T u t) - St ∘L extDerivCLM := by rw [hdecomp]; abel
-      rw [hRt_eq]
+    have hRt : IsNormal Rt := by
+      rw [show Rt = (slice T v t - slice T u t) - St ∘L extDerivCLM by rw [hdecomp]; abel]
       exact (hNv_s.sub hNu_s).sub (hNv_r.sub hNu_r).comp_extDerivCLM
     refine ((slice T v t - slice T u t).normalFlatMass_le_of_eq_add_comp_extDerivCLM
-      hRt_normal (hNv_r.sub hNu_r) hdecomp).trans ?_
+      hRt (hNv_r.sub hNu_r) hdecomp).trans ?_
     rw [FunLike.coe_neg, mass_neg, _root_.add_apply, add_comm]
     exact add_le_add (mass_massRestrict_sub_le T (hAv t) (hAu t))
       (mass_massRestrict_sub_le (T ∘L extDerivCLM) (hAv t) (hAu t))
-  -- Step 2: integrate the a.e. bound and apply the superlevel symmetric-difference identity via
-  -- negation (`v x < t ↔ -t < -v x`).
   refine (lintegral_mono_ae hae_bound).trans_eq ?_
-  calc ∫⁻ t : ℝ, μ (Av t ∆ Au t)
-      = ∫⁻ t : ℝ, μ ({x : Ω | -t < -v x} ∆ {x : Ω | -t < -u x}) :=
-        lintegral_congr fun t => by simp only [Av, Au, neg_lt_neg_iff]
-    _ = ∫⁻ s : ℝ, μ ({x : Ω | s < -v x} ∆ {x : Ω | s < -u x}) :=
-        lintegral_neg_eq_self (fun s => μ ({x : Ω | s < -v x} ∆ {x : Ω | s < -u x}))
-    _ = ∫⁻ x : Ω, ‖-v x - -u x‖ₑ ∂μ :=
-        (Measure.lintegral_enorm_sub_eq_lintegral_measure_symmDiff_setOf_lt μ
-          hv_meas.neg.aemeasurable hu_meas.neg.aemeasurable).symm
-    _ = ∫⁻ x : Ω, edist (v x) (u x) ∂μ :=
-        lintegral_congr fun x => by rw [neg_sub_neg, ← eDist_eq_eNorm_sub, edist_comm]
+  refine (lintegral_congr fun t => by simp only [Av, Au, neg_lt_neg_iff] :
+      _ = ∫⁻ t : ℝ, μ ({x : Ω | -t < -v x} ∆ {x : Ω | -t < -u x})).trans ?_
+  refine (lintegral_neg_eq_self fun s => μ ({x : Ω | s < -v x} ∆ {x : Ω | s < -u x})).trans ?_
+  refine (Measure.lintegral_enorm_sub_eq_lintegral_measure_symmDiff_setOf_lt μ
+      hv_meas.neg.aemeasurable hu_meas.neg.aemeasurable).symm.trans ?_
+  exact lintegral_congr fun x => by
+    simp only [Pi.neg_apply, neg_sub_neg, ← eDist_eq_eNorm_sub, edist_comm]
 
 private theorem lintegral_normalFlatMass_slice_le_aux
     {N : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ} (hu : LipschitzOnWith K u Ω)
@@ -112,15 +105,10 @@ private theorem lintegral_normalFlatMass_slice_le_aux
       ae_isNormal_slice_of_lipschitzOnWith hS hu] with t hNR hNS
     refine ((slice N u t).normalFlatMass_le_of_eq_add_comp_extDerivCLM hNR hNS.neg (by
       rw [neg_comp, slice_comp_extDerivCLM S u t, neg_neg,
-        ← slice_add hR.isLocallyNormal hS.comp_extDerivCLM.isLocallyNormal]
-      simp)).trans ?_
-    rw [FunLike.coe_neg, mass_neg]
-    exact add_le_add (hmR_le t) (hmS_le t)
-  calc ∫⁻ t : ℝ, (slice N u t).normalFlatMass
-      ≤ ∫⁻ t : ℝ, (mR t + mS t) := lintegral_mono_ae hae
-    _ = (∫⁻ t : ℝ, mR t) + ∫⁻ t : ℝ, mS t := lintegral_add_left hmR_meas _
-    _ ≤ c * mass R + c * mass S := add_le_add hmR_int hmS_int
-    _ = c * (mass R + mass S) := (mul_add _ _ _).symm
+        ← slice_add hR.isLocallyNormal hS.comp_extDerivCLM.isLocallyNormal]; simp)).trans ?_
+    rw [FunLike.coe_neg, mass_neg]; exact add_le_add (hmR_le t) (hmS_le t)
+  exact (lintegral_mono_ae hae).trans <| (lintegral_add_left hmR_meas _).le.trans <|
+    (add_le_add hmR_int hmS_int).trans_eq (mul_add _ _ _).symm
 
 /-- **Normal flat-mass slicing inequality** on a general normed space:
 for a real normal `(k + 1)`-current `N` and `u` that is `K`-Lipschitz on `Ω`,
@@ -128,17 +116,15 @@ for a real normal `(k + 1)`-current `N` and `u` that is `K`-Lipschitz on `Ω`,
 theorem lintegral_normalFlatMass_slice_le
     {N : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ} (hN : IsNormal N)
     (hu : LipschitzOnWith K u Ω) :
-    ∫⁻ t : ℝ, (slice N u t).normalFlatMass ≤
-      (k + 2 : ℝ≥0∞) * (K : ℝ≥0∞) * N.normalFlatMass := by
+    ∫⁻ t : ℝ, (slice N u t).normalFlatMass ≤ (k + 2 : ℝ≥0∞) * (K : ℝ≥0∞) * N.normalFlatMass := by
   by_cases hK : K = 0
   · subst hK; simp [slice_eq_zero_of_lipschitzOnWith_zero hN.isLocallyNormal hu]
   refine lintegral_normalFlatMass_slice_le_aux hu (mul_ne_zero (by positivity) (by positivity))
     (by finiteness) (fun _ hR => ?_) fun _ hS => ?_
   · obtain ⟨m, hm1, hm2, hm3⟩ := exists_measurable_mass_slice_le_of_lipschitzOnWith hR hu
     exact ⟨m, hm1, hm2, hm3.trans (by gcongr; norm_num)⟩
-  · obtain ⟨m, hm1, hm2, hm3⟩ := exists_measurable_mass_slice_le_of_lipschitzOnWith hS hu
-    exact ⟨m, hm1, hm2, by
-      simpa only [Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two] using hm3⟩
+  · simpa only [Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two] using
+      exists_measurable_mass_slice_le_of_lipschitzOnWith hS hu
 
 section InnerProductSpace
 

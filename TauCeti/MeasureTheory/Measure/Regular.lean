@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!

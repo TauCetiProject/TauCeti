@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.Mass.Support
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import Mathlib.Analysis.Normed.Operator.Extend
-import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Distribution.Mass.Restriction
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Topology.Instances.ENNReal
@@ -19,71 +18,47 @@ import TauCeti.MeasureTheory.Measure.Regular
 # Evaluation of a current of locally finite mass on integrable forms
 
 Let `Ω` be an open set of a real normed space `E` and let `T : 𝓓^{n}(Ω, F) → ℝ` be a real-linear map
-on `F`-valued test functions with locally finite mass and mass measure `‖T‖`
-(`Distribution.massMeasure`). With `F = E [⋀^Fin k]→L[ℝ] ℝ` this is a `k`-current of locally finite
-mass. The domination `|T φ| ≤ ∫ ‖φ‖ d‖T‖` says that `T` is continuous for the `L¹(‖T‖)` norm on test
-functions, and test functions are dense in `L¹(‖T‖; F)`: for finite-dimensional `E` by
-`TestFunction.denseRange_toLp`, and trivially otherwise, since then `‖T‖ = 0`
-(`Distribution.massMeasure_eq_zero_of_not_finiteDimensional`). So `T` extends uniquely to a
-continuous linear functional `extendL1 T` on `L¹(‖T‖; F)` of norm at most one. This evaluates `T` on
-every `‖T‖`-integrable form: compactly supported continuous forms, and products of test forms with
-bounded Borel functions.
+with locally finite mass and mass measure `‖T‖` (`Distribution.massMeasure`). Since
+`|T φ| ≤ ∫ ‖φ‖ d‖T‖` and test functions are dense in `L¹(‖T‖; F)` (trivial when
+`¬FiniteDimensional ℝ E`, as `‖T‖ = 0`), `T` extends uniquely to a continuous linear functional
+`extendL1 T` on `L¹(‖T‖; F)` of norm `≤ 1`.
 
-In particular, for a measurable set `A ⊆ Ω` the **Borel restriction**
-`T ⌞ A : φ ↦ extendL1 T (1_A φ)` is again a continuous linear map on test functions with locally
-finite mass (`Distribution.massRestrict`). For `T` of locally finite mass, its mass measure is
-exactly `‖T‖` restricted to `A`, and its total mass is `‖T‖ A`, even when this value is infinite.
-Thus a Borel restriction of a finite-mass current has finite mass. It vanishes exactly when
-`‖T‖ A = 0`, is additive on disjoint sets, is linear in `T` on currents of locally finite mass,
-satisfies `(T ⌞ A) ⌞ B = T ⌞ (A ∩ B)`, commutes with open restriction,
-and is `T` itself for `A = Ω`. Its boundary need not have locally finite mass. Conversely, a
-splitting `T = R + R'` into maps of locally finite mass whose mass measures are `‖T‖ ⌞ A` and
-`‖T‖ ⌞ Aᶜ` has `R = T ⌞ A`.
+For a measurable set `A ⊆ Ω`, the **Borel restriction** `T ⌞ A : φ ↦ extendL1 T (1_A φ)` has locally
+finite mass (`Distribution.massRestrict`), mass measure `‖T‖ ⌞ A`, and total mass `‖T‖ A`. It is
+linear in `T`, vanishes iff `‖T‖ A = 0`, satisfies `(T ⌞ A) ⌞ B = T ⌞ (A ∩ B)`, commutes with open
+restriction, and equals `T` for `A = Ω`. Conversely, `T = R + R'` with `‖R‖ = ‖T‖ ⌞ A` and
+`‖R'‖ = ‖T‖ ⌞ Aᶜ` forces `R = T ⌞ A`.
 
 ## Main declarations
 
-* `Distribution.extendL1`: the extension of `T` to `L¹(‖T‖; F)`.
-* `Distribution.extendL1_toLp`, `Distribution.opNorm_extendL1_le`, `Distribution.extendL1_unique`:
-  it extends `T`, has norm at most one, and is the only continuous extension.
-* `Distribution.extendContinuous`: the extension of `T` to compactly supported continuous tests,
-  `φ ↦ extendL1 T φ`, which extends `T` (`Distribution.extendContinuous_monoCLM`) and has mass
-  measure `‖T‖` (`Distribution.massMeasure_extendContinuous`).
-* `Distribution.apply_eq_zero_of_forall_monoCLM_eq_zero`: a map of locally finite mass that vanishes
-  on smooth tests vanishes.
-* `Distribution.extendContinuous_unique`: `Distribution.extendContinuous T` is the only extension
-  of `T` of locally finite mass.
-* `Distribution.massRestrict`: the Borel restriction `T ⌞ A`.
-* `Distribution.enorm_massRestrict_apply_le`: `|(T ⌞ A) φ| ≤ ∫_A ‖φ‖ d‖T‖`.
-* `Distribution.mass_massRestrict_le`, `Distribution.mass_massRestrict_ne_top`,
-  `Distribution.massMeasure_massRestrict_le`: the mass bounds `M(T ⌞ A) ≤ ‖T‖ A`, preservation
-  of finite mass by Borel restrictions, and `‖T ⌞ A‖ ≤ ‖T‖ ⌞ A`.
-* `Distribution.massMeasure_massRestrict`, `Distribution.mass_massRestrict`: exact mass-measure
-  localization and total mass for `T` of locally finite mass.
-* `Distribution.massRestrict_eq_of_massMeasure_eq`: `T = R + R'` with `R`, `R'` of locally finite
-  mass, `‖R‖ = ‖T‖ ⌞ A` and `‖R'‖ = ‖T‖ ⌞ Aᶜ` forces `T ⌞ A = R`.
-* `Distribution.massRestrict_eq_zero_iff`: a restriction of `T` of locally finite mass vanishes
-  exactly on sets of zero mass measure.
-* `Distribution.massRestrict_apply_eq_zero_of_ae`, `Distribution.massRestrict_apply_eq_apply_of_ae`:
-  `(T ⌞ A) φ` is `0` when `φ` vanishes `‖T‖`-a.e. on `A`, and `T φ` when it vanishes off `A`.
-* `Distribution.dsupport_massRestrict_subset`: `T ⌞ A` is supported in the support of `T`.
-* `Distribution.tendsto_apply_smulLeftCLM_massRestrict`: smooth multiples `T (fᵢ φ)` converge to
-  `(T ⌞ A) φ` when the bounded smooth functions `fᵢ` converge pointwise on `Ω` to `1_A`.
+* `Distribution.extendL1`, `Distribution.extendL1_toLp`, `Distribution.extendL1_toLp_smul`,
+  `Distribution.opNorm_extendL1_le`, `Distribution.extendL1_unique`: `L¹(‖T‖; F)` extension.
+* `Distribution.extendContinuous`, `Distribution.extendContinuous_monoCLM`,
+  `Distribution.massMeasure_extendContinuous`, `Distribution.extendContinuous_unique`,
+  `Distribution.apply_eq_zero_of_forall_monoCLM_eq_zero`: extension to `C_c(Ω, F)`.
+* `Distribution.massRestrict`, `Distribution.enorm_massRestrict_apply_le`,
+  `Distribution.mass_massRestrict_le`, `Distribution.mass_massRestrict_ne_top`,
+  `Distribution.massMeasure_massRestrict_le`, `Distribution.massMeasure_massRestrict`,
+  `Distribution.mass_massRestrict`, `Distribution.massRestrict_eq_of_massMeasure_eq`: Borel
+  restriction `T ⌞ A`, its mass measure, and uniqueness.
+* `Distribution.massRestrict_empty`, `Distribution.massRestrict_univ`,
+  `Distribution.massRestrict_eq_zero_iff`, `Distribution.massRestrict_apply_eq_zero_of_ae`,
+  `Distribution.massRestrict_apply_eq_apply_of_ae`, `Distribution.dsupport_massRestrict_subset`:
+  basic identities and support bounds.
+* `Distribution.tendsto_apply_smulLeftCLM_massRestrict`, `Distribution.tendsto_massRestrict_apply`:
+  smooth approximation and dominated convergence.
 * `Distribution.massRestrict_add`, `Distribution.massRestrict_smul`,
   `Distribution.massRestrict_neg`, `Distribution.massRestrict_sub`,
-  `Distribution.mass_massRestrict_sub_le`: linearity in the current and the symmetric-difference
-  mass bound `M(T ⌞ A - T ⌞ B) ≤ ‖T‖ (A ∆ B)`.
-* `Distribution.massRestrict_massRestrict`: iterated Borel restriction `(T ⌞ A) ⌞ B = T ⌞ (A ∩ B)`.
-* `Distribution.measurable_massRestrict_lt_apply`: `t ↦ (T ⌞ {u < t}) φ` is Borel measurable.
-* `Distribution.massRestrict_comp_monoCLM`: Borel restriction commutes with open restriction.
-* `Distribution.tendsto_massRestrict_apply`: `(T ⌞ Aᵢ) φ → (T ⌞ B) φ` when `‖T‖`-almost every point
-  eventually lies in `Aᵢ` exactly when it lies in `B`.
+  `Distribution.mass_massRestrict_sub_le`, `Distribution.massRestrict_massRestrict`,
+  `Distribution.massRestrict_comp_monoCLM`: linearity, iterated restriction, and open restriction.
+* `Distribution.isLeftContinuous_massRestrict_lt_apply`,
+  `Distribution.measurable_massRestrict_lt_apply`: left-continuity and Borel measurability of
+  `t ↦ (T ⌞ {u < t}) φ`.
 
 ## References
 
-* H. Federer, *Geometric Measure Theory*, §4.1.5 and §4.1.7 (currents representable by
-  integration, their extension to `‖T‖`-summable forms, and the restriction `T ⌞ A`).
-* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §2 (the restriction of a
-  current of locally finite mass to a Borel set).
+* H. Federer, *Geometric Measure Theory*, §§4.1.5, 4.1.7.
+* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §2.
 -/
 
 public section
@@ -141,6 +116,18 @@ theorem extendL1_toLp (hT : HasLocallyFiniteMass T) (φ : 𝓓^{n}(Ω, F)) :
   exact LinearMap.extendOfNorm_eq (f := (T : 𝓓^{n}(Ω, F) →ₗ[ℝ] ℝ))
     denseRange_toLp_massMeasure
     ⟨1, norm_apply_le_one_mul hT⟩ φ
+
+/-- `extendL1 T` evaluates on the `L¹(‖T‖; F)` class of a smoothly multiplied test function `c • φ`
+as `T (smulLeftCLM hc φ)`. -/
+theorem extendL1_toLp_smul (hT : HasLocallyFiniteMass T) {c : E → ℝ} (hc : ContDiff ℝ n c)
+    (φ : 𝓓^{n}(Ω, F)) :
+    extendL1 T ((TestFunction.memLp_smul_of_continuous (hc.continuous.comp continuous_subtypeVal)
+        φ).toLp (fun x : Ω => c x • φ x)) =
+      T (TestFunction.smulLeftCLM hc φ) := by
+  rw [← extendL1_toLp hT]
+  refine congrArg (extendL1 T) ?_
+  rw [TestFunction.toLp_apply, MemLp.toLp_eq_toLp_iff]
+  exact ae_of_all _ fun x => by simp [TestFunction.smulLeftCLM_apply]
 
 /-- **Mass bound for the extension.** `|extendL1 T f| ≤ ∫ ‖f‖ d‖T‖`. -/
 theorem norm_extendL1_apply_le (f : Lp F 1 (massMeasure T)) : ‖extendL1 T f‖ ≤ ‖f‖ := by
@@ -352,11 +339,24 @@ theorem massRestrict_union (hA : MeasurableSet A) (hB : MeasurableSet B) (hAB : 
   simp only [add_apply, massRestrict_apply, TestFunction.indicatorToLp_union _ _ hA hB hAB,
     LinearMap.add_apply, map_add]
 
+/-- Restricting a current to the empty set gives zero. -/
+@[simp]
+theorem massRestrict_empty (T : 𝓕) :
+    massRestrict T (MeasurableSet.empty : MeasurableSet (∅ : Set Ω)) = 0 := by
+  ext φ; simp [massRestrict_apply]
+
 /-- The restriction of `T` to all of `Ω` is `T`. -/
 @[simp]
 theorem massRestrict_univ_apply (hT : HasLocallyFiniteMass T) (φ : 𝓓^{n}(Ω, F)) :
     massRestrict T MeasurableSet.univ φ = T φ := by
   rw [massRestrict_apply, TestFunction.indicatorToLp_univ, extendL1_toLp hT]
+
+/-- Restricting a continuous linear current of locally finite mass to all of `Ω` is the
+identity. -/
+@[simp]
+theorem massRestrict_univ {T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T) :
+    massRestrict T MeasurableSet.univ = T :=
+  ContinuousLinearMap.ext (massRestrict_univ_apply hT)
 
 /-- A current is the sum of its restrictions to a measurable set and its complement. -/
 theorem massRestrict_add_massRestrict_compl_apply (hT : HasLocallyFiniteMass T)
@@ -681,18 +681,18 @@ theorem massRestrict_add {T S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ} (hT : HasLocallyF
   by_cases hE : FiniteDimensional ℝ E
   swap; · ext φ; simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
   ext φ
-  let μ := massMeasure (T + S) + massMeasure T + massMeasure S
-  have : IsFiniteMeasureOnCompacts μ := ⟨fun _ hC => ENNReal.add_lt_top.2
-    ⟨ENNReal.add_lt_top.2 ⟨hC.measure_lt_top, hC.measure_lt_top⟩, hC.measure_lt_top⟩⟩
+  let μ := massMeasure T + massMeasure S
+  have : IsFiniteMeasureOnCompacts μ :=
+    ⟨fun _ hC => ENNReal.add_lt_top.2 ⟨hC.measure_lt_top, hC.measure_lt_top⟩⟩
   obtain ⟨χ, hχ⟩ := TestFunction.exists_tendsto_lintegral_indicator μ hA
     (TestFunction.isCompact_preimage_tsupport φ)
-  have hTS : HasLocallyFiniteMass (T + S) := by simpa using hT.add hS
+  have hTS : HasLocallyFiniteMass (T + S) := by rw [FunLike.coe_add]; exact hT.add hS
   have hlimTS := tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA φ hχ hTS
-    (fun s => by simp [μ, add_assoc])
+    (massMeasure_add_le hT hS)
   have hlimT := tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA φ hχ hT
-    (fun s => by simp [μ, add_assoc, add_left_comm])
+    (Measure.le_add_right le_rfl)
   have hlimS := tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA φ hχ hS
-    (fun s => by simp [μ])
+    (Measure.le_add_left le_rfl)
   exact tendsto_nhds_unique hlimTS (hlimT.add hlimS)
 
 /-- Borel restriction commutes with scalar multiplication. -/
@@ -710,11 +710,10 @@ theorem massRestrict_smul (a : ℝ) (T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) (hA : Me
     obtain ⟨χ, hχ⟩ := TestFunction.exists_tendsto_lintegral_indicator μ hA
       (TestFunction.isCompact_preimage_tsupport φ)
     have haT : HasLocallyFiniteMass (a • T) := by simpa using hT.smul a
-    have hlimaT := tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA φ hχ haT
-      (fun s => by simp [μ])
-    have hlimT := tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA φ hχ hT
-      (fun s => by simp [μ])
-    exact tendsto_nhds_unique hlimaT (hlimT.const_smul a)
+    exact tendsto_nhds_unique
+      (tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA φ hχ haT (fun _ => by simp [μ]))
+      ((tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA φ hχ hT
+        (fun _ => by simp [μ])).const_smul a)
   · have haT : ¬HasLocallyFiniteMass (a • T) := fun h => hT <| by
       simpa [smul_smul, inv_mul_cancel₀ ha] using h.smul a⁻¹
     rw [massRestrict_eq_zero (T := T) hA (by simp [massMeasure_of_not_hasLocallyFiniteMass hT]),
@@ -788,21 +787,18 @@ theorem massRestrict_comp_monoCLM {Ω' : Opens E} {T : 𝓓^{n}(Ω, F) →L[ℝ]
     massRestrict T hA ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', F) →L[ℝ] 𝓓^{n}(Ω, F)) =
       massRestrict (T ∘L TestFunction.monoCLM ℝ)
         (hA.preimage (continuous_inclusion h).measurable) := by
-  -- Approximate `1_{A' ∩ supp φ}` in `L¹(‖T'‖)` by smooth scalar tests `χ m` on `Ω'`,
-  -- then compare the limits of `T' (χ m • φ) = T (χΩ m • φΩ)` via `extendL1 T`.
   by_cases hE : FiniteDimensional ℝ E
   swap; · ext φ; simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
   let A' : Set Ω' := Set.inclusion h ⁻¹' A
   have hA' : MeasurableSet A' := hA.preimage (continuous_inclusion h).measurable
   let T' : 𝓓^{n}(Ω', F) →L[ℝ] ℝ := T ∘L TestFunction.monoCLM ℝ
-  have hT' : HasLocallyFiniteMass T' := hT.comp_monoCLM
   ext φ
   let φΩ : 𝓓^{n}(Ω, F) := TestFunction.monoCLM ℝ φ
   obtain ⟨χ, hχ⟩ := TestFunction.exists_tendsto_lintegral_indicator (massMeasure T') hA'
     (TestFunction.isCompact_preimage_tsupport φ)
   have hχc (m : ℕ) : ContDiff ℝ n (χ m) := (χ m).contDiff.of_le (WithTop.coe_le_coe.2 le_top)
   refine tendsto_nhds_unique ?_
-    (tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA' φ hχ hT' le_rfl)
+    (tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA' φ hχ hT.comp_monoCLM le_rfl)
   let χΩ (m : ℕ) : 𝓓(Ω, ℝ) := TestFunction.monoCLM ℝ (χ m)
   have hχΩc (m : ℕ) : ContDiff ℝ n (χΩ m) := (χΩ m).contDiff.of_le (WithTop.coe_le_coe.2 le_top)
   have heval (m : ℕ) : T' (TestFunction.smulLeftCLM (hχc m) φ) =
@@ -812,8 +808,6 @@ theorem massRestrict_comp_monoCLM {Ω' : Opens E} {T : 𝓓^{n}(Ω, F) →L[ℝ]
   rw [ContinuousLinearMap.comp_apply]
   refine (tendsto_congr heval).2 (tendsto_apply_of_lintegral_eNorm_sub_le hT hA _ φΩ hχ
     (C := ‖(φ : E →ᵇ F)‖ₑ) eNorm_ne_top fun m => ?_)
-  -- Reduce the `L¹(‖T‖)` error on `Ω` to the `L¹(‖T'‖)` error on `Ω'` via
-  -- `map_massMeasure_comp_monoCLM`.
   rw [← lintegral_mul_const' _ _ eNorm_ne_top]
   have hvanish : ∫⁻ x : Ω, ‖TestFunction.smulLeftCLM (hχΩc m) φΩ x -
         A.indicator (fun z : Ω => φΩ z) x‖ₑ ∂massMeasure T =
@@ -836,41 +830,27 @@ theorem massRestrict_comp_monoCLM {Ω' : Opens E} {T : 𝓓^{n}(Ω, F) →L[ℝ]
   have hpt : TestFunction.smulLeftCLM (hχΩc m) φΩ (Set.inclusion h y) -
       A.indicator (fun z : Ω => φΩ z) (Set.inclusion h y) =
       χ m y • φ y - A'.indicator (fun z : Ω' => φ z) y := by
-    by_cases hyA : y ∈ A' <;>
-      simp [A', hyA, hyA_iff, φΩ, χΩ, TestFunction.monoCLM_apply, h]
+    by_cases hyA : y ∈ A' <;> simp [A', hyA, hyA_iff, φΩ, χΩ, TestFunction.monoCLM_apply, h]
   simpa only [hpt] using enorm_smul_sub_indicator_le φ A' (χ m y) y
 
-/-- For any functional `S` and any `u : E → ℝ` measurable on `Ω`, `t ↦ (S ⌞ {u < t}) φ` is Borel
+/-- For any functional `S` and `u : E → ℝ` measurable on `Ω`, `t ↦ (S ⌞ {u < t}) φ` is
+left-continuous. -/
+theorem isLeftContinuous_massRestrict_lt_apply (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) {u : E → ℝ}
+    (hu : Measurable fun x : Ω => u x) (φ : 𝓓^{n}(Ω, F)) : IsLeftContinuous fun t : ℝ =>
+      massRestrict S (measurableSet_lt hu (measurable_const (a := t))) φ := by
+  intro t
+  let hA (s : ℝ) : MeasurableSet {x : Ω | u x < s} := measurableSet_lt hu (measurable_const)
+  refine tendsto_massRestrict_apply (fun s => hA s) (hA t) (ae_of_all _ fun x => ?_) φ
+  by_cases hxt : u x < t
+  · exact eventually_of_mem (Ioo_mem_nhdsLT hxt) fun s hs => ⟨fun _ => hxt, fun _ => hs.1⟩
+  · exact eventually_nhdsWithin_of_forall fun s (hs : s < t) =>
+      ⟨fun h => (hxt (h.trans hs)).elim, fun h => (hxt h).elim⟩
+
+/-- For any functional `S` and `u : E → ℝ` measurable on `Ω`, `t ↦ (S ⌞ {u < t}) φ` is Borel
 measurable. -/
 theorem measurable_massRestrict_lt_apply (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) {u : E → ℝ}
     (hu : Measurable fun x : Ω => u x) (φ : 𝓓^{n}(Ω, F)) :
-    Measurable fun t : ℝ =>
-      massRestrict S (measurableSet_lt hu (measurable_const (a := t))) φ := by
-  -- Left-continuity follows from dominated convergence; approximate `t` from below by dyadic
-  -- step functions.
-  let hA (s : ℝ) : MeasurableSet {x : Ω | u x < s} :=
-    measurableSet_lt hu (measurable_const (a := s))
-  let step (m : ℕ) (t : ℝ) : ℝ := ((⌊(2 : ℝ) ^ m * t⌋ : ℝ) - 1) / (2 : ℝ) ^ m
-  have hstep_meas (m : ℕ) : Measurable fun t : ℝ => massRestrict S (hA (step m t)) φ :=
-    (measurable_of_countable (fun k : ℤ =>
-      massRestrict S (hA (((k : ℝ) - 1) / (2 : ℝ) ^ m)) φ)).comp
-      (measurable_const.mul measurable_id).floor
-  refine measurable_of_tendsto_metrizable hstep_meas (tendsto_pi_nhds.2 fun t => ?_)
-  have hstep_lt (m : ℕ) : step m t < t := by
-    rw [div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)]
-    linarith [Int.floor_le ((2 : ℝ) ^ m * t)]
-  have hstep_tendsto : Tendsto (fun m => step m t) atTop (𝓝 t) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le
-      (by simpa using tendsto_const_nhds.sub ((tendsto_pow_atTop_nhds_zero_of_lt_one
-        (by positivity : (0 : ℝ) ≤ 2⁻¹) (by norm_num)).const_mul 2))
-      tendsto_const_nhds (fun m => ?_) (fun m => (hstep_lt m).le)
-    have hpow : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
-    have hlhs : t - 2 * ((2 : ℝ) ^ m)⁻¹ = ((2 : ℝ) ^ m * t - 2) / (2 : ℝ) ^ m := by field_simp
-    rw [hlhs, div_le_div_iff_of_pos_right hpow]
-    linarith [Int.sub_one_lt_floor ((2 : ℝ) ^ m * t)]
-  refine tendsto_massRestrict_apply (fun m => hA (step m t)) (hA t) (ae_of_all _ fun x => ?_) φ
-  by_cases hxt : u x < t
-  · exact ((tendsto_order.1 hstep_tendsto).1 _ hxt).mono fun m hm => ⟨fun _ => hxt, fun _ => hm⟩
-  · exact .of_forall fun m => ⟨fun h => (hxt (h.trans (hstep_lt m))).elim, fun h => (hxt h).elim⟩
+    Measurable fun t : ℝ => massRestrict S (measurableSet_lt hu (measurable_const (a := t))) φ :=
+  (isLeftContinuous_massRestrict_lt_apply S hu φ).measurable
 
 end Distribution
