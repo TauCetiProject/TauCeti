@@ -188,14 +188,6 @@ section CommRing
 
 variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix n n R}
 
-/-- Pulling both families of vectors back by an invertible frame changes their pairing
-from the pulled-back form `B` to the original form `A`. -/
-theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {x : GL n R}
-    (hx : star (x : Matrix n n R) * A * x = B) (F : Matrix n q R) (G : Matrix n r R) :
-    ((x : Matrix n n R)⁻¹ * F)ᴴ * B * ((x : Matrix n n R)⁻¹ * G) = Fᴴ * A * G := by
-  rw [← conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx]
-  simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
-
 /-- **The inverse of an element of `unitaryGroupOf A`**, for invertible `A`, is
 `A⁻¹ * star g * A`. -/
 theorem val_inv_of_mem_unitaryGroupOf (hA : IsUnit A) {g : GL n R} (hg : g ∈ unitaryGroupOf A) :
