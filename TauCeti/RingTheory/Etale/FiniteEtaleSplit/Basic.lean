@@ -275,16 +275,25 @@ theorem isFiniteSplit [PreconnectedSpace (PrimeSpectrum R)] (h : IsTotallySplit 
       fun _ ↦ rfl).trans <| AlgEquiv.prodUnique.trans (AlgEquiv.piCongrRight ψ)).symm
 
 open TensorProduct in
+/-- Base change of a finite product of quotients by the complements of elements is the
+product of the corresponding quotients by their images. No idempotence is required. -/
+noncomputable def tensorPiQuotEquiv (S : Type*) [CommRing S] [Algebra R S]
+    {ι : Type*} [Fintype ι] (e : ι → R) :
+    S ⊗[R] ((k : ι) → R ⧸ Ideal.span {1 - e k}) ≃ₐ[S]
+      ((k : ι) → S ⧸ Ideal.span {1 - algebraMap R S (e k)}) :=
+  open scoped Classical in
+  (Algebra.TensorProduct.piRight R S S _).trans <| AlgEquiv.piCongrRight fun k ↦
+    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (Ideal.span {1 - e k})).symm.trans
+      (Ideal.quotientEquivAlgOfEq S (by simp [Ideal.map_span]))
+
+open TensorProduct in
 /-- Total splitting is stable under base change: if `T ≃ₐ[R] ∏ R ⧸ (1 - e_j)`, then
 `S ⊗[R] T ≃ₐ[S] ∏ S ⧸ (1 - e_j)`, with the images of the same idempotents. -/
 theorem baseChange (S : Type*) [CommRing S] [Algebra R S] (h : IsTotallySplit R T) :
     IsTotallySplit S (S ⊗[R] T) := by
   obtain ⟨m, e, he, ⟨φ⟩⟩ := h
   refine ⟨m, algebraMap R S ∘ e, fun j ↦ (he j).map _, ⟨?_⟩⟩
-  refine (Algebra.TensorProduct.congr AlgEquiv.refl φ).trans <|
-    (Algebra.TensorProduct.piRight R S S _).trans <| AlgEquiv.piCongrRight fun j ↦ ?_
-  exact (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (Ideal.span {1 - e j})).symm.trans
-    (Ideal.quotientEquivAlgOfEq S (by simp [Ideal.map_span]))
+  exact (Algebra.TensorProduct.congr AlgEquiv.refl φ).trans (tensorPiQuotEquiv S e)
 
 /-- **An étale quotient of a totally split algebra is totally split.** If `T` is totally split
 over `R` and `g : T →ₐ[R] T'` is surjective with `T'` étale over `R`, then `T'` is totally split:

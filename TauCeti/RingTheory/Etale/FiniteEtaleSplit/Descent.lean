@@ -27,9 +27,11 @@ open TensorProduct
 
 universe v u
 
-namespace Ring.DirectLimit
+namespace TauCeti.Ring.DirectLimit
 
-variable {ι : Type v} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {G : ι → Type u}
+open _root_.Ring.DirectLimit
+
+variable {ι : Type v} [Preorder ι] [IsDirectedOrder ι] {G : ι → Type u}
   [∀ i, CommRing (G i)] {f : ∀ i j, i ≤ j → G i →+* G j}
   [DirectedSystem G (f · · ·)]
 
@@ -37,24 +39,25 @@ variable {ι : Type v} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {G : ι 
 above any prescribed index. No finiteness hypothesis on the rings or flatness hypothesis on
 the transition maps is required. -/
 theorem exists_isTotallySplit_algEquiv_tensorProduct (T : Type*) [CommRing T]
-    [Algebra (DirectLimit G (f · · ·)) T]
-    (hT : TauCeti.Algebra.IsTotallySplit (DirectLimit G (f · · ·)) T) (i : ι) :
+    [Algebra (_root_.Ring.DirectLimit G (f · · ·)) T]
+    (hT : TauCeti.Algebra.IsTotallySplit (_root_.Ring.DirectLimit G (f · · ·)) T) (i : ι) :
     ∃ j, i ≤ j ∧ ∃ (Tj : Type u) (_ : CommRing Tj) (_ : Algebra (G j) Tj),
       TauCeti.Algebra.IsTotallySplit (G j) Tj ∧
         letI := (of G (f · · ·) j).toAlgebra
-        Nonempty (T ≃ₐ[DirectLimit G (f · · ·)] DirectLimit G (f · · ·) ⊗[G j] Tj) := by
+        Nonempty (T ≃ₐ[_root_.Ring.DirectLimit G (f · · ·)]
+          _root_.Ring.DirectLimit G (f · · ·) ⊗[G j] Tj) := by
+  have : Nonempty ι := ⟨i⟩
   obtain ⟨m, e, he, ⟨φ⟩⟩ := TauCeti.Algebra.isTotallySplit_iff.mp hT
-  obtain ⟨j, hij, e', he', hmap⟩ := exists_idempotents e he i
+  obtain ⟨j, hij, e', he', hmap⟩ := exists_ge_forall_isIdempotentElem_eq e he i
   let Tj := (k : Fin m) → G j ⧸ Ideal.span {1 - e' k}
   let := (of G (f · · ·) j).toAlgebra
   have hTj : TauCeti.Algebra.IsTotallySplit (G j) Tj :=
     TauCeti.Algebra.IsTotallySplit.of_algEquiv_pi e' he' (AlgEquiv.refl : Tj ≃ₐ[G j] Tj)
-  let ψ : DirectLimit G (f · · ·) ⊗[G j] Tj ≃ₐ[DirectLimit G (f · · ·)]
-      ((k : Fin m) → DirectLimit G (f · · ·) ⧸ Ideal.span {1 - e k}) :=
-    (Algebra.TensorProduct.piRight (G j) _ _ _).trans <| AlgEquiv.piCongrRight fun k ↦
-      (Algebra.TensorProduct.quotIdealMapEquivTensorQuot _ (Ideal.span {1 - e' k})).symm.trans
-        (Ideal.quotientEquivAlgOfEq _ (by
-          simp [Ideal.map_span, RingHom.algebraMap_toAlgebra, hmap]))
+  let ψ : _root_.Ring.DirectLimit G (f · · ·) ⊗[G j] Tj ≃ₐ[_root_.Ring.DirectLimit G (f · · ·)]
+      ((k : Fin m) → _root_.Ring.DirectLimit G (f · · ·) ⧸ Ideal.span {1 - e k}) :=
+    (TauCeti.Algebra.IsTotallySplit.tensorPiQuotEquiv _ e').trans <|
+      AlgEquiv.piCongrRight fun k ↦ Ideal.quotientEquivAlgOfEq _ (by
+        simp [RingHom.algebraMap_toAlgebra, hmap])
   exact ⟨j, hij, Tj, inferInstance, inferInstance, hTj, ⟨φ.trans ψ.symm⟩⟩
 
-end Ring.DirectLimit
+end TauCeti.Ring.DirectLimit

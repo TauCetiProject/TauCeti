@@ -23,7 +23,9 @@ with varying ranks, to be constructed over a single stage of a directed system.
 
 public section
 
-namespace Ring.DirectLimit
+namespace TauCeti.Ring.DirectLimit
+
+open _root_.Ring.DirectLimit
 
 variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] {G : ι → Type*}
   [∀ i, CommRing (G i)] {f : ∀ i j, i ≤ j → G i →+* G j}
@@ -39,15 +41,14 @@ theorem exists_isIdempotentElem {i : ι} {x : G i}
   obtain ⟨j, hij, _, hj⟩ := TauCeti.Ring.DirectLimit.of_eq_of_iff.mp heq
   exact ⟨j, hij, by simpa only [IsIdempotentElem, map_mul] using hj⟩
 
-variable [Nonempty ι]
-
 /-- Every finite family of idempotents in a directed colimit lifts to idempotents at a common
 stage above any prescribed index. The finite family may be empty. -/
-theorem exists_idempotents {κ : Type*} [Finite κ]
-    (e : κ → DirectLimit G (f · · ·)) (he : ∀ k, IsIdempotentElem (e k)) (i : ι) :
+theorem exists_ge_forall_isIdempotentElem_eq {κ : Type*} [Finite κ]
+    (e : κ → _root_.Ring.DirectLimit G (f · · ·)) (he : ∀ k, IsIdempotentElem (e k)) (i : ι) :
     ∃ j, i ≤ j ∧ ∃ e' : κ → G j,
       (∀ k, IsIdempotentElem (e' k)) ∧ ∀ k, of G (f · · ·) j (e' k) = e k := by
   classical
+  have : Nonempty ι := ⟨i⟩
   choose a x hx using fun k ↦ exists_of (e k)
   choose b hab hb using fun k ↦ exists_isIdempotentElem (hx k ▸ he k)
   obtain ⟨c, hc⟩ := Finite.exists_le b
@@ -57,4 +58,4 @@ theorem exists_idempotents {κ : Type*} [Finite κ]
     fun k ↦ (hb k).map _, fun k ↦ ?_⟩
   rw [of_f, of_f, hx]
 
-end Ring.DirectLimit
+end TauCeti.Ring.DirectLimit
