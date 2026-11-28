@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.RootSystem.Weyl.RootWeight
 
 /-!
 # The rational coordinate model of a crystallographic root system
@@ -39,18 +40,7 @@ variable {ι R M N : Type*} [CommRing R] [CharZero R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} (b : P.Base)
 
-variable [P.IsCrystallographic]
-
-private lemma pairingIn_reflectionPerm_support (i j : ι) (k : b.support) :
-    P.pairingIn ℤ k (P.reflectionPerm i j) =
-      P.pairingIn ℤ k j - P.pairingIn ℤ i j * P.pairingIn ℤ k i := by
-  apply FaithfulSMul.algebraMap_injective ℤ R
-  rw [map_sub, map_mul, P.algebraMap_pairingIn ℤ, P.algebraMap_pairingIn ℤ,
-    P.algebraMap_pairingIn ℤ, P.algebraMap_pairingIn ℤ, ← root_coroot_eq_pairing,
-    P.coroot_reflectionPerm, coreflection_apply, map_sub, map_smul, root_coroot_eq_pairing,
-    root_coroot_eq_pairing, root'_coroot_eq_pairing, smul_eq_mul]
-
-variable [P.IsRootSystem]
+variable [P.IsCrystallographic] [P.IsRootSystem]
 
 @[simps]
 private noncomputable def rationalModelRoot : ι ↪ (b.support → ℚ) :=
@@ -88,8 +78,9 @@ noncomputable def rationalModel : RootPairing ι ℚ (b.support → ℚ) (b.supp
       rationalModelRoot_apply, rationalModelCoroot_apply, dotProduct]
     have hdot := congrArg (Int.cast (R := ℚ)) (b.rootCoefficients_dotProduct_pairingIn i j)
     simp only [dotProduct, Int.cast_sum, Int.cast_mul] at hdot
-    rw [hdot, b.pairingIn_reflectionPerm_support i j k]
-    simp
+    rw [hdot, P.pairingIn_reflectionPerm, P.pairingIn_reflectionPerm_left_eq_sub]
+    simp only [Int.cast_sub, Int.cast_mul]
+    ring
 
 /-- The bilinear pairing of `b.rationalModel` is the standard dot product. -/
 @[simp]
