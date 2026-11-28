@@ -5,19 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Order
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Polar
 public import TauCeti.Analysis.CStarAlgebra.Module.Frame.Operators
 
 /-!
-# Polar decomposition for invertible adjointable maps and finite Parseval frames
-
-Over a (possibly non-unital) C⋆-algebra `A`, any adjointable operator `T : AdjointableMap A E F`
-on a complete Hilbert C⋆-module `E` that admits a bounded complex-linear two-sided inverse
-`T_inv : F →L[ℂ] E` has a strictly positive square `T* ∘ T`
-(`TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_leftInverse`), hence an invertible
-modulus `|T|` (`TauCeti.AdjointableMap.isUnit_abs_of_leftInverse`), and a unitary polar factor
-`U = T ∘ |T|⁻¹ : CStarModuleUnitary A E F` (`TauCeti.AdjointableMap.polarUnitary`) satisfying
-`U (|T| x) = T x` (`TauCeti.AdjointableMap.polarUnitary_apply_abs`).
+# Polar decomposition for finite Parseval frames
 
 Over a unital C⋆-algebra `A`, for a right `A`-linear equivalence `T : E ≃ₗ[Aᵐᵒᵖ] F` out of a right
 Hilbert `A`-module `E` equipped with a finite Parseval frame `x : ι → E` into a complete right
@@ -25,7 +17,8 @@ Hilbert `A`-module `F`:
 
 * By `hx.completeSpace`, `E` is complete, and `T` is adjointable with explicit adjoint
   `frameAdjoint Aᵐᵒᵖ x T`.
-* Specializing the general adjointable polar construction gives an invertible positive modulus
+* Specializing the general adjointable polar construction in
+  `TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Polar` gives an invertible positive modulus
   `|T| : E ≃ₗ[Aᵐᵒᵖ] E` (`CStarModule.IsParsevalFrame.polarModulus`) and a unitary isomorphism
   `U : E ≃ₗᵢ[Aᵐᵒᵖ] F` (`CStarModule.IsParsevalFrame.polarUnitary`) satisfying `T = U ∘ |T|`
   (`CStarModule.IsParsevalFrame.polarUnitary_polarModulus_apply`), unique and independent of `x`
@@ -38,9 +31,6 @@ Hilbert `A`-module `F`:
 
 ## Main declarations
 
-* `TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_leftInverse`,
-  `TauCeti.AdjointableMap.isUnit_abs_of_leftInverse`, `TauCeti.AdjointableMap.polarUnitary`,
-  `TauCeti.AdjointableMap.polarUnitary_apply_abs`, `TauCeti.AdjointableMap.eq_abs_of_inner_eq`
 * `TauCeti.CStarModule.polarMatrix`
 * `CStarModule.IsParsevalFrame.polarModulus`, `CStarModule.IsParsevalFrame.polarUnitary`,
   `CStarModule.IsParsevalFrame.polarUnitary_polarModulus_apply`
@@ -65,136 +55,6 @@ public section
 open MulOpposite Matrix CStarModule TauCeti
 open CStarMatrix (mulVecCLM mulVecLinearMap)
 open scoped WithCStarModule
-
-/-! ### Polar decomposition of invertible adjointable maps -/
-
-namespace TauCeti.AdjointableMap
-
-section Polar
-
-variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-
-/-- Over any (possibly non-unital) C⋆-algebra `A`, if `T : AdjointableMap A E F` has a bounded
-complex-linear two-sided inverse `T_inv : F →L[ℂ] E`, then `T* ∘ T` is strictly positive in
-`AdjointableMap A E E`. -/
-theorem isStrictlyPositive_adjoint_comp_self_of_leftInverse (T : AdjointableMap A E F)
-    {T_inv : F →L[ℂ] E} (hleft : Function.LeftInverse T_inv T)
-    (hright : Function.RightInverse T_inv T) :
-    IsStrictlyPositive (T.adjoint.comp T) := by
-  have hpos : (0 : ℝ) < 1 + ‖T_inv‖ ^ 2 := by positivity
-  refine (isStrictlyPositive_algebraMap (inv_pos.mpr hpos)).of_le ?_
-  rw [AdjointableMap.le_iff_forall_inner_le]
-  intro z
-  rw [AdjointableMap.algebraMap_apply, AdjointableMap.comp_apply, T.adjoint_inner_right]
-  have hTinv_smul (a : A) (y : F) : T_inv (a • y) = a • T_inv y := by
-    calc T_inv (a • y) = T_inv (a • T (T_inv y)) := by rw [hright y]
-      _ = T_inv (T (a • T_inv y)) := by rw [T.map_smul_coeff]
-      _ = a • T_inv y := hleft _
-  have hpas : inner A z z ≤ ‖T_inv‖ ^ 2 • inner A (T z) (T z) := by
-    simpa [hleft z] using ContinuousLinearMap.inner_map_map_le_norm_sq_smul T_inv hTinv_smul (T z)
-  rw [← Complex.coe_smul, inner_smul_right_complex, Complex.coe_smul]
-  calc (1 + ‖T_inv‖ ^ 2)⁻¹ • inner A z z
-      ≤ (1 + ‖T_inv‖ ^ 2)⁻¹ • ((1 + ‖T_inv‖ ^ 2) • inner A (T z) (T z)) := by
-        refine smul_le_smul_of_nonneg_left (hpas.trans ?_) (by positivity)
-        exact smul_le_smul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) inner_self_nonneg
-    _ = inner A (T z) (T z) := by rw [smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
-
-/-- If `T : AdjointableMap A E F` has a bounded complex-linear two-sided inverse `T_inv`, then its
-modulus `T.abs = √(T* ∘ T)` is a unit in `AdjointableMap A E E`. -/
-theorem isUnit_abs_of_leftInverse (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) :
-    IsUnit T.abs := by
-  have hu_sq : IsUnit (T.abs * T.abs) := by
-    rw [AdjointableMap.abs_mul_abs]
-    exact (IsStrictlyPositive.iff_of_unital.mp
-      (isStrictlyPositive_adjoint_comp_self_of_leftInverse T hleft hright)).2
-  exact ((Commute.refl _).isUnit_mul_iff.mp hu_sq).1
-
-private noncomputable def invAbs (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) :
-    AdjointableMap A E E :=
-  ((T.isUnit_abs_of_leftInverse hleft hright).unit⁻¹ : (AdjointableMap A E E)ˣ)
-
-/-- Unitary polar factor `U = T ∘ |T|⁻¹ : CStarModuleUnitary A E F` of an adjointable operator
-`T : AdjointableMap A E F` with a bounded complex-linear two-sided inverse `T_inv`. -/
-noncomputable def polarUnitary (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) :
-    CStarModuleUnitary A E F :=
-  CStarModuleUnitary.ofSurjective (fun x ↦ T (T.invAbs hleft hright x))
-    (fun y ↦ ⟨T.abs (T_inv y), by
-      have hinv_mul : T.invAbs hleft hright * T.abs = 1 :=
-        (T.isUnit_abs_of_leftInverse hleft hright).val_inv_mul
-      dsimp only
-      rw [← AdjointableMap.comp_apply (T.invAbs hleft hright) T.abs,
-        ← AdjointableMap.mul_def, hinv_mul, AdjointableMap.one_def, AdjointableMap.id_apply,
-        hright y]⟩)
-    (fun x y ↦ by
-      have hmul : T.abs * T.invAbs hleft hright = 1 :=
-        (T.isUnit_abs_of_leftInverse hleft hright).mul_val_inv
-      rw [← T.inner_abs_abs, ← AdjointableMap.comp_apply T.abs (T.invAbs hleft hright),
-        ← AdjointableMap.comp_apply T.abs (T.invAbs hleft hright), ← AdjointableMap.mul_def, hmul,
-        AdjointableMap.one_def]
-      simp_rw [AdjointableMap.id_apply])
-
-/-- The polar factorization `U (|T| x) = T x` for `polarUnitary`. -/
-@[simp]
-theorem polarUnitary_apply_abs (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) (x : E) :
-    T.polarUnitary hleft hright (T.abs x) = T x := by
-  have hinv_mul : T.invAbs hleft hright * T.abs = 1 :=
-    (T.isUnit_abs_of_leftInverse hleft hright).val_inv_mul
-  calc T.polarUnitary hleft hright (T.abs x)
-      = T (T.invAbs hleft hright (T.abs x)) := by
-          rw [polarUnitary]
-          exact CStarModuleUnitary.ofSurjective_apply _ _ _ (T.abs x)
-    _ = T x := by
-          rw [← AdjointableMap.comp_apply (T.invAbs hleft hright) T.abs,
-            ← AdjointableMap.mul_def, hinv_mul, AdjointableMap.one_def, AdjointableMap.id_apply]
-
-/-- Applying the inverse polar unitary to `T x` recovers `|T| x`. -/
-@[simp]
-theorem polarUnitary_symm_map (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) (x : E) :
-    (T.polarUnitary hleft hright).symm (T x) = T.abs x :=
-  (T.polarUnitary hleft hright).symm_apply_eq.mpr (T.polarUnitary_apply_abs hleft hright x).symm
-
-/-- Applying the inverse polar unitary to `y : F` gives `|T| (T_inv y)`. -/
-theorem polarUnitary_symm_apply (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) (y : F) :
-    (T.polarUnitary hleft hright).symm y = T.abs (T_inv y) := by
-  conv_lhs => rw [← hright y]
-  exact T.polarUnitary_symm_map hleft hright (T_inv y)
-
-/-- Uniqueness of the positive self-adjoint modulus `T.abs`: any map `P : E → E` that is
-symmetric for `⟪·, ·⟫_A`, positive (`0 ≤ ⟪z, P z⟫_A`), and satisfies `⟪P y, P z⟫_A = ⟪T y, T z⟫_A`
-agrees pointwise with `T.abs`. -/
-theorem eq_abs_of_inner_eq (T : AdjointableMap A E F) (P : E → E)
-    (hP_sa : ∀ y z : E, inner A (P y) z = inner A y (P z))
-    (hP_nonneg : ∀ z : E, 0 ≤ inner A z (P z))
-    (hP_inner : ∀ y z : E, inner A (P y) (P z) = inner A (T y) (T z)) (z : E) :
-    P z = T.abs z := by
-  let P_op : AdjointableMap A E E := AdjointableMap.ofAdjointPair P P hP_sa
-  have hP_pos : 0 ≤ P_op := AdjointableMap.nonneg_iff_forall_inner_nonneg.mpr fun w ↦ by
-    simpa [P_op] using hP_nonneg w
-  have hP_sq : P_op.adjoint.comp P_op = T.adjoint.comp T := by
-    refine AdjointableMap.ext fun v ↦ CStarModule.ext_inner_left (A := A) fun u ↦ ?_
-    have h1 : inner A (P_op u) (P_op v) = inner A (T u) (T v) := by
-      simpa [P_op] using hP_inner u v
-    rw [AdjointableMap.comp_apply, P_op.adjoint_inner_right, h1, ← T.adjoint_inner_right,
-      ← AdjointableMap.comp_apply]
-  have hPM : P_op = T.abs := calc
-    P_op = P_op.abs := (AdjointableMap.abs_of_nonneg hP_pos).symm
-    _ = CFC.sqrt (P_op.abs * P_op.abs) := (CFC.sqrt_mul_self _ (AdjointableMap.abs_nonneg _)).symm
-    _ = CFC.sqrt (T.abs * T.abs) := by
-        rw [AdjointableMap.abs_mul_abs, hP_sq, ← AdjointableMap.abs_mul_abs]
-    _ = T.abs := CFC.sqrt_mul_self _ (AdjointableMap.abs_nonneg _)
-  simpa [P_op] using congrArg (fun (f : AdjointableMap A E E) ↦ f z) hPM
-
-end Polar
-
-end TauCeti.AdjointableMap
 
 /-! ### Polar decomposition for right Hilbert modules with a finite Parseval frame -/
 
@@ -329,6 +189,17 @@ noncomputable def _root_.CStarModule.IsParsevalFrame.polarModulus {x : ι → E}
   let : CompleteSpace E := hx.completeSpace
   polarModulusAux hx T
 
+private theorem polarModulus_apply_eq_abs {x : ι → E} (hx : IsParsevalFrame Aᵐᵒᵖ x)
+    (T : E ≃ₗ[Aᵐᵒᵖ] F) (z : E) :
+    let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
+    let : NormedAddCommGroup F := normedAddCommGroupOfCStarModule Aᵐᵒᵖ F
+    let : CompleteSpace E := hx.completeSpace
+    hx.polarModulus T z = (equivAdjointableMap hx T).abs z :=
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
+  let : NormedAddCommGroup F := normedAddCommGroupOfCStarModule Aᵐᵒᵖ F
+  let : CompleteSpace E := hx.completeSpace
+  polarModulusAux_apply hx T z
+
 /-- `hx.polarModulus T` is self-adjoint as a module operator on `E`. -/
 theorem _root_.CStarModule.IsParsevalFrame.isAdjointPair_polarModulus {x : ι → E}
     (hx : IsParsevalFrame Aᵐᵒᵖ x) (T : E ≃ₗ[Aᵐᵒᵖ] F) :
@@ -338,8 +209,7 @@ theorem _root_.CStarModule.IsParsevalFrame.isAdjointPair_polarModulus {x : ι �
   let : NormedAddCommGroup F := normedAddCommGroupOfCStarModule Aᵐᵒᵖ F
   let : CompleteSpace E := hx.completeSpace
   isAdjointPair_inner_iff.mpr fun y z ↦ by
-    change inner Aᵐᵒᵖ (polarModulusAux hx T y) z = inner Aᵐᵒᵖ y (polarModulusAux hx T z)
-    rw [polarModulusAux_apply, polarModulusAux_apply]
+    rw [polarModulus_apply_eq_abs, polarModulus_apply_eq_abs]
     have hM := (equivAdjointableMap hx T).abs.adjoint_inner_right y z
     rw [AdjointableMap.isSelfAdjoint_iff_adjoint_eq.mp (AdjointableMap.isSelfAdjoint_abs _)] at hM
     exact hM.symm
@@ -352,8 +222,7 @@ theorem _root_.CStarModule.IsParsevalFrame.inner_polarModulus_right_nonneg {x : 
   let : NormedAddCommGroup F := normedAddCommGroupOfCStarModule Aᵐᵒᵖ F
   let : CompleteSpace E := hx.completeSpace
   by
-    change 0 ≤ inner Aᵐᵒᵖ z (polarModulusAux hx T z)
-    rw [polarModulusAux_apply]
+    rw [polarModulus_apply_eq_abs]
     exact AdjointableMap.nonneg_iff_forall_inner_nonneg.mp (AdjointableMap.abs_nonneg _) z
 
 /-- `hx.polarModulus T` has the same Gram inner products as `T`:
@@ -366,8 +235,7 @@ theorem _root_.CStarModule.IsParsevalFrame.inner_polarModulus_polarModulus {x : 
   let : NormedAddCommGroup F := normedAddCommGroupOfCStarModule Aᵐᵒᵖ F
   let : CompleteSpace E := hx.completeSpace
   by
-    change inner Aᵐᵒᵖ (polarModulusAux hx T y) (polarModulusAux hx T z) = inner Aᵐᵒᵖ (T y) (T z)
-    rw [polarModulusAux_apply, polarModulusAux_apply]
+    rw [polarModulus_apply_eq_abs, polarModulus_apply_eq_abs]
     simpa [equivAdjointableMap] using AdjointableMap.inner_abs_abs (equivAdjointableMap hx T) y z
 
 /-- The square of `hx.polarModulus T` equals `T* ∘ T`:
@@ -379,8 +247,7 @@ theorem _root_.CStarModule.IsParsevalFrame.polarModulus_polarModulus_apply {x : 
   let : NormedAddCommGroup F := normedAddCommGroupOfCStarModule Aᵐᵒᵖ F
   let : CompleteSpace E := hx.completeSpace
   by
-    change polarModulusAux hx T (polarModulusAux hx T z) = frameAdjoint Aᵐᵒᵖ x T (T z)
-    rw [polarModulusAux_apply, polarModulusAux_apply, ← AdjointableMap.comp_apply,
+    rw [polarModulus_apply_eq_abs, polarModulus_apply_eq_abs, ← AdjointableMap.comp_apply,
       ← AdjointableMap.mul_def, AdjointableMap.abs_mul_abs, AdjointableMap.comp_apply]
     simp [equivAdjointableMap]
 
@@ -398,7 +265,7 @@ theorem _root_.CStarModule.IsParsevalFrame.eq_polarModulus_of_inner_eq {x : ι �
   let : CompleteSpace E := hx.completeSpace
   ((equivAdjointableMap hx T).eq_abs_of_inner_eq P hP_sa hP_nonneg
     (fun u v ↦ by simpa [equivAdjointableMap] using hP_inner u v) z).trans
-    (polarModulusAux_apply hx T z).symm
+    (polarModulus_apply_eq_abs hx T z).symm
 
 /-- A positive self-adjoint `Aᵐᵒᵖ`-linear endomorphism `P : E →ₗ[Aᵐᵒᵖ] E` satisfying
 `P ∘ₗ P = (frameAdjoint Aᵐᵒᵖ x T).comp T.toLinearMap` equals `(hx.polarModulus T).toLinearMap`. -/
@@ -646,9 +513,8 @@ noncomputable def _root_.CStarModule.IsParsevalFrame.polarUnitary {x : ι → E}
   let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   let : NormedAddCommGroup F := normedAddCommGroupOfCStarModule Aᵐᵒᵖ F
   let : CompleteSpace E := hx.completeSpace
-  dsimp only [CStarModule.IsParsevalFrame.polarUnitary,
-    CStarModule.IsParsevalFrame.polarModulus]
-  rw [CStarModuleUnitary.equivLinearIsometryEquiv_apply, polarModulusAux_apply,
+  dsimp only [CStarModule.IsParsevalFrame.polarUnitary]
+  rw [polarModulus_apply_eq_abs, CStarModuleUnitary.equivLinearIsometryEquiv_apply,
     AdjointableMap.polarUnitary_apply_abs]
   simp [equivAdjointableMap]
 

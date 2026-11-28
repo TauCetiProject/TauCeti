@@ -123,12 +123,15 @@ theorem isAdjointPair_mulVecCLM_conjTranspose [Fintype m] (M : CStarMatrix m n A
       (innerₛₗ (A := Aᵐᵒᵖ) (E := C⋆ᵐᵒᵈ(Aᵐᵒᵖ, m → A))).flip
       (mulVecCLM M) (mulVecCLM M.conjTranspose) := by
   rw [isAdjointPair_inner_iff]; intro v w; apply unop_injective
-  simp only [WithCStarModule.pi_inner, Finset.unop_sum, unop_inner_mulOpposite, mulVecCLM_apply]
-  change star (ofMatrix.symm M *ᵥ WithCStarModule.equiv Aᵐᵒᵖ (n → A) v) ⬝ᵥ
-      WithCStarModule.equiv Aᵐᵒᵖ (m → A) w =
-    star (WithCStarModule.equiv Aᵐᵒᵖ (n → A) v) ⬝ᵥ
-      ((ofMatrix.symm M)ᴴ *ᵥ WithCStarModule.equiv Aᵐᵒᵖ (m → A) w)
-  rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec]
+  have hdot :
+      star (ofMatrix.symm M *ᵥ WithCStarModule.equiv Aᵐᵒᵖ (n → A) v) ⬝ᵥ
+          WithCStarModule.equiv Aᵐᵒᵖ (m → A) w =
+        star (WithCStarModule.equiv Aᵐᵒᵖ (n → A) v) ⬝ᵥ
+          ((ofMatrix.symm M)ᴴ *ᵥ WithCStarModule.equiv Aᵐᵒᵖ (m → A) w) := by
+    rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec]
+  simpa only [WithCStarModule.pi_inner, Finset.unop_sum, unop_inner_mulOpposite, mulVecCLM_apply,
+    dotProduct, Pi.star_apply, WithCStarModule.equiv_pi_apply,
+    WithCStarModule.equiv_symm_pi_apply, ofMatrix_symm_conjTranspose] using hdot
 
 end CStar
 

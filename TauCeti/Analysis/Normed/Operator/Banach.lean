@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Exact preimages from approximate preimages
@@ -54,6 +55,9 @@ of more regular functions, then the solution is bounded in the smaller space by 
 * `LinearMap.continuous_of_injective_comp_eq`: by the closed graph theorem, a linear map `e`
   between Banach spaces is continuous when `g ∘ e = f` for continuous maps `f` and `g` into a
   Hausdorff space with `g` injective.
+* `LinearMap.continuous_rightInverse_of_comp_eq_id`: by the closed graph theorem, a linear right
+  inverse `g` (`f ∘ₗ g = .id`) between Banach spaces is continuous when `f` and `g ∘ₗ f` are
+  continuous.
 * `ContinuousLinearMap.spectrum_restrictScalars`: realification preserves the spectrum of an
   operator on a Banach space.
 
@@ -243,6 +247,22 @@ theorem continuous_of_injective_comp_eq (e : E →ₗ[𝕜] G) {f : E → X} {g 
     simp only [SetLike.mem_coe, mem_graph_iff, mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
   rw [this]
   exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
+
+end LinearMap
+
+namespace LinearMap
+
+/-- Between Banach spaces, if `f ∘ₗ g = LinearMap.id`, `f` is continuous, and `g ∘ₗ f` is
+continuous, then the right inverse `g` is continuous by the closed graph theorem. -/
+theorem continuous_rightInverse_of_comp_eq_id {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+    (g : E →ₗ[𝕜] F) (f : F →ₗ[𝕜] E) (hfg : f ∘ₗ g = LinearMap.id)
+    (hf : Continuous f) (hgf : Continuous (g ∘ₗ f)) : Continuous g := by
+  refine g.continuous_of_isClosed_graph ?_
+  rw [g.coe_graph_eq_of_comp_eq_id f hfg]
+  exact (isClosed_eq (hf.comp continuous_snd) continuous_fst).inter
+    (isClosed_eq (hgf.comp continuous_snd) continuous_snd)
 
 end LinearMap
 

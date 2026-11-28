@@ -10,7 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Synonym
 
 import TauCeti.Analysis.CStarAlgebra.Module.Self
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # Automatic continuity on finitely generated free right Hilbert C⋆-modules
@@ -18,19 +18,15 @@ import TauCeti.LinearAlgebra.Prod
 * Every linear map out of `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` into any topological right `A`-module
   (`[ContinuousAdd E] [ContinuousSMul Aᵐᵒᵖ E]`) over a uniform ring `[Ring A] [UniformSpace A]`
   with finite `ι` is continuous (`LinearMap.continuous_of_finite_pi_cstarModule`).
-* Between Banach spaces, any linear right inverse `g` of a continuous linear map `f`
-  (`f ∘ₗ g = .id`) for which `g ∘ₗ f` is continuous is itself continuous
-  (`LinearMap.continuous_rightInverse_of_comp_eq_id`).
-* Specializing to `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` over a C⋆-algebra `A` yields automatic continuity of any
-  right `A`-linear right inverse from a complete right Hilbert `A`-module
-  (`LinearMap.continuous_rightInverse_of_comp_eq_id_of_finite_pi_cstarModule`).
+* Specializing `LinearMap.continuous_rightInverse_of_comp_eq_id` (from
+  `TauCeti.Analysis.Normed.Operator.Banach`) to `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` over a C⋆-algebra `A`
+  yields automatic continuity of any right `A`-linear right inverse from a complete right Hilbert
+  `A`-module (`LinearMap.continuous_rightInverse_of_comp_eq_id_of_finite_pi_cstarModule`).
 
 ## Main declarations
 
 * `LinearMap.continuous_of_finite_pi_cstarModule`: continuity of right `A`-linear maps out of
   `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` for finite `ι` over `[Ring A] [UniformSpace A]`.
-* `LinearMap.continuous_rightInverse_of_comp_eq_id`: closed-graph continuity of a linear right
-  inverse `g` (`f ∘ₗ g = .id`) between Banach spaces when `f` and `g ∘ₗ f` are continuous.
 * `LinearMap.continuous_rightInverse_of_comp_eq_id_of_finite_pi_cstarModule`: continuity of a right
   `A`-linear right inverse `E →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` for complete `E`.
 -/
@@ -53,18 +49,6 @@ theorem continuous_of_finite_pi_cstarModule {A E ι : Type*} [Ring A] [UniformSp
       (WithCStarModule.equivL Aᵐᵒᵖ (A := Aᵐᵒᵖ) (E := ι → A)).continuous)).congr
       fun w ↦ (TauCeti.WithCStarModule.piOpLinearEquiv_apply w i).symm
   exact ((f.comp e.symm.toLinearMap).continuous_on_pi.comp he).congr fun w ↦ by simp
-
-/-- Between Banach spaces, if `f ∘ₗ g = LinearMap.id`, `f` is continuous, and `g ∘ₗ f` is
-continuous, then the right inverse `g` is continuous by the closed graph theorem. -/
-theorem continuous_rightInverse_of_comp_eq_id {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
-    (g : E →ₗ[𝕜] F) (f : F →ₗ[𝕜] E) (hfg : f ∘ₗ g = LinearMap.id)
-    (hf : Continuous f) (hgf : Continuous (g ∘ₗ f)) : Continuous g := by
-  refine g.continuous_of_isClosed_graph ?_
-  rw [g.coe_graph_eq_of_comp_eq_id f hfg]
-  exact (isClosed_eq (hf.comp continuous_snd) continuous_fst).inter
-    (isClosed_eq (hgf.comp continuous_snd) continuous_snd)
 
 /-- If `f : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) →ₗ[Aᵐᵒᵖ] E` and `g : E →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` satisfy
 `f ∘ₗ g = .id` on a complete right Hilbert `A`-module `E`, then `g` is continuous. -/
