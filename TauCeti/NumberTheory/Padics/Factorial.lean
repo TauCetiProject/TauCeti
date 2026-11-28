@@ -241,6 +241,19 @@ theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
 
+/-- The `p`-adic norm of a multi-index factorial is bounded above using the total degree and
+number of nonzero coordinates. This is the norm form of Legendre's lower valuation bound. -/
+theorem norm_natCast_prod_factorial_le {σ : Type*} (d : σ →₀ ℕ) :
+    ‖((d.prod fun _ k ↦ k.factorial : ℕ) : ℚ_[p])‖ ≤ (p : ℝ) ^
+      (d.support.card * (Nat.log p d.degree + 1 : ℝ) - (d.degree : ℝ) / ((p : ℝ) - 1)) := by
+  have hne : (d.prod fun _ k ↦ k.factorial) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun _ _ ↦ factorial_ne_zero _
+  rw [norm_natCast_eq_zpow hne, ← Real.rpow_intCast]
+  simp only [Int.cast_neg, Int.cast_natCast, Nat.padicValNat_def]
+  apply Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
+  rw [← neg_sub]
+  exact neg_le_neg (TauCeti.div_sub_log_le_multiplicity_prod_factorial p d)
+
 /-- The factorial of `p k` has `p`-adic norm `p ^ (-k) ‖k!‖`: by Legendre's formula, passing from
 `k!` to `(p k)!` raises the valuation by `k`. -/
 theorem norm_factorial_mul (k : ℕ) :
