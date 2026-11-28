@@ -77,19 +77,20 @@ theorem IsAdmissiblePotential.add_const (hφ : IsAdmissiblePotential κ χ Γ φ
   rw [relEigenvalueFunction_def, hform, ← relEigenvalueFunction_def]
   exact hφ.mem_cone x
 
-/-- An admissible potential satisfies `Δ_κ φ > -tr_κ χ` pointwise. -/
+/-- An admissible potential satisfies `Δ_κ φ > -tr_κ χ` at each point where the background
+has type (1,1). -/
 theorem IsAdmissiblePotential.neg_trace_lt_complexLaplacian
     (hφ : IsAdmissiblePotential κ χ Γ φ) (hΓ : IsAdmissibleCone Γ)
     (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
-    (hχ : ∀ (x : X) (u v : E), χ x ![I • u, I • v] = χ x ![u, v]) (x : X) :
+    (x : X) (hχ : ∀ u v : E, χ x ![I • u, I • v] = χ x ![u, v]) :
     -(∑ j, relEigenvalueFunction E κ χ 0 x j) < complexLaplacian E κ φ x := by
-  have hspec := hκ.isRelEigenvalueVector_relEigenvalueFunction (hχ x) hφ.contMDiff.contMDiffAt
+  have hspec := hκ.isRelEigenvalueVector_relEigenvalueFunction hχ hφ.contMDiff.contMDiffAt
   rw [isRelEigenvalueVector_def] at hspec
   obtain ⟨b, hb⟩ := hspec
   have horth (i j : Fin (finrank ℂ E)) := (hb i j).1
   have hsum := hΓ.sum_pos (hφ.mem_cone x)
-  rw [hκ.sum_relEigenvalueFunction_eq_sum_re (hχ x) hφ.contMDiff.contMDiffAt b horth] at hsum
-  rw [hκ.sum_relEigenvalueFunction_eq_sum_re (φ := 0) (hχ x)
+  rw [hκ.sum_relEigenvalueFunction_eq_sum_re hχ hφ.contMDiff.contMDiffAt b horth] at hsum
+  rw [hκ.sum_relEigenvalueFunction_eq_sum_re (φ := 0) hχ
     contMDiff_const.contMDiffAt b horth,
     hκ.complexLaplacian_eq_two_mul_sum hφ.contMDiff.contMDiffAt b horth]
   simp only [ddbarHermitianForm_zero]
@@ -148,11 +149,18 @@ volume against `κ^n`. This is distinct from the maximum normalization of the po
 def IsNormalizedHessianDensity (κ : SmoothTwoForm 𝓘(ℝ, E) X) (F : X → ℝ) : Prop :=
   formPowIntegral κ (fun x ↦ Real.exp ((finrank ℂ E : ℝ) * F x)) = formPowIntegral κ 1
 
+/-- Normalization of the right-hand side is the equality of the weighted integral and
+the background volume. -/
+theorem isNormalizedHessianDensity_iff (κ : SmoothTwoForm 𝓘(ℝ, E) X) (F : X → ℝ) :
+    IsNormalizedHessianDensity κ F ↔
+      formPowIntegral κ (fun x ↦ Real.exp ((finrank ℂ E : ℝ) * F x)) = formPowIntegral κ 1 := by
+  rfl
+
 /-- The constant zero exponent has normalized density. -/
 @[simp]
 theorem isNormalizedHessianDensity_zero (κ : SmoothTwoForm 𝓘(ℝ, E) X) :
     IsNormalizedHessianDensity κ 0 := by
-  simp [IsNormalizedHessianDensity, Pi.one_def]
+  simp [isNormalizedHessianDensity_iff, Pi.one_def]
 
 /-- Integrating the `n`-th power of the equation extracts `c^n` as a constant factor. -/
 theorem IsNormalizedSolution.formPowIntegral_eq (hs : IsNormalizedSolution κ χ Γ f F c φ) :
@@ -169,8 +177,8 @@ theorem IsNormalizedSolution.pow_constant_eq (hs : IsNormalizedSolution κ χ Γ
     (hF : IsNormalizedHessianDensity κ F) (hV : formPowIntegral κ 1 ≠ 0) :
     c ^ finrank ℂ E = (formPowIntegral κ 1)⁻¹ *
       formPowIntegral κ (fun x ↦ f (relEigenvalueFunction E κ χ φ x) ^ finrank ℂ E) := by
-  rw [hs.formPowIntegral_eq, show _ = _ from hF, ← mul_assoc, mul_comm (_⁻¹) (c ^ _), mul_assoc,
-    inv_mul_cancel₀ hV, mul_one]
+  rw [hs.formPowIntegral_eq, (isNormalizedHessianDensity_iff κ F).1 hF, ← mul_assoc,
+    mul_comm (_⁻¹) (c ^ _), mul_assoc, inv_mul_cancel₀ hV, mul_one]
 
 /-- On a compact Hermitian manifold, the volume in the constant formula is positive as soon as
 there is an admissible solution. Its maximum is attained and the admissible cone forces positive
