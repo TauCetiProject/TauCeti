@@ -521,15 +521,12 @@ noncomputable def mapBialg {μ : LeftModuleAlgebra R K A} {ν : LeftModuleAlgebr
     SmashProduct μ →ₐ[R] SmashProduct ν :=
   lift (includeA.comp f.toAlgHom) (includeH.comp g.toAlgHom) <|
     (smashCompatible_iff (ℛ R)).mpr fun k a => by
-      have hcomul : Coalgebra.comul (R := R) (g k) =
-          ∑ i ∈ (ℛ R k).index, g ((ℛ R k).left i) ⊗ₜ[R] g ((ℛ R k).right i) := by
-        simpa [← (ℛ R k).eq, map_sum] using (CoalgHomClass.map_comp_comul_apply g k).symm
-      let rg : Coalgebra.Repr R (g k) _ :=
-        ⟨(ℛ R k).index, fun i => g ((ℛ R k).left i), fun i => g ((ℛ R k).right i), hcomul.symm⟩
+      let rg := (ℛ R k).induced g
       simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, Hom.coe_toAlgHom,
         includeH_mul_includeA (μ := ν) rg]
       refine Finset.sum_congr rfl fun i _ => ?_
-      simp only [rg, ← ν.restrict_action g, ← f.map_action]
+      simp only [rg, Coalgebra.Repr.induced_left, Coalgebra.Repr.induced_right,
+        Function.comp_apply, ← ν.restrict_action g, ← f.map_action]
 
 @[simp]
 theorem mapBialg_pure {μ : LeftModuleAlgebra R K A} {ν : LeftModuleAlgebra R H B}
