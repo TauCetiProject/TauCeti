@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+public import TauCeti.CategoryTheory.Subfunctor.Pullback
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Fiber
 
 /-!
@@ -39,12 +39,12 @@ variable {K L K' L' : SSet.{u}}
 /-- The square formed by a map of joins and its left inclusion is a pullback. -/
 lemma isPullback_inl_map (f : K ⟶ K') (g : L ⟶ L') :
     IsPullback f (inl K L) (inl K' L') (map f g) :=
-  isPullback_of_preimage_range _ _ _ _ (inl_map f g).symm (preimage_range_inl_map f g)
+  NatTrans.isPullback_of_preimage_range _ _ _ _ (inl_map f g).symm (preimage_range_inl_map f g)
 
 /-- The square formed by a map of joins and its right inclusion is a pullback. -/
 lemma isPullback_inr_map (f : K ⟶ K') (g : L ⟶ L') :
     IsPullback g (inr K L) (inr K' L') (map f g) :=
-  isPullback_of_preimage_range _ _ _ _ (inr_map f g).symm (preimage_range_inr_map f g)
+  NatTrans.isPullback_of_preimage_range _ _ _ _ (inr_map f g).symm (preimage_range_inr_map f g)
 
 section pullback
 
