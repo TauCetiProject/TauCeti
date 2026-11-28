@@ -178,8 +178,7 @@ theorem kloostermanSum_one_addChar_one (a b : R) :
   have := Fintype.ofFinite R
   simp [kloostermanSum_addChar_one, Nat.card_eq_fintype_card]
 
-/-- For `χ ≠ 1` with values in a domain, `K(χ; 0, 0) = 0`: the substitution `x ↦ u x` for a
-unit `u` with `χ(u) ≠ 1` multiplies the sum by `χ(u)`. -/
+/-- For `χ ≠ 1` with values in a domain, `K(χ; 0, 0) = 0`. -/
 @[simp]
 theorem kloostermanSum_zero_zero_eq_zero [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1)
     (ψ : AddChar R R') : kloostermanSum χ ψ 0 0 = 0 := by
