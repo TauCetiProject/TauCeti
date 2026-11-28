@@ -22,6 +22,18 @@ attains maximum zero. The normalization of the right-hand side is a separate int
 * `TauCeti.IsAdmissiblePotential`: regularity and pointwise admissibility of the potential.
 * `TauCeti.IsNormalizedSolution`: normalized solutions of the complex Hessian-type equation.
 * `TauCeti.IsNormalizedHessianDensity`: the volume normalization of the prescribed density.
+
+## References
+
+* B. Guo, D. H. Phong, and F. Tong, *On L∞ estimates for complex Monge–Ampère equations*,
+  Ann. of Math. 198 (2023), [arXiv:2106.02224v1](https://arxiv.org/abs/2106.02224v1).
+  Equations (1.1) and (1.7)
+  give the admissibility condition and both normalizations, with a positive constant when
+  the perturbed background varies.
+* B. Guo and D. H. Phong, *On L∞ estimates for fully non-linear partial differential equations*,
+  Ann. of Math. 200 (2024), [arXiv:2204.12549v3](https://arxiv.org/abs/2204.12549v3).
+  Equation (1.3) and Theorem 1
+  use the relative Hermitian spectrum and normalize the supremum of the potential to zero.
 -/
 
 public section
@@ -137,8 +149,8 @@ theorem IsAdmissiblePair.isNormalizedSolution_self_const [Nonempty X] (h : IsAdm
   refine ⟨mul_pos (h.pos_of_forall_pos fun _ ↦ one_pos) (Real.exp_pos _), continuous_const,
     ⟨contMDiff_const, fun x ↦ ?_⟩, fun x ↦ ?_, fun _ ↦ le_rfl, ⟨Classical.arbitrary X, rfl⟩⟩
   · rwa [hκ.relEigenvalueFunction_self]
-  · rw [hκ.relEigenvalueFunction_self, mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero,
-      mul_one]
+  · rw [hκ.relEigenvalueFunction_self]
+    simp [mul_assoc, ← Real.exp_add]
 
 section Integral
 
@@ -177,25 +189,23 @@ theorem IsNormalizedSolution.pow_constant_eq (hs : IsNormalizedSolution κ χ Γ
     (hF : IsNormalizedHessianDensity κ F) (hV : formPowIntegral κ 1 ≠ 0) :
     c ^ finrank ℂ E = (formPowIntegral κ 1)⁻¹ *
       formPowIntegral κ (fun x ↦ f (relEigenvalueFunction E κ χ φ x) ^ finrank ℂ E) := by
-  rw [hs.formPowIntegral_eq, (isNormalizedHessianDensity_iff κ F).1 hF, ← mul_assoc,
-    mul_comm (_⁻¹) (c ^ _), mul_assoc, inv_mul_cancel₀ hV, mul_one]
+  rw [hs.formPowIntegral_eq, (isNormalizedHessianDensity_iff κ F).1 hF]
+  field_simp
 
-/-- On a compact Hermitian manifold, the volume in the constant formula is positive as soon as
-there is an admissible solution. Its maximum is attained and the admissible cone forces positive
+/-- On a compact complex manifold, a taming form gives positive volume in the constant formula
+for an admissible solution. Its maximum is attained and the admissible cone forces positive
 complex dimension. -/
-theorem IsNormalizedSolution.pow_constant_eq_of_compatible [CompactSpace X]
+theorem IsNormalizedSolution.pow_constant_eq_of_tames [CompactSpace X]
     (hs : IsNormalizedSolution κ χ Γ f F c φ) (hΓ : IsAdmissibleCone Γ)
-    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
+    (hκ : κ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E X))
     (hF : IsNormalizedHessianDensity κ F) :
     c ^ finrank ℂ E = (formPowIntegral κ 1)⁻¹ *
       formPowIntegral κ (fun x ↦ f (relEigenvalueFunction E κ χ φ x) ^ finrank ℂ E) := by
   obtain ⟨x, _⟩ := hs.exists_eq_zero
   have : Nonempty X := ⟨x⟩
-  have : NeZero (finrank ℂ E) := ⟨fun hn ↦ by
-    have : IsEmpty (Fin (finrank ℂ E)) := ⟨fun j ↦ Fin.elim0 (Fin.cast hn j)⟩
-    have hsum := hΓ.sum_pos (hs.admissible.mem_cone x)
-    simp at hsum⟩
-  exact hs.pow_constant_eq hF hκ.tames.formPowIntegral_one_pos.ne'
+  obtain ⟨j⟩ := hΓ.nonempty
+  have : NeZero (finrank ℂ E) := ⟨fun hn ↦ Fin.elim0 (Fin.cast hn j)⟩
+  exact hs.pow_constant_eq hF hκ.formPowIntegral_one_pos.ne'
 
 end Integral
 
