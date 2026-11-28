@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 public import TauCeti.Topology.VectorBundle.HomotopyInvariance.Basic
 
@@ -28,14 +29,12 @@ Grothendieck group `SplitK0 (FiniteRankBundleCore 𝕜 ·)` live in
   `TauCeti.FiniteRankBundleCore.nonempty_iso_pullback_cylinderSlice`: cylinder transport as a
   categorical isomorphism `(A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅ A` equal to
   the identity over `X × {0}`, and isomorphism of slice pullbacks at arbitrary times `s, t : I`.
-* `ContinuousMap.Homotopic.nonempty_iso_pullback` and
-  `TauCeti.FiniteRankBundleCore.nonempty_iso_trivial_of_contractibleSpace`: free homotopy
-  invariance of core pullbacks over paracompact R₁ bases, and triviality over contractible
-  paracompact R₁ bases.
+* `TauCeti.FiniteRankBundleCore.nonempty_iso_trivial_of_contractibleSpace`: triviality of
+  finite-rank cores over contractible paracompact R₁ bases.
 
 ## Implementation notes
 
-Total-space continuity criteria and constructors (`isoOfTotalSpaceContinuous` in
+Total-space continuity constructors (`FiniteRankBundleCore.isoOfContinuousEquiv` in
 `TauCeti.Topology.VectorBundle.FiniteRank.Basic`, `pullbackIsoOfTotalSpaceContinuous` in
 `TauCeti.Topology.VectorBundle.FiniteRank.Pullback`, and `isoOfCylinderZeroEquiv` here)
 convert total-space bundle equivalences obtained from
@@ -67,29 +66,24 @@ theorem pullback_cylinderSlice_pullback_fst {𝕜 : Type v} [NontriviallyNormedF
 
 section CylinderZeroEquiv
 
-variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [TopologicalSpace X]
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {X : Type u} [TopologicalSpace X]
 
 /-- Construct an isomorphism `(A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅ A`
 from fibrewise continuous linear equivalences `(Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜)` over
-`X × I` that are continuous between Mathlib's total spaces together with their inverses. -/
+`X × I` that are continuous between Mathlib's total spaces. -/
 def isoOfCylinderZeroEquiv (A : FiniteRankBundleCore 𝕜 (X × I))
     (Ψ : X × I → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜))
     (hΨ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜)
         ((cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) v.proj (Ψ v.proj v.snd))
-    (hΨ₂ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) A.core.Fiber ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜)
-        (E := (cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) v.proj ((Ψ v.proj).symm v.snd)) :
+      TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) v.proj (Ψ v.proj v.snd)) :
     (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅ A :=
   (eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst] :
       (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst =
         A.pullback (cylinderZero X))).trans
-    (isoOfTotalSpaceContinuous Ψ
+    (isoOfContinuousEquiv Ψ
       ((hΨ₁.comp (A.pullbackHomeomorph (cylinderZero X)).continuous).congr fun p ↦ by
-        rw [Function.comp_apply, A.pullbackHomeomorph_apply])
-      (((A.pullbackHomeomorph (cylinderZero X)).symm.continuous.comp hΨ₂).congr fun p ↦ by
-        rw [Function.comp_apply]
-        exact A.pullbackHomeomorph_symm_apply _ _))
+        rw [Function.comp_apply, A.pullbackHomeomorph_apply]))
 
 @[simp]
 theorem fiberMap_isoOfCylinderZeroEquiv_hom (A : FiniteRankBundleCore 𝕜 (X × I))
@@ -97,15 +91,12 @@ theorem fiberMap_isoOfCylinderZeroEquiv_hom (A : FiniteRankBundleCore 𝕜 (X ×
     (hΨ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜)
         ((cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) v.proj (Ψ v.proj v.snd))
-    (hΨ₂ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) A.core.Fiber ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜)
-        (E := (cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) v.proj ((Ψ v.proj).symm v.snd))
     (q : X × I) :
-    (isoOfCylinderZeroEquiv A Ψ hΨ₁ hΨ₂).hom.fiberMap q =
+    (isoOfCylinderZeroEquiv A Ψ hΨ₁).hom.fiberMap q =
       (Ψ q : (Fin A.rank → 𝕜) →L[𝕜] (Fin A.rank → 𝕜)) := by
   dsimp only [isoOfCylinderZeroEquiv]
   refine ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ?_
-  rw [Iso.trans_hom, fiberMap_comp, eqToIso.hom, fiberMap_isoOfTotalSpaceContinuous_hom,
+  rw [Iso.trans_hom, fiberMap_comp, eqToIso.hom, fiberMap_isoOfContinuousEquiv_hom,
     ContinuousLinearMap.comp_apply]
   congr 1
   exact (DFunLike.congr_fun (fiberMap_eqToHom_pullback_comp
@@ -119,15 +110,12 @@ theorem fiberMap_isoOfCylinderZeroEquiv_inv (A : FiniteRankBundleCore 𝕜 (X ×
     (hΨ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜)
         ((cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) v.proj (Ψ v.proj v.snd))
-    (hΨ₂ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) A.core.Fiber ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜)
-        (E := (cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) v.proj ((Ψ v.proj).symm v.snd))
     (q : X × I) :
-    (isoOfCylinderZeroEquiv A Ψ hΨ₁ hΨ₂).inv.fiberMap q =
+    (isoOfCylinderZeroEquiv A Ψ hΨ₁).inv.fiberMap q =
       ((Ψ q).symm : (Fin A.rank → 𝕜) →L[𝕜] (Fin A.rank → 𝕜)) := by
   dsimp only [isoOfCylinderZeroEquiv]
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [Iso.trans_inv, fiberMap_comp, eqToIso.inv, fiberMap_isoOfTotalSpaceContinuous_inv,
+  rw [Iso.trans_inv, fiberMap_comp, eqToIso.inv, fiberMap_isoOfContinuousEquiv_inv,
     ContinuousLinearMap.comp_apply]
   exact (DFunLike.congr_fun (fiberMap_eqToHom_comp_pullback _ q) ((Ψ q).symm v)).trans
     (ContinuousLinearMap.id_apply _)
@@ -138,11 +126,8 @@ theorem isoFiberEquiv_isoOfCylinderZeroEquiv (A : FiniteRankBundleCore 𝕜 (X �
     (hΨ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜)
         ((cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) v.proj (Ψ v.proj v.snd))
-    (hΨ₂ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) A.core.Fiber ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜)
-        (E := (cylinderZero X : X × I → X × I) *ᵖ A.core.Fiber) v.proj ((Ψ v.proj).symm v.snd))
     (q : X × I) :
-    isoFiberEquiv (isoOfCylinderZeroEquiv A Ψ hΨ₁ hΨ₂) q = Ψ q := by
+    isoFiberEquiv (isoOfCylinderZeroEquiv A Ψ hΨ₁) q = Ψ q := by
   ext v
   simp
 
@@ -158,13 +143,10 @@ slice `A.pullback (cylinderSlice X 0)` by an isomorphism equal to the identity o
 theorem exists_iso_cylinder (A : FiniteRankBundleCore 𝕜 (X × I)) :
     ∃ e : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅ A,
       ∀ x : X, e.hom.fiberMap (x, 0) = ContinuousLinearMap.id 𝕜 (Fin A.rank → 𝕜) := by
-  obtain ⟨Φ, hΦ₁, hΦ₂, hΦ0⟩ := exists_continuousLinearEquiv_cylinder
+  obtain ⟨Φ, hΦ₁, -, hΦ0⟩ := exists_continuousLinearEquiv_cylinder
     (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber)
   let Ψ : X × I → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ
-  refine ⟨isoOfCylinderZeroEquiv A Ψ hΦ₁
-      -- `A.core.Fiber q` is definitionally `Fin A.rank → 𝕜` with `Pi` instances, which
-      -- `ContinuousLinearEquiv.symm` captures as implicit typeclass arguments in `hΦ₂`.
-      (hΦ₂.congr fun _ ↦ rfl), fun x ↦ ?_⟩
+  refine ⟨isoOfCylinderZeroEquiv A Ψ hΦ₁, fun x ↦ ?_⟩
   rw [fiberMap_isoOfCylinderZeroEquiv_hom]
   refine ContinuousLinearMap.ext fun v ↦ ?_
   rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.id_apply]
@@ -187,37 +169,17 @@ end Cylinder
 
 section Homotopy
 
-universe u v w
+universe u v
 
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [CompleteSpace 𝕜]
   {X : Type u} [TopologicalSpace X] [R1Space X] [ParacompactSpace X]
-  {Y : Type w} [TopologicalSpace Y]
-
-/-- **Homotopy invariance of finite-rank bundle cores.** Over a paracompact R₁ base `X`, homotopic
-maps `f₀ f₁ : C(X, Y)` induce isomorphic pullbacks `A.pullback f₀ ≅ A.pullback f₁` for every
-finite-rank core `A` over `Y`. -/
-theorem _root_.ContinuousMap.Homotopic.nonempty_iso_pullback {f₀ f₁ : C(X, Y)}
-    (h : f₀.Homotopic f₁) (A : FiniteRankBundleCore 𝕜 Y) :
-    Nonempty (A.pullback f₀ ≅ A.pullback f₁) := by
-  obtain ⟨Φ, hΦ₁, hΦ₂⟩ :=
-    h.exists_continuousLinearEquiv_pullback (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber)
-  let Ψ : X → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ
-  have hΨ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f₀ : X → Y) *ᵖ A.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f₁ : X → Y) *ᵖ A.core.Fiber)
-        v.proj (Ψ v.proj v.snd) :=
-    hΦ₁.congr fun _ ↦ rfl
-  have hΨ₂ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f₁ : X → Y) *ᵖ A.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f₀ : X → Y) *ᵖ A.core.Fiber)
-        v.proj ((Ψ v.proj).symm v.snd) :=
-    hΦ₂.congr fun _ ↦ rfl
-  exact ⟨pullbackIsoOfTotalSpaceContinuous A A f₀ f₁ Ψ hΨ₁ hΨ₂⟩
 
 /-- **Finite-rank bundle cores over contractible paracompact R₁ bases are trivial.** -/
 theorem nonempty_iso_trivial_of_contractibleSpace [ContractibleSpace X]
     (A : FiniteRankBundleCore 𝕜 X) :
     Nonempty (A ≅ trivial 𝕜 X A.rank) := by
   obtain ⟨y, hy⟩ := id_nullhomotopic X
-  obtain ⟨e⟩ := hy.nonempty_iso_pullback A
+  obtain ⟨e⟩ := A.nonempty_pullback_iso_pullback_of_homotopic hy
   rw [pullback_id, pullback_const] at e
   exact ⟨e⟩
 

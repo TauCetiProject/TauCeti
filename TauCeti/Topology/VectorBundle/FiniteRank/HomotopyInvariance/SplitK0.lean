@@ -51,7 +51,7 @@ theorem _root_.ContinuousMap.Homotopic.splitK0_map_pullbackFunctor_eq {f₀ f₁
     (h : f₀.Homotopic f₁) (𝕜 : Type v) [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
     [CompleteSpace 𝕜] :
     SplitK0.map (pullbackFunctor (𝕜 := 𝕜) f₀) = SplitK0.map (pullbackFunctor (𝕜 := 𝕜) f₁) :=
-  SplitK0.map_congr fun A ↦ h.nonempty_iso_pullback A
+  SplitK0.map_congr fun A ↦ A.nonempty_pullback_iso_pullback_of_homotopic h
 
 section HomotopyEquiv
 
@@ -67,12 +67,12 @@ noncomputable def splitK0PullbackEquiv (𝕜 : Type v) [NontriviallyNormedField 
     (SplitK0.map (pullbackFunctor (𝕜 := 𝕜) e.symm.toFun))
     (SplitK0.hom_ext fun A ↦ by
       have hsymm : e.symm.toFun = e.invFun := ContinuousMap.ext (congrFun e.coe_invFun.symm)
-      obtain ⟨iso⟩ := e.right_inv.nonempty_iso_pullback A
+      obtain ⟨iso⟩ := A.nonempty_pullback_iso_pullback_of_homotopic e.right_inv
       simp only [AddMonoidHom.comp_apply, SplitK0.map_of, pullback_comp, hsymm,
         SplitK0.of_congr iso, pullback_id, AddMonoidHom.id_apply])
     (SplitK0.hom_ext fun A ↦ by
       have hsymm : e.symm.toFun = e.invFun := ContinuousMap.ext (congrFun e.coe_invFun.symm)
-      obtain ⟨iso⟩ := e.left_inv.nonempty_iso_pullback A
+      obtain ⟨iso⟩ := A.nonempty_pullback_iso_pullback_of_homotopic e.left_inv
       simp only [AddMonoidHom.comp_apply, SplitK0.map_of, pullback_comp, hsymm,
         SplitK0.of_congr iso, pullback_id, AddMonoidHom.id_apply])
 

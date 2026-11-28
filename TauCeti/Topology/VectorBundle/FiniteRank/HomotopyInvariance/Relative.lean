@@ -108,13 +108,10 @@ theorem exists_iso_cylinder_of_isClosed [R1Space X] [ParacompactSpace X] {s : Se
         ContinuousLinearEquiv.refl_apply, heZ (x.val, 0) v, he₀ x]
       exact ContinuousLinearMap.id_apply _
     exact hΨ₀0
-  obtain ⟨Φ, hfwd, hinv, h0, hs'⟩ := exists_continuousLinearEquiv_cylinder_of_isClosed_of_continuous
+  obtain ⟨Φ, hfwd, -, h0, hs'⟩ := exists_continuousLinearEquiv_cylinder_of_isClosed_of_continuous
     (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber) hs Φ₀ hΦ₀ hΦ₀0
   let Ψ : X × I → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ
-  refine ⟨isoOfCylinderZeroEquiv A Ψ hfwd
-      -- `A.core.Fiber q` is definitionally `Fin A.rank → 𝕜` with `Pi` instances, which
-      -- `ContinuousLinearEquiv.symm` captures as implicit typeclass arguments in `hinv`.
-      (hinv.congr fun _ ↦ rfl),
+  refine ⟨isoOfCylinderZeroEquiv A Ψ hfwd,
     fun x ↦ ?_,
     Iso.ext (hom_ext fun ⟨x, t⟩ ↦ ?_)⟩
   · rw [fiberMap_isoOfCylinderZeroEquiv_hom]
@@ -152,18 +149,14 @@ theorem _root_.ContinuousMap.HomotopicRel.exists_iso_pullback {s : Set X}
     (A : FiniteRankBundleCore 𝕜 Y) :
     ∃ e : A.pullback f₀ ≅ A.pullback f₁,
       ∀ x ∈ s, e.hom.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin A.rank → 𝕜) := by
-  obtain ⟨Φ, hΦ₁, hΦ₂, hΦs⟩ := h.exists_continuousLinearEquiv_pullback
+  obtain ⟨Φ, hΦ₁, -, hΦs⟩ := h.exists_continuousLinearEquiv_pullback
     (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber) hs
   let Ψ : X → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ
   have hΨ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f₀ : X → Y) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f₁ : X → Y) *ᵖ A.core.Fiber)
         v.proj (Ψ v.proj v.snd) :=
     hΦ₁.congr fun _ ↦ rfl
-  have hΨ₂ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f₁ : X → Y) *ᵖ A.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f₀ : X → Y) *ᵖ A.core.Fiber)
-        v.proj ((Ψ v.proj).symm v.snd) :=
-    hΦ₂.congr fun _ ↦ rfl
-  refine ⟨pullbackIsoOfTotalSpaceContinuous A A f₀ f₁ Ψ hΨ₁ hΨ₂,
+  refine ⟨pullbackIsoOfTotalSpaceContinuous A A f₀ f₁ Ψ hΨ₁,
     fun x hx ↦ ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ?_⟩
   rw [fiberMap_pullbackIsoOfTotalSpaceContinuous_hom]
   let sndCoord (p : TotalSpace (Fin A.rank → 𝕜) A.core.Fiber) : Fin A.rank → 𝕜 := p.snd

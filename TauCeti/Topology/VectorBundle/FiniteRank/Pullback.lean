@@ -567,69 +567,54 @@ pulled-back Whitney sum. -/
 end WhitneySum
 
 /-- Construct an isomorphism `A.pullback f ≅ D.pullback g` from fibrewise continuous linear
-equivalences that are continuous between Mathlib's native pullback total spaces together with their
-inverses. -/
-def pullbackIsoOfTotalSpaceContinuous
+equivalences that are continuous between Mathlib's native pullback total spaces. -/
+def pullbackIsoOfTotalSpaceContinuous [CompleteSpace 𝕜]
     (A : FiniteRankBundleCore 𝕜 Y) (D : FiniteRankBundleCore 𝕜 Z)
     (f : C(X, Y)) (g : C(X, Z))
     (Φ : X → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜))
     (hΦ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f : X → Y) *ᵖ A.core.Fiber) ↦
-      TotalSpace.mk' (Fin D.rank → 𝕜) (E := (g : X → Z) *ᵖ D.core.Fiber) v.proj (Φ v.proj v.snd))
-    (hΦ₂ : Continuous fun v : TotalSpace (Fin D.rank → 𝕜) ((g : X → Z) *ᵖ D.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f : X → Y) *ᵖ A.core.Fiber) v.proj
-        ((Φ v.proj).symm v.snd)) :
+      TotalSpace.mk' (Fin D.rank → 𝕜) (E := (g : X → Z) *ᵖ D.core.Fiber) v.proj (Φ v.proj v.snd)) :
     A.pullback f ≅ D.pullback g :=
-  isoOfTotalSpaceContinuous Φ
+  isoOfContinuousEquiv Φ
     (((D.pullbackHomeomorph g).symm.continuous.comp
       (hΦ₁.comp (A.pullbackHomeomorph f).continuous)).congr fun p ↦ by
         dsimp only [Function.comp_apply]
         rw [A.pullbackHomeomorph_apply]
         exact D.pullbackHomeomorph_symm_apply g _)
-    (((A.pullbackHomeomorph f).symm.continuous.comp
-      (hΦ₂.comp (D.pullbackHomeomorph g).continuous)).congr fun p ↦ by
-        dsimp only [Function.comp_apply]
-        rw [D.pullbackHomeomorph_apply]
-        exact A.pullbackHomeomorph_symm_apply f _)
 
 @[simp]
-theorem fiberMap_pullbackIsoOfTotalSpaceContinuous_hom
+theorem fiberMap_pullbackIsoOfTotalSpaceContinuous_hom [CompleteSpace 𝕜]
     (A : FiniteRankBundleCore 𝕜 Y) (D : FiniteRankBundleCore 𝕜 Z)
     (f : C(X, Y)) (g : C(X, Z))
     (Φ : X → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜))
     (hΦ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f : X → Y) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin D.rank → 𝕜) (E := (g : X → Z) *ᵖ D.core.Fiber) v.proj (Φ v.proj v.snd))
-    (hΦ₂ : Continuous fun v : TotalSpace (Fin D.rank → 𝕜) ((g : X → Z) *ᵖ D.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f : X → Y) *ᵖ A.core.Fiber) v.proj
-        ((Φ v.proj).symm v.snd)) (x : X) :
-    (pullbackIsoOfTotalSpaceContinuous A D f g Φ hΦ₁ hΦ₂).hom.fiberMap x =
+    (x : X) :
+    (pullbackIsoOfTotalSpaceContinuous A D f g Φ hΦ₁).hom.fiberMap x =
       (Φ x : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)) :=
-  fiberMap_isoOfTotalSpaceContinuous_hom _ _ _ x
+  fiberMap_isoOfContinuousEquiv_hom (A := A.pullback f) (D := D.pullback g) Φ _ x
 
 @[simp]
-theorem fiberMap_pullbackIsoOfTotalSpaceContinuous_inv
+theorem fiberMap_pullbackIsoOfTotalSpaceContinuous_inv [CompleteSpace 𝕜]
     (A : FiniteRankBundleCore 𝕜 Y) (D : FiniteRankBundleCore 𝕜 Z)
     (f : C(X, Y)) (g : C(X, Z))
     (Φ : X → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜))
     (hΦ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f : X → Y) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin D.rank → 𝕜) (E := (g : X → Z) *ᵖ D.core.Fiber) v.proj (Φ v.proj v.snd))
-    (hΦ₂ : Continuous fun v : TotalSpace (Fin D.rank → 𝕜) ((g : X → Z) *ᵖ D.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f : X → Y) *ᵖ A.core.Fiber) v.proj
-        ((Φ v.proj).symm v.snd)) (x : X) :
-    (pullbackIsoOfTotalSpaceContinuous A D f g Φ hΦ₁ hΦ₂).inv.fiberMap x =
+    (x : X) :
+    (pullbackIsoOfTotalSpaceContinuous A D f g Φ hΦ₁).inv.fiberMap x =
       ((Φ x).symm : (Fin D.rank → 𝕜) →L[𝕜] (Fin A.rank → 𝕜)) :=
-  fiberMap_isoOfTotalSpaceContinuous_inv _ _ _ x
+  fiberMap_isoOfContinuousEquiv_inv (A := A.pullback f) (D := D.pullback g) Φ _ x
 
 @[simp]
-theorem isoFiberEquiv_pullbackIsoOfTotalSpaceContinuous
+theorem isoFiberEquiv_pullbackIsoOfTotalSpaceContinuous [CompleteSpace 𝕜]
     (A : FiniteRankBundleCore 𝕜 Y) (D : FiniteRankBundleCore 𝕜 Z)
     (f : C(X, Y)) (g : C(X, Z))
     (Φ : X → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜))
     (hΦ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f : X → Y) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin D.rank → 𝕜) (E := (g : X → Z) *ᵖ D.core.Fiber) v.proj (Φ v.proj v.snd))
-    (hΦ₂ : Continuous fun v : TotalSpace (Fin D.rank → 𝕜) ((g : X → Z) *ᵖ D.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f : X → Y) *ᵖ A.core.Fiber) v.proj
-        ((Φ v.proj).symm v.snd)) (x : X) :
-    isoFiberEquiv (pullbackIsoOfTotalSpaceContinuous A D f g Φ hΦ₁ hΦ₂) x = Φ x := by
+    (x : X) :
+    isoFiberEquiv (pullbackIsoOfTotalSpaceContinuous A D f g Φ hΦ₁) x = Φ x := by
   ext v
   simp
 
