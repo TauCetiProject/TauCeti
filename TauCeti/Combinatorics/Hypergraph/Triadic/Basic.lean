@@ -384,12 +384,8 @@ theorem exceptionalPolyadMass_eq_sum_div (hC : C.IsPolyadDecomposition) :
     H.exceptionalPolyadMass C η r =
       (∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ)) /
         (Fintype.card V).descFactorial 3 := by
-  have hsum : ∑ P ∈ C.polyads with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ) =
-      ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ) := by
-    exact_mod_cast hC.sum_filter_card_support _
-  have htotal : ∑ P ∈ C.polyads, (#P.support : ℝ) = (Fintype.card V).descFactorial 3 := by
-    exact_mod_cast hC.sum_card_support
-  rw [exceptionalPolyadMass_def, hsum, htotal]
+  simp only [exceptionalPolyadMass_def, ← Nat.cast_sum, hC.sum_filter_card_support,
+    hC.sum_card_support]
 
 /-- The exceptional polyad mass is nonnegative. -/
 theorem exceptionalPolyadMass_nonneg : 0 ≤ H.exceptionalPolyadMass C η r := by
@@ -461,13 +457,8 @@ theorem topRegularOverMostPolyads_iff_sum_card_support_univ_le
     H.TopRegularOverMostPolyads C η ε r ↔
       ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ) ≤
         ε * (Fintype.card V).descFactorial 3 := by
-  rw [topRegularOverMostPolyads_iff_sum_card_support_le hε]
-  have h1 : ∑ P ∈ C.polyads with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ) =
-      ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ) := by
-    exact_mod_cast hC.sum_filter_card_support _
-  have h2 : ∑ P ∈ C.polyads, (#P.support : ℝ) = (Fintype.card V).descFactorial 3 := by
-    exact_mod_cast hC.sum_card_support
-  rw [h1, h2]
+  simp only [topRegularOverMostPolyads_iff_sum_card_support_le hε, ← Nat.cast_sum,
+    hC.sum_filter_card_support, hC.sum_card_support]
 
 /-- Top regularity over most polyads forces a nonnegative exceptional proportion. -/
 theorem TopRegularOverMostPolyads.nonneg (h : H.TopRegularOverMostPolyads C η ε r) : 0 ≤ ε :=
