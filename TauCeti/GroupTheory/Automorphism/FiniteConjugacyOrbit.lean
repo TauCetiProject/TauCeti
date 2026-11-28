@@ -33,7 +33,7 @@ namespace MonoidHom
 variable {G G' K K' : Type*} [Group G] [Group G'] [Group K] [Group K']
 
 /-- The conjugation action on group homomorphisms acts in the codomain. -/
-instance : MulAction (ConjAct K) (G →* K) where
+instance instConjActMulAction : MulAction (ConjAct K) (G →* K) where
   smul k ρ := (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom.comp ρ
   one_smul ρ := by
     ext x
@@ -118,8 +118,8 @@ instance : MulAction (TauCeti.OuterAut G) (ConjugacyClass G K) :=
 
 /-- Passing to the outer class preserves the action on conjugacy classes. -/
 @[simp]
-theorem outerAut_mk_smul (φ : MulAut G) (c : ConjugacyClass G K) :
-    TauCeti.OuterAut.mk φ • c = φ • c := by
+theorem outerAut_coe_smul (φ : MulAut G) (c : ConjugacyClass G K) :
+    (φ : TauCeti.OuterAut G) • c = φ • c := by
   rfl
 
 end ConjugacyClass
@@ -243,10 +243,10 @@ theorem hasFiniteConjugacyOrbitUnder_iff_outer :
     constructor
     · rintro ⟨⟨_, φ, hφ, rfl⟩, rfl⟩
       refine ⟨⟨φ, hφ⟩, ?_⟩
-      exact (ConjugacyClass.outerAut_mk_smul _ _).symm
+      exact (ConjugacyClass.outerAut_coe_smul _ _).symm
     · rintro ⟨φ, rfl⟩
       refine ⟨⟨OuterAut.mk φ, ⟨φ, φ.property, rfl⟩⟩, ?_⟩
-      exact ConjugacyClass.outerAut_mk_smul _ _
+      exact ConjugacyClass.outerAut_coe_smul _ _
   rw [horbit, HasFiniteConjugacyOrbitUnder]
 
 /-- Pullback along a source isomorphism preserves and reflects finiteness of conjugacy orbits
