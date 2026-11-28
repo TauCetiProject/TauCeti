@@ -46,8 +46,10 @@ operator exponential `IsNilpotent.exp (differential d)`. More generally, for any
 * `TauCeti.Comodule.basePointsRepresentation_expPoint_apply_eq_sum` and
   `TauCeti.Comodule.basePointsRepresentation_expPoint`: `Bialgebra.expPoint d hd` acts on `M` by the
   exponential series of `differential d`.
-* `TauCeti.Comodule.endOfPoint_expPointAt`: exponential curves act on finitely generated comodules
-  by `IsNilpotent.exp` of the scaled differentiated action.
+* `TauCeti.Comodule.endOfPoint_expPointAt_of_isNilpotent` and
+  `TauCeti.Comodule.endOfPoint_expPointAt`: exponential curves act on comodules with nilpotent
+  scaled differentiated action (and in particular finitely generated comodules) by `IsNilpotent.exp`
+  of the scaled differentiated action.
 
 ## References
 
@@ -276,20 +278,22 @@ section ExponentialCurve
 variable {R H M : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [Algebra ℚ H]
 variable [AddCommGroup M] [Module R M] [Comodule R H M]
 
-/-- **Exponential points act on finitely generated comodules by the exponential of the
-differentiated action.** For any value algebra `B` and parameter `t : B`, the exponential point
+/-- **Exponential points act on comodules with nilpotent scaled differentiated action by
+`IsNilpotent.exp`.** For any value algebra `B` and parameter `t : B`, if
+`t • (differential d).baseChange B` is nilpotent on `B ⊗[R] M`, then the exponential point
 `expPointAt d hd t` acts on `B ⊗[R] M` as `exp (t • (differential d).baseChange B)` under the
 induced rational algebra structure on `B`. -/
-theorem endOfPoint_expPointAt [Module.Finite R M] {B : Type*} [CommRing B] [Algebra R B]
+theorem endOfPoint_expPointAt_of_isNilpotent {B : Type*} [CommRing B] [Algebra R B]
     (d : Derivation R H (Bialgebra.CounitAlgebra R H R))
-    (hd : ∀ h, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] h = 0) (t : B) :
+    (hd : ∀ h, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] h = 0) (t : B)
+    (hM : IsNilpotent (t • (differential (R := R) (H := H) (M := M) d).baseChange B)) :
     letI : Algebra ℚ R := Bialgebra.counitRatAlgebra R H
     letI : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ R)
     endOfPoint M (Bialgebra.expPointAt d hd t).ofConv =
       IsNilpotent.exp (t • (differential (R := R) (H := H) (M := M) d).baseChange B) := by
   let : Algebra ℚ R := Bialgebra.counitRatAlgebra R H
   let : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ R)
-  obtain ⟨K, hK⟩ := isNilpotent_smul_baseChange_differential (R := R) (H := H) (M := M) hd t
+  obtain ⟨K, hK⟩ := hM
   apply LinearMap.ext_iff.mpr
   intro x
   induction x using TensorProduct.inductionOn with
@@ -303,6 +307,20 @@ theorem endOfPoint_expPointAt [Module.Finite R M] {B : Type*} [CommRing B] [Alge
       LinearMap.sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [smul_pow, ← LinearMap.baseChange_pow, TensorProduct.smul_tmul', pow_differential_apply]
+
+/-- **Exponential points act on finitely generated comodules by the exponential of the
+differentiated action.** For any value algebra `B` and parameter `t : B`, the exponential point
+`expPointAt d hd t` acts on `B ⊗[R] M` as `exp (t • (differential d).baseChange B)` under the
+induced rational algebra structure on `B`. -/
+theorem endOfPoint_expPointAt [Module.Finite R M] {B : Type*} [CommRing B] [Algebra R B]
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R))
+    (hd : ∀ h, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] h = 0) (t : B) :
+    letI : Algebra ℚ R := Bialgebra.counitRatAlgebra R H
+    letI : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ R)
+    endOfPoint M (Bialgebra.expPointAt d hd t).ofConv =
+      IsNilpotent.exp (t • (differential (R := R) (H := H) (M := M) d).baseChange B) :=
+  endOfPoint_expPointAt_of_isNilpotent d hd t
+    (isNilpotent_smul_baseChange_differential (R := R) (H := H) (M := M) hd t)
 
 end ExponentialCurve
 
