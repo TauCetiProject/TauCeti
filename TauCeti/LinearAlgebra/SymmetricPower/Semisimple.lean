@@ -8,16 +8,14 @@ module
 public import TauCeti.LinearAlgebra.SymmetricPower.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.End.TensorProduct
-import TauCeti.LinearAlgebra.PiTensorProduct.Fin
+import TauCeti.LinearAlgebra.TensorPower.Semisimple
 
 /-!
 # Semisimple endomorphisms of symmetric powers
 
 Over a perfect field, a semisimple endomorphism of a finite-dimensional vector space acts
-semisimply on each symmetric power. First take the tensor power, using the compatibility of
-semisimplicity with tensor products. Its squarefree minimal polynomial then annihilates the
-endomorphism of the symmetric quotient.
+semisimply on each symmetric power. This yields semisimplicity of induced symmetric-power
+actions of individual group elements, including Frobenius actions in Weil–Deligne parameters.
 -/
 
 public section
@@ -29,28 +27,6 @@ namespace Module.End
 
 variable {K V : Type*} [Field K] [PerfectField K] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V] {f : End K V}
-
-private theorem IsSemisimple.tensorPower (hf : f.IsSemisimple) (m : ℕ) :
-    IsSemisimple (PiTensorProduct.map (fun _ : Fin m ↦ f)) := by
-  induction m with
-  | zero =>
-    convert isSemisimple_id (R := K) (M := ⨂[K] _ : Fin 0, V) using 1
-    exact PiTensorProduct.ext (MultilinearMap.ext fun v ↦ by
-      simp only [LinearMap.compMultilinearMap_apply, PiTensorProduct.map_tprod,
-        LinearMap.id_apply]
-      congr
-      funext i
-      exact Fin.elim0 i)
-  | succ m ih =>
-    let e := PiTensorProduct.finConsEquiv K (fun _ : Fin (m + 1) ↦ V)
-    refine (e.isSemisimple_iff (TensorProduct.map f (PiTensorProduct.map fun _ : Fin m ↦ f))
-      (PiTensorProduct.map fun _ : Fin (m + 1) ↦ f) ?_).mp (hf.tensorProduct ih)
-    exact TensorProduct.ext (LinearMap.ext fun x ↦
-      PiTensorProduct.ext (MultilinearMap.ext fun v ↦ by
-        simpa only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply,
-          TensorProduct.mk_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_def,
-          TensorProduct.map_tmul, PiTensorProduct.map_tprod, e, PiTensorProduct.finConsEquiv_tmul]
-          using congrArg (PiTensorProduct.tprod K) (Fin.comp_cons f x v).symm))
 
 /-- A semisimple endomorphism over a perfect field acts semisimply on every symmetric power. -/
 theorem IsSemisimple.symmetricPower (hf : f.IsSemisimple) (m : ℕ) :
