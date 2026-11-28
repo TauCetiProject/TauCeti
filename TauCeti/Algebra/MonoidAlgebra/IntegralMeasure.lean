@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.MonoidAlgebra.Star
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Integral measures on complex characters
@@ -144,36 +146,30 @@ theorem IsIntegralMeasure.prod {R : Subring ℂ} {G : Type*} [Monoid G]
     exact (hF a (Finset.mem_insert_self a t)).mul
       (ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi))
 
-/-- Conjugate the coefficients and invert the basis elements of a group-algebra element. -/
-private def conjugateMeasure {G : Type*} [Group G] (R : Subring ℂ)
-    (hR : ∀ z ∈ R, star z ∈ R) (μ : MonoidAlgebra R G) : MonoidAlgebra R G :=
-  MonoidAlgebra.mapDomain (Equiv.inv G)
-    (MonoidAlgebra.mapRingHom G ((starRingEnd ℂ).restrict R R hR) μ)
-
-/-- Evaluation of the conjugated measure is the conjugate of evaluation on unitary characters. -/
-private theorem characterEval_conjugateMeasure {G : Type*} [Group G]
-    (R : Subring ℂ) (hR : ∀ z ∈ R, star z ∈ R) (χ : G →* ℂˣ)
-    (hχ : ∀ u, ‖(χ u : ℂ)‖ = 1) (μ : MonoidAlgebra R G) :
-    characterEval R χ (conjugateMeasure R hR μ) = star (characterEval R χ μ) := by
-  induction μ using MonoidAlgebra.induction_linear with
-  | zero => simp [conjugateMeasure]
-  | add μ ν hμ hν =>
-    have hadd : conjugateMeasure R hR (μ + ν) =
-        conjugateMeasure R hR μ + conjugateMeasure R hR ν := by
-      simp [conjugateMeasure, MonoidAlgebra.mapDomain_add]
-    rw [hadd]
-    simp only [map_add, hμ, hν, Complex.star_def]
-  | single g c =>
-    simp [conjugateMeasure, map_inv, Complex.inv_eq_conj (hχ g)]
-
 /-- Conjugation of an integral measure is an integral measure on unitary characters. -/
 theorem IsIntegralMeasure.conj {R : Subring ℂ} {G : Type*} [Group G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ}
     (hR : ∀ z ∈ R, star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
     (hF : IsIntegralMeasure R S F) : IsIntegralMeasure R S (star F) := by
+  let : Star R := ⟨fun r ↦ ⟨star (r : ℂ), hR r r.property⟩⟩
+  let : StarRing R := Function.Injective.starRing R.subtype Subtype.val_injective
+    (fun _ ↦ rfl) (map_add R.subtype) (map_mul R.subtype)
+  let : StarModule R ℂ := ⟨fun r z ↦ star_mul' (r : ℂ) z⟩
   obtain ⟨μ, hμ⟩ := hF
-  refine ⟨conjugateMeasure R hR μ, fun ϑ hϑ ↦ ?_⟩
-  rw [Pi.star_apply, hμ ϑ hϑ, characterEval_conjugateMeasure R hR ϑ (hS ϑ hϑ)]
+  refine ⟨star μ, fun ϑ hϑ ↦ ?_⟩
+  let χ := (Units.coeHom ℂ).comp ϑ
+  let χu := χ.codRestrict (unitary ℂ) fun u ↦
+    TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hS ϑ hϑ u)
+  have heval : (starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) = characterEval R ϑ := by
+    apply MonoidAlgebra.algHom_ext
+    · intro g
+      simp [χu, χ]
+    · exact Subsingleton.elim _ _
+  rw [Pi.star_apply, hμ ϑ hϑ]
+  have hstar := (map_star (starLift R G ℂ χu) μ).symm
+  change star ((starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) μ) =
+    (starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) (star μ) at hstar
+  rwa [heval] at hstar
 
 /-- Squared modulus of an integral measure is an integral measure on unitary characters. -/
 theorem IsIntegralMeasure.norm_sq {R : Subring ℂ} {G : Type*} [Group G]
@@ -181,9 +177,7 @@ theorem IsIntegralMeasure.norm_sq {R : Subring ℂ} {G : Type*} [Group G]
     (hR : ∀ z ∈ R, star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
     (hF : IsIntegralMeasure R S F) :
     IsIntegralMeasure R S (fun ϑ ↦ (‖F ϑ‖ : ℂ) ^ 2) := by
-  obtain ⟨μ, hμ⟩ := hF
-  refine ⟨μ * conjugateMeasure R hR μ, fun ϑ hϑ ↦ ?_⟩
-  rw [map_mul, characterEval_conjugateMeasure R hR ϑ (hS ϑ hϑ), ← hμ ϑ hϑ]
-  simpa only [Complex.star_def] using (Complex.mul_conj' (F ϑ)).symm
+  simpa only [Pi.mul_def, Pi.star_apply, Complex.star_def, Complex.mul_conj'] using
+    hF.mul (hF.conj hR hS)
 
 end MonoidAlgebra

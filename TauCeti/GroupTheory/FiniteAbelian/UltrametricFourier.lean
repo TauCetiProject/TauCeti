@@ -25,7 +25,7 @@ commutative quotient.
 
 * `CommGroup.exists_character_norm_le_fourierTransform` gives the finite Fourier bound.
 * `CommGroup.exists_character_norm_le_cosetTransform` gives the quotient form with arbitrary
-  representatives and base point, and its `_one` variant specializes to the identity.
+  representatives and base point.
 
 ## References
 
@@ -120,15 +120,5 @@ theorem exists_character_norm_le_cosetTransform {G K : Type*} [CommGroup G]
         ∑ q : G ⧸ H, (χG (rep q * z) : ℂ) * s (rep q * z))‖ := by
       rw [hsum, ← mul_assoc, map_mul, map_mul, norm_mul, norm_mul,
         map_mul, norm_mul, hnorm, mul_one]
-
-/-- The coset-representative Fourier pigeonhole normalized at the identity. -/
-theorem exists_character_norm_le_cosetTransform_one {G K : Type*} [CommGroup G]
-    (H : Subgroup G) [Fintype (G ⧸ H)] [NormedField K] [IsUltrametricDist K]
-    (place : ℂ →+* K) (rep : (G ⧸ H) → G)
-    (hrep : ∀ q, QuotientGroup.mk (rep q) = q) (s : G → ℂ) :
-    ∃ (z : G) (χ : G →* ℂˣ), H ≤ χ.ker ∧ ‖place (s 1)‖ ≤
-      ‖place ((Fintype.card (G ⧸ H) : ℂ)⁻¹ *
-        ∑ q : G ⧸ H, (χ (rep q * z) : ℂ) * s (rep q * z))‖ :=
-  exists_character_norm_le_cosetTransform H place rep hrep s 1
 
 end CommGroup
