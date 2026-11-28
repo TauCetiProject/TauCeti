@@ -16,12 +16,20 @@ The branching integer for `GL (m + 1) ↓ GL m` multiplies the differences of sh
 weights between each entry of the interlacing defect sets and every entry of the smaller weight.
 Interlacing keeps all these differences nonzero and bounds their sizes by the spread of the
 larger weight plus `m - 1`.
+
+## References
+
+Levent Alpöge's Lean formalization of the Riemann hypothesis defines the intervals in
+`Formalism.BranchingDeterminantCap.rset` and states the nonvanishing and bound in
+`Formalism.BranchingDeterminantCap.CapConst`, both in
+`Formalism/BranchSandwichDivisors/StatementR.lean`.
+See the IntegralWeylModulesOfGeneralLinearGroups roadmap at revision
+`99c986c049c735a69050e03494c5a1c4fd36d896` (README §1.1 and `Suggested.lean`, lines 148–149).
 -/
 
 public section
 
-namespace TauCetiRoadmap.RiemannHypothesisForDirichletLFunctions
-namespace IntegralWeylModulesOfGeneralLinearGroups
+namespace TauCeti
 
 open Finset
 
@@ -68,6 +76,7 @@ theorem branchingInteger_ne_zero_and_abs_le (m : ℕ) (lam : Fin (m + 1) → ℤ
       omega
   · simp only [branchingInteger, abs_prod]
     let bound := lam 0 - lam (Fin.last m) + (m : ℤ) - 1
+    -- The base of the power is also the upper bound for each absolute factor.
     change _ ≤ bound ^ _
     calc
       _ ≤ ∏ i : Fin m, ∏ _v ∈ interlacingDefectSet m lam sigma i, ∏ _j : Fin m, bound := by
@@ -89,5 +98,4 @@ theorem branchingInteger_ne_zero_and_abs_le (m : ℕ) (lam : Fin (m + 1) → ℤ
       _ = _ := by
         simp only [prod_const, card_univ, Fintype.card_fin, ← pow_mul, prod_pow_eq_pow_sum, mul_sum]
 
-end IntegralWeylModulesOfGeneralLinearGroups
-end TauCetiRoadmap.RiemannHypothesisForDirichletLFunctions
+end TauCeti
