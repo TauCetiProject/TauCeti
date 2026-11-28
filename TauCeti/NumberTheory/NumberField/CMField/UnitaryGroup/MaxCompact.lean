@@ -51,6 +51,14 @@ def infiniteAdelicUnitaryGroup.maxCompact (s : ι → ℤˣ) :
 
 variable {E}
 
+/-- The infinite compact factor is the identity-form unitary subgroup of `GL_n(E_∞)`, restricted
+to `G_∞(s)`. -/
+theorem infiniteAdelicUnitaryGroup.maxCompact_def (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup.maxCompact E s =
+      (unitarySubgroup (GL ι (InfiniteAdeleRing E))).subgroupOf
+        (infiniteAdelicUnitaryGroup E s) := by
+  rfl
+
 /-- Membership in the infinite compact factor is unitarity for the identity form. -/
 @[simp]
 theorem infiniteAdelicUnitaryGroup.mem_maxCompact_iff {s : ι → ℤˣ}
@@ -59,17 +67,40 @@ theorem infiniteAdelicUnitaryGroup.mem_maxCompact_iff {s : ι → ℤˣ}
       (g : GL ι (InfiniteAdeleRing E)) ∈ unitarySubgroup (GL ι (InfiniteAdeleRing E)) :=
   Iff.rfl
 
-/-- The infinite compact factor is closed in `G_∞(s)`. -/
-theorem infiniteAdelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :
-    IsClosed (infiniteAdelicUnitaryGroup.maxCompact E s :
-      Set (infiniteAdelicUnitaryGroup E s)) :=
-  (isClosed_unitarySubgroup_units (M := Matrix ι ι (InfiniteAdeleRing E))).preimage
-    continuous_subtypeVal
+/-- Membership in the infinite compact factor is checked place by place: read in `ℂ` through the
+embedding attached to each infinite place, the matrix is unitary. -/
+theorem infiniteAdelicUnitaryGroup.mem_maxCompact_iff_forall_place {s : ι → ℤˣ}
+    (g : infiniteAdelicUnitaryGroup E s) :
+    g ∈ infiniteAdelicUnitaryGroup.maxCompact E s ↔ ∀ w : InfinitePlace E,
+      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)).map
+        (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) ∈
+          unitary (Matrix ι ι ℂ) := by
+  let f (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
+    (InfinitePlace.Completion.extensionEmbedding w).comp
+      (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
+  have hf (w : InfinitePlace E) (x : InfiniteAdeleRing E) : f w (star x) = star (f w x) :=
+    InfiniteAdeleRing.extensionEmbedding_star_apply x w
+  -- An infinite adelic matrix is determined by its images at the infinite places.
+  have hinj {A B : Matrix ι ι (InfiniteAdeleRing E)} (h : ∀ w, A.map (f w) = B.map (f w)) :
+      A = B :=
+    Matrix.ext fun i j ↦ funext fun w ↦
+      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
+        (Matrix.ext_iff.mpr (h w) i j)
+  rw [infiniteAdelicUnitaryGroup.mem_maxCompact_iff, mem_unitarySubgroup_iff,
+    mem_unitary_units_iff]
+  refine ⟨fun hM w ↦ Matrix.map_mem_unitary (f w) (hf w) hM, fun h ↦ ?_⟩
+  rw [mem_unitary_iff_conjTranspose]
+  constructor <;> refine hinj fun w ↦ ?_ <;>
+    have hw := mem_unitary_iff_conjTranspose.mp (h w) <;>
+    rw [Matrix.map_mul, conjTranspose_map (f w) (hf w), Matrix.map_one _ (f w).map_zero
+      (f w).map_one]
+  exacts [hw.1, hw.2]
 
-/-- The infinite compact factor is compact for every sign vector. -/
-theorem infiniteAdelicUnitaryGroup.isCompact_maxCompact (s : ι → ℤˣ) :
-    IsCompact (infiniteAdelicUnitaryGroup.maxCompact E s :
-      Set (infiniteAdelicUnitaryGroup E s)) := by
+variable (E) in
+/-- The identity-form unitary subgroup `U(n)(E_∞)` of `GL_n(E_∞)` is compact. -/
+theorem isCompact_unitarySubgroup_GL_infiniteAdeleRing :
+    IsCompact (unitarySubgroup (GL ι (InfiniteAdeleRing E)) :
+      Set (GL ι (InfiniteAdeleRing E))) := by
   let B : Set (InfiniteAdeleRing E) :=
     {x | ∀ w, ‖InfinitePlace.Completion.extensionEmbedding w (x w)‖ ≤ 1}
   have hB : IsCompact B := by
@@ -83,18 +114,29 @@ theorem infiniteAdelicUnitaryGroup.isCompact_maxCompact (s : ι → ℤˣ) :
     simpa only [B, Set.preimage_ofPred_eq, mem_closedBall_zero_iff] using
       hclosed.isCompact_preimage
         (isCompact_pi_infinite fun _ ↦ isCompact_closedBall (0 : ℂ) 1)
-  have hU : IsCompact (unitarySubgroup (GL ι (InfiniteAdeleRing E)) :
-      Set (GL ι (InfiniteAdeleRing E))) := by
-    apply isCompact_unitarySubgroup_units_iff.mpr
-    refine hB.matrix.of_isClosed_subset isClosed_unitary fun M hM i j w ↦ ?_
-    let f : InfiniteAdeleRing E →+* ℂ :=
-      (InfinitePlace.Completion.extensionEmbedding w).comp
-        (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-    exact entry_norm_bound_of_unitary
-      (Matrix.map_mem_unitary f (fun x ↦ InfiniteAdeleRing.extensionEmbedding_star_apply x w) hM)
-      i j
-  exact (Topology.IsClosedEmbedding.subtypeVal
-    (Matrix.isClosed_unitaryGroupOf _)).isCompact_preimage hU
+  apply isCompact_unitarySubgroup_units_iff.mpr
+  refine hB.matrix.of_isClosed_subset isClosed_unitary fun M hM i j w ↦ ?_
+  let f : InfiniteAdeleRing E →+* ℂ :=
+    (InfinitePlace.Completion.extensionEmbedding w).comp
+      (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
+  exact entry_norm_bound_of_unitary
+    (Matrix.map_mem_unitary f (fun x ↦ InfiniteAdeleRing.extensionEmbedding_star_apply x w) hM)
+    i j
+
+/-- The infinite compact factor is closed in `G_∞(s)`. -/
+theorem infiniteAdelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :
+    IsClosed (infiniteAdelicUnitaryGroup.maxCompact E s :
+      Set (infiniteAdelicUnitaryGroup E s)) :=
+  (isClosed_unitarySubgroup_units (M := Matrix ι ι (InfiniteAdeleRing E))).preimage
+    continuous_subtypeVal
+
+/-- The infinite compact factor is compact for every sign vector. -/
+theorem infiniteAdelicUnitaryGroup.isCompact_maxCompact (s : ι → ℤˣ) :
+    IsCompact (infiniteAdelicUnitaryGroup.maxCompact E s :
+      Set (infiniteAdelicUnitaryGroup E s)) :=
+  (Topology.IsClosedEmbedding.subtypeVal
+    (Matrix.isClosed_unitaryGroupOf _)).isCompact_preimage
+    (isCompact_unitarySubgroup_GL_infiniteAdeleRing E)
 
 instance infiniteAdelicUnitaryGroup.instCompactSpaceMaxCompact (s : ι → ℤˣ) :
     CompactSpace (infiniteAdelicUnitaryGroup.maxCompact E s) :=
@@ -112,6 +154,14 @@ def adelicUnitaryGroup.maxCompact (s : ι → ℤˣ) : Subgroup (adelicUnitaryGr
 
 variable {E}
 
+/-- The standard compact subgroup is the intersection of the preimages of `K_∞(s)` and `K₀` under
+the two component maps. -/
+theorem adelicUnitaryGroup.maxCompact_def (s : ι → ℤˣ) :
+    adelicUnitaryGroup.maxCompact E s =
+      (infiniteAdelicUnitaryGroup.maxCompact E s).comap (adelicUnitaryGroup.infinitePart E s) ⊓
+        (integralAdelicUnitaryGroup E ι).comap (adelicUnitaryGroup.finitePart E s) := by
+  rfl
+
 /-- Membership in the standard compact subgroup is membership of both components. -/
 @[simp]
 theorem adelicUnitaryGroup.mem_maxCompact_iff {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
@@ -123,6 +173,11 @@ theorem adelicUnitaryGroup.mem_maxCompact_iff {s : ι → ℤˣ} (g : adelicUnit
 /-- The standard compact subgroup is closed. -/
 theorem adelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :
     IsClosed (adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) := by
+  have h : (adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) =
+      adelicUnitaryGroup.infinitePart E s ⁻¹' (infiniteAdelicUnitaryGroup.maxCompact E s) ∩
+        adelicUnitaryGroup.finitePart E s ⁻¹' (integralAdelicUnitaryGroup E ι) :=
+    Set.ext adelicUnitaryGroup.mem_maxCompact_iff
+  rw [h]
   exact ((infiniteAdelicUnitaryGroup.isClosed_maxCompact s).preimage
     (adelicUnitaryGroup.continuous_infinitePart s)).inter
     ((isCompact_integralAdelicUnitaryGroup E ι).isClosed.preimage
@@ -135,14 +190,13 @@ topological group. -/
 def adelicUnitaryGroup.maxCompactEquiv (s : ι → ℤˣ) :
     adelicUnitaryGroup.maxCompact E s ≃ₜ*
       infiniteAdelicUnitaryGroup.maxCompact E s × integralAdelicUnitaryGroup E ι where
-  toFun g := (⟨adelicUnitaryGroup.infinitePart E s g, g.property.1⟩,
-    ⟨adelicUnitaryGroup.finitePart E s g, g.property.2⟩)
+  toFun g := (⟨adelicUnitaryGroup.infinitePart E s g,
+      ((adelicUnitaryGroup.mem_maxCompact_iff _).mp g.property).1⟩,
+    ⟨adelicUnitaryGroup.finitePart E s g,
+      ((adelicUnitaryGroup.mem_maxCompact_iff _).mp g.property).2⟩)
   invFun p := ⟨adelicUnitaryGroup.ofInfinite E s p.1 * adelicUnitaryGroup.ofFinite E s p.2, by
-    rw [adelicUnitaryGroup.mem_maxCompact_iff, map_mul, map_mul]
-    simpa only [adelicUnitaryGroup.infinitePart_ofInfinite,
-      adelicUnitaryGroup.infinitePart_ofFinite, adelicUnitaryGroup.finitePart_ofInfinite,
-      adelicUnitaryGroup.finitePart_ofFinite, mul_one, one_mul] using
-      And.intro p.1.property p.2.property⟩
+    rw [adelicUnitaryGroup.mem_maxCompact_iff]
+    simp [map_mul]⟩
   left_inv g := by
     apply Subtype.ext
     apply Subtype.ext
@@ -150,11 +204,7 @@ def adelicUnitaryGroup.maxCompactEquiv (s : ι → ℤˣ) :
       adelicUnitaryGroup.coe_ofFinite, Prod.mk_mul_mk, mul_one, one_mul,
       adelicUnitaryGroup.coe_infinitePart, adelicUnitaryGroup.coe_finitePart, Prod.mk.eta]
   right_inv p := by
-    apply Prod.ext <;> apply Subtype.ext
-    · simp only [map_mul, adelicUnitaryGroup.infinitePart_ofInfinite,
-        adelicUnitaryGroup.infinitePart_ofFinite, mul_one]
-    · simp only [map_mul, adelicUnitaryGroup.finitePart_ofInfinite,
-        adelicUnitaryGroup.finitePart_ofFinite, one_mul]
+    apply Prod.ext <;> apply Subtype.ext <;> simp [map_mul]
   map_mul' g h := by
     apply Prod.ext <;> apply Subtype.ext <;>
       simp only [Prod.fst_mul, Prod.snd_mul, Subgroup.coe_mul, map_mul]
@@ -183,14 +233,14 @@ variable {E}
 
 /-- The first component of the product identification is the infinite part. -/
 @[simp]
-theorem adelicUnitaryGroup.maxCompactEquiv_fst {s : ι → ℤˣ}
+theorem adelicUnitaryGroup.coe_maxCompactEquiv_fst {s : ι → ℤˣ}
     (g : adelicUnitaryGroup.maxCompact E s) :
     ((adelicUnitaryGroup.maxCompactEquiv E s g).1 : infiniteAdelicUnitaryGroup E s) =
       adelicUnitaryGroup.infinitePart E s g := (rfl)
 
 /-- The second component of the product identification is the finite part. -/
 @[simp]
-theorem adelicUnitaryGroup.maxCompactEquiv_snd {s : ι → ℤˣ}
+theorem adelicUnitaryGroup.coe_maxCompactEquiv_snd {s : ι → ℤˣ}
     (g : adelicUnitaryGroup.maxCompact E s) :
     ((adelicUnitaryGroup.maxCompactEquiv E s g).2 : finiteAdelicUnitaryGroup E ι) =
       adelicUnitaryGroup.finitePart E s g := (rfl)
@@ -209,8 +259,8 @@ theorem adelicUnitaryGroup.coe_maxCompactEquiv_symm {s : ι → ℤˣ}
   have hfin := congrArg
     (fun p : infiniteAdelicUnitaryGroup.maxCompact E s × integralAdelicUnitaryGroup E ι ↦
       (p.2 : finiteAdelicUnitaryGroup E ι)) h
-  rw [adelicUnitaryGroup.maxCompactEquiv_fst] at hinf
-  rw [adelicUnitaryGroup.maxCompactEquiv_snd] at hfin
+  rw [adelicUnitaryGroup.coe_maxCompactEquiv_fst] at hinf
+  rw [adelicUnitaryGroup.coe_maxCompactEquiv_snd] at hfin
   exact Prod.ext
     ((adelicUnitaryGroup.coe_infinitePart _).symm.trans (congrArg Subtype.val hinf))
     ((adelicUnitaryGroup.coe_finitePart _).symm.trans (congrArg Subtype.val hfin))
