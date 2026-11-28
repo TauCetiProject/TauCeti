@@ -25,7 +25,7 @@ The denominator bound is used in `New.Average.exists_isAdjointWeight` in
 
 public section
 
-namespace IsLocalRing
+namespace Nat.Prime
 
 /-- In a local ring where the prime `p` is not a unit, `p ^ e` clears the multinomial
 denominator if `e` is at least `s.card - 1` times the base-`p` logarithm of the sum of the
@@ -34,7 +34,7 @@ theorem exists_multinomial_mul_eq_prime_pow {R ι : Type*} [Ring R] [IsLocalRing
     {p e : ℕ} (hp : p.Prime) (hpR : ¬ IsUnit (p : R)) (s : Finset ι) (a : ι → ℕ)
     (he : (s.card - 1) * Nat.log p (∑ i ∈ s, a i) ≤ e) :
     ∃ c : R, (Nat.multinomial s a : R) * c = (p : R) ^ e :=
-  exists_natCast_mul_eq_prime_pow hp hpR (Nat.multinomial_pos s a).ne'
-    ((Nat.factorization_multinomial_le_mul_log s a p).trans he)
+  hp.exists_natCast_mul_eq_prime_pow hpR (Nat.multinomial_pos s a).ne'
+    ((s.factorization_multinomial_le_mul_log a p).trans he)
 
-end IsLocalRing
+end Nat.Prime

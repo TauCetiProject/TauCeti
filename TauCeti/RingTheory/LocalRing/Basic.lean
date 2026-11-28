@@ -36,7 +36,7 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   when `t = 0` or `t = 1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
   number is a unit.
-* `IsLocalRing.exists_natCast_mul_eq_prime_pow`: a nonzero natural number divides a power of a
+* `Nat.Prime.exists_natCast_mul_eq_prime_pow`: a nonzero natural number divides a power of a
   nonunit prime when the exponent bounds its prime multiplicity.
 * `IsCoprime.isUnit_or_isUnit`: of two coprime elements of a commutative local semiring, one is a
   unit.
@@ -132,7 +132,7 @@ theorem Nat.Coprime.isUnit_natCast {R : Type*} [Ring R] [IsLocalRing R] {m n : �
 
 /-- In a local ring where the prime `p` is not a unit, a nonzero natural number `n` divides
 `p ^ e` if `e` is at least the multiplicity of `p` in `n`. -/
-theorem IsLocalRing.exists_natCast_mul_eq_prime_pow {R : Type*} [Ring R] [IsLocalRing R]
+theorem Nat.Prime.exists_natCast_mul_eq_prime_pow {R : Type*} [Ring R] [IsLocalRing R]
     {n p e : ℕ} (hp : p.Prime) (hpR : ¬IsUnit (p : R)) (hn : n ≠ 0)
     (he : n.factorization p ≤ e) : ∃ c : R, (n : R) * c = (p : R) ^ e := by
   have hu : IsUnit ((n / p ^ n.factorization p : ℕ) : R) :=

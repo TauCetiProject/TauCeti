@@ -20,27 +20,25 @@ for clearing multinomial denominators in a local ring.
 
 public section
 
-open Finset
-
-namespace Nat
+namespace Finset
 
 /-- The multiplicity of `p` in a multinomial coefficient for `s.card` parts is bounded by
 `s.card - 1` times the base-`p` logarithm of the sum of the parts. -/
 theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : ι → ℕ) (p : ℕ) :
-    (multinomial s a).factorization p ≤ (s.card - 1) * log p (∑ i ∈ s, a i) := by
+    (Nat.multinomial s a).factorization p ≤ (s.card - 1) * Nat.log p (∑ i ∈ s, a i) := by
   induction s using Finset.cons_induction with
   | empty => simp
   | cons i s hi ih =>
     rcases s.eq_empty_or_nonempty with rfl | hs
     · simp
     have hcard : 1 ≤ s.card := hs.card_pos
-    rw [multinomial_cons hi, factorization_mul
-      (choose_pos (le_add_right _ _)).ne' (multinomial_pos s a).ne', Finsupp.add_apply,
+    rw [Nat.multinomial_cons hi, Nat.factorization_mul
+      (Nat.choose_pos (Nat.le_add_right _ _)).ne' (Nat.multinomial_pos s a).ne', Finsupp.add_apply,
       sum_cons, card_cons, Nat.add_sub_cancel]
     calc
-      _ ≤ log p (a i + ∑ j ∈ s, a j) + (s.card - 1) * log p (a i + ∑ j ∈ s, a j) :=
-        add_le_add factorization_choose_le_log
-          (ih.trans (Nat.mul_le_mul_left _ (log_mono_right (le_add_left _ _))))
+      _ ≤ Nat.log p (a i + ∑ j ∈ s, a j) + (s.card - 1) * Nat.log p (a i + ∑ j ∈ s, a j) :=
+        add_le_add Nat.factorization_choose_le_log
+          (ih.trans (Nat.mul_le_mul_left _ (Nat.log_mono_right (Nat.le_add_left _ _))))
       _ = _ := by rw [← one_add_mul, Nat.add_comm 1, Nat.sub_add_cancel hcard]
 
-end Nat
+end Finset
