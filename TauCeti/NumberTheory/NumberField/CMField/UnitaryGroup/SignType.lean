@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.EllipticSimilitude
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.SignPolynomial
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -20,8 +20,9 @@ place `w`, and let `A` be a commutative `E`-algebra with an involution compatibl
 conjugation on `E`, such as the finite adeles of `E`. For a matrix `y` over `E`, the complex roots
 of the characteristic polynomial of `y` under `Φ_w` are numbered once and for all by the index
 type `n` (`Polynomial.rootEnumeration`). For signs `ε_w : n → SignType`, the *sign polynomial*
-`Matrix.signPolynomial (Φ_w) y ε_w` is the Lagrange polynomial taking the value `ε_w i` at the
-`i`-th root.
+`Matrix.signPolynomial (Φ_w) y ε_w` is the Lagrange interpolation polynomial of the values `ε_w i`
+at the numbered roots; when `y` is an elliptic similitude these roots are distinct, so it takes the
+value `ε_w i` at the `i`-th root.
 
 A pair `(y, x)` with `x ∈ GL_n(A)` has *type* `(ε, ν, F)` (`Matrix.HasSignType`), for signs
 `ε = (ε_w)`, `ν ∈ ℚ` and a set `F` of matrices over `A`, if for some matrix `β` over `E`: `y` is
@@ -53,14 +54,10 @@ are changed by a finite adelic frame in the comparison of traces between unitary
 
 ## Main definitions
 
-* `Matrix.signPolynomial φ y ε`: the polynomial with value `ε i` at the `i`-th complex root of
-  the characteristic polynomial of `y` under `φ`.
 * `Matrix.HasSignType y x Φ ε ν F`: the pair `(y, x)` has type `(ε, ν, F)`.
 
 ## Main results
 
-* `Matrix.eval_signPolynomial_rootEnumeration`: the sign polynomial takes the value `ε i` at the
-  `i`-th root when the characteristic polynomial is separable.
 * `Matrix.IsEllipticSimilitude.posDef_map_mul_aeval_signPolynomial_mul_iff`: changing the form by
   `δ(y)` multiplies the signs by those of `δ` at the roots.
 * `Matrix.hasSignType_mul_iff_hasSignType_mul`: **change of signs**, `(y, x)` has type
@@ -84,27 +81,6 @@ open scoped ComplexOrder
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
-/-- The **sign polynomial** of `ε : n → SignType` for a matrix `y` over `R` and a ring
-homomorphism `φ : R →+* ℂ`: the Lagrange polynomial taking the value `ε i` at the `i`-th complex
-root of the characteristic polynomial of `y` under `φ`, in the numbering
-`Polynomial.rootEnumeration` of these roots. -/
-noncomputable def signPolynomial (φ : R →+* ℂ) (y : Matrix n n R) (ε : n → SignType) : ℂ[X] :=
-  Lagrange.interpolate univ ((y.charpoly.map φ).rootEnumeration ℂ n) fun i ↦ (ε i : ℂ)
-
-/-- If the characteristic polynomial of `y` is separable, the sign polynomial of `ε` takes the
-value `ε i` at the `i`-th complex root under `φ`. -/
-theorem eval_signPolynomial_rootEnumeration {y : Matrix n n R} (hy : y.charpoly.Separable)
-    (φ : R →+* ℂ) (ε : n → SignType) (i : n) :
-    (signPolynomial φ y ε).eval ((y.charpoly.map φ).rootEnumeration ℂ n i) = ε i :=
-  Lagrange.eval_interpolate_at_node _ (injective_rootEnumeration_charpoly_map hy.map).injOn
-    (mem_univ i)
-
-end CommRing
 
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
   {A : Type*} [CommRing A] [StarRing A] [Algebra E A]
@@ -158,8 +134,8 @@ theorem IsEllipticSimilitude.posDef_map_mul_aeval_signPolynomial_mul_iff
       mem_rootSet_of_ne ((charpoly_monic y).map φ).ne_zero, coe_aeval_eq_eval]
     exact hroot
   have hsep := h.separable_charpoly
-  rw [← hj, eval_mul, eval_signPolynomial_rootEnumeration hsep,
-    eval_signPolynomial_rootEnumeration hsep, Pi.mul_apply, SignType.coe_mul]
+  rw [← hj, eval_mul, eval_signPolynomial_rootEnumeration hsep.map,
+    eval_signPolynomial_rootEnumeration hsep.map, Pi.mul_apply, SignType.coe_mul]
   -- `b * (δ(r_j) * (ε_j * η_j)) = (η_j * δ(r_j)) * (b * ε_j)`, and `η_j * δ(r_j) > 0`.
   have hcomm : b i * ((δ.map φ).eval (r j) * ((ε j : ℂ) * (η j : ℂ))) =
       ((η j : ℂ) * (δ.map φ).eval (r j)) * (b i * (ε j : ℂ)) := by ring
