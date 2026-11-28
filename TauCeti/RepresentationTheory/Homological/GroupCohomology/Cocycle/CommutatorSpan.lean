@@ -43,13 +43,19 @@ theorem IsCocycle₁.span_range_commutatorElement_eq [CommRing R] [Module R M] [
   simp_rw [h]
   rw [Set.range_smul, Submodule.span_smul_eq_of_isUnit _ _ hr]
 
-/-- If the action spans the linear endomorphisms and some cocycle value admits a
+omit [Group G] [DistribMulAction G M] in
+/-- If the scalar maps span the linear endomorphisms and some cocycle value admits a
 linear functional taking the value `1` there, the cocycle values span the coefficient module. -/
-theorem IsCocycle₁.span_range_eq_top_of_isUnimodular [CommRing R] [Module R M]
-    [SMulCommClass G R M] (hc : IsCocycle₁ c)
+theorem IsCocycle₁.span_range_eq_top_of_isUnimodular [Mul G] [DistribSMul G M] [CommSemiring R]
+    [Module R M] [SMulCommClass G R M] (hc : IsCocycle₁ c)
     (hspan : Submodule.span R (Set.range (DistribSMul.toLinearMap R M : G → Module.End R M)) = ⊤)
     {g : G} (hg : Module.IsUnimodular R (c g)) : Submodule.span R (Set.range c) = ⊤ := by
   obtain ⟨ℓ, hℓ⟩ := Module.isUnimodular_iff.mp hg
+  -- Unimodularity supplies a scalar acting as negation even over a semiring.
+  have hnegOne : ℓ (-c g) + 1 = 0 := by rw [← hℓ, ← map_add, neg_add_cancel, map_zero]
+  have hneg (w : M) : ℓ (-c g) • w = -w := by
+    apply eq_neg_of_add_eq_zero_left
+    simpa only [add_smul, one_smul, zero_smul] using congrArg (fun r : R => r • w) hnegOne
   refine Submodule.eq_top_iff'.2 fun v => ?_
   let P := Submodule.span R (Set.range c)
   let ev : Module.End R M →ₗ[R] M := LinearMap.applyₗ (c g)
@@ -58,9 +64,9 @@ theorem IsCocycle₁.span_range_eq_top_of_isUnimodular [CommRing R] [Module R M]
     refine (Submodule.map_span_le _ _ _).2 ?_
     rintro _ ⟨k, rfl⟩
     simp only [ev, LinearMap.applyₗ_apply_apply, DistribSMul.toLinearMap_apply]
-    rw [← sub_eq_of_eq_add (hc k g)]
+    rw [← sub_eq_of_eq_add (hc k g), sub_eq_add_neg, ← hneg]
     have hmem (a : G) : c a ∈ P := Submodule.subset_span (Set.mem_range_self a)
-    exact P.sub_mem (hmem (k * g)) (hmem k)
+    exact P.add_mem (hmem (k * g)) (P.smul_mem _ (hmem k))
   rw [hspan, Submodule.map_top] at hmap
   exact hmap ⟨ℓ.smulRight v, by simp [ev, LinearMap.smulRight_apply, hℓ]⟩
 
