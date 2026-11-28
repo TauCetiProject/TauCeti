@@ -20,20 +20,17 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 
 For a prime `p`, a `(p)`-adically complete commutative ring `O`, a ring homomorphism `ρ : O →+* S`
 into a complete Hausdorff linearly topologized domain `S`, and a primitive `p`-th root of unity
-`ζ ∈ S` with `ζ - 1` topologically nilpotent, this file proves:
-1. Topological evaluation at `ζ ^ i * (1 + X) - 1` fixes the image of
-   `PowerSeries.frobeniusSubst` (proved for any `p : ℕ` without primality).
-2. The sum of `(map ρ F)(ζ ^ i * (1 + X) - 1)` over `i : Fin p` equals `map ρ (Φ(τ(F)))`
+`ζ ∈ S` with `ζ - 1` topologically nilpotent, this file proves (using
+`PowerSeries.eval₂_frobeniusSubst` from `TauCeti.RingTheory.PowerSeries.FrobeniusBasis`):
+1. The sum of `(map ρ F)(ζ ^ i * (1 + X) - 1)` over `i : Fin p` equals `map ρ (Φ(τ(F)))`
    (`IsPrimitiveRoot.sum_eval₂_map_eq_map_frobeniusSubst_trace`).
-3. The product of `(map ρ F)(ζ ^ i * (1 + X) - 1)` over `i : Fin p` equals `map ρ (Φ(N(F)))`
+2. The product of `(map ρ F)(ζ ^ i * (1 + X) - 1)` over `i : Fin p` equals `map ρ (Φ(N(F)))`
    (`IsPrimitiveRoot.prod_eval₂_map_eq_map_frobeniusSubst_norm`), giving the norm characterization
    `map ρ (Φ(G)) = ∏ i, (map ρ F)(ζ ^ i * (1 + X) - 1) ↔ G = N(F)` whenever `ρ` is injective
    (`IsPrimitiveRoot.map_frobeniusSubst_eq_prod_eval₂_map_iff`).
 
 ## Main results
 
-* `TauCeti.Coleman.eval₂_frobeniusSubst`: `eval₂ C (C (ζ ^ i) * (1 + X) - 1)` fixes `Φ(g)` over
-  a complete Hausdorff linearly topologized ring `S`.
 * `IsPrimitiveRoot.sum_eval₂_map_eq_map_frobeniusSubst_trace`: trace identity at primitive `p`-th
   roots of unity.
 * `IsPrimitiveRoot.prod_eval₂_map_eq_map_frobeniusSubst_norm`: norm product formula at primitive
@@ -57,37 +54,6 @@ public noncomputable section
 
 open PowerSeries
 open scoped PowerSeries.WithPiTopology
-
-namespace TauCeti.Coleman
-
-/-- For a complete Hausdorff linearly topologized commutative ring `S`, `ζ ∈ S` with `ζ ^ p = 1`,
-and `ζ - 1` topologically nilpotent, topological evaluation at `ζ ^ i * (1 + X) - 1` fixes the
-image of `frobeniusSubst S p`. -/
-theorem eval₂_frobeniusSubst
-    {p : ℕ} {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [T2Space S]
-    [CompleteSpace S] [IsTopologicalRing S] [IsLinearTopology S S]
-    {ζ : S} (hζp : ζ ^ p = 1) (hζ_nil : IsTopologicallyNilpotent (ζ - 1)) (i : ℕ) (g : S⟦X⟧) :
-    eval₂ C (C (ζ ^ i) * (1 + X) - 1) (frobeniusSubst S p g) = frobeniusSubst S p g := by
-  rw [← eval₂CPowMulOneAddXSubOneHom_apply hζ_nil i]
-  refine congrFun ((PowerSeries.WithPiTopology.denseRange_toPowerSeries S).equalizer
-    ((continuous_eval₂CPowMulOneAddXSubOneHom hζ_nil i).comp (continuous_frobeniusSubst p))
-    (continuous_frobeniusSubst p) ?_) g
-  funext P; simp only [Function.comp_apply]
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ => simp only [Polynomial.coe_add, map_add, hP, hQ]
-  | monomial n a =>
-    have hζ_pow : ((C ζ : S⟦X⟧) ^ i) ^ p = 1 := by
-      rw [← pow_mul, mul_comm, pow_mul, ← map_pow, hζp, map_one, one_pow]
-    have hX : eval₂CPowMulOneAddXSubOneHom hζ_nil i (frobeniusSubst S p X) =
-        frobeniusSubst S p X := by
-      simp [mul_pow, hζ_pow]
-    have hC : eval₂CPowMulOneAddXSubOneHom hζ_nil i (C a) = C a := by
-      rw [eval₂CPowMulOneAddXSubOneHom_apply, eval₂_C]
-    rw [← Polynomial.C_mul_X_pow_eq_monomial]
-    simp only [Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow, Polynomial.coe_X,
-      map_mul, map_pow, frobeniusSubst_C, hX, hC]
-
-end TauCeti.Coleman
 
 namespace IsPrimitiveRoot
 

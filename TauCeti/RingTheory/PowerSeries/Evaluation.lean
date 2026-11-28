@@ -54,6 +54,8 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
   `PowerSeries.hasEval_C_pow_mul_one_add_X_sub_one`,
   `PowerSeries.eval₂CPowMulOneAddXSubOneHom`,
   `PowerSeries.eval₂CPowMulOneAddXSubOneHom_apply`,
+  `PowerSeries.eval₂CPowMulOneAddXSubOneHom_C`,
+  `PowerSeries.eval₂CPowMulOneAddXSubOneHom_X`,
   `PowerSeries.eval₂CPowMulOneAddXSubOneHom_one_add_X`,
   `PowerSeries.continuous_eval₂CPowMulOneAddXSubOneHom`: evaluation of a mapped power
   series, evaluating a power series at `X` through `PowerSeries.C`, and admissibility, bundled
@@ -162,14 +164,31 @@ theorem eval₂CPowMulOneAddXSubOneHom_apply
   congrFun (coe_eval₂Hom PowerSeries.WithPiTopology.continuous_C
     (hasEval_C_pow_mul_one_add_X_sub_one hζ_nil i)) f
 
-/-- Evaluating `1 + X` via `eval₂CPowMulOneAddXSubOneHom` gives `C (ζ ^ i) * (1 + X)`. -/
+/-- Evaluating a constant series `C a` via `eval₂CPowMulOneAddXSubOneHom` returns `C a`. -/
 @[simp]
+theorem eval₂CPowMulOneAddXSubOneHom_C
+    {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [T2Space S]
+    [CompleteSpace S] [IsTopologicalRing S] [IsLinearTopology S S]
+    {ζ : S} (hζ_nil : IsTopologicallyNilpotent (ζ - 1)) (i : ℕ) (a : S) :
+    eval₂CPowMulOneAddXSubOneHom hζ_nil i (C a) = C a := by
+  rw [eval₂CPowMulOneAddXSubOneHom_apply, eval₂_C]
+
+/-- Evaluating `X` via `eval₂CPowMulOneAddXSubOneHom` gives `C (ζ ^ i) * (1 + X) - 1`. -/
+@[simp]
+theorem eval₂CPowMulOneAddXSubOneHom_X
+    {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [T2Space S]
+    [CompleteSpace S] [IsTopologicalRing S] [IsLinearTopology S S]
+    {ζ : S} (hζ_nil : IsTopologicallyNilpotent (ζ - 1)) (i : ℕ) :
+    eval₂CPowMulOneAddXSubOneHom hζ_nil i X = C (ζ ^ i) * (1 + X) - 1 := by
+  rw [eval₂CPowMulOneAddXSubOneHom_apply, eval₂_X]
+
+/-- Evaluating `1 + X` via `eval₂CPowMulOneAddXSubOneHom` gives `C (ζ ^ i) * (1 + X)`. -/
 theorem eval₂CPowMulOneAddXSubOneHom_one_add_X
     {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [T2Space S]
     [CompleteSpace S] [IsTopologicalRing S] [IsLinearTopology S S]
     {ζ : S} (hζ_nil : IsTopologicallyNilpotent (ζ - 1)) (i : ℕ) :
     eval₂CPowMulOneAddXSubOneHom hζ_nil i (1 + X) = C (ζ ^ i) * (1 + X) := by
-  rw [map_add, map_one, eval₂CPowMulOneAddXSubOneHom_apply, eval₂_X, add_sub_cancel]
+  simp
 
 /-- `eval₂CPowMulOneAddXSubOneHom` is continuous for the coefficientwise topology on
 `S⟦X⟧`. -/

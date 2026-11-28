@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
 import Mathlib.Algebra.CharP.Lemmas
@@ -18,6 +20,7 @@ import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 import TauCeti.RingTheory.PowerSeries.AdicComplete
 import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.OneAddXPow
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -58,7 +61,9 @@ alone when `p` is a nonzerodivisor.)
 
 * `PowerSeries.frobeniusSubst_eq_expand`, `PowerSeries.frobeniusSubst_sub_expand_mem_span_p`:
   `φ` agrees with `PowerSeries.expand p` modulo `(p)`, and equals it when `(p : S) = 0`.
-* `PowerSeries.continuous_frobeniusSubst`: continuity of `φ` in `PowerSeries.WithPiTopology`.
+* `PowerSeries.continuous_frobeniusSubst`, `PowerSeries.eval₂_frobeniusSubst`: continuity
+  of `φ` in `PowerSeries.WithPiTopology` and invariance under root-of-unity translations
+  `ζ ^ i * (1 + X) - 1`.
 * `PowerSeries.map_frobeniusAssembly`, `PowerSeries.map_frobeniusCoord`: compatibility with
   change of coefficients.
 * `PowerSeries.exists_frobeniusAssembly_add_pow_mul`: every series is a Frobenius assembly up to a
@@ -70,8 +75,9 @@ alone when `p` is a nonzerodivisor.)
   injectivity under `IsHausdorff` when `p` is a nonzerodivisor.
 * `PowerSeries.frobeniusSubst_injective`, `PowerSeries.frobeniusSubst_mem_span_p_pow_iff`:
   injectivity and congruence reflection of `φ` for `p`-adically complete `R`.
-* `PowerSeries.coeff_frobeniusCoord_mem_span_pow_of_coeff_mem_span_pow`: explicit `p`-adic
-  modulus of continuity for Frobenius coordinates.
+* `PowerSeries.coeff_frobeniusCoord_mem_span_pow_of_coeff_mem_span_pow`,
+  `PowerSeries.continuous_frobeniusCoord`: explicit `p`-adic modulus of continuity and
+  coefficientwise continuity for Frobenius coordinates.
 * `PowerSeries.module_free_frobeniusAlgebra`, `PowerSeries.module_finite_frobeniusAlgebra`,
   `PowerSeries.finrank_frobeniusAlgebra`: `R⟦X⟧` is finite free over itself through `φ`, and
   has rank `p` when `R` is nontrivial.
@@ -179,6 +185,31 @@ theorem continuous_frobeniusSubst [TopologicalSpace R] [IsTopologicalRing R] :
     Continuous (frobeniusSubst R p) :=
   (Continuous.powerSeries_subst continuous_id continuous_const (fun _ ↦ by simp)).congr
     fun f ↦ (frobeniusSubst_apply p f).symm
+
+/-- For a complete Hausdorff linearly topologized commutative ring `S`, `ζ ∈ S` with `ζ ^ p = 1`,
+and `ζ - 1` topologically nilpotent, topological evaluation at `ζ ^ i * (1 + X) - 1` fixes the
+image of `frobeniusSubst S p`. -/
+theorem eval₂_frobeniusSubst
+    {p : ℕ} {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [T2Space S]
+    [CompleteSpace S] [IsTopologicalRing S] [IsLinearTopology S S]
+    {ζ : S} (hζp : ζ ^ p = 1) (hζ_nil : IsTopologicallyNilpotent (ζ - 1)) (i : ℕ) (g : S⟦X⟧) :
+    eval₂ C (C (ζ ^ i) * (1 + X) - 1) (frobeniusSubst S p g) = frobeniusSubst S p g := by
+  rw [← eval₂CPowMulOneAddXSubOneHom_apply hζ_nil i]
+  refine congrFun ((PowerSeries.WithPiTopology.denseRange_toPowerSeries S).equalizer
+    ((continuous_eval₂CPowMulOneAddXSubOneHom hζ_nil i).comp (continuous_frobeniusSubst p))
+    (continuous_frobeniusSubst p) ?_) g
+  funext P; simp only [Function.comp_apply]
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ => simp only [Polynomial.coe_add, map_add, hP, hQ]
+  | monomial n a =>
+    have hζ_pow : ((C ζ : S⟦X⟧) ^ i) ^ p = 1 := by
+      rw [← pow_mul, mul_comm, pow_mul, ← map_pow, hζp, map_one, one_pow]
+    have hX : eval₂CPowMulOneAddXSubOneHom hζ_nil i (frobeniusSubst S p X) =
+        frobeniusSubst S p X := by
+      simp [mul_pow, hζ_pow]
+    rw [← Polynomial.C_mul_X_pow_eq_monomial]
+    simp only [Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow, Polynomial.coe_X,
+      map_mul, map_pow, frobeniusSubst_C, hX, eval₂CPowMulOneAddXSubOneHom_C]
 
 end Topology
 
@@ -570,6 +601,7 @@ theorem frobeniusCoord_C (c : R) (i : Fin p) :
 
 /-- For prime `p` over a `p`-adically complete ring `R`, Frobenius substitution preserves and
 reflects membership in `(p) ^ k`. -/
+@[simp]
 theorem frobeniusSubst_mem_span_p_pow_iff (k : ℕ) {f : R⟦X⟧} :
     frobeniusSubst R p f ∈ Ideal.span {(p : R⟦X⟧)} ^ k ↔ f ∈ Ideal.span {(p : R⟦X⟧)} ^ k := by
   rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, Ideal.mem_span_singleton]
@@ -618,6 +650,25 @@ theorem coeff_frobeniusCoord_mem_span_pow_of_coeff_mem_span_pow :
       coeff_frobeniusCoord_mem_span_pow_of_coeff_mem_span_pow k (fun s hs ↦
         Ideal.pow_le_pow_right (Nat.le_succ k) (hf s (lt_of_lt_of_le hs
           (by rw [pow_succ, mul_assoc]; exact Nat.mul_le_mul_left _ hm)))) j) i
+
+open scoped PowerSeries.WithPiTopology Topology in
+/-- Each Frobenius coordinate `frobeniusCoord R p i` is continuous for the coefficientwise topology
+on `R⟦X⟧` when `R` has its `(p)`-adic topology. -/
+theorem continuous_frobeniusCoord {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [IsAdicComplete (Ideal.span {(p : R)}) R]
+    (hAdic : IsAdic (Ideal.span {(p : R)})) (i : Fin p) :
+    Continuous (frobeniusCoord R p i) := by
+  refine continuous_of_continuousAt_zero (frobeniusCoord R p i).toAddMonoidHom ?_
+  rw [ContinuousAt, map_zero, PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto]
+  intro n
+  simp only [map_zero, hAdic.hasBasis_nhds_zero.tendsto_right_iff]
+  refine fun k _ ↦ Filter.mem_of_superset
+    (x := ⋂ s ∈ Finset.range (p ^ k * (n + 1)), {f : R⟦X⟧ | coeff s f ∈ Ideal.span {(p : R)} ^ k})
+    ((Filter.biInter_finset_mem _).mpr fun s _ ↦
+      (PowerSeries.WithPiTopology.continuous_coeff R s).continuousAt (x := 0) <| by
+        rw [map_zero]; exact hAdic.hasBasis_nhds_zero.mem_of_mem (i := k) trivial)
+    fun f hf ↦ coeff_frobeniusCoord_mem_span_pow_of_coeff_mem_span_pow p k
+      (by simpa only [Set.mem_iInter, Set.mem_ofPred_eq, Finset.mem_range] using hf) i
 
 /-- Under `frobeniusAlgebra R p`, `R⟦X⟧` is a free `R⟦X⟧`-module. -/
 theorem module_free_frobeniusAlgebra :

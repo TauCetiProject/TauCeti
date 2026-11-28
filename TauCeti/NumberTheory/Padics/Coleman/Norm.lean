@@ -37,8 +37,8 @@ Coleman's norm `N` and trace `τ`, with matrix, first-order, Kummer, and functor
   `TauCeti.Coleman.trace_eq_p_mul_frobeniusCoord_zero`,
   `TauCeti.Coleman.norm_one_add_frobeniusSubst_mul`,
   `TauCeti.Coleman.norm_frobeniusSubst_sub_one_add_X`, `TauCeti.Coleman.norm_one_add_X`,
-  `TauCeti.Coleman.norm_X`, `TauCeti.Coleman.map_norm`, `TauCeti.Coleman.map_trace`: matrix,
-  trace, first-order, Kummer, and functoriality formulas.
+  `TauCeti.Coleman.norm_X`, `TauCeti.Coleman.map_leftMulMatrix`, `TauCeti.Coleman.map_norm`,
+  `TauCeti.Coleman.map_trace`: matrix, trace, first-order, Kummer, and functoriality formulas.
 
 ## References
 
@@ -459,15 +459,23 @@ theorem norm_X : norm p O X = (-1 : O⟦X⟧) ^ (p - 1) * X :=
   norm_eq_neg_one_pow_mul_of_norm_neg <| by
     simpa using norm_frobeniusSubst_sub_one_add_X (p := p) (1 : O⟦X⟧)
 
+/-- Coefficientwise change of base ring commutes with `leftMulMatrix`. -/
+@[simp]
+theorem map_leftMulMatrix {O' : Type*} [CommRing O'] [IsAdicComplete (Ideal.span {(p : O')}) O']
+    (φ : O →+* O') (f : O⟦X⟧) :
+    (leftMulMatrix p O f).map (PowerSeries.map φ) =
+      leftMulMatrix p O' (PowerSeries.map φ f) := by
+  refine Matrix.ext fun i j ↦ ?_
+  simp only [Matrix.map_apply, leftMulMatrix_apply]
+  split_ifs <;> simp [map_frobeniusCoord]
+
 /-- Functoriality of Coleman's norm along any homomorphism between `(p)`-adically complete rings. -/
 @[simp]
 theorem map_norm {O' : Type*} [CommRing O'] [IsAdicComplete (Ideal.span {(p : O')}) O']
     (φ : O →+* O') (f : O⟦X⟧) :
     PowerSeries.map φ (norm p O f) = norm p O' (PowerSeries.map φ f) := by
-  rw [norm_eq_det_leftMulMatrix, norm_eq_det_leftMulMatrix, RingHom.map_det]
-  congr 1; refine Matrix.ext fun i j ↦ ?_
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, leftMulMatrix_apply]
-  split_ifs <;> simp [map_frobeniusCoord]
+  rw [norm_eq_det_leftMulMatrix, norm_eq_det_leftMulMatrix, RingHom.map_det,
+    RingHom.mapMatrix_apply, map_leftMulMatrix]
 
 /-- Functoriality of Coleman's trace along any homomorphism of `(p)`-adically complete rings. -/
 @[simp]

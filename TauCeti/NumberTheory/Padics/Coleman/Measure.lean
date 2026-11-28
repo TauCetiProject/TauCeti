@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
 public import TauCeti.NumberTheory.Padics.Measure.RootTranslation
 public import TauCeti.NumberTheory.Padics.PadicIntegers
 
-import TauCeti.NumberTheory.Padics.Coleman.Topology
 import TauCeti.NumberTheory.Padics.Measure.Topology.Amice
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -110,7 +109,7 @@ theorem rootTranslation_frobeniusSubst (p : ℕ) [Fact p.Prime] (ζ : 𝓞_ℂ_[
     rootTranslation p ζ hζ i (frobeniusSubst ℤ_[p] p g) =
       PowerSeries.map (integralCoefficientMap p) (frobeniusSubst ℤ_[p] p g) := by
   rw [rootTranslation_eq_eval₂_map, map_frobeniusSubst,
-    Coleman.eval₂_frobeniusSubst hζ (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ) i,
+    PowerSeries.eval₂_frobeniusSubst hζ (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ) i,
     ← map_frobeniusSubst]
 
 end TauCeti.IwasawaAveraging

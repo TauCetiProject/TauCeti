@@ -6,25 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.Padics.Coleman.Norm
 
 import Mathlib.Topology.Algebra.Constructions
 import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Continuity of Coleman operators
 
 For a prime `p` and `(p)`-adically complete ring `O` equipped with its `(p)`-adic topology, this
-file proves continuity of the Frobenius coordinates `PowerSeries.frobeniusCoord`, trace `trace`,
-norm `norm`, and unit norm `normUnits` in the coefficientwise topology `PowerSeries.WithPiTopology`
-on `O⟦X⟧`. (Continuity of `PowerSeries.frobeniusSubst` sits in
+file proves continuity of Coleman's multiplication matrix `leftMulMatrix`, trace `trace`, norm
+`norm`, and unit norm `normUnits` in the coefficientwise topology `PowerSeries.WithPiTopology` on
+`O⟦X⟧`. (Continuity of `PowerSeries.frobeniusSubst` and `PowerSeries.frobeniusCoord` sits in
 `TauCeti.RingTheory.PowerSeries.FrobeniusBasis`.)
 
 ## Main results
 
-* `TauCeti.Coleman.continuous_frobeniusCoord`: each `PowerSeries.frobeniusCoord O p i` is
-  continuous for the coefficientwise topology on `O⟦X⟧` when `O` has its `(p)`-adic topology.
+* `TauCeti.Coleman.continuous_leftMulMatrix`: `leftMulMatrix p O` is continuous for the
+  coefficientwise topology on `O⟦X⟧` when `O` has its `(p)`-adic topology.
 * `TauCeti.Coleman.continuous_trace`: `trace p O` is continuous for the coefficientwise topology
   on `O⟦X⟧` when `O` has its `(p)`-adic topology.
 * `TauCeti.Coleman.continuous_norm`: `norm p O` is continuous for the coefficientwise topology on
@@ -49,37 +49,26 @@ namespace TauCeti.Coleman
 variable {p : ℕ} {O : Type*} [CommRing O] [TopologicalSpace O] [IsTopologicalRing O]
 variable [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : O)}) O]
 
-/-- Each Frobenius coordinate `frobeniusCoord O p i` is continuous for the coefficientwise topology
-on `O⟦X⟧` when `O` has its `(p)`-adic topology. -/
-theorem continuous_frobeniusCoord (hAdic : IsAdic (Ideal.span {(p : O)})) (i : Fin p) :
-    Continuous (frobeniusCoord O p i) := by
-  refine continuous_of_continuousAt_zero (frobeniusCoord O p i).toAddMonoidHom ?_
-  rw [ContinuousAt, map_zero, PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto]
-  intro n
-  simp only [map_zero, hAdic.hasBasis_nhds_zero.tendsto_right_iff]
-  refine fun k _ ↦ Filter.mem_of_superset
-    (x := ⋂ s ∈ Finset.range (p ^ k * (n + 1)), {f : O⟦X⟧ | coeff s f ∈ Ideal.span {(p : O)} ^ k})
-    ((Filter.biInter_finset_mem _).mpr fun s _ ↦
-      (PowerSeries.WithPiTopology.continuous_coeff O s).continuousAt (x := 0) <| by
-        rw [map_zero]; exact hAdic.hasBasis_nhds_zero.mem_of_mem (i := k) trivial)
-    fun f hf ↦ coeff_frobeniusCoord_mem_span_pow_of_coeff_mem_span_pow p k
-      (by simpa only [Set.mem_iInter, Set.mem_ofPred_eq, Finset.mem_range] using hf) i
+/-- Coleman's left-multiplication matrix `leftMulMatrix p O` is continuous for the coefficientwise
+topology on `O⟦X⟧` when `O` has its `(p)`-adic topology. -/
+theorem continuous_leftMulMatrix (hAdic : IsAdic (Ideal.span {(p : O)})) :
+    Continuous (leftMulMatrix p O) :=
+  continuous_matrix fun i j ↦ by
+    simp_rw [leftMulMatrix_apply]
+    split_ifs
+    · exact PowerSeries.continuous_frobeniusCoord hAdic _
+    · exact (PowerSeries.continuous_frobeniusCoord hAdic _).mul continuous_const
 
 /-- Coleman's trace operator is continuous for the coefficientwise topology on `O⟦X⟧` when `O` has
 its `(p)`-adic topology. -/
 theorem continuous_trace (hAdic : IsAdic (Ideal.span {(p : O)})) : Continuous (trace p O) :=
-  (continuous_const.mul (continuous_frobeniusCoord hAdic _)).congr fun f ↦
+  (continuous_const.mul (PowerSeries.continuous_frobeniusCoord hAdic _)).congr fun f ↦
     (trace_eq_p_mul_frobeniusCoord_zero f).symm
 
 /-- Coleman's norm operator is continuous for the coefficientwise topology on `O⟦X⟧` when `O` has
 its `(p)`-adic topology. -/
-theorem continuous_norm (hAdic : IsAdic (Ideal.span {(p : O)})) : Continuous (norm p O) := by
-  have hmat : Continuous (leftMulMatrix p O) := continuous_matrix fun i j ↦ by
-    simp_rw [leftMulMatrix_apply]
-    split_ifs
-    · exact continuous_frobeniusCoord hAdic _
-    · exact (continuous_frobeniusCoord hAdic _).mul continuous_const
-  exact hmat.matrix_det.congr fun f ↦ (norm_eq_det_leftMulMatrix f).symm
+theorem continuous_norm (hAdic : IsAdic (Ideal.span {(p : O)})) : Continuous (norm p O) :=
+  (continuous_leftMulMatrix hAdic).matrix_det.congr fun f ↦ (norm_eq_det_leftMulMatrix f).symm
 
 /-- Coleman's norm on units is continuous for the coefficientwise topology on `O⟦X⟧` when `O` has
 its `(p)`-adic topology. -/
