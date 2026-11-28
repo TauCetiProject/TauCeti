@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Curl
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
-import TauCeti.Analysis.PDE.SeibergWitten.Normal.Frame
+import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Frame
 
 /-!
 # The gauge-fixed normal model at a plane vortex

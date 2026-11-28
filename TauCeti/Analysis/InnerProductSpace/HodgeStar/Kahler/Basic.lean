@@ -104,12 +104,9 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `eq_smul_kahlerForm_add_of_lieMap_eq_zero`: a `J`-invariant `η` is
   `(⟪ω, η⟫ / 2) ω + (η - ⋆η) / 2`; conversely, `D_J η = 0` when `η + ⋆η` is a multiple of `ω`
   (`lieMap_eq_zero_of_add_hodgeStar_eq_smul`).
-* `norm_kahlerSelfDual`, `norm_antiInvariantSelfDual₁`, `norm_antiInvariantSelfDual₂`,
-  `inner_antiInvariantSelfDual₁_antiInvariantSelfDual₂`,
-  `inner_kahlerSelfDual_antiInvariantSelfDual₁`, `inner_kahlerSelfDual_antiInvariantSelfDual₂`:
-  unit norms and pairwise orthogonality of `(ω_u, ρ₁, ρ₂)` in `Λ⁺ V`.
+* `norm_kahlerSelfDual`: unit norm of `ω_u` when `J` is orthogonal.
 * `coe_selfDualOrthonormalBasis` and `eq_inner_kahlerSelfDual_add_antiInvariantSelfDual`:
-  orthogonal expansion of any self-dual two-vector along `(ω_u, ρ₁, ρ₂)`.
+  the orthonormal basis `(ω_u, ρ₁, ρ₂)` of `Λ⁺ V` and orthogonal expansion along it.
 
 The supporting norm-preservation and four-frame construction lemmas live in
 `TauCeti.Geometry.Symplectic.Complex.InnerProductSpace` and
@@ -749,39 +746,6 @@ theorem kahlerSelfDual_eq_selfDualWedge (he : e.toBasis.orientation = o) (h₀ :
     J.kahlerSelfDual o hkl hω = o.selfDualWedge hkl (e 0) (e 1) := Subtype.ext <| by
   rw [coe_kahlerSelfDual, Orientation.coe_selfDualWedge_apply,
     kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂, o.hodgeStar_ιMulti_zero_one hkl he]
-
-/-- `antiInvariantSelfDual₁` has unit norm in `Λ⁺ V`. -/
-theorem norm_antiInvariantSelfDual₁ : ‖antiInvariantSelfDual₁ o e hkl‖ = 1 :=
-  o.norm_selfDualWedge_of_orthonormal hkl e.orthonormal (by decide)
-
-/-- `antiInvariantSelfDual₂` has unit norm in `Λ⁺ V`. -/
-theorem norm_antiInvariantSelfDual₂ : ‖antiInvariantSelfDual₂ o e hkl‖ = 1 :=
-  o.norm_selfDualWedge_of_orthonormal hkl e.orthonormal (by decide)
-
-/-- `antiInvariantSelfDual₁` and `antiInvariantSelfDual₂` are orthogonal in `Λ⁺ V`. -/
-theorem inner_antiInvariantSelfDual₁_antiInvariantSelfDual₂ :
-    ⟪antiInvariantSelfDual₁ o e hkl, antiInvariantSelfDual₂ o e hkl⟫ = 0 := by
-  rw [antiInvariantSelfDual₁, antiInvariantSelfDual₂,
-    o.inner_selfDualWedge_of_orthonormal hkl e.orthonormal (by decide),
-    e.orthonormal.inner_eq_zero (by decide)]
-
-/-- `J.kahlerSelfDual` is orthogonal to `antiInvariantSelfDual₁` in `Λ⁺ V`. -/
-theorem inner_kahlerSelfDual_antiInvariantSelfDual₁ (he : e.toBasis.orientation = o)
-    (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
-    (hω : o.hodgeStar hkl J.kahlerForm = J.kahlerForm) :
-    ⟪J.kahlerSelfDual o hkl hω, antiInvariantSelfDual₁ o e hkl⟫ = 0 := by
-  rw [kahlerSelfDual_eq_selfDualWedge he h₀ h₂ hω, antiInvariantSelfDual₁,
-    o.inner_selfDualWedge_of_orthonormal hkl e.orthonormal (by decide),
-    e.orthonormal.inner_eq_zero (by decide)]
-
-/-- `J.kahlerSelfDual` is orthogonal to `antiInvariantSelfDual₂` in `Λ⁺ V`. -/
-theorem inner_kahlerSelfDual_antiInvariantSelfDual₂ (he : e.toBasis.orientation = o)
-    (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
-    (hω : o.hodgeStar hkl J.kahlerForm = J.kahlerForm) :
-    ⟪J.kahlerSelfDual o hkl hω, antiInvariantSelfDual₂ o e hkl⟫ = 0 := by
-  rw [kahlerSelfDual_eq_selfDualWedge he h₀ h₂ hω, antiInvariantSelfDual₂,
-    o.inner_selfDualWedge_of_orthonormal hkl e.orthonormal (by decide),
-    e.orthonormal.inner_eq_zero (by decide)]
 
 end InnerAndNorm
 

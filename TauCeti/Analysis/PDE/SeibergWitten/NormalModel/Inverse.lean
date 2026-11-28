@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.ProdLp
-public import TauCeti.Analysis.PDE.SeibergWitten.Normal.Operator
+public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Operator
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.Analysis.PDE.Vortex.AdjointKernel
@@ -133,31 +133,30 @@ def normalModelAdjointKernel (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
     ξ ∈ normalModelAdjointKernel x ↔ ContDiff ℝ 2 ξ ∧ MemLp (Prod.fst ∘ ξ) 2 volume ∧
       MemLp (Prod.snd ∘ ξ) 2 volume ∧ ∀ z, normalModelAdjoint x ξ z = 0 := (Iff.rfl)
 private def normalModelKernelSwapEquiv (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
-    normalModelKernel x ≃ₗ[ℝ] normalModelAdjointKernel x where
-  toFun w :=
-    let hw := mem_normalModelKernel.1 w.property
-    let f : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) :=
-      fun z ↦ LinearEquiv.prodComm ℝ _ _ (w.val z)
-    have hf₁ : Prod.fst ∘ f = Prod.snd ∘ w.val := rfl
-    have hf₂ : Prod.snd ∘ f = Prod.fst ∘ w.val := rfl
-    ⟨f, (contDiff_snd.comp hw.1).prodMk (contDiff_fst.comp hw.1), hw.2.2.1, hw.2.1, fun z ↦ by
-      rw [normalModelAdjoint_apply, hf₁, hf₂]
-      exact Prod.ext (by simpa [normalModelOperator_apply] using (Prod.mk.inj (hw.2.2.2 z)).2)
-        (by simpa [normalModelOperator_apply] using (Prod.mk.inj (hw.2.2.2 z)).1)⟩
-  map_add' _ _ := by ext z <;> rfl
-  map_smul' _ _ := by ext z <;> rfl
-  invFun ξ :=
-    let hξ := mem_normalModelAdjointKernel.1 ξ.property
-    let f : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) :=
-      fun z ↦ (LinearEquiv.prodComm ℝ _ _).symm (ξ.val z)
-    have hf₁ : Prod.fst ∘ f = Prod.snd ∘ ξ.val := rfl
-    have hf₂ : Prod.snd ∘ f = Prod.fst ∘ ξ.val := rfl
-    ⟨f, (contDiff_snd.comp hξ.1).prodMk (contDiff_fst.comp hξ.1), hξ.2.2.1, hξ.2.1, fun z ↦ by
-      rw [normalModelOperator_apply, hf₁, hf₂]
-      exact Prod.ext (by simpa [normalModelAdjoint_apply] using (Prod.mk.inj (hξ.2.2.2 z)).2)
-        (by simpa [normalModelAdjoint_apply] using (Prod.mk.inj (hξ.2.2.2 z)).1)⟩
-  left_inv _ := by ext z <;> rfl
-  right_inv _ := by ext z <;> rfl
+    normalModelKernel x ≃ₗ[ℝ] normalModelAdjointKernel x :=
+  let e : (ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) ≃ₗ[ℝ]
+      (ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :=
+    LinearEquiv.piCongrRight fun _ ↦ LinearEquiv.prodComm ℝ _ _
+  have hf₁ (w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
+      Prod.fst ∘ e w = Prod.snd ∘ w := rfl
+  have hf₂ (w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
+      Prod.snd ∘ e w = Prod.fst ∘ w := rfl
+  have he_mem (w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
+      w ∈ normalModelKernel x ↔ e w ∈ normalModelAdjointKernel x := by
+    have hcont : ContDiff ℝ 2 (e w) ↔ ContDiff ℝ 2 w :=
+      ⟨fun hc ↦ (contDiff_snd.comp hc).prodMk (contDiff_fst.comp hc),
+        fun hc ↦ (contDiff_snd.comp hc).prodMk (contDiff_fst.comp hc)⟩
+    have hker : (∀ z, normalModelAdjoint x (e w) z = 0) ↔ ∀ z, normalModelOperator x w z = 0 :=
+      forall_congr' fun z ↦ by
+        rw [normalModelAdjoint_apply, normalModelOperator_apply, hf₁, hf₂]
+        simp [Prod.ext_iff, and_comm]
+    rw [mem_normalModelKernel, mem_normalModelAdjointKernel, hcont]
+    simp only [hf₁, hf₂, hker]
+    tauto
+  (e.submoduleMap (normalModelKernel x)).trans <| LinearEquiv.ofEq _ _ <| by
+    ext ξ
+    rw [Submodule.mem_map_equiv]
+    exact (he_mem (e.symm ξ)).trans (by rw [e.apply_symm_apply])
 
 /-- At a differentiable plane vortex, the `L_x*` block of `normalModelOperator x` has trivial
 classical `C²` square-integrable kernel, so the second component of every element of
@@ -446,25 +445,6 @@ end ComplementaryInverse
 variable {Q : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ) →L[ℝ]
   Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)}
 
-/-- The first component of `normalModelOperator x (y, η)` lies in `Lᵖ` for continuous `x` and
-compactly supported `C¹` `y`. -/
-theorem memLp_fst_normalModelOperator (hx : Continuous x) {y η : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hy : ContDiff ℝ 1 y) (hyc : HasCompactSupport y) {p : ENNReal} {μ : Measure ℂ}
-    [IsFiniteMeasureOnCompacts μ] :
-    MemLp (Prod.fst ∘ normalModelOperator x fun z ↦ (y z, η z)) p μ := by
-  rw [fst_comp_normalModelOperator_mk]
-  exact (Vortex.continuous_gaugeFixedOperator hx hy).memLp_of_hasCompactSupport
-    (Vortex.hasCompactSupport_gaugeFixedOperator hyc)
-
-/-- The second component of `normalModelOperator x (y, η)` lies in `Lᵖ` for continuous `x` and
-compactly supported `C¹` `η`. -/
-theorem memLp_snd_normalModelOperator (hx : Continuous x) {y η : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) {p : ENNReal} {μ : Measure ℂ}
-    [IsFiniteMeasureOnCompacts μ] :
-    MemLp (Prod.snd ∘ normalModelOperator x fun z ↦ (y z, η z)) p μ := by
-  rw [snd_comp_normalModelOperator_mk]
-  exact Vortex.memLp_gaugeFixedAdjoint hx hη hηc
-
 private theorem starProjection_weakGaugeFixedKernel_comp_eq_zero
     (hQorth : ∀ f, Q f ∈ (Vortex.weakGaugeFixedKernel x)ᗮ) :
     (Vortex.weakGaugeFixedKernel x).starProjection ∘L Q = 0 := by
@@ -505,9 +485,12 @@ theorem normalComplementaryInverse_toLp_normalModelOperator (hx : Continuous x)
     let hy_lp : MemLp y 2 volume := hy.continuous.memLp_of_hasCompactSupport hyc
     let hη_lp : MemLp η 2 volume := hη.continuous.memLp_of_hasCompactSupport hηc
     let hLy_lp : MemLp (Prod.fst ∘ normalModelOperator x w) 2 volume :=
-      memLp_fst_normalModelOperator hx hy hyc
+      (fst_comp_normalModelOperator_mk x y η).symm ▸
+        (Vortex.continuous_gaugeFixedOperator hx hy).memLp_of_hasCompactSupport
+          (Vortex.hasCompactSupport_gaugeFixedOperator hyc)
     let hAη_lp : MemLp (Prod.snd ∘ normalModelOperator x w) 2 volume :=
-      memLp_snd_normalModelOperator hx (hη.of_le one_le_two) hηc
+      (snd_comp_normalModelOperator_mk x y η).symm ▸
+        Vortex.memLp_gaugeFixedAdjoint hx (hη.of_le one_le_two) hηc
     normalComplementaryInverse Q (WithLp.toLp 2 (hLy_lp.toLp (Prod.fst ∘ normalModelOperator x w),
         hAη_lp.toLp (Prod.snd ∘ normalModelOperator x w))) =
       (1 - normalDomainSlowProj x) (WithLp.toLp 2 (hy_lp.toLp y, hη_lp.toLp η)) := by
@@ -584,9 +567,12 @@ theorem exists_normalComplementaryInverse (hx : ContDiff ℝ 1 x)
         let hy_lp : MemLp y 2 volume := hy.continuous.memLp_of_hasCompactSupport hyc
         let hη_lp : MemLp η 2 volume := hη.continuous.memLp_of_hasCompactSupport hηc
         let hLy_lp : MemLp (Prod.fst ∘ normalModelOperator x w) 2 volume :=
-          memLp_fst_normalModelOperator hx.continuous hy hyc
+          (fst_comp_normalModelOperator_mk x y η).symm ▸
+            (Vortex.continuous_gaugeFixedOperator hx.continuous hy).memLp_of_hasCompactSupport
+              (Vortex.hasCompactSupport_gaugeFixedOperator hyc)
         let hAη_lp : MemLp (Prod.snd ∘ normalModelOperator x w) 2 volume :=
-          memLp_snd_normalModelOperator hx.continuous (hη.of_le one_le_two) hηc
+          (snd_comp_normalModelOperator_mk x y η).symm ▸
+            Vortex.memLp_gaugeFixedAdjoint hx.continuous (hη.of_le one_le_two) hηc
         𝒬 (WithLp.toLp 2 (hLy_lp.toLp (Prod.fst ∘ normalModelOperator x w),
             hAη_lp.toLp (Prod.snd ∘ normalModelOperator x w))) =
           (1 - normalDomainSlowProj x)

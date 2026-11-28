@@ -135,15 +135,10 @@ theorem normalFrameForm_eq_of_apply {e : OrthonormalBasis (Fin 4) ℝ V}
     (h2 : y 0 = ω (fun _ ↦ e 2)) (h3 : y 1 = ω (fun _ ↦ e 3)) :
     normalFrameForm e y η = ω := by
   apply (ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)).symm.injective
-  ext w
-  set L := (ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)).symm ω
-  have hL (v : V) : ω (fun _ ↦ v) = L v := by
-    simp [L, ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply]
-  conv_rhs => rw [← e.sum_repr' w]
-  simp only [normalFrameForm, LinearIsometryEquiv.symm_apply_apply, add_apply, smul_apply,
-    innerSL_apply_apply, Fin.sum_univ_four, smul_eq_mul, h0, h1, h2, h3, hL]
-  simp only [map_add, map_smul, smul_eq_mul]
-  ring
+  refine ContinuousLinearMap.ext (LinearMap.congr_fun (e.toBasis.ext fun i ↦ ?_))
+  fin_cases i <;>
+    simp [ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply, e.orthonormal.inner_eq_zero,
+      e.orthonormal.1, h0, h1, h2, h3]
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- The positive half-spinor `2(y₂ + i y₃) u₀ - 2(η₂ + i η₃) β₀` in `(u₀, β₀)`. -/

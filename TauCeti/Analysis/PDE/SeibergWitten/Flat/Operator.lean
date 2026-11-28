@@ -105,19 +105,27 @@ theorem flatChiralDirac_eq_sum (e : OrthonormalBasis (Fin 4) ℝ V)
 theorem flatChiralDirac_add (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) {χ₁ χ₂ : V → positiveHalfSpinors o ρ}
     {p : V} (h₁ : DifferentiableAt ℝ χ₁ p) (h₂ : DifferentiableAt ℝ χ₂ p) :
     flatChiralDirac o ρ b (χ₁ + χ₂) p =
-      flatChiralDirac o ρ b χ₁ p + flatChiralDirac o ρ b χ₂ p := by
-  simp [flatChiralDirac_eq_sum (refBasis V), covariantDeriv_add b h₁ h₂, Finset.sum_add_distrib]
+      flatChiralDirac o ρ b χ₁ p + flatChiralDirac o ρ b χ₂ p :=
+  Subtype.ext <| by
+    have h₁' : DifferentiableAt ℝ (fun q ↦ (χ₁ q : W)) p :=
+      ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p h₁
+    have h₂' : DifferentiableAt ℝ (fun q ↦ (χ₂ q : W)) p :=
+      ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p h₂
+    rw [Submodule.coe_add, coe_flatChiralDirac, coe_flatChiralDirac, coe_flatChiralDirac]
+    exact flatDirac_add ρ h₁' h₂'
 
 /-- `flatChiralDirac` is `ℂ`-homogeneous in the spinor field for constant complex scalars. -/
 theorem flatChiralDirac_smul (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (c : ℂ)
     (χ : V → positiveHalfSpinors o ρ) (p : V) :
-    flatChiralDirac o ρ b (c • χ) p = c • flatChiralDirac o ρ b χ p := by
-  simp [flatChiralDirac_eq_sum (refBasis V), covariantDeriv_smul, Finset.smul_sum]
+    flatChiralDirac o ρ b (c • χ) p = c • flatChiralDirac o ρ b χ p :=
+  Subtype.ext <| by
+    rw [Submodule.coe_smul, coe_flatChiralDirac, coe_flatChiralDirac]
+    exact flatDirac_smul ρ (ψ := fun q ↦ (χ q : W)) c
 
 /-- `flatChiralDirac` sends the zero spinor field to zero. -/
 @[simp] theorem flatChiralDirac_zero (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (p : V) :
     flatChiralDirac o ρ b 0 p = 0 := by
-  simp [flatChiralDirac_eq_sum (refBasis V)]
+  simpa using flatChiralDirac_smul (o := o) (ρ := ρ) b 0 0 p
 
 variable (o ρ) in
 /-- The **curvature side of the flat limiting curvature equation** at a pair `(b, ψ)`:
@@ -564,15 +572,10 @@ theorem flatDeformationDirac_eq_coe_flatChiralDirac_add (b b' : V → V [⋀^Fin
       (flatChiralDirac o ρ b ζ y : W) + ∑ k, (halfSpinCliffordMul o ρ 1 (e k)
         (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
           (b' y (fun _ ↦ e k) • (I • ψ y))) : W) := by
-  rw [flatDeformationDirac_def, flatChiralDirac_eq_sum e, Submodule.coe_sum,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [coe_halfSpinCliffordMul_apply_apply, coe_halfSpinCliffordMul_apply_apply,
-    LinearEquiv.coe_ofEq_apply, LinearEquiv.coe_ofEq_apply,
-    ← covariantDeriv_coe_positiveHalfSpinors, covariantDeriv_apply,
-    (positiveHalfSpinors o ρ).isClosed_of_finiteDimensional.fderiv_coe_apply]
-  simp only [Submodule.coe_smul_of_tower, ← Complex.coe_smul, smul_smul,
-    mul_comm I (_ : ℂ), map_add]
+  rw [flatDeformationDirac_eq_flatDirac_add_flatDirac ρ, ← coe_flatChiralDirac,
+    flatDirac_eq_sum ρ e]
+  refine congrArg (_ + ·) (Finset.sum_congr rfl fun k _ ↦ ?_)
+  simp [covariantDeriv_apply, coe_halfSpinCliffordMul_apply_apply, LinearEquiv.coe_ofEq_apply]
 
 /-- `flatDeformationDirac` takes values in the negative half-spinors `W⁻`. -/
 theorem mem_eigenspace_flatDeformationDirac (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Operator
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
-public import TauCeti.Analysis.PDE.SeibergWitten.Normal.Frame
+public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Frame
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
 
 /-!
