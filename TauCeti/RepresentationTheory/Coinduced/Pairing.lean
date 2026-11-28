@@ -35,8 +35,9 @@ algebraic modular forms.
 
 ## Main definitions
 
-* `Representation.coindPairing hK B hB`: the pairing `⟨f, f'⟩_B` on the smooth vectors of
-  `coind φ σ`, for `hK : TauCeti.HasFiniteType φ.range K` and `hB` the `σ`-invariance of `B`.
+* `Representation.coindPairing B S hS hK hB`: the pairing `⟨f, f'⟩_B` on a subrepresentation `S`
+  of smooth vectors of `coind φ σ`, for `hK : TauCeti.HasFiniteType φ.range K` and `hB` the
+  `σ`-invariance of `B`.
 
 ## Main results
 
