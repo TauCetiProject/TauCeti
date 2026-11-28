@@ -207,6 +207,14 @@ theorem levi_apply_image (e : IsometryEquiv (hyperbolic R σ ε ι) H)
     (e.levi a : V ≃ₗ[R] V) (e x) = e (hyperbolicLevi σ a x) := by
   rw [levi_apply, e.symm_apply_apply]
 
+/-- Conjugating the Levi element of `a` by the splitting gives back the coordinate Levi element. -/
+@[simp]
+theorem coe_isometryGroupCongr_symm_levi (e : IsometryEquiv (hyperbolic R σ ε ι) H)
+    (a : GL ι R) :
+    ((e.isometryGroupCongr.symm (e.levi a) : (hyperbolic R σ ε ι).form.isometryGroup) :
+      ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R))) = hyperbolicLevi σ a := by
+  ext x <;> simp
+
 /-- The Levi action associated to a complete splitting is faithful. -/
 theorem levi_injective (e : IsometryEquiv (hyperbolic R σ ε ι) H) :
     Function.Injective e.levi := by

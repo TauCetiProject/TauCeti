@@ -133,18 +133,12 @@ hyperbolic form exactly for the `(-ε)`-hermitian `β`
 (`TauCeti.SignedHermitianSpace.hyperbolicRadical_mem_isometryGroup_iff`). -/
 def hyperbolicRadical :
     Multiplicative (Matrix ι ι R) →* ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)) where
-  toFun β :=
-    { toFun x := (x.1 + toAdd β *ᵥ x.2, x.2)
-      invFun x := (x.1 - toAdd β *ᵥ x.2, x.2)
-      map_add' x y := by
-        ext <;> simp only [Prod.fst_add, Prod.snd_add, mulVec_add, Pi.add_apply]
-        abel
-      map_smul' c x := by ext <;> simp [mulVec_smul]
-      left_inv x := by simp
-      right_inv x := by simp }
+  toFun β := (LinearEquiv.prodComm R _ _).trans
+    (((LinearEquiv.refl R _).skewProd (.refl R _) (mulVecLin (toAdd β))).trans
+      (LinearEquiv.prodComm R _ _))
   map_one' := by ext <;> simp
   map_mul' β β' := by
-    ext x <;> simp [add_mulVec, add_assoc, add_comm (toAdd β' *ᵥ x.2)]
+    ext x <;> simp [add_assoc, add_comm (toAdd β' *ᵥ x.2)]
 
 /-- The formula for the radical element `n(β)` in hyperbolic coordinates. -/
 @[simp]
@@ -194,6 +188,7 @@ theorem hyperbolicLevi_mul_hyperbolicRadical_mul_inv [DecidableEq ι] (a : GL ι
   · simp [mul_apply_eq_comp]
 
 /-- The Levi decomposition `n(β) m(a)` is unique. -/
+@[simp]
 theorem hyperbolicRadical_mul_hyperbolicLevi_inj [DecidableEq ι] {β β' : Matrix ι ι R}
     {a a' : GL ι R} :
     hyperbolicRadical (ofAdd β) * hyperbolicLevi σ a =
@@ -385,14 +380,6 @@ theorem radical_injective (e : IsometryEquiv (hyperbolic R σ ε ι) H) :
 
 variable [DecidableEq ι]
 
-/-- Conjugating the Levi element of `a` by the splitting gives back the coordinate Levi element. -/
-@[simp]
-theorem coe_isometryGroupCongr_symm_levi (e : IsometryEquiv (hyperbolic R σ ε ι) H)
-    (a : GL ι R) :
-    ((e.isometryGroupCongr.symm (e.levi a) : (hyperbolic R σ ε ι).form.isometryGroup) :
-      ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R))) = hyperbolicLevi σ a := by
-  ext x <;> simp
-
 /-- The Levi elements of a splitting normalize its radical: `m(a) n(β) m(a)⁻¹ = n(A β a⁻¹)`, where
 `A = (σ(a⁻¹))ᵀ`. -/
 theorem levi_mul_radical_mul_inv (e : IsometryEquiv (hyperbolic R σ ε ι) H) (a : GL ι R)
@@ -456,6 +443,7 @@ theorem exists_eq_radical_mul_levi_of_apply_inl
   exact ⟨β, hb.trans (congrArg (fun c ↦ e.radical β * e.levi c) hba)⟩
 
 /-- The Levi decomposition in a complete hyperbolic splitting is unique. -/
+@[simp]
 theorem radical_mul_levi_inj (e : IsometryEquiv (hyperbolic R σ ε ι) H)
     {β β' : Multiplicative (hyperbolicRadicalParams σ ε ι)} {a a' : GL ι R} :
     e.radical β * e.levi a = e.radical β' * e.levi a' ↔ β = β' ∧ a = a' := by
