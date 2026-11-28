@@ -29,7 +29,8 @@ unit subgroup (`UpperHalfPlane.map_stabilizer_eq_map_unitPeriodMatrixSubgroup`).
 `1`, so its matrix acts on `F_N` through the fractional linear action of `SL(2, ℤ/Nℤ)` alone, and
 since it fixes `τ`, every element of the unit subgroup leaves the value at `τ` of every level-`N`
 function unchanged
-(`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`).
+(`unop_modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`, in
+`UpperHalfPlane`).
 This includes the exceptional units at `D = -4` and `D = -3`, where the stabilizer of `τ_D` has
 order `4` and `6` rather than `2`
 (`TauCeti.BinaryQuadraticForm.natCard_stabilizer_cmPoint`).
@@ -38,8 +39,9 @@ order `4` and `6` rather than `2`
 
 * `UpperHalfPlane.map_stabilizer_eq_map_unitPeriodMatrixSubgroup`: the reduction modulo `N` of
   the stabilizer of `τ` in `SL(2, ℤ)` is `unitPeriodMatrixSubgroup (-C) (-B) N`.
-* `TauCeti.unop_modularFunctionFieldGLAction_unitPeriodMatrixHom_apply_ofQuotient` and
-  `TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`:
+* `UpperHalfPlane.unop_modularFunctionFieldGLAction_unitPeriodMatrixHom_apply_ofQuotient` and
+  its subgroup form, in `UpperHalfPlane`,
+  `unop_modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`:
   the reduced units act trivially on the values at `τ` of the functions in `F_N`.
 
 ## References
@@ -74,11 +76,11 @@ theorem map_stabilizer_eq_map_unitPeriodMatrixSubgroup (hτ : (τ : ℂ) ^ 2 + B
   ext u : 1
   exact (QuadraticAlgebra.coe_unitPeriodMatrixHom_eq_toGL_map _ N u).symm
 
-end UpperHalfPlane
+section ValueAction
 
-namespace TauCeti
+open TauCeti
 
-variable {N : ℕ} [NeZero N] (τ : ℍ) {B C : ℤ}
+variable {N : ℕ} [NeZero N]
 
 /-- **Units act trivially on values at their quadratic point**: for a unit `u` of `ℤ[τ]`, the
 reduction modulo `N` of its multiplication matrix sends every `F ∈ F_N` to a function with the
@@ -110,6 +112,8 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatr
       (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) := by
   obtain ⟨u, rfl⟩ := QuadraticAlgebra.mem_unitPeriodMatrixSubgroup_iff.mp hM
-  exact unop_modularFunctionFieldGLAction_unitPeriodMatrixHom_apply_ofQuotient τ hτ u F
+  exact τ.unop_modularFunctionFieldGLAction_unitPeriodMatrixHom_apply_ofQuotient hτ u F
 
-end TauCeti
+end ValueAction
+
+end UpperHalfPlane

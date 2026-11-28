@@ -104,41 +104,6 @@ theorem mem_unitPeriodMatrixSubgroup_iff {a b : ℤ} {N : ℕ}
     M ∈ unitPeriodMatrixSubgroup a b N ↔ ∃ u, unitPeriodMatrixHom a b N u = M :=
   Iff.rfl
 
-/-- **Reduction of units is injective at levels `N ≥ 3`**: for a negative discriminant, the only
-integral unit whose multiplication matrix is the identity modulo `N` is `1`. -/
-theorem unitPeriodMatrixHom_injective {a b : ℤ} (hd : discr a b < 0) {N : ℕ} (hN : 3 ≤ N) :
-    Function.Injective (unitPeriodMatrixHom a b N) := by
-  rw [injective_iff_map_eq_one]
-  intro u hu
-  have h := congrArg (fun M : periodMatrixGroup (a : ZMod N) (b : ZMod N) ↦
-    ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) hu
-  have him : (N : ℤ) ∣ (u : QuadraticAlgebra ℤ a b).im :=
-    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp <| by
-      simpa [periodMulMatrix_eq, GeneralLinearGroup.map] using congrFun (congrFun h 1) 0
-  have hre : (N : ℤ) ∣ (u : QuadraticAlgebra ℤ a b).re - 1 :=
-    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp <| by
-      simpa [periodMulMatrix_eq, GeneralLinearGroup.map, sub_eq_zero] using
-        congrFun (congrFun h 1) 1
-  -- a unit is `±1` or has `im = ±1`, and neither `-1` nor `im = ±1` is `1` modulo `N ≥ 3`
-  rcases units_re_or_im_of_discr_lt_zero hd u with (h1 | h1) | h1
-  · exact h1
-  · subst h1
-    have h2 : (N : ℤ) ∣ 2 := by
-      rw [← dvd_neg]
-      simpa using hre
-    have := Int.le_of_dvd two_pos h2
-    omega
-  · have := Int.le_of_dvd one_pos (by rcases h1 with h1 | h1 <;> simpa [h1] using him)
-    omega
-
-/-- For a negative discriminant and `N ≥ 3`, the reduced global-unit subgroup
-`unitPeriodMatrixSubgroup a b N` has as many elements as the unit group of
-`QuadraticAlgebra ℤ a b`. -/
-theorem natCard_unitPeriodMatrixSubgroup_of_three_le {a b : ℤ} (hd : discr a b < 0) {N : ℕ}
-    (hN : 3 ≤ N) :
-    Nat.card (unitPeriodMatrixSubgroup a b N) = Nat.card (QuadraticAlgebra ℤ a b)ˣ :=
-  (Nat.card_congr (MonoidHom.ofInjective (unitPeriodMatrixHom_injective hd hN)).toEquiv).symm
-
 /-- The units of `ℤ[ω]/(N)` are canonically isomorphic to the level-`N` multiplication-matrix
 group `periodMatrixGroup (a : ZMod N) (b : ZMod N)`. -/
 def unitsQuotientSpanNatCastPeriodEquiv (a b : ℤ) (N : ℕ) :
@@ -191,6 +156,26 @@ theorem unitsQuotientSpanNatCastPeriodEquiv_map_mk (a b : ℤ) (N : ℕ)
         (Units.map (Ideal.Quotient.mk (Ideal.span {(N : QuadraticAlgebra ℤ a b)})) u) =
       unitPeriodMatrixHom a b N u :=
   Subtype.ext <| Units.ext <| by simp [unitsQuotientSpanNatCastPeriodEquiv, unitPeriodMatrixHom]
+
+/-- **Reduction of units is injective at levels `N ≥ 3`**: for a negative discriminant, the only
+integral unit whose multiplication matrix is the identity modulo `N` is `1`. -/
+theorem unitPeriodMatrixHom_injective {a b : ℤ} (hd : discr a b < 0) {N : ℕ} (hN : 3 ≤ N) :
+    Function.Injective (unitPeriodMatrixHom a b N) := by
+  have hker := ker_unitsMap_quotient_span_natCast hd (N := N) (by omega)
+  rw [ite_eq_right (by omega), ite_eq_right (by omega)] at hker
+  rw [injective_iff_map_eq_one]
+  intro u hu
+  rw [← Subgroup.mem_bot, ← hker, MonoidHom.mem_ker,
+    ← (unitsQuotientSpanNatCastPeriodEquiv a b N).map_eq_one_iff,
+    unitsQuotientSpanNatCastPeriodEquiv_map_mk, hu]
+
+/-- For a negative discriminant and `N ≥ 3`, the reduced global-unit subgroup
+`unitPeriodMatrixSubgroup a b N` has as many elements as the unit group of
+`QuadraticAlgebra ℤ a b`. -/
+theorem natCard_unitPeriodMatrixSubgroup_of_three_le {a b : ℤ} (hd : discr a b < 0) {N : ℕ}
+    (hN : 3 ≤ N) :
+    Nat.card (unitPeriodMatrixSubgroup a b N) = Nat.card (QuadraticAlgebra ℤ a b)ˣ :=
+  (Nat.card_congr (MonoidHom.ofInjective (unitPeriodMatrixHom_injective hd hN)).toEquiv).symm
 
 /-- Given a ring isomorphism `e : R ≃+* QuadraticAlgebra ℤ a b`, the units of `R ⧸ (N)` are
 canonically isomorphic to `periodMatrixGroup (a : ZMod N) (b : ZMod N)`. -/
