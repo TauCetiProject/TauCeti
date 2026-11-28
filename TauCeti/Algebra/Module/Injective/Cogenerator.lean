@@ -200,6 +200,14 @@ theorem bijective_of_injective_of_injective_flip {M N : Type*} [AddCommGroup M] 
     ⟨hf', surjective_of_injective_of_length_eq hf' hN' ?_⟩⟩ <;>
     rw [length_linearMap_of_forall_isMaximal hE, hMN]
 
+/-- Under the cogenerator hypothesis, the `I`-torsion submodule of `E` has finite length whenever
+`R ⧸ I` has finite length (in particular when `R ⧸ I` is finite). -/
+theorem isFiniteLength_torsionBySet (I : Ideal R) (hI : IsFiniteLength R (R ⧸ I)) :
+    IsFiniteLength R (Submodule.torsionBySet R E (I : Set R)) := by
+  rw [← Module.length_ne_top_iff, ← (I.quotientLinearMapEquivTorsionBySet E).length_eq,
+    length_linearMap_of_forall_isMaximal hE]
+  exact Module.length_ne_top_iff.mpr hI
+
 end Cogenerator
 
 end TauCeti

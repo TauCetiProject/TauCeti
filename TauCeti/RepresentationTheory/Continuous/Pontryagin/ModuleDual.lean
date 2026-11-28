@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
-public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Topology.Algebra.Module.PontryaginDual.Duality
 
 /-!
@@ -179,6 +178,36 @@ end JointContinuity
 
 end Contragredient
 
+section PrecompContragredient
+
+open TauCeti
+
+/-- The contragredient continuous `B`-linear representation of `G` on
+`PrecompModulePontryaginDual R B E M`, given by `(g · ψ)(x) = ψ(ρ g⁻¹ x)`. -/
+def ContRepresentation.contragredientPrecomp {B G M : Type*} [CommRing B] [Group G]
+    [AddCommGroup M] [Module B M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    [ContinuousConstSMul B M]
+    (ρ : ContRepresentation B G M) (R : Type u) (E : Type v)
+    [CommSemiring R] [Algebra R B] [Module R M] [IsScalarTower R B M]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E] :
+    ContRepresentation B G (PrecompModulePontryaginDual R B E M) where
+  toMonoidHom :=
+    { toFun := fun g ↦ (ρ g⁻¹).pontryaginDualPrecompMap (R := R) (E := E)
+      map_one' := by ext ψ x; simp
+      map_mul' := fun g h ↦ by ext ψ x; simp [mul_inv_rev, map_mul] }
+
+@[simp] theorem ContRepresentation.contragredientPrecomp_apply {B G M : Type*}
+    [CommRing B] [Group G] [AddCommGroup M] [Module B M] [TopologicalSpace M]
+    [IsTopologicalAddGroup M] [ContinuousConstSMul B M]
+    (ρ : ContRepresentation B G M) (R : Type u) (E : Type v)
+    [CommSemiring R] [Algebra R B] [Module R M] [IsScalarTower R B M]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    (g : G) (ψ : PrecompModulePontryaginDual R B E M) (x : M) :
+    ρ.contragredientPrecomp R E g ψ x = ψ (ρ g⁻¹ x) :=
+  (ρ g⁻¹).pontryaginDualPrecompMap_apply (R := R) (E := E) ψ x
+
+end PrecompContragredient
+
 namespace TauCeti.ModulePontryaginDual
 
 section Basic
@@ -252,6 +281,19 @@ noncomputable def evalEquivOfCompactRep
     (φ : ModulePontryaginDual R E N) :
     evalEquivOfCompactRep E hE hN ρ x φ = φ x := evalEquivOfCompact_apply hE hN x φ
 
+/-- Naturality of `evalEquivOfCompactRep` under continuous intertwining maps. -/
+theorem evalEquivOfCompactRep_comp {N₁ N₂ : Type*}
+    [AddCommGroup N₁] [Module R N₁] [TopologicalSpace N₁] [IsTopologicalAddGroup N₁]
+    [AddCommGroup N₂] [Module R N₂] [TopologicalSpace N₂] [IsTopologicalAddGroup N₂]
+    (hN₁ : IsCompactModule R N₁) (hN₂ : IsCompactModule R N₂)
+    {ρ₁ : ContRepresentation R G N₁} {ρ₂ : ContRepresentation R G N₂} (f : ρ₁ →ⁱL ρ₂) :
+    (evalEquivOfCompactRep E hE hN₂ ρ₂).toContIntertwiningMap.comp f =
+      ((f.contragredient E).contragredient E).comp
+        (evalEquivOfCompactRep E hE hN₁ ρ₁).toContIntertwiningMap :=
+  ContIntertwiningMap.ext <| ContinuousLinearMap.ext fun x ↦ ext fun φ ↦ by
+    dsimp [evalEquivOfCompactRep, evalEquivRepOfEvalEquiv, ContRepresentation.Equiv.mk]
+    simp [ContIntertwiningMap.toContinuousLinearMap_apply]
+
 /-- Full faithfulness of `ContIntertwiningMap.contragredient` on compact `ContRepresentation`s
 (operatorwise continuous `G`-actions). -/
 theorem contIntertwiningMap_contragredient_bijective_of_compact {N₁ N₂ : Type*}
@@ -288,6 +330,20 @@ noncomputable def evalEquivOfDiscreteRep
     {M : Type w} [AddCommGroup M] [Module R M] [TopologicalSpace M] [DiscreteTopology M]
     [ContinuousSMul R M] (ρ : ContRepresentation R G M) (x : M) (φ : ModulePontryaginDual R E M) :
     evalEquivOfDiscreteRep E hE ρ x φ = φ x := evalEquivOfDiscrete_apply hE x φ
+
+/-- Naturality of `evalEquivOfDiscreteRep` under continuous intertwining maps. -/
+theorem evalEquivOfDiscreteRep_comp {M₁ M₂ : Type*}
+    [AddCommGroup M₁] [Module R M₁] [TopologicalSpace M₁] [DiscreteTopology M₁]
+    [ContinuousSMul R M₁]
+    [AddCommGroup M₂] [Module R M₂] [TopologicalSpace M₂] [DiscreteTopology M₂]
+    [ContinuousSMul R M₂]
+    {ρ₁ : ContRepresentation R G M₁} {ρ₂ : ContRepresentation R G M₂} (f : ρ₁ →ⁱL ρ₂) :
+    (evalEquivOfDiscreteRep E hE ρ₂).toContIntertwiningMap.comp f =
+      ((f.contragredient E).contragredient E).comp
+        (evalEquivOfDiscreteRep E hE ρ₁).toContIntertwiningMap :=
+  ContIntertwiningMap.ext <| ContinuousLinearMap.ext fun x ↦ ext fun φ ↦ by
+    dsimp [evalEquivOfDiscreteRep, evalEquivRepOfEvalEquiv, ContRepresentation.Equiv.mk]
+    simp [ContIntertwiningMap.toContinuousLinearMap_apply]
 
 /-- Full faithfulness of `ContIntertwiningMap.contragredient` on discrete `ContRepresentation`s
 (operatorwise continuous `G`-actions) with continuous `R`-action. -/

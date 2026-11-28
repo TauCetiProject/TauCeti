@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.Algebra.Module.LinearMap.Precomp
 import TauCeti.Topology.CompactOpen
 
 /-!
@@ -26,9 +27,11 @@ as above, we provide contravariant (`ContinuousLinearMap.pontryaginDualMap`,
 `ContinuousLinearEquiv.pontryaginDualCongr`) and covariant
 (`ContinuousLinearMap.pontryaginDualMapCodomain`,
 `ContinuousLinearEquiv.pontryaginDualCongrCodomain`) functoriality, transport along linear
-equivalences with continuous realizations (`LinearEquiv.pontryaginDualEquiv`), and evaluation
+equivalences with continuous realizations (`LinearEquiv.pontryaginDualEquiv`), evaluation
 (`eval`, continuous when `M` is discrete via `continuous_eval_of_discrete` or when `M` is compact
-and `E` is discrete via `continuous_eval_of_compact`).
+and `E` is discrete via `continuous_eval_of_compact`), and `TauCeti.PrecompModulePontryaginDual` for
+equipping `ModulePontryaginDual R E M` with a precomposition scalar action from an `(R, B)`-bimodule
+`M`.
 
 ## References
 
@@ -206,8 +209,9 @@ variable {R : Type u} {S : Type*} {E : Type v} {M : Type w}
   [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul S E]
   [AddCommGroup M] [Module R M] [TopologicalSpace M]
 
-/-- An `S`-action on `E` commuting with the `R`-action induces a pointwise `S`-module structure
-on `ModulePontryaginDual R E M`. -/
+/-- An `S`-action on `E` that commutes with the `R`-action and is continuous for each fixed
+scalar (`ContinuousConstSMul S E`) induces a pointwise `S`-module structure on
+`ModulePontryaginDual R E M`. -/
 instance : Module S (ModulePontryaginDual R E M) :=
   letI : SMul S (ModulePontryaginDual R E M) := ⟨fun s φ ↦ ⟨s • φ.toContinuousLinearMap⟩⟩
   DFunLike.coe_injective.module S
@@ -279,6 +283,237 @@ end Module
 
 end ModulePontryaginDual
 
+/-- Continuous `R`-linear dual of an `(R, B)`-bimodule `M` with values in `E`, carrying the
+compact-open topology from `ModulePontryaginDual R E M` and the precomposition `B`-action
+`(b • ψ) m = ψ (b • m)`. -/
+structure PrecompModulePontryaginDual (R : Type u) (B : Type*) (E : Type v) (M : Type w)
+    [Semiring R] [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M] where
+  /-- The underlying element of `ModulePontryaginDual R E M`. -/
+  toModulePontryaginDual : ModulePontryaginDual R E M
+
+namespace PrecompModulePontryaginDual
+
+section Basic
+
+variable {R : Type u} {B : Type*} {E : Type v} {M : Type w}
+  [Semiring R] [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+
+instance : FunLike (PrecompModulePontryaginDual R B E M) M E where
+  coe φ := φ.toModulePontryaginDual
+  coe_injective := fun ⟨_⟩ ⟨_⟩ h ↦ congrArg mk (DFunLike.coe_injective h)
+
+instance : ContinuousLinearMapClass (PrecompModulePontryaginDual R B E M) R M E where
+  map_add φ := map_add φ.toModulePontryaginDual
+  map_smulₛₗ φ := map_smul φ.toModulePontryaginDual
+  map_continuous φ := map_continuous φ.toModulePontryaginDual
+
+/-- Extensionality for elements of `PrecompModulePontryaginDual R B E M`. -/
+@[ext] theorem ext {φ ψ : PrecompModulePontryaginDual R B E M} (h : ∀ m : M, φ m = ψ m) :
+    φ = ψ :=
+  DFunLike.ext φ ψ h
+
+@[simp] theorem coe_mk (φ : ModulePontryaginDual R E M) :
+    ⇑(mk φ : PrecompModulePontryaginDual R B E M) = ⇑φ := (rfl)
+@[simp] theorem mk_apply (φ : ModulePontryaginDual R E M) (m : M) :
+    (mk φ : PrecompModulePontryaginDual R B E M) m = φ m := (rfl)
+@[simp] theorem toModulePontryaginDual_apply (φ : PrecompModulePontryaginDual R B E M) (m : M) :
+    φ.toModulePontryaginDual m = φ m := (rfl)
+@[simp] theorem mk_toModulePontryaginDual (φ : PrecompModulePontryaginDual R B E M) :
+    (mk φ.toModulePontryaginDual : PrecompModulePontryaginDual R B E M) = φ := (rfl)
+
+/-- The compact-open topology on `PrecompModulePontryaginDual R B E M`, induced from
+`ModulePontryaginDual R E M`. -/
+instance : TopologicalSpace (PrecompModulePontryaginDual R B E M) :=
+  TopologicalSpace.induced toModulePontryaginDual inferInstance
+
+theorem isInducing_toModulePontryaginDual :
+    IsInducing
+      (toModulePontryaginDual : PrecompModulePontryaginDual R B E M → ModulePontryaginDual R E M) :=
+  ⟨rfl⟩
+
+theorem isEmbedding_toModulePontryaginDual :
+    IsEmbedding
+      (toModulePontryaginDual : PrecompModulePontryaginDual R B E M → ModulePontryaginDual R E M) :=
+  ⟨isInducing_toModulePontryaginDual, fun ⟨_⟩ ⟨_⟩ h ↦ congrArg mk h⟩
+
+theorem continuous_toModulePontryaginDual :
+    Continuous
+      (toModulePontryaginDual : PrecompModulePontryaginDual R B E M → ModulePontryaginDual R E M) :=
+  isInducing_toModulePontryaginDual.continuous
+
+instance [T2Space E] : T2Space (PrecompModulePontryaginDual R B E M) :=
+  isEmbedding_toModulePontryaginDual.t2Space
+
+instance [CompactSpace M] [DiscreteTopology E] :
+    DiscreteTopology (PrecompModulePontryaginDual R B E M) :=
+  .of_continuous_injective continuous_toModulePontryaginDual
+    isEmbedding_toModulePontryaginDual.injective
+
+end Basic
+
+section AddCommGroup
+
+variable {R : Type u} {B : Type*} {E : Type v} {M : Type w}
+  [Semiring R] [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [AddCommGroup M] [Module R M] [TopologicalSpace M]
+
+instance : AddCommGroup (PrecompModulePontryaginDual R B E M) :=
+  letI : Zero (PrecompModulePontryaginDual R B E M) := ⟨⟨0⟩⟩
+  letI : Add (PrecompModulePontryaginDual R B E M) :=
+    ⟨fun φ ψ ↦ ⟨φ.toModulePontryaginDual + ψ.toModulePontryaginDual⟩⟩
+  letI : Neg (PrecompModulePontryaginDual R B E M) :=
+    ⟨fun φ ↦ ⟨-φ.toModulePontryaginDual⟩⟩
+  letI : Sub (PrecompModulePontryaginDual R B E M) :=
+    ⟨fun φ ψ ↦ ⟨φ.toModulePontryaginDual - ψ.toModulePontryaginDual⟩⟩
+  letI : SMul ℕ (PrecompModulePontryaginDual R B E M) :=
+    ⟨fun n φ ↦ ⟨n • φ.toModulePontryaginDual⟩⟩
+  letI : SMul ℤ (PrecompModulePontryaginDual R B E M) :=
+    ⟨fun n φ ↦ ⟨n • φ.toModulePontryaginDual⟩⟩
+  DFunLike.coe_injective.addCommGroup (⇑) rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+
+@[simp] theorem zero_apply (m : M) : (0 : PrecompModulePontryaginDual R B E M) m = 0 := (rfl)
+@[simp] theorem add_apply (φ ψ : PrecompModulePontryaginDual R B E M) (m : M) :
+    (φ + ψ) m = φ m + ψ m := (rfl)
+@[simp] theorem neg_apply (φ : PrecompModulePontryaginDual R B E M) (m : M) :
+    (-φ) m = -φ m := (rfl)
+@[simp] theorem sub_apply (φ ψ : PrecompModulePontryaginDual R B E M) (m : M) :
+    (φ - ψ) m = φ m - ψ m := (rfl)
+
+instance : IsTopologicalAddGroup (PrecompModulePontryaginDual R B E M) where
+  continuous_add := isInducing_toModulePontryaginDual.continuous_iff.mpr <|
+    continuous_add.comp
+      (continuous_toModulePontryaginDual.prodMap continuous_toModulePontryaginDual)
+  continuous_neg := isInducing_toModulePontryaginDual.continuous_iff.mpr <|
+    continuous_neg.comp continuous_toModulePontryaginDual
+
+end AddCommGroup
+
+section SMul
+
+variable {R : Type u} {B : Type*} {E : Type v} {M : Type w}
+  [Semiring R] [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [AddCommGroup M] [Module R M] [TopologicalSpace M]
+  [CommSemiring B] [Module B M] [SMulCommClass R B M] [ContinuousConstSMul B M]
+
+/-- Precomposition scalar multiplication `(s • φ) m = φ (algebraMap S B s • m)` makes
+`PrecompModulePontryaginDual R B E M` an `S`-module for any `B`-algebra `S`. -/
+instance {S : Type*} [CommSemiring S] [Algebra S B] :
+    Module S (PrecompModulePontryaginDual R B E M) where
+  smul s φ :=
+    ⟨⟨{ toFun := fun m ↦ φ (algebraMap S B s • m)
+        map_add' := fun m₁ m₂ ↦ by rw [smul_add, map_add]
+        map_smul' := fun r m ↦ by rw [RingHom.id_apply, ← smul_comm r, map_smul]
+        cont := (map_continuous φ).comp (continuous_const_smul (algebraMap S B s)) }⟩⟩
+  one_smul φ := ext fun m ↦ congrArg φ (by rw [map_one, one_smul])
+  mul_smul s₁ s₂ φ := ext fun m ↦
+    congrArg φ (by rw [map_mul, mul_comm (algebraMap S B s₁), mul_smul])
+  smul_zero _ := ext fun _ ↦ rfl
+  smul_add _ _ _ := ext fun _ ↦ rfl
+  add_smul s₁ s₂ φ := ext fun m ↦
+    (congrArg φ (by rw [map_add, add_smul])).trans (map_add φ _ _)
+  zero_smul φ := ext fun m ↦
+    (congrArg φ (by rw [map_zero, zero_smul])).trans (map_zero φ)
+
+@[simp] theorem algebra_smul_apply {S : Type*} [CommSemiring S] [Algebra S B]
+    (s : S) (φ : PrecompModulePontryaginDual R B E M) (m : M) :
+    (s • φ) m = φ (algebraMap S B s • m) := (rfl)
+
+theorem smul_apply (b : B) (φ : PrecompModulePontryaginDual R B E M) (m : M) :
+    (b • φ) m = φ (b • m) := (rfl)
+
+instance {S T : Type*} [CommSemiring S] [CommSemiring T] [Algebra S B] [Algebra T B]
+    [SMul S T] [IsScalarTower S T B] :
+    IsScalarTower S T (PrecompModulePontryaginDual R B E M) where
+  smul_assoc s t φ := ext fun m ↦ by
+    have h : algebraMap T B (s • t) = algebraMap T B t * algebraMap S B s := by
+      simpa [Algebra.smul_def, mul_comm] using smul_assoc s t (1 : B)
+    rw [algebra_smul_apply, algebra_smul_apply, algebra_smul_apply, h, mul_smul]
+
+instance {S : Type*} [CommSemiring S] [Algebra S B] :
+    ContinuousConstSMul S (PrecompModulePontryaginDual R B E M) where
+  continuous_const_smul s :=
+    isInducing_toModulePontryaginDual.continuous_iff.mpr <|
+      ModulePontryaginDual.isInducing_toContinuousMap.continuous_iff.mpr <|
+        (ContinuousMap.continuous_precomp
+          ⟨(algebraMap S B s • ·), continuous_const_smul _⟩).comp
+          (ModulePontryaginDual.continuous_toContinuousMap.comp continuous_toModulePontryaginDual)
+
+end SMul
+
+section Module
+
+/-- Forget the precomposition scalar action as a continuous `R`-linear equivalence
+`PrecompModulePontryaginDual R B E M ≃L[R] ModulePontryaginDual R E M`. -/
+def equivDual (R : Type u) (B : Type*) (E : Type v) (M : Type w)
+    [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousConstSMul R E]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M] [TopologicalSpace M]
+    [ContinuousConstSMul B M] :
+    PrecompModulePontryaginDual R B E M ≃L[R] ModulePontryaginDual R E M where
+  toFun := toModulePontryaginDual
+  invFun := mk
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' r φ := ModulePontryaginDual.ext fun m ↦ by
+    rw [toModulePontryaginDual_apply, ModulePontryaginDual.smul_apply,
+      algebra_smul_apply, algebraMap_smul, map_smul, RingHom.id_apply,
+      toModulePontryaginDual_apply]
+  continuous_toFun := continuous_toModulePontryaginDual
+  continuous_invFun := isInducing_toModulePontryaginDual.continuous_iff.mpr continuous_id
+
+@[simp] theorem equivDual_apply {R : Type u} {B : Type*} {E : Type v} {M : Type w}
+    [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousConstSMul R E]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M] [TopologicalSpace M]
+    [ContinuousConstSMul B M] (φ : PrecompModulePontryaginDual R B E M) (m : M) :
+    equivDual R B E M φ m = φ m := (rfl)
+
+@[simp] theorem equivDual_symm_apply {R : Type u} {B : Type*} {E : Type v} {M : Type w}
+    [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousConstSMul R E]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M] [TopologicalSpace M]
+    [ContinuousConstSMul B M] (φ : ModulePontryaginDual R E M) (m : M) :
+    (equivDual R B E M).symm φ m = φ m := (rfl)
+
+/-- For discrete `M`, `PrecompModulePontryaginDual R B E M` is `B`-linearly equivalent to
+`PrecompModuleLinearMap R B M E`. -/
+def equivLinearMap (R : Type u) (B : Type*) (E : Type v) (M : Type w)
+    [Semiring R] [CommSemiring B] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [AddCommGroup M] [Module R M] [Module B M] [SMulCommClass R B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M] [DiscreteTopology M] :
+    PrecompModulePontryaginDual R B E M ≃ₗ[B] TauCeti.Algebra.PrecompModuleLinearMap R B M E where
+  toFun φ := ⟨φ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap⟩
+  invFun f := ⟨⟨⟨f.linearMap, continuous_of_discreteTopology⟩⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp] theorem equivLinearMap_apply {R : Type u} {B : Type*} {E : Type v} {M : Type w}
+    [Semiring R] [CommSemiring B] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [AddCommGroup M] [Module R M] [Module B M] [SMulCommClass R B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M] [DiscreteTopology M]
+    (φ : PrecompModulePontryaginDual R B E M) (m : M) :
+    equivLinearMap R B E M φ m = φ m := (rfl)
+
+@[simp] theorem equivLinearMap_symm_apply {R : Type u} {B : Type*} {E : Type v} {M : Type w}
+    [Semiring R] [CommSemiring B] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [AddCommGroup M] [Module R M] [Module B M] [SMulCommClass R B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M] [DiscreteTopology M]
+    (f : TauCeti.Algebra.PrecompModuleLinearMap R B M E) (m : M) :
+    (equivLinearMap R B E M).symm f m = f m := (rfl)
+
+end Module
+
+end PrecompModulePontryaginDual
+
 end TauCeti
 
 section Functoriality
@@ -347,6 +582,69 @@ def pontryaginDualMapCodomain (f : E →L[R] F) :
   ext; rfl
 
 end Codomain
+
+section Precomp
+
+/-- Contravariant functoriality on `PrecompModulePontryaginDual` under continuous `B`-linear
+maps. -/
+def pontryaginDualPrecompMap {R B E M N : Type*}
+    [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M]
+    [AddCommGroup N] [Module R N] [Module B N] [IsScalarTower R B N]
+    [TopologicalSpace N] [ContinuousConstSMul B N]
+    (f : M →L[B] N) :
+    PrecompModulePontryaginDual R B E N →L[B] PrecompModulePontryaginDual R B E M where
+  toFun ψ :=
+    ⟨⟨{ toLinearMap :=
+          ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap.comp
+            (f.toLinearMap.restrictScalars R)
+        cont := (map_continuous ψ).comp f.continuous }⟩⟩
+  map_add' _ _ := rfl
+  map_smul' b ψ := PrecompModulePontryaginDual.ext fun m ↦
+    congrArg ψ (map_smul f b m).symm
+  cont := PrecompModulePontryaginDual.isInducing_toModulePontryaginDual.continuous_iff.mpr <|
+    ModulePontryaginDual.isInducing_toContinuousMap.continuous_iff.mpr <|
+      (ContinuousMap.continuous_precomp ⟨f, f.continuous⟩).comp
+        (continuous_toContinuousMap.comp
+          PrecompModulePontryaginDual.continuous_toModulePontryaginDual)
+
+@[simp] theorem pontryaginDualPrecompMap_apply {R B E M N : Type*}
+    [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M]
+    [AddCommGroup N] [Module R N] [Module B N] [IsScalarTower R B N]
+    [TopologicalSpace N] [ContinuousConstSMul B N]
+    (f : M →L[B] N) (ψ : PrecompModulePontryaginDual R B E N) (m : M) :
+    f.pontryaginDualPrecompMap (R := R) (E := E) ψ m = ψ (f m) := (rfl)
+
+@[simp] theorem pontryaginDualPrecompMap_id {R B E M : Type*}
+    [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M] :
+    (ContinuousLinearMap.id B M).pontryaginDualPrecompMap (R := R) (E := E) =
+      ContinuousLinearMap.id B _ := by
+  ext; rfl
+
+@[simp] theorem pontryaginDualPrecompMap_comp {R B E M N P : Type*}
+    [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M]
+    [AddCommGroup N] [Module R N] [Module B N] [IsScalarTower R B N]
+    [TopologicalSpace N] [ContinuousConstSMul B N]
+    [AddCommGroup P] [Module R P] [Module B P] [IsScalarTower R B P]
+    [TopologicalSpace P] [ContinuousConstSMul B P]
+    (g : N →L[B] P) (f : M →L[B] N) :
+    (g.comp f).pontryaginDualPrecompMap (R := R) (E := E) =
+      (f.pontryaginDualPrecompMap (R := R) (E := E)).comp
+        (g.pontryaginDualPrecompMap (R := R) (E := E)) := by
+  ext; rfl
+
+end Precomp
 
 end ContinuousLinearMap
 
@@ -467,6 +765,97 @@ def pontryaginDualEquiv {R₁ R₂ S E₁ E₂ M : Type*}
     (ψ : ModulePontryaginDual R₂ E₂ M) (m : M) :
     (e.pontryaginDualEquiv F hF heF G hG heG).symm ψ m =
       e.symm ψ.toContinuousLinearMap.toLinearMap m := (rfl)
+
+/-- Transport a linear equivalence from `M →ₗ[R₁] E₁` to `PrecompModuleLinearMap R₂ B M E₂` into
+a continuous linear equivalence
+`ModulePontryaginDual R₁ E₁ M ≃L[S] PrecompModulePontryaginDual R₂ B E₂ M`,
+given continuous realizations of both directions on `C(M, -)`. -/
+def pontryaginDualPrecompEquiv {R₁ R₂ B S E₁ E₂ M : Type*}
+    [Semiring R₁] [Semiring R₂] [CommSemiring B] [CommSemiring S] [Algebra S B]
+    [AddCommGroup E₁] [Module R₁ E₁] [Module S E₁] [SMulCommClass R₁ S E₁]
+    [TopologicalSpace E₁] [IsTopologicalAddGroup E₁] [ContinuousConstSMul S E₁]
+    [AddCommGroup E₂] [Module R₂ E₂] [TopologicalSpace E₂] [IsTopologicalAddGroup E₂]
+    [AddCommGroup M] [Module R₁ M] [Module R₂ M] [Module B M] [SMulCommClass R₂ B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M]
+    (e : (M →ₗ[R₁] E₁) ≃ₗ[S] TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂)
+    (F : C(M, E₁) → C(M, E₂)) (hF : Continuous F)
+    (heF : ∀ (φ : ModulePontryaginDual R₁ E₁ M) (m : M),
+      e φ.toContinuousLinearMap.toLinearMap m = F φ.toContinuousMap m)
+    (G : C(M, E₂) → C(M, E₁)) (hG : Continuous G)
+    (heG : ∀ (ψ : PrecompModulePontryaginDual R₂ B E₂ M) (m : M),
+      e.symm ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
+        ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap) m =
+        G ψ.toModulePontryaginDual.toContinuousMap m) :
+    ModulePontryaginDual R₁ E₁ M ≃L[S] PrecompModulePontryaginDual R₂ B E₂ M where
+  toFun φ :=
+    ⟨⟨⟨(e φ.toContinuousLinearMap.toLinearMap).linearMap,
+      (F φ.toContinuousMap).continuous.congr fun m ↦ (heF φ m).symm⟩⟩⟩
+  invFun ψ :=
+    ⟨⟨e.symm ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
+        ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap),
+      (G ψ.toModulePontryaginDual.toContinuousMap).continuous.congr fun m ↦ (heG ψ m).symm⟩⟩
+  left_inv φ := ModulePontryaginDual.ext fun m ↦
+    LinearMap.congr_fun (e.symm_apply_apply φ.toContinuousLinearMap.toLinearMap) m
+  right_inv ψ := PrecompModulePontryaginDual.ext fun m ↦
+    congrArg (fun f : TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂ ↦ f m)
+      (e.apply_symm_apply ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
+        ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap))
+  map_add' φ₁ φ₂ := PrecompModulePontryaginDual.ext fun m ↦
+    congrArg (fun f : TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂ ↦ f m)
+      (e.map_add φ₁.toContinuousLinearMap.toLinearMap φ₂.toContinuousLinearMap.toLinearMap)
+  map_smul' a φ := PrecompModulePontryaginDual.ext fun m ↦
+    congrArg (fun f : TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂ ↦ f m)
+      (e.map_smul a φ.toContinuousLinearMap.toLinearMap)
+  continuous_toFun :=
+    (PrecompModulePontryaginDual.isInducing_toModulePontryaginDual.continuous_iff.trans
+      ModulePontryaginDual.isInducing_toContinuousMap.continuous_iff).mpr <|
+      (hF.comp continuous_toContinuousMap).congr fun φ ↦
+        ContinuousMap.ext fun m ↦ (heF φ m).symm
+  continuous_invFun := isInducing_toContinuousMap.continuous_iff.mpr <|
+    (hG.comp (continuous_toContinuousMap.comp
+      PrecompModulePontryaginDual.continuous_toModulePontryaginDual)).congr fun ψ ↦
+        ContinuousMap.ext fun m ↦ (heG ψ m).symm
+
+@[simp] theorem pontryaginDualPrecompEquiv_apply {R₁ R₂ B S E₁ E₂ M : Type*}
+    [Semiring R₁] [Semiring R₂] [CommSemiring B] [CommSemiring S] [Algebra S B]
+    [AddCommGroup E₁] [Module R₁ E₁] [Module S E₁] [SMulCommClass R₁ S E₁]
+    [TopologicalSpace E₁] [IsTopologicalAddGroup E₁] [ContinuousConstSMul S E₁]
+    [AddCommGroup E₂] [Module R₂ E₂] [TopologicalSpace E₂] [IsTopologicalAddGroup E₂]
+    [AddCommGroup M] [Module R₁ M] [Module R₂ M] [Module B M] [SMulCommClass R₂ B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M]
+    (e : (M →ₗ[R₁] E₁) ≃ₗ[S] TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂)
+    (F : C(M, E₁) → C(M, E₂)) (hF : Continuous F)
+    (heF : ∀ (φ : ModulePontryaginDual R₁ E₁ M) (m : M),
+      e φ.toContinuousLinearMap.toLinearMap m = F φ.toContinuousMap m)
+    (G : C(M, E₂) → C(M, E₁)) (hG : Continuous G)
+    (heG : ∀ (ψ : PrecompModulePontryaginDual R₂ B E₂ M) (m : M),
+      e.symm ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
+        ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap) m =
+        G ψ.toModulePontryaginDual.toContinuousMap m)
+    (φ : ModulePontryaginDual R₁ E₁ M) (m : M) :
+    e.pontryaginDualPrecompEquiv F hF heF G hG heG φ m =
+      e φ.toContinuousLinearMap.toLinearMap m := (rfl)
+
+@[simp] theorem pontryaginDualPrecompEquiv_symm_apply {R₁ R₂ B S E₁ E₂ M : Type*}
+    [Semiring R₁] [Semiring R₂] [CommSemiring B] [CommSemiring S] [Algebra S B]
+    [AddCommGroup E₁] [Module R₁ E₁] [Module S E₁] [SMulCommClass R₁ S E₁]
+    [TopologicalSpace E₁] [IsTopologicalAddGroup E₁] [ContinuousConstSMul S E₁]
+    [AddCommGroup E₂] [Module R₂ E₂] [TopologicalSpace E₂] [IsTopologicalAddGroup E₂]
+    [AddCommGroup M] [Module R₁ M] [Module R₂ M] [Module B M] [SMulCommClass R₂ B M]
+    [TopologicalSpace M] [ContinuousConstSMul B M]
+    (e : (M →ₗ[R₁] E₁) ≃ₗ[S] TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂)
+    (F : C(M, E₁) → C(M, E₂)) (hF : Continuous F)
+    (heF : ∀ (φ : ModulePontryaginDual R₁ E₁ M) (m : M),
+      e φ.toContinuousLinearMap.toLinearMap m = F φ.toContinuousMap m)
+    (G : C(M, E₂) → C(M, E₁)) (hG : Continuous G)
+    (heG : ∀ (ψ : PrecompModulePontryaginDual R₂ B E₂ M) (m : M),
+      e.symm ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
+        ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap) m =
+        G ψ.toModulePontryaginDual.toContinuousMap m)
+    (ψ : PrecompModulePontryaginDual R₂ B E₂ M) (m : M) :
+    (e.pontryaginDualPrecompEquiv F hF heF G hG heG).symm ψ m =
+      e.symm ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
+        ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap) m := (rfl)
 
 end LinearEquiv
 

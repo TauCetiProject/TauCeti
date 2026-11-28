@@ -5,18 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.RingTheory.Ideal.ArtinRees
 public import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Module.Submodule
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Adic topologies on modules
 
 For an ideal `I` of a commutative ring, every linear map is continuous for the `I`-adic
 module topologies, and every surjective linear map is an open quotient map. These assertions
-need neither finite generation nor completeness.
+need neither finite generation nor completeness. Also, a discrete module over a discrete valuation
+ring with the maximal-ideal adic topology has continuous scalar action iff it is torsion
+(`TauCeti.continuousSMul_iff_isTorsion`).
 
 Whenever a submodule `P` of a module `M` satisfies an Artin–Rees bound
 `∃ k, ∀ n, P ⊓ (I ^ (n + k) • ⊤) ≤ I ^ n • P` — for instance when `R` is noetherian and `M` is
@@ -206,3 +213,36 @@ theorem isStrictMap_adicModuleTopology [IsNoetherianRing R] [Module.Finite R N]
     ((LinearMap.range f).isEmbedding_subtype_adicModuleTopology I)
 
 end LinearMap
+
+namespace TauCeti
+
+/-- **Continuity equals torsion on discrete modules over maximal-ideal-adic DVRs**: a discrete
+`R`-module over a discrete valuation ring `R` with the `maximalIdeal R`-adic topology has
+continuous `R`-action iff every element is killed by a nonzero element of `R`. -/
+theorem continuousSMul_iff_isTorsion {R : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [TopologicalSpace R] (hR : IsAdic (IsLocalRing.maximalIdeal R))
+    {M : Type*} [AddCommGroup M] [Module R M] [TopologicalSpace M] [DiscreteTopology M] :
+    ContinuousSMul R M ↔ Module.IsTorsion R M := by
+  have : IsTopologicalRing R := hR ▸ (IsLocalRing.maximalIdeal R).nonarchimedean.toIsTopologicalRing
+  refine ⟨fun _ m ↦ ?_, fun htor ↦ ⟨continuous_prod_of_discrete_right.mpr fun m ↦ ?_⟩⟩
+  · obtain ⟨n, hn⟩ := hR.exists_pow_succ_le (isOpen_torsionOf m)
+    obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
+    have hpow_ne : π ^ (n + 1) ≠ 0 := pow_ne_zero (n + 1) hπ.ne_zero
+    have hpow_mem : π ^ (n + 1) ∈ Ideal.torsionOf R M m :=
+      hn (Ideal.pow_mem_pow (hπ.maximalIdeal_eq ▸ Ideal.subset_span rfl) (n + 1))
+    exact ⟨⟨π ^ (n + 1), mem_nonZeroDivisors_of_ne_zero hpow_ne⟩,
+      (Ideal.mem_torsionOf_iff m _).mp hpow_mem⟩
+  · obtain ⟨⟨a, ha⟩, ham⟩ := @htor m
+    obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
+    obtain ⟨n, hn⟩ := IsDiscreteValuationRing.ideal_eq_span_pow_irreducible
+      (mt Ideal.span_singleton_eq_bot.mp (nonZeroDivisors.ne_zero ha)) hπ
+    have hIeq : (Ideal.span {a} : Ideal R) = IsLocalRing.maximalIdeal R ^ n := by
+      rw [hn, ← Ideal.span_singleton_pow, ← hπ.maximalIdeal_eq]
+    have hker : IsOpen ((LinearMap.toSpanSingleton R M m).toAddMonoidHom.ker : Set R) :=
+      Ideal.isOpen_of_isOpen_subideal
+        ((Ideal.span_singleton_le_iff_mem _).mpr (LinearMap.mem_ker.mpr ham))
+        (hIeq ▸ hR.isOpen_pow n)
+    exact ((LinearMap.toSpanSingleton R M m).toAddMonoidHom.isLocallyConstant_of_isOpen_ker
+      hker).continuous
+
+end TauCeti

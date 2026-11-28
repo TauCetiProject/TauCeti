@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.TopRep
 public import TauCeti.Algebra.Category.ModuleCat.Topology.RestrictScalars
+public import TauCeti.RepresentationTheory.Continuous.RestrictScalars
 
 /-!
 # Forgetting the scalars of a topological representation
@@ -15,15 +16,15 @@ A continuous representation of a monoid `G` on a topological `R`-module `V` is i
 continuous representation on the underlying topological abelian group, that is on `V` as a
 topological `ℤ`-module for the canonical action of `ℤ`, because every operator is additive and
 continuous. At the unbundled level of `ContRepresentation` and `ContIntertwiningMap`, scalar
-restriction works for any compatibly acting ring `R` (`ContRepresentation.restrictScalars`,
-`ContIntertwiningMap.restrictScalars`). This file also packages the `ℤ`-specialization at the
-category level as the functor `TopRep.restrictScalarsInt : TopRep k G ⥤ TopRep ℤ G` on topological
-representations, and records that the two functors from which Mathlib builds continuous cohomology,
-the coinduction `TopRep.coind₁Functor` and the invariants `TopRep.invariantsFunctor`, commute with
-forgetting the scalars: the coinduced representation of the underlying additive representation is
-the underlying additive representation of the coinduced one, on the nose on the function space
-`C(G, V)`, and the invariants of the underlying additive representation are the underlying
-topological abelian group of the invariants.
+restriction is in `TauCeti.RepresentationTheory.Continuous.RestrictScalars`. This file packages
+the `ℤ`-specialization at the category level as the functor
+`TopRep.restrictScalarsInt : TopRep k G ⥤ TopRep ℤ G` on topological representations, and records
+that the two functors from which Mathlib builds continuous cohomology, the coinduction
+`TopRep.coind₁Functor` and the invariants `TopRep.invariantsFunctor`, commute with forgetting the
+scalars: the coinduced representation of the underlying additive representation is the underlying
+additive representation of the coinduced one, on the nose on the function space `C(G, V)`, and
+the invariants of the underlying additive representation are the underlying topological abelian
+group of the invariants.
 
 The reason for stopping at `ℤ` for the category-level functor is explained in
 `TauCeti.Algebra.Category.ModuleCat.Topology.RestrictScalars`: only the canonical `ℤ`-module
@@ -31,8 +32,6 @@ structure exists on every topological module without a choice.
 
 ## Main definitions
 
-* `ContRepresentation.restrictScalars`, `ContIntertwiningMap.restrictScalars`: a continuous
-  representation, and a continuous intertwining map, read over a compatibly acting ring `R`.
 * `TopRep.restrictScalarsInt`: the functor `TopRep k G ⥤ TopRep ℤ G` forgetting the scalars.
 * `TopRep.coind₁RestrictScalarsIntIso`: coinduction commutes with forgetting the scalars.
 * `TopRep.invariantsRestrictScalarsIntIso`: taking invariants commutes with forgetting the
@@ -52,61 +51,6 @@ public section
 
 open CategoryTheory ContRepresentation
 
-/-! ### Continuous representations and intertwining maps -/
-
-namespace ContRepresentation
-
-section RestrictScalars
-
-variable {A : Type*} [Ring A] {G : Type*} [Monoid G] {V W : Type*}
-  [AddCommGroup V] [Module A V] [TopologicalSpace V] [IsTopologicalAddGroup V]
-  [AddCommGroup W] [Module A W] [TopologicalSpace W] [IsTopologicalAddGroup W]
-
-/-- A continuous representation on a topological `A`-module, read as a continuous representation
-over a ring `R` acting compatibly with `A`: each operator is restricted to a continuous
-`R`-linear map. Its operators are those of `π` (`ContRepresentation.restrictScalars_apply`). -/
-def restrictScalars (R : Type*) [Ring R] [Module R V] [LinearMap.CompatibleSMul V V R A]
-    (π : ContRepresentation A G V) : ContRepresentation R G V :=
-  ofMonoidHom
-    { toFun g := (π g).restrictScalars R
-      map_one' := ContinuousLinearMap.ext fun v ↦ by simp
-      map_mul' g h := ContinuousLinearMap.ext fun v ↦ by simp }
-
-/-- Restricting the scalars of a continuous representation does not change its action on
-vectors. -/
-@[simp]
-theorem restrictScalars_apply {R : Type*} [Ring R] [Module R V]
-    [LinearMap.CompatibleSMul V V R A] (π : ContRepresentation A G V) (g : G) (v : V) :
-    π.restrictScalars R g v = π g v :=
-  (rfl)
-
-variable {π₁ : ContRepresentation A G V} {π₂ : ContRepresentation A G W}
-
-/-- A continuous intertwining map between representations on topological `A`-modules, read as a
-continuous intertwining map between the scalar-restricted representations over `R`. -/
-def _root_.ContIntertwiningMap.restrictScalars (R : Type*) [Ring R]
-    [Module R V] [Module R W]
-    [LinearMap.CompatibleSMul V V R A] [LinearMap.CompatibleSMul W W R A]
-    [LinearMap.CompatibleSMul V W R A] (f : π₁ →ⁱL π₂) :
-    π₁.restrictScalars R →ⁱL π₂.restrictScalars R where
-  __ := f.toContinuousLinearMap.restrictScalars R
-  isIntertwining' g :=
-    ContinuousLinearMap.ext fun v ↦ DFunLike.congr_fun (f.isIntertwining' g) v
-
-/-- Restricting the scalars of a continuous intertwining map does not change its underlying
-function. -/
-@[simp]
-theorem _root_.ContIntertwiningMap.restrictScalars_apply {R : Type*} [Ring R]
-    [Module R V] [Module R W]
-    [LinearMap.CompatibleSMul V V R A] [LinearMap.CompatibleSMul W W R A]
-    [LinearMap.CompatibleSMul V W R A] (f : π₁ →ⁱL π₂) (v : V) :
-    f.restrictScalars R v = f v :=
-  (rfl)
-
-end RestrictScalars
-
-end ContRepresentation
-
 namespace TopRep
 
 /-! ### The functor on topological representations -/
@@ -122,6 +66,14 @@ type of `restrictScalarsInt.obj X` is that of `X` before it can name its element
 @[expose] def restrictScalarsInt : TopRep k G ⥤ TopRep ℤ G where
   obj X := of (X.ρ.restrictScalars ℤ)
   map f := ofHom (f.hom.restrictScalars ℤ)
+  map_id X := by
+    ext x
+    simp [ContIntertwiningMap.toContinuousLinearMap_apply]
+    rfl
+  map_comp f g := by
+    ext x
+    simp [ContIntertwiningMap.toContinuousLinearMap_apply]
+    rfl
 
 /-- The underlying type of a representation is unchanged by forgetting the scalars. -/
 @[simp]
@@ -132,7 +84,7 @@ theorem restrictScalarsInt_obj_V (X : TopRep k G) : (restrictScalarsInt.obj X).V
 @[simp]
 theorem restrictScalarsInt_obj_ρ_apply (X : TopRep k G) (g : G) (x : X.V) :
     (restrictScalarsInt.obj X).ρ g x = X.ρ g x :=
-  (rfl)
+  ContRepresentation.restrictScalars_apply X.ρ g x
 
 /-- The underlying function of a morphism is unchanged by forgetting the scalars. -/
 -- The argument is typed by the domain of `restrictScalarsInt.map f`, so that `simp` can use the
@@ -141,10 +93,14 @@ theorem restrictScalarsInt_obj_ρ_apply (X : TopRep k G) (g : G) (x : X.V) :
 theorem restrictScalarsInt_map_hom_apply {X Y : TopRep k G} (f : X ⟶ Y)
     (x : (restrictScalarsInt.obj X).V) :
     (restrictScalarsInt.map f).hom x = f.hom x :=
-  (rfl)
+  ContIntertwiningMap.restrictScalars_apply f.hom x
 
 instance : (restrictScalarsInt (k := k) (G := G)).Additive where
-  map_add := rfl
+  map_add := by
+    intros
+    ext x
+    simp [TopRep.hom_add, ContIntertwiningMap.toContinuousLinearMap_apply]
+    rfl
 
 /-- Forgetting the scalars preserves discreteness of the underlying type. This is
 `TopRep.restrictScalarsInt_obj_V` read as an instance: the equality holds by definition but not
@@ -169,10 +125,12 @@ noncomputable def resRestrictScalarsIntMap (phi : H →* G) {X : TopRep.{u} k G}
     { toContinuousLinearMap := f.hom.toContinuousLinearMap.restrictScalars ℤ
       isIntertwining' h := by
         ext x
-        -- Scalar restriction and `res phi` leave the operators unchanged: `ρ h` acts on the
-        -- restricted objects as `X.ρ (phi h)` and `Y.ρ h`.
-        change f.hom (X.ρ (phi h) x) = Y.ρ h (f.hom x)
-        exact DFunLike.congr_fun (f.hom.isIntertwining' h) x }
+        have hX : (restrictScalarsInt.obj X).ρ (phi h) x = X.ρ (phi h) x :=
+          restrictScalarsInt_obj_ρ_apply X (phi h) x
+        have hY : (restrictScalarsInt.obj Y).ρ h (f.hom x) = Y.ρ h (f.hom x) :=
+          restrictScalarsInt_obj_ρ_apply Y h (f.hom x)
+        exact (congrArg f.hom hX).trans <|
+          (DFunLike.congr_fun (f.hom.isIntertwining' h) x).trans hY.symm }
 
 /-- `resRestrictScalarsIntMap` has the same underlying function as the original coefficient map. -/
 @[simp]
@@ -204,13 +162,23 @@ def coind₁RestrictScalarsIntIso (X : TopRep k G) :
       map_add' _ _ := rfl
       map_smul' _ _ := rfl
       cont := continuous_id
-      isIntertwining' _ := rfl }
+      isIntertwining' g := ContinuousLinearMap.ext fun f ↦ ContinuousMap.ext fun x ↦
+        (ContRepresentation.coind₁_apply_apply (restrictScalarsInt.obj X).ρ g f x).trans <|
+          (restrictScalarsInt_obj_ρ_apply X g (f (g⁻¹ * x))).trans <|
+            (ContRepresentation.coind₁_apply_apply X.ρ g f x).symm.trans
+              (congrArg (fun (φ : C(G, X.V)) ↦ φ x)
+                (restrictScalarsInt_obj_ρ_apply X.coind₁ g f)).symm }
   inv := ofHom
     { toFun := id
       map_add' _ _ := rfl
       map_smul' _ _ := rfl
       cont := continuous_id
-      isIntertwining' _ := rfl }
+      isIntertwining' g := ContinuousLinearMap.ext fun f ↦ ContinuousMap.ext fun x ↦
+        (congrArg (fun (φ : C(G, X.V)) ↦ φ x)
+          (restrictScalarsInt_obj_ρ_apply X.coind₁ g f)).trans <|
+          (ContRepresentation.coind₁_apply_apply X.ρ g f x).trans <|
+            (restrictScalarsInt_obj_ρ_apply X g (f (g⁻¹ * x))).symm.trans
+              (ContRepresentation.coind₁_apply_apply (restrictScalarsInt.obj X).ρ g f x).symm }
 
 /-- `coind₁RestrictScalarsIntIso` is the identity on the function space `C(G, X.V)`. -/
 -- The argument is typed by the domain of the map, as in `restrictScalarsInt_map_hom_apply`.
@@ -237,8 +205,11 @@ theorem coind₁RestrictScalarsIntIso_inv_apply (X : TopRep k G) (f : C(G, X.V))
 @[reassoc]
 theorem coind₁ι_comp_coind₁RestrictScalarsIntIso_hom (X : TopRep k G) :
     ofHom (restrictScalarsInt.obj X).ρ.coind₁ι ≫ (coind₁RestrictScalarsIntIso X).hom =
-      restrictScalarsInt.map (ofHom X.ρ.coind₁ι) :=
-  (rfl)
+      restrictScalarsInt.map (ofHom X.ρ.coind₁ι) := by
+  ext v
+  apply ContinuousMap.ext
+  intro g
+  exact (ContIntertwiningMap.restrictScalars_apply (R := ℤ) (ofHom X.ρ.coind₁ι).hom v).symm ▸ rfl
 
 /-- The identification of the coinduced representations is compatible with the maps induced by
 `TopRep.coind₁Functor`. -/
@@ -248,8 +219,14 @@ theorem coind₁ι_comp_coind₁RestrictScalarsIntIso_hom (X : TopRep k G) :
 @[reassoc (attr := simp)]
 theorem coind₁Functor_map_comp_coind₁RestrictScalarsIntIso_hom {X Y : TopRep k G} (f : X ⟶ Y) :
     (coind₁Functor ℤ G).map (restrictScalarsInt.map f) ≫ (coind₁RestrictScalarsIntIso Y).hom =
-      (coind₁RestrictScalarsIntIso X).hom ≫ restrictScalarsInt.map ((coind₁Functor k G).map f) :=
-  (rfl)
+      (coind₁RestrictScalarsIntIso X).hom ≫ restrictScalarsInt.map ((coind₁Functor k G).map f) := by
+  ext F
+  apply ContinuousMap.ext
+  intro g
+  exact (restrictScalarsInt_map_hom_apply f (F g)).trans
+    (congrArg (fun (φ : C(G, Y.V)) ↦ φ g)
+      (ContIntertwiningMap.restrictScalars_apply (R := ℤ)
+        (ContRepresentation.coind₁Map f.hom) F)).symm
 
 end Coinduction
 
@@ -263,8 +240,10 @@ of the invariants. -/
 def invariantsRestrictScalarsIntEquiv (X : TopRep k G) :
     (restrictScalarsInt.obj X).invariants ≃L[ℤ]
       TopModuleCat.restrictScalarsInt.obj X.invariants where
-  toFun x := ⟨x.val, x.property⟩
-  invFun x := ⟨x.val, x.property⟩
+  toFun x := ⟨x.val, fun g ↦
+    (ContRepresentation.restrictScalars_apply X.ρ g x.val).symm.trans (x.property g)⟩
+  invFun x := ⟨x.val, fun g ↦
+    (ContRepresentation.restrictScalars_apply X.ρ g x.val).trans (x.property g)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -309,7 +288,8 @@ theorem invariantsRestrictScalarsIntIso_hom_comp_map {X Y : TopRep k G} (f : X �
       (invariantsFunctor ℤ G).map (restrictScalarsInt.map f) ≫
         (invariantsRestrictScalarsIntIso Y).hom := by
   ext x
-  rfl
+  apply Subtype.ext
+  exact (ContIntertwiningMap.restrictScalars_apply (R := ℤ) f.hom x.val).symm
 
 end Invariants
 

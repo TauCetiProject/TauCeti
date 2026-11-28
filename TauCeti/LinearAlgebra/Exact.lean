@@ -15,7 +15,9 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 # Exact sequences of linear maps
 
 An injective exact pair identifies the source with the kernel of the second map via
-`Function.Exact.linearEquivOfInjective`, with simp formulas for both directions.
+`Function.Exact.linearEquivOfInjective`, with simp formulas for both directions, and a linear map
+vanishing on the image of the first map factors through the range of the second via
+`Function.Exact.liftRange`.
 
 This file records elementary constructions and consequences for exact pairs of linear maps,
 including the exactness of `U' → V → B × A` built from two exact stages `U' → U → B` and
@@ -203,6 +205,56 @@ theorem lcomp_of_surjective {R T M₁ M₂ M₃ : Type*} (Q : Type*) [Ring R] [S
     ext x
     simp
   · rw [← hy, LinearMap.comp_assoc, exac.linearMap_comp_eq_zero, LinearMap.comp_zero y]
+
+private theorem liftRange_eq_of_eq {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁]
+    [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) {x₁ x₂ : M₂} (h : g x₁ = g x₂) :
+    φ x₁ = φ x₂ :=
+  sub_eq_zero.mp <| by
+    obtain ⟨z, hz⟩ := (hex (x₁ - x₂)).mp (by simp [h])
+    rw [← map_sub, ← hz]
+    exact LinearMap.congr_fun hφ z
+
+/-- Given an exact pair `M₁ --f--> M₂ --g--> M₃` and a linear map `φ : M₂ →ₗ[R] E` satisfying
+`φ ∘ₗ f = 0`, factor `φ` through `LinearMap.range g`. -/
+noncomputable def liftRange {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) :
+    LinearMap.range g →ₗ[R] E where
+  toFun y := φ (LinearMap.mem_range.mp y.property).choose
+  map_add' y₁ y₂ := by
+    rw [← map_add]
+    exact liftRange_eq_of_eq hex φ hφ <| by
+      rw [(LinearMap.mem_range.mp (y₁ + y₂).property).choose_spec, map_add,
+        (LinearMap.mem_range.mp y₁.property).choose_spec,
+        (LinearMap.mem_range.mp y₂.property).choose_spec, Submodule.coe_add]
+  map_smul' r y := by
+    rw [← map_smul]
+    exact liftRange_eq_of_eq hex φ hφ <| by
+      rw [(LinearMap.mem_range.mp (r • y).property).choose_spec, map_smul,
+        (LinearMap.mem_range.mp y.property).choose_spec, SetLike.val_smul, RingHom.id_apply]
+
+/-- Evaluating `hex.liftRange φ hφ` at `⟨g x, x, rfl⟩` recovers `φ x`. -/
+@[simp]
+theorem liftRange_apply {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) (x : M₂) :
+    hex.liftRange φ hφ ⟨g x, x, rfl⟩ = φ x := by
+  dsimp only [liftRange, LinearMap.coe_mk, AddHom.coe_mk]
+  exact liftRange_eq_of_eq hex φ hφ
+    ((LinearMap.mem_range.mp (⟨g x, x, rfl⟩ : LinearMap.range g).property).choose_spec)
+
+/-- Precomposing `hex.liftRange φ hφ` with `g.rangeRestrict` recovers `φ`. -/
+@[simp]
+theorem liftRange_comp_rangeRestrict {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁]
+    [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) :
+    hex.liftRange φ hφ ∘ₗ g.rangeRestrict = φ :=
+  LinearMap.ext fun x ↦ hex.liftRange_apply φ hφ x
 
 /-- **`Hom(P, -)` is left exact.** If `0 → M₁ → M₂ → M₃` is exact, so is
 `Hom(P, M₁) → Hom(P, M₂) → Hom(P, M₃)`, for any ring `T` of scalars acting on the `Hom` modules

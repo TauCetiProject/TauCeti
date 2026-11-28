@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.Algebra.Squarefree.Basic
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
 /-!
 # Quotient lengths and squarefreeness in discrete valuation rings
@@ -18,6 +20,10 @@ maximal ideal in `I`. This is the local length calculation used for different id
 An element is squarefree exactly when the length of the quotient by its principal
 ideal (`Ring.ord`) is at most one. This detects reducedness of principal divisors at
 codimension-one points.
+
+For the fraction field `K` of a discrete valuation ring `A`, `K ⧸ A` satisfies the length-one
+cogenerator condition `TauCeti.length_linearMap_quotient_eq_one_of_isMaximal`:
+`Module.length A ((A ⧸ 𝔪) →ₗ[A] (K ⧸ A)) = 1` for every maximal ideal `𝔪` of `A`.
 -/
 
 public section
@@ -66,3 +72,25 @@ theorem squarefree_iff_ord_le_one {f : R} :
     · simpa using (associated_unit_mul_left π u u.isUnit).squarefree_iff.mpr hπ.squarefree
 
 end TauCeti.Ring
+
+namespace TauCeti
+
+/-- **Cogenerator condition for `K ⧸ A`**: for a discrete valuation ring `A` with fraction field `K`
+and any maximal ideal `𝔪` of `A`, `Hom_A(A ⧸ 𝔪, K ⧸ A)` has length `1`. -/
+theorem length_linearMap_quotient_eq_one_of_isMaximal (A K : Type*) [CommRing A] [IsDomain A]
+    [IsDiscreteValuationRing A] [Field K] [Algebra A K] [IsFractionRing A K]
+    (𝔪 : Ideal A) (h𝔪 : 𝔪.IsMaximal) :
+    Module.length A ((A ⧸ 𝔪) →ₗ[A] (K ⧸ (1 : Submodule A K))) = 1 := by
+  obtain rfl := IsLocalRing.eq_maximalIdeal h𝔪
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible A
+  have hpow : (IsLocalRing.maximalIdeal A ^ 1 : Ideal A) = IsLocalRing.maximalIdeal A := pow_one _
+  have e : ((A ⧸ IsLocalRing.maximalIdeal A) →ₗ[A] (K ⧸ (1 : Submodule A K))) ≃ₗ[A]
+      (A ⧸ IsLocalRing.maximalIdeal A) :=
+    ((IsLocalRing.maximalIdeal A).quotientLinearMapEquivTorsionBySet _).trans
+      ((LinearEquiv.ofEq _ _ (by rw [hpow])).symm.trans
+        ((quotientMaximalIdealPowEquivTorsionBySet K hϖ 1).symm.trans
+          (Submodule.quotEquivOfEq _ _ hpow)))
+  rw [e.length_eq, Module.length_eq_one_iff]
+  exact isSimpleModule_iff_isCoatom.mpr (IsLocalRing.maximalIdeal.isMaximal A).out
+
+end TauCeti

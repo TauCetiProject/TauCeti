@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.LinearMap.Precomp
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 public import TauCeti.RingTheory.DedekindDomain.Different.DualFamily
 public import TauCeti.RingTheory.MatlisDuality.Basic
@@ -15,13 +16,16 @@ public import TauCeti.RingTheory.MatlisDuality.Basic
 For an integral domain `A` with fraction field `K`, a finite separable extension `L / K`, and the
 integral closure `B` of `A` in `L` with `Bᵛ = Submodule.traceDual A K (1 : Submodule B L)`, the
 trace descends to `traceDualQuotientMap : L ⧸ Bᵛ →ₗ[A] K ⧸ A`, yielding
-`traceDualQuotientEquiv : L ⧸ Bᵛ ≃ₗ[B] MatlisDual A (K ⧸ A) B` and
-`traceDualLinearMapEquiv : (M →ₗ[B] (L ⧸ Bᵛ)) ≃ₗ[A] (M →ₗ[A] (K ⧸ A))` when `B` is finite
-projective over `A`.
+`traceDualQuotientEquiv : L ⧸ Bᵛ ≃ₗ[B] MatlisDual A (K ⧸ A) B`,
+`traceDualLinearMapEquiv : (M →ₗ[B] (L ⧸ Bᵛ)) ≃ₗ[A] (M →ₗ[A] (K ⧸ A))`, and its `B`-linear upgrade
+`traceDualLinearMapPrecompEquiv :
+  (M →ₗ[B] (L ⧸ Bᵛ)) ≃ₗ[B] PrecompModuleLinearMap A B M (K ⧸ A)`
+when `B` is finite projective over `A`.
 
-When `A` is integrally closed, `directTracePairing : L ⧸ B →ₗ[B] MatlisDual A (K ⧸ A) B` has
-kernel the image of `Bᵛ` in `L ⧸ B`. When moreover `B` is a Dedekind domain (with `A` integrally
-closed and `B` torsion-free over `A`), `directTracePairing` is injective iff
+Without separability, when `A` is integrally closed,
+`directTracePairing : L ⧸ B →ₗ[B] MatlisDual A (K ⧸ A) B` has kernel the image of the trace dual
+`Bᵛ` in `L ⧸ B`. When moreover `L / K` is separable and `B` is a Dedekind domain (with `A`
+integrally closed and `B` torsion-free over `A`), `directTracePairing` is injective iff
 `differentIdeal A B = ⊤`; when in addition `differentIdeal A B` is principal, dividing by a
 generator identifies `L ⧸ B ≃ₗ[B] L ⧸ Bᵛ`.
 
@@ -72,6 +76,22 @@ def mulByTraceDualQuotientMap (y : L) (hy : y ∈ Submodule.traceDual A K (1 : S
     mulByTraceDualQuotientMap A K B L y hy (Submodule.Quotient.mk k) =
       Submodule.Quotient.mk (k • y) := (rfl)
 
+/-- The `B`-linear trace-dual comparison map
+`L ⧸ Bᵛ →ₗ[B] MatlisDual A (K ⧸ A) B`, obtained by coextending `traceDualQuotientMap`. -/
+private def traceDualToMatlisDual :
+    (L ⧸ Submodule.traceDual A K (1 : Submodule B L)) →ₗ[B]
+      MatlisDual A (K ⧸ (1 : Submodule A K)) B :=
+  MatlisDual.equivLinearMapDualRegular (R := A) (A := B)
+    (N := L ⧸ Submodule.traceDual A K (1 : Submodule B L))
+    ((MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) _).symm
+      (traceDualQuotientMap A K B L))
+
+@[simp] private theorem traceDualToMatlisDual_apply
+    (q : L ⧸ Submodule.traceDual A K (1 : Submodule B L)) (b : B) :
+    MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B
+      (traceDualToMatlisDual A K B L q) b = traceDualQuotientMap A K B L (b • q) := by
+  simp [traceDualToMatlisDual]
+
 end TraceDualQuotient
 
 section TraceDualEquiv
@@ -99,28 +119,6 @@ private theorem traceDualQuotientMap_smul_mulByTraceDualQuotientMap
         rw [smul_comm, Algebra.smul_def c y, mul_comm _ y]
   _ = k * Algebra.trace K L (y * algebraMap B L c) := by rw [map_smul, smul_eq_mul]
   _ = a • k := by rw [← ha, mul_comm, ← Algebra.smul_def]
-
-omit [IsDomain A] [IsFractionRing A K] in
-/-- The `B`-linear trace-dual comparison map
-`L ⧸ Bᵛ →ₗ[B] MatlisDual A (K ⧸ A) B`. -/
-private def traceDualToMatlisDual :
-    (L ⧸ Submodule.traceDual A K (1 : Submodule B L)) →ₗ[B]
-      MatlisDual A (K ⧸ (1 : Submodule A K)) B where
-  toFun q := (MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B).symm
-    { toFun := fun b ↦ traceDualQuotientMap A K B L (b • q)
-      map_add' := fun _ _ ↦ by rw [add_smul, map_add]
-      map_smul' := fun a b ↦ by rw [RingHom.id_apply, smul_assoc, map_smul] }
-  map_add' _ _ := MatlisDual.ext fun b ↦ by simp [smul_add]
-  map_smul' b₁ q := MatlisDual.ext fun b₂ ↦ by
-    simp [MatlisDual.smul_apply, ← mul_smul, mul_comm b₂ b₁]
-
-omit [IsDomain A] [IsFractionRing A K] [FiniteDimensional K L] [Algebra.IsSeparable K L]
-  [IsIntegralClosure B A L] in
-@[simp] private theorem traceDualToMatlisDual_apply
-    (q : L ⧸ Submodule.traceDual A K (1 : Submodule B L)) (b : B) :
-    MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B
-      (traceDualToMatlisDual A K B L q) b = traceDualQuotientMap A K B L (b • q) := by
-  simp [traceDualToMatlisDual]
 
 omit [IsDomain A] [IsFractionRing A K] in
 /-- `traceDualToMatlisDual` is invertible via any finite trace-dual family `(b, y)`. -/
@@ -183,6 +181,17 @@ def traceDualQuotientEquiv :
     MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B
       (traceDualQuotientEquiv A K B L q) b = traceDualQuotientMap A K B L (b • q) :=
   traceDualToMatlisDual_apply A K B L q b
+
+/-- Explicit formula for `(traceDualQuotientEquiv).symm` via any finite trace-dual family. -/
+theorem traceDualQuotientEquiv_symm_apply_of_dualFamily {n : ℕ} (b : Fin n → B) (y : Fin n → L)
+    (hy : ∀ i, y i ∈ Submodule.traceDual A K (1 : Submodule B L))
+    (hsum : ∀ x : L, ∑ i, Algebra.trace K L (x * algebraMap B L (b i)) • y i = x)
+    (f : MatlisDual A (K ⧸ (1 : Submodule A K)) B) :
+    (traceDualQuotientEquiv A K B L).symm f =
+      ∑ i, mulByTraceDualQuotientMap A K B L (y i) (hy i)
+        (MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B f (b i)) :=
+  (traceDualQuotientEquiv A K B L).symm_apply_eq.mpr
+    (traceDualToMatlisDual_sum_mulBy A K B L b y hy hsum f).symm
 
 /-- **Inverse-different trace comparison for linear maps**: when `B` is finite projective over `A`,
 postcomposition with `traceDualQuotientMap` gives `(M →ₗ[B] (L ⧸ Bᵛ)) ≃ₗ[A] (M →ₗ[A] (K ⧸ A))`. -/
@@ -248,16 +257,55 @@ theorem traceDualLinearMapEquiv_symm_apply_of_dualFamily {M : Type*} [AddCommGro
   have hf_apply (i : Fin n) :
       MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B f (b i) = ψ (b i • m) :=
     (MatlisDual.equivLinearMapDualRegular_apply_apply _ m (b i)).trans (by simp)
-  have hf :
-      traceDualQuotientEquiv A K B L
-          (∑ i, mulByTraceDualQuotientMap A K B L (y i) (hy i) (ψ (b i • m))) = f := by
-    simpa [traceDualQuotientEquiv, hf_apply] using
-      traceDualToMatlisDual_sum_mulBy A K B L b y hy hsum f
-  have hsymm :
-      (traceDualQuotientEquiv A K B L).symm f =
-        ∑ i, mulByTraceDualQuotientMap A K B L (y i) (hy i) (ψ (b i • m)) :=
-    (traceDualQuotientEquiv A K B L).symm_apply_eq.mpr hf.symm
-  simpa [traceDualLinearMapEquiv, LinearMap.compRight_apply, f] using hsymm
+  have hsymm := traceDualQuotientEquiv_symm_apply_of_dualFamily A K B L b y hy hsum f
+  simpa [traceDualLinearMapEquiv, LinearMap.compRight_apply, f, hf_apply] using hsymm
+
+/-- **`B`-linear inverse-different trace comparison**: upgrading `traceDualLinearMapEquiv` to a
+`B`-linear equivalence into `PrecompModuleLinearMap A B M (K ⧸ A)`. -/
+def traceDualLinearMapPrecompEquiv (M : Type*) [AddCommGroup M] [Module B M] [Module A M]
+    [IsScalarTower A B M] :
+    (M →ₗ[B] (L ⧸ Submodule.traceDual A K (1 : Submodule B L))) ≃ₗ[B]
+      TauCeti.Algebra.PrecompModuleLinearMap A B M (K ⧸ (1 : Submodule A K)) where
+  toFun φ := (TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap A B M _).symm
+    (traceDualLinearMapEquiv A K B L M φ)
+  invFun ψ := (traceDualLinearMapEquiv A K B L M).symm
+    (TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap A B M _ ψ)
+  left_inv φ := by simp
+  right_inv ψ := (TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap A B M _).injective
+    (by simp)
+  map_add' φ₁ φ₂ := (TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap A B M _).injective
+    (by simp)
+  map_smul' b φ := (TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap A B M _).injective <|
+    LinearMap.ext fun m ↦ by simp
+
+@[simp] theorem equivLinearMap_traceDualLinearMapPrecompEquiv {M : Type*} [AddCommGroup M]
+    [Module B M] [Module A M] [IsScalarTower A B M]
+    (φ : M →ₗ[B] (L ⧸ Submodule.traceDual A K (1 : Submodule B L))) :
+    TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap A B M _
+        (traceDualLinearMapPrecompEquiv A K B L M φ) =
+      traceDualLinearMapEquiv A K B L M φ := by
+  simp [traceDualLinearMapPrecompEquiv]
+
+@[simp] theorem traceDualLinearMapPrecompEquiv_apply {M : Type*} [AddCommGroup M]
+    [Module B M] [Module A M] [IsScalarTower A B M]
+    (φ : M →ₗ[B] (L ⧸ Submodule.traceDual A K (1 : Submodule B L))) (m : M) :
+    traceDualLinearMapPrecompEquiv A K B L M φ m = traceDualQuotientMap A K B L (φ m) := by
+  rw [← TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap_apply (R := A) (B := B)
+      (traceDualLinearMapPrecompEquiv A K B L M φ) m,
+    equivLinearMap_traceDualLinearMapPrecompEquiv, traceDualLinearMapEquiv_apply]
+
+/-- Explicit formula for `(traceDualLinearMapPrecompEquiv).symm` via any finite trace-dual
+family. -/
+theorem traceDualLinearMapPrecompEquiv_symm_apply_of_dualFamily {M : Type*} [AddCommGroup M]
+    [Module B M] [Module A M] [IsScalarTower A B M] {n : ℕ} (b : Fin n → B) (y : Fin n → L)
+    (hy : ∀ i, y i ∈ Submodule.traceDual A K (1 : Submodule B L))
+    (hsum : ∀ x : L, ∑ i, Algebra.trace K L (x * algebraMap B L (b i)) • y i = x)
+    (ψ : TauCeti.Algebra.PrecompModuleLinearMap A B M (K ⧸ (1 : Submodule A K))) (m : M) :
+    (traceDualLinearMapPrecompEquiv A K B L M).symm ψ m =
+      ∑ i, mulByTraceDualQuotientMap A K B L (y i) (hy i) (ψ (b i • m)) := by
+  simpa [traceDualLinearMapPrecompEquiv] using
+    traceDualLinearMapEquiv_symm_apply_of_dualFamily A K B L b y hy hsum
+      (TauCeti.Algebra.PrecompModuleLinearMap.equivLinearMap A B M _ ψ) m
 
 end FiniteProjective
 
@@ -313,37 +361,32 @@ def directTraceQuotientMap : (L ⧸ (1 : Submodule B L)) →ₗ[A] (K ⧸ (1 : S
       Submodule.Quotient.mk (Algebra.trace K L x) := (rfl)
 
 /-- The `B`-linear direct trace pairing `L ⧸ B →ₗ[B] MatlisDual A (K ⧸ A) B` sending `[x]` to
-`b ↦ [Tr_{L/K}(b x)]`. -/
+`b ↦ [Tr_{L/K}(b x)]`, obtained by factoring through `traceDualToMatlisDual`. -/
 def directTracePairing :
-    (L ⧸ (1 : Submodule B L)) →ₗ[B] MatlisDual A (K ⧸ (1 : Submodule A K)) B where
-  toFun q := (MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B).symm
-    { toFun := fun b ↦ directTraceQuotientMap A K B L (b • q)
-      map_add' := fun _ _ ↦ by rw [add_smul, map_add]
-      map_smul' := fun _ _ ↦ by simp only [RingHom.id_apply, smul_assoc, map_smul] }
-  map_add' _ _ := MatlisDual.ext fun _ ↦ by simp [smul_add, map_add]
-  map_smul' b₁ q := MatlisDual.ext fun b₂ ↦ by
-    simp [MatlisDual.smul_apply, ← mul_smul, mul_comm b₂ b₁]
+    (L ⧸ (1 : Submodule B L)) →ₗ[B] MatlisDual A (K ⧸ (1 : Submodule A K)) B :=
+  (traceDualToMatlisDual A K B L).comp (Submodule.factor Submodule.one_le_traceDual_one)
 
 @[simp] theorem directTracePairing_mk_apply (x : L) (b : B) :
     MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B
         (directTracePairing A K B L (Submodule.Quotient.mk x)) b =
       Submodule.Quotient.mk (Algebra.trace K L (algebraMap B L b * x)) := by
-  dsimp only [directTracePairing, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [(MatlisDual.equivLinearMap A (K ⧸ (1 : Submodule A K)) B).apply_symm_apply]
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [← Submodule.Quotient.mk_smul, directTraceQuotientMap_mk, Algebra.smul_def]
+  simp only [directTracePairing, LinearMap.comp_apply, traceDualToMatlisDual_apply, ← map_smul,
+    ← Submodule.Quotient.mk_smul]
+  rw [← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply,
+    traceDualQuotientMap_mk, Algebra.smul_def]
 
-/-- When `B` is finite projective over `A`, `directTracePairing` factors through the canonical
-`B`-linear equivalence `traceDualQuotientEquiv`. -/
+/-- When `L / K` is separable and `B` is finite projective over `A`, `directTracePairing` factors
+through the canonical `B`-linear equivalence `traceDualQuotientEquiv`. -/
 theorem directTracePairing_eq_traceDualQuotientEquiv_comp_factor [IsDomain A]
     [Algebra.IsSeparable K L] [Module.Finite A B] [Module.Projective A B] :
     directTracePairing A K B L =
       (traceDualQuotientEquiv A K B L).toLinearMap.comp
-        (Submodule.factor Submodule.one_le_traceDual_one) := by
-  refine LinearMap.ext fun q ↦ MatlisDual.ext fun b ↦ ?_
-  simp [directTracePairing, traceDualQuotientEquiv_apply, directTraceQuotientMap, map_smul]
+        (Submodule.factor Submodule.one_le_traceDual_one) :=
+  LinearMap.ext fun q ↦ MatlisDual.ext fun b ↦ by
+    simp [directTracePairing, traceDualQuotientEquiv_apply]
 
-/-- Pointwise factorization of `directTracePairing` through `traceDualQuotientEquiv`. -/
+/-- When `L / K` is separable and `B` is finite projective over `A`, pointwise factorization of
+`directTracePairing` through `traceDualQuotientEquiv`. -/
 theorem directTracePairing_apply [IsDomain A] [Algebra.IsSeparable K L]
     [Module.Finite A B] [Module.Projective A B] (q : L ⧸ (1 : Submodule B L)) :
     directTracePairing A K B L q =
@@ -364,7 +407,7 @@ theorem mem_ker_directTracePairing_iff (x : L) :
       Submodule.mem_one] using h (algebraMap B L b) (Submodule.mem_one.mpr ⟨b, rfl⟩)
 
 /-- **Kernel of the naive trace pairing**: `ker(L ⧸ B →ₗ[B] MatlisDual A (K ⧸ A) B)` is
-precisely the image of the inverse different `Bᵛ` in `L ⧸ B`. -/
+precisely the image of the trace dual `Bᵛ` in `L ⧸ B`. -/
 theorem ker_directTracePairing :
     LinearMap.ker (directTracePairing A K B L) =
       (Submodule.traceDual A K (1 : Submodule B L)).map (1 : Submodule B L).mkQ := by
@@ -385,7 +428,8 @@ theorem ker_directTracePairing_eq_bot_iff :
     Submodule.ker_mkQ]
   exact ⟨fun h ↦ le_antisymm h Submodule.one_le_traceDual_one, fun h x hx ↦ h ▸ hx⟩
 
-/-- Over a Dedekind domain `B`, `directTracePairing` is injective iff `differentIdeal A B = ⊤`. -/
+/-- When `L / K` is separable and `B` is a Dedekind domain (with `A` an integrally closed domain
+and `B` torsion-free over `A`), `directTracePairing` is injective iff `differentIdeal A B = ⊤`. -/
 theorem ker_directTracePairing_eq_bot_iff_differentIdeal_eq_top
     [IsDomain A] [Algebra.IsSeparable K L] [IsDedekindDomain B] [Module.IsTorsionFree A B] :
     LinearMap.ker (directTracePairing A K B L) = ⊥ ↔ differentIdeal A B = ⊤ := by

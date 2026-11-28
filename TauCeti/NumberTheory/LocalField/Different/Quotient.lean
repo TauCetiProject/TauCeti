@@ -15,11 +15,11 @@ import TauCeti.Topology.Algebra.ValuativeRel.Integer
 /-!
 # Different-dual and direct trace quotients for local fields
 
-For a compatible finite separable extension `L / K` of nonarchimedean local fields, the inverse
-different `𝒪[L]ᵛ` is an open `𝒪[L]`-submodule of `L` (`TauCeti.isOpen_traceDual_one`), so
-`L ⧸ 𝒪[L]ᵛ` carries the discrete topology (`TauCeti.instDiscreteTopologyQuotientTraceDual`).
-Given a uniformizer `ϖ` of `𝒪[L]`, dividing by `ϖ ^ d(L/K)` gives a continuous `𝒪[L]`-linear
-equivalence `(L ⧸ 𝒪[L]) ≃L[𝒪[L]] (L ⧸ 𝒪[L]ᵛ)`
+For a compatible finite extension `L / K` of nonarchimedean local fields, the trace dual
+`𝒪[L]ᵛ` is an open `𝒪[L]`-submodule of `L` (`TauCeti.isOpen_traceDual_one`), so `L ⧸ 𝒪[L]ᵛ`
+carries the discrete topology (`TauCeti.instDiscreteTopologyQuotientTraceDual`). When `L / K` is
+separable, `𝒪[L]ᵛ` is the inverse different and, given a uniformizer `ϖ` of `𝒪[L]`, dividing by
+`ϖ ^ d(L/K)` gives a continuous `𝒪[L]`-linear equivalence `(L ⧸ 𝒪[L]) ≃L[𝒪[L]] (L ⧸ 𝒪[L]ᵛ)`
 (`TauCeti.quotientEquivTraceDualQuotientOfUniformizer`).
 
 By contrast, the naive pairing
@@ -49,7 +49,7 @@ local instance : IsIntegralClosure 𝒪[L] 𝒪[K] L := isIntegralClosure_intege
 
 variable (K L)
 
-/-- The inverse different `𝒪[L]ᵛ` is an open `𝒪[L]`-submodule of `L`. -/
+/-- The trace dual `𝒪[L]ᵛ` is an open `𝒪[L]`-submodule of `L`. -/
 theorem isOpen_traceDual_one :
     IsOpen (Submodule.traceDual 𝒪[K] K (1 : Submodule 𝒪[L] L) : Set L) :=
   Submodule.isOpen_mono Submodule.one_le_traceDual_one (isOpen_one_submodule_integerRing L)

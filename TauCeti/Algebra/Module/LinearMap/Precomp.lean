@@ -16,6 +16,10 @@ public import Mathlib.Algebra.Module.TransferInstance
 It uses Mathlib's `DomMulAct` action, restricted along `S → B → Bᵈᵐᵃ`.
 The wrapper keeps this action distinct from the usual action on the codomain, including when
 `M` itself is a `B`-module. Evaluation and conversion to ordinary linear maps are `R`-linear.
+
+Similarly, `TauCeti.Algebra.PrecompModuleLinearMap R B M E` is `Hom_R(M, E)` for a `B`-module `M`,
+carrying the pointwise `B`-action `(b • φ) m = φ (b • m)` by precomposition on `M` while keeping
+`M →ₗ[R] E` with its usual codomain action untouched.
 -/
 
 public section
@@ -121,4 +125,106 @@ lemma equivLinearMap_symm_apply (φ : B →ₗ[R] M) :
     equivLinearMap.symm φ = ofLinearMap φ := (rfl)
 
 end PrecompLinearMap
+
+/-- `R`-linear maps from an `(R, B)`-bimodule `M` to `E`, with `B` (and compatible `S`) acting by
+precomposition `(b • ψ) m = ψ (b • m)`. -/
+structure PrecompModuleLinearMap (R B M E : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid E] [Module R E] where
+  /-- The underlying linear map. -/
+  linearMap : M →ₗ[R] E
+
+namespace PrecompModuleLinearMap
+
+variable {R B M E : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid E] [Module R E]
+
+/-- The equivalence forgetting the precomposition scalar action. -/
+@[expose] def equivFun : PrecompModuleLinearMap R B M E ≃ (M →ₗ[R] E) where
+  toFun := PrecompModuleLinearMap.linearMap
+  invFun := PrecompModuleLinearMap.mk
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+instance : AddCommMonoid (PrecompModuleLinearMap R B M E) :=
+  equivFun.addCommMonoid
+
+instance {E : Type*} [AddCommGroup E] [Module R E] :
+    AddCommGroup (PrecompModuleLinearMap R B M E) :=
+  equivFun.addCommGroup
+
+instance : CoeFun (PrecompModuleLinearMap R B M E) (fun _ ↦ M → E) :=
+  ⟨fun φ ↦ φ.linearMap⟩
+
+@[ext]
+lemma ext {φ ψ : PrecompModuleLinearMap R B M E} (h : ∀ m, φ m = ψ m) : φ = ψ :=
+  equivFun.injective (LinearMap.ext h)
+
+@[simp] lemma zero_apply (m : M) : (0 : PrecompModuleLinearMap R B M E) m = 0 := (rfl)
+@[simp] lemma add_apply (φ ψ : PrecompModuleLinearMap R B M E) (m : M) :
+    (φ + ψ) m = φ m + ψ m := (rfl)
+@[simp] lemma neg_apply {E : Type*} [AddCommGroup E] [Module R E]
+    (φ : PrecompModuleLinearMap R B M E) (m : M) : (-φ) m = -φ m := (rfl)
+@[simp] lemma sub_apply {E : Type*} [AddCommGroup E] [Module R E]
+    (φ ψ : PrecompModuleLinearMap R B M E) (m : M) : (φ - ψ) m = φ m - ψ m := (rfl)
+
+instance {S : Type*} [CommSemiring B] [Module B M] [SMulCommClass R B M]
+    [CommSemiring S] [Algebra S B] : Module S (PrecompModuleLinearMap R B M E) where
+  smul s φ :=
+    ⟨{ toFun := fun m ↦ φ (algebraMap S B s • m)
+       map_add' := fun m₁ m₂ ↦ by rw [smul_add, map_add]
+       map_smul' := fun r m ↦ by rw [RingHom.id_apply, ← smul_comm r, map_smul] }⟩
+  one_smul φ := ext fun m ↦ congrArg φ (by rw [map_one, one_smul])
+  mul_smul s₁ s₂ φ := ext fun m ↦
+    congrArg φ (by rw [map_mul, mul_comm (algebraMap S B s₁), mul_smul])
+  smul_zero _ := ext fun _ ↦ rfl
+  smul_add _ _ _ := ext fun _ ↦ rfl
+  add_smul s₁ s₂ φ := ext fun m ↦
+    (congrArg φ.linearMap (by rw [map_add, add_smul])).trans (map_add φ.linearMap _ _)
+  zero_smul φ := ext fun m ↦
+    (congrArg φ.linearMap (by rw [map_zero, zero_smul])).trans (map_zero φ.linearMap)
+
+@[simp] lemma algebra_smul_apply {S : Type*} [CommSemiring B] [Module B M] [SMulCommClass R B M]
+    [CommSemiring S] [Algebra S B] (s : S) (φ : PrecompModuleLinearMap R B M E) (m : M) :
+    (s • φ) m = φ (algebraMap S B s • m) := (rfl)
+
+lemma smul_apply [CommSemiring B] [Module B M] [SMulCommClass R B M]
+    (b : B) (φ : PrecompModuleLinearMap R B M E) (m : M) :
+    (b • φ) m = φ (b • m) := (rfl)
+
+instance {S T : Type*} [CommSemiring B] [Module B M] [SMulCommClass R B M]
+    [CommSemiring S] [CommSemiring T] [Algebra S B] [Algebra T B]
+    [SMul S T] [IsScalarTower S T B] :
+    IsScalarTower S T (PrecompModuleLinearMap R B M E) where
+  smul_assoc s t φ := ext fun m ↦ by
+    have h : algebraMap T B (s • t) = algebraMap T B t * algebraMap S B s := by
+      simpa [Algebra.smul_def, mul_comm] using smul_assoc s t (1 : B)
+    rw [algebra_smul_apply, algebra_smul_apply, algebra_smul_apply, h, mul_smul]
+
+/-- Regard an ordinary `R`-linear map `M →ₗ[R] E` as an element of `PrecompModuleLinearMap`,
+and forget the precomposition scalar action, as an `R`-linear equivalence. -/
+def equivLinearMap (R B M E : Type*) [CommSemiring R] [CommSemiring B] [Algebra R B]
+    [AddCommMonoid M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [AddCommMonoid E] [Module R E] :
+    PrecompModuleLinearMap R B M E ≃ₗ[R] (M →ₗ[R] E) where
+  toFun := PrecompModuleLinearMap.linearMap
+  invFun := PrecompModuleLinearMap.mk
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' r φ := LinearMap.ext fun m ↦
+    (congrArg φ.linearMap (algebraMap_smul B r m)).trans (by simp)
+
+@[simp] lemma equivLinearMap_apply {R B M E : Type*} [CommSemiring R] [CommSemiring B]
+    [Algebra R B] [AddCommMonoid M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [AddCommMonoid E] [Module R E]
+    (φ : PrecompModuleLinearMap R B M E) (m : M) :
+    equivLinearMap R B M E φ m = φ m := (rfl)
+
+@[simp] lemma equivLinearMap_symm_apply {R B M E : Type*} [CommSemiring R] [CommSemiring B]
+    [Algebra R B] [AddCommMonoid M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [AddCommMonoid E] [Module R E]
+    (φ : M →ₗ[R] E) (m : M) :
+    (equivLinearMap R B M E).symm φ m = φ m := (rfl)
+
+end PrecompModuleLinearMap
 end TauCeti.Algebra
