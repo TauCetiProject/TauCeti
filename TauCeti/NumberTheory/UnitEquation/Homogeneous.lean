@@ -76,12 +76,9 @@ section CommRing
 
 variable {R : Type*} [CommRing R] [NoZeroDivisors R] {a : ι → R}
 
-/-- **Degenerate solutions lie in boundedly many proper submodules of the kernel.** Let `R` be a
-commutative ring without zero divisors. If all `aᵢ` are nonzero, there are at most `2 ^ n` proper
-submodules of the kernel of `y ↦ ∑ aᵢyᵢ` on `Rⁿ`, `n` the number of unknowns, such that every
-solution of `∑ aᵢyᵢ = 0` that is not nondegenerate lies in one of them. They are the
-intersections of that kernel with the kernels of the linear forms `y ↦ ∑ i ∈ I, aᵢyᵢ` for
-nonempty proper sets `I` of indices. -/
+/-- Over a commutative ring `R` without zero divisors, if all `aᵢ` are nonzero, the degenerate
+solutions of `∑ aᵢyᵢ = 0` in `Rⁿ` are covered by at most `2 ^ n` proper submodules of the
+kernel of `y ↦ ∑ aᵢyᵢ`. -/
 theorem exists_finset_submodule_lt_ker_cover_degenerateHomogeneousSolutions
     (ha : ∀ i, a i ≠ 0) :
     ∃ T : Finset (Submodule R (ι → R)), #T ≤ 2 ^ Fintype.card ι ∧
@@ -130,12 +127,9 @@ section Field
 variable {K : Type*} [Field K] {a : ι → K}
 
 open scoped Classical in
-/-- **Normalized nondegenerate homogeneous solutions inject into unit equation solutions.** For
-`Γ ≤ Kˣ`, an index `i₀` and `a_{i₀} ≠ 0`, dropping the coordinate `i₀` sends each nondegenerate
-solution `y ∈ Γⁿ` of `∑ aᵢyᵢ = 0` with `y_{i₀} = 1` to a nondegenerate solution of
-`∑_{i ≠ i₀} (-aᵢ / a_{i₀}) zᵢ = 1` in `Γⁿ⁻¹`, injectively. Thus the normalized solutions are at
-most as numerous as the nondegenerate solutions of the inhomogeneous equation. Every
-nondegenerate homogeneous solution in `Γⁿ` is a multiple of its normalization. -/
+/-- For `Γ ≤ Kˣ` and an index `i₀` with `a_{i₀} ≠ 0`, there are at most as many nondegenerate
+solutions `y ∈ Γⁿ` of `∑ aᵢyᵢ = 0` with `y_{i₀} = 1` as there are nondegenerate solutions of
+`∑_{i ≠ i₀} (-aᵢ / a_{i₀}) zᵢ = 1` in `Γⁿ⁻¹`. -/
 theorem encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le
     {i₀ : ι} (ha₀ : a i₀ ≠ 0) (Γ : Subgroup Kˣ) :
     {y : ι → Γ | y i₀ = 1 ∧
