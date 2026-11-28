@@ -31,7 +31,11 @@ namespace TopPair
 variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D] [Preadditive C]
   [Preadditive D] [HasCoproducts.{w} C] [HasCoproducts.{w} D] [CategoryWithHomology C]
   [CategoryWithHomology D] (F : C ⥤ D) [F.Additive]
-  [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F] [F.PreservesHomology] (R : C)
+  [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F] [F.PreservesHomology]
+
+section
+
+variable (R : C)
 
 /-- **Relative singular homology commutes with exact coproduct-preserving `F`**: `F Hₙ ≅ Hₙ F`. -/
 def singularHomologyObjIso (P : TopPair.{w}) (n : ℕ) :
@@ -56,5 +60,19 @@ lemma map_singularHomologyπ_comp_singularHomologyObjIso_hom (P : TopPair.{w}) (
     F.map (P.singularHomologyπ R n) ≫ (singularHomologyObjIso F R P n).hom =
       (SSet.homologyObjIso F R (TopCat.toSSet.obj P.fst) n).hom ≫ P.singularHomologyπ (F.obj R) n :=
   SSetPair.map_homologyπ_comp_homologyFunctorObjCompIso_hom_app F R n (toSSetPair.obj P)
+
+end
+
+/-- The identification of relative singular homology with `F`-mapped coefficients is natural in
+the coefficient morphism `φ : R ⟶ R'`. -/
+@[reassoc]
+lemma map_homologyNatTransOfCoefficients_comp_singularHomologyObjIso_hom {R R' : C}
+    (φ : R ⟶ R') (P : TopPair.{w}) (n : ℕ) :
+    F.map ((SSetPair.homologyNatTransOfCoefficients φ n).app (toSSetPair.obj P)) ≫
+        (singularHomologyObjIso F R' P n).hom =
+      (singularHomologyObjIso F R P n).hom ≫
+        (SSetPair.homologyNatTransOfCoefficients (F.map φ) n).app (toSSetPair.obj P) :=
+  SSetPair.map_homologyNatTransOfCoefficients_comp_homologyFunctorObjCompIso_hom_app F φ n
+    (toSSetPair.obj P)
 
 end TopPair

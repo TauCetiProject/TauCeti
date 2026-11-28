@@ -35,35 +35,42 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C]
 /-- A coefficient morphism `φ : R ⟶ R'` induces a natural transformation on relative homology. -/
 def homologyNatTransOfCoefficients (φ : R ⟶ R') (n : ℕ) :
     homologyFunctor.{w} R n ⟶ homologyFunctor.{w} R' n :=
-  whiskerRight ((chainComplexFunctor C).map φ) (HomologicalComplex.homologyFunctor C _ n)
+  (chainComplexFunctor C ⋙
+    (Functor.whiskeringRight _ _ _).obj (HomologicalComplex.homologyFunctor C _ n)).map φ
 @[simp] lemma homologyNatTransOfCoefficients_app (φ : R ⟶ R') (n : ℕ) (P : SSetPair.{w}) :
     (homologyNatTransOfCoefficients φ n).app P =
       homologyMap (((chainComplexFunctor C).map φ).app P) n := (rfl)
 @[simp] lemma homologyNatTransOfCoefficients_id (R : C) (n : ℕ) :
     homologyNatTransOfCoefficients.{w} (𝟙 R) n = 𝟙 _ :=
-  (congrArg (whiskerRight · _) ((chainComplexFunctor C).map_id R)).trans (Functor.whiskerRight_id _)
+  CategoryTheory.Functor.map_id (chainComplexFunctor C ⋙
+    (Functor.whiskeringRight _ _ _).obj (HomologicalComplex.homologyFunctor C _ n)) R
 @[simp] lemma homologyNatTransOfCoefficients_comp (φ : R ⟶ R') (ψ : R' ⟶ R'') (n : ℕ) :
     homologyNatTransOfCoefficients.{w} (φ ≫ ψ) n =
       homologyNatTransOfCoefficients φ n ≫ homologyNatTransOfCoefficients ψ n :=
-  (congrArg (whiskerRight · _) ((chainComplexFunctor C).map_comp φ ψ)).trans
-    (Functor.whiskerRight_comp _ _ _)
+  CategoryTheory.Functor.map_comp (chainComplexFunctor C ⋙
+    (Functor.whiskeringRight _ _ _).obj (HomologicalComplex.homologyFunctor C _ n)) φ ψ
 variable (e : R ≅ R')
 /-- A coefficient iso `e : R ≅ R'` induces a natural isomorphism on relative homology. -/
 def homologyNatIsoOfCoefficientsIso (n : ℕ) : homologyFunctor.{w} R n ≅ homologyFunctor.{w} R' n :=
-  isoWhiskerRight ((chainComplexFunctor C).mapIso e) (HomologicalComplex.homologyFunctor C _ n)
+  (chainComplexFunctor C ⋙
+    (Functor.whiskeringRight _ _ _).obj (HomologicalComplex.homologyFunctor C _ n)).mapIso e
 @[simp] lemma homologyNatIsoOfCoefficientsIso_hom (n : ℕ) :
     (homologyNatIsoOfCoefficientsIso.{w} e n).hom = homologyNatTransOfCoefficients e.hom n := (rfl)
 @[simp] lemma homologyNatIsoOfCoefficientsIso_inv (n : ℕ) :
     (homologyNatIsoOfCoefficientsIso.{w} e n).inv = homologyNatTransOfCoefficients e.inv n := (rfl)
 @[simp] lemma homologyNatIsoOfCoefficientsIso_refl (R : C) (n : ℕ) :
     homologyNatIsoOfCoefficientsIso.{w} (Iso.refl R) n = Iso.refl _ :=
-  Iso.ext (homologyNatTransOfCoefficients_id R n)
+  CategoryTheory.Functor.mapIso_refl (chainComplexFunctor C ⋙
+    (Functor.whiskeringRight _ _ _).obj (HomologicalComplex.homologyFunctor C _ n)) R
 @[simp] lemma homologyNatIsoOfCoefficientsIso_symm (n : ℕ) : homologyNatIsoOfCoefficientsIso.{w}
-    e.symm n = (homologyNatIsoOfCoefficientsIso e n).symm := Iso.ext rfl
+    e.symm n = (homologyNatIsoOfCoefficientsIso e n).symm :=
+  CategoryTheory.Functor.mapIso_symm (chainComplexFunctor C ⋙
+    (Functor.whiskeringRight _ _ _).obj (HomologicalComplex.homologyFunctor C _ n)) e
 @[simp] lemma homologyNatIsoOfCoefficientsIso_trans (e₁ : R ≅ R') (e₂ : R' ≅ R'') (n : ℕ) :
     homologyNatIsoOfCoefficientsIso.{w} (e₁ ≪≫ e₂) n =
       homologyNatIsoOfCoefficientsIso e₁ n ≪≫ homologyNatIsoOfCoefficientsIso e₂ n :=
-  Iso.ext (homologyNatTransOfCoefficients_comp e₁.hom e₂.hom n)
+  CategoryTheory.Functor.mapIso_trans (chainComplexFunctor C ⋙
+    (Functor.whiskeringRight _ _ _).obj (HomologicalComplex.homologyFunctor C _ n)) e₁ e₂
 end CoefficientsMap
 variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
   [Preadditive C] [Preadditive D] [HasCoproducts.{w} C]
@@ -76,7 +83,9 @@ def isColimitMapCokernelCofork (F : C ⥤ D) [F.Additive] (R : C) (P : SSetPair.
       (P.isColimitCokernelCoforkChainComplexX R n)) (Cofork.ext (Iso.refl _) (by
       simp [CokernelCofork.map_π, cokernelCoforkChainComplex, cokernelCoforkChainComplexX]))
 variable [HasCoproducts.{w} D]
-  (F : C ⥤ D) [F.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F] (R : C)
+  (F : C ⥤ D) [F.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
+section
+variable (R : C)
 private def chainComplexMapArrowIso (P : SSetPair.{w}) :
     Arrow.mk ((F.mapHomologicalComplex (.down ℕ)).map (SSet.chainComplexMap P.hom R)) ≅
       Arrow.mk (SSet.chainComplexMap P.hom (F.obj R)) :=
@@ -121,7 +130,31 @@ def chainComplexFunctorObjCompMapIso : (chainComplexFunctor C).obj R ⋙
     (chainComplexFunctorObjCompMapIso F R).hom.app P = (chainComplexObjMapIso F R P).hom := (rfl)
 @[simp] lemma chainComplexFunctorObjCompMapIso_inv_app (P : SSetPair.{w}) :
     (chainComplexFunctorObjCompMapIso F R).inv.app P = (chainComplexObjMapIso F R P).inv := (rfl)
+end
+/-- The identification of relative simplicial chains with `F`-mapped coefficients is natural in the
+coefficient morphism `φ : R ⟶ R'`. -/
+@[reassoc] lemma map_chainComplexFunctor_comp_chainComplexObjMapIso_hom {R R' : C} (φ : R ⟶ R')
+    (P : SSetPair.{w}) :
+    (F.mapHomologicalComplex (.down ℕ)).map (((chainComplexFunctor C).map φ).app P) ≫
+        (chainComplexObjMapIso F R' P).hom =
+      (chainComplexObjMapIso F R P).hom ≫ ((chainComplexFunctor D).map (F.map φ)).app P := by
+  refine Cofork.IsColimit.hom_ext (isColimitMapCokernelCofork F R P) ?_
+  simp only [CokernelCofork.map_π, cokernelCoforkChainComplex, CokernelCofork.π_ofπ]
+  have hnat : ((SSet.chainComplexFunctor C).map φ).app P.right ≫ P.chainComplexπ R' =
+      P.chainComplexπ R ≫ ((chainComplexFunctor C).map φ).app P :=
+    congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ C).naturality φ)
+  have hnatD : ((SSet.chainComplexFunctor D).map (F.map φ)).app P.right ≫
+        P.chainComplexπ (F.obj R') =
+      P.chainComplexπ (F.obj R) ≫ ((chainComplexFunctor D).map (F.map φ)).app P :=
+    congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ D).naturality (F.map φ))
+  rw [← Functor.map_comp_assoc, ← hnat, Functor.map_comp_assoc,
+    map_chainComplexπ_comp_chainComplexObjMapIso_hom,
+    map_chainComplexπ_comp_chainComplexObjMapIso_hom_assoc, ← hnatD]
+  simpa using (SSet.map_chainComplexFunctor_comp_chainComplexFunctorObjCompMapIso_hom_assoc
+    F φ P.right (P.chainComplexπ (F.obj R')))
 variable [CategoryWithHomology C] [CategoryWithHomology D] [F.PreservesHomology]
+section
+variable (R : C)
 /-- **Relative simplicial homology commutes with exact coproduct-preserving `F`**: `F Hₙ ≅ Hₙ F`. -/
 def homologyFunctorObjCompIso (n : ℕ) :
     homologyFunctor.{w} R n ⋙ F ≅ homologyFunctor.{w} (F.obj R) n :=
@@ -147,4 +180,30 @@ lemma homologyFunctorObjCompIso_inv_app (n : ℕ) (P : SSetPair.{w}) :
   simp only [homologyFunctorObjCompIso_hom_app, SSet.homologyObjIso_hom,
     SSet.homologyFunctorObjCompIso_hom_app]
   exact ((reassoc_of% hnat) _).trans <| (congrArg (_ ≫ ·) hh).trans (Category.assoc _ _ _).symm
+end
+/-- The identification of relative simplicial homology with `F`-mapped coefficients is natural in
+the coefficient morphism `φ : R ⟶ R'`. -/
+@[reassoc] lemma map_homologyNatTransOfCoefficients_comp_homologyFunctorObjCompIso_hom_app
+    {R R' : C} (φ : R ⟶ R') (n : ℕ) (P : SSetPair.{w}) :
+    F.map ((homologyNatTransOfCoefficients φ n).app P) ≫
+        (homologyFunctorObjCompIso F R' n).hom.app P =
+      (homologyFunctorObjCompIso F R n).hom.app P ≫
+        (homologyNatTransOfCoefficients (F.map φ) n).app P := by
+  have hnat := (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).inv.naturality
+    (((chainComplexFunctor C).map φ).app P)
+  simp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] at hnat
+  have hh := congrArg (homologyMap · n)
+    (map_chainComplexFunctor_comp_chainComplexObjMapIso_hom F φ P)
+  simp only [HomologicalComplex.homologyMap_comp] at hh
+  simp only [homologyNatTransOfCoefficients_app, homologyFunctorObjCompIso_hom_app]
+  exact ((reassoc_of% hnat) _).trans <| (congrArg (_ ≫ ·) hh).trans (Category.assoc _ _ _).symm
+/-- Natural-transformation form of coefficient naturality for
+`SSetPair.homologyFunctorObjCompIso`. -/
+@[reassoc] lemma whiskerRight_homologyNatTransOfCoefficients_comp_homologyFunctorObjCompIso_hom
+    {R R' : C} (φ : R ⟶ R') (n : ℕ) :
+    whiskerRight (homologyNatTransOfCoefficients.{w} φ n) F ≫
+        (homologyFunctorObjCompIso F R' n).hom =
+      (homologyFunctorObjCompIso F R n).hom ≫ homologyNatTransOfCoefficients (F.map φ) n :=
+  NatTrans.ext (funext (map_homologyNatTransOfCoefficients_comp_homologyFunctorObjCompIso_hom_app
+    F φ n))
 end SSetPair

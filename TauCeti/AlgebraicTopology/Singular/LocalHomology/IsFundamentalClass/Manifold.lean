@@ -18,12 +18,12 @@ This module develops manifold consequences of `TauCeti.IsFundamentalClass` (defi
 the integral `HomologicalOrientation` layer (comparisons with `HomologicalOrientation` live in
 `TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass.Integral`).
 
-On an `n`-manifold with nontrivial coefficients, a fundamental class has nonzero local images and
-`0` is not fundamental; over a commutative ring with faithful coefficients, `r • μ` is fundamental
-iff `r` is a unit, and over a division ring on a compact connected manifold every nonzero
-top-dimensional class is fundamental. On a compact connected `n`-manifold over a
-Dedekind-finite ring `K`, a fundamental class determines the normalized rank-one equivalence
-`TauCeti.IsFundamentalClass.linearEquivOfLinearEquiv` (and
+On a nonempty `n`-manifold with nontrivial coefficients, a fundamental class has nonzero local
+images and `0` is not fundamental; over a commutative ring with faithful coefficients on a nonempty
+`n`-manifold, `r • μ` is fundamental iff `r` is a unit, and over a division ring on a compact
+connected `n`-manifold every nonzero top-dimensional class is fundamental. On a compact connected
+`n`-manifold over a Dedekind-finite ring `K`, a fundamental class determines the normalized rank-one
+equivalence `TauCeti.IsFundamentalClass.linearEquivOfLinearEquiv` (and
 `TauCeti.IsFundamentalClass.linearEquiv`), and every top-dimensional class is a unique multiple of
 a fundamental class (`TauCeti.IsFundamentalClass.existsUnique_eq_smul`).
 
@@ -31,9 +31,12 @@ a fundamental class (`TauCeti.IsFundamentalClass.existsUnique_eq_smul`).
 
 * `TauCeti.IsFundamentalClass.singularHomologyToLocalHomology_ne_zero`: local images of a
   fundamental class are nonzero.
-* `TauCeti.not_isFundamentalClass_zero`: `0` is not a fundamental class.
-* `TauCeti.IsFundamentalClass.isFundamentalClass_smul_iff`: `r • μ` is fundamental iff `IsUnit r`.
-* `TauCeti.isFundamentalClass_iff_ne_zero`: over a division ring, `μ` is fundamental iff `μ ≠ 0`.
+* `TauCeti.not_isFundamentalClass_zero`: on a nonempty `n`-manifold with nontrivial coefficients,
+  `0` is not a fundamental class.
+* `TauCeti.IsFundamentalClass.isFundamentalClass_smul_iff`: on a nonempty `n`-manifold over a
+  commutative ring with faithful coefficients, `r • μ` is fundamental iff `IsUnit r`.
+* `TauCeti.isFundamentalClass_iff_ne_zero`: on a compact connected Hausdorff `n`-manifold over a
+  division ring, `μ` is fundamental iff `μ ≠ 0`.
 * `TauCeti.IsFundamentalClass.exists_linearEquiv_isUnit`,
   `TauCeti.IsFundamentalClass.linearEquivOfLinearEquiv`,
   `TauCeti.IsFundamentalClass.linearEquiv`: top homology of a compact connected manifold with a

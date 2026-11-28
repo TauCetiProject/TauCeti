@@ -25,8 +25,9 @@ specializes to `HomologicalOrientation` via `equivHomologicalOrientation`),
 classes for closed-manifold Poincaré duality over arbitrary rings); for `N = R`,
 `d = finrank ℝ E`, this is Hatcher's *`R`-orientation* (§3.3):
 * `[IsDedekindFiniteMonoid R]`: local `N`-orientations in a fibre `≃ₗ[R] R` match `Rˣ`
-  (`equivUnits`); `Rˣ` acts pretransitively (transitive when `R`-orientable) on `R`-orientations of
-  a connected `n`-manifold (`exists_units_smul_eq`).
+  (`equivUnits`); for `N ≃ₗ[R] R`, `Rˣ` acts freely on local and global `N`-orientations
+  (`units_smul_injective_of_linearEquiv`), and pretransitively (transitive when `R`-orientable) on
+  `R`-orientations of a connected `n`-manifold (`exists_units_smul_eq`).
 * `[CommRing R]`, `[FaithfulSMul R N]`: `Rˣ` acts freely on `N`-orientations of nonempty
   `n`-manifolds (`units_smul_injective`).
 * Dedekind-finite `K`, `[Subsingleton Kˣ]`: unique local generator
@@ -76,11 +77,41 @@ namespace ModuleLocalOrientation
 @[simp] lemma coe_smul (u : Rˣ) (z : ModuleLocalOrientation N M x d) :
     (u • z).val = (u : R) • z.val := (rfl)
 @[simp] lemma coe_neg (z : ModuleLocalOrientation N M x d) : (-z).val = -z.val := (rfl)
+section EquivOfIso
+variable {M' : Type w} [TopologicalSpace M'] {N' : ModuleCat.{w} R} {y : M'} {d' : ℕ}
+/-- An isomorphism of local homology modules identifies their local orientations. -/
+def equivOfIso (e : localHomology N ({x} : Set M) d ≅ localHomology N' ({y} : Set M') d') :
+    ModuleLocalOrientation N M x d ≃ ModuleLocalOrientation N' M' y d' :=
+  e.toLinearEquiv.toEquiv.subtypeEquiv fun _ ↦ (span_singleton_apply_eq_top_iff e.hom).symm
+@[simp] lemma coe_equivOfIso
+    (e : localHomology N ({x} : Set M) d ≅ localHomology N' ({y} : Set M') d')
+    (z : ModuleLocalOrientation N M x d) : (equivOfIso e z).val = e.hom z.val := (rfl)
+lemma coe_equivOfIso_symm
+    (e : localHomology N ({x} : Set M) d ≅ localHomology N' ({y} : Set M') d')
+    (z : ModuleLocalOrientation N' M' y d') : ((equivOfIso e).symm z).val = e.inv z.val := (rfl)
+@[simp] lemma equivOfIso_smul
+    (e : localHomology N ({x} : Set M) d ≅ localHomology N' ({y} : Set M') d')
+    (u : Rˣ) (z : ModuleLocalOrientation N M x d) : equivOfIso e (u • z) = u • equivOfIso e z :=
+  Subtype.ext (map_smul e.hom.hom (u : R) z.val)
+@[simp] lemma equivOfIso_neg
+    (e : localHomology N ({x} : Set M) d ≅ localHomology N' ({y} : Set M') d')
+    (z : ModuleLocalOrientation N M x d) : equivOfIso e (-z) = -equivOfIso e z :=
+  Subtype.ext (map_neg e.hom.hom z.val)
+@[simp] lemma equivOfIso_refl :
+    equivOfIso (Iso.refl (localHomology N ({x} : Set M) d)) = Equiv.refl _ := (rfl)
+@[simp] lemma equivOfIso_symm
+    (e : localHomology N ({x} : Set M) d ≅ localHomology N' ({y} : Set M') d') :
+    (equivOfIso e).symm = equivOfIso e.symm := (rfl)
+@[simp] lemma equivOfIso_trans {M'' : Type w} [TopologicalSpace M''] {N'' : ModuleCat.{w} R}
+    {p : M''} {d'' : ℕ}
+    (e : localHomology N ({x} : Set M) d ≅ localHomology N' ({y} : Set M') d')
+    (e' : localHomology N' ({y} : Set M') d' ≅ localHomology N'' ({p} : Set M'') d'') :
+    (equivOfIso e).trans (equivOfIso e') = equivOfIso (e ≪≫ e') := (rfl)
+end EquivOfIso
 /-- An iso `e : N ≅ N'` identifies local `N`-orientations with local `N'`-orientations. -/
 def equivOfCoefficientsIso {N' : ModuleCat.{w} R} (e : N ≅ N') (x : M) (d : ℕ) :
     ModuleLocalOrientation N M x d ≃ ModuleLocalOrientation N' M x d :=
-  let iso := localHomologyIsoOfCoefficientsIso e {x} d
-  iso.toLinearEquiv.toEquiv.subtypeEquiv fun _ ↦ (span_singleton_apply_eq_top_iff iso.hom).symm
+  equivOfIso (localHomologyIsoOfCoefficientsIso e {x} d)
 section
 variable {N' : ModuleCat.{w} R} (e : N ≅ N') (x : M) (d : ℕ)
 @[simp] lemma coe_equivOfCoefficientsIso (z : ModuleLocalOrientation N M x d) :
@@ -91,11 +122,27 @@ variable {N' : ModuleCat.{w} R} (e : N ≅ N') (x : M) (d : ℕ)
       (localHomologyIsoOfCoefficientsIso e {x} d).inv z.val := (rfl)
 @[simp] lemma equivOfCoefficientsIso_smul (u : Rˣ) (z : ModuleLocalOrientation N M x d) :
     equivOfCoefficientsIso e x d (u • z) = u • equivOfCoefficientsIso e x d z :=
-  Subtype.ext (map_smul (localHomologyIsoOfCoefficientsIso e {x} d).hom.hom (u : R) z.val)
+  equivOfIso_smul _ u z
 @[simp] lemma equivOfCoefficientsIso_neg (z : ModuleLocalOrientation N M x d) :
     equivOfCoefficientsIso e x d (-z) = -equivOfCoefficientsIso e x d z :=
-  Subtype.ext (map_neg (localHomologyIsoOfCoefficientsIso e {x} d).hom.hom z.val)
+  equivOfIso_neg _ z
+@[simp] lemma equivOfCoefficientsIso_symm :
+    equivOfCoefficientsIso e.symm x d = (equivOfCoefficientsIso e x d).symm :=
+  Equiv.ext fun _ ↦ Subtype.ext <| by simp
+@[simp] lemma equivOfCoefficientsIso_symm_smul (u : Rˣ) (z : ModuleLocalOrientation N' M x d) :
+    (equivOfCoefficientsIso e x d).symm (u • z) = u • (equivOfCoefficientsIso e x d).symm z :=
+  (equivOfCoefficientsIso e x d).symm_apply_eq.2 (by simp)
+@[simp] lemma equivOfCoefficientsIso_symm_neg (z : ModuleLocalOrientation N' M x d) :
+    (equivOfCoefficientsIso e x d).symm (-z) = -(equivOfCoefficientsIso e x d).symm z :=
+  (equivOfCoefficientsIso e x d).symm_apply_eq.2 (by simp)
 end
+@[simp] lemma equivOfCoefficientsIso_refl (N : ModuleCat.{w} R) (x : M) (d : ℕ) :
+    equivOfCoefficientsIso (Iso.refl N) x d = Equiv.refl _ :=
+  Equiv.ext fun _ ↦ Subtype.ext <| by simp
+@[simp] lemma equivOfCoefficientsIso_trans {N' N'' : ModuleCat.{w} R} (e₁ : N ≅ N')
+    (e₂ : N' ≅ N'') (x : M) (d : ℕ) : equivOfCoefficientsIso (e₁ ≪≫ e₂) x d =
+      (equivOfCoefficientsIso e₁ x d).trans (equivOfCoefficientsIso e₂ x d) :=
+  Equiv.ext fun _ ↦ Subtype.ext <| by simp
 end ModuleLocalOrientation
 end Local
 section BaseRing
@@ -165,6 +212,18 @@ theorem units_smul_injective {R : Type u} [CommRing R] {N : ModuleCat.{w} R} [Fa
     (chartAt (ULift.{w} (Fin n) → ℝ) x)
     (mem_chart_source _ x) : localHomology N ({x} : Set M) n ≅ N).toLinearEquiv
       |>.eq_one_of_smul_eq_self_of_span_singleton_eq_top z.property hfix
+/-- For `[IsDedekindFiniteMonoid R]` and `N ≃ₗ[R] R`, `Rˣ` acts freely on local
+`N`-orientations at `x`. -/
+theorem units_smul_injective_of_linearEquiv {R : Type u} [Ring R] [IsDedekindFiniteMonoid R]
+    {N : ModuleCat.{w} R} (eN : N ≃ₗ[R] R) {x : M} {n : ℕ} (hn : finrank ℝ E = n)
+    (z : ModuleLocalOrientation N M x n) :
+    Function.Injective fun u : Rˣ ↦ u • z := by
+  let _ : ChartedSpace (ULift.{w} (Fin n) → ℝ) M := ChartedSpace.uliftFin M hn
+  have hE' := finrank_ulift_fin_arrow.{w} ℝ n
+  let e := equivUnits (localHomologySingletonLinearEquiv N hE' eN x)
+  intro u v huv
+  exact mul_right_cancel (b := e z) <| by
+    simpa [e, equivUnits_smul] using congrArg e huv
 /-- Unique local `K`-orientation at `x` for Dedekind-finite `K` with `[Subsingleton Kˣ]`. -/
 @[instance_reducible] def uniqueOfSubsingletonUnits {K : Type w} [Ring K] [IsDedekindFiniteMonoid K]
     [Subsingleton Kˣ] (x : M) {n : ℕ} (hn : finrank ℝ E = n) :
@@ -195,8 +254,7 @@ variable {R : Type u} [Ring R] (N : ModuleCat.{w} R) (M E : Type w) [Topological
 /-- Transport of local `N`-orientations along a path class via `localHomologyTransport`. -/
 def moduleLocalOrientationTransport {x y : FundamentalGroupoid M} (f : x ⟶ y) :
     ModuleLocalOrientation N M x.as d ≃ ModuleLocalOrientation N M y.as d :=
-  let e := (localHomologySystem N M E d).mapIso (asIso f)
-  e.toLinearEquiv.toEquiv.subtypeEquiv fun _ ↦ (span_singleton_apply_eq_top_iff e.hom).symm
+  ModuleLocalOrientation.equivOfIso ((localHomologySystem N M E d).mapIso (asIso f))
 section
 variable {x y : FundamentalGroupoid M} (f : x ⟶ y)
 @[simp] lemma coe_moduleLocalOrientationTransport (z : ModuleLocalOrientation N M x.as d) :
@@ -210,10 +268,10 @@ variable {x y : FundamentalGroupoid M} (f : x ⟶ y)
 @[simp] lemma moduleLocalOrientationTransport_smul (u : Rˣ)
     (z : ModuleLocalOrientation N M x.as d) : moduleLocalOrientationTransport N M E d f (u • z) =
       u • moduleLocalOrientationTransport N M E d f z :=
-  Subtype.ext (map_smul (localHomologyTransport N M E d f).hom (u : R) z.val)
+  ModuleLocalOrientation.equivOfIso_smul _ u z
 @[simp] lemma moduleLocalOrientationTransport_neg (z : ModuleLocalOrientation N M x.as d) :
     moduleLocalOrientationTransport N M E d f (-z) = -moduleLocalOrientationTransport N M E d f z :=
-  Subtype.ext (map_neg (localHomologyTransport N M E d f).hom z.val)
+  ModuleLocalOrientation.equivOfIso_neg _ z
 end
 @[simp] lemma moduleLocalOrientationTransport_id (x : FundamentalGroupoid M) :
     moduleLocalOrientationTransport N M E d (𝟙 x) = Equiv.refl _ :=
@@ -249,8 +307,7 @@ variable {M M' : Type w} [TopologicalSpace M] [TopologicalSpace M'] [T1Space M']
 /-- Open embedding `j : M → M'` (`T₁` target) identifies local `N`-orientations via excision. -/
 def moduleLocalOrientationEquiv (hj : IsOpenEmbedding j) (N : ModuleCat.{w} R) (x : M) (d : ℕ) :
     ModuleLocalOrientation N M x d ≃ ModuleLocalOrientation N M' (j x) d :=
-  let e := localHomologyIsoOfIsOpenEmbedding N hj x d
-  e.toLinearEquiv.toEquiv.subtypeEquiv fun _ ↦ (span_singleton_apply_eq_top_iff e.hom).symm
+  ModuleLocalOrientation.equivOfIso (localHomologyIsoOfIsOpenEmbedding N hj x d)
 section
 variable (hj : IsOpenEmbedding j) (N : ModuleCat.{w} R) (x : M) {d : ℕ}
 @[simp] lemma coe_moduleLocalOrientationEquiv (z : ModuleLocalOrientation N M x d) :
@@ -266,10 +323,10 @@ lemma localHomologyMap_moduleLocalOrientationEquiv_symm (z : ModuleLocalOrientat
   rwa [localHomologyIsoOfIsOpenEmbedding_hom, ← coe_moduleLocalOrientationEquiv_symm] at h'
 @[simp] lemma moduleLocalOrientationEquiv_smul (u : Rˣ) (z : ModuleLocalOrientation N M x d) :
     hj.moduleLocalOrientationEquiv N x d (u • z) = u • hj.moduleLocalOrientationEquiv N x d z :=
-  Subtype.ext (map_smul (localHomologyIsoOfIsOpenEmbedding N hj x d).hom.hom (u : R) z.val)
+  ModuleLocalOrientation.equivOfIso_smul _ u z
 @[simp] lemma moduleLocalOrientationEquiv_neg (z : ModuleLocalOrientation N M x d) :
     hj.moduleLocalOrientationEquiv N x d (-z) = -hj.moduleLocalOrientationEquiv N x d z :=
-  Subtype.ext (map_neg (localHomologyIsoOfIsOpenEmbedding N hj x d).hom.hom z.val)
+  ModuleLocalOrientation.equivOfIso_neg _ z
 end
 @[simp] lemma moduleLocalOrientationEquiv_id [T1Space M] (N : ModuleCat.{w} R) (x : M) (d : ℕ) :
     IsOpenEmbedding.id.moduleLocalOrientationEquiv N x d = Equiv.refl _ :=
@@ -397,10 +454,9 @@ private lemma mapOfCoefficientsIso_apply {N' : ModuleCat.{w} R} (e : N ≅ N')
 /-- An iso `e : N ≅ N'` induces an equivalence between `N`-orientations and `N'`-orientations. -/
 def equivOfCoefficientsIso {N' : ModuleCat.{w} R} (e : N ≅ N') :
     ModuleOrientation N M E d ≃ ModuleOrientation N' M E d :=
-  ⟨mapOfCoefficientsIso e, mapOfCoefficientsIso e.symm, fun _ ↦ ext fun _ ↦ Subtype.ext <| by
-     simp [mapOfCoefficientsIso_apply, ← comp_apply, ← localHomologyMapOfCoefficients_comp],
-   fun _ ↦ ext fun _ ↦ Subtype.ext <| by
-     simp [mapOfCoefficientsIso_apply, ← comp_apply, ← localHomologyMapOfCoefficients_comp]⟩
+  ⟨mapOfCoefficientsIso e, mapOfCoefficientsIso e.symm,
+   fun _ ↦ ext fun _ ↦ Subtype.ext <| by simp [mapOfCoefficientsIso_apply],
+   fun _ ↦ ext fun _ ↦ Subtype.ext <| by simp [mapOfCoefficientsIso_apply]⟩
 section
 variable {N' : ModuleCat.{w} R} (e : N ≅ N')
 @[simp] theorem equivOfCoefficientsIso_apply (o : ModuleOrientation N M E d) (x : M) :
@@ -414,7 +470,26 @@ variable {N' : ModuleCat.{w} R} (e : N ≅ N')
     equivOfCoefficientsIso e (u • o) = u • equivOfCoefficientsIso e o := ext fun _ ↦ by simp
 @[simp] theorem equivOfCoefficientsIso_neg (o : ModuleOrientation N M E d) :
     equivOfCoefficientsIso e (-o) = -equivOfCoefficientsIso e o := ext fun _ ↦ by simp
+@[simp] theorem equivOfCoefficientsIso_symm :
+    equivOfCoefficientsIso (M := M) (E := E) (d := d) e.symm =
+      (equivOfCoefficientsIso e).symm :=
+  Equiv.ext fun _ ↦ ext fun _ ↦ by simp
+@[simp] theorem equivOfCoefficientsIso_symm_smul (u : Rˣ) (o : ModuleOrientation N' M E d) :
+    (equivOfCoefficientsIso (M := M) (E := E) (d := d) e).symm (u • o) =
+      u • (equivOfCoefficientsIso (M := M) (E := E) (d := d) e).symm o :=
+  ext fun _ ↦ by simp
+@[simp] theorem equivOfCoefficientsIso_symm_neg (o : ModuleOrientation N' M E d) :
+    (equivOfCoefficientsIso (M := M) (E := E) (d := d) e).symm (-o) =
+      -(equivOfCoefficientsIso (M := M) (E := E) (d := d) e).symm o :=
+  ext fun _ ↦ by simp
 end
+@[simp] theorem equivOfCoefficientsIso_refl (N : ModuleCat.{w} R) :
+    equivOfCoefficientsIso (Iso.refl N) = Equiv.refl (ModuleOrientation N M E d) :=
+  Equiv.ext fun _ ↦ ext fun _ ↦ by simp
+@[simp] theorem equivOfCoefficientsIso_trans {N' N'' : ModuleCat.{w} R} (e₁ : N ≅ N')
+    (e₂ : N' ≅ N'') : equivOfCoefficientsIso (M := M) (E := E) (d := d) (e₁ ≪≫ e₂) =
+      (equivOfCoefficientsIso e₁).trans (equivOfCoefficientsIso e₂) :=
+  Equiv.ext fun _ ↦ ext fun _ ↦ by simp
 /-- **An `N`-orientation of a connected manifold is determined by its value at one point.** -/
 theorem eq_of_apply_eq [ConnectedSpace M] {o o' : ModuleOrientation N M E d} {x : M}
     (h : o x = o' x) : o = o' := by
@@ -439,6 +514,14 @@ theorem units_smul_injective {R : Type u} [CommRing R] {N : ModuleCat.{w} R} [Fa
     [Nonempty M] (hd : finrank ℝ E = d) (o : ModuleOrientation N M E d) :
     Function.Injective fun u : Rˣ ↦ u • o :=
   let ⟨x⟩ := ‹Nonempty M›; fun _ _ huv ↦ (o x).units_smul_injective hd (DFunLike.congr_fun huv x)
+/-- For `[IsDedekindFiniteMonoid R]` and `N ≃ₗ[R] R`, `Rˣ` acts freely on `N`-orientations of a
+nonempty `n`-manifold. -/
+theorem units_smul_injective_of_linearEquiv {R : Type u} [Ring R] [IsDedekindFiniteMonoid R]
+    {N : ModuleCat.{w} R} (eN : N ≃ₗ[R] R) [Nonempty M] (hd : finrank ℝ E = d)
+    (o : ModuleOrientation N M E d) :
+    Function.Injective fun u : Rˣ ↦ u • o :=
+  let ⟨x⟩ := ‹Nonempty M›
+  fun _ _ huv ↦ (o x).units_smul_injective_of_linearEquiv eN hd (DFunLike.congr_fun huv x)
 section Transport
 variable [PathConnectedSpace M]
 /-- **Orientations by transport.** On a path-connected manifold, a local `N`-orientation `z` at `x`

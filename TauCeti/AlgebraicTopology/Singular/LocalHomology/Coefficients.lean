@@ -151,7 +151,9 @@ lemma singularHomologyToLocalHomology_homologyIsoOfCoefficientsIso_hom_apply {M 
   exact singularHomologyToLocalHomology_homologyNatTransOfCoefficients_app e.hom x k μ
 section ObjIso
 variable {B : Type u'} [Category.{v'} B] [HasCoproducts.{w} B] [Abelian B] (F : A ⥤ B) [F.Additive]
-  [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F] [F.PreservesHomology] (R : A)
+  [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F] [F.PreservesHomology]
+section
+variable (R : A)
 section SingleSpace
 variable {M : Type w} [TopologicalSpace M]
 /-- **Local homology commutes with exact coproduct-preserving `F`**: `F Hₖ ≅ Hₖ F`. -/
@@ -191,6 +193,22 @@ end SingleSpace
   map_localHomologyTransport_comp_of_restriction R F (F.obj R) k
     (fun S ↦ (localHomologyObjIso F R S k).hom)
     (fun h ↦ map_localHomologyRestriction_comp_localHomologyObjIso_hom F R h k) f
+end
+/-- The identification of local homology with `F`-mapped coefficients is natural in the coefficient
+morphism `φ : R ⟶ R'`. -/
+@[reassoc] lemma map_localHomologyMapOfCoefficients_comp_localHomologyObjIso_hom
+    {M : Type w} [TopologicalSpace M] {R R' : A} (φ : R ⟶ R') (S : Set M) (k : ℕ) :
+    F.map (localHomologyMapOfCoefficients φ S k) ≫ (localHomologyObjIso F R' S k).hom =
+      (localHomologyObjIso F R S k).hom ≫ localHomologyMapOfCoefficients (F.map φ) S k :=
+  TopPair.map_homologyNatTransOfCoefficients_comp_singularHomologyObjIso_hom F φ _ k
+/-- The identification of local homology with `F`-mapped coefficients commutes with coefficient
+isomorphisms `e : R ≅ R'`. -/
+@[reassoc] lemma map_localHomologyIsoOfCoefficientsIso_hom_comp_localHomologyObjIso_hom
+    {M : Type w} [TopologicalSpace M] {R R' : A} (e : R ≅ R') (S : Set M) (k : ℕ) :
+    F.map (localHomologyIsoOfCoefficientsIso e S k).hom ≫ (localHomologyObjIso F R' S k).hom =
+      (localHomologyObjIso F R S k).hom ≫
+        (localHomologyIsoOfCoefficientsIso (F.mapIso e) S k).hom := by
+  simpa using map_localHomologyMapOfCoefficients_comp_localHomologyObjIso_hom F e.hom S k
 end ObjIso
 end Coefficients
 section ExtendScalars

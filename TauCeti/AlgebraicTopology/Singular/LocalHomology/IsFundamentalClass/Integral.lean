@@ -111,7 +111,7 @@ variable {M E : Type} [TopologicalSpace M] [T2Space M]
 /-- **The integral fundamental class is a fundamental class**: its image at every point is the
 local orientation there, which generates the local homology. -/
 theorem isFundamentalClass_fundamentalClass : IsFundamentalClass (o.fundamentalClass hn) :=
-  (isFundamentalClass_iff_forall_isLocalOrientation _).2 fun x ↦ by
+  (isFundamentalClass_iff _).2 fun x ↦ (isLocalOrientation_iff_span_eq_top x n _).1 <| by
     rw [o.singularHomologyToLocalHomology_fundamentalClass hn x]
     exact (o x).property
 
@@ -187,7 +187,7 @@ theorem fundamentalClass_ofIsFundamentalClass
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) n :
       ModuleCat.{0} ℤ)} (hμ : IsFundamentalClass μ) :
     (ofIsFundamentalClass (E := E) hμ).fundamentalClass hn = μ :=
-  ((ofIsFundamentalClass hμ).eq_fundamentalClass hn fun x ↦
+  ((ofIsFundamentalClass (E := E) hμ).eq_fundamentalClass hn fun x ↦
     (coe_ofIsFundamentalClass_apply hμ x).symm).symm
 
 /-- **The orientation of the fundamental class.** On a compact manifold, the orientation
@@ -196,8 +196,7 @@ orientation `o` is `o` itself. -/
 @[simp]
 theorem ofIsFundamentalClass_fundamentalClass :
     ofIsFundamentalClass (o.isFundamentalClass_fundamentalClass hn) = o :=
-  HomologicalOrientation.ext fun x ↦ Subtype.ext <| by
-    rw [coe_ofIsFundamentalClass_apply, singularHomologyToLocalHomology_fundamentalClass]
+  ext fun x ↦ Subtype.ext <| by simp [o.singularHomologyToLocalHomology_fundamentalClass hn x]
 
 end HomologicalOrientation
 

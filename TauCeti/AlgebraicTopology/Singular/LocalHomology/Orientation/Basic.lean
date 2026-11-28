@@ -171,8 +171,9 @@ def LocalOrientation.equivOfIso {M N : Type w} [TopologicalSpace M] [Topological
     (e : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d ≅
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d') :
     LocalOrientation M x d ≃ LocalOrientation N y d' :=
-  e.toLinearEquiv.toEquiv.subtypeEquiv fun z ↦
-    ⟨fun hz ↦ hz.map e, fun hz ↦ (e.hom_inv_id_apply z) ▸ hz.map e.symm⟩
+  ((ModuleLocalOrientation.equivLocalOrientation M x d).symm.trans
+    (ModuleLocalOrientation.equivOfIso e)).trans
+    (ModuleLocalOrientation.equivLocalOrientation N y d')
 
 @[simp]
 lemma LocalOrientation.coe_equivOfIso {M N : Type w} [TopologicalSpace M] [TopologicalSpace N]
@@ -180,8 +181,8 @@ lemma LocalOrientation.coe_equivOfIso {M N : Type w} [TopologicalSpace M] [Topol
     (e : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d ≅
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d')
     (z : LocalOrientation M x d) :
-    (equivOfIso e z).val = e.hom z.val :=
-  (rfl)
+    (equivOfIso e z).val = e.hom z.val := by
+  simp [equivOfIso]
 
 /-- The inverse identification acts on classes by the inverse isomorphism. This is not a simp
 lemma: simp reaches it through `equivOfIso_symm` and `coe_equivOfIso`. -/
@@ -190,8 +191,8 @@ lemma LocalOrientation.coe_equivOfIso_symm {M N : Type w} [TopologicalSpace M]
     (e : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d ≅
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d')
     (z : LocalOrientation N y d') :
-    ((equivOfIso e).symm z).val = e.inv z.val :=
-  (rfl)
+    ((equivOfIso e).symm z).val = e.inv z.val := by
+  simp [equivOfIso]
 
 /-- The identification of local orientations by an isomorphism commutes with reversal. -/
 @[simp]
@@ -200,8 +201,8 @@ lemma LocalOrientation.equivOfIso_neg {M N : Type w} [TopologicalSpace M] [Topol
     (e : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d ≅
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d')
     (z : LocalOrientation M x d) :
-    equivOfIso e (-z) = -equivOfIso e z :=
-  Subtype.ext (e.hom.hom.map_neg z.val)
+    equivOfIso e (-z) = -equivOfIso e z := by
+  simp [equivOfIso]
 
 /-- The identifications of local orientations by isomorphisms are compatible with composition. -/
 @[simp]
@@ -212,14 +213,14 @@ lemma LocalOrientation.equivOfIso_trans {M N P : Type w} [TopologicalSpace M]
     (e' : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d' ≅
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({p} : Set P) d'') :
     (equivOfIso e).trans (equivOfIso e') = equivOfIso (e ≪≫ e') :=
-  (rfl)
+  Equiv.ext fun _ ↦ Subtype.ext <| by simp [equivOfIso]
 
 /-- The identity isomorphism identifies the local orientations at `x` with themselves. -/
 @[simp]
 lemma LocalOrientation.equivOfIso_refl {M : Type w} [TopologicalSpace M] {x : M} {d : ℕ} :
     equivOfIso (Iso.refl (localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ))
       ({x} : Set M) d)) = Equiv.refl _ :=
-  (rfl)
+  Equiv.ext fun _ ↦ Subtype.ext <| by simp [equivOfIso]
 
 /-- The identification by the inverse isomorphism is the inverse identification. -/
 @[simp]
@@ -228,7 +229,7 @@ lemma LocalOrientation.equivOfIso_symm {M N : Type w} [TopologicalSpace M] [Topo
     (e : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d ≅
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d') :
     (equivOfIso e).symm = equivOfIso e.symm :=
-  (rfl)
+  Equiv.ext fun _ ↦ Subtype.ext <| by simp [equivOfIso]
 
 /-- An isomorphism of pairs `(M, M ∖ {x}) ≅ (N, N ∖ {y})` carries local orientations at `x` to
 local orientations at `y`, through the isomorphism it induces on integral local homology. -/
@@ -246,8 +247,8 @@ lemma LocalOrientation.coe_map {M N : Type w} [TopologicalSpace M] [TopologicalS
       TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))) :
     ((z.map e : LocalOrientation N y d) : localHomology (A := ModuleCat.{w} ℤ)
       (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d) =
-      (TopPair.singularHomologyMap e.hom (ModuleCat.of ℤ (ULift.{w} ℤ)) d).hom z.val :=
-  (rfl)
+      (TopPair.singularHomologyMap e.hom (ModuleCat.of ℤ (ULift.{w} ℤ)) d).hom z.val := by
+  simp [map]
 
 /-- Transport along an isomorphism of pairs commutes with reversal of local orientations. -/
 @[simp]

@@ -293,6 +293,10 @@ variable {R S : Type w} [CommRing R] [CommRing S] (f : R →+* S)
   [PreservesFiniteLimits (ModuleCat.extendScalars.{w} f)] {M E : Type w} [TopologicalSpace M]
   [T2Space M] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
   {n : ℕ} (hn : finrank ℝ E = n)
+/-- For arbitrary `R`-module coefficients `N`, the relative local-homology comparison
+`localHomologyObjIso (ModuleCat.extendScalars f) N A n` sends `1 ⊗ₜ[R, f] [M]_A` to the
+relative fundamental class `(o.extendScalarsObj f).fundamentalClassOn hn hA` of the extended
+`S ⊗[R] N`-orientation along compact `A`. -/
 @[simp] theorem fundamentalClassOn_extendScalarsObj {N : ModuleCat.{w} R}
     (o : ModuleOrientation N M E n) {A : Set M} (hA : IsCompact A) :
     (o.extendScalarsObj f).fundamentalClassOn hn hA =
@@ -301,12 +305,18 @@ variable {R S : Type w} [CommRing R] [CommRing S] (f : R →+* S)
   ((o.extendScalarsObj f).eq_fundamentalClassOn hn hA fun x hx ↦ by rw [apply_tmul_of_comm f
       (map_localHomologyRestriction_comp_localHomologyObjIso_hom _ N (singleton_subset_iff.2 hx) n),
     o.localHomologyRestriction_fundamentalClassOn hn hA hx, coe_extendScalarsObj_apply]).symm
+/-- For ring coefficients `R`, the relative scalar-extension comparison
+`localHomologyExtendScalarsIso f A n` sends `1 ⊗ₜ[R, f] [M]_A` to the relative fundamental class
+`(o.extendScalars f).fundamentalClassOn hn hA` of the extended `S`-orientation along compact `A`. -/
 @[simp] theorem fundamentalClassOn_extendScalars (o : ModuleOrientation (of R R) M E n)
     {A : Set M} (hA : IsCompact A) : (o.extendScalars f).fundamentalClassOn hn hA =
       (localHomologyExtendScalarsIso f A n).hom ((1 : S) ⊗ₜ[R, f] o.fundamentalClassOn hn hA) := by
   rw [extendScalars_def, fundamentalClassOn_equivOfCoefficientsIso,
     fundamentalClassOn_extendScalarsObj]
   exact (localHomologyExtendScalarsIso_hom_apply f A n ((1 : S) ⊗ₜ[R, f] _)).symm
+/-- For arbitrary `R`-module coefficients `N` on a compact manifold, the global homology comparison
+`SSet.homologyObjIso (ModuleCat.extendScalars f) N` sends `1 ⊗ₜ[R, f] [M]` to the fundamental
+class `(o.extendScalarsObj f).fundamentalClass hn` of the extended `S ⊗[R] N`-orientation. -/
 @[simp] theorem fundamentalClass_extendScalarsObj [CompactSpace M] {N : ModuleCat.{w} R}
     (o : ModuleOrientation N M E n) : (o.extendScalarsObj f).fundamentalClass hn =
       (SSet.homologyObjIso (ModuleCat.extendScalars.{w} f) N (toSSet.obj (TopCat.of M)) n).hom
@@ -314,6 +324,9 @@ variable {R S : Type w} [CommRing R] [CommRing S] (f : R →+* S)
   ((o.extendScalarsObj f).eq_fundamentalClass hn fun x ↦ by
     rw [singularHomologyToLocalHomology_homologyObjIso_hom_tmul,
       o.singularHomologyToLocalHomology_fundamentalClass hn x, coe_extendScalarsObj_apply]).symm
+/-- For ring coefficients `R` on a compact manifold, the global scalar-extension comparison
+`f.singularHomologyExtendScalarsIso M n` sends `1 ⊗ₜ[R, f] [M]` to the fundamental class
+`(o.extendScalars f).fundamentalClass hn` of the extended `S`-orientation. -/
 @[simp] theorem fundamentalClass_extendScalars [CompactSpace M]
     (o : ModuleOrientation (of R R) M E n) : (o.extendScalars f).fundamentalClass hn =
       (f.singularHomologyExtendScalarsIso M n).hom ((1 : S) ⊗ₜ[R, f] o.fundamentalClass hn) := by
