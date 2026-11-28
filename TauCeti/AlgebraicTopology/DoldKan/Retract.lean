@@ -105,14 +105,12 @@ lemma PInftyToN_app_comp_inclusionN_app (X : SimplicialObject C) :
 /-- The projection onto normalized chains is unchanged by first applying `PInfty`. -/
 @[reassoc (attr := simp)]
 lemma PInfty_comp_PInftyToN_app (X : SimplicialObject C) :
-    PInfty ≫ PInftyToN.app X = PInftyToN.app X :=
-  PInfty_comp_counitIso_inv_app_N₁_obj_f X
+    PInfty ≫ PInftyToN.app X = PInftyToN.app X := PInfty_comp_counitIso_inv_app_N₁_obj_f X
 
 /-- Normalized chains are fixed by `PInfty`. -/
 @[reassoc (attr := simp)]
 lemma inclusionN_app_comp_PInfty (X : SimplicialObject C) :
-    inclusionN.app X ≫ PInfty = inclusionN.app X :=
-  counitIso_hom_app_N₁_obj_f_comp_PInfty X
+    inclusionN.app X ≫ PInfty = inclusionN.app X := counitIso_hom_app_N₁_obj_f_comp_PInfty X
 
 /-- `N.map f` is obtained by restricting `(alternatingFaceMapComplex C).map f` to normalized
 chains via `inclusionN` and projecting back via `PInftyToN`. -/
@@ -136,12 +134,10 @@ def retractN : Retract (N : SimplicialObject C ⥤ _) (alternatingFaceMapComplex
   retract := by ext X : 2; exact inclusionN_app_comp_PInftyToN_app X
 
 /-- The inclusion of the normalized chains retract. -/
-@[simp]
-lemma retractN_i : (retractN (C := C)).i = inclusionN := (rfl)
+@[simp] lemma retractN_i : (retractN (C := C)).i = inclusionN := (rfl)
 
 /-- The projection of the normalized chains retract. -/
-@[simp]
-lemma retractN_r : (retractN (C := C)).r = PInftyToN := (rfl)
+@[simp] lemma retractN_r : (retractN (C := C)).r = PInftyToN := (rfl)
 
 /-- In an idempotent-complete preadditive category with finite coproducts, the inclusion
 `inclusionN.app X` and projection `PInftyToN.app X` form a chain homotopy equivalence between the
@@ -154,12 +150,10 @@ def homotopyEquivNAlternatingFaceMapComplex (X : SimplicialObject C) :
   homotopyInvHomId :=
     (Homotopy.ofEq (PInftyToN_app_comp_inclusionN_app X)).trans (homotopyPInftyToId X)
 
-@[simp]
-lemma homotopyEquivNAlternatingFaceMapComplex_hom (X : SimplicialObject C) :
+@[simp] lemma homotopyEquivNAlternatingFaceMapComplex_hom (X : SimplicialObject C) :
     (homotopyEquivNAlternatingFaceMapComplex X).hom = inclusionN.app X := (rfl)
 
-@[simp]
-lemma homotopyEquivNAlternatingFaceMapComplex_inv (X : SimplicialObject C) :
+@[simp] lemma homotopyEquivNAlternatingFaceMapComplex_inv (X : SimplicialObject C) :
     (homotopyEquivNAlternatingFaceMapComplex X).inv = PInftyToN.app X := (rfl)
 
 /-- The pseudoabelian Dold–Kan normalized chain functor `N` is fully faithful. -/

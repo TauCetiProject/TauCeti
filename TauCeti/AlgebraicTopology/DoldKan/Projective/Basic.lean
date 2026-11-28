@@ -90,6 +90,8 @@ namespace AlgebraicTopology
 instance normalizedMooreComplex.projective_X {A : Type u} [Category.{v} A] [Abelian A]
     (X : SimplicialObject A) [∀ n, Projective (X _⦋n⦌)] (n : ℕ) :
     Projective (((normalizedMooreComplex A).obj X).X n) := by
+  -- `Abelian.DoldKan.N` is defined as `AlgebraicTopology.normalizedMooreComplex A`
+  -- (`Equivalence.lean`), so `comparisonN` applies after exposing `Abelian.DoldKan.N.obj X`.
   change Projective ((Abelian.DoldKan.N.obj X).X n)
   exact Projective.of_iso
     (HomologicalComplex.Hom.isoApp ((Abelian.DoldKan.comparisonN (A := A)).symm.app X) n)
@@ -117,6 +119,8 @@ theorem projective_iff_normalizedMooreComplex_projective {A : Type u} [Category.
     (∀ n : ℕ, Projective (X _⦋n⦌)) ↔
       ∀ n : ℕ, Projective (((normalizedMooreComplex A).obj X).X n) := by
   rw [projective_iff_N_projective]
+  -- `Abelian.DoldKan.N` is defined as `AlgebraicTopology.normalizedMooreComplex A`
+  -- (`Equivalence.lean`), so `comparisonN` applies after exposing `Abelian.DoldKan.N.obj X`.
   change _ ↔ ∀ n : ℕ, Projective ((Abelian.DoldKan.N.obj X).X n)
   refine ⟨fun h n ↦ Projective.of_iso
       (HomologicalComplex.Hom.isoApp ((Abelian.DoldKan.comparisonN (A := A)).symm.app X) n) (h n),

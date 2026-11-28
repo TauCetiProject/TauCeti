@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DoldKan.Normalized
+public import TauCeti.AlgebraicTopology.DoldKan.Retract
 public import TauCeti.AlgebraicTopology.SimplicialObject.ChainHomotopy
 public import TauCeti.AlgebraicTopology.SimplicialObject.Cylinder
 import TauCeti.Algebra.Homology.Homotopy
@@ -22,14 +22,15 @@ While `SimplicialObject.Homotopy.toChainHomotopy` holds in any preadditive categ
 constructs an internal chain map `K[(cylinder C).obj X] ⟶ K[Y]` restricting along `cylinderι₀` and
 `cylinderι₁` to `K.map f` and `K.map g`, restricts it to `Idempotents.DoldKan.N`, pulls it back
 along the full faithfulness of `N` to a simplicial morphism `(cylinder C).obj X ⟶ Y`, and applies
-`Homotopy.ofCylinderHom`.
+`Homotopy.ofCylinderHom`. The abelian normalized Moore complex variant lives in
+`TauCeti.AlgebraicTopology.DoldKan.MooreHomotopy`.
 
 ## Main definitions and results
 
-* `SimplicialObject.Homotopy.ofAlternatingFaceMapComplexHomotopy`, `ofNHomotopy`,
-  `ofNormalizedMooreComplexHomotopy`: lifting chain homotopies to simplicial homotopies.
-* `SimplicialObject.nonempty_homotopy_iff_alternatingFaceMapComplex`, `nonempty_homotopy_iff_N`,
-  `nonempty_homotopy_iff_normalizedMooreComplex`: Dold–Puppe, Satz 3.31.
+* `SimplicialObject.Homotopy.ofAlternatingFaceMapComplexHomotopy`, `ofNHomotopy`:
+  lifting chain homotopies to simplicial homotopies.
+* `SimplicialObject.nonempty_homotopy_iff_alternatingFaceMapComplex`, `nonempty_homotopy_iff_N`:
+  Dold–Puppe, Satz 3.31.
 * `SimplicialObject.HomotopyEquiv.toNHomotopyEquiv`,
   `SimplicialObject.HomotopyEquiv.ofAlternatingFaceMapComplexHomotopyEquiv`,
   `SimplicialObject.homotopyEquivalences_alternatingFaceMapComplex_map_iff`: normalized-chain
@@ -62,8 +63,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteCoproducts C]
 all other summands. -/
 private def cylinderNullHomotopyTerm {X Y : SimplicialObject C} {f g : X ⟶ Y}
     (H : _root_.Homotopy ((alternatingFaceMapComplex C).map f)
-      ((alternatingFaceMapComplex C).map g))
-    (i j : ℕ) :
+      ((alternatingFaceMapComplex C).map g)) (i j : ℕ) :
     ((alternatingFaceMapComplex C).obj ((cylinder C).obj X)).X i ⟶
       ((alternatingFaceMapComplex C).obj Y).X j :=
   cylinderDesc fun α ↦ if α.toOrderHom 0 = 1 then H.hom i j else 0
@@ -82,17 +82,16 @@ private def cylinderChainMap {X Y : SimplicialObject C} {f g : X ⟶ Y}
 
 @[reassoc]
 private lemma alternatingFaceMapComplex_map_cylinderι₀_comp_cylinderChainMap
-    {X Y : SimplicialObject C} {f g : X ⟶ Y}
-    (H : _root_.Homotopy ((alternatingFaceMapComplex C).map f)
-      ((alternatingFaceMapComplex C).map g)) :
+    {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : _root_.Homotopy
+      ((alternatingFaceMapComplex C).map f) ((alternatingFaceMapComplex C).map g)) :
     (alternatingFaceMapComplex C).map ((cylinderι₀ C).app X) ≫ cylinderChainMap H =
       (alternatingFaceMapComplex C).map f := by
+  have hcomp : (fun i j ↦ ((alternatingFaceMapComplex C).map ((cylinderι₀ C).app X)).f i ≫
+      cylinderNullHomotopyTerm H i j) = 0 := by
+    ext i j; simp [cylinderNullHomotopyTerm, SimplexCategory.const_apply]
   have hnull : (alternatingFaceMapComplex C).map ((cylinderι₀ C).app X) ≫
       _root_.Homotopy.nullHomotopicMap (cylinderNullHomotopyTerm H) = 0 := by
-    rw [_root_.Homotopy.comp_nullHomotopicMap, show (fun i j ↦
-      ((alternatingFaceMapComplex C).map ((cylinderι₀ C).app X)).f i ≫
-        cylinderNullHomotopyTerm H i j) = 0 by
-      ext i j; simp [cylinderNullHomotopyTerm, SimplexCategory.const_apply]]
+    rw [_root_.Homotopy.comp_nullHomotopicMap, hcomp]
     ext n; simp [_root_.Homotopy.nullHomotopicMap]
   rw [cylinderChainMap, Preadditive.comp_sub, hnull, sub_zero, ← Functor.map_comp,
     ← Category.assoc, ← NatTrans.comp_app, cylinderι₀_comp_cylinderπ, NatTrans.id_app,
@@ -100,9 +99,8 @@ private lemma alternatingFaceMapComplex_map_cylinderι₀_comp_cylinderChainMap
 
 @[reassoc]
 private lemma alternatingFaceMapComplex_map_cylinderι₁_comp_cylinderChainMap
-    {X Y : SimplicialObject C} {f g : X ⟶ Y}
-    (H : _root_.Homotopy ((alternatingFaceMapComplex C).map f)
-      ((alternatingFaceMapComplex C).map g)) :
+    {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : _root_.Homotopy
+      ((alternatingFaceMapComplex C).map f) ((alternatingFaceMapComplex C).map g)) :
     (alternatingFaceMapComplex C).map ((cylinderι₁ C).app X) ≫ cylinderChainMap H =
       (alternatingFaceMapComplex C).map g := by
   have hnull : (alternatingFaceMapComplex C).map ((cylinderι₁ C).app X) ≫
@@ -130,8 +128,7 @@ between `(alternatingFaceMapComplex C).map f` and `(alternatingFaceMapComplex C)
 combinatorial simplicial homotopy `Homotopy f g` (Dold–Puppe, Satz 3.31). -/
 def ofAlternatingFaceMapComplexHomotopy {X Y : SimplicialObject C} {f g : X ⟶ Y}
     (H : _root_.Homotopy ((alternatingFaceMapComplex C).map f)
-      ((alternatingFaceMapComplex C).map g)) :
-    Homotopy f g := by
+      ((alternatingFaceMapComplex C).map g)) : Homotopy f g := by
   let Ψ : N.obj ((cylinder C).obj X) ⟶ N.obj Y :=
     inclusionN.app ((cylinder C).obj X) ≫ cylinderChainMap H ≫ PInftyToN.app Y
   let Φ : (cylinder C).obj X ⟶ Y := N.fullyFaithful.preimage Ψ
@@ -152,9 +149,8 @@ def toNHomotopy {X Y : SimplicialObject C} {f g : X ⟶ Y} (h : Homotopy f g) :
 
 /-- The components of `Homotopy.toNHomotopy` are obtained by precomposing with `inclusionN` and
 postcomposing with `PInftyToN`. -/
-@[simp]
-lemma toNHomotopy_hom {X Y : SimplicialObject C} {f g : X ⟶ Y} (h : Homotopy f g) (p q : ℕ) :
-    h.toNHomotopy.hom p q =
+@[simp] lemma toNHomotopy_hom {X Y : SimplicialObject C} {f g : X ⟶ Y} (h : Homotopy f g)
+    (p q : ℕ) : h.toNHomotopy.hom p q =
       (inclusionN.app X).f p ≫ h.toChainHomotopy.hom p q ≫ (PInftyToN.app Y).f q := by
   simp [toNHomotopy]
 
@@ -174,11 +170,9 @@ end Homotopy
 simplicial objects in an idempotent-complete preadditive category with finite coproducts are
 simplicially homotopic if and only if their alternating face map complex morphisms are chain
 homotopic. -/
-theorem nonempty_homotopy_iff_alternatingFaceMapComplex {X Y : SimplicialObject C}
-    (f g : X ⟶ Y) :
-    Nonempty (Homotopy f g) ↔
-      Nonempty (_root_.Homotopy ((alternatingFaceMapComplex C).map f)
-        ((alternatingFaceMapComplex C).map g)) :=
+theorem nonempty_homotopy_iff_alternatingFaceMapComplex {X Y : SimplicialObject C} (f g : X ⟶ Y) :
+    Nonempty (Homotopy f g) ↔ Nonempty (_root_.Homotopy
+      ((alternatingFaceMapComplex C).map f) ((alternatingFaceMapComplex C).map g)) :=
   ⟨fun ⟨h⟩ ↦ ⟨h.toChainHomotopy⟩, fun ⟨H⟩ ↦ ⟨Homotopy.ofAlternatingFaceMapComplexHomotopy H⟩⟩
 
 /-- **Dold–Puppe, Satz 3.31** (normalized chain complex form): two morphisms `f, g : X ⟶ Y` of
@@ -202,28 +196,22 @@ def toNHomotopyEquiv {X Y : SimplicialObject C} (e : HomotopyEquiv X Y) :
   homotopyInvHomId := (_root_.Homotopy.ofEq (N.map_comp e.inv e.hom).symm).trans <|
     e.homotopyInvHomId.toNHomotopy.trans <| _root_.Homotopy.ofEq (N.map_id Y)
 
-@[simp]
-lemma toNHomotopyEquiv_hom {X Y : SimplicialObject C} (e : HomotopyEquiv X Y) :
+@[simp] lemma toNHomotopyEquiv_hom {X Y : SimplicialObject C} (e : HomotopyEquiv X Y) :
     e.toNHomotopyEquiv.hom = N.map e.hom := (rfl)
 
-@[simp]
-lemma toNHomotopyEquiv_inv {X Y : SimplicialObject C} (e : HomotopyEquiv X Y) :
+@[simp] lemma toNHomotopyEquiv_inv {X Y : SimplicialObject C} (e : HomotopyEquiv X Y) :
     e.toNHomotopyEquiv.inv = N.map e.inv := (rfl)
 
-@[simp]
-lemma toNHomotopyEquiv_homotopyHomInvId_hom {X Y : SimplicialObject C} (e : HomotopyEquiv X Y)
-    (p q : ℕ) :
-    e.toNHomotopyEquiv.homotopyHomInvId.hom p q =
-      (inclusionN.app X).f p ≫
-        e.homotopyHomInvId.toChainHomotopy.hom p q ≫ (PInftyToN.app X).f q := by
+@[simp] lemma toNHomotopyEquiv_homotopyHomInvId_hom {X Y : SimplicialObject C}
+    (e : HomotopyEquiv X Y) (p q : ℕ) :
+    e.toNHomotopyEquiv.homotopyHomInvId.hom p q = (inclusionN.app X).f p ≫
+      e.homotopyHomInvId.toChainHomotopy.hom p q ≫ (PInftyToN.app X).f q := by
   simp [toNHomotopyEquiv]
 
-@[simp]
-lemma toNHomotopyEquiv_homotopyInvHomId_hom {X Y : SimplicialObject C} (e : HomotopyEquiv X Y)
-    (p q : ℕ) :
-    e.toNHomotopyEquiv.homotopyInvHomId.hom p q =
-      (inclusionN.app Y).f p ≫
-        e.homotopyInvHomId.toChainHomotopy.hom p q ≫ (PInftyToN.app Y).f q := by
+@[simp] lemma toNHomotopyEquiv_homotopyInvHomId_hom {X Y : SimplicialObject C}
+    (e : HomotopyEquiv X Y) (p q : ℕ) :
+    e.toNHomotopyEquiv.homotopyInvHomId.hom p q = (inclusionN.app Y).f p ≫
+      e.homotopyInvHomId.toChainHomotopy.hom p q ≫ (PInftyToN.app Y).f q := by
   simp [toNHomotopyEquiv]
 
 /-- A chain homotopy equivalence `e` between `K[X]` and `K[Y]` whose forward morphism is `K.map f`
@@ -267,62 +255,14 @@ end HomotopyEquiv
 /-- A morphism `f : X ⟶ Y` of simplicial objects in an idempotent-complete preadditive category
 with finite coproducts induces a chain homotopy equivalence on alternating face map complexes if
 and only if `f` is the forward morphism of a simplicial homotopy equivalence. -/
-theorem homotopyEquivalences_alternatingFaceMapComplex_map_iff
-    {X Y : SimplicialObject C} (f : X ⟶ Y) :
+theorem homotopyEquivalences_alternatingFaceMapComplex_map_iff {X Y : SimplicialObject C}
+    (f : X ⟶ Y) :
     HomologicalComplex.homotopyEquivalences C (.down ℕ) ((alternatingFaceMapComplex C).map f) ↔
       ∃ e : HomotopyEquiv X Y, e.hom = f :=
   ⟨fun ⟨e, he⟩ ↦ ⟨HomotopyEquiv.ofAlternatingFaceMapComplexHomotopyEquiv f e he, rfl⟩,
     fun ⟨e, h⟩ ↦ h ▸ by simpa using e.toChainHomotopyEquiv.homotopyEquivalences_hom⟩
 
 end Pseudoabelian
-
-section Abelian
-
-variable {A : Type u} [Category.{v} A] [Abelian A]
-
-namespace Homotopy
-
-/-- A simplicial homotopy `Homotopy f g` in an abelian category induces a chain homotopy on
-normalized Moore complexes. -/
-def toNormalizedMooreComplexHomotopy {X Y : SimplicialObject A} {f g : X ⟶ Y} (h : Homotopy f g) :
-    _root_.Homotopy ((normalizedMooreComplex A).map f) ((normalizedMooreComplex A).map g) :=
-  h.toNHomotopy.compLeftRightOfEq
-    (Abelian.DoldKan.comparisonN.hom.app X) (Abelian.DoldKan.comparisonN.inv.app Y)
-    (NatIso.naturality_2 Abelian.DoldKan.comparisonN f).symm
-    (NatIso.naturality_2 Abelian.DoldKan.comparisonN g).symm
-
-/-- The components of `Homotopy.toNormalizedMooreComplexHomotopy` are obtained by precomposing
-with `comparisonN.hom` and postcomposing with `comparisonN.inv` around `toNHomotopy`. -/
-@[simp]
-lemma toNormalizedMooreComplexHomotopy_hom {X Y : SimplicialObject A} {f g : X ⟶ Y}
-    (h : Homotopy f g) (p q : ℕ) :
-    h.toNormalizedMooreComplexHomotopy.hom p q =
-      (Abelian.DoldKan.comparisonN.hom.app X).f p ≫
-        h.toNHomotopy.hom p q ≫ (Abelian.DoldKan.comparisonN.inv.app Y).f q :=
-  _root_.Homotopy.compLeftRightOfEq_hom _ _ _ _ _ p q
-
-/-- A chain homotopy on normalized Moore complexes lifts to a simplicial homotopy `Homotopy f g`. -/
-def ofNormalizedMooreComplexHomotopy {X Y : SimplicialObject A} {f g : X ⟶ Y}
-    (H : _root_.Homotopy ((normalizedMooreComplex A).map f) ((normalizedMooreComplex A).map g)) :
-    Homotopy f g :=
-  ofNHomotopy <| H.compLeftRightOfEq
-    (Abelian.DoldKan.comparisonN.inv.app X) (Abelian.DoldKan.comparisonN.hom.app Y)
-    (NatIso.naturality_1 Abelian.DoldKan.comparisonN f).symm
-    (NatIso.naturality_1 Abelian.DoldKan.comparisonN g).symm
-
-end Homotopy
-
-/-- **Dold–Puppe, Satz 3.31** (abelian normalized Moore complex form): two morphisms of simplicial
-objects in an abelian category are simplicially homotopic if and only if their normalized Moore
-complex morphisms are chain homotopic. -/
-theorem nonempty_homotopy_iff_normalizedMooreComplex {X Y : SimplicialObject A} (f g : X ⟶ Y) :
-    Nonempty (Homotopy f g) ↔
-      Nonempty (_root_.Homotopy ((normalizedMooreComplex A).map f)
-        ((normalizedMooreComplex A).map g)) :=
-  ⟨fun ⟨h⟩ ↦ ⟨h.toNormalizedMooreComplexHomotopy⟩,
-    fun ⟨H⟩ ↦ ⟨Homotopy.ofNormalizedMooreComplexHomotopy H⟩⟩
-
-end Abelian
 
 end CategoryTheory.SimplicialObject
 
@@ -369,13 +309,13 @@ lemma Γ.mapHomotopyEquiv_inv {K L : ChainComplex C ℕ} (e : HomotopyEquiv K L)
 @[simp]
 lemma Γ.mapHomotopyEquiv_homotopyHomInvId_h {K L : ChainComplex C ℕ} (e : HomotopyEquiv K L)
     {n : ℕ} (i : Fin (n + 1)) :
-    (Γ.mapHomotopyEquiv e).homotopyHomInvId.h i =
-      (Γ.mapHomotopy e.homotopyHomInvId).h i := by simp [Γ.mapHomotopyEquiv]
+    (Γ.mapHomotopyEquiv e).homotopyHomInvId.h i = (Γ.mapHomotopy e.homotopyHomInvId).h i := by
+  simp [Γ.mapHomotopyEquiv]
 
 @[simp]
 lemma Γ.mapHomotopyEquiv_homotopyInvHomId_h {K L : ChainComplex C ℕ} (e : HomotopyEquiv K L)
     {n : ℕ} (i : Fin (n + 1)) :
-    (Γ.mapHomotopyEquiv e).homotopyInvHomId.h i =
-      (Γ.mapHomotopy e.homotopyInvHomId).h i := by simp [Γ.mapHomotopyEquiv]
+    (Γ.mapHomotopyEquiv e).homotopyInvHomId.h i = (Γ.mapHomotopy e.homotopyInvHomId).h i := by
+  simp [Γ.mapHomotopyEquiv]
 
 end CategoryTheory.Idempotents.DoldKan

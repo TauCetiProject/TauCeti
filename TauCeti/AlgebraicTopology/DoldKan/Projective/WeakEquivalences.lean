@@ -72,19 +72,16 @@ def homotopyEquivOfQuasiIso {X Y : SimplicialObject C}
     [hf : QuasiIso ((alternatingFaceMapComplex C).map f)] : HomotopyEquiv X Y :=
   ((quasiIso_alternatingFaceMapComplex_map_iff_of_projective f).mp hf).choose
 
-@[simp]
-lemma homotopyEquivOfQuasiIso_hom {X Y : SimplicialObject C}
+@[simp] lemma homotopyEquivOfQuasiIso_hom {X Y : SimplicialObject C}
     [∀ n, Projective (X _⦋n⦌)] [∀ n, Projective (Y _⦋n⦌)] (f : X ⟶ Y)
-    [hf : QuasiIso ((alternatingFaceMapComplex C).map f)] :
-    (homotopyEquivOfQuasiIso f).hom = f :=
+    [hf : QuasiIso ((alternatingFaceMapComplex C).map f)] : (homotopyEquivOfQuasiIso f).hom = f :=
   ((quasiIso_alternatingFaceMapComplex_map_iff_of_projective f).mp hf).choose_spec
 
 /-- Any functor `F : C ⥤ D` (not necessarily additive) sends a weak equivalence `f : X ⟶ Y` between
 degreewise projective simplicial objects in `C` to a simplicial homotopy equivalence in
 `SimplicialObject D`. -/
-theorem exists_homotopyEquiv_whiskering_map_of_projective
-    {D : Type u'} [Category.{v'} D] (F : C ⥤ D)
-    {X Y : SimplicialObject C} [∀ n, Projective (X _⦋n⦌)] [∀ n, Projective (Y _⦋n⦌)]
+theorem exists_homotopyEquiv_whiskering_map_of_projective {D : Type u'} [Category.{v'} D]
+    (F : C ⥤ D) {X Y : SimplicialObject C} [∀ n, Projective (X _⦋n⦌)] [∀ n, Projective (Y _⦋n⦌)]
     (f : X ⟶ Y) [QuasiIso ((alternatingFaceMapComplex C).map f)] :
     ∃ e : HomotopyEquiv (((whiskering C D).obj F).obj X) (((whiskering C D).obj F).obj Y),
       e.hom = ((whiskering C D).obj F).map f :=
@@ -100,8 +97,7 @@ theorem homotopyEquivalences_alternatingFaceMapComplex_whiskering_map_of_project
     HomologicalComplex.homotopyEquivalences D (.down ℕ)
       ((alternatingFaceMapComplex D).map (((whiskering C D).obj F).map f)) := by
   obtain ⟨e, he⟩ := exists_homotopyEquiv_whiskering_map_of_projective F f
-  rw [← he]
-  simpa using e.toChainHomotopyEquiv.homotopyEquivalences_hom
+  rw [← he]; simpa using e.toChainHomotopyEquiv.homotopyEquivalences_hom
 
 /-- **Non-additive functors preserve weak equivalences of projective simplicial objects**
 (Dold–Puppe, §§4.4–4.7): for *any* functor `F : C ⥤ D` (without any additivity assumption on `F`)
@@ -127,8 +123,7 @@ theorem quasiIso_N_whiskering_of_projective
     (f : X ⟶ Y) [QuasiIso ((alternatingFaceMapComplex C).map f)] :
     QuasiIso (Idempotents.DoldKan.N.map (((whiskering C D).obj F).map f)) := by
   obtain ⟨e, he⟩ := exists_homotopyEquiv_whiskering_map_of_projective F f
-  rw [← he, ← e.toNHomotopyEquiv_hom]
-  exact e.toNHomotopyEquiv.quasiIso_hom
+  rw [← he, ← e.toNHomotopyEquiv_hom]; exact e.toNHomotopyEquiv.quasiIso_hom
 
 /-- **Full-subcategory version of `quasiIso_whiskering_of_projective`**: if `ι : C₀ ⥤ C` is a fully
 faithful functor into an abelian category `C` (for example `P.ι : P.FullSubcategory ⥤ C` for

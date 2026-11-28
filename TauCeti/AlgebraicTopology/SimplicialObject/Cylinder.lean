@@ -81,35 +81,28 @@ variable {C}
 /-- The coproduct summand inclusion `X.obj m ⟶ ((cylinder C).obj X).obj m` indexed by a monotone
 map `α : m.unop ⟶ ⦋1⦌`. -/
 def cylinderι (X : SimplicialObject C) {m : SimplexCategoryᵒᵖ} (α : m.unop ⟶ ⦋1⦌) :
-    X.obj m ⟶ ((cylinder C).obj X).obj m :=
-  Sigma.ι (fun _ : (m.unop ⟶ ⦋1⦌) ↦ X.obj m) α
+    X.obj m ⟶ ((cylinder C).obj X).obj m := Sigma.ι (fun _ : (m.unop ⟶ ⦋1⦌) ↦ X.obj m) α
 
 /-- The object `((cylinder C).obj X).obj m` is the coproduct of copies of `X.obj m` indexed by
 morphisms `α : m.unop ⟶ ⦋1⦌`, with coproduct inclusions `cylinderι X`. -/
 def isColimitCylinderObj (X : SimplicialObject C) (m : SimplexCategoryᵒᵖ) :
-    IsColimit (Cofan.mk (((cylinder C).obj X).obj m) (cylinderι X)) :=
-  coproductIsCoproduct _
+    IsColimit (Cofan.mk (((cylinder C).obj X).obj m) (cylinderι X)) := coproductIsCoproduct _
 
 /-- Universal morphism out of `((cylinder C).obj X).obj m` determined by its components on each
 summand `α : m.unop ⟶ ⦋1⦌`. -/
 def cylinderDesc {X : SimplicialObject C} {m : SimplexCategoryᵒᵖ} {Z : C}
-    (φ : (m.unop ⟶ ⦋1⦌) → (X.obj m ⟶ Z)) :
-    ((cylinder C).obj X).obj m ⟶ Z :=
-  Sigma.desc φ
+    (φ : (m.unop ⟶ ⦋1⦌) → (X.obj m ⟶ Z)) : ((cylinder C).obj X).obj m ⟶ Z := Sigma.desc φ
 
 @[reassoc (attr := simp)]
 lemma cylinderι_desc {X : SimplicialObject C} {m : SimplexCategoryᵒᵖ} {Z : C}
     (φ : (m.unop ⟶ ⦋1⦌) → (X.obj m ⟶ Z)) (α : m.unop ⟶ ⦋1⦌) :
-    cylinderι X α ≫ cylinderDesc φ = φ α :=
-  Sigma.ι_comp_desc φ α
+    cylinderι X α ≫ cylinderDesc φ = φ α := Sigma.ι_comp_desc φ α
 
 /-- Two morphisms out of `((cylinder C).obj X).obj m` are equal when they agree on every summand
 inclusion `cylinderι X α`. -/
 lemma cylinder_hom_ext {X : SimplicialObject C} {m : SimplexCategoryᵒᵖ} {Z : C}
     {u v : ((cylinder C).obj X).obj m ⟶ Z}
-    (h : ∀ α : m.unop ⟶ ⦋1⦌, cylinderι X α ≫ u = cylinderι X α ≫ v) :
-    u = v :=
-  Sigma.hom_ext _ _ h
+    (h : ∀ α : m.unop ⟶ ⦋1⦌, cylinderι X α ≫ u = cylinderι X α ≫ v) : u = v := Sigma.hom_ext _ _ h
 
 @[reassoc (attr := simp)]
 lemma cylinderι_map (X : SimplicialObject C) {m n : SimplexCategoryᵒᵖ} (θ : m ⟶ n)
@@ -139,9 +132,7 @@ constant map with value `0 : Fin 2`. -/
 def cylinderι₀ : 𝟭 (SimplicialObject C) ⟶ cylinder C where
   app X :=
     { app m := cylinderι X (SimplexCategory.const m.unop ⦋1⦌ 0)
-      naturality m n θ := by
-        simp only [Functor.id_obj, cylinderι_map]
-        rfl }
+      naturality m n θ := by simp only [Functor.id_obj, cylinderι_map]; rfl }
   naturality X Y f := by ext m; simp
 
 @[simp]
@@ -172,8 +163,7 @@ def cylinderπ : cylinder C ⟶ 𝟭 (SimplicialObject C) where
 @[reassoc (attr := simp)]
 lemma cylinderι_cylinderπ_app_app (X : SimplicialObject C) {m : SimplexCategoryᵒᵖ}
     (α : m.unop ⟶ ⦋1⦌) :
-    cylinderι X α ≫ ((cylinderπ C).app X).app m = 𝟙 (X.obj m) :=
-  cylinderι_desc _ α
+    cylinderι X α ≫ ((cylinderπ C).app X).app m = 𝟙 (X.obj m) := cylinderι_desc _ α
 
 @[reassoc (attr := simp)]
 lemma cylinderι₀_comp_cylinderπ : cylinderι₀ C ≫ cylinderπ C = 𝟙 (𝟭 (SimplicialObject C)) := by
@@ -202,8 +192,7 @@ private lemma cylinderι_comp_app_comp_σ {X Y : SimplicialObject C} (Φ : (cyli
 /-- A morphism out of the simplicial cylinder `Φ : (cylinder C).obj X ⟶ Y` restricting to `f` at
 `cylinderι₀` and to `g` at `cylinderι₁` induces a combinatorial simplicial homotopy
 `Homotopy f g`. -/
-def ofCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y}
-    (Φ : (cylinder C).obj X ⟶ Y)
+def ofCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y} (Φ : (cylinder C).obj X ⟶ Y)
     (h₀ : (cylinderι₀ C).app X ≫ Φ = f) (h₁ : (cylinderι₁ C).app X ≫ Φ = g) :
     Homotopy f g where
   h {n} i := X.σ i ≫ cylinderι X (SimplexCategory.toMk₁ i.succ.castSucc) ≫ Φ.app (op ⦋n + 1⦌)
@@ -219,8 +208,7 @@ def ofCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y}
     simp only [Category.assoc, cylinderι_comp_app_comp_δ]
     rw [X.δ_comp_σ_succ'_assoc (Fin.succ_last n)]
     have hα : SimplexCategory.δ (Fin.last (n + 1)) ≫
-          SimplexCategory.toMk₁ (Fin.last n).succ.castSucc =
-        SimplexCategory.const ⦋n⦌ ⦋1⦌ 0 := by
+          SimplexCategory.toMk₁ (Fin.last n).succ.castSucc = SimplexCategory.const ⦋n⦌ ⦋1⦌ 0 := by
       rw [SimplexCategory.δ_comp_toMk₁_of_le _ _ (by simp), Fin.castPred_castSucc,
         Fin.succ_last, SimplexCategory.toMk₁_last n]
     rw [hα, ← cylinderι₀_app_app, ← NatTrans.comp_app, h₀]
@@ -252,8 +240,7 @@ def ofCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y}
         (Fin.castSucc_le_castSucc_iff.mpr (Fin.succ_le_succ_iff.mpr hji)), Fin.castSucc_succ]
 
 @[simp]
-lemma ofCylinderHom_h {X Y : SimplicialObject C} {f g : X ⟶ Y}
-    (Φ : (cylinder C).obj X ⟶ Y)
+lemma ofCylinderHom_h {X Y : SimplicialObject C} {f g : X ⟶ Y} (Φ : (cylinder C).obj X ⟶ Y)
     (h₀ : (cylinderι₀ C).app X ≫ Φ = f) (h₁ : (cylinderι₁ C).app X ≫ Φ = g)
     {n : ℕ} (i : Fin (n + 1)) :
     (ofCylinderHom Φ h₀ h₁).h i =
@@ -270,7 +257,8 @@ private lemma toCylinderHomTerm_δ_of_le {X Y : SimplicialObject C} {f g : X ⟶
     X.δ i ≫ toCylinderHomTerm H n
         (SimplexCategory.toMk₁Equiv.symm (SimplexCategory.δ i ≫ SimplexCategory.toMk₁ k)) =
       toCylinderHomTerm H (n + 1) k ≫ Y.δ i := by
-  rw [SimplexCategory.δ_comp_toMk₁_of_le k i hki, SimplexCategory.toMk₁Equiv_symm_toMk₁]
+  rw [SimplexCategory.δ_comp_toMk₁_of_le k i hki, ← SimplexCategory.toMk₁Equiv_apply,
+    Equiv.symm_apply_apply]
   cases k using Fin.cases with
   | zero => simp [toCylinderHomTerm]
   | succ j =>
@@ -279,8 +267,7 @@ private lemma toCylinderHomTerm_δ_of_le {X Y : SimplicialObject C} {f g : X ⟶
     have hk_pred :
         (j'.castSucc.succ).castPred (Fin.ne_last_of_lt (lt_of_le_of_lt hki i.castSucc_lt_succ)) =
           j'.succ := by simp [← Fin.castSucc_succ]
-    rw [hk_pred]
-    simp only [toCylinderHomTerm, Fin.cases_succ, Category.assoc]
+    rw [hk_pred]; simp only [toCylinderHomTerm, Fin.cases_succ, Category.assoc]
     rw [← Fin.castSucc_succ, ← Y.δ_comp_δ (Fin.castSucc_lt_iff_succ_le.mp hj_lt),
       H.h_castSucc_comp_δ_succ_of_lt_assoc i j' hj_lt]
 
@@ -289,8 +276,7 @@ private lemma toCylinderHomTerm_δ_one {X Y : SimplicialObject C} {f g : X ⟶ Y
     {n : ℕ} (i : Fin (n + 2)) (hki : i.castSucc < (0 : Fin (n + 2)).succ) :
     X.δ i ≫ toCylinderHomTerm H n 0 =
       toCylinderHomTerm H (n + 1) (0 : Fin (n + 2)).succ ≫ Y.δ i := by
-  have hi0 : i = 0 := Fin.le_zero_iff.mp (Fin.castSucc_lt_succ_iff.mp hki)
-  subst hi0
+  have hi0 : i = 0 := Fin.le_zero_iff.mp (Fin.castSucc_lt_succ_iff.mp hki); subst hi0
   simp only [toCylinderHomTerm, Fin.cases_zero, Fin.cases_succ, Category.assoc]
   have hδ : Y.δ 1 ≫ Y.δ (0 : Fin (n + 2)) = Y.δ 0 ≫ Y.δ 0 := by
     simpa [Fin.succ_zero_eq_one, Fin.castSucc_zero] using
@@ -324,7 +310,8 @@ private lemma toCylinderHomTerm_δ {X Y : SimplicialObject C} {f g : X ⟶ Y} (H
   by_cases hki : k ≤ i.castSucc
   · exact toCylinderHomTerm_δ_of_le H i k hki
   · simp only [not_le] at hki
-    rw [SimplexCategory.δ_comp_toMk₁_of_lt k i hki, SimplexCategory.toMk₁Equiv_symm_toMk₁]
+    rw [SimplexCategory.δ_comp_toMk₁_of_lt k i hki, ← SimplexCategory.toMk₁Equiv_apply,
+      Equiv.symm_apply_apply]
     cases k using Fin.cases with
     | zero => exact absurd hki (Fin.not_lt_zero _)
     | succ j =>
@@ -340,7 +327,8 @@ private lemma toCylinderHomTerm_σ {X Y : SimplicialObject C} {f g : X ⟶ Y} (H
         (SimplexCategory.toMk₁Equiv.symm (SimplexCategory.σ i ≫ SimplexCategory.toMk₁ k)) =
       toCylinderHomTerm H n k ≫ Y.σ i := by
   by_cases hki : k ≤ i.castSucc
-  · rw [SimplexCategory.σ_comp_toMk₁_of_le k i hki, SimplexCategory.toMk₁Equiv_symm_toMk₁]
+  · rw [SimplexCategory.σ_comp_toMk₁_of_le k i hki, ← SimplexCategory.toMk₁Equiv_apply,
+      Equiv.symm_apply_apply]
     cases k using Fin.cases with
     | zero => simp [toCylinderHomTerm]
     | succ j =>
@@ -349,7 +337,8 @@ private lemma toCylinderHomTerm_σ {X Y : SimplicialObject C} {f g : X ⟶ Y} (H
         simpa [Fin.castSucc_succ] using Y.δ_comp_σ_of_le (j := i) (i := j.succ) hki
       rw [← H.h_comp_σ_succ_of_lt_assoc i j (Fin.succ_le_castSucc_iff.mp hki).le, hσ]
   · simp only [not_le] at hki
-    rw [SimplexCategory.σ_comp_toMk₁_of_lt k i hki, SimplexCategory.toMk₁Equiv_symm_toMk₁]
+    rw [SimplexCategory.σ_comp_toMk₁_of_lt k i hki, ← SimplexCategory.toMk₁Equiv_apply,
+      Equiv.symm_apply_apply]
     cases k using Fin.cases with
     | zero => exact absurd hki (Fin.not_lt_zero _)
     | succ j =>
@@ -362,21 +351,14 @@ private def toCylinderHomApp {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : Hom
     (Δ : SimplexCategoryᵒᵖ) : ((cylinder C).obj X).obj Δ ⟶ Y.obj Δ :=
   cylinderDesc fun α ↦ toCylinderHomTerm H Δ.unop.len (SimplexCategory.toMk₁Equiv.symm α)
 
-@[reassoc (attr := simp)]
-private lemma cylinderι_comp_toCylinderHomApp {X Y : SimplicialObject C} {f g : X ⟶ Y}
-    (H : Homotopy f g) {n : ℕ} (α : ⦋n⦌ ⟶ ⦋1⦌) :
-    cylinderι X α ≫ toCylinderHomApp H (op ⦋n⦌) =
-      toCylinderHomTerm H n (SimplexCategory.toMk₁Equiv.symm α) :=
-  cylinderι_desc _ α
-
 private lemma toCylinderHomApp_δ {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : Homotopy f g)
     {n : ℕ} (i : Fin (n + 2)) :
     ((cylinder C).obj X).δ i ≫ toCylinderHomApp H (op ⦋n⦌) =
       toCylinderHomApp H (op ⦋n + 1⦌) ≫ Y.δ i := by
   refine cylinder_hom_ext fun α ↦ ?_
-  obtain ⟨k, rfl⟩ := SimplexCategory.toMk₁Equiv.surjective α
-  rw [cylinderι_δ_assoc, cylinderι_comp_toCylinderHomApp, cylinderι_comp_toCylinderHomApp_assoc,
-    Equiv.symm_apply_apply, SimplexCategory.toMk₁Equiv_apply]
+  obtain ⟨k, rfl⟩ := SimplexCategory.toMk₁Equiv.surjective α; dsimp only [toCylinderHomApp]
+  rw [cylinderι_δ_assoc, cylinderι_desc, cylinderι_desc_assoc, Equiv.symm_apply_apply,
+    SimplexCategory.toMk₁Equiv_apply]
   exact toCylinderHomTerm_δ H i k
 
 private lemma toCylinderHomApp_σ {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : Homotopy f g)
@@ -384,9 +366,9 @@ private lemma toCylinderHomApp_σ {X Y : SimplicialObject C} {f g : X ⟶ Y} (H 
     ((cylinder C).obj X).σ i ≫ toCylinderHomApp H (op ⦋n + 1⦌) =
       toCylinderHomApp H (op ⦋n⦌) ≫ Y.σ i := by
   refine cylinder_hom_ext fun α ↦ ?_
-  obtain ⟨k, rfl⟩ := SimplexCategory.toMk₁Equiv.surjective α
-  rw [cylinderι_σ_assoc, cylinderι_comp_toCylinderHomApp, cylinderι_comp_toCylinderHomApp_assoc,
-    Equiv.symm_apply_apply, SimplexCategory.toMk₁Equiv_apply]
+  obtain ⟨k, rfl⟩ := SimplexCategory.toMk₁Equiv.surjective α; dsimp only [toCylinderHomApp]
+  rw [cylinderι_σ_assoc, cylinderι_desc, cylinderι_desc_assoc, Equiv.symm_apply_apply,
+    SimplexCategory.toMk₁Equiv_apply]
   exact toCylinderHomTerm_σ H i k
 
 /-- Conversely, any combinatorial simplicial homotopy `H : Homotopy f g` assembles into a morphism
@@ -399,6 +381,9 @@ def toCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : Homotopy f g) 
       (MorphismProperty.naturalityProperty (toCylinderHomApp H)).unop
       (fun i ↦ toCylinderHomApp_δ H i) (fun i ↦ toCylinderHomApp_σ H i)) θ.unop
 
+private lemma toCylinderHom_app {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : Homotopy f g)
+    (Δ : SimplexCategoryᵒᵖ) : H.toCylinderHom.app Δ = toCylinderHomApp H Δ := (rfl)
+
 /-- Evaluating `H.toCylinderHom` on the summand with nonzero enumeration index `j.succ`, namely
 `SimplexCategory.toMk₁ j.succ` (where `j = Fin.last n` gives the `0`-end), recovers
 `H.h j ≫ Y.δ j.succ`. -/
@@ -407,7 +392,8 @@ lemma cylinderι_toMk₁_succ_comp_toCylinderHom_app {X Y : SimplicialObject C} 
     (H : Homotopy f g) {n : ℕ} (j : Fin (n + 1)) :
     cylinderι X (SimplexCategory.toMk₁ j.succ) ≫ H.toCylinderHom.app (op ⦋n⦌) =
       H.h j ≫ Y.δ j.succ := by
-  change cylinderι X (SimplexCategory.toMk₁ j.succ) ≫ toCylinderHomApp H (op ⦋n⦌) = _
+  rw [toCylinderHom_app]; dsimp only [toCylinderHomApp]
+  rw [cylinderι_desc, ← SimplexCategory.toMk₁Equiv_apply, Equiv.symm_apply_apply]
   simp [toCylinderHomTerm]
 
 /-- Evaluating `H.toCylinderHom` on the constant-`1` summand `SimplexCategory.const m.unop ⦋1⦌ 1`
@@ -417,10 +403,9 @@ lemma cylinderι_const_one_comp_toCylinderHom_app {X Y : SimplicialObject C} {f 
     (H : Homotopy f g) (m : SimplexCategoryᵒᵖ) :
     cylinderι X (SimplexCategory.const m.unop ⦋1⦌ 1) ≫ H.toCylinderHom.app m = g.app m := by
   obtain ⟨m⟩ := m; induction m using SimplexCategory.rec with | _ n
-  change cylinderι X (SimplexCategory.const ⦋n⦌ ⦋1⦌ 1) ≫ toCylinderHomApp H (op ⦋n⦌) = _
-  rw [← SimplexCategory.toMk₁_zero n, cylinderι_comp_toCylinderHomApp,
-    SimplexCategory.toMk₁Equiv_symm_toMk₁]
-  simp [toCylinderHomTerm]
+  rw [toCylinderHom_app]; dsimp only [toCylinderHomApp]
+  rw [← SimplexCategory.toMk₁_zero n, cylinderι_desc, ← SimplexCategory.toMk₁Equiv_apply,
+    Equiv.symm_apply_apply]; simp [toCylinderHomTerm]
 
 /-- Evaluating `H.toCylinderHom` on the constant-`0` summand `SimplexCategory.const m.unop ⦋1⦌ 0`
 recovers `f.app m`. -/
@@ -429,10 +414,10 @@ lemma cylinderι_const_zero_comp_toCylinderHom_app {X Y : SimplicialObject C} {f
     (H : Homotopy f g) (m : SimplexCategoryᵒᵖ) :
     cylinderι X (SimplexCategory.const m.unop ⦋1⦌ 0) ≫ H.toCylinderHom.app m = f.app m := by
   obtain ⟨m⟩ := m; induction m using SimplexCategory.rec with | _ n
-  change cylinderι X (SimplexCategory.const ⦋n⦌ ⦋1⦌ 0) ≫ toCylinderHomApp H (op ⦋n⦌) = _
-  rw [← SimplexCategory.toMk₁_last n, cylinderι_comp_toCylinderHomApp,
-    SimplexCategory.toMk₁Equiv_symm_toMk₁, ← Fin.succ_last, toCylinderHomTerm, Fin.cases_succ,
-    Fin.succ_last, H.h_last_comp_δ_last]
+  rw [toCylinderHom_app]; dsimp only [toCylinderHomApp]
+  rw [← SimplexCategory.toMk₁_last n, cylinderι_desc, ← SimplexCategory.toMk₁Equiv_apply,
+    Equiv.symm_apply_apply, ← Fin.succ_last, toCylinderHomTerm, Fin.cases_succ, Fin.succ_last,
+    H.h_last_comp_δ_last]
 
 /-- Restricting `H.toCylinderHom` along the `0`-end inclusion recovers `f`. -/
 @[reassoc (attr := simp)]
@@ -449,12 +434,10 @@ lemma cylinderι₁_comp_toCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y
 lemma ofCylinderHom_toCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y} (H : Homotopy f g) :
     ofCylinderHom H.toCylinderHom (cylinderι₀_comp_toCylinderHom H)
       (cylinderι₁_comp_toCylinderHom H) = H := by
-  ext n i
-  rw [ofCylinderHom_h]
-  change X.σ i ≫ cylinderι X (SimplexCategory.toMk₁ i.succ.castSucc) ≫
-      toCylinderHomApp H (op ⦋n + 1⦌) = _
-  rw [cylinderι_comp_toCylinderHomApp, SimplexCategory.toMk₁Equiv_symm_toMk₁, Fin.castSucc_succ i,
-    toCylinderHomTerm, Fin.cases_succ, ← H.h_comp_σ_succ_of_lt_assoc i i le_rfl]
+  ext n i; rw [ofCylinderHom_h, toCylinderHom_app]; dsimp only [toCylinderHomApp]
+  rw [cylinderι_desc, ← SimplexCategory.toMk₁Equiv_apply, Equiv.symm_apply_apply,
+    Fin.castSucc_succ i, toCylinderHomTerm, Fin.cases_succ,
+    ← H.h_comp_σ_succ_of_lt_assoc i i le_rfl]
   have hδ : Y.σ i.succ ≫ Y.δ i.castSucc.succ = 𝟙 _ := by
     simpa [Fin.castSucc_succ] using Y.δ_comp_σ_self (i := i.succ)
   rw [hδ, Category.comp_id]
@@ -462,16 +445,12 @@ lemma ofCylinderHom_toCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y} (H 
 /-- Reassembling the cylinder map from `ofCylinderHom Φ h₀ h₁` recovers `Φ`. -/
 @[simp]
 lemma toCylinderHom_ofCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y}
-    (Φ : (cylinder C).obj X ⟶ Y)
-    (h₀ : (cylinderι₀ C).app X ≫ Φ = f) (h₁ : (cylinderι₁ C).app X ≫ Φ = g) :
-    (ofCylinderHom Φ h₀ h₁).toCylinderHom = Φ := by
-  ext Δ
-  obtain ⟨Δ⟩ := Δ; induction Δ using SimplexCategory.rec with | _ n
+    (Φ : (cylinder C).obj X ⟶ Y) (h₀ : (cylinderι₀ C).app X ≫ Φ = f)
+    (h₁ : (cylinderι₁ C).app X ≫ Φ = g) : (ofCylinderHom Φ h₀ h₁).toCylinderHom = Φ := by
+  ext Δ; obtain ⟨Δ⟩ := Δ; induction Δ using SimplexCategory.rec with | _ n
   refine cylinder_hom_ext fun α ↦ ?_
   obtain ⟨k, rfl⟩ := SimplexCategory.toMk₁Equiv.surjective α
-  change cylinderι X (SimplexCategory.toMk₁Equiv k) ≫
-      toCylinderHomApp (ofCylinderHom Φ h₀ h₁) (op ⦋n⦌) = _
-  rw [cylinderι_comp_toCylinderHomApp, Equiv.symm_apply_apply]
+  rw [toCylinderHom_app]; dsimp only [toCylinderHomApp]; rw [cylinderι_desc, Equiv.symm_apply_apply]
   cases k using Fin.cases with
   | zero =>
     rw [toCylinderHomTerm, Fin.cases_zero, ← h₁, NatTrans.comp_app, cylinderι₁_app_app,
@@ -481,36 +460,36 @@ lemma toCylinderHom_ofCylinderHom {X Y : SimplicialObject C} {f g : X ⟶ Y}
       cylinderι_comp_app_comp_δ, X.δ_comp_σ_succ_assoc, SimplexCategory.toMk₁Equiv_apply,
       SimplexCategory.δ_comp_toMk₁_of_le j.succ.castSucc j.succ (by simp), Fin.castPred_castSucc]
 
+@[reassoc]
+private lemma σ_comp_h_comp_δ_succ {X Y : SimplicialObject C} {f g : X ⟶ Y}
+    (H : Homotopy f g) {n : ℕ} (i : Fin (n + 1)) :
+    X.σ i ≫ H.h i.castSucc ≫ Y.δ i.castSucc.succ = H.h i := by
+  have hH := congrArg (fun K : Homotopy f g ↦ K.h i) (ofCylinderHom_toCylinderHom H)
+  simp only [ofCylinderHom_h, Fin.castSucc_succ,
+    cylinderι_toMk₁_succ_comp_toCylinderHom_app] at hH
+  exact hH
+
 /-- Precomposing a simplicial homotopy `H` with `u : X' ⟶ X` corresponds under `toCylinderHom` to
 precomposing `H.toCylinderHom` with `(cylinder C).map u`. -/
 @[simp]
 lemma toCylinderHom_precomp {X' X Y : SimplicialObject C} {f g : X ⟶ Y} (H : Homotopy f g)
-    (u : X' ⟶ X) :
-    (H.precomp u).toCylinderHom = (cylinder C).map u ≫ H.toCylinderHom := by
+    (u : X' ⟶ X) : (H.precomp u).toCylinderHom = (cylinder C).map u ≫ H.toCylinderHom := by
   rw [← toCylinderHom_ofCylinderHom ((cylinder C).map u ≫ H.toCylinderHom)
     (by rw [← (cylinderι₀ C).naturality_assoc u, cylinderι₀_comp_toCylinderHom])
     (by rw [← (cylinderι₁ C).naturality_assoc u, cylinderι₁_comp_toCylinderHom])]
   congr 1; ext n i
-  have hH := congrArg (fun K : Homotopy f g ↦ K.h i) (ofCylinderHom_toCylinderHom H)
-  simp only [ofCylinderHom_h, Fin.castSucc_succ,
-    cylinderι_toMk₁_succ_comp_toCylinderHom_app] at hH
-  simp [ofCylinderHom_h, cylinderι_cylinder_map_assoc, Fin.castSucc_succ, hH]
+  simp [ofCylinderHom_h, cylinderι_cylinder_map_assoc, Fin.castSucc_succ, σ_comp_h_comp_δ_succ]
 
 /-- Postcomposing a simplicial homotopy `H` with `v : Y ⟶ Y'` corresponds under `toCylinderHom` to
 postcomposing `H.toCylinderHom` with `v`. -/
 @[simp]
 lemma toCylinderHom_postcomp {X Y Y' : SimplicialObject C} {f g : X ⟶ Y} (H : Homotopy f g)
-    (v : Y ⟶ Y') :
-    (H.postcomp v).toCylinderHom = H.toCylinderHom ≫ v := by
+    (v : Y ⟶ Y') : (H.postcomp v).toCylinderHom = H.toCylinderHom ≫ v := by
   rw [← toCylinderHom_ofCylinderHom (f := f ≫ v) (g := g ≫ v) (H.toCylinderHom ≫ v)
     (by simp) (by simp)]
   congr 1; ext n i
-  have hH := congrArg (fun K : Homotopy f g ↦ K.h i) (ofCylinderHom_toCylinderHom H)
-  simp only [ofCylinderHom_h, Fin.castSucc_succ,
-    cylinderι_toMk₁_succ_comp_toCylinderHom_app] at hH
-  simp only [Homotopy.postcomp_h, ofCylinderHom_h, Fin.castSucc_succ, NatTrans.comp_app,
-    cylinderι_toMk₁_succ_comp_toCylinderHom_app_assoc]
-  rw [reassoc_of% hH]
+  simp only [Homotopy.postcomp_h, ofCylinderHom_h, NatTrans.comp_app, Fin.castSucc_succ,
+    cylinderι_toMk₁_succ_comp_toCylinderHom_app_assoc, σ_comp_h_comp_δ_succ_assoc]
 
 /-- The cylinder map associated to the constant homotopy `Homotopy.refl f` factors through the
 folding projection `cylinderπ`. -/
@@ -525,8 +504,7 @@ lemma toCylinderHom_refl {X Y : SimplicialObject C} (f : X ⟶ Y) :
 simplicial cylinder `(cylinder C).obj X ⟶ Y` restricting to `f` at `cylinderι₀` and to `g` at
 `cylinderι₁`. -/
 def cylinderHomEquiv {X Y : SimplicialObject C} (f g : X ⟶ Y) :
-    Homotopy f g ≃
-      { Φ : (cylinder C).obj X ⟶ Y //
+    Homotopy f g ≃ { Φ : (cylinder C).obj X ⟶ Y //
         (cylinderι₀ C).app X ≫ Φ = f ∧ (cylinderι₁ C).app X ≫ Φ = g } where
   toFun H := ⟨H.toCylinderHom, cylinderι₀_comp_toCylinderHom H, cylinderι₁_comp_toCylinderHom H⟩
   invFun Φ := ofCylinderHom Φ.val Φ.property.left Φ.property.right

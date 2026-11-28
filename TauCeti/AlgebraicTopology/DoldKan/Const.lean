@@ -46,8 +46,7 @@ lemma isZero_N_const_obj_X_succ (X : C) (m : ℕ) :
     IsZero ((N.obj ((SimplicialObject.const C).obj X)).X (m + 1)) := by
   have hP : (PInfty (X := (SimplicialObject.const C).obj X)).f (m + 1) = 0 := by
     have hσ := σ_comp_PInfty ((SimplicialObject.const C).obj X) (0 : Fin (m + 1))
-    dsimp [SimplicialObject.σ] at hσ
-    rwa [Category.id_comp] at hσ
+    dsimp [SimplicialObject.σ] at hσ; rwa [Category.id_comp] at hσ
   rw [IsZero.iff_id_eq_zero, ← HomologicalComplex.id_f,
     ← inclusionN_app_comp_PInftyToN_app ((SimplicialObject.const C).obj X),
     HomologicalComplex.comp_f, ← inclusionN_app_comp_PInfty ((SimplicialObject.const C).obj X),
@@ -82,15 +81,13 @@ def N.constIso : SimplicialObject.const C ⋙ N ≅ ChainComplex.single₀ C :=
     simpa using hnat
 
 /-- In degree `0`, the forward map of `N.constIso` at `X` is the inclusion of normalized chains. -/
-@[simp]
-lemma N.constIso_hom_app_f_zero (X : C) :
+@[simp] lemma N.constIso_hom_app_f_zero (X : C) :
     (N.constIso.hom.app X).f 0 = (inclusionN.app ((SimplicialObject.const C).obj X)).f 0 := by
   simp [N.constIso, N.constIsoApp]
 
 /-- In degree `0`, the inverse map of `N.constIso` at `X` is the projection onto normalized
 chains. -/
-@[simp]
-lemma N.constIso_inv_app_f_zero (X : C) :
+@[simp] lemma N.constIso_inv_app_f_zero (X : C) :
     (N.constIso.inv.app X).f 0 = (PInftyToN.app ((SimplicialObject.const C).obj X)).f 0 := by
   simp [N.constIso, N.constIsoApp]
 
@@ -102,8 +99,7 @@ def Γ.single₀Iso : ChainComplex.single₀ C ⋙ Γ ≅ SimplicialObject.const
 
 /-- The forward map of `Γ.single₀Iso` at `X` is `Γ.map (N.constIso.inv.app X)` followed by the
 inverse of the Dold–Kan unit isomorphism `ε`. -/
-@[simp]
-lemma Γ.single₀Iso_hom_app (X : C) :
+@[simp] lemma Γ.single₀Iso_hom_app (X : C) :
     Γ.single₀Iso.hom.app X =
       Γ.map (N.constIso.inv.app X) ≫ ε.inv.app ((SimplicialObject.const C).obj X) := by
   simp [Γ.single₀Iso, Iso.compInverseIso, equivalence_unitIso, equivalence_inverse,
@@ -111,8 +107,7 @@ lemma Γ.single₀Iso_hom_app (X : C) :
 
 /-- The inverse map of `Γ.single₀Iso` at `X` is the Dold–Kan unit isomorphism `ε` followed by
 `Γ.map (N.constIso.hom.app X)`. -/
-@[simp]
-lemma Γ.single₀Iso_inv_app (X : C) :
+@[simp] lemma Γ.single₀Iso_inv_app (X : C) :
     Γ.single₀Iso.inv.app X =
       ε.hom.app ((SimplicialObject.const C).obj X) ≫ Γ.map (N.constIso.hom.app X) := by
   simp [Γ.single₀Iso, Iso.compInverseIso, equivalence_unitIso, equivalence_inverse,
