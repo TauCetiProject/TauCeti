@@ -657,9 +657,9 @@ theorem _root_.MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_
         fun x hx ↦ hx.trans_le (hle x)
       exact mul_le_mul_left (measure_mono hsub) _
 
-/-- The upper layer-cake bound for an almost everywhere nonnegative real function, obtained by
-applying `MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul`
-to `ENNReal.ofReal ∘ f`. -/
+/-- For `f : β → ℝ` almost everywhere nonnegative and `0 < p`, the lower integral of
+`ENNReal.ofReal (f x ^ p)` is at most `p` times the integral over `t > 0` of the measure of
+`{x | t < f x}` weighted by `t ^ (p - 1)`. The function `f` need not be measurable. -/
 theorem lintegral_ofReal_rpow_le_lintegral_meas_lt_mul {ν : Measure β} {f : β → ℝ}
     (hf : 0 ≤ᵐ[ν] f)
     {p : ℝ} (hp : 0 < p) :
