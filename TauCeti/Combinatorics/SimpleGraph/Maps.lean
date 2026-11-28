@@ -22,7 +22,8 @@ on edges.
 The window of a graph on `ℕ` spanned by the first `n` labels is the pullback along `Fin.val`; it
 is how a graph on an infinite label set is read as a finite sample. A graph is also recorded by
 its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges of `G` by
-`SimpleGraph.Iso.mapEdgeSet`.
+`SimpleGraph.Iso.mapEdgeSet`. When `G` has finitely many edges, an injective endomorphism of `G`
+reflects adjacency, so `RelIso.ofBijective` makes a bijective one an automorphism.
 
 ## Main definitions
 
@@ -42,6 +43,8 @@ its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges
 * `SimpleGraph.adjArray_injective` — a graph is determined by its adjacency array;
 * `SimpleGraph.Hom.mapDart_symm` — a graph homomorphism commutes with reversing a dart;
 * `SimpleGraph.Hom.mapDart_id`, `SimpleGraph.Hom.mapDart_comp` — mapping darts is functorial;
+* `SimpleGraph.Hom.map_adj_iff_of_injective` — an injective endomorphism of a graph with finitely
+  many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex.
 -/
@@ -140,6 +143,17 @@ theorem mapDart_comp {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {I : Si
     (g : H →g I) (f : G →g H) (d : G.Dart) :
     (g.comp f).mapDart d = g.mapDart (f.mapDart d) :=
   (rfl)
+
+/-- An injective endomorphism of a graph with finitely many edges reflects adjacency. -/
+theorem map_adj_iff_of_injective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Injective f) {u v : V} : G.Adj (f u) (f v) ↔ G.Adj u v := by
+  refine ⟨fun h => ?_, f.map_adj⟩
+  -- `f` maps the finite edge set injectively into itself, so every edge is an image.
+  obtain ⟨e, he⟩ := Finite.injective_iff_surjective.mp (mapEdgeSet.injective f hf)
+    ⟨s(f u, f v), h⟩
+  have hev : (e : Sym2 V) = s(u, v) :=
+    Sym2.map.injective hf (by simpa using congrArg Subtype.val he)
+  simpa [hev] using e.property
 
 end Hom
 
