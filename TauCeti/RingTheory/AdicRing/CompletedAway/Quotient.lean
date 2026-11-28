@@ -65,8 +65,10 @@ private noncomputable def quotientBackward :
     CompletedAway (A ⧸ J) (Ideal.Quotient.mk J f) →+*
       (CompletedAway A f ⧸ J.map (algebraMap A (CompletedAway A f))) :=
   lift (Ideal.quotientMap _ (algebraMap A (CompletedAway A f)) Ideal.le_comap_map)
-    ((QuotientRing.isOpenQuotientMap_mk J).isQuotientMap.continuous_iff.mpr
-      ((QuotientRing.isOpenQuotientMap_mk _).continuous.comp (continuous_algebraMap A f)))
+    (by
+      apply (QuotientRing.isOpenQuotientMap_mk J).isQuotientMap.continuous_iff.mpr
+      rw [← RingHom.coe_comp, Ideal.quotientMap_comp_mk, RingHom.coe_comp]
+      exact (QuotientRing.isOpenQuotientMap_mk _).continuous.comp (continuous_algebraMap A f))
     (by
       rw [Ideal.quotientMap_mk]
       exact (isUnit_algebraMap_self A f).map (Ideal.Quotient.mk _))
