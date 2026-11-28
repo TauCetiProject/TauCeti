@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Algebra.BigOperators.Module
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Data.Nat.Choose.Sum
@@ -33,6 +34,10 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
+  times the sum of the last weight's norm and the variation, using `Finset.sum_range_by_parts`.
+  The nonnegative decreasing case gives `TauCeti.norm_sum_range_smul_le_of_antitoneOn` and
+  the interval bound `TauCeti.norm_sum_Ioc_smul_le`.
 * `TauCeti.norm_sqrt_smul_sq`: scaling a vector by `√a`, `a ≥ 0`, multiplies its squared norm by
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
@@ -148,6 +153,75 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
     ‖∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i‖ ≤ (∑ i ∈ s, ‖a i‖) * δ := by
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
+
+section SummationByParts
+
+open Finset
+
+/-- If the prefix sums of `a` through length `n` have norm at most `B`, the weighted sum is
+bounded by `B` times the sum of `‖w (n - 1)‖` and the variation of the weights. -/
+theorem norm_sum_range_smul_le_of_bounded_prefix {R E : Type*} [SeminormedRing R]
+    [SeminormedAddCommGroup E] [Module R E] [IsBoundedSMul R E] {a : ℕ → E} {w : ℕ → R}
+    {B : ℝ} {n : ℕ} (ha : ∀ k ≤ n, ‖∑ i ∈ range k, a i‖ ≤ B) :
+    ‖∑ i ∈ range n, w i • a i‖ ≤
+      B * (‖w (n - 1)‖ + ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖) := by
+  rw [sum_range_by_parts, mul_add, mul_comm B ‖w (n - 1)‖, mul_comm B (∑ _ ∈ _, _)]
+  refine norm_sub_le_of_le ((norm_smul_le _ _).trans ?_) ?_
+  · exact mul_le_mul_of_nonneg_left (ha n le_rfl) (norm_nonneg _)
+  · exact norm_sum_smul_le_sum_norm_mul fun i hi ↦ ha (i + 1) (by
+      have hi' := mem_range.mp hi
+      lia)
+
+/-- **Abel's inequality** for a finite sum. If the prefix sums of `a` through length `n` have
+norm at most `B` and the weights are antitone on `Set.Iio n` with `0 ≤ w (n - 1)`, the
+weighted sum has norm at most `B * w 0`. For `n = 0`, the weight condition is `0 ≤ w 0`. -/
+theorem norm_sum_range_smul_le_of_antitoneOn {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
+    [IsBoundedSMul ℝ E] {a : ℕ → E} {w : ℕ → ℝ} {B : ℝ} {n : ℕ}
+    (ha : ∀ k ≤ n, ‖∑ i ∈ range k, a i‖ ≤ B)
+    (hw : AntitoneOn w (Set.Iio n)) (hw₀ : 0 ≤ w (n - 1)) :
+    ‖∑ i ∈ range n, w i • a i‖ ≤ B * w 0 := by
+  have hvar : ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖ = w 0 - w (n - 1) := by
+    rw [← sum_range_sub' w (n - 1)]
+    refine sum_congr rfl fun i hi ↦ ?_
+    have hi' := mem_range.mp hi
+    have h := hw (Set.mem_Iio.mpr (by lia : i < n))
+      (Set.mem_Iio.mpr (by lia : i + 1 < n)) (Nat.le_succ i)
+    rw [Real.norm_of_nonpos (sub_nonpos.mpr h), neg_sub]
+  have htotal : ‖w (n - 1)‖ + ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖ = w 0 := by
+    rw [Real.norm_of_nonneg hw₀, hvar]
+    ring
+  simpa only [htotal] using norm_sum_range_smul_le_of_bounded_prefix (w := w) ha
+
+/-- **Abel's inequality** for a block of a series. If every partial sum `∑ k ∈ Icc 1 n, a k`
+has norm at most `B`, and the real weights `w` are nonnegative and antitone beyond `K`, then
+`‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1)` for every `M`. Mathlib's
+`Finset.abs_sum_mul_le_mul_of_abs_sum_range_le` is the corresponding inequality in a linearly
+ordered ring. -/
+theorem norm_sum_Ioc_smul_le {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
+    [IsBoundedSMul ℝ E] {a : ℕ → E} {w : ℕ → ℝ} {B : ℝ} {K : ℕ}
+    (hw : AntitoneOn w (Set.Ioi K)) (hw₀ : ∀ n, K < n → 0 ≤ w n)
+    (ha : ∀ n, ‖∑ k ∈ Icc 1 n, a k‖ ≤ B) (M : ℕ) :
+    ‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1) := by
+  have reindex (f : ℕ → E) (m : ℕ) :
+      ∑ i ∈ Ioc K m, f i = ∑ i ∈ range (m - K), f (K + 1 + i) := by
+    rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
+  have hprefix (k : ℕ) : ‖∑ i ∈ range k, a (K + 1 + i)‖ ≤ 2 * B := by
+    have hreindex := reindex a (k + K)
+    rw [Nat.add_sub_cancel] at hreindex
+    have hIcc (n : ℕ) : Icc 1 n = Ioc 0 n := Icc_add_one_left_eq_Ioc 0 n
+    have hsplit : ∑ i ∈ Icc 1 (k + K), a i =
+        (∑ i ∈ Icc 1 K, a i) + ∑ i ∈ Ioc K (k + K), a i := by
+      rw [hIcc, hIcc, sum_Ioc_consecutive _ (Nat.zero_le K) (Nat.le_add_left K k)]
+    rw [← hreindex, eq_sub_iff_add_eq'.2 hsplit.symm, two_mul]
+    exact norm_sub_le_of_le (ha _) (ha _)
+  rw [reindex (fun i ↦ w i • a i) M]
+  have h := norm_sum_range_smul_le_of_antitoneOn (n := M - K)
+    (a := fun i ↦ a (K + 1 + i)) (w := fun i ↦ w (K + 1 + i)) (fun k _ ↦ hprefix k)
+    (fun i _ j _ hij ↦ hw (Set.mem_Ioi.mpr (by lia)) (Set.mem_Ioi.mpr (by lia)) (by lia))
+    (hw₀ _ (by lia))
+  simpa only [Nat.add_zero] using h
+
+end SummationByParts
 
 /-- The squared norm of a vector scaled by the square root of `a ≥ 0` is multiplied by `a`. -/
 theorem norm_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a : ℝ}

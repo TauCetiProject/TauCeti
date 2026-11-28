@@ -13,7 +13,7 @@ public import Mathlib.NumberTheory.DirichletCharacter.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Data.Nat.Periodic
-import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.Interval
 import TauCeti.Data.ZMod.FinEquiv

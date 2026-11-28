@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
-# The principal logarithm of a quotient
+# The principal logarithm of quotients and chords
 
 The real part of `log (x / y)` is always `log ‖x‖ - log ‖y‖`, so the quotient rule
 `log (x / y) = log x - log y` for the principal logarithm holds exactly when the corresponding
@@ -21,6 +21,8 @@ rule `arg (x / y) = arg x - arg y` holds for the principal argument, that is, wh
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
+  `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
 -/
 
 public section
@@ -45,3 +47,15 @@ theorem log_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
     (arg_div_eq_sub_arg_iff hx₀ hy₀).1 (arg_div_of_re_pos hx hy)
 
 end Complex
+
+namespace Real
+
+/-- For any real angle `θ`, the real part of `log (1 - exp (θ i))` is the logarithm of the
+chord length, `log (2 sin (θ / 2))`. The identity includes the zero chord because
+`Real.log 0 = 0`. -/
+theorem re_log_one_sub_exp_ofReal_mul_I (θ : ℝ) :
+    (Complex.log (1 - Complex.exp (θ * Complex.I))).re = log (2 * sin (θ / 2)) := by
+  rw [Complex.log_re, norm_sub_rev, mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one,
+    Real.norm_eq_abs, log_abs]
+
+end Real
