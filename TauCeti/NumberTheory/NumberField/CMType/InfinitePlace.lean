@@ -138,7 +138,13 @@ theorem completionRingEquiv_apply (w : InfinitePlace E) (z : w.Completion) :
 /-- The inverse of `completionRingEquiv Φ w` is an isometry `ℂ → E_w`. -/
 theorem isometry_completionRingEquiv_symm (w : InfinitePlace E) :
     Isometry (Φ.completionRingEquiv w).symm :=
-  (Φ.isometry_completionEmbedding w).right_inv (Φ.completionRingEquiv w).right_inv
+  by
+    have h : Isometry (Φ.completionRingEquiv w) := by
+      have hfun : ⇑(Φ.completionRingEquiv w) = ⇑(Φ.completionEmbedding w) :=
+        funext (Φ.completionRingEquiv_apply w)
+      rw [hfun]
+      exact Φ.isometry_completionEmbedding w
+    exact h.right_inv (Φ.completionRingEquiv w).right_inv
 
 /-- The inverse of `completionRingEquiv Φ w` is continuous. -/
 @[fun_prop, continuity]
