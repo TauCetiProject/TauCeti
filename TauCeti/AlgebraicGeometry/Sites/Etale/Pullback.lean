@@ -9,7 +9,8 @@ public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Over
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
@@ -23,13 +24,18 @@ preserves finite limits and covering sieves, giving direct image `f.smallEtalePu
 weak sheafification) inverse image `f.smallEtalePullback A`:
 
 * **Pseudofunctoriality**: `smallEtalePullbackId`, `smallEtalePullbackComp`,
-  `smallEtalePullbackCongr`, and `smallEtalePullbackConstantSheafIso`.
+  `smallEtalePullbackCongr`, `smallEtalePullbackConstantSheafIso`, and
+  `yonedaCompSmallEtalePullbackIso`.
 * **Étale morphism case**: for étale `j : X ⟶ Y`, `j.smallEtaleMap ⊣ j.smallEtaleBaseChange`
   yields `isRightAdjoint_smallEtalePushforward_of_etale`, `smallEtalePullbackIsoMapPushforward`,
-  and `AlgebraicGeometry.Scheme.Etale.smallEtalePullbackIsoOver`.
+  `yonedaCompSmallEtaleMapPushforwardIso`, and
+  `AlgebraicGeometry.Scheme.Etale.smallEtalePullbackIsoOver`; restriction to `Over U` is
+  therefore a left adjoint (`AlgebraicGeometry.Scheme.Etale.isLeftAdjoint_overPullback`).
 * **Geometric stalks and exactness**: `smallEtalePullbackCompSheafFiberIso` identifies stalks at
   `s : Spec Ω ⟶ X` with stalks at `s ≫ f`, and `preservesFiniteLimits_smallEtalePullback` deduces
-  left exactness from the conservative family of geometric points.
+  left exactness from the conservative family of geometric points. For an étale monomorphism
+  `j`, `smallEtaleMapCompFiberIso` identifies the fibre at `s ≫ j` of an étale `X`-scheme regarded
+  over `Y` with its fibre at `s`.
 
 ## References
 
@@ -236,6 +242,65 @@ noncomputable abbrev smallEtalePullbackIsoMapPushforward (j : X ⟶ Y) [Etale j]
       j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X) (smallEtaleTopology Y) :=
   j.smallEtaleMapBaseChangeAdj.sheafPullbackIso A (smallEtaleTopology X) (smallEtaleTopology Y)
 
+/-- Pulling back a representable étale sheaf along any morphism of schemes `f : X ⟶ Y` recovers
+the representable sheaf of the base change. -/
+noncomputable def yonedaCompSmallEtalePullbackIso (f : X ⟶ Y) :
+    (smallEtaleTopology Y).yoneda ⋙ f.smallEtalePullback (Type u) ≅
+      f.smallEtaleBaseChange ⋙ (smallEtaleTopology X).yoneda :=
+  Functor.yonedaCompSheafPullbackIso f.smallEtaleBaseChange
+    (smallEtaleTopology Y) (smallEtaleTopology X)
+
+/-- For an étale morphism `j : X ⟶ Y`, precomposing a representable étale sheaf along
+`j.smallEtaleMap` recovers the representable sheaf of the base change. -/
+noncomputable def yonedaCompSmallEtaleMapPushforwardIso (j : X ⟶ Y) [Etale j] :
+    (smallEtaleTopology Y).yoneda ⋙ j.smallEtaleMap.sheafPushforwardContinuous (Type u)
+        (smallEtaleTopology X) (smallEtaleTopology Y) ≅
+      j.smallEtaleBaseChange ⋙ (smallEtaleTopology X).yoneda :=
+  Functor.isoWhiskerLeft (smallEtaleTopology Y).yoneda
+      (j.smallEtalePullbackIsoMapPushforward (Type u)).symm ≪≫
+    j.yonedaCompSmallEtalePullbackIso
+
+/-- Evaluating the forward component of `j.yonedaCompSmallEtaleMapPushforwardIso` on a section
+applies the base-change adjunction equivalence `j.smallEtaleMapBaseChangeAdj.homEquiv`. -/
+@[simp]
+lemma yonedaCompSmallEtaleMapPushforwardIso_hom_app_hom_app_apply (j : X ⟶ Y) [Etale j]
+    (V : Y.Etale) (W : X.Etale) (s : j.smallEtaleMap.obj W ⟶ V) :
+    dsimp% (((j.yonedaCompSmallEtaleMapPushforwardIso).hom.app V).hom.app (Opposite.op W)) s =
+      j.smallEtaleMapBaseChangeAdj.homEquiv W V s :=
+  j.smallEtaleMapBaseChangeAdj.sheafPullbackIso_inv_comp_yonedaCompSheafPullbackIso_hom_app_apply
+    (smallEtaleTopology X) (smallEtaleTopology Y) V W s
+
+/-- Evaluating the inverse component of `j.yonedaCompSmallEtaleMapPushforwardIso` on a section
+applies the inverse base-change adjunction equivalence
+`(j.smallEtaleMapBaseChangeAdj.homEquiv W V).symm`. -/
+@[simp]
+lemma yonedaCompSmallEtaleMapPushforwardIso_inv_app_hom_app_apply (j : X ⟶ Y) [Etale j]
+    (V : Y.Etale) (W : X.Etale) (t : W ⟶ j.smallEtaleBaseChange.obj V) :
+    dsimp% (((j.yonedaCompSmallEtaleMapPushforwardIso).inv.app V).hom.app (Opposite.op W)) t =
+      (j.smallEtaleMapBaseChangeAdj.homEquiv W V).symm t :=
+  j.smallEtaleMapBaseChangeAdj.yonedaCompSheafPullbackIso_inv_comp_sheafPullbackIso_hom_app_apply
+    (smallEtaleTopology X) (smallEtaleTopology Y) V W t
+
+/-- For an étale morphism `j : X ⟶ Y`, the forward component of `j.yonedaCompSmallEtalePullbackIso`
+factors through `j.smallEtalePullbackIsoMapPushforward` and
+`j.yonedaCompSmallEtaleMapPushforwardIso`. -/
+lemma yonedaCompSmallEtalePullbackIso_hom_app_of_etale (j : X ⟶ Y) [Etale j] (V : Y.Etale) :
+    j.yonedaCompSmallEtalePullbackIso.hom.app V =
+      (j.smallEtalePullbackIsoMapPushforward (Type u)).hom.app
+          ((smallEtaleTopology Y).yoneda.obj V) ≫
+        j.yonedaCompSmallEtaleMapPushforwardIso.hom.app V := by
+  simp [yonedaCompSmallEtaleMapPushforwardIso]
+
+/-- For an étale morphism `j : X ⟶ Y`, the inverse component of `j.yonedaCompSmallEtalePullbackIso`
+factors through `j.yonedaCompSmallEtaleMapPushforwardIso` and
+`j.smallEtalePullbackIsoMapPushforward`. -/
+lemma yonedaCompSmallEtalePullbackIso_inv_app_of_etale (j : X ⟶ Y) [Etale j] (V : Y.Etale) :
+    j.yonedaCompSmallEtalePullbackIso.inv.app V =
+      j.yonedaCompSmallEtaleMapPushforwardIso.inv.app V ≫
+        (j.smallEtalePullbackIsoMapPushforward (Type u)).inv.app
+          ((smallEtaleTopology Y).yoneda.obj V) := by
+  simp [yonedaCompSmallEtaleMapPushforwardIso]
+
 end PushforwardPullback
 
 end Hom
@@ -275,6 +340,16 @@ noncomputable abbrev smallEtalePullbackObjIsoOver (F : Sheaf (smallEtaleTopology
     ((U.hom : U.left ⟶ S).smallEtalePullback A).obj F ≅
       (U.overSheafEquiv A).functor.obj (F.over U) :=
   (U.smallEtalePullbackIsoOver A).app F
+
+/-- Restricting étale sheaves on `S` to `Over U` is a left adjoint, for every coefficient
+category `A`: up to `U.overSheafEquiv A`, it is the inverse image along the étale morphism
+`U ⟶ S`. In particular it preserves all colimits. -/
+instance isLeftAdjoint_overPullback :
+    ((smallEtaleTopology S).overPullback A U).IsLeftAdjoint :=
+  Functor.isLeftAdjoint_of_iso
+    (Functor.isoWhiskerRight (U.smallEtalePullbackIsoOver A) (U.overSheafEquiv A).inverse ≪≫
+      Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft _ (U.overSheafEquiv A).unitIso.symm ≪≫ Functor.rightUnitor _)
 
 end Etale
 
@@ -338,6 +413,38 @@ noncomputable abbrev pointSmallEtaleComapIso :
       pointSmallEtale (s ≫ f) :=
   (pointSmallEtale s).comapIsoOfFiberIso
     f.smallEtaleBaseChange f.coverPreserving_smallEtaleBaseChange (f.pointSmallEtaleFiberCompIso s)
+
+/-- For an étale monomorphism `f` and a geometric point `s : Spec Ω ⟶ X`, lifts of `s ≫ f` to an
+étale `X`-scheme regarded over `Y` are the lifts of `s`. -/
+noncomputable def smallEtaleMapCompFiberIso [Etale f] [Mono f] :
+    f.smallEtaleMap ⋙ (pointSmallEtale (s ≫ f)).fiber ≅ (pointSmallEtale s).fiber :=
+  NatIso.ofComponents
+    (fun _ ↦ Equiv.toIso
+      { toFun t := CategoryTheory.Over.homMk t.left
+          ((cancel_mono f).1 ((Category.assoc _ _ _).trans (CategoryTheory.Over.w t)))
+        invFun t := CategoryTheory.Over.homMk t.left
+          ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ f) (CategoryTheory.Over.w t)))
+        left_inv _ := rfl
+        right_inv _ := rfl })
+    -- `(pointSmallEtale s).fiber` is `Etale.forget X ⋙ coyoneda.obj (op (Over.mk s))`, which acts
+    -- on morphisms by postcomposition, so both composites keep the underlying morphism.
+    (fun _ ↦ by ext; rfl)
+
+/-- The isomorphism `smallEtaleMapCompFiberIso` keeps the underlying morphism of a lift. -/
+@[simp]
+lemma smallEtaleMapCompFiberIso_hom_app_left [Etale f] [Mono f] (V : X.Etale)
+    (t : (pointSmallEtale (s ≫ f)).fiber.obj (f.smallEtaleMap.obj V)) :
+    dsimp% ((f.smallEtaleMapCompFiberIso s).hom.app V t).left = t.left :=
+  -- The components of `smallEtaleMapCompFiberIso` are `Over.homMk t.left _`.
+  (rfl)
+
+/-- The inverse of `smallEtaleMapCompFiberIso` keeps the underlying morphism of a lift. -/
+@[simp]
+lemma smallEtaleMapCompFiberIso_inv_app_left [Etale f] [Mono f] (V : X.Etale)
+    (t : (pointSmallEtale s).fiber.obj V) :
+    dsimp% ((f.smallEtaleMapCompFiberIso s).inv.app V t).left = t.left :=
+  -- The components of `smallEtaleMapCompFiberIso` are `Over.homMk t.left _`.
+  (rfl)
 
 end PointFiber
 

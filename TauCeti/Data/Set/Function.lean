@@ -18,6 +18,10 @@ public import Mathlib.Data.Set.Function
   `s ∩ f ⁻¹' t`.
 * `Set.mapsTo_preimage_of_apply_eq`: a map compatible with maps `q` and `q'` to a common type
   carries preimages under `q` into preimages under `q'`.
+* `Set.bijOn_preimage_iff`: a map restricts to a bijection from the preimage of `t` onto `t` if
+  and only if it is injective on that preimage and `t` is contained in its range.
+* `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
+  `f ⁻¹' t = s`.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
@@ -28,6 +32,8 @@ public import Mathlib.Data.Set.Function
   and outside `Set.range f` are equal.
 * `Function.Injective.val_mem_of_subset_insert`: an injective map into a set `T ⊆ insert z₀ S`
   sends every point other than a preimage of `z₀` into `S`.
+* `Function.Injective.eq_of_apply_eq_of_range_inter_subset_singleton`: if `f` is injective,
+  `range f ∩ range g ⊆ {z}`, `f x₀ = z`, and `f x = g y`, then `x = x₀`.
 -/
 
 public section
@@ -58,6 +64,18 @@ carries preimages under `q` into preimages under `q'`. -/
 theorem mapsTo_preimage_of_apply_eq {γ : Type*} (f : α → β) {q : α → γ} {q' : β → γ}
     (hf : ∀ x, q' (f x) = q x) (S : Set γ) : MapsTo f (q ⁻¹' S) (q' ⁻¹' S) :=
   fun x hx ↦ by rw [mem_preimage, hf]; exact hx
+
+/-- A map restricts to a bijection from the preimage of `t` onto `t` if and only if it is
+injective on that preimage and `t` is contained in its range. -/
+theorem bijOn_preimage_iff {t : Set β} :
+    BijOn f (f ⁻¹' t) t ↔ InjOn f (f ⁻¹' t) ∧ t ⊆ range f :=
+  ⟨fun h ↦ ⟨h.injOn, h.surjOn.trans (image_subset_range _ _)⟩, fun ⟨hinj, hsub⟩ ↦ by
+    simpa only [image_preimage_eq_of_subset hsub] using hinj.bijOn_image⟩
+
+/-- An injective map carrying `s` bijectively onto `t` has `f ⁻¹' t = s`. -/
+theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
+    (hf : Function.Injective f) : f ⁻¹' t = s := by
+  rw [← h.image_eq, preimage_image_eq _ hf]
 
 end Set
 
@@ -98,6 +116,10 @@ theorem val_mem_of_subset_insert {α : Sort*} {β : Type*} {T S : Set β} {z₀ 
     (ha : a ≠ a₀) : (e a).val ∈ S :=
   mem_of_mem_insert_of_ne (hT (e a).property) fun h ↦ ha (he (Subtype.ext (h.trans he₀.symm)))
 
-end Injective
+/-- If `f` is injective, `range f ∩ range g ⊆ {z}`, `f x₀ = z`, and `f x = g y`, then `x = x₀`. -/
+theorem eq_of_apply_eq_of_range_inter_subset_singleton {α β : Sort*} {γ : Type*}
+    {f : α → γ} {g : β → γ} (hf : Injective f) {z : γ} {x₀ x : α} {y : β}
+    (hfg : range f ∩ range g ⊆ {z}) (hx₀ : f x₀ = z) (h : f x = g y) : x = x₀ :=
+  hf ((mem_singleton_iff.mp (hfg ⟨mem_range_self x, h ▸ mem_range_self y⟩)).trans hx₀.symm)
 
-end Function
+end Function.Injective
