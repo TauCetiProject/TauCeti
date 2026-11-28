@@ -5,56 +5,68 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.StarAlgHom
-public import Mathlib.Algebra.Star.StarProjection
+public import Mathlib.Algebra.Star.MonoidHom
+public import Mathlib.Algebra.Star.Orthogonal
+import Mathlib.Algebra.GroupWithZero.Equiv
 
 /-!
-# Star algebra equivalences on star projections
+# Restricting star multiplicative equivalences to projections
 
-A star algebra equivalence restricts to an equivalence of the subtypes of star projections.
-Its restriction preserves and reflects zero products when zero is an additive identity on
-both sides.
+A star multiplicative equivalence induces a bijection of star projections. This restriction
+respects identity, inverse, and composition, and preserves and reflects star orthogonality.
 -/
 
 public section
 
-namespace StarAlgEquiv
+namespace StarMulEquiv
 
-section
+variable {A B C : Type*} [Mul A] [Star A] [Mul B] [Star B] [Mul C] [Star C]
 
-variable {R A B : Type*} [Add A] [Mul A] [Star A] [SMul R A]
-  [Add B] [Mul B] [Star B] [SMul R B]
-
-/-- Restrict a star algebra equivalence to the star projections of its domain and codomain. -/
-def starProjectionCongr (φ : A ≃⋆ₐ[R] B) :
+/-- Restrict a star multiplicative equivalence to the star projections. -/
+def starProjectionCongr (e : A ≃⋆* B) :
     {p : A // IsStarProjection p} ≃ {q : B // IsStarProjection q} :=
-  (φ : A ≃ B).subtypeEquiv fun p ↦ by
-    rw [EquivLike.coe_coe φ]
-    exact ⟨fun hp ↦ hp.map φ, fun hp ↦ by
-      simpa only [symm_apply_apply] using hp.map φ.symm⟩
+  (e : A ≃ B).subtypeEquiv fun p ↦ by
+    rw [EquivLike.coe_coe]
+    exact ⟨fun hp ↦ hp.map e, fun hp ↦ by simpa using hp.map e.symm⟩
 
 /-- The restriction acts by the original equivalence on the underlying elements. -/
 @[simp]
-theorem starProjectionCongr_apply (φ : A ≃⋆ₐ[R] B) (p : {p : A // IsStarProjection p}) :
-    (φ.starProjectionCongr p).val = φ p.val := by
-  simp only [starProjectionCongr, Equiv.subtypeEquiv_apply, EquivLike.coe_coe φ]
+theorem starProjectionCongr_apply (e : A ≃⋆* B) (p : {p : A // IsStarProjection p}) :
+    (e.starProjectionCongr p).val = e p.val := by
+  simp [starProjectionCongr]
 
-/-- The inverse restriction acts by the inverse star algebra equivalence. -/
+/-- Restricting the identity gives the identity on projections. -/
 @[simp]
-theorem starProjectionCongr_symm_apply (φ : A ≃⋆ₐ[R] B) (q : {q : B // IsStarProjection q}) :
-    (φ.starProjectionCongr.symm q).val = φ.symm q.val := by
-  apply φ.eq_symm_apply.mpr
-  rw [← starProjectionCongr_apply, Equiv.apply_symm_apply]
+theorem starProjectionCongr_refl : (StarMulEquiv.refl A).starProjectionCongr = .refl _ := by
+  apply Equiv.ext
+  intro p
+  exact Subtype.ext (by simp)
 
-end
+/-- Restriction commutes with composition of star multiplicative equivalences. -/
+@[simp]
+theorem starProjectionCongr_trans (e : A ≃⋆* B) (f : B ≃⋆* C) :
+    (e.trans f).starProjectionCongr = e.starProjectionCongr.trans f.starProjectionCongr := by
+  apply Equiv.ext
+  intro p
+  exact Subtype.ext (by simp)
 
-/-- A star algebra equivalence preserves and reflects zero products of projections when zero
-is an additive identity in the domain and codomain. -/
-theorem starProjectionCongr_mul_eq_zero_iff {R A B : Type*}
-    [AddZeroClass A] [Mul A] [Star A] [SMul R A]
-    [AddZeroClass B] [Mul B] [Star B] [SMul R B]
-    (φ : A ≃⋆ₐ[R] B) (p q : {x : A // IsStarProjection x}) :
-    (φ.starProjectionCongr p).val * (φ.starProjectionCongr q).val = 0 ↔ p.val * q.val = 0 := by
-  simp only [starProjectionCongr_apply, ← map_mul, map_eq_zero_iff φ φ.injective]
+/-- Restriction commutes with taking the inverse. -/
+@[simp]
+theorem starProjectionCongr_symm (e : A ≃⋆* B) :
+    e.starProjectionCongr.symm = e.symm.starProjectionCongr := by
+  apply Equiv.ext
+  intro p
+  rw [Equiv.symm_apply_eq]
+  exact Subtype.ext (by simp)
 
-end StarAlgEquiv
+end StarMulEquiv
+
+/-- The restriction of a star multiplicative equivalence preserves and reflects orthogonality
+of projections. -/
+theorem StarMulEquiv.starProjectionCongr_isStarOrtho_iff {A B : Type*}
+    [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
+    (e : A ≃⋆* B) (p q : {x : A // IsStarProjection x}) :
+    IsStarOrtho (e.starProjectionCongr p).val (e.starProjectionCongr q).val ↔
+      IsStarOrtho p.val q.val := by
+  simp only [StarMulEquiv.starProjectionCongr_apply, isStarOrtho_iff, ← map_star, ← map_mul,
+    map_eq_zero_iff e e.injective]

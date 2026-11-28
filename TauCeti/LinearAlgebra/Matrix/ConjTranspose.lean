@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
 # Conjugating the entries of a matrix
@@ -23,11 +24,21 @@ back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings 
   such as `ℂ`, has `Xᴴ = Xᵀ`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
+* `Matrix.IsHermitian.transpose_mul_eq_zero_iff`: transposing two Hermitian matrices
+  preserves the zero product condition over commutative coefficients.
 -/
 
 public section
 
 namespace Matrix
+
+/-- Transposing two Hermitian matrices over commutative coefficients preserves and reflects the
+zero product condition. -/
+theorem IsHermitian.transpose_mul_eq_zero_iff {n R : Type*} [Fintype n]
+    [NonUnitalNonAssocCommSemiring R] [StarRing R] {p q : Matrix n n R}
+    (hp : p.IsHermitian) (hq : q.IsHermitian) : pᵀ * qᵀ = 0 ↔ p * q = 0 := by
+  rw [← transpose_mul, transpose_eq_zero, ← conjTranspose_eq_zero (M := q * p)]
+  simp only [conjTranspose_mul, hp.eq, hq.eq]
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 

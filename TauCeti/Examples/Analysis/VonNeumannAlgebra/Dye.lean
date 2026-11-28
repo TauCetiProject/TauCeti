@@ -8,6 +8,7 @@ module
 import Mathlib.Basic.Complex.Basic
 import TauCeti.Algebra.Star.Prod
 import TauCeti.Algebra.Star.Projection.Equiv
+import TauCeti.Algebra.Star.Projection.Prod
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Transpose
 
 /-!
@@ -23,28 +24,31 @@ These are concrete projection orthoisomorphisms in the sense of Hamhalter,
 -/
 
 open scoped Matrix
+open TauCeti
 
 example {n : Type*} [Fintype n] :
     ∃ e : Equiv.Perm {p : Matrix n n ℂ // IsStarProjection p},
       (∀ p, (e p).val = p.valᵀ) ∧
-        ∀ p q, p.val * q.val = 0 ↔ (e p).val * (e q).val = 0 := by
-  refine ⟨Matrix.transposeStarProjection n ℂ, Matrix.transposeStarProjection_apply, ?_⟩
-  intro p q
-  rw [Matrix.transposeStarProjection_apply, Matrix.transposeStarProjection_apply]
-  exact (Matrix.transpose_mul_eq_zero_iff_of_isSelfAdjoint (star_mul (R := ℂ)) _ _
-    p.property.isSelfAdjoint q.property.isSelfAdjoint).symm
+        (∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val) ∧
+          e.trans e = .refl _ :=
+  ⟨matrixTransposeStarProjection n ℂ, matrixTransposeStarProjection_apply,
+    matrixTransposeStarProjection_isStarOrtho_iff, matrixTransposeStarProjection_trans_self n ℂ⟩
 
 example (x : ℂ × ℂ) :
-    IsStarProjection x ↔ x = 0 ∨ x = (1, 0) ∨ x = (0, 1) ∨ x = 1 :=
-  x.isStarProjection_iff_eq_zero_or_one
+    IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=
+  x.isStarProjection_iff_eq_zero_or_one_or_coordinate
+
+example (x : ℂ × ℤ) :
+    IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=
+  x.isStarProjection_iff_eq_zero_or_one_or_coordinate
 
 example :
     ∃ (e : Equiv.Perm {p : ℂ × ℂ // IsStarProjection p})
       (φ : ℂ × ℂ ≃⋆ₐ[ℂ] ℂ × ℂ),
       (∀ x, φ x = (RingEquiv.prodComm : ℂ × ℂ ≃+* ℂ × ℂ) x) ∧
         (∀ p, (e p).val = φ p.val) ∧
-          ∀ p q, p.val * q.val = 0 ↔ (e p).val * (e q).val = 0 := by
-  let φ : ℂ × ℂ ≃⋆ₐ[ℂ] ℂ × ℂ := StarAlgEquiv.prodComm ℂ
-  refine ⟨φ.starProjectionCongr, φ,
-    fun x ↦ by simp only [φ, StarAlgEquiv.prodComm_apply, RingEquiv.coe_prodComm],
-    φ.starProjectionCongr_apply, fun p q ↦ (φ.starProjectionCongr_mul_eq_zero_iff p q).symm⟩
+          ∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val := by
+  let φ : ℂ × ℂ ≃⋆ₐ[ℂ] ℂ × ℂ := starAlgEquivProdComm ℂ
+  let f : ℂ × ℂ ≃⋆* ℂ × ℂ := StarMulEquiv.ofClass φ
+  refine ⟨f.starProjectionCongr, φ,
+    fun x ↦ by simp [φ], fun p ↦ by simp [f], f.starProjectionCongr_isStarOrtho_iff⟩

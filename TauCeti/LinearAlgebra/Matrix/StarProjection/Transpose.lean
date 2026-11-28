@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Star.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Transposition of star projections
 
-Over commutative coefficients, transposition of square matrices preserves both star projections
-and star orthogonality. For self-adjoint matrices it preserves zero products when star is
-additive and reverses coefficient multiplication. On star projections it is an involution.
+Over commutative coefficients, transposition induces an involutive permutation of the
+star projections. For a commutative star semiring, it preserves projection orthogonality.
 -/
 
 public section
@@ -29,62 +30,55 @@ theorem Matrix.isStarProjection_transpose_iff {n R : Type*} [Fintype n] [AddComm
   simp only [isStarProjection_iff, isIdempotentElem_iff, ← Matrix.transpose_mul,
     Matrix.transpose_inj, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_transpose_iff]
 
-/-- Over commutative coefficients, transposing two square matrices preserves star orthogonality
-in both directions. -/
-@[simp]
-theorem Matrix.isStarOrtho_transpose_iff {n R : Type*} [Fintype n]
-    [NonUnitalCommSemiring R] [StarRing R] (p q : Matrix n n R) :
-    IsStarOrtho pᵀ qᵀ ↔ IsStarOrtho p q := by
-  simp only [isStarOrtho_iff, Matrix.star_eq_conjTranspose,
-    Matrix.conjTranspose_transpose_eq_transpose_conjTranspose, ← Matrix.transpose_mul,
-    Matrix.transpose_eq_zero, and_comm]
-
-/-- Transposition preserves and reflects zero products of self-adjoint square matrices over
-commutative coefficients when star preserves addition and reverses multiplication. -/
-theorem Matrix.transpose_mul_eq_zero_iff_of_isSelfAdjoint {n R : Type*} [Fintype n]
-    [AddCommMonoid R] [CommMagma R] [StarAddMonoid R]
-    (hstar : ∀ a b : R, star (a * b) = star b * star a) (p q : Matrix n n R)
-    (hp : IsSelfAdjoint p) (hq : IsSelfAdjoint q) : pᵀ * qᵀ = 0 ↔ p * q = 0 := by
-  have hconj : (q * p)ᴴ = pᴴ * qᴴ := by
-    ext i j
-    simp only [Matrix.conjTranspose_apply, Matrix.mul_apply, star_sum, hstar]
-  rw [← Matrix.transpose_mul, Matrix.transpose_eq_zero,
-    ← Matrix.conjTranspose_eq_zero (M := q * p), hconj, hp.isHermitian.eq, hq.isHermitian.eq]
-
-namespace Matrix
+namespace TauCeti
 
 variable {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R]
 
 variable (n R) in
 /-- Transposition permutes the star projections in square matrices over commutative
 coefficients. -/
-def transposeStarProjection :
+def matrixTransposeStarProjection :
     Equiv.Perm {p : Matrix n n R // IsStarProjection p} :=
-  (Matrix.transposeAddEquiv n n R).toEquiv.subtypeEquiv
-    (p := IsStarProjection) (q := IsStarProjection) fun p ↦ by
-      rw [AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv, Matrix.transposeAddEquiv_apply,
-        Matrix.isStarProjection_transpose_iff]
+  Equiv.Perm.subtypePerm (Matrix.transposeAddEquiv n n R : Matrix n n R ≃ Matrix n n R)
+    (fun p ↦ by simp)
 
 /-- The permutation of star projections acts by matrix transpose. -/
 @[simp]
-theorem transposeStarProjection_apply (p : {p : Matrix n n R // IsStarProjection p}) :
-    (transposeStarProjection n R p).val = p.valᵀ := by
-  simp only [transposeStarProjection, Equiv.subtypeEquiv_apply,
-    AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv, Matrix.transposeAddEquiv_apply]
+theorem matrixTransposeStarProjection_apply (p : {p : Matrix n n R // IsStarProjection p}) :
+    (matrixTransposeStarProjection n R p).val = p.valᵀ := by
+  simp [matrixTransposeStarProjection]
 
-/-- Transposing a star projection twice gives back the original projection. -/
+variable (n R) in
+/-- Composing the transposition permutation with itself gives the identity on projections. -/
 @[simp]
-theorem transposeStarProjection_apply_apply (p : {p : Matrix n n R // IsStarProjection p}) :
-    transposeStarProjection n R (transposeStarProjection n R p) = p := by
-  apply Subtype.ext
-  simp only [transposeStarProjection_apply, Matrix.transpose_transpose]
-
-/-- Transposition is its own inverse on the star projections. -/
-@[simp]
-theorem transposeStarProjection_symm :
-    (transposeStarProjection n R).symm = transposeStarProjection n R := by
+theorem matrixTransposeStarProjection_trans_self :
+    (matrixTransposeStarProjection n R).trans (matrixTransposeStarProjection n R) = .refl _ := by
   apply Equiv.ext
   intro p
-  rw [Equiv.symm_apply_eq, transposeStarProjection_apply_apply]
+  exact Subtype.ext (by simp)
 
-end Matrix
+variable (n R) in
+/-- Transposition is its own inverse on the star projections. -/
+@[simp]
+theorem matrixTransposeStarProjection_symm :
+    (matrixTransposeStarProjection n R).symm = matrixTransposeStarProjection n R := by
+  apply Equiv.ext
+  intro p
+  rw [Equiv.symm_apply_eq]
+  exact Subtype.ext (by simp)
+
+end TauCeti
+
+/-- The transposition permutation preserves and reflects orthogonality of star projections. -/
+theorem TauCeti.matrixTransposeStarProjection_isStarOrtho_iff {n R : Type*} [Fintype n]
+    [NonUnitalCommSemiring R] [StarRing R] (p q : {x : Matrix n n R // IsStarProjection x}) :
+    IsStarOrtho (matrixTransposeStarProjection n R p).val
+      (matrixTransposeStarProjection n R q).val ↔
+      IsStarOrtho p.val q.val := by
+  have hp := (matrixTransposeStarProjection n R p).property.isSelfAdjoint
+  have hq := (matrixTransposeStarProjection n R q).property.isSelfAdjoint
+  rw [hp.isStarOrtho_iff_mul_eq_zero hq,
+    p.property.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero q.property.isSelfAdjoint]
+  simpa only [matrixTransposeStarProjection_apply] using
+    p.property.isSelfAdjoint.isHermitian.transpose_mul_eq_zero_iff
+      q.property.isSelfAdjoint.isHermitian
