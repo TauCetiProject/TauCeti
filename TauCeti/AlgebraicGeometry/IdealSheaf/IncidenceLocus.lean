@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
+public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
@@ -83,11 +84,14 @@ factors through its closed subscheme exactly when the inverse image of `V(J)` in
 Weil restriction along `V(J) ⟶ S` of the inverse image of `V(I)` in `V(J)`. -/
 noncomputable def incidenceLocus : S.IdealSheafData :=
   (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f)
+    (J.subschemeι ≫ f).projective_app
 
 /-- The incidence locus is the Weil restriction along `V(J) ⟶ S` of the inverse image of `V(I)` in
 `V(J)`. -/
 theorem incidenceLocus_eq_weilRestriction :
-    incidenceLocus f I J = (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f) :=
+    incidenceLocus f I J =
+      (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f)
+        (J.subschemeι ≫ f).projective_app :=
   (rfl)
 
 variable {f} in
@@ -98,7 +102,7 @@ over `t : S' ⟶ S`, the morphism `t` factors through the closed subscheme of
 theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g := by
-  rw [incidenceLocus_eq_weilRestriction, weilRestriction_comap_le_ker_iff I J.subschemeι
+  rw [incidenceLocus_eq_weilRestriction, weilRestriction_comap_le_ker_iff _ I J.subschemeι
     (J.isPullback_subschemeMap_comap f H).flip (subschemeMap_subschemeι _ _ _ _).symm,
     ker_subschemeι]
 
