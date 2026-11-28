@@ -14,8 +14,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Proper
 # Universally closed morphisms from quasi-affine schemes
 
 A universally closed morphism from a quasi-affine scheme is affine. Its graph in the product of
-the target and the spectrum of the source's global sections is a closed immersion. In particular,
-a proper morphism from a quasi-affine scheme is finite.
+the target and the spectrum of the source's global sections is a closed immersion.
 
 The characterization of quasi-affineness via global sections is
 [Stacks Project, Tag 01P9](https://stacks.math.columbia.edu/tag/01P9).
