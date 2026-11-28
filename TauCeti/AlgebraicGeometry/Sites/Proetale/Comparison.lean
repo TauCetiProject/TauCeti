@@ -44,10 +44,26 @@ noncomputable def proetaleComparison :
   sheafCompose _ (ModuleCat.uliftFunctor.{u + 1} Λ) ⋙
     proetalePullback X (ModuleCat.{u + 1} Λ)
 
+/-- For modules, the comparison is the universe lift followed by the pro-étale inverse image. -/
+theorem proetaleComparison_def :
+    proetaleComparison X Λ =
+      sheafCompose (smallEtaleTopology X) (ModuleCat.uliftFunctor.{u + 1, u} Λ) ⋙
+        proetalePullback X (ModuleCat.{u + 1} Λ) := by
+  rfl
+
 /-- The étale to pro-étale comparison for sheaves of abelian groups. -/
 noncomputable def proetaleComparisonAddCommGrp :
     Sheaf (smallEtaleTopology X) AddCommGrpCat.{u} ⥤
       Sheaf (ProEt.topology X) AddCommGrpCat.{u + 1} :=
   sheafCompose _ AddCommGrpCat.uliftFunctor.{u + 1} ⋙
     proetalePullback X AddCommGrpCat.{u + 1}
+
+/-- For abelian groups, the comparison is the universe lift followed by the pro-étale inverse
+image. -/
+theorem proetaleComparisonAddCommGrp_def :
+    proetaleComparisonAddCommGrp X =
+      sheafCompose (smallEtaleTopology X) AddCommGrpCat.uliftFunctor.{u + 1} ⋙
+        proetalePullback X AddCommGrpCat.{u + 1} := by
+  rfl
+
 end AlgebraicGeometry.Scheme

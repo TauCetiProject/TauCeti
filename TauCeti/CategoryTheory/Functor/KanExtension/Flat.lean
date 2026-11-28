@@ -15,7 +15,9 @@ import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 For a representably flat functor `F`, the categories computing `Lan F.op` pointwise are filtered.
 If their colimit functors preserve finite limits, then so does `Lan F.op`. This version allows
 the source, target and coefficient categories to have different universe levels, as needed
-for presheaves on the étale and pro-étale sites of a scheme.
+for presheaves on the étale and pro-étale sites of a scheme. The evaluation isomorphism and the
+finite-limit theorem generalize Mathlib's `CategoryTheory.lanEvaluationIsoColim` and
+`CategoryTheory.lan_preservesFiniteLimits_of_flat`, respectively.
 -/
 
 public section
@@ -47,18 +49,28 @@ noncomputable def lanEvaluationIsoColimOfHasColimits (F : C ⥤ D) (X : D)
       IsColimit.comp_coconePointUniqueUpToIso_hom
         (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F G X)
         (colimit.isColimit _) T
-    have h' := congr_app (F.lanUnit.naturality φ) T.left
-    change φ.app T.left ≫ (F.lanUnit.app G₂).app T.left =
-      (F.lanUnit.app G₁).app T.left ≫ (F.lan.map φ).app (F.obj T.left) at h'
+    have h' : φ.app T.left ≫ (F.lanUnit.app G₂).app T.left =
+        (F.lanUnit.app G₁).app T.left ≫ (F.lan.map φ).app (F.obj T.left) := by
+      simpa only [Functor.id_map, Functor.comp_map, NatTrans.comp_app, whiskeringLeft_obj_map,
+        whiskerLeft_app] using congr_app (F.lanUnit.naturality φ) T.left
+    -- The pointwise Kan cocone leg is the unit at `T.left` followed by the image of `T.hom`.
+    -- Write it using the Lan functor and express the colimit functor's map as `colimMap`.
     change ((F.lanUnit.app G₁).app T.left ≫ (F.lan.obj G₁).map T.hom) ≫
         (F.lan.map φ).app X ≫ _ =
       ((F.lanUnit.app G₁).app T.left ≫ (F.lan.obj G₁).map T.hom) ≫ _ ≫ colimMap _
     rw [← Category.assoc (f := (F.lanUnit.app G₁).app T.left ≫
       (F.lan.obj G₁).map T.hom) (h := colimMap _), h G₁, ι_colimMap]
-    simp only [Category.assoc]
-    rw [NatTrans.naturality_assoc, ← reassoc_of% h']
-    rw [← Category.assoc ((F.lanUnit.app G₂).app T.left), h G₂]
-    rfl)
+    have hLeg : ((F.lanUnit.app G₁).app T.left ≫ (F.lan.obj G₁).map T.hom) ≫
+        (F.lan.map φ).app X =
+      φ.app T.left ≫ (F.lanUnit.app G₂).app T.left ≫ (F.lan.obj G₂).map T.hom := by
+      simp only [Category.assoc, NatTrans.naturality, ← reassoc_of% h']
+    calc
+      _ = φ.app T.left ≫
+          (((F.lanUnit.app G₂).app T.left ≫ (F.lan.obj G₂).map T.hom) ≫ _) := by
+        simpa only [Category.assoc] using congrArg (· ≫ _) hLeg
+      _ = _ := by
+        rw [h G₂]
+        rfl)
 
 /-- Left Kan extension of presheaves along a representably flat functor preserves finite
 limits when the colimits computing the extension are exact. -/
