@@ -56,15 +56,17 @@ theorem cstarMatrixEquiv_map {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder
     (x : MinTensorProduct (CStarMatrix n n ℂ) A) :
     cstarMatrixEquiv n B (map (NonUnitalStarAlgHom.id ℂ (CStarMatrix n n ℂ)) f x) =
       CStarMatrix.mapₙₐ f (cstarMatrixEquiv n A x) := by
-  change ((cstarMatrixEquiv n B).toNonUnitalStarAlgHom.comp (map (.id ℂ _) f)) x =
-    ((CStarMatrix.mapₙₐ f).comp (cstarMatrixEquiv n A).toNonUnitalStarAlgHom) x
-  congr 1
-  apply starAlgHom_ext
-  intro m a
-  ext i j
-  rw [NonUnitalStarAlgHom.comp_apply, map_of_tmul, NonUnitalStarAlgHom.comp_apply]
-  change cstarMatrixEquiv n B (of (minCStarTensorNorm _ B) (m ⊗ₜ f a)) i j =
-    f (cstarMatrixEquiv n A (of (minCStarTensorNorm _ A) (m ⊗ₜ a)) i j)
-  simp
+  let left := (cstarMatrixEquiv n B).toNonUnitalStarAlgHom.comp (map (.id ℂ _) f)
+  let right := (CStarMatrix.mapₙₐ f).comp (cstarMatrixEquiv n A).toNonUnitalStarAlgHom
+  have h : left = right := by
+    apply starAlgHom_ext
+    intro m a
+    ext i j
+    simp only [left, right, NonUnitalStarAlgHom.comp_apply, map_of_tmul,
+      StarAlgEquiv.toNonUnitalStarAlgHom_apply, cstarMatrixEquiv_of, CStarMatrix.mapₙₐ_apply,
+      CStarMatrix.mapₗ_apply, CStarMatrix.map_apply, LinearMap.coe_ofClass,
+      NonUnitalStarAlgHom.coe_id, id_eq, cstarMatrixTensorEquiv_apply_tmul, map_smul]
+  simpa only [left, right, NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply]
+    using DFunLike.congr_fun h x
 
 end TauCeti.MinTensorProduct
