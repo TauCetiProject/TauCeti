@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
-import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
 /-!
 # Descent of relative gerbes
@@ -85,6 +84,8 @@ private theorem exists_covering_liftIso_of_twoFiberProduct_snd
         (twoFiberProduct.mapIso α β g.op Q).inv :=
     (Iso.eq_comp_inv _).2 hw
   rw [mapPullHom_def]
+  -- The first projection functor sends the hom of the mapped isomorphism to a.hom.fst.
+  -- This computation is definitional through the categorical pullback projection.
   change (α.naturality g.op.toLoc).inv.toNatTrans.app x ≫
       (α.app (.mk (op W))).toFunctor.map a.hom.fst ≫
         (α.naturality g.op.toLoc).hom.toNatTrans.app x' = _
@@ -128,28 +129,15 @@ theorem isRelativeGerbe_of_twoFiberProduct_snd [β.IsLocallyEssSurj J]
     have hlocal :
         α.mapPullHom a.hom =
           (H.map g.op.toLoc).toFunctor.map
-            ((α.naturality f.op.toLoc).hom.toNatTrans.app x ≫
+            ((α.naturalityObjIso f.op.toLoc x).hom ≫
               (H.map f.op.toLoc).toFunctor.map b.hom ≫
-                (α.naturality f.op.toLoc).inv.toNatTrans.app x') := by
+                (α.naturalityObjIso f.op.toLoc x').inv) := by
       rw [ha]
       congr 1
       simp [e₀, e']
     have hc : α.mapPullHom a'.hom =
-        (H.map (g ≫ f).op.toLoc).toFunctor.map b.hom := by
-      -- Read the comparison isomorphisms at the endpoints as composition comparisons.
-      change α.mapPullHom ((F.compIso f.op g.op (g ≫ f).op op_comp.symm x).hom ≫
-        a.hom ≫ (F.compIso f.op g.op (g ≫ f).op op_comp.symm x').inv) = _
-      rw [mapPullHom_comp, mapPullHom_comp, hlocal]
-      simp only [compIso_hom, compIso_inv, mapPullHom_mapComp'_hom, mapPullHom_mapComp'_inv,
-        Functor.map_comp, Category.assoc]
-      -- Cancel the naturality isomorphisms introduced after the first restriction.
-      rw [← Functor.map_comp_assoc, Cat.Hom.inv_hom_id_toNatTrans_app]
-      erw [Functor.map_id, Category.id_comp]
-      rw [← Functor.map_comp_assoc _ ((α.naturality f.op.toLoc).inv.toNatTrans.app x'),
-        Cat.Hom.inv_hom_id_toNatTrans_app]
-      erw [Functor.map_id, Category.id_comp]
-      exact (pullHom_eq_compIso ((H.map f.op.toLoc).toFunctor.map b.hom)
-        g (g ≫ f) (g ≫ f) rfl rfl).symm.trans (pullHom_map b.hom f g (g ≫ f) rfl)
+        (H.map (g ≫ f).op.toLoc).toFunctor.map b.hom :=
+      (α.mapPullHom_compIso_of_eq f f g a.hom _ hlocal).trans (pullHom_map b.hom f g (g ≫ f) rfl)
     rw [mapPullHom_def] at hc
     rw [← hc]
     simp
