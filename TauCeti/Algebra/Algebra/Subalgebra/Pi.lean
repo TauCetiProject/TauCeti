@@ -14,24 +14,19 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.RingTheory.Finiteness.Basic
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Subalgebras of product algebras
 
 This file collects structural results about subalgebras of product algebras `∀ i, B i` and `ι → K`.
 
-## Units in subalgebras of integral algebras and finite products
+## Units in subalgebras of finite products
 
-Let `O` be a commutative ring, `B` a commutative `O`-algebra integral over `O`, and
-`A : Subalgebra O B` an `O`-subalgebra. Since `O → B` is integral, the inclusion `A ↪ B` is also
-integral and injective, hence a local homomorphism (`RingHom.IsIntegral.isLocalHom`). Therefore
-an element `y ∈ A` is a unit in `A` if and only if `(y : B)` is a unit in `B`
-(`Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`).
-
-In particular, for a family `B : ι → Type*` of commutative `O`-algebras with `∀ i, B i` integral
-over `O`, `y ∈ A` is a unit in `A` if and only if every coordinate `y i` is a unit in `B i`
+Using `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral` (from
+`TauCeti/RingTheory/IntegralClosure/IsIntegral/Basic.lean`), for a family `B : ι → Type*` of
+commutative `O`-algebras with `∀ i, B i` integral over `O` and `A : Subalgebra O (∀ i, B i)`,
+`y ∈ A` is a unit in `A` if and only if every coordinate `y i` is a unit in `B i`
 (`Subalgebra.isUnit_iff_forall_isUnit_apply_of_isIntegral`). When `ι` is finite and each `B i` is
 a finite `O`-module, the product `∀ i, B i` is finite and hence integral over `O`, yielding the
 finite-product criterion `Subalgebra.isUnit_iff_forall_isUnit_apply` and the homogeneous
@@ -48,8 +43,6 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
 
 ## Main results
 
-* `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
-  `O`-algebra `B` is a unit in the subalgebra if and only if it is a unit in `B`.
 * `Subalgebra.isUnit_iff_forall_isUnit_apply_of_isIntegral`: an element of a subalgebra of an
   integral product algebra `∀ i, B i` is a unit if and only if all of its coordinates are units.
 * `Subalgebra.isUnit_iff_forall_isUnit_apply`: an element of a subalgebra of a finite product
@@ -68,19 +61,6 @@ namespace Subalgebra
 section IsUnit
 
 variable {O : Type*} [CommRing O]
-
-/-- **Units in a subalgebra of an integral algebra**: if `B` is integral over `O` and
-`A : Subalgebra O B`, an element `y ∈ A` is a unit in `A` if and only if `(y : B)` is a unit in
-`B`. -/
-theorem isUnit_iff_isUnit_val_of_isIntegral {B : Type*} [CommRing B] [Algebra O B]
-    [Algebra.IsIntegral O B] {A : Subalgebra O B} {y : A} :
-    IsUnit y ↔ IsUnit (y : B) := by
-  have hint : (A.val : A →+* B).IsIntegral :=
-    RingHom.IsIntegral.tower_top (algebraMap O A) (A.val : A →+* B) <| by
-      simpa [A.val.comp_algebraMap] using
-        (algebraMap_isIntegral_iff.mpr (inferInstance : Algebra.IsIntegral O B))
-  have : IsLocalHom (A.val : A →+* B) := hint.isLocalHom Subtype.val_injective
-  exact (isUnit_map_iff (A.val : A →+* B) y).symm
 
 /-- **Units in a subalgebra of an integral product algebra**: if `∀ i, B i` is integral over `O`
 and `A : Subalgebra O (∀ i, B i)`, an element `y ∈ A` is a unit in `A` if and only if every
