@@ -298,29 +298,19 @@ theorem ae_eq_of_indicatorMultiplication_eq [Nontrivial E] {t : Set α}
       indicatorMultiplication (E := E) (μ := μ) 𝕜 p ht) :
     s =ᵐ[μ] t := by
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  have hmem_of {u w : Set α} (hu : MeasurableSet u) (hμu : μ u ≠ ∞) (hw : MeasurableSet w)
+  have hsub {u w : Set α} (hu : MeasurableSet u) (hμu : μ u ≠ ∞) (hw : MeasurableSet w)
       (heq : indicatorMultiplication (E := E) (μ := μ) 𝕜 p hu =
         indicatorMultiplication (E := E) (μ := μ) 𝕜 p hw) :
-      ∀ᵐ x ∂μ, x ∈ u → x ∈ w := by
-    have happly : indicatorConstLp p hu hμu v =
-        indicatorConstLp p (hw.inter hu)
-          (measure_ne_top_of_subset Set.inter_subset_right hμu) v := by
-      have happly' :=
-        congrArg (fun T : Lp E p μ →L[𝕜] Lp E p μ ↦ T (indicatorConstLp p hu hμu v)) heq
-      simpa only [indicatorMultiplication_indicatorConstLp_self,
-        indicatorMultiplication_indicatorConstLp] using happly'
-    filter_upwards [Lp.ext_iff.mp happly,
-      indicatorConstLp_coeFn (p := p) (hs := hu) (hμs := hμu) (c := v),
-      indicatorConstLp_coeFn (p := p) (hs := hw.inter hu)
-        (hμs := measure_ne_top_of_subset Set.inter_subset_right hμu) (c := v)]
-      with x hxe hxu hxwu hmem
-    rw [hxu, Set.indicator_of_mem hmem] at hxe
-    rw [hxwu] at hxe
-    by_contra hnot
-    rw [Set.indicator_of_notMem fun (h' : x ∈ w ∩ u) ↦ hnot h'.1] at hxe
-    exact hv hxe
-  filter_upwards [hmem_of hs hμs ht h, hmem_of ht hμt hs h.symm] with x hst hts
-  exact ⟨hst, hts⟩
+      w ∩ u =ᵐ[μ] u := by
+    have happly := congr($(heq.symm) (indicatorConstLp p hu hμu v))
+    rw [indicatorMultiplication_indicatorConstLp_self, indicatorMultiplication_indicatorConstLp]
+      at happly
+    exact (indicatorConstLp_inj (hw.inter hu)
+      (measure_ne_top_of_subset Set.inter_subset_right hμu) hu hμu hv).mp happly
+  have h1 : t ∩ s =ᵐ[μ] s := hsub hs hμs ht h
+  have h2 : s ∩ t =ᵐ[μ] t := hsub ht hμt hs h.symm
+  rw [Set.inter_comm] at h1
+  exact h1.symm.trans h2
 
 /-- Two finite-measure measurable sets induce the same indicator multiplication operator on
 `Lp E p μ` (for a nontrivial space `E`) if and only if they agree almost everywhere. -/

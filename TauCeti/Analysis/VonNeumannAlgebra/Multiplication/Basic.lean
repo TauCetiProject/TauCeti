@@ -174,6 +174,14 @@ theorem coe_multiplicationStarAlgHom_apply {μ : Measure α} (a : Lp ℂ ∞ μ)
       Lp.multiplicationOperator a := by
   rw [multiplicationStarAlgHom, StarAlgHom.coe_codRestrict, Lp.multiplicationStarAlgHom_apply]
 
+/-- The image of `TauCeti.linftyIndicator μ ℂ t ht` under `multiplicationStarAlgHom μ` coerces to
+`Lp.indicatorMultiplication ℂ 2 ht`. -/
+theorem coe_multiplicationStarAlgHom_linftyIndicator {μ : Measure α} {t : Set α}
+    (ht : MeasurableSet t) :
+    ((multiplicationStarAlgHom μ (TauCeti.linftyIndicator μ ℂ t ht) : multiplicationAlgebra μ) :
+      Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) = Lp.indicatorMultiplication ℂ 2 ht := by
+  rw [coe_multiplicationStarAlgHom_apply, Lp.multiplicationOperator_linftyIndicator]
+
 /-- If a measure `μ` has two measurable sets `s, t` of positive finite measure with null
 intersection, then `multiplicationAlgebra μ` strictly contains the scalars `⊥`. -/
 theorem bot_lt_multiplicationAlgebra {μ : Measure α} {s t : Set α}
@@ -534,7 +542,10 @@ private theorem apply_indicatorConstLp_eq_zero_of_mul_linftyIndicator_eq_zero
     (hPE : P * multiplicationStarAlgHom μ (TauCeti.linftyIndicator μ ℂ E hE) = 0) (c : ℂ) :
     (P : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (indicatorConstLp 2 hE hμE c) = 0 := by
   have h := congr($(congrArg Subtype.val hPE) (indicatorConstLp 2 hE hμE c))
-  simpa [Lp.multiplicationOperator_linftyIndicator] using h
+  rw [MulMemClass.coe_mul, mul_apply_eq_comp,
+    coe_multiplicationStarAlgHom_linftyIndicator,
+    Lp.indicatorMultiplication_indicatorConstLp_self, ZeroMemClass.coe_zero, zero_apply] at h
+  exact h
 
 /-- A nonzero idempotent `P ∈ multiplicationAlgebra μ` restricts on some finite-measure measurable
 set `E` to multiplication by the indicator of a positive-measure measurable subset `s ⊆ E` (with
@@ -559,10 +570,10 @@ private theorem exists_measurableSet_subset_and_mul_linftyIndicator_eq {μ : Mea
   set p : Lp ℂ ∞ μ := b * eE with hp_def
   have hPE : P * multiplicationStarAlgHom μ eE = multiplicationStarAlgHom μ p :=
     Subtype.ext <| by
-      rw [MulMemClass.coe_mul, ContinuousLinearMap.mul_def, coe_multiplicationStarAlgHom_apply,
-        coe_multiplicationStarAlgHom_apply, Lp.multiplicationOperator_linftyIndicator, hb_eq,
+      rw [MulMemClass.coe_mul, ContinuousLinearMap.mul_def, heE_def,
+        coe_multiplicationStarAlgHom_linftyIndicator, coe_multiplicationStarAlgHom_apply, hb_eq,
         ← Lp.multiplicationOperator_linftyIndicator,
-        Lp.multiplicationOperator_comp_multiplicationOperator, hp_def]
+        Lp.multiplicationOperator_comp_multiplicationOperator, hp_def, heE_def]
   have hpe : p * eE = p := by
     rw [hp_def, mul_assoc, (TauCeti.isIdempotentElem_linftyIndicator hE).eq]
   obtain ⟨s₀, hs₀, hp_s₀⟩ := Lp.exists_measurableSet_eq_linftyIndicator_of_isIdempotentElem
@@ -583,8 +594,7 @@ theorem isStarProjection_indicatorMultiplication {μ : Measure α}
   have h : multiplicationStarAlgHom μ (TauCeti.linftyIndicator μ ℂ t ht) =
       ⟨Lp.indicatorMultiplication ℂ 2 ht,
         indicatorMultiplication_mem_multiplicationAlgebra μ ht⟩ :=
-    Subtype.ext <| by
-      rw [coe_multiplicationStarAlgHom_apply, Lp.multiplicationOperator_linftyIndicator]
+    Subtype.ext <| coe_multiplicationStarAlgHom_linftyIndicator ht
   rw [← h]
   exact (TauCeti.isStarProjection_linftyIndicator (μ := μ) (R := ℂ) ht).map
     (multiplicationStarAlgHom μ)
@@ -636,8 +646,10 @@ theorem exists_multiplicationAlgebra_isStarProjection_ne_zero_and_mul_eq_and_ne_
         calc Q = Q * multiplicationStarAlgHom μ eE := hQE.symm
           _ = P * multiplicationStarAlgHom μ eE := by rw [hQP]
           _ = multiplicationStarAlgHom μ es := hPE
-      simpa only [Q, q, es, coe_multiplicationStarAlgHom_apply,
-        Lp.multiplicationOperator_linftyIndicator] using congrArg Subtype.val h1
+      have h2 := congrArg Subtype.val h1
+      dsimp only [Q, q, es] at h2
+      rwa [coe_multiplicationStarAlgHom_linftyIndicator,
+        coe_multiplicationStarAlgHom_linftyIndicator] at h2
     exact hμts_lt.ne <| measure_congr <|
       Lp.ae_eq_of_indicatorMultiplication_eq ht hμt_fin hs hμs_fin hqt_eq_s
 
