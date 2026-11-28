@@ -184,37 +184,6 @@ private theorem toComplexMatrix_mem_of_mem_binaryOctahedralCosetCoords {w : Fin 
   rw [mem_binaryOctahedralCosetCoords_iff.mp hw, Real.sq_sqrt zero_le_two]
   norm_num
 
-/-- The integer quaternion with coordinates `v`. -/
-private def intQuaternion (v : Fin 4 → ℤ) : ℍ[ℤ] := ⟨v 0, v 1, v 2, v 3⟩
-
-/-- If `v` has all coordinates of the same parity and `w` has even coordinate sum, then all
-coordinates of the integer quaternions `v w` and `w v` are even. -/
-private theorem even_coords_of_parity {v w : Fin 4 → ℤ}
-    (hpv : ∀ i : Fin 4, Even (v i) ↔ Even (v 0)) (hpw : Even (w 0 + w 1 + w 2 + w 3)) :
-    ∀ x ∈ [intQuaternion v * intQuaternion w, intQuaternion w * intQuaternion v],
-      Even x.re ∧ Even x.imI ∧ Even x.imJ ∧ Even x.imK := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-    intQuaternion, re_mul, imI_mul, imJ_mul, imK_mul, Int.even_add, Int.even_sub, Int.even_mul,
-    hpv 1, hpv 2, hpv 3]
-  simp only [Int.even_add] at hpw
-  tauto
-
-/-- For a doubled binary tetrahedral coordinate vector `v` and a scaled coordinate vector `w` of the
-second family, all coordinates of the integer quaternions `v w` and `w v` are even. Either all
-coordinates of `v` are even, or they are all odd and each coordinate of `v w` and `w v` has the
-parity of `w₀ + w₁ + w₂ + w₃`, which is even because `w₀² + w₁² + w₂² + w₃² = 2`. -/
-private theorem even_coords_of_mem {v w : Fin 4 → ℤ} (hv : v ∈ binaryTetrahedralCoords)
-    (hw : w ∈ binaryOctahedralCosetCoords) :
-    ∀ x ∈ [intQuaternion v * intQuaternion w, intQuaternion w * intQuaternion v],
-      Even x.re ∧ Even x.imI ∧ Even x.imJ ∧ Even x.imK := by
-  have hsq : Even (∑ i : Fin 4, w i ^ 2) := by
-    rw [mem_binaryOctahedralCosetCoords_iff.mp hw]
-    exact ⟨1, rfl⟩
-  have hpw : Even (w 0 + w 1 + w 2 + w 3) := by
-    simpa only [Fin.sum_univ_four, Int.even_add, Int.even_pow, OfNat.ofNat_ne_zero, ne_eq,
-      not_false_eq_true, and_true] using hsq
-  exact even_coords_of_parity (even_iff_even_of_mem_binaryTetrahedralCoords hv) hpw
-
 /-- The product of a binary tetrahedral point `v / 2` and a quaternion `w / √2` of the second
 family, in either order, has coordinates in `ℤ/√2`. -/
 private theorem exists_half_mul_div_sqrt_two_eq {v w : Fin 4 → ℤ}
@@ -222,11 +191,21 @@ private theorem exists_half_mul_div_sqrt_two_eq {v w : Fin 4 → ℤ}
     (∃ u : Fin 4 → ℤ, (⟨v 0 / 2, v 1 / 2, v 2 / 2, v 3 / 2⟩ : ℍ[ℝ]) *
       ⟨w 0 / √2, w 1 / √2, w 2 / √2, w 3 / √2⟩ = ⟨u 0 / √2, u 1 / √2, u 2 / √2, u 3 / √2⟩) ∧
     ∃ u : Fin 4 → ℤ, (⟨w 0 / √2, w 1 / √2, w 2 / √2, w 3 / √2⟩ : ℍ[ℝ]) *
-      ⟨v 0 / 2, v 1 / 2, v 2 / 2, v 3 / 2⟩ = ⟨u 0 / √2, u 1 / √2, u 2 / √2, u 3 / √2⟩ :=
-  have h := even_coords_of_mem hv hw
-  ⟨exists_mk_div_mul_mk_div_of_even_coords rfl (h (intQuaternion v * intQuaternion w) (by simp)),
-   exists_mk_div_mul_mk_div_of_even_coords (mul_comm √2 2)
-     (h (intQuaternion w * intQuaternion v) (by simp))⟩
+      ⟨v 0 / 2, v 1 / 2, v 2 / 2, v 3 / 2⟩ = ⟨u 0 / √2, u 1 / √2, u 2 / √2, u 3 / √2⟩ := by
+  have hpv := even_iff_even_of_mem_binaryTetrahedralCoords hv
+  have hsq : Even (∑ i : Fin 4, w i ^ 2) := by
+    rw [mem_binaryOctahedralCosetCoords_iff.mp hw]
+    exact ⟨1, rfl⟩
+  have hpw : Even (w 0 + w 1 + w 2 + w 3) := by
+    simpa only [Fin.sum_univ_four, Int.even_add, Int.even_pow, OfNat.ofNat_ne_zero, ne_eq,
+      not_false_eq_true, and_true] using hsq
+  have hp : let p : ℍ[ℤ] := ⟨v 0, v 1, v 2, v 3⟩
+      (Even p.imI ↔ Even p.re) ∧ (Even p.imJ ↔ Even p.re) ∧ (Even p.imK ↔ Even p.re) :=
+    ⟨hpv 1, hpv 2, hpv 3⟩
+  exact ⟨exists_mk_div_mul_mk_div_of_even_coords rfl
+      (even_coords_mul_of_same_parity_of_even_sum hp hpw),
+    exists_mk_div_mul_mk_div_of_even_coords (mul_comm √2 2)
+      (even_coords_mul_of_even_sum_of_same_parity hpw hp)⟩
 
 /-- A quaternion with coordinates in `ℤ/√2` is never a binary tetrahedral point: a coordinate
 `±1/√2` is not a half-integer. -/

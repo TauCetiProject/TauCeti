@@ -33,6 +33,10 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
 * `Quaternion.exists_mk_div_mul_mk_div_of_even_coords`: multiplying quaternions with
   `ℤ`-coordinates scaled by `r` and `s` with `r * s = 2 * e` gives `ℤ`-coordinates scaled by `e`
   when the integer product has even coordinates.
+* `Quaternion.even_coords_mul_of_same_parity_of_even_sum` and
+  `Quaternion.even_coords_mul_of_even_sum_of_same_parity`: an integer quaternion with all
+  coordinates of the same parity multiplied on either side by an integer quaternion with even
+  coordinate sum has all coordinates even.
 -/
 
 public section
@@ -123,5 +127,33 @@ theorem exists_mk_div_mul_mk_div_of_even_coords {K : Type*} [Field K] [NeZero (2
   rw [mk_div_mul_mk_div (⟨v 0, v 1, v 2, v 3⟩ : ℍ[K]) (⟨w 0, w 1, w 2, w 3⟩ : ℍ[K]) r s, hrs,
     ← hu]
   ext <;> simp
+
+/-- If an integer quaternion `p` has all coordinates of the same parity and `q` has even coordinate
+sum, then `p * q` has all coordinates even. -/
+theorem even_coords_mul_of_same_parity_of_even_sum {p q : ℍ[ℤ]}
+    (hp : (Even p.imI ↔ Even p.re) ∧ (Even p.imJ ↔ Even p.re) ∧ (Even p.imK ↔ Even p.re))
+    (hq : Even (q.re + q.imI + q.imJ + q.imK)) :
+    Even (p * q).re ∧ Even (p * q).imI ∧ Even (p * q).imJ ∧ Even (p * q).imK := by
+  simp only [re_mul, imI_mul, imJ_mul, imK_mul, Int.even_add, Int.even_sub, Int.even_mul,
+    hp.1, hp.2.1, hp.2.2]
+  simp only [Int.even_add] at hq
+  by_cases hre : Even p.re
+  · simp [hre]
+  · simp only [hre, false_or]
+    refine ⟨hq, ?_, ?_, ?_⟩ <;> tauto
+
+/-- If an integer quaternion `p` has even coordinate sum and `q` has all coordinates of the same
+parity, then `p * q` has all coordinates even. -/
+theorem even_coords_mul_of_even_sum_of_same_parity {p q : ℍ[ℤ]}
+    (hp : Even (p.re + p.imI + p.imJ + p.imK))
+    (hq : (Even q.imI ↔ Even q.re) ∧ (Even q.imJ ↔ Even q.re) ∧ (Even q.imK ↔ Even q.re)) :
+    Even (p * q).re ∧ Even (p * q).imI ∧ Even (p * q).imJ ∧ Even (p * q).imK := by
+  have h := even_coords_mul_of_same_parity_of_even_sum
+    (p := star q) (q := star p)
+    (by simpa [even_neg] using hq)
+    (by simpa [Int.even_add, Int.even_sub, even_neg] using hp)
+  rw [← star_mul] at h
+  simp only [re_star, imI_star, imJ_star, imK_star, even_neg] at h
+  exact h
 
 end Quaternion
