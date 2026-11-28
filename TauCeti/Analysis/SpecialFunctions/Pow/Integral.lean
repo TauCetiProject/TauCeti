@@ -103,7 +103,7 @@ leaving the Sobolev space.
 * `MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul`:
   the upper layer-cake inequality for an `ℝ≥0∞`-valued function without a measurability assumption.
 * `TauCeti.lintegral_ofReal_rpow_le_lintegral_meas_lt_mul`: the upper layer-cake inequality
-  specialized to an almost everywhere nonnegative real function.
+  specialized to an almost everywhere nonnegative real function without a measurability assumption.
 * `TauCeti.lintegral_rpow_le_of_measure_lt_le_rpow_mul`: a power tail bound
   `ν {u > t} ≤ t ^ (-ε) W` above a level `m` bounds `∫⁻ u ^ p` for `p < ε`.
 * `TauCeti.exists_contDiff_deriv_eq_rpow`: a `C¹` primitive of `γ (min (t⁺, K)) ^ (γ - 1)` with
