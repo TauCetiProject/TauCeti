@@ -430,32 +430,24 @@ theorem hasSum_mgf_weibullMeasure_of_one_lt (hX : HasLaw X (weibullMeasure k lam
   rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
   exact TauCeti.Probability.hasSum_mgf_id_weibullMeasure_of_one_lt hk hlam t
 
-/-- For positive scale and shape greater than one, the moment-generating function equals its
-Gamma-coefficient series. See `hasSum_mgf_weibullMeasure_of_one_lt` for convergence. -/
-theorem mgf_weibullMeasure_of_one_lt (hX : HasLaw X (weibullMeasure k lam) P)
-    (hk : 1 < k) (hlam : 0 < lam) (t : ℝ) :
-    mgf X P t =
-      ∑' n : ℕ, (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial :=
-  (hX.hasSum_mgf_weibullMeasure_of_one_lt hk hlam t).tsum_eq.symm
-
-/-- The cumulant-generating function of a superlinear Weibull random variable is the logarithm
-of its Gamma-coefficient series. -/
+/-- For positive scale, the cumulant-generating function of a superlinear Weibull random variable
+is the logarithm of its Gamma-coefficient series. -/
 theorem cgf_weibullMeasure_of_one_lt (hX : HasLaw X (weibullMeasure k lam) P)
     (hk : 1 < k) (hlam : 0 < lam) (t : ℝ) :
     cgf X P t = Real.log
       (∑' n : ℕ, (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial) := by
-  rw [cgf, hX.mgf_weibullMeasure_of_one_lt hk hlam]
+  rw [cgf, (hX.hasSum_mgf_weibullMeasure_of_one_lt hk hlam t).tsum_eq.symm]
 
-/-- The moment-generating function of a shape-one Weibull random variable below the reciprocal
-scale. -/
+/-- For positive scale, the moment-generating function of a shape-one Weibull random variable at a
+rate strictly below the reciprocal scale. -/
 theorem mgf_weibullMeasure_one (hX : HasLaw X (weibullMeasure 1 lam) P)
     (hlam : 0 < lam) (ht : t < lam⁻¹) :
     mgf X P t = (1 - lam * t)⁻¹ := by
   rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
     TauCeti.Probability.mgf_id_weibullMeasure_one hlam ht]
 
-/-- The cumulant-generating function of a shape-one Weibull random variable below the reciprocal
-scale. -/
+/-- For positive scale, the cumulant-generating function of a shape-one Weibull random variable at
+a rate strictly below the reciprocal scale. -/
 theorem cgf_weibullMeasure_one (hX : HasLaw X (weibullMeasure 1 lam) P)
     (hlam : 0 < lam) (ht : t < lam⁻¹) :
     cgf X P t = -Real.log (1 - lam * t) := by

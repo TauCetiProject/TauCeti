@@ -620,20 +620,20 @@ theorem integrable_pow_weibullMeasure (hX : HasLaw X (weibullMeasure k lam) P) (
     Integrable (fun ω ↦ X ω ^ n) P :=
   hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_weibullMeasure k lam n)
 
-/-- The natural raw moments of a Weibull random variable. -/
+/-- The natural raw moments of a Weibull random variable of positive shape and scale. -/
 theorem integral_pow_weibullMeasure (hX : HasLaw X (weibullMeasure k lam) P)
     (hk : 0 < k) (hlam : 0 < lam) (n : ℕ) :
     ∫ ω, X ω ^ n ∂P = lam ^ n * Real.Gamma (1 + (n : ℝ) / k) := by
   rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
     TauCeti.Probability.integral_pow_weibullMeasure hk hlam]
 
-/-- The expectation of a Weibull random variable. -/
+/-- The expectation of a Weibull random variable of positive shape and scale. -/
 theorem integral_weibullMeasure (hX : HasLaw X (weibullMeasure k lam) P)
     (hk : 0 < k) (hlam : 0 < lam) :
     ∫ ω, X ω ∂P = lam * Real.Gamma (1 + 1 / k) := by
   rw [hX.integral_eq, TauCeti.Probability.integral_id_weibullMeasure hk hlam]
 
-/-- The variance of a Weibull random variable. -/
+/-- The variance of a Weibull random variable of positive shape and scale. -/
 theorem variance_weibullMeasure (hX : HasLaw X (weibullMeasure k lam) P)
     (hk : 0 < k) (hlam : 0 < lam) :
     variance X P =
