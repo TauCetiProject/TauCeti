@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.PhragmenLindelof
-import Mathlib.Analysis.Calculus.Deriv.Star
-import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
+import TauCeti.Analysis.Complex.VerticalStrip.Log
 import TauCeti.Analysis.Convex.Midpoint
 
 /-!
 # The Phragmén–Lindelöf principle with products of powers on the edges
 
-Let `f` be holomorphic on the open vertical strip `a < re s < b`, continuous on its closure and of
-growth at most `exp (B exp (c |im s|))` with `c < π / (b - a)`. Suppose that on the two boundary
-lines `f` is bounded by products of real powers of functions `G i` that are holomorphic on the open
-strip and continuous and nowhere zero on the closed strip,
+Let `f` be holomorphic on the open vertical strip `a < re s < b` and continuous on its closure,
+with `f s = O(exp (B exp (c |im s|)))` as `|im s| → ∞` inside the open strip, for some `B` and some
+`c < π / (b - a)`. Suppose that on the two boundary lines `f` is bounded by products of real powers
+of functions `G i` that are holomorphic on the open strip and continuous and nowhere zero on the
+closed strip,
 
 `‖f (a + it)‖ ≤ ∏ i, ‖G i (a + it)‖ ^ α i`   and   `‖f (b + it)‖ ≤ ∏ i, ‖G i (b + it)‖ ^ β i`.
 
@@ -31,9 +31,10 @@ function and of `L`-functions inside the critical strip: the factors `G i` are t
 constants (such as a power of the conductor), linear functions `Q + s`, or holomorphic versions of
 `log t`, and the conclusion carries no implicit constant. Unlike the version with polynomial edge
 bounds (`TauCeti.PhragmenLindelof.exists_norm_le_interp_mul_one_add_abs_im_rpow`), nothing is lost
-in passing from the edges to the interior. The factors `G i` must grow at most like
-`exp (B exp (c |im s|))` in the reciprocal sense when one of their exponents is positive, and in the
-direct sense when one is negative.
+in passing from the edges to the interior. The factors satisfy asymptotic bounds of the same kind,
+each with its own exponent strictly below `π / (b - a)`: as `|im s| → ∞` inside the open strip,
+`(G i s)⁻¹ = O(exp (B' exp (c' |im s|)))` when `α i > 0` or `β i > 0`, and
+`G i s = O(exp (B' exp (c' |im s|)))` when `α i < 0` or `β i < 0`.
 
 The monotonicity hypothesis cannot be dropped when the exponents differ: on `[0, 1]` the constant
 `f = 1` satisfies both edge bounds for the single factor `G s = exp (-s)` with `α = 1`, `β = 0`, but
@@ -42,13 +43,15 @@ at `σ = 1 / 2` the interpolated bound is `exp (-1 / 4) < 1`.
 The proof first treats the midpoint `σ = (a + b) / 2`. There the function
 `F (s) = f s * conj (f (a + b - conj s))` is holomorphic, has the same modulus
 `‖f (a + it)‖ ‖f (b + it)‖` on both boundary lines and equals `‖f‖ ^ 2` on the middle line.
-Choose holomorphic logarithms `L i` of the `G i` on the closed strip and divide `F` by the
+Choose logarithms `L i` of the `G i` that are holomorphic in the open strip and continuous up to
+its edges (`DiffContOnCl.exists_eqOn_exp_comp_verticalClosedStrip`), and divide `F` by the
 exponential of the weighted sum `∑ i ((α i + β i) / 2) (L i s + conj (L i (a + b - conj s)))`,
 whose modulus is `∏ i (‖G i s‖ ‖G i (a + b - conj s)‖) ^ ((α i + β i) / 2)`. The monotonicity
 hypothesis makes the modulus of the quotient at most `1` on both boundary lines, and Mathlib's
 `PhragmenLindelof.vertical_strip` bounds it by `1` inside. Applied to substrips, the midpoint case
 shows that the set of `σ ∈ [a, b]` for which the bound holds contains the midpoint of any two of
-its points; it is closed by continuity in `σ`, so it is all of `[a, b]`.
+its points; it is closed by continuity in `σ`, hence convex (`IsClosed.convex_of_midpoint_mem`),
+so it is all of `[a, b]`.
 
 ## Main results
 
@@ -75,81 +78,107 @@ variable {ι : Type*} {a b : ℝ}
 
 /-! ### Growth along the strip -/
 
-/-- `u` is at most `exp (B exp (c |im z|))` on the open strip `a < re z < b`, with `B ≥ 0` and an
-exponent `0 ≤ c < π / (b - a)` below the Phragmén–Lindelöf threshold. -/
-private def StripGrowth (a b : ℝ) (u : ℂ → ℝ) : Prop :=
-  ∃ c B : ℝ, 0 ≤ c ∧ c < π / (b - a) ∧ 0 ≤ B ∧
-    ∀ z ∈ re ⁻¹' Ioo a b, u z ≤ Real.exp (B * Real.exp (c * |z.im|))
+/-- Mathlib's growth hypothesis of `PhragmenLindelof.vertical_strip`:
+`g z = O(exp (B exp (c |im z|)))` as `|im z| → ∞` in the open strip `a < re z < b`, for some `B`
+and some `c < π / (b - a)`. -/
+private def StripGrowth {E : Type*} [Norm E] (a b : ℝ) (g : ℂ → E) : Prop :=
+  ∃ c < π / (b - a), ∃ B, g =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
+    fun z ↦ Real.exp (B * Real.exp (c * |z.im|))
 
-/-- An admissible exponent `0 ≤ c < π / (b - a)` exists only for a nondegenerate strip. -/
-private theorem StripGrowth.lt {u : ℂ → ℝ} (h : StripGrowth a b u) : a < b := by
-  obtain ⟨c, -, hc, hcπ, -⟩ := h
-  exact sub_pos.1 ((div_pos_iff_of_pos_left Real.pi_pos).1 (hc.trans_lt hcπ))
+private theorem stripGrowth_iff {E : Type*} [Norm E] {g : ℂ → E} :
+    StripGrowth a b g ↔ ∃ c < π / (b - a), ∃ B,
+      g =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
+        fun z ↦ Real.exp (B * Real.exp (c * |z.im|)) :=
+  Iff.rfl
 
-private theorem StripGrowth.of_le {u v : ℂ → ℝ} (h : StripGrowth a b u)
-    (hvu : ∀ z ∈ re ⁻¹' Ioo a b, v z ≤ u z) : StripGrowth a b v := by
-  obtain ⟨c, B, hc, hcπ, hB, hu⟩ := h
-  exact ⟨c, B, hc, hcπ, hB, fun z hz ↦ (hvu z hz).trans (hu z hz)⟩
+/-- On a degenerate strip the filter is trivial, so every function grows admissibly. -/
+private theorem stripGrowth_of_le {E : Type*} [Norm E] (hba : b ≤ a) (g : ℂ → E) :
+    StripGrowth a b g := by
+  refine ⟨π / (b - a) - 1, by linarith, 0, ?_⟩
+  rw [Ioo_eq_empty hba.not_gt, preimage_empty, principal_empty, inf_bot_eq]
+  exact Asymptotics.isBigO_bot g _
 
-private theorem stripGrowth_of_le_mul_exp (hab : a < b) {u : ℂ → ℝ} {c B C : ℝ}
-    (hc : c < π / (b - a))
-    (hu : ∀ z ∈ re ⁻¹' Ioo a b, u z ≤ C * Real.exp (B * Real.exp (c * |z.im|))) :
-    StripGrowth a b u := by
-  refine ⟨max c 0, |C| + |B|, le_max_right _ _,
-    max_lt hc (div_pos Real.pi_pos (sub_pos.2 hab)), by positivity, fun z hz ↦ ?_⟩
-  have hE : Real.exp (c * |z.im|) ≤ Real.exp (max c 0 * |z.im|) :=
-    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (le_max_left _ _) (abs_nonneg _))
-  have hE₁ : 1 ≤ Real.exp (max c 0 * |z.im|) :=
-    Real.one_le_exp (mul_nonneg (le_max_right _ _) (abs_nonneg _))
-  have hX : B * Real.exp (c * |z.im|) ≤ |B| * Real.exp (max c 0 * |z.im|) :=
-    (mul_le_mul_of_nonneg_right (le_abs_self B) (Real.exp_pos _).le).trans
-      (mul_le_mul_of_nonneg_left hE (abs_nonneg B))
-  have hC : C ≤ Real.exp |C| := (le_abs_self C).trans ((le_add_of_nonneg_right zero_le_one).trans
-    (Real.add_one_le_exp _))
-  calc u z ≤ C * Real.exp (B * Real.exp (c * |z.im|)) := hu z hz
-    _ ≤ Real.exp |C| * Real.exp (|B| * Real.exp (max c 0 * |z.im|)) := by gcongr
-    _ ≤ Real.exp ((|C| + |B|) * Real.exp (max c 0 * |z.im|)) := by
-      rw [← Real.exp_add, add_mul]
-      gcongr
-      exact le_mul_of_one_le_right (abs_nonneg C) hE₁
+private theorem StripGrowth.of_isBigO {E : Type*} [Norm E] {g : ℂ → E} {u : ℂ → ℝ}
+    (hu : StripGrowth a b u)
+    (hgu : g =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)] u) : StripGrowth a b g := by
+  obtain ⟨c, hc, B, hO⟩ := hu
+  exact ⟨c, hc, B, hgu.trans hO⟩
 
-private theorem stripGrowth_one (hab : a < b) : StripGrowth a b fun _ ↦ 1 :=
-  ⟨0, 0, le_rfl, div_pos Real.pi_pos (sub_pos.2 hab), le_rfl, fun _ _ ↦ by simp⟩
+private theorem StripGrowth.norm {g : ℂ → ℂ} (hg : StripGrowth a b g) :
+    StripGrowth a b fun z ↦ ‖g z‖ := by
+  obtain ⟨c, hc, B, hO⟩ := hg
+  exact ⟨c, hc, B, hO.norm_left⟩
 
-private theorem StripGrowth.mul {u v : ℂ → ℝ} (hu : StripGrowth a b u) (hv : StripGrowth a b v)
-    (hv₀ : ∀ z, 0 ≤ v z) : StripGrowth a b fun z ↦ u z * v z := by
-  obtain ⟨c₁, B₁, hc₁, hcπ₁, hB₁, hu⟩ := hu
-  obtain ⟨c₂, B₂, -, hcπ₂, hB₂, hv⟩ := hv
-  refine ⟨max c₁ c₂, B₁ + B₂, le_max_of_le_left hc₁, max_lt hcπ₁ hcπ₂, by positivity,
-    fun z hz ↦ ?_⟩
-  calc u z * v z
-      ≤ Real.exp (B₁ * Real.exp (c₁ * |z.im|)) * Real.exp (B₂ * Real.exp (c₂ * |z.im|)) :=
-        mul_le_mul (hu z hz) (hv z hz) (hv₀ z) (Real.exp_pos _).le
-    _ ≤ Real.exp ((B₁ + B₂) * Real.exp (max c₁ c₂ * |z.im|)) := by
-      rw [← Real.exp_add, add_mul]
-      gcongr
-      exacts [le_max_left _ _, le_max_right _ _]
+/-- On a nondegenerate strip the growth exponents may be taken nonnegative. -/
+private theorem StripGrowth.exists_nonneg (hab : a < b) {u : ℂ → ℝ} (hu : StripGrowth a b u) :
+    ∃ c, 0 ≤ c ∧ c < π / (b - a) ∧ ∃ B, 0 ≤ B ∧
+      u =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
+        fun z ↦ Real.exp (B * Real.exp (c * |z.im|)) := by
+  obtain ⟨c, hc, B, hO⟩ := hu
+  refine ⟨max c 0, le_max_right _ _, max_lt hc (div_pos Real.pi_pos (sub_pos.2 hab)), |B|,
+    abs_nonneg B, hO.trans (Asymptotics.IsBigO.of_bound' (Eventually.of_forall fun z ↦ ?_))⟩
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (Real.exp_pos _).le]
+  gcongr Real.exp ?_
+  calc B * Real.exp (c * |z.im|) ≤ |B| * Real.exp (c * |z.im|) := by gcongr; exact le_abs_self B
+    _ ≤ |B| * Real.exp (max c 0 * |z.im|) := by gcongr; exact le_max_left _ _
 
-private theorem StripGrowth.prod (hab : a < b) {s : Finset ι} {u : ι → ℂ → ℝ}
-    (hu : ∀ i ∈ s, StripGrowth a b (u i)) (hu₀ : ∀ i ∈ s, ∀ z, 0 ≤ u i z) :
-    StripGrowth a b fun z ↦ ∏ i ∈ s, u i z := by
+private theorem stripGrowth_one : StripGrowth a b fun _ ↦ (1 : ℝ) := by
+  rcases le_or_gt b a with hba | hab
+  · exact stripGrowth_of_le hba _
+  exact ⟨0, div_pos Real.pi_pos (sub_pos.2 hab), 0, by
+    simpa using Asymptotics.isBigO_refl (fun _ : ℂ ↦ (1 : ℝ)) _⟩
+
+private theorem StripGrowth.mul {u v : ℂ → ℝ} (hu : StripGrowth a b u) (hv : StripGrowth a b v) :
+    StripGrowth a b fun z ↦ u z * v z := by
+  rcases le_or_gt b a with hba | hab
+  · exact stripGrowth_of_le hba _
+  obtain ⟨c₁, -, hcπ₁, B₁, hB₁, hu⟩ := hu.exists_nonneg hab
+  obtain ⟨c₂, -, hcπ₂, B₂, hB₂, hv⟩ := hv.exists_nonneg hab
+  refine ⟨max c₁ c₂, max_lt hcπ₁ hcπ₂, B₁ + B₂,
+    (hu.mul hv).trans (Asymptotics.IsBigO.of_bound' (Eventually.of_forall fun z ↦ ?_))⟩
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (Real.exp_pos _).le,
+    ← Real.exp_add, add_mul]
+  gcongr
+  exacts [le_max_left _ _, le_max_right _ _]
+
+private theorem StripGrowth.prod {s : Finset ι} {u : ι → ℂ → ℝ}
+    (hu : ∀ i ∈ s, StripGrowth a b (u i)) : StripGrowth a b fun z ↦ ∏ i ∈ s, u i z := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using stripGrowth_one hab
+  | empty => simpa using stripGrowth_one
   | insert j s hj ih =>
     simp only [Finset.prod_insert hj]
-    refine (hu j (s.mem_insert_self j)).mul
-      (ih (fun i hi ↦ hu i (Finset.mem_insert_of_mem hi))
-        (fun i hi ↦ hu₀ i (Finset.mem_insert_of_mem hi))) fun z ↦ ?_
-    exact Finset.prod_nonneg fun i hi ↦ hu₀ i (Finset.mem_insert_of_mem hi) z
+    exact (hu j (s.mem_insert_self j)).mul (ih fun i hi ↦ hu i (Finset.mem_insert_of_mem hi))
 
-private theorem StripGrowth.rpow {u : ℂ → ℝ} (hu : StripGrowth a b u) (hu₀ : ∀ z, 0 ≤ u z)
-    {γ : ℝ} (hγ : 0 ≤ γ) : StripGrowth a b fun z ↦ u z ^ γ := by
-  obtain ⟨c, B, hc, hcπ, hB, hu⟩ := hu
-  refine ⟨c, γ * B, hc, hcπ, by positivity, fun z hz ↦ ?_⟩
-  calc u z ^ γ ≤ Real.exp (B * Real.exp (c * |z.im|)) ^ γ :=
-        Real.rpow_le_rpow (hu₀ z) (hu z hz) hγ
-    _ = Real.exp (γ * B * Real.exp (c * |z.im|)) := by rw [← Real.exp_mul]; ring_nf
+private theorem StripGrowth.rpow {u : ℂ → ℝ} (hu : StripGrowth a b u) {γ : ℝ} (hγ : 0 ≤ γ) :
+    StripGrowth a b fun z ↦ u z ^ γ := by
+  obtain ⟨c, hc, B, hO⟩ := hu
+  refine ⟨c, hc, γ * B, (hO.rpow hγ (Eventually.of_forall fun z ↦ (Real.exp_pos _).le)).congr_right
+    fun z ↦ ?_⟩
+  rw [← Real.exp_mul]
+  ring_nf
+
+private theorem StripGrowth.mono {E : Type*} [Norm E] {u v : ℝ} {g : ℂ → E}
+    (hg : StripGrowth a b g) (hau : a ≤ u) (hvb : v ≤ b) : StripGrowth u v g := by
+  rcases le_or_gt v u with hvu | huv
+  · exact stripGrowth_of_le hvu _
+  obtain ⟨c, hc, B, hO⟩ := hg
+  refine ⟨c, hc.trans_le ?_, B,
+    hO.mono (inf_le_inf_left _ (principal_mono.2 (preimage_mono (Ioo_subset_Ioo hau hvb))))⟩
+  exact div_le_div_of_nonneg_left Real.pi_pos.le (sub_pos.2 huv) (by linarith)
+
+/-- The power `‖g z‖ ^ (-γ)` grows admissibly when `(g z)⁻¹` does, if `γ > 0`, and when `g z`
+does, if `γ < 0`. -/
+private theorem stripGrowth_norm_rpow_neg {g : ℂ → ℂ} {γ : ℝ}
+    (hlow : 0 < γ → StripGrowth a b fun z ↦ (g z)⁻¹) (hup : γ < 0 → StripGrowth a b g) :
+    StripGrowth a b fun z ↦ ‖g z‖ ^ (-γ) := by
+  rcases lt_trichotomy γ 0 with hγ | rfl | hγ
+  · exact (hup hγ).norm.rpow (by linarith)
+  · simpa using stripGrowth_one
+  · have h : (fun z ↦ ‖g z‖ ^ (-γ)) = fun z ↦ ‖(g z)⁻¹‖ ^ γ := funext fun z ↦ by
+      rw [norm_inv, Real.rpow_neg (norm_nonneg _), Real.inv_rpow (norm_nonneg _)]
+    rw [h]
+    exact (hlow hγ).norm.rpow hγ.le
 
 /-- The reflection `z ↦ a + b - conj z` in the middle line `re z = (a + b) / 2` of the strip. -/
 private def reflect (a b : ℝ) (z : ℂ) : ℂ := ((a + b : ℝ) : ℂ) - conj z
@@ -174,108 +203,31 @@ private theorem reflect_mem_Icc {z : ℂ} (hz : z ∈ re ⁻¹' Icc a b) :
   simp only [mem_preimage, reflect_re, mem_Icc] at hz ⊢
   constructor <;> linarith [hz.1, hz.2]
 
-private theorem continuous_reflect : Continuous (reflect a b) :=
-  continuous_const.sub continuous_conj
-
 private theorem StripGrowth.comp_reflect {u : ℂ → ℝ} (hu : StripGrowth a b u) :
     StripGrowth a b fun z ↦ u (reflect a b z) := by
-  obtain ⟨c, B, hc, hcπ, hB, hu⟩ := hu
-  refine ⟨c, B, hc, hcπ, hB, fun z hz ↦ ?_⟩
-  simpa [reflect_im] using hu _ (reflect_mem_Ioo hz)
+  obtain ⟨c, hc, B, hO⟩ := hu
+  have him : (_root_.abs ∘ im) ∘ reflect a b = _root_.abs ∘ im :=
+    funext fun z ↦ by simp only [Function.comp_apply, reflect_im]
+  have ht : Tendsto (reflect a b) (comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b))
+      (comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)) :=
+    (tendsto_comap_iff.2 (by rw [him]; exact tendsto_comap)).inf
+      (tendsto_principal_principal.2 fun _ ↦ reflect_mem_Ioo)
+  exact ⟨c, hc, B, (hO.comp_tendsto ht).congr_right fun z ↦ by
+    simp only [Function.comp_apply, reflect_im]⟩
 
-private theorem StripGrowth.mono {u v : ℝ} {g : ℂ → ℝ} (hg : StripGrowth a b g) (hau : a ≤ u)
-    (huv : u < v) (hvb : v ≤ b) : StripGrowth u v g := by
-  obtain ⟨c, B, hc, hcπ, hB, hg⟩ := hg
-  refine ⟨c, B, hc, hcπ.trans_le ?_, hB, fun z hz ↦ hg z ⟨hau.trans_lt hz.1, hz.2.trans_le hvb⟩⟩
-  exact div_le_div_of_nonneg_left Real.pi_pos.le (sub_pos.2 huv) (by linarith)
-
-private theorem StripGrowth.isBigO {g : ℂ → ℂ} (hg : StripGrowth a b fun z ↦ ‖g z‖) :
-    ∃ c < π / (b - a), ∃ B, g =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
-      fun z ↦ Real.exp (B * Real.exp (c * |z.im|)) := by
-  obtain ⟨c, B, -, hcπ, -, hg⟩ := hg
-  refine ⟨c, hcπ, B, Asymptotics.IsBigO.of_bound 1 ?_⟩
-  refine eventually_inf_principal.2 (Eventually.of_forall fun z hz ↦ ?_)
-  rw [one_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact hg z hz
-
-/-- The power `‖g z‖ ^ (-γ)` grows admissibly when `‖g z‖⁻¹` does, if `γ > 0`, and when `‖g z‖`
-does, if `γ < 0`. -/
-private theorem stripGrowth_norm_rpow_neg (hab : a < b) {g : ℂ → ℂ} {γ : ℝ}
-    (hlow : 0 < γ → StripGrowth a b fun z ↦ ‖g z‖⁻¹)
-    (hup : γ < 0 → StripGrowth a b fun z ↦ ‖g z‖) :
-    StripGrowth a b fun z ↦ ‖g z‖ ^ (-γ) := by
-  rcases lt_trichotomy γ 0 with hγ | rfl | hγ
-  · exact (hup hγ).rpow (fun _ ↦ norm_nonneg _) (by linarith)
-  · simpa using stripGrowth_one hab
-  · refine ((hlow hγ).rpow (fun _ ↦ inv_nonneg.2 (norm_nonneg _)) hγ.le).of_le fun z _ ↦ ?_
-    rw [Real.rpow_neg (norm_nonneg _), Real.inv_rpow (norm_nonneg _)]
+/-- The point `σ + t i` lies on the closed strip when `σ ∈ [a, b]`. -/
+private theorem ofReal_add_mul_I_mem {σ : ℝ} (hσ : σ ∈ Icc a b) (t : ℝ) :
+    (σ : ℂ) + t * I ∈ re ⁻¹' Icc a b := by
+  rwa [mem_preimage, add_re, ofReal_re, mul_I_re, ofReal_im, neg_zero, add_zero]
 
 /-! ### Holomorphic ingredients -/
-
-/-- Mathlib's growth hypothesis of `PhragmenLindelof.vertical_strip`, asymptotic as `|im z| → ∞`,
-gives a bound on the whole strip for a function continuous on the closed strip. -/
-private theorem stripGrowth_of_isBigO (hab : a < b) {g : ℂ → ℂ}
-    (hg : ContinuousOn g (re ⁻¹' Icc a b))
-    (hB : ∃ c < π / (b - a), ∃ B, g =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
-      fun z ↦ Real.exp (B * Real.exp (c * |z.im|))) :
-    StripGrowth a b fun z ↦ ‖g z‖ := by
-  obtain ⟨c, hc, B, hO⟩ := hB
-  obtain ⟨C, hC⟩ := hO.bound
-  rw [eventually_inf_principal, eventually_comap, eventually_atTop] at hC
-  obtain ⟨T, hT⟩ := hC
-  -- Below the height `T` the function is bounded, by compactness.
-  obtain ⟨K, hK⟩ := (isCompact_Icc.reProdIm (isCompact_Icc (a := -T) (b := T)))
-    |>.exists_bound_of_continuousOn (hg.mono fun z hz ↦ (mem_reProdIm.1 hz).1)
-  refine stripGrowth_of_le_mul_exp (B := |B|) (C := |K| + |C|) hab hc fun z hz ↦ ?_
-  have hE : 1 ≤ Real.exp (|B| * Real.exp (c * |z.im|)) := Real.one_le_exp (by positivity)
-  rcases le_or_gt T |z.im| with hzT | hzT
-  · calc ‖g z‖ ≤ C * ‖Real.exp (B * Real.exp (c * |z.im|))‖ := hT _ hzT z rfl hz
-      _ ≤ |C| * Real.exp (|B| * Real.exp (c * |z.im|)) := by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        gcongr
-        · exact le_abs_self C
-        · exact le_abs_self B
-      _ ≤ (|K| + |C|) * Real.exp (|B| * Real.exp (c * |z.im|)) := by gcongr; simp
-  · have hzK : z ∈ Icc a b ×ℂ Icc (-T) T :=
-      mem_reProdIm.2 ⟨Ioo_subset_Icc_self hz, abs_le.1 hzT.le⟩
-    calc ‖g z‖ ≤ K := hK z hzK
-      _ ≤ |K| + |C| := (le_abs_self K).trans (le_add_of_nonneg_right (abs_nonneg C))
-      _ ≤ (|K| + |C|) * Real.exp (|B| * Real.exp (c * |z.im|)) :=
-        le_mul_of_one_le_right (by positivity) hE
-
-/-- A function holomorphic on the open strip, continuous and nowhere zero on the closed strip, has
-a logarithm with the same regularity. -/
-private theorem exists_log_strip {g : ℂ → ℂ} (hg : DiffContOnCl ℂ g (re ⁻¹' Ioo a b))
-    (hg₀ : ∀ z ∈ re ⁻¹' Icc a b, g z ≠ 0) :
-    ∃ L : ℂ → ℂ, DiffContOnCl ℂ L (re ⁻¹' Ioo a b) ∧ ∀ z ∈ re ⁻¹' Icc a b, exp (L z) = g z := by
-  rcases le_or_gt b a with hba | hab
-  · -- The open strip is empty, so a pointwise logarithm will do.
-    refine ⟨fun z ↦ log (g z), ?_, fun z hz ↦ exp_log (hg₀ z hz)⟩
-    rw [Ioo_eq_empty hba.not_gt, preimage_empty]
-    exact ⟨differentiableOn_empty, by rw [closure_empty]; exact continuousOn_empty _⟩
-  have hint : interior (re ⁻¹' Icc a b) = re ⁻¹' Ioo a b := by
-    rw [interior_preimage_re, interior_Icc]
-  have hconv : Convex ℝ (re ⁻¹' Icc a b) := (convex_Icc a b).linear_preimage reLm
-  obtain ⟨L, hLc, hLd, hL⟩ := hconv.exists_continuousOn_differentiableOn_eqOn_exp_comp
-    (hg.continuousOn_verticalClosedStrip hab) (hint ▸ hg.differentiableOn)
-    (by rintro ⟨z, hz, hz₀⟩; exact hg₀ z hz hz₀)
-  exact ⟨L, ⟨hint ▸ hLd, (closure_verticalStrip hab).symm ▸ hLc⟩, fun z hz ↦ hL hz⟩
 
 /-- `z ↦ conj (g (a + b - conj z))` is holomorphic on the strip when `g` is. -/
 private theorem diffContOnCl_conj_comp_reflect {g : ℂ → ℂ}
     (hg : DiffContOnCl ℂ g (re ⁻¹' Ioo a b)) :
     DiffContOnCl ℂ (fun z ↦ conj (g (reflect a b z))) (re ⁻¹' Ioo a b) := by
-  refine ⟨fun z hz ↦ ?_, ?_⟩
-  · have h₁ : DifferentiableAt ℂ g (reflect a b z) :=
-      hg.differentiableAt (isOpen_Ioo.preimage continuous_re) (reflect_mem_Ioo hz)
-    simp only [reflect] at h₁ ⊢
-    have hd : DifferentiableAt ℂ (fun w ↦ g (((a + b : ℝ) : ℂ) - w)) (conj z) :=
-      h₁.comp (conj z) ((differentiableAt_const _).sub differentiableAt_id)
-    have hd' := hd.conj_conj
-    rw [conj_conj] at hd'
-    exact hd'.differentiableWithinAt
-  · exact continuous_conj.comp_continuousOn (hg.continuousOn.comp continuous_reflect.continuousOn
-      (MapsTo.closure (fun _ ↦ reflect_mem_Ioo) continuous_reflect))
+  unfold reflect
+  exact hg.conj_comp_sub_conj
 
 /-! ### The midpoint case -/
 
@@ -372,9 +324,9 @@ private theorem le_prod_rpow_of_mul_self_mul_prod_le_one {s : Finset ι} {x : �
 /-- **The midpoint case.** Under the hypotheses of the main theorem, with the monotonicity replaced
 by the comparison of the two edges that it implies, the bound holds on the middle line with the
 average exponents `(α i + β i) / 2`. -/
-private theorem norm_le_prod_rpow_midpoint {s : Finset ι} {f : ℂ → ℂ}
+private theorem norm_le_prod_rpow_midpoint {s : Finset ι} (hab : a < b) {f : ℂ → ℂ}
     {G L : ι → ℂ → ℂ} {α β : ι → ℝ}
-    (hf : DiffContOnCl ℂ f (re ⁻¹' Ioo a b)) (hfB : StripGrowth a b fun z ↦ ‖f z‖)
+    (hf : DiffContOnCl ℂ f (re ⁻¹' Ioo a b)) (hfB : StripGrowth a b f)
     (hL : ∀ i ∈ s, DiffContOnCl ℂ (L i) (re ⁻¹' Ioo a b))
     (hLG : ∀ i ∈ s, ∀ z ∈ re ⁻¹' Icc a b, exp (L i z) = G i z)
     (hGB : ∀ i ∈ s, StripGrowth a b fun z ↦ ‖G i z‖ ^ (-((α i + β i) / 2)))
@@ -384,7 +336,6 @@ private theorem norm_le_prod_rpow_midpoint {s : Finset ι} {f : ℂ → ℂ}
     (hb : ∀ t : ℝ, ‖f (b + t * I)‖ ≤ ∏ i ∈ s, ‖G i (b + t * I)‖ ^ β i) (t : ℝ) :
     ‖f (((a + b) / 2 : ℝ) + t * I)‖ ≤
       ∏ i ∈ s, ‖G i (((a + b) / 2 : ℝ) + t * I)‖ ^ ((α i + β i) / 2) := by
-  have hab := hfB.lt
   set γ : ι → ℝ := fun i ↦ (α i + β i) / 2
   -- `Q z = f z * conj (f (a + b - conj z)) * exp (-weight z)` is holomorphic on the strip.
   set Q : ℂ → ℂ := fun z ↦ f z * conj (f (reflect a b z)) * exp (-weight s a b γ L z)
@@ -397,34 +348,36 @@ private theorem norm_le_prod_rpow_midpoint {s : Finset ι} {f : ℂ → ℂ}
       ∏ i ∈ s, ‖G i z‖ ^ (-γ i) * ‖G i (reflect a b z)‖ ^ (-γ i) := fun z hz ↦ by
     rw [norm_mul, norm_mul, RCLike.norm_conj, norm_exp_neg_weight hLG hz]
   -- Its growth is admissible.
-  have hQB : StripGrowth a b fun z ↦ ‖Q z‖ := by
-    refine (((hfB.mul hfB.comp_reflect fun _ ↦ norm_nonneg _).mul
-      (StripGrowth.prod hab (fun i hi ↦ (hGB i hi).mul (hGB i hi).comp_reflect
-        fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) fun i _ z ↦ by positivity)
-      fun z ↦ by positivity)).of_le fun z hz ↦ (hnorm z (Ioo_subset_Icc_self hz)).le
+  have hQB : StripGrowth a b Q := by
+    refine ((hfB.norm.mul hfB.norm.comp_reflect).mul
+      (StripGrowth.prod fun i hi ↦ (hGB i hi).mul (hGB i hi).comp_reflect)).of_isBigO
+      (Asymptotics.IsBigO.of_bound' (eventually_inf_principal.2 (Eventually.of_forall
+        fun z hz ↦ ?_)))
+    rw [hnorm z (Ioo_subset_Icc_self hz)]
+    exact Real.le_norm_self _
   -- `‖Q‖` is symmetric under the reflection, and at most `1` on the line `re z = a` by the edge
   -- bounds and the comparison of the edges; so it is at most `1` on both boundary lines.
-  have hmem : ∀ σ ∈ Icc a b, ∀ t : ℝ, (σ : ℂ) + t * I ∈ re ⁻¹' Icc a b := fun σ hσ t ↦ by
-    simpa using hσ
   have hsymm : ∀ z ∈ re ⁻¹' Icc a b, ‖Q (reflect a b z)‖ = ‖Q z‖ := fun z hz ↦ by
     rw [hnorm _ (reflect_mem_Icc hz), hnorm z hz, reflect_reflect, mul_comm ‖f (reflect a b z)‖]
     exact congrArg _ (Finset.prod_congr rfl fun i _ ↦ mul_comm _ _)
   have hedge_a : ∀ t : ℝ, ‖Q (a + t * I)‖ ≤ 1 := fun t ↦ by
-    rw [hnorm _ (hmem a (left_mem_Icc.2 hab.le) t), reflect_ofReal_add_mul_I, add_sub_cancel_left]
+    rw [hnorm _ (ofReal_add_mul_I_mem (left_mem_Icc.2 hab.le) t), reflect_ofReal_add_mul_I,
+      add_sub_cancel_left]
     exact norm_mul_norm_mul_prod_rpow_neg_le_one hcmp ha hb t
   have hedge : ∀ z : ℂ, z.re = a ∨ z.re = b → ‖Q z‖ ≤ 1 := by
     rintro z (h | h) <;> rw [← re_add_im z, h]
     · exact hedge_a z.im
-    · rw [← hsymm _ (hmem b (right_mem_Icc.2 hab.le) _), reflect_ofReal_add_mul_I,
+    · rw [← hsymm _ (ofReal_add_mul_I_mem (right_mem_Icc.2 hab.le) _), reflect_ofReal_add_mul_I,
         add_sub_cancel_right]
       exact hedge_a z.im
   -- The Phragmén–Lindelöf principle bounds `Q` on the middle line, where it is `‖f‖ ^ 2` divided
   -- by the square of the interpolating product.
-  have hz₀ := hmem ((a + b) / 2) ⟨by linarith, by linarith⟩ t
+  have hz₀ := ofReal_add_mul_I_mem (a := a) (b := b) (σ := (a + b) / 2) ⟨by linarith, by linarith⟩ t
   have hRz₀ : reflect a b (((a + b) / 2 : ℝ) + t * I) = ((a + b) / 2 : ℝ) + t * I := by
     rw [reflect_ofReal_add_mul_I, show a + b - (a + b) / 2 = (a + b) / 2 by ring]
   have hQz₀ : ‖Q (((a + b) / 2 : ℝ) + t * I)‖ ≤ 1 := PhragmenLindelof.vertical_strip hQd
-    hQB.isBigO (fun z hz ↦ hedge z (Or.inl hz)) (fun z hz ↦ hedge z (Or.inr hz)) hz₀.1 hz₀.2
+    (stripGrowth_iff.1 hQB) (fun z hz ↦ hedge z (Or.inl hz)) (fun z hz ↦ hedge z (Or.inr hz))
+    hz₀.1 hz₀.2
   rw [hnorm _ hz₀, hRz₀] at hQz₀
   exact le_prod_rpow_of_mul_self_mul_prod_le_one
     (fun i hi ↦ by rw [← hLG i hi _ hz₀]; exact norm_pos_iff.2 (exp_ne_zero _)) hQz₀
@@ -438,14 +391,28 @@ private theorem interp_mid (α β u v : ℝ) :
       ((α * (b - u) + β * (u - a)) / (b - a) + (α * (b - v) + β * (v - a)) / (b - a)) / 2 := by
   ring
 
+/-- The interpolated exponent `(α (b - σ) + β (σ - a)) / (b - a)` at a point `σ` of `[a, b]` lies
+between `α` and `β`. -/
+private theorem interp_mem_Icc (hab : a < b) (α β : ℝ) {σ : ℝ} (hσ : σ ∈ Icc a b) :
+    (α * (b - σ) + β * (σ - a)) / (b - a) ∈ Icc (min α β) (max α β) := by
+  have h₁ := sub_nonneg.2 hσ.2
+  have h₂ := sub_nonneg.2 hσ.1
+  constructor
+  · rw [le_div_iff₀ (sub_pos.2 hab)]
+    nlinarith [mul_le_mul_of_nonneg_right (min_le_left α β) h₁,
+      mul_le_mul_of_nonneg_right (min_le_right α β) h₂]
+  · rw [div_le_iff₀ (sub_pos.2 hab)]
+    nlinarith [mul_le_mul_of_nonneg_right (le_max_left α β) h₁,
+      mul_le_mul_of_nonneg_right (le_max_right α β) h₂]
+
 /-- One bisection step: the bound on two lines `re z = u` and `re z = v` of the strip gives it on
 the line `re z = (u + v) / 2`, by the midpoint case on the strip `u ≤ re z ≤ v`. -/
 private theorem norm_le_prod_rpow_interp_midpoint {s : Finset ι} {f : ℂ → ℂ} {G L : ι → ℂ → ℂ}
-    {α β : ι → ℝ} (hf : DiffContOnCl ℂ f (re ⁻¹' Ioo a b)) (hfB : StripGrowth a b fun z ↦ ‖f z‖)
+    {α β : ι → ℝ} (hf : DiffContOnCl ℂ f (re ⁻¹' Ioo a b)) (hfB : StripGrowth a b f)
     (hL : ∀ i ∈ s, DiffContOnCl ℂ (L i) (re ⁻¹' Ioo a b))
     (hLG : ∀ i ∈ s, ∀ z ∈ re ⁻¹' Icc a b, exp (L i z) = G i z)
-    (hGlow : ∀ i ∈ s, 0 < α i ∨ 0 < β i → StripGrowth a b fun z ↦ ‖G i z‖⁻¹)
-    (hGup : ∀ i ∈ s, α i < 0 ∨ β i < 0 → StripGrowth a b fun z ↦ ‖G i z‖)
+    (hGlow : ∀ i ∈ s, 0 < α i ∨ 0 < β i → StripGrowth a b fun z ↦ (G i z)⁻¹)
+    (hGup : ∀ i ∈ s, α i < 0 ∨ β i < 0 → StripGrowth a b (G i))
     (hmono : ∀ i ∈ s, β i < α i → ∀ t : ℝ, MonotoneOn (fun σ : ℝ ↦ ‖G i (σ + t * I)‖) (Icc a b))
     (hanti : ∀ i ∈ s, α i < β i → ∀ t : ℝ, AntitoneOn (fun σ : ℝ ↦ ‖G i (σ + t * I)‖) (Icc a b))
     {u v : ℝ} (hau : a ≤ u) (huv : u < v) (hvb : v ≤ b)
@@ -455,43 +422,38 @@ private theorem norm_le_prod_rpow_interp_midpoint {s : Finset ι} {f : ℂ → �
       ∏ i ∈ s, ‖G i (v + t * I)‖ ^ ((α i * (b - v) + β i * (v - a)) / (b - a))) (t : ℝ) :
     ‖f (((u + v) / 2 : ℝ) + t * I)‖ ≤ ∏ i ∈ s, ‖G i (((u + v) / 2 : ℝ) + t * I)‖ ^
       ((α i * (b - (u + v) / 2) + β i * ((u + v) / 2 - a)) / (b - a)) := by
-  have hab := hfB.lt
+  have hab : a < b := (hau.trans_lt huv).trans_le hvb
   set e : ι → ℝ → ℝ := fun i σ ↦ (α i * (b - σ) + β i * (σ - a)) / (b - a)
-  have hba : 0 < b - a := sub_pos.2 hab
   have hsub : re ⁻¹' Ioo u v ⊆ re ⁻¹' Ioo a b := preimage_mono (Ioo_subset_Ioo hau hvb)
   have hsubc : re ⁻¹' Icc u v ⊆ re ⁻¹' Icc a b := preimage_mono (Icc_subset_Icc hau hvb)
-  have hmem : ∀ σ ∈ Icc u v, ∀ t : ℝ, (σ : ℂ) + t * I ∈ re ⁻¹' Icc a b := fun σ hσ t ↦ by
-    simpa using Icc_subset_Icc hau hvb hσ
+  have hua : u ∈ Icc a b := ⟨hau, huv.le.trans hvb⟩
+  have hva : v ∈ Icc a b := ⟨hau.trans huv.le, hvb⟩
   simp only [interp_mid]
-  refine norm_le_prod_rpow_midpoint (α := fun i ↦ e i u) (β := fun i ↦ e i v)
-    (hf.mono hsub) (hfB.mono hau huv hvb) (fun i hi ↦ (hL i hi).mono hsub)
+  refine norm_le_prod_rpow_midpoint (α := fun i ↦ e i u) (β := fun i ↦ e i v) huv
+    (hf.mono hsub) (hfB.mono hau hvb) (fun i hi ↦ (hL i hi).mono hsub)
     (fun i hi z hz ↦ hLG i hi z (hsubc hz)) (fun i hi ↦ ?_) (fun i hi t ↦ ?_) hu hv t
-  · -- The growth of the weight: its exponent is positive only if `α i` or `β i` is.
-    refine (stripGrowth_norm_rpow_neg hab (fun h ↦ hGlow i hi ?_) (fun h ↦ hGup i hi ?_)).mono
-      hau huv hvb
+  · -- The growth of the weight: its exponent is positive only if `α i` or `β i` is, and negative
+    -- only if `α i` or `β i` is, since the interpolated exponents lie between `α i` and `β i`.
+    have heu : e i u ∈ Icc (min (α i) (β i)) (max (α i) (β i)) := interp_mem_Icc hab _ _ hua
+    have hev : e i v ∈ Icc (min (α i) (β i)) (max (α i) (β i)) := interp_mem_Icc hab _ _ hva
+    refine (stripGrowth_norm_rpow_neg (fun h ↦ hGlow i hi ?_) (fun h ↦ hGup i hi ?_)).mono hau hvb
     · by_contra! h'
-      have : e i u + e i v ≤ 0 := by
-        simp only [e, ← add_div]
-        exact div_nonpos_of_nonpos_of_nonneg (by nlinarith) hba.le
-      linarith
+      linarith [heu.2, hev.2, max_le h'.1 h'.2]
     · by_contra! h'
-      have : 0 ≤ e i u + e i v := by
-        simp only [e, ← add_div]
-        exact div_nonneg (by nlinarith) hba.le
-      linarith
+      linarith [heu.1, hev.1, le_min h'.1 h'.2]
   · -- The comparison of the two edges, from the monotonicity of `‖G i‖` in `σ`.
     have hd : (e i u - e i v) / 2 = (α i - β i) * ((v - u) / (2 * (b - a))) := by
       simp only [e]; field_simp; ring
     have hpos : 0 < (v - u) / (2 * (b - a)) := by positivity
     have hv₀ : 0 < ‖G i (v + t * I)‖ := by
-      rw [← hLG i hi _ (hmem v ⟨huv.le, le_rfl⟩ t)]; exact norm_pos_iff.2 (exp_ne_zero _)
+      rw [← hLG i hi _ (ofReal_add_mul_I_mem hva t)]; exact norm_pos_iff.2 (exp_ne_zero _)
     rw [hd]
     rcases lt_trichotomy (β i) (α i) with h | h | h
-    · exact Real.rpow_le_rpow (norm_nonneg _) (hmono i hi h t ⟨hau, huv.le.trans hvb⟩
-        ⟨hau.trans huv.le, hvb⟩ huv.le) (mul_nonneg (by linarith) hpos.le)
+    · exact Real.rpow_le_rpow (norm_nonneg _) (hmono i hi h t hua hva huv.le)
+        (mul_nonneg (by linarith) hpos.le)
     · simp [h]
-    · exact Real.rpow_le_rpow_of_nonpos hv₀ (hanti i hi h t ⟨hau, huv.le.trans hvb⟩
-        ⟨hau.trans huv.le, hvb⟩ huv.le) (mul_nonpos_of_nonpos_of_nonneg (by linarith) hpos.le)
+    · exact Real.rpow_le_rpow_of_nonpos hv₀ (hanti i hi h t hua hva huv.le)
+        (mul_nonpos_of_nonpos_of_nonneg (by linarith) hpos.le)
 
 /-- The lines `re z = σ`, `σ ∈ [a, b]`, on which the interpolation bound holds form a closed set,
 by continuity in `σ`. -/
@@ -508,7 +470,7 @@ private theorem isClosed_setOf_norm_le_prod_rpow {s : Finset ι} {f : ℂ → �
   have hcont : ∀ t : ℝ, ContinuousOn (fun σ : ℝ ↦ (σ : ℂ) + t * I) (Icc a b) := fun t ↦ by
     fun_prop
   have hmaps : ∀ t : ℝ, MapsTo (fun σ : ℝ ↦ (σ : ℂ) + t * I) (Icc a b) (re ⁻¹' Icc a b) :=
-    fun t σ hσ ↦ by simpa using hσ
+    fun t _ hσ ↦ ofReal_add_mul_I_mem hσ t
   have : {σ | σ ∈ Icc a b ∧ ∀ t : ℝ, ‖f (σ + t * I)‖ ≤
       ∏ i ∈ s, ‖G i (σ + t * I)‖ ^ ((α i * (b - σ) + β i * (σ - a)) / (b - a))} =
       ⋂ t : ℝ, {σ ∈ Icc a b | ‖f (σ + t * I)‖ ≤
@@ -524,10 +486,12 @@ private theorem isClosed_setOf_norm_le_prod_rpow {s : Finset ι} {f : ℂ → �
 
 /-- **The Phragmén–Lindelöf principle with products of powers on the edges** (Fiori). Let `f` be
 holomorphic on the open strip `a < re s < b`, continuous on its closure, with
-`f s = O(exp (B exp (c |im s|)))` as `|im s| → ∞` in the strip, for some `c < π / (b - a)`. Let
-`G i`, `i ∈ s`, be holomorphic on the open strip, continuous and nowhere zero on its closure, with
-`(G i s)⁻¹ = O(exp (B' exp (c' |im s|)))` (`c' < π / (b - a)`) if `α i > 0` or `β i > 0`, and
-`G i s = O(exp (B' exp (c' |im s|)))` if `α i < 0` or `β i < 0`. Suppose that
+`f s = O(exp (B exp (c |im s|)))` as `|im s| → ∞` inside the open strip, for some `B` and some
+`c < π / (b - a)`. Let `G i`, `i ∈ s`, be holomorphic on the open strip, continuous and nowhere
+zero on its closure. If `α i > 0` or `β i > 0`, suppose `(G i s)⁻¹ = O(exp (B' exp (c' |im s|)))`,
+and if `α i < 0` or `β i < 0`, suppose `G i s = O(exp (B' exp (c' |im s|)))`, in both cases as
+`|im s| → ∞` inside the open strip, for some `B'` and some `c' < π / (b - a)` that may depend on
+`i`. Suppose that
 `σ ↦ ‖G i (σ + it)‖` is monotone on `[a, b]` when `β i < α i` and antitone when `α i < β i`. If
 `‖f (a + it)‖ ≤ ∏ i ∈ s, ‖G i (a + it)‖ ^ α i` and `‖f (b + it)‖ ≤ ∏ i ∈ s, ‖G i (b + it)‖ ^ β i`
 for all real `t`, then for `a ≤ re z ≤ b`,
@@ -551,21 +515,16 @@ theorem norm_le_prod_rpow_interp {s : Finset ι} (hab : a < b) {f : ℂ → ℂ}
     {z : ℂ} (hza : a ≤ z.re) (hzb : z.re ≤ b) :
     ‖f z‖ ≤ ∏ i ∈ s, ‖G i z‖ ^ ((α i * (b - z.re) + β i * (z.re - a)) / (b - a)) := by
   classical
-  -- Normalize the growth hypotheses and choose logarithms of the factors.
-  have hfc := hf.continuousOn_verticalClosedStrip hab
-  have hGc : ∀ i ∈ s, ContinuousOn (G i) (re ⁻¹' Icc a b) := fun i hi ↦
-    (hG i hi).continuousOn_verticalClosedStrip hab
-  have hfB' := stripGrowth_of_isBigO hab hfc hfB
-  have hGlow' : ∀ i ∈ s, 0 < α i ∨ 0 < β i → StripGrowth a b fun z ↦ ‖G i z‖⁻¹ :=
-    fun i hi h ↦ (stripGrowth_of_isBigO hab ((hGc i hi).inv₀ (hG₀ i hi)) (hGlow i hi h)).of_le
-      fun z _ ↦ (norm_inv _).ge
-  have hGup' : ∀ i ∈ s, α i < 0 ∨ β i < 0 → StripGrowth a b fun z ↦ ‖G i z‖ :=
-    fun i hi h ↦ stripGrowth_of_isBigO hab (hGc i hi) (hGup i hi h)
+  -- Name the growth hypotheses and choose logarithms of the factors.
+  have hGlow' : ∀ i ∈ s, 0 < α i ∨ 0 < β i → StripGrowth a b fun z ↦ (G i z)⁻¹ :=
+    fun i hi h ↦ stripGrowth_iff.2 (hGlow i hi h)
+  have hGup' : ∀ i ∈ s, α i < 0 ∨ β i < 0 → StripGrowth a b (G i) :=
+    fun i hi h ↦ stripGrowth_iff.2 (hGup i hi h)
   have hlog : ∀ i, ∃ L : ℂ → ℂ, i ∈ s → DiffContOnCl ℂ L (re ⁻¹' Ioo a b) ∧
       ∀ z ∈ re ⁻¹' Icc a b, exp (L z) = G i z := fun i ↦ by
     by_cases hi : i ∈ s
-    · obtain ⟨L, hL⟩ := exists_log_strip (hG i hi) (hG₀ i hi)
-      exact ⟨L, fun _ ↦ hL⟩
+    · obtain ⟨L, hLd, hLe⟩ := (hG i hi).exists_eqOn_exp_comp_verticalClosedStrip (hG₀ i hi)
+      exact ⟨L, fun _ ↦ ⟨hLd, fun z hz ↦ hLe hz⟩⟩
     · exact ⟨0, fun h ↦ (hi h).elim⟩
   choose L hL using hlog
   -- The set of lines `re z = σ` of the strip on which the bound holds is closed, contains both
@@ -583,11 +542,20 @@ theorem norm_le_prod_rpow_interp {s : Finset ι} (hab : a < b) {f : ℂ → ℂ}
     ⟨left_mem_Icc.2 hab.le, fun t ↦ by simpa only [hea] using ha t⟩
   have hend_b : b ∈ {σ | σ ∈ Icc a b ∧ P σ} :=
     ⟨right_mem_Icc.2 hab.le, fun t ↦ by simpa only [heb] using hb t⟩
-  have hall := hclosed.Icc_subset_of_midpoint_mem
-    (fun u hu v hv huv ↦ ⟨⟨by linarith [hu.1.1], by linarith [hv.1.2]⟩,
-      norm_le_prod_rpow_interp_midpoint hf hfB' (fun i hi ↦ (hL i hi).1) (fun i hi ↦ (hL i hi).2)
-        hGlow' hGup' hmono hanti hu.1.1 huv hv.1.2 hu.2 hv.2⟩)
-    hend_a hend_b
+  have hstep : ∀ u ∈ {σ | σ ∈ Icc a b ∧ P σ}, ∀ v ∈ {σ | σ ∈ Icc a b ∧ P σ}, u < v →
+      (u + v) / 2 ∈ {σ | σ ∈ Icc a b ∧ P σ} := fun u hu v hv huv ↦
+    ⟨⟨by linarith [hu.1.1], by linarith [hv.1.2]⟩, norm_le_prod_rpow_interp_midpoint hf
+      (stripGrowth_iff.2 hfB) (fun i hi ↦ (hL i hi).1) (fun i hi ↦ (hL i hi).2) hGlow' hGup' hmono
+      hanti hu.1.1 huv hv.1.2 hu.2 hv.2⟩
+  have hconv : Convex ℝ {σ | σ ∈ Icc a b ∧ P σ} := hclosed.convex_of_midpoint_mem fun u hu v hv ↦ by
+    have hm : midpoint ℝ u v = (u + v) / 2 := by
+      rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv]; ring
+    rcases lt_trichotomy u v with huv | rfl | hvu
+    · rw [hm]; exact hstep u hu v hv huv
+    · rwa [midpoint_self]
+    · rw [hm, add_comm]; exact hstep v hv u hu hvu
+  have hall := hconv.segment_subset hend_a hend_b
+  rw [segment_eq_Icc hab.le] at hall
   simpa only [re_add_im] using (hall ⟨hza, hzb⟩).2 z.im
 
 end TauCeti.PhragmenLindelof

@@ -27,8 +27,8 @@ curvature in metric geometry.
   function lies below the chord joining its values at `0` and `1`.
 * `TauCeti.convexOn_of_midpoint` — on a convex subset of a real topological vector space, an
   upper semicontinuous midpoint-convex function is convex.
-* `IsClosed.Icc_subset_of_midpoint_mem` — the set version on the line: a closed set of reals that
-  contains the midpoint of any two of its points contains the interval between them.
+* `IsClosed.convex_of_midpoint_mem` — the set version: a closed set in a real topological vector
+  space that contains the midpoint of any two of its points is convex.
 
 ## References
 
@@ -100,12 +100,9 @@ theorem convexOn_of_midpoint {E : Type*} [AddCommGroup E] [Module ℝ E] [Topolo
     ← eq_sub_of_add_eq hab] at key
   simpa only [smul_eq_mul] using key
 
-/-- **A closed midpoint-convex set of reals is order-connected.** If a closed set `S ⊆ ℝ`
-contains the midpoint `(x + y) / 2` of any two of its points `x < y`, then it contains `[a, b]`
-whenever it contains `a` and `b`. This is how a property is propagated from the two ends of an
-interval to all of it when it is preserved under passing to midpoints and under limits, as in the
-bisection form of convexity arguments. -/
-theorem _root_.IsClosed.Icc_subset_of_midpoint_mem {S : Set ℝ} (hS : IsClosed S)
+/-- A closed set of reals that contains the midpoint `(x + y) / 2` of any two of its points
+`x < y` contains `[a, b]` whenever it contains `a` and `b`. -/
+private theorem _root_.IsClosed.Icc_subset_of_midpoint_mem {S : Set ℝ} (hS : IsClosed S)
     (hmid : ∀ x ∈ S, ∀ y ∈ S, x < y → (x + y) / 2 ∈ S) {a b : ℝ} (ha : a ∈ S) (hb : b ∈ S) :
     Icc a b ⊆ S := by
   -- If `σ ∈ [a, b]` were missing, the closest points `u < σ < v` of `S` on either side of it
@@ -126,5 +123,28 @@ theorem _root_.IsClosed.Icc_subset_of_midpoint_mem {S : Set ℝ} (hS : IsClosed 
   rcases le_total ((u + v) / 2) σ with h | h
   · linarith [le_csSup hbdd₁ ⟨hm, by linarith [hu.2.1], h⟩]
   · linarith [csInf_le hbdd₂ ⟨hm, h, by linarith [hv.2.2]⟩]
+
+/-- **A closed midpoint-convex set is convex.** In a real topological vector space, a closed set
+`S` that contains the midpoint of any two of its points is convex. This is how a property is
+propagated along segments when it is preserved under passing to midpoints and under limits, as
+in the bisection form of convexity arguments. -/
+theorem _root_.IsClosed.convex_of_midpoint_mem {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {S : Set E} (hS : IsClosed S)
+    (hmid : ∀ x ∈ S, ∀ y ∈ S, midpoint ℝ x y ∈ S) : Convex ℝ S := by
+  refine convex_iff_segment_subset.2 fun x hx y hy ↦ ?_
+  rw [segment_eq_image_lineMap]
+  rintro _ ⟨t, ht, rfl⟩
+  -- The parameters of the points of `S` on the line through `x` and `y` form a closed set of reals
+  -- containing `0` and `1` and the midpoint of any two of its points.
+  have hc : Continuous (AffineMap.lineMap (k := ℝ) x y) := by
+    simp only [funext (AffineMap.lineMap_apply_module' x y)]
+    fun_prop
+  have hT : IsClosed (AffineMap.lineMap (k := ℝ) x y ⁻¹' S) := hS.preimage hc
+  refine hT.Icc_subset_of_midpoint_mem (fun u hu v hv _ ↦ ?_) (by simpa using hx)
+    (by simpa using hy) ht
+  have h : (u + v) / 2 = midpoint ℝ u v := by
+    rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv]; ring
+  rw [mem_preimage, h, AffineMap.map_midpoint]
+  exact hmid _ hu _ hv
 
 end TauCeti

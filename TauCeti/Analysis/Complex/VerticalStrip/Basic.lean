@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.Complex.Hadamard
 public import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RealDeriv
@@ -26,7 +27,9 @@ import TauCeti.Basic.Complex.Basic
 
 Mathlib's three-lines theorem is stated on the open strip `verticalStrip a b` and the closed
 strip `verticalClosedStrip a b`, the preimages of `Ioo a b` and `Icc a b` under `Complex.re`.
-This file records their membership criteria, behavior under reflection, convexity, closure,
+This file records their membership criteria, behavior under reflection (including preservation of
+`DiffContOnCl` under the conjugated reflection `z ↦ a + b - conj z`,
+`DiffContOnCl.conj_comp_sub_conj`), convexity, closure,
 their images in annuli under the translated exponential `w ↦ z₀ + exp w`, unique
 differentiability (`uniqueDiffOn_verticalClosedStrip`), vanishing of imaginary parts of iterated
 derivatives along the real segment for functions real-valued on `[a, b]`
@@ -258,6 +261,35 @@ theorem integral_mul_scaleFactor_add_mul_I (M₀ M₁ c t₀ t : ℝ) :
 end ScaleFactor
 
 end TauCeti.Complex.HadamardThreeLines
+
+section Reflection
+
+open TauCeti.Complex.HadamardThreeLines
+open scoped ComplexConjugate
+
+variable {a b : ℝ}
+
+/-- Conjugated reflection in the middle line `re z = (a + b) / 2` preserves holomorphy on the open
+strip and continuity on its closure: if `g` satisfies `DiffContOnCl` on `verticalStrip a b`, so does
+`z ↦ conj (g (a + b - conj z))`. -/
+theorem DiffContOnCl.conj_comp_sub_conj {g : ℂ → ℂ} (hg : DiffContOnCl ℂ g (verticalStrip a b)) :
+    DiffContOnCl ℂ (fun z ↦ conj (g (((a + b : ℝ) : ℂ) - conj z))) (verticalStrip a b) := by
+  have hmaps : MapsTo (fun z : ℂ ↦ ((a + b : ℝ) : ℂ) - conj z) (verticalStrip a b)
+      (verticalStrip a b) := fun z hz ↦ by
+    rw [sub_mem_verticalStrip_iff, ofReal_re, add_sub_cancel_right, add_sub_cancel_left]
+    exact mapsTo_conj_verticalStrip a b hz
+  have hcont : Continuous fun z : ℂ ↦ ((a + b : ℝ) : ℂ) - conj z :=
+    continuous_const.sub continuous_conj
+  refine ⟨fun z hz ↦ ?_, continuous_conj.comp_continuousOn
+    (hg.continuousOn.comp hcont.continuousOn (hmaps.closure hcont))⟩
+  have hd : DifferentiableAt ℂ (fun w ↦ g (((a + b : ℝ) : ℂ) - w)) (conj z) :=
+    (hg.differentiableAt (isOpen_verticalStrip a b) (hmaps hz)).comp (conj z)
+      ((differentiableAt_const _).sub differentiableAt_id)
+  have hd' := hd.conj_conj
+  rw [conj_conj] at hd'
+  exact hd'.differentiableWithinAt
+
+end Reflection
 
 section Primitive
 
