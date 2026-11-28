@@ -9,12 +9,13 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.NumberTheory.Padics.Complex
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Coordinate integrality and projection denominators
 
-A complex basis `b : Module.Basis ι ℂ E` determines an integral model of a complex vector space
-`E`. For any ring homomorphism `place : ℂ →+* K` into a normed field `K`, a vector is
+A basis `b : Module.Basis ι R E` determines an integral model of a module `E`. For any ring
+homomorphism `place : R →+* K` into a seminormed ring `K`, a vector is
 coordinate-integral at `place` (`TauCeti.ThetaLift.IsCoordinateIntegralAt`) when every coordinate
 has norm at most one. When `K` is ultrametric, the coordinate-integral vectors form an additive
 subgroup `TauCeti.ThetaLift.coordinateIntegralLattice`. A vector is globally coordinate-integral at
@@ -31,7 +32,7 @@ coordinate-integral vector.
 
 ## Main declarations
 
-* `TauCeti.ThetaLift.IsCoordinateIntegralAt`: coordinate norm bound at a complex place.
+* `TauCeti.ThetaLift.IsCoordinateIntegralAt`: coordinate norm bound at a place.
 * `TauCeti.ThetaLift.coordinateIntegralLattice`: the local coordinate lattice as an `AddSubgroup`.
 * `TauCeti.ThetaLift.IsCoordinateIntegralEverywhere`: global coordinate integrality at a prime `p`.
 * `TauCeti.ThetaLift.DenominatorLe`: determinant-controlled denominator bound for orthogonal
@@ -60,35 +61,67 @@ universe u v w
 
 section CoordinateIntegrality
 
-variable {ι : Type u} {E : Type v} [AddCommGroup E] [Module ℂ E]
+variable {ι : Type u} {E : Type v}
 
-/-- A vector is coordinate-integral under a ring homomorphism into a normed field if all its
-coordinates in the given complex basis have norm at most one. -/
-def IsCoordinateIntegralAt {K : Type w} [NormedField K] (place : ℂ →+* K)
-    (b : Basis ι ℂ E) (x : E) : Prop :=
+section Local
+
+variable {R : Type*} [Semiring R]
+
+section AddCommMonoid
+
+variable [AddCommMonoid E] [Module R E]
+
+/-- A vector is coordinate-integral under a ring homomorphism into a seminormed ring if all its
+coordinates in the given basis have norm at most one. -/
+def IsCoordinateIntegralAt {K : Type w} [SeminormedRing K] (place : R →+* K)
+    (b : Basis ι R E) (x : E) : Prop :=
   ∀ j, ‖place (b.repr x j)‖ ≤ 1
 
 /-- A vector is coordinate-integral exactly when each coordinate has norm at most one at
 `place`. -/
-theorem isCoordinateIntegralAt_def {K : Type w} [NormedField K] {place : ℂ →+* K}
-    {b : Basis ι ℂ E} {x : E} :
+theorem isCoordinateIntegralAt_def {K : Type w} [SeminormedRing K] {place : R →+* K}
+    {b : Basis ι R E} {x : E} :
     IsCoordinateIntegralAt place b x ↔ ∀ j, ‖place (b.repr x j)‖ ≤ 1 := Iff.rfl
 
+/-- A basis vector is coordinate-integral at any place. -/
+@[simp]
+theorem isCoordinateIntegralAt_basis {K : Type w} [SeminormedRing K] [NormOneClass K]
+    (place : R →+* K) (b : Basis ι R E) (i : ι) : IsCoordinateIntegralAt place b (b i) := by
+  classical
+  intro j
+  simp only [Basis.repr_self, Finsupp.single_apply]
+  split <;> simp
+
+/-- Multiplying by a scalar of norm at most one preserves coordinate integrality. -/
+theorem IsCoordinateIntegralAt.smul {K : Type w} [SeminormedRing K] {place : R →+* K}
+    {b : Basis ι R E} {x : E} {a : R} (hx : IsCoordinateIntegralAt place b x)
+    (ha : ‖place a‖ ≤ 1) : IsCoordinateIntegralAt place b (a • x) := by
+  intro j
+  rw [map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul]
+  refine (norm_mul_le _ _).trans ?_
+  simpa only [one_mul] using mul_le_mul ha (hx j) (norm_nonneg _) zero_le_one
+
+end AddCommMonoid
+
+variable [AddCommGroup E] [Module R E]
+
 /-- The coordinate lattice at an ultrametric place, as an additive subgroup of the ambient space. -/
-def coordinateIntegralLattice {K : Type w} [NormedField K] [IsUltrametricDist K]
-    (place : ℂ →+* K) (b : Basis ι ℂ E) : AddSubgroup E :=
+noncomputable def coordinateIntegralLattice {K : Type w} [SeminormedRing K] [IsUltrametricDist K]
+    (place : R →+* K) (b : Basis ι R E) : AddSubgroup E :=
   ⨅ j, (IsUltrametricDist.closedBall_openAddSubgroup K one_pos).toAddSubgroup.comap
-    { toFun := fun x ↦ place (b.repr x j)
-      map_zero' := by simp
-      map_add' := fun x y ↦ by simp }
+    (place.toAddMonoidHom.comp (b.coord j).toAddMonoidHom)
 
 /-- Membership in `coordinateIntegralLattice` is coordinate integrality at `place`. -/
 @[simp]
-theorem mem_coordinateIntegralLattice {K : Type w} [NormedField K] [IsUltrametricDist K]
-    {place : ℂ →+* K} {b : Basis ι ℂ E} {x : E} :
+theorem mem_coordinateIntegralLattice {K : Type w} [SeminormedRing K] [IsUltrametricDist K]
+    {place : R →+* K} {b : Basis ι R E} {x : E} :
     x ∈ coordinateIntegralLattice place b ↔ IsCoordinateIntegralAt place b x := by
-  simp [coordinateIntegralLattice, IsCoordinateIntegralAt,
+  simp [coordinateIntegralLattice, IsCoordinateIntegralAt, Basis.coord_apply,
     IsUltrametricDist.closedBall_openAddSubgroup]
+
+end Local
+
+variable [AddCommGroup E] [Module ℂ E]
 
 /-- Global coordinate integrality at a prime `p` means coordinate integrality under every complex
 embedding into `ℂ_[p]`. -/
@@ -101,12 +134,39 @@ theorem isCoordinateIntegralEverywhere_def {p : ℕ} [Fact p.Prime] {b : Basis �
       ∀ place : ℂ →+* ℂ_[p], IsCoordinateIntegralAt place b x := Iff.rfl
 
 /-- Every basis vector is coordinate-integral at every place. -/
+@[simp]
 theorem isCoordinateIntegralEverywhere_basis (p : ℕ) [Fact p.Prime] (b : Basis ι ℂ E) (i : ι) :
-    IsCoordinateIntegralEverywhere p b (b i) := by
-  classical
-  intro place j
-  simp only [Basis.repr_self, Finsupp.single_apply]
-  split <;> simp
+    IsCoordinateIntegralEverywhere p b (b i) :=
+  fun place ↦ isCoordinateIntegralAt_basis place b i
+
+variable {p : ℕ} [Fact p.Prime] {b : Basis ι ℂ E} {x y : E}
+
+/-- The zero vector is globally coordinate-integral. -/
+@[simp]
+theorem isCoordinateIntegralEverywhere_zero (p : ℕ) [Fact p.Prime] (b : Basis ι ℂ E) :
+    IsCoordinateIntegralEverywhere p b 0 := by
+  intro place
+  exact mem_coordinateIntegralLattice.mp ((coordinateIntegralLattice place b).zero_mem)
+
+/-- Global coordinate integrality is preserved by negation. -/
+theorem IsCoordinateIntegralEverywhere.neg (hx : IsCoordinateIntegralEverywhere p b x) :
+    IsCoordinateIntegralEverywhere p b (-x) := by
+  intro place
+  exact mem_coordinateIntegralLattice.mp (neg_mem (mem_coordinateIntegralLattice.mpr (hx place)))
+
+/-- Global coordinate integrality is preserved by addition. -/
+theorem IsCoordinateIntegralEverywhere.add (hx : IsCoordinateIntegralEverywhere p b x)
+    (hy : IsCoordinateIntegralEverywhere p b y) : IsCoordinateIntegralEverywhere p b (x + y) := by
+  intro place
+  exact mem_coordinateIntegralLattice.mp
+    (add_mem (mem_coordinateIntegralLattice.mpr (hx place))
+      (mem_coordinateIntegralLattice.mpr (hy place)))
+
+/-- A scalar integral at every place over `p` preserves global coordinate integrality. -/
+theorem IsCoordinateIntegralEverywhere.smul (hx : IsCoordinateIntegralEverywhere p b x)
+    {a : ℂ} (ha : ∀ place : ℂ →+* ℂ_[p], ‖place a‖ ≤ 1) :
+    IsCoordinateIntegralEverywhere p b (a • x) :=
+  fun place ↦ (hx place).smul (ha place)
 
 end CoordinateIntegrality
 
@@ -142,6 +202,7 @@ theorem denominatorLe_def {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K] 
 
 /-- The projection to the zero subspace has every denominator bound, witnessed by the zero
 endomorphism, whose determinant is one on the zero space. -/
+@[simp]
 theorem denominatorLe_bot (p : ℕ) [Fact p.Prime] {K : Type w} [NormedField K] [IsUltrametricDist K]
     (place : ℂ →+* K) (b : Basis ι ℂ E) (admissible : Submodule ℂ E) (r : ℕ) (β : ℝ) :
     DenominatorLe p place b ⊥ admissible r β := by
@@ -163,30 +224,61 @@ theorem denominatorLe_top_zero (p : ℕ) [Fact p.Prime] {K : Type w} [NormedFiel
   intro y hy hadm
   simpa [Submodule.starProjection_top] using And.intro hy (fun y' hy' ↦ hpair y' hy' y hy hadm)
 
+/-- Increasing the product of the rank factor and budget preserves the denominator bound. -/
+theorem DenominatorLe.mono_mul {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
+    [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
+    [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r₁ r₂ : ℕ} {β₁ β₂ : ℝ}
+    (h : DenominatorLe p place b Z admissible r₁ β₁)
+    (hβ : (r₁ : ℝ) * β₁ ≤ (r₂ : ℝ) * β₂) : DenominatorLe p place b Z admissible r₂ β₂ := by
+  obtain ⟨Λ, hdet, hΛ⟩ := h
+  refine ⟨Λ, (Real.exp_le_exp.mpr ?_).trans hdet, hΛ⟩
+  simp only [Nat.cast_mul, neg_mul, mul_assoc, neg_le_neg_iff]
+  exact mul_le_mul_of_nonneg_left hβ (Nat.cast_nonneg _)
+
 /-- Increasing the real denominator budget preserves `DenominatorLe`. -/
 theorem DenominatorLe.mono_beta {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
     [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r : ℕ} {β₁ β₂ : ℝ}
     (hβ : β₁ ≤ β₂) (h : DenominatorLe p place b Z admissible r β₁) :
-    DenominatorLe p place b Z admissible r β₂ := by
-  obtain ⟨Λ, hdet, hΛ⟩ := h
-  refine ⟨Λ, ?_, hΛ⟩
-  apply (Real.exp_le_exp.mpr ?_).trans hdet
-  nlinarith [mul_le_mul_of_nonneg_left hβ (Nat.cast_nonneg (α := ℝ) (Module.finrank ℂ Z * r))]
+    DenominatorLe p place b Z admissible r β₂ :=
+  h.mono_mul (mul_le_mul_of_nonneg_left hβ (Nat.cast_nonneg _))
 
 /-- For a nonnegative denominator budget, increasing the rank factor preserves `DenominatorLe`. -/
 theorem DenominatorLe.mono_rank {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
     [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r₁ r₂ : ℕ} {β : ℝ}
     (hr : r₁ ≤ r₂) (hβ : 0 ≤ β) (h : DenominatorLe p place b Z admissible r₁ β) :
-    DenominatorLe p place b Z admissible r₂ β := by
+    DenominatorLe p place b Z admissible r₂ β :=
+  h.mono_mul (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hr) hβ)
+
+/-- A denominator bound provides a projection-clearing map at every larger budget. -/
+theorem DenominatorLe.clearsProjection {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
+    [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
+    [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r : ℕ} {β₁ β₂ : ℝ}
+    (h : DenominatorLe p place b Z admissible r β₁) (hβ : β₁ ≤ β₂) :
+    ∃ Λ : Module.End ℂ Z,
+      Real.exp (-((Module.finrank ℂ Z * r : ℕ) : ℝ) * β₂) ≤ ‖place (LinearMap.det Λ)‖ ∧
+      ∀ y ∈ coordinateIntegralLattice place b, y ∈ admissible →
+        ((Λ (Z.orthogonalProjectionOnto y) : Z) : E) ∈ coordinateIntegralLattice place b := by
+  obtain ⟨Λ, hdet, hΛ⟩ := h.mono_beta hβ
+  exact ⟨Λ, hdet, fun y hy hadm ↦ (hΛ y hy hadm).1⟩
+
+/-- In rank one, the determinant bound controls the pairing with the unscaled projection. -/
+theorem DenominatorLe.norm_inner_starProjection_le {p : ℕ} [Fact p.Prime] {K : Type w}
+    [NormedField K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
+    {Z : Submodule ℂ E} [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E}
+    {r : ℕ} {β : ℝ} (h : DenominatorLe p place b Z admissible r β)
+    (hZ : Module.finrank ℂ Z = 1) {y y' : E}
+    (hy : y ∈ coordinateIntegralLattice place b) (hadm : y ∈ admissible)
+    (hy' : IsCoordinateIntegralEverywhere p b y') :
+    Real.exp (-(r : ℝ) * β) * ‖place ⟪y', Z.starProjection y⟫_ℂ‖ ≤ 1 := by
   obtain ⟨Λ, hdet, hΛ⟩ := h
-  refine ⟨Λ, ?_, hΛ⟩
-  apply (Real.exp_le_exp.mpr ?_).trans hdet
-  have hr' : ((Module.finrank ℂ Z * r₁ : ℕ) : ℝ) ≤
-      ((Module.finrank ℂ Z * r₂ : ℕ) : ℝ) := by
-    exact_mod_cast Nat.mul_le_mul_left (Module.finrank ℂ Z) hr
-  nlinarith [mul_le_mul_of_nonneg_left hr' hβ]
+  have hpair := (hΛ y hy hadm).2 y' hy'
+  rw [LinearMap.apply_eq_det_smul_of_finrank_eq_one hZ, Submodule.coe_smul_of_tower,
+    inner_smul_right, map_mul, norm_mul] at hpair
+  have hdet' : Real.exp (-(r : ℝ) * β) ≤ ‖place (LinearMap.det Λ)‖ := by
+    simpa only [hZ, one_mul] using hdet
+  exact (mul_le_mul_of_nonneg_right hdet' (norm_nonneg _)).trans hpair
 
 /-- Restricting to a smaller admissible subspace preserves `DenominatorLe`. -/
 theorem DenominatorLe.restrict_admissible {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
@@ -196,47 +288,54 @@ theorem DenominatorLe.restrict_admissible {p : ℕ} [Fact p.Prime] {K : Type w} 
   obtain ⟨Λ, hdet, hΛ⟩ := h
   exact ⟨Λ, hdet, fun y hy hyU ↦ hΛ y hy (hUW hyU)⟩
 
-/-- Denominator bounds are closed under orthogonal direct sums: if `Z₁` and `Z₂` are orthogonal
-finite-dimensional subspaces satisfying `DenominatorLe` with the same budget `β`, then `Z₁ ⊔ Z₂`
-also satisfies `DenominatorLe` with budget `β`. -/
+/-- Orthogonal summands combine with a dimension-weighted denominator budget. -/
+theorem DenominatorLe.sup_of_orthogonal_of_le {p : ℕ} [Fact p.Prime] {K : Type w}
+    [NormedField K] [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E}
+    {Z₁ Z₂ : Submodule ℂ E} [FiniteDimensional ℂ Z₁] [FiniteDimensional ℂ Z₂]
+    {admissible : Submodule ℂ E} {r : ℕ} {β₁ β₂ β : ℝ} (hZ : Z₁ ≤ Z₂ᗮ)
+    (h₁ : DenominatorLe p place b Z₁ admissible r β₁)
+    (h₂ : DenominatorLe p place b Z₂ admissible r β₂)
+    (hβ : (Module.finrank ℂ Z₁ : ℝ) * β₁ + (Module.finrank ℂ Z₂ : ℝ) * β₂ ≤
+      ((Module.finrank ℂ Z₁ : ℝ) + (Module.finrank ℂ Z₂ : ℝ)) * β) :
+    DenominatorLe p place b (Z₁ ⊔ Z₂) admissible r β := by
+  obtain ⟨Λ₁, hdet₁, hΛ₁⟩ := h₁
+  obtain ⟨Λ₂, hdet₂, hΛ₂⟩ := h₂
+  have hortho : Z₁.IsOrtho Z₂ := Submodule.isOrtho_iff_le.mpr hZ
+  let e := Z₁.prodEquivSupOfDisjoint Z₂ hortho.disjoint
+  refine ⟨e.conj (LinearMap.prodMap Λ₁ Λ₂), ?_, ?_⟩
+  · have hdim : Module.finrank ℂ ↥(Z₁ ⊔ Z₂) = Module.finrank ℂ Z₁ + Module.finrank ℂ Z₂ := by
+      rw [← e.finrank_eq, Module.finrank_prod]
+    rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj,
+      LinearMap.det_prodMap, map_mul, norm_mul]
+    refine le_trans (Real.exp_le_exp.mpr ?_)
+      ((Real.exp_add _ _).trans_le (mul_le_mul hdet₁ hdet₂ (Real.exp_nonneg _) (norm_nonneg _)))
+    simp only [hdim, Nat.cast_mul, Nat.cast_add]
+    nlinarith [mul_le_mul_of_nonneg_right hβ (Nat.cast_nonneg (α := ℝ) r)]
+  · intro y hy hadm
+    have hproj : e.symm ((Z₁ ⊔ Z₂).orthogonalProjectionOnto y) =
+        (Z₁.orthogonalProjectionOnto y, Z₂.orthogonalProjectionOnto y) :=
+      hortho.prodEquivSupOfDisjoint_symm_orthogonalProjectionOnto y
+    have hval : ((e.conj (LinearMap.prodMap Λ₁ Λ₂)
+        ((Z₁ ⊔ Z₂).orthogonalProjectionOnto y) : ↥(Z₁ ⊔ Z₂)) : E) =
+        ((Λ₁ (Z₁.orthogonalProjectionOnto y) : Z₁) : E) +
+          ((Λ₂ (Z₂.orthogonalProjectionOnto y) : Z₂) : E) := by
+      simp only [LinearEquiv.conj_apply_apply, hproj, LinearMap.prodMap_apply, e,
+        Submodule.coe_prodEquivSupOfDisjoint_apply]
+    rw [hval]
+    refine ⟨add_mem (hΛ₁ y hy hadm).1 (hΛ₂ y hy hadm).1, fun y' hy' ↦ ?_⟩
+    rw [inner_add_right, map_add]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans
+      (max_le ((hΛ₁ y hy hadm).2 y' hy') ((hΛ₂ y hy hadm).2 y' hy'))
+
+/-- Orthogonal summands with a common denominator budget give the same budget on their sum. -/
 theorem DenominatorLe.sup_of_orthogonal {p : ℕ} [Fact p.Prime] {K : Type w} [NormedField K]
     [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z₁ Z₂ : Submodule ℂ E}
     [FiniteDimensional ℂ Z₁] [FiniteDimensional ℂ Z₂] {admissible : Submodule ℂ E}
     {r : ℕ} {β : ℝ} (hZ : Z₁ ≤ Z₂ᗮ)
     (h₁ : DenominatorLe p place b Z₁ admissible r β)
     (h₂ : DenominatorLe p place b Z₂ admissible r β) :
-    DenominatorLe p place b (Z₁ ⊔ Z₂) admissible r β := by
-  obtain ⟨Λ₁, hdet₁, hΛ₁⟩ := h₁
-  obtain ⟨Λ₂, hdet₂, hΛ₂⟩ := h₂
-  have hortho : Z₁.IsOrtho Z₂ := Submodule.isOrtho_iff_le.mpr hZ
-  have hdisj : Disjoint Z₁ Z₂ := hortho.disjoint
-  let e : (Z₁ × Z₂) ≃ₗ[ℂ] ↥(Z₁ ⊔ Z₂) :=
-    (LinearEquiv.ofInjective (Z₁.subtype.coprod Z₂.subtype)
-      (by rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range] <;> simp [hdisj]))
-      |>.trans (LinearEquiv.ofEq _ _ (Submodule.sup_eq_range Z₁ Z₂).symm)
-  refine ⟨e.toLinearMap ∘ₗ LinearMap.prodMap Λ₁ Λ₂ ∘ₗ e.symm.toLinearMap, ?_, ?_⟩
-  · have hdim : Module.finrank ℂ ↥(Z₁ ⊔ Z₂) = Module.finrank ℂ Z₁ + Module.finrank ℂ Z₂ := by
-      rw [← e.finrank_eq, Module.finrank_prod]
-    rw [LinearMap.det_conj, LinearMap.det_prodMap, map_mul, norm_mul, hdim, Nat.add_mul,
-      Nat.cast_add, neg_add, add_mul, Real.exp_add]
-    exact mul_le_mul hdet₁ hdet₂ (Real.exp_nonneg _) (norm_nonneg _)
-  · intro y hy hadm
-    have hproj : e.symm ((Z₁ ⊔ Z₂).orthogonalProjectionOnto y) =
-        (Z₁.orthogonalProjectionOnto y, Z₂.orthogonalProjectionOnto y) := by
-      apply e.injective
-      ext
-      simpa [e] using DFunLike.congr_fun hortho.starProjection_sup y
-    have hval : (((e.toLinearMap ∘ₗ LinearMap.prodMap Λ₁ Λ₂ ∘ₗ e.symm.toLinearMap)
-        ((Z₁ ⊔ Z₂).orthogonalProjectionOnto y) : ↥(Z₁ ⊔ Z₂)) : E) =
-        ((Λ₁ (Z₁.orthogonalProjectionOnto y) : Z₁) : E) +
-          ((Λ₂ (Z₂.orthogonalProjectionOnto y) : Z₂) : E) := by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hproj, LinearMap.prodMap_apply]
-      simp [e]
-    rw [hval]
-    refine ⟨add_mem (hΛ₁ y hy hadm).1 (hΛ₂ y hy hadm).1, fun y' hy' ↦ ?_⟩
-    rw [inner_add_right, map_add]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans
-      (max_le ((hΛ₁ y hy hadm).2 y' hy') ((hΛ₂ y hy hadm).2 y' hy'))
+    DenominatorLe p place b (Z₁ ⊔ Z₂) admissible r β :=
+  DenominatorLe.sup_of_orthogonal_of_le hZ h₁ h₂ (by rw [add_mul])
 
 end Denominator
 

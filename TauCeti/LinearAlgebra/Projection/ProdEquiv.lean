@@ -8,13 +8,15 @@ module
 public import Mathlib.LinearAlgebra.Projection
 
 /-!
-# The splitting along a complement and the horizontal subspace
+# Product equivalences for submodules
 
 Mathlib's `Submodule.prodEquivOfIsCompl` identifies `p × q` with `E` when `q` is a complement of
 `p`. This file records that it carries the horizontal subspace of `p × q`, the kernel of the second
-projection, onto `p`.
+projection, onto `p`. Disjoint submodules also admit a product equivalence onto their supremum.
 
 ## Main results
+
+* `Submodule.prodEquivSupOfDisjoint`: addition identifies the product with the supremum.
 
 * `Submodule.map_ker_snd_prodEquivOfIsCompl`: the splitting carries the kernel of the second
   projection onto `p`.
@@ -32,5 +34,18 @@ theorem map_ker_snd_prodEquivOfIsCompl (p q : Submodule R E) (h : IsCompl p q) :
     (LinearMap.ker (LinearMap.snd R p q)).map (prodEquivOfIsCompl p q h).toLinearMap = p := by
   ext v
   simp
+
+/-- Addition identifies the product of disjoint submodules with their supremum. -/
+noncomputable def prodEquivSupOfDisjoint (p q : Submodule R E) (h : Disjoint p q) :
+    (p × q) ≃ₗ[R] ↥(p ⊔ q) :=
+  (LinearEquiv.ofInjective (p.subtype.coprod q.subtype)
+    (by rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range] <;> simp [h])).trans
+      (LinearEquiv.ofEq _ _ (sup_eq_range p q).symm)
+
+/-- The product-to-supremum equivalence acts by addition in the ambient module. -/
+@[simp]
+theorem coe_prodEquivSupOfDisjoint_apply (p q : Submodule R E) (h : Disjoint p q)
+    (x : p × q) : (p.prodEquivSupOfDisjoint q h x : E) = (x.1 : E) + (x.2 : E) := by
+  rfl
 
 end Submodule
