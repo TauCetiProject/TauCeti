@@ -66,10 +66,9 @@ private theorem indClassFun_map_mk' (N H : Subgroup G) [N.Normal] (hNH : N ≤ H
   let := Fintype.ofFinite (G ⧸ H)
   let := Fintype.ofFinite ((G ⧸ N) ⧸ H.map q)
   have hmem (x : G) : q x ∈ H.map q ↔ x ∈ H := by
-    change x ∈ (H.map (QuotientGroup.mk' N)).comap (QuotientGroup.mk' N) ↔ x ∈ H
-    rw [QuotientGroup.comap_map_mk', sup_eq_right.mpr hNH]
+    rw [← Subgroup.mem_comap, QuotientGroup.comap_map_mk', sup_eq_right.mpr hNH]
   funext g
-  change (H.map q).indClassFun f (q g) = H.indClassFun (f ∘ q.subgroupMap H) g
+  simp only [Function.comp_apply]
   rw [Subgroup.indClassFun_apply, Subgroup.indClassFun_apply, ← e.sum_comp]
   refine Finset.sum_congr rfl fun t _ => ?_
   simp only [Function.comp_apply, ← Function.indTerm_apply]
@@ -77,7 +76,8 @@ private theorem indClassFun_map_mk' (N H : Subgroup G) [N.Normal] (hNH : N ≤ H
     simpa only [e, q, QuotientGroup.coe_mk', QuotientGroup.quotientEquivQuotientMapOfLE_mk] using
       congrArg e (QuotientGroup.out_eq' t)
   rw [Function.indTerm_eq_of_mk_eq_of_conj f hf _ _ _ ((QuotientGroup.out_eq' _).trans ht.symm)]
-  have hconj : (q t.out)⁻¹ * q g * q t.out = q (t.out⁻¹ * g * t.out) := by simp
+  have hconj : (q t.out)⁻¹ * (QuotientGroup.mk' N) g * q t.out = q (t.out⁻¹ * g * t.out) := by
+    simp [q]
   simp only [Function.indTerm_apply, hconj]
   by_cases ht' : t.out⁻¹ * g * t.out ∈ H
   · rw [dite_eq_left ((hmem _).mpr ht'), dite_eq_left ht']
@@ -89,7 +89,7 @@ private theorem inflate_mem (N : Subgroup G) [N.Normal] {f : G ⧸ N → k}
     f ∘ QuotientGroup.mk' N ∈ indLinearCharacterDiffSpanInt k G := by
   let q := QuotientGroup.mk' N
   let inflate : (G ⧸ N → k) →+ (G → k) := ⟨⟨fun ψ => ψ ∘ q, rfl⟩, fun _ _ => rfl⟩
-  change f ∈ (indLinearCharacterDiffSpanInt k G).comap inflate
+  suffices f ∈ (indLinearCharacterDiffSpanInt k G).comap inflate from this
   refine (AddSubgroup.closure_le _).mpr (fun _ h => ?_) hf
   obtain ⟨J, χ, rfl⟩ := h
   obtain ⟨H, hNH, rfl⟩ : ∃ H : Subgroup G, N ≤ H ∧ H.map q = J :=
@@ -99,8 +99,8 @@ private theorem inflate_mem (N : Subgroup G) [N.Normal] {f : G ⧸ N → k}
   have hχ := indClassFun_map_mk' N H hNH
     (ClassFunction.mem_iff.mp (MonoidHom.comp_mem_classFunction χ Units.val))
   have h1 := indClassFun_map_mk' N H hNH (f := (1 : H.map q → k)) (fun _ _ => by simp)
-  change (H.map q).indClassFun (fun h => (χ h : k)) ∘ q -
-    (H.map q).indClassFun 1 ∘ q ∈ indLinearCharacterDiffSpanInt k G
+  simp only [SetLike.mem_coe, AddSubgroup.mem_comap, inflate, AddMonoidHom.coe_mk,
+    ZeroHom.coe_mk, Pi.sub_comp]
   rw [hχ, h1]
   exact AddSubgroup.subset_closure ⟨H, ψ, rfl⟩
 
@@ -139,10 +139,9 @@ private theorem center_le_of_character_eq_indClassFun [IsAlgClosed k] [CharZero 
     have hz0 : W.ρ z = 0 := LinearMap.ext fun v => by simp [hc v, h]
     exact (Units.ne_zero (Representation.asGroupHom W.ρ z))
       (by rwa [Representation.asGroupHom_apply])
-  have hchar : W.character z ≠ 0 := by
-    change Representation.character W.ρ z ≠ 0
-    rw [Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc]
-    exact mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0
+  have hchar : W.character z ≠ 0 :=
+    ne_of_eq_of_ne (Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc)
+      (mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0)
   by_contra h
   apply hchar
   rw [hW, H.indClassFun_apply]
@@ -158,14 +157,15 @@ private theorem degreeZeroPart_mem_of_isNilpotent [IsAlgClosed k] [CharZero k]
   induction n using Nat.strong_induction_on generalizing G with
   | _ n ih =>
     let : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-    change V.character ∈ (indLinearCharacterDiffSpanInt k G).comap degreeZeroPart
+    suffices V.character ∈ (indLinearCharacterDiffSpanInt k G).comap degreeZeroPart from this
     refine (AddSubgroup.closure_le _).mpr (fun _ h => ?_)
       (character_mem_closure_irreducibleCharacters V)
     obtain ⟨_, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp h
     let W := FDRep.of ρ
     let : Representation.IsIrreducible W.ρ := by simpa [W] using hρ
     let : Simple W := FDRep.simple_of_isIrreducible W
-    change degreeZeroPart W.character ∈ indLinearCharacterDiffSpanInt k G
+    have hW : ρ.character = W.character := rfl
+    rw [SetLike.mem_coe, AddSubgroup.mem_comap, hW]
     by_cases hcomm : ∀ g h : G, Commute g h
     · obtain ⟨χ, hχ⟩ := W.exists_character_eq_of_commute fun g h => (hcomm g h).map W.ρ
       let ψ := χ.comp (⊤ : Subgroup G).subtype
@@ -244,15 +244,13 @@ private theorem character_sub_finrank_mem_sameUniverse [IsAlgClosed k] [CharZero
       ext x
       simp [degreeZeroPart, FDRep.char_tensor, hR, FDRep.char_one, nsmul_eq_mul]
       ring
-    change degreeZeroPart V.character * E.indClassFun W.character ∈
-      indLinearCharacterDiffSpanInt k G
+    simp only [SetLike.mem_coe, AddSubgroup.mem_comap, mulPart, AddMonoidHom.coe_mulLeft]
     rw [← E.indClassFun_comp_subtype_mul hV, hprod]
     exact ind_mem E ((indLinearCharacterDiffSpanInt k E).sub_mem
       (degreeZeroPart_mem_of_isNilpotent (R ⊗ W))
       ((indLinearCharacterDiffSpanInt k E).nsmul_mem (degreeZeroPart_mem_of_isNilpotent W) _))
   have h := hle hBrauer
-  change degreeZeroPart V.character * 1 ∈ indLinearCharacterDiffSpanInt k G at h
-  rw [mul_one] at h
+  simp only [AddSubgroup.mem_comap, mulPart, AddMonoidHom.coe_mulLeft, mul_one] at h
   simpa [degreeZeroPart, FDRep.char_one] using h
 
 end SameUniverse
@@ -276,9 +274,8 @@ theorem character_sub_finrank_mem_indLinearCharacterDiffSpanInt [IsAlgClosed k] 
   have hp : pullback (W.character - (fun _ => (Module.finrank k W : k))) =
       V.character - (fun _ => (Module.finrank k V : k)) := by
     funext g
-    change V.character (e (e.symm g)) - (Module.finrank k V : k) =
-      V.character g - (Module.finrank k V : k)
-    rw [e.apply_symm_apply]
+    simp only [pullback, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Function.comp_apply, Pi.sub_apply]
+    exact congrArg (fun x => V.character x - (Module.finrank k V : k)) (e.apply_symm_apply g)
   rw [← hp, ← AddSubgroup.mem_comap]
   refine (AddSubgroup.closure_le _).mpr (fun _ h => ?_) hW
   obtain ⟨J, χ, rfl⟩ := h
@@ -287,9 +284,7 @@ theorem character_sub_finrank_mem_indLinearCharacterDiffSpanInt [IsAlgClosed k] 
   have he (g : G) : e.symm g ∈ J ↔ g ∈ H := Iff.rfl
   refine AddSubgroup.subset_closure ⟨H, ψ, ?_⟩
   funext g
-  simp only [Pi.sub_apply]
-  change H.indClassFun (fun h => (ψ h : k)) g - H.indClassFun 1 g =
-    J.indClassFun (fun j => (χ j : k)) (e.symm g) - J.indClassFun 1 (e.symm g)
+  simp only [pullback, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Function.comp_apply, Pi.sub_apply]
   rw [H.indClassFun_mulEquiv e.symm he
     (ClassFunction.mem_iff.mp (MonoidHom.comp_mem_classFunction χ Units.val)) g,
     H.indClassFun_mulEquiv e.symm he (f' := (1 : J → k)) (fun _ _ => rfl) g]
