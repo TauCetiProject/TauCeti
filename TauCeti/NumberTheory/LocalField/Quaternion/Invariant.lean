@@ -38,10 +38,11 @@ exactly when `(a, b)_K = -1`.
 ## Main results
 
 * `TauCeti.BrauerGroup.quaternionSubgroup_eq_twoTorsion`: `Q(K) = Br(K)[2]`.
+* `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_toRatAddCircle_quaternionSubgroupSignEquiv`:
+  the local invariant of any quaternion-subgroup class is its sign read in `(½ℤ)/ℤ`.
+  This uses `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_half_iff` on the two-torsion.
 * `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_quaternionClass_eq_half_iff`: the quaternion
   class `[(a, b)]` has local invariant `1/2` exactly when `(a, b)_K = -1`.
-* `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_toRatAddCircle_sign`: the local invariant of
-  any quaternion-subgroup class is its sign read in `(½ℤ)/ℤ`.
 * `TauCeti.BrauerGroup.h2MuEquivZMod_eq_one_iff_hilbertSymbol_eq_neg_one`: the class of
   `H²(K, μ₂)` of `[(a, b)]` is `1 ∈ ℤ/2` exactly when `(a, b)_K = -1`.
 
@@ -75,6 +76,24 @@ theorem quaternionSubgroup_eq_twoTorsion : quaternionSubgroup K = twoTorsion K :
     Nat.finite_of_card_ne_zero (by rw [natCard_twoTorsion]; exact two_ne_zero)
   exact Subgroup.eq_of_le_of_card_ge hle (by rw [natCard_twoTorsion, natCard_quaternionSubgroup])
 
+variable {K} in
+/-- On the quaternion subgroup of a nonarchimedean local field with two invertible, the local
+invariant is the canonical quaternion sign, with `1` sent to `0` and `-1` to `1/2` in
+`ℚ/ℤ` (Serre, *Local Fields*, Chapter XIV, §2). -/
+theorem invMap_brauerGroupEquivBr_eq_toRatAddCircle_quaternionSubgroupSignEquiv
+    (x : quaternionSubgroup K) :
+    invMap K (brauerGroupEquivBr K (Additive.ofMul x.val)) =
+      ZMod.toRatAddCircle 2
+        (additiveIntUnitsAddEquiv (Additive.ofMul (quaternionSubgroupSignEquiv x))) := by
+  have hx : x.val ∈ twoTorsion K := quaternionSubgroup_eq_twoTorsion K ▸ x.property
+  have hone : quaternionSubgroupSignEquiv x = 1 ↔ x.val = 1 := by
+    rw [MulEquiv.map_eq_one_iff, Subtype.ext_iff, Subgroup.coe_one]
+  rw [additiveIntUnitsAddEquiv_apply, toMul_ofMul]
+  split <;> rename_i h
+  · simp only [hone.mp h, ofMul_one, map_zero]
+  · rw [ZMod.toRatAddCircle_one, Nat.cast_ofNat]
+    exact (invMap_brauerGroupEquivBr_eq_half_iff K hx).2 (fun hx1 ↦ h (hone.mpr hx1))
+
 /-- **The quaternion division class has local invariant `1/2`.** The local invariant of the
 quaternion class `[(a, b)]` is `1/2` exactly when the Hilbert symbol `(a, b)_K` is `-1`;
 otherwise `ℍ[K, a, b]` is split and the invariant is `0`. -/
@@ -82,30 +101,13 @@ theorem invMap_brauerGroupEquivBr_quaternionClass_eq_half_iff (a b : Kˣ) :
     invMap K (brauerGroupEquivBr K (Additive.ofMul (quaternionClass a b))) =
         ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ↔
       hilbertSymbol a b = -1 := by
-  rw [invMap_brauerGroupEquivBr_eq_half_iff K (mem_twoTorsion.2 (quaternionClass_sq a b)), ne_eq,
-    quaternionClass_eq_one_iff, ← hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix]
-  rcases Int.units_eq_one_or (hilbertSymbol a b) with h | h <;> simp [h]
-
-variable {K} in
-/-- On the quaternion subgroup of a nonarchimedean local field with two invertible, the local
-invariant is the canonical quaternion sign, with `1` sent to `0` and `-1` to `1/2` in
-`ℚ/ℤ` (Serre, *Local Fields*, Chapter XIV, §2). -/
-theorem invMap_brauerGroupEquivBr_eq_toRatAddCircle_sign (x : quaternionSubgroup K) :
-    invMap K (brauerGroupEquivBr K (Additive.ofMul x.val)) =
-      ZMod.toRatAddCircle 2
-        (additiveIntUnitsAddEquiv (Additive.ofMul (quaternionSubgroupSignEquiv x))) := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨a, b, rfl⟩ := (mem_quaternionSubgroup_iff x).1 hx
-  rw [quaternionSubgroupSignEquiv_apply_quaternionClass]
-  rcases Int.units_eq_one_or (hilbertSymbol a b) with h | h
-  · have hsplit : quaternionClass a b = 1 := by
-      exact (quaternionClass_eq_one_iff a b).2
-        ((hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix a b).1 h)
-    simp [hsplit, h]
-  · have hhalf : ZMod.toRatAddCircle 2 1 = ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-      simpa only [Nat.cast_one, Nat.cast_ofNat] using ZMod.toRatAddCircle_natCast 2 1
-    have hinv := (invMap_brauerGroupEquivBr_quaternionClass_eq_half_iff K a b).2 h
-    simpa [h] using hinv.trans hhalf.symm
+  have hcomparison := invMap_brauerGroupEquivBr_eq_toRatAddCircle_quaternionSubgroupSignEquiv
+    ⟨quaternionClass a b, quaternionClass_mem_quaternionSubgroup K a b⟩
+  rw [quaternionSubgroupSignEquiv_apply_quaternionClass] at hcomparison
+  rw [hcomparison, ← Nat.cast_ofNat (R := ℚ) (n := 2), ← ZMod.toRatAddCircle_one,
+    (ZMod.toRatAddCircle_injective 2).eq_iff]
+  rw [← Int.units_ne_iff_eq_neg, additiveIntUnitsAddEquiv_apply, toMul_ofMul]
+  split <;> simp_all
 
 /-- **The quaternion division class is `1 ∈ ℤ/2` in `H²(K, μ₂)`.** Let `y` be a class of
 `H²(K, μ₂)` whose Kummer image `h2MuToBr 2 K y` in `Br K` is the quaternion class `[(a, b)]`;
@@ -117,8 +119,7 @@ theorem h2MuEquivZMod_eq_one_iff_hilbertSymbol_eq_neg_one (a b : Kˣ)
     (hy : h2MuToBr 2 K y = brauerGroupEquivBr K (Additive.ofMul (quaternionClass a b))) :
     h2MuEquivZMod K (by exact_mod_cast isUnit_of_invertible (2 : K)) y = 1 ↔
       hilbertSymbol a b = -1 := by
-  have half : ZMod.toRatAddCircle 2 1 = ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-    simpa using ZMod.toRatAddCircle_natCast 2 1
-  rw [h2MuEquivZMod_eq_iff, hy, half, invMap_brauerGroupEquivBr_quaternionClass_eq_half_iff]
+  rw [h2MuEquivZMod_eq_iff, hy, ZMod.toRatAddCircle_one, Nat.cast_ofNat,
+    invMap_brauerGroupEquivBr_quaternionClass_eq_half_iff]
 
 end TauCeti.BrauerGroup

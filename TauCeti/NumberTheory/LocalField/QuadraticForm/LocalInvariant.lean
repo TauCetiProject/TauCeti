@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.LocalField.Quaternion.Invariant
 `TauCeti.RegularFormClass.invMap_hasseInvariant_eq_toRatAddCircle_localHasse` computes the local
 Brauer invariant of a form's Brauer-valued Hasse invariant from its classical Hasse sign.
 It combines `TauCeti.RegularFormClass.quaternionSubgroupSignEquiv_apply_hasseInvariant` with
-`TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_toRatAddCircle_sign`.
+`TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_toRatAddCircle_quaternionSubgroupSignEquiv`.
 -/
 
 public section
@@ -34,7 +34,7 @@ theorem invMap_hasseInvariant_eq_toRatAddCircle_localHasse (q : RegularFormClass
     invMap K (brauerGroupEquivBr K (Additive.ofMul q.hasseInvariant)) =
       ZMod.toRatAddCircle 2 (additiveIntUnitsAddEquiv (Additive.ofMul q.localHasse)) := by
   simpa only [quaternionSubgroupSignEquiv_apply_hasseInvariant] using
-    BrauerGroup.invMap_brauerGroupEquivBr_eq_toRatAddCircle_sign
+    BrauerGroup.invMap_brauerGroupEquivBr_eq_toRatAddCircle_quaternionSubgroupSignEquiv
       ⟨q.hasseInvariant, q.hasseInvariant_mem_quaternionSubgroup⟩
 
 end TauCeti.RegularFormClass
