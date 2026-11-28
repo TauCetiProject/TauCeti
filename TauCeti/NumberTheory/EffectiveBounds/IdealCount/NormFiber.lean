@@ -31,6 +31,15 @@ it is `P * J` with `absNorm P * absNorm J = n`. There are at most `d` primes abo
 form follows from `ArithmeticFunction.pow_cardFactors_le_rpow_logb`, that is, from
 `2 ^ Ω n ≤ n`.
 
+The bound `d ^ Ω n` is not `O(n ^ ε)`: at `n = 2 ^ k` it is `n ^ log₂ d`. A finer count gives
+`dedekindZetaCoeff K n ≤ τ(n) ^ d` for `n ≠ 0`, where `τ(n)` is the number of divisors of `n`. By
+unique factorization an ideal `I` of norm `n` is determined by the multiplicities in `I` of the
+prime ideals over the prime factors `p` of `n`; there are at most `d` primes over each `p`, and
+the multiplicity of a prime over `p` is at most the exponent of `p` in `n`. Hence the count is at
+most `∏_{p ∣ n} (v_p(n) + 1) ^ d = τ(n) ^ d`. With the divisor bound `τ(n) = O(n ^ (ε / d))` this
+is `O(n ^ ε)` with a constant depending only on `d` and `ε`, not on the field, and summing over
+`n ≤ X` bounds the number of ideals of norm at most `X` by `O(X ^ (1 + ε))`.
+
 ## Main results
 
 * `TauCeti.dedekindZetaCoeff_le_finrank_pow_cardFactors`: `dedekindZetaCoeff K n ≤ d ^ Ω n`
@@ -39,6 +48,17 @@ form follows from `ArithmeticFunction.pow_cardFactors_le_rpow_logb`, that is, fr
   `n : ℕ`.
 * `TauCeti.dedekindZetaCoeff_le_rpow_logb_finrank`: for `n ≠ 0`,
   `dedekindZetaCoeff K n ≤ n ^ log₂ d`, with the real exponent `Real.logb 2 d`.
+
+* `TauCeti.dedekindZetaCoeff_le_card_divisors_pow`,
+  `TauCeti.card_normFiber_le_card_divisors_pow`: `dedekindZetaCoeff K n ≤ τ(n) ^ d` for `n ≠ 0`,
+  and the same for the norm fibre.
+* `TauCeti.exists_dedekindZetaCoeff_le_mul_rpow`: for each `d` and `ε > 0` there is `C` with
+  `dedekindZetaCoeff K n ≤ C n ^ ε` for every number field `K` of degree `d` and every `n ≥ 1`.
+* `TauCeti.exists_sum_Icc_dedekindZetaCoeff_le_mul_rpow`: with the same uniformity, the number of
+  nonzero ideals of norm at most `X ≥ 0` is at most `C X ^ (1 + ε)`.
+* `TauCeti.exists_mem_primesOverFinset_of_mem_normalizedFactors`,
+  `TauCeti.count_normalizedFactors_le_factorization`: a prime factor of an ideal `I` lies over a
+  prime factor `p` of the norm of `I`, with multiplicity at most the exponent of `p` in the norm.
 
 These bounds on a single norm fibre complement `NumberField.card_ideal_absNorm_le` (in
 `TauCeti/NumberTheory/EffectiveBounds/IdealCount/Basic.lean`), which bounds the number of ideals
@@ -169,5 +189,178 @@ theorem dedekindZetaCoeff_le_rpow_logb_finrank {n : ℕ} (hn : n ≠ 0) :
         exact_mod_cast dedekindZetaCoeff_le_finrank_pow_cardFactors n
     _ ≤ (n : ℝ) ^ Real.logb 2 (finrank ℚ K) :=
         pow_cardFactors_le_rpow_logb (by exact_mod_cast Module.finrank_pos) hn
+
+/-! ### The finer bound by a power of the divisor function -/
+
+open IsDedekindDomain UniqueFactorizationMonoid Finset in
+/-- A prime factor `P` of an ideal `I` lies over a prime factor `p` of the norm of `I`: the norm
+of `P` divides the norm of `I` and belongs to `P`, so some prime factor of it does. -/
+theorem exists_mem_primesOverFinset_of_mem_normalizedFactors {I P : Ideal (𝓞 K)}
+    (hP : P ∈ normalizedFactors I) :
+    ∃ p, ∃ _ : p ∈ (absNorm I).primeFactors, P ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
+  have hI0 : I ≠ ⊥ := by
+    rintro rfl
+    rw [← Ideal.zero_eq_bot, normalizedFactors_zero] at hP
+    exact Multiset.notMem_zero P hP
+  have hn : absNorm I ≠ 0 := mt absNorm_eq_zero_iff.1 hI0
+  obtain ⟨hPprime, hIP⟩ := (Ideal.mem_normalizedFactors_iff hI0).1 hP
+  have hdvd : absNorm P ∣ absNorm I := absNorm_dvd_absNorm_of_le hIP
+  have hP0 : absNorm P ≠ 0 := fun h ↦ hn (Nat.eq_zero_of_zero_dvd (h ▸ hdvd))
+  have hmem := absNorm_mem P
+  rw [← Nat.prod_factorization_pow_eq_self hP0, Nat.prod_factorization_eq_prod_primeFactors,
+    Nat.cast_prod] at hmem
+  obtain ⟨p, hp, hpP⟩ := hPprime.prod_mem_iff.1 hmem
+  rw [Nat.cast_pow] at hpP
+  have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
+  exact ⟨p, Nat.primeFactors_mono hdvd hn hp,
+    NumberField.mem_primesOverFinset_span_natCast_iff.2 ⟨hPprime, hPprime.mem_of_pow_mem _ hpP⟩⟩
+
+open IsDedekindDomain UniqueFactorizationMonoid in
+/-- A prime `P` over a rational prime `p` occurs in an ideal `I` with multiplicity at most the
+exponent of `p` in the norm of `I`: `P ^ c ∣ I` gives `p ^ (f c) ∣ absNorm I` for the inertia
+degree `f ≥ 1`. For `I = ⊥` both sides are `0`. -/
+theorem count_normalizedFactors_le_factorization {I P : Ideal (𝓞 K)} {p : ℕ} (hp : p.Prime)
+    (hP : P ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K)) :
+    (normalizedFactors I).count P ≤ (absNorm I).factorization p := by
+  classical
+  rcases eq_or_ne I ⊥ with rfl | hI0
+  · rw [← Ideal.zero_eq_bot, normalizedFactors_zero, Multiset.count_zero]
+    exact Nat.zero_le _
+  have hn : absNorm I ≠ 0 := mt absNorm_eq_zero_iff.1 hI0
+  have : Fact p.Prime := ⟨hp⟩
+  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
+  obtain ⟨hPprime, hPover⟩ := (mem_primesOverFinset_iff hp0 _).1 hP
+  set c := (normalizedFactors I).count P
+  have hle : Multiset.replicate c P ≤ normalizedFactors I := Multiset.le_iff_count.2 fun Q ↦ by
+    rw [Multiset.count_replicate]
+    split_ifs with h
+    · exact h ▸ le_rfl
+    · exact Nat.zero_le _
+  have hdvd : P ^ c ∣ I := by
+    have h := Multiset.prod_dvd_prod_of_le hle
+    rwa [Multiset.prod_replicate, prod_normalizedFactors_eq_self hI0] at h
+  have hnorm : absNorm P ^ c ∣ absNorm I := by
+    rw [← map_pow]
+    exact map_dvd absNorm hdvd
+  rw [← pow_inertiaDeg p P, ← pow_mul] at hnorm
+  exact (Nat.le_mul_of_pos_left c (inertiaDeg_pos P ℤ)).trans
+    ((hp.pow_dvd_iff_le_factorization hn).1 hnorm)
+
+open IsDedekindDomain UniqueFactorizationMonoid Finset in
+/-- The ideals of norm `n ≠ 0` number at most `τ(n) ^ [K : ℚ]`: an ideal is determined by the
+multiplicities of the primes over the prime factors `p` of `n`, there are at most `[K : ℚ]` primes
+over each `p`, and each multiplicity is at most the exponent of `p` in `n`. -/
+private theorem ncard_setOf_absNorm_eq_le_card_divisors_pow {n : ℕ} (hn : n ≠ 0) :
+    {I : Ideal (𝓞 K) | absNorm I = n}.ncard ≤ n.divisors.card ^ finrank ℚ K := by
+  classical
+  set T := n.primeFactors.pi fun p ↦
+    (primesOverFinset (span {(p : ℤ)}) (𝓞 K)).pi fun _ ↦ range (n.factorization p + 1) with hT
+  let φ : Ideal (𝓞 K) → (p : ℕ) → p ∈ n.primeFactors → (P : Ideal (𝓞 K)) →
+      P ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) → ℕ :=
+    fun I _ _ P _ ↦ (normalizedFactors I).count P
+  have hmaps : ∀ I ∈ {I : Ideal (𝓞 K) | absNorm I = n}, φ I ∈ (T : Set _) := by
+    intro I hI
+    rw [Set.mem_ofPred_eq] at hI
+    refine mem_coe.2 <| mem_pi.2 fun p hp ↦ mem_pi.2 fun P hP ↦ mem_range.2 <|
+      Nat.lt_succ_of_le ?_
+    rw [← hI]
+    exact count_normalizedFactors_le_factorization (Nat.prime_of_mem_primeFactors hp) hP
+  have hinj : Set.InjOn φ {I | absNorm I = n} := by
+    intro I hI J hJ hφ
+    rw [Set.mem_ofPred_eq] at hI hJ
+    have hI0 : I ≠ ⊥ := fun h ↦ hn (by rw [← hI, h, absNorm_bot])
+    have hJ0 : J ≠ ⊥ := fun h ↦ hn (by rw [← hJ, h, absNorm_bot])
+    rw [← prod_normalizedFactors_eq_self hI0, ← prod_normalizedFactors_eq_self hJ0]
+    congr 1
+    ext Q
+    by_cases hQ : Q ∈ normalizedFactors I ∨ Q ∈ normalizedFactors J
+    · obtain ⟨p, hp, hQp⟩ : ∃ p, ∃ _ : p ∈ n.primeFactors,
+          Q ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
+        rcases hQ with hQ | hQ
+        · exact hI ▸ exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
+        · exact hJ ▸ exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
+      exact congrFun (congrFun (congrFun (congrFun hφ p) hp) Q) hQp
+    · rw [not_or] at hQ
+      rw [Multiset.count_eq_zero_of_notMem hQ.1, Multiset.count_eq_zero_of_notMem hQ.2]
+  calc {I : Ideal (𝓞 K) | absNorm I = n}.ncard
+      ≤ (T : Set _).ncard := Set.ncard_le_ncard_of_injOn φ hmaps hinj (finite_toSet T)
+    _ = ∏ p ∈ n.primeFactors,
+          (n.factorization p + 1) ^ #(primesOverFinset (span {(p : ℤ)}) (𝓞 K)) := by
+        rw [Set.ncard_coe_finset, hT, card_pi]
+        refine prod_congr rfl fun p _ ↦ ?_
+        rw [card_pi, prod_const, card_range]
+    _ ≤ ∏ p ∈ n.primeFactors, (n.factorization p + 1) ^ finrank ℚ K :=
+        prod_le_prod fun p hp ↦ by
+          have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
+          exact Nat.pow_le_pow_right (Nat.succ_pos _)
+            NumberField.card_primesOverFinset_le_finrank
+    _ = n.divisors.card ^ finrank ℚ K := by rw [Nat.card_divisors hn, prod_pow]
+
+/-- **The number of ideals of a given norm, by the divisor function.** In a number field `K` of
+degree `d = [K : ℚ]`, for `n ≠ 0` the number `dedekindZetaCoeff K n` of integral ideals of `𝓞 K`
+of absolute norm `n` is at most `τ(n) ^ d`, where `τ(n)` is the number of divisors of `n`. Unlike
+`d ^ Ω n`, this is `O(n ^ ε)` for every `ε > 0`, uniformly in the fields of degree `d`. -/
+theorem dedekindZetaCoeff_le_card_divisors_pow {n : ℕ} (hn : n ≠ 0) :
+    dedekindZetaCoeff K n ≤ n.divisors.card ^ finrank ℚ K := by
+  rw [← card_normFiber_eq_dedekindZetaCoeff K hn, ← Set.ncard_coe_finset]
+  refine (Set.ncard_le_ncard_of_injOn Subtype.val (fun I hI ↦ ?_) Subtype.val_injective.injOn
+    (Ring.HasFiniteQuotients.finite_absNorm_eq n)).trans
+    (ncard_setOf_absNorm_eq_le_card_divisors_pow hn)
+  simpa using hI
+
+/-- **The number of nonzero ideals of a given norm, by the divisor function.** The norm fibre
+`normFiber K n` has at most `τ(n) ^ [K : ℚ]` members. The fibre at `0` is empty. -/
+theorem card_normFiber_le_card_divisors_pow (n : ℕ) :
+    (normFiber K n).card ≤ n.divisors.card ^ finrank ℚ K := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [normFiber_zero]
+  rw [card_normFiber_eq_dedekindZetaCoeff K hn]
+  exact dedekindZetaCoeff_le_card_divisors_pow hn
+
+universe u
+
+/-- **A uniform bound for the number of ideals of a given norm.** For each degree `d` and each
+`ε > 0` there is a constant `C > 0` such that in every number field `K` of degree `d` and for
+every `n ≥ 1`, the number of integral ideals of `𝓞 K` of absolute norm `n` is at most `C n ^ ε`.
+The constant does not depend on the field. -/
+theorem exists_dedekindZetaCoeff_le_mul_rpow (d : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (K : Type u) [Field K] [NumberField K], finrank ℚ K = d →
+      ∀ n : ℕ, n ≠ 0 → (dedekindZetaCoeff K n : ℝ) ≤ C * (n : ℝ) ^ ε := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · exact ⟨1, one_pos, fun K _ _ hK ↦ absurd hK finrank_pos.ne'⟩
+  have hd' : (0 : ℝ) < d := Nat.cast_pos.2 hd
+  obtain ⟨C, hC, h⟩ := exists_pos_card_divisors_le_rpow (div_pos hε hd')
+  refine ⟨C ^ d, pow_pos hC d, fun K _ _ hK n hn ↦ ?_⟩
+  calc (dedekindZetaCoeff K n : ℝ) ≤ (n.divisors.card : ℝ) ^ d := by
+        exact_mod_cast hK ▸ dedekindZetaCoeff_le_card_divisors_pow hn
+    _ ≤ (C * (n : ℝ) ^ (ε / d)) ^ d := pow_le_pow_left₀ (Nat.cast_nonneg _) (h n) d
+    _ = C ^ d * (n : ℝ) ^ ε := by
+        rw [mul_pow, ← Real.rpow_natCast ((n : ℝ) ^ (ε / d)) d, ← Real.rpow_mul n.cast_nonneg,
+          div_mul_cancel₀ ε hd'.ne']
+
+/-- **A uniform bound for the number of ideals of bounded norm.** For each degree `d` and each
+`ε > 0` there is a constant `C > 0` such that in every number field `K` of degree `d` and for
+every real `X ≥ 0`, the number `∑_{1 ≤ n ≤ X} dedekindZetaCoeff K n` of nonzero integral ideals of
+`𝓞 K` of absolute norm at most `X` is at most `C X ^ (1 + ε)`. -/
+theorem exists_sum_Icc_dedekindZetaCoeff_le_mul_rpow (d : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (K : Type u) [Field K] [NumberField K], finrank ℚ K = d →
+      ∀ X : ℝ, 0 ≤ X →
+        ∑ n ∈ Finset.Icc 1 ⌊X⌋₊, (dedekindZetaCoeff K n : ℝ) ≤ C * X ^ (1 + ε) := by
+  obtain ⟨C, hC, h⟩ := exists_dedekindZetaCoeff_le_mul_rpow.{u} d hε
+  refine ⟨C, hC, fun K _ _ hK X hX ↦ ?_⟩
+  rcases hX.eq_or_lt with rfl | hX0
+  · simp [Real.zero_rpow (by linarith : 1 + ε ≠ 0)]
+  calc ∑ n ∈ Finset.Icc 1 ⌊X⌋₊, (dedekindZetaCoeff K n : ℝ)
+      ≤ ∑ _n ∈ Finset.Icc 1 ⌊X⌋₊, C * X ^ ε := Finset.sum_le_sum fun n hn ↦ by
+        obtain ⟨hn1, hnX⟩ := Finset.mem_Icc.1 hn
+        exact (h K hK n (Nat.pos_iff_ne_zero.1 hn1)).trans (mul_le_mul_of_nonneg_left
+          (Real.rpow_le_rpow n.cast_nonneg ((Nat.cast_le.2 hnX).trans (Nat.floor_le hX0.le))
+            hε.le) hC.le)
+    _ = ⌊X⌋₊ * (C * X ^ ε) := by
+        rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
+    _ ≤ X * (C * X ^ ε) := mul_le_mul_of_nonneg_right (Nat.floor_le hX0.le) (by positivity)
+    _ = C * X ^ (1 + ε) := by
+        rw [Real.rpow_add hX0, Real.rpow_one]
+        ring
 
 end TauCeti
