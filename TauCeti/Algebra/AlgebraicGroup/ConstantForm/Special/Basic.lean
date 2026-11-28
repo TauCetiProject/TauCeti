@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Congruence.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 
 /-!
 # The determinant-one subgroup scheme of a constant form
@@ -20,9 +22,15 @@ The identity and antidiagonal forms give the standard and antidiagonal special o
 groups. Congruence of forms induces conjugation on the matrix groups, through the constant-form
 congruence theorem for the defining ideals.
 
-The join presentation follows `TauCeti.SpecialOrthogonal.definingHopfIdeal`. The base-change
-transport follows `TauCeti.Symplectic.coordinateHopfAlgebraBaseChangeIso`, generalized here
-from the standard and antidiagonal special orthogonal constructions to an arbitrary form.
+The defining Hopf ideal is the join of the form-preserving ideal and the determinant-one
+ideal. Its base-change isomorphism identifies the scalar-extended determinant-one stabilizer
+with the stabilizer of the scalar-extended form. The standard and antidiagonal groups are
+applications of this general construction.
+
+Historically, the join presentation follows `TauCeti.SpecialOrthogonal.definingHopfIdeal`.
+The base-change transport follows `TauCeti.Symplectic.coordinateHopfAlgebraBaseChangeIso`,
+generalized here from the standard and antidiagonal special orthogonal constructions to an
+arbitrary form.
 
 ## References
 
@@ -162,6 +170,91 @@ theorem inclusion_comp_constantForm_inclusion :
   rw [inclusion_def, ConstantForm.inclusion_def, GeneralLinear.hopfIdealInclusion_def,
     GeneralLinear.hopfIdealInclusion_def, ← Category.assoc]
   simp
+
+/-- The determinant on the full group preserving `C`, with target the Hopf spectrum of
+`R[ℤ]`, the multiplicative group scheme. -/
+noncomputable def restrictedDeterminant :
+    ConstantForm.groupScheme R n C ⟶
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
+        (Opposite.op (_root_.CommHopfAlgCat.of R (MonoidAlgebra R (Multiplicative ℤ)))) :=
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+    (GeneralLinear.determinantCoordinateMap R n ≫ ConstantForm.coordinateMap R n C).op
+
+/-- The restricted determinant is induced by the ambient determinant followed by the form
+coordinate quotient. -/
+theorem restrictedDeterminant_def :
+    restrictedDeterminant R n C =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+        (GeneralLinear.determinantCoordinateMap R n ≫ ConstantForm.coordinateMap R n C).op :=
+  (rfl)
+
+/-- Inside the form coordinate algebra, the joint defining ideal is the kernel Hopf ideal
+of the restricted determinant. -/
+theorem map_definingHopfIdeal_eq_kernelHopfIdeal :
+    (definingHopfIdeal R n C).map (ConstantForm.coordinateMap R n C).hom =
+      CommHopfAlgCat.kernelHopfIdeal
+        (GeneralLinear.determinantCoordinateMap R n ≫ ConstantForm.coordinateMap R n C) := by
+  have hzero : (ConstantForm.definingHopfIdeal R n C).map
+      (ConstantForm.coordinateMap R n C).hom = ⊥ := by
+    apply (HopfIdeal.map_eq_bot_iff _ _).mpr
+    rw [ConstantForm.coordinateMap_def]
+    exact CommHopfAlgCat.toIdeal_le_ker_mkQuotient_of_le _ le_rfl
+  rw [definingHopfIdeal_def, HopfIdeal.map_sup, hzero, bot_sup_eq,
+    CommHopfAlgCat.kernelHopfIdeal_comp]
+
+/-- The determinant-one stabilizer is the scheme-theoretic kernel of the determinant on
+the full stabilizer. -/
+noncomputable def kernelIso :
+    groupScheme R n C ≅ CommHopfAlgCat.kernelSpec
+      (GeneralLinear.determinantCoordinateMap R n ≫ ConstantForm.coordinateMap R n C) :=
+  ((ConstantForm.coordinateMap R n C).quotientSpecQuotientIsoQuotientSpec
+    (ConstantForm.coordinateMap_def R n C)
+    (le_sup_left.trans_eq (definingHopfIdeal_def R n C).symm)).symm ≪≫
+      eqToIso (congrArg (CommHopfAlgCat.quotientSpec (ConstantForm.coordinateHopfAlgebra R n C))
+        (map_definingHopfIdeal_eq_kernelHopfIdeal R n C))
+
+/-- The kernel comparison is the third isomorphism theorem followed by the kernel-ideal
+identification. -/
+theorem kernelIso_def :
+    kernelIso R n C =
+      ((ConstantForm.coordinateMap R n C).quotientSpecQuotientIsoQuotientSpec
+        (ConstantForm.coordinateMap_def R n C)
+        (le_sup_left.trans_eq (definingHopfIdeal_def R n C).symm)).symm ≪≫
+          eqToIso (congrArg
+            (CommHopfAlgCat.quotientSpec (ConstantForm.coordinateHopfAlgebra R n C))
+            (map_definingHopfIdeal_eq_kernelHopfIdeal R n C)) :=
+  (rfl)
+
+/-- The kernel comparison identifies its kernel inclusion with the determinant-one inclusion. -/
+@[reassoc (attr := simp)]
+theorem kernelIso_hom_comp_kernelSpecι :
+    (kernelIso R n C).hom ≫ CommHopfAlgCat.kernelSpecι
+        (GeneralLinear.determinantCoordinateMap R n ≫ ConstantForm.coordinateMap R n C) =
+      inclusion R n C := by
+  rw [kernelIso_def, Iso.trans_hom, eqToIso.hom, Category.assoc,
+    CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.eqToHom_comp_quotientSpecι _
+      (map_definingHopfIdeal_eq_kernelHopfIdeal R n C),
+    ← CommHopfAlgCat.Hom.quotientSpecQuotientIsoQuotientSpec_hom_comp_quotientSpecMapOfLe
+      (ConstantForm.coordinateMap R n C) (ConstantForm.coordinateMap_def R n C)
+      (le_sup_left.trans_eq (definingHopfIdeal_def R n C).symm),
+    Iso.symm_hom, Iso.inv_hom_id_assoc, inclusion_def]
+
+/-- The determinant-one inclusion is the pullback of the identity section along the
+restricted determinant. In particular, morphisms with trivial determinant factor uniquely
+through this inclusion. -/
+theorem isPullback_inclusion_restrictedDeterminant :
+    CategoryTheory.IsPullback (inclusion R n C)
+      (0 : groupScheme R n C ⟶ Grp.trivial (Over (Spec (CommRingCat.of R))))
+      (restrictedDeterminant R n C)
+      (0 : Grp.trivial (Over (Spec (CommRingCat.of R))) ⟶ _) := by
+  refine (CommHopfAlgCat.isPullback_kernelSpec
+    (GeneralLinear.determinantCoordinateMap R n ≫ ConstantForm.coordinateMap R n C)).of_iso
+      (kernelIso R n C).symm (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, Iso.eq_inv_comp]
+    exact kernelIso_hom_comp_kernelSpecι R n C
+  · simp
+  · simp [restrictedDeterminant_def]
+  · simp
 
 section Points
 
@@ -456,6 +549,31 @@ theorem finiteTypeCoordinateHopfAlgebraBaseChangeIso_hom (hC : C.map (algebraMap
         eqToIso (finiteTypeCoordinateHopfAlgebra_obj S n C').symm).hom :=
   FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso_hom _ _ _
 
+/-- Congruence of forms commutes with scalar extension on coordinate Hopf algebras. The
+congruence over the extended ring is expressed using the image of the original matrix. -/
+@[reassoc]
+theorem baseChangeMap_coordinateHopfAlgebraCongr_hom_comp
+    {D : Matrix (Fin n) (Fin n) R} {D' : Matrix (Fin n) (Fin n) S}
+    (P : GL (Fin n) R)
+    (hP : (P : Matrix (Fin n) (Fin n) R) * C * (P : Matrix (Fin n) (Fin n) R)ᵀ = D)
+    (hC : C.map (algebraMap R S) = C') (hD : D.map (algebraMap R S) = D')
+    (hP' : (GeneralLinearGroup.map (algebraMap R S) P : Matrix (Fin n) (Fin n) S) * C' *
+      (GeneralLinearGroup.map (algebraMap R S) P : Matrix (Fin n) (Fin n) S)ᵀ = D') :
+    CommHopfAlgCat.baseChangeMap (K := S) (coordinateHopfAlgebraCongr P hP).hom ≫
+        (coordinateHopfAlgebraBaseChangeIso hD).hom =
+      (coordinateHopfAlgebraBaseChangeIso hC).hom ≫
+        (coordinateHopfAlgebraCongr (GeneralLinearGroup.map (algebraMap R S) P) hP').hom := by
+  have hsurj : Function.Surjective (coordinateMap R n C).hom := by
+    rw [coordinateMap_def]
+    exact CommHopfAlgCat.mkQuotient_surjective _ _
+  refine CommHopfAlgCat.baseChangeMap_desc_comp _ hsurj _ _ _ _ _ _ _ _ _ _ _
+    (coordinateMap_comp_coordinateHopfAlgebraCongr_hom P hP)
+    (coordinateMap_comp_coordinateHopfAlgebraCongr_hom _ hP')
+    (baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom hC)
+    (baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom hD) ?_
+  rw [← map_inv]
+  exact GeneralLinear.baseChangeMap_conjCoordinateIso_hom_comp S P⁻¹
+
 end BaseChange
 
 section SchemeBaseChange
@@ -491,6 +609,48 @@ theorem map_hopfIdealInclusion_comp_groupSchemeBaseChangeIso_hom
   rw [groupSchemeBaseChangeIso_def]
   exact GeneralLinear.map_hopfIdealInclusion_comp_groupSchemeBaseChangeIso R S n _ _ _
     (coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_inv hC)
+
+/-- Scalar extension respects the determinant-one inclusion into the full form stabilizer. -/
+@[reassoc]
+theorem map_inclusion_comp_groupSchemeBaseChangeIso_hom
+    (hC : C.map (algebraMap R S) = C') :
+    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.map
+        (inclusion R n C) ≫ (ConstantForm.groupSchemeBaseChangeIso hC).hom =
+      (groupSchemeBaseChangeIso hC).hom ≫ inclusion S n C' := by
+  have : Mono (ConstantForm.inclusion S n C') :=
+    (Grp.forget _ ⋙ Over.forget _).mono_of_mono_map
+      (inferInstanceAs (Mono (ConstantForm.inclusion S n C').hom.hom.left))
+  apply (cancel_mono (ConstantForm.inclusion S n C')).mp
+  rw [Category.assoc, ← ConstantForm.map_inclusion_comp_groupSchemeBaseChangeIso_hom,
+    ← Functor.map_comp_assoc, inclusion_comp_constantForm_inclusion,
+    map_hopfIdealInclusion_comp_groupSchemeBaseChangeIso_hom,
+    Category.assoc, inclusion_comp_constantForm_inclusion]
+
+/-- Congruence of forms commutes with scalar extension on group schemes. -/
+@[reassoc]
+theorem map_groupSchemeCongr_hom_comp_groupSchemeBaseChangeIso_hom
+    {D : Matrix (Fin n) (Fin n) R} {D' : Matrix (Fin n) (Fin n) S}
+    (P : GL (Fin n) R)
+    (hP : (P : Matrix (Fin n) (Fin n) R) * C * (P : Matrix (Fin n) (Fin n) R)ᵀ = D)
+    (hC : C.map (algebraMap R S) = C') (hD : D.map (algebraMap R S) = D')
+    (hP' : (GeneralLinearGroup.map (algebraMap R S) P : Matrix (Fin n) (Fin n) S) * C' *
+      (GeneralLinearGroup.map (algebraMap R S) P : Matrix (Fin n) (Fin n) S)ᵀ = D') :
+    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.map
+        (groupSchemeCongr P hP).hom ≫ (groupSchemeBaseChangeIso hD).hom =
+      (groupSchemeBaseChangeIso hC).hom ≫
+        (groupSchemeCongr (GeneralLinearGroup.map (algebraMap R S) P) hP').hom := by
+  have hsq := baseChangeMap_coordinateHopfAlgebraCongr_hom_comp P hP hC hD hP'
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, groupSchemeBaseChangeIso_def,
+    groupSchemeBaseChangeIso_def, GeneralLinear.hopfIdealBaseChangeIso_def,
+    GeneralLinear.hopfIdealBaseChangeIso_def, Functor.mapIso_hom, Functor.mapIso_hom,
+    Iso.symm_hom, Iso.op_inv, Iso.symm_hom, Iso.op_inv]
+  refine AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality
+    (coordinateHopfAlgebraCongr P hP).inv
+    (coordinateHopfAlgebraCongr (GeneralLinearGroup.map (algebraMap R S) P) hP').inv
+    (coordinateHopfAlgebraBaseChangeIso hC) (coordinateHopfAlgebraBaseChangeIso hD) ?_
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← Functor.mapIso_hom] at hsq
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← Functor.mapIso_inv]
+  exact (CommSq.horiz_inv ⟨hsq⟩).w
 
 end SchemeBaseChange
 

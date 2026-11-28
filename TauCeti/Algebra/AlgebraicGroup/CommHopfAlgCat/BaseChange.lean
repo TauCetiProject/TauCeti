@@ -208,6 +208,28 @@ theorem baseChangeMap_lift_comp_iso_hom
   rw [← Category.assoc, hf', Category.assoc]
   exact (Iso.inv_comp_eq eH).mp hcomp
 
+/-- A commuting square descends through surjective coordinate maps, compatibly with scalar
+extension. The quotient objects and their comparison maps may be given by named presentations. -/
+theorem baseChangeMap_desc_comp
+    {H₁ H₂ Q₁ Q₂ : _root_.CommHopfAlgCat.{v} k}
+    {H₁' H₂' Q₁' Q₂' : _root_.CommHopfAlgCat.{max w v} K}
+    (q₁ : H₁ ⟶ Q₁) (hq₁ : Function.Surjective q₁.hom) (q₂ : H₂ ⟶ Q₂)
+    (q₁' : H₁' ⟶ Q₁') (q₂' : H₂' ⟶ Q₂')
+    (f : H₁ ⟶ H₂) (f' : H₁' ⟶ H₂') (g : Q₁ ⟶ Q₂) (g' : Q₁' ⟶ Q₂')
+    (e₁ : baseChange (K := K) H₁ ⟶ H₁') (e₂ : baseChange (K := K) H₂ ⟶ H₂')
+    (t₁ : baseChange (K := K) Q₁ ⟶ Q₁') (t₂ : baseChange (K := K) Q₂ ⟶ Q₂')
+    (hg : q₁ ≫ g = f ≫ q₂) (hg' : q₁' ≫ g' = f' ≫ q₂')
+    (ht₁ : baseChangeMap q₁ ≫ t₁ = e₁ ≫ q₁')
+    (ht₂ : baseChangeMap q₂ ≫ t₂ = e₂ ≫ q₂')
+    (hf : baseChangeMap f ≫ e₂ = e₁ ≫ f') :
+    baseChangeMap g ≫ t₂ = t₁ ≫ g' := by
+  have := ConcreteCategory.epi_of_surjective _ (baseChangeMap_surjective (K := K) q₁ hq₁)
+  apply (cancel_epi (baseChangeMap (K := K) q₁)).mp
+  rw [← Category.assoc, ← baseChangeFunctor_map, ← baseChangeFunctor_map,
+    ← Functor.map_comp, hg, Functor.map_comp, Category.assoc,
+    baseChangeFunctor_map, baseChangeFunctor_map, ht₂, reassoc_of% hf,
+    ← Category.assoc (baseChangeMap q₁), ht₁, Category.assoc, hg']
+
 section Tower
 
 variable (k K) {E : Type v} [CommRing E] [Algebra k E] [Algebra E K] [IsScalarTower k E K]

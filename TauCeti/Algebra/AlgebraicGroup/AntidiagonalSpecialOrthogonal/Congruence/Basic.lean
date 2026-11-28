@@ -24,9 +24,9 @@ satisfies `P J_l Pᵀ = (a + b J_l)² J_l = (a² + b²) J_l + 2ab = 1`, since `J
 for odd `l`.
 
 Conjugation by `P` preserves determinants, so it identifies the determinant-one subgroup schemes
-of the two congruent forms: for every congruence `P C Pᵀ = C'`, the coordinate automorphism of
-conjugation pulls the join of the constant-form Hopf ideal of `C'` and the determinant kernel back
-to the corresponding join for `C`
+of the two congruent forms on group-scheme points. For every congruence `P C Pᵀ = C'`,
+the pullback along conjugation by `P⁻¹` sends the join of the constant-form Hopf ideal of `C'`
+and the determinant kernel to the corresponding join for `C`
 (`TauCeti.ConstantForm.sup_specialLinear_comapOfSurjective_conjCoordinateIso_inv`). Hence
 `TauCeti.ConstantForm.Special.coordinateHopfAlgebraCongr` gives an isomorphism of coordinate
 Hopf algebras,

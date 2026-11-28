@@ -27,8 +27,8 @@ along the base-change isomorphisms `TauCeti.AntidiagonalSpecialOrthogonal.groupS
 and `TauCeti.SpecialOrthogonal.groupSchemeBaseChangeIso`, for `K` in the universe of `R`
 (`map_groupSchemeIsoSpecialOrthogonal_hom_comp_groupSchemeBaseChangeIso_hom`), obtained from the
 coordinate form by `TauCeti.AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality`.
-The proof specializes the naturality of quotient isomorphisms under base change
-(`TauCeti.CommHopfAlgCat.baseChangeMap_quotientIsoOfComapEq_hom_comp`)
+The proof descends the ambient commuting square through the surjective coordinate maps
+(`TauCeti.CommHopfAlgCat.baseChangeMap_desc_comp`)
 to the naturality of conjugation on `GL_l`
 (`TauCeti.GeneralLinear.baseChangeMap_conjCoordinateIso_hom_comp`).
 -/
@@ -73,19 +73,17 @@ theorem baseChangeMap_coordinateHopfAlgebraIsoSpecialOrthogonal_hom_comp (hi : i
   have hsurj : Function.Surjective (coordinateMap R l).hom := by
     rw [coordinateMap_def]
     exact CommHopfAlgCat.mkQuotient_surjective _ _
-  refine CommHopfAlgCat.baseChangeMap_lift_comp_iso_hom (coordinateMap R l) hsurj
-    _ (coordinateMap K l) _ (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l)
-    (coordinateHopfAlgebraBaseChangeIso R l K)
-    (SpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso R K l)
-    (baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom R l K) ?_
-  rw [Category.assoc, Iso.inv_comp_eq]
-  simp only [coordinateMap_comp_coordinateHopfAlgebraIsoSpecialOrthogonal_hom]
-  rw [← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp, Category.assoc,
-    CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.baseChangeFunctor_map,
-    SpecialOrthogonal.baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom,
-    ← Category.assoc (CommHopfAlgCat.baseChangeMap (K := K) _),
-    GeneralLinear.baseChangeMap_conjCoordinateIso_hom_comp, Category.assoc,
-    ← map_congrUnit, ← map_inv]
+  refine CommHopfAlgCat.baseChangeMap_desc_comp (coordinateMap R l) hsurj
+    (SpecialOrthogonal.coordinateMap R l) (coordinateMap K l)
+    (SpecialOrthogonal.coordinateMap K l) _ _ _ _ _ _ _ _
+    (coordinateMap_comp_coordinateHopfAlgebraIsoSpecialOrthogonal_hom l hi)
+    (coordinateMap_comp_coordinateHopfAlgebraIsoSpecialOrthogonal_hom l
+      (mul_self_map_of_mul_self_eq_neg_one (algebraMap R K) hi))
+    (baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom R l K)
+    (SpecialOrthogonal.baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom
+      R K l) ?_
+  rw [← map_congrUnit, ← map_inv]
+  exact GeneralLinear.baseChangeMap_conjCoordinateIso_hom_comp K _
 
 end Coordinate
 

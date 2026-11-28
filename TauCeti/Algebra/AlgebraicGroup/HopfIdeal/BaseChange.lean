@@ -948,15 +948,9 @@ theorem baseChangeMap_quotientIsoOfComapEq_hom_comp
     (hφ : baseChangeMap (K := K) φ.hom ≫ e₂ = e₁ ≫ φ'.hom) :
     baseChangeMap (K := K) (quotientIsoOfComapEq φ I₂ hI).hom ≫ t₂ =
       t₁ ≫ (quotientIsoOfComapEq φ' I₂' hI').hom := by
-  let F := baseChangeFunctor (k := k) (K := K)
-  have := ConcreteCategory.epi_of_surjective _
-    (baseChangeMap_surjective (K := K) _ (mkQuotient_surjective H₁ I₁))
-  rw [← baseChangeFunctor_map] at this ⊢
-  apply (cancel_epi (F.map (mkQuotient H₁ I₁))).mp
-  rw [← Category.assoc, ← Functor.map_comp, mkQuotient_comp_quotientIsoOfComapEq_hom,
-    Functor.map_comp, Category.assoc, baseChangeFunctor_map, baseChangeFunctor_map, ht₂,
-    reassoc_of% hφ, ← Category.assoc (baseChangeMap _), ht₁, Category.assoc,
-    mkQuotient_comp_quotientIsoOfComapEq_hom]
+  exact baseChangeMap_desc_comp _ (mkQuotient_surjective H₁ I₁) _ _ _ _ _ _ _ _ _ _ _
+    (mkQuotient_comp_quotientIsoOfComapEq_hom φ I₂ hI)
+    (mkQuotient_comp_quotientIsoOfComapEq_hom φ' I₂' hI') ht₁ ht₂ hφ
 
 /-- Transport `quotientBaseChangeIsoOfMapEq` to Hopf algebras that are only propositionally
 presented as the two quotients, as happens for sealed named quotients. -/
