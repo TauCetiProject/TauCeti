@@ -494,6 +494,13 @@ theorem shriekShriekCounit_tmul (t : S.tilde) (r : R) :
     S.shriekShriekCounit R (ShriekShriek.inr S R (equiv S R (t ⊗ₜ r))) = S.tildeMul t • r := by
   simp
 
+/-- In `R_!!`, a tensor with an algebra scalar in its second factor is scalar. -/
+theorem ShriekShriek.inr_tmul_algebraMap (t : S.tilde) (v : V) :
+    inr S R (equiv S R (t ⊗ₜ algebraMap V R v)) =
+      S.tildeMul t • algebraMap V (S.ShriekShriek R) v := by
+  simp only [Algebra.algebraMap_eq_smul_one, tmul_smul, map_smul, inr_tmul_one]
+  module
+
 /-- The kernel of the action map `R_! → R` is almost zero. -/
 private theorem smul_eq_zero_of_act_eq_zero {ε : V} (hε : ε ∈ S.ideal) {z : S.Shriek R}
     (hz : Shriek.act S R z = 0) : ε • z = 0 := by
@@ -518,9 +525,7 @@ private theorem smul_eq_zero_of_shriekShriekCounit_eq_zero {ε : V} (hε : ε �
   obtain ⟨t, rfl⟩ := S.exists_tildeMul_eq hε
   have hw : S.tildeMul t • (algebraMap V _ v + ShriekShriek.inr S R z) =
       ShriekShriek.inr S R (S.tildeMul t • z + equiv S R (t ⊗ₜ algebraMap V R v)) := by
-    simp only [Algebra.algebraMap_eq_smul_one, tmul_smul, map_add, map_smul,
-      ShriekShriek.inr_tmul_one, smul_add]
-    module
+    rw [map_add, ShriekShriek.inr_tmul_algebraMap, map_smul, smul_add, add_comm]
   have hw₀ : Shriek.act S R (S.tildeMul t • z + equiv S R (t ⊗ₜ algebraMap V R v)) = 0 := by
     simp only [map_add, AlgHom.commutes, shriekShriekCounit_inr] at hx
     simp only [map_add, map_smul, act_tmul, Algebra.smul_def]
@@ -611,30 +616,20 @@ theorem shriekShriekMap_shriekShriekCounit :
   apply ShriekShriek.algHom_ext
   intro t x
   simp only [shriekShriekMap_inr, Shriek.map_tmul, shriekShriekCounit_tmul]
-  have h (x : S.ShriekShriek R) :
-      ShriekShriek.inr S R (equiv S R (t ⊗ₜ S.shriekShriekCounit R x)) =
-        S.tildeMul t • x := by
-    obtain ⟨v, z, rfl⟩ := ShriekShriek.exists_eq_algebraMap_add_inr S R x
-    simp only [map_add, AlgHom.commutes, shriekShriekCounit_inr, tmul_add, smul_add]
-    congr 1
-    · -- Move the scalar through the tensor and use the relation on `t ⊗ 1`.
-      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, tmul_smul,
-        map_smul, map_smul, ShriekShriek.inr_tmul_one, Algebra.algebraMap_eq_smul_one, smul_comm]
-    · induction z using Shriek.induction_on with
-      | add z z' hz hz' => rw [map_add, tmul_add, map_add, map_add, map_add, smul_add, hz, hz']
-      | tmul t' r =>
-        have ht : t ⊗ₜ[V] (S.tildeMul t' • r) = S.tildeMul t • (t' ⊗ₜ[V] r) := by
-          rw [← smul_tmul, S.tildeMul_smul_comm t' t, smul_tmul']
-        rw [Shriek.act_tmul, ht, map_smul, map_smul]
-  exact h x
+  obtain ⟨v, z, rfl⟩ := ShriekShriek.exists_eq_algebraMap_add_inr S R x
+  have ht := LinearMap.congr_fun (S.lTensor_tildeAct R) (t ⊗ₜ (equiv S R).symm z)
+  rw [LinearMap.lTensor_tmul, ← Shriek.act_apply, tildeAct_tmul] at ht
+  simp only [map_add, AlgHom.commutes, shriekShriekCounit_inr, tmul_add,
+    ShriekShriek.inr_tmul_algebraMap, ht, map_smul, LinearEquiv.apply_symm_apply, smul_add]
 
 /-- **`R_!!` only depends on `R^a`**: if `f : R → R'` is an almost isomorphism, then
 `R_!! → R'_!!` is bijective, as `m~ ⊗[V] f` is. -/
 theorem shriekShriekMap_bijective_of_isAlmostIso {f : R →ₐ[V] R'}
     (hf : S.IsAlmostIso f.toLinearMap) : Function.Bijective (S.shriekShriekMap f) := by
   have hb : Function.Bijective (Shriek.map S f) := by
-    rw [show ⇑(Shriek.map S f) = equiv S R' ∘ f.toLinearMap.lTensor S.tilde ∘ (equiv S R).symm
-      from funext (Shriek.map_apply S f)]
+    have hmap : ⇑(Shriek.map S f) = equiv S R' ∘ f.toLinearMap.lTensor S.tilde ∘
+        (equiv S R).symm := funext (Shriek.map_apply S f)
+    rw [hmap]
     exact (equiv S R').bijective.comp (hf.lTensor_bijective.comp (equiv S R).symm.bijective)
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := ShriekShriek.mk_surjective S R x
@@ -652,9 +647,21 @@ theorem shriekShriekMap_bijective_of_isAlmostIso {f : R →ₐ[V] R'}
 
 end Functoriality
 
+/-- For the zero setup, the scalar map `V → R_!!` is bijective for every `V`-algebra `R`. -/
+theorem algebraMap_shriekShriek_zero_bijective (R : Type v) [CommRing R] [_root_.Algebra V R] :
+    Function.Bijective (algebraMap V ((zero V).ShriekShriek R)) := by
+  have hV := ((zero V).shriekShriekCounit_self_bijective.of_comp_iff'
+    (algebraMap V ((zero V).ShriekShriek V))).mp (by
+      simp only [Function.comp_def, AlgHom.commutes, _root_.Algebra.algebraMap_self,
+        RingHom.id_apply]
+      exact Function.bijective_id)
+  have h := (zero V).shriekShriekMap_bijective_of_isAlmostIso
+    (f := _root_.Algebra.ofId V R) (isAlmostIso_zero _)
+  simpa only [Function.comp_def, AlgHom.commutes] using h.comp hV
+
 /-- The unitisation functor `R ↦ R_!!` on ordinary commutative `V`-algebras, using
 `shriekShriekMap` on morphisms. It sends almost isomorphisms to isomorphisms. -/
-noncomputable abbrev shriekShriekFunctor : CommAlgCat.{u} V ⥤ CommAlgCat.{u} V where
+noncomputable abbrev shriekShriekFunctor : CommAlgCat.{max u v} V ⥤ CommAlgCat.{max u v} V where
   obj R := CommAlgCat.of V (S.ShriekShriek R)
   map f := CommAlgCat.ofHom (S.shriekShriekMap f.hom)
   map_id _ := by ext1; simp only [CommAlgCat.hom_ofHom, CommAlgCat.hom_id, shriekShriekMap_id]
@@ -662,8 +669,19 @@ noncomputable abbrev shriekShriekFunctor : CommAlgCat.{u} V ⥤ CommAlgCat.{u} V
     ext1
     simp only [CommAlgCat.hom_ofHom, CommAlgCat.hom_comp, shriekShriekMap_comp]
 
+/-- The ordinary unitisation functor acts on morphisms by `shriekShriekMap`. -/
+theorem shriekShriekFunctor_map {R R' : CommAlgCat.{max u v} V} (f : R ⟶ R') :
+    S.shriekShriekFunctor.map f = CommAlgCat.ofHom (S.shriekShriekMap f.hom) := rfl
+
+/-- Ordinary unitisation sends an almost isomorphism of algebras to an isomorphism. -/
+theorem isIso_shriekShriekFunctor_map_of_isAlmostIso {R R' : CommAlgCat.{max u v} V}
+    {f : R ⟶ R'} (hf : S.IsAlmostIso f.hom.toLinearMap) : IsIso (S.shriekShriekFunctor.map f) := by
+  simpa only [CommAlgCat.isoMk_hom, AlgEquiv.toAlgHom_ofBijective, shriekShriekFunctor_map] using
+    (CommAlgCat.isoMk
+      (AlgEquiv.ofBijective _ (S.shriekShriekMap_bijective_of_isAlmostIso hf))).isIso_hom
+
 /-- Comparison from the ordinary unitisation back to the original algebra. -/
-noncomputable def shriekShriekToId : shriekShriekFunctor S ⟶ 𝟭 (CommAlgCat.{u} V) where
+noncomputable def shriekShriekToId : shriekShriekFunctor S ⟶ 𝟭 (CommAlgCat.{max u v} V) where
   app R := CommAlgCat.ofHom (S.shriekShriekCounit R)
   naturality R R' f := by
     ext1
@@ -671,9 +689,8 @@ noncomputable def shriekShriekToId : shriekShriekFunctor S ⟶ 𝟭 (CommAlgCat.
 
 /-- The comparison on each ordinary algebra is its unitisation counit. -/
 @[simp]
-theorem shriekShriekToId_app (S : BasicSetup V) (R : CommAlgCat.{u} V) :
-    S.shriekShriekToId.app R = CommAlgCat.ofHom (S.shriekShriekCounit R) :=
-  (rfl)
+theorem shriekShriekToId_app (S : BasicSetup V) (R : CommAlgCat.{max u v} V) :
+    S.shriekShriekToId.app R = CommAlgCat.ofHom (S.shriekShriekCounit R) := (rfl)
 
 end TauCeti.Almost.BasicSetup
 
@@ -691,10 +708,15 @@ noncomputable abbrev shriekShriek : Algebra S ⥤ CommAlgCat.{u} V :=
 
 /-- The natural map `B_!! → B_*`, `(v, t ⊗ b) ↦ v + t • b`, an almost isomorphism
 (`isIso_toAlmost_map_shriekShriekToElements_app`). -/
-@[expose]
-noncomputable def shriekShriekToElements : shriekShriek S ⟶ elements S where
-  app B := (S.shriekShriekToId).app ((elements S).obj B)
-  naturality _ _ f := (S.shriekShriekToId).naturality ((elements S).map f)
+noncomputable def shriekShriekToElements : shriekShriek S ⟶ elements S :=
+  Functor.whiskerLeft (elements S) S.shriekShriekToId ≫ (Functor.rightUnitor (elements S)).hom
+
+/-- The comparison at `B` is the ordinary comparison at its algebra `B_*` of almost elements. -/
+theorem shriekShriekToElements_app (B : Algebra S) :
+    (shriekShriekToElements S).app B = S.shriekShriekToId.app ((elements S).obj B) := by
+  rw [shriekShriekToElements, NatTrans.comp_app, Functor.whiskerLeft_app,
+    Functor.rightUnitor_hom_app]
+  exact Category.comp_id _
 
 theorem shriekShriek_obj (B : Algebra S) :
     (shriekShriek S).obj B = CommAlgCat.of V (S.ShriekShriek ((elements S).obj B)) :=
@@ -707,8 +729,8 @@ theorem shriekShriek_map_hom {B B' : Algebra S} (f : B ⟶ B') :
 
 @[simp]
 theorem shriekShriekToElements_app_hom (B : Algebra S) :
-    ((shriekShriekToElements S).app B).hom = S.shriekShriekCounit ((elements S).obj B) :=
-  (rfl)
+    ((shriekShriekToElements S).app B).hom = S.shriekShriekCounit ((elements S).obj B) := by
+  rw [shriekShriekToElements_app, shriekShriekToId_app, CommAlgCat.hom_ofHom]
 
 /-- The natural map `B_!! → B_*` becomes an isomorphism after almostification. -/
 instance isIso_toAlmost_map_shriekShriekToElements_app (B : Algebra S) :
@@ -758,9 +780,8 @@ theorem shriekShriekUnitIso_hom_app (B : Algebra S) :
 /-- The unitisation of `R → (R^a)_*` is an isomorphism because the map is an almost
 isomorphism. -/
 instance isIso_shriekShriekFunctor_map_adj_unit_app (R : CommAlgCat.{u} V) :
-    IsIso ((S.shriekShriekFunctor).map ((adj S).unit.app R)) := by
-  rw [ConcreteCategory.isIso_iff_bijective]
-  exact S.shriekShriekMap_bijective_of_isAlmostIso (isAlmostIso_adj_unit_app S R)
+    IsIso ((S.shriekShriekFunctor).map ((adj S).unit.app R)) :=
+  S.isIso_shriekShriekFunctor_map_of_isAlmostIso (isAlmostIso_adj_unit_app S R)
 
 private instance isIso_whiskerRight_adj_unit :
     IsIso (Functor.whiskerRight (adj S).unit (S.shriekShriekFunctor)) :=
@@ -811,8 +832,9 @@ noncomputable def shriekShriekAdj : shriekShriek S ⊣ toAlmost S where
         _ = S.shriekShriekFunctor.map ((shriekShriekToElements S).app B) :=
           congrArg (S.shriekShriekFunctor.map) hcomp
         _ = _ := by
-            ext1
-            exact S.shriekShriekMap_shriekShriekCounit
+            -- On algebra maps this is compatibility of the ordinary unitisation with its counit.
+            rw [shriekShriekFunctor_map, shriekShriekToElements_app, shriekShriekToId_app,
+              CommAlgCat.hom_ofHom, S.shriekShriekMap_shriekShriekCounit, shriekShriekToId_app]
     have he := unitisation_map_adj_unit_app_comp_counit S ((shriekShriek S).obj B)
     rw [← hc] at he
     rw [(cancel_epi _).mp he, ← (shriekShriek S).map_comp, Iso.hom_inv_id_app]
@@ -824,11 +846,9 @@ noncomputable def shriekShriekAdj : shriekShriek S ⊣ toAlmost S where
       rw [shriekShriekUnitIso_inv_app, ← Category.assoc, ← Functor.map_comp]
       have hn := (S.shriekShriekToId).naturality ((adj S).unit.app R)
       simp only [Functor.id_map, Functor.comp_obj, Functor.id_obj] at hn
-      have h : (shriekShriekToElements S).app ((toAlmost S).obj R) =
-          (S.shriekShriekToId).app ((elements S).obj ((toAlmost S).obj R)) := rfl
       -- Naturality puts the almostification unit next to its counit.
-      rw [h, hn, Functor.map_comp, Category.assoc, Adjunction.left_triangle_components,
-        Category.comp_id]
+      rw [shriekShriekToElements_app, hn, Functor.map_comp, Category.assoc,
+        Adjunction.left_triangle_components, Category.comp_id]
     have he := congrArg ((toAlmost S).map) (unitisation_map_adj_unit_app_comp_counit S R)
     rw [Functor.map_comp, ← hc] at he
     simpa only [(cancel_epi _).mp he, Functor.id_obj] using
@@ -836,19 +856,33 @@ noncomputable def shriekShriekAdj : shriekShriek S ⊣ toAlmost S where
 
 /-- The unit of the adjunction is the comparison `B ≅ (B_!!)^a`. -/
 @[simp]
-theorem shriekShriekAdj_unit : (shriekShriekAdj S).unit = (shriekShriekUnitIso S).hom :=
-  (rfl)
+theorem shriekShriekAdj_unit : (shriekShriekAdj S).unit = (shriekShriekUnitIso S).hom := (rfl)
 
-/-- On the ordinary unitisation of `R`, the counit of the adjunction is the canonical
-map `R_!! → R`. -/
+/-- Precomposing the adjunction counit at `R` with the unitisation of `R → (R^a)_*`
+gives the canonical map `R_!! → R`. -/
 @[reassoc (attr := simp)]
 theorem map_adj_unit_comp_shriekShriekAdj_counit_app (S : BasicSetup V) (R : CommAlgCat.{u} V) :
     S.shriekShriekFunctor.map ((adj S).unit.app R) ≫
         (shriekShriekAdj S).counit.app R = S.shriekShriekToId.app R :=
   unitisation_map_adj_unit_app_comp_counit S R
 
+/-- The adjunction counit at `R` is invertible exactly when `R_!! → R` is bijective. -/
+theorem isIso_shriekShriekAdj_counit_app_iff (R : CommAlgCat.{u} V) :
+    IsIso ((shriekShriekAdj S).counit.app R) ↔ Function.Bijective (S.shriekShriekCounit R) := by
+  rw [← isIso_comp_left_iff (S.shriekShriekFunctor.map ((adj S).unit.app R)),
+    map_adj_unit_comp_shriekShriekAdj_counit_app, shriekShriekToId_app,
+    ConcreteCategory.isIso_iff_bijective, ConcreteCategory.hom_ofHom]
+
 /-- Unitisation of almost algebras preserves colimits by the unitisation adjunction. -/
 instance shriekShriek_isLeftAdjoint : (shriekShriek S).IsLeftAdjoint :=
   (shriekShriekAdj S).isLeftAdjoint
+
+/-- Unitisation is fully faithful because the adjunction unit is an isomorphism. -/
+noncomputable def fullyFaithfulShriekShriek : (shriekShriek S).FullyFaithful :=
+  haveI : IsIso (shriekShriekAdj S).unit := by rw [shriekShriekAdj_unit]; infer_instance
+  (shriekShriekAdj S).fullyFaithfulLOfIsIsoUnit
+
+instance : (shriekShriek S).Full := (fullyFaithfulShriekShriek S).full
+instance : (shriekShriek S).Faithful := (fullyFaithfulShriekShriek S).faithful
 
 end TauCeti.Almost.Algebra

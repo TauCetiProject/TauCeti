@@ -61,12 +61,8 @@ example (S : BasicSetup V) : Function.Bijective (S.shriekShriekCounit V) :=
 
 -- At the unit algebra, the counit gives the isomorphism from the unitisation to `V`.
 example {V : Type} [CommRing V] (S : BasicSetup V) :
-    IsIso ((Algebra.shriekShriekAdj S).counit.app (CommAlgCat.of V V)) := by
-  rw [← isIso_comp_left_iff (S.shriekShriekFunctor.map
-    ((Algebra.adj S).unit.app (CommAlgCat.of V V)))]
-  rw [Algebra.map_adj_unit_comp_shriekShriekAdj_counit_app,
-    shriekShriekToId_app, ConcreteCategory.isIso_iff_bijective]
-  exact S.shriekShriekCounit_self_bijective
+    IsIso ((Algebra.shriekShriekAdj S).counit.app (CommAlgCat.of V V)) :=
+  (Algebra.isIso_shriekShriekAdj_counit_app_iff S _).mpr S.shriekShriekCounit_self_bijective
 
 -- `V` is exact for every setup: `t ↦ t ⊗ 1` is injective on `m~`.
 example (S : BasicSetup V) : S.IsShriekShriekExact V :=
@@ -83,21 +79,14 @@ example (R : Type*) [CommRing R] [Algebra V R] :
 
 -- Over a classical setup, the counit is an isomorphism even away from the unit algebra.
 example {V : Type} [CommRing V] (R : CommAlgCat V) :
-    IsIso ((Algebra.shriekShriekAdj (classical V)).counit.app R) := by
-  rw [← isIso_comp_left_iff ((classical V).shriekShriekFunctor.map
-    ((Algebra.adj (classical V)).unit.app R))]
-  rw [Algebra.map_adj_unit_comp_shriekShriekAdj_counit_app,
-    shriekShriekToId_app, ConcreteCategory.isIso_iff_bijective]
-  exact isAlmostIso_classical_iff.mp ((classical V).isAlmostIso_shriekShriekCounit R)
+    IsIso ((Algebra.shriekShriekAdj (classical V)).counit.app R) := by infer_instance
 
 -- In the classical setup, `B_!! → B_*` is an isomorphism for every almost algebra `B`.
 example {V : Type} [CommRing V] (B : Algebra (classical V)) :
     IsIso ((Algebra.shriekShriekToElements (classical V)).app B) := by
-  rw [ConcreteCategory.isIso_iff_bijective]
-  have hf : Function.Bijective ⇑((Algebra.shriekShriekToElements (classical V)).app B).hom := by
-    rw [Algebra.shriekShriekToElements_app_hom]
-    exact isAlmostIso_classical_iff.mp ((classical V).isAlmostIso_shriekShriekCounit _)
-  exact hf
+  rw [Algebra.shriekShriekToElements_app, shriekShriekToId_app,
+    ConcreteCategory.isIso_iff_bijective, ConcreteCategory.hom_ofHom]
+  exact isAlmostIso_classical_iff.mp ((classical V).isAlmostIso_shriekShriekCounit _)
 
 -- In the classical setup every algebra is exact, since `m~ → m = V` is injective.
 example (R : Type*) [CommRing R] [Algebra V R] : (classical V).IsShriekShriekExact R :=
@@ -115,39 +104,11 @@ example (R : Type*) [CommRing R] [Algebra V R] : (zero V).IsShriekShriekExact R 
     rw [zero_tildeMul]
     exact fun s t _ ↦ (zero_tildeToIdeal_bijective).1 (Subsingleton.elim _ _)
 
--- In the zero setup, `R_! = 0` and `V → R_!!` is bijective for every `R`.
-example (R : Type*) [CommRing R] [Algebra V R] :
-    Function.Bijective (algebraMap V ((zero V).ShriekShriek R)) := by
-  have hz (z : (zero V).Shriek R) : ShriekShriek.inr (zero V) R z = 0 := by
-    induction z using Shriek.induction_on with
-    | add z z' hz hz' => rw [map_add, hz, hz', add_zero]
-    | tmul t r => rw [Subsingleton.elim t 0, zero_tmul, map_zero, map_zero]
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_, fun x ↦ ?_⟩
-  · rw [← ShriekShriek.mk_inl, ShriekShriek.mk_eq_zero_iff, mem_shriekShriekIdeal_iff] at hv
-    obtain ⟨t, ht⟩ := hv
-    rw [Subsingleton.elim t 0, map_zero] at ht
-    exact (Unitization.inl_injective ht).symm
-  · obtain ⟨v, z, rfl⟩ := ShriekShriek.exists_eq_algebraMap_add_inr (zero V) R x
-    exact ⟨v, by rw [hz, add_zero]⟩
-
 -- In the zero setup, the counit misses `(0, 1)` in the product algebra.
 example : ¬ IsIso ((Algebra.shriekShriekAdj (zero ℤ)).counit.app (CommAlgCat.of ℤ (ℤ × ℤ))) := by
-  let R := CommAlgCat.of ℤ (ℤ × ℤ)
-  rw [← isIso_comp_left_iff ((zero ℤ).shriekShriekFunctor.map
-    ((Algebra.adj (zero ℤ)).unit.app R))]
-  rw [Algebra.map_adj_unit_comp_shriekShriekAdj_counit_app,
-    shriekShriekToId_app, ConcreteCategory.isIso_iff_bijective]
+  rw [Algebra.isIso_shriekShriekAdj_counit_app_iff]
   intro h
-  have hz (z : (zero ℤ).Shriek R) : Shriek.act (zero ℤ) R z = 0 := by
-    induction z using Shriek.induction_on with
-    | add z z' hz hz' => rw [map_add, hz, hz', add_zero]
-    | tmul t r => rw [Shriek.act_tmul, zero_tildeMul, LinearMap.zero_apply, zero_smul]
   obtain ⟨x, hx⟩ := h.surjective ((0, 1) : ℤ × ℤ)
-  obtain ⟨v, z, rfl⟩ := ShriekShriek.exists_eq_algebraMap_add_inr (zero ℤ) R x
-  have hv : algebraMap ℤ R v = (0, 1) := by
-    have hx' : (zero ℤ).shriekShriekCounit R
-        (algebraMap ℤ _ v + ShriekShriek.inr (zero ℤ) R z) = (0, 1) := hx
-    rwa [map_add, AlgHom.commutes, shriekShriekCounit_inr, hz, add_zero] at hx'
-  have h₀ := congrArg Prod.fst hv
-  have h₁ := congrArg Prod.snd hv
-  exact zero_ne_one (h₀.symm.trans h₁)
+  obtain ⟨v, rfl⟩ := (algebraMap_shriekShriek_zero_bijective (ℤ × ℤ)).surjective x
+  rw [AlgHom.commutes, Prod.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at hx
+  exact zero_ne_one ((congrArg Prod.fst hx).symm.trans (congrArg Prod.snd hx))
