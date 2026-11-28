@@ -50,6 +50,8 @@ lattices.
 
 ## Main results
 
+* `FirstOrder.Language.Fragment.mem_of_alls_mem`: the body of a member universal closure is a
+  member.
 * `FirstOrder.Language.Fragment.generated_le_iff` and `FirstOrder.Language.Fragment.gc`: the
   generated fragment is the least fragment containing its generators.
 * `FirstOrder.Language.Fragment.generated_countable`: a countable set generates a countable
@@ -158,6 +160,16 @@ theorem iInf_mem (A : Fragment L) {n : ℕ} {φs : ℕ → L.BoundedFormulaω Em
 theorem iSup_mem (A : Fragment L) {n : ℕ} {φs : ℕ → L.BoundedFormulaω Empty n}
     (h : (⟨n, .iSup φs⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A) (k : ℕ) : ⟨n, φs k⟩ ∈ A :=
   A.iSup_mem' h k
+
+/-- The body of a member universal closure is a member: its universal quantifiers are components.
+-/
+theorem mem_of_alls_mem (A : Fragment L) :
+    ∀ {n : ℕ} {φ : L.BoundedFormulaω Empty n},
+      (⟨0, φ.alls⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A →
+        (⟨n, φ⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A
+  | 0, φ, h => by rwa [BoundedFormulaInf.alls_zero] at h
+  | _ + 1, φ, h =>
+    A.all_mem (mem_of_alls_mem A (φ := φ.all) (by rwa [BoundedFormulaInf.alls_succ] at h))
 
 /-! ### The complete lattice of fragments -/
 
