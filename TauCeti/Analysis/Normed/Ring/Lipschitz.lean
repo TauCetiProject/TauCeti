@@ -22,11 +22,13 @@ specializing `lipschitzWith_smul` via `NonUnitalSeminormedRing.isBoundedSMul` an
 `(2 * ‖a‖₊)`- and `(2 * ‖b‖₊)`-Lipschitz bounds for the commutator maps `b ↦ a * b - b * a` and
 `a ↦ a * b - b * a` (`TauCeti.lipschitzWith_commutator_left` and
 `TauCeti.lipschitzWith_commutator_right`). Along any filter eventually contained in the closed unit
-ball, left and right multiplication are eventually `1`-Lipschitz
-(`TauCeti.eventually_lipschitzWith_mul_left` and `TauCeti.eventually_lipschitzWith_mul_right`), and
-the commutator maps `a ↦ e * a - a * e` are eventually `2`-Lipschitz
-(`TauCeti.eventually_lipschitzWith_commutator_left`), so commutator convergence to `0` extends from
-a dense subset to all of `A` (`TauCeti.tendsto_commutator_of_dense`).
+ball, and more generally along any filter eventually bounded in norm by `K`, left and right
+multiplication are eventually `K`-Lipschitz (`TauCeti.eventually_lipschitzWith_mul_left` and
+`TauCeti.eventually_lipschitzWith_mul_right`), and the commutator maps `a ↦ e * a - a * e` are
+eventually `(2 * K)`-Lipschitz (`TauCeti.eventually_lipschitzWith_commutator_left`), so commutator
+convergence to `0` extends from a subset `sA` to `closure sA`
+(`TauCeti.tendsto_commutator_of_mem_closure`) and from a dense subset to all of `A`
+(`TauCeti.tendsto_commutator_of_dense`).
 -/
 
 public section
@@ -59,34 +61,42 @@ theorem lipschitzWith_commutator_right (b : A) :
     LipschitzWith (2 * ‖b‖₊) (fun a => a * b - b * a) :=
   two_mul ‖b‖₊ ▸ (lipschitzWith_mul_right b).sub (lipschitzWith_mul_left b)
 
-/-- If elements along a filter `l` eventually satisfy `‖e‖ ≤ 1`, then the left-multiplication maps
-`(e * ·)` are eventually `1`-Lipschitz along `l`. -/
-theorem eventually_lipschitzWith_mul_left {l : Filter A} (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1) :
-    ∀ᶠ e in l, LipschitzWith 1 (e * ·) :=
-  hnorm.mono fun e he => (lipschitzWith_mul_left e).weaken (by exact_mod_cast he)
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K`, then the left-multiplication
+maps `(e * ·)` are eventually `K`-Lipschitz along `l`. -/
+theorem eventually_lipschitzWith_mul_left {l : Filter A} {K : ℝ≥0} (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K) :
+    ∀ᶠ e in l, LipschitzWith K (e * ·) :=
+  hnorm.mono fun e he => (lipschitzWith_mul_left e).weaken he
 
-/-- If elements along a filter `l` eventually satisfy `‖e‖ ≤ 1`, then the right-multiplication maps
-`(· * e)` are eventually `1`-Lipschitz along `l`. -/
-theorem eventually_lipschitzWith_mul_right {l : Filter A} (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1) :
-    ∀ᶠ e in l, LipschitzWith 1 (· * e) :=
-  hnorm.mono fun e he => (lipschitzWith_mul_right e).weaken (by exact_mod_cast he)
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K`, then the right-multiplication
+maps `(· * e)` are eventually `K`-Lipschitz along `l`. -/
+theorem eventually_lipschitzWith_mul_right {l : Filter A} {K : ℝ≥0}
+    (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K) :
+    ∀ᶠ e in l, LipschitzWith K (· * e) :=
+  hnorm.mono fun e he => (lipschitzWith_mul_right e).weaken he
 
-/-- If elements along a filter `l` eventually satisfy `‖e‖ ≤ 1`, then the commutator maps
-`a ↦ e * a - a * e` are eventually `2`-Lipschitz along `l`. -/
-theorem eventually_lipschitzWith_commutator_left {l : Filter A}
-    (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1) :
-    ∀ᶠ e in l, LipschitzWith 2 (fun a => e * a - a * e) :=
-  hnorm.mono fun e he =>
-    (lipschitzWith_commutator_left e).weaken (mul_le_of_le_one_right zero_le (by exact_mod_cast he))
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K`, then the commutator maps
+`a ↦ e * a - a * e` are eventually `(2 * K)`-Lipschitz along `l`. -/
+theorem eventually_lipschitzWith_commutator_left {l : Filter A} {K : ℝ≥0}
+    (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K) :
+    ∀ᶠ e in l, LipschitzWith (2 * K) (fun a => e * a - a * e) :=
+  hnorm.mono fun e he => (lipschitzWith_commutator_left e).weaken (by gcongr)
 
-/-- If elements along a filter `l` eventually satisfy `‖e‖ ≤ 1` and commutators `e * a - a * e`
-tend to `0` for `a` in a dense subset `sA` of `A`, then `e * a - a * e → 0` for every `a : A`. -/
-theorem tendsto_commutator_of_dense {l : Filter A} (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1)
-    {sA : Set A} (hsA : Dense sA)
-    (hcomm : ∀ a ∈ sA, Tendsto (fun e => e * a - a * e) l (𝓝 0)) (a : A) :
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and commutators `e * b - b * e`
+tend to `0` for `b` in a subset `sA`, then `e * a - a * e → 0` for every `a ∈ closure sA`. -/
+theorem tendsto_commutator_of_mem_closure {l : Filter A} {K : ℝ≥0} (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K)
+    {sA : Set A} (hcomm : ∀ b ∈ sA, Tendsto (fun e => e * b - b * e) l (𝓝 0))
+    {a : A} (ha : a ∈ closure sA) :
     Tendsto (fun e => e * a - a * e) l (𝓝 0) :=
   tendsto_of_mem_closure_of_lipschitzWith
     (eventually_lipschitzWith_commutator_left hnorm)
-    continuousWithinAt_const hcomm (hsA a)
+    continuousWithinAt_const hcomm ha
+
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and commutators `e * b - b * e`
+tend to `0` for `b` in a dense subset `sA` of `A`, then `e * a - a * e → 0` for every `a : A`. -/
+theorem tendsto_commutator_of_dense {l : Filter A} {K : ℝ≥0} (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K)
+    {sA : Set A} (hsA : Dense sA)
+    (hcomm : ∀ b ∈ sA, Tendsto (fun e => e * b - b * e) l (𝓝 0)) (a : A) :
+    Tendsto (fun e => e * a - a * e) l (𝓝 0) :=
+  tendsto_commutator_of_mem_closure hnorm hcomm (hsA a)
 
 end TauCeti

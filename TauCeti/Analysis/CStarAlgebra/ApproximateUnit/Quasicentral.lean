@@ -62,9 +62,11 @@ the off-diagonal products `d_i^* d_j` (`i ≠ j`) are uniformly small, whereas t
   tend to `0` (automatic when `A` is commutative).
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.isIncreasingApproximateUnit_comap_subtypeVal`,
   `TwoSidedIdeal.isQuasicentralApproximateUnit_map_subtypeVal_iff_isIncreasingApproximateUnit`, and
-  `Filter.IsIncreasingApproximateUnit.isQuasicentralApproximateUnit_map_subtypeVal`: the
-  specialized pullback and pushforward characterizations with
-  `Filter.IsIncreasingApproximateUnit` on `I` when `I` is a closed ideal of a C⋆-algebra.
+  `Filter.IsIncreasingApproximateUnit.isQuasicentralApproximateUnit_map_subtypeVal`: for a closed
+  two-sided ideal `I` of a C⋆-algebra `A`, the pullback of a quasicentral approximate unit is an
+  increasing approximate unit of `I`, and the pushforward of an increasing approximate unit of `I`
+  is quasicentral iff ambient commutators with elements of `A` tend to `0`; the pushforward is
+  automatically quasicentral when `A` is commutative (`NonUnitalCommCStarAlgebra A`).
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.map_of_continuous`: a continuous,
   nonnegativity-preserving, unit-ball-contractive surjective nonunital ring homomorphism between
   partially ordered seminormed rings carries a quasicentral approximate unit of `I` to one of
@@ -163,7 +165,8 @@ namespace IsQuasicentralApproximateUnit
 
 variable {I : TwoSidedIdeal A} {l : Filter A}
 
-/-- Quasicentrality upgrades a left approximate unit of `I` to a two-sided quasicentral
+/-- For a proper filter `l` eventually supported on nonnegative contractions in `I`, commutator
+convergence upgrades left approximation `e * x → x` (`x ∈ I`) to a two-sided quasicentral
 approximate unit, since `x * e = e * x - (e * x - x * e)`. -/
 theorem of_tendsto_mul_right [l.NeBot] (hmem : ∀ᶠ e in l, e ∈ I)
     (hnonneg : ∀ᶠ e in l, 0 ≤ e) (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1)
@@ -178,7 +181,8 @@ theorem of_tendsto_mul_right [l.NeBot] (hmem : ∀ᶠ e in l, e ∈ I)
     simpa only [sub_zero, sub_sub_cancel] using (hmul x hx).sub (hcomm x)
   tendsto_commutator := hcomm
 
-/-- Quasicentrality upgrades a right approximate unit of `I` to a two-sided quasicentral
+/-- For a proper filter `l` eventually supported on nonnegative contractions in `I`, commutator
+convergence upgrades right approximation `x * e → x` (`x ∈ I`) to a two-sided quasicentral
 approximate unit, since `e * x = (e * x - x * e) + x * e`. -/
 theorem of_tendsto_mul_left [l.NeBot] (hmem : ∀ᶠ e in l, e ∈ I)
     (hnonneg : ∀ᶠ e in l, 0 ≤ e) (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1)
@@ -205,9 +209,11 @@ theorem of_tendsto_mul_right_of_dense [l.NeBot] (hmem : ∀ᶠ e in l, e ∈ I)
     I.IsQuasicentralApproximateUnit l :=
   of_tendsto_mul_right hmem hnonneg hnorm
     (fun _ hx => TauCeti.tendsto_of_mem_closure_of_lipschitzWith
-      (TauCeti.eventually_lipschitzWith_mul_left hnorm)
+      (TauCeti.eventually_lipschitzWith_mul_left (K := 1)
+        (hnorm.mono fun _ he => by exact_mod_cast he))
       continuousWithinAt_id hmul (hsI hx))
-    (TauCeti.tendsto_commutator_of_dense hnorm hsA hcomm)
+    (TauCeti.tendsto_commutator_of_dense (K := 1)
+      (hnorm.mono fun _ he => by exact_mod_cast he) hsA hcomm)
 
 /-- Dense-subset criterion for `IsQuasicentralApproximateUnit`: for a proper filter `l` eventually
 in `{e ∈ I | 0 ≤ e ∧ ‖e‖ ≤ 1}`, checking `x * e → x` on a subset `sI` with
@@ -221,9 +227,11 @@ theorem of_tendsto_mul_left_of_dense [l.NeBot] (hmem : ∀ᶠ e in l, e ∈ I)
     I.IsQuasicentralApproximateUnit l :=
   of_tendsto_mul_left hmem hnonneg hnorm
     (fun _ hx => TauCeti.tendsto_of_mem_closure_of_lipschitzWith
-      (TauCeti.eventually_lipschitzWith_mul_right hnorm)
+      (TauCeti.eventually_lipschitzWith_mul_right (K := 1)
+        (hnorm.mono fun _ he => by exact_mod_cast he))
       continuousWithinAt_id hmul (hsI hx))
-    (TauCeti.tendsto_commutator_of_dense hnorm hsA hcomm)
+    (TauCeti.tendsto_commutator_of_dense (K := 1)
+      (hnorm.mono fun _ he => by exact_mod_cast he) hsA hcomm)
 
 /-- Elements along a quasicentral approximate unit are eventually contractions in `nnNorm`. -/
 theorem eventually_nnNorm (hl : I.IsQuasicentralApproximateUnit l) : ∀ᶠ e in l, ‖e‖₊ ≤ 1 :=
@@ -265,7 +273,7 @@ subsets of `I`. -/
 theorem tendstoUniformlyOn_mul_right (hl : I.IsQuasicentralApproximateUnit l) {K : Set A}
     (hK : TotallyBounded K) (hKI : K ⊆ I) : TendstoUniformlyOn (fun e x => e * x) id l K :=
   TauCeti.tendstoUniformlyOn_of_lipschitzWith
-    (TauCeti.eventually_lipschitzWith_mul_left hl.eventually_norm)
+    (TauCeti.eventually_lipschitzWith_mul_left hl.eventually_nnNorm)
     hK fun _ hx => hl.tendsto_mul_right (hKI hx)
 
 /-- Along a quasicentral approximate unit, commutators `e * a - a * e` tend to `0` uniformly on
@@ -273,7 +281,7 @@ every totally bounded subset `K` of `A`. -/
 theorem tendstoUniformlyOn_commutator (hl : I.IsQuasicentralApproximateUnit l) {K : Set A}
     (hK : TotallyBounded K) : TendstoUniformlyOn (fun e a => e * a - a * e) 0 l K :=
   TauCeti.tendstoUniformlyOn_of_lipschitzWith
-    (TauCeti.eventually_lipschitzWith_commutator_left hl.eventually_norm)
+    (TauCeti.eventually_lipschitzWith_commutator_left hl.eventually_nnNorm)
     hK fun a _ => hl.tendsto_commutator a
 
 /-- Along a quasicentral approximate unit of `I`, `x * e → x` uniformly on totally bounded
