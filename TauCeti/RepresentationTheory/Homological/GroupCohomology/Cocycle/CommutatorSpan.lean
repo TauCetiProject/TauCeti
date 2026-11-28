@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.LinearAlgebra.Unimodular
-public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Spanning by commutator values of one-cocycles
@@ -29,19 +28,7 @@ open scoped commutatorElement Pointwise
 namespace groupCohomology
 
 variable {G M : Type*} [Group G] [AddCommGroup M] [DistribMulAction G M] {c : G → M}
-
-/-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
-its translate by the conjugate `g * z * g⁻¹`. -/
-theorem IsCocycle₁.apply_commutatorElement_of_apply_eq_zero (hc : IsCocycle₁ c) {z : G}
-    (hz : c z = 0) (g : G) : c ⁅g, z⁆ = c g - (g * z * g⁻¹) • c g := by
-  have hconj : c (g * z * g⁻¹) = c ⁅g, z⁆ := by
-    simpa [MulAut.conj_apply, hc ⁅g, z⁆ z, hz] using
-      congrArg c (conj_eq_commutatorElement_mul (g₁ := g) (g₂ := z))
-  have h := hc (g * z * g⁻¹) g
-  simp only [inv_mul_cancel_right, hc g z, hz, smul_zero, zero_add, hconj] at h
-  exact eq_sub_of_add_eq ((add_comm _ _).trans h.symm)
-
-variable {R : Type*}
+  {R : Type*}
 
 /-- If `z` acts as a scalar `r` with `1 - r` a unit and `c z = 0`, the values of `c` at the
 commutators `⁅g, z⁆` span the same submodule as its full range. -/
