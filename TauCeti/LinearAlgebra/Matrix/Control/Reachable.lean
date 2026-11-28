@@ -88,7 +88,9 @@ theorem ctrbMatrix_apply (i : n) (k : Fin (Fintype.card n)) (j : m) :
 
 omit [Fintype m] in
 /-- The entry `(k, i), j` of the transposed controllability matrix is the corresponding entry of
-`C * A ^ k`. -/
+`C * A ^ k`. It is a pre-simp lemma, so that `simp` uses it before `transpose_apply`
+unfolds the transpose. -/
+@[simp↓]
 theorem transpose_ctrbMatrix_apply {p : Type*} (A : Matrix n n R) (C : Matrix p n R)
     (k : Fin (Fintype.card n)) (i : p) (j : n) :
     (ctrbMatrix Aᵀ Cᵀ)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j := by
