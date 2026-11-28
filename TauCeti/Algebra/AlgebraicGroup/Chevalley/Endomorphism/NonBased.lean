@@ -279,8 +279,10 @@ theorem weylFrobenius_comp_weylFrobenius_of_forall_even
 /-- **In rank one, `(D.weylFrobenius i p k A)² = D.frobenius p (k + k) A` on `D.points A`.** -/
 theorem weylFrobenius_comp_weylFrobenius_of_rank_eq_one (hr : t.rank = 1) :
     (D.weylFrobenius i p k A).comp (D.weylFrobenius i p k A) = D.frobenius p (k + k) A :=
-  D.weylFrobenius_comp_weylFrobenius_of_forall_even i p k A fun m => by
-    obtain rfl : m = i := Fin.ext (by omega); simp
+  MonoidHom.ext fun g => by
+    rw [D.weylFrobenius_comp_weylFrobenius, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+      MulAut.conj_apply]
+    exact D.simpleCorootPoints_neg_one_conj_eq_self_of_rank_eq_one hr i A _
 
 end WeylFrobenius
 end

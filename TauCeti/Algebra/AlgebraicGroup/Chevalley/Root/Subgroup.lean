@@ -264,10 +264,10 @@ reflected root subgroup, over every commutative ring `A`. -/
         (MulAut.conj (D.weylElement (t.simpleIndex ht i) A 1) : D.points A →* D.points A) =
       (D.rootSubgroupPoints
         ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) A).range :=
-  let ε : ℤˣ := t.chevalleyWeylSign ht (t.simpleIndex ht i) γ
   D.map_range_rootSubgroupPoints_of_comp_eq
-    (f := AddMonoidHom.mulLeft ((ε : ℤ) : A))
-    (fun y => ⟨(((ε⁻¹ : ℤˣ) : ℤ) : A) * y, by simp [← mul_assoc, ← Int.cast_mul]⟩)
+    (f := AddMonoidHom.mulLeft ((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A))
+    (Units.map (Int.castRingHom A).toMonoidHom
+      (t.chevalleyWeylSign ht (t.simpleIndex ht i) γ)).mulLeft_bijective.surjective
     (D.weylElement_conj_rootSubgroupPoints i γ A)
 
 /-- **Conjugating Steinberg's Weyl element by a simple Weyl representative.** Over every

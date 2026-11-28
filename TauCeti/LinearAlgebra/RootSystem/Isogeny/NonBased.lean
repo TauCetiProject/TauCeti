@@ -55,20 +55,6 @@ theorem a1ReflectionIsogeny_def (c : ℕ+) : a1ReflectionIsogeny c =
     RootPairingIsogeny.ofEquiv_coweightMap]
   rw [reflection_typeASimplyConnectedRootDatum_one_coweightMap]; ext y; simp
 
-/-- The index bijection of `a1ReflectionIsogeny c` is the simple reflection at node `0`. -/
-@[simp] theorem a1ReflectionIsogeny_indexEquiv (c : ℕ+) : (a1ReflectionIsogeny c).indexEquiv =
-    (typeASimplyConnectedRootDatum 1).reflectionPerm (typeASimpleIndex 1 0) := by
-  rw [a1ReflectionIsogeny_def]; simp
-
-/-- Every root-rescaling exponent of `a1ReflectionIsogeny c` equals `c`. -/
-@[simp] theorem a1ReflectionIsogeny_exponent (c : ℕ+) (i : Fin (1 * (1 + 1))) :
-    (a1ReflectionIsogeny c).exponent i = c := by rw [a1ReflectionIsogeny_def]; simp
-
-/-- **Composing `a1ReflectionIsogeny c` with itself gives `smulId _ (c ^ 2)`.** -/
-@[simp] theorem a1ReflectionIsogeny_mul_self (c : ℕ+) :
-    a1ReflectionIsogeny c * a1ReflectionIsogeny c =
-      smulId (typeASimplyConnectedRootDatum 1) (c ^ 2) := by rw [a1ReflectionIsogeny_def]; simp
-
 /-- **`a1ReflectionIsogeny c` is not based** with respect to any base `b`. -/
 @[simp] theorem not_isBased_a1ReflectionIsogeny (b : (typeASimplyConnectedRootDatum 1).Base)
     (c : ℕ+) : ¬ (a1ReflectionIsogeny c).IsBased b := by

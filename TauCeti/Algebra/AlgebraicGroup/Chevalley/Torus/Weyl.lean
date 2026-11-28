@@ -215,12 +215,6 @@ theorem weightLatticeEmbedding_simpleReflectionCharacterMap (i : Fin t.rank) (χ
       D.weightLatticeEmbedding_coordinateRoot, D.weightLatticeEmbedding_coordinateRoot,
       RootPairing.root_reflectionPerm])
 
-/-- The simple reflection character map negates its own simple coordinate root. -/
-theorem simpleReflectionCharacterMap_coordinateRoot_simpleIndex (i : Fin t.rank) :
-    D.simpleReflectionCharacterMap i (D.coordinateRoot (t.simpleIndex ht i)) =
-      -D.coordinateRoot (t.simpleIndex ht i) := by
-  rw [D.simpleReflectionCharacterMap_coordinateRoot, D.coordinateRoot_reflectionPerm_self]
-
 /-- `D.simpleReflectionCharacterMap i` is an involutive `ℤ`-linear map. -/
 theorem simpleReflectionCharacterMap_involutive (i : Fin t.rank) :
     Function.Involutive (D.simpleReflectionCharacterMap i) := fun χ =>
@@ -237,11 +231,6 @@ theorem simpleReflectionCharacterMap_involutive (i : Fin t.rank) :
 @[simp] theorem simpleReflectionCharacterMap_mul_self (i : Fin t.rank) :
     D.simpleReflectionCharacterMap i * D.simpleReflectionCharacterMap i = 1 :=
   LinearMap.ext (D.simpleReflectionCharacterMap_involutive i)
-
-/-- `D.simpleReflectionCharacterMap i` is bijective. -/
-theorem simpleReflectionCharacterMap_bijective (i : Fin t.rank) :
-    Function.Bijective (D.simpleReflectionCharacterMap i) :=
-  (D.simpleReflectionCharacterMap_involutive i).bijective
 
 /-- `D.simpleReflectionCharacterMap i` is injective. -/
 theorem simpleReflectionCharacterMap_injective (i : Fin t.rank) :

@@ -80,10 +80,10 @@ theorem not_forall_pow_eq_one {R : Type*} [CommRing R] [Infinite R] {n : ℕ} (h
   have : Nontrivial R := Infinite.instNontrivial R
   have : IsDomain R := RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one
     (RingHom.id R) (RingHom.id R) (n := 0) (.inl hn) fun x hx => by simpa using h x hx
-  exact mul_ne_zero (M₀ := R[X]) X_ne_zero
-    (fun h1 => by simpa [hn] using congrArg (eval (0 : R)) h1)
-    (Polynomial.zero_of_eval_zero (X * (X ^ n - 1) : R[X]) fun c => by
-      by_cases hc : c = 0 <;> simp [hc, h])
+  exact Set.infinite_univ
+    (((Polynomial.nthRootsFinset n (1 : R)).finite_toSet.insert 0).subset fun x _ =>
+      (eq_or_ne x 0).imp_right fun hx => by
+        simpa [Polynomial.mem_nthRootsFinset (Nat.pos_of_ne_zero hn)] using h x hx)
 
 end TauCeti
 
@@ -280,12 +280,12 @@ namespace Subring
 (`0 < a`) is infinite. -/
 theorem infinite_of_pow_mem {R : Type*} [CommRing R] [NoZeroDivisors R] [Infinite R]
     (E : Subring R) {a : ℕ} (ha : 0 < a) (hpow : ∀ x : R, x ^ a ∈ E) : Infinite E := by
-  classical
   have : IsDomain R := NoZeroDivisors.to_isDomain R
   by_contra hfin; rw [not_infinite_iff_finite] at hfin
-  exact Set.infinite_univ
-    ((Set.finite_iUnion fun c : E => (Polynomial.nthRootsFinset a c.val).finite_toSet).subset
-      fun x _ => Set.mem_iUnion.mpr ⟨⟨x ^ a, hpow x⟩, by simp [Polynomial.mem_nthRootsFinset ha]⟩)
+  exact Set.infinite_univ (Set.Finite.of_finite_fibers (fun x : R => x ^ a)
+    ((Set.toFinite (E : Set R)).subset (Set.image_subset_iff.mpr fun x _ => hpow x))
+    fun c _ => (Polynomial.nthRootsFinset a c).finite_toSet.subset fun x hx => by
+      simpa [Polynomial.mem_nthRootsFinset ha] using hx.2)
 
 end Subring
 

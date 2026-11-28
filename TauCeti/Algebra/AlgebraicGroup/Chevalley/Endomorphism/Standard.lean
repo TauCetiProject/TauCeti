@@ -474,16 +474,20 @@ theorem IsBased.rootPerm_mem_posRoots (hF : D.IsBased F) {α : Fin t.numRoots}
   (((Set.toFinite _).injOn_iff_bijOn_of_mapsTo fun _ hα => hF.rootPerm_mem_posRoots hα).mp
     hF.isStandard.rootPerm.injective.injOn).image_eq
 
+/-- For a based endomorphism, `rootPerm.symm` preserves positive roots. -/
+theorem IsBased.rootPerm_symm_mem_posRoots (hF : D.IsBased F) {β : Fin t.numRoots}
+    (hβ : β ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)) :
+    hF.isStandard.rootPerm.symm β ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  obtain ⟨α, hα, hβα⟩ := hF.image_rootPerm_posRoots.symm ▸ hβ
+  rwa [hF.isStandard.rootPerm.symm_apply_eq.mpr hβα.symm]
+
 /-- Over an infinite field, a based endomorphism maps `D.positivePoints K` onto itself. -/
 theorem IsBased.map_positivePoints_eq (hF : D.IsBased F) :
-    (D.positivePoints K).map F = D.positivePoints K := by
-  refine le_antisymm hF.map_positivePoints_le (D.positivePoints_le_iff.mpr fun β hβ u => ?_)
-  have hα : hF.isStandard.rootPerm.symm β ∈
-      posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
-    obtain ⟨α, hα, hβα⟩ := hF.image_rootPerm_posRoots.symm ▸ hβ
-    rwa [hF.isStandard.rootPerm.symm_apply_eq.mpr hβα.symm]
-  exact Subgroup.map_mono (D.range_rootSubgroupPoints_le_positivePoints K hα)
-    (hF.isStandard.rootSubgroupPoints_mem_map_range_rootPerm_symm β u)
+    (D.positivePoints K).map F = D.positivePoints K :=
+  le_antisymm hF.map_positivePoints_le (D.positivePoints_le_iff.mpr fun β hβ u =>
+    Subgroup.map_mono
+      (D.range_rootSubgroupPoints_le_positivePoints K (hF.rootPerm_symm_mem_posRoots hβ))
+      (hF.isStandard.rootSubgroupPoints_mem_map_range_rootPerm_symm β u))
 
 /-- For a based endomorphism, `rootPerm α` is positive iff `α` is positive. -/
 -- Note: `@[simp]` is on `isPos_rootPerm_iff` because `TauCeti.mem_posRoots` simplifies
@@ -605,9 +609,12 @@ theorem IsStandard.fieldEnd_congr (h : F = F') (hF : D.IsStandard F) (hF' : D.Is
 
 /-- Each root-subgroup field endomorphism `hF.fieldEnd α` is bijective. -/
 theorem IsStandard.fieldEnd_bijective (hF : D.IsStandard F) (α : Fin t.numRoots) :
-    Function.Bijective (hF.fieldEnd α) := ⟨(hF.fieldEnd α).injective, fun y => by
-  obtain ⟨u, hu⟩ := hF.rootParamHom_surjective α (hF.rootParamHom α 1 * y)
-  exact ⟨u, by rw [hF.fieldEnd_apply_eq, hu, inv_mul_cancel_left₀ (hF.rootParamHom_one_ne_zero α)]⟩⟩
+    Function.Bijective (hF.fieldEnd α) :=
+  ⟨(hF.fieldEnd α).injective, by
+    simpa only [Function.comp_def, ← hF.fieldEnd_apply_eq] using
+      (mulLeft_bijective₀ (hF.rootParamHom α 1)⁻¹
+        (inv_ne_zero (hF.rootParamHom_one_ne_zero α))).surjective.comp
+        (hF.rootParamHom_surjective α)⟩
 
 /-- **The field automorphism `K ≃+* K` of a standard endomorphism on the `α`-root subgroup**,
 bundling `hF.fieldEnd α` with its bijectivity. -/
@@ -651,6 +658,12 @@ theorem IsStandard.rootParamHom_apply_eq_mul_fieldEnd (hF : D.IsStandard F)
     hF.rootParamHom α u = (hF.rootUnit α : K) * hF.fieldEnd α u := by
   simpa only [toAdd_ofAdd] using congrArg toAdd (D.rootSubgroupPoints_injective _ K
     ((hF.rootSubgroupPoints_rootParamHom α u).trans (hF.map_rootSubgroupPoints α u)))
+
+/-- Over an infinite field with divisible units, `hF.rootParamHom α` is injective. -/
+theorem IsStandard.rootParamHom_injective (hF : D.IsStandard F) (α : Fin t.numRoots) :
+    Function.Injective (hF.rootParamHom α) := by
+  simpa only [Function.comp_def, ← hF.rootParamHom_apply_eq_mul_fieldEnd] using
+    (hF.rootUnit α).mulLeft_bijective.injective.comp (hF.fieldEnd α).injective
 
 /-- **Intertwining of `hF.fieldEnd α` with torus characters.** -/
 @[simp] theorem IsStandard.fieldEnd_torusCharacter (hF : D.IsStandard F) (α : Fin t.numRoots)
