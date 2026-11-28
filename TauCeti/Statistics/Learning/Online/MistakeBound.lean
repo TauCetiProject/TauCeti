@@ -99,6 +99,7 @@ def IsRealizable (H : Set (X → Bool)) (s : List (X × Bool)) : Prop :=
   ∃ h ∈ H, ∀ p ∈ s, h p.1 = p.2
 
 /-- The defining property of `IsRealizable`. -/
+@[simp]
 theorem isRealizable_iff {H : Set (X → Bool)} {s : List (X × Bool)} :
     IsRealizable H s ↔ ∃ h ∈ H, ∀ p ∈ s, h p.1 = p.2 :=
   Iff.rfl
@@ -110,7 +111,6 @@ theorem IsRealizable.mono {H H' : Set (X → Bool)} (hH : H ⊆ H') {s : List (X
   ⟨h, hH hh, hs⟩
 
 /-- No sequence, not even the empty one, is realizable by the empty class. -/
-@[simp]
 theorem not_isRealizable_empty (s : List (X × Bool)) : ¬IsRealizable ∅ s := by
   simp [IsRealizable]
 
