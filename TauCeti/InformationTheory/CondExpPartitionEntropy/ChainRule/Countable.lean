@@ -7,10 +7,10 @@ module
 
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Data.Set.Prod
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.InformationTheory.CondExpPartitionEntropy.ChainRule
 
 /-!
@@ -71,33 +71,23 @@ theorem tsum_ofReal_condAtomProb_pair_ae_eq [Countable κ] {i : ι}
   exact (tsum_congr hj).trans (hcond.symm.trans hi'.symm)
 
 private theorem lintegral_condAtomProb_mul_eq_setLIntegral {i : ι} {φ : X → ℝ}
-    (hm : m ≤ mX) (hi : MeasurableSet (a ⁻¹' {i}))
-    (hφm : StronglyMeasurable[m] φ) (hφint : Integrable φ μ) (hφnn : 0 ≤ᵐ[μ] φ) :
+    (hm : m ≤ mX) (hi : MeasurableSet (a ⁻¹' {i})) (hφ : Measurable[m] φ) :
     (∫⁻ x, ENNReal.ofReal (condAtomProb μ m a i x) * ENNReal.ofReal (φ x) ∂μ) =
       ∫⁻ x in a ⁻¹' {i}, ENNReal.ofReal (φ x) ∂μ := by
-  have hind : φ * (a ⁻¹' {i}).indicator 1 = (a ⁻¹' {i}).indicator φ := by
-    ext x
-    by_cases hx : x ∈ a ⁻¹' {i} <;> simp [hx]
-  have hprod : Integrable (φ * (a ⁻¹' {i}).indicator 1) μ := by
-    rw [hind]
-    exact hφint.indicator hi
-  have hce : μ[φ * (a ⁻¹' {i}).indicator 1 | m] =ᵐ[μ] φ * condAtomProb μ m a i := by
-    rw [condAtomProb_def]
-    exact condExp_mul_of_stronglyMeasurable_left hφm hprod ((integrable_const 1).indicator hi)
-  have hpn : 0 ≤ᵐ[μ] φ * condAtomProb μ m a i := by
-    filter_upwards [hφnn, condAtomProb_mem_Icc (μ := μ) (m := m) a i] with x hx hp
-    exact mul_nonneg hx hp.1
-  have hmul : Integrable (φ * condAtomProb μ m a i) μ := integrable_condExp.congr hce
+  let Z : X → ℝ≥0∞ := (a ⁻¹' {i}).indicator 1
+  have hZ : AEMeasurable Z μ := (measurable_const.indicator hi).aemeasurable
   calc
-    _ = ∫⁻ x, ENNReal.ofReal ((φ * condAtomProb μ m a i) x) ∂μ := by
+    _ = ∫⁻ x, ENNReal.ofReal (φ x) * condLExp m μ Z x ∂μ := by
       apply lintegral_congr_ae
-      filter_upwards [hφnn] with x hx
-      rw [Pi.mul_apply, ENNReal.ofReal_mul hx, mul_comm]
-    _ = ENNReal.ofReal (∫ x, (φ * condAtomProb μ m a i) x ∂μ) :=
-      (ofReal_integral_eq_lintegral_ofReal hmul hpn).symm
-    _ = ∫⁻ x in a ⁻¹' {i}, ENNReal.ofReal (φ x) ∂μ := by
-      rw [← integral_congr_ae hce, integral_condExp hm, hind, integral_indicator hi]
-      exact ofReal_integral_eq_lintegral_ofReal hφint.integrableOn (ae_restrict_of_ae hφnn)
+      filter_upwards [ofReal_condAtomProb_ae_eq_condLExp (m := m) hi.nullMeasurableSet] with x hx
+      rw [hx, mul_comm]
+    _ = ∫⁻ x, ENNReal.ofReal (φ x) * Z x ∂μ :=
+      TauCeti.MeasureTheory.lintegral_mul_condLExp hm hZ hφ.ennreal_ofReal
+    _ = _ := by
+      rw [← lintegral_indicator hi]
+      congr 1
+      ext x
+      by_cases hx : x ∈ a ⁻¹' {i} <;> simp [Z, hx]
 
 private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
     (hm : m ≤ mX) (hi : MeasurableSet (a ⁻¹' {i}))
@@ -145,13 +135,7 @@ private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
       ((hφm j).mono hm).measurable.ennreal_ofReal).aemeasurable
   rw [lintegral_congr_ae hrow, lintegral_add_left' hpm, lintegral_tsum hprod]
   congr 1
-  refine tsum_congr fun j ↦ lintegral_condAtomProb_mul_eq_setLIntegral hm hi (hφm j) ?_ ?_
-  · refine Integrable.of_bound ((hφm j).mono hm).aestronglyMeasurable 1 ?_
-    filter_upwards [hq j] with x hx
-    exact (Real.norm_of_nonneg (negMulLog_nonneg hx.1 hx.2)).trans_le
-      ((negMulLog_le_one_sub_self hx.1).trans (sub_le_self _ hx.1))
-  · filter_upwards [hq j] with x hx
-    exact negMulLog_nonneg hx.1 hx.2
+  exact tsum_congr fun j ↦ lintegral_condAtomProb_mul_eq_setLIntegral hm hi (hφm j).measurable
 
 omit [IsFiniteMeasure μ] in
 private theorem measurable_ofReal_negMulLog_condAtomProb {η : Type*} (c : X → η) (k : η)
