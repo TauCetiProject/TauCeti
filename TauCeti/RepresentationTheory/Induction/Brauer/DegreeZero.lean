@@ -68,7 +68,9 @@ private theorem indClassFun_map_mk' (N H : Subgroup G) [N.Normal] (hNH : N ≤ H
   have hmem (x : G) : q x ∈ H.map q ↔ x ∈ H := by
     rw [← Subgroup.mem_comap, QuotientGroup.comap_map_mk', sup_eq_right.mpr hNH]
   funext g
-  simp only [Function.comp_apply]
+  -- Restate pointwise with `QuotientGroup.mk' N` folded into its local name `q`, which the
+  -- conjugation identity `hconj` below is stated in.
+  change (H.map q).indClassFun f (q g) = H.indClassFun (f ∘ q.subgroupMap H) g
   rw [Subgroup.indClassFun_apply, Subgroup.indClassFun_apply, ← e.sum_comp]
   refine Finset.sum_congr rfl fun t _ => ?_
   simp only [Function.comp_apply, ← Function.indTerm_apply]
@@ -76,8 +78,7 @@ private theorem indClassFun_map_mk' (N H : Subgroup G) [N.Normal] (hNH : N ≤ H
     simpa only [e, q, QuotientGroup.coe_mk', QuotientGroup.quotientEquivQuotientMapOfLE_mk] using
       congrArg e (QuotientGroup.out_eq' t)
   rw [Function.indTerm_eq_of_mk_eq_of_conj f hf _ _ _ ((QuotientGroup.out_eq' _).trans ht.symm)]
-  have hconj : (q t.out)⁻¹ * (QuotientGroup.mk' N) g * q t.out = q (t.out⁻¹ * g * t.out) := by
-    simp [q]
+  have hconj : (q t.out)⁻¹ * q g * q t.out = q (t.out⁻¹ * g * t.out) := by simp
   simp only [Function.indTerm_apply, hconj]
   by_cases ht' : t.out⁻¹ * g * t.out ∈ H
   · rw [dite_eq_left ((hmem _).mpr ht'), dite_eq_left ht']
@@ -89,7 +90,7 @@ private theorem inflate_mem (N : Subgroup G) [N.Normal] {f : G ⧸ N → k}
     f ∘ QuotientGroup.mk' N ∈ indLinearCharacterDiffSpanInt k G := by
   let q := QuotientGroup.mk' N
   let inflate : (G ⧸ N → k) →+ (G → k) := ⟨⟨fun ψ => ψ ∘ q, rfl⟩, fun _ _ => rfl⟩
-  suffices f ∈ (indLinearCharacterDiffSpanInt k G).comap inflate from this
+  refine (AddSubgroup.mem_comap (f := inflate) (x := f)).mp ?_
   refine (AddSubgroup.closure_le _).mpr (fun _ h => ?_) hf
   obtain ⟨J, χ, rfl⟩ := h
   obtain ⟨H, hNH, rfl⟩ : ∃ H : Subgroup G, N ≤ H ∧ H.map q = J :=
@@ -139,9 +140,11 @@ private theorem center_le_of_character_eq_indClassFun [IsAlgClosed k] [CharZero 
     have hz0 : W.ρ z = 0 := LinearMap.ext fun v => by simp [hc v, h]
     exact (Units.ne_zero (Representation.asGroupHom W.ρ z))
       (by rwa [Representation.asGroupHom_apply])
-  have hchar : W.character z ≠ 0 :=
-    ne_of_eq_of_ne (Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc)
-      (mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0)
+  have hchar : W.character z ≠ 0 := by
+    -- `FDRep.character` is by definition the character of the underlying representation.
+    have hρ : W.character z = Representation.character W.ρ z := rfl
+    rw [hρ, Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc]
+    exact mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0
   by_contra h
   apply hchar
   rw [hW, H.indClassFun_apply]
@@ -157,13 +160,14 @@ private theorem degreeZeroPart_mem_of_isNilpotent [IsAlgClosed k] [CharZero k]
   induction n using Nat.strong_induction_on generalizing G with
   | _ n ih =>
     let : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-    suffices V.character ∈ (indLinearCharacterDiffSpanInt k G).comap degreeZeroPart from this
+    refine (AddSubgroup.mem_comap (f := degreeZeroPart) (x := V.character)).mp ?_
     refine (AddSubgroup.closure_le _).mpr (fun _ h => ?_)
       (character_mem_closure_irreducibleCharacters V)
     obtain ⟨_, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp h
     let W := FDRep.of ρ
     let : Representation.IsIrreducible W.ρ := by simpa [W] using hρ
     let : Simple W := FDRep.simple_of_isIrreducible W
+    -- `W` bundles `ρ` as an `FDRep`, so the two characters agree by definition.
     have hW : ρ.character = W.character := rfl
     rw [SetLike.mem_coe, AddSubgroup.mem_comap, hW]
     by_cases hcomm : ∀ g h : G, Commute g h
@@ -273,9 +277,13 @@ theorem character_sub_finrank_mem_indLinearCharacterDiffSpanInt [IsAlgClosed k] 
   have hW := character_sub_finrank_mem_sameUniverse W
   have hp : pullback (W.character - (fun _ => (Module.finrank k W : k))) =
       V.character - (fun _ => (Module.finrank k V : k)) := by
+    -- `W` is `V` with the action precomposed by `e`: by definition its character is
+    -- `V.character ∘ e` and its dimension is that of `V`.
+    have hWV (x : Shrink.{u} G) : W.character x = V.character (e x) := rfl
+    have hdim : Module.finrank k W = Module.finrank k V := rfl
     funext g
-    simp only [pullback, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Function.comp_apply, Pi.sub_apply]
-    exact congrArg (fun x => V.character x - (Module.finrank k V : k)) (e.apply_symm_apply g)
+    simp only [pullback, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Function.comp_apply, Pi.sub_apply,
+      hWV, hdim, e.apply_symm_apply]
   rw [← hp, ← AddSubgroup.mem_comap]
   refine (AddSubgroup.closure_le _).mpr (fun _ h => ?_) hW
   obtain ⟨J, χ, rfl⟩ := h
