@@ -79,9 +79,10 @@ at `k = 2`, where `log k > 0`.
   `log log x + B + O(1 / log x)`.
 * `TauCeti.exists_abs_sum_Icc_div_log_sub_log_log_sub_le`: if `∑_{2 ≤ k ≤ t} c k = log t + O(1)`,
   then `∑_{2 ≤ k ≤ x} c k / log k = log log x + B + O(1 / log x)`.
-* `TauCeti.sum_Icc_div_log_le_of_forall_sum_Icc_le`: the one-sided form, if `0 ≤ κ` and
-  `∑_{2 ≤ k ≤ n} c k ≤ κ log n + C` for all `n ≥ 2`, then
-  `∑_{2 ≤ k ≤ N} c k / log k ≤ κ log log N + (κ - κ log log 2 + C / log 2)`.
+* `TauCeti.sum_Icc_div_log_le_of_forall_sum_Icc_le`: the one-sided form, for a real `x ≥ 2`: if
+  `∑_{2 ≤ k ≤ t} c k ≤ κ log t + C` for all real `2 ≤ t ≤ x`, then
+  `∑_{2 ≤ k ≤ x} c k / log k ≤ κ log log x + (κ - κ log log 2 + C / log 2)`, with no sign
+  condition on `c`, `κ` or `C`.
 
 ## References
 
@@ -651,18 +652,21 @@ private theorem sum_Icc_div_log_le_div_add {c : ℕ → ℝ} {κ C : ℝ} {N : �
     simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]
     omega
   have h21 : ∑ k ∈ Finset.Icc 2 1, c k = 0 := by simp
-  have hsum := Finset.sum_le_sum fun i (hi : i ∈ Finset.Ico 2 N) ↦
-    neg_one_div_sub_one_div_mul_le (κ := κ) (C := C)
-      (Real.log_pos (by exact_mod_cast (show 1 < i by have := (Finset.mem_Ico.1 hi).1; omega)))
-      (Real.log_le_log (by exact_mod_cast (show 0 < i by have := (Finset.mem_Ico.1 hi).1; omega))
-        (Nat.cast_le.2 i.le_succ))
+  have hterm (i : ℕ) (hi : i ∈ Finset.Ico 2 N) :
+      -((1 / Real.log ((i + 1 : ℕ) : ℝ) - 1 / Real.log i) * ∑ k ∈ Finset.Icc 2 i, c k) ≤
+        κ * (Real.log (Real.log ((i + 1 : ℕ) : ℝ)) - Real.log (Real.log i)) +
+          C * (-(1 / Real.log ((i + 1 : ℕ) : ℝ)) - -(1 / Real.log i)) := by
+    have hi1 : 1 < i := Nat.lt_of_lt_of_le one_lt_two (Finset.mem_Ico.1 hi).1
+    exact neg_one_div_sub_one_div_mul_le (Real.log_pos (Nat.one_lt_cast.2 hi1))
+      (Real.log_le_log (Nat.cast_pos.2 (zero_lt_one.trans hi1)) (Nat.cast_le.2 i.le_succ))
       (hn i (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2)
       (hn' i (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2)
+  have hsum := Finset.sum_le_sum hterm
   rw [Finset.sum_neg_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
     Finset.sum_Ico_sub (fun i : ℕ ↦ Real.log (Real.log i)) hN,
     Finset.sum_Ico_sub (fun i : ℕ ↦ -(1 / Real.log i)) hN] at hsum
   have hparts := Finset.sum_Ico_by_parts (fun i : ℕ ↦ 1 / Real.log i)
-    (fun k ↦ if 2 ≤ k then c k else 0) (show 2 < N + 1 by omega)
+    (fun k ↦ if 2 ≤ k then c k else 0) (Nat.lt_add_one_of_le hN)
   simp only [smul_eq_mul, Nat.add_sub_cancel, hG] at hparts
   have hL : ∑ k ∈ Finset.Icc 2 N, c k / Real.log k =
       ∑ x ∈ Finset.Ico 2 (N + 1), 1 / Real.log x * if 2 ≤ x then c x else 0 := by
@@ -686,9 +690,10 @@ theorem sum_Icc_div_log_le_of_forall_sum_Icc_le {c : ℕ → ℝ} {κ C x : ℝ}
       κ * Real.log (Real.log x) + (κ - κ * Real.log (Real.log 2) + C / Real.log 2) := by
   have hN : 2 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
   have hNx : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le (by linarith)
-  have hL : 0 < Real.log ⌊x⌋₊ := Real.log_pos (by exact_mod_cast (show 1 < ⌊x⌋₊ by omega))
+  have hN1 : 1 < ⌊x⌋₊ := Nat.lt_of_lt_of_le one_lt_two hN
+  have hL : 0 < Real.log ⌊x⌋₊ := Real.log_pos (Nat.one_lt_cast.2 hN1)
   have hLL' : Real.log ⌊x⌋₊ ≤ Real.log x :=
-    Real.log_le_log (by exact_mod_cast (show 0 < ⌊x⌋₊ by omega)) hNx
+    Real.log_le_log (Nat.cast_pos.2 (zero_lt_one.trans hN1)) hNx
   have hn (n : ℕ) (h2 : 2 ≤ n) (hnN : n ≤ ⌊x⌋₊) :
       ∑ k ∈ Finset.Icc 2 n, c k ≤ κ * Real.log n + C := by
     simpa only [Nat.floor_natCast] using
