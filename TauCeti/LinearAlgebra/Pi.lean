@@ -71,6 +71,8 @@ weights.
   splitting `∀ i, M i` into the factors indexed by `p` and by `¬p`.
 * `LinearEquiv.piFinsetUnion`: `Equiv.piFinsetUnion` as a linear equivalence, gluing families on
   disjoint finite sets `s` and `t` into a family on `s ∪ t`.
+* `LinearEquiv.piFiberCongr`: assembling fiberwise linear equivalences along `k : ι → S` and
+  `l : κ → S` into a linear equivalence `(ι → M) ≃ₗ[R] (κ → N)`.
 * `LinearEquiv.conj_lsmul_eq_piMap`: conjugating by an `A`-linear equivalence onto a product
   turns the action of `a : A` into the coordinatewise action of `a` on the factors.
 * `LinearMap.compLeft_single`: applying a linear map coordinatewise to the one-point family
@@ -428,6 +430,43 @@ public theorem coe_piFinsetUnion_symm (h : Disjoint s t) :
   (rfl)
 
 end FinsetUnion
+
+section FiberCongr
+
+variable {R S ι κ M N : Type*} [Semiring R] [AddCommMonoid M] [AddCommMonoid N]
+  [Module R M] [Module R N]
+
+/-- Assemble fiberwise linear equivalences `({i // k i = m} → M) ≃ₗ[R] ({j // l j = m} → N)`
+along maps `k : ι → S` and `l : κ → S` into a linear equivalence `(ι → M) ≃ₗ[R] (κ → N)`. -/
+public def piFiberCongr (k : ι → S) (l : κ → S)
+    (e : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N)) :
+    (ι → M) ≃ₗ[R] (κ → N) :=
+  (funCongrLeft R M (Equiv.sigmaFiberEquiv k)).trans <|
+    (piCurry R fun (m : S) (_ : {i : ι // k i = m}) ↦ M).trans <|
+      (piCongrRight e).trans <|
+        (piCurry R fun (m : S) (_ : {j : κ // l j = m}) ↦ N).symm.trans
+          (funCongrLeft R N (Equiv.sigmaFiberEquiv l).symm)
+
+/-- Evaluating `piFiberCongr` at `j : κ` applies the `l j`-fiber equivalence to the `l j`-fiber
+of the input vector. -/
+@[simp]
+public theorem piFiberCongr_apply (k : ι → S) (l : κ → S)
+    (e : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N))
+    (x : ι → M) (j : κ) :
+    piFiberCongr k l e x j = e (l j) (fun i ↦ x i.val) ⟨j, rfl⟩ := by
+  simp only [piFiberCongr]
+  rfl
+
+/-- The inverse of `piFiberCongr` is `piFiberCongr` of the inverse fiberwise equivalences. -/
+@[simp]
+public theorem piFiberCongr_symm (k : ι → S) (l : κ → S)
+    (e : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N)) :
+    (piFiberCongr k l e).symm = piFiberCongr l k fun m ↦ (e m).symm := by
+  ext y i
+  simp only [piFiberCongr]
+  rfl
+
+end FiberCongr
 
 /-- **An equivalence onto a product diagonalizes the action of scalars.** Conjugating by an
 `A`-linear equivalence `e : M ≃ₗ[A] ∀ i, N i`, viewed over `R`, turns the action of `a : A` on `M`

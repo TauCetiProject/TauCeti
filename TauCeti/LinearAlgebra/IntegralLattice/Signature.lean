@@ -93,6 +93,24 @@ noncomputable abbrev sigNeg : ℕ := _root_.sigNeg L.form.toQuadraticMap
 /-- The signature `(n₊, n₀, n₋)` of an integral lattice. -/
 noncomputable abbrev signature : ℕ × ℕ × ℕ := (L.sigPos, L.sigNull, L.sigNeg)
 
+/-- Integral lattices with equal signatures have equal positive indices of inertia. -/
+theorem sigPos_eq_of_signature_eq {L : IntegralLattice V} {M : IntegralLattice W}
+    (h : L.signature = M.signature) : L.sigPos = M.sigPos := by
+  simp only [signature, Prod.mk.injEq] at h
+  exact h.1
+
+/-- Integral lattices with equal signatures have equal null indices. -/
+theorem sigNull_eq_of_signature_eq {L : IntegralLattice V} {M : IntegralLattice W}
+    (h : L.signature = M.signature) : L.sigNull = M.sigNull := by
+  simp only [signature, Prod.mk.injEq] at h
+  exact h.2.1
+
+/-- Integral lattices with equal signatures have equal negative indices of inertia. -/
+theorem sigNeg_eq_of_signature_eq {L : IntegralLattice V} {M : IntegralLattice W}
+    (h : L.signature = M.signature) : L.sigNeg = M.sigNeg := by
+  simp only [signature, Prod.mk.injEq] at h
+  exact h.2.2
+
 /-- The positive, null, and negative indices exhaust the rank of the lattice. -/
 theorem signature_sum_eq_finrank :
     L.sigPos + L.sigNull + L.sigNeg = Module.finrank ℚ V := by
@@ -106,8 +124,8 @@ theorem signature_sum_eq_finrank :
 theorem finrank_eq_of_signature_eq {M : IntegralLattice W} (h : L.signature = M.signature) :
     Module.finrank ℤ L = Module.finrank ℤ M := by
   rw [L.finrank_carrier, M.finrank_carrier, ← L.signature_sum_eq_finrank,
-    ← M.signature_sum_eq_finrank]
-  exact congrArg (fun s : ℕ × ℕ × ℕ ↦ s.1 + s.2.1 + s.2.2) h
+    ← M.signature_sum_eq_finrank, sigPos_eq_of_signature_eq h, sigNull_eq_of_signature_eq h,
+    sigNeg_eq_of_signature_eq h]
 
 /-- **The sign of the determinant is `(-1) ^ n₋`.** The signed determinant of an integral lattice
 is its discriminant times `(-1)` to the negative index of inertia: in an orthogonal rational basis
@@ -167,9 +185,8 @@ theorem determinant_eq_of_signature_eq_of_discriminant_eq {L : IntegralLattice V
     {M : IntegralLattice W} (hsig : L.signature = M.signature)
     (hdisc : L.discriminant = M.discriminant) :
     L.determinant = M.determinant := by
-  have hneg : L.sigNeg = M.sigNeg := congrArg (fun s ↦ s.2.2) hsig
   rw [L.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-    M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant, hneg, hdisc]
+    M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant, sigNeg_eq_of_signature_eq hsig, hdisc]
 
 /-- An integral lattice is positive-definite when its quadratic form is positive on every nonzero
 vector. -/

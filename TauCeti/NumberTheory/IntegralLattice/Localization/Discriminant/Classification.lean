@@ -234,9 +234,8 @@ theorem sameGenus_iff_nonempty_isometry_and_localIntegralForm_two_equivalent :
     have hcard : L.discriminant = M.discriminant := by
       rw [← natCard_discriminantGroup, ← natCard_discriminantGroup]
       exact Nat.card_congr f.toAddEquiv.toEquiv
-    have hneg : L.sigNeg = M.sigNeg := congrArg (fun s ↦ s.2.2) hsig
     rw [L.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-      M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant, hcard, hneg]
+      M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant, hcard, sigNeg_eq_of_signature_eq hsig]
   exact (localIntegralForm_equivalent_iff_nonempty_isometry_primaryComponent hp).mpr
     ⟨L.finrank_eq_of_signature_eq hsig, ⟨L.determinant, by rw [hdet]⟩,
       ⟨f.restrictPrimaryComponent p⟩⟩
