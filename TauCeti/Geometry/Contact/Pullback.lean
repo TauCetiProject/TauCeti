@@ -80,7 +80,7 @@ theorem isContactFormAt_mpullback_iff {f : M → N} {x : M} {α : RoughForm J N 
   have hd (v w : TangentSpace I x) :
       mextDeriv (mpullback I J f α) x ![v, w] =
         mextDeriv α (f x) ![mfderiv I J f x v, mfderiv I J f x w] := by
-    rw [← mpullback_mextDeriv_at hf hα, mpullback_apply]
+    rw [← mpullback_mextDeriv_at hf (hα.mdifferentiableAt one_ne_zero), mpullback_apply]
     congr 1
     ext i
     fin_cases i <;> rfl

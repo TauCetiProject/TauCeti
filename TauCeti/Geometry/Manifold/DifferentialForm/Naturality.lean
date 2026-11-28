@@ -15,7 +15,8 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 
 Pullback by a twice continuously differentiable map commutes with the exterior derivative of a
 continuously differentiable fixed-coefficient form. The pointwise and on-set forms expose the
-local hypotheses needed by later constructions, while the global theorem is the cochain-map law
+local hypotheses needed by later constructions: there the form need only be differentiable at the
+image point (`TauCeti.mpullback_mextDeriv_at`), while the global theorem is the cochain-map law
 used by de Rham cohomology; in particular pullback preserves closed forms
 (`TauCeti.IsSmoothForm.mextDeriv_mpullback_eq_zero`).
 
@@ -157,10 +158,11 @@ theorem hasFDerivWithinAt_inChartAt_mpullback_of_apply_eq_zero {f : M → M'} {x
   simp only [hval, sub_zero, zero_apply]
   exact (hpull.trans_isBigO hbig).trans_isLittleO hAo
 
-/-- At a point, pullback commutes with the exterior derivative. -/
+/-- At a point `x` where `f` is `C²`, pullback by `f` commutes with the exterior derivative of a
+form differentiable at `f x`. -/
 theorem mpullback_mextDeriv_at {f : M → M'} (hf : ContMDiffAt I I' 2 f x)
     {φ : RoughForm I' M' F k}
-    (hφ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) 1
+    (hφ : MDifferentiableAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (φ y)) (f x)) :
     mpullback I I' f (mextDeriv φ) x = mextDeriv (mpullback I I' f φ) x := by
   let e := extChartAt I x
@@ -175,9 +177,8 @@ theorem mpullback_mextDeriv_at {f : M → M'} (hf : ContMDiffAt I I' 2 f x)
   have hgz : g z = e' (f x) := by
     simp only [g, z, e, e', writtenInExtChartAt, Function.comp_apply,
       extChartAt_to_inv]
-  have hφcoord : DifferentiableWithinAt ℝ (φ.inChartAt (f x)) (range I') (e' (f x)) := by
-    have h := φ.contDiffWithinAt_range_inChartAt_of_contMDiffAt hφ
-    simpa only [e'] using h.differentiableWithinAt (by norm_num)
+  have hφcoord : DifferentiableWithinAt ℝ (φ.inChartAt (f x)) (range I') (e' (f x)) :=
+    φ.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hφ
   have hg : ContDiffWithinAt ℝ 2 g (range I) z := by
     simpa only [g, z, e, writtenInExtChartAt] using (contMDiffAt_iff.mp hf).2
   have htarget : (f ∘ e.symm) ⁻¹' e'.source ∈ 𝓝[range I] z := by
@@ -205,10 +206,11 @@ theorem mpullback_mextDeriv_at {f : M → M'} (hf : ContMDiffAt I I' 2 f x)
   rw [hpullderiv, hflat]
   rfl
 
-/-- On a set, pullback commutes pointwise with the exterior derivative. -/
+/-- On a set where `f` is `C²`, pullback by `f` commutes pointwise with the exterior derivative
+of a form differentiable at the image points. -/
 theorem mpullback_mextDeriv_on {f : M → M'} {s : Set M}
     (hf : ∀ x ∈ s, ContMDiffAt I I' 2 f x) {φ : RoughForm I' M' F k}
-    (hφ : ∀ x ∈ s, ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) 1
+    (hφ : ∀ x ∈ s, MDifferentiableAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (φ y)) (f x)) :
     ∀ x ∈ s, mpullback I I' f (mextDeriv φ) x =
       mextDeriv (mpullback I I' f φ) x := by
@@ -222,7 +224,7 @@ theorem mpullback_mextDeriv {f : M → M'} (hf : ContMDiff I I' 2 f)
     mpullback I I' f (mextDeriv φ) = mextDeriv (mpullback I I' f φ) := by
   funext x
   exact mpullback_mextDeriv_at hf.contMDiffAt
-    ((isSmoothBundleForm_def 1 φ).mp hφ).contMDiffAt
+    (((isSmoothBundleForm_def 1 φ).mp hφ).mdifferentiableAt one_ne_zero)
 
 /-- The pullback of a closed `C¹` form along a `C²` map is closed. -/
 theorem IsSmoothForm.mextDeriv_mpullback_eq_zero {θ : RoughForm I' M' F k}
@@ -298,7 +300,7 @@ theorem mextDeriv_mpullback_apply_two (f : M → M') (hf : ContMDiff I I' ∞ f)
     mextDeriv (mpullback f hf φ).val x ![v, w] =
       mextDeriv φ.val (f x) ![mfderiv I I' f x v, mfderiv I I' f x w] := by
   rw [coe_mpullback, ← mpullback_mextDeriv_at ((hf x).of_le (by simp))
-    ((φ.contMDiff (f x)).of_le (by simp)), TauCeti.mpullback_apply]
+    ((φ.contMDiff (f x)).mdifferentiableAt (by simp)), TauCeti.mpullback_apply]
   congr 1
   ext i
   fin_cases i <;> rfl
@@ -311,7 +313,7 @@ theorem mextDeriv_mpullback_comp_subtypeVal_apply {U : TopologicalSpace.Opens M}
     mextDeriv (mpullback _ hf φ).val x v =
       mextDeriv φ.val (f x) (fun i ↦ mfderiv I I' f x (v i)) := by
   rw [coe_mpullback, ← mpullback_mextDeriv_at ((hf x).of_le (by simp))
-    ((φ.contMDiff (f x)).of_le (by simp)), TauCeti.mpullback_apply]
+    ((φ.contMDiff (f x)).mdifferentiableAt (by simp)), TauCeti.mpullback_apply]
   exact congrArg (mextDeriv φ.val (f x))
     (funext fun i ↦ Manifold.mfderiv_comp_subtype_val_apply (v i))
 

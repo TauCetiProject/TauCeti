@@ -155,7 +155,7 @@ theorem mpullback_flowOf_comp_mextDeriv_apply (hZα : (mextDeriv α.val).interio
     mpullback (𝓘(ℝ).prod J) I (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) (mextDeriv α.val) p =
       mextDeriv (SmoothForm.mpullback ι hι α).symplectization.val p := by
   rw [mpullback_mextDeriv_at ((contMDiffAt_flowOf_comp_uncurry hZ hι hp).of_le (by simp))
-    ((α.contMDiff _).of_le (by simp))]
+    ((α.contMDiff _).mdifferentiableAt (by simp))]
   -- The two one-forms agree on the open domain of the flow map, a neighbourhood of `p`.
   refine mextDeriv_congr_of_eventuallyEq ?_
   filter_upwards [(isOpen_setOf_mem_flowDomain (hZ.of_le (by simp)) continuous_fst

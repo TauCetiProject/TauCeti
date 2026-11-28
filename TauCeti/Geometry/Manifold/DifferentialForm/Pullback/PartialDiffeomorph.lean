@@ -102,7 +102,7 @@ theorem mpullback_mextDerivₗ_apply (Φ : PartialDiffeomorph I I N M ∞) {α :
     mpullback I I Φ (mextDerivₗ I k α).val y = (mextDerivₗ I k β).val y := by
   rw [mextDerivₗ_apply, mextDerivₗ_apply,
     mpullback_mextDeriv_at ((Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hy)).of_le
-      (by simp)) ((α.contMDiff (Φ y)).of_le (by simp))]
+      (by simp)) ((α.contMDiff (Φ y)).mdifferentiableAt (by simp))]
   exact mextDeriv_congr_of_eventuallyEq
     (Filter.eventually_of_mem (Φ.open_source.mem_nhds hy) hαβ)
 

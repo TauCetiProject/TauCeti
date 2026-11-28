@@ -184,6 +184,46 @@ theorem _root_.ContMDiffAt.mpullback_form
       hω.contMDiffWithinAt hf.contMDiffWithinAt hmn (mapsTo_univ _ _) (mem_univ x)
       uniqueMDiffOn_univ
 
+/-- A form differentiable at `f x` pulls back to a section differentiable at `x` along a map that
+is `C²` at `x`. The derivative defining pullback is taken within the unique-differentiability set
+`s`. -/
+theorem _root_.MDifferentiableWithinAt.mpullbackWithin_form
+    (hω : MDifferentiableWithinAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (ω y)) t (f x))
+    (hf : ContMDiffWithinAt I I' 2 f s x) (hst : MapsTo f s t) (hx : x ∈ s)
+    (hs : UniqueMDiffOn I s) :
+    MDifferentiableWithinAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (mpullbackWithin I I' f s ω y)) s x := by
+  have hcoeff := (mdifferentiableWithinAt_continuousAlternatingMap_bundle _).mp hω |>.2
+  have hc := hcoeff.comp x (hf.mdifferentiableWithinAt (by norm_num)) hst
+  have hd := (hf.mfderivWithin_const (m := 1) (by norm_num) hx hs).mdifferentiableWithinAt
+    one_ne_zero
+  have hpre := ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM
+    (𝕜 := ℝ) (E := E) (F := E') (G := F) (ι := Fin k) 1
+  have hp := ((hpre.differentiable one_ne_zero).comp_mdifferentiableWithinAt hd).clm_apply hc
+  apply (mdifferentiableWithinAt_continuousAlternatingMap_bundle _).mpr
+  refine ⟨mdifferentiableWithinAt_id, hp.congr_of_eventuallyEq_of_mem ?_ hx⟩
+  have hmem : f ⁻¹' (trivializationAt E' (TangentSpace I') (f x)).baseSet ∈ 𝓝[s] x :=
+    hf.continuousWithinAt.preimage_mem_nhdsWithin
+      ((trivializationAt E' (TangentSpace I') (f x)).open_baseSet.mem_nhds
+        (FiberBundle.mem_baseSet_trivializationAt' (f x)))
+  filter_upwards [hmem] with y hy
+  simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
+    using ω.inCoordinates_mpullbackWithin (I := I) f s x y hy
+
+/-- A form differentiable at `f x` pulls back to a section differentiable at `x` along a map that
+is `C²` at `x`. -/
+theorem _root_.MDifferentiableAt.mpullback_form
+    (hω : MDifferentiableAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (ω y)) (f x))
+    (hf : ContMDiffAt I I' 2 f x) :
+    MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (mpullback I I' f ω y)) x := by
+  simpa only [mpullbackWithin_univ, mdifferentiableWithinAt_univ] using
+    MDifferentiableWithinAt.mpullbackWithin_form (s := univ) (t := univ)
+      hω.mdifferentiableWithinAt hf.contMDiffWithinAt (mapsTo_univ _ _) (mem_univ x)
+      uniqueMDiffOn_univ
+
 /-- Let `f` be `C^n` at `x`, `m + 1 ≤ n`, and let `s` be a `C^n` local section of `f` through `x`
 over an open neighbourhood `U` of `f x`. Then a form is a `C^m` section near `f x` exactly when its
 pullback along `f` is a `C^m` section near `x`: near `f x`, the form is the pullback of its

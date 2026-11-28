@@ -20,10 +20,12 @@ the first lands in the forms fixed by pullback, the second in the forms negated 
 self-maps preserve compact topological support under both operators.  These facts hold for
 coefficients in any real topological vector space.
 
-For coefficients in a normed real vector space, a `C²` self-map of a `C²` manifold, and `C¹`
-forms, both operators commute with the exterior derivative
-(`TauCeti.mextDeriv_invariantPart`, `TauCeti.mextDeriv_antiInvariantPart`), whether or not `τ` is
-an involution, with pointwise versions under pointwise regularity hypotheses.
+For coefficients in a normed real vector space, both operators preserve `C^m` forms under a
+`C^(m+1)` self-map (`TauCeti.IsSmoothForm.invariantPart`,
+`TauCeti.IsSmoothForm.antiInvariantPart`).  For a `C²` self-map of a `C²` manifold and
+differentiable forms, in particular `C¹` forms, both operators commute with the exterior
+derivative (`TauCeti.mextDeriv_invariantPart`, `TauCeti.mextDeriv_antiInvariantPart`), whether or
+not `τ` is an involution, with pointwise versions under pointwise regularity hypotheses.
 
 These projectors give the descent decomposition used for differential forms on a two-sheeted
 cover.  The construction is the usual averaging by a finite group action; see Bott and Tu,
@@ -265,61 +267,82 @@ theorem isCompact_tsupport_antiInvariantPart {τ : X → X} (hτ : IsProperMap �
 
 end TopologicalCoefficients
 
-section ExtDeriv
+section NormedCoefficients
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 2 X]
-  {τ : X → X} {φ : RoughForm I X F k}
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {τ : X → X} {φ : RoughForm I X F k}
+
+/-- The invariant part of a `C^m` form, with coefficients in a normed real vector space, under a
+`C^(m+1)` self-map is `C^m`. -/
+theorem IsSmoothForm.invariantPart [IsManifold I 1 X] {m : WithTop ℕ∞} (hφ : IsSmoothForm I m φ)
+    (hτ : ContMDiff I I (m + 1) τ) : IsSmoothForm I m (TauCeti.invariantPart τ φ) :=
+  (hφ.add (hφ.mpullback hτ)).smul _
+
+/-- The anti-invariant part of a `C^m` form, with coefficients in a normed real vector space,
+under a `C^(m+1)` self-map is `C^m`. -/
+theorem IsSmoothForm.antiInvariantPart [IsManifold I 1 X] {m : WithTop ℕ∞}
+    (hφ : IsSmoothForm I m φ) (hτ : ContMDiff I I (m + 1) τ) :
+    IsSmoothForm I m (TauCeti.antiInvariantPart τ φ) := by
+  rw [TauCeti.antiInvariantPart, sub_eq_add_neg]
+  exact (hφ.add (hφ.mpullback hτ).neg).smul _
+
+variable [IsManifold I 2 X]
 
 /-- On a `C²` manifold, at a point `x` where the self-map `τ` is `C²` and the form `φ`, with
-coefficients in a normed real vector space, is `C¹` at `x` and at `τ x`, the exterior derivative
-of the invariant part of `φ` is the invariant part of `dφ`. -/
+coefficients in a normed real vector space, is differentiable at `x` and at `τ x`, the exterior
+derivative of the invariant part of `φ` is the invariant part of `dφ`. -/
 theorem mextDeriv_invariantPart_apply {x : X} (hτ : ContMDiffAt I I 2 τ x)
-    (hφ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) 1
+    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x)
-    (hφτ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) 1
+    (hφτ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) (τ x)) :
     mextDeriv (invariantPart τ φ) x = invariantPart τ (mextDeriv φ) x := by
   -- Both summands have differentiable coordinate expressions at `x`.
-  have hφd := (φ.contDiffWithinAt_range_inChartAt_of_contMDiffAt hφ).differentiableWithinAt
-    one_ne_zero
-  have hpulld := ((mpullback I I τ φ).contDiffWithinAt_range_inChartAt_of_contMDiffAt
-    (hφτ.mpullback_form hτ (by norm_num))).differentiableWithinAt one_ne_zero
+  have hφd := φ.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hφ
+  have hpulld := (mpullback I I τ φ).differentiableWithinAt_range_inChartAt_of_mdifferentiableAt
+    (hφτ.mpullback_form hτ)
   -- So `d` is linear on their average, and commutes with the pullback.
   simp only [invariantPart, mextDeriv_smul, Pi.smul_apply, mextDeriv_add hφd hpulld, Pi.add_apply,
     mpullback_mextDeriv_at hτ hφτ]
 
 /-- On a `C²` manifold, at a point `x` where the self-map `τ` is `C²` and the form `φ`, with
-coefficients in a normed real vector space, is `C¹` at `x` and at `τ x`, the exterior derivative
-of the anti-invariant part of `φ` is the anti-invariant part of `dφ`. -/
+coefficients in a normed real vector space, is differentiable at `x` and at `τ x`, the exterior
+derivative of the anti-invariant part of `φ` is the anti-invariant part of `dφ`. -/
 theorem mextDeriv_antiInvariantPart_apply {x : X} (hτ : ContMDiffAt I I 2 τ x)
-    (hφ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) 1
+    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x)
-    (hφτ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) 1
+    (hφτ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) (τ x)) :
     mextDeriv (antiInvariantPart τ φ) x = antiInvariantPart τ (mextDeriv φ) x := by
   -- Both terms have differentiable coordinate expressions at `x`.
-  have hφd := (φ.contDiffWithinAt_range_inChartAt_of_contMDiffAt hφ).differentiableWithinAt
-    one_ne_zero
-  have hpulld := ((mpullback I I τ φ).contDiffWithinAt_range_inChartAt_of_contMDiffAt
-    (hφτ.mpullback_form hτ (by norm_num))).differentiableWithinAt one_ne_zero
+  have hφd := φ.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hφ
+  have hpulld := (mpullback I I τ φ).differentiableWithinAt_range_inChartAt_of_mdifferentiableAt
+    (hφτ.mpullback_form hτ)
   -- So `d` is linear on their half-difference, and commutes with the pullback.
-  simp only [antiInvariantPart, mextDeriv_smul, Pi.smul_apply, mextDeriv_sub hφd hpulld,
-    Pi.sub_apply, mpullback_mextDeriv_at hτ hφτ]
+  have hsub : mextDeriv (φ - mpullback I I τ φ) x =
+      mextDeriv φ x - mextDeriv (mpullback I I τ φ) x := by
+    simpa only [mextDerivWithin_univ] using mextDerivWithin_sub (s := univ)
+      (uniqueMDiffWithinAt_univ I) (by simpa using hφd) (by simpa using hpulld)
+  simp only [antiInvariantPart, mextDeriv_smul, Pi.smul_apply, hsub, Pi.sub_apply,
+    mpullback_mextDeriv_at hτ hφτ]
 
 /-- On a `C²` manifold, for a `C²` self-map `τ`, the exterior derivative of the invariant part
-`(φ + τ⁎φ) / 2` of a `C¹` form `φ` with coefficients in a normed real vector space is the
-invariant part of `dφ`. -/
-theorem mextDeriv_invariantPart (hτ : ContMDiff I I 2 τ) (hφ : IsSmoothForm I 1 φ) :
+`(φ + τ⁎φ) / 2` of a differentiable form `φ` with coefficients in a normed real vector space is
+the invariant part of `dφ`. -/
+theorem mextDeriv_invariantPart (hτ : ContMDiff I I 2 τ)
+    (hφ : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
+      (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y))) :
     mextDeriv (invariantPart τ φ) = invariantPart τ (mextDeriv φ) :=
-  funext fun x ↦ mextDeriv_invariantPart_apply (hτ x) (hφ.contMDiff x) (hφ.contMDiff (τ x))
+  funext fun x ↦ mextDeriv_invariantPart_apply (hτ x) (hφ x) (hφ (τ x))
 
 /-- On a `C²` manifold, for a `C²` self-map `τ`, the exterior derivative of the anti-invariant
-part `(φ - τ⁎φ) / 2` of a `C¹` form `φ` with coefficients in a normed real vector space is the
-anti-invariant part of `dφ`. -/
-theorem mextDeriv_antiInvariantPart (hτ : ContMDiff I I 2 τ) (hφ : IsSmoothForm I 1 φ) :
+part `(φ - τ⁎φ) / 2` of a differentiable form `φ` with coefficients in a normed real vector space
+is the anti-invariant part of `dφ`. -/
+theorem mextDeriv_antiInvariantPart (hτ : ContMDiff I I 2 τ)
+    (hφ : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
+      (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y))) :
     mextDeriv (antiInvariantPart τ φ) = antiInvariantPart τ (mextDeriv φ) :=
-  funext fun x ↦ mextDeriv_antiInvariantPart_apply (hτ x) (hφ.contMDiff x) (hφ.contMDiff (τ x))
+  funext fun x ↦ mextDeriv_antiInvariantPart_apply (hτ x) (hφ x) (hφ (τ x))
 
-end ExtDeriv
+end NormedCoefficients
 
 end TauCeti

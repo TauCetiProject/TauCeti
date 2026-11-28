@@ -145,7 +145,7 @@ theorem eventually_mpullback_mextDeriv_eq (hφ : IsExactLiouvilleEmbedding α W 
   filter_upwards [hφ.eventually_mpullback_eq.eventually_nhdsSet] with x hx
   -- `φ^* dα' = d(φ^* α') = d(α + dh) = dα + d(dh) = dα` at `x`.
   rw [mpullback_mextDeriv_at (hφ.contMDiff.contMDiffAt.of_le (by simp))
-      ((α'.contMDiff (φ x)).of_le (by simp)),
+      ((α'.contMDiff (φ x)).mdifferentiableAt (by simp)),
     mextDeriv_congr_of_eventuallyEq (η := α.val + mextDeriv (RoughForm.ofFunction I h)) hx,
     mextDeriv_add ((α.isSmoothForm.contDiffWithinAt_inChartAt_self x).differentiableWithinAt
         (by simp)) ((hdh.contDiffWithinAt_inChartAt_self x).differentiableWithinAt (by simp)),

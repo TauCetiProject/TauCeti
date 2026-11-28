@@ -130,25 +130,30 @@ theorem exists_mextDerivₗ_eq_of_mextDerivₗ_eq_mpullback_proj {φ : SmoothFor
   let τ : OrientationCover I M → OrientationCover I M := VectorBundleOrientationCover.deck
   -- The deck-invariant part of `η`, as a smooth form.
   let η' : SmoothForm I (OrientationCover I M) F k :=
-    (2 : ℝ)⁻¹ • (η + SmoothForm.mpullback τ contMDiff_deck η)
-  have hη' : η'.val = invariantPart (I := I) (F := F) (k := k) τ η.val := by
-    rw [invariantPart_def, ← SmoothForm.coe_mpullback τ contMDiff_deck, SetLike.val_smul,
-      Submodule.coe_add]
+    ⟨invariantPart (I := I) (F := F) (k := k) τ η.val,
+      (η.isSmoothForm.invariantPart contMDiff_deck).mem_smoothBundleForms⟩
   have hτη' : SmoothForm.mpullback τ contMDiff_deck η' = η' := Subtype.ext <| by
-    rw [SmoothForm.coe_mpullback, hη']
+    rw [SmoothForm.coe_mpullback]
     exact mpullback_invariantPart (I := I) (F := F) (k := k) VectorBundleOrientationCover.deck_deck
       (contMDiff_deck.mdifferentiable one_ne_zero) η.val
   obtain ⟨ψ, hψ⟩ := exists_smoothForm_mpullback_proj_eq_iff.mpr hτη'
   refine ⟨ψ, smoothForm_mpullback_proj_injective ?_, by
-    rw [← SmoothForm.coe_mpullback _ contMDiff_proj, hψ, hη']⟩
-  -- Pullbacks along the projection are deck-invariant, so the averaged primitive still works.
+    rw [← SmoothForm.coe_mpullback _ contMDiff_proj, hψ]⟩
+  -- Pullbacks along the projection are deck-invariant, so `dη` is deck-invariant.
   have hτφ := exists_smoothForm_mpullback_proj_eq_iff.mp ⟨φ, rfl⟩
+  have hdη : mextDeriv η.val =
+      (SmoothForm.mpullback VectorBundleOrientationCover.proj contMDiff_proj φ).val := by
+    rw [← mextDerivₗ_apply, hη]
+  have hτdη : mpullback I I τ (mextDeriv η.val) = mextDeriv η.val := by
+    rw [hdη, ← SmoothForm.coe_mpullback τ contMDiff_deck, hτφ]
+  -- The exterior derivative commutes with deck averaging, so the averaged primitive still works.
   rw [← SmoothForm.mextDerivₗ_mpullback, hψ]
   refine Subtype.ext ?_
-  -- The exterior derivative commutes with deck averaging.
-  rw [mextDerivₗ_apply, hη',
-    mextDeriv_invariantPart contMDiff_deck (η.isSmoothForm.of_le (by simp)), ← mextDerivₗ_apply,
-    hη, invariantPart_eq_self_iff, ← SmoothForm.coe_mpullback τ contMDiff_deck, hτφ]
+  calc (mextDerivₗ I k η' : RoughForm I (OrientationCover I M) F (k + 1))
+      _ = mextDeriv (invariantPart τ η.val) := mextDerivₗ_apply I k η'
+      _ = invariantPart τ (mextDeriv η.val) :=
+        mextDeriv_invariantPart contMDiff_deck (η.contMDiff.mdifferentiable (by simp))
+      _ = _ := ((invariantPart_eq_self_iff _ _).mpr hτdη).trans hdη
 
 end Primitive
 

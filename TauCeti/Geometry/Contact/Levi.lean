@@ -334,7 +334,7 @@ theorem IsHorizontalMap.distributionLeviForm_eq_zero [IsManifold I (n + 1) M]
     exact hf.mfderiv_mem y' (u 0)
   -- Hence `dα` vanishes on the tangent image at `y`.
   have hdα : mextDeriv α (f y) ![mfderiv J I f y v, mfderiv J I f y w] = 0 := by
-    have h := congr($(mpullback_mextDeriv_at hfy hαy) ![v, w])
+    have h := congr($(mpullback_mextDeriv_at hfy (hαy.mdifferentiableAt one_ne_zero)) ![v, w])
     rw [mextDeriv_congr_of_eventuallyEq (η := 0) hpull, mextDeriv_zero, Pi.zero_apply,
       ContinuousAlternatingMap.coe_zero, Pi.zero_apply, mpullback_apply] at h
     rw [← h]
