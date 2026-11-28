@@ -68,13 +68,13 @@ def GlueingDatum.symm (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) :
 /-- The transition isomorphism `R₁₂ ⊗_{R₁} M₁ ≃ₗ[R₁₂] R₁₂ ⊗_{R₂} M₂` from `D.ψ₂.symm ∘ D.ψ₁`. -/
 noncomputable def GlueingDatum.patchedTransition (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) :
     BalancedExtension (algebraMap R₁ R₁₂) M₁ ≃ₗ[R₁₂] BalancedExtension (algebraMap R₂ R₁₂) M₂ :=
-  (balancedExtensionEquivTensorProduct R₁ R₁₂ M₁).trans
-    ((D.ψ₁.trans D.ψ₂.symm).trans (balancedExtensionEquivTensorProduct R₂ R₁₂ M₂).symm)
+  (BalancedExtension.tensorProductEquiv R₁ R₁₂ M₁).trans
+    ((D.ψ₁.trans D.ψ₂.symm).trans (BalancedExtension.tensorProductEquiv R₂ R₁₂ M₂).symm)
 
 @[simp] theorem GlueingDatum.patchedTransition_tmul (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂)
     (r₁₂ : R₁₂) (m₁ : M₁) :
     D.patchedTransition (BalancedExtension.tmul (algebraMap R₁ R₁₂) r₁₂ m₁) =
-      (balancedExtensionEquivTensorProduct R₂ R₁₂ M₂).symm (D.ψ₂.symm (D.ψ₁ (r₁₂ ⊗ₜ m₁))) := by
+      (BalancedExtension.tensorProductEquiv R₂ R₁₂ M₂).symm (D.ψ₂.symm (D.ψ₁ (r₁₂ ⊗ₜ m₁))) := by
   simp [GlueingDatum.patchedTransition]
 
 section CommSq
@@ -244,12 +244,12 @@ noncomputable def GlueingDatum.sectionsEquivPatchedModule (D : GlueingDatum R₁
       PatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap where
   toFun x := ⟨x.val.1, x.val.2, by
     simp only [LinearEquiv.coe_coe, patchedTransition_tmul]
-    rw [x.property, LinearEquiv.symm_apply_apply, balancedExtensionEquivTensorProduct_symm_tmul]⟩
+    rw [x.property, LinearEquiv.symm_apply_apply, BalancedExtension.tensorProductEquiv_symm_tmul]⟩
   invFun x := ⟨(x.fst, x.snd), by
-    have hx := congrArg (D.ψ₂ ∘ balancedExtensionEquivTensorProduct R₂ R₁₂ M₂) x.apply_one_tmul_fst
+    have hx := congrArg (D.ψ₂ ∘ BalancedExtension.tensorProductEquiv R₂ R₁₂ M₂) x.apply_one_tmul_fst
     simpa only [mem_sections_iff, Function.comp_apply, LinearEquiv.coe_coe,
       patchedTransition_tmul, LinearEquiv.apply_symm_apply,
-      balancedExtensionEquivTensorProduct_tmul] using hx⟩
+      BalancedExtension.tensorProductEquiv_tmul] using hx⟩
   map_add' _ _ := rfl; left_inv _ := rfl; right_inv _ := rfl
   map_smul' r x := PatchedModule.ext (algebraMap_smul R₁ r x.val.1).symm
     (algebraMap_smul R₂ r x.val.2).symm
@@ -273,45 +273,45 @@ theorem GlueingDatum.snd_sectionsEquivPatchedModule_symm (D : GlueingDatum R₁ 
     (x : PatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap) :
     D.snd R ((D.sectionsEquivPatchedModule R).symm x) = x.snd := by rfl
 /-- `PatchedModule.compareFst` commutes with `D.baseChangeFst` along `sectionsEquivPatchedModule`
-and `balancedExtensionEquivTensorProduct`. -/
+and `BalancedExtension.tensorProductEquiv`. -/
 theorem GlueingDatum.compareFst_sectionsEquivPatchedModule (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂)
     (x : R₁ ⊗[R] D.sections R) :
     PatchedModule.compareFst (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap
-        ((balancedExtensionEquivTensorProduct R R₁ _).symm
+        ((BalancedExtension.tensorProductEquiv R R₁ _).symm
           (AlgebraTensorModule.congr (LinearEquiv.refl R₁ R₁)
             (D.sectionsEquivPatchedModule R) x)) = D.baseChangeFst R x := by
   induction x using TensorProduct.inductionOn with
   | tmul _ _ => simp | add _ _ hx hy => simp only [map_add, hx, hy]
 /-- `PatchedModule.compareSnd` commutes with `D.baseChangeSnd` along `sectionsEquivPatchedModule`
-and `balancedExtensionEquivTensorProduct`. -/
+and `BalancedExtension.tensorProductEquiv`. -/
 theorem GlueingDatum.compareSnd_sectionsEquivPatchedModule (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂)
     (x : R₂ ⊗[R] D.sections R) :
     PatchedModule.compareSnd (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap
-        ((balancedExtensionEquivTensorProduct R R₂ _).symm
+        ((BalancedExtension.tensorProductEquiv R R₂ _).symm
           (AlgebraTensorModule.congr (LinearEquiv.refl R₂ R₂)
             (D.sectionsEquivPatchedModule R) x)) = D.baseChangeSnd R x := by
   induction x using TensorProduct.inductionOn with
   | tmul _ _ => simp | add _ _ hx hy => simp only [map_add, hx, hy]
 /-- `D.baseChangeFst` commutes with `PatchedModule.compareFst` along
-`balancedExtensionEquivTensorProduct` and `sectionsEquivPatchedModule.symm`. -/
+`BalancedExtension.tensorProductEquiv` and `sectionsEquivPatchedModule.symm`. -/
 theorem GlueingDatum.baseChangeFst_sectionsEquivPatchedModule_symm
     (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂)
     (x : BalancedExtension (algebraMap R R₁)
       (PatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap)) :
     D.baseChangeFst R (AlgebraTensorModule.congr (LinearEquiv.refl R₁ R₁)
-        (D.sectionsEquivPatchedModule R).symm (balancedExtensionEquivTensorProduct R R₁ _ x)) =
+        (D.sectionsEquivPatchedModule R).symm (BalancedExtension.tensorProductEquiv R R₁ _ x)) =
       PatchedModule.compareFst (GlueingDatum.commSq R R₁ R₂ R₁₂)
         D.patchedTransition.toLinearMap x := by
   induction x using BalancedExtension.induction_on with
   | tmul _ _ => simp | add _ _ hx hy => simp only [map_add, hx, hy]
 /-- `D.baseChangeSnd` commutes with `PatchedModule.compareSnd` along
-`balancedExtensionEquivTensorProduct` and `sectionsEquivPatchedModule.symm`. -/
+`BalancedExtension.tensorProductEquiv` and `sectionsEquivPatchedModule.symm`. -/
 theorem GlueingDatum.baseChangeSnd_sectionsEquivPatchedModule_symm
     (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂)
     (x : BalancedExtension (algebraMap R R₂)
       (PatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap)) :
     D.baseChangeSnd R (AlgebraTensorModule.congr (LinearEquiv.refl R₂ R₂)
-        (D.sectionsEquivPatchedModule R).symm (balancedExtensionEquivTensorProduct R R₂ _ x)) =
+        (D.sectionsEquivPatchedModule R).symm (BalancedExtension.tensorProductEquiv R R₂ _ x)) =
       PatchedModule.compareSnd (GlueingDatum.commSq R R₁ R₂ R₁₂)
         D.patchedTransition.toLinearMap x := by
   induction x using BalancedExtension.induction_on with
@@ -358,9 +358,9 @@ def GlueingDatum.toSectionsOfModule :
 private theorem ofModule_patchedTransition_map
     (x : BalancedExtension (algebraMap R₁ R₁₂) (BalancedExtension (algebraMap R R₁) N)) :
     (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).patchedTransition (BalancedExtension.map
-        (algebraMap R₁ R₁₂) (balancedExtensionEquivTensorProduct R R₁ N).toLinearMap x) =
+        (algebraMap R₁ R₁₂) (BalancedExtension.tensorProductEquiv R R₁ N).toLinearMap x) =
       BalancedExtension.map (algebraMap R₂ R₁₂)
-        (balancedExtensionEquivTensorProduct R R₂ N).toLinearMap
+        (BalancedExtension.tensorProductEquiv R R₂ N).toLinearMap
         (BalancedExtension.commSqEquiv (GlueingDatum.commSq R R₁ R₂ R₁₂) N x) := by
   induction x using BalancedExtension.induction_on with
   | tmul r₁₂ z => induction z using BalancedExtension.induction_on with
@@ -369,9 +369,9 @@ private theorem ofModule_patchedTransition_map
   | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
 private theorem commSqEquiv_map_symm (x : BalancedExtension (algebraMap R₁ R₁₂) (R₁ ⊗[R] N)) :
     BalancedExtension.commSqEquiv (GlueingDatum.commSq R R₁ R₂ R₁₂) N (BalancedExtension.map
-        (algebraMap R₁ R₁₂) (balancedExtensionEquivTensorProduct R R₁ N).symm.toLinearMap x) =
+        (algebraMap R₁ R₁₂) (BalancedExtension.tensorProductEquiv R R₁ N).symm.toLinearMap x) =
       BalancedExtension.map (algebraMap R₂ R₁₂)
-        (balancedExtensionEquivTensorProduct R R₂ N).symm.toLinearMap
+        (BalancedExtension.tensorProductEquiv R R₂ N).symm.toLinearMap
         ((GlueingDatum.ofModule R₁ R₂ R₁₂ R N).patchedTransition x) := by
   induction x using BalancedExtension.induction_on with
   | tmul r₁₂ z => induction z using TensorProduct.inductionOn with
@@ -390,10 +390,10 @@ noncomputable def GlueingDatum.sectionsOfModuleEquivPatchedModule :
   let e : PatchedModule hsq (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).patchedTransition.toLinearMap
       ≃ₗ[R] PatchedModule hsq (BalancedExtension.commSqEquiv hsq N).toLinearMap :=
     LinearEquiv.ofLinearMap
-      (PatchedModule.map (balancedExtensionEquivTensorProduct R R₁ N).symm.toLinearMap
-        (balancedExtensionEquivTensorProduct R R₂ N).symm.toLinearMap commSqEquiv_map_symm)
-      (PatchedModule.map (balancedExtensionEquivTensorProduct R R₁ N).toLinearMap
-        (balancedExtensionEquivTensorProduct R R₂ N).toLinearMap ofModule_patchedTransition_map)
+      (PatchedModule.map (BalancedExtension.tensorProductEquiv R R₁ N).symm.toLinearMap
+        (BalancedExtension.tensorProductEquiv R R₂ N).symm.toLinearMap commSqEquiv_map_symm)
+      (PatchedModule.map (BalancedExtension.tensorProductEquiv R R₁ N).toLinearMap
+        (BalancedExtension.tensorProductEquiv R R₂ N).toLinearMap ofModule_patchedTransition_map)
       (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
       (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
   (GlueingDatum.sectionsEquivPatchedModule R _).trans e
