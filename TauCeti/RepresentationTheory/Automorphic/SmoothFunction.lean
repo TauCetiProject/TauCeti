@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Algebra.Monoid
-public import Mathlib.RepresentationTheory.Invariants
-public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
@@ -267,47 +264,29 @@ theorem continuous_eval
   exact hd.comp
     (continuous_fst.prodMk (QuotientGroup.continuous_mk.comp continuous_snd))
 
-/-- Pull back the smooth slices along a smooth self-map and shift their finite indices. -/
-private def translateSlices (a : C^∞⟮I, M; I, M⟯) (y : F) :
-    (F → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) →ₐ[ℂ] (F → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :=
-  AlgHom.pi fun x ↦
-    (ContMDiffMap.compRightComplexAlgHom a).comp (Pi.evalAlgHom ℂ _ (x * y))
-
-omit [TopologicalSpace F] [SeparatelyContinuousMul F] in
-private theorem translateSlices_apply (a : C^∞⟮I, M; I, M⟯) (y : F)
-    (f : F → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : F) :
-    translateSlices a y f x = (f (x * y)).comp a := by
-  simp [translateSlices, ContMDiffMap.compRightComplexAlgHom_apply]
-
-omit [TopologicalSpace F] [SeparatelyContinuousMul F] in
-private theorem translateSlices_eval (a : C^∞⟮I, M; I, M⟯) (y : F)
-    (f : F → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : F) (m : M) :
-    translateSlices a y f x m = f (x * y) (a m) := by
-  rw [translateSlices_apply, ContMDiffMap.comp_apply]
-
 omit [Nonempty (CompactOpenSubgroup F)] in
 private theorem translateSlices_mem_level (a : C^∞⟮I, M; I, M⟯) (y : F) {J : CompactOpenSubgroup F}
     {f : F → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : f ∈ level I M J.toSubgroup) :
-    translateSlices a y f ∈ level I M (ContinuousAut.conj y • J).toSubgroup := by
+    ContMDiffMap.translateSlices a y f ∈ level I M (ContinuousAut.conj y • J).toSubgroup := by
   refine mem_level_iff.mpr fun x j ↦ ?_
   have hj : y⁻¹ * (j : F) * y ∈ J :=
     ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.mp
       ((ContinuousAut.conj y • J).mem_toSubgroup.mp j.property)
   have h := mem_level_iff.mp hf (x * y) ⟨_, J.mem_toSubgroup.mpr hj⟩
   have he : x * (j : F) * y = (x * y) * (y⁻¹ * j * y) := by group
-  rw [translateSlices_apply, translateSlices_apply, he, h]
+  rw [ContMDiffMap.translateSlices_apply, ContMDiffMap.translateSlices_apply, he, h]
 
 /-- Pullback and finite index shift preserve the union of the compact open levels. -/
 private def translateFiniteLevel (a : C^∞⟮I, M; I, M⟯) (y : F) :
     AdelicSmoothFunction I M F →ₐ[ℂ] AdelicSmoothFunction I M F :=
-  ((translateSlices a y).comp (finiteLevel I M F).val).codRestrict _ fun f ↦ by
+  ((ContMDiffMap.translateSlices a y).comp (finiteLevel I M F).val).codRestrict _ fun f ↦ by
     obtain ⟨J, hJ⟩ := mem_finiteLevel_iff.mp f.property
     exact mem_finiteLevel_iff.mpr ⟨ContinuousAut.conj y • J, translateSlices_mem_level a y hJ⟩
 
 private theorem translateFiniteLevel_eval (a : C^∞⟮I, M; I, M⟯) (y : F)
     (f : AdelicSmoothFunction I M F) (x : M × F) :
     (translateFiniteLevel a y f).eval x = f.eval (a x.1, x.2 * y) :=
-  translateSlices_eval a y f.val x.2 x.1
+  ContMDiffMap.translateSlices_eval a y f.val x.2 x.1
 
 section Translation
 
@@ -316,15 +295,16 @@ variable [Monoid M] [ContMDiffMul I ∞ M]
 /-- Right translation of a family at level `J` has level `y_f J y_f⁻¹`. -/
 def rightTranslateLevel (y : M × F) (J : CompactOpenSubgroup F) :
     level I M J.toSubgroup →ₐ[ℂ] level I M (ContinuousAut.conj y.2 • J).toSubgroup :=
-  ((translateSlices (smoothRightMul I y.1) y.2).comp (level I M J.toSubgroup).val).codRestrict _
-    fun f ↦ translateSlices_mem_level (smoothRightMul I y.1) y.2 f.property
+  ((ContMDiffMap.translateSlices (smoothRightMul I y.1) y.2).comp
+    (level I M J.toSubgroup).val).codRestrict _
+      fun f ↦ translateSlices_mem_level (smoothRightMul I y.1) y.2 f.property
 
 omit [Nonempty (CompactOpenSubgroup F)] in
 @[simp]
 theorem rightTranslateLevel_apply (y : M × F) (J : CompactOpenSubgroup F)
     (f : level I M J.toSubgroup) (x : F) (m : M) :
     (rightTranslateLevel y J f).val x m = f.val (x * y.2) (m * y.1) :=
-  translateSlices_eval (smoothRightMul I y.1) y.2 f.val x m
+  ContMDiffMap.translateSlices_eval (smoothRightMul I y.1) y.2 f.val x m
 
 /-- Right translation `R(y)f(x) = f(xy)` as a complex algebra endomorphism. -/
 def rightTranslate (y : M × F) :

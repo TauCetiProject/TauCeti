@@ -31,6 +31,8 @@ and `B` complexifications
 Differentiation commutes with real and imaginary parts at every nonzero differentiability
 order. Precomposition with a smooth map is a complex algebra homomorphism
 (`ContMDiffMap.compRightComplexAlgHom`), used to pull back complex-valued differential data.
+For indexed families, `ContMDiffMap.translateSlices` combines this pullback with right
+translation of the indices.
 For a diffeomorphism it is a complex algebra isomorphism (`Diffeomorph.compRightComplexAlgEquiv`),
 and conjugating by it carries the complex-linear operators on the functions on one manifold to
 those on the other (`Diffeomorph.pushforwardOperator`), functorially in the diffeomorphism. An
@@ -114,6 +116,24 @@ def compRightComplexAlgHom (φ : C^n⟮J, N; I, M⟯) :
 theorem compRightComplexAlgHom_apply (φ : C^n⟮J, N; I, M⟯)
     (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : compRightComplexAlgHom φ f = f.comp φ := by
   simp [compRightComplexAlgHom]
+
+/-- Pull back a family of smooth functions along a smooth map and right shift its indices. -/
+def translateSlices {F : Type*} [Mul F] (a : C^n⟮J, N; I, M⟯) (y : F) :
+    (F → C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) →ₐ[ℂ] (F → C^n⟮J, N; 𝓘(ℝ, ℂ), ℂ⟯) :=
+  AlgHom.pi fun x ↦ (compRightComplexAlgHom a).comp (Pi.evalAlgHom ℂ _ (x * y))
+
+/-- The shifted slice is the pullback of the original slice. -/
+@[simp]
+theorem translateSlices_apply {F : Type*} [Mul F] (a : C^n⟮J, N; I, M⟯) (y : F)
+    (f : F → C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : F) :
+    translateSlices a y f x = (f (x * y)).comp a := by
+  simp [translateSlices]
+
+/-- Evaluate a shifted and pulled-back smooth family. -/
+theorem translateSlices_eval {F : Type*} [Mul F] (a : C^n⟮J, N; I, M⟯) (y : F)
+    (f : F → C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : F) (m : N) :
+    translateSlices a y f x m = f (x * y) (a m) := by
+  rw [translateSlices_apply, ContMDiffMap.comp_apply]
 
 /-- Pullback along the identity is the identity algebra homomorphism. -/
 @[simp]
