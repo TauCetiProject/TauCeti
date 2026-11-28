@@ -52,6 +52,9 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   kernel, folded onto the strictly increasing pairs `i < j`.
 * `TauCeti.prod_prod_Ioi_comp_perm`: a product of a symmetric function over the increasing pairs is
   invariant under permuting the indices.
+* `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
+  product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
+  additively).
 * `Finset.prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag`: a product over weakly increasing
   pairs separates into the strictly increasing pairs and the diagonal.
 * `Finset.prod_product_mul_pow` and `Finset.sum_product_nsmul_add`: over `s ×ˢ s`, a product of
@@ -88,6 +91,17 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 public section
 
 namespace Finset
+
+/-- A function equal to `1` on the diagonal of `s` has the same product over the off-diagonal
+pairs of `s` as over `s ×ˢ s`. -/
+@[to_additive /-- A function vanishing on the diagonal of `s` has the same sum over the
+off-diagonal pairs of `s` as over `s ×ˢ s`. -/]
+theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset ι)
+    {f : ι × ι → M} (hf : ∀ a ∈ s, f (a, a) = 1) :
+    ∏ p ∈ s.offDiag, f p = ∏ p ∈ s ×ˢ s, f p := by
+  classical
+  rw [← diag_union_offDiag, prod_union (disjoint_diag_offDiag s), prod_diag, prod_eq_one hf,
+    one_mul]
 
 /-- A product over weakly increasing pairs splits into the strictly increasing pairs and the
 diagonal. -/
@@ -363,9 +377,8 @@ theorem sum_univ_prod_eq_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
     ∑ ij : l × l, F ij =
       ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (F ij + F ij.swap) := by
   classical
-  rw [← univ_product_univ, ← diag_union_offDiag, sum_union (disjoint_diag_offDiag _), sum_diag,
-    sum_offDiag_eq_sum_lt_add_swap, diag_union_offDiag]
-  simp only [hdiag, sum_const_zero, zero_add]
+  rw [← univ_product_univ, ← sum_offDiag_eq_sum_product _ fun a _ ↦ hdiag a,
+    sum_offDiag_eq_sum_lt_add_swap]
 
 /-- A symmetric double sum is its diagonal plus twice the sum over increasing pairs. -/
 theorem sum_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [AddCommMonoid G]

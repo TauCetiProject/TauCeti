@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -57,9 +58,8 @@ theorem card_le_plotkin (C : Finset (ι → α)) {d : ℕ}
       calc #C.offDiag • d ≤ ∑ p ∈ C.offDiag, hammingDist p.1 p.2 :=
             card_nsmul_le_sum _ _ _ fun p hp ↦
               hd p.1 (mem_offDiag.1 hp).1 p.2 (mem_offDiag.1 hp).2.1 (mem_offDiag.1 hp).2.2
-        _ = ∑ p ∈ C ×ˢ C, hammingDist p.1 p.2 := by
-            rw [← diag_union_offDiag, sum_union (disjoint_diag_offDiag C), sum_diag]
-            simp only [hammingDist_self, sum_const_zero, zero_add]
+        _ = ∑ p ∈ C ×ˢ C, hammingDist p.1 p.2 :=
+            sum_offDiag_eq_sum_product C fun _ _ ↦ hammingDist_self _
         _ = T := sum_product' ..
     calc c * (c - 1) * d = ((#C.offDiag • d : ℕ) : ℝ) := by
           push_cast [offDiag_card, Nat.cast_sub (Nat.le_mul_self _), smul_eq_mul]
@@ -75,15 +75,21 @@ theorem card_le_plotkin (C : Finset (ι → α)) {d : ℕ}
     simp only [n, c]
     exact_mod_cast hsum
   have hup : q * T ≤ (q - 1) * n * c ^ 2 := by
-    have := sum_le_sum fun i (_ : i ∈ univ) ↦ hcs i
-    rw [sum_const, card_univ, nsmul_eq_mul, ← mul_sum] at this
-    nlinarith
+    have hcs' := sum_le_sum fun i (_ : i ∈ univ) ↦ hcs i
+    rw [sum_const, card_univ, nsmul_eq_mul, ← mul_sum] at hcs'
+    have hqsum : q * T + q * ∑ i, ∑ a, (#{x ∈ C | x i = a} : ℝ) ^ 2 = q * (n * c ^ 2) := by
+      rw [← mul_add, hsum']
+    linarith
   have hden : 0 < q * d - (q - 1) * n := by linarith
   rw [le_div_iff₀ hden]
   have hc0 : 0 ≤ c := Nat.cast_nonneg _
   rcases hc0.eq_or_lt with hc | hc
   · rw [← hc, zero_mul]
     exact mul_nonneg hq (Nat.cast_nonneg _)
-  · nlinarith [mul_le_mul_of_nonneg_left hlow hq]
+  · refine le_of_mul_le_mul_left ?_ hc
+    calc c * (c * (q * d - (q - 1) * n))
+        = q * (c * (c - 1) * d) + c * (q * d) - (q - 1) * n * c ^ 2 := by ring
+      _ ≤ q * T + c * (q * d) - (q - 1) * n * c ^ 2 := by gcongr
+      _ ≤ c * (q * d) := by linarith
 
 end Finset
