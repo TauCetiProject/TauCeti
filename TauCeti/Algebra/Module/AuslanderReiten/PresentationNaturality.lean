@@ -178,9 +178,9 @@ variable {k A P₀ P₁ Q₀ Q₁ N : Type*} [CommRing k] [Ring A] [Algebra k A]
   [AddCommMonoid P₀] [Module A P₀] [AddCommMonoid P₁] [Module A P₁]
   [AddCommMonoid Q₀] [Module A Q₀] [AddCommMonoid Q₁] [Module A Q₁]
   [AddCommGroup N] [Module A N] [Module k N] [IsScalarTower k A N]
-  [Module.Finite A P₀] [Module.Projective A P₀]
+  [Module.Projective A P₀]
   [Module.Finite A P₁] [Module.Projective A P₁]
-  [Module.Finite A Q₀] [Module.Projective A Q₀]
+  [Module.Projective A Q₀]
   [Module.Finite A Q₁] [Module.Projective A Q₁]
   {p : P₁ →ₗ[A] P₀} {q : Q₁ →ₗ[A] Q₀}
 

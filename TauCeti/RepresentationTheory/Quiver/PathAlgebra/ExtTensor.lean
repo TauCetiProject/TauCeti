@@ -10,12 +10,12 @@ public import TauCeti.RingTheory.MatlisDuality.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
 import TauCeti.RepresentationTheory.Quiver.PathAlgebra.StandardResolution
 import TauCeti.RingTheory.MatlisDuality.ArtinAlgebra
-import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
 # The regular-dual Ext tensor formula for path algebras
 
-For the path algebra `A = kQ` of a quiver with finitely many paths and `D = Hom_k(-, k)`,
+For the path algebra `A = kQ` over a field `k` of a quiver with finitely many paths and
+`D = Hom_k(-, k)`,
 `Ext¹_A(D A, A) ⊗_A M ≃ Ext¹_A(D A, M)` canonically for every left `A`-module `M`.
 Here `D A` is the dual of the right regular module. The comparison is natural in `M` and
 sends a pure tensor to the extension obtained by pushout along the map `a ↦ a • m`.
@@ -42,8 +42,9 @@ variable (k : Type w) (Q : Type u) [Field k] [Quiver.{v} Q] [Finite (Quiver.Tota
 local notation "A" => pathAlgebra k Q
 local notation "DA" => of A (MatlisDual k k A)
 
-/-- Over a path algebra with finitely many paths, `Ext¹(D(kQ), -)` is computed by tensoring with
-`Ext¹(D(kQ), kQ)`. The right action on the first tensor factor comes from right multiplication on
+/-- For a path algebra over a field `k` with finitely many paths, `Ext¹(D(kQ), -)` is computed
+by tensoring with `Ext¹(D(kQ), kQ)`. The right action on the first tensor factor comes from
+right multiplication on
 `kQ`. -/
 noncomputable def extDualRegularTensorEquiv (M : ModuleCat.{max u v w} A) :
     BalancedTensorProduct k A (Ext DA (of A A) 1) M ≃ₗ[k] Ext DA M 1 := by

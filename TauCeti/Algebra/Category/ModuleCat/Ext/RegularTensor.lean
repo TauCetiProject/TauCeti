@@ -5,18 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Ext.Presentation
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Ext
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
-import TauCeti.Algebra.Category.ModuleCat.Algebra
-import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect
 import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
-import TauCeti.Algebra.Module.AuslanderReiten.TensorCokernel
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
-import Mathlib.Algebra.Algebra.Opposite
 
 /-!
 # Tensor description of Ext from a finite projective resolution of length one
@@ -49,17 +42,6 @@ universe u v
 
 variable (k : Type v) {A : Type u} [CommRing k] [Ring A] [Algebra k A]
 
-/-- Right multiplication in the coefficient module gives a right `A`-action on `Extⁿ_A(M,A)`. -/
-scoped instance extRegularModule (M : ModuleCat.{u} A) (n : ℕ) :
-    Module Aᵐᵒᵖ (Ext M (of A A) n) :=
-  Module.compHom _
-    ((RingEquiv.moduleEndSelf A).trans (endRingEquiv (of A A)).symm).toRingHom
-
-/-- The right action on `Extⁿ_A(M,A)` pushes forward along right multiplication. -/
-theorem op_smul_extRegular {M : ModuleCat.{u} A} {n : ℕ} (a : A) (x : Ext M (of A A) n) :
-    op a • x = x.comp (Ext.mk₀ (ofHom (LinearMap.toSpanSingleton A A a))) (add_zero n) := by
-  exact Ext.smul_end_def _ x
-
 variable {M Y Z : ModuleCat.{u} A} {n : ℕ}
 
 /-- The canonical balanced evaluation map from extensions by the regular module to extensions
@@ -75,8 +57,8 @@ noncomputable def extRegularTensor (M Y : ModuleCat.{u} A) (n : ℕ) :
       Ext.linearEquiv₀_symm_apply, Ext.bilinearCompOfLinear_apply_apply,
       homSelfLinearEquiv_symm_apply, op_smul_extRegular, Ext.comp_assoc_of_second_deg_zero,
       Ext.mk₀_comp_mk₀]
-    congr 2
-    exact hom_ext (LinearMap.toSpanSingleton_comp_toSpanSingleton y a))
+    exact congrArg (fun f : of A A ⟶ Y ↦ x.comp (Ext.mk₀ f) (add_zero n))
+      (hom_ext (LinearMap.toSpanSingleton_comp_toSpanSingleton y a)))
 
 /-- On a simple tensor the evaluation pushes forward along `a ↦ a • y`. -/
 @[simp]
@@ -94,83 +76,61 @@ theorem extRegularTensor_naturality (g : Y ⟶ Z)
   | ht x y =>
     simp only [BalancedTensorProduct.lTensor_tmul, extRegularTensor_tmul,
       Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀]
-    congr 2
-    exact hom_ext (LinearMap.comp_toSpanSingleton g.hom y).symm
+    rw [ofHom_toSpanSingleton_comp]
   | ha t s ht hs => simp [ht, hs]
 
-variable {S : ShortComplex (ModuleCat.{u} A)} (hS : S.ShortExact)
-    [Module.Finite A S.X₁] [Module.Projective A S.X₁]
-    [Module.Finite A S.X₂] [Module.Projective A S.X₂]
+/-- With regular coefficients, evaluation is the balanced tensor right unit after identifying
+the bundled regular module with the native algebra. The explicit module arguments distinguish
+the bundled ground-ring action from the native one on their definitionally equal carriers. -/
+theorem extRegularTensor_eq_rid :
+    extRegularTensor k M (of A A) n =
+      (BalancedTensorProduct.rid k A (Ext M (of A A) n)).toLinearMap.comp
+        (@BalancedTensorProduct.lTensor k A (Ext M (of A A) n) (of A A)
+          _ _ _ _ _ (of A A).isAddCommGroup
+          (Algebra.instModuleCarrier (S₀ := k) (M := of A A)) (of A A).isModule
+          A _ Algebra.toModule Semiring.toModule Algebra.toModule
+          (Algebra.instIsScalarTowerCarrier (S₀ := k) (M := of A A)) _ LinearMap.id) := by
+  refine @BalancedTensorProduct.hom_ext k A (Ext M (of A A) n) (of A A)
+    _ _ _ _ _ (of A A).isAddCommGroup
+    (Algebra.instModuleCarrier (S₀ := k) (M := of A A)) (of A A).isModule _ _ _ _ _ ?_
+  intro x a
+  have ht := @BalancedTensorProduct.lTensor_tmul k A (Ext M (of A A) n) (of A A)
+    _ _ _ _ _ (of A A).isAddCommGroup
+    (Algebra.instModuleCarrier (S₀ := k) (M := of A A)) (of A A).isModule
+    A _ Algebra.toModule Semiring.toModule Algebra.toModule
+    (Algebra.instIsScalarTowerCarrier (S₀ := k) (M := of A A)) _ LinearMap.id x a
+  rw [LinearMap.comp_apply, extRegularTensor_tmul, ht, LinearMap.id_apply, LinearEquiv.coe_coe,
+    BalancedTensorProduct.rid_tmul k A (Ext M (of A A) n) x (a : A), op_smul_extRegular]
 
-variable {W : Type u} [AddCommGroup W] [Module A W] [Module k W] [IsScalarTower k A W]
+variable {S : ShortComplex (ModuleCat.{u} A)}
+    [Module.Finite A S.X₁] [Module.Projective A S.X₁] [Module.Projective A S.X₂]
 
-private noncomputable def transposeTensorEquivExt (eW : W ≃ₗ[A] Y) :
-    BalancedTensorProduct k A (AuslanderReitenTranspose S.f.hom) W ≃ₗ[k] Ext S.X₃ Y 1 :=
-  (LinearMap.auslanderReitenTransposeTensorEquivCokernel S.f.hom).trans
-    ((covariantDefectEquivHomQuotient k eW S.f).trans (homCokernelEquivExt k hS Y))
-
-@[simp]
-private theorem transposeTensorEquivExt_mk (eW : W ≃ₗ[A] Y)
-    (φ : Module.Dual A S.X₁) (w : W) :
-    transposeTensorEquivExt k hS eW
-        (BalancedTensorProduct.tmul k A (AuslanderReitenTranspose.mk S.f.hom φ) w) =
-      hS.extClass.comp (Ext.mk₀ (ofHom (eW.toLinearMap.comp (φ.smulRight w)))) (add_zero 1) := by
-  simp only [transposeTensorEquivExt, LinearEquiv.trans_apply,
-    LinearMap.auslanderReitenTransposeTensorEquivCokernel_tmul, covariantDefectEquivHomQuotient_mk]
-  rw [homCokernelEquivExt_mk k hS Y]
-  congr 4
-  ext b
-  simp
-
-private noncomputable def transposeEquivExtRegular :
-    AuslanderReitenTranspose S.f.hom ≃ₗ[k] Ext S.X₃ (of A A) 1 :=
-  (BalancedTensorProduct.rid k A _).symm.trans
-    (transposeTensorEquivExt k hS (LinearEquiv.refl A A : A ≃ₗ[A] of A A))
-
-@[simp]
-private theorem transposeEquivExtRegular_mk (φ : Module.Dual A S.X₁) :
-    transposeEquivExtRegular k hS (AuslanderReitenTranspose.mk S.f.hom φ) =
-      hS.extClass.comp (Ext.mk₀ (ofHom φ)) (add_zero 1) := by
-  rw [transposeEquivExtRegular, LinearEquiv.trans_apply, BalancedTensorProduct.rid_symm_apply,
-    transposeTensorEquivExt_mk]
-  congr 2
-  ext b
-  simp
-
-private theorem transposeEquivExtRegular_op_smul (a : A)
-    (t : AuslanderReitenTranspose S.f.hom) :
-    transposeEquivExtRegular k hS (op a • t) = op a • transposeEquivExtRegular k hS t := by
-  obtain ⟨φ, rfl⟩ := AuslanderReitenTranspose.mk_surjective S.f.hom t
-  rw [← map_smul, transposeEquivExtRegular_mk, transposeEquivExtRegular_mk, op_smul_extRegular,
-    Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀]
-  refine congrArg (fun f : S.X₁ ⟶ of A A ↦ hS.extClass.comp (Ext.mk₀ f) (add_zero 1)) ?_
-  ext b
-  simp
-
-/-- A length-one resolution of `M` by finite projectives makes the canonical evaluation
+/-- A length-one projective resolution of `M` with finitely generated kernel makes the evaluation
 `Ext¹_A(M,A) ⊗_A Y → Ext¹_A(M,Y)` bijective. -/
 theorem extRegularTensor_bijective_of_shortExact (hS : S.ShortExact) (Y : ModuleCat.{u} A) :
     Function.Bijective (extRegularTensor k S.X₃ Y 1) := by
-  let e := BalancedTensorProduct.congr (transposeEquivExtRegular k hS) (LinearEquiv.refl k Y)
-    (transposeEquivExtRegular_op_smul k hS) (fun _ _ ↦ by simp only [LinearEquiv.refl_apply])
+  let e := BalancedTensorProduct.congr
+    ((hS.auslanderReitenTransposeEquivExtRegular).restrictScalars k) (LinearEquiv.refl k Y)
+    (fun a t ↦ (hS.auslanderReitenTransposeEquivExtRegular).map_smul (op a) t)
+    (fun _ _ ↦ by simp only [LinearEquiv.refl_apply])
   have htmul (t : AuslanderReitenTranspose S.f.hom) (y : Y) :
       e (BalancedTensorProduct.tmul k A t y) =
-        BalancedTensorProduct.tmul k A (transposeEquivExtRegular k hS t) y :=
+        BalancedTensorProduct.tmul k A (hS.auslanderReitenTransposeEquivExtRegular t) y :=
     BalancedTensorProduct.congr_tmul _ _ _ _ t y
   have he : (extRegularTensor k S.X₃ Y 1).comp e.toLinearMap =
-      (transposeTensorEquivExt k hS (LinearEquiv.refl A Y)).toLinearMap := by
+      (auslanderReitenTransposeTensorEquivExt k hS (LinearEquiv.refl A Y)).toLinearMap := by
     apply BalancedTensorProduct.hom_ext
     intro t y
-    obtain ⟨φ, rfl⟩ := AuslanderReitenTranspose.mk_surjective S.f.hom t
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-    rw [htmul, extRegularTensor_tmul,
-      transposeEquivExtRegular_mk, transposeTensorEquivExt_mk,
-      Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀]
-    refine congrArg (fun f : S.X₁ ⟶ Y ↦ hS.extClass.comp (Ext.mk₀ f) (add_zero 1)) ?_
-    ext b
-    simp
+    have h := auslanderReitenTransposeTensorEquivExt_naturality k hS
+      (W := A) (W' := Y) (Y := of A A) (Z := Y)
+      (LinearEquiv.refl A A : A ≃ₗ[A] of A A) (LinearEquiv.refl A Y)
+      (LinearMap.toSpanSingleton A Y y) t 1
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, htmul, extRegularTensor_tmul,
+      LinearMap.toSpanSingleton_apply, one_smul, hS.auslanderReitenTransposeEquivExtRegular_apply k,
+      LinearEquiv.refl_toLinearMap, LinearMap.id_comp,
+      LinearEquiv.refl_symm, LinearMap.comp_id] using h.symm
   have hb : Function.Bijective ((extRegularTensor k S.X₃ Y 1).comp e.toLinearMap) :=
-    he ▸ (transposeTensorEquivExt k hS (LinearEquiv.refl A Y)).bijective
+    he ▸ (auslanderReitenTransposeTensorEquivExt k hS (LinearEquiv.refl A Y)).bijective
   exact (Function.Bijective.of_comp_iff _ e.bijective).mp hb
 
 /-- A finitely presented module of projective dimension at most one satisfies the tensor formula
