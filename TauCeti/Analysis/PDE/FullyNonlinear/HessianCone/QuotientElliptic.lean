@@ -10,17 +10,21 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Order.Interval.Set.Monotone
-import TauCeti.Analysis.MvPolynomial.Jacobian
+import TauCeti.Analysis.MvPolynomial.ElementarySymmetric
 import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
 
 /-!
 # Strict ellipticity of normalized Hessian quotients
 
 On `Γ_k`, each coordinate derivative of `(σ_k/σ_l)^(1/(k-l))` is strictly positive
-for `l < k`. Newton's inequality and the strict log-concavity of binomial coefficients
-make the successive quotients of the elementary symmetric functions of the deleted vector
-strictly decreasing. The quotient rule then gives a positive numerator, since the terms
-involving the deleted coordinate cancel.
+for `l < k`. This provides the ellipticity inequalities for Hessian quotient operators
+and for constructing admissible pairs from these quotients.
+
+## References
+
+* J. Spruck, *Geometric aspects of the theory of fully nonlinear elliptic equations*, in
+  *Global theory of minimal surfaces*, Clay Math. Proc. 2 (2005), §2, Theorem 2.16.
+  https://math.jhu.edu/~js/msri.notes.pdf
 -/
 
 public section
@@ -29,65 +33,11 @@ open Finset Function MvPolynomial
 
 namespace TauCeti
 
-private theorem choose_mul_choose_lt_sq {n j : ℕ} (hj : j + 1 ≤ n) :
-    (n.choose j : ℝ) * n.choose (j + 2) < (n.choose (j + 1) : ℝ) ^ 2 := by
-  let q : ℝ := ((n - (j + 1) : ℕ) : ℝ)
-  have hq : 0 ≤ q := by positivity
-  have hc : (n - j : ℕ) = (n - (j + 1)) + 1 := by omega
-  have h₁ : (n.choose (j + 1) : ℝ) * (j + 1) = n.choose j * (q + 1) := by
-    have h := congrArg (fun t : ℕ ↦ (t : ℝ)) (Nat.choose_succ_right_eq n j)
-    push_cast [hc] at h
-    simpa only [q] using h
-  have h₂ : (n.choose (j + 2) : ℝ) * (j + 2) = n.choose (j + 1) * q := by
-    have h := congrArg (fun t : ℕ ↦ (t : ℝ)) (Nat.choose_succ_right_eq n (j + 1))
-    push_cast at h
-    simpa only [q, add_assoc, one_add_one_eq_two] using h
-  have hscale : 0 < (q + 1) * (j + 2) := by positivity
-  apply (mul_lt_mul_iff_of_pos_right hscale).mp
-  calc
-    _ = ((n.choose j : ℝ) * (q + 1)) * (n.choose (j + 2) * (j + 2)) := by ring
-    _ = (n.choose (j + 1) : ℝ) ^ 2 * ((j + 1) * q) := by rw [← h₁, h₂]; ring
-    _ < _ := by
-      have hpos : 0 < (n.choose (j + 1) : ℝ) := by
-        exact_mod_cast Nat.choose_pos hj
-      apply mul_lt_mul_of_pos_left _ (sq_pos_of_pos hpos)
-      nlinarith
-
-private theorem eval_esymm_mul_eval_esymm_lt_sq_of_ne_zero {n j : ℕ} (μ : Fin n → ℝ)
-    (hmid : eval μ (esymm (Fin n) ℝ (j + 1)) ≠ 0) :
-    eval μ (esymm (Fin n) ℝ j) * eval μ (esymm (Fin n) ℝ (j + 2)) <
-      eval μ (esymm (Fin n) ℝ (j + 1)) ^ 2 := by
-  by_cases hj : j + 2 ≤ n
-  · let a : ℝ := n.choose j
-    let b : ℝ := n.choose (j + 1)
-    let c : ℝ := n.choose (j + 2)
-    have ha : 0 < a := by
-      dsimp [a]
-      exact_mod_cast Nat.choose_pos (by omega : j ≤ n)
-    have hb : 0 < b := by
-      dsimp [b]
-      exact_mod_cast Nat.choose_pos (by omega : j + 1 ≤ n)
-    have hc : 0 < c := by
-      dsimp [c]
-      exact_mod_cast Nat.choose_pos hj
-    have hnew := normalizedEsymm_mul_normalizedEsymm_le_sq μ j
-    simp only [normalizedEsymm_def, Fintype.card_fin, div_mul_div_comm, div_pow] at hnew
-    have hab : a * c < b ^ 2 := choose_mul_choose_lt_sq (by omega)
-    apply (mul_lt_mul_iff_of_pos_right (sq_pos_of_pos hb)).mp
-    calc
-      _ ≤ eval μ (esymm (Fin n) ℝ (j + 1)) ^ 2 * (a * c) :=
-        (div_le_div_iff₀ (mul_pos ha hc) (sq_pos_of_pos hb)).mp hnew
-      _ < _ := mul_lt_mul_of_pos_left hab (sq_pos_of_ne_zero hmid)
-  · have hz : esymm (Fin n) ℝ (j + 2) = 0 :=
-      esymm_eq_zero_of_card_lt (by simpa using Nat.lt_of_not_ge hj)
-    simpa [hz] using sq_pos_of_ne_zero hmid
-
 private theorem deleted_esymm_pos {n k j : ℕ} {μ : Fin n → ℝ}
     (hμ : μ ∈ hessianCone n k) (hj : j < k) (i : Fin n) :
     0 < eval (update μ i 0) (esymm (Fin n) ℝ j) :=
   eval_update_zero_esymm_pos_of_mem_hessianCone
-    (mem_hessianCone.mpr fun d hd ↦ mem_hessianCone.mp hμ d
-      (mem_Icc.mpr ⟨(mem_Icc.mp hd).1, (mem_Icc.mp hd).2.trans hj⟩)) i
+    (hessianCone_subset_hessianCone (by omega : j + 1 ≤ k) hμ) i
 
 private theorem deleted_esymm_ratio_strictAnti {n k : ℕ} {μ : Fin n → ℝ}
     (hμ : μ ∈ hessianCone n (k + 1)) (i : Fin n) :
@@ -99,15 +49,6 @@ private theorem deleted_esymm_ratio_strictAnti {n k : ℕ} {μ : Fin n → ℝ}
     (deleted_esymm_pos hμ (by omega) i)).mpr
   rw [mul_comm (eval (update μ i 0) (esymm (Fin n) ℝ (j + 2))), ← pow_two]
   exact eval_esymm_mul_eval_esymm_lt_sq_of_ne_zero _ (deleted_esymm_pos hμ (by omega) i).ne'
-
-private theorem hasDerivAt_esymm_coordinate {n : ℕ} (μ : Fin n → ℝ) (i : Fin n) (j : ℕ) :
-    HasDerivAt (fun t : ℝ ↦ eval (μ + t • Pi.single i 1) (esymm (Fin n) ℝ (j + 1)))
-      (eval (update μ i 0) (esymm (Fin n) ℝ j)) 0 := by
-  simp_rw [eval_add_smul_single_esymm_succ]
-  simpa only [id_eq, one_mul] using
-    (((hasDerivAt_id (0 : ℝ)).const_add (μ i)).mul_const
-      (eval (update μ i 0) (esymm (Fin n) ℝ j))).add_const
-      (eval (update μ i 0) (esymm (Fin n) ℝ (j + 1)))
 
 private theorem deriv_hessianQuotient_coordinate_pos {n k l : ℕ} {μ : Fin n → ℝ}
     (hμ : μ ∈ hessianCone n k) (hlk : l < k) (i : Fin n) :
@@ -161,8 +102,7 @@ theorem fderiv_hessianQuotient_single_pos {n k l : ℕ} {μ : Fin n → ℝ}
   let e : Fin n → ℝ := Pi.single i 1
   have hkpos := eval_esymm_pos_of_mem_hessianCone hμ
   have hlpos : 0 < eval μ (esymm (Fin n) ℝ l) :=
-    eval_esymm_pos_of_mem_hessianCone (mem_hessianCone.mpr fun d hd ↦ mem_hessianCone.mp hμ d
-      (mem_Icc.mpr ⟨(mem_Icc.mp hd).1, (mem_Icc.mp hd).2.trans hlk.le⟩))
+    eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone hlk.le hμ)
   have hk := ((esymm (Fin n) ℝ k).hasFDerivAt_eval μ).differentiableAt
   have hl := ((esymm (Fin n) ℝ l).hasFDerivAt_eval μ).differentiableAt
   have hdiv := hk.mul (hl.inv hlpos.ne')

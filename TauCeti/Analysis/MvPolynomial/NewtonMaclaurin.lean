@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Convex.Sequence.DiscreteConcave
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
 
@@ -128,6 +129,38 @@ theorem normalizedEsymm_mul_normalizedEsymm_le_sq (μ : ι → ℝ) (k : ℕ) :
     normalizedEsymm k μ * normalizedEsymm (k + 2) μ ≤ normalizedEsymm (k + 1) μ ^ 2 := by
   simpa only [normalizedEsymm_eq_esymm_div_choose] using
     Multiset.esymm_div_choose_mul_esymm_div_choose_le_sq _ k
+
+/-- **Strict unnormalized Newton inequality** when the middle elementary symmetric value is
+nonzero. -/
+theorem eval_esymm_mul_eval_esymm_lt_sq_of_ne_zero {j : ℕ} (μ : ι → ℝ)
+    (hmid : eval μ (esymm ι ℝ (j + 1)) ≠ 0) :
+    eval μ (esymm ι ℝ j) * eval μ (esymm ι ℝ (j + 2)) <
+      eval μ (esymm ι ℝ (j + 1)) ^ 2 := by
+  let n := Fintype.card ι
+  by_cases hj : j + 2 ≤ n
+  · let a : ℝ := n.choose j
+    let b : ℝ := n.choose (j + 1)
+    let c : ℝ := n.choose (j + 2)
+    have ha : 0 < a := by
+      dsimp [a]
+      exact_mod_cast Nat.choose_pos (by omega : j ≤ n)
+    have hb : 0 < b := by
+      dsimp [b]
+      exact_mod_cast Nat.choose_pos (by omega : j + 1 ≤ n)
+    have hc : 0 < c := by
+      dsimp [c]
+      exact_mod_cast Nat.choose_pos hj
+    have hnew := normalizedEsymm_mul_normalizedEsymm_le_sq μ j
+    simp only [normalizedEsymm_def, div_mul_div_comm, div_pow] at hnew
+    have hab : a * c < b ^ 2 := Nat.cast_choose_mul_choose_lt_sq (by omega)
+    apply (mul_lt_mul_iff_of_pos_right (sq_pos_of_pos hb)).mp
+    calc
+      _ ≤ eval μ (esymm ι ℝ (j + 1)) ^ 2 * (a * c) :=
+        (div_le_div_iff₀ (mul_pos ha hc) (sq_pos_of_pos hb)).mp hnew
+      _ < _ := mul_lt_mul_of_pos_left hab (sq_pos_of_ne_zero hmid)
+  · have hz : esymm ι ℝ (j + 2) = 0 :=
+      esymm_eq_zero_of_card_lt (Nat.lt_of_not_ge hj)
+    simpa [hz] using sq_pos_of_ne_zero hmid
 
 /-- The equality case of Newton's inequality: if `S_{k+2}(λ) ≠ 0` and
 `S_k(λ) S_{k+2}(λ) = S_{k+1}(λ)²`, then all `λ_i` are equal. The hypothesis `S_{k+2} ≠ 0` holds on
