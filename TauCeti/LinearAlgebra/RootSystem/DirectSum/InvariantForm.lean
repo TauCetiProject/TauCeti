@@ -64,15 +64,19 @@ theorem pi_polarization_apply (x : ∀ c, M c) (c : κ) :
   simp [Polarization_apply]
 
 /-- **The canonical bilinear form of a finite direct sum is the orthogonal sum of the summands'
-canonical forms.** -/
-@[simp]
+canonical forms.**
+
+Not a `simp` lemma: `RootPairing.pi_rootForm_single_single` is the `@[simp]` normal form on
+single-coordinate inputs. -/
 theorem pi_rootForm_apply_apply (x y : ∀ c, M c) :
     (pi P).RootForm x y = ∑ c, (P c).RootForm (x c) (y c) := by
   simp only [rootForm_apply_apply, Fintype.sum_sigma, pi_coroot'_apply]
 
 /-- **The canonical coroot bilinear form of a finite direct sum is the orthogonal sum of the
-summands' coroot forms.** -/
-@[simp]
+summands' coroot forms.**
+
+Not a `simp` lemma: `RootPairing.pi_corootForm_single_single` is the `@[simp]` normal form on
+single-coordinate inputs. -/
 theorem pi_corootForm_apply_apply (x y : ∀ c, N c) :
     (pi P).CorootForm x y = ∑ c, (P c).CorootForm (x c) (y c) := by
   dsimp only [CorootForm]
@@ -80,12 +84,15 @@ theorem pi_corootForm_apply_apply (x y : ∀ c, N c) :
 
 /-- Evaluating the canonical root form of `RootPairing.pi P` on two single-coordinate vectors
 in the same summand `c` recovers `(P c).RootForm`. -/
+@[simp]
 theorem pi_rootForm_single_single (c : κ) (x y : M c) :
     (pi P).RootForm (Pi.single c x) (Pi.single c y) = (P c).RootForm x y := by
+  rw [pi_rootForm_apply_apply]
   simp [Pi.apply_single (fun d z ↦ (P d).RootForm z (Pi.single c y d)) (fun _ ↦ by simp)]
 
 /-- Evaluating the canonical coroot form of `RootPairing.pi P` on two single-coordinate vectors
 in the same summand `c` recovers `(P c).CorootForm`. -/
+@[simp]
 theorem pi_corootForm_single_single (c : κ) (x y : N c) :
     (pi P).CorootForm (Pi.single c x) (Pi.single c y) = (P c).CorootForm x y := by
   dsimp only [CorootForm]

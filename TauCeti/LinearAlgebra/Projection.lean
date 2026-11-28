@@ -48,8 +48,14 @@ remains injective.
   other summands.
 * `TauCeti.sum_coe_internalProjection`: over a finite index type the projections onto the summands
   sum to the identity.
-* `TauCeti.internalDirectSumEquiv_apply` and `TauCeti.internalDirectSumEquiv_symm_apply`: the
-  forward map sums the summand components and the inverse reads them off via
+* `TauCeti.internalProjection_comp_subtype`,
+  `TauCeti.internalProjection_comp_subtype_of_ne`,
+  `TauCeti.comp_internalProjection_comp_subtype`,
+  `TauCeti.comp_internalProjection_comp_subtype_of_ne`: bundled linear-map restriction rules
+  for `TauCeti.internalProjection` and composites with it.
+* `TauCeti.internalDirectSumEquiv_apply`, `TauCeti.internalDirectSumEquiv_symm_apply`, and
+  `TauCeti.internalDirectSumEquiv_single`: the forward map sums the summand components (and
+  simplifies single-coordinate tuples to their coerced vector) and the inverse reads them off via
   `TauCeti.internalProjection`.
 * `DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection`: the
   component supplied by the inverse direct-sum equivalence is the internal projection.
@@ -109,6 +115,37 @@ This is the form `simp` can use: the summand index `i` is read off the type of `
 theorem internalProjection_apply_of_ne (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤) {i j : ι}
     (hij : i ≠ j) (x : Q i) : internalProjection hQi hQt j (x : M) = 0 :=
   internalProjection_apply_eq_zero_of_mem_of_ne hQi hQt hij x.property
+
+/-- Restricting `TauCeti.internalProjection hQi hQt i` to `Q i` gives the identity linear map. -/
+@[simp]
+theorem internalProjection_comp_subtype (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤) (i : ι) :
+    (internalProjection hQi hQt i).comp (Q i).subtype = LinearMap.id := by
+  ext x
+  simp
+
+/-- Restricting `TauCeti.internalProjection hQi hQt j` to any other summand `Q i` gives `0`. -/
+@[simp]
+theorem internalProjection_comp_subtype_of_ne (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤)
+    {i j : ι} (hij : i ≠ j) :
+    (internalProjection hQi hQt j).comp (Q i).subtype = 0 := by
+  ext x
+  simp [hij]
+
+/-- Restricting `g ∘ₗ TauCeti.internalProjection hQi hQt i` back to `Q i` recovers `g`. -/
+@[simp]
+theorem comp_internalProjection_comp_subtype (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤)
+    {N : Type*} [AddCommMonoid N] [Module A N] {i : ι} (g : Q i →ₗ[A] N) :
+    (g.comp (internalProjection hQi hQt i)).comp (Q i).subtype = g := by
+  ext x
+  simp
+
+/-- Restricting `g ∘ₗ TauCeti.internalProjection hQi hQt j` to any other summand `Q i` gives `0`. -/
+@[simp]
+theorem comp_internalProjection_comp_subtype_of_ne (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤)
+    {N : Type*} [AddCommMonoid N] [Module A N] {i j : ι} (hij : i ≠ j) (g : Q j →ₗ[A] N) :
+    (g.comp (internalProjection hQi hQt j)).comp (Q i).subtype = 0 := by
+  ext x
+  simp [hij]
 
 /-- The projection onto `Q i` is surjective, being the identity on `Q i`. -/
 theorem internalProjection_surjective (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤) (i : ι) :
@@ -215,8 +252,10 @@ theorem internalDirectSumEquiv_symm_apply [Fintype ι] (hQi : iSupIndep Q) (hQt 
     (DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection
       (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hQi hQt) i x)
 
-/-- The internal direct-sum equivalence sends a tuple of summand elements to their sum in `M`. -/
-@[simp]
+/-- The internal direct-sum equivalence sends a tuple of summand elements to their sum in `M`.
+
+Not a `simp` lemma: `TauCeti.internalDirectSumEquiv_single` is the `@[simp]` normal form on
+single-coordinate inputs. -/
 theorem internalDirectSumEquiv_apply [Fintype ι] (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤)
     (x : ∀ i, Q i) :
     internalDirectSumEquiv hQi hQt x = ∑ i, (x i : M) := by
@@ -225,9 +264,11 @@ theorem internalDirectSumEquiv_apply [Fintype ι] (hQi : iSupIndep Q) (hQt : ⨆
 
 /-- Applying the internal direct-sum equivalence to a single-coordinate tuple returns the coerced
 element in `M`. -/
+@[simp]
 theorem internalDirectSumEquiv_single [Fintype ι] [inst : DecidableEq ι]
     (hQi : iSupIndep Q) (hQt : ⨆ i, Q i = ⊤) (i : ι) (x : Q i) :
     internalDirectSumEquiv hQi hQt (Pi.single i x) = (x : M) := by
+  rw [internalDirectSumEquiv_apply]
   simp [Pi.apply_single (fun j (y : Q j) ↦ (y : M)) (fun _ ↦ rfl)]
 
 end TauCeti

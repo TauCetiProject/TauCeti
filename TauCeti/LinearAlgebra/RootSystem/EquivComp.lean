@@ -29,6 +29,8 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main definitions
 
+* `RootPairing.Equiv.cast`: transport of a root-pairing equivalence across an equality of
+  its target pairing.
 * `RootPairing.Equiv.autCongr`: conjugation by an equivalence, as a group isomorphism
   `P.Aut ≃* Q.Aut`.
 * `RootPairing.mapDual` and `RootPairing.equivMapDual`: pushforward of `P` along `e : ι ≃ ι₂` and
@@ -37,6 +39,9 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.Equiv.cast_weightMap`, `RootPairing.Equiv.cast_coweightMap`,
+  `RootPairing.Equiv.cast_indexEquiv`: transporting along an equality preserves the underlying
+  weight map, coweight map, and index bijection.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
@@ -76,6 +81,32 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
+
+/-- Transport a root-pairing equivalence across an equality of its target root pairing,
+preserving `weightMap`, `coweightMap`, and `indexEquiv`. -/
+def cast {P₂' : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (h : Q = P₂') : P.Equiv P₂' :=
+  h ▸ e
+
+/-- Transporting a root-pairing equivalence along an equality preserves `weightMap`. -/
+@[simp]
+theorem cast_weightMap {P₂' : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (h : Q = P₂') :
+    (e.cast h).weightMap = e.weightMap := by
+  subst h
+  rfl
+
+/-- Transporting a root-pairing equivalence along an equality preserves `coweightMap`. -/
+@[simp]
+theorem cast_coweightMap {P₂' : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (h : Q = P₂') :
+    (e.cast h).coweightMap = e.coweightMap := by
+  subst h
+  rfl
+
+/-- Transporting a root-pairing equivalence along an equality preserves `indexEquiv`. -/
+@[simp]
+theorem cast_indexEquiv {P₂' : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (h : Q = P₂') :
+    (e.cast h).indexEquiv = e.indexEquiv := by
+  subst h
+  rfl
 
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]

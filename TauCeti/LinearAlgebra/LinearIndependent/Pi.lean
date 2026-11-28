@@ -13,9 +13,10 @@ import Mathlib.Logic.Equiv.Sigma
 /-!
 # Linear independence in dependent products
 
-This file records the `LinearIndepOn` companion of `Pi.linearIndependent_single`: a family of
+This file records the `LinearIndepOn` companions of `Pi.linearIndependent_single`: a family of
 one-point vectors `Pi.single p.1 (v p.1 p.2)` is linearly independent on a sigma set `t.sigma s`
-if and only if each coordinate family `v c` is linearly independent on `s c` for `c ∈ t`.
+(or an arbitrary subset `u : Set (Σ c, ι c)`) if and only if each coordinate family `v c` is
+linearly independent on `s c` for `c ∈ t` (respectively on `Sigma.mk c ⁻¹' u`).
 -/
 
 public section
@@ -53,5 +54,16 @@ theorem linearIndepOn_single_iff {R κ : Type*} [Semiring R] [DecidableEq κ]
     · subst hdc
       simp
     · simp [Pi.single_eq_of_ne (mt Subtype.ext hdc), Pi.single_eq_of_ne hdc]
+
+/-- A family of one-point vectors `Pi.single p.1 (v p.1 p.2)` is linearly independent on an
+arbitrary subset `u : Set (Σ c, ι c)` if and only if each coordinate family `v c` is linearly
+independent on the fiber `Sigma.mk c ⁻¹' u`. -/
+theorem linearIndepOn_single_preimage_iff {R κ : Type*} [Semiring R] [DecidableEq κ]
+    {ι M : κ → Type*} [∀ c, AddCommMonoid (M c)] [∀ c, Module R (M c)]
+    (v : ∀ c, ι c → M c) (u : Set (Σ c, ι c)) :
+    LinearIndepOn R (fun p : Σ c, ι c ↦ Pi.single p.1 (v p.1 p.2)) u ↔
+      ∀ c, LinearIndepOn R (v c) (Sigma.mk c ⁻¹' u) := by
+  simpa [Set.univ_sigma_preimage_mk] using
+    linearIndepOn_single_iff v (t := Set.univ) (s := fun c ↦ Sigma.mk c ⁻¹' u)
 
 end Pi
