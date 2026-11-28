@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.SchottkyDoub
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedAnnulus.Double
+import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc.Double
+import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.SchottkyDouble.EulerCharacteristic
 /-!
 # Native Schottky sheet and boundary examples
 
@@ -16,6 +19,7 @@ The closed disc and its actual unit circle exercise full-sheet smoothness and th
 Finite-order and order-zero clients retain the endpoints of the embedding API. The open upper
 half-plane gives a nonempty surface with empty boundary. Empty and disconnected inherited bordered
 surfaces require no extra global hypotheses or componentwise choices.
+The Euler characteristic formula is exercised on the disc and the annulus.
 -/
 
 public section
@@ -25,6 +29,13 @@ open Set Complex Filter Topology TopologicalSpace
 open scoped Manifold ContDiff
 open TauCeti
 namespace TauCeti.Examples.SchottkyDouble
+
+example : eulerChar (SchottkyDouble Complex.UnitClosedDisc) = 2 := by
+  rw [SchottkyDouble.eulerChar_eq_two_mul, Complex.UnitClosedDisc.eulerChar_eq_one, mul_one]
+
+example (r₁ r₂ : ℝ) [h₀ : Fact (0 < r₁)] [Fact (r₁ < r₂)] :
+    eulerChar (SchottkyDouble (closedAnnulus r₁ r₂)) = 0 := by
+  rw [SchottkyDouble.eulerChar_eq_two_mul, eulerChar_closedAnnulus h₀.out, mul_zero]
 
 example : Manifold.IsSmoothEmbedding closedUpperHalfPlaneModel 𝓘(ℝ, ℂ) ∞
     (DoubleAlong.inl (borderedInterior Complex.UnitClosedDisc : Set Complex.UnitClosedDisc)ᶜ) :=
