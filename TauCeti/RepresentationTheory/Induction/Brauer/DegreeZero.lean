@@ -230,7 +230,7 @@ private theorem character_sub_finrank_mem_sameUniverse [IsAlgClosed k] [CharZero
     simpa only [show (FDRep.of (Representation.trivial k G k)).character = 1 from
       funext FDRep.character_of_trivial] using h
   let mulPart := AddMonoidHom.mulLeft (degreeZeroPart V.character)
-  -- Multiply the Brauer expansion of 1 by the degree-zero character, then use the projection formula.
+  -- Apply the projection formula to the product of the Brauer expansion of 1 and the character.
   have hle : indVirtualCharacters k G (fun E => IsElementary E) ≤
       (indLinearCharacterDiffSpanInt k G).comap mulPart := by
     rw [indVirtualCharacters_eq_closure_indFDRepCharacter, AddSubgroup.closure_le]
