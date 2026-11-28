@@ -34,13 +34,16 @@ private theorem choose_mul_choose_lt_sq {n j : ℕ} (hj : j + 1 ≤ n) :
   let q : ℝ := ((n - (j + 1) : ℕ) : ℝ)
   have hq : 0 ≤ q := by positivity
   have hc : (n - j : ℕ) = (n - (j + 1)) + 1 := by omega
-  have h₁ := congrArg (fun t : ℕ ↦ (t : ℝ)) (Nat.choose_succ_right_eq n j)
-  have h₂ := congrArg (fun t : ℕ ↦ (t : ℝ)) (Nat.choose_succ_right_eq n (j + 1))
-  push_cast [hc] at h₁ h₂
-  change (n.choose (j + 1) : ℝ) * (j + 1) = n.choose j * (q + 1) at h₁
-  change (n.choose (j + 2) : ℝ) * (j + 1 + 1) = n.choose (j + 1) * q at h₂
-  rw [show (j : ℝ) + 1 + 1 = j + 2 by ring] at h₂
-  apply (mul_lt_mul_iff_of_pos_right (show 0 < (q + 1) * (j + 2) by positivity)).mp
+  have h₁ : (n.choose (j + 1) : ℝ) * (j + 1) = n.choose j * (q + 1) := by
+    have h := congrArg (fun t : ℕ ↦ (t : ℝ)) (Nat.choose_succ_right_eq n j)
+    push_cast [hc] at h
+    simpa only [q] using h
+  have h₂ : (n.choose (j + 2) : ℝ) * (j + 2) = n.choose (j + 1) * q := by
+    have h := congrArg (fun t : ℕ ↦ (t : ℝ)) (Nat.choose_succ_right_eq n (j + 1))
+    push_cast at h
+    simpa only [q, add_assoc, one_add_one_eq_two] using h
+  have hscale : 0 < (q + 1) * (j + 2) := by positivity
+  apply (mul_lt_mul_iff_of_pos_right hscale).mp
   calc
     _ = ((n.choose j : ℝ) * (q + 1)) * (n.choose (j + 2) * (j + 2)) := by ring
     _ = (n.choose (j + 1) : ℝ) ^ 2 * ((j + 1) * q) := by rw [← h₁, h₂]; ring
@@ -91,10 +94,7 @@ private theorem deleted_esymm_ratio_strictAnti {n k : ℕ} {μ : Fin n → ℝ}
     StrictAntiOn (fun j ↦ eval (update μ i 0) (esymm (Fin n) ℝ (j + 1)) /
       eval (update μ i 0) (esymm (Fin n) ℝ j)) (Set.Iic k) := by
   refine strictAntiOn_Iic_of_succ_lt fun j hj ↦ ?_
-  change eval (update μ i 0) (esymm (Fin n) ℝ (j + 2)) /
-    eval (update μ i 0) (esymm (Fin n) ℝ (j + 1)) <
-      eval (update μ i 0) (esymm (Fin n) ℝ (j + 1)) /
-        eval (update μ i 0) (esymm (Fin n) ℝ j)
+  simp only [Nat.succ_eq_succ, Nat.succ_eq_add_one, add_assoc, one_add_one_eq_two]
   apply (div_lt_div_iff₀ (deleted_esymm_pos hμ (by omega) i)
     (deleted_esymm_pos hμ (by omega) i)).mpr
   rw [mul_comm (eval (update μ i 0) (esymm (Fin n) ℝ (j + 2))), ← pow_two]
@@ -130,22 +130,27 @@ private theorem deriv_hessianQuotient_coordinate_pos {n k l : ℕ} {μ : Fin n �
     have hd := (hasDerivAt_esymm_coordinate μ i j).div
       (hasDerivAt_esymm_coordinate μ i m) (hf (m + 1) hlk.le).ne'
     refine ⟨_, div_pos ?_ (sq_pos_of_pos (hf (m + 1) hlk.le)), hd⟩
-    have hh := deleted_esymm_ratio_strictAnti hμ i (Set.mem_Iic.mpr (by omega : m ≤ j))
-      (Set.mem_Iic.mpr le_rfl) (by omega : m < j)
-    change δ (j + 1) / δ j < δ (m + 1) / δ m at hh
-    have hh' := (div_lt_div_iff₀ (deleted_esymm_pos hμ (by omega) i)
-      (deleted_esymm_pos hμ (by omega) i)).mp hh
-    change 0 < δ j * f (m + 1) 0 - f (j + 1) 0 * δ m
-    simp only [f, eval_add_smul_single_esymm_succ, add_zero]
-    change 0 < δ j * (μ i * δ m + δ (m + 1)) - (μ i * δ j + δ (j + 1)) * δ m
-    nlinarith only [hh']
+    have hh : δ (j + 1) / δ j < δ (m + 1) / δ m := by
+      simpa only [δ] using deleted_esymm_ratio_strictAnti hμ i
+        (Set.mem_Iic.mpr (by omega : m ≤ j)) (Set.mem_Iic.mpr le_rfl) (by omega : m < j)
+    have hh' : δ (j + 1) * δ m < δ (m + 1) * δ j :=
+      (div_lt_div_iff₀ (deleted_esymm_pos hμ (by omega) i)
+        (deleted_esymm_pos hμ (by omega) i)).mp hh
+    -- Expand both values at zero on the coordinate line. The terms containing `μ i` cancel.
+    have hline (d : ℕ) : f (d + 1) 0 = μ i * δ d + δ (d + 1) := by
+      simp only [f, δ, eval_add_smul_single_esymm_succ, add_zero]
+    have hnum : 0 < δ j * f (m + 1) 0 - f (j + 1) 0 * δ m := by
+      rw [hline m, hline j]
+      nlinarith only [hh']
+    simpa only [f, δ] using hnum
   obtain ⟨c, hc, hd⟩ := hquot
   have hbase := div_pos (hf (j + 1) le_rfl) (hf l hlk.le)
   have hexp : 0 < (((j + 1 - l : ℕ) : ℝ)⁻¹) :=
     inv_pos.mpr (Nat.cast_pos.mpr (Nat.sub_pos_of_lt hlk))
-  change 0 < deriv (fun t ↦ (f (j + 1) t / f l t) ^ ((j + 1 - l : ℕ) : ℝ)⁻¹) 0
-  rw [(hd.rpow_const (Or.inl hbase.ne')).deriv]
-  exact mul_pos (mul_pos hc hexp) (Real.rpow_pos_of_pos hbase _)
+  have hpow := hd.rpow_const (p := ((j + 1 - l : ℕ) : ℝ)⁻¹) (Or.inl hbase.ne')
+  have hpos := mul_pos (mul_pos hc hexp) (Real.rpow_pos_of_pos hbase (((j + 1 - l : ℕ) : ℝ)⁻¹ - 1))
+  rw [← hpow.deriv] at hpos
+  simpa only [f] using hpos
 
 /-- Every coordinate derivative of the normalized quotient `(σ_k/σ_l)^(1/(k-l))`
 is positive on `Γ_k` for `l < k`. -/
