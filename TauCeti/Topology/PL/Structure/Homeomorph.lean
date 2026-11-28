@@ -58,9 +58,10 @@ theorem IsPLMap.symm {f : M ≃ₜ N} (hf : s.IsPLMap t f) : t.IsPLMap s f.symm 
     simp only [hFf, hG, Homeomorph.apply_symm_apply, Homeomorph.symm_apply_apply]
   have himage : F '' K.space = range fun y : Realization t.K => (y.val : t.ι → ℝ) := by
     rw [hspace, ← range_comp]
-    exact (congrArg range (funext hFf)).trans
-      (EquivLike.range_comp (fun y : Realization t.K => (y.val : t.ι → ℝ))
-        ((s.e.trans f).trans t.e.symm))
+    refine (congrArg range (funext hFf)).trans ?_
+    simpa only [Function.comp_def, Homeomorph.trans_apply] using
+      EquivLike.range_comp (fun y : Realization t.K => (y.val : t.ι → ℝ))
+        ((s.e.trans f).trans t.e.symm)
   have hF' : IsPLOn F K.space := by
     rwa [hspace]
   have hG' := hF'.inverse_of_leftInvOn (K := K) (g := G) hK hleft

@@ -141,20 +141,15 @@ theorem exists_finite_space_eq_range_realization_coe [Finite ι] (K : AbstractSi
     ∃ L : Geometry.SimplicialComplex ℝ (ι → ℝ),
       L.faces.Finite ∧ L.space = range fun x : Realization K => (x.val : ι → ℝ) := by
   classical
-  have hcomb : Finsupp.linearCombination ℝ (fun v : ι => Pi.single v (1 : ℝ)) =
-      Finsupp.lcoeFun := by
-    apply Finsupp.lhom_ext
-    intro i r
-    rw [Finsupp.linearCombination_single, Finsupp.lcoeFun_apply, ← Finsupp.single_eq_pi_single,
-      ← Finsupp.coe_smul, Finsupp.smul_single_one]
-  have hcoords : K.linearExtension (fun v => Pi.single v (1 : ℝ)) =
-      (fun x : Realization K => (x.val : ι → ℝ)) := by
-    funext x
-    simp only [linearExtension_apply, hcomb, Finsupp.lcoeFun_apply]
   let := Fintype.ofFinite ι
-  refine ⟨K.imageComplex (fun v => Pi.single v (1 : ℝ)) ?_,
-    finite_faces_imageComplex_iff.mpr (Set.toFinite _), ?_⟩
-  · simpa only [hcoords] using injective_realization_coe K
-  · rw [space_imageComplex, hcoords]
+  let e := Finsupp.linearEquivFunOnFinite ℝ ℝ ι
+  refine ⟨K.standardGeometricComplex.map e e.injective.injOn
+    (fun _ _ => ⟨e.toLinearMap.toAffineMap, fun _ _ => rfl⟩), ?_, ?_⟩
+  · rw [Geometry.SimplicialComplex.finite_faces_map_iff,
+      toPreAbstractSimplicialComplex_standardGeometricComplex,
+      PreAbstractSimplicialComplex.faces_map]
+    exact (Set.toFinite K.faces).image _
+  · rw [Geometry.SimplicialComplex.space_map]
+    exact Set.image_eq_range e _
 
 end AbstractSimplicialComplex
