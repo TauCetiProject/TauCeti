@@ -56,6 +56,12 @@ private def tripleLift {R B : Type u} [CommRing R] [CommRing B] (I : Ideal B)
   (f.prod (g.prod h)).codRestrict (squareZeroTriple I) fun x ↦
     ⟨DFunLike.congr_fun h₁ x, DFunLike.congr_fun h₂ x⟩
 
+@[simp] private lemma tripleLift_apply {R B : Type u} [CommRing R] [CommRing B]
+    (I : Ideal B) (f g h : R →+* B)
+    (h₁ : (Ideal.Quotient.mk I).comp f = (Ideal.Quotient.mk I).comp h)
+    (h₂ : (Ideal.Quotient.mk I).comp g = (Ideal.Quotient.mk I).comp h) (x : R) :
+    (↑(tripleLift I f g h h₁ h₂ x) : B × B × B) = (f x, g x, h x) := (rfl)
+
 private lemma triple_coordinate_products_eq_zero {B : Type u} [CommRing B] {I : Ideal B}
     (hI : I ^ 2 = ⊥) (x y : squareZeroTriple I) :
     (x.val.1 - x.val.2.2) * (y.val.1 - y.val.2.2) = 0 ∧
@@ -93,6 +99,11 @@ private def tripleCombine {B : Type u} [CommRing B] (I : Ideal B) (hI : I ^ 2 = 
     change x.val.2.2 * y.val.2.2 + a * (x.val.1 * y.val.1 - x.val.2.2 * y.val.2.2) +
       b * (x.val.2.1 * y.val.2.1 - x.val.2.2 * y.val.2.2) = _
     linear_combination (a - a ^ 2) * h₁₁ + (b - b ^ 2) * h₂₂ - (a * b) * h₁₂ - (a * b) * h₂₁
+
+@[simp] private lemma tripleCombine_apply {B : Type u} [CommRing B] (I : Ideal B)
+    (hI : I ^ 2 = ⊥) (a b : B) (x : squareZeroTriple I) :
+    tripleCombine I hI a b x = tripleTrd I x + a * (tripleFst I x - tripleTrd I x) +
+      b * (tripleSnd I x - tripleTrd I x) := (rfl)
 
 private lemma triple_ringHom_ext {R B : Type u} [CommRing R] [CommRing B] {I : Ideal B}
     {f g : R →+* squareZeroTriple I}
@@ -299,9 +310,7 @@ private lemma tripleCombine_comp_tripleDiagonal {B : Type u} [CommRing B] (I : I
     (tripleCombine I hI a b).comp (tripleDiagonal I) = RingHom.id B := by
   apply RingHom.ext
   intro x
-  -- Each coordinate of the diagonal is the original input.
-  change x + a * (x - x) + b * (x - x) = x
-  ring
+  simp [tripleDiagonal, tripleFst, tripleSnd, tripleTrd]
 
 private lemma combine_tripleLift_left {R B : Type u} [CommRing R] [CommRing B]
     {I : Ideal B} (hI : I ^ 2 = ⊥) {a e : R →+* B}
@@ -309,9 +318,7 @@ private lemma combine_tripleLift_left {R B : Type u} [CommRing R] [CommRing B]
     (tripleCombine I hI 1 1).comp (tripleLift I a e e h rfl) = a := by
   apply RingHom.ext
   intro r
-  -- The second correction vanishes on this lift.
-  change e r + 1 * (a r - e r) + 1 * (e r - e r) = a r
-  ring
+  simp [tripleFst, tripleSnd, tripleTrd]
 
 private lemma combine_tripleLift_right {R B : Type u} [CommRing R] [CommRing B]
     {I : Ideal B} (hI : I ^ 2 = ⊥) {a e : R →+* B}
@@ -319,9 +326,7 @@ private lemma combine_tripleLift_right {R B : Type u} [CommRing R] [CommRing B]
     (tripleCombine I hI 1 1).comp (tripleLift I e a e rfl h) = a := by
   apply RingHom.ext
   intro r
-  -- The first correction vanishes on this lift.
-  change e r + 1 * (e r - e r) + 1 * (a r - e r) = a r
-  ring
+  simp [tripleFst, tripleSnd, tripleTrd]
 
 private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
     (G : Grp (Over (Spec A))) {t : Spec B ⟶ Spec A} {I : Ideal B} (hI : I ^ 2 = ⊥)
@@ -348,9 +353,10 @@ private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
   obtain ⟨d, hd⟩ := inc.exists_specMap_comp_eq_of_range_subset (p * q).left hrange
   have hd_comp (f : squareZeroTriple I →+* B)
       (hf : f.comp (tripleDiagonal I) = RingHom.id B) (z : reductionKernel G t I)
-      (hz : overTripleMap t I f hf ≫ (p * q) = z) : f.comp d = c z :=
-    inc.eq_of_specMap_comp_eq ((comp_chart G inc hd.symm f hf).symm.trans
-      ((congrArg Over.Hom.left hz).trans (hc z).symm))
+      (hz : overTripleMap t I f hf ≫ (p * q) = z) : f (d r) = c z r := by
+    simpa only [RingHom.comp_apply] using RingHom.congr_fun
+      (inc.eq_of_specMap_comp_eq ((comp_chart G inc hd.symm f hf).symm.trans
+        ((congrArg Over.Hom.left hz).trans (hc z).symm))) r
   let f := tripleCombine I hI 1 1
   let j := overTripleMap t I f (tripleCombine_comp_tripleDiagonal I hI 1 1)
   have hpx : j ≫ p = x := Over.OverMorphism.ext (by
@@ -360,11 +366,8 @@ private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
   have heq : f.comp d = c (x * y) := inc.eq_of_specMap_comp_eq (by
     rw [← comp_chart G inc hd.symm f (tripleCombine_comp_tripleDiagonal I hI 1 1),
       MonObj.comp_mul, hpx, hqy, hc, Subgroup.coe_mul])
-  rw [← heq]
-  -- Read the three solved coordinate maps in the formula defining the combining map.
-  change (tripleTrd I).comp d r + 1 * ((tripleFst I).comp d r - (tripleTrd I).comp d r) +
-    1 * ((tripleSnd I).comp d r - (tripleTrd I).comp d r) - c 1 r = _
-  rw [hd_comp (tripleFst I) rfl x h₁, hd_comp (tripleSnd I) rfl y h₂,
+  simp only [← heq, f, RingHom.comp_apply, tripleCombine_apply,
+    hd_comp (tripleFst I) rfl x h₁, hd_comp (tripleSnd I) rfl y h₂,
     hd_comp (tripleTrd I) rfl 1 h₃]
   ring
 
@@ -385,12 +388,9 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
   have hmod : (Ideal.Quotient.mk I).comp d = (Ideal.Quotient.mk I).comp (c 1) := by
     apply RingHom.ext
     intro r
-    -- The coordinate correction has zero image modulo the ideal.
-    change Ideal.Quotient.mk I (c 1 r + a * (c x r - c 1 r) +
-      0 * (c 1 r - c 1 r)) = Ideal.Quotient.mk I (c 1 r)
     have he := RingHom.congr_fun hx r
     simp only [RingHom.comp_apply] at he
-    simp [he]
+    simp [d, f, tripleFst, tripleSnd, tripleTrd, he]
   have hred : quotientPointHom t I ≫ (j ≫ p) = 1 := by
     rw [← MonObj.comp_one (quotientPointHom t I)]
     apply Over.OverMorphism.ext
@@ -404,10 +404,7 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
   let y : reductionKernel G t I := ⟨j ≫ p, MonoidHom.mem_ker.mpr hred⟩
   refine ⟨y, fun r ↦ ?_⟩
   have heq : c y = d := inc.eq_of_specMap_comp_eq ((hc y).trans hd)
-  rw [heq]
-  -- Only the first correction is scaled by the combining map.
-  change c 1 r + a * (c x r - c 1 r) + 0 * (c 1 r - c 1 r) - c 1 r = _
-  ring
+  simp [heq, d, f, tripleFst, tripleSnd, tripleTrd]
 
 /-- If an integer is a unit on an affine test scheme, multiplication by it is bijective on the
 kernel of reduction of points of a group scheme over a square-zero ideal. -/
