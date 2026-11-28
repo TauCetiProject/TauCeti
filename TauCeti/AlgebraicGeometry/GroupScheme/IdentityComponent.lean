@@ -152,6 +152,9 @@ instance isClosedImmersion_identityComponentι :
   exact inferInstanceAs (IsClosedImmersion
     (G.X.left.connectedComponentOpen (η[G.X].left (IsLocalRing.closedPoint k))).ι)
 
+instance mono_identityComponentι : Mono G.identityComponentι :=
+  (Grp.forget _).mono_of_mono_map (inferInstanceAs (Mono (identityOverι G)))
+
 /-- The image of the inclusion is the connected component of the identity point. -/
 @[simp]
 theorem range_identityComponentι :
@@ -159,6 +162,28 @@ theorem range_identityComponentι :
       connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
   rw [← coe_identityOpen, ← Scheme.Opens.range_ι]
   rfl
+
+/-- A homomorphism from a connected group scheme factors uniquely through the identity component.
+Uniqueness follows by cancelling the monomorphism `identityComponentι`. -/
+def identityComponentLift {H : Grp (Over (Spec (.of k)))} [PreconnectedSpace H.X.left]
+    (f : H ⟶ G) : H ⟶ G.identityComponent := by
+  let g := liftIdentityOver G f.hom.hom
+    (range_subset_identityComponent_of_comp_eq_one G _ η[H.X] (IsMonHom.one_hom f.hom.hom))
+  have hg : g ≫ identityOverι G = f.hom.hom := liftIdentityOver_ι _ _ _
+  have : IsMonHom g := by
+    constructor <;> rw [← cancel_mono (identityOverι G)] <;>
+      simp only [Category.assoc, IsMonHom.one_hom, IsMonHom.mul_hom,
+        tensorHom_comp_tensorHom_assoc, hg]
+  exact Grp.ofHom g
+
+/-- Composing the lift with the identity-component inclusion recovers the original map. -/
+@[reassoc (attr := simp)]
+theorem identityComponentLift_identityComponentι {H : Grp (Over (Spec (.of k)))}
+    [PreconnectedSpace H.X.left] (f : H ⟶ G) :
+    G.identityComponentLift f ≫ G.identityComponentι = f := by
+  apply Grp.hom_ext
+  exact liftIdentityOver_ι G f.hom.hom
+    (range_subset_identityComponent_of_comp_eq_one G _ η[H.X] (IsMonHom.one_hom f.hom.hom))
 
 instance connectedSpace_identityComponent : ConnectedSpace G.identityComponent.X.left :=
   inferInstanceAs (ConnectedSpace (identityOpen G).toScheme)
