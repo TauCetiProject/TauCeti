@@ -178,6 +178,29 @@ theorem kloostermanSum_one_addChar_one (a b : R) :
   have := Fintype.ofFinite R
   simp [kloostermanSum_addChar_one, Nat.card_eq_fintype_card]
 
+/-- For `χ ≠ 1` with values in a domain, `K(χ; 0, 0) = 0`: the substitution `x ↦ u x` for a
+unit `u` with `χ(u) ≠ 1` multiplies the sum by `χ(u)`. -/
+@[simp]
+theorem kloostermanSum_zero_zero_eq_zero [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1)
+    (ψ : AddChar R R') : kloostermanSum χ ψ 0 0 = 0 := by
+  classical
+  have := Fintype.ofFinite R
+  obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp hχ
+  rw [kloostermanSum_zero_zero]
+  refine eq_zero_of_mul_eq_self_left hu ?_
+  simpa only [mul_sum, Equiv.coe_mulLeft, Units.val_mul, map_mul] using
+    Equiv.sum_comp (Equiv.mulLeft u) fun x : Rˣ ↦ χ x
+
+/-- For `χ ≠ 1` with values in a domain, the Kloosterman sum with the trivial additive character
+vanishes. -/
+@[simp]
+theorem kloostermanSum_addChar_one_eq_zero [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1)
+    (a b : R) : kloostermanSum χ (1 : AddChar R R') a b = 0 := by
+  classical
+  have := Fintype.ofFinite R
+  rw [kloostermanSum_addChar_one, ← kloostermanSum_zero_zero χ 1,
+    kloostermanSum_zero_zero_eq_zero hχ]
+
 end Semiring
 
 section Ring
@@ -203,23 +226,6 @@ theorem kloostermanSum_zero_unit [Fintype R] (χ : MulChar R R') (ψ : AddChar R
   calc kloostermanSum χ ψ 0 u
       = kloostermanSum χ⁻¹ ψ u 0 := (kloostermanSum_inv_comm χ ψ 0 u).symm
     _ = χ u * gaussSum χ⁻¹ ψ := by simpa only [inv_inv] using kloostermanSum_unit_zero χ⁻¹ ψ u
-
-/-- For `χ ≠ 1` with values in a domain, `K(χ; 0, 0) = 0`. -/
-@[simp]
-theorem kloostermanSum_zero_zero_eq_zero [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1)
-    (ψ : AddChar R R') : kloostermanSum χ ψ 0 0 = 0 := by
-  have := Fintype.ofFinite R
-  rw [kloostermanSum_zero_right, AddChar.mulShift_zero, gaussSum_one_right hχ]
-
-/-- For `χ ≠ 1` with values in a domain, the Kloosterman sum with the trivial additive character
-vanishes. -/
-@[simp]
-theorem kloostermanSum_addChar_one_eq_zero [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1)
-    (a b : R) : kloostermanSum χ (1 : AddChar R R') a b = 0 := by
-  classical
-  have := Fintype.ofFinite R
-  rw [kloostermanSum_addChar_one, ← kloostermanSum_zero_zero χ 1,
-    kloostermanSum_zero_zero_eq_zero hχ]
 
 /-- Over a finite field, with values in a domain, `K(1; a, 0) = -1` for `a ≠ 0` and a nontrivial
 `ψ`. -/
