@@ -17,8 +17,10 @@ A local ring homomorphism `f : R →+* S` induces a semilinear map between cotan
 over the induced map of residue fields (`IsLocalRing.mapCotangent_residue_smul`). In particular, a
 ring isomorphism `σ : R ≃+* S` between local rings induces a semilinear equivalence
 `IsLocalRing.cotangentSpaceEquiv σ : CotangentSpace R ≃ₛₗ[ResidueField.mapEquiv σ] CotangentSpace S`
-between their cotangent spaces over the induced isomorphism of residue fields, and hence preserves
-the residue-field dimension of the cotangent space.
+between their cotangent spaces over the induced isomorphism of residue fields; this semilinear
+equivalence preserves cardinal-valued dimension (`Module.rank`) and yields equality of
+`Module.finrank` over the residue field (which agrees with dimension in the finite-dimensional
+case).
 
 ## Main declarations
 
@@ -30,7 +32,8 @@ the residue-field dimension of the cotangent space.
   equivalence between their cotangent spaces over `IsLocalRing.ResidueField.mapEquiv`, respecting
   identity, composition, and inversion.
 * `IsLocalRing.finrank_cotangentSpace_eq_of_ringEquiv`: a ring isomorphism between local rings
-  preserves the dimension of the cotangent space over the residue field.
+  preserves `Module.finrank` of the cotangent space over the residue field (which equals dimension
+  in the finite-dimensional case).
 -/
 
 public section
@@ -72,6 +75,16 @@ theorem cotangentSpaceMap_toCotangent {R S : Type*} [CommRing R] [CommRing S]
       Ideal.toCotangent (maximalIdeal S) ⟨f x, map_nonunit f x x.property⟩ :=
   Ideal.mapCotangent_toCotangent (maximalIdeal R) (maximalIdeal S) f.toIntAlgHom _ x
 
+/-- `cotangentSpaceMap f` agrees with `Ideal.mapCotangent` on arbitrary cotangent vectors. -/
+theorem cotangentSpaceMap_apply {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] (f : R →+* S) [IsLocalHom f] (v : CotangentSpace R) :
+    cotangentSpaceMap f v =
+      Ideal.mapCotangent (maximalIdeal R) (maximalIdeal S) f.toIntAlgHom
+        (maximalIdeal_comap f).symm.le v := by
+  obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ v
+  exact (cotangentSpaceMap_toCotangent f x).trans
+    (Ideal.mapCotangent_toCotangent (maximalIdeal R) (maximalIdeal S) f.toIntAlgHom _ x).symm
+
 /-- The cotangent map induced by the identity ring homomorphism is `LinearMap.id'`. -/
 theorem cotangentSpaceMap_id {R : Type*} [CommRing R] [IsLocalRing R] :
     cotangentSpaceMap (RingHom.id R) =
@@ -106,29 +119,39 @@ theorem cotangentSpaceMap_comp_apply {R S T : Type*} [CommRing R] [CommRing S] [
     cotangentSpaceMap (g.comp f) v = cotangentSpaceMap g (cotangentSpaceMap f v) :=
   DFunLike.congr_fun (cotangentSpaceMap_comp g f) v
 
+private theorem cotangentSpaceMap_congr_apply {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] {f g : R →+* S} [IsLocalHom f] [IsLocalHom g]
+    (h : f = g) (v : CotangentSpace R) :
+    cotangentSpaceMap f v = cotangentSpaceMap g v := by
+  subst h
+  rfl
+
 /-- A ring isomorphism between local rings induces a semilinear equivalence between their
 cotangent spaces over `ResidueField.mapEquiv σ`. -/
-def cotangentSpaceEquiv {R S : Type*} [CommRing R] [CommRing S]
+noncomputable def cotangentSpaceEquiv {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (σ : R ≃+* S) :
     CotangentSpace R ≃ₛₗ[(ResidueField.mapEquiv σ : ResidueField R →+* ResidueField S)]
-      CotangentSpace S where
-  __ := cotangentSpaceMap (σ : R →+* S)
-  invFun := cotangentSpaceMap (σ.symm : S →+* R)
-  left_inv v := by
-    obtain ⟨s, rfl⟩ := Ideal.toCotangent_surjective _ v
-    simp
-  right_inv w := by
-    obtain ⟨s, rfl⟩ := Ideal.toCotangent_surjective _ w
-    simp
+      CotangentSpace S :=
+  LinearEquiv.ofLinearMap
+    (cotangentSpaceMap (σ : R →+* S))
+    (cotangentSpaceMap (σ.symm : S →+* R))
+    (by
+      ext v
+      change cotangentSpaceMap (σ : R →+* S) (cotangentSpaceMap (σ.symm : S →+* R) v) = v
+      rw [← cotangentSpaceMap_comp_apply,
+        cotangentSpaceMap_congr_apply (RingEquiv.comp_symm σ), cotangentSpaceMap_id_apply])
+    (by
+      ext v
+      change cotangentSpaceMap (σ.symm : S →+* R) (cotangentSpaceMap (σ : R →+* S) v) = v
+      rw [← cotangentSpaceMap_comp_apply,
+        cotangentSpaceMap_congr_apply (RingEquiv.symm_comp σ), cotangentSpaceMap_id_apply])
 
 /-- The underlying semilinear map of `cotangentSpaceEquiv σ` is `cotangentSpaceMap σ`. -/
 @[simp]
 theorem cotangentSpaceEquiv_toLinearMap {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (σ : R ≃+* S) :
-    (cotangentSpaceEquiv σ).toLinearMap = cotangentSpaceMap (σ : R →+* S) := by
-  ext v
-  obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ v
-  rfl
+    (cotangentSpaceEquiv σ).toLinearMap = cotangentSpaceMap (σ : R →+* S) :=
+  LinearEquiv.toLinearMap_ofLinearMap _ _ _ _
 
 /-- On `Ideal.toCotangent` representatives, `cotangentSpaceEquiv` acts by applying `σ`. -/
 @[simp]
@@ -202,8 +225,9 @@ theorem cotangentSpaceEquiv_trans_apply {R S T : Type*} [CommRing R] [CommRing S
   obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ v
   simp
 
-/-- A ring isomorphism between local rings preserves the dimension of the cotangent space over the
-residue field. -/
+/-- A ring isomorphism between local rings preserves `Module.finrank` of the cotangent space over
+the residue field (which equals dimension in the finite-dimensional case); cardinal-valued
+dimension is preserved by the semilinear equivalence `IsLocalRing.cotangentSpaceEquiv`. -/
 theorem finrank_cotangentSpace_eq_of_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (σ : R ≃+* S) :
     Module.finrank (ResidueField R) (CotangentSpace R) =
