@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DividedPowers.Basic
+public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import Mathlib.RingTheory.PowerSeries.Basic
 
 /-!
@@ -13,8 +14,8 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 
 This file records basic properties of Mathlib's divided power exponential series
 `DividedPowers.exp hI x = ∑ n, hI.dpow n x * X ^ n`, including its coefficients, constant
-coefficient, behavior at `0` and finite sums, and interaction with `PowerSeries.rescale` and
-`PowerSeries.map`.
+coefficient, behavior at `0` and finite sums, and interaction with `PowerSeries.rescale`,
+`PowerSeries.map`, and divided power morphisms.
 
 ## Main results
 
@@ -24,6 +25,7 @@ coefficient, behavior at `0` and finite sums, and interaction with `PowerSeries.
 * `DividedPowers.exp_sum`: `hI.exp (∑ i ∈ s, x i) = ∏ i ∈ s, hI.exp (x i)` for `x i ∈ I`.
 * `DividedPowers.rescale_exp`: `PowerSeries.rescale a (hI.exp x) = hI.exp (a * x)` for `x ∈ I`.
 * `DividedPowers.map_mul_dpow`: mapped divided-power multiplication identity.
+* `DividedPowers.IsDPMorphism.map_exp`: `PowerSeries.map f (hI.exp x) = hJ.exp (f x)` for `x ∈ I`.
 * `DividedPowers.coeff_rescale_map_exp` and `DividedPowers.constantCoeff_rescale_map_exp`: the
   `n`-th coefficient and constant coefficient of
   `PowerSeries.rescale b (PowerSeries.map f (hI.exp x))`.
@@ -84,6 +86,14 @@ theorem map_mul_dpow {F : Type*} [FunLike F A B] [RingHomClass F A B]
     (hI : DividedPowers I) (f : F) {x : A} (hx : x ∈ I) (m n : ℕ) :
     f (hI.dpow m x) * f (hI.dpow n x) = ((m + n).choose m : B) * f (hI.dpow (m + n) x) := by
   rw [← map_mul, hI.mul_dpow hx, map_mul, map_natCast]
+
+/-- A divided power morphism sends the exponential series `hI.exp x` of `x ∈ I` to
+`hJ.exp (f x)`. -/
+theorem IsDPMorphism.map_exp {J : Ideal B} {hI : DividedPowers I} {hJ : DividedPowers J}
+    {f : A →+* B} (hf : IsDPMorphism hI hJ f) {x : A} (hx : x ∈ I) :
+    PowerSeries.map f (hI.exp x) = hJ.exp (f x) := by
+  ext n
+  simp [PowerSeries.coeff_map, hf.map_dpow hx]
 
 /-- Coefficient formula for a rescaled mapped divided-power exponential series. -/
 theorem coeff_rescale_map_exp (hI : DividedPowers I) (f : A →+* B)

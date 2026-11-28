@@ -13,6 +13,7 @@ import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.DividedPowers.Exp
+public import TauCeti.RingTheory.DividedPowers.Basic
 public import TauCeti.RingTheory.DividedPowers.Generators
 public import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.PowerSeries.CoeffProd
@@ -126,13 +127,9 @@ section Principal
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] {I : Ideal A}
 
-private theorem mem_of_eq_span_singleton {x : A} (hIx : I = Ideal.span {x}) : x ∈ I :=
-  hIx ▸ Ideal.mem_span_singleton_self x
-
-private theorem exists_dpow_eq_mul (hI : DividedPowers I) {x : A}
-    (hIx : I = Ideal.span {x}) {n : ℕ} (hn : n ≠ 0) :
-    ∃ a : A, hI.dpow n x = x * a :=
-  Ideal.mem_span_singleton.mp (hIx ▸ hI.dpow_mem hn (mem_of_eq_span_singleton hIx))
+private theorem exists_mul_map_of_mem_map {x : A} (hIx : I = Ideal.span {x}) {f : A →+* B}
+    {z : B} (hz : z ∈ I.map f) : ∃ b : B, z = b * f x :=
+  (Ideal.mem_map_span_singleton f).mp (hIx ▸ hz)
 
 /-- **Well-definedness of the principal extension formula** (Stacks 23.4.2, tag 07H1): if
 `I = Ideal.span {x}`, then `b * f x = c * f x` implies
@@ -151,7 +148,7 @@ private noncomputable def principalDpow (hI : DividedPowers I) (f : A →+* B)
     {x : A} (hIx : I = Ideal.span {x}) (n : ℕ) (z : B) : B :=
   open scoped Classical in
   if hz : z ∈ I.map f then
-    ((Ideal.mem_map_span_singleton f).mp (hIx ▸ hz)).choose ^ n * f (hI.dpow n x)
+    (exists_mul_map_of_mem_map hIx hz).choose ^ n * f (hI.dpow n x)
   else 0
 
 private theorem principalDpow_mul (hI : DividedPowers I) (f : A →+* B)
@@ -159,22 +156,21 @@ private theorem principalDpow_mul (hI : DividedPowers I) (f : A →+* B)
     principalDpow hI f hIx n (b * f x) = b ^ n * f (hI.dpow n x) := by
   classical
   have hz : b * f x ∈ I.map f :=
-    (I.map f).mul_mem_left b (Ideal.mem_map_of_mem f (mem_of_eq_span_singleton hIx))
+    (I.map f).mul_mem_left b (Ideal.mem_map_of_mem f (hIx ▸ Ideal.mem_span_singleton_self x))
   simp only [principalDpow, dite_eq_left hz]
-  have hspec := ((Ideal.mem_map_span_singleton f).mp (hIx ▸ hz)).choose_spec
+  have hspec := (exists_mul_map_of_mem_map hIx hz).choose_spec
   exact pow_mul_map_dpow_eq_of_mul_eq hI f hIx hspec.symm n
 
 private theorem principalDpow_mul_dpow (hI : DividedPowers I) (f : A →+* B)
     {x : A} (hIx : I = Ideal.span {x}) {m n : ℕ} {z : B} (hz : z ∈ I.map f) :
     principalDpow hI f hIx m z * principalDpow hI f hIx n z =
       ((m + n).choose m : B) * principalDpow hI f hIx (m + n) z := by
-  rw [hIx, Ideal.mem_map_span_singleton] at hz
-  obtain ⟨b, rfl⟩ := hz
+  obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
   simp only [principalDpow_mul]
   calc (b ^ m * f (hI.dpow m x)) * (b ^ n * f (hI.dpow n x))
       = b ^ m * b ^ n * (f (hI.dpow m x) * f (hI.dpow n x)) := by ring
     _ = b ^ m * b ^ n * (((m + n).choose m : B) * f (hI.dpow (m + n) x)) := by
-        rw [map_mul_dpow hI f (mem_of_eq_span_singleton hIx) m n]
+        rw [map_mul_dpow hI f (hIx ▸ Ideal.mem_span_singleton_self x) m n]
     _ = ((m + n).choose m : B) * (b ^ (m + n) * f (hI.dpow (m + n) x)) := by
         rw [pow_add]
         ring
@@ -183,8 +179,7 @@ private theorem principalDpow_dpow_comp (hI : DividedPowers I) (f : A →+* B)
     {x : A} (hIx : I = Ideal.span {x}) {m n : ℕ} {z : B} (hn : n ≠ 0) (hz : z ∈ I.map f) :
     principalDpow hI f hIx m (principalDpow hI f hIx n z) =
       (Nat.uniformBell m n : B) * principalDpow hI f hIx (m * n) z := by
-  rw [hIx, Ideal.mem_map_span_singleton] at hz
-  obtain ⟨b, rfl⟩ := hz
+  obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
   obtain ⟨a, ha⟩ := exists_dpow_eq_mul hI hIx hn
   have hinner : principalDpow hI f hIx n (b * f x) = (b ^ n * f a) * f x := by
     rw [principalDpow_mul, ha, map_mul]
@@ -198,9 +193,9 @@ private theorem principalDpow_dpow_comp (hI : DividedPowers I) (f : A →+* B)
         simp only [map_mul, map_pow]
         ring
     _ = b ^ (m * n) * f (hI.dpow m (hI.dpow n x)) := by
-        rw [← hI.dpow_mul (mem_of_eq_span_singleton hIx), mul_comm a x, ← ha]
+        rw [← hI.dpow_mul (hIx ▸ Ideal.mem_span_singleton_self x), mul_comm a x, ← ha]
     _ = (Nat.uniformBell m n : B) * (b ^ (m * n) * f (hI.dpow (m * n) x)) := by
-        rw [hI.dpow_comp hn (mem_of_eq_span_singleton hIx)]
+        rw [hI.dpow_comp hn (hIx ▸ Ideal.mem_span_singleton_self x)]
         simp only [map_mul, map_natCast]
         ring
     _ = (Nat.uniformBell m n : B) * principalDpow hI f hIx (m * n) (b * f x) := by
@@ -216,30 +211,26 @@ noncomputable def mapOfSpanSingleton (hI : DividedPowers I) (f : A →+* B)
     classical
     simp [principalDpow, hz]
   dpow_zero {z} hz := by
-    rw [hIx, Ideal.mem_map_span_singleton] at hz
-    obtain ⟨b, rfl⟩ := hz
-    rw [principalDpow_mul, pow_zero, one_mul, hI.dpow_zero (mem_of_eq_span_singleton hIx), map_one]
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+    rw [principalDpow_mul, pow_zero, one_mul,
+      hI.dpow_zero (hIx ▸ Ideal.mem_span_singleton_self x), map_one]
   dpow_one {z} hz := by
-    rw [hIx, Ideal.mem_map_span_singleton] at hz
-    obtain ⟨b, rfl⟩ := hz
-    rw [principalDpow_mul, pow_one, hI.dpow_one (mem_of_eq_span_singleton hIx)]
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+    rw [principalDpow_mul, pow_one, hI.dpow_one (hIx ▸ Ideal.mem_span_singleton_self x)]
   dpow_mem {n z} hn hz := by
-    rw [hIx, Ideal.mem_map_span_singleton] at hz
-    obtain ⟨b, rfl⟩ := hz
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
     rw [principalDpow_mul]
     exact (I.map f).mul_mem_left _
-      (Ideal.mem_map_of_mem f (hI.dpow_mem hn (mem_of_eq_span_singleton hIx)))
+      (Ideal.mem_map_of_mem f (hI.dpow_mem hn (hIx ▸ Ideal.mem_span_singleton_self x)))
   dpow_add {n z₁ z₂} hz₁ hz₂ := by
-    rw [hIx, Ideal.mem_map_span_singleton] at hz₁ hz₂
-    obtain ⟨b₁, rfl⟩ := hz₁
-    obtain ⟨b₂, rfl⟩ := hz₂
+    obtain ⟨b₁, rfl⟩ := exists_mul_map_of_mem_map hIx hz₁
+    obtain ⟨b₂, rfl⟩ := exists_mul_map_of_mem_map hIx hz₂
     rw [← add_mul, principalDpow_mul, ← coeff_rescale_map_exp hI f (b₁ + b₂) n x,
-      rescale_map_exp_add hI f b₁ b₂ (mem_of_eq_span_singleton hIx), PowerSeries.coeff_mul]
+      rescale_map_exp_add hI f b₁ b₂ (hIx ▸ Ideal.mem_span_singleton_self x), PowerSeries.coeff_mul]
     refine sum_congr rfl fun k _ ↦ ?_
     rw [coeff_rescale_map_exp, coeff_rescale_map_exp, principalDpow_mul, principalDpow_mul]
   dpow_mul {n a z} hz := by
-    rw [hIx, Ideal.mem_map_span_singleton] at hz
-    obtain ⟨b, rfl⟩ := hz
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
     rw [← mul_assoc, principalDpow_mul, principalDpow_mul, mul_pow, mul_assoc]
   mul_dpow {m n z} hz := principalDpow_mul_dpow hI f hIx hz
   dpow_comp {m n z} hn hz := principalDpow_dpow_comp hI f hIx hn hz
@@ -264,7 +255,7 @@ theorem isDPMorphism_mapOfSpanSingleton (hI : DividedPowers I) (f : A →+* B)
   dpow_comp {n} a ha := by
     obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.mp (hIx ▸ ha)
     rw [mul_comm x r, map_mul, mapOfSpanSingleton_dpow_mul,
-      hI.dpow_mul (mem_of_eq_span_singleton hIx), map_mul, map_pow]
+      hI.dpow_mul (hIx ▸ Ideal.mem_span_singleton_self x), map_mul, map_pow]
 
 /-- On `f a` with `a ∈ I`, `mapOfSpanSingleton` agrees with `hI`. -/
 theorem mapOfSpanSingleton_dpow_map (hI : DividedPowers I) (f : A →+* B)
@@ -613,12 +604,12 @@ noncomputable def mapOfFlat (hI : DividedPowers I) (B : Type*) [CommRing B] [Alg
     (by rw [Ideal.map])
     (fun s hs m n ↦ by
       obtain ⟨x, hx, rfl⟩ := hs
-      simp only [flatAdditivePowers_dpow, flatDpow_algebraMap hI _ hx]
+      simp only [flatAdditivePowers_dpow_algebraMap hI _ hx]
       exact map_mul_dpow hI (algebraMap A B) hx m n)
     (fun s hs m n hn ↦ by
       obtain ⟨x, hx, rfl⟩ := hs
-      simp only [flatAdditivePowers_dpow, flatDpow_algebraMap hI _ hx,
-        flatDpow_algebraMap hI _ (hI.dpow_mem hn hx)]
+      simp only [flatAdditivePowers_dpow_algebraMap hI _ hx,
+        flatAdditivePowers_dpow_algebraMap hI _ (hI.dpow_mem hn hx)]
       rw [hI.dpow_comp hn hx, map_mul, map_natCast])
 
 /-- Pointwise, the divided power operation of `DividedPowers.mapOfFlat` agrees with that of
@@ -674,11 +665,6 @@ theorem isDPMorphism_mapOfFlat_iff [Module.Flat A B] {C : Type*} [CommSemiring C
     (hI : DividedPowers I) (hK : DividedPowers K) (g : B →+* C) :
     IsDPMorphism (hI.mapOfFlat B) hK g ↔ IsDPMorphism hI hK (g.comp (algebraMap A B)) :=
   isDPMorphism_comp_iff_of_map hI (isDPMorphism_mapOfFlat hI) hK g
-
-private theorem eqRec_dpow {R : Type*} [CommSemiring R] {J J' : Ideal R} (h : J = J')
-    (hJ : DividedPowers J) : (h ▸ hJ).dpow = hJ.dpow := by
-  subst h
-  rfl
 
 /-- Transitivity of flat extension for a tower of flat algebras `A → B → C`, equating the two
 `DividedPowers` structures after transport along `Ideal.map_algebraMap_map_algebraMap`. -/
