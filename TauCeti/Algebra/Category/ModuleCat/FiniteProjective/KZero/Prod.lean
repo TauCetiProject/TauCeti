@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Prod
 public import TauCeti.RingTheory.GrothendieckRing
@@ -84,7 +85,10 @@ variable (R : Type u) (S : Type v) [Ring R] [Ring S]
 /-- **`K₀` of a product of rings.** `K₀(R × S) ≃+ K₀(R) × K₀(S)`, sending the class `[eRⁿ]` of an
 idempotent matrix `e` over `R × S` to the classes of its two components
 (`TauCeti.KZero.prodEquiv_toKZero`), and the free module of rank one to the pair of free modules of
-rank one (`TauCeti.KZero.prodEquiv_of_finiteProjectiveModulesRegular`). -/
+rank one (`TauCeti.KZero.prodEquiv_of_finiteProjectiveModulesRegular`). When `R` and `S` live in the
+same universe, the two components are extension of scalars along the projections
+(`TauCeti.KZero.prodEquiv_apply`), and its inverse is the sum of restrictions of scalars along their
+opposites (`TauCeti.KZero.prodEquiv_symm_apply`). -/
 def prodEquiv : KZero (R × S) ≃+ KZero R × KZero S :=
   (IdempotentMonoid.kZeroEquiv (R × S)).symm.trans <|
     (GrothendieckAddGroup.congr (IdempotentMonoid.prodEquiv R S)).trans <|

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic
 
-import TauCeti.RingTheory.Semisimple.MatrixDivisionRing
+import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
 # Matrix Morita invariance on split `K₀` of finitely generated projective modules
@@ -130,7 +130,7 @@ namespace SplitK0
 /-- For any `i : ι`, `finiteProjectiveModulesToMatrixFunctor` induces the same map on `SplitK0` as
 `ModuleCat.matrixEquivalence R i`. -/
 theorem map_finiteProjectiveModulesToMatrixFunctor_eq_matrixEquivalence (ι : Type u) [Fintype ι]
-    [DecidableEq ι] [Nonempty ι] (i : ι) :
+    [DecidableEq ι] (i : ι) :
     SplitK0.map.{u, u} (finiteProjectiveModulesToMatrixFunctor R ι) =
       ((ModuleCat.matrixEquivalence R (ι := ι) i).finiteProjectiveModulesSplitK0Equiv :
         SplitK0.{u} (finiteProjectiveModules R).FullSubcategory →+

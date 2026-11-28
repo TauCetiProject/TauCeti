@@ -7,8 +7,8 @@ module
 
 -- Public: the column module carries the matrix action of `Mathlib.LinearAlgebra.Matrix.Action`,
 -- and the length of the regular module appears in the exported statements.
-public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.RingTheory.Length
+public import TauCeti.LinearAlgebra.Matrix.Module
 -- Non-public: used only inside proofs.  Reindexing a matrix ring, and the comparison of simple
 -- modules over a simple Artinian ring (which brings with it simplicity and semisimplicity of a
 -- matrix ring over a division ring) are the engines of the arguments below; neither is mentioned
@@ -36,22 +36,20 @@ The content is a description of those two data of `A = Matᵢ(D)` in terms that 
 ring isomorphism.  The **column module** `ι → D`, on which `A` acts by `Matrix.mulVec`, is a simple
 `A`-module (`TauCeti.Matrix.isSimpleModule_pi`), its endomorphism ring is `Dᵐᵒᵖ`
 (`TauCeti.Matrix.mulOppositeRingEquivEnd`), and the regular module is the direct sum of the
-`Fintype.card ι` columns (`TauCeti.Matrix.linearEquivPi`).  So the *size* is the length of the
-regular module, and the *division ring* is the opposite endomorphism ring of a minimal left ideal.
-Both are manifestly invariant, and a ring isomorphism `f : R ≃+* Matᵢ(D)`, read through
-`RingEquiv.toSemilinearEquiv` as an `f`-semilinear isomorphism of regular modules, carries them
-back to `R`.  For a `K`-algebra presentation, the same transport is upgraded to an algebra
-equivalence of endomorphism rings, so the resulting comparison keeps the chosen base algebra
-fixed.
+`Fintype.card ι` columns (`Matrix.linearEquivPi`, in `TauCeti.LinearAlgebra.Matrix.Module`).
+So the *size* is the length of the regular module, and the *division ring* is the opposite
+endomorphism ring of a minimal left ideal.  Both are manifestly invariant, and a ring isomorphism
+`f : R ≃+* Matᵢ(D)`, read through `RingEquiv.toSemilinearEquiv` as an `f`-semilinear isomorphism of
+regular modules, carries them back to `R`.  For a `K`-algebra presentation, the same transport is
+upgraded to an algebra equivalence of endomorphism rings, so the resulting comparison keeps the
+chosen base algebra fixed.
 
 ## Main results
 
 * `TauCeti.Matrix.isSimpleModule_pi`, `TauCeti.Matrix.mulOppositeRingEquivEnd`,
-  `TauCeti.Matrix.mulOppositeAlgEquivEnd`, `TauCeti.Matrix.linearEquivPi`: the column module of
-  `Matᵢ(D)` is simple with endomorphism ring `Dᵐᵒᵖ`, as a ring and over any shared base algebra,
-  and the regular module is `Fintype.card ι` copies of it.
-* `TauCeti.Matrix.mopLinearEquivPi`: dually, the regular right module `Matᵢ(D)ᵐᵒᵖ` is
-  `Fintype.card ι` copies of the row module `ι → D`.
+  `TauCeti.Matrix.mulOppositeAlgEquivEnd`: the column module of `Matᵢ(D)` is simple with
+  endomorphism ring `Dᵐᵒᵖ`, as a ring and over any shared base algebra (using the column
+  decomposition `Matrix.linearEquivPi` from `TauCeti.LinearAlgebra.Matrix.Module`).
 * `TauCeti.length_eq_card_of_ringEquiv_matrix`: a ring presented as `Matᵢ(D)` has regular module of
   length `Fintype.card ι`.
 * `TauCeti.nonempty_end_ringEquiv_of_ringEquiv_matrix` and
@@ -82,9 +80,7 @@ The Artin--Wedderburn invariance results are stated for the *left* regular modul
 convention of `IsSemisimpleRing`, so the simple module is the column module -- on which a matrix
 acts by `Matrix.mulVec` -- and the endomorphism ring, acting on the other side, comes out as `Dᵐᵒᵖ`
 rather than `D`.  This is also Mathlib's convention in
-`IsSimpleRing.exists_ringEquiv_matrix_end_mulOpposite`.  The *right* regular module appears only
-in `TauCeti.Matrix.mopLinearEquivPi`, which decomposes it into rows -- on which a matrix acts by
-`Matrix.vecMul` -- for the right-module Morita isomorphism `TauCeti.KZero.matrixEquiv`.
+`IsSimpleRing.exists_ringEquiv_matrix_end_mulOpposite`.
 
 Note that `DecidableEq ι` is needed to make `Matᵢ(D)` a ring, but not to state the ring-equivalence
 transport results, whose types mention only the multiplication and addition of `Matᵢ(D)`; those are
@@ -107,7 +103,7 @@ public section
 
 namespace TauCeti
 
-open Matrix
+open _root_.Matrix
 
 section Block
 
@@ -152,55 +148,6 @@ def Matrix.rightMul (d : D) : Module.End (Matrix ι ι D) (ι → D) where
 @[simp]
 theorem Matrix.rightMul_apply (d : D) (v : ι → D) (i : ι) : Matrix.rightMul d v i = v i * d := by
   simp [Matrix.rightMul]
-
-variable (ι D) in
-/-- **The regular module of a matrix ring is the direct sum of its columns.**  Left multiplication
-acts on each column separately, so `Matᵢ(D)` is `Fintype.card ι` copies of the column module. -/
-def Matrix.linearEquivPi : Matrix ι ι D ≃ₗ[Matrix ι ι D] (ι → (ι → D)) where
-  toFun A j i := A i j
-  invFun f := Matrix.of fun i j ↦ f j i
-  map_add' _ _ := rfl
-  map_smul' B A := funext fun j ↦ funext fun i ↦ by
-    simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp]
-theorem Matrix.linearEquivPi_apply (A : Matrix ι ι D) (j i : ι) :
-    Matrix.linearEquivPi ι D A j i = A i j := by
-  simp only [Matrix.linearEquivPi]
-  rfl
-
-@[simp]
-theorem Matrix.linearEquivPi_symm_apply (f : ι → ι → D) (i j : ι) :
-    (Matrix.linearEquivPi ι D).symm f i j = f j i := by
-  simp only [Matrix.linearEquivPi]
-  rfl
-
-variable (ι D) in
-/-- **The regular right module of a matrix ring is the direct sum of its rows.** Right
-multiplication acts on each row separately, so `Matᵢ(D)ᵐᵒᵖ`, the right regular module, is
-`Fintype.card ι` copies of the row module `ι → D`, on which matrices act by `Matrix.vecMul`. -/
-def Matrix.mopLinearEquivPi : (Matrix ι ι D)ᵐᵒᵖ ≃ₗ[(Matrix ι ι D)ᵐᵒᵖ] (ι → (ι → D)) where
-  toFun A i j := A.unop i j
-  invFun f := MulOpposite.op (Matrix.of f)
-  map_add' _ _ := rfl
-  map_smul' B A := funext fun i ↦ funext fun j ↦ by
-    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct]
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp]
-theorem Matrix.mopLinearEquivPi_apply (A : (Matrix ι ι D)ᵐᵒᵖ) (i j : ι) :
-    Matrix.mopLinearEquivPi ι D A i j = A.unop i j := by
-  simp only [Matrix.mopLinearEquivPi]
-  rfl
-
-@[simp]
-theorem Matrix.mopLinearEquivPi_symm_apply (f : ι → ι → D) :
-    (Matrix.mopLinearEquivPi ι D).symm f = MulOpposite.op (Matrix.of f) := by
-  simp only [Matrix.mopLinearEquivPi]
-  rfl
 
 end Semiring
 
@@ -288,7 +235,7 @@ variable (ι D) in
 being trivial. -/
 theorem Matrix.length_self_eq_card :
     Module.length (Matrix ι ι D) (Matrix ι ι D) = Fintype.card ι := by
-  rw [(Matrix.linearEquivPi ι D).length_eq, Module.length_pi_of_fintype]
+  rw [(_root_.Matrix.linearEquivPi ι D).length_eq, Module.length_pi_of_fintype]
   rcases isEmpty_or_nonempty ι with h | h <;> simp
 
 end DivisionRing

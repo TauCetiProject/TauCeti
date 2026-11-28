@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.PrincipalIdealDomain
 
 Records `IsPrincipalIdealRing Rᵐᵒᵖ` for a commutative principal ideal semiring `R` via
 `RingEquiv.toOpposite`, used by right-module results such as
-`TauCeti.KZero.rankEquivOfIsPrincipalIdealRing`.
+`TauCeti.KZero.rankEquivOfIsPrincipalIdealRingOpposite`.
 -/
 
 public section

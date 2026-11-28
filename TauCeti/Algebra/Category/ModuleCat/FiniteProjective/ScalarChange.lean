@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
+
 /-!
 # Scalar change on finitely generated projective modules
 
@@ -469,20 +471,14 @@ followed by the transport `TauCeti.BalancedExtension.congrRingHom h` and by the 
 theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply
     (P : (finiteProjectiveModules A).FullSubcategory)
     (x : BalancedExtension g₁ (BalancedExtension f₁ P.obj)) :
-    ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom x =
+    (eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₁ g₁ P).symm ≫
+        ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom ≫
+          eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₂ g₂ P)).hom x =
       (BalancedExtension.cancelBaseChange f₂ g₂).symm
         (BalancedExtension.congrRingHom h (BalancedExtension.cancelBaseChange f₁ g₁ x)) := by
-  -- The `eqToHom`s of `finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom` act as identities.
-  calc _ = (BalancedExtension.functorCompCongr f₁ g₁ f₂ g₂ h).hom.app P.obj x :=
-        congr($(finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom f₁ g₁ f₂ g₂ h P) x)
-    _ = _ := by
-      rw [BalancedExtension.functorCompCongr_def, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-        NatTrans.comp_app, NatTrans.comp_app]
-      exact (ConcreteCategory.comp_apply _ _ _).trans <|
-        (ConcreteCategory.comp_apply _ _ _).trans <| by
-          rw [BalancedExtension.functorComp_inv_app_apply,
-            BalancedExtension.functorCongr_hom_app_apply,
-            BalancedExtension.functorComp_hom_app_apply]
+  simp only [finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom, Category.assoc,
+    eqToHom_trans, eqToHom_refl, Category.comp_id, eqToHom_trans_assoc, Category.id_comp]
+  exact BalancedExtension.functorCompCongr_hom_app_apply f₁ g₁ f₂ g₂ h P.obj x
 
 /-- The component of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` at `P` sends
 `t ⊗ (s ⊗ p)` to `(t * g₁ s) ⊗ (1 ⊗ p)`; in particular it sends `1 ⊗ (1 ⊗ p)` to `1 ⊗ (1 ⊗ p)`. -/
@@ -725,9 +721,10 @@ theorem map_extendScalars_comp_restrictScalars_self {E A : Type u} [Ring E] [Rin
         AddMonoidHom.id _ :=
   SplitK0.hom_ext fun M ↦ by
     rw [AddMonoidHom.comp_apply, SplitK0.map_of, SplitK0.map_of, AddMonoidHom.id_apply]
+    have := p.full_restrictScalars.{u} hp
     exact of_extendScalars_obj <| (BalancedExtension.congr p
       (eqToIso (p.finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj M)).toLinearEquiv).trans
-        (BalancedExtension.restrictScalarsSelfEquiv p hp M.obj)
+        (asIso ((BalancedExtension.adjunction.{u, u, u} p).counit.app M.obj)).toLinearEquiv
 
 /-- If `p : E →+* A`, `p' : E →+* B` satisfy `p e = 1` and `p' e = 0`, then extending along `p`
 after restricting along `p'` induces the zero map on `SplitK0`. -/

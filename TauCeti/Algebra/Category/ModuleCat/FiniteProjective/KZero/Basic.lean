@@ -13,12 +13,9 @@ import TauCeti.Algebra.Ring.Opposite
 /-!
 # Algebraic `K₀` of a ring and ring isomorphisms
 
-Built on `TauCeti.KZero R`, `TauCeti.KZero.regular` (from
-`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs`), and `TauCeti.KZero.map` (from
-`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map`), this file provides:
-
-* `[R] ↦ [S]` (`TauCeti.KZero.map_regular`),
-* ring-equivalence functoriality (`RingEquiv.kZeroEquiv`).
+Built on `TauCeti.KZero R` (`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs`)
+and `TauCeti.KZero.map` (`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map`), this file
+provides ring-equivalence functoriality (`RingEquiv.kZeroEquiv`).
 
 ## References
 
@@ -30,15 +27,6 @@ public section
 open CategoryTheory MulOpposite
 
 universe u
-
-namespace TauCeti.KZero
-
-variable {R S T : Type u} [Ring R] [Ring S] [Ring T]
-
-@[simp] theorem map_regular (f : R →+* S) : map f (regular R) = regular S := by
-  simp [regular_def]
-
-end TauCeti.KZero
 
 namespace RingEquiv
 

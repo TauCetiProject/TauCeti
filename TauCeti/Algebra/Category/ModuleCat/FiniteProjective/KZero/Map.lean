@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 
 import TauCeti.Algebra.Ring.Opposite
@@ -29,9 +29,9 @@ isomorphism `RingHom.finiteProjectiveModulesExtendScalarsCompIso` comparing the 
 extending around a commuting square of ring homomorphisms; this isomorphism also glues the two
 extensions of a module over a fibre product of rings in Milnor's patching construction.
 
-On generators, `K₀(f)` sends the free module of rank one `[R]` to `[S]`, and in the idempotent
-description of `K₀` (`TauCeti.IdempotentMonoid.kZeroEquiv`) it applies `f` to the entries: the
-class `[eRⁿ]` of the image of an idempotent matrix `e` goes to the class `[f(e)Sⁿ]`.
+On generators, `K₀(f)` sends the free module of rank one `[R]` (`TauCeti.KZero.regular R`) to `[S]`.
+Its action on idempotent matrices (`TauCeti.KZero.map_kZeroEquiv_of_mk`) is proved downstream in
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent`.
 
 ## Main definitions
 
@@ -42,15 +42,12 @@ class `[eRⁿ]` of the image of an idempotent matrix `e` goes to the class `[f(e
 * `TauCeti.KZero.map_of_linearEquiv`: `K₀(f)` sends `[P]` to the class of any module isomorphic to
   `P ⊗_R S`.
 * `TauCeti.KZero.map_id`, `TauCeti.KZero.map_comp`: functoriality.
-* `TauCeti.KZero.map_of_finiteProjectiveModulesRegular`: `[R] ↦ [S]`.
-* `TauCeti.KZero.map_kZeroEquiv_of_mk`: `[eRⁿ] ↦ [f(e)Sⁿ]` for an idempotent matrix `e`.
+* `TauCeti.KZero.map_of_finiteProjectiveModulesRegular`, `TauCeti.KZero.map_regular`: `[R] ↦ [S]`.
 
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Chapter II, §2.8 and
   Example 2.8.1, pp. 12–13, for the functoriality of `K₀` by extension of scalars.
-* J. Rosenberg, *Algebraic K-Theory and Its Applications*, §1.2, for its description on
-  idempotent matrices.
 -/
 
 public section
@@ -59,7 +56,7 @@ noncomputable section
 
 namespace TauCeti
 
-open CategoryTheory _root_.Matrix _root_.LinearMap _root_.Algebra
+open CategoryTheory _root_.Algebra
 
 universe u
 
@@ -120,48 +117,10 @@ theorem map_of_finiteProjectiveModulesRegular (f : R →+* S) :
       SplitK0.of.{u} (finiteProjectiveModulesRegular Sᵐᵒᵖ) :=
   (map_of f _).trans (SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular _)
 
-/-- `TauCeti.KZero.map_kZeroEquiv_of_mk` for matrices indexed by `Fin n`, whose images are
-modules in the universe of the rings. -/
-private theorem map_kZeroEquiv_of_mk_fin {n : ℕ} (f : R →+* S) {e : Matrix (Fin n) (Fin n) R}
-    (he : IsIdempotentElem e) :
-    map f (IdempotentMonoid.kZeroEquiv R (GrothendieckAddGroup.of (IdempotentMonoid.mk e he))) =
-      IdempotentMonoid.kZeroEquiv S
-        (GrothendieckAddGroup.of (IdempotentMonoid.mk (e.map f) (he.matrix_map f))) := by
-  -- Over the opposite ring, `eRⁿ` is the image of the row action of the transpose of `e`.
-  have he' := he.matrix_transpose_map_op
-  have hfe' := (he.matrix_map f).matrix_transpose_map_op
-  let X : FiniteProjectiveRight R :=
-    ⟨ModuleCat.of Rᵐᵒᵖ (range (eᵀ.map MulOpposite.op).vecMulLinear),
-      finiteProjectiveModules_iff.2 ⟨inferInstance, he'.projective_range_vecMulLinear⟩⟩
-  let Y : FiniteProjectiveRight S :=
-    ⟨ModuleCat.of Sᵐᵒᵖ (range ((e.map f)ᵀ.map MulOpposite.op).vecMulLinear),
-      finiteProjectiveModules_iff.2 ⟨inferInstance, hfe'.projective_range_vecMulLinear⟩⟩
-  have hmap : (eᵀ.map MulOpposite.op).map (RingHom.op f) = (e.map f)ᵀ.map MulOpposite.op :=
-    Matrix.ext fun _ _ ↦ rfl
-  rw [IdempotentMonoid.kZeroEquiv_of_mk he X (rangeVecMulLinearTransposeMapOpEquiv e),
-    IdempotentMonoid.kZeroEquiv_of_mk (he.matrix_map f) Y
-      (rangeVecMulLinearTransposeMapOpEquiv (e.map f))]
-  exact map_of_linearEquiv f X Y
-    ((BalancedExtension.rangeVecMulLinearEquiv (RingHom.op f) he').trans
-      (LinearEquiv.ofEq _ _ (by rw [hmap])))
-
--- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
--- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_apply_of`.
-/-- **`K₀(f)` on idempotent matrices.** For an idempotent matrix `e` over `R`, `K₀(f)` sends the
-class `[eRⁿ]` of the image of `e` acting on column vectors to the class `[f(e)Sⁿ]` of the image of
-the matrix `f(e)`; in terms of the idempotent monoid, it applies `f` to the entries of `e`. -/
-theorem map_kZeroEquiv_of_mk {ι : Type*} [Fintype ι] (f : R →+* S) {e : Matrix ι ι R}
-    (he : IsIdempotentElem e) :
-    map f (IdempotentMonoid.kZeroEquiv R (GrothendieckAddGroup.of (IdempotentMonoid.mk e he))) =
-      IdempotentMonoid.kZeroEquiv S
-        (GrothendieckAddGroup.of (IdempotentMonoid.mk (e.map f) (he.matrix_map f))) := by
-  -- Relabel the indices by `Fin (card ι)`, which does not change the classes.
-  let σ := (Fintype.equivFin ι).symm
-  have h := idempotentEquivalent_submatrix he σ
-  have hf := idempotentEquivalent_submatrix (he.matrix_map f) σ
-  rw [IdempotentMonoid.mk_eq_mk h, IdempotentMonoid.mk_eq_mk hf,
-    map_kZeroEquiv_of_mk_fin f h.isIdempotentElem_right]
-  simp only [submatrix_map]
+/-- Extension of scalars along `f : R →+* S` sends the rank-one free right-module class `[R]`
+(`TauCeti.KZero.regular R`) to `[S]` (`TauCeti.KZero.regular S`). -/
+@[simp] theorem map_regular (f : R →+* S) : map f (regular R) = regular S := by
+  simp [regular_def]
 
 end KZero
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -22,6 +23,10 @@ is killed by `1 - B`. If `1 - B` is a unit, `y` vanishes.
 This is pure algebra: `P` carries no topology and `A` need not be commutative. Criteria producing
 `IsUnit (1 - B)`, such as topological nilpotence of the entries of `B`, live elsewhere, so this
 statement applies to abstract subquotients without importing them.
+
+The regular left module `Matᵢ(D)` decomposes as `Fintype.card ι` copies of the column module
+`ι → D` (`Matrix.linearEquivPi`), and dually `Matᵢ(D)ᵐᵒᵖ` decomposes as `Fintype.card ι` copies
+of the row module `ι → D` (`Matrix.mopLinearEquivPi`).
 
 The scoped column action on `ι → R` agrees with the matrix-to-endomorphism algebra
 equivalence; in particular its action map is bijective. This identifies the matrix module
@@ -43,6 +48,8 @@ multiplication: changing by `A` and then by `B` is changing by `B * A`.
 
 * `TauCeti.eq_zero_of_isUnit_one_sub_of_forall_eq_sum_smul`: a family fixed by `B` vanishes as
   soon as `1 - B` is a unit.
+* `Matrix.linearEquivPi`, `Matrix.mopLinearEquivPi`: the regular left and right modules of
+  `Matrix ι ι D` are `Fintype.card ι` copies of the column and row modules `ι → D`.
 * `Matrix.sum_mul_apply_smul`: two successive changes of a family by matrices `A` and then `B`
   are the change by `B * A`.
 * `LinearMap.restrictScalars_mapMatrixModule`, `LinearMap.mapMatrixModule_injective`: the map
@@ -60,6 +67,61 @@ multiplication: changing by `A` and then by `B` is changing by `B * A`.
 -/
 
 public section
+
+section RegularPi
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {D : Type*} [Semiring D]
+
+variable (ι D) in
+/-- **The regular module of a matrix ring is the direct sum of its columns.**  Left multiplication
+acts on each column separately, so `Matᵢ(D)` is `Fintype.card ι` copies of the column module. -/
+def Matrix.linearEquivPi : Matrix ι ι D ≃ₗ[Matrix ι ι D] (ι → (ι → D)) where
+  toFun A j i := A i j
+  invFun f := Matrix.of fun i j ↦ f j i
+  map_add' _ _ := rfl
+  map_smul' B A := funext fun j ↦ funext fun i ↦ by
+    simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem Matrix.linearEquivPi_apply (A : Matrix ι ι D) (j i : ι) :
+    Matrix.linearEquivPi ι D A j i = A i j := by
+  simp only [Matrix.linearEquivPi]
+  rfl
+
+@[simp]
+theorem Matrix.linearEquivPi_symm_apply (f : ι → ι → D) (i j : ι) :
+    (Matrix.linearEquivPi ι D).symm f i j = f j i := by
+  simp only [Matrix.linearEquivPi]
+  rfl
+
+variable (ι D) in
+/-- **The regular right module of a matrix ring is the direct sum of its rows.** Right
+multiplication acts on each row separately, so `Matᵢ(D)ᵐᵒᵖ`, the right regular module, is
+`Fintype.card ι` copies of the row module `ι → D`, on which matrices act by `Matrix.vecMul`. -/
+def Matrix.mopLinearEquivPi : (Matrix ι ι D)ᵐᵒᵖ ≃ₗ[(Matrix ι ι D)ᵐᵒᵖ] (ι → (ι → D)) where
+  toFun A i j := A.unop i j
+  invFun f := MulOpposite.op (Matrix.of f)
+  map_add' _ _ := rfl
+  map_smul' B A := funext fun i ↦ funext fun j ↦ by
+    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct]
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem Matrix.mopLinearEquivPi_apply (A : (Matrix ι ι D)ᵐᵒᵖ) (i j : ι) :
+    Matrix.mopLinearEquivPi ι D A i j = A.unop i j := by
+  simp only [Matrix.mopLinearEquivPi]
+  rfl
+
+@[simp]
+theorem Matrix.mopLinearEquivPi_symm_apply (f : ι → ι → D) :
+    (Matrix.mopLinearEquivPi ι D).symm f = MulOpposite.op (Matrix.of f) := by
+  simp only [Matrix.mopLinearEquivPi]
+  rfl
+
+end RegularPi
 
 open scoped Matrix.Module
 

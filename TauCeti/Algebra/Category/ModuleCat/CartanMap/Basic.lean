@@ -140,11 +140,6 @@ theorem finiteProjectiveModules_le_isProjective :
   have : Module.Projective R M := (finiteProjectiveModules_iff.mp hM).2
   exact (ExactStructure.abelian_isProjective_iff M).2 inferInstance
 
-/-- A finitely generated projective module is a projective object of `ModuleCat R`. -/
-theorem finiteProjectiveModules_le_categoryTheory_isProjective :
-    finiteProjectiveModules R ≤ CategoryTheory.isProjective (ModuleCat.{u} R) := fun M hM ↦
-  (ExactStructure.abelian_isProjective_iff M).mp (finiteProjectiveModules_le_isProjective R M hM)
-
 /-- **The exact structure of the finitely generated modules**: the short exact sequences of
 `R`-modules all of whose terms are finitely generated. -/
 noncomputable def finiteModulesExactStructure :
@@ -186,10 +181,12 @@ theorem finiteProjectiveModulesSplitK0EquivExactK0_apply (x) :
       ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R) x := by
   rw [finiteProjectiveModulesSplitK0EquivExactK0, ExactK0.fromSplitEquiv_apply.{u}]
 
+/-- The comparison sends the split class of `P` to the exact class of the same `P`. -/
 @[simp] theorem finiteProjectiveModulesSplitK0EquivExactK0_of (P) :
     finiteProjectiveModulesSplitK0EquivExactK0 R (SplitK0.of.{u} P) = ExactK0.of.{u} P := by
   rw [finiteProjectiveModulesSplitK0EquivExactK0_apply, ExactK0.fromSplit_of.{u}]
 
+/-- The inverse comparison sends the exact class of `P` to the split class of the same `P`. -/
 @[simp] theorem finiteProjectiveModulesSplitK0EquivExactK0_symm_of (P) :
     (finiteProjectiveModulesSplitK0EquivExactK0 R).symm (ExactK0.of.{u} P) = SplitK0.of.{u} P :=
   (finiteProjectiveModulesSplitK0EquivExactK0 R).injective (by simp)

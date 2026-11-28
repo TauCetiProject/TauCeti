@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.Algebra.Module.Projective.RingHom
 public import TauCeti.RingTheory.Finiteness.Basic
 
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic
 import TauCeti.Algebra.Group.Prod
 
 /-!
@@ -55,11 +56,9 @@ noncomputable def finiteProjectiveModulesProdSplitK0Equiv :
         (((ModuleCat.restrictScalars.{u} p).mapIso
           (eqToIso (p.finiteProjectiveModulesExtendScalars_obj_obj P).symm)) ≪≫ eqToIso
             (p.finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj _).symm).toLinearEquiv
-      rw [← SplitK0.of_biprod.{u}]
-      exact (SplitK0.of_congr.{u} ((finiteProjectiveModules (R × S)).fullyFaithfulι.preimageIso
-        (((BalancedExtension.prodModuleLinearEquiv R S P.obj).trans
-          (LinearEquiv.prodCongr (e _ _ _) (e _ _ _))).trans
-          (FiniteProjectiveModules.biprodLinearEquiv _ _).symm).toModuleIso)).symm)
+      exact (SplitK0.of_eq_add_of_linearEquiv_prod
+        ((BalancedExtension.prodModuleLinearEquiv R S P.obj).trans
+          (LinearEquiv.prodCongr (e _ _ _) (e _ _ _)))).symm)
     (SplitK0.map_extendScalars_comp_restrictScalars_self _ Prod.fst_surjective _ _)
     (SplitK0.map_extendScalars_comp_restrictScalars_eq_zero _ _ _ _ (1, 0) rfl rfl)
     (SplitK0.map_extendScalars_comp_restrictScalars_eq_zero _ _ _ _ (0, 1) rfl rfl)

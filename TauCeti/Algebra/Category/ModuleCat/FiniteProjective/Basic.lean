@@ -17,8 +17,9 @@ import TauCeti.Algebra.Module.Projective.FreeComplement
 For a ring `R`, this file defines the object property `TauCeti.finiteProjectiveModules R` on
 `ModuleCat R` (finitely generated projective `R`-modules), its regular object
 `TauCeti.finiteProjectiveModulesRegular R`, the standard finite free objects
-`TauCeti.FiniteProjectiveModules.finFreeObj R n`, closure under retracts, zero objects, binary
-biproducts, and essential smallness, as well as the categorical free-complement theorem
+`TauCeti.FiniteProjectiveModules.finFreeObj R n`, inclusions into `ModuleCat.isFG` and
+`CategoryTheory.isProjective`, closure under retracts, zero objects, binary biproducts, and
+essential smallness, as well as the categorical free-complement theorem
 `TauCeti.FiniteProjectiveModules.exists_biprod_iso_fin` (`P ⊞ Q ≅ Rⁿ`).
 -/
 
@@ -56,6 +57,12 @@ variable (R)
 theorem finiteProjectiveModules_le_finiteModules :
     finiteProjectiveModules R ≤ ModuleCat.isFG R := fun _ h =>
   (ModuleCat.isFG_iff _).mpr (finiteProjectiveModules_iff.mp h).1
+
+/-- A finitely generated projective module is a projective object of `ModuleCat R`. -/
+theorem finiteProjectiveModules_le_categoryTheory_isProjective :
+    finiteProjectiveModules R ≤ CategoryTheory.isProjective (ModuleCat.{u} R) := fun M hM ↦
+  have : Module.Projective R M := (finiteProjectiveModules_iff.mp hM).2
+  M.projective_of_categoryTheory_projective
 
 /-- A direct summand of a finitely generated projective module is finitely generated and
 projective. In particular the finitely generated projective modules are closed under
