@@ -44,7 +44,7 @@ between `(CategoryTheory.isArtinianObject (C := ModuleCat R)).FullSubcategoryᵒ
 `FGModuleCat R̂`, whose inverse unit (unopped) and inverse counit components are evaluation, with
 transport-free linear identifications `adicCompletionMatlisDualityFunctorObjEquiv` and
 `adicCompletionMatlisDualityInverseObjEquiv` on the functor objects. By Mathlib's generic
-exact-equivalence transport (`CategoryTheory.ShortExact.map_of_exact`,
+exact-equivalence transport (`CategoryTheory.ShortComplex.ShortExact.map_of_exact`,
 `CategoryTheory.ShortExact.shortExact_map_iff`), both functors of the equivalence preserve and
 reflect short exact sequences.
 
@@ -561,10 +561,9 @@ theorem adicCompletionMatlisDuality_unitIso_hom_app_apply
   rw [← hι.adicCompletionMatlisDuality_unitIso_inv_app_apply M]
   have hcomp : (hι.adicCompletionMatlisDuality.unitIso.inv.app M).unop.hom
       ((hι.adicCompletionMatlisDuality.unitIso.hom.app M).unop.hom φ) = φ := by
-    change ((hι.adicCompletionMatlisDuality.unitIso.hom.app M).unop ≫
-      (hι.adicCompletionMatlisDuality.unitIso.inv.app M).unop).hom φ = φ
-    rw [← CategoryTheory.unop_comp, Iso.inv_hom_id_app]
-    rfl
+    rw [← ModuleCat.comp_apply, ← ObjectProperty.FullSubcategory.comp_hom,
+      ← CategoryTheory.unop_comp, Iso.inv_hom_id_app]
+    simp
   rw [hcomp]
 
 /-- The inverse of the counit of `adicCompletionMatlisDuality` is evaluation
@@ -602,10 +601,8 @@ theorem adicCompletionMatlisDuality_counitIso_hom_app_apply
   rw [← hι.adicCompletionMatlisDuality_counitIso_inv_app_apply N]
   have hcomp : (hι.adicCompletionMatlisDuality.counitIso.inv.app N).hom
       ((hι.adicCompletionMatlisDuality.counitIso.hom.app N).hom φ) = φ := by
-    change ((hι.adicCompletionMatlisDuality.counitIso.hom.app N) ≫
-      (hι.adicCompletionMatlisDuality.counitIso.inv.app N)).hom φ = φ
-    rw [Iso.hom_inv_id_app]
-    rfl
+    rw [← ModuleCat.comp_apply, ← ObjectProperty.FullSubcategory.comp_hom, Iso.hom_inv_id_app]
+    simp
   rw [hcomp]
 
 end Equivalence

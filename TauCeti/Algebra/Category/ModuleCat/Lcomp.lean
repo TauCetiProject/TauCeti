@@ -105,7 +105,6 @@ def lcompObjEquiv (M : ModuleCat.{w} A) : lcompObj A B E M ≃ₗ[B] (M →ₗ[A
   map_add' φ ψ := by ext x; rfl
   map_smul' b φ := by
     ext x
-    change b • (φ.hom ⟨x⟩).down = b • (φ.hom ⟨x⟩).down
     rfl
 
 @[simp]
