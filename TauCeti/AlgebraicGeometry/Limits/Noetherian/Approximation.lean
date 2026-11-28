@@ -22,11 +22,8 @@ with affine transition maps. This is the affine case of absolute Noetherian appr
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.exists_isLimit_finitePresentation_of_isAffine`: every
-  affine scheme is a cofiltered limit, with affine transition maps, of affine schemes of finite
-  presentation over `ℤ`.
 * `AlgebraicGeometry.Scheme.exists_isLimit_noetherian_of_isAffine`: the affine stages in this
-  approximation are Noetherian.
+  approximation are Noetherian and retain their finite presentation over `ℤ`.
 -/
 
 public section
@@ -37,43 +34,26 @@ open CategoryTheory Limits AlgebraicGeometry
 
 namespace AlgebraicGeometry
 
-/-- Every affine scheme `X` is a cofiltered limit, with affine transition maps, of affine schemes
-of finite presentation over `ℤ`. This is the affine case of absolute Noetherian approximation.
+/-- Every affine scheme `X` is a cofiltered limit, with affine transition maps, of affine
+Noetherian schemes of finite presentation over `ℤ`.
 Stacks, Proposition 32.5.4 (01ZA), affine case. -/
-theorem Scheme.exists_isLimit_finitePresentation_of_isAffine (X : Scheme.{u}) [IsAffine X] :
+theorem Scheme.exists_isLimit_noetherian_of_isAffine (X : Scheme.{u}) [IsAffine X] :
     ∃ (I : Type u) (_ : SmallCategory I) (_ : IsCofiltered I) (D : I ⥤ Scheme.{u})
       (π : (Functor.const I).obj X ⟶ D), Nonempty (IsLimit (Cone.mk X π)) ∧
       (∀ ⦃i j : I⦄ (f : i ⟶ j), IsAffineHom (D.map f)) ∧
-      ∀ i, IsAffine (D.obj i) ∧ LocallyOfFinitePresentation (terminal.from (D.obj i)) := by
+      ∀ i, IsAffine (D.obj i) ∧ IsNoetherian (D.obj i) ∧
+        LocallyOfFinitePresentation (terminal.from (D.obj i)) := by
   let A := Γ(X, ⊤)
   let c := Scheme.Spec.mapCone (TauCeti.CommRingCat.adjoinFinsetCocone ℤ A).op
   have hc : IsLimit c := isLimitOfPreserves Scheme.Spec
     (TauCeti.CommRingCat.isColimitAdjoinFinsetCocone ℤ A).op
   refine ⟨(Finset A)ᵒᵖ, inferInstance, inferInstance,
     (TauCeti.CommRingCat.adjoinFinsetDiagram ℤ A).op ⋙ Scheme.Spec, (c.extend X.isoSpec.hom).π,
-    ⟨hc.ofIsoLimit (c.extendIso X.isoSpec.symm)⟩, fun _ _ _ ↦ ?_, fun _ ↦ ⟨?_, ?_⟩⟩
-  · dsimp; infer_instance
+    ⟨hc.ofIsoLimit (c.extendIso X.isoSpec.symm)⟩, fun _ _ _ ↦ ?_, fun _ ↦ ?_⟩
   · dsimp; infer_instance
   · dsimp
     rw [TauCeti.CommRingCat.adjoinFinsetDiagram_obj]
-    infer_instance
-
-/-- Every affine scheme is a cofiltered limit of affine Noetherian schemes, with affine
-transition maps. -/
-theorem Scheme.exists_isLimit_noetherian_of_isAffine (S : Scheme.{u}) [IsAffine S] :
-    ∃ (I : Type u) (_ : SmallCategory I) (_ : IsCofiltered I) (D : I ⥤ Scheme.{u})
-      (π : (Functor.const I).obj S ⟶ D), Nonempty (IsLimit (Cone.mk S π)) ∧
-      (∀ ⦃i j : I⦄ (f : i ⟶ j), IsAffineHom (D.map f)) ∧
-      ∀ i, IsAffine (D.obj i) ∧ IsNoetherian (D.obj i) := by
-  obtain ⟨I, hI, hcof, D, π, hc, htrans, hstage⟩ :=
-    S.exists_isLimit_finitePresentation_of_isAffine
-  let := hI
-  let := hcof
-  refine ⟨I, hI, hcof, D, π, hc, htrans, fun i ↦ ?_⟩
-  have := (hstage i).1
-  have := (hstage i).2
-  have : IsLocallyNoetherian (D.obj i) :=
-    LocallyOfFiniteType.isLocallyNoetherian (terminal.from (D.obj i))
-  exact ⟨inferInstance, ⟨⟩⟩
+    refine ⟨inferInstance, ?_, inferInstance⟩
+    constructor
 
 end AlgebraicGeometry
