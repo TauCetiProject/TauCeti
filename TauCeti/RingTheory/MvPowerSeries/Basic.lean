@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
 import Mathlib.Algebra.MvPolynomial.Coeff
@@ -25,9 +26,11 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 `MvPowerSeries.mem_support` together with `support_zero`, `support_add`, `support_smul_subset`,
 `support_neg`, and `support_sub` bridges `Function.support` with `MvPowerSeries.coeff` and the
 algebraic operations on `MvPowerSeries`. `MvPowerSeries.liftOfSurjective` lifts a
-multivariate power series coefficientwise along a surjective map, and
+multivariate power series coefficientwise along a surjective map,
 `MvPowerSeries.coeff_map_mul_mem` shows that left
-multiplication by a scalar power series preserves membership of coefficients in a submodule.
+multiplication by a scalar power series preserves membership of coefficients in a submodule, and
+`MvPowerSeries.smul_map_injective` and `MvPowerSeries.eps_smul_map_injective` provide injectivity
+of `U ↦ c • U.map φ` and of embedding power series into the `ε`-component of dual numbers.
 -/
 
 public section
@@ -159,5 +162,22 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+/-- If `r ↦ c * φ r` is injective, then `U ↦ c • U.map φ` is injective on multivariate power
+series. -/
+theorem smul_map_injective {σ R S : Type*} [Semiring R] [Semiring S] {φ : R →+* S} {c : S}
+    (h : Function.Injective fun r : R ↦ c * φ r) :
+    Function.Injective fun U : MvPowerSeries σ R ↦ c • U.map φ := fun _ _ heq ↦ by
+  classical
+  ext d
+  exact h (by simpa [coeff_smul, smul_eq_mul] using congrArg (coeff d) heq)
+
+/-- Embedding `MvPowerSeries σ R` into the `ε`-component of `MvPowerSeries σ R[ε]` is
+injective over any commutative semiring `R`. -/
+theorem eps_smul_map_injective {σ R : Type*} [CommSemiring R] :
+    Function.Injective fun U : MvPowerSeries σ R ↦
+      (DualNumber.eps : DualNumber R) • U.map (algebraMap R (DualNumber R)) :=
+  smul_map_injective fun _ _ h ↦ by
+    simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h
 
 end MvPowerSeries

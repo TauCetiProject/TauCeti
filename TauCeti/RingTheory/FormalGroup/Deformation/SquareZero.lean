@@ -11,12 +11,11 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.FormalGroup.Deformation.Basic
 public import TauCeti.RingTheory.FormalGroup.Height.Basic
+public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.LubinTate
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.RingTheory.TrivSqZeroExt
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.DualNumber
 import TauCeti.Algebra.Module.Torsion.Finite
@@ -35,7 +34,8 @@ import TauCeti.RingTheory.PowerSeries.Coordinate.Lifting
 
 Let `F₀` be a commutative formal group law over a field `k` of characteristic `p`, and let
 `q : A →+* B` be a surjective ring homomorphism compatible with `π_A : A →+* k` and `π_B : B →+* k`
-(`π_B.comp q = π_A`). Building on `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.LubinTate`, this
+(`π_B.comp q = π_A`). Building on `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation`
+and `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.LubinTate`, this
 file classifies framed lifts (`TauCeti.FormalGroupLift`) and coordinate-equivalence classes of
 deformations (`TauCeti.FormalGroupDeformation`) across square-zero extensions.
 
@@ -426,20 +426,6 @@ private theorem map_sum_smul_lubinTateCocycle (hπ_A : Function.Surjective π_A)
     rw [smul_eq_C_mul, map_mul, map_C, Function.surjInv_eq hπ_A, map_lubinTateCocycle_lift,
       ← smul_eq_C_mul]
 
-/-- Provides the descended `k`-module structure, scalar compatibility, and a finite `k`-basis on
-`RingHom.ker q` when `RingHom.ker π_A * RingHom.ker q = ⊥` and `RingHom.ker q` is finitely
-generated. -/
-private theorem exists_ker_basis (hπ_A : Function.Surjective π_A) {q : A →+* B}
-    (hFG : (RingHom.ker q).FG) (hker : RingHom.ker π_A * RingHom.ker q = ⊥) :
-    ∃ (_ : Module k (RingHom.ker q)) (n : ℕ) (_ : Module.Basis (Fin n) k (RingHom.ker q)),
-      ∀ (a : A) (y : RingHom.ker q), ((π_A a • y : RingHom.ker q) : A) = a * y.val := by
-  have htor := Ideal.isTorsionBySet_of_mul_eq_bot hker
-  let _ := htor.moduleOfSurjective hπ_A
-  have : Module.Finite A (RingHom.ker q) := Module.Finite.iff_fg.mpr hFG
-  have : Module.Finite k (RingHom.ker q) := (htor.finite_iff_of_surjective hπ_A).mp inferInstance
-  exact ⟨inferInstance, _, Module.finBasis k (RingHom.ker q),
-    fun a y ↦ congrArg Subtype.val (htor.moduleOfSurjective_smul hπ_A a y)⟩
-
 private theorem ker_mul_ker_eq_bot {q : A →+* B} (hq : π_B.comp q = π_A)
     (hker : RingHom.ker π_A * RingHom.ker q = ⊥) :
     RingHom.ker q * RingHom.ker q = ⊥ :=
@@ -453,7 +439,7 @@ private theorem eq_zero_of_sum_lubinTateCocycle_eq_homDefect (hπ_A : Function.S
     (hsum : ∑ j : Fin (h - 1),
         (m j : A) • F.formalGroup.lubinTateCocycle (lubinTateIndex hp.out.one_lt j.val) =
       F.formalGroup.homDefect 𝔾ₐ g) : m = 0 := by
-  obtain ⟨inst, _, b, hsmul⟩ := exists_ker_basis hπ_A hFG hker
+  obtain ⟨inst, _, b, hsmul⟩ := Ideal.exists_finBasis_of_surjective hπ_A hFG hker
   let _ := inst
   have hgI' := PowerSeries.mvCoeff_mem_of_coeff_mem hgI
   let gA (i : Fin _) : PowerSeries A := liftOfSurjective hπ_A (basisComp b hgI' i)
@@ -546,7 +532,7 @@ private theorem exists_lubinTate_decomp_of_coeff_mem (hπ_A : Function.Surjectiv
           (m j : A) • F.formalGroup.lubinTateCocycle (lubinTateIndex hp.out.one_lt j.val) +
         F.formalGroup.homDefect 𝔾ₐ g := by
   -- 1. Equip `RingHom.ker q` with a finite `k`-basis `b`.
-  obtain ⟨inst, _, b, hsmul⟩ := exists_ker_basis hπ_A hFG hker
+  obtain ⟨inst, _, b, hsmul⟩ := Ideal.exists_finBasis_of_surjective hπ_A hFG hker
   let _ := inst
   -- 2. Decompose each basis component over `k` and lift the coboundary series to `A`.
   choose ck gk hgk₀ hΦk_eq using fun i ↦

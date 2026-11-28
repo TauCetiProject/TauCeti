@@ -183,6 +183,12 @@ theorem eq_snd_smul_eps_iff (x : R[ε]) : x = x.snd • ε ↔ x.fst = 0 := by
   conv_lhs => rw [← inl_fst_add_inr_snd_eq x]
   rw [h, inl_zero, zero_add, inr_eq_smul_eps]
 
+/-- Multiplying embedded scalars `R →+* R[ε]` by `ε` is injective over any commutative semiring
+`R`. -/
+theorem eps_mul_algebraMap_injective :
+    Function.Injective fun r : R ↦ (eps : R[ε]) * algebraMap R R[ε] r := fun r₁ r₂ h ↦ by
+  simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h
+
 end DualNumber
 
 namespace DualNumber

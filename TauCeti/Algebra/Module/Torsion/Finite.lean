@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.Algebra.Module.Torsion.ScalarAction
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
 # Finiteness for modules killed by a scalar or ideal
@@ -20,7 +23,10 @@ power series.
 
 Similarly, if `π : A →+* k` is a surjective ring homomorphism and `M` is an `A`-module annihilated
 by `RingHom.ker π`, then `M` is finite over `k` (via `Module.IsTorsionBySet.moduleOfSurjective`)
-if and only if it is finite over `A` (`Module.IsTorsionBySet.finite_iff_of_surjective`).
+if and only if it is finite over `A` (`Module.IsTorsionBySet.finite_iff_of_surjective`). When `k`
+is a division ring, any such finite `A`-module—and in particular any finitely generated ideal `I`
+with `RingHom.ker π * I = ⊥`—admits a finite `k`-basis compatible with the `A`-action
+(`Module.IsTorsionBySet.exists_finBasis_of_surjective`, `Ideal.exists_finBasis_of_surjective`).
 
 In addition, any finitely generated `S`-torsion module over a commutative semiring is uniformly
 annihilated by a single element of `S` (`Module.IsTorsion'.exists_isTorsionBy_of_finite`),
@@ -72,7 +78,36 @@ theorem finite_iff_of_surjective {A k M : Type*} [Ring A] [Ring k] [AddCommGroup
   (hM.semilinearMapOfSurjective hπ).finite_iff_of_bijective
     (hM.semilinearMapOfSurjective_bijective hπ)
 
+/-- A finite `A`-module annihilated by `RingHom.ker π` for a surjective ring homomorphism
+`π : A →+* k` onto a division ring `k` admits a `k`-module structure, a finite `k`-basis, and
+scalar compatibility `π a • x = a • x`. -/
+theorem exists_finBasis_of_surjective {A k M : Type*} [Ring A] [DivisionRing k] [AddCommGroup M]
+    [Module A M] {π : A →+* k} (hM : Module.IsTorsionBySet A M (RingHom.ker π))
+    (hπ : Function.Surjective π) [Module.Finite A M] :
+    ∃ (_ : Module k M) (n : ℕ) (_ : Module.Basis (Fin n) k M),
+      ∀ (a : A) (x : M), π a • x = a • x := by
+  let _ := hM.moduleOfSurjective hπ
+  have : Module.Finite k M := (hM.finite_iff_of_surjective hπ).mp inferInstance
+  exact ⟨inferInstance, _, Module.finBasis k M, hM.moduleOfSurjective_smul hπ⟩
+
 end Module.IsTorsionBySet
+
+namespace Ideal
+
+/-- A finitely generated ideal `I` annihilated on the left by `RingHom.ker π` for a surjective
+ring homomorphism `π : A →+* k` onto a division ring `k` admits a `k`-module structure, a finite
+`k`-basis, and scalar compatibility `((π a • y : I) : A) = a * y.val`. -/
+theorem exists_finBasis_of_surjective {A k : Type*} [Ring A] [DivisionRing k]
+    {π : A →+* k} (hπ : Function.Surjective π) {I : Ideal A} (hI : I.FG)
+    (hker : RingHom.ker π * I = ⊥) :
+    ∃ (_ : Module k I) (n : ℕ) (_ : Module.Basis (Fin n) k I),
+      ∀ (a : A) (y : I), ((π a • y : I) : A) = a * y.val := by
+  have htor := Ideal.isTorsionBySet_of_mul_eq_bot hker
+  have : Module.Finite A I := Module.Finite.iff_fg.mpr hI
+  obtain ⟨inst, n, b, hsmul⟩ := htor.exists_finBasis_of_surjective hπ
+  exact ⟨inst, n, b, fun a y ↦ congrArg Subtype.val (hsmul a y)⟩
+
+end Ideal
 
 namespace Module.IsTorsion'
 

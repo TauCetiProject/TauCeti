@@ -11,6 +11,7 @@ import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.FormalGroup.AddInv
 import TauCeti.RingTheory.FormalGroup.Obstruction
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -150,10 +151,9 @@ implies that `Φ` is a symmetric 2-cocycle of `F`. -/
 theorem of_smul_map_injective {S : Type*} [CommRing S] {φ : R →+* S} {c : S}
     (h : Function.Injective fun r : R ↦ c * φ r)
     (hΦ : (F.map φ).IsSymmetricCocycle (c • Φ.map φ)) : F.IsSymmetricCocycle Φ := by
-  have hinj {σ : Type} {U V : MvPowerSeries σ R} (heq : c • U.map φ = c • V.map φ) : U = V := by
-    ext d; exact h (by simpa [coeff_smul, smul_eq_mul] using congrArg (coeff d) heq)
-  refine ⟨hinj ?_, hinj ?_⟩
-  · rw [map_subst_X_one_X_zero, ← subst_smul .X_X, hΦ.subst_swap]
+  refine ⟨MvPowerSeries.smul_map_injective h ?_, MvPowerSeries.smul_map_injective h ?_⟩
+  · dsimp only
+    rw [map_subst_X_one_X_zero, ← subst_smul .X_X, hΦ.subst_swap]
   · simpa only [map_add, smul_add, map_subst_finTwo φ .X_X,
       map_subst_finTwo φ (.cons_subst_zero_left (0 : Fin 3) 1 2 F.zero_constantCoeff),
       map_subst_finTwo φ (.cons_subst_zero_right (0 : Fin 3) 1 2 F.zero_constantCoeff),
