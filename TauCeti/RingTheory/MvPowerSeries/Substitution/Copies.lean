@@ -227,7 +227,8 @@ theorem norm_coeff_copySubst_le [Finite σ] {R : Type*} [SeminormedCommRing R] [
   set N : ℕ := ∏ x : σ, Nat.multinomial univ fun k : K ↦ γ (x, k)
   set c := coeff (γ.mapDomain Prod.fst) F
   -- The multinomial factor is an integer multiple, and the powers of the `a k` have norm `≤ 1`.
-  calc _ = ‖N • (c * ∏ y : σ × K, a y.2 ^ γ y)‖ := by rw [nsmul_eq_mul]; ring
+  calc _ = ‖N • (c * ∏ y : σ × K, a y.2 ^ γ y)‖ := by
+        rw [nsmul_eq_mul, mul_comm _ (N : R), mul_assoc, mul_comm c]
     _ ≤ ‖c * ∏ y : σ × K, a y.2 ^ γ y‖ := IsUltrametricDist.norm_nsmul_le _ _
     _ ≤ ‖c‖ * ∏ y : σ × K, ‖a y.2‖ ^ γ y :=
         Finset.norm_mul_prod_pow_le univ (fun y ↦ a y.2) (fun y ↦ γ y) c
