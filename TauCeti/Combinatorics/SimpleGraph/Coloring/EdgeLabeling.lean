@@ -41,9 +41,9 @@ theorem EdgeLabeling.sum_degree_labelGraph [Fintype K] (C : EdgeLabeling G K) (v
     ∑ k, (C.labelGraph k).degree v = G.degree v := by
   classical
   simp only [← card_neighborFinset_eq_degree]
-  rw [← card_biUnion fun k _ l _ hkl ↦ Finset.disjoint_coe.1 <| by
-    rw [coe_neighborFinset, coe_neighborFinset]
-    exact SimpleGraph.disjoint_neighborSet.2 (EdgeLabeling.pairwise_disjoint_labelGraph hkl) v]
+  rw [← card_biUnion fun k _ l _ hkl ↦
+    SimpleGraph.disjoint_neighborFinset_of_disjoint (C.labelGraph k) (C.labelGraph l) v
+      (EdgeLabeling.pairwise_disjoint_labelGraph hkl)]
   congr 1
   simp only [neighborFinset_def, ← Set.toFinset_iUnion, ← SimpleGraph.neighborSet_iSup,
     C.iSup_labelGraph]

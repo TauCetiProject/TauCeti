@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Ramsey.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Upper bounds for Ramsey numbers
@@ -83,7 +82,12 @@ theorem ramseyNumber_fin_two_le_add (s t : ℕ) :
       ramseyNumber ![s + 1, t + 2] + ramseyNumber ![s + 2, t + 1] := by
   have h := ramseyNumber_add_card_le ![s + 2, t + 2]
     (Fin.forall_fin_two.2 ⟨by simp, by simp⟩)
-  simp [Fin.sum_univ_two] at h
+  have hlower (n : ℕ) : n + 2 - 1 = n + 1 := by omega
+  have hone : (1 : Fin 2) = (0 : Fin 1).succ := rfl
+  simp only [Fintype.card_fin, Fin.sum_univ_two, Matrix.vecCons, Fin.cons_zero, Fin.cons_succ,
+    hone, ← Fin.cons_update, Fin.update_cons_zero,
+    hlower] at h
+  simp only [Matrix.vecCons]
   omega
 
 /-- The binomial upper bound `R(s + 1, t + 1) ≤ (s + t).choose s` for two colours. -/
@@ -138,10 +142,9 @@ theorem ramseyProp_one_add_sum_of_even_of_odd {K : Type*} [Fintype K] [Decidable
       (C.labelGraph k₀).degree v = n k₀ - 1 :=
     (Finset.sum_eq_sum_iff_of_le (fun k _ ↦ hle v k)).mp (hsum v) k₀ (mem_univ _)
   have hpos : 0 < n k₀ := (Nat.zero_le _).trans_lt (hlt 0 k₀)
-  have hk₀' : n k₀ % 2 = 0 := Nat.even_iff.mp hk₀
   have hdegodd (v : Fin (1 + ∑ k, (n k - 1))) : Odd ((C.labelGraph k₀).degree v) := by
-    rw [hdeg, Nat.odd_iff]
-    omega
+    rw [hdeg]
+    exact Nat.Even.sub_odd hpos hk₀ odd_one
   have heven : Even (1 + ∑ k, (n k - 1)) := by
     simpa [hdegodd] using (C.labelGraph k₀).even_card_odd_degree_vertices
   exact (Nat.not_even_iff_odd.2 hodd) heven
@@ -157,20 +160,23 @@ theorem ramseyNumber_fin_two_lt_add_of_even_of_even (s t : ℕ)
   let B := ramseyNumber ![s + 2, t + 1]
   have hA : 0 < A := ramseyNumber_pos_iff.2 (Fin.forall_fin_two.2 ⟨by simp, by simp⟩)
   have hB : 0 < B := ramseyNumber_pos_iff.2 (Fin.forall_fin_two.2 ⟨by simp, by simp⟩)
-  have hs' : A % 2 = 0 := Nat.even_iff.mp hs
-  have ht' : B % 2 = 0 := Nat.even_iff.mp ht
-  have hprop : RamseyProp ![s + 2, t + 2] (A + B - 1) := by
-    have hp : RamseyProp ![s + 2, t + 2] (1 + ∑ k : Fin 2, (![A, B] k - 1)) := by
-      refine ramseyProp_one_add_sum_of_even_of_odd (n := ![A, B]) (k₀ := 0) ?_
-        (by simpa only [Matrix.cons_val_zero, Nat.even_iff] using hs') ?_
-      · exact Fin.forall_fin_two.2
-          ⟨by simp [A, ramseyProp_ramseyNumber], by simp [B, ramseyProp_ramseyNumber]⟩
-      · rw [Nat.odd_iff]
-        simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-        omega
-    convert hp using 1
+  have horder : 1 + ∑ k : Fin 2, (![A, B] k - 1) = A + B - 1 := by
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     omega
+  have hodd : Odd (1 + ∑ k : Fin 2, (![A, B] k - 1)) := by
+    rw [horder]
+    exact Nat.Even.sub_odd (by omega) (hs.add ht) odd_one
+  have hprop : RamseyProp ![s + 2, t + 2] (A + B - 1) := by
+    rw [← horder]
+    refine ramseyProp_one_add_sum_of_even_of_odd (n := ![A, B]) (k₀ := 0) ?_ hs hodd
+    have hlower (n : ℕ) : n + 2 - 1 = n + 1 := by omega
+    have hone : (1 : Fin 2) = (0 : Fin 1).succ := rfl
+    exact Fin.forall_fin_two.2
+      ⟨by simpa only [A, Matrix.vecCons, Fin.cons_zero, Fin.update_cons_zero,
+          hlower] using
+          ramseyProp_ramseyNumber ![s + 1, t + 2],
+        by simpa only [B, Matrix.vecCons, Fin.cons_succ, Fin.cons_zero, hone, ← Fin.cons_update,
+          Fin.update_cons_zero, hlower] using ramseyProp_ramseyNumber ![s + 2, t + 1]⟩
   have hle := hprop.ramseyNumber_le
   dsimp only [A, B] at hle ⊢
   omega
