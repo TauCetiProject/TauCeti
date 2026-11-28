@@ -25,11 +25,11 @@ one-object categories.
 open CategoryTheory TauCeti.CategoryTheory TauCeti.CategoryTheory.classifyingSpace
 
 example : vertex (⟨true⟩ : Discrete Bool) ≠ vertex ⟨false⟩ :=
-  fun h ↦ Bool.noConfusion (Discrete.ext_iff.1 (vertex_injective h))
+  fun h ↦ Bool.noConfusion (Discrete.ext_iff.1 (vertex_injective _ h))
 example (b : Fin 2) :
     (𝟭 (Fin 2)).classifyingSpaceMap ≠ ((Functor.const (Fin 2)).obj b).classifyingSpaceMap := by
   intro h
-  have hb := vertex_injective <| by simpa using ConcreteCategory.congr_hom h (vertex (1 - b))
+  have hb : 1 - b = b := by simpa using ConcreteCategory.congr_hom h (vertex (1 - b))
   fin_cases b <;> exact absurd hb (by decide)
 example (b : Fin 2) :
     (((Functor.const (Discrete PUnit.{1})).obj b) ⋙

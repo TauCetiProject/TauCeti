@@ -110,7 +110,7 @@ noncomputable def IsInitial.nerveHomotopy {x : C} (hx : IsInitial x) :
   let η : (Functor.const C).obj x ⟶ 𝟭 C :=
     { app := fun c ↦ hx.to c, naturality := fun _ _ _ ↦ hx.hom_ext _ _ }
   SSet.Homotopy.mk' η.nerveHomotopy.h
-    (by rw [η.nerveHomotopy.h₀, nerveMap_const])
+    (by rw [η.nerveHomotopy.h₀, TauCeti.nerveMap_const, nerve.objEquiv_symm_eq])
     (by rw [η.nerveHomotopy.h₁, nerveMap_id])
 /-- The homotopy morphism of `IsInitial.nerveHomotopy` agrees with that of the natural
 transformation `{ app := hx.to }`. -/
@@ -126,7 +126,7 @@ noncomputable def IsTerminal.nerveHomotopy {x : C} (hx : IsTerminal x) :
     { app := fun c ↦ hx.from c, naturality := fun _ _ _ ↦ hx.hom_ext _ _ }
   SSet.Homotopy.mk' η.nerveHomotopy.h
     (by rw [η.nerveHomotopy.h₀, nerveMap_id])
-    (by rw [η.nerveHomotopy.h₁, nerveMap_const])
+    (by rw [η.nerveHomotopy.h₁, TauCeti.nerveMap_const, nerve.objEquiv_symm_eq])
 /-- The homotopy morphism of `IsTerminal.nerveHomotopy` agrees with that of the natural
 transformation `{ app := hx.from }`. -/
 @[simp] lemma IsTerminal.nerveHomotopy_h {x : C} (hx : IsTerminal x) :

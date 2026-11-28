@@ -8,9 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
-public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplex
-public import Mathlib.CategoryTheory.Category.ULift
-public import TauCeti.CategoryTheory.Category.ULift
+public import Mathlib.CategoryTheory.Discrete.Basic
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
 
 /-!
@@ -44,11 +42,12 @@ Its faces are the `2`-simplices obtained by dropping a vertex, whose arrows are 
 consecutive arrows among `f`, `g` and `h`. This extends Mathlib's description of the faces of
 `2`-simplices (`CategoryTheory.nerve.δ₀_mk₂_eq`, …).
 
-We also record basic functoriality of `nerveMap`, nonemptiness and subsingleton properties of
-`nerve C`, and structural isomorphisms identifying the nerves of discrete categories
-(`nerve.discreteIso`), product categories (`nerve.prodIso`), universe-lifted categories
-(`nerve.asSmallIso`), and finite nonempty ordinals (`nerve.finSuccIsoStdSimplex`). These serve as
-simplicial inputs to classifying spaces and nerve homotopies.
+We also record basic functoriality and identifications of nerves: `CategoryTheory.nerveMap_id` and
+`CategoryTheory.nerveMap_comp`, `TauCeti.nerveMap_injective` showing that `nerveMap` is injective
+on functors (in arbitrary object and morphism universes), `TauCeti.nerveMap_const` identifying the
+nerve map of a constant functor with `SSet.const`, `CategoryTheory.nerve.isDiscreteIso` identifying
+the nerve of a discrete category with a constant simplicial set, and `CategoryTheory.nerve.prodIso`
+identifying the nerve of a product category with `nerve C ⊗ nerve D`.
 
 ## Main declarations
 
@@ -65,9 +64,12 @@ simplicial inputs to classifying spaces and nerve homotopies.
   of a face and the faces of a string with an appended arrow.
 * `CategoryTheory.nerve.δ₀_mk₃_eq`, …, `CategoryTheory.nerve.δ₃_mk₃_eq`: the faces of the
   `3`-simplex of the nerve given by three composable morphisms.
-* `CategoryTheory.nerve.discreteIso`, `CategoryTheory.nerve.prodIso`,
-  `CategoryTheory.nerve.asSmallIso`, `CategoryTheory.nerve.finSuccIsoStdSimplex`: structural
-  isomorphisms in `SSet`.
+* `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`,
+  `CategoryTheory.nerve.prodIso`: simplex equivalence for `nerve C` and structural isomorphisms
+  for discrete and product categories.
+* `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
+  `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
+  functors.
 * `CategoryTheory.nerveMap_app_nerveEquiv_symm`: the map of nerves induced by a functor sends the
   vertex of an object to the vertex of its image.
 -/
@@ -75,24 +77,25 @@ simplicial inputs to classifying spaces and nerve homotopies.
 public section
 
 open CategoryTheory MonoidalCategory Opposite Simplicial
+
 universe w v u v₁ u₁ v₂ u₂
+
 namespace CategoryTheory
+
 section Functoriality
 variable {C D E : Type u} [Category.{v} C] [Category.{v} D] [Category.{v} E]
+
 @[simp] lemma nerveMap_id (C : Type u) [Category.{v} C] : nerveMap (𝟭 C) = 𝟙 (nerve C) :=
   nerveFunctor.map_id (Cat.of C)
+
 @[simp, reassoc] lemma nerveMap_comp (F : C ⥤ D) (G : D ⥤ E) :
     nerveMap (F ⋙ G) = nerveMap F ≫ nerveMap G :=
   nerveFunctor.map_comp F.toCatHom G.toCatHom
-@[simp] lemma nerveMap_const (C : Type u) [Category.{v} C] {D : Type u} [Category.{v} D] (d : D) :
-    nerveMap ((Functor.const C).obj d) = SSet.const (nerveEquiv.symm d) := by
-  ext ⟨n⟩ σ : 4
-  induction n using SimplexCategory.rec with | _ n =>
-  -- Both sides send every object to `d` and every morphism to `𝟙 d` definitionally.
-  exact Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+
 end Functoriality
 
 namespace nerve
+
 section BasicProperties
 variable {C : Type u} [Category.{v} C]
 /-- `nerve C` is nonempty as a simplicial set if and only if `C` is nonempty. -/
@@ -356,28 +359,7 @@ end Faces
 end BasicProperties
 
 section StructuralIsos
-/-- The nerve of `Discrete ι` is isomorphic to the constant simplicial set on `ι`. -/
-def discreteIso (ι : Type u) :
-    nerve (Discrete ι) ≅ (Functor.const SimplexCategoryᵒᵖ : Type u ⥤ SSet.{u}).obj ι :=
-  NatIso.ofComponents (fun _ ↦ Equiv.toIso
-    { toFun σ := (σ.obj 0).as, invFun i := (Functor.const _).obj ⟨i⟩
-      left_inv σ := ext_of_isThin <| funext fun k ↦
-        Discrete.ext (Discrete.eq_of_hom (σ.map (homOfLE (Fin.zero_le k))))
-      right_inv _ := rfl })
-    fun _ ↦ by ext σ; exact (Discrete.eq_of_hom (σ.map (homOfLE (Fin.zero_le _)))).symm
-@[simp] lemma discreteIso_hom_app_apply {ι : Type u} {n : SimplexCategoryᵒᵖ}
-    (σ : (nerve (Discrete ι)).obj n) : dsimp% (discreteIso ι).hom.app n σ = (σ.obj 0).as := (rfl)
-@[simp] lemma discreteIso_inv_app_obj {ι : Type u} {n : SimplexCategoryᵒᵖ} (i : ι)
-    (k : Fin (n.unop.len + 1)) : dsimp% (((discreteIso ι).inv.app n i).obj k) = ⟨i⟩ := (rfl)
-lemma discreteIso_hom_app_nerveEquiv_symm {ι : Type u} (i : Discrete ι) :
-    (discreteIso ι).hom.app (op ⦋0⦌) (nerveEquiv.symm i) = i.as := (rfl)
-@[simp] lemma discreteIso_inv_app_zero {ι : Type u} (i : ι) :
-    dsimp% (discreteIso ι).inv.app (op ⦋0⦌) i = nerveEquiv.symm ⟨i⟩ := ComposableArrows.ext₀ rfl
-@[reassoc] lemma discreteIso_hom_naturality {ι κ : Type u} (f : ι → κ) :
-    nerveMap (Discrete.functor (Discrete.mk ∘ f)) ≫ (discreteIso κ).hom =
-      (discreteIso ι).hom ≫ (Functor.const SimplexCategoryᵒᵖ).map (TypeCat.ofHom f) := by
-  -- Both sides evaluate `(σ.obj 0).as` under `f` by definition of `nerveMap` and `discreteIso`.
-  ext ⟨m⟩ σ : 4; rfl
+
 /-- The nerve of a product category `C × D` is isomorphic to `nerve C ⊗ nerve D`. -/
 def prodIso (C D : Type u) [Category.{v} C] [Category.{v} D] :
     nerve (C × D) ≅ (nerve C ⊗ nerve D : SSet.{max u v}) :=
@@ -394,25 +376,31 @@ def prodIso (C D : Type u) [Category.{v} C] [Category.{v} D] :
     fun _ ↦ by
       ext σ; exact Prod.ext (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
         (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
+
 @[simp] lemma prodIso_hom_app_fst {C D : Type u} [Category.{v} C] [Category.{v} D]
     {n : SimplexCategoryᵒᵖ} (σ : (nerve (C × D)).obj n) :
     dsimp% ((prodIso C D).hom.app n σ).1 = σ ⋙ CategoryTheory.Prod.fst C D := (rfl)
+
 @[simp] lemma prodIso_hom_app_snd {C D : Type u} [Category.{v} C] [Category.{v} D]
     {n : SimplexCategoryᵒᵖ} (σ : (nerve (C × D)).obj n) :
     dsimp% ((prodIso C D).hom.app n σ).2 = σ ⋙ CategoryTheory.Prod.snd C D := (rfl)
+
 @[simp] lemma prodIso_inv_app_apply {C D : Type u} [Category.{v} C] [Category.{v} D]
     {n : SimplexCategoryᵒᵖ} (p : (nerve C ⊗ nerve D : SSet.{max u v}).obj n) :
     dsimp% (prodIso C D).inv.app n p = p.1.prod' p.2 := (rfl)
+
 @[reassoc (attr := simp)] lemma prodIso_hom_fst {C D : Type u} [Category.{v} C] [Category.{v} D] :
     (prodIso C D).hom ≫ CartesianMonoidalCategory.fst (nerve C) (nerve D) =
       nerveMap (CategoryTheory.Prod.fst C D) := by
   -- `mapComposableArrows (Prod.fst C D)` is definitionally postcomposition with `Prod.fst C D`.
   ext ⟨m⟩ σ : 4; exact Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+
 @[reassoc (attr := simp)] lemma prodIso_hom_snd {C D : Type u} [Category.{v} C] [Category.{v} D] :
     (prodIso C D).hom ≫ CartesianMonoidalCategory.snd (nerve C) (nerve D) =
       nerveMap (CategoryTheory.Prod.snd C D) := by
   -- `mapComposableArrows (Prod.snd C D)` is definitionally postcomposition with `Prod.snd C D`.
   ext ⟨m⟩ σ : 4; exact Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+
 @[reassoc] lemma prodIso_hom_naturality {C₁ C₂ D₁ D₂ : Type u} [Category.{v} C₁] [Category.{v} C₂]
     [Category.{v} D₁] [Category.{v} D₂] (F₁ : C₁ ⥤ D₁) (F₂ : C₂ ⥤ D₂) :
     nerveMap (F₁.prod F₂) ≫ (prodIso D₁ D₂).hom =
@@ -420,54 +408,135 @@ def prodIso (C D : Type u) [Category.{v} C] [Category.{v} D] :
   refine CategoryTheory.NatTrans.ext (funext fun ⟨m⟩ ↦ ?_)
   -- Both sides postcompose the two projections of `σ` with `F₁` and `F₂` by definition.
   ext σ; rfl
-/-- The nerve of `AsSmall.{w} C` is isomorphic to `SSet.uliftFunctor.obj (nerve C)`. -/
-def asSmallIso (C : Type u) [Category.{v} C] :
-    nerve (AsSmall.{w} C) ≅ SSet.uliftFunctor.{w, max u v}.obj (nerve C) :=
-  NatIso.ofComponents (fun _ ↦ Equiv.toIso
-    { toFun σ := ULift.up ((AsSmall.down.mapComposableArrows _).obj σ)
-      invFun τ := (AsSmall.up.mapComposableArrows _).obj τ.down
-      -- `AsSmall.up` and `AsSmall.down` are mutual inverses definitionally on objects and
-      -- morphisms, and `mapComposableArrows` is postcomposition.
-      left_inv _ := Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
-      right_inv _ := ULift.ext <| Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl })
-    -- `(nerve _).map` is precomposition, which commutes definitionally with postcomposition by
-    -- `AsSmall.down`.
-    fun _ ↦ by ext σ; exact ULift.ext <| Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
-@[simp] lemma asSmallIso_hom_app_down {C : Type u} [Category.{v} C] {n : SimplexCategoryᵒᵖ}
-    (σ : ComposableArrows (AsSmall.{w} C) n.unop.len) :
-    ((asSmallIso.{w} C).hom.app n σ).down = (AsSmall.down.mapComposableArrows n.unop.len).obj σ :=
-  (rfl)
-@[simp] lemma asSmallIso_inv_app_apply {C : Type u} [Category.{v} C] {n : SimplexCategoryᵒᵖ}
-    (τ : ULift.{w} (ComposableArrows C n.unop.len)) :
-    (asSmallIso.{w} C).inv.app n τ = (AsSmall.up.mapComposableArrows n.unop.len).obj τ.down := (rfl)
-@[simp] lemma asSmallIso_hom_app_nerveEquiv_symm {C : Type u} [Category.{v} C] (c : AsSmall.{w} C) :
-    (asSmallIso.{w} C).hom.app (op ⦋0⦌) (nerveEquiv.symm c) =
-      ULift.up (nerveEquiv.symm (AsSmall.down.obj c)) := ULift.ext (ComposableArrows.ext₀ rfl)
-@[simp] lemma asSmallIso_inv_app_nerveEquiv_symm {C : Type u} [Category.{v} C] (c : C) :
-    (asSmallIso.{w} C).inv.app (op ⦋0⦌) (ULift.up (nerveEquiv.symm c)) =
-      nerveEquiv.symm (AsSmall.up.obj c) := ComposableArrows.ext₀ rfl
-@[reassoc] lemma asSmallIso_hom_naturality {C D : Type u} [Category.{v} C] [Category.{v} D]
-    (F : C ⥤ D) :
-    nerveMap (AsSmall.down ⋙ F ⋙ AsSmall.up : AsSmall.{w} C ⥤ AsSmall.{w} D) ≫
-        (asSmallIso.{w} D).hom =
-      (asSmallIso.{w} C).hom ≫ SSet.uliftFunctor.{w, max u v}.map (nerveMap F) := by
-  -- `AsSmall.up ⋙ AsSmall.down` is definitionally `id` on objects and morphisms.
-  ext ⟨m⟩ σ : 4; exact ULift.ext <| Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
-/-- The nerve of `Fin (n + 1)` is isomorphic to the standard `n`-simplex `Δ[n]` in `SSet.{0}`. -/
-def finSuccIsoStdSimplex (n : ℕ) : nerve (Fin (n + 1)) ≅ (Δ[n] : SSet.{0}) :=
-  (SSet.stdSimplex.isoOfRepresentableBy (representableBy (Fin (n + 1)) (.refl _))).symm
-@[simp] lemma finSuccIsoStdSimplex_hom_app_apply {n d : ℕ} (σ : (nerve (Fin (n + 1))) _⦋d⦌)
-    (i : Fin (d + 1)) : dsimp% (finSuccIsoStdSimplex n).hom.app _ σ i = σ.obj i := (rfl)
-@[simp] lemma finSuccIsoStdSimplex_inv_app_obj {n d : ℕ} (s : (Δ[n] : SSet.{0}) _⦋d⦌)
-    (i : Fin (d + 1)) : dsimp% ((finSuccIsoStdSimplex n).inv.app _ s).obj i = s i := (rfl)
-@[simp] lemma finSuccIsoStdSimplex_hom_app_nerveEquiv_symm (n : ℕ) (i : Fin (n + 1)) :
-    (finSuccIsoStdSimplex n).hom.app (op ⦋0⦌) (nerveEquiv.symm i) =
-      SSet.stdSimplex.const n i (op ⦋0⦌) := by ext k : 3; fin_cases k; rfl
-@[simp] lemma finSuccIsoStdSimplex_inv_app_const_zero (n : ℕ) (i : Fin (n + 1)) :
-    (finSuccIsoStdSimplex n).inv.app (op ⦋0⦌) (SSet.stdSimplex.const n i (op ⦋0⦌)) =
-      nerveEquiv.symm i := ComposableArrows.ext₀ rfl
+
 end StructuralIsos
+
+section
+
+variable {C : Type u} [Category.{v} C]
+
+/-- Equivalence `(nerve C) _⦋n⦌ ≃ ComposableArrows C n` on `n`-simplices of `nerve C`, mirroring
+`SSet.stdSimplex.objEquiv` under `implicit` transparency. -/
+def objEquiv {C : Type u} [Category.{v} C] {n : ℕ} : (nerve C) _⦋n⦌ ≃ ComposableArrows C n :=
+  Equiv.refl _
+
+theorem objEquiv_eq {n : ℕ} (s : (nerve C) _⦋n⦌) : objEquiv s = (s : ComposableArrows C n) := (rfl)
+
+theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
+    objEquiv.symm s = (s : (nerve C) _⦋n⦌) := (rfl)
+
+@[simp] theorem objEquiv_nerveMap_app {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
+    (s : (nerve C) _⦋n⦌) :
+    objEquiv ((nerveMap F).app (op ⦋n⦌) s) = (F.mapComposableArrows n).obj (objEquiv s) := (rfl)
+
+@[simp] theorem nerveMap_app_objEquiv_symm {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
+    (s : ComposableArrows C n) :
+    (nerveMap F).app (op ⦋n⦌) (objEquiv.symm s) = objEquiv.symm ((F.mapComposableArrows n).obj s) :=
+  (rfl)
+
+@[simp] theorem objEquiv_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (s : (nerve C) _⦋n⦌) :
+    objEquiv ((nerve C).map f.op s) =
+      (objEquiv s).whiskerLeft (SimplexCategory.toCat.map f).toFunctor := (rfl)
+
+@[simp] theorem map_objEquiv_symm {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (s : ComposableArrows C n) :
+    (nerve C).map f.op (objEquiv.symm s) =
+      objEquiv.symm (s.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) := (rfl)
+
+@[simp] theorem objEquiv_δ {n : ℕ} (i : Fin (n + 2)) (s : (nerve C) _⦋n + 1⦌) :
+    objEquiv ((nerve C).δ i s) =
+      (objEquiv s).whiskerLeft (Fin.strictMono_succAbove i).monotone.functor := (rfl)
+
+@[simp] theorem δ_objEquiv_symm {n : ℕ} (i : Fin (n + 2)) (s : ComposableArrows C (n + 1)) :
+    (nerve C).δ i (objEquiv.symm s) =
+      objEquiv.symm (s.whiskerLeft (Fin.strictMono_succAbove i).monotone.functor) := (rfl)
+
+@[simp] theorem objEquiv_σ {n : ℕ} (i : Fin (n + 1)) (s : (nerve C) _⦋n⦌) :
+    objEquiv ((nerve C).σ i s) =
+      (objEquiv s).whiskerLeft (Fin.predAbove_right_monotone i).functor := (rfl)
+
+@[simp] theorem σ_objEquiv_symm {n : ℕ} (i : Fin (n + 1)) (s : ComposableArrows C n) :
+    (nerve C).σ i (objEquiv.symm s) =
+      objEquiv.symm (s.whiskerLeft (Fin.predAbove_right_monotone i).functor) := (rfl)
+
+theorem _root_.CategoryTheory.nerveEquiv_symm_eq_mk₀ (X : C) :
+    nerveEquiv.symm X = ComposableArrows.mk₀ X := (rfl)
+
+theorem _root_.CategoryTheory.nerveEquiv_symm_eq_const (X : C) :
+    nerveEquiv.symm X = (Functor.const (Fin 1)).obj X :=
+  ComposableArrows.ext (fun _ ↦ rfl) (fun _ h ↦ (Nat.not_lt_zero _ h).elim)
+
+@[simp] theorem _root_.CategoryTheory.nerveEquiv_symm_obj (X : C) (i : Fin 1) :
+    (nerveEquiv.symm X).obj i = X := (rfl)
+
+/-- Applying a functor `F` to the `0`-simplex `nerveEquiv.symm X` gives
+`nerveEquiv.symm (F.obj X)`. -/
+@[simp] theorem _root_.CategoryTheory.Functor.mapComposableArrows_obj_nerveEquiv_symm
+    {D : Type*} [Category* D] (F : C ⥤ D) (X : C) :
+    (F.mapComposableArrows 0).obj (nerveEquiv.symm X) = nerveEquiv.symm (F.obj X) := by
+  rw [nerveEquiv_symm_eq_mk₀, Functor.mapComposableArrows_obj_mk₀, ← nerveEquiv_symm_eq_mk₀]
+
+/-- The nerve of any discrete category `C` (`[IsDiscrete C]`) is isomorphic to the constant
+simplicial set on `ULift.{v} C`. -/
+def isDiscreteIso (C : Type u) [Category.{v} C] [IsDiscrete C] :
+    nerve C ≅ (Functor.const SimplexCategoryᵒᵖ).obj (ULift.{v} C) where
+  hom :=
+    { app _ := ↾fun F ↦ ULift.up (F.obj 0)
+      naturality m₁ m₂ f := ConcreteCategory.hom_ext _ _ fun F ↦ by
+        rcases m₁ with ⟨⟨m₁⟩⟩; rcases m₂ with ⟨⟨m₂⟩⟩
+        have hF : (objEquiv ((nerve C).map f F)).obj 0 = F.obj (f.unop.toOrderHom 0) :=
+          congrArg (·.obj 0) (objEquiv_map f.unop F)
+        -- `isDiscreteIso.hom.app` evaluates `ULift.up (·.obj 0)` at `((nerve C).map f F)` and `F`.
+        change ULift.up ((objEquiv ((nerve C).map f F)).obj 0) = ULift.up (F.obj 0)
+        exact ULift.ext (hF.trans (IsDiscrete.eq_of_hom (F.map (homOfLE (Fin.zero_le _)))).symm) }
+  inv := { app m := ↾fun x ↦ (Functor.const (Fin (m.unop.len + 1))).obj x.down }
+  hom_inv_id := by
+    ext ⟨⟨n⟩⟩ F : 4
+    exact ComposableArrows.ext (fun i ↦ IsDiscrete.eq_of_hom (F.map (homOfLE (Fin.zero_le i))))
+      (fun _ _ ↦ Subsingleton.elim _ _)
+
+@[simp] lemma isDiscreteIso_hom_app {C : Type u} [Category.{v} C] [IsDiscrete C] {n : ℕ}
+    (s : (nerve C) _⦋n⦌) :
+    dsimp% (isDiscreteIso C).hom.app (op ⦋n⦌) s = ULift.up ((objEquiv s).obj 0) := (rfl)
+
+@[simp] lemma isDiscreteIso_inv_app {C : Type u} [Category.{v} C] [IsDiscrete C] {n : ℕ}
+    (x : ULift.{v} C) :
+    dsimp% (isDiscreteIso C).inv.app (op ⦋n⦌) x =
+      objEquiv.symm ((Functor.const (Fin (n + 1))).obj x.down) := (rfl)
+
+end
+
 end nerve
+
+end CategoryTheory
+
+namespace TauCeti
+
+open CategoryTheory
+
+/-- `nerveMap` is injective on functors in arbitrary object and morphism universes, extending
+`CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`. -/
+theorem nerveMap_injective {C D : Type u} [Category.{v} C] [Category.{v} D] :
+    Function.Injective (nerveMap : (C ⥤ D) → (nerve C ⟶ nerve D)) := fun F G h ↦ by
+  have h₁ {X Y : C} (f : X ⟶ Y) : Arrow.mk (F.map f) = Arrow.mk (G.map f) := by
+    rw [← ComposableArrows.mk₁_eq_mk₁_iff, ← nerveMap_app_mk₁, ← nerveMap_app_mk₁, h]
+  refine CategoryTheory.Functor.ext (fun X ↦ congr($(h₁ (𝟙 X)).left)) fun X Y f ↦ ?_
+  obtain ⟨_, _, hf⟩ := (Arrow.mk_eq_mk_iff _ _).1 (h₁ f); exact hf
+
+/-- `nerveFunctor` is faithful in arbitrary object and morphism universes. -/
+instance : nerveFunctor.{v, u}.Faithful where
+  map_injective h := Cat.Hom.ext (nerveMap_injective h)
+
+/-- The nerve map of `(Functor.const C).obj Y` is the constant simplicial map at `Y`. -/
+@[simp] theorem nerveMap_const (C D : Type u) [Category.{v} C] [Category.{v} D] (Y : D) :
+    nerveMap ((Functor.const C).obj Y) = SSet.const (nerve.objEquiv.symm (nerveEquiv.symm Y)) :=
+  SSet.hom_ext fun ⟨⟨n⟩⟩ ↦ ConcreteCategory.hom_ext _ _ fun s ↦
+    nerve.objEquiv.injective <| ComposableArrows.ext_of_totalArrow fun _ _ _ ↦ by
+      simp [SSet.const_app, nerveEquiv_symm_eq_mk₀, ComposableArrows.totalArrow_def,
+        ComposableArrows.mk₀, ComposableArrows.whiskerLeft]
+
+end TauCeti
+
+namespace CategoryTheory
 
 /-- The map of nerves induced by a functor `F` sends the vertex of an object `X` to the vertex of
 `F.obj X`: Mathlib's `nerveMap_app_mk₀`, stated for vertices written with `nerveEquiv`. -/
