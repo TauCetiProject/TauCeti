@@ -37,9 +37,6 @@ are ample (`AlgebraicGeometry.Proj.isAmple_twistingSheaf`).
 
 ## Main results
 
-* `CategoryTheory.CommMon.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf`: the
-  pullback of the class of `𝒪(n)` to the chart over an affine open `U` is the class of the
-  twisting sheaf `𝒪(n)` of `Proj (⨁ n, Γ(Aₙ, U))`.
 * `CategoryTheory.CommMon.isRelativelyAmple_relativeProjTwistingSheaf_iff_of_iSup_eq_top`: if the
   degree-one standard opens cover every chart, a positive twist `𝒪(n)` is relatively ample exactly
   when `p` is quasi-compact.
@@ -65,23 +62,6 @@ open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry
 universe u
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) [∀ n, (A.X n).IsQuasicoherent]
-
-/-- **The twisting sheaf `𝒪(n)` of a relative `Proj` restricts to `𝒪(n)` on each chart**: the
-pullback of the class of `𝒪(n)` along the chart `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj_X(A)` over an affine
-open `U` of `X` is the class of the twisting sheaf `𝒪(n)` of the chart. -/
-theorem pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf (U : X.AffineZariskiSite)
-    (n : ℤ) (h : SheafOfModules.isInvertible A.relativeProj (A.relativeProjTwistingSheaf n))
-    (h' : SheafOfModules.isInvertible _
-      (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)) :
-    LineBundleClass.pullback (A.relativeProjCover.f U)
-        (LineBundleClass.mk ⟨A.relativeProjTwistingSheaf n, h⟩) =
-      LineBundleClass.mk ⟨Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n, h'⟩ := by
-  rw [LineBundleClass.pullback_mk]
-  -- the chart index type `A.relativeProjCover.I₀` is `X.AffineZariskiSite` only up to unfolding,
-  -- so `mk_eq_mk_iff` is applied as a term rather than rewritten
-  exact LineBundleClass.mk_eq_mk_iff.mpr
-    ⟨(Scheme.Modules.restrictFunctorIsoPullback _).symm.app _ ≪≫
-      A.restrictRelativeProjTwistingSheafIso n U⟩
 
 /-- **Positive twists of a relative `Proj` are relatively ample exactly when it is quasi-compact
 over the base.** If, over every affine open `U` of `X`, the standard opens `D₊(f)` of the elements
