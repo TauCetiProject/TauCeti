@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
-import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Traces along the generalized eigenspaces of an endomorphism
