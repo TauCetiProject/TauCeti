@@ -508,10 +508,23 @@ theorem ramificationGroupGradedToResidueField_conj (n : ℕ) {ϖ : S} (hϖ : Irr
       residue_smul_eq_of_mem_ramificationGroup_zero G S σ.property y
     have hchange := toAdd_ramificationGroupToResidueField_of_mul_eq hϖ hϖ'
       (mul_uniformizerChangeUnit ϖ ϖ' hϖ hϖ') τ
-    rw [ramificationGroupGradedConj_mk, ramificationGroupGradedToResidueField_mk,
-      ramificationGroupGradedToResidueField_mk, hconjCoord, hresidue, ← hτcoord, hchange,
-      residue_uniformizerChangeUnit_inv_smul hϖ σ hϖ', inv_pow, ← mul_assoc,
-      mul_inv_cancel₀ (pow_ne_zero _ (Units.ne_zero _)), one_mul]
+    have hτ' : (ramificationGroupToResidueField hϖ n τ).toAdd =
+        ((tameCharacter G S σ : ResidueField S) ^ (n + 1))⁻¹ *
+          (ramificationGroupToResidueField hϖ' n τ).toAdd := by
+      simpa [g, ϖ', residue_uniformizerChangeUnit_inv_smul hϖ σ hϖ'] using hchange
+    calc
+      (ramificationGroupGradedToResidueField hϖ n
+          (ramificationGroupGradedConj G S (σ : G) ((n : ℤ) + 1)
+            (QuotientGroup.mk τ))).toAdd
+        = (ramificationGroupToResidueField hϖ n (MulAut.conjNormal g τ)).toAdd := by
+            simp [g]
+      _ = (ramificationGroupToResidueField hϖ' n τ).toAdd := by
+            rw [hconjCoord, hresidue, hτcoord]
+      _ = (tameCharacter G S σ : ResidueField S) ^ (n + 1) *
+            (ramificationGroupGradedToResidueField hϖ n (QuotientGroup.mk τ)).toAdd := by
+            rw [ramificationGroupGradedToResidueField_mk, hτ']
+            have hne : (tameCharacter G S σ : ResidueField S) ≠ 0 := Units.ne_zero _
+            field_simp
 
 end Conjugation
 

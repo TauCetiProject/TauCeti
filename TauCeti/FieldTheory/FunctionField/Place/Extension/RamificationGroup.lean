@@ -257,26 +257,14 @@ theorem toAdd_ramificationResidueHom_apply (ht : P.ord t = 1) (i : ℕ)
       (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm
         (Submodule.Quotient.mk ⟨(g' : P.integers.decompositionSubgroup F) • x - x,
           IsLocalRing.mem_ramificationGroup_add_one_iff.mp g'.property x⟩) := by
-    have hg' : (MulEquiv.subgroupCongr (by rw [ramificationGroup_def, Nat.cast_succ])) g = g' :=
-      Subtype.ext (MulEquiv.subgroupCongr_apply _ _)
-    rw [ramificationResidueHom, MonoidHom.comp_apply, MonoidHom.comp_apply,
-      MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, hg',
-      toAdd_ramificationResiduePost_apply,
-      IsLocalRing.toAdd_ramificationGroupToMaximalIdealGraded_apply]
+    simp [ramificationResidueHom, toAdd_ramificationResiduePost_apply, g', π]
   have hsub : (g' : P.integers.decompositionSubgroup F) • x - x = y * π ^ (i + 2) :=
     Subtype.ext <| by
-      rw [AddSubgroupClass.coe_sub, ValuationSubring.coe_decompositionSubgroup_smul,
-        MulMemClass.coe_mul, SubmonoidClass.coe_pow, hy]
-      dsimp only [g', π]
-      rw [mul_assoc, mul_comm _ (t ^ (i + 2)), ← mul_assoc,
-        inv_mul_cancel₀ (pow_ne_zero _ ht0), one_mul]
-  rw [heval]
-  have hmk := congrArg (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm
-    (residueFieldEquivMaximalIdealGradedOfUniformizer_mk π hπ (i + 2) y)
-  rw [LinearEquiv.symm_apply_apply] at hmk
-  rw [hmk]
-  exact congrArg (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm
-    (congrArg Submodule.Quotient.mk (Subtype.ext hsub))
+      simp only [AddSubgroupClass.coe_sub, ValuationSubring.coe_decompositionSubgroup_smul,
+        MulMemClass.coe_mul, SubmonoidClass.coe_pow, hy, g', π]
+      field_simp
+  rw [heval, LinearEquiv.symm_apply_eq, residueFieldEquivMaximalIdealGradedOfUniformizer_mk]
+  exact congrArg Submodule.Quotient.mk (Subtype.ext hsub)
 
 /-- **The kernel of the ramification residue is the next ramification group** (Stichtenoth,
 Proposition 3.8.5): so `G_{i+1}(P) / G_{i+2}(P)` embeds into the additive group of functions from

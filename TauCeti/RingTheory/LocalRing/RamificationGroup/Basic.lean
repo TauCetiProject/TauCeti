@@ -728,10 +728,16 @@ theorem ramificationGroupGradedConj_self (i : ℤ) [IsMulCommutative (Ramificati
     ramificationGroupGradedConj G S (σ : G) i x = x := by
   induction x using QuotientGroup.induction_on with
   | _ τ =>
-    rw [ramificationGroupGradedConj_mk]
     have hconj : MulAut.conjNormal (σ : G) τ = σ * τ * σ⁻¹ := Subtype.ext (by simp)
-    rw [hconj, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_comm',
-      ← mul_assoc, inv_mul_cancel, one_mul]
+    calc
+      ramificationGroupGradedConj G S (σ : G) i (QuotientGroup.mk τ)
+        = (QuotientGroup.mk σ : RamificationGroupGraded G S i) * QuotientGroup.mk τ *
+            (QuotientGroup.mk σ)⁻¹ := by
+            simp [hconj]
+      _ = QuotientGroup.mk τ *
+            ((QuotientGroup.mk σ : RamificationGroupGraded G S i) * (QuotientGroup.mk σ)⁻¹) := by
+            rw [mul_comm' (QuotientGroup.mk σ), mul_assoc]
+      _ = QuotientGroup.mk τ := by simp
 
 end Subgroup
 
