@@ -23,16 +23,16 @@ Two settings are handled here.
 
 * **General complete uniform commutative additive groups**
   (`TauCeti.mem_image_of_mem_closure_image_of_add_subset` and
-  `TauCeti.isOpenMap_of_closure_image_mem_nhds`): for an additive map into a `T₀` topological
-  additive group `N`, along a sequence of sets `V : ℕ → Set M` with `V 0` closed, `0 ∈ V n`,
-  `V (n + 1) + V (n + 1) ⊆ V n`, and shrinking into every neighbourhood of zero, if the errors
-  satisfy `x i ∈ V (i + 1)`, every tail sum `∑_{i = n}^{n + m - 1} x i` lies in `V n`, so the
-  partial sums form a Cauchy sequence inside `V 0`. Completeness gives a limit in `V 0`, and
+  `TauCeti.isOpenMap_of_closure_image_mem_nhds`): for an additive map continuous at zero into a
+  `T₀` topological additive group `N`, along a sequence of sets `V : ℕ → Set M` with `V 0` closed,
+  `0 ∈ V n`, `V (n + 1) + V (n + 1) ⊆ V n`, and shrinking into every neighbourhood of zero, if the
+  errors satisfy `x i ∈ V (i + 1)`, every tail sum `∑_{i = n}^{n + m - 1} x i` lies in `V n`, so
+  the partial sums form a Cauchy sequence inside `V 0`. Completeness gives a limit in `V 0`, and
   regularity of the `T₀` target (`hasBasis_nhds_closure`, together with uniqueness of limits) sends
   the residuals to zero and identifies the image. When `𝓝 (0 : M)` is countably generated, such a
-  sequence exists inside any neighbourhood of zero, so `f` is open once the closure of the image
-  of every neighbourhood of zero is a neighbourhood of zero. No nonarchimedean, locally convex, or
-  normed structure is needed.
+  sequence exists inside any neighbourhood of zero, so an additive map `f` continuous at zero is
+  open once the closure of the image of every neighbourhood of zero is a neighbourhood of zero. No
+  nonarchimedean, locally convex, or normed structure is needed.
 * **Subgroup bases** (`TauCeti.mem_image_of_mem_closure_image`): the general lemma passes from `V 1`
   to `V 0` (without requiring `V 0` to be strictly larger than `V 1`). When the basis consists of
   subgroups `V n`, `V 0 + V 0 ⊆ V 0` holds, so applying the general lemma to the shifted sequence
@@ -47,9 +47,10 @@ Two settings are handled here.
 * `TauCeti.mem_image_of_mem_closure_image`: the sharper subgroup form
   `closure (f '' V 0) ⊆ f '' V 0` into a `T₀` topological additive group for an antitone basis of
   subgroups when `f` is continuous at zero and `closure (f '' V (n + 1)) ∈ 𝓝 0` for all `n`.
-* `TauCeti.isOpenMap_of_closure_image_mem_nhds`: an additive map from a complete first-countable
-  uniform commutative additive group to a `T₀` topological additive group is open once the closures
-  of the images of neighbourhoods of zero are neighbourhoods of zero.
+* `TauCeti.isOpenMap_of_closure_image_mem_nhds`: an additive map continuous at zero from a
+  complete first-countable uniform commutative additive group to a `T₀` topological additive
+  group is open once the closures of the images of neighbourhoods of zero are neighbourhoods of
+  zero.
 
 ## References
 

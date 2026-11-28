@@ -27,8 +27,9 @@ import TauCeti.Topology.Algebra.Module.Multilinear.ModuleTopology
 # Finite-dimensional topological vector spaces
 
 A compatible star operation on a finite-dimensional Hausdorff topological vector space over a
-complete trivially starred field is continuous (`FiniteDimensional.continuousStar`), and any such
-space is first countable (`FiniteDimensional.firstCountableTopology`).
+complete trivially starred field is continuous (`FiniteDimensional.continuousStar`). Any
+finite-dimensional Hausdorff topological vector space over a complete nontrivially normed field is
+first countable (`FiniteDimensional.firstCountableTopology`).
 
 The linear-map conversion API preserves composition and recovers a continuous linear map after
 forgetting continuity. `LinearMap.toContinuousLinearMap_coe` only needs finite dimension on the
