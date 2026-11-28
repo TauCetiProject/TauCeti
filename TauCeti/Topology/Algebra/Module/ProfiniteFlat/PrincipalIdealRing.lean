@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.ProfiniteFlat.Domain
 import Mathlib.Algebra.Module.Torsion.Basic
-import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
-import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Quotient.Colon
 
@@ -52,17 +50,14 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
   have hcolon : J₂.colon {ϖ} = I :=
     Ideal.span_singleton_mul_colon_singleton (mul_right_injective₀ hϖ) I
   let mulQ : (O ⧸ I) →ₗ[O] (O ⧸ J₂) :=
-    TauCeti.ColonQuotient.mulColon O J₂ ϖ ∘ₗ (Submodule.quotEquivOfEq _ _ hcolon.symm).toLinearMap
+    TauCeti.ColonQuotient.mulColon O J₂ ϖ ∘ₗ (Ideal.quotientEquivAlgOfEq O hcolon.symm).toLinearMap
   have hmulQ_inj : Function.Injective mulQ :=
     (TauCeti.ColonQuotient.mulColon_injective O J₂ ϖ).comp
-      (Submodule.quotEquivOfEq _ _ hcolon.symm).injective
+      (Ideal.quotientEquivAlgOfEq O hcolon.symm).injective
   have hmulQ_factor : ∀ q : O ⧸ J₂,
       mulQ (Ideal.Quotient.factor Ideal.mul_le_right q) = ϖ • q := fun q ↦ by
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Ideal.Quotient.factor_mk,
-      ← Ideal.Quotient.mk_eq_mk, Submodule.quotEquivOfEq_mk, Ideal.Quotient.mk_eq_mk,
-      TauCeti.ColonQuotient.mulColon_mk, ← smul_eq_mul, ← Ideal.Quotient.mk_eq_mk,
-      Submodule.Quotient.mk_smul, Ideal.Quotient.mk_eq_mk]
+    simp [mulQ, J₂, Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
   have htor : Module.IsTorsionBySet O (M ⧸ V) J₂ := (Module.isTorsionBySet_quotient_iff V J₂).mpr
     fun _ _ hr ↦ hJ₂_le (Submodule.smul_mem_smul hr Submodule.mem_top)
   let := htor.module; have : IsScalarTower O (O ⧸ J₂) (M ⧸ V) := htor.isScalarTower
@@ -106,16 +101,15 @@ theorem exists_lift_span_pow_succ {ϖ : O} (hϖ : ϖ ≠ 0) (n : ℕ)
     rw [Ideal.span_singleton_mul_span_singleton, ← pow_succ']
   obtain ⟨φ₀, hopen, hcomp⟩ :=
     hM.exists_lift_mul (mt Ideal.span_singleton_eq_bot.mp (pow_ne_zero (n + 1) hϖ)) hϖ φ hker
-  let e : (O ⧸ (Ideal.span {ϖ} * Ideal.span {ϖ ^ (n + 1)})) ≃ₗ[O] (O ⧸ Ideal.span {ϖ ^ (n + 2)}) :=
-    Submodule.quotEquivOfEq _ _ heq
+  let e : (O ⧸ (Ideal.span {ϖ} * Ideal.span {ϖ ^ (n + 1)})) ≃ₐ[O]
+      (O ⧸ Ideal.span {ϖ ^ (n + 2)}) :=
+    Ideal.quotientEquivAlgOfEq O heq
   refine ⟨e.toLinearMap.comp φ₀, ?_, fun m ↦ ?_⟩
-  · rw [LinearMap.ker_comp_of_ker_eq_bot φ₀ (LinearEquiv.ker e)]
+  · rw [LinearMap.ker_comp_of_ker_eq_bot φ₀ (LinearEquiv.ker e.toLinearEquiv)]
     exact hopen
-  · rw [LinearMap.comp_apply, LinearEquiv.coe_coe, ← Submodule.factor_eq_factor,
-      Submodule.factor_quotEquivOfEq heq rfl Ideal.mul_le_right,
-      Submodule.factor_eq_factor, hcomp m]
-    obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ (φ m)
-    rw [← hr, Submodule.quotEquivOfEq_mk]
+  · rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, ← AlgEquiv.coe_toAlgHom,
+      Ideal.quotientEquivAlgOfEq_coe_eq_factorₐ, Ideal.Quotient.factorₐ_apply,
+      Ideal.Quotient.factor_comp_apply, hcomp m]
 
 end PrincipalIdealRing
 

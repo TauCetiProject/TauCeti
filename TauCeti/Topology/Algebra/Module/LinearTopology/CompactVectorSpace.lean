@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.Compact.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Topology.Algebra.Module.Dual
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 import TauCeti.Topology.Algebra.Module.LinearTopology.Dual
 
 /-!

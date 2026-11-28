@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Topology.Algebra.Module.ProfiniteFlat.Basic
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.Topology.Algebra.Module.Nakayama
 import TauCeti.Topology.Algebra.Ring.Compact
 
@@ -33,11 +34,9 @@ over `R` (for any topologies). -/
 theorem not_isProfiniteFlat_quotient_of_ne_bot {R : Type*} [CommRing R] [IsDomain R]
     [TopologicalSpace R] {I : Ideal R} (hI_bot : I ≠ ⊥) (hI_top : I ≠ ⊤)
     [TopologicalSpace (R ⧸ I)] : ¬ IsProfiniteFlat R (R ⧸ I) := fun h ↦ by
-  have := h.isTorsionFree
   obtain ⟨a, haI, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI_bot
-  have hone : (1 : R ⧸ I) = 0 := (smul_eq_zero_iff_right ha0).mp <| by
-    simpa [Algebra.smul_def] using Ideal.Quotient.eq_zero_iff_mem.mpr haI
-  exact hI_top (Ideal.eq_top_of_isUnit_mem I (Ideal.Quotient.eq_zero_iff_mem.mp hone) isUnit_one)
+  exact Module.Flat.not_quotient_of_mem_nonZeroDivisors hI_top
+    (mem_nonZeroDivisors_of_ne_zero ha0) haI h.flat
 
 /-- Over a discrete valuation ring `O`, `O ⧸ maximalIdeal O` is not profinite flat. -/
 theorem not_isProfiniteFlat_quotient_maximalIdeal (O : Type*) [CommRing O] [IsDomain O]

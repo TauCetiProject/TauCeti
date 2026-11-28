@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Module.Compact
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Topology.Algebra.Module.Compact.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # The topological Nakayama lemma

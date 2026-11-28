@@ -18,7 +18,6 @@ import TauCeti.Topology.Algebra.Module.Nakayama
 Over a compact Hausdorff discrete valuation ring `O`, every profinite flat `O`-module `M : Type v`
 admits a *pseudobasis*: a topological `O`-linear isomorphism `M ≃L[O] (I → O)` for some `I : Type v`
 (`TauCeti.IsProfiniteFlat.exists_pseudobasis`, `TauCeti.IsProfiniteFlat.iff_exists_pseudobasis`).
-Such modules are `(maximalIdeal O)`-adically complete (`TauCeti.IsProfiniteFlat.isAdicComplete`).
 The proof lifts a continuous dual basis of the residue vector space `M ⧸ maximalIdeal O • ⊤`
 inductively along the uniformizer power quotients `O ⧸ (ϖ ^ (n + 1))` using Baer's criterion
 (`TauCeti.IsProfiniteFlat.exists_continuousLinearMap_mk_maximalIdeal_eq`) and applies topological
@@ -40,16 +39,6 @@ open Filter IsLocalRing Topology
 namespace TauCeti.IsProfiniteFlat
 
 universe u v
-
-/-- **Maximal-ideal adic completeness.** Over a compact Hausdorff noetherian local ring `O` (in
-particular a compact Hausdorff discrete valuation ring), every profinite flat `O`-module `M` is
-`(maximalIdeal O)`-adically complete and separated. -/
-theorem isAdicComplete {O : Type u} [CommRing O] [TopologicalSpace O] [IsTopologicalRing O]
-    [CompactSpace O] [T2Space O] [IsLocalRing O] [IsNoetherianRing O] {M : Type v}
-    [AddCommGroup M] [Module O M] [TopologicalSpace M] (hM : IsProfiniteFlat O M) :
-    IsAdicComplete (maximalIdeal O) M :=
-  hM.toIsCompactModule.isAdicComplete_of_isAdic
-    (isAdic_maximalIdeal O) (IsNoetherian.noetherian (maximalIdeal O))
 
 section DiscreteValuationRing
 
@@ -84,8 +73,8 @@ theorem exists_continuousLinearMap_mk_maximalIdeal_eq (φ₀ : M →L[O] (O ⧸ 
       (g'.val m) = s.val m } := fun n s ↦ by
     choose g' hg'_open hg'_comp using hM.exists_lift_span_pow_succ hϖ.ne_zero n s.val s.property
     exact ⟨⟨g', hg'_open⟩, hg'_comp⟩
-  let e₀ : (O ⧸ maximalIdeal O) ≃ₗ[O] (O ⧸ Ideal.span {ϖ ^ 1}) :=
-    Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, pow_one])
+  let e₀ : (O ⧸ maximalIdeal O) ≃ₐ[O] (O ⧸ Ideal.span {ϖ ^ 1}) :=
+    Ideal.quotientEquivAlgOfEq O (by rw [hϖ.maximalIdeal_eq, pow_one])
   have hker₀ : IsOpen (LinearMap.ker (e₀.toLinearMap.comp φ₀.toLinearMap) : Set M) := by
     convert (isOpen_discrete ({0} : Set (O ⧸ maximalIdeal O))).preimage φ₀.continuous; ext; simp
   let tower : (n : ℕ) → TowerStep n :=
@@ -97,9 +86,8 @@ theorem exists_continuousLinearMap_mk_maximalIdeal_eq (φ₀ : M →L[O] (O ⧸ 
   -- `tower 0` is definitionally the base step of the `Nat.rec` tower.
   have htower0 : (tower 0).val = e₀.toLinearMap ∘ₗ φ₀.toLinearMap := rfl
   refine ⟨F, fun m ↦ e₀.injective ?_⟩
-  rw [← Ideal.Quotient.mk_eq_mk, Submodule.quotEquivOfEq_mk, Ideal.Quotient.mk_eq_mk,
-    hadic.mk_liftIdealTower _ hK _ _ _ 0 m, htower0]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe]
+  rw [Ideal.quotientEquivAlgOfEq_mk, hadic.mk_liftIdealTower _ hK _ _ _ 0 m, htower0]
+  simp
 
 /-- **Existence of a pseudobasis.** Every profinite flat module `M : Type v` over a compact
 Hausdorff discrete valuation ring `O` is topologically `O`-linearly isomorphic to `I → O` for some
