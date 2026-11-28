@@ -214,7 +214,7 @@ theorem integrable_natCast_rpow_poissonMeasure (r : ℝ≥0) (p : ℝ) :
   · have h := integrable_rpow_of_mem_interior_integrableExpSet
       (X := fun x : ℝ ↦ x) (μ := Po(ℝ, r)) (by simp) hp
     simpa only [Function.comp_def] using
-      (integrable_map_measure (f := (Nat.cast : ℕ → ℝ)) (by fun_prop) (by fun_prop)).1 h
+      (MeasurableEmbedding.natCast (α := ℝ)).integrable_map_iff.1 h
   · refine (integrable_const (1 : ℝ)).mono
       (measurable_of_countable _).aestronglyMeasurable (ae_of_all _ fun n ↦ ?_)
     rw [Real.norm_rpow_of_nonneg (Nat.cast_nonneg n), norm_one]
@@ -281,8 +281,8 @@ Lean's totalized `Real.rpow`, so the integrand is zero wherever the random varia
 theorem integrable_rpow_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) (p : ℝ) :
     Integrable (fun ω ↦ X ω ^ p) P := by
   apply hX.integrable_fun_comp (f := fun x : ℝ ↦ x ^ p)
-  apply (integrable_map_measure (f := (Nat.cast : ℕ → ℝ)) (by fun_prop) (by fun_prop)).2
-  simpa only [Function.comp_def] using integrable_natCast_rpow_poissonMeasure r p
+  exact (MeasurableEmbedding.natCast (α := ℝ)).integrable_map_iff.2
+    (integrable_natCast_rpow_poissonMeasure r p)
 
 /-- A Poisson random variable belongs to every finite `Lᵖ` space. -/
 theorem memLp_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) (p : ℝ≥0) :
@@ -304,8 +304,7 @@ theorem mgf_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) (t : ℝ) :
 /-- The cumulant-generating function of a Poisson random variable. -/
 theorem cgf_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) (t : ℝ) :
     cgf X P t = (r : ℝ) * (Real.exp t - 1) := by
-  rw [cgf, ← mgf_id_map hX.aemeasurable, hX.map_eq]
-  exact congrFun (TauCeti.Probability.cgf_id_map_cast_poissonMeasure r) t
+  simp only [cgf, hX.mgf_map_cast_poissonMeasure t, Real.log_exp]
 
 /-- A real random variable with Poisson law has centered second moment equal to the rate. -/
 theorem integral_sub_sq_map_cast_poissonMeasure {Ω : Type*} [MeasurableSpace Ω]
