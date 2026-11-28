@@ -18,9 +18,9 @@ Let `K` be a subgroup of a group `G`. For a `K`-set `Z`, the balanced product
 `k • [g, z] = [k g, z]` (`TauCeti.BalancedProduct.smul_mk_toRightTranslation`).
 
 This file makes induction a functor `Action (Type u) K ⥤ Action (Type u) G`
-(`TauCeti.BalancedProduct.inductionFunctor`), left adjoint to Mathlib's restriction
-`Action.res (Type u) K.subtype` (`TauCeti.BalancedProduct.inductionAdjunction`). The
-hom-equivalence (`TauCeti.BalancedProduct.inductionHomEquiv`) sends a map of `G`-sets `f` out of
+(`TauCeti.BalancedProduct.indFunctor`), left adjoint to Mathlib's restriction
+`Action.res (Type u) K.subtype` (`TauCeti.BalancedProduct.indResAdjunction`). The
+hom-equivalence (`TauCeti.BalancedProduct.indResHomEquiv`) sends a map of `G`-sets `f` out of
 `G ×_K Z` to its restriction `z ↦ f [1, z]`, and a map of `K`-sets `ι` to `[g, z] ↦ g • ι z`. It is
 the universal property of the balanced product, `TauCeti.BalancedProduct.liftEquivRightTranslation`,
 read through the identifications of maps of `G`-sets and of maps into a restriction with
@@ -28,18 +28,18 @@ equivariant maps (`Action.homEquivMulActionHom`, `Action.resHomEquiv`). Mathlib'
 `CategoryTheory.Adjunction.leftAdjointOfEquiv` and `CategoryTheory.Adjunction.adjunctionOfEquivLeft`
 assemble the functor and the adjunction from it.
 
-The unit is the inclusion `z ↦ [1, z]` (`TauCeti.BalancedProduct.inductionAdjunction_unit_app_hom`)
+The unit is the inclusion `z ↦ [1, z]` (`TauCeti.BalancedProduct.indResAdjunction_unit_app_hom`)
 and the counit is the action map `[g, y] ↦ g • y`
-(`TauCeti.BalancedProduct.inductionAdjunction_counit_app_hom_mk`). That restriction has some left
+(`TauCeti.BalancedProduct.indResAdjunction_counit_app_hom_mk`). That restriction has some left
 adjoint is already Mathlib's, by left Kan extension; the content here is that the balanced product
 is that left adjoint.
 
 ## Main definitions
 
 * `TauCeti.BalancedProduct.induced`: the induced `G`-set `G ×_K Z` of a `K`-set `Z`.
-* `TauCeti.BalancedProduct.inductionHomEquiv`: the hom-equivalence of the adjunction.
-* `TauCeti.BalancedProduct.inductionFunctor`: induction, as a functor.
-* `TauCeti.BalancedProduct.inductionAdjunction`: **induction is left adjoint to restriction.**
+* `TauCeti.BalancedProduct.indResHomEquiv`: the hom-equivalence of the adjunction.
+* `TauCeti.BalancedProduct.indFunctor`: induction, as a functor.
+* `TauCeti.BalancedProduct.indResAdjunction`: **induction is left adjoint to restriction.**
 
 ## References
 
@@ -79,45 +79,69 @@ theorem induced_ρ_mk (Z : Action (Type u) K) (k g : G) (z : Z.V) :
 
 variable {K}
 
+/-- Equivariant maps along the coercion `K → G` are the equivariant maps along `K.subtype`: the two
+functions are equal (`Subgroup.coe_subtype`), though only up to unfolding. -/
+private def subtypeHomEquiv {Z : Type*} [MulAction K Z] {Y : Type*} [MulAction G Y] :
+    (Z →ₑ[((↑) : K → G)] Y) ≃ (Z →ₑ[⇑K.subtype] Y) where
+  toFun := MulActionHom.ofEq (Subgroup.coe_subtype K).symm
+  invFun := MulActionHom.ofEq (Subgroup.coe_subtype K)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+private theorem subtypeHomEquiv_apply {Z : Type*} [MulAction K Z] {Y : Type*} [MulAction G Y]
+    (φ : Z →ₑ[((↑) : K → G)] Y) (z : Z) : subtypeHomEquiv φ z = φ z :=
+  (rfl)
+
+private theorem subtypeHomEquiv_symm_apply {Z : Type*} [MulAction K Z] {Y : Type*}
+    [MulAction G Y] (φ : Z →ₑ[⇑K.subtype] Y) (z : Z) : subtypeHomEquiv.symm φ z = φ z :=
+  (rfl)
+
 /-- **The hom-equivalence of induction and restriction**: maps of `G`-sets out of `G ×_K Z` are
 maps of `K`-sets into the restriction of `Y`, by restriction along `z ↦ [1, z]`, with inverse
 `ι ↦ ([g, z] ↦ g • ι z)`. It is `TauCeti.BalancedProduct.liftEquivRightTranslation` read through
 `Action.homEquivMulActionHom` and `Action.resHomEquiv`. -/
-def inductionHomEquiv (Z : Action (Type u) K) (Y : Action (Type u) G) :
+def indResHomEquiv (Z : Action (Type u) K) (Y : Action (Type u) G) :
     (induced K Z ⟶ Y) ≃ (Z ⟶ (Action.res (Type u) K.subtype).obj Y) :=
   Action.homEquivMulActionHom.trans
-    ((liftEquivRightTranslation K Z.V Y.V).symm.trans (Action.resHomEquiv (ψ := K.subtype)).symm)
+    ((liftEquivRightTranslation K Z.V Y.V).symm.trans
+      (subtypeHomEquiv.trans Action.resHomEquiv.symm))
 
 variable {Z : Action (Type u) K} {Y : Action (Type u) G}
 
 /-- The hom-equivalence restricts a map of `G`-sets along `z ↦ [1, z]`. -/
 @[simp]
-theorem inductionHomEquiv_apply_hom (f : induced K Z ⟶ Y) (z : Z.V) :
-    (inductionHomEquiv Z Y f).hom z = f.hom (mk K (K.toRightTranslation 1) z) := by
-  -- The chain of equivalences evaluates by definition, except for `liftEquivRightTranslation`,
-  -- whose inverse evaluates by `liftEquivRightTranslation_symm_apply_apply`. It is applied as a
-  -- term: `⇑K.subtype` and `Subtype.val` agree only up to unfolding, which blocks `rw`.
-  exact liftEquivRightTranslation_symm_apply_apply (f := f.toMulActionHom) z
+theorem indResHomEquiv_apply_hom (f : induced K Z ⟶ Y) (z : Z.V) :
+    (indResHomEquiv Z Y f).hom z = f.hom (mk K (K.toRightTranslation 1) z) := by
+  erw [indResHomEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply,
+    Action.resHomEquiv_symm_apply_hom, subtypeHomEquiv_apply,
+    liftEquivRightTranslation_symm_apply_apply, Action.homEquivMulActionHom_apply,
+    Action.Hom.toMulActionHom_apply]
 
 /-- The inverse hom-equivalence sends a map of `K`-sets `ι` to `[g, z] ↦ g • ι z`. -/
 @[simp]
-theorem inductionHomEquiv_symm_apply_hom_mk (ι : Z ⟶ (Action.res (Type u) K.subtype).obj Y)
+theorem indResHomEquiv_symm_apply_hom_mk (ι : Z ⟶ (Action.res (Type u) K.subtype).obj Y)
     (g : G) (z : Z.V) :
-    ((inductionHomEquiv Z Y).symm ι).hom (mk K (K.toRightTranslation g) z) = Y.ρ g (ι.hom z) := by
-  -- As in `inductionHomEquiv_apply_hom`, through `liftEquivRightTranslation_apply_apply` and
-  -- `liftRightTranslation_mk`, applied as terms.
-  exact (liftEquivRightTranslation_apply_apply (ι := Action.resHomEquiv ι) _).trans
-    (liftRightTranslation_mk (Action.resHomEquiv ι) g z)
+    ((indResHomEquiv Z Y).symm ι).hom (mk K (K.toRightTranslation g) z) = Y.ρ g (ι.hom z) := by
+  -- A map of `G`-sets sends `[g, z] = g • [1, z]` to `g • f [1, z]`, and the restriction of
+  -- `(indResHomEquiv Z Y).symm ι` along `z ↦ [1, z]` is `ι`.
+  have h := congrArg (fun φ ↦ φ.hom z) ((indResHomEquiv Z Y).apply_symm_apply ι)
+  simp only [indResHomEquiv_apply_hom] at h
+  rw [← h]
+  have hmk : (mk K (K.toRightTranslation g) z : (induced K Z).V) =
+      (induced K Z).ρ g (mk K (K.toRightTranslation 1) z) := by
+    rw [induced_ρ_mk, mul_one]
+  exact (congrArg (fun x ↦ ((indResHomEquiv Z Y).symm ι).hom x) hmk).trans
+    (Action.hom_comm_apply _ g _)
 
 /-- The hom-equivalence is natural in the `G`-set. -/
-theorem inductionHomEquiv_naturality {Y' : Action (Type u) G} (g : Y ⟶ Y')
+theorem indResHomEquiv_naturality {Y' : Action (Type u) G} (g : Y ⟶ Y')
     (h : induced K Z ⟶ Y) :
-    inductionHomEquiv Z Y' (h ≫ g) =
-      inductionHomEquiv Z Y h ≫ (Action.res (Type u) K.subtype).map g :=
+    indResHomEquiv Z Y' (h ≫ g) =
+      indResHomEquiv Z Y h ≫ (Action.res (Type u) K.subtype).map g :=
   Action.hom_ext _ _ (ConcreteCategory.hom_ext _ _ fun z ↦ by
-    rw [inductionHomEquiv_apply_hom, Action.comp_hom]
+    rw [indResHomEquiv_apply_hom, Action.comp_hom]
     -- Both sides are `g (h [1, z])`, composites of maps of types evaluating by definition.
-    exact (congrArg (fun y ↦ g.hom y) (inductionHomEquiv_apply_hom h z)).symm)
+    exact (congrArg (fun y ↦ g.hom y) (indResHomEquiv_apply_hom h z)).symm)
 
 /-! ### The functor and the adjunction -/
 
@@ -125,55 +149,59 @@ variable (K) in
 /-- **Induction of group actions**, as a functor from `K`-sets to `G`-sets: a `K`-set `Z` goes to
 `G ×_K Z`, and a map of `K`-sets `φ` to `[g, z] ↦ [g, φ z]`. -/
 -- Exposed so that the values of the functor are the induced `G`-sets by definition: the
--- statements of `inductionFunctor_obj` and the lemmas after it need it.
-@[expose] def inductionFunctor : Action (Type u) K ⥤ Action (Type u) G :=
-  Adjunction.leftAdjointOfEquiv (fun Z Y ↦ inductionHomEquiv Z Y)
-    fun _ _ _ g h ↦ inductionHomEquiv_naturality g h
+-- statements of `indFunctor_obj` and the lemmas after it need it.
+@[expose] def indFunctor : Action (Type u) K ⥤ Action (Type u) G :=
+  Adjunction.leftAdjointOfEquiv (fun Z Y ↦ indResHomEquiv Z Y)
+    fun _ _ _ g h ↦ indResHomEquiv_naturality g h
 
 @[simp]
-theorem inductionFunctor_obj (Z : Action (Type u) K) :
-    (inductionFunctor K).obj Z = induced K Z :=
+theorem indFunctor_obj (Z : Action (Type u) K) :
+    (indFunctor K).obj Z = induced K Z :=
   (rfl)
 
 /-- Induction sends a map of `K`-sets `φ` to `[g, z] ↦ [g, φ z]`. -/
 @[simp]
-theorem inductionFunctor_map_hom_mk {Z' : Action (Type u) K} (φ : Z ⟶ Z') (g : G) (z : Z.V) :
-    ((inductionFunctor K).map φ).hom (mk K (K.toRightTranslation g) z) =
+theorem indFunctor_map_hom_mk {Z' : Action (Type u) K} (φ : Z ⟶ Z') (g : G) (z : Z.V) :
+    ((indFunctor K).map φ).hom (mk K (K.toRightTranslation g) z) =
       mk K (K.toRightTranslation g) (φ.hom z) := by
-  refine (inductionHomEquiv_symm_apply_hom_mk _ g z).trans ?_
+  unfold indFunctor
+  rw [Adjunction.leftAdjointOfEquiv_map]
+  refine (indResHomEquiv_symm_apply_hom_mk _ g z).trans ?_
   -- The restriction of `φ` followed by the unit sends `z` to `[1, φ z]`
-  -- (`inductionHomEquiv_apply_hom`), on which `g` acts as `[g * 1, φ z]` (`induced_ρ_mk`).
-  have h1 : (φ ≫ inductionHomEquiv Z' (induced K Z') (𝟙 _)).hom z =
+  -- (`indResHomEquiv_apply_hom`), on which `g` acts as `[g * 1, φ z]` (`induced_ρ_mk`).
+  have h1 : (φ ≫ indResHomEquiv Z' (induced K Z') (𝟙 _)).hom z =
       mk K (K.toRightTranslation 1) (φ.hom z) := by
     rw [Action.comp_hom]
-    exact inductionHomEquiv_apply_hom (𝟙 _) (φ.hom z)
+    exact indResHomEquiv_apply_hom (𝟙 _) (φ.hom z)
   refine (congrArg (fun y ↦ (induced K Z').ρ g y) h1).trans ?_
   rw [induced_ρ_mk, mul_one]
 
 variable (K) in
 /-- **Induction is left adjoint to restriction**: the balanced product functor is left adjoint to
 Mathlib's restriction `Action.res (Type u) K.subtype`, with hom-equivalence
-`TauCeti.BalancedProduct.inductionHomEquiv`. -/
-def inductionAdjunction : inductionFunctor K ⊣ Action.res (Type u) K.subtype :=
+`TauCeti.BalancedProduct.indResHomEquiv`. -/
+def indResAdjunction : indFunctor K ⊣ Action.res (Type u) K.subtype :=
   Adjunction.adjunctionOfEquivLeft _ _
 
 @[simp]
-theorem inductionAdjunction_homEquiv (Z : Action (Type u) K) (Y : Action (Type u) G) :
-    (inductionAdjunction K).homEquiv Z Y = inductionHomEquiv Z Y :=
+theorem indResAdjunction_homEquiv (Z : Action (Type u) K) (Y : Action (Type u) G) :
+    (indResAdjunction K).homEquiv Z Y = indResHomEquiv Z Y :=
   congrFun (congrFun (Adjunction.mkOfHomEquiv_homEquiv _) _) _
 
 /-- The unit of the adjunction is the inclusion `z ↦ [1, z]`. Not `@[simp]`: `simp` first unfolds
 the unit through Mathlib's `Adjunction.adjunctionOfEquivLeft` lemmas. -/
-theorem inductionAdjunction_unit_app_hom (Z : Action (Type u) K) (z : Z.V) :
-    ((inductionAdjunction K).unit.app Z).hom z = mk K (K.toRightTranslation 1) z :=
-  inductionHomEquiv_apply_hom (𝟙 _) z
+theorem indResAdjunction_unit_app_hom (Z : Action (Type u) K) (z : Z.V) :
+    ((indResAdjunction K).unit.app Z).hom z = mk K (K.toRightTranslation 1) z := by
+  rw [indResAdjunction, Adjunction.adjunctionOfEquivLeft_unit_app]
+  exact indResHomEquiv_apply_hom (𝟙 _) z
 
 /-- The counit of the adjunction is the action map `[g, y] ↦ g • y`. Not `@[simp]`, for the same
-reason as `inductionAdjunction_unit_app_hom`. -/
-theorem inductionAdjunction_counit_app_hom_mk (Y : Action (Type u) G) (g : G) (y : Y.V) :
-    ((inductionAdjunction K).counit.app Y).hom (mk K (K.toRightTranslation g) y) = g • y :=
+reason as `indResAdjunction_unit_app_hom`. -/
+theorem indResAdjunction_counit_app_hom_mk (Y : Action (Type u) G) (g : G) (y : Y.V) :
+    ((indResAdjunction K).counit.app Y).hom (mk K (K.toRightTranslation g) y) = g • y := by
+  rw [indResAdjunction, Adjunction.adjunctionOfEquivLeft_counit_app]
   -- `g • y` is `Y.ρ g y` by definition of `Action.instMulActionV`.
-  inductionHomEquiv_symm_apply_hom_mk (𝟙 _) g y
+  exact indResHomEquiv_symm_apply_hom_mk (𝟙 _) g y
 
 end BalancedProduct
 
