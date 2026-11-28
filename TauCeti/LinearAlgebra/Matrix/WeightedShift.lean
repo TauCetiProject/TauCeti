@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 # Weighted forward shifts
 
 The forward shift with wrap entry `v` has `s`-th power equal to the scalar matrix of `v`,
-including over a noncommutative ring. For positive `s` over a nontrivial commutative ring,
+including over a noncommutative semiring. For positive `s` over a nontrivial commutative ring,
 the forward shift itself represents multiplication by the root of `X ^ s - C v` in its
 power basis.
 -/
@@ -60,40 +60,6 @@ theorem weightedShift_eq_toMatrix {R : Type*} [CommRing R] [Nontrivial R]
     · simp [weightedShift, h, (NeZero.ne s).symm]
     · simp [weightedShift, h, hi, hi.symm, i.isLt.ne]
 
-private theorem weightedShift_pow_comm {R : Type*} [CommRing R] [Nontrivial R]
-    (s : ℕ) [NeZero s] (v : R) :
-    weightedShift s v ^ s = Matrix.scalar (Fin s) v := by
-  rw [weightedShift_eq_toMatrix, ← map_pow]
-  have hp : LinearMap.mulLeft R (AdjoinRoot.root (X ^ s - C v : R[X])) ^ s =
-      algebraMap R (Module.End R (AdjoinRoot (X ^ s - C v : R[X]))) v := by
-    ext q
-    simp [LinearMap.pow_mulLeft, ← AdjoinRoot.algebraMap_eq, ← Algebra.smul_def]
-  rw [hp, AlgEquiv.commutes]
-  rfl
-
-/-- After one full turn, the forward shift is the scalar matrix of its wrap entry.
-The entry ring need not be commutative. -/
-theorem weightedShift_pow_card {A : Type*} [Ring A] (s : ℕ) (v : A) :
-    weightedShift s v ^ s = Matrix.scalar (Fin s) v := by
-  by_cases hs : s = 0
-  · subst s
-    ext i j
-    exact Fin.elim0 i
-  have : NeZero s := ⟨hs⟩
-  let f : ℤ[X] →+* A := Polynomial.eval₂RingHom' (Int.castRingHom A) v
-    (fun z => Int.cast_commute z v)
-  have h := congrArg (fun M : Matrix (Fin s) (Fin s) ℤ[X] => M.map f)
-    (weightedShift_pow_comm s (X : ℤ[X]))
-  rw [Matrix.map_pow] at h
-  have hm : (weightedShift s (X : ℤ[X])).map f = weightedShift s v := by
-    ext i j
-    simp only [weightedShift, Matrix.map_apply, Matrix.of_apply]
-    split_ifs <;> simp [f]
-  rw [hm] at h
-  convert h using 1
-  ext i j
-  by_cases hij : i = j <;> simp [Matrix.scalar, Matrix.diagonal, Matrix.map_apply, f, hij]
-
 /-- The weighted shift advances a supported column before wrapping. -/
 theorem weightedShift_mul_single {A : Type*} [Semiring A] (s : ℕ)
     (v : A) (i j : Fin s) (h : (i : ℕ) + 1 < s) :
@@ -135,6 +101,48 @@ theorem weightedShift_pow_mul_single_zero {A : Type*} [Semiring A] (s : ℕ) [Ne
   | succ i ih =>
     rw [pow_succ', mul_assoc, ih (by omega)]
     exact weightedShift_mul_single s v ⟨i, by omega⟩ 0 hi
+
+/-- After one full turn, the forward shift is the scalar matrix of its wrap entry.
+The entry semiring need not be commutative. -/
+theorem weightedShift_pow_card {A : Type*} [Semiring A] (s : ℕ) (v : A) :
+    weightedShift s v ^ s = Matrix.scalar (Fin s) v := by
+  cases s with
+  | zero =>
+    ext i j
+    exact Fin.elim0 i
+  | succ n =>
+    have hzero : weightedShift (n + 1) v ^ (n + 1) * Matrix.single 0 0 1 =
+        Matrix.single 0 0 v := by
+      rw [pow_succ', mul_assoc,
+        weightedShift_pow_mul_single_zero (n + 1) v n (by omega)]
+      ext i j
+      by_cases hj : j = 0
+      · subst j
+        simp only [Matrix.mul_single_apply_same, mul_one, weightedShift_apply]
+        by_cases hi : i = 0
+        · subst i
+          simp
+        · have hi' : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+          simp [i.isLt.ne, hi', Ne.symm hi]
+      · rw [Matrix.mul_single_apply_of_ne _ _ _ _ _ hj]
+        simp [Matrix.single, Ne.symm hj]
+    ext i j
+    have hcol := weightedShift_pow_mul_single_zero (n + 1) v j j.isLt
+    have h := calc
+      weightedShift (n + 1) v ^ (n + 1) * Matrix.single j 0 1 =
+          weightedShift (n + 1) v ^ (n + 1) *
+            (weightedShift (n + 1) v ^ (j : ℕ) * Matrix.single 0 0 1) := by rw [hcol]
+      _ = weightedShift (n + 1) v ^ (j : ℕ) *
+          (weightedShift (n + 1) v ^ (n + 1) * Matrix.single 0 0 1) := by
+        rw [← mul_assoc, pow_mul_comm, mul_assoc]
+      _ = weightedShift (n + 1) v ^ (j : ℕ) *
+          (Matrix.single 0 0 1 * Matrix.single 0 0 v) := by
+        rw [hzero, Matrix.single_mul_single_same, one_mul]
+      _ = Matrix.single j 0 v := by
+        rw [← mul_assoc, hcol, Matrix.single_mul_single_same, one_mul]
+    have hij := congrArg (fun M : Matrix (Fin (n + 1)) (Fin (n + 1)) A => M i 0) h
+    simp only [Matrix.mul_single_apply_same, mul_one] at hij
+    simpa [Matrix.single_apply, Matrix.scalar, Matrix.diagonal, eq_comm] using hij
 
 /-- A supported row multiplied by its index power of the shift returns to column zero. -/
 theorem single_mul_weightedShift_pow {A : Type*} [Semiring A] (s : ℕ) [NeZero s]

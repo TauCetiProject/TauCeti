@@ -9,7 +9,6 @@ public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
 public import TauCeti.LinearAlgebra.Matrix.WeightedShift
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.Algebra.BrauerGroup.Basic
 
 /-!
 # Matrix corners of symbol algebras
