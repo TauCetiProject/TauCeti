@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Jet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # Restriction of higher jets to open subsets
@@ -19,7 +18,8 @@ trivialization. This identifies the jets of a section and its restriction
 (`TopologicalSpace.Opens.restrictJetEquiv_jet`) and commutes with jet truncation
 (`TopologicalSpace.Opens.truncate_restrictJetEquiv`). On a common chart domain,
 `TopologicalSpace.Opens.coordChange_restrictJet` identifies the inherited and ambient
-coordinate changes using `TauCeti.symmetricJetCoordChange_congr`.
+coordinate changes using `TauCeti.symmetricJetCoordChange_congr` and
+`Bundle.Trivialization.coordChangeL_pullback`.
 The comparison uses `TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target`
 and the symmetric derivative tuples of `TauCeti.JetBundle`.
 
@@ -60,23 +60,14 @@ theorem coordChange_restrictJet (U : Opens M) {i j y : U}
   · filter_upwards [htarget] with z hz
     simp only [Function.comp_apply, U.extChartAt_apply, U.coe_extChartAt_symm_apply j hz]
   · filter_upwards [htarget] with z hz
-    have hinv := U.coe_extChartAt_symm_apply j hz
-    let e := trivializationAt F V (i : M)
-    let e' := trivializationAt F V (j : M)
     let f : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
-    let b := (extChartAt I j).symm z
-    ext w
-    have hcompare : (e.pullback f).coordChangeL 𝕜 (e'.pullback f) b w =
-        e.coordChangeL 𝕜 e' (f b) w := by
-      by_cases hb : f b ∈ e.baseSet ∩ e'.baseSet
-      · have hp : b ∈ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet := hb
-        rw [(e.pullback f).coordChangeL_apply' _ hp, e.coordChangeL_apply' _ hb]
-        exact e.coordChange_pullback e' f hb.1 w
-      · have hp : b ∉ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet := hb
-        rw [(e.pullback f).coordChangeL_of_notMem 𝕜 _ hp, e.coordChangeL_of_notMem 𝕜 e' hb]
-    simp only [FirstJetBundle.fiberCoordChange_apply, trivializationAt,
-      FiberBundle.pullback_trivializationAt', ContinuousLinearEquiv.coe_coe]
-    exact hcompare.trans (congrArg (fun p : M ↦ e.coordChangeL 𝕜 e' p w) hinv)
+    have hpull (x : U) : trivializationAt F (f *ᵖ V) x =
+        (trivializationAt F V (x : M)).pullback f :=
+      FiberBundle.pullback_trivializationAt' (F := F) (E := V) f x
+    have hinv : f ((extChartAt I j).symm z) = (extChartAt I (j : M)).symm z :=
+      U.coe_extChartAt_symm_apply j hz
+    simp only [FirstJetBundle.fiberCoordChange_apply, hpull, Trivialization.coordChangeL_pullback,
+      hinv]
 
 variable [IsManifold I r M] [ContMDiffVectorBundle r F V I]
 
@@ -138,9 +129,11 @@ theorem toJets_restrictJetEquiv_symm (U : Opens M) (x : U)
 @[simp↓]
 theorem value_restrictJetEquiv (U : Opens M) (x : U) (a : JetBundle I F V r (x : M)) :
     @Eq (V (x : M)) (value x (restrictJetEquiv I F V r U x a)) (value (x : M) a) := by
-  rw [value_apply, value_apply, toJets_restrictJetEquiv]
-  simp only [trivializationAt, FiberBundle.pullback_trivializationAt']
-  exact (trivializationAt F V (x : M)).symm_pullback (ContinuousMap.subtypeVal (U : Set M))
-    (mem_baseSet_trivializationAt F V (x : M)) _
+  let f : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have hpull : trivializationAt F (f *ᵖ V) x = (trivializationAt F V (x : M)).pullback f :=
+    FiberBundle.pullback_trivializationAt' (F := F) (E := V) f x
+  rw [value_apply, value_apply, toJets_restrictJetEquiv, hpull]
+  -- The pullback fiber at `x` is the ambient fiber at `f x` by definition.
+  exact (trivializationAt F V (x : M)).symm_pullback f (mem_baseSet_trivializationAt F V (x : M)) _
 
 end TopologicalSpace.Opens

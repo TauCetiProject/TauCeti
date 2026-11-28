@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
+import TauCeti.Topology.FiberBundle.Pullback
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Fibres and linear charts of pullback bundles
@@ -28,7 +30,9 @@ linear trivialization also induces the original fibre equivalence at the image p
 `Bundle.Trivialization.continuousLinearEquivAt_pullback` and
 `Bundle.Trivialization.continuousLinearMapAt_pullback`), and reads coordinates back into the fibre
 as the original one does (`Bundle.Trivialization.symm_pullback`,
-`Bundle.Trivialization.pullback_symmL_apply`). Restricting a chart whose source lies in the base
+`Bundle.Trivialization.pullback_symmL_apply`). The continuous linear transition between two
+pulled-back charts is the original transition at the image point
+(`Bundle.Trivialization.coordChangeL_pullback`). Restricting a chart whose source lies in the base
 set of a trivialization to an open subset gives a chart whose source lies in the base set of the
 trivialization pulled back along the inclusion
 (`Bundle.Trivialization.subtypeRestr_source_subset_pullback_baseSet`). The pullbacks of
@@ -119,6 +123,25 @@ theorem linearEquivAt_pullback (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
   apply LinearEquiv.ext
   intro v
   exact congrArg Prod.snd (e.pullback_apply f ⟨b, v⟩)
+
+/-- The continuous linear transition between two pulled-back trivializations is the original
+transition at the image point. Outside the overlap both transitions are the identity. -/
+@[simp]
+theorem coordChangeL_pullback (e e' : Trivialization F (π F E)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜]
+    (f : K) (b : B') :
+    (e.pullback f).coordChangeL 𝕜 (e'.pullback f) b = e.coordChangeL 𝕜 e' (f b) := by
+  have hmem : b ∈ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet ↔
+      f b ∈ e.baseSet ∩ e'.baseSet := by
+    simp only [pullback_baseSet, Set.mem_inter_iff, Set.mem_preimage]
+  by_cases hb : f b ∈ e.baseSet ∩ e'.baseSet
+  · apply ContinuousLinearEquiv.ext
+    funext v
+    have hpb := hmem.mpr hb
+    rw [coordChangeL_apply' _ _ hpb, coordChangeL_apply' _ _ hb,
+      ← congrArg Prod.snd ((e.pullback f).mk_coordChange (e'.pullback f) hpb.1 hpb.2 v),
+      ← congrArg Prod.snd (e.mk_coordChange e' hb.1 hb.2 v)]
+    exact e.coordChange_pullback e' f hb.1 v
+  · rw [coordChangeL_of_notMem _ _ _ (hb ∘ hmem.mp), coordChangeL_of_notMem _ _ _ hb]
 
 /-- A pulled-back linear chart, extended by zero off the base set, is the original one at the
 image point. -/
