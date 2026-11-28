@@ -61,16 +61,23 @@ def pointSubgroupClosureIdentityComponentι : A.pointSubgroupClosureIdentityComp
     (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow
   Hom.mk' f.hom.hom f.hom.isMonHom_hom.one_hom f.hom.isMonHom_hom.mul_hom
 
-private theorem toSchemeHom_pointSubgroupClosureIdentityComponentι :
+/-- The underlying scheme morphism of the inclusion is the composite through the reduced closure. -/
+@[simp]
+theorem toSchemeHom_pointSubgroupClosureIdentityComponentι :
     Hom.toSchemeHom (A.pointSubgroupClosureIdentityComponentι H) =
-      (closureGroup A H).identityComponentι.hom.hom.left ≫
+      eqToHom (congrArg Over.left (pointSubgroupClosureIdentityComponent_toOver A H)) ≫
+        (((ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val :
+          Grp (Over (Spec (.of K)))).identityComponentι).hom.hom.left ≫
         (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom.left := by
   let i := (closureGroup A H).identityComponentι
   let j := (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow
   let f := i ≫ j
   have h := Hom.toSchemeHom_mk' (A := A.pointSubgroupClosureIdentityComponent H) (B := A)
     f.hom.hom f.hom.isMonHom_hom.one_hom f.hom.isMonHom_hom.mul_hom
-  exact h.trans ((congrArg Over.Hom.left (Grp.comp_hom_hom i j)).trans (Over.comp_left _ _ _ _ _))
+  calc
+    _ = i.hom.hom.left ≫ j.hom.hom.left :=
+      h.trans ((congrArg Over.Hom.left (Grp.comp_hom_hom i j)).trans (Over.comp_left _ _ _ _ _))
+    _ = _ := (Category.id_comp _).symm
 
 /-- The image of the inclusion is the image of the connected component of the identity in the
 closure group. -/
@@ -82,18 +89,16 @@ theorem range_pointSubgroupClosureIdentityComponentι :
   let i := (closureGroup A H).identityComponentι.hom.hom.left
   let j := (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom.left
   calc
-    _ = Set.range (i ≫ j) := congrArg
-      (fun f : (A.pointSubgroupClosureIdentityComponent H).toScheme ⟶ A.toScheme ↦ Set.range f)
-      (toSchemeHom_pointSubgroupClosureIdentityComponentι A H)
+    _ = Set.range (i ≫ j) := range_eq_range_of_surjective _ _ _
+      (toSchemeHom_pointSubgroupClosureIdentityComponentι A H).symm
     _ = _ := Set.range_comp j i
 
 /-- The identity component of the closure is a closed abelian subvariety of the original
 variety. -/
 instance isClosedImmersion_pointSubgroupClosureIdentityComponentι :
     IsClosedImmersion (Hom.toSchemeHom (A.pointSubgroupClosureIdentityComponentι H)) := by
-  exact (toSchemeHom_pointSubgroupClosureIdentityComponentι A H).symm ▸
-    inferInstanceAs (IsClosedImmersion ((closureGroup A H).identityComponentι.hom.hom.left ≫
-      (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom.left))
+  rw [toSchemeHom_pointSubgroupClosureIdentityComponentι]
+  infer_instance
 
 /-- The reduced closure of a subgroup of points of an abelian variety has finitely many
 connected components. -/
