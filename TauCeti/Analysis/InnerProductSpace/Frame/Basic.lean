@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-
 /-!
 # Finite frames: analysis, synthesis, frame and Gram operators
 
@@ -64,6 +62,8 @@ adjoints and eigenvalues assume `E` finite-dimensional.
   operator.
 * `TauCeti.exists_orthonormalBasis_of_frameOperator_eq_id`: a unit-norm Parseval frame is an
   orthonormal basis with the same vectors.
+* `TauCeti.exists_orthonormalBasis_of_sum_rankOne_eq_one`: unit vectors whose rank-one projections
+  sum to the identity form an orthonormal basis.
 * `OrthonormalBasis.synthesisMap_eq_repr_symm`: the synthesis map of an orthonormal basis is the
   inverse of its coordinate map.
 * `TauCeti.norm_analysisMap_sq`: `‖analysis x‖² = ∑ᵢ ‖⟪vᵢ, x⟫‖²`.
@@ -316,10 +316,35 @@ end Overlap
 /-- A finite Parseval frame of unit vectors is an orthonormal basis with the same vectors. -/
 theorem exists_orthonormalBasis_of_frameOperator_eq_id {v : ι → E} (hv : ∀ i, ‖v i‖ = 1)
     (hframe : frameOperator 𝕜 v = LinearMap.id) : ∃ b : OrthonormalBasis ι 𝕜 E, ⇑b = v := by
-  apply exists_orthonormalBasis_of_sum_rankOne_eq_one hv
+  classical
+  have hon : Orthonormal 𝕜 v := by
+    refine ⟨hv, fun i j hij ↦ ?_⟩
+    -- The diagonal term accounts for the whole Parseval sum at `v j`.
+    have hsq := (re_inner_frameOperator_apply_self (𝕜 := 𝕜) v (v j)).symm
+    rw [hframe, LinearMap.id_apply, inner_self_eq_norm_sq, hv j, one_pow] at hsq
+    have hdiag : ‖⟪v j, v j⟫_𝕜‖ ^ 2 = 1 := by
+      rw [inner_self_eq_one_of_norm_eq_one (hv j), norm_one, one_pow]
+    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j), hdiag, add_eq_right] at hsq
+    exact norm_eq_zero.mp ((Finset.sum_sq_eq_zero_iff _ _).mp hsq i
+      (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩))
+  have hspan : ⊤ ≤ Submodule.span 𝕜 (Set.range v) := by
+    intro x _
+    have hx := DFunLike.congr_fun hframe x
+    rw [frameOperator_apply, LinearMap.id_apply] at hx
+    exact (Submodule.mem_span_range_iff_exists_fun 𝕜).mpr ⟨_, hx⟩
+  exact ⟨OrthonormalBasis.mk hon hspan, OrthonormalBasis.coe_mk _ _⟩
+
+open InnerProductSpace in
+omit [Fintype ι] in
+/-- A finite family of unit vectors whose rank-one projections sum to the identity forms an
+orthonormal basis with those vectors. -/
+theorem exists_orthonormalBasis_of_sum_rankOne_eq_one [Fintype ι] {v : ι → E}
+    (hv : ∀ i, ‖v i‖ = 1) (hsum : ∑ i, rankOne 𝕜 (v i) (v i) = 1) :
+    ∃ b : OrthonormalBasis ι 𝕜 E, ⇑b = v := by
+  apply exists_orthonormalBasis_of_frameOperator_eq_id hv
   ext x
-  simpa only [sum_apply, InnerProductSpace.rankOne_apply, one_apply_eq_self, frameOperator_apply,
-    LinearMap.id_apply] using DFunLike.congr_fun hframe x
+  simpa only [sum_apply, rankOne_apply, one_apply_eq_self, frameOperator_apply,
+    LinearMap.id_apply] using DFunLike.congr_fun hsum x
 
 /-- A family whose frame operator is the identity, a *Parseval frame*, has an isometric analysis
 map: `‖(⟪vᵢ, x⟫)ᵢ‖ = ‖x‖`. -/
