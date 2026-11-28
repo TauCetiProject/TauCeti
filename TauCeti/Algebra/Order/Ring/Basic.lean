@@ -21,11 +21,17 @@ In an ordered semiring, for `s, t ≥ 0` and `i + j ≤ M`, the product `(1 + s)
 at most `(1 + s + t) ^ M`. This combines polynomial weights in two variables into one, as in
 decay estimates in `1 + ‖ξ‖ + ‖m‖`.
 
+In a cancellative ordered semiring with additive differences, a deficit inequality
+`M * Q + c * x ≤ M * P` with `Q ≤ P`, `M ≤ c * P`, and `0 < c` upgrades to `P * Q + x ≤ P ^ 2`,
+replacing the factor `M` by `c * P` and cancelling `c`.
+
 ## Main results
 
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
+* `TauCeti.mul_add_le_sq_of_mul_add_le_mul`: `P * Q + x ≤ P ^ 2` from `0 < c`, `Q ≤ P`,
+  `M ≤ c * P`, and `M * Q + c * x ≤ M * P`.
 -/
 
 public section
@@ -52,5 +58,24 @@ theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder 
     _ = (1 + s + t) ^ (i + j) := (pow_add _ _ _).symm
     _ ≤ (1 + s + t) ^ M :=
         pow_le_pow_right₀ ((le_add_of_nonneg_right ht).trans' (le_add_of_nonneg_right hs)) h
+
+/-- If `Q ≤ P`, `M ≤ c * P`, and `M * Q + c * x ≤ M * P` with `0 < c` in an ordered semiring,
+then `P * Q + x ≤ P ^ 2`. Writing `P = Q + d` with `0 ≤ d`, `c * x ≤ M * d ≤ c * (P * d)` cancels
+`c` to yield `x ≤ P * d`. -/
+theorem mul_add_le_sq_of_mul_add_le_mul {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    [IsOrderedCancelAddMonoid R] [ExistsAddOfLE R] [PosMulReflectLE R] {P Q M c x : R}
+    (hc : 0 < c) (hQP : Q ≤ P) (hM : M ≤ c * P) (hineq : M * Q + c * x ≤ M * P) :
+    P * Q + x ≤ P ^ 2 := by
+  obtain ⟨d, hP⟩ := exists_add_of_le hQP
+  have hd : 0 ≤ d := (add_le_add_iff_left Q).1 (by rwa [add_zero, ← hP])
+  have h1 : c * x ≤ M * d := by
+    rw [hP, mul_add] at hineq
+    exact le_of_add_le_add_left hineq
+  have h2 : c * x ≤ c * (P * d) :=
+    h1.trans ((mul_le_mul_of_nonneg_right hM hd).trans_eq (mul_assoc c P d))
+  have h3 : x ≤ P * d := le_of_mul_le_mul_left h2 hc
+  calc P * Q + x ≤ P * Q + P * d := add_le_add_right h3 (P * Q)
+    _ = P * (Q + d) := (mul_add P Q d).symm
+    _ = P ^ 2 := by rw [← hP, sq]
 
 end TauCeti

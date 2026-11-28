@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.BoundedVariation.Slicing.Measurability
 import TauCeti.Analysis.BoundedVariation.Slicing.MollifiedExcess
@@ -557,24 +558,6 @@ theorem mul_perimeter_steinerSymmetrization_add_four_mul_sq_le
       (hε_mem k).1 (hε_level k))
     hDdiff_rhs
 
-/-- Isolated ordered-semiring step: `Q ≤ P`, `M ≤ 2 * P`, and `M * Q + 4 * a ^ 2 ≤ M * P` imply
-`P * Q + 2 * a ^ 2 ≤ P ^ 2` by comparing `M * (P - Q)` against `2 * P * (P - Q)`. -/
-private theorem nnreal_mul_add_two_mul_sq_le {P Q M a : ℝ≥0} (hQP : Q ≤ P) (hM : M ≤ 2 * P)
-    (hineq : M * Q + 4 * a ^ 2 ≤ M * P) :
-    P * Q + 2 * a ^ 2 ≤ P ^ 2 := by
-  have h1 : 4 * a ^ 2 ≤ M * (P - Q) := by
-    rw [mul_tsub]
-    exact le_tsub_of_add_le_left hineq
-  have h2 : 2 * (2 * a ^ 2) ≤ 2 * (P * (P - Q)) := by
-    calc 2 * (2 * a ^ 2) = 4 * a ^ 2 := by ring
-      _ ≤ M * (P - Q) := h1
-      _ ≤ (2 * P) * (P - Q) := by gcongr
-      _ = 2 * (P * (P - Q)) := by ring
-  have h3 : 2 * a ^ 2 ≤ P ^ 2 - P * Q := by
-    rw [mul_tsub, ← sq] at h2
-    exact le_of_mul_le_mul_left h2 two_pos
-  exact add_le_of_le_tsub_left_of_le (by rw [sq]; gcongr) h3
-
 /-- **Coordinate-free quantitative Steiner perimeter excess inequality.** For a Lebesgue-measurable
 set `s` of finite volume, a unit vector `e`, and a null-measurable family `A ⊆ (ℝ ∙ e)ᗮ` of
 noninterval line sections of `s`,
@@ -610,14 +593,15 @@ theorem perimeter_mul_perimeter_steinerSymmetrization_add_two_mul_sq_le
   have hAfin : a ≠ ∞ := hs.volume_ne_top_of_noninterval_lineSection hfin hP e he hA hbad
   have hineq : M * PS + 4 * a ^ 2 ≤ M * P :=
     hs.mul_perimeter_steinerSymmetrization_add_four_mul_sq_le hfin e he hA hbad
-  change P * PS + 2 * a ^ 2 ≤ P ^ 2
+  -- Clear `set` bodies so `lift` treats `P`, `PS`, `M`, `a` as atomic `ℝ≥0∞` variables.
   clear_value P PS M a
   lift P to ℝ≥0 using hP
   lift PS to ℝ≥0 using hPS_fin
   lift M to ℝ≥0 using hM_fin
   lift a to ℝ≥0 using hAfin
   norm_cast at hPS_le hM_le hineq ⊢
-  exact nnreal_mul_add_two_mul_sq_le hPS_le hM_le hineq
+  rw [show (4 : ℝ≥0) * a ^ 2 = 2 * (2 * a ^ 2) by ring] at hineq
+  exact TauCeti.mul_add_le_sq_of_mul_add_le_mul two_pos hPS_le hM_le hineq
 
 /-- **Equality in Steiner's perimeter inequality forces interval sections.** Let `s` be a
 Lebesgue-measurable set of finite volume and finite perimeter, and let `e` be a unit vector. If
