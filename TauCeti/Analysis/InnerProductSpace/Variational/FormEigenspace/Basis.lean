@@ -43,8 +43,16 @@ theorem formEigenspace_eq_span_of_hilbertBasis {ι : Type*}
       exact inner_inclusion_eq_zero_of_mem_formEigenspace hi (heig i) hv
     let : FiniteDimensional 𝕜 (span 𝕜 (b '' t)) :=
       FiniteDimensional.span_of_finite 𝕜 (hfinite.image b)
-    rw [b.orthogonal_span_image, compl_compl, topologicalClosure_eq_self, hb, image_comp,
-      ← ContinuousLinearMap.coe_coe, ← Submodule.map_span] at horth
+    have hspan : (span 𝕜 (b '' tᶜ))ᗮ =
+        (span 𝕜 (u '' t)).map P.inclusion.toLinearMap := by
+      calc
+        _ = span 𝕜 (b '' t) := by
+          rw [b.orthogonal_span_image, compl_compl, topologicalClosure_eq_self]
+        _ = span 𝕜 (P.inclusion '' (u '' t)) := by rw [hb, image_comp]
+        _ = _ := by
+          simpa only [ContinuousLinearMap.coe_coe] using
+            (Submodule.map_span P.inclusion.toLinearMap (u '' t)).symm
+    rw [hspan] at horth
     obtain ⟨w, hw, hwv⟩ := Submodule.mem_map.1 horth
     exact P.injective hwv ▸ hw
   · rintro _ ⟨i, hi, rfl⟩
