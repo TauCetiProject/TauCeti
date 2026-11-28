@@ -54,7 +54,7 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
 * `TauCeti.ValuationSpectrum.classicalPoint`: the classical point of the closed polydisc attached
   to a point of `Spa (A, A°)` and a tuple `a ∈ (A°)ᵏ`.
 * `TauCeti.ValuationSpectrum.normClassicalPoint`: over a complete ultrametric normed field `K`,
-  the canonical classical point attached to `normSpaPoint K` and `a ∈ (K°)ᵏ`.
+  the canonical classical point attached to `normSpaPoint K` and `a : Fin k → K°`.
 * `TauCeti.ValuationSpectrum.rationalPoints`: the locus of `K`-rational points of
   `closedPolydisc k K`.
 * `TauCeti.ValuationSpectrum.taylorHom`: the translation `Tᵢ ↦ Tᵢ + aᵢ` of `A⟨T⟩` by
@@ -679,90 +679,100 @@ section Complete
 
 variable {k : ℕ} [CompleteSpace K]
 
-/-- **The canonical classical point of `closedPolydisc k K`** attached to a power-bounded tuple
-`a ∈ (K°)ᵏ`, obtained by pulling back the canonical norm point `normSpaPoint K` along evaluation at
-`a`. -/
-noncomputable def normClassicalPoint (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i)) :
+/-- **The canonical classical point of `closedPolydisc k K`** attached to an integral tuple
+`a : Fin k → K°`, obtained by pulling back the canonical norm point `normSpaPoint K` along
+evaluation at `a`. -/
+noncomputable def normClassicalPoint (a : Fin k → powerBoundedSubring K) :
     closedPolydisc k K :=
-  classicalPoint (normSpaPoint K) a ha
+  classicalPoint (normSpaPoint K) (fun i ↦ (a i : K))
+    (fun i ↦ mem_powerBoundedSubring.mp (a i).property)
 
 /-- Unfolding equation for `normClassicalPoint`. -/
-theorem normClassicalPoint_def (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i)) :
-    normClassicalPoint a ha = classicalPoint (normSpaPoint K) a ha :=
+theorem normClassicalPoint_def (a : Fin k → powerBoundedSubring K) :
+    normClassicalPoint a =
+      classicalPoint (normSpaPoint K) (fun i ↦ (a i : K))
+        (fun i ↦ mem_powerBoundedSubring.mp (a i).property) :=
   (rfl)
 
 /-- Every classical point attached to any `x : Spa (K, K°)` equals `normClassicalPoint`. -/
 theorem classicalPoint_eq_normClassicalPoint (x : spa (powerBoundedSubring K)) (a : Fin k → K)
     (ha : ∀ i, IsPowerBounded (a i)) :
-    classicalPoint x a ha = normClassicalPoint a ha := by
+    classicalPoint x a ha =
+      normClassicalPoint fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩ := by
   rw [Subsingleton.elim x (normSpaPoint K), normClassicalPoint_def]
 
-/-- `normClassicalPoint a ha` compares series by the norms of their evaluations at `a`. -/
+/-- `normClassicalPoint a` compares series by the norms of their evaluations at `a`. -/
 @[simp]
-theorem normClassicalPoint_vle (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i))
+theorem normClassicalPoint_vle (a : Fin k → powerBoundedSubring K)
     (f g : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
-    (normClassicalPoint a ha).val.toValuativeRel.vle f g ↔
-      ‖evalAtHom a ha f‖ ≤ ‖evalAtHom a ha g‖ := by
+    (normClassicalPoint a).val.toValuativeRel.vle f g ↔
+      ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f‖ ≤
+        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g‖ := by
   rw [normClassicalPoint_def, classicalPoint_vle,
     vle_iff_norm_le_of_mem_spa (normSpaPoint K).property]
 
-/-- Membership of `normClassicalPoint a ha` in a basic open `Spv(K⟨T⟩)(f/s)` is the norm
-inequality `‖f(a)‖ ≤ ‖s(a)‖` together with `s(a) ≠ 0`. -/
-theorem normClassicalPoint_mem_basicOpen_iff (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i))
+/-- Membership of `normClassicalPoint a` in a basic open `Spv(K⟨T⟩)(f/s)` is the norm inequality
+`‖f(a)‖ ≤ ‖s(a)‖` together with `s(a) ≠ 0`. -/
+theorem normClassicalPoint_mem_basicOpen_iff (a : Fin k → powerBoundedSubring K)
     (f s : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
-    (normClassicalPoint a ha).val ∈ basicOpen f s ↔
-      ‖evalAtHom a ha f‖ ≤ ‖evalAtHom a ha s‖ ∧ evalAtHom a ha s ≠ 0 := by
+    (normClassicalPoint a).val ∈ basicOpen f s ↔
+      ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f‖ ≤
+        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s‖ ∧
+      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s ≠ 0 := by
   simp only [mem_basicOpen_iff, normClassicalPoint_vle, map_zero, norm_zero, norm_le_zero_iff]
 
-/-- Membership of `normClassicalPoint a ha` in a rational subset `R(T/s)` of `closedPolydisc k K`
+/-- Membership of `normClassicalPoint a` in a rational subset `R(T/s)` of `closedPolydisc k K`
 is the family of norm inequalities `‖t(a)‖ ≤ ‖s(a)‖` for `t ∈ T` together with `s(a) ≠ 0`. -/
-theorem normClassicalPoint_mem_rationalSubset_iff (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i))
+theorem normClassicalPoint_mem_rationalSubset_iff (a : Fin k → powerBoundedSubring K)
     (T : Finset (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K))
       isWeightFamily_one_weight))
     (s : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
-    (normClassicalPoint a ha).val ∈ rationalSubset (powerBoundedSubring _) T s ↔
-      (∀ t ∈ T, ‖evalAtHom a ha t‖ ≤ ‖evalAtHom a ha s‖) ∧ evalAtHom a ha s ≠ 0 := by
-  have hmem : (normClassicalPoint a ha).val ∈ spa (powerBoundedSubring _) :=
-    closedPolydisc_def k K ▸ (normClassicalPoint a ha).property
+    (normClassicalPoint a).val ∈ rationalSubset (powerBoundedSubring _) T s ↔
+      (∀ t ∈ T,
+        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) t‖ ≤
+          ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s‖) ∧
+      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s ≠ 0 := by
+  have hmem : (normClassicalPoint a).val ∈ spa (powerBoundedSubring _) :=
+    closedPolydisc_def k K ▸ (normClassicalPoint a).property
   simp only [mem_rationalSubset_iff, hmem, true_and, normClassicalPoint_vle, map_zero,
     norm_zero, norm_le_zero_iff]
 
-/-- Distinct power-bounded tuples give distinct canonical classical points. -/
+/-- Distinct integral tuples give distinct canonical classical points. -/
 theorem normClassicalPoint_injective :
-    Function.Injective fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
-      normClassicalPoint a.val a.property :=
-  classicalPoint_injective_of_isField (Field.toIsField K) (normSpaPoint K)
+    Function.Injective (normClassicalPoint (k := k) (K := K)) := by
+  intro a b hab
+  have h := classicalPoint_injective_of_isField (Field.toIsField K) (normSpaPoint K)
+    (a₁ := ⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property⟩)
+    (a₂ := ⟨fun i ↦ (b i : K), fun i ↦ mem_powerBoundedSubring.mp (b i).property⟩) hab
+  exact funext fun i ↦ Subtype.ext (congrFun (congrArg Subtype.val h) i)
 
 end Complete
 
 /-- **The `K`-rational locus of the closed polydisc `closedPolydisc k K`**: the set of
-`K`-rational classical points parametrised by power-bounded tuples `a ∈ (K°)ᵏ`. -/
+`K`-rational classical points parametrised by integral tuples `a : Fin k → K°`. -/
 noncomputable def rationalPoints (k : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K]
     [CompleteSpace K] : Set (closedPolydisc k K) :=
-  Set.range fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
-    normClassicalPoint a.val a.property
+  Set.range (normClassicalPoint (k := k) (K := K))
 
 /-- The range of `normClassicalPoint` is `rationalPoints k K`. -/
 @[simp]
 theorem range_normClassicalPoint_eq_rationalPoints {k : ℕ} [CompleteSpace K] :
-    Set.range (fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
-        normClassicalPoint a.val a.property) = rationalPoints k K :=
+    Set.range (normClassicalPoint (k := k) (K := K)) = rationalPoints k K :=
   (rfl)
 
 /-- Membership in `rationalPoints k K`: a point lies in the `K`-rational locus iff it equals
-`normClassicalPoint a ha` for some power-bounded tuple `a ∈ (K°)ᵏ`. -/
+`normClassicalPoint a` for some integral tuple `a : Fin k → K°`. -/
 theorem mem_rationalPoints_iff {k : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K]
     [CompleteSpace K] {v : closedPolydisc k K} :
-    v ∈ rationalPoints k K ↔
-      ∃ (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i)), normClassicalPoint a ha = v := by
-  simp only [← range_normClassicalPoint_eq_rationalPoints, Set.mem_range, Subtype.exists]
+    v ∈ rationalPoints k K ↔ ∃ a : Fin k → powerBoundedSubring K, normClassicalPoint a = v :=
+  Iff.rfl
 
-/-- Every `normClassicalPoint a ha` lies in `rationalPoints k K`. -/
+/-- Every `normClassicalPoint a` lies in `rationalPoints k K`. -/
 @[simp]
 theorem normClassicalPoint_mem_rationalPoints {k : ℕ} [CompleteSpace K]
-    (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i)) :
-    normClassicalPoint a ha ∈ rationalPoints k K :=
-  mem_rationalPoints_iff.mpr ⟨a, ha, rfl⟩
+    (a : Fin k → powerBoundedSubring K) :
+    normClassicalPoint a ∈ rationalPoints k K :=
+  ⟨a, rfl⟩
 
 /-- Every `classicalPoint x a ha` lies in `rationalPoints k K`. -/
 theorem classicalPoint_mem_rationalPoints {k : ℕ} [CompleteSpace K]
@@ -775,7 +785,11 @@ theorem range_classicalPoint_eq_rationalPoints {k : ℕ} [CompleteSpace K]
     (x : spa (powerBoundedSubring K)) :
     Set.range (fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
         classicalPoint x a.val a.property) = rationalPoints k K := by
-  simp [classicalPoint_eq_normClassicalPoint]
+  ext v
+  simp only [Set.mem_range, Subtype.exists, classicalPoint_eq_normClassicalPoint,
+    mem_rationalPoints_iff]
+  exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨_, h⟩, fun ⟨a, h⟩ ↦
+    ⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property, h⟩⟩
 
 end NormedField
 

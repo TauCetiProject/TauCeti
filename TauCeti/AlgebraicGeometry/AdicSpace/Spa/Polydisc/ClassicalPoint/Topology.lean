@@ -16,8 +16,7 @@ import Mathlib.Topology.Homeomorph.Lemmas
 
 Let `K` be a complete ultrametric normed field and `D = closedPolydisc k K` the closed unit
 polydisc `Spa (K⟨T₁, …, Tₖ⟩, K⟨T₁, …, Tₖ⟩°)`. Each integral tuple `a : Fin k → K°` determines the
-canonical rational point
-`normClassicalPoint (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) ∈ D`.
+canonical rational point `normClassicalPoint a ∈ D`.
 
 Using the evaluation continuity proved in `TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Eval`,
 this canonical rational-point map `(Fin k → K°) → closedPolydisc k K` is continuous for every
@@ -90,9 +89,7 @@ basic open `Spv(K⟨T⟩)(f/g)` pulls back to `{a | ‖f(a)‖ ≤ ‖g(a)‖ �
 evaluation and the ultrametric inequality, if `a₀` satisfies these conditions then they persist on
 the open neighbourhood where `f` and `g` each vary by strictly less than `‖g(a₀)‖`. -/
 theorem continuous_normClassicalPoint :
-    Continuous fun a : Fin k → powerBoundedSubring K ↦
-      normClassicalPoint (fun i ↦ (a i : K))
-        (fun i ↦ mem_powerBoundedSubring.mp (a i).property) := by
+    Continuous (normClassicalPoint (k := k) (K := K)) := by
   refine continuous_induced_rng.mpr ?_
   rw [instTopologicalSpace_eq_generateFrom, continuous_generateFrom_iff]
   rintro _ ⟨f, g, rfl⟩
@@ -149,9 +146,7 @@ open scoped Classical in
 radius `‖c‖` about `a₀`. -/
 theorem preimage_normClassicalPoint_rationalSubset_eq_closedBall
     (a₀ : Fin k → powerBoundedSubring K) {c : K} (hc : c ≠ 0) :
-    (fun a : Fin k → powerBoundedSubring K ↦
-        normClassicalPoint (fun i ↦ (a i : K))
-          (fun i ↦ mem_powerBoundedSubring.mp (a i).property)) ⁻¹'
+    normClassicalPoint ⁻¹'
       (Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _)
         (Finset.univ.image fun i : Fin k ↦
           weightedX (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight i -
@@ -177,77 +172,53 @@ variable {k : ℕ} {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
 balls of arbitrarily small positive radius `‖c‖` arise as preimages of basic opens
 `R({Tᵢ - a₀,ᵢ} / c)`. -/
 theorem isEmbedding_normClassicalPoint :
-    Topology.IsEmbedding fun a : Fin k → powerBoundedSubring K ↦
-      normClassicalPoint (fun i ↦ (a i : K))
-        (fun i ↦ mem_powerBoundedSubring.mp (a i).property) := by
+    Topology.IsEmbedding (normClassicalPoint (k := k) (K := K)) := by
   classical
-  refine Topology.IsEmbedding.mk (Topology.isInducing_iff_nhds.mpr fun a₀ ↦ ?_) fun a b hab ↦ ?_
-  · refine le_antisymm (continuous_normClassicalPoint.continuousAt.tendsto.le_comap) ?_
-    intro U hU
-    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hU
-    obtain ⟨c, hcpos, hcε⟩ := NormedField.exists_norm_lt K hε
-    have hc : c ≠ 0 := norm_pos_iff.mp hcpos
-    set T : Finset (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K))
-        isWeightFamily_one_weight) :=
-      Finset.univ.image fun i : Fin k ↦
-        weightedX (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight i -
-          weightedC _ isWeightFamily_one_weight (a₀ i : K)
-    set V : Set (closedPolydisc k K) :=
-      Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T (weightedC _ _ c)
-    have hpre : (fun a : Fin k → powerBoundedSubring K ↦
-        normClassicalPoint (fun i ↦ (a i : K))
-          (fun i ↦ mem_powerBoundedSubring.mp (a i).property)) ⁻¹' V =
-        Metric.closedBall a₀ ‖c‖ :=
-      preimage_normClassicalPoint_rationalSubset_eq_closedBall a₀ hc
-    have hVopen : IsOpen V :=
-      isOpen_val_preimage_rationalSubset_closedPolydisc T (weightedC _ _ c)
-    have ha₀V : normClassicalPoint (fun i ↦ (a₀ i : K))
-        (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) ∈ V :=
-      (Set.ext_iff.mp hpre a₀).mpr (Metric.mem_closedBall_self (norm_nonneg c))
-    refine Filter.mem_comap.mpr ⟨V, hVopen.mem_nhds ha₀V, ?_⟩
-    rw [hpre]
-    exact (Metric.closedBall_subset_ball hcε).trans hball
-  · have hpi := normClassicalPoint_injective (k := k) (K := K)
-      (a₁ := ⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property⟩)
-      (a₂ := ⟨fun i ↦ (b i : K), fun i ↦ mem_powerBoundedSubring.mp (b i).property⟩) hab
-    exact funext fun i ↦ Subtype.ext (congrFun (congrArg Subtype.val hpi) i)
+  refine Topology.IsEmbedding.mk (Topology.isInducing_iff_nhds.mpr fun a₀ ↦ ?_)
+    normClassicalPoint_injective
+  refine le_antisymm (continuous_normClassicalPoint.continuousAt.tendsto.le_comap) ?_
+  intro U hU
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hU
+  obtain ⟨c, hcpos, hcε⟩ := NormedField.exists_norm_lt K hε
+  have hc : c ≠ 0 := norm_pos_iff.mp hcpos
+  set T : Finset (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K))
+      isWeightFamily_one_weight) :=
+    Finset.univ.image fun i : Fin k ↦
+      weightedX (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight i -
+        weightedC _ isWeightFamily_one_weight (a₀ i : K)
+  set V : Set (closedPolydisc k K) :=
+    Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T (weightedC _ _ c)
+  have hpre : normClassicalPoint ⁻¹' V = Metric.closedBall a₀ ‖c‖ :=
+    preimage_normClassicalPoint_rationalSubset_eq_closedBall a₀ hc
+  have hVopen : IsOpen V :=
+    isOpen_val_preimage_rationalSubset_closedPolydisc T (weightedC _ _ c)
+  have ha₀V : normClassicalPoint a₀ ∈ V :=
+    (Set.ext_iff.mp hpre a₀).mpr (Metric.mem_closedBall_self (norm_nonneg c))
+  refine Filter.mem_comap.mpr ⟨V, hVopen.mem_nhds ha₀V, ?_⟩
+  rw [hpre]
+  exact (Metric.closedBall_subset_ball hcε).trans hball
 
 /-- **The homeomorphism between `Fin k → powerBoundedSubring K` and `rationalPoints k K`**, over a
 complete nontrivially normed ultrametric field. -/
 noncomputable def rationalPointHomeomorph :
     (Fin k → powerBoundedSubring K) ≃ₜ rationalPoints k K :=
   isEmbedding_normClassicalPoint.toHomeomorph.trans
-    (Homeomorph.setCongr <| by
-      ext v
-      simp only [mem_rationalPoints_iff, Set.mem_range]
-      refine ⟨?_, ?_⟩
-      · rintro ⟨a, rfl⟩
-        exact ⟨_, _, rfl⟩
-      · rintro ⟨a, ha, rfl⟩
-        exact ⟨fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩, rfl⟩)
+    (Homeomorph.setCongr range_normClassicalPoint_eq_rationalPoints)
 
-/-- Applying `rationalPointHomeomorph` returns `normClassicalPoint` at the tuple of underlying
-elements of `K`. -/
+/-- Applying `rationalPointHomeomorph` returns `normClassicalPoint`. -/
 @[simp]
 theorem rationalPointHomeomorph_apply (a : Fin k → powerBoundedSubring K) :
-    (rationalPointHomeomorph a : closedPolydisc k K) =
-      normClassicalPoint (fun i ↦ (a i : K))
-        (fun i ↦ mem_powerBoundedSubring.mp (a i).property) := by
-  rw [rationalPointHomeomorph]
-  rfl
+    (rationalPointHomeomorph a : closedPolydisc k K) = normClassicalPoint a :=
+  (rfl)
 
 /-- The inverse of `rationalPointHomeomorph` recovers `a` from its canonical rational point. -/
 @[simp]
 theorem rationalPointHomeomorph_symm_apply_normClassicalPoint
     (a : Fin k → powerBoundedSubring K) :
     rationalPointHomeomorph.symm
-        ⟨normClassicalPoint (fun i ↦ (a i : K))
-            (fun i ↦ mem_powerBoundedSubring.mp (a i).property),
-          normClassicalPoint_mem_rationalPoints _ _⟩ = a := by
-  have h : (⟨normClassicalPoint (fun i ↦ (a i : K))
-        (fun i ↦ mem_powerBoundedSubring.mp (a i).property),
-      normClassicalPoint_mem_rationalPoints _ _⟩ : rationalPoints k K) =
-      rationalPointHomeomorph a :=
+        ⟨normClassicalPoint a, normClassicalPoint_mem_rationalPoints a⟩ = a := by
+  have h : (⟨normClassicalPoint a, normClassicalPoint_mem_rationalPoints a⟩ :
+        rationalPoints k K) = rationalPointHomeomorph a :=
     Subtype.ext (rationalPointHomeomorph_apply a).symm
   rw [h, rationalPointHomeomorph.symm_apply_apply]
 

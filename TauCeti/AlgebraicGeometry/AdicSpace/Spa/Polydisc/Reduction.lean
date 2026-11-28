@@ -61,6 +61,7 @@ theorem evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring
 /-- **Reduction commutes with evaluation at power-bounded tuples.** For `f ∈ K°⟨T₁, …, Tₙ⟩` and
 `a ∈ (K°)ⁿ`, the residue of `f(a)` in `𝓀[K]` equals the value of `polydiscReduction n K f` at
 the residue tuple `ā`. -/
+@[simp]
 theorem residue_evalAtHom_eq_eval_polydiscReduction (a : Fin n → K)
     (ha : ∀ i, IsPowerBounded (a i))
     (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight

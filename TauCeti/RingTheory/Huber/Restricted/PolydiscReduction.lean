@@ -255,13 +255,12 @@ theorem polydiscReduction_eq_zero_iff
     rw [polydiscReduction_def, RingHom.comp_apply, RingHom.comp_apply,
       (MvPolynomial.map_injective _ canonicalReductionRingEquivResidueField.injective).eq_iff'
         (map_zero _),
-      Ideal.restrictedReduction_eq_zero_iff, unitGaussValuation_def,
-      weightedGaussValuation_lt_iff]
+      Ideal.restrictedReduction_eq_zero_iff, unitGaussValuation_lt_iff]
     refine forall_congr' fun ν ↦ ?_
     rw [mem_topologicallyNilpotentIdeal, IsTopologicallyNilpotent,
       tendsto_pow_atTop_nhds_zero_iff_norm_lt_one]
     dsimp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
-    rw [coeff_weightedRestrictedSubringEquivWeightedSubring_symm, NormedField.valuation_apply,
+    rw [coeff_weightedRestrictedSubringEquivWeightedSubring_symm,
       ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one, hlt_iff]
   · rw [polydiscReduction_eq_restrictedReduction,
       TauCeti.MvPowerSeries.restrictedReduction_eq_zero_iff, MvPowerSeries.norm_eq_gaussNorm,
@@ -389,6 +388,7 @@ theorem residue_comp_weightedSubringEvalHom (a : Fin n → powerBoundedSubring K
 /-- Pointwise form of `residue_comp_weightedSubringEvalHom`: for `f ∈ K°⟨T₁, …, Tₙ⟩` and
 `a : Fin n → K°`, the residue of `weightedSubringEvalHom a f` equals the evaluation of
 `polydiscReduction n K f` at `ā`. -/
+@[simp]
 theorem residue_weightedSubringEvalHom (a : Fin n → powerBoundedSubring K)
     (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
       (powerBoundedSubring K)) :

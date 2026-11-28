@@ -30,6 +30,9 @@ Gauss valuation at most `1` (both when `K` is nontrivially normed, using
 
 * `TauCeti.Huber.unitGaussValuation`: the unit-radius Gauss valuation `K⟨T₁, …, Tₙ⟩ → ℝ≥0`,
   together with `TauCeti.Huber.unitGaussValuation_def`,
+  `TauCeti.Huber.nnNorm_coeff_le_unitGaussValuation`,
+  `TauCeti.Huber.exists_nnNorm_coeff_eq_unitGaussValuation`,
+  `TauCeti.Huber.unitGaussValuation_le_iff`, `TauCeti.Huber.unitGaussValuation_lt_iff`,
   `TauCeti.Huber.coe_unitGaussValuation_eq_norm`, `TauCeti.Huber.coe_unitGaussValuation`,
   `TauCeti.Huber.unitGaussValuation_eq_zero_iff`, `TauCeti.Huber.unitGaussValuation_weightedC`,
   `TauCeti.Huber.unitGaussValuation_weightedX`,
@@ -71,6 +74,48 @@ theorem isContinuous_unitGaussValuation :
     (unitGaussValuation n K).IsContinuous :=
   isContinuous_weightedGaussValuation _
 
+section Coefficients
+
+variable {n K}
+
+/-- Every coefficient of `f` has `‖·‖₊` at most `unitGaussValuation n K f`. -/
+theorem nnNorm_coeff_le_unitGaussValuation
+    (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)
+    (ν : Fin n →₀ ℕ) :
+    ‖MvPowerSeries.coeff ν (f : MvPowerSeries (Fin n) K)‖₊ ≤ unitGaussValuation n K f := by
+  rw [unitGaussValuation_def, ← NormedField.valuation_apply (K := K)]
+  exact coeff_le_weightedGaussValuation _ f ν
+
+/-- The unit Gauss valuation is attained by the `‖·‖₊` of some coefficient. -/
+theorem exists_nnNorm_coeff_eq_unitGaussValuation
+    {f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight} :
+    ∃ ν, ‖MvPowerSeries.coeff ν (f : MvPowerSeries (Fin n) K)‖₊ = unitGaussValuation n K f := by
+  rw [unitGaussValuation_def]
+  simpa only [NormedField.valuation_apply] using
+    exists_coeff_eq_weightedGaussValuation (NormedField.isContinuous_valuation (K := K)) (f := f)
+
+/-- `unitGaussValuation n K f ≤ r` holds if and only if every coefficient of `f` has `‖·‖₊` at most
+`r`. -/
+theorem unitGaussValuation_le_iff
+    {f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight}
+    {r : ℝ≥0} :
+    unitGaussValuation n K f ≤ r ↔
+      ∀ ν, ‖MvPowerSeries.coeff ν (f : MvPowerSeries (Fin n) K)‖₊ ≤ r := by
+  rw [unitGaussValuation_def, weightedGaussValuation_le_iff]
+  simp only [NormedField.valuation_apply]
+
+/-- Because `unitGaussValuation` is attained, `unitGaussValuation n K f < r` holds if and only if
+every coefficient of `f` has `‖·‖₊` strictly less than `r`. -/
+theorem unitGaussValuation_lt_iff
+    {f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight}
+    {r : ℝ≥0} :
+    unitGaussValuation n K f < r ↔
+      ∀ ν, ‖MvPowerSeries.coeff ν (f : MvPowerSeries (Fin n) K)‖₊ < r := by
+  rw [unitGaussValuation_def, weightedGaussValuation_lt_iff]
+  simp only [NormedField.valuation_apply]
+
+end Coefficients
+
 variable {K} in
 /-- The unit Gauss valuation has real value equal to the Gauss norm of
 `restrictedMvPowerSeriesGaussEquiv f`. -/
@@ -78,17 +123,14 @@ theorem coe_unitGaussValuation_eq_norm
     (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (unitGaussValuation n K f : ℝ) =
       ‖restrictedMvPowerSeriesGaussEquiv f‖ := by
-  rw [unitGaussValuation_def]
   refine le_antisymm ?_ ?_
-  · obtain ⟨ν, hν⟩ := exists_coeff_eq_weightedGaussValuation
-      (NormedField.isContinuous_valuation (K := K)) (f := f)
-    rw [← hν, ← coe_restrictedMvPowerSeriesGaussEquiv]
+  · obtain ⟨ν, hν⟩ := exists_nnNorm_coeff_eq_unitGaussValuation (f := f)
+    rw [← hν, coe_nnNorm, ← coe_restrictedMvPowerSeriesGaussEquiv]
     exact MvPowerSeries.norm_coeff_le_norm (restrictedMvPowerSeriesGaussEquiv f) ν
   · obtain ⟨ν, hν⟩ := MvPowerSeries.exists_norm_coeff_eq_norm
       (restrictedMvPowerSeriesGaussEquiv f)
-    rw [← hν, coe_restrictedMvPowerSeriesGaussEquiv]
-    exact NNReal.coe_le_coe.mpr
-      (coeff_le_weightedGaussValuation (NormedField.isContinuous_valuation (K := K)) f ν)
+    rw [← hν, coe_restrictedMvPowerSeriesGaussEquiv, ← coe_nnNorm]
+    exact NNReal.coe_le_coe.mpr (nnNorm_coeff_le_unitGaussValuation f ν)
 
 /-- **The unit Gauss valuation coerces to Mathlib's unit-radius `MvPowerSeries.gaussNorm`.** -/
 theorem coe_unitGaussValuation
@@ -127,11 +169,10 @@ theorem unitGaussValuation_le_one_iff_mem_weightedSubring
     unitGaussValuation n K f ≤ 1 ↔
       f ∈ weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
         (powerBoundedSubring K) := by
-  rw [unitGaussValuation_def, weightedGaussValuation_le_iff, mem_weightedSubring, mem_weightedNhd]
+  rw [unitGaussValuation_le_iff, mem_weightedSubring, mem_weightedNhd]
   refine forall_congr' fun ν ↦ ?_
   rw [weightMul_one_weight, Subring.mem_toAddSubgroup, mem_powerBoundedSubring,
-    isPowerBounded_iff_norm_le_one, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm,
-    NNReal.coe_one]
+    isPowerBounded_iff_norm_le_one, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
 
 variable {n K} in
 /-- **The unit Gauss valuation is at most `1` on power-bounded series.** -/
@@ -140,8 +181,7 @@ theorem unitGaussValuation_le_one_of_mem_powerBoundedSubring
     (hf : f ∈ powerBoundedSubring
       (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)) :
     unitGaussValuation n K f ≤ 1 := by
-  rw [unitGaussValuation_def]
-  refine (weightedGaussValuation_le_iff _).mpr fun ν ↦ ?_
+  refine unitGaussValuation_le_iff.mpr fun ν ↦ ?_
   by_cases hnt : ∃ c : K, 1 < ‖c‖
   · let : NontriviallyNormedField K := ⟨hnt⟩
     rw [← weightedSubring_powerBoundedSubring_eq n, mem_weightedSubring, mem_weightedNhd] at hf

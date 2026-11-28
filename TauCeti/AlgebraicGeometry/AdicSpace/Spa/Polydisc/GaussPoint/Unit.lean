@@ -185,9 +185,9 @@ theorem unitGaussPoint_ne_classicalPoint [CompleteSpace K] {n : ℕ} [NeZero n]
 theorem unitGaussPoint_notMem_rationalPoints [CompleteSpace K] {n : ℕ} [NeZero n] :
     unitGaussPoint n K ∉ rationalPoints n K := by
   rw [mem_rationalPoints_iff]
-  rintro ⟨a, ha, h⟩
+  rintro ⟨a, h⟩
   rw [normClassicalPoint_def] at h
-  exact unitGaussPoint_ne_classicalPoint (normSpaPoint K) a ha h.symm
+  exact unitGaussPoint_ne_classicalPoint (normSpaPoint K) _ _ h.symm
 
 /-- **In dimension `0`, the unit Gauss point equals the unique classical point.** -/
 theorem unitGaussPoint_zero_eq_classicalPoint [CompleteSpace K]
