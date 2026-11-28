@@ -106,6 +106,7 @@ variable {I J : TwoSidedIdeal R}
 
 /-- An element of `GL_∞(R)` lies in `GL_∞(R, I)` exactly when it reduces to the identity modulo
 `I`. -/
+@[simp]
 theorem mem_congruenceSubgroup_iff {x : StableGeneralLinearGroup R} :
     x ∈ congruenceSubgroup I ↔ map I.ringCon.mk' x = 1 :=
   MonoidHom.mem_ker
@@ -295,17 +296,19 @@ theorem ofEquiv_fromBlocksGL_inv_mem_relativeElementarySubgroup {n : ℕ} {u : G
     ofEquiv R finSumFinEquiv (fromBlocksGL (u, u⁻¹)) ∈ relativeElementarySubgroup I := by
   let q := (QuotientGroup.mk' (relativeElementarySubgroup I)).comp
     (ofEquiv R (finSumFinEquiv (m := n) (n := n)))
+  -- Two matrices agree under `q` when their quotient is relative elementary.
+  have hq {x y} (h : ofEquiv R finSumFinEquiv (x * y⁻¹) ∈ relativeElementarySubgroup I) :
+      q x = q y :=
+    QuotientGroup.eq_iff_div_mem.2 (by rwa [← map_div, div_eq_mul_inv])
   -- Block unipotent matrices with congruent blocks agree modulo `E_∞(R, I)`.
   have hU {X Y : Matrix (Fin n) (Fin n) R} (h : ∀ i j, X i j - Y i j ∈ I) :
-      q (upperBlockGL X) = q (upperBlockGL Y) := by
-    rw [← div_eq_one, ← map_div, div_eq_mul_inv, upperBlockGL_inv, ← upperBlockGL_add,
-      ← sub_eq_add_neg, MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-    exact (ofEquiv_blockGL_mem_relativeElementarySubgroup _ (Y := 0) h (by simp)).1
+      q (upperBlockGL X) = q (upperBlockGL Y) :=
+    hq (by simpa [sub_eq_add_neg] using
+      (ofEquiv_blockGL_mem_relativeElementarySubgroup _ (X := X - Y) (Y := 0) h (by simp)).1)
   have hL {X Y : Matrix (Fin n) (Fin n) R} (h : ∀ i j, X i j - Y i j ∈ I) :
-      q (lowerBlockGL X) = q (lowerBlockGL Y) := by
-    rw [← div_eq_one, ← map_div, div_eq_mul_inv, lowerBlockGL_inv, ← lowerBlockGL_add,
-      ← sub_eq_add_neg, MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-    exact (ofEquiv_blockGL_mem_relativeElementarySubgroup _ (X := 0) (by simp) h).2
+      q (lowerBlockGL X) = q (lowerBlockGL Y) :=
+    hq (by simpa [sub_eq_add_neg] using
+      (ofEquiv_blockGL_mem_relativeElementarySubgroup _ (X := 0) (Y := X - Y) (by simp) h).2)
   have hu' : of R n u⁻¹ ∈ congruenceSubgroup I := by
     rw [map_inv]
     exact inv_mem hu
@@ -321,7 +324,7 @@ theorem ofEquiv_fromBlocksGL_inv_mem_relativeElementarySubgroup {n : ℕ} {u : G
     rw [fromBlocksGL_inv_eq_upperBlockGL_mul]
     simp only [map_mul, hU hu, hL hneg]
     simp only [← map_mul, ← h1, map_one]
-  rwa [MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hq
+  exact (QuotientGroup.eq_one_iff _).1 hq
 
 /-- **Relative Whitehead lemma.** The commutator of an element of `GL_∞(R, I)` with any element of
 `GL_∞(R)` lies in `E_∞(R, I)`. -/
@@ -404,6 +407,7 @@ theorem mk_surjective : Function.Surjective (mk I) :=
   QuotientGroup.mk'_surjective _
 
 /-- The class of an element of `GL_∞(R, I)` is trivial exactly when it is relative elementary. -/
+@[simp]
 theorem mk_eq_one_iff {g : congruenceSubgroup I} :
     mk I g = 1 ↔ (g : StableGeneralLinearGroup R) ∈ relativeElementarySubgroup I :=
   (QuotientGroup.eq_one_iff g).trans Subgroup.mem_subgroupOf
