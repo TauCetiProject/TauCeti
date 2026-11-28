@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Bochner
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.L1
 
 /-!
-# Pointwise Bochner formulas and integrand summability for covariant representations
+# Pointwise Bochner formulas for covariant representations
 
 Let `P = (π, U)` be a covariant representation of a C⋆-dynamical system `(G, A, α)` on a Hilbert
 space `H`. For a locally compact topological group `G` and a left-invariant Borel measure `μ` finite
@@ -21,20 +21,12 @@ twisted convolution and involution formulas in
 turns `bochnerConvolution` and `bochnerInvolution` of integrable functions into operator
 composition and adjoint.
 
-On any topological group (without separation, measurability, or countability assumptions), a
-norm-summable family `f : G → A` yields unconditionally norm-summable and summable Hilbert-space
-terms `s ↦ π(f s)(U_s v)`. (For the counting-measure `HasSum` and `tsum` formulas on `R₁` Borel
-groups, see `TauCeti.Analysis.CStarAlgebra.Action.Covariant.L1`.)
-
 ## Main statements
 
 * `TauCeti.CStarAction.CovariantRepresentation.integratedOperatorBochnerL1_bochnerConvolution` and
   `TauCeti.CStarAction.CovariantRepresentation.integratedOperatorBochnerL1_bochnerInvolution`:
   multiplicativity and star-preservation on integrable functions via `bochnerConvolution` and
   `bochnerInvolution`.
-* `TauCeti.CStarAction.CovariantRepresentation.summable_norm_integrand_of_summable_norm` and
-  `TauCeti.CStarAction.CovariantRepresentation.summable_integrand_of_summable_norm`: norm and
-  vector summability of `s ↦ π(f s)(U_s v)` for any norm-summable `f : G → A`.
 
 ## References
 
@@ -90,30 +82,5 @@ theorem integratedOperatorBochnerL1_bochnerInvolution {μ : Measure G}
     P.integratedOperatorBochnerL1_twistedInvolutionL1]
 
 end BochnerOps
-
-/-! ### Integrand summability -/
-
-section Summable
-
-variable {G A H : Type*} [Group G] [TopologicalSpace G] [NonUnitalCStarAlgebra A]
-  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {α : CStarAction G A} (P : CovariantRepresentation α H)
-
-/-- On any topological group (without discrete or countability assumptions), if `f : G → A` has
-summable norms, then the Hilbert-space terms `s ↦ π(f s)(U_s v)` are norm-summable. -/
-theorem summable_norm_integrand_of_summable_norm {f : G → A}
-    (hf : Summable fun s => ‖f s‖) (v : H) :
-    Summable fun s => ‖P.coefficient (f s) (P.group s v)‖ :=
-  (hf.mul_right ‖v‖).of_nonneg_of_le (fun _ => norm_nonneg _)
-    fun s => P.norm_coefficient_group_apply_le (f s) s v
-
-/-- On any topological group, if `f : G → A` has summable norms, then `s ↦ π(f s)(U_s v)` is
-unconditionally summable in `H`. -/
-theorem summable_integrand_of_summable_norm {f : G → A}
-    (hf : Summable fun s => ‖f s‖) (v : H) :
-    Summable fun s => P.coefficient (f s) (P.group s v) :=
-  (P.summable_norm_integrand_of_summable_norm hf v).of_norm
-
-end Summable
 
 end TauCeti.CStarAction.CovariantRepresentation
