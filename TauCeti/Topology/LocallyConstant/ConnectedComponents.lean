@@ -33,6 +33,10 @@ through the components: the function equal to `c` on `U` and to `d` on `V` is lo
 * `TauCeti.isLocallyConstant_domRestrict_indicator_add_indicator`: if `s` is the union of disjoint
   open sets `U` and `V`, the function equal to `c` on `U` and to `d` on `V` is locally constant on
   `s`.
+* `LocallyConstant.const_bijective`: on a connected space, which has a single component, the
+  locally constant functions are exactly the constant functions; consequently pulling back along
+  a continuous map between connected spaces is a bijection on locally constant functions
+  (`LocallyConstant.comap_bijective_of_connectedSpace`).
 -/
 
 public section
@@ -110,3 +114,24 @@ theorem isLocallyConstant_domRestrict_indicator_add_indicator [AddZeroClass β] 
       hd.indicator_add_indicator_apply_of_mem_right _ _ hz]
 
 end TauCeti
+
+namespace LocallyConstant
+
+variable {X Y β : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- On a connected space the locally constant functions are exactly the constant functions, each
+with a single value: `LocallyConstant.const` is a bijection. -/
+theorem const_bijective [ConnectedSpace X] :
+    Function.Bijective (const X : β → LocallyConstant X β) :=
+  have x : X := Classical.arbitrary X
+  ⟨fun a b h ↦ by simpa using congrArg (· x) h, fun f ↦ ⟨f x, (f.eq_const x).symm⟩⟩
+
+/-- Pulling back along a continuous map between connected spaces is a bijection on locally
+constant functions: on both sides they are the constant functions. -/
+theorem comap_bijective_of_connectedSpace [ConnectedSpace X] [ConnectedSpace Y] (f : C(X, Y)) :
+    Function.Bijective (comap f : LocallyConstant Y β → LocallyConstant X β) := by
+  -- Pulling back a constant function gives the constant function with the same value.
+  have h : comap f ∘ const Y = (const X : β → LocallyConstant X β) := rfl
+  exact (Function.Bijective.of_comp_iff _ const_bijective).1 (h ▸ const_bijective)
+
+end LocallyConstant
