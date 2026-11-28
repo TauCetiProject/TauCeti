@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-public import Mathlib.NumberTheory.Ostrowski
-public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.NumberTheory.NumberField.Embeddings
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
 import TauCeti.NumberTheory.Padics.Basic
@@ -25,48 +24,40 @@ normed algebra over `ℚ_[p]`, not necessarily complete, such as `ℂ_[p]` or an
 `ℚ_[p]`. The norm of `F` is then ultrametric (Mathlib's `IsUltrametricDist.of_normedAlgebra`), and
 a ring homomorphism `σ : E →+* F` is read at a finite place of `E`:
 
-* the integers `x` of `E` with `‖σ x‖ < 1` form a height one prime `σ.padicPrime p` of `𝓞 E`,
-  which contains `p`;
-* the absolute value `x ↦ ‖σ x‖` is the finite place of that prime normalised on `ℚ`: its power
-  by the local degree `e f` of the prime over `p` is the finite place;
+* the absolute value `x ↦ ‖σ x‖` lies over the `p`-adic absolute value of `ℚ`
+  (`RingHom.place_liesOver_padic`), that is over the finite place of `ℚ` at `p`, and the prime
+  `σ.padicPrime p` of `𝓞 E` is the prime `NumberField.primeOfLiesOver` attached to it: the
+  integers `x` of `E` with `‖σ x‖ < 1`. It lies over `p`;
+* the absolute value `x ↦ ‖σ x‖` is the finite place of that prime normalised on `ℚ`: its power by
+  the local degree `e f` of the prime over `p` is the finite place;
 * `σ` extends to a continuous ring homomorphism `σ.adicCompletionExtension p` from the completion
   `E_v` of `E` at that prime to `F`, with values in the `ℚ_[p]`-subalgebra `ℚ_[p](σ E)` generated
-  by the image of `σ`, and it compares norms as the valuation of `E_v` does;
-* composed with the projection of the finite adeles onto `E_v`, it gives a continuous ring
-  homomorphism `σ.finiteAdeleRingExtension p : 𝔸ᶠ[E] →+* F` extending `σ`, of norm at most `1` on
-  the integral finite adeles, under which two finite adeles have images of equal norm exactly when
-  their components at the prime have equal valuations.
+  by the image of `σ`. Its norm is the local-degree root of the norm of `E_v`, so it compares
+  norms as the valuation `Valued.v` of `E_v` does. This valuation is multiplicative, with values
+  in `ℤᵐ⁰`, and increases with the norm: `‖σ_v x‖ ≤ ‖σ_v y‖` exactly when `Valued.v x ≤ Valued.v y`,
+  `‖σ_v x‖ ≤ 1` exactly when `x` is integral, and `‖σ_v x‖ = ‖σ_v y‖` exactly when
+  `Valued.v x = Valued.v y`.
 
-The last map is how a finite adele, or the value at it of a character of the finite ideles, is
-read at a `p`-adic embedding, for instance in the `p`-adic absolute values of the values of
-algebraic Hecke characters.
-
-For `F = ℚ_[p]` the prime of `σ` is the kernel of the reduction of `σ` modulo `p`, which
-`RingHom.exists_inertiaDeg_eq_one_of_padic` shows to have residue degree one.
-
-That `x ↦ ‖σ x‖` restricts to the `p`-adic absolute value on `ℚ` holds for an embedding of any
-field over `ℚ`, such as an algebraic closure of `ℚ`; the prime of `σ` and the extensions of `σ`
-need `E` to be a number field.
+The extension of `σ` to the finite adeles, which reads the component of a finite adele at the
+prime of `σ`, is in `TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding`. For
+`F = ℚ_[p]`, the prime of `σ` is the kernel of the reduction modulo `p` of `σ` on `𝓞 E`, and it
+has residue degree one (`RingHom.inertiaDeg_padicPrime`).
 
 The extension to `E_v` exists although `F` need not be complete: `ℚ_[p](σ E)` is finite
-dimensional over the complete field `ℚ_[p]`, hence complete, and `σ` is continuous for the
-`v`-adic topology because its norm is a power of the `v`-adic absolute value.
+dimensional over the complete field `ℚ_[p]` (`RingHom.finiteDimensional_adjoin_range`), hence
+complete, and `σ` is continuous for the `v`-adic topology because its norm is a power of the
+`v`-adic absolute value.
 
 ## Main definitions
 
 * `RingHom.padicPrime`: the prime of `𝓞 E` induced by `σ`.
 * `RingHom.adicCompletionExtension`: the continuous extension `E_v →+* F` of `σ`.
-* `RingHom.finiteAdeleRingExtension`: the continuous extension `𝔸ᶠ[E] →+* F` of `σ`.
 
 ## Main results
 
-* `RingHom.finiteDimensional_adjoin_range`, `RingHom.completeSpace_adjoin_range`: the image of a
-  number field generates a finite dimensional subalgebra over any field, which is complete over a
-  complete field.
-* `RingHom.place_liesOver_padic`: on `ℚ`, the absolute value `x ↦ ‖σ x‖` is the `p`-adic one,
-  for an embedding `σ` of any field over `ℚ`.
-* `RingHom.mem_padicPrime_iff`, `RingHom.natCast_mem_padicPrime`: the prime of `σ` consists of
-  the integers at which `σ` has norm less than `1`, and it contains `p`.
+* `RingHom.mem_padicPrime_iff`, `RingHom.natCast_p_mem_padicPrime`, `RingHom.liesOver_padicPrime`:
+  the prime of `σ` consists of the integers at which `σ` has norm less than `1`; it contains `p`
+  and lies over the prime of `𝓞 ℚ` corresponding to `p`.
 * `RingHom.place_eq_relativeAbsValue_padicPrime`, `RingHom.norm_pow_localDegree`,
   `RingHom.isEquiv_place_padicPrime`: the absolute value `x ↦ ‖σ x‖` is the local-degree root of
   the finite place of the prime of `σ`, in particular equivalent to it.
@@ -77,24 +68,17 @@ dimensional over the complete field `ℚ_[p]`, hence complete, and `σ` is conti
   is the only continuous ring homomorphism `E_v →+* F` extending `σ`.
 * `RingHom.adicCompletionExtension_mem_adjoin`: its values lie in `ℚ_[p](σ E)`.
 * `RingHom.norm_adicCompletionExtension_pow_localDegree`,
-  `RingHom.norm_adicCompletionExtension_le_iff`: its norm is the local-degree root of the norm of
+  `RingHom.norm_adicCompletionExtension_le_iff`, `RingHom.norm_adicCompletionExtension_le_one_iff`,
+  `RingHom.norm_adicCompletionExtension_eq_iff`: its norm is the local-degree root of the norm of
   `E_v`, so it compares norms as the valuation of `E_v` does.
-* `RingHom.continuous_finiteAdeleRingExtension`,
-  `RingHom.eq_finiteAdeleRingExtension_of_continuous`: the extension to the finite adeles is
-  continuous, and by strong approximation it is the only continuous ring homomorphism extending
-  `σ`.
-* `RingHom.norm_finiteAdeleRingExtension_le_one`,
-  `RingHom.norm_finiteAdeleRingExtension_eq_iff`: its norm is at most `1` on the integral finite
-  adeles, and it detects the valuation at the prime of `σ`.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Springer, 1999, Chapter II.
 * J.-P. Serre, *Local Fields*, Springer, 1979, Chapter II.
 * `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `src/Lib/ClassField/Places/ValuationSubrings.lean` (declarations `New.placeOfEmb`,
-  `New.exists_placeOfEmb_extension`, `New.adeleExtension`, `New.norm_adeleExtension_le_one`,
-  `New.norm_adeleExtension_eq_iff`); Apache 2.0, Copyright 2026 Anthropic, PBC. The construction
+  `src/Lib/ClassField/Places/ValuationSubrings.lean` (declarations `New.placeOfEmb` and
+  `New.exists_placeOfEmb_extension`); Apache 2.0, Copyright 2026 Anthropic, PBC. The construction
   follows the method of that formalization: the embedding is uniformly continuous for the prime it
   induces and extends to the completion, with values in a field finite over `ℚ_[p]`.
 -/
@@ -105,100 +89,46 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
 
 namespace RingHom
 
-/-! ### The absolute value of an embedding on `ℚ` -/
-
-section LiesOver
-
-variable {E : Type*} [Field E] [Algebra ℚ E] {F : Type*} [NormedDivisionRing F] (σ : E →+* F)
+variable {E : Type*} [Field E] [NumberField E] {F : Type*} [NormedDivisionRing F] (σ : E →+* F)
   (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
-
-/-- On `ℚ`, the absolute value `x ↦ ‖σ x‖` is the `p`-adic absolute value. The field `E` is any
-field over `ℚ`, not necessarily a number field: for instance an algebraic closure of `ℚ`. -/
-instance place_liesOver_padic : (place σ).LiesOver (Rat.AbsoluteValue.padic p) :=
-  ⟨AbsoluteValue.ext fun q ↦ by
-    rw [AbsoluteValue.under_apply, place_apply, Rat.AbsoluteValue.padic_eq_padicNorm,
-      ← Padic.eq_padicNorm, eq_ratCast, map_ratCast, ← map_ratCast (algebraMap ℚ_[p] F),
-      norm_algebraMap']⟩
-
-end LiesOver
-
-variable {E : Type*} [Field E] [NumberField E]
-
-/-! ### The subalgebra generated by the image of a number field -/
-
-/-- The image of a number field `E` in a `K`-algebra `A` generates a finite dimensional
-`K`-subalgebra: it is spanned by the images of a `ℚ`-basis of `E`. -/
-theorem finiteDimensional_adjoin_range {K A : Type*} [Field K] [Ring A] [Algebra K A]
-    (σ : E →+* A) : FiniteDimensional K (Algebra.adjoin K (Set.range σ)) := by
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · infer_instance
-  have : CharZero A := (RingHom.charZero_iff σ.injective).mp inferInstance
-  have : CharZero K := (algebraMap K A).charZero
-  -- the two maps `ℚ → A`, through `E` and through `K`, agree
-  have hq (q : ℚ) : σ q = algebraMap K A q := by
-    simpa using DFunLike.congr_fun
-      (RingHom.ext_rat (σ.comp (Rat.castHom E)) ((algebraMap K A).comp (Rat.castHom K))) q
-  let b := Module.finBasis ℚ E
-  have := FiniteDimensional.span_of_finite K (Set.finite_range (σ ∘ b))
-  rw [← Subalgebra.finiteDimensional_toSubmodule, ← σ.coe_range, Algebra.adjoin_coe_eq_span]
-  refine Submodule.finiteDimensional_of_le (S₂ := Submodule.span K (Set.range (σ ∘ b)))
-    (Submodule.span_le.mpr ?_)
-  rintro _ ⟨x, rfl⟩
-  rw [← b.sum_repr x, map_sum]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  rw [Rat.smul_def, map_mul, hq, ← Algebra.smul_def]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-
-/-- The image of a number field `E` in a normed algebra `A` over a complete nontrivially normed
-field `𝕜` generates a complete `𝕜`-subalgebra, being finite dimensional. -/
-theorem completeSpace_adjoin_range {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-    [NormedRing A] [NormedAlgebra 𝕜 A] (σ : E →+* A) :
-    CompleteSpace (Algebra.adjoin 𝕜 (Set.range σ)) := by
-  have := Subalgebra.finiteDimensional_toSubmodule.mpr (σ.finiteDimensional_adjoin_range (K := 𝕜))
-  have h := Submodule.isComplete_of_finiteDimensional
-    (Subalgebra.toSubmodule (Algebra.adjoin 𝕜 (Set.range σ)))
-  rw [Subalgebra.coe_toSubmodule] at h
-  exact h.completeSpace_coe
-
-variable {F : Type*} [NormedDivisionRing F] (σ : E →+* F) (p : ℕ) [Fact p.Prime]
-  [NormedAlgebra ℚ_[p] F]
 
 /-! ### The prime of an embedding -/
 
-/-- The prime of `ℤ` below `p`, read in `𝓞 ℚ`. -/
-private noncomputable abbrev ratPrime : HeightOneSpectrum (𝓞 ℚ) :=
-  (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩
-
-private theorem place_liesOver_ratPrime : (place σ).LiesOver (FinitePlace.mk (ratPrime p)).val :=
-  ⟨(AbsoluteValue.LiesOver.under_eq (place σ) (Rat.AbsoluteValue.padic p)).trans
-    (Nat.Primes.finitePlace_mk_val_eq_padic ⟨p, Fact.out⟩).symm⟩
-
-private theorem existsUnique_padicPrime :
-    ∃! 𝔓 : HeightOneSpectrum (𝓞 E), 𝔓.asIdeal.LiesOver (ratPrime p).asIdeal ∧ ∀ y, place σ y =
-      FinitePlace.mk 𝔓 y ^
-        ((𝔓.asIdeal.ramificationIdx (𝓞 ℚ) : ℝ) * 𝔓.asIdeal.inertiaDeg (𝓞 ℚ))⁻¹ :=
-  have := place_liesOver_ratPrime σ p
-  existsUnique_finitePlace_rpow_inv_eq_of_liesOver
-
 /-- The prime of `𝓞 E` induced by an embedding `σ` of `E` into a normed division ring (such as a
-normed field) over `ℚ_[p]`: the integers `x` with `‖σ x‖ < 1` (`RingHom.mem_padicPrime_iff`). It
-contains `p`, and `x ↦ ‖σ x‖` is a root of its finite place
-(`RingHom.place_eq_relativeAbsValue_padicPrime`). -/
+normed field) over `ℚ_[p]`: the prime `NumberField.primeOfLiesOver` attached to the absolute value
+`x ↦ ‖σ x‖`, which lies over the finite place of `ℚ` at `p`. It consists of the integers `x` with
+`‖σ x‖ < 1` (`RingHom.mem_padicPrime_iff`), and `x ↦ ‖σ x‖` is the local-degree root of its finite
+place (`RingHom.place_eq_relativeAbsValue_padicPrime`). -/
 noncomputable def padicPrime : HeightOneSpectrum (𝓞 E) :=
-  (existsUnique_padicPrime σ p).exists.choose
+  haveI := (place σ).liesOver_finitePlace_mk_primesEquiv_symm p
+  primeOfLiesOver ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩) (place σ)
 
-private theorem padicPrime_spec : ∀ y, place σ y = FinitePlace.mk (σ.padicPrime p) y ^
-    (((σ.padicPrime p).asIdeal.ramificationIdx (𝓞 ℚ) : ℝ) *
-      (σ.padicPrime p).asIdeal.inertiaDeg (𝓞 ℚ))⁻¹ :=
-  (existsUnique_padicPrime σ p).exists.choose_spec.2
+/-- The prime of `σ` lies over the prime of `𝓞 ℚ` corresponding to `p`. -/
+instance liesOver_padicPrime : (σ.padicPrime p).asIdeal.LiesOver
+    ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal := by
+  have := (place σ).liesOver_finitePlace_mk_primesEquiv_symm p
+  rw [padicPrime]
+  infer_instance
+
+/-- **The prime of a `p`-adic embedding.** An integer `x` of `E` lies in the prime of `σ` exactly
+when `‖σ x‖ < 1`. -/
+@[simp]
+theorem mem_padicPrime_iff {x : 𝓞 E} : x ∈ (σ.padicPrime p).asIdeal ↔ ‖σ x‖ < 1 := by
+  have := (place σ).liesOver_finitePlace_mk_primesEquiv_symm p
+  rw [padicPrime, mem_primeOfLiesOver, place_apply]
+
+/-- The prime of `σ` contains `p`. -/
+theorem natCast_p_mem_padicPrime : (p : 𝓞 E) ∈ (σ.padicPrime p).asIdeal := by
+  rw [mem_padicPrime_iff, RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast,
+    TauCeti.norm_natCast_p]
+  exact inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
 
 /-- **The absolute value of a `p`-adic embedding.** The absolute value `x ↦ ‖σ x‖` is the finite
 place of the prime of `σ`, normalised on `ℚ`: its local-degree root over `ℚ`. -/
 theorem place_eq_relativeAbsValue_padicPrime :
     place σ = (FinitePlace.mk (σ.padicPrime p)).relativeAbsValue ℚ := by
-  ext y
-  simpa only [FinitePlace.relativeAbsValue_apply, FinitePlace.localDegree_def,
-    FinitePlace.maximalIdeal_mk, Nat.cast_mul] using padicPrime_spec σ p y
+  have := (place σ).liesOver_finitePlace_mk_primesEquiv_symm p
+  rw [padicPrime, relativeAbsValue_primeOfLiesOver]
 
 /-- The local-degree power of `‖σ x‖` is the value at `x` of the finite place of the prime of
 `σ`. -/
@@ -210,22 +140,9 @@ theorem norm_pow_localDegree (x : E) :
 
 /-- The absolute value `x ↦ ‖σ x‖` is equivalent to the finite place of the prime of `σ`. -/
 theorem isEquiv_place_padicPrime : (place σ).IsEquiv (FinitePlace.mk (σ.padicPrime p)).val := by
-  rw [σ.place_eq_relativeAbsValue_padicPrime p]
-  exact (FinitePlace.isEquiv_relativeAbsValue _).symm
-
-/-- **The prime of a `p`-adic embedding.** An integer `x` of `E` lies in the prime of `σ` exactly
-when `‖σ x‖ < 1`. -/
-@[simp]
-theorem mem_padicPrime_iff {x : 𝓞 E} : x ∈ (σ.padicPrime p).asIdeal ↔ ‖σ x‖ < 1 := by
-  rw [← FinitePlace.norm_lt_one_iff_mem E, ← FinitePlace.mk_apply,
-    ← RingOfIntegers.coe_eq_algebraMap, ← σ.norm_pow_localDegree p,
-    pow_lt_one_iff_of_nonneg (norm_nonneg _) (FinitePlace.localDegree_pos _).ne']
-
-/-- The prime of `σ` contains `p`. -/
-theorem natCast_mem_padicPrime : (p : 𝓞 E) ∈ (σ.padicPrime p).asIdeal := by
-  rw [mem_padicPrime_iff, RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast,
-    TauCeti.norm_natCast_p]
-  exact inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
+  have := (place σ).liesOver_finitePlace_mk_primesEquiv_symm p
+  rw [padicPrime]
+  exact isEquiv_primeOfLiesOver.symm
 
 /-! ### The extension to the completion -/
 
@@ -236,27 +153,39 @@ private noncomputable def withValAdjoin :
   (σ.codRestrict (Algebra.adjoin ℚ_[p] (Set.range σ)) fun x ↦
     Algebra.subset_adjoin (Set.mem_range_self x)).comp (WithVal.equiv _).toRingHom
 
+private theorem coe_withValAdjoin (x : WithVal ((σ.padicPrime p).valuation E)) :
+    (withValAdjoin σ p x : F) = σ x.ofVal := by
+  simp [withValAdjoin]
+
 private theorem continuous_withValAdjoin : Continuous (withValAdjoin σ p) := by
   set v := σ.padicPrime p
   set n := (FinitePlace.mk v).localDegree ℚ
-  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (FinitePlace.localDegree_pos _).ne'
-  -- the image of `x` in the completion, whose norm is the finite place of `v` at `x`
-  let ι : WithVal (v.valuation E) → v.adicCompletion E := fun x ↦ (x.ofVal : v.adicCompletion E)
-  -- `ι` is the coercion of `WithVal` into its completion, read in `E_v`
+  have hn : n ≠ 0 := (FinitePlace.localDegree_pos _).ne'
+  -- the diagonal map `E → E_v`, read on `WithVal`: the coercion into the completion of `WithVal`,
+  -- then into `E_v`
+  let ι : WithVal (v.valuation E) → v.adicCompletion E :=
+    adicCompletion.ofCompletion ∘ ((↑) : WithVal (v.valuation E) → (v.valuation E).Completion)
   have hι : Continuous ι :=
     (adicCompletion.continuous_ofCompletion E v).comp (UniformSpace.Completion.continuous_coe _)
+  have hιx (x : WithVal (v.valuation E)) : ι x = algebraMap E (v.adicCompletion E) x.ofVal := by
+    simp [ι, algebraMap_adicCompletion]
+  -- the norm of `σ x` is the `n`-th root of the norm of `x` in `E_v`
   have hnorm (x : WithVal (v.valuation E)) : ‖σ x.ofVal‖ = ‖ι x‖ ^ (n : ℝ)⁻¹ := by
-    rw [← Real.pow_rpow_inv_natCast (norm_nonneg (σ x.ofVal)) (Nat.cast_ne_zero.mp hn),
-      σ.norm_pow_localDegree p, FinitePlace.mk_apply, FinitePlace.embedding_apply]
+    rw [hιx, FinitePlace.norm_algebraMap_adicCompletion, ← σ.norm_pow_localDegree p,
+      Real.pow_rpow_inv_natCast (norm_nonneg _) hn]
   refine continuous_induced_rng.mpr ?_
+  -- an additive map, continuous at `0`
   let g : WithVal (v.valuation E) →+ F :=
     σ.toAddMonoidHom.comp (WithVal.equiv (v.valuation E)).toAddMonoidHom
+  have hg : Subtype.val ∘ withValAdjoin σ p = g := funext (coe_withValAdjoin σ p)
+  rw [hg]
   refine continuous_of_continuousAt_zero g ?_
   rw [ContinuousAt, map_zero, tendsto_zero_iff_norm_tendsto_zero]
-  have hι0 : ι 0 = 0 := adicCompletion.ext E v (by simp [ι])
+  have hι0 : ι 0 = 0 := by simp [hιx]
   have h := ((continuous_norm.comp hι).rpow_const (p := (n : ℝ)⁻¹)
     fun _ ↦ Or.inr (by positivity)).tendsto 0
-  rw [Function.comp_apply, hι0, norm_zero, Real.zero_rpow (inv_ne_zero hn)] at h
+  rw [Function.comp_apply, hι0, norm_zero,
+    Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.mpr hn))] at h
   simpa [g, hnorm] using h
 
 /-- **The extension of a `p`-adic embedding to the completion.** The continuous ring homomorphism
@@ -265,31 +194,46 @@ private theorem continuous_withValAdjoin : Continuous (withValAdjoin σ p) := by
 values lie in the subalgebra `ℚ_[p](σ E)` generated by the image of `σ`, which is complete even
 when `F` is not. -/
 noncomputable def adicCompletionExtension : (σ.padicPrime p).adicCompletion E →+* F :=
-  have := σ.completeSpace_adjoin_range (𝕜 := ℚ_[p])
+  -- `ℚ_[p](σ E)` is complete, being finite dimensional over `ℚ_[p]`
+  haveI := σ.finiteDimensional_adjoin_range (L := ℚ_[p])
+  haveI := FiniteDimensional.completeSpace ℚ_[p] (Algebra.adjoin ℚ_[p] (Set.range σ))
   (Algebra.adjoin ℚ_[p] (Set.range σ)).val.toRingHom.comp <|
     (UniformSpace.Completion.extensionHom _ (continuous_withValAdjoin σ p)).comp
       (adicCompletion.equiv E (σ.padicPrime p)).toRingHom
 
+/-- The extension of `σ` to `E_v` is the continuous extension of `withValAdjoin σ p` to the
+completion, applied to the underlying element of the completion. -/
+private theorem adicCompletionExtension_apply (x : (σ.padicPrime p).adicCompletion E) :
+    σ.adicCompletionExtension p x =
+      Subtype.val (UniformSpace.Completion.extension (⇑(withValAdjoin σ p)) x.toCompletion) :=
+  -- Mathlib's `UniformSpace.Completion.extensionHom` is `UniformSpace.Completion.extension` as a
+  -- ring homomorphism, and `adicCompletion.equiv` is `adicCompletion.toCompletion`
+  rfl
+
 /-- The values of the extension of `σ` to the completion lie in the subalgebra `ℚ_[p](σ E)`
 generated by the image of `σ`. -/
 theorem adicCompletionExtension_mem_adjoin (x : (σ.padicPrime p).adicCompletion E) :
-    σ.adicCompletionExtension p x ∈ Algebra.adjoin ℚ_[p] (Set.range σ) :=
-  -- by definition, the value is the inclusion of an element of `ℚ_[p](σ E)`
-  Subtype.property _
+    σ.adicCompletionExtension p x ∈ Algebra.adjoin ℚ_[p] (Set.range σ) := by
+  rw [adicCompletionExtension_apply]
+  exact Subtype.property _
 
 /-- The extension of `σ` to the completion extends `σ`. -/
 @[simp]
 theorem adicCompletionExtension_coe (x : E) :
     σ.adicCompletionExtension p (x : (σ.padicPrime p).adicCompletion E) = σ x := by
-  have := σ.completeSpace_adjoin_range (𝕜 := ℚ_[p])
-  simp [adicCompletionExtension, UniformSpace.Completion.extensionHom_coe, withValAdjoin]
+  rw [adicCompletionExtension_apply, adicCompletion.coe_toCompletion,
+    UniformSpace.Completion.extension_coe
+      (uniformContinuous_addMonoidHom_of_continuous (continuous_withValAdjoin σ p)),
+    coe_withValAdjoin, WithVal.ofVal_toVal]
 
 /-- The extension of `σ` to the completion is continuous. -/
 theorem continuous_adicCompletionExtension : Continuous (σ.adicCompletionExtension p) := by
-  have := σ.completeSpace_adjoin_range (𝕜 := ℚ_[p])
-  -- the definition is the inclusion of `ℚ_[p](σ E)` after the extension to the completion
-  exact continuous_subtypeVal.comp <| UniformSpace.Completion.continuous_extension.comp <|
-    adicCompletion.continuous_toCompletion E _
+  -- `ℚ_[p](σ E)` is complete, being finite dimensional over `ℚ_[p]`
+  have := σ.finiteDimensional_adjoin_range (L := ℚ_[p])
+  have := FiniteDimensional.completeSpace ℚ_[p] (Algebra.adjoin ℚ_[p] (Set.range σ))
+  exact (continuous_subtypeVal.comp <| UniformSpace.Completion.continuous_extension.comp <|
+    adicCompletion.continuous_toCompletion E _).congr
+      fun x ↦ (adicCompletionExtension_apply σ p x).symm
 
 /-- The extension of `σ` to the completion is the only continuous ring homomorphism `E_v →+* F`
 extending `σ`. -/
@@ -312,11 +256,14 @@ theorem norm_adicCompletionExtension_pow_localDegree (x : (σ.padicPrime p).adic
     exact isClosed_eq
       ((continuous_norm.comp (σ.continuous_adicCompletionExtension p)).pow _) continuous_norm
   | ih x =>
-    rw [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
-      adicCompletionExtension_coe, norm_pow_localDegree, FinitePlace.mk_apply,
-      FinitePlace.embedding_apply]
+    -- `algebraMap E E_v x` is the coercion of `x` (`algebraMap_adicCompletion`)
+    rw [FinitePlace.norm_algebraMap_adicCompletion, ← σ.norm_pow_localDegree p,
+      algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
+      adicCompletionExtension_coe]
 
-/-- **The extension to the completion compares norms as the valuation does.** -/
+/-- **The extension to the completion compares norms as the valuation does.**
+`‖σ_v x‖ ≤ ‖σ_v y‖` exactly when `Valued.v x ≤ Valued.v y`, for the multiplicative valuation
+`Valued.v` of `E_v`, with values in `ℤᵐ⁰`. -/
 @[simp]
 theorem norm_adicCompletionExtension_le_iff (x y : (σ.padicPrime p).adicCompletion E) :
     ‖σ.adicCompletionExtension p x‖ ≤ ‖σ.adicCompletionExtension p y‖ ↔
@@ -326,66 +273,26 @@ theorem norm_adicCompletionExtension_le_iff (x y : (σ.padicPrime p).adicComplet
     norm_adicCompletionExtension_pow_localDegree, norm_adicCompletionExtension_pow_localDegree]
   exact Valued.toNormedField.norm_le_iff
 
+/-- The extension of `σ` to the completion has norm at most `1` exactly on the integers of
+`E_v`. -/
+@[simp]
+theorem norm_adicCompletionExtension_le_one_iff (x : (σ.padicPrime p).adicCompletion E) :
+    ‖σ.adicCompletionExtension p x‖ ≤ 1 ↔ x ∈ (σ.padicPrime p).adicCompletionIntegers E := by
+  simpa [mem_adicCompletionIntegers] using σ.norm_adicCompletionExtension_le_iff p x 1
+
+/-- Two elements of `E_v` have images of equal norm under the extension of `σ` exactly when they
+have equal valuations. -/
+@[simp]
+theorem norm_adicCompletionExtension_eq_iff (x y : (σ.padicPrime p).adicCompletion E) :
+    ‖σ.adicCompletionExtension p x‖ = ‖σ.adicCompletionExtension p y‖ ↔
+      Valued.v x = Valued.v y := by
+  simp only [le_antisymm_iff, norm_adicCompletionExtension_le_iff]
+
 /-- **The valuation of `σ` is that of its prime.** `‖σ x‖ ≤ ‖σ y‖` exactly when the valuation of
 `x` at the prime of `σ` is at most that of `y`. -/
 theorem norm_apply_le_norm_apply_iff (x y : E) :
     ‖σ x‖ ≤ ‖σ y‖ ↔ (σ.padicPrime p).valuation E x ≤ (σ.padicPrime p).valuation E y := by
   simpa [valuedAdicCompletion_eq_valuation'] using
     σ.norm_adicCompletionExtension_le_iff p (x : (σ.padicPrime p).adicCompletion E) y
-
-/-! ### The extension to the finite adeles -/
-
-/-- **The extension of a `p`-adic embedding to the finite adeles.** The continuous ring
-homomorphism `𝔸ᶠ[E] →+* F` extending `σ`: the extension of `σ` to the completion at the prime of
-`σ`, applied to the component of a finite adele at that prime. -/
-noncomputable def finiteAdeleRingExtension : FiniteAdeleRing (𝓞 E) E →+* F :=
-  (σ.adicCompletionExtension p).comp
-    (FiniteAdeleRing.proj E (σ.padicPrime p) : FiniteAdeleRing (𝓞 E) E →+* _)
-
-/-- The extension of `σ` to the finite adeles is the extension to the completion, applied to the
-component at the prime of `σ`. -/
-@[simp]
-theorem finiteAdeleRingExtension_apply (x : FiniteAdeleRing (𝓞 E) E) :
-    σ.finiteAdeleRingExtension p x = σ.adicCompletionExtension p (x (σ.padicPrime p)) := by
-  simp [finiteAdeleRingExtension]
-
-/-- The extension of `σ` to the finite adeles extends `σ`. -/
--- Not `@[simp]`: `simp` proves it from `finiteAdeleRingExtension_apply`.
-theorem finiteAdeleRingExtension_algebraMap (x : E) :
-    σ.finiteAdeleRingExtension p (algebraMap E (FiniteAdeleRing (𝓞 E) E) x) = σ x := by
-  rw [finiteAdeleRingExtension_apply, FiniteAdeleRing.algebraMap_apply, adicCompletionExtension_coe]
-
-/-- The extension of `σ` to the finite adeles is continuous. -/
-theorem continuous_finiteAdeleRingExtension : Continuous (σ.finiteAdeleRingExtension p) :=
-  (σ.continuous_adicCompletionExtension p).comp (FiniteAdeleRing.proj E _).continuous
-
-/-- By strong approximation, the extension of `σ` to the finite adeles is the only continuous ring
-homomorphism `𝔸ᶠ[E] →+* F` extending `σ`. -/
-theorem eq_finiteAdeleRingExtension_of_continuous {f : FiniteAdeleRing (𝓞 E) E →+* F}
-    (hf : Continuous f) (hσ : ∀ x : E, f (algebraMap E (FiniteAdeleRing (𝓞 E) E) x) = σ x) :
-    f = σ.finiteAdeleRingExtension p :=
-  DFunLike.coe_injective <| (FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E).equalizer hf
-    (σ.continuous_finiteAdeleRingExtension p) (funext fun x ↦ by simp [hσ])
-
-/-- A finite adele has image of norm at most `1` under the extension of `σ` exactly when its
-component at the prime of `σ` is integral. -/
-theorem norm_finiteAdeleRingExtension_le_one_iff (x : FiniteAdeleRing (𝓞 E) E) :
-    ‖σ.finiteAdeleRingExtension p x‖ ≤ 1 ↔
-      x (σ.padicPrime p) ∈ (σ.padicPrime p).adicCompletionIntegers E := by
-  have h := σ.norm_adicCompletionExtension_le_iff p (x (σ.padicPrime p)) 1
-  rwa [map_one, norm_one, map_one, ← mem_adicCompletionIntegers, ← finiteAdeleRingExtension_apply]
-    at h
-
-/-- The extension of `σ` has norm at most `1` on the integral finite adeles. -/
-theorem norm_finiteAdeleRingExtension_le_one {x : FiniteAdeleRing (𝓞 E) E}
-    (hx : x ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) : ‖σ.finiteAdeleRingExtension p x‖ ≤ 1 :=
-  (σ.norm_finiteAdeleRingExtension_le_one_iff p x).mpr (FiniteAdeleRing.mem_integralAdeles.mp hx _)
-
-/-- Two finite adeles have images of equal norm under the extension of `σ` exactly when their
-components at the prime of `σ` have equal valuations. -/
-theorem norm_finiteAdeleRingExtension_eq_iff (x y : FiniteAdeleRing (𝓞 E) E) :
-    ‖σ.finiteAdeleRingExtension p x‖ = ‖σ.finiteAdeleRingExtension p y‖ ↔
-      Valued.v (x (σ.padicPrime p)) = Valued.v (y (σ.padicPrime p)) := by
-  simp only [le_antisymm_iff, finiteAdeleRingExtension_apply, norm_adicCompletionExtension_le_iff]
 
 end RingHom
