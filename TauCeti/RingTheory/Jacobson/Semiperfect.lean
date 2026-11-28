@@ -8,15 +8,13 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Idempotents
-public import Mathlib.RingTheory.Jacobson.Semiprimary
+public import TauCeti.RingTheory.Jacobson.Semilocal
 
 /-!
 # Semiperfect rings
 
-A ring is **semiperfect** when its radical quotient `R ⧸ Ring.jacobson R` is a semisimple ring and
-idempotents lift modulo the radical. This is the hypothesis under which projective covers of
-finitely generated modules exist, and it is the property of a finite-dimensional algebra that
-`TauCeti/Algebra/Module/ProjectiveCover/Existence.lean` uses in its sharper, nilpotent form.
+A ring is **semiperfect** when it is semilocal and idempotents lift modulo the radical. This is
+the hypothesis under which projective covers of finitely generated modules exist.
 
 Mathlib packages the neighbouring notion, `IsSemiprimaryRing`: the radical is *nilpotent* and the
 radical quotient is semisimple. Nilpotence of the radical makes its elements nil, so idempotents
@@ -27,10 +25,9 @@ Artinian ring acting compatibly with its multiplication — such as a finite-dim
 a field — being itself an Artinian ring, is semiprimary and hence semiperfect
 (`TauCeti.IsSemiperfectRing.of_finite`).
 
-Bass' characterization — `R` is semiperfect exactly when every finitely generated `R`-module has a
-projective cover — is not proved here. The existence half of it over a semiprimary ring, in the
-stronger form that covers *every* module, is
-`TauCeti.exists_isProjectiveCover`.
+The characterization by covers of finitely generated modules is in
+`TauCeti/Algebra/Module/ProjectiveCover/Semiperfect.lean`. Over a left perfect ring,
+`TauCeti.exists_isProjectiveCover` supplies a cover of every module.
 
 ## Main definitions
 
@@ -58,24 +55,26 @@ variable (R : Type u) [Ring R]
 
 /-- A ring is **semiperfect** if its quotient by the Jacobson radical is a semisimple ring and
 every idempotent of that quotient is the class of an idempotent of the ring. -/
-class IsSemiperfectRing : Prop where
-  /-- The radical quotient of a semiperfect ring is a semisimple ring. -/
-  isSemisimpleRing : IsSemisimpleRing (R ⧸ Ring.jacobson R)
+class IsSemiperfectRing : Prop extends IsSemilocalRing R where
   /-- Idempotents lift modulo the Jacobson radical. -/
   exists_isIdempotentElem_eq (e : R ⧸ Ring.jacobson R) (he : IsIdempotentElem e) :
     ∃ f : R, IsIdempotentElem f ∧ Ideal.Quotient.mk (Ring.jacobson R) f = e
 
-attribute [instance] IsSemiperfectRing.isSemisimpleRing
+/-- A semilocal ring with nil Jacobson radical is semiperfect. -/
+theorem IsSemiperfectRing.of_forall_isNilpotent_mem_jacobson [IsSemilocalRing R]
+    (h : ∀ x ∈ Ring.jacobson R, IsNilpotent x) : IsSemiperfectRing R where
+  toIsSemilocalRing := inferInstance
+  exists_isIdempotentElem_eq e he :=
+    exists_isIdempotentElem_eq_of_ker_isNilpotent (Ideal.Quotient.mk (Ring.jacobson R))
+      (fun x hx ↦ h x (Ideal.mk_ker (I := Ring.jacobson R) ▸ hx)) e
+      (RingHom.mem_range.mpr (Ideal.Quotient.mk_surjective e)) he
 
 /-- **A semiprimary ring is semiperfect.** -/
-instance IsSemiperfectRing.of_isSemiprimaryRing [IsSemiprimaryRing R] : IsSemiperfectRing R where
-  isSemisimpleRing := inferInstance
-  exists_isIdempotentElem_eq e he := by
-    refine exists_isIdempotentElem_eq_of_ker_isNilpotent (Ideal.Quotient.mk (Ring.jacobson R))
-      (fun x hx => ?_) e (RingHom.mem_range.mpr (Ideal.Quotient.mk_surjective e)) he
-    obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
-    rw [Ideal.mk_ker] at hx
-    exact ⟨n, by simpa [hn] using Ideal.pow_mem_pow hx n⟩
+instance IsSemiperfectRing.of_isSemiprimaryRing [IsSemiprimaryRing R] : IsSemiperfectRing R := by
+  apply IsSemiperfectRing.of_forall_isNilpotent_mem_jacobson
+  intro x hx
+  obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
+  exact ⟨n, by simpa [hn] using Ideal.pow_mem_pow hx n⟩
 
 /-- **A ring finite over an Artinian ring is semiperfect**, for an Artinian ring `K` acting on `A`
 compatibly with its multiplication; for instance, a finite-dimensional algebra over a field is
