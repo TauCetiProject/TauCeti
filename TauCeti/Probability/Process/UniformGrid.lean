@@ -10,16 +10,15 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Topology.Instances.NNReal.UniformGrid
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Bounded
-import TauCeti.MeasureTheory.Function.Lp.Order
 
 /-!
 # Maximal uniform-grid increments of real processes
 
 Defines the maximal adjacent absolute increment `TauCeti.Probability.uniformGridMaxAbsSub` of a
 real process `X` along the uniform grid `TauCeti.uniformGridFin s t m` on `[s, t]`, together with
-its evaluation formulas, order characterizations, nonnegativity, almost-sure uniform bound, `Lᵖ`
-membership, and `L²` convergence to `0` for processes continuous and bounded on `[s, t]`, without
-any adaptation or martingale hypotheses.
+its evaluation formulas, order characterizations, nonnegativity, almost-sure uniform bound, a.e.
+strong measurability, `Lᵖ` membership, and `L²` convergence to `0` for processes continuous and
+bounded on `[s, t]`, without any adaptation or martingale hypotheses.
 -/
 
 public section
@@ -76,6 +75,19 @@ theorem uniformGridMaxAbsSub_nonneg {Ω : Type*} (X : ℝ≥0 → Ω → ℝ) (s
     0 ≤ uniformGridMaxAbsSub X s t m ω :=
   (abs_nonneg _).trans (abs_sub_le_uniformGridMaxAbsSub X s t m 0 ω)
 
+/-- If the grid values of `X` are a.e. strongly measurable, then `uniformGridMaxAbsSub X s t m`
+is a.e. strongly measurable. -/
+theorem aestronglyMeasurable_uniformGridMaxAbsSub {Ω : Type*} {_ : MeasurableSpace Ω}
+    {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} (s t : ℝ≥0) (m : ℕ)
+    (hX : ∀ k : Fin (m + 2), AEStronglyMeasurable (X (uniformGridFin s t m k)) P) :
+    AEStronglyMeasurable (uniformGridMaxAbsSub X s t m) P := by
+  rw [show uniformGridMaxAbsSub X s t m = (Finset.univ : Finset (Fin (m + 1))).sup'
+      Finset.univ_nonempty fun k ω ↦ |X (uniformGridFin s t m k.succ) ω -
+        X (uniformGridFin s t m k.castSucc) ω| from by ext ω; simp [uniformGridMaxAbsSub_apply]]
+  exact Finset.sup'_induction _ _ (p := fun g ↦ AEStronglyMeasurable g P)
+    (fun _ hf _ hg ↦ hf.sup hg) fun k _ ↦
+      continuous_abs.comp_aestronglyMeasurable ((hX k.succ).sub (hX k.castSucc))
+
 /-- If the grid values of `X` are almost surely bounded in absolute value by `R`, then the
 maximal uniform-grid increment is almost surely at most `2 * R`. -/
 theorem ae_uniformGridMaxAbsSub_le {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
@@ -90,15 +102,10 @@ theorem memLp_uniformGridMaxAbsSub {Ω : Type*} {_ : MeasurableSpace Ω} {P : Me
     [IsFiniteMeasure P] {X : ℝ≥0 → Ω → ℝ} {R : ℝ} (p : ℝ≥0∞) (s t : ℝ≥0) (m : ℕ)
     (hX : ∀ k : Fin (m + 2), AEStronglyMeasurable (X (uniformGridFin s t m k)) P)
     (hXR : ∀ k : Fin (m + 2), ∀ᵐ ω ∂P, |X (uniformGridFin s t m k) ω| ≤ R) :
-    MemLp (uniformGridMaxAbsSub X s t m) p P := by
-  rw [show uniformGridMaxAbsSub X s t m =
-      (Finset.univ : Finset (Fin (m + 1))).sup' Finset.univ_nonempty
-        fun k ω ↦ |X (uniformGridFin s t m k.succ) ω - X (uniformGridFin s t m k.castSucc) ω|
-      from by ext ω; simp [uniformGridMaxAbsSub_apply]]
-  refine memLp_finset_sup' Finset.univ_nonempty fun k _ ↦ MemLp.of_bound
-    (continuous_abs.comp_aestronglyMeasurable ((hX k.succ).sub (hX k.castSucc))) (2 * R)
-    ((ae_abs_sub_le_two_mul (hXR k.succ) (hXR k.castSucc)).mono fun _ hω ↦ by
-      rwa [Real.norm_eq_abs, abs_abs])
+    MemLp (uniformGridMaxAbsSub X s t m) p P :=
+  MemLp.of_bound (aestronglyMeasurable_uniformGridMaxAbsSub s t m hX) (2 * R)
+    ((ae_uniformGridMaxAbsSub_le s t m hXR).mono fun ω hω ↦ by
+      rwa [Real.norm_eq_abs, abs_of_nonneg (uniformGridMaxAbsSub_nonneg X s t m ω)])
 
 /-- For a real process almost surely continuous and pointwise bounded on `[s, t]` (`s ≤ t`) under a
 finite measure, the second moment of its maximal uniform-grid increment tends to `0`. -/
@@ -109,8 +116,7 @@ theorem tendsto_integral_uniformGridMaxAbsSub_sq {Ω : Type*} {_ : MeasurableSpa
     (hXR : ∀ u ∈ Set.Icc s t, ∀ᵐ ω ∂P, |X u ω| ≤ R) :
     Tendsto (fun m ↦ ∫ ω, uniformGridMaxAbsSub X s t m ω ^ 2 ∂P) atTop (𝓝 0) := by
   simpa only [integral_zero] using tendsto_integral_of_dominated_convergence
-    (F := fun m ω ↦ uniformGridMaxAbsSub X s t m ω ^ 2) (f := fun _ ↦ (0 : ℝ))
-    (fun _ ↦ (2 * R) ^ 2)
+    (F := fun m ω ↦ uniformGridMaxAbsSub X s t m ω ^ 2) (f := fun _ ↦ (0 : ℝ)) (fun _ ↦ (2 * R) ^ 2)
     (fun m ↦ (memLp_uniformGridMaxAbsSub 2 s t m (fun k ↦ hX _ (uniformGridFin_mem_Icc hst m k))
       (fun k ↦ hXR _ (uniformGridFin_mem_Icc hst m k))).aestronglyMeasurable.pow 2)
     (integrable_const _) (fun m ↦ (ae_uniformGridMaxAbsSub_le s t m

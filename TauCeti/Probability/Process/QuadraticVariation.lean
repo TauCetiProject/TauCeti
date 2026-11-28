@@ -29,6 +29,7 @@ hold outside a common sample-null set; no moment bound on total variation is ass
 
 Also provides basic measurability, `Lᵖ` membership, and bound lemmas for `quadraticSum`
 (`MeasureTheory.StronglyAdapted.stronglyMeasurable_quadraticSum`,
+`TauCeti.Probability.aestronglyMeasurable_quadraticSum`,
 `TauCeti.Probability.memLp_quadraticSum_of_bound`,
 `TauCeti.Probability.ae_quadraticSum_le_of_bound`, and
 `TauCeti.Probability.quadraticSum_castSucc_add`).
@@ -71,20 +72,26 @@ theorem quadraticSum_nonneg {Ω : Type*} {n : ℕ} (B : ℝ≥0 → Ω → ℝ)
 /-- Splitting off the last interval of a grid decomposes the quadratic sum into the prefix
 quadratic sum plus the last squared increment. -/
 theorem quadraticSum_castSucc_add {Ω : Type*} {n : ℕ} (B : ℝ≥0 → Ω → ℝ)
-    (g : Fin (n + 2) → ℝ≥0) (ω : Ω) :
-    quadraticSum B g ω =
+    (g : Fin (n + 2) → ℝ≥0) (ω : Ω) : quadraticSum B g ω =
       quadraticSum B (g ∘ Fin.castSucc) ω +
         (B (g (Fin.last (n + 1))) ω - B (g (Fin.last n).castSucc) ω) ^ 2 := by
   simp only [quadraticSum_def, Fin.sum_univ_castSucc, Function.comp_apply,
     Fin.succ_castSucc, Fin.succ_last]
+
+/-- The quadratic sum of a process whose grid values are a.e. strongly measurable is a.e.
+strongly measurable. -/
+theorem aestronglyMeasurable_quadraticSum {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
+    {X : ℝ≥0 → Ω → ℝ} {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (hX : ∀ k, AEStronglyMeasurable (X (t k)) μ) :
+    AEStronglyMeasurable (quadraticSum X t) μ := by
+  rw [quadraticSum_def]; simpa only [Finset.sum_fn, Pi.pow_apply, Pi.sub_apply] using
+    Finset.aestronglyMeasurable_sum Finset.univ fun k _ ↦ ((hX k.succ).sub (hX k.castSucc)).pow 2
 
 /-- Under a finite measure, the quadratic sum of a process whose grid values are measurable and
 almost surely bounded by `R` lies in `Lᵖ` for every `p`. -/
 theorem memLp_quadraticSum_of_bound {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
     [IsFiniteMeasure μ] {X : ℝ≥0 → Ω → ℝ} {R : ℝ} (p : ℝ≥0∞) {n : ℕ}
     (t : Fin (n + 1) → ℝ≥0) (hX : ∀ k, AEStronglyMeasurable (X (t k)) μ)
-    (hXR : ∀ k, ∀ᵐ ω ∂μ, |X (t k) ω| ≤ R) :
-    MemLp (quadraticSum X t) p μ :=
+    (hXR : ∀ k, ∀ᵐ ω ∂μ, |X (t k) ω| ≤ R) : MemLp (quadraticSum X t) p μ :=
   quadraticSum_def X t ▸ memLp_finsetSum _ fun k _ ↦
     memLp_sub_sq_of_bound p (hX k.succ) (hX k.castSucc) (hXR k.succ) (hXR k.castSucc)
 
@@ -92,8 +99,7 @@ theorem memLp_quadraticSum_of_bound {Ω : Type*} {_ : MeasurableSpace Ω} {μ : 
 quadratic sum along `t : Fin (n + 1) → ℝ≥0` is almost surely at most `n * (2 * R) ^ 2`. -/
 theorem ae_quadraticSum_le_of_bound {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
     {X : ℝ≥0 → Ω → ℝ} {R : ℝ} {n : ℕ} (t : Fin (n + 1) → ℝ≥0)
-    (hXR : ∀ k, ∀ᵐ ω ∂μ, |X (t k) ω| ≤ R) :
-    ∀ᵐ ω ∂μ, quadraticSum X t ω ≤ (n : ℝ) * (2 * R) ^ 2 :=
+    (hXR : ∀ k, ∀ᵐ ω ∂μ, |X (t k) ω| ≤ R) : ∀ᵐ ω ∂μ, quadraticSum X t ω ≤ (n : ℝ) * (2 * R) ^ 2 :=
   quadraticSum_def X t ▸
     (ae_all_iff.2 fun k : Fin n ↦ ae_sq_sub_le (hXR k.succ) (hXR k.castSucc)).mono
       fun _ hω ↦ (Finset.sum_le_sum fun k _ ↦ hω k).trans_eq (by simp)
@@ -155,12 +161,8 @@ theorem tendstoInMeasure_quadraticSum_add {mΩ : MeasurableSpace Ω} {P : Measur
       BoundedVariationOn (A · ω) s)
     {V : Ω → ℝ} (hV : TendstoInMeasure P (fun k ↦ quadraticSum X (grid k)) atTop V) :
     TendstoInMeasure P (fun k ↦ quadraticSum (X + A) (grid k)) atTop V := by
-  have hmeas (k : ℕ) : AEStronglyMeasurable (quadraticSum (X + A) (grid k)) P := by
-    rw [quadraticSum_def]
-    simpa only [Finset.sum_fn, Pi.pow_apply, Pi.sub_apply, Pi.add_apply] using
-      Finset.aestronglyMeasurable_sum Finset.univ (fun (i : Fin (N k)) _ ↦
-        (((hXmeas k i.succ).add (hAmeas k i.succ)).sub
-          ((hXmeas k i.castSucc).add (hAmeas k i.castSucc))).pow 2)
+  have hmeas (k : ℕ) : AEStronglyMeasurable (quadraticSum (X + A) (grid k)) P :=
+    aestronglyMeasurable_quadraticSum (grid k) fun i ↦ (hXmeas k i).add (hAmeas k i)
   have herr : ∀ᵐ ω ∂P, Tendsto (fun k ↦
       quadraticSum (X + A) (grid k) ω - quadraticSum X (grid k) ω) atTop (𝓝 0) := by
     filter_upwards [hcont] with ω hω

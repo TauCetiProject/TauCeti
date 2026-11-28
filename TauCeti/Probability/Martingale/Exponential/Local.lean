@@ -92,8 +92,8 @@ private lemma integral_stopPos_linProc_nonneg {N : ℝ≥0 → Ω → ℝ} {c : 
 
 private lemma nonneg_of_stopped_sq_sub_linear (hP : P ≠ 0) {N : ℝ≥0 → Ω → ℝ} {c : ℝ}
     (hN0 : ∀ ω, N 0 ω = 0) {τ : ℕ → Ω → WithTop ℝ≥0} (hτ : IsLocalizingSequence ℱ τ P)
-    (hQn : ∀ n, Martingale (fun t ω ↦ stopPos N (τ n) t ω ^ 2 -
-      stopPos (linProc c) (τ n) t ω) ℱ P) : 0 ≤ c := by
+    (hQn : ∀ n, Martingale (fun t ω ↦
+      stopPos N (τ n) t ω ^ 2 - stopPos (linProc c) (τ n) t ω) ℱ P) : 0 ≤ c := by
   have hAn_m n : AEStronglyMeasurable (stopPos (linProc c) (τ n) 1) P := by
     have h := (ℱ.isStronglyPredictable_const_mul_coe c).isStronglyProgressive
       |>.stoppedProcess_indicator_pos (hτ.isStoppingTime n)
@@ -154,10 +154,8 @@ private lemma martingale_stopped_exp {N : ℝ≥0 → Ω → ℝ} {c : ℝ} (hc 
       simp only [stoppedProcess_indicator_linear, ← mul_sub,
         WithTop.map_untopA_min_coe (f := NNReal.toReal) (fun _ _ ↦ NNReal.coe_le_coe.2)]
       exact ⟨mul_nonneg hc (sub_nonneg.2 (WithTop.monotone_untopA_min_coe
-          ((σ ω).map NNReal.toReal) (NNReal.coe_le_coe.2 huv))),
-        mul_le_mul_of_nonneg_left
-          (WithTop.untopA_coe_min_sub_le ((σ ω).map NNReal.toReal) (NNReal.coe_le_coe.2 huv)) hc⟩)
-    α
+          ((σ ω).map NNReal.toReal) (NNReal.coe_le_coe.2 huv))), mul_le_mul_of_nonneg_left
+          (WithTop.untopA_coe_min_sub_le ((σ ω).map NNReal.toReal) (NNReal.coe_le_coe.2 huv)) hc⟩) α
 
 private lemma martingale_of_tendsto_stopped_exp {N : ℝ≥0 → Ω → ℝ} {c : ℝ} (hc : 0 ≤ c) (α : ℝ)
     {τ : ℕ → Ω → WithTop ℝ≥0} (hτ : IsLocalizingSequence ℱ τ P)
@@ -242,8 +240,7 @@ theorem setIntegral_exp_I_mul_sub {M : ℝ≥0 → Ω → ℝ} {c : ℝ}
     {A : Set Ω} (hA : MeasurableSet[ℱ s] A) : ∫ ω in A, exp (I * α * (M t ω - M s ω)) ∂P =
       ((P A).toReal : ℂ) * exp (-((α ^ 2 * c * ((t : ℝ) - s) / 2 : ℝ) : ℂ)) := by
   obtain ⟨N, hNp, hN0, hNM, hNc, hNl, hQN⟩ := exists_predictable_centered_linProc hM hQ hcont
-  have hZ := martingale_exp_predictable hNp hN0 hNl hQN hNc α
-  let b := -(α ^ 2 * c * (t : ℝ) / 2)
+  have hZ := martingale_exp_predictable hNp hN0 hNl hQN hNc α; let b := -(α ^ 2 * c * (t : ℝ) / 2)
   let W : Ω → ℂ := A.indicator fun ω ↦ exp (I * ((-α : ℝ) : ℂ) * (N s ω : ℂ) + (b : ℂ))
   have hWm : StronglyMeasurable[ℱ s] W :=
     ((hNp.isStronglyProgressive.stronglyAdapted s).exp_I_mul_add ((-α : ℝ) : ℂ) b).indicator hA

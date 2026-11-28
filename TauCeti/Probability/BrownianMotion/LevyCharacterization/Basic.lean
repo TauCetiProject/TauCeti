@@ -99,10 +99,8 @@ theorem isFilteredPreBrownianReal_sub_initialValue [IsProbabilityMeasure P] {M :
       (fun t ω ↦ M t ω ^ 2 - M 0 ω ^ 2 - ((1 : ℝ≥0) : ℝ) * (t : ℝ)) P := by simpa using hQ
   (show Adapted ℱ (fun t ω ↦ M t ω - M 0 ω) from fun t ↦
     (hA t).sub ((hA 0).mono (ℱ.mono bot_le) le_rfl)).isFilteredPreBrownianReal
-    (ae_of_all P fun _ ↦ sub_self _)
-    (fun _ _ hst ↦ by
-      simpa only [Pi.sub_def, sub_sub_sub_cancel_right, one_mul] using
-        hasLaw_sub_gaussianReal hM hQ1 hcont hst)
+    (ae_of_all P fun _ ↦ sub_self _) (fun _ _ hst ↦ by simpa only [Pi.sub_def,
+        sub_sub_sub_cancel_right, one_mul] using hasLaw_sub_gaussianReal hM hQ1 hcont hst)
     (fun _ _ hst ↦ by
       simpa only [Pi.sub_def, sub_sub_sub_cancel_right] using indep_comap_sub hM hQ1 hcont hst)
 
@@ -172,9 +170,8 @@ theorem isFilteredPreBrownianReal [IsProbabilityMeasure P] {M : ℝ≥0 → Ω �
     (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ M P)
     (hQ : Locally (fun Y ↦ Martingale Y ℱ P) ℱ (fun t ω ↦ M t ω ^ 2 - (t : ℝ)) P)
     (h0 : ∀ᵐ ω ∂P, M 0 ω = 0) (hcont : ∀ᵐ ω ∂P, Continuous (M · ω)) (hA : Adapted ℱ M) :
-    IsFilteredPreBrownianReal ℱ M P :=
-  let ⟨_, _, hWM, _, hF⟩ :=
-    exists_isStronglyPredictable_indist_isFilteredPreBrownianReal hM hQ h0 hcont
+    IsFilteredPreBrownianReal ℱ M P := let ⟨_, _, hWM, _, hF⟩ :=
+  exists_isStronglyPredictable_indist_isFilteredPreBrownianReal hM hQ h0 hcont
   hF.congr hA fun t ↦ hWM.mono fun _ hω ↦ hω t
 
 /-- **Lévy's characterization (law form, started at zero, no literal adaptation).**
@@ -208,8 +205,7 @@ theorem isFilteredPreBrownianReal_of_locally_martingale (hB : IsBrownianReal B P
   have hQ_adapt : StronglyAdapted ℱ (fun t ω ↦ B t ω ^ 2 - (t : ℝ)) := fun t ↦
     ((hA t).pow_const 2 |>.sub measurable_const).stronglyMeasurable
   rw [hQ_adapt.martingale_iff_setIntegral_eq
-    fun t ↦ (hB.integrable_pow_eval t 2).sub (integrable_const (t : ℝ))]
-  intro s t hst E hE
+    fun t ↦ (hB.integrable_pow_eval t 2).sub (integrable_const (t : ℝ))]; intro s t hst E hE
   have hsq_lim := hB.toIsPreBrownianReal.tendsto_integral_sq_quadraticSum_sub (a := s) (b := t)
     (grid := uniformGridFin s t) (δ := fun k ↦ ((t : ℝ) - s) / ((k + 1 : ℕ) : ℝ))
     (uniformGridFin_monotone s t) (fun _ ↦ uniformGridFin_zero s t _)
@@ -225,9 +221,8 @@ theorem isFilteredPreBrownianReal_of_locally_martingale (hB : IsBrownianReal B P
     tendsto_nhds_unique (tendsto_const_nhds.congr hEq) (squeeze_zero_norm (fun k ↦
       (Real.norm_eq_abs _).trans_le <| abs_setIntegral_le_sqrt_integral_sq_mul_sqrt_measureReal
         ((hB.memLp_quadraticSum (uniformGridFin s t k)).sub (memLp_const ((t : ℝ) - s)))
-        (measure_ne_top P E)) <| by
-      simpa only [Function.comp_def, Real.sqrt_zero, zero_mul] using
-        (Real.continuous_sqrt.continuousAt.tendsto.comp hsq_lim).mul_const √(P.real E))
+        (measure_ne_top P E)) <| by simpa only [Function.comp_def, Real.sqrt_zero, zero_mul] using
+      (Real.continuous_sqrt.continuousAt.tendsto.comp hsq_lim).mul_const √(P.real E))
   have hI2 u := (hB.integrable_pow_eval u 2).integrableOn (s := E)
   simp only [integral_sub (hI2 _) (hI2 _), integral_sub (integrable_const _).integrableOn
     (integrable_const _).integrableOn, integral_sub (hI2 _)

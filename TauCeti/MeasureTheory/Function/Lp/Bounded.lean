@@ -27,8 +27,7 @@ namespace MeasureTheory
 almost surely bounded in norm by `R₁ + R₂`. -/
 theorem ae_norm_sub_le {Ω E : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
     [SeminormedAddCommGroup E] {f g : Ω → E} {R₁ R₂ : ℝ}
-    (hf : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ R₁) (hg : ∀ᵐ ω ∂μ, ‖g ω‖ ≤ R₂) :
-    ∀ᵐ ω ∂μ, ‖f ω - g ω‖ ≤ R₁ + R₂ :=
+    (hf : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ R₁) (hg : ∀ᵐ ω ∂μ, ‖g ω‖ ≤ R₂) : ∀ᵐ ω ∂μ, ‖f ω - g ω‖ ≤ R₁ + R₂ :=
   hf.mp <| hg.mono fun _ h2 h1 ↦ (norm_sub_le _ _).trans (add_le_add h1 h2)
 
 /-- If two real functions are almost surely bounded in absolute value by `R`, then their
@@ -44,8 +43,7 @@ theorem ae_abs_sub_le_two_mul {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measur
 scalar product is almost surely bounded in norm by `max R₁ 0 * max R₂ 0`. -/
 theorem ae_norm_smul_le {Ω 𝕜 E : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
     [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
-    {f : Ω → 𝕜} {g : Ω → E} {R₁ R₂ : ℝ}
-    (hf : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ R₁) (hg : ∀ᵐ ω ∂μ, ‖g ω‖ ≤ R₂) :
+    {f : Ω → 𝕜} {g : Ω → E} {R₁ R₂ : ℝ} (hf : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ R₁) (hg : ∀ᵐ ω ∂μ, ‖g ω‖ ≤ R₂) :
     ∀ᵐ ω ∂μ, ‖f ω • g ω‖ ≤ max R₁ 0 * max R₂ 0 :=
   hf.mp <| hg.mono fun _ h2 h1 ↦ (norm_smul_le _ _).trans <|
     mul_le_mul (h1.trans (le_max_left _ _)) (h2.trans (le_max_left _ _))

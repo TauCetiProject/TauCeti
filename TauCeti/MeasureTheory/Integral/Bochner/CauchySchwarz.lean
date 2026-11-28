@@ -83,10 +83,9 @@ theorem abs_setIntegral_le_sqrt_integral_sq_mul_sqrt_measureReal {α : Type*} [M
   have h := abs_integral_mul_le_sqrt_integral_sq_mul_sqrt_integral_sq (hf.restrict s)
     (memLp_const (1 : ℝ))
   simp only [mul_one, one_pow, integral_const, smul_eq_mul, Measure.real,
-    Measure.restrict_apply_univ] at h ⊢
-  exact h.trans (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt
-    (setIntegral_le_integral hf.integrable_sq (.of_forall fun _ ↦ sq_nonneg _)))
-    (Real.sqrt_nonneg _))
+    Measure.restrict_apply_univ] at h ⊢; exact h.trans (mul_le_mul_of_nonneg_right
+      (Real.sqrt_le_sqrt (setIntegral_le_integral hf.integrable_sq (.of_forall fun _ ↦
+        sq_nonneg _))) (Real.sqrt_nonneg _))
 
 /-- Cauchy--Schwarz for a real-valued set integral over a set of finite measure, in squared form.
 Only `f²` needs to be integrable on `S`. -/

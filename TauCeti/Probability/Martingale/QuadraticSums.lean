@@ -287,8 +287,7 @@ theorem setIntegral_sq_sub_eq_quadraticSum [SigmaFiniteFiltration μ ℱ] {Y : �
     ∫ ω in E, (Y t ω ^ 2 - Y s ω ^ 2) ∂μ = ∫ ω in E, quadraticSum Y g ω ∂μ := by
   have hI2 (k : Fin (n + 1)) : IntegrableOn (fun ω ↦ Y (g k) ω ^ 2) E μ :=
     (hmem k).integrable_sq.integrableOn
-  have hinc_int (i : Fin n) :
-      Integrable (fun ω ↦ (Y (g i.succ) ω - Y (g i.castSucc) ω) ^ 2) μ := by
+  have hinc_int (i : Fin n) : Integrable (fun ω ↦ (Y (g i.succ) ω - Y (g i.castSucc) ω) ^ 2) μ := by
     simpa only [Pi.sub_apply] using ((hmem i.succ).sub (hmem i.castSucc)).integrable_sq
   have hstep (i : Fin n) : ∫ ω in E, (Y (g i.succ) ω ^ 2 - Y (g i.castSucc) ω ^ 2) ∂μ =
       ∫ ω in E, (Y (g i.succ) ω - Y (g i.castSucc) ω) ^ 2 ∂μ := by
@@ -302,8 +301,7 @@ theorem setIntegral_sq_sub_eq_quadraticSum [SigmaFiniteFiltration μ ℱ] {Y : �
   have hsub_int (i : Fin n) : IntegrableOn (fun ω ↦ Y (g i.succ) ω ^ 2 - Y (g i.castSucc) ω ^ 2)
       E μ := (hI2 i.succ).sub (hI2 i.castSucc)
   rw [quadraticSum_def, integral_finsetSum _ fun i _ ↦ (hinc_int i).integrableOn,
-    ← Finset.sum_congr rfl fun i _ ↦ hstep i,
-    ← integral_finsetSum Finset.univ
+    ← Finset.sum_congr rfl fun i _ ↦ hstep i, ← integral_finsetSum Finset.univ
       (f := fun (i : Fin n) ω ↦ Y (g i.succ) ω ^ 2 - Y (g i.castSucc) ω ^ 2) fun i _ ↦ hsub_int i]
   congr 1; ext ω; rw [Fin.sum_univ_succ_sub_castSucc (fun i ↦ Y (g i) ω ^ 2), hg0, hgl]
 
@@ -333,8 +331,7 @@ theorem integral_mul_sub_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω → �
       W ω * (Y v ω - Y u ω) ^ 2 - W ω * (A v ω - A u ω) := by simp only [smul_eq_mul]; ring
   simp_rw [Measure.restrict_univ, hmul_eq] at h0
   rw [integral_sub (hd.bdd_mul hW_asm hW_nbd) (ha.bdd_mul hW_asm hW_nbd), sub_eq_zero] at h0
-  rw [h0, ← integral_const_mul]
-  exact integral_mono_ae (ha.bdd_mul hW_asm hW_nbd)
+  rw [h0, ← integral_const_mul]; exact integral_mono_ae (ha.bdd_mul hW_asm hW_nbd)
     (((integrable_const C).mono' hW_asm hW_nbd).const_mul _) ((hA_step u v huv).mono fun ω hω ↦ by
       dsimp only; rw [mul_comm (c * _)]; exact mul_le_mul_of_nonneg_left hω.2 (hW_nn ω))
 
@@ -399,8 +396,7 @@ private lemma integral_quadraticSum_mul_last_sq_le [IsFiniteMeasure μ] {Y A : �
   refine (hY.integral_mul_sub_sq_le hQ hA_step hstep_le (hmem (Fin.last n).castSucc)
     (hmem (Fin.last (n + 1))) (hY.stronglyAdapted.stronglyMeasurable_quadraticSum hg')
     (ae_quadraticSum_le_of_bound g' fun k ↦ hYR k.castSucc)
-    (fun _ ↦ quadraticSum_nonneg Y g' _)).trans ?_
-  exact mul_le_mul_of_nonneg_left
+    (fun _ ↦ quadraticSum_nonneg Y g' _)).trans ?_; exact mul_le_mul_of_nonneg_left
     (by simpa only [g', Function.comp_apply, Fin.castSucc_zero] using
       integral_quadraticSum_le hY hQ hA_step hg' fun k ↦ hmem k.castSucc)
     (mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 hstep_le)))
@@ -412,11 +408,9 @@ theorem integral_quadraticSum_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω �
     (hY : Martingale Y ℱ μ) (hQ : Martingale (fun u ω ↦ Y u ω ^ 2 - A u ω) ℱ μ)
     (hA_step : ∀ u v, u ≤ v → ∀ᵐ ω ∂μ, 0 ≤ A v ω - A u ω ∧ A v ω - A u ω ≤ c * ((v : ℝ) - u))
     (hc : 0 ≤ c) {n : ℕ} {g : Fin (n + 1) → ℝ≥0} (hg : Monotone g)
-    (hYR : ∀ k, ∀ᵐ ω ∂μ, |Y (g k) ω| ≤ R) :
-    ∫ ω, quadraticSum Y g ω ^ 2 ∂μ ≤
+    (hYR : ∀ k, ∀ᵐ ω ∂μ, |Y (g k) ω| ≤ R) : ∫ ω, quadraticSum Y g ω ^ 2 ∂μ ≤
       (4 * R ^ 2 * (c * ((g (Fin.last n) : ℝ) - g 0)) +
-        2 * (c * ((g (Fin.last n) : ℝ) - g 0)) ^ 2) * μ.real Set.univ := by
-  induction n with
+        2 * (c * ((g (Fin.last n) : ℝ) - g 0)) ^ 2) * μ.real Set.univ := by induction n with
   | zero => simp [quadraticSum_zero, Fin.last_zero]
   | succ n ih =>
     -- Split `S_{n+1} = S_n + d` and control `E[S_n^2]`, `E[S_n d]`, and `E[d^2]`.
@@ -442,8 +436,7 @@ theorem integral_quadraticSum_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω �
     have hS_sq (ω : Ω) : quadraticSum Y g ω ^ 2 = quadraticSum Y g' ω ^ 2 +
         2 * (quadraticSum Y g' ω * d ω) + d ω ^ 2 := by rw [quadraticSum_castSucc_add Y g ω]; ring
     have h2S : Integrable (fun ω ↦ 2 * (quadraticSum Y g' ω * d ω)) μ :=
-      (hS'_lp.integrable_mul hd_lp).const_mul 2
-    simp_rw [hS_sq]
+      (hS'_lp.integrable_mul hd_lp).const_mul 2; simp_rw [hS_sq]
     rw [integral_add (f := fun ω ↦ quadraticSum Y g' ω ^ 2 + 2 * (quadraticSum Y g' ω * d ω))
         (hS'_lp.integrable_sq.add h2S) hd_lp.integrable_sq,
       integral_add hS'_lp.integrable_sq h2S, integral_const_mul]

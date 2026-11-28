@@ -48,9 +48,8 @@ variable {Ω : Type*}
 private abbrev expProc (X A : ℝ≥0 → Ω → ℝ) (α : ℝ) (t : ℝ≥0) (ω : Ω) : ℂ :=
   exp (I * α * X t ω + ((α ^ 2 / 2 * A t ω : ℝ) : ℂ))
 
-private def expRem (α x a : ℝ) : ℂ :=
-  exp (I * α * x + ((α ^ 2 / 2 * a : ℝ) : ℂ)) - 1 -
-    (I * α * x + ((α ^ 2 / 2 : ℝ) : ℂ) * ((a - x ^ 2 : ℝ) : ℂ))
+private def expRem (α x a : ℝ) : ℂ := exp (I * α * x + ((α ^ 2 / 2 * a : ℝ) : ℂ)) - 1 -
+  (I * α * x + ((α ^ 2 / 2 : ℝ) : ℂ) * ((a - x ^ 2 : ℝ) : ℂ))
 
 private abbrev remTerm (X A : ℝ≥0 → Ω → ℝ) (α : ℝ) (u v : ℝ≥0) (ω : Ω) : ℂ :=
   expProc X A α u ω * expRem α (X v ω - X u ω) (A v ω - A u ω)
@@ -62,12 +61,10 @@ private abbrev remBound (X : ℝ≥0 → Ω → ℝ) (c : ℝ) (s t : ℝ≥0) (
 private lemma exists_norm_expRem_le (α R : ℝ) {L : ℝ} (hL : 0 ≤ L) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {D x a : ℝ}, |x| ≤ 2 * R → |x| ≤ D → 0 ≤ a → a ≤ L →
       ‖expRem α x a‖ ≤ K * (D * x ^ 2 + D * a + a ^ 2) := by
-  let Ke := Real.exp (2 * |α| * R + α ^ 2 / 2 * L)
-  let c₃ := |α| ^ 3 / 2; let c₄ := |α| ^ 4 / 8
+  let Ke := Real.exp (2 * |α| * R + α ^ 2 / 2 * L); let c₃ := |α| ^ 3 / 2; let c₄ := |α| ^ 4 / 8
   let c₁ := 4 * |α| ^ 3 * Ke; let c₂ := 4 * (α ^ 2 / 2) ^ 3 * L * Ke
   refine ⟨c₁ + c₂ + c₃ + c₄, by positivity, fun {D x a} hxR hxD ha0 haL ↦ ?_⟩
-  let w : ℂ := I * α * x + ((α ^ 2 / 2 * a : ℝ) : ℂ)
-  let u := |α| * |x|; let v := α ^ 2 / 2 * a
+  let w : ℂ := I * α * x + ((α ^ 2 / 2 * a : ℝ) : ℂ); let u := |α| * |x|; let v := α ^ 2 / 2 * a
   have hw : ‖w‖ ≤ u + v := (norm_add_le _ _).trans_eq <| by simp [u, v, ha0]
   have hrem : ‖exp w - ∑ j ∈ Finset.range 3, w ^ j / j.factorial‖ ≤ 4 * (u ^ 3 + v ^ 3) * Ke :=
     (Complex.norm_exp_sub_sum_le_norm_mul_exp w 3).trans <| (mul_le_mul
@@ -76,8 +73,7 @@ private lemma exists_norm_expRem_le (α R : ℝ) {L : ℝ} (hL : 0 ≤ L) :
       (by positivity)).trans <| mul_le_mul_of_nonneg_right
       (by nlinarith [sq_nonneg (u - v), show 0 ≤ u + v by positivity]) (by positivity)
   have hmid : ‖I * ((α ^ 3 / 2 * x * a : ℝ) : ℂ) + ((α ^ 4 / 8 * a ^ 2 : ℝ) : ℂ)‖ ≤
-      c₃ * |x| * a + c₄ * a ^ 2 :=
-    (norm_add_le _ _).trans_eq <| by simp [c₃, c₄, abs_of_nonneg ha0]
+      c₃ * |x| * a + c₄ * a ^ 2 := (norm_add_le _ _).trans_eq <| by simp [c₃, c₄, abs_of_nonneg ha0]
   have hexp : expRem α x a = (exp w - ∑ j ∈ Finset.range 3, w ^ j / j.factorial) +
       (I * ((α ^ 3 / 2 * x * a : ℝ) : ℂ) + ((α ^ 4 / 8 * a ^ 2 : ℝ) : ℂ)) := by
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, expRem, w]
@@ -108,14 +104,12 @@ private lemma ae_norm_expProc_le {X A : ℝ≥0 → Ω → ℝ} {c : ℝ} (hA0 :
 private lemma exists_ae_norm_sum_expRem_le {X A : ℝ≥0 → Ω → ℝ} {R c : ℝ}
     (hXR : ∀ u, ∀ᵐ ω ∂P, |X u ω| ≤ R) (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0)
     (hA_step : ∀ u v, u ≤ v → ∀ᵐ ω ∂P, 0 ≤ A v ω - A u ω ∧ A v ω - A u ω ≤ c * ((v : ℝ) - u))
-    (hc : 0 ≤ c) (α : ℝ) {s t : ℝ≥0} (hst : s ≤ t) : ∃ K ≥ 0, ∀ m : ℕ, ∀ᵐ ω ∂P,
-      ‖∑ k : Fin (m + 1),
-        remTerm X A α (uniformGridFin s t m k.castSucc) (uniformGridFin s t m k.succ) ω‖ ≤
+    (hc : 0 ≤ c) (α : ℝ) {s t : ℝ≥0} (hst : s ≤ t) : ∃ K ≥ 0, ∀ m : ℕ, ∀ᵐ ω ∂P, ‖∑ k : Fin (m + 1),
+      remTerm X A α (uniformGridFin s t m k.castSucc) (uniformGridFin s t m k.succ) ω‖ ≤
       Real.exp (α ^ 2 / 2 * (c * (t : ℝ))) * K * remBound X c s t m ω := by
   let L := c * ((t : ℝ) - s); let Mz := Real.exp (α ^ 2 / 2 * (c * (t : ℝ)))
   have hL : 0 ≤ L := mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))
-  obtain ⟨K, hK0, hK⟩ := exists_norm_expRem_le α R hL
-  refine ⟨K, hK0, fun m ↦ ?_⟩
+  obtain ⟨K, hK0, hK⟩ := exists_norm_expRem_le α R hL; refine ⟨K, hK0, fun m ↦ ?_⟩
   let g := uniformGridFin s t m
   filter_upwards [ae_all_iff.2 fun k : Fin (m + 1) ↦
       ae_abs_sub_le_two_mul (hXR (g k.succ)) (hXR (g k.castSucc)),
@@ -154,8 +148,7 @@ private lemma setIntegral_expProc_step (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0) (α : 
     (hZ_adapt : StronglyAdapted ℱ (expProc X A α)) (hZ_int : ∀ u, Integrable (expProc X A α u) P)
     {s u v : ℝ≥0} (huv : u ≤ v) (hsu : s ≤ u) {E : Set Ω} (hE : MeasurableSet[ℱ s] E) :
     IntegrableOn (fun ω ↦ remTerm X A α u v ω) E P ∧
-      ∫ ω in E, (expProc X A α v ω - expProc X A α u ω) ∂P =
-        ∫ ω in E, remTerm X A α u v ω ∂P := by
+      ∫ ω in E, (expProc X A α v ω - expProc X A α u ω) ∂P = ∫ ω in E, remTerm X A α u v ω ∂P := by
   have hA : StronglyAdapted ℱ A := hX.stronglyAdapted.of_sq_sub hQ.stronglyAdapted
   have hZ_bd := ae_norm_expProc_le (X := X) hA0 hA_step α u
   have hZ_asm := ((hZ_adapt u).mono (ℱ.le u)).aestronglyMeasurable (μ := P)
@@ -180,8 +173,7 @@ private lemma setIntegral_expProc_step (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0) (α : 
     simp [Complex.real_smul]; ring
   have hZs1 : IntegrableOn (fun ω ↦ (expProc X A α v ω - expProc X A α u ω) -
       (I * (α : ℂ)) * ((X v ω - X u ω) • expProc X A α u ω)) E P := hZs.sub h1
-  refine ⟨by simp_rw [hdec]; exact hZs1.add h2, ?_⟩
-  simp_rw [hdec]
+  refine ⟨by simp_rw [hdec]; exact hZs1.add h2, ?_⟩; simp_rw [hdec]
   rw [integral_add hZs1 h2, integral_sub hZs h1, integral_const_mul, integral_const_mul,
     hX.setIntegral_sub_smul_eq_zero huv (ℱ.mono hsu _ hE) (hZ_adapt u).aestronglyMeasurable
       (((hX.integrable v).sub (hX.integrable u)).smul_bdd _ hZ_asm hZ_bd).integrableOn,
@@ -190,8 +182,7 @@ private lemma setIntegral_expProc_step (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0) (α : 
       (((hX.integrable v).sub (hX.integrable u)).smul_bdd _
         (((hX.stronglyAdapted u).mono (ℱ.le u)).aestronglyMeasurable.smul hZ_asm)
         (MeasureTheory.ae_norm_smul_le (f := X u)
-          ((hXR u).mono fun _ h ↦ (Real.norm_eq_abs _).trans_le h) hZ_bd)).integrableOn]
-  simp
+          ((hXR u).mono fun _ h ↦ (Real.norm_eq_abs _).trans_le h) hZ_bd)).integrableOn]; simp
 
 private lemma integral_uniformGridMaxAbsSub_remBound_le (hc : 0 ≤ c) {s t : ℝ≥0} (hst : s ≤ t)
     (m : ℕ) : let L := c * ((t : ℝ) - s)
@@ -231,8 +222,7 @@ private lemma exists_norm_setIntegral_expProc_sub_le (hc : 0 ≤ c) (hA0 : ∀�
   let L := c * ((t : ℝ) - s); let Mz := Real.exp (α ^ 2 / 2 * (c * (t : ℝ)))
   obtain ⟨K, hK0, hK⟩ := exists_ae_norm_sum_expRem_le hXR hA0 hA_step hc α hst
   refine ⟨Mz * K * (√((4 * R ^ 2 * L + 2 * L ^ 2) * P.real univ) + L * √(P.real univ)),
-    Mz * K * (L ^ 2 * P.real univ), fun m ↦ ?_⟩
-  let g := uniformGridFin s t m
+    Mz * K * (L ^ 2 * P.real univ), fun m ↦ ?_⟩; let g := uniformGridFin s t m
   have hstepk (k : Fin (m + 1)) := setIntegral_expProc_step hX hQ hXR hA_step hA0 α hZ_adapt
     hZ_int (uniformGridFin_monotone s t m (Fin.castSucc_le_succ k))
     (uniformGridFin_mem_Icc hst m k.castSucc).1 hE
@@ -246,8 +236,7 @@ private lemma exists_norm_setIntegral_expProc_sub_le (hc : 0 ≤ c) (hA0 : ∀�
         fun _ _ ↦ ((hZ_int _).sub (hZ_int _)).integrableOn]
     congr 1; ext ω; rw [Fin.sum_univ_succ_sub_castSucc (fun k ↦ expProc X A α (g k) ω)]
     dsimp only [g]; rw [uniformGridFin_zero, uniformGridFin_last hst]
-  rw [htele]
-  refine ((norm_integral_le_integral_norm _).trans ((integral_mono_ae
+  rw [htele]; refine ((norm_integral_le_integral_norm _).trans ((integral_mono_ae
     (integrable_finsetSum _ fun k _ ↦ (hstepk k).1).norm (hf_int.const_mul (Mz * K)).integrableOn
     (ae_restrict_of_ae (hK m))).trans (setIntegral_le_integral (hf_int.const_mul (Mz * K))
       (ae_of_all P fun ω ↦ by
@@ -277,18 +266,16 @@ theorem exp_I_mul_add_of_bounded {X A : ℝ≥0 → Ω → ℝ} {R c : ℝ}
       Complex.continuous_ofReal.comp_stronglyMeasurable (stronglyMeasurable_const.mul (hA_adapt u))
   have hZ_int u : Integrable (expProc X A α u) P := (integrable_const _).mono'
     ((hZ_adapt u).mono (ℱ.le u)).aestronglyMeasurable (ae_norm_expProc_le (X := X) hA0 hA_step' α u)
-  rw [hZ_adapt.martingale_iff_setIntegral_eq hZ_int]
-  intro s t hst E hE
+  rw [hZ_adapt.martingale_iff_setIntegral_eq hZ_int]; intro s t hst E hE
   rw [eq_comm, ← sub_eq_zero, ← integral_sub (hZ_int t).integrableOn (hZ_int s).integrableOn,
     ← norm_eq_zero]
   obtain ⟨C₁, C₂, hbd⟩ := exists_norm_setIntegral_expProc_sub_le hX hQ hXR hA_step'
     (le_max_right c 0) hA0 α hZ_adapt hZ_int hst hE
   exact le_antisymm (ge_of_tendsto' (by
     simpa only [Function.comp_def, Real.sqrt_zero, mul_zero, mul_one_div, add_zero] using
-      ((Real.continuous_sqrt.continuousAt.tendsto.comp
-        (tendsto_integral_uniformGridMaxAbsSub_sq hst
-          (fun u _ ↦ ((hX.stronglyAdapted u).mono (ℱ.le u)).aestronglyMeasurable)
-          (hcont.mono fun _ hω ↦ hω.continuousOn) (fun u _ ↦ hXR u))).const_mul C₁).add
+      ((Real.continuous_sqrt.continuousAt.tendsto.comp (tendsto_integral_uniformGridMaxAbsSub_sq hst
+        (fun u _ ↦ ((hX.stronglyAdapted u).mono (ℱ.le u)).aestronglyMeasurable)
+        (hcont.mono fun _ hω ↦ hω.continuousOn) (fun u _ ↦ hXR u))).const_mul C₁).add
         ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul C₂)) hbd) (norm_nonneg _)
 
 end MeasureTheory.Martingale
