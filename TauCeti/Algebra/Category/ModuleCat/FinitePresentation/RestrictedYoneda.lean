@@ -303,17 +303,11 @@ noncomputable def finitePresentationEvaluationFunctorIso :
       (finitePresentationEquivalenceMod R).functor ⋙
           finitePresentationEvaluationFunctor R ≅
         𝟭 (finitePresentationModules R).FullSubcategory :=
-    NatIso.ofComponents
-      (fun M ↦ (ObjectProperty.fullyFaithfulι _).preimageIso
-        ((finitePresentationEquivalenceModCompEvalModuleIso R).app M))
-      fun {M N} f ↦ (ObjectProperty.fullyFaithfulι _).map_injective <| by
-        simp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj, Functor.comp_map,
-          ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom, Functor.id_map]
-        exact (finitePresentationEquivalenceModCompEvalModuleIso R).hom.naturality f
-  (Functor.leftUnitor _).symm ≪≫
-    Functor.isoWhiskerRight (finitePresentationEquivalenceMod R).counitIso.symm _ ≪≫
-    Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft _ hcomp ≪≫
-    Functor.rightUnitor _
+    Functor.fullyFaithfulCancelRight (finitePresentationModules R).ι <|
+      Functor.associator _ _ _ ≪≫
+        Functor.isoWhiskerLeft _ (ObjectProperty.liftCompιIso _ _ _) ≪≫
+        finitePresentationEquivalenceModCompEvalModuleIso R ≪≫
+        (Functor.leftUnitor _).symm
+  CategoryTheory.Iso.isoInverseComp hcomp ≪≫ Functor.rightUnitor _
 
 end TauCeti
