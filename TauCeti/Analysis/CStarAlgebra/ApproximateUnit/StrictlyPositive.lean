@@ -91,15 +91,19 @@ private theorem isStrictlyPositive_of_isApproximateUnit_resolventApprox {h : A} 
     (hl : (atTop.map (resolventApprox h)).IsApproximateUnit) :
     IsStrictlyPositive h := by
   let u : ℕ → A := resolventApprox h
-  let y : ℕ → A := fun n => cfcₙ (fun t : ℝ => t * (t + ((n : ℝ) + 1)⁻¹)⁻¹ ^ 2) h
+  let y : ℕ → A := fun n => cfcₙ (fun t : ℝ ↦ t / (((n : ℝ) + 1)⁻¹ + t) ^ 2) h
   have hy (n : ℕ) : h * y n = u n * u n ∧ y n * h = u n * u n := by
-    have hg : ContinuousOn (fun t : ℝ => t * (t + ((n : ℝ) + 1)⁻¹)⁻¹) (quasispectrum ℝ h) :=
-      continuousOn_id.mul (TauCeti.continuousOn_add_inv_quasispectrum hh (by positivity))
-    have hyc : ContinuousOn (fun t : ℝ => t * (t + ((n : ℝ) + 1)⁻¹)⁻¹ ^ 2)
+    have hne : ∀ t ∈ quasispectrum ℝ h, ((n : ℝ) + 1)⁻¹ + t ≠ 0 := fun t ht =>
+      (add_pos_of_pos_of_nonneg (by positivity)
+        (quasispectrum_nonneg_of_nonneg h hh t ht)).ne'
+    have hg : ContinuousOn (fun t : ℝ ↦ t / (((n : ℝ) + 1)⁻¹ + t)) (quasispectrum ℝ h) :=
+      continuousOn_id.div (continuousOn_const.add continuousOn_id) hne
+    have hyc : ContinuousOn (fun t : ℝ ↦ t / (((n : ℝ) + 1)⁻¹ + t) ^ 2)
         (quasispectrum ℝ h) :=
-      continuousOn_id.mul ((TauCeti.continuousOn_add_inv_quasispectrum hh (by positivity)).pow 2)
-    have hmul : u n * u n = cfcₙ (fun t : ℝ => (t * (t + ((n : ℝ) + 1)⁻¹)⁻¹) *
-        (t * (t + ((n : ℝ) + 1)⁻¹)⁻¹)) h := by
+      continuousOn_id.div ((continuousOn_const.add continuousOn_id).pow 2) fun t ht =>
+        pow_ne_zero 2 (hne t ht)
+    have hmul : u n * u n = cfcₙ (fun t : ℝ ↦ (t / (((n : ℝ) + 1)⁻¹ + t)) *
+        (t / (((n : ℝ) + 1)⁻¹ + t))) h := by
       dsimp only [u]
       rw [resolventApprox_eq_cfcₙ]
       exact (cfcₙ_mul _ _ h hg (by simp) hg (by simp)).symm
@@ -107,11 +111,11 @@ private theorem isStrictlyPositive_of_isApproximateUnit_resolventApprox {h : A} 
     · nth_rw 1 [← cfcₙ_id' ℝ h hh.isSelfAdjoint]
       dsimp only [y]
       rw [← cfcₙ_mul _ _ h (by fun_prop) (by simp) hyc (by simp), hmul]
-      exact cfcₙ_congr fun t _ => by ring
+      exact cfcₙ_congr fun t ht => by have := hne t ht; field_simp
     · nth_rw 1 [← cfcₙ_id' ℝ h hh.isSelfAdjoint]
       dsimp only [y]
       rw [← cfcₙ_mul _ _ h hyc (by simp) (by fun_prop) (by simp), hmul]
-      exact cfcₙ_congr fun t _ => by ring
+      exact cfcₙ_congr fun t ht => by have := hne t ht; field_simp
   have hu2 : (atTop.map (fun n => u n * u n)).IsApproximateUnit := by
     simpa only [Filter.map_map, Function.comp_def] using
       hl.map_mul_self (C := 1)
@@ -153,7 +157,7 @@ private theorem nonneg_of_isIncreasingApproximateUnit_resolventApprox {h : A}
     have hkn : (k : ℝ) ≤ n := Nat.cast_le.mpr (le_max_right N k)
     have hk' : (-t)⁻¹ < (n : ℝ) + 1 := hk.trans_le (by linarith)
     exact (inv_lt_comm₀ (by linarith) (by positivity)).mp hk'
-  let g : ℝ → ℝ := fun s => s * (s + c)⁻¹
+  let g : ℝ → ℝ := fun s ↦ s / (c + s)
   have hg_cont : ContinuousOn g (quasispectrum ℝ h) := by
     by_contra hg
     exact hne (by rw [resolventApprox_eq_cfcₙ]; exact cfcₙ_apply_of_not_continuousOn h hg)
@@ -161,11 +165,10 @@ private theorem nonneg_of_isIncreasingApproximateUnit_resolventApprox {h : A}
     rw [resolventApprox_eq_cfcₙ] at hnorm
     exact (norm_apply_le_norm_cfcₙ g h ht hg_cont (by simp [g]) hh_sa).trans hnorm
   have hgt : 1 < g t := by
-    have htc : t + c < 0 := by linarith
+    have htc : c + t < 0 := by linarith
     have heq : g t = (-t) / (-t - c) := by
       dsimp only [g]
-      rw [div_eq_mul_inv]
-      have : t + c ≠ 0 := htc.ne
+      have : c + t ≠ 0 := htc.ne
       have : -t - c ≠ 0 := by linarith
       field_simp
       ring
@@ -177,13 +180,11 @@ private theorem nonneg_of_isIncreasingApproximateUnit_resolventApprox {h : A}
 positive if and only if its resolvent sequence `resolventApprox h` is an increasing approximate
 unit of `A` (no nonnegativity hypothesis on `h` is needed). -/
 theorem isStrictlyPositive_iff_isIncreasingApproximateUnit_resolventApprox {h : A} :
-    IsStrictlyPositive h ↔ (atTop.map (resolventApprox h)).IsIncreasingApproximateUnit := by
-  refine ⟨fun hh => isIncreasingApproximateUnit_resolventApprox_of_dense_mul_left hh.nonneg ?_,
+    IsStrictlyPositive h ↔ (atTop.map (resolventApprox h)).IsIncreasingApproximateUnit :=
+  ⟨fun hh => isIncreasingApproximateUnit_resolventApprox_of_dense_mul_left hh.nonneg
+    hh.dense_range_mul_left,
     fun hl => isStrictlyPositive_of_isApproximateUnit_resolventApprox
       (nonneg_of_isIncreasingApproximateUnit_resolventApprox hl) hl.toIsApproximateUnit⟩
-  refine hh.dense_range_mul_mul.mono ?_
-  rintro _ ⟨x, rfl⟩
-  exact ⟨x * h, (mul_assoc h x h).symm⟩
 
 /-- For `0 ≤ h`, `h` is strictly positive if and only if `resolventApprox h` is an approximate
 unit of `A`. -/
@@ -195,12 +196,10 @@ theorem isStrictlyPositive_iff_isApproximateUnit_resolventApprox {h : A} (hh : 0
 /-- **Blackadar II.4.2.4 (right ideal density).** A nonnegative element `h` is strictly positive
 if and only if `h A` is dense in `A`. -/
 theorem isStrictlyPositive_iff_dense_range_mul_left {h : A} (hh : 0 ≤ h) :
-    IsStrictlyPositive h ↔ Dense (Set.range fun x : A => h * x) := by
-  refine ⟨fun hsp => hsp.dense_range_mul_mul.mono ?_, fun hdense =>
+    IsStrictlyPositive h ↔ Dense (Set.range fun x : A => h * x) :=
+  ⟨fun hsp => hsp.dense_range_mul_left, fun hdense =>
     isStrictlyPositive_iff_isIncreasingApproximateUnit_resolventApprox.mpr
       (isIncreasingApproximateUnit_resolventApprox_of_dense_mul_left hh hdense)⟩
-  rintro _ ⟨x, rfl⟩
-  exact ⟨x * h, (mul_assoc h x h).symm⟩
 
 /-- **Blackadar II.4.2.4 (left ideal density).** A nonnegative element `h` is strictly positive if
 and only if `A h` is dense in `A`. -/
@@ -244,19 +243,6 @@ private theorem pos_of_isStrictlyPositive {h : A} (hh : IsStrictlyPositive h) (�
   ext a
   exact DFunLike.congr_fun hω a
 
-private theorem exists_mem_stateSpace_compress_eq_norm_sq {u : A} (hu : IsSelfAdjoint u) (a : A) :
-    ∃ ω ∈ stateSpace A⁺¹,
-      ω ((1 - (u : A⁺¹)) * ((a * star a : A) : A⁺¹) * (1 - (u : A⁺¹))) =
-        ((‖a - u * a‖ ^ 2 : ℝ) : ℂ) := by
-  obtain ⟨ω, hω, hω_eq⟩ := TauCeti.exists_mem_stateSpace_apply_star_mul_mul_eq_norm_sq
-    (A := A⁺¹) (1 - (u : A⁺¹)) (a : A⁺¹)
-  have hustar : star (u : A⁺¹) = (u : A⁺¹) := by rw [← Unitization.inr_star, hu.star_eq]
-  have h1u : star (1 - (u : A⁺¹)) = 1 - (u : A⁺¹) := by simp [hustar]
-  have hmul : (1 - (u : A⁺¹)) * (a : A⁺¹) = ((a - u * a : A) : A⁺¹) := by
-    rw [sub_mul, one_mul, Unitization.inr_sub, Unitization.inr_mul]
-  rw [h1u, ← Unitization.inr_star, ← Unitization.inr_mul, hmul, Unitization.norm_inr] at hω_eq
-  exact ⟨ω, hω, hω_eq⟩
-
 /-- Along `atTop`, compressing any sequence of states `ω m ∈ stateSpace A⁺¹` by
 `1 - ((resolventApprox h m : A) : A⁺¹)` sends `(h : A⁺¹)` to `0`. -/
 private theorem tendsto_compressFunctional_resolventApprox_self {h : A} (hh : 0 ≤ h)
@@ -265,9 +251,7 @@ private theorem tendsto_compressFunctional_resolventApprox_self {h : A} (hh : 0 
       atTop (𝓝 (0 : ℂ)) := by
   let u : ℕ → A := resolventApprox h
   let v : ℕ → A⁺¹ := fun m => 1 - (u m : A⁺¹)
-  have hv (m : ℕ) : 0 ≤ v m ∧ ‖v m‖ ≤ 1 :=
-    one_sub_inr_nonneg_and_norm_le_one (resolventApprox_nonneg hh m)
-      (norm_resolventApprox_lt_one hh m).le
+  have hv := one_sub_inr_resolventApprox_nonneg_and_norm_le_one hh
   have hinv : Tendsto (fun m : ℕ => ((m : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
     simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
   refine tendsto_iff_norm_sub_tendsto_zero.mpr <| squeeze_zero_norm' (.of_forall fun m => ?_) hinv
@@ -296,9 +280,7 @@ private theorem tendsto_resolventApprox_mul_of_forall_positiveLinearMap_pos {h :
     exact ⟨ε, hε, hf.mono fun m hm => by simpa [dist_eq_norm'] using hm⟩
   let u : ℕ → A := resolventApprox h
   let v : ℕ → A⁺¹ := fun m => 1 - (u m : A⁺¹)
-  have hv (m : ℕ) : 0 ≤ v m ∧ ‖v m‖ ≤ 1 :=
-    one_sub_inr_nonneg_and_norm_le_one (resolventApprox_nonneg hh m)
-      (norm_resolventApprox_lt_one hh m).le
+  have hv := one_sub_inr_resolventApprox_nonneg_and_norm_le_one hh
   choose ω hω_mem hω_val using fun m =>
     exists_mem_stateSpace_compress_eq_norm_sq (isSelfAdjoint_resolventApprox h m) a
   let ψ : ℕ → WeakDual ℂ A⁺¹ := fun m => compressFunctional (v m) (ω m)

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Algebra.Star.Submodule
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Topology.ApproximateUnit
@@ -21,7 +21,8 @@ right approximate identity of positive contractions: a net `e` of elements of `L
 `x * e → x` for every `x ∈ L`. No closure of `L` is taken, so this applies to dense ideals such as
 the finite-rank operators or the compactly supported functions.
 
-For `δ > 0` and positive `b`, the element `TauCeti.CStarAlgebra.resolventCutoff δ b` is
+For `δ > 0` and positive `b`, the element `TauCeti.CStarAlgebra.resolventCutoff δ b` (defined in
+`TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent`) is
 `b (δ + b)⁻¹ = cfcₙ (t ↦ t / (δ + t)) b`. It is a positive contraction, and it satisfies
 `e = δ⁻¹ • (b - e * b)`, so it lies in every complex left ideal containing `b`: no unit and no
 inverse is needed in the algebra. If `star x * x ≤ b`, then `‖x - x * e‖ ^ 2 ≤ δ / 4`, because
@@ -34,10 +35,10 @@ finite initial segments of a dense sequence give such approximate identities ind
 
 ## Main declarations
 
-* `TauCeti.CStarAlgebra.resolventCutoff`: the element `b (δ + b)⁻¹`, with
-  `resolventCutoff_eq_mul_inverse` (the inverse taken in `Unitization ℂ A`),
-  `resolventCutoff_nonneg`, `norm_resolventCutoff_le_one`, `resolventCutoff_mem` (membership in a
-  left ideal containing `b`) and the estimate `norm_sub_mul_resolventCutoff_sq_le`.
+* `TauCeti.CStarAlgebra.resolventCutoff_mem`: `resolventCutoff δ b` lies in every left ideal
+  containing `b`.
+* `TauCeti.CStarAlgebra.norm_sub_mul_resolventCutoff_sq_le`: the defect estimate
+  `‖x - x * resolventCutoff δ b‖ ^ 2 ≤ δ / 4` when `star x * x ≤ b`.
 * `TauCeti.CStarAlgebra.tendsto_mul_resolventCutoff`: `x * resolventCutoff δᵢ bᵢ → x` along any
   filter with `δᵢ → 0⁺` and eventually `star x * x ≤ bᵢ`; `tendsto_mul_resolventCutoff_sum` is
   the case of the net `e_{F,δ}`.
@@ -66,83 +67,11 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 
 local notation "σₙ" => quasispectrum
 
-/-- The element `b (δ + b)⁻¹` of a C⋆-algebra, defined by the continuous functional calculus as
-`cfcₙ (t ↦ t / (δ + t)) b`. For `δ > 0` and positive `b` it is a positive contraction lying in
-every complex left ideal that contains `b`. -/
-noncomputable def resolventCutoff (δ : ℝ) (b : A) : A :=
-  cfcₙ (fun t : ℝ ↦ t / (δ + t)) b
-
-omit [PartialOrder A] [StarOrderedRing A] in
-theorem resolventCutoff_def (δ : ℝ) (b : A) :
-    resolventCutoff δ b = cfcₙ (fun t : ℝ ↦ t / (δ + t)) b :=
-  (rfl)
-
-omit [PartialOrder A] [StarOrderedRing A] in
-@[simp]
-theorem resolventCutoff_zero_right (δ : ℝ) : resolventCutoff δ (0 : A) = 0 :=
-  cfcₙ_apply_zero
-
-/-- `b (δ + b)⁻¹` is positive for `δ ≥ 0` and positive `b`. -/
-theorem resolventCutoff_nonneg {δ : ℝ} (hδ : 0 ≤ δ) {b : A} (hb : 0 ≤ b) :
-    0 ≤ resolventCutoff δ b :=
-  cfcₙ_nonneg fun t ht ↦ by
-    have := quasispectrum_nonneg_of_nonneg b hb t ht
-    positivity
-
-/-- `b (δ + b)⁻¹` is a contraction for `δ ≥ 0` and positive `b`. -/
-theorem norm_resolventCutoff_le_one {δ : ℝ} (hδ : 0 ≤ δ) {b : A} (hb : 0 ≤ b) :
-    ‖resolventCutoff δ b‖ ≤ 1 :=
-  norm_cfcₙ_le fun t ht ↦ by
-    have := quasispectrum_nonneg_of_nonneg b hb t ht
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact div_le_one_of_le₀ (by linarith) (by positivity)
-
-/-- `δ + t` does not vanish on the quasispectrum of a positive element for `δ > 0`. -/
-private theorem add_ne_zero_of_mem_quasispectrum {δ : ℝ} (hδ : 0 < δ) {b : A} (hb : 0 ≤ b)
-    {t : ℝ} (ht : t ∈ σₙ ℝ b) : δ + t ≠ 0 :=
-  (add_pos_of_pos_of_nonneg hδ (quasispectrum_nonneg_of_nonneg b hb t ht)).ne'
-
 /-- The function `t ↦ t / (δ + t)` is continuous on the quasispectrum of a positive element. -/
 private theorem continuousOn_div_add {δ : ℝ} (hδ : 0 < δ) {b : A} (hb : 0 ≤ b) :
     ContinuousOn (fun t : ℝ ↦ t / (δ + t)) (σₙ ℝ b) :=
-  continuousOn_id.div (continuousOn_const.add continuousOn_id) fun _ ↦
-    add_ne_zero_of_mem_quasispectrum hδ hb
-
-/-- The identity `e = δ⁻¹ • (b - e * b)` for `e = b (δ + b)⁻¹`, which writes `e` without the
-inverse of `δ + b`. -/
-theorem resolventCutoff_eq_inv_smul {δ : ℝ} (hδ : 0 < δ) {b : A} (hb : 0 ≤ b) :
-    resolventCutoff δ b = δ⁻¹ • (b - resolventCutoff δ b * b) := by
-  have hf := continuousOn_div_add hδ hb
-  rw [resolventCutoff_def]
-  calc cfcₙ (fun t : ℝ ↦ t / (δ + t)) b
-      = cfcₙ (fun t : ℝ ↦ δ⁻¹ * (t - t / (δ + t) * t)) b :=
-        cfcₙ_congr fun t ht ↦ by
-          have := add_ne_zero_of_mem_quasispectrum hδ hb ht
-          field_simp
-          ring
-    _ = δ⁻¹ • (b - cfcₙ (fun t : ℝ ↦ t / (δ + t)) b * b) := by
-        have hfm : ContinuousOn (fun t : ℝ ↦ t / (δ + t) * t) (σₙ ℝ b) := hf.mul continuousOn_id
-        rw [cfcₙ_const_mul δ⁻¹ (fun t : ℝ ↦ t - t / (δ + t) * t) b
-            (continuousOn_id.sub hfm),
-          cfcₙ_sub (fun t : ℝ ↦ t) (fun t : ℝ ↦ t / (δ + t) * t) b (hg := hfm),
-          cfcₙ_mul (fun t : ℝ ↦ t / (δ + t)) (fun t : ℝ ↦ t) b (hf := hf), cfcₙ_id' ℝ b]
-
-/-- `e = b (δ + b)⁻¹` satisfies `e (δ + b) = b` in the unitization `Unitization ℂ A`. -/
-theorem resolventCutoff_mul_algebraMap_add {δ : ℝ} (hδ : 0 < δ) {b : A} (hb : 0 ≤ b) :
-    ((resolventCutoff δ b : A) : Unitization ℂ A) * (algebraMap ℝ (Unitization ℂ A) δ + b) = b := by
-  have h : δ • resolventCutoff δ b + resolventCutoff δ b * b = b :=
-    eq_sub_iff_add_eq.mp <| (eq_inv_smul_iff₀ hδ.ne').mp (resolventCutoff_eq_inv_smul hδ hb)
-  rw [mul_add, ← Algebra.commutes, Algebra.algebraMap_eq_smul_one, smul_one_mul]
-  exact_mod_cast congrArg ((↑) : A → Unitization ℂ A) h
-
-/-- `resolventCutoff δ b` is `b (δ + b)⁻¹`, with the inverse taken in the unitization
-`Unitization ℂ A`, for `δ > 0` and positive `b`. -/
-theorem resolventCutoff_eq_mul_inverse {δ : ℝ} (hδ : 0 < δ) {b : A} (hb : 0 ≤ b) :
-    ((resolventCutoff δ b : A) : Unitization ℂ A) =
-      b * Ring.inverse (algebraMap ℝ (Unitization ℂ A) δ + b) := by
-  rw [← mul_one ((resolventCutoff δ b : A) : Unitization ℂ A),
-    ← Ring.mul_inverse_cancel _ (Unitization.isUnit_algebraMap_add_of_nonneg hδ hb), ← mul_assoc,
-    resolventCutoff_mul_algebraMap_add hδ hb]
+  continuousOn_id.div (continuousOn_const.add continuousOn_id) fun t ht ↦
+    (add_pos_of_pos_of_nonneg hδ (quasispectrum_nonneg_of_nonneg b hb t ht)).ne'
 
 /-- `b (δ + b)⁻¹` lies in every complex left ideal that contains the positive element `b`; the
 ideal need not be closed. -/

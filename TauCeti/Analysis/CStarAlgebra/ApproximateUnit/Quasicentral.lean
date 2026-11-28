@@ -158,21 +158,6 @@ private theorem norm_avg_commutator_lt {N : ℕ} {w p : Fin N → A} {a : A} {M 
 
 variable [PartialOrder A] [StarOrderedRing A]
 
-/-- Along the open-unit-ball restriction of `CStarAlgebra.approximateUnit S`, the filter is a
-proper increasing approximate unit and every positive strict contraction `u₀` is eventually
-dominated by strict contractions. -/
-private theorem eventually_le_and_norm_lt_one_ball (S : NonUnitalStarSubalgebra ℂ A)
-    [IsClosed (S : Set A)] {u₀ : S} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1) :
-    ((CStarAlgebra.isBasis_nonneg_sections S).filter ⊓
-        𝓟 (Metric.ball 0 1)).IsIncreasingApproximateUnit ∧
-      ((CStarAlgebra.isBasis_nonneg_sections S).filter ⊓ 𝓟 (Metric.ball 0 1)).NeBot ∧
-      ∀ᶠ y : S in (CStarAlgebra.isBasis_nonneg_sections S).filter ⊓ 𝓟 (Metric.ball 0 1),
-        u₀ ≤ y ∧ ‖y‖ < 1 := by
-  have hl₀ := TauCeti.CStarAlgebra.isIncreasingApproximateUnit_ball S
-  exact ⟨hl₀, hl₀.neBot, eventually_of_mem
-    (((CStarAlgebra.isBasis_nonneg_sections S).hasBasis.inf_principal
-      (Metric.ball 0 1)).mem_of_mem ⟨hu₀, hu₀_norm⟩) fun _ hy => ⟨hy.1, by simpa using hy.2⟩⟩
-
 /-- Single step in the inductive construction of Arveson's chain: given `p : Fin n → S`, choose a
 strict contraction `w_new ≥ u₀` right-approximating `p` and `p * f`, and then choose `p_new`
 right-approximating the adjoint commutators of `w_new` with `f`. -/
@@ -185,7 +170,9 @@ private theorem exists_quasicentral_step (S : NonUnitalStarSubalgebra ℂ A) [Is
         ∀ i, ‖((p j : A) * f i) * (w_new : A) - (p j : A) * f i‖ ≤ δ) ∧
       ∀ i, ‖star ((w_new : A) * f i - f i * (w_new : A)) * (p_new : A) -
         star ((w_new : A) * f i - f i * (w_new : A))‖ ≤ δ := by
-  obtain ⟨hl₀, _, hu₀_mem⟩ := eventually_le_and_norm_lt_one_ball S hu₀ hu₀_norm
+  have hl₀ := TauCeti.CStarAlgebra.isIncreasingApproximateUnit_ball S
+  have := hl₀.neBot
+  have hu₀_mem := TauCeti.CStarAlgebra.eventually_le_and_norm_lt_one_ball hu₀ hu₀_norm
   have hp_mem : ∀ᶠ y : S in (CStarAlgebra.isBasis_nonneg_sections S).filter ⊓ 𝓟 (Metric.ball 0 1),
       ∀ j : Fin n, ‖(p j : A) * (y : A) - (p j : A)‖ ≤ δ ∧
         ∀ i, ‖((p j : A) * f i) * (y : A) - (p j : A) * f i‖ ≤ δ :=
@@ -294,9 +281,11 @@ theorem exists_quasicentral_approx (S : NonUnitalStarSubalgebra ℂ A) [IsClosed
     ∃ e : S, u₀ ≤ e ∧ ‖e‖ < 1 ∧
       (∀ j, ‖e * g j - g j‖ < ε) ∧
       (∀ i, ‖(e : A) * f i - f i * (e : A)‖ < ε) := by
-  obtain ⟨hl₀, _, hu₀_mem⟩ := eventually_le_and_norm_lt_one_ball S hu₀ hu₀_norm
+  have hl₀ := TauCeti.CStarAlgebra.isIncreasingApproximateUnit_ball S
+  have := hl₀.neBot
+  have hu₀_mem := TauCeti.CStarAlgebra.eventually_le_and_norm_lt_one_ball hu₀ hu₀_norm
   have hg_mem : ∀ᶠ y : S in (CStarAlgebra.isBasis_nonneg_sections S).filter ⊓ 𝓟 (Metric.ball 0 1),
-      ∀ j : κ, ‖y * g j - g j‖ < ε ^ 2 / (‖g j‖ + 1) :=
+      ∀ j : κ, ‖y * g j - g j‖ < (ε / 2) ^ 2 / (‖g j‖ + 1) :=
     eventually_all.mpr fun j =>
       (tendsto_iff_norm_sub_tendsto_zero.mp (hl₀.tendsto_mul_right (g j))).eventually
         (gt_mem_nhds (by positivity))
@@ -306,16 +295,22 @@ theorem exists_quasicentral_approx (S : NonUnitalStarSubalgebra ℂ A) [IsClosed
   obtain ⟨e, hu₁_e, he_norm, he_f⟩ :=
     exists_quasicentral_fin_approx S hmul hu₁_0 hu₁_norm (f ∘ equiv.symm) hε
   refine ⟨e, hu₀_u₁.trans hu₁_e, he_norm, fun j => ?_, fun i => ?_⟩
-  · refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
-    have hgj_pos : 0 < ‖g j‖ + 1 := by positivity
-    calc ‖e * g j - g j‖ ^ 2
-        ≤ ‖g j‖ * ‖u₁ * g j - g j‖ :=
-          TauCeti.CStarAlgebra.norm_mul_sub_sq_le_of_le (hu₁_0.trans hu₁_e) he_norm.le hu₁_e (g j)
-      _ ≤ ‖g j‖ * (ε ^ 2 / (‖g j‖ + 1)) :=
+  · rw [norm_sub_rev]
+    refine (CStarAlgebra.norm_sub_mul_self_le_of_inr (g j) hu₁_0 hu₁_e he_norm.le
+      (by positivity) ?_).trans_lt (half_lt_self hε)
+    have hid : star (g j : S⁺¹) * (1 - (u₁ : S⁺¹)) * (g j : S⁺¹) =
+        ((star (g j) * (g j - u₁ * g j) : S) : S⁺¹) := by
+      simp [mul_sub, sub_mul, Unitization.inr_sub, Unitization.inr_mul, Unitization.inr_star,
+        mul_assoc]
+    rw [hid, Unitization.norm_inr]
+    calc ‖star (g j) * (g j - u₁ * g j)‖
+        ≤ ‖star (g j)‖ * ‖g j - u₁ * g j‖ := norm_mul_le _ _
+      _ = ‖g j‖ * ‖u₁ * g j - g j‖ := by rw [norm_star, norm_sub_rev]
+      _ ≤ ‖g j‖ * ((ε / 2) ^ 2 / (‖g j‖ + 1)) :=
           mul_le_mul_of_nonneg_left (hu₁_g j).le (norm_nonneg _)
-      _ < (‖g j‖ + 1) * (ε ^ 2 / (‖g j‖ + 1)) :=
-          mul_lt_mul_of_pos_right (lt_add_one _) (by positivity)
-      _ = ε ^ 2 := mul_div_cancel₀ _ hgj_pos.ne'
+      _ ≤ (‖g j‖ + 1) * ((ε / 2) ^ 2 / (‖g j‖ + 1)) :=
+          mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
+      _ = (ε / 2) ^ 2 := mul_div_cancel₀ _ (by positivity)
   · simpa [equiv] using he_f (equiv i)
 
 /-- **Arveson's theorem** for closed star ideals: every closed `NonUnitalStarSubalgebra ℂ A` closed
@@ -447,10 +442,11 @@ theorem exists_quasicentral_isIncreasingApproximateUnit :
   refine ⟨lS.map φ, hlS.map φ φ.surjective, fun u₀ hu₀_0 hu₀_1 => ?_, fun a => ?_⟩
   · rw [eventually_map]
     refine (hstrict (I.toNonUnitalStarSubalgebraEquiv u₀)
-      (I.toNonUnitalStarSubalgebraEquiv_nonneg_iff.mpr hu₀_0)
-      ((I.norm_toNonUnitalStarSubalgebraEquiv_apply u₀).symm ▸ hu₀_1)).mono fun e ⟨hle, hnorm⟩ =>
-        ⟨I.le_toNonUnitalStarSubalgebraEquiv_symm_iff.mpr hle,
-          (I.norm_toNonUnitalStarSubalgebraEquiv_symm_apply e).trans_lt hnorm⟩
+      (map_nonneg I.toNonUnitalStarSubalgebraEquiv hu₀_0)
+      ((StarAlgEquiv.norm_map I.toNonUnitalStarSubalgebraEquiv u₀).symm ▸ hu₀_1)).mono
+        fun e ⟨hle, hnorm⟩ =>
+          ⟨(I.toNonUnitalStarSubalgebraEquiv.symm_apply_apply u₀).symm.trans_le
+            (OrderHomClass.mono φ hle), (StarAlgEquiv.norm_map φ e).trans_lt hnorm⟩
   · rw [tendsto_map'_iff]
     exact (hcomm a).congr fun e => by
       simp only [Function.comp_apply, φ, I.coe_toNonUnitalStarSubalgebraEquiv_symm_apply]
@@ -467,14 +463,12 @@ theorem exists_quasicentral_approx {u₀ : I} (hu₀ : 0 ≤ u₀) (hu₀_norm :
   let ψ := I.toNonUnitalStarSubalgebraEquiv
   obtain ⟨eS, heS_u₀, heS_norm, heS_g, heS_f⟩ :=
     I.toNonUnitalStarSubalgebra.exists_quasicentral_approx I.mul_mem_toNonUnitalStarSubalgebra
-      (I.toNonUnitalStarSubalgebraEquiv_nonneg_iff.mpr hu₀)
-      ((I.norm_toNonUnitalStarSubalgebraEquiv_apply u₀).symm ▸ hu₀_norm)
+      (map_nonneg ψ hu₀) ((StarAlgEquiv.norm_map ψ u₀).symm ▸ hu₀_norm)
       f (fun j => ψ (g j)) hε
-  refine ⟨ψ.symm eS, I.le_toNonUnitalStarSubalgebraEquiv_symm_iff.mpr heS_u₀,
-    (I.norm_toNonUnitalStarSubalgebraEquiv_symm_apply eS).trans_lt heS_norm,
-    fun j => ?_, fun i => ?_⟩
+  refine ⟨ψ.symm eS, (ψ.symm_apply_apply u₀).symm.trans_le (OrderHomClass.mono ψ.symm heS_u₀),
+    (StarAlgEquiv.norm_map ψ.symm eS).trans_lt heS_norm, fun j => ?_, fun i => ?_⟩
   · have heq : ψ.symm eS * g j - g j = ψ.symm (eS * ψ (g j) - ψ (g j)) := by simp
-    rw [heq, I.norm_toNonUnitalStarSubalgebraEquiv_symm_apply]
+    rw [heq, StarAlgEquiv.norm_map]
     exact heS_g j
   · simpa only [ψ, I.coe_toNonUnitalStarSubalgebraEquiv_symm_apply] using heS_f i
 
@@ -490,9 +484,9 @@ theorem exists_seq_quasicentral_isIncreasingApproximateUnit [TopologicalSpace.Se
       I.mul_mem_toNonUnitalStarSubalgebra
   let φ := I.toNonUnitalStarSubalgebraEquiv.symm
   let u : ℕ → I := fun n => φ (uS n)
-  refine ⟨u, fun _ _ hmn => I.toNonUnitalStarSubalgebraEquiv_symm_le_iff.mpr (huS_mono hmn),
-    fun n => I.toNonUnitalStarSubalgebraEquiv_symm_nonneg_iff.mpr (huS_0 n),
-    fun n => (I.norm_toNonUnitalStarSubalgebraEquiv_symm_apply (uS n)).trans_lt (huS_1 n),
+  refine ⟨u, fun _ _ hmn => OrderHomClass.mono φ (huS_mono hmn),
+    fun n => map_nonneg φ (huS_0 n),
+    fun n => (StarAlgEquiv.norm_map φ (uS n)).trans_lt (huS_1 n),
     ?_, fun a => (huS_comm a).congr fun n => ?_⟩
   · have heq : atTop.map u = (atTop.map uS).map φ := (Filter.map_map).symm
     exact heq ▸ huS_approx.map φ φ.surjective

@@ -26,7 +26,8 @@ unit under a surjective homomorphism is an increasing approximate unit of the ta
 approximate units in both directions, `Filter.IsIncreasingApproximateUnit.map_equiv_iff`. Passing
 to a proper subfilter (`Filter.IsIncreasingApproximateUnit.mono`), restricting
 `CStarAlgebra.approximateUnit` to the open unit ball
-(`TauCeti.CStarAlgebra.isIncreasingApproximateUnit_ball`), or replacing every member of the filter
+(`TauCeti.CStarAlgebra.isIncreasingApproximateUnit_ball`,
+`TauCeti.CStarAlgebra.eventually_le_and_norm_lt_one_ball`), or replacing every member of the filter
 by its real convex hull (`Filter.IsIncreasingApproximateUnit.lift'_convexHull`) also preserves
 `Filter.IsIncreasingApproximateUnit`. `Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right`
 constructs an increasing approximate unit from right-multiplication convergence of nonnegative
@@ -51,11 +52,9 @@ ball, the convergence `e * a → a` is uniform for `a` in a compact set,
 
 `TauCeti.CStarAlgebra.norm_mul_star_sub_star_sq_le` gives the quantitative estimate for a positive
 contraction `e`: `‖e * star a - star a‖ ^ 2 ≤ ‖star a * a - e * (star a * a)‖`. Its companions
-`TauCeti.CStarAlgebra.norm_sub_mul_sq_le`, `‖a - a * e‖ ^ 2 ≤ ‖star a * a + z‖ + ‖z - z * e‖`,
+`TauCeti.CStarAlgebra.norm_sub_mul_sq_le`, `‖a - a * e‖ ^ 2 ≤ ‖star a * a + z‖ + ‖z - z * e‖`, and
 `TauCeti.CStarAlgebra.norm_sub_mul_le_of_star_mul_self_le`, `‖x - x * e‖ ≤ ‖y - y * e‖` whenever
-`star x * x ≤ star y * y`, and `TauCeti.CStarAlgebra.norm_mul_sub_sq_le_of_le`,
-`‖e * g - g‖ ^ 2 ≤ ‖g‖ * ‖u * g - g‖` whenever `u ≤ e`, drive the quotient C⋆-identity,
-order-heredity, and quasicentral approximation arguments.
+`star x * x ≤ star y * y`, drive the quotient C⋆-identity and order-heredity arguments.
 
 `TauCeti.CStarAlgebra.norm_sub_mul_sq_le_of_star_mul_self_le` compares an element `y` with a
 dominating `b ≥ star y * y`: `‖y - y * e‖ ^ 2 ≤ 2 * ‖b - b * e‖` for a self-adjoint contraction
@@ -331,6 +330,15 @@ theorem isIncreasingApproximateUnit_ball :
   exact (CStarAlgebra.increasingApproximateUnit A).mono
     (inf_le_inf_left _ (principal_mono.mpr Metric.ball_subset_closedBall))
 
+/-- Along the open-unit-ball restriction of `CStarAlgebra.approximateUnit A`, every positive
+strict contraction `u₀` is eventually dominated by strict contractions. -/
+theorem eventually_le_and_norm_lt_one_ball {u₀ : A} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1) :
+    ∀ᶠ e : A in (CStarAlgebra.isBasis_nonneg_sections A).filter ⊓ 𝓟 (Metric.ball 0 1),
+      u₀ ≤ e ∧ ‖e‖ < 1 :=
+  eventually_of_mem
+    (((CStarAlgebra.isBasis_nonneg_sections A).hasBasis.inf_principal
+      (Metric.ball 0 1)).mem_of_mem ⟨hu₀, hu₀_norm⟩) fun _ hy => ⟨hy.1, by simpa using hy.2⟩
+
 /-- For a positive contraction `e` in a nonunital C⋆-algebra `A`, `1 - (e : A⁺¹)` is a positive
 contraction in the unitization `A⁺¹`. -/
 theorem one_sub_inr_nonneg_and_norm_le_one {e : A} (he₀ : 0 ≤ e) (he₁ : ‖e‖ ≤ 1) :
@@ -408,32 +416,6 @@ theorem norm_sub_mul_le_of_star_mul_self_le {x y : A} (hxy : star x * x ≤ star
     exact star_left_conjugate_nonneg ((Unitization.inr_nonneg_iff ℂ).mpr (star_mul_self_nonneg x)) _
   exact (sq_le_sq.mp hle).trans_eq (abs_of_nonneg (norm_nonneg _)) |>.trans'
     (le_abs_self _)
-
-/-- For elements `u ≤ e` in a nonunital C⋆-algebra where `e` is a positive contraction (`0 ≤ e`,
-`‖e‖ ≤ 1`), `‖e * g - g‖ ^ 2 ≤ ‖g‖ * ‖u * g - g‖` for every `g`. -/
-theorem norm_mul_sub_sq_le_of_le {u e : A} (he₀ : 0 ≤ e) (he₁ : ‖e‖ ≤ 1) (hue : u ≤ e) (g : A) :
-    ‖e * g - g‖ ^ 2 ≤ ‖g‖ * ‖u * g - g‖ := by
-  obtain ⟨hx0, hx1⟩ := one_sub_inr_nonneg_and_norm_le_one he₀ he₁
-  let x : A⁺¹ := 1 - (e : A⁺¹)
-  let y : A⁺¹ := 1 - (u : A⁺¹)
-  have hxstar : star x = x := hx0.isSelfAdjoint.star_eq
-  have hxy : x ≤ y := sub_le_sub_left ((Unitization.inr_le_inr_iff ℂ).mpr hue) 1
-  have hxx_y : x * x ≤ y := (CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hx0 hx1).trans hxy
-  have hconj : star (x * (g : A⁺¹)) * (x * (g : A⁺¹)) ≤ star (g : A⁺¹) * y * (g : A⁺¹) := by
-    simpa only [star_mul, hxstar, mul_assoc] using
-      star_left_conjugate_le_conjugate hxx_y (g : A⁺¹)
-  have hx_mul : x * (g : A⁺¹) = ((g - e * g : A) : A⁺¹) := by
-    simp [x, sub_mul, Unitization.inr_sub, Unitization.inr_mul]
-  have hy_mul : y * (g : A⁺¹) = ((g - u * g : A) : A⁺¹) := by
-    simp [y, sub_mul, Unitization.inr_sub, Unitization.inr_mul]
-  calc ‖e * g - g‖ ^ 2
-      = ‖x * (g : A⁺¹)‖ ^ 2 := by rw [hx_mul, Unitization.norm_inr, norm_sub_rev]
-    _ = ‖star (x * (g : A⁺¹)) * (x * (g : A⁺¹))‖ := by rw [sq, ← CStarRing.norm_star_mul_self]
-    _ ≤ ‖star (g : A⁺¹) * y * (g : A⁺¹)‖ :=
-        CStarAlgebra.norm_le_norm_of_le_of_nonneg hconj (star_mul_self_nonneg _)
-    _ ≤ ‖star (g : A⁺¹)‖ * ‖y * (g : A⁺¹)‖ := by rw [mul_assoc]; exact norm_mul_le _ _
-    _ = ‖g‖ * ‖u * g - g‖ := by
-        rw [norm_star, Unitization.norm_inr, hy_mul, Unitization.norm_inr, norm_sub_rev]
 
 /-- If `e` is a self-adjoint contraction and `star y * y ≤ b`, then
 `‖y - y * e‖ ^ 2 ≤ 2 * ‖b - b * e‖`: the defect of `e` as a right unit for `y` is controlled by

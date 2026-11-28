@@ -77,9 +77,10 @@ nonnegative elements, since these span the algebra.
 
 Compressing a weak-* dual functional `ω` by `v : A` yields `z ↦ ω (star v * z * v)` as a weak-*
 continuous linear map `TauCeti.compressFunctional v : WeakDual 𝕜 A →L[𝕜] WeakDual 𝕜 A`
-(`TauCeti.compressFunctional_apply`), defined via `WeakDual.precomp`, with composition and
-unital identity laws (`TauCeti.compressFunctional_comp`, `TauCeti.compressFunctional_one`), operator
-norm bound `TauCeti.norm_toStrongDual_compressFunctional_le`
+(`TauCeti.compressFunctional_apply`), defined via `ContinuousLinearMap.weakDualMap`, with zero,
+composition, and unital identity laws (`TauCeti.compressFunctional_zero`,
+`TauCeti.compressFunctional_comp`, `TauCeti.compressFunctional_one`), operator norm bound
+`TauCeti.norm_toStrongDual_compressFunctional_le`
 (`‖toStrongDual (compressFunctional v ω)‖ ≤ ‖toStrongDual ω‖ * ‖v‖ ^ 2`), preservation of
 positivity (`TauCeti.map_nonneg_compressFunctional`), and weak-* closed unit-ball preservation
 (`TauCeti.compressFunctional_mem_closedBall`).
@@ -384,7 +385,13 @@ variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NonUnitalSeminormedRin
 /-- Compress a weak-* dual functional `ω : WeakDual 𝕜 A` by `v : A`, sending `z` to
 `ω (star v * z * v)`. -/
 noncomputable def compressFunctional (v : A) : WeakDual 𝕜 A →L[𝕜] WeakDual 𝕜 A :=
-  WeakDual.precomp (ContinuousLinearMap.mulLeftRight 𝕜 A (star v) v)
+  (ContinuousLinearMap.mulLeftRight 𝕜 A (star v) v).weakDualMap
+
+/-- Compressing by `0` is the zero map on `WeakDual 𝕜 A`. -/
+@[simp]
+theorem compressFunctional_zero :
+    compressFunctional (𝕜 := 𝕜) (0 : A) = 0 := by
+  simp [compressFunctional]
 
 /-- Compressing `ω` by `v` evaluates at `z` as `ω (star v * z * v)`. -/
 @[simp]
@@ -405,7 +412,7 @@ theorem compressFunctional_comp (v w : A) :
 theorem norm_toStrongDual_compressFunctional_le [NormedStarGroup A] (v : A)
     (ω : WeakDual 𝕜 A) :
     ‖WeakDual.toStrongDual (compressFunctional v ω)‖ ≤ ‖WeakDual.toStrongDual ω‖ * ‖v‖ ^ 2 := by
-  rw [compressFunctional, WeakDual.toStrongDual_precomp]
+  rw [compressFunctional, ContinuousLinearMap.toStrongDual_weakDualMap]
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
   have hmul := ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_le 𝕜 A (star v) v
   rw [norm_star v, ← sq] at hmul

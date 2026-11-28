@@ -22,8 +22,10 @@ compatible with the `𝕜`-action.
 It also records that, for ordered `E` and `𝕜`, the functionals that are nonnegative on
 nonnegative elements form a weak-* closed set, `WeakDual.isClosed_setOf_map_nonneg`, and that
 precomposition with a continuous linear map `T : E →L[𝕜] F` induces a weak-star continuous linear
-map `WeakDual.precomp T : WeakDual 𝕜 F →L[𝕜] WeakDual 𝕜 E` (`WeakDual.precomp_apply`,
-`WeakDual.toStrongDual_precomp`, `WeakDual.precomp_id`, `WeakDual.precomp_comp`).
+map `T.weakDualMap : WeakDual 𝕜 F →L[𝕜] WeakDual 𝕜 E` (`ContinuousLinearMap.weakDualMap_apply`,
+`ContinuousLinearMap.toStrongDual_weakDualMap`, `ContinuousLinearMap.weakDualMap_zero`,
+`ContinuousLinearMap.weakDualMap_add`, `ContinuousLinearMap.weakDualMap_smul`,
+`ContinuousLinearMap.weakDualMap_id`, `ContinuousLinearMap.weakDualMap_comp`).
 -/
 
 public section
@@ -54,7 +56,11 @@ theorem isClosed_setOf_map_nonneg [Preorder 𝕜] [ClosedIciTopology 𝕜] [LE E
   simp only [Set.ofPred_forall]
   exact isClosed_iInter fun a => isClosed_iInter fun _ => isClosed_Ici.preimage (eval_continuous a)
 
-section Precomp
+end WeakDual
+
+namespace ContinuousLinearMap
+
+section WeakDualMap
 
 variable {𝕜 E F G : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
   [ContinuousConstSMul 𝕜 𝕜]
@@ -64,36 +70,54 @@ variable {𝕜 E F G : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [Conti
 
 /-- Precomposition with a continuous linear map `T : E →L[𝕜] F`, as a weak-star continuous
 linear map `WeakDual 𝕜 F →L[𝕜] WeakDual 𝕜 E`. -/
-noncomputable def precomp (T : E →L[𝕜] F) : WeakDual 𝕜 F →L[𝕜] WeakDual 𝕜 E where
-  toFun ω := StrongDual.toWeakDual ((toStrongDual ω).comp T)
+noncomputable def weakDualMap (T : E →L[𝕜] F) : WeakDual 𝕜 F →L[𝕜] WeakDual 𝕜 E where
+  toFun ω := StrongDual.toWeakDual ((WeakDual.toStrongDual ω).comp T)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  cont := continuous_of_continuous_eval fun a => eval_continuous (T a)
+  cont := WeakDual.continuous_of_continuous_eval fun a => WeakDual.eval_continuous (T a)
 
-/-- Evaluating `WeakDual.precomp T ω` at `x` gives `ω (T x)`. -/
+/-- Evaluating `T.weakDualMap ω` at `x` gives `ω (T x)`. -/
 @[simp]
-theorem precomp_apply (T : E →L[𝕜] F) (ω : WeakDual 𝕜 F) (x : E) :
-    precomp T ω x = ω (T x) :=
+theorem weakDualMap_apply (T : E →L[𝕜] F) (ω : WeakDual 𝕜 F) (x : E) :
+    T.weakDualMap ω x = ω (T x) :=
   (rfl)
 
-/-- As a strong dual functional, `WeakDual.precomp T ω` is `(toStrongDual ω).comp T`. -/
+/-- As a strong dual functional, `T.weakDualMap ω` is `(WeakDual.toStrongDual ω).comp T`. -/
 @[simp]
-theorem toStrongDual_precomp (T : E →L[𝕜] F) (ω : WeakDual 𝕜 F) :
-    toStrongDual (precomp T ω) = (toStrongDual ω).comp T :=
+theorem toStrongDual_weakDualMap (T : E →L[𝕜] F) (ω : WeakDual 𝕜 F) :
+    WeakDual.toStrongDual (T.weakDualMap ω) = (WeakDual.toStrongDual ω).comp T :=
   (rfl)
+
+/-- Precomposition by `0` is the zero map on `WeakDual 𝕜 F`. -/
+@[simp]
+theorem weakDualMap_zero :
+    (0 : E →L[𝕜] F).weakDualMap = 0 :=
+  ContinuousLinearMap.ext fun ω => DFunLike.ext _ _ fun x => by simp
+
+/-- Precomposition in the weak-star dual is additive in the continuous linear map. -/
+@[simp]
+theorem weakDualMap_add [ContinuousAdd F] (S T : E →L[𝕜] F) :
+    (S + T).weakDualMap = S.weakDualMap + T.weakDualMap :=
+  ContinuousLinearMap.ext fun ω => DFunLike.ext _ _ fun x => by simp
+
+/-- Precomposition in the weak-star dual is `𝕜`-homogeneous in the continuous linear map. -/
+@[simp]
+theorem weakDualMap_smul [ContinuousConstSMul 𝕜 F] (c : 𝕜) (T : E →L[𝕜] F) :
+    (c • T).weakDualMap = c • T.weakDualMap :=
+  ContinuousLinearMap.ext fun ω => DFunLike.ext _ _ fun x => by simp
 
 /-- Precomposition by the identity map on `E` is the identity on `WeakDual 𝕜 E`. -/
 @[simp]
-theorem precomp_id :
-    precomp (ContinuousLinearMap.id 𝕜 E) = ContinuousLinearMap.id 𝕜 (WeakDual 𝕜 E) :=
+theorem weakDualMap_id :
+    (ContinuousLinearMap.id 𝕜 E).weakDualMap = ContinuousLinearMap.id 𝕜 (WeakDual 𝕜 E) :=
   ContinuousLinearMap.ext fun ω => DFunLike.ext _ _ fun x => by simp
 
 /-- Precomposition in the weak-star dual reverses composition of continuous linear maps. -/
 @[simp]
-theorem precomp_comp (S : F →L[𝕜] G) (T : E →L[𝕜] F) :
-    precomp (S.comp T) = (precomp T).comp (precomp S) :=
+theorem weakDualMap_comp (S : F →L[𝕜] G) (T : E →L[𝕜] F) :
+    (S.comp T).weakDualMap = T.weakDualMap.comp S.weakDualMap :=
   ContinuousLinearMap.ext fun ω => DFunLike.ext _ _ fun x => by simp
 
-end Precomp
+end WeakDualMap
 
-end WeakDual
+end ContinuousLinearMap

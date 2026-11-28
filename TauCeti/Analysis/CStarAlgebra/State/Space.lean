@@ -243,7 +243,7 @@ complex-linear map `WeakDual ℂ B →L[ℂ] WeakDual ℂ A`; it is continuous b
 `φ ↦ φ (f a)` is. On states it is the pullback of states along `f`, which is affine when `f` is
 surjective or unital. -/
 noncomputable def pullbackFunctional (f : F) : WeakDual ℂ B →L[ℂ] WeakDual ℂ A :=
-  WeakDual.precomp (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B)
+  (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).weakDualMap
 
 /-- The pullback of a functional along `f` evaluates as `φ ∘ f`. -/
 @[simp]

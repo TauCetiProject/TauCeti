@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # The dual of a Banach bimodule
@@ -133,8 +134,11 @@ theorem dualAction_apply_dualAction_apply_comm {L R : A →L[𝕜] E →L[𝕜] 
 /-- Each dual action is continuous for the weak-star topology in the dual variable. -/
 theorem continuous_toWeakDual_dualAction (M : A →L[𝕜] E →L[𝕜] E) (a : A) :
     Continuous fun φ : WeakDual 𝕜 E ↦
-      StrongDual.toWeakDual (dualAction M a (WeakDual.toStrongDual φ)) :=
-  WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.eval_continuous (M a x)
+      StrongDual.toWeakDual (dualAction M a (WeakDual.toStrongDual φ)) := by
+  have h : (fun φ : WeakDual 𝕜 E ↦
+      StrongDual.toWeakDual (dualAction M a (WeakDual.toStrongDual φ))) = (M a).weakDualMap :=
+    funext fun _ => DFunLike.ext _ _ fun _ => by simp
+  exact h ▸ (M a).weakDualMap.continuous
 
 /-- The adjoint of a bounded module map intertwines the dual actions: if `T (M a x) = N a (T x)`,
 then `T* (dualAction N a ψ) = dualAction M a (T* ψ)`. -/

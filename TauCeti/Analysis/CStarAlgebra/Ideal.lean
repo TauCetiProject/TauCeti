@@ -266,45 +266,6 @@ theorem subtype_comp_toNonUnitalStarSubalgebraEquiv :
       I.toNonUnitalStarSubalgebraEquiv.toNonUnitalStarAlgHom = I.starAlgHom :=
   (rfl)
 
-/-- `I.toNonUnitalStarSubalgebraEquiv` preserves norms. -/
-theorem norm_toNonUnitalStarSubalgebraEquiv_apply (x : I) :
-    ‖I.toNonUnitalStarSubalgebraEquiv x‖ = ‖x‖ :=
-  (rfl)
-
-/-- `I.toNonUnitalStarSubalgebraEquiv.symm` preserves norms. -/
-theorem norm_toNonUnitalStarSubalgebraEquiv_symm_apply (x : I.toNonUnitalStarSubalgebra) :
-    ‖I.toNonUnitalStarSubalgebraEquiv.symm x‖ = ‖x‖ :=
-  (rfl)
-
-/-- `I.toNonUnitalStarSubalgebraEquiv` preserves and reflects the induced order. -/
-theorem toNonUnitalStarSubalgebraEquiv_le_iff [PartialOrder A] {x y : I} :
-    I.toNonUnitalStarSubalgebraEquiv x ≤ I.toNonUnitalStarSubalgebraEquiv y ↔ x ≤ y :=
-  Iff.rfl
-
-/-- `I.toNonUnitalStarSubalgebraEquiv.symm` preserves and reflects the induced order. -/
-theorem toNonUnitalStarSubalgebraEquiv_symm_le_iff [PartialOrder A]
-    {x y : I.toNonUnitalStarSubalgebra} :
-    I.toNonUnitalStarSubalgebraEquiv.symm x ≤ I.toNonUnitalStarSubalgebraEquiv.symm y ↔ x ≤ y :=
-  Iff.rfl
-
-/-- Comparison with `I.toNonUnitalStarSubalgebraEquiv.symm` corresponds to comparison with
-`I.toNonUnitalStarSubalgebraEquiv`. -/
-theorem le_toNonUnitalStarSubalgebraEquiv_symm_iff [PartialOrder A]
-    {x : I} {y : I.toNonUnitalStarSubalgebra} :
-    x ≤ I.toNonUnitalStarSubalgebraEquiv.symm y ↔ I.toNonUnitalStarSubalgebraEquiv x ≤ y :=
-  Iff.rfl
-
-/-- `I.toNonUnitalStarSubalgebraEquiv` preserves and reflects nonnegativity. -/
-theorem toNonUnitalStarSubalgebraEquiv_nonneg_iff [PartialOrder A] {x : I} :
-    0 ≤ I.toNonUnitalStarSubalgebraEquiv x ↔ 0 ≤ x :=
-  Iff.rfl
-
-/-- `I.toNonUnitalStarSubalgebraEquiv.symm` preserves and reflects nonnegativity. -/
-theorem toNonUnitalStarSubalgebraEquiv_symm_nonneg_iff [PartialOrder A]
-    {x : I.toNonUnitalStarSubalgebra} :
-    0 ≤ I.toNonUnitalStarSubalgebraEquiv.symm x ↔ 0 ≤ x :=
-  Iff.rfl
-
 /-- The nonunital continuous functional calculus of an element in a closed two-sided ideal of a
 C⋆-algebra stays in the ideal. -/
 theorem cfcₙ_mem_of_isClosed {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 A] [SMulCommClass 𝕜 A A]

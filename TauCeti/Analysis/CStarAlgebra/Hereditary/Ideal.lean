@@ -49,9 +49,9 @@ live in `TauCeti.Examples.Analysis.CStarAlgebra.Hereditary`.
 * `TauCeti.CStarAlgebra.IsStrictlyPositive`: strictly positive elements in (possibly nonunital)
   C⋆-algebras, with `isStrictlyPositive_iff_hereditarySubalgebra_eq_top`,
   `isStrictlyPositive_iff_of_unital`, `IsStrictlyPositive.isFull`,
-  `IsStrictlyPositive.dense_range_mul_mul`, `isStrictlyPositive_zero_iff`,
-  `IsStrictlyPositive.ne_zero`, `IsStrictlyPositive.smul`, `IsStrictlyPositive.map`, and
-  `IsStrictlyPositive.map_equiv_iff`.
+  `IsStrictlyPositive.dense_range_mul_mul`, `IsStrictlyPositive.dense_range_mul_left`,
+  `isStrictlyPositive_zero_iff`, `IsStrictlyPositive.ne_zero`, `IsStrictlyPositive.smul`,
+  `IsStrictlyPositive.map`, and `IsStrictlyPositive.map_equiv_iff`.
 
 ## References
 
@@ -590,6 +590,12 @@ namespace IsStrictlyPositive
 theorem dense_range_mul_mul {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] {h : A}
     (hh : IsStrictlyPositive h) : Dense (Set.range fun x : A => h * x * h) :=
   dense_iff_closure_eq.mpr hh.closure_range_eq_univ
+
+theorem dense_range_mul_left {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] {h : A}
+    (hh : IsStrictlyPositive h) : Dense (Set.range fun x : A => h * x) :=
+  hh.dense_range_mul_mul.mono <| by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨x * h, (mul_assoc h x h).symm⟩
 
 /-- Zero is strictly positive if and only if the algebra is a subsingleton. -/
 @[simp, grind =]
