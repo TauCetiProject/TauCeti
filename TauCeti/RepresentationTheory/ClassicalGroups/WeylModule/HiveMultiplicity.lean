@@ -74,9 +74,9 @@ theorem finrank_hom_eq_hiveCount {n : ℕ} (lam μ γ : DominantWeight n) :
   simp only [finrank_hom_rationalWeylFDRep, Finset.sum_const, Finset.card_univ, smul_eq_mul,
     mul_boole, card_boundedYamanouchi_eq_natCard_lrTableau ν.property]
 
-/-- Reduces `Hom(𝟙, V_λ ⊗ V_μ ⊗ V_ν)` to `Hom(V_{ν*}, V_λ ⊗ V_μ)` by decomposing `V_λ ⊗ V_μ`
-into irreducibles `⊕_p V_σ`, evaluating `dim Hom(𝟙, V_σ ⊗ V_ν) = δ_{ν*, σ} = dim Hom(V_{ν*}, V_σ)`
-on each summand, and re-summing. -/
+/-- For dominant weights `λ, μ, ν` of `GL n ℂ`, the complex dimension of the trilinear invariant
+space `𝟙_ (FDRep ℂ (GL (Fin n) ℂ)) ⟶ V_λ ⊗ V_μ ⊗ V_ν` equals the multiplicity
+`Module.finrank ℂ (V_{ν*} ⟶ V_λ ⊗ V_μ)` of `V_{ν*}` in `V_λ ⊗ V_μ`. -/
 private theorem finrank_hom_tensorUnit_tensor_eq {n : ℕ} (lam μ ν : DominantWeight n) :
     Module.finrank ℂ (𝟙_ (FDRep ℂ (GL (Fin n) ℂ)) ⟶
         rationalWeylFDRep ℂ n lam ⊗ rationalWeylFDRep ℂ n μ ⊗

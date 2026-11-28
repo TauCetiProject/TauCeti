@@ -128,6 +128,19 @@ theorem linearIndependent_diagramSchurPoly_of_colLen_le [IsCancelAdd R] {N : ℕ
   exact (linearIndependent_schurPoly_of_card_le (σ := Fin N) (R := R) (n := n)).comp e
     e.injective
 
+-- Shared `CharZero` descent from `MvPolynomial σ R` to `MvPolynomial σ ℕ` followed by
+-- `ℕ`-linear independence (`Fintype.linearIndependent_iffₛ`).
+private theorem eq_of_sum_nsmul_eq_of_linearIndependent {σ ι : Type*} [Fintype ι] [CharZero R]
+    {bℕ : ι → MvPolynomial σ ℕ} (hli : LinearIndependent ℕ bℕ)
+    (bR : ι → MvPolynomial σ R)
+    (hmap : ∀ i, MvPolynomial.map (Nat.castRingHom R) (bℕ i) = bR i)
+    (c c' : ι → ℕ) (heq : ∑ i, c i • bR i = ∑ i, c' i • bR i) :
+    c = c' := by
+  have hℕ : ∑ i, c i • bℕ i = ∑ i, c' i • bℕ i :=
+    MvPolynomial.map_injective (Nat.castRingHom R) Nat.cast_injective <| by
+      simpa only [map_sum, map_nsmul, hmap] using heq
+  exact funext (Fintype.linearIndependent_iffₛ.mp hli c c' hℕ)
+
 /-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
 Schur polynomials of the partitions of `n` with at most `Fintype.card σ` parts in the alphabet `σ`
 determines its coefficients uniquely. -/
@@ -136,16 +149,11 @@ theorem eq_of_sum_nsmul_schurPoly_eq_of_card_le {σ : Type*} [Fintype σ] [CharZ
     (heq :
       ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}, c ν • schurPoly σ R ν.val =
       ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}, c' ν • schurPoly σ R ν.val) :
-    c = c' := by
-  have hℕ :
-      ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}, c ν • schurPoly σ ℕ ν.val =
-      ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}, c' ν • schurPoly σ ℕ ν.val :=
-    MvPolynomial.map_injective (Nat.castRingHom R) Nat.cast_injective <| by
-      simpa only [map_sum, map_nsmul, map_schurPoly] using heq
-  funext ν
-  exact linearIndependent_iff'ₛ.mp
+    c = c' :=
+  eq_of_sum_nsmul_eq_of_linearIndependent
     (linearIndependent_schurPoly_of_card_le (R := ℕ))
-    Finset.univ c c' hℕ ν (Finset.mem_univ ν)
+    (fun ν => schurPoly σ R ν.val)
+    (fun ν => map_schurPoly ν.val (Nat.castRingHom R)) c c' heq
 
 /-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
 Schur polynomials of the partitions of `n` in an alphabet `σ` with at least `n` letters determines
@@ -170,18 +178,11 @@ theorem eq_of_sum_nsmul_diagramSchurPoly_eq_of_colLen_le [CharZero R] {N : ℕ}
         c ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν.val) =
       ∑ ν : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N},
         c' ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν.val)) :
-    c = c' := by
-  have hℕ :
-      ∑ ν : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N},
-        c ν • diagramSchurPoly N ℕ (YoungDiagram.ofPartition ν.val) =
-      ∑ ν : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N},
-        c' ν • diagramSchurPoly N ℕ (YoungDiagram.ofPartition ν.val) :=
-    MvPolynomial.map_injective (Nat.castRingHom R) Nat.cast_injective <| by
-      simpa only [map_sum, map_nsmul, map_diagramSchurPoly] using heq
-  funext ν
-  exact linearIndependent_iff'ₛ.mp
+    c = c' :=
+  eq_of_sum_nsmul_eq_of_linearIndependent
     (linearIndependent_diagramSchurPoly_of_colLen_le (R := ℕ))
-    Finset.univ c c' hℕ ν (Finset.mem_univ ν)
+    (fun ν => diagramSchurPoly N R (YoungDiagram.ofPartition ν.val))
+    (fun _ => map_diagramSchurPoly (Nat.castRingHom R)) c c' heq
 
 /-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
 diagram Schur polynomials of the partitions of `n` in `N ≥ n` variables determines its
@@ -191,11 +192,8 @@ theorem eq_of_sum_nsmul_diagramSchurPoly_eq [CharZero R] {N : ℕ} (h : n ≤ N)
     (heq : ∑ ν : n.Partition, c ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν) =
       ∑ ν : n.Partition, c' ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν)) :
     c = c' := by
-  rw [sum_smul_diagramSchurPoly_eq_sum_colLen_le le_rfl,
-    sum_smul_diagramSchurPoly_eq_sum_colLen_le le_rfl] at heq
-  funext ν
-  exact congrFun (eq_of_sum_nsmul_diagramSchurPoly_eq_of_colLen_le heq)
-    ⟨ν, by rw [YoungDiagram.colLen_zero_ofPartition]; exact ν.card_parts_le.trans h⟩
+  simp_rw [← schurPoly_fin_eq_diagramSchurPoly] at heq
+  exact eq_of_sum_nsmul_schurPoly_eq (by simpa [Fintype.card_fin] using h) heq
 
 /-- **The Schur polynomials are linearly independent**: in `N` variables, the Schur polynomials of
 the Young diagrams with at most `N` rows are linearly independent over every additively
