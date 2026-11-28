@@ -9,7 +9,6 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Algebra.Order.Group.Nat
 import TauCeti.Data.Nat.ModEq
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Data.Nat.PrimeFin
