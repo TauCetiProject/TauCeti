@@ -31,7 +31,7 @@ For finite object types this is the ring of Mitchell, *Rings with several object
 ## Main declarations
 
 * `TauCeti.CategoryAlgebra`: the finitely supported morphism matrices of a preadditive category.
-* `TauCeti.CategoryAlgebra.mul_apply`: the entrywise product formula for finitely many objects.
+* `TauCeti.CategoryAlgebra.mul_apply_support`: the entrywise product formula over a row support.
 * `TauCeti.categoryAlgebraSingleObjRingEquiv`: the one-object comparison with the original ring.
 -/
 
@@ -222,6 +222,12 @@ section Finite
 
 variable [Finite C]
 
+/-- For finitely many objects, small hom types suffice for a small category algebra. -/
+instance instSmallOfFinite [LocallySmall.{w} C] : Small.{w} (CategoryAlgebra C) := by
+  obtain ⟨_, ⟨e⟩⟩ := Finite.exists_equiv_fin C
+  let : Small.{w} C := small_map e
+  infer_instance
+
 private noncomputable def identity : CategoryAlgebra C :=
   letI := Fintype.ofFinite C
   ∑ X : C, single (X, X) (𝟙 X)
@@ -312,59 +318,80 @@ theorem completeOrthogonalIdempotents_single_id [Fintype C] :
   CompleteOrthogonalIdempotents.iff_ortho_complete.mpr
     ⟨fun _ _ h ↦ single_mul_single_of_ne h _ _, one_eq_sum_single.symm⟩
 
-private theorem sum_comp_single [Fintype C] {X Z U V W T : C} (f : U ⟶ V) (g : W ⟶ T) :
-    (single (U, V) f * single (W, T) g) (X, Z) =
-      ∑ Y : C, (single (U, V) f) (X, Y) ≫ (single (W, T) g) (Y, Z) := by
-  classical
+/-- The row at `X`, viewed as a finitely supported family of morphisms out of `X`. -/
+noncomputable def row (a : CategoryAlgebra C) (X : C) : Π₀ Y : C, X ⟶ Y :=
+  DFinsupp.comapDomain (Prod.mk X) (Prod.mk_right_injective X) a
+
+@[simp]
+theorem row_apply (a : CategoryAlgebra C) (X Y : C) : a.row X Y = a (X, Y) :=
+  DFinsupp.comapDomain_apply (β := fun p : C × C ↦ p.1 ⟶ p.2)
+    (Prod.mk X) (Prod.mk_right_injective X) a Y
+
+private theorem single_mul_apply {X Z U V : C} (f : U ⟶ V) (b : CategoryAlgebra C) :
+    (single (U, V) f * b) (X, Z) = single (U, V) f (X, V) ≫ b (V, Z) := by
+  let product := (evalAddHom (X, Z)).comp (AddMonoidHom.mulLeft (single (U, V) f))
+  let comp := (leftComp Z (single (U, V) f (X, V))).comp (evalAddHom (V, Z))
+  suffices h : product = comp from DFunLike.congr_fun h b
+  apply addHom_ext
+  rintro ⟨W, T⟩ g
+  -- Expose the entries directly so the single-entry lemmas match under the bundled maps.
+  change (single (U, V) f * single (W, T) g) (X, Z) =
+    single (U, V) f (X, V) ≫ single (W, T) g (V, Z)
   by_cases h : V = W
   · subst W
-    rw [single_mul_single f g, Finset.sum_eq_single V]
-    · by_cases h₁ : X = U
-      · subst U
-        by_cases h₂ : Z = T
-        · subst T
-          simp
-        · rw [single_apply_of_ne (p := (X, T)) (q := (X, Z))
-            (fun e ↦ h₂ (congrArg Prod.snd e)) (f ≫ g),
-            single_apply_of_ne (p := (V, T)) (q := (V, Z))
-              (fun e ↦ h₂ (congrArg Prod.snd e)) g, comp_zero]
-      · rw [single_apply_of_ne (p := (U, T)) (q := (X, Z))
-            (fun e ↦ h₁ (congrArg Prod.fst e)) (f ≫ g),
-          single_apply_of_ne (p := (U, V)) (q := (X, V))
-            (fun e ↦ h₁ (congrArg Prod.fst e)) f, zero_comp]
-    · intro Y _ hY
-      rw [single_apply_of_ne (p := (U, V)) (q := (X, Y))
-            (fun e ↦ hY (congrArg Prod.snd e)) f, zero_comp]
-    · simp
-  · rw [single_mul_single_of_ne h f g, zero_apply]
-    symm
-    apply Finset.sum_eq_zero
-    intro Y _
-    by_cases hY : Y = V
-    · subst Y
-      rw [single_apply_of_ne (p := (W, T)) (q := (V, Z))
-            (fun e ↦ h (congrArg Prod.fst e)) g, comp_zero]
-    · rw [single_apply_of_ne (p := (U, V)) (q := (X, Y))
-            (fun e ↦ hY (congrArg Prod.snd e)) f, zero_comp]
+    by_cases h₁ : X = U
+    · subst U
+      by_cases h₂ : Z = T
+      · subst T
+        simp
+      · simp [h₂]
+    · simp [h₁]
+  · simp [h, single_mul_single_of_ne h f g]
+
+open Classical in
+/-- Each product entry sums composites over the support of the corresponding row of `a`. -/
+theorem mul_apply_support (a b : CategoryAlgebra C) (X Z : C) :
+    (a * b) (X, Z) = ∑ Y ∈ (a.row X).support, a (X, Y) ≫ b (Y, Z) := by
+  let rowHom : CategoryAlgebra C →+ Π₀ Y : C, X ⟶ Y :=
+    { toFun := fun a ↦ a.row X
+      map_zero' := DFinsupp.comapDomain_zero _ _
+      map_add' := DFinsupp.comapDomain_add _ _ }
+  let sumComp := DFinsupp.sumAddHom fun Y ↦ rightComp X (b (Y, Z))
+  let product := (evalAddHom (X, Z)).comp (AddMonoidHom.mulRight b)
+  have h : product = sumComp.comp rowHom := by
+    apply addHom_ext
+    rintro ⟨U, V⟩ f
+    -- The bundled row map is definitionally row extraction, which lets us rewrite its value.
+    change (single (U, V) f * b) (X, Z) = sumComp ((single (U, V) f).row X)
+    rw [single_mul_apply]
+    by_cases h : X = U
+    · subst U
+      rw [single_apply_same]
+      have hrow : (single (X, V) f).row X = DFinsupp.single V f :=
+        DFinsupp.comapDomain_single (β := fun p : C × C ↦ p.1 ⟶ p.2)
+          (Prod.mk X) (Prod.mk_right_injective X) V f
+      rw [hrow, DFinsupp.sumAddHom_single]
+      rfl
+    · have hrow : (single (U, V) f).row X = 0 := by
+        ext Y
+        simp [h]
+      rw [hrow, map_zero]
+      simp [h]
+  calc
+    (a * b) (X, Z) = product a := rfl
+    _ = sumComp (a.row X) := DFunLike.congr_fun h a
+    _ = _ := by
+      rw [DFinsupp.sumAddHom_apply]
+      rfl
 
 /-- Each product entry is the sum of the composites through the intermediate objects. -/
 theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
     (a * b) (X, Z) = ∑ Y : C, a (X, Y) ≫ b (Y, Z) := by
-  let product := AddMonoidHom.compr₂ AddMonoidHom.mul (evalAddHom (X, Z))
-  let contraction : CategoryAlgebra C →+ CategoryAlgebra C →+ (X ⟶ Z) :=
-    ∑ Y : C, (AddMonoidHom.compl₂ compHom (evalAddHom (Y, Z))).comp (evalAddHom (X, Y))
-  have h : product = contraction := by
-    apply addHom_ext
-    rintro ⟨U, V⟩ f
-    apply addHom_ext
-    rintro ⟨W, T⟩ g
-    simp only [product, contraction, AddMonoidHom.compr₂_apply, AddMonoidHom.mul_apply,
-      AddMonoidHom.finsetSum_apply, AddMonoidHom.comp_apply, AddMonoidHom.compl₂_apply]
-    exact sum_comp_single (X := X) (Z := Z) (U := U) (V := V) (W := W) (T := T) f g
-  have hab := DFunLike.congr_fun (DFunLike.congr_fun h a) b
-  simp only [product, contraction, AddMonoidHom.compr₂_apply, AddMonoidHom.mul_apply,
-    AddMonoidHom.finsetSum_apply, AddMonoidHom.comp_apply, AddMonoidHom.compl₂_apply] at hab
-  exact hab
+  classical
+  rw [mul_apply_support]
+  refine Finset.sum_subset (Finset.subset_univ _) fun Y _ hY ↦ ?_
+  simp only [DFinsupp.mem_support_toFun, row_apply, not_not] at hY
+  rw [hY, zero_comp]
 
 section Linear
 
