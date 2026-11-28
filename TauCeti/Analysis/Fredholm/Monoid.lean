@@ -99,8 +99,9 @@ noncomputable def fredholmIndexMonoidHom :
       map_one' := by rw [IsFredholm.coe_one, one_def, index_id, ofAdd_zero]
       map_mul' := fun S T => by
         rw [IsFredholm.coe_mul, mul_def, index_comp S.property T.property, ofAdd_add] }
-    fun S T γ => by
-      simpa using congrArg (Multiplicative.ofAdd ∘ fredholmIndex) (sound γ)
+    -- The index is constant along a path of Fredholm operators.
+    fun _ _ γ => congrArg Multiplicative.ofAdd
+      ((γ.map continuous_subtypeVal).index_eq fun t ↦ (γ t).property)
 
 @[simp]
 theorem fredholmIndexMonoidHom_apply (x : ZerothHomotopy {T : E →L[𝕜] E // T.IsFredholm}) :
@@ -108,20 +109,21 @@ theorem fredholmIndexMonoidHom_apply (x : ZerothHomotopy {T : E →L[𝕜] E // 
   induction x
   simp [fredholmIndexMonoidHom]
 
+@[simp]
+theorem coe_fredholmIndexMonoidHom :
+    ⇑(fredholmIndexMonoidHom 𝕜 E) = Multiplicative.ofAdd ∘ fredholmIndex :=
+  funext fredholmIndexMonoidHom_apply
+
 /-- The index of a product of path components of Fredholm operators is the sum of the indices. -/
 @[simp]
 theorem fredholmIndex_mul (x y : ZerothHomotopy {T : E →L[𝕜] E // T.IsFredholm}) :
     (x * y).fredholmIndex = x.fredholmIndex + y.fredholmIndex := by
-  have h := map_mul (fredholmIndexMonoidHom 𝕜 E) x y
-  rw [fredholmIndexMonoidHom_apply, fredholmIndexMonoidHom_apply, fredholmIndexMonoidHom_apply,
-    ← ofAdd_add] at h
-  exact Multiplicative.ofAdd.injective h
+  simpa using congrArg Multiplicative.toAdd (map_mul (fredholmIndexMonoidHom 𝕜 E) x y)
 
 /-- The path component of the identity has index `0`. -/
 @[simp]
 theorem fredholmIndex_one :
     (1 : ZerothHomotopy {T : E →L[𝕜] E // T.IsFredholm}).fredholmIndex = 0 := by
-  have h := map_one (fredholmIndexMonoidHom 𝕜 E)
-  rwa [fredholmIndexMonoidHom_apply, ofAdd_eq_one] at h
+  simpa using congrArg Multiplicative.toAdd (map_one (fredholmIndexMonoidHom 𝕜 E))
 
 end ZerothHomotopy
