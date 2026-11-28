@@ -42,13 +42,14 @@ of `K`.
 * `TauCeti.puiseuxField.exists_pos_nat_sub_C_mem_scaledIntegralSeries`,
   `TauCeti.puiseuxField.exists_pos_nat_smul_mem_scaledIntegralSeries`,
   `TauCeti.puiseuxField.exists_pos_nat_mem_scaledIntegralSeries_of_isIntegral`,
-  `TauCeti.puiseuxField.exists_pos_nat_mul_isIntegral_coeff`, and
-  `TauCeti.puiseuxField.exists_pos_nat_smul_mem_scaledIntegralSeries_rat`: Eisenstein denominator
+  `TauCeti.puiseuxField.exists_pos_nat_mul_isIntegral_coeff`,
+  `TauCeti.puiseuxField.exists_pos_nat_smul_mem_scaledIntegralSeries_rat`, and
+  `TauCeti.puiseuxField.exists_pos_nat_mem_scaledIntegralSeries_rat`: Eisenstein denominator
   bounds for algebraic Puiseux series of nonnegative order.
 
 ## References
 
-* Yu. Bilu and M. Borichev, *Remarks on Eisenstein*, J. Aust. Math. Soc. **94** (2013), 158–180
+* Yu. Bilu and A. Borichev, *Remarks on Eisenstein*, J. Aust. Math. Soc. **94** (2013), 158–180
   (`arXiv:1112.2290v2`), §1 and Theorem 6.1.
 -/
 
