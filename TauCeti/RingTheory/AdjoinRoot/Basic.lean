@@ -37,7 +37,8 @@ of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ 
   `AdjoinRoot p → AdjoinRoot (p.map f)` is the extension of the kernel of `f`, so that
   `AdjoinRoot (p.map f)` is the reduction of `AdjoinRoot p` modulo `ker f`.
 * `AdjoinRoot.algHomOfDvd_mk`: for `g ∣ f`, the reduction `AdjoinRoot f →ₐ[R] AdjoinRoot g` sends
-  the class of `p` to the class of `p`; `AdjoinRoot.algHomOfDvd_algHomOfDvd` and
+  the class of `p` to the class of `p`; `AdjoinRoot.algHomOfDvd_surjective`: it is surjective;
+  `AdjoinRoot.algHomOfDvd_algHomOfDvd` and
   `AdjoinRoot.algHomOfDvd_self`: these reductions compose, and reduction modulo `f` itself is the
   identity.
 * `AdjoinRoot.algHom_mk`: an algebra map out of `AdjoinRoot g` sends the class of `p` to the
@@ -185,6 +186,12 @@ of `p` modulo `f` to its class modulo `g`. -/
 lemma algHomOfDvd_mk [Algebra R S] {f g : S[X]} (h : g ∣ f) (p : S[X]) :
     algHomOfDvd R f g h (mk f p) = mk g p := by
   simp [algHomOfDvd]
+
+/-- The reduction map `AdjoinRoot.algHomOfDvd` to the quotient by a divisor `g ∣ f` is
+surjective. -/
+lemma algHomOfDvd_surjective [Algebra R S] {f g : S[X]} (h : g ∣ f) :
+    Function.Surjective (algHomOfDvd R f g h) :=
+  map_surjective Function.surjective_id (by simpa)
 
 /-- Reducing modulo `g ∣ f` and then modulo `k ∣ g` is reducing modulo `k`. -/
 @[simp]

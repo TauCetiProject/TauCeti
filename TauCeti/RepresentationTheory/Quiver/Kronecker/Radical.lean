@@ -51,16 +51,6 @@ private noncomputable abbrev jordanQuotient (n : ℕ) :
     jordanSpace k (n + 1) →ₐ[k] jordanSpace k n :=
   AdjoinRoot.algHomOfDvd k _ _ (pow_dvd_pow (X : k[X]) (Nat.le_succ (n + 1)))
 
-private theorem jordanQuotient_surjective (n : ℕ) :
-    Function.Surjective (jordanQuotient (k := k) n) := by
-  have hle : Ideal.span {(X : k[X]) ^ (n + 1 + 1)} ≤ Ideal.span {(X : k[X]) ^ (n + 1)} :=
-    Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow X (Nat.le_succ (n + 1)))
-  have h : jordanQuotient (k := k) n = Ideal.Quotient.factorₐ k hle :=
-    AdjoinRoot.algHom_ext ((AdjoinRoot.algHomOfDvd_root ..).trans
-      (Ideal.Quotient.factorₐ_apply_mk k hle X).symm)
-  rw [h]
-  exact Ideal.Quotient.factor_surjective hle
-
 private noncomputable def jordanRepQuotient (a : A) (n : ℕ) :
     kroneckerJordanRep k a (n + 1) ⟶ kroneckerJordanRep k a n :=
   kroneckerHom (ModuleCat.ofHom (jordanQuotient n).toLinearMap)
@@ -68,11 +58,18 @@ private noncomputable def jordanRepQuotient (a : A) (n : ℕ) :
       by_cases h : b = a
       · subst b
         rw [kroneckerJordanRep_map_arrowPath_self, kroneckerJordanRep_map_arrowPath_self]
-        refine ModuleCat.hom_ext (LinearMap.ext fun (x : jordanSpace k (n + 1)) ↦ ?_)
-        -- Read the two bundled composites on the quotient-ring carriers.
-        change jordanQuotient n (AdjoinRoot.root ((X : k[X]) ^ (n + 1 + 1)) * x) =
-          AdjoinRoot.root ((X : k[X]) ^ (n + 1)) * jordanQuotient n x
-        rw [map_mul, AdjoinRoot.algHomOfDvd_root]
+        -- The square is stated on the quotient rings: the objects of `kroneckerJordanRep` are
+        -- these carriers only after unfolding `kroneckerRep`, and on the original goal
+        -- `ModuleCat.hom_comp` finds no instance.
+        have hcomm :
+            ModuleCat.ofHom (LinearMap.mulLeft k (AdjoinRoot.root ((X : k[X]) ^ (n + 1 + 1)))) ≫
+              ModuleCat.ofHom (jordanQuotient n).toLinearMap =
+            ModuleCat.ofHom (jordanQuotient n).toLinearMap ≫
+              ModuleCat.ofHom (LinearMap.mulLeft k (AdjoinRoot.root ((X : k[X]) ^ (n + 1)))) := by
+          refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+          simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+            AlgHom.toLinearMap_apply, LinearMap.mulLeft_apply, map_mul, AdjoinRoot.algHomOfDvd_root]
+        exact hcomm
       · rw [kroneckerJordanRep_map_arrowPath_of_ne h, kroneckerJordanRep_map_arrowPath_of_ne h]
         exact (Category.id_comp _).trans (Category.comp_id _).symm
 
@@ -81,7 +78,8 @@ private theorem epi_jordanRepQuotient (a : A) (n : ℕ) :
   rw [NatTrans.epi_iff_epi_app]
   intro i
   have hq : Epi (ModuleCat.ofHom (jordanQuotient (k := k) n).toLinearMap) :=
-    (ModuleCat.epi_iff_surjective _).mpr (jordanQuotient_surjective n)
+    (ModuleCat.epi_iff_surjective _).mpr
+      (AdjoinRoot.algHomOfDvd_surjective (pow_dvd_pow X (Nat.le_succ (n + 1))))
   cases i with
   | src =>
     have h : (jordanRepQuotient (k := k) a n).app (src : Paths (Quiver.Kronecker A)) =
@@ -115,36 +113,34 @@ private theorem simpleToJordan_app_generator (a : A) (n : ℕ) :
 private theorem simpleToJordan_comp (a : A) (n : ℕ) :
     simpleToJordan (k := k) a (n + 1) ≫ jordanRepQuotient a n = simpleToJordan a n := by
   refine kroneckerRep_hom_ext (Limits.IsZero.eq_of_src (isZero_simpleRep_obj src_ne_tgt) _ _) ?_
-  -- Use the vertex as an object of the path category to rewrite the natural transformations.
-  let i := (Paths.of (Quiver.Kronecker A)).obj (tgt : Quiver.Kronecker A)
-  change (simpleToJordan a (n + 1) ≫ jordanRepQuotient a n).app i = (simpleToJordan a n).app i
-  rw [NatTrans.comp_app]
-  have hq : (jordanRepQuotient (k := k) a n).app i =
-      ModuleCat.ofHom (jordanQuotient n).toLinearMap := kroneckerHom_app_tgt _ _ _
-  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k x
-  -- Evaluate the two linear maps on a scalar multiple of the sink generator.
-  change ((simpleToJordan a (n + 1)).app i ≫ (jordanRepQuotient a n).app i)
-      (c • simpleRepGenerator k (tgt : Quiver.Kronecker A)) =
-    (simpleToJordan a n).app i (c • simpleRepGenerator k (tgt : Quiver.Kronecker A))
-  rw [hq]
-  simp only [map_smul]
-  -- The second map in the composite is the quotient algebra homomorphism.
-  let generator := simpleRepGenerator k (tgt : Quiver.Kronecker A)
-  change c • jordanQuotient n ((simpleToJordan a (n + 1)).app i generator) =
-    c • (simpleToJordan a n).app i generator
-  exact congrArg (c • ·) (by
-    dsimp only [i, generator]
-    rw [simpleToJordan_app_generator, simpleToJordan_app_generator, map_one])
+  -- The component is stated at the vertex as an object of the path category: at the ascribed
+  -- vertex `(tgt : Paths _)` the pattern of `NatTrans.comp_app` is not found.
+  have htgt : (simpleToJordan a (n + 1) ≫ jordanRepQuotient a n).app
+      ((Paths.of (Quiver.Kronecker A)).obj tgt) =
+      (simpleToJordan (k := k) a n).app ((Paths.of (Quiver.Kronecker A)).obj tgt) := by
+    have hq : (jordanRepQuotient (k := k) a n).app ((Paths.of (Quiver.Kronecker A)).obj tgt) =
+        ModuleCat.ofHom (jordanQuotient n).toLinearMap := kroneckerHom_app_tgt _ _ _
+    have hone : ModuleCat.ofHom (jordanQuotient (k := k) n).toLinearMap
+        (1 : jordanSpace k (n + 1)) = 1 := by
+      rw [ModuleCat.ofHom_apply, AlgHom.toLinearMap_apply, map_one]
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+    obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k x
+    rw [NatTrans.comp_app, ModuleCat.comp_apply, map_smul, map_smul, simpleToJordan_app_generator,
+      map_smul, simpleToJordan_app_generator, hq]
+    -- `rw [hone]` finds no instance here: after `hq` the goal still applies the map to an element
+    -- of `(kroneckerJordanRep k a (n + 1)).obj _`, which is `jordanSpace k (n + 1)` only after
+    -- unfolding `kroneckerRep`.
+    exact congrArg (c • ·) hone
+  exact htgt
 
 private theorem simpleToJordan_ne_zero (a : A) (n : ℕ) :
     simpleToJordan (k := k) a n ≠ 0 := by
   intro h
   have hn : (simpleToJordan (k := k) a n).app ((Paths.of (Quiver.Kronecker A)).obj tgt) = 0 :=
     (simpleRep_hom_eq_zero_iff _).mp h
-  apply one_ne_zero (α := jordanSpace k n)
-  rw [← simpleToJordan_app_generator (k := k) a n, hn]
-  rfl
+  have h1 := simpleToJordan_app_generator (k := k) a n
+  simp only [hn, ModuleCat.hom_zero, LinearMap.zero_apply] at h1
+  exact zero_ne_one (α := jordanSpace k n) h1
 
 private noncomputable abbrev finiteRepToModule (k : Type u) [Field k] (A : Type v) :
     ObjectProperty.FullSubcategory (IsFinDim.{u, 0, v, u} k (Quiver.Kronecker A)) ⥤
@@ -167,9 +163,6 @@ private theorem indecomposable_jordanModule {a b : A} (h : b ≠ a) (n : ℕ) :
   let e := quiverRepEquivalence.{u, 0, v, u} k (Quiver.Kronecker A)
   exact e.functor.indecomposable_obj_of_map_bijective
     (indecomposable_kroneckerJordanRep h) (e.fullyFaithfulFunctor.map_bijective _ _)
-
-local instance [Finite A] : Finite (Quiver.TotalPath (Quiver.Kronecker A)) :=
-  Finite.of_equiv (A ⊕ Bool) totalPathEquivArrowSumBool.symm
 
 private theorem jordanModuleQuotient_mem_radical [Finite A] {a b : A} (h : b ≠ a) (n : ℕ) :
     (finiteRepToModule k A).map
