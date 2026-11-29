@@ -77,18 +77,16 @@ theorem map_mem_strictKernel_iff {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
       a ∈ A.strictKernel n := by
   rw [mem_strictKernel_iff, mem_strictKernel_iff, map_augmentation_map]
 
-/-- A morphism of `C_Λ` maps the strict kernel of its source into that of its target. -/
-theorem map_mem_strictKernel {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) {a : GL n A.obj.left}
-    (ha : a ∈ A.strictKernel n) :
-    GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a ∈ B.strictKernel n :=
-  (map_mem_strictKernel_iff f).mpr ha
-
 variable (n) in
 /-- The homomorphism `Γ̂ₙ(A) →* Γ̂ₙ(B)` of strict kernels induced by a morphism `f : A ⟶ B` of
 `C_Λ`, applying `f` to the matrix entries. -/
-def strictKernelMap {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) : A.strictKernel n →* B.strictKernel n :=
-  ((GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left)).comp
-    (A.strictKernel n).subtype).codRestrict _ fun a ↦ map_mem_strictKernel f a.property
+def strictKernelMap {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :
+    A.strictKernel n →* B.strictKernel n := by
+  let φ := GeneralLinearGroup.map (n := n) (f.hom.left.hom : A.obj.left →+* B.obj.left)
+  have h : A.strictKernel n = (B.strictKernel n).comap φ := by
+    ext a
+    exact (map_mem_strictKernel_iff f).symm
+  exact (φ.subgroupComap (B.strictKernel n)).comp (MulEquiv.subgroupCongr h).toMonoidHom
 
 @[simp]
 theorem coe_strictKernelMap_apply {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) (a : A.strictKernel n) :
@@ -110,20 +108,11 @@ theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B �
 theorem strictKernelMap_surjective {A B : ArtinLocalAlg Λ k}
     (f : A ⟶ B) (hf : Function.Surjective f.hom.left.hom) :
     Function.Surjective (strictKernelMap n f) := by
-  let φ := GeneralLinearGroup.map (n := n) (f.hom.left.hom : A.obj.left →+* B.obj.left)
-  have h : A.strictKernel n = (B.strictKernel n).comap φ := by
-    ext a
-    exact (map_mem_strictKernel_iff f).symm
-  have hmap : (strictKernelMap n f : A.strictKernel n → B.strictKernel n) =
-      φ.subgroupComap (B.strictKernel n) ∘ MulEquiv.subgroupCongr h := by
-    funext a
-    apply Subtype.ext
-    rw [coe_strictKernelMap_apply, Function.comp_apply]
-    exact ((MonoidHom.subgroupComap_apply_coe φ (B.strictKernel n) _).trans
-      (congrArg φ (MulEquiv.subgroupCongr_apply h a))).symm
-  rw [hmap]
-  exact (φ.subgroupComap_surjective (B.strictKernel n)
-    (GeneralLinearGroup.map_surjective _ hf)).comp (MulEquiv.subgroupCongr h).surjective
+  unfold strictKernelMap
+  exact ((GeneralLinearGroup.map _).subgroupComap_surjective (B.strictKernel n)
+    (GeneralLinearGroup.map_surjective
+      (f.hom.left.hom : A.obj.left →+* B.obj.left) hf)).comp
+        (MulEquiv.subgroupCongr _).surjective
 
 /-- Over the residue field the strict kernel is trivial: reduction to `k` is the identity. -/
 @[simp]
@@ -145,32 +134,17 @@ local notation "P" => ArtinLocalAlg.pullback f g hg
 local notation "p₁" => pullbackFst f g hg
 local notation "p₂" => pullbackSnd f g hg
 
--- The coefficient pullback uses the same carrier as the ring pullback. These abbreviations
--- let the matrix equivalence compute before passing to the bundled coefficient projections.
-/-- Pairs of invertible matrices whose coefficient images agree. -/
-abbrev compatibleGL :=
-  ((GeneralLinearGroup.map (f.hom.left.hom : A₁.obj.left →+* B.obj.left)).comp
-    (MonoidHom.fst (GL n A₁.obj.left) (GL n A₂.obj.left))).eqLocus
-    ((GeneralLinearGroup.map (g.hom.left.hom : A₂.obj.left →+* B.obj.left)).comp
-      (MonoidHom.snd (GL n A₁.obj.left) (GL n A₂.obj.left)))
-
-/-- Invertible matrices over a coefficient pullback are compatible pairs of matrices. -/
--- The ring equivalence uses `Units.map` along the induced matrix-ring map, which is
--- definitionally `GeneralLinearGroup.map`.
-abbrev pullbackGL :
-    GL n (P).obj.left ≃* compatibleGL (n := n) f g :=
-  RingHom.pullbackGLEquiv (f.hom.left.hom : A₁.obj.left →+* B.obj.left)
-    (g.hom.left.hom : A₂.obj.left →+* B.obj.left) n
-
 -- Record both inverse projections together using the public ring-level gluing equations.
 /-- A glued invertible matrix projects to the two matrices from which it was glued. -/
-theorem pullbackGL_symm_projections (a : compatibleGL (n := n) f g) :
+theorem pullbackGL_symm_projections (a : _) :
     (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left)
-        ((pullbackGL f g hg).symm a),
+        ((RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom
+          g.hom.left.hom.toRingHom n).symm a),
       GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left)
-        ((pullbackGL f g hg).symm a)) = (a.val.1, a.val.2) := by
+        ((RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom
+          g.hom.left.hom.toRingHom n).symm a)) = (a.val.1, a.val.2) := by
   rw [pullbackFst_toRingHom, pullbackSnd_toRingHom]
-  simpa only [GeneralLinearGroup.map, pullbackGL] using
+  simpa only [GeneralLinearGroup.map] using
     Prod.ext (RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ a)
       (RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ a)
 
@@ -193,13 +167,13 @@ theorem existsUnique_strictKernelMap_pullback {a₁ : A₁.strictKernel n}
   have hab : GeneralLinearGroup.map (f.hom.left.hom : A₁.obj.left →+* B.obj.left) a₁.val =
       GeneralLinearGroup.map (g.hom.left.hom : A₂.obj.left →+* B.obj.left) a₂.val := by
     simpa only [coe_strictKernelMap_apply] using congrArg Subtype.val h
-  let pair : compatibleGL (n := n) f g := ⟨(a₁.val, a₂.val), hab⟩
-  let b : GL n (P).obj.left := (pullbackGL f g hg).symm pair
+  let e := RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom g.hom.left.hom.toRingHom n
+  let b : GL n (P).obj.left := e.symm ⟨(a₁.val, a₂.val), hab⟩
   have hbproj :
       (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b,
         GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b) =
       (a₁.val, a₂.val) := by
-    exact pullbackGL_symm_projections f g hg pair
+    exact pullbackGL_symm_projections f g hg ⟨(a₁.val, a₂.val), hab⟩
   have hb₁ : GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b =
       a₁.val := congrArg Prod.fst hbproj
   have hb₂ : GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b =

@@ -60,12 +60,16 @@ theorem Lift.eq_of_map_pullback_eq {ρ σ : Lift ρbar P}
 theorem Lift.existsUnique_map_pullback {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
     (h : ρ₁.map f = ρ₂.map g) :
     ∃! ρ : Lift ρbar P, ρ.map p₁ = ρ₁ ∧ ρ.map p₂ = ρ₂ := by
-  let pair := (ρ₁.toMonoidHom.prod ρ₂.toMonoidHom).codRestrict (compatibleGL f g) fun x ↦ by
+  let e := RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom g.hom.left.hom.toRingHom n
+  refine
+    let pair := (ρ₁.toMonoidHom.prod ρ₂.toMonoidHom).codRestrict (_ : Subgroup _) ?compatibility
+    let ρ : G →* GL n (P).obj.left := e.symm.toMonoidHom.comp pair
+    ?_
+  case compatibility =>
+    intro x
     have hx := congrArg (fun t : Lift ρbar B ↦ t x) h
     rw [Lift.map_apply, Lift.map_apply] at hx
     exact hx
-  let e := pullbackGL (n := n) f g hg
-  let ρ : G →* GL n (P).obj.left := e.symm.toMonoidHom.comp pair
   have hρ (x : G) :
       (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) (ρ x),
         GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) (ρ x)) =
