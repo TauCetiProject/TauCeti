@@ -293,6 +293,14 @@ theorem evalVector_apply (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R
     evalVector μ hμ y U = eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U)) :=
   (rfl)
 
+/-- Evaluation vectors commute with a change of coefficient ring. -/
+@[simp] theorem evalVector_map {S : Type*} [CommRing S] (φ : R →+* S)
+    (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
+    evalVector μ hμ (y.map φ) = φ ∘ evalVector μ hμ y := by
+  funext T
+  simp only [Function.comp_apply, evalVector_apply, MvPolynomial.map_eval, map_bideterminant,
+    Matrix.map_apply, Function.comp_def]
+
 /-- **The Schur matrix acts on evaluation vectors**: `S(z) *ᵥ ev_y = ev_{z * y}`. -/
 theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin N') (Fin N) R)
     (y : Matrix (Fin N) (Fin n) R) :
