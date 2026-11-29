@@ -57,9 +57,11 @@ theorem singleFunctorHomLinearEquivExt_apply_hom (X Y : C) (a b : ℤ) (n : ℕ)
         (((singleFunctors C).shiftIso (-b) b 0 (by omega)).inv.app Y)⟦a⟧' ≫
         (shiftFunctorAdd' (DerivedCategory C) (-b) a (n : ℤ) (by omega)).inv.app
           ((singleFunctor C 0).obj Y) := by
-  rw [← Abelian.Ext.homAddEquiv_apply, ← AddEquiv.toFun_eq_coe,
-    ← Abelian.Ext.homLinearEquiv_apply (R := R)]
-  simp [singleFunctorHomLinearEquivExt, Linear.homCongr_apply, Category.assoc]
+  have hhom (g : ShiftedHom ((singleFunctor C 0).obj X) ((singleFunctor C 0).obj Y) (n : ℤ)) :
+      (Abelian.Ext.homAddEquiv.symm g).hom = g := by
+    simpa only [Abelian.Ext.homAddEquiv_apply] using
+      (Abelian.Ext.homAddEquiv (X := X) (Y := Y) (n := n)).apply_symm_apply g
+  simp [singleFunctorHomLinearEquivExt, hhom, Linear.homCongr_apply, Category.assoc]
 
 /-- The inverse of `singleFunctorHomLinearEquivExt` conjugates `x.hom` back along the canonical
 shift isomorphisms for `singleFunctors` and takes the preimage under shifting by `a`. -/

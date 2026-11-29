@@ -22,9 +22,11 @@ heart with the objects of `C`, and provides morphism-factorization results for t
 objects.
 
 * The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
-  (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces
-  an isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`).
-  Both follow from the long exact cohomology sequence of the truncation triangle.
+  (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), the map `τ_{≤n} X ⟶ X` induces an
+  isomorphism on `Hᵠ` for `q ≤ n` (`DerivedCategory.isIso_homologyFunctor_map_truncLEι_app`), and
+  the map `X ⟶ τ_{≥n} X` induces an isomorphism on `Hᵠ` for `n ≤ q`
+  (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`).
+  All follow from the long exact cohomology sequence of the truncation triangle.
 * An object `Y` that is both `≥ q` and `≤ q` is isomorphic to its cohomology `Hᵠ(Y)` placed in
   degree `q` (`DerivedCategory.isoSingleFunctorHomology`), by an isomorphism which induces the
   canonical one on `Hᵠ` (`DerivedCategory.homologyFunctor_map_isoSingleFunctorHomology_hom`).
@@ -81,6 +83,13 @@ lemma isIso_homologyFunctor_map_truncLTι_app (X : DerivedCategory C) {q n : ℤ
   have : Epi ((homologyFunctor C q).map ((t.truncLTι n).app X)) :=
     (HomologySequence.epi_homologyMap_mor₁_iff _ hT q).2 (h₀.eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
+
+/-- The map `τ_{≤n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q ≤ n`. -/
+lemma isIso_homologyFunctor_map_truncLEι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q ≤ n) :
+    IsIso ((homologyFunctor C q).map ((t.truncLEι n).app X)) := by
+  rw [← t.truncLEIsoTruncLT_hom_ι_app n (n + 1) rfl X, Functor.map_comp]
+  have := isIso_homologyFunctor_map_truncLTι_app X (Int.lt_add_one_iff.mpr hqn)
+  infer_instance
 
 /-- The map `X ⟶ τ_{≥n} X` induces an isomorphism on `Hᵠ` for `n ≤ q`. -/
 lemma isIso_homologyFunctor_map_truncGEπ_app (X : DerivedCategory C) {q n : ℤ} (hnq : n ≤ q) :
@@ -268,7 +277,7 @@ theorem homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE {X Y : DerivedCategory C
     (homologyFunctor C n).map f = 0 ↔ f = 0 := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ by simp [hf]⟩
   have : IsIso ((homologyFunctor C n).map ((TStructure.t.truncLEι n).app Y)) :=
-    isIso_homologyFunctor_map_truncLTι_app Y (Int.lt_add_one_iff.mpr le_rfl)
+    isIso_homologyFunctor_map_truncLEι_app Y le_rfl
   let g : X ⟶ (TStructure.t.truncLE n).obj Y := TStructure.t.liftTruncLE f n
   have hg : (homologyFunctor C n).map g = 0 := by
     rw [← cancel_mono ((homologyFunctor C n).map ((TStructure.t.truncLEι n).app Y)),

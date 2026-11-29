@@ -336,9 +336,7 @@ private theorem zmod2_ghost_ker :
       intro d hd
       rcases d with _ | _ | d
       · simp [a, hk₀, two_mul]
-      · rw [Polynomial.coeff_sub, hk₁, Polynomial.coeff_ofNat_mul, Polynomial.coeff_add,
-          Polynomial.coeff_C_succ, Polynomial.coeff_mul_X, Polynomial.coeff_C_zero, zero_add]
-        ring
+      · simp [a, hk₁, -eq_intCast]
       · omega
     obtain ⟨b, hb⟩ := hdvd
     exact Ideal.mem_span_pair.mpr ⟨a, b, by rw [mul_comm a 2, mul_comm b, ← hb]; ring⟩
