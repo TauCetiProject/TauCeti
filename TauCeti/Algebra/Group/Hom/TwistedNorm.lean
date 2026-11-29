@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Ring.Hom.Defs
 import Mathlib.Algebra.Group.Hom.Defs
 import Mathlib.Data.Finset.Range
 
 /-!
-# Twisted norms of monoid endomorphisms
+# Twisted norms and twisted conjugation
 
 For an endomorphism `τ : M →* M` of a (possibly noncommutative) monoid `M`, the `p`-th **twisted
 norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
-`δ * τ δ * τ² δ * ... * τ^(p - 1) δ`.
+`δ * τ δ * τ² δ * ... * τ^(p - 1) δ`. In a group, twisted conjugation by `y` sends `δ` to
+`y * δ * (τ y)⁻¹`.
 
 ## Main definitions and results
 
@@ -24,6 +26,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
 * `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
+* `MonoidHom.twistedConjAction`: the twisted conjugation action associated to a group endomorphism.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
   `∏ i ∈ Finset.range p, τ^[i] δ`.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
@@ -90,5 +93,21 @@ theorem twistedNorm_ringHom_eq_prod_pow {R : Type*} [CommSemiring R] (σ : R →
   rw [twistedNorm_eq_prod_iterate]
   refine prod_congr rfl fun i _ ↦ ?_
   simp [RingHom.coe_pow]
+
+variable {G : Type*} [Group G]
+
+/-- The left twisted conjugation action `y • δ = y * δ * (F y)⁻¹`. Acting by `y⁻¹`
+gives the convention `y⁻¹ * δ * F y` for twisted conjugacy. -/
+@[instance_reducible] def twistedConjAction (F : G →* G) : MulAction G G where
+  smul y δ := y * δ * (F y)⁻¹
+  one_smul δ := (by simp : (1 : G) * δ * (F 1)⁻¹ = δ)
+  mul_smul y z δ := (by simp [mul_assoc] :
+    (y * z) * δ * (F (y * z))⁻¹ = y * (z * δ * (F z)⁻¹) * (F y)⁻¹)
+
+/-- The pointwise formula for twisted conjugation. Install the `SMul` field locally to use
+`•` for this action rather than for the default action by multiplication. -/
+@[simp] theorem twistedConjAction_smul (F : G →* G) (y δ : G) :
+    letI := F.twistedConjAction.toSMul
+    y • δ = y * δ * (F y)⁻¹ := (rfl)
 
 end MonoidHom

@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.Algebra.Group.Hom.TwistedNorm
 public import TauCeti.GroupTheory.FixedSubgroup
 import Mathlib.GroupTheory.GroupAction.Quotient
+import Mathlib.GroupTheory.Rank
 import Mathlib.Tactic.Group
 
 /-!
@@ -31,74 +32,66 @@ The construction uses the Lang-lift description of the norm from T. Shintani,
 
 public section
 
-namespace MonoidHom
-
-variable {G : Type*} [Group G]
-
-/-- The left twisted conjugation action `y • δ = y * δ * (F y)⁻¹`. Acting by `y⁻¹`
-gives the convention `y⁻¹ * δ * F y` for twisted conjugacy. -/
-@[instance_reducible] def twistedConjAction (F : G →* G) : MulAction G G where
-  smul y δ := y * δ * (F y)⁻¹
-  one_smul δ := (by simp : (1 : G) * δ * (F 1)⁻¹ = δ)
-  mul_smul y z δ := (by simp [mul_assoc] :
-    (y * z) * δ * (F (y * z))⁻¹ = y * (z * δ * (F z)⁻¹) * (F y)⁻¹)
-
-/-- The pointwise formula for twisted conjugation. -/
-@[simp] theorem twistedConjAction_smul (F : G →* G) (y δ : G) :
-    (F.twistedConjAction.toSMul.smul y δ) = y * δ * (F y)⁻¹ := (rfl)
-
-end MonoidHom
-
 namespace TauCeti
 
 open MonoidHom
 
-variable {G : Type*} [Group G] (F : G →* G) (d : ℕ)
+variable {G : Type*} [Group G] (F : Monoid.End G) (d : ℕ)
 
--- Elaborate powers in `Monoid.End G` but use the `MonoidHom` coercions throughout the proofs.
-local notation "F^[" n "]" => @id (G →* G) (@HPow.hPow (Monoid.End G) ℕ
-  (Monoid.End G) inferInstance F n)
+local notation "F^[" n "]" => ((F ^ n : Monoid.End G) : G →* G)
 local notation "G₁" => fixedSubgroup F
 local notation "Gₙ" => fixedSubgroup (F^[d])
 
 private theorem commute_shintani (a : G) : F (F^[d] a) = F^[d] (F a) :=
-  congrArg (fun f : Monoid.End G ↦ f a)
-    (Commute.self_pow (show Monoid.End G from F) d).eq
+  DFunLike.congr_fun (Commute.self_pow F d).eq a
 
-/-- The endomorphism of the `F^d`-fixed subgroup induced by `F`. -/
-def fixedSubgroupPowEnd : Gₙ →* Gₙ :=
-  (F.comp (Gₙ).subtype).codRestrict _ fun a ↦
-    mem_fixedSubgroup.mpr ((commute_shintani F d a).symm.trans (congrArg F a.property))
+/-- The twisted action on the `F^d`-fixed subgroup, read in the ambient group. -/
+theorem coe_fixedSubgroupPowEnd_twistedConjAction_smul (y δ : Gₙ) :
+    letI := (fixedSubgroupPowEnd F d).twistedConjAction.toSMul
+    (↑(y • δ) : G) = (y : G) * δ * (F y)⁻¹ := by
+  simp only [twistedConjAction_smul, Subgroup.coe_mul, Subgroup.coe_inv,
+    coe_fixedSubgroupPowEnd_apply]
 
-/-- The restricted endomorphism acts by `F` in the ambient group. -/
-@[simp] theorem coe_fixedSubgroupPowEnd_apply (a : Gₙ) :
-    (fixedSubgroupPowEnd F d a : G) = F a := (rfl)
+/-- Membership in the twisted stabilizer of `δ` is the fixedness equation for the twisted action. -/
+theorem mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff (y δ : Gₙ) :
+    y ∈ @MulAction.stabilizer Gₙ Gₙ _ (fixedSubgroupPowEnd F d).twistedConjAction δ ↔
+      (y : G) * δ * (F y)⁻¹ = δ := by
+  let : MulAction Gₙ Gₙ := (fixedSubgroupPowEnd F d).twistedConjAction
+  rw [MulAction.mem_stabilizer_iff, ← Subtype.coe_inj,
+    coe_fixedSubgroupPowEnd_twistedConjAction_smul]
+
+/-- The twisted stabilizer can also be described using the action of `y⁻¹`. -/
+theorem mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff_inv (y δ : Gₙ) :
+    y ∈ @MulAction.stabilizer Gₙ Gₙ _ (fixedSubgroupPowEnd F d).twistedConjAction δ ↔
+      (y : G)⁻¹ * δ * F y = δ := by
+  simpa only [Subgroup.inv_mem_iff, Subgroup.coe_inv, map_inv, inv_inv] using
+    mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff F d y⁻¹ δ
 
 /-- Twisted conjugacy classes of the `F^d`-fixed subgroup, under the action twisted by `F`. -/
-abbrev TwistedConjClasses :=
+abbrev FixedSubgroupPowTwistedConjClasses :=
   @MulAction.orbitRel.Quotient Gₙ Gₙ _ (fixedSubgroupPowEnd F d).twistedConjAction
 
 /-- Equality of twisted classes means conjugacy by `y⁻¹ * δ * F y` inside the fixed subgroup. -/
-theorem twistedConjClasses_mk_eq_mk_iff {a b : Gₙ} :
-    (⟦a⟧ : TwistedConjClasses F d) = ⟦b⟧ ↔
+theorem fixedSubgroupPowTwistedConjClasses_mk_eq_mk_iff {a b : Gₙ} :
+    (⟦a⟧ : FixedSubgroupPowTwistedConjClasses F d) = ⟦b⟧ ↔
       ∃ y : Gₙ, (y : G)⁻¹ * a * F y = b := by
   let A := (fixedSubgroupPowEnd F d).twistedConjAction
-  have hact (y : Gₙ) : ((A.toSMul.smul y a : Gₙ) : G) = (y : G) * a * (F y)⁻¹ := by
-    simp only [A, twistedConjAction_smul, Subgroup.coe_mul, Subgroup.coe_inv,
-      coe_fixedSubgroupPowEnd_apply]
   refine ⟨fun h ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
   · obtain ⟨y, hy⟩ := (@MulAction.mem_orbit_iff Gₙ Gₙ A.toSMul a b).mp (Quotient.exact h.symm)
-    have he := (hact y).symm.trans (congrArg ((↑) : Gₙ → G) hy)
+    have he := (coe_fixedSubgroupPowEnd_twistedConjAction_smul F d y a).symm.trans
+      (congrArg ((↑) : Gₙ → G) hy)
     exact ⟨y⁻¹, by simpa only [Subgroup.coe_inv, inv_inv, map_inv] using he⟩
   · refine (Quotient.sound (s := @MulAction.orbitRel Gₙ Gₙ _ A) ⟨y⁻¹, Subtype.ext ?_⟩).symm
-    exact (hact y⁻¹).trans (by simpa only [Subgroup.coe_inv, map_inv, inv_inv] using hy)
+    simpa only [coe_fixedSubgroupPowEnd_twistedConjAction_smul, Subgroup.coe_inv, map_inv,
+      inv_inv] using hy
 
 /-- The ordinary representative obtained from a Lang lift of a point fixed by `F^d`. -/
 def shintaniNormRep (δ : Gₙ) (x : G) (hx : x⁻¹ * F x = δ) : G₁ := by
   refine ⟨F^[d] x * x⁻¹, mem_fixedSubgroup.mpr ?_⟩
   have hFx : F x = x * δ := by rw [← hx]; group
   have hδ : F^[d] (δ : G) = δ := δ.property
-  rw [map_mul, map_inv, commute_shintani, hFx, map_mul, hδ]
+  -- The rewrites through `MonoidHom` applications fold `Monoid.End`.
+  erw [map_mul F, map_inv F, commute_shintani, hFx, map_mul F^[d], hδ]
   group
 
 /-- The representative is the right Lang defect of the same lift, for `F^d`. -/
@@ -110,18 +103,17 @@ No assertion about conjugacy over the smaller fixed subgroup is needed for this 
 theorem isConj_twistedNorm_shintaniNormRep (δ : Gₙ) (x : G) (hx : x⁻¹ * F x = δ) :
     IsConj (F.twistedNorm d δ) (shintaniNormRep F d δ x hx : G) := by
   refine isConj_iff.mpr ⟨x, ?_⟩
-  rw [coe_shintaniNormRep, ← hx, F.twistedNorm_inv_mul_apply]
-  have hpow : (⇑F)^[d] x = F^[d] x := (rfl)
-  rw [hpow]
+  erw [coe_shintaniNormRep, ← hx, F.twistedNorm_inv_mul_apply, Monoid.End.coe_pow]
   group
+  rfl
 
 /-- For any two Lang lifts, their ordinary representatives are conjugate in `G^F` exactly
 when the original points are twisted conjugate in `G^(F^d)`. -/
 theorem isConj_shintaniNormRep_iff {a b : Gₙ} {x z : G}
     (hx : x⁻¹ * F x = a) (hz : z⁻¹ * F z = b) :
     IsConj (shintaniNormRep F d a x hx) (shintaniNormRep F d b z hz) ↔
-      (⟦a⟧ : TwistedConjClasses F d) = ⟦b⟧ := by
-  rw [isConj_iff, twistedConjClasses_mk_eq_mk_iff]
+      (⟦a⟧ : FixedSubgroupPowTwistedConjClasses F d) = ⟦b⟧ := by
+  rw [isConj_iff, fixedSubgroupPowTwistedConjClasses_mk_eq_mk_iff]
   constructor
   · rintro ⟨c, hc⟩
     have h := congrArg Subtype.val hc
@@ -131,17 +123,18 @@ theorem isConj_shintaniNormRep_iff {a b : Gₙ} {x z : G}
     have hcD : F^[d] (c : G) = c := fixedSubgroup_le_fixedSubgroup_pow F d c.property
     have hcF : F (c : G) = c := c.property
     let y : Gₙ := ⟨x⁻¹ * (c : G)⁻¹ * z, mem_fixedSubgroup.mpr (by
-      simp only [map_mul, map_inv, hcD, hDz]
+      erw [map_mul F^[d], map_mul F^[d], map_inv F^[d], map_inv F^[d], hcD, hDz]
       group)⟩
     refine ⟨y, ?_⟩
-    simp only [y, ← hx, ← hz, map_mul F, map_inv F, hcF]
+    dsimp only [y]
+    erw [← hx, ← hz, map_mul F, map_mul F, map_inv F, map_inv F, hcF]
     group
   · rintro ⟨y, hy⟩
     have hFz : F z = z * ((y : G)⁻¹ * (x⁻¹ * F x) * F y) := by
       rw [hx, hy, ← hz]
       group
     let c : G₁ := ⟨z * (y : G)⁻¹ * x⁻¹, mem_fixedSubgroup.mpr (by
-      simp only [map_mul F, map_inv F, hFz]
+      erw [map_mul F, map_mul F, map_inv F, map_inv F, hFz]
       group)⟩
     refine ⟨c, Subtype.ext ?_⟩
     have hyD : F^[d] (y : G) = y := y.property
@@ -149,7 +142,7 @@ theorem isConj_shintaniNormRep_iff {a b : Gₙ} {x z : G}
     have hz' : z = (c : G) * x * y := by simp only [c]; group
     have hDz : F^[d] z = (c : G) * F^[d] x * y := by
       conv_lhs => rw [hz']
-      simp only [map_mul, hcD, hyD]
+      simp only [map_mul F^[d], hcD, hyD]
     simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_shintaniNormRep, hDz, c]
     group
 
@@ -171,7 +164,7 @@ private theorem shintani_conj_fixed_iff {δ : Gₙ} {x : G} (hx : x⁻¹ * F x =
 private theorem shintani_conj_pow_fixed_iff {δ : Gₙ} {x : G} (hx : x⁻¹ * F x = δ) (y : G)
     (h : F^[d] (x * y * x⁻¹) = x * y * x⁻¹) :
     F^[d] y = y ↔ Commute (x * y * x⁻¹) (shintaniNormRep F d δ x hx : G) := by
-  rw [map_mul, map_mul, map_inv] at h
+  rw [map_mul F^[d], map_mul F^[d], map_inv F^[d]] at h
   rw [commute_iff_eq, coe_shintaniNormRep]
   constructor
   · intro hy
@@ -194,15 +187,9 @@ Shintani norm representative in the ordinary fixed subgroup. -/
 noncomputable def shintaniStabilizerEquivCentralizer {δ : Gₙ} {x : G} (hx : x⁻¹ * F x = δ) :
     @MulAction.stabilizer Gₙ Gₙ _ (fixedSubgroupPowEnd F d).twistedConjAction δ ≃*
       Subgroup.centralizer ({shintaniNormRep F d δ x hx} : Set G₁) := by
-  let A := (fixedSubgroupPowEnd F d).twistedConjAction
-  let S := @MulAction.stabilizer Gₙ Gₙ _ A δ
+  let S := @MulAction.stabilizer Gₙ Gₙ _ (fixedSubgroupPowEnd F d).twistedConjAction δ
   let C := Subgroup.centralizer ({shintaniNormRep F d δ x hx} : Set G₁)
-  have hstab (y : Gₙ) : y ∈ S ↔ (y : G) * δ * (F y)⁻¹ = δ := by
-    refine (@MulAction.mem_stabilizer_iff Gₙ Gₙ _ A δ y).trans ?_
-    have hact : ((A.toSMul.smul y δ : Gₙ) : G) = (y : G) * δ * (F y)⁻¹ := by
-      simp only [A, twistedConjAction_smul, Subgroup.coe_mul, Subgroup.coe_inv,
-        coe_fixedSubgroupPowEnd_apply]
-    exact Subtype.coe_injective.eq_iff.symm.trans (congrArg (· = (δ : G)) hact).to_iff
+  have hstab (y : Gₙ) := mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff F d y δ
   have hcent (u : G₁) : u ∈ C ↔ Commute (u : G) (shintaniNormRep F d δ x hx : G) := by
     rw [Subgroup.mem_centralizer_singleton_iff]
     exact ⟨fun h ↦ (congrArg ((↑) : G₁ → G) h), fun h ↦ Subtype.ext h.eq⟩
@@ -239,6 +226,17 @@ noncomputable def shintaniStabilizerEquivCentralizer {δ : Gₙ} {x : G} (hx : x
     (y : @MulAction.stabilizer Gₙ Gₙ _ (fixedSubgroupPowEnd F d).twistedConjAction δ) :
     ((shintaniStabilizerEquivCentralizer F d hx y : G₁) : G) = x * (y : Gₙ) * x⁻¹ := (rfl)
 
+/-- The inverse stabilizer equivalence conjugates by the inverse Lang lift. -/
+@[simp] theorem coe_shintaniStabilizerEquivCentralizer_symm_apply {δ : Gₙ} {x : G}
+    (hx : x⁻¹ * F x = δ) (u : Subgroup.centralizer ({shintaniNormRep F d δ x hx} : Set G₁)) :
+    (((shintaniStabilizerEquivCentralizer F d hx).symm u : Gₙ) : G) =
+      x⁻¹ * ((u : G₁) : G) * x := by
+  have h := congrArg (fun v : Subgroup.centralizer ({shintaniNormRep F d δ x hx} : Set G₁) ↦
+    ((v : G₁) : G)) ((shintaniStabilizerEquivCentralizer F d hx).apply_symm_apply u)
+  rw [coe_shintaniStabilizerEquivCentralizer_apply] at h
+  rw [← h]
+  group
+
 section Equivalence
 
 variable (hF : Function.Surjective (commutatorMap F))
@@ -267,7 +265,7 @@ private theorem exists_shintaniNormRep_eq (hFd : Function.Surjective (commutator
     group
   have hγ : F (γ : G) = γ := γ.property
   let δ : Gₙ := ⟨x⁻¹ * F x, mem_fixedSubgroup.mpr (by
-    rw [map_mul, map_inv, ← commute_shintani, hDx, map_mul, hγ]
+    erw [map_mul F^[d], map_inv F^[d], ← commute_shintani, hDx, map_mul F, hγ]
     group)⟩
   refine ⟨δ, x, rfl, Subtype.ext ?_⟩
   simp [hDx]
@@ -276,16 +274,16 @@ private theorem exists_shintaniNormRep_eq (hFd : Function.Surjective (commutator
 are surjective in the ambient group, the `F`-twisted conjugacy classes in `G^(F^d)` correspond
 bijectively to ordinary conjugacy classes in `G^F`. -/
 noncomputable def shintaniNormClassEquiv (hFd : Function.Surjective (commutatorMap F^[d])) :
-    TwistedConjClasses F d ≃ ConjClasses G₁ :=
+    FixedSubgroupPowTwistedConjClasses F d ≃ ConjClasses G₁ :=
   Equiv.ofBijective
     (Quotient.lift (shintaniClassOf F d hF) fun a b hab ↦
       ConjClasses.mk_eq_mk_iff_isConj.mpr <|
         (isConj_shintaniNormRep_iff F d _ _).mpr (Quotient.sound hab)) <| by
     constructor
     · rintro ⟨a⟩ ⟨b⟩ h
-      have hab : shintaniClassOf F d hF a = shintaniClassOf F d hF b := h
+      erw [Quotient.lift_mk, Quotient.lift_mk] at h
       exact (isConj_shintaniNormRep_iff F d _ _).mp
-        (ConjClasses.mk_eq_mk_iff_isConj.mp hab)
+        (ConjClasses.mk_eq_mk_iff_isConj.mp h)
     · intro C
       obtain ⟨γ, rfl⟩ := ConjClasses.mk_surjective C
       obtain ⟨δ, x, hx, hγ⟩ := exists_shintaniNormRep_eq F d hFd γ
@@ -301,13 +299,31 @@ theorem shintaniNormClassEquiv_mk (hFd : Function.Surjective (commutatorMap F^[d
 
 end Equivalence
 
+/-- The twisted orbit of a point admitting a Lang lift and the ordinary class of its norm
+representative have the same proportion of their respective fixed subgroups, in
+cross-multiplied form. No global Lang surjectivity is needed. -/
+theorem card_shintaniOrbit_mul_card_fixedSubgroup {δ : Gₙ} {x : G} (hx : x⁻¹ * F x = δ) :
+    Nat.card (@MulAction.orbit Gₙ Gₙ (fixedSubgroupPowEnd F d).twistedConjAction.toSMul δ) *
+        Nat.card G₁ =
+      Nat.card (ConjClasses.mk (shintaniNormRep F d δ x hx)).carrier * Nat.card Gₙ := by
+  let : MulAction Gₙ Gₙ := (fixedSubgroupPowEnd F d).twistedConjAction
+  let γ := shintaniNormRep F d δ x hx
+  have ht := Nat.card_congr (MulAction.orbitProdStabilizerEquivGroup Gₙ δ)
+  have ho := Nat.card_congr (MulAction.orbitProdStabilizerEquivGroup (ConjAct G₁) γ)
+  simp only [Nat.card_prod, ConjAct.orbit_eq_carrier_conjClasses] at ht ho
+  have hcent := Subgroup.nat_card_centralizer_nat_card_stabilizer γ
+  have hstab := Nat.card_congr (shintaniStabilizerEquivCentralizer F d hx).toEquiv
+  have hG : Nat.card (ConjAct G₁) = Nat.card G₁ := Nat.card_congr ConjAct.ofConjAct.toEquiv
+  rw [← hG, ← ho, ← hcent, ← hstab, ← ht]
+  ac_rfl
+
 /-- The norm fiber has the same proportion of the larger fixed subgroup as the corresponding
 ordinary conjugacy class has of the smaller fixed subgroup, in cross-multiplied form. The
 identity uses `Nat.card`, which is zero for infinite types. -/
 theorem card_shintaniNormClassEquiv_fiber_mul
     (hF : Function.Surjective (commutatorMap F))
     (hFd : Function.Surjective (commutatorMap F^[d])) {δ : Gₙ} {x : G} (hx : x⁻¹ * F x = δ) :
-    Nat.card {a : Gₙ // shintaniNormClassEquiv F d hF hFd ⟦a⟧ =
+    Nat.card ↥{a : Gₙ | shintaniNormClassEquiv F d hF hFd ⟦a⟧ =
         ConjClasses.mk (shintaniNormRep F d δ x hx)} * Nat.card G₁ =
       Nat.card (ConjClasses.mk (shintaniNormRep F d δ x hx)).carrier * Nat.card Gₙ := by
   let A := (fixedSubgroupPowEnd F d).twistedConjAction
@@ -318,23 +334,7 @@ theorem card_shintaniNormClassEquiv_fiber_mul
     simp only [Set.mem_ofPred_eq]
     rw [← shintaniNormClassEquiv_mk F d hF hFd hx, E.injective.eq_iff]
     exact ⟨fun h ↦ Quotient.exact h, fun h ↦ Quotient.sound h⟩
-  -- Rewrite the fiber as a set before counting its subtype.
-  change Nat.card ↥{a : Gₙ | E ⟦a⟧ = ConjClasses.mk γ} * Nat.card G₁ = _
   rw [hfiber]
-  let : MulAction Gₙ Gₙ := A
-  have ht := Nat.card_congr (MulAction.orbitProdStabilizerEquivGroup Gₙ δ)
-  have ho := Nat.card_congr (MulAction.orbitProdStabilizerEquivGroup (ConjAct G₁) γ)
-  simp only [Nat.card_prod, ConjAct.orbit_eq_carrier_conjClasses] at ht ho
-  have hcent : Nat.card (Subgroup.centralizer ({γ} : Set G₁)) =
-      Nat.card (MulAction.stabilizer (ConjAct G₁) γ) := by
-    have he := (Subgroup.centralizer_eq_comap_stabilizer γ).trans
-      (Subgroup.comap_equiv_eq_map_symm ConjAct.toConjAct (MulAction.stabilizer (ConjAct G₁) γ))
-    exact (congrArg (fun S : Subgroup G₁ ↦ Nat.card S) he).trans
-      (Nat.card_congr ((ConjAct.ofConjAct (G := G₁)).subgroupMap
-        (MulAction.stabilizer (ConjAct G₁) γ)).toEquiv).symm
-  have hstab := Nat.card_congr (shintaniStabilizerEquivCentralizer F d hx).toEquiv
-  have hG : Nat.card (ConjAct G₁) = Nat.card G₁ := Nat.card_congr ConjAct.ofConjAct.toEquiv
-  rw [← hG, ← ho, ← hcent, ← hstab, ← ht]
-  ac_rfl
+  exact card_shintaniOrbit_mul_card_fixedSubgroup F d hx
 
 end TauCeti

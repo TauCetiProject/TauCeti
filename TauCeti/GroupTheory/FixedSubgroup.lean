@@ -35,6 +35,7 @@ of its range and the target fixed subgroup. The isomorphism statements are
 * `TauCeti.fixedSubgroup_eq_top_iff`: only the identity fixes every point.
 * `TauCeti.fixedSubgroup_le_fixedSubgroup_pow`: a point fixed by an endomorphism is fixed by each of
   its powers.
+* `TauCeti.fixedSubgroupPowEnd`: the endomorphism induced by `F` on the fixed subgroup of `F^n`.
 * `TauCeti.fixedSubgroup_inf_fixedSubgroup_le_fixedSubgroup_comp`: a point fixed by each of two
   endomorphisms is fixed by their composite.
 * `TauCeti.map_fixedSubgroup_le`: a homomorphism intertwining two endomorphisms carries the points
@@ -78,6 +79,19 @@ theorem fixedSubgroup_le_fixedSubgroup_pow (F : Monoid.End G) (n : ℕ) :
     fixedSubgroup (F : G →* G) ≤ fixedSubgroup ((F ^ n : Monoid.End G) : G →* G) := fun x hx =>
   mem_fixedSubgroup.mpr <| (congrFun (Monoid.End.coe_pow _ F n) x).trans
     (Function.iterate_fixed (mem_fixedSubgroup.mp hx) n)
+
+/-- The endomorphism of the `F^n`-fixed subgroup induced by `F`. -/
+def fixedSubgroupPowEnd (F : Monoid.End G) (n : ℕ) :
+    fixedSubgroup ((F ^ n : Monoid.End G) : G →* G) →*
+      fixedSubgroup ((F ^ n : Monoid.End G) : G →* G) :=
+  (F.comp (fixedSubgroup ((F ^ n : Monoid.End G) : G →* G)).subtype).codRestrict _ fun a ↦
+    mem_fixedSubgroup.mpr <|
+      (DFunLike.congr_fun (Commute.self_pow F n).eq (a : G)).symm.trans (congrArg F a.property)
+
+/-- The restricted endomorphism acts by `F` in the ambient group. -/
+@[simp] theorem coe_fixedSubgroupPowEnd_apply (F : Monoid.End G) (n : ℕ)
+    (a : fixedSubgroup ((F ^ n : Monoid.End G) : G →* G)) :
+    (fixedSubgroupPowEnd F n a : G) = F a := (rfl)
 
 /-- A point fixed by each of two endomorphisms is fixed by their composite.
 
