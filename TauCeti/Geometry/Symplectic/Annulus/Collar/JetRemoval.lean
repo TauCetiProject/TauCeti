@@ -23,6 +23,7 @@ import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -450,15 +451,13 @@ theorem hasFDerivAt_stripJetCorrection_mk_zero {x : ℝ} (hα : DifferentiableAt
   -- The differential is determined by its values on `(1, 0)` and `(0, 1)`.
   have h₁ := fderiv_mk_zero_apply_one_zero (hL.differentiableAt)
     (stripJetCorrection_mk_zero (α := α) (β := β) (ε := ε) (t := t) hw0)
-  have hc : HasDerivAt (fun s : ℝ ↦ ((x, s) : ℝ × ℝ)) (0, 1) 0 :=
-    (hasDerivAt_const 0 x).prodMk (hasDerivAt_id' 0)
-  have h₂ := (hL.comp_hasDerivAt (0 : ℝ) hc).unique
+  have h₂ := (hasDerivAt_slice_right hL.differentiableAt).unique
     (hasDerivAt_stripJetCorrection_mk (α := α) (t := t) hβ hw0 hw1 hε)
-  have hv : v = v.1 • ((1, 0) : ℝ × ℝ) + v.2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp
-  rw [hv, map_add, map_smul, map_smul, h₁, h₂]
+  obtain ⟨a, b⟩ := v
+  rw [(fderiv ℝ (stripJetCorrection α β w ε t) (x, 0)).apply_mk_eq_smul_add_smul, h₁, h₂]
   ext <;> simp only [add_apply, ContinuousLinearMap.id_apply,
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_snd', Prod.smul_mk, smul_eq_mul,
-    mul_one, mul_zero, Prod.mk_add_mk, zero_add, add_zero]
+    mul_one, mul_zero, Prod.mk_add_mk, zero_add]
   ring
 
 /-- **The jet correction removes the first-order jet.** Let `h` fix the line `y = 0` pointwise and
@@ -512,11 +511,9 @@ theorem exists_periodic_fderiv_mk_zero_apply_eq {n : WithTop ℕ∞} {h : ℝ ×
   -- Since `h` maps the strip into itself, the height `(h (x, s)).2` is minimal at `s = 0` on
   -- `[0, 1]`, so `b(x) ≥ 0`.
   have hb₀ (x : ℝ) : 0 ≤ (N x).2 := by
-    have hc : HasDerivAt (fun s : ℝ ↦ ((x, s) : ℝ × ℝ)) (0, 1) 0 :=
-      (hasDerivAt_const 0 x).prodMk (hasDerivAt_id' 0)
     have hφ : HasDerivAt (fun s ↦ (h (x, s)).2) (N x).2 0 := by
       rw [hN]
-      exact (hd (x, 0)).hasFDerivAt.snd.comp_hasDerivAt 0 hc
+      exact (hasDerivAt_slice_right (hd (x, 0))).snd
     have hmin : IsLocalMinOn (fun s ↦ (h (x, s)).2) (Icc 0 1) 0 :=
       IsMinOn.isLocalMinOn fun s hs ↦ by
         simpa [hfix] using (hstrip (mk_mem_prod (mem_univ x) hs)).2.1
@@ -534,11 +531,8 @@ theorem exists_periodic_fderiv_mk_zero_apply_eq {n : WithTop ℕ∞} {h : ℝ ×
     hNc.fst.neg.div hNc.snd fun x ↦ (hb x).ne', hNc.snd.inv fun x ↦ (hb x).ne',
     fun x ↦ by simp only [hNp x], fun x ↦ by simp only [hNp x], fun x ↦ inv_pos.2 (hb x),
     fun x ↦ ?_⟩
-  have hv : ((-(N x).1 / (N x).2, ((N x).2)⁻¹) : ℝ × ℝ) =
-      (-(N x).1 / (N x).2) • ((1, 0) : ℝ × ℝ) + ((N x).2)⁻¹ • ((0, 1) : ℝ × ℝ) := by
-    ext <;> simp
   have hb' := (hb x).ne'
-  rw [hv, map_add, map_smul, map_smul, h₁, ← hN]
+  rw [(fderiv ℝ h (x, 0)).apply_mk_eq_smul_add_smul, h₁, ← hN]
   ext
   · simp only [Prod.fst_add, Prod.smul_fst, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero]
     field_simp
@@ -576,12 +570,12 @@ private theorem one_add_sub_one_mul_add_pos {m M b A B : ℝ} (hm : 0 < m) (hb :
 there is a smooth compactly supported profile `w` with `w(0) = 0` and `w'(0) = 1` such that
 `1 + (b - 1) w'(u) > 0` for all `b ∈ [m, M]` and all `u`. Then the edge rescaling of a scale
 function with values in `[m, M]` is increasing along the vertical lines for every width and every
-time `t ∈ [0, 1]`. The profile is `w(u) = arctan(u) φ(u / L)` for a bump function `φ` equal to `1`
-near `0` and a large `L`: its derivative is within any prescribed `δ > 0` of
-`φ(u / L) / (1 + u²) ∈ [0, 1]`. -/
+time `t ∈ [0, 1]`. -/
 theorem exists_stripJetCorrection_profile {m M : ℝ} (hm : 0 < m) :
     ∃ w : ℝ → ℝ, ContDiff ℝ ∞ w ∧ HasCompactSupport w ∧ w 0 = 0 ∧ deriv w 0 = 1 ∧
       ∀ b ∈ Icc m M, ∀ u, 0 < 1 + (b - 1) * deriv w u := by
+  -- The profile is `w(u) = arctan(u) φ(u / L)` for a bump function `φ` and a large `L`: its
+  -- derivative is within the tolerance `δ` below of `φ(u / L) / (1 + u²) ∈ [0, 1]`.
   -- A smooth bump function `φ`, equal to `1` at `0`, with values in `[0, 1]`.
   obtain ⟨φ, hφ, hφc, hφ0, hφ01⟩ : ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ HasCompactSupport φ ∧
       φ 0 = 1 ∧ ∀ x, φ x ∈ Icc (0 : ℝ) 1 := by
