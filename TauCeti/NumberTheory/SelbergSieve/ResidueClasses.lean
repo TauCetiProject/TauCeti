@@ -211,7 +211,7 @@ theorem abs_rem_ofResidueClasses_Ioc_floor_le (hX : 0 ≤ X) {d : ℕ}
     rw [multSum_ofResidueClasses (hd := hd)]
     simp only [Pi.one_apply, sum_const, nsmul_eq_mul, mul_one]
     exact_mod_cast congrArg card (filter_congr fun a _ ↦ by norm_cast)
-  have h := Nat.abs_card_filter_Ioc_floor_sub_le_count_of_periodic hper hd0 hX
+  have h := hper.abs_card_filter_Ioc_floor_sub_le_count hd0 hX
   rw [hcount] at h
   rw [rem, hmult, hnu, ofResidueClasses_totalMass, div_mul_eq_mul_div, mul_comm _ X]
   exact_mod_cast h

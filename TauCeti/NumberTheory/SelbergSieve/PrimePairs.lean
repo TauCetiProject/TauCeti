@@ -48,14 +48,14 @@ into `C` here; no value of `C` is claimed.
 
 ## Main results
 
-* `TauCeti.exists_card_filter_prime_and_prime_sub_le_div_log_add`: the bound at an arbitrary
+* `TauCeti.exists_card_filter_prime_and_prime_sub_le_div_log_sq_add`: the bound at an arbitrary
   sieving level `y ≥ 3`.
-* `TauCeti.exists_card_filter_prime_and_prime_sub_le`:
+* `TauCeti.exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq`:
   `#{n ≤ x : n, |n - c| prime} ≪ 𝔖(c) x / log² x`, uniformly in `c ≠ 0`.
-* `TauCeti.exists_card_filter_primesLE_prime_add_two_le`: the twin primes up to `x` number
-  `O(x / log² x)`.
-* `TauCeti.exists_card_filter_primesLE_prime_sub_le`: the primes `p ≤ N` with `N - p` prime
-  number `O(𝔖(N) N / log² N)`.
+* `TauCeti.exists_card_filter_primesLE_prime_add_two_le_mul_div_log_sq`: the twin primes up to
+  `x` number `O(x / log² x)`.
+* `TauCeti.exists_card_filter_primesLE_prime_sub_le_mul_div_log_sq`: the primes `p ≤ N` with
+  `N - p` prime number `O(𝔖(N) N / log² N)`.
 
 ## References
 
@@ -275,43 +275,6 @@ private theorem inv_one_sub_inv_sq_mul_le (c : ℤ) {p : ℕ} (hp : 3 ≤ p) :
     rw [this]
     nlinarith [sq_nonneg ((p : ℝ)⁻¹)]
 
-/-- The Euler product `∏_{2 < p ≤ w} (1 - 1/p)⁻¹` is at least `log w / (2 c₂)` whenever the
-full product `∏_{p ≤ w} (1 - 1/p)` is at most `c₂ / log w`. -/
-private theorem div_le_prod_filter_two_lt_inv_one_sub_inv {w : ℕ} {c₂ : ℝ}
-    (hc₂ : 0 < c₂) (h : ∏ p ∈ Nat.primesLE w, (1 - (p : ℝ)⁻¹) ≤ c₂ / Real.log w) :
-    Real.log w / (2 * c₂) ≤
-      ∏ p ∈ Nat.primesLE w with (2 : ℝ) < ((p : ℕ) : ℝ), (1 - (p : ℝ)⁻¹)⁻¹ := by
-  have hpos (p : ℕ) (hp : p ∈ Nat.primesLE w) : 0 < 1 - (p : ℝ)⁻¹ :=
-    sub_pos.2 (inv_lt_one_of_one_lt₀ (by exact_mod_cast (Nat.mem_primesLE.1 hp).2.one_lt))
-  -- The full reciprocal product is at least `log w / c₂`, and the prime `2` contributes `2`.
-  have hfull : Real.log w / c₂ ≤ ∏ p ∈ Nat.primesLE w, (1 - (p : ℝ)⁻¹)⁻¹ := by
-    rw [prod_inv_distrib, ← inv_div]
-    exact inv_anti₀ (prod_pos hpos) h
-  have htwo : ∏ p ∈ Nat.primesLE w with ¬(2 : ℝ) < ((p : ℕ) : ℝ), (1 - (p : ℝ)⁻¹)⁻¹ ≤ 2 := by
-    have hsub : {p ∈ Nat.primesLE w | ¬(2 : ℝ) < ((p : ℕ) : ℝ)} ⊆ {2} := by
-      intro p hp
-      obtain ⟨hpw, hnp⟩ := mem_filter.1 hp
-      have h2 := (Nat.mem_primesLE.1 hpw).2.two_le
-      have : p ≤ 2 := by exact_mod_cast not_lt.1 hnp
-      exact mem_singleton.2 (by omega)
-    calc _ ≤ ∏ p ∈ ({2} : Finset ℕ), (1 - (p : ℝ)⁻¹)⁻¹ :=
-          prod_le_prod_of_subset_of_one_le₀ hsub
-            (fun p hp ↦ inv_nonneg.2 (hpos p (mem_filter.1 hp).1).le) fun p hp _ ↦ by
-              rw [mem_singleton.1 hp]
-              norm_num
-      _ = 2 := by norm_num
-  have hsplit := prod_filter_mul_prod_filter_not (Nat.primesLE w) (fun p : ℕ ↦ (2 : ℝ) < (p : ℝ))
-    (fun p : ℕ ↦ (1 - (p : ℝ)⁻¹)⁻¹)
-  have hS : 0 ≤ ∏ p ∈ Nat.primesLE w with (2 : ℝ) < ((p : ℕ) : ℝ), (1 - (p : ℝ)⁻¹)⁻¹ :=
-    prod_nonneg fun p hp ↦ inv_nonneg.2 (hpos p (mem_filter.1 hp).1).le
-  rw [div_le_iff₀ (by positivity)]
-  calc Real.log w ≤ c₂ * ∏ p ∈ Nat.primesLE w, (1 - (p : ℝ)⁻¹)⁻¹ := by
-        rwa [div_le_iff₀ hc₂, mul_comm] at hfull
-    _ ≤ c₂ * ((∏ p ∈ Nat.primesLE w with (2 : ℝ) < ((p : ℕ) : ℝ), (1 - (p : ℝ)⁻¹)⁻¹) * 2) := by
-        rw [← hsplit]
-        gcongr
-    _ = _ := by ring
-
 /-- The local factor `𝔖(c) = ∏_{p ∣ c, p ≠ 2} (p - 1) / (p - 2)` is at least one. -/
 private theorem one_le_prod_primeFactors_sub_one_div_sub_two (c : ℤ) :
     1 ≤ ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2) := by
@@ -323,13 +286,13 @@ private theorem one_le_prod_primeFactors_sub_one_div_sub_two (c : ℤ) :
   rw [le_div_iff₀ (by linarith)]
   linarith
 
-/-- **The Euler product of the prime-pair sieve.** If `∏_{p ≤ w} (1 - 1/p) ≤ c₂ / log w`, then
-`∏_{2 < p ≤ w} (1 - ρ(p) / p)⁻¹ ≥ (log w / (2 c₂))² / 𝔖(c)`, where `ρ(p) = #{0, c mod p}` and
+/-- **The Euler product of the prime-pair sieve.** If `∏_{2 < p ≤ w} (1 - 1/p) ≤ c₂ / log w`,
+then `∏_{2 < p ≤ w} (1 - ρ(p) / p)⁻¹ ≥ (log w / c₂)² / 𝔖(c)`, where `ρ(p) = #{0, c mod p}` and
 `1 / 𝔖(c) = ∏_{p ∣ c, p ≠ 2} (p - 2) / (p - 1)`. -/
 private theorem div_sq_mul_prod_le_prod_inv_one_sub_card_div {c : ℤ} (hc : c ≠ 0) {w : ℕ}
     (hw : 1 ≤ w) {c₂ : ℝ} (hc₂ : 0 < c₂)
-    (h : ∏ p ∈ Nat.primesLE w, (1 - (p : ℝ)⁻¹) ≤ c₂ / Real.log w) :
-    (Real.log w / (2 * c₂)) ^ 2 *
+    (h : ∏ p ∈ Nat.primesLE w with p ∉ ({2} : Finset ℕ), (1 - (p : ℝ)⁻¹) ≤ c₂ / Real.log w) :
+    (Real.log w / c₂) ^ 2 *
         ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 2) / (p - 1) ≤
       ∏ p ∈ Nat.primesLE w with (2 : ℝ) < ((p : ℕ) : ℝ),
         (1 - (#({0, (c : ZMod p)} : Finset (ZMod p)) : ℝ) / p)⁻¹ := by
@@ -342,9 +305,17 @@ private theorem div_sq_mul_prod_le_prod_inv_one_sub_card_div {c : ℤ} (hc : c �
     obtain ⟨hp, h2⟩ := mem_filter.1 hp
     have := (Nat.prime_of_mem_primeFactors hp).two_le
     exact_mod_cast (by omega : 3 ≤ p)
-  have hmain := div_le_prod_filter_two_lt_inv_one_sub_inv hc₂ h
-  have hlogw : 0 ≤ Real.log w / (2 * c₂) :=
-    div_nonneg (Real.log_nonneg (by exact_mod_cast hw)) (by positivity)
+  -- Mertens's bound with the prime `2` omitted, inverted.
+  have hmain : Real.log w / c₂ ≤ ∏ p ∈ S, (1 - (p : ℝ)⁻¹)⁻¹ := by
+    have hS2 : S = {p ∈ Nat.primesLE w | p ∉ ({2} : Finset ℕ)} := filter_congr fun p hp ↦ by
+      have := (Nat.mem_primesLE.1 hp).2.two_le
+      rw [mem_singleton, Nat.ofNat_lt_cast]
+      omega
+    rw [hS2, prod_inv_distrib, ← inv_div]
+    exact inv_anti₀ (prod_pos fun p hp ↦ sub_pos.2 (inv_lt_one_of_one_lt₀
+      (by exact_mod_cast (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2.one_lt))) h
+  have hlogw : 0 ≤ Real.log w / c₂ :=
+    div_nonneg (Real.log_nonneg (by exact_mod_cast hw)) hc₂.le
   -- Extending the product over the odd primes `p ∣ c` with `p ≤ w` to all of them decreases it.
   have hK'S : ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 2) / (p - 1) ≤
       ∏ p ∈ S, (if (p : ℤ) ∣ c then ((p : ℝ) - 2) / (p - 1) else 1) := by
@@ -427,8 +398,8 @@ private theorem exists_log_sq_le_mul_diagonalMass :
         B * (∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)) *
           (pairSieve c x y).diagonalMass y := by
   obtain ⟨c₀, hc₀, hG⟩ := exists_pos_mul_prod_le_diagonalMass
-  obtain ⟨c₁, c₂, -, hc₂, hmert⟩ := exists_pos_prod_primesLE_one_sub_inv_bounds
-  refine ⟨4 * c₂ ^ 2 / c₀, by positivity, fun c hc x y hy ↦ ?_⟩
+  obtain ⟨c₁, c₂, -, hc₂, hmert⟩ := exists_pos_prod_primesLE_filter_notMem_one_sub_inv_bounds {2}
+  refine ⟨c₂ ^ 2 / c₀, by positivity, fun c hc x y hy ↦ ?_⟩
   set w : ℕ := y - 1
   have hw : (w : ℝ) = (y : ℝ) - 1 := by
     rw [Nat.cast_sub (by omega), Nat.cast_one]
@@ -446,24 +417,24 @@ private theorem exists_log_sq_le_mul_diagonalMass :
     have : (3 : ℝ) ≤ p := by exact_mod_cast (by omega : 3 ≤ p)
     rw [div_mul_div_comm, mul_comm, div_self (by nlinarith)]
   have hK : 0 ≤ K := zero_le_one.trans (one_le_prod_primeFactors_sub_one_div_sub_two c)
-  -- Assemble: `(log w)² = 4 c₂² K ((log w / (2 c₂))² K') ≤ 4 c₂² K G / c₀`.
-  have hG' : c₀ * ((Real.log w / (2 * c₂)) ^ 2 * K') ≤ (pairSieve c x y).diagonalMass y :=
+  -- Assemble: `(log w)² = c₂² K ((log w / c₂)² K') ≤ c₂² K G / c₀`.
+  have hG' : c₀ * ((Real.log w / c₂) ^ 2 * K') ≤ (pairSieve c x y).diagonalMass y :=
     (mul_le_mul_of_nonneg_left h3 hc₀.le).trans (hG c x y (by omega))
   rw [← hw]
-  calc Real.log w ^ 2 = 4 * c₂ ^ 2 * K * ((Real.log w / (2 * c₂)) ^ 2 * K') := by
-        rw [show 4 * c₂ ^ 2 * K * ((Real.log w / (2 * c₂)) ^ 2 * K') =
-          (K * K') * Real.log w ^ 2 by field_simp; ring, hKK', one_mul]
-    _ ≤ 4 * c₂ ^ 2 * K * ((pairSieve c x y).diagonalMass y / c₀) := by
+  calc Real.log w ^ 2 = c₂ ^ 2 * K * ((Real.log w / c₂) ^ 2 * K') := by
+        rw [show c₂ ^ 2 * K * ((Real.log w / c₂) ^ 2 * K') =
+          (K * K') * Real.log w ^ 2 by field_simp, hKK', one_mul]
+    _ ≤ c₂ ^ 2 * K * ((pairSieve c x y).diagonalMass y / c₀) := by
         gcongr
         rw [le_div_iff₀ hc₀, mul_comm]
         exact hG'
-    _ = 4 * c₂ ^ 2 / c₀ * K * (pairSieve c x y).diagonalMass y := by ring
+    _ = c₂ ^ 2 / c₀ * K * (pairSieve c x y).diagonalMass y := by ring
 
 /-- **Selberg's sieve for prime pairs at level `y`.** There is an absolute constant `B` such that
 for every `c ≠ 0`, every real `x ≥ 0` and every level `y ≥ 3`, the number of `n ≤ x` with `n` and
 `|n - c|` prime is at most `B 𝔖(c) x / (log (y - 1))² + y² (1 + 2 log y)⁵ + 3y`, where
 `𝔖(c) = ∏_{p ∣ c, p ≠ 2} (p - 1) / (p - 2)`. -/
-theorem exists_card_filter_prime_and_prime_sub_le_div_log_add :
+theorem exists_card_filter_prime_and_prime_sub_le_div_log_sq_add :
     ∃ B : ℝ, 0 < B ∧ ∀ c : ℤ, c ≠ 0 → ∀ x : ℝ, 0 ≤ x → ∀ y : ℕ, 3 ≤ y →
       (#{n ∈ Ioc 0 ⌊x⌋₊ | n.Prime ∧ (((n : ℕ) : ℤ) - c).natAbs.Prime} : ℝ) ≤
         B * (∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)) * x /
@@ -590,12 +561,12 @@ private theorem level_bound_le {B K x : ℝ} (hB : 0 < B) (hK : 1 ≤ K) (hx : 2
 every nonzero integer `c` and every real `x ≥ 0`, the number of `n ≤ x` such that `n` and `|n - c|`
 are both prime is at most `C 𝔖(c) x / (log x)²`, where
 `𝔖(c) = ∏_{p ∣ c, p ≠ 2} (p - 1) / (p - 2)`. For `x ≤ 1` there is no such `n`. -/
-theorem exists_card_filter_prime_and_prime_sub_le :
+theorem exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq :
     ∃ C : ℝ, 0 < C ∧ ∀ c : ℤ, c ≠ 0 → ∀ x : ℝ, 0 ≤ x →
       (#{n ∈ Ioc 0 ⌊x⌋₊ | n.Prime ∧ (((n : ℕ) : ℤ) - c).natAbs.Prime} : ℝ) ≤
         C * (∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)) * x /
           Real.log x ^ 2 := by
-  obtain ⟨B, hB, hlevel⟩ := exists_card_filter_prime_and_prime_sub_le_div_log_add
+  obtain ⟨B, hB, hlevel⟩ := exists_card_filter_prime_and_prime_sub_le_div_log_sq_add
   -- Beyond `x₀`, `log x ≤ x^(1/14) / 2`.
   have hev : ∀ᶠ x : ℝ in atTop, Real.log x ≤ 1 / 2 * x ^ (1 / 14 : ℝ) := by
     filter_upwards [(isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 14)).bound
@@ -647,10 +618,10 @@ theorem exists_card_filter_prime_and_prime_sub_le :
 /-- **Selberg's upper bound for twin primes.** There is an absolute constant `C` such that for
 every real `x ≥ 0`, the number of primes `p ≤ x` with `p + 2` prime is at most
 `C x / (log x)²`. -/
-theorem exists_card_filter_primesLE_prime_add_two_le :
+theorem exists_card_filter_primesLE_prime_add_two_le_mul_div_log_sq :
     ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 0 ≤ x →
       (#{p ∈ Nat.primesLE ⌊x⌋₊ | (p + 2).Prime} : ℝ) ≤ C * x / Real.log x ^ 2 := by
-  obtain ⟨C, hC, h⟩ := exists_card_filter_prime_and_prime_sub_le
+  obtain ⟨C, hC, h⟩ := exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq
   refine ⟨C, hC, fun x hx ↦ ?_⟩
   have hK : ∏ p ∈ (-2 : ℤ).natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2) = 1 := by
     have h2 : ({2} : Finset ℕ).filter (· ≠ 2) = ∅ := by decide
@@ -671,12 +642,12 @@ theorem exists_card_filter_primesLE_prime_add_two_le :
 /-- **Selberg's upper bound for Goldbach representations.** There is an absolute constant `C`
 such that for every natural number `N`, the number of primes `p ≤ N` with `N - p` prime is at
 most `C 𝔖(N) N / (log N)²`, where `𝔖(N) = ∏_{p ∣ N, p ≠ 2} (p - 1) / (p - 2)`. -/
-theorem exists_card_filter_primesLE_prime_sub_le :
+theorem exists_card_filter_primesLE_prime_sub_le_mul_div_log_sq :
     ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ,
       (#{p ∈ Nat.primesLE N | (N - p).Prime} : ℝ) ≤
         C * (∏ p ∈ N.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)) * N /
           Real.log N ^ 2 := by
-  obtain ⟨C, hC, h⟩ := exists_card_filter_prime_and_prime_sub_le
+  obtain ⟨C, hC, h⟩ := exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq
   refine ⟨C, hC, fun N ↦ ?_⟩
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp

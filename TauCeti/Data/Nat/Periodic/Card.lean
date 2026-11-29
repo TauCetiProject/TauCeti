@@ -26,12 +26,12 @@ remainder of the sieve that counts the integers of an interval in those classes.
 
 ## Main results
 
-* `Nat.card_filter_Ico_add_mul_eq_of_periodic`: `q` whole periods contain `q · a.count p`
+* `Function.Periodic.card_filter_Ico_add_mul_eq`: `q` whole periods contain `q · a.count p`
   naturals satisfying `p`.
-* `Nat.div_mul_count_le_card_filter_Ico_of_periodic`,
-  `Nat.card_filter_Ico_le_div_add_one_mul_count_of_periodic`: the two bounds on an interval of
+* `Function.Periodic.div_mul_count_le_card_filter_Ico`,
+  `Function.Periodic.card_filter_Ico_le_div_add_one_mul_count`: the two bounds on an interval of
   length `M`.
-* `Nat.abs_card_filter_Ioc_floor_sub_le_count_of_periodic`: the count on `(0, x]` differs from
+* `Function.Periodic.abs_card_filter_Ioc_floor_sub_le_count`: the count on `(0, x]` differs from
   `x · a.count p / a` by at most `a.count p`.
 -/
 
@@ -39,13 +39,13 @@ public section
 
 open Finset
 
-namespace Nat
+namespace Function.Periodic
 
 variable {p : ℕ → Prop} [DecidablePred p] {a : ℕ}
 
 /-- **Whole periods.** For a predicate of period `a`, the `q` consecutive blocks of length `a`
 starting at `n` contain `q · a.count p` naturals satisfying it. -/
-theorem card_filter_Ico_add_mul_eq_of_periodic (pp : Function.Periodic p a) (n q : ℕ) :
+theorem card_filter_Ico_add_mul_eq (pp : Function.Periodic p a) (n q : ℕ) :
     #{k ∈ Ico n (n + q * a) | p k} = q * a.count p := by
   induction q generalizing n with
   | zero => simp
@@ -53,23 +53,23 @@ theorem card_filter_Ico_add_mul_eq_of_periodic (pp : Function.Periodic p a) (n q
     rw [show n + (q + 1) * a = n + a + q * a by ring,
       ← Ico_union_Ico_eq_Ico (Nat.le_add_right n a) (Nat.le_add_right _ _), filter_union,
       card_union_of_disjoint (disjoint_filter_filter (Ico_disjoint_Ico_consecutive _ _ _)),
-      filter_Ico_card_eq_of_periodic n a p pp, ih]
+      Nat.filter_Ico_card_eq_of_periodic n a p pp, ih]
     ring
 
 /-- **Lower bound by whole periods.** An interval of length `M` contains at least
 `⌊M / a⌋ · a.count p` naturals satisfying a predicate of period `a`. -/
-theorem div_mul_count_le_card_filter_Ico_of_periodic (pp : Function.Periodic p a) (n M : ℕ) :
+theorem div_mul_count_le_card_filter_Ico (pp : Function.Periodic p a) (n M : ℕ) :
     M / a * a.count p ≤ #{k ∈ Ico n (n + M) | p k} := by
-  rw [← card_filter_Ico_add_mul_eq_of_periodic pp]
+  rw [← pp.card_filter_Ico_add_mul_eq]
   exact card_le_card (filter_subset_filter _
     (Ico_subset_Ico_right (Nat.add_le_add_left (Nat.div_mul_le_self M a) n)))
 
 /-- **Upper bound by whole periods.** For a positive period `a`, an interval of length `M`
 contains at most `(⌊M / a⌋ + 1) · a.count p` naturals satisfying a predicate of period `a`. -/
-theorem card_filter_Ico_le_div_add_one_mul_count_of_periodic (pp : Function.Periodic p a)
+theorem card_filter_Ico_le_div_add_one_mul_count (pp : Function.Periodic p a)
     (ha : 0 < a) (n M : ℕ) :
     #{k ∈ Ico n (n + M) | p k} ≤ (M / a + 1) * a.count p := by
-  rw [← card_filter_Ico_add_mul_eq_of_periodic pp]
+  rw [← pp.card_filter_Ico_add_mul_eq]
   refine card_le_card (filter_subset_filter _ (Ico_subset_Ico_right (Nat.add_le_add_left ?_ n)))
   rw [add_one_mul]
   exact (Nat.lt_div_mul_add ha).le
@@ -77,7 +77,7 @@ theorem card_filter_Ico_le_div_add_one_mul_count_of_periodic (pp : Function.Peri
 /-- **Frequency of a periodic predicate.** For a predicate of positive period `a` and a real
 `x ≥ 0`, the number of `n ∈ (0, x]` satisfying it differs from `x · a.count p / a` by at most
 `a.count p`. -/
-theorem abs_card_filter_Ioc_floor_sub_le_count_of_periodic (pp : Function.Periodic p a)
+theorem abs_card_filter_Ioc_floor_sub_le_count (pp : Function.Periodic p a)
     (ha : 0 < a) {x : ℝ} (hx : 0 ≤ x) :
     |(#{k ∈ Ioc 0 ⌊x⌋₊ | p k} : ℝ) - x * a.count p / a| ≤ a.count p := by
   set M := ⌊x⌋₊
@@ -86,8 +86,8 @@ theorem abs_card_filter_Ioc_floor_sub_le_count_of_periodic (pp : Function.Period
     ext k
     simp only [mem_Ioc, mem_Ico]
     omega
-  have hlo := div_mul_count_le_card_filter_Ico_of_periodic pp 1 M
-  have hhi := card_filter_Ico_le_div_add_one_mul_count_of_periodic pp ha 1 M
+  have hlo := pp.div_mul_count_le_card_filter_Ico 1 M
+  have hhi := pp.card_filter_Ico_le_div_add_one_mul_count ha 1 M
   rw [← hIoc] at hlo hhi
   have hlo' : (q : ℝ) * a.count p ≤ #{k ∈ Ioc 0 M | p k} := by exact_mod_cast hlo
   have hhi' : (#{k ∈ Ioc 0 M | p k} : ℝ) ≤ (q + 1) * a.count p := by exact_mod_cast hhi
@@ -111,4 +111,4 @@ theorem abs_card_filter_Ioc_floor_sub_le_count_of_periodic (pp : Function.Period
   rw [abs_sub_le_iff]
   constructor <;> linarith
 
-end Nat
+end Function.Periodic
