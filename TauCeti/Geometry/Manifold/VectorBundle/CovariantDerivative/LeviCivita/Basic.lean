@@ -566,14 +566,9 @@ theorem leviCivita_extend_swap [IsManifold I 2 M] [FiniteDimensional ℝ E]
     (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I)
     (mdifferentiableAt_extend I E (x := x) v)
     (mdifferentiableAt_extend I E (x := x) w)
-  have he (a : TangentSpace I x) :
-      extend E a = fun y ↦ (trivializationAt E (TangentSpace I) x).symm y a := by
-    funext y
-    simp only [extend, TangentBundle.trivializationAt_apply]
-    exact congrArg ((trivializationAt E (TangentSpace I) x).symm y)
-      (tangentCoordChange_self (I := I) (v := a) (mem_extChartAt_source x))
   have hb : VectorField.mlieBracket I ((extend E v)) ((extend E w)) x = 0 := by
-    rw [he v, he w]
+    rw [TauCeti.Manifold.extend_eq_trivializationAt_symm v,
+      TauCeti.Manifold.extend_eq_trivializationAt_symm w]
     exact TauCeti.Manifold.mlieBracket_symm_trivializationAt (I := I) x
       (mem_extChartAt_source x) v w
   rw [hb, extend_apply_self, extend_apply_self] at ht
