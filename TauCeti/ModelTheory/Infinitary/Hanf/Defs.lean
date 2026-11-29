@@ -23,7 +23,7 @@ number `0`: every cardinal is a Hanf bound. Counting the empty model would make 
 Every sentence has a Hanf bound: if `φ` lacks arbitrarily large models, some cardinal exceeds the
 cardinality of all its models, and that cardinal is a Hanf bound vacuously. Hanf bounds are
 upward closed, so `κ` is a Hanf bound exactly when the Hanf number is at most `κ`. All three
-notions depend only on the models of `φ`.
+notions depend only on the nonempty models of `φ`.
 
 ## Main definitions
 
@@ -40,8 +40,10 @@ notions depend only on the models of `φ`.
 * `FirstOrder.Language.isHanfBound_hanfNumber`: the Hanf number is a Hanf bound.
 * `FirstOrder.Language.hanfNumber_le_iff` and `FirstOrder.Language.lt_hanfNumber_iff`: `κ` is a
   Hanf bound exactly when the Hanf number is at most `κ`.
+* `FirstOrder.Language.hasArbLargeModels_iff_nonempty`: arbitrarily large models may be taken
+  nonempty.
 * `FirstOrder.Language.hasArbLargeModels_congr`, `FirstOrder.Language.isHanfBound_congr` and
-  `FirstOrder.Language.hanfNumber_congr`: invariance under sentences with the same models.
+  `FirstOrder.Language.hanfNumber_congr`: invariance under sentences with the same nonempty models.
 
 ## References
 
@@ -50,8 +52,8 @@ notions depend only on the models of `φ`.
 * Ported from `cameronfreer/infinitary-logic` at commit
   `518a366cba97b1ae8c4dc64a297a396939bc3e0b`, `InfinitaryLogic/ModelTheory/Hanf.lean`.
 * Divergences from that source: models live in an arbitrary carrier universe `w` rather than in
-  `Type`; a Hanf bound counts only nonempty models; invariance under sentences with the same models
-  is added.
+  `Type`; a Hanf bound counts only nonempty models; invariance under sentences with the same
+  nonempty models is added.
 -/
 
 public section
@@ -128,20 +130,38 @@ theorem lt_hanfNumber_iff {φ : L.Sentenceω} {κ : Cardinal.{w}} :
 section Congr
 
 variable {φ ψ : L.Sentenceω}
-  (h : ∀ (M : Type w) [L.Structure M], SentenceInf.Realize φ M ↔ SentenceInf.Realize ψ M)
+
+/-- A sentence has arbitrarily large models exactly when it has arbitrarily large nonempty models:
+a model of cardinality at least `max κ 1` is nonempty. -/
+theorem hasArbLargeModels_iff_nonempty :
+    HasArbLargeModels.{u, v, w} φ ↔ ∀ κ : Cardinal.{w},
+      ∃ (M : Type w) (_ : L.Structure M), Nonempty M ∧ SentenceInf.Realize φ M ∧ κ ≤ #M := by
+  refine ⟨fun h κ => ?_, fun h κ => ?_⟩
+  · obtain ⟨M, S, hφ, hM⟩ := h (max κ 1)
+    exact ⟨M, S, mk_ne_zero_iff.1 (Cardinal.one_le_iff_ne_zero.1 (le_of_max_le_right hM)), hφ,
+      le_of_max_le_left hM⟩
+  · obtain ⟨M, S, -, hφ, hM⟩ := h κ
+    exact ⟨M, S, hφ, hM⟩
+
+variable (h : ∀ (M : Type w) [L.Structure M] [Nonempty M],
+  SentenceInf.Realize φ M ↔ SentenceInf.Realize ψ M)
 include h
 
-/-- Sentences with the same models in `Type w` both have or both lack arbitrarily large models. -/
-theorem hasArbLargeModels_congr : HasArbLargeModels.{u, v, w} φ ↔ HasArbLargeModels.{u, v, w} ψ :=
-  forall_congr' fun _ => exists_congr fun M => exists_congr fun _ => and_congr_left' (h M)
+/-- Sentences with the same nonempty models in `Type w` both have or both lack arbitrarily large
+models. -/
+theorem hasArbLargeModels_congr :
+    HasArbLargeModels.{u, v, w} φ ↔ HasArbLargeModels.{u, v, w} ψ := by
+  simp only [hasArbLargeModels_iff_nonempty]
+  exact forall_congr' fun _ => exists_congr fun M => exists_congr fun _ =>
+    ⟨fun ⟨hM, hφ, hκ⟩ => ⟨hM, (h M).1 hφ, hκ⟩, fun ⟨hM, hψ, hκ⟩ => ⟨hM, (h M).2 hψ, hκ⟩⟩
 
-/-- Sentences with the same models in `Type w` have the same Hanf bounds. -/
+/-- Sentences with the same nonempty models in `Type w` have the same Hanf bounds. -/
 theorem isHanfBound_congr {κ : Cardinal.{w}} : IsHanfBound φ κ ↔ IsHanfBound ψ κ := by
   simp only [isHanfBound_iff, hasArbLargeModels_congr h]
   exact imp_congr_left (exists_congr fun M => exists_congr fun _ =>
-    and_congr_right' (and_congr_left' (h M)))
+    ⟨fun ⟨hM, hφ, hκ⟩ => ⟨hM, (h M).1 hφ, hκ⟩, fun ⟨hM, hψ, hκ⟩ => ⟨hM, (h M).2 hψ, hκ⟩⟩)
 
-/-- Sentences with the same models in `Type w` have the same Hanf number. -/
+/-- Sentences with the same nonempty models in `Type w` have the same Hanf number. -/
 theorem hanfNumber_congr : hanfNumber.{u, v, w} φ = hanfNumber.{u, v, w} ψ :=
   congrArg sInf (Set.ext fun _ => isHanfBound_congr h)
 
