@@ -169,8 +169,8 @@ theorem bwdDiff_iter_eq_neg_one_pow_smul_fwdDiff_iter (h : M) (f : M → G) (n :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, bwdDiff_eq_neg_fwdDiff_neg, fwdDiff_const_smul,
-      Function.iterate_succ_apply', pow_succ', mul_smul, neg_one_smul]
+    simp only [Function.iterate_succ_apply', ih, bwdDiff_eq_neg_fwdDiff_neg, fwdDiff_const_smul,
+      pow_succ', mul_smul, neg_one_smul]
 
 end AddCommGroup
 
