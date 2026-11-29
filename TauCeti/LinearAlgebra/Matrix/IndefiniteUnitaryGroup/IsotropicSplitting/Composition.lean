@@ -17,7 +17,6 @@ An isotropic splitting `D` of a hermitian Gram matrix `A` on `n` over a core `A�
 `p` (`TauCeti.IsotropicSplitting`) is a Witt decomposition `R^n = l R^p ⊕ ι R^{n₀} ⊕ k R^p`. This
 file builds new splittings from old ones by block computations with the frames.
 
-* `TauCeti.IsotropicSplitting.copy`: the same splitting, for Gram matrices equal to the given ones.
 * `TauCeti.IsotropicSplitting.reindex`: the frames `k` and `l` reindexed along `e : p ≃ p'`.
 * `TauCeti.IsotropicSplitting.comp`: a splitting `D₁` of `A` over `A₁` along `p` followed by a
   splitting `D₂` of `A₁` over `A₀` along `q` gives a splitting of `A` over `A₀` along `p ⊕ q`, with
@@ -69,39 +68,6 @@ variable {R : Type*} [CommRing R] [StarRing R]
   {n n₀ n₁ p q : Type*} [Fintype n] [Fintype n₀] [Fintype n₁] [Fintype p] [Fintype q]
   [DecidableEq n₀] [DecidableEq n₁] [DecidableEq p] [DecidableEq q]
   {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} {A₁ : Matrix n₁ n₁ R}
-
-/-! ### Replacing the Gram matrices by equal ones -/
-
-/-- The splitting `D` of `A` over `A₀` viewed as a splitting of Gram matrices `A'` and `A₀'` equal
-to them, with the same frames and core embedding. This lets a splitting built for explicit Gram
-matrices be used where they appear only propositionally, as the Gram matrices of spaces. -/
-def copy (D : IsotropicSplitting A A₀ p) {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A)
-    (hA₀ : A₀' = A₀) : IsotropicSplitting A' A₀' p where
-  k := D.k
-  l := D.l
-  ι := D.ι
-  isHermitian := hA ▸ D.isHermitian
-  isUnit_core := hA₀ ▸ D.isUnit_core
-  gram_kk := by rw [hA, D.gram_kk]
-  gram_ll := by rw [hA, D.gram_ll]
-  gram_lk := by rw [hA, D.gram_lk]
-  gram_ιι := by rw [hA, hA₀, D.gram_ιι]
-  gram_ιk := by rw [hA, D.gram_ιk]
-  gram_ιl := by rw [hA, D.gram_ιl]
-  card_eq := D.card_eq
-
-section Copy
-
-variable (D : IsotropicSplitting A A₀ p) {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A)
-  (hA₀ : A₀' = A₀)
-
-@[simp] theorem copy_k : (D.copy hA hA₀).k = D.k := (rfl)
-
-@[simp] theorem copy_l : (D.copy hA hA₀).l = D.l := (rfl)
-
-@[simp] theorem copy_ι : (D.copy hA hA₀).ι = D.ι := (rfl)
-
-end Copy
 
 /-! ### Reindexing the frames -/
 
