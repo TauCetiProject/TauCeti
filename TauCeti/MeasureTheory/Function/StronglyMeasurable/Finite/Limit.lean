@@ -24,13 +24,6 @@ open scoped Topology
 
 namespace MeasureTheory
 
-/-- Almost everywhere finite strong measurability is invariant under almost everywhere equality. -/
-theorem AEFinStronglyMeasurable.congr {α E : Type*} [MeasurableSpace α]
-    [TopologicalSpace E] [Zero E] {μ : Measure α} {f g : α → E}
-    (hf : AEFinStronglyMeasurable f μ) (hfg : f =ᵐ[μ] g) :
-    AEFinStronglyMeasurable g μ :=
-  ⟨hf.mk f, hf.finStronglyMeasurable_mk, hfg.symm.trans hf.ae_eq_mk⟩
-
 /-- An almost everywhere limit of a sequence of almost everywhere finitely strongly measurable
 functions is almost everywhere finitely strongly measurable. -/
 theorem aefinStronglyMeasurable_of_tendsto_ae {α E : Type*} [MeasurableSpace α]

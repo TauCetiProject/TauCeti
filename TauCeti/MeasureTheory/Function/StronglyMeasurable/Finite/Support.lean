@@ -15,7 +15,8 @@ measurability together with vanishing off a measurable sigma-finite support. Thi
 separates the topological condition from the support condition, allowing each to be transported
 independently under maps of the target.
 
-Countably many almost everywhere finitely strongly measurable functions share one such support
+The property is invariant under almost everywhere equality (`AEFinStronglyMeasurable.congr`), and
+countably many almost everywhere finitely strongly measurable functions share one such support
 (`AEFinStronglyMeasurable.exists_set_sigmaFinite_of_countable`).
 
 The pointwise criterion is Mathlib's
@@ -48,6 +49,13 @@ theorem aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFin
 end TauCeti
 
 namespace MeasureTheory
+
+/-- Almost everywhere finite strong measurability is invariant under almost everywhere equality. -/
+theorem AEFinStronglyMeasurable.congr {α E : Type*} [MeasurableSpace α]
+    [TopologicalSpace E] [Zero E] {μ : Measure α} {f g : α → E}
+    (hf : AEFinStronglyMeasurable f μ) (hfg : f =ᵐ[μ] g) :
+    AEFinStronglyMeasurable g μ :=
+  ⟨hf.mk f, hf.finStronglyMeasurable_mk, hfg.symm.trans hf.ae_eq_mk⟩
 
 /-- Countably many almost everywhere finitely strongly measurable functions have a common
 support: a measurable set on which the measure is sigma-finite and outside which each of the
