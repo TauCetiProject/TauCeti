@@ -99,6 +99,10 @@ def b (j : Fin (N - a)) : CircleAlgebra R N a := Ideal.Quotient.mk _ (X (Sum.inr
 def e (r : Fin N) : CircleAlgebra R N a :=
   algebraMap (MvPolynomial (Fin N) R) _ (X r)
 
+/-- The equivariant parameter acts through the coefficient-algebra map. -/
+theorem e_def (r : Fin N) : e (R := R) (a := a) r =
+    algebraMap (MvPolynomial (Fin N) R) (CircleAlgebra R N a) (X r) := (rfl)
+
 /-- The first Chern generator is represented by its corresponding variable. -/
 theorem c_eq_mk (i : Fin a) : c (R := R) (N := N) i =
     Ideal.Quotient.mk (circleIdeal R N a) (X (Sum.inl i)) := (rfl)
