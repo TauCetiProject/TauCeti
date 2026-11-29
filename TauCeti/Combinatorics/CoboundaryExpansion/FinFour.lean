@@ -42,12 +42,12 @@ any transposition subgroup `Subgroup.zpowers t` equal `(Fintype.card V - 2 : ℕ
 
 On `complete (Fin 4)` there are six edges and four triangles, so the cost of a gauge and the
 defect of a cochain are explicit finite sums (`TauCeti.Cochain.cost_complete_fin_four`,
-`TauCeti.Cochain.defect_complete_fin_four`). Hence:
-
-* `TauCeti.h1_complete_fin_four_movedNorm_fin_two`: `h1 (complete (Fin 4)) (movedNorm (Fin 2)) = 2`;
-* `TauCeti.h1Sym_complete_fin_four_lt_h1_movedNorm_fin_two`: the same-degree permutation constant
-  `h1Sym (complete (Fin 4)) = 4 / 3` lies strictly below this binary constant. So on four
-  vertices the comparison `h1Sym X ≤ h1 X (movedNorm (Fin 2))` of Chapman and Lubotzky is strict.
+`TauCeti.Cochain.defect_complete_fin_four`). In particular,
+`TauCeti.h1Sym_complete_fin_four_lt_h1_movedNorm_fin_two` shows that the same-degree permutation
+constant `h1Sym (complete (Fin 4)) = 4 / 3` lies strictly below the binary constant
+`h1 (complete (Fin 4)) (movedNorm (Fin 2)) = 2` (from
+`TauCeti.h1_complete_movedNorm_fin_two_of_card_eq_four`), so on four vertices the comparison
+`h1Sym X ≤ h1 X (movedNorm (Fin 2))` of Chapman and Lubotzky is strict.
 
 The constant is unchanged by a norm-preserving isomorphism of coefficient groups
 (`TauCeti.h1_congr_mulEquiv`) and by positive rescaling of the norm. On a group of order two or
@@ -200,16 +200,11 @@ theorem h1_complete_zpowers_swap_of_card_eq_four {V α : Type*} [Fintype V] [Lin
   rw [h1_complete_zpowers_swap_of_card_le_four hV.le ht, hV]
   norm_cast
 
-/-- The binary coboundary constant of the complete complex on four vertices is `2`. -/
-theorem h1_complete_fin_four_movedNorm_fin_two :
-    h1 (complete (Fin 4)) (movedNorm (Fin 2)) = 2 :=
-  h1_complete_movedNorm_fin_two_of_card_eq_four (by simp)
-
 /-- On four vertices the same-degree permutation constant `h1Sym (complete (Fin 4)) = 4 / 3` lies
 strictly below the binary constant `h1 (complete (Fin 4)) (movedNorm (Fin 2)) = 2`. -/
 theorem h1Sym_complete_fin_four_lt_h1_movedNorm_fin_two :
     h1Sym (complete (Fin 4)) < h1 (complete (Fin 4)) (movedNorm (Fin 2)) := by
-  rw [h1Sym_complete (by simp), h1_complete_fin_four_movedNorm_fin_two]
+  rw [h1Sym_complete (by simp), h1_complete_movedNorm_fin_two_of_card_eq_four (by simp)]
   norm_num
 
 /-! ### Coefficient groups of order two and three -/
@@ -233,7 +228,8 @@ theorem h1_complete_fin_four_of_card_eq_two (hG : Nat.card G = 2) (ℓ : GroupNo
     obtain h | h : e g = 1 ∨ e g = swap 0 1 := by generalize e g = σ; revert σ; decide
     · simp [e.map_eq_one_iff.mp h]
     · simp [movedNorm_apply, e.eq_symm_apply.mpr h]
-  rw [h1_congr_mulEquiv _ e he, h1_smulOfPos, h1_complete_fin_four_movedNorm_fin_two]
+  rw [h1_congr_mulEquiv _ e he, h1_smulOfPos,
+    h1_complete_movedNorm_fin_two_of_card_eq_four (by simp)]
 
 /-- On a swap `t`, the subgroup `{1, t}` with the restricted moved-point norm has coboundary
 constant `2` on `complete (Fin 4)`. -/

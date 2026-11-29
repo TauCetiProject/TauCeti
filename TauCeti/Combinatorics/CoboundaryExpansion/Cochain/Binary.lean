@@ -25,6 +25,11 @@ non-adjacent pairs carry `1`, while the inverse map takes a cochain `α` to `α.
   complete-graph cut switching on `supportGraph`.
 * `TauCeti.Cochain.isCoboundary_fin_two_iff`: an `Equiv.Perm (Fin 2)`-valued `1`-cochain on
   `TwoComplex.complete V` is a coboundary iff its support graph is a complete-graph cut.
+
+## References
+
+* D. N. Kozlov, *The first Cheeger constant of a simplex*, arXiv:1610.07136v2, Section 2
+  (binary `1`-cochains on the complete `2`-complex as graphs and the cut-switching gauge action).
 -/
 
 public section

@@ -313,8 +313,9 @@ theorem card_oddTripleFinset_of_degree_le_one [Fintype G.edgeSet] (hdeg : ∀ v,
     sum_eq_zero fun v _ ↦ Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le (hdeg v))
   have hcf := G.cliqueFree_add_two_of_degree_le hdeg
   have h := hcf.card_oddTripleFinset_add_two_mul_sum_degree_choose_two
-  rw [hchoose, mul_zero, add_zero, G.card_edgeFinset_congr G.fintypeEdgeSet _] at h
-  exact h
+  rw [hchoose, mul_zero, add_zero] at h
+  exact h.trans
+    (congrArg _ (congrArg Finset.card (@Set.toFinset_congr _ _ _ G.fintypeEdgeSet _ rfl)))
 
 end DecidableEq
 
@@ -381,23 +382,9 @@ theorem card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd :
       Odd #{e ∈ G.edgeFinset | e.toFinset ⊆ s}} = G.oddTripleFinset := by
     simp only [oddTripleFinset, filter_edgeFinset_toFinset_subset]
   rw [hfinset]
-  refine card_bij
-    (fun t ht =>
-      (Set.powersetCard.ofLtTriple ⟨t, (mem_filter.mp ht).2.1, (mem_filter.mp ht).2.2.1⟩).val)
-    (fun t ht => ?_) (fun _ _ _ _ heq => ?_) (fun s hs => ?_)
-  · obtain ⟨-, h₁, h₂, hxor⟩ := mem_filter.mp ht
-    rw [Set.powersetCard.val_ofLtTriple, triple_mem_oddTripleFinset_iff,
-      xor_comm (G.Adj t.1 t.2.2), G.adj_comm t.1 t.2.2]
-    exact hxor
-  · exact congrArg Subtype.val
-      (Set.powersetCard.ofLtTriple.injective (Subtype.ext heq))
-  · let u := Set.powersetCard.ofLtTriple.symm ⟨s, (mem_oddTripleFinset.mp hs).1⟩
-    have hval : (Set.powersetCard.ofLtTriple u).val = s :=
-      congrArg Subtype.val (Set.powersetCard.ofLtTriple.apply_symm_apply _)
-    refine ⟨u.val, mem_filter.mpr ⟨mem_univ _, u.property.1, u.property.2, ?_⟩, hval⟩
-    have hmem : (Set.powersetCard.ofLtTriple u).val ∈ G.oddTripleFinset := hval.symm ▸ hs
-    rwa [Set.powersetCard.val_ofLtTriple, triple_mem_oddTripleFinset_iff,
-      xor_comm (G.Adj u.val.1 u.val.2.2), G.adj_comm u.val.1 u.val.2.2] at hmem
+  simp_rw [← triple_mem_oddTripleFinset_iff_cyclic]
+  exact Set.powersetCard.card_filter_lt_triple_eq_card_of_card_eq_three G.oddTripleFinset
+    fun _ hs => (mem_oddTripleFinset.mp hs).1
 
 /-- Over a linear order, the odd triples are counted by their increasing triples `u < v < w`:
 each odd triple is `{u, v, w}` for exactly one such triple. -/

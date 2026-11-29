@@ -112,7 +112,12 @@ theorem two_mul_card_symmDiff_le_cost_movedNorm_toCochain [Fintype V] [LinearOrd
       (G.toCochain ht.mul_self_eq_one).cost (Equiv.Perm.movedNorm α) β := by
   classical
   rw [G.cost_toCochain_eq_sum (Equiv.Perm.movedNorm α) ht.mul_self_eq_one β,
-    card_edgeFinset_congr_of_eq (G := G ∆ _) rfl, edgeFinset_symmDiff]
+    show #(G ∆ (⊤ : SimpleGraph V).between {w | Equiv.Perm.sign (β w) = -1}
+        {w | Equiv.Perm.sign (β w) = -1}ᶜ).edgeFinset =
+      #(@edgeFinset V (G ∆ (⊤ : SimpleGraph V).between {w | Equiv.Perm.sign (β w) = -1}
+        {w | Equiv.Perm.sign (β w) = -1}ᶜ) (SimpleGraph.fintypeEdgeSet _)) from
+      congrArg Finset.card (@Set.toFinset_congr _ _ _ _ (SimpleGraph.fintypeEdgeSet _) rfl),
+    edgeFinset_symmDiff]
   exact G.two_mul_card_symmDiff_le_sum_filter_lt_movedNorm_ite_isSwap ht β
 
 /-- **Cut-minimality via transposition gauge distance**: a finite ordered graph `G` is cut-minimal
@@ -124,7 +129,9 @@ theorem isCutMinimal_iff_gaugeDist_movedNorm_toCochain_eq [Fintype V] [LinearOrd
     G.IsCutMinimal ↔
       (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) = 2 * #G.edgeFinset := by
   classical
-  rw [TauCeti.Cochain.gaugeDist_def, G.card_edgeFinset_congr _ (SimpleGraph.fintypeEdgeSet G)]
+  rw [TauCeti.Cochain.gaugeDist_def,
+    show #G.edgeFinset = #(@edgeFinset V G (SimpleGraph.fintypeEdgeSet G)) from
+      congrArg Finset.card (@Set.toFinset_congr _ _ _ _ (SimpleGraph.fintypeEdgeSet G) rfl)]
   simp_rw [G.cost_toCochain_eq_sum (Equiv.Perm.movedNorm α) ht.mul_self_eq_one]
   exact (G.ciInf_sum_filter_lt_movedNorm_ite_isSwap_eq_two_mul_card_iff ht).symm
 

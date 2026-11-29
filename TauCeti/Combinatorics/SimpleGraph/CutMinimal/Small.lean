@@ -13,12 +13,21 @@ public import TauCeti.Combinatorics.SimpleGraph.OddTriple
 # Cut-minimal graphs on at most four vertices
 
 Small-graph clique-freeness and odd-triple counting corollaries for cut-minimal graphs on at most
-four vertices:
+four vertices. By `SimpleGraph.IsCutMinimal.degree_le_one_of_card_le_four` (the four-vertex
+cut-minimal graph classification of Kozlov, §2.2: every vertex has degree at most `1`, so the graph
+is a matching), such a graph is `3`-clique-free and its odd-triple count follows as a consequence:
 
 * `SimpleGraph.IsCutMinimal.cliqueFree_three_of_card_le_four`: every cut-minimal graph on at most
   four vertices is `3`-clique-free.
 * `SimpleGraph.IsCutMinimal.card_oddTripleFinset_of_card_le_four`: on at most four vertices, a
-  cut-minimal graph has `(Fintype.card V - 2) * #G.edgeFinset` odd triples.
+  cut-minimal graph has `(Fintype.card V - 2) * #G.edgeFinset` odd triples, as a consequence of
+  the degree-`1` matching structure and `SimpleGraph.card_oddTripleFinset_of_degree_le_one`.
+
+## References
+
+* D. N. Kozlov, *The first Cheeger constant of a simplex*, arXiv:1610.07136v2, Section 2.2
+  (classification of cut-minimal graphs on at most four vertices as matchings and the resulting
+  odd-triple count).
 -/
 
 public section

@@ -171,10 +171,7 @@ theorem edge_toCochain [Fintype V] [Group Γ] (u v : V) {c : Γ} (hc : c * c = 1
     (edge u v).toCochain hc =
       TauCeti.Cochain.singleEdge (TauCeti.TwoComplex.complete V) u v c := by
   rcases eq_or_ne u v with rfl | huv
-  · have he : edge u u = ⊥ := by
-      ext x y
-      simp
-    rw [he, bot_toCochain hc,
+  · rw [edge_self_eq_bot, bot_toCochain hc,
       TauCeti.Cochain.singleEdge_of_not_adj ((TauCeti.TwoComplex.complete V).not_adj_self u)]
   · ext x y _
     by_cases h₁ : x = u ∧ y = v
@@ -248,7 +245,9 @@ theorem cost_toCochain_one [Fintype V] [LinearOrder V] [Group Γ] (G : SimpleGra
     [Fintype G.edgeSet] (ℓ : GroupNorm Γ) {c : Γ} (hc : c * c = 1) :
     (G.toCochain hc).cost ℓ 1 = #G.edgeFinset * ℓ c := by
   classical
-  rw [TauCeti.Cochain.cost_complete, G.card_edgeFinset_congr _ (SimpleGraph.fintypeEdgeSet G),
+  rw [TauCeti.Cochain.cost_complete,
+    show #G.edgeFinset = #(@SimpleGraph.edgeFinset V G (SimpleGraph.fintypeEdgeSet G)) from
+      congrArg Finset.card (@Set.toFinset_congr _ _ _ _ (SimpleGraph.fintypeEdgeSet G) rfl),
     ← G.card_filter_lt_adj_eq_card_edgeFinset]
   simp_rw [Pi.one_apply, inv_one, one_mul, mul_one, G.toCochain_apply hc, apply_ite ℓ,
     map_one_eq_zero ℓ, ← sum_filter, filter_filter, sum_const, nsmul_eq_mul]
