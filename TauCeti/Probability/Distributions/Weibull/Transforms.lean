@@ -401,17 +401,6 @@ theorem integrable_exp_mul_weibullMeasure_of_one_lt
   hX.integrable_fun_comp
     (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_of_one_lt hk t)
 
-/-- For a Weibull random variable of positive shape below one and positive scale, an exponential
-moment is finite exactly at nonpositive rates. -/
-theorem integrable_exp_mul_weibullMeasure_iff_of_lt_one
-    (hX : HasLaw X (weibullMeasure k lam) P) (hk : 0 < k) (hk' : k < 1)
-    (hlam : 0 < lam) (t : ℝ) :
-    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t ≤ 0 := by
-  simpa only [Function.comp_def] using
-    (integrable_comp_iff hX (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
-      (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_iff_of_lt_one
-        hk hk' hlam t)
-
 /-- For positive shape and scale, the exact exponential-integrability domain of a Weibull random
 variable. -/
 theorem integrableExpSet_weibullMeasure (hX : HasLaw X (weibullMeasure k lam) P)
