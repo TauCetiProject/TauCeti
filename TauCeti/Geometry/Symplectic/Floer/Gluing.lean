@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # Gluing Floer cylinders broken at an orbit
@@ -36,7 +36,8 @@ The proof is the Newton iteration for the Floer section around `w_R`
   `e`, bounds `K` on `∂_y J` and `M` on its Lipschitz constant, the Lipschitz constant `N` of the
   derivative in `y` of the zeroth-order term `G = -J X_H`, and a bound `B` on `∂t w_R`. The first
   four do not depend on `R`, and `∂t w_R` is bounded independently of `R` when `∂t u` and `∂t v`
-  are bounded, since in the `t`-direction the cutoff of the pre-gluing is constant.
+  are bounded, since in the `t`-direction the cutoff of the pre-gluing is constant
+  (`TauCeti.SymplecticForm.exists_forall_norm_fderiv_preglue_apply_le`).
 
 The quadratic estimate needs global bounds on `J`, on the derivatives of `J` and `G` in `y` and on
 their Lipschitz constants; these are hypotheses on the data. Uniqueness holds in a ball whose
@@ -65,52 +66,6 @@ open StripSobolev (stripMeasure)
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
   {u v : ℝ × ℝ → V}
-
-/-- The zeroth-order term of the Floer operator of the cylindrical datum `K = H_t dt` is `C¹` in
-`(z, y)` when `J` is `C¹` and `H` is `C²`. -/
-private theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) :
-    ContDiff ℝ 1
-      (uncurry (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2))) := by
-  have hpt : ContDiff ℝ 1 fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    contDiff_fst.snd.prodMk contDiff_snd
-  have hX : ContDiff ℝ 1 fun q : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (H q.1.2) q.2 :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).comp hpt
-  have h : uncurry (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)) =
-      fun q ↦ -J q.1.2 q.2 (ω.hamiltonianVectorField (H q.1.2) q.2) := by
-    funext ⟨z, y⟩
-    simp only [uncurry_apply_pair, floerZerothOrder_def, hamiltonianVectorField_const,
-      Pi.zero_apply, neg_zero, zero_sub]
-  rw [h]
-  exact ((hJ.comp hpt).clm_apply hX).neg
-
-/-- **The `t`-derivative of the pre-glued map is bounded independently of the gluing parameter**
-when those of `u` and `v` are bounded: in the `t`-direction the pre-gluing cutoff is constant. -/
-private theorem exists_forall_norm_fderiv_preglue_apply_le (ω : SymplecticForm V)
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
-    (hu : Differentiable ℝ u) (hv : Differentiable ℝ v) {B : ℝ}
-    (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B) :
-    ∃ B', ∀ R z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' := by
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hX : Continuous fun t ↦ ω.hamiltonianVectorField (H t) (x t) :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous.comp
-      (continuous_id.prodMk hxc)
-  obtain ⟨D, hD⟩ := (Periodic.isBounded_of_continuous (fun t ↦ by simp only [hHp t, hxp t])
-    one_ne_zero hX).exists_norm_le
-  refine ⟨D + (B + D) + (B + D), fun R z ↦ ?_⟩
-  have hxz := hD _ (mem_range_self z.2)
-  have h := norm_fderiv_preglue_apply_sub_le (R := R) (hx z.2) (hu _) (hv _)
-  rw [← stdComplexLineImag_eq] at huB hvB ⊢
-  calc _ ≤ ‖ω.hamiltonianVectorField (H z.2) (x z.2)‖ + (‖fderiv ℝ u (z + (R, 0))
-        stdComplexLineImag - ω.hamiltonianVectorField (H z.2) (x z.2)‖ + ‖fderiv ℝ v (z - (R, 0))
-        stdComplexLineImag - ω.hamiltonianVectorField (H z.2) (x z.2)‖) :=
-        (norm_le_norm_add_norm_sub' _ _).trans (add_le_add le_rfl h)
-    _ ≤ D + (B + D) + (B + D) := by
-      rw [← add_assoc]
-      gcongr
-      · exact (norm_sub_le _ _).trans (add_le_add (huB _) hxz)
-      · exact (norm_sub_le _ _).trans (add_le_add (hvB _) hxz)
 
 /-- **The pre-gluing error as an element of `Lᵖ`.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`
@@ -180,21 +135,20 @@ private theorem exists_mem_range_ae_floer_add_iff (ω : SymplecticForm V) {q : �
             ω.hamiltonianVectorField (H z.2) (w z + continuousValue q η z)) = 0) ↔ η = ξ) := by
   set G := ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
   -- The coefficients of the Floer section and their derivatives in `y`.
-  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) :=
-    hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)
-  have hGz := contDiff_uncurry_floerZerothOrder ω hJ hH
+  have hpt {n : WithTop ℕ∞} : ContDiff ℝ n fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
+    contDiff_fst.snd.prodMk contDiff_snd
+  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.comp hpt
+  have hGz : ContDiff ℝ 1 (uncurry G) :=
+    ω.contDiff_uncurry_floerZerothOrder hJz contDiff_const (hH.comp hpt)
+  -- Both are `C¹` in `(z, y)`, so their `y`-derivatives exist and are jointly continuous.
   have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J z.2) (fderiv ℝ (J z.2) y) y :=
-    ((hJz.differentiable one_ne_zero).comp (differentiable_const z |>.prodMk differentiable_id)
-      y).hasFDerivAt
+    (hJz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
   have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (G z) (fderiv ℝ (G z) y) y :=
-    ((hGz.differentiable one_ne_zero).comp (differentiable_const z |>.prodMk differentiable_id)
-      y).hasFDerivAt
+    (hGz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
   have hJ'c : Continuous (uncurry fun (z : ℝ × ℝ) y ↦ fderiv ℝ (J z.2) y) :=
-    (ContDiff.fderiv (f := fun q : (ℝ × ℝ) × V ↦ J q.1.2) (g := Prod.snd) (n := 0)
-      (hJz.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num)).continuous
+    continuous_iff_continuousAt.2 fun _ ↦ (hJz.contDiffAt.fderiv_slice (m := 0) le_rfl).continuousAt
   have hG'c : Continuous (uncurry fun (z : ℝ × ℝ) y ↦ fderiv ℝ (G z) y) :=
-    (ContDiff.fderiv (f := fun q : (ℝ × ℝ) × V ↦ G q.1) (g := Prod.snd) (n := 0)
-      (hGz.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num)).continuous
+    continuous_iff_continuousAt.2 fun _ ↦ (hGz.contDiffAt.fderiv_slice (m := 0) le_rfl).continuousAt
   have hKt (z : ℝ × ℝ) : DifferentiableAt ℝ (ω.hamiltonianVectorField (H z.2)) (w z) :=
     ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).comp
       (contDiff_const (c := z.2).prodMk contDiff_id)).differentiable one_ne_zero _
@@ -294,7 +248,7 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add (ω : Symplectic
                   ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue q η z)) =
               0) ↔ η = ξ) := by
   -- The uniform constants: the bound `B'` on `∂t w_R`, the error and the quadratic estimate.
-  obtain ⟨B', hB'⟩ := exists_forall_norm_fderiv_preglue_apply_le ω hH hHp hx hxp
+  obtain ⟨B', hB'⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le hH hHp hx hxp
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) huB hvB
   obtain ⟨C'', hC''⟩ := exists_eventually_exists_ae_eq_floerOperator_preglue ω q hH hJ.continuous
     hx hκ (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hue hdue hve hdve huF hvF
@@ -315,12 +269,12 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add (ω : Symplectic
   filter_upwards [ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx
     hxp hu hv hux hdux hvx hdvx hQu hQv, hC'', h₁.eventually (gt_mem_nhds one_pos),
     h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R ⟨Q, hQ, hQn⟩ ⟨c, hc, hcn⟩ hR₁ hR₂
+  have hR₂' : 2 * (8 * S) * (C'' * Real.exp (-(κ * R))) ≤ r := by
+    simpa only [mul_assoc] using hR₂.le
   obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_ae_floer_add_iff ω hq hqt hJ hH hJC hJ'K hJ'L hG'K
     hG'L (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
       (hv.differentiable one_ne_zero)).continuous (hB' R) hQ hc hQn hcn (Λ := Λ) le_rfl
-    (by simpa only [mul_assoc] using hR₁) hr₁ (by simpa only [mul_assoc] using hR₂.le)
-  have hR₂' : 2 * (8 * S) * (C'' * Real.exp (-(κ * R))) ≤ r := by
-    simpa only [mul_assoc] using hR₂.le
+    (by simpa only [mul_assoc] using hR₁) hr₁ hR₂'
   exact ⟨Q, hQ, hQn, ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂', hξη⟩
 
 end TauCeti.SymplecticForm
