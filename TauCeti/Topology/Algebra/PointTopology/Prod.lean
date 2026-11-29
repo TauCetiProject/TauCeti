@@ -21,9 +21,9 @@ topological monoids, or of topological groups when `H` is a Hopf algebra, whenev
 algebras are topological semirings), and `TauCeti.PointTopology.piProdContinuousMulEquiv` is the
 combined identification for `(∀ i, A i) × B`. Together with the multiplicative homeomorphism of
 points induced by an isomorphism of topological coefficient algebras
-(`ContinuousAlgEquiv.mapValueContinuousMulEquiv`, an isomorphism of topological monoids or
-topological groups when the coefficient algebras are topological semirings), these transport a
-decomposition of a coefficient ring into a product to the points.
+(`ContinuousAlgEquiv.mapValueContinuousMulEquiv`, an isomorphism of topological monoids, or of
+topological groups when `H` is a Hopf algebra, when the coefficient algebras are topological
+semirings), these transport a decomposition of a coefficient ring into a product to the points.
 
 This is how the points of an algebraic group over the adele ring `𝔸_K = K_∞ × 𝔸_{K,f}` split into
 archimedean and finite components, and those over the finite adeles into the components at a finite

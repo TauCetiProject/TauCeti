@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
+import TauCeti.Topology.Algebra.RestrictedProduct.Principal
 
 /-!
 # Restricted-product presentation of finite-adelic and `𝔸[R, K]`-valued points
@@ -18,6 +19,9 @@ restricted-product comparison (Conrad 2012, Theorems 3.4 and 3.6):
   RestrictedProductGroup M.level`, mapping `M.sIntegralAdelicPoints T hST` onto
   `integralSubgroupOf M.level (fun v ↦ if v ∈ T then ⊤ else M.level v)` (and in particular
   `M.sIntegralAdelicPoints S Set.Subset.rfl` onto `integralSubgroup M.level`);
+* `M.sIntegralAdelicPointsContinuousMulEquiv T hST hT`: coordinatewise topological group
+  isomorphism identifying `M.sIntegralAdelicPoints T hST` (for finite `T ⊇ S`) with the product
+  of the local point groups on `T` and `M.localPoints v _` outside `T`;
 * `M.adelicPointsContinuousMulEquiv hS : AdelicPoints R K H ≃ₜ*
   RestrictedProductGroupWithFactor (AdelicPoints.InfinitePoints K H) M.level`;
 * `restrictedProductCongr_finiteAdelicPointsContinuousMulEquiv`: model independence.
@@ -318,6 +322,151 @@ theorem map_sIntegralAdelicPoints_self (M : IntegralModel R K H S) (hS : S.Finit
   classical
   rw [M.map_sIntegralAdelicPoints hS S Set.Subset.rfl, ← integralSubgroupOf_self]
   congr 1; funext v; split_ifs with hv <;> simp [hv]
+
+/-- For finite `T ⊇ S`, `M.sIntegralAdelicPoints T hST` is topologically isomorphic to the product
+of the unrestricted local point groups at `v ∈ T` and the model subgroups `M.localPoints v _` at
+`v ∉ T`. -/
+noncomputable def sIntegralAdelicPointsContinuousMulEquiv (M : IntegralModel R K H S)
+    (T : Set (HeightOneSpectrum R)) (hST : S ⊆ T) (hT : T.Finite) :
+    M.sIntegralAdelicPoints T hST ≃ₜ*
+      ((v : T) → AdelicPoints.LocalPoints R K H v.val) ×
+        ((v : {v : HeightOneSpectrum R // v ∉ T}) →
+          M.localPoints v.val (fun hvS ↦ v.property (hST hvS))) :=
+  let hS : S.Finite := hT.subset hST
+  let T₀ : Finset (HeightOneSpectrum R) := hT.toFinset
+  let toLevelPair :
+      (((v : T) → AdelicPoints.LocalPoints R K H v.val) ×
+        ((v : {v : HeightOneSpectrum R // v ∉ T}) →
+          M.localPoints v.val (fun hvS ↦ v.property (hST hvS)))) →
+        ((v : T₀) → AdelicPoints.LocalPoints R K H v.val) ×
+          ((v : {v : HeightOneSpectrum R // v ∉ T₀}) → M.level v.val) :=
+    fun p ↦
+      (fun v ↦ p.1 ⟨v.val, hT.mem_toFinset.mp v.property⟩,
+       fun v ↦ ⟨(p.2 ⟨v.val, fun hv ↦ v.property (hT.mem_toFinset.mpr hv)⟩ :
+         AdelicPoints.LocalPoints R K H v.val), by
+         rw [M.level_of_notMem (fun hvS ↦ v.property (hT.mem_toFinset.mpr (hST hvS)))]
+         exact (p.2 ⟨v.val, fun hv ↦ v.property (hT.mem_toFinset.mpr hv)⟩).property⟩)
+  let ofPair :
+      (((v : T) → AdelicPoints.LocalPoints R K H v.val) ×
+        ((v : {v : HeightOneSpectrum R // v ∉ T}) →
+          M.localPoints v.val (fun hvS ↦ v.property (hST hvS)))) →
+        AdelicPoints.FiniteAdelicPoints R K H :=
+    fun p ↦
+      (M.finiteAdelicPointsContinuousMulEquiv hS).symm (levelMonoidHom M.level T₀ (toLevelPair p))
+  { toFun x :=
+      (fun v ↦
+        AdelicPoints.finiteLocalProjection R K H v.val (x : AdelicPoints.FiniteAdelicPoints R K H),
+       fun v ↦
+        ⟨AdelicPoints.finiteLocalProjection R K H v.val (x : AdelicPoints.FiniteAdelicPoints R K H),
+          (M.mem_sIntegralAdelicPoints_iff_forall_localPoints hST).mp x.property v.val v.property⟩)
+    invFun p :=
+      ⟨ofPair p, (M.mem_sIntegralAdelicPoints_iff_forall_localPoints hST).mpr fun v hvT ↦ by
+        have hv₀ : v ∉ T₀ := fun hv ↦ hvT (hT.mem_toFinset.mp hv)
+        have hproj :
+            AdelicPoints.finiteLocalProjection R K H v (ofPair p) =
+              levelMonoidHom M.level T₀ (toLevelPair p) v := by
+          rw [← M.finiteAdelicPointsContinuousMulEquiv_apply hS]
+          dsimp only [ofPair]
+          rw [(M.finiteAdelicPointsContinuousMulEquiv hS).apply_symm_apply]
+        rw [hproj, levelMonoidHom_apply_of_notMem M.level T₀ _ hv₀]
+        exact (p.2 ⟨v, hvT⟩).property⟩
+    left_inv x := by
+      apply Subtype.ext
+      apply (M.finiteAdelicPointsContinuousMulEquiv hS).injective
+      refine DFunLike.ext _ _ fun v ↦ ?_
+      dsimp only [ofPair]
+      rw [(M.finiteAdelicPointsContinuousMulEquiv hS).apply_symm_apply]
+      by_cases hv : v ∈ T
+      · have hv₀ : v ∈ T₀ := hT.mem_toFinset.mpr hv
+        rw [levelMonoidHom_apply_of_mem M.level T₀ _ hv₀]
+        exact (M.finiteAdelicPointsContinuousMulEquiv_apply hS x.val v).symm
+      · have hv₀ : v ∉ T₀ := fun h ↦ hv (hT.mem_toFinset.mp h)
+        rw [levelMonoidHom_apply_of_notMem M.level T₀ _ hv₀]
+        exact (M.finiteAdelicPointsContinuousMulEquiv_apply hS x.val v).symm
+    right_inv p := by
+      have hproj (v : HeightOneSpectrum R) :
+          AdelicPoints.finiteLocalProjection R K H v (ofPair p) =
+            levelMonoidHom M.level T₀ (toLevelPair p) v := by
+        rw [← M.finiteAdelicPointsContinuousMulEquiv_apply hS]
+        dsimp only [ofPair]
+        rw [(M.finiteAdelicPointsContinuousMulEquiv hS).apply_symm_apply]
+      refine Prod.ext (funext fun v ↦ ?_) (funext fun v ↦ Subtype.ext ?_)
+      · dsimp only
+        rw [hproj v.val, levelMonoidHom_apply_of_mem M.level T₀ _ (hT.mem_toFinset.mpr v.property)]
+      · dsimp only
+        rw [hproj v.val,
+          levelMonoidHom_apply_of_notMem M.level T₀ _ (fun hv ↦ v.property (hT.mem_toFinset.mp hv))]
+    map_mul' x y :=
+      Prod.ext
+        (funext fun v ↦ map_mul (AdelicPoints.finiteLocalProjection R K H v.val) x.val y.val)
+        (funext fun v ↦
+          Subtype.ext (map_mul (AdelicPoints.finiteLocalProjection R K H v.val) x.val y.val))
+    continuous_toFun :=
+      Continuous.prodMk
+        (continuous_pi fun v ↦
+          (AdelicPoints.continuous_finiteLocalProjection v.val).comp continuous_subtypeVal)
+        (continuous_pi fun v ↦ Continuous.subtype_mk
+          ((AdelicPoints.continuous_finiteLocalProjection v.val).comp continuous_subtypeVal) _)
+    continuous_invFun := by
+      have hpair : Continuous toLevelPair :=
+        Continuous.prodMk
+          (continuous_pi fun v ↦ (continuous_apply _).comp continuous_fst)
+          (continuous_pi fun v ↦ Continuous.subtype_mk
+            (continuous_subtypeVal.comp ((continuous_apply _).comp continuous_snd)) _)
+      exact Continuous.subtype_mk
+        ((M.finiteAdelicPointsContinuousMulEquiv hS).symm.continuous.comp
+          ((continuous_levelMonoidHom M.level T₀).comp hpair)) _ }
+
+/-- First-component coordinate rule for `M.sIntegralAdelicPointsContinuousMulEquiv T hST hT`. -/
+@[simp]
+theorem sIntegralAdelicPointsContinuousMulEquiv_fst (M : IntegralModel R K H S)
+    (T : Set (HeightOneSpectrum R)) (hST : S ⊆ T) (hT : T.Finite)
+    (x : M.sIntegralAdelicPoints T hST) (v : T) :
+    (M.sIntegralAdelicPointsContinuousMulEquiv T hST hT x).1 v =
+      AdelicPoints.finiteLocalProjection R K H v.val (x : AdelicPoints.FiniteAdelicPoints R K H) :=
+  (rfl)
+
+/-- Second-component coordinate rule for `M.sIntegralAdelicPointsContinuousMulEquiv T hST hT`. -/
+@[simp]
+theorem coe_sIntegralAdelicPointsContinuousMulEquiv_snd (M : IntegralModel R K H S)
+    (T : Set (HeightOneSpectrum R)) (hST : S ⊆ T) (hT : T.Finite)
+    (x : M.sIntegralAdelicPoints T hST) (v : {v : HeightOneSpectrum R // v ∉ T}) :
+    ((M.sIntegralAdelicPointsContinuousMulEquiv T hST hT x).2 v :
+        AdelicPoints.LocalPoints R K H v.val) =
+      AdelicPoints.finiteLocalProjection R K H v.val (x : AdelicPoints.FiniteAdelicPoints R K H) :=
+  (rfl)
+
+/-- Coordinate rule at `v ∈ T` for the inverse of `M.sIntegralAdelicPointsContinuousMulEquiv`. -/
+@[simp]
+theorem finiteLocalProjection_sIntegralAdelicPointsContinuousMulEquiv_symm_of_mem
+    (M : IntegralModel R K H S) (T : Set (HeightOneSpectrum R)) (hST : S ⊆ T) (hT : T.Finite)
+    (p : ((v : T) → AdelicPoints.LocalPoints R K H v.val) ×
+      ((v : {v : HeightOneSpectrum R // v ∉ T}) →
+        M.localPoints v.val (fun hvS ↦ v.property (hST hvS))))
+    {v : HeightOneSpectrum R} (hv : v ∈ T) :
+    AdelicPoints.finiteLocalProjection R K H v
+        ((M.sIntegralAdelicPointsContinuousMulEquiv T hST hT).symm p :
+          AdelicPoints.FiniteAdelicPoints R K H) =
+      p.1 ⟨v, hv⟩ :=
+  (sIntegralAdelicPointsContinuousMulEquiv_fst M T hST hT _ ⟨v, hv⟩).symm.trans
+    (congrFun (congrArg Prod.fst
+      ((M.sIntegralAdelicPointsContinuousMulEquiv T hST hT).apply_symm_apply p)) ⟨v, hv⟩)
+
+/-- Coordinate rule at `v ∉ T` for the inverse of `M.sIntegralAdelicPointsContinuousMulEquiv`. -/
+@[simp]
+theorem finiteLocalProjection_sIntegralAdelicPointsContinuousMulEquiv_symm_of_notMem
+    (M : IntegralModel R K H S) (T : Set (HeightOneSpectrum R)) (hST : S ⊆ T) (hT : T.Finite)
+    (p : ((v : T) → AdelicPoints.LocalPoints R K H v.val) ×
+      ((v : {v : HeightOneSpectrum R // v ∉ T}) →
+        M.localPoints v.val (fun hvS ↦ v.property (hST hvS))))
+    {v : HeightOneSpectrum R} (hv : v ∉ T) :
+    AdelicPoints.finiteLocalProjection R K H v
+        ((M.sIntegralAdelicPointsContinuousMulEquiv T hST hT).symm p :
+          AdelicPoints.FiniteAdelicPoints R K H) =
+      (p.2 ⟨v, hv⟩ : AdelicPoints.LocalPoints R K H v) :=
+  (coe_sIntegralAdelicPointsContinuousMulEquiv_snd M T hST hT _ ⟨v, hv⟩).symm.trans
+    (congrArg Subtype.val (congrFun (congrArg Prod.snd
+      ((M.sIntegralAdelicPointsContinuousMulEquiv T hST hT).apply_symm_apply p)) ⟨v, hv⟩))
 
 /-- Restricted-product presentation `G(𝔸[R, K]) ≃ₜ* G(K_∞) × Πʳ v, [G(K_v), M.level v]`
 (Conrad 2012, Theorem 3.6). -/

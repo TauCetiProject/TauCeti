@@ -54,12 +54,12 @@ noncomputable def additive : IntegralModel R K (SymmetricAlgebra K K) S where
   coordinate := AdditiveGroup.coordinateHopfAlgebra (S.integer K)
   baseChangeEquiv := AdditiveGroup.gaScalarTensorBialgEquiv (k := S.integer K) (K := K)
 
-/-- Canonical `(S.integer K)`-algebra equivalence identifying `(additive R K S).coordinate` with
+/-- Canonical `(S.integer K)`-bialgebra equivalence identifying `(additive R K S).coordinate` with
 `AdditiveGroup.coordinateHopfAlgebra (S.integer K)`. -/
 noncomputable def additiveCoordinateEquiv :
-    (additive R K S).coordinate ≃ₐ[S.integer K]
+    (additive R K S).coordinate ≃ₐc[S.integer K]
       AdditiveGroup.coordinateHopfAlgebra (S.integer K) :=
-  AlgEquiv.refl
+  BialgEquiv.refl (S.integer K) _
 
 /-- Action of `(additive R K S).baseChangeEquiv` on a pure tensor. -/
 theorem additive_baseChangeEquiv_tmul (k : K) (m : (additive R K S).coordinate) :
@@ -80,12 +80,12 @@ noncomputable def scaledAdditive (c : Kˣ) :
         (by apply SymmetricAlgebra.algHom_ext; ext; simp [SymmetricAlgebra.comul_ι,
               SymmetricAlgebra.map_apply_ι, Units.smul_def]))
 
-/-- Canonical `(S.integer K)`-algebra equivalence identifying
+/-- Canonical `(S.integer K)`-bialgebra equivalence identifying
 `(scaledAdditive R K S c).coordinate` with `AdditiveGroup.coordinateHopfAlgebra (S.integer K)`. -/
 noncomputable def scaledAdditiveCoordinateEquiv (c : Kˣ) :
-    (scaledAdditive R K S c).coordinate ≃ₐ[S.integer K]
+    (scaledAdditive R K S c).coordinate ≃ₐc[S.integer K]
       AdditiveGroup.coordinateHopfAlgebra (S.integer K) :=
-  AlgEquiv.refl
+  BialgEquiv.refl (S.integer K) _
 
 /-- Action of `(scaledAdditive R K S c).baseChangeEquiv` on a pure tensor. -/
 theorem scaledAdditive_baseChangeEquiv_tmul (c : Kˣ) (k : K)
@@ -110,7 +110,7 @@ theorem additive_toGenericFiber_ι (r : S.integer K) :
         ((additiveCoordinateEquiv R K S).symm
           (SymmetricAlgebra.ι (S.integer K) (S.integer K) r)) =
       SymmetricAlgebra.ι K K (r : K) := by
-  rw [toGenericFiber_apply, additive_baseChangeEquiv_tmul, AlgEquiv.apply_symm_apply,
+  rw [toGenericFiber_apply, additive_baseChangeEquiv_tmul, BialgEquiv.apply_symm_apply,
     AdditiveGroup.gaScalarTensorBialgEquiv_tmul_ι, one_smul]
   simp
 
@@ -123,7 +123,7 @@ theorem scaledAdditive_toGenericFiber_ι (c : Kˣ) (r : S.integer K) :
         ((scaledAdditiveCoordinateEquiv R K S c).symm
           (SymmetricAlgebra.ι (S.integer K) (S.integer K) r)) =
       SymmetricAlgebra.ι K K ((c : K) * (r : K)) := by
-  rw [toGenericFiber_apply, scaledAdditive_baseChangeEquiv_tmul, AlgEquiv.apply_symm_apply,
+  rw [toGenericFiber_apply, scaledAdditive_baseChangeEquiv_tmul, BialgEquiv.apply_symm_apply,
     AdditiveGroup.gaScalarTensorBialgEquiv_tmul_ι, one_smul]
   simp [Units.smul_def]
 
@@ -139,7 +139,7 @@ theorem mem_localPoints_scaledAdditive_iff (c : Kˣ) {v : HeightOneSpectrum R} (
     (a := fun _ : Unit ↦
       (scaledAdditiveCoordinateEquiv R K S c).symm (SymmetricAlgebra.ι (S.integer K) _ 1))
     (SymmetricAlgebra.adjoin_eq_top_of_algEquiv_symm_ι_one_mem
-      (scaledAdditiveCoordinateEquiv R K S c) ⟨(), rfl⟩),
+      (scaledAdditiveCoordinateEquiv R K S c).toAlgEquiv ⟨(), rfl⟩),
     Unique.forall_iff, scaledAdditive_toGenericFiber_ι, Subalgebra.coe_one, mul_one,
     AdditiveGroup.ofConv_ι]
 
@@ -153,7 +153,7 @@ theorem mem_localPoints_additive_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
     (a := fun _ : Unit ↦
       (additiveCoordinateEquiv R K S).symm (SymmetricAlgebra.ι (S.integer K) _ 1))
     (SymmetricAlgebra.adjoin_eq_top_of_algEquiv_symm_ι_one_mem
-      (additiveCoordinateEquiv R K S) ⟨(), rfl⟩),
+      (additiveCoordinateEquiv R K S).toAlgEquiv ⟨(), rfl⟩),
     Unique.forall_iff, additive_toGenericFiber_ι, Subalgebra.coe_one,
     AdditiveGroup.toAdd_gaPointsMulEquiv]
 

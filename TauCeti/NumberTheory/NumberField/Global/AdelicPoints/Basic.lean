@@ -53,8 +53,9 @@ algebra maps of the coefficient rings:
 
 The projections are continuous, and each of them carries the rational diagonal to the
 corresponding rational diagonal; in particular `p_v` sends a rational point to its image in
-`G(K_v)`. The splitting `𝔸_K = K_∞ × 𝔸_{K,f}` gives an isomorphism of topological groups
-`G(𝔸_K) ≃ₜ* G(K_∞) × G(𝔸_{K,f})`, and through it the closed embeddings
+`G(K_v)`. The splitting `𝔸_K = K_∞ × 𝔸_{K,f}` gives a multiplicative homeomorphism
+`G(𝔸_K) ≃ₜ* G(K_∞) × G(𝔸_{K,f})` (an isomorphism of topological monoids, or of topological groups
+when `H` is a Hopf algebra), and through it the closed embeddings
 `infiniteEmbed : G(K_∞) → G(𝔸_K)` (`x ↦ (x, 1)`) and `finiteEmbed : G(𝔸_{K,f}) → G(𝔸_K)`
 (`x ↦ (1, x)`), factoring every adelic point as
 `infiniteEmbed (infiniteProjection x) * finiteEmbed (finiteProjection x) = x`. Likewise,
@@ -379,9 +380,10 @@ theorem infinitePlaceProjection_diagonal (w : InfinitePlace K) (g : WithConv (H 
 
 variable (R K H)
 
-/-- The splitting `𝔸_K = K_∞ × 𝔸_{K,f}` as an isomorphism of topological groups of points
-`G(𝔸_K) ≃ G(K_∞) × G(𝔸_{K,f})`, sending an adelic point to its infinite and finite
-components. -/
+/-- Multiplicative homeomorphism identifying `AdelicPoints R K H` with
+`InfinitePoints K H × FiniteAdelicPoints R K H` along the splitting `𝔸_K = K_∞ × 𝔸_{K,f}` (an
+isomorphism of topological monoids, or of topological groups when `H` is a Hopf algebra), sending an
+adelic point to its infinite and finite components. -/
 noncomputable def prodContinuousMulEquiv :
     AdelicPoints R K H ≃ₜ* InfinitePoints K H × FiniteAdelicPoints R K H :=
   PointTopology.prodContinuousMulEquiv K H (InfiniteAdeleRing K) (FiniteAdeleRing R K)
@@ -539,6 +541,18 @@ theorem finiteProjection_infiniteEmbed (x : InfinitePoints K H) :
     finiteProjection R K H (infiniteEmbed R K H x) = 1 :=
   congr_arg Prod.snd ((prodContinuousMulEquiv_apply _).symm.trans
     (prodContinuousMulEquiv_infiniteEmbed x))
+
+/-- The component of `infiniteEmbed x` at a finite place `v` is the identity point. -/
+@[simp]
+theorem localProjection_infiniteEmbed (v : HeightOneSpectrum R) (x : InfinitePoints K H) :
+    localProjection R K H v (infiniteEmbed R K H x) = 1 := by
+  rw [localProjection_apply, finiteProjection_infiniteEmbed, map_one]
+
+/-- The component of `infiniteEmbed x` at an infinite place `w` is the component of `x` at `w`. -/
+@[simp]
+theorem infinitePlaceProjection_infiniteEmbed (w : InfinitePlace K) (x : InfinitePoints K H) :
+    infinitePlaceProjection R K H w (infiniteEmbed R K H x) = infiniteLocalProjection K H w x := by
+  rw [infinitePlaceProjection_apply, infiniteProjection_infiniteEmbed]
 
 /-- Factorization `infiniteEmbed (infiniteProjection x) * finiteEmbed (finiteProjection x) = x`. -/
 theorem infiniteEmbed_mul_finiteEmbed (x : AdelicPoints R K H) :

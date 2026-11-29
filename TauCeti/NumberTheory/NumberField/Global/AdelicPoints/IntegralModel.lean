@@ -716,12 +716,12 @@ noncomputable def trivial (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field
   baseChangeEquiv :=
     BialgEquiv.ofAlgEquiv (Algebra.TensorProduct.rid (S.integer K) K K) (by ext) (by ext)
 
-/-- Canonical `(S.integer K)`-algebra equivalence identifying `(trivial R K S).coordinate` with
+/-- Canonical `(S.integer K)`-bialgebra equivalence identifying `(trivial R K S).coordinate` with
 `S.integer K`. -/
 noncomputable def trivialCoordinateEquiv (R K : Type*) [CommRing R] [IsDedekindDomain R]
     [Field K] [Algebra R K] [IsFractionRing R K] (S : Set (HeightOneSpectrum R)) :
-    (trivial R K S).coordinate ≃ₐ[S.integer K] S.integer K :=
-  AlgEquiv.refl
+    (trivial R K S).coordinate ≃ₐc[S.integer K] S.integer K :=
+  BialgEquiv.refl (S.integer K) (S.integer K)
 
 /-- Action of `(trivial R K S).baseChangeEquiv` on a pure tensor. -/
 @[simp]
