@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Order.Lattice
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Superlevel
 import TauCeti.Order.Filter.PosPart
 
@@ -364,7 +365,7 @@ theorem eLpNorm_partialSups_posPart_le
         (Finset.le_sup' (f := fun j ↦ (f⁺) j ω) (Finset.mem_Iic.2 hk))
   have hm_sup : AEStronglyMeasurable (partialSups (f⁺) n) μ := by
     rw [partialSups_apply]
-    exact (Finset.sup'_induction _ _ (fun _ h₁ _ h₂ ↦ h₁.sup h₂) fun k _ ↦
+    exact (Finset.stronglyMeasurable_sup' _ fun k _ ↦
       (hf.pos.stronglyAdapted k).mono (ℱ.le k)).aestronglyMeasurable
   calc eLpNorm (partialSups (f⁺) n) p μ
       ≤ eLpNorm (fun ω ↦ ⨆ k ∈ Set.Iic n, ENNReal.ofReal (f k ω)) p μ :=

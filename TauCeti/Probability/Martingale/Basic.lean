@@ -379,14 +379,11 @@ theorem Martingale.setIntegral_sub_smul_eq_zero [SigmaFiniteFiltration μ ℱ] (
     ∫ ω in S, (Y t ω - Y s ω) • Z ω ∂μ = 0 := by
   have hind : S.indicator (fun ω ↦ (Y t ω - Y s ω) • Z ω) = (Y t - Y s) • S.indicator Z := by
     ext ω; exact congrFun (Set.indicator_smul S (fun ω ↦ Y t ω - Y s ω) Z) ω
-  have hZS : AEStronglyMeasurable[ℱ s] (S.indicator Z) μ := by
-    obtain ⟨g, hg, hZg⟩ := hZ
-    exact ⟨S.indicator g, hg.indicator hS,
-      hZg.mono fun ω hω ↦ by by_cases h : ω ∈ S <;> simp [h, hω]⟩
-  have hint' : Integrable ((Y t - Y s) • S.indicator Z) μ :=
-    hind ▸ (integrable_indicator_iff (ℱ.le s S hS)).2 hint
+  have hZS : AEStronglyMeasurable[ℱ s] (S.indicator Z) μ :=
+    let ⟨g, hg, hZg⟩ := hZ
+    ⟨S.indicator g, hg.indicator hS, hZg.mono fun ω hω ↦ by by_cases h : ω ∈ S <;> simp [h, hω]⟩
   have hpull := condExp_smul_of_aestronglyMeasurable_right ((hY.integrable t).sub (hY.integrable s))
-    hint' hZS
+    (hind ▸ (integrable_indicator_iff (ℱ.le s S hS)).2 hint) hZS
   rw [← integral_indicator (ℱ.le s S hS), hind, ← integral_condExp (ℱ.le s),
     integral_congr_ae (g := fun _ ↦ (0 : E)) ?_, integral_zero]
   filter_upwards [hpull, condExp_sub (m := ℱ s) (hY.integrable t) (hY.integrable s),

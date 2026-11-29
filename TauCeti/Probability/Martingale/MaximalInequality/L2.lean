@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Order
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
 # Doob's L² maximal inequality
@@ -81,7 +82,7 @@ theorem Submartingale.integral_sq_partialSups_le (hf : Submartingale f ℱ μ)
   have hMa (k : ℕ) : StronglyMeasurable[ℱ k] (partialSups f k) := by
     let : MeasurableSpace Ω := ℱ k
     rw [partialSups_apply]
-    exact Finset.sup'_induction _ _ (fun _ hf _ hg => hf.sup hg)
+    exact Finset.stronglyMeasurable_sup' _
       (fun j hj => (hf.stronglyAdapted j).mono (ℱ.mono (mem_Iic.mp hj)))
   have hG (k : ℕ) (hk : k < n) :
       Integrable (fun ω => partialSups f k ω * (f (k + 1) ω - f k ω)) μ :=

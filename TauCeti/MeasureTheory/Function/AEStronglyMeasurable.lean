@@ -53,6 +53,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
+- `Finset.aestronglyMeasurable_sup'` and `Finset.aestronglyMeasurable_fun_sup'`: finite nonempty
+  suprema preserve a.e. strong measurability.
 
 The antitone σ-algebra results hold for a codomain in any second-countable conditionally complete
 linear order with the order topology (`ℝ` qualifies); no σ-algebra on the codomain is needed, since
@@ -265,6 +267,28 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
       exact le_max_right _ _
 
 end MeasureTheory
+
+section Order
+
+/-- The supremum of a nonempty finite family of a.e. strongly measurable functions is a.e. strongly
+measurable. -/
+@[fun_prop]
+theorem _root_.Finset.aestronglyMeasurable_sup' {α β ι : Type*} {_ : MeasurableSpace α}
+    {μ : Measure α} [TopologicalSpace β] [SemilatticeSup β] [ContinuousSup β] {s : Finset ι}
+    (hs : s.Nonempty) {f : ι → α → β} (hf : ∀ i ∈ s, AEStronglyMeasurable (f i) μ) :
+    AEStronglyMeasurable (s.sup' hs f) μ :=
+  s.sup'_induction (p := fun g ↦ AEStronglyMeasurable g μ) hs f (fun _ ha _ hb ↦ ha.sup hb) hf
+
+/-- The pointwise supremum of a nonempty finite family of a.e. strongly measurable functions is a.e.
+strongly measurable. -/
+@[fun_prop]
+theorem _root_.Finset.aestronglyMeasurable_fun_sup' {α β ι : Type*} {_ : MeasurableSpace α}
+    {μ : Measure α} [TopologicalSpace β] [SemilatticeSup β] [ContinuousSup β] {s : Finset ι}
+    (hs : s.Nonempty) {f : ι → α → β} (hf : ∀ i ∈ s, AEStronglyMeasurable (f i) μ) :
+    AEStronglyMeasurable (fun a ↦ s.sup' hs fun i ↦ f i a) μ := by
+  simpa only [← Finset.sup'_apply] using s.aestronglyMeasurable_sup' hs hf
+
+end Order
 
 namespace MeasureTheory
 

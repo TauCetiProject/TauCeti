@@ -73,19 +73,18 @@ theorem abs_integral_mul_le_sqrt_integral_sq_mul_sqrt_integral_sq {α : Type*} [
     |∫ x, f x * g x ∂μ| ≤ √(∫ x, f x ^ 2 ∂μ) * √(∫ x, g x ^ 2 ∂μ) := by
   rw [← Real.sqrt_mul (integral_nonneg fun x ↦ sq_nonneg (f x))]
   exact Real.le_sqrt_of_sq_le
-    (by rw [sq_abs]; exact sq_integral_mul_le_integral_sq_mul_integral_sq hf hg)
+    ((sq_abs _).trans_le (sq_integral_mul_le_integral_sq_mul_integral_sq hf hg))
 
 /-- **Cauchy–Schwarz bound for a set integral:** `|∫ x in s, f x ∂μ| ≤ √(∫ f²) * √(μ.real s)`. -/
 theorem abs_setIntegral_le_sqrt_integral_sq_mul_sqrt_measureReal {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {f : α → ℝ} {s : Set α} (hf : MemLp f 2 μ) (hs : μ s ≠ ⊤) :
     |∫ x in s, f x ∂μ| ≤ √(∫ x, f x ^ 2 ∂μ) * √(μ.real s) := by
   have : IsFiniteMeasure (μ.restrict s) := ⟨by simpa using hs.lt_top⟩
-  have h := abs_integral_mul_le_sqrt_integral_sq_mul_sqrt_integral_sq (hf.restrict s)
-    (memLp_const (1 : ℝ))
-  simp only [mul_one, one_pow, integral_const, smul_eq_mul, Measure.real,
-    Measure.restrict_apply_univ] at h ⊢; exact h.trans (mul_le_mul_of_nonneg_right
-      (Real.sqrt_le_sqrt (setIntegral_le_integral hf.integrable_sq (.of_forall fun _ ↦
-        sq_nonneg _))) (Real.sqrt_nonneg _))
+  simpa only [mul_one, one_pow, integral_const, smul_eq_mul, Measure.real,
+    Measure.restrict_apply_univ] using (abs_integral_mul_le_sqrt_integral_sq_mul_sqrt_integral_sq
+    (hf.restrict s) (memLp_const (1 : ℝ))).trans (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt
+    (setIntegral_le_integral hf.integrable_sq (.of_forall fun _ ↦ sq_nonneg _)))
+      (Real.sqrt_nonneg _))
 
 /-- Cauchy--Schwarz for a real-valued set integral over a set of finite measure, in squared form.
 Only `f²` needs to be integrable on `S`. -/

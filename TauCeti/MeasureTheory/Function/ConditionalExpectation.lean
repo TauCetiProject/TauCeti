@@ -464,8 +464,7 @@ theorem condExp_ae_eq_const_iff {Ω E : Type*} [NormedAddCommGroup E] [NormedSpa
       ∀ s : Set Ω, MeasurableSet[m] s → μ s < ∞ → ∫ ω in s, f ω ∂μ = μ.real s • c := by
   refine ⟨fun h s hs _ ↦ ?_, fun h ↦ (ae_eq_condExp_of_forall_setIntegral_eq hm hf
     (fun _ _ hμs ↦ integrableOn_const hμs.ne)
-    (fun s hs hμs ↦ by rw [setIntegral_const, h s hs hμs])
-    aestronglyMeasurable_const).symm⟩
+    (fun s hs hμs ↦ by rw [setIntegral_const, h s hs hμs]) aestronglyMeasurable_const).symm⟩
   rw [← setIntegral_condExp hm hf hs,
     setIntegral_congr_ae (hm s hs) (h.mono fun _ hω _ ↦ hω), setIntegral_const]
 

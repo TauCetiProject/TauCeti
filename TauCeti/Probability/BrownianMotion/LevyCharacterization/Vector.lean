@@ -81,8 +81,7 @@ theorem martingale_mul_of_indepFun {B₁ B₂ : ℝ≥0 → Ω → ℝ}
       (by rw [div_pow, one_pow, Real.sq_sqrt zero_le_two]; norm_num))
     |>.isFilteredPreBrownianReal_of_locally_martingale
       (fun t ↦ (measurable_const.mul (hA₁ t)).add (measurable_const.mul (hA₂ t)))
-      (Locally.of_prop (by
-        convert (hFB₁.martingale.smul (1 / √2)).add (hFB₂.martingale.smul (1 / √2))))
+      (Locally.of_prop <| by convert (hFB₁.martingale.smul (1 / √2)).add (hFB₂.martingale.smul _))
   convert (hFW.martingale_sq_sub.sub (hFB₁.martingale_sq_sub.smul (1 / 2))).sub
     (hFB₂.martingale_sq_sub.smul (1 / 2)) using 1
   ext t ω; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← mul_add, mul_pow, div_pow,
@@ -217,7 +216,7 @@ theorem hasLaw_sub_pi_gaussianReal_of_locally_martingale [IsProbabilityMeasure P
     ← exp_sum, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]; congr 1
   simp only [NNReal.coe_mul, NNReal.coe_sub hst, ofReal_zero, mul_zero, zero_mul, zero_sub]
   push_cast; simp only [Finset.sum_neg_distrib, Finset.sum_mul, Finset.sum_div, neg_inj]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- **Conditional product Gaussian increment law for measurable tests.**
 If `M : ι → ℝ≥0 → Ω → ℝ` is a finite family of almost-surely continuous local martingales on `ℱ`
@@ -240,38 +239,18 @@ theorem condExp_comp_sub_pi_eq_integral_gaussianReal_of_locally_martingale
       fun _ ↦ ∫ x, f x ∂(Measure.pi fun i : ι ↦ gaussianReal 0 (c i * (t - s))) := by
   let X : Ω → ι → ℝ := fun ω i ↦ M i t ω - M i s ω
   have hlaw := hasLaw_sub_pi_gaussianReal_of_locally_martingale hM hQ hcont hst
-  have hind := indep_comap_sub_pi_of_locally_martingale hM
-    (C := fun i j ↦ if i = j then (c i : ℝ) else 0)
-    (fun i j ↦ by simpa only [ite_mul, zero_mul] using hQ i j) hcont hst
+  have hind := indep_comap_sub_pi_of_locally_martingale hM (C := fun i j ↦ if i = j then (c i : ℝ)
+    else 0) (fun i j ↦ by simpa only [ite_mul, zero_mul] using hQ i j) hcont hst
   let Y := hlaw.aemeasurable.mk X; let g := hf.mk f
   have hfg : (fun ω ↦ f (X ω)) =ᵐ[P] fun ω ↦ g (Y ω) :=
     (ae_eq_comp hlaw.aemeasurable (hlaw.map_eq.symm ▸ hf.ae_eq_mk)).trans
       (hlaw.aemeasurable.ae_eq_mk.fun_comp g)
   have hYind : Indep (.comap Y inferInstance) (ℱ s) P := by
-    rw [← @MeasurableSpace.comap_id _ (ℱ s), ← IndepFun_iff_Indep (mγ := ℱ s)]
-    exact ((IndepFun_iff_Indep (mγ := ℱ s) X id P).2
-      (by simpa only [@MeasurableSpace.comap_id _ (ℱ s)] using hind)).congr
-      hlaw.aemeasurable.ae_eq_mk .rfl
-  refine (condExp_congr_ae hfg).trans <| (condExp_indep_eq hlaw.aemeasurable.measurable_mk.comap_le
-    (ℱ.le s) (hf.stronglyMeasurable_mk.comp_measurable (comap_measurable Y)) hYind).trans ?_
-  exact .of_eq <| funext fun _ ↦ (integral_congr_ae hfg.symm).trans (hlaw.integral_comp hf)
-
-private lemma exists_isStronglyPredictable_indist_diag {ι : Type*} [DecidableEq ι]
-    {M : ι → ℝ≥0 → Ω → ℝ} {c : ι → ℝ≥0} (hM : ∀ i, Locally (fun Y ↦ Martingale Y ℱ P) ℱ (M i) P)
-    (hQ : ∀ i j, Locally (fun Y ↦ Martingale Y ℱ P) ℱ
-      (fun t ω ↦ M i t ω * M j t ω - if i = j then (c i : ℝ) * (t : ℝ) else 0) P)
-    (h0 : ∀ i, ∀ᵐ ω ∂P, M i 0 ω = 0) (hcont : ∀ i, ∀ᵐ ω ∂P, Continuous (M i · ω)) :
-    ∃ Y : ι → ℝ≥0 → Ω → ℝ, (∀ i, IsStronglyPredictable ℱ (Y i)) ∧
-      (∀ i, Y i ≡ᵐ[P] M i) ∧ (∀ i, ∀ᵐ ω ∂P, Continuous (Y i · ω)) ∧
-      (∀ i, Locally (fun U ↦ Martingale U ℱ P) ℱ (Y i) P) ∧
-      (∀ i j, Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ Y i t ω * Y j t ω -
-        Y i 0 ω * Y j 0 ω - (if i = j then (c i : ℝ) else 0) * (t : ℝ)) P) :=
-  let ⟨Y, hYp, hYM, hYc, hYl, _, hQY⟩ :=
-    exists_isStronglyPredictable_indist_mul_sub_initialValue_sub
-      (A := fun i j t _ ↦ (if i = j then (c i : ℝ) else 0) * (t : ℝ)) hM hQ
-      (fun _ _ ↦ ℱ.isStronglyPredictable_const_mul_coe _) hcont
-      (fun i j ↦ (h0 i).mp ((h0 j).mono fun _ h0j h0i _ ↦ by simp [h0i, h0j]))
-  ⟨Y, hYp, hYM, hYc, hYl, hQY⟩
+    rw [← @MeasurableSpace.comap_id _ (ℱ s), ← IndepFun_iff_Indep (mγ := ℱ s)] at hind ⊢
+    exact hind.congr hlaw.aemeasurable.ae_eq_mk .rfl
+  exact (condExp_congr_ae hfg).trans <| (condExp_indep_eq hlaw.aemeasurable.measurable_mk.comap_le
+    (ℱ.le s) (hf.stronglyMeasurable_mk.comp_measurable (comap_measurable Y)) hYind).trans <|
+    .of_eq <| funext fun _ ↦ (integral_congr_ae hfg.symm).trans (hlaw.integral_comp hf)
 
 private lemma iIndepFun_grid_increments [IsProbabilityMeasure P] {ι : Type*} [DecidableEq ι]
     {Y : ι → ℝ≥0 → Ω → ℝ} {c : ι → ℝ≥0} (hYp : ∀ i, IsStronglyPredictable ℱ (Y i))
@@ -281,11 +260,9 @@ private lemma iIndepFun_grid_increments [IsProbabilityMeasure P] {ι : Type*} [D
       Y i t ω * Y j t ω - Y i 0 ω * Y j 0 ω - (if i = j then (c i : ℝ) else 0) * (t : ℝ)) P)
     (S : Finset ι) {m : ℕ} {g : Fin (m + 1) → ℝ≥0} (hg : Monotone g) :
     iIndepFun (fun (i : S) ω (k : Fin m) ↦ Y i (g k.succ) ω - Y i (g k.castSucc) ω) P := by
-  have hm i t : Measurable[ℱ t] (Y i t) :=
-    ((hYp i).isStronglyProgressive.stronglyAdapted t).measurable
-  have hV_adapt : Adapted ℱ (fun t ω i ↦ Y i t ω - Y i 0 ω) := fun t ↦
-    @measurable_pi_iff _ _ _ (ℱ t) _ _ |>.2 fun i ↦
-      (hm i t).sub ((hm i 0).mono (ℱ.mono bot_le) le_rfl)
+  have hm i t := ((hYp i).isStronglyProgressive.stronglyAdapted t).measurable
+  have hV_adapt : Adapted ℱ (fun t ω i ↦ Y i t ω - Y i 0 ω) := fun t ↦ @measurable_pi_iff _ _ _
+    (ℱ t) _ _ |>.2 fun i ↦ (hm i t).sub ((hm i 0).mono (ℱ.mono bot_le) le_rfl)
   -- Swap row independence (across grid steps) and column independence (across coordinates `S`).
   have hrow := ((hV_adapt.hasIndepIncrements fun _ _ hst ↦ by
       simpa only [Pi.sub_def, sub_sub_sub_cancel_right] using
@@ -296,10 +273,9 @@ private lemma iIndepFun_grid_increments [IsProbabilityMeasure P] {ι : Type*} [D
     (by simpa only [Function.comp_def, Pi.sub_apply, sub_sub_sub_cancel_right] using hrow)
     (fun k ↦ (iIndepFun_iff_hasLaw_pi_pi fun i : S ↦ Locally.hasLaw_sub_gaussianReal (hYl i)
         (by simpa only [↓reduceIte, sq] using hQY i i) (hYc i) (hg (Fin.castSucc_le_succ k))).2
-      (hasLaw_sub_pi_gaussianReal_of_locally_martingale (M := fun i : S ↦ Y i)
-        (c := fun i : S ↦ c i) (fun i ↦ hYl i)
+      (hasLaw_sub_pi_gaussianReal_of_locally_martingale (fun i : S ↦ hYl i)
         (fun i j ↦ by simpa only [Subtype.ext_iff, ite_mul, zero_mul] using hQY i.val j.val)
-        (fun i ↦ hYc i) (hg (Fin.castSucc_le_succ k))))
+        (fun i : S ↦ hYc i) (hg (Fin.castSucc_le_succ k))))
     (fun k i ↦ (((hm i (g k.succ)).mono (ℱ.le _) le_rfl).sub
       ((hm i (g k.castSucc)).mono (ℱ.le _) le_rfl)).aemeasurable)
 
@@ -340,7 +316,12 @@ theorem iIndepFun_of_locally_martingale [IsProbabilityMeasure P] {ι : Type*} [D
       (fun t ω ↦ M i t ω * M j t ω - if i = j then (c i : ℝ) * (t : ℝ) else 0) P)
     (h0 : ∀ i, ∀ᵐ ω ∂P, M i 0 ω = 0) (hcont : ∀ i, ∀ᵐ ω ∂P, Continuous (M i · ω)) :
     iIndepFun (fun i ω t ↦ M i t ω) P := by
-  obtain ⟨Y, _, hYM, hYc, hYl, hQY⟩ := exists_isStronglyPredictable_indist_diag hM hQ h0 hcont
+  obtain ⟨Y, _, hYM, hYc, hYl, _, hQY⟩ :=
+    exists_isStronglyPredictable_indist_mul_sub_initialValue_sub
+      (A := fun i j t _ ↦ (if i = j then (c i : ℝ) else 0) * (t : ℝ)) hM
+      (fun i j ↦ by simpa only [ite_mul, zero_mul] using hQ i j)
+      (fun _ _ ↦ ℱ.isStronglyPredictable_const_mul_coe _) hcont (fun i j ↦ (h0 i).mp
+        ((h0 j).mono fun _ h0j h0i _ ↦ by simp [h0i, h0j]))
   exact (iIndepFun_sub_initialValue_of_locally_martingale hYl
     (fun i j ↦ by simpa only [ite_mul, zero_mul] using hQY i j) hYc).process_congr fun i t ↦
     (h0 i).mp <| (hYM i).mono fun _ hω h0ω ↦ by simp [hω t, hω 0, h0ω]
@@ -366,14 +347,17 @@ theorem exists_isStronglyPredictable_indist_isBrownianVector_of_locally_martinga
     ∃ W : ι → ℝ≥0 → Ω → ℝ, (∀ i, IsStronglyPredictable ℱ (W i)) ∧ (∀ i, W i ≡ᵐ[P] M i) ∧
       IsBrownianVector W P ∧ (∀ i, IsFilteredPreBrownianReal ℱ (W i) P) ∧
       (∀ s t, s ≤ t → Indep (.comap (fun ω i ↦ W i t ω - W i s ω) inferInstance) (ℱ s) P) := by
-  obtain ⟨W, hWp, hWM, hWc, hWl, hQW⟩ := exists_isStronglyPredictable_indist_diag (c := fun _ ↦ 1)
-    hM (fun i j ↦ by simpa only [NNReal.coe_one, one_mul] using hQ i j) h0 hcont
+  obtain ⟨W, hWp, hWM, hWc, hWl, _, hQW⟩ :=
+    exists_isStronglyPredictable_indist_mul_sub_initialValue_sub
+      (A := fun i j t _ ↦ (if i = j then (1 : ℝ) else 0) * (t : ℝ)) hM
+      (fun i j ↦ by simpa only [ite_mul, zero_mul, one_mul] using hQ i j)
+      (fun _ _ ↦ ℱ.isStronglyPredictable_const_mul_coe _) hcont (fun i j ↦ (h0 i).mp
+        ((h0 j).mono fun _ h0j h0i _ ↦ by simp [h0i, h0j]))
   have hW0 i : ∀ᵐ ω ∂P, W i 0 ω = 0 := (h0 i).mp <| (hWM i).mono fun _ heq h0ω ↦ by rw [heq 0, h0ω]
   have hWa i := (hWp i).isStronglyProgressive.stronglyAdapted.adapted
-  have hFB i : IsFilteredPreBrownianReal ℱ (W i) P :=
-    (Locally.isFilteredPreBrownianReal_sub_initialValue (hWl i)
-      (by simpa only [sq, ↓reduceIte, NNReal.coe_one, one_mul] using hQW i i) (hWc i)
-      (hWa i)).congr (hWa i) fun _ ↦ (hW0 i).mono fun _ h0ω ↦ by simp [h0ω]
+  have hFB i := (Locally.isFilteredPreBrownianReal_sub_initialValue (hWl i) (by
+      simpa only [sq, ↓reduceIte, one_mul] using hQW i i) (hWc i) (hWa i)).congr (hWa i)
+    fun _ ↦ (hW0 i).mono fun _ h0ω ↦ by simp [h0ω]
   have hWind : iIndepFun (fun i ω t ↦ W i t ω) P :=
     (iIndepFun_sub_initialValue_of_locally_martingale (c := fun _ ↦ 1) hWl
       (fun i j ↦ by simpa only [NNReal.coe_one, one_mul, ite_mul, zero_mul] using hQW i j)
@@ -437,18 +421,17 @@ theorem isBrownianVector_and_isFilteredPreBrownianReal_of_locally_martingale
     exists_isStronglyPredictable_indist_isBrownianVector_of_locally_martingale hM hQ h0 hcont
   refine ⟨hBW.congr_indist hWM,
     fun i ↦ (hFB i).congr (hA i) fun t ↦ (hWM i).mono fun _ hω ↦ hω t, fun s t hst ↦ ?_⟩
-  have hmeas i := ((hM i).aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable
   simpa only [IndepFun_iff_Indep, @MeasurableSpace.comap_id _ (ℱ s)] using
     @IndepFun.process_indepFun₀ ι Ω mΩ P (fun _ ↦ ℝ) Ω (fun _ ↦ inferInstance) (ℱ s)
-      (fun i ω ↦ M i t ω - M i s ω) id hmeas
+      (fun i ω ↦ M i t ω - M i s ω) id
+      (fun i ↦ ((hM i).aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable)
       (@Measurable.aemeasurable Ω Ω mΩ (ℱ s) id P fun _ hE ↦ ℱ.le s _ hE) fun S ↦
       ((IndepFun_iff_Indep (mγ := ℱ s) (fun ω (i : S) ↦ W i.val t ω - W i.val s ω) id P).2
-        (indep_of_indep_of_le_left
-          (by simpa only [@MeasurableSpace.comap_id _ (ℱ s)] using hind s t hst)
-          (by rw [show (fun ω (i : S) ↦ W i.val t ω - W i.val s ω) =
-                (fun f (i : S) ↦ f i.val) ∘ (fun ω i ↦ W i t ω - W i s ω) from rfl,
-              ← MeasurableSpace.comap_comp]; exact MeasurableSpace.comap_mono
-                (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val).comap_le))).congr
+        (indep_of_indep_of_le_left (@MeasurableSpace.comap_id _ (ℱ s) ▸ hind s t hst) (by
+          rw [show (fun ω (i : S) ↦ W i.val t ω - W i.val s ω) =
+              (fun f (i : S) ↦ f i.val) ∘ (fun ω i ↦ W i t ω - W i s ω) from rfl,
+            ← MeasurableSpace.comap_comp]; exact MeasurableSpace.comap_mono
+            (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val).comap_le))).congr
         ((ae_all_iff.2 fun i : S ↦ hWM i).mono fun _ hω ↦ funext fun i ↦ by simp [hω i t, hω i s])
         .rfl
 
@@ -464,12 +447,10 @@ theorem indep_comap_sub_pi_of_iIndepFun_isBrownianReal_locally_martingale
   have := hind.isProbabilityMeasure; let C : ι → ι → ℝ := fun i j ↦ if i = j then 1 else 0
   refine indep_comap_sub_pi_of_locally_martingale (C := C) hloc (fun i j ↦ ?_)
     (fun i ↦ (hB i).cont) hst
-  have hsm : StronglyAdapted ℱ
-      (fun u ω ↦ B i u ω * B j u ω - B i 0 ω * B j 0 ω - C i j * (u : ℝ)) := fun u ↦
-    ((((hA i u).mul (hA j u)).sub (((hA i 0).mul (hA j 0)).mono
-      (ℱ.mono bot_le) le_rfl)).sub measurable_const).stronglyMeasurable
-  have h0ae : ∀ᵐ ω ∂P, B i 0 ω * B j 0 ω = 0 :=
-    (hB i).eval_zero_ae_eq_zero.mono fun ω hω ↦ by simp [hω]
+  have hsm u : StronglyMeasurable[ℱ u] (fun ω ↦ B i u ω * B j u ω - B i 0 ω * B j 0 ω -
+      C i j * (u : ℝ)) := ((((hA i u).mul (hA j u)).sub (((hA i 0).mul (hA j 0)).mono
+    (ℱ.mono bot_le) le_rfl)).sub measurable_const).stronglyMeasurable
+  have h0ae := (hB i).eval_zero_ae_eq_zero.mono fun ω hω ↦ mul_eq_zero_of_left hω (B j 0 ω)
   refine Locally.of_prop ?_; by_cases hij : i = j
   · subst hij; exact ((hB i).isFilteredPreBrownianReal_of_locally_martingale (hA i)
       (hloc i)).martingale_sq_sub.congr hsm fun _ ↦ h0ae.mono fun _ h0ω ↦ by simp [C, sq, h0ω]

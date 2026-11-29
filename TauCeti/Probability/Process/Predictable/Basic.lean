@@ -444,8 +444,7 @@ theorem MeasureTheory.StronglyMeasurable.isStronglyPredictable_fst {ι Ω E : Ty
     {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
     [TopologicalSpace E] {ℱ : Filtration ι m} {f : ι → E} (hf : StronglyMeasurable f) :
-    IsStronglyPredictable ℱ (fun t _ ↦ f t) :=
-  hf.comp_measurable ℱ.measurable_fst_predictable
+    IsStronglyPredictable ℱ (fun t _ ↦ f t) := hf.comp_measurable ℱ.measurable_fst_predictable
 
 /-- A continuous function of calendar time alone defines a strongly predictable process. -/
 theorem Continuous.isStronglyPredictable_fst {ι Ω E : Type*} {m : MeasurableSpace Ω}
@@ -453,8 +452,7 @@ theorem Continuous.isStronglyPredictable_fst {ι Ω E : Type*} {m : MeasurableSp
     [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
     [TopologicalSpace E] [PseudoMetrizableSpace E] [SecondCountableTopologyEither ι E]
     {ℱ : Filtration ι m} {f : ι → E} (hf : Continuous f) :
-    IsStronglyPredictable ℱ (fun t _ ↦ f t) :=
-  hf.stronglyMeasurable.isStronglyPredictable_fst
+    IsStronglyPredictable ℱ (fun t _ ↦ f t) := hf.stronglyMeasurable.isStronglyPredictable_fst
 
 /-- A linear deterministic drift `t ↦ c * (t : ℝ)` defines a strongly predictable process. -/
 theorem MeasureTheory.Filtration.isStronglyPredictable_const_mul_coe {Ω : Type*}
@@ -485,8 +483,7 @@ theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_bot {ι Ω E : Ty
     {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] [TopologicalSpace E]
     {ℱ : Filtration ι m} {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) :
     StronglyMeasurable[ℱ ⊥] (H ⊥) := by
-  let : MeasurableSpace Ω := ℱ ⊥
-  let : MeasurableSpace (ι × Ω) := ℱ.predictable
+  let : MeasurableSpace Ω := ℱ ⊥; let : MeasurableSpace (ι × Ω) := ℱ.predictable
   refine hH.comp_measurable (measurable_generateFrom (f := fun ω : Ω ↦ (⊥, ω)) fun u hu ↦ ?_)
   rcases hu with ⟨A, hA, rfl⟩ | ⟨s, A, _, rfl⟩
   · simpa [Set.preimage] using hA
@@ -497,8 +494,7 @@ predictability. -/
 theorem MeasureTheory.IsStronglyPredictable.sub_initialValue {ι Ω E : Type*}
     {m : MeasurableSpace Ω} [PartialOrder ι] [OrderBot ι] [TopologicalSpace E]
     [Sub E] [ContinuousSub E] {ℱ : Filtration ι m} {H : ι → Ω → E}
-    (hH : IsStronglyPredictable ℱ H) :
-    IsStronglyPredictable ℱ (fun t ω ↦ H t ω - H ⊥ ω) :=
+    (hH : IsStronglyPredictable ℱ H) : IsStronglyPredictable ℱ (fun t ω ↦ H t ω - H ⊥ ω) :=
   StronglyMeasurable.sub hH hH.stronglyMeasurable_bot.isStronglyPredictable_snd
 
 /-- A predictably measurable function, extended by zero outside a measurable set of times,

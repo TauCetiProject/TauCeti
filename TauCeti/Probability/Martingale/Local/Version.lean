@@ -160,11 +160,9 @@ theorem ProbabilityTheory.Locally.exists_isStronglyPredictable_indist_sub_initia
     hM.exists_isStronglyPredictable_indist_sq_sub_initialValue_sub hQ hA hcont hQM
   have hNp : IsStronglyPredictable ℱ (fun t ω ↦ Y t ω - Y 0 ω) := by
     simpa only [bot_eq_zero] using hYp.sub_initialValue
-  have hNAp : IsStronglyPredictable ℱ (fun t ω ↦ (Y t ω - Y 0 ω) ^ 2 - A t ω) := by
-    simp_rw [sq]; exact (hNp.mul hNp).sub hA
   refine ⟨fun t ω ↦ Y t ω - Y 0 ω, hNp, fun _ ↦ sub_self _,
     hYM.mono fun _ hω t ↦ by simp [hω t, hω 0], hYc.mono fun _ h ↦ h.sub continuous_const,
-    hYl.martingale_sub_initialValue, hNAp, ?_⟩
+    hYl.martingale_sub_initialValue, by simp_rw [sq]; exact (hNp.mul hNp).sub hA, ?_⟩
   have h2Y0' : StronglyMeasurable[ℱ 0] (fun ω ↦ 2 * Y 0 ω) :=
     stronglyMeasurable_const.mul (hYp.stronglyAdapted 0)
   convert hQY.martingale_sub (by simpa only [smul_eq_mul, bot_eq_zero] using

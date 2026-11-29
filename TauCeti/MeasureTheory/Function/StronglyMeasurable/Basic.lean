@@ -42,6 +42,8 @@ convergence of the constant zero sequence to the first implies convergence to th
   rectangles `T ×ˢ A` are `mProd`-measurable.
 * `MeasureTheory.FinStronglyMeasurable.of_tendsto_const_zero`: transfer finite-support
   approximation using convergence of constant zero sequences.
+* `Finset.stronglyMeasurable_sup'` and `Finset.stronglyMeasurable_fun_sup'`: finite nonempty
+  suprema preserve strong measurability.
 -/
 
 public section
@@ -142,5 +144,26 @@ theorem FinStronglyMeasurable.of_tendsto_const_zero {α X G : Type*} [Measurable
       simpa [SimpleFunc.restrict_apply _ hs, hts] using ht
 
 end MeasureTheory
+
+section Order
+
+/-- The supremum of a nonempty finite family of strongly measurable functions is strongly
+measurable. -/
+@[fun_prop]
+theorem _root_.Finset.stronglyMeasurable_sup' {α β ι : Type*} {_ : MeasurableSpace α}
+    [TopologicalSpace β] [SemilatticeSup β] [ContinuousSup β] {s : Finset ι} (hs : s.Nonempty)
+    {f : ι → α → β} (hf : ∀ i ∈ s, StronglyMeasurable (f i)) : StronglyMeasurable (s.sup' hs f) :=
+  s.sup'_induction (p := fun g ↦ StronglyMeasurable g) hs f (fun _ ha _ hb ↦ ha.sup hb) hf
+
+/-- The pointwise supremum of a nonempty finite family of strongly measurable functions is strongly
+measurable. -/
+@[fun_prop]
+theorem _root_.Finset.stronglyMeasurable_fun_sup' {α β ι : Type*} {_ : MeasurableSpace α}
+    [TopologicalSpace β] [SemilatticeSup β] [ContinuousSup β] {s : Finset ι} (hs : s.Nonempty)
+    {f : ι → α → β} (hf : ∀ i ∈ s, StronglyMeasurable (f i)) :
+    StronglyMeasurable fun a ↦ s.sup' hs fun i ↦ f i a := by
+  simpa only [← Finset.sup'_apply] using s.stronglyMeasurable_sup' hs hf
+
+end Order
 
 end

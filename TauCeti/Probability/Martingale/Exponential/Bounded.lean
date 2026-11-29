@@ -81,16 +81,14 @@ private lemma exists_norm_expRem_le (α R : ℝ) {L : ℝ} (hL : 0 ≤ L) :
   have hD0 : 0 ≤ D := (abs_nonneg x).trans hxD
   have hx3 : |x| ^ 3 ≤ D * x ^ 2 := by rw [pow_succ, sq_abs, mul_comm]; gcongr
   have ha3 : a ^ 3 ≤ L * a ^ 2 := by rw [pow_succ, mul_comm]; gcongr
-  have h1 : 4 * (u ^ 3 + v ^ 3) * Ke + (c₃ * |x| * a + c₄ * a ^ 2) ≤
-      c₁ * (D * x ^ 2) + c₂ * a ^ 2 + (c₃ * D * a + c₄ * a ^ 2) := by
-    simp only [u, v, mul_pow, c₁, c₂]
-    linarith [show 4 * (|α| ^ 3 * |x| ^ 3 + (α ^ 2 / 2) ^ 3 * a ^ 3) * Ke ≤
-        4 * (|α| ^ 3 * (D * x ^ 2) + (α ^ 2 / 2) ^ 3 * (L * a ^ 2)) * Ke by gcongr,
-      show c₃ * |x| * a ≤ c₃ * D * a by gcongr]
-  have hnn : 0 ≤ (c₂ + c₃ + c₄) * (D * x ^ 2) + (c₁ + c₂ + c₄) * (D * a) +
-      (c₁ + c₃) * a ^ 2 := by positivity
-  exact hexp ▸ (norm_add_le _ _).trans ((add_le_add hrem hmid).trans <| h1.trans <|
-    sub_nonneg.1 (hnn.trans_eq <| by ring))
+  refine hexp ▸ (norm_add_le _ _).trans ((add_le_add hrem hmid).trans <|
+    le_trans (b := c₁ * (D * x ^ 2) + c₂ * a ^ 2 + c₃ * D * a + c₄ * a ^ 2) ?_
+      (sub_nonneg.1 ((by positivity : 0 ≤ (c₂ + c₃ + c₄) * (D * x ^ 2) +
+        (c₁ + c₂ + c₄) * (D * a) + (c₁ + c₃) * a ^ 2).trans_eq <| by ring)))
+  simp only [u, v, mul_pow, c₁, c₂]
+  linarith [show 4 * (|α| ^ 3 * |x| ^ 3 + (α ^ 2 / 2) ^ 3 * a ^ 3) * Ke ≤
+      4 * (|α| ^ 3 * (D * x ^ 2) + (α ^ 2 / 2) ^ 3 * (L * a ^ 2)) * Ke by gcongr,
+    show c₃ * |x| * a ≤ c₃ * D * a by gcongr]
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
@@ -126,11 +124,11 @@ private lemma exists_ae_norm_sum_expRem_le {X A : ℝ≥0 → Ω → ℝ} {R c :
   refine (norm_sum_le _ _).trans <| (Finset.sum_le_sum (g := fun k : Fin (m + 1) ↦ Mz * K *
       (D * (X (g k.succ) ω - X (g k.castSucc) ω) ^ 2 +
         D * (L / (m + 1 : ℝ)) + (L / (m + 1 : ℝ)) ^ 2)) fun k _ ↦ ?_).trans_eq ?_
-  · obtain ⟨h1, h2⟩ := hAω k
-    have hrem := hK (D := D) (hXω k) (abs_sub_le_uniformGridMaxAbsSub X s t m k ω) h1
-      (h2.trans (div_le_self hL (by linarith [Nat.cast_nonneg (α := ℝ) m])))
+  · have hrem := hK (D := D) (hXω k) (abs_sub_le_uniformGridMaxAbsSub X s t m k ω) (hAω k).1
+      ((hAω k).2.trans (div_le_self hL (by linarith [Nat.cast_nonneg (α := ℝ) m])))
+    have ha1 := (hAω k).1; have ha2 : _ ≤ L / (m + 1 : ℝ) := (hAω k).2
     exact ((norm_mul _ _).trans_le (mul_le_mul (hZω k) hrem (norm_nonneg _) hMz)).trans
-      (by rw [mul_assoc]; gcongr)
+      (by dsimp only [Mz]; rw [mul_assoc]; gcongr)
   · rw [← Finset.mul_sum]; congr 1; simp only [Finset.sum_add_distrib, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
     push_cast; dsimp only [remBound, L, g, D]; rw [quadraticSum_def]; field_simp [hmne]
@@ -155,8 +153,7 @@ private lemma setIntegral_expProc_step (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0) (α : 
   have hmul {f : Ω → ℝ} (hf : Integrable f P) (c₀ : ℂ) :
       IntegrableOn (fun ω ↦ c₀ * (f ω • expProc X A α u ω)) E P :=
     (((Complex.ofRealCLM.integrable_comp hf).mul_bdd hZ_asm hZ_bd).const_mul c₀).integrableOn
-  have hZs : IntegrableOn (fun ω ↦ expProc X A α v ω - expProc X A α u ω) E P :=
-    ((hZ_int v).sub (hZ_int u)).integrableOn
+  have hZs := ((hZ_int v).sub (hZ_int u)).integrableOn (s := E)
   have h1 := hmul (f := fun ω ↦ X v ω - X u ω) ((hX.integrable v).sub (hX.integrable u)) (I * α)
   have h2 := hmul (f := fun ω ↦ (X v ω - X u ω) ^ 2 - (A v ω - A u ω))
     (((memLp_sub_sq_of_bound 2 ((hX.stronglyAdapted v).mono (ℱ.le v)).aestronglyMeasurable
@@ -171,8 +168,7 @@ private lemma setIntegral_expProc_step (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0) (α : 
         expProc X A α v ω := by rw [← Complex.exp_add]; congr 1; push_cast; ring
     dsimp only [remTerm, expRem]; rw [mul_sub, mul_sub, mul_one, hexp_mul]
     simp [Complex.real_smul]; ring
-  have hZs1 : IntegrableOn (fun ω ↦ (expProc X A α v ω - expProc X A α u ω) -
-      (I * (α : ℂ)) * ((X v ω - X u ω) • expProc X A α u ω)) E P := hZs.sub h1
+  have hZs1 := hZs.sub h1; simp only [Pi.sub_def] at hZs hZs1
   refine ⟨by simp_rw [hdec]; exact hZs1.add h2, ?_⟩; simp_rw [hdec]
   rw [integral_add hZs1 h2, integral_sub hZs h1, integral_const_mul, integral_const_mul,
     hX.setIntegral_sub_smul_eq_zero huv (ℱ.mono hsu _ hE) (hZ_adapt u).aestronglyMeasurable
@@ -227,13 +223,11 @@ private lemma exists_norm_setIntegral_expProc_sub_le (hc : 0 ≤ c) (hA0 : ∀�
     hZ_int (uniformGridFin_monotone s t m (Fin.castSucc_le_succ k))
     (uniformGridFin_mem_Icc hst m k.castSucc).1 hE
   obtain ⟨hf_int, hf_le⟩ := integral_uniformGridMaxAbsSub_remBound_le hX hQ hXR hA_step hc hst m
-  have hL : 0 ≤ L := mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))
   have htele : ∫ ω in E, (expProc X A α t ω - expProc X A α s ω) ∂P =
       ∫ ω in E, ∑ k : Fin (m + 1), remTerm X A α (g k.castSucc) (g k.succ) ω ∂P := by
     rw [integral_finsetSum _ fun k _ ↦ (hstepk k).1, ← Finset.sum_congr rfl fun k _ ↦ (hstepk k).2,
-      ← integral_finsetSum Finset.univ
-        (f := fun (k : Fin (m + 1)) ω ↦ expProc X A α (g k.succ) ω - expProc X A α (g k.castSucc) ω)
-        fun _ _ ↦ ((hZ_int _).sub (hZ_int _)).integrableOn]
+      ← integral_finsetSum Finset.univ fun _ _ ↦ by
+        simpa only [IntegrableOn, Pi.sub_def] using ((hZ_int _).sub (hZ_int _)).integrableOn]
     congr 1; ext ω; rw [Fin.sum_univ_succ_sub_castSucc (fun k ↦ expProc X A α (g k) ω)]
     dsimp only [g]; rw [uniformGridFin_zero, uniformGridFin_last hst]
   rw [htele]; refine ((norm_integral_le_integral_norm _).trans ((integral_mono_ae
@@ -241,7 +235,7 @@ private lemma exists_norm_setIntegral_expProc_sub_le (hc : 0 ≤ c) (hA0 : ∀�
     (ae_restrict_of_ae (hK m))).trans (setIntegral_le_integral (hf_int.const_mul (Mz * K))
       (ae_of_all P fun ω ↦ by
         have := uniformGridMaxAbsSub_nonneg X s t m ω; have := quadraticSum_nonneg X g ω
-        dsimp only [Pi.zero_apply, remBound]; positivity)))).trans ?_
+        dsimp [Pi.zero_apply, remBound]; have := NNReal.coe_le_coe.2 hst; positivity)))).trans ?_
   rw [integral_const_mul]
   exact (mul_le_mul_of_nonneg_left hf_le (by positivity)).trans_eq (by ring)
 

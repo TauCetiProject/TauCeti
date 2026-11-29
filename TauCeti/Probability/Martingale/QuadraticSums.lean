@@ -48,6 +48,8 @@ also provided:
   `E[(Y v - Y u) ^ 4] ≤ B ^ 2 * (c * (v - u) * μ.real univ)` for a bounded increment.
 * `MeasureTheory.Martingale.integral_quadraticSum_le`: the first-moment bound
   `E[quadraticSum Y g] ≤ c * (g (Fin.last n) - g 0) * μ.real univ`.
+* `MeasureTheory.Martingale.integral_quadraticSum_mul_sub_sq_le`: the mixed-moment bound
+  between `quadraticSum Y g` along a grid ending at or before `u` and `(Y v - Y u) ^ 2`.
 * `MeasureTheory.Martingale.integral_quadraticSum_sq_le`: a bounded continuous-bracket real
   martingale satisfies an `L²` bound on `quadraticSum Y g` depending only on the uniform bound on
   `Y` and the Lipschitz bracket increment `c * (g (Fin.last n) - g 0)`.
@@ -285,8 +287,7 @@ theorem setIntegral_sq_sub_eq_quadraticSum [SigmaFiniteFiltration μ ℱ] {Y : �
     {n : ℕ} {g : Fin (n + 1) → ℝ≥0} (hg : Monotone g) (hg0 : g 0 = s) (hgl : g (Fin.last n) = t)
     (hmem : ∀ k, MemLp (Y (g k)) 2 μ) :
     ∫ ω in E, (Y t ω ^ 2 - Y s ω ^ 2) ∂μ = ∫ ω in E, quadraticSum Y g ω ∂μ := by
-  have hI2 (k : Fin (n + 1)) : IntegrableOn (fun ω ↦ Y (g k) ω ^ 2) E μ :=
-    (hmem k).integrable_sq.integrableOn
+  have hI2 k : IntegrableOn (fun ω ↦ Y (g k) ω ^ 2) E μ := (hmem k).integrable_sq.integrableOn
   have hinc_int (i : Fin n) : Integrable (fun ω ↦ (Y (g i.succ) ω - Y (g i.castSucc) ω) ^ 2) μ := by
     simpa only [Pi.sub_apply] using ((hmem i.succ).sub (hmem i.castSucc)).integrable_sq
   have hstep (i : Fin n) : ∫ ω in E, (Y (g i.succ) ω ^ 2 - Y (g i.castSucc) ω ^ 2) ∂μ =
@@ -298,11 +299,10 @@ theorem setIntegral_sq_sub_eq_quadraticSum [SigmaFiniteFiltration μ ℱ] {Y : �
       integral_add (hI2 i.castSucc) integrable_condExp.integrableOn,
       setIntegral_condExp (ℱ.le _) (hinc_int i) hEu] at h1
     rw [integral_sub (hI2 i.succ) (hI2 i.castSucc)]; linarith
-  have hsub_int (i : Fin n) : IntegrableOn (fun ω ↦ Y (g i.succ) ω ^ 2 - Y (g i.castSucc) ω ^ 2)
-      E μ := (hI2 i.succ).sub (hI2 i.castSucc)
   rw [quadraticSum_def, integral_finsetSum _ fun i _ ↦ (hinc_int i).integrableOn,
-    ← Finset.sum_congr rfl fun i _ ↦ hstep i, ← integral_finsetSum Finset.univ
-      (f := fun (i : Fin n) ω ↦ Y (g i.succ) ω ^ 2 - Y (g i.castSucc) ω ^ 2) fun i _ ↦ hsub_int i]
+    ← Finset.sum_congr rfl fun i _ ↦ hstep i,
+    ← integral_finsetSum Finset.univ fun i _ ↦ by
+      simpa only [IntegrableOn, Pi.sub_def] using (hI2 i.succ).sub (hI2 i.castSucc)]
   congr 1; ext ω; rw [Fin.sum_univ_succ_sub_castSucc (fun i ↦ Y (g i) ω ^ 2), hg0, hgl]
 
 /-- For a real `L²` martingale `Y` whose compensated square `Y ^ 2 - A` is a martingale with
@@ -323,10 +323,9 @@ theorem integral_mul_sub_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω → �
   have hW_nbd : ∀ᵐ ω ∂μ, ‖W ω‖ ≤ C :=
     hW_bd.mono fun ω h ↦ by rwa [Real.norm_eq_abs, abs_of_nonneg (hW_nn ω)]
   have h0 := hY.setIntegral_sq_sub_smul_eq_zero hQ huv MeasurableSet.univ hW_sm.aestronglyMeasurable
-    ((((hQ.integrable v).sub (hQ.integrable u)).mul_bdd hW_asm hW_nbd).integrableOn) (by
-      have hmul : Integrable (fun ω ↦ (Y v ω - Y u ω) * Y u ω) μ := by
-        convert (hYv.sub hYu).integrable_mul hYu
-      simpa only [smul_eq_mul, mul_assoc] using (hmul.mul_bdd hW_asm hW_nbd).integrableOn)
+    ((((hQ.integrable v).sub (hQ.integrable u)).mul_bdd hW_asm hW_nbd).integrableOn) <| by
+      simpa only [Pi.mul_apply, Pi.sub_apply, smul_eq_mul, mul_assoc] using
+        (((hYv.sub hYu).integrable_mul hYu).mul_bdd hW_asm hW_nbd).integrableOn
   have hmul_eq (ω : Ω) : ((Y v ω - Y u ω) ^ 2 - (A v ω - A u ω)) • W ω =
       W ω * (Y v ω - Y u ω) ^ 2 - W ω * (A v ω - A u ω) := by simp only [smul_eq_mul]; ring
   simp_rw [Measure.restrict_univ, hmul_eq] at h0
@@ -359,14 +358,11 @@ theorem integral_sub_pow_four_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω → 
   have hd_lp : MemLp (fun ω ↦ (Y v ω - Y u ω) ^ 2) 2 μ := MemLp.of_bound
     ((hYv.sub hYu).aestronglyMeasurable.pow 2) (B ^ 2)
     (hd2.mono fun _ hω ↦ by rwa [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)])
-  have hint2 : Integrable (fun ω ↦ (Y v ω - Y u ω) ^ 2) μ := by
-    simpa only [Pi.sub_apply] using (hYv.sub hYu).integrable_sq
-  have h2 := hY.integral_sub_sq_le hQ hA_step huv hYu hYv
   refine ((integral_mono_ae (by simpa only [← pow_mul] using hd_lp.integrable_sq)
-    (hint2.const_mul (B ^ 2)) (hd2.mono fun ω hω ↦
+    ((hYv.sub hYu).integrable_sq.const_mul (B ^ 2)) (hd2.mono fun ω hω ↦
       (show (Y v ω - Y u ω) ^ 4 = (Y v ω - Y u ω) ^ 2 * (Y v ω - Y u ω) ^ 2 by ring) ▸
         mul_le_mul_of_nonneg_right hω (sq_nonneg _))).trans_eq
-    (integral_const_mul _ _)).trans (by gcongr)
+    (integral_const_mul _ _)).trans (by gcongr; exact hY.integral_sub_sq_le hQ hA_step huv hYu hYv)
 
 /-- First-moment bound for the discrete quadratic sum of a real `L²` martingale `Y` along a
 nondecreasing finite grid `g : Fin (n + 1) → ℝ≥0`, when `Y ^ 2 - A` is a martingale and `A` has
@@ -382,24 +378,23 @@ theorem integral_quadraticSum_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω → 
     (hmem j.castSucc) (hmem j.succ)).trans_eq ?_
   rw [← Finset.sum_mul, ← Finset.mul_sum, Fin.sum_univ_succ_sub_castSucc (fun k ↦ (g k : ℝ))]
 
-private lemma integral_quadraticSum_mul_last_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω → ℝ}
+/-- Mixed-moment bound between the discrete quadratic sum of a uniformly bounded real martingale `Y`
+along a nondecreasing finite grid `g` ending at or before `u` and a later squared increment
+`(Y v - Y u) ^ 2` (`u ≤ v`), when `Y ^ 2 - A` is a martingale with nonnegative `c`-Lipschitz
+increments (`0 ≤ c`). -/
+theorem integral_quadraticSum_mul_sub_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω → ℝ}
     {R c : ℝ} (hY : Martingale Y ℱ μ) (hQ : Martingale (fun u ω ↦ Y u ω ^ 2 - A u ω) ℱ μ)
     (hA_step : ∀ u v, u ≤ v → ∀ᵐ ω ∂μ, 0 ≤ A v ω - A u ω ∧ A v ω - A u ω ≤ c * ((v : ℝ) - u))
-    (hc : 0 ≤ c) {n : ℕ} {g : Fin (n + 2) → ℝ≥0} (hg' : Monotone (g ∘ Fin.castSucc))
-    (hstep_le : g (Fin.last n).castSucc ≤ g (Fin.last (n + 1)))
-    (hYR : ∀ k, ∀ᵐ ω ∂μ, |Y (g k) ω| ≤ R) (hmem : ∀ k, MemLp (Y (g k)) 2 μ) :
-    ∫ ω, quadraticSum Y (g ∘ Fin.castSucc) ω *
-        (Y (g (Fin.last (n + 1))) ω - Y (g (Fin.last n).castSucc) ω) ^ 2 ∂μ ≤
-      c * ((g (Fin.last (n + 1)) : ℝ) - g (Fin.last n).castSucc) *
-        (c * ((g (Fin.last n).castSucc : ℝ) - g 0) * μ.real Set.univ) := by
-  let g' : Fin (n + 1) → ℝ≥0 := g ∘ Fin.castSucc
-  refine (hY.integral_mul_sub_sq_le hQ hA_step hstep_le (hmem (Fin.last n).castSucc)
-    (hmem (Fin.last (n + 1))) (hY.stronglyAdapted.stronglyMeasurable_quadraticSum hg')
-    (ae_quadraticSum_le_of_bound g' fun k ↦ hYR k.castSucc)
-    (fun _ ↦ quadraticSum_nonneg Y g' _)).trans ?_; exact mul_le_mul_of_nonneg_left
-    (by simpa only [g', Function.comp_apply, Fin.castSucc_zero] using
-      integral_quadraticSum_le hY hQ hA_step hg' fun k ↦ hmem k.castSucc)
-    (mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 hstep_le)))
+    (hc : 0 ≤ c) {n : ℕ} {g : Fin (n + 1) → ℝ≥0} (hg : Monotone g) {u v : ℝ≥0}
+    (hgu : g (Fin.last n) ≤ u) (huv : u ≤ v) (hYR : ∀ k, ∀ᵐ ω ∂μ, |Y (g k) ω| ≤ R)
+    (hmem : ∀ k, MemLp (Y (g k)) 2 μ) (hYu : MemLp (Y u) 2 μ) (hYv : MemLp (Y v) 2 μ) :
+    ∫ ω, quadraticSum Y g ω * (Y v ω - Y u ω) ^ 2 ∂μ ≤
+      c * ((v : ℝ) - u) * (c * ((g (Fin.last n) : ℝ) - g 0) * μ.real Set.univ) :=
+  (hY.integral_mul_sub_sq_le hQ hA_step huv hYu hYv
+    ((hY.stronglyAdapted.stronglyMeasurable_quadraticSum hg).mono (ℱ.mono hgu))
+    (ae_quadraticSum_le_of_bound g hYR) (fun _ ↦ quadraticSum_nonneg Y g _)).trans <|
+    mul_le_mul_of_nonneg_left (hY.integral_quadraticSum_le hQ hA_step hg hmem)
+      (mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 huv)))
 
 /-- Second-moment bound for the discrete quadratic sum of a uniformly bounded real martingale `Y`
 along a nondecreasing finite grid `g : Fin (n + 1) → ℝ≥0`, when `Y ^ 2 - A` is a martingale and
@@ -427,7 +422,8 @@ theorem integral_quadraticSum_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω �
     have hS'_lp := memLp_quadraticSum_of_bound 2 g'
       (fun k ↦ (hmem k.castSucc).aestronglyMeasurable) (fun k ↦ hYR k.castSucc)
     have ih' := ih hg' fun k ↦ hYR k.castSucc
-    have hcross := integral_quadraticSum_mul_last_sq_le hY hQ hA_step hc hg' hstep_le hYR hmem
+    have hcross := hY.integral_quadraticSum_mul_sub_sq_le hQ hA_step hc hg' le_rfl hstep_le
+      (fun k ↦ hYR k.castSucc) (fun k ↦ hmem k.castSucc) (hmem _) (hmem _)
     have hquart : ∫ ω, d ω ^ 2 ∂μ ≤ 4 * R ^ 2 * (c * ((g (Fin.last (n + 1)) : ℝ) -
         g (Fin.last n).castSucc) * μ.real Set.univ) := by
       rw [show (4 * R ^ 2 : ℝ) = (2 * R) ^ 2 by ring]
@@ -440,15 +436,14 @@ theorem integral_quadraticSum_sq_le [IsFiniteMeasure μ] {Y A : ℝ≥0 → Ω �
     rw [integral_add (f := fun ω ↦ quadraticSum Y g' ω ^ 2 + 2 * (quadraticSum Y g' ω * d ω))
         (hS'_lp.integrable_sq.add h2S) hd_lp.integrable_sq,
       integral_add hS'_lp.integrable_sq h2S, integral_const_mul]
-    simp only [g', Function.comp_apply, Fin.castSucc_zero] at ih'
-    have hL0 := mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2
-      (hg (Fin.zero_le (Fin.last n).castSucc))))
+    have hL0 := mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 (hg' (Fin.zero_le (Fin.last n)))))
     have hδ0 := mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 hstep_le))
+    simp only [g', d, Function.comp_apply, Fin.castSucc_zero] at ih' hcross hquart hL0 ⊢
     have hsplit : (g (Fin.last (n + 1)) : ℝ) - g 0 = ((g (Fin.last n).castSucc : ℝ) - g 0) +
         ((g (Fin.last (n + 1)) : ℝ) - g (Fin.last n).castSucc) := by ring
-    have hμ0 : 0 ≤ μ.real Set.univ := ENNReal.toReal_nonneg
-    nlinarith [ih', hcross, hquart, hsplit, mul_nonneg (mul_nonneg hL0 hδ0) hμ0,
-      mul_nonneg (sq_nonneg (c * ((g (Fin.last (n + 1)) : ℝ) - g (Fin.last n).castSucc))) hμ0]
+    have hμ : 0 ≤ μ.real Set.univ := ENNReal.toReal_nonneg
+    nlinarith [ih', hcross, hquart, hsplit, mul_nonneg (mul_nonneg hL0 hδ0) hμ,
+      mul_nonneg (pow_nonneg hδ0 2) hμ]
 
 end MeasureTheory.Martingale
 

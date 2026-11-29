@@ -109,8 +109,7 @@ theorem iIndepFun.swap {α' β' : Type*} {E : α' → β' → Type*}
       fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by simp only [Prod.mk.injEq] at h; cases h.1; cases h.2; rfl
   have hYswap : iIndepFun (fun b ω a ↦ Y a b ω) P := by
     have hcurry : (fun ω b a ↦ Y a b ω) = (MeasurableEquiv.piCurry (fun b a ↦ E a b)) ∘
-        (fun ω (p : Sigma fun _ : β' ↦ α') ↦ Y p.2 p.1 ω) := by
-      ext; simp [Sigma.curry]
+        (fun ω (p : Sigma fun _ : β' ↦ α') ↦ Y p.2 p.1 ω) := by ext; simp [Sigma.curry]
     rw [iIndepFun_iff_map_fun_eq_infinitePi_map (by fun_prop), hcurry,
       ← Measure.map_map (by fun_prop) (by fun_prop),
       (iIndepFun_iff_map_fun_eq_infinitePi_map (by fun_prop)).1 hsig,
@@ -139,16 +138,12 @@ theorem hasLaw_iff_iIndepFun_of_map_eq_pi {Ω E ι : Type*} {α : ι → Type*}
     HasLaw H μ P ↔
       iIndepFun (fun i ω ↦ e (H ω) i) P ∧ ∀ i, HasLaw (fun ω ↦ e (H ω) i) (ν i) P := by
   have he : HasLaw H μ P ↔ HasLaw (fun ω ↦ e (H ω)) (Measure.pi ν) P := by
-    rw [← hμ]
-    refine ⟨fun h ↦ HasLaw.comp ⟨e.measurable.aemeasurable, rfl⟩ h, fun h ↦ ?_⟩
-    have hinv : HasLaw e.symm μ (μ.map e) := ⟨e.symm.measurable.aemeasurable, by
-      rw [Measure.map_map e.symm.measurable e.measurable]; simp⟩
-    simpa [Function.comp_def] using hinv.comp h
-  rw [he]
-  refine ⟨fun h ↦ ?_, fun ⟨hind, hc⟩ ↦ hind.hasLaw_pi hc⟩
-  have hc : ∀ i, HasLaw (fun ω ↦ e (H ω) i) (ν i) P := fun i ↦
-    HasLaw.comp ⟨(measurable_pi_apply i).aemeasurable, (measurePreserving_eval ν i).map_eq⟩ h
-  exact ⟨(iIndepFun_iff_hasLaw_pi_pi hc).2 h, hc⟩
+    rw [← hμ]; exact ⟨fun h ↦ HasLaw.comp ⟨e.measurable.aemeasurable, rfl⟩ h, fun h ↦ by
+      simpa [Function.comp_def] using HasLaw.comp ⟨e.symm.measurable.aemeasurable, by
+        rw [Measure.map_map e.symm.measurable e.measurable]; simp⟩ h⟩
+  rw [he]; exact ⟨fun h ↦ have hc := fun i ↦ HasLaw.comp ⟨(measurable_pi_apply i).aemeasurable,
+    (measurePreserving_eval ν i).map_eq⟩ h; ⟨(iIndepFun_iff_hasLaw_pi_pi hc).2 h, hc⟩,
+    fun ⟨hind, hc⟩ ↦ hind.hasLaw_pi hc⟩
 
 /-- Every finite family of coordinate time sets `J i` embeds into one sorted grid `e` with
 `e 0 = ⊥` and `∀ i (t : J i), (t : T) ∈ Set.range e`, so that the centered values
@@ -168,8 +163,7 @@ theorem exists_measurable_factor_grid_increments {ι T E : Type*}
     Finset.mem_insert_of_mem (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, t.property⟩)⟩
   have hg0 : (e 0 : T) = ⊥ := le_antisymm (Subtype.coe_le_coe.2
     ((e.monotone (Fin.zero_le _)).trans_eq (e.apply_symm_apply ⟨⊥, h0T⟩))) bot_le
-  have ht (i : S) (t : J i) : (e (idx i t) : T) = t.val :=
-    congrArg Subtype.val (e.apply_symm_apply _)
+  have ht (i : S) (t : J i) : (e (idx i t) : T) = t.val := congrArg (·.val) (e.apply_symm_apply _)
   let g (i : S) (d : Fin (Tset.card - 1) → E) (t : J i) : E :=
     Fin.cases 0 (fun k ↦ ∑ j ∈ Finset.Iic k, d j) (idx i t)
   refine ⟨Tset.card - 1, fun k ↦ e k, fun _ _ h ↦ e.monotone h, hg0,
@@ -178,9 +172,8 @@ theorem exists_measurable_factor_grid_increments {ι T E : Type*}
         | zero => exact measurable_const
         | succ k => exact Finset.measurable_sum _ fun _ _ ↦ measurable_pi_apply _,
     fun f i t ↦ ?_⟩
-  dsimp only [g]; cases hk : idx i t using Fin.cases with
-  | zero => have hti := ht i t; rw [hk] at hti; simp [← hti, hg0]
-  | succ k => have hti := ht i t; rw [hk] at hti
-              simpa only [Fin.cases_succ, ← hti, hg0] using Fin.sum_Iic_sub k fun j ↦ f i (e j)
+  have hti := ht i t; dsimp only [g]; cases hk : idx i t using Fin.cases <;> rw [hk] at hti
+  · simp [← hti, hg0]
+  · simpa only [Fin.cases_succ, ← hti, hg0] using Fin.sum_Iic_sub _ fun j ↦ f i (e j)
 
 end TauCeti.Probability

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Topology.Instances.NNReal.UniformGrid
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Bounded
 
 /-!
@@ -70,6 +71,13 @@ theorem uniformGridMaxAbsSub_le_iff {Ω : Type*} (X : ℝ≥0 → Ω → ℝ) (s
 theorem uniformGridMaxAbsSub_self {Ω : Type*} (X : ℝ≥0 → Ω → ℝ) (s : ℝ≥0) (m : ℕ) (ω : Ω) :
     uniformGridMaxAbsSub X s s m ω = 0 := by simp [uniformGridMaxAbsSub_apply]
 
+/-- On a one-cell uniform grid (`m = 0`) with `s ≤ t`, the maximal uniform-grid increment
+equals `|X t ω - X s ω|`. -/
+@[simp]
+theorem uniformGridMaxAbsSub_zero {Ω : Type*} (X : ℝ≥0 → Ω → ℝ) {s t : ℝ≥0} (hst : s ≤ t)
+    (ω : Ω) : uniformGridMaxAbsSub X s t 0 ω = |X t ω - X s ω| := by
+  simp [uniformGridMaxAbsSub_apply, show uniformGridFin s t 0 1 = t from uniformGridFin_last hst 0]
+
 /-- The maximal uniform-grid increment is nonnegative everywhere. -/
 theorem uniformGridMaxAbsSub_nonneg {Ω : Type*} (X : ℝ≥0 → Ω → ℝ) (s t : ℝ≥0) (m : ℕ) (ω : Ω) :
     0 ≤ uniformGridMaxAbsSub X s t m ω :=
@@ -81,12 +89,9 @@ theorem aestronglyMeasurable_uniformGridMaxAbsSub {Ω : Type*} {_ : MeasurableSp
     {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} (s t : ℝ≥0) (m : ℕ)
     (hX : ∀ k : Fin (m + 2), AEStronglyMeasurable (X (uniformGridFin s t m k)) P) :
     AEStronglyMeasurable (uniformGridMaxAbsSub X s t m) P := by
-  rw [show uniformGridMaxAbsSub X s t m = (Finset.univ : Finset (Fin (m + 1))).sup'
-      Finset.univ_nonempty fun k ω ↦ |X (uniformGridFin s t m k.succ) ω -
-        X (uniformGridFin s t m k.castSucc) ω| from by ext ω; simp [uniformGridMaxAbsSub_apply]]
-  exact Finset.sup'_induction _ _ (p := fun g ↦ AEStronglyMeasurable g P)
-    (fun _ hf _ hg ↦ hf.sup hg) fun k _ ↦
-      continuous_abs.comp_aestronglyMeasurable ((hX k.succ).sub (hX k.castSucc))
+  rw [uniformGridMaxAbsSub_def]
+  exact Finset.aestronglyMeasurable_fun_sup' Finset.univ_nonempty fun k _ ↦
+    continuous_abs.comp_aestronglyMeasurable ((hX k.succ).sub (hX k.castSucc))
 
 /-- If the grid values of `X` are almost surely bounded in absolute value by `R`, then the
 maximal uniform-grid increment is almost surely at most `2 * R`. -/

@@ -27,8 +27,10 @@ The result concerns deterministic partitions and their limits, not construction 
 It requires neither adaptation nor a martingale hypothesis. Path regularity and finite variation
 hold outside a common sample-null set; no moment bound on total variation is assumed.
 
-Also provides basic measurability, `Lᵖ` membership, and bound lemmas for `quadraticSum`
-(`MeasureTheory.StronglyAdapted.stronglyMeasurable_quadraticSum`,
+Also provides basic simplification, measurability, `Lᵖ` membership, and bound lemmas for
+`quadraticSum` (`TauCeti.Probability.quadraticSum_zero`, `TauCeti.Probability.quadraticSum_one`,
+`TauCeti.Probability.quadraticSum_const`,
+`MeasureTheory.StronglyAdapted.stronglyMeasurable_quadraticSum`,
 `TauCeti.Probability.aestronglyMeasurable_quadraticSum`,
 `TauCeti.Probability.memLp_quadraticSum_of_bound`,
 `TauCeti.Probability.ae_quadraticSum_le_of_bound`, and
@@ -63,6 +65,16 @@ theorem quadraticSum_def {Ω : Type*} {n : ℕ} (B : ℝ≥0 → Ω → ℝ)
 @[simp]
 theorem quadraticSum_zero {Ω : Type*} (B : ℝ≥0 → Ω → ℝ) (t : Fin 1 → ℝ≥0) :
     quadraticSum B t = 0 := by ext ω; simp [quadraticSum_def]
+
+/-- A one-cell grid has quadratic sum equal to the single squared increment. -/
+@[simp]
+theorem quadraticSum_one {Ω : Type*} (B : ℝ≥0 → Ω → ℝ) (t : Fin 2 → ℝ≥0) :
+    quadraticSum B t = fun ω ↦ (B (t 1) ω - B (t 0) ω) ^ 2 := by ext ω; simp [quadraticSum_def]
+
+/-- A constant grid has zero quadratic sum. -/
+@[simp]
+theorem quadraticSum_const {Ω : Type*} {n : ℕ} (B : ℝ≥0 → Ω → ℝ) (s : ℝ≥0) :
+    quadraticSum B (fun _ : Fin (n + 1) ↦ s) = 0 := by ext ω; simp [quadraticSum_def]
 
 /-- Quadratic sums are nonnegative, independently of the order of the grid. -/
 theorem quadraticSum_nonneg {Ω : Type*} {n : ℕ} (B : ℝ≥0 → Ω → ℝ)

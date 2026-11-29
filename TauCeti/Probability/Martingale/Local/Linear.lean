@@ -44,9 +44,8 @@ theorem martingale_smul {ι : Type*} [LinearOrder ι] [OrderBot ι] [Topological
     [OrderTopology ι] {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
     (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) (a : ℝ) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ (fun t ω ↦ a • X t ω) P :=
-  ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ by
-    convert (hX.stoppedProcess_localSeq n).smul a using 1
-    exact stoppedProcess_indicator_pos_smul a X (hX.localSeq n)⟩
+  ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦
+    (stoppedProcess_indicator_pos_smul a X _).symm ▸ (hX.stoppedProcess_localSeq n).smul a⟩
 
 variable [IsFiniteMeasure P] {ℱ : Filtration ℝ≥0 mΩ}
 
@@ -66,8 +65,8 @@ theorem martingale_add {X Y : ℝ≥0 → Ω → E} (hX : Locally (fun U ↦ Mar
     ((hY.stoppedProcess_localSeq n).stoppedProcess_indicator_of_le_of_ae_isRightContinuous
       hYp hYc (hY.isLocalizingSequence_localSeq.isStoppingTime n) (hτ.isStoppingTime n)
       (fun _ ↦ min_le_right _ _)) using 1
-  ext t ω; have hadd := stoppedProcess_indicator_pos_add X Y ((hX.localSeq ⊓ hY.localSeq) n)
-  rw [bot_eq_zero] at hadd; exact congrFun (congrFun hadd t) ω
+  ext t ω; simpa only [bot_eq_zero, Pi.add_apply] using
+    congrFun (congrFun (stoppedProcess_indicator_pos_add X Y _) t) ω
 
 /-- The difference of two strongly progressive, almost-surely right-continuous native local
 martingales on a finite measure space is a native local martingale. -/
@@ -92,9 +91,9 @@ theorem Finset.locally_martingale_sum {κ Ω E : Type*} {mΩ : MeasurableSpace �
     (hprog : ∀ k ∈ s, IsStronglyProgressive ℱ (X k))
     (hrc : ∀ k ∈ s, ∀ᵐ ω ∂P, IsRightContinuous (fun t ↦ X k t ω)) :
     Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) P := by classical
-  have hmain : IsStronglyProgressive ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) ∧
+  exact (show IsStronglyProgressive ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) ∧
       (∀ᵐ ω ∂P, IsRightContinuous (fun t ↦ ∑ k ∈ s, X k t ω)) ∧
-      Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) P := by
+      Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) P from by
     induction s using Finset.induction_on with
     | empty => simp only [Finset.sum_empty]; exact ⟨fun _ ↦ stronglyMeasurable_const,
         ae_of_all P fun _ ↦ continuous_const.isRightContinuous,
@@ -106,5 +105,4 @@ theorem Finset.locally_martingale_sum {κ Ω E : Type*} {mΩ : MeasurableSpace �
       have hap := hprog a (Finset.mem_insert_self a s)
       have hac := hrc a (Finset.mem_insert_self a s); simp_rw [Finset.sum_insert ha]
       exact ⟨fun T ↦ (hap T).add (hsp T), hac.mp (hsc.mono fun _ hs' ha' t ↦ (ha' t).add (hs' t)),
-        (hloc a (Finset.mem_insert_self a s)).martingale_add hsl hap hsp hac hsc⟩
-  exact hmain.2.2
+        (hloc a (Finset.mem_insert_self a s)).martingale_add hsl hap hsp hac hsc⟩).2.2

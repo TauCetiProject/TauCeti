@@ -59,8 +59,8 @@ private abbrev stopExp (N : ℝ≥0 → Ω → ℝ) (c α : ℝ) (τ : Ω → Wi
   exp (I * α * stopPos N τ t ω + ((α ^ 2 / 2 * stopPos (linProc c) τ t ω : ℝ) : ℂ))
 
 private lemma stopPos_zero (X : ℝ≥0 → Ω → ℝ) (τ : Ω → WithTop ℝ≥0) (ω : Ω) :
-    stopPos X τ 0 ω = {ω | 0 < τ ω}.indicator (X 0) ω := by
-  dsimp only [stopPos]; rw [← NNReal.bot_eq_zero, stoppedProcess_bot]
+    stopPos X τ 0 ω = {ω | 0 < τ ω}.indicator (X 0) ω :=
+  by dsimp only [stopPos]; rw [← NNReal.bot_eq_zero, stoppedProcess_bot]
 
 variable {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsFiniteMeasure P]
 
@@ -132,8 +132,7 @@ theorem nonneg_of_sq_sub_initialValue_sub_const_mul {M : ℝ≥0 → Ω → ℝ}
   obtain ⟨N, _, hN0, _, _, _, hQN⟩ := exists_predictable_centered_linProc hM hQ hcont
   refine nonneg_of_stopped_sq_sub_linear hP hN0 hQN.isLocalizingSequence_localSeq fun n ↦ ?_
   convert hQN.stoppedProcess_localSeq n using 1
-  simpa only [stopPos, linProc, bot_eq_zero] using
-    (stoppedProcess_indicator_pos_sq_sub N (linProc c) (hQN.localSeq n)).symm
+  simpa only [stopPos, linProc, bot_eq_zero] using (stoppedProcess_indicator_pos_sq_sub N _ _).symm
 
 private lemma martingale_stopped_exp {N : ℝ≥0 → Ω → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (hNp : IsStronglyProgressive ℱ N) (hNc : ∀ᵐ ω ∂P, Continuous (N · ω))
@@ -190,8 +189,7 @@ private lemma martingale_exp_predictable {N : ℝ≥0 → Ω → ℝ} {c : ℝ}
     (hNc : ∀ᵐ ω ∂P, Continuous (N · ω)) (α : ℝ) : Martingale (expLoc N c α) ℱ P := by
   have hZa : StronglyAdapted ℱ (expLoc N c α) :=
     fun t ↦ (hNp.isStronglyProgressive.stronglyAdapted t).exp_I_mul_add α _
-  by_cases hP : P = 0
-  · subst hP; exact ⟨hZa, fun _ _ _ ↦ by simp [Filter.EventuallyEq]⟩
+  by_cases hP : P = 0; · subst hP; exact ⟨hZa, fun _ _ _ ↦ by simp [Filter.EventuallyEq]⟩
   have hQNp : IsStronglyPredictable ℱ (fun t ω ↦ N t ω ^ 2 - c * (t : ℝ)) := by
     simp_rw [sq]; exact (hNp.mul hNp).sub (ℱ.isStronglyPredictable_const_mul_coe c)
   obtain ⟨ρ, hρ, hρ_mart, hρ_bd⟩ := hN_loc.exists_isLocalizingSequence_bounded_martingale hNc
@@ -204,7 +202,7 @@ private lemma martingale_exp_predictable {N : ℝ≥0 → Ω → ℝ} {c : ℝ}
       (hQN_loc.isLocalizingSequence_localSeq.isStoppingTime n) (hτ.isStoppingTime n)
       (fun _ ↦ min_le_right _ _) using 1
     simpa only [stopPos, linProc, bot_eq_zero] using
-      (stoppedProcess_indicator_pos_sq_sub N (linProc c) (τ n)).symm
+      (stoppedProcess_indicator_pos_sq_sub N _ _).symm
   have hc := nonneg_of_stopped_sq_sub_linear hP hN0 hτ hQn_mart
   exact martingale_of_tendsto_stopped_exp hc α hτ hZa fun n ↦
     martingale_stopped_exp hc hNp.isStronglyProgressive hNc (hρ.isStoppingTime n)

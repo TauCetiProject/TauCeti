@@ -35,9 +35,7 @@ difference is almost surely bounded in absolute value by `2 * R`. -/
 theorem ae_abs_sub_le_two_mul {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
     {f g : Ω → ℝ} {R : ℝ} (hf : ∀ᵐ ω ∂μ, |f ω| ≤ R) (hg : ∀ᵐ ω ∂μ, |g ω| ≤ R) :
     ∀ᵐ ω ∂μ, |f ω - g ω| ≤ 2 * R := by
-  simpa only [Real.norm_eq_abs, ← two_mul] using
-    ae_norm_sub_le (f := f) (g := g) (R₁ := R) (R₂ := R)
-      (hf.mono fun _ h ↦ by rwa [Real.norm_eq_abs]) (hg.mono fun _ h ↦ by rwa [Real.norm_eq_abs])
+  simpa only [Real.norm_eq_abs, ← two_mul] using ae_norm_sub_le (f := f) (g := g) hf hg
 
 /-- If two functions are almost surely bounded in norm by `R₁` and `R₂`, then their pointwise
 scalar product is almost surely bounded in norm by `max R₁ 0 * max R₂ 0`. -/

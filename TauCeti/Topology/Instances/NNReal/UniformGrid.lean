@@ -48,8 +48,7 @@ theorem exists_monotone_grid (S T : ℝ≥0) (hST : S ≤ T) (n : ℕ) (hn : 0 <
       ∀ i, dist (u (i + 1)) (u i) ≤ ((T - S : ℝ≥0) : ℝ) / n := by
   let u (i : ℕ) : ℝ≥0 := S + i * (T - S) / n
   refine ⟨u, fun _ _ hij ↦ by dsimp [u]; gcongr, by simp [u], ?_, fun i ↦ ?_⟩
-  · have hn' : (n : ℝ≥0) ≠ 0 := by exact_mod_cast hn.ne'
-    simp only [u, mul_div_cancel_left₀ _ hn', add_tsub_cancel_of_le hST]
+  · simp only [u]; rw [mul_div_cancel_left₀ _ (by exact_mod_cast hn.ne'), add_tsub_cancel_of_le hST]
   · rw [NNReal.dist_eq, show (u (i + 1) : ℝ) - u i = (T - S : ℝ≥0) / n by
       dsimp [u]; push_cast; ring, abs_of_nonneg (by positivity)]
 
@@ -76,8 +75,7 @@ theorem uniformGrid_zero (s t : ℝ≥0) (m : ℕ) : uniformGrid s t m 0 = s := 
 /-- For `m + 1 ≤ k`, the clamped uniform grid on `[s, t]` (`s ≤ t`) equals `t`. -/
 @[simp]
 theorem uniformGrid_of_le {s t : ℝ≥0} (hst : s ≤ t) (m : ℕ) {k : ℕ} (hk : m + 1 ≤ k) :
-    uniformGrid s t m k = t := by
-  simp [uniformGrid, min_eq_right hk, add_tsub_cancel_of_le hst]
+    uniformGrid s t m k = t := by simp [uniformGrid, min_eq_right hk, add_tsub_cancel_of_le hst]
 
 /-- At `m + 1`, the clamped uniform grid on `[s, t]` equals `t` whenever `s ≤ t`. -/
 theorem uniformGrid_last {s t : ℝ≥0} (hst : s ≤ t) (m : ℕ) :
@@ -95,11 +93,9 @@ theorem uniformGrid_monotone (s t : ℝ≥0) (m : ℕ) : Monotone (uniformGrid s
 `((t : ℝ) - s) / (m + 1)`. -/
 theorem coe_uniformGrid_succ_sub {s t : ℝ≥0} (hst : s ≤ t) (m : ℕ) {k : ℕ} (hk : k < m + 1) :
     (uniformGrid s t m (k + 1) : ℝ) - uniformGrid s t m k = ((t : ℝ) - s) / (m + 1) := by
-  have hm : ((m : ℝ) + 1) ≠ 0 := by positivity
   simp only [uniformGrid, min_eq_left hk.le, min_eq_left (Nat.add_one_le_of_lt hk), NNReal.coe_add,
     NNReal.coe_mul, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_one, NNReal.coe_sub hst,
-    Nat.cast_add, Nat.cast_one]
-  field_simp [hm]; ring
+    Nat.cast_add, Nat.cast_one]; field_simp; ring
 
 /-- Every point of the uniform grid on `[s, t]` (`s ≤ t`) lies in `[s, t]`. -/
 theorem uniformGrid_mem_Icc {s t : ℝ≥0} (hst : s ≤ t) (m k : ℕ) :
@@ -143,8 +139,7 @@ theorem coe_uniformGridFin_succ_sub_castSucc {s t : ℝ≥0} (hst : s ≤ t) (m 
 
 /-- Every point of `uniformGridFin` on `[s, t]` (`s ≤ t`) lies in `[s, t]`. -/
 theorem uniformGridFin_mem_Icc {s t : ℝ≥0} (hst : s ≤ t) (m : ℕ) (k : Fin (m + 2)) :
-    uniformGridFin s t m k ∈ Set.Icc s t :=
-  uniformGridFin_apply s t m k ▸ uniformGrid_mem_Icc hst m k
+    uniformGridFin s t m k ∈ Set.Icc s t := uniformGrid_mem_Icc hst m k
 
 /-- The uniform-grid mesh `((t : ℝ) - s) / (m + 1)` tends to `0` as `m → ∞`. -/
 theorem tendsto_uniformGrid_mesh (s t : ℝ≥0) :

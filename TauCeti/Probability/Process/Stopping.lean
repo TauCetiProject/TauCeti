@@ -164,8 +164,7 @@ theorem Continuous.stoppedProcess_indicator {ι Ω E : Type*} [LinearOrder ι] [
     [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E] [Zero E]
     {X : ι → Ω → E} {s : Set Ω} {τ : Ω → WithTop ι} {ω : Ω} (hX : Continuous (X · ω)) :
     Continuous (MeasureTheory.stoppedProcess (fun t ↦ s.indicator (X t)) τ · ω) := by
-  classical
-  rw [MeasureTheory.stoppedProcess_indicator_path]
+  classical rw [MeasureTheory.stoppedProcess_indicator_path]
   split_ifs <;> [exact hX.stoppedProcess; exact continuous_const]
 
 /-- Stopping a process restricted to an event preserves right continuity of a path at each
@@ -176,8 +175,7 @@ theorem ContinuousWithinAt.stoppedProcess_indicator {ι Ω E : Type*} [LinearOrd
     (hX : ContinuousWithinAt (X · ω) (Ioi t) t) :
     ContinuousWithinAt
       (MeasureTheory.stoppedProcess (fun u ↦ s.indicator (X u)) τ · ω) (Ioi t) t := by
-  classical
-  rw [MeasureTheory.stoppedProcess_indicator_path]
+  classical rw [MeasureTheory.stoppedProcess_indicator_path]
   split_ifs <;> [exact hX.stoppedProcess; exact continuousWithinAt_const]
 
 /-- Stopping preserves the càdlàg property of a path globally, without any measurability or
@@ -208,8 +206,10 @@ theorem stoppedProcess_mem {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (hX : ∀ u : ι, (u : WithTop ι) ≤ τ ω → X u ω ∈ s) (t : ι) :
     stoppedProcess X τ t ω ∈ s := by
   by_cases ht : (t : WithTop ι) ≤ τ ω
-  · rw [stoppedProcess_eq_of_le ht]; exact hX t ht
-  · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]; exact hX _ (by cases τ ω <;> simp)
+  · rw [stoppedProcess_eq_of_le ht]
+    exact hX t ht
+  · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]
+    exact hX _ (by cases τ ω <;> simp)
 
 /-- Evaluate the stopped process restricted to the event that its random time is positive.
 No measurability or stopping-time assumption is needed. -/
@@ -269,9 +269,8 @@ theorem stoppedProcess_indicator_pos_of_map_bot {ι Ω E : Type*} [LinearOrder �
     [Zero E] {f : ι → E} (hf : f ⊥ = 0) (τ : Ω → WithTop ι) (t : ι) (ω : Ω) :
     stoppedProcess (fun u ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (fun _ ↦ f u)) τ t ω =
       f (min (t : WithTop ι) (τ ω)).untopA := by
-  rw [stoppedProcess_indicator_pos_apply]; split_ifs with h
-  · rfl
-  · rw [not_lt, le_bot_iff] at h; rw [h, min_eq_right bot_le, WithTop.untopA_bot, hf]
+  rw [stoppedProcess_indicator_pos_apply]; split_ifs with h; { rfl }
+  rw [not_lt, le_bot_iff] at h; rw [h, min_eq_right bot_le, WithTop.untopA_bot, hf]
 
 /-- Pointwise evaluation of a stopped process. -/
 theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
@@ -331,23 +330,18 @@ theorem stoppedProcess_indicator_pos_of_le {ι Ω E : Type*} [LinearOrder ι] [O
     stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (X t)) τ =
       stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator
         (stoppedProcess (fun u ↦ {ω | (⊥ : WithTop ι) < σ ω}.indicator (X u)) σ t)) τ := by
-  ext t ω; by_cases hω : (⊥ : WithTop ι) < τ ω
-  · simp [stoppedProcess_indicator_pos_stoppedProcess_of_le X hle t ω,
-      stoppedProcess_indicator_pos_apply, hω]
-  · simp [stoppedProcess_indicator_pos_apply, hω]
+  ext t ω; simp [stoppedProcess_indicator_pos_stoppedProcess_of_le X hle t ω,
+    stoppedProcess_indicator_pos_apply]
 
 variable {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] [Zero E] [Preorder E]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → E} {s : Set Ω}
 
 /-- A simultaneously almost-surely nonnegative process, stopped and restricted by an indicator,
 is almost surely nonnegative at each fixed time. The random time need not be a stopping time. -/
-theorem ae_nonneg_stoppedProcess_indicator
-    (hpos : ∀ᵐ ω ∂P, ∀ t, 0 ≤ X t ω) (τ : Ω → WithTop ι) (t : ι) :
-    0 ≤ᵐ[P] stoppedProcess (fun u ↦ s.indicator (X u)) τ t := by
-  filter_upwards [hpos] with ω hω
-  by_cases ht : (t : WithTop ι) ≤ τ ω
-  · rw [stoppedProcess_eq_of_le ht]; exact Set.indicator_apply_nonneg (fun _ ↦ hω t)
-  · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]; exact Set.indicator_apply_nonneg (fun _ ↦ hω _)
+theorem ae_nonneg_stoppedProcess_indicator (hpos : ∀ᵐ ω ∂P, ∀ t, 0 ≤ X t ω)
+    (τ : Ω → WithTop ι) (t : ι) :
+    0 ≤ᵐ[P] stoppedProcess (fun u ↦ s.indicator (X u)) τ t :=
+  hpos.mono fun _ hω ↦ Set.indicator_apply_nonneg fun _ ↦ hω _
 
 /-- Stopping a strongly progressive process restricted to the event that the stopping time is
 strictly above the bottom time preserves strong progressivity. -/
@@ -360,9 +354,8 @@ theorem IsStronglyProgressive.stoppedProcess_indicator_pos
     IsStronglyProgressive ℱ
       (MeasureTheory.stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (X t)) τ) := by
   intro T; let : MeasurableSpace Ω := ℱ T
-  have hpos : MeasurableSet[ℱ T] {ω | (⊥ : WithTop ι) < τ ω} :=
-    ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
-  convert ((hX.stoppedProcess hτ) T).indicator (MeasurableSet.univ.prod hpos) using 1
+  convert ((hX.stoppedProcess hτ) T).indicator
+    (MeasurableSet.univ.prod (ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥))) using 1
   ext ⟨t, ω⟩; rw [stoppedProcess_indicator_comm]; by_cases hω : (⊥ : WithTop ι) < τ ω <;> simp [hω]
 
 /-- If random times `τ` diverge almost surely to `⊤` along a filter `l`, then at any fixed time
@@ -395,9 +388,8 @@ open scoped NNReal
 
 /-- Stopping the deterministic linear drift `u _ ↦ c * (u : ℝ)` restricted to `{0 < τ}`
 evaluates to `c * ((min (t : WithTop ℝ≥0) (τ ω)).untopA : ℝ)`. -/
-theorem stoppedProcess_indicator_linear {Ω : Type*} (c : ℝ) (τ : Ω → WithTop ℝ≥0)
-    (t : ℝ≥0) (ω : Ω) :
-    stoppedProcess (fun u : ℝ≥0 ↦
+theorem stoppedProcess_indicator_linear {Ω : Type*} (c : ℝ) (τ : Ω → WithTop ℝ≥0) (t : ℝ≥0)
+    (ω : Ω) : stoppedProcess (fun u : ℝ≥0 ↦
         {ω | (0 : WithTop ℝ≥0) < τ ω}.indicator (fun _ ↦ c * (u : ℝ))) τ t ω =
       c * ((min (t : WithTop ℝ≥0) (τ ω)).untopA : ℝ) := by
   simpa only [bot_eq_zero] using

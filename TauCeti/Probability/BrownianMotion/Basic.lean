@@ -79,16 +79,16 @@ theorem IsPreBrownianReal.const_mul_add_const_mul_of_indepFun {B₁ B₂ : ℝ�
       ext; push_cast; rw [← add_mul, hab, one_mul]
     refine ⟨h1.aemeasurable.add h2.aemeasurable, by
       simpa only [Pi.add_def, Pi.mul_apply, mul_zero, add_zero, Function.comp_def, hvar] using
-        gaussianReal_add_gaussianReal_of_indepFun (hind.comp
-          (measurable_const.mul (measurable_pi_apply t))
-          (measurable_const.mul (measurable_pi_apply t))) h1 h2⟩
+        gaussianReal_add_gaussianReal_of_indepFun
+          (hind.comp (by fun_prop : Measurable fun f : ℝ≥0 → ℝ ↦ a * f t)
+            (by fun_prop : Measurable fun f : ℝ≥0 → ℝ ↦ b * f t)) h1 h2⟩
   · let Δ (c : Bool) (k : Fin n) (ω : Ω) : ℝ := _root_.cond c
       (B₂ (g k.succ) ω - B₂ (g k.castSucc) ω) (B₁ (g k.succ) ω - B₁ (g k.castSucc) ω)
     have hm : Measurable (fun (f : ℝ≥0 → ℝ) (k : Fin n) ↦ f (g k.succ) - f (g k.castSucc)) :=
       measurable_pi_iff.2 fun _ ↦ (measurable_pi_apply _).sub (measurable_pi_apply _)
     have hbool : iIndepFun (fun c ω k ↦ Δ c k ω) P := (iIndepFun_iff _ _ _).2 fun s f hf ↦ by
-      rcases (by decide : ∀ s : Finset Bool, (s = ∅ ∨ s = {false} ∨ s = {true}) ∨
-          s = {false, true}) s with h | rfl
+      rcases (by decide : ∀ t : Finset Bool, (t = ∅ ∨ t = {false} ∨ t = {true}) ∨
+          t = {false, true}) s with h | rfl
       · rcases h with rfl | rfl | rfl <;> simp
       · rw [Finset.set_biInter_insert, Finset.set_biInter_singleton, Finset.prod_pair (by decide)]
         exact (Indep_iff ..).1 ((IndepFun_iff_Indep ..).1 (hind.comp hm hm)) _ _
