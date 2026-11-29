@@ -38,9 +38,9 @@ complex-linear extension `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v
 `i` preserves the real inner product, as it does for the real part of a Hermitian metric, then it
 is conjugate-linear in `v` (`TauCeti.extendRCLike_innerₗ_smul_left`) and Hermitian
 (`TauCeti.conj_extendRCLike_innerₗ`): it is the Hermitian form whose real part is the given inner
-product. Whether or not `i` preserves it, a real orthonormal basis `(bᵢ)` expands every
-complex-linear functional as `l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
-(`OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ`).
+product. Whether or not `i` preserves it, a finite Parseval frame `(vᵢ)` for the real inner
+product, such as a real orthonormal basis, gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y`
+(`TauCeti.sum_extendRCLike_innerₗ_smul_eq`).
 
 ## Main results
 
@@ -55,8 +55,6 @@ complex-linear functional as `l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
-* `OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ`: the expansion of a complex-linear functional
-  in a real orthonormal basis.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -200,29 +198,6 @@ end TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Module ℂ E]
   [IsScalarTower ℝ ℂ E]
-
-/-- **Expansion in a real orthonormal basis.** If `b` is a real orthonormal basis of a complex
-vector space `E` with a real inner product, every complex-linear functional `l` on `E` is
-`l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`, for the complex-linear extensions
-`⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` of `⟪v, ·⟫`. -/
-theorem OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) (l : Module.Dual ℂ E) (y : E) :
-    l y = 2⁻¹ * ∑ i, l (b i) * Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (b i)) y := by
-  -- `l` is real-linear, so it is determined by its values on the real basis.
-  have hl (z : E) : l z = ∑ i, (⟪b i, z⟫_ℝ : ℂ) * l (b i) := by
-    conv_lhs => rw [← b.sum_repr' z]
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← algebraMap_smul ℂ, map_smul, smul_eq_mul, Complex.coe_algebraMap]
-  have hI : l (Complex.I • y) = Complex.I * l y := by rw [map_smul, smul_eq_mul]
-  have h2 : ∑ i, l (b i) * Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (b i)) y =
-      l y - Complex.I * l (Complex.I • y) := by
-    rw [hl y, hl (Complex.I • y), Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [TauCeti.extendRCLike_innerₗ_apply]
-    ring
-  rw [h2, hI, ← mul_assoc, Complex.I_mul_I]
-  ring
 
 /-- **Parseval families and the complex pairings.** Let `E` be a complex vector space with a real
 inner product, and `(vᵢ)` a finite family with `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for every `y`, a Parseval frame

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 
@@ -28,6 +30,18 @@ Such a frame turns operators between sections of bundles into finite matrices of
 every section `u` is the finite sum `∑ᵢ ⟪sᵢ, u⟫ sᵢ` over `K`. Unlike frames read off
 trivializations, its coefficients are the pairings with the frame sections themselves, which is
 what makes it compatible with adjoints.
+
+If `V` is a complex bundle whose fibres carry real inner products, the complex-linear extensions
+`⟪s, u⟫_ℂ = ⟪s, u⟫ - i ⟪s, i u⟫` of the pairings expand every section of `V` over a compact
+manifold as `u = ½ ∑ᵢ ⟪sᵢ, u⟫_ℂ sᵢ` (`TauCeti.exists_sum_complexInnerSection_smul_eq`), by
+`TauCeti.sum_extendRCLike_innerₗ_smul_eq`.
+
+## Main results
+
+* `IsCompact.exists_sum_inner_smul_apply_eq`: finite Parseval frames of sections over a compact
+  set.
+* `TauCeti.exists_sum_complexInnerSection_smul_eq`: on a compact manifold, the expansion of
+  sections of a complex bundle in a finite Parseval frame, with the complex pairings.
 -/
 
 public section
@@ -36,6 +50,8 @@ noncomputable section
 
 open Bundle Set
 open scoped ContDiff Manifold RealInnerProductSpace
+
+section Real
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -81,3 +97,37 @@ theorem IsCompact.exists_sum_inner_smul_apply_eq {K : Set M} (hK : IsCompact K) 
   simp only [Function.comp_apply]
   rw [σ.symm.sum_comp (fun p ↦ ⟪t p x, y⟫ • t p x), Fintype.sum_prod_type,
     Finset.sum_congr rfl fun j _ ↦ key j, ← Finset.sum_smul, hg1 x hx, one_smul]
+
+end Real
+
+section Complex
+
+open ContMDiffSection (complexInnerSection complexInnerSection_apply)
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [CompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffVectorBundle n F V I] [IsContMDiffRiemannianBundle I n F V]
+
+/-- **Complex expansion in a finite Parseval frame.** Let `V` be a `C^n` complex vector bundle of
+finite rank over a compact finite-dimensional Hausdorff manifold, whose fibres carry real inner
+products forming a `C^n` Riemannian bundle. There are finitely many `C^n` sections `sᵢ` of `V`
+such that every `C^n` section is `u = ½ ∑ᵢ ⟪sᵢ, u⟫_ℂ sᵢ`, for the complex-linear extensions
+`⟪s, u⟫_ℂ = ⟪s, u⟫ - i ⟪s, i u⟫` of the pairings (`ContMDiffSection.complexInnerSection`). -/
+theorem TauCeti.exists_sum_complexInnerSection_smul_eq :
+    ∃ (N : ℕ) (s : Fin N → Cₛ^n⟮I; F, V⟯),
+      ∀ u, ∑ i, (2⁻¹ : ℂ) • (complexInnerSection (s i) u • s i) = u := by
+  obtain ⟨N, s, -, hs⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq
+    (I := I) (n := n) (F := F) (V := V)
+  refine ⟨N, s, fun u ↦ ContMDiffSection.ext fun x ↦ ?_⟩
+  have h := TauCeti.sum_extendRCLike_innerₗ_smul_eq (hs x (mem_univ x)) (u x)
+  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, ContMDiffSection.coe_smul_of_normedAlgebra,
+    Pi.smul_apply, ContMDiffSection.smul_apply_of_normedAlgebra, complexInnerSection_apply]
+  rw [← Finset.smul_sum, h, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+
+end Complex

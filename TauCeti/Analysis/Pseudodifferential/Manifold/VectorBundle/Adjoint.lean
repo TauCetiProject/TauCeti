@@ -81,7 +81,7 @@ On a compact manifold `M` of positive dimension and for a finite measure `μ`, f
 exist (`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`). Take
 finitely many sections `sₖ` of `E` and `σₗ` of `F` forming Parseval frames of every fibre
 (`IsCompact.exists_sum_inner_smul_apply_eq`), so that `u = ½ ∑ₖ ⟪sₖ, u⟫_ℂ sₖ` for every section
-`u` of `E` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`), and likewise for `F`. Then
+`u` of `E` (`TauCeti.exists_sum_complexInnerSection_smul_eq`), and likewise for `F`. Then
 `⟪P u, v⟫_ℂ = ¼ ∑ₖ ∑ₗ ⟪Aₖₗ ⟪sₖ, u⟫_ℂ, ⟪σₗ, v⟫_ℂ⟫` for the scalar operators
 `Aₖₗ f = ⟪σₗ, P (f sₖ)⟫_ℂ`, which are classical pseudodifferential operators of order `m`. With
 formal adjoints `Bₖₗ` of the `Aₖₗ` on `M`
@@ -551,22 +551,6 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpa
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
 
-omit [∀ x, IsScalarTower ℝ ℂ (F x)] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
-/-- On a compact manifold, finitely many sections `sᵢ` of `E` expand every section as
-`u = ½ ∑ᵢ ⟪sᵢ, u⟫_ℂ sᵢ`, for the complex pairings: the complex form of a finite Parseval frame
-(`IsCompact.exists_sum_inner_smul_apply_eq`). -/
-private theorem exists_sum_complexInnerSection_smul_eq [FiniteDimensional ℂ V] :
-    ∃ (N : ℕ) (s : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∀ u, ∑ i, (2⁻¹ : ℂ) • (complexInnerSection (s i) u • s i) = u := by
-  obtain ⟨N, s, -, hs⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-  refine ⟨N, s, fun u ↦ ContMDiffSection.ext fun x ↦ ?_⟩
-  have h := sum_extendRCLike_innerₗ_smul_eq (hs x (mem_univ x)) (u x)
-  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, ContMDiffSection.coe_smul_of_normedAlgebra,
-    Pi.smul_apply, ContMDiffSection.smul_apply_of_normedAlgebra, complexInnerSection_apply]
-  rw [← Finset.smul_sum, h, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-
 /-- **Formal adjoints of pseudodifferential operators between bundles exist on a compact
 manifold.** Let `E` and `F` be smooth complex vector bundles of finite rank over a compact
 manifold `M` modelled on `ℝⁿ` with `n ≠ 0`, whose fibres carry smooth real inner products
@@ -585,8 +569,10 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint [
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators m,
       (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ := by
-  obtain ⟨N, s, hs⟩ := exists_sum_complexInnerSection_smul_eq (n := n) (V := V) (E := E)
-  obtain ⟨N', σ, hσ⟩ := exists_sum_complexInnerSection_smul_eq (n := n) (V := W) (E := F)
+  obtain ⟨N, s, hs⟩ := exists_sum_complexInnerSection_smul_eq
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+  obtain ⟨N', σ, hσ⟩ := exists_sum_complexInnerSection_smul_eq
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
   -- Formal adjoints `Bₖₗ` of the scalar entries `Aₖₗ f = ⟪σₗ, P (f sₖ)⟫_ℂ` of `P`.
   choose B _ hAB _ using fun k l ↦
     exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq hμ
