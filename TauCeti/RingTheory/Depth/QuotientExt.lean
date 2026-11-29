@@ -29,9 +29,9 @@ public section
 
 universe u
 
-open CategoryTheory Limits Abelian Opposite
+open CategoryTheory Limits Abelian Opposite localCohomology
 
-namespace localCohomology
+namespace Ideal
 
 variable {R : Type u} [CommRing R]
 
@@ -43,13 +43,10 @@ theorem injective_ext_precomp_ringModIdeals_of_le_depth [IsNoetherianRing R]
     Function.Injective ((Abelian.Ext.mk₀ ((ringModIdeals (𝟭 (Ideal R))).map a)).precomp M
       (zero_add d)) := by
   let p : ModuleCat.of R (R ⧸ J) ⟶ ModuleCat.of R (R ⧸ K) := (ringModIdeals (𝟭 (Ideal R))).map a
-  have hp : Epi p := (ModuleCat.epi_iff_surjective p).2 (by
-    intro z
-    obtain ⟨r, rfl⟩ := Submodule.mkQ_surjective (K : Submodule R R) z
-    exact ⟨Submodule.mkQ (J : Submodule R R) r, rfl⟩)
-  let S := ShortComplex.mk (kernel.ι p) p (kernel.condition p)
-  have hS : S.ShortExact :=
-    { exact := ShortComplex.exact_kernel p, mono_f := inferInstance, epi_g := hp }
+  have hp : Epi p := (ModuleCat.epi_iff_surjective p).2
+    (Submodule.factor_surjective (leOfHom a))
+  let S := ShortComplex.kernelSequence p
+  have hS : S.ShortExact := TauCeti.kernelSequence_shortExact p
   have hinj : Function.Injective (kernel.ι p).hom :=
     (ModuleCat.mono_iff_injective (kernel.ι p)).1 inferInstance
   have : IsNoetherian R (kernel p : ModuleCat.{u} R) :=
@@ -65,7 +62,7 @@ theorem injective_ext_precomp_ringModIdeals_of_le_depth [IsNoetherianRing R]
   have hDepth := ModuleCat.depth_le_depth_of_support_subset I (kernel p) M hSupport
   have : Subsingleton (Abelian.Ext (kernel p : ModuleCat.{u} R) M m) :=
     ModuleCat.subsingleton_ext_of_lt_depth (hm'.trans_le hDepth)
-  exact ⟨0, Subsingleton.elim _ _⟩
+  exact ⟨0, @Subsingleton.elim (Abelian.Ext (kernel p : ModuleCat.{u} R) M m) _ _ _⟩
 
 /-- The power-tower transitions on derived-category `Ext` are injective in degrees up to the
 depth. The powers and quotient maps are those in Mathlib's native local cohomology diagram. -/
@@ -74,7 +71,7 @@ theorem injective_ext_precomp_idealPowers_of_le_depth [IsNoetherianRing R]
     (hd : (d : ℕ∞) ≤ I.depth M) {m n : ℕᵒᵖ} (a : m ⟶ n) :
     Function.Injective ((Abelian.Ext.mk₀ ((ringModIdeals (idealPowersDiagram I)).map a)).precomp M
       (zero_add d)) :=
-  injective_ext_precomp_ringModIdeals_of_le_depth I ((idealPowersDiagram I).map a)
+  I.injective_ext_precomp_ringModIdeals_of_le_depth ((idealPowersDiagram I).map a)
     (fun _ hr ↦ ⟨unop m, Ideal.pow_mem_pow hr _⟩) M hd
 
-end localCohomology
+end Ideal
