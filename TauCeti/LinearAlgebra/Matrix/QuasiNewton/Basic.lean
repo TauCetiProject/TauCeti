@@ -115,7 +115,8 @@ theorem bfgsInvUpdate_def : bfgsInvUpdate H s y =
 
 /-- The explicit formula of `dfpInvUpdate`. -/
 theorem dfpInvUpdate_def : dfpInvUpdate H s y =
-    H - (y ⬝ᵥ (H *ᵥ y))⁻¹ • vecMulVec (H *ᵥ y) (y ᵥ* H) + (s ⬝ᵥ y)⁻¹ • vecMulVec s s := (rfl)
+    H - (y ⬝ᵥ (H *ᵥ y))⁻¹ • vecMulVec (H *ᵥ y) (y ᵥ* H) + (s ⬝ᵥ y)⁻¹ • vecMulVec s s := by
+  rw [dfpInvUpdate, bfgsUpdate_def]
 
 end Defs
 
