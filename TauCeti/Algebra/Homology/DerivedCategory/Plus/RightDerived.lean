@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.CochainComplex.Plus.InjectiveResolution
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Basic
 
-import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.DerivedCategory.Plus.TStructure
 
 /-!
 # Bounded-below right derived functors from adapted resolutions
@@ -83,12 +83,18 @@ instance isIso_rightDerivedFunctorPlusUnit_app_of_injective
     IsIso (F.rightDerivedFunctorPlusUnit.app K) := by
   let K' : HomotopicalAlgebra.FibrantObject (CochainComplex.Plus C) :=
     ⟨K, (CochainComplex.Plus.modelCategoryQuillen.isFibrant_iff K).2 inferInstance⟩
+  let I : CochainComplex.Plus (InjectiveObject C) :=
+    (CochainComplex.Plus.fibrantObjectEquivalence C).inverse.obj K'
   have : IsIso (F.rightDerivedFunctorPlusUnit.app (HomotopicalAlgebra.FibrantObject.ι.obj
       (((CochainComplex.Plus.fibrantObjectEquivalence C).inverse ⋙
-        (CochainComplex.Plus.fibrantObjectEquivalence C).functor).obj K'))) :=
-    inferInstanceAs (IsIso (F.rightDerivedFunctorPlusUnit.app
-      ((InjectiveObject.ι C).mapCochainComplexPlus.obj
-        ((CochainComplex.Plus.fibrantObjectEquivalence C).inverse.obj K'))))
+        (CochainComplex.Plus.fibrantObjectEquivalence C).functor).obj K'))) := by
+    dsimp only [Functor.comp_obj]
+    -- `fibrantObjectEquivalence.functor` is `ObjectProperty.lift` of
+    -- `(InjectiveObject.ι C).mapCochainComplexPlus`, so `FibrantObject.ι.obj (functor.obj I)`
+    -- is definitionally `(InjectiveObject.ι C).mapCochainComplexPlus.obj I`.
+    change IsIso (F.rightDerivedFunctorPlusUnit.app
+      ((InjectiveObject.ι C).mapCochainComplexPlus.obj I))
+    infer_instance
   exact (NatTrans.isIso_app_iff_of_iso F.rightDerivedFunctorPlusUnit
     (HomotopicalAlgebra.FibrantObject.ι.mapIso
       ((CochainComplex.Plus.fibrantObjectEquivalence C).counitIso.app K'))).1 this
@@ -139,6 +145,19 @@ lemma rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit
       F.rightDerivedFunctorPlus.map (DerivedCategory.Plus.Q.map ι) := by
   dsimp [rightDerivedFunctorPlusObjIsoOfResolution]
   simp
+
+/-- Precomposing `(F.rightDerivedFunctorPlusObjIsoOfResolution ι).hom` with
+`F.rightDerivedFunctorPlusUnit.app K` recovers `Q.map (F.mapCochainComplexPlus.map ι)`. -/
+@[simp, reassoc (attr := simp)]
+lemma rightDerivedFunctorPlusUnit_app_comp_rightDerivedFunctorPlusObjIsoOfResolution_hom
+    {K L : CochainComplex.Plus C} (ι : K ⟶ L) [QuasiIso ι.hom]
+    [IsIso (F.rightDerivedFunctorPlusUnit.app L)] :
+    F.rightDerivedFunctorPlusUnit.app K ≫
+        (F.rightDerivedFunctorPlusObjIsoOfResolution ι).hom =
+      DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map ι) := by
+  rw [← cancel_mono (F.rightDerivedFunctorPlusUnit.app L), Category.assoc,
+    F.rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit]
+  simpa using (F.rightDerivedFunctorPlusUnit.naturality ι).symm
 
 /-- Naturality of `rightDerivedFunctorPlusObjIsoOfResolution` in morphisms of resolved complexes
 whose comparison square commutes in `DerivedCategory.Plus C`. -/
@@ -346,45 +365,6 @@ lemma truncLECompRightDerivedFunctorPlusCompTruncLEIso_hom_app
   dsimp [truncLECompRightDerivedFunctorPlusCompTruncLEIso]
   simp
 
-private lemma isIso_homologyFunctor_map_truncLEι_app
-    (Y : DerivedCategory.Plus D) {n m : ℤ} (hm : m ≤ n) :
-    IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
-      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app Y)) := by
-  let T := DerivedCategory.Plus.ι.mapTriangle.obj
-    ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj Y)
-  have hT := DerivedCategory.Plus.ι.map_distinguished _
-    (DerivedCategory.Plus.TStructure.t.triangleLEGT_distinguished n Y)
-  have h₃ : DerivedCategory.TStructure.t.IsGE T.obj₃ (n + 1) := by
-    simp only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₃,
-      Triangulated.TStructure.triangleLEGT_obj_obj₃]
-    infer_instance
-  have : IsIso ((DerivedCategory.TStructure.t.truncLT (n + 1)).map T.mor₁) :=
-    DerivedCategory.TStructure.t.isIso₁_truncLT_map_of_isGE T hT (n + 1) h₃
-  have hnat := congrArg (DerivedCategory.homologyFunctor D m).map
-    ((DerivedCategory.TStructure.t.truncLTι (n + 1)).naturality T.mor₁)
-  simp only [Functor.map_comp, Functor.id_map] at hnat
-  have : IsIso ((DerivedCategory.homologyFunctor D m).map
-      ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₁)) :=
-    DerivedCategory.isIso_homologyFunctor_map_truncLTι_app T.obj₁ (by lia)
-  have : IsIso ((DerivedCategory.homologyFunctor D m).map
-      ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₂)) :=
-    DerivedCategory.isIso_homologyFunctor_map_truncLTι_app T.obj₂ (by lia)
-  have : IsIso ((DerivedCategory.homologyFunctor D m).map
-      ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₁) ≫
-      (DerivedCategory.homologyFunctor D m).map T.mor₁) := by
-    rw [← hnat]
-    infer_instance
-  have hiso : IsIso ((DerivedCategory.homologyFunctor D m).map T.mor₁) :=
-    IsIso.of_isIso_comp_left
-      ((DerivedCategory.homologyFunctor D m).map
-        ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₁)) _
-  simpa only [T, DerivedCategory.Plus.homologyFunctor, Functor.comp_obj, Functor.comp_map,
-    Functor.id_obj, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₁,
-    Pretriangulated.Triangle.mk_obj₂, Pretriangulated.Triangle.mk_mor₁,
-    Triangulated.TStructure.triangleLEGT_obj_obj₁,
-    Triangulated.TStructure.triangleLEGT_obj_obj₂,
-    Triangulated.TStructure.triangleLEGT_obj_mor₁] using hiso
-
 /-- For every `m ≤ n`, applying `F.rightDerivedFunctorPlus` to the truncation map `τ≤n X ⟶ X`
 induces an isomorphism on cohomology in degree `m`. -/
 theorem isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app
@@ -402,11 +382,11 @@ theorem isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app
       ((DerivedCategory.Plus.TStructure.t.truncLEι n).app
         (F.rightDerivedFunctorPlus.obj
           ((DerivedCategory.Plus.TStructure.t.truncLE n).obj X)))) :=
-    isIso_homologyFunctor_map_truncLEι_app _ hm
+    DerivedCategory.Plus.isIso_homologyFunctor_map_truncLEι_app _ hm
   have : IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
       ((DerivedCategory.Plus.TStructure.t.truncLEι n).app
         (F.rightDerivedFunctorPlus.obj X))) :=
-    isIso_homologyFunctor_map_truncLEι_app _ hm
+    DerivedCategory.Plus.isIso_homologyFunctor_map_truncLEι_app _ hm
   have : IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
       ((DerivedCategory.Plus.TStructure.t.truncLEι n).app
         (F.rightDerivedFunctorPlus.obj

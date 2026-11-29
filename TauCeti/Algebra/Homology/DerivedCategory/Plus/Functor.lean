@@ -324,8 +324,7 @@ private lemma mapDerivedCategoryCompHomologyFunctorIso_hom_app_ι_Q_obj
   rw [hnat]
   dsimp only [ObjectProperty.ι_obj]
   rw [F.mapDerivedCategoryCompHomologyFunctorIso_hom_app_Q_obj n K.obj]
-  simp only [Category.assoc]
-  rfl
+  simp only [Category.assoc, Iso.app_hom, Iso.app_inv]
 
 omit [HasDerivedCategory C₁] [PreservesFiniteLimits F] [PreservesFiniteColimits F] in
 /-- Compatibility of `TauCeti.DerivedCategory.Plus.homologyFunctorFactors` with `QCompιIso` and
@@ -373,8 +372,11 @@ lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app_Q_obj
     rw [F.ι_map_mapDerivedCategoryPlusFactors_hom_app K]
     simp only [Functor.comp_obj, ObjectProperty.ι_obj, Category.assoc, Iso.inv_hom_id_app_assoc,
       ← Functor.map_comp, Iso.inv_hom_id_app, Functor.map_id, Category.comp_id]
+  -- Combine the `QCompιIso` and `mapDerivedCategoryPlusFactors` squares on `C₂`.
   have hfac := reassoc_of% congrArg (DerivedCategory.homologyFunctor C₂ n).map hfac_mor
   simp only [Functor.map_comp, Category.assoc] at hfac
+  -- Collapse the `QCompιIso` factor on `C₁` into
+  -- `TauCeti.DerivedCategory.Plus.homologyFunctorFactors`.
   have hQ₁ :
       F.map ((DerivedCategory.homologyFunctorFactors C₁ n).inv.app K.obj) ≫
         F.map ((DerivedCategory.homologyFunctor C₁ n).map
@@ -382,6 +384,7 @@ lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app_Q_obj
       F.map ((TauCeti.DerivedCategory.Plus.homologyFunctorFactors C₁ n).inv.app K) := by
     rw [← F.map_comp]
     exact congrArg F.map (TauCeti.DerivedCategory.Plus.homologyFunctorFactors_inv_app K n).symm
+  -- Unfold `DerivedCategory.Plus.homologyFunctor` and rewrite by the `C₂` and `C₁` reductions.
   dsimp only [DerivedCategory.Plus.homologyFunctor, Functor.comp_obj, Functor.comp_map]
   rw [F.mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app,
     F.mapDerivedCategoryCompHomologyFunctorIso_hom_app_ι_Q_obj]
@@ -389,7 +392,8 @@ lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app_Q_obj
   rw [hfac, F.homologyFunctorFactors_hom_app_mapCochainComplexPlus_assoc,
     ← Functor.mapHomologicalComplexCompHomologyFunctorIso_hom_app F (ComplexShape.up ℤ) n K.obj,
     hQ₁]
-  rfl
+  dsimp only [DerivedCategory.Plus.homologyFunctor, Functor.comp_obj, Functor.comp_map,
+    ObjectProperty.ι_obj, Functor.mapCochainComplexPlus_obj_obj]
 
 section RightDerived
 
@@ -526,8 +530,7 @@ lemma whiskerRight_mapDerivedCategoryPlus_ι (τ : F ⟶ G) :
   simp only [Functor.mapCochainComplexPlusCompι_hom_app,
     Functor.mapCochainComplexPlusCompι_inv_app]
   dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.mapCochainComplexPlus_obj_obj]
-  simp only [Functor.map_id, Category.id_comp, Category.assoc]
-  rfl
+  simp only [Functor.map_id, Category.id_comp, Category.assoc, Iso.app_hom, Iso.app_inv]
 
 /-- `NatTrans.mapDerivedCategoryPlus` sends the identity natural transformation to the
 identity. -/

@@ -415,6 +415,90 @@ lemma rightDerivedFunctorPlusHomologyIso_hom_app_comp_isoRightDerivedObj
   simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 omit [HasDerivedCategory C] [EnoughInjectives C] [HasDerivedCategory D] in
+/-- Degree-0 component of the composite comparison chain map from `(F.obj X)[0]` to
+`(F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex` extended to `ℤ`. -/
+private lemma singleMapHomologicalComplex_inv_comp_ι'_f_zero
+    (X : C) (I : InjectiveResolution X) :
+    ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X ≫
+      ((F.mapHomologicalComplex (.up ℤ)).map I.ι' :
+        (HomologicalComplex.single C (.up ℤ) 0 ⋙ F.mapHomologicalComplex (.up ℤ)).obj X ⟶
+          (F.mapHomologicalComplex (.up ℤ)).obj
+            (I.cocomplex.extend ComplexShape.embeddingUpNat)) ≫
+      (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom).f 0 =
+      (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (F.obj X)).hom ≫
+        F.map (I.ι.f 0) ≫
+        (((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).extendXIso
+          ComplexShape.embeddingUpNat
+          (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))).inv := by
+  have hι'0 :
+      (F.map (I.ι'.f 0) :
+        F.obj ((HomologicalComplex.single C (.up ℤ) 0).obj X |>.X 0) ⟶
+          F.obj ((I.cocomplex.extend ComplexShape.embeddingUpNat).X 0)) =
+      F.map ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 X).hom ≫
+        I.ι.f 0 ≫
+        (HomologicalComplex.extendXIso I.cocomplex ComplexShape.embeddingUpNat
+          (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))).inv) :=
+    congrArg F.map I.ι'_f_zero
+  calc
+    _ = ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X).f 0 ≫
+          (F.map (I.ι'.f 0) :
+            F.obj ((HomologicalComplex.single C (.up ℤ) 0).obj X |>.X 0) ⟶
+              F.obj ((I.cocomplex.extend ComplexShape.embeddingUpNat).X 0)) ≫
+          ((F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat
+            I.cocomplex).hom).f 0 :=
+      -- Unfold `HomologicalComplex.comp_f`, `Functor.mapHomologicalComplex_map_f`, and
+      -- `InjectiveResolution.cochainComplex` (`I.cocomplex.extend ComplexShape.embeddingUpNat`).
+      rfl
+    _ = _ := by
+      rw [HomologicalComplex.singleMapHomologicalComplex_inv_app_self, hι'0,
+        Functor.mapHomologicalComplexExtendObjIso_hom_f,
+        Functor.mapHomologicalComplexExtendXIso_hom _ _
+          (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))]
+      simp only [Category.assoc, ← F.map_comp_assoc, Iso.inv_hom_id, Iso.inv_hom_id_assoc,
+        Category.comp_id]
+
+omit [HasDerivedCategory C] [EnoughInjectives C] [HasDerivedCategory D] in
+/-- Collapse the three degree-0 `homologyMap` factors appearing in
+`homologyMap_ι'_comp_extendHomologyIso_hom` into a single `homologyMap` (reassociated). -/
+private lemma homologyMap_singleMap_inv_comp_ι'_comp_extend_assoc
+    (X : C) (I : InjectiveResolution X) {Z : D}
+    (h : (((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).extend
+      ComplexShape.embeddingUpNat).homology 0 ⟶ Z) :
+    HomologicalComplex.homologyMap
+        ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X) (0 : ℤ) ≫
+      HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.up ℤ)).map I.ι') (0 : ℤ) ≫
+      HomologicalComplex.homologyMap
+        (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom
+        (0 : ℤ) ≫ h =
+      HomologicalComplex.homologyMap
+        ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X ≫
+          ((F.mapHomologicalComplex (.up ℤ)).map I.ι' :
+            (HomologicalComplex.single C (.up ℤ) 0 ⋙
+              F.mapHomologicalComplex (.up ℤ)).obj X ⟶
+              (F.mapHomologicalComplex (.up ℤ)).obj
+                (I.cocomplex.extend ComplexShape.embeddingUpNat)) ≫
+          (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom)
+        (0 : ℤ) ≫ h := by
+  have h1 :
+      HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.up ℤ)).map I.ι') (0 : ℤ) ≫
+        HomologicalComplex.homologyMap
+          (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom
+          (0 : ℤ) ≫ h =
+      HomologicalComplex.homologyMap
+        (((F.mapHomologicalComplex (.up ℤ)).map I.ι' : _ ⟶
+          (F.mapHomologicalComplex (.up ℤ)).obj
+            (I.cocomplex.extend ComplexShape.embeddingUpNat)) ≫
+          (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom)
+        (0 : ℤ) ≫ h :=
+    (HomologicalComplex.homologyMap_comp_assoc
+      ((F.mapHomologicalComplex (.up ℤ)).map I.ι' : _ ⟶
+        (F.mapHomologicalComplex (.up ℤ)).obj
+          (I.cocomplex.extend ComplexShape.embeddingUpNat))
+      (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom
+      (0 : ℤ) h).symm
+  rw [h1, ← HomologicalComplex.homologyMap_comp_assoc]
+
+omit [HasDerivedCategory C] [EnoughInjectives C] [HasDerivedCategory D] in
 private lemma homologyMap_ι'_comp_extendHomologyIso_hom (X : C) (I : InjectiveResolution X) :
     HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.up ℤ)).map I.ι') (0 : ℤ) ≫
         HomologicalComplex.homologyMap
@@ -426,6 +510,9 @@ private lemma homologyMap_ι'_comp_extendHomologyIso_hom (X : C) (I : InjectiveR
           ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).hom.app X) (0 : ℤ) ≫
         (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj X)).hom ≫
         I.toRightDerivedZero' F ≫ (CochainComplex.isoHomologyπ₀ _).hom := by
+  -- Step 1: cancel the epi
+  -- `(singleObjHomologySelfIso ...).inv ≫ homologyMap (singleMapHomologicalComplex ...).inv`
+  -- on the left; on the RHS this collapses to `I.toRightDerivedZero' F ≫ isoHomologyπ₀.hom`.
   rw [← cancel_epi ((HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj X)).inv ≫
     HomologicalComplex.homologyMap
       ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X) (0 : ℤ))]
@@ -442,96 +529,23 @@ private lemma homologyMap_ι'_comp_extendHomologyIso_hom (X : C) (I : InjectiveR
     simp only [Category.assoc, ← HomologicalComplex.homologyMap_comp_assoc,
       Iso.inv_hom_id_app, HomologicalComplex.homologyMap_id, Category.id_comp,
       Iso.inv_hom_id_assoc]
-  have hcomp :
-      HomologicalComplex.homologyMap
-          ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X) (0 : ℤ) ≫
-        HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.up ℤ)).map I.ι') (0 : ℤ) ≫
-        HomologicalComplex.homologyMap
-          (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom
-          (0 : ℤ) ≫
-        (((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).extendHomologyIso
-          ComplexShape.embeddingUpNat (ComplexShape.embeddingUpNat_f 0)).hom =
-      HomologicalComplex.homologyMap
-        ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X ≫
-          ((F.mapHomologicalComplex (.up ℤ)).map I.ι' :
-            (HomologicalComplex.single C (.up ℤ) 0 ⋙
-              F.mapHomologicalComplex (.up ℤ)).obj X ⟶
-              (F.mapHomologicalComplex (.up ℤ)).obj
-                (I.cocomplex.extend ComplexShape.embeddingUpNat)) ≫
-          (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom)
-        (0 : ℤ) ≫
-        (((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).extendHomologyIso
-          ComplexShape.embeddingUpNat (ComplexShape.embeddingUpNat_f 0)).hom := by
-    have h1 := (HomologicalComplex.homologyMap_comp
-      ((F.mapHomologicalComplex (.up ℤ)).map I.ι' : _ ⟶
-        (F.mapHomologicalComplex (.up ℤ)).obj
-          (I.cocomplex.extend ComplexShape.embeddingUpNat))
-      (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom
-      (0 : ℤ)).symm
-    have h2 := (HomologicalComplex.homologyMap_comp
-      ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X)
-      (((F.mapHomologicalComplex (.up ℤ)).map I.ι' : _ ⟶
-          (F.mapHomologicalComplex (.up ℤ)).obj
-            (I.cocomplex.extend ComplexShape.embeddingUpNat)) ≫
-        (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom)
-      (0 : ℤ)).symm
-    refine (congrArg (HomologicalComplex.homologyMap
-        ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X) (0 : ℤ) ≫ ·)
-      ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h1))).trans ?_
-    exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h2)
   rw [hrhs]
+  -- Step 2: collapse the three `homologyMap`s on the LHS and reduce to a comparison of cycles.
   simp only [Category.assoc]
-  rw [hcomp, ← HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ,
+  rw [F.homologyMap_singleMap_inv_comp_ι'_comp_extend_assoc X I,
+    ← HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ,
     Category.assoc, HomologicalComplex.homologyπ_naturality_assoc,
     HomologicalComplex.homologyπ_extendHomologyIso_hom, HomologicalComplex.isoHomologyπ_hom,
     ← Category.assoc, ← Category.assoc]
   refine congrArg
     (· ≫ ((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).homologyπ 0) ?_
+  -- Step 3: cancel `iCycles` and evaluate at degree `0`.
   rw [← cancel_mono (HomologicalComplex.iCycles _ _),
     InjectiveResolution.toRightDerivedZero'_comp_iCycles]
-  simp only [Category.assoc]
-  have hι'0 :
-      (F.map (I.ι'.f 0) :
-        F.obj ((HomologicalComplex.single C (.up ℤ) 0).obj X |>.X 0) ⟶
-          F.obj ((I.cocomplex.extend ComplexShape.embeddingUpNat).X 0)) =
-      F.map ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 X).hom ≫
-        I.ι.f 0 ≫
-        (HomologicalComplex.extendXIso I.cocomplex ComplexShape.embeddingUpNat
-          (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))).inv) :=
-    congrArg F.map I.ι'_f_zero
-  have hf :
-      ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X ≫
-        ((F.mapHomologicalComplex (.up ℤ)).map I.ι' :
-          (HomologicalComplex.single C (.up ℤ) 0 ⋙ F.mapHomologicalComplex (.up ℤ)).obj X ⟶
-            (F.mapHomologicalComplex (.up ℤ)).obj
-              (I.cocomplex.extend ComplexShape.embeddingUpNat)) ≫
-        (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom).f 0 =
-      ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (F.obj X)).hom ≫
-        F.map (HomologicalComplex.singleObjXSelf (.up ℤ) 0 X).inv) ≫
-        F.map ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 X).hom ≫
-          I.ι.f 0 ≫
-          (HomologicalComplex.extendXIso I.cocomplex ComplexShape.embeddingUpNat
-            (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))).inv) ≫
-        F.map (HomologicalComplex.extendXIso I.cocomplex ComplexShape.embeddingUpNat
-          (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))).hom ≫
-        (((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).extendXIso
-          ComplexShape.embeddingUpNat
-          (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))).inv := by
-    calc
-      _ = ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X).f 0 ≫
-            (F.map (I.ι'.f 0) :
-              F.obj ((HomologicalComplex.single C (.up ℤ) 0).obj X |>.X 0) ⟶
-                F.obj ((I.cocomplex.extend ComplexShape.embeddingUpNat).X 0)) ≫
-            ((F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat
-              I.cocomplex).hom).f 0 := rfl
-      _ = _ := by
-        rw [HomologicalComplex.singleMapHomologicalComplex_inv_app_self, hι'0,
-          Functor.mapHomologicalComplexExtendObjIso_hom_f,
-          Functor.mapHomologicalComplexExtendXIso_hom _ _
-            (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ))]
-  rw [HomologicalComplex.extendCyclesIso_hom_iCycles, HomologicalComplex.cyclesMap_i_assoc,
-    HomologicalComplex.singleObjCyclesSelfIso_inv_iCycles_assoc, hf]
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, ← F.map_comp_assoc,
+  simp only [Category.assoc, HomologicalComplex.extendCyclesIso_hom_iCycles,
+    HomologicalComplex.cyclesMap_i_assoc,
+    HomologicalComplex.singleObjCyclesSelfIso_inv_iCycles_assoc,
+    F.singleMapHomologicalComplex_inv_comp_ι'_f_zero X I, Iso.inv_hom_id_assoc,
     Iso.inv_hom_id, Category.comp_id]
 
 /-- In degree `0`, the cohomology map induced by `F.rightDerivedFunctorPlusUnit` on `X[0]`
@@ -558,9 +572,12 @@ lemma homologyFunctor_map_rightDerivedFunctorPlusUnit_comp_homologyIso_hom_app (
       (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj X)).hom ≫
       F.toRightDerivedZero.app X := by
   let I := injectiveResolution X
+  -- Step 1: cancel `I.isoRightDerivedObj F 0` to express
+  -- `rightDerivedFunctorPlusHomologyIso` via `I`.
   rw [← cancel_mono (I.isoRightDerivedObj F 0).hom, Category.assoc, Category.assoc,
     F.rightDerivedFunctorPlusHomologyIso_hom_app_comp_isoRightDerivedObj 0 X I,
     I.toRightDerivedZero_eq F]
+  -- Step 2: collapse the `singleFunctorIsoCompQ` pair and apply the unit-resolution identity.
   have hunit :
       F.rightDerivedFunctorPlusUnit.app
           ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X) ≫
@@ -572,18 +589,16 @@ lemma homologyFunctor_map_rightDerivedFunctorPlusUnit_comp_homologyIso_hom_app (
       DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map I.ιPlus) := by
     rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app]
     dsimp only [Functor.comp_obj]
-    rw [F.rightDerivedFunctorPlus.map_id, Category.id_comp]
-    have hnat := F.rightDerivedFunctorPlusUnit.naturality I.ιPlus
-    dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
-    rw [← cancel_mono (F.rightDerivedFunctorPlusUnit.app I.cochainComplexPlus),
-      Category.assoc, F.rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit, hnat]
+    rw [F.rightDerivedFunctorPlus.map_id, Category.id_comp,
+      F.rightDerivedFunctorPlusUnit_app_comp_rightDerivedFunctorPlusObjIsoOfResolution_hom]
+  have hlhs := reassoc_of% congrArg (DerivedCategory.Plus.homologyFunctor D (0 : ℤ)).map hunit
+  simp only [Functor.map_comp, Category.assoc] at hlhs
+  -- Step 3: transport `Q.map (F(I.ιPlus))` through `homologyFunctorFactors` naturality.
   have hfac :=
     (TauCeti.DerivedCategory.Plus.homologyFunctorFactors D (0 : ℤ)).hom.naturality
       (F.mapCochainComplexPlus.map I.ιPlus)
   dsimp only [Functor.comp_obj, Functor.comp_map, ObjectProperty.ι_map,
     Functor.mapCochainComplexPlus_map_hom, HomologicalComplex.homologyFunctor_map] at hfac
-  have hlhs := reassoc_of% congrArg (DerivedCategory.Plus.homologyFunctor D (0 : ℤ)).map hunit
-  simp only [Functor.map_comp, Category.assoc] at hlhs
   rw [F.rightDerivedFunctorPlusHomologyObjIsoOfResolution_hom]
   simp only [Category.assoc, Int.natCast_zero]
   rw [hlhs, reassoc_of% hfac]
@@ -592,6 +607,8 @@ lemma homologyFunctor_map_rightDerivedFunctorPlusUnit_comp_homologyIso_hom_app (
     ((TauCeti.DerivedCategory.Plus.homologyFunctorFactors D (0 : ℤ)).hom.app
       (F.mapCochainComplexPlus.obj
         ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X)) ≫ ·) ?_
+  -- Step 4: expand `I.cochainComplexPlusHomologyIso` and cancel the `eqToHom` pair,
+  -- reducing to `I.ι'`.
   rw [I.cochainComplexPlusHomologyIso_hom, I.ιPlus_hom]
   have hsingle := F.mapCochainComplexPlusCompι_hom_app
     ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X)
@@ -608,8 +625,7 @@ lemma homologyFunctor_map_rightDerivedFunctorPlusUnit_comp_homologyIso_hom_app (
           ((F.mapHomologicalComplex (.up ℤ)).map (eqToHom I.cochainComplexPlus_obj))
           (0 : ℤ) =
         𝟙 _ := by
-    rw [← HomologicalComplex.homologyMap_comp, ← Functor.map_comp, eqToHom_trans,
-      eqToHom_refl, Functor.map_id, HomologicalComplex.homologyMap_id]
+    simp [← HomologicalComplex.homologyMap_comp, ← Functor.map_comp]
   rw [reassoc_of% heq, F.homologyMap_ι'_comp_extendHomologyIso_hom X I]
 
 end DegreeZero

@@ -163,6 +163,8 @@ lemma mappingConeTriangle_mor₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
   simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.eqToHom_hom]
   rw [h]
   simp only [Category.assoc, eqToHom_trans_assoc]
+  -- The remaining goal equates two `eqToHom` chains whose `eqToHom` proof terms differ
+  -- syntactically (`congrArg` / `ObjectProperty.ι_obj` / `mappingCone_obj`) and hold by `rfl`.
   rfl
 
 end MappingCone
