@@ -359,23 +359,23 @@ theorem hasStrictFDerivAt_floerSection_floerSobolevOperator (hp : 2 < p) (hpt : 
 
 /-- **At the reference map, the linearization of the Floer coefficients is `D_w`.** Under the
 hypotheses of `TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`, with
-`J'`, `G'` derivatives of `J`, `G` at every point and differentiable Hamiltonian vector fields
-along `w`, the linearization at `0` of the Floer coefficients on `W^{1,p}` of the cylinder is the
+`J'`, `G'` derivatives of `J`, `G` along `w` and differentiable Hamiltonian vector fields along
+`w`, the linearization at `0` of the Floer coefficients on `W^{1,p}` of the cylinder is the
 Sobolev realization `D_w` of the linearized Floer operator along `w`. -/
 theorem quasilinearLinearization_zero_eq_floerSobolevOperator (hp : 2 < p) (hpt : p ≠ ∞)
     (hJc : Continuous (Function.uncurry J)) (hJ'c : Continuous (Function.uncurry J'))
     (hG'c : Continuous (Function.uncurry G')) (hw : AEStronglyMeasurable w stripMeasure)
     {B C : ℝ} {K L : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
     (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
-    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hJ : ∀ z, HasFDerivAt (J z) (J' z (w z)) (w z))
+    (hG : ∀ z, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z (w z)) (w z))
     (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     quasilinearLinearization (continuousValue p) J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 =
       ω.floerSobolevOperator p J Ks Kt w := by
   have hv : w + ⇑(continuousValue p (0 : W1p V p)) = w := by simp
   have h := quasilinearLinearization_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
-    hJ'K hG'K (B' := B) 0 (fun z ↦ by simpa using hJ z (w z)) (fun z ↦ by simpa using hG z (w z))
+    hJ'K hG'K (B' := B) 0 (fun z ↦ by simpa using hJ z) (fun z ↦ by simpa using hG z)
     (by simpa using hKs) (by simpa using hKt) ?_ ?_
   · rwa [hv] at h
   · filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
@@ -401,7 +401,7 @@ theorem hasStrictFDerivAt_floerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     HasStrictFDerivAt (ω.floerSection (continuousValue p) J Ks Kt w)
       (ω.floerSobolevOperator p J Ks Kt w) 0 := by
   rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
-    hJ'K hG'K hJ hG hKs hKt]
+    hJ'K hG'K (fun z ↦ hJ z (w z)) (fun z ↦ hG z (w z)) hKs hKt]
   exact hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
     hJC hJ hJ'K hJ'u hG hG'K hG'u 0
 

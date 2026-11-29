@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.QuadraticCorrection
 public import TauCeti.Analysis.Sobolev.QuasilinearSection
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
@@ -193,10 +194,8 @@ private theorem hasFDerivAt_add_quasilinearSection_and_norm_sub_le
       (quasilinearLinearization e A A' G' w b x) x) ∧
     ∀ x, ‖quasilinearLinearization e A A' G' w b x - quasilinearLinearization e A A' G' w b 0‖ ≤
       ‖e‖ * (2 * K + M * B + N) * ‖x‖ := by
-  have hAL (z : ℝ × ℝ) : LipschitzWith K (A z) := lipschitzWith_of_nnNorm_fderiv_le
-    (fun y ↦ (hA z y).differentiableAt) fun y ↦ by
-      rw [(hA z y).fderiv]
-      exact NNReal.coe_le_coe.1 (hA'K z y)
+  have hAL (z : ℝ × ℝ) : LipschitzWith K (A z) :=
+    lipschitzWith_of_norm_hasFDerivAt_le (hA z) (hA'K z)
   have hS := hasStrictFDerivAt_quasilinearSection he hAc hGc hA'c hG'c hw hb hbB hAC hA hA'K
     (LipschitzWith.uniformEquicontinuous A' M hA'L) hG hG'K
     (LipschitzWith.uniformEquicontinuous G' N hG'L)

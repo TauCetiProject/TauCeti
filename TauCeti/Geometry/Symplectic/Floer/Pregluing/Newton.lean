@@ -47,15 +47,18 @@ uniform in `R`, the Newton condition holds for every large `R`, and the correcti
 `‖ξ_R‖ ≤ C e^{-κ R}`. The equation `F(w_R) + S ξ_R = 0` in `Lᵖ` says that `w_R + ξ_R` solves the
 Floer equation `∂s u + J_t(u) (∂t u - X_{H_t}(u)) = 0` almost everywhere on the strip, with the
 weak derivatives of `ξ_R`
-(`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue`).
+(`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue`). The theorem also
+returns the right inverse `Q_R` of `D_{w_R}`, of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, whose range
+contains `ξ_R`.
 When `J_t` is a complex structure and the data are of class `C^ℓ`, elliptic regularity
 (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_ae_floer`) makes the glued map
 `w_R + ξ_R` of class `C^ℓ`
 (`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_contDiff_ae_floer_preglue`). This is the
 existence half of the gluing theorem for broken Floer trajectories. Two complements are not
-treated here: the uniqueness of the correction in the range of a right inverse of `D_{w_R}`, which
-the Newton step supplies (`TauCeti.eq_of_add_quasilinearSection_eq_zero`), and the surjectivity of
-gluing, that the glued solutions exhaust the solutions near the broken trajectory.
+treated here: the uniqueness of the correction in the range of `Q_R`, which the Newton step
+supplies (`TauCeti.eq_of_add_quasilinearSection_eq_zero`) and for which the range condition above
+is the input, and the surjectivity of gluing, that the glued solutions exhaust the solutions near
+the broken trajectory.
 
 The Newton step needs global bounds: `J`, its derivative `J'` and the derivative `G'` of the
 zeroth-order term bounded, and `J'` and `G'` Lipschitz in the value, uniformly in the domain point,
@@ -64,8 +67,8 @@ as for data that are constant outside a compact set. The `t`-derivatives of `u` 
 ## Main results
 
 * `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue`: for every large `R`
-  there is `ξ_R ∈ W^{1,p}` with `‖ξ_R‖ ≤ C e^{-κ R}` such that `w_R + ξ_R` solves the Floer
-  equation almost everywhere.
+  there is `ξ_R ∈ W^{1,p}`, in the range of a right inverse of `D_{w_R}` of bounded norm, with
+  `‖ξ_R‖ ≤ C e^{-κ R}` such that `w_R + ξ_R` solves the Floer equation almost everywhere.
 * `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_contDiff_ae_floer_preglue`: for `C^ℓ`
   data with `J_t² = -1`, the glued maps `w_R + ξ_R` are moreover of class `C^ℓ`.
 
@@ -111,7 +114,7 @@ private theorem exists_norm_le_ae_floer_of_comp_eq_id_of_contDiff (ω : Symplect
     (hQ : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).comp Q =
       ContinuousLinearMap.id ℝ _)
     (hQc : 2 * ‖Q‖ ^ 2 * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * δ < 1) :
-    ∃ ξ : CylinderSobolev.W1p V p, ‖ξ‖ ≤ 2 * ‖Q‖ * δ ∧
+    ∃ ξ ∈ Set.range Q, ‖ξ‖ ≤ 2 * ‖Q‖ * δ ∧
       ∀ᵐ z ∂stripMeasure,
         fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
           J z.2 (w z + continuousValue p ξ z)
@@ -123,7 +126,7 @@ private theorem exists_norm_le_ae_floer_of_comp_eq_id_of_contDiff (ω : Symplect
     continuous_fst.snd.prodMk continuous_snd
   have hG1 := ω.contDiff_uncurry_floerZerothOrder (n := 1) (J := fun z ↦ J z.2)
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (hJ.comp hpt') contDiff_const (hH.comp hpt')
-  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floer_of_comp_eq_id ω hp hpt (J := fun z ↦ J z.2)
+  obtain ⟨ξ, hξQ, hξn, hξ⟩ := exists_norm_le_ae_floer_of_comp_eq_id ω hp hpt (J := fun z ↦ J z.2)
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (hJ.continuous.comp hptc) (fun z ↦ hJ' z.2)
     (((continuous_fderiv_slice_right (f := J) hJ).congr fun q ↦ (hJ' q.1 q.2).fderiv).comp hptc)
     (fun z ↦ hJC z.2) (fun z ↦ hJ'K z.2) (fun z ↦ hJ'L z.2) hG1.continuous hG
@@ -131,7 +134,7 @@ private theorem exists_norm_le_ae_floer_of_comp_eq_id_of_contDiff (ω : Symplect
     (fun _ ↦ by simp) (fun z ↦ ((ω.contDiff_hamiltonianVectorField (n := 1)
       (hH.comp (contDiff_const.prodMk contDiff_id))).differentiable one_ne_zero) _)
     hw hwB hδ hF hQ hQc
-  refine ⟨ξ, hξn, ?_⟩
+  refine ⟨ξ, hξQ, hξn, ?_⟩
   filter_upwards [hξ] with z hz
   simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using hz
 
@@ -143,10 +146,11 @@ Lipschitz in the value, uniformly in the domain point. Let `u` and `v` be `C¹` 
 the datum `K = H_t dt`, of period one in `t` with bounded `t`-derivatives, converging to `x`
 exponentially in `C¹` at the rate `κ > 0`, `u` as `s → +∞` and `v` as `s → -∞`, and suppose that
 their linearized operators `D_u`, `D_v : W^{1,p}(ℝ × S¹, V) → Lᵖ` have bounded right inverses.
-Then for every large gluing parameter `R` there is `ξ_R = (ξ, ξ_s, ξ_t)` in `W^{1,p}` with
-`‖ξ_R‖ ≤ C e^{-κ R}` such that `w_R + ξ`, for the pre-glued map `w_R`, solves the Floer equation
-`∂s w_R + ξ_s + J_t(w_R + ξ) (∂t w_R + ξ_t - X_{H_t}(w_R + ξ)) = 0` almost everywhere on the strip,
-with the continuous representative `ξ` of `ξ_R`. -/
+Then for every large gluing parameter `R` the linearized operator `D_{w_R}` of the pre-glued map
+`w_R` has a right inverse `Q_R` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, and there is
+`ξ_R = (ξ, ξ_s, ξ_t)` in the range of `Q_R` with `‖ξ_R‖ ≤ C e^{-κ R}` such that `w_R + ξ` solves
+the Floer equation `∂s w_R + ξ_s + J_t(w_R + ξ) (∂t w_R + ξ_t - X_{H_t}(w_R + ξ)) = 0` almost
+everywhere on the strip, with the continuous representative `ξ` of `ξ_R`. -/
 theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V) (hp : 2 < p)
     (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {H : ℝ → V → ℝ}
     {G' : ℝ × ℝ → V → V →L[ℝ] V} {x : ℝ → V} {u v : ℝ × ℝ → V} {B CJ C κ : ℝ}
@@ -179,7 +183,10 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V
       ContinuousLinearMap.id ℝ _)
     (hQv : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
       ContinuousLinearMap.id ℝ _) :
-    ∃ C', ∀ᶠ R in atTop, ∃ ξ : CylinderSobolev.W1p V p, ‖ξ‖ ≤ C' * Real.exp (-(κ * R)) ∧
+    ∃ C', ∀ᶠ R in atTop, ∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+      (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
+      ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) ∧ ∃ ξ ∈ Set.range Q, ‖ξ‖ ≤ C' * Real.exp (-(κ * R)) ∧
       ∀ᵐ z ∂stripMeasure,
         fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
           J z.2 (preglue x u v R z + continuousValue p ξ z)
@@ -230,13 +237,13 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V
   have hΛ : 0 ≤ Λ := by
     have : 0 ≤ 2 * B + 3 * Bx := (norm_nonneg _).trans (hwB 0 0)
     positivity
-  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floer_of_comp_eq_id_of_contDiff ω hp hpt hJ hJ' hJC
+  obtain ⟨ξ, hξQ, hξn, hξ⟩ := exists_norm_le_ae_floer_of_comp_eq_id_of_contDiff ω hp hpt hJ hJ' hJC
     hJ'K hJ'L hH hG hG'K hG'L (contDiff_preglue hx1 hu hv) (hwB R)
     (δ := C₂ * Real.exp (-(κ * R))) (by positivity)
     ((hR p Fact.out).trans (ENNReal.ofReal_le_ofReal
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))) hQ
     (hRs.trans_le' (by gcongr))
-  refine ⟨ξ, hξn.trans ?_, hξ⟩
+  refine ⟨Q, hQ, hQn, ξ, hξQ, hξn.trans ?_, hξ⟩
   calc 2 * ‖Q‖ * (C₂ * Real.exp (-(κ * R))) ≤ 2 * (8 * K₀) * (C₂ * Real.exp (-(κ * R))) := by
         gcongr
     _ = _ := by ring
@@ -280,7 +287,10 @@ theorem exists_eventually_exists_norm_le_contDiff_ae_floer_preglue (ω : Symplec
       ContinuousLinearMap.id ℝ _)
     (hQv : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
       ContinuousLinearMap.id ℝ _) :
-    ∃ C', ∀ᶠ R in atTop, ∃ ξ : CylinderSobolev.W1p V p, ‖ξ‖ ≤ C' * Real.exp (-(κ * R)) ∧
+    ∃ C', ∀ᶠ R in atTop, ∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+      (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
+      ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) ∧ ∃ ξ ∈ Set.range Q, ‖ξ‖ ≤ C' * Real.exp (-(κ * R)) ∧
       ContDiff ℝ ℓ (fun z ↦ preglue x u v R z + continuousValue p ξ z) ∧
       ∀ᵐ z ∂stripMeasure,
         fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
@@ -299,7 +309,8 @@ theorem exists_eventually_exists_norm_le_contDiff_ae_floer_preglue (ω : Symplec
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ℓ) (by exact_mod_cast hH) hx).of_le
       (by exact_mod_cast le_self_add)
-  refine ⟨C', hC'.mono fun R ⟨ξ, hξn, hξ⟩ ↦ ⟨ξ, hξn, ?_, hξ⟩⟩
+  refine ⟨C', hC'.mono fun R ⟨Q, hQ, hQn, ξ, hξQ, hξn, hξ⟩ ↦
+    ⟨Q, hQ, hQn, ξ, hξQ, hξn, ?_, hξ⟩⟩
   -- Elliptic regularity for the Floer equation, written with the vanishing `ds` term.
   refine ω.contDiff_add_continuousValue_of_ae_floer hp hpt hℓ (J := fun z ↦ J z.2)
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2)
