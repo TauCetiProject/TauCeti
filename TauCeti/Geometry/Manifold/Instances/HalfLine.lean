@@ -54,6 +54,10 @@ def normalRay (r : ℝ) : EuclideanHalfSpace 1 := ⟨toLp 2 fun _ ↦ max r 0, l
 @[simp]
 theorem normalRay_coe_apply (r : ℝ) : (normalRay r).val 0 = max r 0 := (rfl)
 
+/-- The normal coordinate of a nonnegative point on the normal ray is its parameter. -/
+theorem normalRay_coe_apply_of_nonneg {r : ℝ} (hr : 0 ≤ r) : (normalRay r).val 0 = r :=
+  (normalRay_coe_apply r).trans (max_eq_left hr)
+
 /-- The origin of the one-dimensional half-space model has vanishing normal coordinate. -/
 @[simp]
 theorem val_zero_apply : (0 : EuclideanHalfSpace 1).val 0 = 0 := (rfl)
