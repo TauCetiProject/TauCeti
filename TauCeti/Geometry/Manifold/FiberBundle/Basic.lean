@@ -314,6 +314,14 @@ manifold `B × F`. -/
 instance : ChartedSpace (ModelProd HB HF) (ManifoldTotalSpace F E) :=
   ChartedSpace.comp (ModelProd HB HF) (B × F) (TotalSpace F E)
 
+/-- The fibrewise map of identity equivalences is `C^n`. -/
+theorem contMDiff_fiberwiseMap_refl :
+    ContMDiff (IB.prod IF) (IB.prod IF) n
+      (fiberwiseMap (F := F) (F' := F) fun b ↦ Equiv.refl (E b)) := by
+  refine contMDiff_id.congr fun x ↦ ?_
+  obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
+  simp
+
 /-- The fibrewise map of a family of composites is `C^n` when both fibrewise maps are. -/
 theorem _root_.ContMDiff.fiberwiseMap_comp {F' : Type*} {F'' : Type*}
     {E' : B → Type*} {E'' : B → Type*}

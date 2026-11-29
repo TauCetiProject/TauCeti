@@ -265,7 +265,7 @@ theorem exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange :
     hU indexAt hindex hcoc.continuousOn
   have := contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle n IB IG G _ _ hcoc.mul_eq hU indexAt
     hindex hcoc.continuousOn hcoc.contMDiffOn
-  have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  have := nonempty_fiber_of_nonempty G P
   -- The fibre equivalence given by the chart chosen at each base point.
   refine ⟨fun b ↦ ((e (indexAt b)).equivAt b (hindex' b)).symm, fun b v g ↦ ?_, fun x ↦ ?_⟩
   · simp only [Trivialization.equivAt_symm_apply, (e (indexAt b)).symm_apply_mul (hindex' b)]

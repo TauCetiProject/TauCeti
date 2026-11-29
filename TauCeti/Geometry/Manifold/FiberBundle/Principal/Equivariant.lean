@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import Mathlib.Geometry.Manifold.Diffeomorph
-public import TauCeti.Topology.FiberBundle.Principal.Equiv
+import Mathlib.Logic.Function.Conjugate
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Equivariant equivalences of principal bundles
@@ -37,6 +38,15 @@ open scoped Manifold ContDiff Topology
 
 namespace TauCeti.PrincipalBundle
 
+/-- The inverse of a fibrewise equivariant equivalence is equivariant. -/
+theorem equivariant_symm {B G : Type*} {P Q : B → Type*}
+    [∀ b, SMul Gᵐᵒᵖ (P b)] [∀ b, SMul Gᵐᵒᵖ (Q b)] (e : ∀ b, P b ≃ Q b)
+    (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
+    (b : B) (g : G) (q : Q b) :
+    (e b).symm (op g • q) = op g • (e b).symm q :=
+  Function.Semiconj.inverse_left (f := e b) (he b g)
+    (e b).symm_apply_apply (e b).apply_symm_apply q
+
 variable {n : ℕ∞ω} {𝕜 B G : Type*} [NontriviallyNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
@@ -58,7 +68,7 @@ theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
     (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) :
     ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ (e b).symm) := by
   classical
-  have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  have (b : B) := nonempty_fiber_of_nonempty G P b
   intro q
   let b₀ := ((ManifoldTotalSpace.homeomorph G Q).symm q).proj
   let t := trivializationAt G P b₀
@@ -87,39 +97,6 @@ theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
   apply congrArg (TotalSpace.mk _)
   apply (e _).injective
   simp only [_root_.Equiv.apply_symm_apply, he, smul_division]
-
-namespace Equiv
-
-/-- A smooth fibrewise equivariant equivalence defines an equivalence of topological principal
-bundles. Smoothness of the inverse follows from equivariance, so no separate continuity or
-smoothness hypothesis on the inverse is required. -/
-def equivOfSmooth [LieGroup IG n G]
-    (e : ∀ b, P b ≃ Q b)
-    (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
-    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n
-      (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) : PrincipalBundle.Equiv G P Q where
-  toEquiv := e
-  continuous_toFun := by
-    simpa only [Function.comp_def, fiberwiseMap_homeomorph, Homeomorph.symm_apply_apply] using
-      (homeomorph G Q).symm.continuous.comp (hf.continuous.comp (homeomorph G P).continuous)
-  continuous_invFun := by
-    simpa only [Function.comp_def, fiberwiseMap_homeomorph, Homeomorph.symm_apply_apply] using
-      (homeomorph G P).symm.continuous.comp
-        ((contMDiff_symm_of_equivariant e he hf).continuous.comp (homeomorph G Q).continuous)
-  map_smul b p g := he b g p
-
-/-- The underlying fibre equivalences of `equivOfSmooth` are the supplied equivalences. -/
-@[simp]
-theorem equivOfSmooth_toEquiv [LieGroup IG n G]
-    (e : ∀ b, P b ≃ Q b)
-    (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
-    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n
-      (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) :
-    (equivOfSmooth e he hf).toEquiv = e := by
-  unfold equivOfSmooth
-  rfl
-
-end Equiv
 
 variable (G) in
 /-- The diffeomorphism of total spaces determined by a smooth fibrewise equivariant equivalence.
@@ -201,9 +178,7 @@ theorem diffeomorphOfEquivariant_op_smul (g : G) (x : ManifoldTotalSpace G P) :
 /-- Passing from a smooth equivariant equivalence to a diffeomorphism preserves inverse. -/
 theorem diffeomorphOfEquivariant_symm :
     diffeomorphOfEquivariant G (fun b ↦ (e b).symm)
-      (fun b g q ↦ by
-        apply (e b).injective
-        simp only [_root_.Equiv.apply_symm_apply, he])
+      (equivariant_symm e he)
       (contMDiff_symm_of_equivariant e he hf) =
       (diffeomorphOfEquivariant G e he hf).symm := by
   apply Diffeomorph.ext
@@ -236,10 +211,8 @@ end
 @[simp]
 theorem diffeomorphOfEquivariant_refl [LieGroup IG n G] :
     diffeomorphOfEquivariant (IB := IB) (IG := IG) G
-      (fun b ↦ _root_.Equiv.refl (P b)) (fun _ _ _ ↦ rfl) (by
-        refine contMDiff_id.congr fun x ↦ ?_
-        obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-        simp) = Diffeomorph.refl (IB.prod IG) (ManifoldTotalSpace G P) n := by
+      (fun b ↦ _root_.Equiv.refl (P b)) (fun _ _ _ ↦ rfl) contMDiff_fiberwiseMap_refl =
+      Diffeomorph.refl (IB.prod IG) (ManifoldTotalSpace G P) n := by
   apply Diffeomorph.ext
   intro x
   obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
