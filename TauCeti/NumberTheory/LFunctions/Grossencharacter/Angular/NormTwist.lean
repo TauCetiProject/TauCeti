@@ -42,7 +42,8 @@ This explicit nonreal value has two consequences:
   `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_two_add_toInteger_ne_prod`: positive and
   negative halves of Hecke's unit-relation sign check at `2 + ζ`.
 * `TauCeti.LFunctions.angularGrossencharacter_not_isNormTwist`: for `k ≠ 0`, the unitary ideal
-  weight of `angularGrossencharacter F k` is not an imaginary norm twist on good ideals.
+  weight of any unramified presentation satisfying `χ.infinityType τ = -(2 * k)` and the
+  principal-ideal angular formula is not an imaginary norm twist on good ideals.
 
 ## References
 
@@ -181,11 +182,7 @@ theorem unitaryWeight_angularGrossencharacter_two_add_toInteger_ne_prod {F : Typ
     exact congrArg (wval * ·) (hinv.trans (congrArg Inv.inv heq.symm))
   exact unitaryWeight_angularGrossencharacter_two_add_toInteger_sq_ne_one hζ hk hsq1
 
-/-- **For `k ≠ 0`, `angularGrossencharacter F k` is not an imaginary norm twist on good ideals.**
-The conjugate Gaussian primes `(2 + i)` and `(2 - i)` both have absolute norm `5` and multiply to
-`(5)`, on which the angular weight is `1`; a norm twist `N(I) ^ (u * i)` would assign them the same
-value `w`, forcing `w ^ 2 = 1`, whereas `w ^ 2 = ((3 ± 4i) / 5) ^ (4 * k)` is nonreal. -/
-theorem angularGrossencharacter_not_isNormTwist
+private theorem not_isNormTwist_angularGrossencharacter
     (F : Type*) [Field F] [NumberField F] [IsCyclotomicExtension {4} ℚ F] {k : ℤ} (hk : k ≠ 0)
     (u : ℝ) :
     ¬ TauCeti.MultiplicativeIdealWeight.IsNormTwistOnGood
@@ -215,5 +212,22 @@ theorem angularGrossencharacter_not_isNormTwist
   have hsq1 : ((angularGrossencharacter F k).unitaryWeight.val (Ideal.span {α})) ^ 2 = 1 := by
     rw [sq, ← hval5, ← hmul5, ← Ideal.span_singleton_mul_span_singleton, map_mul, heqαβ]
   exact unitaryWeight_angularGrossencharacter_two_add_toInteger_sq_ne_one hζ hk hsq1
+
+/-- **For `k ≠ 0`, an angular Größencharakter is not an imaginary norm twist on good ideals.**
+For any unramified presentation `χ` at `Modulus.one F` satisfying `χ.infinityType τ = -(2 * k)`
+and `χ.unitaryWeight.val (Ideal.span {α}) = (τ α / conj (τ α)) ^ (2 * k)` on nonzero principal
+ideals, `χ` equals `angularGrossencharacter F (±k)`; the conjugate Gaussian primes `(2 + i)` and
+`(2 - i)` both have absolute norm `5` and multiply to `(5)`, on which the angular weight is `1`,
+whereas the square of the weight at `(2 + i)` is nonreal. -/
+theorem angularGrossencharacter_not_isNormTwist {F : Type*} [Field F] [NumberField F]
+    [IsCyclotomicExtension {4} ℚ F] {χ : Grossencharacter F (Modulus.one F)} {τ : F →+* ℂ}
+    {k : ℤ} (hk : k ≠ 0) (hτ : χ.infinityType τ = -(2 * k))
+    (hχ : ∀ α : 𝓞 F, α ≠ 0 →
+      χ.unitaryWeight.val (Ideal.span {α}) = (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k))
+    (u : ℝ) :
+    ¬ TauCeti.MultiplicativeIdealWeight.IsNormTwistOnGood χ.unitaryWeight.val u := by
+  rcases eq_angularGrossencharacter_of_infinityType_of_unitaryWeight hτ hχ with rfl | rfl
+  · exact not_isNormTwist_angularGrossencharacter F hk u
+  · exact not_isNormTwist_angularGrossencharacter F (neg_ne_zero.mpr hk) u
 
 end TauCeti.LFunctions

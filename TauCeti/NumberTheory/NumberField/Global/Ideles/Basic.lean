@@ -450,8 +450,7 @@ theorem NumberField.InfinitePlace.ideleComplexCoord_ofCompletion_self {w : Infin
       Units.mapContinuousMulEquiv (Completion.continuousMulEquivComplexOfIsComplex hw) u := by
   apply Units.ext
   rw [coe_ideleComplexCoord, ideleInfiniteCoord_ofCompletion_self,
-    Units.mapContinuousMulEquiv_apply, Units.coe_map, MonoidHom.coe_ofClass,
-    ContinuousMulEquiv.coe_toMulEquiv]
+    Units.coe_mapContinuousMulEquiv_apply]
 
 /-- On an idele concentrated at a different infinite place `w' ≠ w`, the complex coordinate at `w`
 is `1`. -/

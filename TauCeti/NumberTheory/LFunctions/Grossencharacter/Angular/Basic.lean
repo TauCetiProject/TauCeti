@@ -57,13 +57,17 @@ has infinite order and admits no ray-class presentation at any modulus. The expl
 * `TauCeti.LFunctions.eq_angularGrossencharacter_iff`: uniqueness criterion identifying any
   unramified presentation with `angularGrossencharacter F k` by its exponents at `w.embedding` and
   `conj w.embedding`.
+* `TauCeti.LFunctions.eq_angularGrossencharacter_of_infinityType_of_unitaryWeight`: identification
+  of any unramified presentation satisfying `χ.infinityType τ = -(2 * k)` and the principal-ideal
+  formula `(τ α / conj (τ α)) ^ (2 * k)` with `angularGrossencharacter F k` or
+  `angularGrossencharacter F (-k)`.
 * `TauCeti.LFunctions.toHeckeCharacter_angularGrossencharacter_ideleCongruenceToClassHom`: explicit
   evaluation of the presented Hecke character on everywhere-unramified congruence representatives.
 * `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_span_singleton_eq_inv_prod`,
   `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_span_singleton`: explicit value on
   nonzero principal ideals `(α)`.
 * `TauCeti.LFunctions.angularGrossencharacter_infinityType`: vanishing complex modulus exponent,
-  complex angular frequency `± 4 * k`, and vanishing ideal-side shift.
+  complex angular frequency `± (4 * k)`, and vanishing ideal-side shift for any such presentation.
 * `TauCeti.LFunctions.angularGrossencharacter_zero`,
   `TauCeti.LFunctions.angularGrossencharacter_neg`,
   `TauCeti.LFunctions.toHeckeCharacter_angularGrossencharacter_add`,
@@ -413,6 +417,154 @@ theorem eq_angularGrossencharacter_iff {F : Type*} [Field F] [NumberField F]
         (h1.trans (infinityType_angularGrossencharacter_embedding k w).symm)
         (h2.trans (infinityType_angularGrossencharacter_conjugate k w).symm))
 
+open Classical in
+private theorem idealShift_eq_neg_half_add_infinityType {F : Type*} [Field F] [NumberField F]
+    [IsCyclotomicExtension {4} ℚ F] (χ : Grossencharacter F (Modulus.one F)) (τ : F →+* ℂ) :
+    χ.idealShift =
+      -(((χ.infinityType τ + χ.infinityType (ComplexEmbedding.conjugate τ) : ℤ) : ℝ) / 2) := by
+  let w := complexPlaceFour F
+  have hsum : χ.infinityType w.val.embedding +
+      χ.infinityType (ComplexEmbedding.conjugate w.val.embedding) =
+      χ.infinityType τ + χ.infinityType (ComplexEmbedding.conjugate τ) := by
+    rcases w.val.embedding_eq_or_eq_conjugate (Subsingleton.elim (InfinitePlace.mk τ) w.val) with
+      rfl | rfl
+    · rfl
+    · simp [add_comm]
+  have hce := ((ContinuousInfinityType.agreesOnIdentityComponent_iff _ _).mp
+    χ.agreesOnIdentityComponent).2.1
+  have hre := congrArg Complex.re (congrFun hce w)
+  rw [HeckeCharacter.re_complexExponent_infinityType,
+    AlgebraicInfinityType.toContinuous_complexExponent, ← Int.cast_add, hsum,
+    Complex.intCast_re] at hre
+  rw [Grossencharacter.idealShift_def]
+  linarith
+
+private theorem eq_zero_of_five_cpow_eq_conj_zpow {z : ℂ}
+    (hz : z = 2 + Complex.I ∨ z = 2 - Complex.I) {m : ℤ}
+    (heq : (5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ) = (starRingEnd ℂ z) ^ (-m)) : m = 0 := by
+  have h5sq : ((5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ)) ^ 2 = (5 : ℂ) ^ (-m) := by
+    rw [← Complex.ofReal_ofNat, ← Complex.ofReal_cpow (by norm_num), sq, ← Complex.ofReal_mul,
+      ← Real.rpow_add (by norm_num)]
+    have hexp : -((m : ℝ) / 2) + -((m : ℝ) / 2) = ((-m : ℤ) : ℝ) := by push_cast; ring
+    rw [hexp, Real.rpow_intCast]
+    push_cast
+    rfl
+  have hcsq : ((starRingEnd ℂ z) ^ (-m)) ^ 2 = (starRingEnd ℂ z) ^ (-(2 * m)) := by
+    rw [← zpow_natCast, ← zpow_mul]
+    congr 1
+    push_cast
+    ring
+  have hsq : (5 : ℂ) ^ (-m) = (starRingEnd ℂ z) ^ (-(2 * m)) := by rw [← h5sq, ← hcsq, heq]
+  by_contra hm
+  have hpow : (starRingEnd ℂ z) ^ (2 * m) = (5 : ℂ) ^ m := by
+    have := congrArg Inv.inv hsq
+    simpa only [← zpow_neg, neg_neg] using this.symm
+  have hratio : ((starRingEnd ℂ z) ^ 2 / 5) ^ m = 1 := by
+    rw [div_zpow, ← zpow_natCast, ← zpow_mul, Nat.cast_ofNat, hpow,
+      div_self (zpow_ne_zero _ (by norm_num))]
+  have h34_inv : (((3 : ℂ) - 4 * Complex.I) / 5) = (((3 : ℂ) + 4 * Complex.I) / 5)⁻¹ := by
+    rw [inv_div, div_eq_div_iff (by norm_num) (fun h0 ↦ by simpa using congrArg Complex.re h0)]
+    linear_combination -16 * Complex.I_sq
+  rcases hz with rfl | rfl
+  · have hbase : (starRingEnd ℂ (2 + Complex.I)) ^ 2 / 5 = (((3 : ℂ) + 4 * Complex.I) / 5)⁻¹ := by
+      rw [map_add, map_ofNat, Complex.conj_I, ← h34_inv]
+      have : ((2 : ℂ) + -Complex.I) ^ 2 = 3 - 4 * Complex.I := by linear_combination Complex.I_sq
+      rw [this]
+    rw [hbase, inv_zpow, ← zpow_neg] at hratio
+    exact Complex.im_three_add_four_I_div_five_zpow_ne_zero (neg_ne_zero.mpr hm)
+      (by rw [hratio, Complex.one_im])
+  · have hbase : (starRingEnd ℂ (2 - Complex.I)) ^ 2 / 5 = ((3 : ℂ) + 4 * Complex.I) / 5 := by
+      rw [map_sub, map_ofNat, Complex.conj_I, sub_neg_eq_add]
+      have : ((2 : ℂ) + Complex.I) ^ 2 = 3 + 4 * Complex.I := by linear_combination Complex.I_sq
+      rw [this]
+    rw [hbase] at hratio
+    exact Complex.im_three_add_four_I_div_five_zpow_ne_zero hm (by rw [hratio, Complex.one_im])
+
+open Classical in
+private theorem infinityType_conjugate_eq_of_infinityType_of_unitaryWeight {F : Type*} [Field F]
+    [NumberField F] [IsCyclotomicExtension {4} ℚ F] {χ : Grossencharacter F (Modulus.one F)}
+    {τ : F →+* ℂ} {k : ℤ} (hτ : χ.infinityType τ = -(2 * k))
+    (hχ : ∀ α : 𝓞 F, α ≠ 0 →
+      χ.unitaryWeight.val (Ideal.span {α}) = (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k)) :
+    χ.infinityType (ComplexEmbedding.conjugate τ) = 2 * k := by
+  let w := complexPlaceFour F
+  let τ' := ComplexEmbedding.conjugate τ
+  have hτ_cases : τ = w.val.embedding ∨ τ = ComplexEmbedding.conjugate w.val.embedding :=
+    w.val.embedding_eq_or_eq_conjugate (Subsingleton.elim (InfinitePlace.mk τ) w.val)
+  have hne : τ ≠ τ' := by
+    rcases hτ_cases with rfl | rfl
+    · exact w.property.embedding_ne_conjugate
+    · simpa [τ', ComplexEmbedding.involutive_conjugate F] using
+        w.property.embedding_ne_conjugate.symm
+  let m : ℤ := χ.infinityType τ + χ.infinityType τ'
+  have hshift : χ.idealShift = -((m : ℝ) / 2) := idealShift_eq_neg_half_add_infinityType χ τ
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ F
+  let α : 𝓞 F := (2 : 𝓞 F) + hζ.toInteger
+  have hnormZ : Algebra.norm ℤ α = 5 := by
+    simpa [α] using hζ.norm_intCast_add_intCast_mul_toInteger_of_four 2 1
+  have hα0 : α ≠ 0 := fun h ↦ by simp [h] at hnormZ
+  have hNα : Ideal.absNorm (Ideal.span {α}) = 5 := by
+    rw [Ideal.absNorm_span_singleton, hnormZ]
+    decide
+  let x : Fˣ := Units.mk0 (algebraMap (𝓞 F) F α) (RingOfIntegers.coe_ne_zero_iff.mpr hα0)
+  have hcomp := χ.compatibility_inv x (isCongrOne_one x) α rfl
+  rw [hχ α hα0, hNα, Nat.cast_ofNat] at hcomp
+  have huniv : (Finset.univ : Finset (F →+* ℂ)) = {τ, τ'} := by
+    rcases hτ_cases with rfl | rfl
+    · exact w.val.univ_embedding_eq_pair
+    · rw [w.val.univ_embedding_eq_pair]
+      ext σ
+      simp [τ', or_comm]
+  have hprod : (∏ σ : F →+* ℂ, σ (x : F) ^ χ.infinityType σ) =
+      τ (α : F) ^ (-(2 * k)) * (starRingEnd ℂ (τ (α : F))) ^ (2 * k + m) := by
+    rw [huniv, Finset.prod_pair hne, ComplexEmbedding.conjugate_coe_eq]
+    have hτ' : χ.infinityType τ' = 2 * k + m := by omega
+    rw [hτ, hτ']
+    rfl
+  rw [hprod] at hcomp
+  have hτα_cases : τ (α : F) = 2 + Complex.I ∨ τ (α : F) = 2 - Complex.I := by
+    rcases Complex.isPrimitiveRoot_four_iff.mp (hζ.map_of_injective τ.injective) with hI | hnegI
+    · exact Or.inl (by simp [α, RingOfIntegers.coe_eq_algebraMap, map_ofNat, hζ.coe_toInteger, hI])
+    · exact Or.inr (by simp [α, RingOfIntegers.coe_eq_algebraMap, map_ofNat, hζ.coe_toInteger,
+        hnegI, sub_eq_add_neg])
+  have hτα_ne : τ (α : F) ≠ 0 := fun h ↦ by
+    rcases hτα_cases with h' | h' <;> rw [h'] at h <;> simpa using congrArg Complex.re h
+  have hconj_ne : starRingEnd ℂ (τ (α : F)) ≠ 0 := star_ne_zero.mpr hτα_ne
+  have hcancel : (5 : ℂ) ^ (χ.idealShift : ℂ) = (starRingEnd ℂ (τ (α : F))) ^ (-m) := by
+    have hrhs : (τ (α : F) ^ (-(2 * k)) * (starRingEnd ℂ (τ (α : F))) ^ (2 * k + m))⁻¹ =
+        (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k) *
+          (starRingEnd ℂ (τ (α : F))) ^ (-m) := by
+      rw [mul_inv, ← zpow_neg, neg_neg, ← zpow_neg, neg_add, zpow_add₀ hconj_ne, div_zpow,
+        div_eq_mul_inv, ← zpow_neg]
+      ring
+    rw [hrhs] at hcomp
+    exact mul_left_cancel₀ (zpow_ne_zero _ (div_ne_zero hτα_ne hconj_ne)) hcomp
+  rw [hshift] at hcancel
+  have hm0 : m = 0 := eq_zero_of_five_cpow_eq_conj_zpow hτα_cases (by simpa using hcancel)
+  dsimp [m, τ'] at hm0
+  omega
+
+/-- **Uniqueness from one embedding and principal-ideal values**: any unramified presentation `χ`
+at `Modulus.one F` whose algebraic infinity type has exponent `-(2 * k)` at a complex embedding
+`τ : F →+* ℂ` and whose unitary ideal weight sends every nonzero principal ideal `(α)` to
+`(τ α / conj (τ α)) ^ (2 * k)` equals `angularGrossencharacter F k` or
+`angularGrossencharacter F (-k)`, according as `τ` is `w.val.embedding` or its complex conjugate. -/
+theorem eq_angularGrossencharacter_of_infinityType_of_unitaryWeight {F : Type*} [Field F]
+    [NumberField F] [IsCyclotomicExtension {4} ℚ F] {χ : Grossencharacter F (Modulus.one F)}
+    {τ : F →+* ℂ} {k : ℤ} (hτ : χ.infinityType τ = -(2 * k))
+    (hχ : ∀ α : 𝓞 F, α ≠ 0 →
+      χ.unitaryWeight.val (Ideal.span {α}) = (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k)) :
+    χ = angularGrossencharacter F k ∨ χ = angularGrossencharacter F (-k) := by
+  let w := complexPlaceFour F
+  have hconj := infinityType_conjugate_eq_of_infinityType_of_unitaryWeight hτ hχ
+  rcases w.val.embedding_eq_or_eq_conjugate (Subsingleton.elim (InfinitePlace.mk τ) w.val) with
+    rfl | rfl
+  · exact Or.inl ((eq_angularGrossencharacter_iff w k).mpr ⟨hτ, hconj⟩)
+  · refine Or.inr ((eq_angularGrossencharacter_iff w (-k)).mpr ⟨?_, ?_⟩)
+    · rw [ComplexEmbedding.involutive_conjugate F] at hconj
+      simpa [neg_mul] using hconj
+    · simpa [neg_mul] using hτ
+
 /-- Because `angularGrossencharacter F k` is unramified everywhere, its unitary ideal weight has no
 bad primes. -/
 @[simp]
@@ -462,21 +614,29 @@ theorem complexAngularFrequency_angularGrossencharacter {F : Type*} [Field F] [N
   rw [angularGrossencharacter, Grossencharacter.infinityType_mkOfFiniteConductor,
     complexAngularFrequency_angularAlgebraicInfinityType]
 
-/-- **Infinity-type summary for `angularGrossencharacter F k`**: the two conjugate algebraic
-exponents sum to `0` (`complexExponent = 0` and `idealShift = 0`) and differ by `± (4 * k)`. -/
-theorem angularGrossencharacter_infinityType
-    (F : Type*) [Field F] [NumberField F] [IsCyclotomicExtension {4} ℚ F] (k : ℤ)
+/-- **Infinity-type summary for angular presentations**: for any unramified presentation `χ` at
+`Modulus.one F` satisfying `χ.infinityType τ = -(2 * k)` and the principal-ideal angular formula
+`χ.unitaryWeight.val (Ideal.span {α}) = (τ α / conj (τ α)) ^ (2 * k)`, the two conjugate
+algebraic exponents sum to `0` (`complexExponent = 0` and `idealShift = 0`) and differ by
+`± (4 * k)`. -/
+theorem angularGrossencharacter_infinityType {F : Type*} [Field F] [NumberField F]
+    [IsCyclotomicExtension {4} ℚ F] {χ : Grossencharacter F (Modulus.one F)} {τ : F →+* ℂ}
+    {k : ℤ} (hτ : χ.infinityType τ = -(2 * k))
+    (hχ : ∀ α : 𝓞 F, α ≠ 0 →
+      χ.unitaryWeight.val (Ideal.span {α}) = (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k))
     (w : {w : InfinitePlace F // w.IsComplex}) :
-    (AlgebraicInfinityType.toContinuous
-        (angularGrossencharacter F k).infinityType).complexExponent w = 0 ∧
-      ((AlgebraicInfinityType.toContinuous
-          (angularGrossencharacter F k).infinityType).complexAngularFrequency w = 4 * k ∨
-        (AlgebraicInfinityType.toContinuous
-          (angularGrossencharacter F k).infinityType).complexAngularFrequency w = -(4 * k)) ∧
-       (angularGrossencharacter F k).idealShift = 0 :=
-  ⟨complexExponent_angularGrossencharacter k w,
-    Or.inr (complexAngularFrequency_angularGrossencharacter k w),
-    idealShift_angularGrossencharacter F k⟩
+    (AlgebraicInfinityType.toContinuous χ.infinityType).complexExponent w = 0 ∧
+      ((AlgebraicInfinityType.toContinuous χ.infinityType).complexAngularFrequency w = 4 * k ∨
+        (AlgebraicInfinityType.toContinuous χ.infinityType).complexAngularFrequency w = -(4 * k)) ∧
+      χ.idealShift = 0 := by
+  rcases eq_angularGrossencharacter_of_infinityType_of_unitaryWeight hτ hχ with rfl | rfl
+  · exact ⟨complexExponent_angularGrossencharacter k w,
+      Or.inr (complexAngularFrequency_angularGrossencharacter k w),
+      idealShift_angularGrossencharacter F k⟩
+  · refine ⟨complexExponent_angularGrossencharacter (-k) w, Or.inl ?_,
+      idealShift_angularGrossencharacter F (-k)⟩
+    rw [complexAngularFrequency_angularGrossencharacter]
+    ring
 
 /-- At `k = 0`, `angularGrossencharacter F 0` is the presentation of the trivial ray-class
 character at `Modulus.one F`. -/

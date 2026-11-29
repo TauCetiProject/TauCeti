@@ -38,6 +38,8 @@ roots of unity of absolute value `√2`.
 * `Complex.div_norm_zpow_mul_eq_one_of_pow_eq_one`: multiple-of-`n` integer powers of a unit-norm
   normalized complex `n`-th root of unity equal `1`.
 * `Complex.isPrimitiveRoot_four_iff`: the complex primitive fourth roots of unity are `± I`.
+* `Complex.exists_three_add_four_I_pow_mod_five`: for `n ≠ 0`, `(3 + 4i) ^ n = a + b i` with
+  `a ≡ 3 (mod 5)` and `b ≡ 4 (mod 5)`.
 * `Complex.im_three_add_four_I_div_five_zpow_ne_zero`: no nonzero integer power of `(3 + 4i) / 5`
   is real (in particular, `(3 + 4i) / 5` is not a root of unity).
 * `Complex.two_add_I_div_two_sub_I`: in `ℂ`, `(2 + i) / (2 - i) = (3 + 4i) / 5`.
@@ -152,28 +154,29 @@ theorem isPrimitiveRoot_four_iff {ζ : ℂ} :
     · exact isPrimitiveRoot_I
     · exact isPrimitiveRoot_neg_I
 
+/-- For every positive natural number `n`, `(3 + 4i) ^ n = a + b i` for integers `a ≡ 3 (mod 5)`
+and `b ≡ 4 (mod 5)`. -/
+theorem exists_three_add_four_I_pow_mod_five {n : ℕ} (hn : n ≠ 0) :
+    ∃ a b : ℤ, ((3 : ℂ) + 4 * I) ^ n = (a : ℂ) + (b : ℂ) * I ∧ a % 5 = 3 ∧ b % 5 = 4 := by
+  induction n with
+  | zero => exact absurd rfl hn
+  | succ k ih =>
+    rcases eq_or_ne k 0 with rfl | hk
+    · exact ⟨3, 4, by simp, by decide, by decide⟩
+    · obtain ⟨a, b, hpow, ha, hb⟩ := ih hk
+      refine ⟨3 * a - 4 * b, 4 * a + 3 * b, ?_, by omega, by omega⟩
+      rw [pow_succ, hpow]
+      push_cast
+      linear_combination (4 * (b : ℂ)) * I_sq
+
 /-- **No nonzero integer power of `(3 + 4i) / 5` is real**: every nonzero integer power has
 nonzero imaginary part, since every positive power of `3 + 4i` has Gaussian integer coordinates
 congruent to `(3, 4)` modulo `5`. -/
 theorem im_three_add_four_I_div_five_zpow_ne_zero {m : ℤ} (hm : m ≠ 0) :
     ((((3 : ℂ) + 4 * I) / 5) ^ m).im ≠ 0 := by
-  have hcongr : ∀ {n : ℕ}, n ≠ 0 → ∃ a b : ℤ,
-      ((3 : ℂ) + 4 * I) ^ n = (a : ℂ) + (b : ℂ) * I ∧ a % 5 = 3 ∧ b % 5 = 4 := by
-    intro n hn
-    induction n with
-    | zero => exact absurd rfl hn
-    | succ k ih =>
-      rcases eq_or_ne k 0 with rfl | hk
-      · exact ⟨3, 4, by simp, by decide, by decide⟩
-      · obtain ⟨a, b, hpow, ha, hb⟩ := ih hk
-        refine ⟨3 * a - 4 * b, 4 * a + 3 * b, ?_, by omega, by omega⟩
-        rw [pow_succ, hpow]
-        push_cast
-        linear_combination (4 * (b : ℂ)) * I_sq
   have hnat {n : ℕ} (hn : n ≠ 0) : ((((3 : ℂ) + 4 * I) / 5) ^ n).im ≠ 0 := by
-    obtain ⟨a, b, hpow, -, hb⟩ := hcongr hn
-    have hb_ne : b ≠ 0 := by omega
-    have hb0 : (b : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hb_ne
+    obtain ⟨a, b, hpow, -, hb⟩ := exists_three_add_four_I_pow_mod_five hn
+    have hb0 : (b : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (by omega)
     have h5 : (5 : ℝ) ^ n ≠ 0 := pow_ne_zero n (by norm_num)
     have hrew : (((3 : ℂ) + 4 * I) / 5) ^ n =
         ((a : ℝ) / (5 : ℝ) ^ n : ℝ) + (((b : ℝ) / (5 : ℝ) ^ n : ℝ) : ℂ) * I := by

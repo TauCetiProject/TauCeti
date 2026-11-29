@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Presentations of algebraic Hecke characters
@@ -328,8 +329,7 @@ theorem infiniteComponent_apply_eq_of_infinityType_eq_of_isReal {𝔪 𝔫 : Mod
     HeckeCharacter.realComponent_eq, HeckeCharacter.realComponent_eq, congrFun hre w']
   rcases hu with hpos | hpar
   · have hrpos : 0 < (r : ℝ) := by
-      simpa only [r, Units.mapContinuousMulEquiv_apply, Units.coe_map, MonoidHom.coe_ofClass,
-        ContinuousMulEquiv.coe_toMulEquiv,
+      simpa only [r, Units.coe_mapContinuousMulEquiv_apply,
         InfinitePlace.Completion.continuousMulEquivRealOfIsReal_apply] using hpos
     rw [coe_realUnitsCharacter_apply, coe_realUnitsCharacter_apply, sign_pos hrpos]
     simp
