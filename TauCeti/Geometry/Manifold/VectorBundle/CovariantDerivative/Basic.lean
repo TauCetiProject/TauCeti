@@ -30,9 +30,13 @@ and fibre vectors.
   `CovariantDerivative.covariantDerivative_smul_section_vectorField`: the Leibniz rule for the
   covariant derivative of a function multiple of a section at a tangent vector and along a
   vector field.
+* `IsCovariantDerivativeOn.congr_of_eventuallyEq_of_mem`: a covariant derivative over `u` takes
+  the same value at a point of `u` on two sections that agree near that point, even when `u` is
+  not a neighbourhood of it.
 * `IsCovariantDerivativeOn.apply_eq_zero_of_notMem_closure` and
-  `CovariantDerivative.apply_eq_zero_of_notMem_closure`: a covariant derivative of a section
-  vanishes off the closure of its nonzero locus.
+  `CovariantDerivative.apply_eq_zero_of_notMem_closure`: a covariant derivative over `u` of a
+  section vanishes at the points of `u` off the closure of the nonzero locus of the section
+  (at every such point, for a connection, where `u = Set.univ`).
 * `CovariantDerivative.addOneForm_apply`: evaluate a connection perturbed by an
   endomorphism-valued one-form on a section.
 * `CovariantDerivative.difference_apply`: evaluate the difference of two connections on the value
@@ -115,27 +119,37 @@ theorem leibniz_apply (hcov : IsCovariantDerivativeOn F cov u) {f : M → 𝕜}
   rw [hcov.leibniz hσ hf hx]
   simp [add_apply, ContinuousLinearMap.smulRight_apply]
 
+omit [VectorBundle 𝕜 F V] in
+/-- **Locality.** A covariant derivative over `u` takes the same value at a point `x` of `u` on
+two sections that agree near `x`, one of them differentiable at `x`. Unlike Mathlib's
+`IsCovariantDerivativeOn.congr_of_eventuallyEq`, this needs only `x ∈ u`, not `u ∈ 𝓝 x`. -/
+theorem congr_of_eventuallyEq_of_mem (hcov : IsCovariantDerivativeOn F cov u)
+    (hσ : MDiffAt (T% σ) x) (hσσ' : ∀ᶠ y in 𝓝 x, σ y = σ' y) (hx : x ∈ u := by trivial) :
+    cov σ x = cov σ' x := by
+  obtain ⟨W, hW, hσW⟩ := hσσ'.exists_mem
+  have hσ' : MDiffAt (T% σ') x :=
+    hσ.congr_of_eventuallyEq (Filter.eventually_of_mem hW fun y hy ↦ by simp [hσW y hy])
+  -- The indicator argument is adapted from the proof of Mathlib's
+  -- `IsCovariantDerivativeOn.congr_of_eqOn`. The indicator `ψ` of `W` is locally constant `1` at
+  -- `x`, and `ψ • σ = ψ • σ'`, so the Leibniz rule at `x` alone gives the claim.
+  let ψ : M → 𝕜 := W.indicator 1
+  have hψ1 : ψ =ᶠ[𝓝 x] 1 := Filter.eventuallyEq_of_mem hW eqOn_indicator
+  have hψ : HasMFDerivAt I 𝓘(𝕜) ψ x 0 := (hasMFDerivAt_const (1 : 𝕜) x).congr_of_eventuallyEq hψ1
+  have hψσ : ψ • σ = ψ • σ' := funext fun y ↦ by
+    by_cases hy : y ∈ W <;> simp [ψ, hy, hσW]
+  have hψτ {τ : Π y : M, V y} (hτ : MDiffAt (T% τ) x) : cov (ψ • τ) x = cov τ x := by
+    simp [hcov.leibniz hτ hψ.mdifferentiableAt hx, hψ1.self_of_nhds, mvfderiv, hψ.mfderiv]
+  rw [← hψτ hσ, hψσ, hψτ hσ']
+
 /-- **Locality.** A covariant derivative over `u` of a section vanishes at each point of `u` off
 the closure of the nonzero locus of the section. -/
 theorem apply_eq_zero_of_notMem_closure (hcov : IsCovariantDerivativeOn F cov u)
     (hx : x ∉ closure {y | σ y ≠ 0}) (hxu : x ∈ u := by trivial) : cov σ x = 0 := by
-  set W := (closure {y | σ y ≠ 0})ᶜ
-  have hW : W ∈ 𝓝 x := isClosed_closure.isOpen_compl.mem_nhds hx
-  have hσW : ∀ y ∈ W, σ y = 0 := fun y hy ↦ Bundle.apply_eq_zero_of_notMem_closure hy
-  have h0 : MDiffAt (T% (0 : Π y : M, V y)) x := mdifferentiableAt_zeroSection ..
-  have hσ : MDiffAt (T% σ) x :=
-    h0.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem hW fun y hy ↦ by simp [hσW y hy])
-  -- The indicator `ψ` of `W` is locally constant `1` at `x`, and `ψ • σ` is the zero section.
-  let ψ : M → 𝕜 := W.indicator 1
-  have hψ : HasMFDerivAt I 𝓘(𝕜) ψ x 0 :=
-    (hasMFDerivAt_const (1 : 𝕜) x).congr_of_eventuallyEq
-      (Filter.eventuallyEq_of_mem hW fun y hy ↦ indicator_of_mem hy _)
-  have hψσ : ψ • σ = 0 := funext fun y ↦ by
-    by_cases hy : y ∈ W <;> simp [ψ, hy, hσW]
-  have hψx : ψ x = 1 := indicator_of_mem (mem_of_mem_nhds hW) _
-  calc cov σ x = cov (ψ • σ) x := by
-        simp [hcov.leibniz hσ hψ.mdifferentiableAt hxu, hψx, mvfderiv, hψ.mfderiv]
-    _ = 0 := by rw [hψσ, hcov.zero hxu]
+  have hev : ∀ᶠ y in 𝓝 x, (0 : Π y : M, V y) y = σ y := by
+    filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hx] with y hy
+    exact (Bundle.apply_eq_zero_of_notMem_closure hy).symm
+  exact (hcov.congr_of_eventuallyEq_of_mem (mdifferentiableAt_zeroSection ..) hev hxu).symm.trans
+    (hcov.zero hxu)
 
 end IsCovariantDerivativeOn
 
