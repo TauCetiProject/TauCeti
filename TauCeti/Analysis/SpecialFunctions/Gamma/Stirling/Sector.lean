@@ -35,11 +35,12 @@ form `‖r₁(z)‖ < 1 / (12 * sin (δ / 2) ^ 2 * ‖z‖)`, the sharp `1 / 12`
   `TauCeti.norm_stirlingSeriesRemainder_lt_of_abs_arg_le`,
   `TauCeti.norm_iteratedDeriv_stirlingRemainder_lt_of_abs_arg_le`,
   `TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le`,
-  `TauCeti.norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg`,
+  `TauCeti.abs_log_norm_Gamma_sub_stirling_lt`: Stieltjes' sharp slit-plane and closed-sector
+  bounds and the `1 / 12` bound for `log ‖Γ s‖`.
+* `TauCeti.norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg`,
   `TauCeti.norm_stirlingRemainder_lt_of_re_nonneg`,
-  `TauCeti.norm_stirlingSeriesRemainder_two_lt_of_re_nonneg`,
-  `TauCeti.abs_log_norm_Gamma_sub_stirling_lt`: Stieltjes' sharp slit-plane, closed-sector,
-  and closed right half-plane bounds and the `1 / 12` bound for `log ‖Γ s‖`.
+  `TauCeti.norm_stirlingSeriesRemainder_two_lt_of_re_nonneg`: specializations of Stieltjes'
+  sector bound to the closed right half-plane.
 
 ## References
 
@@ -212,8 +213,8 @@ theorem norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonn
     ‖stirlingSeriesRemainder n z‖ < 2 ^ n * ‖stirlingTerm n z‖ := by
   have hdiv : π / 2 / 2 = π / 4 := by ring
   have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
-    rw [hdiv]
-    convert Real.sin_sq_pi_over_two_pow_succ 0 using 1 <;> norm_num [Real.sqrtTwoAddSeries_zero]
+    rw [hdiv, Real.sin_pi_div_four, div_pow, Real.sq_sqrt zero_le_two]
+    norm_num
   have harg : |z.arg| ≤ π - π / 2 := by
     rw [sub_half]
     exact abs_arg_le_pi_div_two_iff.mpr hz

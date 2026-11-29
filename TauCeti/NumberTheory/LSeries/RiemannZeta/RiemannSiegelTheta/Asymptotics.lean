@@ -21,10 +21,9 @@ Writing `log Γ` at `z = 1/4 + iT/2` as Stirling's main term plus the remainder
 `ϑ(T) = (T/2) log |z| - (arg z)/4 - T/2 - (T/2) log π + Im R(z)`
 (`TauCeti.riemannSiegelTheta_eq_add_im_stirlingRemainder`). For `T > 0`, the three error terms
 against `(T/2) log (T/(2πe)) - π/8` are at most `1/(16T)` (the modulus, from
-`Complex.abs_log_norm_sub_log_abs_im_le`), and `1/(8T)` (the argument, from
-`Complex.pi_div_two_sub_arg_le_div`)
-and `1/(2T)` (the remainder, from Stieltjes' bound
-`TauCeti.norm_stirlingRemainder_lt_of_re_nonneg`).
+`Complex.log_norm_sub_log_abs_im` and `Real.log_le_sub_one_of_pos`), `1/(8T)` (the argument,
+from `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos` and `Real.arctan_le_self`), and `1/(3T)`
+(the remainder, from `TauCeti.norm_stirlingRemainder_lt_of_re_nonneg`).
 
 ## Main results
 
@@ -71,58 +70,22 @@ theorem riemannSiegelTheta_eq_add_im_stirlingRemainder (T : ℝ) :
     mul_one, sub_self, add_zero, inv_im, im_ofNat, neg_zero, zero_add, sub_zero]
   ring
 
-/-- The modulus term: `0 ≤ (T/2) log |1/4 + iT/2| - (T/2) log (T/2) ≤ 1/(16T)` for `T > 0`. -/
-private theorem log_norm_quarter_add_bounds {T : ℝ} (hT : 0 < T) :
-    0 ≤ T / 2 * Real.log ‖(1 / 4 + (T : ℂ) / 2 * I)‖ - T / 2 * Real.log (T / 2) ∧
-      T / 2 * Real.log ‖(1 / 4 + (T : ℂ) / 2 * I)‖ - T / 2 * Real.log (T / 2) ≤ 1 / (16 * T) := by
+/-- Transfer an inverse-power norm bound on a Stirling remainder to its imaginary part at
+`1 / 4 + iT / 2`, using the lower bound `T / 2` for the modulus at positive height. -/
+private theorem abs_im_stirlingSeriesRemainder_quarter_add_lt_of_norm_lt
+    {T c : ℝ} {n k : ℕ} (hT : 0 < T)
+    (hbound : ‖stirlingSeriesRemainder n (1 / 4 + (T : ℂ) / 2 * I)‖ <
+      1 / (c * ‖(1 / 4 + (T : ℂ) / 2 * I)‖ ^ k)) :
+    |(stirlingSeriesRemainder n (1 / 4 + (T : ℂ) / 2 * I)).im| < 1 / (c * (T / 2) ^ k) := by
   set z : ℂ := 1 / 4 + (T : ℂ) / 2 * I
-  have hre : z.re = 1 / 4 := by simp [z]
-  have him : z.im = T / 2 := by simp [z]
-  have hzim : 0 < z.im := him ▸ half_pos hT
-  have h0 := Real.log_le_log hzim (im_le_norm z)
-  have h1 := (le_abs_self _).trans (Complex.abs_log_norm_sub_log_abs_im_le hzim.ne')
-  rw [him] at h0
-  simp only [hre, him, abs_of_pos (by positivity : 0 < T / 2), one_div, tsub_le_iff_right] at h1
-  have hsq : T / 2 * ((1 / 4 / (T / 2)) ^ 2 / 2) = 1 / (16 * T) := by
-    field_simp
-    ring
-  rw [← mul_sub]
-  constructor
-  · exact mul_nonneg (half_pos hT).le (sub_nonneg.mpr h0)
-  · have hm := mul_le_mul_of_nonneg_left h1 (half_pos hT).le
-    nlinarith [hm, hsq]
-
-/-- The argument term: `0 ≤ π/8 - arg (1/4 + iT/2) / 4 ≤ 1/(8T)` for `T > 0`, since
-`0 ≤ π/2 - arg z ≤ re z / im z` in the first quadrant. -/
-private theorem arg_quarter_add_bounds {T : ℝ} (hT : 0 < T) :
-    0 ≤ π / 8 - (1 / 4 + (T : ℂ) / 2 * I).arg / 4 ∧
-      π / 8 - (1 / 4 + (T : ℂ) / 2 * I).arg / 4 ≤ 1 / (8 * T) := by
-  set z : ℂ := 1 / 4 + (T : ℂ) / 2 * I
-  have hre : z.re = 1 / 4 := by simp [z]
-  have him : z.im = T / 2 := by simp [z]
-  have hre0 : 0 ≤ z.re := by rw [hre]; norm_num
-  have h0 : z.arg ≤ π / 2 := arg_le_pi_div_two_iff.mpr (Or.inl hre0)
-  have h1 := pi_div_two_sub_arg_le_div hre0 (him ▸ half_pos hT)
-  have hq : z.re / z.im / 4 = 1 / (8 * T) := by
-    rw [hre, him]
-    field_simp
-    ring
-  constructor <;> linarith
-
-/-- The remainder term: `|Im R(1/4 + iT/2)| ≤ 1/(2T)` for `T > 0`, from Stieltjes' bound
-`|R(z)| < 1/(6|z|)` on the nonzero points of the closed right half-plane and `|z| ≥ T/2`. -/
-private theorem abs_im_stirlingRemainder_quarter_add_le {T : ℝ} (hT : 0 < T) :
-    |(stirlingRemainder (1 / 4 + (T : ℂ) / 2 * I)).im| ≤ 1 / (2 * T) := by
-  set z : ℂ := 1 / 4 + (T : ℂ) / 2 * I
-  have hre : 0 < z.re := by simp [z]
   have him : z.im = T / 2 := by simp [z]
   have hnorm : T / 2 ≤ ‖z‖ := him ▸ im_le_norm z
-  have hz0 : z ≠ 0 := Complex.ne_zero_of_re_pos hre
-  calc |(stirlingRemainder z).im| ≤ ‖stirlingRemainder z‖ := abs_im_le_norm _
-    _ ≤ 1 / (6 * ‖z‖) := (norm_stirlingRemainder_lt_of_re_nonneg hre.le hz0).le
-    _ ≤ 1 / (4 * ‖z‖) := by gcongr; norm_num
-    _ ≤ 1 / (4 * (T / 2)) := by gcongr
-    _ = 1 / (2 * T) := by ring
+  have hc : 0 < c := pos_of_mul_pos_left
+    (one_div_pos.mp ((norm_nonneg _).trans_lt hbound)) (by positivity)
+  calc
+    |(stirlingSeriesRemainder n z).im| ≤ ‖stirlingSeriesRemainder n z‖ := abs_im_le_norm _
+    _ < 1 / (c * ‖z‖ ^ k) := hbound
+    _ ≤ 1 / (c * (T / 2) ^ k) := by gcongr
 
 /-- Expand the logarithm in the theta main term at any real height. -/
 private theorem theta_main_term_eq (T : ℝ) :
@@ -134,19 +97,54 @@ private theorem theta_main_term_eq (T : ℝ) :
     Real.log_exp]
   ring
 
+/-- At positive height, split the centered theta error into its log, arctangent and
+Stirling remainder terms. -/
+private theorem riemannSiegelTheta_sub_main_eq {T : ℝ} (hT : 0 < T) :
+    riemannSiegelTheta T - (T / 2 * Real.log (T / (2 * π * Real.exp 1)) - π / 8) =
+      T / 4 * Real.log (1 + (1 / (2 * T)) ^ 2) + Real.arctan (1 / (2 * T)) / 4 +
+        (stirlingRemainder (1 / 4 + (T : ℂ) / 2 * I)).im := by
+  set z : ℂ := 1 / 4 + (T : ℂ) / 2 * I with hzdef
+  have hre : z.re = 1 / 4 := by simp [hzdef]
+  have him : z.im = T / 2 := by simp [hzdef]
+  have himpos : 0 < z.im := him ▸ half_pos hT
+  have hratio : 1 / 4 / (T / 2) = 1 / (2 * T) := by ring
+  have hlog : Real.log ‖z‖ - Real.log (T / 2) = Real.log (1 + (1 / (2 * T)) ^ 2) / 2 := by
+    simpa only [hre, him, abs_of_pos (half_pos hT), hratio] using
+      Complex.log_norm_sub_log_abs_im himpos.ne'
+  rw [riemannSiegelTheta_eq_add_im_stirlingRemainder, ← hzdef, theta_main_term_eq,
+    arg_eq_pi_div_two_sub_arctan_of_im_pos himpos, hre, him, hratio]
+  linarith [congrArg (T / 2 * ·) hlog]
+
 /-- **The asymptotic of `ϑ` with an explicit error.** For `T > 0`,
 `|ϑ(T) - ((T/2) log (T/(2πe)) - π/8)| ≤ 1/T`. -/
 theorem abs_riemannSiegelTheta_sub_le {T : ℝ} (hT : 0 < T) :
     |riemannSiegelTheta T - (T / 2 * Real.log (T / (2 * π * Real.exp 1)) - π / 8)| ≤ 1 / T := by
-  obtain ⟨hm0, hm1⟩ := log_norm_quarter_add_bounds hT
-  obtain ⟨ha0, ha1⟩ := arg_quarter_add_bounds hT
-  have hR := abs_le.mp (abs_im_stirlingRemainder_quarter_add_le hT)
-  have h16 : 1 / (16 * T) + 1 / (8 * T) + 1 / (2 * T) = 11 / 16 * (1 / T) := by
-    field_simp
-    ring
-  have hT1 : 0 < 1 / T := one_div_pos.mpr hT
-  rw [riemannSiegelTheta_eq_add_im_stirlingRemainder, theta_main_term_eq, abs_le]
-  constructor <;> linarith
+  set x : ℝ := 1 / (2 * T) with hxdef
+  have hx : 0 ≤ x := by positivity
+  have hm0 : 0 ≤ T / 4 * Real.log (1 + x ^ 2) :=
+    mul_nonneg (by positivity) (Real.log_nonneg (by linarith [sq_nonneg x]))
+  have hm1 : T / 4 * Real.log (1 + x ^ 2) ≤ 1 / (16 * T) := calc
+    _ ≤ T / 4 * x ^ 2 := by
+      have h := Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + x ^ 2)
+      gcongr
+      linarith
+    _ = _ := by rw [hxdef]; field
+  have ha0 : 0 ≤ Real.arctan x / 4 := div_nonneg (Real.arctan_nonneg.mpr hx) (by positivity)
+  have ha1 : Real.arctan x / 4 ≤ 1 / (8 * T) := calc
+    _ ≤ x / 4 := by gcongr; exact Real.arctan_le_self hx
+    _ = _ := by rw [hxdef]; ring
+  have hR : |(stirlingRemainder (1 / 4 + (T : ℂ) / 2 * I)).im| < 1 / (3 * T) := by
+    have h := abs_im_stirlingSeriesRemainder_quarter_add_lt_of_norm_lt
+      (c := 6) (n := 1) (k := 1) hT (by
+        rw [stirlingSeriesRemainder_one, pow_one]
+        exact norm_stirlingRemainder_lt_of_re_nonneg (by simp) (ne_zero_of_re_pos (by simp)))
+    rw [stirlingSeriesRemainder_one, pow_one] at h
+    exact h.trans_eq (by ring)
+  obtain ⟨hlo, hhi⟩ := abs_lt.mp hR
+  rw [riemannSiegelTheta_sub_main_eq hT, ← hxdef, abs_le]
+  constructor <;> linarith [one_div_pos.mpr hT,
+    (by ring : 1 / (16 * T) + 1 / (8 * T) + 1 / (3 * T) = 25 / 48 * (1 / T)),
+    (by ring : 1 / (3 * T) = 1 / 3 * (1 / T))]
 
 /-- **The asymptotic of `ϑ`:** `ϑ(T) = (T/2) log (T/(2πe)) - π/8 + O(1/T)` as `T → ∞`. -/
 theorem isBigO_riemannSiegelTheta_sub :
@@ -156,55 +154,20 @@ theorem isBigO_riemannSiegelTheta_sub :
   filter_upwards [eventually_gt_atTop 0] with T hT
   simpa [abs_of_pos hT] using abs_riemannSiegelTheta_sub_le hT
 
-/-- The imaginary part of the order-two remainder at `1 / 4 + iT / 2` is bounded by
-`4 / (45 * T ^ 3)` for positive `T`. -/
-private theorem abs_im_stirlingSeriesRemainder_two_quarter_add_lt {T : ℝ} (hT : 0 < T) :
-    |(stirlingSeriesRemainder 2 (1 / 4 + (T : ℂ) / 2 * I)).im| < 4 / (45 * T ^ 3) := by
-  set z : ℂ := 1 / 4 + (T : ℂ) / 2 * I with hzdef
-  have hre : 0 < z.re := by simp [hzdef]
-  have him : z.im = T / 2 := by simp [hzdef]
-  have hnorm : T / 2 ≤ ‖z‖ := him ▸ im_le_norm z
-  calc
-    |(stirlingSeriesRemainder 2 z).im| ≤ ‖stirlingSeriesRemainder 2 z‖ := abs_im_le_norm _
-    _ < 1 / (90 * ‖z‖ ^ 3) :=
-      norm_stirlingSeriesRemainder_two_lt_of_re_nonneg hre.le (ne_zero_of_re_pos hre)
-    _ ≤ 1 / (90 * (T / 2) ^ 3) := by gcongr
-    _ = 4 / (45 * T ^ 3) := by ring
-
-/-- The exact theta correction in terms of the reciprocal height `1 / (2 * T)` for
-positive `T`, separating the logarithm, arctangent, first Stirling term and remainder. -/
-private theorem riemannSiegelTheta_sub_main_eq {T : ℝ} (hT : 0 < T) :
-    riemannSiegelTheta T - (T / 2 * Real.log (T / (2 * π * Real.exp 1)) - π / 8) =
-      T / 4 * Real.log (1 + (1 / (2 * T)) ^ 2) + Real.arctan (1 / (2 * T)) / 4 -
-        (1 / (2 * T)) / (3 * (1 + (1 / (2 * T)) ^ 2)) +
-        (stirlingSeriesRemainder 2 (1 / 4 + (T : ℂ) / 2 * I)).im := by
-  set x : ℝ := 1 / (2 * T) with hxdef
-  set z : ℂ := 1 / 4 + (T : ℂ) / 2 * I with hzdef
-  have hre : z.re = 1 / 4 := by simp [hzdef]
-  have him : z.im = T / 2 := by simp [hzdef]
-  have himpos : 0 < z.im := him ▸ half_pos hT
-  have hnorm : ‖z‖ ^ 2 = (T / 2) ^ 2 * (1 + x ^ 2) := by
-    rw [← normSq_eq_norm_sq, normSq_apply, hre, him, hxdef]
-    field
-  have hratio : 1 / 4 / (T / 2) = x := by rw [hxdef]; ring
-  have hlog : Real.log ‖z‖ - Real.log (T / 2) = Real.log (1 + x ^ 2) / 2 := by
-    simpa only [hre, him, abs_of_pos (half_pos hT), hratio] using
-      Complex.log_norm_sub_log_abs_im himpos.ne'
-  have harg : z.arg = π / 2 - Real.arctan x := by
-    rw [arg_eq_pi_div_two_sub_arctan_of_im_pos himpos, hre, him, hratio]
-  have hterm : (stirlingTerm 1 z).im = -(x / (3 * (1 + x ^ 2))) := by
-    rw [stirlingTerm_one, one_div, inv_im]
-    simp only [mul_im, normSq_eq_norm_sq, norm_mul, Complex.norm_ofNat, mul_pow, re_ofNat, im_ofNat,
-      zero_mul, add_zero]
-    rw [hnorm, him, hxdef]
-    field
-  have hrem : stirlingRemainder z = stirlingTerm 1 z + stirlingSeriesRemainder 2 z := by
-    rw [stirlingSeriesRemainder_succ 1, stirlingSeriesRemainder_one]
-    ring
-  -- Substitute the main-term, argument and Stirling corrections before collecting the log terms.
-  rw [riemannSiegelTheta_eq_add_im_stirlingRemainder, ← hzdef, harg, hrem, add_im, hterm,
-    theta_main_term_eq]
-  linarith [congrArg (T / 2 * ·) hlog]
+/-- The imaginary part of the first Stirling term at `1 / 4 + iT / 2`, in terms of
+the reciprocal height `1 / (2 * T)`. -/
+private theorem im_stirlingTerm_one_quarter_add (T : ℝ) :
+    (stirlingTerm 1 (1 / 4 + (T : ℂ) / 2 * I)).im =
+      -(1 / (2 * T)) / (3 * (1 + (1 / (2 * T)) ^ 2)) := by
+  by_cases hT : T = 0
+  · simp [hT, stirlingTerm_one]
+  set z : ℂ := 1 / 4 + (T : ℂ) / 2 * I
+  have hre : z.re = 1 / 4 := by simp [z]
+  have him : z.im = T / 2 := by simp [z]
+  rw [stirlingTerm_one, Complex.div_im, Complex.normSq_mul, Complex.normSq_apply z, mul_im,
+    re_ofNat, im_ofNat, one_re, one_im, hre, him]
+  norm_num only [zero_mul, zero_div, mul_zero, add_zero, one_mul, zero_sub, normSq_ofNat]
+  field
 
 /-- For positive `T`, subtracting Brent's first correction `1 / (48 * T)` from the
 Riemann–Siegel theta asymptotic leaves an error of magnitude less than `9 / (64 * T ^ 3)`. -/
@@ -217,42 +180,46 @@ theorem abs_riemannSiegelTheta_sub_sub_lt {T : ℝ} (hT : 0 < T) :
   have hform : riemannSiegelTheta T - (T / 2 * Real.log (T / (2 * π * Real.exp 1)) - π / 8) =
       Real.log (1 + x ^ 2) / (8 * x) + Real.arctan x / 4 - x / (3 * (1 + x ^ 2)) +
         (stirlingSeriesRemainder 2 z).im := by
-    have hcoef : T / 4 = 1 / (8 * x) := by grind
-    rw [riemannSiegelTheta_sub_main_eq hT, ← hxdef, ← hzdef, hcoef]
+    have hcoef : T / 4 = 1 / (8 * x) := by rw [hxdef]; field
+    have hrem : stirlingRemainder z = stirlingTerm 1 z + stirlingSeriesRemainder 2 z := by
+      rw [stirlingSeriesRemainder_succ 1, stirlingSeriesRemainder_one]
+      ring
+    rw [riemannSiegelTheta_sub_main_eq hT, ← hzdef, hrem, add_im, hzdef,
+      im_stirlingTerm_one_quarter_add, ← hzdef, ← hxdef, hcoef]
     ring
   -- The elementary corrections each have a one-sided cubic error.
-  have hlog : x / 8 - x ^ 3 / 8 ≤ Real.log (1 + x ^ 2) / (8 * x) ∧
+  obtain ⟨hlog_lo, hlog_hi⟩ : x / 8 - x ^ 3 / 8 ≤ Real.log (1 + x ^ 2) / (8 * x) ∧
       Real.log (1 + x ^ 2) / (8 * x) ≤ x / 8 := by
     have hy : 0 < 1 + x ^ 2 := by positivity
-    have hlo := Real.one_sub_inv_le_log_of_pos hy
-    have hhi := Real.log_le_sub_one_of_pos hy
     constructor
     · rw [le_div_iff₀ (by positivity)]
-      refine le_trans ?_ hlo
+      refine le_trans ?_ (Real.one_sub_inv_le_log_of_pos hy)
       rw [le_sub_comm, inv_eq_one_div, div_le_iff₀ hy]
       have hpow : 0 ≤ x ^ 6 := by positivity
       nlinarith [hpow]
     · rw [div_le_iff₀ (by positivity)]
-      linarith
-  have harg : x / 4 - x ^ 3 / 4 ≤ Real.arctan x / 4 ∧ Real.arctan x / 4 ≤ x / 4 := by
+      linarith [Real.log_le_sub_one_of_pos hy]
+  obtain ⟨harg_lo, harg_hi⟩ : x / 4 - x ^ 3 / 4 ≤ Real.arctan x / 4 ∧
+      Real.arctan x / 4 ≤ x / 4 := by
     have h := (abs_le.mp (Real.abs_arctan_sub_self_le x)).1
     rw [abs_of_pos hx] at h
     constructor <;> linarith [Real.arctan_le_self hx.le]
-  have hterm : 0 ≤ x / 3 - x / (3 * (1 + x ^ 2)) ∧
+  obtain ⟨hterm_lo, hterm_hi⟩ : 0 ≤ x / 3 - x / (3 * (1 + x ^ 2)) ∧
       x / 3 - x / (3 * (1 + x ^ 2)) ≤ x ^ 3 / 3 := by
     have heq : x / 3 - x / (3 * (1 + x ^ 2)) = x ^ 3 / (3 * (1 + x ^ 2)) := by
       field
     rw [heq]
     exact ⟨by positivity, by gcongr; nlinarith [sq_nonneg x]⟩
   have hrem : |(stirlingSeriesRemainder 2 z).im| < 32 / 45 * x ^ 3 := by
-    refine (abs_im_stirlingSeriesRemainder_two_quarter_add_lt hT).trans_eq ?_
-    rw [hxdef]
-    ring
-  have hlin : 1 / (48 * T) = x / 24 := by
-    rw [hxdef]
-    ring
-  have hcub : 9 / (64 * T ^ 3) = 9 / 8 * x ^ 3 := by grind
-  grind
+    refine (abs_im_stirlingSeriesRemainder_quarter_add_lt_of_norm_lt hT
+      (norm_stirlingSeriesRemainder_two_lt_of_re_nonneg (by simp)
+        (ne_zero_of_re_pos (by simp)))).trans_eq ?_
+    rw [hxdef]; ring
+  have hlin : 1 / (48 * T) = x / 24 := by rw [hxdef]; ring
+  have hcub : 9 / (64 * T ^ 3) = 9 / 8 * x ^ 3 := by rw [hxdef]; ring
+  obtain ⟨hrem_lo, hrem_hi⟩ := abs_lt.mp hrem
+  rw [hform, hlin, hcub, abs_lt]
+  constructor <;> linarith [pow_nonneg hx.le 3]
 
 /-- The normalized difference between `ϑ(T)/π + 1` and `(T/(2π)) log(T/(2πe))`, centered
 at `7 / 8`, equals the unscaled theta error divided by `π`. -/
