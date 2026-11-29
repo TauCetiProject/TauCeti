@@ -48,8 +48,9 @@ The unbundled workhorse of profinite group theory, phrased for the type-class st
   a compatible sequence of homomorphisms into the quotients `G ⧸ N k` comes from a unique
   homomorphism into `G` (`existsUnique_monoidHom_mk'_comp_eq_of_iInf_eq_bot`). A map into `G`
   is continuous as soon as its composites with the coset quotient maps are
-  (`continuous_iff_forall_continuous_mk_of_iInf_eq_bot`); and when they are open and decreasing
-  they form a neighbourhood basis of `1` (`hasAntitoneBasis_nhds_one_of_iInf_eq_bot`). The lower
+  (`continuous_iff_forall_continuous_mk_of_iInf_eq_bot`); when they are open and reverse-directed
+  (`hasBasis_nhds_one_of_directed_of_iInf_eq_bot`), or decreasing
+  (`hasAntitoneBasis_nhds_one_of_iInf_eq_bot`), they form a neighbourhood basis of `1`. The lower
   `p`-series of a pro-`p` group is a decreasing sequence of closed normal subgroups with trivial
   intersection, and its terms are open when the group is topologically finitely generated.
 -/
@@ -371,21 +372,31 @@ theorem existsUnique_monoidHom_mk'_comp_eq_of_iInf_eq_bot [CompactSpace G] [∀ 
       _ = ((φ a * φ b : G) : G ⧸ N k) := by rw [QuotientGroup.mk_mul, ← hφ a k, ← hφ b k]
   · exact (DFunLike.congr_fun (hψ k) a).trans (hφ a k).symm
 
+/-- **A reverse-directed family of open subgroups with trivial intersection is a neighbourhood
+basis of `1`** in a compact group. -/
+theorem hasBasis_nhds_one_of_directed_of_iInf_eq_bot [CompactSpace G] {ι : Type*} [Nonempty ι]
+    {N : ι → Subgroup G} (hdir : Directed (· ≥ ·) N) (hopen : ∀ i, IsOpen (N i : Set G))
+    (hN : ⨅ i, N i = ⊥) :
+    (𝓝 (1 : G)).HasBasis (fun _ : ι ↦ True) fun i ↦ (N i : Set G) := by
+  refine hasBasis_iff.mpr fun t ↦ ⟨fun ht ↦ ?_, ?_⟩
+  · -- The `N i` are closed and downward-directed with intersection `{1}`, so by compactness
+    -- one of them lies inside any neighbourhood of `1`.
+    obtain ⟨i, hi⟩ := exists_subset_nhds_of_compactSpace
+      (fun i j ↦ (hdir i j).imp fun _ hk ↦
+        ⟨SetLike.coe_subset_coe.mpr hk.1, SetLike.coe_subset_coe.mpr hk.2⟩)
+      (fun i ↦ (N i).isClosed_of_isOpen (hopen i))
+      (by rwa [← Subgroup.coe_iInf, hN, Subgroup.coe_bot, nhdsSet_singleton])
+    exact ⟨i, trivial, hi⟩
+  · rintro ⟨i, -, hi⟩
+    exact mem_of_superset ((hopen i).mem_nhds (N i).one_mem) hi
+
 /-- **A decreasing sequence of open subgroups with trivial intersection is a neighbourhood basis
 of `1`** in a compact group. -/
 theorem hasAntitoneBasis_nhds_one_of_iInf_eq_bot [CompactSpace G] (hanti : Antitone N)
     (hopen : ∀ k, IsOpen (N k : Set G)) (hN : ⨅ k, N k = ⊥) :
-    (𝓝 (1 : G)).HasAntitoneBasis fun k ↦ (N k : Set G) := by
-  have hanti' : Antitone fun k ↦ (N k : Set G) := fun _ _ h ↦ SetLike.coe_subset_coe.mpr (hanti h)
-  refine ⟨hasBasis_iff.mpr fun t ↦ ⟨fun ht ↦ ?_, ?_⟩, hanti'⟩
-  · -- The `N k` are closed and decreasing with intersection `{1}`, so by compactness one of them
-    -- lies inside any neighbourhood of `1`.
-    obtain ⟨k, hk⟩ := exists_subset_nhds_of_compactSpace hanti'.directed_ge
-      (fun k ↦ (N k).isClosed_of_isOpen (hopen k))
-      (by rwa [← Subgroup.coe_iInf, hN, Subgroup.coe_bot, nhdsSet_singleton])
-    exact ⟨k, trivial, hk⟩
-  · rintro ⟨k, -, hk⟩
-    exact mem_of_superset ((hopen k).mem_nhds (N k).one_mem) hk
+    (𝓝 (1 : G)).HasAntitoneBasis fun k ↦ (N k : Set G) :=
+  ⟨hasBasis_nhds_one_of_directed_of_iInf_eq_bot hanti.directed_ge hopen hN,
+    fun _ _ h ↦ SetLike.coe_subset_coe.mpr (hanti h)⟩
 
 omit [SeparatelyContinuousMul G] in
 /-- A map into a compact group `G` is continuous exactly when all of its composites with the

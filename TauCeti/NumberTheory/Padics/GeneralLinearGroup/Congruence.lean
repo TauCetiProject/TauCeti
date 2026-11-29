@@ -50,6 +50,8 @@ contained in `U`.
 * `OpenSubgroup.localLevel_def`: `U.localLevel = p ^ U.localLevelExp`.
 * `OpenSubgroup.ker_redPadicIntPow_le_iff`, `OpenSubgroup.ker_redPadicIntPow_le_iff_dvd`: level
   tests for congruence kernels inside an open subgroup of `GL n ℤ_[p]`.
+* `OpenSubgroup.localLevel_top`, `OpenSubgroup.localLevel_eq_one_iff`: local level `1`
+  characterizes the whole group `GL n ℤ_[p]`.
 -/
 
 public section
@@ -115,6 +117,20 @@ theorem nhds_one_hasBasis_ker_redPadicIntPow {n : Type*} [Fintype n] [DecidableE
       (MonoidHom.mem_ker.mp (Subgroup.mem_iInf.mp hA k))
     simpa [redPadicIntPow_apply, Matrix.one_apply, apply_ite] using hk
 
+/-- Reduction modulo `p ^ 0 = 1` is trivial, so its kernel is the whole group. -/
+@[simp]
+theorem ker_redPadicIntPow_zero {n : Type*} [Fintype n] [DecidableEq n] (p : ℕ)
+    [Fact p.Prime] :
+    (redPadicIntPow (n := n) p 0).ker = ⊤ := by
+  rw [eq_top_iff]
+  intro A _
+  rw [MonoidHom.mem_ker]
+  have : Subsingleton (ZMod (p ^ 0)) := by
+    rw [pow_zero]
+    infer_instance
+  ext i j
+  exact Subsingleton.elim _ _
+
 end TauCeti
 
 namespace OpenSubgroup
@@ -173,5 +189,24 @@ theorem ker_redPadicIntPow_le_iff_dvd {n : Type*} [Fintype n] [DecidableEq n] {p
     (TauCeti.redPadicIntPow p k).ker ≤ U.toSubgroup ↔ U.localLevel ∣ p ^ k := by
   rw [ker_redPadicIntPow_le_iff, localLevel_def,
     Nat.pow_dvd_pow_iff_le_right (Fact.out : p.Prime).one_lt]
+
+/-- The whole group `GL n ℤ_[p]` has local level `1`. -/
+@[simp]
+theorem localLevel_top {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ} [Fact p.Prime] :
+    (⊤ : OpenSubgroup (GL n ℤ_[p])).localLevel = 1 :=
+  Nat.dvd_one.mp <| by
+    simpa only [pow_zero] using
+      (ker_redPadicIntPow_le_iff_dvd (U := (⊤ : OpenSubgroup (GL n ℤ_[p]))) (k := 0)).mp le_top
+
+/-- An open subgroup of `GL n ℤ_[p]` has local level `1` if and only if it is the whole group
+`GL n ℤ_[p]`. -/
+@[simp]
+theorem localLevel_eq_one_iff {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ} [Fact p.Prime]
+    (U : OpenSubgroup (GL n ℤ_[p])) :
+    U.localLevel = 1 ↔ U = ⊤ := by
+  refine ⟨fun h1 ↦ eq_top_iff.mpr ?_, fun htop ↦ htop ▸ localLevel_top⟩
+  rw [← OpenSubgroup.toSubgroup_le, OpenSubgroup.toSubgroup_top,
+    ← TauCeti.ker_redPadicIntPow_zero p]
+  exact ker_redPadicIntPow_le_iff_dvd.mpr (by simpa only [pow_zero] using h1.dvd)
 
 end OpenSubgroup

@@ -53,12 +53,15 @@ open surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
 ## Main results
 
 * `TauCeti.GL2Zhat.red_surjective`: reduction modulo every `n : ℕ+` is surjective.
-* `TauCeti.GL2Zhat.red_ext`, `TauCeti.GL2Zhat.continuous_iff_forall_continuous_red`,
+* `TauCeti.GL2Zhat.ext_of_red`, `TauCeti.GL2Zhat.ext_iff_red`,
+  `TauCeti.GL2Zhat.continuous_iff_forall_continuous_red`,
   `TauCeti.GL2Zhat.existsUnique_forall_red_eq`: inverse-limit properties of `GL₂(ℤ̂)`.
 * `TauCeti.GL2Zhat.Gamma_le_Gamma_iff`, `TauCeti.GL2Zhat.Gamma_lcm_eq_inf`,
   `TauCeti.GL2Zhat.Gamma_gcd_eq_sup`: lattice and divisibility laws for `Gamma`.
 * `TauCeti.GL2Zhat.nhds_one_hasBasis_Gamma`, `OpenSubgroup.exists_gl2Gamma_le`: `Gamma n` forms a
   neighborhood basis of `1` and every open subgroup of `GL₂(ℤ̂)` contains some `Gamma n`.
+* `TauCeti.GL2Zhat.det_red`, `TauCeti.GL2Zhat.det_comp_red`, `TauCeti.GL2Zhat.SL2Zhat_eq_ker_det`:
+  determinant compatibility with reduction and kernel description of `SL₂(ℤ̂)`.
 * `TauCeti.GL2Zhat.isOpenMap_proj`, `TauCeti.GL2Zhat.proj_surjective`,
   `TauCeti.GL2Zhat.redPadicIntPow_proj`: properties of the `ℓ`-adic projections and their
   compatibility with reduction modulo `ℓ ^ k`.
@@ -126,7 +129,7 @@ theorem map_castHom_comp_red {m n : ℕ+} (h : (m : ℕ) ∣ n) :
   MonoidHom.ext (map_castHom_red h)
 
 /-- An element of `GL₂(ℤ̂)` is determined by its reductions modulo every `n : ℕ+`. -/
-theorem red_ext {g₁ g₂ : GL2Zhat} (h : ∀ n : ℕ+, red n g₁ = red n g₂) : g₁ = g₂ := by
+theorem ext_of_red {g₁ g₂ : GL2Zhat} (h : ∀ n : ℕ+, red n g₁ = red n g₂) : g₁ = g₂ := by
   apply Units.ext
   apply Matrix.ext
   intro i j
@@ -136,8 +139,8 @@ theorem red_ext {g₁ g₂ : GL2Zhat} (h : ∀ n : ℕ+, red n g₁ = red n g₂
     simpa [red_apply] using hn
 
 /-- Two elements of `GL₂(ℤ̂)` are equal iff all their finite-level reductions agree. -/
-theorem red_ext_iff {g₁ g₂ : GL2Zhat} : g₁ = g₂ ↔ ∀ n : ℕ+, red n g₁ = red n g₂ :=
-  ⟨fun h _ ↦ h ▸ rfl, red_ext⟩
+theorem ext_iff_red {g₁ g₂ : GL2Zhat} : g₁ = g₂ ↔ ∀ n : ℕ+, red n g₁ = red n g₂ :=
+  ⟨fun h _ ↦ h ▸ rfl, ext_of_red⟩
 
 /-- **Inverse limit property of `GL₂(ℤ̂)`.** A compatible family of elements in `GL₂(ℤ / n)`
 lifts uniquely to `GL₂(ℤ̂)`. -/
@@ -161,7 +164,7 @@ theorem existsUnique_forall_red_eq (g : ∀ n : ℕ+, GL (Fin 2) (ZMod n))
       exact hA i j n
     rw [hmat]
     exact Matrix.isUnits_det_units (g n)
-  refine ⟨GeneralLinearGroup.mk'' (Matrix.of A) hunit, fun n ↦ ?_, fun b hb ↦ red_ext fun n ↦ ?_⟩
+  refine ⟨GeneralLinearGroup.mk'' (Matrix.of A) hunit, fun n ↦ ?_, fun b hb ↦ ext_of_red fun n ↦ ?_⟩
   · ext i j
     exact hA i j n
   · rw [hb n]
@@ -223,29 +226,26 @@ theorem Gamma_le_Gamma_iff {m n : ℕ+} : Gamma n ≤ Gamma m ↔ (m : ℕ) ∣ 
             (AddChar.map_zero_eq_one _).symm
   exact (ZMod.natCast_eq_zero_iff n m).mp (GeneralLinearGroup.injective_upperRightHom hgm)
 
+private theorem gl_zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ} {g₁ g₂ : GL ι (ZMod n)}
+    (h : ∀ (p k : ℕ) (_hp : p.Prime) (_hk : k ≠ 0) (hpk : p ^ k ∣ n),
+      GeneralLinearGroup.map (ZMod.castHom hpk (ZMod (p ^ k))) g₁ =
+        GeneralLinearGroup.map (ZMod.castHom hpk (ZMod (p ^ k))) g₂) :
+    g₁ = g₂ := by
+  ext i j
+  refine ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd fun p k hp hk hpk ↦ ?_
+  have hcast := congrArg
+    (fun x : GL ι (ZMod (p ^ k)) ↦ (x : Matrix ι ι (ZMod (p ^ k))) i j)
+    (h p k hp hk hpk)
+  simpa [GeneralLinearGroup.map_apply, ZMod.castHom_apply] using hcast
+
 private theorem mem_Gamma_of_forall_prime_pow {n : ℕ+} {g : GL2Zhat}
     (h : ∀ (p k : ℕ) (hp : p.Prime), p ^ k ∣ n →
       red ⟨p ^ k, pow_pos hp.pos k⟩ g = 1) : g ∈ Gamma n := by
   rw [mem_Gamma_iff]
-  ext i j
-  refine ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd fun p k hp _ hpk ↦ ?_
-  let q : ℕ+ := ⟨p ^ k, pow_pos hp.pos k⟩
-  have hq : red q g = 1 := h p k hp hpk
-  have hq_ij := congrArg
-    (fun x : GL (Fin 2) (ZMod q) ↦ (x : Matrix (Fin 2) (Fin 2) (ZMod q)) i j)
-    ((map_castHom_red (m := q) (n := n) hpk g).trans hq)
-  have hcast_lhs : (((red n g : GL (Fin 2) (ZMod n)) : Matrix (Fin 2) (Fin 2) (ZMod n)) i j).cast =
-      (GeneralLinearGroup.map (ZMod.castHom hpk (ZMod q)) (red n g) :
-        Matrix (Fin 2) (Fin 2) (ZMod q)) i j := by
-    simp only [GeneralLinearGroup.map_apply, red_apply]
-    exact (ZMod.castHom_apply (R := ZMod ↑q) (h := hpk) _).symm
-  have hcast_rhs : (((1 : GL (Fin 2) (ZMod n)) : Matrix (Fin 2) (Fin 2) (ZMod n)) i j).cast =
-      ((1 : GL (Fin 2) (ZMod q)) : Matrix (Fin 2) (Fin 2) (ZMod q)) i j := by
-    simp only [Units.val_one, Matrix.one_apply]
-    split_ifs
-    · exact ((ZMod.castHom_apply (1 : ZMod n)).symm).trans (map_one (ZMod.castHom hpk (ZMod q)))
-    · exact ZMod.cast_zero
-  exact hcast_lhs.trans (hq_ij.trans hcast_rhs.symm)
+  refine gl_zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd fun p k hp _ hpk ↦ ?_
+  exact (map_castHom_red (m := ⟨p ^ k, pow_pos hp.pos k⟩) hpk g).trans
+    ((h p k hp hpk).trans (map_one _).symm)
 
 /-- The intersection of `Gamma m` and `Gamma n` is `Gamma (PNat.lcm m n)`. -/
 theorem Gamma_lcm_eq_inf (m n : ℕ+) :
@@ -266,7 +266,7 @@ theorem Gamma_lcm_eq_inf (m n : ℕ+) :
 /-- The principal congruence subgroups intersect to the trivial subgroup. -/
 theorem iInf_Gamma_eq_bot : (⨅ n : ℕ+, (Gamma n).toSubgroup) = ⊥ := by
   ext g
-  simp [Subgroup.mem_iInf, red_ext_iff]
+  simp [Subgroup.mem_iInf, ext_iff_red]
 
 /-- Continuity into `GL₂(ℤ̂)` is detected by the finite-level reductions. -/
 theorem continuous_iff_forall_continuous_red {X : Type*} [TopologicalSpace X] {f : X → GL2Zhat} :
@@ -285,21 +285,12 @@ theorem continuous_iff_forall_continuous_red {X : Type*} [TopologicalSpace X] {f
 /-- The principal congruence subgroups `Gamma n` form a neighborhood basis of `1` in
 `GL₂(ℤ̂)`. -/
 theorem nhds_one_hasBasis_Gamma :
-    (𝓝 (1 : GL2Zhat)).HasBasis (fun _ : ℕ+ ↦ True) fun n ↦ (Gamma n : Set GL2Zhat) := by
-  refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨n, _, hn⟩ ↦ ?_⟩⟩
-  · have hdir : Directed (· ⊇ ·) fun n : ℕ+ ↦ (Gamma n : Set GL2Zhat) := fun m n ↦
-      ⟨m * n,
-        SetLike.coe_subset_coe.mpr
-          (Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_right (m : ℕ) n)),
-        SetLike.coe_subset_coe.mpr
-          (Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_left (n : ℕ) m))⟩
-    have hbot : (⋂ n : ℕ+, (Gamma n : Set GL2Zhat)) = {1} := by
-      ext g
-      simp [red_ext_iff]
-    obtain ⟨n, hn⟩ := exists_subset_nhds_of_compactSpace hdir (fun n ↦ (Gamma n).isClosed)
-      (by rwa [hbot, nhdsSet_singleton])
-    exact ⟨n, trivial, hn⟩
-  · exact Filter.mem_of_superset (Gamma n).mem_nhds_one hn
+    (𝓝 (1 : GL2Zhat)).HasBasis (fun _ : ℕ+ ↦ True) fun n ↦ (Gamma n : Set GL2Zhat) :=
+  TauCeti.hasBasis_nhds_one_of_directed_of_iInf_eq_bot
+    (fun m n ↦ ⟨m * n,
+      Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_right (m : ℕ) n),
+      Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_left (n : ℕ) m)⟩)
+    (fun n ↦ (Gamma n).isOpen) iInf_Gamma_eq_bot
 
 /-- **Every open subgroup of `GL₂(ℤ̂)` contains a principal congruence subgroup `Gamma n`.** -/
 theorem _root_.OpenSubgroup.exists_gl2Gamma_le (H : OpenSubgroup GL2Zhat) :
@@ -317,9 +308,28 @@ end CongruenceSubgroups
 
 section DeterminantAndSL2
 
+/-- Reduction modulo `n` commutes with the determinant. -/
+@[simp]
+theorem det_red (n : ℕ+) (g : GL2Zhat) :
+    GeneralLinearGroup.det (red n g) =
+      Units.map (zHat.toZMod n : Additive zHat.{0} →* ZMod n) (GeneralLinearGroup.det g) :=
+  GeneralLinearGroup.map_det (zHat.toZMod n) g
+
+/-- Reduction modulo `n` commutes with the determinant, as an equality of group homomorphisms. -/
+theorem det_comp_red (n : ℕ+) :
+    GeneralLinearGroup.det.comp (red n) =
+      (Units.map (zHat.toZMod n : Additive zHat.{0} →* ZMod n)).comp
+        (GeneralLinearGroup.det : GL2Zhat →* (Additive zHat.{0})ˣ) :=
+  MonoidHom.ext (det_red n)
+
 /-- `SL₂(ℤ̂)`, the kernel of the determinant homomorphism on `GL₂(ℤ̂)`. -/
 noncomputable def SL2Zhat : Subgroup GL2Zhat :=
   (GeneralLinearGroup.det : GL2Zhat →* (Additive zHat.{0})ˣ).ker
+
+/-- `SL₂(ℤ̂)` is the kernel of `GeneralLinearGroup.det` on `GL₂(ℤ̂)`. -/
+theorem SL2Zhat_eq_ker_det :
+    SL2Zhat = (GeneralLinearGroup.det : GL2Zhat →* (Additive zHat.{0})ˣ).ker :=
+  (rfl)
 
 @[simp]
 theorem mem_SL2Zhat_iff (g : GL2Zhat) : g ∈ SL2Zhat ↔ GeneralLinearGroup.det g = 1 :=

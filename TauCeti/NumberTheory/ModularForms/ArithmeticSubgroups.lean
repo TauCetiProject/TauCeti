@@ -187,7 +187,7 @@ theorem adjoinNegOne_le_iff {H K : OpenSubgroup G} :
 /-- Adjoining `-1` is monotone on open subgroups. -/
 theorem adjoinNegOne_mono {H K : OpenSubgroup G} (h : H ≤ K) :
     H.adjoinNegOne ≤ K.adjoinNegOne :=
-  adjoinNegOne_le_iff.mpr ⟨h.trans K.le_adjoinNegOne, K.neg_one_mem_adjoinNegOne⟩
+  OpenSubgroup.toSubgroup_le.mp (Subgroup.adjoinNegOne_mono (OpenSubgroup.toSubgroup_le.mpr h))
 
 /-- Adjoining `-1` fixes `H` if and only if `-1 ∈ H`. -/
 @[simp]

@@ -548,10 +548,13 @@ theorem index_inf_of_mul_eq_univ {H K : Subgroup G}
     trivial
   obtain ⟨h, hh, k, hk, hhk⟩ := Set.mem_mul.mp hg
   refine ⟨QuotientGroup.mk ⟨k⁻¹, K.inv_mem hk⟩, ?_⟩
-  rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, Subgroup.mem_subgroupOf,
-    Subgroup.coe_mul, InvMemClass.coe_inv, Subgroup.coe_inclusion, inv_inv]
-  have hkg : k * g = h⁻¹ := by rw [← inv_inv g, ← hhk, _root_.mul_inv_rev, mul_inv_cancel_left]
-  exact hkg ▸ H.inv_mem hh
+  rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, Subgroup.mem_subgroupOf]
+  have hkg : k * g = h⁻¹ := calc
+    k * g = k * (g⁻¹)⁻¹ := by rw [inv_inv]
+    _ = k * (h * k)⁻¹ := by rw [hhk]
+    _ = k * (k⁻¹ * h⁻¹) := by rw [_root_.mul_inv_rev]
+    _ = h⁻¹ := mul_inv_cancel_left k h⁻¹
+  simp [hkg, H.inv_mem hh]
 
 end Subgroup
 

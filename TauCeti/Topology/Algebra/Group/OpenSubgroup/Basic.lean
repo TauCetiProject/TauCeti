@@ -36,7 +36,7 @@ on the target group of the homomorphism.
 A compact set meets only finitely many left cosets of an open subgroup
 (`IsCompact.finite_image_mk`), since the coset space is discrete.
 
-Conjugation `OpenSubgroup.conj g H` defines a right action of `G` on `OpenSubgroup G` whenever
+Conjugation `OpenSubgroup.conj g H` defines a left action of `G` on `OpenSubgroup G` whenever
 multiplication is separately continuous; it fixes normal open subgroups and preserves index.
 
 ## Main instances and results
@@ -202,17 +202,17 @@ open scoped Pointwise
 
 variable [SeparatelyContinuousMul G]
 
-/-- Conjugation of an open subgroup `H ≤ G` by `g : G`: the open subgroup `g⁻¹ H g`, consisting
-of elements `x` with `g * x * g⁻¹ ∈ H`. -/
+/-- Conjugation of an open subgroup `H ≤ G` by `g : G`: the open subgroup `g H g⁻¹`, consisting
+of elements `x` with `g⁻¹ * x * g ∈ H`. -/
 def conj (g : G) (H : OpenSubgroup G) : OpenSubgroup G :=
-  H.comap (MulAut.conj g).toMonoidHom
-    ((continuous_mul_const g⁻¹).comp (continuous_const_mul g))
+  H.comap (MulAut.conj g⁻¹).toMonoidHom
+    ((continuous_mul_const (g⁻¹)⁻¹).comp (continuous_const_mul g⁻¹))
 
-/-- Membership in `conj g H` is membership of `g * x * g⁻¹` in `H`. -/
+/-- Membership in `conj g H` is membership of `g⁻¹ * x * g` in `H`. -/
 @[simp]
 theorem mem_conj_iff {g x : G} {H : OpenSubgroup G} :
-    x ∈ conj g H ↔ g * x * g⁻¹ ∈ H :=
-  Iff.rfl
+    x ∈ conj g H ↔ g⁻¹ * x * g ∈ H := by
+  simp [conj]
 
 /-- Conjugation by `1` acts trivially on open subgroups. -/
 @[simp]
@@ -220,10 +220,10 @@ theorem conj_one (H : OpenSubgroup G) : conj 1 H = H := by
   ext x
   simp
 
-/-- Conjugation forms a right action on open subgroups: `conj (g₁ * g₂) H = conj g₂ (conj g₁ H)`. -/
+/-- Conjugation forms a left action on open subgroups: `conj (g₁ * g₂) H = conj g₁ (conj g₂ H)`. -/
 @[simp]
 theorem conj_mul (g₁ g₂ : G) (H : OpenSubgroup G) :
-    conj (g₁ * g₂) H = conj g₂ (conj g₁ H) := by
+    conj (g₁ * g₂) H = conj g₁ (conj g₂ H) := by
   ext x
   simp [mul_assoc]
 
@@ -231,7 +231,7 @@ theorem conj_mul (g₁ g₂ : G) (H : OpenSubgroup G) :
 @[simp]
 theorem conj_inv_conj (g : G) (H : OpenSubgroup G) :
     conj g⁻¹ (conj g H) = H := by
-  rw [← conj_mul, mul_inv_cancel, conj_one]
+  rw [← conj_mul, inv_mul_cancel, conj_one]
 
 /-- Conjugation preserves the whole group `⊤`. -/
 -- Not `@[simp]`: `simp` already proves this via `OpenSubgroup.conj_eq_self`.
@@ -239,22 +239,22 @@ theorem conj_top (g : G) : conj g (⊤ : OpenSubgroup G) = ⊤ := by
   ext x
   simp
 
-/-- The underlying subgroup of `conj g H` is the pointwise `ConjAct` translate by `g⁻¹`. -/
+/-- The underlying subgroup of `conj g H` is the pointwise `ConjAct` translate by `g`. -/
 theorem toSubgroup_conj (g : G) (H : OpenSubgroup G) :
-    (conj g H).toSubgroup = (ConjAct.toConjAct g)⁻¹ • H.toSubgroup := by
+    (conj g H).toSubgroup = ConjAct.toConjAct g • H.toSubgroup := by
   ext x
   simp only [OpenSubgroup.mem_toSubgroup, mem_conj_iff,
-    Subgroup.mem_pointwise_smul_iff_inv_smul_mem, inv_inv, ConjAct.smul_def,
-    ConjAct.ofConjAct_toConjAct, mul_assoc]
+    Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, map_inv,
+    ConjAct.ofConjAct_toConjAct, inv_inv, mul_assoc]
 
 /-- Normal open subgroups are invariant under conjugation. -/
 @[simp]
 theorem conj_eq_self (g : G) (H : OpenSubgroup G) [H.toSubgroup.Normal] :
     conj g H = H := by
   apply OpenSubgroup.toSubgroup_injective
-  rw [toSubgroup_conj, ← map_inv ConjAct.toConjAct g]
+  rw [toSubgroup_conj]
   exact Subgroup.conjAct_pointwise_smul_eq_self
-    (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g⁻¹))
+    (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g))
 
 /-- Conjugation preserves the index of an open subgroup. -/
 @[simp]
