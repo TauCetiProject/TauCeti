@@ -21,12 +21,15 @@ broken trajectories. This file treats the case in which nothing breaks: `A x y` 
   of `(x, y)` is a push-forward from an empty space, so the twisting sum vanishes
   (`TauCeti.twistingChainSum_eq_zero_of_isEmpty`), and the chain of `(x, y)` of a twisting chain
   system is a cycle
-  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_isEmpty`).
-* The gluing condition of `TauCeti.TwistingChainSystem.exists_isRepresenting` holds trivially,
-  both sides being zero, so every family of classes `μ x y` of
-  `H_{ind x - ind y - 1}(M x y, A x y) = H_{ind x - ind y - 1}(M x y)` is represented by a twisting
-  chain system (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty`): a chain system
-  is then a choice of a cycle representing each class.
+  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_isEmpty`); this is the
+  case when the composition maps land in `A x y` and `A x y` is empty
+  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty`).
+* The gluing condition of `TauCeti.TwistingChainSystem.exists_isRepresenting`, which concerns
+  only index differences at least two, holds trivially, both sides being zero, so every family of
+  classes `μ x y` of `H_{ind x - ind y - 1}(M x y, A x y) = H_{ind x - ind y - 1}(M x y)` is
+  represented by a twisting chain system
+  (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty`): a chain system is then a
+  choice of a cycle representing each class.
 * The map `H_n(M x y) → H_n(M x y, A x y)` is an isomorphism, so the injectivity condition of
   `TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy` holds too, and any two twisting
   chain systems representing the same classes are homotopic
@@ -41,6 +44,8 @@ sphere of every dimension.
 
 * `TauCeti.twistingChainSum_eq_zero_of_isEmpty`: with no pair composable through any `z`, the
   twisting sum vanishes.
+* `TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty`: with an empty
+  boundary `A x y`, the chain of `(x, y)` is a cycle.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty`: with empty boundaries, every
   family of classes is represented by a twisting chain system.
 * `TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy_of_eq_empty`: with empty
@@ -90,6 +95,23 @@ theorem TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_isEmpty
     cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
   rw [S.twisting, twistingChainSum_eq_zero_of_isEmpty ind ι R hM]
 
+omit [Fintype P] in
+/-- Composition maps landing in an empty set have empty domains. -/
+private theorem TwistingChainSystem.isEmpty_prod_of_eq_empty
+    {ι : ∀ x y z, C(M x y × M y z, M x z)} {A : ∀ x y, Set (M x y)}
+    (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅) (z : P) :
+    IsEmpty (M x z × M z y) :=
+  ⟨fun p ↦ by simpa [hxy] using hA x z y p⟩
+
+/-- When the composition maps land in the sets `A x y` and `A x y` is empty, the chain of `(x, y)`
+of a twisting chain system is a cycle. -/
+theorem TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty
+    {ind : P → ℤ} {ι : ∀ x y z, C(M x y × M y z, M x z)} {R : Type*} [CommRing R]
+    (S : TwistingChainSystem ind ι R) {A : ∀ x y, Set (M x y)}
+    (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅) :
+    cubicalChainDifferential (M x y) R (S.chain x y) = 0 :=
+  S.cubicalChainDifferential_chain_eq_zero_of_isEmpty (isEmpty_prod_of_eq_empty hA hxy)
+
 end Sum
 
 namespace TwistingChainSystem
@@ -97,20 +119,15 @@ namespace TwistingChainSystem
 variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → TopCat.{u}}
   {ι : ∀ x y z, C(M x y × M y z, M x z)} {k : Type u} [CommRing k] {A : ∀ x y, Set (M x y)}
 
-omit [Fintype P] in
-/-- Composition maps landing in an empty set have empty domains. -/
-private theorem isEmpty_prod_of_eq_empty (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P}
-    (hxy : A x y = ∅) (z : P) : IsEmpty (M x z × M z y) :=
-  ⟨fun p ↦ by simpa [hxy] using hA x z y p⟩
-
 /-- **Representing chain systems exist when nothing breaks.** If the composition maps land in the
-sets `A x y`, and `A x y` is empty whenever `ind y < ind x`, then every family of classes `μ x y`
-of `H_{ind x - ind y - 1}(M x y, A x y)` is represented by a twisting chain system. The gluing
-condition of `TauCeti.TwistingChainSystem.exists_isRepresenting` holds because both of its sides
-vanish: the twisting sum, a sum of push-forwards from the empty products `M x z × M z y`, and the
-homology of the empty set `A x y`. -/
+sets `A x y`, and `A x y` is empty whenever `ind y + 1 < ind x`, then every family of classes
+`μ x y` of `H_{ind x - ind y - 1}(M x y, A x y)` is represented by a twisting chain system. The
+gluing condition of `TauCeti.TwistingChainSystem.exists_isRepresenting`, which only concerns index
+differences at least two, holds because both of its sides vanish: the twisting sum, a sum of
+push-forwards from the empty products `M x z × M z y`, and the homology of the empty set
+`A x y`. -/
 theorem exists_isRepresenting_of_eq_empty (hA : ∀ x z y p, ι x z y p ∈ A x y)
-    (hempty : ∀ x y, ind y < ind x → A x y = ∅)
+    (hempty : ∀ x y, ind y + 1 < ind x → A x y = ∅)
     (μ : ∀ x y, ((TopPair.ofSubset (A x y)).cubicalChainComplex k).homology
       (ind x - ind y - 1).toNat) :
     ∃ S : TwistingChainSystem ind ι k, S.IsRepresenting A μ :=
@@ -119,8 +136,8 @@ theorem exists_isRepresenting_of_eq_empty (hA : ∀ x z y p, ι x z y p ∈ A x 
     have : IsEmpty (TopPair.ofSubset (A x y)).snd := Set.isEmpty_coe_sort.2 hxy
     have : Subsingleton
         (((normalizedCubicalChainComplex k).obj (TopPair.ofSubset (A x y)).snd).homology m) :=
-      ModuleCat.subsingleton_of_isZero ((HomologicalComplex.homologyFunctor _ _ m).map_isZero
-        (isZero_normalizedCubicalChainComplex_obj_of_isEmpty _))
+      ModuleCat.subsingleton_of_isZero
+        (isZero_normalizedCubicalChainComplex_homology_of_isEmpty _ _)
     rw [twistingChainSum_eq_zero_of_isEmpty ind ι k (isEmpty_prod_of_eq_empty hA hxy) s,
       isRepresentingCycle_iff]
     -- The zero cycle is the zero of the carrier of a `ModuleCat` object, so `map_zero` applies to
@@ -144,8 +161,7 @@ theorem IsRepresenting.nonempty_homotopy_of_eq_empty
   hS.nonempty_homotopy hS' hι hA fun x y hxy ↦
     have : IsEmpty (TopPair.ofSubset (A x y)).snd := Set.isEmpty_coe_sort.2 (hempty x y hxy)
     TopPair.injective_homologyMap_cokernel_π_of_isZero k _ _
-      ((HomologicalComplex.homologyFunctor _ _ _).map_isZero
-        (isZero_normalizedCubicalChainComplex_obj_of_isEmpty _))
+      (isZero_normalizedCubicalChainComplex_homology_of_isEmpty _ _)
 
 end TwistingChainSystem
 
