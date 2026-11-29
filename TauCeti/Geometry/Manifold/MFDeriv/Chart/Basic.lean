@@ -282,7 +282,7 @@ theorem mvfderiv_extChartAt_comp_apply_self {f : M → M'} {x : M}
   rw [mvfderiv, ContinuousLinearMap.comp_apply,
     mfderiv_comp x (hasMFDerivAt_extChartAt_self (f x)).mdifferentiableAt hf,
     ContinuousLinearMap.comp_apply, mfderiv_extChartAt_eq_id]
-  -- Both sides act on `TangentSpace I' (f x)`, which is `E'` by definition.
+  -- `NormedSpace.fromTangentSpace` and `ContinuousLinearMap.id` act as the identity on `E'`.
   rfl
 
 /-- On a boundaryless manifold, the inverse of the preferred extended chart at `x` has the identity
