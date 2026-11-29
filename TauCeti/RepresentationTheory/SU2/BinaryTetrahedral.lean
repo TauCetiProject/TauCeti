@@ -89,10 +89,9 @@ theorem card_binaryTetrahedralCoords : binaryTetrahedralCoords.card = 24 := by
 
 private theorem abs_le_two_of_sum_sq_eq_four {v : Fin 4 → ℤ} (hv : ∑ i, v i ^ 2 = 4)
     (i : Fin 4) : |v i| ≤ 2 := by
-  have hi : v i ^ 2 ≤ 2 ^ 2 := by
-    rw [show (2 : ℤ) ^ 2 = 4 by norm_num, ← hv]
-    exact Finset.single_le_sum (fun j _ => sq_nonneg (v j)) (Finset.mem_univ i)
-  exact abs_le_of_sq_le_sq hi (by norm_num)
+  have hi : v i ^ 2 ≤ 4 :=
+    hv ▸ Finset.single_le_sum (fun j _ => sq_nonneg (v j)) (Finset.mem_univ i)
+  exact abs_le_of_sq_le_sq (by norm_num [hi]) (by norm_num)
 
 /-- **The doubled coordinate vectors are the integer solutions of `v₀² + v₁² + v₂² + v₃² = 4`.** -/
 theorem mem_binaryTetrahedralCoords_iff {v : Fin 4 → ℤ} :

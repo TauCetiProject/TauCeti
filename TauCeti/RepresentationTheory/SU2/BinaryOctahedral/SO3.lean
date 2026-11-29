@@ -89,15 +89,13 @@ theorem toSO3_binaryDihedralRotation_four :
   refine Subtype.ext ?_
   rw [coe_cubeRotationToSpecialOrthogonalGroup, hA, binaryDihedralRotation_def, coe_toSO3_torusHom]
   have hz : ((ZMod.toCircle (1 : ZMod (2 * 4)) : ℂ) ^ 2) = Complex.I := by
-    calc
-      ((ZMod.toCircle (1 : ZMod (2 * 4)) : ℂ) ^ 2)
-        = Complex.exp (Real.pi / 2 * Complex.I) := by
-          rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one,
-            ZMod.toCircle_natCast]
-          congr 1
-          push_cast
-          ring
-      _ = Complex.I := Complex.exp_pi_div_two_mul_I
+    have h : ((binaryDihedralRotation 4 ^ 2 : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
+        (binaryDihedralRotation 2 : Matrix (Fin 2) (Fin 2) ℂ) :=
+      congrArg Subtype.val (binaryDihedralRotation_two_mul_sq 2)
+    have h00 := congrFun (congrFun h 0) 0
+    rw [binaryDihedralRotation_def, ← map_pow, coe_torusHom, torusMatrix_apply_zero_zero,
+      Circle.coe_pow, coe_binaryDihedralRotation] at h00
+    simpa [mul_div_right_comm, Nat.cast_ofNat, Complex.exp_pi_div_two_mul_I] using h00
   ext i j
   fin_cases i <;> fin_cases j <;> simp [hz]
 
