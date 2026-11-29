@@ -45,6 +45,8 @@ the one for `B` is transported from it along the involution `z ↦ 1 − z`, whi
 * `zpowers_periph0Left`, `zpowers_periph1Right`: each class generates its fundamental group.
 * `isPathConnected_leftOpen`, `isPathConnected_rightOpen`: `A` and `B` are path connected, being
   homotopy equivalent to a circle.
+* `not_isSimplyConnected_leftOpen`, `not_isSimplyConnected_rightOpen`: neither piece is simply
+  connected, since each has infinite cyclic fundamental group.
 
 ## References
 
@@ -207,7 +209,25 @@ theorem rightOpenFundamentalGroupMulEquivInt_periph1Right :
     homeomorphMulEquivOfEq_mob01LeftRight_periph0Left.symm,
     leftOpenFundamentalGroupMulEquivInt_periph0Left]
 
-/-! ### Path-connectedness -/
+/-! ### Connectedness of the pieces -/
+
+/-- The punctured half-plane `leftOpen` is not simply connected, since
+`leftOpenFundamentalGroupMulEquivInt` identifies its fundamental group with `ℤ`. -/
+theorem not_isSimplyConnected_leftOpen : ¬ IsSimplyConnected leftOpen := by
+  intro h
+  have : SimplyConnectedSpace leftOpen := IsSimplyConnected.simplyConnectedSpace h
+  have hℤ : Subsingleton (Multiplicative ℤ) :=
+    leftOpenFundamentalGroupMulEquivInt.toEquiv.subsingleton_congr.mp inferInstance
+  exact not_subsingleton _ hℤ
+
+/-- The punctured half-plane `rightOpen` is not simply connected, since
+`rightOpenFundamentalGroupMulEquivInt` identifies its fundamental group with `ℤ`. -/
+theorem not_isSimplyConnected_rightOpen : ¬ IsSimplyConnected rightOpen := by
+  intro h
+  have : SimplyConnectedSpace rightOpen := IsSimplyConnected.simplyConnectedSpace h
+  have hℤ : Subsingleton (Multiplicative ℤ) :=
+    rightOpenFundamentalGroupMulEquivInt.toEquiv.subsingleton_congr.mp inferInstance
+  exact not_subsingleton _ hℤ
 
 /-- `A = {re z < 1}` is path connected: it is homotopy equivalent to the circle `|z| = 1/2`. -/
 theorem isPathConnected_leftOpen : IsPathConnected leftOpen := by

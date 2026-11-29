@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Convex
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.Topology.Compactification.OnePoint.Basic
@@ -51,6 +50,7 @@ computation of its fundamental group and the classification of its finite covers
   sets `A` and `B` of the standard cover, with `leftOpen_union_rightOpen`, `image_coe_leftOpen`,
   `image_coe_rightOpen`, `image_coe_leftOpen_inter_rightOpen`,
   `isSimplyConnected_leftOpen_inter_rightOpen` and `isPathConnected_leftOpen_inter_rightOpen`.
+* `leftOpen_inter_rightOpen_ssubset_univ`: the overlap is proper, since it excludes `2`.
 
 ## References
 
@@ -188,6 +188,16 @@ theorem leftOpen_union_rightOpen : leftOpen ∪ rightOpen = univ := by
   by_cases h : (z : ℂ).re < 1
   · exact Or.inl h
   · exact Or.inr (by simp only [mem_rightOpen]; linarith)
+
+/-- The overlap of `leftOpen` and `rightOpen` is a proper subset of the thrice-punctured sphere:
+the point `2` does not belong to `leftOpen`. -/
+theorem leftOpen_inter_rightOpen_ssubset_univ :
+    leftOpen ∩ rightOpen ⊂ (Set.univ : Set ThricePuncturedSphere) := by
+  refine ssubset_iff_subset_not_subset.mpr ⟨subset_univ _, fun h ↦ ?_⟩
+  let z : ThricePuncturedSphere := ⟨2, by norm_num, by norm_num⟩
+  have hz : z ∈ leftOpen := (h (mem_univ z)).1
+  have hz' : (2 : ℂ).re < 1 := mem_leftOpen.mp hz
+  norm_num at hz'
 
 /-- In `ℂ`, the set `A` is the half-plane `re z < 1` with the puncture `0` removed. The point `1`
 is not removed, as it does not lie in the half-plane. -/
