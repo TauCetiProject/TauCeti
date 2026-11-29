@@ -44,8 +44,6 @@ infinitely many components.
 * `TauCeti.isLocallyConstant_domRestrict_indicator_add_indicator`: if `s` is the union of disjoint
   open sets `U` and `V`, the function equal to `c` on `U` and to `d` on `V` is locally constant on
   `s`.
-* `ConnectedComponents.mk_injective`: on a totally disconnected space, the projection to the
-  connected components is injective.
 * `LocallyConstant.exists_eq_comp_connectedComponentsMk`: a locally constant function factors
   through the connected components.
 * `LocallyConstant.connectedComponentsLinearEquiv`: on a locally connected space, the functions on
@@ -129,13 +127,6 @@ theorem isLocallyConstant_domRestrict_indicator_add_indicator [AddZeroClass β] 
       hd.indicator_add_indicator_apply_of_mem_right _ _ hz]
 
 end TauCeti
-
-/-- On a totally disconnected space every connected component is a single point, so the projection
-to the connected components is injective. -/
-theorem ConnectedComponents.mk_injective {X : Type*} [TopologicalSpace X]
-    [TotallyDisconnectedSpace X] :
-    Function.Injective (ConnectedComponents.mk : X → ConnectedComponents X) := fun x y h ↦ by
-  simpa using ConnectedComponents.coe_eq_coe.1 h
 
 namespace LocallyConstant
 

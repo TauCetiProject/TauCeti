@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
 /-!
