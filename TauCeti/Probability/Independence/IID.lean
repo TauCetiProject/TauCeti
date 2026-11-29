@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.StrongLaw
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -23,9 +19,8 @@ under `μ`, and every `X i` pushes `μ` forward to `P`.
 This file provides the basic API for `TauCeti.IsIndependentIdenticallyDistributed`: a constructor
 from measurability, independence, and common law, projections to measurability, mutual and pairwise
 independence, identical distribution, `MeasurePreserving`, `HasLaw`, composition with measurable
-statistics, restriction along injective index maps, canonical coordinate witnesses on `Measure.pi`
-and `Measure.infinitePi`, and the strong and weak laws of large numbers for Banach-space-valued
-integrable statistics.
+statistics, restriction along injective index maps, and canonical coordinate witnesses on
+`Measure.pi` and `Measure.infinitePi`.
 
 ## Main definitions
 
@@ -47,9 +42,6 @@ integrable statistics.
 * `TauCeti.isIndependentIdenticallyDistributed_eval_pi` and
   `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi` — coordinate projections on
   product spaces are i.i.d.
-* `TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` and
-  `TauCeti.tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed` — strong and weak
-  laws of large numbers for an integrable statistic of an i.i.d. sequence.
 
 ## Source
 
@@ -70,13 +62,6 @@ integrable statistics.
   `ProbabilityTheory.iIndepFun.map_fun_eq_infinitePi_map`, and
   `ProbabilityTheory.iIndepFun_iff_map_fun_eq_infinitePi_map`
   (`Mathlib/Probability/Independence/InfinitePi.lean`).
-* `TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` generalizes the former
-  coordinate-process proof of `TauCeti.Probability.strong_law_ae_infinitePi`
-  (`TauCeti/Probability/StrongLaw.lean`) from `Measure.infinitePi` to an arbitrary i.i.d. sequence,
-  reducing to Mathlib's `ProbabilityTheory.strong_law_ae` (`Mathlib/Probability/StrongLaw.lean`);
-  `TauCeti.tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed` follows via
-  `MeasureTheory.tendstoInMeasure_of_tendsto_ae`
-  (`Mathlib/MeasureTheory/Function/ConvergenceInMeasure.lean`).
 
 ## References
 
@@ -250,50 +235,5 @@ theorem isIndependentIdenticallyDistributed_iff_map_fun_eq_infinitePi [IsProbabi
   simpa only [fun i ↦ (hmp i).map_eq] using hmap
 
 end Defs
-
-section LawOfLargeNumbers
-
-variable {Ω E F : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [MeasurableSpace F] [BorelSpace F]
-
-/-- **Strong law of large numbers for an integrable statistic of an i.i.d. sequence.** If `X` is
-i.i.d. with law `P` and `s : E → F` is `P`-integrable into a Banach space `F`, then the sample
-means `n⁻¹ • ∑_{i < n} s (X i ω)` converge `μ`-almost everywhere to `∫ y, s y ∂P`. No extra
-measurability hypothesis on `s` is needed beyond `Integrable s P`. -/
-theorem strong_law_ae_of_isIndependentIdenticallyDistributed
-    {μ : Measure Ω} {X : ℕ → Ω → E} {P : Measure E}
-    (h : IsIndependentIdenticallyDistributed μ X P) {s : E → F} (hs : Integrable s P) :
-    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
-      (𝓝 (∫ y, s y ∂P)) := by
-  have := h.isProbabilityMeasure
-  have hs_aem : ∀ i : ℕ, AEMeasurable s (μ.map (X i)) := fun i ↦ by
-    rw [h.map_eq i]
-    exact hs.1.aemeasurable
-  have hident : ∀ i : ℕ, IdentDistrib (fun ω ↦ s (X i ω)) (fun ω ↦ s (X 0 ω)) μ μ := fun i ↦
-    (h.identDistrib i 0).comp_of_aemeasurable (hs_aem i)
-  have hindep : Pairwise fun i j : ℕ ↦ IndepFun (fun ω ↦ s (X i ω)) (fun ω ↦ s (X j ω)) μ :=
-    fun _ _ hij ↦ (h.iIndepFun.comp₀ (fun _ ↦ s) h.aemeasurable hs_aem).indepFun hij
-  have hint0 : Integrable (fun ω ↦ s (X 0 ω)) μ :=
-    ((h.measurePreserving 0).integrable_comp hs.1).2 hs
-  have hmean : ∫ ω, s (X 0 ω) ∂μ = ∫ y, s y ∂P := (h.hasLaw 0).integral_comp hs.1
-  simpa only [hmean] using strong_law_ae (fun i ω ↦ s (X i ω)) hint0 hindep hident
-
-/-- **Weak law of large numbers for an integrable statistic of an i.i.d. sequence.** If `X` is
-i.i.d. with law `P` and `s : E → F` is `P`-integrable into a Banach space `F`, then the sample
-means `n⁻¹ • ∑_{i < n} s (X i ω)` converge in probability to `∫ y, s y ∂P`. -/
-theorem tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed
-    {μ : Measure Ω} {X : ℕ → Ω → E} {P : Measure E}
-    (h : IsIndependentIdenticallyDistributed μ X P) {s : E → F} (hs : Integrable s P) :
-    TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
-      (fun _ ↦ ∫ y, s y ∂P) := by
-  have := h.isProbabilityMeasure
-  have hmeas : ∀ n : ℕ,
-      AEStronglyMeasurable (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) μ := fun n ↦
-    (Finset.aestronglyMeasurable_fun_sum (Finset.range n) fun i _ ↦
-      hs.1.comp_measurePreserving (h.measurePreserving i)).const_smul (n : ℝ)⁻¹
-  exact tendstoInMeasure_of_tendsto_ae hmeas
-    (strong_law_ae_of_isIndependentIdenticallyDistributed h hs)
-
-end LawOfLargeNumbers
 
 end TauCeti

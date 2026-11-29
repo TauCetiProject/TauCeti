@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Measure.TightNormed
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -15,10 +14,10 @@ import TauCeti.MeasureTheory.Measure.Portmanteau
 # Boundedness in probability and stochastic order algebra
 
 A sequence of functions `X : ℕ → Ω → E` taking values in a seminormed group `E` is **bounded in
-probability** (written `Xₙ = O_P(1)`) under a measure `μ` if for every `ε > 0` there is a threshold
-`C > 0` such that `μ.real {ω | C < ‖X n ω‖} ≤ ε` eventually as `n → ∞`. Because `μ.real` uses the
-outer measure, no measurability assumption on `X n` is required in the definition or in the basic
-algebraic closure properties.
+probability** (written `Xₙ = O_P(1)`) under a measure `μ` if for every `ε : ℝ≥0∞` with `0 < ε`
+there is a threshold `C > 0` such that `μ {ω | C < ‖X n ω‖} ≤ ε` eventually as `n → ∞`. Because
+`μ` acts as an outer measure, no measurability assumption on `X n` is required in the definition
+or in the basic algebraic closure properties, and infinite tail masses are not collapsed to zero.
 
 ## Main definitions
 
@@ -26,8 +25,10 @@ algebraic closure properties.
 
 ## Main statements
 
-* `TauCeti.isBoundedInProbability_iff` and `TauCeti.isBoundedInProbability_of_measure_le` —
-  definitional unfolding of `IsBoundedInProbability` and sufficient `ℝ≥0∞`-valued tail criterion.
+* `TauCeti.isBoundedInProbability_iff`, `TauCeti.isBoundedInProbability_of_measure_le`, and
+  `TauCeti.isBoundedInProbability_iff_measureReal` — definitional unfolding of
+  `IsBoundedInProbability`, sufficient real-indexed `ℝ≥0∞`-valued tail criterion, and real-valued
+  characterization for finite measures.
 * `TauCeti.IsBoundedInProbability.mono_norm_ae`, `TauCeti.IsBoundedInProbability.of_norm_le_of_le`,
   `TauCeti.IsBoundedInProbability.add`, `TauCeti.IsBoundedInProbability.sub`,
   `TauCeti.IsBoundedInProbability.const_smul`, `TauCeti.IsBoundedInProbability.smul` — closure of
@@ -66,38 +67,55 @@ section Basic
 
 variable {Ω E F : Type*} [MeasurableSpace Ω] [SeminormedAddGroup E]
 
-/-- A sequence `X : ℕ → Ω → E` is **bounded in probability** (`Xₙ = O_P(1)`) under `μ` if for every
-`ε > 0` there is `C > 0` such that `μ.real {ω | C < ‖X n ω‖} ≤ ε` eventually as `n → ∞`. The sets
-are measured by the outer measure, so no measurability of `X n` is required. -/
+/-- A sequence `X : ℕ → Ω → E` is **bounded in probability** (`Xₙ = O_P(1)`) under `μ` if for
+every `ε : ℝ≥0∞` with `0 < ε` there is `C > 0` such that `μ {ω | C < ‖X n ω‖} ≤ ε` eventually as
+`n → ∞`. The sets are measured by the outer measure, so no measurability of `X n` is required. -/
 def IsBoundedInProbability (μ : Measure Ω) (X : ℕ → Ω → E) : Prop :=
-  ∀ ε > 0, ∃ C > 0, ∀ᶠ n in atTop, μ.real {ω | C < ‖X n ω‖} ≤ ε
+  ∀ ε : ℝ≥0∞, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ᶠ n in atTop, μ {ω | C < ‖X n ω‖} ≤ ε
 
 /-- Characterization of `IsBoundedInProbability`. -/
 theorem isBoundedInProbability_iff {μ : Measure Ω} {X : ℕ → Ω → E} :
     IsBoundedInProbability μ X ↔
-      ∀ ε > 0, ∃ C > 0, ∀ᶠ n in atTop, μ.real {ω | C < ‖X n ω‖} ≤ ε :=
+      ∀ ε : ℝ≥0∞, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ᶠ n in atTop, μ {ω | C < ‖X n ω‖} ≤ ε :=
   Iff.rfl
 
-/-- Boundedness in probability follows from the corresponding `ℝ≥0∞`-valued tail bound, for any
+/-- Boundedness in probability follows from the real-indexed `ℝ≥0∞`-valued tail bound, for any
 measure. -/
 theorem isBoundedInProbability_of_measure_le {μ : Measure Ω} {X : ℕ → Ω → E}
     (h : ∀ ε > 0, ∃ C > 0, ∀ᶠ n in atTop, μ {ω | C < ‖X n ω‖} ≤ ENNReal.ofReal ε) :
     IsBoundedInProbability μ X := by
   intro ε hε
-  obtain ⟨C, hC, h_ev⟩ := h ε hε
+  rcases eq_top_or_lt_top ε with rfl | hε_top
+  · exact ⟨1, one_pos, Eventually.of_forall fun _ ↦ le_top⟩
+  obtain ⟨C, hC, h_ev⟩ := h ε.toReal (ENNReal.toReal_pos hε.ne' hε_top.ne)
   refine ⟨C, hC, h_ev.mono fun n hn ↦ ?_⟩
-  rw [measureReal_def]
-  exact ENNReal.toReal_le_of_le_ofReal hε.le hn
+  simpa only [ENNReal.ofReal_toReal hε_top.ne] using hn
+
+/-- For a finite measure, boundedness in probability is equivalent to the real-valued tail bound
+`∀ ε > 0, ∃ C > 0, ∀ᶠ n in atTop, μ.real {ω | C < ‖X n ω‖} ≤ ε`. -/
+theorem isBoundedInProbability_iff_measureReal {μ : Measure Ω} [IsFiniteMeasure μ]
+    {X : ℕ → Ω → E} :
+    IsBoundedInProbability μ X ↔
+      ∀ ε : ℝ, 0 < ε → ∃ C > 0, ∀ᶠ n in atTop, μ.real {ω | C < ‖X n ω‖} ≤ ε := by
+  refine ⟨fun h ε hε ↦ ?_, fun h ↦ isBoundedInProbability_of_measure_le fun ε hε ↦ ?_⟩
+  · obtain ⟨C, hC, h_ev⟩ := h (ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)
+    refine ⟨C, hC, h_ev.mono fun n hn ↦ ?_⟩
+    rw [measureReal_def]
+    exact ENNReal.toReal_le_of_le_ofReal hε.le hn
+  · obtain ⟨C, hC, h_ev⟩ := h ε hε
+    refine ⟨C, hC, h_ev.mono fun n hn ↦ ?_⟩
+    rw [← ENNReal.ofReal_toReal (measure_ne_top μ _)]
+    exact ENNReal.ofReal_le_ofReal hn
 
 /-- A deterministic constant sequence is bounded in probability for any measure. -/
 theorem isBoundedInProbability_const (μ : Measure Ω) (c : E) :
     IsBoundedInProbability μ (fun _ _ ↦ c) := by
-  intro ε hε
+  intro ε _
   refine ⟨‖c‖ + 1, by positivity, Eventually.of_forall fun _ ↦ ?_⟩
   have hempty : {_ω : Ω | ‖c‖ + 1 < ‖c‖} = ∅ :=
     Set.eq_empty_iff_forall_notMem.2 fun _ h ↦ by linarith [Set.mem_ofPred_eq.mp h]
-  rw [hempty, measureReal_empty]
-  exact hε.le
+  rw [hempty, measure_empty]
+  exact zero_le
 
 /-- Negation preserves boundedness in probability for any measure. -/
 theorem IsBoundedInProbability.neg {μ : Measure Ω} {X : ℕ → Ω → E}
@@ -106,9 +124,9 @@ theorem IsBoundedInProbability.neg {μ : Measure Ω} {X : ℕ → Ω → E}
   simpa only [norm_neg] using hX ε hε
 
 /-- A sequence whose norm is eventually almost everywhere dominated by a sequence bounded in
-probability is itself bounded in probability, under a finite measure. -/
+probability is itself bounded in probability, for any measure. -/
 theorem IsBoundedInProbability.mono_norm_ae [SeminormedAddGroup F] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {X : ℕ → Ω → E} {Y : ℕ → Ω → F}
+    {X : ℕ → Ω → E} {Y : ℕ → Ω → F}
     (hX : IsBoundedInProbability μ X) (hle : ∀ᶠ n in atTop, ∀ᵐ ω ∂μ, ‖Y n ω‖ ≤ ‖X n ω‖) :
     IsBoundedInProbability μ Y := by
   intro ε hε
@@ -118,23 +136,23 @@ theorem IsBoundedInProbability.mono_norm_ae [SeminormedAddGroup F] {μ : Measure
   have hsub : {ω | C < ‖Y n ω‖} ≤ᵐ[μ] {ω | C < ‖X n ω‖} := by
     filter_upwards [hle_n] with ω hω hY
     exact lt_of_lt_of_le hY hω
-  exact (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)).trans hn
+  exact (measure_mono_ae hsub).trans hn
 
-/-- If `X` and `Y` are bounded in probability under a finite measure `μ` and `‖Z n ω‖` is
-bounded by `C c₁ c₂` whenever `‖X n ω‖ ≤ c₁` and `‖Y n ω‖ ≤ c₂` for positive thresholds `c₁, c₂`
-with `0 < C c₁ c₂`, then `Z` is bounded in probability under `μ`. -/
+/-- If `X` and `Y` are bounded in probability under `μ` and `‖Z n ω‖` is bounded by `C c₁ c₂`
+whenever `‖X n ω‖ ≤ c₁` and `‖Y n ω‖ ≤ c₂` for positive thresholds `c₁, c₂` with `0 < C c₁ c₂`,
+then `Z` is bounded in probability under `μ`. -/
 theorem IsBoundedInProbability.of_norm_le_of_le
     {E₁ E₂ E₃ : Type*} [SeminormedAddGroup E₁] [SeminormedAddGroup E₂] [SeminormedAddGroup E₃]
-    {μ : Measure Ω} [IsFiniteMeasure μ]
-    {X : ℕ → Ω → E₁} {Y : ℕ → Ω → E₂} {Z : ℕ → Ω → E₃}
+    {μ : Measure Ω} {X : ℕ → Ω → E₁} {Y : ℕ → Ω → E₂} {Z : ℕ → Ω → E₃}
     (hX : IsBoundedInProbability μ X) (hY : IsBoundedInProbability μ Y)
     (C : ℝ → ℝ → ℝ) (hC_pos : ∀ {c₁ c₂}, 0 < c₁ → 0 < c₂ → 0 < C c₁ c₂)
     (hbound : ∀ {c₁ c₂}, 0 < c₁ → 0 < c₂ → ∀ n ω,
       ‖X n ω‖ ≤ c₁ → ‖Y n ω‖ ≤ c₂ → ‖Z n ω‖ ≤ C c₁ c₂) :
     IsBoundedInProbability μ Z := by
   intro ε hε
-  obtain ⟨c₁, hc₁, hX_ev⟩ := hX (ε / 2) (half_pos hε)
-  obtain ⟨c₂, hc₂, hY_ev⟩ := hY (ε / 2) (half_pos hε)
+  have hε2 : 0 < ε / 2 := ENNReal.div_pos hε.ne' ENNReal.ofNat_ne_top
+  obtain ⟨c₁, hc₁, hX_ev⟩ := hX (ε / 2) hε2
+  obtain ⟨c₂, hc₂, hY_ev⟩ := hY (ε / 2) hε2
   refine ⟨C c₁ c₂, hC_pos hc₁ hc₂, ?_⟩
   filter_upwards [hX_ev, hY_ev] with n hn₁ hn₂
   have hsub : {ω | C c₁ c₂ < ‖Z n ω‖} ⊆ {ω | c₁ < ‖X n ω‖} ∪ {ω | c₂ < ‖Y n ω‖} := by
@@ -143,31 +161,30 @@ theorem IsBoundedInProbability.of_norm_le_of_le
     rw [Set.mem_union, not_or] at hmem
     exact not_le_of_gt (Set.mem_ofPred_eq.mp hω)
       (hbound hc₁ hc₂ n ω (not_lt.1 hmem.1) (not_lt.1 hmem.2))
-  calc μ.real {ω | C c₁ c₂ < ‖Z n ω‖}
-      ≤ μ.real ({ω | c₁ < ‖X n ω‖} ∪ {ω | c₂ < ‖Y n ω‖}) := measureReal_mono hsub
-    _ ≤ μ.real {ω | c₁ < ‖X n ω‖} + μ.real {ω | c₂ < ‖Y n ω‖} := measureReal_union_le _ _
+  calc μ {ω | C c₁ c₂ < ‖Z n ω‖}
+      ≤ μ ({ω | c₁ < ‖X n ω‖} ∪ {ω | c₂ < ‖Y n ω‖}) := measure_mono hsub
+    _ ≤ μ {ω | c₁ < ‖X n ω‖} + μ {ω | c₂ < ‖Y n ω‖} := measure_union_le _ _
     _ ≤ ε / 2 + ε / 2 := add_le_add hn₁ hn₂
-    _ = ε := add_halves ε
+    _ = ε := ENNReal.add_halves ε
 
-/-- The sum of two sequences bounded in probability is bounded in probability, under a finite
-measure. -/
-theorem IsBoundedInProbability.add {μ : Measure Ω} [IsFiniteMeasure μ] {X Y : ℕ → Ω → E}
+/-- The sum of two sequences bounded in probability is bounded in probability, for any measure. -/
+theorem IsBoundedInProbability.add {μ : Measure Ω} {X Y : ℕ → Ω → E}
     (hX : IsBoundedInProbability μ X) (hY : IsBoundedInProbability μ Y) :
     IsBoundedInProbability μ (fun n ω ↦ X n ω + Y n ω) :=
   hX.of_norm_le_of_le hY (· + ·) (fun hc₁ hc₂ ↦ by positivity)
     fun _ _ _ _ h1 h2 ↦ (norm_add_le _ _).trans (add_le_add h1 h2)
 
-/-- The difference of two sequences bounded in probability is bounded in probability, under a
-finite measure. -/
-theorem IsBoundedInProbability.sub {μ : Measure Ω} [IsFiniteMeasure μ] {X Y : ℕ → Ω → E}
+/-- The difference of two sequences bounded in probability is bounded in probability, for any
+measure. -/
+theorem IsBoundedInProbability.sub {μ : Measure Ω} {X Y : ℕ → Ω → E}
     (hX : IsBoundedInProbability μ X) (hY : IsBoundedInProbability μ Y) :
     IsBoundedInProbability μ (fun n ω ↦ X n ω - Y n ω) := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
 
 /-- Scaling a sequence bounded in probability by a sequence bounded in probability yields a sequence
-bounded in probability, under a finite measure. -/
+bounded in probability, for any measure. -/
 theorem IsBoundedInProbability.smul {𝕜 : Type*} [SeminormedAddGroup 𝕜]
-    [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {μ : Measure Ω} [IsFiniteMeasure μ]
+    [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {μ : Measure Ω}
     {U : ℕ → Ω → 𝕜} {V : ℕ → Ω → E}
     (hU : IsBoundedInProbability μ U) (hV : IsBoundedInProbability μ V) :
     IsBoundedInProbability μ (fun n ω ↦ U n ω • V n ω) :=
@@ -175,9 +192,9 @@ theorem IsBoundedInProbability.smul {𝕜 : Type*} [SeminormedAddGroup 𝕜]
     fun hc₁ _ _ _ h1 h2 ↦ (norm_smul_le _ _).trans (mul_le_mul h1 h2 (norm_nonneg _) hc₁.le)
 
 /-- Scaling a sequence bounded in probability by a fixed constant preserves boundedness in
-probability, under a finite measure. -/
+probability, for any measure. -/
 theorem IsBoundedInProbability.const_smul {𝕜 : Type*} [SeminormedAddGroup 𝕜]
-    [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {μ : Measure Ω} [IsFiniteMeasure μ]
+    [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {μ : Measure Ω}
     {X : ℕ → Ω → E} (hX : IsBoundedInProbability μ X) (c : 𝕜) :
     IsBoundedInProbability μ (fun n ω ↦ c • X n ω) :=
   (isBoundedInProbability_const μ c).smul hX
@@ -284,10 +301,7 @@ theorem isTightMeasureSet_range_of_isBoundedInProbability [ProperSpace E] [Borel
   refine isTightMeasureSet_range_of_tendsto_limsup_measure_norm_gt ?_
   rw [ENNReal.tendsto_atTop_zero]
   intro ε hε
-  rcases eq_top_or_lt_top ε with rfl | hε_top
-  · exact ⟨0, fun _ _ ↦ le_top⟩
-  have hε_pos : 0 < ε.toReal := ENNReal.toReal_pos hε.ne' hε_top.ne
-  obtain ⟨C, _, hC⟩ := hbd ε.toReal hε_pos
+  obtain ⟨C, _, hC⟩ := hbd ε hε
   refine ⟨C, fun r hr ↦ limsup_le_of_le (by isBoundedDefault) ?_⟩
   filter_upwards [hC] with n hn
   calc (μ.map (X n)) {x : E | r < ‖x‖}
@@ -295,10 +309,7 @@ theorem isTightMeasureSet_range_of_isBoundedInProbability [ProperSpace E] [Borel
           Measure.map_apply_of_aemeasurable (hX n)
             (isOpen_lt continuous_const continuous_norm).measurableSet
     _ ≤ μ {ω | C < ‖X n ω‖} := measure_mono fun ω (hω : r < ‖X n ω‖) ↦ hr.trans_lt hω
-    _ = ENNReal.ofReal (μ.real {ω | C < ‖X n ω‖}) :=
-          (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
-    _ ≤ ENNReal.ofReal ε.toReal := ENNReal.ofReal_le_ofReal hn
-    _ = ε := ENNReal.ofReal_toReal hε_top.ne
+    _ ≤ ε := hn
 
 /-- In a proper normed group with its Borel σ-algebra, a sequence of almost-everywhere measurable
 maps under a finite measure is bounded in probability if and only if its sequence of laws is
@@ -317,23 +328,23 @@ variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω]
 
 /-- **Stochastic order domination `O_P(1) · o_P(1) = o_P(1)`.** If `U` is bounded in probability,
 `V` tends to `0` in measure, and `‖W n ω‖ ≤ ‖U n ω‖ * ‖V n ω‖` for all `n` and `ω`, then `W` tends
-to `0` in measure under any finite measure. -/
+to `0` in measure, for any measure. -/
 theorem tendstoInMeasure_zero_of_norm_le_mul_of_isBoundedInProbability
     {E₁ E₂ E₃ : Type*} [SeminormedAddGroup E₁] [SeminormedAddGroup E₂]
-    [SeminormedAddGroup E₃] {μ : Measure Ω} [IsFiniteMeasure μ]
+    [SeminormedAddGroup E₃] {μ : Measure Ω}
     {U : ℕ → Ω → E₁} {V : ℕ → Ω → E₂} {W : ℕ → Ω → E₃}
     (hU : IsBoundedInProbability μ U) (hV : TendstoInMeasure μ V atTop (fun _ ↦ 0))
     (hle : ∀ n ω, ‖W n ω‖ ≤ ‖U n ω‖ * ‖V n ω‖) :
     TendstoInMeasure μ W atTop (fun _ ↦ 0) := by
-  rw [tendstoInMeasure_iff_measureReal_dist] at hV ⊢
+  rw [tendstoInMeasure_iff_dist] at hV ⊢
   simp_rw [dist_zero_right] at hV ⊢
   intro ε hε
-  rw [Metric.tendsto_nhds]
+  rw [ENNReal.tendsto_nhds_zero]
   intro δ hδ
-  obtain ⟨C, hC, hU_ev⟩ := hU (δ / 2) (half_pos hδ)
-  have hV_ev := Metric.tendsto_nhds.1 (hV (ε / C) (by positivity)) (δ / 2) (half_pos hδ)
+  have hδ2 : 0 < δ / 2 := ENNReal.div_pos hδ.ne' ENNReal.ofNat_ne_top
+  obtain ⟨C, hC, hU_ev⟩ := hU (δ / 2) hδ2
+  have hV_ev := ENNReal.tendsto_nhds_zero.1 (hV (ε / C) (by positivity)) (δ / 2) hδ2
   filter_upwards [hU_ev, hV_ev] with n hnU hnV
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg] at hnV ⊢
   have hsub : {ω | ε ≤ ‖W n ω‖} ⊆ {ω | C < ‖U n ω‖} ∪ {ω | ε / C ≤ ‖V n ω‖} := by
     intro ω hω
     by_contra hmem
@@ -347,18 +358,18 @@ theorem tendstoInMeasure_zero_of_norm_le_mul_of_isBoundedInProbability
         _ < C * (ε / C) := mul_lt_mul_of_pos_left h2 hC
         _ = ε := mul_div_cancel₀ ε hC.ne'
     linarith [Set.mem_ofPred_eq.mp hω]
-  calc μ.real {ω | ε ≤ ‖W n ω‖}
-      ≤ μ.real ({ω | C < ‖U n ω‖} ∪ {ω | ε / C ≤ ‖V n ω‖}) := measureReal_mono hsub
-    _ ≤ μ.real {ω | C < ‖U n ω‖} + μ.real {ω | ε / C ≤ ‖V n ω‖} := measureReal_union_le _ _
-    _ < δ / 2 + δ / 2 := add_lt_add_of_le_of_lt hnU hnV
-    _ = δ := add_halves δ
+  calc μ {ω | ε ≤ ‖W n ω‖}
+      ≤ μ ({ω | C < ‖U n ω‖} ∪ {ω | ε / C ≤ ‖V n ω‖}) := measure_mono hsub
+    _ ≤ μ {ω | C < ‖U n ω‖} + μ {ω | ε / C ≤ ‖V n ω‖} := measure_union_le _ _
+    _ ≤ δ / 2 + δ / 2 := add_le_add hnU hnV
+    _ = δ := ENNReal.add_halves δ
 
 /-- **Stochastic order algebra `O_P(1) • o_P(1) = o_P(1)`.** Scaling a sequence tending to `0` in
-measure by a sequence bounded in probability yields a sequence tending to `0` in measure, under
-any finite measure. -/
+measure by a sequence bounded in probability yields a sequence tending to `0` in measure, for any
+measure. -/
 theorem tendstoInMeasure_smul_zero_of_isBoundedInProbability
     [SeminormedAddGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {U : ℕ → Ω → 𝕜} {V : ℕ → Ω → E}
+    {μ : Measure Ω} {U : ℕ → Ω → 𝕜} {V : ℕ → Ω → E}
     (hU : IsBoundedInProbability μ U) (hV : TendstoInMeasure μ V atTop (fun _ ↦ 0)) :
     TendstoInMeasure μ (fun n ω ↦ U n ω • V n ω) atTop (fun _ ↦ 0) :=
   tendstoInMeasure_zero_of_norm_le_mul_of_isBoundedInProbability hU hV fun n ω ↦
@@ -366,10 +377,10 @@ theorem tendstoInMeasure_smul_zero_of_isBoundedInProbability
 
 /-- **Stochastic order algebra `o_P(1) • O_P(1) = o_P(1)`.** Scaling a sequence bounded in
 probability by a scalar sequence tending to `0` in measure yields a sequence tending to `0` in
-measure, under any finite measure. -/
+measure, for any measure. -/
 theorem tendstoInMeasure_smul_zero_of_tendstoInMeasure_zero
     [SeminormedAddGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {U : ℕ → Ω → 𝕜} {V : ℕ → Ω → E}
+    {μ : Measure Ω} {U : ℕ → Ω → 𝕜} {V : ℕ → Ω → E}
     (hU : TendstoInMeasure μ U atTop (fun _ ↦ 0)) (hV : IsBoundedInProbability μ V) :
     TendstoInMeasure μ (fun n ω ↦ U n ω • V n ω) atTop (fun _ ↦ 0) :=
   tendstoInMeasure_zero_of_norm_le_mul_of_isBoundedInProbability hV hU fun n ω ↦
@@ -377,19 +388,19 @@ theorem tendstoInMeasure_smul_zero_of_tendstoInMeasure_zero
 
 /-- **Stochastic order algebra `O_P(1) * o_P(1) = o_P(1)`.** Multiplying a sequence bounded in
 probability by a sequence tending to `0` in measure yields a sequence tending to `0` in measure,
-under any finite measure. -/
+for any measure. -/
 theorem tendstoInMeasure_mul_zero_of_isBoundedInProbability
-    {R : Type*} [NonUnitalSeminormedRing R] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {R : Type*} [NonUnitalSeminormedRing R] {μ : Measure Ω}
     {U V : ℕ → Ω → R}
     (hU : IsBoundedInProbability μ U) (hV : TendstoInMeasure μ V atTop (fun _ ↦ 0)) :
     TendstoInMeasure μ (fun n ω ↦ U n ω * V n ω) atTop (fun _ ↦ 0) := by
   simpa only [smul_eq_mul] using tendstoInMeasure_smul_zero_of_isBoundedInProbability hU hV
 
 /-- **Stochastic order algebra `o_P(1) * O_P(1) = o_P(1)`.** Multiplying a sequence tending to `0`
-in measure by a sequence bounded in probability yields a sequence tending to `0` in measure, under
-any finite measure. -/
+in measure by a sequence bounded in probability yields a sequence tending to `0` in measure, for any
+measure. -/
 theorem tendstoInMeasure_mul_zero_of_tendstoInMeasure_zero
-    {R : Type*} [NonUnitalSeminormedRing R] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {R : Type*} [NonUnitalSeminormedRing R] {μ : Measure Ω}
     {U V : ℕ → Ω → R}
     (hU : TendstoInMeasure μ U atTop (fun _ ↦ 0)) (hV : IsBoundedInProbability μ V) :
     TendstoInMeasure μ (fun n ω ↦ U n ω * V n ω) atTop (fun _ ↦ 0) := by

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -16,8 +15,9 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 A family of measures `Q` on varying measurable spaces `Ω i` is **contiguous** to `P` along a
 filter `l` (written `IsContiguous l P Q`, corresponding to the classical notation `Q ◁ P`) if for
-every family of measurable events `A i : Set (Ω i)`, `(P i).real (A i) → 0` along `l` implies
-`(Q i).real (A i) → 0` along `l`.
+every family of measurable events `A i : Set (Ω i)`, `P i (A i) → 0` along `l` implies
+`Q i (A i) → 0` along `l`. Using extended nonnegative masses prevents infinite-mass events from
+masquerading as null events when `P` or `Q` is not finite.
 
 Contiguity is an asymptotic analogue of absolute continuity: it forms a preorder (reflexive and
 transitive), transfers convergence in probability to a constant from `P` to `Q`, follows from
@@ -32,17 +32,18 @@ continuity `Q i ≪ P i` together with uniform tail control of the likelihood ra
 
 ## Main statements
 
-* `TauCeti.isContiguous_iff` — definitional characterization.
+* `TauCeti.isContiguous_iff` and `TauCeti.isContiguous_iff_measureReal` — definitional
+  characterization and real-valued characterization for families of finite measures.
 * `TauCeti.IsContiguous.refl` and `TauCeti.IsContiguous.trans` — reflexivity and transitivity.
 * `TauCeti.isContiguous_of_tendsto_tvDist_zero` — vanishing total variation distance implies
   contiguity.
-* `TauCeti.IsContiguous.tendsto_measureReal_dist_ge_zero` and
+* `TauCeti.IsContiguous.tendsto_measure_dist_ge_zero` and
   `TauCeti.IsContiguous.tendstoInMeasure_const` — contiguity transfers convergence in probability
   to a constant.
 * `TauCeti.isContiguous_of_absolutelyContinuous_of_measureReal_rnDeriv_gt_le` — eventual absolute
   continuity plus uniform tail control of likelihood ratios implies contiguity.
-* `TauCeti.isContiguous_const_of_absolutelyContinuous` — constant finite measures with `Q₀ ≪ P₀`
-  are contiguous along any filter.
+* `TauCeti.isContiguous_const_of_absolutelyContinuous` — constant measures with `Q₀ ≪ P₀` and
+  `Q₀` finite are contiguous along any filter.
 
 ## References
 
@@ -64,20 +65,33 @@ section Basic
 variable {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
 
 /-- `IsContiguous l P Q` states that `Q` is **contiguous** to `P` along the filter `l` (classically
-`Q ◁ P`): for every family of measurable events `A i : Set (Ω i)`, `(P i).real (A i) → 0` along
-`l` implies `(Q i).real (A i) → 0` along `l`. -/
+`Q ◁ P`): for every family of measurable events `A i : Set (Ω i)`, `P i (A i) → 0` along `l`
+implies `Q i (A i) → 0` along `l`. -/
 def IsContiguous (l : Filter ι) (P Q : (i : ι) → Measure (Ω i)) : Prop :=
   ∀ A : (i : ι) → Set (Ω i), (∀ i, MeasurableSet (A i)) →
-    Tendsto (fun i ↦ (P i).real (A i)) l (𝓝 0) →
-    Tendsto (fun i ↦ (Q i).real (A i)) l (𝓝 0)
+    Tendsto (fun i ↦ P i (A i)) l (𝓝 0) →
+    Tendsto (fun i ↦ Q i (A i)) l (𝓝 0)
 
 /-- Characterization of `IsContiguous`. -/
 theorem isContiguous_iff {l : Filter ι} {P Q : (i : ι) → Measure (Ω i)} :
     IsContiguous l P Q ↔
       ∀ A : (i : ι) → Set (Ω i), (∀ i, MeasurableSet (A i)) →
-        Tendsto (fun i ↦ (P i).real (A i)) l (𝓝 0) →
-        Tendsto (fun i ↦ (Q i).real (A i)) l (𝓝 0) :=
+        Tendsto (fun i ↦ P i (A i)) l (𝓝 0) →
+        Tendsto (fun i ↦ Q i (A i)) l (𝓝 0) :=
   Iff.rfl
+
+/-- For families of finite measures, contiguity is equivalent to the real-valued condition that
+`(P i).real (A i) → 0` implies `(Q i).real (A i) → 0` for every family of measurable events `A`. -/
+theorem isContiguous_iff_measureReal {l : Filter ι} {P Q : (i : ι) → Measure (Ω i)}
+    [∀ i, IsFiniteMeasure (P i)] [∀ i, IsFiniteMeasure (Q i)] :
+    IsContiguous l P Q ↔
+      ∀ A : (i : ι) → Set (Ω i), (∀ i, MeasurableSet (A i)) →
+        Tendsto (fun i ↦ (P i).real (A i)) l (𝓝 0) →
+        Tendsto (fun i ↦ (Q i).real (A i)) l (𝓝 0) := by
+  simp_rw [isContiguous_iff,
+    ← ENNReal.tendsto_toReal_zero_iff (fun i ↦ measure_ne_top (P i) _),
+    ← ENNReal.tendsto_toReal_zero_iff (fun i ↦ measure_ne_top (Q i) _)]
+  rfl
 
 /-- Contiguity is reflexive. -/
 @[refl]
@@ -97,6 +111,7 @@ theorem isContiguous_of_tendsto_tvDist_zero {l : Filter ι} {P Q : (i : ι) → 
     [∀ i, IsFiniteMeasure (P i)] [∀ i, IsFiniteMeasure (Q i)]
     (htv : Tendsto (fun i ↦ tvDist (P i) (Q i)) l (𝓝 0)) :
     IsContiguous l P Q := by
+  rw [isContiguous_iff_measureReal]
   intro A hA hP
   refine squeeze_zero (fun _ ↦ measureReal_nonneg) (fun i ↦ ?_)
     (by simpa only [add_zero] using hP.add htv)
@@ -105,28 +120,28 @@ theorem isContiguous_of_tendsto_tvDist_zero {l : Filter ι} {P Q : (i : ι) → 
 
 /-- Under contiguity, convergence to a constant in `P`-probability along varying sample spaces
 implies convergence to the same constant in `Q`-probability. -/
-theorem IsContiguous.tendsto_measureReal_dist_ge_zero {E : Type*} [PseudoMetricSpace E]
+theorem IsContiguous.tendsto_measure_dist_ge_zero {E : Type*} [PseudoMetricSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {l : Filter ι} {P Q : (i : ι) → Measure (Ω i)}
     (h : IsContiguous l P Q) {X : (i : ι) → Ω i → E} (hX : ∀ i, Measurable (X i)) {c : E}
-    (hP : ∀ ε > 0, Tendsto (fun i ↦ (P i).real {ω | ε ≤ dist (X i ω) c}) l (𝓝 0)) :
-    ∀ ε > 0, Tendsto (fun i ↦ (Q i).real {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := fun ε hε ↦
+    (hP : ∀ ε > 0, Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0)) :
+    ∀ ε > 0, Tendsto (fun i ↦ Q i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := fun ε hε ↦
   h (fun i ↦ {ω | ε ≤ dist (X i ω) c})
     (fun i ↦
       (isClosed_le continuous_const (continuous_id.dist continuous_const)).measurableSet.preimage
         (hX i))
     (hP ε hε)
 
-/-- Under contiguity for constant finite measures on a shared sample space, convergence in
-`P₀`-measure to a constant implies convergence in `Q₀`-measure to the same constant. -/
+/-- Under contiguity for constant measures on a shared sample space, convergence in `P₀`-measure
+to a constant implies convergence in `Q₀`-measure to the same constant. -/
 theorem IsContiguous.tendstoInMeasure_const {Ω₀ E : Type*} [MeasurableSpace Ω₀]
     [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {l : Filter ι} {P₀ Q₀ : Measure Ω₀} [IsFiniteMeasure P₀] [IsFiniteMeasure Q₀]
+    {l : Filter ι} {P₀ Q₀ : Measure Ω₀}
     (h : IsContiguous l (fun _ ↦ P₀) (fun _ ↦ Q₀))
     {X : ι → Ω₀ → E} (hX : ∀ i, Measurable (X i)) {c : E}
     (hP : TendstoInMeasure P₀ X l (fun _ ↦ c)) :
     TendstoInMeasure Q₀ X l (fun _ ↦ c) := by
-  rw [tendstoInMeasure_iff_measureReal_dist] at hP ⊢
-  exact h.tendsto_measureReal_dist_ge_zero hX hP
+  rw [tendstoInMeasure_iff_dist] at hP ⊢
+  exact h.tendsto_measure_dist_ge_zero hX hP
 
 /-- **Contiguity from absolute continuity and uniform tail control of likelihood ratios.** If
 `P i`, `Q i` are finite measures with `Q i ≪ P i` eventually along `l`, and the `Q i`-mass of
@@ -138,6 +153,7 @@ theorem isContiguous_of_absolutelyContinuous_of_measureReal_rnDeriv_gt_le {l : F
     (hui : ∀ ε > 0, ∃ C : ℝ≥0,
       ∀ᶠ i in l, (Q i).real {ω | (C : ℝ≥0∞) < (Q i).rnDeriv (P i) ω} ≤ ε) :
     IsContiguous l P Q := by
+  rw [isContiguous_iff_measureReal]
   intro A hA hP
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -178,16 +194,12 @@ theorem isContiguous_of_absolutelyContinuous_of_measureReal_rnDeriv_gt_le {l : F
     _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le h_low h_tail
     _ = ε := add_halves ε
 
-/-- For constant finite measures `P₀`, `Q₀`, absolute continuity `Q₀ ≪ P₀` implies contiguity
-along any filter `l`. -/
+/-- For constant measures `P₀`, `Q₀` with `Q₀` finite, absolute continuity `Q₀ ≪ P₀` implies
+contiguity along any filter `l`. -/
 theorem isContiguous_const_of_absolutelyContinuous {Ω₀ : Type*} [MeasurableSpace Ω₀]
-    (l : Filter ι) {P₀ Q₀ : Measure Ω₀} [IsFiniteMeasure P₀] [IsFiniteMeasure Q₀]
-    (h : Q₀ ≪ P₀) : IsContiguous l (fun _ ↦ P₀) (fun _ ↦ Q₀) := by
-  intro A _ hP
-  have hP' : Tendsto (fun i ↦ P₀ (A i)) l (𝓝 0) :=
-    (ENNReal.tendsto_toReal_zero_iff (fun _ ↦ measure_ne_top P₀ _)).1 hP
-  have hQ' := h.tendsto_measure_zero hP'
-  exact (ENNReal.tendsto_toReal_zero_iff (fun _ ↦ measure_ne_top Q₀ _)).2 hQ'
+    (l : Filter ι) {P₀ Q₀ : Measure Ω₀} [IsFiniteMeasure Q₀]
+    (h : Q₀ ≪ P₀) : IsContiguous l (fun _ ↦ P₀) (fun _ ↦ Q₀) :=
+  fun _ _ hP ↦ h.tendsto_measure_zero hP
 
 end Basic
 

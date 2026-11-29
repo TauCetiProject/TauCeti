@@ -10,21 +10,22 @@ public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+public import TauCeti.Probability.Independence.IID
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.Probability.Independence.IID
 import TauCeti.Analysis.SpecialFunctions.Choose
 
 /-!
 # Strong laws of large numbers
 
 Mathlib's `ProbabilityTheory.strong_law_ae` takes a sequence of pairwise independent, identically
-distributed, integrable random variables on an abstract probability space. The canonical carrier of
-such a sequence is the countable power `Measure.infinitePi fun _ : ℕ => Q` with its coordinate maps,
-and this file specializes the strong law to it. It also proves the infinite-mean extension for
-real variables whose positive part has infinite mean and whose negative part has finite mean: their
-averages tend almost surely to infinity. This form permits inverting sums in renewal and occupation
-limit theorems without a finite-mean hypothesis.
+distributed, integrable random variables on an abstract probability space. This file proves the
+strong and weak laws of large numbers for an integrable statistic of any
+`TauCeti.IsIndependentIdenticallyDistributed` sequence, and specializes the strong law to the
+canonical carrier `Measure.infinitePi fun _ : ℕ => Q` with its coordinate maps. It also proves the
+infinite-mean extension for real variables whose positive part has infinite mean and whose negative
+part has finite mean: their averages tend almost surely to infinity. This form permits inverting
+sums in renewal and occupation limit theorems without a finite-mean hypothesis.
 
 For variables with no moment assumptions, the fraction of coordinates whose norm exceeds a
 threshold tending to infinity still tends almost surely to zero. The event is simultaneous for
@@ -36,6 +37,9 @@ strong law then controls the averages over these corners.
 
 ## Main results
 
+* `TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` and
+  `TauCeti.tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed` — strong and weak
+  laws of large numbers for an integrable statistic of an i.i.d. sequence.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
   `n⁻¹ • ∑_{i < n} f (xᵢ)` converge `Q^{⊗ℕ}`-almost everywhere to `∫ f dQ`.
 * `TauCeti.Probability.measurableSet_tendsto_average_integral` — the corresponding convergence
@@ -70,6 +74,16 @@ The infinite-mean extension applies Mathlib's strong law to bounded truncations 
 part and to the integrable negative part, and uses monotone convergence to make the truncated
 expectations arbitrarily large.
 
+## Source
+
+* `TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` generalizes the former
+  coordinate-process proof of `TauCeti.Probability.strong_law_ae_infinitePi` from
+  `Measure.infinitePi` to an arbitrary i.i.d. sequence, reducing to Mathlib's
+  `ProbabilityTheory.strong_law_ae` (`Mathlib/Probability/StrongLaw.lean`);
+  `TauCeti.tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed` follows via
+  `MeasureTheory.tendstoInMeasure_of_tendsto_ae`
+  (`Mathlib/MeasureTheory/Function/ConvergenceInMeasure.lean`).
+
 ## References
 
 * William Feller, *An Introduction to Probability Theory and Its Applications*, vol. II,
@@ -85,6 +99,51 @@ open Filter MeasureTheory ProbabilityTheory
 open scoped Topology
 
 namespace TauCeti
+
+section LawOfLargeNumbers
+
+variable {Ω α E : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **Strong law of large numbers for an integrable statistic of an i.i.d. sequence.** If `X` is
+i.i.d. with law `P` and `s : α → E` is `P`-integrable into a Banach space `E`, then the sample
+means `n⁻¹ • ∑_{i < n} s (X i ω)` converge `μ`-almost everywhere to `∫ y, s y ∂P`. No extra
+measurability hypothesis on `s` is needed beyond `Integrable s P`. -/
+theorem strong_law_ae_of_isIndependentIdenticallyDistributed
+    {μ : Measure Ω} {X : ℕ → Ω → α} {P : Measure α}
+    (h : IsIndependentIdenticallyDistributed μ X P) {s : α → E} (hs : Integrable s P) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
+      (𝓝 (∫ y, s y ∂P)) := by
+  have := h.isProbabilityMeasure
+  have hs_aem : ∀ i : ℕ, AEMeasurable s (μ.map (X i)) := fun i ↦ by
+    rw [h.map_eq i]
+    exact hs.1.aemeasurable
+  have hident : ∀ i : ℕ, IdentDistrib (fun ω ↦ s (X i ω)) (fun ω ↦ s (X 0 ω)) μ μ := fun i ↦
+    (h.identDistrib i 0).comp_of_aemeasurable (hs_aem i)
+  have hindep : Pairwise fun i j : ℕ ↦ IndepFun (fun ω ↦ s (X i ω)) (fun ω ↦ s (X j ω)) μ :=
+    fun _ _ hij ↦ (h.iIndepFun.comp₀ (fun _ ↦ s) h.aemeasurable hs_aem).indepFun hij
+  have hint0 : Integrable (fun ω ↦ s (X 0 ω)) μ :=
+    ((h.measurePreserving 0).integrable_comp hs.1).2 hs
+  have hmean : ∫ ω, s (X 0 ω) ∂μ = ∫ y, s y ∂P := (h.hasLaw 0).integral_comp hs.1
+  simpa only [hmean] using strong_law_ae (fun i ω ↦ s (X i ω)) hint0 hindep hident
+
+/-- **Weak law of large numbers for an integrable statistic of an i.i.d. sequence.** If `X` is
+i.i.d. with law `P` and `s : α → E` is `P`-integrable into a Banach space `E`, then the sample
+means `n⁻¹ • ∑_{i < n} s (X i ω)` converge in probability to `∫ y, s y ∂P`. -/
+theorem tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed
+    {μ : Measure Ω} {X : ℕ → Ω → α} {P : Measure α}
+    (h : IsIndependentIdenticallyDistributed μ X P) {s : α → E} (hs : Integrable s P) :
+    TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
+      (fun _ ↦ ∫ y, s y ∂P) := by
+  have := h.isProbabilityMeasure
+  have hmeas : ∀ n : ℕ,
+      AEStronglyMeasurable (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) μ := fun n ↦
+    (Finset.aestronglyMeasurable_fun_sum (Finset.range n) fun i _ ↦
+      hs.1.comp_measurePreserving (h.measurePreserving i)).const_smul (n : ℝ)⁻¹
+  exact tendstoInMeasure_of_tendsto_ae hmeas
+    (strong_law_ae_of_isIndependentIdenticallyDistributed h hs)
+
+end LawOfLargeNumbers
 
 namespace Probability
 

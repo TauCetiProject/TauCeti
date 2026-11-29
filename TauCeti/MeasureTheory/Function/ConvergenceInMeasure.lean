@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Moments.Chebyshev
 
@@ -95,8 +96,6 @@ between equivalent finite measures.
 * `MeasureTheory.TendstoInMeasure.of_edist_le_on` and
   `MeasureTheory.TendstoInMeasure.zero_of_norm_le_on`: domination on events whose complements
   have vanishing measure.
-* `MeasureTheory.tendsto_measure_compl_zero_of_tendsto_one`: eventually null-measurable events
-  whose probabilities tend to `1` have complements of measure tending to `0`.
 * `MeasureTheory.tendstoInMeasure_iff_measureReal_lt_dist`: strict-distance characterization
   for finite measures.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
@@ -113,26 +112,6 @@ by Claude Fable 5 (Kitware, Inc., Apache-2.0).
 -/
 
 public section
-
-namespace MeasureTheory
-
-open Filter
-open scoped ENNReal Topology
-
-/-- For eventually null-measurable events of probability tending to `1`, the complements have
-measure tending to `0`. -/
-theorem tendsto_measure_compl_zero_of_tendsto_one {α ι : Type*} [MeasurableSpace α]
-    {μ : Measure α} [IsProbabilityMeasure μ] {l : Filter ι} {A : ι → Set α}
-    (hmeas : ∀ᶠ i in l, NullMeasurableSet (A i) μ)
-    (hA : Tendsto (fun i ↦ μ (A i)) l (𝓝 1)) :
-    Tendsto (fun i ↦ μ (A i)ᶜ) l (𝓝 0) := by
-  have h := ENNReal.Tendsto.sub tendsto_const_nhds hA (Or.inl ENNReal.one_ne_top)
-  rw [tsub_self] at h
-  refine h.congr' ?_
-  filter_upwards [hmeas] with i hi
-  exact (prob_compl_eq_one_sub₀ hi).symm
-
-end MeasureTheory
 
 namespace TauCeti
 

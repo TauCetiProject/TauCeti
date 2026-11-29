@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Statistics.Convergence.BoundedInProbability
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
@@ -28,8 +26,7 @@ method.
   with `aₙ → ∞` implies `Tₙ → θ` in probability.
 * `TauCeti.tendstoInMeasure_delta_method_remainder` — the linearization remainder
   `aₙ • (g (Tₙ) - g θ) - D (aₙ • (Tₙ - θ))` converges to `0` in probability whenever `aₙ → ∞` and
-  `aₙ • (Tₙ - θ)` is bounded in probability under a finite measure, with no measurability
-  assumptions.
+  `aₙ • (Tₙ - θ)` is bounded in probability, for any measure and without measurability assumptions.
 * `TauCeti.tendstoInDistribution_delta_method` — general-rate delta method in seminormed real
   vector spaces without second-countability assumptions.
 * `TauCeti.tendstoInDistribution_delta_method_sqrt` — the classical `√n`-rate delta method.
@@ -53,9 +50,9 @@ variable {Ω E F : Type*} [MeasurableSpace Ω]
   [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- If `aₙ • (Tₙ - θ)` is bounded in probability for a diverging sequence `aₙ → ∞`, then `Tₙ → θ`
-in probability, under any finite measure and without measurability assumptions. -/
+in probability, for any measure and without measurability assumptions. -/
 theorem tendstoInMeasure_const_of_isBoundedInProbability_smul_sub
-    {μ : Measure Ω} [IsFiniteMeasure μ] {a : ℕ → ℝ} {T : ℕ → Ω → E} {θ : E}
+    {μ : Measure Ω} {a : ℕ → ℝ} {T : ℕ → Ω → E} {θ : E}
     (ha : Tendsto a atTop atTop)
     (hbd : IsBoundedInProbability μ (fun n ω ↦ a n • (T n ω - θ))) :
     TendstoInMeasure μ T atTop (fun _ ↦ θ) := by
@@ -73,10 +70,10 @@ theorem tendstoInMeasure_const_of_isBoundedInProbability_smul_sub
 /-- **Delta method remainder bound.** If `aₙ • (Tₙ - θ)` is bounded in probability for a diverging
 sequence `aₙ → ∞` and `g : E → F` is Fréchet differentiable at `θ` with derivative `D`, then the
 linearization remainder `aₙ • (g (Tₙ) - g θ) - D (aₙ • (Tₙ - θ))` converges to `0` in probability,
-under any finite measure and without measurability assumptions. -/
+for any measure and without measurability assumptions. -/
 theorem tendstoInMeasure_delta_method_remainder
     [SeminormedAddCommGroup F] [NormedSpace ℝ F]
-    {μ : Measure Ω} [IsFiniteMeasure μ]
+    {μ : Measure Ω}
     {a : ℕ → ℝ} {T : ℕ → Ω → E} {θ : E} {g : E → F} {D : E →L[ℝ] F}
     (ha : Tendsto a atTop atTop)
     (hbd : IsBoundedInProbability μ (fun n ω ↦ a n • (T n ω - θ)))
@@ -110,9 +107,9 @@ theorem tendstoInMeasure_delta_method_remainder
           ring
 
 /-- **General-rate delta method.** If `aₙ • (Tₙ - θ) → Z` in distribution for a diverging sequence
-`aₙ → ∞` and `g : E → F` is Fréchet differentiable at `θ` with derivative `D`, with each `g ∘ Tₙ`
-almost-everywhere measurable, then `aₙ • (g (Tₙ) - g θ) → D ∘ Z` in distribution. Neither
-second countability nor `BorelSpace E` is required. -/
+`aₙ → ∞` and `g : E → F` is Fréchet differentiable at `θ` with derivative `D`, with `g ∘ Tₙ`
+almost-everywhere measurable whenever `aₙ ≠ 0`, then `aₙ • (g (Tₙ) - g θ) → D ∘ Z` in
+distribution. Neither second countability nor `BorelSpace E` is required. -/
 theorem tendstoInDistribution_delta_method
     {Ω' : Type*} [MeasurableSpace Ω']
     [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -121,20 +118,22 @@ theorem tendstoInDistribution_delta_method
     {a : ℕ → ℝ} {T : ℕ → Ω → E} {θ : E} {Z : Ω' → E} {g : E → F} {D : E →L[ℝ] F}
     (ha : Tendsto a atTop atTop)
     (hlim : TendstoInDistribution (fun n ω ↦ a n • (T n ω - θ)) atTop Z (fun _ ↦ μ) μ')
-    (hgT : ∀ n, AEMeasurable (fun ω ↦ g (T n ω)) μ)
+    (hgT : ∀ n, a n ≠ 0 → AEMeasurable (fun ω ↦ g (T n ω)) μ)
     (hd : HasFDerivAt g D θ) :
     TendstoInDistribution (fun n ω ↦ a n • (g (T n ω) - g θ)) atTop (D ∘ Z) (fun _ ↦ μ) μ' := by
   have hbd := isBoundedInProbability_of_tendstoInDistribution hlim
   have hrem := tendstoInMeasure_delta_method_remainder ha hbd hd
   have hlin := hlim.continuous_comp D.continuous
-  have hmeas : ∀ n, AEMeasurable (fun ω ↦ a n • (g (T n ω) - g θ)) μ := fun n ↦
-    ((continuous_const_smul (a n)).comp
-      (continuous_sub_right (g θ))).measurable.comp_aemeasurable (hgT n)
+  have hmeas : ∀ n, AEMeasurable (fun ω ↦ a n • (g (T n ω) - g θ)) μ := fun n ↦ by
+    by_cases hn : a n = 0
+    · simpa only [hn, zero_smul] using aemeasurable_const
+    · exact ((continuous_const_smul (a n)).comp
+        (continuous_sub_right (g θ))).measurable.comp_aemeasurable (hgT n hn)
   exact hlin.congr_of_tendstoInMeasure_sub hmeas hrem
 
 /-- **The delta method** at the classical `√n` rate. If `√n • (Tₙ - θ) → Z` in distribution and
-`g : E → F` is Fréchet differentiable at `θ` with derivative `D`, with each `g ∘ Tₙ`
-almost-everywhere measurable, then `√n • (g (Tₙ) - g θ) → D ∘ Z` in distribution. -/
+`g : E → F` is Fréchet differentiable at `θ` with derivative `D`, with `g ∘ Tₙ` almost-everywhere
+measurable for `n ≠ 0`, then `√n • (g (Tₙ) - g θ) → D ∘ Z` in distribution. -/
 theorem tendstoInDistribution_delta_method_sqrt
     {Ω' : Type*} [MeasurableSpace Ω']
     [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -143,11 +142,12 @@ theorem tendstoInDistribution_delta_method_sqrt
     {T : ℕ → Ω → E} {θ : E} {Z : Ω' → E} {g : E → F} {D : E →L[ℝ] F}
     (hlim : TendstoInDistribution (fun (n : ℕ) ω ↦ √(n : ℝ) • (T n ω - θ)) atTop Z
       (fun _ ↦ μ) μ')
-    (hgT : ∀ n, AEMeasurable (fun ω ↦ g (T n ω)) μ)
+    (hgT : ∀ n : ℕ, n ≠ 0 → AEMeasurable (fun ω ↦ g (T n ω)) μ)
     (hd : HasFDerivAt g D θ) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ √(n : ℝ) • (g (T n ω) - g θ)) atTop (D ∘ Z)
       (fun _ ↦ μ) μ' :=
   tendstoInDistribution_delta_method
-    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) hlim hgT hd
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) hlim
+    (fun n hn ↦ hgT n fun h0 ↦ hn (by simp [h0])) hd
 
 end TauCeti

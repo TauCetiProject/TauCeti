@@ -29,6 +29,7 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 ## Main results
 
 * `MeasureTheory.Measure.one_sub_measure_compl_le`
+* `MeasureTheory.tendsto_measure_compl_zero_of_tendsto_one`
 * `MeasureTheory.not_isProbabilityMeasure_zero`
 * `Finset.norm_prod_measureReal_le_one`: a finite product of real masses of a zero-or-probability
   measure has norm at most one.
@@ -45,6 +46,9 @@ public section
 
 namespace MeasureTheory
 
+open Filter
+open scoped ENNReal Topology
+
 /-- The zero measure is not a probability measure. It is a simp lemma so that simp, after
 rewriting a law to `0` off its parameter range, can still decide `IsProbabilityMeasure` of that
 law. -/
@@ -52,6 +56,19 @@ law. -/
 theorem not_isProbabilityMeasure_zero {α : Type*} [MeasurableSpace α] :
     ¬ IsProbabilityMeasure (0 : Measure α) :=
   fun _ ↦ IsProbabilityMeasure.ne_zero (0 : Measure α) rfl
+
+/-- For eventually null-measurable events of probability tending to `1`, the complements have
+measure tending to `0`. -/
+theorem tendsto_measure_compl_zero_of_tendsto_one {α ι : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsProbabilityMeasure μ] {l : Filter ι} {A : ι → Set α}
+    (hmeas : ∀ᶠ i in l, NullMeasurableSet (A i) μ)
+    (hA : Tendsto (fun i ↦ μ (A i)) l (𝓝 1)) :
+    Tendsto (fun i ↦ μ (A i)ᶜ) l (𝓝 0) := by
+  have h := ENNReal.Tendsto.sub tendsto_const_nhds hA (Or.inl ENNReal.one_ne_top)
+  rw [tsub_self] at h
+  refine h.congr' ?_
+  filter_upwards [hmeas] with i hi
+  exact (prob_compl_eq_one_sub₀ hi).symm
 
 end MeasureTheory
 
