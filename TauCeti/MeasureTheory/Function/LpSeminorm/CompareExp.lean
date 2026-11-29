@@ -49,6 +49,8 @@ everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
   for some `1 ≤ p`, then `∫ ‖f i‖ ∂μ → 0`.
 * `TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated`: a sequence whose terms stay a
   definite `L¹` distance apart has no subsequence converging in `Lᵖ` for any `1 ≤ p`.
+* `MeasureTheory.eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top`: the restriction of `f` to a
+  set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`.
 * `MeasureTheory.MemLp.norm_sq` and `MeasureTheory.eLpNorm_norm_sq`: the square of the norm of a
   function in `L^q` lies in `L^{q/2}`, with seminorm the square of its `L^q` seminorm.
 -/
@@ -291,6 +293,21 @@ theorem eLpNorm_le_of_exponent_le
   rw [hnorm, ENNReal.inv_mul_le_iff (ENNReal.ofReal_ne_zero_iff.2 hM)
     ENNReal.ofReal_ne_top, mul_one] at h
   exact h
+
+/-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`, on any
+measure space. -/
+theorem eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f : α → E) {s : Set α}
+    (hs : NullMeasurableSet s μ) (hf : AEStronglyMeasurable f μ) (p : ℝ≥0∞) :
+    eLpNorm (s.indicator f) p μ ≤ μ s ^ (1 / p.toReal) * eLpNorm f ∞ μ := by
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, mul_comm]
+  calc eLpNorm f p (μ.restrict s)
+      ≤ eLpNorm f ∞ (μ.restrict s) *
+          μ.restrict s Set.univ ^ (1 / p.toReal - 1 / (∞ : ℝ≥0∞).toReal) :=
+        eLpNorm_le_eLpNorm_mul_rpow_measure_univ le_top hf.restrict
+    _ ≤ eLpNorm f ∞ μ * μ s ^ (1 / p.toReal) := by
+        simp only [ENNReal.toReal_top, div_zero, sub_zero, Measure.restrict_apply_univ]
+        gcongr
+        exact Measure.restrict_le_self
 
 /-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
 seminorm for `p ≤ q`, with a constant independent of the function. -/
