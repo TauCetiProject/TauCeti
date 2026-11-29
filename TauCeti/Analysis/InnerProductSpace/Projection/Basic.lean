@@ -8,9 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-public import Mathlib.Analysis.InnerProductSpace.Positive
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
-import TauCeti.Analysis.InnerProductSpace.Compression
 import TauCeti.LinearAlgebra.Projection
 
 /-!
@@ -67,11 +64,6 @@ Compressing the square of the difference `P_U - P_V` to `U`, from either side, g
 
 The complementary projection `1 - P_U` has range `Uᗮ`, and more generally `1 - P` has range
 `(range P)ᗮ` for every star projection `P` of a complete space.
-
-For an orthogonal projection `p` and a positive operator `q`, the zero eigenspace of
-`p * q * p` on `p.range` is `q.ker ⊓ p.range`. When `q` is also an orthogonal projection, the
-unit eigenspace is `q.range ⊓ p.range`. These are the two intersections involving `p.range`
-in Halmos's generic-position condition.
 
 A linear map agrees with its composition with the orthogonal projection onto the orthogonal
 complement of its kernel whenever the kernel admits an orthogonal projection.
@@ -172,8 +164,6 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.starProjection_sub_starProjection_sq_mul_starProjection`,
   `Submodule.starProjection_mul_starProjection_sub_starProjection_sq`:
   `(P_U - P_V)² P_U = P_U (P_U - P_V)² = P_U - P_U P_V P_U`.
-* `IsStarProjection.ker_mul_mul_inf_range`, `IsStarProjection.ker_sub_mul_mul_inf_range`:
-  the zero and unit eigenspaces of the compression on `p.range`.
 * `Submodule.span_range_starProjection_orthogonal_basis_succ`: if the zeroth coordinate of `v` in
   a basis is nonzero, the projections onto `(𝕜 ∙ v)ᗮ` of the other basis vectors span it.
 * `Submodule.starProjection_comp_eq_self_iff`: `P_U T = T` if and only if the range of `T` lies
@@ -208,11 +198,6 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `W.comap T`.
 * `Submodule.starProjection_orthogonal_ker_one_sub_mul`: the orthogonal projection onto
   `(ker ((1 - P_U) * P_V))ᗮ` is `P_V - P_{U ⊓ V}`.
-
-## References
-
-* P. R. Halmos, *Two Subspaces*, Trans. Amer. Math. Soc. **144** (1969), pp. 381–389,
-  Theorem 2 and its proof.
 -/
 
 public section
@@ -787,40 +772,6 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
     (by simpa using hV)
 
 end ContinuousLinearMap
-
-namespace IsStarProjection
-
-open ContinuousLinearMap
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  {p q : E →L[𝕜] E}
-
-/-- On the range of an orthogonal projection, a positive operator and its compression have the
-same kernel. -/
-theorem ker_mul_mul_inf_range (hp : IsStarProjection p) (hq : q.IsPositive) :
-    (p * q * p).ker ⊓ p.range = q.ker ⊓ p.range := by
-  have hcompress : q.compression p = p * q * p := by
-    simp only [compression_def, hp.isSelfAdjoint.adjoint_eq, mul_def, comp_assoc]
-  rw [← hcompress, ker_compression_of_isPositive _ _ hq]
-  ext x
-  simp only [Submodule.mem_inf, LinearMap.mem_ker, coe_coe, comp_apply]
-  refine and_congr_left fun hx ↦ ?_
-  have hpx : p x = x :=
-    (LinearMap.IsIdempotentElem.mem_range_iff hp.isIdempotentElem.toLinearMap).mp hx
-  rw [hpx]
-
-/-- The unit eigenspace of the compression of `q` to the range of `p` is the intersection of
-the two ranges. -/
-theorem ker_sub_mul_mul_inf_range (hp : IsStarProjection p) (hq : IsStarProjection q) :
-    (p - p * q * p).ker ⊓ p.range = q.range ⊓ p.range := by
-  have hcompress : p * (1 - q) * p = p - p * q * p := by
-    simp only [mul_sub, mul_one, sub_mul, hp.isIdempotentElem.eq]
-  have hrange : (1 - q).ker = q.range := by
-    simpa only [toLinearMap_sub, toLinearMap_one] using
-      (LinearMap.IsIdempotentElem.range_eq_ker_one_sub hq.isIdempotentElem.toLinearMap).symm
-  rw [← hcompress, hp.ker_mul_mul_inf_range (IsPositive.of_isStarProjection hq.one_sub), hrange]
-
-end IsStarProjection
 
 namespace TauCeti
 

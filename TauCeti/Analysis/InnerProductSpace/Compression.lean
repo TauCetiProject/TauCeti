@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
 # Compressions of operators
@@ -16,10 +15,8 @@ For bounded operators `A : E → E` and `X : F → E` between Hilbert spaces, th
 `A` along `X` is the operator `X† A X` on `F`, `ContinuousLinearMap.compression A X`. When `X` is
 an isometry it is `A` cut down to the subspace `range X`, read in the coordinates of `F`. This
 file records its basic algebra: it is additive and homogeneous in `A`, commutes with adjoints,
-preserves symmetry, and compressing in two steps is compressing along the composite. For positive
-`A`, the kernel of `A.compression X` is the kernel of `A ∘L X`
-(`ContinuousLinearMap.ker_compression_of_isPositive`). Compressing to the orthogonal complement
-of an eigenvector creates no new eigenvalues
+preserves symmetry, and compressing in two steps is compressing along the composite. Compressing
+to the orthogonal complement of an eigenvector creates no new eigenvalues
 (`ContinuousLinearMap.hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton`), and
 compressing an operator that commutes with linear isometries eventually shifting a dense set into a
 subspace does not decrease its norm
@@ -86,21 +83,6 @@ theorem compression_smul (c : 𝕜) : (c • A).compression X = c • A.compress
 theorem inner_compression_apply (x y : F) :
     ⟪x, A.compression X y⟫_𝕜 = ⟪X x, A (X y)⟫_𝕜 :=
   adjoint_inner_right X x (A (X y))
-
-/-- The compression of a positive operator `A` along `X` vanishes exactly on the vectors mapped
-by `X` into the kernel of `A`. -/
-theorem ker_compression_of_isPositive (hA : A.IsPositive) :
-    (A.compression X).ker = (A ∘L X).ker := by
-  ext x
-  simp only [LinearMap.mem_ker, coe_coe, comp_apply]
-  constructor
-  · intro hx
-    have hxx : ⟪X x, A (X x)⟫_𝕜 = 0 := by
-      rw [← A.inner_compression_apply X x x, hx, inner_zero_right]
-    exact hA.toLinearMap.apply_eq_zero_of_inner_map_self_eq_zero
-      ((hA.toLinearMap.isSymmetric (X x) (X x)).trans hxx)
-  · intro hx
-    rw [compression_apply, hx, map_zero]
 
 @[simp]
 theorem compression_id : A.compression (ContinuousLinearMap.id 𝕜 E) = A := by

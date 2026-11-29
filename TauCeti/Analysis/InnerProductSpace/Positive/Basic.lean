@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.LinearAlgebra.Center
+public import TauCeti.Analysis.InnerProductSpace.Compression
 
 /-!
 # Elementary inequalities for positive operators
@@ -45,7 +46,9 @@ positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_o
 monotone convergence theorem.
 
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
-(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`).
+(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`). The same criterion identifies
+the kernel of a positive operator's compression
+(`ContinuousLinearMap.ker_compression_of_isPositive`).
 -/
 
 public section
@@ -122,6 +125,21 @@ namespace ContinuousLinearMap
 open scoped InnerProductSpace InnerProduct ComplexOrder
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The compression of a positive operator `A` along `X` vanishes exactly on the vectors mapped
+by `X` into the kernel of `A`. -/
+theorem ker_compression_of_isPositive [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [CompleteSpace F] (A : E →L[𝕜] E) (X : F →L[𝕜] E)
+    (hA : A.IsPositive) : (A.compression X).ker = (A ∘L X).ker := by
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  · rw [LinearMap.mem_ker, coe_coe] at hx
+    rw [LinearMap.mem_ker, toLinearMap_comp, LinearMap.comp_apply, coe_coe X]
+    have hxx : ⟪X x, A.toLinearMap (X x)⟫_𝕜 = 0 := by
+      rw [coe_coe A, ← A.inner_compression_apply X x x, hx, inner_zero_right]
+    exact hA.toLinearMap.apply_eq_zero_of_inner_map_self_eq_zero
+      ((hA.toLinearMap.isSymmetric (X x) (X x)).trans hxx)
+  · rw [compression_def, toLinearMap_comp]
+    exact LinearMap.ker_le_ker_comp (A ∘L X).toLinearMap (adjoint X).toLinearMap
 
 /-- Scaling a nonzero positive bounded operator by `α : 𝕜` preserves positivity if and only if
 `0 ≤ α`. -/
