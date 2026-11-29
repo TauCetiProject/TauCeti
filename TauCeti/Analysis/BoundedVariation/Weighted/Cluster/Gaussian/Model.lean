@@ -9,15 +9,24 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Basic
 public import TauCeti.Geometry.Euclidean.SimplexTangent
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
-import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Topology.Order.OrderClosed
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
-# Canonical Gaussian model cells
+# Canonical Gaussian model clusters
 
-The tangent space of the probability simplex carries the canonical Gaussian model cells.
-A point belongs to the cell of its strictly largest coordinate. Translates of these cells
-are pairwise disjoint and cover up to the null set of ties.
+On the tangent space `simplexTangent q` of the probability simplex, the canonical model cell
+`TauCeti.modelCell q i` is the set of points whose strictly largest coordinate is the `i`-th one.
+Its translate `x + Ω^i` with apex `x` (`TauCeti.translatedModelCell`, equal to the pointwise
+translate `x +ᵥ modelCell q i` by `TauCeti.translatedModelCell_eq_vadd`) is an open convex
+polyhedral cone, cut out by the half-spaces with normals `e_j - e_i`
+(`TauCeti.modelCellNormal`). For a fixed apex the translates are pairwise disjoint and cover
+the space up to the null set of ties. For `2 ≤ q` each translate has finite Gaussian perimeter
+(`TauCeti.gaussianPerimeter_translatedModelCell_lt_top`). Together they form the Gaussian
+cluster `TauCeti.modelCluster`; the cells themselves are plain cones, and the Gaussian enters
+only through the weight of the cluster.
+
+This is the canonical model to which simplicial clusters in a Euclidean space reduce.
 
 ## References
 
@@ -29,6 +38,7 @@ are pairwise disjoint and cover up to the null set of ties.
 public noncomputable section
 
 open MeasureTheory Set TopologicalSpace Module
+open scoped Pointwise
 open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
@@ -51,6 +61,12 @@ theorem mem_translatedModelCell {q : ℕ} {x z : simplexTangent q} {i : Fin q} :
     z ∈ translatedModelCell x i ↔ z - x ∈ modelCell q i :=
   (Iff.rfl)
 
+/-- The model cell with apex `x` is the pointwise translate of the model cell by `x`. -/
+theorem translatedModelCell_eq_vadd {q : ℕ} (x : simplexTangent q) (i : Fin q) :
+    translatedModelCell x i = x +ᵥ modelCell q i := by
+  ext z
+  rw [mem_vadd_set_iff_neg_vadd_mem, mem_translatedModelCell, vadd_eq_add, neg_add_eq_sub]
+
 @[simp]
 theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
     translatedModelCell 0 i = modelCell q i := by
@@ -61,6 +77,12 @@ theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
 def modelCellNormal {q : ℕ} (i j : Fin q) : simplexTangent q :=
   ⟨EuclideanSpace.single j 1 - EuclideanSpace.single i 1, by
     simp [PiLp.sub_apply, Finset.sum_sub_distrib]⟩
+
+@[simp]
+theorem coe_modelCellNormal {q : ℕ} (i j : Fin q) :
+    (modelCellNormal i j : EuclideanSpace ℝ (Fin q)) =
+      EuclideanSpace.single j 1 - EuclideanSpace.single i 1 :=
+  (rfl)
 
 theorem modelCellNormal_ne_zero {q : ℕ} {i j : Fin q} (hij : j ≠ i) :
     modelCellNormal i j ≠ 0 := by
@@ -150,7 +172,8 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
     contDiff_gaussianWeight hn ⊤ _).trans_lt ?_
   simp only [Opens.coe_top, inter_univ]
-  refine (lintegral_mono_set (frontier_iInter_inner_lt_subset _ _)).trans_lt ?_
+  refine (lintegral_mono_set (frontier_iInter_lt_subset (fun _ ↦ by fun_prop)
+    fun _ ↦ continuous_const)).trans_lt ?_
   refine (lintegral_iUnion_le _ _).trans_lt ?_
   rw [tsum_fintype]
   exact ENNReal.sum_lt_top.2 fun j _ ↦
