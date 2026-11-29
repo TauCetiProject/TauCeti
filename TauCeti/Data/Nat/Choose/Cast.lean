@@ -42,10 +42,10 @@ theorem cast_choose_mul_sub {R : Type*} [Ring R] (n k : ℕ) :
     exact (cast_commute _ _).eq
   · simp [choose_eq_zero_of_lt h, choose_eq_zero_of_lt (h.trans (lt_succ_self k))]
 
-/-- Strict log-concavity of consecutive binomial coefficients in an ordered field, when the
+/-- Strict log-concavity of consecutive binomial coefficients in an ordered ring, when the
 middle coefficient has degree at most the upper index. -/
-theorem cast_choose_mul_choose_lt_sq {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    {n j : ℕ} (hj : j + 1 ≤ n) :
+theorem cast_choose_mul_choose_lt_sq {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n j : ℕ} (hj : j + 1 ≤ n) :
     (n.choose j : R) * n.choose (j + 2) < (n.choose (j + 1) : R) ^ 2 := by
   let q : R := ((n - (j + 1) : ℕ) : R)
   have hq : 0 ≤ q := by positivity

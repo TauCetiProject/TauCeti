@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Convex.Sequence.DiscreteConcave
 import TauCeti.Analysis.MeanInequalities
-import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
 
@@ -98,15 +97,11 @@ after `simp` has rewritten `Fintype.card (Fin n)` to `n`. -/
 theorem normalizedEsymm_card_fin {n : ℕ} (μ : Fin n → ℝ) : normalizedEsymm n μ = ∏ i, μ i := by
   simpa using normalizedEsymm_card μ
 
-private theorem eval_esymm_eq_esymm_map (μ : ι → ℝ) (k : ℕ) :
-    eval μ (esymm ι ℝ k) = (univ.val.map μ).esymm k :=
-  aeval_esymm_eq_multiset_esymm ι ℝ k μ
-
 private theorem normalizedEsymm_eq_esymm_div_choose (k : ℕ) (μ : ι → ℝ) :
     normalizedEsymm k μ =
       (univ.val.map μ).esymm k / (Multiset.card (univ.val.map μ)).choose k := by
-  rw [normalizedEsymm, eval_esymm_eq_esymm_map, Multiset.card_map, Finset.card_val,
-    Finset.card_univ]
+  rw [normalizedEsymm, ← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, Multiset.card_map,
+    Finset.card_val, Finset.card_univ]
 
 private theorem forall_mem_map_univ_val {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) :
     ∀ a ∈ univ.val.map μ, 0 ≤ a := fun a ha ↦ by
@@ -132,35 +127,13 @@ theorem normalizedEsymm_mul_normalizedEsymm_le_sq (μ : ι → ℝ) (k : ℕ) :
 
 /-- **Strict unnormalized Newton inequality** when the middle elementary symmetric value is
 nonzero. -/
-theorem eval_esymm_mul_eval_esymm_lt_sq_of_ne_zero {j : ℕ} (μ : ι → ℝ)
-    (hmid : eval μ (esymm ι ℝ (j + 1)) ≠ 0) :
-    eval μ (esymm ι ℝ j) * eval μ (esymm ι ℝ (j + 2)) <
-      eval μ (esymm ι ℝ (j + 1)) ^ 2 := by
-  let n := Fintype.card ι
-  by_cases hj : j + 2 ≤ n
-  · let a : ℝ := n.choose j
-    let b : ℝ := n.choose (j + 1)
-    let c : ℝ := n.choose (j + 2)
-    have ha : 0 < a := by
-      dsimp [a]
-      exact_mod_cast Nat.choose_pos (by omega : j ≤ n)
-    have hb : 0 < b := by
-      dsimp [b]
-      exact_mod_cast Nat.choose_pos (by omega : j + 1 ≤ n)
-    have hc : 0 < c := by
-      dsimp [c]
-      exact_mod_cast Nat.choose_pos hj
-    have hnew := normalizedEsymm_mul_normalizedEsymm_le_sq μ j
-    simp only [normalizedEsymm_def, div_mul_div_comm, div_pow] at hnew
-    have hab : a * c < b ^ 2 := Nat.cast_choose_mul_choose_lt_sq (by omega)
-    apply (mul_lt_mul_iff_of_pos_right (sq_pos_of_pos hb)).mp
-    calc
-      _ ≤ eval μ (esymm ι ℝ (j + 1)) ^ 2 * (a * c) :=
-        (div_le_div_iff₀ (mul_pos ha hc) (sq_pos_of_pos hb)).mp hnew
-      _ < _ := mul_lt_mul_of_pos_left hab (sq_pos_of_ne_zero hmid)
-  · have hz : esymm ι ℝ (j + 2) = 0 :=
-      esymm_eq_zero_of_card_lt (Nat.lt_of_not_ge hj)
-    simpa [hz] using sq_pos_of_ne_zero hmid
+theorem eval_esymm_mul_eval_esymm_lt_sq_of_ne_zero {K : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] {j : ℕ} (μ : ι → K)
+    (hmid : eval μ (esymm ι K (j + 1)) ≠ 0) :
+    eval μ (esymm ι K j) * eval μ (esymm ι K (j + 2)) <
+      eval μ (esymm ι K (j + 1)) ^ 2 := by
+  simp only [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm] at hmid ⊢
+  exact (univ.val.map μ).esymm_mul_esymm_lt_sq_of_ne_zero hmid
 
 /-- The equality case of Newton's inequality: if `S_{k+2}(λ) ≠ 0` and
 `S_k(λ) S_{k+2}(λ) = S_{k+1}(λ)²`, then all `λ_i` are equal. The hypothesis `S_{k+2} ≠ 0` holds on
@@ -216,7 +189,7 @@ theorem mem_hessianCone {n k : ℕ} {μ : Fin n → ℝ} :
 /-- A vector with positive entries lies in `Γ_k` for every `k ≤ n`. -/
 theorem mem_hessianCone_of_pos {n k : ℕ} {μ : Fin n → ℝ} (hμ : ∀ i, 0 < μ i) (hk : k ≤ n) :
     μ ∈ hessianCone n k := fun j hj ↦ by
-  rw [eval_esymm_eq_esymm_map, Finset.esymm_map_val]
+  rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, Finset.esymm_map_val]
   exact Finset.sum_pos (fun A _ ↦ Finset.prod_pos fun i _ ↦ hμ i)
     (Finset.powersetCard_nonempty.mpr (by simpa using (Finset.mem_Icc.mp hj).2.trans hk))
 
@@ -256,7 +229,7 @@ theorem normalizedEsymm_pos_of_mem_hessianCone {n k j : ℕ} {μ : Fin n → ℝ
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp
   have hσ := hμ j (Finset.mem_Icc.mpr ⟨hj0, hj⟩)
-  rw [eval_esymm_eq_esymm_map] at hσ
+  rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm] at hσ
   rw [normalizedEsymm_eq_esymm_div_choose]
   exact Multiset.esymm_div_choose_pos _ hσ
 
