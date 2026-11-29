@@ -26,7 +26,6 @@ when the kernels are equal.
   carried into the range of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
-* `MonoidHom.ker_le_ker_comp`: the kernel of `f` lies in the kernel of `g.comp f`.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
   kernel as `f`.
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
@@ -80,13 +79,6 @@ theorem ker_le_comap_ker_of_comp_eq {H G' H' : Type*} [MulOneClass H] [Group G']
     {d : G →* H} {d' : G' →* H'} {f₀ : G →* G'} {f₁ : H →* H'} (h : f₁.comp d = d'.comp f₀) :
     d.ker ≤ d'.ker.comap f₀ := fun a ha => by
   rw [Subgroup.mem_comap, mem_ker, ← comp_apply, ← h, comp_apply, mem_ker.mp ha, map_one]
-
-/-- The kernel of a monoid homomorphism is contained in the kernel of its postcomposition. -/
-@[to_additive /-- The kernel of an additive monoid homomorphism is contained in the kernel of its
-postcomposition. -/]
-theorem ker_le_ker_comp {N P : Type*} [MulOneClass N] [MulOneClass P] (f : G →* N) (g : N →* P) :
-    f.ker ≤ (g.comp f).ker := fun _ hx ↦ by
-  rw [mem_ker, comp_apply, mem_ker.mp hx, map_one]
 
 /-- The pointwise inverse of a homomorphism into a commutative group has the same range. -/
 @[to_additive (attr := simp) /-- The pointwise negation of a homomorphism into a commutative

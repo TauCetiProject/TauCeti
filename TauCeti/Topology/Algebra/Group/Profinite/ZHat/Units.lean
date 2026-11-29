@@ -8,11 +8,10 @@ module
 public import Mathlib.Data.PNat.Prime
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Pi
-import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.PrincipalUnits
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Level
 import TauCeti.Topology.Algebra.Group.Profinite.Limit
 
 /-!
@@ -40,7 +39,7 @@ via the primewise unit decomposition.
   characters at every finite level.
 * `TauCeti.zHat.unitsCongruenceSubgroup`: the principal congruence subgroup of level `n : ℕ+` in
   `(Additive zHat)ˣ`.
-* `OpenSubgroup.unitsLevel`, `OpenSubgroup.unitsLevelPNat`: the minimal positive `N` with
+* `OpenSubgroup.zHatUnitsLevel`, `OpenSubgroup.zHatUnitsLevelPNat`: the minimal positive `N` with
   `unitsCongruenceSubgroup N ≤ U` for an open subgroup `U ≤ (Additive zHat)ˣ`.
 
 ## Main results
@@ -54,15 +53,17 @@ via the primewise unit decomposition.
   integer `n` is surjective onto `(ZMod n)ˣ`.
 * `TauCeti.zHat.surjective_of_forall_surjective_unitsMap_toZMod`: a continuous map from a compact
   space into `(Additive zHat)ˣ` is surjective when it is surjective at every finite level.
-* `TauCeti.zHat.unitsCongruenceSubgroup_one`,
+* `TauCeti.zHat.unitsCongruenceSubgroup_one`, `TauCeti.zHat.unitsCongruenceSubgroup_two`,
   `TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd`,
   `TauCeti.zHat.mem_unitsCongruenceSubgroup_iff_forall_component`,
   `TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup`,
-  `TauCeti.zHat.nhds_one_hasBasis_unitsCongruenceSubgroup`: level-one, divisibility, primewise
-  membership, join, and neighborhood-basis laws for `unitsCongruenceSubgroup`.
+  `TauCeti.zHat.nhds_one_hasBasis_unitsCongruenceSubgroup`: level-one, level-two, divisibility,
+  primewise membership, join, and neighborhood-basis laws for `unitsCongruenceSubgroup`.
 * `OpenSubgroup.exists_unitsCongruenceSubgroup_le`, `OpenSubgroup.unitsCongruenceSubgroup_le_iff`,
-  `OpenSubgroup.unitsLevel_top`, `OpenSubgroup.unitsLevel_eq_one_iff`: level theory for open
-  subgroups of `(Additive zHat)ˣ`.
+  `OpenSubgroup.zHatUnitsLevel_top`, `OpenSubgroup.zHatUnitsLevel_eq_one_iff`,
+  `OpenSubgroup.zHatUnitsLevel_dvd_of_le`,
+  `OpenSubgroup.zHatUnitsLevel_unitsCongruenceSubgroup_dvd`:
+  level theory for open subgroups of `(Additive zHat)ˣ`.
 
 ## References
 
@@ -290,6 +291,15 @@ theorem unitsCongruenceSubgroup_one : unitsCongruenceSubgroup.{u} 1 = ⊤ :=
     simp only [PNat.one_coe]
     exact Subsingleton.elim _ _
 
+/-- `unitsCongruenceSubgroup 2` is the whole unit group `(Additive zHat)ˣ`, since `(ZMod 2)ˣ` is
+trivial. -/
+@[simp]
+theorem unitsCongruenceSubgroup_two : unitsCongruenceSubgroup.{u} 2 = ⊤ :=
+  OpenSubgroup.ext fun a ↦ by
+    simp only [mem_unitsCongruenceSubgroup_iff, OpenSubgroup.mem_top, iff_true]
+    apply Units.ext
+    exact (by decide : ∀ x : ZMod ((2 : ℕ+) : ℕ), x ≠ 0 → x = 1) _ (Units.ne_zero _)
+
 /-- `unitsCongruenceSubgroup n ≤ unitsCongruenceSubgroup m` whenever `m ∣ n`. -/
 theorem unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd {m n : ℕ+} (h : (m : ℕ) ∣ n) :
     unitsCongruenceSubgroup.{u} n ≤ unitsCongruenceSubgroup.{u} m := by
@@ -300,8 +310,8 @@ theorem unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd {m n : ℕ+} (
     congr 1
     exact MonoidHom.ext fun x ↦ (cast_toZMod h x).symm
   rw [← OpenSubgroup.toSubgroup_le, toSubgroup_unitsCongruenceSubgroup,
-    toSubgroup_unitsCongruenceSubgroup]
-  exact hcomp ▸ MonoidHom.ker_le_ker_comp _ _
+    toSubgroup_unitsCongruenceSubgroup, hcomp, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap _ _
 
 /-- Membership in `unitsCongruenceSubgroup n` is checked prime-power by prime-power on the
 `ℓ`-adic components. -/
@@ -358,12 +368,14 @@ theorem unitsCongruenceSubgroup_gcd_eq_sup (m n : ℕ+) :
     (a := fun ℓ ↦ (m : ℕ).factorization ℓ) (b := fun ℓ ↦ (n : ℕ).factorization ℓ)
     (hmem m) (hmem n) fun a ↦ ?_
   refine (hmem (PNat.gcd m n) a).trans (forall_congr' fun ℓ ↦ ?_)
+  have hmin : ((m : ℕ).factorization ℓ) ⊓ ((n : ℕ).factorization ℓ) =
+      min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) :=
+    eq_min inf_le_left inf_le_right fun h₁ h₂ ↦ le_inf h₁ h₂
   have he : (PNat.gcd m n : ℕ).factorization ℓ =
       min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
-    rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
-    rfl
+    rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero, Finsupp.inf_apply, hmin]
   rw [he]
-  rfl
+  exact Iff.rfl
 
 section
 open scoped Topology
@@ -406,65 +418,70 @@ theorem exists_unitsCongruenceSubgroup_le (U : OpenSubgroup (Additive TauCeti.zH
     TauCeti.zHat.nhds_one_hasBasis_unitsCongruenceSubgroup.{u}.mem_iff.mp U.mem_nhds_one
   exact ⟨n, hn⟩
 
-private theorem exists_nat_pos_unitsCongruenceSubgroup_le
-    (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
-    ∃ n : ℕ, ∃ h : 0 < n, TauCeti.zHat.unitsCongruenceSubgroup.{u} ⟨n, h⟩ ≤ U := by
-  obtain ⟨n, hn⟩ := U.exists_unitsCongruenceSubgroup_le
-  exact ⟨n, n.pos, hn⟩
-
 /-- The **level** of an open subgroup `U` of `(Additive zHat)ˣ`: the least positive integer `N`
 such that `zHat.unitsCongruenceSubgroup N ≤ U`. -/
-noncomputable def unitsLevel (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) : ℕ := by
-  classical
-  exact Nat.find (exists_nat_pos_unitsCongruenceSubgroup_le U)
+noncomputable def zHatUnitsLevel (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) : ℕ :=
+  U.pnatLevel TauCeti.zHat.unitsCongruenceSubgroup.{u} exists_unitsCongruenceSubgroup_le
 
 /-- The level of an open subgroup of `(Additive zHat)ˣ` is positive. -/
-theorem unitsLevel_pos (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) : 0 < U.unitsLevel := by
-  classical
-  exact (Nat.find_spec (exists_nat_pos_unitsCongruenceSubgroup_le U)).1
+theorem zHatUnitsLevel_pos (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
+    0 < U.zHatUnitsLevel :=
+  U.pnatLevel_pos TauCeti.zHat.unitsCongruenceSubgroup.{u} exists_unitsCongruenceSubgroup_le
 
 /-- The level of an open subgroup of `(Additive zHat)ˣ`, bundled as a positive natural number. -/
-noncomputable def unitsLevelPNat (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) : ℕ+ :=
-  ⟨U.unitsLevel, U.unitsLevel_pos⟩
+noncomputable def zHatUnitsLevelPNat (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) : ℕ+ :=
+  U.pnatLevelPNat TauCeti.zHat.unitsCongruenceSubgroup.{u} exists_unitsCongruenceSubgroup_le
 
 @[simp]
-theorem coe_unitsLevelPNat (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
-    (U.unitsLevelPNat : ℕ) = U.unitsLevel :=
-  (rfl)
+theorem coe_zHatUnitsLevelPNat (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
+    (U.zHatUnitsLevelPNat : ℕ) = U.zHatUnitsLevel :=
+  U.coe_pnatLevelPNat TauCeti.zHat.unitsCongruenceSubgroup.{u} exists_unitsCongruenceSubgroup_le
 
 /-- Every open subgroup of `(Additive zHat)ˣ` contains
-`zHat.unitsCongruenceSubgroup U.unitsLevelPNat`. -/
-theorem unitsCongruenceSubgroup_unitsLevel_le (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
-    TauCeti.zHat.unitsCongruenceSubgroup.{u} U.unitsLevelPNat ≤ U := by
-  classical
-  exact (Nat.find_spec (exists_nat_pos_unitsCongruenceSubgroup_le U)).2
+`zHat.unitsCongruenceSubgroup U.zHatUnitsLevelPNat`. -/
+theorem unitsCongruenceSubgroup_zHatUnitsLevel_le
+    (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
+    TauCeti.zHat.unitsCongruenceSubgroup.{u} U.zHatUnitsLevelPNat ≤ U :=
+  U.apply_pnatLevel_le TauCeti.zHat.unitsCongruenceSubgroup.{u} exists_unitsCongruenceSubgroup_le
 
-/-- `zHat.unitsCongruenceSubgroup N ≤ U` if and only if `U.unitsLevel` divides `N`. -/
-theorem unitsCongruenceSubgroup_le_iff {U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ} {N : ℕ+} :
-    TauCeti.zHat.unitsCongruenceSubgroup.{u} N ≤ U ↔ U.unitsLevel ∣ N := by
-  classical
-  refine ⟨fun hN ↦ Nat.find_dvd_of_gcd_closed
-      (exists_nat_pos_unitsCongruenceSubgroup_le U) (fun h ↦ h.1) ?_ ⟨N.pos, hN⟩,
-    fun hdiv ↦ (TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd hdiv).trans
-      U.unitsCongruenceSubgroup_unitsLevel_le⟩
-  rintro m n ⟨hm, hGm⟩ ⟨hn, hGn⟩
-  refine ⟨Nat.gcd_pos_of_pos_left n hm, ?_⟩
-  have hsup : TauCeti.zHat.unitsCongruenceSubgroup.{u} ⟨m, hm⟩ ⊔
-      TauCeti.zHat.unitsCongruenceSubgroup.{u} ⟨n, hn⟩ ≤ U := sup_le hGm hGn
-  rwa [← TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup ⟨m, hm⟩ ⟨n, hn⟩] at hsup
+/-- `zHat.unitsCongruenceSubgroup N ≤ U` if and only if `U.zHatUnitsLevel` divides `N`. -/
+theorem unitsCongruenceSubgroup_le_iff {U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ}
+    {N : ℕ+} :
+    TauCeti.zHat.unitsCongruenceSubgroup.{u} N ≤ U ↔ U.zHatUnitsLevel ∣ N :=
+  apply_le_iff_pnatLevel_dvd
+    (fun h ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd h)
+    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
 
 /-- The whole unit group `(Additive zHat)ˣ` has level `1`. -/
 @[simp]
-theorem unitsLevel_top : (⊤ : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ).unitsLevel = 1 :=
-  Nat.dvd_one.mp ((unitsCongruenceSubgroup_le_iff (N := 1)).mp le_top)
+theorem zHatUnitsLevel_top :
+    (⊤ : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ).zHatUnitsLevel = 1 :=
+  pnatLevel_top
+    (fun h ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd h)
+    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
 
 /-- An open subgroup of `(Additive zHat)ˣ` has level `1` if and only if it is the whole unit
 group `(Additive zHat)ˣ`. -/
 @[simp]
-theorem unitsLevel_eq_one_iff (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
-    U.unitsLevel = 1 ↔ U = ⊤ := by
-  refine ⟨fun h1 ↦ eq_top_iff.mpr ?_, fun htop ↦ htop ▸ unitsLevel_top⟩
-  rw [← TauCeti.zHat.unitsCongruenceSubgroup_one.{u}]
-  exact unitsCongruenceSubgroup_le_iff.mpr (h1 ▸ one_dvd _)
+theorem zHatUnitsLevel_eq_one_iff (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
+    U.zHatUnitsLevel = 1 ↔ U = ⊤ :=
+  pnatLevel_eq_one_iff
+    (fun h ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd h)
+    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup TauCeti.zHat.unitsCongruenceSubgroup_one.{u} U
+
+/-- Inclusion reverses divisibility of levels for open subgroups of `(Additive zHat)ˣ`:
+if `U₁ ≤ U₂`, then `U₂.zHatUnitsLevel ∣ U₁.zHatUnitsLevel`. -/
+theorem zHatUnitsLevel_dvd_of_le {U₁ U₂ : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ}
+    (h : U₁ ≤ U₂) : U₂.zHatUnitsLevel ∣ U₁.zHatUnitsLevel :=
+  pnatLevel_dvd_of_le
+    (fun hd ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd hd)
+    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup h
+
+/-- The level of `zHat.unitsCongruenceSubgroup N` divides `N`. -/
+theorem zHatUnitsLevel_unitsCongruenceSubgroup_dvd (N : ℕ+) :
+    (TauCeti.zHat.unitsCongruenceSubgroup.{u} N).zHatUnitsLevel ∣ N :=
+  pnatLevel_apply_dvd
+    (fun hd ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd hd)
+    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup N
 
 end OpenSubgroup

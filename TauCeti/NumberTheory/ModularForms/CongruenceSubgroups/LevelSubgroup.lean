@@ -212,7 +212,8 @@ theorem map_castHom_surjective [NeZero m] :
   intro g
   obtain ⟨u, hu⟩ := ZMod.unitsMap_surjective h (GeneralLinearGroup.det g)
   obtain ⟨g', hg', -⟩ :=
-    exists_map_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g (by simpa [ZMod.unitsMap_def] using hu)
+    GeneralLinearGroup.exists_map_zmod_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g
+      (by simpa [ZMod.unitsMap_def] using hu)
   exact ⟨g', hg'⟩
 
 /-- **Change of level preserves the projective index**: the preimage in `GL₂(ℤ / m)` of a level
@@ -235,8 +236,9 @@ theorem map_det_comap_map_castHom (H : Subgroup (GL (Fin 2) (ZMod n))) :
   · rintro ⟨g, hg, rfl⟩
     exact ⟨_, hg, by rw [GeneralLinearGroup.map_det, ZMod.unitsMap_def]⟩
   · rintro ⟨g, hg, hgu⟩
-    obtain ⟨g', hg', hdet⟩ := exists_map_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g
-      (by simpa [ZMod.unitsMap_def] using hgu.symm)
+    obtain ⟨g', hg', hdet⟩ :=
+      GeneralLinearGroup.exists_map_zmod_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g
+        (by simpa [ZMod.unitsMap_def] using hgu.symm)
     exact ⟨g', hg' ▸ hg, hdet⟩
 
 end ChangeOfLevel

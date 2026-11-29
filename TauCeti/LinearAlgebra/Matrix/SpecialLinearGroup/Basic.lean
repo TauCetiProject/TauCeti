@@ -15,7 +15,7 @@ import TauCeti.Data.ZMod.Units
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 -- Non-public: `diagGL` and `det_diagGL` are used only in `exists_map_eq_and_det_eq_of_surjective`
--- and `exists_map_eq_and_det_eq`.
+-- and `exists_map_zmod_eq_and_det_eq`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -140,10 +140,10 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.card_center_subgroupOf_eq_one_or_two`: that order is `1` or `2`,
   needing no hypothesis beyond `NoZeroDivisors R`.
 * `TauCeti.range_mapGL_zmod`: the reduction `SL(2, ℤ) → GL₂(ℤ / N)` has image `SL₂(ℤ / N)`.
-* `TauCeti.exists_map_eq_and_det_eq_of_surjective`: lifting an element of `GL ι S` along a
-  ring homomorphism surjective on `SL(ι, -)` with a prescribed determinant.
-* `TauCeti.exists_map_eq_and_det_eq`: lifting an element of `GL₂(ℤ / N)` along any ring
-  homomorphism `S →+* ZMod N` with a prescribed determinant.
+* `Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq_of_surjective`: lifting an element of
+  `GL ι S` along a ring homomorphism surjective on `SL(ι, -)` with a prescribed determinant.
+* `Matrix.GeneralLinearGroup.exists_map_zmod_eq_and_det_eq`: lifting an element of `GL₂(ℤ / N)`
+  along any ring homomorphism `S →+* ZMod N` with a prescribed determinant.
 
 ## References
 
@@ -877,6 +877,14 @@ theorem range_mapGL_zmod (N : ℕ) :
     simpa only [algebraMap_int_eq] using map_intCast_zmod_surjective (d := N)),
     ← MonoidHom.range_eq_map, range_toGL_eq_ker_det]
 
+end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+open Matrix Matrix.SpecialLinearGroup TauCeti
+
+open scoped MatrixGroups
+
 /-- **Lifting along a homomorphism surjective on `SL` with a prescribed determinant.** Given
 `f : R →+* S` such that `SpecialLinearGroup.map (n := ι) f` is surjective, `g : GL ι S`, and
 `u : Rˣ` mapping to `det g`, `g` lifts to `g' : GL ι R` with `det g' = u`. Multiplying `g` by the
@@ -885,16 +893,14 @@ surjectivity. -/
 theorem exists_map_eq_and_det_eq_of_surjective {ι R S : Type*} [Fintype ι] [DecidableEq ι]
     [Nonempty ι] [CommRing R] [CommRing S] (f : R →+* S)
     (hf : Function.Surjective (SpecialLinearGroup.map (n := ι) f))
-    (g : GL ι S) {u : Rˣ} (hu : Units.map (f : R →* S) u = GeneralLinearGroup.det g) :
-    ∃ g' : GL ι R, GeneralLinearGroup.map f g' = g ∧ GeneralLinearGroup.det g' = u := by
+    (g : GL ι S) {u : Rˣ} (hu : Units.map (f : R →* S) u = det g) :
+    ∃ g' : GL ι R, map f g' = g ∧ det g' = u := by
   let i₀ : ι := Classical.arbitrary ι
   let D : GL ι R := diagGL (Pi.mulSingle i₀ u)
-  have hD_det : GeneralLinearGroup.det D = u := by
+  have hD_det : det D = u := by
     rw [det_diagGL, Fintype.prod_pi_mulSingle' i₀]
-  have hs : g * (GeneralLinearGroup.map f D)⁻¹ ∈
-      (GeneralLinearGroup.det : GL ι S →* Sˣ).ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv, GeneralLinearGroup.map_det, hD_det, hu,
-      mul_inv_cancel]
+  have hs : g * (map f D)⁻¹ ∈ (det : GL ι S →* Sˣ).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, GeneralLinearGroup.map_det, hD_det, hu, mul_inv_cancel]
   obtain ⟨σ, hσ⟩ := (range_toGL_eq_ker_det (n := ι) (R := S)).ge hs
   obtain ⟨γ, rfl⟩ := hf σ
   refine ⟨toGL γ * D, ?_, ?_⟩
@@ -905,22 +911,21 @@ theorem exists_map_eq_and_det_eq_of_surjective {ι R S : Type*} [Fintype ι] [De
 `f : S →+* ZMod N`, `g : GL (Fin 2) (ZMod N)`, and `u : Sˣ` mapping to `det g`, `g` lifts to
 `g' : GL (Fin 2) S` with `det g' = u`. Dividing by `diag(1, u)` reduces to `SL₂(ℤ / N)`, which
 lifts through `SL(2, ℤ)` by strong approximation. -/
-theorem exists_map_eq_and_det_eq {S : Type*} [CommRing S] (N : ℕ) (f : S →+* ZMod N)
+theorem exists_map_zmod_eq_and_det_eq {S : Type*} [CommRing S] (N : ℕ) (f : S →+* ZMod N)
     (g : GL (Fin 2) (ZMod N)) {u : Sˣ}
-    (hu : Units.map (f : S →* ZMod N) u = GeneralLinearGroup.det g) :
-    ∃ g' : GL (Fin 2) S,
-      GeneralLinearGroup.map f g' = g ∧ GeneralLinearGroup.det g' = u := by
+    (hu : Units.map (f : S →* ZMod N) u = det g) :
+    ∃ g' : GL (Fin 2) S, map f g' = g ∧ det g' = u := by
   let D : GL (Fin 2) S := diagGL ![1, u]
-  have hD_det : GeneralLinearGroup.det D = u := det_diagGL_one_left u
+  have hD_det : det D = u := det_diagGL_one_left u
   have hs : Units.map (Int.castRingHom (ZMod N) : ℤ →* ZMod N) 1 =
-      GeneralLinearGroup.det (g * (GeneralLinearGroup.map f D)⁻¹) := by
+      det (g * (map f D)⁻¹) := by
     rw [map_one, map_mul, map_inv, GeneralLinearGroup.map_det, hD_det, hu, mul_inv_cancel]
   obtain ⟨g₀, hg₀, hdet₀⟩ := exists_map_eq_and_det_eq_of_surjective (Int.castRingHom (ZMod N))
-    map_intCast_zmod_surjective (g * (GeneralLinearGroup.map f D)⁻¹) hs
-  refine ⟨GeneralLinearGroup.map (Int.castRingHom S) g₀ * D, ?_, ?_⟩
-  · rw [map_mul, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    map_intCast_zmod_surjective (g * (map f D)⁻¹) hs
+  refine ⟨map (Int.castRingHom S) g₀ * D, ?_, ?_⟩
+  · rw [map_mul, ← map_comp_apply, ← map_comp,
       RingHom.ext_int (f.comp (Int.castRingHom S)) (Int.castRingHom (ZMod N)), hg₀,
       inv_mul_cancel_right]
   · rw [map_mul, GeneralLinearGroup.map_det, hdet₀, map_one, one_mul, hD_det]
 
-end TauCeti
+end Matrix.GeneralLinearGroup
