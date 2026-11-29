@@ -16,7 +16,6 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.MeasureTheory.Group.Convolution.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Convolution.Pointwise
-import TauCeti.MeasureTheory.Group.Convolution.Support
 import TauCeti.MeasureTheory.Group.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Group.SigmaCompactSupport
@@ -37,10 +36,8 @@ multiplication and star on `Completion (TwistedConvolutionAlgebra ω μ)` across
 
 * `CentralCocycle.convolutionL1`: cocycle-twisted `L¹` convolution on `Lp A 1 μ`, defined for any
   left-invariant Borel measure finite on compact sets and inner regular on finite-measure sets on a
-  weakly locally compact topological group (without `LocallyCompactSpace` or Haar full support) as
-  the `Lp A 1 μ`-valued Bochner integral
-  `f ⋆_{α, ω} g = ∫ r, M_r ((mul ℂ A (f r)).compLp (α.translateLp μ 1 r g)) ∂μ`, where `M_r` is
-  `Lp.strongOperatorMultiplication` by `s ↦ (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd`. We also
+  weakly locally compact topological group (without `LocallyCompactSpace` or Haar full support) by
+  specializing `CStarAction.convolutionL1With` to `(r, t) ↦ (ω.value r t : 𝓜(ℂ, A)).snd`. We also
   provide representative-independent formulas (`convolutionL1_eq_integral_of_ae_eq`,
   `convolutionL1_toL1`, `convolutionL1_toLp_ae_eq`), associativity, submultiplicativity, the
   trivial-cocycle reduction `one_convolutionL1`, and—for regular Haar measures on locally compact
@@ -82,43 +79,6 @@ variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {α : CStarAction G A} (ω : CentralCocycle α) {μ : Measure G}
   [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop] [μ.IsMulLeftInvariant]
 
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
-variable (μ) in
-/-- Left-twist multiplier operator on `Lp A 1 μ` at group element `r : G`: pointwise
-multiplication by `s ↦ (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd`. -/
-private noncomputable def mulSndOp (r : G) : Lp A 1 μ →L[ℂ] Lp A 1 μ :=
-  Lp.strongOperatorMultiplication μ ENNReal.one_ne_top
-    (fun s => (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd)
-    (fun _ => ω.continuous_snd_apply continuous_const
-      (continuous_const.inv.mul continuous_id) continuous_const)
-    ⟨1, fun _ => DoubleCentralizer.norm_unitary_snd_le_one _⟩
-
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
-variable (μ) in
-private theorem norm_mulSndOp_le (r : G) : ‖mulSndOp ω μ r‖ ≤ 1 :=
-  Lp.norm_strongOperatorMultiplication_le μ ENNReal.one_ne_top
-    (fun s => (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd)
-    (fun _ => ω.continuous_snd_apply continuous_const
-      (continuous_const.inv.mul continuous_id) continuous_const)
-    ⟨1, fun _ => DoubleCentralizer.norm_unitary_snd_le_one _⟩
-    zero_le_one fun _ => DoubleCentralizer.norm_unitary_snd_le_one _
-
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] in
-private theorem norm_mulSnd_compLp_le (a : A) (r : G) (g : Lp A 1 μ) :
-    ‖mulSndOp ω μ r ((ContinuousLinearMap.mul ℂ A a).compLp (α.translateLp μ 1 r g))‖ ≤
-      ‖a‖ * ‖g‖ := by
-  calc
-    ‖mulSndOp ω μ r ((ContinuousLinearMap.mul ℂ A a).compLp (α.translateLp μ 1 r g))‖ ≤
-        1 * ‖(ContinuousLinearMap.mul ℂ A a).compLp (α.translateLp μ 1 r g)‖ :=
-      (mulSndOp ω μ r).le_of_opNorm_le (norm_mulSndOp_le ω μ r) _
-    _ ≤ ‖ContinuousLinearMap.mul ℂ A a‖ * ‖α.translateLp μ 1 r g‖ := by
-      rw [one_mul]
-      exact ContinuousLinearMap.norm_compLp_le _ _
-    _ ≤ ‖a‖ * ‖g‖ := by
-      rw [LinearIsometryEquiv.norm_map]
-      exact mul_le_mul_of_nonneg_right (ContinuousLinearMap.opNorm_mul_apply_le ℂ A a)
-        (norm_nonneg g)
-
 /-- The `Lp A 1 μ`-valued integrand of cocycle-twisted `L¹` convolution is Bochner integrable on
 a weakly locally compact topological group against any left-invariant Borel measure finite on
 compact sets and inner regular on finite-measure sets, without `LocallyCompactSpace` or Haar full
@@ -131,29 +91,10 @@ theorem CentralCocycle.integrable_mul_translateLp {f : G → A} (hf : Integrable
         (fun _ => ω.continuous_snd_apply continuous_const
           (continuous_const.inv.mul continuous_id) continuous_const)
         ⟨1, fun _ => DoubleCentralizer.norm_unitary_snd_le_one _⟩
-        ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g))) μ := by
-  let F : G → G → A →L[ℂ] A := fun r s => (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd
-  have hF : ∀ v : A, Continuous fun q : G × G => F q.1 q.2 v := fun _ =>
-    ω.continuous_snd_apply continuous_fst (continuous_fst.inv.mul continuous_snd) continuous_const
-  have hmeas : AEStronglyMeasurable
-      (fun r => mulSndOp ω μ r ((ContinuousLinearMap.mul ℂ A (f r)).compLp
-        (α.translateLp μ 1 r g))) μ :=
-    (α.integrable_mul_translateLp hf g).aefinStronglyMeasurable
-      |>.aestronglyMeasurable_apply_continuous
-      (fun v => Lp.continuous_strongOperatorMultiplication_apply μ ENNReal.one_ne_top F hF
-        (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) v)
-      (fun r => (mulSndOp ω μ r).continuous)
-      (fun r => map_zero (mulSndOp ω μ r))
-  exact (hf.norm.mul_const ‖g‖).mono' hmeas
-    (.of_forall fun r => norm_mulSnd_compLp_le ω (f r) r g)
-
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] in
-private theorem norm_integral_mulSnd_compLp_le (f g : Lp A 1 μ) :
-    ‖∫ r, mulSndOp ω μ r ((ContinuousLinearMap.mul ℂ A (f r)).compLp
-        (α.translateLp μ 1 r g)) ∂μ‖ ≤ ‖f‖ * ‖g‖ := by
-  rw [L1.norm_eq_integral_norm f, ← integral_mul_const]
-  exact norm_integral_le_of_norm_le ((L1.integrable_coeFn f).norm.mul_const _)
-    (.of_forall fun r => norm_mulSnd_compLp_le ω (f r) r g)
+        ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g))) μ :=
+  α.integrable_mul_translateLpWith (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
+    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) hf g
 
 namespace CentralCocycle
 
@@ -161,38 +102,9 @@ variable (μ) in
 /-- **Cocycle-twisted `L¹` convolution** on `Lp A 1 μ`, defined as the continuous bilinear map
 `Lp A 1 μ →L[ℂ] Lp A 1 μ →L[ℂ] Lp A 1 μ` integrating the cocycle-twisted left translates. -/
 def convolutionL1 : Lp A 1 μ →L[ℂ] Lp A 1 μ →L[ℂ] Lp A 1 μ :=
-  let hi (u v : Lp A 1 μ) : Integrable (fun r => mulSndOp ω μ r
-      ((ContinuousLinearMap.mul ℂ A (u r)).compLp (α.translateLp μ 1 r v))) μ :=
-    ω.integrable_mul_translateLp (L1.integrable_coeFn u) v
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℂ
-      (fun (f g : Lp A 1 μ) =>
-        ∫ r, mulSndOp ω μ r ((ContinuousLinearMap.mul ℂ A (f r)).compLp
-          (α.translateLp μ 1 r g)) ∂μ)
-      (fun f₁ f₂ g => by
-        rw [← integral_add (hi f₁ g) (hi f₂ g)]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_add f₁ f₂] with r hr
-        rw [hr, Pi.add_apply, map_add, ContinuousLinearMap.add_compLp, map_add])
-      (fun c f g => by
-        rw [← integral_smul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul c f] with r hr
-        rw [hr, Pi.smul_apply, map_smul, ContinuousLinearMap.smul_compLp, map_smul])
-      (fun f g₁ g₂ => by
-        rw [← integral_add (hi f g₁) (hi f g₂)]
-        refine integral_congr_ae (.of_forall fun r => ?_)
-        dsimp only
-        rw [map_add, ← ContinuousLinearMap.compLpL₂_apply_apply (p := 1) (μ := μ), map_add,
-          ContinuousLinearMap.compLpL₂_apply_apply, ContinuousLinearMap.compLpL₂_apply_apply,
-          map_add])
-      (fun c f g => by
-        rw [← integral_smul]
-        refine integral_congr_ae (.of_forall fun r => ?_)
-        dsimp only
-        rw [map_smul, ← ContinuousLinearMap.compLpL₂_apply_apply (p := 1) (μ := μ), map_smul,
-          ContinuousLinearMap.compLpL₂_apply_apply, map_smul]))
-    1 fun f g => by simpa using norm_integral_mulSnd_compLp_le ω f g
+  α.convolutionL1With μ (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
+    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _)
 
 /-- The defining `Lp A 1 μ`-valued Bochner integral for cocycle-twisted `L¹` convolution. -/
 theorem convolutionL1_apply (f g : Lp A 1 μ) :
@@ -202,8 +114,8 @@ theorem convolutionL1_apply (f g : Lp A 1 μ) :
         (fun _ => ω.continuous_snd_apply continuous_const
           (continuous_const.inv.mul continuous_id) continuous_const)
         ⟨1, fun _ => DoubleCentralizer.norm_unitary_snd_le_one _⟩
-        ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g)) ∂μ :=
-  (rfl)
+        ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g)) ∂μ := by
+  rw [convolutionL1, α.convolutionL1With_apply]
 
 /-- Representative-independent Bochner integral formula for cocycle-twisted `L¹` convolution:
 if `f =ᵐ[μ] f₀`, `f` may be replaced by `f₀` in the outer integral. -/
@@ -235,27 +147,16 @@ theorem convolutionL1_toL1 {f₀ : G → A} (hf₀ : Integrable f₀ μ) (g : Lp
 `‖f ⋆_{α, ω} g‖₁ ≤ ‖f‖₁ * ‖g‖₁`. -/
 theorem norm_convolutionL1_apply_le (f g : Lp A 1 μ) :
     ‖ω.convolutionL1 μ f g‖ ≤ ‖f‖ * ‖g‖ :=
-  norm_integral_mulSnd_compLp_le ω f g
+  α.norm_convolutionL1With_apply_le (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
+    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) f g
 
 /-- Cocycle-twisted `L¹` convolution has operator norm at most `1` as a bilinear map, including
 zero algebras and the zero measure. -/
 theorem norm_convolutionL1_le : ‖ω.convolutionL1 μ‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound₂ _ zero_le_one fun f g => by
-    simpa using ω.norm_convolutionL1_apply_le f g
-
-omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] in
-private theorem setIntegral_mulSndOp_compLp (a : A) (r : G) (g : Lp A 1 μ)
-    (s : Set G) :
-    ∫ x in s, (mulSndOp ω μ r ((ContinuousLinearMap.mul ℂ A a).compLp
-        (α.translateLp μ 1 r g)) : G → A) x ∂μ =
-      ∫ x in s, (ω.value r (r⁻¹ * x) : 𝓜(ℂ, A)).snd (a * α r (g (r⁻¹ * x))) ∂μ := by
-  refine integral_congr_ae (ae_restrict_of_ae ?_)
-  filter_upwards [Lp.strongOperatorMultiplication_ae (𝕜 := ℂ) (E := A) (E' := A) μ
-      ENNReal.one_ne_top _ _ _
-      ((ContinuousLinearMap.mul ℂ A a).compLp (α.translateLp μ 1 r g)),
-    (ContinuousLinearMap.mul ℂ A a).coeFn_compLp (α.translateLp μ 1 r g),
-    α.coeFn_translateLp r g] with x h₀ h₁ h₂
-  rw [mulSndOp, h₀, h₁, ContinuousLinearMap.mul_apply', h₂]
+  α.norm_convolutionL1With_le (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
+    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _)
 
 /-- On compactly supported continuous coefficient functions, `convolutionL1` is represented almost
 everywhere by the pointwise twisted convolution integral
@@ -263,43 +164,13 @@ everywhere by the pointwise twisted convolution integral
 theorem convolutionL1_toLp_ae_eq (f g : C_c(G, A)) :
     ω.convolutionL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f)
         (CompactlySupportedContinuousMap.toLp 1 μ ℂ g) =ᵐ[μ]
-      ω.convolution μ f g := by
-  set F : G → G → A := fun s r =>
-    (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (f r * α r (g (r⁻¹ * s)))
-  have hFc : Continuous (uncurry F) := by
-    rw [uncurry_def]
-    fun_prop
-  have hFsupp (s r : G) (hsr : F s r ≠ 0) : r ∈ tsupport f ∧ r⁻¹ * s ∈ tsupport g :=
-    mem_tsupport_and_inv_mul_mem_tsupport hsr (fun h => by simp [F, h])
-      (fun h => by simp [F, h])
-  have hFs : HasCompactSupport (uncurry F) :=
-    hasCompactSupport_uncurry_of_inv_mul_mem f.hasCompactSupport g.hasCompactSupport hFsupp
-  refine (L1.integrable_coeFn _).ae_eq_of_forall_setIntegral_eq _ _
-    (ω.convolution μ f g).integrable fun s _ hμs => ?_
-  have hinner (r : G) :
-      ∫ x in s, (mulSndOp ω μ r ((ContinuousLinearMap.mul ℂ A (f r)).compLp
-          (α.translateLp μ 1 r (CompactlySupportedContinuousMap.toLp 1 μ ℂ g))) : G → A) x ∂μ =
-        ∫ x in s, F x r ∂μ := by
-    refine (setIntegral_mulSndOp_compLp ω (f r) r
-      (CompactlySupportedContinuousMap.toLp 1 μ ℂ g) s).trans
-        (integral_congr_ae (ae_restrict_of_ae ?_))
-    filter_upwards [(measurePreserving_mul_left μ r⁻¹).quasiMeasurePreserving.ae
-      (CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ g)] with x hx
-    rw [hx]
-  rw [← Set.setIntegralLp_apply (𝕜 := ℂ) s hμs, ω.convolutionL1_apply,
-    ← (Set.setIntegralLp (𝕜 := ℂ) s hμs).integral_comp_comm
-      (ω.integrable_mul_translateLp (L1.integrable_coeFn _) _)]
-  simp_rw [Set.setIntegralLp_apply, convolution_apply]
-  refine (integral_congr_ae ?_).trans
-    (integral_integral_swap_of_hasCompactSupport (μ := μ) (ν := μ.restrict s)
-      (f := fun r x => F x r) (hFc.comp continuous_swap)
-      (hFs.comp_homeomorph (Homeomorph.prodComm G G)))
-  filter_upwards [CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ f] with r hr
-  rw [hr]
-  simpa only [mulSndOp] using hinner r
+      ω.convolution μ f g :=
+  α.convolutionL1With_toLp_ae_eq (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+    (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
+    (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) f g (ω.convolution_apply μ f g)
 
 /-- On compactly supported continuous functions, `CentralCocycle.convolutionL1` agrees with
-`CentralCocycle.convolution` after embedding into `Lp A 1 μ`. -/
+`CentralCocycle.convolution` after passing to Bochner `L¹` classes via `toLp`. -/
 @[simp]
 theorem convolutionL1_toLp (f g : C_c(G, A)) :
     ω.convolutionL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f)
@@ -441,7 +312,7 @@ private noncomputable def invFstOp : Lp A 1 μ →L[ℂ] Lp A 1 μ :=
     ⟨1, fun _ => DoubleCentralizer.norm_unitary_fst_le_one _⟩
 
 /-- On compactly supported continuous functions, `CentralCocycle.involutionL1` agrees with
-`CentralCocycle.involution` after embedding into `Lp A 1 μ`. -/
+`CentralCocycle.involution` after passing to Bochner `L¹` classes via `toLp`. -/
 @[simp]
 theorem involutionL1_toLp (f : C_c(G, A)) :
     ω.involutionL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f) =
@@ -717,15 +588,25 @@ theorem coeFn_convolutionL1 (f g : Lp A 1 μ) :
       ∫ x in s₀, (ω.convolutionL1 μ f g : G → A) (x : G) ∂ν
           = ∫ x in s, (ω.convolutionL1 μ f g : G → A) x ∂μ := (hset_int hs₀ _).symm
       _ = S (ω.convolutionL1 μ f g) := (Set.setIntegralLp_apply s hμs _).symm
-      _ = ∫ r : G, S (mulSndOp ω μ r
+      _ = ∫ r : G, S (Lp.strongOperatorMultiplication μ ENNReal.one_ne_top
+            (fun s => (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd)
+            (fun _ => ω.continuous_snd_apply continuous_const
+              (continuous_const.inv.mul continuous_id) continuous_const)
+            ⟨1, fun _ => DoubleCentralizer.norm_unitary_snd_le_one _⟩
             ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g))) ∂μ := by
           rw [ω.convolutionL1_apply, ← S.integral_comp_comm hint]
-          rfl
       _ = ∫ r : G, ∫ x in s, (ω.value r (r⁻¹ * x) : 𝓜(ℂ, A)).snd
             (f r * α r (g (r⁻¹ * x))) ∂μ ∂μ := by
           refine integral_congr_ae (.of_forall fun r => ?_)
           dsimp only [S]
-          rw [Set.setIntegralLp_apply, setIntegral_mulSndOp_compLp]
+          rw [Set.setIntegralLp_apply]
+          refine integral_congr_ae (ae_restrict_of_ae ?_)
+          filter_upwards [Lp.strongOperatorMultiplication_ae (𝕜 := ℂ) (E := A) (E' := A) μ
+              ENNReal.one_ne_top _ _ _
+              ((ContinuousLinearMap.mul ℂ A (f r)).compLp (α.translateLp μ 1 r g)),
+            (ContinuousLinearMap.mul ℂ A (f r)).coeFn_compLp (α.translateLp μ 1 r g),
+            α.coeFn_translateLp r g] with x h₀ h₁ h₂
+          rw [h₀, h₁, ContinuousLinearMap.mul_apply', h₂]
       _ = ∫ r : H, ∫ x in s, (ω.value (r : G) ((r : G)⁻¹ * x) : 𝓜(ℂ, A)).snd
             (f (r : G) * α (r : G) (g ((r : G)⁻¹ * x))) ∂μ ∂ν := hS
       _ = ∫ r : H, ∫ x in s₀, G₂ (x, r) ∂ν ∂ν := by

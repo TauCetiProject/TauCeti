@@ -20,19 +20,22 @@ Borel σ-algebra `borel Y` (`TauCeti.baire_eq_borel`). Pulling back along any co
 `q : X → Y` from an arbitrary topological space `X` into `Y` therefore maps every Borel set of `Y`
 into `TauCeti.baire X`. Combined with Baire product measurability from
 `TauCeti.MeasureTheory.Constructions.Baire.Basic` and σ-compactness of the domain product (which
-gives separable range), continuous maps out of products of σ-compact spaces into pseudometrizable
-spaces are strongly measurable for the product σ-algebra.
+gives separable range), whenever both factor σ-algebras contain the open sets
+(`OpensMeasurableSpace`), any continuous map into a pseudometrizable space from `X × Y` is
+strongly measurable for the product σ-algebra either when `X` is σ-compact and `Y` is compact, or
+when both `X` and `Y` are σ-compact and `Y` is Hausdorff.
 
 ## Main results
 
 * `Continuous.comap_borel_le_baire`: for a continuous map `q : X → Y` into a pseudometrizable
   space `Y`, `MeasurableSpace.comap q (borel Y) ≤ TauCeti.baire X`.
-* `Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact`: a continuous map from `X × Y`
-  with `X` σ-compact and `Y` compact into a pseudometrizable space is strongly measurable for the
-  product σ-algebra.
-* `Continuous.stronglyMeasurable_prod_of_sigmaCompact`: a continuous map from `X × Y` with `X`
-  and `Y` σ-compact and `Y` Hausdorff into a pseudometrizable space is strongly measurable for the
-  product σ-algebra.
+* `Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact`: when both factor σ-algebras
+  contain the open sets (`OpensMeasurableSpace`), a continuous map from `X × Y` with `X` σ-compact
+  and `Y` compact into a pseudometrizable space is strongly measurable for the product σ-algebra.
+* `Continuous.stronglyMeasurable_prod_of_sigmaCompact`: when both factor σ-algebras contain the
+  open sets (`OpensMeasurableSpace`), a continuous map from `X × Y` with `X` and `Y` σ-compact
+  and `Y` Hausdorff into a pseudometrizable space is strongly measurable for the product
+  σ-algebra.
 
 ## References
 
@@ -51,8 +54,9 @@ theorem Continuous.comap_borel_le_baire {X Y : Type*} [TopologicalSpace X] [Topo
   rw [← TauCeti.baire_eq_borel (X := Y)]
   exact measurable_iff_comap_le.mp hq.measurable_baire
 
-/-- A continuous map from a product `X × Y` with `X` σ-compact and `Y` compact into a
-pseudometrizable space is strongly measurable with respect to the product σ-algebra. -/
+/-- When both factor σ-algebras contain the open sets (`OpensMeasurableSpace`), a continuous map
+from a product `X × Y` with `X` σ-compact and `Y` compact into a pseudometrizable space is
+strongly measurable with respect to the product σ-algebra. -/
 theorem Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact
     {X Y E : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
     [TopologicalSpace Y] [CompactSpace Y] [MeasurableSpace X] [OpensMeasurableSpace X]
@@ -70,8 +74,9 @@ theorem Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact
     rw [hrange]
     exact .iUnion fun n => ((hK n).image hf).isSeparable
 
-/-- A continuous map from a product `X × Y` of σ-compact spaces, with `Y` Hausdorff, into a
-pseudometrizable space is strongly measurable with respect to the product σ-algebra. -/
+/-- When both factor σ-algebras contain the open sets (`OpensMeasurableSpace`), a continuous map
+from a product `X × Y` of σ-compact spaces, with `Y` Hausdorff, into a pseudometrizable space is
+strongly measurable with respect to the product σ-algebra. -/
 theorem Continuous.stronglyMeasurable_prod_of_sigmaCompact
     {X Y E : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
     [TopologicalSpace Y] [SigmaCompactSpace Y] [T2Space Y]

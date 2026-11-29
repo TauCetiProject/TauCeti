@@ -11,8 +11,6 @@ public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Covariant
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Star
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Hom
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 
 /-!
 # Integrated L¹ representations of twisted covariant pairs
@@ -31,11 +29,16 @@ integrated form `P.integratedOperator μ` of a twisted covariant pair
 * `CentralCovariantPair.integratedNonUnitalAlgHom` and
   `CentralCovariantPair.integratedOperatorL1`: contractive nonunital algebra homomorphisms on
   `TwistedConvolutionAlgebra ω μ` and its completion when `G` is a topological group with
-  `[MeasurableMul G]` and `[μ.IsMulLeftInvariant]`; under
-  `[R1Space G] [WeaklyLocallyCompactSpace G] [BorelSpace G] [μ.InnerRegularCompactLTTop]`,
-  `CentralCovariantPair.integratedOperatorL1_completionEquivL1_symm_apply` evaluates
-  `P.integratedOperatorL1 μ` on Bochner `Lp A 1 μ` coefficients by the vector integral
-  `v ↦ ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ`.
+  `[MeasurableMul G]` and `[μ.IsMulLeftInvariant]`.
+* `CentralCovariantPair.integratedOperatorBochnerL1`: contractive vector-valued `L¹` integrated form
+  directly on Bochner `Lp A 1 μ` for any `[R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]`
+  (delegated to `NonUnitalStarAlgHom.integratedOperatorBochnerL1`, without left invariance,
+  finiteness on compact sets, or local compactness); under
+  `[IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [BorelSpace G]` and
+  `[IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop] [μ.IsMulLeftInvariant]`, it agrees
+  with `P.integratedOperatorL1 μ` across `CompactlySupportedL1.completionEquivL1`
+  (`CentralCovariantPair.integratedOperatorBochnerL1_completionEquivL1` and
+  `CentralCovariantPair.integratedOperatorL1_completionEquivL1_symm_apply`).
 * `CentralCovariantPair.integratedStarAlgHom` and
   `CentralCovariantPair.integratedStarAlgHomL1`: contractive complex nonunital `⋆`-algebra
   homomorphisms when `G` is additionally locally compact and Borel (`[LocallyCompactSpace G]`,
@@ -45,7 +48,7 @@ integrated form `P.integratedOperator μ` of a twisted covariant pair
   `CentralCovariantPair.equivCovariantRepresentation_integratedStarAlgHomL1` (and their reverse
   `.symm` forms): commuting comparison identities at `ω = 1` intertwining the compact-support
   and `L¹` integrated homomorphisms across `CentralCovariantPair.equivCovariantRepresentation`
-  and `TwistedConvolutionAlgebra.untwistRingEquiv` / `untwistRingEquivL1` /
+  and `TwistedConvolutionAlgebra.untwistLIE` / `untwistRingEquiv` / `untwistRingEquivL1` /
   `untwistStarAlgEquiv` / `untwistStarAlgEquivL1` (the `L¹` untwisting equivalences live in
   `TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Completion`).
 
@@ -133,42 +136,149 @@ theorem norm_integratedOperatorL1_le (x : Completion (TwistedConvolutionAlgebra 
           using (P.integratedOperatorCLM μ).le_of_opNorm_le (P.norm_integratedOperatorCLM_le μ) f)
       x
 
+end Multiplication
+
+end Normed
+
 section BochnerL1
 
-omit [IsTopologicalGroup G] [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
-  [MeasurableMul G] [μ.IsMulLeftInvariant] [MeasurableSpace G] in
-private theorem norm_pi_unitaryMap_le (a : A) (g : G) (v : H) :
-    ‖P.pi a ((P.unitaryMap g : H →L[ℂ] H) v)‖ ≤ ‖a‖ * ‖v‖ := by
-  refine (P.pi a).le_opNorm _ |>.trans ?_
-  rw [Unitary.norm_map]
-  exact mul_le_mul_of_nonneg_right (NonUnitalStarAlgHom.norm_apply_le _ _) (norm_nonneg _)
+variable [R1Space G] [MeasurableSpace G] [BorelSpace G]
 
-omit [IsTopologicalGroup G] [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
-  [MeasurableMul G] [μ.IsMulLeftInvariant] in
 /-- For a Bochner-integrable coefficient function `f : G → A` against an inner-regular Borel
 measure on an `R₁` space, `g ↦ P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v)` is Bochner
 integrable. -/
-theorem integrable_integrand_of_integrable [R1Space G] [BorelSpace G]
-    [μ.InnerRegularCompactLTTop] {f : G → A} (hf : Integrable f μ) (v : H) :
-    Integrable (fun g => P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v)) μ := by
-  let L : H →L[ℂ] A →L[ℂ] H :=
-    ({ toLinearMap := (P.pi : A →ₗ[ℂ] H →L[ℂ] H)
-       cont := map_continuous P.pi } : A →L[ℂ] H →L[ℂ] H).flip
-  have hmeas : AEStronglyMeasurable (fun g => L ((P.unitaryMap g : H →L[ℂ] H) v) (f g)) μ :=
-    hf.aefinStronglyMeasurable.aestronglyMeasurable_clm_apply
-      (L.continuous.comp (P.strong_continuous v))
-  exact (hf.norm.mul_const ‖v‖).mono' hmeas
-    (.of_forall fun g => P.norm_pi_unitaryMap_le _ g v)
+theorem integrable_integrand_of_integrable {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    {f : G → A} (hf : Integrable f μ) (v : H) :
+    Integrable (fun g => P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v)) μ :=
+  P.pi.integrable_integrand_of_integrable P.strong_continuous P.exists_norm_unitaryMap_le hf v
 
-omit [IsTopologicalGroup G] [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
-  [MeasurableMul G] [μ.IsMulLeftInvariant] in
-private theorem norm_integral_pi_unitaryMap_le {f : G → A} (hf : Integrable f μ) (v : H) :
-    ‖∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ‖ ≤ (∫ g, ‖f g‖ ∂μ) * ‖v‖ := by
-  rw [← integral_mul_const]
-  exact norm_integral_le_of_norm_le (hf.norm.mul_const _)
-    (.of_forall fun g => P.norm_pi_unitaryMap_le _ g v)
+/-- **Vector-valued `L¹` integrated form** of a twisted covariant pair directly on Bochner
+`Lp A 1 μ`, sending `f` to `v ↦ ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ`, without
+requiring left invariance, finiteness on compact sets, or local compactness. -/
+def integratedOperatorBochnerL1 (μ : Measure G) [μ.InnerRegularCompactLTTop] :
+    Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
+  P.pi.integratedOperatorBochnerL1 (fun g => (P.unitaryMap g : H →L[ℂ] H)) P.strong_continuous
+    P.exists_norm_unitaryMap_le μ
 
-variable [R1Space G] [WeaklyLocallyCompactSpace G] [BorelSpace G] [μ.InnerRegularCompactLTTop]
+/-- Defining Hilbert-space vector integral for `CentralCovariantPair.integratedOperatorBochnerL1`.
+-/
+theorem integratedOperatorBochnerL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (f : Lp A 1 μ) (v : H) :
+    P.integratedOperatorBochnerL1 μ f v =
+      ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ :=
+  P.pi.integratedOperatorBochnerL1_apply P.strong_continuous P.exists_norm_unitaryMap_le μ f v
+
+@[simp]
+theorem integratedOperatorBochnerL1_toL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    {f : G → A} (hf : Integrable f μ) (v : H) :
+    P.integratedOperatorBochnerL1 μ (hf.toL1 f) v =
+      ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ :=
+  P.pi.integratedOperatorBochnerL1_toL1_apply P.strong_continuous P.exists_norm_unitaryMap_le hf v
+
+/-- The `L¹` integrated form is a contraction on each element:
+`‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖`. -/
+theorem norm_integratedOperatorBochnerL1_apply_le {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (f : Lp A 1 μ) : ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ := by
+  simpa only [integratedOperatorBochnerL1, one_mul] using
+    P.pi.norm_integratedOperatorBochnerL1_apply_le P.strong_continuous P.exists_norm_unitaryMap_le
+      P.norm_unitaryMap_le_one f
+
+/-- The operator norm of `P.integratedOperatorBochnerL1 μ` is at most `1`, including zero algebras
+and zero Hilbert spaces. -/
+theorem norm_integratedOperatorBochnerL1_le (μ : Measure G) [μ.InnerRegularCompactLTTop] :
+    ‖P.integratedOperatorBochnerL1 μ‖ ≤ 1 :=
+  P.pi.norm_integratedOperatorBochnerL1_le P.strong_continuous P.exists_norm_unitaryMap_le μ
+    zero_le_one P.norm_unitaryMap_le_one
+
+/-- **Integrated operator of an integrable coefficient function**: for every Bochner-integrable
+`f : G → A`, the vector integrals
+`ξ ↦ ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) ξ) ∂μ` assemble to a bounded operator on `H`
+of norm at most `∫ g, ‖f g‖ ∂μ`. -/
+theorem exists_integratedOperator (μ : Measure G) [μ.InnerRegularCompactLTTop]
+    (f : G → A) (hf : Integrable f μ) :
+    ∃ T : H →L[ℂ] H,
+      (∀ ξ, T ξ = ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) ξ) ∂μ) ∧
+        ‖T‖ ≤ ∫ g, ‖f g‖ ∂μ := by
+  refine ⟨P.integratedOperatorBochnerL1 μ (hf.toL1 f),
+    P.integratedOperatorBochnerL1_toL1_apply hf, ?_⟩
+  refine (P.norm_integratedOperatorBochnerL1_apply_le (hf.toL1 f)).trans_eq ?_
+  rw [L1.norm_eq_integral_norm]
+  exact integral_congr_ae (hf.coeFn_toL1.fun_comp norm)
+
+/-- Matrix coefficients of `P.integratedOperatorBochnerL1 μ f` are integrals of pointwise matrix
+coefficients. -/
+theorem inner_integratedOperatorBochnerL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (f : Lp A 1 μ) (w v : H) :
+    ⟪w, P.integratedOperatorBochnerL1 μ f v⟫_ℂ =
+      ∫ g, ⟪w, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v)⟫_ℂ ∂μ :=
+  P.pi.inner_integratedOperatorBochnerL1_apply P.strong_continuous P.exists_norm_unitaryMap_le
+    μ f w v
+
+/-- A represented coefficient on the right moves inside the `L¹` vector integral with the action
+twist. -/
+theorem integratedOperatorBochnerL1_pi_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (f : Lp A 1 μ) (a : A) (v : H) :
+    P.integratedOperatorBochnerL1 μ f (P.pi a v) =
+      ∫ g, P.pi (f g * α g a) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ :=
+  P.pi.integratedOperatorBochnerL1_apply_apply P.strong_continuous P.exists_norm_unitaryMap_le μ
+    (fun g => P.unitaryMap_apply_pi_apply g a v) f
+
+/-- `P.integratedOperatorBochnerL1 μ` intertwines pointwise left coefficient multiplication on
+`Lp A 1 μ` with `P.pi`. -/
+@[simp]
+theorem integratedOperatorBochnerL1_compLp_mul {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (a : A) (f : Lp A 1 μ) :
+    P.integratedOperatorBochnerL1 μ ((ContinuousLinearMap.mul ℂ A a).compLp f) =
+      P.pi a * P.integratedOperatorBochnerL1 μ f :=
+  P.pi.integratedOperatorBochnerL1_compLp_mul P.strong_continuous P.exists_norm_unitaryMap_le μ a f
+
+/-- On compactly supported continuous coefficient functions, `P.integratedOperatorBochnerL1 μ`
+agrees with `P.integratedOperator μ`. -/
+@[simp]
+theorem integratedOperatorBochnerL1_toLp {μ : Measure G} [IsFiniteMeasureOnCompacts μ]
+    [μ.InnerRegularCompactLTTop] (f : C_c(G, A)) :
+    P.integratedOperatorBochnerL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f) =
+      P.integratedOperator μ f := by
+  rw [integratedOperatorBochnerL1, P.integratedOperator_eq_pi]
+  exact P.pi.integratedOperatorBochnerL1_toLp P.strong_continuous P.exists_norm_unitaryMap_le μ f
+
+@[simp]
+theorem integratedOperatorBochnerL1_twistedConvolutionAlgebra_toL1 {μ : Measure G}
+    [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop]
+    (f : TwistedConvolutionAlgebra ω μ) :
+    P.integratedOperatorBochnerL1 μ (CompactlySupportedL1.toL1 ℂ f) =
+      P.integratedOperator μ f.toFun := by
+  rw [integratedOperatorBochnerL1, P.integratedOperator_eq_pi]
+  exact P.pi.integratedOperatorBochnerL1_compactlySupportedL1_toL1 ω P.strong_continuous
+    P.exists_norm_unitaryMap_le μ f
+
+end BochnerL1
+
+section CompletionComparison
+
+variable [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop]
+  [μ.IsMulLeftInvariant]
+
+/-- **Agreement of the concrete and abstract twisted `L¹` integrated forms**:
+`P.integratedOperatorBochnerL1 μ` composed with `CompactlySupportedL1.completionEquivL1` equals
+`P.integratedOperatorL1 μ`. -/
+@[simp]
+theorem integratedOperatorBochnerL1_completionEquivL1
+    (x : Completion (TwistedConvolutionAlgebra ω μ)) :
+    P.integratedOperatorBochnerL1 μ (CompactlySupportedL1.completionEquivL1 ω A μ ℂ x) =
+      P.integratedOperatorL1 μ x :=
+  P.pi.integratedOperatorBochnerL1_completionEquivL1_eq ω P.strong_continuous
+    P.exists_norm_unitaryMap_le (P.continuous_integratedOperatorL1 μ)
+    (fun f => by rw [P.integratedOperatorL1_coe, P.integratedOperator_eq_pi]) x
+
+@[simp]
+theorem integratedOperatorL1_completionEquivL1_symm (f : Lp A 1 μ) :
+    P.integratedOperatorL1 μ ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm f) =
+      P.integratedOperatorBochnerL1 μ f :=
+  P.pi.eq_integratedOperatorBochnerL1_of_completionEquivL1_symm ω P.strong_continuous
+    P.exists_norm_unitaryMap_le (P.continuous_integratedOperatorL1 μ)
+    (fun f => by rw [P.integratedOperatorL1_coe, P.integratedOperator_eq_pi]) f
 
 /-- Evaluating `P.integratedOperatorL1 μ` on the completion class corresponding to a Bochner `L¹`
 function `f : Lp A 1 μ` computes the Hilbert-space vector integral
@@ -176,59 +286,19 @@ function `f : Lp A 1 μ` computes the Hilbert-space vector integral
 theorem integratedOperatorL1_completionEquivL1_symm_apply (f : Lp A 1 μ) (v : H) :
     P.integratedOperatorL1 μ ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm f) v =
       ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ := by
-  let T : Lp A 1 μ →ₗ[ℂ] H :=
-    { toFun := fun u => ∫ g, P.pi (u g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ
-      map_add' := fun u₁ u₂ => by
-        rw [← integral_add
-          (P.integrable_integrand_of_integrable μ (L1.integrable_coeFn u₁) v)
-          (P.integrable_integrand_of_integrable μ (L1.integrable_coeFn u₂) v)]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_add u₁ u₂] with g hg
-        rw [hg, Pi.add_apply, map_add, add_apply]
-      map_smul' := fun c u => by
-        rw [RingHom.id_apply, ← integral_smul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul c u] with g hg
-        rw [hg, Pi.smul_apply, map_smul, smul_apply] }
-  have hT_cont : Continuous T :=
-    AddMonoidHomClass.continuous_of_bound T ‖v‖ fun u => by
-      have h := P.norm_integral_pi_unitaryMap_le μ (L1.integrable_coeFn u) v
-      rw [← L1.norm_eq_integral_norm] at h
-      dsimp only [T]
-      simpa only [LinearMap.coe_mk, AddHom.coe_mk, mul_comm ‖v‖ ‖u‖] using h
-  have hc₁ : Continuous fun u : Lp A 1 μ =>
-      P.integratedOperatorL1 μ ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm u) v :=
-    ((ContinuousLinearMap.apply ℂ H v).continuous.comp
-      ((P.continuous_integratedOperatorL1 μ).comp
-        (CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm.continuous))
-  refine congrFun ((CompactlySupportedL1.denseRange_toL1 ℂ
-    (tag := ω) (E := A) (μ := μ)).equalizer hc₁ hT_cont ?_) f
-  ext g : 1
-  dsimp only [Function.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, T]
-  rw [CompactlySupportedL1.completionEquivL1_symm_toL1, P.integratedOperatorL1_coe,
-    P.integratedOperator_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [CompactlySupportedL1.coeFn_toL1 (tag := ω) (E := A) (μ := μ) ℂ g] with s hs
-  rw [hs]
+  rw [P.integratedOperatorL1_completionEquivL1_symm, P.integratedOperatorBochnerL1_apply]
 
 /-- Evaluating `P.integratedOperatorL1 μ` on the completion class of the `L¹` representative of
 an integrable function `f : G → A` computes the vector integral
 `v ↦ ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ`. -/
-@[simp] theorem integratedOperatorL1_completionEquivL1_symm_toL1_apply {f : G → A}
+theorem integratedOperatorL1_completionEquivL1_symm_toL1_apply {f : G → A}
     (hf : Integrable f μ) (v : H) :
     P.integratedOperatorL1 μ ((CompactlySupportedL1.completionEquivL1 ω A μ ℂ).symm
         (hf.toL1 f)) v =
       ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ := by
-  rw [P.integratedOperatorL1_completionEquivL1_symm_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toL1] with g hg
-  rw [hg]
+  rw [P.integratedOperatorL1_completionEquivL1_symm, P.integratedOperatorBochnerL1_toL1_apply hf]
 
-end BochnerL1
-
-end Multiplication
-
-end Normed
+end CompletionComparison
 
 section Star
 
@@ -297,37 +367,37 @@ section Untwisted
 
 namespace CentralCovariantPair
 
-variable {G A H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G A H : Type*} [Group G] [TopologicalSpace G]
   [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {α : CStarAction G A} [MeasurableSpace G] [OpensMeasurableSpace G]
   (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
 
 /-- Forward comparison for `integratedOperatorCLM` at `ω = 1`: applying the untwisted
 `CovariantRepresentation.integratedOperatorCLM` of `equivCovariantRepresentation P` after
-`TwistedConvolutionAlgebra.untwistRingEquiv` agrees pointwise with `P.integratedOperatorCLM μ`. -/
+`TwistedConvolutionAlgebra.untwistLIE` agrees pointwise with `P.integratedOperatorCLM μ`. -/
 theorem equivCovariantRepresentation_integratedOperatorCLM
     (P : CentralCovariantPair H α 1)
     (f : TwistedConvolutionAlgebra (1 : CentralCocycle α) μ) :
     (equivCovariantRepresentation P).val.integratedOperatorCLM μ
-        (TwistedConvolutionAlgebra.untwistRingEquiv α μ f) =
+        (TwistedConvolutionAlgebra.untwistLIE α μ f) =
       P.integratedOperatorCLM μ f := by
   simp
 
 /-- Reverse comparison for `integratedOperatorCLM` at `ω = 1`: applying
 `(equivCovariantRepresentation.symm Q).integratedOperatorCLM μ` after
-`(TwistedConvolutionAlgebra.untwistRingEquiv α μ).symm` agrees pointwise with
+`(TwistedConvolutionAlgebra.untwistLIE α μ).symm` agrees pointwise with
 `Q.val.integratedOperatorCLM μ`. -/
 theorem equivCovariantRepresentation_symm_integratedOperatorCLM
     (Q : {Q : CovariantRepresentation α H // Q.coefficient.IsNondegenerate})
     (f : ConvolutionAlgebra α μ) :
     (equivCovariantRepresentation.symm Q).integratedOperatorCLM μ
-        ((TwistedConvolutionAlgebra.untwistRingEquiv α μ).symm f) =
+        ((TwistedConvolutionAlgebra.untwistLIE α μ).symm f) =
       Q.val.integratedOperatorCLM μ f := by
   simp
 
 section Multiplication
 
-variable [MeasurableMul G] [μ.IsMulLeftInvariant]
+variable [IsTopologicalGroup G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 
 /-- Forward comparison for `integratedNonUnitalAlgHom` at `ω = 1`: evaluating
 `(equivCovariantRepresentation P).val.integratedNonUnitalAlgHom μ` after
@@ -394,7 +464,7 @@ end Multiplication
 
 section Star
 
-variable [LocallyCompactSpace G] [BorelSpace G] [μ.IsMulLeftInvariant]
+variable [IsTopologicalGroup G] [LocallyCompactSpace G] [BorelSpace G] [μ.IsMulLeftInvariant]
 
 /-- Forward bundled `⋆`-homomorphism comparison at `ω = 1`: precomposing
 `(equivCovariantRepresentation P).val.integratedStarAlgHom μ` with
