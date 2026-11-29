@@ -57,7 +57,8 @@ theorem exists_model_of_isGFinite (π : ContRepresentation k G E)
   let ρ : ContRepresentation k G (Fin (Module.finrank k S) → k) :=
     .ofMonoidHom ((e.conjContinuousAlgEquiv.toAlgEquiv.toRingEquiv.toMonoidHom).comp
       (π.subrepresentation S hS).toMonoidHom)
-  have hρ : ∀ g x, ρ g x = e (π.subrepresentation S hS g (e.symm x)) := fun _ _ ↦ rfl
+  have hρ : ∀ g x, ρ g x = e (π.subrepresentation S hS g (e.symm x)) := fun _ _ ↦ by
+    simp [ρ, ← ContRepresentation.toMonoidHom_apply]
   let T : (Fin (Module.finrank k S) → k) →L[k] E := S.subtypeL.comp (e.symm : _ →L[k] S)
   have hT : ∀ g x, T (ρ g x) = π g (T x) := fun g x ↦ by
     simp [T, hρ]

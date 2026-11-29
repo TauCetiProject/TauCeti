@@ -88,7 +88,7 @@ variable (𝕜 G V : Type*) [NormedField 𝕜] [Monoid G] [TopologicalSpace G] [
 /-- The trivial representation is continuous into the continuous linear endomorphisms: it is the
 constant map to the identity. -/
 theorem continuous_trivial : Continuous (trivial 𝕜 G V) :=
-  (continuous_const (y := (1 : V →L[𝕜] V))).congr fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl
+  (continuous_const (y := (1 : V →L[𝕜] V))).congr fun _ ↦ by ext; simp
 
 end Trivial
 
