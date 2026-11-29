@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Basic
 -- `Fin.prod_castLE_dvd_prod_of_injective`, used only inside proofs below.
 import TauCeti.Algebra.BigOperators.Fin
 -- `Matrix.det_mul_eq_sum_prod_mul_det_submatrix` expands the minors of a product.
-public import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Divisibility of matrix entries and minors under multiplication

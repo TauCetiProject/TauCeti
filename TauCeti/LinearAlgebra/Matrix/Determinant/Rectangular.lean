@@ -32,15 +32,15 @@ variable {ι m R : Type*} [CommRing R]
 
 /-- **The determinant of a product through a rectangular middle factor.** For `A : ι × m` and
 `B : m × ι`, the determinant of `A * B` is the sum, over all maps `f : ι → m`, of
-`∏ i, A i (f i)` times the minor of `B` on the rows `f`. This is multilinearity of the
-determinant in the rows of `A * B`; collecting the terms by the image of `f` gives the
-Cauchy–Binet formula. -/
+`∏ i, A i (f i)` times the determinant of `B.submatrix f id`. This is multilinearity of the
+determinant in the rows of `A * B`; after the repeated-row terms vanish, grouping the injective
+terms by the image of `f` gives the Cauchy–Binet formula. -/
 theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fintype m]
     (A : Matrix ι m R) (B : Matrix m ι R) :
     (A * B).det = ∑ f : ι → m, (∏ i, A i (f i)) * (B.submatrix f id).det := by
   have hrows : (A * B : ι → ι → R) = fun i ↦ ∑ j, A i j • (B j : ι → R) := by
-    ext i k
-    simp [Matrix.mul_apply, Finset.sum_apply]
+    funext i
+    rw [Matrix.mul_apply_eq_vecMul, Matrix.vecMul_eq_sum]
   have hsum := (detRowAlternating (R := R) (n := ι)).toMultilinearMap.map_sum
     (fun i j ↦ A i j • (B j : ι → R))
   simp only [AlternatingMap.coe_multilinearMap, MultilinearMap.map_smul_univ] at hsum
@@ -58,11 +58,9 @@ theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
   rw [det_mul_eq_sum_prod_mul_det_submatrix]
   apply Finset.sum_eq_zero
   intro f _
-  obtain ⟨i, j, hf, hij⟩ := Function.not_injective_iff.mp (Fintype.not_injective_of_card_lt f h)
   have hdet : (N.submatrix f id).det = 0 :=
-    det_zero_of_row_eq hij (by
-      ext k
-      simp only [submatrix_apply, hf])
+    Matrix.detRowAlternating.map_eq_zero_of_not_injective (N.submatrix f id) fun hinj ↦
+      Fintype.not_injective_of_card_lt f h (Function.Injective.of_comp (f := N) hinj)
   rw [hdet, mul_zero]
 
 end Matrix

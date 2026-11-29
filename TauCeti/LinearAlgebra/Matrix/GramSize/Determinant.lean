@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Determinants of matrices of bounded size
@@ -90,13 +91,18 @@ theorem det_pairing_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i j : ℕ}
   · have h := S.det_mem hκ (M := Matrix.of fun c d ↦ star (v c) ⬝ᵥ J *ᵥ w d)
       (S.mem_matsOfSize.mpr fun c d ↦ S.star_dotProduct_mulVec_mem (hv c) (hw d))
     simpa only [Nat.add_assoc] using h
-  · let V : Matrix κ ι A := Matrix.of fun c t ↦ star (v c t)
-    let W : Matrix ι κ A := Matrix.of fun t d ↦ w d t
-    have hfactor : (Matrix.of fun c d ↦ star (v c) ⬝ᵥ J *ᵥ w d) = V * (J * W) := by
+  · let V : Matrix ι κ A := (Matrix.of v)ᵀ
+    let W : Matrix ι κ A := (Matrix.of w)ᵀ
+    have hfactor : (Matrix.of fun c d ↦ star (v c) ⬝ᵥ J *ᵥ w d) = Vᴴ * (J * W) := by
+      rw [← Matrix.mul_assoc]
       ext c d
-      simp only [of_apply, Matrix.mul_apply, dotProduct, mulVec, Pi.star_apply, V, W,
-        Finset.mul_sum]
-    rw [hfactor, det_mul_eq_zero_of_card_lt V (J * W) (by omega)]
+      rw [Matrix.conjTranspose_mul_mul_apply, of_apply]
+      have hVc : V.col c = v c := by
+        ext t; simp only [V, Matrix.col_apply', transpose_apply, of_apply]
+      have hWd : W.col d = w d := by
+        ext t; simp only [W, Matrix.col_apply', transpose_apply, of_apply]
+      rw [hVc, hWd]
+    rw [hfactor, det_mul_eq_zero_of_card_lt Vᴴ (J * W) (by omega)]
     exact S.zero_mem _
 
 end TauCeti.GramSize
