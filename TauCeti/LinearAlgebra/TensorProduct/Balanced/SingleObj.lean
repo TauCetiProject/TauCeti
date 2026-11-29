@@ -25,11 +25,13 @@ the two actions in those relations are the two module actions given by
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti
 
 universe u v
 
-namespace TauCeti.BalancedTensorProduct
+namespace ModuleCat
+
+open BalancedTensorProduct (balance lift lift_tmul mk mk_apply tmul)
 
 variable {A : Type u} [Ring A] [Small.{v} A]
   {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
@@ -46,6 +48,9 @@ private noncomputable def fromCoend :
   ModCat.tensorDesc (fun _ ↦ mk ℤ A (M := M) (N := N)) fun {_ _} f m n ↦ by
     rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map,
       moduleCatEquivModCat_functor_obj_obj_map]
+    -- Match the application rules at the functor values and their underlying groups.
+    erw [AddCommGrpCat.ofHom_apply _ (m : M), AddCommGrpCat.ofHom_apply _ (n : N),
+      DistribSMul.toAddMonoidHom_apply M _ (m : M), DistribSMul.toAddMonoidHom_apply N _ (n : N)]
     let x : M := m
     let y : N := n
     have h := balance ℤ A (MulOpposite.unop f) x y
@@ -62,6 +67,9 @@ private noncomputable def toCoend :
     (X := SingleObj.star Aᵐᵒᵖ) (Y := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a) m n
   rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map,
     moduleCatEquivModCat_functor_obj_obj_map] at h
+  -- Match the application rules at the functor values and their underlying groups.
+  erw [AddCommGrpCat.ofHom_apply _ m, AddCommGrpCat.ofHom_apply _ n,
+    DistribSMul.toAddMonoidHom_apply M _ m, DistribSMul.toAddMonoidHom_apply N _ n] at h
   exact h
 
 private theorem fromCoend_tmul (X : SingleObj Aᵐᵒᵖ) (m : M) (n : N) :
@@ -73,8 +81,9 @@ private theorem fromCoend_tmul (X : SingleObj Aᵐᵒᵖ) (m : M) (n : N) :
 
 private theorem toCoend_tmul (m : M) (n : N) :
     toCoend (tmul ℤ A m n) = ModCat.tmul (SingleObj.star Aᵐᵒᵖ) m n := by
-  unfold toCoend
-  exact lift_tmul _ _ m n
+  dsimp only [toCoend]
+  erw [AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe, lift_tmul]
+  rfl
 
 /-- The tensor over a one-object category is the balanced tensor product of the
 corresponding right and left modules over the ring, with ground ring `ℤ`. -/
@@ -90,12 +99,14 @@ noncomputable def tensorObjSingleObjIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : Modu
     exact (congrArg (fun z ↦ toCoend (M := M) (N := N) z)
       (fromCoend_tmul (SingleObj.star Aᵐᵒᵖ) (m : M) (n : N))).trans (toCoend_tmul m n)
   inv_hom_id := by
-    apply AddCommGrpCat.ext
-    intro z
-    induction z using induction_on with
-    | ht m n =>
-      rw [AddCommGrpCat.comp_apply, toCoend_tmul, fromCoend_tmul, AddCommGrpCat.id_apply]
-    | ha z w hz hw => simp only [map_add, hz, hw]
+    apply AddCommGrpCat.hom_ext
+    apply AddMonoidHom.toIntLinearMap_injective
+    apply BalancedTensorProduct.hom_ext
+    intro m n
+    -- Interpret the integer-linear maps as applications of the original group morphisms.
+    change (toCoend ≫ fromCoend) (tmul ℤ A m n) =
+      (𝟙 (AddCommGrpCat.of (BalancedTensorProduct ℤ A M N))) (tmul ℤ A m n)
+    rw [AddCommGrpCat.comp_apply, toCoend_tmul, fromCoend_tmul, AddCommGrpCat.id_apply]
 
 -- Apply the pure-tensor rules before simplifying the bundled group-morphism applications.
 /-- The comparison sends a coend pure tensor to the balanced pure tensor. -/
@@ -120,21 +131,25 @@ theorem tensorObjSingleObjIso_naturality (f : M ⟶ M') (g : N ⟶ N') :
         ((moduleCatEquivModCat A).functor.map g) ≫
       (tensorObjSingleObjIso M' N').hom =
     (tensorObjSingleObjIso M N).hom ≫ AddCommGrpCat.ofHom
-      (map (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
+      (BalancedTensorProduct.map (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
         (fun a m ↦ by simpa only [LinearMap.restrictScalars_apply] using
           f.hom.map_smul (MulOpposite.op a) m)
         (fun a n ↦ by simpa only [LinearMap.restrictScalars_apply] using
           g.hom.map_smul a n)).toAddMonoidHom := by
   apply ModCat.tensorObj_hom_ext
   intro X m n
-  rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply,
-    ModCat.tensor_map_app_tmul, ModCat.tensor_obj_map_tmul,
+  simp only [CategoryTheory.comp_apply]
+  rw [ModCat.tensor_map_app_tmul, ModCat.tensor_obj_map_tmul,
     moduleCatMulOppositeEquivModCatOp_functor_map_hom_app,
     moduleCatEquivModCat_functor_map_hom_app]
-  -- The component group maps are the underlying maps of `f` and `g`.
+  -- Match the application and pure-tensor rules across the functor values and underlying groups.
+  erw [AddCommGrpCat.ofHom_apply f.hom.toAddMonoidHom (m : M),
+    AddCommGrpCat.ofHom_apply g.hom.toAddMonoidHom (n : N)]
+  rw [AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe f.hom,
+    LinearMap.toAddMonoidHom_coe g.hom, LinearMap.toAddMonoidHom_coe]
   erw [tensorObjSingleObjIso_hom_tmul X (f.hom (m : M)) (g.hom (n : N)),
     tensorObjSingleObjIso_hom_tmul X (m : M) (n : N)]
-  exact (map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
+  exact (BalancedTensorProduct.map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
     _ _ (m : M) (n : N)).symm
 
-end TauCeti.BalancedTensorProduct
+end ModuleCat
