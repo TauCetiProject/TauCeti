@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.PaleyWiener
 public import Mathlib.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.OpenPos
 
@@ -43,7 +44,7 @@ private theorem inverse_fourier_eq_paleyWienerFunction {t : ℝ} (ht : 0 ≤ t)
   change MemLp φ 2 (volume.restrict (Ioc (-t) t)) ∧
     ∀ x : ℝ, 𝓕⁻ (fun ξ ↦ g ξ) x = paleyWienerFunction t φ x
   have hs : MemLp φ 2 ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 :=
-    Lp.memLp_scaled_density_and_ae_zero hc g h
+    (Lp.memLp g).memLp_scaled_density_and_ae_zero hc h
   obtain ⟨hφ, hzero⟩ := hs
   refine ⟨hφ.restrict _, fun x ↦ ?_⟩
   rw [Real.fourierInv_eq', paleyWienerFunction_def,
@@ -86,7 +87,9 @@ theorem exists_paleyWienerFunction_of_ae_fourier_support {t : ℝ} (ht : 0 ≤ t
   let g : Lp ℂ 2 (volume : Measure ℝ) := 𝓕 (hL.toLp _)
   have hi := Lp.integrable_of_ae_bandlimited g hs
   have hg := hi.coeFn_fourierInv_toLp (Lp.memLp g)
-  rw [Lp.toLp_coeFn, show 𝓕⁻ g = hL.toLp _ from fourierInv_fourier_eq _] at hg
+  have hinv : 𝓕⁻ g = hL.toLp _ := by
+    simpa only [g] using fourierInv_fourier_eq (hL.toLp _)
+  rw [Lp.toLp_coeFn, hinv] at hg
   obtain ⟨hφ, he⟩ := inverse_fourier_eq_paleyWienerFunction ht g hs
   let φ : ℝ → ℂ := fun s ↦ ((2 * π)⁻¹ : ℝ) • g ((2 * π)⁻¹ * s)
   refine ⟨φ, hφ, (differentiable_paleyWienerFunction t φ).eq_of_ofReal_eq hF ?_⟩

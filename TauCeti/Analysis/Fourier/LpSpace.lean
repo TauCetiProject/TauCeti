@@ -215,29 +215,4 @@ theorem integrable_of_ae_bandlimited {t : ℝ} (g : Lp ℂ 2 (volume : Measure �
       (le_div_iff₀ Real.two_pi_pos).mpr (by simpa only [mul_comm] using hh)
     exact abs_le.mp hh'
 
-/-- Normalizing a real dilation of a square-integrable density rescales its frequency support. -/
-theorem memLp_scaled_density_and_ae_zero {t c : ℝ} (hc : 0 < c)
-    (g : Lp ℂ 2 (volume : Measure ℝ))
-    (h : ∀ᵐ ξ ∂volume, t < c * |ξ| → g ξ = 0) :
-    let φ : ℝ → ℂ := fun s ↦ c⁻¹ • g (c⁻¹ * s)
-    MemLp φ 2 ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
-  let φ : ℝ → ℂ := fun s ↦ c⁻¹ • g (c⁻¹ * s)
-  have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc.ne')
-  have hmeas : AEStronglyMeasurable (fun s : ℝ ↦ g (c⁻¹ * s)) :=
-    (Lp.memLp g).aestronglyMeasurable.comp_quasiMeasurePreserving hq
-  have hgi := (memLp_two_iff_integrable_sq_norm (Lp.memLp g).aestronglyMeasurable).mp (Lp.memLp g)
-  have hφ : MemLp φ 2 := by
-    have hsg : MemLp (fun s : ℝ ↦ g (c⁻¹ * s)) 2 :=
-      (memLp_two_iff_integrable_sq_norm hmeas).mpr (hgi.comp_mul_left' (inv_ne_zero hc.ne'))
-    exact hsg.const_smul (c⁻¹ : ℝ)
-  have hzero : ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
-    filter_upwards [hq.ae h] with s hs hst
-    have h' : c * |c⁻¹ * s| = |s| := by
-      rw [abs_mul, abs_of_pos (inv_pos.mpr hc), ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
-    have hs' : t < c * |c⁻¹ * s| := by simpa only [← h'] using hst
-    simp only [smul_eq_mul] at hs
-    dsimp only [φ]
-    rw [hs hs', smul_zero]
-  exact ⟨hφ, hzero⟩
-
 end MeasureTheory.Lp

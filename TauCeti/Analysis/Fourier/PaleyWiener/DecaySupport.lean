@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Contour.HorizontalLineShift
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # Fourier support from horizontal decay
