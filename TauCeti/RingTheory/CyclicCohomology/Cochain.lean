@@ -341,35 +341,35 @@ private theorem hochschildFace_values {X : Type*} [Mul X] {n : ℕ}
 
 private theorem faceNat_insert_before {X : Type*} [Mul X] (f : ℕ → X) (x : X)
     {N j q k : ℕ} (hq : q < j) :
-    faceNat (N + 1) (j + 1) (Fin.insertNat (q + 1) x f) k =
-      Fin.insertNat (q + 1) x (faceNat N j f) k := by
-  simp only [faceNat, Fin.insertNat_def]
+    faceNat (N + 1) (j + 1) (Nat.insertNat (q + 1) x f) k =
+      Nat.insertNat (q + 1) x (faceNat N j f) k := by
+  simp only [faceNat, Nat.insertNat_def]
   split_ifs <;> first | omega | rfl | (congr 2; omega)
 
 private theorem faceNat_insert_after {X : Type*} [Mul X] (f : ℕ → X) (x : X)
     {N j q k : ℕ} (hq : j ≤ q) (hqN : q < N) :
-    faceNat (N + 1) j (Fin.insertNat (q + 2) x f) k =
-      Fin.insertNat (q + 1) x (faceNat N j f) k := by
-  simp only [faceNat, Fin.insertNat_def]
+    faceNat (N + 1) j (Nat.insertNat (q + 2) x f) k =
+      Nat.insertNat (q + 1) x (faceNat N j f) k := by
+  simp only [faceNat, Nat.insertNat_def]
   split_ifs <;> first | omega | rfl | (congr 2; omega)
 
 private theorem faceNat_insert_neighbour {X : Type*} [CommMagma X] (f : ℕ → X) (x : X)
     {N p k : ℕ} (hp : p < N) :
-    faceNat (N + 1) (p + 1) (Fin.insertNat (p + 1) x f) k =
-      faceNat (N + 1) (p + 1) (Fin.insertNat (p + 2) x f) k := by
-  simp only [faceNat, Fin.insertNat_def]
+    faceNat (N + 1) (p + 1) (Nat.insertNat (p + 1) x f) k =
+      faceNat (N + 1) (p + 1) (Nat.insertNat (p + 2) x f) k := by
+  simp only [faceNat, Nat.insertNat_def]
   split_ifs <;> first | omega | rfl | simp [mul_comm]
 
 private theorem faceNat_insert_wrap {X : Type*} [CommMagma X] (f : ℕ → X) (x : X)
     {N k : ℕ} (hkN : k ≤ N) :
-    faceNat (N + 1) (N + 1) (Fin.insertNat (N + 1) x f) k =
-      faceNat (N + 1) 0 (Fin.insertNat 1 x f) k := by
+    faceNat (N + 1) (N + 1) (Nat.insertNat (N + 1) x f) k =
+      faceNat (N + 1) 0 (Nat.insertNat 1 x f) k := by
   by_cases hk : k = 0
   · subst k
     simp [faceNat, mul_comm]
   · have h₁ : k < N + 1 := by omega
     have h₂ : ¬ k + 1 < 1 := by omega
-    simp [faceNat, Fin.insertNat_def, hk, h₁, h₂]
+    simp [faceNat, Nat.insertNat_def, hk, h₁, h₂]
 
 /-- An insertion and a Hochschild face at disjoint positions commute with the shifted indices. -/
 theorem hochschildFace_insertNth_disjoint {X : Type*} [Mul X] {n : ℕ}
@@ -385,7 +385,7 @@ theorem hochschildFace_insertNth_disjoint {X : Type*} [Mul X] {n : ℕ}
     funext fun k ↦ hochschildFace_values j k f
   rw [hface]
   have hins : (j.succAbove q).succ.insertNth x (fun i ↦ f i.val) =
-      fun k ↦ Fin.insertNat (j.succAbove q).succ.val x f k.val :=
+      fun k ↦ Nat.insertNat (j.succAbove q).succ.val x f k.val :=
     funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
   rw [hins]
   funext k
@@ -408,7 +408,7 @@ theorem hochschildFace_insertNth_neighbour {X : Type*} [CommMagma X] {n : ℕ}
   obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
   simp only [Function.comp_def]
   have hins (i : Fin (n + 3)) : i.insertNth x (fun j ↦ f j.val) =
-      fun k ↦ Fin.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+      fun k ↦ Nat.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
   simp only [hins]
   funext k
   simp only [hochschildFace_values, Fin.val_castSucc, Fin.val_succ]
@@ -423,7 +423,7 @@ theorem hochschildFace_insertNth_wrap {X : Type*} [CommMagma X] {n : ℕ}
   obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
   simp only [Function.comp_def]
   have hins (i : Fin (n + 3)) : i.insertNth x (fun j ↦ f j.val) =
-      fun k ↦ Fin.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+      fun k ↦ Nat.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
   simp only [hins]
   funext k
   simp only [hochschildFace_values, Fin.val_last, Fin.val_succ, Fin.val_zero, zero_add]
