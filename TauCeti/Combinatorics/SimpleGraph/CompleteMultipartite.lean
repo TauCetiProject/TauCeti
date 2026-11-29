@@ -8,56 +8,67 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 
 /-!
-# Common neighbours in complete equipartite graphs
+# Common neighbours in complete multipartite graphs
 
-The complete equipartite graph `K_{m × a}` (Mathlib's `SimpleGraph.completeEquipartiteGraph m a`)
-has the vertex set `Fin m × Fin a`, and two vertices are adjacent when they lie in different
-parts, that is, when their first coordinates differ. Its complement `m K_a` is the disjoint union
-of `m` complete graphs on `a` vertices. This file describes the common neighbours in both graphs
-and the degrees of the complement. These counts are what the strong regularity of both graphs
-needs.
+For a map `f : V → ι`, the graph `SimpleGraph.comap f ⊤` is the complete multipartite graph whose
+parts are the fibres of `f`: two vertices are adjacent when `f` takes different values on them.
+Its complement is the disjoint union of the complete graphs on the fibres. This file describes
+the common neighbours in both graphs and the degrees of the complement. Mathlib's complete
+equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is the case
+`f = Prod.fst` on `Fin m × Fin a`, and its complement `m K_a` is regular of degree `a - 1`.
 
 ## Main results
 
-* `SimpleGraph.commonNeighbors_completeEquipartiteGraph`: the common neighbours of `v` and `w`
-  in `K_{m × a}` are the vertices outside the parts of `v` and `w`.
-* `SimpleGraph.commonNeighbors_compl_completeEquipartiteGraph`: the common neighbours of `v` and
-  `w` in `m K_a` are the other vertices of their common part, if they have one.
-* `SimpleGraph.degree_compl_completeEquipartiteGraph`: every vertex of `m K_a` has degree
-  `a - 1`.
+* `TauCeti.commonNeighbors_comap_top`: the common neighbours of `v` and `w` in `comap f ⊤` are
+  the vertices outside the parts of `v` and `w`.
+* `TauCeti.commonNeighbors_compl_comap_top`: the common neighbours of `v` and `w` in the
+  complement are the other vertices of their common part, if they have one.
+* `TauCeti.degree_compl_comap_top`: the degree of `v` in the complement is the size of the part
+  of `v` minus one.
+* `TauCeti.degree_compl_completeEquipartiteGraph`: every vertex of `m K_a` has degree `a - 1`.
 -/
 
 public section
 
-namespace SimpleGraph
+namespace TauCeti
 
-variable {m a : ℕ}
+open SimpleGraph
 
-/-- The common neighbours of `v` and `w` in `K_{m × a}` are the vertices whose part is neither
-the part of `v` nor the part of `w`. -/
-theorem commonNeighbors_completeEquipartiteGraph (v w : Fin m × Fin a) :
-    (completeEquipartiteGraph m a).commonNeighbors v w = {v.1, w.1}ᶜ ×ˢ Set.univ := by
+variable {V ι : Type*} (f : V → ι)
+
+/-- In the complete multipartite graph `comap f ⊤`, the common neighbours of `v` and `w` are the
+vertices whose part is neither the part of `v` nor the part of `w`. -/
+theorem commonNeighbors_comap_top (v w : V) :
+    (SimpleGraph.comap f ⊤).commonNeighbors v w = f ⁻¹' {f v, f w}ᶜ := by
   ext u
   simp [commonNeighbors, ne_comm]
 
-/-- The common neighbours of `v` and `w` in the complement `m K_a` of `K_{m × a}` are the
-vertices other than `v` and `w` that lie in the part of `v` and in the part of `w`. This set is
-empty when the two parts differ. -/
-theorem commonNeighbors_compl_completeEquipartiteGraph (v w : Fin m × Fin a) :
-    (completeEquipartiteGraph m a)ᶜ.commonNeighbors v w =
-      (({v.1} ∩ {w.1}) ×ˢ Set.univ) \ {v, w} := by
+/-- In the complement of the complete multipartite graph `comap f ⊤`, the common neighbours of
+`v` and `w` are the vertices other than `v` and `w` that lie in the part of `v` and in the part
+of `w`. This set is empty when the two parts differ. -/
+theorem commonNeighbors_compl_comap_top (v w : V) :
+    (SimpleGraph.comap f ⊤)ᶜ.commonNeighbors v w = f ⁻¹' ({f v} ∩ {f w}) \ {v, w} := by
   ext u
-  simp only [commonNeighbors, Set.mem_inter_iff, mem_neighborSet, compl_adj,
-    completeEquipartiteGraph_adj, not_not, Set.mem_sdiff, Set.mem_prod, Set.mem_singleton_iff,
-    Set.mem_univ, and_true, Set.mem_insert_iff]
+  simp only [commonNeighbors, Set.mem_inter_iff, mem_neighborSet, compl_adj, comap_adj, top_adj,
+    not_not, Set.mem_sdiff, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_insert_iff]
   grind
 
-/-- Every vertex of the complement `m K_a` of `K_{m × a}` has degree `a - 1`. -/
-theorem degree_compl_completeEquipartiteGraph (v : Fin m × Fin a) :
-    (completeEquipartiteGraph m a)ᶜ.degree v = a - 1 := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Fin.pos v.1).ne'
-  rw [degree_compl, degree_completeEquipartiteGraph, Fintype.card_prod, Fintype.card_fin,
-    Fintype.card_fin, Nat.add_sub_cancel, add_one_mul]
-  omega
+/-- In the complement of the complete multipartite graph `comap f ⊤`, the degree of `v` is the
+size of the part of `v` minus one. -/
+theorem degree_compl_comap_top (v : V) [Fintype ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v)] :
+    (SimpleGraph.comap f ⊤)ᶜ.degree v = (f ⁻¹' {f v}).ncard - 1 := by
+  have h : f ⁻¹' {f v} = insert v ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v) := by
+    ext u
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_insert_iff, mem_neighborSet,
+      compl_adj, comap_adj, top_adj, not_not]
+    grind
+  rw [h, Set.ncard_insert_of_notMem (by simp), Nat.add_sub_cancel, ← card_neighborSet_eq_degree,
+    ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
 
-end SimpleGraph
+/-- Every vertex of the complement `m K_a` of `K_{m × a}` has degree `a - 1`. -/
+@[simp]
+theorem degree_compl_completeEquipartiteGraph {m a : ℕ} (v : Fin m × Fin a) :
+    (completeEquipartiteGraph m a)ᶜ.degree v = a - 1 := by
+  simp [degree_compl_comap_top, ← Set.prod_univ, Set.ncard_prod]
+
+end TauCeti

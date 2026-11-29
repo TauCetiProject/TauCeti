@@ -23,9 +23,9 @@ The parameters use truncated subtraction and hold for all `m` and `a`. For `m = 
 
 ## Main results
 
-* `SimpleGraph.completeEquipartiteGraph_isSRGWith`: `K_{m × a}` is strongly regular with
+* `TauCeti.completeEquipartiteGraph_isSRGWith`: `K_{m × a}` is strongly regular with
   parameters `(m a, (m - 1) a, (m - 2) a, (m - 1) a)`.
-* `SimpleGraph.compl_completeEquipartiteGraph_isSRGWith`: `m K_a` is strongly regular with
+* `TauCeti.compl_completeEquipartiteGraph_isSRGWith`: `m K_a` is strongly regular with
   parameters `(m a, a - 1, a - 2, 0)`.
 
 ## References
@@ -36,26 +36,25 @@ The parameters use truncated subtraction and hold for all `m` and `a`. For `m = 
 
 public section
 
-namespace SimpleGraph
+namespace TauCeti
+
+open SimpleGraph
 
 /-- **Complete equipartite graphs.** `K_{m × a}` is strongly regular with parameters
 `(m a, (m - 1) a, (m - 2) a, (m - 1) a)`. -/
 theorem completeEquipartiteGraph_isSRGWith (m a : ℕ) :
     (completeEquipartiteGraph m a).IsSRGWith (m * a) ((m - 1) * a) ((m - 2) * a)
-      ((m - 1) * a) where
-  card := by simp
-  regular := degree_completeEquipartiteGraph
-  of_adj v w h := by
-    simp only [← Set.toFinset_card, commonNeighbors_completeEquipartiteGraph, Set.toFinset_prod,
-      Set.toFinset_compl, Set.toFinset_insert, Set.toFinset_singleton, Set.toFinset_univ,
-      Finset.card_product, Finset.card_compl, Finset.card_pair (completeEquipartiteGraph_adj.1 h),
-      Finset.card_univ, Fintype.card_fin]
-  of_not_adj v w _ h := by
-    have hvw : v.1 = w.1 := not_not.1 (completeEquipartiteGraph_adj.not.1 h)
-    simp only [← Set.toFinset_card, commonNeighbors_completeEquipartiteGraph, hvw,
-      Set.insert_eq_of_mem, Set.mem_singleton_iff, Set.toFinset_prod, Set.toFinset_compl,
-      Set.toFinset_singleton, Set.toFinset_univ, Finset.card_product, Finset.card_compl,
-      Finset.card_singleton, Finset.card_univ, Fintype.card_fin]
+      ((m - 1) * a) := by
+  have hcard (v w : Fin m × Fin a) :
+      Fintype.card ((completeEquipartiteGraph m a).commonNeighbors v w) =
+        (m - ({v.1, w.1} : Set (Fin m)).ncard) * a := by
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, commonNeighbors_comap_top,
+      ← Set.prod_univ, Set.ncard_prod, Set.ncard_compl]
+    simp
+  refine ⟨by simp, degree_completeEquipartiteGraph, fun v w h ↦ ?_, fun v w _ h ↦ ?_⟩
+  · rw [hcard, Set.ncard_pair (completeEquipartiteGraph_adj.1 h)]
+  · rw [hcard, not_not.1 (completeEquipartiteGraph_adj.not.1 h), Set.pair_eq_singleton,
+      Set.ncard_singleton]
 
 /-- **Disjoint unions of complete graphs.** The complement `m K_a` of `K_{m × a}` is strongly
 regular with parameters `(m a, a - 1, a - 2, 0)`. -/
@@ -65,18 +64,13 @@ theorem compl_completeEquipartiteGraph_isSRGWith (m a : ℕ) :
   regular := degree_compl_completeEquipartiteGraph
   of_adj v w h := by
     obtain ⟨hne, hvw⟩ : v ≠ w ∧ v.1 = w.1 := by simpa using h
-    have hsub : ({v, w} : Finset (Fin m × Fin a)) ⊆ {w.1} ×ˢ Finset.univ := by
-      intro u hu
-      rw [Finset.mem_insert, Finset.mem_singleton] at hu
-      rcases hu with rfl | rfl <;>
-        simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_univ, and_true, hvw]
-    simp only [← Set.toFinset_card, commonNeighbors_compl_completeEquipartiteGraph, hvw,
-      Set.inter_self, Set.toFinset_sdiff, Set.toFinset_prod, Set.toFinset_insert,
-      Set.toFinset_singleton, Set.toFinset_univ]
-    rw [Finset.card_sdiff_of_subset hsub, Finset.card_product, Finset.card_pair hne,
-      Finset.card_singleton, Finset.card_univ, Fintype.card_fin, one_mul]
+    have hsub : ({v, w} : Set (Fin m × Fin a)) ⊆ Prod.fst ⁻¹' {w.1} := by
+      simp [Set.insert_subset_iff, hvw]
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, commonNeighbors_compl_comap_top, hvw,
+      Set.inter_self, Set.ncard_sdiff hsub, Set.ncard_pair hne]
+    simp [← Set.prod_univ, Set.ncard_prod]
   of_not_adj v w hne h := by
     have hvw : v.1 ≠ w.1 := fun hvw ↦ h (by simp [hne, hvw])
-    simp [commonNeighbors_compl_completeEquipartiteGraph, hvw]
+    simp [commonNeighbors_compl_comap_top, hvw]
 
-end SimpleGraph
+end TauCeti
