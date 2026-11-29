@@ -299,6 +299,63 @@ theorem isMaximum_toBoundedFlow [LinearOrder K] {cap : Assignment Q K} {s t : V}
     exact f.val_nonneg.trans hg.le
   exact (hf ⟨g, hg₀⟩).not_gt hg
 
+end Flow
+
+namespace BoundedFlow
+
+section LinearOrder
+
+variable [LinearOrder K] [IsOrderedAddMonoid K] {lo hi : Assignment Q K} {s t : V}
+
+/-- Augmenting a bounded assignment gives a maximum assignment exactly when the residual flow is
+maximum. -/
+@[simp]
+theorem isMaximum_augment_iff (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) :
+    (f.augment r).IsMaximum ↔ r.IsMaximum := by
+  rw [isMaximum_iff, Flow.isMaximum_iff]
+  constructor
+  · intro h q
+    have hq := h (f.augment q)
+    simpa only [val_augment, add_le_add_iff_left] using hq
+  · intro hr g
+    by_cases hgf : g.val ≤ f.val
+    · rw [val_augment]
+      exact hgf.trans (le_add_of_nonneg_right r.val_nonneg)
+    · have hfg : f.val ≤ g.val := le_of_not_ge hgf
+      obtain ⟨q, hq⟩ := f.exists_update_eq g
+      have hqval : f.val + q.val = g.val := by
+        rw [← val_update, hq]
+      have hqnonneg : 0 ≤ q.val := by
+        rw [← add_le_add_iff_left f.val, add_zero, hqval]
+        exact hfg
+      let q' : Flow (residualCapacity lo hi f.toFun) s t := ⟨q, by
+        rw [← BoundedFlow.val_def]
+        exact hqnonneg⟩
+      rw [← hqval, val_augment, add_le_add_iff_left]
+      simpa [q'] using hr q'
+
+/-- Diminishing a bounded assignment gives a minimum assignment exactly when the reverse residual
+flow is maximum. -/
+@[simp]
+theorem isMinimum_diminish_iff (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) :
+    (f.diminish r).IsMinimum ↔ r.IsMaximum := by
+  rw [← isMaximum_swap]
+  let r' : Flow (residualCapacity lo hi f.swap.toFun) t s :=
+    r.congr (by rw [swap_toFun]) rfl rfl
+  have h : (f.diminish r).swap = f.swap.augment r' := by
+    apply BoundedFlow.ext
+    simp [r']
+  rw [h, isMaximum_augment_iff]
+  simp [r']
+
+end LinearOrder
+
+end BoundedFlow
+
+namespace Flow
+
 section LinearOrder
 
 variable [LinearOrder K] [IsOrderedAddMonoid K] {cap : Assignment Q K} {s t : V}

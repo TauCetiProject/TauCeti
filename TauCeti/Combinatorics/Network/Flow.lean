@@ -468,6 +468,52 @@ theorem BoundedFlow.toBoundedFlow_swapFlow {cap : Assignment Q K} {s t : V}
     (f : BoundedFlow 0 cap s t) (hf : f.val ≤ 0) : (f.swapFlow hf).toBoundedFlow = f.swap :=
   (rfl)
 
+namespace BoundedFlow
+
+variable {lo hi : Assignment Q K} {s t : V}
+
+/-- Augment a bounded terminal assignment by an ordinary flow in its residual network. -/
+def augment (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) : BoundedFlow lo hi s t :=
+  f.update r.toBoundedFlow
+
+/-- Residual augmentation uses the residual update on the underlying assignments. -/
+@[simp]
+theorem augment_toFun (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) :
+    (f.augment r).toFun = residualUpdate f.toFun r.toFun :=
+  f.update_toFun r.toBoundedFlow
+
+/-- Residual augmentation adds the value of the residual flow. -/
+@[simp]
+theorem val_augment (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) :
+    (f.augment r).val = f.val + r.val :=
+  f.val_update r.toBoundedFlow
+
+/-- Diminish a bounded terminal assignment by augmenting toward its source in the residual
+network. -/
+def diminish (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) : BoundedFlow lo hi s t :=
+  f.update r.toBoundedFlow.swap
+
+/-- Residual diminution uses the residual update on the underlying assignments. -/
+@[simp]
+theorem diminish_toFun (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) :
+    (f.diminish r).toFun = residualUpdate f.toFun r.toFun := by
+  rw [diminish, update_toFun, swap_toFun]
+
+/-- Residual diminution subtracts the value of the reverse residual flow. -/
+@[simp]
+theorem val_diminish (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) :
+    (f.diminish r).val = f.val - r.val := by
+  rw [diminish, val_update, val_swap]
+  abel
+
+end BoundedFlow
+
 namespace Flow
 
 variable {cap : Assignment Q K} {s t : V}
