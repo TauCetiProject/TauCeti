@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
@@ -51,8 +50,6 @@ commutes with `T_{w,j}`.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace`: elements trivial at `w` and `conj w`
-  commute with the image of `ι_w`.
 * `TauCeti.finiteAdelicUnitaryGroup.sphericalSubgroup_eq`: `K_w` is `K₀` intersected with the
   elements supported on `{w, conj w}`.
 * `Representation.splitHeckeOperator_eq`: `T_{w,j}` for any uniformizer.
@@ -93,17 +90,6 @@ namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-
-/-- **Elements trivial at `w` and `conj w` commute with the image of `ι_w`.** -/
-theorem commute_ofSplitPlace {g : finiteAdelicUnitaryGroup E ι}
-    (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
-    (h : GL ι (w.adicCompletion E)) : Commute g (ofSplitPlace E ι w hw h) := by
-  refine ext_proj fun u ↦ ?_
-  rw [map_mul, map_mul]
-  by_cases hu : u ∈ ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))
-  · rw [mem_supportedOn_iff.1 hg u (Set.notMem_compl_iff.2 hu), one_mul, mul_one]
-  · obtain ⟨hu, hu'⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
-    rw [proj_ofSplitPlace_of_ne hw hu hu', one_mul, mul_one]
 
 variable (E ι) in
 /-- The subgroup `K_w = ι_w(GL_n(𝒪_w))` of `G_f` at a split place `w`: by `sphericalSubgroup_eq`,
@@ -283,6 +269,7 @@ theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
   simp only [MonoidHom.comp_apply]
 
 /-- **`T_{w,0}` is the identity on spherical vectors.** -/
+@[simp]
 theorem splitHeckeOperator_zero_apply (hv : v ∈ ρ.splitSphericalVectors w hw) :
     ρ.splitHeckeOperator w hw 0 v = v := by
   set K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
