@@ -31,11 +31,11 @@ namespace TauCeti
 
 open WeierstrassCurve
 
-variable (p : Nat.Primes) {l : ℚ}
+variable (p : ℕ) [Fact p.Prime] {l : ℚ}
 
 /-- Write `s = vₚ(l (1 - l))`. If `s ≠ 0` at an odd prime, the valuation of the Legendre
 `j`-invariant is `s` when `s < 0` and `-2 * s` when `s > 0`. -/
-theorem padicValRat_legendre_j_of_nonunit (hp : (p : ℕ) ≠ 2)
+theorem padicValRat_legendre_j_of_padicValRat_ne_zero (hp : p ≠ 2)
     (hs : padicValRat p (l * (1 - l)) ≠ 0) :
     let hE : (legendre l).IsElliptic := (isElliptic_legendre_iff_ne_zero l (by norm_num)).2
       ⟨fun h ↦ hs (by simp [h]), fun h ↦ hs (by simp [h])⟩
@@ -72,17 +72,17 @@ theorem padicValRat_legendre_j_of_nonunit (hp : (p : ℕ) ≠ 2)
 /-- If the Legendre `j`-invariant is integral at an odd prime, both parameter factors have
 valuation zero. -/
 theorem legendre_units_of_padicValRat_j_nonneg [(legendre l).IsElliptic]
-    (hp : (p : ℕ) ≠ 2) (hj : 0 ≤ padicValRat p (legendre l).j) :
+    (hp : p ≠ 2) (hj : 0 ≤ padicValRat p (legendre l).j) :
     padicValRat p l = 0 ∧ padicValRat p (1 - l) = 0 := by
   have ht : padicValRat p (l * (1 - l)) = 0 := by
     by_contra h
-    rw [padicValRat_legendre_j_of_nonunit p hp h] at hj
+    rw [padicValRat_legendre_j_of_padicValRat_ne_zero p hp h] at hj
     omega
   exact padicValRat.eq_zero_and_eq_zero_of_add_eq_one_of_mul_eq_zero (by ring) ht
 
 /-- With both parameter factors units at an odd prime, the Legendre equation lifts to an
 elliptic Weierstrass equation over the p-adic integers. -/
-theorem exists_isElliptic_legendre_padicInt (hp : (p : ℕ) ≠ 2) (h₀ : l ≠ 0) (h₁ : l ≠ 1)
+theorem exists_isElliptic_legendre_padicInt (hp : p ≠ 2) (h₀ : l ≠ 0) (h₁ : l ≠ 1)
     (hl : padicValRat p l = 0) (hsub : padicValRat p (1 - l) = 0) :
     ∃ lp : ℤ_[p], (lp : ℚ_[p]) = (l : ℚ_[p]) ∧ (legendre lp).IsElliptic := by
   have hn := Padic.norm_ratCast_eq_one_of_padicValRat_eq_zero h₀ hl
@@ -94,6 +94,18 @@ theorem exists_isElliptic_legendre_padicInt (hp : (p : ℕ) ≠ 2) (h₀ : l ≠
   have husub := PadicInt.isUnit_of_coe_eq_ratCast hsubcoe (sub_ne_zero.mpr h₁.symm) hsub
   exact ⟨lp, hcoe, (isElliptic_legendre_iff lp).mpr
     ((PadicInt.isUnit_two hp).mul hu |>.mul (by simpa only [neg_sub] using husub.neg))⟩
+
+/-- With both parameter factors units at an odd prime, the unscaled Legendre equation
+itself has good reduction over the p-adic integers. -/
+theorem hasGoodReduction_baseChange_legendre (hp : p ≠ 2) (h₀ : l ≠ 0) (h₁ : l ≠ 1)
+    (hl : padicValRat p l = 0) (hsub : padicValRat p (1 - l) = 0) :
+    ((legendre l).baseChange ℚ_[p]).HasGoodReduction ℤ_[p] := by
+  obtain ⟨lp, hcoe, hE⟩ := exists_isElliptic_legendre_padicInt p hp h₀ h₁ hl hsub
+  have hbase : (legendre lp).baseChange ℚ_[p] = (legendre l).baseChange ℚ_[p] := by
+    simp only [baseChange, map_legendre, PadicInt.algebraMap_apply, hcoe, eq_ratCast]
+  rw [← hbase]
+  exact (hasGoodReduction_baseChange_iff_isUnit_algebraMap_Δ ℤ_[p] (legendre lp)).mpr (by
+    simpa using hE.isUnit)
 
 end TauCeti
 
@@ -129,13 +141,7 @@ theorem hasGoodReductionAt_legendre_iff {p : Nat.Primes} {l : ℚ}
     (legendre l).HasGoodReductionAt p ↔ padicValRat p l = 0 ∧ padicValRat p (1 - l) = 0 := by
   refine ⟨(legendre l).legendre_units_of_good_reduction hp (C := 1) (d := 1) (by
     rw [one_smul, scaledLegendre_one]), fun ⟨hl, hsub⟩ ↦ ?_⟩
-  obtain ⟨lp, hcoe, hE⟩ := exists_isElliptic_legendre_padicInt p hp h₀ h₁ hl hsub
-  have hbase : (legendre lp).baseChange ℚ_[p] = (legendre l).baseChange ℚ_[p] := by
-    simp only [baseChange, map_legendre, PadicInt.algebraMap_apply, hcoe, eq_ratCast]
-  have hg : ((legendre lp).baseChange ℚ_[p]).HasGoodReduction ℤ_[p] :=
-    (hasGoodReduction_baseChange_iff_isUnit_algebraMap_Δ ℤ_[p] (legendre lp)).mpr (by
-      simpa using hE.isUnit)
-  rw [hasGoodReductionAt_iff, ← hbase]
-  exact hg.hasGoodReduction_minimal ℤ_[p]
+  rw [hasGoodReductionAt_iff]
+  exact (hasGoodReduction_baseChange_legendre p hp h₀ h₁ hl hsub).hasGoodReduction_minimal ℤ_[p]
 
 end TauCeti
