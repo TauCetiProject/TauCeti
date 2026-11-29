@@ -110,7 +110,8 @@ theorem kneserGraph_adj_iff_disjoint (hk : 0 < k) {A B : {s : Finset α | s.card
 
 /-- Adjacency in `KG(α, k)` is decidable when equality on `α` is. -/
 instance [DecidableEq α] (k : ℕ) : DecidableRel (kneserGraph α k).Adj :=
-  inferInstanceAs (DecidableRel (kneserGraphOf {s : Finset α | s.card = k}).Adj)
+  fun A B => decidable_of_iff ((kneserGraphOf {s : Finset α | s.card = k}).Adj A B)
+    (by rw [kneserGraph_eq_kneserGraphOf])
 
 /-- `KG(α, 0)` has no edge: its one vertex is `∅`, and the clause `A ≠ B` removes the loop. -/
 @[simp]
