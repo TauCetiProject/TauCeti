@@ -32,6 +32,7 @@ norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist
 
 * `LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range`: `b` is a least-squares solution if
   and only if the residual `y - X b` is orthogonal to the range of `X`.
+* `LinearMap.IsLeastSquares.apply_eq`: all least-squares solutions have the same fitted value.
 * `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: `b` is a least-squares solution if and
   only if `X b` is the orthogonal projection of `y` onto the range of `X`.
 * `LinearMap.isLeastSquares_iff_adjoint_apply`: when `E` and `F` are finite-dimensional, `b` is
@@ -42,6 +43,8 @@ norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist
   the coset `b + ker X` of any one of them.
 * `LinearMap.existsUnique_isLeastSquares_iff_injective`: when `range X` has an orthogonal
   projection, the solution is unique if and only if `X` is injective.
+* `LinearMap.IsLeastSquares.eq_of_mem_orthogonal_ker`: at most one least-squares solution lies
+  in `(ker X)ᗮ`. This statement needs no orthogonal projection.
 * `LinearMap.existsUnique_isLeastSquares_mem_orthogonal_ker`: when `range X` and `ker X` have
   orthogonal projections, exactly one least-squares solution lies in `(ker X)ᗮ`.
 * `LinearMap.IsLeastSquares.norm_le_of_mem_orthogonal_ker`,
