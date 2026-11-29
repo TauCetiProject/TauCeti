@@ -200,19 +200,14 @@ private lemma encard_setOf_inv_mulVec_add_mem_halfBox_le (y : GL ι 𝔸[K]) (v 
   obtain ⟨ξ₀, hξ₀⟩ := Set.nonempty_of_encard_ne_zero (zero_le.trans_lt hlt).ne'
   refine hlt.not_ge (Set.encard_le_encard_of_injOn (f := (· - ξ₀)) (fun ξ hξ i _ ↦ ?_)
     sub_left_injective.injOn)
-  obtain ⟨h1, h1f⟩ := mem_adeleBox.mp (hξ i (Set.mem_univ i))
-  obtain ⟨h2, h2f⟩ := mem_adeleBox.mp (hξ₀ i (Set.mem_univ i))
   have hdiff : algebraMap K 𝔸[K] ∘ (ξ - ξ₀) =
       (algebraMap K 𝔸[K] ∘ ξ + v) - (algebraMap K 𝔸[K] ∘ ξ₀ + v) := by
     rw [add_sub_add_right_eq_sub]
     ext1 j
     simp
-  simp only [hdiff, Matrix.mulVec_sub, Pi.sub_apply, mem_adeleBox]
-  refine ⟨fun w ↦ ?_, by rw [AdeleRing.snd_sub]; exact sub_mem h1f h2f⟩
-  rw [AdeleRing.fst_sub, Pi.sub_apply]
-  calc _ ≤ _ := norm_sub_le _ _
-    _ < ((2⁻¹ : ℝ≥0) : ℝ) + (2⁻¹ : ℝ≥0) := add_lt_add (h1 w) (h2 w)
-    _ = (1 : ℝ≥0) := by norm_num
+  rw [hdiff, Matrix.mulVec_sub, Pi.sub_apply]
+  simpa only [show (2⁻¹ : ℝ≥0) + 2⁻¹ = 1 by norm_num] using
+    sub_mem_adeleBox (hξ i (Set.mem_univ i)) (hξ₀ i (Set.mem_univ i))
 
 /-- **Minkowski's first theorem over the adeles, as a count.** For `y ∈ GL_ι(𝔸_K)`, the idele
 norm `|det y|_𝔸` is at most `(2 ^ (r₁ + r₂) √|d_K|) ^ #ι` times the number of `ξ ∈ K^ι` such

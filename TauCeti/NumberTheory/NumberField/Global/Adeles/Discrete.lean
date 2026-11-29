@@ -33,7 +33,8 @@ additive fact underlying the compactness of the norm-one idele class group.
 
 * `TauCeti.GlobalNumberFields.adeleBox`: the box of radius `r`, of adeles of norm less than `r`
   at every infinite place and integral at every finite place; it is open
-  (`TauCeti.GlobalNumberFields.isOpen_adeleBox`).
+  (`TauCeti.GlobalNumberFields.isOpen_adeleBox`) and closed under subtraction with added radii
+  (`TauCeti.GlobalNumberFields.sub_mem_adeleBox`).
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles`:
   the only element of `K` whose adele has norm less than `1` at every infinite place and is
   integral at every finite place is `0`.
@@ -82,6 +83,18 @@ theorem isOpen_adeleBox (r : ℝ≥0) : IsOpen (adeleBox K r) := by
   exact (isOpen_iInter_of_finite fun w ↦ isOpen_lt
     (continuous_norm.comp ((continuous_apply w).comp continuous_fst)) continuous_const).inter
     ((FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage continuous_snd)
+
+variable {K} in
+/-- The difference of an element in the box of radius `r` and an element in the box of radius `s`
+lies in the box of radius `r + s`. -/
+theorem sub_mem_adeleBox {r s : ℝ≥0} {a b : 𝔸[K]} (ha : a ∈ adeleBox K r)
+    (hb : b ∈ adeleBox K s) : a - b ∈ adeleBox K (r + s) := by
+  refine mem_adeleBox.mpr ⟨fun w ↦ ?_, ?_⟩
+  · rw [AdeleRing.fst_sub, Pi.sub_apply, NNReal.coe_add]
+    exact (norm_sub_le _ _).trans_lt
+      (add_lt_add ((mem_adeleBox.mp ha).1 w) ((mem_adeleBox.mp hb).1 w))
+  · rw [AdeleRing.snd_sub]
+    exact sub_mem (mem_adeleBox.mp ha).2 (mem_adeleBox.mp hb).2
 
 variable {K} in
 /-- The only element of a number field whose adele has norm less than `1` at every infinite place
