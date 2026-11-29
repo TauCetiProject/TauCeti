@@ -47,7 +47,7 @@ public section
 
 namespace Matrix
 
-variable {α n : Type*}
+variable {α m n : Type*}
 
 section Apply
 
@@ -56,7 +56,7 @@ variable [NonUnitalNonAssocSemiring α] [Fintype n] [DecidableEq n] [AddGroup n]
 /-- Right multiplication by `circulant (Pi.single k a)` translates the columns by `k` and
 multiplies on the right by `a`. -/
 @[simp]
-theorem mul_circulant_single_apply (M : Matrix n n α) (k : n) (a : α) (i j : n) :
+theorem mul_circulant_single_apply (M : Matrix m n α) (k : n) (a : α) (i : m) (j : n) :
     (M * circulant (Pi.single k a)) i j = M i (k + j) * a := by
   rw [Matrix.mul_apply, Fintype.sum_eq_single (k + j)]
   · simp
@@ -66,7 +66,7 @@ theorem mul_circulant_single_apply (M : Matrix n n α) (k : n) (a : α) (i j : n
 /-- Left multiplication by `circulant (Pi.single k a)` translates the rows by `-k` and multiplies
 on the left by `a`. -/
 @[simp]
-theorem circulant_single_mul_apply (M : Matrix n n α) (k : n) (a : α) (i j : n) :
+theorem circulant_single_mul_apply (M : Matrix n m α) (k : n) (a : α) (i : n) (j : m) :
     (circulant (Pi.single k a) * M) i j = a * M (-k + i) j := by
   rw [Matrix.mul_apply, Fintype.sum_eq_single (-k + i)]
   · simp
