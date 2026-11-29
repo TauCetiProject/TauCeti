@@ -14,8 +14,9 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.DenseSpan
 # Fourier criteria for weak convergence on the circle
 
 Applying Stone–Weierstrass density of trigonometric polynomials (`span_fourier_closure_eq_top`) to
-`DenseSpan`, probability measures on `AddCircle T` converge weakly to a proposed limit measure `μ`
-iff all Fourier moments converge to the corresponding moments of `μ`, and are determined by them.
+`DenseSpan`, probability measures on `AddCircle T` (`T > 0`) converge weakly to a proposed limit
+measure `μ` iff all Fourier moments converge to the corresponding moments of `μ`, and are
+determined by them.
 -/
 
 public section
@@ -29,8 +30,8 @@ namespace MeasureTheory.ProbabilityMeasure
 variable {T : ℝ} [Fact (0 < T)] {ι : Type*} {L : Filter ι}
   {μs : ι → ProbabilityMeasure (AddCircle T)} {μ : ProbabilityMeasure (AddCircle T)}
 
-/-- Weak convergence of circle probability measures to `μ` iff all Fourier moments converge to the
-corresponding Fourier moments of `μ`. -/
+/-- Weak convergence of probability measures on `AddCircle T` (`T > 0`) to `μ` iff all Fourier
+moments converge to the corresponding Fourier moments of `μ`. -/
 theorem tendsto_iff_forall_integral_fourier_tendsto :
     Tendsto μs L (𝓝 μ) ↔ ∀ n : ℤ,
       Tendsto (fun i ↦ ∫ x, fourier n x ∂(μs i : Measure (AddCircle T))) L
@@ -38,8 +39,8 @@ theorem tendsto_iff_forall_integral_fourier_tendsto :
   rw [tendsto_iff_forall_integral_tendsto_of_span_closure_eq_top ℂ (span_fourier_closure_eq_top)]
   simp
 
-/-- Circle probability measures tend weakly to Haar probability iff the Fourier moment at each
-nonzero integer frequency tends to zero. -/
+/-- Probability measures on `AddCircle T` (`T > 0`) tend weakly to Haar probability iff the Fourier
+moment at each nonzero integer frequency tends to zero. -/
 theorem tendsto_haarAddCircle_iff :
     Tendsto μs L (𝓝 AddCircle.haarAddCircle.toProbabilityMeasure) ↔ ∀ n : ℤ, n ≠ 0 →
       Tendsto (fun i ↦ ∫ x, fourier n x ∂(μs i : Measure (AddCircle T))) L (𝓝 0) := by
@@ -50,7 +51,8 @@ theorem tendsto_haarAddCircle_iff :
   · subst n; simpa using (tendsto_const_nhds : Tendsto (fun _ : ι ↦ (1 : ℂ)) L (𝓝 1))
   · simpa [hn] using h n hn
 
-/-- A probability measure on an additive circle is determined by its integer Fourier moments. -/
+/-- A probability measure on `AddCircle T` (`T > 0`) is determined by its integer Fourier
+moments. -/
 theorem ext_of_forall_integral_fourier_eq {ν : ProbabilityMeasure (AddCircle T)}
     (h : ∀ n : ℤ, ∫ x, fourier n x ∂(μ : Measure (AddCircle T)) =
       ∫ x, fourier n x ∂(ν : Measure (AddCircle T))) : μ = ν :=

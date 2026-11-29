@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.SpecificLimits.Basic
 

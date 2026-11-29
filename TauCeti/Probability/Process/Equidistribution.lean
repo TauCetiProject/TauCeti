@@ -133,8 +133,8 @@ theorem asympEquidistributed_of_forall_mod {x : ℕ → X} {μ : ProbabilityMeas
   (by ext s _; simp [← mul_assoc, ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr hq.ne')
     (ENNReal.natCast_ne_top q)]) fun r ↦ h r.val r.isLt
 
-/-- Under `HasOuterApproxClosed X`, the visit frequency of a measurable set with `μ`-null frontier
-converges to `μ.real E`. -/
+/-- Under `HasOuterApproxClosed X`, for a sequence asymptotically equidistributed for `μ`, the
+visit frequency of a measurable set `E` with `μ`-null frontier converges to `μ.real E`. -/
 theorem AsympEquidistributed.tendsto_frequency [HasOuterApproxClosed X]
     {x : ℕ → X} {μ : ProbabilityMeasure X} (hx : AsympEquidistributed x μ)
     {E : Set X} [DecidablePred (· ∈ E)] (hE : MeasurableSet E)

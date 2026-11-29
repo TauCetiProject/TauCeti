@@ -36,8 +36,9 @@ functions on the torus are the same as continuous `ℤ^d`-periodic functions on 
   `d → ℝ` descends to a continuous function on the torus.
 * `UnitAddTorus.pairing`, `UnitAddTorus.continuous_pairing`: the biadditive integer pairing
   `(k, α) ↦ ∑ i, k i • α i` and its continuity in `α`.
-* `Finset.exists_addOrderOf_eq_zero_of_forall_pairing`: non-annihilation of a finite family of
-  torus points implies existence of an infinite-order pairing for every nonzero frequency.
+* `Finset.forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero`: non-annihilation
+  of a finite family of torus points implies existence of an infinite-order pairing for every
+  nonzero frequency.
 * `TauCeti.TorusIrrational`: irrationality on `UnitAddTorus d` via non-annihilation by nonzero
   integer frequency vectors, with singleton, empty-type, and nonzero-scaling characterizations.
 -/
@@ -197,8 +198,9 @@ namespace Finset
 
 /-- If no nonzero integer frequency annihilates all points of a finite family `α` over `S`, then
 every nonzero frequency produces an infinite-order pairing at some `j ∈ S`. -/
-theorem exists_addOrderOf_eq_zero_of_forall_pairing {d ι : Type*} [Fintype d] (S : Finset ι)
-    (α : ι → UnitAddTorus d) (h : ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, ∑ i, k i • α j i ≠ 0) :
+theorem forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero {d ι : Type*}
+    [Fintype d] (S : Finset ι) (α : ι → UnitAddTorus d)
+    (h : ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, ∑ i, k i • α j i ≠ 0) :
     ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, addOrderOf (∑ i, k i • α j i) = 0 := by
   intro k hk; by_contra hfin; push Not at hfin
   have hpi : IsOfFinAddOrder (fun j : S ↦ ∑ i, k i • α j.val i) :=

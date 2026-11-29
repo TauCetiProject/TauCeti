@@ -101,8 +101,8 @@ theorem asympEquidistributed_poly_comp_affine_unitAddCircle {s : ℕ} (c : ℕ �
 
 /-- Sufficient condition for total two-sided equidistribution of a polynomial sequence for Haar
 probability on `UnitAddTorus d`. -/
-private theorem totallyAsympEquidistributedInt_poly_of_forall_addOrderOf {d : Type*} [Fintype d]
-    (s : ℕ) (α : ℕ → UnitAddTorus d)
+private theorem totallyAsympEquidistributedInt_poly_of_forall_exists_addOrderOf_eq_zero
+    {d : Type*} [Fintype d] (s : ℕ) (α : ℕ → UnitAddTorus d)
     (h6 : ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ Icc 1 s, addOrderOf (∑ i, k i • α j i) = 0) :
     TotallyAsympEquidistributedInt (fun n : ℤ ↦ ∑ j ∈ range (s + 1), n ^ j • α j)
       (volume : Measure (UnitAddTorus d)).toProbabilityMeasure :=
@@ -117,8 +117,8 @@ private theorem totallyAsympEquidistributedInt_poly_of_forall_addOrderOf {d : Ty
 
 /-- Necessary non-annihilation condition for equidistribution of a polynomial sequence for Haar
 probability on `UnitAddTorus d`. -/
-private theorem forall_pairing_ne_zero_of_asympEquidributed_poly {d : Type*} [Fintype d]
-    (s : ℕ) (α : ℕ → UnitAddTorus d)
+private theorem forall_exists_pairing_ne_zero_of_asympEquidistributed_poly
+    {d : Type*} [Fintype d] (s : ℕ) (α : ℕ → UnitAddTorus d)
     (h1 : AsympEquidistributed (fun n : ℕ ↦ ∑ j ∈ range (s + 1), n ^ j • α j)
       (volume : Measure (UnitAddTorus d)).toProbabilityMeasure) :
     ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ Icc 1 s, ∑ i, k i • α j i ≠ 0 := by
@@ -156,13 +156,13 @@ theorem polynomial_equidistribution_tfae {d : Type*} [Fintype d] (s : ℕ) (α :
   have hcast (n : ℕ) :
       ∑ j ∈ range (s + 1), ((n : ℤ) ^ j) • α j = ∑ j ∈ range (s + 1), n ^ j • α j :=
     sum_congr rfl fun j _ ↦ by rw [← Int.natCast_pow, natCast_zsmul]
-  tfae_have 6 → 4 := totallyAsympEquidistributedInt_poly_of_forall_addOrderOf s α
+  tfae_have 6 → 4 := totallyAsympEquidistributedInt_poly_of_forall_exists_addOrderOf_eq_zero s α
   tfae_have 4 → 3 := TotallyAsympEquidistributedInt.asympEquidistributedInt
   tfae_have 4 → 2 := fun h ↦ by simpa only [hcast] using h.totallyAsympEquidistributed_natCast
   tfae_have 3 → 1 := fun h ↦ by simpa only [hcast] using h.natCast
   tfae_have 2 → 1 := TotallyAsympEquidistributed.asympEquidistributed
-  tfae_have 1 → 5 := forall_pairing_ne_zero_of_asympEquidributed_poly s α
-  tfae_have 5 → 6 := (Icc 1 s).exists_addOrderOf_eq_zero_of_forall_pairing α
+  tfae_have 1 → 5 := forall_exists_pairing_ne_zero_of_asympEquidistributed_poly s α
+  tfae_have 5 → 6 := (Icc 1 s).forall_exists_addOrderOf_eq_zero_of_forall_exists_pairing_ne_zero α
   tfae_finish
 
 /-- A polynomial sequence in `UnitAddTorus d` is Haar-equidistributed iff no nonzero frequency

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.Algebra.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Fin.Basic
@@ -81,6 +82,10 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   consecutive factors or terms, `∏_{i<k} f(a+k-i) = ∏_{i<k} f(a+i+1)`.
 * `Finset.prod_range_ite_lt`, `Finset.sum_range_ite_lt`: a product or sum over `range n` whose
   factors past `x ≤ n` are replaced by `1` or `0` is the product or sum over `range x`.
+* `Finset.sum_range_sum_range_ite_sub_lt`: summing a zero-padded shifted sequence over
+  `h < H` and `m < N + H - 1` gives `H` times the sum over `range N`.
+* `Finset.sum_range_pairing_ite_sub_lt`: correlating two zero-padded shifted windows at
+  `h₁ ≤ h₂ < H` under a zero-preserving pairing reduces to the lag-`(h₂ - h₁)` sum.
 * `Finset.prod_range_ite_add_eq`, `Finset.sum_range_ite_add_eq`: a product or sum over `r ≤ n`
   supported on `r + d = k` is the factor or term at `r = k - d`, if those beyond `n` are trivial.
 * `Finset.prod_range_eq_mul_prod_range_succ`, `Finset.sum_range_eq_add_sum_range_succ`: shift
@@ -197,6 +202,48 @@ theorem prod_range_ite_lt {M : Type*} [CommMonoid M] (f : ℕ → M) {x n : ℕ}
   simp only [mem_filter, mem_range]
   omega
 
+/-- Summing a zero-padded sequence `if h ≤ m then (if m - h < N then b (m - h) else 0) else 0`
+over shifts `h < H` and positions `m < N + H - 1` counts each term `b n` (`n < N`) `H` times. -/
+theorem sum_range_sum_range_ite_sub_lt {M : Type*} [AddCommMonoid M] (N H : ℕ) (b : ℕ → M) :
+    ∑ m ∈ range (N + H - 1),
+        ∑ h ∈ range H, (if h ≤ m then (if m - h < N then b (m - h) else 0) else 0) =
+      H • ∑ n ∈ range N, b n := by
+  rw [sum_comm]
+  refine (sum_congr rfl (g := fun _ ↦ ∑ n ∈ range N, b n) fun h hh ↦ ?_).trans
+    (by rw [sum_const, card_range])
+  have hhH : h < H := mem_range.mp hh
+  rw [← sum_range_add_sum_Ico _ (by omega : h ≤ N + H - 1),
+    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge], zero_add, sum_Ico_eq_sum_range]
+  simp only [Nat.le_add_right, ↓reduceIte, Nat.add_sub_cancel_left]
+  exact sum_range_ite_lt b (by omega)
+
+/-- Correlation of two zero-padded shifted windows of `b : ℕ → A` at shifts `h₁ ≤ h₂ < H` under
+a zero-preserving pairing `P`: the sum over `m < N + H - 1` reduces to the lag-`(h₂ - h₁)`
+correlation sum over `n < N - (h₂ - h₁)`. -/
+theorem sum_range_pairing_ite_sub_lt {A M : Type*} [Zero A] [AddCommMonoid M]
+    (P : A → A → M) (hP₀ : ∀ y, P 0 y = 0) (hP₁ : ∀ x, P x 0 = 0)
+    {N H : ℕ} (b : ℕ → A) {h₁ h₂ : ℕ} (h12 : h₁ ≤ h₂) (h2H : h₂ < H) :
+    ∑ m ∈ range (N + H - 1),
+        P (if h₁ ≤ m then (if m - h₁ < N then b (m - h₁) else 0) else 0)
+          (if h₂ ≤ m then (if m - h₂ < N then b (m - h₂) else 0) else 0) =
+      ∑ n ∈ range (N - (h₂ - h₁)), P (b (n + (h₂ - h₁))) (b n) := by
+  rw [← sum_range_add_sum_Ico _ (by omega : h₂ ≤ N + H - 1),
+    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge, hP₁], zero_add, sum_Ico_eq_sum_range]
+  have hite :
+      ∑ x ∈ range (N + H - 1 - h₂),
+          P (if h₁ ≤ h₂ + x then if h₂ + x - h₁ < N then b (h₂ + x - h₁) else 0 else 0)
+            (if h₂ ≤ h₂ + x then if h₂ + x - h₂ < N then b (h₂ + x - h₂) else 0 else 0) =
+        ∑ n ∈ range (N + H - 1 - h₂),
+          if n < N - (h₂ - h₁) then P (b (n + (h₂ - h₁))) (b n) else 0 := by
+    refine sum_congr rfl fun n _ ↦ ?_
+    by_cases hn : n < N - (h₂ - h₁)
+    · simp [hn, (by omega : h₁ ≤ h₂ + n), (by omega : h₂ + n - h₁ = n + (h₂ - h₁)),
+        (by omega : n + (h₂ - h₁) < N), (by omega : n < N)]
+    · rw [ite_eq_right_iff.mpr fun _ ↦ ite_eq_right_iff.mpr fun hlt ↦ False.elim (by omega),
+        hP₀, ite_eq_right hn]
+  rw [hite]
+  exact sum_range_ite_lt (fun n ↦ P (b (n + (h₂ - h₁))) (b n)) (by omega)
+
 /-- A product over `r ≤ n` of factors supported on `r + d = k` picks out the factor at `r = k - d`,
 provided the factors are `1` beyond `n`. -/
 @[to_additive /-- A sum over `r ≤ n` of terms supported on `r + d = k` picks out the term at
@@ -296,29 +343,22 @@ theorem sum_range_succ_eq_sum_mod {M : Type*} [AddCommMonoid M]
     ∑ i ∈ range (n + 1), f i =
       ∑ r ∈ range q, ∑ m ∈ range ((n + q - r) / q), f (q * m + r) := by
   have : NeZero q := ⟨hq.ne'⟩
-  let e := Nat.divModEquiv q
-  rw [sum_sigma' (f := fun r m ↦ f (q * m + r))]
-  refine sum_nbij' (fun i ↦ ⟨(e i).2.val, (e i).1⟩) (fun p ↦ q * p.2 + p.1) ?_ ?_ ?_ ?_
-    (fun i _ ↦ ?_)
-  · intro i hi
-    simp only [e, Nat.divModEquiv_apply, Fin.val_ofNat, mem_sigma, mem_range] at hi ⊢
-    refine ⟨Nat.mod_lt i hq, (Nat.le_div_iff_mul_le hq).mpr ?_⟩
-    have hdiv := e.symm_apply_apply i
-    simp only [e, Nat.divModEquiv_apply, Nat.divModEquiv_symm_apply, Fin.val_ofNat] at hdiv
-    rw [Nat.succ_mul]; omega
-  · rintro ⟨r, m⟩ h
-    simp only [mem_sigma, mem_range] at h ⊢
-    have hmul := (Nat.le_div_iff_mul_le hq).mp (Nat.succ_le_of_lt h.2)
-    rw [Nat.succ_mul, Nat.mul_comm m q] at hmul; omega
-  · intro i _
-    simpa [e, mul_comm] using e.symm_apply_apply i
-  · rintro ⟨r, m⟩ h
-    simp only [mem_sigma, mem_range] at h
-    have hinv : e (q * m + r) = (m, ⟨r, h.1⟩) := by
-      simpa [e, mul_comm] using e.apply_symm_apply (m, ⟨r, h.1⟩)
-    rw [hinv]
-  · dsimp only
-    rw [show q * (e i).1 + ((e i).2 : ℕ) = i from by simpa [e, mul_comm] using e.symm_apply_apply i]
+  let e : ℕ ≃ Σ _ : Fin q, ℕ :=
+    (Nat.divModEquiv q).trans
+      ((Equiv.prodComm ℕ (Fin q)).trans (Equiv.sigmaEquivProd (Fin q) ℕ).symm)
+  rw [← Fin.sum_univ_eq_sum_range (fun r ↦ ∑ m ∈ range ((n + q - r) / q), f (q * m + r)) q,
+    sum_sigma']
+  refine sum_equiv e (fun i ↦ ?_) (fun i _ ↦ ?_)
+  · simp only [e, Equiv.trans_apply, Equiv.prodComm_apply, Equiv.sigmaEquivProd_symm_apply,
+      Nat.divModEquiv_apply, Prod.fst_swap, Prod.snd_swap, Fin.val_ofNat,
+      mem_range, mem_sigma, mem_univ, true_and]
+    rw [← Nat.succ_le_iff (m := i / q), Nat.le_div_iff_mul_le hq, Nat.succ_mul,
+      Nat.mul_comm (i / q) q]
+    have hmod := Nat.mod_lt i hq
+    have hdiv := Nat.div_add_mod i q
+    omega
+  · simp only [e, Equiv.trans_apply, Equiv.prodComm_apply, Equiv.sigmaEquivProd_symm_apply,
+      Nat.divModEquiv_apply, Prod.fst_swap, Prod.snd_swap, Fin.val_ofNat, Nat.div_add_mod]
 
 /-- The sum `∑_{i=1}^{m} 2i` of the first `m` positive even numbers is `m (m + 1)`. It is, for
 instance, the exponent of the leading power of `q` in `∏_{i=1}^{m} (q^{2i} - 1)`. -/

@@ -18,8 +18,8 @@ import TauCeti.Analysis.SpecificLimits.Basic
 
 * `TauCeti.vanDerCorput_inequality_re`, `TauCeti.vanDerCorput_inequality`: van der Corput's
   finite lag inequality bounding `H² ‖∑_{n < N} b n‖²` via correlations `1 ≤ h < H`.
-* `TauCeti.tendsto_cesaro_zero_of_forall_correlation`: bounded sequence with vanishing lag
-  correlations has vanishing Cesàro averages.
+* `TauCeti.tendsto_cesaro_zero_of_forall_correlation_tendsto_zero`: bounded sequence with
+  vanishing lag correlations has vanishing Cesàro averages.
 
 ## References
 
@@ -31,43 +31,6 @@ public section
 open Filter Finset Topology
 
 namespace TauCeti
-
-/-- Shifted-sum identity for van der Corput's inequality over any additive commutative monoid. -/
-private theorem vanDerCorput_sum_shift {M : Type*} [AddCommMonoid M] (N H : ℕ) (b : ℕ → M) :
-    ∑ m ∈ range (N + H - 1),
-        ∑ h ∈ range H, (if h ≤ m then (if m - h < N then b (m - h) else 0) else 0) =
-      H • ∑ n ∈ range N, b n := by
-  rw [sum_comm]; refine (sum_congr rfl (g := fun _ ↦ ∑ n ∈ range N, b n) fun h hh ↦ ?_).trans
-    (by rw [sum_const, card_range]); have hhH : h < H := mem_range.mp hh
-  rw [← sum_range_add_sum_Ico _ (by omega : h ≤ N + H - 1),
-    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge], zero_add, sum_Ico_eq_sum_range]
-  simp only [Nat.le_add_right, ↓reduceIte, Nat.add_sub_cancel_left]
-  exact sum_range_ite_lt b (by omega)
-
-/-- Inner correlation identity for shifts `h₁ ≤ h₂ < H` and a zero-preserving pairing `P`. -/
-private theorem vanDerCorput_inner_corr {A M : Type*} [Zero A] [AddCommMonoid M]
-    (P : A → A → M) (hP₀ : ∀ y, P 0 y = 0) (hP₁ : ∀ x, P x 0 = 0)
-    {N H : ℕ} (b : ℕ → A) {h₁ h₂ : ℕ} (h12 : h₁ ≤ h₂) (h2H : h₂ < H) :
-    ∑ m ∈ range (N + H - 1),
-        P (if h₁ ≤ m then (if m - h₁ < N then b (m - h₁) else 0) else 0)
-          (if h₂ ≤ m then (if m - h₂ < N then b (m - h₂) else 0) else 0) =
-      ∑ n ∈ range (N - (h₂ - h₁)), P (b (n + (h₂ - h₁))) (b n) := by
-  rw [← sum_range_add_sum_Ico _ (by omega : h₂ ≤ N + H - 1),
-    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge, hP₁], zero_add, sum_Ico_eq_sum_range]
-  have hite :
-      ∑ x ∈ range (N + H - 1 - h₂),
-          P (if h₁ ≤ h₂ + x then if h₂ + x - h₁ < N then b (h₂ + x - h₁) else 0 else 0)
-            (if h₂ ≤ h₂ + x then if h₂ + x - h₂ < N then b (h₂ + x - h₂) else 0 else 0) =
-        ∑ n ∈ range (N + H - 1 - h₂),
-          if n < N - (h₂ - h₁) then P (b (n + (h₂ - h₁))) (b n) else 0 := by
-    refine sum_congr rfl fun n _ ↦ ?_
-    by_cases hn : n < N - (h₂ - h₁)
-    · simp [hn, (by omega : h₁ ≤ h₂ + n), (by omega : h₂ + n - h₁ = n + (h₂ - h₁)),
-        (by omega : n + (h₂ - h₁) < N), (by omega : n < N)]
-    · rw [ite_eq_right_iff.mpr fun _ ↦ ite_eq_right_iff.mpr fun hlt ↦ False.elim (by omega),
-        hP₀, ite_eq_right hn]
-  rw [hite]
-  exact sum_range_ite_lt (fun n ↦ P (b (n + (h₂ - h₁))) (b n)) (by omega)
 
 /-- Exact square-expansion identity for the shifted window sums in van der Corput's inequality. -/
 private theorem vanDerCorput_expand_sq (N H : ℕ) (b : ℕ → ℂ) :
@@ -89,7 +52,7 @@ private theorem vanDerCorput_expand_sq (N H : ℕ) (b : ℕ → ℂ) :
     rw [sum_congr rfl fun h₁ hh₁ ↦ (by
         simpa only [S, a, Nat.sub_self, Nat.sub_zero, add_zero, Complex.mul_conj',
           Complex.ofReal_sum, Complex.ofReal_pow] using
-          vanDerCorput_inner_corr (fun x y ↦ x * starRingEnd ℂ y) (by simp) (by simp)
+          sum_range_pairing_ite_sub_lt (fun x y ↦ x * starRingEnd ℂ y) (by simp) (by simp)
             b le_rfl (mem_range.mp hh₁) : S h₁ h₁ = ((∑ n ∈ range N, ‖b n‖ ^ 2 : ℝ) : ℂ)),
       sum_const, card_range, nsmul_eq_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_mul,
       Complex.ofReal_re]
@@ -99,7 +62,7 @@ private theorem vanDerCorput_expand_sq (N H : ℕ) (b : ℕ → ℂ) :
       simp only [S, map_sum, map_mul, starRingEnd_self_apply, mul_comm, Complex.star_def]
     rw [(by rw [← sum_range_sum_Ico_sub H (fun h ↦ C h + star (C h))]
             refine sum_congr rfl fun h₁ _ ↦ sum_congr rfl fun h₂ hh₂ ↦ ?_
-            have hS : S h₁ h₂ = C (h₂ - h₁) := vanDerCorput_inner_corr
+            have hS : S h₁ h₂ = C (h₂ - h₁) := sum_range_pairing_ite_sub_lt
               (fun x y ↦ x * starRingEnd ℂ y) (by simp) (by simp) b
               (by have := (mem_Ico.mp hh₂).1; omega) (mem_Ico.mp hh₂).2
             rw [hconj h₁ h₂, hS] :
@@ -119,7 +82,7 @@ theorem vanDerCorput_inequality_re (N H : ℕ) (b : ℕ → ℂ) :
   let c : ℕ → ℂ := fun m ↦
     ∑ h ∈ range H, (if h ≤ m then (if m - h < N then b (m - h) else 0) else 0)
   have hnorm : (H : ℝ) * ‖∑ n ∈ range N, b n‖ ≤ ∑ m ∈ range (N + H - 1), ‖c m‖ := by
-    rw [← Complex.norm_natCast, ← norm_mul, ← nsmul_eq_mul, ← vanDerCorput_sum_shift N H b]
+    rw [← Complex.norm_natCast, ← norm_mul, ← nsmul_eq_mul, ← sum_range_sum_range_ite_sub_lt N H b]
     exact norm_sum_le _ _
   have hCS : (H : ℝ) ^ 2 * ‖∑ n ∈ range N, b n‖ ^ 2 ≤
       ((N + H - 1 : ℕ) : ℝ) * ∑ m ∈ range (N + H - 1), ‖c m‖ ^ 2 := by
@@ -177,7 +140,8 @@ private theorem vanDerCorput_avg_sq_le {b : ℕ → ℂ} {C : ℝ} (hC : ∀ n, 
 
 /-- **Van der Corput's lemma**: if `b : ℕ → ℂ` is bounded and all its positive-lag correlation
 averages tend to `0`, then the Cesàro averages of `b` tend to `0`. -/
-theorem tendsto_cesaro_zero_of_forall_correlation {b : ℕ → ℂ} (hb : ∃ C : ℝ, ∀ n, ‖b n‖ ≤ C)
+theorem tendsto_cesaro_zero_of_forall_correlation_tendsto_zero {b : ℕ → ℂ}
+    (hb : ∃ C : ℝ, ∀ n, ‖b n‖ ≤ C)
     (hcorr : ∀ h : ℕ, 0 < h → Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹ *
       ∑ i ∈ range (n + 1), b (i + h) * starRingEnd ℂ (b i)) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹ * ∑ i ∈ range (n + 1), b i) atTop (𝓝 0) := by

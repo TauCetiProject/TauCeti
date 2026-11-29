@@ -36,7 +36,8 @@ theorem vanDerCorput_difference {d : Type*} [Fintype d] {x : ℕ → UnitAddToru
       (volume : Measure (UnitAddTorus d)).toProbabilityMeasure) :
     AsympEquidistributed x (volume : Measure (UnitAddTorus d)).toProbabilityMeasure := by
   rw [weyl_criterion]; intro k hk
-  refine tendsto_cesaro_zero_of_forall_correlation ⟨1, fun n ↦ by simp⟩ fun h hh ↦ ?_
+  refine tendsto_cesaro_zero_of_forall_correlation_tendsto_zero
+    ⟨1, fun n ↦ by simp⟩ fun h hh ↦ ?_
   simpa only [sub_eq_add_neg, UnitAddTorus.mFourier_apply_add, UnitAddTorus.mFourier_apply_neg]
     using (weyl_criterion.mp (hx h hh)) k hk
 

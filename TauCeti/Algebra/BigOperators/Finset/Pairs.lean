@@ -66,7 +66,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 * `Finset.sum_mul_sum_Ioi_sub_sum_Iio`: folds a weighted antisymmetric difference of upper and
   lower sums onto strictly increasing index pairs.
 * `Finset.sum_range_sum_range_eq_diag_add_Ico`: splits a square sum over `range H × range H` into
-  its diagonal `S i i` and upper triangle `i < j`.
+  its diagonal `S i i` and upper triangle `i < j`, with each upper-triangular pair contributing
+  `S i j + S j i`.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
   over the increasing pairs of a finite ordinal.
 * `TauCeti.prod_prod_Ioi_three` and `TauCeti.prod_prod_Ioi_four`: the products over the increasing

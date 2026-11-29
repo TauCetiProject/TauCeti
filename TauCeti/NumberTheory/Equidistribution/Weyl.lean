@@ -19,7 +19,7 @@ import TauCeti.Topology.Instances.AddCircle.LiftIco
 /-!
 # Weyl's equidistribution criteria on circles and tori
 
-Fourier-analytic equidistribution criteria on `AddCircle T` and `UnitAddTorus d`:
+Fourier-analytic equidistribution criteria on `AddCircle T` (`T > 0`) and `UnitAddTorus d`:
 `TauCeti.asympEquidistributed_addCircle_iff`, `TauCeti.weyl_criterion_addCircle`,
 `TauCeti.asympEquidistributed_unitAddTorus_iff`, `TauCeti.weyl_criterion`,
 `TauCeti.not_asympEquidistributed_volume_of_mFourier_const`,
@@ -39,8 +39,8 @@ open scoped BoundedContinuousFunction ENNReal
 
 namespace TauCeti
 
-/-- **Weyl's criterion on `AddCircle T`**: equidistribution for `μ` iff all Fourier character
-averages converge to their `μ`-integrals. -/
+/-- **Weyl's criterion on `AddCircle T`** (`T > 0`): equidistribution for `μ` iff all Fourier
+character averages converge to their `μ`-integrals. -/
 theorem asympEquidistributed_addCircle_iff {T : ℝ} [Fact (0 < T)] {x : ℕ → AddCircle T}
     {μ : ProbabilityMeasure (AddCircle T)} :
     AsympEquidistributed x μ ↔ ∀ k : ℤ, Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹ *
@@ -50,8 +50,8 @@ theorem asympEquidistributed_addCircle_iff {T : ℝ} [Fact (0 < T)] {x : ℕ →
   simp_rw [TauCeti.Probability.integral_empiricalMeasure_rclike
     (fourier _).continuous.stronglyMeasurable]
 
-/-- **Weyl's criterion on `AddCircle T` for Haar**: equidistribution iff the normalized Fourier
-averages tend to `0` for every nonzero circle frequency `k ≠ 0`. -/
+/-- **Weyl's criterion on `AddCircle T` for Haar** (`T > 0`): equidistribution iff the normalized
+Fourier averages tend to `0` for every nonzero circle frequency `k ≠ 0`. -/
 theorem weyl_criterion_addCircle {T : ℝ} [Fact (0 < T)] {x : ℕ → AddCircle T} :
     AsympEquidistributed x AddCircle.haarAddCircle.toProbabilityMeasure ↔ ∀ k : ℤ, k ≠ 0 →
       Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹ * ∑ i ∈ range (n + 1), fourier k (x i))
