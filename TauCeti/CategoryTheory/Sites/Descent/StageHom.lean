@@ -134,58 +134,6 @@ noncomputable abbrev stagePresheafPullbackDiagram (c : Cone D)
   fiberwiseColimit (oppositeGrothendieckComparison (F.stageHomCocone D U c) ⋙
     (π (F.coneHomWeight D U c)).op ⋙ P)
 
-private theorem stageFiberSourceProjection_map {C₁ J : Type*} [Category* C₁] [Category* J]
-    {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J)
-    {x y : (D₁.obj a).Elementsᵒᵖ} (g : x ⟶ y) :
-    (Grothendieck.ι (oppositeDiagram D₁) a ⋙
-      oppositeGrothendieckComparison t ⋙ (π t.pt).op).map g =
-        (π (D₁.obj a)).op.map g := by
-  let K := (π t.pt).op
-  let L := Grothendieck.ι (oppositeDiagram D₁) a ⋙ oppositeGrothendieckComparison t
-  let R := (t.ι.app a).mapElements.op
-  let α := ιCompOppositeGrothendieckComparison t a
-  have h : K.map (L.map g) ≫ K.map (α.hom.app y) =
-      K.map (α.hom.app x) ≫ K.map (R.map g) := by
-    rw [← K.map_comp, ← K.map_comp]
-    exact congrArg K.map (α.hom.naturality g)
-  erw [ιCompOppositeGrothendieckComparison_hom_app_proj t a x,
-    ιCompOppositeGrothendieckComparison_hom_app_proj t a y,
-    Category.comp_id, Category.id_comp] at h
-  exact h
-
-private theorem stageFiberTargetProjection_map {C₁ : Type*} [Category* C₁]
-    {V W : C₁ ⥤ Type w} (e : V ≅ W) {x y : V.Elementsᵒᵖ} (g : x ⟶ y) :
-    ((Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
-      (π W).op).map g = (π V).op.map g := by
-  have h := (oppositeElementsEquivCompπIso e).inv.naturality g
-  erw [oppositeElementsEquivCompπIso_inv_app, oppositeElementsEquivCompπIso_inv_app,
-    Category.comp_id, Category.id_comp] at h
-  exact h.symm
-
-private def stageFiberDiagramIso {C₁ J : Type*} [Category* C₁] [Category* J]
-    {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
-    (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) :
-    Grothendieck.ι (oppositeDiagram D₁) a ⋙ oppositeGrothendieckComparison t ⋙ (π t.pt).op ⋙ P ≅
-      (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
-        (π W).op ⋙ P :=
-  NatIso.ofComponents (fun d ↦ Iso.refl (P.obj (op d.unop.obj))) (fun {x y} g ↦ by
-    -- Both sides send a morphism to its original source arrow before applying the presheaf.
-    let L := Grothendieck.ι (oppositeDiagram D₁) a ⋙
-      oppositeGrothendieckComparison t ⋙ (π t.pt).op
-    let R := (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
-      (π W).op
-    change P.map (L.map g) ≫ 𝟙 _ = 𝟙 _ ≫ P.map (R.map g)
-    erw [Category.comp_id, Category.id_comp, stageFiberSourceProjection_map t a g,
-      stageFiberTargetProjection_map e g]
-    rfl)
-
-private theorem stageFiberDiagramIso_hom_app {C₁ J : Type*} [Category* C₁] [Category* J]
-    {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
-    (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) (d : (D₁.obj a).Elementsᵒᵖ) :
-    (stageFiberDiagramIso t a e P).hom.app d = 𝟙 (P.obj (op d.unop.obj)) := by
-  unfold stageFiberDiagramIso
-  exact NatIso.ofComponents_hom_app _ _ d
-
 /-- At one stage the presheaf diagram evaluates to the pointwise left Kan extension
 along that stage's base-change functor. -/
 noncomputable def stagePresheafPullbackDiagramObjIso (c : Cone D) (a : (Over i)ᵒᵖ)
@@ -210,7 +158,7 @@ noncomputable def stagePresheafPullbackDiagramObjIso (c : Cone D) (a : (Over i)�
   have : HasColimitsOfShape W.Elementsᵒᵖ A := by
     dsimp only [W]
     infer_instance
-  let fiberIso := stageFiberDiagramIso t a (F.stageHomDiagramObjIso D U a) P
+  let fiberIso := oppositeGrothendieckStageDiagramIso t a (F.stageHomDiagramObjIso D U a) P
   exact HasColimit.isoOfNatIso fiberIso ≪≫ Functor.Final.colimitIso e.functor H ≪≫
     hE.isoColimitHomElements.symm
 
@@ -237,7 +185,7 @@ theorem ι_stagePresheafPullbackDiagramObjIso_hom (c : Cone D) (a : (Over i)ᵒ�
   unfold stagePresheafPullbackDiagramObjIso
   erw [HasColimit.ι_isoOfNatIso_hom_assoc, Functor.Final.ι_colimitIso_hom_assoc,
     hE.ι_isoColimitHomElements_inv]
-  erw [stageFiberDiagramIso_hom_app, Category.id_comp]
+  erw [oppositeGrothendieckStageDiagramIso_hom_app, Category.id_comp]
   rfl
 
 /-- The colimit of the stage presheaf diagram is the value of the pointwise left Kan

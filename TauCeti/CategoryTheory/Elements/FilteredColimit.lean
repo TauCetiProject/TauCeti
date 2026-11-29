@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Grothendieck
 public import TauCeti.CategoryTheory.Grothendieck.Basic
 
 import Mathlib.CategoryTheory.Limits.Types.Filtered
+import TauCeti.CategoryTheory.Elements.CostructuredArrow
 
 /-!
 # Opposite categories of elements of a filtered colimit
@@ -117,6 +118,56 @@ theorem ιCompOppositeGrothendieckComparison_hom_app_proj (t : Cocone P) (j : J)
   change (π t.pt).op.map (𝟙 _) = _
   rw [Functor.map_id]
   rfl
+
+/-- Projecting the stage inclusion through the cocone comparison retains the underlying
+morphism of the category of elements. -/
+@[simp]
+theorem ιCompOppositeGrothendieckComparison_comp_π_map
+    (t : Cocone P) (a : J)
+    {x y : (P.obj a).Elementsᵒᵖ} (g : x ⟶ y) :
+    (Grothendieck.ι (oppositeDiagram P) a ⋙
+      oppositeGrothendieckComparison t ⋙ (π t.pt).op).map g =
+        (π (P.obj a)).op.map g := by
+  let K := (π t.pt).op
+  let L := Grothendieck.ι (oppositeDiagram P) a ⋙ oppositeGrothendieckComparison t
+  let R := (t.ι.app a).mapElements.op
+  let α := ιCompOppositeGrothendieckComparison t a
+  have h : K.map (L.map g) ≫ K.map (α.hom.app y) =
+      K.map (α.hom.app x) ≫ K.map (R.map g) := by
+    rw [← K.map_comp, ← K.map_comp]
+    exact congrArg K.map (α.hom.naturality g)
+  erw [ιCompOppositeGrothendieckComparison_hom_app_proj t a x,
+    ιCompOppositeGrothendieckComparison_hom_app_proj t a y,
+    Category.comp_id, Category.id_comp] at h
+  exact h
+
+/-- The diagram obtained by restricting an opposite-colimit diagram to a stage agrees
+with the diagram computed from any isomorphic presentation of that stage's weight. -/
+def oppositeGrothendieckStageDiagramIso {A : Type*} [Category* A]
+    (t : Cocone P) (a : J) {W : C ⥤ Type w}
+    (e : P.obj a ≅ W) (Q : Cᵒᵖ ⥤ A) :
+    Grothendieck.ι (oppositeDiagram P) a ⋙ oppositeGrothendieckComparison t ⋙ (π t.pt).op ⋙ Q ≅
+      (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
+        (π W).op ⋙ Q :=
+  NatIso.ofComponents (fun d ↦ Iso.refl (Q.obj (op d.unop.obj))) (fun {x y} g ↦ by
+    -- Both sides send a morphism to its original source arrow before applying the presheaf.
+    let L := Grothendieck.ι (oppositeDiagram P) a ⋙
+      oppositeGrothendieckComparison t ⋙ (π t.pt).op
+    let R := (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
+      (π W).op
+    change Q.map (L.map g) ≫ 𝟙 _ = 𝟙 _ ≫ Q.map (R.map g)
+    erw [Category.comp_id, Category.id_comp, ιCompOppositeGrothendieckComparison_comp_π_map t a g,
+      oppositeElementsEquiv_comp_π_map e g]
+    rfl)
+
+/-- The stage diagram comparison has identity components at the projected source objects. -/
+@[simp]
+theorem oppositeGrothendieckStageDiagramIso_hom_app {A : Type*} [Category* A]
+    (t : Cocone P) (a : J) {W : C ⥤ Type w}
+    (e : P.obj a ≅ W) (Q : Cᵒᵖ ⥤ A) (d : (P.obj a).Elementsᵒᵖ) :
+    (oppositeGrothendieckStageDiagramIso t a e Q).hom.app d = 𝟙 (Q.obj (op d.unop.obj)) := by
+  unfold oppositeGrothendieckStageDiagramIso
+  exact NatIso.ofComponents_hom_app _ _ d
 
 /-- The comparison from the opposite stage element categories to the opposite elements of
 the colimit is final. -/

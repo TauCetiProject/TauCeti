@@ -37,6 +37,18 @@ theorem oppositeElementsEquivCompπIso_inv_app {W W' : C ⥤ Type w} (e : W ≅ 
   unfold oppositeElementsEquivCompπIso
   rfl
 
+/-- The equivalence induced by an isomorphism of weights retains the underlying morphism
+in the opposite source category. -/
+@[simp]
+theorem oppositeElementsEquiv_comp_π_map
+    {V W : C ⥤ Type w} (e : V ≅ W) {x y : V.Elementsᵒᵖ} (g : x ⟶ y) :
+    ((Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
+      (π W).op).map g = (π V).op.map g := by
+  have h := (oppositeElementsEquivCompπIso e).inv.naturality g
+  erw [oppositeElementsEquivCompπIso_inv_app, oppositeElementsEquivCompπIso_inv_app,
+    Category.comp_id, Category.id_comp] at h
+  exact h.symm
+
 /-- Elements of the family of maps from `X` to the values of `F` are structured arrows. -/
 def coyonedaStructuredArrowEquiv (F : C ⥤ D) (X : D) :
     (F ⋙ coyoneda.obj (op X)).Elements ≌ StructuredArrow X F where
