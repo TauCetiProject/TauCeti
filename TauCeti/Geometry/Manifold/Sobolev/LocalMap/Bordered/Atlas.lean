@@ -192,7 +192,42 @@ end ChartIndependence
 
 section Interior
 
-variable [HasGroupoid X borderedHolomorphicGroupoid] [CompleteSpace F]
+variable [HasGroupoid X borderedHolomorphicGroupoid]
+
+/-- In a preferred chart of the interior, the Sobolev coordinate expression up to the boundary
+restricts to the same coordinate expression over the interior. -/
+theorem MemWkpLocMapOnBordered.memWkpLoc_chartAt_borderedInterior
+    (hu : MemWkpLocMapOnBordered I p k u s) (x : borderedInterior X)
+    {ψ : OpenPartialHomeomorph M H} (hψ : ψ ∈ IsManifold.maximalAtlas I ∞ M) :
+    MemWkpLoc p ((chartAt ℂ x).target ∩
+      (chartAt ℂ x).symm ⁻¹' ((↑) ⁻¹' s ∩ (u ∘ (↑)) ⁻¹' ψ.source)) k
+      (ψ.extend I ∘ (u ∘ (↑)) ∘ (chartAt ℂ x).symm) := by
+  -- Every point of the test set of the interior lies in the test set up to the boundary, where
+  -- the two coordinate expressions agree.
+  have hmem : ∀ z ∈ (chartAt ℂ x).target ∩ (chartAt ℂ x).symm ⁻¹'
+      ((↑) ⁻¹' s ∩ (u ∘ (↑)) ⁻¹' ψ.source),
+      z ∈ ((chartAt ClosedUpperHalfPlane (x : X)).extend closedUpperHalfPlaneModel).target ∩
+        ((chartAt ClosedUpperHalfPlane (x : X)).extend closedUpperHalfPlaneModel).symm ⁻¹'
+          (s ∩ u ⁻¹' ψ.source) ∧
+      (ψ.extend I ∘ (u ∘ (↑)) ∘ (chartAt ℂ x).symm) z =
+        (ψ.extend I ∘ u ∘
+          ((chartAt ClosedUpperHalfPlane (x : X)).extend closedUpperHalfPlaneModel).symm) z := by
+    rintro z ⟨hzt, hzs, hzψ⟩
+    have hsymm := chartAt_borderedInterior_symm_apply x hzt
+    simp only [chartAt_borderedInterior_target, mem_inter_iff, mem_preimage, mem_ofPred_eq]
+      at hzt
+    rw [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.extend_target,
+      range_closedUpperHalfPlaneModel]
+    refine ⟨⟨⟨hzt.1, hzt.2.le⟩, ?_, ?_⟩, ?_⟩
+    · rw [Function.comp_apply, ← hsymm]
+      exact hzs
+    · rw [mem_preimage, Function.comp_apply, ← hsymm]
+      exact hzψ
+    · simp only [Function.comp_apply, hsymm]
+  exact ((hu.memWkpLoc_chart (borderedHolomorphicGroupoid.chart_mem_maximalAtlas (x : X))
+    hψ).mono fun z hz ↦ (hmem z hz).1).congr fun z hz ↦ (hmem z hz).2
+
+variable [CompleteSpace F]
 
 /-- On the interior, a local Sobolev map up to the boundary on a set `s` is a local Sobolev map of
 the Riemann surface `borderedInterior X` on the part of `s` in the interior, with the same order
@@ -205,42 +240,13 @@ theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage (hu : MemWkpLocMapOnBorde
   have hc : ContinuousOn (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) :=
     hu.continuousOn.comp continuous_subtypeVal.continuousOn (mapsTo_preimage _ _)
   refine memWkpLocMapOn_iff.2 ⟨hc, fun φ hφ ψ hψ ↦ ?_⟩
-  -- In the preferred charts of the interior, the coordinate tests are those up to the boundary.
-  have hx : ∀ x : borderedInterior X, MemWkpLoc p ((chartAt ℂ x).target ∩
-      (chartAt ℂ x).symm ⁻¹' ((↑) ⁻¹' s ∩ (u ∘ (↑)) ⁻¹' ψ.source)) k
-      (ψ.extend I ∘ (u ∘ (↑)) ∘ (chartAt ℂ x).symm) := by
-    intro x
-    -- Every point of the test set of the interior lies in the test set up to the boundary, where
-    -- the two coordinate expressions agree.
-    have hmem : ∀ z ∈ (chartAt ℂ x).target ∩ (chartAt ℂ x).symm ⁻¹'
-        ((↑) ⁻¹' s ∩ (u ∘ (↑)) ⁻¹' ψ.source),
-        z ∈ ((chartAt ClosedUpperHalfPlane (x : X)).extend closedUpperHalfPlaneModel).target ∩
-          ((chartAt ClosedUpperHalfPlane (x : X)).extend closedUpperHalfPlaneModel).symm ⁻¹'
-            (s ∩ u ⁻¹' ψ.source) ∧
-        (ψ.extend I ∘ (u ∘ (↑)) ∘ (chartAt ℂ x).symm) z =
-          (ψ.extend I ∘ u ∘
-            ((chartAt ClosedUpperHalfPlane (x : X)).extend closedUpperHalfPlaneModel).symm) z := by
-      rintro z ⟨hzt, hzs, hzψ⟩
-      have hsymm := chartAt_borderedInterior_symm_apply x hzt
-      simp only [chartAt_borderedInterior_target, mem_inter_iff, mem_preimage, mem_ofPred_eq]
-        at hzt
-      rw [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.extend_target,
-        range_closedUpperHalfPlaneModel]
-      refine ⟨⟨⟨hzt.1, hzt.2.le⟩, ?_, ?_⟩, ?_⟩
-      · rw [Function.comp_apply, ← hsymm]
-        exact hzs
-      · rw [mem_preimage, Function.comp_apply, ← hsymm]
-        exact hzψ
-      · simp only [Function.comp_apply, hsymm]
-    exact ((hu.memWkpLoc_chart (borderedHolomorphicGroupoid.chart_mem_maximalAtlas (x : X))
-      hψ).mono fun z hz ↦ (hmem z hz).1).congr fun z hz ↦ (hmem z hz).2
   -- Change from the preferred chart to `φ`.
   refine memWkpLoc_iff_locally.2 fun z hz ↦ ?_
   set x := φ.symm z
   have hN : IsOpen (φ.target ∩ φ.symm ⁻¹' (chartAt ℂ x).source) :=
     φ.isOpen_inter_preimage_symm (chartAt ℂ x).open_source
   refine ⟨_, inter_mem_nhdsWithin _ (hN.mem_nhds ⟨hz.1, mem_chart_source ℂ x⟩), ?_⟩
-  refine (((hx x).comp_symm_trans_of_mem_maximalAtlas hk
+  refine (((hu.memWkpLoc_chartAt_borderedInterior x hψ).comp_symm_trans_of_mem_maximalAtlas hk
     (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero hφ)
     (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero
       (IsManifold.chart_mem_maximalAtlas x))).mono ?_).congr fun w hw ↦ ?_
