@@ -96,11 +96,10 @@ theorem forall_summable_of_bounded_subsums_iff_forall_not_antilipschitzWith [Com
   -- The images of the coordinate vectors have bounded subsums, so they tend to zero.
   have hsum := h (fun n ↦ T (ZeroAtInftyContinuousMap.single n 1))
     ⟨‖T‖, ZeroAtInftyContinuousMap.norm_sum_apply_single_one_le T⟩
-  -- Pulling this back through the embedding `T`, the coordinate vectors would tend to zero.
-  have h0 : Tendsto (fun n : ℕ ↦ ZeroAtInftyContinuousMap.single n (1 : 𝕜)) atTop (𝓝 0) := by
-    rw [(hK.isInducing T.continuous).tendsto_nhds_iff, comp_def, map_zero]
-    exact hsum.tendsto_atTop_zero
-  obtain ⟨n, hn⟩ := (h0.norm.eventually (gt_mem_nhds (norm_zero.trans_lt zero_lt_one))).exists
-  simp at hn
+  -- The coordinate vectors do not tend to zero, but pulling this back through the embedding `T`
+  -- shows that they do.
+  refine ZeroAtInftyContinuousMap.not_tendsto_single_cofinite (I := ℕ) (one_ne_zero (α := 𝕜)) ?_
+  rw [(hK.isInducing T.continuous).tendsto_nhds_iff, comp_def, map_zero]
+  exact hsum.tendsto_cofinite_zero
 
 end TauCeti

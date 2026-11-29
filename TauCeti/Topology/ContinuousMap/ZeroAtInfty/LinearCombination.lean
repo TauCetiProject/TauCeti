@@ -54,9 +54,10 @@ bounded operator
 `a ↦ ∑' i, a i • v i`, of operator norm at most `4 * C`
 (`ZeroAtInftyContinuousMap.opNorm_linearCombinationOfBoundedSubsums_le`). The bounded-coefficient
 estimates behind it are `TauCeti.summable_smul_of_forall_norm_sum_le` and
-`TauCeti.norm_tsum_smul_le_of_forall_norm_sum_le`. Conversely, the images of the unit coordinate
-vectors under any continuous linear map `u : C₀(I, 𝕜) →L[𝕜] X` have finite subsums of norm at most
-`‖u‖` (`ZeroAtInftyContinuousMap.norm_sum_apply_single_one_le`). When `v` is moreover a basic
+`TauCeti.norm_tsum_smul_le_of_forall_norm_sum_le`. Conversely, over any nontrivially normed field
+`𝕜` and in any seminormed space `X`, the images of the unit coordinate vectors under a continuous
+linear map `u : C₀(I, 𝕜) →L[𝕜] X` have finite subsums of norm at most `‖u‖`
+(`ZeroAtInftyContinuousMap.norm_sum_apply_single_one_le`). When `v` is moreover a basic
 sequence with basis constant at most `B` and terms of norm at least `ε > 0`, its linear
 combination map is antilipschitz with constant `2 * B / ε`
 (`ZeroAtInftyContinuousMap.antilipschitzWith_linearCombinationOfBoundedSubsums`), so the closed
@@ -375,9 +376,10 @@ theorem linearCombinationEquiv_symm_apply (u : C₀(I, R) →L[R] M) (i : I) :
 
 end CommRing
 
-section BoundedSubsums
+section SingleSubsums
 
-variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [DiscreteTopology I]
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [DiscreteTopology I]
 
 /-- The images `u (single i 1)` of the unit coordinate vectors under a continuous linear map
 `u : C₀(I, 𝕜) →L[𝕜] X` have finite subsums of norm at most `‖u‖`. -/
@@ -388,6 +390,11 @@ theorem norm_sum_apply_single_one_le [DecidableEq I] (u : C₀(I, 𝕜) →L[�
   rw [← coe_nnNorm, ← NNReal.coe_one, NNReal.coe_le_coe, nnnorm_sum_single]
   exact Finset.sup_le fun _ _ ↦ nnNorm_one.le
 
+end SingleSubsums
+
+section BoundedSubsums
+
+variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [DiscreteTopology I]
 variable [CompleteSpace X]
 
 variable (𝕜) in

@@ -15,7 +15,8 @@ import Mathlib.Tactic.Linarith
 Let `b` be a sequence of positive weights in a linearly ordered field. If a sequence `w` satisfies
 `w n ≤ b n / b (n + 1) * w (n + 1)` for every `n`, then the ratios `w n / b n` are nondecreasing,
 so `w m ≤ b m / b n * w n` whenever `m ≤ n` (`TauCeti.le_div_mul_of_forall_le_div_mul_succ`).
-When the weights lie between `1` and `2`, every term is therefore at most twice any later term.
+When the weights lie between `1` and `2` and the terms of `w` are nonnegative, every term is
+therefore at most twice any later term.
 
 Mazur's construction of basic subsequences uses this comparison with weights decreasing from a
 prescribed basis constant `B > 1` to `1`: the loss `b n / b (n + 1) > 1` allowed at each step of
