@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.CoverCount
 import TauCeti.Data.EReal.Operations
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.CoverCount.Compact
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 import TauCeti.Dynamics.TopologicalEntropy.Basic
 import TauCeti.Dynamics.TopologicalEntropy.Iterate
 import TauCeti.MeasureTheory.Measure.Regular
-import TauCeti.Topology.UniformSpace.Compact
 
 /-!
 # Goodwyn's inequality
@@ -140,28 +140,24 @@ private theorem partitionEntropyRate_le_ofReal_log_two_add (hT : MeasurePreservi
     · exact ⟨1, one_ne_zero, by simp [hL]⟩
     · exact ⟨ε / L, ENNReal.div_ne_zero.2 ⟨by exact_mod_cast hε.ne', ENNReal.ofReal_ne_top⟩,
         (ENNReal.div_mul_cancel hL ENNReal.ofReal_ne_top).le⟩
-  obtain ⟨F, hFc, hFa, hμF⟩ := ha.exists_isClosed_measure_compl_iUnion_le (μ := μ) hδ0
-  have hdisj : Pairwise (Disjoint on F) := fun i j hij ↦
-    disjoint_left.2 fun x hi hj ↦ hij ((hFa i hi).symm.trans (hFa j hj))
-  obtain ⟨U, hU, hUdisj⟩ :=
-    exists_mem_uniformity_disjoint_image (fun i ↦ (hFc i).isCompact) hFc hdisj
-  have hFm : MeasurableSet (⋃ i, F i) := MeasurableSet.iUnion fun i ↦ (hFc i).measurableSet
-  have hζ := measurable_restrictLabel ha hFm
-  have hrate : partitionEntropyRate μ T (restrictLabel a (⋃ i, F i)) ≤
+  obtain ⟨S, U, hSm, hμS, hU, _, hsep⟩ :=
+    exists_isOpen_entourage_isInlSeparated_restrictLabel (μ := μ) ha hδ0
+  have hζ := measurable_restrictLabel ha hSm
+  have hrate : partitionEntropyRate μ T (restrictLabel a S) ≤
       ENNReal.ofReal (Real.log 2 + t) := by
     rw [← EReal.coe_ennreal_le_coe_iff_le_ofReal hc0, EReal.coe_add, ← ht]
-    refine ((isInlSeparated_restrictLabel_iUnion hFa hUdisj).partitionEntropyRate_le_log_two_add
+    refine (hsep.partitionEntropyRate_le_log_two_add
       hT.measurable hζ).trans ?_
     gcongr
     exact (coverEntropyInfEntourage_le_coverEntropyInf T univ hU).trans
       (coverEntropyInf_le_coverEntropy T univ)
-  have hcost : conditionalPartitionEntropy μ a (restrictLabel a (⋃ i, F i)) ≤ δ * L := by
-    refine (conditionalPartitionEntropy_restrictLabel_le ha hFm).trans ?_
+  have hcost : conditionalPartitionEntropy μ a (restrictLabel a S) ≤ δ * L := by
+    refine (conditionalPartitionEntropy_restrictLabel_le ha hSm).trans ?_
     rw [Fintype.card_fin]
     gcongr
   calc partitionEntropyRate μ T a
-      ≤ partitionEntropyRate μ T (restrictLabel a (⋃ i, F i)) +
-          conditionalPartitionEntropy μ a (restrictLabel a (⋃ i, F i)) :=
+      ≤ partitionEntropyRate μ T (restrictLabel a S) +
+          conditionalPartitionEntropy μ a (restrictLabel a S) :=
         partitionEntropyRate_le_add_conditionalPartitionEntropy hT ha hζ
     _ ≤ ENNReal.ofReal (Real.log 2 + t) + ε := add_le_add hrate (hcost.trans hδ)
 
