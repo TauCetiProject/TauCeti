@@ -620,8 +620,9 @@ private theorem apply_eq_zero_of_lie_splitCartanElement_eq_zero_of_transpose {f 
     exact ha l rfl
   exact (hrow i).2
 
-/-- **`𝔪 = 𝔰𝔬(q - p)`**: when the range of `f` is the complement of the range of `e`, the
-centralizer `𝔪 = 𝔤_0 ∩ 𝔨` of `𝔞` in `𝔨` is the image of `𝔰𝔬(s)` on the indices `f i` of `q`. -/
+/-- **`𝔪 = 𝔰𝔬(s)`**: when the range of `f` is the complement of the range of `e`, the
+centralizer `𝔪 = 𝔤_0 ∩ 𝔨` of `𝔞` in `𝔨` is the image of `𝔰𝔬(s)` on the indices `f i` of `q`
+(which is `𝔰𝔬(q - p)` when `e` is injective). -/
 theorem range_splitCompactHom {f : s ↪ q} (hef : IsCompl (Set.range e) (Set.range f)) :
     (splitCompactHom p f).range.toSubmodule =
       (splitCartanSubmodule e).restrictedRootSpace 0 ⊓
