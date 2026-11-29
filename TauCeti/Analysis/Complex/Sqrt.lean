@@ -87,13 +87,16 @@ theorem sqrt_neg_I_mul {τ : ℂ} (hτ : 0 < τ.im) : sqrt (-I * τ) = (sqrt I)�
 negative real number, and by `i` otherwise. -/
 theorem sqrt_neg (z : ℂ) :
     sqrt (-z) = if 0 < z.im ∨ (z.im = 0 ∧ z.re < 0) then -I * sqrt z else I * sqrt z := by
+  -- Normalize `π + z.arg - 2 * π` to match the right-hand side of `arg_neg_eq_arg_sub_pi_iff`.
+  have hsub : π + z.arg - 2 * π = z.arg - π := by ring
   have hiff : π < (-1 : ℂ).arg + z.arg ↔ 0 < z.im ∨ (z.im = 0 ∧ z.re < 0) := by
-    rw [← arg_mul_eq_add_arg_sub_two_pi_iff, neg_one_mul, arg_neg_one,
-      show π + z.arg - 2 * π = z.arg - π by ring, arg_neg_eq_arg_sub_pi_iff]
+    rw [← arg_mul_eq_add_arg_sub_two_pi_iff, neg_one_mul, arg_neg_one, hsub,
+      arg_neg_eq_arg_sub_pi_iff]
   rw [sqrt, neg_eq_neg_one_mul]
   split_ifs with h
-  · rw [mul_cpow_of_pi_lt (hiff.mpr h), show (-2 * π * I * (2⁻¹ : ℂ)) = -(π * I) by ring,
-      exp_neg_pi_mul_I, ← sqrt, sqrt_neg_one, ← sqrt]
+  · -- Simplify the branch-cut correction exponent so `exp_neg_pi_mul_I` applies.
+    have hexp : (-2 * π * I * (2⁻¹ : ℂ)) = -(π * I) := by ring
+    rw [mul_cpow_of_pi_lt (hiff.mpr h), hexp, exp_neg_pi_mul_I, ← sqrt, sqrt_neg_one, ← sqrt]
     ring
   · have harg : (-1 : ℂ).arg + z.arg ∈ Set.Ioc (-π) π :=
       ⟨by linarith [arg_neg_one, neg_pi_lt_arg z, Real.pi_pos], not_lt.mp (mt hiff.mp h)⟩
@@ -151,7 +154,10 @@ theorem sqrt_add_sqrt_re_pos_iff (x y : ℂ) :
 theorem sqrt_inv_mul_sqrt {z : ℂ} (hz : z ≠ 0) :
     sqrt z⁻¹ * sqrt z = if z.arg = π then -1 else 1 := by
   have hne : sqrt z ≠ 0 := sqrt_eq_zero_iff.not.2 hz
-  rw [sqrt, inv_cpow_eq_ite, show (starRingEnd ℂ) (2⁻¹ : ℂ) = 2⁻¹ by simp [map_ofNat], ← sqrt]
+  -- `inv_cpow_eq_ite` conjugates the exponent `2⁻¹`; since `2⁻¹` is real, this folds back to
+  -- `sqrt z`.
+  have hconj_exp : (starRingEnd ℂ) (2⁻¹ : ℂ) = 2⁻¹ := by simp [map_ofNat]
+  rw [sqrt, inv_cpow_eq_ite, hconj_exp, ← sqrt]
   split_ifs with h
   · have hre : (sqrt z).re = 0 :=
       le_antisymm

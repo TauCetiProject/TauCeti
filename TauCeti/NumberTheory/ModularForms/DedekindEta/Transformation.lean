@@ -454,7 +454,7 @@ theorem etaMultiplier_inv (γ : SL(2, ℤ)) :
   -- Apply `etaMultiplier_eq_of_eta_smul_eq` at `τ = γ • i` using the cocycle `w * z = 1`
   -- and the principal square-root product law (`√w * √z = -1` iff `z` lies on `(-∞, 0)`).
   refine etaMultiplier_eq_of_eta_smul_eq (τ := γ • UpperHalfPlane.I) ?_
-  set z : ℂ := (γ 1 0 : ℂ) * UpperHalfPlane.I + γ 1 1
+  set z : ℂ := (γ 1 0 : ℂ) * UpperHalfPlane.I + γ 1 1 with hz_def
   set w : ℂ := ((γ⁻¹ : SL(2, ℤ)) 1 0 : ℂ) * (γ • UpperHalfPlane.I : ℍ) + (γ⁻¹ : SL(2, ℤ)) 1 1
   have hw : w = z⁻¹ := by
     have hcoc := Matrix.SpecialLinearGroup.denom_mapGL_mul γ⁻¹ γ UpperHalfPlane.I
@@ -471,10 +471,7 @@ theorem etaMultiplier_inv (γ : SL(2, ℤ)) :
         UpperHalfPlane.denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ γ) UpperHalfPlane.I
     rw [hw, Complex.sqrt_inv_mul_sqrt hz]
     simp only [harg]
-  rw [inv_smul_smul, eta_smul γ UpperHalfPlane.I]
-  change η UpperHalfPlane.I =
-    (if γ 1 0 = 0 ∧ γ 1 1 < 0 then -(etaMultiplier γ)⁻¹ else (etaMultiplier γ)⁻¹) *
-      Complex.sqrt w * (etaMultiplier γ * Complex.sqrt z * η UpperHalfPlane.I)
+  rw [inv_smul_smul, eta_smul γ UpperHalfPlane.I, ← hz_def]
   have hfactor :
       (if γ 1 0 = 0 ∧ γ 1 1 < 0 then -(etaMultiplier γ)⁻¹ else (etaMultiplier γ)⁻¹) *
         Complex.sqrt w * (etaMultiplier γ * Complex.sqrt z) = 1 := by
