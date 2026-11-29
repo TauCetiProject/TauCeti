@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Pi
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
@@ -72,7 +73,9 @@ analytic diffeomorphism with derivative `p⁻¹ * q`.
   `AddCircle.exists_eventually_extChartAt_coe_eq_add_zsmul`: read along the quotient map, an
   extended chart is near each point a translation by an integer multiple of the period. So a map
   of circles with a continuous lift `F`, read in charts, is near each point `F` plus such a
-  multiple (`AddCircle.exists_extChartAt_comp_eventuallyEq_add_zsmul`).
+  multiple (`AddCircle.exists_extChartAt_comp_eventuallyEq_add_zsmul`), and its iterated
+  derivatives of positive order in charts are those of `F`
+  (`AddCircle.iteratedFDerivWithin_extChartAt_comp_of_lift`).
 * `AddCircle.contDiffAt_chartAt_comp_coe`, `AddCircle.hasFDerivAt_chartAt_comp_coe`: a map out of
   `AddCircle p`, lifted to `ℝ` and read in a chart of its target, keeps its smoothness and its
   derivative.
@@ -666,6 +669,20 @@ theorem exists_extChartAt_comp_eventuallyEq_add_zsmul {f : AddCircle p → AddCi
     with w hw hwk
   rw [Function.comp_apply, Function.comp_apply, extChartAt_symm_apply x hw, hfF]
   exact hwk
+
+/-- Read in charts, a map of circles with a continuous lift `F` has the iterated derivatives of
+positive order of `F`. -/
+theorem iteratedFDerivWithin_extChartAt_comp_of_lift {f : AddCircle p → AddCircle q}
+    {F : ℝ → ℝ} (hF : Continuous F) (hfF : ∀ x : ℝ, f x = F x) {x : AddCircle p}
+    {y : AddCircle q} {z : ℝ} (hz : z ∈ (extChartAt 𝓘(ℝ) x).target)
+    (hy : f z ∈ (extChartAt 𝓘(ℝ) y).source) {m : ℕ} (hm : m ≠ 0) :
+    iteratedFDerivWithin ℝ m (extChartAt 𝓘(ℝ) y ∘ f ∘ (extChartAt 𝓘(ℝ) x).symm)
+      (extChartAt 𝓘(ℝ) x).target z = iteratedFDeriv ℝ m F z := by
+  obtain ⟨k, hk⟩ := exists_extChartAt_comp_eventuallyEq_add_zsmul hF hfF hz hy
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  rw [iteratedFDerivWithin_of_isOpen _ (isOpen_extChartAt_target x) hz,
+    (Filter.EventuallyEq.iteratedFDeriv ℝ hk _).eq_of_nhds,
+    TauCeti.iteratedFDeriv_succ_add_const]
 
 /-- A map `g : AddCircle p → AddCircle q` lifting a `C^n` map `f : ℝ → ℝ`, in the sense that
 `g ∘ (↑) = (↑) ∘ f`, is `C^n`. -/

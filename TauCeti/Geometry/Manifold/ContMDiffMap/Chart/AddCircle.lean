@@ -54,28 +54,6 @@ public section
 open Set Filter Topology
 open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
-/-! ### Charts of the circle along the quotient map -/
-
-namespace AddCircle
-
-variable {p q : ℝ} [Fact (0 < p)] [Fact (0 < q)]
-
-/-- Read in charts, a map of circles with a continuous lift `F` has the iterated derivatives of
-positive order of `F`. -/
-theorem iteratedFDerivWithin_extChartAt_comp_of_lift {f : AddCircle p → AddCircle q}
-    {F : ℝ → ℝ} (hF : Continuous F) (hfF : ∀ x : ℝ, f x = F x) {x : AddCircle p}
-    {y : AddCircle q} {z : ℝ} (hz : z ∈ (extChartAt 𝓘(ℝ) x).target)
-    (hy : f z ∈ (extChartAt 𝓘(ℝ) y).source) {m : ℕ} (hm : m ≠ 0) :
-    iteratedFDerivWithin ℝ m (extChartAt 𝓘(ℝ) y ∘ f ∘ (extChartAt 𝓘(ℝ) x).symm)
-      (extChartAt 𝓘(ℝ) x).target z = iteratedFDeriv ℝ m F z := by
-  obtain ⟨k, hk⟩ := exists_extChartAt_comp_eventuallyEq_add_zsmul hF hfF hz hy
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  rw [iteratedFDerivWithin_of_isOpen _ (isOpen_extChartAt_target x) hz,
-    (Filter.EventuallyEq.iteratedFDeriv ℝ hk _).eq_of_nhds,
-    TauCeti.iteratedFDeriv_succ_add_const]
-
-end AddCircle
-
 namespace ContMDiffMap
 
 variable {p : ℝ} [Fact (0 < p)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
