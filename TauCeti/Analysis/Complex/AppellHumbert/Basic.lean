@@ -76,7 +76,9 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 ## Main declarations
 
 * `TauCeti.AppellHumbertData`: Appell–Humbert data for a subgroup `L`.
-* `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E`.
+* `ContinuousLinearMap.riemannForm`: the Riemann form `E` of a continuous `(ℝ, ℂ)`-bilinear form,
+  additive in the form (`ContinuousLinearMap.riemannFormHom`).
+* `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E` of a datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
 * `TauCeti.AppellHumbertData.factor_cocycle`: the cocycle law.
 * `TauCeti.AppellHumbertData.le_dualSubmodule`: `E` is integral on `L`.
@@ -132,6 +134,97 @@ public section
 open Complex
 open scoped Real ComplexConjugate
 
+namespace ContinuousLinearMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-! ### The Riemann form of a continuous `(ℝ, ℂ)`-bilinear form -/
+
+/-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` associated to a continuous
+`(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ`, an alternating real bilinear form on `V`. -/
+noncomputable def riemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : LinearMap.BilinForm ℝ V :=
+  LinearMap.mk₂ ℝ (fun u v ↦ (B v u - B u v).im / (2 * π))
+    (fun u u' v ↦ by
+      simp only [map_add, _root_.add_apply, Complex.sub_im, Complex.add_im]
+      ring)
+    (fun c u v ↦ by
+      simp only [map_smul, _root_.smul_apply, ContinuousLinearMap.map_smul_of_tower]
+      simp only [Complex.real_smul, ← mul_sub, Complex.im_ofReal_mul]
+      ring)
+    (fun u v v' ↦ by
+      simp only [map_add, _root_.add_apply, Complex.sub_im, Complex.add_im]
+      ring)
+    (fun c u v ↦ by
+      simp only [map_smul, _root_.smul_apply, ContinuousLinearMap.map_smul_of_tower]
+      simp only [Complex.real_smul, ← mul_sub, Complex.im_ofReal_mul]
+      ring)
+
+/-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of
+`ContinuousLinearMap.riemannForm`. -/
+theorem riemannForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    B.riemannForm u v = (B v u - B u v).im / (2 * π) := (rfl)
+
+/-- The Riemann form of a continuous `(ℝ, ℂ)`-bilinear form is alternating. -/
+@[simp]
+theorem riemannForm_self (B : V →L[ℝ] V →L[ℂ] ℂ) (u : V) : B.riemannForm u u = 0 := by
+  simp [riemannForm_apply]
+
+/-- The Riemann form of a continuous `(ℝ, ℂ)`-bilinear form is antisymmetric. -/
+theorem riemannForm_swap (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    B.riemannForm v u = -B.riemannForm u v := by
+  simp only [riemannForm_apply, ← neg_div, ← Complex.neg_im, neg_sub]
+
+/-- The Riemann form as an additive homomorphism in the continuous `(ℝ, ℂ)`-bilinear form. -/
+noncomputable def riemannFormHom : (V →L[ℝ] V →L[ℂ] ℂ) →+ LinearMap.BilinForm ℝ V where
+  toFun := riemannForm
+  map_zero' := by
+    ext u v
+    simp [riemannForm_apply]
+  map_add' B B' := by
+    ext u v
+    simp only [riemannForm_apply, _root_.add_apply, LinearMap.add_apply]
+    rw [add_sub_add_comm, Complex.add_im, add_div]
+
+/-- Evaluation of the Riemann form homomorphism. -/
+@[simp]
+theorem riemannFormHom_apply (B : V →L[ℝ] V →L[ℂ] ℂ) : riemannFormHom B = B.riemannForm := (rfl)
+
+/-- The Riemann form of the zero form is `0`. -/
+@[simp]
+theorem riemannForm_zero : (0 : V →L[ℝ] V →L[ℂ] ℂ).riemannForm = 0 :=
+  map_zero riemannFormHom
+
+/-- The Riemann form is additive in the form. -/
+@[simp]
+theorem riemannForm_add (B B' : V →L[ℝ] V →L[ℂ] ℂ) :
+    (B + B').riemannForm = B.riemannForm + B'.riemannForm :=
+  map_add riemannFormHom B B'
+
+/-- The Riemann form of a negative form is the negative Riemann form. -/
+@[simp]
+theorem riemannForm_neg (B : V →L[ℝ] V →L[ℂ] ℂ) : (-B).riemannForm = -B.riemannForm :=
+  map_neg riemannFormHom B
+
+/-- The Riemann form of a difference of forms is the difference of the Riemann forms. -/
+@[simp]
+theorem riemannForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) :
+    (B - B').riemannForm = B.riemannForm - B'.riemannForm :=
+  map_sub riemannFormHom B B'
+
+/-- The Riemann form of a natural multiple of a form is the same multiple of the Riemann form. -/
+@[simp]
+theorem riemannForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
+    (n • B).riemannForm = n • B.riemannForm :=
+  map_nsmul riemannFormHom n B
+
+/-- The Riemann form of an integer multiple of a form is the same multiple of the Riemann form. -/
+@[simp]
+theorem riemannForm_zsmul (n : ℤ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
+    (n • B).riemannForm = n • B.riemannForm :=
+  map_zsmul riemannFormHom n B
+
+end ContinuousLinearMap
+
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
@@ -162,37 +255,14 @@ variable (D D' : AppellHumbertData L)
 
 /-! ### The Riemann form -/
 
-/-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` associated to a continuous
-`(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ`, an alternating real bilinear form on `V`. -/
-noncomputable def riemannFormOfForm (B : V →L[ℝ] V →L[ℂ] ℂ) : LinearMap.BilinForm ℝ V :=
-  LinearMap.mk₂ ℝ (fun u v ↦ (B v u - B u v).im / (2 * π))
-    (fun u u' v ↦ by
-      simp only [map_add, _root_.add_apply, Complex.sub_im, Complex.add_im]
-      ring)
-    (fun c u v ↦ by
-      simp only [map_smul, _root_.smul_apply, ContinuousLinearMap.map_smul_of_tower]
-      simp only [Complex.real_smul, ← mul_sub, Complex.im_ofReal_mul]
-      ring)
-    (fun u v v' ↦ by
-      simp only [map_add, _root_.add_apply, Complex.sub_im, Complex.add_im]
-      ring)
-    (fun c u v ↦ by
-      simp only [map_smul, _root_.smul_apply, ContinuousLinearMap.map_smul_of_tower]
-      simp only [Complex.real_smul, ← mul_sub, Complex.im_ofReal_mul]
-      ring)
-
-/-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of `riemannFormOfForm`. -/
-theorem riemannFormOfForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
-    riemannFormOfForm B u v = (B v u - B u v).im / (2 * π) := (rfl)
-
 /-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of an Appell–Humbert datum,
 an alternating real bilinear form on `V`. For a Hermitian datum `B (u, z) = π H (z, u)` it is
 `Im H` (`TauCeti.AppellHumbertData.riemannForm_ofHermitian_apply`). -/
 noncomputable def riemannForm : LinearMap.BilinForm ℝ V :=
-  riemannFormOfForm D.form
+  D.form.riemannForm
 
-/-- The Riemann form of `D` is `riemannFormOfForm D.form`. -/
-theorem riemannForm_eq_riemannFormOfForm : D.riemannForm = riemannFormOfForm D.form := (rfl)
+/-- The Riemann form of `D` is the Riemann form `ContinuousLinearMap.riemannForm` of `D.form`. -/
+theorem riemannForm_eq_form_riemannForm : D.riemannForm = D.form.riemannForm := (rfl)
 
 /-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of the Riemann form. -/
 theorem riemannForm_apply (u v : V) :
@@ -200,12 +270,12 @@ theorem riemannForm_apply (u v : V) :
 
 /-- The Riemann form is alternating. -/
 @[simp]
-theorem riemannForm_self (u : V) : D.riemannForm u u = 0 := by
-  simp [riemannForm_apply]
+theorem riemannForm_self (u : V) : D.riemannForm u u = 0 :=
+  D.form.riemannForm_self u
 
 /-- The Riemann form is antisymmetric. -/
-theorem riemannForm_swap (u v : V) : D.riemannForm v u = -D.riemannForm u v := by
-  simp only [riemannForm_apply, ← neg_div, ← Complex.neg_im, neg_sub]
+theorem riemannForm_swap (u v : V) : D.riemannForm v u = -D.riemannForm u v :=
+  D.form.riemannForm_swap u v
 
 /-- As the real part of `B` is symmetric, `B (v, u) - B (u, v) = 2πi E (u, v)`. -/
 theorem form_sub_form (u v : V) :
@@ -488,13 +558,8 @@ theorem factor_zsmul (n : ℤ) (l : L) (z : V) : (n • D).factor l z = D.factor
 /-- The Riemann form as an additive homomorphism in the datum. -/
 noncomputable def riemannFormHom : AppellHumbertData L →+ LinearMap.BilinForm ℝ V where
   toFun := riemannForm
-  map_zero' := by
-    ext u v
-    simp [riemannForm_apply]
-  map_add' D D' := by
-    ext u v
-    simp only [riemannForm_apply, form_add, _root_.add_apply, LinearMap.add_apply]
-    rw [add_sub_add_comm, Complex.add_im, add_div]
+  map_zero' := by simp [riemannForm_eq_form_riemannForm]
+  map_add' D D' := by simp [riemannForm_eq_form_riemannForm]
 
 /-- Evaluation of the Riemann form homomorphism. -/
 @[simp]

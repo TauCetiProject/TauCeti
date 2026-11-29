@@ -131,6 +131,14 @@ noncomputable def ofAddChar (ψ : AddChar L Circle) : AppellHumbertData L where
 @[simp]
 theorem form_ofAddChar (ψ : AddChar L Circle) : (ofAddChar ψ).form = 0 := (rfl)
 
+/-- Twisting an Appell–Humbert datum by a unitary character does not change its form. -/
+theorem form_add_ofAddChar (D : AppellHumbertData L) (ψ : AddChar L Circle) :
+    (D + ofAddChar ψ).form = D.form := by
+  rw [form_add, form_ofAddChar]
+  ext u v
+  simp only [_root_.add_apply, _root_.zero_apply]
+  exact add_zero _
+
 /-- The semicharacter of the datum of a character `ψ` is `ψ`. -/
 @[simp]
 theorem semichar_ofAddChar (ψ : AddChar L Circle) : (ofAddChar ψ).semichar = ψ := (rfl)
