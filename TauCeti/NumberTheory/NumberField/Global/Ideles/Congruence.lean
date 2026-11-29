@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Lattice
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # The idele congruence subgroup of a modulus
@@ -514,6 +515,15 @@ theorem mem_ideleCongruenceSubgroup_one_iff {x : IdeleGroup (𝓞 K) K} :
   refine mem_ideleCongruenceSubgroup_iff.mpr
     ⟨fun v _ ↦ hx v, fun v hv ↦ ?_, fun w hw ↦ absurd hw (by simp)⟩
   exact absurd ((Modulus.mem_support_iff _ v).mpr hv) (by simp)
+
+/-- Membership in the congruence subgroup of the trivial modulus is integrality of the finite
+idele as a unit. -/
+theorem mem_ideleCongruenceSubgroup_one_iff_toFiniteIdele_mem_integralUnits
+    {x : IdeleGroup (𝓞 K) K} :
+    x ∈ ideleCongruenceSubgroup (Modulus.one K) ↔
+      IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ FiniteAdeleRing.integralUnits (𝓞 K) K := by
+  simp only [mem_ideleCongruenceSubgroup_one_iff, FiniteAdeleRing.mem_integralUnits_iff,
+    HeightOneSpectrum.coe_ideleFiniteCoord, IdeleGroup.coe_toFiniteIdele]
 
 /-- **The idele congruence subgroup consists of the ideles congruent to one that are units at every
 finite place.** -/
