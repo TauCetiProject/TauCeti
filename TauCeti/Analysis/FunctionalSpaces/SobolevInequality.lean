@@ -413,10 +413,11 @@ open MeasureTheory Module
 open scoped ENNReal NNReal
 
 /-- The constant `C(d, p)` of the **Gagliardo–Nirenberg–Sobolev inequality**
-`‖u‖_{p⋆} ≤ C(d, p) ‖Du‖_p`, `1 / p⋆ = 1 / p - 1 / d`, on a `d`-dimensional real inner product
-space with its Lebesgue measure (`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`). It depends
-on the dimension `d` and the exponent `p` alone; it is Mathlib's constant
-`MeasureTheory.eLpNormLESNormFDerivOfEqInnerConst` for `EuclideanSpace ℝ (Fin d)`. -/
+`‖u‖_{p⋆} ≤ C(d, p) ‖Du‖_p`, `1 / p⋆ = 1 / p - 1 / d`, `1 ≤ p < d`, on a `d`-dimensional real
+inner product space with its Lebesgue measure
+(`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`). It depends on the dimension `d` and the
+exponent `p` alone; it is Mathlib's constant `MeasureTheory.eLpNormLESNormFDerivOfEqInnerConst`
+for `EuclideanSpace ℝ (Fin d)`. -/
 noncomputable def sobolevConst (d : ℕ) (p : ℝ) : ℝ≥0 :=
   eLpNormLESNormFDerivOfEqInnerConst (volume : Measure (EuclideanSpace ℝ (Fin d))) p
 
@@ -434,7 +435,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 inner product space of dimension `d > 0` with its Lebesgue measure, `1 ≤ p` and
 `1 / p⋆ = 1 / p - 1 / d`. A compactly supported `C¹` map `u` from `E` to a real inner product space
 satisfies `‖u‖_{p⋆} ≤ C(d, p) ‖Du‖_p`, where `C(d, p) = TauCeti.sobolevConst d p` depends on `d`
-and `p` alone. -/
+and `p` alone. Since `1 / p⋆ ≥ 0`, the exponent relation forces `p ≤ d`; the genuine range is the
+subcritical one `p < d`, and at `p = d` it forces `p⋆ = 0`, where the inequality is trivial. The
+hypotheses are those of Mathlib's `MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq_inner`. -/
 theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv {u : E → F} (hu : ContDiff ℝ 1 u)
     (h2u : HasCompactSupport u) {p p' : ℝ≥0} (hp : 1 ≤ p) (hn : 0 < finrank ℝ E)
     (hp' : (p' : ℝ)⁻¹ = p⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
