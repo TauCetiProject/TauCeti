@@ -112,12 +112,6 @@ theorem weaklyConnectedComponent_mk_eq_mk_iff :
   (WeaklyConnectedComponent.eq a b).trans nonempty_path_symmetrify_iff_reachable
 
 variable (V) in
-/-- Every weakly connected component is the component of some vertex. -/
-theorem weaklyConnectedComponent_mk_surjective :
-    Function.Surjective (WeaklyConnectedComponent.mk : V → WeaklyConnectedComponent V) :=
-  Quotient.mk_surjective
-
-variable (V) in
 /-- The weakly connected components of a quiver are the connected components of its underlying
 graph. -/
 def weaklyConnectedComponentEquiv :

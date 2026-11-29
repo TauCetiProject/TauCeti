@@ -13,7 +13,6 @@ import Mathlib.Algebra.Category.ModuleCat.Simple
 import Mathlib.CategoryTheory.Preadditive.Schur
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
-import TauCeti.Combinatorics.Quiver.Reachable
 
 /-!
 # Weak components of the valued Auslander–Reiten quiver of a semisimple ring
@@ -74,7 +73,9 @@ noncomputable def equivWeaklyConnectedComponentOfIsSemisimpleRing
         rcases f with f | f
         all_goals simpa using ValuedQuiver.eq_some_valuation f
     · intro c
-      obtain ⟨⟨a⟩, rfl⟩ := TauCeti.Quiver.weaklyConnectedComponent_mk_surjective _ c
+      have hs : Function.Surjective (Quiver.WeaklyConnectedComponent.mk :
+          ValuedQuiver (valuationMatrix R P) → _) := Quotient.mk_surjective
+      obtain ⟨⟨a⟩, rfl⟩ := hs c
       exact ⟨a, rfl⟩)
 
 /-- The component equivalence sends each vertex to the component of that vertex. -/
