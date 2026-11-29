@@ -161,18 +161,6 @@ theorem exists_differentiableOn_eq_dedekindZeta_sub : ∃ G : ℂ → ℂ,
     fun s hs ↦ (LSeriesSummable_dedekindZetaCoeff_iff K).mpr hs
   exact ⟨G, hG, fun s hs ↦ by rw [hGζ s hs, dedekindZeta_eq_LSeries_dedekindZetaCoeff]⟩
 
-/-- **Meromorphic continuation of the Dedekind zeta function across `Re s = 1`.** There is a
-function holomorphic on `{s | 1 - 1 / [K : ℚ] < s.re} \ {1}` agreeing with `ζ_K` on `Re s > 1`. -/
-theorem exists_differentiableOn_eq_dedekindZeta :
-    ∃ T : ℂ → ℂ, DifferentiableOn ℂ T ({s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} \ {1}) ∧
-      Set.EqOn T (dedekindZeta K) {s | 1 < s.re} := by
-  obtain ⟨G, hG, hGζ⟩ := exists_differentiableOn_eq_dedekindZeta_sub K
-  exact ⟨fun z ↦ G z + dedekindZeta_residue K / (z - 1),
-    (hG.mono Set.sdiff_subset).add
-      ((differentiableOn_const _).div (differentiableOn_id.sub_const 1) fun _ hz ↦
-        sub_ne_zero.mpr hz.2),
-    fun z hz ↦ by simp [hGζ z hz]⟩
-
 /-- **The Dedekind zeta function with finitely many Euler factors deleted, across `Re s = 1`.**
 For a finite set `S` of primes of `𝓞 K`, there is a function holomorphic on the half-plane
 `Re s > 1 - 1 / [K : ℚ]` that agrees on `Re s > 1` with `L_S(s) - ρ_S / (s - 1)`. Here `L_S` is
@@ -216,6 +204,15 @@ theorem exists_differentiableOn_eq_LSeries_ofBadPrimes (S : Finset (HeightOneSpe
       ((differentiableOn_const _).div (differentiableOn_id.sub_const 1) fun _ hz ↦
         sub_ne_zero.mpr hz.2),
     fun z hz ↦ by simp [hGL z hz]⟩
+
+/-- **Meromorphic continuation of the Dedekind zeta function across `Re s = 1`.** There is a
+function holomorphic on `{s | 1 - 1 / [K : ℚ] < s.re} \ {1}` agreeing with `ζ_K` on `Re s > 1`. -/
+theorem exists_differentiableOn_eq_dedekindZeta :
+    ∃ T : ℂ → ℂ, DifferentiableOn ℂ T ({s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} \ {1}) ∧
+      Set.EqOn T (dedekindZeta K) {s | 1 < s.re} := by
+  obtain ⟨T, hT, hTL⟩ := exists_differentiableOn_eq_LSeries_ofBadPrimes K ∅
+  exact ⟨T, hT, fun z hz ↦
+    (hTL hz).trans (by simpa using LSeries_ofBadPrimes ∅ hz)⟩
 
 variable {K} in
 /-- **The Dedekind zeta function has no zeros on the line `Re s = 1` away from its pole.** If `f`

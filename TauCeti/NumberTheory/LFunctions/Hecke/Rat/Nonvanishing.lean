@@ -7,12 +7,11 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Hecke.Rat.Basic
 import Mathlib.NumberTheory.LSeries.Nonvanishing
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Continuation
 
 /-!
 # Boundary nonvanishing for presented Hecke L-functions over `ℚ`
 
-Using the identification `TauCeti.LFunctions.heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat`
+Using the identification `TauCeti.LFunctions.heckeLFunctionC_apply_rat`
 from `TauCeti.NumberTheory.LFunctions.Hecke.Rat.Basic` together with Mathlib's
 `DirichletCharacter.LFunction_ne_zero_of_one_le_re`, this file establishes unconditional
 nonvanishing and meromorphic order zero on `Re s ≥ 1` for `heckeLFunctionC χ` over `ℚ` whenever
@@ -46,12 +45,9 @@ class character `χ`, and any `s` with `1 ≤ s.re` such that `χ ≠ 1 ∨ s �
 `heckeLFunctionC χ s ≠ 0`. -/
 theorem heckeLFunctionC_ne_zero_of_one_le_re_rat {𝔪 : Modulus ℚ} {χ : RayClassCharacter 𝔪}
     {s : ℂ} (h : χ ≠ 1 ∨ s ≠ 1) (hs : 1 ≤ s.re) : heckeLFunctionC χ s ≠ 0 := by
-  have hψs : χ.toDirichletCharacter ≠ 1 ∨ s ≠ 1 :=
-    h.imp_left RayClassCharacter.toDirichletCharacter_eq_one_iff.not.mpr
-  rw [heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat χ,
-    toMeromorphicNFOn_apply_of_analyticAt χ.toDirichletCharacter.meromorphic_LFunction
-      (χ.toDirichletCharacter.analyticAt_LFunction hψs.symm)]
-  exact DirichletCharacter.LFunction_ne_zero_of_one_le_re _ hψs hs
+  rw [heckeLFunctionC_apply_rat χ h.symm]
+  exact DirichletCharacter.LFunction_ne_zero_of_one_le_re _
+    (h.imp_left RayClassCharacter.toDirichletCharacter_eq_one_iff.not.mpr) hs
 
 /-- **Meromorphic order zero on `Re s ≥ 1` over `ℚ`.** For any modulus `𝔪` of `ℚ`, any ray class
 character `χ`, and any `s` with `1 ≤ s.re` such that `χ ≠ 1 ∨ s ≠ 1` (excluding the pole of the

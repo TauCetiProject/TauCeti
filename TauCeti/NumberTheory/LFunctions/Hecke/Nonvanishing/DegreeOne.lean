@@ -19,11 +19,11 @@ nonvanishing of `continuedLFunctionOfWeight χ.toUnitaryIdealWeight` on `Re s �
 When `Module.finrank ℚ K = 1` at the exceptional point `χ ^ 2 = 1 ∧ s = 1`, Landau's theorem
 (`TauCeti.continuedLFunctionOfWeight_ne_zero_of_isTrivialOnGood_sq_of_finrank_eq_one`) closes the
 remaining point, yielding
-`RayClassCharacter.continuedLFunctionOfWeight_toUnitaryIdealWeight_ne_zero_of_one_le_re`.
+`RayClassCharacter.continuedLFunctionOfWeight_toUnitaryIdealWeight_ne_zero_of_finrank_eq_one`.
 
 ## Main results
 
-* `RayClassCharacter.continuedLFunctionOfWeight_toUnitaryIdealWeight_ne_zero_of_one_le_re`:
+* `RayClassCharacter.continuedLFunctionOfWeight_toUnitaryIdealWeight_ne_zero_of_finrank_eq_one`:
   nonvanishing on `Re s ≥ 1` for `continuedLFunctionOfWeight χ.toUnitaryIdealWeight`, requiring
   `χ ≠ 1` on `s.re = 1` and `[K : ℚ] = 1` only when `χ ^ 2 = 1 ∧ s = 1`.
 
@@ -49,7 +49,7 @@ For any ray class character `χ` of any modulus `𝔪`,
 `χ ≠ 1` on `Re s = 1`, requiring `[K : ℚ] = 1` only in the exceptional case `χ ^ 2 = 1 ∧ s = 1`
 (via Landau's theorem). On `Re s > 1`, nonvanishing holds for every `χ` (including `χ = 1`) via
 the Euler product. -/
-theorem continuedLFunctionOfWeight_toUnitaryIdealWeight_ne_zero_of_one_le_re
+theorem continuedLFunctionOfWeight_toUnitaryIdealWeight_ne_zero_of_finrank_eq_one
     {χ : RayClassCharacter 𝔪} {s : ℂ} (hχ : s.re = 1 → χ ≠ 1)
     (hK : χ ^ 2 = 1 → s = 1 → Module.finrank ℚ K = 1) (hs : 1 ≤ s.re) :
     continuedLFunctionOfWeight χ.toUnitaryIdealWeight s ≠ 0 := by

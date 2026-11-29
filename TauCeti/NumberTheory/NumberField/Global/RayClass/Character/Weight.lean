@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Basic
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Finite
 
 /-!
@@ -89,13 +90,11 @@ including at ideals meeting the modulus. -/
 @[simp]
 theorem toMultiplicativeIdealWeight_pow (χ : RayClassCharacter 𝔪) {n : ℕ} (hn : n ≠ 0) :
     toMultiplicativeIdealWeight (χ ^ n) = χ.toMultiplicativeIdealWeight ^ n := by
-  induction n with
-  | zero => exact absurd rfl hn
-  | succ k ih =>
-    rcases eq_or_ne k 0 with rfl | hk
-    · have h1 : χ ^ (0 + 1) = χ := MonoidHom.ext fun c ↦ by simp
-      rw [h1, zero_add, pow_one]
-    · rw [pow_succ χ k, pow_succ _ k, toMultiplicativeIdealWeight_mul, ih hk]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  let φ : RayClassCharacter 𝔪 →ₙ* TauCeti.MultiplicativeIdealWeight K :=
+    { toFun := toMultiplicativeIdealWeight
+      map_mul' := toMultiplicativeIdealWeight_mul }
+  exact TauCeti.map_pow_succ φ χ k
 
 /-- The inverse character gives the conjugate ideal weight, including at ideals meeting the
 modulus, where both weights vanish. -/

@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Quadratic
 public import TauCeti.NumberTheory.LSeries.EntireExtension
-import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.ClosedHalfPlane
 import TauCeti.Analysis.Complex.HalfPlaneIdentity
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Analytic
+import TauCeti.Analysis.Complex.RemovableSingularity
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Estimates
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Liouville.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Nonvanishing
 import TauCeti.NumberTheory.LSeries.Landau
@@ -183,37 +184,6 @@ theorem tendsto_re_atTop_of_differentiableOn_eqOn_dedekindZeta_mul
 
 /-! ### Pole cancellation and Landau nonvanishing at `s = 1` -/
 
-/-- If `Z` continues `ζ_K` holomorphically to `{s | 1 / 2 < s.re} \ {1}` and `L` is holomorphic on
-`{s | 1 / 2 < s.re}` with `L 1 = 0`, then `Z * L` has a removable singularity at `1`, with
-limiting value `dedekindZeta_residue K * deriv L 1`. -/
-private theorem differentiableOn_update_mul_of_apply_one_eq_zero {Z L : ℂ → ℂ}
-    (hZ : DifferentiableOn ℂ Z ({s | (1 / 2 : ℝ) < s.re} \ {1}))
-    (hZζ : EqOn Z (dedekindZeta K) {s | 1 < s.re})
-    (hL : DifferentiableOn ℂ L {s | (1 / 2 : ℝ) < s.re}) (hL1 : L 1 = 0) :
-    DifferentiableOn ℂ
-      (Function.update (fun s ↦ Z s * L s) 1 ((dedekindZeta_residue K : ℂ) * deriv L 1))
-      {s | (1 / 2 : ℝ) < s.re} := by
-  classical
-  set U : Set ℂ := {s | (1 / 2 : ℝ) < s.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
-  have h1U : (1 : ℂ) ∈ U := by norm_num [U]
-  rw [← Complex.differentiableOn_compl_singleton_and_continuousAt_iff (hU.mem_nhds h1U)]
-  refine ⟨(hZ.mul (hL.mono sdiff_subset)).congr fun s hs ↦ Function.update_of_ne hs.2 _ _, ?_⟩
-  rw [continuousAt_update_same]
-  have hZlim : Tendsto (fun s : ℂ ↦ (s - 1) * Z s) (𝓝[≠] 1) (𝓝 (dedekindZeta_residue K : ℂ)) :=
-    tendsto_sub_one_mul_of_eventuallyEq_dedekindZeta
-      (Filter.Eventually.mono (inter_mem_nhdsWithin _ (hU.mem_nhds h1U))
-        fun s hs ↦ hZ.differentiableAt ((hU.sdiff isClosed_singleton).mem_nhds ⟨hs.2, hs.1⟩))
-      hZζ.eventuallyEq_nhdsWithin
-  have hLlim : Tendsto (fun s : ℂ ↦ L s / (s - 1)) (𝓝[≠] 1) (𝓝 (deriv L 1)) :=
-    (hasDerivAt_iff_tendsto_slope.mp
-      (hL.differentiableAt (hU.mem_nhds h1U)).hasDerivAt).congr' <|
-      Filter.Eventually.mono self_mem_nhdsWithin fun s _ ↦ by rw [slope_def_field, hL1, sub_zero]
-  refine (hZlim.mul hLlim).congr' <|
-    Filter.Eventually.mono self_mem_nhdsWithin fun s hne ↦ by
-      have hs1 : s - 1 ≠ 0 := sub_ne_zero.mpr hne
-      field_simp [hs1]
-
 /-- **Landau's nonvanishing theorem at `s = 1`, sharp boundary form.** Let `χ` be a completely
 multiplicative ideal weight with `(χ ^ 2).IsTrivialOnGood`. Suppose `Z` continues `ζ_K`
 holomorphically to `{s | 1 / 2 < s.re} \ {1}` and `L` continues `L(χ, ·)` holomorphically to
@@ -229,8 +199,16 @@ theorem apply_one_ne_zero_of_eqOn_LSeries {χ : MultiplicativeIdealWeight K}
     L 1 ≠ 0 := by
   classical
   intro hL1
+  have hopen : IsOpen {s : ℂ | (1 / 2 : ℝ) < s.re} :=
+    isOpen_lt continuous_const Complex.continuous_re
+  have hU : {s : ℂ | (1 / 2 : ℝ) < s.re} ∈ 𝓝 (1 : ℂ) := hopen.mem_nhds (by norm_num)
+  have hZlim : Tendsto (fun s : ℂ ↦ (s - 1) * Z s) (𝓝[≠] 1) (𝓝 (dedekindZeta_residue K : ℂ)) :=
+    tendsto_sub_one_mul_of_eventuallyEq_dedekindZeta
+      (Filter.Eventually.mono (inter_mem_nhdsWithin _ hU) fun s hs ↦
+        hZ.differentiableAt ((hopen.sdiff isClosed_singleton).mem_nhds ⟨hs.2, hs.1⟩))
+      hZζ.eventuallyEq_nhdsWithin
   have hblow := tendsto_re_atTop_of_differentiableOn_eqOn_dedekindZeta_mul hχ
-    (differentiableOn_update_mul_of_apply_one_eq_zero hZ hZζ hL hL1) fun s hs ↦ by
+    (TauCeti.differentiableOn_update_mul_of_apply_eq_zero hU hZ hZlim hL hL1) fun s hs ↦ by
       simp only [Function.update_of_ne (fun (h : s = 1) ↦ by simp [h] at hs), hZζ hs, hLL hs]
   refine hnot (hblow.congr' ?_)
   filter_upwards [Ioo_mem_nhdsGT (by norm_num : (1 / 2 : ℝ) < 1)] with σ hσ
@@ -321,6 +299,15 @@ theorem apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq_of_continuou
 
 /-! ### Full closed half-plane `Re s ≥ 1` nonvanishing -/
 
+private theorem ne_zero_of_eqOn_LSeries_of_one_lt_re_of_isNormTwistOnGood_sq
+    {χ : MultiplicativeIdealWeight K} {u : ℝ} (hχ : (χ ^ 2).IsNormTwistOnGood u) {L : ℂ → ℂ}
+    (hLL : EqOn L (LSeries (normCoeff K χ.toIdealArithmeticFunction)) {z | 1 < z.re})
+    {s : ℂ} (hs : 1 < s.re) : L s ≠ 0 := by
+  rw [hLL hs]
+  exact χ.LSeries_ne_zero_of_summable_idealTerm <| by
+    simpa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using
+      summable_idealTerm_of_unitary_of_one_lt_re (unitaryOfIsNormTwistOnGoodSq hχ) hs
+
 private theorem ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_aux
     {χ : MultiplicativeIdealWeight K} {u : ℝ} (hχ : (χ ^ 2).IsNormTwistOnGood u) {L : ℂ → ℂ}
     (hLL : EqOn L (LSeries (normCoeff K χ.toIdealArithmeticFunction)) {z | 1 < z.re})
@@ -329,10 +316,7 @@ private theorem ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_aux
     (hexcept : s = 1 + (u : ℂ) / 2 * I → L (1 + (u : ℂ) / 2 * I) ≠ 0) :
     L s ≠ 0 := by
   rcases hs.lt_or_eq with hsgt | hseq
-  · rw [hLL hsgt]
-    exact χ.LSeries_ne_zero_of_summable_idealTerm <| by
-      simpa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using
-        summable_idealTerm_of_unitary_of_one_lt_re (unitaryOfIsNormTwistOnGoodSq hχ) hsgt
+  · exact ne_zero_of_eqOn_LSeries_of_one_lt_re_of_isNormTwistOnGood_sq hχ hLL hsgt
   · by_cases hsu : s = 1 + (u : ℂ) / 2 * I
     · exact hsu ▸ hexcept hsu
     · exact χ.ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq hχ hseq.symm hsu
@@ -399,20 +383,19 @@ theorem ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_of_continuo
       hχ hZ hZζ hL hLL hZhalf hLhalf
 
 /-- **Meromorphic order zero throughout `Re s ≥ 1`.** Under the branch-minimal hypotheses of
-`ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq`, requiring meromorphy and
-existence of a finite right-hand limit at the nonexceptional boundary point `s` (`s.re = 1` with
-`s ≠ 1 + (u / 2) * I`), `meromorphicOrderAt L s = 0` for every `s` with `1 ≤ s.re`. -/
+`ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq`, requiring `MeromorphicAt L s` on
+`Re s = 1` and holomorphy of `toMeromorphicNFAt L s` on `{z | 1 / 2 < z.re}` together with the
+sharp boundary condition at `s = 1 + (u / 2) * I`, `meromorphicOrderAt L s = 0` for every `s` with
+`1 ≤ s.re`. -/
 theorem meromorphicOrderAt_eq_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq
     {χ : MultiplicativeIdealWeight K} {u : ℝ} (hχ : (χ ^ 2).IsNormTwistOnGood u) {L : ℂ → ℂ}
     (hLL : EqOn L (LSeries (normCoeff K χ.toIdealArithmeticFunction)) {z | 1 < z.re})
     {s : ℂ} (hs : 1 ≤ s.re)
-    (hLM : s.re = 1 → s ≠ 1 + (u : ℂ) / 2 * I → MeromorphicAt L s)
-    (hLs : s.re = 1 → s ≠ 1 + (u : ℂ) / 2 * I →
-      ∃ l : ℂ, Tendsto L (𝓝[{z : ℂ | 1 < z.re}] s) (𝓝 l))
+    (hLM : s.re = 1 → MeromorphicAt L s)
     (hlandau : s = 1 + (u : ℂ) / 2 * I → ∃ Z : ℂ → ℂ,
       DifferentiableOn ℂ Z ({z | (1 / 2 : ℝ) < z.re} \ {1}) ∧
       EqOn Z (dedekindZeta K) {z | 1 < z.re} ∧
-      DifferentiableOn ℂ L {z | (1 / 2 : ℝ) < z.re} ∧
+      DifferentiableOn ℂ (toMeromorphicNFAt L s) {z | (1 / 2 : ℝ) < z.re} ∧
       ¬ Tendsto (fun σ : ℝ ↦ (Z σ * L ((σ : ℂ) + (u : ℂ) / 2 * I)).re)
         (𝓝[>] (1 / 2 : ℝ)) atTop) :
     meromorphicOrderAt L s = 0 := by
@@ -420,35 +403,87 @@ theorem meromorphicOrderAt_eq_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOn
   · exact ((unitaryOfIsNormTwistOnGoodSq hχ).analyticAt_of_eqOn_LSeries
         (by simpa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using hLL)
         hsgt).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr <|
-      ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq hχ hLL hs
-        (fun hre _ ↦ absurd hre hsgt.ne') (fun hsu ↦ absurd (by simp [hsu]) hsgt.ne')
-  · by_cases hsu : s = 1 + (u : ℂ) / 2 * I
-    · obtain ⟨_, _, _, hL, _⟩ := hlandau hsu
-      have hopen : IsOpen {z : ℂ | (1 / 2 : ℝ) < z.re} :=
-        isOpen_lt continuous_const Complex.continuous_re
-      exact (hL.analyticAt (hopen.mem_nhds (by simp only [mem_ofPred_eq]; linarith))
-        ).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr <|
-        ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq hχ hLL hs
-          (fun _ hne ↦ absurd hsu hne) hlandau
-    · have hM : MeromorphicAt L s := hLM hseq.symm hsu
-      obtain ⟨l, hl⟩ := hLs hseq.symm hsu
-      have hnebot : (𝓝[{z : ℂ | 1 < z.re}] s).NeBot := TauCeti.nhdsWithin_setOfPred_lt_re_neBot hs
-      have hnonneg : 0 ≤ meromorphicOrderAt L s := by
+      ne_zero_of_eqOn_LSeries_of_one_lt_re_of_isNormTwistOnGood_sq hχ hLL hsgt
+  · have hM : MeromorphicAt L s := hLM hseq.symm
+    have hL'eq : EqOn (toMeromorphicNFAt L s)
+        (LSeries (normCoeff K χ.toIdealArithmeticFunction)) {z | 1 < z.re} :=
+      fun z (hz : 1 < z.re) ↦ (hM.eqOn_compl_singleton_toMeromorphicNFAt
+        (ne_of_apply_ne Complex.re (by rw [← hseq]; exact hz.ne'))).symm.trans (hLL hz)
+    by_cases hsu : s = 1 + (u : ℂ) / 2 * I
+    · obtain ⟨Z, hZ, hZζ, hL', hnot⟩ := hlandau hsu
+      have hnot' : ¬ Tendsto
+          (fun σ : ℝ ↦ (Z σ * toMeromorphicNFAt L s ((σ : ℂ) + (u : ℂ) / 2 * I)).re)
+          (𝓝[>] (1 / 2 : ℝ)) atTop := by
+        refine fun ht ↦ hnot (ht.congr' ?_)
+        filter_upwards [Ioo_mem_nhdsGT (by norm_num : (1 / 2 : ℝ) < 1)] with σ hσ
+        have hne : (σ : ℂ) + (u : ℂ) / 2 * I ≠ s :=
+          ne_of_apply_ne Complex.re (by simpa [← hseq] using hσ.2.ne)
+        rw [hM.eqOn_compl_singleton_toMeromorphicNFAt hne]
+      rw [hsu] at hL' hL'eq hnot'
+      exact hM.meromorphicOrderAt_eq_zero_iff_toMeromorphicNFAt_ne_zero.mpr <| hsu ▸
+        apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq
+          hχ hZ hZζ hL' hL'eq hnot'
+    · have hnonneg : 0 ≤ meromorphicOrderAt L s := by
         by_contra! hlt
-        exact not_tendsto_atTop_of_tendsto_nhds hl.norm <|
-          tendsto_norm_atTop_iff_cobounded.mpr <|
-            (tendsto_cobounded_of_meromorphicOrderAt_neg hlt).mono_left <|
-              nhdsWithin_mono _ fun _ (hz : 1 < _) ↦
-                ne_of_apply_ne Complex.re (by rw [← hseq]; exact hz.ne')
+        set ψ : MultiplicativeIdealWeight K := χ * MultiplicativeIdealWeight.liouville K
+        have hψsq : ψ ^ 2 = χ ^ 2 := by
+          dsimp [ψ]
+          rw [mul_pow, MultiplicativeIdealWeight.liouville_sq, mul_one]
+        have hψ₂ : (ψ ^ 2).IsNormTwistOnGood u := hψsq ▸ hχ
+        set F₂ : ℂ → ℂ := fun z ↦ LSeries (normCoeff K (χ ^ 2).toIdealArithmeticFunction) (2 * z)
+        let uχ : UnitaryIdealWeight K := unitaryOfIsNormTwistOnGoodSq hχ
+        have huχ2 : (uχ ^ 2).toIdealArithmeticFunction = (χ ^ 2).toIdealArithmeticFunction := by
+          simp [uχ, UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, UnitaryIdealWeight.val_pow,
+            val_unitaryOfIsNormTwistOnGoodSq]
+        have h2s : 1 < (2 * s).re := by simp [← hseq]
+        have hF₂a : AnalyticAt ℂ F₂ s := by
+          have ha := (uχ ^ 2).analyticAt_of_eqOn_LSeries (fun _ _ ↦ by rw [huχ2]) h2s
+          exact ha.comp (analyticAt_const.mul analyticAt_id)
+        have hF₂ne : F₂ s ≠ 0 := by
+          dsimp [F₂]
+          refine (χ ^ 2).LSeries_ne_zero_of_summable_idealTerm ?_
+          have hsum := summable_idealTerm_of_unitary_of_one_lt_re (uχ ^ 2) h2s
+          rwa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, UnitaryIdealWeight.val_pow,
+            val_unitaryOfIsNormTwistOnGoodSq] at hsum
+        have hF₂M : MeromorphicAt F₂ s := hF₂a.meromorphicAt
+        have hF₂ord : meromorphicOrderAt F₂ s = 0 :=
+          hF₂a.meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr hF₂ne
+        set M : ℂ → ℂ := fun z ↦ F₂ z / L z
+        have hMdiv : MeromorphicAt M s :=
+          (hF₂M.mul hM.inv).congr (Eventually.of_forall fun _ ↦ (div_eq_mul_inv _ _).symm)
+        have hMord : meromorphicOrderAt M s = meromorphicOrderAt F₂ s - meromorphicOrderAt L s :=
+          meromorphicOrderAt_div hF₂M hM
+        lift meromorphicOrderAt L s to ℤ using hlt.ne_top with n hn
+        have hn_neg : n < 0 := WithTop.coe_lt_coe.mp (hn.symm ▸ hlt)
+        have hMord_eq : meromorphicOrderAt M s = ((-n : ℤ) : WithTop ℤ) := by
+          simp [hMord, hF₂ord]
+        have hMord_pos : 0 < meromorphicOrderAt M s := by
+          rw [hMord_eq]
+          exact WithTop.coe_lt_coe.mpr (neg_pos.mpr hn_neg)
+        set G : ℂ → ℂ := toMeromorphicNFAt M s
+        have hGa : AnalyticAt ℂ G s :=
+          hMdiv.meromorphicOrderAt_nonneg_iff_analyticAt_toMeromorphicNFAt.mp hMord_pos.le
+        have hGs0 : G s = 0 := toMeromorphicNFAt_of_meromorphicOrderAt_ne_zero hMord_pos.ne'
+        have hGeq : EqOn G (LSeries (normCoeff K ψ.toIdealArithmeticFunction)) {z | 1 < z.re} := by
+          intro z hz
+          have hzne : z ≠ s := ne_of_apply_ne Complex.re (by rw [← hseq]; exact hz.ne')
+          have hLne : LSeries (normCoeff K χ.toIdealArithmeticFunction) z ≠ 0 := by
+            rw [← hLL hz]
+            exact ne_zero_of_eqOn_LSeries_of_one_lt_re_of_isNormTwistOnGood_sq hχ hLL hz
+          have hmul := LSeries_normCoeff_convolution_mul_liouville χ
+            (MultiplicativeIdealWeight.LSeriesSummable_normCoeff_of_isNormTwistOnGood_sq hψ₂ hz)
+            (MultiplicativeIdealWeight.LSeriesSummable_normCoeff_of_isNormTwistOnGood_sq hχ hz)
+          dsimp [G]
+          rw [← hMdiv.eqOn_compl_singleton_toMeromorphicNFAt hzne]
+          dsimp [M, F₂]
+          rw [hLL hz, ← hmul, mul_div_cancel_right₀ _ hLne]
+        exact absurd (ψ.ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq hψ₂ hseq.symm hsu
+          hGa.differentiableAt hGeq) (not_not.mpr hGs0)
       have hL'a : AnalyticAt ℂ (toMeromorphicNFAt L s) s :=
         hM.meromorphicOrderAt_nonneg_iff_analyticAt_toMeromorphicNFAt.mp hnonneg
-      have hL'eq : EqOn (toMeromorphicNFAt L s)
-          (LSeries (normCoeff K χ.toIdealArithmeticFunction)) {z | 1 < z.re} :=
-        fun z (hz : 1 < z.re) ↦ (hM.eqOn_compl_singleton_toMeromorphicNFAt
-          (ne_of_apply_ne Complex.re (by rw [← hseq]; exact hz.ne'))).symm.trans (hLL hz)
       exact hM.meromorphicOrderAt_eq_zero_iff_toMeromorphicNFAt_ne_zero.mpr <|
-        ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq hχ hL'eq hs
-          (fun _ _ ↦ hL'a.differentiableAt) (fun h ↦ absurd h hsu)
+        χ.ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq hχ hseq.symm hsu
+          hL'a.differentiableAt hL'eq
 
 /-! ### Degree-`1` specialization discharging the Dedekind zeta continuation -/
 

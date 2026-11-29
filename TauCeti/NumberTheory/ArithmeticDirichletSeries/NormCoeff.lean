@@ -12,6 +12,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import Mathlib.Algebra.GroupWithZero.Torsion
+import TauCeti.Algebra.Group.Submonoid.Operations
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
@@ -99,6 +101,21 @@ fibre of `m ^ 2`. -/
 theorem sq_mem_normFiber_iff (A : (Ideal (𝓞 K))⁰) (m : ℕ) :
     A ^ 2 ∈ normFiber K (m ^ 2) ↔ A ∈ normFiber K m := by
   rw [mem_normFiber, mem_normFiber, SubmonoidClass.coe_pow, map_pow, Nat.pow_left_inj two_ne_zero]
+
+open Classical in
+/-- Summing any function over the square ideals of absolute norm `m ^ 2` equals summing its
+values at `A ^ 2` over the ideals `A` of absolute norm `m`. -/
+theorem sum_normFiber_sq_filter_isSquare {M : Type*} [AddCommMonoid M] (m : ℕ)
+    (f : (Ideal (𝓞 K))⁰ → M) :
+    ∑ B ∈ (normFiber K (m ^ 2)).filter IsSquare, f B = ∑ A ∈ normFiber K m, f (A ^ 2) := by
+  refine (Finset.sum_bij (fun A _ ↦ A ^ 2)
+    (fun A hA ↦ Finset.mem_filter.mpr ⟨(sq_mem_normFiber_iff K A m).mpr hA, ⟨A, sq A⟩⟩)
+    (fun _ _ _ _ h ↦ pow_left_injective two_ne_zero h)
+    (fun B hB ↦ by
+      obtain ⟨hBm, A, rfl⟩ := Finset.mem_filter.mp hB
+      rw [← sq] at hBm ⊢
+      exact ⟨A, (sq_mem_normFiber_iff K A m).mp hBm, rfl⟩)
+    fun _ _ ↦ rfl).symm
 
 /-- Regroup ideal arithmetic functions by absolute norm as a complex-linear map.
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
-import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
 # Lightweight analyticity and meromorphy for continued Dirichlet `L`-functions

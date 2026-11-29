@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Order
 public import Mathlib.NumberTheory.LSeries.Basic
 
 /-!

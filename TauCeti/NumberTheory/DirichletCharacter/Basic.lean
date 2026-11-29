@@ -69,10 +69,12 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   at the integers prime to the level agree at every integer.
 * `DirichletCharacter.eq_changeLevel_iff_forall_isCoprime`,
   `DirichletCharacter.forall_isCoprime_changeLevel_apply_eq_iff`,
-  `DirichletCharacter.eq_of_level_eq_of_changeLevel_eq`: a character modulo `N` is the lift of a
+  `DirichletCharacter.cast_eq_of_changeLevel_eq`,
+  `DirichletCharacter.congr_of_cast_eq`: a character modulo `N` is the lift of a
   character modulo `d ∣ N` iff they agree at integers prime to `N`, agreement on coprime
-  integers is invariant under lifting `N` to a nonzero multiple `M`, and transporting `χ` along
-  `N = M` recovers `ψ` when `changeLevel hMN ψ = χ`.
+  integers is invariant under lifting `N` to a nonzero multiple `M`, transporting `χ` along
+  `N = M` recovers `ψ` when `changeLevel hMN ψ = χ`, and level-indexed character invariants agree
+  across equal levels.
 * `DirichletCharacter.one_natCast`: the trivial character modulo `N` is `1` at the natural numbers
   prime to `N` and `0` at the others.
 * `DirichletCharacter.apply_eq_one_of_conductor_dvd`: a character is `1` at every integer prime
@@ -530,13 +532,24 @@ theorem forall_isCoprime_changeLevel_apply_eq_iff {R : Type*} [CommMonoidWithZer
     changeLevel_trans _ hd h, (changeLevel_injective h).eq_iff]
 
 /-- Transporting `χ` along `N = M` recovers `ψ` whenever `changeLevel hMN ψ = χ`. -/
-theorem eq_of_level_eq_of_changeLevel_eq {R : Type*} [CommMonoidWithZero R]
+theorem cast_eq_of_changeLevel_eq {R : Type*} [CommMonoidWithZero R]
     {M N : ℕ} (hMN : M ∣ N) (hNM : N = M)
     {ψ : DirichletCharacter R M} {χ : DirichletCharacter R N}
     (h : changeLevel hMN ψ = χ) :
     hNM ▸ χ = ψ := by
   subst hNM
   simpa only [changeLevel_self] using h.symm
+
+/-- Any invariant of level-indexed Dirichlet characters (allowing `[NeZero ·]`) is preserved by
+transporting a character along an equality of levels, regardless of which `NeZero` instances are
+inferred. -/
+theorem congr_of_cast_eq {R : Type*} {α : Sort*} [CommMonoidWithZero R]
+    (F : ∀ {N : ℕ}, [NeZero N] → DirichletCharacter R N → α)
+    {N M : ℕ} [instN : NeZero N] [instM : NeZero M] (hNM : N = M)
+    {χ : DirichletCharacter R N} {ψ : DirichletCharacter R M} (h : hNM ▸ χ = ψ) :
+    F χ = F ψ := by
+  subst hNM h
+  exact congrArg (fun i ↦ @F N i χ) (Subsingleton.elim instN instM)
 
 /-- **The trivial character at a natural number.** The trivial character modulo `N` is `1` at the
 natural numbers prime to `N` and `0` at the others. -/

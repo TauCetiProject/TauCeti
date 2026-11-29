@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
-import Mathlib.Algebra.GroupWithZero.Torsion
-import TauCeti.Algebra.Group.Submonoid.Operations
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Analytic
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Multiplicative
 import TauCeti.NumberTheory.LSeries.Positivity
 import TauCeti.NumberTheory.LSeries.Term
@@ -113,21 +111,18 @@ theorem normCoeff_one_le_normCoeff_convolution_one_sq {χ : MultiplicativeIdealW
       normCoeff K (IdealArithmeticFunction.convolution 1 χ.toIdealArithmeticFunction) (m ^ 2) := by
   classical
   rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
-  have hsub : (normFiber K m).image (fun A : (Ideal (𝓞 K))⁰ ↦ A ^ 2) ⊆ normFiber K (m ^ 2) := by
-    rintro B hB
-    obtain ⟨A, hA, rfl⟩ := Finset.mem_image.mp hB
-    exact (sq_mem_normFiber_iff K A m).mpr hA
   calc
     ∑ A ∈ normFiber K m, (1 : IdealArithmeticFunction K) A
       ≤ ∑ A ∈ normFiber K m,
           IdealArithmeticFunction.convolution 1 χ.toIdealArithmeticFunction (A ^ 2) :=
         Finset.sum_le_sum fun A _ ↦ one_le_convolution_one_sq hχ A
-    _ = ∑ B ∈ (normFiber K m).image (fun A : (Ideal (𝓞 K))⁰ ↦ A ^ 2),
+    _ = ∑ B ∈ (normFiber K (m ^ 2)).filter IsSquare,
           IdealArithmeticFunction.convolution 1 χ.toIdealArithmeticFunction B :=
-        (Finset.sum_image fun _ _ _ _ h ↦ pow_left_injective two_ne_zero h).symm
+        (sum_normFiber_sq_filter_isSquare K m _).symm
     _ ≤ ∑ B ∈ normFiber K (m ^ 2),
           IdealArithmeticFunction.convolution 1 χ.toIdealArithmeticFunction B :=
-        Finset.sum_le_sum_of_subset_of_nonneg hsub fun B _ _ ↦ convolution_one_nonneg hχ B
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          fun B _ _ ↦ convolution_one_nonneg hχ B
 
 /-! ### Failure of absolute convergence on `Re s ≤ 1 / 2`, abscissa bounds, and real comparison -/
 

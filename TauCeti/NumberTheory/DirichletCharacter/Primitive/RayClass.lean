@@ -142,24 +142,22 @@ theorem toPrimitiveRayClassCharacter_inv (ψ : PrimitiveDirichletCharacter) :
 
 /-- Transporting the Dirichlet character of `(toPrimitiveRayClassCharacter ψ).character` along
 `absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ` recovers `ψ.character`. -/
-theorem toDirichletCharacter_toPrimitiveRayClassCharacter (ψ : PrimitiveDirichletCharacter) :
+theorem cast_toDirichletCharacter_toPrimitiveRayClassCharacter_eq_character
+    (ψ : PrimitiveDirichletCharacter) :
     absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ ▸
         (toPrimitiveRayClassCharacter ψ).character.toDirichletCharacter =
       ψ.character := by
   obtain ⟨hdiv, hchg⟩ := of_eq_iff.mp (toPrimitiveRayClassCharacter.symm_apply_apply ψ)
-  exact DirichletCharacter.eq_of_level_eq_of_changeLevel_eq hdiv
+  exact DirichletCharacter.cast_eq_of_changeLevel_eq hdiv
     (absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ) hchg
 
 private theorem invariant_toPrimitiveRayClassCharacter {α : Sort*}
     (F : ∀ {N : ℕ}, [NeZero N] → DirichletCharacter ℂ N → α)
     (ψ : PrimitiveDirichletCharacter) :
-    F (toPrimitiveRayClassCharacter ψ).character.toDirichletCharacter = F ψ.character := by
-  let aux : ∀ {N : ℕ} [inst : NeZero N] (hNM : N = ψ.level) (χ : DirichletCharacter ℂ N),
-      hNM ▸ χ = ψ.character → @F N inst χ = F ψ.character := by
-    rintro N inst rfl χ rfl
-    exact congrArg (fun i ↦ @F (ψ.level : ℕ) i ψ.character) (Subsingleton.elim inst _)
-  exact aux (absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ) _
-    (toDirichletCharacter_toPrimitiveRayClassCharacter ψ)
+    F (toPrimitiveRayClassCharacter ψ).character.toDirichletCharacter = F ψ.character :=
+  DirichletCharacter.congr_of_cast_eq F
+    (absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ)
+    (cast_toDirichletCharacter_toPrimitiveRayClassCharacter_eq_character ψ)
 
 /-- At a nonzero ideal, the primitive ray class character associated to `ψ` has weight given by
 `ψ` at the ideal norm, with both sides zero at ideals meeting the conductor. -/
@@ -194,16 +192,18 @@ theorem heckeLFunctionC_toPrimitiveRayClassCharacter (ψ : PrimitiveDirichletCha
 theorem heckeLFunctionC_toPrimitiveRayClassCharacter_eventuallyEq (ψ : PrimitiveDirichletCharacter)
     (s : ℂ) : heckeLFunctionC (toPrimitiveRayClassCharacter ψ).character =ᶠ[𝓝[≠] s]
       ψ.character.LFunction := by
-  rw [heckeLFunctionC_toPrimitiveRayClassCharacter]
-  exact ψ.character.meromorphic_LFunction.meromorphicOn.toMeromorphicNFOn_eq_self_on_nhdsNE
-    (Set.mem_univ s)
+  refine (heckeLFunctionC_eventuallyEq_LFunction_rat _ s).trans (EventuallyEq.of_eq ?_)
+  exact invariant_toPrimitiveRayClassCharacter (fun {_ _} η ↦ η.LFunction) ψ
 
 /-- The corresponding continued L-functions agree wherever the Dirichlet L-function is analytic. -/
 theorem heckeLFunctionC_toPrimitiveRayClassCharacter_apply (ψ : PrimitiveDirichletCharacter)
     {s : ℂ} (hs : s ≠ 1 ∨ ψ.character ≠ 1) :
     heckeLFunctionC (toPrimitiveRayClassCharacter ψ).character s = ψ.character.LFunction s := by
-  rw [heckeLFunctionC_toPrimitiveRayClassCharacter]
-  exact toMeromorphicNFOn_apply_of_analyticAt ψ.character.meromorphic_LFunction
-    (ψ.character.analyticAt_LFunction hs)
+  have hs' : s ≠ 1 ∨ (toPrimitiveRayClassCharacter ψ).character ≠ 1 :=
+    hs.imp_right fun hne h1 ↦ hne <|
+      (invariant_toPrimitiveRayClassCharacter (fun {_ _} η ↦ η = 1) ψ) ▸
+        (RayClassCharacter.toDirichletCharacter_eq_one_iff.mpr h1)
+  rw [heckeLFunctionC_apply_rat _ hs']
+  exact invariant_toPrimitiveRayClassCharacter (fun {_ _} η ↦ η.LFunction s) ψ
 
 end TauCeti.PrimitiveDirichletCharacter

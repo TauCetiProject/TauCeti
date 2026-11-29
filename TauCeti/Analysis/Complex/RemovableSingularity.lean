@@ -59,6 +59,8 @@ functions bounded near it (`TauCeti.exists_differentiableOn_eqOn_sdiff_of_bddAbo
   a relatively closed discrete subset.
 * `TauCeti.exists_differentiableOn_eqOn_sdiff_of_bddAbove`: in one variable, a function
   holomorphic off a discrete set and locally bounded near it extends holomorphically.
+* `TauCeti.differentiableOn_update_mul_of_apply_eq_zero`: pole cancellation at a simple pole
+  limit `ρ` against a zero of a holomorphic factor `L`.
 
 ## References
 
@@ -353,5 +355,27 @@ theorem exists_differentiableOn_eqOn_sdiff_of_bddAbove
     (hf.mono (hsub.trans inter_subset_right)) (htb.mono (image_mono (hsub.trans hsubt)))
   exact ⟨_, hd.analyticAt hmem,
     eventually_mem_nhdsWithin.mono fun y hy ↦ (update_of_ne hy _ _).symm⟩
+
+/-- **Pole cancellation at a simple pole.** If `Z` is complex-differentiable on `U \ {a}` (for a
+neighbourhood `U` of `a`) with `(z - a) * Z z → ρ` along `𝓝[≠] a` and `L` is
+complex-differentiable on `U` with `L a = 0`, then `Z * L` has a removable singularity at `a`,
+with limiting value `ρ * deriv L a`. -/
+theorem differentiableOn_update_mul_of_apply_eq_zero {U : Set ℂ} {Z L : ℂ → ℂ} {a ρ : ℂ}
+    (ha : U ∈ 𝓝 a) (hZ : DifferentiableOn ℂ Z (U \ {a}))
+    (hZlim : Tendsto (fun z : ℂ ↦ (z - a) * Z z) (𝓝[≠] a) (𝓝 ρ))
+    (hL : DifferentiableOn ℂ L U) (hLa : L a = 0) :
+    DifferentiableOn ℂ (update (fun z ↦ Z z * L z) a (ρ * deriv L a)) U := by
+  classical
+  rw [← differentiableOn_compl_singleton_and_continuousAt_iff ha]
+  refine ⟨(hZ.mul (hL.mono sdiff_subset)).congr fun z hz ↦ update_of_ne hz.2 _ _, ?_⟩
+  rw [continuousAt_update_same]
+  have hLlim : Tendsto (fun z : ℂ ↦ L z / (z - a)) (𝓝[≠] a) (𝓝 (deriv L a)) :=
+    (hasDerivAt_iff_tendsto_slope.mp
+      (hL.differentiableAt ha).hasDerivAt).congr' <|
+      Eventually.mono self_mem_nhdsWithin fun z _ ↦ by rw [slope_def_field, hLa, sub_zero]
+  refine (hZlim.mul hLlim).congr' <|
+    Eventually.mono self_mem_nhdsWithin fun z hne ↦ by
+      have hza : z - a ≠ 0 := sub_ne_zero.mpr hne
+      field_simp [hza]
 
 end TauCeti

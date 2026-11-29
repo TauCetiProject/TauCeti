@@ -34,8 +34,8 @@ Conditional cancellation results:
 * `TauCeti.NumberTheory.LFunctions.Hecke.Cancellation`:
   `heckeLFunctionC_eqOn_continuedLFunctionOfWeight`;
 * `TauCeti.NumberTheory.LFunctions.Hecke.Nonvanishing.DegreeOne`: `Re s ≥ 1` nonvanishing of
-  `continuedLFunctionOfWeight χ.toUnitaryIdealWeight` (`χ ≠ 1`) assuming `[K : ℚ] = 1` at
-  `χ ^ 2 = 1 ∧ s = 1` and cancellation on `Re s = 1`.
+  `continuedLFunctionOfWeight χ.toUnitaryIdealWeight`, requiring `χ ≠ 1` on `Re s = 1` (which
+  supplies cancellation), and `[K : ℚ] = 1` only at `χ ^ 2 = 1 ∧ s = 1`.
 
 ## Main results
 
@@ -63,7 +63,7 @@ open GlobalNumberFields
 variable {K : Type*} [Field K] [NumberField K] {𝔪 : Modulus K}
 
 /-- **Meromorphic order zero on `Re s ≥ 1` for presented Hecke L-functions.**
-Given `EqOn` series agreement on `{z | 1 < z.re}` (e.g. via `meromorphicContinuation_eqOn`),
+Given `EqOn` series agreement on `{z | 1 < z.re}` (e.g. via `heckeLFunctionC_eqOn_LSeries`),
 `meromorphicOrderAt (heckeLFunctionC χ) s = 0` for `1 ≤ s.re`: with no further hypotheses beyond
 series agreement away from `χ ^ 2 = 1 ∧ s = 1`, and at `χ ^ 2 = 1 ∧ s = 1` given holomorphy on
 `{z | 1 / 2 < z.re}` (excluding the principal pole `χ = 1, s = 1`) and the sharp boundary
@@ -79,9 +79,11 @@ theorem meromorphicOrderAt_heckeLFunctionC_eq_zero_of_one_le_re {χ : RayClassCh
       DifferentiableOn ℂ (heckeLFunctionC χ) {z | (1 / 2 : ℝ) < z.re} ∧
       ¬ Tendsto (fun σ : ℝ ↦ (dedekindZetaC K σ * heckeLFunctionC χ σ).re)
         (𝓝[>] (1 / 2 : ℝ)) atTop) :
-    meromorphicOrderAt (heckeLFunctionC χ) s = 0 :=
-  χ.meromorphicOrderAt_eq_zero_of_eqOn_LSeries_of_one_le_re hLL hs
-    (fun _ _ ↦ (meromorphicNFOn_heckeLFunctionC χ (Set.mem_univ s)).meromorphicAt) hlandau
+    meromorphicOrderAt (heckeLFunctionC χ) s = 0 := by
+  refine χ.meromorphicOrderAt_eq_zero_of_eqOn_LSeries_of_one_le_re hLL hs
+    (fun _ ↦ (meromorphicNFOn_heckeLFunctionC χ (Set.mem_univ s)).meromorphicAt) ?_
+  rw [toMeromorphicNFAt_eq_self.mpr (meromorphicNFOn_heckeLFunctionC χ (Set.mem_univ 1))]
+  exact hlandau
 
 /-- **Nonvanishing criterion on `Re s ≥ 1` for presented Hecke L-functions.**
 Under the hypotheses of `meromorphicOrderAt_heckeLFunctionC_eq_zero_of_one_le_re`,

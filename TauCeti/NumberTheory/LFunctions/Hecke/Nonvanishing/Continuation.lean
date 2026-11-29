@@ -8,8 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Basic
 public import TauCeti.NumberTheory.LFunctions.Hecke.Nonvanishing.Basic
 import TauCeti.Analysis.Complex.ClosedHalfPlane
-import TauCeti.Analysis.Meromorphic.Identity
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation.Nonvanishing.Basic
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Landau
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Nonvanishing
 import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection
@@ -27,13 +26,16 @@ nonvanishing and meromorphic-order-zero criteria on `Re s ≥ 1`:
 * on `Re s > 1`, series agreement alone suffices by the Euler product;
 * on `Re s = 1` away from `χ ^ 2 = 1 ∧ s = 1`, comparison with the analytic nonvanishing model
   (`continuedLFunctionOfWeight χ.toUnitaryIdealWeight` when `χ ≠ 1`, or `dedekindZetaC K` times the
-  trivial-modulus Euler correction when `χ = 1`) requires only `ContinuousAt L s` for
-  nonvanishing and `MeromorphicAt L s` (via punctured-germ identity) for meromorphic order zero;
-* only at `χ ^ 2 = 1 ∧ s = 1` do they ask for holomorphy of `L` on `{z | 1 / 2 < z.re}` and the
-  sharp boundary condition that `(dedekindZetaC K σ * L σ).re` does not tend to `+∞` as real
-  `σ → (1 / 2)⁺` (supplying `dedekindZetaC K` internally); this holomorphy premise excludes the
-  principal pole `χ = 1, s = 1`, where `L` has a simple pole and cannot be holomorphic on
-  `{z | 1 / 2 < z.re}`.
+  trivial-modulus Euler correction when `χ = 1`) requires only
+  `ContinuousWithinAt L {z | 1 < z.re} s` for nonvanishing and `MeromorphicAt L s` (via
+  punctured-germ identity) for meromorphic order zero;
+* only at `χ ^ 2 = 1 ∧ s = 1` do they ask for holomorphy (of `L`, or of `toMeromorphicNFAt L 1`
+  with `MeromorphicAt L 1` for meromorphic order) on `{z | 1 / 2 < z.re}` and the sharp boundary
+  condition that `(dedekindZetaC K σ * L σ).re` does not tend to `+∞` as real `σ → (1 / 2)⁺`
+  (supplying `dedekindZetaC K` internally); when `χ = 1`, the principal series' meromorphic
+  continuation (`dedekindZetaC K * (1 : RayClassCharacter (Modulus.one K)).eulerCorrection 𝔪`)
+  has a simple pole at `s = 1`, and its right-hand blowup as `z → 1` (`Re z > 1`) rules out that
+  holomorphy premise.
 
 ## Main results
 
@@ -58,6 +60,35 @@ open scoped NumberField Topology
 namespace TauCeti.GlobalNumberFields.RayClassCharacter
 
 variable {K : Type*} [Field K] [NumberField K] {𝔪 : Modulus K}
+
+/-- Shared Euler-product nonvanishing step on `Re s > 1`. -/
+private theorem ne_zero_of_eqOn_LSeries_of_one_lt_re {χ : RayClassCharacter 𝔪} {L : ℂ → ℂ}
+    (hLL : EqOn L
+      (LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction)) {z | 1 < z.re})
+    {s : ℂ} (hs : 1 < s.re) : L s ≠ 0 := by
+  rw [hLL hs, UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
+  exact χ.toUnitaryIdealWeight.val.LSeries_ne_zero_of_summable_idealTerm <| by
+    simpa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using
+      summable_idealTerm_of_unitary_of_one_lt_re χ.toUnitaryIdealWeight hs
+
+/-- Shared Landau nonvanishing step at the exceptional point `χ ^ 2 = 1 ∧ s = 1`, supplying
+`dedekindZetaC K`. -/
+private theorem apply_one_ne_zero_of_eqOn_LSeries {χ : RayClassCharacter 𝔪} (hχ : χ ^ 2 = 1)
+    {L : ℂ → ℂ}
+    (hLL : EqOn L
+      (LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction)) {z | 1 < z.re})
+    (hL : DifferentiableOn ℂ L {z | (1 / 2 : ℝ) < z.re})
+    (hnot : ¬ Tendsto (fun σ : ℝ ↦ (dedekindZetaC K σ * L σ).re) (𝓝[>] (1 / 2 : ℝ)) atTop) :
+    L 1 ≠ 0 := by
+  have hLL' : EqOn L
+      (LSeries (normCoeff K χ.toMultiplicativeIdealWeight.toIdealArithmeticFunction))
+      {z | 1 < z.re} := by
+    simpa only [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
+      val_toUnitaryIdealWeight] using hLL
+  exact MultiplicativeIdealWeight.apply_one_ne_zero_of_eqOn_LSeries
+    (χ.isTrivialOnGood_sq_iff_sq_eq_one.mpr hχ)
+    (fun _ hz ↦ (analyticAt_dedekindZetaC K hz.2).differentiableWithinAt)
+    (fun _ hz ↦ dedekindZetaC_eq_dedekindZeta K hz) hL hLL' hnot
 
 /-- Shared analytic nonvanishing model and right-half-plane series agreement on `Re s = 1` away
 from `χ ^ 2 = 1 ∧ s = 1`:
@@ -99,43 +130,34 @@ private theorem exists_analyticAt_ne_zero_eqOn_of_eqOn_LSeries
 For any `L : ℂ → ℂ` agreeing with the `L`-series of `χ` on `{z | 1 < z.re}` and any `s` with
 `1 ≤ s.re`, `L s ≠ 0` under branch-minimal hypotheses:
 * on `1 < s.re`, series agreement alone suffices by the Euler product;
-* on `s.re = 1` away from `χ ^ 2 = 1 ∧ s = 1`, continuity of `L` at `s` suffices by right-half-plane
-  limit comparison against the analytic nonvanishing model;
+* on `s.re = 1` away from `χ ^ 2 = 1 ∧ s = 1`, right-hand continuity
+  `ContinuousWithinAt L {z | 1 < z.re} s` suffices by limit comparison against the analytic
+  nonvanishing model;
 * at `χ ^ 2 = 1 ∧ s = 1`, Landau's theorem applies (supplying `dedekindZetaC K` internally) given
-  holomorphy of `L` on `{z | 1 / 2 < z.re}` (which excludes the principal pole `χ = 1, s = 1`) and
-  the sharp boundary condition that `(dedekindZetaC K σ * L σ).re` does not tend to `+∞` as real
-  `σ → (1 / 2)⁺`. -/
+  holomorphy of `L` on `{z | 1 / 2 < z.re}` (which rules out the principal pole `χ = 1, s = 1`)
+  and the sharp boundary condition that `(dedekindZetaC K σ * L σ).re` does not tend to `+∞` as
+  real `σ → (1 / 2)⁺`. -/
 theorem ne_zero_of_eqOn_LSeries_of_one_le_re {χ : RayClassCharacter 𝔪} {L : ℂ → ℂ}
     (hLL : EqOn L
       (LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction)) {z | 1 < z.re})
-    {s : ℂ} (hs : 1 ≤ s.re) (hLs : s.re = 1 → χ ^ 2 ≠ 1 ∨ s ≠ 1 → ContinuousAt L s)
+    {s : ℂ} (hs : 1 ≤ s.re)
+    (hLs : s.re = 1 → χ ^ 2 ≠ 1 ∨ s ≠ 1 → ContinuousWithinAt L {z | 1 < z.re} s)
     (hlandau : χ ^ 2 = 1 → s = 1 →
       DifferentiableOn ℂ L {z | (1 / 2 : ℝ) < z.re} ∧
       ¬ Tendsto (fun σ : ℝ ↦ (dedekindZetaC K σ * L σ).re) (𝓝[>] (1 / 2 : ℝ)) atTop) :
     L s ≠ 0 := by
   rcases hs.lt_or_eq with hsgt | hseq
-  · rw [hLL hsgt, ← continuedLFunctionOfWeight_eq_LSeries χ.toUnitaryIdealWeight hsgt]
-    exact continuedLFunctionOfWeight_ne_zero_of_one_lt_re χ.toUnitaryIdealWeight hsgt
+  · exact ne_zero_of_eqOn_LSeries_of_one_lt_re hLL hsgt
   · by_cases hboth : χ ^ 2 = 1 ∧ s = 1
-    · have hLL' : EqOn L
-          (LSeries (normCoeff K χ.toMultiplicativeIdealWeight.toIdealArithmeticFunction))
-          {z | 1 < z.re} := by
-        simpa only [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
-          val_toUnitaryIdealWeight] using hLL
-      exact MultiplicativeIdealWeight.ne_zero_of_eqOn_LSeries_of_one_le_re_of_isTrivialOnGood_sq
-        (χ.isTrivialOnGood_sq_iff_sq_eq_one.mpr hboth.1) hLL' hs
-        (fun _ hs1 ↦ absurd hboth.2 hs1) fun _ ↦ by
-          obtain ⟨hL, hnot⟩ := hlandau hboth.1 hboth.2
-          exact ⟨dedekindZetaC K,
-            fun _ hz ↦ (analyticAt_dedekindZetaC K hz.2).differentiableWithinAt,
-            fun _ hz ↦ dedekindZetaC_eq_dedekindZeta K hz, hL, hnot⟩
+    · obtain ⟨hL, hnot⟩ := hlandau hboth.1 hboth.2
+      exact hboth.2 ▸ apply_one_ne_zero_of_eqOn_LSeries hboth.1 hLL hL hnot
     · have hcase : χ ^ 2 ≠ 1 ∨ s ≠ 1 := not_and_or.mp hboth
       obtain ⟨F, hF, hFne, hLF⟩ :=
         exists_analyticAt_ne_zero_eqOn_of_eqOn_LSeries hLL hseq.symm hcase
       have hnebot : (𝓝[{z : ℂ | 1 < z.re}] s).NeBot :=
         TauCeti.nhdsWithin_setOfPred_lt_re_neBot hs
       rwa [tendsto_nhds_unique_of_eventuallyEq
-        ((hLs hseq.symm hcase).tendsto.mono_left nhdsWithin_le_nhds)
+        (hLs hseq.symm hcase).tendsto
         (hF.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
         (eventually_nhdsWithin_of_forall fun _ hz ↦ hLF hz)]
 
@@ -143,37 +165,46 @@ theorem ne_zero_of_eqOn_LSeries_of_one_le_re {χ : RayClassCharacter 𝔪} {L : 
 `L : ℂ → ℂ` agreeing with the `L`-series of `χ` on `{z | 1 < z.re}` and any `s` with `1 ≤ s.re`,
 `meromorphicOrderAt L s = 0` under branch-minimal hypotheses:
 * on `1 < s.re`, series agreement alone suffices;
-* on `s.re = 1` away from `χ ^ 2 = 1 ∧ s = 1`, `MeromorphicAt L s` suffices;
+* on `s.re = 1`, `MeromorphicAt L s` suffices away from `χ ^ 2 = 1 ∧ s = 1`;
 * at `χ ^ 2 = 1 ∧ s = 1`, Landau's theorem applies (supplying `dedekindZetaC K` internally) given
-  holomorphy of `L` on `{z | 1 / 2 < z.re}` (excluding the principal pole `χ = 1, s = 1`) and the
+  `MeromorphicAt L 1`, holomorphy of `toMeromorphicNFAt L 1` on `{z | 1 / 2 < z.re}`, and the
   sharp boundary condition that `(dedekindZetaC K σ * L σ).re` does not tend to `+∞` as real
   `σ → (1 / 2)⁺`. -/
 theorem meromorphicOrderAt_eq_zero_of_eqOn_LSeries_of_one_le_re {χ : RayClassCharacter 𝔪}
     {L : ℂ → ℂ}
     (hLL : EqOn L
       (LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction)) {z | 1 < z.re})
-    {s : ℂ} (hs : 1 ≤ s.re) (hLM : s.re = 1 → χ ^ 2 ≠ 1 ∨ s ≠ 1 → MeromorphicAt L s)
+    {s : ℂ} (hs : 1 ≤ s.re) (hLM : s.re = 1 → MeromorphicAt L s)
     (hlandau : χ ^ 2 = 1 → s = 1 →
-      DifferentiableOn ℂ L {z | (1 / 2 : ℝ) < z.re} ∧
+      DifferentiableOn ℂ (toMeromorphicNFAt L 1) {z | (1 / 2 : ℝ) < z.re} ∧
       ¬ Tendsto (fun σ : ℝ ↦ (dedekindZetaC K σ * L σ).re) (𝓝[>] (1 / 2 : ℝ)) atTop) :
     meromorphicOrderAt L s = 0 := by
   rcases hs.lt_or_eq with hsgt | hseq
   · exact (χ.toUnitaryIdealWeight.analyticAt_of_eqOn_LSeries hLL hsgt
       ).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr <|
-      ne_zero_of_eqOn_LSeries_of_one_le_re hLL hs (fun hre _ ↦ absurd hre hsgt.ne')
-        (fun _ hs1 ↦ absurd hsgt.ne' (by simp [hs1]))
+      ne_zero_of_eqOn_LSeries_of_one_lt_re hLL hsgt
   · by_cases hboth : χ ^ 2 = 1 ∧ s = 1
-    · obtain ⟨hL, _⟩ := hlandau hboth.1 hboth.2
-      exact ((hL.analyticAt
-        ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-          (by simp only [mem_ofPred_eq]; linarith))).meromorphicNFAt
-        ).meromorphicOrderAt_eq_zero_iff.mpr <|
-        ne_zero_of_eqOn_LSeries_of_one_le_re hLL hs
-          (fun _ hcase ↦ hcase.elim (absurd hboth.1) (absurd hboth.2)) hlandau
+    · obtain ⟨hχsq, hs1⟩ := hboth
+      subst hs1
+      have hM : MeromorphicAt L 1 := hLM hseq.symm
+      obtain ⟨hL', hnot⟩ := hlandau hχsq rfl
+      have hL'eq : EqOn (toMeromorphicNFAt L 1)
+          (LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction))
+          {z | 1 < z.re} :=
+        fun z (hz : 1 < z.re) ↦ (hM.eqOn_compl_singleton_toMeromorphicNFAt
+          (ne_of_apply_ne Complex.re (by simp [hz.ne']))).symm.trans (hLL hz)
+      have hnot' : ¬ Tendsto (fun σ : ℝ ↦ (dedekindZetaC K σ * toMeromorphicNFAt L 1 σ).re)
+          (𝓝[>] (1 / 2 : ℝ)) atTop := by
+        refine fun ht ↦ hnot (ht.congr' ?_)
+        filter_upwards [Ioo_mem_nhdsGT (by norm_num : (1 / 2 : ℝ) < 1)] with σ hσ
+        rw [hM.eqOn_compl_singleton_toMeromorphicNFAt
+          (ne_of_apply_ne Complex.re (by simpa using hσ.2.ne))]
+      exact hM.meromorphicOrderAt_eq_zero_iff_toMeromorphicNFAt_ne_zero.mpr <|
+        apply_one_ne_zero_of_eqOn_LSeries hχsq hL'eq hL' hnot'
     · have hcase : χ ^ 2 ≠ 1 ∨ s ≠ 1 := not_and_or.mp hboth
       obtain ⟨F, hF, hFne, hLF⟩ :=
         exists_analyticAt_ne_zero_eqOn_of_eqOn_LSeries hLL hseq.symm hcase
-      rw [meromorphicOrderAt_congr ((hLM hseq.symm hcase).eventuallyEq_nhdsNE_of_eventuallyEq_re_gt
+      rw [meromorphicOrderAt_congr ((hLM hseq.symm).eventuallyEq_nhdsNE_of_eventuallyEq_re_gt
         hF.meromorphicAt (eventually_nhdsWithin_of_forall fun _ hz ↦ hLF (hseq.symm ▸ hz)))]
       exact hF.meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr hFne
 

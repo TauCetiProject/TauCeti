@@ -29,9 +29,14 @@ For nonvanishing and meromorphic order zero on `Re s ≥ 1` (whenever `χ ≠ 1 
 
 ## Main results
 
-* `TauCeti.LFunctions.heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat`: identification of
-  `heckeLFunctionC χ` with the meromorphic normal form of Mathlib's `DirichletCharacter.LFunction`
-  for every `χ`.
+* `TauCeti.GlobalNumberFields.LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter`:
+  identification of the norm-regrouped `L`-series of a ray class character over `ℚ` with the
+  `L`-series of its associated Dirichlet character.
+* `TauCeti.LFunctions.heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat`,
+  `TauCeti.LFunctions.heckeLFunctionC_eventuallyEq_LFunction_rat`, and
+  `TauCeti.LFunctions.heckeLFunctionC_apply_rat`: normal-form, punctured-germ, and pointwise
+  (for `s ≠ 1 ∨ χ ≠ 1`) identification of `heckeLFunctionC χ` with Mathlib's
+  `DirichletCharacter.LFunction`.
 * `TauCeti.LFunctions.differentiable_heckeLFunctionC_rat`: entireness of `heckeLFunctionC χ` when
   `χ ≠ 1`.
 * `TauCeti.LFunctions.heckeLFunctionC_eq_LSeries_rat`: agreement with the defining `L`-series on
@@ -49,6 +54,20 @@ public section
 open Filter NumberField Set
 open scoped NumberField Topology
 
+namespace TauCeti.GlobalNumberFields
+
+/-- **Over `ℚ`, the norm-regrouped `L`-series of a ray class character equals the `L`-series of its
+associated Dirichlet character.** -/
+theorem LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter {𝔪 : Modulus ℚ}
+    (χ : RayClassCharacter 𝔪) :
+    LSeries (normCoeff ℚ χ.toUnitaryIdealWeight.toIdealArithmeticFunction) =
+      LSeries (χ.toDirichletCharacter ·) :=
+  funext fun s ↦
+    LSeries_congr
+      (fun hk ↦ normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero χ hk) s
+
+end TauCeti.GlobalNumberFields
+
 namespace TauCeti.LFunctions
 
 open GlobalNumberFields
@@ -65,6 +84,25 @@ theorem heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat {𝔪 : Modulus ℚ}
     (fun s (hs : 1 < s.re) ↦
       χ.toDirichletCharacter.analyticAt_LFunction (.inl fun h ↦ by simp [h] at hs))
     fun _ hs ↦ DirichletCharacter.LFunction_eq_LSeries _ hs
+
+/-- **Over `ℚ`, the presented Hecke L-function and the corresponding Dirichlet L-function have the
+same punctured germ at every point.** -/
+theorem heckeLFunctionC_eventuallyEq_LFunction_rat {𝔪 : Modulus ℚ} (χ : RayClassCharacter 𝔪)
+    (s : ℂ) :
+    heckeLFunctionC χ =ᶠ[𝓝[≠] s] DirichletCharacter.LFunction χ.toDirichletCharacter := by
+  rw [heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat χ]
+  exact (Meromorphic.meromorphicOn χ.toDirichletCharacter.meromorphic_LFunction
+    ).toMeromorphicNFOn_eq_self_on_nhdsNE (Set.mem_univ s)
+
+/-- **Over `ℚ`, the presented Hecke L-function agrees with the corresponding Dirichlet L-function
+wherever the latter is analytic (`s ≠ 1` or `χ ≠ 1`).** -/
+theorem heckeLFunctionC_apply_rat {𝔪 : Modulus ℚ} (χ : RayClassCharacter 𝔪) {s : ℂ}
+    (hs : s ≠ 1 ∨ χ ≠ 1) :
+    heckeLFunctionC χ s = DirichletCharacter.LFunction χ.toDirichletCharacter s := by
+  rw [heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat χ]
+  exact toMeromorphicNFOn_apply_of_analyticAt χ.toDirichletCharacter.meromorphic_LFunction
+    (χ.toDirichletCharacter.analyticAt_LFunction
+      (hs.imp_right RayClassCharacter.toDirichletCharacter_eq_one_iff.not.mpr))
 
 /-- **Entire continuation over `ℚ`.** For any modulus `𝔪` of `ℚ` and any nontrivial ray class
 character `χ ≠ 1`, `heckeLFunctionC χ` is entire. -/
@@ -85,9 +123,7 @@ theorem heckeLFunctionC_eq_LSeries_rat {𝔪 : Modulus ℚ} (χ : RayClassCharac
     {s : ℂ} (hs : 1 < s.re) :
     heckeLFunctionC χ s =
       LSeries (normCoeff ℚ χ.toUnitaryIdealWeight.toIdealArithmeticFunction) s := by
-  rw [heckeLFunctionC_eq_toMeromorphicNFOn_LFunction_rat χ,
-    toMeromorphicNFOn_apply_of_analyticAt χ.toDirichletCharacter.meromorphic_LFunction
-      (χ.toDirichletCharacter.analyticAt_LFunction (.inl fun h ↦ by simp [h] at hs)),
+  rw [heckeLFunctionC_apply_rat χ (.inl fun h ↦ by simp [h] at hs),
     LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter χ,
     DirichletCharacter.LFunction_eq_LSeries _ hs]
 

@@ -9,8 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Liouville
 public import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
-import Mathlib.Algebra.GroupWithZero.Torsion
-import TauCeti.Algebra.Group.Submonoid.Operations
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Multiplicative
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.DilateSq
@@ -33,6 +32,9 @@ For the local continuation counterexample across `s = 1`, see
 * `TauCeti.convolution_one_liouville_apply`,
   `TauCeti.convolution_one_liouville_apply_sq`,
   `TauCeti.convolution_one_liouville_apply_of_not_isSquare`,
+  `TauCeti.convolution_mul_liouville_apply`,
+  `TauCeti.normCoeff_convolution_mul_liouville_eq_dilateSq`,
+  `TauCeti.LSeries_normCoeff_convolution_mul_liouville`,
   `TauCeti.normCoeff_convolution_one_liouville_eq_dilateSq`
 * `TauCeti.LSeries_normCoeff_convolution_one_liouville_eq_dedekindZeta_two_mul`,
   `TauCeti.LSeriesSummable_normCoeff_convolution_one_liouville_iff`,
@@ -70,12 +72,14 @@ theorem convolution_one_liouville_apply (A : (Ideal (𝓞 K))⁰) :
     Finset.prod_congr rfl fun P _ ↦ convolution_one_primeIdealPow_of_apply_eq_neg_one
       (MultiplicativeIdealWeight.liouville_prime K P) (e P)]
   by_cases hall : ∀ P ∈ S, Even (e P)
-  · have hsq : ∃ B : (Ideal (𝓞 K))⁰, A = B ^ 2 := by
-      refine ⟨∏ P ∈ S, P.primeIdealPow (e P / 2), Subtype.ext ?_⟩
-      rw [hA, SubmonoidClass.coe_pow, Submonoid.coe_finsetProd, ← Finset.prod_pow]
-      exact Finset.prod_congr rfl fun P hP ↦ by
-        rw [HeightOneSpectrum.coe_primeIdealPow, ← pow_mul,
-          Nat.div_mul_cancel (even_iff_two_dvd.mp (hall P hP))]
+  · have hA' : A = ∏ P ∈ S, P.primeIdealPow 1 ^ e P := Subtype.ext <| by
+      rw [hA, Submonoid.coe_finsetProd]
+      exact Finset.prod_congr rfl fun P _ ↦ by
+        rw [SubmonoidClass.coe_pow, HeightOneSpectrum.coe_primeIdealPow, pow_one]
+    have hsq : ∃ B : (Ideal (𝓞 K))⁰, A = B ^ 2 := by
+      simpa only [← hA'] using
+        (Finset.isSquare_prod (s := S) (f := fun P ↦ P.primeIdealPow 1 ^ e P) fun P hP ↦
+          (hall P hP).isSquare_pow (P.primeIdealPow 1)).exists_sq
     rw [ite_eq_left hsq]
     exact Finset.prod_eq_one fun P hP ↦ ite_eq_left (hall P hP)
   · push Not at hall
@@ -103,30 +107,72 @@ theorem convolution_one_liouville_apply_of_not_isSquare {A : (Ideal (𝓞 K))⁰
   rintro ⟨B, rfl⟩
   exact hA ⟨B, sq B⟩
 
+/-- **Twisted Liouville convolution.** For any completely multiplicative ideal weight `χ`,
+`((χ * λ_K) * χ)(A) = χ A * (1 * λ_K)(A)` at every nonzero ideal `A`. -/
+theorem convolution_mul_liouville_apply (χ : MultiplicativeIdealWeight K)
+    (A : (Ideal (𝓞 K))⁰) :
+    IdealArithmeticFunction.convolution
+        (χ * MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction
+        χ.toIdealArithmeticFunction A =
+      χ A * IdealArithmeticFunction.convolution 1
+        (MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction A := by
+  rw [IdealArithmeticFunction.convolution_apply, IdealArithmeticFunction.convolution_comm,
+    IdealArithmeticFunction.convolution_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hpA : ((p.1 : Ideal (𝓞 K)) * p.2) = A := by
+    simpa [Submonoid.coe_mul] using congrArg Subtype.val (Ideal.mem_divisorsAntidiagonal.mp hp)
+  simp only [MultiplicativeIdealWeight.toIdealArithmeticFunction_apply,
+    MultiplicativeIdealWeight.mul_apply, Pi.one_apply, mul_one]
+  rw [← hpA, map_mul]
+  ring
+
 open Classical in
+/-- **Norm coefficients of `(χ * λ_K) * χ` are the square dilation of `normCoeff K (χ ^ 2)`.** -/
+theorem normCoeff_convolution_mul_liouville_eq_dilateSq (χ : MultiplicativeIdealWeight K) :
+    normCoeff K (IdealArithmeticFunction.convolution
+        (χ * MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction
+        χ.toIdealArithmeticFunction) =
+      ArithmeticFunction.dilateSq (normCoeff K (χ ^ 2).toIdealArithmeticFunction) := by
+  ext n
+  by_cases hn : IsSquare n
+  · obtain ⟨m, rfl⟩ := hn
+    rw [← sq, ArithmeticFunction.dilateSq_apply_sq,
+      normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber,
+      ← Finset.sum_filter_of_ne (p := IsSquare) fun A _ hne ↦ by_contra fun hnsq ↦ hne (by
+        rw [convolution_mul_liouville_apply, convolution_one_liouville_apply_of_not_isSquare hnsq,
+          mul_zero]),
+      sum_normFiber_sq_filter_isSquare]
+    refine Finset.sum_congr rfl fun B _ ↦ ?_
+    rw [convolution_mul_liouville_apply, convolution_one_liouville_apply_sq, mul_one]
+    simp [SubmonoidClass.coe_pow]
+  · rw [ArithmeticFunction.dilateSq_apply_of_not_isSquare _ hn, normCoeff_eq_sum_normFiber]
+    refine Finset.sum_eq_zero fun A hA ↦ ?_
+    have hnsq : ¬ IsSquare A := by
+      rintro ⟨B, rfl⟩
+      exact hn ⟨Ideal.absNorm (B : Ideal (𝓞 K)), by
+        rw [← (mem_normFiber K).mp hA, Submonoid.coe_mul, map_mul]⟩
+    rw [convolution_mul_liouville_apply, convolution_one_liouville_apply_of_not_isSquare hnsq,
+      mul_zero]
+
+/-- **Product identity for `L(χ * λ_K, s) * L(χ, s)`.** Whenever both norm-regrouped series
+converge absolutely at `s`, their product is `L(χ ^ 2, 2 * s)`. -/
+theorem LSeries_normCoeff_convolution_mul_liouville (χ : MultiplicativeIdealWeight K) {s : ℂ}
+    (hψ : LSeriesSummable
+      (normCoeff K (χ * MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction) s)
+    (hχ : LSeriesSummable (normCoeff K χ.toIdealArithmeticFunction) s) :
+    LSeries (normCoeff K (χ * MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction) s *
+        LSeries (normCoeff K χ.toIdealArithmeticFunction) s =
+      LSeries (normCoeff K (χ ^ 2).toIdealArithmeticFunction) (2 * s) := by
+  rw [← LSeries_normCoeff_convolution hψ hχ, normCoeff_convolution_mul_liouville_eq_dilateSq,
+    ArithmeticFunction.LSeries_dilateSq]
+
 /-- **Norm coefficients of `1 * λ_K` are the square dilation of `normCoeff K 1`.** -/
 theorem normCoeff_convolution_one_liouville_eq_dilateSq :
     normCoeff K (IdealArithmeticFunction.convolution 1
         (MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction) =
       ArithmeticFunction.dilateSq (normCoeff K (1 : IdealArithmeticFunction K)) := by
-  ext n
-  by_cases hn : IsSquare n
-  · obtain ⟨m, rfl⟩ := hn
-    rw [← sq, ArithmeticFunction.dilateSq_apply_sq,
-      normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
-    simp_rw [convolution_one_liouville_apply]
-    simp only [Finset.sum_boole, Pi.one_apply, Finset.sum_const, nsmul_eq_mul, mul_one]
-    congr 1; symm
-    refine Finset.card_bij (fun B _ ↦ B ^ 2)
-      (fun B hB ↦ Finset.mem_filter.mpr ⟨(sq_mem_normFiber_iff K B m).mpr hB, ⟨B, rfl⟩⟩)
-      (fun _ _ _ _ h ↦ pow_left_injective two_ne_zero h) ?_
-    rintro A hA; obtain ⟨hAm, B, rfl⟩ := Finset.mem_filter.mp hA
-    exact ⟨B, (sq_mem_normFiber_iff K B m).mp hAm, rfl⟩
-  · rw [ArithmeticFunction.dilateSq_apply_of_not_isSquare _ hn, normCoeff_eq_sum_normFiber]
-    refine Finset.sum_eq_zero fun A hA ↦ convolution_one_liouville_apply_of_not_isSquare ?_
-    rintro ⟨B, rfl⟩
-    exact hn ⟨Ideal.absNorm (B : Ideal (𝓞 K)), by
-      rw [← (mem_normFiber K).mp hA, Submonoid.coe_mul, map_mul]⟩
+  rw [IdealArithmeticFunction.convolution_comm]
+  simpa using normCoeff_convolution_mul_liouville_eq_dilateSq (1 : MultiplicativeIdealWeight K)
 
 /-- **Totalized `LSeries` identity for `1 * λ_K`.** For every `s : ℂ`, the `tsum`-defined
 `LSeries` of `1 * λ_K` at `s` equals `ζ_K(2s)` (both sides being totalized by `0` outside

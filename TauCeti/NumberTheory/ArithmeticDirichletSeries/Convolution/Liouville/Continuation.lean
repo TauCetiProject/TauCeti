@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Liouville
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Analytic
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Liouville.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.NumberField.DedekindZeta.Basic

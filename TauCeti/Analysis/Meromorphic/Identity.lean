@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Meromorphic.NormalForm
-import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.Meromorphic.IsolatedZeros
+import TauCeti.Analysis.Complex.ClosedHalfPlane
 
 /-!
 # Identity principles for meromorphic functions
@@ -61,6 +61,6 @@ theorem MeromorphicAt.eventuallyEq_nhdsNE_of_eventuallyEq_re_gt
     (hfg : f =ᶠ[𝓝[{z : ℂ | a.re < z.re}] a] g) :
     f =ᶠ[𝓝[≠] a] g := by
   have hne : (𝓝[{z : ℂ | a.re < z.re}] a).NeBot :=
-    mem_closure_iff_nhdsWithin_neBot.1 (by simp [Complex.closure_setOfPred_lt_re])
+    TauCeti.nhdsWithin_setOfPred_lt_re_neBot le_rfl
   exact (hf.frequently_eq_iff_eventuallyEq hg).mp <|
     hfg.frequently.filter_mono <| nhdsWithin_mono _ fun _ hz ↦ ne_of_apply_ne Complex.re hz.ne'

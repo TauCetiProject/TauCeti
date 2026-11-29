@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 
 /-!
 # Multiplicativity of ideal Dirichlet convolution

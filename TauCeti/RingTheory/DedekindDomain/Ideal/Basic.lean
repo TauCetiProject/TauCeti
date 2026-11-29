@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
 /-!
 # Complements on ideals of a Dedekind domain
@@ -643,33 +644,38 @@ open IsDedekindDomain
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
-/-- The `P`-adic multiplicity of a finite product of prime powers `∏ Q ∈ S, Q ^ e Q` at a
-prime `P ∈ S` is `e P`. -/
-theorem emultiplicity_finsetProd_pow {S : Finset (HeightOneSpectrum R)}
-    {e : HeightOneSpectrum R → ℕ} {P : HeightOneSpectrum R} (hPS : P ∈ S) :
-    emultiplicity P.asIdeal (∏ Q ∈ S, Q.asIdeal ^ e Q) = e P := by
+/-- If `B ^ k = ∏ Q ∈ S, Q ^ e Q` for a finite set `S` of height-one primes, then `k ∣ e P` for
+every `P ∈ S`. -/
+theorem dvd_of_pow_eq_prod_pow {S : Finset (HeightOneSpectrum R)}
+    {e : HeightOneSpectrum R → ℕ} {B : Ideal R} {k : ℕ}
+    (hB : B ^ k = ∏ Q ∈ S, Q.asIdeal ^ e Q) {P : HeightOneSpectrum R} (hPS : P ∈ S) :
+    k ∣ e P := by
   classical
-  rw [Finset.emultiplicity_prod P.prime]
-  refine (Finset.sum_eq_single_of_mem P hPS fun Q _ hQP ↦ ?_).trans
-    (emultiplicity_pow_self_of_prime P.prime (e P))
-  rw [emultiplicity_pow P.prime,
-    emultiplicity_eq_zero_of_irreducible_ne P.prime.irreducible Q.prime.irreducible
-      (fun h ↦ hQP (HeightOneSpectrum.asIdeal_injective h.symm)),
-    mul_zero]
+  let e' : Ideal R → ℕ := Function.extend HeightOneSpectrum.asIdeal e (fun _ ↦ 0)
+  have he' {Q : HeightOneSpectrum R} : e' Q.asIdeal = e Q :=
+    HeightOneSpectrum.asIdeal_injective.extend_apply e (fun _ ↦ 0) Q
+  have hS : ∀ q ∈ S.image HeightOneSpectrum.asIdeal, normalize q = q ∧ Irreducible q := by
+    rintro q hq
+    obtain ⟨Q, _, rfl⟩ := Finset.mem_image.mp hq
+    exact ⟨normalize_eq _, Q.prime.irreducible⟩
+  have hprod : ∏ Q ∈ S, Q.asIdeal ^ e Q =
+      ∏ q ∈ S.image HeightOneSpectrum.asIdeal, q ^ e' q := by
+    rw [Finset.prod_image (fun _ _ _ _ h ↦ HeightOneSpectrum.asIdeal_injective h)]
+    exact Finset.prod_congr rfl fun Q _ ↦ by rw [he']
+  have hcnt := congrArg (fun I : Ideal R ↦ (UniqueFactorizationMonoid.normalizedFactors I).count
+    P.asIdeal) hB
+  rw [UniqueFactorizationMonoid.normalizedFactors_pow, Multiset.count_nsmul, hprod,
+    TauCeti.count_normalizedFactors_finset_prod_pow hS e'
+      (Finset.mem_image_of_mem _ hPS), he'] at hcnt
+  exact ⟨_, hcnt.symm⟩
 
 /-- A prime-power factorization `∏ Q ∈ S, Q ^ e Q` is a square ideal only if every exponent `e P`
 for `P ∈ S` is even. -/
 theorem even_of_sq_eq_prod_pow {S : Finset (HeightOneSpectrum R)}
     {e : HeightOneSpectrum R → ℕ} {B : Ideal R}
     (hB : B ^ 2 = ∏ Q ∈ S, Q.asIdeal ^ e Q) {P : HeightOneSpectrum R} (hPS : P ∈ S) :
-    Even (e P) := by
-  have hem : (2 : ℕ∞) * emultiplicity P.asIdeal B = e P := by
-    rw [← Nat.cast_ofNat, ← emultiplicity_pow P.prime, hB, emultiplicity_finsetProd_pow hPS]
-  have hne : emultiplicity P.asIdeal B ≠ ⊤ := by
-    intro htop
-    simp [htop, ENat.mul_top] at hem
-  lift emultiplicity P.asIdeal B to ℕ using hne with m
-  exact ⟨m, by rw [← two_mul]; exact_mod_cast hem.symm⟩
+    Even (e P) :=
+  even_iff_two_dvd.mpr (dvd_of_pow_eq_prod_pow hB hPS)
 
 end TauCeti
 

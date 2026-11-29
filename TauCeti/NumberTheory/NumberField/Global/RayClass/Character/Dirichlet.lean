@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
-public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Conductor
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Weight
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
@@ -35,8 +34,7 @@ character, and its infinite part is empty exactly when the Dirichlet character i
 
 Over `ℚ`, each positive norm `k` has a unique ideal `span {(k : 𝓞 ℚ)}`, so the norm-regrouped
 coefficients of `χ.toUnitaryIdealWeight` agree with those of the associated Dirichlet character
-`χ.toDirichletCharacter` modulo `n = Ideal.absNorm 𝔪.finitePart` at every positive index, and their
-`L`-series agree everywhere.
+`χ.toDirichletCharacter` modulo `n = Ideal.absNorm 𝔪.finitePart` at every positive index.
 
 ## Main definitions
 
@@ -69,10 +67,9 @@ coefficients of `χ.toUnitaryIdealWeight` agree with those of the associated Dir
   `mem_range_toDirichletCharacter_iff_even`, `toDirichletCharacter_apply_absNorm`, and
   `toDirichletCharacter_apply_natCast`: image characterization, change of modulus, evaluation, and
   triviality for `toDirichletCharacter`.
-* `TauCeti.GlobalNumberFields.normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero`
-  and `TauCeti.GlobalNumberFields.LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter`:
-  coefficientwise (at every positive index) and `L`-series identification between a ray class
-  character over `ℚ` and its associated Dirichlet character.
+* `TauCeti.GlobalNumberFields.normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero`:
+  coefficientwise identification at every positive index between a ray class character over `ℚ` and
+  its associated Dirichlet character.
 
 ## References
 
@@ -438,16 +435,6 @@ theorem normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero {�
       (Module.finrank_self ℚ),
     RayClassCharacter.val_toUnitaryIdealWeight]
   exact (χ.toDirichletCharacter_apply_natCast hk).symm
-
-/-- **Over `ℚ`, the norm-regrouped `L`-series of a ray class character equals the `L`-series of its
-associated Dirichlet character.** -/
-theorem LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter {𝔪 : Modulus ℚ}
-    (χ : RayClassCharacter 𝔪) :
-    LSeries (normCoeff ℚ χ.toUnitaryIdealWeight.toIdealArithmeticFunction) =
-      LSeries (χ.toDirichletCharacter ·) :=
-  funext fun s ↦
-    LSeries_congr
-      (fun hk ↦ normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero χ hk) s
 
 end NormCoeff
 

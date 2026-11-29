@@ -41,6 +41,8 @@ conductor.
 
 ## Main results
 
+* `TauCeti.LFunctions.heckeLFunctionC_eqOn_LSeries`: series agreement on `Re s > 1` under a
+  normal-form continuation witness.
 * `TauCeti.LFunctions.heckeLFunctionC_induced` and
   `TauCeti.LFunctions.heckeLFunctionC_induced_eventuallyEq`: inducing multiplies the continued
   function by the deleted Euler factors, on `Re s > 1` and as germs everywhere.
@@ -95,6 +97,18 @@ theorem meromorphic_heckeLFunctionC (χ : RayClassCharacter 𝔪) :
 theorem analyticOnNhd_heckeLFunctionC (χ : RayClassCharacter 𝔪) :
     AnalyticOnNhd ℂ (heckeLFunctionC χ) {s | 1 < s.re} :=
   analyticOnNhd_meromorphicContinuation (analyticOnNhd_LSeries_of_unitary χ.toUnitaryIdealWeight)
+
+/-- **Series agreement for `heckeLFunctionC` under a normal-form continuation witness.** If `G` is
+meromorphic in normal form on `ℂ` and agrees with the defining `L`-series of `χ` on `Re s > 1`,
+then `heckeLFunctionC χ` agrees with that `L`-series on `Re s > 1`. -/
+theorem heckeLFunctionC_eqOn_LSeries (χ : RayClassCharacter 𝔪)
+    {G : ℂ → ℂ} (hG : MeromorphicNFOn G univ)
+    (hGL : EqOn G (LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction))
+      {s | 1 < s.re}) :
+    EqOn (heckeLFunctionC χ)
+      (LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction)) {s | 1 < s.re} := by
+  rw [heckeLFunctionC_def]
+  exact meromorphicContinuation_eqOn ⟨G, hG, hGL⟩
 
 /-- The presented Hecke L-function of an induced character is the canonical continuation of the
 L-series of the original character times the deleted Euler factors. -/
