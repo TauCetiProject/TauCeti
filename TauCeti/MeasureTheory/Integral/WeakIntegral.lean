@@ -38,7 +38,9 @@ The file proves that the scalar tests determine the set integral uniquely
 equality, its finite additivity and weak-star countable additivity in the set `A`, its behaviour
 under restriction of the measure, under change of the tests along a bounded linear map
 (in particular inclusion of a closed subspace of tests) and under bounded linear maps `T : X → W`
-through the adjoint of the restricted adjoint of `T`. For an indicator `𝟙_B x` the value at `y`
+through the adjoint of the restricted adjoint of `T`. The Dunford and weak-star set integrals
+inherit this API, with functoriality through the bidual map `T**` and through precomposition of
+the values along `κ : V → Z` respectively. For an indicator `𝟙_B x` the value at `y`
 is `μ(A ∩ B) ι y x`. For a Bochner integrable function the set integral is the functional induced
 by the Bochner set integral (`TauCeti.weakSetIntegral_eq_flip_setIntegral`,
 `TauCeti.dunfordSetIntegral_eq_inclusionInDoubleDual`,
@@ -213,6 +215,22 @@ theorem weakSetIntegral_add :
   simp only [weakSetIntegral_apply, _root_.add_apply, Pi.add_apply, map_add]
   exact integral_add (hf y).integrableOn (hg y).integrableOn
 
+/-- The `τ(X, Y)`-set integral commutes with negation of the function. -/
+theorem weakSetIntegral_neg :
+    weakSetIntegral (μ := μ) (-f) ι (fun y ↦ by simpa using (hf y).neg) A =
+      -weakSetIntegral f ι hf A := by
+  ext y
+  simp only [weakSetIntegral_apply, _root_.neg_apply, Pi.neg_apply, map_neg]
+  exact integral_neg _
+
+/-- The `τ(X, Y)`-set integral is subtractive in the function. -/
+theorem weakSetIntegral_sub :
+    weakSetIntegral (f - g) ι (fun y ↦ ((hf y).sub (hg y)).congr (.of_forall fun s ↦ by simp)) A =
+      weakSetIntegral f ι hf A - weakSetIntegral g ι hg A := by
+  ext y
+  simp only [weakSetIntegral_apply, _root_.sub_apply, Pi.sub_apply, map_sub]
+  exact integral_sub (hf y).integrableOn (hg y).integrableOn
+
 /-- The `τ(X, Y)`-set integral is homogeneous in the function. -/
 theorem weakSetIntegral_smul (c : 𝕜) :
     weakSetIntegral (μ := μ) (c • f) ι (fun y ↦ by simpa using (hf y).const_mul c) A =
@@ -322,6 +340,86 @@ theorem dunfordSetIntegral_apply (x' : StrongDual 𝕜 X) :
     dunfordSetIntegral f hf A x' = ∫ s in A, x' (f s) ∂μ := by
   simp [dunfordSetIntegral_eq_weakSetIntegral]
 
+/-- The scalar tests determine the Dunford set integral: a functional on `X*` is the Dunford set
+integral exactly when its value at every `x'` is the scalar set integral of `s ↦ x' (f s)`. -/
+theorem eq_dunfordSetIntegral_iff {φ : StrongDual 𝕜 (StrongDual 𝕜 X)} :
+    φ = dunfordSetIntegral f hf A ↔ ∀ x', φ x' = ∫ s in A, x' (f s) ∂μ :=
+  eq_weakSetIntegral_iff
+
+variable {hg : WeaklyIntegrable 𝕜 g μ} {B : Set S}
+
+/-- The Dunford set integral only depends on the scalar tests up to almost-everywhere
+equality. -/
+theorem dunfordSetIntegral_congr
+    (hfg : ∀ x' : StrongDual 𝕜 X, (fun s ↦ x' (f s)) =ᵐ[μ] fun s ↦ x' (g s)) :
+    dunfordSetIntegral f hf A = dunfordSetIntegral g hg A :=
+  weakSetIntegral_congr hfg
+
+/-- The Dunford set integral is invariant under almost-everywhere equality of functions. -/
+theorem dunfordSetIntegral_congr_ae (hfg : f =ᵐ[μ] g) :
+    dunfordSetIntegral f hf A = dunfordSetIntegral g hg A :=
+  weakSetIntegral_congr_ae hfg
+
+/-- The Dunford set integral is additive in the function. -/
+theorem dunfordSetIntegral_add :
+    dunfordSetIntegral (f + g) (hf.add hg) A =
+      dunfordSetIntegral f hf A + dunfordSetIntegral g hg A :=
+  weakSetIntegral_add
+
+/-- The Dunford set integral commutes with negation of the function. -/
+theorem dunfordSetIntegral_neg : dunfordSetIntegral (-f) hf.neg A = -dunfordSetIntegral f hf A :=
+  weakSetIntegral_neg
+
+/-- The Dunford set integral is subtractive in the function. -/
+theorem dunfordSetIntegral_sub :
+    dunfordSetIntegral (f - g) (hf.sub hg) A =
+      dunfordSetIntegral f hf A - dunfordSetIntegral g hg A :=
+  weakSetIntegral_sub
+
+/-- The Dunford set integral is homogeneous in the function. -/
+theorem dunfordSetIntegral_smul (c : 𝕜) :
+    dunfordSetIntegral (c • f) (hf.const_smul c) A = c • dunfordSetIntegral f hf A :=
+  weakSetIntegral_smul c
+
+/-- The Dunford set integral of the zero function vanishes. -/
+@[simp]
+theorem dunfordSetIntegral_zero :
+    dunfordSetIntegral (μ := μ) (0 : S → X) (weaklyIntegrable_zero (𝕜 := 𝕜)) A = 0 :=
+  weakSetIntegral_zero
+
+/-- The Dunford set integral over the empty set vanishes. -/
+@[simp]
+theorem dunfordSetIntegral_empty : dunfordSetIntegral f hf ∅ = 0 :=
+  weakSetIntegral_empty
+
+/-- The Dunford set integral is finitely additive in the set. -/
+theorem dunfordSetIntegral_union (hAB : Disjoint A B) (hB : MeasurableSet B) :
+    dunfordSetIntegral f hf (A ∪ B) = dunfordSetIntegral f hf A + dunfordSetIntegral f hf B :=
+  weakSetIntegral_union hAB hB
+
+/-- The Dunford set integral is countably additive in the set for the weak-star topology of
+`X**`: its values at `x'` on a disjoint sequence of measurable sets sum to its value on the
+union. -/
+theorem hasSum_dunfordSetIntegral_iUnion_apply {ι' : Type*} [Countable ι'] {A : ι' → Set S}
+    (hA : ∀ i, MeasurableSet (A i)) (hAd : Pairwise (Function.onFun Disjoint A))
+    (x' : StrongDual 𝕜 X) :
+    HasSum (fun i ↦ dunfordSetIntegral f hf (A i) x') (dunfordSetIntegral f hf (⋃ i, A i) x') :=
+  hasSum_weakSetIntegral_iUnion_apply hA hAd x'
+
+/-- Restricting the measure to a measurable set `B` replaces the set `A` of integration by
+`A ∩ B`. -/
+theorem dunfordSetIntegral_restrict (hB : MeasurableSet B) :
+    dunfordSetIntegral f (hf.restrict B) A = dunfordSetIntegral f hf (A ∩ B) :=
+  weakSetIntegral_restrict hB
+
+/-- Functoriality along a bounded linear map `T : X → W`: the Dunford set integral of `T ∘ f` is
+the bidual map `T**` applied to the Dunford set integral of `f`, that is, its composition with
+the adjoint `w' ↦ w' ∘ T`. -/
+theorem dunfordSetIntegral_continuousLinearMap_comp (T : X →L[𝕜] W) :
+    dunfordSetIntegral (fun s ↦ T (f s)) (hf.continuousLinearMap_comp T) A =
+      (dunfordSetIntegral f hf A).comp (ContinuousLinearMap.precomp 𝕜 T) :=
+  weakSetIntegral_continuousLinearMap_comp T _ _ fun _ ↦ rfl
+
 /-- For a Bochner integrable function, the Dunford set integral is the image of the Bochner set
 integral under the canonical embedding of `X` into its bidual. -/
 theorem dunfordSetIntegral_eq_inclusionInDoubleDual [NormedSpace ℝ X] [CompleteSpace X]
@@ -361,6 +459,87 @@ theorem weakStarSetIntegral_eq_weakSetIntegral :
 theorem weakStarSetIntegral_apply (z : Z) :
     weakStarSetIntegral G hG A z = ∫ s in A, G s z ∂μ := by
   simp [weakStarSetIntegral_eq_weakSetIntegral]
+
+/-- The evaluations determine the weak-star set integral: a functional on `Z` is the weak-star
+set integral exactly when its value at every `z` is the scalar set integral of `s ↦ G s z`. -/
+theorem eq_weakStarSetIntegral_iff {φ : StrongDual 𝕜 Z} :
+    φ = weakStarSetIntegral G hG A ↔ ∀ z, φ z = ∫ s in A, G s z ∂μ :=
+  eq_weakSetIntegral_iff
+
+variable {H : S → StrongDual 𝕜 Z} {hH : ∀ z, Integrable (fun s ↦ H s z) μ} {B : Set S}
+
+/-- The weak-star set integral only depends on the evaluations up to almost-everywhere
+equality. -/
+theorem weakStarSetIntegral_congr (hGH : ∀ z, (fun s ↦ G s z) =ᵐ[μ] fun s ↦ H s z) :
+    weakStarSetIntegral G hG A = weakStarSetIntegral H hH A :=
+  weakSetIntegral_congr hGH
+
+/-- The weak-star set integral is invariant under almost-everywhere equality of functions. -/
+theorem weakStarSetIntegral_congr_ae (hGH : G =ᵐ[μ] H) :
+    weakStarSetIntegral G hG A = weakStarSetIntegral H hH A :=
+  weakSetIntegral_congr_ae hGH
+
+/-- The weak-star set integral is additive in the function. -/
+theorem weakStarSetIntegral_add :
+    weakStarSetIntegral (G + H) (fun z ↦ (hG z).add (hH z)) A =
+      weakStarSetIntegral G hG A + weakStarSetIntegral H hH A :=
+  weakSetIntegral_add
+
+/-- The weak-star set integral commutes with negation of the function. -/
+theorem weakStarSetIntegral_neg :
+    weakStarSetIntegral (-G) (fun z ↦ (hG z).neg) A = -weakStarSetIntegral G hG A :=
+  weakSetIntegral_neg
+
+/-- The weak-star set integral is subtractive in the function. -/
+theorem weakStarSetIntegral_sub :
+    weakStarSetIntegral (G - H) (fun z ↦ (hG z).sub (hH z)) A =
+      weakStarSetIntegral G hG A - weakStarSetIntegral H hH A :=
+  weakSetIntegral_sub
+
+/-- The weak-star set integral is homogeneous in the function. -/
+theorem weakStarSetIntegral_smul (c : 𝕜) :
+    weakStarSetIntegral (c • G) (fun z ↦ (hG z).const_mul c) A =
+      c • weakStarSetIntegral G hG A :=
+  weakSetIntegral_smul c
+
+/-- The weak-star set integral of the zero function vanishes. -/
+@[simp]
+theorem weakStarSetIntegral_zero :
+    weakStarSetIntegral (μ := μ) (0 : S → StrongDual 𝕜 Z) (fun _ ↦ integrable_zero _ _ _) A = 0 :=
+  weakSetIntegral_zero
+
+/-- The weak-star set integral over the empty set vanishes. -/
+@[simp]
+theorem weakStarSetIntegral_empty : weakStarSetIntegral G hG ∅ = 0 :=
+  weakSetIntegral_empty
+
+/-- The weak-star set integral is finitely additive in the set. -/
+theorem weakStarSetIntegral_union (hAB : Disjoint A B) (hB : MeasurableSet B) :
+    weakStarSetIntegral G hG (A ∪ B) = weakStarSetIntegral G hG A + weakStarSetIntegral G hG B :=
+  weakSetIntegral_union hAB hB
+
+/-- The weak-star set integral is countably additive in the set for the weak-star topology of
+`Z*`: its values at `z` on a disjoint sequence of measurable sets sum to its value on the
+union. -/
+theorem hasSum_weakStarSetIntegral_iUnion_apply {ι' : Type*} [Countable ι'] {A : ι' → Set S}
+    (hA : ∀ i, MeasurableSet (A i)) (hAd : Pairwise (Function.onFun Disjoint A)) (z : Z) :
+    HasSum (fun i ↦ weakStarSetIntegral G hG (A i) z) (weakStarSetIntegral G hG (⋃ i, A i) z) :=
+  hasSum_weakSetIntegral_iUnion_apply hA hAd z
+
+/-- Restricting the measure to a measurable set `B` replaces the set `A` of integration by
+`A ∩ B`. -/
+theorem weakStarSetIntegral_restrict (hB : MeasurableSet B) :
+    weakStarSetIntegral G (fun z ↦ (hG z).restrict (s := B)) A = weakStarSetIntegral G hG (A ∩ B) :=
+  weakSetIntegral_restrict hB
+
+/-- Precomposing the values of `G` with a bounded linear map `κ : V → Z` precomposes the
+weak-star set integral with `κ`. -/
+theorem weakStarSetIntegral_comp {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [CompleteSpace V] (κ : V →L[𝕜] Z) :
+    weakStarSetIntegral (μ := μ) (fun s ↦ (G s).comp κ) (fun v ↦ by simpa using hG (κ v)) A =
+      (weakStarSetIntegral G hG A).comp κ := by
+  ext v
+  simp
 
 /-- For a Bochner integrable function into a dual space, the weak-star set integral is the
 Bochner set integral. -/
