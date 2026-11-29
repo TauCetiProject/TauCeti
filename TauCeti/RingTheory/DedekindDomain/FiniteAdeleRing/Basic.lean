@@ -78,6 +78,8 @@ approximates `a`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_valued_sub_le_and_forall_valued_sub_le_one`:
   strong approximation with explicit precision at finitely many places and integrality everywhere.
 * `IsDedekindDomain.FiniteAdeleRing.denseRange_algebraMap`: `K` is dense in the finite adele ring.
+* `IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles`: a finite
+  adele whose multiples by every element of `K` are integral is zero.
 * `IsDedekindDomain.FiniteAdeleRing.closure_image_algebraMap_integer` and
   `IsDedekindDomain.FiniteAdeleRing.closure_range_algebraMap`: the closure of the `S`-integers in
   the finite adele ring is the subalgebra of `S`-integral finite adeles, and the closure of `R` is
@@ -478,6 +480,33 @@ theorem exists_finset_forall_mem_of_mem_nhds_zero {U : Set (FiniteAdeleRing R K)
     exact integralEmbedding_apply w v
   rw [← heq]
   exact hIt hw
+
+/-- **A finite adele whose multiples by `K` are all integral is zero.** If `x z` is an integral
+finite adele for every `x ∈ K`, then `z` lies in every neighbourhood `r Ô` of `0`, `r ∈ R`
+nonzero. -/
+theorem eq_zero_of_forall_algebraMap_mul_mem_integralAdeles {z : FiniteAdeleRing R K}
+    (hz : ∀ x : K, algebraMap K (FiniteAdeleRing R K) x * z ∈ integralAdeles R K) : z = 0 := by
+  refine pure_le_nhds_iff.mp (Filter.le_def.mpr fun U hU ↦ Filter.mem_pure.mpr ?_)
+  -- `U` contains the integral adeles that are divisible by `∏_{v ∈ I} v ^ n v`
+  obtain ⟨I, n, hIn⟩ := exists_finset_forall_mem_of_mem_nhds_zero hU
+  have hN : ∏ v ∈ I, v.asIdeal ^ n v ≠ ⊥ := by
+    rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
+    exact fun v _ ↦ pow_ne_zero _ (by rw [Ideal.zero_eq_bot]; exact v.ne_bot)
+  obtain ⟨r, hrN, hr0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
+  have hrK : algebraMap R K r ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr0
+  -- `z = r * w` with `w = r⁻¹ z` integral
+  set w := algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹ * z
+  have hzw : z = algebraMap R (FiniteAdeleRing R K) r * w := by
+    rw [IsScalarTower.algebraMap_apply R K, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hrK, map_one,
+      one_mul]
+  rw [hzw]
+  refine hIn _ (mul_mem ((integralAdeles R K).algebraMap_mem r) (hz _)) fun v hv ↦ ?_
+  have hrv : r ∈ v.asIdeal ^ n v := Ideal.le_of_dvd (Finset.dvd_prod_of_mem _ hv) hrN
+  have hwv : Valued.v (w v) ≤ 1 := mem_integralAdeles.mp (hz _) v
+  rw [mul_apply, IsScalarTower.algebraMap_apply R K, algebraMap_apply, map_mul,
+    valuedAdicCompletion_eq_valuation', valuation_of_algebraMap]
+  calc v.intValuation r * Valued.v (w v) ≤ v.intValuation r * 1 := by gcongr
+    _ ≤ _ := by rw [mul_one]; exact (v.intValuation_le_pow_iff_mem r (n v)).mpr hrv
 
 /-- **Strong approximation, neighbourhood form.** Every neighbourhood of a finite adele `a`
 contains the diagonal image of some `x : K` that differs from `a` by an integral finite adele. -/

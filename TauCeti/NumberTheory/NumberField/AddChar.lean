@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.NumberTheory.NumberField.Basic
 
 import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 /-!
 # Trace characters on residue rings of number fields
@@ -64,16 +65,10 @@ theorem numberFieldTraceChar_apply (x : K) :
 @[simp]
 theorem numberFieldTraceChar_apply_eq_one_iff (x : K) :
     numberFieldTraceChar K x = 1 ↔ Algebra.trace ℚ K x ∈ (algebraMap ℤ ℚ).range := by
-  rw [numberFieldTraceChar_apply, Real.fourierChar_apply', Circle.exp_eq_one]
-  constructor
-  · rintro ⟨n, hn⟩
-    refine ⟨n, ?_⟩
-    have h : (Algebra.trace ℚ K x : ℝ) = n := by
-      nlinarith [Real.pi_pos]
-    rw [eq_intCast]
-    exact_mod_cast h.symm
-  · rintro ⟨n, hn⟩
-    exact ⟨n, by rw [← hn, eq_intCast, Rat.cast_intCast, mul_comm]⟩
+  rw [numberFieldTraceChar_apply, Real.fourierChar_eq_one_iff, RingHom.mem_range]
+  refine exists_congr fun n ↦ ?_
+  rw [eq_intCast]
+  constructor <;> intro h <;> exact_mod_cast h.symm
 
 /-- The trace character is trivial on the algebraic integers, whose traces are integers. -/
 @[simp]

@@ -11,7 +11,9 @@ public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
 # A number field is its own annihilator in its adeles
@@ -20,7 +22,8 @@ Let `K` be a number field with adele ring `𝔸 = K∞ × 𝔸ᶠ` and standard 
 `ψ = adeleAddChar K`, `ψ (x) = exp (-2πi ∑_w Tr_{K_w/ℝ} x_w) · ψ_f (x_f)`, which is trivial on `K`.
 This file proves that `K` is exactly its own annihilator under the pairing `(x, y) ↦ ψ (x y)`:
 an adele `y` with `ψ (ξ y) = 1` for every `ξ ∈ K` lies in `K`. It follows that the pairing is
-nondegenerate, so `ψ` is nontrivial and `y ↦ (x ↦ ψ (x y))` is injective.
+nondegenerate: `ψ` is a primitive character, so it is nontrivial and `y ↦ (x ↦ ψ (x y))` is
+injective.
 
 The proof is elementary and uses no Pontryagin duality.
 
@@ -35,12 +38,11 @@ The proof is elementary and uses no Pontryagin duality.
   `ξ ∈ K`, hence for every finite adele `ξ` because `K` is dense in `𝔸ᶠ`. By the annihilator of
   `Ô` under `ψ_f` (`forall_finiteAdeleAddChar_mul_eq_one_iff`), all multiples of `z` lie in
   `𝔇⁻¹ Ô`; multiplying by an element of the different, all multiples of `z` by elements of `K` are
-  integral, which forces `z = 0`.
+  integral, which forces `z = 0`
+  (`IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles`).
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles`: a finite
-  adele whose multiples by every element of `K` are integral is zero.
 * `TauCeti.GlobalNumberFields.exists_finiteAdeleAddChar_eq_fourierChar`: the values of `ψ_f` are
   `exp (2πi q)` with `q ∈ ℚ`.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one`: a finite
@@ -51,13 +53,12 @@ The proof is elementary and uses no Pontryagin duality.
   adele `y` satisfies `ψ (ξ y) = 1` for all `ξ ∈ K` exactly when `y ∈ K`.
 * `TauCeti.GlobalNumberFields.forall_adeleAddChar_sum_mul_eq_one_iff`: the same for `K^n ⊂ 𝔸^n`
   with the pairing `ψ (∑_i ξ_i y_i)`.
-* `TauCeti.GlobalNumberFields.eq_zero_of_forall_adeleAddChar_mul_eq_one`,
-  `TauCeti.GlobalNumberFields.injective_mulShift_adeleAddChar`,
-  `TauCeti.GlobalNumberFields.adeleAddChar_ne_one`: the pairing `ψ (x y)` on `𝔸` is
-  nondegenerate, and `ψ` is nontrivial.
+* `TauCeti.GlobalNumberFields.isPrimitive_adeleAddChar`: the pairing `ψ (x y)` on `𝔸` is
+  nondegenerate, that is, `ψ` is primitive. Hence `ψ` is nontrivial
+  (`AddChar.IsPrimitive.ne_one`) and `y ↦ (x ↦ ψ (x y))` is injective
+  (`AddChar.to_mulShift_inj_of_isPrimitive`).
 
-The standard character of AnalyticNumberTheoryPartII §5.3g is `x ↦ ψ (-x)`; all statements here
-hold for it as well, since `ψ (-x) = 1` exactly when `ψ (x) = 1`.
+The character `x ↦ ψ (-x)` has the same kernel, so all statements here hold for it as well.
 
 ## References
 
@@ -78,43 +79,6 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.InfinitePlace
 open scoped NumberField.AdeleRing nonZeroDivisors
-
-/-! ### Finite adeles of a Dedekind domain -/
-
-namespace IsDedekindDomain.FiniteAdeleRing
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
-  [IsFractionRing R K]
-
-/-- **A finite adele whose multiples by `K` are all integral is zero.** If `x z` is an integral
-finite adele for every `x ∈ K`, then `z` lies in every neighbourhood `r Ô` of `0`, `r ∈ R`
-nonzero. -/
-theorem eq_zero_of_forall_algebraMap_mul_mem_integralAdeles {z : FiniteAdeleRing R K}
-    (hz : ∀ x : K, algebraMap K (FiniteAdeleRing R K) x * z ∈ integralAdeles R K) : z = 0 := by
-  refine pure_le_nhds_iff.mp (Filter.le_def.mpr fun U hU ↦ Filter.mem_pure.mpr ?_)
-  -- `U` contains the integral adeles that are divisible by `∏_{v ∈ I} v ^ n v`
-  obtain ⟨I, n, hIn⟩ := exists_finset_forall_mem_of_mem_nhds_zero hU
-  have hN : ∏ v ∈ I, v.asIdeal ^ n v ≠ ⊥ := by
-    rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
-    exact fun v _ ↦ pow_ne_zero _ (by rw [Ideal.zero_eq_bot]; exact v.ne_bot)
-  obtain ⟨r, hrN, hr0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
-  have hrK : algebraMap R K r ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr0
-  -- `z = r * w` with `w = r⁻¹ z` integral
-  set w := algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹ * z
-  have hzw : z = algebraMap R (FiniteAdeleRing R K) r * w := by
-    rw [IsScalarTower.algebraMap_apply R K, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hrK, map_one,
-      one_mul]
-  rw [hzw]
-  refine hIn _ (mul_mem ((integralAdeles R K).algebraMap_mem r) (hz _)) fun v hv ↦ ?_
-  have hrv : r ∈ v.asIdeal ^ n v := Ideal.le_of_dvd (Finset.dvd_prod_of_mem _ hv) hrN
-  have hwv : Valued.v (w v) ≤ 1 := mem_integralAdeles.mp (hz _) v
-  change Valued.v (algebraMap R (v.adicCompletion K) r * w v) ≤ _
-  rw [map_mul, HeightOneSpectrum.valuedAdicCompletion_eq_valuation,
-    HeightOneSpectrum.valuation_of_algebraMap]
-  calc v.intValuation r * Valued.v (w v) ≤ v.intValuation r * 1 := by gcongr
-    _ ≤ _ := by rw [mul_one]; exact (v.intValuation_le_pow_iff_mem r (n v)).mpr hrv
-
-end IsDedekindDomain.FiniteAdeleRing
 
 /-! ### The trace of the mixed space -/
 
@@ -155,7 +119,7 @@ private theorem infiniteAdeleTrace_eq_mixedTrace (x : InfiniteAdeleRing K) :
       fun w ↦ ?_
     have hw : ¬IsReal w.val := w.property
     simp only [mult, hw, ↓reduceIte, Nat.cast_ofNat]
-    rfl
+    rw [Equiv.subtypeEquivRight_apply]
 
 /-- On the image of `K`, the trace of the mixed space is `Tr_{K/ℚ}`. -/
 private theorem mixedTrace_mixedEmbedding (x : K) :
@@ -199,14 +163,6 @@ namespace TauCeti.GlobalNumberFields
 variable {K : Type*} [Field K] [NumberField K]
 
 /-! ### The finite part -/
-
-/-- `Real.fourierChar x = 1` exactly when `x` is an integer. -/
-private theorem fourierChar_eq_one_iff {x : ℝ} : Real.fourierChar x = 1 ↔ ∃ n : ℤ, x = n := by
-  rw [Real.fourierChar_apply', Circle.exp_eq_one]
-  refine exists_congr fun n ↦ ?_
-  constructor <;> intro h
-  · nlinarith [Real.pi_pos]
-  · rw [h]; ring
 
 /-- **The values of `ψ_f` are rational phases**: `ψ_f (a) = exp (2πi q)` with `q ∈ ℚ`, namely
 `q = Tr_{K/ℚ} x` for any `x ∈ K` with `a - x` integral. -/
@@ -266,6 +222,15 @@ theorem exists_algebraMap_eq_of_forall_infiniteAdeleTrace_mul_eq_ratCast
 
 /-! ### The annihilator of `K` in the adeles -/
 
+/-- On a multiple `ξ y` with `ξ ∈ K`, the standard character splits into its infinite and finite
+factors `ψ_∞ (ξ y_∞) · ψ_f (ξ y_f)`. -/
+theorem adeleAddChar_algebraMap_mul (ξ : K) (y : 𝔸[K]) :
+    adeleAddChar K (algebraMap K 𝔸[K] ξ * y) =
+      infiniteAdeleAddChar K (algebraMap K (InfiniteAdeleRing K) ξ * y.1) *
+        finiteAdeleAddChar K (algebraMap K (FiniteAdeleRing (𝓞 K) K) ξ * y.2) := by
+  rw [adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def]
+
 /-- If `y` is in the annihilator of `K` and `a ∈ K`, then so is `y - a`. -/
 private theorem forall_adeleAddChar_algebraMap_mul_sub_eq_one {y : 𝔸[K]}
     (h : ∀ ξ : K, adeleAddChar K (algebraMap K 𝔸[K] ξ * y) = 1) (a ξ : K) :
@@ -288,9 +253,8 @@ theorem forall_adeleAddChar_algebraMap_mul_eq_one_iff (y : 𝔸[K]) :
     obtain ⟨q, hq⟩ := exists_finiteAdeleAddChar_eq_fourierChar
       (algebraMap K (FiniteAdeleRing (𝓞 K) K) ξ * y.2)
     have h1 := h ξ
-    rw [adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, AdeleRing.algebraMap_fst_def,
-      AdeleRing.algebraMap_snd_def, hq, infiniteAdeleAddChar_apply, ← AddChar.map_add_eq_mul,
-      fourierChar_eq_one_iff] at h1
+    rw [adeleAddChar_algebraMap_mul, hq, infiniteAdeleAddChar_apply, ← AddChar.map_add_eq_mul,
+      Real.fourierChar_eq_one_iff] at h1
     obtain ⟨n, hn⟩ := h1
     exact ⟨q - n, by push_cast; linarith⟩
   obtain ⟨a, ha⟩ := exists_algebraMap_eq_of_forall_infiniteAdeleTrace_mul_eq_ratCast hrat
@@ -299,9 +263,8 @@ theorem forall_adeleAddChar_algebraMap_mul_eq_one_iff (y : 𝔸[K]) :
   · rw [Prod.fst_sub, AdeleRing.algebraMap_fst_def, ha, sub_self, Prod.fst_zero]
   · refine eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one fun ξ ↦ ?_
     have h1 := forall_adeleAddChar_algebraMap_mul_sub_eq_one h a ξ
-    rwa [adeleAddChar_apply, Prod.fst_mul, Prod.fst_sub, AdeleRing.algebraMap_fst_def,
-      AdeleRing.algebraMap_fst_def, ha, sub_self, mul_zero, AddChar.map_zero_eq_one, one_mul,
-      Prod.snd_mul, AdeleRing.algebraMap_snd_def] at h1
+    rwa [adeleAddChar_algebraMap_mul, Prod.fst_sub, AdeleRing.algebraMap_fst_def, ha, sub_self,
+      mul_zero, AddChar.map_zero_eq_one, one_mul] at h1
 
 /-- **`K^n` is its own annihilator in `𝔸^n`**: for a finite family `y` of adeles,
 `ψ (∑_i ξ_i y_i) = 1` for every family `ξ` of elements of `K` exactly when every `y_i` lies
@@ -319,32 +282,21 @@ theorem forall_adeleAddChar_sum_mul_eq_one_iff {ι : Type*} [Fintype ι] (y : ι
     exact Finset.prod_eq_one fun i _ ↦
       (forall_adeleAddChar_algebraMap_mul_eq_one_iff (y i)).mpr (h i) (ξ i)
 
-/-- **The pairing `ψ (x y)` on the adeles is nondegenerate**: if `ψ (u y) = 1` for every adele `u`,
-then `y = 0`. -/
-theorem eq_zero_of_forall_adeleAddChar_mul_eq_one {y : 𝔸[K]}
-    (h : ∀ u : 𝔸[K], adeleAddChar K (u * y) = 1) : y = 0 := by
+/-- **The pairing `ψ (x y)` on the adeles is nondegenerate**: `ψ` is primitive, that is, if
+`ψ (u y) = 1` for every adele `u`, then `y = 0`. -/
+theorem isPrimitive_adeleAddChar : (adeleAddChar K).IsPrimitive := by
+  intro y hy hψ
+  have h (u : 𝔸[K]) : adeleAddChar K (u * y) = 1 := by
+    rw [mul_comm, ← AddChar.mulShift_apply, hψ, _root_.one_apply]
   obtain ⟨a, rfl⟩ := (forall_adeleAddChar_algebraMap_mul_eq_one_iff y).mp fun ξ ↦ h _
   -- testing against the finite adeles shows that the finite part of `a` vanishes
   have hfin : algebraMap K (FiniteAdeleRing (𝓞 K) K) a = 0 :=
     eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one fun ξ ↦ by
       have h1 := h (0, algebraMap K _ ξ)
-      rwa [adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, AdeleRing.algebraMap_snd_def,
-        show ((0, algebraMap K _ ξ) : 𝔸[K]).1 = 0 from rfl, zero_mul,
-        AddChar.map_zero_eq_one, one_mul] at h1
+      rw [adeleAddChar_apply, Prod.snd_mul, AdeleRing.algebraMap_snd_def] at h1
+      simpa using h1
+  refine hy ?_
   rw [(map_eq_zero_iff _ (FiniteAdeleRing.algebraMap_injective (R := 𝓞 K) (K := K)
     (RingOfIntegers.not_isField K))).mp hfin, map_zero]
-
-/-- The map `y ↦ (x ↦ ψ (x y))` from the adeles to their additive characters is injective. -/
-theorem injective_mulShift_adeleAddChar : Function.Injective (adeleAddChar K).mulShift := by
-  intro y y' hyy'
-  refine sub_eq_zero.mp (eq_zero_of_forall_adeleAddChar_mul_eq_one fun u ↦ ?_)
-  have hu := DFunLike.congr_fun hyy' u
-  rw [AddChar.mulShift_apply, AddChar.mulShift_apply] at hu
-  rw [mul_sub, AddChar.map_sub_eq_div, mul_comm u, mul_comm u, hu, div_self']
-
-/-- **The standard character of the adeles is nontrivial.** -/
-theorem adeleAddChar_ne_one : adeleAddChar K ≠ 1 := fun h ↦
-  one_ne_zero (α := InfiniteAdeleRing K) (congrArg Prod.fst
-    (eq_zero_of_forall_adeleAddChar_mul_eq_one (K := K) (y := 1) fun u ↦ by simp [h]))
 
 end TauCeti.GlobalNumberFields
