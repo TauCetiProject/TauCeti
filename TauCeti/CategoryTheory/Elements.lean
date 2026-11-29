@@ -150,7 +150,6 @@ variable {W : C ⥤ Type w} {V : D ⥤ Type w}
 
 /-- A natural transformation to a weight restricted along `F` induces a functor
 on the categories of elements over `F`. -/
-@[expose]
 def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
   α.mapElements ⋙ Functor.Elements.precomp F V
 
@@ -165,8 +164,36 @@ theorem mapElementsAlong_obj (F : C ⥤ D) (α : W ⟶ F ⋙ V) (a : W.Elements)
 @[simp]
 theorem mapElementsAlong_map_hom (F : C ⥤ D) (α : W ⟶ F ⋙ V) {a b : W.Elements}
     (f : a ⟶ b) :
-    ((mapElementsAlong F α).map f).hom = F.map f.hom := by
+    eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+      ((mapElementsAlong F α).map f).hom ≫
+      eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α b)) = F.map f.hom := by
   unfold mapElementsAlong
+  change 𝟙 _ ≫ F.map f.hom ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
+
+/-- Mapping along a base functor commutes with the projection from elements to objects. -/
+def mapElementsAlongProjectionIso (F : C ⥤ D) (α : W ⟶ F ⋙ V) :
+    mapElementsAlong F α ⋙ π V ≅ π W ⋙ F :=
+  NatIso.ofComponents (fun a ↦ eqToIso (congrArg Elements.obj (mapElementsAlong_obj F α a)))
+    (fun {a b} f ↦ by
+      have h := mapElementsAlong_map_hom F α f
+      -- The naturality square is the transported equality of underlying arrows.
+      apply (cancel_epi (eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm)).mp
+      change eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+          ((mapElementsAlong F α).map f).hom ≫
+          eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α b)) =
+        eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+          eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) ≫ F.map f.hom
+      rw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      exact h)
+
+/-- The projection comparison is induced by the object equation on elements. -/
+@[simp]
+theorem mapElementsAlongProjectionIso_hom_app (F : C ⥤ D) (α : W ⟶ F ⋙ V)
+    (a : W.Elements) :
+    (mapElementsAlongProjectionIso F α).hom.app a =
+      eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) := by
+  unfold mapElementsAlongProjectionIso
   rfl
 
 end BaseChange

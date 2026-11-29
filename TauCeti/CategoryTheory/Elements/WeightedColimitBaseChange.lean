@@ -38,7 +38,8 @@ def mapWeightedColimit [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙
     (F : C ⥤ D) (α : W ⟶ F ⋙ V) (φ : P ⟶ F.op ⋙ Q) :
     colimit ((π W).op ⋙ P) ⟶ colimit ((π V).op ⋙ Q) :=
   colimit.desc ((π W).op ⋙ P) <|
-    (Cocone.precompose (whiskerLeft (π W).op φ)).obj
+    (Cocone.precompose (whiskerLeft (π W).op φ ≫
+      whiskerRight (NatIso.op (mapElementsAlongProjectionIso F α)).hom Q)).obj
       ((colimit.cocone ((π V).op ⋙ Q)).whisker (mapElementsAlong F α).op)
 
 /-- The weighted colimit map acts on each colimit inclusion by the presheaf map
@@ -50,7 +51,19 @@ theorem ι_mapWeightedColimit [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V)
       φ.app (op a.unop.obj) ≫ colimit.ι ((π V).op ⋙ Q)
         (op (V.elementsMk (F.obj a.unop.obj) (α.app a.unop.obj a.unop.val))) := by
   unfold mapWeightedColimit
-  exact colimit.ι_desc (F := (π W).op ⋙ P) _ a
+  rw [colimit.ι_desc (F := (π W).op ⋙ P)]
+  simp only [Cocone.precompose_obj_ι, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app,
+    Cocone.whisker_ι, NatIso.op_hom, NatTrans.op_app,
+    mapElementsAlongProjectionIso_hom_app, Category.assoc]
+  let e := congrArg op (mapElementsAlong_obj F α a.unop)
+  have h := colimit.w ((π V).op ⋙ Q) (eqToHom e.symm)
+  have hp : ((π V).op ⋙ Q).map (eqToHom e.symm) =
+      Q.map (eqToHom (congrArg (fun x : V.Elements ↦ op x.obj)
+        (mapElementsAlong_obj F α a.unop)).symm) := by
+    rw [Functor.comp_map, eqToHom_map]
+  rw [hp] at h
+  simp only [eqToHom_op]
+  exact congrArg (φ.app (op a.unop.obj) ≫ ·) h
 
 /-- With identity base and identity transformations the weighted colimit map is the identity. -/
 @[simp]
