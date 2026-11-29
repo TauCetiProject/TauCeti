@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 public import TauCeti.InformationTheory.PartitionEntropy.Mismatch
 import Mathlib.MeasureTheory.Function.FactorsThrough
-import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Approximation
 import TauCeti.MeasureTheory.Measure.MonotoneApproximation
 
 /-!
@@ -124,30 +124,8 @@ theorem partitionEntropyRate_le_of_monotone_comap [IsProbabilityMeasure μ]
   choose N g hg using fun k : ℕ ↦ exists_measure_ne_comp_le_of_monotone hζ hmono hgen hη (hε k)
   set b : ℕ → X → κ := fun k ↦ g k ∘ ζ (N k)
   have hb (k : ℕ) : Measurable (b k) := (measurable_of_countable _).comp (hζ (N k))
-  -- The mismatch measures tend to zero in `ℝ≥0∞`; transfer this to `μ.real` once.
-  have hsmall : Tendsto (fun k ↦ μ.real {x | η x ≠ b k x}) atTop (𝓝 0) := by
-    have hbound : Tendsto (fun k : ℕ ↦ (Fintype.card κ : ℝ≥0∞) * ((k + 1 : ℕ) : ℝ≥0∞)⁻¹)
-        atTop (𝓝 0) := by
-      simpa only [mul_zero, Function.comp_def] using ENNReal.Tendsto.const_mul
-        (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
-        (Or.inr (ENNReal.natCast_ne_top _))
-    have h : Tendsto (fun k ↦ μ {x | η x ≠ b k x}) atTop (𝓝 0) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound (fun _ ↦ zero_le) hg
-    simpa only [measureReal_def, ENNReal.toReal_zero, Function.comp_def] using
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
-  have hkey (k : ℕ) : partitionEntropyRate μ T η ≤
-      c + countablePartitionEntropy μ (mismatchLabel η (b k)) :=
-    calc partitionEntropyRate μ T η
-        ≤ partitionEntropyRate μ T (ζ (N k)) + conditionalPartitionEntropy μ η (ζ (N k)) :=
-          partitionEntropyRate_le_add_conditionalPartitionEntropy hT hη (hζ _)
-      _ ≤ c + conditionalPartitionEntropy μ η (b k) :=
-          add_le_add (hc _) (conditionalPartitionEntropy_le_comp _ (hζ _) _)
-      _ ≤ _ := add_le_add le_rfl
-          (conditionalPartitionEntropy_le_countablePartitionEntropy_mismatchLabel hη (hb k))
-  have hlim := (tendsto_const_nhds (x := c)).add
-    (tendsto_countablePartitionEntropy_mismatchLabel hη hb hsmall)
-  rw [add_zero] at hlim
-  exact ge_of_tendsto' hlim hkey
+  refine partitionEntropyRate_le_of_measure_ne_le_inv_nat hT hη hb hg fun k ↦ ?_
+  exact (partitionEntropyRate_comp_le T (ζ (N k)) (g k)).trans (hc _)
 
 /-- The entropy rate of a measurable finite label is at most that of a one-sided generator. -/
 theorem partitionEntropyRate_le_of_generator [IsProbabilityMeasure μ]
