@@ -14,6 +14,7 @@ import TauCeti.Probability.Distributions.StudentT.WeightedIntegral
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.Probability.HasLaw
 
 /-!
 # Moments of Student's t law
@@ -40,6 +41,8 @@ exactly for `-1 < q < ν`; the exponential-moment statements read off that sharp
 * `integrable_exp_mul_id_studentTMeasure_iff` — `exp (t · x)` is integrable exactly at `t = 0`;
 * `integrableExpSet_id_studentTMeasure` — the exponential-moment domain is the singleton `{0}`,
   together with the matching non-integrability statement for every nonzero rate.
+* the corresponding results in `ProbabilityTheory.HasLaw` transfer these moment and
+  exponential-integrability statements to every random variable with a Student t law.
 
 ## References
 
@@ -375,3 +378,65 @@ theorem integrableExpSet_id_studentTMeasure (hν : 0 < ν) :
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {ν : ℝ} {Ω : Type*} [MeasurableSpace Ω]
+  {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A natural power of a Student t random variable is integrable exactly when its degree is below
+the number of degrees of freedom. -/
+theorem integrable_pow_studentTMeasure_iff (hX : HasLaw X (studentTMeasure ν) P)
+    (hν : 0 < ν) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P ↔ (n : ℝ) < ν := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ n) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_pow_studentTMeasure_iff hν n)
+
+/-- A Student t random variable is integrable exactly when its number of degrees of freedom
+exceeds one. -/
+theorem integrable_studentTMeasure_iff (hX : HasLaw X (studentTMeasure ν) P) (hν : 0 < ν) :
+    Integrable X P ↔ 1 < ν := by
+  simpa only [pow_one, Nat.cast_one] using hX.integrable_pow_studentTMeasure_iff hν 1
+
+/-- The Bochner integral of a Student t random variable is zero for every parameter, including by
+convention when the variable is not integrable. -/
+theorem integral_studentTMeasure (hX : HasLaw X (studentTMeasure ν) P) :
+    ∫ ω, X ω ∂P = 0 := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_studentTMeasure]
+
+/-- The square of a Student t random variable is integrable exactly when its number of degrees of
+freedom exceeds two. -/
+theorem integrable_sq_studentTMeasure_iff (hX : HasLaw X (studentTMeasure ν) P) (hν : 0 < ν) :
+    Integrable (fun ω ↦ X ω ^ 2) P ↔ 2 < ν := by
+  simpa only [Nat.cast_ofNat] using hX.integrable_pow_studentTMeasure_iff hν 2
+
+/-- The second raw moment of a Student t random variable with more than two degrees of freedom. -/
+theorem integral_sq_studentTMeasure (hX : HasLaw X (studentTMeasure ν) P) (hν : 2 < ν) :
+    ∫ ω, X ω ^ 2 ∂P = ν / (ν - 2) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sq_studentTMeasure hν]
+
+/-- The variance of a Student t random variable with more than two degrees of freedom. -/
+theorem variance_studentTMeasure (hX : HasLaw X (studentTMeasure ν) P) (hν : 2 < ν) :
+    variance X P = ν / (ν - 2) := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_studentTMeasure hν]
+
+/-- A Student t random variable has an exponential moment exactly at rate zero. -/
+theorem integrable_exp_mul_studentTMeasure_iff (hX : HasLaw X (studentTMeasure ν) P)
+    (hν : 0 < ν) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t = 0 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_studentTMeasure_iff hν t)
+
+/-- The exponential-integrability domain of a Student t random variable is the singleton zero. -/
+theorem integrableExpSet_studentTMeasure (hX : HasLaw X (studentTMeasure ν) P) (hν : 0 < ν) :
+    integrableExpSet X P = {0} := by
+  ext t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_singleton_iff] using
+    hX.integrable_exp_mul_studentTMeasure_iff hν t
+
+end ProbabilityTheory.HasLaw
