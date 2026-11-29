@@ -97,8 +97,12 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
       rw [ObjectProperty.homMk_hom, Sigma.ι_comp_desc_assoc, NatTrans.comp_app]
       exact (CategoryTheory.comp_apply _ _ _).trans
         ((S.ι_hom_app_apply _ _).trans (congrArg Subtype.val (hα i)))
-    have h : range (p ≫ S.ι) = S :=
-      (range_sigma_preadditiveYoneda (fun i ↦ (Y i).unop) (p.hom ≫ S.ι.hom)).trans
+    have hpS : (ObjectProperty.homMk (p.hom ≫ S.ι.hom) : A ⟶ M) = p ≫ S.ι :=
+      ObjectProperty.hom_ext _ (by rw [ObjectProperty.FullSubcategory.comp_hom,
+        ObjectProperty.homMk_hom])
+    have h : range (p ≫ S.ι) = S := by
+      rw [← hpS]
+      exact (range_sigma_preadditiveYoneda (fun i ↦ (Y i).unop) (p.hom ≫ S.ι.hom)).trans
         ((iSup_congr fun i ↦ congrArg spanSingleton (hgen i)).trans hx)
     have hp : Epi p := (S.range_comp_ι_eq_iff p).1 h
     exact isFinitelyGeneratedFunctor_def.2
