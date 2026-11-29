@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Algebra.Tower
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.RingTheory.Ideal.Pointwise
 
 /-!
 # Transport of ideals along ring homomorphisms
@@ -22,7 +23,8 @@ equivalence, a homomorphism of possibly noncommutative rings carrying `I` into `
 power of `I` into the same power of `J`, the powers of the image of an ideal along a surjective
 homomorphism of possibly noncommutative rings lie in the image of its powers, and extension along a
 bijective ring homomorphism preserves and reflects primality. An endomorphism congruent to a power
-map modulo a radical ideal, such as a Frobenius lift, pulls that ideal back to itself. Extension
+map modulo a radical ideal, such as a Frobenius lift, pulls that ideal back to itself, and a ring
+automorphism that does not fix an ideal moves some element modulo it. Extension
 preserves coprimality to an ideal whose contraction is coprime to the original ideal. Any element
 belongs to the extended ideal `I.map f` if and only if it is a finite `S`-linear combination of
 images of elements of `I`, and for a principal ideal `(Ideal.span {x}).map f` if and only if it is
@@ -183,6 +185,17 @@ theorem comap_eq_self_of_forall_sub_pow_mem {R : Type*} [CommRing R] {P : Ideal 
   ext a
   rw [mem_comap, ← sub_add_cancel (φ a) (a ^ q), add_mem_cancel_left (hφ a)]
   exact ⟨fun h ↦ hP ⟨q, h⟩, fun ha ↦ P.pow_mem_of_mem ha q (Nat.pos_of_ne_zero hq)⟩
+
+open scoped Pointwise in
+/-- **A ring automorphism moves some element modulo an ideal it does not fix.** If the ring
+automorphism `σ` does not map the ideal `I` onto itself, then `σ x - x ∉ I` for some `x`. -/
+theorem exists_sub_notMem_of_map_ne {R : Type*} [CommRing R] {σ : R ≃+* R} {I : Ideal R}
+    (hI : I.map σ ≠ I) : ∃ x, σ x - x ∉ I := by
+  by_contra! hall
+  -- otherwise `σ` lies in the inertia group of `I`, hence in its stabilizer
+  have h : σ • I = I :=
+    MulAction.mem_stabilizer_iff.1 (inertia_le_stabilizer I (mem_inertia.2 hall))
+  exact hI (by rwa [pointwise_smul_def] at h)
 
 /-- An `R`-algebra homomorphism carries `span {algebraMap R A r} ^ n` into
 `span {algebraMap R B r} ^ n`. -/
