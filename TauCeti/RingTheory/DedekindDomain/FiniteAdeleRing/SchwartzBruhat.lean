@@ -34,7 +34,9 @@ Consequently such a function lies in every subspace that contains the indicators
 `z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
 (`IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`): local constancy and compactness
 of the projected support make one integral `t` work for the whole support, by the Lebesgue number
-lemma (`TauCeti.lebesgue_number_lemma_nhds_zero`).
+lemma (`TauCeti.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project onto `S` as `t` times
+integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for integral `t`
+the scaled box is small after projection.
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets` in
@@ -108,6 +110,14 @@ theorem scaledIntegralBox_one (S : Set (HeightOneSpectrum R)) :
   ext x
   simp
 
+/-- A point of the scaled box `t B_S` projects onto `S` as `t` times an integral vector. -/
+theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOneSpectrum R)}
+    {t : (FiniteAdeleRing R K)ˣ} {x : ι → FiniteAdeleRing R K} (hx : x ∈ scaledIntegralBox S t) :
+    ∃ v : ι → FiniteAdeleRing R K, (∀ i, v i ∈ integralAdeles R K) ∧
+      projectPlaces S x = (t : FiniteAdeleRing R K) • v :=
+  ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
+    rw [projectPlaces_smul, ← Units.smul_def, smul_inv_smul]⟩
+
 open Topology in
 /-- For every neighbourhood `V` of `0` there is an integral finite idele `t` such that the scaled
 box `t B_S` projects into `V`: it suffices that `t Ôⁱ ⊆ V`. -/
@@ -126,12 +136,9 @@ theorem exists_mapsTo_projectPlaces_scaledIntegralBox (S : Set (HeightOneSpectru
     simp only [t, Units.coe_map, Units.val_mk0]
     exact (IsScalarTower.algebraMap_apply R K _ r).symm
   refine ⟨t, ht ▸ Subalgebra.algebraMap_mem _ r, fun u hu ↦ hIT fun i _ ↦ ?_⟩
-  -- The projection of `u ∈ t B_S` is `t` times the integral vector `projectPlaces S (t⁻¹ u)`.
-  have hpr : projectPlaces S u = t • projectPlaces S (t⁻¹ • u) := by
-    rw [projectPlaces_smul, smul_inv_smul]
-  rw [hpr, Pi.smul_apply, Units.smul_def, smul_eq_mul, ht]
-  exact Set.mem_iInter.1 (hrT _ ((mem_integralBox_iff _ _).1
-    ((mem_scaledIntegralBox _ _ _).1 hu) i)) i
+  obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hu
+  rw [hpr, Pi.smul_apply, smul_eq_mul, ht]
+  exact Set.mem_iInter.1 (hrT _ (hv i)) i
 
 end Box
 

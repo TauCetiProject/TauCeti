@@ -9,7 +9,6 @@ public import TauCeti.Analysis.HeisenbergModel.LatticeVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The finite Heisenberg datum of Weil data and its lattice vacuum
@@ -118,20 +117,8 @@ theorem finiteDatum_sq (x y : n → 𝔸ᶠ[E]) :
 theorem forall_finiteDatum_sq_eq_one_iff (y : n → 𝔸ᶠ[E]) :
     (∀ z ∈ piIntegralAdeles (𝓞 E) E n, (W.finiteDatum n z y : ℂ) ^ 2 = 1) ↔
       y ∈ piIntegralAdeles (𝓞 E) E n := by
-  simp_rw [finiteDatum_sq, mem_piIntegralAdeles]
-  refine ⟨fun h i ↦ ?_, fun hy z hz ↦ ?_⟩
-  · -- test on the vectors `u eᵢ`, `u ∈ Ô`
-    rw [← star_mem_integralAdeles_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
-    intro u hu
-    have hz : ∀ k, (Pi.single i u : n → 𝔸ᶠ[E]) k ∈ integralAdeles (𝓞 E) E := fun k ↦ by
-      rcases eq_or_ne k i with rfl | hk
-      · simpa using hu
-      · simp [Pi.single_eq_of_ne hk]
-    have h₁ := h _ hz
-    rw [dotProduct_single, Pi.star_apply, Circle.coe_eq_one] at h₁
-    exact h₁
-  · rw [W.selfDualAddChar_eq_one_of_mem
-      (dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hy) hz), Circle.coe_one]
+  simp_rw [finiteDatum_sq, Circle.coe_eq_one]
+  exact W.forall_selfDualAddChar_star_dotProduct_eq_one_iff y
 
 end Datum
 

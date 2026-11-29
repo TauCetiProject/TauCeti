@@ -8,9 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting
-import TauCeti.Algebra.Group.AddChar.Quotient
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
-import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
 
@@ -67,8 +65,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
 * `TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`: `Ô` is self-dual for `ψ₀`.
-* `TauCeti.WeilData.sum_quotient_out_selfDualAddChar_star_dotProduct_eq_ite`: finite character
-  orthogonality on quotients of `Ôⁿ`, for pairings trivial on the quotient subgroup.
+* `TauCeti.WeilData.forall_selfDualAddChar_star_dotProduct_eq_one_iff`: `Ôⁿ` is self-dual for
+  the pairing `ψ₀(y* z)`.
 * `TauCeti.WeilData.selfDualAddChar_eq_one_of_mem`, `TauCeti.WeilData.selfDualAddChar_star`,
   `TauCeti.WeilData.selfDualAddChar_sub_star`: `ψ₀` is trivial on `Ô`, `ψ₀(conj z) = ψ₀(−z)`, and
   `ψ₀(w − conj w) = ψ₀(w)²`.
@@ -432,54 +430,25 @@ theorem semichar_add_of_forall_mem {a b : n → FiniteAdeleRing (𝓞 E) E}
   rw [semichar_apply, semichar_apply, semichar_apply, hsum, mul_add, mul_add, hsplit]
   simp only [AddChar.map_add_eq_mul, hw, mul_one]
 
-/-- **Orthogonality of the characters of `Ôⁿ ⧸ H`.** Let `H` be a subgroup of finite index
-of the integral vectors `Ôⁿ`, and `a` a vector such that `u ↦ ψ₀(u* a)` descends to `Ôⁿ ⧸ H`.
-Its values at
-representatives of the cosets of `H` sum to the index of `H` if `a` is integral, and to `0`
-otherwise, by self-duality of `Ô` for `ψ₀`. -/
-theorem sum_quotient_out_selfDualAddChar_star_dotProduct_eq_ite
-    (H : AddSubgroup (piIntegralAdeles (𝓞 E) E n))
-    [Fintype (piIntegralAdeles (𝓞 E) E n ⧸ H)] (a : n → FiniteAdeleRing (𝓞 E) E)
-    (ha : ∀ u ∈ H, W.selfDualAddChar (star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) = 1)
-    [Decidable (∀ i, a i ∈ integralAdeles (𝓞 E) E)] :
-    ∑ q : piIntegralAdeles (𝓞 E) E n ⧸ H,
-        (W.selfDualAddChar (star (q.out : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) : ℂ) =
-      if ∀ i, a i ∈ integralAdeles (𝓞 E) E then (Fintype.card (piIntegralAdeles (𝓞 E) E n ⧸ H) : ℂ)
-      else 0 := by
+/-- **`Ôⁿ` is self-dual for `ψ₀`**: a vector `y` lies in `Ôⁿ` exactly when `ψ₀(y* z) = 1` for
+every `z ∈ Ôⁿ`. -/
+theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdeleRing (𝓞 E) E) :
+    (∀ z ∈ piIntegralAdeles (𝓞 E) E n, W.selfDualAddChar (star y ⬝ᵥ z) = 1) ↔
+      y ∈ piIntegralAdeles (𝓞 E) E n := by
   classical
-  have hint {v b : n → FiniteAdeleRing (𝓞 E) E} (hv : v ∈ piIntegralAdeles (𝓞 E) E n)
-      (hb : ∀ i, b i ∈ integralAdeles (𝓞 E) E) : star v ⬝ᵥ b ∈ integralAdeles (𝓞 E) E :=
-    dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 (mem_piIntegralAdeles.1 hv)) hb
-  let χ : AddChar (piIntegralAdeles (𝓞 E) E n) ℂ :=
-    (Circle.coeHom.compAddChar W.selfDualAddChar).compAddMonoidHom
-      (((dotProductBilin (FiniteAdeleRing (𝓞 E) E) (FiniteAdeleRing (𝓞 E) E) a).toAddMonoidHom.comp
-        starAddEquiv.toAddMonoidHom).comp (piIntegralAdeles (𝓞 E) E n).subtype)
-  -- `χ` is by construction the coercion to `ℂ` of `ψ₀` composed with `u ↦ u* a`.
-  have hχ (u : piIntegralAdeles (𝓞 E) E n) :
-      χ u = W.selfDualAddChar (star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) := by
-    simpa [χ, dotProductBilin, dotProduct_comm] using
-      Circle.coeHom_apply (W.selfDualAddChar (a ⬝ᵥ star (u : n → FiniteAdeleRing (𝓞 E) E)))
-  have hχH : ∀ u ∈ H, χ u = 1 := by
-    intro u hu
-    rw [hχ, ha u hu, Circle.coe_one]
-  -- `χ` is trivial exactly when `a` is integral, by self-duality of `Ô`.
-  have hχ0 : χ = 0 ↔ ∀ i, a i ∈ integralAdeles (𝓞 E) E := by
-    rw [AddChar.eq_zero_iff]
-    refine ⟨fun h i ↦ (W.forall_selfDualAddChar_mul_eq_one_iff (a i)).1 fun c hc ↦ ?_,
-      fun h u ↦ by rw [hχ, W.selfDualAddChar_eq_one_of_mem (hint u.property h), Circle.coe_one]⟩
-    have hmem : Pi.single i (star c) ∈ piIntegralAdeles (𝓞 E) E n := by
-      rw [mem_piIntegralAdeles]
-      intro j
-      rcases eq_or_ne j i with rfl | hj
-      · rw [Pi.single_eq_same]
-        exact NumberField.IsCMField.star_mem_integralAdeles_iff.2 hc
-      · rw [Pi.single_eq_of_ne hj]
-        exact zero_mem _
-    have hu := h ⟨_, hmem⟩
-    rwa [hχ, ← Pi.single_star, star_star, single_dotProduct, mul_comm, Circle.coe_eq_one] at hu
-  simp_rw [← hχ]
-  rw [AddChar.sum_quotient_out_eq_ite χ H hχH]
-  exact if_congr hχ0 rfl rfl
+  rw [mem_piIntegralAdeles]
+  refine ⟨fun h i ↦ ?_, fun hy z hz ↦ W.selfDualAddChar_eq_one_of_mem
+    (dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hy) (mem_piIntegralAdeles.1 hz))⟩
+  -- test on the vectors `u eᵢ`, `u ∈ Ô`
+  rw [← star_mem_integralAdeles_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+  intro u hu
+  have hz : (Pi.single i u : n → FiniteAdeleRing (𝓞 E) E) ∈ piIntegralAdeles (𝓞 E) E n := by
+    rw [mem_piIntegralAdeles]
+    intro k
+    rcases eq_or_ne k i with rfl | hk
+    · simpa using hu
+    · simp [Pi.single_eq_of_ne hk]
+  simpa only [dotProduct_single, Pi.star_apply] using h _ hz
 
 end WeilData
 

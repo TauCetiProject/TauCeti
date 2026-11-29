@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BoxFourier
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
@@ -45,9 +44,9 @@ of the Heisenberg group of `𝔸_f^n` in the polarisation given by the component
   `TauCeti.WeilData.schrodingerAct_star_smul`);
 * the operators above `e_S` keep the functions that are Schwartz–Bruhat above `S`
   (`TauCeti.WeilData.isSchwartzBruhatAbove_schrodingerAct`);
-* conversely, every function that is Schwartz–Bruhat above `S` is a finite combination
-  `Σ_y c_y ρ(y) 1_{B_S}` of Schrödinger translates of the box indicator
-  (`TauCeti.WeilData.mem_range_schrodingerCombination`).
+* conversely, when `S` is disjoint from its conjugate, the functions that are Schwartz–Bruhat
+  above `S` are exactly the finite combinations `Σ_y c_y ρ(y) 1_{B_S}` of Schrödinger translates
+  of the box indicator (`TauCeti.WeilData.mem_range_schrodingerCombination_iff`).
 
 The last statement reduces, through the coset criterion
 `IsDedekindDomain.FiniteAdeleRing.IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`,
@@ -75,8 +74,12 @@ triviality of `ψ₀` on the elements `z + conj z` (`TauCeti.WeilData.selfDualAd
 
 ## Main results
 
-* `TauCeti.WeilData.mem_range_schrodingerCombination`: the Schrödinger translates of
-  the box indicator span the Schwartz–Bruhat functions above `S`.
+* `TauCeti.WeilData.mem_range_schrodingerCombination`: for `S` disjoint from its conjugate, the
+  Schrödinger translates of the box indicator span the Schwartz–Bruhat functions above `S`;
+  `TauCeti.WeilData.isSchwartzBruhatAbove_schrodingerCombination` is the converse, for any `S`,
+  and `TauCeti.WeilData.mem_range_schrodingerCombination_iff` combines them.
+* `TauCeti.WeilData.schrodingerCombination_single`: a single coefficient gives a multiple of one
+  Schrödinger translate of the box indicator.
 
 ## Provenance
 
@@ -399,11 +402,8 @@ private theorem schrodingerAct_smul_schrodingerAct_star_smul
   rw [W.schrodingerAct_star_smul hc hΨ y, W.schrodingerAct_smul hc hchar]
 
 /-- Let `S` be a set of places disjoint from its conjugate, and `t B_S ⊆ B_S`. The
-indicator of every coset `z + t B_S` of the scaled box is a finite combination of Schrödinger
-translates `ρ(y) 1_{B_S}` of the box indicator: it is an average of the twisted box indicators
-evaluated at `x - z`, using `ρ(-e_S z)`
-after the character operators `x ↦ ψ₀(y* e_S x)`
-(`exists_finset_sum_selfDualAddChar_eq_ite_mem_scaledIntegralBox`). -/
+indicator of every coset `z + t B_S` of the scaled box lies in the span of the Schrödinger
+translates `ρ(y) 1_{B_S}` of the box indicator. -/
 theorem indicator_scaledIntegralBox_sub_mem_span
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {t : (FiniteAdeleRing (𝓞 E) E)ˣ}
@@ -472,6 +472,15 @@ theorem schrodingerCombination_apply (S : Set (HeightOneSpectrum (𝓞 E)))
         Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1) x) := by
   simp [schrodingerCombination, Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply]
 
+/-- A single coefficient `a` at `y` gives `a` times the Schrödinger translate `ρ(y) 1_{B_S}`. -/
+@[simp]
+theorem schrodingerCombination_single (S : Set (HeightOneSpectrum (𝓞 E)))
+    (y : n → FiniteAdeleRing (𝓞 E) E) (a : ℂ) :
+    W.schrodingerCombination S (Finsupp.single y a) = a • W.schrodingerAct (indicatorOne S) y
+      (((integralBox (K := E) (ι := n) S).toAddSubgroup :
+        Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1) :=
+  Finsupp.linearCombination_single ℂ a y
+
 /-- **Schwartz–Bruhat functions are combinations of Schrödinger translates of the box.** Let `S`
 be a set of places disjoint from its conjugate. Every function `Ψ` that is Schwartz–Bruhat above
 `S` is a finite linear combination `Σ_y c_y ρ(y) 1_{B_S}` of the Schrödinger operators above
@@ -486,13 +495,32 @@ theorem mem_range_schrodingerCombination
   refine ⟨Set.univ, Filter.univ_mem, fun t z ht _ ↦ ?_⟩
   apply W.indicator_scaledIntegralBox_sub_mem_span hc _ z
   intro x hx
-  have hi := (mem_scaledIntegralBox S t x).1 hx
-  rw [mem_integralBox_iff] at hi
-  apply (mem_integralBox_iff S x).2
-  have hpr : projectPlaces S x = t • projectPlaces S (t⁻¹ • x) := by
-    rw [projectPlaces_smul, smul_inv_smul]
-  intro i
-  rw [hpr, Pi.smul_apply, Units.smul_def, smul_eq_mul]
-  exact mul_mem ht (hi i)
+  obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
+  refine (mem_integralBox_iff S x).2 fun i ↦ ?_
+  rw [hpr, Pi.smul_apply, smul_eq_mul]
+  exact mul_mem ht (hv i)
+
+/-- Every combination of Schrödinger translates of the box indicator is Schwartz–Bruhat
+above `S`. -/
+theorem isSchwartzBruhatAbove_schrodingerCombination (S : Set (HeightOneSpectrum (𝓞 E)))
+    (c : (n → FiniteAdeleRing (𝓞 E) E) →₀ ℂ) :
+    IsSchwartzBruhatAbove S (W.schrodingerCombination S c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c d hc hd => simpa only [map_add] using hc.add hd
+  | single y a =>
+    rw [schrodingerCombination_single]
+    exact (W.isSchwartzBruhatAbove_schrodingerAct (isSchwartzBruhatAbove_integralBox S) y).smul a
+
+/-- **The Schwartz–Bruhat functions are the combinations of Schrödinger translates of the box.**
+For a set `S` of places disjoint from its conjugate, a function is Schwartz–Bruhat above `S`
+exactly when it is a finite linear combination `Σ_y c_y ρ(y) 1_{B_S}`. -/
+theorem mem_range_schrodingerCombination_iff
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} :
+    Ψ ∈ LinearMap.range (W.schrodingerCombination S) ↔ IsSchwartzBruhatAbove S Ψ := by
+  refine ⟨?_, W.mem_range_schrodingerCombination hc⟩
+  rintro ⟨c, rfl⟩
+  exact W.isSchwartzBruhatAbove_schrodingerCombination S c
 
 end TauCeti.WeilData

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Neighborhood
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Identity neighbourhoods under translation
@@ -34,7 +35,8 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
 
 The only regularity required is continuity of left translations (`ContinuousConstSMul G G`, or
 `ContinuousConstVAdd G G` additively); in a group this already makes every left translation a
-homeomorphism. The Lebesgue number lemma also uses continuity of multiplication at the identity.
+homeomorphism. The Lebesgue number lemma also uses continuity of multiplication; it specialises
+`TauCeti.lebesgue_number_lemma_of_tendsto` to `F (x, v) = x * v`.
 -/
 
 public section
@@ -100,17 +102,9 @@ each `x ∈ K` the translate `x * V` lies in `U y` for some `y ∈ K`. -/
   `x ∈ K` the translate `x + V` lies in `U y` for some `y ∈ K`. -/]
 theorem lebesgue_number_lemma_nhds_one [ContinuousMul G] {K : Set G} (hK : IsCompact K)
     {U : G → Set G} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
-    ∃ V ∈ 𝓝 (1 : G), ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, x * v ∈ U y := by
-  -- Around each `y ∈ K` choose `W y` with `y * (a * b) ∈ U y` for `a, b ∈ W y`.
-  choose! W hW hWU using fun y hy ↦ exists_nhds_one_split (preimage_mul_mem_nhds_one (hU y hy))
-  have hcov (y : G) (hy : y ∈ K) : (y⁻¹ * ·) ⁻¹' W y ∈ 𝓝 y :=
-    (continuous_const_smul y⁻¹).continuousAt.preimage_mem_nhds (by simpa using hW y hy)
-  -- Finitely many of the sets `y * W y` cover `K`; `V` is the intersection of their `W y`.
-  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover _ hcov
-  refine ⟨⋂ y ∈ t, W y, (biInter_finset_mem t).2 fun y hy ↦ hW y (htK y hy), fun x hx ↦ ?_⟩
-  obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.1 (hKt hx)
-  refine ⟨y, htK y hyt, fun v hv ↦ ?_⟩
-  simpa [mul_assoc] using hWU y (htK y hyt) _ hxy v (Set.mem_iInter₂.1 hv y hyt)
+    ∃ V ∈ 𝓝 (1 : G), ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, x * v ∈ U y :=
+  lebesgue_number_lemma_of_tendsto (F := fun p : G × G ↦ p.1 * p.2) hK
+    (fun x _ ↦ by simpa using continuous_mul.tendsto (x, (1 : G))) hU
 
 end TauCeti
 
