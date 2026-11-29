@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ApproximateUnit
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.Basic
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
 
 /-!
