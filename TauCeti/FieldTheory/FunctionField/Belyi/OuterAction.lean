@@ -449,17 +449,13 @@ theorem belyiConjByLift_smul_closedSubgroup_restrictNormalOpenNormalSubgroup :
   have := RatFunc.isScalarTower_mapAlgebra F K
   intro τ τ' hτ E E' _ _ _ _ _ _ hE f _ _ _ _ _ _ hE' f' eE he
   rw [belyiConjByLift_smul_closedSubgroup_eq_of_belyiArithmeticRestrict_eq hX₀ hτ]
-  change belyiConjByLift hX₀ τ •
-      (⟨(MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup hE f).toOpenSubgroup.toSubgroup,
-        (MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup
-          hE f).toOpenSubgroup.isClosed⟩ :
-          ClosedSubgroup (MaximalBelyiGaloisGroup K)) =
-    ⟨(MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup hE' f').toOpenSubgroup.toSubgroup,
-      (MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup
-        hE' f').toOpenSubgroup.isClosed⟩
-  rw [MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toOpenSubgroup,
-    MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toOpenSubgroup]
-  exact belyiConjByLift_smul_closedSubgroup_fixingOpenSubgroup F K τ hE f hE' f' eE he
+  apply ClosedSubgroup.toSubgroup_injective
+  rw [ContinuousAut.smul_closedSubgroup_toSubgroup]
+  dsimp only
+  rw [MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toSubgroup_eq_fixingOpenSubgroup,
+    MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toSubgroup_eq_fixingOpenSubgroup]
+  simpa only [ContinuousAut.smul_closedSubgroup_toSubgroup] using congrArg ClosedSubgroup.toSubgroup
+    (belyiConjByLift_smul_closedSubgroup_fixingOpenSubgroup F K τ hE f hE' f' eE he)
 
 /-- **Fixed-field characterization of `maximalBelyiGaloisGroupOuterAction` on open-subgroup
 conjugacy classes**: `σ` carries the conjugacy class of `U` to that of `V` iff

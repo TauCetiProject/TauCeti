@@ -393,6 +393,12 @@ theorem restrictNormalOpenNormalSubgroup_toOpenSubgroup [Normal (RatFunc k) F] :
   rw [restrictNormalOpenNormalSubgroup_toSubgroup, AlgHom.ker_restrictNormalHom,
     fixingOpenSubgroup_toSubgroup]
 
+/-- The underlying subgroup of `restrictNormalOpenNormalSubgroup hF f` coincides with that of
+`fixingOpenSubgroup hF f`. -/
+theorem restrictNormalOpenNormalSubgroup_toSubgroup_eq_fixingOpenSubgroup [Normal (RatFunc k) F] :
+    (restrictNormalOpenNormalSubgroup hF f).toSubgroup = (fixingOpenSubgroup hF f).toSubgroup :=
+  congrArg OpenSubgroup.toSubgroup (restrictNormalOpenNormalSubgroup_toOpenSubgroup hF f)
+
 /-- The fixed field of `restrictNormalOpenNormalSubgroup hF f` in
 `maximalBelyiExtension k (AlgebraicClosure (RatFunc k))` is the field range of
 `liftMaximalBelyiExtension hF f`. -/
