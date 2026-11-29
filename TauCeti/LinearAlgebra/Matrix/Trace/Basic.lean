@@ -145,7 +145,12 @@ theorem sum_map_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoi
 
 /-- If `Z` is a left inverse of `w` and `Y` maps the columns of `v` into the span of the columns
 of `w` with matrix `N`, then `tr (v_t Z Y) = ∑ N_{a, t a}` for the columns
-`v_t = (v_{t a})_a` of `v`. -/
+`v_t = (v_{t a})_a` of `v`.
+
+Adapted from the step `h_trace_μ₁_mul` of
+`New.DiscreteSeries.IsPosition.trace_mul_eq_trace_add_sum_of_inducesOn` in
+`src/New/Appendix/DiscreteSeries/Positions.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem trace_submatrix_mul_mul_eq_sum {k : Type*} [DecidableEq m] {v : Matrix n k R}
     {w : Matrix n m R} {Z : Matrix m n R} {Y : Matrix n n R} {N : Matrix m k R} {t : m → k}
     (hZ : Z * w = 1) (hN : Y * v = w * N) :

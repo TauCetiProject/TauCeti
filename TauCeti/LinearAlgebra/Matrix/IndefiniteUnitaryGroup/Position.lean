@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -76,7 +77,11 @@ discrete series coefficients with a large gap.
   `New.DiscreteSeries.IsPosition`, `New.DiscreteSeries.LowersFlag`, `New.DiscreteSeries.InducesOn`,
   `New.DiscreteSeries.IsStationary`, `New.DiscreteSeries.IsPosition.trace_eq`,
   `New.DiscreteSeries.IsStationary.phase_eq` and
-  `New.DiscreteSeries.IsStationary.trace_eq_and_phase_eq`, with the form adjoint `i₀†` and `Y†`
+  `New.DiscreteSeries.IsStationary.trace_eq_and_phase_eq`, with the factorization
+  `New.DiscreteSeries.IsPosition.exists_eq_of_orthogonal`, the trace decomposition steps
+  `New.DiscreteSeries.IsPosition.trace_mul_eq_of_mul_initCols_eq_zero` and
+  `New.DiscreteSeries.IsPosition.trace_mul_eq_trace_add_sum_of_inducesOn`, and the uniqueness of
+  the sum `New.DiscreteSeries.IsPosition.lowersFlag_unique`, with the form adjoint `i₀†` and `Y†`
   following `New.DiscreteSeries.formAdjoint`, and the lemmas about the vectors `v_j` from
   `New.DiscreteSeries.IsStationary.pow_mulVec_col_zero` and
   `New.DiscreteSeries.IsStationary.gram_pow_mulVec`, all in
@@ -426,11 +431,8 @@ theorem star_dotProduct_pow_mulVec (hP : IsStationaryPosition J J' μ μ' ι ι'
     conv_rhs => rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
   obtain ⟨a', b', h_split⟩ : ∃ a' b' : Fin (d + 1), a + b = a'.val + b'.val :=
     ⟨⟨min (a + b) d, by omega⟩, ⟨a + b - min (a + b) d, by omega⟩, by simp⟩
-  have h_gram : star (v.col a') ⬝ᵥ J *ᵥ v.col b' = (vᴴ * J * v) a' b' := by
-    simp only [Matrix.mul_apply, dotProduct, mulVec, col_apply, conjTranspose_apply,
-      Pi.star_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-    exact Finset.sum_comm
-  rw [h_sum, h_split, ← h_sum, hP.pow_mulVec_col_zero, hP.pow_mulVec_col_zero, h_gram]
+  rw [h_sum, h_split, ← h_sum, hP.pow_mulVec_col_zero, hP.pow_mulVec_col_zero,
+    ← conjTranspose_mul_mul_apply]
   split_ifs with h_eq
   · rw [Fin.eq_last_of_not_lt (i := a') (by omega), Fin.eq_last_of_not_lt (i := b') (by omega)]
   · refine hP.gram_eq_zero a' b' ?_

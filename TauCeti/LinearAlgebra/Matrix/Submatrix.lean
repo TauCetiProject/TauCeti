@@ -103,7 +103,12 @@ theorem submatrix_one_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableE
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul, submatrix_one_embedding]
 
 /-- A left inverse `T` of `v` restricts to a left inverse of the columns of `v` indexed by an
-injective `e`. -/
+injective `e`.
+
+The case `e = Fin.castSucc` is adapted from
+`New.DiscreteSeries.IsPosition.exists_mul_eq_zero_and_mul_initCols_eq_one` in
+`src/New/Appendix/DiscreteSeries/Positions.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem submatrix_mul_submatrix_eq_one {l m n α : Type*} [Fintype n] [DecidableEq l]
     [DecidableEq m] [NonAssocSemiring α] {T : Matrix m n α} {v : Matrix n m α} {e : l → m}
     (he : Function.Injective e) (hT : T * v = 1) : T.submatrix e id * v.submatrix id e = 1 := by
