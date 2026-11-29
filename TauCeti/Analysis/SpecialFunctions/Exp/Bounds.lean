@@ -39,6 +39,9 @@ is bounded on `x ≥ 0`.
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
 * `TauCeti.div_exp_sub_one_le_one`: `x / (exp x - 1) ≤ 1` for `0 ≤ x`.
+* `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
+  the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
+  for `t ≥ 0`.
 * `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
@@ -196,6 +199,23 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   · simp
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
+
+/-- For `t ≥ 0`, the quotient `(t² + t + 1/2) / (t² - t + 1/2)` is at most
+`exp (2 / t)`. -/
+theorem sq_add_add_half_div_sq_sub_add_half_le_exp_two_div {t : ℝ} (ht : 0 ≤ t) :
+    (t ^ 2 + t + 1 / 2) / (t ^ 2 - t + 1 / 2) ≤ exp (2 / t) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · norm_num
+  have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
+  have hTaylor : 1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6 ≤ exp (2 / t) := by
+    convert sum_le_exp_of_nonneg (by positivity : 0 ≤ 2 / t) 4 using 1
+    norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (div_le_iff₀ ha).2 (le_trans ?_ (mul_le_mul_of_nonneg_right hTaylor ha.le))
+  have hdiff : (1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6) * (t ^ 2 - t + 1 / 2) -
+      (t ^ 2 + t + 1 / 2) = (t ^ 2 - t + 2) / (3 * t ^ 3) := by field
+  have hnonneg := div_nonneg (by linarith : 0 ≤ t ^ 2 - t + 2)
+    (by positivity : 0 ≤ 3 * t ^ 3)
+  linarith
 
 /-- For nonnegative `t`, the gap `1 - exp (-t)` is at least half of `min 1 t`: it is linear in
 `t` up to `t = 1` and bounded below by a constant thereafter. -/
