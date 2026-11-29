@@ -425,12 +425,10 @@ theorem exists_pairedBaseCoupling_fderiv_normalizedVortex_eq (hm : 0 < m) {k : �
   obtain ⟨u₂, hu₂, hu₂3, h₂⟩ := Vortex.exists_fderiv_normalizedVortex_eq_add_gaugeDirection hm hk
     (σ w) (fderiv ℝ σ w I)
   refine ⟨u₁, hu₁, u₂, hu₂, hu₁3, hu₂3, fun z ↦ ?_⟩
-  have hc : DifferentiableAt ℝ (fun c ↦ Vortex.normalizedVortex c z) (σ w) :=
-    (Vortex.contDiff_normalizedVortex_uncurry.comp
-      (contDiff_id.prodMk contDiff_const)).differentiable (by simp) _
   have hchain : fderiv ℝ (fun w' ↦ Vortex.normalizedVortex (σ w') z) w =
       (fderiv ℝ (fun c ↦ Vortex.normalizedVortex c z) (σ w)).comp (fderiv ℝ σ w) :=
-    (hc.hasFDerivAt.comp w hσ.hasFDerivAt).fderiv
+    ((Vortex.differentiableAt_normalizedVortex_apply (σ w) z).hasFDerivAt.comp w
+      hσ.hasFDerivAt).fderiv
   rw [pairedBaseCoupling_apply, hchain,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, congrFun h₁ z,
     congrFun h₂ z, map_add, Submodule.coe_add, Vortex.normalizedVortexKernelEquiv_symm_I_smul]
