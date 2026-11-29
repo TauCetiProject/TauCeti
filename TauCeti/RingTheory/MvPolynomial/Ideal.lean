@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.Polynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
 # Ideals of multivariate polynomial rings
@@ -542,36 +544,35 @@ theorem dvd_of_C_pow_mul_dvd_of_isRegular_map_quotient {r : R} (hr : IsRegular r
     {D : MvPolynomial σ R}
     (hreg : IsRegular (MvPolynomial.map (Ideal.Quotient.mk (Ideal.span {r})) D)) :
     ∀ k : ℕ, ∀ f : MvPolynomial σ R, D ∣ C (r ^ k) * f → D ∣ f := by
-  have hsat1 : ∀ h₀ : MvPolynomial σ R, D ∣ C r * h₀ → D ∣ h₀ := by
-    intro h₀ ⟨h, hh⟩
-    let mk := Ideal.Quotient.mk (Ideal.span {r})
-    have hmap0 : map mk D * map mk h = 0 := by
-      have h1 := congrArg (map mk) hh
-      have hmkr : mk r = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
-      rw [map_mul, map_C, hmkr, map_zero, zero_mul, map_mul] at h1
-      exact h1.symm
-    have hmh0 : map mk h = 0 := hreg.left (by simpa using hmap0)
-    have hdvd_coeff : ∀ d : σ →₀ ℕ, r ∣ h.coeff d := by
-      intro d
-      have hc : mk (h.coeff d) = 0 := by
-        simpa [coeff_map] using
-          congrArg (fun p : MvPolynomial σ (R ⧸ Ideal.span {r}) ↦ p.coeff d) hmh0
-      exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc)
-    obtain ⟨h₁, hh₁⟩ := (C_dvd_iff_dvd_coeff r h).mpr hdvd_coeff
-    have hmul : C r * h₀ = C r * (D * h₁) := by
-      rw [hh, hh₁]; ring
-    refine ⟨h₁, ?_⟩
+  have hCr_left : IsLeftRegular (C r : MvPolynomial σ R) := fun x y hxy ↦ by
     ext d
     exact hr.left (by
-      simpa only [coeff_C_mul] using congrArg (fun p : MvPolynomial σ R ↦ p.coeff d) hmul)
-  intro k
-  induction k with
-  | zero => intro f hf; simpa using hf
-  | succ k ih =>
-    intro f hf
-    refine ih f (hsat1 _ ?_)
-    rwa [pow_succ', map_mul, mul_assoc] at hf
+      simpa only [coeff_C_mul] using congrArg (fun p : MvPolynomial σ R ↦ p.coeff d) hxy)
+  have hCr : IsRegular (C r : MvPolynomial σ R) :=
+    ⟨hCr_left, fun x y hxy ↦ hCr_left (by simpa only [mul_comm] using hxy)⟩
+  let e : MvPolynomial σ (R ⧸ Ideal.span {r}) ≃+*
+      MvPolynomial σ R ⧸ Ideal.span {C r} :=
+    (quotientEquivQuotientMvPolynomial (Ideal.span {r}) (σ := σ)).toRingEquiv.trans
+      (Ideal.quotEquivOfEq (by rw [Ideal.map_span, Set.image_singleton]))
+  have heD : e (map (Ideal.Quotient.mk (Ideal.span {r})) D) =
+      Ideal.Quotient.mk (Ideal.span {C r}) D := by
+    simp [e]
+  have hD' : IsRegular (Ideal.Quotient.mk (Ideal.span {C r}) D) := by
+    rw [← heD]
+    refine ⟨fun x y hxy ↦ ?_, fun x y hxy ↦ ?_⟩
+    · obtain ⟨x', rfl⟩ := e.surjective x
+      obtain ⟨y', rfl⟩ := e.surjective y
+      dsimp only at hxy
+      rw [← map_mul, ← map_mul] at hxy
+      exact congrArg e (hreg.left (e.injective hxy))
+    · obtain ⟨x', rfl⟩ := e.surjective x
+      obtain ⟨y', rfl⟩ := e.surjective y
+      dsimp only at hxy
+      rw [← map_mul, ← map_mul] at hxy
+      exact congrArg e (hreg.right (e.injective hxy))
+  intro k f hf
+  rw [map_pow] at hf
+  exact Ideal.dvd_of_pow_mul_dvd_of_isRegular_mk hCr hD' k f hf
 
 end Saturation
 

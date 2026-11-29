@@ -35,9 +35,11 @@ itself symmetric, and `δ ^ 2` is not prime among symmetric polynomials.
 ## Main results
 
 * `MvPolynomial.isSymmetric_vandermonde_sq`: `δ ^ 2` is symmetric.
-* `MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`: `δ ^ 2` divides every symmetric polynomial
-  divisible by some difference `X a - X b`.
-* `MvPolynomial.prime_vandermonde_sq`: `δ ^ 2` is prime in `symmetricSubalgebra (Fin n) R`.
+* `MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`: over an integral domain `R` with
+  `(2 : R) ≠ 0`, `δ ^ 2` divides every symmetric polynomial divisible by some difference
+  `X a - X b`.
+* `MvPolynomial.prime_vandermonde_sq`: over an integral domain `R` with `(2 : R) ≠ 0` and
+  `2 ≤ n`, `δ ^ 2` is prime in `symmetricSubalgebra (Fin n) R`.
 -/
 
 public section

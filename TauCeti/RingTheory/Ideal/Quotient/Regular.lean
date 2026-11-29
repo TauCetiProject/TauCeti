@@ -39,6 +39,10 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
    multiplicative on regular elements (`Ideal.natCard_quotient_span_singleton_mul`,
    `Ideal.natCard_quotient_span_singleton_prod`), without requiring `R` to be a Dedekind domain.
 
+3. **Divisibility saturation modulo a principal ideal.** If `r` is regular in `R` and `D` is
+   regular in `R ⧸ Ideal.span {r}`, then divisibility by `D` is `r`-saturated: `D ∣ r ^ k * f`
+   implies `D ∣ f` (`Ideal.dvd_of_pow_mul_dvd_of_isRegular_mk`).
+
 ## Main results
 
 * `Ideal.smul_eq_self_of_finite`, `Ideal.le_span_singleton_of_finite`: for a finite ideal `I` and
@@ -50,6 +54,8 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
 * `Ideal.natCard_quotient_span_singleton_mul_ideal`, `Ideal.natCard_quotient_span_singleton_mul`,
   `Ideal.natCard_quotient_span_singleton_prod`: multiplicativity of `Nat.card` of quotients by
   products with regular principal ideals.
+* `Ideal.dvd_of_pow_mul_dvd_of_isRegular_mk`: divisibility saturation from regularity modulo
+  `(r)`.
 -/
 
 public section
@@ -185,6 +191,38 @@ theorem natCard_quotient_span_singleton_prod {ι : Type*} (s : Finset ι) (f : �
       ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)]
 
 end Cardinality
+
+section Saturation
+
+variable {R : Type*} [CommRing R]
+
+/-- **Divisibility saturation from regularity modulo `(r)`.** If `r` is regular in `R` and `D` is
+regular in `R ⧸ Ideal.span {r}`, then `D ∣ r ^ k * f` implies `D ∣ f`. -/
+theorem dvd_of_pow_mul_dvd_of_isRegular_mk {r D : R}
+    (hr : IsRegular r) (hD : IsRegular (Ideal.Quotient.mk (Ideal.span {r}) D))
+    (k : ℕ) (f : R) (hf : D ∣ r ^ k * f) : D ∣ f := by
+  have hsat1 : ∀ f₀ : R, D ∣ r * f₀ → D ∣ f₀ := by
+    intro f₀ ⟨h, hh⟩
+    let mk := Ideal.Quotient.mk (Ideal.span {r})
+    have hmap0 : mk D * mk h = 0 := by
+      have h1 := congrArg mk hh
+      have hmkr : mk r = 0 :=
+        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self r)
+      rw [map_mul, hmkr, zero_mul, map_mul] at h1
+      exact h1.symm
+    have hmh0 : mk h = 0 := hD.left (by simpa using hmap0)
+    obtain ⟨h₁, hh₁⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hmh0)
+    refine ⟨h₁, hr.left ?_⟩
+    calc r * f₀ = D * h := hh
+      _ = D * (r * h₁) := by rw [hh₁]
+      _ = r * (D * h₁) := mul_left_comm D r h₁
+  induction k generalizing f with
+  | zero => simpa using hf
+  | succ k ih =>
+    refine ih _ (hsat1 _ ?_)
+    rwa [pow_succ', mul_assoc] at hf
+
+end Saturation
 
 end Ideal
 

@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
+public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
+public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Prime
+import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.Algebra.MvPolynomial.Coeff
-import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
+import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
 /-!
 # Primality of the generic depressed discriminant
@@ -51,9 +53,10 @@ over an integral domain `R` if and only if `IsUnit (2 : R)`
 * `TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`: over any commutative ring `R`
   with `IsUnit (m : R)`, `depressedDiscr R m` is prime if and only if `(freeMonic R m).discr` is
   prime.
-* `TauCeti.prime_depressedDiscr_iff_of_isUnit`, `TauCeti.depressedDiscr_prime`: over an integral
-  domain `R` with `2 ≤ m` and `IsUnit (m : R)`, `depressedDiscr R m` is prime if and only if
-  `(2 : R) ≠ 0`.
+* `TauCeti.prime_depressedDiscr_iff_of_isUnit`: over an integral domain `R` with `2 ≤ m` and
+  `IsUnit (m : R)`, `depressedDiscr R m` is prime if and only if `(2 : R) ≠ 0`.
+* `TauCeti.depressedDiscr_prime`: over an integral domain `R` with `2 ≤ m`, `(2 : R) ≠ 0`, and
+  `IsUnit (m : R)`, `depressedDiscr R m` is prime.
 * `TauCeti.prime_depressedDiscr_of_three_le`: integral-domain primality of `depressedDiscr R m` for
   `3 ≤ m` when `(2 : R) ≠ 0` and `(m : R) ≠ 0`.
 * `TauCeti.prime_depressedDiscr_two_iff`: degree-`2` primality criterion over an integral domain.
@@ -100,19 +103,6 @@ invertible, in particular over a field of characteristic `0`, the discriminant o
 theorem depressedDiscr_prime {R : Type*} [CommRing R] [IsDomain R] {m : ℕ} (h2 : (2 : R) ≠ 0)
     (hm : IsUnit (m : R)) (hm2 : 2 ≤ m) : Prime (depressedDiscr R m) :=
   (prime_depressedDiscr_iff_of_isUnit hm2 hm).mpr h2
-
-/-- Specializing the `X`-variable `⟨m - 3, _⟩` of `genericDepressed A m` (`3 ≤ m`) to
-`Polynomial.X` and all other variables to `0` produces `X ^ m + C X * X` over `A[X]`. -/
-private theorem map_aeval_single_X_genericDepressed (A : Type*) [CommSemiring A] {m : ℕ}
-    (hm : 3 ≤ m) :
-    (genericDepressed A m).map
-        (MvPolynomial.aeval fun j : Fin (m - 1) ↦
-          if j = ⟨m - 3, by omega⟩ then (Polynomial.X : A[X]) else 0).toRingHom =
-      Polynomial.X ^ m + Polynomial.C (Polynomial.X : A[X]) * Polynomial.X := by
-  rw [map_aeval_genericDepressed,
-    Finset.sum_eq_single ⟨m - 3, by omega⟩
-      (fun j _ hj ↦ by simp [hj]) (by simp)]
-  simp [show m - 2 - (m - 3) = 1 by omega]
 
 /-- Over a quotient `R₀ = R ⧸ Ideal.span {(m : R)}` with `3 ≤ m`, `depressedDiscr R₀ m` has a
 unit coefficient and is therefore regular in `MvPolynomial (Fin (m - 1)) R₀`. -/

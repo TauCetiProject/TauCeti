@@ -158,6 +158,7 @@ section FreeMonicPrime
 
 /-- Applying `MvPolynomial.vietaAlgHom` to `(Polynomial.freeMonic R m).discr` yields the square of
 the Vandermonde alternant `TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ))`. -/
+@[simp]
 theorem _root_.MvPolynomial.vietaAlgHom_discr_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
     vietaAlgHom R m (freeMonic R m).discr =
       TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ)) ^ 2 := by
