@@ -65,10 +65,10 @@ instance instRingHomSurjectiveMkBialgHom :
 precomposition with `mkBialgHom`. -/
 theorem bialgHom_ext {J : Ideal H} [J.IsTwoSided] [(J.restrictScalars R).IsCoideal]
     ⦃f g : H ⧸ J →ₐc[R] K⦄
-    (h : f.comp (mkBialgHom (R := R) J) = g.comp (mkBialgHom (R := R) J)) : f = g := by
-  ext q
-  obtain ⟨x, rfl⟩ := mkBialgHom_surjective (R := R) J q
-  simpa only [← BialgHom.comp_apply] using BialgHom.congr_fun h x
+    (h : f.comp (mkBialgHom (R := R) J) = g.comp (mkBialgHom (R := R) J)) : f = g :=
+  BialgHom.ext fun q => by
+    obtain ⟨x, rfl⟩ := mkBialgHom_surjective (R := R) J q
+    simpa only [← BialgHom.comp_apply] using BialgHom.congr_fun h x
 
 /-- A bialgebra morphism out of `H` which kills a two-sided coideal `J` factors through the
 quotient bialgebra `H ⧸ J`. -/
@@ -111,9 +111,7 @@ theorem liftBialgHom_unique (f : H →ₐc[R] K)
     (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) (g : H ⧸ J →ₐc[R] K)
     (hg : g.comp (Bialgebra.Quotient.mkBialgHom J) = f) :
     g = liftBialgHom J f hf := by
-  ext q
-  obtain ⟨h, rfl⟩ := Ideal.Quotient.mkₐ_surjective R J q
-  simpa only [BialgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_apply,
-    Ideal.Quotient.mkₐ_eq_mk, liftBialgHom_mk] using BialgHom.congr_fun hg h
+  apply bialgHom_ext
+  rw [hg, liftBialgHom_comp_mkBialgHom]
 
 end Bialgebra.Quotient

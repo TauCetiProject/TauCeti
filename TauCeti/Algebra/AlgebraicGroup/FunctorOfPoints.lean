@@ -57,7 +57,8 @@ the inverse.
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
-  convolution monoids.
+  convolution monoids; `AlgEquiv.mapValueMulAut` packages automorphisms as a homomorphism into
+  `MulAut`.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
 * `AlgHom.mapValue_mapValue_ofId`: extending a base-valued point to `A` and then mapping it along
@@ -284,6 +285,26 @@ lemma _root_.AlgEquiv.mapValueMulEquiv_apply (e : A ≃ₐ[R] B) (f : WithConv (
 @[simp]
 lemma _root_.AlgEquiv.mapValueMulEquiv_symm_apply (e : A ≃ₐ[R] B) (f : WithConv (H →ₐ[R] B)) :
     e.mapValueMulEquiv.symm f = mapValue (e.symm : B →ₐ[R] A) f := (rfl)
+
+/-- An automorphism `e : A ≃ₐ[R] A` of the value algebra induces an automorphism of the
+convolution monoid `WithConv (H →ₐ[R] A)`, giving a monoid homomorphism
+`(A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A))`. -/
+noncomputable def _root_.AlgEquiv.mapValueMulAut :
+    (A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A)) where
+  toFun e := e.mapValueMulEquiv
+  map_one' := MulEquiv.ext fun x => by
+    change mapValue (1 : A ≃ₐ[R] A).toAlgHom x = x
+    simp [show (1 : A ≃ₐ[R] A).toAlgHom = AlgHom.id R A from rfl]
+  map_mul' e₁ e₂ := MulEquiv.ext fun x => by
+    change mapValue (e₁ * e₂ : A ≃ₐ[R] A).toAlgHom x =
+      mapValue e₁.toAlgHom (mapValue e₂.toAlgHom x)
+    simp [show (e₁ * e₂ : A ≃ₐ[R] A).toAlgHom = e₁.toAlgHom.comp e₂.toAlgHom from rfl,
+      mapValue_comp]
+
+/-- The automorphism `AlgEquiv.mapValueMulAut e` acts on points by post-composition with `e`. -/
+@[simp]
+lemma _root_.AlgEquiv.mapValueMulAut_apply (e : A ≃ₐ[R] A) (f : WithConv (H →ₐ[R] A)) :
+    AlgEquiv.mapValueMulAut e f = mapValue (e : A →ₐ[R] A) f := (rfl)
 
 end Bialgebra
 

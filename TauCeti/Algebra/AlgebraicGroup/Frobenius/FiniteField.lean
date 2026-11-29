@@ -277,6 +277,26 @@ theorem coe_frobeniusFixedPointsMulEquiv_symm_apply_apply {n : ℕ}
   rw [coe_frobeniusFixedPointsMulEquiv, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
     Subalgebra.coe_val]
 
+/-- Over a domain `A`, for a finite field extension `L / K` and a `K`-algebra homomorphism
+`ι : L →ₐ[K] A`, the points coming from `L`-points along `ι` are exactly the points fixed by the
+`|K| ^ [L : K]`-Frobenius. -/
+theorem range_mapValue_eq_fixedSubgroup_frobeniusPoints [IsDomain A] {L : Type*} [Field L]
+    [Finite L] [Algebra K L] (ι : L →ₐ[K] A) :
+    (AlgHom.mapValue (H := H) ι).range =
+      fixedSubgroup (frobeniusPoints K (Module.finrank K L)) := by
+  let _ : Algebra L A := ι.toRingHom.toAlgebra
+  have : Fintype L := Fintype.ofFinite L
+  have hcard : Nat.card L = Nat.card K ^ Module.finrank K L := by
+    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+    exact Module.card_eq_pow_finrank (K := K) (V := L)
+  ext f
+  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    AlgHom.mem_mrange_mapValue_iff ι.toRingHom.injective, mem_fixedSubgroup,
+    frobeniusPoints_eq_self_iff]
+  refine forall_congr' fun h => ?_
+  rw [← hcard, pow_natCard_eq_self_iff_mem_range_algebraMap]
+  simp [RingHom.algebraMap_toAlgebra]
+
 section Domain
 
 variable (L : Type*) [CommRing L] [IsDomain L] [Algebra K L]
@@ -286,12 +306,8 @@ variable (K H) in
 `K`-points. -/
 theorem range_mapValue_ofId :
     (AlgHom.mapValue (H := H) (Algebra.ofId K L)).range = fixedSubgroup (frobeniusPoints K 1) := by
-  ext f
-  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    AlgHom.mem_mrange_mapValue_iff (algebraMap K L).injective, mem_fixedSubgroup,
-    frobeniusPoints_eq_self_iff]
-  simp only [pow_one, pow_natCard_eq_self_iff_mem_range_algebraMap, AlgHom.mem_range,
-    Algebra.ofId_apply, Set.mem_range]
+  simpa [Module.finrank_self] using
+    range_mapValue_eq_fixedSubgroup_frobeniusPoints (K := K) (H := H) (A := L) (Algebra.ofId K L)
 
 variable (K H) in
 /-- **The `q`-Frobenius-fixed points are the `K`-rational points.** For a Hopf algebra `H` over
@@ -334,26 +350,6 @@ theorem coe_rationalPointsMulEquiv_mapDomain {H₁ : Type*} [Semiring H₁] [_ro
   exact DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ (Algebra.ofId K L)).symm f
 
 end Domain
-
-/-- Over a domain `A`, for a finite field extension `L / K` and a `K`-algebra homomorphism
-`ι : L →ₐ[K] A`, the points coming from `L`-points along `ι` are exactly the points fixed by the
-`|K| ^ [L : K]`-Frobenius. -/
-theorem range_mapValue_eq_fixedSubgroup_frobeniusPoints [IsDomain A] {L : Type*} [Field L]
-    [Finite L] [Algebra K L] (ι : L →ₐ[K] A) :
-    (AlgHom.mapValue (H := H) ι).range =
-      fixedSubgroup (frobeniusPoints K (Module.finrank K L)) := by
-  let _ : Algebra L A := ι.toRingHom.toAlgebra
-  have : Fintype L := Fintype.ofFinite L
-  have hcard : Nat.card L = Nat.card K ^ Module.finrank K L := by
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-    exact Module.card_eq_pow_finrank (K := K) (V := L)
-  ext f
-  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    AlgHom.mem_mrange_mapValue_iff ι.toRingHom.injective, mem_fixedSubgroup,
-    frobeniusPoints_eq_self_iff]
-  refine forall_congr' fun h => ?_
-  rw [← hcard, pow_natCard_eq_self_iff_mem_range_algebraMap]
-  simp [RingHom.algebraMap_toAlgebra]
 
 /-- **A morphism of group schemes over `K` carries Frobenius-fixed points to Frobenius-fixed
 points.** -/

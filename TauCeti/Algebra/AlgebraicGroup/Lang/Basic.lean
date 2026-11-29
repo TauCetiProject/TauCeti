@@ -436,6 +436,52 @@ end FiniteField
 
 section GaloisCohomology
 
+/-- Descent step for Galois `H¹` over a finite field: if a crossed cocycle on `Gal(L / F)`
+becomes a coboundary `bK⁻¹ * F(bK)` for the `|F|`-Frobenius after extending scalars along
+`ι : L →ₐ[F] K` into a domain `K`, then `bK` descends to `L` and trivializes the cocycle on all
+of `Gal(L / F)`. -/
+private theorem exists_eq_inv_mul_mapValue_of_frobenius_coboundary
+    {F : Type u} [Field F] [Fintype F]
+    {L : Type w} [Field L] [Finite L] [Algebra F L]
+    {H : Type v} [CommRing H] [_root_.HopfAlgebra F H]
+    {K : Type*} [CommRing K] [IsDomain K] [Algebra F K]
+    (c : TauCeti.CrossedCocycle (AlgEquiv.mapValueMulAut (R := F) (H := H) (A := L)))
+    (ι : L →ₐ[F] K) {bK : WithConv (H →ₐ[F] K)}
+    (hbK : bK⁻¹ * FiniteField.frobeniusPoints F 1 bK =
+      AlgHom.mapValue ι (c (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F L))) :
+    ∃ b : WithConv (H →ₐ[F] L), ∀ γ, c γ = b⁻¹ * AlgHom.mapValue γ.toAlgHom b := by
+  have : Fintype L := Fintype.ofFinite L
+  let φ : L ≃ₐ[F] L := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F L
+  have hιφ (k : ℕ) (x : WithConv (H →ₐ[F] L)) :
+      AlgHom.mapValue ι (AlgHom.mapValue (φ ^ k).toAlgHom x) =
+        FiniteField.frobeniusPoints F k (AlgHom.mapValue ι x) := by
+    rw [FiniteField.mapValue_frobeniusAlgEquivOfAlgebraic_pow, ← MonoidHom.comp_apply,
+      FiniteField.mapValue_comp_frobeniusPoints, MonoidHom.comp_apply]
+  -- Propagate the coboundary relation from `φ` to all powers `φ ^ k`.
+  have hiter (k : ℕ) :
+      bK⁻¹ * FiniteField.frobeniusPoints F k bK = AlgHom.mapValue ι (c (φ ^ k)) := by
+    rw [← FiniteField.iterate_frobeniusPoints_one F k]
+    exact c.inv_mul_iterate_eq_map_apply_pow φ
+      (AlgHom.mapValue (H := H) ι) (FiniteField.frobeniusPoints F 1)
+      (fun m => by simpa only [pow_one, AlgEquiv.mapValueMulAut_apply] using hιφ 1 m)
+      hbK k
+  -- Since `φ ^ [L : F] = 1` and `c 1 = 1`, `bK` is fixed by `F^[L : F]`, hence descends to `L`.
+  have hfix : FiniteField.frobeniusPoints F (Module.finrank F L) bK = bK := by
+    have hpow1 : φ ^ Module.finrank F L = 1 := by
+      rw [← _root_.FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic F L, pow_orderOf_eq_one]
+    have h := hiter (Module.finrank F L)
+    rw [hpow1, c.apply_one, map_one] at h
+    exact (inv_mul_eq_one.mp h).symm
+  obtain ⟨b, hb⟩ : bK ∈ (AlgHom.mapValue (H := H) ι).range := by
+    rw [FiniteField.range_mapValue_eq_fixedSubgroup_frobeniusPoints]
+    exact mem_fixedSubgroup.mpr hfix
+  -- Because `φ` generates `Gal(L / F)` and `mapValue ι` is injective, `b` trivializes `c`.
+  refine ⟨b, fun γ => ?_⟩
+  obtain ⟨n, rfl⟩ := (_root_.FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow F L).2 γ
+  apply AlgHom.mapValue_injective ι.toRingHom.injective
+  rw [map_mul, map_inv, hιφ n.val, hb]
+  exact (hiter n.val).symm
+
 /-- **Vanishing of non-abelian Galois `H¹` over a finite field** (`H¹(F, H) = 1`, Lang's theorem):
 for a geometrically connected finite-type affine group scheme `Spec H` over a field `F` and a finite
 field extension `L / F`, every Galois 1-cocycle `c : (L ≃ₐ[F] L) → WithConv (H →ₐ[F] L)` is a
@@ -450,56 +496,15 @@ theorem exists_eq_inv_mul_mapValue_of_mul_eq_mul_mapValue
     ∃ b : WithConv (H →ₐ[F] L), ∀ γ, c γ = b⁻¹ * AlgHom.mapValue γ.toAlgHom b := by
   have : Finite F := Finite.of_injective _ (algebraMap F L).injective
   have : Fintype F := Fintype.ofFinite F
-  have : Fintype L := Fintype.ofFinite L
   let K := AlgebraicClosure L
   let ι : L →ₐ[F] K := IsScalarTower.toAlgHom F L K
-  let φ : L ≃ₐ[F] L := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F L
-  let α : (L ≃ₐ[F] L) →* MulAut (WithConv (H →ₐ[F] L)) :=
-    { toFun γ := γ.mapValueMulEquiv
-      map_one' := MulEquiv.ext fun x => by
-        have h1id : (1 : L ≃ₐ[F] L).toAlgHom = AlgHom.id F L :=
-          AlgHom.ext fun z => AlgEquiv.one_apply z
-        simp [AlgEquiv.mapValueMulEquiv_apply, h1id]
-      map_mul' γ δ := MulEquiv.ext fun x => by
-        have hmul : (γ * δ : L ≃ₐ[F] L).toAlgHom = γ.toAlgHom.comp δ.toAlgHom :=
-          AlgHom.ext fun z => AlgEquiv.mul_apply γ δ z
-        simp [AlgEquiv.mapValueMulEquiv_apply, hmul, AlgHom.mapValue_comp] }
-  let c' : TauCeti.CrossedCocycle α :=
-    ⟨c, fun γ δ => by
-      simpa only [α, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.mapValueMulEquiv_apply] using hc γ δ⟩
-  have hc1 : c 1 = 1 := c'.apply_one
-  have hιφ (k : ℕ) (x : WithConv (H →ₐ[F] L)) :
-      AlgHom.mapValue ι (AlgHom.mapValue (φ ^ k).toAlgHom x) =
-        FiniteField.frobeniusPoints F k (AlgHom.mapValue ι x) := by
-    rw [FiniteField.mapValue_frobeniusAlgEquivOfAlgebraic_pow, ← MonoidHom.comp_apply,
-      FiniteField.mapValue_comp_frobeniusPoints, MonoidHom.comp_apply]
+  let c' : TauCeti.CrossedCocycle (AlgEquiv.mapValueMulAut (R := F) (H := H) (A := L)) :=
+    ⟨c, fun γ δ => by simpa only [AlgEquiv.mapValueMulAut_apply] using hc γ δ⟩
   obtain ⟨bK, hbK⟩ :=
     surjective_inv_mul_frobeniusPoints (F := F) (K := K) (H := H) one_ne_zero hconn
-      (AlgHom.mapValue ι (c φ))
+      (AlgHom.mapValue ι (c' (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F L)))
   dsimp only at hbK
-  have hiter (k : ℕ) :
-      bK⁻¹ * FiniteField.frobeniusPoints F k bK = AlgHom.mapValue ι (c (φ ^ k)) := by
-    rw [← FiniteField.iterate_frobeniusPoints_one F k]
-    exact c'.inv_mul_iterate_eq_map_apply_pow φ
-      (AlgHom.mapValue (H := H) ι) (FiniteField.frobeniusPoints F 1)
-      (fun m => by
-        simpa only [pow_one, α, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.mapValueMulEquiv_apply]
-          using hιφ 1 m)
-      hbK k
-  have hfix : FiniteField.frobeniusPoints F (Module.finrank F L) bK = bK := by
-    have hpow1 : φ ^ Module.finrank F L = 1 := by
-      rw [← _root_.FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic F L, pow_orderOf_eq_one]
-    have h := hiter (Module.finrank F L)
-    rw [hpow1, hc1, map_one] at h
-    exact (inv_mul_eq_one.mp h).symm
-  obtain ⟨b, hb⟩ : bK ∈ (AlgHom.mapValue (H := H) ι).range := by
-    rw [FiniteField.range_mapValue_eq_fixedSubgroup_frobeniusPoints]
-    exact mem_fixedSubgroup.mpr hfix
-  refine ⟨b, fun γ => ?_⟩
-  obtain ⟨n, rfl⟩ := (_root_.FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow F L).2 γ
-  apply AlgHom.mapValue_injective ι.toRingHom.injective
-  rw [map_mul, map_inv, hιφ n.val, hb]
-  exact (hiter n.val).symm
+  exact exists_eq_inv_mul_mapValue_of_frobenius_coboundary c' ι hbK
 
 end GaloisCohomology
 

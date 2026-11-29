@@ -160,24 +160,7 @@ theorem reductionBialgHom_comp {R : Type u} [CommRing R] [IsReduced R]
     (ψ : H' →ₐc[R] H'') (φ : H →ₐc[R] H') :
     (reductionBialgHom ψ).comp (reductionBialgHom φ) = reductionBialgHom (ψ.comp φ) := by
   apply Bialgebra.Quotient.bialgHom_ext
-  calc
-    ((reductionBialgHom ψ).comp (reductionBialgHom φ)).comp
-        (Bialgebra.Quotient.mkBialgHom (reduction R H).toIdeal)
-      = (reductionBialgHom ψ).comp
-          ((reductionBialgHom φ).comp (Bialgebra.Quotient.mkBialgHom (reduction R H).toIdeal)) :=
-        BialgHom.comp_assoc _ _ _
-    _ = (reductionBialgHom ψ).comp
-          ((Bialgebra.Quotient.mkBialgHom (reduction R H').toIdeal).comp φ) := by
-        rw [reductionBialgHom_comp_mkBialgHom]
-    _ = ((reductionBialgHom ψ).comp
-          (Bialgebra.Quotient.mkBialgHom (reduction R H').toIdeal)).comp φ :=
-        (BialgHom.comp_assoc _ _ _).symm
-    _ = ((Bialgebra.Quotient.mkBialgHom (reduction R H'').toIdeal).comp ψ).comp φ := by
-        rw [reductionBialgHom_comp_mkBialgHom]
-    _ = (Bialgebra.Quotient.mkBialgHom (reduction R H'').toIdeal).comp (ψ.comp φ) :=
-        BialgHom.comp_assoc _ _ _
-    _ = (reductionBialgHom (ψ.comp φ)).comp
-          (Bialgebra.Quotient.mkBialgHom (reduction R H).toIdeal) :=
-        (reductionBialgHom_comp_mkBialgHom (ψ.comp φ)).symm
+  rw [BialgHom.comp_assoc, reductionBialgHom_comp_mkBialgHom, ← BialgHom.comp_assoc,
+    reductionBialgHom_comp_mkBialgHom, BialgHom.comp_assoc, reductionBialgHom_comp_mkBialgHom]
 
 end TauCeti.HopfIdeal
