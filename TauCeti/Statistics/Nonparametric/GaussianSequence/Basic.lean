@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Decision.Risk.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Kernel.Composition.CompNotation
 public import Mathlib.Probability.ProductMeasure
@@ -28,6 +29,7 @@ parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
 ## Main definitions
 
 * `TauCeti.gaussSeqLaw θ ε`: the law of `Y = θ + ε ξ`.
+* `TauCeti.gaussSeqKernel ε`: the Markov observation kernel `θ ↦ gaussSeqLaw θ ε`.
 * `TauCeti.ellipsoid a C`: the ellipsoid `∑' j, a j² θ j² ≤ C²`, the sum taken in `ℝ≥0∞`.
 * `TauCeti.gaussSeqRisk κ θ ε`: the squared-error risk of a randomized estimator `κ`.
 * `TauCeti.gaussSeqMinimax Θ ε`: the minimax risk over `Θ`.
@@ -36,8 +38,11 @@ parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
 
 ## Main results
 
-* `TauCeti.gaussSeqRisk_diagonal`: the diagonal estimator `y ↦ c ⊙ y` is measurable and its risk
-  is `∑' j, (c j² ε² + (1 - c j)² θ j²)`.
+* `TauCeti.gaussSeqRisk_deterministic_diagonal_mul`, `TauCeti.gaussSeqRisk_diagonal`: the risk
+  of the diagonal estimator `y ↦ c ⊙ y` is `∑' j, (c j² ε² + (1 - c j)² θ j²)`.
+* `TauCeti.gaussSeqMinimax_eq_minimaxRisk`: the minimax risk over `Θ` is Mathlib's
+  `ProbabilityTheory.minimaxRisk` for the squared sequence error and the observation kernel
+  restricted to `Θ`.
 * `TauCeti.map_restrict_gaussSeqLaw_eq`: if `θ` and `θ'` agree outside a finite set `S`, the
   coordinates outside `S` have the same law under `gaussSeqLaw θ ε` and `gaussSeqLaw θ' ε`.
 * `TauCeti.ellipsoid_mono`: lowering the squared weights and raising the squared radius enlarges
@@ -102,6 +107,27 @@ theorem measurePreserving_eval_gaussSeqLaw (θ : ℕ → ℝ) (ε : ℝ) (j : �
   rw [gaussSeqLaw_def]
   exact measurePreserving_eval_infinitePi _ j
 
+/-- The observation with parameter `θ` is the noise `ε ξ` translated by `θ`. -/
+theorem gaussSeqLaw_eq_map_add (θ : ℕ → ℝ) (ε : ℝ) :
+    gaussSeqLaw θ ε = (gaussSeqLaw 0 ε).map (θ + ·) := by
+  refine Eq.trans ?_ (Measure.infinitePi_map_pi (μ := fun _ ↦ gaussianReal 0 (ε ^ 2).toNNReal)
+    (f := fun j x ↦ θ j + x) fun j ↦ measurable_const_add (θ j)).symm
+  simp [gaussSeqLaw_def, gaussianReal_map_const_add]
+
+/-- The observation kernel `θ ↦ gaussSeqLaw θ ε` of the Gaussian sequence model. -/
+def gaussSeqKernel (ε : ℝ) : Kernel (ℕ → ℝ) (ℕ → ℝ) :=
+  (Kernel.id ×ₖ Kernel.const _ (gaussSeqLaw 0 ε)).map fun p ↦ p.1 + p.2
+
+@[simp]
+theorem gaussSeqKernel_apply (ε : ℝ) (θ : ℕ → ℝ) : gaussSeqKernel ε θ = gaussSeqLaw θ ε := by
+  rw [gaussSeqKernel, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
+    Kernel.const_apply, Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop),
+    gaussSeqLaw_eq_map_add θ]
+  rfl
+
+instance (ε : ℝ) : IsMarkovKernel (gaussSeqKernel ε) :=
+  ⟨fun θ ↦ by rw [gaussSeqKernel_apply]; infer_instance⟩
+
 /-- The coordinates of the observation with index in a set `{j | p j}` have the product of the
 Gaussian laws of mean `θ j` and variance `ε²` over that set. -/
 theorem gaussSeqLaw_map_restrict (θ : ℕ → ℝ) (ε : ℝ) (p : ℕ → Prop) :
@@ -132,6 +158,11 @@ def ellipsoid (a : ℕ → ℝ) (C : ℝ) : Set (ℕ → ℝ) :=
 theorem mem_ellipsoid {a θ : ℕ → ℝ} {C : ℝ} :
     θ ∈ ellipsoid a C ↔ ∑' j, ENNReal.ofReal (a j ^ 2 * θ j ^ 2) ≤ ENNReal.ofReal (C ^ 2) :=
   Iff.rfl
+
+/-- An ellipsoid is measurable. -/
+@[measurability]
+theorem measurableSet_ellipsoid (a : ℕ → ℝ) (C : ℝ) : MeasurableSet (ellipsoid a C) :=
+  measurableSet_le (Measurable.tsum fun j ↦ by fun_prop) measurable_const
 
 /-- Only `C²` enters an ellipsoid. -/
 @[simp]
@@ -186,6 +217,12 @@ theorem gaussSeqRisk_def (κ : Kernel (ℕ → ℝ) (ℕ → ℝ)) (θ : ℕ →
     gaussSeqRisk κ θ ε = ∫⁻ y, ∑' j, ENNReal.ofReal ((y j - θ j) ^ 2) ∂(κ ∘ₘ gaussSeqLaw θ ε) :=
   (rfl)
 
+/-- Only `ε²` enters the risk. -/
+@[simp]
+theorem gaussSeqRisk_neg (κ : Kernel (ℕ → ℝ) (ℕ → ℝ)) (θ : ℕ → ℝ) (ε : ℝ) :
+    gaussSeqRisk κ θ (-ε) = gaussSeqRisk κ θ ε := by
+  simp [gaussSeqRisk_def]
+
 /-- The risk of a deterministic estimator `T` is the expected squared error of `T Y`. -/
 theorem gaussSeqRisk_deterministic {T : (ℕ → ℝ) → ℕ → ℝ} (hT : Measurable T) (θ : ℕ → ℝ)
     (ε : ℝ) :
@@ -194,13 +231,15 @@ theorem gaussSeqRisk_deterministic {T : (ℕ → ℝ) → ℕ → ℝ} (hT : Mea
   rw [gaussSeqRisk_def, Measure.deterministic_comp_eq_map,
     lintegral_map (Measurable.tsum fun j ↦ by fun_prop) hT]
 
-/-- **Risk of a diagonal estimator.** The diagonal estimator `y ↦ c ⊙ y` is measurable and its
-risk is `∑' j, (c j² ε² + (1 - c j)² θ j²)`. -/
-theorem gaussSeqRisk_diagonal (c θ : ℕ → ℝ) (ε : ℝ) :
-    ∃ hc : Measurable fun y : ℕ → ℝ ↦ fun j ↦ c j * y j,
-      gaussSeqRisk (Kernel.deterministic _ hc) θ ε =
-        ∑' j, ENNReal.ofReal (c j ^ 2 * ε ^ 2 + (1 - c j) ^ 2 * θ j ^ 2) := by
-  refine ⟨by fun_prop, ?_⟩
+/-- The diagonal estimator `y ↦ c ⊙ y` is measurable. -/
+theorem measurable_diagonal_mul (c : ℕ → ℝ) : Measurable fun y : ℕ → ℝ ↦ fun j ↦ c j * y j := by
+  fun_prop
+
+/-- **Risk of a diagonal estimator.** The risk of the diagonal estimator `y ↦ c ⊙ y` is
+`∑' j, (c j² ε² + (1 - c j)² θ j²)`. -/
+theorem gaussSeqRisk_deterministic_diagonal_mul (c θ : ℕ → ℝ) (ε : ℝ) :
+    gaussSeqRisk (Kernel.deterministic _ (measurable_diagonal_mul c)) θ ε =
+      ∑' j, ENNReal.ofReal (c j ^ 2 * ε ^ 2 + (1 - c j) ^ 2 * θ j ^ 2) := by
   have hmeas (j : ℕ) : Measurable fun y : ℕ → ℝ ↦ ENNReal.ofReal ((c j * y j - θ j) ^ 2) := by
     fun_prop
   rw [gaussSeqRisk_deterministic, lintegral_tsum fun j ↦ (hmeas j).aemeasurable]
@@ -220,6 +259,14 @@ theorem gaussSeqRisk_diagonal (c θ : ℕ → ℝ) (ε : ℝ) :
   simp only [NNReal.coe_mul, NNReal.coe_mk, Real.coe_toNNReal _ (sq_nonneg ε)]
   ring
 
+/-- **Risk of a diagonal estimator.** The diagonal estimator `y ↦ c ⊙ y` is measurable and its
+risk is `∑' j, (c j² ε² + (1 - c j)² θ j²)`. -/
+theorem gaussSeqRisk_diagonal (c θ : ℕ → ℝ) (ε : ℝ) :
+    ∃ hc : Measurable fun y : ℕ → ℝ ↦ fun j ↦ c j * y j,
+      gaussSeqRisk (Kernel.deterministic _ hc) θ ε =
+        ∑' j, ENNReal.ofReal (c j ^ 2 * ε ^ 2 + (1 - c j) ^ 2 * θ j ^ 2) :=
+  ⟨measurable_diagonal_mul c, gaussSeqRisk_deterministic_diagonal_mul c θ ε⟩
+
 /-! ### Minimax risks -/
 
 /-- The minimax risk over `Θ` in the Gaussian sequence model: the infimum over randomized
@@ -231,6 +278,21 @@ theorem gaussSeqMinimax_def (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
     gaussSeqMinimax Θ ε =
       ⨅ κ : {κ : Kernel (ℕ → ℝ) (ℕ → ℝ) // IsMarkovKernel κ}, ⨆ θ ∈ Θ, gaussSeqRisk κ.val θ ε :=
   (rfl)
+
+/-- The minimax risk over `Θ` is Mathlib's `ProbabilityTheory.minimaxRisk` for the squared
+sequence error and the observation kernel restricted to `Θ`. -/
+theorem gaussSeqMinimax_eq_minimaxRisk (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
+    gaussSeqMinimax Θ ε =
+      minimaxRisk (fun (θ : Θ) (y : ℕ → ℝ) ↦ ∑' j, ENNReal.ofReal ((y j - θ.val j) ^ 2))
+        ((gaussSeqKernel ε).comap Subtype.val measurable_subtypeVal) := by
+  simp only [gaussSeqMinimax_def, minimaxRisk, iInf_subtype', iSup_subtype', Kernel.comp_apply,
+    Kernel.comap_apply, gaussSeqKernel_apply, gaussSeqRisk_def]
+
+/-- Only `ε²` enters the minimax risk. -/
+@[simp]
+theorem gaussSeqMinimax_neg (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
+    gaussSeqMinimax Θ (-ε) = gaussSeqMinimax Θ ε := by
+  simp [gaussSeqMinimax_def]
 
 /-- The minimax risk is at most the largest risk over `Θ` of any randomized estimator. -/
 theorem gaussSeqMinimax_le (κ : Kernel (ℕ → ℝ) (ℕ → ℝ)) [IsMarkovKernel κ] (Θ : Set (ℕ → ℝ))
@@ -273,6 +335,12 @@ theorem gaussSeqLinearMinimax_def (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
       ⨅ c : ℕ → ℝ, ⨆ θ ∈ Θ, ∑' j, ENNReal.ofReal (c j ^ 2 * ε ^ 2 + (1 - c j) ^ 2 * θ j ^ 2) :=
   (rfl)
 
+/-- Only `ε²` enters the linear minimax risk. -/
+@[simp]
+theorem gaussSeqLinearMinimax_neg (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
+    gaussSeqLinearMinimax Θ (-ε) = gaussSeqLinearMinimax Θ ε := by
+  simp [gaussSeqLinearMinimax_def]
+
 /-- The linear minimax risk is at most the largest risk over `Θ` of any diagonal estimator. -/
 theorem gaussSeqLinearMinimax_le (c : ℕ → ℝ) (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
     gaussSeqLinearMinimax Θ ε ≤
@@ -309,8 +377,7 @@ deterministic estimator. -/
 theorem gaussSeqMinimax_le_gaussSeqLinearMinimax (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
     gaussSeqMinimax Θ ε ≤ gaussSeqLinearMinimax Θ ε := by
   refine le_gaussSeqLinearMinimax fun c ↦ ?_
-  obtain ⟨hc, -⟩ := gaussSeqRisk_diagonal c 0 ε
-  refine (gaussSeqMinimax_le (Kernel.deterministic _ hc) Θ ε).trans_eq ?_
-  exact biSup_congr fun θ _ ↦ (gaussSeqRisk_diagonal c θ ε).choose_spec
+  refine (gaussSeqMinimax_le (Kernel.deterministic _ (measurable_diagonal_mul c)) Θ ε).trans_eq ?_
+  exact biSup_congr fun θ _ ↦ gaussSeqRisk_deterministic_diagonal_mul c θ ε
 
 end TauCeti
