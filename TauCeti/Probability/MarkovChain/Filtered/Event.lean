@@ -32,8 +32,10 @@ variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace S]
   {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → S} {κ : Kernel S S} {μ : Measure Ω}
   [IsMarkovKernel κ]
 
-/-- The one-step law on history events gives the defining conditional expectations. -/
-private theorem isMarkovChain_of_map_restrict_add_one [IsFiniteMeasure μ]
+/-- An adapted process on a finite measure space is Markov if, on every event known at time `n`,
+the restricted law of the next state is one kernel step from the restricted law of the current
+state. -/
+theorem isMarkovChain_of_map_restrict_add_one [IsFiniteMeasure μ]
     (hX : Adapted ℱ X)
     (h : ∀ (n : ℕ) {A : Set Ω}, MeasurableSet[ℱ n] A →
       (μ.restrict A).map (X (n + 1)) = κ ∘ₘ (μ.restrict A).map (X n)) :
