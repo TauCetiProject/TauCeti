@@ -261,16 +261,6 @@ lemma universalCoefficientEquivOfRetraction_symm_apply {i j : α} (hij : j + 1 =
       extToHomology.{w} k X Y i j e + kroneckerSectionOfRetraction k X Y i r hr g :=
   Function.Exact.splitSurjectiveEquiv_symm_apply _ _ _ e g
 
-/-- The inverse of `TauCeti.ChainComplex.universalCoefficientEquivOfRetraction` restricts to
-`TauCeti.ChainComplex.extToHomology` on the first factor. -/
-lemma universalCoefficientEquivOfRetraction_symm_inl {i j : α} (hij : j + 1 = i)
-    [Projective (X.cycles j)] [IsSplitMono (X.iCycles j)] (r : X.X i ⟶ X.cycles i)
-    (hr : X.iCycles i ≫ r = 𝟙 _) (e : Ext.{w} (X.homology j) Y 1) :
-    (universalCoefficientEquivOfRetraction k X Y hij r hr).symm (e, 0) =
-      extToHomology k X Y i j e :=
-  (LinearMap.congr_fun ((exact_extToHomology_kronecker hij).splitSurjectiveEquiv
-    (extToHomology_injective hij) _).property.left e).symm
-
 /-- The second component of `TauCeti.ChainComplex.universalCoefficientEquivOfRetraction` is the
 Kronecker map. -/
 @[simp]
@@ -299,8 +289,8 @@ inclusion `TauCeti.ChainComplex.extToHomology` of the `Ext` term on the first fa
 @[simp]
 lemma universalCoefficientEquiv_symm_inl {i j : α} (hij : j + 1 = i) [Projective (X.cycles j)]
     [IsSplitMono (X.iCycles j)] [IsSplitMono (X.iCycles i)] (e : Ext.{w} (X.homology j) Y 1) :
-    (universalCoefficientEquiv k X Y hij).symm (e, 0) = extToHomology k X Y i j e :=
-  universalCoefficientEquivOfRetraction_symm_inl hij _ (IsSplitMono.id _) e
+    (universalCoefficientEquiv k X Y hij).symm (e, 0) = extToHomology k X Y i j e := by
+  simp [universalCoefficientEquiv]
 
 /-- The second component of the splitting `TauCeti.ChainComplex.universalCoefficientEquiv` is the
 Kronecker map. -/

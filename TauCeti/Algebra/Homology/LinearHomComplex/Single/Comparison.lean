@@ -364,10 +364,9 @@ theorem homologyMap_precomp_linearHomComplexSingleHomologyIso_inv
             (K₁.restriction ComplexShape.embeddingDownIntUpInt) k Y)
           ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map
             (HomologicalComplex.restrictionMap φ ComplexShape.embeddingDownIntUpInt).op) i ≫
-        (linearHomComplexSingleHomologyIso k K₁ Y i).inv := by
-  rw [Iso.inv_comp_eq, ← Category.assoc,
-    ← homologyMap_precomp_linearHomComplexSingleHomologyIso_hom, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id]
+        (linearHomComplexSingleHomologyIso k K₁ Y i).inv :=
+  (CommSq.mk
+    (homologyMap_precomp_linearHomComplexSingleHomologyIso_hom (k := k) φ Y i)).vert_inv.w.symm
 
 /-- `CochainComplex.linearHomComplexSingleHomologyIso` is natural with respect to postcomposition by
 a coefficient morphism `g : Y₁ ⟶ Y₂`. -/
@@ -394,10 +393,9 @@ theorem homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv
       homologyMap
           (_root_.ChainComplex.linearYonedaObjMap k
             (K.restriction ComplexShape.embeddingDownIntUpInt) g) i ≫
-        (linearHomComplexSingleHomologyIso k K Y₂ i).inv := by
-  rw [Iso.inv_comp_eq, ← Category.assoc,
-    ← homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id]
+        (linearHomComplexSingleHomologyIso k K Y₂ i).inv :=
+  (CommSq.mk
+    (homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom (k := k) K g i)).vert_inv.w.symm
 
 /-- `CochainComplex.linearHomComplexSingleHomologyIso` intertwines `homologyπ` with
 `CochainComplex.linearHomComplexSingleCyclesIso`. -/
@@ -419,10 +417,8 @@ lemma homologyπ_linearHomComplexSingleHomologyIso_inv (K : CochainComplex C ℤ
       (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).homologyπ i ≫
         (linearHomComplexSingleHomologyIso k K Y i).inv =
       (linearHomComplexSingleCyclesIso k K Y i).inv ≫
-        (linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i := by
-  rw [← cancel_mono (linearHomComplexSingleHomologyIso k K Y i).hom, Category.assoc,
-    Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    homologyπ_linearHomComplexSingleHomologyIso_hom, Iso.inv_hom_id_assoc]
+        (linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i :=
+  (CommSq.mk (homologyπ_linearHomComplexSingleHomologyIso_hom (k := k) K Y i)).vert_inv.w
 
 /-- On cocycles, `CochainComplex.linearHomComplexSingleHomologyIso` removes the sign
 `(-1)^(i(i + 1) / 2)` and sends the class of a cocycle `φ` directly to the class of
