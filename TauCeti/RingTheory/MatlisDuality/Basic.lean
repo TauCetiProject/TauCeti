@@ -504,10 +504,14 @@ theorem MatlisDual.evalₗ_apply (N : Type w) [AddCommGroup N] [Module R N] (x :
     equivLinearMap R E _ (evalₗ R E N x) φ = equivLinearMap R E N φ x :=
   (rfl)
 
-/-- Evaluation into the bidual is injective exactly when the maps `N → E` separate points. -/
-private theorem MatlisDual.eq_of_forall_apply_eq {N : Type w} [AddCommGroup N] [Module R N]
-    (hN : Function.Injective (evalₗ R E N)) (x y : N) (h : ∀ φ : N →ₗ[R] E, φ x = φ y) : x = y :=
-  hN (MatlisDual.ext fun φ ↦ by rw [evalₗ_apply, evalₗ_apply]; exact h (equivLinearMap R E N φ))
+/-- **Evaluation into the bidual is injective exactly when the maps `N → E` separate points.** -/
+theorem MatlisDual.injective_evalₗ_iff {N : Type w} [AddCommGroup N] [Module R N] :
+    Function.Injective (evalₗ R E N) ↔ ∀ x y : N, (∀ φ : N →ₗ[R] E, φ x = φ y) → x = y := by
+  refine ⟨fun hN x y h ↦ hN (MatlisDual.ext fun φ ↦ ?_), fun h x y hxy ↦ h x y fun φ ↦ ?_⟩
+  · rw [evalₗ_apply, evalₗ_apply]
+    exact h (equivLinearMap R E N φ)
+  · simpa [evalₗ_apply] using
+      congrArg (fun ξ ↦ equivLinearMap R E _ ξ ((equivLinearMap R E N).symm φ)) hxy
 
 section Faithful
 
@@ -526,7 +530,8 @@ theorem MatlisDual.faithfulSMul_op_iff [Module A N] [IsScalarTower R A N]
     (hN : Function.Injective (evalₗ R E N)) :
     FaithfulSMul Aᵐᵒᵖ (MatlisDual R E N) ↔ FaithfulSMul A N :=
   ⟨fun _ ↦ faithfulSMul_of_faithfulSMul_op (R := R) (E := E), fun _ ↦ ⟨fun {_ _} hab ↦
-    injective_linearMapOpAction R N E (eq_of_forall_apply_eq hN) (LinearMap.ext hab)⟩⟩
+    injective_linearMapOpAction R N E ((injective_evalₗ_iff (R := R) (E := E)).mp hN)
+      (LinearMap.ext hab)⟩⟩
 
 /-- A right module is faithful if its dual is faithful. -/
 theorem MatlisDual.faithfulSMul_op_of_faithfulSMul [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
@@ -541,7 +546,8 @@ theorem MatlisDual.faithfulSMul_iff [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐ�
     (hN : Function.Injective (evalₗ R E N)) :
     FaithfulSMul A (MatlisDual R E N) ↔ FaithfulSMul Aᵐᵒᵖ N :=
   ⟨fun _ ↦ faithfulSMul_op_of_faithfulSMul (R := R) (E := E), fun _ ↦ ⟨fun {_ _} hab ↦
-    injective_linearMapRightAction R N E (eq_of_forall_apply_eq hN) (LinearMap.ext hab)⟩⟩
+    injective_linearMapRightAction R N E ((injective_evalₗ_iff (R := R) (E := E)).mp hN)
+      (LinearMap.ext hab)⟩⟩
 
 end Faithful
 

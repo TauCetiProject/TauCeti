@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Artinian.Defs
 public import TauCeti.RingTheory.DominantDimension.Basic
 
-import TauCeti.RingTheory.Finiteness.Faithful
 import TauCeti.RingTheory.MatlisDuality.ArtinAlgebra
 
 /-!
