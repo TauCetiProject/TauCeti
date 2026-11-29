@@ -53,6 +53,7 @@ variable {n : ℕ}
 `affineParam k z` of the sphere-quotient model, with homogeneous coordinates
 `Fin.insertNth k 1 z`, is sent to the line through `Fin.insertNth k 1 z`, the value at `z` of the
 inverse of the standard affine chart of index `k` of the projectivization. -/
+@[simp]
 theorem homeomorphProjectivization_affineParam (k : Fin (n + 1)) (z : Fin n → ℂ) :
     homeomorphProjectivization n (affineParam k z) = (Projectivization.affineChart k).symm z := by
   rw [affineParam_def, homeomorphProjectivization_mk, Projectivization.affineChart_symm_apply,
@@ -63,12 +64,15 @@ theorem homeomorphProjectivization_affineParam (k : Fin (n + 1)) (z : Fin n → 
   ext j
   induction j using Fin.succAboveCases k <;> simp
 
-/-- The inverse of the homeomorphism sends the inverse chart of index `k` of the projectivization
-to that of the sphere-quotient model. -/
-theorem homeomorphProjectivization_symm_affineChart_symm (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    (homeomorphProjectivization n).symm ((Projectivization.affineChart k).symm z) =
-      affineParam k z :=
-  (homeomorphProjectivization n).symm_apply_eq.2 (homeomorphProjectivization_affineParam k z).symm
+/-- The inverse of the homeomorphism sends the inverse chart of index `k` of the projectivization,
+the line through `Fin.insertNth k 1 z`, to that of the sphere-quotient model. -/
+@[simp]
+theorem homeomorphProjectivization_symm_mk_insertNth (k : Fin (n + 1)) (z : Fin n → ℂ) :
+    (homeomorphProjectivization n).symm
+        (Projectivization.mk ℂ (Fin.insertNth k 1 z) (Fin.insertNth_one_ne_zero k z)) =
+      affineParam k z := by
+  rw [Homeomorph.symm_apply_eq, homeomorphProjectivization_affineParam,
+    Projectivization.affineChart_symm_apply]
 
 /-- On the affine open of index `k` of the sphere-quotient model, the homeomorphism is read in the
 charts of index `k` of the two models. -/
@@ -85,7 +89,7 @@ private theorem homeomorphProjectivization_symm_eq_affineParam_comp {k : Fin (n 
     {y : ℙ ℂ (Fin (n + 1) → ℂ)} (hy : y ∈ Projectivization.affineOpen k) :
     (homeomorphProjectivization n).symm y =
       affineParam k (Projectivization.affineChart k y) := by
-  rw [← homeomorphProjectivization_symm_affineChart_symm,
+  rw [← homeomorphProjectivization_symm_mk_insertNth, ← Projectivization.affineChart_symm_apply,
     (Projectivization.affineChart k).left_inv (by rwa [Projectivization.affineChart_source])]
 
 /-- **The homeomorphism `CPⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)` is holomorphic**, of every order of

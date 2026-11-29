@@ -58,8 +58,8 @@ holomorphic spheres.
   (`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_polynomial`): the class
   of a polynomial sphere is `d` times the generator, and the area of a class is its degree. Every
   holomorphic sphere is polynomial (`TauCeti.RiemannSurface.exists_polynomial_eq_mk`, applied
-  through the biholomorphism `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization`
-  of the two models of projective space), so a holomorphic sphere has area `1` exactly when it is
+  through the biholomorphism `TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization` of the
+  two models of projective space), so a holomorphic sphere has area `1` exactly when it is
   a line `[x] ↦ [A x]` of an injective linear map `A : ℂ² → ℂⁿ⁺²`, read through the
   identification `OnePoint.equivProjectivization` of the Riemann sphere with `ℙ ℂ (Fin 2 → ℂ)`
   (`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_one_iff`). A line has area `1`
@@ -376,33 +376,33 @@ theorem sphereIntegral_fubiniStudyForm_eq_one_of_eq_map
 
 attribute [local instance] Complex.finrank_real_complex_fact
 
-/-- **Holomorphic spheres of area one are lines.** A smooth holomorphic map `u` of the Riemann
+/-- **Holomorphic spheres of area one are lines.** A holomorphic map `u` of the Riemann
 sphere to `CPⁿ⁺¹` has Fubini–Study area `1`, that is, represents the line class, exactly when it
 is a line: the map `[x] ↦ [A x]` of an injective linear map `A : ℂ² → ℂⁿ⁺²`, read through the
 identifications `OnePoint.equivProjectivization` of the Riemann sphere with `ℙ ℂ (Fin 2 → ℂ)` and
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` of `CPⁿ⁺¹` with
 `ℙ ℂ (Fin (n + 2) → ℂ)`. -/
 theorem sphereIntegral_fubiniStudyForm_eq_one_iff {u : OnePoint ℂ → ComplexProjectiveSpace (n + 1)}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin (n + 1) → ℂ) ∞ u)
     (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
       (SmoothAlmostComplexStructure.ofComplexManifold (Fin (n + 1) → ℂ)
         (ComplexProjectiveSpace (n + 1))) u) :
     sphereIntegral (fubiniStudyForm (n + 1)).val (u OnePoint.infty)
-        (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) = 1 ↔
+        (HomotopyGroup.map ⟨u, (isPseudoholomorphic_ofComplexManifold_iff.1 hhol).continuous⟩ rfl
+          ⟦riemannSphereSquare⟧) = 1 ↔
       ∃ (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hA : Function.Injective A),
         ∀ x, homeomorphProjectivization (n + 1) (u x) =
           Projectivization.map A hA (OnePoint.equivProjectivization ℂ x) := by
+  have hmd := isPseudoholomorphic_ofComplexManifold_iff.1 hhol
   refine ⟨fun h ↦ ?_, fun ⟨A, hA, hline⟩ ↦
-    sphereIntegral_fubiniStudyForm_eq_one_of_eq_map (u := ⟨u, hu.continuous⟩) hA hline⟩
+    sphereIntegral_fubiniStudyForm_eq_one_of_eq_map (u := ⟨u, hmd.continuous⟩) hA hline⟩
   -- Read in the projectivization, `u` is holomorphic, hence given by polynomials of some degree
   -- `d`. Its area is `d`, so `d = 1`, and a polynomial sphere of degree one is a line.
   have hhol' :
       MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) (homeomorphProjectivization (n + 1) ∘ u) :=
-    ((contMDiff_homeomorphProjectivization 1).mdifferentiable one_ne_zero).comp
-      (isPseudoholomorphic_ofComplexManifold_iff.1 hhol)
+    ((contMDiff_homeomorphProjectivization 1).mdifferentiable one_ne_zero).comp hmd
   obtain ⟨d, P, hdeg, hinf, hfin⟩ := RiemannSurface.exists_polynomial_eq_mk hhol'
   have hd : d = 1 := Nat.cast_eq_one.1 <|
-    (sphereIntegral_fubiniStudyForm_eq_of_polynomial (u := ⟨u, hu.continuous⟩) hdeg hinf
+    (sphereIntegral_fubiniStudyForm_eq_of_polynomial (u := ⟨u, hmd.continuous⟩) hdeg hinf
       hfin).symm.trans h
   subst hd
   obtain ⟨hc, hinf⟩ := hinf
