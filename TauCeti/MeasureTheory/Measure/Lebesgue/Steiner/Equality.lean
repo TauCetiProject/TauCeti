@@ -365,9 +365,9 @@ private theorem mul_perimeter_trunc_add_four_mul_sq_le
       (S.integrable_two_mul_indicator_posSection.sub
         (S.integrable_mollifiedPositiveSectionWeight (ρ j))).abs
     have hI1 : ∫ y : H, |fEj j y - fEε y| = 2 * volume.real (Ej j ∆ Eε) :=
-      integral_abs_indicator_sub_indicator (hEj_m j).nullMeasurableSet hEε_nm zero_le_two
+      (hEj_m j).nullMeasurableSet.integral_abs_indicator_sub_indicator hEε_nm zero_le_two
     have hI2 : ∫ y : H, |fEε y - steinFD s e y| = 2 * volume.real (steinD s e \ Eε) := by
-      rw [integral_abs_indicator_sub_indicator hEε_nm S.hD zero_le_two, symmDiff_of_le hEε_sub_D]
+      rw [hEε_nm.integral_abs_indicator_sub_indicator S.hD zero_le_two, symmDiff_of_le hEε_sub_D]
     calc ∫ y : H, |fEj j y - mollifiedPositiveSectionWeight s e (ρ j) y|
         ≤ ∫ y : H, (|fEj j y - fEε y| + |fEε y - steinFD s e y| +
             |steinFD s e y - mollifiedPositiveSectionWeight s e (ρ j) y|) :=

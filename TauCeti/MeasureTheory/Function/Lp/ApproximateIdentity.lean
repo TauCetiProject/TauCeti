@@ -417,11 +417,12 @@ theorem tendsto_integral_normed_convolution_mul_sqrt_normed_convolution
   intro r hr
   filter_upwards [hbound.eventually (gt_mem_nhds hr)] with i hi
   rw [Real.dist_eq]
-  refine lt_of_le_of_lt (abs_integral_mul_sqrt_sub_integral_mul_sqrt_le
-    ((phi i).integrable_normed.integrable_convolution _ hf) hf hf_L2
-    ((phi i).integrable_normed.integrable_convolution _ hg) hg
-    (.of_forall fun x ↦ (le_abs_self _).trans
-      (by simpa only [Real.norm_eq_abs] using (phi i).norm_normed_convolution_le hg_bdd x))) hi
+  have hconv := (phi i).integrable_normed.integrable_convolution (lsmul ℝ ℝ) hf
+  refine lt_of_le_of_lt
+    (hconv.abs_integral_mul_sqrt_sub_integral_mul_sqrt_le hf hf_L2
+      ((phi i).integrable_normed.integrable_convolution (lsmul ℝ ℝ) hg) hg
+      (.of_forall fun x ↦ (le_abs_self _).trans
+        (by simpa only [Real.norm_eq_abs] using (phi i).norm_normed_convolution_le hg_bdd x))) hi
 
 /-- For shrinking normalized bumps `phi i` and finite-measure null-measurable sets `A, D` with
 `A ⊆ᵐ D` and `0 ≤ c`, the mollifications `phi i ⋆ 1_A` and `phi i ⋆ (c · 1_D)` satisfy
