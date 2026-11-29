@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Continuity of squared norms from L² to L¹
@@ -112,21 +112,17 @@ theorem tendsto_eLpNorm_one_integral_norm_sq_sub {β : Type*} [MeasurableSpace �
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_eLpNorm_norm_sq_sub hg hlim) (.of_forall fun _ ↦ bot_le) (hmem.mono fun i hfi ↦ ?_)
   have hfi_sq : Integrable (fun p ↦ ‖f i p‖ ^ 2) (μ.prod ν) := hfi.norm.integrable_sq
-  have hcongr : (fun y ↦ (∫ x, ‖f i (x, y)‖ ^ 2 ∂μ) - ∫ x, ‖g (x, y)‖ ^ 2 ∂μ) =ᵐ[ν]
-      fun y ↦ ∫ x, (‖f i (x, y)‖ ^ 2 - ‖g (x, y)‖ ^ 2) ∂μ := by
+  have hbound : ∀ᵐ y ∂ν, ‖(∫ x, ‖f i (x, y)‖ ^ 2 ∂μ) - ∫ x, ‖g (x, y)‖ ^ 2 ∂μ‖ₑ ≤
+      ∫⁻ x, ‖‖f i (x, y)‖ ^ 2 - ‖g (x, y)‖ ^ 2‖ₑ ∂μ := by
     filter_upwards [hfi_sq.prod_left_ae, hg_ae] with y hfy hgy
-    exact (integral_sub hfy hgy).symm
+    exact TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
+      hfy.aestronglyMeasurable hgy.aestronglyMeasurable
   have hφ : AEStronglyMeasurable (fun p ↦ ‖f i p‖ ^ 2 - ‖g p‖ ^ 2) (μ.prod ν) :=
     (hfi_sq.sub hg_sq).aestronglyMeasurable
-  rw [eLpNorm_congr_ae hcongr]
-  calc eLpNorm (fun y ↦ ∫ x, (‖f i (x, y)‖ ^ 2 - ‖g (x, y)‖ ^ 2) ∂μ) 1 ν
-      ≤ ∫⁻ x, eLpNorm (fun y ↦ ‖f i (x, y)‖ ^ 2 - ‖g (x, y)‖ ^ 2) 1 ν ∂μ :=
-        TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top
-          (F := fun y x ↦ ‖f i (x, y)‖ ^ 2 - ‖g (x, y)‖ ^ 2)
-          (hφ.prod_swap.congr (.of_forall fun _ ↦ rfl)) le_rfl ENNReal.one_ne_top
-    _ = ∫⁻ x, ∫⁻ y, ‖‖f i (x, y)‖ ^ 2 - ‖g (x, y)‖ ^ 2‖ₑ ∂ν ∂μ :=
-        lintegral_congr_ae (hφ.prodMk_left.mono fun _ hx ↦ eLpNorm_one_eq_lintegral_eNorm hx)
-    _ = eLpNorm (fun p ↦ ‖f i p‖ ^ 2 - ‖g p‖ ^ 2) 1 (μ.prod ν) := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hφ, lintegral_prod _ hφ.eNorm]
+  rw [eLpNorm_one_eq_lintegral_eNorm
+      (f := fun y ↦ (∫ x, ‖f i (x, y)‖ ^ 2 ∂μ) - ∫ x, ‖g (x, y)‖ ^ 2 ∂μ)
+      (hfi_sq.integral_prod_right.sub hg_sq.integral_prod_right).aestronglyMeasurable,
+    eLpNorm_one_eq_lintegral_eNorm hφ, lintegral_prod_symm _ hφ.eNorm]
+  exact lintegral_mono_ae hbound
 
 end MeasureTheory

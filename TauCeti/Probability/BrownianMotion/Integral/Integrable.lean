@@ -205,15 +205,29 @@ theorem brownianIntegrable_indicator_of_subset_Ioc_prod [SFinite P]
   rw [← Probability.timeMeasure_restrict, Measure.restrict_prod_eq_prod_univ]
   exact Measure.restrict_mono hSt le_rfl
 
+private theorem indicator_fst_eq_prod {α β E : Type*} [Zero E]
+    (S : Set α) (H : α → β → E) :
+    (fun u ω ↦ S.indicator (H · ω) u) =
+      fun u ω ↦ ((S ×ˢ (univ : Set β)).indicator (Function.uncurry H)) (u, ω) := by
+  ext u ω
+  by_cases hu : u ∈ S <;> simp [hu]
+
 /-- Restricting an integrand to `(s, ∞)` preserves finite expected square energy. -/
 theorem BrownianIntegrable.indicator_Ioi (hH : BrownianIntegrable ℱ P H) (s : ℝ≥0) :
     BrownianIntegrable ℱ P (fun u ω ↦ (Ioi s).indicator (H · ω) u) := by
-  have heq : (fun u ω ↦ (Ioi s).indicator (H · ω) u) =
-      fun u ω ↦ ((Ioi s ×ˢ (univ : Set Ω)).indicator (Function.uncurry H)) (u, ω) := by
-    ext u ω
-    by_cases hu : s < u <;> simp [hu]
-  rw [heq]
+  rw [indicator_fst_eq_prod (Ioi s) H]
   exact hH.indicator (measurableSet_predictable_Ioi_prod (i := s) MeasurableSet.univ)
+
+/-- Cutting off a finite-horizon `Lᵖ` integrand to `(s, ∞)` preserves `MemLp`. -/
+theorem memLp_indicator_Ioi_timeMeasure_prod {E : Type*} [TopologicalSpace E]
+    [ESeminormedAddMonoid E] {P : Measure Ω} {p : ℝ≥0∞} {t : ℝ≥0}
+    {H : ℝ≥0 → Ω → E}
+    (hH : MemLp (Function.uncurry H) p ((Probability.timeMeasure t).prod P)) (s : ℝ≥0) :
+    MemLp (Function.uncurry fun u ω ↦ (Ioi s).indicator (H · ω) u) p
+      ((Probability.timeMeasure t).prod P) := by
+  rw [indicator_fst_eq_prod (Ioi s) H, Function.uncurry_def]
+  simp_rw [Prod.mk.eta]
+  exact hH.indicator ((measurableSet_Ioi (a := s)).prod MeasurableSet.univ).nullMeasurableSet
 
 /-- Restriction to a predictable set preserves finite pathwise square energy. -/
 theorem LocallyBrownianIntegrable.indicator (hH : LocallyBrownianIntegrable ℱ P H)

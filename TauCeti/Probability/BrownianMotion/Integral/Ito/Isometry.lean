@@ -345,16 +345,10 @@ theorem eLpNorm_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
       eLpNorm (fun p : ℝ≥0 × Ω ↦ (Ioc s t).indicator (H · p.2) p.1) 2
         ((timeMeasure t).prod P) := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hH_Ioi : MemLp (Function.uncurry fun u ω ↦ (Ioi s).indicator (H · ω) u) 2
-      ((timeMeasure t).prod P) := by
-    convert hH.indicator ((measurableSet_Ioi (a := s)).prod MeasurableSet.univ).nullMeasurableSet
-      using 1
-    ext ⟨u, ω⟩
-    by_cases hu : s < u <;> simp [hu]
   have hsub : eLpNorm (I t - I s) 2 P =
       eLpNorm (fun p : ℝ≥0 × Ω ↦ (Ioi s).indicator (H · p.2) p.1) 2 ((timeMeasure t).prod P) := by
     simpa only [Pi.sub_def, Function.uncurry_def, min_eq_left hst] using
-      (hI.indicator_Ioi hW s).eLpNorm_eq hW hH_Ioi
+      (hI.indicator_Ioi hW s).eLpNorm_eq hW (memLp_indicator_Ioi_timeMeasure_prod hH s)
   exact hsub.trans (eLpNorm_congr_ae (indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod H s t))
 
 /-- The `L²(P)` distance between the elementary gains of a left-measurable `L²` simple strategy on
@@ -409,16 +403,10 @@ theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
     ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
       ∫ p, (Ioc s t).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hH_Ioi : MemLp (Function.uncurry fun u ω ↦ (Ioi s).indicator (H · ω) u) 2
-      ((timeMeasure t).prod P) := by
-    convert hH.indicator ((measurableSet_Ioi (a := s)).prod MeasurableSet.univ).nullMeasurableSet
-      using 1
-    ext ⟨u, ω⟩
-    by_cases hu : s < u <;> simp [hu]
   have heq : ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
       ∫ p, (Ioi s).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
     simpa only [min_eq_left hst] using
-      (hI.indicator_Ioi hW s).integral_sq hW hH_Ioi
+      (hI.indicator_Ioi hW s).integral_sq hW (memLp_indicator_Ioi_timeMeasure_prod hH s)
   exact heq.trans (integral_congr_ae
     ((indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod H s t).mono fun _ hp ↦
       congrArg (· ^ 2) hp))
@@ -565,7 +553,7 @@ theorem eq_predictableMeasure_withDensity_iff (hI : IsItoIntegral ℱ P W H I)
       hH.integrable_sq.integrableOn
     dsimp only [ν]
     rw [ℱ.predictableMeasure_withDensity_apply P T (f := fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)
-      (hI.isStronglyPredictable.measurable.eNorm.pow_const 2)
+      (hI.isStronglyPredictable.measurable.eNorm.pow_const 2).aemeasurable
       (measurableSet_predictable_Ioc_prod s t hA)]
     simp_rw [Real.enorm_sq_eq_ofReal_sq]
     rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _),
