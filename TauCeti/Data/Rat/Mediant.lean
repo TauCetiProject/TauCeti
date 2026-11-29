@@ -12,6 +12,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Rat.Lemmas
 
 /-!
 # The mediant of two rational numbers
@@ -70,10 +71,6 @@ theorem mediant_comm (x y : ℚ) : mediant x y = mediant y x := by
 @[simp]
 theorem mediant_self (x : ℚ) : mediant x x = x := by
   rw [mediant_def, ← two_mul, ← two_mul, mul_div_mul_left _ _ two_ne_zero, Rat.num_div_den]
-
-/-- The sum of the denominators of two rational numbers is positive. -/
-private theorem den_add_den_pos (x y : ℚ) : (0 : ℚ) < (x.den : ℚ) + y.den :=
-  add_pos (Nat.cast_pos.2 x.den_pos) (Nat.cast_pos.2 y.den_pos)
 
 /-- The difference between the mediant and its first argument is a positive multiple of the
 difference of the arguments. -/
