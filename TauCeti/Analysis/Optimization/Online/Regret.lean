@@ -35,6 +35,9 @@ term of the subgradient inequality is subtracted from the bound.
   `∑_{t < T} (g t (x t - u) - m t / 2 * ‖x t - u‖ ^ 2)`; here `g t` is a continuous linear
   functional on a real normed space.
 * `TauCeti.OnlineConvexOptimization.regret_le_sum_apply_sub`: the case `m = 0`.
+* `TauCeti.OnlineConvexOptimization.mul_apply_sub_mul_norm_sq_le`: the estimate
+  `η * φ z - μ / 2 * ‖z‖ ^ 2 ≤ η ^ 2 / (2 * μ) * ‖φ‖ ^ 2` for a continuous linear functional `φ`
+  and `μ > 0`, which bounds one round of a first-order method by the dual norm of its loss.
 * `TauCeti.OnlineConvexOptimization.regret_le_sum_inner_sub_sub`: the same bound in a real inner
   product space, with the subgradients `g t` given as vectors.
 * `TauCeti.OnlineConvexOptimization.regret_le_sum_inner_sub`: its case `m = 0`.
@@ -101,6 +104,20 @@ theorem regret_le_sum_apply_sub (f : ℕ → F → ℝ) (x : ℕ → F) (g : ℕ
     {u : F} (h : ∀ t < T, f t (x t) + g t (u - x t) ≤ f t u) :
     regret f x T u ≤ ∑ t ∈ range T, g t (x t - u) := by
   simpa using regret_le_sum_apply_sub_sub f x g 0 (u := u) fun t ht ↦ by simpa using h t ht
+
+/-- **The dual-norm estimate of one round.** For a continuous linear functional `φ` and `μ > 0`,
+`η * φ z - μ / 2 * ‖z‖ ^ 2 ≤ η ^ 2 / (2 * μ) * ‖φ‖ ^ 2`: a linear gain is offset by a quadratic
+penalty up to the square of the dual norm `‖φ‖`. -/
+theorem mul_apply_sub_mul_norm_sq_le {μ : ℝ} (hμ : 0 < μ) (η : ℝ) (φ : StrongDual ℝ F) (z : F) :
+    η * φ z - μ / 2 * ‖z‖ ^ 2 ≤ η ^ 2 / (2 * μ) * ‖φ‖ ^ 2 := by
+  have h : η * φ z ≤ |η| * (‖φ‖ * ‖z‖) :=
+    (le_abs_self _).trans (by rw [abs_mul, ← Real.norm_eq_abs (φ z)]; gcongr; exact φ.le_opNorm z)
+  have e : η ^ 2 / (2 * μ) * ‖φ‖ ^ 2 - (|η| * (‖φ‖ * ‖z‖) - μ / 2 * ‖z‖ ^ 2) =
+      (|η| * ‖φ‖ - μ * ‖z‖) ^ 2 / (2 * μ) := by
+    rw [← sq_abs η]
+    field_simp
+    ring
+  linarith [div_nonneg (sq_nonneg (|η| * ‖φ‖ - μ * ‖z‖)) (by positivity : (0 : ℝ) ≤ 2 * μ)]
 
 end Normed
 

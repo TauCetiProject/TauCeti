@@ -21,7 +21,8 @@ above its tangent hyperplane: for points `u` and `v`,
 `bregmanDiv ψ u v = ψ u - ψ v - fderiv ℝ ψ v (u - v)`.
 
 For `ψ = ‖·‖ ^ 2` on a real inner product space it is `‖u - v‖ ^ 2`, and for the negative entropy
-on the probability simplex it is the Kullback–Leibler divergence. Bregman divergences are the
+on the probability simplex it is the Kullback–Leibler divergence whenever all coordinates of `v`
+are positive. Bregman divergences are the
 proximity terms of mirror descent, whose analysis rests on two facts proved here: the three-point
 identity, which only uses the linearity of the derivatives, and the lower bound
 `m / 2 * ‖u - v‖ ^ 2 ≤ bregmanDiv ψ u v` for an `m`-strongly convex `ψ` differentiable at `v`.
@@ -37,10 +38,15 @@ the lower bound therefore asks for differentiability at `v`.
 
 * `TauCeti.bregmanDiv_add_bregmanDiv`: the three-point identity
   `bregmanDiv ψ u v + bregmanDiv ψ v w = bregmanDiv ψ u w + (fderiv ℝ ψ w - fderiv ℝ ψ v) (u - v)`.
-* `StrongConvexOn.mul_norm_sub_sq_le_bregmanDiv`: the Bregman divergence of an `m`-strongly convex
-  function is at least `m / 2 * ‖u - v‖ ^ 2`.
-* `ConvexOn.bregmanDiv_nonneg`: the Bregman divergence of a convex function is nonnegative.
-* `TauCeti.bregmanDiv_norm_sq`: the Bregman divergence of `‖·‖ ^ 2` is `‖u - v‖ ^ 2`.
+* `TauCeti.bregmanDiv_const_mul`, `TauCeti.bregmanDiv_add`: the divergence is homogeneous in `ψ`,
+  and additive in `ψ` for summands differentiable at `v`.
+* `StrongConvexOn.mul_norm_sub_sq_le_bregmanDiv`: the Bregman divergence of a function
+  `m`-strongly convex on `K` is at least `m / 2 * ‖u - v‖ ^ 2` for `u, v ∈ K` with `ψ`
+  differentiable at `v`.
+* `ConvexOn.bregmanDiv_nonneg`: the Bregman divergence of a function convex on `K` is nonnegative
+  for `u, v ∈ K` with `ψ` differentiable at `v`.
+* `TauCeti.bregmanDiv_norm_sq`, `TauCeti.bregmanDiv_norm_sq_div_two`: the Bregman divergence of
+  `‖·‖ ^ 2` is `‖u - v‖ ^ 2`, and that of `‖·‖ ^ 2 / 2` is `‖u - v‖ ^ 2 / 2`.
 
 ## References
 
@@ -85,12 +91,37 @@ theorem bregmanDiv_add_bregmanDiv (ψ : F → ℝ) (u v w : F) :
   simp only [bregmanDiv_def, sub_apply, h, map_add]
   ring
 
+/-- The Bregman divergence is homogeneous in the function: that of `c * ψ` is `c` times that of
+`ψ`. No differentiability is needed. -/
+theorem bregmanDiv_const_mul (c : ℝ) (ψ : F → ℝ) (u v : F) :
+    bregmanDiv (fun y ↦ c * ψ y) u v = c * bregmanDiv ψ u v := by
+  rw [bregmanDiv_def, bregmanDiv_def, show (fun y ↦ c * ψ y) = c • ψ from rfl,
+    fderiv_const_smul_field]
+  simp only [smul_apply, smul_eq_mul, Pi.smul_apply]
+  ring
+
+/-- The Bregman divergence is additive in the function, for summands differentiable at `v`. -/
+theorem bregmanDiv_add {φ : F → ℝ} (hψ : DifferentiableAt ℝ ψ v) (hφ : DifferentiableAt ℝ φ v)
+    (u : F) : bregmanDiv (fun y ↦ ψ y + φ y) u v = bregmanDiv ψ u v + bregmanDiv φ u v := by
+  simp only [bregmanDiv_def, fderiv_fun_add hψ hφ, add_apply]
+  ring
+
 /-- The Bregman divergence of `‖·‖ ^ 2` on a real inner product space is the squared distance. -/
+@[simp]
 theorem bregmanDiv_norm_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (u v : E) :
     bregmanDiv (fun x : E ↦ ‖x‖ ^ 2) u v = ‖u - v‖ ^ 2 := by
   rw [bregmanDiv_def, fderiv_norm_sq_apply, norm_sub_sq_real]
   simp only [smul_apply, innerSL_apply_apply, inner_sub_right, real_inner_self_eq_norm_sq,
     real_inner_comm u v, nsmul_eq_mul, Nat.cast_ofNat]
+  ring
+
+/-- The Bregman divergence of `‖·‖ ^ 2 / 2` on a real inner product space is half the squared
+distance. -/
+@[simp]
+theorem bregmanDiv_norm_sq_div_two {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (u v : E) : bregmanDiv (fun x : E ↦ ‖x‖ ^ 2 / 2) u v = ‖u - v‖ ^ 2 / 2 := by
+  have h : (fun x : E ↦ ‖x‖ ^ 2 / 2) = fun x ↦ 2⁻¹ * ‖x‖ ^ 2 := funext fun x ↦ by ring
+  rw [h, bregmanDiv_const_mul, bregmanDiv_norm_sq]
   ring
 
 end TauCeti

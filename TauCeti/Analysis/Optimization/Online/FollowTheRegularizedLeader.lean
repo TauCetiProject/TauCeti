@@ -124,7 +124,7 @@ theorem existsUnique_isFTRL (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
 
 /-- One round of follow the regularized leader: the objective of round `t + 1` decreases from
 `x t` to `x (t + 1)` by at most `η ^ 2 / (2 * μ) * ‖g t‖ ^ 2`. -/
-private theorem add_mul_sum_succ_sub_le (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ) (hη : 0 < η)
+private theorem add_mul_sum_succ_sub_le (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
     (hx : IsFTRL K ψ η g x) (t : ℕ) :
     (ψ (x t) + η * ∑ s ∈ range (t + 1), g s (x t)) -
         (ψ (x (t + 1)) + η * ∑ s ∈ range (t + 1), g s (x (t + 1))) ≤
@@ -132,14 +132,10 @@ private theorem add_mul_sum_succ_sub_le (hψ : StrongConvexOn K μ ψ) (hμ : 0 
   -- The objective of round `t` grows quadratically away from its minimizer `x t`.
   have hgrow := (strongConvexOn_add_mul_sum hψ η g t).mul_norm_sub_sq_le_sub_of_isMinOn
     (hx.mem t) (hx.isMinOn t) (hx.mem (t + 1))
-  -- The new linear loss is bounded by its dual norm.
-  have hg : g t (x t) - g t (x (t + 1)) ≤ ‖g t‖ * ‖x t - x (t + 1)‖ := by
-    rw [← map_sub]
-    exact (Real.le_norm_self _).trans ((g t).le_opNorm _)
-  have hηg := mul_le_mul_of_nonneg_left hg hη.le
-  simp only [sum_range_succ] at hgrow ⊢
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-  nlinarith [sq_nonneg (η * ‖g t‖ - μ * ‖x t - x (t + 1)‖)]
+  -- The new linear loss is offset by the growth up to the square of its dual norm.
+  have hq := mul_apply_sub_mul_norm_sq_le hμ η (g t) (x t - x (t + 1))
+  simp only [sum_range_succ, map_sub] at hgrow hq ⊢
+  linarith
 
 /-- **The regret bound of follow the regularized leader** on linear losses. If the regularizer
 `ψ` is `μ`-strongly convex on `K` with `μ > 0`, `η > 0` and `x` are the iterates of follow the
@@ -157,7 +153,7 @@ theorem sum_apply_sub_le_of_isFTRL (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
     induction n with
     | zero => simp
     | succ n ih =>
-      have hstep := add_mul_sum_succ_sub_le hψ hμ hη hx n
+      have hstep := add_mul_sum_succ_sub_le hψ hμ hx n
       simp only [sum_range_succ] at hstep ⊢
       linarith
   -- The last iterate minimizes the objective of round `T`, in particular below `u`.
