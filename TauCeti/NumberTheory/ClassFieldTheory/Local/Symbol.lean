@@ -37,8 +37,8 @@ every coefficient pairing, in particular at the pairing of a primitive root
 
 The explicit computation goes through `kummerCoeffPairing P`, the pairing `P` read on the Kummer
 coefficients `TauCeti.KummerCoeff F n` of `Gal(Fˢ/F)`: on classes transported by
-`galRepOfZModModuleH1Equiv`, the cup product along `P` is the transported explicit cup product along
-`kummerCoeffPairing P` (`cup_galRepOfZModModuleH1Equiv`).
+`galRepOfModuleH1Equiv`, the cup product along `P` is the transported explicit cup product along
+`kummerCoeffPairing P` (`cup_galRepOfModuleH1Equiv`).
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ coefficients `TauCeti.KummerCoeff F n` of `Gal(Fˢ/F)`: on classes transported b
 
 * `TauCeti.ClassFieldTheory.kummerCoeffPairing_smul`: `kummerCoeffPairing P` is equivariant for
   `Gal(Fˢ/F)`.
-* `TauCeti.ClassFieldTheory.cup_galRepOfZModModuleH1Equiv`: the cup product along `P` of
+* `TauCeti.ClassFieldTheory.cup_galRepOfModuleH1Equiv`: the cup product along `P` of
   transported classes is the transported explicit cup product along `kummerCoeffPairing P`.
 * `TauCeti.ClassFieldTheory.kummerCupPairing_bil`: the pairing is scalar multiplication by the
   chosen-root coordinate.
@@ -100,47 +100,48 @@ section Transport
 variable (P : TopPairing (muNRep n F) (muNRep n F) (muNRep n F))
 
 /-- The coefficient pairing `P` on `muNRep n F`, read on the Kummer coefficients
-`TauCeti.KummerCoeff F n` through the dictionary `galRepOfZModModuleEquiv`
-(`galRepOfZModModuleEquiv_kummerCoeffPairing`). It is the pairing along which cup products on
-`muNRep n F` are computed on explicit cocycles of `Gal(Fˢ/F)` (`cup_galRepOfZModModuleH1Equiv`). -/
+`TauCeti.KummerCoeff F n` through the dictionary `galRepOfModuleEquiv`
+(`galRepOfModuleEquiv_kummerCoeffPairing`). It is the pairing along which cup products on
+`muNRep n F` are computed on explicit cocycles of `Gal(Fˢ/F)` (`cup_galRepOfModuleH1Equiv`). -/
 def kummerCoeffPairing : KummerCoeff F n →+ KummerCoeff F n →+ KummerCoeff F n :=
   (((LinearMap.toAddMonoidHom'.comp P.bil.toAddMonoidHom).compl₂
-      (galRepOfZModModuleEquiv n F (KummerCoeff F n)).toAddMonoidHom).compr₂
-    (galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm.toAddMonoidHom).comp
-    (galRepOfZModModuleEquiv n F (KummerCoeff F n)).toAddMonoidHom
+      (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toAddMonoidHom).compr₂
+    (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm.toAddMonoidHom).comp
+    (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toAddMonoidHom
 
-/-- `kummerCoeffPairing P` is `P` under the dictionary `galRepOfZModModuleEquiv`. -/
-theorem galRepOfZModModuleEquiv_kummerCoeffPairing (x y : KummerCoeff F n) :
-    galRepOfZModModuleEquiv n F (KummerCoeff F n) (kummerCoeffPairing P x y) =
-      P.bil (galRepOfZModModuleEquiv n F (KummerCoeff F n) x)
-        (galRepOfZModModuleEquiv n F (KummerCoeff F n) y) := by
+/-- `kummerCoeffPairing P` is `P` under the dictionary `galRepOfModuleEquiv`. -/
+theorem galRepOfModuleEquiv_kummerCoeffPairing (x y : KummerCoeff F n) :
+    galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n) (kummerCoeffPairing P x y) =
+      P.bil (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n) x)
+        (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n) y) := by
   simp [kummerCoeffPairing]
 
 /-- `kummerCoeffPairing P` is equivariant for `Gal(Fˢ/F)`, since `P` is equivariant for `G_F`. -/
 theorem kummerCoeffPairing_smul (g : AbsoluteGaloisGroup F) (x y : KummerCoeff F n) :
     kummerCoeffPairing P (g • x) (g • y) = g • kummerCoeffPairing P x y := by
   obtain ⟨g, rfl⟩ := (absoluteGaloisGroupRestrictEquiv F).surjective g
-  refine (galRepOfZModModuleEquiv n F (KummerCoeff F n)).injective ?_
-  rw [galRepOfZModModuleEquiv_kummerCoeffPairing, galRepOfZModModuleEquiv_smul,
-    galRepOfZModModuleEquiv_smul, galRepOfZModModuleEquiv_smul, P.equivariant,
-    galRepOfZModModuleEquiv_kummerCoeffPairing]
+  refine (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).injective ?_
+  rw [galRepOfModuleEquiv_kummerCoeffPairing, galRepOfModuleEquiv_smul,
+    galRepOfModuleEquiv_smul, galRepOfModuleEquiv_smul, P.equivariant,
+    galRepOfModuleEquiv_kummerCoeffPairing]
 
 /-- **The cup product along `P` on explicit cocycles**: the cup product along `P` of classes
-transported by `galRepOfZModModuleH1Equiv` is the transport by `galRepOfZModModuleH2Equiv` of
+transported by `galRepOfModuleH1Equiv` is the transport by `galRepOfModuleH2Equiv` of
 their explicit cup product along `kummerCoeffPairing P`. -/
-theorem cup_galRepOfZModModuleH1Equiv (x y : H1 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
-    P.cup 1 1 (galRepOfZModModuleH1Equiv n F (KummerCoeff F n) x)
-        (galRepOfZModModuleH1Equiv n F (KummerCoeff F n) y) =
-      galRepOfZModModuleH2Equiv n F (KummerCoeff F n) (explicitCup11 (AbsoluteGaloisGroup F)
-        (KummerCoeff F n) (KummerCoeff F n) (KummerCoeff F n) (kummerCoeffPairing P)
-        continuous_of_discreteTopology (kummerCoeffPairing_smul P) x y) := by
-  rw [galRepOfZModModuleH1Equiv_apply, galRepOfZModModuleH1Equiv_apply,
+theorem cup_galRepOfModuleH1Equiv (x y : H1 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
+    P.cup 1 1 (galRepOfModuleH1Equiv (ZMod n) F (KummerCoeff F n) x)
+        (galRepOfModuleH1Equiv (ZMod n) F (KummerCoeff F n) y) =
+      galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)
+        (explicitCup11 (AbsoluteGaloisGroup F) (KummerCoeff F n) (KummerCoeff F n)
+          (KummerCoeff F n) (kummerCoeffPairing P) continuous_of_discreteTopology
+          (kummerCoeffPairing_smul P) x y) := by
+  rw [galRepOfModuleH1Equiv_apply, galRepOfModuleH1Equiv_apply,
     P.cup_one_one_explicitH1AddEquivContinuousCohomologyOfDiscrete
       (LinearMap.toAddMonoidHom'.comp P.bil.toAddMonoidHom) (fun _ _ => by simp),
-    galRepOfZModModuleH2Equiv_apply]
+    galRepOfModuleH2Equiv_apply]
   exact congrArg _ (explicitMap2_explicitCup11 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     continuous_of_discreteTopology continuous_of_discreteTopology continuous_of_discreteTopology
-    _ _ _ (galRepOfZModModuleEquiv_kummerCoeffPairing P) x y).symm
+    _ _ _ (galRepOfModuleEquiv_kummerCoeffPairing P) x y).symm
 
 end Transport
 
@@ -150,9 +151,9 @@ of the Kummer classes of `a` and `b` vanishes. -/
 theorem cup_kummerClass_eq_zero_of_add_eq_one
     (P : TopPairing (muNRep n F) (muNRep n F) (muNRep n F)) (hn : IsUnit (n : F)) {a b : Fˣ}
     (hab : (a : F) + b = 1) : P.cup 1 1 (kummerClass F hn a) (kummerClass F hn b) = 0 := by
-  rw [kummerClass_eq_galRepOfZModModuleH1Equiv_kummerMap,
-    kummerClass_eq_galRepOfZModModuleH1Equiv_kummerMap,
-    cup_galRepOfZModModuleH1Equiv, explicitCup11_kummerMap_eq_zero_of_add_eq_one _ _ hn hab,
+  rw [kummerClass_eq_galRepOfModuleH1Equiv_kummerMap,
+    kummerClass_eq_galRepOfModuleH1Equiv_kummerMap,
+    cup_galRepOfModuleH1Equiv, explicitCup11_kummerMap_eq_zero_of_add_eq_one _ _ hn hab,
     map_zero]
 
 /-! ### Exponents of roots of unity with respect to a primitive root -/
@@ -226,13 +227,14 @@ def kummerCupPairing : TopPairing (muNRep n F) (muNRep n F) (muNRep n F) where
       (NeZero.ne n)
     LinearMap.mk₂ (ZMod n)
       (fun x y =>
-        hζs.zmodEquivRootsOfUnity.symm ((galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm x) • y)
+        hζs.zmodEquivRootsOfUnity.symm
+          ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x) • y)
       (fun x x' y => by rw [map_add, map_add, add_smul])
       (fun c x y => by
         have h₁ := ZMod.map_smul
-          (galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm.toAddMonoidHom c x
+          (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm.toAddMonoidHom c x
         have h₂ := ZMod.map_smul hζs.zmodEquivRootsOfUnity.symm.toAddMonoidHom c
-          ((galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm x)
+          ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x)
         simp only [AddEquiv.coe_toAddMonoidHom] at h₁ h₂
         rw [h₁, h₂, smul_eq_mul, mul_smul])
       (fun x y y' => smul_add _ _ _)
@@ -245,21 +247,21 @@ def kummerCupPairing : TopPairing (muNRep n F) (muNRep n F) (muNRep n F) where
 `kummerCupPairing ζ hζ` pairs `x` with `y` to `i • y`, that is `y ^ i` multiplicatively. Every
 `x ∈ μₙ` is a power of `ζ`, so this determines the pairing. -/
 theorem kummerCupPairing_bil_apply {x : (muNRep n F).V} {i : ℤ}
-    (hx : ((((galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm x).toMul :
+    (hx : ((((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x).toMul :
       (SeparableClosure F)ˣ) : SeparableClosure F) = algebraMap F (SeparableClosure F) ζ ^ i)
     (y : (muNRep n F).V) :
     (kummerCupPairing ζ hζ).bil x y = i • y := by
   have hζs := (hζ.map_of_injective (algebraMap F (SeparableClosure F)).injective).isUnit_unit
     (NeZero.ne n)
-  have hu : (((galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm x).toMul :
+  have hu : (((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x).toMul :
       (SeparableClosure F)ˣ) =
       ((hζ.map_of_injective (algebraMap F (SeparableClosure F)).injective).isUnit
         (NeZero.ne n)).unit ^ i :=
     Units.ext (by simp [hx])
   have hi : hζs.zmodEquivRootsOfUnity.symm
-      ((galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm x) = i := by
+      ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x) = i := by
     rw [← hζs.zmodEquivRootsOfUnity_symm_apply_zpow i
-      (hu ▸ ((galRepOfZModModuleEquiv n F (KummerCoeff F n)).symm x).toMul.prop)]
+      (hu ▸ ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x).toMul.prop)]
     exact congrArg _ (Additive.toMul.injective (Subtype.ext hu))
   simp only [kummerCupPairing, LinearMap.mk₂_apply]
   rw [hi, Int.cast_smul_eq_zsmul]
@@ -269,8 +271,8 @@ theorem kummerCoeffPairing_kummerCupPairing_of_eq_pow {x : KummerCoeff F n} {i :
     (hx : ((x.toMul : (SeparableClosure F)ˣ) : SeparableClosure F) =
       algebraMap F (SeparableClosure F) ζ ^ i) (y : KummerCoeff F n) :
     kummerCoeffPairing (kummerCupPairing ζ hζ) x y = i • y := by
-  apply (galRepOfZModModuleEquiv n F (KummerCoeff F n)).injective
-  rw [galRepOfZModModuleEquiv_kummerCoeffPairing, map_zsmul]
+  apply (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).injective
+  rw [galRepOfModuleEquiv_kummerCoeffPairing, map_zsmul]
   exact kummerCupPairing_bil_apply ζ hζ (by simpa only [AddEquiv.symm_apply_apply] using hx) _
 
 /-- The Kummer coefficient pairing is scalar multiplication by the chosen-root coordinate. -/
@@ -279,7 +281,7 @@ theorem kummerCupPairing_bil (x y : (muNRep n F).V) :
     (kummerCupPairing ζ hζ).bil x y = muNRepEquivZMod ζ hζ x • y := by
   obtain ⟨c, rfl⟩ := (muNRepEquivZMod ζ hζ).symm.surjective x
   obtain ⟨i, rfl⟩ := ZMod.natCast_zmod_surjective c
-  have hx := coe_galRepOfZModModuleEquiv_symm_muNRepEquivTrivialFp_symm_natCast n F hζ i
+  have hx := coe_galRepOfModuleEquiv_symm_muNRepEquivTrivialFp_symm_natCast n F hζ i
   rw [← muNRepEquivZMod_symm_apply] at hx
   have h := kummerCupPairing_bil_apply ζ hζ
     (x := (muNRepEquivZMod ζ hζ).symm (i : ZMod n))

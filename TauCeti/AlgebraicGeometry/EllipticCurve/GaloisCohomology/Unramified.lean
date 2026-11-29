@@ -167,7 +167,7 @@ theorem kummerMap_mem_unramifiedTorsionCohomology [DecidableEq K]
 /-- When `W` is integral over `𝒪[K]` with unit discriminant (an elliptic integral model) and `m` is
 prime to the residue characteristic, the local Kummer condition is contained in the unramified
 local condition. -/
-theorem range_kummerMap_le_unramifiedTorsionCohomology [DecidableEq K]
+private theorem range_kummerMap_le_unramifiedTorsionCohomology [DecidableEq K]
     (hmres : (m : 𝓀[K]) ≠ 0) :
     (W.kummerMap m (natCast_ne_zero_of_residueField_natCast_ne_zero hmres).isUnit).range ≤
       W.unramifiedTorsionCohomology m := by
@@ -178,7 +178,7 @@ theorem range_kummerMap_le_unramifiedTorsionCohomology [DecidableEq K]
 prime to the residue characteristic, the kernel of `H¹(G_K, E[m]) → H¹(G_K, E)` is contained in
 `W.unramifiedTorsionCohomology m`. Unlike `range_kummerMap_le_unramifiedTorsionCohomology`, this
 form needs no `DecidableEq K`. -/
-theorem ker_explicitCoeff1_torsionCoeffIncl_le_unramifiedTorsionCohomology
+private theorem ker_explicitCoeff1_torsionCoeffIncl_le_unramifiedTorsionCohomology
     (hmres : (m : 𝓀[K]) ≠ 0) :
     (explicitCoeff1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m) (W.torsionCoeffIncl m)
       continuous_of_discreteTopology).ker ≤ W.unramifiedTorsionCohomology m := by
@@ -251,7 +251,8 @@ theorem torsionRes_mem_unramifiedTorsionCohomology_of_mem_selmerGroup {m : ℕ}
     (hmres : (m : 𝓀[L i]) ≠ 0)
     {c : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)} (hc : c ∈ W.selmerGroup τ m) :
     W.torsionRes (τ i) m c ∈ (W⁄(L i)).unramifiedTorsionCohomology m := by
-  refine (W⁄(L i)).ker_explicitCoeff1_torsionCoeffIncl_le_unramifiedTorsionCohomology m hmres ?_
+  refine ((W⁄(L i)).ker_explicitCoeff1_torsionCoeffIncl_eq_unramifiedTorsionCohomology
+    m hmres).le ?_
   rw [AddMonoidHom.mem_ker, ← pointRes_torsionCoeffIncl]
   exact (W.mem_shafarevichTateGroup_iff τ).mp ((W.mem_selmerGroup_iff τ m).mp hc) i
 
@@ -326,7 +327,7 @@ theorem selmerGroup_le_unramifiedOutsideTorsionCohomology
   have : Finite (R ⧸ v.asIdeal) := hfinite v hv
   obtain ⟨_, _⟩ := hgood v hv
   exact W.torsionRes_mem_unramifiedTorsionCohomology_of_mem_selmerGroup τ v
-    (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hS v hv)) hc
+    (v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr (hS v hv)) hc
 
 end Dedekind
 

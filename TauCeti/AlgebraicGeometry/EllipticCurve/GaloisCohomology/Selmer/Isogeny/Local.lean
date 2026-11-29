@@ -216,7 +216,7 @@ theorem eventually_natCard_localCondition_selmerStructure_eq
   exact Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField _ <| by
     have hd : (φ.baseChange (v.adicCompletion K)).degree = φ.degree := degree_map φ _
     rw [Hom.degree_ofIsogeny, hd]
-    exact v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hTdeg v hv)
+    exact v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr (hTdeg v hv)
 
 /-- **The local conditions of `Sel_φ` and `Sel_φ̂` at a finite place**: if `n = deg φ` is nonzero
 in `K`, then at every finite place `v`, including those dividing `n`,

@@ -70,12 +70,12 @@ variable {n : ℕ} {F : Type} [Field F]
 `μₙ = KummerCoeff F n`. -/
 private def explicitTr (tr : continuousCohomology 2 (muNRep n F) ≃+ ZMod n) :
     H2 (AbsoluteGaloisGroup F) (KummerCoeff F n) ≃+ ZMod n :=
-  (galRepOfZModModuleH2Equiv n F (KummerCoeff F n)).trans tr
+  (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)).trans tr
 
-/-- `explicitTr` applies `galRepOfZModModuleH2Equiv` before `tr`. -/
+/-- `explicitTr` applies `galRepOfModuleH2Equiv` before `tr`. -/
 private theorem explicitTr_apply (tr : continuousCohomology 2 (muNRep n F) ≃+ ZMod n)
     (z : H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
-    explicitTr tr z = tr (galRepOfZModModuleH2Equiv n F (KummerCoeff F n) z) :=
+    explicitTr tr z = tr (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) z) :=
   (rfl)
 
 variable [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]

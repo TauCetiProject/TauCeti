@@ -183,9 +183,9 @@ theorem finite_H1_of_nsmul_eq_zero (hn : (n : F) ≠ 0)
     let : Module (ZMod n) M := AddCommGroup.zmodModule hM
     exact h
   intro _
-  let A := galRepOfZModModule n F M
+  let A := galRepOfModule (ZMod n) F M
   have : Finite (continuousCohomology 1 A) :=
-    finite_continuousCohomology_of_le_one hn A (isSmoothDiscrete_galRepOfZModModule n F M) le_rfl
-  exact Finite.of_equiv _ (galRepOfZModModuleH1Equiv n F M).symm.toEquiv
+    finite_continuousCohomology_of_le_one hn A (isSmoothDiscrete_galRepOfModule (ZMod n) F M) le_rfl
+  exact Finite.of_equiv _ (galRepOfModuleH1Equiv (ZMod n) F M).symm.toEquiv
 
 end TauCeti.ClassFieldTheory

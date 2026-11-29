@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
 import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.GroupTheory.Index.NSmul
 import TauCeti.Algebra.Group.Subgroup.Ker
 -- Proof-only: `#(𝒪[ℚ_p] ⧸ n 𝒪[ℚ_p]) = p ^ v_p(n)`.
@@ -226,6 +227,8 @@ theorem index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
     simpa only [C₂, i, WeierstrassCurve.baseChange] using baseChange_map_integralModel hcomp W₂
   let f' : Hom (W₁.map i).toAffine (W₂.map i).toAffine := f.map i
   have hidx : f'.pointMapHom.range.index = Nat.card f'.pointMapHom.ker := by
+    -- `IsElliptic` depends on the curve, so `rw` with `hC₁` / `hC₂` cannot rewrite the ambient
+    -- instances directly; generalize over the curves `V₁`, `V₂` and substitute with `rfl`.
     have hgo : ∀ {V₁ V₂ : WeierstrassCurve (u.adicCompletion K)} [V₁.IsElliptic] [V₂.IsElliptic],
         C₁.baseChange (u.adicCompletion K) = V₁ →
         C₂.baseChange (u.adicCompletion K) = V₂ →
@@ -234,24 +237,16 @@ theorem index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
       rintro V₁ V₂ _ _ rfl rfl g hg
       exact Hom.index_range_eq_card_ker_of_isElliptic g hg
     exact hgo hC₁ hC₂ f' (by rw [Hom.degree_map]; exact TauCeti.natCast_notMem_maximalPrime hdeg)
-  let eqv₁ := Affine.Point.mapAlongAddEquiv (W := W₁) i
-    (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K)
-  let eqv₂ := Affine.Point.mapAlongAddEquiv (W := W₂) i
-    (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K)
-  have hpt : (eqv₂ : _ →+ _).comp f.pointMapHom = f'.pointMapHom.comp (eqv₁ : _ →+ _) :=
-    AddMonoidHom.ext fun P ↦ by
-      simpa only [AddMonoidHom.comp_apply, AddMonoidHom.coe_ofClass, eqv₁, eqv₂,
+  obtain ⟨hrangeIdx, hcardKer⟩ := AddMonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_addEquiv
+    (f := f.pointMapHom) (f' := f'.pointMapHom)
+    (Affine.Point.mapAlongAddEquiv (W := W₁) i
+      (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K))
+    (Affine.Point.mapAlongAddEquiv (W := W₂) i
+      (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K))
+    (AddMonoidHom.ext fun P ↦ by
+      simpa only [AddMonoidHom.comp_apply, AddMonoidHom.coe_ofClass,
         Affine.Point.mapAlongAddEquiv_apply, Hom.pointMapHom_apply, f'] using
-        (Hom.pointMap_map f i P).symm
-  have hrange : f.pointMapHom.range.map (eqv₂ : _ →+ _) = f'.pointMapHom.range := by
-    rw [AddMonoidHom.map_range, hpt, AddMonoidHom.range_comp_of_surjective _ _ eqv₁.surjective]
-  have hker : f.pointMapHom.ker = f'.pointMapHom.ker.map (eqv₁.symm : _ →+ _) := by
-    simpa only [AddMonoidHom.ker_addEquiv_comp, AddMonoidHom.ker_comp_addEquiv] using
-      congrArg AddMonoidHom.ker hpt
-  have hcardKer : Nat.card f.pointMapHom.ker = Nat.card f'.pointMapHom.ker := by
-    rw [hker]
-    exact (Nat.card_congr (eqv₁.symm.addSubgroupMap f'.pointMapHom.ker).toEquiv).symm
-  rw [← hrange, AddSubgroup.index_map_equiv] at hidx
-  rw [hidx, hcardKer]
+        (Hom.pointMap_map f i P).symm)
+  rw [hrangeIdx, hidx, hcardKer]
 
 end TauCeti.Isogeny.Hom

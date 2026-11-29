@@ -104,7 +104,7 @@ theorem subsingleton_h3_unitsCoeff_of_isOpen (V : Subgroup (AbsoluteGaloisGroup 
   have := finiteExtension_isNonarchimedeanLocalField K E
   have := subsingleton_h3_unitsRep E
   have : Subsingleton (continuousCohomology 3
-      (ofDiscreteModule ℤ (Field.absoluteGaloisGroup E) (unitsRep E).V)) :=
+      (ofDiscreteModule ℤ (Field.absoluteGaloisGroup E) (galRepOfModule ℤ E (UnitsCoeff E)).V)) :=
     (ofDiscreteModuleRestrictScalarsIntEquiv (unitsRep E) 3).injective.subsingleton
   -- Transport along `V ≃ₜ* G_E` and the identification of the units of the separable closures.
   let f : UnitsCoeff E ≃+ UnitsCoeff K :=
@@ -116,9 +116,9 @@ theorem subsingleton_h3_unitsCoeff_of_isOpen (V : Subgroup (AbsoluteGaloisGroup 
   refine subsingleton_continuousCohomology_ofDiscreteModule_of_continuousMulEquiv
     ((absoluteGaloisGroupEquivFixingSubgroup K E E.val).symm.trans
       (absoluteGaloisGroupRestrictEquiv E).symm)
-    ((unitsCoeffEquivUnitsRep E).symm.trans f).toIntLinearEquiv (fun v m => ?_) 3
-  obtain ⟨m, rfl⟩ := (unitsCoeffEquivUnitsRep E).surjective m
-  rw [TopRep.distribMulAction_smul, ← unitsCoeffEquivUnitsRep_smul]
+    ((galRepOfModuleEquiv ℤ E (UnitsCoeff E)).symm.trans f).toIntLinearEquiv (fun v m => ?_) 3
+  obtain ⟨m, rfl⟩ := (galRepOfModuleEquiv ℤ E (UnitsCoeff E)).surjective m
+  rw [TopRep.distribMulAction_smul, ← galRepOfModuleEquiv_smul]
   simp only [AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
     ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.apply_symm_apply, f, AddEquiv.coe_mk,
     Equiv.coe_fn_mk]

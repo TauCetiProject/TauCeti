@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.T
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Unramified
 public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.LocalField
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.NumberTheory.LocalField.NatCastValuation
 
 /-!
@@ -220,9 +220,11 @@ theorem kummerCocycle_eq_zero_of_mem_inertiaSubgroup [DecidableEq K]
 /-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
 `(φ.degree : 𝓀[K]) ≠ 0`, every Kummer class of `φ` is unramified.** -/
 theorem kummerMap_mem_unramifiedKerCohomology [DecidableEq K]
-    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) (P : W₂.toAffine.Point) :
+    let := (φ.isSeparable_dual_and_self_iff.2
+      (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
     φ.kummerMap P ∈ φ.unramifiedKerCohomology := by
+  intro _
   obtain ⟨Q, hQ⟩ := φ.pointCoeffMap_ofIsogeny_surjective (W₂.basePointCoeff P)
   rw [unramifiedKerCohomology_eq_unramifiedH1, kummerMap_eq_H1pi hQ,
     QuotientAddGroup.mk'_apply]
@@ -233,16 +235,18 @@ theorem kummerMap_mem_unramifiedKerCohomology [DecidableEq K]
 /-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
 `(φ.degree : 𝓀[K]) ≠ 0`, the local Kummer image lies in the unramified cohomology.** -/
 theorem range_kummerMap_le_unramifiedKerCohomology [DecidableEq K]
-    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
+    let := (φ.isSeparable_dual_and_self_iff.2
+      (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
     φ.kummerMap.range ≤ φ.unramifiedKerCohomology := by
+  intro _
   rintro _ ⟨P, rfl⟩
   exact φ.kummerMap_mem_unramifiedKerCohomology hdeg P
 
 /-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
 `(φ.degree : 𝓀[K]) ≠ 0`, the kernel of `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)` is contained in
 `H¹_ur(K, E₁[φ])`.** Unlike `range_kummerMap_le_unramifiedKerCohomology`, this form needs no
-`DecidableEq K` or explicit separability instance. -/
+`DecidableEq K`. -/
 theorem localKummerCondition_le_unramifiedKerCohomology
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
     φ.localKummerCondition ≤
@@ -285,9 +289,11 @@ theorem localKummerCondition_eq_unramifiedKerCohomology
 over `𝒪[K]` with unit discriminant (elliptic integral models) and `(φ.degree : 𝓀[K]) ≠ 0`, then
 the image of the local Kummer map equals `φ.unramifiedKerCohomology`. -/
 theorem range_kummerMap_eq_unramifiedKerCohomology [DecidableEq K]
-    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
+    let := (φ.isSeparable_dual_and_self_iff.2
+      (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
     φ.kummerMap.range = φ.unramifiedKerCohomology := by
+  intro _
   rw [range_kummerMap]
   exact φ.localKummerCondition_eq_unramifiedKerCohomology hdeg
 

@@ -291,13 +291,13 @@ theorem exists_openNormalSubgroup_le_muNRep_ρ_eq_self (hn : IsUnit (n : F))
       (IsMulCommutative (Field.absoluteGaloisGroup F ⧸ V.toSubgroup) →
         IsMulCommutative (Field.absoluteGaloisGroup F ⧸ W.toSubgroup)) := by
   have hcard : Nat.card (muNRep n F).V = n :=
-    (Nat.card_congr (galRepOfZModModuleEquiv n F (KummerCoeff F n)).toEquiv).symm.trans
+    (Nat.card_congr (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toEquiv).symm.trans
       (natCard_kummerCoeff hn)
   have : NeZero n := NeZero.of_neZero_natCast F (h := ⟨hn.ne_zero⟩)
   have : IsAddCyclic (muNRep n F).V :=
     isAddCyclic_of_surjective _
       ((kummerCoeffAddEquivZMod hn).symm.trans
-        (galRepOfZModModuleEquiv n F (KummerCoeff F n))).surjective
+        (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n))).surjective
   set K := openActionKernel (Field.absoluteGaloisGroup F) (muNRep n F).V
   refine ⟨V ⊓ K, inf_le_left, fun g hg x => ?_, ?_, fun hV => ?_⟩
   · exact (TopRep.distribMulAction_smul _ g x).symm.trans
@@ -336,7 +336,7 @@ theorem exists_openNormalSubgroup_le_muNRep_ρ_eq_self_of_coprime [Fact n.Prime]
     have : CharP F n := (CharP.charP_iff_prime_eq_zero Fact.out).2 hn0
     have := subsingleton_kummerCoeff_of_charP (n := n) (K := F)
     have hsub : Subsingleton (muNRep n F).V :=
-      (galRepOfZModModuleEquiv n F (KummerCoeff F n)).toEquiv.symm.subsingleton
+      (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toEquiv.symm.subsingleton
     exact ⟨V, le_rfl, fun g _ x ↦ Subsingleton.elim _ _, hV, id⟩
 
 /-- **`μₙ` is inflated from the quotient** by an open normal subgroup `V` acting trivially on it:

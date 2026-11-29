@@ -151,16 +151,16 @@ theorem h2MuEquivZMod_mixed [CharZero F] (n : ℕ) (hn : n ≠ 0) :
   ⟨h2MuEquivZMod F (Nat.cast_ne_zero.mpr hn).isUnit⟩
 
 /-- **The normalized local invariant on explicit `H²(G_F, μₙ)`** (`KummerCoeff F n`), for `n`
-invertible in `F`, obtained by composing `h2MuEquivZMod` with `galRepOfZModModuleH2Equiv`. -/
+invertible in `F`, obtained by composing `h2MuEquivZMod` with `galRepOfModuleH2Equiv`. -/
 def explicitH2MuEquivZMod (hn : IsUnit (n : F)) :
     ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n) ≃+ ZMod n :=
-  (galRepOfZModModuleH2Equiv n F (KummerCoeff F n)).trans (h2MuEquivZMod F hn)
+  (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)).trans (h2MuEquivZMod F hn)
 
-/-- `explicitH2MuEquivZMod` applies `galRepOfZModModuleH2Equiv` before `h2MuEquivZMod`. -/
+/-- `explicitH2MuEquivZMod` applies `galRepOfModuleH2Equiv` before `h2MuEquivZMod`. -/
 theorem explicitH2MuEquivZMod_apply (hn : IsUnit (n : F))
     (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
     explicitH2MuEquivZMod F hn x =
-      h2MuEquivZMod F hn (galRepOfZModModuleH2Equiv n F (KummerCoeff F n) x) :=
+      h2MuEquivZMod F hn (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x) :=
   (rfl)
 
 /-- **Normalization of `explicitH2MuEquivZMod` in `ℚ/ℤ`**: embedding `explicitH2MuEquivZMod F hn x`
@@ -169,7 +169,7 @@ in `ℚ/ℤ` via `k ↦ k/n` equals the Brauer invariant of the corresponding `H
 theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
     (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
     ZMod.toRatAddCircle n (explicitH2MuEquivZMod F hn x) =
-      invMap F (h2MuToBr n F (galRepOfZModModuleH2Equiv n F (KummerCoeff F n) x)) := by
+      invMap F (h2MuToBr n F (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x)) := by
   rw [explicitH2MuEquivZMod_apply, toRatAddCircle_h2MuEquivZMod]
 
 /-! ### Coefficients identified with roots of unity -/

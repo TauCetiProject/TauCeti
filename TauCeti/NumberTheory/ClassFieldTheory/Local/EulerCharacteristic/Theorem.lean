@@ -124,12 +124,12 @@ theorem natCard_H1_eq_mul (M : Type) [AddCommGroup M] [TopologicalSpace M]
       AddCommGroup.zmodModule (fun (_ : M) ↦ card_nsmul_eq_zero')
     exact h
   intro _
-  let A := galRepOfZModModule (Nat.card M) F M
+  let A := galRepOfModule (ZMod (Nat.card M)) F M
   have h := eulerCharacteristic_mixed p F (Nat.card M) Nat.card_pos.ne' A inferInstance
-  rw [← Nat.card_congr (galRepOfZModModuleH0Equiv (Nat.card M) F M).toEquiv,
-    ← Nat.card_congr (galRepOfZModModuleH1Equiv (Nat.card M) F M).toEquiv,
-    ← Nat.card_congr (galRepOfZModModuleH2Equiv (Nat.card M) F M).toEquiv,
-    Nat.card_congr (galRepOfZModModuleEquiv (Nat.card M) F M).symm.toEquiv] at h
+  rw [← Nat.card_congr (galRepOfModuleH0Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    ← Nat.card_congr (galRepOfModuleH1Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    ← Nat.card_congr (galRepOfModuleH2Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    Nat.card_congr (galRepOfModuleEquiv (ZMod (Nat.card M)) F M).symm.toEquiv] at h
   exact h
 
 section ExplicitPrimeToP

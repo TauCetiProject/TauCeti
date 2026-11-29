@@ -91,9 +91,9 @@ private theorem exists_h2MuToBr_cup_kummerClass
       ∀ g k, (W : AbsoluteGaloisGroup K × AbsoluteGaloisGroup K → UnitsCoeff K) (g, k) =
         kummerCoeffIncl K n (kummerCoeffPairing P (kummerCocycle hα g)
           (g • kummerCocycle hβ k)) := by
-  rw [kummerClass_eq_galRepOfZModModuleH1Equiv_kummerCocycleClass K hn hα,
-    kummerClass_eq_galRepOfZModModuleH1Equiv_kummerCocycleClass K hn hβ,
-    cup_galRepOfZModModuleH1Equiv, h2MuToBr_galRepOfZModModuleH2Equiv,
+  rw [kummerClass_eq_galRepOfModuleH1Equiv_kummerCocycleClass K hn hα,
+    kummerClass_eq_galRepOfModuleH1Equiv_kummerCocycleClass K hn hβ,
+    cup_galRepOfModuleH1Equiv, h2MuToBr_galRepOfModuleH2Equiv,
     h2KummerToUnits_explicitH2AddEquivContinuousCohomology,
     AddEquiv.symm_apply_apply, kummerCocycleClass_def, kummerCocycleClass_def,
     QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply, explicitCup11_mk, explicitCoeff2_mk]

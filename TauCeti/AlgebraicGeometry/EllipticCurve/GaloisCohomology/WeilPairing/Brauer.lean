@@ -47,7 +47,7 @@ It is bilinear on the first cohomology of elliptic torsion. -/
 def torsionWeilBrauerPairing : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m) →+
     H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m) →+ Br K :=
   (AddMonoidHom.compHom ((h2MuToBr m K).comp
-    (galRepOfZModModuleH2Equiv m K (KummerCoeff K m)).toAddMonoidHom)).comp
+    (galRepOfModuleH2Equiv (ZMod m) K (KummerCoeff K m)).toAddMonoidHom)).comp
     (W.torsionH1WeilPairing m hm)
 
 /-- The Brauer-valued pairing is the image of the Weil cup product. -/
@@ -55,7 +55,7 @@ def torsionWeilBrauerPairing : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m) →
 theorem torsionWeilBrauerPairing_apply
     (a b : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)) :
     W.torsionWeilBrauerPairing m hm a b =
-      h2MuToBr m K (galRepOfZModModuleH2Equiv m K (KummerCoeff K m)
+      h2MuToBr m K (galRepOfModuleH2Equiv (ZMod m) K (KummerCoeff K m)
         (W.torsionH1WeilPairing m hm a b)) :=
   (rfl)
 
@@ -90,7 +90,7 @@ Brauer group. Its arguments have coefficients in the kernels of `φ` and its dua
 def kerWeilBrauerPairing : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff →+
     H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff →+ Br K :=
   (AddMonoidHom.compHom ((h2MuToBr φ.degree K).comp
-    (galRepOfZModModuleH2Equiv φ.degree K (KummerCoeff K φ.degree)).toAddMonoidHom)).comp
+    (galRepOfModuleH2Equiv (ZMod φ.degree) K (KummerCoeff K φ.degree)).toAddMonoidHom)).comp
     (φ.kerH1WeilPairing hn)
 
 /-- The Brauer-valued isogeny pairing is the image of the isogeny Weil cup product. -/
@@ -99,7 +99,7 @@ theorem kerWeilBrauerPairing_apply
     (a : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff)
     (b : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
     φ.kerWeilBrauerPairing hn a b =
-      h2MuToBr φ.degree K (galRepOfZModModuleH2Equiv φ.degree K (KummerCoeff K φ.degree)
+      h2MuToBr φ.degree K (galRepOfModuleH2Equiv (ZMod φ.degree) K (KummerCoeff K φ.degree)
         (φ.kerH1WeilPairing hn a b)) :=
   (rfl)
 

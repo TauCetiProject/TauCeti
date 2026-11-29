@@ -113,7 +113,7 @@ theorem finiteKummerRatio_eq_one_of_isElliptic_integralModel
   have heq := Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
     (f := Hom.ofIsogeny (φ.map (algebraMap K (v.adicCompletion K)))) (by
       rw [Hom.degree_ofIsogeny, degree_map]
-      exact v.residueField_adicCompletion_natCast_ne_zero_of_notMem hφ)
+      exact v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr hφ)
   have := (Hom.ofIsogeny (φ.map (algebraMap K (v.adicCompletion K)))).finite_ker_pointMapHom
     (Hom.ofIsogeny_ne_zero _)
   rw [finiteKummerRatio_def, kummerRatio_def, heq,

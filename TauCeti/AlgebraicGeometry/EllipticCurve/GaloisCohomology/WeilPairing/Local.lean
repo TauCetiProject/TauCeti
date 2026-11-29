@@ -76,7 +76,8 @@ theorem toRatAddCircle_localTateWeilPairing
   rw [W.localTateWeilPairing_apply m hm, W.torsionWeilBrauerPairing_apply m hm]
   exact toRatAddCircle_explicitH2MuEquivZMod K hm _
 
-/-- Pointwise comparison between `localTateWeilPairing` and `dualityMap1` followed by
+/-- Pointwise comparison between `localTateWeilPairing` and `dualityMap1`, transporting the second
+argument by `explicitCoeff1` along `W.torsionCoeffWeilDual m hm` and the output by
 `explicitH2MuEquivZMod`. -/
 theorem localTateWeilPairing_eq_dualityMap1
     (a b : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)) :
@@ -158,7 +159,8 @@ theorem localTateKerWeilPairing_explicitCoeff1_torsionCoeffToDualKerCoeff
   simp only [localTateKerWeilPairing_apply, localTateWeilPairing_apply,
     kerH1WeilPairing_explicitCoeff1_torsionCoeffToDualKerCoeff]
 
-/-- Pointwise comparison between `localTateKerWeilPairing` and `dualityMap1` followed by
+/-- Pointwise comparison between `localTateKerWeilPairing` and `dualityMap1`, transporting the
+second argument by `explicitCoeff1` along `φ.kerCoeffWeilDual hn` and the output by
 `explicitH2MuEquivZMod`. -/
 theorem localTateKerWeilPairing_eq_dualityMap1
     (a : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff)

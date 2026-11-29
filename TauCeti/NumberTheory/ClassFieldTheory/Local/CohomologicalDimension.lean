@@ -59,14 +59,18 @@ attribute [local instance] TopRep.distribMulAction
 /-- The coefficient dictionary from the module of the units formation, over `Gal(Kˢ/K)`, to
 `unitsRep K`, over `G_K`: both are `TauCeti.UnitsCoeff K`. -/
 private def unitsFormationToUnitsRep : (unitsFormation K).module.V ≃ₗ[ℤ] (unitsRep K).V :=
-  ((unitsCoeffEquivUnitsFormation K).symm.trans (unitsCoeffEquivUnitsRep K)).toIntLinearEquiv
+  ((unitsCoeffEquivUnitsFormation K).symm.trans
+    (galRepOfModuleEquiv ℤ K (UnitsCoeff K))).toIntLinearEquiv
 
 /-- The dictionary sends the image of `y : UnitsCoeff K` in the units formation to its image in
 `unitsRep K`. -/
 private theorem unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation (y : UnitsCoeff K) :
     unitsFormationToUnitsRep K (unitsCoeffEquivUnitsFormation K y) =
-      unitsCoeffEquivUnitsRep K y := by
-  simp [unitsFormationToUnitsRep]
+      galRepOfModuleEquiv ℤ K (UnitsCoeff K) y := by
+  change (galRepOfModuleEquiv ℤ K (UnitsCoeff K))
+      ((unitsCoeffEquivUnitsFormation K).symm (unitsCoeffEquivUnitsFormation K y)) =
+    galRepOfModuleEquiv ℤ K (UnitsCoeff K) y
+  rw [AddEquiv.symm_apply_apply]
 
 /-- The dictionary is equivariant along the restriction isomorphism `G_K ≃ Gal(Kˢ/K)`. -/
 private theorem unitsFormationToUnitsRep_smul (g : Field.absoluteGaloisGroup K)
@@ -76,7 +80,8 @@ private theorem unitsFormationToUnitsRep_smul (g : Field.absoluteGaloisGroup K)
   obtain ⟨y, rfl⟩ := (unitsCoeffEquivUnitsFormation K).surjective x
   rw [TopRep.distribMulAction_smul, TopRep.distribMulAction_smul, ← Formation.toRep_ρ_apply,
     ← unitsCoeffEquivUnitsFormation_smul, unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation,
-    unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation, unitsCoeffEquivUnitsRep_smul]
+    unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation, galRepOfModuleEquiv_smul]
+  rfl
 
 /-- **Vanishing transfers from the units formation to `unitsRep K`**, along the restriction
 isomorphism `G_K ≃ₜ* Gal(Kˢ/K)` and the coefficient dictionary. -/

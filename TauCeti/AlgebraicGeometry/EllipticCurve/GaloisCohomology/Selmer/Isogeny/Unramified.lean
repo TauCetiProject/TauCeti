@@ -180,7 +180,7 @@ theorem selmerGroup_le_unramifiedOutsideKerCohomology {S : Set (HeightOneSpectru
   have : Finite (R ⧸ v.asIdeal) := hfinite v hv
   obtain ⟨_, _⟩ := hgood v hv
   exact φ.kerRes_mem_unramifiedKerCohomology_of_mem_selmerGroup τ v
-    (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hS v hv)) hc
+    (v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr (hS v hv)) hc
 
 /-- **Presentation of `Sel_φ` relative to an exceptional set `S` over a Dedekind domain whose
 height-one primes outside `S` have finite residue fields.** If both displayed base-changed
@@ -215,7 +215,7 @@ theorem mem_selmerGroup_iff_mem_unramifiedOutsideKerCohomology_and_forall_kerRes
     obtain ⟨_, _⟩ := hgood₂ v hv
     rw [← φ.selmerStructure_localCondition τ v,
       φ.localCondition_selmerStructure_eq_unramifiedKerCohomology τ v
-        (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hS v hv))]
+        (v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr (hS v hv))]
     exact mem_unramifiedOutsideKerCohomology_iff.mp hur v hv
 
 end DedekindOutsideS
@@ -255,7 +255,7 @@ theorem eventually_localCondition_selmerStructure_eq_unramifiedKerCohomology
     eventually_isElliptic_integralModel_adicCompletion R W₂] with v hv ⟨_, _⟩
   obtain ⟨_, _⟩ := hT₁ v hv
   exact φ.localCondition_selmerStructure_eq_unramifiedKerCohomology τ v
-    (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hTdeg v hv))
+    (v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr (hTdeg v hv))
 
 end DedekindGlobal
 

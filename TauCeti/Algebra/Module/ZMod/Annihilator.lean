@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.Module.ZMod.Dual
 public import Mathlib.GroupTheory.Index
+import Mathlib.GroupTheory.FiniteAbelian.Duality
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Annihilators in biadditive pairings into `ℤ/n`
@@ -29,11 +32,10 @@ Tate pairings. It works for composite `n`, without choosing module structures or
 Bijectivity of the left adjoint is not asserted to be two-sided perfection for infinite `N`.
 
 The proofs use Mathlib's identification of the kernel of character restriction with the
-characters of the quotient, and `TauCeti.natCard_addMonoidHom_zmod` for their order. For finite `N`,
-`AddMonoidHom.flip_bijective_zmod` (`TauCeti.Algebra.Module.ZMod.Dual`) and
-`AddMonoidHom.ker_flip_compl₂_subtype_ker_compl₂_subtype_zmod` give perfection of the flipped
-pairing and the double-annihilator identity, with companions for pairings valued in an arbitrary
-group `C ≃+ ZMod n`.
+characters of the quotient, `TauCeti.natCard_addMonoidHom_zmod` for their order, and Mathlib's
+character-duality theorem `CommGroup.forall_monoidHom_apply_eq_one_iff` for
+`AddMonoidHom.ker_flip_compl₂_subtype_ker_compl₂_subtype_zmod`, with companions for pairings valued
+in an arbitrary group `C ≃+ ZMod n`.
 
 ## References
 
@@ -111,16 +113,15 @@ bijective left adjoint `e : M →+ N →+ ZMod n`, the annihilator under `e.flip
 theorem ker_flip_compl₂_subtype_ker_compl₂_subtype_zmod [Finite N] (he : Function.Bijective e)
     (hN : ∀ y : N, n • y = 0) (H : AddSubgroup N) :
     (e.flip.compl₂ (e.compl₂ H.subtype).ker.subtype).ker = H := by
-  have : Finite (N →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
-  have : Finite M := Finite.of_injective e he.1
-  have hM : ∀ x : M, n • x = 0 := fun x ↦ he.1 <| by ext y; simp
-  have ⟨horth, hcard⟩ :=
-    (e.eq_ker_compl₂_subtype_iff_forall_eq_zero_and_natCard_mul_eq_zmod he hN _ H).mp rfl
-  symm
-  refine (e.flip.eq_ker_compl₂_subtype_iff_forall_eq_zero_and_natCard_mul_eq_zmod
-    (e.flip_bijective_zmod he hN) hM H _).mpr ⟨fun y hy x hx ↦ horth x hx y hy, ?_⟩
-  rw [mul_comm, hcard, Nat.card_congr (Equiv.ofBijective e he),
-    TauCeti.natCard_addMonoidHom_zmod hN]
+  have := TauCeti.hasEnoughRootsOfUnity_multiplicative_zmod_exponent hN
+  ext y
+  rw [mem_ker_compl₂_subtype_iff,
+    show y ∈ H ↔ Multiplicative.ofAdd y ∈ H.toSubgroup from Iff.rfl,
+    ← CommGroup.forall_monoidHom_apply_eq_one_iff (Multiplicative (ZMod n)) H.toSubgroup,
+    (AddMonoidHom.toMultiplicativeUnits.surjective.comp he.2).forall]
+  refine forall_congr' fun x ↦ ?_
+  simp [AddMonoidHom.toMultiplicativeUnits_apply_apply, mem_ker_compl₂_subtype_iff,
+    Multiplicative.mem_toSubgroup, flip_apply]
 
 /-- For finite `N` killed by `n ≠ 0`, a group `C` equipped with `eC : C ≃+ ZMod n`, and a
 pairing `d : M →+ N →+ C` whose left adjoint is bijective, a subgroup `U ≤ M` equals the
