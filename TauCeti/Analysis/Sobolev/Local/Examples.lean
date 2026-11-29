@@ -625,7 +625,7 @@ example {G : Type*} [NormedAddCommGroup G]
       MemWkpLoc q V k u volume := by
   have : Measure.IsAddHaarMeasure (volume : Measure (ℝ × ℝ)) :=
     Measure.prod.instIsAddHaarMeasure _ _
-  exact euclideanPlaneEquivProdL.symm.memWkpLoc_comp_right_iff
+  exact euclideanPlaneEquivProdL.symm.memWkpLoc_comp_right_iff volume volume
 
 -- At `(1, 1/2)`, the derivative of the supremum norm on `ℝ × ℝ` in direction `(0, 1)` vanishes,
 -- whereas the Euclidean gradient does not.

@@ -159,7 +159,10 @@ universe u₁ u₂ v
 variable {E : Type u₁} {E' : Type u₂} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
-  {μ : Measure E} {ν : Measure E'} [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure]
+
+section
+
+variable {μ : Measure E} {ν : Measure E'} [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure]
 
 private theorem memWkpLoc_comp_continuousLinearEquiv_max {F : Type max u₁ u₂ v}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {U : Set E} {V : Set E'} {k : ℕ}
@@ -190,12 +193,15 @@ theorem MemWkpLoc.comp_continuousLinearEquiv {F : Type v} [NormedAddCommGroup F]
     memWkpLoc_comp_continuousLinearEquiv_max hu' e hUV
   exact lift.comp_memWkpLoc_iff.1 h'
 
+end
+
 /-- **Equivalence of local Sobolev classes under a continuous linear equivalence.** For arbitrary
 additive Haar measures `μ` on `E` and `ν` on `E'` and every order `k`, `u ∘ e` lies in
 `W^{k,p}_loc(e ⁻¹' V; μ)` exactly when `u` lies in `W^{k,p}_loc(V; ν)`. -/
 theorem _root_.ContinuousLinearEquiv.memWkpLoc_comp_right_iff {F : Type v}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {V : Set E'} {k : ℕ} {u : E' → F}
-    (e : E ≃L[ℝ] E') :
+    (e : E ≃L[ℝ] E') (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure E')
+    [ν.IsAddHaarMeasure] :
     MemWkpLoc p (e ⁻¹' V) k (u ∘ e) μ ↔ MemWkpLoc p V k u ν := by
   have : FiniteDimensional ℝ E := e.symm.toLinearEquiv.finiteDimensional
   refine ⟨fun h => ?_, fun h => h.comp_continuousLinearEquiv e (mapsTo_preimage e V)⟩
