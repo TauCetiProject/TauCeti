@@ -289,19 +289,7 @@ public theorem orderOfVanishingAt_norm_eq_finsum_orbit
     exact ho (by simp)
 
 /-- **The weighted vanishing order of a form on a `Γ`-orbit**: `2 · ord_P f / |Stab_Γ P|`, the
-summand of the valence formula at general level.
-
-The weight is written through the **matrix** stabiliser order, not through the projective one:
-`Nat.card (stabilizer Γ P) = Nat.card ((center SL(2, ℤ)).subgroupOf Γ) * e_P` by
-`TauCeti.card_stabilizer_eq_card_subgroupOf_mul_card_stabilizer_map`, so the weight is `1 / e_P`
-when `-I ∈ Γ` and `2 / e_P` when `-I ∉ Γ`. That is the right normalisation for the norm map,
-whose weight is `k · [SL(2, ℤ) : Γ]` for the **full** coset index: both sides of the general-level
-formula double when `-I ∉ Γ`, and dividing by `2` there recovers the projective statement
-`∑_P (1 / e_P) · ord_P f + (|{±I} ∩ Γ| / 2) · ord_∞(Nm f) =
-  k · [SL(2, ℤ) : ±Γ] / 12`.
-
-At level one this is the same weight: `weightedOrderOfVanishingOnOrbit_eq_two_mul_div` in
-`TauCeti/NumberTheory/ModularForms/Order/Orbits.lean`. -/
+summand of the valence formula at general level (equal to `[±Γ : Γ] · ord_P f / e_P`). -/
 noncomputable def weightedOrderOfVanishingOnSubgroupOrbit
     [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
     (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) : ℚ :=
@@ -379,8 +367,7 @@ theorem weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div
   have hc : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) *
       Γ.relIndex Γ.adjoinNegOne = 2 := by
     exact_mod_cast Γ.card_center_subgroupOf_mul_relIndex_adjoinNegOne
-  have hc0 : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) ≠ 0 := by
-    rintro h
+  have hc0 : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) ≠ 0 := fun h ↦ by
     norm_num [h] at hc
   rw [weightedOrderOfVanishingOnSubgroupOrbit_def,
     ModularGroup.cardStabilizerOnOrbit_eq_card_center_mul_ellipticOrderOnSubgroupOrbit,

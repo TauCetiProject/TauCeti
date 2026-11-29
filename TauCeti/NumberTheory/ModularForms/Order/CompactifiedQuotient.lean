@@ -13,20 +13,9 @@ import TauCeti.Algebra.BigOperators.Finprod
 /-!
 # Vanishing orders on the compactified quotient `X(Γ)`
 
-For `Γ ≤ SL(2, ℤ)`, this file defines the unified geometric vanishing order
-`orderOnCompactifiedQuotient` and weighted geometric order `weightedOrderOnCompactifiedQuotient` on
-`(Γ.map sl2zToPSL2R).CompactifiedQuotient`, uniting `orderOfVanishingOnEffectiveOrbit` on interior
-orbits with `orderAtCuspOrbit` at cusps. It records basic properties (nonnegativity, scalar
-invariance, zero/positivity characterization), finite support, decomposition of the divisor sum into
-interior and cusp sums (`finsum_weightedOrderOnCompactifiedQuotient_eq_add`), and additivity on
-products.
-
-## Main definitions
-
-* `TauCeti.ModularForm.orderOnCompactifiedQuotient`: geometric vanishing order on
-  `(Γ.map sl2zToPSL2R).CompactifiedQuotient`.
-* `TauCeti.ModularForm.weightedOrderOnCompactifiedQuotient`: weighted geometric order
-  `ord_x f / e_x` on `(Γ.map sl2zToPSL2R).CompactifiedQuotient`.
+For `Γ ≤ SL(2, ℤ)`, defines `orderOnCompactifiedQuotient` and `weightedOrderOnCompactifiedQuotient`
+on `(Γ.map sl2zToPSL2R).CompactifiedQuotient`, uniting `orderOfVanishingOnEffectiveOrbit` and
+`orderAtCuspOrbit`, together with finite support, divisor-sum splitting, and product additivity.
 
 ## References
 
@@ -47,10 +36,8 @@ section Slash
 
 variable [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
 
-/-- **Geometric vanishing order on `(Γ.map sl2zToPSL2R).CompactifiedQuotient`**: at an interior
-orbit `P`, the integer vanishing order `orderOfVanishingAt` at a representative in `ℍ` (before
-dividing by the stabilizer order); at a cusp `C`, the rational cusp order `orderAtCuspOrbit`.
-The zero form is assigned `0` everywhere. -/
+/-- **Geometric vanishing order on `(Γ.map sl2zToPSL2R).CompactifiedQuotient`**:
+`orderOfVanishingOnEffectiveOrbit` on interior orbits and `orderAtCuspOrbit` at cusps. -/
 def orderOnCompactifiedQuotient (f : F) : (Γ.map sl2zToPSL2R).CompactifiedQuotient → ℚ
   | .ofQuotient P => orderOfVanishingOnEffectiveOrbit f P
   | .ofCusp C => orderAtCuspOrbit f C
@@ -174,22 +161,14 @@ theorem orderOnCompactifiedQuotient_pos_iff {f : F} (hf : (⇑f : ℍ → ℂ) �
 theorem hasFiniteSupport_orderOnCompactifiedQuotient (f : F) :
     Function.HasFiniteSupport (orderOnCompactifiedQuotient (Γ := Γ) (k := k) f) := by
   let e := Subgroup.CompactifiedQuotient.equivSum (Γ.map sl2zToPSL2R)
-  have h1 : Function.HasFiniteSupport
-      (fun P ↦ orderOnCompactifiedQuotient f (e.symm (Sum.inl P))) := by
-    simp only [e, Subgroup.CompactifiedQuotient.equivSum_symm_inl,
-      orderOnCompactifiedQuotient_ofQuotient]
-    exact (hasFiniteSupport_orderOfVanishingOnEffectiveOrbit f).of_eq_zero_iff fun _ ↦
-      Int.cast_eq_zero.symm
-  have h2 : Function.HasFiniteSupport
-      (fun C ↦ orderOnCompactifiedQuotient f (e.symm (Sum.inr C))) := by
-    simp only [e, Subgroup.CompactifiedQuotient.equivSum_symm_inr,
-      orderOnCompactifiedQuotient_ofCusp]
-    exact hasFiniteSupport_orderAtCuspOrbit f
-  have hg : Function.HasFiniteSupport (orderOnCompactifiedQuotient (Γ := Γ) (k := k) f ∘ e.symm) :=
+  have h1 : Function.HasFiniteSupport (fun P ↦ orderOnCompactifiedQuotient f (e.symm (.inl P))) :=
+    (hasFiniteSupport_orderOfVanishingOnEffectiveOrbit f).of_eq_zero_iff fun P ↦ by simp [e]
+  have h2 : Function.HasFiniteSupport (fun C ↦ orderOnCompactifiedQuotient f (e.symm (.inr C))) :=
+    by simpa [e] using hasFiniteSupport_orderAtCuspOrbit f
+  have hg : Function.HasFiniteSupport (fun s ↦ orderOnCompactifiedQuotient f (e.symm s)) :=
     TauCeti.hasFiniteSupport_sum_type h1 h2
   exact (hg.preimage e.injective.injOn).subset fun x hx ↦ by
-    simpa only [Set.mem_preimage, Function.mem_support, Function.comp_apply,
-      Equiv.symm_apply_apply] using hx
+    simpa [Set.mem_preimage, Function.mem_support] using hx
 
 /-- Only finitely many points of the compactified quotient carry nonzero weighted order. -/
 theorem hasFiniteSupport_weightedOrderOnCompactifiedQuotient (f : F) :
@@ -205,21 +184,14 @@ theorem finsum_weightedOrderOnCompactifiedQuotient_eq_add (f : F) :
         (∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C) := by
   let e := Subgroup.CompactifiedQuotient.equivSum (Γ.map sl2zToPSL2R)
   have h1 : Function.HasFiniteSupport
-      (fun P ↦ weightedOrderOnCompactifiedQuotient f (e.symm (Sum.inl P))) := by
-    simp only [e, Subgroup.CompactifiedQuotient.equivSum_symm_inl,
-      weightedOrderOnCompactifiedQuotient_ofQuotient]
-    exact hasFiniteSupport_weightedOrderOfVanishingOnEffectiveOrbit f
+      (fun P ↦ weightedOrderOnCompactifiedQuotient f (e.symm (.inl P))) := by
+    simpa [e] using hasFiniteSupport_weightedOrderOfVanishingOnEffectiveOrbit f
   have h2 : Function.HasFiniteSupport
-      (fun C ↦ weightedOrderOnCompactifiedQuotient f (e.symm (Sum.inr C))) := by
-    simp only [e, Subgroup.CompactifiedQuotient.equivSum_symm_inr,
-      weightedOrderOnCompactifiedQuotient_ofCusp]
-    exact hasFiniteSupport_orderAtCuspOrbit f
+      (fun C ↦ weightedOrderOnCompactifiedQuotient f (e.symm (.inr C))) := by
+    simpa [e] using hasFiniteSupport_orderAtCuspOrbit f
   rw [← finsum_comp_equiv e.symm,
     TauCeti.finsum_sum_type (fun s ↦ weightedOrderOnCompactifiedQuotient f (e.symm s)) h1 h2]
-  simp only [e, Subgroup.CompactifiedQuotient.equivSum_symm_inl,
-    weightedOrderOnCompactifiedQuotient_ofQuotient,
-    Subgroup.CompactifiedQuotient.equivSum_symm_inr,
-    weightedOrderOnCompactifiedQuotient_ofCusp]
+  simp [e]
 
 end FiniteIndex
 

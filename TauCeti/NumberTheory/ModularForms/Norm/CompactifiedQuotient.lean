@@ -12,14 +12,10 @@ public import TauCeti.NumberTheory.ModularForms.Order.CompactifiedQuotient
 /-!
 # The projective valence formula on the compactified quotient
 
-For finite-index `Γ ≤ SL(2, ℤ)`, we compare the interior and cusp terms against their projective
-counterparts (`Order/EffectiveOrbits.lean`, `Cusps/TranslationOrbit/Projective.lean`) and transport
-`Norm/Projective.lean`'s `valence_formula_projective` to obtain
-`valence_formula_effectiveOrbit_add_cuspOrbit`, its unified form
-`valence_formula_compactifiedQuotient` over `Order/CompactifiedQuotient.lean`'s
-`weightedOrderOnCompactifiedQuotient`, and projective vanishing bounds. We also transport
-`Norm/Projective.lean`'s `geometricOrderAtCusp` to `orderAtCuspOrbit` under
-`Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit`.
+For finite-index `Γ ≤ SL(2, ℤ)`, compares the interior and cusp divisor sums against their
+projective counterparts and transports `valence_formula_projective` to
+`valence_formula_effectiveOrbit_add_cuspOrbit`, `valence_formula_compactifiedQuotient`, and
+single-orbit/cusp vanishing bounds.
 
 ## References
 
@@ -140,8 +136,7 @@ theorem sum_orderAtCuspTranslationOrbit_eq_relIndex_withCenter_mul (f : F) :
   have hidx : Γ.relIndex Γ.adjoinNegOne = Γ.relIndex Γ.withCenter := by
     rw [← Subgroup.withCenter_eq_adjoinNegOne]
   rw [sum_orderAtCuspTranslationOrbit_eq_relIndex_mul_sum_geometricOrderAtCusp, hidx,
-    ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
-    finsum_eq_sum_of_fintype]
+    ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit, finsum_eq_sum_of_fintype]
   simp [orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp]
 
 /-- **The projective valence formula on effective and cusp orbits**: for nonzero modular `f` of
@@ -152,36 +147,23 @@ theorem valence_formula_effectiveOrbit_add_cuspOrbit (f : F) (hf : (⇑f : ℍ �
           weightedOrderOfVanishingOnEffectiveOrbit f P) +
         (∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C) =
       (k : ℚ) * Γ.projectiveIndex / 12 := by
-  have hint :
-      (∑ᶠ P : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ,
-          weightedOrderOfVanishingOnEffectiveOrbit f P) =
-        ∑ᶠ o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ,
-          (orderOfVanishingOnSubgroupOrbit f o : ℚ) /
-            ModularGroup.ellipticOrderOnSubgroupOrbit o := by
-    rw [← finsum_comp_equiv Γ.subgroupOrbitEquivEffectiveOrbit]
-    refine finsum_congr fun o ↦ ?_
-    simp [weightedOrderOfVanishingOnEffectiveOrbit_def]
-  have hcusp :
-      (∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C) =
-        ∑ c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)),
-          geometricOrderAtCusp f c := by
-    rw [← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
+  classical
+  let _ : Fintype (Γ.map sl2zToPSL2R).CuspOrbit := Fintype.ofFinite _
+  conv_lhs =>
+    arg 1; rw [← finsum_comp_equiv Γ.subgroupOrbitEquivEffectiveOrbit]
+  conv_lhs =>
+    arg 2; rw [← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
       finsum_eq_sum_of_fintype]
-    exact Finset.sum_congr rfl fun c _ ↦
-      orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp f c
-  rw [hint, hcusp]
-  exact valence_formula_projective f hf
+  simpa [weightedOrderOfVanishingOnEffectiveOrbit_def,
+    orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp] using
+    valence_formula_projective f hf
 
 end CuspOrderComparison
 
 section Modular
 
 variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
-  [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
-
-section FiniteIndex
-
-variable [Γ.FiniteIndex]
+  [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] [Γ.FiniteIndex]
 
 /-- **Unified projective valence formula on the compactified quotient** for a nonzero modular form
 `f` on finite-index `Γ`: `∑_{x ∈ X(Γ)} ord_x(f) / e_x = k · [SL(2, ℤ) : ±Γ] / 12`, with `e_x = 1` at
@@ -221,13 +203,13 @@ theorem
     twelve_mul_orderOfVanishingOnEffectiveOrbit_le_weight_mul_projectiveIndex_mul_cardStabilizer
     (f : F) (hf : (⇑f : ℍ → ℂ) ≠ 0) (P : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ) :
     12 * orderOfVanishingOnEffectiveOrbit f P ≤
-      k * Γ.projectiveIndex * cardStabilizerOnOrbit P :=
-  (fun h ↦ by
-    rw [orderOnCompactifiedQuotient_ofQuotient,
-      Subgroup.CompactifiedQuotient.effectiveStabilizerOrder_ofQuotient] at h
-    exact_mod_cast h) <|
+      k * Γ.projectiveIndex * cardStabilizerOnOrbit P := by
+  exact_mod_cast (by
+    simpa using (
   twelve_mul_orderOnCompactifiedQuotient_le_weight_mul_projectiveIndex_mul_effectiveStabilizerOrder
-    f hf (.ofQuotient P)
+        f hf (.ofQuotient P)) :
+    (12 * orderOfVanishingOnEffectiveOrbit f P : ℚ) ≤
+      (k : ℚ) * Γ.projectiveIndex * cardStabilizerOnOrbit P)
 
 /-- `k · [SL(2, ℤ) : ±Γ] · e_P < 12` forces vanishing order zero at the effective orbit `P`. -/
 theorem
@@ -249,7 +231,7 @@ theorem twelve_mul_orderAtCuspOrbit_le_weight_mul_projectiveIndex
     12 * orderAtCuspOrbit f C ≤ (k : ℚ) * Γ.projectiveIndex := by
   simpa using (
   twelve_mul_orderOnCompactifiedQuotient_le_weight_mul_projectiveIndex_mul_effectiveStabilizerOrder
-    f hf (.ofCusp C))
+      f hf (.ofCusp C))
 
 /-- Since `orderAtCuspOrbit` lies in `(1/2)ℕ`, `k · [SL(2, ℤ) : ±Γ] < 6` forces cusp order `0`. -/
 theorem orderAtCuspOrbit_eq_zero_of_weight_mul_projectiveIndex_lt_six (f : F)
@@ -290,8 +272,6 @@ theorem orderAtCuspOrbit_eq_zero_of_even_of_weight_mul_projectiveIndex_lt_twelve
     orderAtCuspOrbit f C = 0 :=
   orderAtCuspOrbit_eq_zero_of_exists_natCast f
     (exists_orderAtCuspOrbit_eq_natCast_of_even f heven C) hk
-
-end FiniteIndex
 
 end Modular
 

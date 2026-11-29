@@ -18,29 +18,10 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 /-!
 # Vanishing orders at cusp translation orbits
 
-For `𝒢 ≤ GL(2, ℝ)` of finite relative index in `𝒮ℒ`, this file defines
-`TauCeti.ModularForm.orderAtCuspTranslationOrbit`, the vanishing order of a form at a cusp
-translation orbit `c : CuspTranslationOrbit 𝒢` read in that orbit's width, and records its
+For `𝒢 ≤ GL(2, ℝ)` with `[𝒢.IsFiniteRelIndex 𝒮ℒ]`, this file defines
+`TauCeti.ModularForm.orderAtCuspTranslationOrbit` on `CuspTranslationOrbit 𝒢` and records
 representative invariance, nonnegativity, evaluation at `∞` and at integral representatives
 `γ⁻¹`, and sign invariance under `-γ⁻¹ ↦ γ⁻¹`.
-
-Separating this from `Norm/Cusps.lean` lets consumers inspect cusp translation-orbit orders without
-importing the norm distribution or the valence formula.
-
-## Main definitions
-
-* `TauCeti.ModularForm.orderAtCuspTranslationOrbit`: the vanishing order of a form at a cusp
-  translation orbit, read in that orbit's width.
-
-## Main results
-
-* `TauCeti.ModularForm.orderAtCuspTranslationOrbit_def`: unfolding across module boundaries.
-* `TauCeti.ModularForm.orderAtCuspTranslationOrbit_nonneg`: nonnegativity at any orbit.
-* `TauCeti.ModularForm.orderAtCuspTranslationOrbit_mk`: evaluation at any representative coset.
-* `TauCeti.ModularForm.orderAtCuspTranslationOrbit_mk_one`: evaluation at the base coset `1`.
-* `TauCeti.ModularForm.orderAtCuspTranslationOrbit_mk_inv_eq_qExpansionOrderAtCusp` and
-  `TauCeti.ModularForm.orderAtCuspTranslationOrbit_mk_neg_inv`: evaluation at an integral
-  representative `γ⁻¹` and sign invariance.
 -/
 
 public noncomputable section
@@ -49,58 +30,40 @@ open UpperHalfPlane Complex Function SlashInvariantForm MulAction Filter
 
 open scoped ModularForm Topology Filter Manifold MatrixGroups Pointwise
 
-namespace TauCeti
-
-namespace ModularForm
+namespace TauCeti.ModularForm
 
 variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} {F : Type*} [FunLike F ℍ ℂ] {k : ℤ}
 
 section Representative
 
-section SlashInvariant
-
-variable [SlashInvariantFormClass F 𝒢 k]
-
-/-- **The Galois product over a full period does not see the choice of representative.**
-Translating the coset by a power of `T` translates the product's argument by an integer,
-and the Galois product is `1`-periodic. -/
-lemma galoisProd_quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) :
+/-- The Galois product over a full period does not see the choice of representative. -/
+lemma galoisProd_quotientFunc_TSL_zpow_smul [SlashInvariantFormClass F 𝒢 k] (f : F)
+    (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) :
     galoisProd (minimalPeriod (TSL • ·) q) (quotientFunc f (TSL ^ j • q)) =
       galoisProd (minimalPeriod (TSL • ·) q) (quotientFunc f q) := by
   funext τ
-  have him : 0 < ((τ : ℂ) - (j : ℤ) * 1).im := by
-    rw [mul_one, Complex.sub_im, Complex.intCast_im, sub_zero]; exact τ.im_pos
+  have him : 0 < ((τ : ℂ) - (j : ℤ) * 1).im := by simp [τ.im_pos]
   have hτ : ((-j : ℝ) +ᵥ τ : ℍ) = ofComplex ((τ : ℂ) - (j : ℤ) * 1) := by
-    refine UpperHalfPlane.ext ?_
-    rw [coe_vadd, ofComplex_apply_of_im_pos him]
-    push_cast
-    ring
+    ext; rw [coe_vadd, ofComplex_apply_of_im_pos him]; push_cast; ring
   have hshift : galoisProd (minimalPeriod (TSL • ·) q) (quotientFunc f (TSL ^ j • q)) τ =
       galoisProd (minimalPeriod (TSL • ·) q) (quotientFunc f q) ((-j : ℝ) +ᵥ τ) := by
     simp only [galoisProd_apply]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [quotientFunc_TSL_zpow_smul]
-    congr 1
-    have harg : ((((-j : ℝ) +ᵥ τ : ℍ) : ℂ) - (i : ℕ)) = ((τ : ℂ) - (i : ℕ)) + ((-j : ℝ) : ℂ) := by
-      rw [coe_vadd]; ring
-    have hi : 0 < ((τ : ℂ) - (i : ℕ)).im := by
-      rw [Complex.sub_im, Complex.natCast_im, sub_zero]; exact τ.im_pos
-    have hi' : 0 < (((τ : ℂ) - (i : ℕ)) + ((-j : ℝ) : ℂ)).im := by
-      rw [Complex.add_im, Complex.ofReal_im, add_zero]; exact hi
-    refine UpperHalfPlane.ext ?_
-    rw [harg, coe_vadd, ofComplex_apply_of_im_pos hi, ofComplex_apply_of_im_pos hi']
+    congr 1; ext
+    have hi : 0 < ((τ : ℂ) - (i : ℕ)).im := by simp [τ.im_pos]
+    have hi' : 0 < (((τ : ℂ) - (i : ℕ)) + (-j : ℝ)).im := by simp [τ.im_pos]
+    rw [show (((-j : ℝ) +ᵥ τ : ℍ) : ℂ) - (i : ℕ) = (τ : ℂ) - (i : ℕ) + (-j : ℝ) by
+        rw [coe_vadd]; ring,
+      coe_vadd, ofComplex_apply_of_im_pos hi, ofComplex_apply_of_im_pos hi']
     ring
   have hP := (galoisProd_periodic_one (periodic_quotientFunc f q)).sub_int_mul_eq (x := (τ : ℂ)) j
   simp only [Function.comp_apply] at hP
   rw [hshift, hτ, hP, ofComplex_apply]
 
-end SlashInvariant
-
-variable [𝒢.IsFiniteRelIndex 𝒮ℒ] [ModularFormClass F 𝒢 k]
-
-/-- **The order at a coset does not see the choice of representative** inside its `T`-orbit. -/
-lemma qExpansionOrderAtCusp_quotientFunc_TSL_zpow_smul (f : F)
-    (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) :
+/-- The order at a coset does not see the choice of representative inside its `T`-orbit. -/
+lemma qExpansionOrderAtCusp_quotientFunc_TSL_zpow_smul [𝒢.IsFiniteRelIndex 𝒮ℒ]
+    [ModularFormClass F 𝒢 k] (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) :
     qExpansionOrderAtCusp ((minimalPeriod (TSL • ·) q : ℕ) : ℝ)
         (quotientFunc f (TSL ^ j • q)) =
       qExpansionOrderAtCusp ((minimalPeriod (TSL • ·) q : ℕ) : ℝ) (quotientFunc f q) := by
@@ -121,9 +84,7 @@ end Representative
 
 section Order
 
-/-- The **vanishing order of `f` at a cusp translation orbit**: the order of the width-`m`
-`q`-expansion of the coset factor `f ∣[k] x⁻¹`, where `m` is the width of the orbit and `x` a
-representative. It does not depend on the representative — `orderAtCuspTranslationOrbit_mk`. -/
+/-- The vanishing order of `f` at a cusp translation orbit, read in that orbit's width. -/
 noncomputable def orderAtCuspTranslationOrbit [SlashInvariantFormClass F 𝒢 k] (f : F)
     (c : CuspTranslationOrbit 𝒢) : ℤ :=
   qExpansionOrderAtCusp (cuspTranslationOrbitWidth c : ℝ) (quotientFunc f c.out)
@@ -135,16 +96,14 @@ lemma orderAtCuspTranslationOrbit_def [SlashInvariantFormClass F 𝒢 k] (f : F)
       qExpansionOrderAtCusp (cuspTranslationOrbitWidth c : ℝ) (quotientFunc f c.out) :=
   (rfl)
 
-/-- The order at a cusp translation orbit is nonnegative: a modular form is holomorphic at every
-cusp. -/
+/-- The order at a cusp translation orbit is nonnegative. -/
 lemma orderAtCuspTranslationOrbit_nonneg [SlashInvariantFormClass F 𝒢 k] (f : F)
     (c : CuspTranslationOrbit 𝒢) : 0 ≤ orderAtCuspTranslationOrbit f c :=
   qExpansionOrderAtCusp_nonneg _ _
 
 variable [𝒢.IsFiniteRelIndex 𝒮ℒ] [ModularFormClass F 𝒢 k]
 
-/-- **The order at a cusp translation orbit may be read at any representative coset**, in that
-coset's own period; the `Quotient.out` in the definition is therefore only a choice of spelling. -/
+/-- The order at a cusp translation orbit may be read at any representative coset. -/
 @[simp] lemma orderAtCuspTranslationOrbit_mk (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) :
     orderAtCuspTranslationOrbit f (⟦q⟧ : CuspTranslationOrbit 𝒢) =
       qExpansionOrderAtCusp ((minimalPeriod (TSL • ·) q : ℕ) : ℝ) (quotientFunc f q) := by
@@ -152,8 +111,7 @@ coset's own period; the `Quotient.out` in the definition is therefore only a cho
   rw [orderAtCuspTranslationOrbit_def, cuspTranslationOrbitWidth_mk, ← hj,
     qExpansionOrderAtCusp_quotientFunc_TSL_zpow_smul]
 
-/-- **At the cusp `∞` the order is the one the `∞`-decomposition reads**: the order of `f`
-itself at the integer cusp width. -/
+/-- At the cusp `∞`, the order is that of `f` itself at `Subgroup.integerCuspWidth 𝒢`. -/
 @[simp 1100] lemma orderAtCuspTranslationOrbit_mk_one (f : F) :
     orderAtCuspTranslationOrbit f
         (⟦(QuotientGroup.mk 1 : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ)⟧ : CuspTranslationOrbit 𝒢) =
@@ -182,8 +140,7 @@ theorem orderAtCuspTranslationOrbit_mk_inv_eq_qExpansionOrderAtCusp (f : F) (γ 
     _root_.SlashInvariantForm.quotientFunc_mk, MonoidHom.coe_rangeRestrict,
     map_inv (mapGL ℝ) γ, inv_inv]
 
-/-- The cusp translation orbits of `-γ⁻¹` and `γ⁻¹` carry the same vanishing order (the slashes
-differ by the nonzero scalar `(-1) ^ k`). -/
+/-- The cusp translation orbits of `-γ⁻¹` and `γ⁻¹` carry the same vanishing order. -/
 theorem orderAtCuspTranslationOrbit_mk_neg_inv (f : F) (γ : SL(2, ℤ)) :
     orderAtCuspTranslationOrbit f
         (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict (-γ⁻¹))⟧ :
@@ -206,8 +163,6 @@ end IntegralRep
 
 end Order
 
-end ModularForm
-
-end TauCeti
+end TauCeti.ModularForm
 
 end
