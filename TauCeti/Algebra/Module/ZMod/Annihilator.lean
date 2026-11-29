@@ -146,7 +146,9 @@ theorem ker_flip_compl₂_subtype_ker_compl₂_subtype_of_addEquiv_zmod
     (d.flip.compl₂ (d.compl₂ H.subtype).ker.subtype).ker = H := by
   let e : M →+ N →+ ZMod n := d.compr₂ eC.toAddMonoidHom
   have he : Function.Bijective e := eC.addMonoidHomCongrRight.bijective.comp hd
-  have hflip : e.flip = d.flip.compr₂ eC.toAddMonoidHom := by ext; rfl
+  have hflip : e.flip = d.flip.compr₂ eC.toAddMonoidHom := by
+    ext x y
+    simp only [e, AddMonoidHom.flip_apply, AddMonoidHom.compr₂_apply]
   rw [← ker_compl₂_compr₂_of_injective d.flip (d.compl₂ H.subtype).ker.subtype
       eC.toAddMonoidHom eC.injective, ← hflip,
     ← ker_compl₂_compr₂_of_injective d H.subtype eC.toAddMonoidHom eC.injective,

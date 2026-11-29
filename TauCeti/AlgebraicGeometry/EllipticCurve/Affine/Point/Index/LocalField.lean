@@ -60,10 +60,8 @@ computation of the average size of the `2`-Selmer group of elliptic curves over 
 * `WeierstrassCurve.finiteIndex_range_nsmul_of_localField`: `n E(K)` has finite index.
 * `WeierstrassCurve.index_range_nsmul_eq_natCard_torsionBy_mul_pow_multiplicity`: over `ℚ_p`, the
   index of `n E(ℚ_p)` is `#E(ℚ_p)[n] · p ^ v_p(n)`.
-* `WeierstrassCurve.index_range_nsmul_two_eq_natCard_torsionBy` and
-  `WeierstrassCurve.index_range_nsmul_two_eq_natCard_torsionBy_mul_two`: the local two-descent
-  index, `#(E(ℚ_p) ⧸ 2 E(ℚ_p)) = #E(ℚ_p)[2]` for odd `p` and
-  `#(E(ℚ_2) ⧸ 2 E(ℚ_2)) = #E(ℚ_2)[2] · 2`.
+* `WeierstrassCurve.index_range_nsmul_two_eq_natCard_torsionBy_mul_two`: the local two-descent
+  index at `2`, `#(E(ℚ_2) ⧸ 2 E(ℚ_2)) = #E(ℚ_2)[2] · 2`.
 * `index_range_mul_index_range_dual_eq_card_ker_mul_card_ker_dual_mul_of_localField`, in the
   namespace `TauCeti.Isogeny.Hom`: the cokernel/kernel ratios of `f` and `f̂` multiply to
   `#(𝒪[K] ⧸ deg f · 𝒪[K])`.
@@ -161,14 +159,6 @@ theorem index_range_nsmul_eq_natCard_torsionBy_mul_pow_multiplicity (hn : n ≠ 
     TauCeti.natCard_quotient_span_natCast_eq_pow_finrank_mul_padicValNat ℚ_[p] p n hn,
     Module.finrank_self, one_mul, Nat.padicValNat_def]
 
-/-- **The local two-descent index at an odd prime**: for an elliptic curve `E` over `ℚ_p` with
-`p` odd, `#(E(ℚ_p) ⧸ 2 E(ℚ_p)) = #E(ℚ_p)[2]`. -/
-theorem index_range_nsmul_two_eq_natCard_torsionBy (hp : p ≠ 2) :
-    (nsmulAddMonoidHom (α := W.toAffine.Point) 2).range.index =
-      Nat.card (Submodule.torsionBy ℤ W.toAffine.Point 2) := by
-  rw [W.index_range_nsmul_eq_natCard_torsionBy_mul_pow_multiplicity two_ne_zero,
-    multiplicity_primes hp, pow_zero, mul_one, Nat.cast_ofNat]
-
 end Padic
 
 /-- **The local two-descent index at `2`**: for an elliptic curve `E` over `ℚ_2`,
@@ -223,38 +213,27 @@ theorem index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
   let u := TauCeti.maximalPrime K
   have : Finite ((valuation K).valuationSubring ⧸ u.asIdeal) := inferInstanceAs (Finite 𝓀[K])
   let i := algebraMap K (u.adicCompletion K)
-  let eO : 𝒪[K] ≃+* 𝒪[u.adicCompletion K] :=
-    (RingEquiv.ofBijective _
-      (TauCeti.bijective_algebraMap_adicCompletionIntegers_maximalPrime K)).trans
-      u.integerEquivAdicCompletionIntegers.symm
-  have heO (x : 𝒪[K]) : (eO x : u.adicCompletion K) = i (x : K) := by
-    rw [← u.coe_integerEquivAdicCompletionIntegers (eO x)]
-    simp only [eO, RingEquiv.trans_apply, RingEquiv.apply_symm_apply,
-      RingEquiv.ofBijective_apply]
-    -- `algebraMap 𝒪[K] (u.adicCompletionIntegers K) x` coerces to `i (x : K)` definitionally.
-    rfl
-  let : Algebra 𝒪[K] 𝒪[u.adicCompletion K] := eO.toRingHom.toAlgebra
   have hcomp :
-      (algebraMap 𝒪[u.adicCompletion K] (u.adicCompletion K)).comp
-          (algebraMap 𝒪[K] 𝒪[u.adicCompletion K]) =
+      (algebraMap (u.adicCompletionIntegers K) (u.adicCompletion K)).comp
+          (algebraMap 𝒪[K] (u.adicCompletionIntegers K)) =
         i.comp (algebraMap 𝒪[K] K) :=
-    RingHom.ext heO
-  have hcurve : ∀ (W : WeierstrassCurve K) [IsIntegral 𝒪[K] W] [(integralModel 𝒪[K] W).IsElliptic],
-      ∃ _ : IsIntegral 𝒪[u.adicCompletion K] (W.map i),
-        (integralModel 𝒪[u.adicCompletion K] (W.map i)).IsElliptic := by
-    intro W _ _
-    have : IsIntegral 𝒪[u.adicCompletion K] (W.baseChange (u.adicCompletion K)) :=
-      IsIntegral.baseChange hcomp W
-    refine ⟨this, ?_⟩
-    change (integralModel 𝒪[u.adicCompletion K] (W.baseChange (u.adicCompletion K))).IsElliptic
-    rw [integralModel_baseChange hcomp W]
-    infer_instance
-  obtain ⟨_, _⟩ := hcurve W₁
-  obtain ⟨_, _⟩ := hcurve W₂
+    RingHom.ext fun x ↦ (u.algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers x).symm
+  let C₁ := (integralModel 𝒪[K] W₁).map (algebraMap 𝒪[K] (u.adicCompletionIntegers K))
+  let C₂ := (integralModel 𝒪[K] W₂).map (algebraMap 𝒪[K] (u.adicCompletionIntegers K))
+  have hC₁ : C₁.baseChange (u.adicCompletion K) = W₁.map i :=
+    baseChange_map_integralModel hcomp W₁
+  have hC₂ : C₂.baseChange (u.adicCompletion K) = W₂.map i :=
+    baseChange_map_integralModel hcomp W₂
   let f' : Hom (W₁.map i).toAffine (W₂.map i).toAffine := f.map i
-  have hidx := Hom.index_range_eq_card_ker_of_isElliptic_integralModel f' (by
-    rw [Hom.degree_map]
-    exact TauCeti.natCast_notMem_maximalPrime hdeg)
+  have hidx : f'.pointMapHom.range.index = Nat.card f'.pointMapHom.ker := by
+    have hgo : ∀ {V₁ V₂ : WeierstrassCurve (u.adicCompletion K)} [V₁.IsElliptic] [V₂.IsElliptic],
+        C₁.baseChange (u.adicCompletion K) = V₁ →
+        C₂.baseChange (u.adicCompletion K) = V₂ →
+        ∀ (g : Hom V₁.toAffine V₂.toAffine), (g.degree : 𝒪[K]) ∉ u.asIdeal →
+          g.pointMapHom.range.index = Nat.card g.pointMapHom.ker := by
+      rintro V₁ V₂ _ _ rfl rfl g hg
+      exact Hom.index_range_eq_card_ker_of_isElliptic g hg
+    exact hgo hC₁ hC₂ f' (by rw [Hom.degree_map]; exact TauCeti.natCast_notMem_maximalPrime hdeg)
   let eqv₁ := Affine.Point.mapAlongAddEquiv (W := W₁) i
     (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K)
   let eqv₂ := Affine.Point.mapAlongAddEquiv (W := W₂) i

@@ -165,6 +165,7 @@ theorem explicitH2MuEquivZMod_apply (hn : IsUnit (n : F))
 
 /-- **Normalization of `explicitH2MuEquivZMod` in `ℚ/ℤ`**: embedding `explicitH2MuEquivZMod F hn x`
 in `ℚ/ℤ` via `k ↦ k/n` equals the Brauer invariant of the corresponding `H²(F, μₙ)` class. -/
+@[simp]
 theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
     (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
     ZMod.toRatAddCircle n (explicitH2MuEquivZMod F hn x) =

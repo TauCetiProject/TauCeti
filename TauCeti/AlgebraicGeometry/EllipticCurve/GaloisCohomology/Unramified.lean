@@ -232,6 +232,17 @@ variable {K : Type*} [Field K] (W : WeierstrassCurve K)
   [ValuativeRel (L i)] [TopologicalSpace (L i)] [IsNonarchimedeanLocalField (L i)]
   [IsIntegral 𝒪[L i] (W⁄(L i))] [(integralModel 𝒪[L i] (W⁄(L i))).IsElliptic]
 
+/-- **Local Selmer condition equals unramified cohomology**: at any nonarchimedean local field
+`L i` in the defining family where the base-changed equation `W⁄(L i)` is integral over `𝒪[L i]`
+with unit discriminant (an elliptic integral model) and `(m : 𝓀[L i]) ≠ 0`, the local condition of
+`W.selmerStructure τ m` at `i` equals `(W⁄(L i)).unramifiedTorsionCohomology m`. No valuation or
+integral-model assumption is made at indices `j ≠ i`. -/
+theorem localCondition_selmerStructure_eq_unramifiedTorsionCohomology {m : ℕ}
+    (hmres : (m : 𝓀[L i]) ≠ 0) :
+    (W.selmerStructure τ m).localCondition i = (W⁄(L i)).unramifiedTorsionCohomology m := by
+  rw [selmerStructure_localCondition]
+  exact (W⁄(L i)).ker_explicitCoeff1_torsionCoeffIncl_eq_unramifiedTorsionCohomology m hmres
+
 /-- A Selmer class is unramified at each nonarchimedean local field in its defining family
 where the base-changed equation is integral with unit discriminant and the multiplier is prime to
 the residue characteristic. No good-reduction assumption is made at the other fields in the
@@ -298,11 +309,11 @@ theorem unramifiedOutsideTorsionCohomology_mono {T : Set (HeightOneSpectrum R)} 
   fun _ hc ↦ mem_unramifiedOutsideTorsionCohomology_iff.2 fun v hv ↦
     mem_unramifiedOutsideTorsionCohomology_iff.1 hc v (fun hvS ↦ hv (hST hvS))
 
-/-- **Selmer classes are unramified outside the bad primes.** If every height-one prime `v ∉ S`
-has finite residue field `R ⧸ v.asIdeal` (no finiteness is required at primes in `S`), the
-base-changed equation `W⁄K_v` is integral over `𝒪[K_v]` with an elliptic integral model at every
-prime `v ∉ S`, and no prime outside `S` divides `m`, then every class of the `m`-Selmer group
-relative to the completions `K_v` is unramified outside `S`. -/
+/-- **Selmer classes are unramified outside `S` under the local hypotheses below.** If every
+height-one prime `v ∉ S` has finite residue field `R ⧸ v.asIdeal` (no finiteness is required at
+primes in `S`), the base-changed equation `W⁄K_v` is integral over `𝒪[K_v]` with an elliptic
+integral model at every prime `v ∉ S`, and no prime outside `S` divides `m`, then every class of
+the `m`-Selmer group relative to the completions `K_v` is unramified outside `S`. -/
 theorem selmerGroup_le_unramifiedOutsideTorsionCohomology
     (hfinite : ∀ v ∉ S, Finite (R ⧸ v.asIdeal))
     (hgood : ∀ v ∉ S, ∃ _ : IsIntegral 𝒪[v.adicCompletion K] (W⁄(v.adicCompletion K)),
