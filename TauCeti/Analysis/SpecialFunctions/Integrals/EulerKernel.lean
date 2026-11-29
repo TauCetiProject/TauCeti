@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
@@ -48,7 +47,8 @@ private theorem add_one_sub_mul_pos {x s : ℝ} (hx : 0 < x) (hs : s ∈ Set.Icc
     0 < x + (1 - x) * s := by
   rcases hs.1.eq_or_lt with rfl | hs0
   · simpa using hx
-  · rw [show x + (1 - x) * s = s + x * (1 - s) by ring]
+  · have hsum : x + (1 - x) * s = s + x * (1 - s) := by ring
+    rw [hsum]
     linarith [mul_nonneg hx.le (sub_nonneg.mpr hs.2)]
 
 private theorem continuousOn_add_one_sub_mul_rpow {x : ℝ} (hx : 0 < x) (c : ℝ) :

@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Analytic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.SturmLiouville
 import TauCeti.Analysis.SpecialFunctions.Integrals.EulerKernel
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.Nat.Cast.Basic

@@ -33,8 +33,10 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Real.digamma_one`, `Real.digamma_apply_add_one`, `Real.digamma_apply_add_nat`: the value
   `ψ(1) = -γ` and the recurrence `ψ(x + 1) = ψ(x) + 1 / x` with its iterates.
 * `Real.digamma_le_log_le`: for `x > 0`, `ψ(x) ≤ log x ≤ ψ(x + 1)`.
-* `Real.monotoneOn_digamma`, `Real.strictMonoOn_digamma`: digamma is monotone and strictly
-  monotone on the positive real axis.
+* `Real.monotoneOn_digamma`, `Real.strictMonoOn_digamma`,
+  `Real.strictAntiOn_const_sub_digamma_add`, `Real.antitoneOn_const_sub_digamma_add`: digamma is
+  monotone and strictly monotone on `(0, ∞)`, and `a ↦ d - ψ(t + a)` is (strictly) antitone on
+  `(-t, ∞)`.
 * `Real.differentiableAt_digamma`, `Real.deriv_digamma_apply_add_nat`, `Real.deriv_digamma_pos`:
   at every regular real point digamma is differentiable, its derivative satisfies the shifted
   recurrence `ψ'(x + n) = ψ'(x) - ∑_{k < n} 1 / (x + k)²`, and it is positive.
@@ -214,6 +216,17 @@ theorem strictMonoOn_digamma : StrictMonoOn digamma (Ioi 0) :=
       (Complex.real_ne_neg_nat_of_pos hx)).continuousAt.continuousWithinAt)
     fun _ hx ↦ deriv_digamma_pos
       (Complex.real_ne_neg_nat_of_pos (interior_subset hx))
+
+/-- For fixed `d` and `t`, `a ↦ d - ψ(t + a)` is strictly antitone on `(-t, ∞)`. -/
+theorem strictAntiOn_const_sub_digamma_add (d t : ℝ) :
+    StrictAntiOn (fun a : ℝ ↦ d - digamma (t + a)) (Ioi (-t)) := fun _ ha₁ _ ha₂ ha ↦
+  sub_lt_sub_left (strictMonoOn_digamma (mem_Ioi.mpr (by linarith [mem_Ioi.mp ha₁]))
+    (mem_Ioi.mpr (by linarith [mem_Ioi.mp ha₂])) (by linarith)) d
+
+/-- For fixed `d` and `t`, `a ↦ d - ψ(t + a)` is antitone on `(-t, ∞)`. -/
+theorem antitoneOn_const_sub_digamma_add (d t : ℝ) :
+    AntitoneOn (fun a : ℝ ↦ d - digamma (t + a)) (Ioi (-t)) :=
+  (strictAntiOn_const_sub_digamma_add d t).antitoneOn
 
 /-- The value `ψ(1/2) = -γ - 2 log 2`. -/
 theorem digamma_one_half : digamma (1 / 2) = -eulerMascheroniConstant - 2 * log 2 := by

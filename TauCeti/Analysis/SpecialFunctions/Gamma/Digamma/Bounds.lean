@@ -20,10 +20,10 @@ Lipschitz estimate `‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`
 `Complex.norm_digamma_add_sub_digamma_add_le` and
 `Complex.norm_digamma_add_one_sub_digamma_add_le`.
 
-For real arguments, the series yields strict antitonicity and antitonicity of shifted differences in
-both the shift parameter `t ↦ ψ(t + b) - ψ(t + a)` and the subtracted argument `a ↦ d - ψ(t + a)`,
-and uniform two-sided bounds on shifted differences (`Real.digamma_add_sub_digamma_add_le`,
-`Real.digamma_add_sub_digamma_add_bounds`, `Real.digamma_nat_add_one_sub_digamma_add_bounds`).
+For real arguments, the series yields strict antitonicity and antitonicity of the shifted
+difference `t ↦ ψ(t + b) - ψ(t + a)` and uniform two-sided bounds on shifted differences
+(`Real.digamma_add_sub_digamma_add_le`, `Real.digamma_add_sub_digamma_add_bounds`,
+`Real.digamma_nat_add_one_sub_digamma_add_bounds`).
 
 ## References
 
@@ -124,17 +124,6 @@ theorem digamma_add_sub_digamma_add_le {t₀ t c a b : ℝ}
     (mem_Ioi.mpr (by linarith)) (mem_Ioi.mpr (by linarith)) (by linarith)) _).trans <|
     antitoneOn_digamma_add_sub_digamma_add hcb
       (mem_Ioi.mpr (by linarith)) (mem_Ioi.mpr (by linarith)) ht
-
-/-- For fixed `d` and `t`, `a ↦ d - ψ(t + a)` is strictly antitone on `(-t, ∞)`. -/
-theorem strictAntiOn_const_sub_digamma_add (d t : ℝ) :
-    StrictAntiOn (fun a : ℝ ↦ d - digamma (t + a)) (Ioi (-t)) := fun _ ha₁ _ ha₂ ha ↦
-  sub_lt_sub_left (strictMonoOn_digamma (mem_Ioi.mpr (by linarith [mem_Ioi.mp ha₁]))
-    (mem_Ioi.mpr (by linarith [mem_Ioi.mp ha₂])) (by linarith)) d
-
-/-- For fixed `d` and `t`, `a ↦ d - ψ(t + a)` is antitone on `(-t, ∞)`. -/
-theorem antitoneOn_const_sub_digamma_add (d t : ℝ) :
-    AntitoneOn (fun a : ℝ ↦ d - digamma (t + a)) (Ioi (-t)) :=
-  (strictAntiOn_const_sub_digamma_add d t).antitoneOn
 
 /-- Two-sided uniform estimate on shifted digamma differences: for `t₀ ≤ t` and `-t₀ < c ≤ a ≤ b`,
 `0 ≤ ψ(t + b) - ψ(t + a) ≤ ψ(t₀ + b) - ψ(t₀ + c)`. -/
