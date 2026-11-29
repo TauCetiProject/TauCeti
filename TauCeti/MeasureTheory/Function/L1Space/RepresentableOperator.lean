@@ -34,6 +34,7 @@ injective: on a single point of infinite measure, scalar `L¹` is zero while `L�
 * `TauCeti.representableOperatorMap`: the contraction `g ↦ T_g`.
 * `TauCeti.representableOperatorMap_apply`: `T_g φ = ∫ φ • g dμ`.
 * `TauCeti.representableOperatorMap_indicatorConstLp`: `T_g (c 𝟙_A) = c • ∫_A g`.
+* `TauCeti.norm_setIntegral_le_norm_representableOperatorMap_mul`: `‖∫_A g‖ ≤ ‖T_g‖ μ(A)`.
 * `ContinuousLinearMap.representableOperatorMap_compLp`: a bounded operator `L` on the target
   satisfies `T_{L ∘ g} = L ∘ T_g`.
 * `TauCeti.norm_representableOperatorMap`: `‖T_g‖ = ‖g‖_∞` for a semifinite measure, and
@@ -92,6 +93,14 @@ theorem norm_representableOperatorMap_le (g : Lp X ∞ μ) :
   rw [mul_assoc]
   exact mul_le_of_le_one_left (by positivity) hB
 
+/-- Testing the operator represented by `g` on the indicator of a set `A` of finite measure
+bounds the set integral: `‖∫_A g‖ ≤ ‖T_g‖ μ(A)`. -/
+theorem norm_setIntegral_le_norm_representableOperatorMap_mul (g : Lp X ∞ μ) {A : Set S}
+    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
+    ‖∫ s in A, g s ∂μ‖ ≤ ‖representableOperatorMap 𝕜 g‖ * μ.real A := by
+  simpa [norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top] using
+    (representableOperatorMap 𝕜 g).le_opNorm (indicatorConstLp 1 hA hμA (1 : 𝕜))
+
 /-- The operator represented by `g` has norm `‖T_g‖ = ‖g‖_∞` if `g` vanishes almost everywhere
 off a measurable set `t` on which `μ` is semifinite: every measurable subset of `t` of positive
 measure contains a measurable subset of finite positive measure. -/
@@ -101,13 +110,6 @@ theorem norm_representableOperatorMap_of_ae_notMem_eq_zero (g : Lp X ∞ μ) {t 
     ‖representableOperatorMap 𝕜 g‖ = ‖g‖ := by
   set T := representableOperatorMap 𝕜 g
   refine le_antisymm (norm_representableOperatorMap_le g) ?_
-  -- Testing `T` on indicators bounds the set integrals of `g`.
-  have hT : ∀ A, MeasurableSet A → μ A ≠ ∞ → ‖∫ s in A, g s ∂μ‖ ≤ ‖T‖ * μ.real A := by
-    intro A hA hμA
-    have h := T.le_opNorm (indicatorConstLp 1 hA hμA (1 : 𝕜))
-    rwa [representableOperatorMap_indicatorConstLp, one_smul,
-      norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top, norm_one, one_mul,
-      ENNReal.toReal_one, div_one, Real.rpow_one] at h
   have hg' := (Lp.aestronglyMeasurable g).stronglyMeasurable_mk
   have hgg' := (Lp.aestronglyMeasurable g).ae_eq_mk
   set g' := (Lp.aestronglyMeasurable g).mk g
@@ -131,12 +133,13 @@ theorem norm_representableOperatorMap_of_ae_notMem_eq_zero (g : Lp X ∞ μ) {t 
       (convex_closedBall 0 _) Metric.isClosed_closedBall
       (Metric.mem_closedBall_self (norm_nonneg _)) fun A hA hA0 _ ↦ ?_
     rw [Measure.restrict_apply hA] at hA0
-    have hpos : 0 < μ.real (A ∩ v) :=
-      ENNReal.toReal_pos hA0 ((measure_mono inter_subset_right).trans_lt hvt).ne
-    rw [mem_closedBall_zero_iff, setAverage_eq, measureReal_restrict_apply hA,
-      Measure.restrict_restrict hA, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hpos.le),
-      inv_mul_le_iff₀ hpos, mul_comm]
-    exact hT _ (hA.inter hv) ((measure_mono inter_subset_right).trans_lt hvt).ne
+    have hfin : μ (A ∩ v) ≠ ∞ := ((measure_mono inter_subset_right).trans_lt hvt).ne
+    have hpos : 0 < μ.real (A ∩ v) := ENNReal.toReal_pos hA0 hfin
+    rw [mem_closedBall_zero_iff, setAverage_eq]
+    simp only [measureReal_restrict_apply hA, Measure.restrict_restrict hA, norm_smul,
+      norm_inv, Real.norm_of_nonneg hpos.le]
+    rw [inv_mul_le_iff₀ hpos, mul_comm]
+    exact norm_setIntegral_le_norm_representableOperatorMap_mul g (hA.inter hv) hfin
   have hfalse : ∀ᵐ _ ∂μ.restrict v, False := by
     filter_upwards [hgv, ae_restrict_of_ae hgg', ae_restrict_mem hv] with s hs hgs hsv
     rw [mem_closedBall_zero_iff, hgs] at hs
