@@ -17,12 +17,12 @@ left derived functors of an additive functor are additive. The proof is dual to
 
 public section
 
-namespace CategoryTheory
+open CategoryTheory
 
 variable (A : Type*) [Category* A] [Abelian A] [HasProjectiveResolutions A]
 
 /-- Choosing projective resolutions preserves addition in the homotopy category. -/
-instance additive_projectiveResolutions : (projectiveResolutions A).Additive where
+instance TauCeti.additive_projectiveResolutions : (projectiveResolutions A).Additive where
   map_add {X Y} f g := by
     let P := projectiveResolution X
     let Q := projectiveResolution Y
@@ -32,6 +32,8 @@ instance additive_projectiveResolutions : (projectiveResolutions A).Additive whe
       (by simp) (by simp [Preadditive.comp_add, Preadditive.add_comp])
     exact (HomotopyCategory.eq_of_homotopy _ _ h).trans
       (Functor.map_add (HomotopyCategory.quotient A (ComplexShape.down ℕ)))
+
+namespace CategoryTheory
 
 /-- The left derived functors of an additive functor are additive. -/
 instance Functor.additive_leftDerived {A : Type*} [Category* A] [Abelian A]

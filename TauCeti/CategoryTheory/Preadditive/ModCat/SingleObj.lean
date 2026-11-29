@@ -471,8 +471,10 @@ private theorem exact_moduleCatEquivModCatFreeIso_iff {m n : ℕ} {M : ModuleCat
       (moduleCatEquivModCatFreeIso A (Fin n)).inv ≫
         ((moduleCatEquivModCat A).functor.map p).hom = 0) :
     (ShortComplex.mk _ _ h').Exact ↔ LinearMap.range f.hom = LinearMap.ker p.hom := by
-  have : (additiveFunctor (SingleObj Aᵐᵒᵖ)ᵒᵖ AddCommGrpCat.{u}).IsClosedUnderFiniteLimits := {}
-  have : (additiveFunctor (SingleObj Aᵐᵒᵖ)ᵒᵖ AddCommGrpCat.{u}).IsClosedUnderFiniteColimits := {}
+  have : (additiveFunctor (SingleObj Aᵐᵒᵖ)ᵒᵖ AddCommGrpCat.{u}).IsClosedUnderFiniteLimits :=
+    inferInstance
+  have : (additiveFunctor (SingleObj Aᵐᵒᵖ)ᵒᵖ AddCommGrpCat.{u}).IsClosedUnderFiniteColimits :=
+    inferInstance
   rw [← ShortComplex.moduleCat_exact_iff_range_eq_ker (ShortComplex.mk f p h),
     ← ShortComplex.exact_map_iff_of_faithful _
       ((moduleCatEquivModCat A).functor ⋙ (additiveFunctor _ _).ι)]

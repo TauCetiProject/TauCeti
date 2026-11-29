@@ -26,7 +26,8 @@ Mathlib's `P.isoLeftDerivedObj (tensor.obj G) n`; this is natural in `G`
 The comparison `TauCeti.ModCat.fromTorZero` from degree-zero Tor to the coend tensor product is an
 isomorphism at projective left modules (`TauCeti.ModCat.isIso_fromTorZero_app_app`). Positive-degree
 Tor vanishes when the left module is projective (`TauCeti.ModCat.isZero_tor_succ_of_projective`)
-and when the right module is representable (`TauCeti.ModCat.isZero_tor_succ_obj_yoneda_obj`).
+and, for modules in the hom universe `v` over an essentially `v`-small `C`, when the right module
+is the standard representable `Hom_C(X, -)` (`TauCeti.ModCat.isZero_tor_succ_obj_yoneda_obj`).
 
 ## References
 
@@ -65,6 +66,7 @@ theorem tor_map (n : ℕ) {G G' : ModCat.{w} Cᵒᵖ} (f : G ⟶ G') :
     (tor n).map f = NatTrans.leftDerived (tensor.map f) n :=
   (rfl)
 
+/-- Tor is additive in the right module. -/
 instance (n : ℕ) : (tor (C := C) n).Additive where
   map_add := by
     intro X Y f g
@@ -73,6 +75,7 @@ instance (n : ℕ) : (tor (C := C) n).Additive where
     -- left derived functors.
     rfl
 
+/-- For a fixed right module, Tor is additive in the left module. -/
 instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((tor n).obj G).Additive :=
   inferInstanceAs (((tensor.obj G).leftDerived n).Additive)
 
@@ -106,18 +109,18 @@ theorem tor_map_app_comp_isoLeftDerivedObj_hom {G G' : ModCat.{w} Cᵒᵖ}
     ((tor n).map f).app F ≫ (P.isoLeftDerivedObj (tensor.obj G') n).hom =
       (P.isoLeftDerivedObj (tensor.obj G) n).hom ≫
         HomologicalComplex.homologyMap
-          ((NatTrans.mapHomologicalComplex (tensor.map f) _).app P.complex) n := by
-  dsimp only [tor]
-  simp only [P.leftDerived_app_eq (tensor.map f) n, Category.assoc, Iso.inv_hom_id,
-    Category.comp_id, HomologicalComplex.homologyFunctor_map]
+          ((NatTrans.mapHomologicalComplex (tensor.map f) _).app P.complex) n :=
+  -- `(tor n).map f` is `NatTrans.leftDerived (tensor.map f) n` by definition (`tor_map`).
+  P.leftDerived_app_comp_isoLeftDerivedObj_hom (tensor.map f) n
 
 section Representable
 
 variable [EssentiallySmall.{v} C]
 
 omit [EssentiallySmall.{w} C] in
-/-- Positive-degree Tor vanishes when the right module is representable, since tensoring with
-it is naturally isomorphic to the exact evaluation functor. -/
+/-- Positive-degree Tor vanishes when the right module is the standard representable
+`Hom_C(X, -)` in the hom universe `v` (with `C` essentially `v`-small), since tensoring with it is
+naturally isomorphic to the exact evaluation functor. -/
 theorem isZero_tor_succ_obj_yoneda_obj (X : C) (F : ModCat.{v} C) (n : ℕ) :
     IsZero (((tor (n + 1)).obj ((yoneda Cᵒᵖ).obj (op X))).obj F) := by
   let T := tensor.obj ((yoneda Cᵒᵖ).obj (op X))
