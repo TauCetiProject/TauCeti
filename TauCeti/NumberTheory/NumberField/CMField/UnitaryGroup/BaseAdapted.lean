@@ -76,6 +76,19 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s₁ : n₁ → ℤˣ}
   {A : Matrix n n E} {A₀ : Matrix n₀ n₀ E} {A₁ : Matrix n₁ n₁ E}
 
+/-! ### Column concatenation -/
+
+section Cols
+
+variable {R : Type*} [CommRing R] [StarRing R]
+
+/-- The columns `(l, k, ι)` of a splitting, side by side. -/
+private def cols {B : Matrix n n R} {B₀ : Matrix n₀ n₀ R} (D : IsotropicSplitting B B₀ p) :
+    Matrix n ((p ⊕ p) ⊕ n₀) R :=
+  fromCols (fromCols D.l D.k) D.ι
+
+end Cols
+
 /-! ### The adelic frames of a splitting -/
 
 /-- The **adelic frames** `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` of a splitting `D = (k, l, ι)` of a space
@@ -84,8 +97,20 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 def adelicFrames (V : FramedHermitianSpace E s) (V₀ : FramedHermitianSpace E s₀)
     (D : IsotropicSplitting V.gram V₀.gram p) :
     Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E) × Matrix n ((p ⊕ p) ⊕ n₀) 𝔸ᶠ[E] :=
-  (fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι,
-    fromCols (fromCols D.finiteSplitting.l D.finiteSplitting.k) D.finiteSplitting.ι)
+  (cols D.infiniteSplitting, cols D.finiteSplitting)
+
+/-- The adelic frames of `D`, as the columns of the pullbacks by the frames of the base changes of
+`D` to the infinite and finite adeles. -/
+private theorem adelicFrames_eq (V : FramedHermitianSpace E s) (V₀ : FramedHermitianSpace E s₀)
+    (D : IsotropicSplitting V.gram V₀.gram p) :
+    adelicFrames V V₀ D =
+      (cols ((D.map (f := algebraMap E (InfiniteAdeleRing E)) algebraMap_star_comm).pullback
+          V.star_mul_gram_mul_fst V₀.star_mul_gram_mul_fst),
+        cols ((D.map (f := algebraMap E 𝔸ᶠ[E]) algebraMap_star_comm).pullback
+          V.star_mul_gram_mul_snd V₀.star_mul_gram_mul_snd)) := by
+  simp only [adelicFrames, cols, infiniteSplitting_l, infiniteSplitting_k, infiniteSplitting_ι,
+    finiteSplitting_l, finiteSplitting_k, finiteSplitting_ι, pullback_l, pullback_k, pullback_ι,
+    map_l, map_k, map_ι]
 
 /-- The archimedean component of the adelic frames of `D`. -/
 @[simp]
@@ -97,7 +122,7 @@ theorem adelicFrames_fst (V : FramedHermitianSpace E s) (V₀ : FramedHermitianS
           ((↑V.frame.1⁻¹ : Matrix n n (InfiniteAdeleRing E)) * D.k.map (algebraMap E _)))
         ((↑V.frame.1⁻¹ : Matrix n n (InfiniteAdeleRing E)) * D.ι.map (algebraMap E _) *
           (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))) := by
-  simp only [adelicFrames, infiniteSplitting_l, infiniteSplitting_k, infiniteSplitting_ι,
+  simp only [adelicFrames, cols, infiniteSplitting_l, infiniteSplitting_k, infiniteSplitting_ι,
     Matrix.coe_units_inv, Matrix.mul_assoc]
 
 /-- The finite component of the adelic frames of `D`. -/
@@ -110,7 +135,7 @@ theorem adelicFrames_snd (V : FramedHermitianSpace E s) (V₀ : FramedHermitianS
           ((↑V.frame.2⁻¹ : Matrix n n 𝔸ᶠ[E]) * D.k.map (algebraMap E _)))
         ((↑V.frame.2⁻¹ : Matrix n n 𝔸ᶠ[E]) * D.ι.map (algebraMap E _) *
           (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
-  simp only [adelicFrames, finiteSplitting_l, finiteSplitting_k, finiteSplitting_ι,
+  simp only [adelicFrames, cols, finiteSplitting_l, finiteSplitting_k, finiteSplitting_ι,
     Matrix.coe_units_inv, Matrix.mul_assoc]
 
 /-- A splitting `D` of the Gram matrix of `V` over that of `V₀` is **base-adapted** if its adelic
@@ -131,53 +156,82 @@ theorem isBaseAdapted_iff {V : FramedHermitianSpace E s} {V₀ : FramedHermitian
 
 section RingHelper
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [CommRing R] [StarRing R] {f : E →+* R} (hf : ∀ r, f (star r) = star (f r))
+  {B : Matrix n n R} {B₀ : Matrix n₀ n₀ R} {B₁ : Matrix n₁ n₁ R}
+  {x : GL n R} {x₀ : GL n₀ R} {x₁ : GL n₁ R}
 
-private def framedCols (f : E →+* R) (x : GL n R) (x₀ : GL n₀ R) (D : IsotropicSplitting A A₀ p) :
-    Matrix n ((p ⊕ p) ⊕ n₀) R :=
-  fromCols
-    (fromCols ((↑x⁻¹ : Matrix n n R) * D.l.map f) ((↑x⁻¹ : Matrix n n R) * D.k.map f))
-    ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R))
+/-- The columns of the pullback by frames `x`, `x₀` of the base change of `D` along `f`. -/
+private theorem cols_pullback_map (D : IsotropicSplitting A A₀ p)
+    (hx : star (x : Matrix n n R) * A.map f * x = B)
+    (hx₀ : star (x₀ : Matrix n₀ n₀ R) * A₀.map f * x₀ = B₀) :
+    cols ((D.map hf).pullback hx hx₀) =
+      fromCols
+        (fromCols ((↑x⁻¹ : Matrix n n R) * D.l.map f) ((↑x⁻¹ : Matrix n n R) * D.k.map f))
+        ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R)) := by
+  simp only [cols, pullback_l, pullback_k, pullback_ι, map_l, map_k, map_ι, Matrix.coe_units_inv,
+    Matrix.mul_assoc]
 
-private theorem framedCols_swap (f : E →+* R) (x : GL n R) (x₀ : GL n₀ R)
-    (D : IsotropicSplitting A A₀ p) :
-    framedCols f x x₀ D.swap = (framedCols f x x₀ D).submatrix id (Sum.map Sum.swap id) := by
+private theorem cols_pullback_map_swap (D : IsotropicSplitting A A₀ p)
+    (hx : star (x : Matrix n n R) * A.map f * x = B)
+    (hx₀ : star (x₀ : Matrix n₀ n₀ R) * A₀.map f * x₀ = B₀) :
+    cols ((D.swap.map hf).pullback hx hx₀) =
+      (cols ((D.map hf).pullback hx hx₀)).submatrix id (Sum.map Sum.swap id) := by
+  rw [cols_pullback_map, cols_pullback_map]
   funext i j
-  rcases j with (j | j) | j <;> simp [framedCols]
+  rcases j with (j | j) | j <;> simp
 
-private theorem framedCols_reindex {p' : Type*} [Fintype p'] [DecidableEq p'] (f : E →+* R)
-    (x : GL n R) (x₀ : GL n₀ R) (D : IsotropicSplitting A A₀ p) (e : p ≃ p') :
-    framedCols f x x₀ (D.reindex e) =
-      (framedCols f x x₀ D).submatrix id
+private theorem cols_pullback_map_reindex {p' : Type*} [Fintype p'] [DecidableEq p']
+    (D : IsotropicSplitting A A₀ p) (e : p ≃ p')
+    (hx : star (x : Matrix n n R) * A.map f * x = B)
+    (hx₀ : star (x₀ : Matrix n₀ n₀ R) * A₀.map f * x₀ = B₀) :
+    cols (((D.reindex e).map hf).pullback hx hx₀) =
+      (cols ((D.map hf).pullback hx hx₀)).submatrix id
         (Equiv.sumCongr (Equiv.sumCongr e.symm e.symm) (Equiv.refl n₀)) := by
-  ext i ((j | j) | j) : 2 <;> simp [framedCols, Matrix.mul_apply]
+  rw [cols_pullback_map, cols_pullback_map]
+  ext i ((j | j) | j) : 2 <;> simp [Matrix.mul_apply]
 
-private theorem framedCols_comp (f : E →+* R) (x : GL n R) (x₁ : GL n₁ R) (x₀ : GL n₀ R)
-    (D₁ : IsotropicSplitting A A₁ p) (D₂ : IsotropicSplitting A₁ A₀ q) :
-    framedCols f x x₀ (D₁.comp D₂) =
-      (framedCols f x x₁ D₁ * fromBlocks 1 0 0 (framedCols f x₁ x₀ D₂)).submatrix id
+private theorem cols_pullback_map_comp (D₁ : IsotropicSplitting A A₁ p)
+    (D₂ : IsotropicSplitting A₁ A₀ q)
+    (hx : star (x : Matrix n n R) * A.map f * x = B)
+    (hx₁ : star (x₁ : Matrix n₁ n₁ R) * A₁.map f * x₁ = B₁)
+    (hx₀ : star (x₀ : Matrix n₀ n₀ R) * A₀.map f * x₀ = B₀) :
+    cols (((D₁.comp D₂).map hf).pullback hx hx₀) =
+      (cols ((D₁.map hf).pullback hx hx₁) *
+          fromBlocks 1 0 0 (cols ((D₂.map hf).pullback hx₁ hx₀))).submatrix id
         ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
           (Equiv.sumAssoc _ _ _)) := by
+  rw [cols_pullback_map, cols_pullback_map, cols_pullback_map]
   have hmul :
-      framedCols f x x₁ D₁ * fromBlocks 1 0 0 (framedCols f x₁ x₀ D₂) =
+      fromCols
+          (fromCols ((↑x⁻¹ : Matrix n n R) * D₁.l.map f) ((↑x⁻¹ : Matrix n n R) * D₁.k.map f))
+          ((↑x⁻¹ : Matrix n n R) * D₁.ι.map f * (x₁ : Matrix n₁ n₁ R)) *
+        fromBlocks 1 0 0
+          (fromCols
+            (fromCols ((↑x₁⁻¹ : Matrix n₁ n₁ R) * D₂.l.map f)
+              ((↑x₁⁻¹ : Matrix n₁ n₁ R) * D₂.k.map f))
+            ((↑x₁⁻¹ : Matrix n₁ n₁ R) * D₂.ι.map f * (x₀ : Matrix n₀ n₀ R))) =
         fromCols
           (fromCols ((↑x⁻¹ : Matrix n n R) * D₁.l.map f) ((↑x⁻¹ : Matrix n n R) * D₁.k.map f))
           (fromCols
             (fromCols ((↑x⁻¹ : Matrix n n R) * (D₁.ι.map f * D₂.l.map f))
               ((↑x⁻¹ : Matrix n n R) * (D₁.ι.map f * D₂.k.map f)))
             ((↑x⁻¹ : Matrix n n R) * (D₁.ι.map f * (D₂.ι.map f * (x₀ : Matrix n₀ n₀ R))))) := by
-    simp only [framedCols, fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero, add_zero,
+    simp only [fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero, add_zero,
       zero_add, mul_fromCols, Matrix.mul_assoc]
     simp only [← Matrix.mul_assoc x₁.val, Units.mul_inv, Matrix.one_mul]
   rw [hmul]
   funext i j
   rcases j with ((a | b) | (a | b)) | c <;>
-    simp [framedCols, fromCols_map, mul_fromCols, Matrix.map_mul, Matrix.mul_assoc]
+    simp [fromCols_map, mul_fromCols, Matrix.map_mul, Matrix.mul_assoc]
 
-private theorem framedCols_hyperbolic [IsEmpty n₀] (f : E →+* R) (x : GL (p ⊕ p) R) (x₀ : GL n₀ R)
-    (A₀ : Matrix n₀ n₀ E) :
-    framedCols f x x₀ (IsotropicSplitting.hyperbolic p A₀) =
+private theorem cols_pullback_map_hyperbolic [IsEmpty n₀] {x : GL (p ⊕ p) R} {B : Matrix _ _ R}
+    {A' : Matrix (p ⊕ p) (p ⊕ p) E} (A₀ : Matrix n₀ n₀ E) (hA : A' = JD p E)
+    (hx : star (x : Matrix (p ⊕ p) (p ⊕ p) R) * A'.map f * (x : Matrix (p ⊕ p) (p ⊕ p) R) = B)
+    (hx₀ : star (x₀ : Matrix n₀ n₀ R) * A₀.map f * x₀ = B₀) :
+    cols ((((IsotropicSplitting.hyperbolic p A₀).copy hA rfl).map hf).pullback hx hx₀) =
       (↑x⁻¹ : Matrix (p ⊕ p) (p ⊕ p) R).submatrix id (Equiv.sumEmpty (p ⊕ p) n₀) := by
+  rw [cols_pullback_map]
+  simp only [copy_l, copy_k, copy_ι]
   have hlk : fromCols ((IsotropicSplitting.hyperbolic p A₀).l.map f)
       ((IsotropicSplitting.hyperbolic p A₀).k.map f) = 1 := by
     rw [hyperbolic_l, hyperbolic_k, fromRows_map, fromRows_map, fromCols_fromRows_eq_fromBlocks,
@@ -190,45 +244,64 @@ private theorem framedCols_hyperbolic [IsEmpty n₀] (f : E →+* R) (x : GL (p 
     rw [← mul_fromCols, hlk, Matrix.mul_one]
   funext i j
   rcases j with j | j
-  · simpa [framedCols] using congr_fun₂ hmul i j
+  · simpa using congr_fun₂ hmul i j
   · exact isEmptyElim j
 
-private theorem framedCols_removePlanes (f : E →+* R) (xH : GL (q ⊕ q) R) (x : GL n₀ R)
-    (hA₀ : A₀.IsHermitian) (hu : IsUnit A₀) :
-    framedCols f (fromBlocksGL (xH, x)) x (removePlanes (R := E) q hA₀ hu) =
+private theorem cols_pullback_map_removePlanes {x : GL ((q ⊕ q) ⊕ n₀) R} {B : Matrix _ _ R}
+    (xH : GL (q ⊕ q) R) (hxH : x = fromBlocksGL (xH, x₀))
+    {A' : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) E} (hA₀ : A₀.IsHermitian) (hu : IsUnit A₀)
+    (hA : A' = fromBlocks (JD q E) 0 0 A₀)
+    (hx : star (x : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) * A'.map f *
+      (x : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) = B)
+    (hx₀ : star (x₀ : Matrix n₀ n₀ R) * A₀.map f * x₀ = B₀) :
+    cols ((((removePlanes (R := E) q hA₀ hu).copy hA rfl).map hf).pullback hx hx₀) =
       fromBlocks (↑xH⁻¹ : Matrix (q ⊕ q) (q ⊕ q) R) 0 0 1 := by
-  have hinv : (↑(fromBlocksGL (xH, x))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) =
-      fromBlocks (↑xH⁻¹ : Matrix (q ⊕ q) (q ⊕ q) R) 0 0 (↑x⁻¹ : Matrix n₀ n₀ R) := by
+  subst hxH
+  rw [cols_pullback_map]
+  simp only [copy_l, copy_k, copy_ι]
+  have hinv : (↑(fromBlocksGL (xH, x₀))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) =
+      fromBlocks (↑xH⁻¹ : Matrix (q ⊕ q) (q ⊕ q) R) 0 0 (↑x₀⁻¹ : Matrix n₀ n₀ R) := by
     rw [← map_inv, Prod.inv_mk, coe_fromBlocksGL]
   have h1 : fromCols ((removePlanes (R := E) q hA₀ hu).l.map f)
       ((removePlanes (R := E) q hA₀ hu).k.map f) = fromRows (1 : Matrix (q ⊕ q) (q ⊕ q) R) 0 := by
     rw [removePlanes_l, removePlanes_k, fromRows_map, fromRows_map, fromRows_map, fromRows_map,
       Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_zero _ (map_zero _)]
     ext ((i | i) | i) (j | j) : 2 <;> simp [Matrix.one_apply]
-  have hlk : fromCols ((↑(fromBlocksGL (xH, x))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) *
+  have hlk : fromCols ((↑(fromBlocksGL (xH, x₀))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) *
         (removePlanes (R := E) q hA₀ hu).l.map f)
-      ((↑(fromBlocksGL (xH, x))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) *
+      ((↑(fromBlocksGL (xH, x₀))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) *
         (removePlanes (R := E) q hA₀ hu).k.map f) =
       fromRows (↑xH⁻¹ : Matrix (q ⊕ q) (q ⊕ q) R) 0 := by
     rw [← mul_fromCols, h1, hinv, fromBlocks_mul_fromRows]
     simp
-  have hι : (↑(fromBlocksGL (xH, x))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) *
-      (removePlanes (R := E) q hA₀ hu).ι.map f * (x : Matrix n₀ n₀ R) = fromRows 0 1 := by
+  have hι : (↑(fromBlocksGL (xH, x₀))⁻¹ : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) *
+      (removePlanes (R := E) q hA₀ hu).ι.map f * (x₀ : Matrix n₀ n₀ R) = fromRows 0 1 := by
     rw [hinv, removePlanes_ι, fromRows_map, Matrix.map_zero _ (map_zero _),
       Matrix.map_one _ (map_zero _) (map_one _), fromBlocks_mul_fromRows, fromRows_mul]
     simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one, Units.inv_mul]
-  rw [framedCols, hlk, hι, fromCols_fromRows_eq_fromBlocks]
+  rw [hlk, hι, fromCols_fromRows_eq_fromBlocks]
 
-private theorem framedCols_splitOff (f : E →+* R) (x : GL n R) (xH : GL (q ⊕ q) R) (x₀ : GL n₀ R)
-    (D : IsotropicSplitting A A₀ (p ⊕ q)) :
-    framedCols f x (fromBlocksGL (xH, x₀)) D.splitOff =
-      (framedCols f x x₀ D).submatrix id
+private theorem cols_pullback_map_splitOff {x₀' : GL ((q ⊕ q) ⊕ n₀) R} {B₀' : Matrix _ _ R}
+    (xH : GL (q ⊕ q) R) (hx₀' : x₀' = fromBlocksGL (xH, x₀))
+    {A₀' : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) E} (D : IsotropicSplitting A A₀ (p ⊕ q))
+    (hA₀ : A₀' = fromBlocks (JD q E) 0 0 A₀)
+    (hx : star (x : Matrix n n R) * A.map f * x = B)
+    (hx₀ : star (x₀ : Matrix n₀ n₀ R) * A₀.map f * x₀ = B₀)
+    (hy₀ : star (x₀' : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) * A₀'.map f *
+      (x₀' : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) = B₀') :
+    cols (((D.splitOff.copy rfl hA₀).map hf).pullback hx hy₀) =
+      (cols ((D.map hf).pullback hx hx₀)).submatrix id
           ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
             (Equiv.sumAssoc _ _ _)).symm *
         fromBlocks 1 0 0 (fromBlocks (xH : Matrix (q ⊕ q) (q ⊕ q) R) 0 0 1) := by
+  subst hx₀'
+  rw [cols_pullback_map, cols_pullback_map]
+  simp only [copy_l, copy_k, copy_ι]
   let σ := ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
     (Equiv.sumAssoc _ _ _)).symm
-  have hsplit : (framedCols f x x₀ D).submatrix id σ =
+  have hsplit : (fromCols
+        (fromCols ((↑x⁻¹ : Matrix n n R) * D.l.map f) ((↑x⁻¹ : Matrix n n R) * D.k.map f))
+        ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R))).submatrix id σ =
       fromCols
         (fromCols ((↑x⁻¹ : Matrix n n R) * D.splitOff.l.map f)
           ((↑x⁻¹ : Matrix n n R) * D.splitOff.k.map f))
@@ -236,9 +309,9 @@ private theorem framedCols_splitOff (f : E →+* R) (x : GL n R) (xH : GL (q ⊕
           (fromCols ((↑x⁻¹ : Matrix n n R) * (D.l.submatrix id Sum.inr).map f)
             ((↑x⁻¹ : Matrix n n R) * (D.k.submatrix id Sum.inr).map f))
           ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R))) := by
-    ext i ((j | j) | ((j | j) | j)) : 2 <;> simp [framedCols, σ, Matrix.mul_apply]
+    ext i ((j | j) | ((j | j) | j)) : 2 <;> simp [σ, Matrix.mul_apply]
   rw [hsplit]
-  simp only [framedCols, splitOff_ι, fromCols_map, mul_fromCols, coe_fromBlocksGL,
+  simp only [splitOff_ι, fromCols_map, mul_fromCols, coe_fromBlocksGL,
     fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_assoc]
 
 end RingHelper
@@ -251,11 +324,9 @@ theorem adelicFrames_swap (V : FramedHermitianSpace E s) (V₀ : FramedHermitian
     adelicFrames V V₀ D.swap =
       ((adelicFrames V V₀ D).1.submatrix id (Sum.map Sum.swap id),
         (adelicFrames V V₀ D).2.submatrix id (Sum.map Sum.swap id)) :=
-  Prod.ext
-    (by simpa only [adelicFrames_fst, framedCols] using
-      framedCols_swap (algebraMap E _) V.frame.1 V₀.frame.1 D)
-    (by simpa only [adelicFrames_snd, framedCols] using
-      framedCols_swap (algebraMap E _) V.frame.2 V₀.frame.2 D)
+by
+  rw [adelicFrames_eq, adelicFrames_eq]
+  exact Prod.ext (cols_pullback_map_swap _ D _ _) (cols_pullback_map_swap _ D _ _)
 
 /-- **Exchanging the frames keeps a splitting base-adapted.** -/
 theorem IsBaseAdapted.swap {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
@@ -277,11 +348,9 @@ theorem adelicFrames_reindex {p' : Type*} [Fintype p'] [DecidableEq p']
           (Equiv.sumCongr (Equiv.sumCongr e.symm e.symm) (Equiv.refl n₀)),
         (adelicFrames V V₀ D).2.submatrix id
           (Equiv.sumCongr (Equiv.sumCongr e.symm e.symm) (Equiv.refl n₀))) :=
-  Prod.ext
-    (by simpa only [adelicFrames_fst, framedCols] using
-      framedCols_reindex (algebraMap E _) V.frame.1 V₀.frame.1 D e)
-    (by simpa only [adelicFrames_snd, framedCols] using
-      framedCols_reindex (algebraMap E _) V.frame.2 V₀.frame.2 D e)
+by
+  rw [adelicFrames_eq, adelicFrames_eq]
+  exact Prod.ext (cols_pullback_map_reindex _ D e _ _) (cols_pullback_map_reindex _ D e _ _)
 
 /-- **Reindexing the frames keeps a splitting base-adapted.** -/
 theorem IsBaseAdapted.reindex {p' : Type*} [Fintype p'] [DecidableEq p']
@@ -305,11 +374,9 @@ theorem adelicFrames_comp (V : FramedHermitianSpace E s) (V₁ : FramedHermitian
       (((adelicFrames V V₁ D₁).1 * fromBlocks 1 0 0 (adelicFrames V₁ V₀ D₂).1).submatrix id σ,
         ((adelicFrames V V₁ D₁).2 *
           fromBlocks 1 0 0 (adelicFrames V₁ V₀ D₂).2).submatrix id σ) :=
-  Prod.ext
-    (by simpa only [adelicFrames_fst, framedCols] using
-      framedCols_comp (algebraMap E _) V.frame.1 V₁.frame.1 V₀.frame.1 D₁ D₂)
-    (by simpa only [adelicFrames_snd, framedCols] using
-      framedCols_comp (algebraMap E _) V.frame.2 V₁.frame.2 V₀.frame.2 D₁ D₂)
+by
+  rw [adelicFrames_eq, adelicFrames_eq, adelicFrames_eq]
+  exact Prod.ext (cols_pullback_map_comp _ D₁ D₂ _ _ _) (cols_pullback_map_comp _ D₁ D₂ _ _ _)
 
 /-- **The composite of two base-adapted splittings is base-adapted**: if `D₁` is a base-adapted
 splitting of `V` over `V₁` along `p` and `D₂` one of `V₁` over `V₀` along `q`, then `D₁.comp D₂` is
@@ -341,18 +408,9 @@ theorem adelicFrames_hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpty
       ((↑(FramedHermitianSpace.hyperbolic p hc hε).frame.1⁻¹ :
           Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)).submatrix id (Equiv.sumEmpty (p ⊕ p) n₀),
         (↑(FramedHermitianSpace.hyperbolic p hc hε).frame.2⁻¹ :
-          Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]).submatrix id (Equiv.sumEmpty (p ⊕ p) n₀)) :=
-  Prod.ext
-    (by
-      rw [adelicFrames_fst]
-      simpa only [framedCols, copy_l, copy_k, copy_ι] using
-        framedCols_hyperbolic (algebraMap E _)
-          (FramedHermitianSpace.hyperbolic p hc hε).frame.1 V₀.frame.1 V₀.gram)
-    (by
-      rw [adelicFrames_snd]
-      simpa only [framedCols, copy_l, copy_k, copy_ι] using
-        framedCols_hyperbolic (algebraMap E _)
-          (FramedHermitianSpace.hyperbolic p hc hε).frame.2 V₀.frame.2 V₀.gram)
+          Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]).submatrix id (Equiv.sumEmpty (p ⊕ p) n₀)) := by
+  rw [adelicFrames_eq]
+  exact Prod.ext (cols_pullback_map_hyperbolic _ _ _ _ _) (cols_pullback_map_hyperbolic _ _ _ _ _)
 
 /-- The adelic frames of the splitting that removes `q` hyperbolic planes from `H_q ⊕ V` are the
 block sum of the inverse frame of `H_q` and `1`. -/
@@ -364,20 +422,13 @@ theorem adelicFrames_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
       (fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.1⁻¹ :
           Matrix (q ⊕ q) (q ⊕ q) (InfiniteAdeleRing E)) 0 0 1,
         fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.2⁻¹ :
-          Matrix (q ⊕ q) (q ⊕ q) 𝔸ᶠ[E]) 0 0 1) :=
-  Prod.ext
-    (by
-      rw [adelicFrames_fst, FramedHermitianSpace.frame_sum]
-      simpa only [framedCols, copy_l, copy_k, copy_ι] using
-        framedCols_removePlanes (algebraMap E _)
-          (FramedHermitianSpace.hyperbolic q hc hε).frame.1 V.frame.1
-          V.isHermitian_gram V.isUnit_gram)
-    (by
-      rw [adelicFrames_snd, FramedHermitianSpace.frame_sum]
-      simpa only [framedCols, copy_l, copy_k, copy_ι] using
-        framedCols_removePlanes (algebraMap E _)
-          (FramedHermitianSpace.hyperbolic q hc hε).frame.2 V.frame.2
-          V.isHermitian_gram V.isUnit_gram)
+          Matrix (q ⊕ q) (q ⊕ q) 𝔸ᶠ[E]) 0 0 1) := by
+  rw [adelicFrames_eq]
+  refine Prod.ext ?_ ?_
+  · exact cols_pullback_map_removePlanes _ (FramedHermitianSpace.hyperbolic q hc hε).frame.1
+      (congrArg Prod.fst (FramedHermitianSpace.frame_sum _ _)) _ _ _ _ _
+  · exact cols_pullback_map_removePlanes _ (FramedHermitianSpace.hyperbolic q hc hε).frame.2
+      (congrArg Prod.snd (FramedHermitianSpace.frame_sum _ _)) _ _ _ _ _
 
 /-- The adelic frames of `D.splitOff` over `H_q ⊕ V₀` are obtained from those of `D` by permuting
 the columns and right-multiplying by the block sum of `1`, the frame of `H_q`, and `1`. -/
@@ -395,18 +446,13 @@ theorem adelicFrames_splitOff (V : FramedHermitianSpace E s) (V₀ : FramedHermi
         (adelicFrames V V₀ D).2.submatrix id σ *
           fromBlocks 1 0 0
             (fromBlocks ((FramedHermitianSpace.hyperbolic q hc hε).frame.2 :
-              Matrix (q ⊕ q) (q ⊕ q) 𝔸ᶠ[E]) 0 0 1)) :=
-  Prod.ext
-    (by
-      rw [adelicFrames_fst, adelicFrames_fst, FramedHermitianSpace.frame_sum]
-      simpa only [framedCols, copy_l, copy_k, copy_ι] using
-        framedCols_splitOff (algebraMap E _) V.frame.1
-          (FramedHermitianSpace.hyperbolic q hc hε).frame.1 V₀.frame.1 D)
-    (by
-      rw [adelicFrames_snd, adelicFrames_snd, FramedHermitianSpace.frame_sum]
-      simpa only [framedCols, copy_l, copy_k, copy_ι] using
-        framedCols_splitOff (algebraMap E _) V.frame.2
-          (FramedHermitianSpace.hyperbolic q hc hε).frame.2 V₀.frame.2 D)
+              Matrix (q ⊕ q) (q ⊕ q) 𝔸ᶠ[E]) 0 0 1)) := by
+  rw [adelicFrames_eq, adelicFrames_eq]
+  refine Prod.ext ?_ ?_
+  · exact cols_pullback_map_splitOff _ (FramedHermitianSpace.hyperbolic q hc hε).frame.1
+      (congrArg Prod.fst (FramedHermitianSpace.frame_sum _ _)) D _ _ _ _
+  · exact cols_pullback_map_splitOff _ (FramedHermitianSpace.hyperbolic q hc hε).frame.2
+      (congrArg Prod.snd (FramedHermitianSpace.frame_sum _ _)) D _ _ _ _
 
 /-- **Framed factorization through plane removal**: composing the transported splitting from
 `IsBaseAdapted.splitOff` with the transported splitting from `isBaseAdapted_removePlanes` recovers
