@@ -733,17 +733,10 @@ noncomputable def stretchSimilarityHom (hlam : lam ∈ dominantChamber P b) {n :
     (mid.comp (NormalCrystal.SimilarityHom.ofStrictHom iso₁.toStrictHom))).copy
       (·.stretch n hn)
       (funext fun π ↦ by
-        symm
-        apply toRatPLPath_injective (nsmul_mem_dominantChamber P b n hlam)
-        dsimp only [iso₁, iso₂, mid]
-        rw [toRatPLPath_def, toRatPLPath_def,
-          NormalCrystal.SimilarityHom.comp_apply, NormalCrystal.SimilarityHom.comp_apply,
-          NormalCrystal.SimilarityHom.coe_ofStrictHom,
-          NormalCrystal.SimilarityHom.coe_ofStrictHom,
-          NormalCrystal.StrictIso.coe_toStrictHom, NormalCrystal.StrictIso.coe_toStrictHom,
-          toPLPath_toPLPathComponentIso_symm,
-          PLPath.straightComponentDilationSimilarityHom_apply,
-          toPLPathComponentIso_apply, toPLPathHom_apply, toPLPath_stretch])
+        simp only [NormalCrystal.SimilarityHom.comp_apply,
+          NormalCrystal.SimilarityHom.coe_ofStrictHom, NormalCrystal.StrictIso.coe_toStrictHom]
+        apply toPLPath_injective_of_compatible (nsmul_mem_dominantChamber P b n hlam) hF
+        simp [iso₁, iso₂, mid, toPLPath_stretch])
       (by simp)
 
 @[simp]
