@@ -467,6 +467,32 @@ theorem lipschitzPushforward_add {S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[�
   exact tendsto_nhds_unique (h (hT.add hS) (dsupport_add_subset ⇑T ⇑S) ω)
     (by simpa using (h hT subset_union_left ω).add (h hS subset_union_right ω))
 
+/-- Pushforward along a globally Lipschitz map preserves finite sums of compactly
+supported normal currents on the whole source space. -/
+theorem lipschitzPushforward_sum_top {ι : Type*} (hf : LipschitzWith L f)
+    (s : Finset ι) (T : ι → (𝓓((⊤ : Opens E), E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ))
+    (hT : ∀ i ∈ s, IsNormal (T i)) (hc : ∀ i ∈ s, IsCompact (dsupport (T i))) :
+    (lipschitzPushforward (∑ i ∈ s, T i) f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+      ∑ i ∈ s, lipschitzPushforward (T i) f := by
+  classical
+  suffices h : ∀ t ⊆ s, IsNormal (∑ i ∈ t, T i) ∧
+      IsCompact (dsupport ((∑ i ∈ t, T i) : 𝓓((⊤ : Opens E), E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) ∧
+      (lipschitzPushforward (∑ i ∈ t, T i) f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+        ∑ i ∈ t, lipschitzPushforward (T i) f by
+    exact (h s Subset.rfl).2.2
+  intro t
+  induction t using Finset.induction_on with
+  | empty => simp [dsupport_zero]
+  | insert i t hit ih =>
+    intro ht
+    have hi := ht (Finset.mem_insert_self _ _)
+    obtain ⟨htn, htc, hteq⟩ := ih ((Finset.subset_insert _ _).trans ht)
+    rw [Finset.sum_insert hit, Finset.sum_insert hit]
+    refine ⟨(hT i hi).add htn, ((hc i hi).union htc).of_isClosed_subset
+      isClosed_dsupport (dsupport_add_subset _ _), ?_⟩
+    rw [lipschitzPushforward_add (hT i hi) htn (hc i hi) htc (by simp) (by simp)
+      hf.lipschitzOnWith univ_mem univ_mem, hteq]
+
 omit [CompleteSpace F] in
 /-- Smooth approximations of a map which is Lipschitz near the support, and a cutoff. -/
 private theorem exists_cutoff_seq_contDiff (hKc : IsCompact (dsupport T))

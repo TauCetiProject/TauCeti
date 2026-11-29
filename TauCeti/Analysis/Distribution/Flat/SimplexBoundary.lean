@@ -13,8 +13,9 @@ import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 # Boundary of the Lipschitz pushforward of a simplex
 
 A Lipschitz simplex current has boundary given by the signed pushforwards along the ordered
-faces of the coordinate simplex. The proof transports the oriented source Stokes formula
-through the Lipschitz pushforward.
+faces of the coordinate simplex. The map need only be Lipschitz on the closed simplex.
+This face formula is the
+generator identity used to compare the singular boundary with the boundary of currents.
 -/
 
 public section
@@ -30,21 +31,6 @@ variable {p : ℕ}
 
 local notation "D[" p "]" => EuclideanSpace ℝ (Fin p)
 local notation "Cur[" E ", " k ", " Ω "]" => (𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
-
-private theorem isCompact_dsupport_simplexCurrent (p : ℕ) :
-    IsCompact (dsupport (simplexCurrent p (⊤ : Opens D[p]) : Cur[D[p], p, ⊤])) :=
-  (isCompact_fullSimplex p).of_isClosed_subset isClosed_dsupport
-    (dsupport_simplexCurrent_subset _)
-
-private theorem lipschitzWith_simplexMapAmbient (i : Fin (p + 2)) :
-    LipschitzWith ‖(simplexMapAmbient i.succAbove).contLinear‖₊
-      (simplexMapAmbient i.succAbove) := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [dist_eq_norm, dist_eq_norm]
-  have h := (simplexMapAmbient i.succAbove).contLinear_apply_vsub x y
-  rw [vsub_eq_sub, vsub_eq_sub] at h
-  rw [← h]
-  exact ContinuousLinearMap.le_opNorm _ _
 
 private theorem lipschitzPushforward_simplexFace (i : Fin (p + 2)) :
     (lipschitzPushforward (simplexCurrent p ⊤) (simplexMapAmbient i.succAbove) :
@@ -62,31 +48,6 @@ private theorem lipschitzPushforward_simplexFace (i : Fin (p + 2)) :
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {Ω : Opens F} {f : D[p + 1] → F} {K : ℝ≥0}
 
-private theorem lipschitzPushforward_sum_top {E ι : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {g : E → F} (hg : LipschitzWith K g) (s : Finset ι) (T : ι → Cur[E, p, ⊤])
-    (hT : ∀ i ∈ s, IsNormal (T i)) (hc : ∀ i ∈ s, IsCompact (dsupport (T i))) :
-    (lipschitzPushforward (∑ i ∈ s, T i) g : Cur[F, p, Ω]) =
-      ∑ i ∈ s, lipschitzPushforward (T i) g := by
-  classical
-  suffices h : ∀ t ⊆ s, IsNormal (∑ i ∈ t, T i) ∧
-      IsCompact (dsupport ((∑ i ∈ t, T i) : Cur[E, p, ⊤])) ∧
-      (lipschitzPushforward (∑ i ∈ t, T i) g : Cur[F, p, Ω]) =
-        ∑ i ∈ t, lipschitzPushforward (T i) g by
-    exact (h s Subset.rfl).2.2
-  intro t
-  induction t using Finset.induction_on with
-  | empty => simp [dsupport_zero]
-  | insert i t hit ih =>
-    intro ht
-    have hi := ht (Finset.mem_insert_self _ _)
-    obtain ⟨htn, htc, hteq⟩ := ih ((Finset.subset_insert _ _).trans ht)
-    rw [Finset.sum_insert hit, Finset.sum_insert hit]
-    refine ⟨(hT i hi).add htn, ((hc i hi).union htc).of_isClosed_subset
-      isClosed_dsupport (dsupport_add_subset _ _), ?_⟩
-    rw [lipschitzPushforward_add (hT i hi) htn (hc i hi) htc (by simp) (by simp)
-      hg.lipschitzOnWith univ_mem univ_mem, hteq]
-
 private theorem lipschitzPushforward_simplexCurrent_comp_extDerivCLM_of_lipschitzWith
     (hf : LipschitzWith K f) :
     (lipschitzPushforward (simplexCurrent (p + 1) ⊤) f : Cur[F, p + 1, Ω]) ∘L extDerivCLM =
@@ -94,16 +55,18 @@ private theorem lipschitzPushforward_simplexCurrent_comp_extDerivCLM_of_lipschit
         lipschitzPushforward (simplexCurrent p ⊤) (f ∘ simplexMapAmbient i.succAbove) := by
   let T (i : Fin (p + 2)) : Cur[D[p + 1], p, ⊤] :=
     lipschitzPushforward (simplexCurrent p ⊤) (simplexMapAmbient i.succAbove)
+  have hface (i : Fin (p + 2)) : ∃ L, LipschitzWith L (simplexMapAmbient i.succAbove) :=
+    (simplexMapAmbient i.succAbove).toAffineMap.lipschitzWith_of_finiteDimensional
   have hT (i : Fin (p + 2)) : IsNormal (T i) :=
     isNormal_lipschitzPushforward (isNormal_simplexCurrent p ⊤)
       (isCompact_dsupport_simplexCurrent p) (by simp)
-      (lipschitzWith_simplexMapAmbient i).lipschitzOnWith univ_mem
+      (hface i).choose_spec.lipschitzOnWith univ_mem
   have hTc (i : Fin (p + 2)) : IsCompact (dsupport (T i)) :=
     ((isCompact_dsupport_simplexCurrent p).image
       (simplexMapAmbient i.succAbove).continuous).of_isClosed_subset isClosed_dsupport
       (dsupport_lipschitzPushforward_subset (isNormal_simplexCurrent p ⊤)
         (isCompact_dsupport_simplexCurrent p) (by simp)
-        (lipschitzWith_simplexMapAmbient i).lipschitzOnWith univ_mem)
+        (hface i).choose_spec.lipschitzOnWith univ_mem)
   have hb : (simplexCurrent (p + 1) ⊤ : Cur[D[p + 1], p + 1, ⊤]) ∘L extDerivCLM =
       ∑ i : Fin (p + 2), (-1 : ℝ) ^ (i : ℕ) • T i := by
     rw [simplexCurrent_comp_extDerivCLM]
@@ -119,7 +82,7 @@ private theorem lipschitzPushforward_simplexCurrent_comp_extDerivCLM_of_lipschit
   congr 1
   exact lipschitzPushforward_lipschitzPushforward (isNormal_simplexCurrent p ⊤)
     (isCompact_dsupport_simplexCurrent p) (by simp)
-    (lipschitzWith_simplexMapAmbient i).lipschitzOnWith univ_mem (by simp)
+    (hface i).choose_spec.lipschitzOnWith univ_mem (by simp)
     hf.lipschitzOnWith univ_mem
 
 /-- The boundary of a pushed-forward simplex current is the alternating sum of the currents
