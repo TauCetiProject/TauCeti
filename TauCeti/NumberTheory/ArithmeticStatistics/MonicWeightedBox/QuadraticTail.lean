@@ -11,6 +11,7 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.Data.Int.Interval
 import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
 # Square-divisor tails of monic quadratics
@@ -31,7 +32,7 @@ and Theorem 4.4. Its exponents `3` and `2` beat the `X^(3 + ε) / M + X^(14/5 + 
 The argument is elementary. A discriminant in the box has absolute value below `5 X^2`
 (`TauCeti.abs_discr_lt_of_mem_monicWeightedBox_two`), so every counted `m` is at most `⌈3 X⌉`.
 A monic quadratic is determined by `(a, b)` (`TauCeti.Polynomial.monicOfCoeff_coeff`), and its
-discriminant is `discrim 1 a b` (`TauCeti.discr_eq_discrim_of_mem_monicWeightedBox_two`). For
+discriminant is `discrim 1 a b` (`Polynomial.Monic.discr_eq_discrim_of_natDegree_eq_two`). For
 fixed `a` and `m`, the map `b ↦ a^2 - 4 b` is injective, and its values in an interval of length
 `8 X^2` divisible by `m^2` number at most `15 X^2 / m^2 + 1`. Summing over `m > M` with
 `∑_{m > M} m⁻² ≤ 2 / (M + 1)` and over the `3 X` values of `a` gives the bound.
@@ -118,8 +119,9 @@ theorem sum_squareDivisorMultiplicity_monicWeightedBox_two_le (M : ℕ) (hX : 1 
     _ = ∑ p ∈ S.image fun f : ℤ[X] ↦ (f.coeff 1, f.coeff 0),
           (#{m ∈ Ioc M N | ((m : ℕ) : ℤ) ^ 2 ∣ discrim 1 p.1 p.2} : ℝ) := by
         rw [sum_image]
-        · exact sum_congr rfl fun f hf ↦ by
-            rw [discr_eq_discrim_of_mem_monicWeightedBox_two (hS f hf)]
+        · refine sum_congr rfl fun f hf ↦ ?_
+          obtain ⟨hm, hd, -⟩ := mem_monicWeightedBox.mp (hS f hf)
+          rw [hm.discr_eq_discrim_of_natDegree_eq_two hd]
         -- A monic quadratic is determined by its two lower coefficients.
         intro f hf g hg h
         obtain ⟨hfm, hfd, -⟩ := mem_monicWeightedBox.mp (hS f hf)
