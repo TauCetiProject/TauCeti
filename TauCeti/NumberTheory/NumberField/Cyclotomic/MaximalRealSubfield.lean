@@ -370,8 +370,7 @@ theorem finrank_adjoin_add_inv_rat {L : Type*} [Field L] [CharZero L] {m : ℕ} 
   let : IsCyclotomicExtension {m} ℚ E := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   have : NumberField E := IsCyclotomicExtension.numberField {m} ℚ E
   have hincl : algebraMap E L (z + z⁻¹) = ζ + ζ⁻¹ := by
-    rw [map_add, map_inv₀]
-    rfl
+    rw [map_add, map_inv₀, IntermediateField.algebraMap_apply]
   let e := adjoinSimpleAlgebraMapEquiv ℚ L (z + z⁻¹)
   rw [← hincl, ← e.toLinearEquiv.finrank_eq]
   have hreal := hz.toSubfield_adjoin_add_inv_eq_maximalRealSubfield (k := ℚ)
