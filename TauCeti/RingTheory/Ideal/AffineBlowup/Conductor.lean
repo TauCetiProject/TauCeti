@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Conductor
+import TauCeti.RingTheory.Ideal.Colon
 
 /-!
 # The conductor of an affine blowup chart
@@ -85,11 +86,7 @@ theorem conductor_affineBlowup_eq_of_isMaximal [I.IsMaximal] (ha₀ : a ∈ nonZ
   have htop : (span {a}).colon (I : Set A) ≠ ⊤ := fun h ↦
     hle (Submodule.colon_eq_top_iff_subset.mp h)
   refine (‹I.IsMaximal›.eq_of_le htop ?_).symm
-  intro r hr
-  refine Submodule.mem_colon.mpr fun b hb ↦ ?_
-  have hrb : r * b ∈ I ^ 2 := by
-    rw [pow_two]
-    exact mul_mem_mul hr hb
-  exact Ideal.mul_le_left (hI hrb)
+  rw [Ideal.le_colon_iff, ← pow_two]
+  exact hI.trans Ideal.mul_le_left
 
 end Ideal
