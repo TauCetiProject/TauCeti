@@ -261,7 +261,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] [BraidedCategory D
   (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
 
 /-- Images of the braiding and coupon generators of `S.FreeBraided` under `lift fo fc`. -/
-@[expose] def liftGen :
+def liftGen :
     ∀ {X Y : FreeMonoidalCategory S.Obj}, FreeBraidedGen S X Y →
       (projectObj fo X ⟶ projectObj fo Y)
   | _, _, .β_hom _ _ => (β_ _ _).hom

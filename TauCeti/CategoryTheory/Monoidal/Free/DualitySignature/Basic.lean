@@ -303,7 +303,7 @@ theorem mk_leftDual (X : RigidObject (no_index S.Obj)) :
 /-- Double right duality does not identify a generating object with itself in `S.FreeRigid`. -/
 theorem of_ne_doubleRightDual (a : S.Obj) : (of a : S.FreeRigid) ≠ ((of a : S.FreeRigid)ᘁ)ᘁ := by
   intro h
-  change (⟨_⟩ : S.FreeRigid) = ⟨(RigidObject.of a).rightDual.rightDual⟩ at h
+  rw [of, ← mk_rightDual, ← mk_rightDual] at h
   exact RigidObject.normalize_rightDual_rightDual_ne a
     (congrArg (RigidObject.normalize ∘ FreeRigid.as) h).symm
 
@@ -395,7 +395,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] [RigidCategory D]
   (fc : ∀ g : S.Coupon, RigidObject.eval fo (S.src g) ⟶ RigidObject.eval fo (S.tgt g))
 
 /-- Images of the duality and coupon generators of `S.FreeRigid` under `lift fo fc`. -/
-@[expose] def liftGen :
+def liftGen :
     ∀ {X Y : RigidObject S.Obj}, FreeRigidGen S X Y →
       (RigidObject.eval fo X ⟶ RigidObject.eval fo Y)
   | _, _, .ε_right X => ε_ (RigidObject.eval fo X) (RigidObject.eval fo X)ᘁ

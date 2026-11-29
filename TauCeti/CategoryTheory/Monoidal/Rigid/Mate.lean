@@ -349,6 +349,7 @@ theorem rightDualIso_congrLeft_inv {X₁ X₂ Y₁ Y₂ : C}
 
 /-- Comparing an exact pairing with itself transported along `Iso.refl` gives the identity
 isomorphism. -/
+@[simp]
 theorem rightDualIso_congrLeft_refl {X Y : C} (p : ExactPairing X Y) :
     rightDualIso p (@exactPairingCongrLeft C _ _ X X Y p (Iso.refl X)) = Iso.refl Y := by
   ext
@@ -614,6 +615,7 @@ theorem leftDualIso_congrRight_inv {X₁ X₂ Y₁ Y₂ : C}
 
 /-- Comparing an exact pairing with itself transported along `Iso.refl` gives the identity
 isomorphism. -/
+@[simp]
 theorem leftDualIso_congrRight_refl {X Y : C} (p : ExactPairing X Y) :
     leftDualIso p (@exactPairingCongrRight C _ _ X Y Y p (Iso.refl Y)) = Iso.refl X := by
   ext
