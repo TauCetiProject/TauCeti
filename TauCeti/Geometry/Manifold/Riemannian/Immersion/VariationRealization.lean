@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.FamilyVariation
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
@@ -30,23 +31,6 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 open TauCeti.Manifold
-
-private theorem exists_contDiff_mapsTo_ball_eventuallyEq_id {ε : ℝ} (hε : 0 < ε) :
-    ∃ ρ : ℝ → ℝ, ContDiff ℝ ∞ ρ ∧ (∀ t, ρ t ∈ Metric.ball (0 : ℝ) ε) ∧
-      ρ =ᶠ[𝓝 0] id := by
-  let b : ContDiffBump (0 : ℝ) := ⟨ε / 2, ε, by positivity, by linarith⟩
-  refine ⟨fun t ↦ b t * t, b.contDiff.mul contDiff_id, ?_, ?_⟩
-  · intro t
-    by_cases hb : b t = 0
-    · simpa only [hb, zero_mul] using Metric.mem_ball_self hε
-    · have ht : t ∈ Metric.ball (0 : ℝ) ε := by
-        simpa only [b.support_eq] using (mem_support.mpr hb : t ∈ support b)
-      simp only [Metric.mem_ball, Real.dist_eq, sub_zero] at ht ⊢
-      rw [abs_mul, abs_of_nonneg b.nonneg]
-      exact (mul_le_of_le_one_left (abs_nonneg t) b.le_one).trans_lt ht
-  · filter_upwards [b.eventuallyEq_one] with t ht
-    have hb : b t = (1 : ℝ) := ht
-    simp only [hb, one_mul, id_eq]
 
 variable {E H M F G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
@@ -90,7 +74,7 @@ theorem exists_contMDiff_immersionFamily_of_isCompact
     (F := G) (IP := 𝓘(ℝ)) (fun x _ ↦ hG 0 x (by simp)) hn (hG₀.symm ▸ hinj)
     hK hK.isClosed (.of_forall fun t x hx ↦ (hGK t x hx).trans (congr_fun hG₀ x).symm)
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (hdom.and hnear)
-  obtain ⟨ρ, hρ, hρball, hρid⟩ := exists_contDiff_mapsTo_ball_eventuallyEq_id hε
+  obtain ⟨ρ, hρ, hρid, hρball⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := ℝ) hε
   let Φ (t : ℝ) := G (ρ t)
   have hΦ₀ : Φ 0 = f := by simpa only [Φ, hρid.eq_of_nhds, id_eq] using hG₀
   refine ⟨Φ, hΦ₀, ?_, fun t ↦ (hball (hρball t)).2, fun t ↦ hGK (ρ t), ?_⟩
