@@ -49,8 +49,7 @@ of `w`. This set is empty when the two parts differ. -/
 theorem commonNeighbors_compl_comap_top (v w : V) :
     (SimpleGraph.comap f ⊤)ᶜ.commonNeighbors v w = f ⁻¹' ({f v} ∩ {f w}) \ {v, w} := by
   ext u
-  simp only [commonNeighbors, Set.mem_inter_iff, mem_neighborSet, compl_adj, comap_adj, top_adj,
-    not_not, Set.mem_sdiff, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_insert_iff]
+  simp [commonNeighbors]
   grind
 
 /-- In the complement of the complete multipartite graph `comap f ⊤`, the degree of `v` is the
@@ -58,10 +57,8 @@ size of the part of `v` minus one. -/
 theorem degree_compl_comap_top (v : V) [Fintype ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v)] :
     (SimpleGraph.comap f ⊤)ᶜ.degree v = (f ⁻¹' {f v}).ncard - 1 := by
   have h : f ⁻¹' {f v} = insert v ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v) := by
-    ext u
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_insert_iff, mem_neighborSet,
-      compl_adj, comap_adj, top_adj, not_not]
-    grind
+    rw [neighborSet_compl, neighborSet_comap, neighborSet_top, Set.preimage_compl, compl_compl,
+      Set.insert_sdiff_singleton, Set.insert_eq_of_mem rfl]
   rw [h, Set.ncard_insert_of_notMem (by simp), Nat.add_sub_cancel, ← card_neighborSet_eq_degree,
     ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
 
