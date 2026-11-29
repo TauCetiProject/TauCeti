@@ -45,9 +45,6 @@ cylinder moves when the end is given an exponential weight: conjugating the traj
   (`TauCeti.domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum`): it only depends on the
   endpoints `λ a` and `λ b`.
 
-The count of eigenvalues in an open interval is additive at a point that is not an eigenvalue
-(`TauCeti.finsum_mem_Ioo_finrank_ker_sub_smul_eq_add`).
-
 ## Main results
 
 * `ContinuousLinearMap.sigNeg_domainCrossingForm_neg`: the negative index of the crossing form of
@@ -119,59 +116,24 @@ open ContinuousLinearMap
 
 variable {ι B : D →L[ℝ] H} {c₀ : ℝ}
 
-/-- `c` contributes nothing to the eigenvalue count when `B - c ι` is injective. -/
-private theorem finrank_ker_sub_smul_eq_zero {c : ℝ} (h : (B - c • ι).ker = ⊥) :
-    (finrank ℝ (B - c • ι).ker : ℤ) = 0 := by
-  rw [h, finrank_bot, Nat.cast_zero]
-
 /-- An invertible shift `B - c₀ ι` makes `ι` injective on the kernel of every `B - c ι`. -/
 private theorem injective_comp_subtype_ker_sub_smul (h₀ : (B - c₀ • ι).IsInvertible) (c : ℝ) :
     Injective ((ι : D →ₗ[ℝ] H) ∘ₗ (B - c • ι).ker.subtype) :=
   injective_comp_subtype_ker_of_injective_smul_sub (c := c₀ - c) fun x y hxy ↦
     h₀.injective (by simpa [sub_smul, sub_sub_sub_cancel_right] using congrArg Neg.neg hxy)
 
-variable [CompleteSpace D]
+/-- A shift `B - t ι` of an operator `B` symmetric through `ι` is symmetric through `ι`. -/
+private theorem inner_sub_smul_apply_comm (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (t : ℝ)
+    (x y : D) : ⟪(B - t • ι) x, ι y⟫_ℝ = ⟪ι x, (B - t • ι) y⟫_ℝ := by
+  simp [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hSymm]
 
-/-- The eigenvalues of the pencil, the `c` at which `B - c ι` has a nonzero kernel, are finitely
-many in a bounded set. -/
-private theorem finite_inter_support_finrank_ker_sub_smul (hι : IsCompactOperator ι)
-    (h₀ : (B - c₀ • ι).IsInvertible) {s : Set ℝ} (hs : Bornology.IsBounded s) :
-    (s ∩ support fun c ↦ (finrank ℝ (B - c • ι).ker : ℤ)).Finite := by
-  refine (finite_inter_setOf_not_isInvertible_smul_sub hι (isInvertible_sub_comm.1 h₀) hs).subset
-    (inter_subset_inter_right _ fun c hc hinv ↦ hc (finrank_ker_sub_smul_eq_zero ?_))
-  exact LinearMap.ker_eq_bot.2 (isInvertible_sub_comm.1 hinv).injective
+/-- An invertible shift `B - c₀ ι` provides an invertible shift `c • ι - (B - t ι)` of every
+`B - t ι`. -/
+private theorem exists_isInvertible_smul_sub_sub_smul (h₀ : (B - c₀ • ι).IsInvertible) (t : ℝ) :
+    ∃ c : ℝ, (c • ι - (B - t • ι)).IsInvertible :=
+  ⟨c₀ - t, by simpa [sub_smul, sub_sub_sub_cancel_right] using isInvertible_sub_comm.1 h₀⟩
 
-/-- **The eigenvalue count is additive.** For `x ≤ y ≤ z` with `y` not an eigenvalue of the
-pencil, the number of eigenvalues in `(x, z)`, counted with multiplicity, is the number in
-`(x, y)` plus the number in `(y, z)`. -/
-theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_add (hι : IsCompactOperator ι)
-    (h₀ : (B - c₀ • ι).IsInvertible) {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z)
-    (hy : (B - y • ι).ker = ⊥) :
-    ∑ᶠ c ∈ Ioo x z, (finrank ℝ (B - c • ι).ker : ℤ) =
-      ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) +
-        ∑ᶠ c ∈ Ioo y z, (finrank ℝ (B - c • ι).ker : ℤ) := by
-  set f : ℝ → ℤ := fun c ↦ finrank ℝ (B - c • ι).ker
-  have hfin (s : Set ℝ) (hs : Bornology.IsBounded s) : (s ∩ support f).Finite :=
-    finite_inter_support_finrank_ker_sub_smul hι h₀ hs
-  -- The point `y` contributes nothing, and `(x, z)` minus `y` is `(x, y) ∪ (y, z)`.
-  have hsplit : Ioo x z ∩ support f = (Ioo x y ∩ support f) ∪ (Ioo y z ∩ support f) := by
-    ext c
-    simp only [mem_inter_iff, mem_union, mem_Ioo]
-    refine ⟨fun ⟨⟨hxc, hcz⟩, hc⟩ ↦ ?_, ?_⟩
-    · have hcy : c ≠ y := by
-        rintro rfl
-        exact hc (finrank_ker_sub_smul_eq_zero hy)
-      rcases hcy.lt_or_gt with h | h
-      exacts [Or.inl ⟨⟨hxc, h⟩, hc⟩, Or.inr ⟨⟨h, hcz⟩, hc⟩]
-    · rintro (⟨⟨hxc, hcy⟩, hc⟩ | ⟨⟨hyc, hcz⟩, hc⟩)
-      exacts [⟨⟨hxc, hcy.trans_le hyz⟩, hc⟩, ⟨⟨hxy.trans_lt hyc, hcz⟩, hc⟩]
-  rw [← finsum_mem_inter_support f (Ioo x z), hsplit,
-    finsum_mem_union (disjoint_left.2 fun c (h₁ : c ∈ Ioo x y ∩ support f)
-      (h₂ : c ∈ Ioo y z ∩ support f) ↦ lt_asymm h₁.1.2 h₂.1.1)
-      (hfin _ (Metric.isBounded_Ioo _ _)) (hfin _ (Metric.isBounded_Ioo _ _)),
-    finsum_mem_inter_support, finsum_mem_inter_support]
-
-variable [CompleteSpace H]
+variable [CompleteSpace D] [CompleteSpace H]
 
 /-- **The spectral flow of the linear path of shifts.** Let `ι` be compact and `B` symmetric
 through `ι`. For `a ≤ b` such that `B - a ι` and `B - b ι` are invertible, the spectral flow of
@@ -182,15 +144,12 @@ theorem domainSpectralFlow_sub_smul_eq_neg_finsum (hι : IsCompactOperator ι)
     (ha : (B - a • ι).IsInvertible) (hb : (B - b • ι).IsInvertible) :
     domainSpectralFlow ι (fun t ↦ B - t • ι) a b =
       -∑ᶠ c ∈ Ioo a b, (finrank ℝ (B - c • ι).ker : ℤ) := by
-  have hsymm (t : ℝ) (x y : D) : ⟪(B - t • ι) x, ι y⟫_ℝ = ⟪ι x, (B - t • ι) y⟫_ℝ := by
-    simp [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hSymm]
-  have h₀ (t : ℝ) : ∃ c₀ : ℝ, (c₀ • ι - (B - t • ι)).IsInvertible :=
-    ⟨a - t, by simpa [sub_smul, sub_sub_sub_cancel_right] using isInvertible_sub_comm.1 ha⟩
   have hderiv (t : ℝ) : HasDerivAt (fun t ↦ B - t • ι) (-ι) t := by
     simpa using ((hasDerivAt_id t).smul_const ι).const_sub B
   rw [domainSpectralFlow_eq_finsum_sigPos_sub_sigNeg_domainCrossingForm
     (A := fun t ↦ B - t • ι) hι hab (by fun_prop)
-    (fun t _ ↦ hsymm t) (fun t _ ↦ h₀ t) (LinearMap.ker_eq_bot.2 ha.injective)
+    (fun t _ ↦ inner_sub_smul_apply_comm hSymm t)
+    (fun t _ ↦ exists_isInvertible_smul_sub_sub_smul ha t) (LinearMap.ker_eq_bot.2 ha.injective)
     (LinearMap.ker_eq_bot.2 hb.injective) (fun t _ _ ↦ hderiv t)
     (fun t _ _ ↦ nondegenerate_domainCrossingForm_neg (injective_comp_subtype_ker_sub_smul ha t))]
   -- Each crossing contributes minus its multiplicity.
@@ -211,24 +170,19 @@ theorem domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum (hι : IsCompactOp
     domainSpectralFlow ι (fun s ↦ B - lam s • ι) a b =
       ∑ᶠ c ∈ Ioo (lam b) (lam a), (finrank ℝ (B - c • ι).ker : ℤ) -
         ∑ᶠ c ∈ Ioo (lam a) (lam b), (finrank ℝ (B - c • ι).ker : ℤ) := by
-  have hsymm (t : ℝ) (x y : D) : ⟪(B - t • ι) x, ι y⟫_ℝ = ⟪ι x, (B - t • ι) y⟫_ℝ := by
-    simp [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hSymm]
-  have h₀ (t : ℝ) : ∃ c₀ : ℝ, (c₀ • ι - (B - t • ι)).IsInvertible :=
-    ⟨lam a - t, by simpa [sub_smul, sub_sub_sub_cancel_right] using isInvertible_sub_comm.1 ha⟩
   -- `λ` maps `[a, b]` onto an interval `[p, q]`, along which the linear path is reparametrized.
   set p := sInf (lam '' Icc a b)
   set q := sSup (lam '' Icc a b)
   have hmaps : MapsTo lam (Icc a b) (Icc p q) := hlam.image_Icc hab ▸ mapsTo_image lam (Icc a b)
   have hA : ContinuousOn (fun t : ℝ ↦ B - t • ι) (Icc p q) := by fun_prop
+  have hsymm (t : ℝ) (_ : t ∈ Icc p q) := inner_sub_smul_apply_comm hSymm t
+  have h₀ (t : ℝ) (_ : t ∈ Icc p q) := exists_isInvertible_smul_sub_sub_smul ha t
+  rw [← comp_def (fun t ↦ B - t • ι) lam]
   rcases le_total (lam a) (lam b) with h | h
-  · rw [show (fun s ↦ B - lam s • ι) = (fun t ↦ B - t • ι) ∘ lam from rfl,
-      domainSpectralFlow_comp_of_mapsTo hι hab hlam hmaps h hA (fun t _ ↦ hsymm t)
-        (fun t _ ↦ h₀ t),
+  · rw [domainSpectralFlow_comp_of_mapsTo hι hab hlam hmaps h hA hsymm h₀,
       domainSpectralFlow_sub_smul_eq_neg_finsum hι hSymm h ha hb, Ioo_eq_empty_of_le h,
       finsum_mem_empty, zero_sub]
-  · rw [show (fun s ↦ B - lam s • ι) = (fun t ↦ B - t • ι) ∘ lam from rfl,
-      domainSpectralFlow_comp_of_mapsTo_of_ge hι hab hlam hmaps h hA (fun t _ ↦ hsymm t)
-        (fun t _ ↦ h₀ t),
+  · rw [domainSpectralFlow_comp_of_mapsTo_of_ge hι hab hlam hmaps h hA hsymm h₀,
       domainSpectralFlow_sub_smul_eq_neg_finsum hι hSymm h hb ha, Ioo_eq_empty_of_le h,
       finsum_mem_empty, sub_zero, neg_neg]
 

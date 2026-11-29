@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ShiftPath
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 
 /-!
 # The index of the trajectory operator as a weight crosses an eigenvalue, on a common domain
@@ -43,9 +44,9 @@ counted with multiplicity. In particular, as the weight increases through one ei
 end, the index decreases by its multiplicity. This extends to a compactly embedded common domain
 the finite-dimensional statement
 `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_add_finrank_pointSpectralSubspace_Ico`, where the
-eigenvalues below a slope can be counted outright; on an infinite-dimensional space, as for the
-Floer asymptotic operator, there are infinitely many eigenvalues on both sides, and only the
-eigenvalues between two slopes are counted.
+eigenvalues below a slope can be counted outright. For the Floer asymptotic operator, whose
+eigenvalues accumulate at both `±∞`, the eigenvalues below a slope cannot be counted, and only
+those between two slopes are.
 
 ## Main results
 
@@ -62,6 +63,10 @@ In the namespace `TauCeti.WeakDerivStep`:
 
 * J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
   **27** (1995), 1--33, §4.
+* R. B. Lockhart and R. C. McOwen, *Elliptic differential operators on noncompact manifolds*,
+  Ann. Scuola Norm. Sup. Pisa Cl. Sci. (4) **12** (1985), 409–447 (the index on weighted spaces
+  changes only at the exceptional weights, by the dimension of the crossed asymptotic
+  eigenspace).
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. **7** (1999), 143--229, §2 (exponential weights at the ends of Floer trajectories).
 -/
@@ -70,13 +75,19 @@ public section
 
 namespace TauCeti.WeakDerivStep
 
-open Filter Function MeasureTheory Module Set TopologicalSpace
+open ContinuousLinearMap Filter Function MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal InnerProductSpace Topology
 
 local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 
 variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace D]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι B : D →L[ℝ] H}
+
+omit [CompleteSpace D] in
+/-- An invertible shift `B - c ι` has trivial kernel: `c` is not an eigenvalue of the pencil. -/
+private theorem ker_sub_smul_eq_bot {c : ℝ} (h : (B - c • ι).IsInvertible) :
+    (B - c • ι).ker = ⊥ :=
+  LinearMap.ker_eq_bot.2 h.injective
 
 /-- If `λ` tends to `c` and `B - c ι` is invertible, then eventually every shift `B - c' ι` with
 `c'` between `λ(s)` and `c` is invertible. -/
@@ -90,44 +101,6 @@ private theorem eventually_forall_mem_uIcc_isInvertible_sub_smul {l : Filter ℝ
   refine hball (lt_of_le_of_lt ?_ hs)
   rw [Real.dist_eq, Real.dist_eq]
   exact abs_sub_left_of_mem_uIcc (uIcc_comm (lam s) c ▸ hc')
-
-omit [CompleteSpace D] in
-/-- There are no eigenvalues between `x` and `y` if every shift `B - c ι` with `c` between them is
-invertible. -/
-private theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero {x y : ℝ}
-    (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
-    ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
-  finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ by
-    rw [LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective,
-      finrank_bot, Nat.cast_zero]
-
-/-- **The signed eigenvalue count is additive.** Writing `N(x, y)` for the number of eigenvalues
-in `(x, y)`, the signed count `N(y, x) - N(x, y)` from `x` to `y` is additive over `x`, `y`, `z`
-when none of them is an eigenvalue. -/
-private theorem finsum_sub_finsum_eq_add (hι : IsCompactOperator ι) {c₀ : ℝ}
-    (h₀ : (B - c₀ • ι).IsInvertible) {x y z : ℝ} (hx : (B - x • ι).ker = ⊥)
-    (hy : (B - y • ι).ker = ⊥) (hz : (B - z • ι).ker = ⊥) :
-    ∑ᶠ c ∈ Ioo z x, (finrank ℝ (B - c • ι).ker : ℤ) -
-        ∑ᶠ c ∈ Ioo x z, (finrank ℝ (B - c • ι).ker : ℤ) =
-      (∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) -
-          ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ)) +
-        (∑ᶠ c ∈ Ioo z y, (finrank ℝ (B - c • ι).ker : ℤ) -
-          ∑ᶠ c ∈ Ioo y z, (finrank ℝ (B - c • ι).ker : ℤ)) := by
-  have e (u v : ℝ) (h : v ≤ u) : ∑ᶠ c ∈ Ioo u v, (finrank ℝ (B - c • ι).ker : ℤ) = 0 := by
-    rw [Ioo_eq_empty_of_le h, finsum_mem_empty]
-  have a {u v w : ℝ} (huv : u ≤ v) (hvw : v ≤ w) (hv : (B - v • ι).ker = ⊥) :=
-    finsum_mem_Ioo_finrank_ker_sub_smul_eq_add hι h₀ huv hvw hv
-  -- In each order of `x`, `y`, `z`, split the interval between the outer two at the middle one.
-  rcases le_total x y with hxy | hyx <;> rcases le_total y z with hyz | hzy <;>
-    rcases le_total x z with hxz | hzx
-  · linarith [a hxy hyz hy, e y x hxy, e z x hxz, e z y hyz]
-  · linarith [a hxy hyz hy, e y x hxy, e z x (hxy.trans hyz), e z y hyz]
-  · linarith [a hxz hzy hz, e z x hxz, e y x hxy, e y z hzy]
-  · linarith [a hzx hxy hx, e x z hzx, e y x hxy, e y z hzy]
-  · linarith [a hyx hxz hx, e x y hyx, e z x hxz, e z y hyz]
-  · linarith [a hyz hzx hz, e x z hzx, e x y hyx, e z y hyz]
-  · linarith [a hzy hyx hy, e x z (hzy.trans hyx), e x y hyx, e y z hzy]
-  · linarith [a hzy hyx hy, e x z hzx, e x y hyx, e y z hzy]
 
 variable [CompleteSpace H]
 
@@ -156,21 +129,25 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum
         (eventually_forall_mem_uIcc_isInvertible_sub_smul htop hBtop)).and
         ((eventually_le_atBot 0).prod_mk (eventually_ge_atTop 0)))).exists
   dsimp only at hidx hab ha hb
-  have ker {c : ℝ} (h : (B - c • ι).IsInvertible) : (B - c • ι).ker = ⊥ :=
-    LinearMap.ker_eq_bot.2 h.injective
   have hla := ha (lam a) left_mem_uIcc
   have hlb := hb (lam b) left_mem_uIcc
   rw [hidx, domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum hι hSymm (hab.1.trans hab.2)
     hlam.continuousOn hla hlb]
+  -- There are no eigenvalues between `λ a` and `c₋` or between `λ b` and `c₊`.
+  have hz {x y : ℝ} (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
+      ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 ∧
+        ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
+    ⟨finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc),
+    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)⟩
   -- The signed count from `λ a` to `λ b` splits at `c₋` and `c₊`.
-  have h₁ := finsum_sub_finsum_eq_add hι hBbot (ker hla) (ker hBbot) (ker hlb)
-  have h₂ := finsum_sub_finsum_eq_add hι hBbot (ker hBbot) (ker hBtop) (ker hlb)
-  rw [finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero ha,
-    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero (x := cbot) (y := lam a) fun c hc ↦
-      ha c (by rwa [uIcc_comm])] at h₁
-  rw [finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero hb,
-    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero (x := ctop) (y := lam b) fun c hc ↦
-      hb c (by rwa [uIcc_comm])] at h₂
+  have h₁ := finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot
+    (ker_sub_smul_eq_bot hla) (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hlb)
+  have h₂ := finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot
+    (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hBtop) (ker_sub_smul_eq_bot hlb)
+  rw [(hz ha).1, (hz ha).2] at h₁
+  rw [(hz hb).1, (hz hb).2] at h₂
   linarith
 
 /-- **Crossing eigenvalues at `∞`.** Let `λ` and `λ'` be continuous slopes with the same limit
@@ -193,8 +170,8 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atTop
       htop' hBbot hBtop' AL' hAL',
     index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
       hBbot hBtop AL hAL,
-    finsum_sub_finsum_eq_add hι hBbot (LinearMap.ker_eq_bot.2 hBbot.injective)
-      (LinearMap.ker_eq_bot.2 hBtop.injective) (LinearMap.ker_eq_bot.2 hBtop'.injective),
+    finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot (ker_sub_smul_eq_bot hBbot)
+      (ker_sub_smul_eq_bot hBtop) (ker_sub_smul_eq_bot hBtop'),
     Ioo_eq_empty_of_le hle, finsum_mem_empty]
   ring
 
@@ -218,8 +195,8 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot
       htop' hBbot' hBtop AL' hAL',
     index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
       hBbot hBtop AL hAL,
-    finsum_sub_finsum_eq_add hι hBbot (LinearMap.ker_eq_bot.2 hBbot'.injective)
-      (LinearMap.ker_eq_bot.2 hBbot.injective) (LinearMap.ker_eq_bot.2 hBtop.injective),
+    finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot (ker_sub_smul_eq_bot hBbot')
+      (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hBtop),
     Ioo_eq_empty_of_le hle, finsum_mem_empty]
   ring
 
