@@ -78,6 +78,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
 * `MvPowerSeries.powerSeriesSubst_subst_finTwo_eq_add` : a series `g` with
   `g(G(X, Y)) = g(X) + g(Y)` satisfies `g(G(x, y)) = g(x) + g(y)` for substitutable `x, y`.
 * `MvPowerSeries.finTwo_X_eq_X` : the pair `![X 0, X 1]` is the family of variables `X`.
+* `MvPowerSeries.coeff_eq_zero_of_subst_update_eq_zero` : a series vanishing at `X i = 0` has
+  vanishing coefficients at every exponent without `X i`.
 * `MvPowerSeries.coeff_subst_X_zero`, `MvPowerSeries.coeff_subst_zero_X` : the coefficients of
   `f(X, 0)` and `f(0, Y)` are the coefficients of the pure powers of `X` and of `Y` in `f(X, Y)`.
 * `MvPowerSeries.coeff_subst_X_smul_X` : the `n`-th coefficient of `f(X, t X)` is
@@ -705,6 +707,22 @@ theorem eval₂_subst_finTwo {x y : MvPowerSeries σ O} (hx : PowerSeries.HasSub
   fin_cases s <;> rfl
 
 end EvalFinTwo
+
+/-- If a power series vanishes at `X i = 0`, so does each of its coefficients at an exponent
+without `X i`. -/
+theorem coeff_eq_zero_of_subst_update_eq_zero {R : Type*} [CommRing R] [DecidableEq σ] {i : σ}
+    {f : MvPowerSeries σ R} (h : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0)
+    {n : σ →₀ ℕ} (hn : n i = 0) : coeff n f = 0 := by
+  -- the coefficients of `f` without `X i` are those of `f` at `X i = 0`
+  have hr : rescale (Function.update (1 : σ → R) i 0) f = 0 := by
+    rw [rescale_eq_subst, ← h]
+    congr 1
+    funext s
+    by_cases hs : s = i <;> simp [Function.update, hs]
+  have := congrArg (coeff n) hr
+  rw [coeff_rescale, Finsupp.prod, Finset.prod_eq_one fun s hs ↦ ?_, one_mul] at this
+  · simpa using this
+  · rw [Function.update_of_ne (by rintro rfl; simp_all), Pi.one_apply, one_pow]
 
 end MvPowerSeries
 

@@ -16,7 +16,9 @@ On the cubic `y² + axy = x³ + x`, the coordinate `x` is a unique formal series
 near `(0, 0)`, over any commutative coefficient ring. It begins with the term `y²`.
 The construction commutes with passage to a larger coefficient ring and substitution of
 any series with zero constant term. In particular, if `a` belongs to a valuation ring,
-the formal coordinate `x` is an integral series in `y`.
+the formal coordinate `x` is an integral series in `y`. Along a parametrisation with
+`y' = 1 + 3x² - ay`, the coordinate `x` satisfies `x' = 2y + ax`
+(`TauCeti.derivative_eq_of_cubic_series`).
 
 This is the simple-root form of Hensel's lemma applied to the cubic in `x`. The coordinate
 and its use for integral expansions of CM theta functions follow the statement of
@@ -102,6 +104,22 @@ theorem coeff_two_eq_of_cubic_series {a : R} {x y : R⟦X⟧}
   have hc := congrArg (coeff 2) h
   simpa [pow_succ, coeff_mul, Finset.Nat.sum_antidiagonal_succ, coeff_zero_eq_constantCoeff,
     hx, hy, hx1, coeff_one_mul, pow_two] using hc.symm
+
+/-- On the cubic `y² + axy = x³ + x`, with `x` and `y` without constant term, the differential
+equation `y' = 1 + 3x² - ay` implies `x' = 2y + ax`: the differential `dz` is the invariant
+differential `dy / (1 + 3x² - ay)`, whose denominator is a unit. -/
+theorem derivative_eq_of_cubic_series {a : R} {x y : R⟦X⟧} (hx : constantCoeff x = 0)
+    (hy : constantCoeff y = 0) (h : y ^ 2 + C a * x * y = x ^ 3 + x)
+    (hd : derivative y = 1 + 3 * x ^ 2 - C a * y) : derivative x = 2 * y + C a * x := by
+  have hD := congrArg (fun f ↦ d⁄dX f) h
+  simp only [map_add, Derivation.leibniz, Derivation.leibniz_pow, derivative_C, smul_eq_mul,
+    nsmul_eq_mul, mul_zero, add_zero] at hD
+  have hu : IsUnit (derivative y) := by
+    rw [hd, isUnit_iff_constantCoeff]
+    simp [hx, hy]
+  have hz : (derivative x - (2 * y + C a * x)) * derivative y = 0 := by
+    linear_combination derivative x * hd - hD
+  exact sub_eq_zero.mp (hu.mul_left_eq_zero.mp hz)
 
 /-- If `x, y` satisfy the cubic and `y' = 1 + 3x² - ay`, differentiation preserves
 series in `y` over the coefficient ring. This applies even if `y` has nonintegral

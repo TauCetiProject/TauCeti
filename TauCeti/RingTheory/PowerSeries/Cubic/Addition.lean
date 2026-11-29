@@ -41,7 +41,6 @@ formal parameter `y`, over the ring of integers of `ℂ_p`.
 
 * `Derivation.apply_eulerAddition_eq_zero`: Euler's formula is killed by a derivation that moves
   the two points in opposite directions along the invariant vector field.
-* `TauCeti.derivative_eq_of_cubic_series`: `y' = 1 + 3x² - ay` implies `x' = 2y + ax`.
 * `TauCeti.subst_add_eq_eulerAddition_of_cubic_series`: `y(z₀ + z₁)` is Euler's formula at
   `(x(z₀), y(z₀))` and `(x(z₁), y(z₁))`.
 * `RingHom.exists_map_subst_eq_subst_add_of_cubic_series`: `y(z₀ + z₁) = G(y(z₀), y(z₁))` for a
@@ -126,22 +125,6 @@ namespace TauCeti
 open PowerSeries
 
 variable {R : Type*} [CommRing R]
-
-/-- On the cubic `y² + axy = x³ + x`, with `x` and `y` without constant term, the differential
-equation `y' = 1 + 3x² - ay` implies `x' = 2y + ax`: the derivative `dz` is the invariant
-differential `dx / (2y + ax) = dy / (1 + 3x² - ay)`. -/
-theorem derivative_eq_of_cubic_series {a : R} {x y : R⟦X⟧} (hx : constantCoeff x = 0)
-    (hy : constantCoeff y = 0) (h : y ^ 2 + C a * x * y = x ^ 3 + x)
-    (hd : derivative y = 1 + 3 * x ^ 2 - C a * y) : derivative x = 2 * y + C a * x := by
-  have hD := congrArg (fun f ↦ d⁄dX f) h
-  simp only [map_add, Derivation.leibniz, Derivation.leibniz_pow, derivative_C, smul_eq_mul,
-    nsmul_eq_mul, mul_zero, add_zero] at hD
-  have hu : IsUnit (derivative y) := by
-    rw [hd, isUnit_iff_constantCoeff]
-    simp [hx, hy]
-  have hz : (derivative x - (2 * y + C a * x)) * derivative y = 0 := by
-    linear_combination derivative x * hd - hD
-  exact sub_eq_zero.mp (hu.mul_left_eq_zero.mp hz)
 
 section AdditionFormula
 

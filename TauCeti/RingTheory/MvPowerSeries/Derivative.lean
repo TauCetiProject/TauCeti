@@ -126,23 +126,6 @@ open Finsupp
 
 variable {σ R : Type*} [CommRing R] [IsAddTorsionFree R]
 
-omit [IsAddTorsionFree R] in
-/-- If a power series vanishes at `X i = 0`, so does each of its coefficients at an exponent
-without `X i`. -/
-theorem coeff_eq_zero_of_subst_update_eq_zero [DecidableEq σ] {i : σ} {f : MvPowerSeries σ R}
-    (h : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0) {n : σ →₀ ℕ}
-    (hn : n i = 0) : coeff n f = 0 := by
-  -- the coefficients of `f` without `X i` are those of `f` at `X i = 0`
-  have hr : rescale (Function.update (1 : σ → R) i 0) f = 0 := by
-    rw [rescale_eq_subst, ← h]
-    congr 1
-    funext s
-    by_cases hs : s = i <;> simp [Function.update, hs]
-  have := congrArg (coeff n) hr
-  rw [coeff_rescale, Finsupp.prod, Finset.prod_eq_one fun s hs ↦ ?_, one_mul] at this
-  · simpa using this
-  · rw [Function.update_of_ne (by rintro rfl; simp_all), Pi.one_apply, one_pow]
-
 /-- Over a ring without additive torsion, a power series vanishes if its partial derivative in
 `X i` vanishes and it vanishes at `X i = 0`. -/
 theorem eq_zero_of_pderiv_eq_zero_of_subst_eq_zero [DecidableEq σ] {i : σ}
