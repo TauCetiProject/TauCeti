@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.JacobiSum.Basic
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.GaussSum.Basic
-import TauCeti.NumberTheory.MulChar.GaloisOrbit
+import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.RingTheory.RootsOfUnity.Adjoin
 
 /-!
