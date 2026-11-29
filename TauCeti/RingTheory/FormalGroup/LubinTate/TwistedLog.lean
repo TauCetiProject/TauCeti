@@ -17,12 +17,13 @@ import TauCeti.RingTheory.MvPowerSeries.Order
 # Inverse of a twisted system of Lubin–Tate logarithms
 
 For `q ≥ 2` and a self-map `ς` of the variables, the twisted logarithm at `x` has terms
-`p⁻ᵉ X_(ς^[e] x)^(q^e)`. For a finite set of variables the system has a unique
-zero-constant substitution inverse, which is two-sided. For `p ≥ 1` and an ultrametric
-normed field with `‖(p : K)‖ = p⁻¹`, its degree-`d` coefficients for `d > 0` have norm at most
-`p ^ ((d - 1) / (q - 1))`. With `ρ = p ^ (-1 / (q - 1))` and `g` the inverse, this gives
-`‖coeff n (g x)‖ * ρ ^ n.degree ≤ ρ`. Over a complete field the inverse series converges
-on every polydisc of radius strictly smaller than `ρ`.
+`p⁻ᵉ X_(ς^[e] x)^(q^e)`. The inverse theorem assumes finitely many variables, `q ≥ 2`,
+`p ≥ 1`, and an ultrametric normed field `K` with `‖(p : K)‖ = p⁻¹`. It gives a unique
+zero-constant substitution inverse, which is two-sided and whose degree-`d` coefficients
+for `d > 0` have norm at most `p ^ ((d - 1) / (q - 1))`.
+As an informal consequence, on a polydisc of radius `s < ρ = p ^ (-1 / (q - 1))`, each
+degree-`d` term has norm at most `ρ * (s / ρ) ^ d`, so the inverse series converges over a
+complete field.
 
 ## References
 
@@ -100,7 +101,7 @@ theorem coeff_twistedLog (x : S) (n : S →₀ ℕ) :
   simp [eq_comm (a := (0 : S →₀ ℕ)), Finsupp.single_eq_zero]
 
 /-- The first `m` terms determine the logarithm below degree `q^m`. -/
-private theorem le_order_twistedLog_sub_sum (hq : 2 ≤ q) (x : S) (m : ℕ) :
+theorem le_order_twistedLog_sub_sum (hq : 2 ≤ q) (x : S) (m : ℕ) :
     ((q ^ m : ℕ) : ℕ∞) ≤
       (twistedLog K p ς q x -
         ∑ e ∈ range m, ((p : K) ^ e)⁻¹ • (X (ς^[e] x) : MvPowerSeries S K) ^ q ^ e).order := by
@@ -135,7 +136,9 @@ theorem two_le_order_twistedLog_sub_X (hq : 2 ≤ q) (x : S) :
   rw [Finsupp.degree_single]
   exact (by decide : (1 : ℕ∞) < 2).trans_le (two_le_order_twistedLog_sub_X hq x)
 
-private theorem coeff_subst_twistedLog_of_lt {T : Type*} {g : S → MvPowerSeries T K}
+/-- For substitution by an admissible family with zero constant coefficients, the first `m`
+iterates of the logarithm suffice to compute a coefficient of degree below `q^m`. -/
+theorem coeff_subst_twistedLog_of_lt {T : Type*} {g : S → MvPowerSeries T K}
     (hg : HasSubst g) (hg₀ : ∀ x, constantCoeff (g x) = 0) (hq : 2 ≤ q)
     (x : S) (n : T →₀ ℕ) {m : ℕ} (hm : n.degree < q ^ m) :
     coeff n (subst g (twistedLog K p ς q x)) =
@@ -197,7 +200,9 @@ section Norm
 
 variable {K S : Type*} [NormedField K] [IsUltrametricDist K] [Finite S]
 
-private theorem norm_coeff_le_of_subst_twistedLog {p : ℕ} (hp : 1 ≤ p)
+/-- A zero-constant family whose substitution into the twisted logarithm recovers the variables
+satisfies the inverse coefficient bound. -/
+theorem norm_coeff_le_of_subst_twistedLog {p : ℕ} (hp : 1 ≤ p)
     (hpK : ‖(p : K)‖ = (p : ℝ)⁻¹) {ς : S → S} {q : ℕ} (hq : 2 ≤ q)
     {g : S → MvPowerSeries S K} (hg₀ : ∀ x, constantCoeff (g x) = 0)
     (hg : ∀ x, subst g (twistedLog K p ς q x) = X x) (x : S) (n : S →₀ ℕ) (hn : n ≠ 0) :
@@ -233,13 +238,11 @@ private theorem norm_coeff_le_of_subst_twistedLog {p : ℕ} (hp : 1 ≤ p)
     have hpow := norm_coeff_pow_le_rpow_sub (hg₀ (ς^[e + 1] x)) hr n hk fun t ht ht₀ ↦ by
       rw [hrpow]
       simpa using ih t.degree (ht.trans_le hN.le) (ς^[e + 1] x) t ht₀ rfl
-    -- Write the power using `k` to match the bound in `hpow`.
-    change ‖((p : K) ^ (e + 1))⁻¹ * coeff n (g (ς^[e + 1] x) ^ k)‖ ≤ _
     calc
-      _ = (p : ℝ) ^ (e + 1) * ‖coeff n (g (ς^[e + 1] x) ^ k)‖ := by
+      _ = (p : ℝ) ^ (e + 1) * ‖coeff n (g (ς^[e + 1] x) ^ q ^ (e + 1))‖ := by
         simp [hpK, inv_pow]
       _ ≤ (p : ℝ) ^ (e + 1) * (p : ℝ) ^ (((n.degree : ℝ) - k) / ((q : ℝ) - 1)) :=
-        mul_le_mul_of_nonneg_left (by simpa only [hrpow] using hpow) (pow_nonneg hpR.le _)
+        mul_le_mul_of_nonneg_left (by simpa only [k, hrpow] using hpow) (pow_nonneg hpR.le _)
       _ = (p : ℝ) ^ (((e + 1 : ℕ) : ℝ) + ((n.degree : ℝ) - k) / ((q : ℝ) - 1)) := by
         rw [Real.rpow_add hpR, Real.rpow_natCast]
       _ ≤ _ := by
@@ -253,9 +256,9 @@ private theorem norm_coeff_le_of_subst_twistedLog {p : ℕ} (hp : 1 ≤ p)
 
 end Norm
 
-/-- For a finite set of variables and `q ≥ 2`, the twisted logarithm system has a unique
-zero-constant substitution inverse, which is two-sided. Over an ultrametric normed field with
-`p ≥ 1` and `‖(p : K)‖ = p⁻¹`, its degree-`d` coefficients for `d > 0` have norm at most
+/-- Over an ultrametric normed field `K` with `p ≥ 1` and `‖(p : K)‖ = p⁻¹`, for finitely
+many variables and `q ≥ 2`, the twisted logarithm system has a unique zero-constant substitution
+inverse. The inverse is two-sided and its degree-`d` coefficients for `d > 0` have norm at most
 `p ^ ((d - 1) / (q - 1))`. -/
 theorem exists_twistedLog_inverse_norm_coeff_le (K : Type*) [NormedField K] [IsUltrametricDist K]
     (p : ℕ) (hp : 1 ≤ p) (hpK : ‖(p : K)‖ = (p : ℝ)⁻¹)
