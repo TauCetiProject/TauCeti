@@ -13,7 +13,8 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 # Schrödinger lower bounds for once differentiable tests
 
 For an essentially bounded potential, a lower bound for the classical scalar Schrödinger energy
-on smooth tests extends to once differentiable functions on a closed smooth Riemannian manifold. The Sobolev
+on smooth tests extends to once differentiable functions on a closed smooth Riemannian manifold.
+The Sobolev
 representative preserves the potential term and has at most the classical Dirichlet energy.
 -/
 
