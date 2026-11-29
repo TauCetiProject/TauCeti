@@ -101,9 +101,14 @@ instance instMeasurableConstVAdd : MeasurableConstVAdd ℝ (TorusFlow Λ θ) whe
 
 /-- For closed `Λ` (a lattice, say), the flow is jointly measurable in time and position. -/
 instance instMeasurableVAdd₂ [IsClosed (Λ : Set ℂ)] : MeasurableVAdd₂ ℝ (TorusFlow Λ θ) where
-  -- `t +ᵥ x` is `[tθ] + x` in `ℂ ⧸ Λ`, whose quotient σ-algebra is Borel as `Λ` is closed.
-  measurable_vadd :=
-    (by fun_prop : Continuous fun p : ℝ × (ℂ ⧸ Λ) => ((p.1 * θ : ℂ) : ℂ ⧸ Λ) + p.2).measurable
+  measurable_vadd := by
+    have h : (Function.uncurry (· +ᵥ ·) : ℝ × TorusFlow Λ θ → TorusFlow Λ θ) =
+        fun p => mk (p.1 * θ) + p.2 :=
+      funext fun p => vadd_eq_mk_add p.1 p.2
+    rw [h]
+    -- Through the synonym `TorusFlow Λ θ = ℂ ⧸ Λ`, this map is continuous, and the quotient
+    -- σ-algebra on `ℂ ⧸ Λ` is Borel as `Λ` is closed.
+    exact (by fun_prop : Continuous fun p : ℝ × (ℂ ⧸ Λ) => ((p.1 * θ : ℂ) : ℂ ⧸ Λ) + p.2).measurable
 
 /-- `exp(2πi⟨μ, z⟩)` only depends on `z` modulo `Λ` when `⟨μ, λ⟩ ∈ ℤ` for every `λ ∈ Λ`. -/
 theorem exp_inner_eq_of_sub_mem {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n) {z w : ℂ}
@@ -123,6 +128,23 @@ variable {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n)
 
 @[simp] theorem mode_mk (z : ℂ) : mode (θ := θ) hμ (mk z) = exp (2 * π * ⟪μ, z⟫_ℝ * I) := by
   rfl
+
+@[simp] theorem mode_zero : mode (θ := θ) hμ 0 = 1 := by
+  rw [← mk_zero, mode_mk, inner_zero_right]
+  simp
+
+@[simp] theorem mode_add (x y : TorusFlow Λ θ) : mode hμ (x + y) = mode hμ x * mode hμ y := by
+  obtain ⟨z, rfl⟩ := mk_surjective x
+  obtain ⟨w, rfl⟩ := mk_surjective y
+  rw [← mk_add, mode_mk, mode_mk, mode_mk, ← exp_add, inner_add_right]
+  push_cast
+  ring_nf
+
+@[simp] theorem mode_neg (x : TorusFlow Λ θ) : mode hμ (-x) = (mode hμ x)⁻¹ := by
+  exact eq_inv_of_mul_eq_one_left <| by rw [← mode_add, neg_add_cancel, mode_zero]
+
+@[simp] theorem mode_sub (x y : TorusFlow Λ θ) : mode hμ (x - y) = mode hμ x / mode hμ y := by
+  rw [sub_eq_add_neg, mode_add, mode_neg, div_eq_mul_inv]
 
 /-- The mode has modulus `1`. -/
 @[simp] theorem norm_mode (x : TorusFlow Λ θ) : ‖mode hμ x‖ = 1 := by
