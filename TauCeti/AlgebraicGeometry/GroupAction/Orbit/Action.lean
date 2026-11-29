@@ -76,6 +76,22 @@ instance : Mono (orbitInclusion G x) := by
     infer_instance
   exact Over.mono_of_mono_left _
 
+/-- The orbit projection over `Spec k` is surjective on underlying points. -/
+instance surjective_orbitProjection : Surjective (orbitProjection G x).left := by
+  rw [orbitProjection_left]
+  infer_instance
+
+/-- The orbit projection over `Spec k` is locally of finite type. -/
+instance locallyOfFiniteType_orbitProjection : LocallyOfFiniteType (orbitProjection G x).left := by
+  rw [orbitProjection_left]
+  infer_instance
+
+/-- The orbit projection over `Spec k` is locally of finite presentation. -/
+instance locallyOfFinitePresentation_orbitProjection :
+    LocallyOfFinitePresentation (orbitProjection G x).left := by
+  rw [orbitProjection_left]
+  infer_instance
+
 private theorem isPullback_orbitProjection :
     IsPullback (pullback.snd G.hom G.hom) (G ◁ orbitProjection G x).left
       (toOrbit G x) (pullback.snd G.hom (orbitToBase G x)) := by

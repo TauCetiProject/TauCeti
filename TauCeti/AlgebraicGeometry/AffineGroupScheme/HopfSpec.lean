@@ -206,6 +206,41 @@ lemma hopfSpec_obj_eq_asOver (H : CommHopfAlgCat.{u} R) :
       Grp.mk ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :=
   rfl
 
+section SpecAsOver
+
+omit R in
+/-- The underlying scheme of `(Spec A).asOver (Spec R)` is affine. -/
+instance isAffine_spec_asOver_left {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] :
+    IsAffine ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).left := by
+  simp only [OverClass.asOver_left]
+  infer_instance
+
+omit R in
+/-- The underlying scheme of `(Spec A).asOver (Spec R)` is quasi-compact. -/
+instance compactSpace_spec_asOver_left {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] :
+    CompactSpace ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).left :=
+  inferInstance
+
+omit R in
+/-- If `A` is reduced, then the underlying scheme of `(Spec A).asOver (Spec R)` is reduced. -/
+instance isReduced_spec_asOver_left {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    [_root_.IsReduced A] :
+    IsReduced ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).left := by
+  simp only [OverClass.asOver_left]
+  exact (affine_isReduced_iff (CommRingCat.of A)).mpr inferInstance
+
+omit R in
+/-- If `A` is of finite type over `R`, then the structural morphism of `(Spec A).asOver (Spec R)`
+is locally of finite type. -/
+instance locallyOfFiniteType_spec_asOver_hom {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    [Algebra.FiniteType R A] :
+    LocallyOfFiniteType ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).hom := by
+  simp only [OverClass.asOver_hom, specOverSpec_over]
+  exact (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
+    (RingHom.finiteType_algebraMap.mpr inferInstance)
+
+end SpecAsOver
+
 /-- The unit of a Hopf spectrum is induced by the counit of its coordinate Hopf algebra. -/
 @[simp]
 lemma hopfSpec_obj_one_left (H : CommHopfAlgCat.{u} R) :

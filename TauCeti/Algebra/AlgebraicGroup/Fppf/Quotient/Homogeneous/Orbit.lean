@@ -28,8 +28,8 @@ of points (for example, faithfully flat and locally of finite presentation), thi
 morphism is an isomorphism of fppf sheaves
 (`isIso_fppfHomogeneousQuotientToPointsSheaf_of_isLocallySurjective`).
 
-* When `R = k` is a field and `Spec H` is geometrically reduced and of finite type over `k`, and `X`
-  is of finite type over `k`:
+When `R = k` is a field and `Spec H` is geometrically reduced and of finite type over `k`, and `X`
+is of finite type over `k`:
 
 * The descended orbit projection `G / Stab_G(x) ⟶ CommAlgCat.pointsSheaf (orbitOver G x)` is an
   isomorphism of fppf sheaves, for every orbit (without assuming `X` reduced, separated, or
@@ -132,15 +132,6 @@ variable {k : Type u} [Field k]
   [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
   [LocallyOfFiniteType X.hom] (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
 
-local instance :
-    IsAffine ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).left :=
-  isAffine_Spec _
-
-local instance :
-    LocallyOfFiniteType ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).hom := by
-  change LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))
-  infer_instance
-
 section CompactTarget
 
 variable [CompactSpace X.left]
@@ -156,21 +147,6 @@ private theorem mapMulEquiv_comp_orbitProjection_eq_iff
   rw [← cancel_mono (orbitInclusion ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x),
     Category.assoc, Category.assoc, orbitProjection_inclusion,
     inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff]
-
-local instance [GeometricallyReduced
-    ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).hom] :
-    Flat (orbitProjection ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left := by
-  rw [orbitProjection_left]; infer_instance
-
-local instance :
-    Surjective
-      (orbitProjection ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left := by
-  rw [orbitProjection_left]; infer_instance
-
-local instance :
-    LocallyOfFinitePresentation
-      (orbitProjection ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left := by
-  rw [orbitProjection_left]; infer_instance
 
 /-- **Orbit-map comparison for any orbit.** For a geometrically reduced affine group of finite type
 over a field acting on a finite-type scheme, the descended orbit projection gives an isomorphism of
