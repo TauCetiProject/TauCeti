@@ -20,15 +20,18 @@ For a commutative semiring `F`, evaluation points `a : ι → F`, multipliers `v
 degree less than `k` under `p ↦ (v i * p(a i))_i`. The Reed–Solomon code is the case `v = 1`.
 
 Let `F` be a domain. If the points are distinct and the multipliers nonzero, a nonzero polynomial
-of degree less than `k` vanishes at fewer than `k` of the points. So for `k ≤ n` the evaluation is
-injective on these polynomials, and every nonzero word of the code has weight at least
-`n - k + 1`. Over a field the code with `n ≤ k` is the whole space.
+of degree less than `k` vanishes at fewer than `k` of the points. So the evaluation is injective
+on these polynomials when some `k` coordinates have distinct points and nonzero multipliers, and
+for `1 ≤ k ≤ n` every nonzero word of the code has weight at least `n - k + 1`. Over a field the
+code with `n ≤ k` is the whole space.
 
 ## Main results
 
 * `TauCeti.grsCode a v k`: the generalized Reed–Solomon code.
 * `TauCeti.grsCode_zero`: with parameter `0` the code is zero.
 * `TauCeti.grsCode_mono`: the code grows with the parameter `k`.
+* `TauCeti.finrank_grsCode_of_injOn`: the code has dimension `k` when a set of at least `k`
+  coordinates has distinct points and nonzero multipliers.
 * `TauCeti.finrank_grsCode`: for `k ≤ n` the code has dimension `k`.
 * `TauCeti.le_hammingMinDist_grsCode`: for `1 ≤ k ≤ n` the minimum distance is at least
   `n - k + 1`.
@@ -56,8 +59,9 @@ noncomputable def grsEval (a v : ι → F) : F[X] →ₗ[F] ι → F :=
 
 /-- The coordinate `i` of the word of `p` is `v i * p(a i)`. -/
 @[simp]
-theorem grsEval_apply (a v : ι → F) (p : F[X]) (i : ι) : grsEval a v p i = v i * p.eval (a i) :=
-  (rfl)
+theorem grsEval_apply (a v : ι → F) (p : F[X]) (i : ι) :
+    grsEval a v p i = v i * p.eval (a i) := by
+  simp only [grsEval, LinearMap.pi_apply, LinearMap.smul_apply, leval_apply, smul_eq_mul]
 
 /-- The generalized Reed–Solomon code with evaluation points `a`, multipliers `v` and dimension
 parameter `k`: the words `(v i * p(a i))_i` for the polynomials `p` of degree less than `k`. -/
@@ -102,38 +106,45 @@ coordinates with distinct points and nonzero multipliers. -/
 theorem eq_zero_of_grsEval_eq_zero {s : Finset ι} (ha : Set.InjOn a s) (hv : ∀ i ∈ s, v i ≠ 0)
     {k : ℕ} {p : F[X]} (hp : p ∈ degreeLT F k) (hk : k ≤ s.card)
     (h : ∀ i ∈ s, grsEval a v p i = 0) : p = 0 := by
-  classical
   refine eq_zero_of_degree_lt_of_eval_index_eq_zero s ha
     ((mem_degreeLT.1 hp).trans_le (by exact_mod_cast hk)) fun i hi ↦ ?_
   have := h i hi
   rw [grsEval_apply] at this
   exact (mul_eq_zero.1 this).resolve_left (hv i hi)
 
-variable [Fintype ι]
-
-/-- For `k ≤ n` the evaluation map is injective on the polynomials of degree less than `k`, when
-the points are distinct and the multipliers nonzero. -/
-theorem injOn_grsEval (ha : Function.Injective a) (hv : ∀ i, v i ≠ 0) {k : ℕ}
-    (hk : k ≤ Fintype.card ι) : Set.InjOn (grsEval a v) (degreeLT F k) := by
+/-- The evaluation map is injective on the polynomials of degree less than `k`, when a set `s` of
+at least `k` coordinates has distinct points and nonzero multipliers. -/
+theorem injOn_grsEval {s : Finset ι} (ha : Set.InjOn a s) (hv : ∀ i ∈ s, v i ≠ 0) {k : ℕ}
+    (hk : k ≤ s.card) : Set.InjOn (grsEval a v) (degreeLT F k) := by
   intro p hp q hq hpq
-  refine sub_eq_zero.1 (eq_zero_of_grsEval_eq_zero (s := Finset.univ) ha.injOn (fun i _ ↦ hv i)
-    (Submodule.sub_mem _ hp hq) (by simpa using hk) fun _ _ ↦ ?_)
-  rw [map_sub, Pi.sub_apply, hpq, sub_self]
+  have hks : (k : WithBot ℕ) ≤ s.card := by exact_mod_cast hk
+  exact eq_of_degrees_lt_of_eval_index_eq s ha ((mem_degreeLT.1 hp).trans_le hks)
+    ((mem_degreeLT.1 hq).trans_le hks) fun i hi ↦ mul_left_cancel₀ (hv i hi) <| by
+      simpa only [grsEval_apply] using congrFun hpq i
 
 /-- The word of a nonzero polynomial of degree less than `k` vanishes at fewer than `k`
-coordinates, when the points are distinct and the multipliers nonzero. -/
-theorem card_filter_grsEval_eq_zero_lt [DecidableEq F] (ha : Function.Injective a)
-    (hv : ∀ i, v i ≠ 0) {k : ℕ} {p : F[X]} (hp : p ∈ degreeLT F k) (hp0 : p ≠ 0) :
-    Finset.card {i | grsEval a v p i = 0} < k :=
-  not_le.1 fun hk ↦ hp0 (eq_zero_of_grsEval_eq_zero ha.injOn (fun i _ ↦ hv i) hp hk
-    fun _ hi ↦ (Finset.mem_filter.1 hi).2)
+coordinates of a set `s` with distinct points and nonzero multipliers. -/
+theorem card_filter_grsEval_eq_zero_lt [DecidableEq F] {s : Finset ι} (ha : Set.InjOn a s)
+    (hv : ∀ i ∈ s, v i ≠ 0) {k : ℕ} {p : F[X]} (hp : p ∈ degreeLT F k) (hp0 : p ≠ 0) :
+    Finset.card {i ∈ s | grsEval a v p i = 0} < k :=
+  not_le.1 fun hk ↦ hp0 <| eq_zero_of_grsEval_eq_zero
+    (ha.mono (Finset.coe_subset.2 (Finset.filter_subset _ _)))
+    (fun i hi ↦ hv i (Finset.mem_filter.1 hi).1) hp hk fun _ hi ↦ (Finset.mem_filter.1 hi).2
+
+/-- The generalized Reed–Solomon code has dimension `k`, when a set `s` of at least `k` coordinates
+has distinct points and nonzero multipliers. -/
+theorem finrank_grsCode_of_injOn {s : Finset ι} (ha : Set.InjOn a s) (hv : ∀ i ∈ s, v i ≠ 0)
+    {k : ℕ} (hk : k ≤ s.card) : Module.finrank F (grsCode a v k) = k := by
+  rw [grsCode_def, ← LinearMap.range_domRestrict, LinearMap.finrank_range_of_inj, finrank_degreeLT]
+  exact fun p q hpq ↦ Subtype.ext (injOn_grsEval ha hv hk p.property q.property hpq)
+
+variable [Fintype ι]
 
 /-- For `k ≤ n` the generalized Reed–Solomon code has dimension `k`, when the points are distinct
 and the multipliers nonzero. -/
 theorem finrank_grsCode (ha : Function.Injective a) (hv : ∀ i, v i ≠ 0) {k : ℕ}
-    (hk : k ≤ Fintype.card ι) : Module.finrank F (grsCode a v k) = k := by
-  rw [grsCode_def, ← LinearMap.range_domRestrict, LinearMap.finrank_range_of_inj, finrank_degreeLT]
-  exact fun p q hpq ↦ Subtype.ext (injOn_grsEval ha hv hk p.property q.property hpq)
+    (hk : k ≤ Fintype.card ι) : Module.finrank F (grsCode a v k) = k :=
+  finrank_grsCode_of_injOn (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hk
 
 /-- For `1 ≤ k ≤ n` every nonzero word of the generalized Reed–Solomon code has weight at least
 `n - k + 1`, so its minimum distance is at least `n - k + 1`, when the points are distinct and the
@@ -141,16 +152,17 @@ multipliers nonzero. -/
 theorem le_hammingMinDist_grsCode [DecidableEq F] (ha : Function.Injective a)
     (hv : ∀ i, v i ≠ 0) {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ Fintype.card ι) :
     Fintype.card ι - k + 1 ≤ (grsCode a v k : Set (ι → F)).hammingMinDist := by
-  -- The word of the constant polynomial `1` is a nonzero word of the code.
-  have h1 : (1 : F[X]) ∈ degreeLT F k := mem_degreeLT.2 (by rw [degree_one]; exact_mod_cast hk)
+  -- The code has dimension `k ≥ 1`, so it is not zero.
   have hne : (grsCode a v k).toAddSubgroup ≠ ⊥ := fun h ↦ by
-    have hmem := (Submodule.mem_toAddSubgroup _).2 (grsEval_mem_grsCode (a := a) (v := v) h1)
-    rw [h, AddSubgroup.mem_bot] at hmem
-    exact one_ne_zero (injOn_grsEval ha hv hkn h1 (zero_mem _) (hmem.trans (map_zero _).symm))
+    have hk' := finrank_grsCode ha hv hkn
+    rw [Submodule.toAddSubgroup_injective (h.trans Submodule.bot_toAddSubgroup.symm),
+      finrank_bot] at hk'
+    omega
   refine (Set.le_hammingMinDist_iff_hammingNorm hne).2 fun x hx hx0 ↦ ?_
   obtain ⟨p, hp, rfl⟩ := mem_grsCode_iff.1 hx
   -- The word vanishes at fewer than `k` coordinates.
-  have hz := card_filter_grsEval_eq_zero_lt ha hv hp fun h ↦ hx0 (by rw [h, map_zero])
+  have hz := card_filter_grsEval_eq_zero_lt (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hp
+    fun h ↦ hx0 (by rw [h, map_zero])
   have hsum : Finset.card {i | grsEval a v p i = 0} + Finset.card {i | grsEval a v p i ≠ 0} =
       Fintype.card ι :=
     Finset.card_filter_add_card_filter_not (s := Finset.univ) _
