@@ -133,15 +133,10 @@ private theorem scatteringA_ne_zero (hq : IntegrableOn q (Icc 0 t)) (hz : 0 ≤ 
     {s : ℝ} (hs : s ∈ Icc 0 t) : diracScatteringA q s z ≠ 0 :=
   diracScatteringA_ne_zero_of_im_nonneg (hq.mono_set (Icc_subset_Icc_right hs.2)) hs.1 hz
 
-private theorem absContinuous_a (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
-    AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringA q s z) 0 t := by
-  simpa only [diracScatteringA_def] using
-    absolutelyContinuousOnInterval_diracScatteringMatrix_apply hq ht 1 1
-
 private theorem one_le_forwardEnergy (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     (hz : 0 ≤ z.im) : 1 ≤ ‖diracScatteringA q t z‖ ^ 2 - ‖forwardBeta q z t‖ ^ 2 := by
   have ha' := lipschitzWith_one_norm.comp_absolutelyContinuousOnInterval
-    (absContinuous_a (z := z) hq ht)
+    (absolutelyContinuousOnInterval_diracScatteringA (z := z) hq ht)
   have hb' := lipschitzWith_one_norm.comp_absolutelyContinuousOnInterval
     (absContinuous_beta (z := z) hq ht)
   have hac : AbsolutelyContinuousOnInterval
@@ -186,7 +181,8 @@ theorem norm_diracScatteringRiccati_lt_one (hq : IntegrableOn q (Icc 0 t)) (ht :
 theorem absolutelyContinuousOnInterval_diracScatteringRiccati_of_ne_zero
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hn : ∀ s ∈ Icc 0 t, diracScatteringA q s z ≠ 0) :
     AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringRiccati q s z) 0 t := by
-  refine ((absContinuous_beta (z := z) hq ht).fun_div (absContinuous_a hq ht)
+  refine ((absContinuous_beta (z := z) hq ht).fun_div
+    (absolutelyContinuousOnInterval_diracScatteringA hq ht)
     (fun s hs ↦ hn s (uIcc_of_le ht ▸ hs))).congr ?_
   intro s hs
   exact (riccati_eq_beta_div hq (uIcc_of_le ht ▸ hs)).symm
@@ -269,8 +265,8 @@ theorem diracScatteringRho_eq_integral_of_ne_zero
       ∫ s in (0 : ℝ)..t, q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2 := by
   have hac : AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringRho q s z) 0 t := by
     simp only [diracScatteringRho_def]
-    exact (absContinuous_b hq ht).fun_div (absContinuous_a hq ht)
-      (fun s hs ↦ hn s (uIcc_of_le ht ▸ hs))
+    exact (absContinuous_b hq ht).fun_div
+      (absolutelyContinuousOnInterval_diracScatteringA hq ht) (fun s hs ↦ hn s (uIcc_of_le ht ▸ hs))
   have h := hac.integral_eq_sub_of_ae_hasDerivAt
     (V := fun s ↦ q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2) ?_
   · simpa only [diracScatteringRho_zero, sub_zero] using h.symm
@@ -301,7 +297,7 @@ theorem diracScatteringA_eq_exp_integral_mul_riccati_of_ne_zero
     hI.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc
   have hE : AbsolutelyContinuousOnInterval (fun s ↦ exp (-F s)) 0 t :=
     hF.neg.cexp
-  have hac := (absContinuous_a (z := z) hq ht).fun_mul' hE
+  have hac := (absolutelyContinuousOnInterval_diracScatteringA (z := z) hq ht).fun_mul' hE
   have hd : ∀ᵐ s, s ∈ uIoc 0 t →
       HasDerivAt (fun r ↦ diracScatteringA q r z * exp (-F r)) 0 s := by
     filter_upwards [hI.ae_hasDerivAt_integral, ae_hasDerivAt_a_beta_b (z := z) hq ht,

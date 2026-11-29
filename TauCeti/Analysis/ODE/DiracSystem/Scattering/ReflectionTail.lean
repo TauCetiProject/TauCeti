@@ -32,7 +32,7 @@ namespace TauCeti
 
 /-- The difference between truncations of the integral of `q(s) exp(2 i s z) / a(s,z)^2`
 is bounded by the omitted `L²` norm of the potential times `exp(-2 Im z t) / (2 √(Im z))`. -/
-theorem norm_sub_diracReflection_integrals_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
+theorem norm_integral_sub_integral_div_diracScatteringA_sq_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
     (hq : MemLp q 2 (volume.restrict (Ici 0))) (ht : 0 ≤ t) (htT : t ≤ T) (hz : 0 < z.im) :
     ‖(∫ s in (0 : ℝ)..T, q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2) -
       (∫ s in (0 : ℝ)..t, q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)‖ ≤
@@ -68,7 +68,7 @@ theorem norm_sub_diracReflection_integrals_le {q : ℝ → ℂ} {t T : ℝ} {z :
     (rate := 2 * z.im) (by positivity) (S := Ioc t T) Ioc_subset_Ioi_self hqt
     (g := g) (by
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-      exact norm_diracReflectionIntegrand_le
+      exact norm_mul_cexp_div_diracScatteringA_sq_le
         (hqT.mono_set (Icc_subset_Icc_right hs.2)) (ht.trans hs.1.le) hz.le)
   have hsqrt : Real.sqrt (2 * (2 * z.im)) = 2 * Real.sqrt z.im := by
     rw [← mul_assoc, Real.sqrt_mul (by norm_num), Real.sqrt_mul_self (by norm_num)]
@@ -84,6 +84,6 @@ theorem norm_sub_diracScatteringRho_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
     (hq.mono_measure (Measure.restrict_mono Icc_subset_Ici_self le_rfl)).integrable (by norm_num)
   rw [diracScatteringRho_eq_integral hqT (ht.trans htT) hz.le,
     diracScatteringRho_eq_integral (hqT.mono_set (Icc_subset_Icc_right htT)) ht hz.le]
-  exact norm_sub_diracReflection_integrals_le hq ht htT hz
+  exact norm_integral_sub_integral_div_diracScatteringA_sq_le hq ht htT hz
 
 end TauCeti

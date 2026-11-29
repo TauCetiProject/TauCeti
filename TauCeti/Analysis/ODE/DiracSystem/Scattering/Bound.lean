@@ -555,12 +555,18 @@ theorem one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq
   rw [hm, hn, norm_one, norm_zero] at hFTC
   linarith
 
+/-- The transmission scattering function is absolutely continuous in the final time. -/
+theorem absolutelyContinuousOnInterval_diracScatteringA (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) : AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringA q s z) 0 t := by
+  simpa only [diracScatteringA_def] using
+    absolutelyContinuousOnInterval_diracScatteringMatrix_apply hq ht 1 1
+
 /-- The transmission scattering function is continuous in the final time. -/
 theorem continuousOn_time_diracScatteringA {T : ℝ}
     (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (z : ℂ) :
     ContinuousOn (fun s ↦ diracScatteringA q s z) (Icc 0 T) := by
-  simpa only [diracScatteringA_def, uIcc_of_le hT] using
-    (absolutelyContinuousOnInterval_diracScatteringMatrix_apply (z := z) hq hT 1 1).continuousOn
+  simpa only [uIcc_of_le hT] using
+    (absolutelyContinuousOnInterval_diracScatteringA (z := z) hq hT).continuousOn
 
 /-- The transmission scattering function has norm at least one in the closed upper half-plane. -/
 theorem one_le_norm_diracScatteringA (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
@@ -569,7 +575,7 @@ theorem one_le_norm_diracScatteringA (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤
   nlinarith [sq_nonneg ‖diracScatteringB q t z‖, norm_nonneg (diracScatteringA q t z)]
 
 /-- Transmission controls the phased reflection integrand on the closed upper half-plane. -/
-theorem norm_diracReflectionIntegrand_le {q : ℝ → ℂ} {s : ℝ} {z : ℂ}
+theorem norm_mul_cexp_div_diracScatteringA_sq_le {q : ℝ → ℂ} {s : ℝ} {z : ℂ}
     (hq : IntegrableOn q (Icc 0 s)) (hs : 0 ≤ s) (hz : 0 ≤ z.im) :
     ‖q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2‖ ≤
       Real.exp (-(2 * z.im) * s) * ‖q s‖ := by
