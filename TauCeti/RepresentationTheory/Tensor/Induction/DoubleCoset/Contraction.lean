@@ -236,7 +236,13 @@ theorem res_gradedCohomologyClass_smoothTensorInducedGradedResolutionContraction
         (fun g ↦ by
           have h := U.ρ_smoothTensorInducedMackeyIso_inv_eq_self V hU r hr t s
             (smoothGradedResolutionFunctor.obj A) (z := z) g
-          exact h (hinv g.val))
+          apply h
+          have hρ := smoothTensorInducedGradedResolutionFunctor_obj_ρ_apply U hU s A g.val z
+          let B := (ofSmoothDiscrete R U).obj (smoothGradedResolutionFunctor.obj A)
+          exact (toSmoothDiscrete_obj_obj_ρ_apply
+            (DiscreteRep.tensorInduced U hU s B) g.val z).trans
+            ((DiscreteRep.tensorInduced_ρ_apply U hU s B g.val z).trans
+              (hρ.symm.trans (hinv g.val))))
         (U.smoothTensorInducedMackeyResolutionDifferential_apply_inv_eq_zero
           V hU r hr t s A hdz) := by
   rw [TopRep.ResolutionContraction.gradedCohomologyClass_def
