@@ -34,25 +34,28 @@ private noncomputable def tensorSwapHom (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w}
   tensorDesc (G := G) (F := F)
     (fun X ↦ (tmulLinear (G := (opOpEquiv C).functor.obj F) (F := G) (op X)).flip)
     fun X Y f x y ↦ by
-      -- Evaluate the flipped pairings as pure tensors in the opposite category.
-      change tmul (G := (opOpEquiv C).functor.obj F) (F := G) (op Y) y (G.obj.map f.op.op x) =
-        tmul (op X) (F.obj.map f.op y) x
-      simpa only [opOpEquiv, Equivalence.additiveCongrLeft_functor_obj_obj, Functor.comp_map,
-        Equivalence.symm_inverse, opOpEquivalence_functor, unopUnop_map, Quiver.Hom.unop_op] using!
-        (tmul_balance (G := (opOpEquiv C).functor.obj F) (F := G) f.op y x).symm
+      calc
+        _ = tmul (G := (opOpEquiv C).functor.obj F) (F := G) (op Y) y (G.obj.map f.op.op x) :=
+          LinearMap.flip_apply _ _ _
+        _ = tmul (op X) (F.obj.map f.op y) x := by
+          simpa only [opOpEquiv_functor_obj_obj, Functor.comp_map, unopUnop_map,
+            Quiver.Hom.unop_op] using!
+            (tmul_balance (G := (opOpEquiv C).functor.obj F) (F := G) f.op y x).symm
+        _ = _ := (LinearMap.flip_apply _ _ _).symm
 
 private noncomputable def tensorSwapInv (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
     tensorObj ((opOpEquiv C).functor.obj F) G ⟶ tensorObj G F :=
   tensorDesc (G := (opOpEquiv C).functor.obj F) (F := G)
     (fun X ↦ (tmulLinear (G := G) (F := F) X.unop).flip)
     fun X Y f y x ↦ by
-      -- Evaluate the flipped pairings as pure tensors in the original category.
-      change tmul (G := G) (F := F) Y.unop x (((opOpEquiv C).functor.obj F).obj.map f.op.op y) =
-        tmul X.unop (G.obj.map f.op x) y
-      simpa only [opOpEquiv, Equivalence.additiveCongrLeft_functor_obj_obj, Functor.comp_map,
-        Equivalence.symm_inverse, opOpEquivalence_functor, unopUnop_map, Quiver.Hom.unop_op,
-        Quiver.Hom.op_unop] using!
-        (tmul_balance (G := G) (F := F) f.unop x y).symm
+      calc
+        _ = tmul (G := G) (F := F) Y.unop x (((opOpEquiv C).functor.obj F).obj.map f.op.op y) :=
+          LinearMap.flip_apply _ _ _
+        _ = tmul X.unop (G.obj.map f.op x) y := by
+          simpa only [opOpEquiv_functor_obj_obj, Functor.comp_map, unopUnop_map,
+            Quiver.Hom.unop_op, Quiver.Hom.op_unop] using!
+            (tmul_balance (G := G) (F := F) f.unop x y).symm
+        _ = _ := (LinearMap.flip_apply _ _ _).symm
 
 /-- Swap the factors of the tensor product over `C`, reindexing the left module `F` along
 `unopUnop` so that it serves as the right module over `Cᵒᵖ`. -/
@@ -102,8 +105,8 @@ noncomputable def tensorSwapIso :
     simp only [Functor.flip_obj_map, Functor.comp_map, AddCommGrpCat.comp_apply,
       tensor_obj_map_tmul]
     rw [tensorObjSwapIso_hom_tmul, tensorObjSwapIso_hom_tmul]
-    simpa only [opOpEquiv, Equivalence.additiveCongrLeft_functor_map_hom, Equivalence.symm_inverse,
-      Functor.whiskerLeft_app, opOpEquivalence_functor, unopUnop_obj, Opposite.unop_op] using!
+    simpa only [opOpEquiv_functor_map_hom, Functor.whiskerLeft_app, unopUnop_obj,
+      Opposite.unop_op] using!
       (tensor_map_app_tmul ((opOpEquiv C).functor.map f) G (op X) y x).symm
   · intro G G' g
     apply NatTrans.ext
@@ -120,17 +123,5 @@ noncomputable def tensorSwapIso :
 lemma tensorSwapIso_app_app (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
     ((tensorSwapIso (C := C)).app G).app F = tensorObjSwapIso G F :=
   (rfl)
-
-/-- Evaluating the forward natural swap at both modules gives the forward tensor swap. -/
-@[simp]
-lemma tensorSwapIso_hom_app_app (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
-    ((tensorSwapIso (C := C)).hom.app G).app F = (tensorObjSwapIso G F).hom := by
-  simpa only [Iso.app_hom] using congrArg Iso.hom (tensorSwapIso_app_app G F)
-
-/-- Evaluating the inverse natural swap at both modules gives the inverse tensor swap. -/
-@[simp]
-lemma tensorSwapIso_inv_app_app (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
-    ((tensorSwapIso (C := C)).inv.app G).app F = (tensorObjSwapIso G F).inv := by
-  simpa only [Iso.app_inv] using congrArg Iso.inv (tensorSwapIso_app_app G F)
 
 end TauCeti.ModCat

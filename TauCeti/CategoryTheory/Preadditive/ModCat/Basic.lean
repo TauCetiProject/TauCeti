@@ -86,6 +86,33 @@ abbrev opOpEquiv : ModCat.{w} C ≌ ModCat.{w} Cᵒᵖᵒᵖ :=
     exact ⟨by intros; simp only [opOp_map, op_add]⟩
   (opOpEquivalence Cᵒᵖ).symm.additiveCongrLeft
 
+/-- The underlying functor of a module reindexed to the double opposite is obtained by
+precomposition with `unopUnop`. -/
+@[simp]
+lemma opOpEquiv_functor_obj_obj (F : ModCat.{w} C) :
+    ((opOpEquiv C).functor.obj F).obj = unopUnop Cᵒᵖ ⋙ F.obj :=
+  (rfl)
+
+/-- Reindexing a module morphism to the double opposite whiskers its underlying natural
+transformation by `unopUnop`. -/
+@[simp]
+lemma opOpEquiv_functor_map_hom {F F' : ModCat.{w} C} (f : F ⟶ F') :
+    ((opOpEquiv C).functor.map f).hom = Functor.whiskerLeft (unopUnop Cᵒᵖ) f.hom :=
+  (rfl)
+
+/-- The inverse reindexing of a module precomposes its underlying functor with `opOp`. -/
+@[simp]
+lemma opOpEquiv_inverse_obj_obj (F : ModCat.{w} Cᵒᵖᵒᵖ) :
+    ((opOpEquiv C).inverse.obj F).obj = opOp Cᵒᵖ ⋙ F.obj :=
+  (rfl)
+
+/-- The inverse reindexing of a module morphism whiskers its underlying natural transformation
+by `opOp`. -/
+@[simp]
+lemma opOpEquiv_inverse_map_hom {F F' : ModCat.{w} Cᵒᵖᵒᵖ} (f : F ⟶ F') :
+    ((opOpEquiv C).inverse.map f).hom = Functor.whiskerLeft (opOp Cᵒᵖ) f.hom :=
+  (rfl)
+
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`
 instances, and `ObjectProperty.liftCompιIso` recovers `preadditiveYoneda`. -/
