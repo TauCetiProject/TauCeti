@@ -39,15 +39,15 @@ draws the numerical and finiteness consequences.
   (`TauCeti.eulerChar_cellularChainComplex_of_finiteType`).
 * Over a noetherian ring, the cellular homology in degree `n` of a complex with finitely many
   `n`-cells is finitely generated when `M` is (`TauCeti.finite_cellularHomology`).
-* **Euler--Poincaré.**  Over any ring satisfying the strong rank condition and rank--nullity (such
-  as a division ring or a commutative domain), for a finitely generated coefficient module `M` and
-  a complex with finitely many cells through degree `n`, the alternating sum of the finranks of
+* **Euler--Poincaré.**  Over a division ring, for a finite-dimensional coefficient module `M` and
+  a complex with finitely many cells through degree `n`, the alternating sum of the dimensions of
   the cellular homology up to degree `n`, when there are no `(n + 1)`-cells, equals `finrank k M`
   times the alternating count of the cells of dimension at most `n`
-  (`TauCeti.sum_range_finrank_cellularHomology`).  For a finite complex this is the equality of
-  the homology Euler characteristic of the cellular chain complex with `finrank k M` times the
-  alternating count of all cells, `finrank k M · cwEulerChar C`
-  (`TauCeti.homologyEulerChar_cellularChainComplex`).
+  (`TauCeti.sum_range_finrank_cellularHomology`).  Over any ring satisfying the strong rank
+  condition and rank--nullity (such as a division ring or a commutative domain), for a finitely
+  generated coefficient module `M` on a finite complex, this is the equality of the homology Euler
+  characteristic of the cellular chain complex with `finrank k M` times the alternating count of
+  all cells, `finrank k M · cwEulerChar C` (`TauCeti.homologyEulerChar_cellularChainComplex`).
 
 The statements concern the cellular chain complex itself; its identification with singular
 homology is what turns them into statements about the space.  The coefficient ring `k` may live
@@ -195,11 +195,32 @@ theorem eulerChar_cellularChainComplex_of_finiteType [RelCWComplex.FiniteType C]
   push_cast
   ring
 
+/-- **Euler--Poincaré for a finite relative CW complex.**  The alternating sum of the finranks of
+the cellular homology groups of a finite relative CW complex, with coefficients in a finitely
+generated module `M` over a ring satisfying the strong rank condition and rank--nullity, is
+`finrank k M` times the alternating count of its cells. -/
+theorem homologyEulerChar_cellularChainComplex [RelCWComplex.Finite C] :
+    (cellularChainComplex C M).homologyEulerChar =
+      finrank k M * cwEulerChar C := by
+  rw [← HomologicalComplex.eulerChar_eq_homologyEulerChar (cellularChainComplex C M)
+      (fun i ↦
+        have := FiniteType.finite_cell (C := C) (D := D) i
+        have := finite_cellularChainComplex_X C M i
+        Module.rank_lt_aleph0 _ _)
+      ((cellularChainComplex C M).finite_not_isZero_X_of_eventually_isZero
+        (by simpa [cellularChainComplex_X] using eventually_isZero_cellularChainGroup C M)),
+    eulerChar_cellularChainComplex_of_finiteType]
+
+end RankNullity
+
+section DivisionRing
+
+variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
+
 /-- **Euler--Poincaré for cellular chains.**  For a relative CW complex with finitely many cells
-through degree `n` and a finitely generated coefficient module `M` over a ring satisfying the
-strong rank condition and rank--nullity, if there are no `(n + 1)`-cells, then the alternating sum
-of the finranks of the cellular homology groups in degrees at most `n` is `finrank k M` times the
-alternating count of the cells of dimension at most `n`. -/
+through degree `n` and a finite-dimensional coefficient module `M`, if there are no `(n + 1)`-cells,
+then the alternating sum of the dimensions of the cellular homology groups in degrees at most `n`
+is `dim M` times the alternating count of the cells of dimension at most `n`. -/
 theorem sum_range_finrank_cellularHomology {n : ℕ}
     (hfinite : ∀ i ≤ n, Finite (cell C i)) (hn : IsEmpty (cell C (n + 1))) :
     ∑ i ∈ Finset.range (n + 1),
@@ -222,22 +243,6 @@ theorem sum_range_finrank_cellularHomology {n : ℕ}
   push_cast
   ring
 
-/-- **Euler--Poincaré for a finite relative CW complex.**  The alternating sum of the finranks of
-the cellular homology groups of a finite relative CW complex, with coefficients in a finitely
-generated module `M` over a ring satisfying the strong rank condition and rank--nullity, is
-`finrank k M` times the alternating count of its cells. -/
-theorem homologyEulerChar_cellularChainComplex [RelCWComplex.Finite C] :
-    (cellularChainComplex C M).homologyEulerChar =
-      finrank k M * cwEulerChar C := by
-  rw [← HomologicalComplex.eulerChar_eq_homologyEulerChar (cellularChainComplex C M)
-      (fun i ↦
-        have := FiniteType.finite_cell (C := C) (D := D) i
-        have := finite_cellularChainComplex_X C M i
-        Module.rank_lt_aleph0 _ _)
-      ((cellularChainComplex C M).finite_not_isZero_X_of_eventually_isZero
-        (by simpa [cellularChainComplex_X] using eventually_isZero_cellularChainGroup C M)),
-    eulerChar_cellularChainComplex_of_finiteType]
-
-end RankNullity
+end DivisionRing
 
 end TauCeti

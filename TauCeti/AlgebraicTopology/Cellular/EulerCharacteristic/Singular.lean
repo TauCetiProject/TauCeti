@@ -90,10 +90,9 @@ theorem finite_singularHomology_complexBasePair [IsNoetherianRing k] [Module.Fin
 
 end Ring
 
-section RankNullity
+section DivisionRing
 
-variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
-  (M : ModuleCat.{w} k) [Module.Finite k M]
+variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- The truncated singular Euler--Poincaré formula. Only the cells through degree `n` need
 be finite; absence of `(n + 1)`-cells makes the truncated alternating sums agree. -/
@@ -104,6 +103,13 @@ theorem sum_range_finrank_singularHomology_complexBasePair {n : ℕ}
       finrank k M * ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * Nat.card (cell C i) := by
   simp_rw [← (cellularSingularHomologyIso C M _).toLinearEquiv.finrank_eq]
   exact sum_range_finrank_cellularHomology C M hfinite hn
+
+end DivisionRing
+
+section RankNullity
+
+variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
+  (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **Euler--Poincaré for relative singular homology.** For a finite relative CW complex,
 the alternating sum of the finranks of relative singular homology is the coefficient
