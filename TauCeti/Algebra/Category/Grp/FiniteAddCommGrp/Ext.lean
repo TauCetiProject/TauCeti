@@ -105,16 +105,6 @@ theorem zmodSqExtension_eqToHom_comp_g :
   erw [eqToHom_refl, Category.id_comp]
   rfl
 
-private theorem zmod_homMk_uliftFunctor_map_apply {a b : ℕ} [NeZero a] [NeZero b]
-    (f : AddCommGrpCat.of (ZMod a) ⟶ AddCommGrpCat.of (ZMod b)) (x : ZMod a) :
-    (ObjectProperty.homMk (X := zmod.{u} a) (Y := zmod.{u} b)
-      (AddCommGrpCat.uliftFunctor.{u, 0}.map f)).hom (ULift.up x) = ULift.up (f x) := by
-  erw [ObjectProperty.homMk_hom, AddCommGrpCat.uliftFunctor_map, ConcreteCategory.hom_ofHom,
-    AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    AddEquiv.coe_toAddMonoidHom]
-  -- The two universe-lift equivalences are `ULift.down` and `ULift.up`.
-  rfl
-
 /-- The first map of the cyclic-square extension sends `1` to `n` in its cyclic middle group. -/
 @[simp↓]
 theorem zmodSqExtension_f_one :
@@ -155,19 +145,6 @@ private theorem zmodSqExtension_f_comp_eq_zero (g : (zmodSqExtension.{u} n).obj 
     congrArg ULift.up (nsmul_one n).symm
   rw [h, map_nsmul, ZModModule.char_nsmul_eq_zero n]
   exact (AddCommGrpCat.zero_apply _ _ _).symm
-
-private def zmodLift {m : ℕ} [NeZero m] {X : FiniteAddCommGrp.{u}} (x : X.obj)
-    (hx : m • x = 0) : zmod m ⟶ X :=
-  ObjectProperty.homMk (AddCommGrpCat.ofHom
-    ((ZMod.lift m ⟨zmultiplesHom _ x, by rw [zmultiplesHom_apply, natCast_zsmul, hx]⟩).comp
-      AddEquiv.ulift.toAddMonoidHom))
-
-private theorem zmodLift_intCast {m : ℕ} [NeZero m] {X : FiniteAddCommGrp.{u}} (x : X.obj)
-    (hx : m • x = 0) (b : ℤ) : (zmodLift x hx).hom (ULift.up (b : ZMod m)) = b • x := by
-  simp only [zmodLift, ObjectProperty.homMk_hom, ConcreteCategory.hom_ofHom,
-    AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
-  -- The domain equivalence sends the lifted residue back to its representative in `ZMod`.
-  exact (ZMod.lift_coe _ _ b).trans (zmultiplesHom_apply _ _ _)
 
 private theorem exists_zmodSqExtension_pushout
     (e : (E).Extension (zmod.{u} n) (zmod n)) :

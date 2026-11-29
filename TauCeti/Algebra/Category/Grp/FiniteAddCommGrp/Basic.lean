@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.IsFinite
+public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -17,7 +18,8 @@ public import TauCeti.Data.ZMod.MonoidHomEquiv
 Mathlib's Serre class of finite abelian groups is closed under finite products. Its full
 subcategory therefore inherits an abelian category structure, and its inclusion into all abelian
 groups is exact. The finite cyclic group of order `n` has underlying group `ULift (ZMod n)`; its
-morphisms are determined by the image of `1`.
+morphisms are determined by the image of `1`, and an element `x` with `m • x = 0` of a finite
+abelian group is the image of `1` under the morphism `TauCeti.FiniteAddCommGrp.zmodLift x hx`.
 -/
 
 public section
@@ -80,5 +82,36 @@ theorem zmodMul_one : zmodMul.{u} n 1 = 𝟙 (zmod n) := by
   apply zmod_hom_ext
   rw [zmodMul_apply, ULift.down_up, one_mul, ObjectProperty.FullSubcategory.id_hom,
     ConcreteCategory.id_apply]
+
+section Lift
+
+/-- A morphism of cyclic groups lifted through `AddCommGrpCat.uliftFunctor` acts on lifted
+residues as the original morphism. -/
+theorem zmod_homMk_uliftFunctor_map_apply {a b : ℕ} [NeZero a] [NeZero b]
+    (f : AddCommGrpCat.of (ZMod a) ⟶ AddCommGrpCat.of (ZMod b)) (x : ZMod a) :
+    (ObjectProperty.homMk (X := zmod.{u} a) (Y := zmod.{u} b)
+      (AddCommGrpCat.uliftFunctor.{u, 0}.map f)).hom (ULift.up x) = ULift.up (f x) := by
+  erw [ObjectProperty.homMk_hom, AddCommGrpCat.uliftFunctor_map, ConcreteCategory.hom_ofHom,
+    AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddEquiv.coe_toAddMonoidHom]
+  -- The two universe-lift equivalences are `ULift.down` and `ULift.up`.
+  rfl
+
+/-- The morphism `ℤ/mℤ ⟶ X` sending `1` to an element `x` with `m • x = 0`. -/
+def zmodLift {m : ℕ} [NeZero m] {X : FiniteAddCommGrp.{u}} (x : X.obj)
+    (hx : m • x = 0) : zmod m ⟶ X :=
+  ObjectProperty.homMk (AddCommGrpCat.ofHom
+    ((ZMod.lift m ⟨zmultiplesHom _ x, by rw [zmultiplesHom_apply, natCast_zsmul, hx]⟩).comp
+      AddEquiv.ulift.toAddMonoidHom))
+
+/-- The morphism `zmodLift x hx` sends the class of an integer `b` to `b • x`. -/
+theorem zmodLift_intCast {m : ℕ} [NeZero m] {X : FiniteAddCommGrp.{u}} (x : X.obj)
+    (hx : m • x = 0) (b : ℤ) : (zmodLift x hx).hom (ULift.up (b : ZMod m)) = b • x := by
+  simp only [zmodLift, ObjectProperty.homMk_hom, ConcreteCategory.hom_ofHom,
+    AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+  -- The domain equivalence sends the lifted residue back to its representative in `ZMod`.
+  exact (ZMod.lift_coe _ _ b).trans (zmultiplesHom_apply _ _ _)
+
+end Lift
 
 end TauCeti.FiniteAddCommGrp
