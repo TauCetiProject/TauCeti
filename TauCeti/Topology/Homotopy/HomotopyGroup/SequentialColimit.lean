@@ -23,8 +23,6 @@ to finite stages:
   lifts to a generalized loop in some stage `n ≥ m`.
 * `TauCeti.TopCat.exists_lift_genLoop_homotopic_of_le`: two generalized loops in stage `m` that
   become homotopic in `c.pt` are already homotopic in some stage `n ≥ m`.
-* `TauCeti.TopCat.homOfLE_induction`: induction principle along transition maps of a sequential
-  diagram `F : ℕ ⥤ TopCat`.
 * `TauCeti.TopCat.surjective_homotopyGroup_map_ι`,
   `TauCeti.TopCat.injective_homotopyGroup_map_ι`, `TauCeti.TopCat.bijective_homotopyGroup_map_ι`,
   `TauCeti.TopCat.homotopyGroupMulEquivι`, `TauCeti.TopCat.homotopyGroupMulEquivι_apply`:
@@ -43,27 +41,6 @@ open CategoryTheory Limits Topology Topology.Homotopy
 universe u
 
 namespace TauCeti.TopCat
-
-/-- Induction principle along transition morphisms `F.map (homOfLE hmn)` of a sequential diagram
-`F : ℕ ⥤ TopCat` starting from stage `m`. -/
-theorem homOfLE_induction {F : ℕ ⥤ TopCat.{u}} (m : ℕ) (P : ∀ ⦃n : ℕ⦄, C(F.obj m, F.obj n) → Prop)
-    (hid : P (ContinuousMap.id (F.obj m)))
-    (hstep : ∀ ⦃n : ℕ⦄ (hmn : m ≤ n), P (F.map (homOfLE hmn)).hom →
-      P ((F.map (homOfLE n.le_succ)).hom.comp (F.map (homOfLE hmn)).hom))
-    {n : ℕ} (hmn : m ≤ n) : P (F.map (homOfLE hmn)).hom := by
-  induction hmn with
-  | refl =>
-    have h : (F.map (homOfLE (le_refl m))).hom = ContinuousMap.id (F.obj m) := by
-      ext z
-      rw [Subsingleton.elim (homOfLE (le_refl m)) (𝟙 m), F.map_id, TopCat.coe_id, id_eq,
-        ContinuousMap.id_apply]
-    exact h ▸ hid
-  | @step k hmk ih =>
-    have h : (F.map (homOfLE hmk.step)).hom =
-        (F.map (homOfLE k.le_succ)).hom.comp (F.map (homOfLE hmk)).hom := by
-      ext z
-      rw [ContinuousMap.comp_apply, ← ConcreteCategory.comp_apply, ← F.map_comp, homOfLE_comp]
-    exact h ▸ hstep hmk ih
 
 section Lift
 

@@ -186,6 +186,7 @@ theorem topDiagram_map_succ (n : ℕ) (x : G n) :
     CompactlyGenerated.compactlyGeneratedToTop.{w, w}).map
       ((Functor.ofSequence (grpStep φ)).map (homOfLE (Nat.le_add_right n 1))) x = _
   rw [Functor.ofSequence_map_homOfLE_succ]
+  -- Unfold `grpStep` (`Grp.homMk`, `CompactlyGenerated.ofHom`) and the forgetful functors.
   rfl
 
 /-- On arbitrary arrows `m ≤ n`, `topDiagram φ` acts as `transition φ h`. -/
@@ -194,13 +195,15 @@ theorem topDiagram_map_homOfLE {m n : ℕ} (h : m ≤ n) (x : G m) :
   induction h with
   | refl =>
     rw [Subsingleton.elim (homOfLE (le_refl m)) (𝟙 m), (topDiagram φ).map_id, transition_refl]
-    rfl
+    -- Unfold `(topDiagram φ).obj m` to `G m` so `TopCat.coe_id` applies at `implicit` transparency.
+    change (𝟙 (TopCat.of (G m))) x = (ContinuousMonoidHom.id (G m)) x
+    rw [TopCat.coe_id, ContinuousMonoidHom.coe_id, id_eq]
   | @step k h ih =>
     rw [← homOfLE_comp h k.le_succ, (topDiagram φ).map_comp]
     -- Unfold `(topDiagram φ).obj` to `G` across `ConcreteCategory.comp_apply`.
     change ((topDiagram φ).map (homOfLE k.le_succ)) (((topDiagram φ).map (homOfLE h)) x) = _
-    rw [ih, topDiagram_map_succ, transition_succ]
-    rfl
+    rw [ih, topDiagram_map_succ, transition_succ, ContinuousMonoidHom.coe_comp,
+      Function.comp_apply]
 
 /-- The colimit cocone in `TopCat.{w}` underlying `SequentialColimitGroup φ`. -/
 @[expose]
@@ -387,6 +390,7 @@ private theorem of_eq_of_iff {m n : ℕ} {a : G m} {b : G n} :
     rwa [topDiagram_map_homOfLE, topDiagram_map_homOfLE] at hk
   · rintro ⟨k, hm, hn, hk⟩
     refine ⟨k, homOfLE hm, homOfLE hn, ?_⟩
+    -- Unfold `((topDiagram φ ⋙ forget TopCat).map ...)` to `(topDiagram φ).map ...`.
     change (topDiagram φ).map (homOfLE hm) a = (topDiagram φ).map (homOfLE hn) b
     rwa [topDiagram_map_homOfLE, topDiagram_map_homOfLE]
 

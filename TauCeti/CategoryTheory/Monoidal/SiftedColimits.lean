@@ -64,23 +64,16 @@ noncomputable def Mon.isColimitOfForget (F : J ⥤ Mon C) (c : Cocone F)
           hc.fac ((Mon.forget C).mapCocone s) j₀
         dsimp only [Mon.forget] at hfac ⊢
         rw [← IsMonHom.one_hom (c.ι.app j₀).hom, Category.assoc, hfac, IsMonHom.one_hom])
-      (mul_f := by
-        apply (hc.tensor hc).hom_ext
-        intro j
+      (mul_f := (hc.tensor hc).hom_ext fun j ↦ by
         let desc : c.pt.X ⟶ s.pt.X := hc.desc ((Mon.forget C).mapCocone s)
         have hfac : (c.ι.app j).hom ≫ desc = (s.ι.app j).hom :=
           hc.fac ((Mon.forget C).mapCocone s) j
-        let ιj : (F.obj j).X ⟶ c.pt.X := (c.ι.app j).hom
-        have h₂ :
-            (ιj ⊗ₘ ιj) ≫ μ[c.pt.X] ≫ desc = μ[(F.obj j).X] ≫ (s.ι.app j).hom := by
-          dsimp [ιj]
-          rw [← IsMonHom.mul_hom_assoc, hfac]
-        have h₃ :
-            (ιj ⊗ₘ ιj) ≫ (desc ⊗ₘ desc) ≫ μ[s.pt.X] =
-              μ[(F.obj j).X] ≫ (s.ι.app j).hom := by
-          dsimp [ιj]
-          rw [tensorHom_comp_tensorHom_assoc, hfac, ← IsMonHom.mul_hom]
-        exact h₂.trans h₃.symm)
+        dsimp only [Mon.forget] at hfac ⊢
+        calc
+          ((c.ι.app j).hom ⊗ₘ (c.ι.app j).hom) ≫ μ[c.pt.X] ≫ desc
+            = μ[(F.obj j).X] ≫ (s.ι.app j).hom := by rw [← IsMonHom.mul_hom_assoc, hfac]
+          _ = ((c.ι.app j).hom ⊗ₘ (c.ι.app j).hom) ≫ (desc ⊗ₘ desc) ≫ μ[s.pt.X] := by
+            rw [tensorHom_comp_tensorHom_assoc, hfac, ← IsMonHom.mul_hom])
   fac s j := Mon.Hom.ext (hc.fac ((Mon.forget C).mapCocone s) j)
   uniq s m hm :=
     Mon.Hom.ext (hc.uniq ((Mon.forget C).mapCocone s) m.hom fun j ↦ congrArg Mon.Hom.hom (hm j))
@@ -148,22 +141,14 @@ private theorem one_mul_colimitMul :
   intro j
   let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
   have hone : η[(F.obj j).X] ≫ ιj = colimitOne F c := one_comp_colimitOne F c j
-  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj :=
-    tensor_ι_colimitMul F c hc j
+  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj := tensor_ι_colimitMul F c hc j
   calc
     (𝟙_ C ◁ ιj) ≫ colimitOne F c ▷ c.pt ≫ colimitMul F c hc
-      = (colimitOne F c ▷ (F.obj j).X) ≫ (c.pt ◁ ιj) ≫ colimitMul F c hc := by
-        rw [← Category.assoc, whisker_exchange, Category.assoc]
-    _ = ((η[(F.obj j).X] ≫ ιj) ▷ (F.obj j).X) ≫ (c.pt ◁ ιj) ≫ colimitMul F c hc := by
-        rw [hone]
-    _ = (η[(F.obj j).X] ▷ (F.obj j).X) ≫ (ιj ▷ (F.obj j).X) ≫
-          (c.pt ◁ ιj) ≫ colimitMul F c hc := by
-        rw [comp_whiskerRight_assoc]
-    _ = (η[(F.obj j).X] ▷ (F.obj j).X) ≫ (ιj ⊗ₘ ιj) ≫ colimitMul F c hc := by
-        rw [← tensorHom_def_assoc]
+      = (η[(F.obj j).X] ▷ (F.obj j).X) ≫ (ιj ⊗ₘ ιj) ≫ colimitMul F c hc := by
+        rw [← Category.assoc, whisker_exchange, Category.assoc, ← hone,
+          comp_whiskerRight_assoc, ← tensorHom_def_assoc]
     _ = (η[(F.obj j).X] ▷ (F.obj j).X) ≫ μ[(F.obj j).X] ≫ ιj := by rw [hmul]
-    _ = (λ_ (F.obj j).X).hom ≫ ιj := by rw [MonObj.one_mul_assoc]
-    _ = (𝟙_ C ◁ ιj) ≫ (λ_ c.pt).hom := by rw [leftUnitor_naturality]
+    _ = (𝟙_ C ◁ ιj) ≫ (λ_ c.pt).hom := by rw [MonObj.one_mul_assoc, leftUnitor_naturality]
 
 private theorem mul_one_colimitMul :
     c.pt ◁ colimitOne F c ≫ colimitMul F c hc = (ρ_ c.pt).hom := by
@@ -171,40 +156,28 @@ private theorem mul_one_colimitMul :
   intro j
   let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
   have hone : η[(F.obj j).X] ≫ ιj = colimitOne F c := one_comp_colimitOne F c j
-  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj :=
-    tensor_ι_colimitMul F c hc j
+  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj := tensor_ι_colimitMul F c hc j
   calc
     (ιj ▷ 𝟙_ C) ≫ c.pt ◁ colimitOne F c ≫ colimitMul F c hc
-      = ((F.obj j).X ◁ colimitOne F c) ≫ (ιj ▷ c.pt) ≫ colimitMul F c hc := by
-        rw [← Category.assoc, ← whisker_exchange, Category.assoc]
-    _ = ((F.obj j).X ◁ (η[(F.obj j).X] ≫ ιj)) ≫ (ιj ▷ c.pt) ≫ colimitMul F c hc := by
-        rw [hone]
-    _ = ((F.obj j).X ◁ η[(F.obj j).X]) ≫ ((F.obj j).X ◁ ιj) ≫
-          (ιj ▷ c.pt) ≫ colimitMul F c hc := by
-        rw [MonoidalCategory.whiskerLeft_comp_assoc]
-    _ = ((F.obj j).X ◁ η[(F.obj j).X]) ≫ (ιj ⊗ₘ ιj) ≫ colimitMul F c hc := by
-        rw [← tensorHom_def'_assoc]
+      = ((F.obj j).X ◁ η[(F.obj j).X]) ≫ (ιj ⊗ₘ ιj) ≫ colimitMul F c hc := by
+        rw [← Category.assoc, ← whisker_exchange, Category.assoc, ← hone,
+          MonoidalCategory.whiskerLeft_comp_assoc, ← tensorHom_def'_assoc]
     _ = ((F.obj j).X ◁ η[(F.obj j).X]) ≫ μ[(F.obj j).X] ≫ ιj := by rw [hmul]
-    _ = (ρ_ (F.obj j).X).hom ≫ ιj := by rw [MonObj.mul_one_assoc]
-    _ = (ιj ▷ 𝟙_ C) ≫ (ρ_ c.pt).hom := by rw [rightUnitor_naturality]
+    _ = (ιj ▷ 𝟙_ C) ≫ (ρ_ c.pt).hom := by rw [MonObj.mul_one_assoc, rightUnitor_naturality]
 
 private theorem mul_assoc_colimitMul_lhs (j : J) :
     (((c.ι.app j : (F.obj j).X ⟶ c.pt) ⊗ₘ c.ι.app j) ⊗ₘ c.ι.app j) ≫
         (colimitMul F c hc ▷ c.pt) ≫ colimitMul F c hc =
       ((μ[(F.obj j).X] ▷ (F.obj j).X) ≫ μ[(F.obj j).X]) ≫ c.ι.app j := by
   let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
-  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj :=
-    tensor_ι_colimitMul F c hc j
+  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj := tensor_ι_colimitMul F c hc j
   calc
     ((ιj ⊗ₘ ιj) ⊗ₘ ιj) ≫ (colimitMul F c hc ▷ c.pt) ≫ colimitMul F c hc
-      = (((ιj ⊗ₘ ιj) ≫ colimitMul F c hc) ⊗ₘ (ιj ≫ 𝟙 c.pt)) ≫ colimitMul F c hc := by
-        rw [← tensorHom_id, tensorHom_comp_tensorHom_assoc]
-    _ = ((μ[(F.obj j).X] ≫ ιj) ⊗ₘ (𝟙 (F.obj j).X ≫ ιj)) ≫ colimitMul F c hc := by
-        rw [hmul, Category.comp_id, Category.id_comp]
-    _ = ((μ[(F.obj j).X] ▷ (F.obj j).X) ≫ (ιj ⊗ₘ ιj)) ≫ colimitMul F c hc := by
-        rw [← tensorHom_comp_tensorHom, tensorHom_id]
+      = ((μ[(F.obj j).X] ≫ ιj) ⊗ₘ (𝟙 (F.obj j).X ≫ ιj)) ≫ colimitMul F c hc := by
+        rw [← tensorHom_id, tensorHom_comp_tensorHom_assoc, hmul, Category.comp_id,
+          Category.id_comp]
     _ = ((μ[(F.obj j).X] ▷ (F.obj j).X) ≫ μ[(F.obj j).X]) ≫ ιj := by
-        rw [Category.assoc, hmul, ← Category.assoc]
+        rw [← tensorHom_comp_tensorHom, tensorHom_id, Category.assoc, hmul, ← Category.assoc]
 
 private theorem mul_assoc_colimitMul_rhs (j : J) :
     (((c.ι.app j : (F.obj j).X ⟶ c.pt) ⊗ₘ c.ι.app j) ⊗ₘ c.ι.app j) ≫
@@ -212,28 +185,17 @@ private theorem mul_assoc_colimitMul_rhs (j : J) :
       ((α_ (F.obj j).X (F.obj j).X (F.obj j).X).hom ≫
         ((F.obj j).X ◁ μ[(F.obj j).X]) ≫ μ[(F.obj j).X]) ≫ c.ι.app j := by
   let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
-  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj :=
-    tensor_ι_colimitMul F c hc j
-  have ha : ((ιj ⊗ₘ ιj) ⊗ₘ ιj) ≫ (α_ c.pt c.pt c.pt).hom =
-      (α_ (F.obj j).X (F.obj j).X (F.obj j).X).hom ≫ (ιj ⊗ₘ (ιj ⊗ₘ ιj)) :=
-    associator_naturality _ _ _
+  have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj := tensor_ι_colimitMul F c hc j
   calc
     ((ιj ⊗ₘ ιj) ⊗ₘ ιj) ≫ (α_ c.pt c.pt c.pt).hom ≫
         (c.pt ◁ colimitMul F c hc) ≫ colimitMul F c hc
       = (α_ (F.obj j).X (F.obj j).X (F.obj j).X).hom ≫
-          ((ιj ⊗ₘ (ιj ⊗ₘ ιj)) ≫ (𝟙 c.pt ⊗ₘ colimitMul F c hc)) ≫ colimitMul F c hc := by
-        rw [← Category.assoc, ha, Category.assoc, id_tensorHom, Category.assoc]
-    _ = (α_ (F.obj j).X (F.obj j).X (F.obj j).X).hom ≫
-          ((ιj ≫ 𝟙 c.pt) ⊗ₘ ((ιj ⊗ₘ ιj) ≫ colimitMul F c hc)) ≫ colimitMul F c hc := by
-        rw [tensorHom_comp_tensorHom]
-    _ = (α_ (F.obj j).X (F.obj j).X (F.obj j).X).hom ≫
           ((𝟙 (F.obj j).X ≫ ιj) ⊗ₘ (μ[(F.obj j).X] ≫ ιj)) ≫ colimitMul F c hc := by
-        rw [Category.comp_id, Category.id_comp, hmul]
-    _ = (α_ (F.obj j).X (F.obj j).X (F.obj j).X).hom ≫
-          (((F.obj j).X ◁ μ[(F.obj j).X]) ≫ (ιj ⊗ₘ ιj)) ≫ colimitMul F c hc := by
-        rw [← tensorHom_comp_tensorHom, id_tensorHom]
+        rw [← Category.assoc, associator_naturality, Category.assoc, ← id_tensorHom,
+          tensorHom_comp_tensorHom_assoc, Category.comp_id, Category.id_comp, hmul]
     _ = ((α_ (F.obj j).X (F.obj j).X (F.obj j).X).hom ≫
           ((F.obj j).X ◁ μ[(F.obj j).X]) ≫ μ[(F.obj j).X]) ≫ ιj := by
+        rw [← tensorHom_comp_tensorHom, id_tensorHom]
         simp only [Category.assoc, hmul]
 
 private theorem mul_assoc_colimitMul :
@@ -462,19 +424,14 @@ private theorem left_inv_colimitInv :
     Mon.ColimitConstruction.tensor_ι_mul (F ⋙ Grp.forget₂Mon C) c hc j
   have hone : η[(F.obj j).X] ≫ ιj = η[c.pt] :=
     Mon.ColimitConstruction.one_comp_ι (F ⋙ Grp.forget₂Mon C) c hc j
-  have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj :=
-    ι_colimitInv F c hc j
+  have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj := ι_colimitInv F c hc j
   calc
     ιj ≫ lift (colimitInv F c hc) (𝟙 c.pt) ≫ μ[c.pt]
-      = lift (ιj ≫ colimitInv F c hc) ιj ≫ μ[c.pt] := by
-        rw [← Category.assoc, comp_lift, Category.comp_id]
-    _ = lift (ι[(F.obj j).X] ≫ ιj) (𝟙 (F.obj j).X ≫ ιj) ≫ μ[c.pt] := by
-        rw [hinv, Category.id_comp]
-    _ = lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ (ιj ⊗ₘ ιj) ≫ μ[c.pt] := by
-        rw [lift_map_assoc]
-    _ = lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ μ[(F.obj j).X] ≫ ιj := by rw [hmul]
-    _ = toUnit (F.obj j).X ≫ η[(F.obj j).X] ≫ ιj := by rw [GrpObj.left_inv_assoc]
-    _ = toUnit (F.obj j).X ≫ η[c.pt] := by rw [hone]
+      = lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ (ιj ⊗ₘ ιj) ≫ μ[c.pt] := by
+        rw [← Category.assoc, comp_lift, Category.comp_id, hinv,
+          show lift (ι[(F.obj j).X] ≫ ιj) ιj = lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ (ιj ⊗ₘ ιj)
+            by rw [lift_map, Category.id_comp], Category.assoc]
+    _ = toUnit (F.obj j).X ≫ η[c.pt] := by rw [hmul, GrpObj.left_inv_assoc, hone]
     _ = ιj ≫ toUnit c.pt ≫ η[c.pt] := by
         rw [← Category.assoc, toUnit_unique (ιj ≫ toUnit c.pt) (toUnit (F.obj j).X)]
 
@@ -488,19 +445,14 @@ private theorem right_inv_colimitInv :
     Mon.ColimitConstruction.tensor_ι_mul (F ⋙ Grp.forget₂Mon C) c hc j
   have hone : η[(F.obj j).X] ≫ ιj = η[c.pt] :=
     Mon.ColimitConstruction.one_comp_ι (F ⋙ Grp.forget₂Mon C) c hc j
-  have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj :=
-    ι_colimitInv F c hc j
+  have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj := ι_colimitInv F c hc j
   calc
     ιj ≫ lift (𝟙 c.pt) (colimitInv F c hc) ≫ μ[c.pt]
-      = lift ιj (ιj ≫ colimitInv F c hc) ≫ μ[c.pt] := by
-        rw [← Category.assoc, comp_lift, Category.comp_id]
-    _ = lift (𝟙 (F.obj j).X ≫ ιj) (ι[(F.obj j).X] ≫ ιj) ≫ μ[c.pt] := by
-        rw [hinv, Category.id_comp]
-    _ = lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ (ιj ⊗ₘ ιj) ≫ μ[c.pt] := by
-        rw [lift_map_assoc]
-    _ = lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ μ[(F.obj j).X] ≫ ιj := by rw [hmul]
-    _ = toUnit (F.obj j).X ≫ η[(F.obj j).X] ≫ ιj := by rw [GrpObj.right_inv_assoc]
-    _ = toUnit (F.obj j).X ≫ η[c.pt] := by rw [hone]
+      = lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ (ιj ⊗ₘ ιj) ≫ μ[c.pt] := by
+        rw [← Category.assoc, comp_lift, Category.comp_id, hinv,
+          show lift ιj (ι[(F.obj j).X] ≫ ιj) = lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ (ιj ⊗ₘ ιj)
+            by rw [lift_map, Category.id_comp], Category.assoc]
+    _ = toUnit (F.obj j).X ≫ η[c.pt] := by rw [hmul, GrpObj.right_inv_assoc, hone]
     _ = ιj ≫ toUnit c.pt ≫ η[c.pt] := by
         rw [← Category.assoc, toUnit_unique (ιj ≫ toUnit c.pt) (toUnit (F.obj j).X)]
 
