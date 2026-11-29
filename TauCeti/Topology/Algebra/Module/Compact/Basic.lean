@@ -57,6 +57,8 @@ disconnected topological ring is a compact module over itself.
   topological module is compact.
 * `Submodule.span_eq_top_of_dense_closure`: over a compact ring, a finite set spans a Hausdorff
   module as soon as a subset of its span generates a dense additive subgroup.
+* `Submodule.quotient_finite_of_isOpen`: the quotient of a compact topological module by an open
+  submodule is finite.
 * `OpenAddSubgroup.exists_submodule_isOpen_subset`: over a compact ring, an open additive subgroup
   of a topological module contains an open submodule.
 * `TauCeti.NonarchimedeanAddGroup.isLinearTopology`: over a compact ring, a nonarchimedean
@@ -153,6 +155,12 @@ theorem Submodule.span_eq_top_of_dense_closure {T S : Set M} (hT : T.Finite)
   exact top_unique fun x _ ↦ closure_minimal hle (Submodule.fg_span hT).isCompact.isClosed (hd x)
 
 end CompactRing
+
+/-- **Quotients by open submodules of compact modules are finite.** -/
+theorem Submodule.quotient_finite_of_isOpen {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M] [CompactSpace M]
+    (N : Submodule R M) (hN : IsOpen (N : Set M)) : Finite (M ⧸ N) :=
+  N.toAddSubgroup.quotient_finite_of_isOpen hN
 
 namespace TauCeti
 

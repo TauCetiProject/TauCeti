@@ -10,10 +10,10 @@ public import TauCeti.Topology.Algebra.Module.ProfiniteFlat.Basic
 /-!
 # Profinite flat modules over compact domains
 
-Over a compact integral domain `O`, every `O`-linear functional `φ : M →ₗ[O] O ⧸ I` with open
-kernel on a profinite flat `O`-module `M` admits an open submodule `V ≤ ker φ` containing
-`(Ideal.span {ϖ} * I) • ⊤` such that `ϖ • m ∈ V` forces `m ∈ ker φ` for any nonzero `ϖ : O`
-(`TauCeti.IsProfiniteFlat.exists_open_submodule_ker_of_mul`).
+Given a nonzero scalar `ϖ : O` and an `O`-linear functional `φ : M →ₗ[O] O ⧸ I` with open
+kernel on a profinite flat `O`-module `M` over a compact integral domain `O`, there is an open
+submodule `V ≤ ker φ` containing `(Ideal.span {ϖ} * I) • ⊤` such that `ϖ • m ∈ V` forces
+`m ∈ ker φ` (`TauCeti.IsProfiniteFlat.exists_open_submodule_ker_of_mul`).
 -/
 
 public section

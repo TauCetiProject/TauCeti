@@ -22,8 +22,8 @@ Hausdorff `I`-adic ring is `I`-adically complete and separated
 topological nilradical lies in the Jacobson radical
 (`IsAdic.topologicalNilradical_le_jacobson`). When `N` is `I`-adically complete with zero
 neighbourhood basis `I ^ n • ⊤`, the lift `IsAdicComplete.StrictMono.lift` of a compatible tower
-`M →ₗ[R] N ⧸ (I ^ a n • ⊤)` with open kernels is continuous
-(`IsAdicComplete.StrictMono.liftContinuousLinearMap`); specializing to `R` yields
+`M →ₗ[R] N ⧸ (I ^ a n • ⊤)` with strictly increasing exponents `a n` and open kernels is
+continuous (`IsAdicComplete.StrictMono.liftContinuousLinearMap`); specializing to `R` yields
 `IsAdic.liftIdealTower`.
 
 ## References
@@ -146,8 +146,8 @@ variable (hI : IsAdic I) [IsAdicComplete I R] {a : ℕ → ℕ} (ha : StrictMono
   (g : (n : ℕ) → M →ₗ[R] R ⧸ K n) (hopen : ∀ n, IsOpen (LinearMap.ker (g n) : Set M))
   (hcomp : ∀ n m, Ideal.Quotient.factor (hle n) (g (n + 1) m) = g n m)
 
-/-- Assemble a compatible tower `g n : M →ₗ[R] R ⧸ K n` (`K n = I ^ a n`) with open kernels into
-`M →L[R] R`. -/
+/-- Assemble a compatible tower `g n : M →ₗ[R] R ⧸ K n` (`K n = I ^ a n` with strictly
+increasing exponents `a n`) and open kernels into `M →L[R] R`. -/
 noncomputable def liftIdealTower : M →L[R] R :=
   have := hI.nonarchimedeanRing
   let f (n : ℕ) : M →ₗ[R] R ⧸ (I ^ a n • (⊤ : Submodule R R)) :=

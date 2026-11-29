@@ -15,6 +15,10 @@ Over a coherent ring `R`, multivariate and univariate formal power series (`MvPo
 and `PowerSeries S`) with coefficients in a profinite flat `R`-module ring `S`, equipped with the
 coefficientwise product topology, are profinite flat `R`-modules
 (`TauCeti.IsProfiniteFlat.mvPowerSeries`, `TauCeti.IsProfiniteFlat.powerSeries`).
+When `σ` is finite and `S` is a commutative ring with an `I`-adic topology, this coefficientwise
+topology coincides with the `(I.map C ⊔ Ideal.span (Set.range X))`-adic topology
+(`MvPowerSeries.WithPiTopology.isAdic_map_C_sup_span_range_X`,
+`PowerSeries.WithPiTopology.isAdic_map_C_sup_span_X`).
 -/
 
 public section

@@ -15,9 +15,10 @@ import TauCeti.Topology.Algebra.Module.Nakayama
 /-!
 # Pseudobases of profinite flat modules over compact discrete valuation rings
 
-Over a compact Hausdorff discrete valuation ring `O`, every continuous `O`-linear map from a
-profinite flat `O`-module `M` to the residue field `O ⧸ maximalIdeal O` lifts to a continuous
-`O`-linear map `M →L[O] O`
+Over a compact Hausdorff discrete valuation ring `O`, every profinite flat `O`-module `M` is
+`(ϖ)`-adically complete and separated for any uniformizer `ϖ`
+(`TauCeti.IsProfiniteFlat.isAdicComplete`), and every continuous `O`-linear map from `M` to the
+residue field `O ⧸ maximalIdeal O` lifts to a continuous `O`-linear map `M →L[O] O`
 (`TauCeti.IsProfiniteFlat.exists_continuousLinearMap_mk_maximalIdeal_eq`).
 This lets callers lift the residue coordinates of a continuous dual basis of
 `M ⧸ maximalIdeal O • ⊤` individually, yielding a *pseudobasis*: a topological `O`-linear
@@ -58,6 +59,11 @@ section Pseudobasis
 
 variable {M : Type v} [AddCommGroup M] [Module O M] [TopologicalSpace M] (hM : IsProfiniteFlat O M)
 include hM
+
+/-- **Uniformizer-adic completeness.** Over a compact Hausdorff discrete valuation ring `O` with
+uniformizer `ϖ`, every profinite flat `O`-module `M` is `(ϖ)`-adically complete and separated. -/
+theorem isAdicComplete {ϖ : O} (hϖ : Irreducible ϖ) : IsAdicComplete (Ideal.span {ϖ}) M :=
+  hϖ.maximalIdeal_eq ▸ hM.toIsCompactModule.isAdicComplete_maximalIdeal
 
 /-- **Continuous linear functionals lift modulo the maximal ideal.** Over a compact Hausdorff
 discrete valuation ring `O`, every continuous `O`-linear map `φ₀ : M →L[O] (O ⧸ maximalIdeal O)`
