@@ -199,6 +199,19 @@ namespace IsAdmissiblePair
 
 variable {Γ Γ' Γ₁ Γ₂ : Set (ι → ℝ)} {f f₁ f₂ : (ι → ℝ) → ℝ} {μ : ι → ℝ}
 
+/-- The zero extension of an admissible scalar function is permutation invariant. -/
+theorem indicator_apply_comp_perm (hf : IsAdmissiblePair Γ f)
+    (σ : Equiv.Perm ι) (μ : ι → ℝ) :
+    Γ.indicator f (μ ∘ σ) = Γ.indicator f μ := by
+  classical
+  have hmem : μ ∘ σ ∈ Γ ↔ μ ∈ Γ := by
+    refine ⟨fun h ↦ ?_, hf.isAdmissibleCone.comp_perm_mem σ⟩
+    simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
+      hf.isAdmissibleCone.comp_perm_mem σ.symm h
+  by_cases h : μ ∈ Γ
+  · simp only [Set.indicator_of_mem h, Set.indicator_of_mem (hmem.mpr h), hf.apply_comp_perm σ h]
+  · simp only [Set.indicator_of_notMem h, Set.indicator_of_notMem (fun h' ↦ h (hmem.mp h'))]
+
 /-- The function of an admissible pair is differentiable at every point of its cone. -/
 theorem differentiableAt (h : IsAdmissiblePair Γ f) (hμ : μ ∈ Γ) : DifferentiableAt ℝ f μ :=
   (h.contDiffOn.differentiableOn one_ne_zero μ hμ).differentiableAt
