@@ -18,8 +18,9 @@ additive functors valued in a category of modules. The inverse is the extension
 given by `LinearTensor.lift`, and `LinearTensor.naturality_of_tmul` extends natural
 transformations from the two slices.
 
-See B. Mitchell, *Rings with several objects*, J. Algebra 8 (1972), §2, pp. 13–14,
+See B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §2, pp. 13–14,
 for the covariant formulation of the additive currying isomorphism.
+<https://doi.org/10.1016/0001-8708(72)90002-3>
 -/
 
 public section
