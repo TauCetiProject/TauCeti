@@ -272,7 +272,7 @@ private theorem IsNondegenerate.exists_euclidean_chart_mvi [I.Boundaryless]
       (∀ y ∈ ball y₀ r,
         fderiv ℝ w y Complex.I -
             ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt p (y, w y) Complex.I =
-          Floer.transportedAlmostComplexInChartAt I α LP L J p (y, w y)
+          I.transportedAlmostComplexInChartAt α LP L J p (y, w y)
             (fderiv ℝ w y 1 -
               ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt p (y, w y) 1)) →
       MapsTo w (ball y₀ r) (L '' Kα) →
@@ -288,9 +288,9 @@ private theorem IsNondegenerate.exists_euclidean_chart_mvi [I.Boundaryless]
   have hW' : IsOpen {q : P × (ℂ × EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) |
       L.symm q.2.2 ∈ e.target ∧
         (LP.symm q.1, (eℂ q.2.1, e.symm (L.symm q.2.2))) ∈ W} := by
-    simpa only [preimage_ofPred_eq, Floer.chartTransportEquiv_apply] using
+    simpa only [preimage_ofPred_eq, ContinuousLinearEquiv.chartTransportEquiv_apply] using
       (isOpen_inter_preimage_prod_extChartAt_symm (I := I) α hW).preimage
-        (Floer.chartTransportEquiv LP L).continuous
+        (LP.chartTransportEquiv L).continuous
   have hJ' := Floer.contDiffOn_transportedAlmostComplexInChartAt (n := 2) (by simp) α LP L hJ
   have hX' :=
     ω.contDiffOn_transportedHamiltonianOneFormInChartAt (n := 2) (by simp) α LP L hXsM hXtM
@@ -419,9 +419,7 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
     have hzc : eℂ y ∈ closedBall c r := hcl_sub hy
     have h1 := hbd hp (hΩD (hcr hzc)) (huK hzc).1 (huK hzc).2 (hdiff _ hzc) (hfl _ hzc)
     have hfw : fderiv ℝ w y 1 = L (fderiv ℝ (e ∘ u) (eℂ y) stdComplexLineReal) :=
-      (congrArg (fun f : ℂ →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ↦ f 1)
-        (L.comp_fderiv (f := (e ∘ u) ∘ eℂ) (x := y))).trans
-        (congrArg L (fderiv_comp_equivRealProdCLM_one (e ∘ u) y))
+      (L.fderiv_comp_equivRealProdCLM_apply (e ∘ u) y 1).trans (by rw [equivRealProdCLM_one])
     have h4 : ‖fderiv ℝ w y 1‖ ^ 2 ≤
         cL * ‖fderiv ℝ (e ∘ u) (eℂ y) stdComplexLineReal‖ ^ 2 := by
       rw [hfw, ← mul_pow]

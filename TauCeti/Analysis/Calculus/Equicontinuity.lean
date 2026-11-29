@@ -27,7 +27,7 @@ This criterion is useful when applying Arzelà–Ascoli to families controlled b
 estimates, without requiring a global bound on the derivatives; combined with a continuous
 injection on a compact target `K`, it yields a subsequence converging locally uniformly after
 applying the injection and pointwise in `K`
-(`TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le`).
+(`IsCompact.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le`).
 
 Applied to the derivatives themselves, Arzelà–Ascoli gives convergence in `C¹`
 (`TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_fderiv`): if `uₙ → v` pointwise on an open
@@ -133,33 +133,6 @@ theorem equicontinuousOn_of_forall_isCompact_norm_fderiv_le
   filter_upwards [hnear] with y hy i
   exact (hLip i).dist_le_mul _ (mem_closedBall_self (by positivity)) _
     (ball_subset_closedBall hy)
-
-/-- **Arzelà–Ascoli on an open set for maps pulled back through a continuous injection.** Let
-`uₙ : G → M` map an open subset `Ω` of a proper real normed space `G` into a compact set `K ⊆ M`,
-and let `e : M → F` be continuous and injective on `K` with values in a real normed space `F`. If
-each `e ∘ uₙ` is differentiable on `Ω` and the derivatives `fderiv ℝ (e ∘ uₙ)` are uniformly
-bounded on every compact subset of `Ω`, then a subsequence of `uₙ` converges locally uniformly on
-`Ω` after applying `e`, and pointwise on `Ω` in `M`, to a map `v` continuous on `Ω` with values in
-`K`. -/
-theorem exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
-    {G M F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [ProperSpace G]
-    [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {K : Set M} (hK : IsCompact K) {e : M → F} (hec : ContinuousOn e K) (he_inj : InjOn e K)
-    {Ω : Set G} (hΩ : IsOpen Ω) {u : ℕ → G → M}
-    (hu_diff : ∀ n, DifferentiableOn ℝ (e ∘ u n) Ω)
-    (huK : ∀ n, MapsTo (u n) Ω K)
-    (hbd : ∀ C, IsCompact C → C ⊆ Ω → ∃ L, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (e ∘ u n) z‖ ≤ L) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : G → M, ContinuousOn v Ω ∧ MapsTo v Ω K ∧
-      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop Ω ∧
-      ∀ z ∈ Ω, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  have hequi : EquicontinuousOn (fun n ↦ e ∘ u n) Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ hu_diff hbd
-  obtain ⟨φ, hφ, G₀, hGc, hconvG⟩ :=
-    exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hΩ hequi
-      fun z hz ↦ ⟨e '' K, hK.image_of_continuousOn hec, fun n ↦ mem_image_of_mem e (huK n hz)⟩
-  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp hec he_inj
-    (fun z hz ↦ .of_forall fun n ↦ huK (φ n) hz) hGc fun z hz ↦ hconvG.tendsto_at hz
-  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
 
 /-- **Arzelà–Ascoli in `C¹`.** Let `uₙ` be differentiable on an open subset `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space, and converge pointwise on
@@ -310,3 +283,34 @@ theorem exists_strictMono_tendstoUniformly_of_periodic_of_norm_deriv_le {K : Set
     (fun t ht ↦ hB n t ⟨ht₁.1.trans ht.1, ht.2.le.trans ht₂.2⟩) t₂ ⟨h₁₂, le_rfl⟩
 
 end TauCeti
+
+namespace IsCompact
+
+/-- **Arzelà–Ascoli on an open set for maps pulled back through a continuous injection.** Let
+`uₙ : G → M` map an open subset `Ω` of a proper real normed space `G` into a compact set `K ⊆ M`,
+and let `e : M → F` be continuous and injective on `K` with values in a real normed space `F`. If
+each `e ∘ uₙ` is differentiable on `Ω` and the derivatives `fderiv ℝ (e ∘ uₙ)` are uniformly
+bounded on every compact subset of `Ω`, then a subsequence of `uₙ` converges locally uniformly on
+`Ω` after applying `e`, and pointwise on `Ω` in `M`, to a map `v` continuous on `Ω` with values in
+`K`. -/
+theorem exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
+    {G M F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [ProperSpace G]
+    [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {K : Set M} (hK : IsCompact K) {e : M → F} (hec : ContinuousOn e K) (he_inj : InjOn e K)
+    {Ω : Set G} (hΩ : IsOpen Ω) {u : ℕ → G → M}
+    (hu_diff : ∀ n, DifferentiableOn ℝ (e ∘ u n) Ω)
+    (huK : ∀ n, MapsTo (u n) Ω K)
+    (hbd : ∀ C, IsCompact C → C ⊆ Ω → ∃ L, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (e ∘ u n) z‖ ≤ L) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : G → M, ContinuousOn v Ω ∧ MapsTo v Ω K ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop Ω ∧
+      ∀ z ∈ Ω, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
+  have hequi : EquicontinuousOn (fun n ↦ e ∘ u n) Ω :=
+    TauCeti.equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ hu_diff hbd
+  obtain ⟨φ, hφ, G₀, hGc, hconvG⟩ :=
+    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hΩ hequi
+      fun z hz ↦ ⟨e '' K, hK.image_of_continuousOn hec, fun n ↦ mem_image_of_mem e (huK n hz)⟩
+  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp hec he_inj
+    (fun z hz ↦ .of_forall fun n ↦ huK (φ n) hz) hGc fun z hz ↦ hconvG.tendsto_at hz
+  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
+
+end IsCompact

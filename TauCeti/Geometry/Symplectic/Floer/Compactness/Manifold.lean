@@ -419,7 +419,7 @@ parameter window `C × D × K` in the chart at `α`, with `J` tamed by `ω` and 
 `X_{K_t}` continuous in the chart, there are uniform constants `A > 0, B ≥ 0` such that every
 solution `u` for `p ∈ C` at `z ∈ D` with chart coordinate in `K` satisfies
 `‖d(extChartAt I α ∘ u)_z‖² ≤ A e(u)(z) + B`. -/
-theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity
+theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_sq_le_mul_floerEnergyDensity_add
     {P : Type*} [TopologicalSpace P] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (α : M)
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Ks Kt : P → ℝ × ℝ → M → ℝ} {C : Set P} {D : Set (ℝ × ℝ)} {K : Set E}
@@ -560,7 +560,7 @@ theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le_parametric 
     (hXt.comp (Homeomorph.prodAssoc P (ℝ × ℝ) E).symm.continuous.continuousOn hswap).congr
       fun ⟨p, z, y⟩ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α Kt p z y).symm
   obtain ⟨A₁, hA₁, B₁, _, hsq⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hK hKα
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_mul_floerEnergyDensity_add α hC hD hK hKα
       hJ' hXs' hXt' hJt
   refine ⟨√(A₁ * max A 0 + B₁), fun p u z hp hz hus huK hu h hρ ↦ ?_⟩
   refine (Real.le_sqrt (norm_nonneg _) (by positivity)).2 ((hsq hp hz hus huK hu h).trans ?_)

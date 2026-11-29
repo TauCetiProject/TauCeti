@@ -94,8 +94,8 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   coordinate equation. A `Cⁿ` solution, `n ≠ 0`, on an open set with values in the chart source
   has a `Cⁿ` coordinate expression solving this coordinate equation
   (`TauCeti.SmoothTwoForm.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub`).
-* `TauCeti.Floer.chartTransportEquiv`, `TauCeti.Floer.transportedAlmostComplexInChartAt` and
-  `TauCeti.SmoothTwoForm.transportedHamiltonianOneFormInChartAt` transport chart data along
+* `ContinuousLinearEquiv.chartTransportEquiv`, `ModelWithCorners.transportedAlmostComplexInChartAt`
+  and `TauCeti.SmoothTwoForm.transportedHamiltonianOneFormInChartAt` transport chart data along
   linear equivalences on parameters and model spaces and complex identification on the domain, with
   shared regularity (`contDiffOn_transportedAlmostComplexInChartAt`,
   `contDiffOn_transportedHamiltonianOneFormInChartAt`) and equation equivalence
@@ -884,7 +884,7 @@ namespace Floer
 
 /-- Product linear equivalence transporting parameters, domain coordinates, and model-space chart
 coordinates along `LP.symm`, `Complex.equivRealProdCLM`, and `L.symm`. -/
-def chartTransportEquiv (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E') :
+def _root_.ContinuousLinearEquiv.chartTransportEquiv (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E') :
     (P' × (ℂ × E')) ≃L[ℝ] (P × ((ℝ × ℝ) × E)) :=
   LP.symm.prodCongr (Complex.equivRealProdCLM.prodCongr L.symm)
 
@@ -892,15 +892,16 @@ omit [FiniteDimensional ℝ E] in
 /-- Evaluating `chartTransportEquiv` applies `LP.symm`, `Complex.equivRealProdCLM`, and `L.symm`
 componentwise. -/
 @[simp]
-theorem chartTransportEquiv_apply (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E') (q : P' × (ℂ × E')) :
-    chartTransportEquiv LP L q = (LP.symm q.1, (Complex.equivRealProdCLM q.2.1, L.symm q.2.2)) := by
-  simp [chartTransportEquiv]
+theorem _root_.ContinuousLinearEquiv.chartTransportEquiv_apply (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
+    (q : P' × (ℂ × E')) :
+    LP.chartTransportEquiv L q = (LP.symm q.1, (Complex.equivRealProdCLM q.2.1, L.symm q.2.2)) := by
+  simp [ContinuousLinearEquiv.chartTransportEquiv]
 
 /-- Almost complex structures `J` read in the chart at `α` and transported along linear
 equivalences `LP : P ≃L[ℝ] P'` on the parameter space and `L : E ≃L[ℝ] E'` on the model space,
 together with `Complex.equivRealProdCLM` on the domain. -/
-def transportedAlmostComplexInChartAt (I : ModelWithCorners ℝ E H) [IsManifold I (⊤ : ℕ∞) M]
-    (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
+def _root_.ModelWithCorners.transportedAlmostComplexInChartAt (I : ModelWithCorners ℝ E H)
+    [IsManifold I (⊤ : ℕ∞) M] (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
     (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
     (p' : P') (q' : ℂ × E') : E' →L[ℝ] E' :=
   L.toContinuousLinearMap.comp
@@ -912,7 +913,7 @@ def transportedAlmostComplexInChartAt (I : ModelWithCorners ℝ E H) [IsManifold
 theorem transportedAlmostComplexInChartAt_apply (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
     (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
     (p' : P') (q' : ℂ × E') (v : E') :
-    transportedAlmostComplexInChartAt I α LP L J p' q' v =
+    I.transportedAlmostComplexInChartAt α LP L J p' q' v =
       L (almostComplexInChartAt I α (J (LP.symm p'))
         (Complex.equivRealProdCLM q'.1, L.symm q'.2) (L.symm v)) :=
   (rfl)
@@ -921,8 +922,8 @@ theorem transportedAlmostComplexInChartAt_apply (α : M) (LP : P ≃L[ℝ] P') (
 theorem transportedAlmostComplexInChartAt_apply_apply (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
     (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
     (p' : P') {q' : ℂ × E'} (hq' : L.symm q'.2 ∈ (extChartAt I α).target) (v : E') :
-    transportedAlmostComplexInChartAt I α LP L J p' q'
-        (transportedAlmostComplexInChartAt I α LP L J p' q' v) = -v := by
+    I.transportedAlmostComplexInChartAt α LP L J p' q'
+        (I.transportedAlmostComplexInChartAt α LP L J p' q' v) = -v := by
   simp only [transportedAlmostComplexInChartAt_apply, ContinuousLinearEquiv.symm_apply_apply]
   rw [almostComplexInChartAt_apply_apply hq', map_neg, ContinuousLinearEquiv.apply_symm_apply]
 
@@ -936,13 +937,13 @@ theorem contDiffOn_transportedAlmostComplexInChartAt {n : WithTop ℕ∞} (hn : 
       (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
         (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W) :
-    ContDiffOn ℝ n (Function.uncurry (transportedAlmostComplexInChartAt I α LP L J))
+    ContDiffOn ℝ n (Function.uncurry (I.transportedAlmostComplexInChartAt α LP L J))
       {q : P' × (ℂ × E') | L.symm q.2.2 ∈ (extChartAt I α).target ∧
         (LP.symm q.1, (Complex.equivRealProdCLM q.2.1, (extChartAt I α).symm (L.symm q.2.2))) ∈
           W} :=
   contDiffOn_const.clm_comp
     (((contDiffOn_almostComplexInChartAt_of_contMDiffOn hn α hJ).comp
-      (chartTransportEquiv LP L).contDiff.contDiffOn (mapsTo_preimage _ _)).clm_comp
+      (LP.chartTransportEquiv L).contDiff.contDiffOn (mapsTo_preimage _ _)).clm_comp
       contDiffOn_const)
 
 end Floer
@@ -1002,7 +1003,7 @@ theorem contDiffOn_transportedHamiltonianOneFormInChartAt {n : WithTop ℕ∞} (
   contDiffOn_const.clm_comp
     ((((contDiffOn_const.smulRight (ω.contDiffOn_hamiltonianVectorFieldInChartAt hn α hXs)).add
         (contDiffOn_const.smulRight (ω.contDiffOn_hamiltonianVectorFieldInChartAt hn α hXt))).comp
-      (Floer.chartTransportEquiv LP L).contDiff.contDiffOn (mapsTo_preimage _ _)).clm_comp
+      (LP.chartTransportEquiv L).contDiff.contDiffOn (mapsTo_preimage _ _)).clm_comp
       contDiffOn_const)
 
 /-- **Coordinate Floer equation under linear chart transport.** For any map `v : ℝ × ℝ → E`, its
@@ -1017,7 +1018,7 @@ theorem transportedAlmostComplexInChartAt_fderiv_comp_equivRealProdCLM_sub_iff
     let w : ℂ → E' := fun z ↦ L (v (Complex.equivRealProdCLM z))
     fderiv ℝ w y Complex.I -
         ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt (LP p) (y, w y) Complex.I =
-      Floer.transportedAlmostComplexInChartAt I α LP L J (LP p) (y, w y)
+      I.transportedAlmostComplexInChartAt α LP L J (LP p) (y, w y)
         (fderiv ℝ w y 1 -
           ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt (LP p) (y, w y) 1) ↔
     fderiv ℝ v (Complex.equivRealProdCLM y) stdComplexLineImag -
@@ -1029,19 +1030,10 @@ theorem transportedAlmostComplexInChartAt_fderiv_comp_equivRealProdCLM_sub_iff
           ω.hamiltonianVectorFieldInChartAt α (Ks p)
             (Complex.equivRealProdCLM y, v (Complex.equivRealProdCLM y))) := by
   dsimp only
-  have h1 : fderiv ℝ (fun z ↦ L (v (Complex.equivRealProdCLM z))) y 1 =
-      L (fderiv ℝ v (Complex.equivRealProdCLM y) stdComplexLineReal) := by
-    have hcomp := congrArg (fun f : ℂ →L[ℝ] E' ↦ f 1)
-      (L.comp_fderiv (f := v ∘ Complex.equivRealProdCLM) (x := y))
-    exact hcomp.trans (congrArg L (fderiv_comp_equivRealProdCLM_one v y))
-  have hI : fderiv ℝ (fun z ↦ L (v (Complex.equivRealProdCLM z))) y Complex.I =
-      L (fderiv ℝ v (Complex.equivRealProdCLM y) stdComplexLineImag) := by
-    have hcomp := congrArg (fun f : ℂ →L[ℝ] E' ↦ f Complex.I)
-      (L.comp_fderiv (f := v ∘ Complex.equivRealProdCLM) (x := y))
-    exact hcomp.trans (congrArg L (fderiv_comp_equivRealProdCLM_I v y))
-  simp only [h1, hI, transportedHamiltonianOneFormInChartAt_one,
-    transportedHamiltonianOneFormInChartAt_I, Floer.transportedAlmostComplexInChartAt_apply,
-    ContinuousLinearEquiv.symm_apply_apply, ← map_sub]
+  simp only [L.fderiv_comp_equivRealProdCLM_apply, equivRealProdCLM_one, equivRealProdCLM_I,
+    transportedHamiltonianOneFormInChartAt_one, transportedHamiltonianOneFormInChartAt_I,
+    Floer.transportedAlmostComplexInChartAt_apply, ContinuousLinearEquiv.symm_apply_apply,
+    ← map_sub]
   exact L.injective.eq_iff
 
 end SmoothTwoForm

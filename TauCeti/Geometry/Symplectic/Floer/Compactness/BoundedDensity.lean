@@ -218,8 +218,8 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
     exact ⟨2 * (√(A / c) + B), fun n z hz ↦ hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc
       (he _ (huK n (hCΩ hz))) (hu n z (hCΩ hz)) (hJc n z (hCΩ hz)) (hBs n z (hCΩ hz))
       (hBt n z (hCΩ hz)) (hfloer n z (hCΩ hz)) (hA n z hz)⟩
-  exact TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
-    hK (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt) he_inj hΩ hdiff huK hbd
+  exact hK.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
+    (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt) he_inj hΩ hdiff huK hbd
 
 /-- **Floer solutions in a manifold with bounded energy density on exhausting discs converge.**
 Let `uₙ` solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on the closed discs
@@ -335,7 +335,7 @@ private theorem IsNondegenerate.exists_chart_embedding_bound [I.Boundaryless] [T
         (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W} :=
     fun q hq ↦ ⟨hKα_tgt hq.2.2, hKα_W ⟨hq.1, hq.2.1, ⟨q.2.2, hq.2.2, rfl⟩⟩⟩
   obtain ⟨A_c, hAc, B_c, hBc, hcbd⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hKα_comp
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_mul_floerEnergyDensity_add α hC hD hKα_comp
       hKα_tgt
       ((Floer.continuousOn_almostComplexInChartAt α hJ).mono hWα_sub)
       ((ω.continuousOn_hamiltonianVectorFieldInChartAt α hXs).mono hWα_sub)
@@ -420,7 +420,7 @@ theorem IsNondegenerate.exists_opens_smoothEmbedding_chart_cover_norm_fderiv_sq_
   have hW_swap : IsOpen ((fun q : (P × (ℝ × ℝ)) × M ↦ (q.1.1, (q.1.2, q.2))) ⁻¹' W) :=
     hW.preimage (Homeomorph.prodAssoc P (ℝ × ℝ) M).continuous
   obtain ⟨n, α, u, b, hcov, hsK_cov⟩ :=
-    exists_finite_precompact_chart_cover_of_isOpen_prod (I := I) (hC.prod hD) hK hW_swap
+    (hC.prod hD).exists_finite_precompact_chart_cover_of_isOpen_prod (I := I) hK hW_swap
       (fun ⟨⟨p, z⟩, x⟩ ⟨⟨hp, hz⟩, hx⟩ ↦ hCDKW ⟨hp, hz, hx⟩) W_emb.isOpen hKW
   have hcov' : ∀ i, IsOpen (u i) ∧ u i ⊆ (W_emb : Set M) ∧ u i ⊆ (extChartAt I (α i)).source ∧
       IsCompact (b i) ∧ b i ⊆ (extChartAt I (α i)).target ∧

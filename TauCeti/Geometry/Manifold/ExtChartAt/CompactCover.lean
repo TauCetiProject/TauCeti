@@ -14,7 +14,7 @@ This file provides two helpers on top of `TauCeti.Geometry.Manifold.ExtChartAt`:
 
 * `TauCeti.isCompact_inter_preimage_extChartAt_symm`: intersecting a compact subset of an extended
   chart target with the preimage of a closed set under the inverse chart gives a compact set.
-* `TauCeti.exists_finite_precompact_chart_cover_of_isOpen_prod`: finite open chart covers with
+* `IsCompact.exists_finite_precompact_chart_cover_of_isOpen_prod`: finite open chart covers with
   compact coordinate bounds refining a product-tube open neighborhood `C ×ˢ K ⊆ W` and an open
   neighborhood `K ⊆ V`.
 -/
@@ -44,7 +44,7 @@ open set `V ⊆ M` containing `K`, there is a finite open chart cover
 `u i ⊆ V ∩ (extChartAt I (α i)).source` of `K` with compact coordinate bounds
 `b i ⊆ (extChartAt I (α i)).target` such that `(extChartAt I (α i)).symm '' b i ⊆ V` and
 `C ×ˢ ((extChartAt I (α i)).symm '' b i) ⊆ W`. -/
-theorem exists_finite_precompact_chart_cover_of_isOpen_prod [LocallyCompactSpace H]
+theorem _root_.IsCompact.exists_finite_precompact_chart_cover_of_isOpen_prod [LocallyCompactSpace H]
     {X : Type*} [TopologicalSpace X] {C : Set X} {K : Set M} {W : Set (X × M)} {V : Set M}
     (hC : IsCompact C) (hK : IsCompact K) (hW : IsOpen W) (hCKW : C ×ˢ K ⊆ W)
     (hV : IsOpen V) (hKV : K ⊆ V) :

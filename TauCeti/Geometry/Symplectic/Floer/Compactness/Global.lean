@@ -139,7 +139,7 @@ private theorem chart_eventually_norm_fderiv_le [I.Boundaryless] [T2Space M]
       q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W} :=
     fun q hq ↦ ⟨hKα'_tgt hq.2.2, hCDKW ⟨hq.1, hq.2.1, hq.2.2.2⟩⟩
   obtain ⟨A_α, hAα, B_α, hBα, hcbd⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hKα'_comp
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_mul_floerEnergyDensity_add α hC hD hKα'_comp
       hKα'_tgt
       ((Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 2) (by simp)
         α hJ).continuousOn.mono hWα_sub)
@@ -230,19 +230,6 @@ theorem exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCom
     hω.exists_opens_smoothEmbedding_norm_fderiv_sq_le hW hJ.continuousOn hXsM.continuousOn
       hXtM.continuousOn hC hD hK hCDKW hJt
   refine ⟨δ, hδ, fun Ω p u E₀ hΩ hΩD hpC hu hfl huK hint hE ↦ ?_⟩
-  rcases K.eq_empty_or_nonempty with rfl | -
-  · obtain ⟨p₀, hp₀, φ, hφ, hplim⟩ := hC.tendsto_subseq hpC
-    rcases eq_empty_iff_forall_notMem.2 (fun z hz ↦ huK 0 hz) with rfl
-    have hE₀ : 0 ≤ E₀ := by simpa using hE 0
-    refine ⟨φ, p₀, ∅, u 0, by simp, hφ, hp₀, hplim, by simp, by simpa using hE₀,
-      by simp, fun C' _ hC' ↦ ⟨0, fun _ y hy ↦ (hC' hy).1.elim⟩,
-      by simp,
-      tendsto_const_nhds.congr fun n ↦ ContinuousMap.ext fun y ↦ y.property.1.elim,
-      fun y hy ↦ hy.1.elim,
-      fun α C' _ hC' _ ↦ ⟨by
-        have hC'e : C' = ∅ := eq_empty_iff_forall_notMem.2 fun y hy ↦ (hC' hy).1
-        simp [hC'e, tendstoUniformlyOn_empty], 0,
-        Eventually.of_forall fun _ y hy ↦ (hC' hy).1.elim⟩⟩
   -- Step 1: Extract finite bubbling set `Z ⊆ Ω` and subsequence `ψ` off which `e(u_{ψ n})` is
   -- uniformly bounded on compacts.
   set e : ℕ → ℝ × ℝ → ℝ := fun k ↦ ω.floerEnergyDensity (Ks (p k)) (Kt (p k)) (u k)
@@ -283,8 +270,8 @@ theorem exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCom
     congrArg Subtype.val (emb.isEmbedding.injective
       (by simpa only [heM_eq x (hKW hx), heM_eq y (hKW hy)] using hxy))
   obtain ⟨χ₂, hχ₂, v, hvc, hvK, hconv_eM, hpt⟩ :=
-    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
-      hK he_cont_K heM_inj hU₀ heM_diff (fun n ↦ (huK (ψ₁ n)).mono_left sdiff_subset) heM_bd
+    hK.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
+      he_cont_K heM_inj hU₀ heM_diff (fun n ↦ (huK (ψ₁ n)).mono_left sdiff_subset) heM_bd
   set φ := ψ₁ ∘ χ₂
   have hφ : StrictMono φ := hψ₁.comp hχ₂
   -- Step 3: Upgrade locally uniform convergence of `eM ∘ u_{φ n}` to compact-open convergence in
