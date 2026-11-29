@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.Iwasawa.PseudoNull.Basic
 import TauCeti.RingTheory.Iwasawa.PseudoNull.Depth
-import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
+import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Basic
 
 /-!
 # Projective dimension and pseudo-null submodules
@@ -17,18 +17,15 @@ import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 `TauCeti.Iwasawa.hasProjectiveDimensionLE_one_iff_forall_isPseudoNull_eq_bot` says that a finitely
 generated module over a two-dimensional regular local ring has projective dimension at most one
 exactly when it has no nonzero pseudo-null submodule.
-With finite residue field,
-`TauCeti.Iwasawa.hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot_of_ringKrullDim_eq_two`
-replaces pseudo-null submodules by submodules with finitely many elements.
 
-The proof uses the Auslander–Buchsbaum equality
-`ModuleCat.projectiveDimension_add_depth_eq_ringKrullDim` and the positive-depth criterion
+The criterion links the Auslander–Buchsbaum comparison
+`ModuleCat.projectiveDimension_lt_ringKrullDim_iff_depth_ne_zero` to
 `TauCeti.Iwasawa.depth_ne_zero_iff_forall_isPseudoNull_eq_bot`.
 -/
 
 public section
 
-open CategoryTheory IsLocalRing
+open CategoryTheory
 
 namespace TauCeti.Iwasawa
 
@@ -42,36 +39,9 @@ theorem hasProjectiveDimensionLE_one_iff_forall_isPseudoNull_eq_bot [IsRegularLo
     [Module R M] [Module.Finite R M] (hdim : ringKrullDim R = 2) :
     HasProjectiveDimensionLE (ModuleCat.of R M) 1 ↔
       ∀ N : Submodule R M, IsPseudoNull R N → N = ⊥ := by
-  rw [← depth_ne_zero_iff_forall_isPseudoNull_eq_bot hdim, ← projectiveDimension_le_iff]
-  cases subsingleton_or_nontrivial M
-  · have hpd := (projectiveDimension_eq_bot_iff _).mpr
-      (ModuleCat.isZero_of_subsingleton (ModuleCat.of R M))
-    rw [hpd, depth_eq_top_of_subsingleton]
-    exact iff_of_true bot_le ENat.top_ne_zero
-  have hab : projectiveDimension (ModuleCat.of R M) +
-      (depth (ModuleCat.of R M) : WithBot ℕ∞) = 2 :=
-    (ModuleCat.projectiveDimension_add_depth_eq_ringKrullDim (ModuleCat.of R M)).trans hdim
-  constructor
-  · intro h hz
-    rw [hz, WithBot.coe_zero, add_zero] at hab
-    exact (not_le_of_gt (by norm_num : (1 : WithBot ℕ∞) < 2)) (hab ▸ h)
-  · intro h
-    have hdepth : 1 ≤ depth (ModuleCat.of R M) := Order.one_le_iff_ne_zero.mpr h
-    apply ENat.WithBot.add_le_add_one_right_iff.mp
-    calc
-      _ ≤ projectiveDimension (ModuleCat.of R M) + (depth (ModuleCat.of R M) : WithBot ℕ∞) :=
-        add_le_add_right (WithBot.coe_le_coe.mpr hdepth) _
-      _ = 1 + 1 := hab.trans (by norm_num)
-
-/-- For a finitely generated module over a two-dimensional regular local ring with finite residue
-field, projective dimension is at most one exactly when every submodule with finitely many elements
-is zero. -/
-theorem hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot_of_ringKrullDim_eq_two
-    [IsRegularLocalRing R] [Finite (ResidueField R)] [Module R M] [Module.Finite R M]
-    (hdim : ringKrullDim R = 2) :
-    HasProjectiveDimensionLE (ModuleCat.of R M) 1 ↔
-      ∀ N : Submodule R M, Finite N → N = ⊥ := by
-  rw [hasProjectiveDimensionLE_one_iff_forall_isPseudoNull_eq_bot hdim]
-  simp only [isPseudoNull_iff_finite hdim]
+  -- In dimension two the bound is equivalent to projective dimension below the Krull dimension.
+  rw [← depth_ne_zero_iff_forall_isPseudoNull_eq_bot hdim, ← projectiveDimension_le_iff,
+    ← ENat.WithBot.lt_add_one_iff, Nat.cast_one, one_add_one_eq_two, ← hdim,
+    ModuleCat.projectiveDimension_lt_ringKrullDim_iff_depth_ne_zero]
 
 end TauCeti.Iwasawa

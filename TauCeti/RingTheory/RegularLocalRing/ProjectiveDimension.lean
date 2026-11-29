@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Depth.Basic
 public import Mathlib.RingTheory.LocalProperties.ProjectiveDimension
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.Flat.ProjectiveDimension
@@ -16,7 +15,6 @@ import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Regular.ProjectiveDimension
 import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
-import TauCeti.RingTheory.Depth.AuslanderBuchsbaum
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.LocalRing.ProjectiveDimension
 import TauCeti.RingTheory.Regular.ProjectiveDimension
@@ -55,9 +53,6 @@ ring is a regular ring in Mathlib's sense.
   dimension of every module, and hence the global dimension, is at most the Krull dimension of the
   ring (`TauCeti.IsRegularRing.exists_hasProjectiveDimensionLE` extracts a uniform natural-number
   bound when `ringKrullDim R < ⊤`).
-* `ModuleCat.projectiveDimension_add_depth_eq_ringKrullDim`: for a nonzero finitely generated
-  module over a regular local ring, projective dimension plus depth equals the Krull dimension,
-  by the Auslander–Buchsbaum formula.
 * `TauCeti.IsRegularLocalRing.of_hasProjectiveDimensionLE`: a Noetherian local ring whose residue
   field has finite projective dimension is regular.
 * `TauCeti.isRegularLocalRing_iff_projectiveDimension_ne_top`: a Noetherian local ring is regular
@@ -473,17 +468,6 @@ use `TauCeti.Excellence.mem_regularLocus_iff_of_isLocalization` with
 instance isRegularRing_of_isRegularLocalRing {R : Type u} [CommRing R] [IsRegularLocalRing R] :
     IsRegularRing R :=
   isRegularRing_of_globalDimension_lt_top IsRegularLocalRing.globalDimension_lt_top.{u}
-
-/-- Over a regular local ring, the Auslander–Buchsbaum formula for a nonzero finitely generated
-module identifies projective dimension plus depth with the Krull dimension of the ring.
-See Stacks, Proposition 10.111.1 (090V). -/
-theorem _root_.ModuleCat.projectiveDimension_add_depth_eq_ringKrullDim {R : Type u}
-    [CommRing R] [IsRegularLocalRing R] [Small.{v} R] (M : ModuleCat.{v} R)
-    [Module.Finite R M] [Nontrivial M] :
-    projectiveDimension M + (IsLocalRing.depth M : WithBot ℕ∞) = ringKrullDim R :=
-  (M.projectiveDimension_add_depth_eq_depth
-    (M.projectiveDimension_le_ringKrullDim.trans_lt ringKrullDim_lt_top).ne).trans
-    TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim
 
 section FaithfullyFlat
 

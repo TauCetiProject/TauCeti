@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
-import TauCeti.RingTheory.Iwasawa.PseudoNull.ProjectiveDimension
+import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Basic
 
 /-!
 # Projective dimension and finite Iwasawa submodules
@@ -16,8 +16,8 @@ import TauCeti.RingTheory.Iwasawa.PseudoNull.ProjectiveDimension
 generated module over a power series ring over a discrete valuation ring with finite residue field
 has projective dimension at most one exactly when every submodule with finitely many elements
 is zero.
-It specializes
-`TauCeti.Iwasawa.hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot_of_ringKrullDim_eq_two`.
+It specializes `TauCeti.projectiveDimension_lt_ringKrullDim_iff_forall_finite_eq_bot`, which
+uses Auslander–Buchsbaum and the associated-prime criterion for positive depth.
 
 ## References
 
@@ -42,8 +42,10 @@ theorem hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot [IsDomain R]
     [IsDiscreteValuationRing R] [Finite (ResidueField R)] [Small.{v} (R⟦X⟧)] [Module R⟦X⟧ M]
     [Module.Finite R⟦X⟧ M] :
     HasProjectiveDimensionLE (ModuleCat.of R⟦X⟧ M) 1 ↔
-      ∀ N : Submodule R⟦X⟧ M, Finite N → N = ⊥ :=
-  hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot_of_ringKrullDim_eq_two
-    (PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := R))
+      ∀ N : Submodule R⟦X⟧ M, Finite N → N = ⊥ := by
+  -- Over the power series ring, projective dimension at most one is strictly below dimension.
+  rw [← projectiveDimension_le_iff, ← ENat.WithBot.lt_add_one_iff, Nat.cast_one, one_add_one_eq_two,
+    ← PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := R),
+    projectiveDimension_lt_ringKrullDim_iff_forall_finite_eq_bot]
 
 end TauCeti.Iwasawa

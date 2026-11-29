@@ -49,7 +49,8 @@ theorem depth_ne_zero_iff_forall_isPseudoNull_eq_bot [IsLocalRing R] [IsNoetheri
     exact h (hmax ▸ associatedPrimes.subset_of_injective N.injective_subtype hp)
   · intro h hass
     obtain ⟨_, f, hf⟩ :=
-      (isAssociatedPrime_iff_exists_injective_linearMap (maximalIdeal R) M).mp hass
+      (isAssociatedPrime_iff_exists_injective_linearMap (maximalIdeal R) M).mp
+        (AssociatedPrimes.mem_iff.mp hass)
     have hres : IsPseudoNull R (R ⧸ maximalIdeal R) :=
       (isPseudoNull_iff_exists_pow_le_annihilator hdim).mpr
         ⟨1, by rw [pow_one, Ideal.annihilator_quotient]⟩
