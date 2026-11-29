@@ -89,8 +89,8 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
   exponentially small below its centre.
 * `Real.one_sub_exp_neg_div_le_exp` — `(1 - exp (-l)) / l ≤ exp (-(l / 2) + l ^ 2 / 24)`: the
   resulting bound on that exponential moment, for every real `l`.
-* `Complex.hasDerivAt_tanh` — the derivative of `Complex.tanh` is `1 / cosh z ^ 2` where
-  `cosh z ≠ 0`.
+* `Complex.hasDerivAt_tanh`, `Complex.deriv_tanh` — the derivative of `Complex.tanh` is
+  `1 / cosh z ^ 2` where `cosh z ≠ 0`.
 * `Complex.isEquivalent_tanh` — `tanh z ∼ z` as `z → 0` in `ℂ` (DLMF 2.1.4). It follows
   the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
   `DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`.
@@ -537,6 +537,11 @@ theorem hasDerivAt_tanh (z : ℂ) (hz : cosh z ≠ 0) : HasDerivAt tanh (1 / cos
   rw [← funext tanh_eq_sinh_div_cosh] at h
   convert h using 1
   rw [← sq, ← sq, cosh_sq_sub_sinh_sq]
+
+/-- The derivative of the complex hyperbolic tangent at a point `z` with `cosh z ≠ 0` is
+`1 / cosh z ^ 2`, as for `Real.deriv_tanh`. -/
+theorem deriv_tanh (z : ℂ) (hz : cosh z ≠ 0) : deriv tanh z = 1 / cosh z ^ 2 :=
+  (hasDerivAt_tanh z hz).deriv
 
 open Asymptotics Topology in
 /-- `tanh z ∼ z` as `z → 0` in `ℂ` (DLMF 2.1.4), along the full neighbourhood filter: `tanh` has
