@@ -33,16 +33,6 @@ variable (A : Type*) [Category* A]
 variable [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint]
 variable [(g.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
 
-/-- The two inverse-image composites of a commutative square identify via the
-composition isomorphisms of small étale inverse image. -/
-def smallEtalePullbackSquareIso (h : f' ≫ g = g' ≫ f) :
-    g.smallEtalePullback A ⋙ f'.smallEtalePullback A ≅
-      f.smallEtalePullback A ⋙ g'.smallEtalePullback A := by
-  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
-  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
-  exact (f'.smallEtalePullbackComp g A).symm ≪≫
-    smallEtalePullbackCongr h A ≪≫ g'.smallEtalePullbackComp f A
-
 /-- The base-change map from inverse image after direct image to direct image
 after inverse image on the small étale sites. -/
 def smallEtalePushforwardBaseChangeMap (h : f' ≫ g = g' ≫ f) :
