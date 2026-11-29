@@ -371,6 +371,67 @@ theorem frame_smul_rationalEmbedding_snd (γ : unitaryGroupOf V.gram) :
   simp only [frame_smul, MulOpposite.unop_op, coe_rationalEmbedding, Prod.snd_mul, ← mul_assoc,
     mul_inv_cancel, one_mul]
 
+/-- A rational point `γ` carries the lattice of `V` onto that of `V·(x⁻¹ γ x)`. -/
+@[simp]
+theorem mulVec_mem_lattice_smul_rationalEmbedding_iff (γ : unitaryGroupOf V.gram) {y : ι → E} :
+    ((γ : GL ι E) : Matrix ι ι E) *ᵥ y ∈ (MulOpposite.op (V.rationalEmbedding γ) • V).lattice ↔
+      y ∈ V.lattice := by
+  -- `(γ x_f)⁻¹ (γ y) = x_f⁻¹ y`
+  have hvec : algebraMap E 𝔸ᶠ[E] ∘ (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
+      (↑(GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ
+        (algebraMap E 𝔸ᶠ[E] ∘ y) :=
+    funext fun i ↦ RingHom.map_mulVec _ _ _ i
+  rw [mem_lattice_iff, mem_lattice_iff, hvec, mulVec_mulVec, ← Units.val_mul,
+    frame_smul_rationalEmbedding_snd, _root_.mul_inv_rev, inv_mul_cancel_right]
+
+
+/-- **A common denominator for a compact set of finite components.** For a compact set `S` of
+`G(s)` there is a positive integer `N` such that `N y` lies in the lattice of `V` whenever `y`
+lies in the lattice of the moved space `V·h`, for every `h ∈ S` and every space `V`. -/
+theorem exists_nsmul_mem_lattice_of_mem_lattice_smul {S : Set (adelicUnitaryGroup E s)}
+    (hS : IsCompact S) : ∃ N : ℕ, N ≠ 0 ∧ ∀ h ∈ S, ∀ (V : FramedHermitianSpace E s) (y : ι → E),
+      y ∈ (MulOpposite.op h • V).lattice → N • y ∈ V.lattice := by
+  -- the entries of the finite components of the points of `S` form a compact set
+  let T : Set 𝔸ᶠ[E] := ⋃ i, ⋃ j, (fun h : adelicUnitaryGroup E s ↦
+    ((h : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) i j) '' S
+  have hfin : Continuous fun h : adelicUnitaryGroup E s ↦
+      ((h : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) :=
+    Units.continuous_val.comp (continuous_snd.comp continuous_subtypeVal)
+  have hT : IsCompact T := isCompact_iUnion fun i ↦ isCompact_iUnion fun j ↦
+    hS.image ((continuous_apply j).comp ((continuous_apply i).comp hfin))
+  obtain ⟨b, hb, hbT⟩ := FiniteAdeleRing.mul_nonZeroDivisor_mem_integralAdeles_of_isCompact hT
+  -- replace the denominator `b ∈ 𝓞_E` by the positive integer `N(b) ∈ (b)`
+  have hb0 : Ideal.span {b} ≠ ⊥ := Ideal.span_singleton_eq_bot.not.2 (nonZeroDivisors.ne_zero hb)
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 (Ideal.absNorm_mem (Ideal.span {b}))
+  refine ⟨Ideal.absNorm (Ideal.span {b}), (Ideal.absNorm_eq_zero_iff.not.2 hb0), ?_⟩
+  intro h hh V y hy
+  set N := Ideal.absNorm (Ideal.span {b})
+  set g := (h : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2
+  have hN (i j : ι) : (N : 𝔸ᶠ[E]) * (g : Matrix ι ι 𝔸ᶠ[E]) i j ∈
+      FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+    have hmem := hbT _ (Set.mem_iUnion₂.2 ⟨i, j, h, hh, rfl⟩)
+    have hNcb : (N : 𝔸ᶠ[E]) = algebraMap (𝓞 E) 𝔸ᶠ[E] c * algebraMap (𝓞 E) 𝔸ᶠ[E] b := by
+      rw [← map_mul, hc, map_natCast]
+    rw [hNcb, mul_assoc, mul_comm (algebraMap (𝓞 E) 𝔸ᶠ[E] b)]
+    exact mul_mem (Subalgebra.algebraMap_mem _ _) hmem
+  -- `x_f⁻¹ (N y) = (N h_f) ((x h)_f⁻¹ y)`
+  have hframe : (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
+      (↑g : Matrix ι ι 𝔸ᶠ[E]) * (↑(MulOpposite.op h • V).frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) := by
+    rw [frame_smul, MulOpposite.unop_op, Prod.snd_mul, _root_.mul_inv_rev, ← Units.val_mul,
+      mul_inv_cancel_left]
+  have hcomp : algebraMap E 𝔸ᶠ[E] ∘ (N • y) = (N : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] ∘ y) := by
+    ext i
+    simp only [Function.comp_apply, Pi.smul_apply, Pi.mul_apply, Pi.natCast_apply, nsmul_eq_mul,
+      map_mul, map_natCast, smul_eq_mul]
+  rw [mem_lattice_iff] at hy ⊢
+  intro i
+  rw [hcomp, mulVec_smul, hframe, ← mulVec_mulVec, Pi.smul_apply, mulVec_apply_eq_sum,
+    smul_eq_mul, Finset.mul_sum]
+  refine sum_mem fun j _ ↦ ?_
+  rw [← mul_assoc]
+  exact mul_mem (hN i j) (hy j)
+
+
 /-- Moving a space by an element of `G(s)` whose finite component lies in
 `K₀ = G_f ∩ GL_n(Ô)` does not change its lattice. -/
 theorem lattice_smul_of_mem_integralAdelicUnitaryGroup (g : (adelicUnitaryGroup E s)ᵐᵒᵖ)
