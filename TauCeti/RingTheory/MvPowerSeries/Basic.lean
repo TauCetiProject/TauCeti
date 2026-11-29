@@ -25,7 +25,9 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 `MvPowerSeries.mem_support` together with `support_zero`, `support_add`, `support_smul_subset`,
 `support_neg`, and `support_sub` bridges `Function.support` with `MvPowerSeries.coeff` and the
 algebraic operations on `MvPowerSeries`, and `MvPowerSeries.coeff_map_mul_mem` shows that left
-multiplication by a scalar power series preserves membership of coefficients in a submodule.
+multiplication by a scalar power series preserves membership of coefficients in a submodule, and
+`MvPowerSeries.subringLift` lifts a power series whose coefficients lie in a subring `R` to
+`MvPowerSeries σ R`.
 -/
 
 public section
@@ -131,5 +133,27 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+/-- Lift a multivariate power series over `A` whose coefficients all lie in a subring `R` to
+`MvPowerSeries σ R`. -/
+def subringLift {σ A : Type*} [Ring A] (R : Subring A) (f : MvPowerSeries σ A)
+    (hf : ∀ t, coeff t f ∈ R) : MvPowerSeries σ R :=
+  fun t ↦ ⟨coeff t f, hf t⟩
+
+/-- Each coefficient of `subringLift R f hf` is the corresponding coefficient of `f` bundled in
+`R`. -/
+@[simp]
+theorem coeff_subringLift {σ A : Type*} [Ring A] (R : Subring A) (f : MvPowerSeries σ A)
+    (hf : ∀ t, coeff t f ∈ R) (t : σ →₀ ℕ) :
+    coeff t (subringLift R f hf) = ⟨coeff t f, hf t⟩ :=
+  (rfl)
+
+/-- Mapping `subringLift R f hf` back along `R.subtype` recovers `f`. -/
+@[simp]
+theorem map_subtype_subringLift {σ A : Type*} [Ring A] (R : Subring A) (f : MvPowerSeries σ A)
+    (hf : ∀ t, coeff t f ∈ R) :
+    MvPowerSeries.map R.subtype (subringLift R f hf) = f := by
+  ext t
+  simp
 
 end MvPowerSeries

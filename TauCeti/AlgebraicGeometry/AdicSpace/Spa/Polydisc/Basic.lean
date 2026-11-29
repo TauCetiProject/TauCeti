@@ -50,8 +50,11 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
 * `TauCeti.ValuationSpectrum.evalAtHom`: evaluation of restricted power series at `a ∈ (A°)ᵏ`, as a
   ring homomorphism `A⟨T⟩ →+* A`.
 * `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom`: evaluation at a bundled tuple
-  `a : Fin k → A°` as a ring homomorphism `A⟨T⟩ →+* A` (with unfolding simp lemma
-  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_apply`).
+  `a : Fin k → A°` as a ring homomorphism `A⟨T⟩ →+* A` (with continuity
+  `TauCeti.ValuationSpectrum.continuous_evalAtPowerBoundedHom` and generator simp lemmas
+  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_weightedX`,
+  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_weightedC`, and
+  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_weightedPolynomialHom`).
 * `TauCeti.ValuationSpectrum.evalAtAlgHom`: the same evaluation as an algebra homomorphism
   `A⟨T⟩ →ₐ[A] A`.
 * `TauCeti.ValuationSpectrum.classicalPoint`: the classical point of the closed polydisc attached
@@ -216,7 +219,6 @@ noncomputable def evalAtPowerBoundedHom (a : Fin k → powerBoundedSubring A) :
   evalAtHom (fun i ↦ (a i : A)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property)
 
 /-- Unfolding `evalAtPowerBoundedHom a` to `evalAtHom` on the coerced tuple. -/
-@[simp]
 theorem evalAtPowerBoundedHom_apply (a : Fin k → powerBoundedSubring A)
     (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight) :
     evalAtPowerBoundedHom a f =
@@ -228,17 +230,34 @@ theorem continuous_evalAtHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)
     Continuous (evalAtHom a ha) :=
   continuous_weightedEvalHom _ _ _
 
+/-- Evaluation at a bundled power-bounded tuple `a : Fin k → A°` is continuous. -/
+theorem continuous_evalAtPowerBoundedHom (a : Fin k → powerBoundedSubring A) :
+    Continuous (evalAtPowerBoundedHom a) :=
+  continuous_evalAtHom _ _
+
 /-- Evaluation at `a` sends the variable `Tᵢ` to `aᵢ`. -/
 @[simp]
 theorem evalAtHom_weightedX (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) (i : Fin k) :
     evalAtHom a ha (weightedX _ isWeightFamily_one_weight i) = a i :=
   weightedEvalHom_weightedX _ _ _ i
 
+/-- Evaluation at `a : Fin k → A°` sends the variable `Tᵢ` to `(a i : A)`. -/
+@[simp]
+theorem evalAtPowerBoundedHom_weightedX (a : Fin k → powerBoundedSubring A) (i : Fin k) :
+    evalAtPowerBoundedHom a (weightedX _ isWeightFamily_one_weight i) = (a i : A) :=
+  evalAtHom_weightedX _ _ i
+
 /-- Evaluation at `a` fixes the constants. -/
 @[simp]
 theorem evalAtHom_weightedC (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) (c : A) :
     evalAtHom a ha (weightedC _ isWeightFamily_one_weight c) = c :=
   weightedEvalHom_weightedC _ _ _ c
+
+/-- Evaluation at `a : Fin k → A°` fixes the constants. -/
+@[simp]
+theorem evalAtPowerBoundedHom_weightedC (a : Fin k → powerBoundedSubring A) (c : A) :
+    evalAtPowerBoundedHom a (weightedC _ isWeightFamily_one_weight c) = c :=
+  evalAtHom_weightedC _ _ c
 
 /-- On polynomials, `evalAtHom a ha` agrees with `MvPolynomial.eval a`. -/
 @[simp]
@@ -249,6 +268,14 @@ theorem evalAtHom_weightedPolynomialHom (a : Fin k → A) (ha : ∀ i, IsPowerBo
   DFunLike.congr_fun (MvPolynomial.ringHom_ext
     (f := (evalAtHom a ha).comp (weightedPolynomialHom _ isWeightFamily_one_weight))
     (g := MvPolynomial.eval a) (fun _ ↦ by simp) (fun _ ↦ by simp)) p
+
+/-- On polynomials, `evalAtPowerBoundedHom a` agrees with `MvPolynomial.eval` at `(a · : A)`. -/
+@[simp]
+theorem evalAtPowerBoundedHom_weightedPolynomialHom (a : Fin k → powerBoundedSubring A)
+    (p : MvPolynomial (Fin k) A) :
+    evalAtPowerBoundedHom a (weightedPolynomialHom _ isWeightFamily_one_weight p) =
+      MvPolynomial.eval (fun i ↦ (a i : A)) p :=
+  evalAtHom_weightedPolynomialHom _ _ p
 
 /-- Evaluation at `a ∈ (A°)ᵏ` as an `A`-algebra map `A⟨T₁, …, Tₖ⟩ → A`. -/
 noncomputable def evalAtAlgHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) :

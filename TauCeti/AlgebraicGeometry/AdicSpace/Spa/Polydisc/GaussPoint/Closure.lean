@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Eval
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.GaussPoint.Unit
-public import TauCeti.RingTheory.Huber.Restricted.PolydiscReduction
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -29,12 +29,13 @@ For any complete ultrametric normed field `K` (including trivially normed fields
 neighbourhood `R(T/s)` of `unitGaussPoint n K` can be rescaled by a scalar unit dividing a
 coefficient attaining `unitGaussValuation n K s` so that `unitGaussValuation n K s = 1` and
 `unitGaussValuation n K f ≤ 1` for all `f ∈ T`. Then `s` has a nonzero polynomial reduction
-`p = polydiscReduction n K s ∈ 𝓀[K][T₁, …, Tₙ]`, and every integral tuple `a : Fin n → K°` whose
-residue `ā` satisfies `p(ā) ≠ 0` gives a rational point `normClassicalPoint a ∈ R(T/s)`. When
-the residue field `𝓀[K]` is infinite, `MvPolynomial.funext` provides such a tuple `ā`, which lifts
-to `𝒪[K]ⁿ`. Since rational subsets form a basis of `closedPolydisc n K`, every open neighbourhood
-of `unitGaussPoint n K` meets `rationalPoints n K`, so `unitGaussPoint n K` lies in its closure,
-and for `n ≥ 1` `rationalPoints n K` is therefore not closed.
+`p = TauCeti.MvPowerSeries.restrictedReduction (weightedSubringEquivUnitClosedBall g)`
+in `𝓀[K][T₁, …, Tₙ]`, and every integral tuple `a : Fin n → K°` whose residue `ā` satisfies
+`p(ā) ≠ 0` gives a rational point `normClassicalPoint a ∈ R(T/s)`. When the residue field `𝓀[K]`
+is infinite, `MvPolynomial.funext` provides such a tuple `ā`, which lifts to `𝒪[K]ⁿ`. Since
+rational subsets form a basis of `closedPolydisc n K`, every open neighbourhood of
+`unitGaussPoint n K` meets `rationalPoints n K`, so `unitGaussPoint n K` lies in its closure, and
+for `n ≥ 1` `rationalPoints n K` is therefore not closed.
 
 Conversely, for any complete ultrametric normed field `K` whose residue field `𝓀[K]` is finite of
 cardinality `q` and `n ≥ 1`, the rational open `R({1} / (T₀^q - T₀))` contains `unitGaussPoint n K`
@@ -45,10 +46,10 @@ the residue field `𝓀[K]` is infinite.
 
 ## Main results
 
-* `normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero`:
+* `normClassicalPoint_mem_rationalSubset_of_eval_restrictedReduction_ne_zero`:
   for any complete ultrametric normed field `K`, normalized basic opens `R(T/g)` around
   `unitGaussPoint n K` contain `normClassicalPoint a` whenever `ā` does not vanish on
-  `polydiscReduction n K g`.
+  `TauCeti.MvPowerSeries.restrictedReduction (weightedSubringEquivUnitClosedBall g)`.
 * `TauCeti.ValuationSpectrum.exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem`:
   over a complete ultrametric normed field with infinite residue field `𝓀[K]`, every rational
   neighbourhood of `unitGaussPoint n K` meets `rationalPoints n K`.
@@ -95,8 +96,8 @@ variable [CompleteSpace K]
 /-- **Normalized rational-neighbourhood criterion at the unit Gauss point.** Over any complete
 ultrametric normed field `K`, if `g ∈ K°⟨T⟩` and every `f ∈ T` has unit Gauss valuation at most
 `1`, then `R(T/g)` contains `normClassicalPoint a` whenever the residue tuple `ā` does not
-annihilate `polydiscReduction n K g`. -/
-theorem normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero
+annihilate `TauCeti.MvPowerSeries.restrictedReduction (weightedSubringEquivUnitClosedBall g)`. -/
+theorem normClassicalPoint_mem_rationalSubset_of_eval_restrictedReduction_ne_zero
     {T : Finset (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))
       isWeightFamily_one_weight)}
     {g : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
@@ -105,12 +106,40 @@ theorem normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero
     {a : Fin n → powerBoundedSubring K}
     (hga : MvPolynomial.eval
       (fun i ↦ IsLocalRing.residue 𝒪[K] (powerBoundedSubringEquivInteger (a i)))
-      (polydiscReduction n K g) ≠ 0) :
+      (TauCeti.MvPowerSeries.restrictedReduction (weightedSubringEquivUnitClosedBall g)) ≠ 0) :
     (normClassicalPoint a).val ∈ rationalSubset (powerBoundedSubring _) T g.val := by
   have ha : ∀ i, IsPowerBounded (a i : K) := fun i ↦ mem_powerBoundedSubring.mp (a i).property
-  have hg1 : ‖evalAtPowerBoundedHom a g.val‖ = 1 := by
-    rw [evalAtPowerBoundedHom_apply, evalAtHom_eq_coe_weightedSubringEvalHom]
-    exact (norm_weightedSubringEvalHom_eq_one_iff_eval_polydiscReduction_ne_zero a g).mpr hga
+  let x : Fin n → 𝒪[K] := fun i ↦ powerBoundedSubringEquivInteger (a i)
+  have hx : (fun i ↦ (x i : K)) = fun i ↦ (a i : K) :=
+    funext fun i ↦ coe_powerBoundedSubringEquivInteger (a i)
+  have heval : evalAtPowerBoundedHom a g.val =
+      _root_.MvPowerSeries.restrictedEval₂ (RingHom.id K) (fun i ↦ (x i : K))
+        (fun _ ↦ le_rfl)
+        (fun i ↦ isPowerBounded_iff_norm_le_one.mp
+          ((coe_powerBoundedSubringEquivInteger (a i)).symm ▸ ha i))
+        (weightedSubringEquivUnitClosedBall g :
+          _root_.MvPowerSeries.IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) := by
+    rw [evalAtPowerBoundedHom_apply, coe_weightedSubringEquivUnitClosedBall]
+    exact (evalAtHom_eq_restrictedEval₂ (fun i ↦ (a i : K)) ha
+      (fun i ↦ isPowerBounded_iff_norm_le_one.mp (ha i)) g.val).trans (by simp [hx])
+  have hle : ‖evalAtPowerBoundedHom a g.val‖ ≤ 1 := by
+    rw [heval]
+    exact (_root_.MvPowerSeries.norm_restrictedEval₂_le (RingHom.id K) _
+      (fun _ ↦ le_rfl) _ _).trans
+      (Subring.mem_unitClosedBall.mp (weightedSubringEquivUnitClosedBall g).property)
+  have hnot_lt : ¬ ‖evalAtPowerBoundedHom a g.val‖ < 1 := by
+    rw [heval]
+    intro hlt
+    have hzero := (TauCeti.MvPowerSeries.norm_restrictedEval₂_lt_one_iff (RingHom.id K)
+      (fun _ ↦ le_rfl) x (weightedSubringEquivUnitClosedBall g)).mp hlt
+    have hmap : IsLocalRing.ResidueField.map ((RingHom.id K).integerRestrict fun _ ↦ le_rfl) =
+        RingHom.id 𝓀[K] := by
+      ext c
+      obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective (R := 𝒪[K]) c
+      simp
+    rw [hmap] at hzero
+    exact hga hzero
+  have hg1 : ‖evalAtPowerBoundedHom a g.val‖ = 1 := le_antisymm hle (not_lt.mp hnot_lt)
   rw [normClassicalPoint_mem_rationalSubset_iff]
   refine ⟨fun f hf ↦ ?_, norm_pos_iff.mp (by linarith)⟩
   rw [hg1, evalAtPowerBoundedHom_apply]
@@ -122,9 +151,10 @@ theorem normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero
 open scoped Classical in
 /-- **Every rational neighbourhood of the unit Gauss point meets `rationalPoints n K`**, over a
 complete ultrametric normed field `K` whose residue field `𝓀[K]` is infinite. Rescaling by a
-coefficient attaining `unitGaussValuation n K s` reduces to `unitGaussValuation n K g = 1` and
-`unitGaussValuation n K f ≤ 1` for all `f ∈ T`, and `MvPolynomial.funext` over the infinite residue
-field `𝓀[K]` produces a non-root of `polydiscReduction n K g`. -/
+coefficient attaining `unitGaussValuation n K s` reduces to `unitGaussValuation n K (s * u) = 1` and
+`unitGaussValuation n K f ≤ 1` for all `f ∈ T.image (· * u)`, and `MvPolynomial.funext` over the
+infinite residue field `𝓀[K]` produces a non-root of
+`TauCeti.MvPowerSeries.restrictedReduction (weightedSubringEquivUnitClosedBall ⟨s * u, _⟩)`. -/
 theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
     [Infinite 𝓀[K]]
     (T : Finset (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))
@@ -133,10 +163,8 @@ theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
     (hs : unitGaussPoint n K ∈ Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T s) :
     ∃ p ∈ rationalPoints n K,
       p ∈ Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T s := by
-  rw [Set.mem_preimage, rationalSubset_def, Set.mem_inter_iff] at hs
-  have hη := hs.right
-  rw [mem_basicOpenFinset_iff] at hη
-  obtain ⟨hT, hs0⟩ := hη
+  rw [Set.mem_preimage, mem_rationalSubset_iff] at hs
+  obtain ⟨-, hT, hs0⟩ := hs
   have hs_ne : s ≠ 0 := fun h0 ↦ hs0 ((unitGaussPoint_vle_zero_iff n s).mpr h0)
   obtain ⟨c, hg_val, hdiv⟩ := exists_units_unitGaussValuation_mul_weightedC_eq_one hs_ne
   set u := weightedC (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight (c : K)
@@ -146,22 +174,27 @@ theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
     obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hf
     rw [hdiv t]
     exact div_le_one_of_le₀ ((unitGaussPoint_vle_iff n t s).mp (hT t ht)) zero_le
-  let g : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
+  have hg_mem : s * u ∈ weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
       (powerBoundedSubring K) :=
-    ⟨s * u, (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp hg_val.le⟩
-  have hred_ne : polydiscReduction n K g ≠ 0 := (polydiscReduction_ne_zero_iff g).mpr hg_val
-  have hex : ∃ ā : Fin n → 𝓀[K], MvPolynomial.eval ā (polydiscReduction n K g) ≠ 0 := by
+    (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp hg_val.le
+  have hred_ne : TauCeti.MvPowerSeries.restrictedReduction
+      (weightedSubringEquivUnitClosedBall ⟨s * u, hg_mem⟩) ≠ 0 := by
+    rw [TauCeti.MvPowerSeries.restrictedReduction_ne_zero_iff,
+      coe_weightedSubringEquivUnitClosedBall, ← coe_unitGaussValuation_eq_norm]
+    exact congrArg NNReal.toReal hg_val
+  have hex : ∃ ā : Fin n → 𝓀[K],
+      MvPolynomial.eval ā (TauCeti.MvPowerSeries.restrictedReduction
+        (weightedSubringEquivUnitClosedBall ⟨s * u, hg_mem⟩)) ≠ 0 := by
     by_contra! hall
     exact hred_ne (MvPolynomial.funext fun ā ↦ by simpa using hall ā)
   obtain ⟨ā, hā⟩ := hex
   choose b hb using fun i ↦ IsLocalRing.residue_surjective (ā i)
   let a : Fin n → powerBoundedSubring K := fun i ↦ powerBoundedSubringEquivInteger.symm (b i)
-  have hmem := normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero
-    hT_val (a := a) (by simpa [a, hb] using hā)
+  have hmem := normClassicalPoint_mem_rationalSubset_of_eval_restrictedReduction_ne_zero
+    (g := ⟨s * u, hg_mem⟩) hT_val (a := a) (by simpa [a, hb] using hā)
   have hrat : rationalSubset (powerBoundedSubring _) (T.image (· * u)) (s * u) =
       rationalSubset (powerBoundedSubring _) T s := by
     convert rationalSubset_image_mul_right (powerBoundedSubring _) T s u hu_unit
-  dsimp only [g] at hmem
   rw [hrat] at hmem
   exact ⟨normClassicalPoint a,
     range_normClassicalPoint_eq_rationalPoints (K := K) ▸ Set.mem_range_self a, hmem⟩

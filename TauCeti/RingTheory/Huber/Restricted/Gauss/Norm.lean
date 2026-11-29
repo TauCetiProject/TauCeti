@@ -65,13 +65,9 @@ type or norm is introduced here.
 * `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`: over an ultrametric normed field `K`,
   the power-bounded subring of `K⟨X₁, …, Xₙ⟩` is `K°⟨X₁, …, Xₙ⟩`.
 * `TauCeti.Huber.weightedSubringEquivUnitClosedBall`,
-  `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall`,
-  `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall_symm`,
-  `TauCeti.Huber.continuous_weightedSubringEquivUnitClosedBall`,
-  `TauCeti.Huber.continuous_weightedSubringEquivUnitClosedBall_symm`, and
-  `TauCeti.Huber.isInducing_weightedSubringEquivUnitClosedBall`: canonical ring equivalence
-  `K°⟨X₁, …, Xₙ⟩ ≃+* K⟨X₁, …, Xₙ⟩°` for any ultrametric normed field `K`, continuous in both
-  directions.
+  `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall`, and
+  `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall_symm`: canonical ring equivalence
+  `K°⟨X₁, …, Xₙ⟩ ≃+* K⟨X₁, …, Xₙ⟩°` for any ultrametric normed field `K`.
 * `TauCeti.Huber.one_le_norm_weightedX_pow_sub_weightedX`: for `q > 1`, `Tᵢ ^ q - Tᵢ` has unit
   Gauss norm at least `1`.
 * `TauCeti.MvPowerSeries.isAdicHom_algebraMap_isRestrictedSubring_quotient`: for an ultrametric
@@ -552,26 +548,6 @@ theorem coe_weightedSubringEquivUnitClosedBall_symm
         weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) =
       restrictedMvPowerSeriesGaussEquiv.symm g.val :=
   (rfl)
-
-/-- `weightedSubringEquivUnitClosedBall` is continuous for the subspace topologies on
-`K°⟨X₁, …, Xₙ⟩` and `K⟨X₁, …, Xₙ⟩°`. -/
-theorem continuous_weightedSubringEquivUnitClosedBall :
-    Continuous (weightedSubringEquivUnitClosedBall (n := n) (K := K)) :=
-  (continuous_restrictedMvPowerSeriesGaussEquiv.comp continuous_subtypeVal).subtype_mk _
-
-/-- `weightedSubringEquivUnitClosedBall.symm` is continuous for the subspace topologies on
-`K⟨X₁, …, Xₙ⟩°` and `K°⟨X₁, …, Xₙ⟩`. -/
-theorem continuous_weightedSubringEquivUnitClosedBall_symm :
-    Continuous (weightedSubringEquivUnitClosedBall (n := n) (K := K)).symm :=
-  (continuous_restrictedMvPowerSeriesGaussEquiv_symm.comp continuous_subtypeVal).subtype_mk _
-
-/-- `weightedSubringEquivUnitClosedBall` is a topological embedding (inducing map) between
-`K°⟨X₁, …, Xₙ⟩` and `K⟨X₁, …, Xₙ⟩°` with their subspace topologies. -/
-theorem isInducing_weightedSubringEquivUnitClosedBall :
-    Topology.IsInducing (weightedSubringEquivUnitClosedBall (n := n) (K := K)) :=
-  (Homeomorph.mk weightedSubringEquivUnitClosedBall.toEquiv
-    continuous_weightedSubringEquivUnitClosedBall
-    continuous_weightedSubringEquivUnitClosedBall_symm).isInducing
 
 end NormedField
 

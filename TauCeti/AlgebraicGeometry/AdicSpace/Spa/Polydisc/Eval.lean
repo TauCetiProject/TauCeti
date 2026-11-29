@@ -31,8 +31,8 @@ power-bounded tuple stays power-bounded.
 * `TauCeti.ValuationSpectrum.lipschitzWith_evalAtHom_apply` and
   `TauCeti.ValuationSpectrum.continuous_evalAtHom_arg`: for fixed `f`,
   `a ↦ evalAtPowerBoundedHom a f` is Lipschitz and continuous on `Fin k → powerBoundedSubring K`.
-* `TauCeti.ValuationSpectrum.evalAtHom_eq_coe_weightedSubringEvalHom`: compatibility of `evalAtHom`
-  with `weightedSubringEvalHom`.
+* `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_eq_coe_weightedSubringEvalHom`: compatibility
+  of `evalAtPowerBoundedHom` with `weightedSubringEvalHom`.
 
 ## References
 
@@ -99,9 +99,8 @@ theorem lipschitzWith_evalAtHom_apply
       fun a : Fin k → powerBoundedSubring K ↦ evalAtPowerBoundedHom a f := by
   refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
   have hdist : ‖(fun i ↦ (a i : K)) - (fun i ↦ (b i : K))‖ = dist a b := by
-    rw [dist_eq_norm, Pi.norm_def, Pi.norm_def]
-    refine congrArg NNReal.toReal (Finset.sup_congr rfl fun i _ ↦ ?_)
-    simp [← NNReal.coe_inj, AddSubgroupClass.coe_norm, AddSubgroupClass.coe_sub]
+    rw [← dist_eq_norm]
+    exact (isometry_subtypeVal.postcomp_pi (α := Fin k)).dist_eq a b
   rw [coe_nnNorm, dist_eq_norm, ← hdist]
   simpa only [evalAtPowerBoundedHom_apply] using norm_evalAtHom_sub_evalAtHom_le
     (fun i ↦ mem_powerBoundedSubring.mp (a i).property)
@@ -116,15 +115,15 @@ theorem continuous_evalAtHom_arg
     Continuous fun a : Fin k → powerBoundedSubring K ↦ evalAtPowerBoundedHom a f :=
   (lipschitzWith_evalAtHom_apply f).continuous
 
-/-- On unit-bounded series `f ∈ K°⟨T₁, …, Tₖ⟩`, `evalAtHom` agrees with `weightedSubringEvalHom`
-coerced from `K°` to `K`. -/
-theorem evalAtHom_eq_coe_weightedSubringEvalHom (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i))
+/-- On unit-bounded series `f ∈ K°⟨T₁, …, Tₖ⟩`, `evalAtPowerBoundedHom a` agrees with
+`weightedSubringEvalHom a` coerced from `K°` to `K`. -/
+theorem evalAtPowerBoundedHom_eq_coe_weightedSubringEvalHom
+    (a : Fin k → powerBoundedSubring K)
     (f : weightedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight
       (powerBoundedSubring K)) :
-    evalAtHom a ha f.val =
-      (weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f : K) := by
-  rw [evalAtHom_eq_weightedEvalHom]
-  exact (coe_weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f).symm
+    evalAtPowerBoundedHom a f.val = (weightedSubringEvalHom a f : K) := by
+  rw [evalAtPowerBoundedHom_apply, evalAtHom_eq_weightedEvalHom]
+  exact (coe_weightedSubringEvalHom a f).symm
 
 end NormedField
 

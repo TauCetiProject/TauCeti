@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Kernel
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Monomial
 
@@ -93,20 +94,20 @@ noncomputable def weightedRestrictedSubringEquivWeightedSubring (R : Subring A) 
   refine RingEquiv.ofBijective (weightedMapToWeightedSubring R) ⟨fun f g h ↦
       weightedMap_injective (φ := R.subtype) continuous_subtypeVal
         Subtype.val_injective (congrArg Subtype.val h), fun g ↦ ?_⟩
-  let f : MvPowerSeries (Fin k) R := fun ν ↦
-    ⟨MvPowerSeries.coeff ν ((g.val : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
-        isWeightFamily_one_weight) : MvPowerSeries (Fin k) A),
-      by simpa only [weightMul_one_weight, Subring.mem_toAddSubgroup] using
-        mem_weightedNhd.mp (mem_weightedSubring.mp g.property) ν⟩
-  have hf : IsWeightedRestricted (fun _ : Fin k ↦ ({1} : Set R)) f :=
-    isWeightedRestricted_one_weight_iff.mpr <| tendsto_subtype_rng.mpr <|
+  let f : MvPowerSeries (Fin k) R := MvPowerSeries.subringLift R
+    ((g.val : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight) : MvPowerSeries (Fin k) A)
+    fun ν ↦ by
+      simpa only [weightMul_one_weight, Subring.mem_toAddSubgroup] using
+        mem_weightedNhd.mp (mem_weightedSubring.mp g.property) ν
+  have hf : IsWeightedRestricted (fun _ : Fin k ↦ ({1} : Set R)) f := by
+    rw [isWeightedRestricted_one_weight_iff, tendsto_subtype_rng]
+    simpa only [Function.comp_def, ← MvPowerSeries.coeff_apply, ZeroMemClass.coe_zero,
+      MvPowerSeries.coeff_subringLift, f] using
       isWeightedRestricted_one_weight_iff.mp (mem_weightedRestrictedSubring.mp g.val.property)
-  refine ⟨⟨f, mem_weightedRestrictedSubring.mpr hf⟩,
-    Subtype.ext <| Subtype.ext <| MvPowerSeries.ext fun ν ↦ ?_⟩
+  refine ⟨⟨f, mem_weightedRestrictedSubring.mpr hf⟩, Subtype.ext <| Subtype.ext ?_⟩
   simp only [weightedMapToWeightedSubring, RingHom.codRestrict_apply]
-  rw [coe_weightedMap (φ := R.subtype) continuous_subtypeVal, MvPowerSeries.coeff_map,
-    MvPowerSeries.coeff_apply]
-  simp [f]
+  rw [coe_weightedMap (φ := R.subtype) continuous_subtypeVal, MvPowerSeries.map_subtype_subringLift]
 
 /-- `weightedRestrictedSubringEquivWeightedSubring R` acts on underlying formal power series by
 `MvPowerSeries.map R.subtype`. -/

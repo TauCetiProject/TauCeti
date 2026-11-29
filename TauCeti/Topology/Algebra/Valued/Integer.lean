@@ -209,13 +209,18 @@ end Integer
 
 section IntegerRestrict
 
-variable {K L : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
-  [NontriviallyNormedField L] [IsUltrametricDist L] (φ : K →+* L) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖)
+variable {K L : Type*} [NormedField K] [IsUltrametricDist K]
+  [NormedField L] [IsUltrametricDist L] (φ : K →+* L) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖)
 
 /-- A ring homomorphism of nonarchimedean fields that does not increase norms maps the valuation
 ring `𝒪[K]` into `𝒪[L]`; this is its restriction `𝒪[K] →+* 𝒪[L]`. -/
 noncomputable def RingHom.integerRestrict : Valued.integer K →+* Valued.integer L :=
-  φ.restrict _ _ fun x hx ↦ Valued.integer.mem_iff.2 ((hφ x).trans (Valued.integer.mem_iff.1 hx))
+  φ.restrict _ _ fun x hx ↦ (Valuation.mem_integer_iff _ _).mpr <| by
+    rw [TauCeti.NormedField.v_eq_valuation, NormedField.valuation_apply, ← NNReal.coe_le_one]
+    have hx' : ‖x‖ ≤ 1 := by
+      simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
+        (Valuation.mem_integer_iff _ _).mp hx
+    exact (hφ x).trans hx'
 
 /-- `RingHom.integerRestrict` acts as `φ` on the underlying elements. -/
 @[simp]
@@ -236,8 +241,14 @@ one. It therefore induces the homomorphism of residue fields
 `IsLocalRing.ResidueField.map (φ.integerRestrict hφ) : 𝓀[K] →+* 𝓀[L]`. -/
 instance RingHom.isLocalHom_integerRestrict : IsLocalHom (φ.integerRestrict hφ) where
   map_nonunit x hx := by
-    rw [Valued.integer.isUnit_iff_norm_eq_one] at hx ⊢
-    exact le_antisymm (Valued.integer.norm_le_one x) (hx.symm.le.trans (hφ x))
+    by_contra hnu
+    have hlt : ‖(x : K)‖ < 1 := by
+      simpa [AddSubgroupClass.coe_norm] using
+        Valued.integer.mem_maximalIdeal_iff.mp ((mem_maximalIdeal _).mpr (mem_nonunits_iff.mpr hnu))
+    have hmem : φ.integerRestrict hφ x ∈ maximalIdeal (Valued.integer L) :=
+      Valued.integer.mem_maximalIdeal_iff.mpr <| by
+        simpa [AddSubgroupClass.coe_norm] using (hφ x).trans_lt hlt
+    exact (mem_nonunits_iff.mp ((mem_maximalIdeal _).mp hmem)) hx
 
 end IntegerRestrict
 

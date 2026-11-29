@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Eval
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
-public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+public import Mathlib.Topology.Baire.CompleteMetrizable
 
 import Mathlib.Topology.Homeomorph.Lemmas
 
@@ -35,8 +35,8 @@ positive dimension `k ≥ 1` over a trivially normed infinite field, the subspac
 
 Since `K°` is closed in the complete space `K`, the finite product `Fin k → K°` is complete as a
 metric space. When `K` is nontrivially normed, transporting along this homeomorphism shows that
-`rationalPoints k K` is completely metrizable (and hence automatically a Baire space via Mathlib's
-`BaireSpace.of_completelyPseudoMetrizable`).
+`rationalPoints k K` is completely metrizable, and hence a Baire space via Mathlib's
+`BaireSpace.of_completelyPseudoMetrizable` (`TauCeti.ValuationSpectrum.baireSpace_rationalPoints`).
 
 ## Main definitions
 
@@ -53,9 +53,10 @@ metric space. When `K` is nontrivially normed, transporting along this homeomorp
   ball of radius `‖c‖` about `a₀`.
 * `TauCeti.ValuationSpectrum.isEmbedding_normClassicalPoint`: over a complete nontrivially normed
   ultrametric field, the canonical rational-point map is a topological embedding.
-* `TauCeti.ValuationSpectrum.isCompletelyMetrizableSpace_rationalPoints`: over a complete
-  nontrivially normed ultrametric field, the subspace `rationalPoints k K` of `closedPolydisc k K`
-  is completely metrizable.
+* `TauCeti.ValuationSpectrum.isCompletelyMetrizableSpace_rationalPoints` and
+  `TauCeti.ValuationSpectrum.baireSpace_rationalPoints`: over a complete nontrivially normed
+  ultrametric field, the subspace `rationalPoints k K` of `closedPolydisc k K` is completely
+  metrizable and hence a Baire space.
 
 ## References
 
@@ -124,7 +125,7 @@ theorem preimage_normClassicalPoint_rationalSubset_eq_closedBall
   ext a
   simp only [Set.mem_preimage, normClassicalPoint_mem_rationalSubset_iff, Finset.mem_image,
     Finset.mem_univ, true_and, forall_exists_index, forall_apply_eq_imp_iff, map_sub,
-    evalAtPowerBoundedHom_apply, evalAtHom_weightedX, evalAtHom_weightedC, hc, ne_eq,
+    evalAtPowerBoundedHom_weightedX, evalAtPowerBoundedHom_weightedC, hc, ne_eq,
     not_false_eq_true, and_true, Metric.mem_closedBall, dist_eq_norm,
     pi_norm_le_iff_of_nonneg (norm_nonneg c), Pi.sub_apply, AddSubgroupClass.coe_norm,
     AddSubgroupClass.coe_sub]
@@ -199,6 +200,11 @@ instance isCompletelyMetrizableSpace_rationalPoints :
     TopologicalSpace.IsCompletelyMetrizableSpace (rationalPoints k K) :=
   (rationalPointHomeomorph (k := k) (K := K)).symm.isClosedEmbedding
     |>.IsCompletelyMetrizableSpace
+
+/-- **The subspace `rationalPoints k K` of a closed polydisc is a Baire space**, being completely
+metrizable. -/
+instance baireSpace_rationalPoints : BaireSpace (rationalPoints k K) :=
+  inferInstance
 
 end NontriviallyNormedField
 
