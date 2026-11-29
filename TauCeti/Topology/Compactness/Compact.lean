@@ -68,6 +68,16 @@ theorem _root_.IsCompact.eventually_eventuallyEq_nhdsWithin_comp
     (eventually_nhdsSet_iff_forall.mp hi) _ (mem_image_of_mem φ hy)
   exact he.comp_tendsto (hφ y (hKs hy))
 
+/-- On a compact set, an open set containing the intersection of a family of closed sets
+already contains the intersection of a finite subfamily. -/
+theorem _root_.IsCompact.exists_finset_inter_iInter_subset {ι : Type*} {C U : Set X}
+    (hC : IsCompact C) (hU : IsOpen U) (A : ι → Set X) (hA : ∀ i, IsClosed (A i))
+    (h : C ∩ (⋂ i, A i) ⊆ U) :
+    ∃ S : Finset ι, C ∩ (⋂ i ∈ S, A i) ⊆ U := by
+  obtain ⟨S, hS⟩ := (hC.diff hU).elim_finite_subfamily_closed A hA
+    (Set.disjoint_left.2 fun _ hx hA ↦ hx.2 (h ⟨hx.1, hA⟩))
+  exact ⟨S, fun _ hx ↦ by_contra fun hxU ↦ Set.disjoint_left.1 hS ⟨hx.1, hxU⟩ hx.2⟩
+
 /-- A continuous map from a compact space to a T1 space takes the intersection of a nonempty
 downward directed family of closed sets to the intersection of their images. -/
 theorem _root_.Continuous.image_iInter_of_isClosed {Y ι : Type*} [CompactSpace X]
