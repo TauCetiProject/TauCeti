@@ -82,12 +82,12 @@ open scoped ModuleCat.Algebra
 universe u v w
 
 variable (R : Type u) {A : Type v} (E : Type w) [CommRing R] [Ring A] [Algebra R A]
-  [AddCommGroup E] [Module R E] {X : ModuleCat.{max u v w} A}
+  [AddCommGroup E] [Module R E] {X : ModuleCat.{max v w} A}
   (P : FiniteProjectivePresentation X)
 
 /-! ### The defect formula as `D Ext¹(X, N) ≅ (A/ℐ)(N, τX)` -/
 
-variable {N N' : ModuleCat.{max u v w} A} (e : (ExactStructure.abelian _).Extension N' N)
+variable {N N' : ModuleCat.{max v w} A} (e : (ExactStructure.abelian _).Extension N' N)
   (he : (ExactStructure.abelian _).isInjective e.obj)
 
 variable [Module.Injective R E] [Small.{w} R]
@@ -116,7 +116,7 @@ theorem dualExt1EquivCostableHom_apply
           (χ ∘ₗ (contravariantDefectEquivExt1 R e he X).toLinearMap)) :=
   (rfl)
 
-variable {N'' N''' : ModuleCat.{max u v w} A}
+variable {N'' N''' : ModuleCat.{max v w} A}
   (e' : (ExactStructure.abelian _).Extension N''' N'')
   (he' : (ExactStructure.abelian _).isInjective e'.obj)
   {a : N ⟶ N''} {a₂ : e.obj ⟶ e'.obj} {a₃ : N' ⟶ N'''}
@@ -168,7 +168,7 @@ noncomputable def auslanderReitenForm :
     (InjectivePresentation.abelian _).isInjective_extension_obj).symm (𝟙 _)
 
 private theorem costablePairing_auslanderReitenForm_eq
-    {N N' : ModuleCat.{max u v w} A} (Q : (ExactStructure.abelian _).Extension N' N)
+    {N N' : ModuleCat.{max v w} A} (Q : (ExactStructure.abelian _).Extension N' N)
     (hQ : (ExactStructure.abelian _).isInjective Q.obj) :
     costablePairing (auslanderReitenForm R E P) N =
       (dualExt1EquivCostableHom R E P Q hQ).symm.toLinearMap := by
@@ -194,7 +194,7 @@ private theorem costablePairing_auslanderReitenForm_eq
 /-- **The Auslander–Reiten formula, as a perfect pairing.** The pairing
 `(A/ℐ)(N, τX) → D Ext¹(X, N)`, `a ↦ (ξ ↦ φ(a_* ξ))`, of the Auslander–Reiten form `φ` is
 bijective for every module `N`. -/
-theorem bijective_costablePairing_auslanderReitenForm (N : ModuleCat.{max u v w} A) :
+theorem bijective_costablePairing_auslanderReitenForm (N : ModuleCat.{max v w} A) :
     Function.Bijective (costablePairing (auslanderReitenForm R E P) N) := by
   rw [costablePairing_auslanderReitenForm_eq R E P (InjectivePresentation.abelian N).extension
     (InjectivePresentation.abelian N).isInjective_extension_obj]
@@ -205,7 +205,7 @@ injective `R`-module and `D = Hom_R(-, E)`. For a module `X` with a presentation
 generated projectives and `τX = D Tr X`, for every module `N`
 `D Ext¹_A(X, N) ≅ Hom_A(N, τX)` modulo the maps factoring through injectives, naturally in `N`:
 a morphism `a : N ⟶ τX` corresponds to `ξ ↦ φ(a_* ξ)`, for the Auslander–Reiten form `φ`. -/
-noncomputable def auslanderReitenFormula (N : ModuleCat.{max u v w} A) :
+noncomputable def auslanderReitenFormula (N : ModuleCat.{max v w} A) :
     ((ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj N ⟶
         (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj
           (matlisDualTranspose R E P)) ≃ₗ[R]
@@ -214,7 +214,7 @@ noncomputable def auslanderReitenFormula (N : ModuleCat.{max u v w} A) :
 
 /-- The Auslander–Reiten formula is the pairing of the Auslander–Reiten form. -/
 @[simp]
-theorem auslanderReitenFormula_apply (N : ModuleCat.{max u v w} A)
+theorem auslanderReitenFormula_apply (N : ModuleCat.{max v w} A)
     (x : (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj N ⟶
       (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj
         (matlisDualTranspose R E P)) :
@@ -224,7 +224,7 @@ theorem auslanderReitenFormula_apply (N : ModuleCat.{max u v w} A)
 /-- The inverse of the Auslander–Reiten pairing is the duality obtained from the defect
 formula using any injective copresentation of the coefficient module. -/
 theorem auslanderReitenFormula_symm_eq_dualExt1EquivCostableHom
-    {N N' : ModuleCat.{max u v w} A} (e : (ExactStructure.abelian _).Extension N' N)
+    {N N' : ModuleCat.{max v w} A} (e : (ExactStructure.abelian _).Extension N' N)
     (he : (ExactStructure.abelian _).isInjective e.obj) :
     (auslanderReitenFormula R E P N).symm = dualExt1EquivCostableHom R E P e he := by
   suffices h : auslanderReitenFormula R E P N =
@@ -236,7 +236,7 @@ theorem auslanderReitenFormula_symm_eq_dualExt1EquivCostableHom
 
 /-- The Auslander–Reiten formula on the class of `a : N ⟶ τX` evaluates the Auslander–Reiten form
 on cobase changes along `a`. -/
-theorem auslanderReitenFormula_map_apply {N : ModuleCat.{max u v w} A}
+theorem auslanderReitenFormula_map_apply {N : ModuleCat.{max v w} A}
     (a : N ⟶ matlisDualTranspose R E P) (ξ : (ExactStructure.abelian _).Ext1 X N) :
     auslanderReitenFormula R E P N
         ((ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.map a) ξ =
@@ -245,7 +245,7 @@ theorem auslanderReitenFormula_map_apply {N : ModuleCat.{max u v w} A}
 
 /-- **Naturality of the Auslander–Reiten formula in `N`.** Precomposition with `b : N ⟶ N''`
 corresponds to the dual of cobase change along `b`. -/
-theorem auslanderReitenFormula_naturality {N N'' : ModuleCat.{max u v w} A} (b : N ⟶ N'')
+theorem auslanderReitenFormula_naturality {N N'' : ModuleCat.{max v w} A} (b : N ⟶ N'')
     (x : (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj N'' ⟶
       (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj
         (matlisDualTranspose R E P)) :
@@ -258,12 +258,12 @@ theorem auslanderReitenFormula_naturality {N N'' : ModuleCat.{max u v w} A} (b :
   rw [← Functor.map_comp, auslanderReitenFormula_map_apply, LinearMap.comp_apply,
     Ext1.pushoutLinearMap_apply, auslanderReitenFormula_map_apply, Ext1.pushout_pushout]
 
-variable {X' : ModuleCat.{max u v w} A} (P' : FiniteProjectivePresentation X')
+variable {X' : ModuleCat.{max v w} A} (P' : FiniteProjectivePresentation X')
   {t : X ⟶ X'} {t₀ : P.P₀ →ₗ[A] P'.P₀} {t₁ : P.P₁ →ₗ[A] P'.P₁}
 
 /-- For a morphism lifted to finite projective presentations, the dual of pullback on
 `Ext¹(-, N)` corresponds to postcomposition with the class of `D Tr(t)`. -/
-theorem dualExt1EquivCostableHom_comap {N N' : ModuleCat.{max u v w} A}
+theorem dualExt1EquivCostableHom_comap {N N' : ModuleCat.{max v w} A}
     (e : (ExactStructure.abelian _).Extension N' N)
     (he : (ExactStructure.abelian _).isInjective e.obj)
     (ht₀ : P'.π ∘ₗ t₀ = t.hom ∘ₗ P.π) (ht₁ : t₀ ∘ₗ P.p = P'.p ∘ₗ t₁)
@@ -286,7 +286,7 @@ theorem dualExt1EquivCostableHom_comap {N N' : ModuleCat.{max u v w} A}
 
 /-- Pullback on `Ext¹(-, N)` along a morphism lifted to finite projective presentations is
 adjoint under the Auslander–Reiten pairing to postcomposition with the class of `D Tr(t)`. -/
-theorem auslanderReitenFormula_comap (N : ModuleCat.{max u v w} A)
+theorem auslanderReitenFormula_comap (N : ModuleCat.{max v w} A)
     (ht₀ : P'.π ∘ₗ t₀ = t.hom ∘ₗ P.π) (ht₁ : t₀ ∘ₗ P.p = P'.p ∘ₗ t₁)
     (a : (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj N ⟶
       (ExactStructure.abelian _).injectivelyTrivialIdeal.quotientFunctor.obj

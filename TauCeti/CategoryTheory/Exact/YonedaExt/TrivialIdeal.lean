@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Exact.Stable.Injective
+import TauCeti.CategoryTheory.Linear.FullyFaithful
 import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Equivalence
 
 /-!
@@ -42,6 +43,8 @@ for relative injectives.
   `TauCeti.ExactStructure.injectiveStableToTrivialFunctor E`: the full comparison functors from
   the stable categories to `E/𝒫_E` and `E/ℐ_E`, respectively. They are equivalences with enough
   relative projectives and injectives, respectively.
+* `TauCeti.ExactStructure.EnoughInjectives.injectiveStableHomLinearEquiv`: with enough relative
+  injectives, morphisms of the injective stable category are morphisms modulo `ℐ_E`.
 
 ## Main results
 
@@ -293,6 +296,35 @@ theorem EnoughInjectives.injectiveStableToTrivialFunctor_isEquivalence (h : E.En
     E.injectiveStableToTrivialFunctor.IsEquivalence := by
   apply MorphismIdeal.isEquivalence_lift
   rw [MorphismIdeal.kerIdeal_quotientFunctor, h.injectivelyTrivialIdeal_eq]
+
+section Linear
+
+variable (R : Type*) [Semiring R] [Linear R C]
+
+/-- With enough relative injectives, the morphisms between the stable classes of `X` and `Y`
+are the morphisms from `X` to `Y` modulo injectively trivial morphisms. -/
+noncomputable def EnoughInjectives.injectiveStableHomLinearEquiv (h : E.EnoughInjectives)
+    (X Y : C) :
+    (E.injectiveStableFunctor.obj X ⟶ E.injectiveStableFunctor.obj Y) ≃ₗ[R]
+      (E.injectivelyTrivialIdeal.quotientFunctor.obj X ⟶
+        E.injectivelyTrivialIdeal.quotientFunctor.obj Y) :=
+  letI := h.injectiveStableToTrivialFunctor_isEquivalence
+  -- The comparison functor sends the stable class of an object to its class modulo injectively
+  -- trivial morphisms, by the definition of a functor induced on a quotient.
+  E.injectiveStableToTrivialFunctor.homLinearEquiv R (E.injectiveStableFunctor.obj X)
+    (E.injectiveStableFunctor.obj Y)
+
+/-- The comparison of morphism spaces sends a stable class to the class of the same morphism
+modulo injectively trivial morphisms. -/
+@[simp]
+theorem EnoughInjectives.injectiveStableHomLinearEquiv_map (h : E.EnoughInjectives)
+    (f : X ⟶ Y) :
+    h.injectiveStableHomLinearEquiv R X Y (E.injectiveStableFunctor.map f) =
+      E.injectivelyTrivialIdeal.quotientFunctor.map f :=
+  letI := h.injectiveStableToTrivialFunctor_isEquivalence
+  (Functor.homLinearEquiv_apply R _ _).trans (E.injectiveStableToTrivialFunctor_map f)
+
+end Linear
 
 /-- **An object is relatively injective exactly when its identity is injectively trivial.** -/
 @[simp high]
