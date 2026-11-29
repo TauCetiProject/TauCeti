@@ -8,12 +8,14 @@ module
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Order under a change of formal coordinate
 
 `TauCeti.FormalCoordinate.order_subst` shows that applying the same invertible change of
-coordinate to each variable of a multivariate power series preserves total order. It uses
+coordinate to each variable of a multivariate power series preserves total order. Thus one can
+check an order bound in either coordinate system. This uses
 `MvPowerSeries.order_le_order_subst` in both directions and Mathlib's substitution composition
 identity.
 -/
@@ -25,6 +27,7 @@ open MvPowerSeries
 namespace TauCeti.FormalCoordinate
 
 /-- Substituting `X i ↦ φ(X i)` in every variable of `f` preserves total order. -/
+@[simp]
 theorem order_subst {R σ : Type*} [CommRing R] (φ : FormalCoordinate R)
     (f : MvPowerSeries σ R) :
     (f.subst (fun i ↦ PowerSeries.subst (X i : MvPowerSeries σ R) φ.toPowerSeries)).order =
@@ -34,14 +37,8 @@ theorem order_subst {R σ : Type*} [CommRing R] (φ : FormalCoordinate R)
   have hzero (ψ : FormalCoordinate R) (i : σ) : constantCoeff (a ψ i) = 0 := by
     exact PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X i)
       ψ.toPowerSeries ψ.constantCoeff_toPowerSeries
-  have hsubst (ψ : FormalCoordinate R) : HasSubst (a ψ) := by
-    obtain ⟨g, hg⟩ := PowerSeries.X_dvd_iff.mpr ψ.constantCoeff_toPowerSeries
-    have ha : a ψ = X * (fun i ↦ PowerSeries.subst (X i : MvPowerSeries σ R) g) := by
-      ext i : 1
-      simp only [a, hg, Pi.mul_apply, PowerSeries.subst_mul (PowerSeries.HasSubst.X i),
-        PowerSeries.subst_X (PowerSeries.HasSubst.X i)]
-    rw [ha]
-    exact HasSubst.X.mul_right _
+  have hsubst (ψ : FormalCoordinate R) : HasSubst (a ψ) :=
+    PowerSeries.hasSubst_subst_X ψ.constantCoeff_toPowerSeries
   have hcancel : (f.subst (a φ)).subst (a φ⁻¹) = f := by
     rw [subst_comp_subst_apply (hsubst φ) (hsubst φ⁻¹)]
     have hX (i : σ) : (a φ i).subst (a φ⁻¹) = X i := by

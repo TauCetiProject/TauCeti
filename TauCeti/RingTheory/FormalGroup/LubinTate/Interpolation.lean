@@ -122,8 +122,6 @@ variable {σ R : Type*} [CommRing R]
 private def defect (f g : R⟦X⟧) (H : MvPowerSeries σ R) : MvPowerSeries σ R :=
   f.subst H - H.subst fun i ↦ g.subst (MvPowerSeries.X i)
 
-variable [Finite σ]
-
 /-- **The variation of the defect.** If `H` and `H'` have zero constant coefficient, then in each
 degree `m` at most the order of `H' - H`, the defect changes by `(c - dᵐ)` times the change of `H`,
 where `c` and `d` are the linear coefficients of `f` and `g`. -/
@@ -199,7 +197,7 @@ theorem eq_of_lubinTate_functional_equation {π : R}
 
 /-- The linear series `∑ aᵢ Xᵢ` solves the functional equation below degree two, when `f` and
 `g` have zero constant coefficient and the same linear coefficient. -/
-private theorem exists_two_le_order_defect {f g : R⟦X⟧} (hf₀ : constantCoeff f = 0)
+private theorem exists_two_le_order_defect [Finite σ] {f g : R⟦X⟧} (hf₀ : constantCoeff f = 0)
     (hg₀ : constantCoeff g = 0) (hfg : coeff 1 f = coeff 1 g) (a : σ → R) :
     ∃ L : MvPowerSeries σ R, MvPowerSeries.constantCoeff L = 0 ∧
       (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) L = a i) ∧
@@ -301,7 +299,7 @@ private theorem exists_le_order_defect_add (hπ : maximalIdeal O = Ideal.span {�
 
 /-- **Existence of the interpolating series** over a local ring whose maximal ideal is generated
 by `π` and whose residue field has `q` elements. -/
-private theorem exists_defect_eq_zero (hπ : maximalIdeal O = Ideal.span {π})
+private theorem exists_defect_eq_zero [Finite σ] (hπ : maximalIdeal O = Ideal.span {π})
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (a : σ → O) :
     ∃ H : MvPowerSeries σ O, MvPowerSeries.constantCoeff H = 0 ∧
@@ -346,7 +344,7 @@ Lubin–Tate series for `π` and `q`, and `K` a fraction field of `O`. For every
 such that `f(H) = H(g(X₁), g(X₂), …)`, and every series over `K` with zero constant term, the same
 linear part and the same functional equation for the images of `f` and `g` is the image of `H`.
 -/
-theorem exists_lubinTate_interpolation {O : Type*} [CommRing O] [IsDomain O]
+theorem exists_lubinTate_interpolation [Finite σ] {O : Type*} [CommRing O] [IsDomain O]
     [IsDiscreteValuationRing O] [Finite (ResidueField O)] {π : O} (hπ : Irreducible π)
     {f g : O⟦X⟧} (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)

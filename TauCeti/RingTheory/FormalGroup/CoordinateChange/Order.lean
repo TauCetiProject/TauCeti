@@ -8,18 +8,19 @@ module
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 import TauCeti.RingTheory.FormalGroup.Height.Basic
 import TauCeti.RingTheory.FormalGroup.Hom.Defect
-import TauCeti.RingTheory.PowerSeries.Coordinate.Order
 
 /-!
 # Additive normalization of formal groups to finite order
 
-`FormalGroup.order_homDefect_eq_order_smul_sub` identifies the order of the homomorphism defect
-of a coordinate with the order of the difference of the transported law and the target law.
-It uses `TauCeti.FormalCoordinate.order_subst` to remove substitution by the coordinate.
+`FormalGroup.le_order_nsmulSeries_iff_exists_strict_smul_sub` compares two commutative laws when
+the target's `p`-series vanishes below degree `N`. By
+`FormalGroup.order_homDefect_eq_order_smul_sub`, a defect of order at least `N` means that
+the transported law agrees with the target in every degree below `N`. This makes the approximate
+homomorphisms from `FormalGroup.exists_le_order_homDefect_of_le_order_nsmulSeries` usable as
+strict changes of coordinate.
 
-`FormalGroup.le_order_nsmulSeries_iff_exists_strict_smul_sub_𝔾ₐ` characterizes when a commutative
-formal group law admits a strict coordinate making it additive below a prescribed degree.
-It constructs the coordinate using `FormalGroup.exists_le_order_homDefect_of_le_order_nsmulSeries`.
+`FormalGroup.le_order_nsmulSeries_iff_exists_strict_smul_sub_𝔾ₐ` specializes the criterion to the
+additive law in characteristic `p`.
 In characteristic `p`, a law of finite height `h` therefore admits a normalization below
 `p ^ h` by `FormalGroup.height_eq_natCast_iff`, as used in Lubin–Tate's deformation theorem.
 
@@ -34,20 +35,28 @@ open MvPowerSeries TauCeti
 
 namespace FormalGroup
 
-/-- The order of the homomorphism defect of `φ` from `F` to `G` is the order of
-`(φ • F) - G`. -/
-theorem order_homDefect_eq_order_smul_sub {R : Type*} [CommRing R] (F G : FormalGroup R)
-    (φ : FormalCoordinate R) :
-    (F.homDefect G φ.toPowerSeries).order =
-      ((φ • F).toPowerSeries - G.toPowerSeries).order := by
-  let a (i : Fin 2) := PowerSeries.subst (X i : MvPowerSeries (Fin 2) R) φ.toPowerSeries
-  have ha : HasSubst a :=
-    hasSubst_of_constantCoeff_zero fun i ↦ PowerSeries.constantCoeff_subst_eq_zero
-      (constantCoeff_X i) φ.toPowerSeries φ.constantCoeff_toPowerSeries
-  have hpair : ![a 0, a 1] = a := funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩)
-  rw [F.homDefect_eq_sub_subst_pair,
-    subst_toPowerSeries_eq_subst_smul_toPowerSeries, hpair, ← subst_sub ha]
-  exact φ.order_subst _
+/-- If the `p`-series of the commutative target law `G` vanishes below degree `N`, then a
+commutative law `F` agrees with `G` below degree `N` in some strict coordinate if and only if
+the `p`-series of `F` vanishes below degree `N`, for a prime `p`. -/
+theorem le_order_nsmulSeries_iff_exists_strict_smul_sub
+    {R : Type*} [CommRing R] {F G : FormalGroup R} [F.IsComm] [G.IsComm]
+    {p N : ℕ} (hp : p.Prime) (hG : (N : ℕ∞) ≤ (G.nsmulSeries p).order) :
+    (N : ℕ∞) ≤ (F.nsmulSeries p).order ↔
+      ∃ φ : (FormalCoordinate.linearCoeff (R := R)).ker,
+        (N : ℕ∞) ≤ (((φ : FormalCoordinate R) • F).toPowerSeries - G.toPowerSeries).order := by
+  constructor
+  · intro hF
+    obtain ⟨g, hg, hg₁, hord⟩ :=
+      F.exists_le_order_homDefect_of_le_order_nsmulSeries hp hF hG
+    let φ : FormalCoordinate R := ⟨g, hg, hg₁.symm ▸ isUnit_one⟩
+    have hφ : φ ∈ (FormalCoordinate.linearCoeff (R := R)).ker :=
+      MonoidHom.mem_ker.mpr (Units.ext (by rw [φ.val_linearCoeff]; exact hg₁))
+    have horder : (N : ℕ∞) ≤ (F.homDefect G φ.toPowerSeries).order := hord
+    exact ⟨⟨φ, hφ⟩, (F.order_homDefect_eq_order_smul_sub G φ) ▸ horder⟩
+  · rintro ⟨φ, hφ⟩
+    have hdiff := le_order_nsmulSeries_sub hφ p
+    have h := (le_min hdiff hG).trans (PowerSeries.min_order_le_order_add _ _)
+    rwa [sub_add_cancel, order_nsmulSeries_smul] at h
 
 /-- A commutative formal group law has a strict coordinate in which it agrees with the additive
 law below degree `N` if and only if its `p`-series vanishes below degree `N`, for a prime `p`
@@ -59,20 +68,8 @@ theorem le_order_nsmulSeries_iff_exists_strict_smul_sub_𝔾ₐ
     (N : ℕ∞) ≤ (F.nsmulSeries p).order ↔
       ∃ φ : (FormalCoordinate.linearCoeff (R := R)).ker,
         (N : ℕ∞) ≤ (((φ : FormalCoordinate R) • F).toPowerSeries - 𝔾ₐ.toPowerSeries).order := by
-  constructor
-  · intro hF
-    have hA : (N : ℕ∞) ≤ ((𝔾ₐ (R := R)).nsmulSeries p).order := by
-      rw [nsmulSeries_𝔾ₐ_eq_zero hpR, PowerSeries.order_zero]
-      exact le_top
-    obtain ⟨g, hg, hg₁, hord⟩ :=
-      F.exists_le_order_homDefect_of_le_order_nsmulSeries (G := 𝔾ₐ) hp hF hA
-    let φ : FormalCoordinate R := ⟨g, hg, hg₁.symm ▸ isUnit_one⟩
-    have hφ : φ ∈ (FormalCoordinate.linearCoeff (R := R)).ker :=
-      MonoidHom.mem_ker.mpr (Units.ext (by rw [φ.val_linearCoeff]; exact hg₁))
-    have horder : (N : ℕ∞) ≤ (F.homDefect 𝔾ₐ φ.toPowerSeries).order := hord
-    exact ⟨⟨φ, hφ⟩, (F.order_homDefect_eq_order_smul_sub 𝔾ₐ φ) ▸ horder⟩
-  · rintro ⟨φ, hφ⟩
-    have h := le_order_nsmulSeries_sub hφ p
-    rwa [nsmulSeries_𝔾ₐ_eq_zero hpR, sub_zero, order_nsmulSeries_smul] at h
+  apply le_order_nsmulSeries_iff_exists_strict_smul_sub hp
+  rw [nsmulSeries_𝔾ₐ_eq_zero hpR, PowerSeries.order_zero]
+  exact le_top
 
 end FormalGroup

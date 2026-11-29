@@ -466,17 +466,20 @@ theorem homogeneousComponent_subst_of_le_order {σ : Type*} {φ : MvPowerSeries 
   rw [subst_mul hφ', subst_pow hφ', subst_X hφ', hmul, hpow]
   simp [mul_comm, constantCoeff_subst_of_constantCoeff_zero hφ, coeff_mul_X_pow']
 
-/-- The family `i ↦ g(Xᵢ)` of a series `g` of zero constant coefficient can be substituted into
-series in finitely many variables. -/
-theorem hasSubst_subst_X {σ : Type*} [Finite σ] {g : R⟦X⟧} (hg : constantCoeff g = 0) :
-    MvPowerSeries.HasSubst fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S) :=
-  MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦
-    constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X (R := S) i) g hg
+/-- If the constant coefficient of `g` is zero, then the family `i ↦ g(Xᵢ)` is substitutable,
+even for infinitely many variables. -/
+theorem hasSubst_subst_X {σ : Type*} {g : R⟦X⟧} (hg : constantCoeff g = 0) :
+    MvPowerSeries.HasSubst fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S) := by
+  obtain ⟨q, rfl⟩ := X_dvd_iff.mpr hg
+  convert MvPowerSeries.HasSubst.X.mul_right
+    (fun i : σ ↦ q.subst (MvPowerSeries.X i : MvPowerSeries σ S)) using 1
+  funext i
+  simp only [Pi.mul_apply, subst_mul (HasSubst.X i), subst_X (HasSubst.X i)]
 
 /-- **Low-degree coefficients of `D(g(X₁), g(X₂), …)`.** Let `g = c X + ⋯` have zero constant
 coefficient. In every degree `m` at most the order of `D`, the coefficient of
 `D(g(X₁), g(X₂), …)` is `cᵐ` times that of `D`. -/
-theorem coeff_subst_subst_X_of_le_order {σ : Type*} [Finite σ] {g : R⟦X⟧}
+theorem coeff_subst_subst_X_of_le_order {σ : Type*} {g : R⟦X⟧}
     (hg : constantCoeff g = 0) {D : MvPowerSeries σ S} {e : σ →₀ ℕ}
     (he : (e.degree : ℕ∞) ≤ D.order) :
     MvPowerSeries.coeff e (D.subst fun i ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S)) =

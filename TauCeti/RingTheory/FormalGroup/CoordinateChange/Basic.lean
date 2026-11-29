@@ -16,6 +16,7 @@ import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.ZSMul
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Coordinate.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -49,6 +50,8 @@ representable by a polynomial ring over the Lazard ring.
   substitutable `x, y`.
 * `FormalGroup.subst_toPowerSeries_eq_subst_smul_toPowerSeries`: `φ` is a homomorphism from `F`
   to `φ • F`, that is `φ(F(X, Y)) = (φ • F)(φ(X), φ(Y))`.
+* `FormalGroup.order_homDefect_eq_order_smul_sub`: the defect order measures agreement between
+  `φ • F` and the target law, since `TauCeti.FormalCoordinate.order_subst` preserves total order.
 * `FormalGroup.subst_inv_smul_toPowerSeries` and `FormalGroup.subst_inv_smul_𝔾ₐ_toPowerSeries`:
   `φ((φ⁻¹ • F)(X, Y)) = F(φ(X), φ(Y))`, and in particular `φ((φ⁻¹ • 𝔾ₐ)(X, Y)) = φ(X) + φ(Y)`.
 * `FormalGroup.le_order_inv_smul_sub`: if `f, g` and `F, G` agree below degree `M`, then `f⁻¹ • F`
@@ -210,6 +213,20 @@ theorem subst_toPowerSeries_eq_subst_smul_toPowerSeries (φ : FormalCoordinate R
           PowerSeries.subst (X 1 : MvPowerSeries (Fin 2) R) φ.toPowerSeries] := by
   rw [subst_smul_toPowerSeries_subst φ F (PowerSeries.HasSubst.X 0) (PowerSeries.HasSubst.X 1),
     finTwo_X_eq_X, subst_self, id]
+
+/-- The order of the homomorphism defect of `φ` from `F` to `G` is the order of
+`(φ • F) - G`. -/
+theorem order_homDefect_eq_order_smul_sub (F G : FormalGroup R)
+    (φ : FormalCoordinate R) :
+    (F.homDefect G φ.toPowerSeries).order =
+      ((φ • F).toPowerSeries - G.toPowerSeries).order := by
+  let a (i : Fin 2) := PowerSeries.subst (X i : MvPowerSeries (Fin 2) R) φ.toPowerSeries
+  have ha : HasSubst a :=
+    PowerSeries.hasSubst_subst_X φ.constantCoeff_toPowerSeries
+  have hpair : ![a 0, a 1] = a := FinVec.etaExpand_eq a
+  rw [F.homDefect_eq_sub_subst_pair,
+    subst_toPowerSeries_eq_subst_smul_toPowerSeries, hpair, ← subst_sub ha]
+  exact φ.order_subst _
 
 /-- Formal coordinates act on formal group laws: `1 • F = F` and `(φ * ψ) • F = φ • (ψ • F)`. -/
 noncomputable instance instMulActionFormalCoordinate :
