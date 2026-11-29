@@ -83,18 +83,13 @@ theorem singletonGaCech_d_comp_tensorIso_hom (n : ℕ) :
     TauCeti.CategoryTheory.singletonCech_d_comp_termIso_hom_assoc]
   congr 1
   rw [Preadditive.sum_comp]
-  -- Each singleton face is the map of products selecting the projections `m.succAbove k`;
-  -- `singletonCechFace` is not exposed, so compare the two maps on projections.
-  have hlift (m : Fin (n + 2)) : TauCeti.CategoryTheory.singletonCechFace (U) m =
-      Pi.lift fun k ↦ Pi.π (fun _ : Fin (n + 2) ↦ (U)) (m.succAbove k) :=
-    Pi.hom_ext _ _ fun k ↦ by rw [TauCeti.CategoryTheory.singletonCechFace_π, Pi.lift_comp_π]
   have hface (m : Fin (n + 2)) :
       (P).map (TauCeti.CategoryTheory.singletonCechFace (U) m).op ≫
           (gaTensorSectionIso R (fun _ : Fin (n + 2) ↦ B)).hom =
         (gaTensorSectionIso R (fun _ : Fin (n + 1) ↦ B)).hom ≫ AddCommGrpCat.ofHom
           (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ B)
             m.succAbove).toAddMonoidHom := by
-    rw [hlift]
+    rw [TauCeti.CategoryTheory.singletonCechFace_eq_lift]
     -- The family `(fun _ ↦ B) ∘ m.succAbove` of the general statement is the constant family.
     exact map_lift_op_comp_gaTensorSectionIso_hom R (fun _ : Fin (n + 2) ↦ B) m.succAbove
   simp only [Preadditive.zsmul_comp, hface, ← Preadditive.comp_zsmul, ← Preadditive.comp_sum]
