@@ -70,12 +70,13 @@ theorem translateComp_add (f : IntertwiningMap ρ σ) (P Q : U →ₗ[A] V) (g :
   simp only [translateComp_def, LinearMap.comp_add]
 
 /-- Scaling the source map by a compatible scalar scales the translated composite. -/
-@[simp] theorem translateComp_smul_right {S : Type*} [Monoid S]
-    [DistribMulAction S V] [SMulCommClass A S V]
-    [DistribMulAction S W] [SMulCommClass A S W] [LinearMap.CompatibleSMul V W S A]
+theorem translateComp_smul_right {S : Type*} [DistribSMul S V] [SMulCommClass A S V]
+    [DistribSMul S W] [SMulCommClass A S W] [LinearMap.CompatibleSMul V W S A]
     (f : IntertwiningMap ρ σ) (c : S) (P : U →ₗ[A] V) (g : G) :
     f.translateComp (c • P) g = c • f.translateComp P g := by
-  simp only [translateComp_def, ← LinearMap.comp_assoc, LinearMap.comp_smul]
+  ext u
+  simpa only [translateComp_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    toLinearMap_apply] using (f.toLinearMap.comp (ρ g)).map_smul_of_tower c (P u)
 
 /-- With the identity intertwiner, the translated composite is just the translated source map. -/
 @[simp] theorem id_translateComp (P : U →ₗ[A] V) (g : G) :
@@ -124,7 +125,7 @@ variable {A G U V W : Type*} [CommSemiring A] [Monoid G]
   [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
 
 /-- Scaling the intertwiner scales the translated composite by the same scalar. -/
-@[simp] theorem translateComp_smul (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g : G) :
+theorem translateComp_smul (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g : G) :
     (c • f).translateComp P g = c • f.translateComp P g := by
   rw [translateComp_def, toLinearMap_smul, LinearMap.smul_comp, translateComp_def]
 
