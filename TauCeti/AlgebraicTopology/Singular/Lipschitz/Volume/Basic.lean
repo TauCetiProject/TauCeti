@@ -135,6 +135,7 @@ theorem lipschitzSimplexVolumeMeasure_apply (σ : LipschitzSingularSimplex Y n)
   rw [lipschitzSimplexVolumeMeasure_def, withDensity_apply _ hs]
 
 /-- The total volume measure of a simplex is its normalized volume with multiplicity. -/
+@[simp]
 theorem lipschitzSimplexVolumeMeasure_univ (σ : LipschitzSingularSimplex Y n) :
     lipschitzSimplexVolumeMeasure σ univ = lipschitzSimplexVolume σ := by
   rw [lipschitzSimplexVolumeMeasure, withDensity_apply _ MeasurableSet.univ,

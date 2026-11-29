@@ -46,6 +46,7 @@ theorem lipschitzSingularChainMassMeasure_def (c : (lipschitzSingularChainComple
         (a.natAbs : ℝ≥0∞) • lipschitzSimplexVolumeMeasure σ := (rfl)
 
 /-- The total mass measure equals the mass of the chain. -/
+@[simp]
 theorem lipschitzSingularChainMassMeasure_univ (c : (lipschitzSingularChainComplex Y).X n) :
     lipschitzSingularChainMassMeasure c univ = lipschitzSingularChainMass c := by
   rw [lipschitzSingularChainMassMeasure, lipschitzSingularChainMass_def]
