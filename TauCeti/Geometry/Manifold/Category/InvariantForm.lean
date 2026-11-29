@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
-public import Mathlib.CategoryTheory.Functor.Category
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
 
@@ -326,13 +325,10 @@ theorem invariantFormsPullback_injective (Φ : C ⥤ D) [Φ.EssSurj]
     have h0x := congrArg (fun η : SmoothForm I C V k ↦ η.val (Φ.objPreimage y)) h0
     rwa [SmoothForm.coe_mpullback, Submodule.coe_zero, Pi.zero_apply] at h0x
   have hleft : (φ.val.val : RoughForm I' D V k) a.left = 0 :=
-    (mpullback_apply_eq_mpullback_apply_iff (η := (0 : RoughForm I' D V k))
-      (hdΦ (Φ.objPreimage y))).mp (hΦx.trans (by rw [mpullback_zero, Pi.zero_apply]))
+    (mpullback_apply_eq_zero_iff (hdΦ (Φ.objPreimage y))).mp hΦx
   have hinv := congrArg (fun η : SmoothForm J' (Quiver.Total D) V k ↦ η.val a)
     (mem_invariantForms_iff.mp φ.property)
   simp only [SmoothForm.coe_mpullback] at hinv
-  exact (mpullback_apply_eq_mpullback_apply_iff (η := (0 : RoughForm I' D V k)) (hdt' a)).mp
-    (hinv.symm.trans ((mpullback_apply_eq_zero hleft).trans
-      (by rw [mpullback_zero, Pi.zero_apply])))
+  exact (mpullback_apply_eq_zero_iff (hdt' a)).mp (hinv.symm.trans (mpullback_apply_eq_zero hleft))
 
 end CategoryTheory.Functor

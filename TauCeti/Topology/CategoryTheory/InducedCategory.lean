@@ -287,8 +287,7 @@ theorem isHomeomorph_isomorphismClasses_map_inducedFunctor
     IsHomeomorph (X := Quotient (isIsomorphicSetoid (InducedCategory D f)))
       (Y := Quotient (isIsomorphicSetoid D)) (isomorphismClasses.map (inducedFunctor f).toCatHom) :=
   have : (inducedFunctor f).EssSurj := ⟨hsurj⟩
-  (inducedFunctor f).isHomeomorph_isomorphismClasses_map hf
-    ((TauCeti.isOpenQuotientMap_isomorphismClassesMk hs ht).isOpenMap.comp hf')
+  (inducedFunctor f).isHomeomorph_isomorphismClasses_map_of_isOpenMap hs ht hf hf'
 
 end Coarse
 

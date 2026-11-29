@@ -366,6 +366,14 @@ theorem mpullbackWithin_zero (f : M → M') (s : Set M) :
 theorem mpullback_zero (f : M → M') : mpullback I I' f (0 : RoughForm I' M' F k) = 0 :=
   bundleMpullback_zero f
 
+/-- If the derivative of `f` at `x` is surjective, the pullback of a form along `f` vanishes at
+`x` exactly when the form vanishes at `f x`. -/
+theorem mpullback_apply_eq_zero_iff {f : M → M'} {x : M}
+    (hf : Function.Surjective (mfderiv I I' f x)) {ω : RoughForm I' M' F k} :
+    mpullback I I' f ω x = 0 ↔ ω (f x) = 0 := by
+  simpa only [mpullback_zero, Pi.zero_apply] using
+    mpullback_apply_eq_mpullback_apply_iff hf (ω := ω) (η := 0)
+
 /-- Within-set pullback preserves addition. -/
 @[simp]
 theorem mpullbackWithin_add [ContinuousAdd F] (f : M → M') (s : Set M)

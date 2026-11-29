@@ -104,9 +104,8 @@ theorem IsLocalDiffeomorph.mpullback_injective (hf : IsLocalDiffeomorph I I' n f
 /-- A form pulled back along a `C^n` local diffeomorphism at `x`, `n ≠ 0`, vanishes at `x` exactly
 when the form vanishes at `f x`. -/
 theorem IsLocalDiffeomorphAt.mpullback_apply_eq_zero_iff (hf : IsLocalDiffeomorphAt I I' n f x)
-    (hn : n ≠ 0) {ω : RoughForm I' M' F k} : mpullback I I' f ω x = 0 ↔ ω (f x) = 0 := by
-  simpa only [mpullback_zero, Pi.zero_apply] using
-    mpullback_apply_eq_mpullback_apply_iff (ω := ω) (η := 0) (hf.isInvertible_mfderiv hn).surjective
+    (hn : n ≠ 0) {ω : RoughForm I' M' F k} : mpullback I I' f ω x = 0 ↔ ω (f x) = 0 :=
+  TauCeti.mpullback_apply_eq_zero_iff (hf.isInvertible_mfderiv hn).surjective
 
 section Descent
 

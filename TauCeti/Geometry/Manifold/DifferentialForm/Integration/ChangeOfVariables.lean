@@ -457,7 +457,7 @@ theorem integrableTopForm_mpullback_iff {f : M → N} (hf : IsOpenEmbedding f)
   let : MeasurableSpace E' := borel E'
   have : BorelSpace E' := ⟨rfl⟩
   let C := ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) hE
-  have hts := φ.tsupport_mpullback_eq_preimage hf.continuous hf.isOpenMap hd
+  have hts := φ.tsupport_mpullback_eq_preimage hf.continuous hf.isOpenMap fun x ↦ (hd x).surjective
   -- Over each point `p` of `M`, the overlap of the chart at `p` with the preimage of the chart
   -- at `f p` is a chart piece on which the two coefficients have the same integrability.
   let u : M → Set M := fun p ↦ (chartAt H p).source ∩ f ⁻¹' (chartAt H' (f p)).source

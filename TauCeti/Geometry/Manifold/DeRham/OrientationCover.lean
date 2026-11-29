@@ -123,7 +123,7 @@ theorem compactlySupportedDeRhamCohomology_map_proj_injective (k : ℕ) :
       ((mem_compactlySupportedForms I).mp hηc)
     rw [← hψη, RoughForm.tsupport_mpullback_eq_preimage _ (isCoveringMap_proj I M).continuous
       (isCoveringMap_proj I M).isLocalHomeomorph.isOpenMap fun p ↦
-        (isLocalDiffeomorph_proj (n := 1)).isInvertible_mfderiv one_ne_zero p] at h
+        ((isLocalDiffeomorph_proj (n := 1)).isInvertible_mfderiv one_ne_zero p).surjective] at h
     simpa only [image_preimage_eq _ (VectorBundleOrientationCover.surjective_proj
       (Fintype.card_fin _))] using h.image (isCoveringMap_proj I M).continuous
 
