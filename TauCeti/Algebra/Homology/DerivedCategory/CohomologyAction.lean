@@ -190,6 +190,11 @@ theorem isGhost_zero {X : DerivedCategory C} : (0 : End X).IsGhost := by
   intro i
   simp
 
+/-- A ghost endomorphism on an object concentrated in a single degree `n` vanishes. -/
+theorem IsGhost.eq_zero_of_isLE_of_isGE {X : DerivedCategory C} {f : End X} (hf : f.IsGhost)
+    (n : ℤ) [X.IsLE n] [X.IsGE n] : f = 0 :=
+  End.ext <| (homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE f.asHom n).mp (hf n)
+
 section Linear
 
 variable (R : Type t) [CommSemiring R] [Linear R C] [Linear R (DerivedCategory C)]
@@ -218,6 +223,13 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 theorem mem_ghostIdeal_iff {X : DerivedCategory C} {f : End X} :
     f ∈ X.ghostIdeal ↔ f.IsGhost := by
   rw [ghostIdeal, TwoSidedIdeal.mem_ker, End.isGhost_iff_cohomologyActionRingHom_eq_zero]
+
+/-- If `X` is concentrated in a single degree `n`, then `X.ghostIdeal = ⊥`. -/
+theorem ghostIdeal_eq_bot_of_isGE_of_isLE {X : DerivedCategory C} (n : ℤ)
+    [X.IsGE n] [X.IsLE n] : X.ghostIdeal = ⊥ := by
+  ext f
+  simp only [mem_ghostIdeal_iff, TwoSidedIdeal.mem_bot]
+  exact ⟨fun hf ↦ hf.eq_zero_of_isLE_of_isGE n, fun hf ↦ by simp [hf]⟩
 
 end GhostMembership
 

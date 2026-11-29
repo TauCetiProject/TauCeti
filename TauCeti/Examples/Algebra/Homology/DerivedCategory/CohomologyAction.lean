@@ -91,12 +91,6 @@ example :
     apply End.ext
     exact ((homologyFunctor (ModuleCat.{0} ℤ) i).map_isZero hX).eq_of_src _ _
 
-private theorem eq_zero_of_isGhost_of_isLE_of_isGE {C : Type*} [Category* C] [Abelian C]
-    [HasDerivedCategory C] (X : DerivedCategory C) (n : ℤ) [X.IsLE n] [X.IsGE n]
-    {f : End X} (hf : f.IsGhost) : f = 0 :=
-  End.ext <| (homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE f.asHom n).mp
-    (End.isGhost_iff.mp hf n)
-
 private theorem singleFunctor_Z_algebraMap_injective :
     Function.Injective
       (algebraMap ℤ (End ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ ℤ)))) := by
@@ -134,16 +128,14 @@ example :
     rw [h1]
     simp [Iso.inv_hom_id_apply]
   refine ⟨(hscalar 2).trans (by decide), ?_, ?_, ?_, ?_⟩
-  · ext f
-    simp only [mem_ghostIdeal_iff, TwoSidedIdeal.mem_bot]
-    exact ⟨eq_zero_of_isGhost_of_isLE_of_isGE X 0, fun h ↦ by simp [h]⟩
+  · exact ghostIdeal_eq_bot_of_isGE_of_isLE 0
   · ext n
     simp only [mem_actionGhostKer_iff, Ideal.mem_bot]
     exact ⟨fun h ↦ singleFunctor_Z_algebraMap_injective
-      (by simpa [α] using eq_zero_of_isGhost_of_isLE_of_isGE X 0 h), fun h ↦ by simp [h]⟩
+      (by simpa [α] using h.eq_zero_of_isLE_of_isGE 0), fun h ↦ by simp [h]⟩
   · ext x
     simp only [AlgHom.mem_imageGhostIdeal_iff, Ideal.mem_bot]
-    exact ⟨fun h ↦ Subtype.ext (eq_zero_of_isGhost_of_isLE_of_isGE X 0 h), fun h ↦ by simp [h]⟩
+    exact ⟨fun h ↦ Subtype.ext (h.eq_zero_of_isLE_of_isGE 0), fun h ↦ by simp [h]⟩
   · rw [AlgHom.imageGhostIdealQuotientEquivCohomologyImage_mk_val]
     exact (hscalar 2).trans (by decide)
 
@@ -159,13 +151,13 @@ example :
   have hker : actionGhostKer α = RingHom.ker (α : Polynomial ℤ →+* End X) := by
     ext p
     simp only [mem_actionGhostKer_iff, RingHom.mem_ker, AlgHom.coe_toRingHom]
-    exact ⟨eq_zero_of_isGhost_of_isLE_of_isGE X 0, fun h ↦ by simp [h]⟩
+    exact ⟨fun h ↦ h.eq_zero_of_isLE_of_isGE 0, fun h ↦ by simp [h]⟩
   constructor
   · rw [hker, hα, RingHom.ker_comp_of_injective _ singleFunctor_Z_algebraMap_injective,
       Polynomial.ker_constantCoeff]
   · ext x
     simp only [AlgHom.mem_imageGhostIdeal_iff, Ideal.mem_bot]
-    exact ⟨fun h ↦ Subtype.ext (eq_zero_of_isGhost_of_isLE_of_isGE X 0 h), fun h ↦ by simp [h]⟩
+    exact ⟨fun h ↦ Subtype.ext (h.eq_zero_of_isLE_of_isGE 0), fun h ↦ by simp [h]⟩
 
 example :
     let V := ModuleCat.of ℤ (ℤ × ℤ)
