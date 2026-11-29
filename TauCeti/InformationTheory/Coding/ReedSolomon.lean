@@ -27,7 +27,14 @@ code with `n ≤ k` is the whole space.
 
 ## Main results
 
+* `TauCeti.grsEval a v`: the evaluation map `p ↦ (v i * p(a i))_i`.
 * `TauCeti.grsCode a v k`: the generalized Reed–Solomon code.
+* `TauCeti.eq_zero_of_grsEval_eq_zero`: a polynomial of degree less than `k` whose word vanishes
+  on a set of at least `k` coordinates with distinct points and nonzero multipliers is zero.
+* `TauCeti.injOn_grsEval`: under the same hypotheses the evaluation map is injective on the
+  polynomials of degree less than `k`.
+* `TauCeti.card_filter_grsEval_eq_zero_lt`: the word of a nonzero polynomial of degree less than
+  `k` vanishes at fewer than `k` coordinates of such a set.
 * `TauCeti.grsCode_zero`: with parameter `0` the code is zero.
 * `TauCeti.grsCode_mono`: the code grows with the parameter `k`.
 * `TauCeti.finrank_grsCode_of_injOn`: the code has dimension `k` when a set of at least `k`
