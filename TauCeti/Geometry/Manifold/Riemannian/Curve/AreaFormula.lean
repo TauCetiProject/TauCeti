@@ -139,7 +139,8 @@ theorem hausdorffMeasure_image_le_setLIntegral (hO : IsOpen O) (hγ : ContMDiffO
   choose! a b _ hab hsub using fun x (hx : x ∈ B) ↦
     exists_Icc_mem_subset_of_mem_nhds (hO.mem_nhds (hBO hx))
   obtain ⟨D, hDm, hDd, hBD, hDN⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds hne
-    (fun x ↦ Icc (a x) (b x)) hab fun _ _ ↦ measurableSet_Icc
+    (HereditarilyLindelofSpace.isLindelof _) (fun x ↦ Icc (a x) (b x)) hab
+    fun _ _ ↦ measurableSet_Icc
   have hB' : B = ⋃ n, B ∩ D n := by rw [← inter_iUnion, inter_eq_left.2 hBD]
   calc μH[1] (γ '' B) = μH[1] (⋃ n, γ '' (B ∩ D n)) := by rw [← image_iUnion, ← hB']
     _ ≤ ∑' n, μH[1] (γ '' (B ∩ D n)) := measure_iUnion_le _
@@ -199,7 +200,8 @@ theorem hausdorffMeasure_image_eq_setLIntegral (hO : IsOpen O) (hγ : ContMDiffO
     exact ⟨a, b, hab, fun s hs ↦ (hsub hs).2, htinj.mono fun s hs ↦ (hsub hs).1⟩
   choose! a b hab hsub hinjab using hloc
   obtain ⟨D, hDm, hDd, hSD, hDN⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds hS
-    (fun x ↦ Icc (a x) (b x)) hab fun _ _ ↦ measurableSet_Icc
+    (HereditarilyLindelofSpace.isLindelof _) (fun x ↦ Icc (a x) (b x)) hab
+    fun _ _ ↦ measurableSet_Icc
   have hzero : ∫⁻ s in A \ ⋃ n, D n, ‖curveVelocity I γ s‖ₑ = 0 := by
     refine (setLIntegral_congr_fun (hA.diff (.iUnion hDm)) fun s hs ↦ ?_).trans lintegral_zero
     by_contra hne
