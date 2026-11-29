@@ -262,18 +262,14 @@ private theorem layerSubgroup_eq_ker_toZModPowHom (n : ℕ) :
     (E.layerSubgroup n).toSubgroup = (E.toZModPowHom n).ker := by
   rw [toZModPowHom, ← MonoidHom.comap_ker, ← padicIntLevel_toSubgroup, layerSubgroup_toSubgroup]
 
-private theorem layerSubgroup_eq_ker_restrictNormalHom (n : ℕ) :
-    (E.layerSubgroup n).toSubgroup = (AlgEquiv.restrictNormalHom (E.layer n)).ker := by
-  rw [restrictNormalHom_ker, fixingSubgroup_layer]
-
 /-- The isomorphism `Gal(Kₙ / K) ≃* ℤ / pⁿ ℤ` of the Galois group of the `n`-th layer with the
 integers modulo `pⁿ`, written multiplicatively: the restriction of `σ ∈ Γ` to `Kₙ` corresponds to
 the reduction modulo `pⁿ` of the `p`-adic integer of `σ` (`layerGaloisEquiv_restrictNormal`). -/
 noncomputable def layerGaloisEquiv (n : ℕ) :
     Gal(E.layer n/K) ≃* Multiplicative (ZMod (p ^ n)) :=
   letI := E.isGalois
-  (QuotientGroup.liftEquiv _ (AlgEquiv.restrictNormalHom_surjective L)
-      (E.layerSubgroup_eq_ker_restrictNormalHom n)).symm.trans <|
+  (InfiniteGalois.normalAutEquivQuotient
+      ⟨(E.layerSubgroup n).toSubgroup, (E.layerSubgroup n).toOpenSubgroup.isClosed⟩).symm.trans <|
     QuotientGroup.liftEquiv _ (E.surjective_toZModPowHom n) (E.layerSubgroup_eq_ker_toZModPowHom n)
 
 /-- **The Galois group of the `n`-th layer is `ℤ / pⁿ ℤ`**: the restriction of `σ ∈ Gal(L/K)` to
@@ -283,11 +279,12 @@ theorem layerGaloisEquiv_restrictNormal (n : ℕ) (σ : Gal(L/K)) :
     E.layerGaloisEquiv n (σ.restrictNormal (E.layer n)) =
       Multiplicative.ofAdd (PadicInt.toZModPow n (E.galEquiv σ).toAdd) := by
   have := E.isGalois
-  -- `AlgEquiv.restrictNormalHom` is defined as `σ ↦ σ.restrictNormal _`.
-  have h : σ.restrictNormal (E.layer n) = AlgEquiv.restrictNormalHom (E.layer n) σ := rfl
-  rw [layerGaloisEquiv, MulEquiv.trans_apply, h, ← QuotientGroup.liftEquiv_mk _
-    (AlgEquiv.restrictNormalHom_surjective L) (E.layerSubgroup_eq_ker_restrictNormalHom n),
-    MulEquiv.symm_apply_apply, QuotientGroup.liftEquiv_mk]
+  -- `InfiniteGalois.normalAutEquivQuotient` sends the class of `σ` to `σ.restrictNormal _`.
+  have h := InfiniteGalois.normalAutEquivQuotient_apply
+    ⟨(E.layerSubgroup n).toSubgroup, (E.layerSubgroup n).toOpenSubgroup.isClosed⟩ σ
+  refine (MulEquiv.trans_apply _ _ _).trans <|
+    (congrArg (QuotientGroup.liftEquiv _ _ _) ((MulEquiv.symm_apply_eq _).mpr h.symm)).trans ?_
+  rw [QuotientGroup.liftEquiv_mk]
   simp [toZModPowHom]
 
 /-- The Galois group of each layer over the base field is cyclic. -/
