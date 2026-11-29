@@ -316,7 +316,12 @@ theorem additiveClosureCompProgeneratorFunctorIso_hom_app (hP : IsProgenerator P
       eqToHom (by simp) := by
   rw [additiveClosureCompProgeneratorFunctorIso, Functor.fullyFaithfulCancelRight_hom_app,
     ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.ιOfLE_obj_obj, Iso.trans_hom,
+    Functor.isoWhiskerLeft_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.whiskerLeft_app, progeneratorFunctorCompιIso_hom_app,
+    projectivizationFunctorCompιIso_inv_app, ObjectProperty.ιOfLECompιIso_inv_app,
+    Functor.associator_inv_app, Category.comp_id, eqToHom_trans, progeneratorFunctor_obj_obj,
+    projectivizationFunctor_obj_obj, eqToHom_naturality]
 
 @[simp]
 theorem additiveClosureCompProgeneratorFunctorIso_inv_app (hP : IsProgenerator P)
@@ -353,7 +358,13 @@ theorem isProjectiveCompProgeneratorEquivalenceFunctorIso_hom_app (hP : IsProgen
       eqToHom (by simp) := by
   rw [isProjectiveCompProgeneratorEquivalenceFunctorIso, Functor.fullyFaithfulCancelRight_hom_app,
     ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.ιOfLE_obj_obj, Iso.trans_hom,
+    eqToIso.hom, Functor.isoWhiskerLeft_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, eqToHom_app, Functor.whiskerLeft_app,
+    progeneratorFunctorCompιIso_hom_app, projectiveEquivalenceCompιIso_inv_app,
+    ObjectProperty.ιOfLECompιIso_inv_app, Functor.associator_inv_app, Category.comp_id,
+    eqToHom_trans, progeneratorEquivalence_functor, progeneratorFunctor_obj_obj,
+    projectiveEquivalence_functor_obj_obj, eqToHom_naturality]
 
 @[simp]
 theorem isProjectiveCompProgeneratorEquivalenceFunctorIso_inv_app (hP : IsProgenerator P)

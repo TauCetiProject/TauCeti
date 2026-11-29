@@ -89,7 +89,12 @@ theorem projectiveEquivalenceCompιIso_hom_app (hP : IsProgenerator P) [IsIdempo
     hP.projectiveEquivalenceCompιIso.hom.app X =
       eqToHom (hP.projectiveEquivalence_functor_obj_obj X) := by
   rw [projectiveEquivalenceCompιIso]
-  simp [-preadditiveCoyonedaObj_map]
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, Iso.trans_hom, eqToIso.hom,
+    Functor.isoWhiskerLeft_hom, Iso.symm_hom, Functor.isoWhiskerRight_hom, NatTrans.comp_app,
+    eqToHom_app, Functor.associator_hom_app, ObjectProperty.ιOfLE_obj_obj,
+    Functor.whiskerLeft_app, projectivizationFunctorCompιIso_hom_app, Functor.associator_inv_app,
+    Functor.whiskerRight_app, ObjectProperty.ιOfLECompιIso_hom_app, CategoryTheory.Functor.map_id,
+    Category.comp_id, projectivizationFunctor_obj_obj, eqToHom_naturality, eqToHom_trans]
 
 @[simp]
 theorem projectiveEquivalenceCompιIso_inv_app (hP : IsProgenerator P) [IsIdempotentComplete C]

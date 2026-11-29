@@ -22,6 +22,8 @@ Pasting a commutative square onto a factorization gives a factorization
 A homotopy between maps of modules with square-zero differentials transfers the property of
 commuting with the differentials from one map to the other
 (`LinearMap.comp_eq_comp_of_comp_add_comp_eq_add`).
+Composing a linear map out of the regular module with right multiplication evaluates at `1` via
+scalar multiplication (`LinearMap.comp_mulRight_apply_one`).
 -/
 
 public section
