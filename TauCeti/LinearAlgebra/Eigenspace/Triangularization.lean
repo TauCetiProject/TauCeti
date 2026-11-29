@@ -7,13 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.Basis.Triangular
-import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Charpoly.Eigenline
+import TauCeti.LinearAlgebra.Charpoly.Triangular
 
 /-!
 # Schur triangularization
