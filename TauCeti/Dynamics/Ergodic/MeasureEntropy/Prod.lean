@@ -10,6 +10,8 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Approximation
 import TauCeti.MeasureTheory.Measure.ProdApproximation
+import TauCeti.MeasureTheory.MeasurableSpace.Prod
+import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Entropy of product systems
@@ -137,28 +139,28 @@ end Product
 
 section Joining
 
-variable {ρ : Measure (X × Y)} [IsProbabilityMeasure ρ]
-
-private theorem measurable_components_of_measurePreserving_prodMap {T : X → X} {S : Y → Y}
-    (h : MeasurePreserving (Prod.map T S) ρ ρ) : Measurable T ∧ Measurable S := by
-  obtain ⟨⟨x, y⟩⟩ := nonempty_of_isProbabilityMeasure ρ
-  exact ⟨measurable_fst.comp (h.measurable.comp (measurable_prodMk_right (y := y))),
-    measurable_snd.comp (h.measurable.comp (measurable_prodMk_left (x := x)))⟩
+variable {ρ : Measure (X × Y)}
 
 /-- The rate of a pair of coordinate labels under an invariant probability on a product is at
 most the sum of their rates under its marginals. -/
 theorem partitionEntropyRate_prodMap_le_add {T : X → X} {S : Y → Y}
+    [IsZeroOrProbabilityMeasure ρ]
     (hTS : MeasurePreserving (Prod.map T S) ρ ρ)
     {a : X → ι} {b : Y → κ} (ha : Measurable a) (hb : Measurable b) :
     partitionEntropyRate ρ (Prod.map T S) (fun p ↦ (a p.1, b p.2)) ≤
       partitionEntropyRate (ρ.map Prod.fst) T a + partitionEntropyRate (ρ.map Prod.snd) S b := by
+  rcases eq_zero_or_isProbabilityMeasure ρ with rfl | hρ
+  · simp [partitionEntropyRate_def, countablePartitionEntropy_zero_measure]
   have hfst := measurable_fst.measurePreserving ρ
   have hsnd := measurable_snd.measurePreserving ρ
   let : IsProbabilityMeasure (ρ.map Prod.fst) :=
     (Measure.isProbabilityMeasure_map_iff measurable_fst.aemeasurable).2 inferInstance
   let : IsProbabilityMeasure (ρ.map Prod.snd) :=
     (Measure.isProbabilityMeasure_map_iff measurable_snd.aemeasurable).2 inferInstance
-  obtain ⟨hT, hS⟩ := measurable_components_of_measurePreserving_prodMap hTS
+  obtain ⟨⟨x, y⟩⟩ := nonempty_of_isProbabilityMeasure ρ
+  have : Nonempty X := ⟨x⟩
+  have : Nonempty Y := ⟨y⟩
+  obtain ⟨hT, hS⟩ := hTS.measurable.of_prodMap
   have hTf := (IsFactorMap.of_semiconj hfst (fun _ ↦ rfl)).measurePreserving_target hTS hT
   have hSs := (IsFactorMap.of_semiconj hsnd (fun _ ↦ rfl)).measurePreserving_target hTS hS
   refine le_of_tendsto_of_tendsto
@@ -174,7 +176,8 @@ theorem partitionEntropyRate_prodMap_le_add {T : X → X} {S : Y → Y}
     ← countablePartitionEntropy_comp_of_measurePreserving hsnd hb']
   exact countablePartitionEntropy_pair_le_add (ha'.comp measurable_fst) (hb'.comp measurable_snd)
 
-private theorem partitionEntropyRate_le_measureEntropy_map_fst_add_snd {T : X → X} {S : Y → Y}
+private theorem partitionEntropyRate_le_measureEntropy_map_fst_add_snd
+    [IsProbabilityMeasure ρ] {T : X → X} {S : Y → Y}
     (hTS : MeasurePreserving (Prod.map T S) ρ ρ)
     {n : ℕ} {η : X × Y → Fin n} (hη : Measurable η) :
     partitionEntropyRate ρ (Prod.map T S) η ≤
@@ -202,9 +205,12 @@ private theorem partitionEntropyRate_le_measureEntropy_map_fst_add_snd {T : X �
 /-- The entropy of an invariant probability on a product is at most the sum of the entropies of
 the two marginal systems. -/
 theorem measureEntropy_prodMap_le_add {T : X → X} {S : Y → Y}
+    [IsZeroOrProbabilityMeasure ρ]
     (hTS : MeasurePreserving (Prod.map T S) ρ ρ) :
     measureEntropy ρ (Prod.map T S) ≤
       measureEntropy (ρ.map Prod.fst) T + measureEntropy (ρ.map Prod.snd) S := by
+  rcases eq_zero_or_isProbabilityMeasure ρ with rfl | hρ
+  · simp
   rw [measureEntropy_eq_iSup_fin hTS]
   exact iSup₂_le fun _ _ ↦ iSup_le fun hη ↦
     partitionEntropyRate_le_measureEntropy_map_fst_add_snd hTS hη
@@ -213,9 +219,15 @@ theorem measureEntropy_prodMap_le_add {T : X → X} {S : Y → Y}
 product is exactly the entropy of the second marginal. -/
 theorem measureEntropy_prodMap_eq_map_snd_of_measureEntropy_map_fst_eq_zero
     {T : X → X} {S : Y → Y}
+    [IsZeroOrProbabilityMeasure ρ]
     (hTS : MeasurePreserving (Prod.map T S) ρ ρ) (hzero : measureEntropy (ρ.map Prod.fst) T = 0) :
     measureEntropy ρ (Prod.map T S) = measureEntropy (ρ.map Prod.snd) S := by
-  have hS := (measurable_components_of_measurePreserving_prodMap hTS).2
+  rcases eq_zero_or_isProbabilityMeasure ρ with rfl | hρ
+  · simp
+  obtain ⟨⟨x, y⟩⟩ := nonempty_of_isProbabilityMeasure ρ
+  have : Nonempty X := ⟨x⟩
+  have : Nonempty Y := ⟨y⟩
+  have hS := hTS.measurable.of_prodMap.2
   refine le_antisymm ?_ ((IsFactorMap.of_semiconj (measurable_snd.measurePreserving ρ)
     (fun _ ↦ rfl)).measureEntropy_le hTS.quasiMeasurePreserving hS)
   simpa only [hzero, zero_add] using measureEntropy_prodMap_le_add hTS
@@ -223,6 +235,7 @@ theorem measureEntropy_prodMap_eq_map_snd_of_measureEntropy_map_fst_eq_zero
 /-- An identity first coordinate contributes zero entropy for every invariant probability on the
 product. -/
 theorem measureEntropy_prodMap_id_left {S : Y → Y}
+    [IsZeroOrProbabilityMeasure ρ]
     (hTS : MeasurePreserving (Prod.map id S) ρ ρ) :
     measureEntropy ρ (Prod.map id S) = measureEntropy (ρ.map Prod.snd) S :=
   measureEntropy_prodMap_eq_map_snd_of_measureEntropy_map_fst_eq_zero hTS
