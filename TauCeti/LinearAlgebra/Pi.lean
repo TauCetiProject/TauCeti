@@ -48,8 +48,9 @@ weights.
 * `Submodule.span_image_map_pi_bot`: over a finite index type, the families vanishing on `J` with
   coefficients in `S` are spanned by the coordinatewise images under a ring map `R →+* S` of
   those with coefficients in `R`.
-* `Pi.image_sigma_single`: the image of a sigma-indexed family of one-point vectors on a
-  sigma set is the union of the coordinate images.
+* `Pi.single_ne_single` and `Pi.injective_sigma_single`: nonzero one-point vectors at distinct
+  coordinates are distinct, so fiberwise injective families of nonzero vectors embed their sigma
+  type into the dependent product.
 * `Submodule.span_iUnion_single`: the span of a union of coordinate embeddings is the product of
   the summand spans.
 * `Submodule.isCompl_pi_bot_of_single_mem`: a submodule of `ι → R` containing `Pi.single i 1` at
@@ -121,14 +122,26 @@ public theorem Fin.snoc_zero_eq_single {n : ℕ} {M : Fin (n + 1) → Type*} [�
 
 namespace Pi
 
-/-- The image of a sigma-indexed family of one-point vectors `fun p ↦ Pi.single p.1 (v p.1 p.2)`
-on a sigma set `t.sigma s` is the union of the coordinate images `Pi.single c '' (v c '' s c)`
-over `c ∈ t`. -/
-public theorem image_sigma_single {κ : Type*} [DecidableEq κ] {ι M : κ → Type*}
-    [∀ c, Zero (M c)] (v : ∀ c, ι c → M c) (t : Set κ) (s : ∀ c, Set (ι c)) :
-    (fun p : Σ c, ι c ↦ Pi.single p.1 (v p.1 p.2)) '' (t.sigma s) =
-      ⋃ c ∈ t, Pi.single c '' (v c '' s c) := by
-  simp [Set.image_sigma_eq_iUnion, Set.image_image]
+/-- A nonzero one-point vector `Pi.single d y` at coordinate `d` cannot equal any one-point vector
+`Pi.single c x` supported at a different coordinate `c`. -/
+public theorem single_ne_single {κ : Type*} [DecidableEq κ] {M : κ → Type*}
+    [∀ c, Zero (M c)] {c d : κ} (hdc : d ≠ c) {y : M d} (hy : y ≠ 0) (x : M c) :
+    Pi.single d y ≠ Pi.single c x := by
+  intro h
+  exact hy <| by simpa [Pi.single_eq_of_ne hdc] using congrFun h d
+
+/-- A sigma-indexed family of one-point vectors `fun s : Σ c, ι c ↦ Pi.single s.1 (v s.1 s.2)`
+is injective whenever each coordinate family `v c` is injective and takes nonzero values. -/
+public theorem injective_sigma_single {κ : Type*} [DecidableEq κ] {ι M : κ → Type*}
+    [∀ c, Zero (M c)] {v : ∀ c, ι c → M c}
+    (hinj : ∀ c, Function.Injective (v c)) (hne : ∀ c i, v c i ≠ 0) :
+    Function.Injective fun s : Σ c, ι c ↦ Pi.single s.1 (v s.1 s.2) := by
+  rintro ⟨c, i⟩ ⟨d, j⟩ h
+  by_cases hcd : c = d
+  · subst hcd
+    have hi : v c i = v c j := by simpa using congrFun h c
+    exact congrArg (Sigma.mk c) (hinj c hi)
+  · exact (single_ne_single hcd (hne c i) (v d j) h).elim
 
 end Pi
 

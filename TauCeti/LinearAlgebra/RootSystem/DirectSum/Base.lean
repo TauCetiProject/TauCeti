@@ -5,28 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.DirectSum.Internal
 public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.Pi
 
 /-!
-# Bases and heights for direct sums of root pairings
+# Bases, heights, and Cartan matrices for direct sums of root pairings
 
 Bases of the summands of a finite external or internal direct sum of root pairings assemble into a
 base of the direct sum (`RootPairing.Base.pi` and `RootPairing.Base.internalDirectSum`), and every
 base of a direct sum restricts back to bases of the summands (`RootPairing.Base.restrictPi` and
 `RootPairing.Base.restrictInternalDirectSum`).
 
-Heights and positivity of roots match those in their own summands, and direct-sum congruences carry
-assembled bases to assembled bases.
+Heights and positivity of roots match those in their own summands, the reindexed Cartan matrix of
+an assembled base is the block-diagonal matrix of the summands' Cartan matrices, and direct-sum
+congruences carry assembled bases to assembled bases.
 
 ## Main definitions
 
-* `RootPairing.Base.pi`, `RootPairing.Base.restrictPi`: assembly and restriction of bases for
-  finite external direct sums.
-* `RootPairing.Base.internalDirectSum`, `RootPairing.Base.restrictInternalDirectSum`: assembly and
-  restriction of bases for finite internal direct sums.
+* `RootPairing.Base.pi`, `RootPairing.Base.restrictPi`, `RootPairing.Base.supportPiEquiv`: assembly
+  and restriction of bases for finite external direct sums, together with the support equivalence.
+* `RootPairing.Base.internalDirectSum`, `RootPairing.Base.restrictInternalDirectSum`,
+  `RootPairing.Base.supportInternalDirectSumEquiv`: assembly and restriction of bases for finite
+  internal direct sums, together with the support equivalence.
 
 ## Main results
 
@@ -37,6 +40,8 @@ assembled bases to assembled bases.
 * `RootPairing.Base.height_pi`, `RootPairing.Base.isPos_pi_iff`,
   `RootPairing.Base.height_internalDirectSum`, `RootPairing.Base.isPos_internalDirectSum_iff`:
   heights and positivity on direct sums.
+* `RootPairing.Base.cartanMatrixIn_pi`, `RootPairing.Base.cartanMatrixIn_internalDirectSum`:
+  reindexed Cartan matrices of direct sums are block-diagonal.
 * `RootPairing.Base.map_piCongr_pi`, `RootPairing.Base.map_piCongr_refl_pi`,
   `RootPairing.Base.map_internalDirectSumCongr`,
   `RootPairing.Base.map_internalDirectSumCongr_refl`: compatibility of base assembly with
@@ -169,6 +174,37 @@ theorem Base.isPos_pi_iff [CharZero R] (b : ∀ c, (P c).Base) (c : κ) (i : ι 
     (Base.pi b).IsPos ⟨c, i⟩ ↔ (b c).IsPos i := by
   simp [Base.isPos_iff]
 
+/-- The canonical equivalence between the support of `Base.pi b` and the disjoint union of the
+summands' supports. -/
+@[expose] noncomputable def Base.supportPiEquiv (b : ∀ c, (P c).Base) :
+    (Base.pi b).support ≃ Σ c, (b c).support where
+  toFun s := ⟨s.val.1, ⟨s.val.2, by simpa using s.property⟩⟩
+  invFun s := ⟨⟨s.1, s.2⟩, by simp⟩
+  left_inv s := by ext <;> rfl
+  right_inv s := by rcases s with ⟨c, i⟩; rfl
+
+@[simp]
+theorem Base.supportPiEquiv_apply (b : ∀ c, (P c).Base) (s : (Base.pi b).support) :
+    Base.supportPiEquiv b s = ⟨s.val.1, ⟨s.val.2, by simpa using s.property⟩⟩ :=
+  rfl
+
+@[simp]
+theorem Base.coe_supportPiEquiv_symm (b : ∀ c, (P c).Base) (s : Σ c, (b c).support) :
+    ((Base.supportPiEquiv b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ :=
+  rfl
+
+/-- Reindexing the Cartan matrix of `Base.pi b` along `Base.supportPiEquiv b` yields the
+block-diagonal matrix of the summands' Cartan matrices. -/
+theorem Base.cartanMatrixIn_pi (S : Type*) [CommRing S] [Algebra S R] [FaithfulSMul S R]
+    [∀ c, (P c).IsValuedIn S] (b : ∀ c, (P c).Base) :
+    ((Base.pi b).cartanMatrixIn S).reindex (Base.supportPiEquiv b) (Base.supportPiEquiv b) =
+      Matrix.blockDiagonal' fun c ↦ (b c).cartanMatrixIn S := by
+  ext ⟨c, i⟩ ⟨d, j⟩
+  by_cases hcd : c = d
+  · subst hcd
+    simp [Base.cartanMatrixIn_def, pi_pairingIn_same]
+  · simp [Base.cartanMatrixIn_def, Matrix.blockDiagonal'_apply_ne _ _ _ hcd, pi_pairingIn_ne, hcd]
+
 end External
 
 section Internal
@@ -192,7 +228,8 @@ theorem Base.mem_support_internalDirectSum (b : ∀ c, (P c).Base) (s : Σ c, ι
     s ∈ (Base.internalDirectSum hEi hEt b).support ↔ s.2 ∈ (b s.1).support := by
   let _ : Fintype κ := Fintype.ofFinite κ
   let _ : DecidableEq κ := Classical.decEq κ
-  simp [Base.internalDirectSum, Base.map]
+  rw [Base.internalDirectSum, Base.mem_support_map_iff, piEquivInternalDirectSum_indexEquiv_symm]
+  simp
 
 /-- **Restricting a base of `RootPairing.internalDirectSum hEi hEt P` to a summand** by taking
 the simple roots lying in that summand. -/
@@ -208,7 +245,8 @@ theorem Base.mem_support_restrictInternalDirectSum
     i ∈ (b.restrictInternalDirectSum c).support ↔ ⟨c, i⟩ ∈ b.support := by
   let _ : Fintype κ := Fintype.ofFinite κ
   let _ : DecidableEq κ := Classical.decEq κ
-  simp [Base.restrictInternalDirectSum, Base.map]
+  rw [Base.restrictInternalDirectSum, Base.mem_support_restrictPi, Base.mem_support_map_iff]
+  simp
 
 /-- Assembling the restrictions of a base of `internalDirectSum` recovers the original base. -/
 @[simp]
@@ -247,6 +285,46 @@ theorem Base.support_internalDirectSum [Fintype κ] {hEi : iSupIndep E} {hEt : �
     (Base.internalDirectSum hEi hEt b).support = Finset.univ.sigma fun c ↦ (b c).support := by
   ext ⟨c, i⟩
   simp
+
+/-- The canonical equivalence between the support of `Base.internalDirectSum hEi hEt b` and the
+disjoint union of the summands' supports. -/
+@[expose] noncomputable def Base.supportInternalDirectSumEquiv
+    (hEi : iSupIndep E) (hEt : ⨆ c, E c = ⊤) (b : ∀ c, (P c).Base) :
+    (Base.internalDirectSum hEi hEt b).support ≃ Σ c, (b c).support where
+  toFun s := ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩
+  invFun s := ⟨⟨s.1, s.2⟩, by simp⟩
+  left_inv s := by ext <;> rfl
+  right_inv s := by rcases s with ⟨c, i⟩; rfl
+
+@[simp]
+theorem Base.supportInternalDirectSumEquiv_apply
+    (b : ∀ c, (P c).Base) (s : (Base.internalDirectSum hEi hEt b).support) :
+    Base.supportInternalDirectSumEquiv hEi hEt b s =
+      ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩ :=
+  rfl
+
+@[simp]
+theorem Base.coe_supportInternalDirectSumEquiv_symm
+    (b : ∀ c, (P c).Base) (s : Σ c, (b c).support) :
+    ((Base.supportInternalDirectSumEquiv hEi hEt b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ :=
+  rfl
+
+/-- Reindexing the Cartan matrix of `Base.internalDirectSum hEi hEt b` along
+`Base.supportInternalDirectSumEquiv hEi hEt b` yields the block-diagonal matrix of the summands'
+Cartan matrices. -/
+theorem Base.cartanMatrixIn_internalDirectSum [DecidableEq κ]
+    (S : Type*) [CommRing S] [Algebra S R] [FaithfulSMul S R]
+    [∀ c, (P c).IsValuedIn S] (b : ∀ c, (P c).Base) :
+    ((Base.internalDirectSum hEi hEt b).cartanMatrixIn S).reindex
+        (Base.supportInternalDirectSumEquiv hEi hEt b)
+        (Base.supportInternalDirectSumEquiv hEi hEt b) =
+      Matrix.blockDiagonal' fun c ↦ (b c).cartanMatrixIn S := by
+  ext ⟨c, i⟩ ⟨d, j⟩
+  by_cases hcd : c = d
+  · subst hcd
+    simp [Base.cartanMatrixIn_def, internalDirectSum_pairingIn_same]
+  · simp [Base.cartanMatrixIn_def, Matrix.blockDiagonal'_apply_ne _ _ _ hcd,
+      internalDirectSum_pairingIn_ne, hcd]
 
 end Internal
 

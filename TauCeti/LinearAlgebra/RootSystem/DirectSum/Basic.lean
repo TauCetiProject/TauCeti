@@ -88,26 +88,14 @@ private theorem piReflectionPerm_ne {c d : κ} (hcd : c ≠ d) (i : ι c) (j : �
   simp [piReflectionPerm, Ne.symm hcd]
 
 omit [Fintype κ] in
-private theorem pi_single_root_ne_single {c d : κ} (hdc : d ≠ c) (i : ι d) (x : M c) :
-    Pi.single d ((P d).root i) ≠ Pi.single c x := by
-  intro h
-  have h0 : (P d).root i = 0 := by simpa [Pi.single_eq_of_ne hdc] using congrFun h d
-  exact (P d).ne_zero i h0
-
-omit [Fintype κ] in
 private theorem pi_root_injective :
-    Function.Injective fun s : Σ c, ι c ↦ Pi.single s.1 ((P s.1).root s.2) := by
-  rintro ⟨c, i⟩ ⟨d, j⟩ h
-  by_cases hcd : c = d
-  · subst hcd
-    have hi : (P c).root i = (P c).root j := by simpa using congrFun h c
-    exact congrArg (Sigma.mk c) ((P c).root.injective hi)
-  · exact (pi_single_root_ne_single P hcd i _ h).elim
+    Function.Injective fun s : Σ c, ι c ↦ Pi.single s.1 ((P s.1).root s.2) :=
+  Pi.injective_sigma_single (fun c ↦ (P c).root.injective) fun c i ↦ (P c).ne_zero i
 
 omit [Fintype κ] in
 private theorem pi_coroot_injective :
     Function.Injective fun s : Σ c, ι c ↦ Pi.single s.1 ((P s.1).coroot s.2) :=
-  pi_root_injective fun c ↦ (P c).flip
+  Pi.injective_sigma_single (fun c ↦ (P c).coroot.injective) fun c i ↦ (P c).ne_zero' i
 
 /-- **The finite external direct sum of a family of root pairings.**
 
@@ -148,10 +136,6 @@ noncomputable def pi : RootPairing (Σ c, ι c) R (∀ c, M c) (∀ c, N c) wher
 theorem pi_toLinearMap :
     (pi P).toLinearMap = LinearMap.piPairing fun c ↦ (P c).toLinearMap :=
   (rfl)
-
-theorem pi_toLinearMap_apply (x : ∀ c, M c) (y : ∀ c, N c) :
-    (pi P).toLinearMap x y = ∑ c, (P c).toLinearMap (x c) (y c) :=
-  LinearMap.piPairing_apply_apply _ x y
 
 @[simp]
 theorem pi_root (c : κ) (i : ι c) :
@@ -238,25 +222,25 @@ theorem single_mem_range_pi_root_iff (c : κ) (x : M c) :
   rintro ⟨⟨d, i⟩, h⟩
   rcases eq_or_ne d c with rfl | hdc
   · exact ⟨i, by simpa [pi_root] using congrFun h d⟩
-  · exact (pi_single_root_ne_single P hdc i x h).elim
-
-/-- The coroots of a finite direct sum are the union of the coordinate images of the summands'
-coroots. -/
-theorem range_pi_coroot :
-    range (pi P).coroot = ⋃ c, Pi.single c '' range (P c).coroot :=
-  range_pi_root fun c ↦ (P c).flip
-
-/-- A one-point coweight `Pi.single c y` is a coroot of `RootPairing.pi P` iff `y` is a coroot of
-`P c`. -/
-theorem single_mem_range_pi_coroot_iff (c : κ) (y : N c) :
-    Pi.single c y ∈ range (pi P).coroot ↔ y ∈ range (P c).coroot :=
-  single_mem_range_pi_root_iff (fun c ↦ (P c).flip) c y
+  · exact (Pi.single_ne_single hdc ((P d).ne_zero i) x h).elim
 
 /-- Flipping a finite direct sum of root pairings gives the finite direct sum of the flipped
 pairings. -/
 @[simp]
 theorem pi_flip : (pi P).flip = pi fun c ↦ (P c).flip :=
   ext_of_coroot (LinearMap.flip_piPairing _) rfl rfl
+
+/-- The coroots of a finite direct sum are the union of the coordinate images of the summands'
+coroots. -/
+theorem range_pi_coroot :
+    range (pi P).coroot = ⋃ c, Pi.single c '' range (P c).coroot := by
+  simpa only [← flip_root, pi_flip] using range_pi_root fun c ↦ (P c).flip
+
+/-- A one-point coweight `Pi.single c y` is a coroot of `RootPairing.pi P` iff `y` is a coroot of
+`P c`. -/
+theorem single_mem_range_pi_coroot_iff (c : κ) (y : N c) :
+    Pi.single c y ∈ range (pi P).coroot ↔ y ∈ range (P c).coroot := by
+  simpa only [← flip_root, pi_flip] using single_mem_range_pi_root_iff (fun c ↦ (P c).flip) c y
 
 /-! ### Structural properties -/
 
@@ -266,8 +250,7 @@ theorem mem_span_pi_root_image_iff (S : Type*) [Semiring S] [∀ c, Module S (M 
     (s : ∀ c, Set (ι c)) (x : ∀ c, M c) :
     x ∈ span S ((pi P).root '' (Set.univ.sigma s)) ↔ ∀ c, x c ∈ span S ((P c).root '' s c) := by
   have himage : (pi P).root '' (Set.univ.sigma s) = ⋃ c, Pi.single c '' ((P c).root '' s c) := by
-    rw [coe_pi_root, Pi.image_sigma_single (fun c ↦ ⇑(P c).root)]
-    simp only [Set.mem_univ, Set.iUnion_true]
+    simp [coe_pi_root, Set.image_sigma_eq_iUnion, Set.image_image]
   rw [himage, Submodule.span_iUnion_single]
   simp
 
@@ -411,7 +394,14 @@ variable {κ κ' R : Type*} [Fintype κ] [DecidableEq κ] [Fintype κ'] [Decidab
 
 /-- **Functoriality of finite direct sums of root pairings**: a bijection `eκ : κ ≃ κ'` of summand
 indices together with equivalences `e c : (P c).Equiv (Q (eκ c))` induces an equivalence between
-`RootPairing.pi P` and `RootPairing.pi Q`. -/
+`RootPairing.pi P` and `RootPairing.pi Q`.
+
+On root indices, `indexEquiv` retags each root `⟨c, i⟩ ↦ ⟨eκ c, (e c).indexEquiv i⟩`
+(`RootPairing.Equiv.piCongr_indexEquiv`). On weights, `weightMap` sends coordinate `c` to
+coordinate `eκ c` via `(e c).weightMap` (`RootPairing.Equiv.piCongr_weightMap_apply`,
+`RootPairing.Equiv.piCongr_weightMap_single`). Contravariantly on coweights, `coweightMap` reads
+coordinate `eκ c` back into coordinate `c` via `(e c).coweightMap`
+(`RootPairing.Equiv.piCongr_coweightMap_apply`). -/
 noncomputable def Equiv.piCongr (eκ : κ ≃ κ') (e : ∀ c, (P c).Equiv (Q (eκ c))) :
     (pi P).Equiv (pi Q) where
   weightMap := (LinearEquiv.piCongrRight fun c ↦ (e c).weightEquiv).trans
@@ -423,7 +413,7 @@ noncomputable def Equiv.piCongr (eκ : κ ≃ κ') (e : ∀ c, (P c).Equiv (Q (e
     refine LinearMap.ext fun y ↦ LinearMap.ext fun x ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe,
       LinearEquiv.trans_apply, LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply,
-      pi_toLinearMap_apply]
+      pi_toLinearMap, LinearMap.piPairing_apply_apply]
     rw [← eκ.sum_comp]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     simp only [LinearEquiv.piCongrLeft_apply_apply, LinearEquiv.piCongrRight_apply,
@@ -507,15 +497,15 @@ theorem Equiv.piCongr_comp
   refine Equiv.ext (LinearMap.ext fun x ↦ funext fun c'' ↦ ?_)
     (LinearMap.ext fun y ↦ funext fun c ↦ ?_) (_root_.Equiv.ext fun ⟨c, i⟩ ↦ ?_)
   · obtain ⟨c, rfl⟩ := (eκ.trans eκ').surjective c''
-    simp only [Equiv.toHom_comp, Hom.comp, LinearMap.comp_apply, _root_.Equiv.trans_apply]
+    simp only [Equiv.toHom_comp, Hom.comp_weightMap_apply, _root_.Equiv.trans_apply]
     rw [Equiv.piCongr_weightMap_apply, Equiv.piCongr_weightMap_apply]
     exact (Equiv.piCongr_weightMap_apply (eκ.trans eκ')
       (fun c ↦ Equiv.comp (e' (eκ c)) (e c)) x c).symm
-  · simp only [Equiv.toHom_comp, Hom.comp, LinearMap.comp_apply, _root_.Equiv.trans_apply]
+  · simp only [Equiv.toHom_comp, Hom.comp_coweightMap_apply, _root_.Equiv.trans_apply]
     rw [Equiv.piCongr_coweightMap_apply, Equiv.piCongr_coweightMap_apply]
     exact (Equiv.piCongr_coweightMap_apply (eκ.trans eκ')
       (fun c ↦ Equiv.comp (e' (eκ c)) (e c)) y c).symm
-  · simp only [Equiv.toHom_comp, Hom.comp, _root_.Equiv.trans_apply]
+  · simp only [Equiv.toHom_comp, Hom.comp_indexEquiv_apply, _root_.Equiv.trans_apply]
     rw [Equiv.piCongr_indexEquiv, Equiv.piCongr_indexEquiv]
     exact (Equiv.piCongr_indexEquiv (eκ.trans eκ')
       (fun c ↦ Equiv.comp (e' (eκ c)) (e c)) c i).symm
