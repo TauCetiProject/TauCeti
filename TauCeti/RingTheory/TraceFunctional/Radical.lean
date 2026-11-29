@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -64,6 +65,32 @@ theorem traceRadical_restrictScalars_eq_ker :
     (τ.traceRadical hτ).restrictScalars R = ker ((LinearMap.mul R A).compr₂ τ) := by
   ext x
   simp [mem_traceRadical, LinearMap.ext_iff]
+
+/-- Representatives of a linearly independent family in the trace quotient induce linearly
+independent multiplication-pairing functionals on the original algebra. -/
+theorem linearIndependent_trace_mul_of_quotient
+    {k A ι : Type*} [Field k] [Ring A] [Algebra k A]
+    (t : A →ₗ[k] k) (t_comm : ∀ x y, t (x * y) = t (y * x)) (s : ι → A)
+    (hs : LinearIndependent k (Ideal.Quotient.mk (t.traceRadical t_comm) ∘ s)) :
+    LinearIndependent k fun i y ↦ t (s i * y) := by
+  let p := (t.traceRadical t_comm).restrictScalars k
+  let f := (LinearMap.mul k A).compr₂ t
+  have hp : p = ker f := t.traceRadical_restrictScalars_eq_ker t_comm
+  let q := (Submodule.Quotient.restrictScalarsEquiv k (t.traceRadical t_comm)).symm
+  let pairing : A ⧸ t.traceRadical t_comm →ₗ[k] (A →ₗ[k] k) :=
+    p.liftQ f hp.le ∘ₗ q.toLinearMap
+  have pairing_mk (a : A) :
+      ⇑(pairing (Ideal.Quotient.mk (t.traceRadical t_comm) a)) = (fun b ↦ t (a * b)) := by
+    funext b
+    simp only [pairing, q, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      ← Ideal.Quotient.mk_eq_mk, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
+      Submodule.liftQ_apply, f, LinearMap.compr₂_apply, LinearMap.mul_apply']
+  have hker : ker pairing = ⊥ :=
+    LinearMap.ker_eq_bot.mpr ((LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot' p f hp)).comp
+      q.injective)
+  have h_ltoFun : ker (ltoFun k A k k) = ⊥ := by aesop
+  simpa only [Function.comp_def, LinearMap.comp_apply, ltoFun_apply, pairing_mk] using
+    (hs.map' pairing hker).map' (ltoFun k A k k) h_ltoFun
 
 /-- Vanishing against left factors gives the same radical. -/
 theorem mem_traceRadical_iff_left {x : A} :

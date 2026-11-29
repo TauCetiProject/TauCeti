@@ -58,30 +58,6 @@ theorem map_mul_comm_of_trace_identities
   simpa [Matrix.trace_mul_comm (m := n) (n := n), sub_eq_zero] using
     h_alg (X (x * y - y * x))
 
-private lemma linearIndependent_trace_mul_of_quotient
-    {k A ι : Type*} [Field k] [Ring A] [Algebra k A]
-    (t : A →ₗ[k] k) (t_comm : ∀ x y, t (x * y) = t (y * x)) (s : ι → A)
-    (hs : LinearIndependent k (Ideal.Quotient.mk (t.traceRadical t_comm) ∘ s)) :
-    LinearIndependent k fun i y ↦ t (s i * y) := by
-  let p := (t.traceRadical t_comm).restrictScalars k
-  let f := (LinearMap.mul k A).compr₂ t
-  have hp : p = ker f := t.traceRadical_restrictScalars_eq_ker t_comm
-  let q := (Submodule.Quotient.restrictScalarsEquiv k (t.traceRadical t_comm)).symm
-  let pairing : A ⧸ t.traceRadical t_comm →ₗ[k] (A →ₗ[k] k) :=
-    p.liftQ f hp.le ∘ₗ q.toLinearMap
-  have pairing_mk (a : A) :
-      ⇑(pairing (Ideal.Quotient.mk (t.traceRadical t_comm) a)) = (fun b ↦ t (a * b)) := by
-    funext b
-    simp only [pairing, q, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      ← Ideal.Quotient.mk_eq_mk, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
-      Submodule.liftQ_apply, f, LinearMap.compr₂_apply, LinearMap.mul_apply']
-  have hker : ker pairing = ⊥ :=
-    LinearMap.ker_eq_bot.mpr ((LinearMap.ker_eq_bot.mp (ker_liftQ_eq_bot' p f hp)).comp
-      q.injective)
-  have h_ltoFun : ker (ltoFun k A k k) = ⊥ := by aesop
-  simpa only [Function.comp_def, LinearMap.comp_apply, ltoFun_apply, pairing_mk] using
-    (hs.map' pairing hker).map' (ltoFun k A k k) h_ltoFun
-
 /-- Vanishing trace-pairing minors of size `d + 1` bound the rank of the trace quotient by `d`. -/
 theorem rank_quotient_traceRadical_le_of_det_eq_zero
     {k A : Type*} [Field k] [Ring A] [Algebra k A]

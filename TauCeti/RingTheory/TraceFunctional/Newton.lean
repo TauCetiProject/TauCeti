@@ -12,9 +12,10 @@ import Mathlib.Tactic.Ring
 # Newton identities for linear forms on geometric powers
 
 For an algebra element satisfying `y * y = l • y`, integral Newton polynomials evaluated at
-`τ (y ^ i)` are falling products in `τ y`. Vanishing in degree `d + 1` forces `τ y = j * l`
-for a natural number `j ≤ d`. The cases `l = 1` and `l = 0` give bounded natural values on
-idempotents and vanishing on square-zero elements, respectively.
+`τ (y ^ i)` are falling products in `τ y` over any commutative scalar ring `k`.
+If `NoZeroDivisors k`, vanishing in degree `d + 1` forces `τ y = j * l` for a natural
+number `j ≤ d`. Under the same assumption, the cases `l = 1` and `l = 0` give bounded
+natural values on idempotents and vanishing on square-zero elements, respectively.
 
 ## Main results
 
@@ -69,8 +70,8 @@ lemma eval_integralNewtonPolynomial_of_geometric
     ring
 
 /-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y * y = l • y`.
-If `integralNewtonPolynomial (d + 1) 1` vanishes at `i ↦ τ (y ^ i)`, then
-`τ y = j * l` for some natural number `j ≤ d`. -/
+If `NoZeroDivisors k` and `integralNewtonPolynomial (d + 1) 1` vanishes at
+`i ↦ τ (y ^ i)`, then `τ y = j * l` for some natural number `j ≤ d`. -/
 lemma exists_nat_mul_of_integralNewtonPolynomial_eq_zero
     [NoZeroDivisors k] {A : Type*} [Semiring A] [Algebra k A]
     (τ : A →ₗ[k] k) {l : k} {y : A} (hy : y * y = l • y) {d : ℕ}
