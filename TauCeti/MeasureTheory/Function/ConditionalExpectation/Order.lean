@@ -8,11 +8,15 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 
 /-!
-# Strict positivity of conditional expectations
+# Strict positivity and boundedness of conditional expectations
 
 For a nonnegative integrable real random variable, its conditional expectation is
 strictly positive almost everywhere on the event where the variable is strictly positive.
 This applies to terminal densities, including conditioning at a bounded stopping time.
+
+The conditional expectation `μ[f | m]` of an essentially bounded function is integrable against
+every finite measure `ρ` on `m` with `ρ ≪ μ.trim hm`
+(`MeasureTheory.Measure.AbsolutelyContinuous.integrable_condExp_of_ae_norm_le`).
 -/
 
 public section
@@ -43,5 +47,18 @@ theorem Integrable.condExp_pos {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : M
     {f : Ω → ℝ} (hf : Integrable f μ) (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
     (hpos : ∀ᵐ ω ∂μ, 0 < f ω) : ∀ᵐ ω ∂μ, 0 < μ[f | m] ω :=
   hpos.mp (hf.ae_pos_imp_condExp_pos hm (hpos.mono fun _ h ↦ h.le))
+
+/-- If `ρ` is a finite measure on `m` with `ρ ≪ μ.trim hm`, the conditional expectation
+`μ[f | m]` of a function bounded `μ`-almost everywhere is `ρ`-integrable. -/
+theorem Measure.AbsolutelyContinuous.integrable_condExp_of_ae_norm_le {S E : Type*}
+    {m m0 : MeasurableSpace S} {μ : Measure[m0] S} {hm : m ≤ m0} {ρ : Measure[m] S}
+    [IsFiniteMeasure ρ] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (hac : ρ ≪ μ.trim hm) {f : S → E} {R : ℝ} (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ R) :
+    Integrable (μ[f | m]) ρ := by
+  have hg : StronglyMeasurable[m] (μ[f | m]) := stronglyMeasurable_condExp
+  have hR : (fun x => ‖μ[f | m] x‖) ≤ᵐ[μ.trim hm] fun _ => R :=
+    StronglyMeasurable.ae_le_trim_of_stronglyMeasurable hm hg.norm stronglyMeasurable_const
+      (ae_bdd_norm_condExp_of_ae_bdd_norm hf)
+  exact Integrable.of_bound hg.aestronglyMeasurable R (hac.ae_le hR)
 
 end MeasureTheory

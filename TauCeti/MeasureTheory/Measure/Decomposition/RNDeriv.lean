@@ -47,6 +47,8 @@ real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
   `f` with values in `[0, M]`.
+* `MeasureTheory.Measure.isFiniteMeasure_withDensity_rnDeriv_trim`: for a finite measure `ρ` on a
+  sub-σ-algebra `m`, the measure `μ.withDensity (dρ / d(μ.trim hm))` is finite.
 -/
 
 public section
@@ -118,5 +120,15 @@ theorem exists_eq_withDensity_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {
   filter_upwards [rnDeriv_le_of_le_smul h] with x hx
   rw [min_eq_left (ENNReal.toReal_le_of_le_ofReal hM hx),
     ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx)]
+
+/-- For a finite measure `ρ` on a sub-σ-algebra `m ≤ m0`, the measure on `m0` with density
+`dρ / d(μ.trim hm)` with respect to `μ` is finite: by `lintegral_trim`, its mass is the
+`μ.trim hm`-integral of the density, which is at most `ρ univ`. -/
+instance isFiniteMeasure_withDensity_rnDeriv_trim {S : Type*} {m m0 : MeasurableSpace S}
+    {μ : Measure[m0] S} {hm : m ≤ m0} (ρ : Measure[m] S) [IsFiniteMeasure ρ] :
+    IsFiniteMeasure (μ.withDensity (ρ.rnDeriv (μ.trim hm))) :=
+  isFiniteMeasure_withDensity <| by
+    rw [← lintegral_trim hm (measurable_rnDeriv _ _)]
+    exact (lintegral_rnDeriv_lt_top _ _).ne
 
 end MeasureTheory.Measure
