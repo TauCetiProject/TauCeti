@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.BinaryQuadraticForm.GenusCharacter
+public import TauCeti.NumberTheory.BinaryQuadraticForm.GenusCharacter.PrimeDiscriminant
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Reflection
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusCharacter.Dirichlet
 import TauCeti.Data.Int.DivMod
@@ -27,8 +27,6 @@ that domain. Its definition gives precedence to a represented value with charact
 
 ## Main results
 
-* `IsEvenPrimeDiscriminant.isGenusChar_mul`: an even prime-discriminant character is a genus
-  character when the complementary factor is divisible by four.
 * `isGenusChar_genusChar`: the bundled product character is a genus character on the
   fundamental-divisor domain.
 * `binaryFormGenusChar_eq_binaryQuadraticFormGenusChar`: comparison of the total character
@@ -55,41 +53,6 @@ open scoped MatrixGroups
 namespace TauCeti.Multiquadratic
 
 open BinaryQuadraticForm
-
-/-- An even prime-discriminant character is a genus character of discriminant `P * e`
-when the complementary factor `e` is divisible by four. -/
-theorem IsEvenPrimeDiscriminant.isGenusChar_mul {P e : ℤ}
-    (hP : IsEvenPrimeDiscriminant P) (he : e % 4 = 0) :
-    IsGenusChar (P * e) (primeDiscriminantChar P hP.isPrimeDiscriminant) := by
-  have h₈ (s : ℤ) (χ : MulChar (ZMod 8) ℤ) : IsGenusChar (8 * (s * e)) χ := by
-    have hdiscr : 8 * (s * e) = 4 * (s * (2 * e)) := by ring
-    have hmod : (2 * e) % 8 = 0 := by omega
-    rw [hdiscr]
-    apply isGenusChar_of_emod_eight_eq_zero
-    rw [Int.mul_emod, hmod]
-    simp
-  rw [isGenusChar_iff]
-  intro x y hunit
-  rw [primeDiscriminantChar_apply_int]
-  rcases hP with hP | hP | hP
-  · have hmod : P.natAbs = 4 := by norm_num [hP]
-    rw [hmod, hP] at hunit
-    rw [hP, primeDiscriminantCharFun_neg_four]
-    have h : (-4 : ℤ) * e = 4 * (-e) := by ring
-    rw [h] at hunit ⊢
-    exact isGenusChar_iff.mp (isGenusChar_χ₄ (Or.inl (by omega))) x y hunit
-  · have hmod : P.natAbs = 8 := by norm_num [hP]
-    rw [hmod, hP] at hunit
-    rw [hP, primeDiscriminantCharFun_eight]
-    have hχ := h₈ 1 ZMod.χ₈
-    simp only [one_mul] at hχ
-    exact isGenusChar_iff.mp hχ x y hunit
-  · have hmod : P.natAbs = 8 := by norm_num [hP]
-    rw [hmod, hP] at hunit
-    rw [hP, primeDiscriminantCharFun_neg_eight]
-    have h : (-8 : ℤ) * e = 8 * (-1 * e) := by ring
-    rw [h] at hunit ⊢
-    exact isGenusChar_iff.mp (h₈ (-1) ZMod.χ₈') x y hunit
 
 /-- A prime-discriminant character is trivial on coprime values of the principal form
 when its complementary factor satisfies the dyadic congruence. -/
@@ -182,6 +145,8 @@ theorem binaryFormGenusChar_eq_one_or_eq_neg_one_or_eq_zero
   classical
   rw [binaryFormGenusChar_def]
   split_ifs <;> simp
+
+grind_pattern binaryFormGenusChar_eq_one_or_eq_neg_one_or_eq_zero => binaryFormGenusChar t Q
 
 /-- The total form character vanishes exactly when there is no represented integer coprime
 to the product of the indices. -/

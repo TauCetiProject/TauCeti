@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.ZMod.OrderOf
