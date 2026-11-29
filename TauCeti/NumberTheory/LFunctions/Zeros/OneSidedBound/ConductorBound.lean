@@ -50,9 +50,8 @@ theorem d_mul_q₁_le_pow_twelve (P : Parameters) {s : ℕ} {x : ℝ}
     have hlog₂ := one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
     linarith only [h, hlog₂, (by norm_num : (2 : ℝ)⁻¹ = 1 / 2)]
   have hternary : (l₀ s : ℝ) ≤ 81 * (s + 1) := by
-    obtain rfl | hs₀ := Nat.eq_zero_or_pos s
-    · norm_num [l₀_def]
-    · exact_mod_cast (l₀_le hs₀.ne').trans (Nat.mul_le_mul_left 81 (Nat.le_succ s))
+    exact_mod_cast (l₀_le_mul_max s).trans
+      (Nat.mul_le_mul_left 81 (max_le (by lia) (Nat.le_succ s)))
   have ht : (l₀ s : ℝ) ≤ (81 * 33 * 4) * A := by
     have h := log_le_rpow_div hx₀ (by norm_num : (0 : ℝ) < 1 / 4)
     linarith only [h, towerExponent_le hlog hdyadic, hternary, hlog]
