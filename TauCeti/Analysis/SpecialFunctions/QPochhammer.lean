@@ -105,8 +105,8 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
 * `TauCeti.differentiableOn_tprod_one_sub_pow_mul`: for `q` and `w` holomorphic on such a `U`,
   so is this product.
 * `TauCeti.qPochhammerFun`: the shifted `q`-Pochhammer product `∏_{n ≥ 0} (1 - w z^{N n + c})`,
-  together with its convergence (`TauCeti.multipliable_qPochhammerFun`), reindexing and shift
-  identities (`TauCeti.tprod_one_sub_pow_succ_mul_eq_qPochhammerFun`,
+  together with its convergence (`TauCeti.multipliable_one_sub_mul_pow_mul_add`), reindexing and
+  shift identities (`TauCeti.tprod_one_sub_pow_succ_mul_eq_qPochhammerFun`,
   `TauCeti.tprod_one_sub_pow_succ_mul_inv_eq_qPochhammerFun`,
   `TauCeti.qPochhammerFun_eq_one_sub_mul_tprod`, `TauCeti.qPochhammerFun_eq_one_sub_mul`),
   asymptotics near `0` (`TauCeti.isBigO_qPochhammerFun_sub_one`), and holomorphy on the open
@@ -932,7 +932,7 @@ theorem qPochhammerFun_zero_right {𝕜 : Type*} [CommRing 𝕜] [TopologicalSpa
 
 /-- For `0 < N`, `qPochhammerFun N 0 w 0 = 1 - w`. -/
 @[simp]
-theorem qPochhammerFun_zero_zero_right {𝕜 : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜]
+theorem qPochhammerFun_zero_right_of_zero_shift {𝕜 : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜]
     {N : ℕ} (hN : 0 < N) (w : 𝕜) : qPochhammerFun N 0 w (0 : 𝕜) = 1 - w := by
   rw [qPochhammerFun_def]
   have hfun : (fun n : ℕ ↦ 1 - w * (0 : 𝕜) ^ (N * n + 0)) = fun n ↦ if n = 0 then 1 - w else 1 := by
@@ -944,7 +944,7 @@ theorem qPochhammerFun_zero_zero_right {𝕜 : Type*} [CommRing 𝕜] [Topologic
 
 /-- For `0 < N` and `‖z‖ < 1` in a complete normed field, the shifted `q`-Pochhammer product
 `∏_{n ≥ 0} (1 - w z^{N n + c})` converges. -/
-theorem multipliable_qPochhammerFun {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+theorem multipliable_one_sub_mul_pow_mul_add {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 - w * z ^ (N * n + c) :=
   (multipliable_one_sub_mul_pow (q := z ^ N) (by simpa [norm_pow] using norm_pow_lt_one hz hN.ne')
@@ -956,7 +956,7 @@ theorem qPochhammerFun_eq_one_sub_mul {𝕜 : Type*} [NormedField 𝕜] [Complet
     {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
     qPochhammerFun N c w z = (1 - w * z ^ c) * qPochhammerFun N (N + c) w z := by
   have hm : Multipliable fun k : ℕ ↦ 1 - w * z ^ (N * (k + 1) + c) :=
-    (multipliable_qPochhammerFun hN (N + c) w hz).congr fun k ↦ by congr 2; ring
+    (multipliable_one_sub_mul_pow_mul_add hN (N + c) w hz).congr fun k ↦ by congr 2; ring
   rw [qPochhammerFun_def, tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 - w * z ^ (N * n + c)) hm,
     qPochhammerFun_def, mul_zero, zero_add]
   exact congrArg _ (tprod_congr fun k ↦ by congr 2; ring)

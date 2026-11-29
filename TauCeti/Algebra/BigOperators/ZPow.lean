@@ -31,7 +31,7 @@ allowed to vanish.
 * `Finset.prod_zpow_eq_zpow_sum` and `Finset.prod_zpow_eq_zpow_sum_of_isUnit`:
   `∏ i ∈ s, y ^ e i = y ^ ∑ i ∈ s, e i`, in a commutative group and, for a unit `y`, in a division
   commutative monoid.
-* `Finset.prod_zpow_zpow` and `Finset.prod_zpow_pow`:
+* `Finset.zpow_prod_zpow_comm` and `Finset.pow_prod_zpow_comm`:
   `(∏ i ∈ s, f i ^ m i) ^ n = ∏ i ∈ s, (f i ^ n) ^ m i` for integral and natural outer exponents
   `n` in a division commutative monoid (with additive counterparts).
 * `Finset.prod_Ioc_ite_div_ite_eq_zpow`: for `|k| ≤ N`, the product over `-N < t ≤ N` of `d` to the
@@ -68,7 +68,7 @@ theorem prod_zpow_eq_zpow_sum_of_isUnit [DivisionCommMonoid α] (s : Finset ι) 
 inner exponents: `(∏ i ∈ s, f i ^ m i) ^ n = ∏ i ∈ s, (f i ^ n) ^ m i`. -/
 @[to_additive /-- Scaling a sum of integer multiples by an integer commutes the outer multiplier
 past the inner multipliers: `n • ∑ i ∈ s, m i • f i = ∑ i ∈ s, m i • (n • f i)`. -/]
-theorem prod_zpow_zpow [DivisionCommMonoid α] (s : Finset ι) (f : ι → α) (m : ι → ℤ) (n : ℤ) :
+theorem zpow_prod_zpow_comm [DivisionCommMonoid α] (s : Finset ι) (f : ι → α) (m : ι → ℤ) (n : ℤ) :
     (∏ i ∈ s, f i ^ m i) ^ n = ∏ i ∈ s, (f i ^ n) ^ m i := by
   rw [← prod_zpow]
   exact prod_congr rfl fun i _ ↦ zpow_comm (f i) (m i) n
@@ -77,9 +77,9 @@ theorem prod_zpow_zpow [DivisionCommMonoid α] (s : Finset ι) (f : ι → α) (
 inner exponents: `(∏ i ∈ s, f i ^ m i) ^ n = ∏ i ∈ s, (f i ^ n) ^ m i`. -/
 @[to_additive /-- Scaling a sum of integer multiples by a natural number commutes the outer
 multiplier past the inner multipliers: `n • ∑ i ∈ s, m i • f i = ∑ i ∈ s, m i • (n • f i)`. -/]
-theorem prod_zpow_pow [DivisionCommMonoid α] (s : Finset ι) (f : ι → α) (m : ι → ℤ) (n : ℕ) :
+theorem pow_prod_zpow_comm [DivisionCommMonoid α] (s : Finset ι) (f : ι → α) (m : ι → ℤ) (n : ℕ) :
     (∏ i ∈ s, f i ^ m i) ^ n = ∏ i ∈ s, (f i ^ n) ^ m i := by
-  simpa only [zpow_natCast] using prod_zpow_zpow s f m n
+  simpa only [zpow_natCast] using zpow_prod_zpow_comm s f m n
 
 /-- For a nonzero `d` and `|k| ≤ N`, the product over the window `-N < t ≤ N` of `d` to the power
 `[t ≤ k] - [t ≤ 0]` is `d ^ k`. -/

@@ -30,7 +30,7 @@ product `∏ᵢ g_{aᵢ/N}^{mᵢ}` is meromorphic at every cusp `γ • ∞`, an
 
 ## Main definitions and results
 
-* `TauCeti.ModularForm.siegelPowerCuspExponent`, `siegelPowerCuspExponent_eq_bernoulliFun`:
+* `TauCeti.ModularForm.siegelPowerCuspExponent`, `siegelPowerCuspExponent_eq_mul_bernoulliFun`:
   `6 r₀² - 6 N r₀ + N² = 6 N² B₂((v 0).val / N)` (for `0 < N`), the `q_N`-order of
   `g_{v/N}^{12 N}` at `i∞` when `v ≠ 0`.
 * `TauCeti.ModularForm.siegelPowerLaurentSeries`, `siegelPowerLaurentSeries_def`,
@@ -76,7 +76,7 @@ local notation "𝕢" => Function.Periodic.qParam
 
 /-- **The cusp-order exponent of a level-`N` Siegel `(12 N)`-th power**:
 `6 r₀² - 6 N r₀ + N²` where `r₀ = (v 0).val`. For `0 < N`, this equals
-`6 N² B₂((v 0).val / N)` (`siegelPowerCuspExponent_eq_bernoulliFun`), and when `v ≠ 0` it is the
+`6 N² B₂((v 0).val / N)` (`siegelPowerCuspExponent_eq_mul_bernoulliFun`), and when `v ≠ 0` it is the
 `q_N`-order of `g_{v/N}^{12 N}` at `i∞`. -/
 def siegelPowerCuspExponent (N : ℕ) (v : Fin 2 → ZMod N) : ℤ :=
   6 * ((v 0).val : ℤ) ^ 2 - 6 * (N : ℤ) * (v 0).val + (N : ℤ) ^ 2
@@ -123,7 +123,7 @@ theorem siegelPowerCuspExponent_neg {N : ℕ} (v : Fin 2 → ZMod N) :
 
 /-- For `[NeZero N]`, `siegelPowerCuspExponent N (a mod N)` equals `6 N² B₂({a₀ / N})`, where
 `{x} = Int.fract x` is the fractional part and `B₂` is the second Bernoulli polynomial. -/
-theorem siegelPowerCuspExponent_eq_bernoulliFun {N : ℕ} [NeZero N] (a : Fin 2 → ℤ) :
+theorem siegelPowerCuspExponent_eq_mul_bernoulliFun {N : ℕ} [NeZero N] (a : Fin 2 → ℤ) :
     (siegelPowerCuspExponent N (fun i ↦ (a i : ZMod N)) : ℝ) =
       6 * (N : ℝ) ^ 2 * bernoulliFun 2 (Int.fract ((a 0 : ℝ) / N)) := by
   have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
@@ -532,7 +532,7 @@ private theorem prod_siegelFunction_div_zpow_pow_twelve_mul (N : ℕ) {ι : Type
         (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ (12 * N)) ^ m i :=
   funext fun τ ↦ by
     simpa only [Pi.pow_apply, Finset.prod_apply] using
-      Finset.prod_zpow_pow s
+      Finset.pow_prod_zpow_comm s
         (fun i ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)
 
 private theorem meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_ne_zero
