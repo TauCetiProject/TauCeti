@@ -50,29 +50,6 @@ namespace TauCeti
 
 universe u v w
 
-/-- **A faithful finitely generated projective-injective module gives positive dominant
-dimension.** Let `A` be an algebra over a commutative ring `R` and `P` a faithful `A`-module that
-is finitely generated over `R`. If `P` is projective and injective over `A`, then the regular
-module embeds into a finite power of `P`, so `A` has positive dominant dimension. -/
-theorem one_le_dominantDimension_of_faithfulSMul (R : Type u) [CommRing R] (A : Type v) [Ring A]
-    [Algebra R A] (P : Type w) [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
-    [Module.Finite R P] [FaithfulSMul A P] [Module.Projective A P] [Module.Injective A P] :
-    1 ≤ dominantDimension A := by
-  obtain ⟨n, g, hg⟩ := exists_injective_pi_of_faithfulSMul R A P
-  -- The finite power can be placed in the universe of the regular module.
-  have : Module.Finite A P := .of_restrictScalars_finite R A P
-  have : Small.{v} (Fin n → P) := Module.Finite.small A _
-  have : Small.{w} A := small_of_injective hg
-  let e := (Shrink.linearEquiv.{v} A (Fin n → P)).symm
-  have : Module.Injective A (Shrink.{v} (Fin n → P)) :=
-    Module.Injective.of_ringEquiv (RingEquiv.refl A) e
-  let g' := ModuleCat.ofHom (e.toLinearMap ∘ₗ g)
-  rw [dominantDimension_eq_dominantDimension_of]
-  exact CategoryTheory.one_le_dominantDimension_iff.2
-    ⟨_, g', (ModuleCat.mono_iff_injective g').2 (e.injective.comp hg),
-      (IsProjective.iff_projective _).1 inferInstance,
-      Module.injective_object_of_injective_module _ _⟩
-
 variable (R : Type u) [CommRing R] [IsArtinianRing R]
   (A : Type v) [Ring A] [Algebra R A] [Module.Finite R A]
 

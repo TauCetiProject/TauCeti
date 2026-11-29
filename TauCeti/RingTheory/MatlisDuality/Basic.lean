@@ -507,7 +507,7 @@ theorem MatlisDual.evalₗ_apply (N : Type w) [AddCommGroup N] [Module R N] (x :
 /-- Evaluation into the bidual is injective exactly when the maps `N → E` separate points. -/
 private theorem MatlisDual.eq_of_forall_apply_eq {N : Type w} [AddCommGroup N] [Module R N]
     (hN : Function.Injective (evalₗ R E N)) (x y : N) (h : ∀ φ : N →ₗ[R] E, φ x = φ y) : x = y :=
-  hN (MatlisDual.ext fun φ ↦ h (equivLinearMap R E N φ))
+  hN (MatlisDual.ext fun φ ↦ by rw [evalₗ_apply, evalₗ_apply]; exact h (equivLinearMap R E N φ))
 
 section Faithful
 

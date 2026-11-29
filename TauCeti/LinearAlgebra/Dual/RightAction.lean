@@ -128,15 +128,15 @@ theorem linearMapRightAction_apply_apply (a : A) (φ : N →ₗ[k] E) (x : N) :
 right of `N`. -/
 theorem faithfulSMul_of_injective_linearMapRightAction
     (h : Function.Injective (linearMapRightAction k N E (A := A))) : FaithfulSMul Aᵐᵒᵖ N :=
-  ⟨fun {a b} hab ↦ MulOpposite.unop_injective <| h <| by ext φ x; simp [hab x]⟩
+  faithfulSMul_of_injective_linearMapOpAction k N E
+    ((Function.Injective.of_comp_iff' _ (RingEquiv.opOp A).bijective).mp h)
 
 /-- If the maps `N → E` separate the points of a faithful right `A`-module `N`, then `A` acts
 faithfully on `Hom_k(N, E)` by precomposition. -/
 theorem injective_linearMapRightAction [FaithfulSMul Aᵐᵒᵖ N]
     (hE : ∀ x y : N, (∀ φ : N →ₗ[k] E, φ x = φ y) → x = y) :
     Function.Injective (linearMapRightAction k N E (A := A)) :=
-  fun _ _ hab ↦ MulOpposite.op_injective <| FaithfulSMul.eq_of_smul_eq_smul fun x ↦
-    hE _ _ fun φ ↦ by simpa using LinearMap.congr_fun (LinearMap.congr_fun hab φ) x
+  (injective_linearMapOpAction k N E hE).comp (RingEquiv.opOp A).injective
 
 end RightModule
 
