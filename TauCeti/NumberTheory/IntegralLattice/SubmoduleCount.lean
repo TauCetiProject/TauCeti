@@ -298,8 +298,7 @@ private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
       fun {N} hN k ↦ stalkPower_le_of_cardQuot_dvd P hP a hi ha k (N := N k)
         (hN ▸ Finset.dvd_prod_of_mem (fun l ↦ (N l).cardQuot) (Finset.mem_univ k))))))
 
-private theorem absNorm_eq_residueCard [Infinite R] [Ring.HasFiniteQuotients R]
-    (P : HeightOneSpectrum R) :
+private theorem absNorm_eq_residueCard [Infinite R] (P : HeightOneSpectrum R) :
     absNorm P.asIdeal = Nat.card (ResidueField (PrimeLocalRing P)) :=
   (Ideal.absNorm_eq_natCard _).trans (Nat.card_congr
     (IsLocalization.AtPrime.equivQuotMaximalIdeal P.asIdeal (PrimeLocalRing P)).toEquiv)
@@ -347,7 +346,7 @@ private theorem one_lt_absNorm [Infinite R] [Ring.HasFiniteQuotients R]
 
 /-- A local submodule of nonzero index has index the residue cardinality raised to the length of
 its quotient. -/
-private theorem cardQuot_eq_absNorm_pow_length [Infinite R] [Ring.HasFiniteQuotients R]
+private theorem cardQuot_eq_absNorm_pow_length [Infinite R]
     {P : HeightOneSpectrum R} {N : Submodule (PrimeLocalRing P) (Stalk P M)}
     (hN : N.cardQuot ≠ 0) :
     N.cardQuot = absNorm P.asIdeal ^ (Module.length (PrimeLocalRing P) (Stalk P M ⧸ N)).toNat := by
@@ -372,7 +371,7 @@ private noncomputable def lengthIdeal {S : Finset (HeightOneSpectrum R)}
     mem_nonZeroDivisors_of_ne_zero (Finset.prod_ne_zero_iff.mpr fun P _ ↦ pow_ne_zero _
       P.val.ne_bot)⟩
 
-private theorem absNorm_lengthIdeal [Infinite R] [Ring.HasFiniteQuotients R]
+private theorem absNorm_lengthIdeal [Infinite R]
     {S : Finset (HeightOneSpectrum R)}
     {N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M)}
     (hN : ∀ P, (N P).cardQuot ≠ 0) :
