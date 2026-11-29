@@ -42,6 +42,7 @@ For the `p`-th power map of a ring in which `p` vanishes this colimit is the per
   from `R` to the colimit is injective, resp. bijective, exactly when `φ` is.
 * `RingHom.IterateColimit.map_injective_iff`, `RingHom.IterateColimit.map_surjective_iff`:
   criteria for the induced map of colimits to be injective or surjective.
+* `RingHom.IterateColimit.map_surjective`: a surjective map induces a surjection on colimits.
 -/
 
 public noncomputable section
@@ -293,6 +294,14 @@ theorem map_surjective_iff (g : R →+* S) (hg : Function.Semiconj g φ ψ) :
     obtain ⟨n, y, rfl⟩ := exists_eq_mk z
     obtain ⟨k, x, hx⟩ := h y
     exact ⟨mk φ (n + k) x, by rw [map_mk, ← hx, mk_add_iterate]⟩
+
+/-- A surjective ring homomorphism intertwining two endomorphisms induces a surjective map of
+their iterate colimits. -/
+theorem map_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
+    (hsurj : Function.Surjective g) : Function.Surjective (map φ ψ g hg) := by
+  refine (map_surjective_iff g hg).2 fun y ↦ ?_
+  obtain ⟨x, hx⟩ := hsurj y
+  exact ⟨0, x, hx.symm⟩
 
 end Map
 
