@@ -103,9 +103,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isTorsionFree_appTop {R : Type u} [C
     Module.IsTorsionFree R Γ(X, ⊤) := by
   let := ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.toAlgebra
   refine ⟨fun r hr c₁ c₂ hc ↦ ?_⟩
-  -- The image of `r` is a nonzerodivisor on every affine open of `X`, hence on `X` itself.
-  refine Scheme.isSMulRegular_map_of_forall_affineOpens le_rfl
-    (fun W _ ↦ f.isSMulRegular_map_appTop (Scheme.isSMulRegular_ΓSpecIso_inv hr.left) W) ?_
-  simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using hc
+  have hreg := f.isSMulRegular_appLE (isAffineOpen_top _) (V := ⊤) le_top
+    (Scheme.isSMulRegular_ΓSpecIso_inv hr.left)
+  rw [show f.appLE ⊤ ⊤ le_top = f.appTop from f.appLE_eq_app] at hreg
+  exact hreg (by simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using hc)
 
 end TauCeti

@@ -69,7 +69,7 @@ are the hypotheses of the ring-level finiteness theorem
 * `TauCeti.Model.normalizationDesc`: the morphism of models out of the normalization given by the
   universal property of relative normalization.
 * `TauCeti.Model.normalizationLift`: the unique factorization through `M.normalization` of any
-  morphism of models `N ⟶ M` whose source has normal total space.
+  morphism of models `N ⟶ M` whose source relative normalization morphism is an isomorphism.
 
 ## Main results
 
@@ -90,7 +90,8 @@ are the hypotheses of the ring-level finiteness theorem
   `TauCeti.Model.isIso_normalizationHom`: when the total space of `M` is already normal,
   `M.genericι.fromNormalization` and `M.normalizationHom` are isomorphisms.
 * `TauCeti.Model.normalizationLift_normalizationHom` and `TauCeti.Model.eq_normalizationLift`:
-  any morphism from a normal model factors uniquely through `M.normalization`.
+  any morphism from a model with trivial relative normalization (in particular, a normal model)
+  factors uniquely through `M.normalization`.
 
 ## References
 
@@ -361,10 +362,11 @@ theorem eq_normalizationDesc {f : N ⟶ M} [IsIntegralHom f.hom] {g : M.normaliz
   · rw [← comp_hom, hg, normalizationHom_hom]
   · rw [← comp_hom, normalizationDesc_comp, normalizationHom_hom]
 
-/-- **Factorization through the normalization from a normal model: the lift.** Any morphism of
-models `f : N ⟶ M` from a model `N` with normal total space factors uniquely through
+/-- **Factorization through the normalization from a model with trivial relative normalization:
+the lift.** Any morphism of models `f : N ⟶ M` from a model `N` whose relative normalization
+morphism is an isomorphism (in particular, any normal model) factors uniquely through
 `M.normalization`. -/
-def normalizationLift [AlgebraicGeometry.IsNormalScheme N.total] (f : N ⟶ M) :
+def normalizationLift [IsIso N.genericι.fromNormalization] (f : N ⟶ M) :
     N ⟶ M.normalization where
   hom := N.genericι.normalizationLift M.genericι (𝟙 C) f.hom (by simp)
   overBase := by
@@ -374,21 +376,22 @@ def normalizationLift [AlgebraicGeometry.IsNormalScheme N.total] (f : N ⟶ M) :
 /-- The lift of `f` to `M.normalization` has the scheme-level normalization lift as underlying
 morphism. -/
 @[simp]
-lemma normalizationLift_hom [AlgebraicGeometry.IsNormalScheme N.total] (f : N ⟶ M) :
+lemma normalizationLift_hom [IsIso N.genericι.fromNormalization] (f : N ⟶ M) :
     (normalizationLift f).hom =
       N.genericι.normalizationLift M.genericι (𝟙 C) f.hom (by simp) :=
   (rfl)
 
 /-- The lift of `f` to `M.normalization` commutes with `M.normalizationHom`. -/
 @[reassoc (attr := simp)]
-lemma normalizationLift_normalizationHom [AlgebraicGeometry.IsNormalScheme N.total]
+lemma normalizationLift_normalizationHom [IsIso N.genericι.fromNormalization]
     (f : N ⟶ M) :
     normalizationLift f ≫ M.normalizationHom = f :=
   Hom.ext (by simp)
 
 /-- **Uniqueness of factorization into the normalization model.** Every morphism of models
-`g : N ⟶ M.normalization` over `M` agrees with `normalizationLift f`. -/
-theorem eq_normalizationLift [AlgebraicGeometry.IsNormalScheme N.total] {f : N ⟶ M}
+`g : N ⟶ M.normalization` over `M` from a model whose relative normalization morphism is an
+isomorphism agrees with `normalizationLift f`. -/
+theorem eq_normalizationLift [IsIso N.genericι.fromNormalization] {f : N ⟶ M}
     {g : N ⟶ M.normalization} (hg : g ≫ M.normalizationHom = f) :
     g = normalizationLift f := by
   refine Hom.ext (N.genericι.eq_normalizationLift M.genericι (by simp) (by simp) ?_)

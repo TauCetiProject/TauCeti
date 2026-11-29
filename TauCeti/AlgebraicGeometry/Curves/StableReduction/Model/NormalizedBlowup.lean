@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Blowup
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CartierDivisor
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.RegularLocus
 
+import TauCeti.AlgebraicGeometry.Blowup.IsoLocus
+
 /-!
 # Normalized blowups of models of curves
 
@@ -39,8 +41,8 @@ blowup is the blowup away from the closure of `x`.
 * `TauCeti.Model.normalizedBlowupOfIdealHom M I hC`: the normalized-blowup morphism for an ideal
   sheaf `I`, as a morphism of models.
 * `TauCeti.Model.normalizedBlowupOfIdealLift`: the unique factorization through
-  `M.normalizedBlowupOfIdeal I hC` of a morphism from a normal model along which `I` pulls back
-  to an effective Cartier divisor.
+  `M.normalizedBlowupOfIdeal I hC` of a morphism from a model with trivial relative normalization
+  along which `I` pulls back to an effective Cartier divisor.
 * `TauCeti.Model.normalizedBlowup M x hx`: the normalized blowup of `M` in a point `x` of the
   special fibre, as a model of `C`.
 * `TauCeti.Model.normalizedBlowupHom M x hx`: the normalized blowup morphism at `x`, as a morphism
@@ -53,11 +55,14 @@ blowup is the blowup away from the closure of `x`.
 * `TauCeti.Model.isIso_normalizedBlowupOfIdealHom_iff`: when `M.total` is normal,
   `M.normalizedBlowupOfIdealHom I hC` is an isomorphism if and only if `I` is already an effective
   Cartier divisor.
+* `TauCeti.Model.isIso_morphismRestrict_normalizedBlowupOfIdealHom_iff`: over a normal open `U`
+  of `M.total`, `M.normalizedBlowupOfIdealHom I hC` is an isomorphism over `U` if and only if
+  `I.comap U.ι` is an effective Cartier divisor.
 * `TauCeti.Model.centre_normalizedBlowupOfIdealHom_subset`: a normalized blowup of a normal model
   along `I` is an isomorphism away from `I.support`.
 * `TauCeti.Model.normalizedBlowupOfIdealLift_normalizedBlowupOfIdealHom` and
   `TauCeti.Model.eq_normalizedBlowupOfIdealLift`: the universal property of the normalized blowup
-  along `I` for morphisms from normal models.
+  along `I` for morphisms from models whose relative normalization is an isomorphism.
 * `TauCeti.Model.isNormalScheme_normalizedBlowup` and
   `TauCeti.Model.finite_compl_regularLocus_normalizedBlowup`: a normalized blowup of a model in
   `x` is a normal model with finitely many singular points (and proper when `M` is).
@@ -152,36 +157,54 @@ theorem isIso_normalizedBlowupOfIdealHom_iff [IsNormalScheme M.total] :
     rw [normalizedBlowupOfIdealHom_eq]
     infer_instance
 
+/-- Over a normal open `U` of `M.total`, the normalized-blowup morphism is an isomorphism over `U`
+if and only if the restriction of `I` to `U` is already an effective Cartier divisor. -/
+theorem isIso_morphismRestrict_normalizedBlowupOfIdealHom_iff (U : M.total.Opens)
+    [IsNormalScheme U] :
+    IsIso ((M.normalizedBlowupOfIdealHom I hC).hom ∣_ U) ↔ (I.comap U.ι).IsEffectiveCartier := by
+  refine ⟨fun _ ↦ ?_, fun hU ↦ ?_⟩
+  · have hEC : (I.comap (((M.normalizedBlowupOfIdealHom I hC).hom ⁻¹ᵁ U).ι ≫
+        (M.normalizedBlowupOfIdealHom I hC).hom)).IsEffectiveCartier := by
+      rw [Scheme.IdealSheafData.comap_comp]
+      exact (M.isEffectiveCartier_comap_normalizedBlowupOfIdealHom I hC).comap _
+    rw [← morphismRestrict_ι, Scheme.IdealSheafData.comap_comp] at hEC
+    have hEC' := hEC.comap (inv ((M.normalizedBlowupOfIdealHom I hC).hom ∣_ U))
+    rwa [← Scheme.IdealSheafData.comap_comp, IsIso.inv_hom_id,
+      Scheme.IdealSheafData.comap_id] at hEC'
+  · have hblow : IsIso (I.blowupToBase ∣_ U) := (I.isIso_blowupToBase_restrict_iff U).mpr hU
+    have : IsNormalScheme (I.blowupToBase ⁻¹ᵁ U) := .of_isOpenImmersion (I.blowupToBase ∣_ U)
+    have hnorm := (Scheme.Hom.le_isoLocus_iff _).mp
+      ((M.blowup I hC).le_isoLocus_fromNormalization_genericι (I.blowupToBase ⁻¹ᵁ U))
+    rw [normalizedBlowupOfIdealHom_hom, morphismRestrict_comp]
+    exact IsIso.comp_isIso' hnorm hblow
+
 /-- **A normalized blowup of a normal model changes nothing away from its centre.** If the total
 space of `M` is normal, the normalized blowup of `M` along `I` is an isomorphism over the
 complement of `I.support`. -/
 theorem centre_normalizedBlowupOfIdealHom_subset [IsNormalScheme M.total] :
     (M.normalizedBlowupOfIdealHom I hC).hom.centre ⊆ (I.support : Set M.total) := by
-  -- Over the complement `W` of the centre the blowup is an isomorphism, so its preimage in the
-  -- blowup is normal and the normalization changes nothing over it.
-  let W := I.support.compl
-  have : IsNormalScheme (I.blowupToBase ⁻¹ᵁ W) := .of_isOpenImmersion (I.blowupToBase ∣_ W)
-  have h := (Scheme.Hom.le_isoLocus_iff _).mp
-    ((M.blowup I hC).le_isoLocus_fromNormalization_genericι (I.blowupToBase ⁻¹ᵁ W))
-  have hW : IsIso ((M.normalizedBlowupOfIdealHom I hC).hom ∣_ W) := by
-    rw [normalizedBlowupOfIdealHom_hom, morphismRestrict_comp]
-    exact IsIso.comp_isIso' h I.isIso_blowupToBase_restrict_compl_support
+  let W : M.total.Opens := I.support.compl
+  have : IsNormalScheme W := .of_isOpenImmersion W.ι
+  have hW : IsIso ((M.normalizedBlowupOfIdealHom I hC).hom ∣_ W) :=
+    (M.isIso_morphismRestrict_normalizedBlowupOfIdealHom_iff I hC W).mpr
+      ((I.isIso_blowupToBase_restrict_iff W).mp I.isIso_blowupToBase_restrict_compl_support)
   have hdisj := (Scheme.Hom.disjoint_centre_iff _).mpr hW
   rwa [TopologicalSpace.Closeds.coe_compl, Set.disjoint_compl_left_iff_subset] at hdisj
 
 variable {M I hC} {N : Model R K C toK}
 
 /-- **The universal property of the normalized blowup: the lift.** A morphism of models
-`f : N ⟶ M` from a normal model `N` along which `I` pulls back to an effective Cartier divisor
-factors through `M.normalizedBlowupOfIdeal I hC`. -/
-def normalizedBlowupOfIdealLift [IsNormalScheme N.total]
+`f : N ⟶ M` from a model `N` whose relative normalization morphism is an isomorphism (in
+particular, any normal model) along which `I` pulls back to an effective Cartier divisor factors
+through `M.normalizedBlowupOfIdeal I hC`. -/
+def normalizedBlowupOfIdealLift [IsIso N.genericι.fromNormalization]
     (f : N ⟶ M) (hf : (I.comap f.hom).IsEffectiveCartier) :
     N ⟶ M.normalizedBlowupOfIdeal I hC :=
   normalizationLift (blowupLift (hC := hC) f hf)
 
 /-- The lift to the normalized blowup is the lift to the normalization of the lift to the
 blowup. -/
-lemma normalizedBlowupOfIdealLift_eq [IsNormalScheme N.total]
+lemma normalizedBlowupOfIdealLift_eq [IsIso N.genericι.fromNormalization]
     (f : N ⟶ M) (hf : (I.comap f.hom).IsEffectiveCartier) :
     normalizedBlowupOfIdealLift (hC := hC) f hf =
       normalizationLift (blowupLift (hC := hC) f hf) :=
@@ -191,7 +214,7 @@ lemma normalizedBlowupOfIdealLift_eq [IsNormalScheme N.total]
 the blowup. -/
 @[reassoc (attr := simp)]
 lemma normalizedBlowupOfIdealLift_normalizationHom
-    [IsNormalScheme N.total]
+    [IsIso N.genericι.fromNormalization]
     (f : N ⟶ M) (hf : (I.comap f.hom).IsEffectiveCartier) :
     normalizedBlowupOfIdealLift (hC := hC) f hf ≫ (M.blowup I hC).normalizationHom =
       blowupLift (hC := hC) f hf :=
@@ -200,16 +223,16 @@ lemma normalizedBlowupOfIdealLift_normalizationHom
 /-- The lift to the normalized blowup commutes with `M.normalizedBlowupOfIdealHom I hC`. -/
 @[reassoc (attr := simp)]
 lemma normalizedBlowupOfIdealLift_normalizedBlowupOfIdealHom
-    [IsNormalScheme N.total]
+    [IsIso N.genericι.fromNormalization]
     (f : N ⟶ M) (hf : (I.comap f.hom).IsEffectiveCartier) :
     normalizedBlowupOfIdealLift (hC := hC) f hf ≫ M.normalizedBlowupOfIdealHom I hC = f := by
   rw [normalizedBlowupOfIdealLift_eq, normalizedBlowupOfIdealHom_eq, ← Category.assoc,
     normalizationLift_normalizationHom, blowupLift_blowupHom]
 
 /-- **The universal property of the normalized blowup: uniqueness.** Every morphism of models
-from a normal model `N` to `M.normalizedBlowupOfIdeal I hC` lying over `f : N ⟶ M` equals
-`normalizedBlowupOfIdealLift`. -/
-theorem eq_normalizedBlowupOfIdealLift [IsNormalScheme N.total]
+from a model `N` whose relative normalization morphism is an isomorphism to
+`M.normalizedBlowupOfIdeal I hC` lying over `f : N ⟶ M` equals `normalizedBlowupOfIdealLift`. -/
+theorem eq_normalizedBlowupOfIdealLift [IsIso N.genericι.fromNormalization]
     {f : N ⟶ M} (hf : (I.comap f.hom).IsEffectiveCartier)
     {g : N ⟶ M.normalizedBlowupOfIdeal I hC}
     (hg : g ≫ M.normalizedBlowupOfIdealHom I hC = f) :
