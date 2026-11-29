@@ -117,12 +117,35 @@ theorem coe_selfAdjointContinuousLinearMap_apply (f : F) (a : selfAdjoint A) :
     (selfAdjointContinuousLinearMap f a : B) = f a :=
   (rfl)
 
+/-- Restriction of a star-algebra homomorphism to `selfAdjoint` parts has operator norm at most
+`1`. -/
+theorem norm_selfAdjointContinuousLinearMap_le (f : F) :
+    ‖selfAdjointContinuousLinearMap f‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
 /-- Restriction of a star-algebra homomorphism to `selfAdjoint` parts is monotone. -/
 theorem monotone_selfAdjointContinuousLinearMap [PartialOrder A] [StarOrderedRing A]
     [PartialOrder B] [StarOrderedRing B] (f : F) :
     Monotone (selfAdjointContinuousLinearMap f) := fun a b hab => by
   simpa only [← Subtype.coe_le_coe, coe_selfAdjointContinuousLinearMap_apply] using
     OrderHomClass.mono f (Subtype.coe_le_coe.mpr hab)
+
+/-- Restricting the identity non-unital star homomorphism to `selfAdjoint` parts is the identity.
+-/
+@[simp]
+theorem selfAdjointContinuousLinearMap_id :
+    selfAdjointContinuousLinearMap (NonUnitalStarAlgHom.id ℂ A) =
+      ContinuousLinearMap.id ℝ (selfAdjoint A) :=
+  ContinuousLinearMap.ext fun _ => Subtype.ext rfl
+
+/-- Restricting a composite of non-unital star homomorphisms to `selfAdjoint` parts is the
+composite of their restrictions. -/
+@[simp]
+theorem selfAdjointContinuousLinearMap_comp {C : Type*} [NonUnitalCStarAlgebra C]
+    (g : B →⋆ₙₐ[ℂ] C) (f : A →⋆ₙₐ[ℂ] B) :
+    selfAdjointContinuousLinearMap (g.comp f) =
+      (selfAdjointContinuousLinearMap g).comp (selfAdjointContinuousLinearMap f) :=
+  ContinuousLinearMap.ext fun _ => Subtype.ext rfl
 
 end SelfAdjoint
 
@@ -135,6 +158,24 @@ theorem NonUnitalStarAlgHom.selfAdjointContinuousLinearMap_one {A B F : Type*}
     (f : F) :
     selfAdjointContinuousLinearMap f 1 = 1 :=
   Subtype.ext (by simp)
+
+/-- Restricting the identity unital star homomorphism to `selfAdjoint` parts is the identity. -/
+@[simp]
+theorem NonUnitalStarAlgHom.selfAdjointContinuousLinearMap_starAlgHom_id {A : Type*}
+    [CStarAlgebra A] :
+    selfAdjointContinuousLinearMap (StarAlgHom.id ℂ A) =
+      ContinuousLinearMap.id ℝ (selfAdjoint A) :=
+  ContinuousLinearMap.ext fun _ => Subtype.ext rfl
+
+/-- Restricting a composite of unital star homomorphisms to `selfAdjoint` parts is the composite
+of their restrictions. -/
+@[simp]
+theorem NonUnitalStarAlgHom.selfAdjointContinuousLinearMap_starAlgHom_comp {A B C : Type*}
+    [CStarAlgebra A] [CStarAlgebra B] [CStarAlgebra C]
+    (g : B →⋆ₐ[ℂ] C) (f : A →⋆ₐ[ℂ] B) :
+    selfAdjointContinuousLinearMap (g.comp f) =
+      (selfAdjointContinuousLinearMap g).comp (selfAdjointContinuousLinearMap f) :=
+  ContinuousLinearMap.ext fun _ => Subtype.ext rfl
 
 namespace StarAlgEquiv
 

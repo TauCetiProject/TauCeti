@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Analysis.CStarAlgebra.Hom
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 public import TauCeti.Analysis.Normed.Order.OrderUnit.StateSpace
+import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
+import TauCeti.Topology.Algebra.Module.Star
 
 /-!
 # C⋆-algebra states and order-unit states
@@ -26,6 +28,9 @@ decomposition `a = ℜ a + I • ℑ a`.
 
 ## Main results
 
+* `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_smul_add_smul`,
+  `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_centerMass` (and `_symm_` variants): preservation
+  of real linear and barycentric (in particular convex) combinations.
 * `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_pullback`,
   `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_symm_pullback`: naturality of the dictionary
   with respect to pulling back states along a unital star homomorphism and its real restriction
@@ -96,12 +101,10 @@ private def cstarStateExtend (φ : OrderUnit.stateSpace (1 : selfAdjoint A)) :
           simp [imaginaryPart_smul, map_add, map_smul]
         apply Complex.ext <;> simp [hre, him]
       cont :=
-        have hre : Continuous (fun a : A => ℜ a) := Continuous.subtype_mk (by fun_prop) _
-        have him : Continuous (fun a : A => ℑ a) :=
-          Continuous.subtype_mk (by simp only [skewAdjointPart_apply_coe]; fun_prop) _
-        (Complex.continuous_ofReal.comp ((WeakDual.toStrongDual φ.val).continuous.comp hre)).add
+        (Complex.continuous_ofReal.comp
+          ((WeakDual.toStrongDual φ.val).continuous.comp (continuous_realPart A))).add
           (continuous_const.mul (Complex.continuous_ofReal.comp
-            ((WeakDual.toStrongDual φ.val).continuous.comp him))) }
+            ((WeakDual.toStrongDual φ.val).continuous.comp (continuous_imaginaryPart A)))) }
   -- Local helper lemma unfolding the evaluation of the local `ContinuousLinearMap` literal `g`.
   have hg (x : A) : g x = (φ.val (ℜ x) : ℂ) + Complex.I * (φ.val (ℑ x) : ℂ) := rfl
   ⟨StrongDual.toWeakDual g,
@@ -170,6 +173,48 @@ theorem cstarStateSpaceHomeomorph_symm_apply (φ : OrderUnit.stateSpace (1 : sel
     ((cstarStateSpaceHomeomorph A).symm φ).val a =
       (φ.val (ℜ a) : ℂ) + Complex.I * (φ.val (ℑ a) : ℂ) :=
   cstarStateExtend_apply A φ a
+
+/-- `cstarStateSpaceHomeomorph A` preserves real linear combinations (and in particular convex
+combinations) that remain in `TauCeti.stateSpace A`. -/
+theorem cstarStateSpaceHomeomorph_smul_add_smul {ψ₁ ψ₂ : TauCeti.stateSpace A} {s t : ℝ}
+    (h : s • ψ₁.val + t • ψ₂.val ∈ TauCeti.stateSpace A) :
+    (cstarStateSpaceHomeomorph A ⟨s • ψ₁.val + t • ψ₂.val, h⟩).val =
+      s • (cstarStateSpaceHomeomorph A ψ₁).val + t • (cstarStateSpaceHomeomorph A ψ₂).val :=
+  DFunLike.ext _ _ fun _ => by simp [Complex.real_smul]
+
+/-- `cstarStateSpaceHomeomorph A` preserves finite barycentric (and in particular convex)
+combinations that remain in `TauCeti.stateSpace A`. -/
+theorem cstarStateSpaceHomeomorph_centerMass {ι : Type*} (t : Finset ι) (w : ι → ℝ)
+    (ψ : ι → TauCeti.stateSpace A)
+    (h : t.centerMass w (fun i => (ψ i).val) ∈ TauCeti.stateSpace A) :
+    (cstarStateSpaceHomeomorph A ⟨t.centerMass w (fun i => (ψ i).val), h⟩).val =
+      t.centerMass w (fun i => (cstarStateSpaceHomeomorph A (ψ i)).val) :=
+  DFunLike.ext _ _ fun _ => by
+    simp [Finset.centerMass, sum_apply, smul_apply, Complex.real_smul, -Complex.ofReal_inv]
+
+/-- `(cstarStateSpaceHomeomorph A).symm` preserves real linear combinations (and in particular
+convex combinations) that remain in `OrderUnit.stateSpace (1 : selfAdjoint A)`. -/
+theorem cstarStateSpaceHomeomorph_symm_smul_add_smul
+    {φ₁ φ₂ : OrderUnit.stateSpace (1 : selfAdjoint A)} {s t : ℝ}
+    (h : s • φ₁.val + t • φ₂.val ∈ OrderUnit.stateSpace (1 : selfAdjoint A)) :
+    ((cstarStateSpaceHomeomorph A).symm ⟨s • φ₁.val + t • φ₂.val, h⟩).val =
+      s • ((cstarStateSpaceHomeomorph A).symm φ₁).val +
+        t • ((cstarStateSpaceHomeomorph A).symm φ₂).val :=
+  DFunLike.ext _ _ fun _ => by simp [Complex.real_smul]; ring
+
+/-- `(cstarStateSpaceHomeomorph A).symm` preserves finite barycentric (and in particular convex)
+combinations that remain in `OrderUnit.stateSpace (1 : selfAdjoint A)`. -/
+theorem cstarStateSpaceHomeomorph_symm_centerMass {ι : Type*} (t : Finset ι) (w : ι → ℝ)
+    (φ : ι → OrderUnit.stateSpace (1 : selfAdjoint A))
+    (h : t.centerMass w (fun i => (φ i).val) ∈ OrderUnit.stateSpace (1 : selfAdjoint A)) :
+    ((cstarStateSpaceHomeomorph A).symm ⟨t.centerMass w (fun i => (φ i).val), h⟩).val =
+      t.centerMass w (fun i => ((cstarStateSpaceHomeomorph A).symm (φ i)).val) := by
+  refine DFunLike.ext _ _ fun a => ?_
+  simp only [cstarStateSpaceHomeomorph_symm_apply, Finset.centerMass, sum_apply, smul_apply,
+    smul_eq_mul, Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_sum,
+    Finset.mul_sum, mul_add]
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun _ _ => by ring
 
 /-- **Naturality of the C⋆/order-unit state dictionary:** `cstarStateSpaceHomeomorph` commutes
 with pulling back states along a unital star homomorphism `f : A → B` and its real restriction

@@ -37,6 +37,8 @@ local to the wrapper type rather than registering a global order on `UniformSpac
   `OrderUnitCompletion he`.
 * `TauCeti.OrderUnitCompletion.extend`: the unique continuous linear extension of a bounded real
   linear map `E →L[ℝ] F` into a complete space `F`.
+* `TauCeti.OrderUnitCompletion.map`: the continuous linear map between order-unit completions
+  induced by a continuous linear map `E →L[ℝ] F`.
 * `TauCeti.OrderUnitCompletion.stateHomeomorph`: the weak-* homeomorphism between the states of
   `OrderUnitCompletion he` and the states of `E`.
 
@@ -53,6 +55,8 @@ local to the wrapper type rather than registering a global order on `UniformSpac
   operator norm.
 * `TauCeti.OrderUnitCompletion.monotone_extend`: extending a monotone bounded linear map into a
   complete space with closed order preserves monotonicity.
+* `TauCeti.OrderUnitCompletion.stateHomeomorph_statePullback_map`: `stateHomeomorph` intertwines
+  pulling back states along `map he hf T` with pulling back along `T`.
 
 ## References
 
@@ -404,6 +408,55 @@ theorem monotone_extend {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [
 theorem monotone_coe (he : IsOrderUnitNorm e) : Monotone (coe he) :=
   fun _ _ h => (coe_le_coe_iff _ _).mpr h
 
+section Map
+
+variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F] [PartialOrder F]
+  [IsOrderedAddMonoid F] {f : F}
+
+/-- Continuous linear map between order-unit completions induced by `T : E →L[ℝ] F`, obtained by
+extending `coe hf ∘ T`. -/
+def map (he : IsOrderUnitNorm e) (hf : IsOrderUnitNorm f) (T : E →L[ℝ] F) :
+    OrderUnitCompletion he →L[ℝ] OrderUnitCompletion hf :=
+  extend he ((coe hf).toContinuousLinearMap.comp T)
+
+/-- `OrderUnitCompletion.map he hf T` acts on embedded elements `coe he a` as `coe hf (T a)`. -/
+@[simp]
+theorem map_coe (hf : IsOrderUnitNorm f) (T : E →L[ℝ] F) (a : E) :
+    map he hf T (coe he a) = coe hf (T a) :=
+  extend_coe _ a
+
+/-- Extending the identity map on `E` gives the identity map on `OrderUnitCompletion he`. -/
+@[simp]
+theorem map_id (he : IsOrderUnitNorm e) :
+    map he he (ContinuousLinearMap.id ℝ E) = ContinuousLinearMap.id ℝ (OrderUnitCompletion he) :=
+  (extend_unique _ fun _ => rfl).symm
+
+/-- `OrderUnitCompletion.map` is functorial with respect to composition. -/
+theorem map_comp {G : Type*} [SeminormedAddCommGroup G] [NormedSpace ℝ G] [PartialOrder G]
+    [IsOrderedAddMonoid G] {g : G} (hf : IsOrderUnitNorm f) (hg : IsOrderUnitNorm g)
+    (S : F →L[ℝ] G) (T : E →L[ℝ] F) :
+    map he hg (S.comp T) = (map hf hg S).comp (map he hf T) :=
+  (extend_unique _ fun a => by simp).symm
+
+/-- `OrderUnitCompletion.map` preserves the operator norm: `‖map he hf T‖ = ‖T‖`. -/
+@[simp]
+theorem opNorm_map (hf : IsOrderUnitNorm f) (T : E →L[ℝ] F) :
+    ‖map he hf T‖ = ‖T‖ := by
+  rw [map, opNorm_extend, (coe hf).norm_toContinuousLinearMap_comp]
+
+/-- Extending a monotone map between order-unit spaces gives a monotone map between their
+completions. -/
+theorem monotone_map (hf : IsOrderUnitNorm f) {T : E →L[ℝ] F} (hT : Monotone T) :
+    Monotone (map he hf T) :=
+  monotone_extend ((monotone_coe hf).comp hT)
+
+/-- Extending a unital map sends `coe he e` to `coe hf f`. -/
+theorem map_unit (hf : IsOrderUnitNorm f) {T : E →L[ℝ] F} (hTe : T e = f) :
+    map he hf T (coe he e) = coe hf f := by
+  simp [hTe]
+
+end Map
+
 private def stateRestrict (he : IsOrderUnitNorm e) :
     OrderUnit.stateSpace (coe he e) → OrderUnit.stateSpace e :=
   OrderUnit.statePullback (coe he).toContinuousLinearMap (monotone_coe he) rfl
@@ -487,6 +540,29 @@ theorem stateHomeomorph_symm_apply (he : IsOrderUnitNorm e)
     (φ : OrderUnit.stateSpace e) (x : OrderUnitCompletion he) :
     ((stateHomeomorph he).symm φ).val x = extend he (WeakDual.toStrongDual φ.val) x := by
   rw [← WeakDual.toStrongDual_apply, toStrongDual_stateHomeomorph_symm]
+
+/-- **Naturality of `stateHomeomorph`:** pulling back a completion state along `map he hf T`
+corresponds under `stateHomeomorph` to pulling back along `T`. -/
+theorem stateHomeomorph_statePullback_map {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    [PartialOrder F] [IsOrderedAddMonoid F] {f : F} (hf : IsOrderUnitNorm f)
+    {T : E →L[ℝ] F} (hT : Monotone T) (hTe : T e = f)
+    (φ : OrderUnit.stateSpace (coe hf f)) :
+    stateHomeomorph he
+        (OrderUnit.statePullback (map he hf T) (monotone_map hf hT) (map_unit hf hTe) φ) =
+      OrderUnit.statePullback T hT hTe (stateHomeomorph hf φ) := by
+  refine Subtype.ext <| DFunLike.ext _ _ fun a => ?_
+  simp [OrderUnit.statePullback_apply]
+
+/-- Inverse form of `stateHomeomorph_statePullback_map`: `(stateHomeomorph _).symm` intertwines
+`OrderUnit.statePullback` along `T` with `OrderUnit.statePullback` along `map he hf T`. -/
+theorem stateHomeomorph_symm_statePullback {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    [PartialOrder F] [IsOrderedAddMonoid F] {f : F} (hf : IsOrderUnitNorm f)
+    {T : E →L[ℝ] F} (hT : Monotone T) (hTe : T e = f) (φ : OrderUnit.stateSpace f) :
+    OrderUnit.statePullback (map he hf T) (monotone_map hf hT) (map_unit hf hTe)
+        ((stateHomeomorph hf).symm φ) =
+      (stateHomeomorph he).symm (OrderUnit.statePullback T hT hTe φ) := by
+  rw [(stateHomeomorph he).eq_symm_apply]
+  simpa using stateHomeomorph_statePullback_map (he := he) hf hT hTe ((stateHomeomorph hf).symm φ)
 
 end OrderUnitCompletion
 
