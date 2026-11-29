@@ -33,12 +33,13 @@ mollification oscillation bound: for `ball x φ.rOut ⊆ Ω` and `1 ≤ p ≤ �
 `  ≤ (1 + (φ.rOut / φ.rIn) ^ n) * 2 ^ (n + 1) * ω ^ (-1 / p) * φ.rOut ^ (1 - n / p) * ‖Du‖_{Lᵖ(B)}`.
 
 At the borderline exponent `p = n` (in positive dimension `n ≥ 1`), the radius cancels completely;
-for any family of bumps with bounded aspect ratio `φᵢ.rOut / φᵢ.rIn ≤ κ` and `φᵢ.rOut → 0`, the
-oscillation `⨍⁻ z in B(x, φᵢ.rOut), ‖u z - (φᵢ.normed μ ⋆ u) x‖ₑ` vanishes uniformly over compact
-subsets (when extended by zero outside `V ≤ Ω`, via
-`ContDiffBump.normed_convolution_indicator_eq_of_ball_subset`) and globally when `Du ∈ Lⁿ(μ)`, by
-absolute continuity of the integral. This is the quantitative VMO estimate used to keep
-mollifications of `W^{1,n}` maps close to a target submanifold in Schoen–Uhlenbeck approximation.
+for any family of bumps with bounded aspect ratio `φᵢ.rOut ≤ κ * φᵢ.rIn` and `φᵢ.rOut → 0`, the
+oscillation `⨍⁻ z in B(x, φᵢ.rOut), ‖u z - (φᵢ.normed μ ⋆ u) x‖ₑ` vanishes uniformly over any
+compact subset `K ⊆ V` of an open set `V ≤ Ω` on which `Du` is locally `Lⁿ` (when `u` is extended
+by zero outside `V`, via `ContDiffBump.normed_convolution_indicator_eq_of_ball_subset`), and
+globally on `E` when `Ω = ⊤` and `Du ∈ Lⁿ(μ)`, by absolute continuity of the integral. This is
+the quantitative VMO estimate used to keep mollifications of `W^{1,n}` maps close to a target
+submanifold in Schoen–Uhlenbeck approximation.
 
 ## Main declarations
 
