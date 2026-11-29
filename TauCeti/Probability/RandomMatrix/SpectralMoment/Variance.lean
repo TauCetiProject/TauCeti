@@ -204,17 +204,24 @@ theorem tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_mean_probability
       ∫ ω', (∫ x, x ^ k ∂((wignerMatrix (ξ n) (η n) (n + 1) ω').spectralMeasure
         (wignerMatrix_isHermitian (ξ n) (η n) ω' (n + 1)) : Measure ℝ)) ∂P n|})
       atTop (𝓝 0) := by
-  have hlim : Tendsto (fun n : ℕ ↦ 2 * (k : ℝ) ^ (2 * k) * B / (n + 1 : ℝ) ^ 2) atTop (𝓝 0) := by
-    simpa using tendsto_const_nhds.div_atTop
-      ((tendsto_pow_atTop two_ne_zero).comp
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
-  have hbound : Tendsto (fun n : ℕ ↦
-      ENNReal.ofReal ((2 * (k : ℝ) ^ (2 * k) * B / (n + 1 : ℝ) ^ 2) / ε ^ 2)) atTop (𝓝 0) := by
-    simpa only [zero_div, ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal (hlim.div_const (ε ^ 2))
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
-    (fun _ ↦ zero_le) fun n ↦
-      measure_integral_pow_spectralMeasure_wignerMatrix_sub_mean_ge
-        (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n) hε
+  have (n : ℕ) : IsProbabilityMeasure (P n) := (hindep n).isProbabilityMeasure
+  have hmem (n : ℕ) : MemLp (fun ω ↦ ∫ x, x ^ k
+      ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
+        (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ)) 2 (P n) :=
+    memLp_integral_pow_spectralMeasure_wignerMatrix (p := 2) (fun _ ↦ inferInstance) n
+      (fun ij hij ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hξp n ij hij)
+      (fun i hi ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hηp n i hi)
+  have hvar : Tendsto (fun n ↦ Var[fun ω ↦ ∫ x, x ^ k
+      ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
+        (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ); P n]) atTop (𝓝 0) :=
+    squeeze_zero (fun n ↦ variance_nonneg _ _)
+      (fun n ↦ variance_integral_pow_spectralMeasure_wignerMatrix_le
+        (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n))
+      (by
+        simpa using tendsto_const_nhds.div_atTop
+          ((tendsto_pow_atTop two_ne_zero).comp
+            (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)))
+  exact tendsto_measure_abs_sub_integral_ge_of_tendsto_variance hmem hvar hε
 
 /-- **Convergence in probability of empirical spectral moments.** On possibly varying probability
 spaces, when the diagonal and strictly upper-triangular entries are jointly independent within each

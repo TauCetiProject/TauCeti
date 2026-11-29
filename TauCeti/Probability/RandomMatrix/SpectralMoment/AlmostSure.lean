@@ -8,14 +8,13 @@ module
 public import TauCeti.Probability.RandomMatrix.SpectralMoment.Second
 public import TauCeti.Probability.RandomMatrix.SpectralMoment.Variance
 import Mathlib.Analysis.PSeries
-import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # Almost-sure convergence of Wigner spectral moments
 
 Summability of `∑ (n + 1)⁻²` applied to the `O((n + 1)⁻²)` variance bounds gives almost-sure
 convergence of empirical spectral moment fluctuations to zero via the Borel--Cantelli lemma
-(`ae_tendsto_sub_integral_of_summable_variance` and `ae_tendsto_of_tsum_dist_ge_ne_top`).
+(`ae_tendsto_sub_integral_of_summable_variance`).
 
 For the second empirical spectral moment, only pairwise independence of squared coordinate norms
 with uniformly bounded variances is needed, with no independence between matrices of different
@@ -178,16 +177,25 @@ theorem ae_tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_mean_of_seq
       ∫ ω', (∫ x, x ^ k ∂((wignerMatrix (ξ n) (η n) (n + 1) ω').spectralMeasure
         (wignerMatrix_isHermitian (ξ n) (η n) ω' (n + 1)) : Measure ℝ)) ∂P)
       atTop (𝓝 0) := by
+  have := (hindep 0).isProbabilityMeasure
+  have hmem (n : ℕ) : MemLp (fun ω ↦ ∫ x, x ^ k
+      ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
+        (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ)) 2 P :=
+    memLp_integral_pow_spectralMeasure_wignerMatrix (p := 2) (fun _ ↦ inferInstance) n
+      (fun ij hij ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hξp n ij hij)
+      (fun i hi ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hηp n i hi)
   have hs : Summable fun n : ℕ ↦ 2 * (k : ℝ) ^ (2 * k) * B / (n + 1 : ℝ) ^ 2 := by
     simpa only [Nat.cast_add, Nat.cast_one, div_eq_mul_inv] using
       ((summable_nat_add_iff 1).2
         ((Real.summable_nat_pow_inv (p := 2)).2 (by decide : 1 < 2))).mul_left
           (2 * (k : ℝ) ^ (2 * k) * B)
-  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top (g := 0) fun ε hε ↦ ?_
-  refine ne_top_of_le_ne_top (hs.div_const (ε ^ 2)).tsum_ofReal_ne_top (tsum_le_tsum fun n ↦ ?_)
-  simpa only [Pi.zero_apply, Real.dist_eq, sub_zero] using
-    measure_integral_pow_spectralMeasure_wignerMatrix_sub_mean_ge
-      (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n) hε
+  have hvar : Summable fun n ↦ Var[fun ω ↦ ∫ x, x ^ k
+      ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
+        (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ); P] :=
+    Summable.of_nonneg_of_le (fun n ↦ variance_nonneg _ _)
+      (fun n ↦ variance_integral_pow_spectralMeasure_wignerMatrix_le
+        (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n)) hs
+  exact ae_tendsto_sub_integral_of_summable_variance hmem hvar
 
 /-- **Almost-sure convergence of empirical spectral moments for a sequence of Wigner arrays.**
 With no independence assumed across `n`, under corner-local independence, both diagonal and
