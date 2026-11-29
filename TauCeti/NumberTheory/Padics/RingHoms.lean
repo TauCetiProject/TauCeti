@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -61,6 +62,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.cast_toZModPow_eq_toZMod`: reducing the truncation modulo `p ^ n` further modulo `p`
   recovers `toZMod`.
 * `PadicInt.dvd_sub_appr`: `x - appr x n` is divisible by `p ^ n` in `ℤ_[p]`.
+* `Padic.exists_nat_lt_pow_quotient_mk_eq`: a denominator-controlled representative of a
+  p-adic class whose product with a power of `p` is integral.
 * `PadicInt.exists_intCast_dvd_sub_and_toZMod_eq`: every `p`-adic integer is congruent modulo
   `p ^ n` to an integer with the same reduction modulo `p`.
 * `PadicInt.div_pow_le_card_filter_dvd`: among `n` consecutive elements of `ℤ_[p]`, at least
@@ -315,6 +318,32 @@ theorem cast_toZModPow_eq_toZMod {n : ℕ} (hn : n ≠ 0) (x : ℤ_[p]) :
 @[simp]
 theorem dvd_sub_appr (x : ℤ_[p]) (n : ℕ) : (p : ℤ_[p]) ^ n ∣ x - x.appr n :=
   Ideal.mem_span_singleton.mp (appr_spec n x)
+
+/-- If `p ^ n * x` is integral, the class of `x` in `ℚ_p/ℤ_p` has a representative
+`a / p ^ n` with `a < p ^ n`. The numerator is obtained by truncating the integral
+multiple modulo `p ^ n`. -/
+theorem _root_.Padic.exists_nat_lt_pow_quotient_mk_eq (x : ℚ_[p]) (n : ℕ)
+    (hnorm : ‖(p : ℚ_[p]) ^ n * x‖ ≤ 1) :
+    ∃ a : ℕ, a < p ^ n ∧
+      (Submodule.Quotient.mk ((a : ℚ_[p]) / (p : ℚ_[p]) ^ n) :
+        ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) = Submodule.Quotient.mk x := by
+  have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  let z : ℤ_[p] := ⟨(p : ℚ_[p]) ^ n * x, hnorm⟩
+  let a := z.appr n
+  obtain ⟨w, hw⟩ := PadicInt.dvd_sub_appr z n
+  have hw' : (p : ℚ_[p]) ^ n * x - a = (p : ℚ_[p]) ^ n * w := by
+    have h := congrArg (algebraMap ℤ_[p] ℚ_[p]) hw
+    simp only [map_sub, map_mul, map_pow, map_natCast, PadicInt.algebraMap_apply] at h
+    -- Only the projection of the locally constructed integral subtype remains.
+    change (p : ℚ_[p]) ^ n * x - a = (p : ℚ_[p]) ^ n * w at h
+    exact h
+  refine ⟨a, z.appr_lt n, (Submodule.Quotient.eq _).mpr ?_⟩
+  apply neg_mem_iff.mp
+  refine Submodule.mem_one.mpr ⟨w, ?_⟩
+  simp only [neg_sub, PadicInt.algebraMap_apply]
+  apply mul_left_cancel₀ (pow_ne_zero n hp)
+  rw [mul_sub, mul_div_cancel₀ _ (pow_ne_zero n hp)]
+  exact hw'.symm
 
 /-- A `p`-adic integer is congruent modulo `p ^ n` to an integer with the same reduction modulo
 `p`. -/

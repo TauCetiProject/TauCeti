@@ -354,8 +354,7 @@ theorem primaryComponent_toIntSubmodule_eq (A : Type*) [AddCommGroup A] (p : ℕ
     (AddCommGroup.primaryComponent A p).toIntSubmodule =
       (Ideal.span {(p : ℤ)}).primaryComponent A := by
   ext x
-  -- The subgroup and its integer submodule have the same carrier.
-  change x ∈ AddCommGroup.primaryComponent A p ↔ _
+  rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe]
   simp only [AddCommGroup.mem_primaryComponent,
     Ideal.mem_primaryComponent_span_singleton_iff, ← Int.natCast_pow, natCast_zsmul]
 

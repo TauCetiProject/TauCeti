@@ -48,9 +48,8 @@ theorem _root_.IsAddTorsion.primaryComponent_isInternal {A : Type*} [AddCommGrou
     change Rat.HeightOneSpectrum.natGenerator (e.symm p) = (p : ℕ) at hpr
     have h := Rat.HeightOneSpectrum.span_natGenerator (e.symm p)
     rw [hpr, he] at h
-    -- Display the ring homomorphism of the identity equivalence for `Ideal.map_id`.
-    change Ideal.span {(p : ℤ)} = Ideal.map (RingHom.id ℤ) _ at h
-    simpa only [Ideal.map_id] using h
+    simpa only [← Ideal.map_coe (RingEquiv.refl ℤ), RingEquiv.toRingHom_refl,
+      Ideal.map_id] using h
   refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ ?_
   · simp only [primaryComponent_toIntSubmodule_eq, hgen]
     exact (Ideal.iSupIndep_primaryComponent ℤ A).comp e.symm.injective
