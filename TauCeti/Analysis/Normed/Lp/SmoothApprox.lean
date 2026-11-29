@@ -86,18 +86,18 @@ private theorem contDiff_endpointCutoff (a b : ℝ) (n : ℕ) :
   unfold endpointCutoff
   fun_prop
 
-/-- Smooth functions vanishing at both endpoints are dense in the real-interval `L²` space. -/
+/-- Smooth functions vanishing at both endpoints are dense in real-interval `Lᵖ` for `1 ≤ p < ∞`. -/
 theorem dense_contDiff_eq_zero_endpoints_Ioc {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (a b : ℝ) :
-    Dense {f : Lp F 2 (volume.restrict (Ioc a b)) |
+    {p : ENNReal} [Fact (1 ≤ p)] (hp : p ≠ ⊤) (a b : ℝ) :
+    Dense {f : Lp F p (volume.restrict (Ioc a b)) |
       ∃ φ : ℝ → F, f =ᵐ[volume.restrict (Ioc a b)] φ ∧ ContDiff ℝ ∞ φ ∧ φ a = 0 ∧ φ b = 0} := by
   refine dense_closure.1 ((Lp.dense_hasCompactSupport_contDiff (F := F)
-    (μ := volume.restrict (Ioc a b)) (p := 2) (by simp)).mono ?_)
+    (μ := volume.restrict (Ioc a b)) hp).mono ?_)
   rintro f ⟨φ, hφ, _, hφc⟩
   let ψ : ℕ → ℝ → F := fun n s ↦ endpointCutoff a b n s • φ s
   have hc (n : ℕ) : ContDiff ℝ ∞ (ψ n) := (contDiff_endpointCutoff a b n).smul hφc
-  have hp (n : ℕ) : MemLp (ψ n) 2 (volume.restrict (Ioc a b)) :=
-    (hc n).continuous.memLp_restrict_Ioc 2
+  have hψLp (n : ℕ) : MemLp (ψ n) p (volume.restrict (Ioc a b)) :=
+    (hc n).continuous.memLp_restrict_Ioc p
   have hnorm (n : ℕ) : ∀ᵐ s ∂volume.restrict (Ioc a b), ‖ψ n s‖ ≤ ‖φ s‖ := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
     have hprod := mul_nonneg (sub_nonneg.mpr hs.1.le) (sub_nonneg.mpr hs.2)
@@ -113,8 +113,8 @@ theorem dense_contDiff_eq_zero_endpoints_Ioc {F : Type*} [NormedAddCommGroup F] 
     simpa [ψ, endpointCutoff, Function.comp_apply] using
       ((tendsto_const_nhds (x := (1 : ℝ))).sub hl).smul_const (φ s)
   refine mem_closure_of_tendsto
-    (TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le (by simp) hp hφ hnorm hlim) ?_
-  exact .of_forall fun n ↦ ⟨ψ n, (hp n).coeFn_toLp, hc n,
+    (TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le hp hψLp hφ hnorm hlim) ?_
+  exact .of_forall fun n ↦ ⟨ψ n, (hψLp n).coeFn_toLp, hc n,
     by simp [ψ, endpointCutoff], by simp [ψ, endpointCutoff]⟩
 
 end MeasureTheory.Lp

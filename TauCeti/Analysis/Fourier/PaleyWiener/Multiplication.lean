@@ -146,7 +146,7 @@ theorem closure_paleyWienerBoundarySpace_mul_mem (ht : 0 ≤ t) :
     rintro G ⟨f, rfl⟩
     refine closure_mono ?_ (image_closure_subset_closure_image
       (continuous_paleyWienerBoundary ht)
-      ⟨f, Lp.dense_contDiff_eq_zero_endpoints_Ioc (-t) t f, rfl⟩)
+      ⟨f, Lp.dense_contDiff_eq_zero_endpoints_Ioc (by simp : (2 : ENNReal) ≠ ⊤) (-t) t f, rfl⟩)
     rintro _ ⟨g, ⟨φ, hφ, hc, ha, hb⟩, rfl⟩
     have he := paleyWienerFunction_congr_ae_restrict ht hφ
     have hF : paleyWienerFunction t φ ∈ paleyWienerSpace t ht := by
