@@ -12,10 +12,10 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Hardy spaces of the upper half-plane
@@ -195,9 +195,9 @@ private theorem rpow_norm_le_of_lt {p : ℝ} (hp : 1 ≤ p)
   rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le,
     ENNReal.toReal_ofReal (by positivity)] at this
   refine this.trans_eq ?_
-  simp only [Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_pow,
-    ENNReal.toReal_ofReal hr.le, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * r),
-    ENNReal.coe_toReal, NNReal.coe_real_pi, ENNReal.toReal_rpow]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ← measureReal_def,
+    Complex.volume_real_ball z hr.le, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * r),
+    ENNReal.toReal_rpow]
   field_simp
 
 /-- **The point bound in `H^p(ℂ₊)`.** For `1 ≤ p < ∞`, `F ∈ H^p(ℂ₊)` and `z ∈ ℂ₊`,
