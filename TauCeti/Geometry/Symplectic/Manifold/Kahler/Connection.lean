@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Complex
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.CovariantDerivative
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
 /-!
 # Parallel complex structures and Kähler metrics
@@ -38,15 +39,6 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
   (hJ : ∀ (x : M) (u v : TangentSpace I x), inner ℝ (J x u) (J x v) = inner ℝ u v)
-
-include hJ in
-omit [FiniteDimensional ℝ E]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-private theorem inner_apply_eq_neg_swap (x : M) (u v : TangentSpace I x) :
-    inner ℝ (J x u) v = -inner ℝ (J x v) u := by
-  have h := hJ x u (J x v)
-  rw [J.apply_apply, inner_neg_right, real_inner_comm (J x v) u] at h
-  linarith
 
 private theorem mfderiv_kahlerTwoForm_pairing
     (hm : cov.IsMetricCompatible (M := M) (V := TangentSpace I))
@@ -87,14 +79,21 @@ theorem mextDeriv_kahlerTwoForm_eq_cyclic
     ← (CovariantDerivative.isTorsionFree_iff cov).mp ht hU hW,
     ← (CovariantDerivative.isTorsionFree_iff cov).mp ht hV hW]
   simp only [kahlerTwoForm_apply_two, map_sub, inner_sub_left]
+  have hskewJ (y : M) (a b : TangentSpace I y) :
+      inner ℝ (J y a) b = -inner ℝ (J y b) a := by
+    simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
+      (AlmostComplexStructure.inner_apply_left_eq_neg_swap (J := J.almostComplexStructureAt y)
+        (fun c d ↦ by
+          simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
+            hJ y c d) a b)
   have hpair := hm.inner_hom_eq_neg (J.mdifferentiableAt_toEndomorphism x)
     (Eventually.of_forall fun y a b ↦
-      (J.inner_apply_eq_neg_swap hJ y a b).trans (congrArg Neg.neg (real_inner_comm _ _)))
+      (hskewJ y a b).trans (congrArg Neg.neg (real_inner_comm _ _)))
     (V x) (U x) (W x)
   rw [real_inner_comm (cov.hom cov J.toEndomorphism x (V x) (W x)) (U x)] at hpair
-  rw [hpair, J.inner_apply_eq_neg_swap hJ x (V x) (cov W x (U x)),
-    J.inner_apply_eq_neg_swap hJ x (U x) (cov W x (V x)),
-    J.inner_apply_eq_neg_swap hJ x (U x) (cov V x (W x))]
+  rw [hpair, hskewJ x (V x) (cov W x (U x)),
+    hskewJ x (U x) (cov W x (V x)),
+    hskewJ x (U x) (cov V x (W x))]
   abel
 
 /-- The metric pairing with the covariant derivative of the complex structure is determined
@@ -107,9 +106,16 @@ theorem two_inner_hom_eq_nijenhuis_add_mextDeriv_sub
         mextDeriv (J.kahlerTwoForm hJ).val x ![u, v, w] -
         mextDeriv (J.kahlerTwoForm hJ).val x ![u, J x v, J x w] := by
   let A (a b c : TangentSpace I x) := inner ℝ (cov.hom cov J.toEndomorphism x a b) c
+  have hskewJ (y : M) (a b : TangentSpace I y) :
+      inner ℝ (J y a) b = -inner ℝ (J y b) a := by
+    simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
+      (AlmostComplexStructure.inner_apply_left_eq_neg_swap (J := J.almostComplexStructureAt y)
+        (fun c d ↦ by
+          simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
+            hJ y c d) a b)
   have hskew (a b c : TangentSpace I x) : A a b c = -A a c b := by
     have h := hm.inner_hom_eq_neg (J.mdifferentiableAt_toEndomorphism x)
-      (Eventually.of_forall fun y d e ↦ (J.inner_apply_eq_neg_swap hJ y d e).trans
+      (Eventually.of_forall fun y d e ↦ (hskewJ y d e).trans
         (congrArg Neg.neg (real_inner_comm _ _))) a b c
     rw [real_inner_comm (cov.hom cov J.toEndomorphism x a c) b] at h
     exact h
