@@ -36,7 +36,7 @@ bounded coefficients on the cylinder into finite-dimensional kernel and closed r
 setting of the linearized operators of Floer theory along Floer cylinders.
 
 * The strip measure is the product of Lebesgue measure and Lebesgue measure on `[0, 1]`
-  (`TauCeti.CylinderSobolev.stripMeasure_eq_prod`). A section that is bounded on a box
+  (`TauCeti.StripSobolev.stripMeasure_eq_prod`). A section that is bounded on a box
   `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ` of the strip
   (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a continuous
   section vanishing for `|s|` large (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`)
@@ -131,11 +131,6 @@ namespace TauCeti.CylinderSobolev
 open StripSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The strip measure is the product of Lebesgue measure and Lebesgue measure on `[0, 1]`. -/
-theorem stripMeasure_eq_prod :
-    stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
-  rw [stripMeasure, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
 
 omit [NormedSpace ℝ V] in
 /-- A section depending continuously on `t` alone is essentially bounded on the strip. -/
