@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Generator
-import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
@@ -23,7 +22,7 @@ Checks for the Kolmogorov–Sinai theorem for one-sided generators
 * For a Dirac law `p = δ_a`, the two-sided shift on `ℤ → α` with the i.i.d. law of `p` is a point
   modulo null sets: the law is the Dirac mass at the constant path, every measurable set agrees
   with `∅` or `univ` almost everywhere, and the coordinate label is a one-sided generator. The
-  system has entropy `0`, and, for a countable alphabet, so has the generator's rate.
+  system has entropy `0`, and so has the generator's rate.
 -/
 
 public section
@@ -80,19 +79,13 @@ theorem measureEntropy_shift_infinitePi_dirac (a : α) :
   rw [Measure.infinitePi_dirac]
   exact measureEntropy_dirac _ _
 
-/-- **Check.** For a countable alphabet, the Kolmogorov–Sinai theorem applied to the one-sided
-generator `x ↦ x 0` of the two-sided shift of the i.i.d. law of a Dirac mass gives entropy
-rate `0`. -/
-theorem partitionEntropyRate_shift_infinitePi_dirac [Countable α] [MeasurableSingletonClass α]
-    (a : α) :
+/-- **Check.** The coordinate label `x ↦ x 0` of the two-sided shift of the i.i.d. law of a Dirac
+mass has entropy rate `0`, as the Kolmogorov–Sinai theorem predicts for a one-sided generator of a
+system of entropy `0`. -/
+theorem partitionEntropyRate_shift_infinitePi_dirac (a : α) :
     partitionEntropyRate (Measure.infinitePi fun _ : ℤ ↦ Measure.dirac a)
       (SymbolicDynamics.FullShift.shift (1 : ℤ)) (fun x ↦ x 0) = 0 := by
-  have hH : countablePartitionEntropy (Measure.infinitePi fun _ : ℤ ↦ Measure.dirac a)
-      (fun x : ℤ → α ↦ x 0) ≠ ∞ := by
-    simp [countablePartitionEntropy_dirac]
-  rw [← measureEntropy_eq_partitionEntropyRate_of_generator
-    (SymbolicDynamics.FullShift.measurePreserving_shift (Measure.dirac a) 1)
-    (measurable_pi_apply 0) hH
-    (eval_zero_generator_infinitePi_dirac a), measureEntropy_shift_infinitePi_dirac]
+  rw [Measure.infinitePi_dirac]
+  simp [partitionEntropyRate_def]
 
 end TauCeti.MeasureEntropyExamples
