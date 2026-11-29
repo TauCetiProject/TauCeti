@@ -250,13 +250,6 @@ def neighbourhoodLimitConePointIso :
       (algebra_eq_colimit R Ω).symm) ≪≫
     TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R) (algebra R Ω)
 
-private theorem algSpec_map_left_heq {A B C : CommAlgCat.{u} R}
-    {f : A ⟶ B} {g : A ⟶ C} (h : B = C) (hg : f ≫ eqToHom h = g) :
-    HEq ((algSpec (.of R)).map f.op).left ((algSpec (.of R)).map g.op).left := by
-  subst C
-  rw [eqToHom_refl, Category.comp_id] at hg
-  rw [hg]
-
 /-- The leg to a pointed algebra is induced by its canonical map to the colimit algebra. -/
 theorem neighbourhoodLimitCone_π_app_left (B : Neighbourhood R Ω) :
     HEq ((neighbourhoodLimitCone R Ω).π.app (op B)).left
@@ -269,8 +262,8 @@ theorem neighbourhoodLimitCone_π_app_left (B : Neighbourhood R Ω) :
         (R := CommRingCat.of R) B.obj.left).hom).left = _
     rw [Over.comp_left, TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk_hom_left]
     erw [Category.comp_id]
-  exact (heq_of_eq h).trans (algSpec_map_left_heq R (algebra_eq_colimit R Ω).symm
-    (colimit_ι_comp_eqToHom_algebra_eq_colimit R Ω B))
+  exact (heq_of_eq h).trans <| TauCeti.AlgebraicGeometry.algSpec_map_left_heq
+    (algebra_eq_colimit R Ω).symm (colimit_ι_comp_eqToHom_algebra_eq_colimit R Ω B)
 
 /-- Pulling the neighbourhood cone back along a scheme morphism gives the system of
 étale neighbourhoods of the source used by direct image. -/
