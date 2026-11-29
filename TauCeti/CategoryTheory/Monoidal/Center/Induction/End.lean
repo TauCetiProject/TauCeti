@@ -8,8 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.End
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Center.Induction.Basic
-import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
-import TauCeti.CategoryTheory.Semisimple.Multiplicity
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+public import TauCeti.CategoryTheory.Semisimple.Multiplicity
 
 /-!
 # The universal end property of `Center.inductionObj`
@@ -171,6 +171,26 @@ private theorem inductionEndπ_eq_endπAux (X Y : C) :
         (IsFiniteSemisimpleCategory.chosenSimpleIso Y) X :=
   rfl
 
+omit [MonoidalPreadditive C] in
+/-- On any simple object `S`, `inductionEndπ X S` is the summand projection onto the chosen
+simple class of `S` followed by the inverse transport isomorphism induced by
+`chosenSimpleDecompIso S`. -/
+theorem inductionEndπ_of_simple (X S : C) [Simple S] :
+    inductionEndπ X S =
+      biproduct.π (inductionSummand X)
+          (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily S default)) ≫
+        (MonoidalCategory.tensorIso (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)
+          (MonoidalCategory.whiskerLeftIso X
+            (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S).rightAdjointMate.symm)).inv := by
+  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S
+  rw [inductionEndπ_eq_endπAux]
+  dsimp only [endπAux]
+  rw [Fintype.sum_unique, ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_hom,
+    ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_inv]
+  simp only [tensorIso_inv, whiskerLeftIso_inv, Iso.symm_inv, Iso.rightAdjointMate_hom]
+  congr 1
+  exact (tensorHom_def u.inv (X ◁ (u.hom)ᘁ)).symm
+
 include k in
 /-- Dinaturality of `inductionEndπ`: right-whiskering by `g : Y ⟶ Y'` on the first factor
 agrees with left-whiskering by `gᘁ : Y'ᘁ ⟶ Yᘁ` on the third factor. -/
@@ -188,11 +208,10 @@ theorem inductionEndπ_repr (X : C) (S : SimpleClasses C) :
   let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
   have hmate : S.repr ◁ X ◁ (u.inv)ᘁ ≫ S.repr ◁ X ◁ (u.hom)ᘁ = 𝟙 _ := by
     simpa using (whiskerLeftIso S.repr (whiskerLeftIso X u.rightAdjointMate)).inv_hom_id
-  rw [inductionEndπ_eq_endπAux]
-  dsimp only [endπAux]
-  rw [Fintype.sum_unique, ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_hom,
-    ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_inv, ← Category.assoc,
-    repr_dinatural k X u.inv, Category.assoc, hmate, Category.comp_id]
+  rw [inductionEndπ_of_simple X S.repr]
+  simp only [tensorIso_inv, whiskerLeftIso_inv, Iso.symm_inv, Iso.rightAdjointMate_hom,
+    tensorHom_def, ← Category.assoc]
+  rw [repr_dinatural k X u.inv, Category.assoc, hmate, Category.comp_id]
 
 omit [MonoidalPreadditive C] in
 /-- Naturality of `inductionEndπ` in `X` with respect to `inductionMap f`. -/
@@ -302,7 +321,36 @@ theorem inductionLift_comp_π {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ) 
     inductionLift w ≫ biproduct.π (inductionSummand X) S = w S.repr :=
   inductionMapLift_comp_map_π (F := 𝟭 C) w S
 
-variable [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C]
+variable [IsFiniteSemisimpleCategory C]
+
+/-- Morphisms into `F.obj (inductionObj X)` for an additive functor `F : C ⥤ D` agree once they
+agree after every end projection `F.map (inductionEndπ X Y)`. -/
+theorem inductionObj_map_hom_ext_endπ {D : Type*} [Category* D] [Preadditive D]
+    {F : C ⥤ D} [F.Additive] {W : D} {X : C}
+    {f₁ f₂ : W ⟶ F.obj (inductionObj X)}
+    (h : ∀ Y : C, f₁ ≫ F.map (inductionEndπ X Y) = f₂ ≫ F.map (inductionEndπ X Y)) :
+    f₁ = f₂ := by
+  refine inductionObj_map_hom_ext fun S ↦ ?_
+  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
+  have hcls : SimpleClasses.classOf
+      (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default) = S :=
+    ((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2
+      ⟨(SimpleClasses.classOfReprIso _).symm ≪≫ u.symm⟩).trans (SimpleClasses.classOf_repr S)
+  have hS := h S.repr
+  rw [inductionEndπ_of_simple X S.repr, F.map_comp, ← Category.assoc, ← Category.assoc] at hS
+  have hR := (cancel_mono (F.mapIso (MonoidalCategory.tensorIso u
+    (MonoidalCategory.whiskerLeftIso X u.rightAdjointMate.symm))).inv).1 hS
+  exact hcls ▸ hR
+
+/-- Two morphisms into `inductionObj X` agree once they agree after every end projection
+`inductionEndπ X Y`. -/
+theorem inductionObj_hom_ext_endπ {W X : C}
+    {f₁ f₂ : W ⟶ inductionObj X}
+    (h : ∀ Y : C, f₁ ≫ inductionEndπ X Y = f₂ ≫ inductionEndπ X Y) :
+    f₁ = f₂ :=
+  inductionObj_map_hom_ext_endπ (F := 𝟭 C) h
+
+variable [MonoidalPreadditive C]
 
 /-- Universal property of `inductionEndπ` under an additive functor `F : C ⥤ D`: any dinatural
 wedge `w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)` factors through `inductionMapLift w`. -/
@@ -348,29 +396,6 @@ theorem inductionLift_comp_endπ {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Y�
     inductionLift w ≫ inductionEndπ X Y = w Y :=
   inductionMapLift_comp_map_endπ (F := 𝟭 C) w hw Y
 
-variable (k : Type w) [Field k] [IsAlgClosed k] [Linear k C] [MonoidalLinear k C]
-  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
-
-include k in
-/-- Morphisms into `F.obj (inductionObj X)` for an additive functor `F : C ⥤ D` agree once they
-agree after every end projection `F.map (inductionEndπ X Y)`. -/
-theorem inductionObj_map_hom_ext_endπ {D : Type*} [Category* D] [Preadditive D]
-    {F : C ⥤ D} [F.Additive] {W : D} {X : C}
-    {f₁ f₂ : W ⟶ F.obj (inductionObj X)}
-    (h : ∀ Y : C, f₁ ≫ F.map (inductionEndπ X Y) = f₂ ≫ F.map (inductionEndπ X Y)) :
-    f₁ = f₂ :=
-  inductionObj_map_hom_ext fun S ↦ by
-    simpa [inductionEndπ_repr k X S] using h S.repr
-
-include k in
-/-- Two morphisms into `inductionObj X` agree once they agree after every end projection
-`inductionEndπ X Y`. -/
-theorem inductionObj_hom_ext_endπ {W X : C}
-    {f₁ f₂ : W ⟶ inductionObj X}
-    (h : ∀ Y : C, f₁ ≫ inductionEndπ X Y = f₂ ≫ inductionEndπ X Y) :
-    f₁ = f₂ :=
-  inductionObj_map_hom_ext_endπ k (F := 𝟭 C) h
-
 end UniversalEnd
 
 section End
@@ -378,6 +403,12 @@ section End
 section Bifunctor
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+
+/-- The functor `C ⥤ Cᵒᵖ ⥤ C ⥤ C` sending `X` to `(Y', Y) ↦ Y ⊗ X ⊗ Y'ᘁ`. -/
+private def inductionBifunctorFunctor : C ⥤ Cᵒᵖ ⥤ C ⥤ C :=
+  curriedTensor C ⋙
+    (Functor.whiskeringRight C C (C ⥤ C)).obj (curriedTensor C).flip ⋙
+    (Functor.whiskeringLeft Cᵒᵖ C (C ⥤ C)).obj (rightDualFunctor C ⋙ unmopFunctor Cᵒᵖ).leftOp
 
 /-- The bifunctor `Cᵒᵖ ⥤ C ⥤ C` sending `(Y', Y)` to `Y ⊗ X ⊗ Y'ᘁ`. When `C` is a finite
 semisimple right rigid `k`-linear abelian monoidal category over an algebraically closed field `k`,
@@ -410,37 +441,27 @@ theorem inductionBifunctor_map_app (X : C) {Y₁' Y₂' : Cᵒᵖ} (g : Y₁' �
 
 /-- The natural transformation `inductionBifunctor X ⟶ inductionBifunctor X'` induced by
 `f : X ⟶ X'`. -/
-@[expose] def inductionBifunctorMap {X X' : C} (f : X ⟶ X') :
-    inductionBifunctor X ⟶ inductionBifunctor X' where
-  app Y' :=
-    { app Y := Y ◁ f ▷ Y'.unopᘁ
-      naturality _ _ g := (whisker_exchange g (f ▷ Y'.unopᘁ)).symm }
-  naturality _ _ g := by
-    ext Y
-    exact (whiskerLeft_comp Y (X ◁ g.unopᘁ) (f ▷ _)).symm.trans <|
-      (congrArg (Y ◁ ·) (whisker_exchange f (rightAdjointMate g.unop))).trans
-        (whiskerLeft_comp Y (f ▷ _) (X' ◁ g.unopᘁ))
+def inductionBifunctorMap {X X' : C} (f : X ⟶ X') :
+    inductionBifunctor X ⟶ inductionBifunctor X' :=
+  (inductionBifunctorFunctor (C := C)).map f
 
 /-- The component of `inductionBifunctorMap f` at `(op Y', Y)` is `Y ◁ f ▷ Y'ᘁ`. -/
 @[simp]
 theorem inductionBifunctorMap_app_app {X X' : C} (f : X ⟶ X') (Y' : Cᵒᵖ) (Y : C) :
     ((inductionBifunctorMap f).app Y').app Y = Y ◁ f ▷ Y'.unopᘁ :=
-  rfl
+  (rfl)
 
 /-- `inductionBifunctorMap` preserves identities. -/
 @[simp]
 theorem inductionBifunctorMap_id (X : C) :
-    inductionBifunctorMap (𝟙 X) = 𝟙 (inductionBifunctor X) := by
-  ext Y' Y
-  simp
+    inductionBifunctorMap (𝟙 X) = 𝟙 (inductionBifunctor X) :=
+  (inductionBifunctorFunctor (C := C)).map_id X
 
 /-- `inductionBifunctorMap` preserves composition. -/
 @[simp]
 theorem inductionBifunctorMap_comp {X₁ X₂ X₃ : C} (f : X₁ ⟶ X₂) (g : X₂ ⟶ X₃) :
-    inductionBifunctorMap (f ≫ g) = inductionBifunctorMap f ≫ inductionBifunctorMap g := by
-  ext Y' Y
-  exact (congrArg (Y ◁ ·) (comp_whiskerRight f g Y'.unopᘁ)).trans
-    (whiskerLeft_comp Y (f ▷ Y'.unopᘁ) (g ▷ Y'.unopᘁ))
+    inductionBifunctorMap (f ≫ g) = inductionBifunctorMap f ≫ inductionBifunctorMap g :=
+  (inductionBifunctorFunctor (C := C)).map_comp f g
 
 end Bifunctor
 
@@ -476,9 +497,16 @@ def isLimitInductionWedge (X : C) : Limits.IsLimit (inductionWedge k X) :=
     (fun s ↦ inductionLift fun Y : C ↦ s.ι Y)
     (fun s Y ↦ inductionLift_comp_endπ (fun Y' : C ↦ s.ι Y')
       (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y)
-    (fun s _m hm ↦ inductionObj_hom_ext_endπ k fun Y ↦
+    (fun s _m hm ↦ inductionObj_hom_ext_endπ fun Y ↦
       (hm Y).trans (inductionLift_comp_endπ (fun Y' : C ↦ s.ι Y')
         (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y).symm)
+
+/-- The lift of a wedge `s` through `isLimitInductionWedge k X` is `inductionLift` on the legs
+of `s`. -/
+@[simp]
+theorem isLimitInductionWedge_lift (X : C) (s : Limits.Wedge (inductionBifunctor X)) :
+    (isLimitInductionWedge k X).lift s = inductionLift fun Y : C ↦ s.ι Y :=
+  (rfl)
 
 omit [Fintype (SimpleClasses C)] in
 /-- `inductionBifunctor X` admits a categorical end. -/

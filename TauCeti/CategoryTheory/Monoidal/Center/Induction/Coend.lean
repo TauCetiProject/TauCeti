@@ -113,15 +113,6 @@ private def coendιAux {Y : C} {ι : Type*} [Fintype ι] (a : ι → C) [∀ i, 
       (SimpleClasses.classOf (a i)).repr ◁ X ◁ (SimpleClasses.decompIncl a e i)ᘁ ≫
       biproduct.ι (inductionSummand X) (SimpleClasses.classOf (a i))
 
-omit [MonoidalPreadditive C] in
-private theorem coendιAux_def {Y : C} {ι : Type*} [Fintype ι] (a : ι → C) [∀ i, Simple (a i)]
-    [HasBiproduct a] (e : Y ≅ ⨁ a) (X : C) :
-    coendιAux a e X = ∑ i : ι,
-      SimpleClasses.decompProj a e i ▷ (X ⊗ Yᘁ) ≫
-        (SimpleClasses.classOf (a i)).repr ◁ X ◁ (SimpleClasses.decompIncl a e i)ᘁ ≫
-        biproduct.ι (inductionSummand X) (SimpleClasses.classOf (a i)) :=
-  rfl
-
 include k in
 /-- `coendιAux` is dinatural with respect to any morphism `g : Y ⟶ Y'`, regardless of which simple
 decompositions of `Y` and `Y'` are used. -/
@@ -134,7 +125,7 @@ private theorem coendιAux_dinatural {Y Y' : C} {ι ι' : Type*} [Fintype ι] [F
   let q := SimpleClasses.decompIncl a e
   let p' := SimpleClasses.decompProj b e'
   let q' := SimpleClasses.decompIncl b e'
-  rw [coendιAux_def, coendιAux_def]
+  dsimp only [coendιAux]
   calc g ▷ (X ⊗ Y'ᘁ) ≫ (∑ j, p' j ▷ (X ⊗ Y'ᘁ) ≫
           _ ◁ X ◁ (q' j)ᘁ ≫
           biproduct.ι (inductionSummand X) (SimpleClasses.classOf (b j)))
@@ -182,15 +173,11 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory 
 
 private def summandTransport (X : C) {Y Z : C} (u : Y ≅ Z) :
     Y ⊗ X ⊗ Yᘁ ≅ Z ⊗ X ⊗ Zᘁ :=
-  whiskerRightIso u (X ⊗ Yᘁ) ≪≫ whiskerLeftIso Z (whiskerLeftIso X u.rightAdjointMate.symm)
+  tensorIso u (whiskerLeftIso X u.rightAdjointMate.symm)
 
 private theorem summandTransport_hom (X : C) {Y Z : C} (u : Y ≅ Z) :
     (summandTransport X u).hom = u.hom ▷ (X ⊗ Yᘁ) ≫ Z ◁ X ◁ (u.inv)ᘁ := by
-  simp [summandTransport]
-
-private theorem summandTransport_inv (X : C) {Y Z : C} (u : Y ≅ Z) :
-    (summandTransport X u).inv = Z ◁ X ◁ (u.hom)ᘁ ≫ u.inv ▷ (X ⊗ Yᘁ) := by
-  simp [summandTransport]
+  simpa [summandTransport] using tensorHom_def u.hom (X ◁ (u.inv)ᘁ)
 
 end SummandTransport
 
@@ -223,22 +210,28 @@ theorem inductionCoendι_dinatural (X : C) {Y Y' : C} (g : Y ⟶ Y') :
   exact coendιAux_dinatural k _ _ _ _ X g
 
 omit [MonoidalPreadditive C] in
+private theorem inductionCoendι_of_simple (X S : C) [Simple S] :
+    inductionCoendι X S =
+      (summandTransport X (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).hom ≫
+        biproduct.ι (inductionSummand X)
+          (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily S default)) := by
+  rw [inductionCoendι_eq_coendιAux]
+  dsimp only [coendιAux]
+  rw [Fintype.sum_unique, ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_hom,
+    ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_inv,
+    summandTransport_hom, Category.assoc]
+
+omit [MonoidalPreadditive C] in
 private theorem exists_inductionCoendι_repr_iso (X : C) (S : SimpleClasses C) :
     ∃ (R : SimpleClasses C) (u : S.repr ≅ R.repr),
       R = S ∧
       inductionCoendι X S.repr =
-        (summandTransport X u).hom ≫ biproduct.ι (inductionSummand X) R := by
+        (summandTransport X u).hom ≫ biproduct.ι (inductionSummand X) R :=
   let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
-  have hcls : SimpleClasses.classOf
-      (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default) = S :=
+  ⟨_, u,
     ((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2
-      ⟨(SimpleClasses.classOfReprIso _).symm ≪≫ u.symm⟩).trans (SimpleClasses.classOf_repr S)
-  refine ⟨SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default),
-    u, hcls, ?_⟩
-  rw [inductionCoendι_eq_coendιAux, coendιAux_def, Fintype.sum_unique,
-    ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_hom,
-    ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_inv,
-    summandTransport_hom, Category.assoc]
+      ⟨(SimpleClasses.classOfReprIso _).symm ≪≫ u.symm⟩).trans (SimpleClasses.classOf_repr S),
+    inductionCoendι_of_simple X S.repr⟩
 
 include k in
 /-- On the chosen representative `S.repr` of a simple class `S`, `inductionCoendι` is the biproduct
@@ -257,35 +250,22 @@ omit [MonoidalPreadditive C] in
 @[reassoc]
 theorem inductionCoendι_comp_inductionMap {X X' : C} (f : X ⟶ X') (Y : C) :
     inductionCoendι X Y ≫ inductionMap f = Y ◁ f ▷ Yᘁ ≫ inductionCoendι X' Y := by
-  rw [inductionCoendι_eq_coendιAux, inductionCoendι_eq_coendιAux, coendιAux_def, coendιAux_def]
+  rw [inductionCoendι_eq_coendιAux, inductionCoendι_eq_coendιAux]
+  dsimp only [coendιAux]
   simp only [Preadditive.sum_comp, Preadditive.comp_sum, Category.assoc, biproduct.ι_map]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← whiskerLeft_comp_assoc, whisker_exchange, whiskerLeft_comp_assoc,
     ← whisker_exchange_assoc]
 
-include k in
+omit [MonoidalPreadditive C] in
 /-- For any simple object `S`, the coend coprojection `inductionCoendι X S` is a section of the end
 projection `inductionEndπ X S`. -/
 @[reassoc]
 theorem inductionCoendι_comp_inductionEndπ_of_simple (X S : C) [Simple S] :
     inductionCoendι X S ≫ inductionEndπ X S = 𝟙 (S ⊗ X ⊗ Sᘁ) := by
-  let e : S ≅ (SimpleClasses.classOf S).repr := (SimpleClasses.classOfReprIso S).symm
-  let t := summandTransport X e
-  have hmate (Z : C) : Z ◁ X ◁ (e.inv)ᘁ ≫ Z ◁ X ◁ (e.hom)ᘁ = 𝟙 _ := by
-    simpa using (whiskerLeftIso Z (whiskerLeftIso X e.rightAdjointMate)).inv_hom_id
-  have hcoend : inductionCoendι X S =
-      t.hom ≫ biproduct.ι (inductionSummand X) (SimpleClasses.classOf S) := by
-    rw [← inductionCoendι_repr k X (SimpleClasses.classOf S)]
-    dsimp only [t]
-    rw [summandTransport_hom, Category.assoc, ← whisker_exchange_assoc,
-      inductionCoendι_dinatural k X e.hom, ← Category.assoc, hmate, Category.id_comp]
-  have hend : inductionEndπ X S =
-      biproduct.π (inductionSummand X) (SimpleClasses.classOf S) ≫ t.inv := by
-    rw [← inductionEndπ_repr k X (SimpleClasses.classOf S)]
-    dsimp only [t]
-    rw [summandTransport_inv, whisker_exchange, inductionEndπ_dinatural_assoc k X e.inv,
-      hmate, Category.comp_id]
-  rw [hcoend, hend, Category.assoc, biproduct.ι_π_self_assoc, t.hom_inv_id]
+  rw [inductionCoendι_of_simple, inductionEndπ_of_simple, Category.assoc,
+    biproduct.ι_π_self_assoc]
+  exact (summandTransport X (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).hom_inv_id
 
 end Coendι
 
@@ -423,7 +403,9 @@ theorem map_coendι_comp_inductionMapDesc {D : Type*} [Category* D] [Preadditive
     F.map (inductionCoendι X Y) ≫ inductionMapDesc w = w Y := by
   let a := IsFiniteSemisimpleCategory.chosenSimpleFamily Y
   let e := IsFiniteSemisimpleCategory.chosenSimpleIso Y
-  rw [inductionCoendι_eq_coendιAux, coendιAux_def, F.map_sum, Preadditive.sum_comp]
+  rw [inductionCoendι_eq_coendιAux]
+  dsimp only [coendιAux]
+  rw [F.map_sum, Preadditive.sum_comp]
   calc ∑ i, F.map (SimpleClasses.decompProj a e i ▷ (X ⊗ Yᘁ) ≫
           _ ◁ X ◁ (SimpleClasses.decompIncl a e i)ᘁ ≫
           biproduct.ι (inductionSummand X) (SimpleClasses.classOf (a i))) ≫ inductionMapDesc w
@@ -492,6 +474,13 @@ def isColimitInductionCowedge (X : C) : Limits.IsColimit (inductionCowedge k X) 
     (fun s _m hm ↦ inductionObj_hom_ext_coendι fun Y ↦
       (hm Y).trans (inductionCoendι_comp_inductionDesc (fun Y' : C ↦ s.π Y')
         (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ (Limits.Cowedge.condition s g).symm) Y).symm)
+
+/-- The desc of a cowedge `s` through `isColimitInductionCowedge k X` is `inductionDesc` on the legs
+of `s`. -/
+@[simp]
+theorem isColimitInductionCowedge_desc (X : C) (s : Limits.Cowedge (inductionBifunctor X)) :
+    (isColimitInductionCowedge k X).desc s = inductionDesc fun Y : C ↦ s.π Y :=
+  (rfl)
 
 omit [Fintype (SimpleClasses C)] in
 /-- `inductionBifunctor X` admits a categorical coend. -/

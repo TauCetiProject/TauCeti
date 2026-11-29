@@ -110,6 +110,42 @@ theorem finite_simpleClasses (k : Type w) [Field k] [IsAlgClosed k]
   let _ := Fintype.ofFinite (SimpleClasses C)
   exact (forget C).finite_simpleClasses_of_faithful_leftAdjoint (forgetInductionAdjunction k C)
 
+section InductionObjDim
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
+  [RigidCategory C] [PivotalCategory C] [Fintype (SimpleClasses C)]
+
+private theorem dim_inductionObj (X : C) (d : C → (𝟙_ C ⟶ 𝟙_ C))
+    (hd_biprod : d (⨁ inductionSummand X) = ∑ T, d (inductionSummand X T))
+    (hd_tensor : ∀ A B : C, d (A ⊗ B) = d A ≫ d B)
+    (hd_dual : ∀ T : SimpleClasses C, d T.repr ≫ d T.reprᘁ = leftDim T.repr ≫ rightDim T.repr) :
+    d (inductionObj X) = d X ≫ globalDim C := by
+  rw [inductionObj, hd_biprod, globalDim_eq_sum_leftDim_comp_rightDim, Preadditive.comp_sum]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  calc d (inductionSummand X T)
+      = d T.repr ≫ (d X ≫ d T.reprᘁ) := by rw [inductionSummand, hd_tensor, hd_tensor]
+    _ = (d T.repr ≫ d T.reprᘁ) ≫ d X := by rw [scalar_comm (d X) (d T.reprᘁ), Category.assoc]
+    _ = d X ≫ (leftDim T.repr ≫ rightDim T.repr) := by rw [hd_dual, scalar_comm]
+
+variable (k : Type w) [Field k] [IsAlgClosed k] [MonoidalPreadditive C] [Linear k C]
+  [MonoidalLinear k C] [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
+
+include k in
+/-- The left pivotal dimension of `inductionObj X` is `leftDim X` composed with `globalDim C`. -/
+theorem leftDim_inductionObj (X : C) :
+    leftDim (inductionObj X) = leftDim X ≫ globalDim C :=
+  dim_inductionObj X leftDim leftDim_biproduct
+    (leftDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [leftDim_rightDual]
+
+include k in
+/-- The right pivotal dimension of `inductionObj X` is `rightDim X` composed with `globalDim C`. -/
+theorem rightDim_inductionObj (X : C) :
+    rightDim (inductionObj X) = rightDim X ≫ globalDim C :=
+  dim_inductionObj X rightDim rightDim_biproduct
+    (rightDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [rightDim_rightDual, scalar_comm]
+
+end InductionObjDim
+
 variable (k : Type w) [Field k] [IsAlgClosed k]
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [MonoidalCategory C]
   [MonoidalPreadditive C] [MonoidalLinear k C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
@@ -271,53 +307,17 @@ theorem finite_simpleClasses_of_globalDim_ne_zero (hdim : globalDim C ≠ 0) :
   finite_simpleClasses_of_normGlobalDim_ne_zero k (fun S ↦ pivotalIsoApp S.repr)
     (normGlobalDim_pivotalIsoApp_ne_zero k hdim)
 
-omit [Simple (𝟙_ C)] in
-private theorem dim_induction_obj_f (X : C) (d : C → (𝟙_ C ⟶ 𝟙_ C))
-    (hd_biprod : d (⨁ inductionSummand X) = ∑ T, d (inductionSummand X T))
-    (hd_tensor : ∀ A B : C, d (A ⊗ B) = d A ≫ d B)
-    (hd_dual : ∀ T : SimpleClasses C, d T.repr ≫ d T.reprᘁ = leftDim T.repr ≫ rightDim T.repr) :
-    d ((induction k C).obj X).1 = globalDim C ≫ d X := by
-  rw [induction_obj, inductionCenterObj_fst, hd_biprod,
-    globalDim_eq_sum_leftDim_comp_rightDim, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun T _ ↦ ?_
-  calc d (inductionSummand X T)
-      = d T.repr ≫ (d X ≫ d T.reprᘁ) := by rw [inductionSummand, hd_tensor, hd_tensor]
-    _ = (d T.repr ≫ d T.reprᘁ) ≫ d X := by rw [scalar_comm (d X) (d T.reprᘁ), Category.assoc]
-    _ = (leftDim T.repr ≫ rightDim T.repr) ≫ d X := by rw [hd_dual]
-
 /-- In a pivotal fusion category `C` over an algebraically closed field `k`, the left dimension of
 `(induction k C).obj X`, read in `C`, is `globalDim C ≫ leftDim X`. -/
 theorem leftDim_induction_obj_f (X : C) :
-    (leftDim ((induction k C).obj X)).f = globalDim C ≫ leftDim X :=
-  (leftDim_f ((induction k C).obj X)).trans <|
-    dim_induction_obj_f k X leftDim leftDim_biproduct
-      (leftDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [leftDim_rightDual]
+    (leftDim ((induction k C).obj X)).f = globalDim C ≫ leftDim X := by
+  rw [leftDim_f, induction_obj, inductionCenterObj_fst, leftDim_inductionObj k X, scalar_comm]
 
 /-- In a pivotal fusion category `C` over an algebraically closed field `k`, the right dimension of
 `(induction k C).obj X`, read in `C`, is `globalDim C ≫ rightDim X`. -/
 theorem rightDim_induction_obj_f (X : C) :
-    (rightDim ((induction k C).obj X)).f = globalDim C ≫ rightDim X :=
-  (rightDim_f ((induction k C).obj X)).trans <|
-    dim_induction_obj_f k X rightDim rightDim_biproduct
-      (rightDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [rightDim_rightDual, scalar_comm]
-
-include k in
-/-- The left pivotal dimension of `inductionObj X` is `leftDim X` composed with `globalDim C`. -/
-theorem leftDim_inductionObj (X : C) :
-    leftDim (inductionObj X) = leftDim X ≫ globalDim C := by
-  have h : (leftDim ((induction k C).obj X)).f = globalDim C ≫ leftDim X :=
-    leftDim_induction_obj_f k X
-  rw [leftDim_f, induction_obj, inductionCenterObj_fst, scalar_comm] at h
-  exact h
-
-include k in
-/-- The right pivotal dimension of `inductionObj X` is `rightDim X` composed with `globalDim C`. -/
-theorem rightDim_inductionObj (X : C) :
-    rightDim (inductionObj X) = rightDim X ≫ globalDim C := by
-  have h : (rightDim ((induction k C).obj X)).f = globalDim C ≫ rightDim X :=
-    rightDim_induction_obj_f k X
-  rw [rightDim_f, induction_obj, inductionCenterObj_fst, scalar_comm] at h
-  exact h
+    (rightDim ((induction k C).obj X)).f = globalDim C ≫ rightDim X := by
+  rw [rightDim_f, induction_obj, inductionCenterObj_fst, rightDim_inductionObj k X, scalar_comm]
 
 omit [IsFiniteSemisimpleCategory C] [Fintype (SimpleClasses C)] in
 private theorem leftDimChar_center_of
