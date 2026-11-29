@@ -100,13 +100,13 @@ theorem coeff_eq_sum_antidiagonal_of_mul_eq_one {R : Type*} [CommRing R] {α β 
     (hf : f * ((1 - C α * X) * (1 - C β * X)) = 1) (m : ℕ) :
     coeff m f = ∑ x ∈ antidiagonal m, α ^ x.1 * β ^ x.2 := by
   have hgeom (a : R) := TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a
+  -- pair each linear factor with its geometric series, so that `hgeom` applies to both
+  have hpair : (1 - C α * X) * (1 - C β * X) * (mk (fun n ↦ α ^ n) * mk (fun n ↦ β ^ n)) =
+      (mk (fun n ↦ α ^ n) * (1 - C α * X)) * (mk (fun n ↦ β ^ n) * (1 - C β * X)) := by ring
   -- an inverse is unique: `f = f * (P * (g_α * g_β)) = (f * P) * (g_α * g_β) = g_α * g_β`
   have hfg : f = mk (fun n ↦ α ^ n) * mk (fun n ↦ β ^ n) := by
     calc f = f * ((1 - C α * X) * (1 - C β * X)) * (mk (fun n ↦ α ^ n) * mk (fun n ↦ β ^ n)) := by
-          rw [mul_assoc, show (1 - C α * X) * (1 - C β * X) *
-              (mk (fun n ↦ α ^ n) * mk (fun n ↦ β ^ n)) =
-              (mk (fun n ↦ α ^ n) * (1 - C α * X)) * (mk (fun n ↦ β ^ n) * (1 - C β * X)) by ring,
-            hgeom, hgeom, mul_one, mul_one]
+          rw [mul_assoc, hpair, hgeom, hgeom, mul_one, mul_one]
       _ = _ := by rw [hf, one_mul]
   rw [hfg, coeff_mul]
   simp
