@@ -9,8 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Cone.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Prod.Gradient
 import TauCeti.Topology.Algebra.Support
 import TauCeti.MeasureTheory.Measure.Subtype
 
@@ -52,7 +51,7 @@ variable
 /-- The squared radial derivative of a regular compactly supported test is integrable against
 any locally finite measure after multiplication by a continuous weight. -/
 theorem integrable_weight_mul_sq_radial_deriv_of_hasCompactSupport
-    [MeasurableSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M]
+    [MeasurableSpace M] [OpensMeasurableSpace M]
     {μ : Measure (radiusDomain × M)} [IsFiniteMeasureOnCompacts μ]
     {u : ℝ × M → ℝ} (hu : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 u)
     (hc : HasCompactSupport (fun p : radiusDomain × M ↦ u (p.1, p.2)))
@@ -71,6 +70,17 @@ theorem integrable_weight_mul_sq_radial_deriv_of_hasCompactSupport
   by_contra h
   apply hp
   simp [deriv_slice_eq_zero_of_notMem_tsupport h]
+
+end TauCeti.Manifold.Cone
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti.Manifold TauCeti.Manifold.Cone
+
+variable {M : Type*} [TopologicalSpace M]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [ChartedSpace H M] [IsManifold I 1 M]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
   {k : ℕ∞ω}
@@ -115,21 +125,16 @@ theorem integrable_conePolarTerms_of_hasCompactSupport
     ‖mgradient (𝓘(ℝ).prod I) uC p‖ ^ 2
   have hG : Continuous G := (hRadius.pow _).mul (continuous_norm_sq_mgradient hC)
   have hG_supp : HasCompactSupport G := by
-    have h := (hc.inner_mgradient (mgradient (𝓘(ℝ).prod I) uC)).mul_left
-      (f := fun p : radiusDomain × M ↦ (p.1 : ℝ) ^ (m + 2))
-    -- Unpack multiplication of functions before rewriting the inner product.
-    change HasCompactSupport (fun p : radiusDomain × M ↦ (p.1 : ℝ) ^ (m + 2) *
-      inner ℝ (mgradient (𝓘(ℝ).prod I) uC p) (mgradient (𝓘(ℝ).prod I) uC p)) at h
+    have hC_supp : HasCompactSupport uC := hc
+    have h : HasCompactSupport (fun p : radiusDomain × M ↦ (p.1 : ℝ) ^ (m + 2) *
+        Inner.inner ℝ (mgradient (𝓘(ℝ).prod I) uC p) (mgradient (𝓘(ℝ).prod I) uC p)) :=
+      (hC_supp.inner_mgradient (mgradient (𝓘(ℝ).prod I) uC)).mul_left
     simpa only [G, real_inner_self_eq_norm_sq] using h
   let W : radiusDomain × M → ℝ := fun p ↦ (p.1 : ℝ) ^ m * (V p.2 * uC p ^ 2)
-  have hW : Continuous W := (hRadius.pow _).mul ((hV.comp continuous_snd).mul (hC.continuous.pow _))
-  have hW_supp : HasCompactSupport W := hc.mono_of_eq_zero (fun p hp ↦ by simp [W, uC, hp])
   have h_eq : L = G - R - W := by
-    funext p
-    obtain ⟨r, x⟩ := p
-    change L (r, x) = G (r, x) - R (r, x) - W (r, x)
-    simp only [L, G, R, W, uC]
-    rw [g.norm_sq_mgradient_cone (hu.mdifferentiableAt one_ne_zero), pow_add]
+    funext ⟨r, x⟩
+    simp only [Pi.sub_apply, L, G, R, W, uC,
+      g.norm_sq_mgradient_cone (hu.mdifferentiableAt one_ne_zero), pow_add]
     field_simp [(coe_radiusDomain_pos r).ne']
     ring
   have : IsLocallyFiniteMeasure
@@ -139,42 +144,14 @@ theorem integrable_conePolarTerms_of_hasCompactSupport
   have : IsLocallyFiniteMeasure μ := Measure.prod.instIsLocallyFiniteMeasure
   have hRad_int : Integrable R μ :=
     integrable_weight_mul_sq_radial_deriv_of_hasCompactSupport hu hc (hRadius.pow _)
-  refine ⟨hRad_int, ?_⟩
-  change Integrable L μ
-  rw [h_eq]
-  exact ((hG.integrable_of_hasCompactSupport hG_supp).sub hRad_int).sub
-    (hW.integrable_of_hasCompactSupport hW_supp)
-
-open scoped TauCeti in
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] in
-private theorem continuous_norm_sq_mgradient_slice
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    {u : ℝ × M → ℝ} (hu : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 u)
-    (hd : Continuous (fun p : ℝ × M ↦ deriv (fun r ↦ u (r, p.2)) p.1)) :
-    Continuous (fun p : ℝ × M ↦ ‖mgradient I (fun x ↦ u (p.1, x)) p.2‖ ^ 2) := by
-  let d : ℝ × M → ℝ := fun p ↦ deriv (fun r ↦ u (r, p.2)) p.1
-  let A : ℝ × M → ℝ := fun p ↦ ‖mgradient I (fun x ↦ u (p.1, x)) p.2‖ ^ 2
-  let : IsContinuousRiemannianBundle ℝ (fun r : ℝ ↦ TangentSpace 𝓘(ℝ) r) :=
-    instIsContinuousRiemannianBundle (riemannianMetricVectorSpace ℝ).toContinuousRiemannianMetric
-  let : IsContinuousRiemannianBundle (ℝ × E)
-      (fun p : ℝ × M ↦ TangentSpace (𝓘(ℝ).prod I) p) :=
-    instIsContinuousRiemannianBundleProd
-  have hprod := isWarpedProduct_one (I := 𝓘(ℝ)) (J := I) (M := ℝ) (N := M)
-  have hsum p := hprod.norm_sq_mgradient (hu.mdifferentiableAt one_ne_zero (x := p))
-  have hrad (p : ℝ × M) :
-      ‖mgradient 𝓘(ℝ) (fun r ↦ u (r, p.2)) p.1‖ ^ 2 = d p ^ 2 := by
-    rw [norm_mgradient_eq_norm_gradient_of_eq rfl, gradient_eq_deriv', Real.norm_eq_abs, sq_abs]
-  have heq : A = fun p ↦ ‖mgradient (𝓘(ℝ).prod I) u p‖ ^ 2 - d p ^ 2 := by
-    funext p
-    have h := hsum p
-    rw [hrad] at h
-    simp only [one_pow, inv_one, one_mul] at h
-    exact eq_sub_of_add_eq' h.symm
-  -- Express the angular norm using the product metric and radial derivative.
-  change Continuous A
-  rw [heq]
-  exact (continuous_norm_sq_mgradient hu).sub (hd.pow 2)
+  have hW_cont : Continuous W :=
+    (hRadius.pow _).mul ((hV.comp continuous_snd).mul (hC.continuous.pow 2))
+  have hW : Integrable W μ := hW_cont.integrable_of_hasCompactSupport
+    (hc.mono_of_eq_zero (fun p hp ↦ by simp [W, uC, hp]))
+  have hL : Integrable L μ := by
+    rw [h_eq]
+    exact ((hG.integrable_of_hasCompactSupport hG_supp).sub hRad_int).sub hW
+  exact ⟨hRad_int, hL⟩
 
 open scoped TauCeti in
 /-- The radial, angular and weighted mass terms are integrable for a compactly supported
@@ -202,7 +179,7 @@ theorem integrable_fullConePolarTerms_of_hasCompactSupport
   have hd : Continuous d :=
     ContMDiff.continuous (n := 0) (fun p ↦ (hu p).deriv_uncurry (f := fun r x ↦ u (r, x))
       (n := 0) (by simp : (0 : ℕ∞ω) + 1 ≤ 1))
-  have hA : Continuous A := continuous_norm_sq_mgradient_slice hu hd
+  have hA : Continuous A := TauCeti.Manifold.continuous_norm_sq_mgradient_slice hu
   have hd0 (p : ℝ × M) (hp : p ∉ tsupport u) : d p = 0 := by
     have h : (fun r ↦ u (r, p.2)) =ᶠ[𝓝 p.1] fun _ ↦ 0 :=
       (notMem_tsupport_iff_eventuallyEq.mp hp).comp_tendsto
@@ -229,4 +206,4 @@ theorem integrable_fullConePolarTerms_of_hasCompactSupport
   · apply ((continuous_fst.pow _).mul (hu.continuous.pow 2)).integrable_of_hasCompactSupport
     exact hc.mono_of_eq_zero (fun p hp ↦ by simp [hp])
 
-end TauCeti.Manifold.Cone
+end Bundle.ContMDiffRiemannianMetric

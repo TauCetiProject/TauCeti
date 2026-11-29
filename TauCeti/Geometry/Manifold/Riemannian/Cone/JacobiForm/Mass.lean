@@ -23,7 +23,9 @@ public noncomputable section
 open Bundle MeasureTheory Module Set TauCeti
 open scoped Bundle ContDiff Manifold
 
-namespace TauCeti.Manifold.Cone
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti.Manifold.Cone
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -85,4 +87,4 @@ theorem integral_inv_sq_smul_riemannianVolume_cone
   rw [ENNReal.toReal_ofReal (pow_nonneg (coe_radiusDomain_pos p.1).le _), smul_eq_mul,
     ← mul_assoc, h_weight]
 
-end TauCeti.Manifold.Cone
+end Bundle.ContMDiffRiemannianMetric
