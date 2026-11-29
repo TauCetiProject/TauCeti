@@ -197,35 +197,26 @@ theorem toSheafOfOverIdStalkEquivFiber_toPointFunctor_map_homOfAlgHom (R : Type 
     ((toPointFunctor (Spec (.of R))).map
         (homOfAlgHom (𝟙 (Spec (.of R))) φ)).sheafFiber.app
       ((FiniteEtaleScheme.toSheaf (Spec (.of R))).obj X) z
-  have hL :
+  have hw (Ω : Type u) [Field Ω] [IsSepClosed Ω] [Algebra R Ω]
+      (w : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber.obj
+        ((FiniteEtaleScheme.toSheaf (Spec (.of R))).obj X)) :
       ((FiniteEtaleScheme.fiberCompInclIso
-          (Spec.map (CommRingCat.ofHom (algebraMap R Ω₁)))).hom.app X
-        (toSheafOfOverIdStalkEquivFiber R Ω₁ X z₁)).left =
-      ((algSpec (.of R)).map (CommAlgCat.ofHom φ).op).left ≫
-        ((FiniteEtaleScheme.fiberCompInclIso
-          (Spec.map (CommRingCat.ofHom (algebraMap R Ω₂)))).hom.app X
-            (toSheafOfOverIdStalkEquivFiber R Ω₂ X z)).left := by
-    have hw (Ω : Type u) [Field Ω] [IsSepClosed Ω] [Algebra R Ω]
-        (w : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber.obj
-          ((FiniteEtaleScheme.toSheaf (Spec (.of R))).obj X)) :
-        ((FiniteEtaleScheme.fiberCompInclIso
-            (Spec.map (CommRingCat.ofHom (algebraMap R Ω)))).hom.app X
-          (toSheafOfOverIdStalkEquivFiber R Ω X w)).left =
-        ((FiniteEtaleScheme.fiberCompInclIso (ofOver (𝟙 (Spec (.of R))) Ω).hom).hom.app X
-          ((FiniteEtaleScheme.toSheafCompSheafFiberIso
-            (ofOver (𝟙 (Spec (.of R))) Ω).hom).hom.app X w)).left :=
-      fiberCompInclIso_hom_app_eqToHom X (Category.comp_id _) _
-    rw [hw Ω₁ z₁, hw Ω₂ z]
-    have hstep := congrArg
-      (fun m : Over.mk (ofOver (𝟙 (Spec (.of R))) Ω₁).hom ⟶
-          ((finiteEtaleSchemeProperty (Spec (.of R))).ι.obj X) ↦ m.left)
-      (fiberCompInclIso_hom_app_toSheafCompSheafFiberIso_hom_app_toPointFunctor_map
-        (homOfAlgHom (𝟙 (Spec (.of R))) φ) X z)
-    simp only [Over.comp_left, Over.homMk_left, homOfAlgHom_hom] at hstep
-    exact hstep.trans (congrArg (· ≫ _)
-      (TauCeti.AlgebraicGeometry.algSpec_map_ofHom_left
-        (R := .of R) (A := CommAlgCat.of R Ω₂) (B := CommAlgCat.of R Ω₁) φ).symm)
-  exact hL.trans (Over.comp_left _ _ _ _ _).symm
+          (Spec.map (CommRingCat.ofHom (algebraMap R Ω)))).hom.app X
+        (toSheafOfOverIdStalkEquivFiber R Ω X w)).left =
+      ((FiniteEtaleScheme.fiberCompInclIso (ofOver (𝟙 (Spec (.of R))) Ω).hom).hom.app X
+        ((FiniteEtaleScheme.toSheafCompSheafFiberIso
+          (ofOver (𝟙 (Spec (.of R))) Ω).hom).hom.app X w)).left :=
+    fiberCompInclIso_hom_app_eqToHom X (Category.comp_id _) _
+  have hstep := congrArg
+    (fun m : Over.mk (ofOver (𝟙 (Spec (.of R))) Ω₁).hom ⟶
+        ((finiteEtaleSchemeProperty (Spec (.of R))).ι.obj X) ↦ m.left)
+    (fiberCompInclIso_hom_app_toSheafCompSheafFiberIso_hom_app_toPointFunctor_map
+      (homOfAlgHom (𝟙 (Spec (.of R))) φ) X z)
+  simp only [Over.comp_left, Over.homMk_left, homOfAlgHom_hom] at hstep
+  refine (hw Ω₁ z₁).trans <| hstep.trans ?_
+  refine (congrArg (· ≫ _) (TauCeti.AlgebraicGeometry.algSpec_map_ofHom_left
+    (R := .of R) (A := CommAlgCat.of R Ω₂) (B := CommAlgCat.of R Ω₁) φ).symm).trans ?_
+  exact (congrArg (_ ≫ ·) (hw Ω₂ z).symm).trans (Over.comp_left _ _ _ _ _).symm
 
 /-- Under `toSheafOfOverIdStalkEquivFiber`, `ofOverGaloisStalkAction (𝟙 (Spec (.of R))) Ω σ`
 acts on the geometric fibre of `X` by precomposing lifts with `Spec σ`. -/
@@ -266,17 +257,14 @@ private theorem algHom_eq_comp_of_homOfAlgHom {R Ω₁ Ω₂ : Type u} [CommRing
         (toSheafOfOverIdStalkEquivFiber R Ω₂ X z) ≫ e) :
     v₁ = φ.comp v₂ := by
   have hmap : (algSpec (.of R)).map (CommAlgCat.ofHom v₁).op =
-      (algSpec (.of R)).map (CommAlgCat.ofHom (φ.comp v₂)).op :=
+      (algSpec (.of R)).map (CommAlgCat.ofHom (φ.comp v₂)).op := by
     calc (algSpec (.of R)).map (CommAlgCat.ofHom v₁).op
-        = _ ≫ e := h₁
+        = _ := h₁
       _ = ((algSpec (.of R)).map (CommAlgCat.ofHom φ).op ≫ _) ≫ e :=
-        congrArg (· ≫ e)
-          (toSheafOfOverIdStalkEquivFiber_toPointFunctor_map_homOfAlgHom R X φ z)
-      _ = (algSpec (.of R)).map (CommAlgCat.ofHom φ).op ≫ (_ ≫ e) :=
-        Category.assoc _ _ _
+        congrArg (· ≫ e) (toSheafOfOverIdStalkEquivFiber_toPointFunctor_map_homOfAlgHom R X φ z)
+      _ = (algSpec (.of R)).map (CommAlgCat.ofHom φ).op ≫ (_ ≫ e) := Category.assoc _ _ _
       _ = (algSpec (.of R)).map (CommAlgCat.ofHom φ).op ≫
-          (algSpec (.of R)).map (CommAlgCat.ofHom v₂).op :=
-        congrArg _ h₂.symm
+          (algSpec (.of R)).map (CommAlgCat.ofHom v₂).op := congrArg _ h₂.symm
       _ = (algSpec (.of R)).map (CommAlgCat.ofHom (φ.comp v₂)).op := by
         rw [← Functor.map_comp, ← op_comp, ← CommAlgCat.ofHom_comp]
   have h' := congrArg (fun f : (op (CommAlgCat.of R Ω₁) ⟶ op B) ↦ f.unop.hom)
@@ -651,8 +639,7 @@ theorem kummerCoverStalkEquivRootsOfUnity_map_kummerCoverDeck (h : algebraMap R 
             (FiniteEtaleScheme.kummerCoverDeck t hn ζ).hom) z) =
       restrictRootsOfUnity (algebraMap R Ω) n ζ *
         kummerCoverStalkEquivRootsOfUnity R Ω t n hn h z := by
-  apply Subtype.ext
-  apply Units.ext
+  apply Subtype.ext; apply Units.ext
   rw [coe_kummerCoverStalkEquivRootsOfUnity_apply, kummerCoverStalkEquiv_map_kummerCoverDeck,
     Subgroup.coe_mul, Units.val_mul, restrictRootsOfUnity_coe_apply,
     coe_kummerCoverStalkEquivRootsOfUnity_apply]
@@ -670,8 +657,8 @@ theorem coe_kummerCoverStalkEquivRootsOfUnity_toPointFunctor_map_homOfAlgHom {Ω
             (homOfAlgHom (𝟙 (Spec (.of R))) φ)).sheafFiber.app
           ((FiniteEtaleScheme.toSheaf (Spec (.of R))).obj
             (FiniteEtaleScheme.kummerCover t n hn)) z) : Ω₁ˣ) : Ω₁) =
-      φ (kummerCoverStalkEquivRootsOfUnity R Ω₂ t n hn h₂ z : Ω₂ˣ) := by
-  exact (coe_kummerCoverStalkEquivRootsOfUnity_apply R Ω₁ t n hn h₁ _).trans <|
+      φ (kummerCoverStalkEquivRootsOfUnity R Ω₂ t n hn h₂ z : Ω₂ˣ) :=
+  (coe_kummerCoverStalkEquivRootsOfUnity_apply R Ω₁ t n hn h₁ _).trans <|
     (coe_kummerCoverStalkEquiv_toPointFunctor_map_homOfAlgHom R t n hn φ z).trans <|
     congrArg φ (coe_kummerCoverStalkEquivRootsOfUnity_apply R Ω₂ t n hn h₂ z).symm
 

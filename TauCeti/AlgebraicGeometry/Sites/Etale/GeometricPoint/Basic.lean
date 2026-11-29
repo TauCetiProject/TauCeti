@@ -256,14 +256,12 @@ theorem Hom.isIso_iff_ringHom_surjective {s₁ s₂ : GeometricPoint S} (f : s�
     simpa using h.symm
   · intro hsurj
     let e : s₂.Ω ≃+* s₁.Ω := RingEquiv.ofBijective f.ringHom ⟨f.ringHom.injective, hsurj⟩
-    have he : (e : s₂.Ω →+* s₁.Ω) = f.ringHom := RingHom.ext fun _ ↦ rfl
+    have he : (e : s₂.Ω →+* s₁.Ω) = f.ringHom := rfl
     have hw : Spec.map (CommRingCat.ofHom (e : s₂.Ω →+* s₁.Ω)) ≫ s₂.hom = s₁.hom := by
       rw [he, Hom.SpecMap_ringHom, f.w]
     have hf : f = (isoOfRingEquiv e hw).hom := by
-      ext : 1
-      rw [isoOfRingEquiv_hom_hom, he, Hom.SpecMap_ringHom]
-    rw [hf]
-    infer_instance
+      ext : 1; rw [isoOfRingEquiv_hom_hom, he, Hom.SpecMap_ringHom]
+    rw [hf]; infer_instance
 
 variable (S) in
 /-- The functor sending a geometric point `(Ω, s)` of `S` to the scheme `Spec Ω`. -/
@@ -372,17 +370,13 @@ theorem stalkIso_inv {s₁ s₂ : GeometricPoint S} (φ : s₁ ⟶ s₂) :
 @[simp]
 theorem stalkIso_id (s : GeometricPoint S) :
     stalkIso (𝟙 s) (A := A) = Iso.refl _ := by
-  ext1
-  simp only [stalkIso_hom, CategoryTheory.Functor.map_id,
-    GrothendieckTopology.Point.Hom.sheafFiber_id, Iso.refl_hom]
+  ext1; simp [stalkIso_hom]
 
 /-- Stalk isomorphisms are contravariantly functorial in morphisms of geometric points. -/
 @[simp]
 theorem stalkIso_comp {s₁ s₂ s₃ : GeometricPoint S} (φ : s₁ ⟶ s₂) (ψ : s₂ ⟶ s₃) :
     stalkIso (φ ≫ ψ) (A := A) = (stalkIso ψ).trans (stalkIso φ) := by
-  ext1
-  simp only [stalkIso_hom, CategoryTheory.Functor.map_comp,
-    GrothendieckTopology.Point.Hom.sheafFiber_comp, Iso.trans_hom]
+  ext1; simp [stalkIso_hom]
 
 /-- The stalk isomorphism induced by the inverse of an isomorphism of geometric points is the
 symmetric isomorphism. -/
@@ -430,14 +424,8 @@ group. -/
 noncomputable def stalkAction (s : GeometricPoint S) :
     (Aut s)ᵐᵒᵖ →* Aut (((toPointFunctor S).obj s).sheafFiber (A := A)) where
   toFun φ := .of (asIso ((toPointFunctor S).map φ.unop.asIso.hom).sheafFiber)
-  map_one' := by
-    ext1
-    ext1
-    simp
-  map_mul' φ ψ := by
-    ext1
-    ext1
-    simp
+  map_one' := by ext1; ext1; simp
+  map_mul' φ ψ := by ext1; ext1; simp
 
 @[simp]
 lemma stalkAction_apply (s : GeometricPoint S) (φ : (Aut s)ᵐᵒᵖ) :

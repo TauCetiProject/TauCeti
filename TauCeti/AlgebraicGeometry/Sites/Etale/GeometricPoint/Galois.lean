@@ -293,11 +293,8 @@ theorem autToAlgEquiv_apply [Mono a] (φ : Aut (ofOver a Ω)) (r : Ω) :
 injective. -/
 theorem autOfAlgEquiv_injective : Function.Injective (autOfAlgEquiv a Ω) := by
   intro σ τ h
-  have h' : (isoOfAlgEquiv a (Ω₁ := Ω) (Ω₂ := Ω) σ).hom =
-      (isoOfAlgEquiv a (Ω₁ := Ω) (Ω₂ := Ω) τ).hom :=
-    congrArg (fun e : (Aut (ofOver a Ω))ᵐᵒᵖ ↦ e.unop.asIso.hom) h
-  have hring := congrArg Hom.ringHom h'
-  simp only [isoOfAlgEquiv_hom, Hom.ringHom_homOfAlgHom] at hring
+  have hring := congrArg (fun e : (Aut (ofOver a Ω))ᵐᵒᵖ ↦ e.unop.asIso.hom.ringHom) h
+  simp only [unop_autOfAlgEquiv, isoOfAlgEquiv_hom, Hom.ringHom_homOfAlgHom] at hring
   exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun hring x
 
 /-- **Automorphisms of a geometric point over a monomorphism.** When `a : Spec (.of R) ⟶ S` is a
@@ -307,9 +304,7 @@ noncomputable def ofOverAutMulEquiv [Mono a] :
     (Ω ≃ₐ[R] Ω) ≃* (Aut (ofOver a Ω))ᵐᵒᵖ where
   toFun := autOfAlgEquiv a Ω
   invFun φ := autToAlgEquiv a Ω φ.unop
-  left_inv σ := by
-    ext r
-    simp [autToAlgEquiv_apply]
+  left_inv σ := by ext r; simp [autToAlgEquiv_apply]
   right_inv φ := by
     apply MulOpposite.unop_injective
     ext : 3

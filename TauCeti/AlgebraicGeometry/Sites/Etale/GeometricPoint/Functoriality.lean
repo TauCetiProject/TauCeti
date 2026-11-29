@@ -256,9 +256,9 @@ private theorem smallEtalePullbackCompSheafFiberIso_inv_comp_stalkIso_hom
           ((Over.homMk ((map f).map φ).hom ((map f).map φ).w :
             Over.mk (s₁.hom ≫ f) ⟶ Over.mk (s₂.hom ≫ f)) ≫ y) := by
     apply Over.OverMorphism.ext
-    refine Eq.trans (congrArg (φ.hom ≫ ·)
-      (Hom.pointSmallEtaleFiberCompIso_inv_app_left f s₂.hom V y)) ?_
-    refine Eq.trans ?_ (Hom.pointSmallEtaleFiberCompIso_inv_app_left f s₁.hom V _).symm
+    refine (congrArg (φ.hom ≫ ·)
+      (Hom.pointSmallEtaleFiberCompIso_inv_app_left f s₂.hom V y)).trans ?_
+    refine .trans ?_ (Hom.pointSmallEtaleFiberCompIso_inv_app_left f s₁.hom V _).symm
     apply pullback.hom_ext
     · exact (Category.assoc _ _ _).trans <|
         (congrArg (φ.hom ≫ ·) (pullback.lift_fst _ _ _)).trans <|
@@ -266,18 +266,10 @@ private theorem smallEtalePullbackCompSheafFiberIso_inv_comp_stalkIso_hom
     · exact (Category.assoc _ _ _).trans <|
         (congrArg (φ.hom ≫ ·) (pullback.lift_snd _ _ _)).trans <|
           φ.w.trans (pullback.lift_snd _ _ _).symm
-  let unitV := ((f.smallEtaleBaseChange.sheafAdjunctionContinuous A
-    (smallEtaleTopology Y) (smallEtaleTopology X)).unit.app G).hom.app (op V)
-  let stalkMap := (stalkIso ((map f).map φ) (A := A)).hom.app G
-  let inv₁ := (f.smallEtalePullbackCompSheafFiberIso A s₁.hom).inv.app G
-  refine ((Category.assoc _ _ _).symm).trans ?_
-  refine h1.trans ?_
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (unitV ≫ ·) h2).trans ?_
-  refine (congrArg (fun x ↦ unitV ≫ (pointSmallEtale s₁.hom).toPresheafFiber
-    (f.smallEtaleBaseChange.obj V) x ((f.smallEtalePullback A).obj G).obj) h5).trans ?_
-  refine h4.symm.trans ?_
-  exact (congrArg (· ≫ inv₁) h3.symm).trans (Category.assoc _ stalkMap inv₁)
+  refine ((Category.assoc _ _ _).symm).trans <| h1.trans <| (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) h2).trans ?_
+  refine (congrArg (fun x ↦ _ ≫ (pointSmallEtale s₁.hom).toPresheafFiber _ x _) h5).trans ?_
+  exact h4.symm.trans <| (congrArg (· ≫ _) h3.symm).trans (Category.assoc _ _ _)
 
 /-- **Naturality of the pullback–stalk comparison in morphisms of geometric points.** For
 `f : X ⟶ Y` and `φ : s₁ ⟶ s₂` in `GeometricPoint X`, pulling back and applying `stalkIso φ`
@@ -289,31 +281,17 @@ theorem isoWhiskerLeft_smallEtalePullback_stalkIso_trans_smallEtalePullbackCompS
         f.smallEtalePullbackCompSheafFiberIso A s₁.hom =
       f.smallEtalePullbackCompSheafFiberIso A s₂.hom ≪≫
         stalkIso ((map f).map φ) (A := A) := by
-  refine Iso.ext (NatTrans.ext (funext fun G ↦ ?_))
-  let hom₁ := (f.smallEtalePullbackCompSheafFiberIso A s₁.hom).hom.app G
-  let hom₂ := (f.smallEtalePullbackCompSheafFiberIso A s₂.hom).hom.app G
-  let inv₁ := (f.smallEtalePullbackCompSheafFiberIso A s₁.hom).inv.app G
-  let stalkφ := (stalkIso φ (A := A)).hom.app ((f.smallEtalePullback A).obj G)
-  let stalkMap := (stalkIso ((map f).map φ) (A := A)).hom.app G
-  have hinv := NatTrans.congr_app
-    (smallEtalePullbackCompSheafFiberIso_inv_comp_stalkIso_hom f A φ) G
-  have h0 :
-      stalkφ ≫ hom₁ =
-        (hom₂ ≫ ((f.smallEtalePullbackCompSheafFiberIso A s₂.hom).inv ≫
-          Functor.whiskerLeft (f.smallEtalePullback A) (stalkIso φ (A := A)).hom).app G) ≫ hom₁ :=
-    (Category.id_comp (stalkφ ≫ hom₁)).symm.trans <|
-      (congrArg (· ≫ (stalkφ ≫ hom₁))
-        (Iso.hom_inv_id_app (f.smallEtalePullbackCompSheafFiberIso A s₂.hom) G).symm).trans <|
-          (Category.assoc _ _ _).trans <|
-            (congrArg (hom₂ ≫ ·) (Category.assoc _ _ _).symm).trans <|
-              (Category.assoc _ _ _).symm
-  refine h0.trans ?_
-  refine (congrArg (fun x ↦ (hom₂ ≫ x) ≫ hom₁) hinv).trans ?_
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (hom₂ ≫ ·) (Category.assoc stalkMap inv₁ hom₁)).trans ?_
-  exact (congrArg (fun x ↦ hom₂ ≫ (stalkMap ≫ x))
-    (Iso.inv_hom_id_app (f.smallEtalePullbackCompSheafFiberIso A s₁.hom) G)).trans
-      (congrArg (hom₂ ≫ ·) (Category.comp_id stalkMap))
+  apply Iso.ext
+  -- Unfold `(· ≪≫ ·).hom` / `(isoWhiskerLeft _ _).hom` and identify
+  -- `((toPointFunctor X).obj s).sheafFiber` with `(pointSmallEtale s.hom).sheafFiber`.
+  change Functor.whiskerLeft (f.smallEtalePullback A) (stalkIso φ (A := A)).hom ≫
+      (f.smallEtalePullbackCompSheafFiberIso A s₁.hom).hom =
+    (f.smallEtalePullbackCompSheafFiberIso A s₂.hom).hom ≫
+      (stalkIso ((map f).map φ) (A := A)).hom
+  exact (Iso.eq_comp_inv (f.smallEtalePullbackCompSheafFiberIso A s₁.hom)).mp <|
+    ((Iso.inv_comp_eq (f.smallEtalePullbackCompSheafFiberIso A s₂.hom)).mp
+      (smallEtalePullbackCompSheafFiberIso_inv_comp_stalkIso_hom f A φ)).trans
+        (Category.assoc _ _ _).symm
 
 /-- Natural-transformation form of
 `isoWhiskerLeft_smallEtalePullback_stalkIso_trans_smallEtalePullbackCompSheafFiberIso`. -/

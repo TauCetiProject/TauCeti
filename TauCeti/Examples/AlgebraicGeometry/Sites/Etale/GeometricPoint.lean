@@ -78,13 +78,10 @@ theorem conjAe_specComplex_stalk_ne_self
   have hφ : Complex.conjAe.toAlgHom.comp φ = (AlgHom.id ℝ ℂ).comp φ :=
     (toSheafSpecStalkEquiv_ofOverGaloisStalkAction ℝ ℂ B Complex.conjAe z).symm.trans
       ((congrArg (toSheafSpecStalkEquiv ℝ ℂ B) h).trans (AlgHom.id_comp φ).symm)
-  have hsurj : Function.Surjective φ :=
-    φ.toLinearMap.surjective_of_injective φ.toRingHom.injective
-  have hconj : (Complex.conjAe : Gal(ℂ/ℝ)) = 1 :=
+  exact TauCeti.conjAe_ne_one <|
     (AlgEquiv.coe_toAlgHom_injective
-      (((AlgHom.cancel_right hsurj).mp hφ).trans AlgEquiv.refl_toAlgHom.symm)).trans
-      AlgEquiv.aut_one.symm
-  exact TauCeti.conjAe_ne_one hconj
+      (((AlgHom.cancel_right (φ.toLinearMap.surjective_of_injective φ.toRingHom.injective)).mp
+        hφ).trans AlgEquiv.refl_toAlgHom.symm)).trans AlgEquiv.aut_one.symm
 
 /-- Complex conjugation acts as an involution on the stalk of `Spec ℂ ⟶ Spec ℝ` at `Spec ℂ`. -/
 theorem conjAe_specComplex_stalk_involutive :
@@ -94,11 +91,8 @@ theorem conjAe_specComplex_stalk_involutive :
           ((FiniteEtaleScheme.spec (.of ℝ)).obj
             (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt ℝ ℂ))))) := by
   intro z
-  rw [← ofOverGaloisStalkAction_mul_app_apply]
-  have hsq : Complex.conjAe * Complex.conjAe = 1 := by
-    ext x
-    simp
-  rw [hsq, map_one, Aut.functor_one_asIso_hom_app_apply]
+  have hsq : Complex.conjAe * Complex.conjAe = 1 := by ext x; simp
+  rw [← ofOverGaloisStalkAction_mul_app_apply, hsq, map_one, Aut.functor_one_asIso_hom_app_apply]
 
 end ComplexReal
 
@@ -217,21 +211,14 @@ theorem stalkGeometricFrobenius_ne_stalkArithmeticFrobenius_zmod_two_five
   let e := kummerCoverStalkEquivRootsOfUnity (ZMod 2) kbar (1 : (CommRingCat.of (ZMod 2))ˣ) 5
     hn (map_one _)
   have hone (ζ : rootsOfUnity 5 kbar) : ζ = 1 := by
-    have h32 : ζ ^ 3 = ζ ^ 2 := by
-      have hstep := congrArg e (congrArg (fun g ↦ g (e.symm ζ)) heq)
-      rw [kummerCoverStalkEquivRootsOfUnity_stalkGeometricFrobenius_zmod_two_five,
-        kummerCoverStalkEquivRootsOfUnity_stalkArithmeticFrobenius_zmod_two_five,
-        Equiv.apply_symm_apply] at hstep
-      exact hstep
-    have hmul : ζ ^ 2 * ζ = ζ ^ 2 * 1 := by
-      calc ζ ^ 2 * ζ = ζ ^ (2 + 1) := (pow_succ ζ 2).symm
-        _ = ζ ^ 3 := by norm_num
-        _ = ζ ^ 2 * 1 := by rw [h32, mul_one]
-    exact mul_left_cancel hmul
+    have hstep := congrArg e (congrArg (fun g ↦ g (e.symm ζ)) heq)
+    rw [kummerCoverStalkEquivRootsOfUnity_stalkGeometricFrobenius_zmod_two_five,
+      kummerCoverStalkEquivRootsOfUnity_stalkArithmeticFrobenius_zmod_two_five,
+      Equiv.apply_symm_apply] at hstep
+    exact mul_left_cancel (a := ζ ^ 2) <| by rw [← pow_succ, hstep, mul_one]
   let _ : Unique (rootsOfUnity 5 kbar) := ⟨⟨1⟩, hone⟩
-  have hcard : Nat.card (rootsOfUnity 5 kbar) = 5 :=
-    (Nat.card_congr e.symm).trans
-      (natCard_kummerCoverStalk (ZMod 2) kbar (1 : (CommRingCat.of (ZMod 2))ˣ) 5 hn)
+  have hcard := (Nat.card_congr e.symm).trans
+    (natCard_kummerCoverStalk (ZMod 2) kbar (1 : (CommRingCat.of (ZMod 2))ˣ) 5 hn)
   rw [Nat.card_unique] at hcard
   exact absurd hcard (by decide)
 

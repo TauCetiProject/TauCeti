@@ -105,6 +105,9 @@ theorem galoisStalk_obj_ρ_asHom (F : Sheaf (smallEtaleTopology (Spec (.of K))) 
     (σ : Gal(Ω/K)) :
     (((galoisStalk K Ω A).obj F).ρ σ).asHom =
       (GeometricPoint.ofOverGaloisStalkAction (𝟙 (Spec (.of K))) Ω (A := A) σ).asIso.hom.app F := by
+  -- Definitionally unfold `galoisStalk` (`Action.ρ`), `MonoidHom.comp`, `Aut.toEnd`, and
+  -- `End.asHom` together; rewriting with `MonoidHom.comp_apply` after unfolding only `galoisStalk`
+  -- hits an implicit-transparency mismatch on `End ((galoisStalk K Ω A).obj F).V`.
   have h :
       (GeometricPoint.autOfAlgEquiv (𝟙 (Spec (.of K))) Ω σ).unop.asIso.hom =
         GeometricPoint.homOfAlgHom (𝟙 (Spec (.of K))) σ.toAlgHom := by
