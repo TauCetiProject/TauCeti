@@ -94,9 +94,7 @@ namespace AuslanderReitenDuality
 universe w
 
 variable {E} {R : Type*} [CommRing R] [Linear R C] {Q : Type w}
-  [AddCommGroup Q] [Module R Q] [Module.Injective R Q] [Small.{w} R]
-  (A : E.AuslanderReitenDuality R Q)
-  (hQ : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] Q) = 1)
+  [AddCommGroup Q] [Module R Q] (A : E.AuslanderReitenDuality R Q)
 
 /-- The Auslander–Reiten translate on isomorphism classes of indecomposable nonprojectives,
 with values in the isomorphism classes of indecomposable noninjectives. -/
@@ -104,6 +102,19 @@ noncomputable def translateEquiv :
     Skeleton (ObjectProperty.FullSubcategory fun Z ↦ Indecomposable Z ∧ ¬ E.isProjective Z) ≃
       Skeleton (ObjectProperty.FullSubcategory fun X ↦ Indecomposable X ∧ ¬ E.isInjective X) :=
   E.skeletonEquivOfQuotientEquiv A.functor.asEquivalence
+
+/-- The translate sends the class of `Z` to the class of `X` exactly when `τ Z` is isomorphic to
+`X` in the quotient by injectively trivial morphisms. -/
+theorem translateEquiv_apply_eq_iff {Z X : C}
+    (hZ : Indecomposable Z) (hZp : ¬ E.isProjective Z)
+    (hX : Indecomposable X) (hXi : ¬ E.isInjective X) :
+    A.translateEquiv (toSkeleton ⟨Z, hZ, hZp⟩) = toSkeleton ⟨X, hX, hXi⟩ ↔
+      Nonempty (A.functor.obj (E.projectivelyTrivialIdeal.quotientFunctor.obj Z) ≅
+        E.injectivelyTrivialIdeal.quotientFunctor.obj X) :=
+  E.skeletonEquivOfQuotientEquiv_apply_eq_iff _ hZ hZp hX hXi
+
+variable [Module.Injective R Q] [Small.{w} R]
+  (hQ : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] Q) = 1)
 
 include hQ in
 /-- For an Auslander–Reiten duality whose module `Q` gives a dual of length one for each simple
@@ -116,7 +127,7 @@ theorem translateEquiv_apply_eq_iff_exists_isAlmostSplit {Z X : C}
     A.translateEquiv (toSkeleton ⟨Z, hZ, hZp⟩) =
       toSkeleton ⟨X, hX, hXi⟩ ↔
       ∃ e : E.Extension Z X, e.shortComplex.IsAlmostSplit := by
-  rw [translateEquiv, E.skeletonEquivOfQuotientEquiv_apply_eq_iff _ hZ hZp hX hXi]
+  rw [A.translateEquiv_apply_eq_iff hZ hZp hX hXi]
   refine ⟨?_, fun ⟨e, he⟩ ↦ ⟨(A.isoTranslateOfIsAlmostSplit hQ hfin e he).symm⟩⟩
   rintro ⟨i⟩
   have := (IsKrullSchmidt.indecomposable_iff_isLocalRing_end Z).mp hZ
