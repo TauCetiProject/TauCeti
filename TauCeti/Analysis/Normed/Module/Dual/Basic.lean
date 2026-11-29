@@ -20,7 +20,9 @@ For a continuous linear functional `f` on a seminormed space over `RCLike` scala
 `0 ≤ r`, the upper bounds of `re ∘ f` on `closedBall x r` are exactly the reals that are at least
 `re (f x) + r * ‖f‖`. Hahn–Banach separation arguments use this to turn a separating real-part
 bound on a ball into a bound on the norm of the separating functional. Similarly, for `0 ≤ r`
-the real part of `f` exceeds `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`. Applying
+the real part of `f` exceeds `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`; hence below
+`‖f‖` the real part of `f` exceeds any given value on the closed unit ball, and vectors of the
+unit ball that almost norm the terms of a sequence `fₙ → f` almost norm `f`. Applying
 `re_apply_add_mul_norm_le_iff` on unit balls of two factors gives the `ℓ¹` norm identity
 `‖Ψ ∘ inl‖ + ‖Ψ ∘ inr‖ = ‖Ψ‖` on `ℓ^∞` products `E × F`.
 
@@ -40,6 +42,10 @@ real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 /
   norm is at most `u`.
 * `StrongDual.exists_mul_norm_lt_re_apply_iff`: for `0 ≤ r`, the real part of `f` exceeds
   `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`.
+* `StrongDual.exists_norm_le_one_lt_re_apply`: below the norm of a functional, its real part
+  exceeds any given value somewhere on the closed unit ball.
+* `StrongDual.tendsto_re_apply_of_tendsto`: if `fₙ → f` and unit vectors `xₙ` almost norm `fₙ`
+  with errors `1 / (n + 1)`, then `re (f xₙ) → ‖f‖`.
 * `StrongDual.norm_apply_le_of_norm_le_one`, `StrongDual.re_apply_le_norm_of_norm_le_one`: a
   functional of norm at most `1` bounds its values, and their real parts, by the norm.
 * `StrongDual.norm_comp_inl_add_norm_comp_inr`: on `E × F` over `RCLike` scalars, the operator
@@ -57,7 +63,8 @@ real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 /
 
 public section
 
-open Metric RCLike
+open Filter Metric RCLike
+open scoped Topology
 
 variable {𝕜 E F : Type*}
 
@@ -108,6 +115,22 @@ theorem exists_mul_norm_lt_re_apply_iff (f : StrongDual 𝕜 E) {r : ℝ} (hr₀
   refine ⟨a • x, ?_⟩
   rw [map_smul, smul_eq_mul, ← hax, ofReal_re, norm_smul, ha, one_mul]
   exact hx
+
+/-- Below the norm of a functional, its real part exceeds any given value at a point of the
+closed unit ball. -/
+theorem exists_norm_le_one_lt_re_apply (f : StrongDual 𝕜 E) {r : ℝ} (hr : r < ‖f‖) :
+    ∃ x : E, ‖x‖ ≤ 1 ∧ r < re (f x) := by
+  rcases lt_or_ge r 0 with hr0 | hr0
+  · exact ⟨0, by simp, by simpa using hr0⟩
+  obtain ⟨x, hx⟩ := (f.exists_mul_norm_lt_re_apply_iff hr0).2 hr
+  have hxpos : 0 < ‖x‖ := (norm_nonneg x).lt_of_ne fun h ↦ by
+    have := (re_le_norm (f x)).trans (f.le_opNorm x)
+    rw [← h, mul_zero] at this hx
+    linarith
+  refine ⟨((‖x‖⁻¹ : ℝ) : 𝕜) • x, ?_, ?_⟩
+  · rw [norm_smul, norm_ofReal, abs_of_pos (inv_pos.2 hxpos), inv_mul_cancel₀ hxpos.ne']
+  · rw [map_smul, smul_eq_mul, re_ofReal_mul, lt_inv_mul_iff₀ hxpos, mul_comm]
+    exact hx
 
 /-- A functional of norm at most `1` does not increase norms. -/
 theorem norm_apply_le_of_norm_le_one {f : StrongDual 𝕜 E} (hf : ‖f‖ ≤ 1) (x : E) :
@@ -227,5 +250,26 @@ theorem sq_norm_div_le_of_forall {f : StrongDual 𝕜 E} {c B : ℝ} (hc : 0 < c
   have h₁ : (√(c * B) * ‖x‖) ^ 2 < re (f x) ^ 2 := pow_lt_pow_left₀ hx (by positivity) two_ne_zero
   rw [mul_pow, Real.sq_sqrt (by positivity)] at h₁
   nlinarith
+
+/-- If `fₙ → f` and each `xₙ` lies in the closed unit ball with
+`‖fₙ‖ - 1 / (n + 1) < re (fₙ xₙ)`, then `re (f xₙ) → ‖f‖`. -/
+theorem tendsto_re_apply_of_tendsto {f : StrongDual 𝕜 E} {fn : ℕ → StrongDual 𝕜 E}
+    {xn : ℕ → E} (hf : Tendsto fn atTop (𝓝 f)) (hx₁ : ∀ n, ‖xn n‖ ≤ 1)
+    (hx₂ : ∀ n, ‖fn n‖ - 1 / (n + 1) < re (fn n (xn n))) :
+    Tendsto (fun n ↦ re (f (xn n))) atTop (𝓝 ‖f‖) := by
+  have hle (z : StrongDual 𝕜 E) (n : ℕ) : ‖z (xn n)‖ ≤ ‖z‖ :=
+    z.le_of_opNorm_le_of_le le_rfl (hx₁ n) |>.trans_eq (mul_one _)
+  -- Squeeze `re (f xₙ)` between `‖f‖` and a lower bound tending to `‖f‖`.
+  have hlow (n : ℕ) : ‖fn n‖ - 1 / (n + 1) - ‖f - fn n‖ ≤ re (f (xn n)) := by
+    have h₁ := hle (f - fn n) n
+    have h₂ := abs_re_le_norm ((f - fn n) (xn n))
+    rw [sub_apply] at h₁ h₂
+    rw [map_sub] at h₂
+    linarith [hx₂ n, neg_abs_le (re (f (xn n)) - re (fn n (xn n)))]
+  have hup (n : ℕ) : re (f (xn n)) ≤ ‖f‖ := (re_le_norm _).trans (hle f n)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le ?_ tendsto_const_nhds hlow hup
+  have h₁ : Tendsto (fun n : ℕ ↦ ‖f - fn n‖) atTop (𝓝 0) := by
+    simpa [norm_sub_rev] using tendsto_iff_norm_sub_tendsto_zero.1 hf
+  simpa using (hf.norm.sub tendsto_one_div_add_atTop_nhds_zero_nat).sub h₁
 
 end StrongDual

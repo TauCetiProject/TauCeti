@@ -70,79 +70,6 @@ namespace TauCeti
 variable {S 𝕜 X : Type*} [MeasurableSpace S] {μ : Measure S} [RCLike 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
-/-- Below the norm of a functional, its real part exceeds any given value at a point of the
-closed unit ball. -/
-private theorem exists_norm_le_one_lt_re_apply (y : StrongDual 𝕜 X) {r : ℝ} (hr : r < ‖y‖) :
-    ∃ x : X, ‖x‖ ≤ 1 ∧ r < re (y x) := by
-  rcases lt_or_ge r 0 with hr0 | hr0
-  · exact ⟨0, by simp, by simpa using hr0⟩
-  obtain ⟨x, hx⟩ := (y.exists_mul_norm_lt_re_apply_iff hr0).2 hr
-  have hxpos : 0 < ‖x‖ := norm_pos_iff.2 fun h ↦ by simp [h] at hx
-  refine ⟨((‖x‖⁻¹ : ℝ) : 𝕜) • x, ?_, ?_⟩
-  · rw [norm_smul, norm_ofReal, abs_of_pos (inv_pos.2 hxpos), inv_mul_cancel₀ hxpos.ne']
-  · rw [map_smul, smul_eq_mul, re_ofReal_mul, lt_inv_mul_iff₀ hxpos, mul_comm]
-    exact hx
-
-/-- The indicator maps `c ↦ 𝟙_s c` of two sets of finite measure differ in operator norm by at
-most `μ(s ∆ t) ^ (1 / p)`. -/
-private theorem norm_indicatorConstLpL_sub_le {s t : Set S} (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hμt : μ t ≠ ∞) :
-    ‖(indicatorConstLpL 𝕜 p hs hμs - indicatorConstLpL 𝕜 p ht hμt : X →L[𝕜] Lp X p μ)‖ ≤
-      μ.real (s ∆ t) ^ (1 / p.toReal) := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.rpow_nonneg measureReal_nonneg _) fun c ↦ ?_
-  rw [sub_apply, indicatorConstLpL_apply, indicatorConstLpL_apply,
-    ← dist_eq_norm, dist_indicatorConstLp_eq_norm, mul_comm]
-  exact norm_indicatorConstLp_le
-
-/-- Indicator maps of equal sets are equal; this transports the measurability and finiteness
-proofs. -/
-private theorem indicatorConstLpL_congr {s t : Set S} (hst : s = t) (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hμt : μ t ≠ ∞) :
-    (indicatorConstLpL 𝕜 p hs hμs : X →L[𝕜] Lp X p μ) = indicatorConstLpL 𝕜 p ht hμt := by
-  subst hst
-  rfl
-
-/-- For a finite exponent, the indicator maps `c ↦ 𝟙_{sᵢ} c` of pairwise disjoint measurable sets
-whose union has finite measure sum in operator norm to the indicator map of their union. -/
-private theorem hasSum_indicatorConstLpL (hp : p ≠ ∞) {s : ℕ → Set S}
-    (hs : ∀ i, MeasurableSet (s i)) (hd : Pairwise (Function.onFun Disjoint s))
-    (hμ : μ (⋃ i, s i) ≠ ∞) :
-    HasSum (fun i ↦ (indicatorConstLpL 𝕜 p (hs i)
-        (ne_top_of_le_ne_top hμ (measure_mono (subset_iUnion s i))) : X →L[𝕜] Lp X p μ))
-      (indicatorConstLpL 𝕜 p (MeasurableSet.iUnion hs) hμ) := by
-  have hsub (t : Finset ℕ) : ⋃ i ∈ t, s i ⊆ ⋃ i, s i := iUnion₂_subset fun i _ ↦ subset_iUnion s i
-  have hμt (t : Finset ℕ) : μ (⋃ i ∈ t, s i) ≠ ∞ := ne_top_of_le_ne_top hμ (measure_mono (hsub t))
-  have hsum (t : Finset ℕ) : ∑ i ∈ t, (indicatorConstLpL 𝕜 p (hs i)
-      (ne_top_of_le_ne_top hμ (measure_mono (subset_iUnion s i))) : X →L[𝕜] Lp X p μ) =
-        indicatorConstLpL 𝕜 p (t.measurableSet_biUnion fun i _ ↦ hs i) (hμt t) := by
-    ext1 c
-    rw [sum_apply]
-    simp only [indicatorConstLpL_apply]
-    exact sum_indicatorConstLp t hs _ (hd.set_pairwise _) c
-  simp_rw [HasSum, hsum, SummationFilter.unconditional_filter]
-  -- The measures of the symmetric differences with the union tend to zero.
-  have hmono : Monotone fun t : Finset ℕ ↦ ⋃ i ∈ t, s i :=
-    fun t t' h ↦ biUnion_subset_biUnion_left h
-  have hlim : Tendsto (fun t : Finset ℕ ↦ μ ((⋃ i ∈ t, s i) ∆ ⋃ i, s i)) atTop (𝓝 0) := by
-    have hdiff (t : Finset ℕ) :
-        μ ((⋃ i ∈ t, s i) ∆ ⋃ i, s i) = μ (⋃ i, s i) - μ (⋃ i ∈ t, s i) := by
-      rw [symmDiff_of_le (hsub t), measure_sdiff (hsub t)
-        (t.measurableSet_biUnion fun i _ ↦ hs i).nullMeasurableSet (hμt t)]
-    simp_rw [hdiff]
-    have hU : ⋃ t : Finset ℕ, ⋃ i ∈ t, s i = ⋃ i, s i := (iUnion_eq_iUnion_finset s).symm
-    have := ENNReal.Tendsto.sub tendsto_const_nhds
-      (hU ▸ tendsto_measure_iUnion_atTop (μ := μ) hmono) (.inl hμ)
-    rwa [tsub_self] at this
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
-  have hlim' : Tendsto (fun t : Finset ℕ ↦ μ.real ((⋃ i ∈ t, s i) ∆ ⋃ i, s i) ^ (1 / p.toReal))
-      atTop (𝓝 0) := by
-    have h := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).rpow_const
-      (p := 1 / p.toReal) (.inr (by positivity))
-    rwa [Function.comp_def, ENNReal.toReal_zero, Real.zero_rpow (by positivity)] at h
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun t ↦ ?_)
-    hlim')
-  exact norm_indicatorConstLpL_sub_le _ _ _ _
-
 variable (μ) in
 /-- The vector measure `A ↦ (x ↦ Φ (𝟙_{A ∩ T} x))` with values in `X⋆` of a functional `Φ` on
 `Lᵖ(μ; X)`, localized to a measurable set `T` of finite measure, for a finite exponent `p`. -/
@@ -165,7 +92,7 @@ private noncomputable def lpDualVectorMeasure (hp : p ≠ ∞) (Φ : StrongDual 
   not_measurable' _ hA := by simp [hA]
   m_iUnion' s hs hd := by
     simp only [hs, MeasurableSet.iUnion hs, ↓reduceDIte]
-    have h := hasSum_indicatorConstLpL (𝕜 := 𝕜) (X := X) hp (fun i ↦ (hs i).inter hT)
+    have h := hasSum_indicatorConstLpL (𝕜 := 𝕜) (E := X) hp (fun i ↦ (hs i).inter hT)
       (fun i j hij ↦ (hd hij).mono inter_subset_left inter_subset_left)
       (ne_top_of_le_ne_top hμT (measure_mono (iUnion_subset fun i ↦ inter_subset_right)))
     rw [← indicatorConstLpL_congr (iUnion_inter T s) ((MeasurableSet.iUnion hs).inter hT)] at h
@@ -201,7 +128,7 @@ private theorem sum_norm_lpDualVectorMeasure_le (hp : p ≠ ∞) (Φ : StrongDua
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hδ : 0 < ε / (P.card + 1) := by positivity
   have hsel (A : Set S) : ∃ x : X, ‖x‖ ≤ 1 ∧ ‖m A‖ - ε / (P.card + 1) < re (m A x) :=
-    exists_norm_le_one_lt_re_apply _ (by linarith)
+    (m A).exists_norm_le_one_lt_re_apply (by linarith)
   choose x hx1 hx2 using hsel
   let v : Lp X p μ :=
     ∑ A ∈ P.attach, indicatorConstLp p ((hPm A A.property).inter hT) (hμAT A) (x A)
@@ -328,27 +255,6 @@ private theorem apply_toLp_simpleFunc_eq_integral {Φ : StrongDual 𝕜 (Lp X p 
       (f.measurableSet_fiber _)]
   exact Finset.sum_congr rfl fun w _ ↦ (integral_indicator (f.measurableSet_fiber _)).symm
 
-/-- If `yₙ → y` and each `xₙ` lies in the closed unit ball with
-`‖yₙ‖ - 1 / (n + 1) < re (yₙ xₙ)`, then `re (y xₙ) → ‖y‖`. -/
-private theorem tendsto_re_apply_of_tendsto {y : StrongDual 𝕜 X} {yn : ℕ → StrongDual 𝕜 X}
-    {xn : ℕ → X} (hy : Tendsto yn atTop (𝓝 y)) (hx₁ : ∀ n, ‖xn n‖ ≤ 1)
-    (hx₂ : ∀ n, ‖yn n‖ - 1 / (n + 1) < re (yn n (xn n))) :
-    Tendsto (fun n ↦ re (y (xn n))) atTop (𝓝 ‖y‖) := by
-  have hle (z : StrongDual 𝕜 X) (n : ℕ) : ‖z (xn n)‖ ≤ ‖z‖ :=
-    z.le_of_opNorm_le_of_le le_rfl (hx₁ n) |>.trans_eq (mul_one _)
-  -- Squeeze `re (y xₙ)` between `‖y‖` and a lower bound tending to `‖y‖`.
-  have hlow (n : ℕ) : ‖yn n‖ - 1 / (n + 1) - ‖y - yn n‖ ≤ re (y (xn n)) := by
-    have h₁ := hle (y - yn n) n
-    have h₂ := abs_re_le_norm ((y - yn n) (xn n))
-    rw [sub_apply] at h₁ h₂
-    rw [map_sub] at h₂
-    linarith [hx₂ n, neg_abs_le (re (y (xn n)) - re (yn n (xn n)))]
-  have hup (n : ℕ) : re (y (xn n)) ≤ ‖y‖ := (re_le_norm _).trans (hle y n)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le ?_ tendsto_const_nhds hlow hup
-  have h₁ : Tendsto (fun n : ℕ ↦ ‖y - yn n‖) atTop (𝓝 0) := by
-    simpa [norm_sub_rev] using tendsto_iff_norm_sub_tendsto_zero.1 hy
-  simpa using (hy.norm.sub tendsto_one_div_add_atTop_nhds_zero_nat).sub h₁
-
 /-- If `Φ (𝟙_A x) = ∫_A G s x dμ` for all measurable `A ⊆ T` and all `x`, then testing `Φ` on
 `φ • u` gives `∫ φ re (G u) dμ ≤ ‖Φ‖ ‖φ‖_p`, for every nonnegative simple function `φ` vanishing
 off `T` and every simple function `u` of norm at most one. -/
@@ -400,7 +306,7 @@ private theorem integral_mul_norm_le {Φ : StrongDual 𝕜 (Lp X p μ)} {G : S �
   obtain ⟨Gn, hGn⟩ := hG.aestronglyMeasurable.exists_simpleFunc_norm_le
   have hsel (n : ℕ) (y : StrongDual 𝕜 X) :
       ∃ x : X, ‖x‖ ≤ 1 ∧ ‖y‖ - 1 / (n + 1) < re (y x) :=
-    exists_norm_le_one_lt_re_apply y (by linarith [show (0 : ℝ) < 1 / (n + 1) by positivity])
+    y.exists_norm_le_one_lt_re_apply (by linarith [show (0 : ℝ) < 1 / (n + 1) by positivity])
   choose sel hsel1 hsel2 using hsel
   -- Test `Φ` on `φ • u n`, where `u n` almost norms the simple approximation `Gn n` of `G`.
   let u (n : ℕ) : SimpleFunc S X := (Gn n).map (sel n)
@@ -416,7 +322,7 @@ private theorem integral_mul_norm_le {Φ : StrongDual 𝕜 (Lp X p μ)} {G : S �
       exact (G s).le_of_opNorm_le_of_le le_rfl (hsel1 _ _) |>.trans_eq (mul_one _)
     · filter_upwards [hGn] with s ⟨_, hs⟩
       exact tendsto_const_nhds.mul
-        (tendsto_re_apply_of_tendsto hs (fun n ↦ hsel1 n _) fun n ↦ hsel2 n _)
+        (StrongDual.tendsto_re_apply_of_tendsto hs (fun n ↦ hsel1 n _) fun n ↦ hsel2 n _)
   exact le_of_tendsto' hlim fun n ↦
     integral_mul_re_apply_le hG hμT hΦG φ hφ hφT (u n) fun s ↦ hsel1 n _
 
