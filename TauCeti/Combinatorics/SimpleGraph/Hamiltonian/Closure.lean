@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Closure
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.DegreeSum
 
 /-!
@@ -23,13 +24,14 @@ and Dirac follow, because under their degree conditions the closure is the compl
 
 * `SimpleGraph.IsDegreeClosed`: any two distinct nonadjacent vertices have degree sum less than
   the number of vertices.
-* `SimpleGraph.degreeClosure`: the Bondy–Chvátal closure, the infimum of the degree-closed graphs
-  that contain `G`.
+* `SimpleGraph.degreeClosure`: the Bondy–Chvátal closure, the closure operator
+  (`ClosureOperator.ofCompletePred`) whose closed graphs are the degree-closed graphs. The closure
+  of `G` is the infimum of the degree-closed graphs that contain `G`.
 
 ## Main results
 
 * `SimpleGraph.isLeast_degreeClosure`: the closure is the least degree-closed graph that
-  contains `G`.
+  contains `G`; `SimpleGraph.degreeClosure_eq_sInf`: it is the infimum of these graphs.
 * `SimpleGraph.eq_degreeClosure_iff_reflTransGen`: a graph is the closure of `G` if and only if
   it is degree-closed and is reached from `G` by a finite sequence of one-edge additions.
 * `SimpleGraph.isHamiltonian_degreeClosure_iff`: a graph is Hamiltonian if and only if its
@@ -64,19 +66,15 @@ def IsDegreeClosed (H : SimpleGraph V) : Prop :=
 theorem isDegreeClosed_iff {H : SimpleGraph V} [DecidableRel H.Adj] :
     IsDegreeClosed H ↔
       ∀ u v, u ≠ v → ¬H.Adj u v → H.degree u + H.degree v < Fintype.card V := by
-  unfold IsDegreeClosed
-  convert Iff.rfl
+  -- Under every `Fintype` instance, the degree is the `ncard` of the neighbor set.
+  have h (u : V) (i : Fintype (H.neighborSet u)) : @degree V H u i = (H.neighborSet u).ncard :=
+    (@ncard_neighborSet V H u i).symm
+  simp only [IsDegreeClosed, h]
 
 /-- The complete graph is degree-closed: it has no two distinct nonadjacent vertices. -/
 @[simp]
 theorem isDegreeClosed_top : IsDegreeClosed (⊤ : SimpleGraph V) :=
   fun _ _ huv h ↦ (h huv).elim
-
-/-- The *Bondy–Chvátal closure* of `G`: the infimum of all degree-closed graphs that contain `G`.
-The complete graph is one of them, and by `SimpleGraph.isLeast_degreeClosure` the closure is
-itself degree-closed. -/
-def degreeClosure (G : SimpleGraph V) : SimpleGraph V :=
-  sInf {H | G ≤ H ∧ IsDegreeClosed H}
 
 /-- The infimum of a set of degree-closed graphs is degree-closed. -/
 theorem isDegreeClosed_sInf {s : Set (SimpleGraph V)} (hs : ∀ H ∈ s, IsDegreeClosed H) :
@@ -91,34 +89,58 @@ theorem isDegreeClosed_sInf {s : Set (SimpleGraph V)} (hs : ∀ H ∈ s, IsDegre
   have := hs H hHs u v huv hHuv
   omega
 
-/-- The closure is the least degree-closed graph that contains `G`. -/
-theorem isLeast_degreeClosure (G : SimpleGraph V) :
-    IsLeast {H | G ≤ H ∧ IsDegreeClosed H} (degreeClosure G) :=
-  ⟨⟨le_sInf fun _ hH ↦ hH.1, isDegreeClosed_sInf fun _ hH ↦ hH.2⟩, fun _ hH ↦ sInf_le hH⟩
+/-- The *Bondy–Chvátal closure*, the closure operator whose closed graphs are the degree-closed
+graphs. The closure of `G` is the least degree-closed graph that contains `G`
+(`SimpleGraph.isLeast_degreeClosure`), that is, the infimum of all of them
+(`SimpleGraph.degreeClosure_eq_sInf`). -/
+def degreeClosure : ClosureOperator (SimpleGraph V) :=
+  .ofCompletePred IsDegreeClosed fun _ ↦ isDegreeClosed_sInf
+
+/-- The graphs closed under `SimpleGraph.degreeClosure` are the degree-closed graphs. -/
+@[simp]
+theorem degreeClosure_isClosed {H : SimpleGraph V} :
+    degreeClosure.IsClosed H ↔ IsDegreeClosed H := by
+  rw [degreeClosure, ClosureOperator.ofCompletePred_isClosed]
 
 /-- The closure contains the graph. -/
 theorem le_degreeClosure (G : SimpleGraph V) : G ≤ degreeClosure G :=
-  (isLeast_degreeClosure G).1.1
+  degreeClosure.le_closure G
 
 /-- The closure is degree-closed. -/
 @[simp]
 theorem isDegreeClosed_degreeClosure (G : SimpleGraph V) : IsDegreeClosed (degreeClosure G) :=
-  (isLeast_degreeClosure G).1.2
+  degreeClosure_isClosed.1 (degreeClosure.isClosed_closure G)
 
 /-- The closure lies below every degree-closed graph that contains the graph. -/
 theorem degreeClosure_le {G H : SimpleGraph V} (hGH : G ≤ H) (hH : IsDegreeClosed H) :
     degreeClosure G ≤ H :=
-  (isLeast_degreeClosure G).2 ⟨hGH, hH⟩
+  degreeClosure.closure_min hGH (degreeClosure_isClosed.2 hH)
+
+/-- The universal property of the closure: for a degree-closed `H`, the closure of `G` lies below
+`H` if and only if `G` does. -/
+theorem IsDegreeClosed.degreeClosure_le_iff {G H : SimpleGraph V} (hH : IsDegreeClosed H) :
+    degreeClosure G ≤ H ↔ G ≤ H :=
+  (degreeClosure_isClosed.2 hH).closure_le_iff
 
 /-- The closure is monotone. -/
+@[gcongr]
 theorem degreeClosure_mono {G G' : SimpleGraph V} (h : G ≤ G') :
     degreeClosure G ≤ degreeClosure G' :=
-  degreeClosure_le (h.trans (le_degreeClosure G')) (isDegreeClosed_degreeClosure G')
+  degreeClosure.monotone h
 
 /-- A graph is its own closure if and only if it is degree-closed. -/
 theorem degreeClosure_eq_self_iff {G : SimpleGraph V} : degreeClosure G = G ↔ IsDegreeClosed G :=
-  ⟨fun h ↦ h ▸ isDegreeClosed_degreeClosure G,
-    fun h ↦ (degreeClosure_le le_rfl h).antisymm (le_degreeClosure G)⟩
+  degreeClosure.isClosed_iff.symm.trans degreeClosure_isClosed
+
+/-- The closure is the least degree-closed graph that contains `G`. -/
+theorem isLeast_degreeClosure (G : SimpleGraph V) :
+    IsLeast {H | G ≤ H ∧ IsDegreeClosed H} (degreeClosure G) :=
+  ⟨⟨le_degreeClosure G, isDegreeClosed_degreeClosure G⟩, fun _ hH ↦ degreeClosure_le hH.1 hH.2⟩
+
+/-- The closure of `G` is the infimum of all degree-closed graphs that contain `G`. -/
+theorem degreeClosure_eq_sInf (G : SimpleGraph V) :
+    degreeClosure G = sInf {H | G ≤ H ∧ IsDegreeClosed H} :=
+  (isLeast_degreeClosure G).isGLB.sInf_eq.symm
 
 open Classical in
 /-- A degree-closed graph reached from `G` by one-edge additions is the closure of `G`. -/
