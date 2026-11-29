@@ -446,14 +446,6 @@ private lemma integral_sq_condExp_eq_of_pair_law [IsFiniteMeasure μ] (X : Ω �
         (integral_mul_self_condExp_comap_eq_integral_sq_map hW'.aemeasurable
           hg₂_sm.aestronglyMeasurable hμ₂_eq).symm
 
-/-- The conditional expectation of a `0/1` indicator is bounded by `1` in norm almost everywhere,
-on any sub-σ-algebra: the indicator itself is, and conditioning does not increase the bound. -/
-private lemma ae_norm_condExp_indicator_le_one {Ω : Type*} {m0 : MeasurableSpace Ω}
-    {μ : Measure Ω} (m' : MeasurableSpace Ω) {s : Set Ω} :
-    ∀ᵐ ω ∂μ, ‖μ[s.indicator (fun _ ↦ (1 : ℝ)) | m'] ω‖ ≤ 1 :=
-  ae_bdd_norm_condExp_of_ae_bdd_norm (m := m') <| Filter.Eventually.of_forall fun ω ↦ by
-    simpa only [norm_one] using norm_indicator_le_norm_self (fun _ ↦ (1 : ℝ)) ω
-
 /-- **Kallenberg Lemma 1.3 (contraction-independence).** If `(X, W) =ᵈ (X, W')` and
 `σ(W) ≤ σ(W')` (so `W` is a contraction of `W'`), then conditioning the indicator of `X` on the
 finer `σ(W')` equals conditioning on the coarser `σ(W)`, almost everywhere. -/
@@ -485,10 +477,10 @@ theorem condExp_indicator_eq_of_law_eq_of_comap_le [IsFiniteMeasure μ] (X : Ω 
   have hμ₂_int : Integrable μ₂ μ := integrable_condExp
   have hμ₁_bound : ∀ᵐ ω ∂μ, ‖μ₁ ω‖ ≤ 1 := by
     rw [hμ₁_def, hφ_def]
-    exact ae_norm_condExp_indicator_le_one mW
+    exact TauCeti.MeasureTheory.ae_norm_condExp_indicator_one_le_one (m := mW) _
   have hμ₂_bound : ∀ᵐ ω ∂μ, ‖μ₂ ω‖ ≤ 1 := by
     rw [hμ₂_def, hφ_def]
-    exact ae_norm_condExp_indicator_le_one mW'
+    exact TauCeti.MeasureTheory.ae_norm_condExp_indicator_one_le_one (m := mW') _
   have hμ₁sq_int : Integrable (fun ω ↦ μ₁ ω * μ₁ ω) μ :=
     hμ₁_int.bdd_mul hμ₁_int.aestronglyMeasurable hμ₁_bound
   have hμ₂sq_int : Integrable (fun ω ↦ μ₂ ω * μ₂ ω) μ :=

@@ -54,8 +54,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `condExp_le_add_condExp_of_le`: a bound `μ[f | m₂] ≤ g + μ[h | m₂]` by an `m₁`-measurable `g`
   survives conditioning down to `m₁ ≤ m₂`.
 - `condExp_indicator_one_nonneg`, `condExp_indicator_one_le_one`,
-  `condExp_indicator_one_union_le`: conditional probabilities lie in `[0, 1]` and are
-  subadditive, almost everywhere.
+  `ae_norm_condExp_indicator_one_le_one`, `condExp_indicator_one_union_le`: conditional
+  probabilities lie in `[0, 1]` and are subadditive, almost everywhere.
 - `condExpLp`: for a finite measure and `1 ≤ p ≤ ∞`, conditional expectation as a contractive
   continuous linear operator on `Lᵖ`.
 
@@ -483,25 +483,29 @@ theorem condExp_indicator_one_nonneg (s : Set Ω) :
     0 ≤ᵐ[μ] μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] :=
   condExp_nonneg (ae_of_all μ fun ω ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω)
 
+/-- A conditional probability is almost everywhere at most `1` in norm. -/
+theorem ae_norm_condExp_indicator_one_le_one (s : Set Ω) :
+    ∀ᵐ ω ∂μ, ‖μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] ω‖ ≤ 1 :=
+  ae_bdd_norm_condExp_of_ae_bdd_norm (m := m) <| ae_of_all _ fun ω ↦ by
+    simpa only [norm_one] using norm_indicator_le_norm_self (fun _ ↦ (1 : ℝ)) ω
+
 /-- A conditional probability is almost everywhere at most `1`. -/
 theorem condExp_indicator_one_le_one (s : Set Ω) :
     μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] ≤ᵐ[μ] 1 := by
-  have hbdd : ∀ᵐ ω ∂μ, |s.indicator (fun _ ↦ (1 : ℝ)) ω| ≤ 1 :=
-    ae_of_all _ fun ω ↦ by by_cases h : ω ∈ s <;> simp [h]
-  filter_upwards [ae_bdd_abs_condExp_of_ae_bdd_abs (m := m) hbdd] with ω h
+  filter_upwards [ae_norm_condExp_indicator_one_le_one (μ := μ) (m := m) s] with ω h
   exact (le_abs_self _).trans h
 
 /-- Conditional probabilities are subadditive: the conditional probability of `s ∪ t` is almost
 everywhere at most the sum of those of `s` and of `t`. -/
-theorem condExp_indicator_one_union_le {s t : Set Ω} (hs : MeasurableSet s)
-    (ht : MeasurableSet t) :
+theorem condExp_indicator_one_union_le {s t : Set Ω} (hs : NullMeasurableSet s μ)
+    (ht : NullMeasurableSet t μ) :
     μ[(s ∪ t).indicator (fun _ ↦ (1 : ℝ)) | m] ≤ᵐ[μ]
       μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] + μ[t.indicator (fun _ ↦ (1 : ℝ)) | m] := by
   by_cases hst : Integrable ((s ∪ t).indicator fun _ ↦ (1 : ℝ)) μ
   · -- The indicators of `s` and `t` are dominated by that of `s ∪ t`, hence integrable.
-    have hi {u : Set Ω} (hu : MeasurableSet u) (hut : u ⊆ s ∪ t) :
+    have hi {u : Set Ω} (hu : NullMeasurableSet u μ) (hut : u ⊆ s ∪ t) :
         Integrable (u.indicator fun _ ↦ (1 : ℝ)) μ :=
-      hst.mono (stronglyMeasurable_const.indicator hu).aestronglyMeasurable
+      hst.mono (aestronglyMeasurable_const.indicator₀ hu)
         (ae_of_all _ (norm_indicator_le_of_subset hut _))
     have hle : (s ∪ t).indicator (fun _ ↦ (1 : ℝ)) ≤
         s.indicator (fun _ ↦ (1 : ℝ)) + t.indicator fun _ ↦ (1 : ℝ) := by

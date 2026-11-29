@@ -14,10 +14,10 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 /-!
 # Dvoretzky's inequality
 
-Let `𝒢` be a filtration, `A 0, …, A (N - 1)` measurable events and `δ ≥ 0` a `𝒢 0`-measurable
-function. Dvoretzky's inequality bounds the conditional probability of the union of the events
-given `𝒢 0` by `δ` plus the conditional probability that the sum of the conditional probabilities
-`μ⟦A m | 𝒢 m⟧` exceeds `δ`:
+Let `𝒢` be a filtration, `A 0, …, A (N - 1)` null measurable events and `δ ≥ 0` an almost
+everywhere `𝒢 0`-measurable function. Dvoretzky's inequality bounds the conditional probability
+of the union of the events given `𝒢 0` by `δ` plus the conditional probability that the sum of
+the conditional probabilities `μ⟦A m | 𝒢 m⟧` exceeds `δ`:
 
 ```text
 μ⟦⋃ m < N, A m | 𝒢 0⟧ ≤ δ + μ⟦{δ < ∑ m < N, μ⟦A m | 𝒢 m⟧} | 𝒢 0⟧   almost everywhere.
@@ -26,7 +26,7 @@ given `𝒢 0` by `δ` plus the conditional probability that the sum of the cond
 Taking expectations with a constant `δ` gives the unconditional form
 `μ (⋃ m < N, A m) ≤ δ + μ {δ < ∑ m < N, μ⟦A m | 𝒢 m⟧}`. The inequality is usually stated for
 events with `A m` in `𝒢 (m + 1)`, so that `μ⟦A m | 𝒢 m⟧` is the one-step conditional probability
-of `A m`, but it holds for arbitrary measurable events. In the central limit theorem for
+of `A m`, but it holds for arbitrary null measurable events. In the central limit theorem for
 martingale difference arrays it is applied to the events `{ε < |X n j|}` of one row, to show that
 the conditional Lindeberg condition forces the row maxima to tend to `0` in probability.
 
@@ -42,7 +42,9 @@ the conditional Lindeberg condition forces the row maxima to tend to `0` in prob
 The proof is Durrett's induction on the number of events. Peeling off `A 0`, the induction
 hypothesis is applied to the filtration `𝒢 1 ≤ 𝒢 2 ≤ ⋯`, the events `A 1, …, A N` and the
 threshold `δ - μ⟦A 0 | 𝒢 0⟧`, clipped below at `0` so that it stays nonnegative;
-where `δ < μ⟦A 0 | 𝒢 0⟧` the inequality holds trivially.
+where `δ < μ⟦A 0 | 𝒢 0⟧` the inequality holds trivially. The induction runs for measurable events
+and a strongly measurable `δ`; null measurable events and an almost everywhere measurable `δ` are
+then replaced by measurable representatives, which changes both sides only on a null set.
 
 ## References
 
@@ -143,9 +145,10 @@ private lemma condExp_biUnion_lt_succ_le [IsFiniteMeasure μ] (𝒢 : Filtration
   have hD : MeasurableSet[𝒢 0] D := measurableSet_le hqm.measurable hδ.measurable
   -- Compare pointwise, according to the position of `δ` relative to `q`: below `q`, the right
   -- side is at least `1`; above `q`, the bound comes from `hrest`.
-  filter_upwards [hrest, condExp_indicator_one_union_le (m := 𝒢 0) (hA 0 N.succ_pos)
+  filter_upwards [hrest,
+    condExp_indicator_one_union_le (m := 𝒢 0) (hA 0 N.succ_pos).nullMeasurableSet
       (MeasurableSet.iUnion fun m ↦ MeasurableSet.iUnion fun (hm : m < N) ↦
-        hA (m + 1) (by omega)),
+        hA (m + 1) (by omega)).nullMeasurableSet,
     indicator_condExp_lt_sum_le (μ := μ) 𝒢 N A (hδ.measurable.mono (𝒢.le 0) le_rfl) hδ' hD
       fun ω hω ↦ hδ'δ ω hω,
     one_le_condExp_lt_sum_succ (μ := μ) 𝒢 N A hδ, hδ₀,
@@ -162,12 +165,10 @@ private lemma condExp_biUnion_lt_succ_le [IsFiniteMeasure μ] (𝒢 : Filtration
   rw [hδ'δ ω hωD] at h₁
   linarith
 
-/-- **Dvoretzky's inequality.** Let `A m`, `m < N`, be measurable events, `𝒢` a filtration and `δ`
-an almost everywhere nonnegative `𝒢 0`-measurable function. Then the
-conditional probability given `𝒢 0` of the union of the `A m` is at most `δ` plus the
-conditional probability given `𝒢 0` that the sum of the conditional probabilities
-`μ⟦A m | 𝒢 m⟧` exceeds `δ`. -/
-theorem condExp_biUnion_le_add_condExp_lt_sum [IsFiniteMeasure μ] (𝒢 : Filtration ℕ m₀)
+/-- Dvoretzky's inequality for measurable events and a strongly measurable threshold, proved by
+induction on the number of events. -/
+private lemma condExp_biUnion_le_add_condExp_lt_sum_of_measurable [IsFiniteMeasure μ]
+    (𝒢 : Filtration ℕ m₀)
     {N : ℕ} {A : ℕ → Set Ω} (hA : ∀ m < N, MeasurableSet (A m)) {δ : Ω → ℝ}
     (hδ : StronglyMeasurable[𝒢 0] δ) (hδ₀ : 0 ≤ᵐ[μ] δ) :
     μ⟦⋃ m < N, A m | 𝒢 0⟧ ≤ᵐ[μ]
@@ -198,22 +199,59 @@ theorem condExp_biUnion_le_add_condExp_lt_sum [IsFiniteMeasure μ] (𝒢 : Filtr
         (fun m hm ↦ hA _ (by omega)) (hδ'm.mono (𝒢.mono zero_le_one))
         (ae_of_all _ fun ω ↦ le_max_right _ _)
 
-/-- **Dvoretzky's inequality**, unconditional form. Let `A m`, `m < N`, be measurable events, `𝒢` a
-filtration and `δ ≥ 0` a constant. Then the probability of the union of the
+/-- **Dvoretzky's inequality.** Let `A m`, `m < N`, be null measurable events, `𝒢` a filtration and
+`δ` an almost everywhere nonnegative, almost everywhere `𝒢 0`-measurable function. Then the
+conditional probability given `𝒢 0` of the union of the `A m` is at most `δ` plus the
+conditional probability given `𝒢 0` that the sum of the conditional probabilities
+`μ⟦A m | 𝒢 m⟧` exceeds `δ`. -/
+theorem condExp_biUnion_le_add_condExp_lt_sum [IsFiniteMeasure μ] (𝒢 : Filtration ℕ m₀)
+    {N : ℕ} {A : ℕ → Set Ω} (hA : ∀ m < N, NullMeasurableSet (A m) μ) {δ : Ω → ℝ}
+    (hδ : AEStronglyMeasurable[𝒢 0] δ μ) (hδ₀ : 0 ≤ᵐ[μ] δ) :
+    μ⟦⋃ m < N, A m | 𝒢 0⟧ ≤ᵐ[μ]
+      δ + μ⟦{ω | δ ω < ∑ m ∈ range N, (μ⟦A m | 𝒢 m⟧) ω} | 𝒢 0⟧ := by
+  -- Replace the `A m` and `δ` by measurable representatives, which changes both sides only on a
+  -- null set.
+  set A' : ℕ → Set Ω := fun m ↦ toMeasurable μ (A m)
+  have hA' (m : ℕ) (hm : m < N) : A' m =ᵐ[μ] A m := (hA m hm).toMeasurable_ae_eq
+  have hU : (⋃ m < N, A' m) =ᵐ[μ] ⋃ m < N, A m :=
+    ae_eq_set_biUnion (s := Set.Iio N) (Set.finite_Iio N).countable hA'
+  have hsum : ∀ᵐ ω ∂μ, ∑ m ∈ range N, (μ⟦A' m | 𝒢 m⟧) ω = ∑ m ∈ range N, (μ⟦A m | 𝒢 m⟧) ω := by
+    have h (m : ℕ) : ∀ᵐ ω ∂μ, m < N → (μ⟦A' m | 𝒢 m⟧) ω = (μ⟦A m | 𝒢 m⟧) ω := by
+      by_cases hm : m < N
+      · filter_upwards [condExp_congr_ae (m := 𝒢 m) (indicator_ae_eq_of_ae_eq_set (hA' m hm)
+          (f := fun _ ↦ (1 : ℝ)))] with ω hω _ using hω
+      · exact ae_of_all _ fun _ h ↦ absurd h hm
+    filter_upwards [ae_all_iff.2 h] with ω hω
+    exact sum_congr rfl fun m hm ↦ hω m (mem_range.1 hm)
+  have hE : {ω | hδ.mk δ ω < ∑ m ∈ range N, (μ⟦A' m | 𝒢 m⟧) ω} =ᵐ[μ]
+      {ω | δ ω < ∑ m ∈ range N, (μ⟦A m | 𝒢 m⟧) ω} := by
+    filter_upwards [hsum, hδ.ae_eq_mk] with ω h₁ h₂
+    simp only [h₁, h₂]
+  filter_upwards [condExp_biUnion_le_add_condExp_lt_sum_of_measurable 𝒢
+      (fun m _ ↦ measurableSet_toMeasurable μ (A m)) hδ.stronglyMeasurable_mk
+      (hδ₀.trans_eq hδ.ae_eq_mk),
+    condExp_congr_ae (m := 𝒢 0) (indicator_ae_eq_of_ae_eq_set hU (f := fun _ ↦ (1 : ℝ))),
+    condExp_congr_ae (m := 𝒢 0) (indicator_ae_eq_of_ae_eq_set hE (f := fun _ ↦ (1 : ℝ))),
+    hδ.ae_eq_mk] with ω h₁ h₂ h₃ h₄
+  simp only [Pi.add_apply] at h₁ ⊢
+  rwa [← h₂, ← h₃, h₄]
+
+/-- **Dvoretzky's inequality**, unconditional form. Let `A m`, `m < N`, be null measurable events,
+`𝒢` a filtration and `δ ≥ 0` a constant. Then the probability of the union of the
 `A m` is at most `δ` plus the probability that the sum of the conditional probabilities
 `μ⟦A m | 𝒢 m⟧` exceeds `δ`. -/
 theorem measure_biUnion_le_add_measure_lt_sum [IsProbabilityMeasure μ] (𝒢 : Filtration ℕ m₀)
-    {N : ℕ} {A : ℕ → Set Ω} (hA : ∀ m < N, MeasurableSet (A m)) (δ : ℝ≥0) :
+    {N : ℕ} {A : ℕ → Set Ω} (hA : ∀ m < N, NullMeasurableSet (A m) μ) (δ : ℝ≥0) :
     μ (⋃ m < N, A m) ≤ δ + μ {ω | (δ : ℝ) < ∑ m ∈ range N, (μ⟦A m | 𝒢 m⟧) ω} := by
-  have hU : MeasurableSet (⋃ m < N, A m) :=
-    MeasurableSet.iUnion fun m ↦ MeasurableSet.iUnion fun hm ↦ hA m hm
+  have hU : NullMeasurableSet (⋃ m < N, A m) μ :=
+    NullMeasurableSet.biUnion (Set.finite_Iio N).countable hA
   have hE := measurableSet_lt_sum_condExp (μ := μ) 𝒢.le (measurable_const (a := (δ : ℝ))) A N
   have h := integral_mono_ae integrable_condExp ((integrable_const _).add integrable_condExp)
     (condExp_biUnion_le_add_condExp_lt_sum (μ := μ) 𝒢 hA (δ := fun _ ↦ (δ : ℝ))
-      stronglyMeasurable_const (ae_of_all _ fun _ ↦ δ.coe_nonneg))
+      aestronglyMeasurable_const (ae_of_all _ fun _ ↦ δ.coe_nonneg))
   simp only [Pi.add_apply] at h
   rw [integral_condExp (𝒢.le 0), integral_add (integrable_const _) integrable_condExp,
-    integral_condExp (𝒢.le 0), integral_indicator_const _ hU, integral_const,
+    integral_condExp (𝒢.le 0), integral_indicator₀ hU, setIntegral_const, integral_const,
     integral_indicator_const _ hE, probReal_univ] at h
   simp only [smul_eq_mul, mul_one, one_mul] at h
   rw [← ofReal_measureReal (measure_ne_top μ _), ← ofReal_measureReal (measure_ne_top μ _),
