@@ -39,7 +39,6 @@ theorem mem_ambientIsotopicToIdRelSubgroup {e : homeomorphPreservingSet P} :
       restrictComplHomeomorph P e ∈ ambientIsotopicToIdSubgroup (Pᶜ : Set X) :=
   Iff.rfl
 
-
 /-- Restriction to the complement of a marked set descends to ambient isotopy classes. -/
 noncomputable def restrictComplAmbientMappingClassHom (P : Set X) :
     (homeomorphPreservingSet P ⧸ ambientIsotopicToIdRelSubgroup P) →*
@@ -55,5 +54,12 @@ theorem restrictComplAmbientMappingClassHom_mk (e : homeomorphPreservingSet P) :
     restrictComplAmbientMappingClassHom P (QuotientGroup.mk e) =
       QuotientGroup.mk (restrictComplHomeomorph P e) := by
   rw [restrictComplAmbientMappingClassHom, QuotientGroup.map_mk]
+
+/-- Restriction is injective on mapping classes relative to the marks: the relative subgroup
+is exactly the preimage of the ambient isotopy subgroup of the complement. -/
+theorem restrictComplAmbientMappingClassHom_injective (P : Set X) :
+    Function.Injective (restrictComplAmbientMappingClassHom P) :=
+  (QuotientGroup.map_injective_iff _ _ _ _).mpr fun _ he ↦
+    mem_ambientIsotopicToIdRelSubgroup.mpr he
 
 end TauCeti

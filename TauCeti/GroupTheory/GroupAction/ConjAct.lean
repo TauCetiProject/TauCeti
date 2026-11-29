@@ -219,17 +219,11 @@ def congr (e : G ≃* G') : ConjugacyClass G K ≃ ConjugacyClass G' K where
   toFun := pullback e.symm.toMonoidHom
   invFun := pullback e.toMonoidHom
   left_inv c := by
-    refine c.induction_on fun ρ ↦ ?_
-    simp only [pullback_conjugacyClass]
-    congr 1
-    ext x
-    simp
+    rw [← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+      MulEquiv.toMonoidHom_symm_comp_toMonoidHom, pullback_id]
   right_inv c := by
-    refine c.induction_on fun ρ ↦ ?_
-    simp only [pullback_conjugacyClass]
-    congr 1
-    ext x
-    simp
+    rw [← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+      MulEquiv.toMonoidHom_comp_toMonoidHom_symm, pullback_id]
 
 /-- Transport along an isomorphism evaluates by pulling back along its inverse. -/
 theorem congr_apply (e : G ≃* G') (c : ConjugacyClass G K) :
@@ -247,17 +241,17 @@ theorem congr_conjugacyClass (e : G ≃* G') (ρ : G →* K) :
 @[simp]
 theorem congr_refl : congr (K := K) (MulEquiv.refl G) = Equiv.refl _ := by
   ext c
-  refine c.induction_on fun ρ ↦ ?_
-  simp
+  rw [congr_apply, MulEquiv.refl_symm, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl,
+    pullback_id, Equiv.refl_apply]
 
 /-- Transport along a composite is successive transport. -/
 @[simp]
 theorem congr_trans {G'' : Type*} [Monoid G''] (e : G ≃* G') (f : G' ≃* G'') :
     congr (K := K) (e.trans f) = (congr e).trans (congr f) := by
+  have h : (e.trans f).symm.toMonoidHom = e.symm.toMonoidHom.comp f.symm.toMonoidHom :=
+    MonoidHom.ext fun _ ↦ MulEquiv.symm_trans_apply e f _
   ext c
-  refine c.induction_on fun ρ ↦ ?_
-  simp only [congr_conjugacyClass, Equiv.trans_apply]
-  congr 1
+  rw [congr_apply, h, pullback_comp, Equiv.trans_apply, congr_apply, congr_apply]
 
 /-- Reversing an isomorphism inverts its transport on conjugacy classes. -/
 @[simp]

@@ -14,8 +14,8 @@ public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Relative
 The outer action of a path-connected space gives an action of its topological mapping
 class group on representations up to conjugation. Changing the basepoint gives a canonical
 equivariant equivalence. The ambient mapping class group acts through its homomorphism to
-the topological mapping class group. For finite punctures, restriction transports the
-ambient action to isotopy classes on the compact space relative to the marks.
+the topological mapping class group. For a marked set, restriction to the punctured complement
+transports the ambient action to mapping classes relative to the marks.
 -/
 
 public noncomputable section
@@ -63,16 +63,15 @@ theorem conjugacyClassEquivOfPath_symm (σ : Path x x') :
 /-- The equivalence of representation classes depends only on the two basepoints. -/
 theorem conjugacyClassEquivOfPath_eq (σ τ : Path x x') :
     σ.conjugacyClassEquivOfPath K = τ.conjugacyClassEquivOfPath K := by
-  have h := congrArg (ConjugacyClass.congr (K := K))
-    (fundamentalGroupMulEquivOfPath_eq_conj (σ.trans τ.symm))
-  simp only [fundamentalGroupMulEquivOfPath_trans, fundamentalGroupMulEquivOfPath_symm,
-    ConjugacyClass.congr_trans, ConjugacyClass.congr_symm, ConjugacyClass.congr_conj] at h
-  apply Equiv.ext
-  intro c
-  apply (τ.conjugacyClassEquivOfPath K).symm.injective
-  have hc := congrArg (fun e : Equiv (ConjugacyClass (FundamentalGroup X x) K)
-    (ConjugacyClass (FundamentalGroup X x) K) ↦ e c) h
-  exact hc.trans ((τ.conjugacyClassEquivOfPath K).symm_apply_apply c).symm
+  have h : (σ.trans τ.symm).conjugacyClassEquivOfPath K = Equiv.refl _ := by
+    rw [conjugacyClassEquivOfPath, fundamentalGroupMulEquivOfPath_eq_conj,
+      ConjugacyClass.congr_conj]
+  rw [conjugacyClassEquivOfPath_trans, conjugacyClassEquivOfPath_symm] at h
+  calc σ.conjugacyClassEquivOfPath K
+      = ((σ.conjugacyClassEquivOfPath K).trans (τ.conjugacyClassEquivOfPath K).symm).trans
+          (τ.conjugacyClassEquivOfPath K) := by
+        rw [Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.trans_refl]
+    _ = τ.conjugacyClassEquivOfPath K := by rw [h, Equiv.refl_trans]
 
 end Path
 
@@ -106,11 +105,11 @@ theorem mappingClassGroupFull_mk_smul_based (f : MulAction.stabilizer (X ≃ₜ 
     (ρ : FundamentalGroup X x →* K) :
     MappingClassGroupFull.mk X f.val • ρ.conjugacyClass =
       (ρ.comp (basedHomeomorphAction x f).symm.toMonoidHom).conjugacyClass := by
-  rw [mappingClassGroupFull_smul_def, mappingClassOuterAction_mk_based]
-  exact (ConjugacyClass.outerAut_coe_smul _ _).trans (ConjugacyClass.smul_conjugacyClass _ _)
+  rw [basedHomeomorphAction_eq_homeomorphMulAutOfPath]
+  exact f.val.mappingClassGroupFull_mk_smul_conjugacyClass _ ρ
 
 /-- The topological mapping class action commutes with homomorphisms of target groups. -/
-theorem mappingClassGroupFull_smul_postcomp {L : Type*} [Group L] (f : K →* L)
+theorem postcomp_mappingClassGroupFull_smul {L : Type*} [Group L] (f : K →* L)
     (a : MappingClassGroupFull X) (c : ConjugacyClass (FundamentalGroup X x) K) :
     ConjugacyClass.postcomp f (a • c) = a • ConjugacyClass.postcomp f c := by
   simp only [mappingClassGroupFull_smul_def, ConjugacyClass.postcomp_outerAut_smul]
@@ -121,11 +120,7 @@ theorem _root_.Path.conjugacyClassEquivOfPath_mappingClassGroupFull_smul (σ : P
     σ.conjugacyClassEquivOfPath K (a • c) = a • σ.conjugacyClassEquivOfPath K c := by
   rw [mappingClassGroupFull_smul_def, mappingClassGroupFull_smul_def,
     Path.conjugacyClassEquivOfPath, ConjugacyClass.congr_outerAut_smul]
-  have h (b : OuterAut (FundamentalGroup X x)) :
-      OuterAut.congr (fundamentalGroupMulEquivOfPath σ) b = σ.outerAutMulEquivOfPath b := by
-    obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective b
-    rw [OuterAut.congr_mk, Path.outerAutMulEquivOfPath_mk]
-  rw [h, σ.outerAutMulEquivOfPath_mappingClassOuterAction]
+  rw [← Path.outerAutMulEquivOfPath_eq_congr, σ.outerAutMulEquivOfPath_mappingClassOuterAction]
 
 /-- Ambient mapping classes act through their ordinary topological isotopy classes. -/
 instance : MulAction (AmbientMappingClassGroup X) (ConjugacyClass (FundamentalGroup X x) K) :=
@@ -155,10 +150,10 @@ theorem _root_.Path.conjugacyClassEquivOfPath_ambientMappingClassGroup_smul (σ 
     σ.conjugacyClassEquivOfPath_mappingClassGroupFull_smul]
 
 /-- The ambient action commutes with homomorphisms of target groups. -/
-theorem ambientMappingClassGroup_smul_postcomp {L : Type*} [Group L] (f : K →* L)
+theorem postcomp_ambientMappingClassGroup_smul {L : Type*} [Group L] (f : K →* L)
     (a : AmbientMappingClassGroup X) (c : ConjugacyClass (FundamentalGroup X x) K) :
     ConjugacyClass.postcomp f (a • c) = a • ConjugacyClass.postcomp f c := by
-  simp only [ambientMappingClassGroup_smul_def, mappingClassGroupFull_smul_postcomp]
+  simp only [ambientMappingClassGroup_smul_def, postcomp_mappingClassGroupFull_smul]
 
 end TauCeti
 
@@ -176,6 +171,16 @@ noncomputable def punctureRepresentationAction
   (MulAction.toPermHom (AmbientMappingClassGroup (Pᶜ : Set X)) _).comp
     (restrictComplAmbientMappingClassHom P)
 
+/-- A marked mapping class acts through its restriction to the punctured complement. -/
+@[simp]
+theorem punctureRepresentationAction_apply {x : (Pᶜ : Set X)}
+    (a : homeomorphPreservingSet P ⧸ ambientIsotopicToIdRelSubgroup P)
+    (c : ConjugacyClass (FundamentalGroup (Pᶜ : Set X) x) K) :
+    punctureRepresentationAction (P := P) x K a c =
+      restrictComplAmbientMappingClassHom P a • c := by
+  rw [punctureRepresentationAction, MonoidHom.comp_apply, MulAction.toPermHom_apply,
+    MulAction.toPerm_apply]
+
 /-- Compute the action of a marked-space homeomorphism by restricting to the punctured
 complement and using its inverse fundamental-group automorphism. -/
 theorem punctureRepresentationAction_mk
@@ -184,20 +189,28 @@ theorem punctureRepresentationAction_mk
     punctureRepresentationAction (P := P) x K (QuotientGroup.mk f) ρ.conjugacyClass =
       MonoidHom.conjugacyClass
         (ρ.comp ((restrictComplHomeomorph P f).homeomorphMulAutOfPath δ).symm.toMonoidHom) := by
-  rw [punctureRepresentationAction, MonoidHom.comp_apply,
-    restrictComplAmbientMappingClassHom_mk, MulAction.toPermHom_apply]
+  rw [punctureRepresentationAction_apply, restrictComplAmbientMappingClassHom_mk]
   exact (restrictComplHomeomorph P f).ambientMappingClassGroup_mk_smul_conjugacyClass δ ρ
+
+/-- The action of mapping classes relative to the marks commutes with homomorphisms of
+target groups. -/
+theorem postcomp_punctureRepresentationAction {L : Type*} [Group L] (f : K →* L)
+    {x : (Pᶜ : Set X)} (a : homeomorphPreservingSet P ⧸ ambientIsotopicToIdRelSubgroup P)
+    (c : ConjugacyClass (FundamentalGroup (Pᶜ : Set X) x) K) :
+    ConjugacyClass.postcomp f (punctureRepresentationAction (P := P) x K a c) =
+      punctureRepresentationAction (P := P) x L a (ConjugacyClass.postcomp f c) := by
+  rw [punctureRepresentationAction_apply, punctureRepresentationAction_apply,
+    postcomp_ambientMappingClassGroup_smul]
 
 /-- Transporting the basepoint inside the punctured complement intertwines the action of
 mapping classes relative to the marks. -/
-theorem punctureRepresentationAction_basepoint
+theorem _root_.Path.conjugacyClassEquivOfPath_punctureRepresentationAction
     {x x' : (Pᶜ : Set X)} (σ : Path x x')
     (a : homeomorphPreservingSet P ⧸ ambientIsotopicToIdRelSubgroup P)
     (c : ConjugacyClass (FundamentalGroup (Pᶜ : Set X) x) K) :
     σ.conjugacyClassEquivOfPath K (punctureRepresentationAction (P := P) x K a c) =
       punctureRepresentationAction (P := P) x' K a (σ.conjugacyClassEquivOfPath K c) := by
-  simp only [punctureRepresentationAction, MonoidHom.comp_apply,
-    MulAction.toPermHom_apply]
+  rw [punctureRepresentationAction_apply, punctureRepresentationAction_apply]
   exact σ.conjugacyClassEquivOfPath_ambientMappingClassGroup_smul
     (restrictComplAmbientMappingClassHom P a) c
 
