@@ -129,7 +129,8 @@ smooth; such charts are recorded by `OpenPartialHomeomorph.IsExtendTransChart`.
   in `U`; `TauCeti.isCompact_extChartAt_symm_image_closedBall` shows such images are compact.
 * `OpenPartialHomeomorph.extendTrans` and `OpenPartialHomeomorph.contDiffOn_extendTrans_comp_symm`:
   charts read in the model vector space and moved by a homeomorphism, and their smooth transition
-  maps; `OpenPartialHomeomorph.coe_extendTrans` and
+  maps; `OpenPartialHomeomorph.mem_extendTrans_target_iff`, `OpenPartialHomeomorph.coe_extendTrans`,
+  `OpenPartialHomeomorph.coe_symm_extendTrans`, and
   `OpenPartialHomeomorph.toPartialEquiv_extendTrans_refl` relate them to
   `OpenPartialHomeomorph.extend`.
 * `OpenPartialHomeomorph.IsExtendTransChart`, with its characterisation
@@ -1242,14 +1243,12 @@ variable {𝕜 E N : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E
 /-- On a manifold modelled on its model space, the inverse of the preferred extended chart is the
 inverse of the preferred chart. -/
 theorem extChartAt_model_symm_eq_chartAt_symm :
-    ((extChartAt 𝓘(𝕜, E) z).symm : E → N) = (chartAt E z).symm := by
-  ext; simp
+    ((extChartAt 𝓘(𝕜, E) z).symm : E → N) = (chartAt E z).symm := by ext; simp
 
 /-- On a manifold modelled on its model space, the preferred extended chart sends every point to
 the same coordinate as the preferred chart. -/
 theorem extChartAt_model_apply_eq_chartAt_apply (x : N) :
-    extChartAt 𝓘(𝕜, E) z x = chartAt E z x := by
-  simp
+    extChartAt 𝓘(𝕜, E) z x = chartAt E z x := by simp
 
 end SelfModel
 
@@ -1287,8 +1286,7 @@ theorem tendsto_extChartAt_restrict (U : Opens M) (x : M) (y : U) {z : E}
 
 /-- Every inherited chart on an open subset of a normed space reads off ambient coordinates. -/
 theorem extChartAt_opens_apply (U : Opens E) (p q : U) :
-    extChartAt 𝓘(𝕜, E) p q = q.val := by
-  simp [extChartAt, Opens.chartAt_eq]
+    extChartAt 𝓘(𝕜, E) p q = q.val := by simp [extChartAt, Opens.chartAt_eq]
 
 /-- Every inherited source chart of an open subset of a normed space has that open subset as
 its extended target. -/
@@ -1304,8 +1302,7 @@ theorem chartAt_opens_model_space_eq {U : Opens E} (x y : U) : chartAt E x = cha
 to itself. -/
 theorem extChartAt_opens_model_space_symm_apply {U : Opens E} (x : U) {z : E} (hz : z ∈ U) :
     (extChartAt 𝓘(𝕜, E) x).symm z = ⟨z, hz⟩ :=
-  Subtype.ext ((coe_extChartAt_symm_apply U x (by rwa [extChartAt_opens_target])).trans
-    (by simp))
+  Subtype.ext ((coe_extChartAt_symm_apply U x (by rwa [extChartAt_opens_target])).trans (by simp))
 
 /-- The target of an inherited chart is canonically homeomorphic to the open source. -/
 noncomputable def openChartTargetHomeomorph (U : Opens E) (x : U) :
@@ -1317,9 +1314,7 @@ theorem coe_openChartTargetHomeomorph_apply (U : Opens E) (x : U)
     (z : (extChartAt 𝓘(𝕜, E) x).target) :
     ((U.openChartTargetHomeomorph (𝕜 := 𝕜) x z : U) : E) = z := by
   -- The set-congruence homeomorphism changes only the membership proof.
-  unfold openChartTargetHomeomorph
-  rfl
-
+  unfold openChartTargetHomeomorph; rfl
 
 end TopologicalSpace.Opens
 
@@ -1336,9 +1331,8 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 theorem mem_interior_extend_target_inter_preimage (φ : OpenPartialHomeomorph M H) {U : Set M}
     {z : E} (hzt : (φ.extend I).target ∈ 𝓝 z) (hU : U ∈ 𝓝 ((φ.extend I).symm z)) :
     z ∈ interior ((φ.extend I).target ∩ (φ.extend I).symm ⁻¹' U) :=
-  mem_interior_iff_mem_nhds.2
-    (Filter.inter_mem hzt
-      (((φ.continuousOn_extend_symm (I := I)).continuousAt hzt).preimage_mem_nhds hU))
+  mem_interior_iff_mem_nhds.2 (Filter.inter_mem hzt
+    (((φ.continuousOn_extend_symm (I := I)).continuousAt hzt).preimage_mem_nhds hU))
 
 /-- Extending `φ : OpenPartialHomeomorph M E` by `𝓘(𝕜, E)` gives `φ.toPartialEquiv`. -/
 theorem extend_modelWithCornersSelf (φ : OpenPartialHomeomorph M E) :
@@ -1390,8 +1384,13 @@ theorem extendTrans_source : (c.extendTrans I Ψ).source = c.source := by
 @[simp]
 theorem extendTrans_target :
     (c.extendTrans I Ψ).target = Ψ.symm ⁻¹' (I.symm ⁻¹' c.target) := by
-  ext v
-  simp [extendTrans, mfld_simps, ModelWithCorners.toHomeomorph_symm_apply]
+  ext v; simp [extendTrans, mfld_simps, ModelWithCorners.toHomeomorph_symm_apply]
+
+/-- For a boundaryless model `I`, a point lies in `(c.extendTrans I Ψ).target` if and only if
+its preimage under `Ψ` lies in `(c.extend I).target`. -/
+theorem mem_extendTrans_target_iff (v : F) :
+    v ∈ (c.extendTrans I Ψ).target ↔ Ψ.symm v ∈ (c.extend I).target := by
+  rw [extendTrans_target, extend_target, I.range_eq_univ, Set.inter_univ, Set.mem_preimage]
 
 /-- The chart `c.extendTrans I Ψ` reads a point through `c`, then `I`, then `Ψ`. -/
 @[simp]
@@ -1407,6 +1406,10 @@ theorem extendTrans_symm_apply (v : F) :
 /-- The coordinates of `c.extendTrans I Ψ` are those of the extended chart `c.extend I`, moved
 by `Ψ`. -/
 theorem coe_extendTrans : ⇑(c.extendTrans I Ψ) = Ψ ∘ c.extend I := funext fun _ ↦ by simp
+
+/-- The inverse of `c.extendTrans I Ψ` is that of `c.extend I` precomposed with `Ψ.symm`. -/
+theorem coe_symm_extendTrans : ⇑(c.extendTrans I Ψ).symm = (c.extend I).symm ∘ Ψ.symm :=
+  funext fun _ ↦ by simp
 
 /-- Moved by the identity, the chart `c.extendTrans I` is the extended chart `c.extend I`. -/
 theorem toPartialEquiv_extendTrans_refl :
@@ -1427,10 +1430,8 @@ theorem coe_symm_extendTrans_refl :
 is the chart itself. -/
 @[simp]
 theorem extendTrans_modelWithCornersSelf_refl (e : OpenPartialHomeomorph M E) :
-    e.extendTrans 𝓘(𝕜, E) (Homeomorph.refl E) = e := by
-  refine OpenPartialHomeomorph.ext _ _ (fun w ↦ ?_) (fun v ↦ ?_) (extendTrans_source _ _ _)
-  · simp
-  · simp
+    e.extendTrans 𝓘(𝕜, E) (Homeomorph.refl E) = e :=
+  OpenPartialHomeomorph.ext _ _ (fun _ ↦ by simp) (fun _ ↦ by simp) (extendTrans_source _ _ _)
 
 /-- The transition map between two charts `c.extendTrans I Ψ` is `C^m` when `c` runs over the
 maximal atlas of `M` and `Ψ` over homeomorphisms that are `C^m` with `C^m` inverses. -/
@@ -1441,8 +1442,7 @@ theorem contDiffOn_extendTrans_comp_symm [NormedSpace 𝕜 F] [ChartedSpace H M]
     ContDiffOn 𝕜 m (c₂.extendTrans I Ψ₂ ∘ (c₁.extendTrans I Ψ₁).symm)
       ((c₁.extendTrans I Ψ₁).symm ≫ₕ c₂.extendTrans I Ψ₂).source := by
   have hmaps : Set.MapsTo Ψ₁.symm ((c₁.extendTrans I Ψ₁).symm ≫ₕ c₂.extendTrans I Ψ₂).source
-      (I.extendCoordChange c₁ c₂).source := by
-    intro v hv
+      (I.extendCoordChange c₁ c₂).source := fun v hv ↦ by
     simp only [extendTrans, mfld_simps, ModelWithCorners.toHomeomorph_symm_apply] at hv ⊢
     exact ⟨⟨by simp [I.range_eq_univ], hv.1⟩, hv.2⟩
   refine (hΨ₂.comp_contDiffOn ((I.contDiffOn_extendCoordChange hc₁ hc₂).comp
@@ -1489,8 +1489,7 @@ for `C^m` is `C^m`. -/
 theorem IsExtendTransChart.contDiffOn_comp_symm {e₁ e₂ : OpenPartialHomeomorph M F}
     (he₁ : e₁.IsExtendTransChart I m) (he₂ : e₂.IsExtendTransChart I m) :
     ContDiffOn 𝕜 m (e₂ ∘ e₁.symm) (e₁.symm ≫ₕ e₂).source := by
-  obtain ⟨c₁, Ψ₁, hc₁, -, hΨ₁, rfl⟩ := he₁
-  obtain ⟨c₂, Ψ₂, hc₂, hΨ₂, -, rfl⟩ := he₂
+  obtain ⟨c₁, Ψ₁, hc₁, -, hΨ₁, rfl⟩ := he₁; obtain ⟨c₂, Ψ₂, hc₂, hΨ₂, -, rfl⟩ := he₂
   exact contDiffOn_extendTrans_comp_symm I hc₁ hc₂ hΨ₁ hΨ₂
 
 end IsExtendTransChart

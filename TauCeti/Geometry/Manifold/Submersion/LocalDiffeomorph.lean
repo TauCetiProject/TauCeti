@@ -213,7 +213,7 @@ section LocalDiffeomorph
 
 open Function Set
 open OpenPartialHomeomorph (transHomeomorph_source transHomeomorph_target trans_source trans_target
-  extend_target extendTrans_source extendTrans_target extendTrans_symm_apply)
+  extend_target extendTrans_source extendTrans_target)
 open scoped Manifold ContDiff
 
 variable {𝕜 E E' H G M N : Type*} [NontriviallyNormedField 𝕜] {n : ℕ∞ω}
@@ -262,15 +262,13 @@ theorem IsLocalDiffeomorphAt.isSubmersionAtOfComplement {f : M → N} {x : M}
       ContinuousLinearEquiv.coe_toHomeomorph] using
       (ψ.mem_extendTrans_target_iff J L₀.symm.toHomeomorph u).1 huΞ.1
   have hΨsymm : Ψ.symm u = (ψ.extend J).symm (L₀ u) := by
-    rw [ψ.extendTrans_symm_apply J L₀.symm.toHomeomorph u,
-      ← ContinuousLinearEquiv.toHomeomorph_symm, L₀.symm_symm,
-      ContinuousLinearEquiv.coe_toHomeomorph, ψ.extend_coe_symm, Function.comp_apply]
+    rw [congrFun (ψ.coe_symm_extendTrans J L₀.symm.toHomeomorph) u, Function.comp_apply,
+      ContinuousLinearEquiv.coe_symm_toHomeomorph, L₀.symm_symm]
   have hyΘ : (ψ.extend J).symm (L₀ u) ∈ Θ.toOpenPartialHomeomorph.target := hΨsymm ▸ huΞ.2
   have hsymm :
       (φ.extend I).symm u = Θ.toOpenPartialHomeomorph.symm ((ψ.extend J).symm (L₀ u)) := by
     rw [congrFun (OpenPartialHomeomorph.extend_trans_interiorChart_symm_symm (I := I) Ξ) u,
-      OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_apply,
-      hΨsymm]
+      congrFun (OpenPartialHomeomorph.coe_trans_symm _ _) u, Function.comp_apply, hΨsymm]
   dsimp only [comp_apply]
   rw [hsymm, hfΘ (by simpa only [Θ.toOpenPartialHomeomorph_source] using
     Θ.toOpenPartialHomeomorph.map_target hyΘ),

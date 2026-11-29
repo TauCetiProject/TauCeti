@@ -29,9 +29,8 @@ noncomputable section
 
 open Function Set Filter
 open OpenPartialHomeomorph (transHomeomorph_source transHomeomorph_target trans_source trans_target
-  prod_source prod_target refl_source refl_target symm_source transHomeomorph_apply prod_symm
-  refl_symm refl_apply extend_target extend_source extend_coe extendTrans_source extendTrans_target
-  extendTrans_apply extendTrans_symm_apply)
+  prod_source prod_target refl_source refl_target symm_source prod_symm refl_symm refl_apply
+  extend_target extend_source extendTrans_source extendTrans_target)
 open scoped Manifold Topology ContDiff
 
 namespace Manifold
@@ -51,7 +50,8 @@ variable {𝕜 E E' E'' F₁ F₂ H H' H'' M N P : Type*} [NontriviallyNormedFie
 /-- **Aligning a submersion normal form over a prescribed base chart.** Given a point `x` where
 `f` is a submersion with complement `F₁` and any maximal-atlas chart `ψ` at `f x`, returns a
 maximal-atlas chart `φ` at `x` with `φ.source ⊆ f ⁻¹' ψ.source` in which `f` reads as
-`w ↦ (hf.equiv w).1` into `ψ.extend J` (retaining the same linear splitting `hf.equiv`). -/
+`w ↦ (hf.equiv w).1` into `ψ.extend J` (retaining the same linear splitting `hf.equiv`). Requires
+boundaryless source and target models (`[I.Boundaryless]` and `[J.Boundaryless]`). -/
 theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
     (hf : IsSubmersionAtOfComplement F₁ I J n f x) {ψ : OpenPartialHomeomorph N H'}
     (hfx : f x ∈ ψ.source) (hψ : ψ ∈ IsManifold.maximalAtlas J n N) :
@@ -98,7 +98,10 @@ theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
       hf.equiv.contDiff.contMDiff.contMDiffOn fun _ hw ↦ hw
   have hφ := Θ.trans_interiorChart_symm_mem_maximalAtlas hΘ hΘs
   have hprojx : (Φ₁ x).1 = Ψ₁ (f x) := by
-    simpa [Φ₁, Ψ₁, d₁, c₁, extend_coe] using (hf.codChart_extend_apply hf.mem_domChart_source).symm
+    rw [congrFun (d₁.coe_extendTrans I hf.equiv.toHomeomorph) x, Function.comp_apply,
+      ContinuousLinearEquiv.coe_toHomeomorph, congrFun (c₁.coe_extendTrans_refl J) (f x),
+      ← hf.projection_apply]
+    exact (hf.codChart_extend_apply hf.mem_domChart_source).symm
   have hxφ : x ∈ φ.source := by
     have hxΦ₁ : x ∈ Φ₁.source := by rw [d₁.extendTrans_source]; exact hf.mem_domChart_source
     have hfxΨ₁ : f x ∈ Ψ₁.source := by rw [c₁.extendTrans_source]; exact hf.mem_codChart_source
@@ -139,19 +142,12 @@ theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
     exact ⟨hw_τ, hw_Φ₁⟩
   have hφ_symm (w : E) : (φ.extend I).symm w =
       (d₁.extend I).symm (hf.equiv.symm (τ.symm (hf.equiv w).1, (hf.equiv w).2)) := by
-    have h1 : (φ.extend I).symm w = Θ.symm w :=
-      congrFun (OpenPartialHomeomorph.extend_trans_interiorChart_symm_symm (I := I) Θ) w
-    have h2 : Θ.symm w = (Φ₁.trans τF).symm (hf.equiv w) := by
-      dsimp only [Θ]
-      rw [OpenPartialHomeomorph.transHomeomorph_eq_trans,
-        OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm,
-        OpenPartialHomeomorph.trans_apply, Homeomorph.toOpenPartialHomeomorph_symm_apply]
-      simp only [ContinuousLinearEquiv.toHomeomorph_symm, Homeomorph.symm_symm,
-        ContinuousLinearEquiv.coe_toHomeomorph]
-    have h3 : (Φ₁.trans τF).symm (hf.equiv w) = Φ₁.symm (τF.symm (hf.equiv w)) := by
-      rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_apply]
-    rw [h1, h2, h3, hτF_symm]
-    exact d₁.extendTrans_symm_apply I hf.equiv.toHomeomorph _
+    rw [congrFun (OpenPartialHomeomorph.extend_trans_interiorChart_symm_symm (I := I) Θ) w,
+      OpenPartialHomeomorph.transHomeomorph_symm_apply, Function.comp_apply,
+      ContinuousLinearEquiv.coe_symm_toHomeomorph, hf.equiv.symm_symm,
+      congrFun (OpenPartialHomeomorph.coe_trans_symm Φ₁ τF) (hf.equiv w), Function.comp_apply,
+      hτF_symm, congrFun (d₁.coe_symm_extendTrans I hf.equiv.toHomeomorph) _, Function.comp_apply,
+      ContinuousLinearEquiv.coe_symm_toHomeomorph]
   have hmain : ∀ w ∈ (φ.extend I).target,
       (hf.equiv w).1 ∈ (ψ.extend J).target ∧
       f ((φ.extend I).symm w) = (ψ.extend J).symm (hf.equiv w).1 ∧
@@ -166,7 +162,7 @@ theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
       exact hf.source_subset_preimage_source <|
         by rw [← d₁.extend_source (I := I)]; exact (d₁.extend I).map_target hzΦ₁
     have hτ_symm : τ.symm u' = Ψ₁ (Φ₂.symm u') := by
-      rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_apply,
+      rw [congrFun (OpenPartialHomeomorph.coe_trans_symm Ψ₁.symm Φ₂) u', Function.comp_apply,
         OpenPartialHomeomorph.symm_symm]
     have hf_val : f ((φ.extend I).symm w) = (ψ.extend J).symm u' := by
       rw [hφ_symm, ← (c₁.extend J).left_inv hfz_mem, hf_eq, hτ_symm,

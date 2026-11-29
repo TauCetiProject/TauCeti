@@ -147,7 +147,7 @@ pairwise disjoint open sets covering the punctured neighbourhood. -/
 private theorem not_homeomorph_finOne_of_punctured_nhds_splits
     {X : Type*} [TopologicalSpace X] {x₀ : X} {m : ℕ} (hm : 2 < m) {Q : Fin m → Set X}
     (hQ_disj : Pairwise (Disjoint on Q))
-    {U : Set X} {V : Set (Fin 1 → ℝ)} (hx₀ : x₀ ∈ U) (hV : IsOpen V) (e : U ≃ₜ V)
+    {U : Set X} {V : Set (Fin 1 → ℝ)} (hx₀ : x₀ ∈ U) (e : U ≃ₜ V)
     {r : ℝ} (hr : 0 < r) (hballV : Metric.ball (e ⟨x₀, hx₀⟩).val r ⊆ V)
     {S₀ : Set X}
     (hS₀_eq : S₀ = Subtype.val ''
@@ -166,7 +166,7 @@ private theorem not_homeomorph_finOne_of_punctured_nhds_splits
     intro I hI hz₀ hIconn
     have hIV : φ.symm '' I ⊆ V := (image_mono hI).trans (hball.symm ▸ hballV)
     have hC_pre : IsPreconnected (C I) :=
-      isPreconnected_image_symm_preimage hV e hIV (hIconn.image _ φ.symm.continuous.continuousOn)
+      isPreconnected_image_symm_preimage e hIV (hIconn.image _ φ.symm.continuous.continuousOn)
     have hC_sub : C I ⊆ S₀ := by
       rw [hS₀_eq]
       refine image_mono (image_mono (preimage_mono ?_))
@@ -243,14 +243,14 @@ theorem not_homeomorph_of_punctured_nhds_splits
     have hsubV : Subsingleton V := ⟨fun a b ↦ Subtype.ext (hsub0.elim a.val b.val)⟩
     obtain ⟨_, ⟨u, ⟨-, hune⟩, rfl⟩, -⟩ := hS₀_Q ⟨0, by omega⟩
     exact hune (e.injective (hsubV.elim (e u) (e ⟨x₀, hx₀⟩)))
-  · exact not_homeomorph_finOne_of_punctured_nhds_splits hm hQ_disj hx₀ hV e hr hballV hS₀_eq
+  · exact not_homeomorph_finOne_of_punctured_nhds_splits hm hQ_disj hx₀ e hr hballV hS₀_eq
       hpre_sub hS₀_Q
   · have hrank : 1 < Module.rank ℝ (Fin n → ℝ) := by
       rw [← Module.finrank_eq_rank, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
       exact_mod_cast hn2
     have hS₀_pre : IsPreconnected S₀ := by
       rw [hS₀_eq]
-      exact isPreconnected_image_symm_preimage hV e (sdiff_subset.trans hballV)
+      exact isPreconnected_image_symm_preimage e (sdiff_subset.trans hballV)
         (isConnected_ball_sdiff_singleton hrank y₀ hr).isPreconnected
     obtain ⟨i, hi⟩ := hpre_sub hS₀_pre Subset.rfl
     have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.mpr (by omega)

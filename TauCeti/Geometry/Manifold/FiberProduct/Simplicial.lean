@@ -240,62 +240,65 @@ section SimplexCategory
 open CategoryTheory
 open scoped Simplicial
 
-/-- Contravariant Čech nerve action of `θ : ⦋a⦌ ⟶ ⦋b⦌` in `SimplexCategory` on
+/-- Contravariant Čech nerve action of `θ : a ⟶ b` in `SimplexCategory` on
 `IteratedFiberProduct π`. -/
-def mapSimplex {a b : ℕ} (θ : ⦋a⦌ ⟶ ⦋b⦌) :
-    IteratedFiberProduct π (b + 1) → IteratedFiberProduct π (a + 1) :=
+def mapSimplex {a b : SimplexCategory} (θ : a ⟶ b) :
+    IteratedFiberProduct π (b.len + 1) → IteratedFiberProduct π (a.len + 1) :=
   reindex θ.toOrderHom
 
 /-- `mapSimplex θ` is reindexing along `θ.toOrderHom`. -/
-theorem mapSimplex_eq_reindex {a b : ℕ} (θ : ⦋a⦌ ⟶ ⦋b⦌) :
-    (mapSimplex θ : IteratedFiberProduct π (b + 1) → IteratedFiberProduct π (a + 1)) =
+theorem mapSimplex_eq_reindex {a b : SimplexCategory} (θ : a ⟶ b) :
+    (mapSimplex θ : IteratedFiberProduct π (b.len + 1) → IteratedFiberProduct π (a.len + 1)) =
       reindex θ.toOrderHom := (rfl)
 
 /-- The underlying tuple of `mapSimplex θ y` is `y.1 ∘ θ.toOrderHom`. -/
 @[simp]
-theorem coe_mapSimplex {a b : ℕ} (θ : ⦋a⦌ ⟶ ⦋b⦌) (y : IteratedFiberProduct π (b + 1)) :
-    (mapSimplex θ y : Fin (a + 1) → Y) = y.val ∘ θ.toOrderHom := (rfl)
+theorem coe_mapSimplex {a b : SimplexCategory} (θ : a ⟶ b)
+    (y : IteratedFiberProduct π (b.len + 1)) :
+    (mapSimplex θ y : Fin (a.len + 1) → Y) = y.val ∘ θ.toOrderHom := (rfl)
 
 /-- Evaluating `mapSimplex θ y` at `i` evaluates `y` at `θ.toOrderHom i`. -/
-theorem eval_mapSimplex {a b : ℕ} (θ : ⦋a⦌ ⟶ ⦋b⦌) (y : IteratedFiberProduct π (b + 1))
-    (i : Fin (a + 1)) :
+theorem eval_mapSimplex {a b : SimplexCategory} (θ : a ⟶ b)
+    (y : IteratedFiberProduct π (b.len + 1)) (i : Fin (a.len + 1)) :
     eval i (mapSimplex θ y) = eval (θ.toOrderHom i) y := by
   rw [mapSimplex_eq_reindex, eval_reindex]
 
 /-- `mapSimplex θ` sends a constant diagonal tuple to the constant diagonal tuple. -/
 @[simp]
-theorem mapSimplex_const {a b : ℕ} (θ : ⦋a⦌ ⟶ ⦋b⦌) (z : Y) :
-    mapSimplex (π := π) θ (const (b + 1) z) = const (a + 1) z := by
+theorem mapSimplex_const {a b : SimplexCategory} (θ : a ⟶ b) (z : Y) :
+    mapSimplex (π := π) θ (const (b.len + 1) z) = const (a.len + 1) z := by
   rw [mapSimplex_eq_reindex, reindex_const]
 
 /-- Every Čech-nerve map `mapSimplex θ` commutes with `baseProj`. -/
 @[simp]
-theorem baseProj_mapSimplex {a b : ℕ} (θ : ⦋a⦌ ⟶ ⦋b⦌) (y : IteratedFiberProduct π (b + 1)) :
+theorem baseProj_mapSimplex {a b : SimplexCategory} (θ : a ⟶ b)
+    (y : IteratedFiberProduct π (b.len + 1)) :
     baseProj (mapSimplex θ y) = baseProj y := by
   rw [mapSimplex_eq_reindex, baseProj_reindex]
 
 /-- `mapSimplex` sends the identity morphism in `SimplexCategory` to the identity. -/
 @[simp]
-theorem mapSimplex_id {a : ℕ} :
-    (mapSimplex (𝟙 ⦋a⦌) : IteratedFiberProduct π (a + 1) → IteratedFiberProduct π (a + 1)) =
+theorem mapSimplex_id {a : SimplexCategory} :
+    (mapSimplex (𝟙 a) :
+        IteratedFiberProduct π (a.len + 1) → IteratedFiberProduct π (a.len + 1)) =
       id := by
   rw [mapSimplex_eq_reindex, SimplexCategory.id_toOrderHom, OrderHom.id_coe, reindex_id]
 
 /-- Pointwise form of `mapSimplex_id`. -/
 @[simp]
-theorem mapSimplex_id_apply {a : ℕ} (y : IteratedFiberProduct π (a + 1)) :
-    mapSimplex (𝟙 ⦋a⦌) y = y := by
+theorem mapSimplex_id_apply {a : SimplexCategory} (y : IteratedFiberProduct π (a.len + 1)) :
+    mapSimplex (𝟙 a) y = y := by
   rw [mapSimplex_eq_reindex, SimplexCategory.id_toOrderHom, OrderHom.id_coe, reindex_id_apply]
 
 /-- `mapSimplex` is contravariantly functorial on `SimplexCategory`. -/
-theorem mapSimplex_comp {a b c : ℕ} (θ₁ : ⦋a⦌ ⟶ ⦋b⦌) (θ₂ : ⦋b⦌ ⟶ ⦋c⦌) :
+theorem mapSimplex_comp {a b c : SimplexCategory} (θ₁ : a ⟶ b) (θ₂ : b ⟶ c) :
     mapSimplex (π := π) (θ₁ ≫ θ₂) = mapSimplex θ₁ ∘ mapSimplex θ₂ := by
   simp only [mapSimplex, SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, reindex_comp]
 
 /-- Pointwise form of `mapSimplex_comp`, normalizing nested `mapSimplex` applications. -/
 @[simp]
-theorem mapSimplex_mapSimplex {a b c : ℕ} (θ₁ : ⦋a⦌ ⟶ ⦋b⦌) (θ₂ : ⦋b⦌ ⟶ ⦋c⦌)
-    (y : IteratedFiberProduct π (c + 1)) :
+theorem mapSimplex_mapSimplex {a b c : SimplexCategory} (θ₁ : a ⟶ b) (θ₂ : b ⟶ c)
+    (y : IteratedFiberProduct π (c.len + 1)) :
     mapSimplex θ₁ (mapSimplex θ₂ y) = mapSimplex (θ₁ ≫ θ₂) y := by
   simp only [mapSimplex, SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, reindex_reindex]
 
@@ -520,8 +523,8 @@ section SimplexCategory
 open CategoryTheory
 open scoped Simplicial
 
-/-- Every Čech-nerve map `mapSimplex θ : Y^[b + 1] → Y^[a + 1]` is continuous. -/
-theorem continuous_mapSimplex {a b : ℕ} (θ : ⦋a⦌ ⟶ ⦋b⦌) :
+/-- Every Čech-nerve map `mapSimplex θ : Y^[b.len + 1] → Y^[a.len + 1]` is continuous. -/
+theorem continuous_mapSimplex {a b : SimplexCategory} (θ : a ⟶ b) :
     Continuous (mapSimplex (π := π) θ) := by
   rw [mapSimplex_eq_reindex]
   exact continuous_reindex θ.toOrderHom
@@ -591,17 +594,18 @@ section SimplexCategory
 open CategoryTheory
 open scoped Simplicial
 
-/-- Every Čech-nerve map `mapSimplex θ : Y^[b + 1] → Y^[a + 1]` is `C^{m'}` for `m' ≤ n`. -/
-theorem contMDiff_mapSimplex {a b : ℕ} {m' : ℕ∞ω} (hm' : m' ≤ n) (θ : ⦋a⦌ ⟶ ⦋b⦌) :
-    letI := iteratedFiberProductChartedSpace hn hπ b
-    letI := iteratedFiberProductChartedSpace hn hπ a
+/-- Every Čech-nerve map `mapSimplex θ : Y^[b.len + 1] → Y^[a.len + 1]` is `C^{m'}` for
+`m' ≤ n`. -/
+theorem contMDiff_mapSimplex {a b : SimplexCategory} {m' : ℕ∞ω} (hm' : m' ≤ n) (θ : a ⟶ b) :
+    letI := iteratedFiberProductChartedSpace hn hπ b.len
+    letI := iteratedFiberProductChartedSpace hn hπ a.len
     ContMDiff
-      𝓘(ℝ, Fin ((b + 1) * finrank ℝ EY - b * finrank ℝ EM) → ℝ)
-      𝓘(ℝ, Fin ((a + 1) * finrank ℝ EY - a * finrank ℝ EM) → ℝ) m'
+      𝓘(ℝ, Fin ((b.len + 1) * finrank ℝ EY - b.len * finrank ℝ EM) → ℝ)
+      𝓘(ℝ, Fin ((a.len + 1) * finrank ℝ EY - a.len * finrank ℝ EM) → ℝ) m'
       (IteratedFiberProduct.mapSimplex θ :
-        IteratedFiberProduct π (b + 1) → IteratedFiberProduct π (a + 1)) := by
-  let := iteratedFiberProductChartedSpace hn hπ b
-  let := iteratedFiberProductChartedSpace hn hπ a
+        IteratedFiberProduct π (b.len + 1) → IteratedFiberProduct π (a.len + 1)) := by
+  let := iteratedFiberProductChartedSpace hn hπ b.len
+  let := iteratedFiberProductChartedSpace hn hπ a.len
   exact contMDiff_reindex hn hπ hm' θ.toOrderHom
 
 end SimplexCategory
