@@ -27,7 +27,7 @@ namespace TauCeti.HasLocalContMDiffSubbundleFrames
 
 section Exact
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
@@ -41,7 +41,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜
 
 /-- A section has zero class in the quotient bundle precisely when it comes from a section
 of the subbundle. -/
-theorem exact_contMDiffSection_mkQ :
+theorem exact_contMDiffSection_subtype_mkQ :
+    haveI : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
     letI := subbundleTopology F (F' := ι → 𝕜) V
     letI := hV.fiberBundle
     letI := hV.vectorBundle
@@ -51,6 +52,7 @@ theorem exact_contMDiffSection_mkQ :
     Function.Exact
       (ContMDiffSection.mapLinearMap (fun x ↦ (V x).subtype) hV.contMDiff_totalSpace_inclusion)
       (ContMDiffSection.mapLinearMap (fun x ↦ (V x).mkQ) (hV.contMDiff_totalSpace_mkQ hκ)) := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
   let := subbundleTopology F (F' := ι → 𝕜) V
   let := hV.fiberBundle
   let := hV.vectorBundle
@@ -97,8 +99,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   [VectorBundle ℝ F E] {n : ℕ∞} [ContMDiffVectorBundle n F E IB]
   {ι κ : Type*} [Fintype ι] [Fintype κ] {V : Π x, Submodule ℝ (E x)}
 
-/-- A section of the quotient bundle admits a global lift of the same differentiability class.
-The fibrewise inverse images are convex, so local lifts glue by a smooth partition of unity. -/
+/-- A section of the quotient bundle admits a global lift of the same differentiability class. -/
 theorem exists_contMDiff_mk_eq
     (hV : HasLocalContMDiffSubbundleFrames IB n F ι V)
     (hκ : Fintype.card ι + Fintype.card κ = finrank ℝ F)
@@ -110,6 +111,7 @@ theorem exists_contMDiff_mk_eq
     ∃ σ : Cₛ^n⟮IB; F, E⟯, ∀ x, Submodule.Quotient.mk (σ x) = s x := by
   let := (hV.quotientPrebundle hκ).totalSpaceTopology
   let := (hV.quotientPrebundle hκ).toFiberBundle
+  -- The fibrewise inverse images are convex, so local lifts glue by a smooth partition of unity.
   let t (x : B) : Set (E x) := (V x).mkQ ⁻¹' {s x}
   have ht (x : B) : Convex ℝ (t x) := (convex_singleton (s x)).linear_preimage (V x).mkQ
   refine exists_contMDiffSection_forall_mem_convex_of_local IB E t ht fun x ↦ ?_
@@ -121,7 +123,7 @@ variable (hV : HasLocalContMDiffSubbundleFrames IB n F ι V)
   (hκ : Fintype.card ι + Fintype.card κ = finrank ℝ F)
 
 /-- The quotient map induces a surjection on sections of the same differentiability class. -/
-theorem surjective_contMDiffSection_mkQ :
+theorem contMDiffSection_mkQ_surjective :
     letI := (hV.quotientPrebundle hκ).totalSpaceTopology
     letI := (hV.quotientPrebundle hκ).toFiberBundle
     letI := (hV.quotientPrebundle hκ).toVectorBundle
