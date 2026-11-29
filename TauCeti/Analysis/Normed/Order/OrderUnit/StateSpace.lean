@@ -187,17 +187,6 @@ theorem statePullback_id (φ : stateSpace e) :
     statePullback (ContinuousLinearMap.id ℝ E) (by intro _ _ h; exact h) (by simp) φ = φ :=
   Subtype.ext <| DFunLike.ext _ _ fun _ => rfl
 
-/-- Pulling back along a composition `S.comp T` reverses the order of composition: it applies the
-pullback along `S` first, then the pullback along `T`. (See `statePullback_statePullback` for the
-`@[simp]` direction, since `hS` and `hT` cannot be inferred from `Monotone (S.comp T)`.) -/
-theorem statePullback_comp {F G : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
-    [Preorder F] [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [Preorder G] {f : F} {g : G}
-    (S : F →L[ℝ] G) (hS : Monotone S) (hSf : S f = g)
-    (T : E →L[ℝ] F) (hT : Monotone T) (hTe : T e = f) (φ : stateSpace g) :
-    statePullback (S.comp T) (hS.comp hT) (by simp [hTe, hSf]) φ =
-      statePullback T hT hTe (statePullback S hS hSf φ) :=
-  Subtype.ext <| DFunLike.ext _ _ fun _ => rfl
-
 /-- Pulling back along `S` and then along `T` simplifies to pulling back along `S.comp T`. -/
 @[simp]
 theorem statePullback_statePullback {F G : Type*} [AddCommGroup F] [Module ℝ F]
@@ -206,7 +195,7 @@ theorem statePullback_statePullback {F G : Type*} [AddCommGroup F] [Module ℝ F
     (S : F →L[ℝ] G) (hS : Monotone S) (hSf : S f = g)
     (T : E →L[ℝ] F) (hT : Monotone T) (hTe : T e = f) (φ : stateSpace g) :
     statePullback T hT hTe (statePullback S hS hSf φ) =
-      statePullback (S.comp T) (by intro _ _ h; exact hS (hT h)) (by simp [hTe, hSf]) φ :=
+      statePullback (S.comp T) (hS.comp hT) (by simp [hTe, hSf]) φ :=
   Subtype.ext <| DFunLike.ext _ _ fun _ => rfl
 
 /-- Pulling back states preserves real linear combinations (and in particular convex combinations)

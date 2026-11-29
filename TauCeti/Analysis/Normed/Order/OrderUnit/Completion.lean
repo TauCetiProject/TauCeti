@@ -393,14 +393,13 @@ theorem monotone_extend {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [
   exact closure_minimal hsub hclosed
     (mem_closedNonnegCone_iff.mp ((le_iff_mem_closedNonnegCone x y).mp hxy))
 
-private theorem monotone_coe_toContinuousLinearMap (he : IsOrderUnitNorm e) :
-    Monotone (coe he).toContinuousLinearMap :=
+/-- The canonical linear isometry `coe he : E →ₗᵢ[ℝ] OrderUnitCompletion he` is monotone. -/
+theorem monotone_coe (he : IsOrderUnitNorm e) : Monotone (coe he) :=
   fun _ _ h => (coe_le_coe_iff _ _).mpr h
 
 private def stateRestrict (he : IsOrderUnitNorm e) :
     OrderUnit.stateSpace (coe he e) → OrderUnit.stateSpace e :=
-  OrderUnit.statePullback (coe he).toContinuousLinearMap
-    (monotone_coe_toContinuousLinearMap he) rfl
+  OrderUnit.statePullback (coe he).toContinuousLinearMap (monotone_coe he) rfl
 
 private theorem stateRestrict_apply (he : IsOrderUnitNorm e)
     (φ : OrderUnit.stateSpace (coe he e)) (a : E) :
@@ -440,12 +439,20 @@ def stateHomeomorph (he : IsOrderUnitNorm e) :
   haveI : CompactSpace (OrderUnit.stateSpace (coe he e)) :=
     isCompact_iff_compactSpace.mp (isOrderUnitNorm he).isCompact_stateSpace
   (OrderUnit.continuous_statePullback (coe he).toContinuousLinearMap
-    (monotone_coe_toContinuousLinearMap he) rfl).homeoOfEquivCompactToT2
+    (monotone_coe he) rfl).homeoOfEquivCompactToT2
     (f :=
       { toFun := stateRestrict he
         invFun := stateExtend he
         left_inv := stateExtend_stateRestrict he
         right_inv := stateRestrict_stateExtend he })
+
+/-- The forward map of `stateHomeomorph he` is `OrderUnit.statePullback` along
+`(coe he).toContinuousLinearMap`. -/
+theorem stateHomeomorph_eq_statePullback (he : IsOrderUnitNorm e)
+    (φ : OrderUnit.stateSpace (coe he e)) :
+    stateHomeomorph he φ =
+      OrderUnit.statePullback (coe he).toContinuousLinearMap (monotone_coe he) rfl φ :=
+  (rfl)
 
 @[simp]
 theorem stateHomeomorph_apply (he : IsOrderUnitNorm e)
