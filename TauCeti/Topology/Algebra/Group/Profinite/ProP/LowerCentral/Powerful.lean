@@ -50,9 +50,11 @@ For torsion lifting and injectivity of `π`, modulo `λ_{j+2}` the `p`-th power 
 this uses `TauCeti.IsPowerful.gradedBracket_eq_zero_of_two` or
 `TauCeti.IsPowerful.commutator_pLowerCentralSeries_top_le_add_two`. Successive approximation then
 shows that if `x ^ p ∈ λ_{k+2}`, some `z ≡ x` modulo `λ_{k+1}` has `z ^ p = 1`
-(`TauCeti.IsPowerful.exists_pow_eq_one_of_pow_mem`), so injectivity of `π` characterizes absence
-of `p`-torsion (`TauCeti.IsPowerful.forall_eq_one_of_pow_eq_one_iff_injective_gradedPow`) and
-holds in every torsion-free powerful pro-`p` group (`TauCeti.IsPowerful.gradedPow_injective`).
+(`TauCeti.IsPowerful.exists_pow_eq_one_of_pow_mem`), and under finite generation solves general
+power equations (`TauCeti.IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ`), so
+injectivity of `π` characterizes absence of `p`-torsion
+(`TauCeti.IsPowerful.forall_eq_one_of_pow_eq_one_iff_injective_gradedPow`) and holds in every
+torsion-free powerful pro-`p` group (`TauCeti.IsPowerful.gradedPow_injective`).
 
 ## Main results
 
@@ -75,12 +77,16 @@ holds in every torsion-free powerful pro-`p` group (`TauCeti.IsPowerful.gradedPo
   `TauCeti.IsPowerful.relIndex_pLowerCentralSeries_succ_le`: surjectivity of `π` in a profinite
   powerful pro-`p` group and `[λ_{k+1} : λ_{k+2}] ≤ [λ_k : λ_{k+1}]`.
 * `TauCeti.IsPowerful.gradedBracket_eq_zero_of_two`: for `p = 2`, `[x, y] = 0` for `y` of degree
-  zero under openness.
+  zero under openness, that is `⁅λ_j, G⁆ ≤ λ_{j+2}`.
+* `TauCeti.IsPowerful.commutator_mem_pLowerCentralSeries_of_two`: at `p = 2`, commutators
+  of elements of `λ_i` and `λ_j` belong to `λ_{i+j+2}`.
 * `TauCeti.IsPowerful.mk_mul_pow`, `TauCeti.IsPowerful.mk_mul_pow_of_isProP`:
   `(y * w) ^ p ≡ y ^ p * w ^ p` modulo `λ_{j+2}` for `w ∈ λ_j`.
 * `TauCeti.IsPowerful.exists_pow_eq_one_of_pow_mem`,
+  `TauCeti.IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ`,
   `TauCeti.IsPowerful.forall_eq_one_of_pow_eq_one_iff_injective_gradedPow`,
-  `TauCeti.IsPowerful.gradedPow_injective`: torsion lifting and injectivity of `π`.
+  `TauCeti.IsPowerful.gradedPow_injective`: torsion lifting, general power lifting, and
+  injectivity of `π`.
 
 ## References
 
@@ -504,6 +510,78 @@ theorem IsPowerful.exists_pow_eq_one_of_pow_mem (hp : p.Prime) (hG : IsPowerful 
   refine ⟨z, (hz 0).1, Subgroup.mem_bot.mp ?_⟩
   rw [← hP.iInf_pLowerCentralSeries_eq_bot hp, Subgroup.mem_iInf]
   exact fun m ↦ pLowerCentralSeries_antitone (by omega) (hz m).2
+
+/-- A solution of the power equation modulo one term of the lower `p`-series can be
+corrected modulo the next term, by multiplying by an element of the preceding term. -/
+private theorem lift_pow (hp : p.Prime) (hG : IsPowerful p G)
+    (hfg : IsTopologicallyFinitelyGenerated G) {n : ℕ} {x y : G}
+    (hxy : (y ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1)) :
+    ∃ w : pLowerCentralSeries p G n,
+      ((y * (w : G)) ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1 + 1) := by
+  let z : pLowerCentralSeries p G (n + 1) := ⟨_, hxy⟩
+  obtain ⟨a, ha⟩ := hG.gradedPow_surjective hp
+    (hfg.isOpen_pLowerCentralSeries hp _) (gradedMk p G (n + 1) z)
+  obtain ⟨w, rfl⟩ := gradedMk_surjective n a
+  rw [gradedPow_gradedMk, gradedMk_eq_gradedMk_iff] at ha
+  have hyw := hG.mk_mul_pow hp (hfg.isOpen_pLowerCentralSeries hp _) y w.property
+  refine ⟨w, QuotientGroup.eq.mp ?_⟩
+  simp only [← QuotientGroup.mk'_apply, z, map_mul, map_inv] at ha hyw ⊢
+  rw [hyw, ha, mul_inv_cancel_left]
+
+/-- In a topologically finitely generated powerful pro-`p` group, a solution to the
+`p`-th power equation modulo `λ_{n+1}` lifts to an exact solution in the same coset of `λ_n`. -/
+theorem IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ (hp : p.Prime)
+    (hG : IsPowerful p G) (hP : IsProP p G) (hfg : IsTopologicallyFinitelyGenerated G)
+    {n : ℕ} {x y : G} (hxy : (y ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1)) :
+    ∃ z : G, y⁻¹ * z ∈ pLowerCentralSeries p G n ∧ z ^ p = x := by
+  -- Keep the chosen coset modulo `λ_n` while solving to higher and higher precision.
+  let C (k : ℕ) : Set G := (y⁻¹ * ·) ⁻¹' (pLowerCentralSeries p G n : Set G) ∩
+    (fun z : G ↦ (z ^ p)⁻¹ * x) ⁻¹' (pLowerCentralSeries p G (n + k + 1) : Set G)
+  have hclosed (k : ℕ) : IsClosed (C k) :=
+    ((isClosed_pLowerCentralSeries n).preimage (continuous_const.mul continuous_id)).inter
+      ((isClosed_pLowerCentralSeries _).preimage ((continuous_pow p).inv.mul continuous_const))
+  have hanti (k : ℕ) : C (k + 1) ⊆ C k :=
+    Set.inter_subset_inter_right _ (Set.preimage_mono (pLowerCentralSeries_antitone (by omega)))
+  have hnonempty (k : ℕ) : (C k).Nonempty := by
+    induction k with
+    | zero => exact ⟨y, by simpa [C] using hxy⟩
+    | succ k ih =>
+      obtain ⟨z, hz, hzx⟩ := ih
+      obtain ⟨w, hw⟩ := lift_pow hp hG hfg hzx
+      refine ⟨z * (w : G), ?_, ?_⟩
+      · rw [Set.mem_preimage, SetLike.mem_coe, ← mul_assoc]
+        exact mul_mem hz (pLowerCentralSeries_antitone (Nat.le_add_right n k) w.property)
+      · simpa only [Set.mem_preimage, SetLike.mem_coe, Nat.add_assoc] using hw
+  obtain ⟨z, hz⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
+    C hanti hnonempty (hclosed 0).isCompact hclosed
+  rw [Set.mem_iInter] at hz
+  refine ⟨z, (hz 0).1, inv_mul_eq_one.mp (Subgroup.mem_bot.mp ?_)⟩
+  rw [← hP.iInf_pLowerCentralSeries_eq_bot hp, Subgroup.mem_iInf]
+  exact fun k ↦ pLowerCentralSeries_antitone (by omega) (hz k).2
+
+/-- At `2`, commutators in a topologically finitely generated powerful pro-`2` group lie
+one step deeper than the lower `p`-series estimate for general pro-`p` groups. -/
+theorem IsPowerful.commutator_mem_pLowerCentralSeries_of_two
+    (hG : IsPowerful 2 G) (hP : IsProP 2 G) (hfg : IsTopologicallyFinitelyGenerated G)
+    {i j : ℕ} {x y : G} (hx : x ∈ pLowerCentralSeries 2 G i) (hy : y ∈ pLowerCentralSeries 2 G j) :
+    ⁅x, y⁆ ∈ pLowerCentralSeries 2 G (i + j + 2) := by
+  induction j generalizing y with
+  | zero =>
+    have hz := hG.gradedBracket_eq_zero_of_two
+      (hfg.isOpen_pLowerCentralSeries Nat.prime_two (i + 1))
+      (gradedMk 2 G i ⟨x, hx⟩) (gradedMkZero 2 G y)
+    rw [gradedBracket_gradedMk_gradedMkZero, gradedMk_eq_zero_iff] at hz
+    exact pLowerCentralSeries_antitone (by omega) hz
+  | succ j ih =>
+    have hy' : ((1 : G) ^ 2)⁻¹ * y ∈ pLowerCentralSeries 2 G (j + 1) := by
+      simpa only [one_pow, inv_one, one_mul] using hy
+    obtain ⟨z, hz, rfl⟩ := hG.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ
+      Nat.prime_two hP hfg hy'
+    have hc := ih (by simpa only [inv_one, one_mul] using hz)
+    have hcentral := commutator_mem_pLowerCentralSeries_succ hc z
+    have hmem := (commutatorElement_pow_right_mem_iff hcentral 2).mpr
+      (pow_mem_pLowerCentralSeries hc)
+    exact pLowerCentralSeries_antitone (by omega) hmem
 
 /-- **Injectivity of `gradedPow` characterizes absence of `p`-torsion** in a profinite powerful
 pro-`p` group (no finite generation needed). -/
