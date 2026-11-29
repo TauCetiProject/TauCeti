@@ -46,7 +46,9 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
 * `TauCeti.OneSidedBound.Parameters.modEq_div_two_sub_one`, `Parameters.ofModEq`.
 * `Parameters.q₀_pos`, `Parameters.d_mod_eight`, `Parameters.sixty_four_lt_d`.
 * `TauCeti.OneSidedBound.towerDeg_eq`: `towerDeg s = 3 ^ (⌊log₃ s⌋ + 5) · 2 ^ s`.
-* `TauCeti.OneSidedBound.lt_l₀`, `TauCeti.OneSidedBound.l₀_le`, `Parameters.two_pow_succ_dvd_q₁`.
+* `TauCeti.OneSidedBound.lt_l₀`, `TauCeti.OneSidedBound.l₀_le`, and the zero-inclusive
+  upper bound `TauCeti.OneSidedBound.l₀_le_mul_max`.
+* `Parameters.two_pow_succ_dvd_q₁`.
 * `Parameters.dvd_q₀_of_dvd_q₁`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.legendreSym_eq_one_of_dvd_q₁`,
   `Parameters.thirteen_le_of_legendreSym_ne_one`.
@@ -97,6 +99,13 @@ theorem l₀_le {s : ℕ} (hs : s ≠ 0) : l₀ s ≤ 81 * s := by
   have h := Nat.pow_log_le_self 3 hs
   rw [l₀_def, pow_add]
   omega
+
+/-- The upper bound on `l₀ s` extends to `s = 0` by replacing `s` with `max 1 s`. -/
+theorem l₀_le_mul_max (s : ℕ) : l₀ s ≤ 81 * max 1 s := by
+  rcases s.eq_zero_or_pos with rfl | hs
+  · simp only [l₀_def, Nat.log_zero_right, zero_add, Nat.reducePow,
+      max_eq_left (Nat.zero_le 1), mul_one, le_refl]
+  · exact (l₀_le hs.ne').trans (Nat.mul_le_mul_left _ (le_max_right _ _))
 
 /-- `towerDeg s` is positive. -/
 theorem towerDeg_pos (s : ℕ) : 0 < towerDeg s := by
