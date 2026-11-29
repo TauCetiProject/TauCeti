@@ -34,21 +34,6 @@ variable {E H M F : Type*}
 attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
   normedSpaceTangentSpaceVectorSpace
 
-omit [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- In an orthonormal basis the Riemannian Jacobian is the norm determinant of the manifold
-derivative. -/
-theorem riemannianJacobian_eq_normDet_mfderiv {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : OrthonormalBasis ι ℝ F) (f : F → M) (x : F) :
-    let D : F →L[ℝ] TangentSpace I (f x) := mfderiv% f x
-    riemannianJacobian (I := I) b.toBasis f x = D.toLinearMap.normDet := by
-  intro D
-  have h := LinearMap.normDet_sq_eq_det_gram D.toLinearMap b
-  simp only [RCLike.ofReal_real_eq_id, id_eq, ContinuousLinearMap.coe_coe] at h
-  rw [riemannianJacobian_eq_sqrt_det_gram]
-  -- The chart on a normed model identifies its tangent space with the model itself.
-  change Real.sqrt (Matrix.gram ℝ (fun i ↦ D (b i))).det = D.toLinearMap.normDet
-  rw [← h, Real.sqrt_sq (LinearMap.normDet_nonneg _)]
-
 private theorem normDet_comp_le_of_norm_le {X Y Z : Type*}
     [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
     [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
@@ -109,7 +94,7 @@ theorem exists_open_riemannianJacobian_le_mul_normDet_extChartAt_tangentSpace
     rw [Trivialization.continuousLinearMapAt_symmL _ (FiberBundle.mem_baseSet_trivializationAt' p)]
     exact (Trivialization.symmL_continuousLinearMapAt _ hbase _).symm
   dsimp only
-  rw [riemannianJacobian_eq_normDet_mfderiv]
+  rw [TauCeti.riemannianJacobian_eq_normDet]
   change D.toLinearMap.normDet ≤
       r ^ Module.finrank ℝ F * (fderiv ℝ (A ∘ extChartAt I p ∘ f) x).toLinearMap.normDet ∧ _
   constructor
