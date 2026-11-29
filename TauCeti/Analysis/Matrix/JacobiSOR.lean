@@ -36,7 +36,7 @@ that need an inverse assume that the diagonal entries of `A` are units.
 
 * `Matrix.jacobiMatrix A`, `Matrix.jacobiIterate A b x₀`: the Jacobi iteration matrix and the
   Jacobi iterates.
-* `Matrix.isUnit_det_diagonal_diag`: `D` is invertible when the diagonal entries of `A` are units.
+* `Matrix.isUnit_det_diagonal_diag`: `det D` is a unit when the diagonal entries of `A` are units.
 * `Matrix.jacobiMatrix_apply`: the entries `1 i j - Ring.inverse (A i i) * A i j` of
   `jacobiMatrix A`.
 * `Matrix.isFixedPt_jacobiMatrix_iff`: the fixed points of the Jacobi map are the solutions of
@@ -45,8 +45,9 @@ that need an inverse assume that the diagonal entries of `A` are units.
   iterates.
 * `Matrix.diagonal_add_smul_strictLowerPart_eq`: `D + ω • L = ((1 - ω) • D - ω • U) + ω • A`.
 * `Matrix.det_diagonal_add_smul_strictLowerPart`: `det (D + ω • L) = ∏ i, A i i`.
-* `Matrix.isUnit_det_diagonal_add_smul_strictLowerPart`,
-  `Matrix.isUnit_diagonal_add_smul_strictLowerPart_iff`: `D + ω • L` is invertible if and only if
+* `Matrix.isUnit_det_diagonal_add_smul_strictLowerPart`: `det (D + ω • L)` is a unit when the
+  diagonal entries of `A` are units.
+* `Matrix.isUnit_diagonal_add_smul_strictLowerPart_iff`: `D + ω • L` is invertible if and only if
   the diagonal entries of `A` are units.
 * `Matrix.det_sorMatrix`: `det (sorMatrix A ω) = (1 - ω) ^ n`.
 * `Matrix.isFixedPt_sorMatrix_iff`: the fixed points of the SOR map are the solutions of
@@ -251,8 +252,9 @@ theorem det_sorMatrix {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) (ω : R)
   have hN : ((1 - ω) • diagonal A.diag - ω • strictUpperPart A).det =
       (1 - ω) ^ Fintype.card ι * ∏ i, A i i := by
     simp [det_of_isUpperTriangular hU, prod_mul_distrib]
-  rw [sorMatrix, det_mul, det_nonsing_inv, det_diagonal_add_smul_strictLowerPart, hN,
-    mul_left_comm, Ring.inverse_mul_cancel _ (IsUnit.prod_univ_iff.mpr hA), mul_one]
+  rw [sorMatrix, det_mul, det_nonsing_inv, det_diagonal_add_smul_strictLowerPart, hN]
+  -- Cancel the unit `∏ i, A i i`.
+  rw [mul_comm _ (∏ i, A i i), Ring.inverse_mul_cancel_left _ _ (IsUnit.prod_univ_iff.mpr hA)]
 
 /-- If the diagonal entries of `A` are units and `ω` is a non-zero-divisor, the fixed points of
 the SOR map `x ↦ sorMatrix A ω *ᵥ x + ω • ((D + ω • L)⁻¹ *ᵥ b)` are exactly the solutions of
