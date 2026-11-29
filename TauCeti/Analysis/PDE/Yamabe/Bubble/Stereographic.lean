@@ -117,8 +117,9 @@ theorem bubbleMetric_inner {n : ℕ} {t : ℝ} (ht : 0 < t) (b y : EuclideanSpac
     ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
     finrank_euclideanSpace_fin, TauCeti.Manifold.inner_tangentSpace_vectorSpace]
 
-/-- The conformal Laplacian of `bubbleMetric ht b` at a point `x` where `w` is `C²` is
-`U_{t,b}(x) ^ (-(n + 2) / (n - 2))` times the Euclidean conformal Laplacian of `U_{t,b} * w`. -/
+/-- For dimension `n ≠ 2` and positive scale `t > 0`, the conformal Laplacian of `bubbleMetric ht b`
+at a point `x` where `w` is `C²` is `U_{t,b}(x) ^ (-(n + 2) / (n - 2))` times the Euclidean
+conformal Laplacian of `U_{t,b} * w`. -/
 theorem conformalLaplacian_bubbleMetric {n : ℕ} (hn : n ≠ 2) {t : ℝ} (ht : 0 < t)
     (b : EuclideanSpace ℝ (Fin n)) {w : EuclideanSpace ℝ (Fin n) → ℝ}
     {x : EuclideanSpace ℝ (Fin n)} (hw : ContMDiffAt (𝓡 n) 𝓘(ℝ) 2 w x) :
@@ -201,12 +202,11 @@ theorem isLocalRiemannianIsometry_stereographic'_symm_smul_sub (hn : n ≠ 2) (v
       isInvertible_mfderiv := fun y ↦ ?_
       inner_mfderiv := hinner }
   set L := mfderiv (𝓡 n) (𝓡 n) (Φ ∘ WithMetric.ofWithMetric) y
-  let eL := (L.toLinearMap.isometryOfInner (hinner y)).toLinearIsometryEquiv
-    ((finrank_tangentSpace (I := 𝓡 n) y).trans (finrank_tangentSpace (I := 𝓡 n) _).symm)
-  exact ⟨eL.toContinuousLinearEquiv, ContinuousLinearMap.ext fun w ↦ by
-    simp only [eL, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometry.coe_toLinearIsometryEquiv,
-      LinearMap.coe_isometryOfInner, ContinuousLinearMap.coe_coe]⟩
+  have hdim : finrank ℝ (TangentSpace (𝓡 n) y) =
+      finrank ℝ (TangentSpace (𝓡 n) ((Φ ∘ WithMetric.ofWithMetric) y)) :=
+    (finrank_tangentSpace (I := 𝓡 n) y).trans (finrank_tangentSpace (I := 𝓡 n) _).symm
+  exact (L.isInvertible_iff_injective_of_finrank_eq hdim).2
+    (L.toLinearMap.isometryOfInner (hinner y)).injective
 
 /-- **The round volume density in stereographic coordinates.** In dimension `n ≠ 2`, the Riemannian
 Jacobian of `x ↦ σ⁻¹((2 / t) (x - b))` into the round sphere, for the standard orthonormal basis of
@@ -228,16 +228,16 @@ end Metric
 
 section Measure
 
-/-- The linear scaling `x ↦ (2 / t) • x` on `ℝⁿ`, used to express `x ↦ (2 / t) • (x - b)` as an
-invertible affine map. -/
-private def bubbleScaleEquiv {n : ℕ} {t : ℝ} (ht : 0 < t) :
-    EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
-  ContinuousLinearEquiv.smulLeft (Units.mk0 (2 / t) (by positivity))
+/-- The affine homeomorphism `x ↦ (2 / t) • (x - b)` on `ℝⁿ`. -/
+private def bubbleAffineHomeomorph {n : ℕ} {t : ℝ} (ht : 0 < t)
+    (b : EuclideanSpace ℝ (Fin n)) :
+    EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) :=
+  (Homeomorph.subRight b).trans (Homeomorph.smulOfNeZero (2 / t) (by positivity))
 
-private theorem bubbleScaleEquiv_affine_apply {n : ℕ} {t : ℝ} (ht : 0 < t)
-    (b x : EuclideanSpace ℝ (Fin n)) :
-    -((2 / t) • b) + bubbleScaleEquiv ht x = (2 / t) • (x - b) := by
-  simp [bubbleScaleEquiv, sub_eq_neg_add]
+private theorem coe_bubbleAffineHomeomorph {n : ℕ} {t : ℝ} (ht : 0 < t)
+    (b : EuclideanSpace ℝ (Fin n)) :
+    ⇑(bubbleAffineHomeomorph ht b) = fun x ↦ (2 / t) • (x - b) :=
+  rfl
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
@@ -249,13 +249,9 @@ private theorem measurableEmbedding_stereographic'_symm_smul_sub (v : sphere (0 
     {t : ℝ} (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n)) :
     MeasurableEmbedding ((stereographic' n v).symm ∘ fun x : EuclideanSpace ℝ (Fin n) ↦
       (2 / t) • (x - b)) := by
-  have haff : (fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) =
-      Homeomorph.addLeft (-((2 / t) • b)) ∘ (bubbleScaleEquiv ht).toHomeomorph :=
-    funext fun x ↦ (bubbleScaleEquiv_affine_apply ht b x).symm
-  rw [haff]
+  rw [← coe_bubbleAffineHomeomorph ht b]
   exact ((stereographic' n v).symm.isOpenEmbedding (by simp)).measurableEmbedding.comp
-    ((Homeomorph.addLeft _).measurableEmbedding.comp
-      (bubbleScaleEquiv ht).toHomeomorph.measurableEmbedding)
+    (bubbleAffineHomeomorph ht b).measurableEmbedding
 
 /-- **Rescaled stereographic pushforward onto the punctured sphere.** In dimension `n ≠ 2`, for
 `t > 0`, `x ↦ σ⁻¹((2 / t) (x - b))` pushes Lebesgue measure weighted by `U_{t,b} ^ pₙ` forward to
@@ -267,18 +263,15 @@ theorem map_stereographic'_symm_smul_sub_withDensity_eq_restrict_riemannianVolum
           ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
       (riemannianVolume (𝓡 n) (sphere (0 : E) 1)).restrict {v}ᶜ := by
   let b₀ := EuclideanSpace.basisFun (Fin n) ℝ
-  have haff : (fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) =
-      Homeomorph.addLeft (-((2 / t) • b)) ∘ (bubbleScaleEquiv ht).toHomeomorph :=
-    funext fun x ↦ (bubbleScaleEquiv_affine_apply ht b x).symm
   have hmap := b₀.toBasis.map_withDensity_riemannianJacobian_of_injOn (I := 𝓡 n)
     (M := sphere (0 : E) 1)
     (f := (stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) rfl MeasurableSet.univ
     (measurableEmbedding_stereographic'_symm_smul_sub v ht b).injective.injOn
     fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub v t b).mdifferentiable one_ne_zero x
   have himg : ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) '' univ = {v}ᶜ := by
-    rw [Set.image_comp, haff, Set.image_comp, Set.image_univ,
-      (bubbleScaleEquiv ht).toHomeomorph.surjective.range_eq, Set.image_univ,
-      (Homeomorph.addLeft _).surjective.range_eq, ← stereographic'_target (n := n) v,
+    rw [← coe_bubbleAffineHomeomorph ht b, Set.image_univ,
+      EquivLike.range_comp (stereographic' n v).symm (bubbleAffineHomeomorph ht b),
+      ← Set.image_univ, ← stereographic'_target (n := n) v,
       (stereographic' n v).symm_image_target_eq_source, stereographic'_source]
   rw [Measure.restrict_univ, b₀.addHaar_eq_volume,
     funext (riemannianJacobian_stereographic'_symm_smul_sub hn v ht b), himg] at hmap

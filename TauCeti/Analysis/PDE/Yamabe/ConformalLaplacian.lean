@@ -41,15 +41,17 @@ The metric is the `RiemannianBundle` instance of the tangent bundle, as for
 `TauCeti.Manifold.laplaceBeltrami`. This file develops the operator itself, its two basic
 examples, and the transformation law of scalar curvature:
 
-* on Euclidean space, which is flat, `L u = aₙ (-Δ u)` for Mathlib's Laplacian `Δ`, so the
-  bubble equation `aₙ (-Δ U) = n (n - 1) U ^ (pₙ - 1)` says that every bubble `U` solves the
-  Yamabe equation `L U = n (n - 1) U ^ (pₙ - 1)` of the unit round sphere;
+* on Euclidean space, `L u = aₙ (-Δ u)` at every point where `∇ u` is differentiable, so the
+  bubble equation `aₙ (-Δ U) = n (n - 1) U ^ (pₙ - 1)` says that every bubble `U` of scale `t > 0`
+  solves the Yamabe equation `L U = n (n - 1) U ^ (pₙ - 1)` of the unit round sphere;
 * under multiplication of the metric by a positive constant `c`, both `Δ` and `Scal` are
-  multiplied by `c⁻¹`, so `L_{c g} = c⁻¹ L_g`;
-* for `n ≠ 2` and `u > 0`, writing `u ^ (4 / (n - 2)) = e^(2φ)` with `φ = (2 / (n - 2)) log u`,
-  the conformal change formula `Scal_ĝ = e^(-2φ) (Scal_g - 2 (n - 1) Δφ - (n - 1) (n - 2) |dφ|²)`
-  and the chain rule for `Δ log u` combine into `Scal_ĝ = u ^ (-(n + 2) / (n - 2)) L_g u`: the
-  first-order terms `|du|² / u²` cancel exactly for the coefficient `aₙ`.
+  multiplied by `c⁻¹`, so `L_{c g} u = c⁻¹ L_g u` on `C²` functions `u`;
+* for `n ≠ 2` and `u > 0` such that `u ^ (4 / (n - 2)) g` is smooth (making `u` smooth), writing
+  `u ^ (4 / (n - 2)) = e^(2φ)` with `φ = (2 / (n - 2)) log u`, the conformal change formula
+  `Scal_ĝ = e^(-2φ) (Scal_g - 2 (n - 1) Δφ - (n - 1) (n - 2) |dφ|²)` and the chain rule for
+  `Δ log u` combine into `Scal_ĝ = u ^ (-(n + 2) / (n - 2)) L_g u`: the first-order terms
+  `|du|² / u²` cancel exactly for the coefficient `aₙ`, yielding
+  `L_ĝ v = u ^ (-(n + 2) / (n - 2)) L_g (u v)` at every point where `v` is `C²`.
 
 ## Main declarations
 
@@ -60,13 +62,15 @@ examples, and the transformation law of scalar curvature:
 * `TauCeti.Yamabe.contMDiff_conformalLaplacian`: `L_g` maps `C^(k + 2)` functions to `C^k`
   functions.
 * `TauCeti.Yamabe.conformalLaplacian_eq_conformalCoefficient_mul_neg_laplacian`: on Euclidean
-  space, `L u = aₙ (-Δ u)`.
-* `TauCeti.Yamabe.conformalLaplacian_bubble`: the bubbles solve `L U = n (n - 1) U ^ (pₙ - 1)`.
-* `TauCeti.Yamabe.conformalLaplacian_rescale_const`: `L_{c g} = c⁻¹ L_g` for a constant `c > 0`.
+  space, `L u x = aₙ (-Δ u x)` at any point `x` where `∇ u` is differentiable.
+* `TauCeti.Yamabe.conformalLaplacian_bubble`: the bubbles of scale `t > 0` solve
+  `L U = n (n - 1) U ^ (pₙ - 1)`.
+* `TauCeti.Yamabe.conformalLaplacian_rescale_const`: `L_{c g} u = c⁻¹ L_g u` for a constant
+  `c > 0` and a `C²` function `u`.
 * `TauCeti.Yamabe.scalarCurvature_rescale_eq_rpow_mul_conformalLaplacian`: the scalar curvature
   of `ĝ = u ^ (4 / (n - 2)) g` is `u ^ (-(n + 2) / (n - 2)) L_g u`.
 * `TauCeti.Yamabe.scalarCurvature_rescale_eq_iff_conformalLaplacian_eq`: `ĝ` has scalar
-  curvature `c` exactly where `L_g u = c u ^ (pₙ - 1)`.
+  curvature `c` at a point exactly where `L_g u = c u ^ (pₙ - 1)`.
 * `TauCeti.Yamabe.conformalLaplacian_rescale`: pointwise conformal covariance
   `L_ĝ v x = u x ^ (-(n + 2) / (n - 2)) L_g (u v) x` at any point `x` where `v` is `C²`.
 * `Bundle.ContMDiffRiemannianMetric.conformalLaplacian_eq_of_riemannianBundle_eq`: transports

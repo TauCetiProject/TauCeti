@@ -348,9 +348,6 @@ theorem riemannianTotalVolume_sphereRoundMetricOfRadius
       r ^ n * roundSphereVolume n := by
   let _ : MeasurableSpace (sphere (0 : E) 1) := borel _
   have : BorelSpace (sphere (0 : E) 1) := ⟨rfl⟩
-  have hrpow : (r ^ 2) ^ ((finrank ℝ (EuclideanSpace ℝ (Fin n)) : ℝ) / 2) = r ^ n := by
-    rw [finrank_euclideanSpace_fin, ← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le,
-      Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero, Real.rpow_natCast]
   have hbase :
       riemannianTotalVolume (𝓡 n)
         (WithMetric ((sphereRoundMetric (E := E) (n := n)).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω))) =
@@ -358,8 +355,12 @@ theorem riemannianTotalVolume_sphereRoundMetricOfRadius
     (WithMetric.homeomorph _).riemannianTotalVolume_eq fun x v w ↦ by
       rw [WithMetric.coe_homeomorph, WithMetric.inner_def, ContMDiffRiemannianMetric.ofLE_inner,
         sphereRoundMetric_inner, inner_tangentSpace_sphere]
-  rw [sphereRoundMetricOfRadius_def, WithMetric.riemannianTotalVolume_rescale, hrpow,
-    integral_const_riemannianVolume, hbase, riemannianTotalVolume_sphere]
+  rw [sphereRoundMetricOfRadius_def,
+    Bundle.ContMDiffRiemannianMetric.riemannianTotalVolume_eq_integral_relativeVolumeDensity
+      ((sphereRoundMetric (E := E) (n := n)).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω))]
+  simp only [Bundle.ContMDiffRiemannianMetric.relativeVolumeDensity_homothety _ hr,
+    finrank_euclideanSpace_fin, integral_const_riemannianVolume, hbase,
+    riemannianTotalVolume_sphere]
 
 end TotalVolume
 
