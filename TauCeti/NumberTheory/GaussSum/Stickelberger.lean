@@ -14,7 +14,6 @@ public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.NumberTheory.AddCharacter.Trace
 import Mathlib.NumberTheory.Multiplicity
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Data.Nat.Digits
 import TauCeti.FieldTheory.Finite.PowerSums
 import TauCeti.NumberTheory.GaussSum.Basic
