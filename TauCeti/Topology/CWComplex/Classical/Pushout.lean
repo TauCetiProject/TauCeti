@@ -16,6 +16,7 @@ public import TauCeti.Topology.CWComplex.Classical.Trans
 public import TauCeti.Topology.CWComplex.Classical.ULift
 public import TauCeti.Topology.Homotopy.Extension.Pushout
 import Mathlib.Topology.Category.TopCat.ULift
+import TauCeti.Topology.Homeomorph.ULift
 import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
@@ -545,23 +546,12 @@ open CategoryTheory ContinuousMap Limits Set Topology Topology.RelCWComplex
 
 universe v w
 
-/-- Convert a homeomorphism to a bundled continuous map without requiring a coercion instance. -/
-private abbrev homC {α : Type*} {β : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    (e : α ≃ₜ β) : C(α, β) :=
-  ⟨e, e.continuous⟩
-
-/-- Canonical homeomorphism between a subset `S : Set X` and its universe-lifted preimage
-`ULift.down ⁻¹' S` in `ULift.{v, u} X`. -/
-private def uliftSubsetHomeo {X : Type u} [TopologicalSpace X] (S : Set X) :
-    ↥S ≃ₜ ↥(ULift.down ⁻¹' S : Set (ULift.{v, u} X)) :=
-  (Homeomorph.ulift.{v, u} (X := X)).symm.subtype fun _ ↦ Iff.rfl
-
 /-- Transport `a : C(D, Z)` to the universe-lifted pair `(ULift.down ⁻¹' D, ULift.{u, v} Z)`. -/
 private def liftedBaseMap {X : Type u} [TopologicalSpace X] {D : Set X}
     {Z : Type v} [TopologicalSpace Z] (a : C(D, Z)) :
     C(↥(ULift.down ⁻¹' D : Set (ULift.{v, u} X)), ULift.{u, v} Z) :=
-  (homC Homeomorph.ulift.{u, v}.symm).comp
-    (a.comp (homC (uliftSubsetHomeo.{u, v} D).symm))
+  ((Homeomorph.ulift.{u, v} (X := Z)).symm : C(Z, ULift.{u, v} Z)).comp
+    (a.comp (Homeomorph.Set.ulift.{v, u} D))
 
 variable {X : Type u} [TopologicalSpace X] (C : Set X) {D : Set X} [RelCWComplex C D]
   {Z : Type v} [TopologicalSpace Z] (a : C(D, Z))
@@ -578,19 +568,20 @@ def uliftAdjunctionSpace : TopCat.{max u v} :=
 def uliftAdjunctionInr : C(Z, uliftAdjunctionSpace C a) :=
   letI := RelCWComplex.ulift.{v, u} (C := C)
   (pushout.inr (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
-    (TopCat.ofHom (liftedBaseMap a))).hom.comp (homC Homeomorph.ulift.{u, v}.symm)
+    (TopCat.ofHom (liftedBaseMap a))).hom.comp
+      ((Homeomorph.ulift.{u, v} (X := Z)).symm : C(Z, ULift.{u, v} Z))
 
 /-- The canonical complex-side map `C → Z ∪_a C` into the universe-polymorphic adjunction space. -/
 def uliftAdjunctionInl : C(C, uliftAdjunctionSpace C a) :=
   letI := RelCWComplex.ulift.{v, u} (C := C)
   (pushout.inl (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
-    (TopCat.ofHom (liftedBaseMap a))).hom.comp (homC (uliftSubsetHomeo.{u, v} C))
+    (TopCat.ofHom (liftedBaseMap a))).hom.comp (Homeomorph.Set.ulift.{v, u} C).symm
 
 private lemma uliftAdjunctionInl_apply (x : C) :
     uliftAdjunctionInl C a x =
       letI := RelCWComplex.ulift.{v, u} (C := C)
       pushout.inl (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
-        (TopCat.ofHom (liftedBaseMap a)) (uliftSubsetHomeo.{u, v} C x) :=
+        (TopCat.ofHom (liftedBaseMap a)) ((Homeomorph.Set.ulift.{v, u} C).symm x) :=
   rfl
 
 /-- On the base `D`, `uliftAdjunctionInl` agrees with `uliftAdjunctionInr ∘ a`. -/
@@ -600,29 +591,31 @@ theorem uliftAdjunctionInl_eq_inr (d : D) :
   letI := RelCWComplex.ulift.{v, u} (C := C)
   ConcreteCategory.congr_hom (pushout.condition
     (f := relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
-    (g := TopCat.ofHom (liftedBaseMap a))) (uliftSubsetHomeo.{u, v} D d)
+    (g := TopCat.ofHom (liftedBaseMap a))) ((Homeomorph.Set.ulift.{v, u} D).symm d)
 
 private def uliftDescLeft {W : Type w} [TopologicalSpace W] (f : C(C, W)) :
     TopCat.uliftFunctor.{w, max u v}.obj
         (TopCat.of ↥(ULift.down ⁻¹' C : Set (ULift.{v, u} X))) ⟶
       TopCat.of (ULift.{max u v, w} W) :=
-  TopCat.ofHom <| (homC Homeomorph.ulift.{max u v, w}.symm).comp
-    (f.comp ((homC (uliftSubsetHomeo.{u, v} C).symm).comp
-      (homC (TopCat.uliftFunctorObjHomeo.{w} _).symm)))
+  TopCat.ofHom <| ((Homeomorph.ulift.{max u v, w} (X := W)).symm : C(W, ULift.{max u v, w} W)).comp
+    ((f.comp (ContinuousMap.ofClass (Homeomorph.Set.ulift.{v, u} C))).comp
+      (ContinuousMap.ofClass (TopCat.uliftFunctorObjHomeo.{w}
+        (TopCat.of ↥(ULift.down ⁻¹' C : Set (ULift.{v, u} X)))).symm))
 
 private lemma uliftDescLeft_apply {W : Type w} [TopologicalSpace W] (f : C(C, W))
     (x : TopCat.uliftFunctor.{w, max u v}.obj
       (TopCat.of ↥(ULift.down ⁻¹' C : Set (ULift.{v, u} X)))) :
     uliftDescLeft.{u, v, w} C f x =
-      ULift.up (f ((uliftSubsetHomeo.{u, v} C).symm
+      ULift.up (f (Homeomorph.Set.ulift.{v, u} C
         ((TopCat.uliftFunctorObjHomeo.{w} _).symm x))) :=
   rfl
 
 private def uliftDescRight {W : Type w} [TopologicalSpace W] (h : C(Z, W)) :
     TopCat.uliftFunctor.{w, max u v}.obj (TopCat.of (ULift.{u, v} Z)) ⟶
       TopCat.of (ULift.{max u v, w} W) :=
-  TopCat.ofHom <| (homC Homeomorph.ulift.{max u v, w}.symm).comp
-    (h.comp ((homC Homeomorph.ulift.{u, v}).comp (homC (TopCat.uliftFunctorObjHomeo.{w} _).symm)))
+  TopCat.ofHom <| ((Homeomorph.ulift.{max u v, w} (X := W)).symm : C(W, ULift.{max u v, w} W)).comp
+    ((h.comp (ContinuousMap.ofClass (Homeomorph.ulift.{u, v} (X := Z)))).comp
+      (ContinuousMap.ofClass (TopCat.uliftFunctorObjHomeo.{w} (TopCat.of (ULift.{u, v} Z))).symm))
 
 private lemma uliftDescRight_apply {W : Type w} [TopologicalSpace W] (h : C(Z, W))
     (x : TopCat.uliftFunctor.{w, max u v}.obj (TopCat.of (ULift.{u, v} Z))) :
@@ -652,7 +645,7 @@ private lemma uliftDesc_compat {W : Type w} [TopologicalSpace W]
         ULift.up (f ⟨y.val.down, base_subset_complex y.property⟩) := by
     rw [ConcreteCategory.comp_apply, uliftDescLeft_apply]
     exact congrArg (fun p : ↥(ULift.down ⁻¹' C : Set (ULift.{v, u} X)) ↦
-      ULift.up (f ((uliftSubsetHomeo.{u, v} C).symm p))) h1
+      ULift.up (f (Homeomorph.Set.ulift.{v, u} C p))) h1
   have hR :
       (TopCat.uliftFunctor.{w, max u v}.map (TopCat.ofHom (liftedBaseMap a)) ≫
           uliftDescRight.{u, v, w} h) x = ULift.up (h (a ⟨y.val.down, y.property⟩)) := by
@@ -674,7 +667,8 @@ def uliftAdjunctionDesc {W : Type w} [TopologicalSpace W]
     (uliftDescLeft.{u, v, w} C f) (uliftDescRight.{u, v, w} h)
     (uliftDesc_compat.{u, v, w} C a f h hfa)
   let eP := TopCat.uliftFunctorObjHomeo.{w} (pushout ι (TopCat.ofHom (liftedBaseMap a)))
-  (homC Homeomorph.ulift.{max u v, w}).comp (dW.hom.comp (homC eP))
+  (Homeomorph.ulift.{max u v, w} (X := W) : C(ULift.{max u v, w} W, W)).comp
+    (dW.hom.comp (ContinuousMap.ofClass eP))
 
 /-- Shared evaluation helper for `uliftAdjunctionDesc_inl` and `uliftAdjunctionDesc_inr`. -/
 private lemma uliftDescAux_apply {W : Type w} [TopologicalSpace W]
@@ -700,8 +694,8 @@ theorem uliftAdjunctionDesc_inl {W : Type w} [TopologicalSpace W]
     (uliftDescLeft.{u, v, w} C f)
     ((sq.map TopCat.uliftFunctor.{w, max u v}).inl_desc (uliftDescLeft.{u, v, w} C f)
       (uliftDescRight.{u, v, w} h) (uliftDesc_compat.{u, v, w} C a f h hfa))
-    (uliftSubsetHomeo.{u, v} C x)
-  rw [uliftDescLeft_apply, Homeomorph.symm_apply_apply, Homeomorph.symm_apply_apply] at hval
+    ((Homeomorph.Set.ulift.{v, u} C).symm x)
+  rw [uliftDescLeft_apply, Homeomorph.symm_apply_apply, Homeomorph.apply_symm_apply] at hval
   exact hval
 
 @[simp]
@@ -779,7 +773,7 @@ theorem isClosed_iff_uliftAdjunctionSpace (s : Set (uliftAdjunctionSpace C a)) :
     (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
     (TopCat.ofHom (liftedBaseMap a))
   refine (TauCeti.TopCat.isClosed_iff_of_isPushout sq s).trans ?_
-  rw [← (uliftSubsetHomeo.{u, v} C).isClosed_preimage,
+  rw [← (Homeomorph.Set.ulift.{v, u} C).symm.isClosed_preimage,
     ← (Homeomorph.ulift.{u, v} (X := Z)).symm.isClosed_preimage]
   rfl
 
@@ -915,55 +909,59 @@ theorem finite_uliftAdjunctionCWModel [T2Space X] [RelCWComplex.Finite C] :
 private def uliftChangeUnivInvL :
     TopCat.of ↥(ULift.down ⁻¹' C : Set (ULift.{max v w, u} X)) ⟶
       TopCat.of (ULift.{w, max u v} (uliftAdjunctionSpace C a)) :=
-  TopCat.ofHom <| (homC Homeomorph.ulift.{w, max u v}.symm).comp
-    ((uliftAdjunctionInl C a).comp (homC (uliftSubsetHomeo.{u, max v w} C).symm))
+  TopCat.ofHom <| ((Homeomorph.ulift.{w, max u v} (X := uliftAdjunctionSpace C a)).symm :
+      C(uliftAdjunctionSpace C a, ULift.{w, max u v} (uliftAdjunctionSpace C a))).comp
+    ((uliftAdjunctionInl C a).comp (Homeomorph.Set.ulift.{max v w, u} C))
 
 private def uliftChangeUnivInvR :
     TopCat.of (ULift.{max u w, v} Z) ⟶
       TopCat.of (ULift.{w, max u v} (uliftAdjunctionSpace C a)) :=
-  TopCat.ofHom <| (homC Homeomorph.ulift.{w, max u v}.symm).comp
-    ((uliftAdjunctionInr C a).comp (homC Homeomorph.ulift.{max u w, v}))
+  TopCat.ofHom <| ((Homeomorph.ulift.{w, max u v} (X := uliftAdjunctionSpace C a)).symm :
+      C(uliftAdjunctionSpace C a, ULift.{w, max u v} (uliftAdjunctionSpace C a))).comp
+    ((uliftAdjunctionInr C a).comp (Homeomorph.ulift.{max u w, v} (X := Z)))
 
 private lemma uliftChangeUnivInv_compat
     (b : C(↥(ULift.down ⁻¹' D : Set (ULift.{max v w, u} X)), ULift.{max u w, v} Z))
-    (hb : ∀ x, b x = ULift.up (a ((uliftSubsetHomeo.{u, max v w} D).symm x))) :
+    (hb : ∀ x, b x = ULift.up (a (Homeomorph.Set.ulift.{max v w, u} D x))) :
     letI := RelCWComplex.ulift.{max v w, u} (C := C)
     relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{max v w, u} X)) ≫
         uliftChangeUnivInvL.{u, v, w} C a =
       TopCat.ofHom b ≫ uliftChangeUnivInvR.{u, v, w} C a := by
   ext x
   simp only [ConcreteCategory.comp_apply, TopCat.hom_ofHom, ContinuousMap.coe_comp,
-    uliftChangeUnivInvL, uliftChangeUnivInvR, ContinuousMap.coe_mk, hb]
-  exact uliftAdjunctionInl_eq_inr C a ((uliftSubsetHomeo.{u, max v w} D).symm x)
+    uliftChangeUnivInvL, uliftChangeUnivInvR, Function.comp_apply, ContinuousMap.coe_ofClass, hb]
+  exact uliftAdjunctionInl_eq_inr C a (Homeomorph.Set.ulift.{max v w, u} D x)
 
 private def uliftAdjunctionChangeUnivInv
     (b : C(↥(ULift.down ⁻¹' D : Set (ULift.{max v w, u} X)), ULift.{max u w, v} Z))
-    (hb : ∀ x, b x = ULift.up (a ((uliftSubsetHomeo.{u, max v w} D).symm x))) :
+    (hb : ∀ x, b x = ULift.up (a (Homeomorph.Set.ulift.{max v w, u} D x))) :
     letI := RelCWComplex.ulift.{max v w, u} (C := C)
     C(relCWAdjunctionSpace (ULift.down ⁻¹' C : Set (ULift.{max v w, u} X)) b,
       uliftAdjunctionSpace C a) :=
   letI := RelCWComplex.ulift.{max v w, u} (C := C)
-  (homC Homeomorph.ulift.{w, max u v}).comp
+  (Homeomorph.ulift.{w, max u v} (X := uliftAdjunctionSpace C a) :
+      C(ULift.{w, max u v} (uliftAdjunctionSpace C a), uliftAdjunctionSpace C a)).comp
     (pushout.desc (uliftChangeUnivInvL.{u, v, w} C a) (uliftChangeUnivInvR.{u, v, w} C a)
       (uliftChangeUnivInv_compat.{u, v, w} C a b hb)).hom
 
 private lemma uliftAdjunctionChangeUnivInv_inl
     (b : C(↥(ULift.down ⁻¹' D : Set (ULift.{max v w, u} X)), ULift.{max u w, v} Z))
-    (hb : ∀ x, b x = ULift.up (a ((uliftSubsetHomeo.{u, max v w} D).symm x))) (x : C) :
+    (hb : ∀ x, b x = ULift.up (a (Homeomorph.Set.ulift.{max v w, u} D x))) (x : C) :
     letI := RelCWComplex.ulift.{max v w, u} (C := C)
     uliftAdjunctionChangeUnivInv.{u, v, w} C a b hb
       (pushout.inl (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{max v w, u} X)))
-        (TopCat.ofHom b) (uliftSubsetHomeo.{u, max v w} C x)) = uliftAdjunctionInl C a x := by
+        (TopCat.ofHom b) ((Homeomorph.Set.ulift.{max v w, u} C).symm x)) =
+      uliftAdjunctionInl C a x := by
   let _ := RelCWComplex.ulift.{max v w, u} (C := C)
   have h := congrArg ULift.down <| ConcreteCategory.congr_hom
     (pushout.inl_desc (uliftChangeUnivInvL.{u, v, w} C a) (uliftChangeUnivInvR.{u, v, w} C a)
       (uliftChangeUnivInv_compat.{u, v, w} C a b hb))
-    (uliftSubsetHomeo.{u, max v w} C x)
-  exact h.trans (congrArg (uliftAdjunctionInl C a) (Homeomorph.symm_apply_apply _ x))
+    ((Homeomorph.Set.ulift.{max v w, u} C).symm x)
+  exact h.trans (congrArg (uliftAdjunctionInl C a) (Homeomorph.apply_symm_apply _ x))
 
 private lemma uliftAdjunctionChangeUnivInv_inr
     (b : C(↥(ULift.down ⁻¹' D : Set (ULift.{max v w, u} X)), ULift.{max u w, v} Z))
-    (hb : ∀ x, b x = ULift.up (a ((uliftSubsetHomeo.{u, max v w} D).symm x))) (z : Z) :
+    (hb : ∀ x, b x = ULift.up (a (Homeomorph.Set.ulift.{max v w, u} D x))) (z : Z) :
     letI := RelCWComplex.ulift.{max v w, u} (C := C)
     uliftAdjunctionChangeUnivInv.{u, v, w} C a b hb
       (pushout.inr (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{max v w, u} X)))
@@ -992,16 +990,18 @@ theorem exists_homeomorph_uliftAdjunctionSpace_ulift
   let ι := relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{max v w, u} X))
   -- Stage 1: build the forward map from `uliftAdjunctionSpace` into the larger-universe pushout.
   let inlBig : C(C, relCWAdjunctionSpace (ULift.down ⁻¹' C : Set (ULift.{max v w, u} X)) b) :=
-    (pushout.inl ι (TopCat.ofHom b)).hom.comp (homC (uliftSubsetHomeo.{u, max v w} C))
+    (pushout.inl ι (TopCat.ofHom b)).hom.comp (Homeomorph.Set.ulift.{max v w, u} C).symm
   let inrBig : C(Z, relCWAdjunctionSpace (ULift.down ⁻¹' C : Set (ULift.{max v w, u} X)) b) :=
-    (pushout.inr ι (TopCat.ofHom b)).hom.comp (homC Homeomorph.ulift.{max u w, v}.symm)
+    (pushout.inr ι (TopCat.ofHom b)).hom.comp
+      ((Homeomorph.ulift.{max u w, v} (X := Z)).symm : C(Z, ULift.{max u w, v} Z))
   have hcompat :
       ∀ d : D, inlBig ⟨d.val, base_subset_complex d.property⟩ = inrBig (a d) := fun d ↦ by
     have hc := ConcreteCategory.congr_hom (pushout.condition (f := ι) (g := TopCat.ofHom b))
-      (uliftSubsetHomeo.{u, max v w} D d)
+      ((Homeomorph.Set.ulift.{max v w, u} D).symm d)
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hc
     exact hc.trans
-      (congrArg (pushout.inr ι (TopCat.ofHom b)) (hb (uliftSubsetHomeo.{u, max v w} D d)))
+      (congrArg (pushout.inr ι (TopCat.ofHom b))
+        (hb ((Homeomorph.Set.ulift.{max v w, u} D).symm d)))
   let toF := uliftAdjunctionDesc C a inlBig inrBig hcompat
   -- Stage 2: use the extracted inverse map `uliftAdjunctionChangeUnivInv` and verify inverses.
   let invF := uliftAdjunctionChangeUnivInv.{u, v, w} C a b hb
@@ -1037,8 +1037,8 @@ theorem exists_homotopyEquiv_uliftAdjunctionSpace [T2Space X]
         uliftAdjunctionInr C a (e.symm z') := by
   let _ := RelCWComplex.ulift.{max v w, u} (C := C)
   let b : C(↥(ULift.down ⁻¹' D : Set (ULift.{max v w, u} X)), ULift.{max u w, v} Z) :=
-    (homC Homeomorph.ulift.{max u w, v}.symm).comp
-      (a.comp (homC (uliftSubsetHomeo.{u, max v w} D).symm))
+    ((Homeomorph.ulift.{max u w, v} (X := Z)).symm : C(Z, ULift.{max u w, v} Z)).comp
+      (a.comp (Homeomorph.Set.ulift.{max v w, u} D))
   have hb : ∀ x : ↥(ULift.down ⁻¹' D : Set (ULift.{max v w, u} X)),
       b x = ULift.up (a ⟨x.val.down, x.property⟩) := fun _ ↦ rfl
   have heb : ∀ x : ↥(ULift.down ⁻¹' D : Set (ULift.{max v w, u} X)),

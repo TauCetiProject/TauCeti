@@ -34,9 +34,10 @@ structure over the image of `Z`:
   (`TauCeti.discBundleRelAttachmentCWModel`), characteristic-map and cell-set formulas, finiteness
   preservation, and universe-polymorphic homotopy invariance in `Z`
   (`TauCeti.exists_homotopyEquiv_discBundleRelAttachmentSpace`).
-* **Universe-polymorphic sphere-bundle attachments.** Specializing via
-  `TauCeti.relCWComplexDiscBundleSubtypeSphereBundle` to a Hausdorff CW complex `B` and
-  `g : S(E) → Z` gives `TauCeti.discBundleAttachmentSpace`, its universal property
+* **Universe-polymorphic sphere-bundle attachments.** Specializing
+  `TauCeti.discBundleRelAttachmentSpace` to `A = ∅` over a Hausdorff CW complex `B` and
+  `g : S(E) → Z` gives `TauCeti.discBundleAttachmentSpace`, its comparison homeomorphism
+  (`TauCeti.discBundleAttachmentSpaceHomeomorphRel`), its universal property
   (`TauCeti.discBundleAttachmentDesc`), relative CW model (`TauCeti.discBundleAttachmentCWModel`),
   cell formulas, finiteness preservation, and homotopy invariance in `Z`
   (`TauCeti.exists_homotopyEquiv_discBundleAttachmentSpace`).
@@ -598,61 +599,74 @@ end RelAttachment
 
 section SphereAttachment
 
-section Helpers
-
-variable {B : Type u} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F]
-  (E : B → Type u) [∀ b, NormedAddCommGroup (E b)] [TopologicalSpace (TotalSpace F E)]
-
-/-- Canonical homeomorphism between `Subtype.val ⁻¹' sphereBundle F E` in `discBundle F E` and
-`sphereBundle F E`. -/
-private def discSphereBaseHomeo :
-    ↥(Subtype.val ⁻¹' sphereBundle F E : Set (discBundle F E)) ≃ₜ sphereBundle F E where
-  toFun s := ⟨s.val.val, s.property⟩
-  invFun s := ⟨⟨s.val, mem_discBundle.2 (mem_sphereBundle.1 s.property).le⟩, s.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
-
-private def discSphereBaseMap {Z : Type v} [TopologicalSpace Z] (g : C(sphereBundle F E, Z)) :
-    C(↥(Subtype.val ⁻¹' sphereBundle F E : Set (discBundle F E)), Z) :=
-  g.comp ⟨discSphereBaseHomeo F E, (discSphereBaseHomeo F E).continuous⟩
-
-end Helpers
-
 variable {B : Type u} [TopologicalSpace B] [T2Space B] [Topology.CWComplex (univ : Set B)]
   (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   (E : B → Type u) [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] {Z : Type v} [TopologicalSpace Z] (g : C(sphereBundle F E, Z))
 
+private def discSphereRelBaseMap :
+    C(↥(sphereBundle F E ∪ discBundle F E ∩ TotalSpace.proj ⁻¹' (∅ : Set B)), Z) :=
+  g.comp (ContinuousMap.ofClass (Homeomorph.setCongr (by simp)))
+
 /-- **Disc-bundle attachment space `Z ∪_g D(E)`.** The adjunction space obtained by attaching the
-unit disc bundle `D(E)` to `Z` along `g : S(E) → Z`, constructed in `TopCat.{max u v}` for `B`
-and `Z` in independent universes. -/
+unit disc bundle `D(E)` to `Z` along `g : S(E) → Z`, defined as the `A = ∅` specialization of
+`TauCeti.discBundleRelAttachmentSpace`. -/
 def discBundleAttachmentSpace : TopCat.{max u v} :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  uliftAdjunctionSpace (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  discBundleRelAttachmentSpace F E ∅ (discSphereRelBaseMap F E g)
 
 /-- The canonical closed embedding `Z → Z ∪_g D(E)`. -/
 def discBundleAttachmentInr : C(Z, discBundleAttachmentSpace F E g) :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  uliftAdjunctionInr (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  discBundleRelAttachmentInr F E ∅ (discSphereRelBaseMap F E g)
 
 /-- The canonical characteristic-side map `D(E) → Z ∪_g D(E)`. -/
 def discBundleAttachmentInl : C(discBundle F E, discBundleAttachmentSpace F E g) :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  (uliftAdjunctionInl (univ : Set (discBundle F E)) (discSphereBaseMap F E g)).comp
-    ⟨(Homeomorph.Set.univ (discBundle F E)).symm,
-      (Homeomorph.Set.univ (discBundle F E)).symm.continuous⟩
+  discBundleRelAttachmentInl F E ∅ (discSphereRelBaseMap F E g)
+
+/-- Canonical homeomorphism identifying `discBundleAttachmentSpace F E g` with the `A = ∅`
+relative attachment `discBundleRelAttachmentSpace F E ∅ _` for `g` precomposed with
+`Homeomorph.setCongr`. -/
+def discBundleAttachmentSpaceHomeomorphRel :
+    discBundleAttachmentSpace F E g ≃ₜ
+      discBundleRelAttachmentSpace F E ∅
+        (g.comp (ContinuousMap.ofClass (Homeomorph.setCongr (by simp :
+          sphereBundle F E ∪ discBundle F E ∩ TotalSpace.proj ⁻¹' (∅ : Set B) =
+            sphereBundle F E)))) :=
+  Homeomorph.refl _
+
+@[simp]
+theorem discBundleAttachmentSpaceHomeomorphRel_inl (v : discBundle F E) :
+    discBundleAttachmentSpaceHomeomorphRel F E g (discBundleAttachmentInl F E g v) =
+      discBundleRelAttachmentInl F E ∅ _ v :=
+  (rfl)
+
+@[simp]
+theorem discBundleAttachmentSpaceHomeomorphRel_inr (z : Z) :
+    discBundleAttachmentSpaceHomeomorphRel F E g (discBundleAttachmentInr F E g z) =
+      discBundleRelAttachmentInr F E ∅ _ z :=
+  (rfl)
+
+@[simp]
+theorem discBundleAttachmentSpaceHomeomorphRel_symm_inl (v : discBundle F E) :
+    (discBundleAttachmentSpaceHomeomorphRel F E g).symm
+        (discBundleRelAttachmentInl F E ∅ _ v) =
+      discBundleAttachmentInl F E g v :=
+  (rfl)
+
+@[simp]
+theorem discBundleAttachmentSpaceHomeomorphRel_symm_inr (z : Z) :
+    (discBundleAttachmentSpaceHomeomorphRel F E g).symm
+        (discBundleRelAttachmentInr F E ∅ _ z) =
+      discBundleAttachmentInr F E g z :=
+  (rfl)
 
 /-- On the unit sphere bundle `S(E)`, `discBundleAttachmentInl` glues each vector `s` to `g s` in
 `Z`. -/
 theorem discBundleAttachmentInl_sphere (s : sphereBundle F E) :
     discBundleAttachmentInl F E g ⟨s.val, mem_discBundle.2 (mem_sphereBundle.1 s.property).le⟩ =
       discBundleAttachmentInr F E g (g s) :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  uliftAdjunctionInl_eq_inr (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
-    ((discSphereBaseHomeo F E).symm s)
+  discBundleRelAttachmentInl_eq_inr F E ∅ (discSphereRelBaseMap F E g)
+    ⟨s.val, Or.inl s.property⟩
 
 /-- **Pushout eliminator for `discBundleAttachmentSpace`.** Continuous maps `f : D(E) → W` and
 `h : Z → W` into a space `W` in an arbitrary universe that agree along `g : S(E) → Z` descend
@@ -662,11 +676,8 @@ def discBundleAttachmentDesc {W : Type w} [TopologicalSpace W]
     (hfg : ∀ s : sphereBundle F E,
       f ⟨s.val, mem_discBundle.2 (mem_sphereBundle.1 s.property).le⟩ = h (g s)) :
     C(discBundleAttachmentSpace F E g, W) :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  uliftAdjunctionDesc (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
-    (f.comp ⟨Homeomorph.Set.univ (discBundle F E),
-      (Homeomorph.Set.univ (discBundle F E)).continuous⟩)
-    h fun s ↦ hfg (discSphereBaseHomeo F E s)
+  discBundleRelAttachmentDesc F E ∅ (discSphereRelBaseMap F E g) f h fun b ↦
+    hfg ⟨b.val, b.property.elim id fun h' ↦ False.elim h'.2⟩
 
 @[simp]
 theorem discBundleAttachmentDesc_inl {W : Type w} [TopologicalSpace W]
@@ -675,11 +686,7 @@ theorem discBundleAttachmentDesc_inl {W : Type w} [TopologicalSpace W]
       f ⟨s.val, mem_discBundle.2 (mem_sphereBundle.1 s.property).le⟩ = h (g s))
     (v : discBundle F E) :
     discBundleAttachmentDesc F E g f h hfg (discBundleAttachmentInl F E g v) = f v :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  uliftAdjunctionDesc_inl (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
-    (f.comp ⟨Homeomorph.Set.univ (discBundle F E),
-      (Homeomorph.Set.univ (discBundle F E)).continuous⟩)
-    h (fun s ↦ hfg (discSphereBaseHomeo F E s)) ⟨v, mem_univ v⟩
+  discBundleRelAttachmentDesc_inl F E ∅ (discSphereRelBaseMap F E g) f h _ v
 
 @[simp]
 theorem discBundleAttachmentDesc_inr {W : Type w} [TopologicalSpace W]
@@ -688,11 +695,7 @@ theorem discBundleAttachmentDesc_inr {W : Type w} [TopologicalSpace W]
       f ⟨s.val, mem_discBundle.2 (mem_sphereBundle.1 s.property).le⟩ = h (g s))
     (z : Z) :
     discBundleAttachmentDesc F E g f h hfg (discBundleAttachmentInr F E g z) = h z :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  uliftAdjunctionDesc_inr (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
-    (f.comp ⟨Homeomorph.Set.univ (discBundle F E),
-      (Homeomorph.Set.univ (discBundle F E)).continuous⟩)
-    h (fun s ↦ hfg (discSphereBaseHomeo F E s)) z
+  discBundleRelAttachmentDesc_inr F E ∅ (discSphereRelBaseMap F E g) f h _ z
 
 @[simp]
 theorem discBundleAttachmentDesc_comp_inl {W : Type w} [TopologicalSpace W]
@@ -713,12 +716,8 @@ theorem discBundleAttachmentDesc_comp_inr {W : Type w} [TopologicalSpace W]
 /-- Every point of `Z ∪_g D(E)` lies in the image of `D(E)` or in the image of `Z`. -/
 theorem exists_discBundleAttachmentInl_or_inr (p : discBundleAttachmentSpace F E g) :
     (∃ v : discBundle F E, discBundleAttachmentInl F E g v = p) ∨
-      ∃ z : Z, discBundleAttachmentInr F E g z = p := by
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  rcases exists_uliftAdjunctionInl_or_inr (univ : Set (discBundle F E))
-      (discSphereBaseMap F E g) p with ⟨v, hv⟩ | ⟨z, hz⟩
-  · exact Or.inl ⟨v.val, hv⟩
-  · exact Or.inr ⟨z, hz⟩
+      ∃ z : Z, discBundleAttachmentInr F E g z = p :=
+  exists_discBundleRelAttachmentInl_or_inr F E ∅ (discSphereRelBaseMap F E g) p
 
 /-- Induction principle on points of `Z ∪_g D(E)` by splitting into the images of `D(E)` and
 `Z`. -/
@@ -726,15 +725,13 @@ theorem exists_discBundleAttachmentInl_or_inr (p : discBundleAttachmentSpace F E
 theorem discBundleAttachmentSpace_induction_on
     {P : discBundleAttachmentSpace F E g → Prop} (p : discBundleAttachmentSpace F E g)
     (hl : ∀ v, P (discBundleAttachmentInl F E g v))
-    (hr : ∀ z, P (discBundleAttachmentInr F E g z)) : P p := by
-  rcases exists_discBundleAttachmentInl_or_inr F E g p with ⟨v, rfl⟩ | ⟨z, rfl⟩
-  · exact hl v
-  · exact hr z
+    (hr : ∀ z, P (discBundleAttachmentInr F E g z)) : P p :=
+  discBundleRelAttachmentSpace_induction_on F E ∅ (discSphereRelBaseMap F E g) p hl hr
 
 /-- The ranges of `discBundleAttachmentInl` and `discBundleAttachmentInr` cover `Z ∪_g D(E)`. -/
 theorem range_discBundleAttachmentInl_union_range_inr :
     range (discBundleAttachmentInl F E g) ∪ range (discBundleAttachmentInr F E g) = univ :=
-  eq_univ_of_forall fun p ↦ exists_discBundleAttachmentInl_or_inr F E g p
+  range_discBundleRelAttachmentInl_union_range_inr F E ∅ (discSphereRelBaseMap F E g)
 
 /-- Two continuous maps out of `Z ∪_g D(E)` agree as soon as they agree on the images of `D(E)`
 and `Z`. -/
@@ -743,31 +740,25 @@ theorem discBundleAttachmentSpace_continuousMap_ext {W : Type w} [TopologicalSpa
     (hl : ∀ v, f₁ (discBundleAttachmentInl F E g v) = f₂ (discBundleAttachmentInl F E g v))
     (hr : ∀ z, f₁ (discBundleAttachmentInr F E g z) = f₂ (discBundleAttachmentInr F E g z)) :
     f₁ = f₂ :=
-  ContinuousMap.ext fun p ↦ discBundleAttachmentSpace_induction_on F E g p hl hr
+  discBundleRelAttachmentSpace_continuousMap_ext F E ∅ (discSphereRelBaseMap F E g) hl hr
 
 /-- A subset of `Z ∪_g D(E)` is closed if and only if its preimages in `D(E)` and in `Z` are both
 closed. -/
 theorem isClosed_iff_discBundleAttachmentSpace (s : Set (discBundleAttachmentSpace F E g)) :
     IsClosed s ↔
       IsClosed (discBundleAttachmentInl F E g ⁻¹' s) ∧
-        IsClosed (discBundleAttachmentInr F E g ⁻¹' s) := by
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  refine (isClosed_iff_uliftAdjunctionSpace (univ : Set (discBundle F E))
-    (discSphereBaseMap F E g) s).trans ?_
-  rw [← (Homeomorph.Set.univ (discBundle F E)).symm.isClosed_preimage]
-  rfl
+        IsClosed (discBundleAttachmentInr F E g ⁻¹' s) :=
+  isClosed_iff_discBundleRelAttachmentSpace F E ∅ (discSphereRelBaseMap F E g) s
 
 /-- The inclusion `Z → Z ∪_g D(E)` is a closed embedding. -/
 theorem isClosedEmbedding_discBundleAttachmentInr :
     IsClosedEmbedding (discBundleAttachmentInr F E g) :=
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  isClosedEmbedding_uliftAdjunctionInr (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  isClosedEmbedding_discBundleRelAttachmentInr F E ∅ (discSphereRelBaseMap F E g)
 
 /-- When `Z` is Hausdorff, the disc-bundle attachment `Z ∪_g D(E)` is Hausdorff. -/
 instance t2Space_discBundleAttachmentSpace [T2Space Z] :
     T2Space (discBundleAttachmentSpace F E g) :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  t2Space_uliftAdjunctionSpace (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  t2Space_discBundleRelAttachmentSpace F E ∅ (discSphereRelBaseMap F E g)
 
 /-- **Classical relative CW model of a disc-bundle attachment `Z ∪_g D(E)`.** For a finite-rank
 vector bundle `E → B` with continuous fibre norm over a Hausdorff CW complex `B` and any continuous
@@ -778,8 +769,7 @@ the `m`-cells of `B`. -/
 def discBundleAttachmentCWModel :
     RelCWComplex (univ : Set (discBundleAttachmentSpace F E g))
       (range (discBundleAttachmentInr F E g)) :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  uliftAdjunctionCWModel (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  discBundleRelAttachmentCWModel F E ∅ (discSphereRelBaseMap F E g)
 
 /-- The `n`-cells of `discBundleAttachmentCWModel` correspond bijectively to the `m`-cells of `B`
 with `m + r = n`, where `r` is the rank of the bundle. -/
@@ -787,30 +777,13 @@ def discBundleAttachmentCWModelCellEquiv (n : ℕ) :
     letI := discBundleAttachmentCWModel F E g
     cell (univ : Set (discBundleAttachmentSpace F E g)) n ≃
       Σ m : {m : ℕ // m + Module.finrank ℝ F = n}, cell (univ : Set B) m :=
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  (uliftAdjunctionCellEquiv (univ : Set (discBundle F E)) (discSphereBaseMap F E g) n).trans
-    (relCWComplexDiscBundleSubtypeSphereBundleCellEquiv F E n)
+  discBundleRelAttachmentCWModelCellEquiv F E ∅ (discSphereRelBaseMap F E g) n
 
 /-- Below the fibre rank `r`, `discBundleAttachmentCWModel` has no `n`-cells. -/
 theorem isEmpty_cell_discBundleAttachmentCWModel_of_lt {n : ℕ} (hn : n < Module.finrank ℝ F) :
     letI := discBundleAttachmentCWModel F E g
     IsEmpty (cell (univ : Set (discBundleAttachmentSpace F E g)) n) :=
-  let := discBundleAttachmentCWModel F E g
-  letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-  have := isEmpty_cell_relCWComplexDiscBundleSubtypeSphereBundle_of_lt (F := F) (E := E) hn
-  (uliftAdjunctionCellEquiv (univ : Set (discBundle F E))
-    (discSphereBaseMap F E g) n).isEmpty_congr.2 inferInstance
-
-private lemma uliftAdjunctionCellEquiv_discBundleAttachmentCWModel_symm {n : ℕ}
-    (c : Σ m : {m : ℕ // m + Module.finrank ℝ F = n}, cell (univ : Set B) m) :
-    letI := discBundleAttachmentCWModel F E g
-    letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-    uliftAdjunctionCellEquiv (univ : Set (discBundle F E)) (discSphereBaseMap F E g) n
-      ((discBundleAttachmentCWModelCellEquiv F E g n).symm c) =
-      (relCWComplexDiscBundleSubtypeSphereBundleCellEquiv F E n).symm c := by
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  exact (uliftAdjunctionCellEquiv (univ : Set (discBundle F E))
-    (discSphereBaseMap F E g) n).apply_symm_apply _
+  isEmpty_cell_discBundleRelAttachmentCWModel_of_lt F E ∅ (discSphereRelBaseMap F E g) hn
 
 /-- Each characteristic map of `discBundleAttachmentCWModel` is the characteristic map of the
 corresponding cell of `TauCeti.relCWComplexDiscBundleSubtypeSphereBundle` in `D(E)` followed by
@@ -823,27 +796,14 @@ theorem discBundleAttachmentCWModel_map_apply {n : ℕ}
     map n ((discBundleAttachmentCWModelCellEquiv F E g n).symm c) x =
       discBundleAttachmentInl F E g
         (map n ((relCWComplexDiscBundleSubtypeSphereBundleCellEquiv F E n).symm c) x) := by
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  refine (uliftAdjunctionCWModel_map_apply (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
-    n _ hx).trans ?_
-  rw [uliftAdjunctionCellEquiv_discBundleAttachmentCWModel_symm]
-  rfl
-
-private theorem image_map_discBundleAttachmentCWModel {n : ℕ}
-    (c : Σ m : {m : ℕ // m + Module.finrank ℝ F = n}, cell (univ : Set B) m)
-    (S : Set (Fin n → ℝ)) (hS : S ⊆ closedBall 0 1) :
-    letI := discBundleAttachmentCWModel F E g
-    letI := relCWComplexDiscBundleSubtypeSphereBundle F E
-    map n ((discBundleAttachmentCWModelCellEquiv F E g n).symm c) '' S =
-      discBundleAttachmentInl F E g ''
-        (map n ((relCWComplexDiscBundleSubtypeSphereBundleCellEquiv F E n).symm c) '' S) := by
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  refine (image_map_uliftAdjunctionCWModel (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
-    n _ S hS).trans ?_
-  rw [uliftAdjunctionCellEquiv_discBundleAttachmentCWModel_symm]
-  ext p
-  simp only [mem_image, mem_preimage]
-  exact ⟨fun ⟨v, hvS, hvp⟩ ↦ ⟨v.val, hvS, hvp⟩, fun ⟨v, hvS, hvp⟩ ↦ ⟨⟨v, mem_univ v⟩, hvS, hvp⟩⟩
+  refine (discBundleRelAttachmentCWModel_map_apply F E ∅ (discSphereRelBaseMap F E g) c hx).trans ?_
+  congr 1
+  apply Subtype.ext
+  let _ := relCWComplexDiscBundleRel F E ∅
+  let _ := relCWComplexDiscBundleSphereBundle F E
+  rw [coe_map_relCWComplexDiscBundleSubtypeRel_of_mem c hx,
+    coe_map_relCWComplexDiscBundleSubtypeSphereBundle_of_mem c hx,
+    coe_map_relCWComplexDiscBundleRel, coe_map_relCWComplexDiscBundleSphereBundle]
 
 /-- The open cell of `discBundleAttachmentCWModel` over an `m`-cell `j` of `B` is the image under
 `discBundleAttachmentInl` of the vectors of norm less than one in `D(E)` over `openCell m j`. -/
@@ -853,12 +813,8 @@ theorem openCell_discBundleAttachmentCWModel {n : ℕ}
     letI := discBundleAttachmentCWModel F E g
     openCell n ((discBundleAttachmentCWModelCellEquiv F E g n).symm c) =
       discBundleAttachmentInl F E g '' {v : discBundle F E |
-        (v : TotalSpace F E).proj ∈ openCell c.1.val c.2 ∧ ‖(v : TotalSpace F E).snd‖ < 1} := by
-  let _ := discBundleAttachmentCWModel F E g
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  rw [openCell, image_map_discBundleAttachmentCWModel F E g c (ball 0 1) ball_subset_closedBall,
-    ← openCell, openCell_relCWComplexDiscBundleSubtypeSphereBundle]
-  congr 1; ext v; simp [discBundleProj_apply, and_comm]
+        (v : TotalSpace F E).proj ∈ openCell c.1.val c.2 ∧ ‖(v : TotalSpace F E).snd‖ < 1} :=
+  openCell_discBundleRelAttachmentCWModel F E ∅ (discSphereRelBaseMap F E g) c
 
 /-- The closed cell of `discBundleAttachmentCWModel` over an `m`-cell `j` of `B` is the image under
 `discBundleAttachmentInl` of `D(E)` over `closedCell m j`. -/
@@ -867,11 +823,8 @@ theorem closedCell_discBundleAttachmentCWModel {n : ℕ}
     (c : Σ m : {m : ℕ // m + Module.finrank ℝ F = n}, cell (univ : Set B) m) :
     letI := discBundleAttachmentCWModel F E g
     closedCell n ((discBundleAttachmentCWModelCellEquiv F E g n).symm c) =
-      discBundleAttachmentInl F E g '' (discBundleProj F E ⁻¹' closedCell c.1.val c.2) := by
-  let _ := discBundleAttachmentCWModel F E g
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  rw [closedCell, image_map_discBundleAttachmentCWModel F E g c (closedBall 0 1) Subset.rfl,
-    ← closedCell, closedCell_relCWComplexDiscBundleSubtypeSphereBundle]
+      discBundleAttachmentInl F E g '' (discBundleProj F E ⁻¹' closedCell c.1.val c.2) :=
+  closedCell_discBundleRelAttachmentCWModel F E ∅ (discSphereRelBaseMap F E g) c
 
 /-- The boundary of the cell of `discBundleAttachmentCWModel` over an `m`-cell `j` of `B` is the
 image under `discBundleAttachmentInl` of `S(E)` over `closedCell m j` together with `D(E)` over
@@ -883,40 +836,27 @@ theorem cellFrontier_discBundleAttachmentCWModel {n : ℕ}
     cellFrontier n ((discBundleAttachmentCWModelCellEquiv F E g n).symm c) =
       discBundleAttachmentInl F E g ''
         (Subtype.val ⁻¹' sphereBundle F E ∩ discBundleProj F E ⁻¹' closedCell c.1.val c.2 ∪
-          discBundleProj F E ⁻¹' cellFrontier c.1.val c.2) := by
-  let _ := discBundleAttachmentCWModel F E g
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  rw [cellFrontier, image_map_discBundleAttachmentCWModel F E g c (sphere 0 1)
-    sphere_subset_closedBall, ← cellFrontier,
-    cellFrontier_relCWComplexDiscBundleSubtypeSphereBundle]
+          discBundleProj F E ⁻¹' cellFrontier c.1.val c.2) :=
+  cellFrontier_discBundleRelAttachmentCWModel F E ∅ (discSphereRelBaseMap F E g) c
 
 /-- `discBundleAttachmentCWModel` is finite-dimensional when `B` is finite-dimensional. -/
 theorem finiteDimensional_discBundleAttachmentCWModel
     [RelCWComplex.FiniteDimensional (univ : Set B)] :
     letI := discBundleAttachmentCWModel F E g
     RelCWComplex.FiniteDimensional (univ : Set (discBundleAttachmentSpace F E g)) :=
-  let _ := discBundleAttachmentCWModel F E g
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  have := finiteDimensional_relCWComplexDiscBundleSubtypeSphereBundle F E
-  finiteDimensional_uliftAdjunctionCWModel (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  finiteDimensional_discBundleRelAttachmentCWModel F E ∅ (discSphereRelBaseMap F E g)
 
 /-- `discBundleAttachmentCWModel` has finite type when `B` has finite type. -/
 theorem finiteType_discBundleAttachmentCWModel [RelCWComplex.FiniteType (univ : Set B)] :
     letI := discBundleAttachmentCWModel F E g
     RelCWComplex.FiniteType (univ : Set (discBundleAttachmentSpace F E g)) :=
-  let _ := discBundleAttachmentCWModel F E g
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  have := finiteType_relCWComplexDiscBundleSubtypeSphereBundle F E
-  finiteType_uliftAdjunctionCWModel (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  finiteType_discBundleRelAttachmentCWModel F E ∅ (discSphereRelBaseMap F E g)
 
 /-- `discBundleAttachmentCWModel` is finite when `B` is finite. -/
 theorem finite_discBundleAttachmentCWModel [RelCWComplex.Finite (univ : Set B)] :
     letI := discBundleAttachmentCWModel F E g
     RelCWComplex.Finite (univ : Set (discBundleAttachmentSpace F E g)) :=
-  let _ := discBundleAttachmentCWModel F E g
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  have := finite_relCWComplexDiscBundleSubtypeSphereBundle F E
-  finite_uliftAdjunctionCWModel (univ : Set (discBundle F E)) (discSphereBaseMap F E g)
+  finite_discBundleRelAttachmentCWModel F E ∅ (discSphereRelBaseMap F E g)
 
 /-- **Base homotopy invariance of disc-bundle attachments.** A homotopy equivalence `e : Z ≃ₕ Z'`
 (with `Z` and `Z'` in independent universes) induces a homotopy equivalence
@@ -929,9 +869,7 @@ theorem exists_homotopyEquiv_discBundleAttachmentSpace {Z' : Type w} [Topologica
         discBundleAttachmentInr F E (e.toFun.comp g) (e z)) ∧
       ∀ z', H.symm (discBundleAttachmentInr F E (e.toFun.comp g) z') =
         discBundleAttachmentInr F E g (e.symm z') :=
-  let _ := relCWComplexDiscBundleSubtypeSphereBundle F E
-  exists_homotopyEquiv_uliftAdjunctionSpace (univ : Set (discBundle F E))
-    (discSphereBaseMap F E g) e
+  exists_homotopyEquiv_discBundleRelAttachmentSpace F E ∅ (discSphereRelBaseMap F E g) e
 
 end SphereAttachment
 
