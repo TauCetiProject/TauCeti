@@ -159,6 +159,31 @@ theorem denseRange_gnsStarAlgHom_gnsVector (f : B →ₚ[ℂ] ℂ) :
     UniformSpace.Completion.denseRange_coe.comp f.toPreGNS.surjective.denseRange
       (UniformSpace.Completion.continuous_coe f.PreGNS)
 
+/-- Two operators in the GNS commutant that agree on the cyclic vector are equal. -/
+theorem eq_of_apply_gnsVector_eq (f : B →ₚ[ℂ] ℂ) {S T : f.GNS →L[ℂ] f.GNS}
+    (hS : S ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
+    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
+    (hST : S f.gnsVector = T f.gnsVector) : S = T := by
+  ext v
+  refine f.denseRange_gnsStarAlgHom_gnsVector.induction_on v
+    (isClosed_eq S.continuous T.continuous) fun a => ?_
+  calc S (f.gnsStarAlgHom a f.gnsVector)
+      = (S * f.gnsNonUnitalStarAlgHom a) f.gnsVector := by
+        simp [gnsStarAlgHom_apply, mul_apply_eq_comp]
+    _ = f.gnsNonUnitalStarAlgHom a (S f.gnsVector) := by
+        rw [← hS _ ⟨a, rfl⟩, mul_apply_eq_comp]
+    _ = f.gnsNonUnitalStarAlgHom a (T f.gnsVector) := by rw [hST]
+    _ = (T * f.gnsNonUnitalStarAlgHom a) f.gnsVector := by
+        rw [← mul_apply_eq_comp, hT _ ⟨a, rfl⟩]
+    _ = T (f.gnsStarAlgHom a f.gnsVector) := by
+        simp [gnsStarAlgHom_apply, mul_apply_eq_comp]
+
+/-- An operator in the GNS commutant that kills the cyclic vector is zero. -/
+theorem eq_zero_of_apply_gnsVector_eq_zero (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
+    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
+    (hTΩ : T f.gnsVector = 0) : T = 0 :=
+  f.eq_of_apply_gnsVector_eq hT (fun _ _ => by simp) (by simpa using hTΩ)
+
 /-- The squared norm of the canonical GNS vector is the mass of the functional. -/
 theorem norm_gnsVector_sq (f : B →ₚ[ℂ] ℂ) : (‖f.gnsVector‖ ^ 2 : ℂ) = f 1 := by
   simp [gnsVector_def, preGNS_norm_sq]
