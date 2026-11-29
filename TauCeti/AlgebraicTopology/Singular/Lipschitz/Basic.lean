@@ -62,6 +62,11 @@ theorem mem_lipschitzSingularSubcomplex_iff (Y : Type u) [PseudoEMetricSpace Y]
       TauCeti.Convexity.StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ) := by
   rfl
 
+/-- A native Lipschitz singular simplex of degree `n` in an extended metric space. -/
+abbrev LipschitzSingularSimplex (Y : Type u) [PseudoEMetricSpace Y] (n : ℕ) :=
+  (lipschitzSingularSubcomplex Y).toSSet _⦋n⦌
+
+
 /-- The integral Lipschitz singular chain complex, using native simplicial chains. -/
 abbrev lipschitzSingularChainComplex (Y : Type u) [PseudoEMetricSpace Y] :
     ChainComplex (ModuleCat.{u} ℤ) ℕ :=
@@ -166,6 +171,20 @@ def lipschitzSingularChainCoefficients {n : ℕ} :
       ((lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌) →₀ ℤ) :=
   ((lipschitzSingularSubcomplex Y).toSSet.chainsLinearEquivFinsupp (ULift.{u} ℤ) n).trans
     (Finsupp.mapRange.linearEquiv ULift.moduleEquiv)
+
+/-- Lipschitz pushforward pushes the finitely supported coefficient function
+along the induced map of simplices. -/
+theorem _root_.LipschitzWith.lipschitzSingularChainCoefficients_map {K : ℝ≥0} {g : Y → Z}
+    (hg : LipschitzWith K g) (c : (lipschitzSingularChainComplex Y).X n) :
+    lipschitzSingularChainCoefficients ((hg.lipschitzSingularChainMap).f n c) =
+      (lipschitzSingularChainCoefficients c).mapDomain
+        ((hg.lipschitzSingularSubcomplexMap).app _) := by
+  unfold lipschitzSingularChainCoefficients LipschitzWith.lipschitzSingularChainMap
+  rw [LinearEquiv.trans_apply, SSet.chainsLinearEquivFinsupp_chainComplexMap_f,
+    LinearEquiv.trans_apply]
+  symm
+  exact Finsupp.mapDomain_mapRange _ _ _ (map_zero ULift.moduleEquiv)
+    (map_add ULift.moduleEquiv)
 
 /-- The coefficient expansion of a simplex generator is `Finsupp.single σ a`. -/
 @[simp]
