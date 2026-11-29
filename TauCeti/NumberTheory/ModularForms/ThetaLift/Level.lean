@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Data.Nat.ModEq
 public import Mathlib.NumberTheory.NumberField.CMField
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
@@ -68,24 +66,24 @@ theorem logLevelMin_mem_Icc {m : ℕ} {w M D L : ℝ} (hm : 2 ≤ m) (hL : log (
   · nlinarith [mul_le_mul_of_nonneg_left hw.2 (Nat.cast_nonneg m),
       mul_le_mul_of_nonneg_left hhi hm₀]
 
-/-- Choose a level prime from the available logarithmic windows of width `W`. If the lower
-endpoint lies in the covered range and `W ≤ √L`, this gives a prime in the desired window of
-width `√L`. The modulus is divisible by `4`, so the prime is an integral relative norm in the
-CM field with the prescribed root of unity. -/
+/-- A prime supplied in the window of width `W` starting at `logLevelMin` has an integral norm
+witness in the CM field when both the progression modulus and the order of the primitive root
+are divisible by `4`. The witness is obtained from
+`Nat.Prime.exists_mul_ringOfIntegersComplexConj_eq`, and the window is unchanged. -/
 theorem exists_prime_log_mem_Icc_mul_complexConj_eq
     {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
     {ζ : E} {n q : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (hn₄ : 4 ∣ n) (hq₄ : 4 ∣ q)
-    {m : ℕ} {w M D L W B : ℝ} (hU : logLevelMin m w M D L ∈ Icc W B) (hwidth : W ≤ √L)
-    (hwindow : ∀ U ∈ Icc W B,
-      ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧ log (p : ℝ) ∈ Icc U (U + W)) :
+    {m : ℕ} {w M D L W : ℝ}
+    (hwindow : ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧
+      log (p : ℝ) ∈ Icc (logLevelMin m w M D L) (logLevelMin m w M D L + W)) :
     ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧
-      log (p : ℝ) ∈ Icc (logLevelMin m w M D L) (logLevelMin m w M D L + √L) ∧
+      log (p : ℝ) ∈ Icc (logLevelMin m w M D L) (logLevelMin m w M D L + W) ∧
       ∃ z : 𝓞 E, z * ringOfIntegersComplexConj E z = p := by
-  obtain ⟨p, hp, hpq, hpU⟩ := hwindow _ hU
+  obtain ⟨p, hp, hpq, hpU⟩ := hwindow
   have hp₄ : p % 4 = 1 := hpq.of_dvd hq₄
   obtain ⟨a, ha⟩ := hn₄
-  have hfour : IsPrimitiveRoot (ζ ^ a) 4 := hζ.pow hn (by simpa [Nat.mul_comm] using ha)
+  have hfour : IsPrimitiveRoot (ζ ^ a) 4 := hζ.pow hn (ha.trans (Nat.mul_comm _ _))
   obtain ⟨z, hz⟩ := hp.exists_mul_ringOfIntegersComplexConj_eq (by omega : p % 4 ≠ 3) hfour
-  exact ⟨p, hp, hpq, ⟨hpU.1, hpU.2.trans (add_le_add_right hwidth _)⟩, z, hz⟩
+  exact ⟨p, hp, hpq, hpU, z, hz⟩
 
 end TauCeti.ThetaLift
