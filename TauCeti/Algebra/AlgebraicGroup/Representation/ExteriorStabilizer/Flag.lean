@@ -140,14 +140,6 @@ universe u v w
 variable {k : Type u} {H : Type v} {M : Type w}
   [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup M] [Module k M] [Comodule k H M]
 
-private theorem toMatrix_basePointsRepresentation {d : ℕ} (b : Module.Basis (Fin d) k M)
-    (g : WithConv (H →ₐ[k] k)) :
-    LinearMap.toMatrix b b (basePointsRepresentation (R := k) (H := H) M g) =
-      (coefficientMatrix (C := H) b).map g.ofConv := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, Matrix.map_apply, coefficientMatrix_apply, apply_matrixCoefficient,
-    Module.Basis.coord_apply]
-
 /-- For a basis `b : Module.Basis (Fin d) k M`, the line stabilizer of `exteriorFlagVector k d b` is
 the supremum of the stabilizers of all steps `b.flag r` of the basis flag. -/
 theorem stabilizerHopfIdeal_span_exteriorFlagVector {d : ℕ} (b : Module.Basis (Fin d) k M) :

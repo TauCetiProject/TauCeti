@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
@@ -44,6 +45,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   comodule.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
   a weight vector through the value of the point on its weight.
+* `Module.Basis.toMatrix_basePointsRepresentation`: in a finite basis, the matrix of a base-valued
+  point action is the evaluated coefficient matrix.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_pointsAction_tmul_eq`: geometric fixed-vector
   detection in terms of the convolution-group action.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq`: base-valued points
@@ -181,6 +184,17 @@ theorem apply_matrixCoefficient (g : WithConv (H →ₐ[R] R))
   rw [endOfPoint_tmul, one_smul,
     endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation] at h
   simpa using h.symm
+
+/-- In a finite basis `b`, the matrix of the base-valued point representation of `g` is obtained
+by applying `g` entrywise to the comodule's coefficient matrix. -/
+@[simp]
+theorem _root_.Module.Basis.toMatrix_basePointsRepresentation {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Module.Basis ι R M) (g : WithConv (H →ₐ[R] R)) :
+    LinearMap.toMatrix b b (basePointsRepresentation (R := R) (H := H) M g) =
+      (coefficientMatrix (C := H) b).map g.ofConv := by
+  ext i j
+  rw [LinearMap.toMatrix_apply, Matrix.map_apply, coefficientMatrix_apply, apply_matrixCoefficient,
+    Module.Basis.coord_apply]
 
 section Corestrict
 
