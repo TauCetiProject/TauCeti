@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
-import TauCeti.LinearAlgebra.BilinearForm.Prod
+import TauCeti.LinearAlgebra.BilinearForm.DetRatio
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
@@ -36,6 +36,7 @@ variable
 open LinearMap in
 /-- The relative volume density of the warped metric with respect to the product
 metric is the absolute warping factor to the power of the fibre dimension. -/
+@[simp]
 theorem relativeVolumeDensity_warpedProdTangentSpace
     (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (g₂ : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y))
@@ -58,20 +59,15 @@ theorem relativeVolumeDensity_warpedProdTangentSpace
     rw [BilinForm.congr_apply, ContinuousLinearMap.toBilinForm_apply, warpedProdTangentSpace_inner]
     simp only [h_e, A, B, BilinForm.prod_apply, ContinuousLinearMap.toBilinForm_apply,
       LinearMap.smul_apply, smul_eq_mul]
-  let a := finBasis ℝ (TangentSpace I p.1)
-  let b := finBasis ℝ (TangentSpace J p.2)
-  have ha : (A.toMatrix a).det ≠ 0 :=
-    (a.det_bilinFormToMatrix_pos (g₁.symm p.1) (g₁.pos p.1)).ne'
-  have hb : (B.toMatrix b).det ≠ 0 :=
-    (b.det_bilinFormToMatrix_pos (g₂.symm p.2) (g₂.pos p.2)).ne'
+  have hA : A.Nondegenerate := (BilinForm.nondegenerate_iff_det_ne_zero
+    (finBasis ℝ (TangentSpace I p.1))).mpr
+      ((finBasis ℝ (TangentSpace I p.1)).det_bilinFormToMatrix_pos (g₁.symm p.1) (g₁.pos p.1)).ne'
+  have hB : B.Nondegenerate := (BilinForm.nondegenerate_iff_det_ne_zero
+    (finBasis ℝ (TangentSpace J p.2))).mpr
+      ((finBasis ℝ (TangentSpace J p.2)).det_bilinFormToMatrix_pos (g₂.symm p.2) (g₂.pos p.2)).ne'
   rw [relativeVolumeDensity_def, ← BilinForm.detRatio_congr _ _ e, h_prod, h_warp,
-    (a.prod b).bilinFormDetRatio_eq, BilinForm.toMatrix_prod, BilinForm.toMatrix_prod,
-    Matrix.det_fromBlocks_zero₂₁, Matrix.det_fromBlocks_zero₂₁, map_smul, Matrix.det_smul,
-    Fintype.card_fin]
-  have h_det : (A.toMatrix a).det * (B.toMatrix b).det ≠ 0 := mul_ne_zero ha hb
-  rw [mul_left_comm,
-    mul_div_cancel_right₀ _ h_det, TauCeti.finrank_tangentSpace, ← pow_mul, mul_comm 2, pow_mul,
-    Real.sqrt_sq_eq_abs, abs_pow]
+    BilinForm.detRatio_prod_smul_right _ _ hA hB, TauCeti.finrank_tangentSpace,
+    pow_right_comm (w p.1) 2, Real.sqrt_sq_eq_abs, abs_pow]
 
 variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
   [MeasurableSpace N] [BorelSpace N] [SecondCountableTopology N]
