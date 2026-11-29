@@ -72,7 +72,7 @@ theorem addVal_discr_eq_etaleDiscriminantExponent {A : Type*} [CommRing A] [Alge
   calc
     addVal 𝒪[K] (Algebra.discr 𝒪[K] b) = addVal 𝒪[K] (Algebra.discr 𝒪[K] c) :=
       congrArg (addVal 𝒪[K]) (Algebra.discr_eq_discr_of_algEquiv b eInt)
-    _ = addVal 𝒪[K] (Algebra.discr 𝒪[K] (Pi.basis c₀)) := c.addVal_discr_eq _
+    _ = addVal 𝒪[K] (Algebra.discr 𝒪[K] (Pi.basis c₀)) := c.addVal_discr_eq _ (addVal 𝒪[K])
     _ = ∑ i, addVal 𝒪[K] (Algebra.discr 𝒪[K] (c₀ i)) := by
       rw [TauCeti.Algebra.discr_pi_basis, AddValuation.map_prod]
     _ = ∑ i, ((L i).discriminantExponent : ℕ∞) := by
