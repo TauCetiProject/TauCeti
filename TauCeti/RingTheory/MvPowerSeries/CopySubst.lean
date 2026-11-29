@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Data.Nat.Choose.Multinomial
-import TauCeti.Data.Finsupp.MapDomain.Prod
+import TauCeti.Data.Finsupp.Prod
 
 /-!
 # Substituting a linear combination of copies of the variables
