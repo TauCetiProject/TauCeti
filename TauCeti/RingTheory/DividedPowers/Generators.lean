@@ -85,6 +85,8 @@ structure AdditivePowers where
 
 namespace AdditivePowers
 
+attribute [simp] dpow_null dpow_zero dpow_one
+
 variable {I}
 
 /-- Candidates with the same operations on `I` are equal. -/
@@ -131,6 +133,7 @@ theorem dpow_eqRec {I₁ I₂ : Ideal A} (e : I₁ = I₂) (δ : AdditivePowers 
 variable (δ : AdditivePowers I)
 
 /-- In positive degree a candidate vanishes at `0`. -/
+@[simp]
 theorem dpow_eval_zero {n : ℕ} (hn : n ≠ 0) : δ.dpow n 0 = 0 := by
   have h := δ.dpow_mul (n := n) (a := 0) I.zero_mem
   rwa [zero_mul, zero_pow hn, zero_mul] at h

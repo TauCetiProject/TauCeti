@@ -35,6 +35,8 @@ on `I · A⟨x⟩ + A⟨x⟩₊` in a divided power polynomial algebra.
   uniqueness and unit laws for `supPowers`.
 * `DividedPowers.eq_glue_iff`: `glue γ ε h` is the only divided power structure on `I ⊔ J`
   restricting to `γ` and to `ε`.
+* `DividedPowers.glue_exp_add`: `(glue γ ε h).exp (x + y) = γ.exp x * ε.exp y` for `x ∈ I` and
+  `y ∈ J`.
 * `DividedPowers.glue_comm`, `DividedPowers.glue_of_le_left`, `DividedPowers.glue_of_le_right`,
   `DividedPowers.glue_self`, `DividedPowers.glue_bot`, `DividedPowers.bot_glue`: symmetry,
   dominance, idempotence, and unit laws for gluing.
@@ -310,6 +312,13 @@ theorem ofDividedPowers_glue :
 theorem glue_dpow_add (n : ℕ) {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
     (glue γ ε h).dpow n (x + y) = convolution γ ε n x y := by
   rw [glue, TauCeti.PD.AdditivePowers.toDividedPowers_dpow, supPowers_dpow_add h n hx hy]
+
+/-- At `x + y` with `x ∈ I` and `y ∈ J`, the exponential series of the glued structure factors as
+`γ.exp x * ε.exp y`. -/
+theorem glue_exp_add {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
+    (glue γ ε h).exp (x + y) = γ.exp x * ε.exp y := by
+  ext n
+  rw [exp, PowerSeries.coeff_mk, coeff_exp_mul_exp, glue_dpow_add h n hx hy]
 
 @[simp]
 theorem glue_dpow_of_mem_left (n : ℕ) {x : A} (hx : x ∈ I) :

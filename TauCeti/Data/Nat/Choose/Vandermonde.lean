@@ -164,11 +164,7 @@ theorem sum_filter_antidiagonal_choose (m n a b : ℕ) (hab : a + b = m + n) :
     ext <;> omega
   · intro p hp hne
     have hle : p.1 ≤ a ∧ p.2 ≤ b := by
-      by_contra h
-      rw [not_and_or, not_le, not_le] at h
-      rcases h with h1 | h2
-      · exact hne (by rw [Nat.choose_eq_zero_of_lt h1, zero_mul])
-      · exact hne (by rw [Nat.choose_eq_zero_of_lt h2, mul_zero])
+      simpa only [mul_ne_zero_iff, Nat.choose_ne_zero_iff] using hne
     rw [mem_antidiagonal] at hp
     refine ⟨(p, (a - p.1, b - p.2)), ?_, hne, rfl⟩
     simp only [mem_filter, mem_product, mem_antidiagonal, Prod.mk.injEq]
