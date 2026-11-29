@@ -1,0 +1,51 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import TauCeti.Topology.Homotopy.Isotopy.Basic
+import TauCeti.Topology.Homotopy.AmbientIsotopyConj
+
+/-!
+# The group of ambient isotopy classes of homeomorphisms
+
+An ambient isotopy is a continuous family whose level-preserving total map is a
+homeomorphism. Its endpoint lies in a normal subgroup of all self-homeomorphisms.
+-/
+
+public section
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- Homeomorphisms joined to the identity by an ambient isotopy. -/
+noncomputable def ambientIsotopicToIdSubgroup (X : Type*) [TopologicalSpace X] :
+    Subgroup (X ≃ₜ X) where
+  carrier := Set.range (AmbientIsotopy.finalHomeomorph (Y := X))
+  one_mem' := ⟨AmbientIsotopy.refl X, AmbientIsotopy.finalHomeomorph_refl⟩
+  mul_mem' := by
+    rintro _ _ ⟨Φ, rfl⟩ ⟨Ψ, rfl⟩
+    exact ⟨Ψ.trans Φ, AmbientIsotopy.finalHomeomorph_trans Ψ Φ⟩
+  inv_mem' := by
+    rintro _ ⟨Φ, rfl⟩
+    exact ⟨Φ.symm, Φ.finalHomeomorph_symm⟩
+
+@[simp]
+theorem mem_ambientIsotopicToIdSubgroup {f : X ≃ₜ X} :
+    f ∈ ambientIsotopicToIdSubgroup X ↔ ∃ Φ : AmbientIsotopy X, Φ.finalHomeomorph = f :=
+  Iff.rfl
+
+instance ambientIsotopicToIdSubgroup.normal : (ambientIsotopicToIdSubgroup X).Normal where
+  conj_mem f hf g := by
+    obtain ⟨Φ, rfl⟩ := mem_ambientIsotopicToIdSubgroup.1 hf
+    exact mem_ambientIsotopicToIdSubgroup.2 ⟨Φ.conj g, Φ.finalHomeomorph_conj g⟩
+
+/-- The self-homeomorphisms of a space modulo ambient isotopy. -/
+abbrev AmbientMappingClassGroup (X : Type*) [TopologicalSpace X] :=
+  (X ≃ₜ X) ⧸ ambientIsotopicToIdSubgroup X
+
+end TauCeti
