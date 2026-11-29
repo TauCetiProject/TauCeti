@@ -11,6 +11,7 @@ import Mathlib.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.RepNorm
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.GaloisModule
 import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.GaloisInvariance
 
 /-!
 # Hilbert 90 on norm-one ideles
@@ -68,10 +69,6 @@ theorem ideleNormMap_eq_one_iff_exists_div_smul {K L : Type} [Field K] [NumberFi
     refine ⟨(Rep.toAdditive b).toMul⁻¹, ?_⟩
     simpa only [smul_inv', inv_div_inv] using h
   · rintro ⟨y, rfl⟩
-    have heq : ideleNormMap K L (σ • y) = ideleNormMap K L y := by
-      apply ideleExtension_injective K L
-      simp only [ideleExtension_ideleNormMap, ← idele_smul_def, smul_smul]
-      exact Fintype.prod_equiv (Equiv.mulRight σ) _ _ fun _ ↦ rfl
-    rw [map_div, heq, div_self']
+    rw [map_div, ideleNormMap_smul, div_self']
 
 end TauCeti.GlobalNumberFields
