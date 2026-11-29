@@ -75,12 +75,9 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     obtain rfl : p = 1 := by omega
     simp at hchar
   let q : R[X] := X ^ p - X - C a
-  -- The perturbation of the leading term has degree at most one.
   have hlt : (X + C a : R[X]).degree < p := by
-    refine (degree_add_le _ _).trans_lt ?_
-    rw [degree_X, max_lt_iff]
-    exact ⟨WithBot.coe_lt_coe.mpr hp,
-      degree_C_le.trans_lt (WithBot.coe_lt_coe.mpr (Nat.zero_lt_of_lt hp))⟩
+    rw [degree_X_add_C]
+    exact WithBot.coe_lt_coe.mpr hp
   have hq : q = X ^ p - (X + C a) := by dsimp [q]; abel
   have hmonic : q.Monic := hq ▸ monic_X_pow_sub hlt
   have hderiv : q.derivative = -1 := by
@@ -91,11 +88,8 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
   let B := CommRingCat.of (AdjoinRoot q)
   let f : R ⟶ B := CommRingCat.ofHom (algebraMap R B)
   have hdeg : q.natDegree = p := by
-    have hne : (X + C a : R[X]) ≠ 0 := fun h ↦
-      (one_ne_zero (α := R)) (by simpa using congrArg (fun f : R[X] ↦ f.coeff 1) h)
-    have hlt' : (X + C a : R[X]).natDegree < p := (natDegree_lt_iff_degree_lt hne).2 hlt
-    rw [hq, natDegree_sub_eq_left_of_natDegree_lt, natDegree_X_pow]
-    simpa only [natDegree_X_pow] using hlt'
+    dsimp [q]
+    rw [natDegree_sub_C, natDegree_X_pow_sub_X hp]
   -- A monic polynomial of positive degree gives a free algebra of positive rank.
   have : Module.Free R (AdjoinRoot q) := hmonic.free_adjoinRoot
   have : Nontrivial (AdjoinRoot q) :=
