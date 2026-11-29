@@ -14,12 +14,13 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 /-!
 # Examples: the weighted compact form pair
 
-The **weighted pair** is the running example of the compact-form-pair layers of the variational
-roadmap. In weighted coordinates it is `V = {u | Σ (n+1)² |uₙ|² < ∞}`, `H = ℓ²`, `j` the inclusion
-and `a(u, v) = Σ (n+1)² conj(uₙ) vₙ`. Transported along the isometry `u ↦ ((n+1) uₙ)` of `V` onto
-`ℓ²`, it is the **diagonal-map pair** built here: `V = H = ℓ²(ℕ, 𝕜)`, the inclusion is the diagonal
-map `(j u)ₙ = uₙ / (n+1)` and the form is the inner product of `V`, so the energy is `q(u) = ‖u‖²`.
-The weighted vector `eₙ` corresponds to `(n+1) eₙ` here: it has energy `(n+1)²` and `‖j·‖ = 1`.
+The **weighted pair** is a basic infinite-dimensional compact form pair, illustrating constrained
+minima, empty constraint spheres and the Euler–Lagrange equation. In weighted coordinates it is
+`V = {u | Σ (n+1)² |uₙ|² < ∞}`, `H = ℓ²`, `j` the inclusion and `a(u, v) = Σ (n+1)² conj(uₙ) vₙ`.
+Transported along the isometry `u ↦ ((n+1) uₙ)` of `V` onto `ℓ²`, it is the **diagonal-map pair**
+built here: `V = H = ℓ²(ℕ, 𝕜)`, the inclusion is the diagonal map `(j u)ₙ = uₙ / (n+1)` and the
+form is the inner product of `V`, so the energy is `q(u) = ‖u‖²`. The weighted vector `eₙ`
+corresponds to `(n+1) eₙ` here: it has energy `(n+1)²` and `‖j·‖ = 1`.
 
 * `TauCeti.Examples.WeightedPair.weightedPair`: the pair, with `c = 1` and `ω = 0`; `j` is
   compact (its coefficients tend to `0`), injective and of dense range (its range contains the
@@ -64,10 +65,12 @@ variable (𝕜) in
 def j : L2 𝕜 →L[𝕜] L2 𝕜 := lp.diagonalCLM (lp.ofAntitone 𝕜 antitone_one_div_add_one)
 
 /-- `j` divides the `n`-th coordinate by `n + 1`. -/
+@[simp]
 theorem j_apply (u : L2 𝕜) (n : ℕ) : j 𝕜 u n = u n / (n + 1) := by
   simp [j, lp.ofAntitone_apply, div_eq_inv_mul]
 
 /-- `j` maps `a eₙ` to `(a / (n + 1)) eₙ`. -/
+@[simp]
 theorem j_single (n : ℕ) (a : 𝕜) : j 𝕜 (lp.single 2 n a) = lp.single 2 n (a / (n + 1)) := by
   simp [j, lp.ofAntitone_apply, div_eq_inv_mul]
 
@@ -84,29 +87,17 @@ theorem injective_j : Function.Injective (j 𝕜) :=
 /-- `j` has dense range: its range contains every coordinate vector `eₙ = j ((n + 1) eₙ)`, and
 these span a dense subspace of `ℓ²`. -/
 theorem denseRange_j : DenseRange (j 𝕜) := by
-  let b : HilbertBasis ℕ 𝕜 (L2 𝕜) := HilbertBasis.ofRepr (LinearIsometryEquiv.refl 𝕜 _)
-  have hb (n : ℕ) : b n = e 𝕜 n := by
-    rw [← b.repr_symm_single]
-    rfl
+  let b : HilbertBasis ℕ 𝕜 (L2 𝕜) := default
   have hle : Submodule.span 𝕜 (range b) ≤ LinearMap.range (j 𝕜 : L2 𝕜 →ₗ[𝕜] L2 𝕜) :=
     Submodule.span_le.2 <| by
       rintro _ ⟨n, rfl⟩
       refine ⟨lp.single 2 n ((n : 𝕜) + 1), ?_⟩
-      rw [hb, ContinuousLinearMap.coe_coe, j_single, div_self (by exact_mod_cast n.succ_ne_zero)]
+      rw [HilbertBasis.default_apply, ContinuousLinearMap.coe_coe, j_single,
+        div_self (by exact_mod_cast n.succ_ne_zero)]
   have htop := b.dense_span
   rw [eq_top_iff] at htop
   exact Submodule.dense_iff_topologicalClosure_eq_top.2
     (eq_top_iff.2 (htop.trans (Submodule.topologicalClosure_mono hle)))
-
-/-- The squared norm of `u ∈ ℓ²` is `Σ |uₙ|²`. -/
-theorem norm_sq_eq_tsum (u : L2 𝕜) : ‖u‖ ^ 2 = ∑' n, ‖u n‖ ^ 2 := by
-  have h := lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal) u
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h
-
-/-- The sequence `|uₙ|²` of `u ∈ ℓ²` is summable. -/
-theorem summable_norm_sq (u : L2 𝕜) : Summable fun n ↦ ‖u n‖ ^ 2 := by
-  have h := (lp.memℓp u).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h
 
 /-- `‖j u‖ ≤ ‖u‖`. -/
 theorem norm_j_le (u : L2 𝕜) : ‖j 𝕜 u‖ ≤ ‖u‖ := by
@@ -175,8 +166,9 @@ theorem j_mem_orthogonal_iff (u : L2 𝕜) :
 
 /-- If `u₀ = 0`, then `4 ‖j u‖² ≤ ‖u‖²`: every remaining coefficient of `j` is at most `1/2`. -/
 theorem four_mul_norm_j_sq_le (u : L2 𝕜) (hu : u 0 = 0) : 4 * ‖j 𝕜 u‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-  rw [norm_sq_eq_tsum, norm_sq_eq_tsum, ← tsum_mul_left]
-  refine (summable_norm_sq (j 𝕜 u)).mul_left 4 |>.tsum_le_tsum (fun n ↦ ?_) (summable_norm_sq u)
+  have h (w : L2 𝕜) : HasSum (fun n ↦ ‖w n‖ ^ 2) (‖w‖ ^ 2) := by
+    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by simp) w
+  refine hasSum_le (fun n ↦ ?_) ((h (j 𝕜 u)).mul_left 4) (h u)
   rcases n with _ | n
   · simp [j_apply, hu]
   · rw [j_apply, norm_div, div_pow]
@@ -210,8 +202,7 @@ theorem isMinOn_energy_unitConstraint_orthogonal :
 
 /-- The energy of `2 e₁` is `4`. -/
 theorem energy_two_e_one : (weightedPair 𝕜).energy ((2 : 𝕜) • e 𝕜 1) = 4 := by
-  simp
-  norm_num
+  norm_num [norm_smul, norm_e]
 
 /-- The vector `x = (1/(n + 1))ₙ` of `ℓ²`. -/
 def x : L2 𝕜 :=
@@ -224,6 +215,10 @@ def x : L2 𝕜 :=
     push_cast
     rw [div_pow, one_pow]⟩
 
+/-- The coordinates of `x` are `xₙ = 1/(n + 1)`. -/
+@[simp]
+theorem x_apply (n : ℕ) : (x : L2 𝕜) n = 1 / ((n : 𝕜) + 1) := (rfl)
+
 /-- **The sphere of the line `W = span{x}`, `xₙ = 1/(n + 1)`, is empty** although `W ≠ 0`:
 `j u = c x` forces `uₙ = c` for every `n`, which lies in `ℓ²` only for `c = 0`. -/
 theorem unitConstraint_span_eq_empty : (weightedPair 𝕜).unitConstraint (𝕜 ∙ x) = ∅ := by
@@ -233,13 +228,13 @@ theorem unitConstraint_span_eq_empty : (weightedPair 𝕜).unitConstraint (𝕜 
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hW
   have hcoord (n : ℕ) : u n = c := by
     have h := congrArg (fun v : L2 𝕜 ↦ v n) hc
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, j_apply] at h
+    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, j_apply, x_apply] at h
     have hn : ((n : 𝕜) + 1) ≠ 0 := by exact_mod_cast n.succ_ne_zero
-    change c * (1 / ((n : 𝕜) + 1)) = u n / ((n : 𝕜) + 1) at h
     field_simp at h
     exact h.symm
   have hs : Summable fun _ : ℕ ↦ ‖c‖ ^ 2 := by
-    simpa only [hcoord] using summable_norm_sq u
+    simpa only [ENNReal.toReal_ofNat, Real.rpow_two, hcoord] using
+      (lp.hasSum_norm (p := 2) (by simp) u).summable
   have hc0 : c = 0 := by
     simpa using (summable_const_iff (‖c‖ ^ 2)).1 hs
   have hu0 : j 𝕜 u = 0 := by rw [← hc, hc0, zero_smul]
@@ -250,8 +245,7 @@ theorem unitConstraint_span_eq_empty : (weightedPair 𝕜).unitConstraint (𝕜 
 theorem not_isClosed_toWeakSpace_unitConstraint_top :
     ¬ IsClosed (toWeakSpace 𝕜 (L2 𝕜) '' (weightedPair 𝕜).unitConstraint ⊤) :=
   (weightedPair 𝕜).not_isClosed_toWeakSpace_unitConstraint_top fun h ↦
-    (HilbertBasis.ofRepr (LinearIsometryEquiv.refl 𝕜 (L2 𝕜))).infinite_iff_not_finiteDimensional.1
-      inferInstance h
+    (default : HilbertBasis ℕ 𝕜 (L2 𝕜)).infinite_iff_not_finiteDimensional.1 inferInstance h
 
 /-! ### The Euler–Lagrange equations -/
 
