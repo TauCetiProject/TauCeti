@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 import TauCeti.NumberTheory.LSeries.GaussianCutoff
 import TauCeti.NumberTheory.LSeries.GaussianWindow
-import TauCeti.NumberTheory.LSeries.PrimeWindow
+import TauCeti.NumberTheory.LSeries.PrimeWindow.Basic
+import TauCeti.NumberTheory.LSeries.PrimeWindow.LeftArc
 import TauCeti.NumberTheory.LSeries.ResidueClassTail
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.VonMangoldt
 
@@ -63,31 +64,58 @@ private theorem exists_logarithmicWindow_partition (U W : ℝ) :
     · exact hn (mem_union_left _ (mem_filter.mpr ⟨hnB, hlt⟩))
     · exact hn (mem_union_right _ (mem_filter.mpr ⟨hnB, le_of_not_gt hlt⟩))
 
--- The uncut numerator provides exactly the continuation and size inputs for the left arc.
 private theorem residueClassNumerator_disk {q : ℕ} [NeZero q] (a : (ZMod q)ˣ) {X : ℝ}
-    (hX : 0 < X) (hd : ∀ (χ : DirichletCharacter ℂ q) (z : ℂ), ‖z‖ ≤ X⁻¹ →
-      χ.entireLFunction (1 + z) ≠ 0 ∧ ‖logDeriv χ.entireLFunction (1 + z)‖ ≤ X) :
-    DiffContOnCl ℂ (residueClassTailNumerator a ∅) (ball 0 X⁻¹) ∧
-      ∀ z : ℂ, ‖(X : ℂ) * z‖ = 1 → ‖residueClassTailNumerator a ∅ z‖ ≤ 2 := by
-  constructor
-  · apply DifferentiableOn.diffContOnCl
-    intro z hz
-    have hz' : ‖z‖ ≤ X⁻¹ := by
-      simpa only [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall hz
-    have ha := analyticAt_residueClassTailNumerator a ∅ (z := z)
-      (by simpa only [entireLFunction_one] using (hd 1 z hz').1)
-      (fun χ hχ ↦ by simpa only [entireLFunction_of_ne_one hχ] using (hd χ z hz').1)
-    exact ha.differentiableAt.differentiableWithinAt
-  · intro z hz
-    have hzn : ‖z‖ = X⁻¹ := by
-      rw [norm_mul, norm_real, Real.norm_of_nonneg hX.le] at hz
-      exact eq_inv_of_mul_eq_one_right hz
-    refine (norm_residueClassTailNumerator_empty_le a
-      (by simpa only [entireLFunction_one] using (hd 1 z hzn.le).2)
-      (fun χ hχ ↦ by simpa only [entireLFunction_of_ne_one hχ] using (hd χ z hzn.le).2)).trans ?_
-    rw [hzn, inv_mul_cancel₀ hX.ne']
-    have ht : (1 : ℝ) ≤ q.totient := by exact_mod_cast Nat.totient_pos.mpr (NeZero.pos q)
-    linarith [inv_le_one_of_one_le₀ ht]
+    (hd : ∀ (χ : DirichletCharacter ℂ q) (z : ℂ), ‖z‖ ≤ X⁻¹ → χ.entireLFunction (1 + z) ≠ 0) :
+    DiffContOnCl ℂ (residueClassTailNumerator a ∅) (ball 0 X⁻¹) := by
+  apply DifferentiableOn.diffContOnCl
+  intro z hz
+  have hz' : ‖z‖ ≤ X⁻¹ := by
+    simpa only [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall hz
+  have ha := analyticAt_residueClassTailNumerator a ∅ (z := z)
+    (by simpa only [entireLFunction_one] using hd 1 z hz')
+    (fun χ hχ ↦ by simpa only [entireLFunction_of_ne_one hχ] using hd χ z hz')
+  exact ha.differentiableAt.differentiableWithinAt
+
+-- The shifted cutoff is at most `2 * U`, so the reference factor is at most one.
+private theorem exp_gaussianShift_mul_inv_le_one {X U : ℝ} {z : ℂ}
+    (hz : ‖(X : ℂ) * z‖ ≤ 1) (hU : X ^ 2 ≤ U) :
+    Real.exp ((U + gaussianShift X z) * U⁻¹ - 2) ≤ 1 := by
+  obtain rfl | hUpos := ((sq_nonneg X).trans hU).eq_or_lt
+  · norm_num [Real.exp_le_one_iff]
+  rw [Real.exp_le_one_iff, ← div_eq_mul_inv, sub_nonpos, div_le_iff₀ hUpos]
+  linarith [(gaussianShift_mem_Icc hz).2]
+
+-- Specialize the exact finite-polynomial estimate to the reference point `1 + 1/U`.
+private theorem norm_gaussian_mul_residueClassTailNumerator_le_left {q : ℕ} [NeZero q]
+    (a : (ZMod q)ˣ) (S : Finset ℕ) {X U : ℝ} {z : ℂ} (hX : 1 ≤ X) (hU : X ^ 2 ≤ U)
+    (hz : ‖(X : ℂ) * z‖ = 1) (hre : z.re ≤ U⁻¹)
+    (hS : ∀ n ∈ S, (Real.log n - (U + gaussianShift X z)) * (U⁻¹ - z.re) ≤ 0)
+    (hd : ∀ χ : DirichletCharacter ℂ q, ‖logDeriv χ.entireLFunction (1 + z)‖ ≤ X)
+    (href : ∑ n ∈ S, ‖_root_.LSeries.term (fun k ↦ (residueClass (a : ZMod q) k : ℂ))
+      (1 + (U⁻¹ : ℝ)) n‖ ≤ U) :
+    ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) *
+      residueClassTailNumerator a S z‖ ≤ 3 * U := by
+  have hXpos : 0 < X := zero_lt_one.trans_le hX
+  have hU₁ : 1 ≤ U := by nlinarith
+  have hnr : ‖z‖ * X = 1 := by
+    rwa [norm_mul, norm_real, Real.norm_of_nonneg hXpos.le, mul_comm] at hz
+  have hn : ‖z‖ ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.mpr hX) (norm_nonneg z)]
+  have hf := exp_gaussianShift_mul_inv_le_one hz.le hU
+  have hG : ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2)‖ ≤ 1 := by
+    rw [norm_exp_gaussian_eq hz]
+    refine (Real.exp_le_exp.mpr ?_).trans hf
+    have hshift := (gaussianShift_mem_Icc hz.le).1
+    exact sub_le_sub_right (mul_le_mul_of_nonneg_left hre (by positivity)) _
+  have hb := norm_gaussian_mul_residueClassTailNumerator_le a S hz hS
+    (by simpa only [entireLFunction_one] using hd 1)
+    (fun χ hχ ↦ by simpa only [entireLFunction_of_ne_one hχ] using hd χ)
+  refine hb.trans ?_
+  rw [hnr]
+  have ht : (1 : ℝ) ≤ q.totient := by exact_mod_cast Nat.totient_pos.mpr (NeZero.pos q)
+  have h₁ := mul_le_of_le_one_left (by positivity : 0 ≤ (q.totient : ℝ)⁻¹ + 1) hG
+  have h₂ := (mul_le_of_le_one_left (by positivity) hn).trans
+    ((mul_le_of_le_one_left (by positivity) hf).trans href)
+  linarith [inv_le_one_of_one_le₀ ht]
 
 /-- If all the pole-removed L-functions modulo `q` are nonzero with logarithmic derivative at
 most `X` in norm on `‖s - 1‖ ≤ 1/X`, every reduced class modulo `q` has a prime with logarithm in
@@ -108,40 +136,37 @@ theorem eventually_exists_prime_log_mem_Icc_of_logDeriv_bound (A : ℕ) :
   have hXsq : X ≤ X ^ 2 := by nlinarith
   have hUpos : 0 < U := hXpos.trans_le (hXsq.trans hU)
   obtain ⟨S, M, hSM, hS, hM, hfar⟩ := exists_logarithmicWindow_partition U (X ^ 2)
-  obtain ⟨hF, hFle⟩ := residueClassNumerator_disk a hXpos (fun χ z hz ↦
-    hd χ (1 + z) (by simpa only [add_comm (1 : ℂ), add_sub_cancel_right] using hz))
-  have hout (V : Set ℕ) {z : ℂ} (hz : ‖(X : ℂ) * z‖ = 1)
-      (hcut : ∀ n ∈ V, (Real.log n - (U + gaussianShift X z)) * (U⁻¹ - z.re) ≤ 0) :
-      ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) *
-        ∑' n : V, _root_.LSeries.term (fun k ↦ (residueClass (a : ZMod q) k : ℂ)) (1 + z) n‖ ≤
-        U := by
-    obtain ⟨B, hB, hBU⟩ := hU₀ U (hX₀.trans (hXsq.trans hU))
-      (fun k ↦ (residueClass (a : ZMod q) k : ℂ)) V (fun n _ _ ↦ by
-        simpa only [norm_real, Real.norm_of_nonneg (residueClass_nonneg _ _)] using
-          residueClass_le (a : ZMod q) n)
-    obtain ⟨L, hL, hle⟩ := exists_hasSum_term_gaussian_bound _ V hz hU hcut hB
-    have hsign : (U * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2).re +
-        (2 - U * z - (X : ℂ) / 4 * (1 + X * z) ^ 2).re = 0 := by
-      have hc : (U * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) +
-          (2 - U * z - (X : ℂ) / 4 * (1 + X * z) ^ 2) = 0 := by ring
-      rw [← add_re, hc, zero_re]
-    rw [hL.tsum_eq, norm_mul, norm_exp]
-    refine (mul_le_mul_of_nonneg_left hle (Real.exp_pos _).le).trans ?_
-    simpa only [← mul_assoc, ← Real.exp_add, hsign, Real.exp_zero, one_mul] using hBU
+  have hd' (χ : DirichletCharacter ℂ q) (z : ℂ) (hz : ‖z‖ ≤ X⁻¹) :=
+    hd χ (1 + z) (by simpa only [add_comm (1 : ℂ), add_sub_cancel_right] using hz)
+  have hF := residueClassNumerator_disk a (fun χ z hz ↦ (hd' χ z hz).1)
+  have href (V : Set ℕ) := hU₀ U (hX₀.trans (hXsq.trans hU))
+    (fun k ↦ (residueClass (a : ZMod q) k : ℂ)) V (fun n _ _ ↦ by
+      simpa only [norm_real, Real.norm_of_nonneg (residueClass_nonneg _ _)] using
+        residueClass_le (a : ZMod q) n)
   refine hdetect (NeZero.ne q) hU hUA hq (a : ZMod q) S M hSM hM (residueClassTailNumerator a ∅)
-    hF (residueClassTailNumerator_zero a ∅) (fun z hz _ ↦ hFle z hz) ?_ ?_ ?_ ?_
+    hF (residueClassTailNumerator_zero a ∅) ?_ ?_ ?_ ?_
   · intro z hz hre
-    rw [← Finset.tsum_subtype']
-    exact hout (↑S : Set ℕ) hz fun n hn ↦
-      mul_nonpos_of_nonpos_of_nonneg (by linarith [hS n hn, (gaussianShift_mem_Icc hz.le).1])
-        (sub_nonneg.mpr hre)
+    have hzn : ‖z‖ = X⁻¹ := by
+      rw [norm_mul, norm_real, Real.norm_of_nonneg hXpos.le] at hz
+      exact eq_inv_of_mul_eq_one_right hz
+    obtain ⟨B, hB, hBU⟩ := href (↑S : Set ℕ)
+    rw [← residueClassTailNumerator_eq_empty_sub]
+    refine norm_gaussian_mul_residueClassTailNumerator_le_left a S hX hU hz hre ?_
+      (fun χ ↦ (hd' χ z hzn.le).2) (by rwa [← Finset.tsum_subtype', hB.tsum_eq])
+    exact fun n hn ↦ mul_nonpos_of_nonpos_of_nonneg
+      (by linarith [hS n hn, (gaussianShift_mem_Icc hz.le).1]) (sub_nonneg.mpr hre)
   · intro z _ hre
     have hsum := hasSum_residueClassTailNumerator_div a ∅ ((inv_pos.mpr hUpos).trans hre)
     exact ((Finset.hasSum_iff_compl ∅).mpr (by simpa using hsum))
   · intro z hz hre
-    exact hout (↑(S ∪ M) : Set ℕ)ᶜ hz fun n hn ↦
+    obtain ⟨B, hB, hBU⟩ := href (↑(S ∪ M) : Set ℕ)ᶜ
+    obtain ⟨L, hL, hle⟩ := exists_hasSum_term_gaussian_bound _ _ (U := U) hz (fun n hn ↦
       mul_nonpos_of_nonneg_of_nonpos (by linarith [hfar n hn, (gaussianShift_mem_Icc hz.le).2])
-        (sub_nonpos.mpr hre.le)
+        (sub_nonpos.mpr hre.le)) hB
+    have hB₀ : 0 ≤ B := by rw [← hB.tsum_eq]; exact tsum_nonneg fun _ ↦ norm_nonneg _
+    rw [hL.tsum_eq]
+    exact hle.trans ((mul_le_of_le_one_left hB₀
+      (exp_gaussianShift_mul_inv_le_one hz.le hU)).trans hBU)
   · intro hfree z hz _
     exact hmiddle (a : ZMod q) M hU hz.le hM fun p hp hp' he ↦ hfree p hp ⟨hp', he⟩
 
