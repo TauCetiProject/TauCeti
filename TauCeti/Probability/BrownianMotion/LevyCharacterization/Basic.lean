@@ -10,19 +10,13 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.Process.Predictable.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Probability.Distributions.Gaussian.Real
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Probability.BrownianMotion.Martingale
-import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
 import TauCeti.Probability.Independence.CharacteristicFunction
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Exponential.Local
 import TauCeti.Probability.Martingale.Local.Version
-import TauCeti.Probability.Martingale.QuadraticSums
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Topology.Instances.NNReal.UniformGrid
 
 /-!
 # Scalar Lévy characterization of Brownian motion
@@ -95,14 +89,13 @@ theorem isFilteredPreBrownianReal_sub_initialValue [IsProbabilityMeasure P] {M :
     (hQ : Locally (fun Y ↦ Martingale Y ℱ P) ℱ (fun t ω ↦ M t ω ^ 2 - M 0 ω ^ 2 - (t : ℝ)) P)
     (hcont : ∀ᵐ ω ∂P, Continuous (M · ω)) (hA : Adapted ℱ M) :
     IsFilteredPreBrownianReal ℱ (fun t ω ↦ M t ω - M 0 ω) P :=
-  have hQ1 : Locally (fun Y ↦ Martingale Y ℱ P) ℱ
-      (fun t ω ↦ M t ω ^ 2 - M 0 ω ^ 2 - ((1 : ℝ≥0) : ℝ) * (t : ℝ)) P := by simpa using hQ
   (show Adapted ℱ (fun t ω ↦ M t ω - M 0 ω) from fun t ↦
     (hA t).sub ((hA 0).mono (ℱ.mono bot_le) le_rfl)).isFilteredPreBrownianReal
-    (ae_of_all P fun _ ↦ sub_self _) (fun _ _ hst ↦ by simpa only [Pi.sub_def,
-        sub_sub_sub_cancel_right, one_mul] using hasLaw_sub_gaussianReal hM hQ1 hcont hst)
-    (fun _ _ hst ↦ by
-      simpa only [Pi.sub_def, sub_sub_sub_cancel_right] using indep_comap_sub hM hQ1 hcont hst)
+    (ae_of_all P fun _ ↦ sub_self _) (fun _ _ hst ↦ by
+      simpa only [Pi.sub_def, sub_sub_sub_cancel_right, one_mul] using
+        hasLaw_sub_gaussianReal (c := 1) hM (by simpa using hQ) hcont hst) (fun _ _ hst ↦ by
+      simpa only [Pi.sub_def, sub_sub_sub_cancel_right] using
+        indep_comap_sub (c := 1) hM (by simpa using hQ) hcont hst)
 
 /-- **Predictable centered Brownian version and initial-value decomposition (arbitrary start).**
 Without assuming literal adaptation of `M`, if `M` is an almost-surely continuous real local
@@ -119,15 +112,13 @@ theorem exists_isStronglyPredictable_indist_sub_initialValue_isFilteredPreBrowni
       M ≡ᵐ[P] (fun t ω ↦ Y₀ ω + W t ω) ∧ W ≡ᵐ[P] (fun t ω ↦ M t ω - M 0 ω) ∧
       IsBrownianReal W P ∧ IsFilteredPreBrownianReal ℱ W P := by
   obtain ⟨Y, hYp, hYM, hYc, hYl, _, hQY⟩ :=
-    hM.exists_isStronglyPredictable_indist_sq_sub_initialValue_sub (A := fun t _ ↦ (t : ℝ)) hQ
+    hM.exists_isStronglyPredictable_indist_sq_sub_initialValue_sub hQ
       NNReal.continuous_coe.isStronglyPredictable_fst hcont (ae_of_all P fun _ _ ↦ rfl)
-  have hFW : IsFilteredPreBrownianReal ℱ (fun t ω ↦ Y t ω - Y 0 ω) P :=
-    isFilteredPreBrownianReal_sub_initialValue hYl hQY hYc
-      hYp.isStronglyProgressive.stronglyAdapted.adapted
-  exact ⟨Y 0, fun t ω ↦ Y t ω - Y 0 ω, hYp.stronglyAdapted 0,
-    by simpa only [bot_eq_zero] using hYp.sub_initialValue,
-    hYM.mono fun _ hω t ↦ by simp [hω t], hYM.mono fun _ hω t ↦ by simp [hω t, hω 0],
-    ⟨hFW.toIsPreBrownianReal, hYc.mono fun _ h ↦ h.sub continuous_const⟩, hFW⟩
+  have hFW := isFilteredPreBrownianReal_sub_initialValue hYl hQY hYc
+    hYp.isStronglyProgressive.stronglyAdapted.adapted
+  exact ⟨Y 0, fun t ω ↦ Y t ω - Y 0 ω, hYp.stronglyAdapted 0, by simpa only [bot_eq_zero] using
+    hYp.sub_initialValue, hYM.mono fun _ hω t ↦ by simp [hω t], hYM.mono fun _ hω t ↦ by
+    simp [hω t, hω 0], ⟨hFW.toIsPreBrownianReal, hYc.mono fun _ h ↦ h.sub continuous_const⟩, hFW⟩
 
 /-- **Lévy's characterization (law form, arbitrary start, no literal adaptation).**
 If `M` is an almost-surely continuous real local martingale on a probability space and
@@ -154,7 +145,7 @@ theorem exists_isStronglyPredictable_indist_isFilteredPreBrownianReal [IsProbabi
     ∃ W : ℝ≥0 → Ω → ℝ, IsStronglyPredictable ℱ W ∧ W ≡ᵐ[P] M ∧
       IsBrownianReal W P ∧ IsFilteredPreBrownianReal ℱ W P := by
   obtain ⟨Y, hYp, hYM, hYc, hYl, _, hQY⟩ :=
-    hM.exists_isStronglyPredictable_indist_sq_sub_initialValue_sub (A := fun t _ ↦ (t : ℝ)) hQ
+    hM.exists_isStronglyPredictable_indist_sq_sub_initialValue_sub hQ
       NNReal.continuous_coe.isStronglyPredictable_fst hcont (h0.mono fun _ h0ω _ ↦ by simp [h0ω])
   have hYa := hYp.isStronglyProgressive.stronglyAdapted.adapted
   have hFY := (isFilteredPreBrownianReal_sub_initialValue hYl hQY hYc hYa).congr hYa fun _ ↦
@@ -196,36 +187,10 @@ on `ℱ` is automatically a filtered pre-Brownian motion relative to `ℱ`: in p
 increment `B t - B s` (`s ≤ t`) is independent of `ℱ s`. -/
 theorem isFilteredPreBrownianReal_of_locally_martingale (hB : IsBrownianReal B P)
     (hA : Adapted ℱ B) (hloc : Locally (fun Y ↦ Martingale Y ℱ P) ℱ B P) :
-    IsFilteredPreBrownianReal ℱ B P := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hBM := hB.martingale_of_locally_martingale hA hloc
-  refine Locally.isFilteredPreBrownianReal hloc (Locally.of_prop ?_) hB.eval_zero_ae_eq_zero
-    hB.cont hA
-  have hQ_adapt : StronglyAdapted ℱ (fun t ω ↦ B t ω ^ 2 - (t : ℝ)) := fun t ↦
-    ((hA t).pow_const 2 |>.sub measurable_const).stronglyMeasurable
-  rw [hQ_adapt.martingale_iff_setIntegral_eq
-    fun t ↦ (hB.integrable_pow_eval t 2).sub (integrable_const (t : ℝ))]; intro s t hst E hE
-  have hsq_lim := hB.toIsPreBrownianReal.tendsto_integral_sq_quadraticSum_sub (a := s) (b := t)
-    (grid := uniformGridFin s t) (δ := fun k ↦ ((t : ℝ) - s) / ((k + 1 : ℕ) : ℝ))
-    (uniformGridFin_monotone s t) (fun _ ↦ uniformGridFin_zero s t _)
-    (fun _ ↦ uniformGridFin_last hst _) (fun k i ↦ by simpa only [Nat.cast_add, Nat.cast_one] using
-      (coe_uniformGridFin_succ_sub_castSucc hst k i).le) (tendsto_uniformGrid_mesh s t)
-  have hEq k : ∫ ω in E, (B t ω ^ 2 - B s ω ^ 2) ∂P - ∫ _ in E, ((t : ℝ) - s) ∂P =
-      ∫ ω in E, (quadraticSum B (uniformGridFin s t k) ω - ((t : ℝ) - s)) ∂P := by
-    rw [integral_sub ((hB.memLp_quadraticSum _).integrable one_le_two).integrableOn
-      (integrable_const _).integrableOn, ← hBM.setIntegral_sq_sub_eq_quadraticSum hE
-      (uniformGridFin_monotone s t k) (uniformGridFin_zero s t k) (uniformGridFin_last hst k)
-      (fun _ ↦ hB.memLp_eval _ (by simp))]
-  have hzero : ∫ ω in E, (B t ω ^ 2 - B s ω ^ 2) ∂P - ∫ _ in E, ((t : ℝ) - s) ∂P = 0 :=
-    tendsto_nhds_unique (tendsto_const_nhds.congr hEq) (squeeze_zero_norm (fun k ↦
-      (Real.norm_eq_abs _).trans_le <| abs_setIntegral_le_sqrt_integral_sq_mul_sqrt_measureReal
-        ((hB.memLp_quadraticSum (uniformGridFin s t k)).sub (memLp_const ((t : ℝ) - s)))
-        (measure_ne_top P E)) <| by simpa only [Function.comp_def, Real.sqrt_zero, zero_mul] using
-      (Real.continuous_sqrt.continuousAt.tendsto.comp hsq_lim).mul_const √(P.real E))
-  have hI2 u := (hB.integrable_pow_eval u 2).integrableOn (s := E)
-  simp only [integral_sub (hI2 _) (hI2 _), integral_sub (integrable_const _).integrableOn
-    (integrable_const _).integrableOn, integral_sub (hI2 _)
-    (integrable_const _).integrableOn] at hzero ⊢; linarith
+    IsFilteredPreBrownianReal ℱ B P :=
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure; Locally.isFilteredPreBrownianReal hloc
+    (.of_prop (hB.martingale_sq_sub_of_locally_martingale hA hloc))
+    hB.eval_zero_ae_eq_zero hB.cont hA
 
 /-- **Predictable filtered Brownian version from a Brownian local martingale.**
 Without assuming literal adaptation of `B`, if `B` is a real Brownian motion (in law) that is a

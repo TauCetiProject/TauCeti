@@ -39,7 +39,7 @@ random times diverging to `⊤` converge in measure to the unstopped slice
 process to `{⊥ < τ}` before stopping preserves strong progressivity
 (`MeasureTheory.IsStronglyProgressive.stoppedProcess_indicator_pos`), algebraic operations
 commute with `{⊥ < τ}`-stopped processes (`MeasureTheory.stoppedProcess_indicator_pos_smul`,
-`_add`, `_sub`, `_mul`, `_sq_sub`), deterministic processes vanishing at `⊥` evaluate via
+`_add`, `_sub`, `_mul`, `_pow`, `_sq_sub`), deterministic processes vanishing at `⊥` evaluate via
 truncation (`MeasureTheory.stoppedProcess_indicator_pos_of_map_bot`,
 `MeasureTheory.stoppedProcess_indicator_linear`), and under a finite measure, truncating an
 almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic bound `T : ℝ≥0` yields
@@ -206,10 +206,8 @@ theorem stoppedProcess_mem {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (hX : ∀ u : ι, (u : WithTop ι) ≤ τ ω → X u ω ∈ s) (t : ι) :
     stoppedProcess X τ t ω ∈ s := by
   by_cases ht : (t : WithTop ι) ≤ τ ω
-  · rw [stoppedProcess_eq_of_le ht]
-    exact hX t ht
-  · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]
-    exact hX _ (by cases τ ω <;> simp)
+  · rw [stoppedProcess_eq_of_le ht]; exact hX t ht
+  · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]; exact hX _ (by cases τ ω <;> simp)
 
 /-- Evaluate the stopped process restricted to the event that its random time is positive.
 No measurability or stopping-time assumption is needed. -/
@@ -217,8 +215,7 @@ theorem stoppedProcess_indicator_pos_apply {ι Ω E : Type*} [LinearOrder ι] [O
     [Zero E] {X : ι → Ω → E} (τ : Ω → WithTop ι) (t : ι) (ω : Ω) :
     stoppedProcess (fun t ↦ {ω | ⊥ < τ ω}.indicator (X t)) τ t ω =
       if ⊥ < τ ω then X (min (t : WithTop ι) (τ ω)).untopA ω else 0 := by
-  rw [stoppedProcess_indicator_comm]
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, stoppedProcess]
+  simp [stoppedProcess, Set.indicator_apply]
 
 /-- Scalar multiplication commutes with stopping on `{⊥ < τ}`. -/
 @[simp]
@@ -255,13 +252,20 @@ theorem stoppedProcess_indicator_pos_mul {ι Ω E : Type*} [LinearOrder ι] [Ord
         stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (Y t)) τ t ω := by
   ext t ω; simp only [stoppedProcess_indicator_pos_apply]; split_ifs <;> simp
 
+/-- Positive integer powers commute with stopping on `{⊥ < τ}`. -/
+@[simp]
+theorem stoppedProcess_indicator_pos_pow {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [MonoidWithZero E] (X : ι → Ω → E) {n : ℕ} (hn : n ≠ 0) (τ : Ω → WithTop ι) :
+    stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (fun ω ↦ X t ω ^ n)) τ =
+      fun t ω ↦ stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (X t)) τ t ω ^ n := by
+  ext t ω; simp only [stoppedProcess_indicator_pos_apply]; split_ifs <;> simp [zero_pow hn]
+
 /-- Squaring minus another process commutes with stopping on `{⊥ < τ}`. -/
 theorem stoppedProcess_indicator_pos_sq_sub {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
     [Ring E] (X A : ι → Ω → E) (τ : Ω → WithTop ι) :
     stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (fun ω ↦ X t ω ^ 2 - A t ω)) τ =
       fun t ω ↦ stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (X t)) τ t ω ^ 2 -
-        stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (A t)) τ t ω := by
-  simp only [sq, stoppedProcess_indicator_pos_sub, stoppedProcess_indicator_pos_mul]
+        stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (A t)) τ t ω := by simp
 
 /-- Evaluating the stopped restriction to `{⊥ < τ}` of a deterministic process `u ↦ f u` with
 `f ⊥ = 0` simplifies to `f (min (t : WithTop ι) (τ ω)).untopA`. -/
@@ -298,12 +302,10 @@ theorem eventually_stoppedProcess_indicator_pos_eq_of_tendsto {ι κ Ω E : Type
     [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [Zero E]
     {l : Filter κ} {X : ι → Ω → E} {τ : κ → Ω → WithTop ι} {u : ι} {ω : Ω}
     (hω : Tendsto (τ · ω) l (𝓝 ⊤)) :
-    ∀ᶠ n in l,
-      stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ n ω}.indicator (X t)) (τ n) u ω =
-        X u ω :=
+    ∀ᶠ n in l, stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ n ω}.indicator (X t))
+      (τ n) u ω = X u ω :=
   (hω.eventually (eventually_gt_nhds (WithTop.coe_lt_top u))).mono fun _ hn ↦ by
-    rw [stoppedProcess_eq_of_le hn.le,
-      Set.indicator_of_mem (lt_of_le_of_lt (WithTop.coe_le_coe.2 bot_le) hn)]
+    rw [stoppedProcess_eq_of_le hn.le, Set.indicator_of_mem (bot_le.trans_lt hn)]
 
 /-- Evaluating an indicator-stopped process at `τ ≤ σ` factors through the stopped process at
 `σ` evaluated at `(min t (τ ω)).untopA`. -/
@@ -314,14 +316,11 @@ theorem stoppedProcess_indicator_pos_stoppedProcess_of_le {ι Ω E : Type*} [Lin
         stoppedProcess (fun u ↦ {ω | (⊥ : WithTop ι) < σ ω}.indicator (X u)) σ
           (min (t : WithTop ι) (τ ω)).untopA ω
       else 0 := by
-  by_cases hω : (⊥ : WithTop ι) < τ ω
-  · have hmin_le : min ((min (t : WithTop ι) (τ ω)).untopA : WithTop ι) (σ ω) =
-        min (t : WithTop ι) (τ ω) := by
-      rw [WithTop.untopA_eq_untop (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)),
-        WithTop.coe_untop, min_eq_left ((min_le_right _ _).trans (hle ω))]
-    simp only [stoppedProcess_indicator_pos_apply, hω, ↓reduceIte, lt_of_lt_of_le hω (hle ω),
-      hmin_le]
-  · simp [stoppedProcess_indicator_pos_apply, hω]
+  rw [stoppedProcess_indicator_pos_apply]; split_ifs with hω
+  · simp only [stoppedProcess_indicator_pos_apply, lt_of_lt_of_le hω (hle ω), ↓reduceIte]
+    congr 2; rw [WithTop.untopA_eq_untop (ne_top_of_le_ne_top WithTop.coe_ne_top
+      (min_le_left _ _)), WithTop.coe_untop, min_eq_left ((min_le_right _ _).trans (hle ω))]
+  · rfl
 
 /-- Restopping an indicator-stopped process at an earlier random time `τ ≤ σ` agrees with
 indicator-stopping directly at `τ`. -/
@@ -353,8 +352,7 @@ theorem IsStronglyProgressive.stoppedProcess_indicator_pos
     (hτ : IsStoppingTime ℱ τ) :
     IsStronglyProgressive ℱ
       (MeasureTheory.stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (X t)) τ) := by
-  intro T; let : MeasurableSpace Ω := ℱ T
-  convert ((hX.stoppedProcess hτ) T).indicator
+  intro T; let : MeasurableSpace Ω := ℱ T; convert ((hX.stoppedProcess hτ) T).indicator
     (MeasurableSet.univ.prod (ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥))) using 1
   ext ⟨t, ω⟩; rw [stoppedProcess_indicator_comm]; by_cases hω : (⊥ : WithTop ι) < τ ω <;> simp [hω]
 
@@ -392,8 +390,7 @@ theorem stoppedProcess_indicator_linear {Ω : Type*} (c : ℝ) (τ : Ω → With
     (ω : Ω) : stoppedProcess (fun u : ℝ≥0 ↦
         {ω | (0 : WithTop ℝ≥0) < τ ω}.indicator (fun _ ↦ c * (u : ℝ))) τ t ω =
       c * ((min (t : WithTop ℝ≥0) (τ ω)).untopA : ℝ) := by
-  simpa only [bot_eq_zero] using
-    stoppedProcess_indicator_pos_of_map_bot (f := fun u : ℝ≥0 ↦ c * (u : ℝ)) (by simp) τ t ω
+  simpa only [bot_eq_zero] using stoppedProcess_indicator_pos_of_map_bot (by simp) τ t ω
 
 /-- For any almost everywhere measurable `WithTop ℝ≥0`-valued function and deterministic horizon
 `T`, the truncated value `(min T (τ ω)).untopA` is integrable under any finite measure. -/
@@ -403,8 +400,7 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
   Integrable.of_bound ((measurable_subtypeVal.comp
     (measurable_const.min hτ.measurable_mk).untopA).aestronglyMeasurable.congr
       (hτ.ae_eq_mk.symm.fun_comp fun x : WithTop ℝ≥0 ↦ ((min (T : WithTop ℝ≥0) x).untopA : ℝ))) T
-    (.of_forall fun ω ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (NNReal.coe_nonneg _), NNReal.coe_le_coe]
-      exact WithTop.untopA_coe_min_le T (τ ω))
+    (.of_forall fun ω ↦ by simpa [Real.norm_eq_abs, abs_of_nonneg (NNReal.coe_nonneg _)] using
+      WithTop.untopA_coe_min_le T (τ ω))
 
 end MeasureTheory

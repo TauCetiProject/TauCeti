@@ -11,10 +11,14 @@ public import TauCeti.Probability.BrownianMotion.Filtered
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Local.Dominated
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
+import TauCeti.Probability.Martingale.QuadraticSums
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 
 /-!
 # Brownian motion and its compensated square as martingales
@@ -24,7 +28,9 @@ martingales on that filtration. The compensated square has every finite `Lᵖ` m
 without a filtration. The conditional second moment of an increment is its elapsed time, and
 `E[B_t² | F_s] = B_s² + (t - s)` for `s ≤ t`. Moreover, any real Brownian motion that is adapted
 to a filtration `ℱ` and is a native local martingale on `ℱ` is already a true `ℱ`-martingale
-(`ProbabilityTheory.IsBrownianReal.martingale_of_locally_martingale`).
+(`ProbabilityTheory.IsBrownianReal.martingale_of_locally_martingale`), and its compensated
+square `B_t² - t` is also a true `ℱ`-martingale
+(`ProbabilityTheory.IsBrownianReal.martingale_sq_sub_of_locally_martingale`).
 
 These identities are the elementary square decomposition behind Brownian quadratic variation.
 Only finite-dimensional Brownian laws, adaptation and independence from the filtration's past
@@ -150,5 +156,39 @@ theorem martingale_of_locally_martingale (hB : IsBrownianReal B P) (hA : Adapted
   filter_upwards [hnat.martingale.ae_iSup_eNorm_lt_top hrc] with ω hfin s hs
   rw [← ENNReal.toReal_ofReal (norm_nonneg _), ofReal_norm]
   exact ENNReal.toReal_mono hfin.ne (le_iSup₂_of_le s hs le_rfl)
+
+open TauCeti TauCeti.Probability Filter in
+/-- The compensated square `t ↦ B t ^ 2 - t` of a real Brownian motion that is adapted to a
+filtration `ℱ` and is a native local martingale on `ℱ` is a true `ℱ`-martingale. -/
+theorem martingale_sq_sub_of_locally_martingale (hB : IsBrownianReal B P) (hA : Adapted ℱ B)
+    (hloc : Locally (fun Y ↦ Martingale Y ℱ P) ℱ B P) :
+    Martingale (fun t ω ↦ B t ω ^ 2 - (t : ℝ)) ℱ P := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  have hBM := hB.martingale_of_locally_martingale hA hloc
+  rw [(show StronglyAdapted ℱ (fun t ω ↦ B t ω ^ 2 - (t : ℝ)) from fun t ↦
+      ((hA t).pow_const 2 |>.sub measurable_const).stronglyMeasurable).martingale_iff_setIntegral_eq
+    fun t ↦ (hB.integrable_pow_eval t 2).sub (integrable_const (t : ℝ))]
+  intro s t hst E hE
+  have hsq_lim := hB.toIsPreBrownianReal.tendsto_integral_sq_quadraticSum_sub (a := s) (b := t)
+    (grid := uniformGridFin s t) (δ := fun k ↦ ((t : ℝ) - s) / ((k + 1 : ℕ) : ℝ))
+    (uniformGridFin_monotone s t) (fun _ ↦ uniformGridFin_zero s t _)
+    (fun _ ↦ uniformGridFin_last hst _) (fun k i ↦ by simpa only [Nat.cast_add, Nat.cast_one] using
+      (coe_uniformGridFin_succ_sub_castSucc hst k i).le) (tendsto_uniformGrid_mesh s t)
+  have hzero : ∫ ω in E, (B t ω ^ 2 - B s ω ^ 2) ∂P - ∫ _ in E, ((t : ℝ) - s) ∂P = 0 :=
+    tendsto_nhds_unique (tendsto_const_nhds.congr fun k ↦ by
+      dsimp only [Pi.sub_apply]
+      rw [integral_sub ((hB.memLp_quadraticSum _).integrable one_le_two).integrableOn
+        (integrable_const _).integrableOn, ← hBM.setIntegral_sq_sub_eq_quadraticSum hE
+        (uniformGridFin_monotone s t k) (uniformGridFin_zero s t k) (uniformGridFin_last hst k)
+        (fun _ ↦ hB.memLp_eval _ (by simp))]) (squeeze_zero_norm (fun k ↦
+      (Real.norm_eq_abs _).trans_le <| abs_setIntegral_le_sqrt_integral_sq_mul_sqrt_measureReal
+        ((hB.memLp_quadraticSum (uniformGridFin s t k)).sub (memLp_const ((t : ℝ) - s)))
+        (measure_ne_top P E)) <| by
+      simpa only [Function.comp_def, Pi.sub_apply, Real.sqrt_zero, zero_mul] using
+        (Real.continuous_sqrt.continuousAt.tendsto.comp hsq_lim).mul_const √(P.real E))
+  have hI2 u := (hB.integrable_pow_eval u 2).integrableOn (s := E)
+  simp only [integral_sub (hI2 _) (hI2 _), integral_sub (integrable_const _).integrableOn
+    (integrable_const _).integrableOn, integral_sub (hI2 _)
+    (integrable_const _).integrableOn] at hzero ⊢; linarith
 
 end ProbabilityTheory.IsBrownianReal
