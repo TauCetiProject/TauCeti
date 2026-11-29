@@ -26,7 +26,8 @@ integral, bounds for the integral of the reciprocal of a function bounded below 
 constant, the bound `∫_s ψ² ≤ K² |B|` for a function bounded by `K` and supported in a closed
 ball `B`, the bound `∫ ‖f‖ ≤ K |s|` for a function bounded by `K` on a set `s` of finite measure
 and vanishing off it, the integral of `Φ x (f₀ x)` for an almost everywhere zero
-extension `f₀` of `f` from `s` and an integrand `Φ` vanishing at `0`, the pairing
+extension `f₀` of `f` from `s` and an integrand `Φ` vanishing at `0`, the identity
+`∫ 1_s • f = ∫_s f` for a measurable set `s`, the pairing
 `∫ h φ = ∫_B (φ - c) h` of a function `h` of integral zero vanishing off `B`, the integral
 `∫ c 𝟙_A g = c ∫_A g` against an `Lᵖ` indicator, and that a
 continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanishes, against a
@@ -35,7 +36,8 @@ It also bounds the integral over a measurable set `S` by integrals over unions w
 that a pointwise bound `m ≤ K σ` on `[a, a + K]` gives `m ≤ ∫_a^{a+K} σ`, that a pointwise
 bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, and turns a bound
 on the Lebesgue integral of a nonnegative function into integrability and a bound on its Bochner
-integral.
+integral. Finally, the set integrals of two integrable functions over any set differ by at most
+their `L¹` distance.
 
 ## Main statements
 
@@ -59,6 +61,7 @@ integral.
   finite measure and vanishing off it has `∫ ‖f‖ ≤ K |s|`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
+* `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
   then `∫ h φ = ∫_B (φ - c) h` for every constant `c`.
 * `TauCeti.integral_indicatorConstLp_mul`: integrating `g` against the `Lᵖ` indicator `c 𝟙_A` of
@@ -82,6 +85,8 @@ integral.
   `h` with `∫ conj (h x) * h x = 0` vanishes.
 * `MeasureTheory.norm_setIntegral_le_add_of_disjoint`: the integral over `S` is bounded by the
   integrals over `H ∪ (S ∪ T)`, `H` and `T`, for disjoint `H`, `S`, `T`.
+* `MeasureTheory.edist_setIntegral_le_eLpNorm_sub`: on every set, the set integrals of two
+  integrable functions differ by at most their `L¹` distance.
 * `ContinuousOn.integrableOn_insertNth_Icc`: continuity on a closed box `Set.Icc a b` gives
   integrability on every coordinate slice `x i = c` (`c ∈ Set.Icc (a i) (b i)`) against any
   measure finite on compact sets.
@@ -307,6 +312,14 @@ theorem integral_eq_setIntegral_of_ae_eq_indicator {X E G : Type*} [MeasurableSp
   refine integral_congr_ae (h.mono fun x hx => ?_)
   by_cases hx' : x ∈ s <;> simp [hx, hx', hΦ]
 
+/-- Integrating against the indicator of a measurable set is integrating over that set:
+`∫ 1_s • f = ∫_s f`. -/
+theorem integral_indicator_one_smul {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {s : Set α} (hs : MeasurableSet s) :
+    ∫ x, s.indicator (fun _ ↦ (1 : ℝ)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+  simp_rw [← indicator_smul_apply_left, one_smul]
+  exact integral_indicator hs
+
 /-- If `h` vanishes off `B` and has integral zero, its pairing with `φ` only sees `φ - c` on `B`,
 for any constant `c`: `∫ h φ = ∫_B (φ - c) h`. -/
 theorem integral_mul_eq_setIntegral_sub_mul {α : Type*} [MeasurableSpace α]
@@ -458,6 +471,18 @@ theorem norm_setIntegral_le_add_of_disjoint {f : α → E} {H S T : Set α}
   calc ‖b‖ = ‖a + (b + c) - a - c‖ := by congr 1; abel
     _ ≤ ‖a + (b + c) - a‖ + ‖c‖ := norm_sub_le _ _
     _ ≤ ‖a + (b + c)‖ + ‖a‖ + ‖c‖ := by gcongr; exact norm_sub_le _ _
+
+/-- On every set `A`, the set integrals of two integrable functions differ by at most the `L¹`
+distance of the functions. -/
+theorem edist_setIntegral_le_eLpNorm_sub {f g : α → E} (hf : Integrable f μ)
+    (hg : Integrable g μ) (A : Set α) :
+    edist (∫ x in A, f x ∂μ) (∫ x in A, g x ∂μ) ≤ eLpNorm (f - g) 1 μ := by
+  calc edist (∫ x in A, f x ∂μ) (∫ x in A, g x ∂μ) ≤ ∫⁻ x in A, edist (f x) (g x) ∂μ :=
+        edist_integral_le_lintegral_edist hf.restrict hg.restrict
+    _ = ∫⁻ x in A, ‖f x - g x‖ₑ ∂μ := by simp_rw [eDist_eq_eNorm_sub]
+    _ ≤ ∫⁻ x, ‖f x - g x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
+    _ = eLpNorm (f - g) 1 μ :=
+        (eLpNorm_one_eq_lintegral_eNorm (hf.sub hg).aestronglyMeasurable).symm
 
 end MeasureTheory
 

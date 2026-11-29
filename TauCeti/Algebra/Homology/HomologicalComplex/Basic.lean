@@ -548,10 +548,45 @@ end HomologyTransport
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι}
 
+/-- The differential `dFrom i` vanishes if and only if every differential leaving `i` vanishes. -/
+lemma dFrom_eq_zero_iff (K : HomologicalComplex C c) (i : ι) :
+    K.dFrom i = 0 ↔ ∀ j : ι, K.d i j = 0 :=
+  ⟨fun h j ↦ by
+      by_cases hrel : c.Rel i j
+      · obtain rfl := c.next_eq' hrel; exact h
+      · exact K.shape i j hrel,
+   fun h ↦ h (c.next i)⟩
+
+/-- The differential `dTo i` vanishes if and only if every differential entering `i` vanishes. -/
+lemma dTo_eq_zero_iff (K : HomologicalComplex C c) (i : ι) :
+    K.dTo i = 0 ↔ ∀ j : ι, K.d j i = 0 :=
+  ⟨fun h j ↦ by
+      by_cases hrel : c.Rel j i
+      · obtain rfl := c.prev_eq' hrel; exact h
+      · exact K.shape j i hrel,
+   fun h ↦ h (c.prev i)⟩
+
 /-- A morphism between acyclic homological complexes is a quasi-isomorphism. -/
 lemma quasiIso_of_acyclic {K L : HomologicalComplex C c} (f : K ⟶ L) [∀ i, K.HasHomology i]
     [∀ i, L.HasHomology i] (hK : K.Acyclic) (hL : L.Acyclic) : QuasiIso f :=
   (quasiIso_iff f).2 fun i ↦ (quasiIsoAt_iff_exactAt f i (hK i)).2 (hL i)
+
+/-- A functor preserving zero morphisms and homology preserves exactness of a homological complex
+at each degree. -/
+theorem ExactAt.map {D : Type*} [Category* D] [HasZeroMorphisms D]
+    {K : HomologicalComplex C c} {i : ι} (hK : K.ExactAt i)
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesHomology] :
+    ((F.mapHomologicalComplex c).obj K).ExactAt i := by
+  rw [exactAt_iff] at hK ⊢
+  exact hK.map F
+
+/-- A functor preserving zero morphisms and homology preserves acyclicity of a homological
+complex. -/
+theorem Acyclic.map {D : Type*} [Category* D] [HasZeroMorphisms D]
+    {K : HomologicalComplex C c} (hK : K.Acyclic)
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesHomology] :
+    ((F.mapHomologicalComplex c).obj K).Acyclic :=
+  fun i ↦ (hK i).map F
 
 end HomologicalComplex
 

@@ -22,6 +22,8 @@ representation:
 * `groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁`: conjugating the argument by `k` and
   then acting by `k` adds `m • f k - f k` to the value at `m`, for any scalar multiplication of
   `G` on `M`: `k • f (k⁻¹ * m * k) = m • f k - f k + f m`.
+* `groupCohomology.IsCocycle₁.apply_commutatorElement_of_apply_eq_zero`: the value at `⁅g, z⁆`
+  for a `1`-cocycle vanishing at `z`.
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
 * `groupCohomology.IsMulCocycle₁.pow`: pointwise powers of multiplicative `1`-cocycles are
   multiplicative `1`-cocycles.
@@ -72,6 +74,8 @@ universe u w
 
 namespace groupCohomology
 
+open scoped commutatorElement
+
 /-- Conjugating the argument of a `1`-cocycle by `k` and then acting by `k` adds `m • c k - c k`
 to its value at `m`: `k • c (k⁻¹ * m * k) = m • c k - c k + c m`. Only a scalar multiplication
 of `G` on `M` is needed, not an action. -/
@@ -83,6 +87,18 @@ theorem smul_apply_inv_mul_mul_of_isCocycle₁ {G M : Type*} [Group G] [AddCommG
   rw [hmul, hc m k] at h
   rw [eq_sub_of_add_eq h.symm]
   abel
+
+/-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
+its translate by the conjugate `g * z * g⁻¹`. The scalar multiplication need only preserve zero. -/
+theorem IsCocycle₁.apply_commutatorElement_of_apply_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {z : G} (hz : c z = 0) (g : G) :
+    c ⁅g, z⁆ = c g - (g * z * g⁻¹) • c g := by
+  have hconj : c (g * z * g⁻¹) = c ⁅g, z⁆ := by
+    simpa only [MulAut.conj_apply, hc ⁅g, z⁆ z, hz, smul_zero, zero_add] using
+      congrArg c (conj_eq_commutatorElement_mul (g₁ := g) (g₂ := z))
+  have h := hc (g * z * g⁻¹) g
+  simp only [inv_mul_cancel_right, hc g z, hz, smul_zero, zero_add, hconj] at h
+  exact eq_sub_of_add_eq ((add_comm _ _).trans h.symm)
 
 /-- A monoid action on an additive group that admits a `1`-cocycle fixes `0`. -/
 theorem smul_zero_of_isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M] [MulAction G M]
