@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Basic
-import TauCeti.CategoryTheory.Sites.Descent.Stackification.Map
+public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Map
 
 /-!
 # Morphisms of action quotients
@@ -46,6 +46,11 @@ the acted-on objects. -/
 def map : actionQuotient H X J ⟶ actionQuotient G Y J :=
   stackificationMap.{v} J (actionCategoryMap τ f hf)
 
+/-- The map of action quotients is the stackification map of the action-category transformation. -/
+theorem map_def : map τ f hf J = stackificationMap.{v} J (actionCategoryMap τ f hf) := by
+  unfold map
+  rfl
+
 /-- Comparison between mapping the embedded action category into the target quotient and first
 mapping the action category and then embedding it. -/
 def mapCompToObjIso (T : C) :
@@ -53,6 +58,15 @@ def mapCompToObjIso (T : C) :
       ((actionCategoryMap τ f hf).app (.mk (op T))).toFunctor ⋙
         Obj.toObjFunctor.{v} J (actionCategory G Y) T :=
   Obj.toObjFunctorCompMapFunctorIso.{v} J (actionCategoryMap τ f hf) T
+
+/-- The comparison on the embedded action categories is the stackification comparison,
+transported along the defining equation for the quotient map. -/
+theorem mapCompToObjIso_def (T : C) :
+    mapCompToObjIso τ f hf J T =
+      (map_def τ f hf J).symm ▸
+        Obj.toObjFunctorCompMapFunctorIso.{v} J (actionCategoryMap τ f hf) T := by
+  unfold mapCompToObjIso map
+  rfl
 
 end actionQuotient
 

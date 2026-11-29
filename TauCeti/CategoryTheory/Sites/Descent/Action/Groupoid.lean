@@ -193,10 +193,7 @@ variable {H K A Y : C} [MonObj H] [MonObj K] [ModObj H A] [ModObj K Y]
 /-- The map of the presheaves of action categories induced by the compatible maps of labels and
 points. -/
 def actionCategoryNatTrans : actionCategoryFunctor H A ⟶ actionCategoryFunctor K Y where
-  app T := (ActionCategory.map
-    { toFun := (· ≫ τ)
-      map_one' := MonObj.one_comp τ
-      map_mul' := fun a b ↦ MonObj.mul_comp a b τ }
+  app T := (ActionCategory.map (IsMonHom.monoidHom τ T.unop)
     { toFun := (· ≫ f)
       map_smul' := hf }).toCatHom
   naturality {T U} r := by
