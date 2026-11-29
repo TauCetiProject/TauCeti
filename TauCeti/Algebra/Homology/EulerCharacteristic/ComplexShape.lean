@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
 
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Abelian
 import TauCeti.CategoryTheory.Abelian.Images
 import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
@@ -65,20 +66,6 @@ section Abelian
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {ι : Type*} {c : ComplexShape ι}
 
-private lemma isZero_abelianImage_d_of_not_rel (K : HomologicalComplex C c) {i j : ι}
-    (h : ¬ c.Rel i j) : IsZero (Abelian.image (K.d i j)) :=
-  TauCeti.Abelian.isZero_abelianImage_of_eq_zero (K.shape _ _ h)
-
-private lemma map_eq_sum_of_isZero {P : ObjectProperty C} [P.ContainsZero]
-    [P.IsClosedUnderIsomorphisms] {G : Type*} [AddCommGroup G] {v : C → G}
-    (hv : P.IsAdditiveOn v) (s : Finset ι) (f : ι → C) (k : ι)
-    (hne : ∀ x ∈ s, x ≠ k → IsZero (f x)) (hnot : k ∉ s → IsZero (f k)) :
-    v (f k) = ∑ x ∈ s, v (f x) := by
-  classical
-  exact (Finset.sum_eq_single k
-    (fun x hx hne' ↦ hv.eq_zero_of_isZero (hne x hx hne'))
-    (fun hmem ↦ hv.eq_zero_of_isZero (hnot hmem))).symm
-
 private lemma sum_χ_smul_abelianImage_d_add_eq_zero [c.EulerCharSigns]
     (K : HomologicalComplex C c) {P : ObjectProperty C} [P.ContainsZero]
     [P.IsClosedUnderIsomorphisms] {G : Type*} [AddCommGroup G] {v : C → G}
@@ -94,7 +81,7 @@ private lemma sum_χ_smul_abelianImage_d_add_eq_zero [c.EulerCharSigns]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   by_cases hrel : c.Rel i j
   · simp only [c.χ_next hrel, Units.val_neg, neg_smul, add_neg_cancel]
-  · simp [hv.eq_zero_of_isZero (isZero_abelianImage_d_of_not_rel K hrel)]
+  · simp [hv.eq_zero_of_isZero (K.isZero_abelianImage_d_of_not_rel hrel)]
 
 /-- **Euler--Poincaré for a finitely supported complex of arbitrary shape.** Let `c` be a complex
 shape with alternating signs (`ComplexShape.EulerCharSigns`), `K : HomologicalComplex C c` a
@@ -119,13 +106,13 @@ theorem sum_χ_smul_X_eq_sum_χ_smul_homology [c.EulerCharSigns]
     (K.sc i).additive_X₂_eq_homology_add_image_add_image P v hv (hP _) (hP _) (hP _)
   have hout (i : ι) :
       v (Abelian.image (K.d i (c.next i))) = ∑ j ∈ s, v (Abelian.image (K.d i j)) :=
-    map_eq_sum_of_isZero hv s (fun j ↦ Abelian.image (K.d i j)) (c.next i)
-      (fun _ _ hne ↦ isZero_abelianImage_d_of_not_rel K fun h ↦ hne (c.next_eq' h).symm)
+    hv.eq_sum_of_isZero s (fun j ↦ Abelian.image (K.d i j)) (c.next i)
+      (fun _ _ hne ↦ K.isZero_abelianImage_d_of_not_rel fun h ↦ hne (c.next_eq' h).symm)
       (fun hmem ↦ TauCeti.Abelian.isZero_abelianImage_of_isZero_tgt _ (hs _ hmem))
   have hin (j : ι) :
       v (Abelian.image (K.d (c.prev j) j)) = ∑ i ∈ s, v (Abelian.image (K.d i j)) :=
-    map_eq_sum_of_isZero hv s (fun i ↦ Abelian.image (K.d i j)) (c.prev j)
-      (fun _ _ hne ↦ isZero_abelianImage_d_of_not_rel K fun h ↦ hne (c.prev_eq' h).symm)
+    hv.eq_sum_of_isZero s (fun i ↦ Abelian.image (K.d i j)) (c.prev j)
+      (fun _ _ hne ↦ K.isZero_abelianImage_d_of_not_rel fun h ↦ hne (c.prev_eq' h).symm)
       (fun hmem ↦ TauCeti.Abelian.isZero_abelianImage_of_isZero_src _ (hs _ hmem))
   calc ∑ i ∈ s, (c.χ i : ℤ) • v (K.X i)
       = ∑ i ∈ s, ((c.χ i : ℤ) • v (K.homology i) +

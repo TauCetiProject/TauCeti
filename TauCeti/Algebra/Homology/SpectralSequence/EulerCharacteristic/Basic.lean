@@ -113,7 +113,7 @@ theorem sum_negOnePow_page_eq_sum_negOnePow_page_of_le
   | succ t hrt ih =>
     refine ih.trans (E.sum_negOnePow_page_eq_sum_negOnePow_page_add_one A P v hv t (hr.trans hrt) s
       (fun pq hpq ↦ E.isZero_page_X_of_le hr (hs pq hpq) t hrt)
-      (fun pq _ ↦ E.prop_page_X_of_finset P hr s hs hsP t hrt pq))
+      (fun pq _ ↦ E.prop_page_X_of_forall P hr (P.prop_of_mem_or_isZero hs hsP) t hrt pq))
 
 /-- Specialization of `sum_negOnePow_page_eq_sum_negOnePow_page_add_one` to a
 `TauCeti.AbelianK0.AdditiveInvariant`, taking `P = ⊤`. -/

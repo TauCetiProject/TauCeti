@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
 # Additive functions on object properties
@@ -21,8 +24,10 @@ v S.X₂ = v S.X₁ + v S.X₃.
 ```
 
 Then `v` vanishes on every zero object
-(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_zero_of_isZero`) and takes equal values on
-isomorphic objects in `P` (`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_of_iso`).
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_zero_of_isZero`), takes equal values on
+isomorphic objects in `P` (`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_of_iso`), and reduces
+a sum over a finset to a single term when all other terms vanish
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_sum_of_isZero`).
 -/
 
 public section
@@ -79,19 +84,25 @@ same value on isomorphic objects in `P`. -/
 lemma IsAdditiveOn.eq_of_iso (hv : P.IsAdditiveOn v) {X Y : C} (e : X ≅ Y) (hX : P X) :
     v X = v Y := by
   obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+  have := hZ.hasZeroObject
   let S : ShortComplex C := ShortComplex.mk e.hom (0 : Y ⟶ Z) (by simp)
-  have hepi : Epi S.g := hZ.epi S.g
-  have hExact : S.Exact :=
-    (ShortComplex.HomologyData.ofIsColimitCokernelCofork S rfl _
-      (CokernelCofork.IsColimit.ofEpiOfIsZero (CokernelCofork.ofπ (0 : Y ⟶ Z) comp_zero)
-        (by dsimp [S]; infer_instance) hZ)).exact_iff.2 hZ
-  have hS : S.ShortExact :=
-    { exact := hExact
-      mono_f := by dsimp [S]; infer_instance
-      epi_g := hepi }
-  have h := hv.map_shortExact hS hX (P.prop_of_iso e hX) hPZ
+  have hpair : TauCeti.IsKernelCokernelPair S :=
+    TauCeti.IsKernelCokernelPair.of_isIso_f_of_isZero S hZ
+  have := hpair.hasHomology
+  have h := hv.map_shortExact hpair.shortExact hX (P.prop_of_iso e hX) hPZ
   dsimp [S] at h
   rw [hv.eq_zero_of_isZero hZ, add_zero] at h
   exact h.symm
+
+/-- If `f : ι → C` vanishes on `s \ {k}` and outside `s` whenever `k ∉ s`, then `v (f k)` equals
+`∑ x ∈ s, v (f x)`. -/
+lemma IsAdditiveOn.eq_sum_of_isZero (hv : P.IsAdditiveOn v) {ι : Type*} (s : Finset ι)
+    (f : ι → C) (k : ι)
+    (hne : ∀ x ∈ s, x ≠ k → IsZero (f x)) (hnot : k ∉ s → IsZero (f k)) :
+    v (f k) = ∑ x ∈ s, v (f x) := by
+  classical
+  exact (Finset.sum_eq_single k
+    (fun x hx hne' ↦ hv.eq_zero_of_isZero (hne x hx hne'))
+    (fun hmem ↦ hv.eq_zero_of_isZero (hnot hmem))).symm
 
 end CategoryTheory.ObjectProperty

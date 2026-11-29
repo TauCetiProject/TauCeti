@@ -72,14 +72,10 @@ lemma cokernel_π_comp_cokernelAbelianImageToKernelIsoHomology_hom (S : ShortCom
 lemma homologyπ_comp_cokernelAbelianImageToKernelIsoHomology_inv (S : ShortComplex C) :
     S.homologyπ ≫ S.cokernelAbelianImageToKernelIsoHomology.inv =
       kernel.lift S.g S.iCycles S.iCycles_g ≫ cokernel.π S.abelianImageToKernel := by
-  have hl : kernel.lift S.g S.iCycles S.iCycles_g ≫
-      S.liftCycles (kernel.ι S.g) (kernel.condition S.g) = 𝟙 S.cycles := by
-    rw [← cancel_mono S.iCycles]
-    simp
-  rw [← cancel_mono S.cokernelAbelianImageToKernelIsoHomology.hom, Category.assoc,
-    Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    cokernel_π_comp_cokernelAbelianImageToKernelIsoHomology_hom, ← Category.assoc, hl,
-    Category.id_comp]
+  rw [Iso.comp_inv_eq, Category.assoc,
+    cokernel_π_comp_cokernelAbelianImageToKernelIsoHomology_hom,
+    ← S.cyclesIsoKernel_hom, ← S.cyclesIsoKernel_inv,
+    S.cyclesIsoKernel.hom_inv_id_assoc]
 
 /-- **Short-complex rank--nullity identity for an additive function on a kernel/cokernel-closed
 class.** For a short complex `S = (X₁ ⟶ X₂ ⟶ X₃)` whose terms lie in a class `P` containing zero
