@@ -1,0 +1,117 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
+
+/-!
+# Density of smooth sections in the distributional Sobolev spaces
+
+A square chart partition of the dual-density bundle defines the Sobolev spaces `H^s` of
+distributional sections of a finite-rank real vector bundle on a compact manifold without
+boundary. A smooth section determines an element of each of these spaces, and the resulting
+real-linear map has dense range for every real order `s`.
+
+Reconstructions of tuples of Schwartz functions lie in every Sobolev order, so their singular
+supports are empty. A finite smooth partition of unity combines their local smooth
+representatives into smooth sections with exactly the reconstructed distributions. The density
+of the Schwartz reconstructions gives density of the smooth sections.
+
+## Main declarations
+
+* `TauCeti.SquareChartPartition.exists_contMDiffSection_reconstruction_schwartzMap`:
+  a Schwartz reconstruction is the distributional section of a smooth section.
+* `TauCeti.SquareChartPartition.ofSmoothSection`: the canonical linear map of smooth sections
+  into the distributional Sobolev space.
+* `TauCeti.SquareChartPartition.denseRange_ofSmoothSection`: that map has dense range.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set
+open scoped Manifold ContDiff Distributions SchwartzMap CompactConvergenceCLM BesselPotentialSpace
+
+namespace TauCeti.SquareChartPartition
+
+variable {ι : Type*} [Fintype ι]
+  {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W I]
+
+variable (A : SquareChartPartition ι I (G →L[ℝ] ℝ)
+  (fun x ↦ W x →L[ℝ] DensityBundle I M x))
+
+/-- A reconstruction of Schwartz functions on the charts represents an actual smooth section. -/
+theorem exists_contMDiffSection_reconstruction_schwartzMap
+    (f : ι × Fin (Module.finrank ℝ (G →L[ℝ] ℝ)) → 𝓢(E, ℂ)) :
+    ∃ u : Cₛ^∞⟮I; G, W⟯,
+      A.reconstruction (fun k ↦ (f k : 𝓢'(E, ℂ))) = BundleDistribution.ofSection I G u := by
+  let : CompactSpace M := A.compactSpace
+  apply (BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection).1
+  refine eq_empty_iff_forall_notMem.2 fun x ↦
+    BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 ?_
+  exact Filter.Eventually.of_forall fun y t ↦
+    (A.memSobolev_iff_forall_isLocallySobolevAt.1 (A.memSobolev_reconstruction_schwartzMap t f)) y
+
+/-- The distributional section represented by a smooth section is in every real Sobolev order. -/
+theorem memSobolev_ofSection (s : ℝ) (u : Cₛ^∞⟮I; G, W⟯) :
+    A.MemSobolev s (BundleDistribution.ofSection I G u) := by
+  refine A.memSobolev_iff_forall_isLocallySobolevAt.2 fun x ↦ ?_
+  have h := (BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt
+    (x := x) (T := BundleDistribution.ofSection I G u)).1
+    (by simp [BundleDistribution.singularSupport_ofSection_eq_empty u.contMDiff])
+  exact (Filter.Eventually.self_of_nhds h) s
+
+/-- The canonical real-linear map from smooth sections to the distributional Sobolev space. -/
+def ofSmoothSection (s : ℝ) : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] A.sobolevSpace s where
+  toFun u := A.ofMemSobolev s (A.memSobolev_ofSection s u)
+  map_add' u v := by
+    apply A.toDistribution_injective s
+    rw [map_add, toDistribution_ofMemSobolev, toDistribution_ofMemSobolev,
+      toDistribution_ofMemSobolev]
+    exact BundleDistribution.ofSection_add (u.contMDiff.continuous.locallyIntegrableSection I)
+      (v.contMDiff.continuous.locallyIntegrableSection I)
+  map_smul' a u := by
+    apply A.toDistribution_injective s
+    rw [map_smul, RingHom.id_apply, toDistribution_ofMemSobolev, toDistribution_ofMemSobolev]
+    exact BundleDistribution.ofSection_smul u a
+
+/-- The smooth-section inclusion represents its native distributional section. -/
+@[simp]
+theorem toDistribution_ofSmoothSection (s : ℝ) (u : Cₛ^∞⟮I; G, W⟯) :
+    A.toDistribution s (A.ofSmoothSection s u) = BundleDistribution.ofSection I G u :=
+  A.toDistribution_ofMemSobolev s (A.memSobolev_ofSection s u)
+
+/-- Distinct smooth sections give distinct elements of the Sobolev space. -/
+theorem ofSmoothSection_injective (s : ℝ) : Function.Injective (A.ofSmoothSection s) := by
+  intro u v h
+  have heq : BundleDistribution.ofSection I G u = BundleDistribution.ofSection I G v := by
+    simpa using congrArg (A.toDistribution s) h
+  ext x
+  exact congrFun (BundleDistribution.ofSection_injective_of_continuous
+    u.contMDiff.continuous v.contMDiff.continuous heq) x
+
+/-- Smooth sections are norm dense in the distributional Sobolev space at every real order. -/
+theorem denseRange_ofSmoothSection (s : ℝ) : DenseRange (A.ofSmoothSection s) :=
+  (A.denseRange_sobolevReconstruction_toBesselPotentialSpaceCLM s).mono <| by
+    rintro _ ⟨f, rfl⟩
+    obtain ⟨u, hu⟩ := A.exists_contMDiffSection_reconstruction_schwartzMap f
+    refine ⟨u, A.toDistribution_injective s ?_⟩
+    simpa only [toDistribution_ofSmoothSection, sobolevReconstruction_toBesselPotentialSpaceCLM,
+      toDistribution_ofMemSobolev] using hu.symm
+
+end TauCeti.SquareChartPartition

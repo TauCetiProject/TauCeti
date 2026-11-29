@@ -76,6 +76,18 @@ namespace SquareChartPartition
 
 variable (A : SquareChartPartition ι I F V)
 
+include A in
+/-- The compact supports of the square cutoffs cover the manifold, so the base is compact. -/
+theorem compactSpace : CompactSpace M := by
+  classical
+  have hcover : (⋃ i, tsupport (A.cutoff i)) = univ := by
+    refine eq_univ_iff_forall.2 fun x ↦ ?_
+    by_contra hx
+    have hzero (i : ι) : A.cutoff i x = 0 :=
+      image_eq_zero_of_notMem_tsupport fun hi ↦ hx (mem_iUnion.2 ⟨i, hi⟩)
+    simpa [hzero] using A.sum_sq_cutoff x
+  exact ⟨hcover ▸ isCompact_iUnion A.isCompact_tsupport_cutoff⟩
+
 /-! ### The cutoffs read in the charts -/
 
 /-- The image of the closed support of the `i`-th cutoff in the `i`-th chart, a compact subset of

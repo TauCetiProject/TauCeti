@@ -294,4 +294,56 @@ theorem notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection
   · exact hx (singularSupport_subset_dsupport _ h)
   · rwa [singularSupport_ofSection_eq_empty hu] at h
 
+/-- A distributional section on a compact manifold has empty singular support exactly when it
+is the distributional section of a smooth section. A finite smooth partition of unity combines
+the local smooth representatives. -/
+theorem singularSupport_eq_empty_iff_exists_contMDiffSection [CompactSpace M]
+    {T : BundleDistribution I M G W} :
+    singularSupport I T = ∅ ↔ ∃ u : Cₛ^∞⟮I; G, W⟯, T = ofSection I G u := by
+  constructor
+  · intro h
+    have hloc (x : M) := (notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection
+      (T := T) (x := x)).1 (by simp [h])
+    choose u hu hzero using hloc
+    choose U hU hxU hvan using fun x ↦ notMem_dsupport_iff.1 (hzero x)
+    have hK : IsCompact (univ : Set M) := isCompact_univ
+    obtain ⟨ι, _, f, hf⟩ := hK.exists_smoothBumpCovering_isSubordinate I
+      fun x _ ↦ (hU x).mem_nhds (hxU x)
+    let ρ := f.toSmoothPartitionOfUnity
+    let v (i : ι) : ∀ x, W x := fun x ↦ ρ i x • u (f.c i) x
+    have hv (i : ι) : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (v i x)) :=
+      (ρ i).contMDiff.smul_section (hu (f.c i))
+    have hs : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞
+        (fun x ↦ TotalSpace.mk' G x ((∑ i, v i) x)) :=
+      by simpa only [Finset.sum_apply] using
+        (ContMDiff.sum_section (s := Finset.univ) fun i _ ↦ hv i)
+    refine ⟨⟨∑ i, v i, hs⟩, ContinuousLinearMap.ext fun φ ↦ ?_⟩
+    have hsum : φ = ∑ i, smulLeftCLM (ρ i) φ :=
+      (sum_smulLeftCLM_eq_self _ (s := φ) fun x _ ↦ by
+        rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ x)]).symm
+    have hpair (i : ι) : T (smulLeftCLM (ρ i) φ) =
+        integralDensity (fun x ↦ φ x (v i x)) := by
+      have hvan' := isVanishingOn_iff.1 (hvan (f.c i)) (smulLeftCLM (ρ i) φ)
+        ((tsupport_smulLeftCLM_subset (ρ i) φ).trans
+          (inter_subset_left.trans (hf.toSmoothPartitionOfUnity i)))
+      rw [_root_.sub_apply, sub_eq_zero] at hvan'
+      rw [hvan', ofSection_apply ((hu (f.c i)).continuous.locallyIntegrableSection I)]
+      congr 1
+      funext x
+      rw [smulLeftCLM_apply, map_smul]
+      rfl
+    calc
+      T φ = ∑ i, T (smulLeftCLM (ρ i) φ) := (congrArg T hsum).trans (map_sum T _ _)
+      _ = ∑ i, integralDensity (fun x ↦ φ x (v i x)) :=
+        Finset.sum_congr rfl fun i _ ↦ hpair i
+      _ = ofSection I G (∑ i, v i) φ := by
+        rw [ofSection_apply (hs.continuous.locallyIntegrableSection I),
+          ← integralDensity_sum (fun i x ↦ φ x (v i x)) Finset.univ
+            (fun i _ ↦ ((hv i).continuous.locallyIntegrableSection I).integrableDensity φ)]
+        congr 1
+        funext x
+        simp [Finset.sum_apply, map_sum]
+  · rintro ⟨u, rfl⟩
+    exact singularSupport_ofSection_eq_empty u.contMDiff
+
 end TauCeti.BundleDistribution
