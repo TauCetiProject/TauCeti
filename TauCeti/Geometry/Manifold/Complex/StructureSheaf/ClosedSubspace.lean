@@ -29,7 +29,8 @@ The structure sheaf is the sheaf `TopCat.Presheaf.quotientIdealSheaf` of the hol
 sheaf, `J` and `V(J)`, which reads the stalks as the quotients `𝒪_{X,x} ⧸ J_x`
 (`TauCeti.closedAnalyticSubspace.stalkEquiv`). What is specific to holomorphic functions is
 that `J_x` is proper exactly at the points of `V(J)` (`stalkIdeal_ne_top_iff`), so that these
-stalks are local rings.
+stalks are local rings. The criterion `isUnit_quotient_mk_stalkIdeal_iff` uses
+`holomorphicStructureSheaf.isUnit_stalk_iff` to detect units by evaluation on the zero locus.
 
 ## Main definitions
 
@@ -157,6 +158,22 @@ theorem stalkIdeal_ne_top_iff {x : X} :
   · have h1 := stalkIdeal_le_ker_eval_iff.mpr hx ((Ideal.eq_top_iff_one _).mp h1)
     rw [RingHom.mem_ker, map_one] at h1
     exact one_ne_zero h1
+
+variable {J} in
+/-- At a point of the zero locus of `J`, the class of an ambient germ in the quotient
+by `J_z` is a unit exactly when the germ has nonzero value at the point. -/
+-- Use the rule with a zero-locus witness, which the quotient expression alone does not give.
+theorem isUnit_quotient_mk_stalkIdeal_iff {z : zeroLocus J}
+    {g : (holomorphicStructureSheaf I X).presheaf.stalk z.val} :
+    IsUnit (Ideal.Quotient.mk ((holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val) g) ↔
+      holomorphicStructureSheaf.eval I X z.val g ≠ 0 := by
+  let K := (holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val
+  have : Nontrivial ((holomorphicStructureSheaf I X).presheaf.stalk z.val ⧸ K) :=
+    Ideal.Quotient.nontrivial_iff.mpr (stalkIdeal_ne_top_iff.mpr z.property)
+  have : IsLocalHom (Ideal.Quotient.mk K) :=
+    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
+  exact (isUnit_map_iff (Ideal.Quotient.mk K) g).trans
+    (holomorphicStructureSheaf.isUnit_stalk_iff I X g)
 
 end closedAnalyticSubspace
 
