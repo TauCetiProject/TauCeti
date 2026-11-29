@@ -82,9 +82,11 @@ theorem cubicExtendHom_apply (N : ℕ) (a : Multiplicative (Fin N → ZMod 3)) :
     cubicExtendHom N a = ofAdd (Fin.snoc a.toAdd 0) :=
   (rfl)
 
-theorem cubicExtendHom_injective (N : ℕ) : Function.Injective (cubicExtendHom N) :=
-  fun _ _ h ↦ toAdd.injective (funext fun i ↦ by
-    simpa using congrFun (congrArg toAdd h) i.castSucc)
+theorem cubicExtendHom_injective (N : ℕ) : Function.Injective (cubicExtendHom N) := by
+  intro _ _ h
+  rw [cubicExtendHom_apply, cubicExtendHom_apply] at h
+  exact toAdd.injective
+    (Fin.snoc_left_injective (α := fun _ ↦ ZMod 3) (0 : ZMod 3) (ofAdd.injective h))
 
 theorem cubicFactor_cubicExtendHom (N : ℕ) (a b : Multiplicative (Fin N → ZMod 3)) :
     cubicFactor (N + 1) (cubicExtendHom N a) (cubicExtendHom N b) = cubicFactor N a b := by

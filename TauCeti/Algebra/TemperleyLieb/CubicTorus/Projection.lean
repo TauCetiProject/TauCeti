@@ -80,6 +80,10 @@ private noncomputable def weylBasis (N : ℕ) : Module.Basis (Fin N → ZMod 3) 
 private theorem weylBasis_apply (N : ℕ) (a : Fin N → ZMod 3) : weylBasis N a = weyl N a := by
   simp [weylBasis, weyl_def]
 
+private theorem weylBasis_repr_weyl (N : ℕ) (a : Fin N → ZMod 3) :
+    (weylBasis N).repr (weyl N a) = Finsupp.single a 1 := by
+  rw [← weylBasis_apply, (weylBasis N).repr_self]
+
 private def negPerm (N : ℕ) : Equiv.Perm (Fin N → ZMod 3) :=
   (neg_involutive (G := Fin N → ZMod 3)).toPerm Neg.neg
 
@@ -98,10 +102,9 @@ private theorem weylBasis_equivFun_comp_cubicInversion (N : ℕ) :
   refine (weylBasis N).ext fun a ↦ funext fun j ↦ ?_
   classical
   simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.Basis.equivFun_apply,
-    AlgHom.toLinearMap_apply, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
-    negPerm_apply]
-  conv_lhs => rw [weylBasis_apply, cubicInversion_weyl, ← weylBasis_apply]
-  simp [Finsupp.single_apply, neg_eq_iff_eq_neg]
+    AlgHom.toLinearMap_apply, weylBasis_apply, cubicInversion_weyl,
+    LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, negPerm_apply,
+    weylBasis_repr_weyl, Finsupp.single_apply, neg_eq_iff_eq_neg]
 
 private theorem cubicFixed_toSubmodule_eq (N : ℕ) :
     (cubicFixed N).toSubmodule = (cubicInversion N).toLinearMap.fixedSubmodule := by
@@ -140,8 +143,8 @@ private theorem weylBasis_repr_cubicFixedBasis (N : ℕ) (q : CubicOrbit N) (i :
   apply Subtype.ext
   apply (weylBasis N).repr.injective
   ext i
-  rw [weylBasis_repr_cubicFixedBasis, OneMemClass.coe_one, ← weyl_zero, ← weylBasis_apply,
-    (weylBasis N).repr_self, Finsupp.single_apply]
+  rw [weylBasis_repr_cubicFixedBasis, OneMemClass.coe_one, ← weyl_zero, weylBasis_repr_weyl,
+    Finsupp.single_apply]
   refine if_congr ?_ rfl rfl
   simp [CubicOrbit.mk_eq_mk_iff, eq_comm]
 
@@ -155,9 +158,8 @@ theorem coe_cubicFixedBasis_of_ne_zero {N : ℕ} {a : Fin N → ZMod 3} (ha : a 
   apply (weylBasis N).repr.injective
   ext i
   have hne : a ≠ -a := fun h ↦ ha (eq_zero_of_neg_eq_self h.symm)
-  rw [weylBasis_repr_cubicFixedBasis, ← weylBasis_apply, ← weylBasis_apply, map_add,
-    (weylBasis N).repr_self, (weylBasis N).repr_self, Finsupp.add_apply, Finsupp.single_apply,
-    Finsupp.single_apply]
+  rw [weylBasis_repr_cubicFixedBasis, map_add, weylBasis_repr_weyl, weylBasis_repr_weyl,
+    Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply]
   simp only [CubicOrbit.mk_eq_mk_iff]
   by_cases hia : i = a <;> by_cases hina : i = -a
   · exact absurd (hia.symm.trans hina) hne
@@ -171,15 +173,15 @@ theorem cubicFixedBasis_repr (N : ℕ) (x : cubicFixed N) (a : Fin N → ZMod 3)
     (cubicFixedBasis N).repr x ⟦a⟧ =
       (TwistedMonoidAlgebra.basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)).repr
         (x : CubicTorus N) (ofAdd a) := by
-  have hlin : (cubicFixedBasis N).coord ⟦a⟧ =
-      ((weylBasis N).coord a).comp (cubicFixed N).val.toLinearMap := by
-    refine (cubicFixedBasis N).ext fun q ↦ ?_
-    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-      LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
-      Module.Basis.coord_apply, weylBasis_repr_cubicFixedBasis]
-    exact if_congr eq_comm rfl rfl
-  have hx := congrArg (fun f ↦ f x) hlin
-  simpa [Module.Basis.coord_apply, weylBasis, toAdd_symm_eq] using hx
+  rw [cubicFixedBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    Module.Basis.repr_reindex_apply]
+  have hmk : (cubicOrbitCongr N).symm (⟦a⟧ : CubicOrbit N) =
+      Quotient.mk (Equiv.Perm.SameCycle.setoid (negPerm N)) a := rfl
+  rw [hmk, Equiv.Perm.permutationFixedBasis_repr]
+  simp only [cubicFixedPermEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    LinearEquiv.fixedSubmoduleCongr_apply, Module.Basis.equivFun_apply, weylBasis,
+    Module.Basis.repr_reindex_apply, toAdd_symm_eq]
+  rfl
 
 /-- **Dimension of the inversion-fixed subalgebra**: `dim_ℂ (cubicFixed N) = (3 ^ N + 1) / 2`. -/
 @[simp] theorem finrank_cubicFixed (N : ℕ) : Module.finrank ℂ (cubicFixed N) = (3 ^ N + 1) / 2 := by
@@ -196,11 +198,10 @@ theorem cubicFixedBasis_repr (N : ℕ) (x : cubicFixed N) (a : Fin N → ZMod 3)
       Nat.cast_one]
   have hneg : (-θ) ^ 2 = 1 := by ext x; simp [θ, sq]
   have hker : _root_.LinearMap.ker (1 + (-θ)) = (cubicFixed N).toSubmodule := by
-    rw [cubicFixed_toSubmodule_eq]
-    ext x
-    simp only [_root_.LinearMap.mem_ker, _root_.LinearMap.add_apply, one_apply_eq_self,
-      _root_.LinearMap.neg_apply, LinearMap.mem_fixedSubmodule_iff, θ, AlgHom.toLinearMap_apply]
-    exact add_neg_eq_zero.trans eq_comm
+    rw [cubicFixed_toSubmodule_eq, _root_.LinearMap.fixedSubmodule_eq_ker]
+    have h1 : (1 : Module.End ℂ (CubicTorus N)) + (-θ) = -(θ - _root_.LinearMap.id) := by
+      rw [Module.End.one_eq_id]; abel
+    rw [h1, _root_.LinearMap.ker_neg]
   have htr := TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one
     (K := ℂ) (M := CubicTorus N) hneg
   rw [hker, map_neg, htrθ, sub_neg_eq_add, finrank_cubicTorus] at htr
@@ -229,23 +230,35 @@ private theorem pow_mul_of_qcomm {x y : A} {z : ZMod 3}
   have hp := (hsemi.pow_right n.val).eq.symm
   rwa [smul_pow, mul_smul_comm, cubeRootPow_pow_val] at hp
 
+private def orderedSiteProd {N : ℕ} (u : Fin N → A) (a : Fin N → ZMod 3) : A :=
+  Fin.partialProd (fun i ↦ u i ^ (a i).val) (Fin.last N)
+
+omit [Algebra ℂ A] in
+private theorem orderedSiteProd_zero (u : Fin 0 → A) (a : Fin 0 → ZMod 3) :
+    orderedSiteProd u a = 1 := by
+  simp [orderedSiteProd]
+
+omit [Algebra ℂ A] in
+private theorem orderedSiteProd_succ {N : ℕ} (u : Fin (N + 1) → A) (a : Fin (N + 1) → ZMod 3) :
+    orderedSiteProd u a =
+      orderedSiteProd (Fin.init u) (Fin.init a) * u (Fin.last N) ^ (a (Fin.last N)).val := by
+  rw [orderedSiteProd, Fin.partialProd_last_eq_init_mul]
+  simp only [orderedSiteProd, Fin.init_def]
+
 private theorem mul_partialProd_of_qcomm :
     ∀ {N : ℕ} {u : Fin N → A} {v : A} {φ : Fin N → ZMod 3},
       (∀ i : Fin N, v * u i = (cubeRootPow (2 * φ i) : ℂ) • (u i * v)) →
       ∀ b : Fin N → ZMod 3,
-        v * Fin.partialProd (fun i ↦ u i ^ (b i).val) (Fin.last N) =
-          (cubeRootPow (2 * ∑ i : Fin N, φ i * b i) : ℂ) •
-            (Fin.partialProd (fun i ↦ u i ^ (b i).val) (Fin.last N) * v)
-  | 0, _, _, _, _, _ => by simp
+        v * orderedSiteProd u b =
+          (cubeRootPow (2 * ∑ i : Fin N, φ i * b i) : ℂ) • (orderedSiteProd u b * v)
+  | 0, _, _, _, _, _ => by simp [orderedSiteProd_zero]
   | N + 1, u, v, φ, hφ, b => by
     have ih := mul_partialProd_of_qcomm (u := Fin.init u) (φ := Fin.init φ)
       (fun i ↦ hφ i.castSucc) (Fin.init b)
     have hlast := mul_pow_of_qcomm (hφ (Fin.last N)) (b (Fin.last N))
-    rw [Fin.partialProd_last_eq_init_mul (fun i ↦ u i ^ (b i).val)]
-    dsimp only [Fin.init_def] at ih ⊢
-    rw [← mul_assoc, ih, smul_mul_assoc,
+    rw [orderedSiteProd_succ, ← mul_assoc, ih, smul_mul_assoc,
       mul_assoc, hlast, mul_smul_comm, smul_smul, coe_cubeRootPow_mul, ← mul_assoc]
-    congr 3; rw [Fin.sum_univ_castSucc]; simp [mul_add]; ring
+    congr 3; rw [Fin.sum_univ_castSucc]; simp [Fin.init_def, mul_add]; ring
 
 private theorem halfChainForm_succ (N : ℕ) (b a : Fin (N + 1) → ZMod 3) :
     halfChainForm (ZMod 3) (N + 1) b a =
@@ -285,11 +298,9 @@ private theorem partialProd_mul_partialProd :
       (∀ {i j : Fin N}, (i : ℕ) + 1 = j → u i * u j = (cubeRootPow 1 : ℂ) • (u j * u i)) →
       (∀ {i j : Fin N}, (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i → u i * u j = u j * u i) →
       ∀ a b : Fin N → ZMod 3,
-      Fin.partialProd (fun i ↦ u i ^ (a i).val) (Fin.last N) *
-          Fin.partialProd (fun i ↦ u i ^ (b i).val) (Fin.last N) =
-        (cubeRootPow (2 * halfChainForm (ZMod 3) N b a) : ℂ) •
-          Fin.partialProd (fun i ↦ u i ^ ((a + b) i).val) (Fin.last N)
-  | 0, _, _, _, _, _, _ => by simp [halfChainForm_apply]
+      orderedSiteProd u a * orderedSiteProd u b =
+        (cubeRootPow (2 * halfChainForm (ZMod 3) N b a) : ℂ) • orderedSiteProd u (a + b)
+  | 0, _, _, _, _, _, _ => by simp [orderedSiteProd_zero, halfChainForm_apply]
   | N + 1, u, hcube, hadj, hdist, a, b => by
     have hmulb := mul_partialProd_of_qcomm (u := Fin.init u)
       (last_mul_castSucc_of_qcomm hadj hdist) (Fin.init b)
@@ -299,8 +310,10 @@ private theorem partialProd_mul_partialProd :
     have hpow : u (Fin.last N) ^ (a (Fin.last N)).val * u (Fin.last N) ^ (b (Fin.last N)).val =
         u (Fin.last N) ^ ((a + b) (Fin.last N)).val := by
       rw [← pow_add, Pi.add_apply, ZMod.val_add, ← pow_eq_pow_mod _ (hcube (Fin.last N))]
-    set Pa := Fin.partialProd (fun i ↦ Fin.init u i ^ (Fin.init a i).val) (Fin.last N)
-    set Pb := Fin.partialProd (fun i ↦ Fin.init u i ^ (Fin.init b i).val) (Fin.last N)
+    have hinit : Fin.init (a + b) = Fin.init a + Fin.init b := by
+      ext i; simp [Fin.init_def]
+    set Pa := orderedSiteProd (Fin.init u) (Fin.init a)
+    set Pb := orderedSiteProd (Fin.init u) (Fin.init b)
     set Ua := u (Fin.last N) ^ (a (Fin.last N)).val
     set Ub := u (Fin.last N) ^ (b (Fin.last N)).val
     have hsum :
@@ -310,19 +323,18 @@ private theorem partialProd_mul_partialProd :
           2 * halfChainForm (ZMod 3) (N + 1) b a := by
       rw [halfChainForm_succ]; simp only [Fin.init]; ring
     calc
-      Fin.partialProd (fun i ↦ u i ^ (a i).val) (Fin.last (N + 1)) *
-          Fin.partialProd (fun i ↦ u i ^ (b i).val) (Fin.last (N + 1))
+      orderedSiteProd u a * orderedSiteProd u b
         = Pa * (Ua * Pb) * Ub := by
-          simp only [Fin.partialProd_last_eq_init_mul, Fin.init_def, mul_assoc, Pa, Pb, Ua, Ub]
+          rw [orderedSiteProd_succ u a, orderedSiteProd_succ u b]
+          simp only [mul_assoc, Pa, Pb, Ua, Ub]
       _ = (cubeRootPow ((2 * ∑ i : Fin N,
               (if (i : ℕ) + 1 = N then (1 : ZMod 3) else 0) * Fin.init b i) *
             a (Fin.last N)) : ℂ) • ((Pa * Pb) * (Ua * Ub)) := by
           rw [hcomm]; simp only [mul_smul_comm, smul_mul_assoc, mul_assoc]
       _ = (cubeRootPow (2 * halfChainForm (ZMod 3) (N + 1) b a) : ℂ) •
-            Fin.partialProd (fun i ↦ u i ^ ((a + b) i).val) (Fin.last (N + 1)) := by
-          rw [ih, hpow, Fin.partialProd_last_eq_init_mul (fun i ↦ u i ^ ((a + b) i).val)]
+            orderedSiteProd u (a + b) := by
+          rw [ih, hpow, orderedSiteProd_succ u (a + b), hinit]
           simp only [smul_mul_assoc, smul_smul, coe_cubeRootPow_mul, hsum]
-          simp only [Fin.init_def, Pi.add_apply]
 
 /-- **Universal property of `CubicTorus N` on site generators.** Any `N` elements `u : Fin N → A` of
 a `ℂ`-algebra satisfying `u j ^ 3 = 1`, `u i * u_{i+1} = ω • (u_{i+1} * u i)`, and commuting at
@@ -335,8 +347,8 @@ noncomputable def liftSite {N : ℕ} (u : Fin N → A)
     CubicTorus N →ₐ[ℂ] A :=
   TwistedMonoidAlgebra.lift
     (fun a ↦ (cubeRootPow (halfChainForm (ZMod 3) N a.toAdd a.toAdd) : ℂ) •
-      Fin.partialProd (fun i ↦ u i ^ (a.toAdd i).val) (Fin.last N))
-    (by simp [Fin.partialProd_one])
+      orderedSiteProd u a.toAdd)
+    (by simp [orderedSiteProd, Fin.partialProd_one])
     (fun a b ↦ by
       rw [smul_mul_smul_comm, partialProd_mul_partialProd u hcube hadj hdist]
       simp only [smul_smul, coe_cubeRootPow_mul, cubicFactor_apply]
@@ -359,7 +371,7 @@ noncomputable def liftSite {N : ℕ} (u : Fin N → A)
     by_cases hi : i = j
     · subst hi; simp [ZMod.val_one]
     · simp [Pi.single_eq_of_ne hi, Pi.mulSingle_eq_of_ne hi]
-  rw [hsingle, Fin.partialProd_mulSingle]
+  rw [orderedSiteProd, hsingle, Fin.partialProd_mulSingle]
 
 end UniversalProperty
 
@@ -376,8 +388,7 @@ theorem adjoin_range_cubicSite (N : ℕ) :
       rw [h2, ← cubicSite_pow j 2]
       exact S.pow_mem hj 2
   have hweyl (a : Fin N → ZMod 3) : weyl N a ∈ S := by
-    have hsum : a = ∑ j : Fin N, Pi.single j (a j) := by
-      ext i; simp [Finset.sum_apply, Pi.single_apply]
+    have hsum : a = ∑ j : Fin N, Pi.single j (a j) := (_root_.LinearMap.sum_single_apply _ a).symm
     rw [hsum]
     induction (Finset.univ : Finset (Fin N)) using Finset.cons_induction with
     | empty => simp [S.one_mem]
