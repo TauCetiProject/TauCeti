@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Localization
+public import TauCeti.Algebra.Category.ModuleCat.Subobject
 public import TauCeti.Algebra.Homology.HomologicalComplex.OfSubobjects
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
-
-import Mathlib.Algebra.Category.ModuleCat.Subobject
 
 /-!
 # Décalage inside the localized complex
@@ -86,40 +85,22 @@ lemma d_mem_localizedDecalageSubmodule {i j : ℤ} {z : (locC).X i}
 noncomputable def localizedDecalageSubobject (i : ℤ) : Subobject ((locC).X i) :=
   (ModuleCat.subobjectModule ((locC).X i)).symm (C.localizedDecalageSubmodule f i)
 
-private noncomputable def localizedDecalageSubobjectIso (i : ℤ) :
-    (C.localizedDecalageSubobject f i : ModuleCat R) ≅
-      ModuleCat.of R (C.localizedDecalageSubmodule f i) :=
-  -- The inverse of `ModuleCat.subobjectModule` sends a submodule to its subtype inclusion.
-  Subobject.underlyingIso (ModuleCat.ofHom (Y := (locC).X i)
-    (C.localizedDecalageSubmodule f i).subtype)
-
-private lemma localizedDecalageSubobjectIso_hom_subtype (i : ℤ) :
-    (localizedDecalageSubobjectIso C f i).hom ≫
-      ModuleCat.ofHom (Y := (locC).X i) (C.localizedDecalageSubmodule f i).subtype =
-        (C.localizedDecalageSubobject f i).arrow :=
-  Subobject.underlyingIso_hom_comp_eq_mk _
-
-private lemma factors_localizedDecalageSubobject {M : ModuleCat.{v} R} (i : ℤ)
-    (g : M ⟶ (locC).X i) (hg : ∀ x, g x ∈ C.localizedDecalageSubmodule f i) :
-    (C.localizedDecalageSubobject f i).Factors g := by
-  -- Use the subtype representative of the subobject given by `ModuleCat.subobjectModule`.
-  apply (Subobject.mk_factors_iff
-    (ModuleCat.ofHom (Y := (locC).X i) (C.localizedDecalageSubmodule f i).subtype) g).2
-  refine ⟨ModuleCat.ofHom (g.hom.codRestrict _ hg), ?_⟩
-  rw [MonoOver.mk_arrow]
-  exact congrArg (ModuleCat.ofHom (Y := (locC).X i))
-    (LinearMap.subtype_comp_codRestrict g.hom _ hg)
+/-- The degreewise décalage subobject corresponds to the localized décalage submodule. -/
+lemma localizedDecalageSubobject_def (i : ℤ) :
+    C.localizedDecalageSubobject f i =
+      (ModuleCat.subobjectModule ((locC).X i)).symm (C.localizedDecalageSubmodule f i) :=
+  (rfl)
 
 /-- The localized differentials factor through the next décalage subobject. -/
 lemma localizedDecalageSubobject_factors_d (i j : ℤ) :
     (C.localizedDecalageSubobject f j).Factors
       ((C.localizedDecalageSubobject f i).arrow ≫ (locC).d i j) := by
-  apply C.factors_localizedDecalageSubobject f
+  apply (ModuleCat.subobjectModule_symm_factors_iff _ _ _).2
   intro x
   rw [ModuleCat.comp_apply]
   apply C.d_mem_localizedDecalageSubmodule f
-  rw [← localizedDecalageSubobjectIso_hom_subtype, ModuleCat.comp_apply]
-  exact ((localizedDecalageSubobjectIso C f i).hom x).property
+  exact (ModuleCat.subobjectModule_symm_factors_iff _ (C.localizedDecalageSubmodule f i) _).1
+    (C.localizedDecalageSubobject f i).factors_self x
 
 /-- The classical décalage `η_f C ⊆ C[1/f]`, with the ambient differential. -/
 noncomputable abbrev localizedDecalage : CochainComplex (ModuleCat.{v} R) ℤ :=
@@ -129,7 +110,8 @@ noncomputable abbrev localizedDecalage : CochainComplex (ModuleCat.{v} R) ℤ :=
 /-- The degreewise coordinates of the classical décalage as a submodule of the localized term. -/
 noncomputable def localizedDecalageXIso (i : ℤ) :
     (C.localizedDecalage f).X i ≅ ModuleCat.of R (C.localizedDecalageSubmodule f i) :=
-  (locC).ofSubobjectsXIso _ _ i ≪≫ localizedDecalageSubobjectIso C f i
+  (locC).ofSubobjectsXIso _ _ i ≪≫ ((locC).X i).subobjectModuleSymmIso
+    (C.localizedDecalageSubmodule f i)
 
 /-- The inclusion of the classical décalage in the termwise localization of `C`. -/
 noncomputable def localizedDecalageι : C.localizedDecalage f ⟶ locC :=
@@ -144,9 +126,16 @@ lemma localizedDecalageι_f_apply (i : ℤ) (x : (C.localizedDecalage f).X i) :
   have h : (C.localizedDecalageXIso f i).hom ≫
       ModuleCat.ofHom (Y := (locC).X i) (C.localizedDecalageSubmodule f i).subtype =
         (C.localizedDecalageι f).f i := by
-    rw [localizedDecalageXIso, Iso.trans_hom, Category.assoc,
-      localizedDecalageSubobjectIso_hom_subtype]
-    exact (locC).ofSubobjectsXIso_hom_arrow _ _ i
+    let e := (locC).ofSubobjectsXIso (C.localizedDecalageSubobject f)
+      (fun j k _ ↦ C.localizedDecalageSubobject_factors_d f j k) i
+    calc
+      _ = e.hom ≫ (((locC).X i).subobjectModuleSymmIso
+          (C.localizedDecalageSubmodule f i)).hom ≫
+            ModuleCat.ofHom (Y := (locC).X i) (C.localizedDecalageSubmodule f i).subtype :=
+        Category.assoc _ _ _
+      _ = e.hom ≫ (C.localizedDecalageSubobject f i).arrow :=
+        congrArg (fun g ↦ e.hom ≫ g) (ModuleCat.subobjectModuleSymmIso_hom_comp_subtype _ _)
+      _ = _ := (locC).ofSubobjectsXIso_hom_arrow _ _ i
   rw [← h, ModuleCat.comp_apply, ModuleCat.ofHom_apply, Submodule.subtype_apply]
 
 -- Keep the coordinate simplifications indexed by the applied maps, without indexing the
@@ -170,7 +159,7 @@ noncomputable def localizedDecalageLift {K : CochainComplex (ModuleCat.{v} R) �
     (φ : K ⟶ locC) (hφ : ∀ n x, φ.f n x ∈ C.localizedDecalageSubmodule f n) :
     K ⟶ C.localizedDecalage f :=
   HomologicalComplex.ofSubobjectsLift (fun i j _ ↦ C.localizedDecalageSubobject_factors_d f i j) φ
-    (fun n ↦ C.factors_localizedDecalageSubobject f n (φ.f n) (hφ n))
+    (fun n ↦ (ModuleCat.subobjectModule_symm_factors_iff _ _ (φ.f n)).2 (hφ n))
 
 /-- Composing the lift with the inclusion recovers the original cochain map. -/
 @[reassoc (attr := simp)]
