@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
-public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.Algebra.Homology.Monoidal.Homology.Tensor
 import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.CategoryTheory.Abelian.Exact
 
@@ -30,65 +30,14 @@ open CategoryTheory CategoryTheory.Limits MonoidalCategory HomologicalComplex Ze
 
 namespace CategoryTheory.ShortComplex
 
-variable {C : Type*} [Category* C] [MonoidalCategory C]
-
-section
-
-variable [Preadditive C] [MonoidalPreadditive C]
-
-/-- Tensor a short complex on the left, as a functor of the tensor factor. Its components
-are exposed to allow componentwise formulas with the tensor-product source and target types. -/
-@[expose, simps! obj map_τ₁ map_τ₂ map_τ₃]
-def tensorLeftFunctor (S : ShortComplex C) : C ⥤ ShortComplex C where
-  obj M := S.map (tensorLeft M)
-  map f := S.mapNatTrans ((curriedTensor C).map f)
-  map_id M := by ext <;> simp
-  map_comp f g := by ext <;> simp
-
-end
-
-variable [Abelian C] [MonoidalPreadditive C] [BraidedCategory C]
+variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C]
+  [MonoidalPreadditive C] [BraidedCategory C]
   [∀ M : C, PreservesFiniteColimits (tensorLeft M)]
 
-/-- Right-exact tensoring commutes naturally with opcycles. -/
-noncomputable def tensorLeftOpcyclesIso (S : ShortComplex C) :
-    S.tensorLeftFunctor ⋙ opcyclesFunctor C ≅ tensorRight S.opcycles := by
-  let e (M : C) : (S.map (tensorLeft M)).opcycles ≅ (tensorLeft M).obj S.opcycles :=
-    ((S.map (tensorLeft M)).isoOpcyclesOfIsColimit
-      (CokernelCofork.mapIsColimit _ S.opcyclesIsCokernel (tensorLeft M))).symm
-  have hp (M : C) : (S.map (tensorLeft M)).pOpcycles ≫ (e M).hom =
-      (tensorLeft M).map S.pOpcycles :=
-    (S.map (tensorLeft M)).pOpcycles_π_isoOpcyclesOfIsColimit_inv
-      (CokernelCofork.mapIsColimit _ S.opcyclesIsCokernel (tensorLeft M))
-  refine NatIso.ofComponents e fun {M N} f ↦ ?_
-  dsimp only [Functor.comp_map, tensorLeftFunctor, opcyclesFunctor]
-  rw [← cancel_epi (S.map (tensorLeft M)).pOpcycles, p_opcyclesMap_assoc,
-    hp, ← Category.assoc, hp]
-  exact ((curriedTensor C).map f).naturality S.pOpcycles |>.symm
-
-omit [BraidedCategory C] in
-/-- The tensor–opcycles comparison sends the opcycles projection to its tensor. -/
-@[simp]
-lemma pOpcycles_tensorLeftOpcyclesIso_hom_app (S : ShortComplex C) (M : C) :
-    (S.map (tensorLeft M)).pOpcycles ≫ S.tensorLeftOpcyclesIso.hom.app M =
-      M ◁ S.pOpcycles := by
-  exact (S.map (tensorLeft M)).pOpcycles_π_isoOpcyclesOfIsColimit_inv
-    (CokernelCofork.mapIsColimit _ S.opcyclesIsCokernel (tensorLeft M))
-
-omit [BraidedCategory C] in
-/-- The tensor–opcycles projection equation after postcomposition. -/
-@[simp]
-lemma pOpcycles_tensorLeftOpcyclesIso_hom_app_assoc (S : ShortComplex C) (M : C)
-    {Y : C} (f : M ⊗ S.opcycles ⟶ Y) :
-    (S.map (tensorLeft M)).pOpcycles ≫ S.tensorLeftOpcyclesIso.hom.app M ≫ f =
-      (M ◁ S.pOpcycles) ≫ f := by
-  -- The functor object types require more unfolding than the reassoc generator permits.
-  exact (Category.assoc _ _ _).symm.trans
-    (congrArg (fun k ↦ k ≫ f) (S.pOpcycles_tensorLeftOpcyclesIso_hom_app M))
-
-/-- Universal tensor exactness at the middle term and flatness of the final term make
-the induced map on the homology of the two-term tail monic after tensoring a monomorphism. -/
-lemma mono_homologyMap_tensorLeft_tail (S : ShortComplex C)
+/-- In a braided abelian monoidal category where tensoring preserves finite colimits,
+universal tensor exactness at the middle term and flatness of the final term make the
+homology map of the two-term complex formed from `S.g` followed by zero monic. -/
+private lemma mono_homologyMap_tensorLeft_mk_g_zero (S : ShortComplex C)
     [PreservesFiniteLimits (tensorLeft S.X₃)]
     (h : ∀ M : C, (S.map (tensorLeft M)).Exact)
     {M N : C} (f : M ⟶ N) [Mono f] :
@@ -106,9 +55,11 @@ lemma mono_homologyMap_tensorLeft_tail (S : ShortComplex C)
   -- Expand the two-term tail to its tensor components for the diagram chase.
   dsimp at x y hy
   have hz : (y ≫ (cokernel.π f ▷ S.X₂)) ≫ (cokernel f ◁ S.g) = 0 := by
-    rw [Category.assoc, ← whisker_exchange, ← Category.assoc, ← hy]
-    rw [Category.assoc, ← comp_whiskerRight, cokernel.condition]
-    simp
+    calc
+      (y ≫ (cokernel.π f ▷ S.X₂)) ≫ (cokernel f ◁ S.g) =
+          (y ≫ (N ◁ S.g)) ≫ (cokernel.π f ▷ S.X₃) := by
+        simp only [Category.assoc, whisker_exchange]
+      _ = 0 := by simp [← hy, Category.assoc, ← comp_whiskerRight]
   obtain ⟨A₁, π₁, _, z, hz⟩ := (h (cokernel f)).exact_up_to_refinements _ hz
   dsimp at z hz
   have : Epi (cokernel.π f ▷ S.X₁) := by
@@ -117,9 +68,12 @@ lemma mono_homologyMap_tensorLeft_tail (S : ShortComplex C)
   obtain ⟨A₂, π₂, _, w, hw⟩ := surjective_up_to_refinements_of_epi
     (cokernel.π f ▷ S.X₁) z
   have ht : (π₂ ≫ π₁ ≫ y - w ≫ (N ◁ S.f)) ≫ (cokernel.π f ▷ S.X₂) = 0 := by
-    simp only [Preadditive.sub_comp, Category.assoc]
-    rw [whisker_exchange, ← Category.assoc w, ← hw, Category.assoc, ← hz]
-    simp
+    have hexchange : (N ◁ S.f) ≫ (cokernel.π f ▷ S.X₂) =
+        (cokernel.π f ▷ S.X₁) ≫ (cokernel f ◁ S.f) :=
+      whisker_exchange (cokernel.π f) S.f
+    have hw' := congrArg (fun k ↦ k ≫ (cokernel f ◁ S.f)) hw
+    simp only [Category.assoc] at hw'
+    simp [Preadditive.sub_comp, Category.assoc, hexchange, ← hw', hz]
   obtain ⟨A₃, π₃, _, t, ht⟩ := (hright S.X₂).exact_up_to_refinements _ ht
   dsimp [E] at t ht
   refine ⟨A₃, π₃ ≫ π₂ ≫ π₁, inferInstance, t, ?_⟩
@@ -146,7 +100,7 @@ lemma preservesFiniteLimits_tensorLeft_cokernel_g_of_tensorLeft_exact (S : Short
     constructor
     intro M N f _
     dsimp only [Functor.comp_map, tensorLeftFunctor, opcyclesFunctor]
-    have := mono_homologyMap_tensorLeft_tail S h f
+    have := mono_homologyMap_tensorLeft_mk_g_zero S h f
     have := (T.map (tensorLeft M)).isIso_homologyι (by simp [T])
     have : Mono ((T.map (tensorLeft M)).homologyι ≫
         opcyclesMap (T.mapNatTrans ((curriedTensor C).map f))) := by
@@ -162,52 +116,41 @@ lemma preservesFiniteLimits_tensorLeft_cokernel_g_of_tensorLeft_exact (S : Short
   exact preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso T.opcyclesIsoCokernel)
 end CategoryTheory.ShortComplex
 
-namespace ChainComplex
+namespace HomologicalComplex
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [BraidedCategory C] [∀ M : C, PreservesFiniteColimits (tensorLeft M)]
 
-/-- If every termwise tensor is exact at degree one and the degree-zero term is flat, then
-its degree-zero opcycles are flat. Tensoring with every object is assumed to preserve finite
-colimits in the ambient braided abelian monoidal category. -/
-lemma preservesFiniteLimits_tensorLeft_opcycles_zero_of_tensorLeft_exactAt
-    (P : ChainComplex C ℕ) [PreservesFiniteLimits (tensorLeft (P.X 0))]
-    (h : ∀ M : C, (((tensorLeft M).mapHomologicalComplex (.down ℕ)).obj P).ExactAt 1) :
-    PreservesFiniteLimits (tensorLeft (P.opcycles 0)) := by
-  have hS (M : C) : ((P.sc' 2 1 0).map (tensorLeft M)).Exact :=
-    (HomologicalComplex.exactAt_iff' _ 2 1 0 (by simp) (by simp)).1 (h M)
-  have : PreservesFiniteLimits (tensorLeft (P.sc' 2 1 0).X₃) := inferInstanceAs
-    (PreservesFiniteLimits (tensorLeft (P.X 0)))
-  have : PreservesFiniteLimits (tensorLeft (cokernel (P.d 1 0))) :=
-    (P.sc' 2 1 0).preservesFiniteLimits_tensorLeft_cokernel_g_of_tensorLeft_exact hS
-  let e : P.opcycles 0 ≅ cokernel (P.d 1 0) :=
-    P.opcyclesIsoSc' 1 0 0 (by simp) (by simp) ≪≫ (P.sc' 1 0 0).opcyclesIsoCokernel
+/-- If every termwise tensor is exact at `j` and the term at its successor `i` is flat,
+then the opcycles at `i` are flat. Tensoring with every object is assumed to preserve
+finite colimits in the ambient braided abelian monoidal category. -/
+lemma preservesFiniteLimits_tensorLeft_opcycles_of_tensorLeft_exactAt
+    {ι : Type*} {c : ComplexShape ι} (P : HomologicalComplex C c) {j i : ι} (hji : c.Rel j i)
+    [PreservesFiniteLimits (tensorLeft (P.X i))]
+    (h : ∀ M : C, (((tensorLeft M).mapHomologicalComplex c).obj P).ExactAt j) :
+    PreservesFiniteLimits (tensorLeft (P.opcycles i)) := by
+  have hS (M : C) : ((P.sc' (c.prev j) j i).map (tensorLeft M)).Exact := by
+    let e : ((((tensorLeft M).mapHomologicalComplex c).obj P).sc' (c.prev j) j i) ≅
+        (P.sc' (c.prev j) j i).map (tensorLeft M) :=
+      CategoryTheory.ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
+        (by simp) (by simp)
+    exact CategoryTheory.ShortComplex.exact_of_iso e
+      ((exactAt_iff' _ (c.prev j) j i rfl (c.next_eq' hji)).mp (h M))
+  have : PreservesFiniteLimits (tensorLeft (P.sc' (c.prev j) j i).X₃) :=
+    inferInstanceAs (PreservesFiniteLimits (tensorLeft (P.X i)))
+  have : PreservesFiniteLimits (tensorLeft (cokernel (P.d j i))) :=
+    (P.sc' (c.prev j) j i).preservesFiniteLimits_tensorLeft_cokernel_g_of_tensorLeft_exact hS
+  let e : P.opcycles i ≅ cokernel (P.d j i) :=
+    P.opcyclesIsoSc' j i (c.next i) (c.prev_eq' hji) rfl ≪≫
+      (P.sc' j i (c.next i)).opcyclesIsoCokernel
   exact preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso e.symm)
 
-end ChainComplex
+end HomologicalComplex
 
 namespace CochainComplex
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [BraidedCategory C] [∀ M : C, PreservesFiniteColimits (tensorLeft M)]
-
-/-- If every termwise tensor is exact at `a - 1` and the degree-`a` term is flat, then the
-quotient of that term by the incoming differential is flat. Tensoring with every object is
-assumed to preserve finite colimits in the ambient braided abelian monoidal category. -/
-lemma preservesFiniteLimits_tensorLeft_opcycles_of_tensorLeft_exactAt
-    (P : CochainComplex C ℤ) (a : ℤ) [PreservesFiniteLimits (tensorLeft (P.X a))]
-    (h : ∀ M : C, (((tensorLeft M).mapHomologicalComplex (.up ℤ)).obj P).ExactAt (a - 1)) :
-    PreservesFiniteLimits (tensorLeft (P.opcycles a)) := by
-  have hS (M : C) : ((P.sc' (a - 2) (a - 1) a).map (tensorLeft M)).Exact :=
-    (HomologicalComplex.exactAt_iff' _ (a - 2) (a - 1) a (by simp; omega) (by simp)).1 (h M)
-  have : PreservesFiniteLimits (tensorLeft (P.sc' (a - 2) (a - 1) a).X₃) :=
-    inferInstanceAs (PreservesFiniteLimits (tensorLeft (P.X a)))
-  have : PreservesFiniteLimits (tensorLeft (cokernel (P.d (a - 1) a))) :=
-    (P.sc' (a - 2) (a - 1) a).preservesFiniteLimits_tensorLeft_cokernel_g_of_tensorLeft_exact hS
-  let e : P.opcycles a ≅ cokernel (P.d (a - 1) a) :=
-    P.opcyclesIsoSc' (a - 1) a (a + 1) (by simp) (by simp) ≪≫
-      (P.sc' (a - 1) a (a + 1)).opcyclesIsoCokernel
-  exact preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso e.symm)
 
 /-- The lower cohomological truncation is termwise flat if the retained terms are flat and
 all termwise tensors are exact immediately below the truncation degree. Tensoring with every
@@ -223,7 +166,8 @@ lemma preservesFiniteLimits_tensorLeft_truncGE_X (P : CochainComplex C ℤ) (a i
     let := F.preservesLimitsOfSize_of_isZero hF
     exact inferInstanceAs (PreservesFiniteLimits F)
   · have := hflat i le_rfl
-    have := P.preservesFiniteLimits_tensorLeft_opcycles_of_tensorLeft_exactAt i h
+    have := P.preservesFiniteLimits_tensorLeft_opcycles_of_tensorLeft_exactAt
+      (j := i - 1) (i := i) (by simp) h
     exact preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso (P.truncGEXIsoOpcycles i).symm)
   · have := hflat i hi.le
     exact preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso (P.truncGEXIso a i hi).symm)

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
-import Mathlib.Algebra.Homology.SingleHomology
+import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import TauCeti.Algebra.Homology.Monoidal.Flat
 
 /-!
@@ -167,9 +167,11 @@ lemma hasTorAmplitude_of_exists_flat_model [∀ M : C, PreservesFiniteColimits (
   have := P.isKFlat_of_bounded_flat a b
   exact (hasTorAmplitude_Q_obj P a b).of_iso e
 
-/-- A flat K-flat model retaining the upper bound `b` can be truncated to the Tor interval.
-Tensoring with every object is assumed to preserve finite colimits. -/
-lemma HasTorAmplitude.exists_flat_model_of_iso
+/-- If `K` has Tor-amplitude in `[a, b]`, a K-flat model retaining the upper bound `b`
+can be truncated to that interval without changing the represented object. Only its terms
+in degrees at least `a` need to be flat. Tensoring with every object is assumed to preserve
+finite colimits. -/
+lemma HasTorAmplitude.exists_flat_model_of_boundedAbove_kFlat_model
     [∀ M : C, PreservesFiniteColimits (tensorLeft M)]
     {K : DerivedCategory C} {a b : ℤ} (hK : K.HasTorAmplitude a b)
     (P : CochainComplex C ℤ) [P.IsKFlat] [P.IsStrictlyLE b]
@@ -203,31 +205,31 @@ theorem hasTorAmplitude_iff_exists_flat_model_of_has_boundedAbove_flat_resolutio
   have := hK.isLE
   obtain ⟨L, hL, ⟨e⟩⟩ := K.exists_iso_Q_obj_of_isLE b
   obtain ⟨P, π, hπ, hflat, hKFlat, hPb⟩ := hresolve L hL
-  exact hK.exists_flat_model_of_iso P (fun i _ ↦ hflat i) (asIso (Q.map π) ≪≫ e.symm)
+  exact hK.exists_flat_model_of_boundedAbove_kFlat_model P (fun i _ ↦ hflat i)
+    (asIso (Q.map π) ≪≫ e.symm)
 
-/-- Under bounded-above flat K-flat resolutions retaining the bound `n`, an object placed in
-degree `n` has Tor-amplitude `[n, n]` exactly when it is flat. Tensoring with every object is
-assumed to preserve finite colimits. -/
-lemma hasTorAmplitude_singleFunctor_obj_iff_of_has_boundedAbove_flat_resolutions
+/-- Given a bounded-above flat K-flat resolution of `M` placed in degree `n` retaining
+that upper bound, this object has Tor-amplitude `[n, n]` exactly when `M` is flat.
+Tensoring with every object is assumed to preserve finite colimits. -/
+lemma hasTorAmplitude_singleFunctor_obj_iff_of_exists_boundedAbove_flat_resolution
     [∀ M : C, PreservesFiniteColimits (tensorLeft M)] (M : C) (n : ℤ)
-    (hresolve : ∀ L : CochainComplex C ℤ, L.IsStrictlyLE n →
-      ∃ (P : CochainComplex C ℤ) (π : P ⟶ L) (_ : QuasiIso π)
+    (hresolve : ∃ (P : CochainComplex C ℤ)
+      (π : P ⟶ (single C (.up ℤ) n).obj M) (_ : QuasiIso π)
         (_ : ∀ i, PreservesFiniteLimits (tensorLeft (P.X i))) (_ : P.IsKFlat), P.IsStrictlyLE n) :
     ((singleFunctor C n).obj M).HasTorAmplitude n n ↔ PreservesFiniteLimits (tensorLeft M) := by
   refine ⟨fun h ↦ ?_, fun _ ↦ hasTorAmplitude_singleFunctor_obj M n⟩
+  obtain ⟨L, π, hπ, hflat, hKFlat, hLn⟩ := hresolve
   obtain ⟨P, hPa, hPb, hflat, ⟨e⟩⟩ :=
-    (hasTorAmplitude_iff_exists_flat_model_of_has_boundedAbove_flat_resolutions hresolve).mp h
-  rw [← Q_obj_single_obj] at e
-  let eH : P.homology n ≅ M :=
-    ((homologyFunctorFactors C n).app P).symm ≪≫ (homologyFunctor C n).mapIso e ≪≫
-      (homologyFunctorFactors C n).app _ ≪≫ singleObjHomologySelfIso (.up ℤ) n M
-  have hd₁ : P.d (n - 1) n = 0 :=
-    (P.isZero_of_isStrictlyGE n (n - 1) (by omega)).eq_of_src _ _
-  have hd₂ : P.d n (n + 1) = 0 :=
-    (P.isZero_of_isStrictlyLE n (n + 1) (by omega)).eq_of_tgt _ _
-  let eM : P.X n ≅ M := P.pOpcyclesIso (n - 1) n (by simp) hd₁ ≪≫
-    (P.isoHomologyι n (n + 1) (by simp) hd₂).symm ≪≫ eH
+    h.exists_flat_model_of_boundedAbove_kFlat_model L (fun i _ ↦ hflat i)
+      (asIso (Q.map π) ≪≫ (eqToIso (Q_obj_single_obj C n M)))
+  obtain ⟨A, ⟨eP⟩⟩ := P.exists_iso_single n
+  let eA : P.X n ≅ A := (eval C (.up ℤ) n).mapIso eP ≪≫ singleObjXSelf (.up ℤ) n A
   have := hflat n
+  have := preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso eA)
+  let eD : (singleFunctor C n).obj A ≅ (singleFunctor C n).obj M :=
+    (eqToIso (Q_obj_single_obj C n A)).symm ≪≫ Q.mapIso eP.symm ≪≫ e
+  let eM : A ≅ M := ((singleFunctorCompHomologyFunctorIso C n).app A).symm ≪≫
+    (homologyFunctor C n).mapIso eD ≪≫ (singleFunctorCompHomologyFunctorIso C n).app M
   exact preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso eM)
 
 end DerivedCategory

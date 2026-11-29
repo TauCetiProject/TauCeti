@@ -61,7 +61,7 @@ placed in degree `n` has Tor-amplitude `[n, n]` exactly when it is flat. -/
 lemma hasTorAmplitude_singleFunctor_obj_iff
     (M : SheafOfModules.{u} (ringCatSheaf R)) (n : ℤ) :
     ((singleFunctor _ n).obj M).HasTorAmplitude n n ↔ PreservesFiniteLimits (tensorLeft M) :=
-  hasTorAmplitude_singleFunctor_obj_iff_of_has_boundedAbove_flat_resolutions M n fun L _ ↦
-    CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE (R := R) L n
+  hasTorAmplitude_singleFunctor_obj_iff_of_exists_boundedAbove_flat_resolution M n
+    (CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE (R := R) _ n)
 
 end DerivedCategory
