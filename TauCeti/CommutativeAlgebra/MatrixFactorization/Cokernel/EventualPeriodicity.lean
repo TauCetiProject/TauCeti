@@ -18,7 +18,7 @@ import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Buchweitz
 import TauCeti.RingTheory.CohenMacaulay.Maximal.Exact
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.LocalRing.Quotient
-import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum
+import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Hypersurface
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!

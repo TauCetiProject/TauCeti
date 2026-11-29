@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.GorensteinProjective.Hypersurface
 public import TauCeti.CategoryTheory.Exact.Stable.Functor.Equivalence
 public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
 public import TauCeti.RingTheory.CohenMacaulay.Maximal.Exact
-public import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum
+public import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Hypersurface
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!

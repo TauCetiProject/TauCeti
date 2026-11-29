@@ -44,8 +44,9 @@ By the Auslander–Buchsbaum formula over `S`, together with `depth_S M = depth_
 Over a regular local ring every module has finite projective dimension, so the two conditions
 agree (`TauCeti.hasProjectiveDimensionLE_restrictScalars_quotient_iff_ringKrullDim_le_depth` and
 `TauCeti.IsRegularLocalRing.isMaximalCohenMacaulay_quotient_iff_hasProjectiveDimensionLE` in
-`TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum`). The comparison `depth_S M = depth_R M`
-is `ModuleCat.depth_restrictScalars_of_surjective` from `TauCeti.RingTheory.Depth.Basic`.
+`TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Hypersurface`).
+The comparison `depth_S M = depth_R M` is `ModuleCat.depth_restrictScalars_of_surjective` from
+`TauCeti.RingTheory.Depth.Basic`.
 
 ## Main results
 
