@@ -56,6 +56,11 @@ def IsExtEquivFor {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
 
 variable {F} {X X' X'' : 𝒜}
 
+/-- Unfolds `CategoryTheory.IsExtEquivFor`. -/
+lemma isExtEquivFor_iff (α : X' ⟶ X) :
+    IsExtEquivFor F α ↔ ∀ n : ℕ, Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n)) :=
+  Iff.rfl
+
 /-- An isomorphism is an equivalence for every coefficient object. -/
 lemma isExtEquivFor_of_isIso (α : X' ⟶ X) [IsIso α] : IsExtEquivFor F α := fun n ↦ by
   refine Function.bijective_iff_has_inverse.mpr

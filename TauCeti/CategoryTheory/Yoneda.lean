@@ -51,6 +51,8 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   with the maps of the presheaves.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
+* `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
+  `φ.obj A'` along a fully faithful functor `φ` gives a functor corepresented by `A'`.
 
 ## References
 
@@ -178,6 +180,20 @@ morphism `A ⟶ c`, to the image of `g` under that morphism. -/
 @[simp]
 lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y : Y.obj c) :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
+  (rfl)
+
+/-- Restriction along a fully faithful functor `φ : C' ⥤ C` preserves corepresentations: if `Y` is
+corepresented by `φ.obj A'`, then `φ ⋙ Y` is corepresented by `A'`, since morphisms out of `A'` are
+the morphisms out of `φ.obj A'` between objects in the image of `φ`. -/
+def whiskerLeft {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful) {A' : C'}
+    (e : Y.CorepresentableBy (φ.obj A')) : (φ ⋙ Y).CorepresentableBy A' where
+  homEquiv := hφ.homEquiv.trans e.homEquiv
+  homEquiv_comp g f := by simp [e.homEquiv_comp]
+
+/-- The restricted corepresentation classifies a morphism by its image under `φ`. -/
+lemma whiskerLeft_homEquiv {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful)
+    {A' : C'} (e : Y.CorepresentableBy (φ.obj A')) {c : C'} (f : A' ⟶ c) :
+    (e.whiskerLeft hφ).homEquiv f = e.homEquiv (φ.map f) :=
   (rfl)
 
 end CategoryTheory.Functor.CorepresentableBy

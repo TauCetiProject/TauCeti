@@ -37,7 +37,10 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   for `F`* if the inclusion of its image gives an equivalence for `F`.
 * `CategoryTheory.Functor.CorepresentableBy.freeHomAddEquiv`: the additive Yoneda lemma: if `Y`
   is corepresented by `A`, morphisms `ℤ[Y] ⟶ F` are the elements of `F(A)`. Hence `ℤ[Y]` is
-  projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`).
+  projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`). A map
+  `u : Y' ⟶ Y` between corepresentable functors is therefore an equivalence for `F` exactly when
+  `F` maps the morphism `A ⟶ A'` classifying `u` to a bijection
+  (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -136,6 +139,59 @@ instance projective_free {Y : C ⥤ Type w} [Y.IsCorepresentable] :
       (e.freeHomAddEquiv X f)
     refine ⟨(e.freeHomAddEquiv E).symm x, (e.freeHomAddEquiv X).injective ?_⟩
     rw [e.freeHomAddEquiv_comp, AddEquiv.apply_symm_apply, hx]
+
+/-- The additive Yoneda bijection is natural in the functor: for functors `Y` and `Y'`
+corepresented by `A` and `A'`, precomposing a morphism `ℤ[Y] ⟶ F` with `ℤ[u]` for `u : Y' ⟶ Y`
+applies `F` to the morphism `A ⟶ A'` that classifies `u`, the one corresponding to the image under
+`u` of the universal element of `Y'`. -/
+lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp {Y Y' : C ⥤ Type w} {A A' : C}
+    (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) (f : Y ⋙ AddCommGrpCat.free ⟶ F) :
+    e'.freeHomAddEquiv F (Functor.whiskerRight u AddCommGrpCat.free ≫ f) =
+      F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.freeHomAddEquiv F f) := by
+  rw [freeHomAddEquiv_apply, freeHomAddEquiv_apply]
+  -- Both sides evaluate `f` at the generator of the image of the universal element of `Y'`, the
+  -- right-hand side after moving `F.map` across `f` by naturality.
+  have h : Y.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.homEquiv (𝟙 A)) =
+      u.app A' (e'.homEquiv (𝟙 A')) := by
+    rw [← e.homEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
+  exact (congrArg (f.app A') ((FreeAddCommGroup.map_of_apply _).trans
+    ((congrArg FreeAddCommGroup.of h.symm).trans (FreeAddCommGroup.map_of_apply _).symm))).trans
+    (NatTrans.naturality_apply f _ _)
+
+/-- Let `Y` and `Y'` be corepresented by `A` and `A'`. A map `u : Y' ⟶ Y` is an equivalence for
+`F` exactly when `F` maps the morphism `A ⟶ A'` classifying `u` to a bijection: both free functors
+are projective, so their cohomology vanishes in positive degrees, and in degree `0` the additive
+Yoneda lemma turns pull-back along `u` into this map. -/
+lemma Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {Y Y' : C ⥤ Type w} {A A' : C}
+    (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) :
+    IsExtEquivFor.{t} F (Functor.whiskerRight u AddCommGrpCat.free) ↔
+      Function.Bijective (F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A'))))) := by
+  have := e.isCorepresentable
+  have := e'.isCorepresentable
+  -- In degree `0`, pull-back along `u` becomes `F.map` of the classifying morphism.
+  let E := (Ext.addEquiv₀ (X := Y ⋙ AddCommGrpCat.free) (Y := F)).trans (e.freeHomAddEquiv F)
+  let E' := (Ext.addEquiv₀ (X := Y' ⋙ AddCommGrpCat.free) (Y := F)).trans (e'.freeHomAddEquiv F)
+  have hcomm : ⇑E' ∘ ⇑((Ext.mk₀ (Functor.whiskerRight u AddCommGrpCat.free)).precomp.{t} F
+      (zero_add 0)) = ⇑(F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A'))))) ∘ ⇑E := by
+    funext x
+    simp only [E, E', Function.comp_apply, AddEquiv.trans_apply, Ext.precomp,
+      Ext.bilinearComp_apply_apply, TauCeti.ext_addEquiv₀_mk₀_comp,
+      e.freeHomAddEquiv_whiskerRight_comp e']
+  rw [isExtEquivFor_iff]
+  refine ⟨fun h ↦ ?_, fun h n ↦ ?_⟩
+  · rw [← Function.Bijective.of_comp_iff _ E.bijective, ← hcomm]
+    exact E'.bijective.comp (h 0)
+  · cases n with
+    | zero =>
+      rw [← E'.bijective.of_comp_iff', hcomm]
+      exact h.comp E.bijective
+    | succ n =>
+      -- In positive degrees both groups vanish, the free functors being projective.
+      refine ⟨fun x y _ ↦ (Ext.eq_zero_of_projective x).trans (Ext.eq_zero_of_projective y).symm,
+        fun x ↦ ⟨0, (map_zero _).trans (Ext.eq_zero_of_projective x).symm⟩⟩
 
 /-! ### Disjoint unions -/
 
