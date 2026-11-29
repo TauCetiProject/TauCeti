@@ -218,6 +218,21 @@ theorem selfDualAddChar_apply (z : FiniteAdeleRing (𝓞 E) E) :
     W.selfDualAddChar z = finiteAdeleAddChar E (W.scaleIdele * z) :=
   (rfl)
 
+/-- `t = j α (conj α)` is purely imaginary: `conj t = −t`. -/
+theorem star_coe_scaleIdele :
+    star (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) = -W.scaleIdele := by
+  rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
+  ring
+
+/-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
+`t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
+theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :
+    W.selfDualAddChar (z + star z) = 1 := by
+  rw [selfDualAddChar_apply]
+  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint ?_
+  rw [skewAdjoint.mem_iff, star_mul, star_add, star_star, W.star_coe_scaleIdele]
+  ring
+
 /-- `ψ₀` is continuous. -/
 @[fun_prop, continuity]
 theorem continuous_selfDualAddChar : Continuous W.selfDualAddChar :=
@@ -232,12 +247,6 @@ theorem forall_selfDualAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 E) E) :
   rw [forall_finiteAdeleAddChar_mul_eq_one_iff,
     mem_finiteAdelicIdeal_iff W.scaleIdele W.toFractionalIdeal_scaleIdele,
     Units.inv_mul_cancel_left]
-
-/-- `t = j α (conj α)` is purely imaginary: `conj t = −t`. -/
-theorem star_coe_scaleIdele :
-    star (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) = -W.scaleIdele := by
-  rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
-  ring
 
 /-- `ψ₀` is trivial on `Ô`, which is self-dual for it. -/
 theorem selfDualAddChar_eq_one_of_mem {z : FiniteAdeleRing (𝓞 E) E}
