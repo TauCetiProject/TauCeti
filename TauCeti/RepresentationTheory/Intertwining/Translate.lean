@@ -49,6 +49,12 @@ theorem translateComp_def (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G
 @[simp] theorem translateComp_apply (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V)
     (g : G) (u : U) : f.translateComp P g u = f (ρ g (P u)) := (rfl)
 
+/-- Translating after precomposing `P` is the same as precomposing its translated composite. -/
+theorem translateComp_comp {U' : Type*} [AddCommMonoid U'] [Module A U']
+    (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) (i : U' →ₗ[A] U) :
+    f.translateComp (P.comp i) g = (f.translateComp P g).comp i := by
+  simp only [translateComp_def, LinearMap.comp_assoc]
+
 /-- A translate indexed by `g * h` is obtained by acting by `g` on the `h`-translate. -/
 theorem translateComp_mul (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g h : G) :
     f.translateComp P (g * h) = (σ g).comp (f.translateComp P h) := by
