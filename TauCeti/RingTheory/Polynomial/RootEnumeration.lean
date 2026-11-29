@@ -139,6 +139,10 @@ theorem range_eq_rootSet (hx : IsRootEnumeration f x) : Set.range x = f.rootSet 
   rw [mem_rootSet', ← mem_aroots', aroots_def, isRootEnumeration_iff.mp hx]
   simp
 
+/-- Every entry of a root enumeration is a root of the polynomial. -/
+theorem aeval_eq_zero (hx : IsRootEnumeration f x) (i : ι) : aeval (x i) f = 0 :=
+  aeval_eq_zero_of_mem_rootSet (hx.range_eq_rootSet ▸ Set.mem_range_self i)
+
 /-- An enumeration with at least as many entries as the degree of the image of `f` in `L` has
 exactly that many entries, since the number of roots never exceeds the degree. This applies in
 particular when the enumeration has at least `f.natDegree` entries, by `natDegree_map_le`. -/

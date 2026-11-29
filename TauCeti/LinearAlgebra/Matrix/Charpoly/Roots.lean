@@ -75,7 +75,6 @@ over `E` into linear factors.
 * `Matrix.isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero`: `p(A)` is invertible if and only
   if `p` vanishes at none of the numbered characteristic roots in a field where `χ_A` splits.
 * `Matrix.isRootEnumeration_rootEnumeration_charpoly_map`,
-  `Matrix.eval₂_charpoly_rootEnumeration_charpoly_map`,
   `Matrix.injective_rootEnumeration_charpoly_map`: the chosen numbering of the roots of the image
   of `χ_A` in a field where that image splits lists them, and is injective when that image is
   separable.
@@ -286,18 +285,6 @@ theorem isRootEnumeration_rootEnumeration_charpoly_map {φ : R →+* K} {A : Mat
   isRootEnumeration_rootEnumeration <| (exists_isRootEnumeration_iff_splits (by
     rw [Algebra.algebraMap_self, Polynomial.map_id, (charpoly_monic A).natDegree_map,
       charpoly_natDegree_eq_dim])).2 (by rwa [Algebra.algebraMap_self, Polynomial.map_id])
-
-/-- The numbered roots `Polynomial.rootEnumeration` of the image of the characteristic polynomial
-of `A` under `φ`, in a field where that image splits, are roots of that image. -/
-theorem eval₂_charpoly_rootEnumeration_charpoly_map {φ : R →+* K} {A : Matrix n n R}
-    (hs : (A.charpoly.map φ).Splits) (i : n) :
-    A.charpoly.eval₂ φ ((A.charpoly.map φ).rootEnumeration K n i) = 0 := by
-  have := φ.domain_nontrivial
-  have hmem : (A.charpoly.map φ).rootEnumeration K n i ∈ (A.charpoly.map φ).rootSet K := by
-    rw [← (isRootEnumeration_rootEnumeration_charpoly_map hs).range_eq_rootSet]
-    exact Set.mem_range_self i
-  rw [mem_rootSet_of_ne ((charpoly_monic A).map φ).ne_zero, aeval_def, eval₂_map] at hmem
-  simpa using hmem
 
 /-- If the image of the characteristic polynomial of `A` under `φ` is separable and splits, the
 numbered roots `Polynomial.rootEnumeration` of that image are distinct. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
 public import Mathlib.Algebra.Star.Subsemiring
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
@@ -64,6 +65,9 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
+* `IsDedekindDomain.finiteAdeleExtension_star`: extension of finite adeles commutes with star.
+  The continuous map `a ↦ star (ext (star a))` extends the diagonal inclusion, so it equals `ext`
+  by density. The singly conjugated maps restrict to the inclusion composed with conjugation.
 * `RingEquiv.finiteAdeleEquiv_star`: transport of finite adeles along an
   isomorphism of CM fields commutes with conjugation.
 * `IsDedekindDomain.FiniteAdeleRing.star_indicatorOne`: the conjugate of the indicator of a set
@@ -189,26 +193,6 @@ end FiniteAdeleRing
 
 end NumberField.IsCMField
 
-namespace RingEquiv
-
-variable {E E' : Type*} [Field E] [NumberField E] [IsCMField E] [Field E'] [NumberField E']
-  [IsCMField E']
-
-/-- Transport of finite adeles along an isomorphism of CM fields commutes with complex conjugation:
-the isomorphism intertwines the complex conjugations of the two fields
-(`NumberField.IsCMField.complexConj_algebraMap`). -/
-@[simp]
-theorem finiteAdeleEquiv_star (e : E ≃+* E') (a : 𝔸ᶠ[E]) :
-    finiteAdeleEquiv E E' e (star a) = star (finiteAdeleEquiv E E' e a) := by
-  let : Algebra E E' := e.toRingHom.toAlgebra
-  have h : (complexConj E).toRingEquiv.trans e = e.trans (complexConj E').toRingEquiv :=
-    RingEquiv.ext fun x ↦ (complexConj_algebraMap E E' x).symm
-  rw [← finiteAdeleConj_apply, ← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleConj_def,
-    ← RingEquiv.trans_apply, ← RingEquiv.trans_apply, finiteAdeleEquiv_trans,
-    finiteAdeleEquiv_trans, h]
-
-end RingEquiv
-
 namespace IsDedekindDomain.FiniteAdeleRing
 
 /-- On finite ideles of a CM field, `star` is the map on units induced by complex conjugation
@@ -292,6 +276,52 @@ theorem star_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E))) :
     Function.Involutive.image_eq_preimage_symm HeightOneSpectrum.conjPlace_conjPlace]
 
 end IsDedekindDomain.FiniteAdeleRing
+
+namespace RingEquiv
+
+variable {E E' : Type*} [Field E] [NumberField E] [IsCMField E] [Field E'] [NumberField E']
+  [IsCMField E']
+
+/-- Transport of finite adeles along an isomorphism of CM fields commutes with complex conjugation:
+the isomorphism intertwines the complex conjugations of the two fields
+(`NumberField.IsCMField.complexConj_algebraMap`). -/
+@[simp]
+theorem finiteAdeleEquiv_star (e : E ≃+* E') (a : 𝔸ᶠ[E]) :
+    finiteAdeleEquiv E E' e (star a) = star (finiteAdeleEquiv E E' e a) := by
+  let : Algebra E E' := e.toRingHom.toAlgebra
+  have h : (complexConj E).toRingEquiv.trans e = e.trans (complexConj E').toRingEquiv :=
+    RingEquiv.ext fun x ↦ (complexConj_algebraMap E E' x).symm
+  rw [← finiteAdeleConj_apply, ← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleConj_def,
+    ← RingEquiv.trans_apply, ← RingEquiv.trans_apply, finiteAdeleEquiv_trans,
+    finiteAdeleEquiv_trans, h]
+
+end RingEquiv
+
+namespace IsDedekindDomain
+
+variable (E L : Type*) [Field E] [NumberField E] [IsCMField E] [Field L] [NumberField L]
+  [IsCMField L] [Algebra E L]
+
+/-- **The extension of finite adeles commutes with complex conjugation.** For an extension `L / E`
+of CM fields, the extension map of finite adeles sends the conjugate of a finite adele of `E` to the
+conjugate of its image. -/
+@[simp]
+theorem finiteAdeleExtension_star (a : 𝔸ᶠ[E]) :
+    finiteAdeleExtension (𝓞 E) E (𝓞 L) L (star a) =
+      star (finiteAdeleExtension (𝓞 E) E (𝓞 L) L a) := by
+  -- `a ↦ star (ext (star a))` is a continuous ring homomorphism extending `E → L`.
+  let f : 𝔸ᶠ[E] →+* 𝔸ᶠ[L] := (finiteAdeleConj L : 𝔸ᶠ[L] →+* 𝔸ᶠ[L]).comp
+    ((finiteAdeleExtension (𝓞 E) E (𝓞 L) L).comp (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))
+  have hf : f = finiteAdeleExtension (𝓞 E) E (𝓞 L) L := by
+    refine eq_finiteAdeleExtension_of_continuous _ _ _ _ ?_ fun x ↦ ?_
+    · simp only [f, RingHom.coe_comp, RingHom.coe_coe, coe_finiteAdeleConj]
+      fun_prop
+    · -- On `E`, conjugation of `L` restricts to that of `E`.
+      simp [f, ← FiniteAdeleRing.algebraMap_complexConj, complexConj_algebraMap]
+  have h := congrArg star (RingHom.congr_fun hf a)
+  simpa [f] using h
+
+end IsDedekindDomain
 
 /-! ### The infinite adeles -/
 

@@ -227,4 +227,22 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one (ε : InfinitePlace L 
     rw [map_mul, map_mul, e.finiteAdeleEquiv_star, finiteAdeleEquiv_algebraMap, map_one] at h
     rwa [Units.coe_map, Units.coe_map]
 
+/-- Prescribe signs along a finite family of embeddings inducing distinct infinite places,
+with a finite idele whose norm cancels the resulting principal idele. Unspecified places receive
+sign `1`. -/
+theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective
+    {ι : Type*} [Fintype ι] (ψ : ι → L →+* ℂ)
+    (hinj : Function.Injective fun i ↦ InfinitePlace.mk (ψ i)) {η : ι → SignType}
+    (hη : ∏ i, η i = 1) :
+    ∃ a : Lˣ, (∀ i, (ψ i a).im = 0 ∧ SignType.sign (ψ i a).re = η i) ∧
+      ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ,
+        algebraMap L (FiniteAdeleRing (𝓞 L) L) a * z * star (z : FiniteAdeleRing (𝓞 L) L) = 1 := by
+  classical
+  let s := Function.extend (fun i ↦ InfinitePlace.mk (ψ i)) η 1
+  have hs : ∏ v, s v = 1 := by
+    rw [Finset.prod_extend_one_of_injective _ hinj (fun _ ↦ Finset.mem_univ _), hη]
+  obtain ⟨a, ha, z, hz⟩ := exists_sign_eq_and_algebraMap_mul_mul_star_eq_one s hs
+  refine ⟨a, fun i ↦ ?_, z, hz⟩
+  simpa only [s, hinj.extend_apply] using ha (ψ i)
+
 end TauCeti.NumberField.IsCMField

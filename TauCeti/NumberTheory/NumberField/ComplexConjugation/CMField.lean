@@ -100,11 +100,16 @@ theorem isCMField_of_forall_isConj {σ : Gal(K/ℚ)} (hσ1 : σ ≠ 1)
 `ℚ` and totally complex, and every `x ∈ K` has some `y ∈ K` with `φ y = conj (φ x)` for every
 complex embedding `φ` of `K`, then `K` is a CM field. The map `x ↦ y` is an automorphism of `K`
 conjugating every embedding, which is not the identity because the embeddings are not real
-(`isCMField_of_forall_isConj`). -/
+(`isCMField_of_forall_isConj`). This generalizes `New.isCMField_of_forall_exists_conj`
+from grh-lean (https://github.com/lsernau/grh-lean),
+`src/Lib/General/NumberTheory/CMFields.lean` (Apache 2.0, Copyright 2026 Anthropic, PBC),
+from number fields to algebraic fields. -/
 theorem isCMField_of_forall_exists_conj [IsTotallyComplex K]
     (h : ∀ x : K, ∃ y : K, ∀ φ : K →+* ℂ, φ y = conj (φ x)) : IsCMField K := by
   choose f hf using h
   let φ₀ : K →+* ℂ := Classical.choice (inferInstance : Nonempty _)
+  have hf_inv : Function.Involutive f := fun x ↦ φ₀.injective (by
+    rw [hf, hf, Complex.conj_conj])
   -- `f` is a ring endomorphism, as one embedding `φ₀` detects equalities.
   let σ : K →+* K :=
     { toFun := f
@@ -112,11 +117,11 @@ theorem isCMField_of_forall_exists_conj [IsTotallyComplex K]
       map_mul' := fun x y ↦ φ₀.injective (by rw [hf, map_mul, map_mul, map_mul, hf, hf])
       map_zero' := φ₀.injective (by rw [hf, map_zero, map_zero])
       map_add' := fun x y ↦ φ₀.injective (by rw [hf, map_add, map_add, map_add, hf, hf]) }
-  have hσσ : σ.comp σ = RingHom.id K := RingHom.ext fun x ↦ φ₀.injective <| by
-    change φ₀ (f (f x)) = φ₀ x
-    rw [hf, hf, Complex.conj_conj]
+  have hσσ : σ.comp σ = RingHom.id K := RingHom.ext fun x ↦ hf_inv x
   let τ : Gal(K/ℚ) := (RingEquiv.ofRingHom σ σ hσσ hσσ).toRatAlgEquiv
-  have hτ (φ : K →+* ℂ) : IsConj φ τ := RingHom.ext fun x ↦ (hf x φ).symm
+  have hτ (φ : K →+* ℂ) : IsConj φ τ := by
+    ext x
+    exact (ComplexEmbedding.conjugate_coe_eq φ x).trans (hf x φ).symm
   refine isCMField_of_forall_isConj ((isConj_ne_one_iff (hτ φ₀)).2 ?_) hτ
   exact isComplex_mk_iff.mp (IsTotallyComplex.isComplex (InfinitePlace.mk φ₀))
 
