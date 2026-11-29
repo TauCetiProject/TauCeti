@@ -68,6 +68,7 @@ def automorphismPresheaf : (Over U)ᵒᵖ ⥤ GrpCat.{v'} where
       (Over.w g.unop)).symm
 
 /-- The underlying morphism of a restricted automorphism is the restriction of its morphism. -/
+@[simp↓]
 theorem automorphismPresheaf_map_hom {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
     (a : Aut ((F.map T.unop.hom.op.toLoc).toFunctor.obj x)) :
     (Aut.asIso ((F.automorphismPresheaf x).map f a)).hom =
@@ -76,17 +77,16 @@ theorem automorphismPresheaf_map_hom {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
   rfl
 
 /-- The inverse of a restricted automorphism is the restriction of its inverse. -/
+@[simp↓]
 theorem automorphismPresheaf_map_inv {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
     (a : Aut ((F.map T.unop.hom.op.toLoc).toFunctor.obj x)) :
     (Aut.asIso ((F.automorphismPresheaf x).map f a)).inv =
       (F.presheafHom x x).map f a.asIso.inv := by
-  let b : Aut ((F.map T'.unop.hom.op.toLoc).toFunctor.obj x) :=
-    (F.automorphismPresheaf x).map f a
-  have hb := F.automorphismPresheaf_map_hom x f a
-  apply b.asIso.inv_ext
-  rw [hb]
-  simp only [presheafHom_map, TypeCat.ofHom_apply, ← pullHom_comp, Iso.hom_inv_id,
-    pullHom_id_self]
+  -- The restriction in both presheaves uses the same pullback of local morphisms.
+  change (asIso (pullHom a.asIso.hom f.unop.left T'.unop.hom T'.unop.hom
+    (Over.w f.unop) (Over.w f.unop))).inv =
+      pullHom a.asIso.inv f.unop.left T'.unop.hom T'.unop.hom (Over.w f.unop) (Over.w f.unop)
+  rw [asIso_inv, inv_pullHom, IsIso.inv_eq_of_hom_inv_id a.asIso.hom_inv_id]
 
 /-- In groupoid fibres, forgetting that a local automorphism is invertible identifies the
 automorphism presheaf with the presheaf of endomorphisms. -/
@@ -100,6 +100,24 @@ def automorphismPresheafForgetIso [∀ T : C, IsGroupoid (F.obj (.mk (op T)))] :
     apply ConcreteCategory.hom_ext
     intro a
     exact F.automorphismPresheaf_map_hom x f a)
+
+/-- The forward groupoid comparison takes the underlying local endomorphism. -/
+@[simp↓]
+theorem automorphismPresheafForgetIso_hom_app_apply
+    [∀ T : C, IsGroupoid (F.obj (.mk (op T)))] (T : (Over U)ᵒᵖ)
+    (a : Aut ((F.map T.unop.hom.op.toLoc).toFunctor.obj x)) :
+    (F.automorphismPresheafForgetIso x).hom.app T a = a.asIso.hom := by
+  unfold automorphismPresheafForgetIso
+  rfl
+
+/-- The inverse groupoid comparison regards the local endomorphism as invertible. -/
+@[simp↓]
+theorem automorphismPresheafForgetIso_inv_app_apply
+    [∀ T : C, IsGroupoid (F.obj (.mk (op T)))] (T : (Over U)ᵒᵖ)
+    (f : (F.presheafHom x x).obj T) :
+    (F.automorphismPresheafForgetIso x).inv.app T f = Aut.of (asIso f) := by
+  unfold automorphismPresheafForgetIso
+  rfl
 
 /-- If local endomorphisms satisfy descent, so do the automorphisms. -/
 theorem isSheaf_automorphismPresheaf (J : GrothendieckTopology C)
