@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CoboundaryExpansion.CheegerConstant
 public import TauCeti.Combinatorics.CoboundaryExpansion.Cochain.Binary
-public import TauCeti.Combinatorics.SimpleGraph.CutMinimal
+public import TauCeti.Combinatorics.SimpleGraph.CutMinimal.Basic
+public import TauCeti.GroupTheory.Perm.MovedNorm
 public import TauCeti.GroupTheory.Perm.ParityRetract
 import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Parity-retracted gauges and cut-minimality
@@ -26,13 +27,10 @@ permutation gauges to cut-minimality and binary cochains via `Equiv.Perm.parityR
     (G.toCochain ht.mul_self_eq_one).cost (Equiv.Perm.movedNorm α) β`
   (`SimpleGraph.two_mul_card_symmDiff_le_cost_movedNorm_toCochain`);
 * `SimpleGraph.isCutMinimal_iff_gaugeDist_movedNorm_toCochain_eq` characterizes cut-minimality by
-  `(G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) = 2 * #G.edgeFinset`, so
-  any cut-minimal graph with an edge bounds the permutation Cheeger constant
-  (`SimpleGraph.h1_complete_movedNorm_le_of_isCutMinimal`), and via
-  `TauCeti.simpleGraphEquivPermFinTwo` (from `Cochain.Binary`) transports `Cochain.cost`,
-  `Cochain.defect`, and `Cochain.gaugeDist` to cut-switched edge counts, `#G.oddTripleFinset`,
-  and cut-minimality (`TauCeti.Cochain.cost_movedNorm_fin_two`,
-  `TauCeti.Cochain.defect_movedNorm_fin_two`,
+  `(G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) = 2 * #G.edgeFinset`, and
+  via `TauCeti.simpleGraphEquivPermFinTwo` (from `Cochain.Binary`) transports `Cochain.cost` and
+  `Cochain.gaugeDist` to cut-switched edge counts and cut-minimality
+  (`TauCeti.Cochain.cost_movedNorm_fin_two`,
   `TauCeti.Cochain.isCutMinimal_supportGraph_fin_two_iff`).
 
 ## References
@@ -87,13 +85,6 @@ theorem cost_movedNorm_toCochain_ite_mem [Fintype V] [LinearOrder V] (G : Simple
       2 * #(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset := by
   rw [G.cost_toCochain_ite_mem (Equiv.Perm.movedNorm α) ht.mul_self_eq_one S,
     ht.movedNorm, mul_comm]
-
-/-- Evaluating the moved-point defect of `G.toCochain ht.mul_self_eq_one` gives twice
-`#G.oddTripleFinset`. -/
-theorem defect_movedNorm_toCochain [Fintype V] [LinearOrder V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {t : Equiv.Perm α} (ht : t.IsSwap) :
-    (G.toCochain ht.mul_self_eq_one).defect (Equiv.Perm.movedNorm α) = 2 * #G.oddTripleFinset := by
-  rw [G.defect_toCochain (Equiv.Perm.movedNorm α) ht.mul_self_eq_one, ht.movedNorm, mul_comm]
 
 /-- For any transposition `t` and any `Equiv.Perm α`-valued vertex gauge `β`, the moved-point cost
 of `G.toCochain ht.mul_self_eq_one` under `β` is at least `2` times the edge count of `G` switched
@@ -181,25 +172,6 @@ theorem gaugeDist_movedNorm_toCochain_eq_zero_iff [Fintype V] [LinearOrder V]
   ((G.toCochain ht.mul_self_eq_one).gaugeDist_eq_zero_iff_isCoboundary _).trans
     (G.isCoboundary_toCochain_iff ht.mul_self_eq_one ht.isCycle.ne_one)
 
-/-- **Cut-minimal graphs bound the permutation constant.** For a cut-minimal graph `G` on `V` with
-at least one edge,
-`h1 (complete V) (movedNorm α) ≤ #G.oddTripleFinset / #G.edgeFinset`. -/
-theorem h1_complete_movedNorm_le_of_isCutMinimal [Fintype V] [LinearOrder V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (hG : G.IsCutMinimal) (hE : 0 < #G.edgeFinset) :
-    TauCeti.h1 (TauCeti.TwoComplex.complete V) (Equiv.Perm.movedNorm α) ≤
-      (#G.oddTripleFinset : ℝ) / #G.edgeFinset := by
-  rcases subsingleton_or_nontrivial α with hα | ⟨a, b, hab⟩
-  · rw [TauCeti.h1_subsingleton]
-    positivity
-  have ht : (Equiv.swap a b).IsSwap := ⟨a, b, hab, rfl⟩
-  have hE' : (0 : ℝ) < 2 * #G.edgeFinset := by positivity
-  have hgd :
-      (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) = 2 * #G.edgeFinset :=
-    (G.isCutMinimal_iff_gaugeDist_movedNorm_toCochain_eq ht).mp hG
-  refine (TauCeti.h1_le_div (hgd ▸ hE')).trans_eq ?_
-  rw [hgd, G.defect_movedNorm_toCochain ht]
-  exact mul_div_mul_left _ _ two_ne_zero
-
 end SwapGauge
 
 end SimpleGraph
@@ -247,16 +219,6 @@ theorem Cochain.cost_movedNorm_fin_two {V : Type*} [Fintype V] [LinearOrder V]
   conv_lhs => rw [← α.toCochain_supportGraph, hβ]
   exact α.supportGraph.cost_movedNorm_toCochain_ite_mem
     Equiv.Perm.isSwap_swap_zero_one_fin_two {w | β w ≠ 1}
-
-/-- **Binary odd-triple defect bridge**: for any `Equiv.Perm (Fin 2)`-valued `1`-cochain `α` on
-`TwoComplex.complete V`, `α.defect (Equiv.Perm.movedNorm (Fin 2))` equals twice the number of odd
-triples of its support graph `α.supportGraph`. -/
-theorem Cochain.defect_movedNorm_fin_two {V : Type*} [Fintype V] [LinearOrder V]
-    (α : Cochain (TwoComplex.complete V) (Equiv.Perm (Fin 2))) :
-    α.defect (Equiv.Perm.movedNorm (Fin 2)) =
-      2 * #α.supportGraph.oddTripleFinset := by
-  conv_lhs => rw [← α.toCochain_supportGraph]
-  exact α.supportGraph.defect_movedNorm_toCochain Equiv.Perm.isSwap_swap_zero_one_fin_two
 
 /-- **Binary cut-minimality characterization**: the support graph of
 `α : Cochain (TwoComplex.complete V) (Equiv.Perm (Fin 2))` is cut-minimal if and only if

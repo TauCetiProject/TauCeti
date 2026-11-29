@@ -17,6 +17,7 @@ import Mathlib.Tactic.Positivity
 import TauCeti.Combinatorics.CoboundaryExpansion.Cochain.Replication
 import TauCeti.Combinatorics.CoboundaryExpansion.CrossDegree.Basic
 import TauCeti.Combinatorics.CoboundaryExpansion.StarBound
+import TauCeti.Combinatorics.CoboundaryExpansion.Swap.Defect
 import TauCeti.Combinatorics.CoboundaryExpansion.Swap.Gauge
 import TauCeti.Combinatorics.SimpleGraph.Staircase
 import TauCeti.GroupTheory.Perm.DistErr.Invariance

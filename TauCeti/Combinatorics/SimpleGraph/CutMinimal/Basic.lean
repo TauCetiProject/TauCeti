@@ -5,13 +5,10 @@ Authors: pi
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Combinatorics.SimpleGraph.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite
-public import TauCeti.Combinatorics.SimpleGraph.OddTriple
+public import TauCeti.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Data.Finset.Basic
-import TauCeti.Combinatorics.SimpleGraph.Basic
-import TauCeti.Combinatorics.SimpleGraph.Degree
-import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Cut-minimal graphs
@@ -30,9 +27,7 @@ vertex degree by `2 * G.degree v ≤ Fintype.card V - 1`
 (`SimpleGraph.IsCutMinimal.two_mul_degree_le`), whence
 `2 * #G.edgeFinset ≤ Fintype.card V * ((Fintype.card V - 1) / 2)`
 (`SimpleGraph.IsCutMinimal.two_mul_card_edgeFinset_le`). On at most four vertices, every cut-minimal
-graph therefore has maximum degree at most `1`, at most two edges, no `3`-clique, and
-`#G.oddTripleFinset = (Fintype.card V - 2) * #G.edgeFinset`
-(`SimpleGraph.IsCutMinimal.card_oddTripleFinset_of_card_le_four`).
+graph therefore has maximum degree at most `1` and at most two edges.
 
 The cut-minimality convention follows D. N. Kozlov, *The first Cheeger constant of a
 simplex*, arXiv:1610.07136v2, Section 2. The characterizations here isolate isomorphism
@@ -57,8 +52,9 @@ or coefficient group.
   of complete-graph cuts and single-edge graphs.
 * `SimpleGraph.IsCutMinimal.two_mul_degree_le`,
   `SimpleGraph.IsCutMinimal.two_mul_card_edgeFinset_le`,
-  `SimpleGraph.IsCutMinimal.card_oddTripleFinset_of_card_le_four`: singleton-cut degree,
-  edge-count, and small-vertex odd-triple bounds for cut-minimal graphs.
+  `SimpleGraph.IsCutMinimal.degree_le_one_of_card_le_four`,
+  `SimpleGraph.IsCutMinimal.card_edgeFinset_le_two_of_card_le_four`: singleton-cut degree and
+  edge-count bounds for cut-minimal graphs.
 -/
 
 public section
@@ -438,21 +434,6 @@ theorem IsCutMinimal.card_edgeFinset_le_two_of_card_le_four [Fintype V] {G : Sim
   have hle : Fintype.card V * ((Fintype.card V - 1) / 2) ≤ 4 :=
     (Nat.mul_le_mul hV (by omega : (Fintype.card V - 1) / 2 ≤ 1)).trans_eq (mul_one 4)
   omega
-
-/-- On at most four vertices, every cut-minimal graph is `3`-clique-free. -/
-theorem IsCutMinimal.cliqueFree_three_of_card_le_four [Fintype V] {G : SimpleGraph V}
-    (hG : G.IsCutMinimal) (hV : Fintype.card V ≤ 4) :
-    G.CliqueFree 3 := by
-  classical
-  exact G.cliqueFree_add_two_of_degree_le fun v ↦ hG.degree_le_one_of_card_le_four hV v
-
-/-- On a vertex type of size at most four, a cut-minimal graph has
-`(Fintype.card V - 2) * #G.edgeFinset` odd triples. -/
-theorem IsCutMinimal.card_oddTripleFinset_of_card_le_four [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] [Fintype G.edgeSet]
-    (hG : G.IsCutMinimal) (hV : Fintype.card V ≤ 4) :
-    #G.oddTripleFinset = (Fintype.card V - 2) * #G.edgeFinset :=
-  G.card_oddTripleFinset_of_degree_le_one fun v ↦ hG.degree_le_one_of_card_le_four hV v
 
 end Switching
 

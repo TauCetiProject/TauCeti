@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.CoboundaryExpansion.CheegerConstant
 public import TauCeti.GroupTheory.Perm.MovedNorm
 import TauCeti.Combinatorics.CoboundaryExpansion.StarBound
-import TauCeti.Combinatorics.CoboundaryExpansion.Swap.Gauge
+import TauCeti.Combinatorics.CoboundaryExpansion.Swap.CheegerConstant
 import TauCeti.Combinatorics.SimpleGraph.Staircase
 import Mathlib.Data.Nat.Factors
 import Mathlib.Tactic.Positivity

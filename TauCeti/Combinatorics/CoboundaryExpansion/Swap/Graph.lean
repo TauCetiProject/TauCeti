@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Basic
-public import TauCeti.Combinatorics.SimpleGraph.CutMinimal
+public import TauCeti.Combinatorics.SimpleGraph.CutMinimal.Basic
 public import TauCeti.GroupTheory.Perm.DistErr.Basic
 import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 import Mathlib.GroupTheory.Perm.Cycle.Basic
@@ -17,6 +17,7 @@ import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Combinatorics.CoboundaryExpansion.CrossDegree.Basic
+import TauCeti.Combinatorics.SimpleGraph.OddTriple
 import TauCeti.Combinatorics.SimpleGraph.OrderedEdges
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.Perm.DistErr.Invariance

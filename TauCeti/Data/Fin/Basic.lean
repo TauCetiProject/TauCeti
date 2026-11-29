@@ -42,10 +42,10 @@ range, so the value is a `dite` rather than a plain application.
 
 ## Main results
 
-* `Equiv.Perm.eq_one_or_swap_fin_two` and `Equiv.Perm.univ_fin_two`: every permutation of
-  `Fin 2` is the identity or the transposition, and these form the set of all permutations;
-  so a function of a pair that is invariant under the swap is invariant under every permutation
-  (`Equiv.Perm.apply_comp_fin_two`).
+* `Equiv.Perm.eq_one_or_swap_fin_two`, `Equiv.Perm.eq_ite_ne_one_fin_two`, and
+  `Equiv.Perm.univ_fin_two`: every permutation of `Fin 2` is the identity or the transposition,
+  and these form the set of all permutations; so a function of a pair that is invariant under the
+  swap is invariant under every permutation (`Equiv.Perm.apply_comp_fin_two`).
 * `TauCeti.forall_cons_swap_eq_zero_iff`: vanishing of the final coordinates after swapping
   coordinate zero with coordinate `d` in a vector built with `Fin.cons`.
 * `Fin.sum_univ_eq_sum_castLE_add`: a sum over `Fin n` of a family vanishing beyond `i`
@@ -1198,6 +1198,13 @@ theorem eq_one_or_swap_fin_two (e : Equiv.Perm (Fin 2)) :
         have h1' : e 1 = 1 := Fin.eq_one_of_ne_zero _ h
         exact Fin.zero_ne_one (e.injective (h1'.trans h0'.symm)).symm
       simpa using h1
+
+/-- Every permutation of `Fin 2` equals `Equiv.swap 0 1` when non-identity and `1` otherwise. -/
+theorem eq_ite_ne_one_fin_two (σ : Equiv.Perm (Fin 2)) :
+    σ = if σ ≠ 1 then Equiv.swap 0 1 else 1 := by
+  rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+  · simp
+  · simp [Equiv.swap_eq_one_iff]
 
 /-- The permutations of `Fin 2`, as a finite set, are the identity and the transposition. -/
 theorem univ_fin_two :

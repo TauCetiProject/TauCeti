@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CoboundaryExpansion.Cochain.Invariance
-public import TauCeti.Combinatorics.SimpleGraph.OddTriple
+public import TauCeti.Combinatorics.SimpleGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite
+public import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.Combinatorics.SimpleGraph.Basic
-import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.OrderedEdges
 
 /-!
@@ -32,8 +32,8 @@ an involution `c : Γ` (`c * c = 1`) define a `1`-cochain `G.toCochain hc` on
 * `SimpleGraph.smul_ite_mem_toCochain`, `SimpleGraph.cost_toCochain_ite_mem`: acting by the
   `{1, c}`-indicator gauge of `S` switches `G` to `G ∆ (⊤ : SimpleGraph V).between S Sᶜ` and
   costs `#(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset * ℓ c`.
-* `SimpleGraph.holonomy_toCochain`, `SimpleGraph.defect_toCochain`: holonomy around `(u, v, w)`
-  tracks edge-parity around `(u, v, w)`, and defect equals `#G.oddTripleFinset * ℓ c`.
+* `SimpleGraph.holonomy_toCochain`: holonomy around `(u, v, w)` tracks edge-parity around
+  `(u, v, w)`.
 * `SimpleGraph.isCoboundary_toCochain_iff`: for nontrivial `c` (`c * c = 1`, `c ≠ 1`),
   `G.toCochain hc` is a coboundary iff `G` is a complete-graph cut.
 * `TauCeti.Cochain.exists_map_zpowers_subtype_eq_toCochain`: every `Subgroup.zpowers c`-valued
@@ -254,14 +254,6 @@ theorem cost_toCochain_ite_mem [Fintype V] [LinearOrder V] [Group Γ] (G : Simpl
   have hsmul := (G.toCochain hc).cost_smul ℓ (fun v ↦ if v ∈ S then c else 1) 1
   rw [mul_one, G.smul_ite_mem_toCochain hc S, (G ∆ _).cost_toCochain_one ℓ hc] at hsmul
   exact hsmul.symm
-
-/-- The defect of `G.toCochain hc` equals `#G.oddTripleFinset * ℓ c`. -/
-theorem defect_toCochain [Fintype V] [LinearOrder V] [Group Γ] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (ℓ : GroupNorm Γ) {c : Γ} (hc : c * c = 1) :
-    (G.toCochain hc).defect ℓ = #G.oddTripleFinset * ℓ c := by
-  rw [TauCeti.Cochain.defect_complete, G.card_oddTripleFinset_eq_card_filter_lt]
-  simp_rw [G.holonomy_toCochain hc, apply_ite ℓ, map_one_eq_zero ℓ, ← sum_filter, filter_filter,
-    sum_const, nsmul_eq_mul, and_assoc]
 
 /-- For any nontrivial involution `c : Γ` (`c * c = 1`, `c ≠ 1`), `G.toCochain hc` is a
 coboundary on `TwoComplex.complete V` if and only if `G` is a complete-graph cut. -/
