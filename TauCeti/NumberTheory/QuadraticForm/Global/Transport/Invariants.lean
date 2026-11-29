@@ -215,8 +215,10 @@ theorem IsAdmissible.map {I : GlobalFormInvariants K} (hI : I.IsAdmissible) :
     let τ := adicCompletionCongr _ w e (e.valuation_eq_valuation_equivOfRingEquiv_symm w)
     rw [discrAtFinitePlace_map e I τ.toRingHom (adicCompletionCongr_algebraMap _),
       RingEquiv.toRingHom_eq_coe] at hd
-    apply RingEquiv.squareClassMap_injective τ
-    rw [hd, RingHom.squareClassMap_apply, RingHom.toMonoidHom_eq_coe, Units.map_neg_one]
+    have h := congrArg τ.symm.toRingHom.squareClassMap hd
+    rw [RingEquiv.toRingHom_eq_coe, ← RingHom.squareClassMap_comp_apply, RingEquiv.symm_comp,
+      RingHom.squareClassMap_id, LinearMap.id_apply] at h
+    rw [h, RingHom.squareClassMap_apply, RingHom.toMonoidHom_eq_coe, Units.map_neg_one]
   hasseProduct_eq_one := by rw [hasseProduct_map, hI.hasseProduct_eq_one]
 
 /-- **A system is admissible exactly when its transport is.** -/
@@ -307,9 +309,9 @@ theorem globalInvariants_transport (e : K ≃+* L) (f : V ≃ₛₗ[(e : K →+*
     exact finiteHasse_eq_of_semilinearEquiv_of_valuation_eq hQ _ f (transport_apply_apply f Q)
       (e.valuation_eq_valuation_equivOfRingEquiv_symm w)
   · obtain ⟨w, rfl⟩ := (realEquivOfRingEquiv e).surjective w
-    rw [GlobalFormInvariants.realPositiveIndex_map, Equiv.symm_apply_apply,
-      globalInvariants_realPositiveIndex, globalInvariants_realPositiveIndex,
-      realPositiveIndex_eq_sigPos, realPositiveIndex_eq_sigPos, atRealPlace_transport]
+    simp only [GlobalFormInvariants.realPositiveIndex_map, Equiv.symm_apply_apply,
+      globalInvariants_realPositiveIndex, realPositiveIndex_eq_sigPos]
+    rw [atRealPlace_transport]
     exact (QuadraticMap.Equivalent.sigPos_eq ⟨⟨_, transport_apply_apply _ _⟩⟩).symm
 
 end QuadraticForm
