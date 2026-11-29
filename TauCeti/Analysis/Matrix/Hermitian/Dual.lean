@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Frobenius
 public import Mathlib.Analysis.Normed.Group.Submodule
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Matrix.SelfAdjoint
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Matrix.PosDef
 
@@ -37,18 +38,12 @@ local notation "Hermitian" => selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)
 def hermitianTraceDual (L : Hermitian →L[ℝ] ℝ) : Hermitian :=
   (InnerProductSpace.toDual ℝ Hermitian).symm L
 
-private theorem inner_eq_re_trace_mul (A H : Hermitian) :
-    inner ℝ A H = RCLike.re (trace ((A : Matrix ι ι 𝕜) * (H : Matrix ι ι 𝕜))) := by
-  -- The inner product of Hermitian matrices is the restriction of the real Frobenius pairing.
-  change inner ℝ (A : Matrix ι ι 𝕜) (H : Matrix ι ι 𝕜) = _
-  rw [frobenius_real_inner_eq_re_inner (𝕜 := 𝕜), frobenius_inner_eq_trace_conjTranspose_mul,
-    A.property.isHermitian.eq]
-
 /-- The Hermitian representative evaluates by the real trace of a product. -/
 theorem hermitianTraceDual_apply (L : Hermitian →L[ℝ] ℝ) (H : Hermitian) :
     L H = RCLike.re (trace ((L.hermitianTraceDual : Matrix ι ι 𝕜) * (H : Matrix ι ι 𝕜))) :=
   (InnerProductSpace.toDual_symm_apply (x := H) (y := L)).symm.trans
-    (inner_eq_re_trace_mul L.hermitianTraceDual H)
+    ((selfAdjoint.inner_eq_rclike_re_trace_mul L.hermitianTraceDual H).trans
+      (congrArg RCLike.re (trace_mul_comm _ _)))
 
 /-- A Hermitian matrix is the trace representative of a functional exactly when its trace
 pairings recover every value of the functional. -/
@@ -61,8 +56,9 @@ theorem hermitianTraceDual_eq_iff (L : Hermitian →L[ℝ] ℝ) (A : Hermitian) 
   · intro h
     refine (InnerProductSpace.toDual ℝ Hermitian).symm_apply_eq.mpr ?_
     exact ContinuousLinearMap.ext fun H ↦
-      (h H).trans ((inner_eq_re_trace_mul A H).symm.trans
-        InnerProductSpace.toDual_apply_apply.symm)
+      (h H).trans ((congrArg RCLike.re (trace_mul_comm _ _)).trans
+        ((selfAdjoint.inner_eq_rclike_re_trace_mul A H).symm.trans
+          InnerProductSpace.toDual_apply_apply.symm))
 
 /-- The trace representative depends continuously on the functional. -/
 theorem continuous_hermitianTraceDual : Continuous (hermitianTraceDual (ι := ι) (𝕜 := 𝕜)) :=
