@@ -53,8 +53,8 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
   `x = y` is expanded in the finite hypergeometric sums of Beukers, Cohen and Mellit.
 * `MulChar.orderOf_eq_card_sub_one_of_map_apply_eq`: a character of a finite field `F` that lifts
   a ring homomorphism `f : F →+* S`, such as a Teichmüller character, has order `#F - 1`.
-* `MulChar.pow_ne_one_of_map_apply_eq`: for such a character `ω`, the powers `ω ^ a` with
-  `0 < a < #F - 1` are nontrivial.
+* `MulChar.pow_eq_one_iff_of_map_apply_eq`, `MulChar.pow_ne_one_of_map_apply_eq`: for such a
+  character `ω`, `ω ^ a = 1` exactly when `#F - 1 ∣ a`, so `ω ^ a ≠ 1` for `0 < a < #F - 1`.
 -/
 
 public section
@@ -212,13 +212,22 @@ theorem orderOf_eq_card_sub_one_of_map_apply_eq {F R S : Type*} [Field F] [Finty
   rw [← hω, ← hω, ← coe_toUnitHom, ← coe_toUnitHom, h]
 
 /-- A character `ω` of a finite field `F` that lifts a ring homomorphism `f : F →+* S`, as in
-`MulChar.orderOf_eq_card_sub_one_of_map_apply_eq`, has nontrivial powers `ω ^ a` for
-`0 < a < #F - 1`. -/
+`MulChar.orderOf_eq_card_sub_one_of_map_apply_eq`, satisfies `ω ^ a = 1` exactly when
+`#F - 1 ∣ a`. -/
+theorem pow_eq_one_iff_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F]
+    [CommMonoidWithZero R] [NonAssocSemiring S] [Nontrivial S] {ω : MulChar F R} {φ : R → S}
+    {f : F →+* S} (hω : ∀ u : Fˣ, φ (ω u) = f u) {a : ℕ} :
+    ω ^ a = 1 ↔ Fintype.card F - 1 ∣ a := by
+  rw [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_card_sub_one_of_map_apply_eq hω]
+
+/-- For a character `ω` of a finite field `F` that lifts a ring homomorphism `f : F →+* S`, the
+powers `ω ^ a` with `0 < a < #F - 1` are nontrivial. -/
 theorem pow_ne_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F] [CommMonoidWithZero R]
     [NonAssocSemiring S] [Nontrivial S] {ω : MulChar F R} {φ : R → S} {f : F →+* S}
     (hω : ∀ u : Fˣ, φ (ω u) = f u) {a : ℕ} (ha0 : a ≠ 0) (ha : a < Fintype.card F - 1) :
     ω ^ a ≠ 1 :=
-  pow_ne_one_of_lt_orderOf ha0 (by rwa [orderOf_eq_card_sub_one_of_map_apply_eq hω])
+  fun h ↦ Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha0) ha
+    ((pow_eq_one_iff_of_map_apply_eq hω).1 h)
 
 end FiniteField
 
