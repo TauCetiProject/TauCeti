@@ -37,6 +37,8 @@ absolute Galois group, acts on the rational function field.
   carries `K` onto `L` along `σ`, and the two extensions have the same degree.
 * `TauCeti.algebraMap_ratFunc_algebraMap_polynomial` and `TauCeti.algebraMap_algebraMap_polynomial`:
   polynomial compatibility across compatible `RatFunc` towers.
+* `TauCeti.ratFuncMapRingHom_eq_mapRingHom` identifies the canonical map with Mathlib’s
+  fraction-field map on polynomials.
 * `TauCeti.ratFuncMapRingHom_algebraMap`, `TauCeti.ratFuncMapRingHom_X`,
   `TauCeti.ratFuncMapRingHom_C`, and `TauCeti.algebraMap_ratFuncMapRingHom`: evaluation and tower
   compatibility of `TauCeti.ratFuncMapRingHom`.
@@ -186,6 +188,14 @@ noncomputable def ratFuncMapRingHom (K L : Type*) [Field K] [Field L] [Algebra K
   _root_.RatFunc.mapRingHom (Polynomial.mapRingHom (algebraMap K L))
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
       (Polynomial.map_injective _ (algebraMap K L).injective))
+
+/-- The canonical coefficient homomorphism of rational function fields is induced by the
+polynomial coefficient homomorphism. -/
+theorem ratFuncMapRingHom_eq_mapRingHom (K L : Type*) [Field K] [Field L] [Algebra K L] :
+    ratFuncMapRingHom K L = _root_.RatFunc.mapRingHom (Polynomial.mapRingHom (algebraMap K L))
+      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+        (Polynomial.map_injective _ (algebraMap K L).injective)) := by
+  rw [ratFuncMapRingHom]
 
 /-- On polynomials, `TauCeti.ratFuncMapRingHom` applies `Polynomial.map (algebraMap K L)`. -/
 @[simp]

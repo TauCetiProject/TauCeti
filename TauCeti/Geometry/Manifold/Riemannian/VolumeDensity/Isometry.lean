@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Geometry.Manifold.InvarianceOfDomain
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -46,8 +46,15 @@ J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (20
   equal dimension.
 * `TauCeti.riemannianVolume_image_of_inner_mfderiv`: the global image formula for
   a map injective on a measurable set, over independent model vector spaces of equal dimension.
+* `TauCeti.riemannianVolume_map_eq_restrict_range_of_inner_mfderiv`: an injective map preserving
+  tangent inner products in equal dimensions carries the source volume to the target volume
+  restricted to its image.
+* `TauCeti.IsLocalRiemannianIsometry.measurePreserving_riemannianVolume_of_ae_mem_range`:
+  an injective local isometry onto a conull subset preserves Riemannian volume.
 * `Homeomorph.measurePreserving_riemannianVolume`: a homeomorphism whose tangent maps preserve
   the inner products preserves the Riemannian volume.
+* `TauCeti.measurePreserving_smul_riemannianVolume`: for a group acting by smooth maps, a
+  translation whose tangent maps preserve the inner products preserves the Riemannian volume.
 -/
 
 public section
@@ -252,6 +259,47 @@ theorem riemannianVolume_image_of_inner_mfderiv
   exact chartRiemannianVolume_image_of_inner_mfderiv hu (hinj.mono hus)
     (huV.trans inter_subset_left) hmaps (fun y hy ↦ hinner y (hus hy)) hdim
 
+/-- An injective map preserving the tangent inner products in equal dimensions pushes
+Riemannian volume forward to the target volume restricted to its image. -/
+theorem riemannianVolume_map_eq_restrict_range_of_inner_mfderiv [LindelofSpace M] [LindelofSpace N]
+    {Φ : M → N} (hinj : Function.Injective Φ)
+    (hinner : ∀ x (v w : TangentSpace I x),
+      ⟪mfderiv I I' Φ x v, mfderiv I I' Φ x w⟫_ℝ = ⟪v, w⟫_ℝ)
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ F) :
+    (riemannianVolume I M).map Φ = (riemannianVolume I' N).restrict (range Φ) := by
+  have hmeas : Measurable Φ :=
+    (continuous_iff_continuousAt.2 fun x ↦
+      (mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner x v v).continuousAt).measurable
+  refine Measure.ext fun s hs ↦ ?_
+  rw [Measure.map_apply hmeas hs, Measure.restrict_apply hs,
+    ← riemannianVolume_image_of_inner_mfderiv (hs.preimage hmeas) hinj.injOn
+      (fun x _ ↦ hinner x) hdim, image_preimage_eq_inter_range]
+
+namespace IsLocalRiemannianIsometry
+
+/-- An injective local Riemannian isometry preserves volume onto its image with the restricted
+target volume. -/
+theorem riemannianVolume_map_eq_restrict_range [LindelofSpace M] [LindelofSpace N]
+    {Φ : M → N} (hΦ : IsLocalRiemannianIsometry I I' Φ) (hinj : Function.Injective Φ) :
+    (riemannianVolume I M).map Φ = (riemannianVolume I' N).restrict (range Φ) := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · simp only [Measure.eq_zero_of_isEmpty (riemannianVolume I M), Measure.map_zero,
+      range_eq_empty, Measure.restrict_empty]
+  obtain ⟨e, _⟩ := hΦ.exists_linearIsometryEquiv_eq_mfderiv (Classical.choice hM)
+  exact riemannianVolume_map_eq_restrict_range_of_inner_mfderiv hinj hΦ.inner_mfderiv
+    e.toLinearEquiv.finrank_eq
+
+/-- An injective local Riemannian isometry whose image has null complement preserves
+Riemannian volume. -/
+theorem measurePreserving_riemannianVolume_of_ae_mem_range [LindelofSpace M] [LindelofSpace N]
+    {Φ : M → N} (hΦ : IsLocalRiemannianIsometry I I' Φ) (hinj : Function.Injective Φ)
+    (hfull : ∀ᵐ y ∂riemannianVolume I' N, y ∈ range Φ) :
+    MeasurePreserving Φ (riemannianVolume I M) (riemannianVolume I' N) :=
+  ⟨hΦ.contMDiff.continuous.measurable, (hΦ.riemannianVolume_map_eq_restrict_range hinj).trans
+    (Measure.restrict_eq_self_of_ae_mem hfull)⟩
+
+end IsLocalRiemannianIsometry
+
 /-- **Isometry invariance of the Riemannian volume.** A homeomorphism whose tangent maps preserve
 the Riemannian inner products carries the Riemannian volume of `M` to the Riemannian volume of
 `N`, even over different model vector spaces. -/
@@ -260,14 +308,14 @@ theorem _root_.Homeomorph.measurePreserving_riemannianVolume [LindelofSpace M] [
     (hinner : ∀ x (v w : TangentSpace I x),
       ⟪mfderiv I I' Φ x v, mfderiv I I' Φ x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     MeasurePreserving Φ (riemannianVolume I M) (riemannianVolume I' N) := by
-  refine ⟨Φ.measurable, Measure.ext fun s hs ↦ ?_⟩
+  refine ⟨Φ.measurable, Measure.ext fun s _ ↦ ?_⟩
   rcases isEmpty_or_nonempty M with hM | hM
   · have hs0 : s = ∅ := eq_empty_iff_forall_notMem.2 fun y _ ↦ isEmptyElim (Φ.symm y)
     simp only [hs0, measure_empty]
   have hdim := Φ.finrank_eq_of_chartedSpace I I'
-  rw [Measure.map_apply Φ.measurable hs,
-    ← riemannianVolume_image_of_inner_mfderiv
-      (hs.preimage Φ.measurable) Φ.injective.injOn (fun x _ ↦ hinner x) hdim, Φ.image_preimage]
+  have hvol := riemannianVolume_map_eq_restrict_range_of_inner_mfderiv Φ.injective hinner hdim
+  rw [Φ.surjective.range_eq, Measure.restrict_univ] at hvol
+  exact congrArg (fun μ : Measure N ↦ μ s) hvol
 
 end Measure
 
@@ -292,5 +340,25 @@ theorem measurePreserving_riemannianVolume [LindelofSpace M] [LindelofSpace N]
 end RiemannianIsometry
 
 end CrossModel
+
+section SMul
+
+open scoped ContDiff
+
+variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  {G : Type*} [Group G] [MulAction G M] [ContMDiffConstSMul I ∞ G M]
+
+/-- **Isometric translations preserve volume.** For a group acting on `M` by smooth maps, if the
+differentials of the translation `x ↦ g • x` preserve the Riemannian inner products, then it
+preserves the Riemannian volume. -/
+theorem measurePreserving_smul_riemannianVolume (g : G)
+    (hg : ∀ (x : M) (u w : TangentSpace I x),
+      ⟪mfderiv I I (g • ·) x u, mfderiv I I (g • ·) x w⟫_ℝ = ⟪u, w⟫_ℝ) :
+    MeasurePreserving (g • · : M → M) (riemannianVolume I M) (riemannianVolume I M) := by
+  simpa only [RiemannianIsometry.coe_constSMul] using
+    (RiemannianIsometry.constSMul g hg).measurePreserving_riemannianVolume
+
+end SMul
 
 end TauCeti
