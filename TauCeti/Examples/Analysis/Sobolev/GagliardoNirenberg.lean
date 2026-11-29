@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Sobolev.Local.LogLogExample
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 
 /-!
 # The exponents of the `L²`-based Gagliardo–Nirenberg inequality
@@ -108,7 +109,8 @@ theorem exists_w1p_value_eq_log_log_not_memLp_top_of_finrank_eq_two (hE : finran
     have hnorm : ‖l x‖ = ‖x‖ := l.norm_map x
     rw [h1 (by simp), LinearIsometryEquiv.coe_toAffineIsometryEquiv,
       h2 (mem_closedBall_zero_iff.2 (hnorm ▸ hx)), logLogInterior_def, hnorm]
-  exact ⟨u, hu, not_memLp_top_of_ae_eq_log_log hu⟩
+  exact ⟨u, hu, not_memLp_top_of_ae_eq_log_log four_ne_zero (closedBall_mem_nhds 0 one_pos)
+    (by simpa only [mem_closedBall_zero_iff] using hu)⟩
 
 /-- **The endpoint `q = ∞` of the Gagliardo–Nirenberg inequality fails in dimension two.** In a
 two-dimensional real inner product space `E` there is no constant `C` and no `θ ∈ [0, 1]` with

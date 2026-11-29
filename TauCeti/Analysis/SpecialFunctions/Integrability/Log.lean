@@ -17,6 +17,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Meromorphic.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Log
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -48,7 +49,10 @@ Near the origin, for `R < c`, every power of the radial profile `log log (c / r)
 `(r (log (c / r))^p)⁻¹` for `p > 1`, the derivative of `r ↦ ((p - 1) (log (c / r))^(p - 1))⁻¹`,
 which is continuous on `[0, R]`. Against the planar polar weight `r dr` these give the radial
 integrals behind the unbounded `W^{1,2}` functions `log log (c / ‖z‖)` of the plane: the square
-of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
+of the profile and the square of its derivative `-(r log (c / r))⁻¹`. These functions are
+not essentially bounded: for `c ≠ 0`, on any normed group and against a measure positive on
+nonempty open sets and null on points, no function equal to `log log (c / ‖x‖)` almost everywhere
+near the origin lies in `L^∞`.
 
 ## Main declarations
 
@@ -68,6 +72,8 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 * `TauCeti.integrableOn_mul_log_log_const_div_sq`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
   `r (log log (c / r))²` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
+* `TauCeti.not_memLp_top_of_ae_eq_log_log`: a function equal almost everywhere near the origin to
+  `log log (c / ‖x‖)` is not in `L^∞`.
 
 ## References
 
@@ -79,8 +85,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory
-open scoped Topology
+open Filter MeasureTheory
+open scoped ENNReal Topology
 
 /-- On a finite-dimensional real normed space with an additive Haar measure, every natural power
 `x ↦ (log ‖x‖) ^ k` is locally integrable. -/
@@ -351,5 +357,32 @@ theorem integrableOn_mul_inv_mul_log_const_div_sq {c R : ℝ} (hR : R < c) :
   have h0 : r ≠ 0 := hr.1.ne'
   simp only [Real.rpow_two]
   field_simp
+
+/-- **`log log (c / ‖x‖)` is not essentially bounded.** On a normed group with a measure `μ` that
+is positive on nonempty open sets and vanishes on points, such as an additive Haar measure in
+positive dimension, let `c ≠ 0` and let `s` be a neighbourhood of the origin. A function equal
+almost everywhere on `s` to `log log (c / ‖x‖)`, which tends to `∞` at the origin, is not in
+`L^∞(μ)`. -/
+theorem not_memLp_top_of_ae_eq_log_log {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    {μ : Measure E} [μ.IsOpenPosMeasure] [NullSingletonClass μ] {f : E → ℝ} {c : ℝ} (hc : c ≠ 0)
+    {s : Set E} (hs : s ∈ 𝓝 0) (hf : ∀ᵐ x ∂μ, x ∈ s → f x = Real.log (Real.log (c / ‖x‖))) :
+    ¬ MemLp f ∞ μ := by
+  intro hmem
+  set M := lpNorm f ∞ μ
+  -- Near the origin, `log log (c / ‖x‖)` exceeds the essential bound `M`.
+  have hlim : Tendsto (fun x : E ↦ Real.log (Real.log (c / ‖x‖))) (𝓝[≠] 0) atTop :=
+    (Real.tendsto_log_log_const_div_nhdsNE_zero hc).comp
+      ((tendsto_norm_nhdsNE_zero (E := E)).mono_right (nhdsGT_le_nhdsNE 0))
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1
+    ((hlim.eventually_gt_atTop M).and (eventually_nhdsWithin_of_eventually_nhds hs)))
+  -- So almost every point of `ball 0 δ` is the origin, which is impossible.
+  have hnull : μ (Metric.ball 0 δ) = 0 := by
+    refine measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [hf, ae_le_lpNorm_exponent_top hmem,
+      measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := μ) (0 : E))] with x hfx hM hx0 hx
+    obtain ⟨hgt, hxs⟩ := hball x hx hx0
+    rw [hfx hxs, Real.norm_eq_abs] at hM
+    exact (hgt.trans_le ((le_abs_self _).trans hM)).false
+  exact (Metric.measure_ball_pos μ 0 hδ).ne' hnull
 
 end TauCeti
