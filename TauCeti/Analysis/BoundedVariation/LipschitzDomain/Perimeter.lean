@@ -15,6 +15,7 @@ import TauCeti.Analysis.BoundedVariation.FrontierCriterion
 import TauCeti.Analysis.Sobolev.LipschitzDomain.MeasureDensity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The perimeter of a Lipschitz domain
@@ -126,11 +127,6 @@ theorem essentialBoundary_eq_frontier (hΩ : Ω.IsLipschitzDomain E) :
     essentialBoundary μ Ω = frontier Ω :=
   essentialBoundary_subset_frontier.antisymm hΩ.frontier_subset_essentialBoundary
 
-/-- The indicator of a Lipschitz domain, an open set, is locally integrable. -/
-private theorem locallyIntegrableOn_indicator (hΩ : Ω.IsLipschitzDomain E) (U : Set F) :
-    LocallyIntegrableOn (Ω.indicator (1 : F → ℝ)) U μ :=
-  ((locallyIntegrable_const 1).indicator hΩ.isOpen.measurableSet).locallyIntegrableOn U
-
 end EssentialBoundary
 
 section Perimeter
@@ -159,7 +155,8 @@ theorem frontier_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ F) (hΩ : �
     (frontier Ω ∩ U : Set F) =ᵐ[μHE[finrank ℝ F - 1]] reducedBoundary μ U Ω := by
   simpa only [hΩ.essentialBoundary_eq_frontier] using
     essentialBoundary_inter_ae_eq_reducedBoundary hn
-      (hΩ.locallyIntegrableOn_indicator (μ := μ) U)
+      (locallyIntegrableOn_indicator_const (μ := μ)
+        hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK
 
 /-- **The perimeter of a Lipschitz domain is the Hausdorff measure of its frontier.** In dimension
@@ -169,7 +166,7 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter (hn : 2 ≤ finran
     (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) :
     perimeter volume U Ω = μHE[finrank ℝ F - 1] (frontier Ω ∩ U) := by
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn
-      (hΩ.locallyIntegrableOn_indicator U)
+      (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK,
     ← measure_congr (hΩ.frontier_inter_ae_eq_reducedBoundary hn U)]
 
