@@ -68,7 +68,8 @@ theorem finite_iff_isArtinian_linearMap (M : Type w) [AddCommGroup M] [Module R 
     Module.Finite R M ↔ IsArtinian R (M →ₗ[R] E) := by
   refine ⟨fun _ ↦ hι.isArtinian_linearMap_of_finite M, fun _ ↦ ?_⟩
   have := hι.moduleInjective
-  have : IsNoetherian R M := isNoetherian_of_isArtinian_linearMap R hι.injective
+  have : IsNoetherian R M := isNoetherian_of_isArtinian_linearMap_of_forall_isMaximal
+    (nontrivial_quotient_linearMap_of_injective hι.injective) R
   infer_instance
 
 section Complete

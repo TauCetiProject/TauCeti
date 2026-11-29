@@ -23,10 +23,8 @@ injective envelope.
 * `TauCeti.injective_applyₗ_of_injective` and `TauCeti.exists_apply_ne_zero_of_injective`: the
   evaluation map `M → Hom_R(Hom_R(M, E), E)` is injective and `E` separates points for every
   module `M`, so `E` is a cogenerator.
-* `TauCeti.isArtinian_of_isNoetherian_linearMap` and
-  `TauCeti.isNoetherian_of_isArtinian_linearMap`: applying `TauCeti.dualAnnihilatorOrderEmbedding`,
-  chain conditions transfer contravariantly between a module and its `E`-dual over any commuting
-  scalar semiring.
+* `TauCeti.isArtinian_of_isNoetherian_linearMap`: applying `TauCeti.dualAnnihilatorOrderEmbedding`,
+  a module is Artinian when its `E`-dual is Noetherian over any commuting scalar semiring.
 * `TauCeti.annihilator_torsionBySet_of_injective`: the annihilator of `E[J]` is `J` for every
   ideal `J`.
 
@@ -80,15 +78,6 @@ theorem isArtinian_of_isNoetherian_linearMap
     (hι : Function.Injective ι) {M : Type w} [AddCommGroup M] [Module R M]
     [IsNoetherian S (M →ₗ[R] E)] : IsArtinian R M :=
   isArtinian_of_isNoetherian_linearMap_of_forall_isMaximal
-    (nontrivial_quotient_linearMap_of_injective hι) S
-
-/-- A module is Noetherian if its dual into an injective module containing the residue field is
-Artinian, even for a commuting scalar action on the dual. -/
-theorem isNoetherian_of_isArtinian_linearMap
-    (S : Type*) [Semiring S] [Module S E] [SMulCommClass R S E] [Module.Injective R E]
-    (hι : Function.Injective ι) {M : Type w} [AddCommGroup M] [Module R M]
-    [IsArtinian S (M →ₗ[R] E)] : IsNoetherian R M :=
-  isNoetherian_of_isArtinian_linearMap_of_forall_isMaximal
     (nontrivial_quotient_linearMap_of_injective hι) S
 
 /-- If `E` is injective and contains a copy of the residue field, then the elements of `E`
