@@ -212,20 +212,30 @@ namespace RingHom
 variable {T T' : Type*} [CommRing T] [CommRing T'] [IsLocalRing T] [IsLocalRing T']
   (f : T →+* T') {J : Ideal T} (hJ : J ≤ maximalIdeal T) (hbij : f.QuotientMapPowBijective J)
 
+include hJ hbij in
+private theorem maximalIdeal_le_comap_toIntAlgHom :
+    maximalIdeal T ≤ (maximalIdeal T').comap f.toIntAlgHom := fun x hx ↦ by
+  rw [Ideal.mem_comap, RingHom.toIntAlgHom_apply]
+  exact f.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij hx
+
 /-- The canonical ring isomorphism between the maximal-ideal-adic completions of local rings `T`
 and `T'` induced by a ring homomorphism `f : T →+* T'` that is an isomorphism modulo `J ^ n`
 for an ideal `J ≤ 𝔪_T` and every `n ≥ 1`. -/
 noncomputable def adicCompletionMaximalIdealRingEquivOfQuotientMap :
     AdicCompletion (maximalIdeal T) T ≃+* AdicCompletion (maximalIdeal T') T' :=
-  have hle : maximalIdeal T ≤ (maximalIdeal T').comap f.toIntAlgHom := fun x hx ↦ by
-    rw [Ideal.mem_comap, RingHom.toIntAlgHom_apply]
-    exact f.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij hx
   (AlgEquiv.ofBijective
-    (mapₐ f.toIntAlgHom hle)
+    (mapₐ f.toIntAlgHom (maximalIdeal_le_comap_toIntAlgHom f hJ hbij))
     (AdicCompletion.mapₐ_maximalIdeal_bijective_of_quotientMap_pow_bijective
-      f.toIntAlgHom hle hJ
+      f.toIntAlgHom (maximalIdeal_le_comap_toIntAlgHom f hJ hbij) hJ
       (fun n hn ↦ f.quotientMap_bijective_congr
         (RingHom.ext (RingHom.toIntAlgHom_apply f)).symm rfl rfl (hbij n hn)))).toRingEquiv
+
+private theorem adicCompletionMaximalIdealRingEquivOfQuotientMap_apply
+    (x : AdicCompletion (maximalIdeal T) T) :
+    f.adicCompletionMaximalIdealRingEquivOfQuotientMap hJ hbij x =
+      mapₐ f.toIntAlgHom (maximalIdeal_le_comap_toIntAlgHom f hJ hbij) x := by
+  rw [adicCompletionMaximalIdealRingEquivOfQuotientMap, AlgEquiv.coe_toRingEquiv,
+    AlgEquiv.ofBijective_apply]
 
 /-- Modulo `𝔪_{T'} ^ n`, `adicCompletionMaximalIdealRingEquivOfQuotientMap f` is the quotient map
 induced by `f`. -/
@@ -237,8 +247,7 @@ theorem evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap (n : ℕ)
         (Ideal.pow_le_comap_pow_of_le_comap f
           (f.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij) n)
         (evalₐ (maximalIdeal T) n x) := by
-  rw [adicCompletionMaximalIdealRingEquivOfQuotientMap, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.ofBijective_apply, evalₐ_mapₐ]
+  rw [adicCompletionMaximalIdealRingEquivOfQuotientMap_apply, evalₐ_mapₐ]
   exact DFunLike.congr_fun
     (Ideal.quotientMap_congr (RingHom.ext (RingHom.toIntAlgHom_apply f))) _
 
@@ -247,8 +256,7 @@ theorem evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap (n : ℕ)
 theorem adicCompletionMaximalIdealRingEquivOfQuotientMap_of (x : T) :
     f.adicCompletionMaximalIdealRingEquivOfQuotientMap hJ hbij (of (maximalIdeal T) T x) =
       of (maximalIdeal T') T' (f x) := by
-  rw [adicCompletionMaximalIdealRingEquivOfQuotientMap, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.ofBijective_apply, mapₐ_of, RingHom.toIntAlgHom_apply]
+  rw [adicCompletionMaximalIdealRingEquivOfQuotientMap_apply, mapₐ_of, RingHom.toIntAlgHom_apply]
 
 /-- Composing two maximal-ideal completion ring isomorphisms induced by `f` and `g` yields the
 isomorphism induced by `h = g.comp f`. -/
@@ -265,8 +273,8 @@ theorem adicCompletionMaximalIdealRingEquivOfQuotientMap_trans {T'' : Type*} [Co
   have hcomp : g.toIntAlgHom.comp f.toIntAlgHom = h.toIntAlgHom :=
     AlgHom.ext fun s ↦ by simp [← hfg]
   refine RingEquiv.ext fun x ↦ ?_
-  simp only [adicCompletionMaximalIdealRingEquivOfQuotientMap, RingEquiv.trans_apply,
-    AlgEquiv.coe_toRingEquiv, AlgEquiv.ofBijective_apply, mapₐ_mapₐ]
+  simp only [RingEquiv.trans_apply, adicCompletionMaximalIdealRingEquivOfQuotientMap_apply,
+    mapₐ_mapₐ]
   exact mapₐ_congr (AlgHom.congr_fun hcomp) x
 
 end RingHom

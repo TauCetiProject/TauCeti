@@ -252,7 +252,7 @@ theorem toStalk_bijective_of_isLocalRing [IsLocalRing A]
   obtain ⟨f, x, rfl⟩ := exists_completedAway_rep p s
   have hf_unit : IsUnit f.elem := by rw [← notMem_maximalIdeal, ← hp]; exact f.notMem
   obtain ⟨a, ha⟩ := (CompletedAway.algebraMap_bijective_of_isUnit hf_unit).2 x
-  exact ⟨a, (toStalk_eq_completedNeighbourhoodColimitIso p f a).trans (by rw [ha])⟩
+  exact ⟨a, (completedAwayToStalk_algebraMap p f a).symm.trans (by rw [ha])⟩
 
 /-- For a complete local adic ring `A` at its closed point `p`, `A_𝔭 → 𝒪_{Spf A, p}` is
 bijective. -/

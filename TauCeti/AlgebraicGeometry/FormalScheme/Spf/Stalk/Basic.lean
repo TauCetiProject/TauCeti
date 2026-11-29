@@ -271,28 +271,34 @@ theorem toStalk_eq_germ (f : BasicNeighbourhood p) (a : A) :
   exact ((congrArg ((Spf A).presheaf.germ (basicOpen f.elem) p
     (mem_basicOpen.mpr f.notMem)) hres).trans hgerm).symm
 
-/-- Through the identification of the stalk with `colim_{f ∉ 𝔭} A_{f}`, `toStalk p a` is the image
-of `a ∈ A` from any completed localisation `A_{f}` with `f ∉ 𝔭`. -/
-theorem toStalk_eq_completedNeighbourhoodColimitIso (f : BasicNeighbourhood p) (a : A) :
-    toStalk p a =
-      (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-        (IsAdicRing.ideal_spec A).1).hom
-        (colimit.ι (completedNeighbourhoodDiagram p) f
-          (algebraMap A (CompletedAway A f.elem) a)) :=
-  (toStalk_eq_germ p f a).trans
-    (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _).symm
+/-- The canonical map `A_{f} → 𝒪_{Spf A, p}` from the completed localisation on a basic open
+neighbourhood `D(f)` of `p` to the stalk of `Spf A` at `p`, induced by the colimit
+identification. -/
+noncomputable def completedAwayToStalk (f : BasicNeighbourhood p) :
+    CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
+  (colimitIso p).hom.hom.comp (leg p f)
+
+/-- On elements of `A`, `completedAwayToStalk p f` agrees with `toStalk p`. -/
+@[simp]
+theorem completedAwayToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
+    completedAwayToStalk p f (algebraMap A (CompletedAway A f.elem) a) = toStalk p a :=
+  (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _).trans
+    (toStalk_eq_germ p f a).symm
+
+/-- The composite `A → A_{f} → 𝒪_{Spf A, p}` is `toStalk p`. -/
+@[simp]
+theorem completedAwayToStalk_comp_algebraMap (f : BasicNeighbourhood p) :
+    (completedAwayToStalk p f).comp (algebraMap A (CompletedAway A f.elem)) = toStalk p :=
+  RingHom.ext (completedAwayToStalk_algebraMap p f)
 
 /-- Every germ in the stalk `𝒪_{Spf A, p}` is represented by an element of `CompletedAway A f.elem`
 for some basic open neighbourhood `f` of `p`. -/
 theorem exists_completedAway_rep (s : (Spf A).presheaf.stalk p) :
     ∃ (f : BasicNeighbourhood p) (x : CompletedAway A f.elem),
-      (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-        (IsAdicRing.ideal_spec A).1).hom
-        (colimit.ι (completedNeighbourhoodDiagram p) f x) = s := by
-  obtain ⟨f, x, hx⟩ := Concrete.colimit_exists_rep (completedNeighbourhoodDiagram p)
-    ((completedNeighbourhoodColimitIso p _ _).inv s)
-  exact ⟨f, x, hx ▸ ConcreteCategory.congr_hom
-    (completedNeighbourhoodColimitIso p _ _).inv_hom_id s⟩
+      completedAwayToStalk p f x = s := by
+  obtain ⟨f, x, hx⟩ := exists_leg_eq p ((colimitIso p).inv s)
+  exact ⟨f, x, (congrArg (colimitIso p).hom hx).trans
+    (ConcreteCategory.congr_hom (colimitIso p).inv_hom_id s)⟩
 
 /-- Every element of `A ∖ 𝔭` maps to a unit in the stalk `𝒪_{Spf A, p}`. -/
 theorem isUnit_toStalk {a : A} (ha : a ∉ (p : PrimeSpectrum A).asIdeal) :
@@ -323,36 +329,20 @@ theorem localizationToStalk_away (f : BasicNeighbourhood p)
         (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
           (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
           (Submonoid.powers_le.mpr f.notMem) y) =
-      (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-        (IsAdicRing.ideal_spec A).1).hom
-        (colimit.ι (completedNeighbourhoodDiagram p) f
-          (algebraMap (Localization.Away f.elem) (CompletedAway A f.elem) y)) := by
+      completedAwayToStalk p f
+        (algebraMap (Localization.Away f.elem) (CompletedAway A f.elem) y) := by
   let lhs : Localization.Away f.elem →+* (Spf A).presheaf.stalk p :=
     (localizationToStalk p).comp
       (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
         (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
         (Submonoid.powers_le.mpr f.notMem))
   let rhs : Localization.Away f.elem →+* (Spf A).presheaf.stalk p :=
-    ((completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-      (IsAdicRing.ideal_spec A).1).hom.hom.comp
-      (colimit.ι (completedNeighbourhoodDiagram p) f).hom).comp
+    (completedAwayToStalk p f).comp
       (algebraMap (Localization.Away f.elem) (CompletedAway A f.elem))
   refine RingHom.congr_fun
     (IsLocalization.ringHom_ext (Submonoid.powers f.elem) (j := lhs) (k := rhs)
       (RingHom.ext fun a ↦ ?_)) y
-  have hl : lhs (algebraMap A _ a) = toStalk p a := by
-    simp only [lhs, RingHom.comp_apply, IsLocalization.map_eq, RingHom.id_apply,
-      localizationToStalk_algebraMap_eq_toStalk]
-  have hr : rhs (algebraMap A _ a) =
-      (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-        (IsAdicRing.ideal_spec A).1).hom
-        (colimit.ι (completedNeighbourhoodDiagram p) f
-          (algebraMap A (CompletedAway A f.elem) a)) :=
-    congrArg ((completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-        (IsAdicRing.ideal_spec A).1).hom.hom.comp
-        (colimit.ι (completedNeighbourhoodDiagram p) f).hom)
-      (IsScalarTower.algebraMap_apply A (Localization.Away f.elem) (CompletedAway A f.elem) a).symm
-  exact hl.trans ((toStalk_eq_completedNeighbourhoodColimitIso p f a).trans hr.symm)
+  simp [lhs, rhs, ← IsScalarTower.algebraMap_apply]
 
 /-- Pushing an ideal of `A` to `A_𝔭` and then along `localizationToStalk p` agrees with pushing
 it along `toStalk p`. -/

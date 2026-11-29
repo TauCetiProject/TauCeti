@@ -192,10 +192,8 @@ example :
     IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain k[X] hne _
   have hinj : Function.Injective
       (algebraMap (Localization.AtPrime (polyOrigin k : PrimeSpectrum k[X]).asIdeal)
-        (CompletedAtPrime (polyOrigin k))) := by
-    rw [← stalkToCompletedAtPrime_comp_localizationToStalk]
-    exact (stalkToCompletedAtPrime_bijective_of_discreteTopology _).1.comp
-      (localizationToStalk_bijective_of_discreteTopology _).1
+        (CompletedAtPrime (polyOrigin k))) :=
+    (algebraMap_completedAtPrime_bijective_of_discreteTopology (polyOrigin k)).injective
   exact IsDiscreteValuationRing.not_a_field' <| le_bot_iff.mp fun x hx ↦ hinj <| by
     rw [map_zero]
     exact Ideal.mem_bot.mp (hbot ▸ map_maximalIdeal_le _ (Ideal.mem_map_of_mem _ hx))
