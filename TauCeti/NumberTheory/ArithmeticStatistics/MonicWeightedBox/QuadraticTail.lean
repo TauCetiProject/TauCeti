@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticStatistics.MonicWeightedBox.Discriminant
 public import TauCeti.NumberTheory.SquareDivisorTail
 import Mathlib.Analysis.PSeries
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.Data.Int.Interval
 import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
@@ -33,9 +34,12 @@ The argument is elementary. A discriminant in the box has absolute value below `
 (`TauCeti.abs_discr_lt_of_mem_monicWeightedBox_two`), so every counted `m` is at most `⌈3 X⌉`.
 A monic quadratic is determined by `(a, b)` (`TauCeti.Polynomial.monicOfCoeff_coeff`), and its
 discriminant is `discrim 1 a b` (`Polynomial.Monic.discr_eq_discrim_of_natDegree_eq_two`). For
-fixed `a` and `m`, the map `b ↦ a^2 - 4 b` is injective, and its values in an interval of length
-`8 X^2` divisible by `m^2` number at most `15 X^2 / m^2 + 1`. Summing over `m > M` with
-`∑_{m > M} m⁻² ≤ 2 / (M + 1)` and over the `3 X` values of `a` gives the bound.
+fixed `a` and `m`, the map `b ↦ a^2 - 4 b` is injective on the `b` with `|b| < X^2`, and its
+values lie in an interval of `4 (2 ⌈X^2⌉ - 1) < 15 X^2` integers, so at most `15 X^2 / m^2 + 1` of
+them are divisible by `m^2` (`Int.card_Ico_filter_dvd_sub_mul_le`). There are at most `3 X`
+choices of `a` and at most `4 X` moduli `m ∈ (M, ⌈3 X⌉]`. Summing the first term over `m > M`
+with `∑_{m > M} m⁻² ≤ 2 / (M + 1)` gives `90 X^3 / (M + 1)`, and summing the `+1` term over the
+moduli and the choices of `a` gives `12 X^2`.
 -/
 
 public section
@@ -65,29 +69,32 @@ private theorem sum_card_filter_sq_dvd_discrim_le (M : ℕ) (hX : 1 ≤ X) :
     have := Nat.ceil_lt_add_one h3X
     have : ((N - M : ℕ) : ℝ) ≤ N := by exact_mod_cast Nat.sub_le N M
     linarith
-  have hinv : ∑ m ∈ Ioc M N, ((m : ℝ) ^ 2)⁻¹ ≤ 2 / (M + 1) :=
-    (sum_le_sum_of_subset_of_nonneg (fun m hm ↦ by simp only [mem_Ioc, mem_Ioo] at hm ⊢; omega)
-      fun _ _ _ ↦ by positivity).trans (sum_Ioo_inv_sq_le M (N + 1))
+  have hinv : ∑ m ∈ Ioc M N, ((m : ℝ) ^ 2)⁻¹ ≤ 2 / (M + 1) := by
+    simpa only [Ioo_add_one_right_eq_Ioc] using sum_Ioo_inv_sq_le (α := ℝ) M (N + 1)
   -- For fixed `a` and `m > 0`, at most `15 X^2 / m^2 + 1` values of `b` are admissible.
   have hfib (a : ℤ) {m : ℕ} (hm : 0 < m) :
       (#{b ∈ B | ((m : ℤ) ^ 2) ∣ discrim 1 a b} : ℝ) ≤ 15 * X ^ 2 * ((m : ℝ) ^ 2)⁻¹ + 1 := by
-    have hc : (1 : ℤ) ≤ ⌈X ^ 2⌉ := Int.one_le_ceil_iff.mpr (by linarith)
+    have hc : -⌈X ^ 2⌉ + 1 ≤ ⌈X ^ 2⌉ := by
+      linarith [Int.one_le_ceil_iff.mpr (by linarith : (0 : ℝ) < X ^ 2)]
     have hq : (0 : ℤ) < (m : ℤ) ^ 2 := by positivity
-    have h := Int.card_Ioo_filter_dvd_sub_mul_le (a ^ 2) four_pos hq hc
+    have h := Int.card_Ico_filter_dvd_sub_mul_le (a ^ 2) four_pos hq hc
+    rw [Ico_add_one_left_eq_Ioo] at h
     have h' : (#{b ∈ B | ((m : ℤ) ^ 2) ∣ discrim 1 a b} : ℝ) ≤
-        (2 * 4 * ⌈X ^ 2⌉ - 1) / (m : ℝ) ^ 2 + 1 := by
+        4 * (⌈X ^ 2⌉ - (-⌈X ^ 2⌉ + 1)) / (m : ℝ) ^ 2 + 1 := by
       simp only [discrim, mul_one]
       exact_mod_cast h
     refine h'.trans ?_
     have := Int.ceil_lt_add_one (X ^ 2)
     rw [div_eq_mul_inv]
-    gcongr
+    gcongr ?_ * _ + _
     linarith
   calc ∑ p ∈ A ×ˢ B, (#{m ∈ Ioc M N | ((m : ℕ) : ℤ) ^ 2 ∣ discrim 1 p.1 p.2} : ℝ)
       = ∑ m ∈ Ioc M N, ∑ a ∈ A, (#{b ∈ B | ((m : ℤ) ^ 2) ∣ discrim 1 a b} : ℝ) := by
-        simp only [card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-        rw [sum_comm]
-        exact sum_congr rfl fun m _ ↦ sum_product _ _ _
+        have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := A ×ˢ B) (t := Ioc M N)
+          (r := fun p m ↦ ((m : ℕ) : ℤ) ^ 2 ∣ discrim 1 p.1 p.2)
+        simp only [bipartiteAbove, bipartiteBelow] at h
+        rw [← Nat.cast_sum, h, Nat.cast_sum]
+        exact sum_congr rfl fun m _ ↦ by simp only [card_filter, Nat.cast_sum, sum_product]
     _ ≤ ∑ m ∈ Ioc M N, ∑ _a ∈ A, (15 * X ^ 2 * ((m : ℝ) ^ 2)⁻¹ + 1) :=
         sum_le_sum fun m hm ↦ sum_le_sum fun a _ ↦ hfib a (by simp only [mem_Ioc] at hm; omega)
     _ = #A * (15 * X ^ 2 * ∑ m ∈ Ioc M N, ((m : ℝ) ^ 2)⁻¹ + #(Ioc M N)) := by

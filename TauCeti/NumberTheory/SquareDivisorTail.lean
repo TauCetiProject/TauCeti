@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Squarefree.Basic
+public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 public import Mathlib.Data.Set.Card
 public import Mathlib.NumberTheory.Divisors
 
@@ -13,10 +14,11 @@ public import Mathlib.NumberTheory.Divisors
 # Square-divisor tails and their multiplicities
 
 Let `Δ : A → ℤ` be an integer-valued invariant, such as a discriminant, on a family `A`.
-Sieving the elements with `Δ` squarefree up to a modulus cutoff `M` leaves the *tail*
+A sieve for the elements with `Δ` squarefree treats the squarefree moduli `m ≤ M` directly, up
+to a modulus cutoff `M`. The larger moduli contribute through the *tail*
 `TauCeti.squareDivisorTail Δ M`: the `a` with `Δ a ≠ 0` for which some squarefree `m > M`
-has `m ^ 2 ∣ Δ a`. Intersecting with a height sublevel set gives the tail counted by sieves
-over a height box.
+has `m ^ 2 ∣ Δ a`, whether or not `a` survives the sieve by the moduli up to `M`. Intersecting
+with a height sublevel set gives the tail counted by sieves over a height box.
 
 Bounding the size of the tail is usually not enough to sum the sieve errors over the moduli.
 What is summed is the *multiplicity* `TauCeti.squareDivisorMultiplicity Δ M a`, the number of
@@ -167,12 +169,11 @@ theorem sum_squareDivisorMultiplicity_eq_sum_Ioc [DecidablePred fun m : ℕ ↦ 
     (s : Finset A) {N : ℕ} (hN : ∀ a ∈ s, (Δ a).natAbs ≤ N ^ 2) :
     ∑ a ∈ s, squareDivisorMultiplicity Δ M a =
       ∑ m ∈ Ioc M N with Squarefree m, #{a ∈ s | Δ a ≠ 0 ∧ (m : ℤ) ^ 2 ∣ Δ a} := by
-  rw [Finset.sum_congr rfl fun a ha ↦ squareDivisorMultiplicity_eq_card_Ioc (hN a ha),
-    Finset.sum_filter]
-  simp only [Finset.card_filter]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  split_ifs with hsq <;> simp [hsq]
+  rw [Finset.sum_congr rfl fun a ha ↦ squareDivisorMultiplicity_eq_card_Ioc (hN a ha)]
+  refine (Finset.sum_congr rfl fun a _ ↦ ?_).trans
+    (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow fun a (m : ℕ) ↦ Δ a ≠ 0 ∧ (m : ℤ) ^ 2 ∣ Δ a)
+  rw [bipartiteAbove, Finset.filter_filter]
+  exact congrArg _ (Finset.filter_congr fun _ _ ↦ and_left_comm)
 
 /-- On a finite set `s`, the tail has at most as many elements as the summed multiplicity. -/
 theorem ncard_inter_squareDivisorTail_le_sum (s : Finset A) (Δ : A → ℤ) (M : ℕ) :
