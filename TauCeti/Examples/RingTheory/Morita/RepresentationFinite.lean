@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-import Mathlib.RingTheory.Spectrum.Prime.Basic
 import TauCeti.RingTheory.Morita.RepresentationFinite
 
 /-!

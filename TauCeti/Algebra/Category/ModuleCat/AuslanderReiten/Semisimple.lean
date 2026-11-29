@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.CategoryTheory.Preadditive.Radical.IrreducibleMorphismQuiver.Valued
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import Mathlib.CategoryTheory.Preadditive.Schur
-import Mathlib.RingTheory.Spectrum.Prime.Basic
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 

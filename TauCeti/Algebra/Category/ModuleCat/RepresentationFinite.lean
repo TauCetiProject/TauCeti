@@ -20,7 +20,6 @@ import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Skeletal
 import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 import Mathlib.RingTheory.Artinian.Module
-import Mathlib.RingTheory.Spectrum.Prime.Basic
 
 /-!
 # Representation-finite rings
