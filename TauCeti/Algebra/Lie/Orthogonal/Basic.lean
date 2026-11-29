@@ -39,6 +39,8 @@ hyperbolic pairs, and symmetry and invertibility of the split odd orthogonal Gra
   skew-adjoint matrices.
 * `LieAlgebra.Orthogonal.mul_mul_transpose_mem_so`: the orthogonal Lie algebra is stable under
   `A ↦ M A Mᵀ`, in particular under conjugation by orthogonal matrices.
+* `LieAlgebra.Orthogonal.conjTranspose_mem_so`: the orthogonal Lie algebra is closed under
+  conjugate transpose over a star ring.
 * `LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal`: the Gram matrix of the indefinite form is
   invertible.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal`,
@@ -51,15 +53,24 @@ hyperbolic pairs, and symmetry and invertibility of the split odd orthogonal Gra
   `LieAlgebra.Orthogonal.star_indefiniteDiagonal`: it squares to one, so is its own inverse,
   its diagonal entries are `±1`, hence nonzero, it is the block matrix `fromBlocks 1 0 0 (-1)`, and
   it is Hermitian, that is, self-adjoint.
+* `LieAlgebra.Orthogonal.indefiniteDiagonal_of_isEmpty`: with no negative coordinates it is the
+  identity matrix.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_mulVec_apply` and
   `LieAlgebra.Orthogonal.vecMul_indefiniteDiagonal_apply`: it scales the coordinates of a vector by
   its diagonal entries.
 * `LieAlgebra.Orthogonal.mem_so'` and `LieAlgebra.Orthogonal.mem_so'_iff_forall`: membership in
   the indefinite orthogonal Lie algebra is the matrix equation `Xᵀ J = J (-X)`, or entrywise.
+* `LieAlgebra.Orthogonal.diag_eq_zero_of_mem_so'`,
+  `LieAlgebra.Orthogonal.apply_inr_inl_of_mem_so'` and
+  `LieAlgebra.Orthogonal.apply_inr_inr_of_mem_so'`: entrywise, an element of `𝔰𝔬(p, q)` has zero
+  diagonal (without additive torsion), transposed off-diagonal blocks and a skew-symmetric lower
+  diagonal block.
 * `LieAlgebra.Orthogonal.transpose_mem_so'` and `LieAlgebra.Orthogonal.conjTranspose_mem_so'`: the
   indefinite orthogonal Lie algebra is closed under transpose, and under conjugate transpose over
   a star ring.
 * `LieAlgebra.Orthogonal.isSymm_JD`: the split even orthogonal Gram matrix is symmetric.
+* `LieAlgebra.Orthogonal.isHermitian_JD`, `LieAlgebra.Orthogonal.JD_mul_JD` and
+  `LieAlgebra.Orthogonal.isUnit_JD`: it is Hermitian, squares to one and is invertible.
 * `LieAlgebra.Orthogonal.toBilin'_JD_comp_sumMap`: the split even orthogonal form is unchanged by
   renaming its hyperbolic pairs along an equivalence.
 * `LieAlgebra.Orthogonal.isSymm_JB` and `LieAlgebra.Orthogonal.isUnit_JB`: the split odd
@@ -93,6 +104,14 @@ theorem mul_mul_transpose_mem_so {n R : Type*} [Fintype n] [DecidableEq n] [Comm
   rw [mem_so] at hA ⊢
   simp [Matrix.transpose_mul, hA, Matrix.mul_assoc]
 
+open Matrix in
+/-- **Conjugate transpose preserves the orthogonal Lie algebra** of skew-symmetric matrices, over
+any commutative star ring. -/
+theorem conjTranspose_mem_so {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    {X : Matrix n n R} (hX : X ∈ so n R) : Xᴴ ∈ so n R := by
+  rw [mem_so] at hX ⊢
+  rw [← conjTranspose_transpose_eq_transpose_conjTranspose, hX, conjTranspose_neg]
+
 variable {p q R : Type*} [DecidableEq p] [DecidableEq q] [Fintype p] [Fintype q] [CommRing R]
 
 open Matrix in
@@ -109,6 +128,18 @@ theorem indefiniteDiagonal_mul_indefiniteDiagonal :
   rw [indefiniteDiagonal, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   ext (i | i) <;> simp
+
+omit [Fintype p] [Fintype q] in
+open Matrix in
+/-- With no negative coordinates, the Gram matrix `diag(1, …, 1, -1, …, -1)` of the indefinite
+form is the identity. -/
+@[simp]
+theorem indefiniteDiagonal_of_isEmpty [IsEmpty q] : indefiniteDiagonal p q R = 1 := by
+  rw [indefiniteDiagonal, ← diagonal_one]
+  congr 1
+  ext (i | i)
+  · rfl
+  · exact isEmptyElim i
 
 open Matrix in
 /-- Multiplying twice on the left by the Gram matrix `diag(1, …, 1, -1, …, -1)` of the indefinite
@@ -192,6 +223,24 @@ theorem mem_so'_iff_forall (N : Matrix (p ⊕ q) (p ⊕ q) R) :
   rw [mem_so', ← Matrix.ext_iff]
   simp [indefiniteDiagonal, Matrix.mul_diagonal, Matrix.diagonal_mul]
 
+/-- The diagonal of an element of `𝔰𝔬(p, q)` vanishes when `R` has no additive torsion. -/
+theorem diag_eq_zero_of_mem_so' [IsAddTorsionFree R] {X : Matrix (p ⊕ q) (p ⊕ q) R}
+    (hX : X ∈ so' p q R) : X.diag = 0 := by
+  funext a
+  have h := (mem_so'_iff_forall X).mp hX a a
+  rcases a with a | a <;> simpa [indefiniteDiagonal, self_eq_neg, neg_eq_self] using h
+
+/-- The off-diagonal blocks of an element of `𝔰𝔬(p, q)` are transposes of each other. -/
+theorem apply_inr_inl_of_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q R) (i : p)
+    (j : q) : X (.inr j) (.inl i) = X (.inl i) (.inr j) := by
+  simpa [indefiniteDiagonal] using (mem_so'_iff_forall X).mp hX (.inl i) (.inr j)
+
+/-- The lower diagonal block of an element of `𝔰𝔬(p, q)` is skew-symmetric. -/
+theorem apply_inr_inr_of_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q R)
+    (j j' : q) : X (.inr j') (.inr j) = -X (.inr j) (.inr j') := by
+  simpa [indefiniteDiagonal, neg_eq_iff_eq_neg] using
+    (mem_so'_iff_forall X).mp hX (.inr j) (.inr j')
+
 open Matrix in
 /-- The indefinite orthogonal Lie algebra `𝔰𝔬(p, q)` is closed under transpose. -/
 theorem transpose_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q R) :
@@ -221,6 +270,19 @@ variable {ι : Type*} [DecidableEq ι]
 theorem isSymm_JD : (JD ι R).IsSymm := by
   simp [Matrix.IsSymm, JD, Matrix.fromBlocks_transpose]
 
+open Matrix in
+/-- The hyperbolic Gram matrix `(0 1; 1 0)` is hermitian. -/
+theorem isHermitian_JD (l R : Type*) [DecidableEq l] [CommRing R] [StarRing R] :
+    Matrix.IsHermitian (JD l R) := by
+  rw [IsHermitian, JD, fromBlocks_conjTranspose]
+  simp
+
+open Matrix in
+/-- The hyperbolic Gram matrix `(0 1; 1 0)` is its own inverse. -/
+@[simp]
+theorem JD_mul_JD (l R : Type*) [DecidableEq l] [CommRing R] [Fintype l] : JD l R * JD l R = 1 := by
+  simp [JD, fromBlocks_multiply]
+
 /-- The split even orthogonal form does not depend on the names of the hyperbolic pairs:
 renaming both isotropic blocks along an equivalence preserves its values. -/
 theorem toBilin'_JD_comp_sumMap {κ : Type*} [DecidableEq κ] [Fintype ι] [Fintype κ] (e : ι ≃ κ)
@@ -237,6 +299,10 @@ theorem toBilin'_JD_comp_sumMap {κ : Type*} [DecidableEq κ] [Fintype ι] [Fint
 @[simp]
 theorem isSymm_JB : (JB ι R).IsSymm := by
   simp [Matrix.IsSymm, JB, JD, Matrix.fromBlocks_transpose]
+
+/-- The hyperbolic Gram matrix `(0 1; 1 0)` is invertible. -/
+theorem isUnit_JD (l R : Type*) [DecidableEq l] [CommRing R] [Fintype l] : IsUnit (JD l R) :=
+  IsUnit.of_mul_eq_one_right _ (JD_mul_JD l R)
 
 /-- The Gram matrix of the split odd orthogonal form is invertible when two is a unit. -/
 theorem isUnit_JB [Fintype ι] (h2 : IsUnit (2 : R)) : IsUnit (JB ι R) := by
