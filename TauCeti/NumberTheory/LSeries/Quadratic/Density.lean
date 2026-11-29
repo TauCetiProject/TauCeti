@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LSeries.Quadratic.ThetaTail
+public import TauCeti.NumberTheory.LSeries.Quadratic.ThetaTail.Basic
 public import TauCeti.NumberTheory.LSeries.Quadratic.TwistSelection
 import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Analysis.Asymptotics.Sum.ThresholdCount
@@ -30,7 +30,7 @@ The reduction follows `New.zero_density_quadTwist` in lsernau/grh-lean (`72fead1
 public section
 
 open Asymptotics Filter DirichletCharacter
-open scoped Nat ArithmeticFunction.Moebius
+open scoped Nat
 
 namespace TauCeti
 
@@ -53,11 +53,8 @@ private theorem exists_large_jacobi_tail_of_mem_badPrimes {q d : ℕ} [NeZero q]
   have hp' : ψ.IsPrimitive := χ.primitiveCharacter_isPrimitive.mul_of_coprime
     (isPrimitive_jacobiChar_of_odd_squarefree (by norm_num) (Nat.odd_iff.mpr (by omega))
       hp.squarefree) (hc.coprime_dvd_left χ.conductor_dvd_level)
-  have hψ : ψ ≠ 1 := by
-    intro he
-    have hN : N = 1 := by
-      simpa only [he, conductor_one] using ((isPrimitive_def ψ).mp hp').symm
-    exact hp.not_dvd_one (hN ▸ Nat.dvd_lcm_right χ.conductor d)
+  have hψ : ψ ≠ 1 := fun he ↦
+    hp.not_dvd_one (hp'.eq_one_iff.mp he ▸ Nat.dvd_lcm_right χ.conductor d)
   have hs₀ : s.re ≠ 0 := (hβ.trans_le hs).ne'
   have hz' : ψ.LFunction s = 0 :=
     (χ.LFunction_mul_primitiveCharacter_eq_zero_iff (jacobiChar ℂ d) hs₀ (.inl hψ)).mp hz
@@ -70,17 +67,14 @@ private theorem exists_large_jacobi_tail_of_mem_badPrimes {q d : ℕ} [NeZero q]
     · exact ⟨0, by simpa [DirichletCharacter.Even] using he⟩
     · exact ⟨1, by simpa [DirichletCharacter.Odd] using ho⟩
   refine ⟨χ, j, (hdetect ψ j hp' hψ hj (hNq.trans hTd) s hs hH hz').trans_le (le_of_eq ?_)⟩
-  -- Both series, including the Möbius-weighted one, sum only over positive indices.
-  have hcoeff (n : ℕ+) : ψ n =
-      χ.primitiveCharacter n * (jacobiSym (-(d : ℤ)) (ordCompl[2] (n : ℕ)) : ℂ) := by
-    rw [mul_natCast, jacobiChar_natCast, jacobiSym_eq_jacobiSym_neg_ordCompl_two h₈ n.ne_zero]
-  simp only [quadraticTwistGaussianThetaTailIntegral_def, gaussianThetaSeries_def,
-    gaussianTheta_def, hcoeff]
+  apply quadraticTwistGaussianThetaTailIntegral_congr _ T
+  intro n
+  rw [mul_natCast, jacobiChar_natCast, jacobiSym_eq_jacobiSym_neg_ordCompl_two h₈ n.ne_zero]
 
-/-- The primitive theta-tail zero detector and the mean bound for Jacobi-numerator tails
-imply a power-saving count of bad primes for **all** characters of the progression modulus.
-The zero detector has conductor cutoff `T²`; the counting argument uses `T = √(q X)` so
-it applies to every prime up to `X`. -/
+/-- In a residue class modulo `q` whose primes are `7 mod 8` and coprime to `q`, the primitive
+zero detector up to conductor `T²` and the mean bound for Jacobi-numerator tails give an
+`O(x^(1 - δ/2))` count of bad primes up to `x`, a power saving when `δ > 0`. The count includes
+zeros of twists of all characters modulo `q`, not just the primitive ones. -/
 theorem isBigO_ncard_quadraticTwistBadPrimes_of_thetaTails {q : ℕ} [NeZero q]
     {a : ZMod q} {δ H : ℝ}
     (ha : ∀ {d : ℕ}, d.Prime → (d : ZMod q) = a → d % 8 = 7 ∧ q.Coprime d)
