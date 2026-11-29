@@ -315,10 +315,12 @@ theorem rSeries_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
   have h2 := φ.map_ofReal_rSeries_law haff_sa
   rw [hlaw_x] at h1
   rw [hlaw_aff] at h2
-  rw [h2, IsScalarTower.algebraMap_apply ℝ ℂ C(μ.support, ℂ) a, Complex.coe_algebraMap,
-    ← Complex.coe_smul]
-  change TauCeti.rSeries φ.toLinearMap ((b : ℂ) • x + algebraMap ℂ C(μ.support, ℂ) (a : ℂ)) = _
-  rw [TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ ((b : ℂ) • x) (a : ℂ),
+  have haff : b • x + algebraMap ℝ C(μ.support, ℂ) a =
+      (b : ℂ) • x + algebraMap ℂ C(μ.support, ℂ) (a : ℂ) := by
+    rw [IsScalarTower.algebraMap_apply ℝ ℂ C(μ.support, ℂ) a, Complex.coe_algebraMap,
+      ← Complex.coe_smul]
+  rw [h2, haff, ← PositiveLinearMap.coe_toLinearMap φ,
+    TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ ((b : ℂ) • x) (a : ℂ),
     TauCeti.rSeries_smul φ.toLinearMap (b : ℂ) x, PositiveLinearMap.coe_toLinearMap, ← h1]
   simp only [← Complex.ofRealHom_eq_coe, PowerSeries.rescale_map, Algebra.smul_def,
     PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, map_add, map_mul,

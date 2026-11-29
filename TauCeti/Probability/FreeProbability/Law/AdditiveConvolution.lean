@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Probability.FreeProbability.Law.Realization
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.FreeProbability.Law.Independence
 
 /-!
@@ -24,28 +25,34 @@ This file defines `μ ⊞ ν` as `MeasureTheory.Measure.freeConv μ ν` and prov
 the operation: it is again a compactly supported probability measure, with support in
 `[α + γ, β + δ]` when `μ` and `ν` are supported in `[α, β]` and `[γ, δ]`; it is commutative and
 associative; the point mass `δ_c` acts as the translation by `c`, so that `δ₀` is the identity;
-and it commutes with simultaneous affine maps, dilations, and translations. The characterizing
-theorems `TauCeti.IsFreelyIndependentElements.law_add` and
+and it commutes with simultaneous affine maps, dilations, reflections, and translations. The
+characterizing theorems `TauCeti.IsFreelyIndependentElements.law_add`,
+`TauCeti.IsFreelyIndependent.law_add`, and
 `TauCeti.IsFreelyIndependentElements.law_smul_add_algebraMap_add` compute the law of a sum of two
 free selfadjoint elements (and their affine transforms) in any C⋆-probability space.
 
 ## Main declarations
 
 * `MeasureTheory.Measure.freeConv`: the free additive convolution `μ ⊞ ν`.
-* `TauCeti.IsFreelyIndependentElements.law_add`: `μ_{a + b} = μ_a ⊞ μ_b` for free selfadjoint
-  `a` and `b`.
+* `TauCeti.IsFreelyIndependentElements.law_add`,
+  `TauCeti.IsFreelyIndependent.law_add`: `μ_{a + b} = μ_a ⊞ μ_b` for free selfadjoint `a` and `b`.
 * `TauCeti.IsFreelyIndependentElements.law_smul_add_algebraMap_add`: law of the sum of affine
   transforms of two free selfadjoint elements.
+* `MeasureTheory.Measure.isZeroOrProbabilityMeasure_freeConv`,
+  `MeasureTheory.Measure.isProbabilityMeasure_freeConv_iff`,
+  `MeasureTheory.Measure.freeConv_eq_zero_iff`: totalization and zero/probability iff lemmas.
 * `MeasureTheory.Measure.freeConv_comm`, `MeasureTheory.Measure.freeConv_assoc`: commutativity
-  and associativity.
+  and associativity (with `Std.Commutative` and `Std.Associative` instances).
 * `MeasureTheory.Measure.freeConv_dirac`: `μ ⊞ δ_c` is the translate of `μ` by `c`.
 * `MeasureTheory.Measure.exists_isFreelyIndependentElements_law_eq_pair`: binary realization of
   two compactly supported probability laws with spectra equal to their supports.
 * `MeasureTheory.Measure.freeConv_map_affine`,
   `MeasureTheory.Measure.freeConv_map_affine_of_ne_zero`,
+  `MeasureTheory.Measure.freeConv_map_add`,
   `MeasureTheory.Measure.freeConv_map_mul`,
-  `MeasureTheory.Measure.freeConv_map_mul_of_ne_zero`:
-  compatibility with simultaneous affine pushforwards and dilations.
+  `MeasureTheory.Measure.freeConv_map_mul_of_ne_zero`,
+  `MeasureTheory.Measure.neg_freeConv_neg`:
+  compatibility with simultaneous affine pushforwards, translations, dilations, and reflection.
 * `MeasureTheory.Measure.support_freeConv_subset_Icc`: the support bound.
 
 ## Implementation notes
@@ -157,6 +164,21 @@ theorem law_smul_add_algebraMap_add {ι A : Type*} [CStarAlgebra A] [PartialOrde
 
 end TauCeti.IsFreelyIndependentElements
 
+namespace TauCeti.IsFreelyIndependent
+
+/-- **Realization-independence of free additive convolution (subalgebras).** -/
+theorem law_add {A ι : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+    {φ : A →ₚ[ℂ] ℂ} {B : ι → Subalgebra ℂ A} (hB : IsFreelyIndependent φ.toLinearMap B)
+    (hφ : φ 1 = 1) {i j : ι} (hij : i ≠ j) {x y : A} (hxB : x ∈ B i) (hyB : y ∈ B j)
+    (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
+    φ.law (x + y) = (φ.law x).freeConv (φ.law y) :=
+  ((hB.comp ((Bool.injective_iff (f := (cond · i j))).mpr
+      hij.symm)).isFreelyIndependentElements_of_mem
+    (a := (cond · x y)) fun b => by cases b <;> assumption).law_add hφ Bool.false_ne_true.symm
+    hx hy
+
+end TauCeti.IsFreelyIndependent
+
 namespace MeasureTheory.Measure
 
 /-- A free pair of selfadjoint elements realizing `μ` and `ν`, with spectra equal to their
@@ -217,6 +239,29 @@ theorem isProbabilityMeasure_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasur
     exists_isFreelyIndependentElements_law_eq_pair μ ν hμ hν
   rw [freeConv_law_law hφ ha hfree]
   exact isProbabilityMeasure_law φ hφ ((ha 0).add (ha 1))
+
+/-- `μ.freeConv ν` is always either `0` or a probability measure (hence a finite measure). -/
+instance isZeroOrProbabilityMeasure_freeConv (μ ν : Measure ℝ) :
+    IsZeroOrProbabilityMeasure (μ.freeConv ν) := by
+  by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
+  · have := h.1.1; have := h.2.1; have := isProbabilityMeasure_freeConv h.1.2 h.2.2; infer_instance
+  · rw [freeConv_of_not (not_and_or.mp h)]; infer_instance
+
+/-- `μ.freeConv ν` is a probability measure iff both `μ` and `ν` are compactly supported probability
+measures. -/
+@[simp] theorem isProbabilityMeasure_freeConv_iff {μ ν : Measure ℝ} :
+    IsProbabilityMeasure (μ.freeConv ν) ↔
+      μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure :=
+  ⟨fun hp => by
+    by_contra h
+    exact not_isProbabilityMeasure_zero (freeConv_of_not (not_and_or.mp h) ▸ hp),
+    fun ⟨⟨_, hμc⟩, ⟨_, hνc⟩⟩ => isProbabilityMeasure_freeConv hμc hνc⟩
+
+/-- `μ.freeConv ν` equals `0` iff at least one of `μ` or `ν` is not a compactly supported
+probability measure. -/
+@[simp] theorem freeConv_eq_zero_iff {μ ν : Measure ℝ} :
+    μ.freeConv ν = 0 ↔ ¬μ.IsCompactProbabilityMeasure ∨ ¬ν.IsCompactProbabilityMeasure := by
+  rw [eq_zero_iff_not_isProbabilityMeasure, isProbabilityMeasure_freeConv_iff, not_and_or]
 
 /-- The free convolution of two measures has compact support. -/
 @[simp]
@@ -301,6 +346,10 @@ theorem freeConv_assoc (μ ν ρ : Measure ℝ) :
   have h1 : law φ (a 1) = ν := hlaw 1
   have h2 : law φ (a 2) = ρ := hlaw 2
   rw [← h0, ← h1, ← h2, ← h01, ← h12, ← hl', ← hr', add_assoc]
+
+instance : Std.Commutative (α := Measure ℝ) freeConv := ⟨freeConv_comm⟩
+
+instance : Std.Associative (α := Measure ℝ) freeConv := ⟨freeConv_assoc⟩
 
 /-- The free convolution with a point mass `δ_c` is the translation by `c`. -/
 theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCompact μ.support)
@@ -392,5 +441,14 @@ theorem freeConv_map_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProb
 theorem freeConv_map_mul_of_ne_zero (μ ν : Measure ℝ) {b : ℝ} (hb : b ≠ 0) :
     (μ.map (b * ·)).freeConv (ν.map (b * ·)) = (μ.freeConv ν).map (b * ·) := by
   simpa using freeConv_map_affine_of_ne_zero μ ν 0 0 hb
+
+/-- Translating `μ` by `a` and `ν` by `b` translates `μ.freeConv ν` by `a + b`, unconditionally. -/
+theorem freeConv_map_add (μ ν : Measure ℝ) (a b : ℝ) :
+    (μ.map (a + ·)).freeConv (ν.map (b + ·)) = (μ.freeConv ν).map (a + b + ·) := by
+  simpa using freeConv_map_affine_of_ne_zero μ ν a b one_ne_zero
+
+/-- Free additive convolution commutes with `Measure.neg` for all measures on `ℝ`. -/
+theorem neg_freeConv_neg (μ ν : Measure ℝ) : μ.neg.freeConv ν.neg = (μ.freeConv ν).neg := by
+  simpa [Measure.neg_def] using freeConv_map_affine_of_ne_zero μ ν 0 0 (by norm_num : (-1 : ℝ) ≠ 0)
 
 end MeasureTheory.Measure

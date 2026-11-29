@@ -7,34 +7,22 @@ module
 
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Law.FreeProduct
-public import TauCeti.Probability.FreeProbability.Law.Independence
 public import TauCeti.Probability.FreeProbability.Law.Series
-import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Measure.Dirac
-public import TauCeti.MeasureTheory.Measure.Support
-import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
-# Free additive convolution of compactly supported laws on `ℝ`
+# Canonical realizations, R-series, and cumulants of free additive convolution
 
 Building on `MeasureTheory.Measure.freeConv` in
-`TauCeti.Probability.FreeProbability.Law.AdditiveConvolution`, this file equips free additive
-convolution with zero/probability characterizations, canonical C⋆- and concrete von Neumann
-realizations (`TauCeti.FreeLawRealization`), subalgebra transport, simultaneous
-translation and reflection equivariance, and additivity/determinacy of the formal R-series, free
-cumulants, mean, and variance.
+`TauCeti.Probability.FreeProbability.Law.AdditiveConvolution`, this file establishes canonical C⋆-
+and concrete von Neumann realizations (`TauCeti.FreeLawRealization`) for free additive convolution,
+together with additivity and determinacy of the formal R-series, free cumulants, mean, and
+variance.
 
 ## Main results
 
-* `MeasureTheory.Measure.isZeroOrProbabilityMeasure_freeConv`,
-  `MeasureTheory.Measure.isProbabilityMeasure_freeConv_iff`,
-  `MeasureTheory.Measure.freeConv_eq_zero_iff`: totalization and zero/probability iff lemmas.
-* `TauCeti.IsFreelyIndependent.law_add`,
-  `TauCeti.FreeLawRealization.law_add_generator`,
-  `TauCeti.FreeLawRealization.law_add_vonNeumannGenerator`: subalgebra and canonical C⋆- and
-  concrete von Neumann transport for free additive convolution.
-* `MeasureTheory.Measure.freeConv_map_add`,
-  `MeasureTheory.Measure.neg_freeConv_neg`: simultaneous translation and reflection laws.
+* `TauCeti.FreeLawRealization.law_add_generator`,
+  `TauCeti.FreeLawRealization.law_add_vonNeumannGenerator`: canonical C⋆- and concrete von Neumann
+  transport for free additive convolution.
 * `MeasureTheory.Measure.rSeries_freeConv`,
   `MeasureTheory.Measure.freeCumulant_freeConv`,
   `MeasureTheory.Measure.eq_freeConv_iff_rSeries_eq`,
@@ -57,55 +45,13 @@ public section
 
 noncomputable section
 
-open Finset MeasureTheory PowerSeries ProbabilityTheory
-open scoped ComplexOrder ENNReal NNReal
+open MeasureTheory PowerSeries ProbabilityTheory
 
-namespace MeasureTheory.Measure
+/-! ### Canonical C⋆- and von Neumann realizations -/
 
-/-- `μ.freeConv ν` is always either `0` or a probability measure (hence a finite measure). -/
-instance isZeroOrProbabilityMeasure_freeConv (μ ν : Measure ℝ) :
-    IsZeroOrProbabilityMeasure (μ.freeConv ν) := by
-  by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
-  · have := h.1.1; have := h.2.1; have := isProbabilityMeasure_freeConv h.1.2 h.2.2; infer_instance
-  · rw [freeConv_of_not (not_and_or.mp h)]; infer_instance
+namespace TauCeti.FreeLawRealization
 
-/-- `μ.freeConv ν` is a probability measure iff both `μ` and `ν` are compactly supported probability
-measures. -/
-@[simp] theorem isProbabilityMeasure_freeConv_iff {μ ν : Measure ℝ} :
-    IsProbabilityMeasure (μ.freeConv ν) ↔
-      μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure :=
-  ⟨fun hp => by
-    by_contra h
-    exact not_isProbabilityMeasure_zero (freeConv_of_not (not_and_or.mp h) ▸ hp),
-    fun ⟨⟨_, hμc⟩, ⟨_, hνc⟩⟩ => isProbabilityMeasure_freeConv hμc hνc⟩
-
-/-- `μ.freeConv ν` equals `0` iff at least one of `μ` or `ν` is not a compactly supported
-probability measure. -/
-@[simp] theorem freeConv_eq_zero_iff {μ ν : Measure ℝ} :
-    μ.freeConv ν = 0 ↔ ¬μ.IsCompactProbabilityMeasure ∨ ¬ν.IsCompactProbabilityMeasure := by
-  rw [eq_zero_iff_not_isProbabilityMeasure, isProbabilityMeasure_freeConv_iff, not_and_or]
-
-end MeasureTheory.Measure
-
-/-! ### Realization-independence and transport across C⋆- and von Neumann probability spaces -/
-
-namespace TauCeti
-
-variable {A ι : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-/-- **Realization-independence of free additive convolution (subalgebras).** -/
-theorem IsFreelyIndependent.law_add {φ : A →ₚ[ℂ] ℂ} {B : ι → Subalgebra ℂ A}
-    (hB : IsFreelyIndependent φ.toLinearMap B) (hφ : φ 1 = 1) {i j : ι} (hij : i ≠ j) {x y : A}
-    (hxB : x ∈ B i) (hyB : y ∈ B j) (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
-    φ.law (x + y) = (φ.law x).freeConv (φ.law y) :=
-  ((hB.comp ((Bool.injective_iff (f := (cond · i j))).mpr
-      hij.symm)).isFreelyIndependentElements_of_mem
-    (a := (cond · x y)) fun b => by cases b <;> assumption).law_add hφ Bool.false_ne_true.symm
-    hx hy
-
-namespace FreeLawRealization
-
-variable (μ : ι → Measure ℝ)
+variable {ι : Type*} (μ : ι → Measure ℝ)
   [∀ i, IsProbabilityMeasure (μ i)] [∀ i, CompactSpace (μ i).support]
 
 /-- In `algebra μ`, the sum of distinct generators `i ≠ j` has law `(μ i).freeConv (μ j)`. -/
@@ -122,28 +68,11 @@ variable (μ : ι → Measure ℝ)
   simpa using (isFreelyIndependentElements_vonNeumannGenerator μ).law_add (vonNeumannState_one μ)
     hij (isSelfAdjoint_vonNeumannGenerator μ i) (isSelfAdjoint_vonNeumannGenerator μ j)
 
-end FreeLawRealization
-
-end TauCeti
-
-/-! ### Algebraic typeclasses, translations, and reflection -/
-
-namespace MeasureTheory.Measure
-
-instance : Std.Commutative (α := Measure ℝ) freeConv := ⟨freeConv_comm⟩
-
-instance : Std.Associative (α := Measure ℝ) freeConv := ⟨freeConv_assoc⟩
-
-/-- Translating `μ` by `a` and `ν` by `b` translates `μ.freeConv ν` by `a + b`, unconditionally. -/
-theorem freeConv_map_add (μ ν : Measure ℝ) (a b : ℝ) :
-    (μ.map (a + ·)).freeConv (ν.map (b + ·)) = (μ.freeConv ν).map (a + b + ·) := by
-  simpa using freeConv_map_affine_of_ne_zero μ ν a b one_ne_zero
-
-/-- Free additive convolution commutes with `Measure.neg` for all measures on `ℝ`. -/
-theorem neg_freeConv_neg (μ ν : Measure ℝ) : μ.neg.freeConv ν.neg = (μ.freeConv ν).neg := by
-  simpa [Measure.neg_def] using freeConv_map_affine_of_ne_zero μ ν 0 0 (by norm_num : (-1 : ℝ) ≠ 0)
+end TauCeti.FreeLawRealization
 
 /-! ### Formal R-series, free cumulants, mean, and variance -/
+
+namespace MeasureTheory.Measure
 
 /-- **Additivity of the formal R-series under free additive convolution.** -/
 theorem rSeries_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]

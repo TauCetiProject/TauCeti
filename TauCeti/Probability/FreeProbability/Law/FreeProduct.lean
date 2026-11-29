@@ -348,7 +348,7 @@ theorem factor_realToRCLike_eq_cfcHom (i : ι) (f : C((μ i).support, ℝ)) :
     Complex.coe_algebraMap]
   exact congrArg (fun y : (μ i).support => ((f y : ℝ) : ℂ))
     (Subtype.ext ((coe_spectrumHomeomorphSupport μ i x).trans (by
-      rw [Homeomorph.setCongr_apply]; rfl)))
+      simp only [Homeomorph.setCongr_apply, Subtype.coe_mk, Subtype.map, Complex.reCLM_apply])))
 
 /-- The canonical generators in `algebra μ` are freely independent for `state μ`. -/
 theorem isFreelyIndependentElements_generator :
