@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Antisymmetry of the convective form
@@ -57,10 +58,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {u : E → E} {g : E → ℝ} {v w : E → F} {V W : E → E →L[ℝ] F}
 
-private theorem inv_four_add_inv_four : (4 : ℝ≥0∞)⁻¹ + 4⁻¹ = 2⁻¹ := by
-  rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
-  norm_num
-
 /-- **The convective form against a divergence.** Let `u` have weak divergence `g` on the whole
 space, and let `v, w` have weak derivatives `V, W`. If `u, v, w ∈ L⁴`, `v ∈ L²` and
 `V, W, g ∈ L²`, then
@@ -75,9 +72,9 @@ theorem HasWeakDivergenceOn.integral_inner_apply_add_integral_inner_apply
   -- Hölder exponents: `1/2 + 1/4 = 1/r`, so that `r = 4/3` is conjugate to `4`.
   let r : ℝ≥0∞ := (2⁻¹ + 4⁻¹)⁻¹
   have : ENNReal.HolderTriple 2 4 r := ENNReal.HolderTriple.of 2 4
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by rw [inv_four_add_inv_four]⟩
+  have : ENNReal.HolderTriple 4 4 2 := ⟨by rw [ENNReal.inv_four_add_inv_four]⟩
   have : r.HolderConjugate 4 := ⟨by
-    rw [inv_inv, inv_one, add_assoc, inv_four_add_inv_four, ENNReal.inv_two_add_inv_two]⟩
+    rw [inv_inv, inv_one, add_assoc, ENNReal.inv_four_add_inv_four, ENNReal.inv_two_add_inv_two]⟩
   have h24 : (2 : ℝ≥0∞)⁻¹ + 4⁻¹ ≤ 1 := by
     rw [← ENNReal.inv_two_add_inv_two]
     gcongr
@@ -88,7 +85,7 @@ theorem HasWeakDivergenceOn.integral_inner_apply_add_integral_inner_apply
   have hB (a b : F) : B a b = ⟪a, b⟫_ℝ := rfl
   -- The weak derivative of `⟪v, w⟫`.
   have hψ := hv.bilin_of_memLp B (p := 4) (p' := 2) (q := 4) (q' := 2) (by simp) (by simp)
-    (by simp) (by simp) (by rw [inv_four_add_inv_four]; norm_num) h24 (by rwa [add_comm])
+    (by simp) (by simp) (by rw [ENNReal.inv_four_add_inv_four]; norm_num) h24 (by rwa [add_comm])
     hw (fun K _ _ ↦ hv4.restrict K) (fun K _ _ ↦ hV.restrict K) (fun K _ _ ↦ hw4.restrict K)
     (fun K _ _ ↦ hW.restrict K)
   -- The Hölder bounds on the pairings.
