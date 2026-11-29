@@ -1053,11 +1053,6 @@ theorem Isometry.toLinearMap_inr (Q₁ : QuadraticMap R M₁ P) (Q₂ : Quadrati
     (Isometry.inr Q₁ Q₂).toLinearMap = LinearMap.inr R M₁ M₂ :=
   LinearMap.ext fun m₂ ↦ by rw [Isometry.coe_toLinearMap, Isometry.inr_apply, LinearMap.inr_apply]
 
-/-- The second-summand isometric inclusion `Isometry.inr Q₁ Q₂` is injective. -/
-theorem Isometry.inr_injective (Q₁ : QuadraticMap R M₁ P) (Q₂ : QuadraticMap R M₂ P) :
-    Function.Injective (Isometry.inr Q₁ Q₂) := fun x y hxy ↦
-  LinearMap.inr_injective (R := R) (M := M₁) (M₂ := M₂) (by simpa [Isometry.inr_apply] using hxy)
-
 end OrthogonalRangeInl
 
 section OrthogonalRangeInlForm
@@ -1089,7 +1084,7 @@ noncomputable def orthogonalRangeInlEquiv
       (LinearMap.BilinForm.orthogonal (Q₁.prod Q₂).polarBilin
         (LinearMap.range (Isometry.inl Q₁ Q₂).toLinearMap))).IsometryEquiv Q₂ :=
   (IsometryEquiv.restrictOfEq (Q₁.prod Q₂) (orthogonal_polarBilin_range_inl Q₁ Q₂ hQ₁)).trans
-    ((Isometry.inr Q₁ Q₂).equivRestrictRange (Isometry.inr_injective Q₁ Q₂)).symm
+    ((Isometry.inr Q₁ Q₂).equivRestrictRange LinearMap.inr_injective).symm
 
 /-- Evaluating `orthogonalRangeInlEquiv` returns the second coordinate of the ambient vector. -/
 @[simp]
@@ -1103,9 +1098,9 @@ theorem orthogonalRangeInlEquiv_apply
   obtain ⟨m₂, hm₂⟩ := hx
   rw [Isometry.coe_toLinearMap, Isometry.inr_apply] at hm₂
   rw [orthogonalRangeInlEquiv, IsometryEquiv.trans_apply, IsometryEquiv.symm_apply_eq]
-  apply Subtype.ext
-  rw [Isometry.coe_equivRestrictRange_apply, IsometryEquiv.coe_restrictOfEq_apply,
-    Isometry.inr_apply, ← hm₂]
+  refine Subtype.ext ((IsometryEquiv.coe_restrictOfEq_apply _ _ _).trans ?_)
+  exact (((Isometry.inr Q₁ Q₂).coe_equivRestrictRange_apply _ (x : M₁ × M₂).2).trans
+    (by rw [Isometry.inr_apply, ← hm₂])).symm
 
 /-- The inverse of `orthogonalRangeInlEquiv` places a vector in the second summand `(0, m₂)`. -/
 @[simp]
@@ -1222,14 +1217,10 @@ theorem Isometry.stabilizerHom_apply_of_mem_orthogonal (f : Q_W →qᵢ Q_V) (hW
 
 /-- The stabilizer embedding `SO(Q_W) →* SO(Q_V)` is injective. -/
 theorem Isometry.stabilizerHom_injective (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate) :
-    Function.Injective (f.stabilizerHom hW) := by
-  intro g₁ g₂ h
-  apply Subtype.ext
-  apply LinearEquiv.ext
-  intro w
-  apply f.injective_of_radical_eq_bot hW.radical_eq_bot
-  have hw := congrArg (fun φ : specialOrthogonalGroup Q_V ↦ (φ : V ≃ₗ[K] V) (f w)) h
-  simpa using hw
+    Function.Injective (f.stabilizerHom hW) :=
+  (f.prodOrthogonalEquiv hW).specialOrthogonalGroupCongr.injective.comp <|
+    (specialOrthogonalGroupProd_injective Q_W _).comp
+      (Function.HasLeftInverse.injective ⟨Prod.fst, fun _ ↦ rfl⟩)
 
 omit [FiniteDimensional K V] in
 private theorem Isometry.mem_range_of_fix_orthogonal (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)

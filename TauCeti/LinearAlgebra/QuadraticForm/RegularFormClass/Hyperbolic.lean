@@ -97,15 +97,7 @@ theorem formClass_hyperbolicSum (j : ℕ) :
   | succ j ih =>
     have hequiv : (hyperbolicSum K (j + 1)).Equivalent
         ((hyperbolicPlane K).prod (hyperbolicSum K j)) :=
-      ⟨{ toLinearEquiv :=
-          (QuadraticMap.IsometryEquiv.consPi
-            fun _ : Fin (j + 1) ↦ hyperbolicPlane K).symm.toLinearEquiv
-         map_app' x := by
-          have h := (QuadraticMap.IsometryEquiv.consPi
-            fun _ : Fin (j + 1) ↦ hyperbolicPlane K).symm.map_app x
-          simpa only [LinearEquiv.toFun_eq_coe, QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
-            QuadraticMap.prod_apply, QuadraticMap.pi_apply, hyperbolicSum_apply,
-            hyperbolicPlane_apply] using h }⟩
+      ⟨(QuadraticMap.IsometryEquiv.consPi fun _ : Fin (j + 1) ↦ hyperbolicPlane K).symm⟩
     have heq :=
       (formClass_eq_iff (hyperbolicSum K (j + 1)) (nondegenerate_hyperbolicSum (j + 1))
         ((hyperbolicPlane K).prod (hyperbolicSum K j))

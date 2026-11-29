@@ -183,7 +183,7 @@ variable [Invertible (2 : R)]
 
 /-- The orthogonal sum of `j` copies of the hyperbolic plane `⟨1, -1⟩` over a commutative ring
 in which two is invertible. -/
-def hyperbolicSum (R : Type u) [CommRing R] [_i2 : Invertible (2 : R)] (j : ℕ) :
+@[expose] def hyperbolicSum (R : Type u) [CommRing R] [_i2 : Invertible (2 : R)] (j : ℕ) :
     QuadraticForm R (Fin j → Fin 2 → R) :=
   QuadraticMap.pi fun _ : Fin j ↦ hyperbolicPlane R
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Stabilizer
+import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.LowRank
 
 /-!
 # Canonical product model and dimension witnesses for relevant pairs
@@ -92,11 +93,9 @@ theorem ofProd_stabilizerHom_apply [FiniteDimensional K W] (g : specialOrthogona
   apply LinearEquiv.ext
   intro x
   rcases x with ⟨w, y⟩
-  have hy : (0, y) ∈ (ofProd Q_W hW j c).orthogonal := by
-    rw [OrthogonalRelevantPair.mem_orthogonal_iff]
-    intro w'
-    rw [(ofProd Q_W hW j c).toOrthogonalRelevantPair_embed, ofProd_embed_apply]
-    exact (QuadraticMap.IsOrtho.inl_inr w' y).polar_eq_zero
+  have hy : (0, y) ∈ (ofProd Q_W hW j c).orthogonal :=
+    ofProd_complementEquiv_symm_apply Q_W hW j c y ▸
+      ((ofProd Q_W hW j c).complementEquiv.symm y).property
   have hsplit : (w, y) = (ofProd Q_W hW j c).embed w + (0, y) := by simp
   rw [hsplit, map_add, map_add]
   dsimp only [FramedOrthogonalRelevantPair.stabilizerHom]
@@ -116,8 +115,8 @@ example (K : Type*) [Field K] [Invertible (2 : K)] (c : Kˣ) :
       Subsingleton (specialOrthogonalGroup (0 : QuadraticForm K (Fin 0 → K))) ∧
       Odd (Module.finrank K ((Fin 0 → K) × ((Fin 0 → Fin 2 → K) × K)) -
         Module.finrank K (Fin 0 → K)) := by
-  refine ⟨by simp [Module.finrank_prod, Module.finrank_pi_fintype, Module.finrank_self], ?_, ?_⟩
-  · refine ⟨fun g₁ g₂ ↦ Subtype.ext (LinearEquiv.ext fun x ↦ Subsingleton.elim _ _)⟩
+  refine ⟨by simp [Module.finrank_prod, Module.finrank_pi_fintype, Module.finrank_self],
+    inferInstance, ?_⟩
   · exact (ofProd (0 : QuadraticForm K (Fin 0 → K))
       (by rw [nondegenerate_iff_radical_eq_bot]; exact Submodule.eq_bot_of_subsingleton)
       0 c).toOrthogonalRelevantPair.odd_codimension
