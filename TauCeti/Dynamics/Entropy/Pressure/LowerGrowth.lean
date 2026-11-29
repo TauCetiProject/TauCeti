@@ -11,8 +11,7 @@ import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Data.EReal.Quantale
-import TauCeti.Topology.MetricSpace.Pseudo.Defs
-import TauCeti.Topology.Order.Monotone.OneSidedLimit
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalEntourage
 
 /-!
 # Lower exponential growth of topological pressure sums
@@ -49,24 +48,52 @@ noncomputable def pressureMeshSum (T : X → X) (φ : X → ℝ) (U : SetRel X X
   ⨅ s : {s : Finset (Set X) // IsPressureMeshCover T U n s},
     ∑ A ∈ s.val, pressureMeshWeight T φ n A
 
-private theorem dynEntourage_add_of_mem {x y : X} (hm : (x, y) ∈ dynEntourage T U m)
-    (hn : (T^[m] x, T^[m] y) ∈ dynEntourage T U n) :
-    (x, y) ∈ dynEntourage T U (m + n) := by
-  rw [mem_dynEntourage] at hm hn ⊢
-  intro k hk
-  by_cases hkm : k < m
-  · exact hm k hkm
-  have h : k - m < n := by omega
-  have heq : k - m + m = k := by omega
-  simpa only [← Function.iterate_add_apply, heq] using hn (k - m) h
+/-- The mesh weight is the supremum of the orbit weights in the set. -/
+theorem pressureMeshWeight_def (T : X → X) (φ : X → ℝ) (n : ℕ) (A : Set X) :
+    pressureMeshWeight T φ n A =
+      ⨆ x ∈ A, ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)) :=
+  (rfl)
+
+/-- Each point of the set contributes a lower bound on its mesh weight. -/
+theorem ofReal_exp_birkhoffSum_le_pressureMeshWeight {A : Set X} {x : X} (hx : x ∈ A) :
+    ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)) ≤ pressureMeshWeight T φ n A :=
+  le_iSup₂_of_le x hx le_rfl
+
+/-- An upper bound on the mesh weight is equivalent to a bound at every point of the set. -/
+theorem pressureMeshWeight_le_iff {A : Set X} {c : ℝ≥0∞} :
+    pressureMeshWeight T φ n A ≤ c ↔
+      ∀ x ∈ A, ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)) ≤ c :=
+  iSup₂_le_iff
+
+/-- The mesh sum is the infimum of the weight sums of eligible covers. -/
+theorem pressureMeshSum_def (T : X → X) (φ : X → ℝ) (U : SetRel X X) (n : ℕ) :
+    pressureMeshSum T φ U n =
+      ⨅ s : {s : Finset (Set X) // IsPressureMeshCover T U n s},
+        ∑ A ∈ s.val, pressureMeshWeight T φ n A :=
+  (rfl)
+
+/-- The weight sum of any mesh cover bounds the mesh sum from above. -/
+theorem IsPressureMeshCover.pressureMeshSum_le {s : Finset (Set X)}
+    (hs : IsPressureMeshCover T U n s) :
+    pressureMeshSum T φ U n ≤ ∑ A ∈ s, pressureMeshWeight T φ n A :=
+  iInf_le_of_le ⟨s, hs⟩ le_rfl
+
+/-- To bound the mesh sum below, it suffices to bound the weight sum of every mesh cover. -/
+theorem le_pressureMeshSum_iff {c : ℝ≥0∞} :
+    c ≤ pressureMeshSum T φ U n ↔
+      ∀ s : Finset (Set X), IsPressureMeshCover T U n s →
+        c ≤ ∑ A ∈ s, pressureMeshWeight T φ n A := by
+  refine ⟨fun h s hs ↦ h.trans hs.pressureMeshSum_le, fun h ↦ ?_⟩
+  exact le_iInf fun s ↦ h s.val s.property
 
 private theorem pressureMeshWeight_inter_preimage_le (A B : Set X) :
     pressureMeshWeight T φ (m + n) (A ∩ T^[m] ⁻¹' B) ≤
       pressureMeshWeight T φ m A * pressureMeshWeight T φ n B := by
-  refine iSup₂_le fun x hx ↦ ?_
+  refine pressureMeshWeight_le_iff.2 fun x hx ↦ ?_
   rw [birkhoffSum_add_right_apply, Real.exp_add, ENNReal.ofReal_mul (Real.exp_nonneg _)]
   exact mul_le_mul'
-    (le_iSup₂_of_le x hx.1 le_rfl) (le_iSup₂_of_le (T^[m] x) hx.2 le_rfl)
+    (ofReal_exp_birkhoffSum_le_pressureMeshWeight hx.1)
+    (ofReal_exp_birkhoffSum_le_pressureMeshWeight hx.2)
 
 /-- Mesh covers join by intersecting a member of the first with a preimage of a member of the
 second. -/
@@ -123,7 +150,7 @@ theorem pressureMeshSum_add_le_mul {C : ℝ} (hφ : ∀ x, φ x ≤ C)
     obtain ⟨s, hs⟩ := hcover k
     exact ⟨⟨s, hs⟩, ENNReal.sum_ne_top.2 fun A _ ↦ pressureMeshWeight_ne_top hφ A⟩
   refine ENNReal.le_iInf_mul_iInf (hfinite m) (hfinite n) fun s t ↦ ?_
-  refine (iInf_le_of_le ⟨_, s.property.join t.property⟩ le_rfl).trans ?_
+  refine (s.property.join t.property).pressureMeshSum_le.trans ?_
   refine (Finset.sum_image_le_of_nonneg fun _ _ ↦ zero_le).trans ?_
   rw [Finset.sum_product, Finset.sum_mul]
   refine Finset.sum_le_sum fun A _ ↦ ?_
@@ -171,8 +198,8 @@ private theorem expGrowthSup_pressureMeshSum_eq_expGrowthInf_of_nonempty [Nonemp
   exact htendsto.limsup_eq.trans htendsto.liminf_eq.symm
 
 /-- Each member of a mesh cover contains at most one point of a separated net at the same
-reflexive entourage. -/
-theorem pressureNetSum_le_pressureMeshSum [U.IsRefl] :
+entourage. -/
+theorem pressureNetSum_le_pressureMeshSum :
     pressureNetSum T φ U n ≤ pressureMeshSum T φ U n := by
   classical
   refine pressureNetSum_le_iff.2 fun s hs ↦ le_iInf fun t ↦ ?_
@@ -183,7 +210,7 @@ theorem pressureNetSum_le_pressureMeshSum [U.IsRefl] :
     have hrel := t.property.related (A x) (hAt x) x (hxA x) y (hxy ▸ hxA y)
     have hrefl : y ∈ (dynEntourage T U n).inv.ball y := by
       rw [SetRel.mem_ball, SetRel.mem_inv]
-      exact SetRel.refl _ y
+      exact t.property.related (A y) (hAt y) y (hxA y) y (hxA y)
     exact Set.disjoint_left.1 (hs.2 hx hy hne) hrel hrefl
   exact Finset.sum_le_sum_of_injOn A hinj (Finset.image_subset_iff.2 fun x _ ↦ hAt x)
     (fun x _ ↦ le_iSup₂_of_le x (hxA x) le_rfl) fun _ _ _ ↦ zero_le
@@ -217,7 +244,7 @@ theorem pressureMeshSum_le_pressureCoverSum_add_const [V.IsSymm] (hVU : V ○ V 
     pressureMeshSum T φ U n ≤ pressureCoverSum T (fun x ↦ φ x + δ) V n := by
   classical
   refine le_pressureCoverSum_iff.2 fun s hs ↦ ?_
-  refine (iInf_le_of_le ⟨_, IsPressureMeshCover.of_isDynCoverOf hVU hs⟩ le_rfl).trans ?_
+  refine (IsPressureMeshCover.of_isDynCoverOf hVU hs).pressureMeshSum_le.trans ?_
   exact (Finset.sum_image_le_of_nonneg fun _ _ ↦ zero_le).trans
     (Finset.sum_le_sum fun y _ ↦ pressureMeshWeight_ball_le hφ y)
 
@@ -258,7 +285,6 @@ theorem topologicalPressure_eq_iSup_expGrowthInf_pressureCoverSum
     have hW : W ∈ 𝓤 X :=
       hφuc (Metric.dist_mem_uniformity hδ)
     obtain ⟨V, hV, hsymm, hVU⟩ := comp_symm_mem_uniformity_sets (inter_mem hU hW)
-    let _ := isRefl_of_mem_uniformity hU
     have hVW : V ⊆ W := fun p hp ↦
       (hVU (SetRel.mem_comp.2 ⟨p.2, hp, refl_mem_uniformity hV⟩)).2
     have hφ : ∀ x y, (x, y) ∈ V → φ x ≤ φ y + δ := by
@@ -307,7 +333,8 @@ theorem topologicalPressure_eq_iSup_expGrowthInf_pressureNetSum
   exact (netMaxcard_le_coverMincard T univ n).trans_lt
     (coverMincard_finite_of_isCompact_uniformContinuous isCompact_univ hT hU n)
 
-private theorem expGrowthInf_pressureNetSum_antitone (T : X → X) (φ : X → ℝ) :
+/-- Enlarging the entourage cannot increase the lower growth rate of the net sums. -/
+theorem expGrowthInf_pressureNetSum_antitone (T : X → X) (φ : X → ℝ) :
     Antitone fun U ↦ expGrowthInf (pressureNetSum T φ U) :=
   fun _ _ hUV ↦ expGrowthInf_monotone fun n ↦ pressureNetSum_antitone T φ n hUV
 
@@ -322,32 +349,5 @@ theorem topologicalPressure_eq_iSup_basis_expGrowthInf_pressureNetSum
     (iSup₂_le fun i hi ↦ le_iSup₂_of_le (U i) (h.mem_of_mem hi) le_rfl)
   obtain ⟨i, hi, hUV⟩ := h.mem_iff.1 hV
   exact le_iSup₂_of_le i hi (expGrowthInf_pressureNetSum_antitone T φ hUV)
-
-section Metric
-
-variable {Y : Type*} [PseudoMetricSpace Y] [CompactSpace Y] {f : Y → Y}
-  (ψ : C(Y, ℝ))
-
-/-- The lower growth rates for separated nets defined by open Bowen balls converge to
-topological pressure as the radius tends to zero. -/
-theorem tendsto_expGrowthInf_pressureNetSum_dist_lt (hf : UniformContinuous f) :
-    Tendsto (fun ε : ℝ ↦ expGrowthInf (pressureNetSum f ψ {p | dist p.1 p.2 < ε})) (𝓝[>] 0)
-      (𝓝 (topologicalPressure f ψ)) := by
-  rw [topologicalPressure_eq_iSup_basis_expGrowthInf_pressureNetSum hf ψ
-    Metric.uniformity_basis_dist]
-  exact ((expGrowthInf_pressureNetSum_antitone f ψ).comp_monotone
-    Metric.monotone_ofPred_dist_lt).tendsto_nhdsGT_biSup 0
-
-/-- The lower growth rates for separated nets defined by closed Bowen balls converge to
-topological pressure as the radius tends to zero. -/
-theorem tendsto_expGrowthInf_pressureNetSum_dist_le (hf : UniformContinuous f) :
-    Tendsto (fun ε : ℝ ↦ expGrowthInf (pressureNetSum f ψ {p | dist p.1 p.2 ≤ ε})) (𝓝[>] 0)
-      (𝓝 (topologicalPressure f ψ)) := by
-  rw [topologicalPressure_eq_iSup_basis_expGrowthInf_pressureNetSum hf ψ
-    Metric.uniformity_basis_dist_le]
-  exact ((expGrowthInf_pressureNetSum_antitone f ψ).comp_monotone
-    Metric.monotone_ofPred_dist_le).tendsto_nhdsGT_biSup 0
-
-end Metric
 
 end TauCeti
