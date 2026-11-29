@@ -103,9 +103,8 @@ private theorem lintegral_eNorm_pow_four_le_prod {w : ℝ × ℝ → F} (hc : Ha
     simpa only [hg_def, hder] using hcs.eNorm_sq_le_lintegral_eNorm_mul_eNorm_deriv
       (hw.comp (contDiff_const.prodMk contDiff_id)) t
   calc ∫⁻ p, ‖w p‖ₑ ^ 4 ≤ ∫⁻ p, (∫⁻ r, g (p.1, r)) * ∫⁻ r, f (r, p.2) :=
-        lintegral_mono fun p ↦ by
-          rw [show 4 = 2 + 2 by norm_num, pow_add]
-          exact mul_le_mul' (hB p.1 p.2) (hA p.1 p.2)
+        -- `‖w p‖⁴ = ‖w p‖² ‖w p‖²`, with one squared factor bounded along each coordinate line.
+        lintegral_mono fun p ↦ (pow_add _ 2 2).trans_le (mul_le_mul' (hB p.1 p.2) (hA p.1 p.2))
     _ = (∫⁻ s, ∫⁻ r, g (s, r)) * ∫⁻ t, ∫⁻ r, f (r, t) := by
         rw [Measure.volume_eq_prod]
         exact lintegral_prod_mul hg.lintegral_prod_right'.aemeasurable
@@ -188,14 +187,17 @@ theorem integral_norm_pow_four_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {u 
   have h2' := lpNorm_natCast_pow_eq_integral_norm_pow (μ := volume) hDu.aestronglyMeasurable
     two_ne_zero
   simp only [Nat.cast_ofNat] at h4 h2 h2'
-  rw [← h4, ← h2, ← h2', ← toReal_eLpNorm, ← toReal_eLpNorm, ← toReal_eLpNorm,
-    ← ENNReal.toReal_pow, ← ENNReal.toReal_pow, ← ENNReal.toReal_pow, ← ENNReal.toReal_mul,
-    ← mul_pow, show 4 = 2 * 2 by norm_num, pow_mul]
-  refine ENNReal.toReal_mono (ENNReal.pow_ne_top (ENNReal.mul_ne_top ?_ ?_)) ?_
-  · exact (hu.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
-  · exact (hDu.memLp_of_hasCompactSupport (hc.fderiv (𝕜 := ℝ))).eLpNorm_ne_top
-  · gcongr
-    exact eLpNorm_four_sq_le_of_finrank_eq_two hE hc hu
+  -- Square the inequality for `eLpNorm`, using `‖u‖₄⁴ = (‖u‖₄²)²`.
+  have key : eLpNorm u 4 volume ^ 4 ≤
+      (eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume) ^ 2 :=
+    (pow_mul _ 2 2).trans_le (pow_le_pow_left' (eLpNorm_four_sq_le_of_finrank_eq_two hE hc hu) 2)
+  have hfin : (eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume) ^ 2 ≠ ⊤ :=
+    ENNReal.pow_ne_top (ENNReal.mul_ne_top
+      (hu.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
+      (hDu.memLp_of_hasCompactSupport (hc.fderiv (𝕜 := ℝ))).eLpNorm_ne_top)
+  have hreal := ENNReal.toReal_mono hfin key
+  simp only [ENNReal.toReal_pow, ENNReal.toReal_mul, toReal_eLpNorm] at hreal
+  rwa [mul_pow, h4, h2, h2'] at hreal
 
 /-- Ladyzhenskaya's inequality for a test function embedded in `W^{1,2}(E)`. -/
 private theorem eLpNorm_value_ofTestFunctionₗ_four_sq_le (hE : finrank ℝ E = 2)
