@@ -143,7 +143,7 @@ theorem exists_isEmpty_sublevelPair_of_isCompact_sublevel (hf : Continuous f)
     (hcompact : IsCompact {x | f x ≤ b}) :
     ∃ (a : ℝ) (hab : a ≤ b), IsEmpty (sublevelPair f hab).snd ∧
       IsCompact (f ⁻¹' Icc a b) ∧ IsRegularValue I 𝓘(ℝ) f a := by
-  obtain ⟨a, hab, ha⟩ := exists_lt_forall_lt_of_isCompact_sublevel hcompact
+  obtain ⟨a, hab, ha⟩ := hcompact.exists_lt_forall_lt_of_sublevel
     (hf.lowerSemicontinuous.lowerSemicontinuousOn _)
   exact ⟨a, hab.le, ⟨fun x ↦ (ha x.val).not_ge x.property⟩,
     hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) fun x hx ↦ hx.2,
