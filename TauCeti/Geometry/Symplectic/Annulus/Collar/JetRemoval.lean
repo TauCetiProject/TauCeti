@@ -18,12 +18,13 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.Deriv.CompMul
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Dynamics.Circle.RotationNumber.Displacement
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -220,14 +221,6 @@ theorem differentiableAt_stripEdgeScaling {p : ℝ × ℝ} (hβ : Differentiable
   exact differentiableAt_fst.prodMk (differentiableAt_snd.add
     ((((hβ.comp p differentiableAt_fst).sub_const 1).const_mul t).mul ((hw.comp p hc).const_mul ε)))
 
-/-- The rescaled profile `s ↦ ε w(s / ε)` has derivative `w'(y / ε)` at `y`. -/
-private theorem hasDerivAt_mul_comp_div {y : ℝ} (hw : DifferentiableAt ℝ w (y / ε))
-    (hε : ε ≠ 0) : HasDerivAt (fun s ↦ ε * w (s / ε)) (deriv w (y / ε)) y := by
-  have h : HasDerivAt (fun s ↦ w (s / ε)) (deriv w (y / ε) * (1 / ε)) y :=
-    hw.hasDerivAt.comp y ((hasDerivAt_id' y).div_const ε)
-  convert h.const_mul ε using 1
-  field_simp
-
 /-- The derivative of the edge shear along a horizontal line is `1 + t α'(x) ε w(y / ε)`. -/
 theorem hasDerivAt_stripEdgeShear_fst {x : ℝ} (hα : DifferentiableAt ℝ α x) (t y : ℝ) :
     HasDerivAt (fun x ↦ (stripEdgeShear α w ε t (x, y)).1)
@@ -244,7 +237,7 @@ theorem hasDerivAt_stripEdgeScaling_snd {y : ℝ} (hw : DifferentiableAt ℝ w (
       (1 + t * (β x - 1) * deriv w (y / ε)) y := by
   have h : HasDerivAt (fun y ↦ y + t * (β x - 1) * (ε * w (y / ε)))
       (1 + t * (β x - 1) * deriv w (y / ε)) y :=
-    (hasDerivAt_id' y).add ((hasDerivAt_mul_comp_div hw hε).const_mul (t * (β x - 1)))
+    (hasDerivAt_id' y).add ((hw.hasDerivAt.const_smul_comp_div_const hε).const_mul (t * (β x - 1)))
   simpa only [stripEdgeScaling_apply] using h
 
 /-- Where its derivative `1 + t α'(x) ε w(y / ε)` is positive, the edge shear is strictly
@@ -268,17 +261,18 @@ theorem bijective_stripEdgeShear (hα : Differentiable ℝ α) (hαp : Periodic 
     (hpos : ∀ x y, 0 < 1 + t * deriv α x * (ε * w (y / ε))) :
     Bijective (stripEdgeShear α w ε t) := by
   have hsurj (y : ℝ) : Surjective fun x ↦ (stripEdgeShear α w ε t (x, y)).1 := by
-    let f : CircleDeg1Lift :=
-      { toFun := fun x ↦ (stripEdgeShear α w ε t (x, y)).1
-        monotone' := (strictMono_stripEdgeShear_fst hα (hpos · y)).monotone
-        map_add_one' := fun x ↦ by
-          simp only [stripEdgeShear_apply, hαp x]
-          ring }
     have hc : Continuous α := hα.continuous
-    have hf : Continuous f := by
-      simp only [f, CircleDeg1Lift.coe_mk, OrderHom.coe_mk, stripEdgeShear_apply]
+    have hf : Continuous fun x ↦ (stripEdgeShear α w ε t (x, y)).1 := by
+      simp only [stripEdgeShear_apply]
       fun_prop
-    simpa only [f, CircleDeg1Lift.coe_mk, OrderHom.coe_mk] using f.continuous_iff_surjective.1 hf
+    have hadd (x : ℝ) : (stripEdgeShear α w ε t (x + 1, y)).1 =
+        (stripEdgeShear α w ε t (x, y)).1 + 1 := by
+      simp only [stripEdgeShear_apply, hαp x]
+      ring
+    have hinj := (strictMono_stripEdgeShear_fst hα (hpos · y)).injective
+    simpa only [CircleDeg1Lift.coe_ofInjective] using
+      (CircleDeg1Lift.ofInjective _ hf hinj hadd).continuous_iff_surjective.1
+        (CircleDeg1Lift.continuous_ofInjective hf hinj hadd)
   refine ⟨fun ⟨x, y⟩ ⟨x', y'⟩ hpq ↦ ?_, fun q ↦ ?_⟩
   · obtain rfl : y = y' := congrArg Prod.snd hpq
     rw [(strictMono_stripEdgeShear_fst hα (hpos · y)).injective (congrArg Prod.fst hpq)]
@@ -313,40 +307,21 @@ theorem bijective_stripEdgeScaling (hw : Differentiable ℝ w) (hwc : HasCompact
   · obtain ⟨y, hy⟩ := hsurj q.1 q.2
     exact ⟨(q.1, y), Prod.ext rfl hy⟩
 
-/-- A continuous linear map of the plane preserving the first coordinate is lower triangular, so
-it is invertible when its diagonal entry `(L (0, 1)).2` is nonzero
-(`ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq`). -/
-private theorem isInvertible_of_fst_apply_eq {L : ℝ × ℝ →L[ℝ] ℝ × ℝ}
-    (h₁ : ∀ v, (L v).1 = v.1) (h₂ : (L (0, 1)).2 ≠ 0) : L.IsInvertible := by
-  refine (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq (ContinuousLinearMap.ext h₁)).2
-    (ContinuousLinearMap.isInvertible_iff_ne_zero.2 fun h ↦ h₂ ?_)
-  simpa using congr($h 1)
-
-/-- A continuous linear map of the plane preserving the second coordinate is upper triangular, so
-it is invertible when its diagonal entry `(L (1, 0)).1` is nonzero. Swapping the coordinates
-reduces this to `TauCeti.isInvertible_of_fst_apply_eq`. -/
-private theorem isInvertible_of_snd_apply_eq {L : ℝ × ℝ →L[ℝ] ℝ × ℝ}
-    (h₂ : ∀ v, (L v).2 = v.2) (h₁ : (L (1, 0)).1 ≠ 0) : L.IsInvertible := by
-  set e := ContinuousLinearEquiv.prodComm ℝ ℝ ℝ
-  have h : ((e : ℝ × ℝ →L[ℝ] ℝ × ℝ) ∘L L ∘L (e : ℝ × ℝ →L[ℝ] ℝ × ℝ)).IsInvertible :=
-    isInvertible_of_fst_apply_eq (fun v ↦ by simpa [e] using h₂ v.swap) (by simpa [e] using h₁)
-  simpa only [ContinuousLinearMap.isInvertible_equiv_comp,
-    ContinuousLinearMap.isInvertible_comp_equiv] using h
-
 /-- Where `1 + t α'(x) ε w(y / ε)` is positive, the differential of the edge shear is invertible:
 it is upper triangular with diagonal entries this derivative and `1`. -/
 theorem isInvertible_fderiv_stripEdgeShear {p : ℝ × ℝ} (hα : DifferentiableAt ℝ α p.1)
     (hw : DifferentiableAt ℝ w (p.2 / ε)) (hpos : 0 < 1 + t * deriv α p.1 * (ε * w (p.2 / ε))) :
     (fderiv ℝ (stripEdgeShear α w ε t) p).IsInvertible := by
   have hL := (differentiableAt_stripEdgeShear (t := t) hα hw).hasFDerivAt
-  refine isInvertible_of_snd_apply_eq (fun v ↦ ?_) ?_
-  · -- The second component of the shear is the height.
-    have h := hL.snd
-    simp only [stripEdgeShear_snd] at h
-    exact congr($(h.unique hasFDerivAt_snd) v)
-  · -- Along the horizontal direction the first component moves at the positive slope.
-    have h := hL.fst.comp_hasDerivAt p.1 (hasDerivAt_prodMk_left p.1 p.2)
-    exact (h.unique (hasDerivAt_stripEdgeShear_fst (w := w) (ε := ε) hα t p.2)).trans_ne hpos.ne'
+  -- The second component of the shear is the height.
+  have h₂ := hL.snd
+  simp only [stripEdgeShear_snd] at h₂
+  refine (ContinuousLinearMap.isInvertible_iff_of_snd_comp_eq (h₂.unique hasFDerivAt_snd)).2
+    (ContinuousLinearMap.isInvertible_iff_ne_zero.2 fun h ↦ hpos.ne' ?_)
+  -- Along the horizontal direction the first component moves at the positive slope.
+  have h₁ := hL.fst.comp_hasDerivAt p.1 (hasDerivAt_prodMk_left p.1 p.2)
+  refine (h₁.unique (hasDerivAt_stripEdgeShear_fst (w := w) (ε := ε) hα t p.2)).symm.trans ?_
+  simpa using congr($h 1)
 
 /-- Where `1 + t (β(x) - 1) w'(y / ε)` is positive, the differential of the edge rescaling is
 invertible: it is lower triangular with diagonal entries `1` and this derivative. -/
@@ -355,18 +330,20 @@ theorem isInvertible_fderiv_stripEdgeScaling {p : ℝ × ℝ} (hβ : Differentia
     (hpos : 0 < 1 + t * (β p.1 - 1) * deriv w (p.2 / ε)) :
     (fderiv ℝ (stripEdgeScaling β w ε t) p).IsInvertible := by
   have hL := (differentiableAt_stripEdgeScaling (t := t) hβ hw).hasFDerivAt
-  refine isInvertible_of_fst_apply_eq (fun v ↦ ?_) ?_
-  · -- The first component of the rescaling is the abscissa.
-    have h := hL.fst
-    simp only [stripEdgeScaling_fst] at h
-    exact congr($(h.unique hasFDerivAt_fst) v)
-  · -- Along the vertical direction the second component moves at the positive slope.
-    have h := hL.snd.comp_hasDerivAt p.2 (hasDerivAt_prodMk_right p.1 p.2)
-    exact (h.unique (hasDerivAt_stripEdgeScaling_snd (β := β) hw hε t p.1)).trans_ne hpos.ne'
+  -- The first component of the rescaling is the abscissa.
+  have h₁ := hL.fst
+  simp only [stripEdgeScaling_fst] at h₁
+  refine (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq (h₁.unique hasFDerivAt_fst)).2
+    (ContinuousLinearMap.isInvertible_iff_ne_zero.2 fun h ↦ hpos.ne' ?_)
+  -- Along the vertical direction the second component moves at the positive slope.
+  have h₂ := hL.snd.comp_hasDerivAt p.2 (hasDerivAt_prodMk_right p.1 p.2)
+  refine (h₂.unique (hasDerivAt_stripEdgeScaling_snd (β := β) hw hε t p.1)).symm.trans ?_
+  simpa using congr($h 1)
 
 /-- When the edge rescaling is increasing along the vertical lines and the profile vanishes at
-`0` and `1 / ε`, the jet correction maps the strip `ℝ × [0, 1]` onto itself and its complement
-onto its complement: along each vertical line the rescaling fixes the heights `0` and `1`. -/
+`0` and `1 / ε`, the preimage of the strip `ℝ × [0, 1]` under the jet correction is the strip, so
+it maps the strip into itself and its complement into its complement: along each vertical line the
+rescaling fixes the heights `0` and `1`. -/
 theorem preimage_stripJetCorrection_univ_prod_Icc (hw : Differentiable ℝ w) (hε : ε ≠ 0)
     (hpos : ∀ x y, 0 < 1 + t * (β x - 1) * deriv w (y / ε)) (hw0 : w 0 = 0)
     (hw1 : w (1 / ε) = 0) :
@@ -426,7 +403,7 @@ private theorem hasDerivAt_stripJetCorrection_mk {x : ℝ} (hβ : Differentiable
   have hw' : DifferentiableAt ℝ w (0 / ε) := by
     simpa using differentiableAt_of_deriv_ne_zero (hw1.trans_ne one_ne_zero)
   have hc : HasDerivAt (fun s ↦ ε * w (s / ε)) 1 0 := by
-    simpa [hw1] using hasDerivAt_mul_comp_div hw' hε
+    simpa [hw1] using hw'.hasDerivAt.const_smul_comp_div_const hε
   have h₁ : HasDerivAt (fun s ↦ x + t * α x * (ε * w (s / ε))) (t * α x * 1) 0 :=
     (hc.const_mul (t * α x)).const_add x
   have hβ' : DifferentiableAt ℝ β (x + t * α x * (ε * w (0 / ε))) := by simpa [hw0] using hβ
