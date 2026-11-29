@@ -73,8 +73,8 @@ theorem analyticOnNhd_hurwitzTailIntegral :
   refine TauCeti.analyticOnNhd_integral_of_dominated
     (isOpen_lt continuous_const (continuous_re.comp continuous_snd))
     (fun p hp =>
-      (integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg one_pos p.1 hp
-        ).aestronglyMeasurable)
+      (integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg one_pos p.1
+        (Or.inl hp)).aestronglyMeasurable)
     ?_ ?_
   · intro p₀ hp₀
     rw [mem_ofPred_eq] at hp₀

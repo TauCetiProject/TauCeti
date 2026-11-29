@@ -7,8 +7,10 @@ module
 
 public import Mathlib.NumberTheory.LSeries.HurwitzZeta
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.MellinTransform.ExpKernel
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
@@ -37,15 +39,15 @@ in `(s, c)`, and the Gamma integral below is the starting point of that continua
 * `TauCeti.complexHurwitzSeries_eq_tsum_cpow`: the terms are principal powers `(n + c) ^ (-s)`
   when `c` is not a nonpositive integer; `TauCeti.complexHurwitzSeries_eq_tsum_cpow_of_re_pos`
   specializes this to `0 < re c`.
-* `TauCeti.complexHurwitzSeries_add_natCast`, `TauCeti.complexHurwitzSeries_add_one`: the shift
-  `ζ_H(s, c + 1) = ζ_H(s, c) - exp (-s log c)` and its iterates, with principal-power forms
-  `TauCeti.complexHurwitzSeries_add_natCast_cpow`,
+* `TauCeti.complexHurwitzSeries_add_natCast`, `TauCeti.complexHurwitzSeries_add_one`: on
+  `1 < re s`, the shift `ζ_H(s, c + 1) = ζ_H(s, c) - exp (-s log c)` and its iterates, with
+  principal-power forms `TauCeti.complexHurwitzSeries_add_natCast_cpow`,
   `TauCeti.complexHurwitzSeries_add_natCast_cpow_of_re_pos`,
   `TauCeti.complexHurwitzSeries_add_one_cpow`, and
   `TauCeti.complexHurwitzSeries_add_one_cpow_of_re_pos`.
-* `TauCeti.complexHurwitzSeries_ofReal`: for real `0 < a ≤ 1` the series is Mathlib's
-  `hurwitzZeta a s`, read at the representative `a` of its class in `ℝ / ℤ`.
-* `TauCeti.complexHurwitzSeries_one`, `TauCeti.complexHurwitzSeries_one_half`:
+* `TauCeti.complexHurwitzSeries_ofReal`: on `1 < re s` and for real `0 < a ≤ 1`, the series is
+  Mathlib's `hurwitzZeta a s`, read at the representative `a` of its class in `ℝ / ℤ`.
+* `TauCeti.complexHurwitzSeries_one`, `TauCeti.complexHurwitzSeries_one_half`: on `1 < re s`,
   `ζ_H(s, 1) = ζ(s)` and `ζ_H(s, 1 / 2) = (2 ^ s - 1) ζ(s)`.
 * `TauCeti.complexHurwitzSeries_eq_integral`: the Gamma integral
   `ζ_H(s, c) = Γ(s)⁻¹ ∫₀^∞ t ^ (s - 1) e^{-ct} / (1 - e^{-t}) dt` for `1 < re s` and `0 < re c`.
@@ -82,7 +84,7 @@ theorem summable_norm_complexHurwitzSeries (c : ℂ) {s : ℂ} (hs : 1 < s.re) :
   refine (summable_norm_natCast_add_cpow_neg hs c).congr_cofinite ?_
   rw [Nat.cofinite_eq_atTop]
   filter_upwards [c.eventually_re_natCast_add_pos] with n hn
-  have hne : (n : ℂ) + c ≠ 0 := fun h0 ↦ lt_irrefl (0 : ℝ) (by rwa [h0, zero_re] at hn)
+  have hne : (n : ℂ) + c ≠ 0 := Complex.ne_zero_of_re_pos hn
   rw [cpow_def_of_ne_zero hne, mul_comm]
 
 /-- On `1 < re s` the Hurwitz series converges, for every complex parameter `c`. -/
@@ -105,17 +107,11 @@ theorem hasSum_complexHurwitzSeries_cpow {s c : ℂ} (hs : 1 < s.re) (hc : ∀ n
     exact sub_ne_zero.mpr (hc n)
   rw [cpow_def_of_ne_zero hw, mul_comm]
 
-private theorem natCast_add_ne_zero_of_re_pos {c : ℂ} (hc : 0 < c.re) (n : ℕ) :
-    c ≠ -(n : ℂ) := fun h ↦ by
-  have := congrArg re h
-  simp only [neg_re, natCast_re] at this
-  linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-
 /-- On `1 < re s` and `0 < re c`, the principal-power series `n ↦ (n + c) ^ (-s)` has sum
 `TauCeti.complexHurwitzSeries s c`. -/
 theorem hasSum_complexHurwitzSeries_cpow_of_re_pos {s c : ℂ} (hs : 1 < s.re) (hc : 0 < c.re) :
     HasSum (fun n : ℕ ↦ ((n : ℂ) + c) ^ (-s)) (complexHurwitzSeries s c) :=
-  hasSum_complexHurwitzSeries_cpow hs (natCast_add_ne_zero_of_re_pos hc)
+  hasSum_complexHurwitzSeries_cpow hs (Complex.ne_neg_natCast_of_re_pos hc)
 
 /-- When `c` is not a nonpositive integer, the terms of the Hurwitz series are the principal
 powers `(n + c) ^ (-s)`. -/
@@ -131,9 +127,10 @@ theorem complexHurwitzSeries_eq_tsum_cpow (s : ℂ) {c : ℂ} (hc : ∀ n : ℕ,
 `(n + c) ^ (-s)`. -/
 theorem complexHurwitzSeries_eq_tsum_cpow_of_re_pos (s : ℂ) {c : ℂ} (hc : 0 < c.re) :
     complexHurwitzSeries s c = ∑' n : ℕ, ((n : ℂ) + c) ^ (-s) :=
-  complexHurwitzSeries_eq_tsum_cpow s (natCast_add_ne_zero_of_re_pos hc)
+  complexHurwitzSeries_eq_tsum_cpow s (Complex.ne_neg_natCast_of_re_pos hc)
 
-/-- Shifting the parameter by `k : ℕ` removes the first `k` terms of the Hurwitz series. -/
+/-- On `1 < re s`, shifting the parameter by `k : ℕ` removes the first `k` terms of the Hurwitz
+series. -/
 theorem complexHurwitzSeries_add_natCast (c : ℂ) {s : ℂ} (hs : 1 < s.re) (k : ℕ) :
     complexHurwitzSeries s (c + k) =
       complexHurwitzSeries s c - ∑ j ∈ Finset.range k, exp (-s * log (j + c)) := by
@@ -144,7 +141,8 @@ theorem complexHurwitzSeries_add_natCast (c : ℂ) {s : ℂ} (hs : 1 < s.re) (k 
   push_cast
   ring
 
-/-- Principal-power form of the `c ↦ c + k` shift relation when `c ≠ -j` for all `j < k`. -/
+/-- On `1 < re s`, principal-power form of the `c ↦ c + k` shift relation when `c ≠ -j` for all
+`j < k`. -/
 theorem complexHurwitzSeries_add_natCast_cpow {s c : ℂ} (hs : 1 < s.re) (k : ℕ)
     (hc : ∀ j : ℕ, j < k → c ≠ -j) :
     complexHurwitzSeries s (c + k) =
@@ -163,9 +161,10 @@ theorem complexHurwitzSeries_add_natCast_cpow_of_re_pos {s c : ℂ} (hs : 1 < s.
     (hc : 0 < c.re) (k : ℕ) :
     complexHurwitzSeries s (c + k) =
       complexHurwitzSeries s c - ∑ j ∈ Finset.range k, ((j : ℂ) + c) ^ (-s) :=
-  complexHurwitzSeries_add_natCast_cpow hs k fun j _ ↦ natCast_add_ne_zero_of_re_pos hc j
+  complexHurwitzSeries_add_natCast_cpow hs k fun j _ ↦ Complex.ne_neg_natCast_of_re_pos hc j
 
-/-- The shift relation `ζ_H(s, c + 1) = ζ_H(s, c) - exp (-s log c)` of the Hurwitz series. -/
+/-- On `1 < re s`, the shift relation `ζ_H(s, c + 1) = ζ_H(s, c) - exp (-s log c)` of the
+Hurwitz series. -/
 theorem complexHurwitzSeries_add_one (c : ℂ) {s : ℂ} (hs : 1 < s.re) :
     complexHurwitzSeries s (c + 1) = complexHurwitzSeries s c - exp (-s * log c) := by
   simpa using complexHurwitzSeries_add_natCast c hs 1
@@ -182,25 +181,25 @@ theorem complexHurwitzSeries_add_one_cpow {s c : ℂ} (hs : 1 < s.re) (hc : c �
 `ζ_H(s, c + 1) = ζ_H(s, c) - c ^ (-s)`. -/
 theorem complexHurwitzSeries_add_one_cpow_of_re_pos {s c : ℂ} (hs : 1 < s.re) (hc : 0 < c.re) :
     complexHurwitzSeries s (c + 1) = complexHurwitzSeries s c - c ^ (-s) :=
-  complexHurwitzSeries_add_one_cpow hs (fun h ↦ by simp [h] at hc)
+  complexHurwitzSeries_add_one_cpow hs (Complex.ne_zero_of_re_pos hc)
 
-/-- For real `0 < a ≤ 1` the Hurwitz series is Mathlib's Hurwitz zeta function at the class of
-`a` in `ℝ / ℤ`, whose representative in `(0, 1]` is `a` itself. -/
+/-- For real `0 < a ≤ 1` and `1 < re s`, the Hurwitz series is Mathlib's Hurwitz zeta function at
+the class of `a` in `ℝ / ℤ`, whose representative in `(0, 1]` is `a` itself. -/
 theorem complexHurwitzSeries_ofReal {a : ℝ} (ha : 0 < a) (ha' : a ≤ 1) {s : ℂ} (hs : 1 < s.re) :
     complexHurwitzSeries s a = HurwitzZeta.hurwitzZeta a s := by
   rw [← (HurwitzZeta.hasSum_hurwitzZeta_of_one_lt_re ⟨ha.le, ha'⟩ hs).tsum_eq,
     complexHurwitzSeries_eq_tsum_cpow_of_re_pos s (by simpa using ha)]
   simp_rw [one_div, cpow_neg]
 
-/-- At `c = 1` the Hurwitz series is the Riemann zeta function. -/
+/-- At `c = 1` and `1 < re s`, the Hurwitz series is the Riemann zeta function. -/
 theorem complexHurwitzSeries_one {s : ℂ} (hs : 1 < s.re) :
     complexHurwitzSeries s 1 = riemannZeta s := by
   rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs,
     complexHurwitzSeries_eq_tsum_cpow_of_re_pos s (by norm_num)]
   simp_rw [one_div, cpow_neg]
 
-/-- At `c = 1 / 2` the Hurwitz series is `(2 ^ s - 1) ζ(s)`: the odd terms of `ζ(s)` contribute
-`(1 - 2 ^ (-s)) ζ(s)`, and `(n + 1 / 2) ^ (-s) = 2 ^ s (2 n + 1) ^ (-s)`. -/
+/-- At `c = 1 / 2` and `1 < re s`, the Hurwitz series is `(2 ^ s - 1) ζ(s)`: the odd terms of
+`ζ(s)` contribute `(1 - 2 ^ (-s)) ζ(s)`, and `(n + 1 / 2) ^ (-s) = 2 ^ s (2 n + 1) ^ (-s)`. -/
 theorem complexHurwitzSeries_one_half {s : ℂ} (hs : 1 < s.re) :
     complexHurwitzSeries s (1 / 2) = (2 ^ s - 1) * riemannZeta s := by
   have h2 : (2 : ℂ) ^ s ≠ 0 := by simp
@@ -226,13 +225,11 @@ theorem complexHurwitzSeries_eq_integral {s c : ℂ} (hs : 1 < s.re) (hc : 0 < c
     complexHurwitzSeries s c = (Gamma s)⁻¹ *
       ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * (exp (-(c * t)) / (1 - exp (-t))) := by
   have hs0 : 0 < s.re := by linarith
-  have hnc (k : ℕ) : 0 < ((k : ℂ) + c).re := by
-    simp only [add_re, natCast_re]; positivity
   have hsum := hasSum_integral_Ioi_zero_cpow_mul_exp_neg_mul hs hc
   have hterm (k : ℕ) :
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * exp (-(((k : ℂ) + c) * t))) =
         Gamma s * ((k : ℂ) + c) ^ (-s) :=
-    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs0 (hnc k)
+    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs0 (Complex.natCast_add_re_pos k hc)
   simp_rw [hterm] at hsum
   have hΓ : Gamma s * complexHurwitzSeries s c = ∫ t in Ioi (0 : ℝ),
       (t : ℂ) ^ (s - 1) * (exp (-(c * t)) / (1 - exp (-t))) := by

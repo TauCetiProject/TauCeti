@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import TauCeti.NumberTheory.LSeries.HurwitzZeta.MellinKernel
 public import TauCeti.NumberTheory.LSeries.HurwitzZeta.TaylorKernel
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Identity
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.MellinTransform.ExpKernel
@@ -35,10 +36,11 @@ Consecutive stages agree identically on overlapping half-planes, gluing into can
 `s ≠ 1`, and nonpositive integer special values
 `complexHurwitzZeta (-m) c = -B_{m + 1}(c) / (m + 1)`.
 
-Analytic continuation off `s = 1` extends the `c ↦ c + 1` shift identity; comparisons with
-`HurwitzZeta.hurwitzZeta` on `(0, 1]` and `riemannZeta` at `c = 1` and `c = 1 / 2` live in
-`TauCeti.NumberTheory.LSeries.HurwitzZeta.ZetaComparison` (with finite periodic and Dirichlet
-L-function decompositions in `TauCeti.NumberTheory.LSeries.ZMod.LFunction`,
+Analytic continuation extends the `c ↦ c + 1` shift identity to all `s : ℂ` when `0 < c.re`
+(including at `s = 1`, where both sides share the totalized `(Gamma s)⁻¹ / (s - 1)` term);
+comparisons off `s = 1` with `HurwitzZeta.hurwitzZeta` on `(0, 1]` and `riemannZeta` at `c = 1`
+and `c = 1 / 2` live in `TauCeti.NumberTheory.LSeries.HurwitzZeta.ZetaComparison` (with finite
+periodic and Dirichlet L-function decompositions in `TauCeti.NumberTheory.LSeries.ZMod.LFunction`,
 `TauCeti.NumberTheory.LSeries.HurwitzZeta.LFunction`, and
 `TauCeti.NumberTheory.LSeries.HurwitzZeta.ZMod`).
 
@@ -85,8 +87,10 @@ L-function decompositions in `TauCeti.NumberTheory.LSeries.ZMod.LFunction`,
   `TauCeti.eq_complexHurwitzZeta₁_of_eqOn_re_gt`: packaged existence (leaving `H (1, c)`
   unconstrained) and uniqueness on `0 < c.re`, where `complexHurwitzZeta` is unique off `s = 1` and
   `complexHurwitzZeta₁` is unique across the pole.
-* `TauCeti.complexHurwitzZeta_add_one_right`: analytic continuation of the `c ↦ c + 1` shift
-  identity to `s ≠ 1` and `0 < c.re`.
+* `TauCeti.complexHurwitzZeta_add_one_right`, `TauCeti.complexHurwitzZeta_add_natCast_right`,
+  `TauCeti.complexHurwitzZeta₁_add_one_right`, and `TauCeti.complexHurwitzZeta₁_add_natCast_right`:
+  analytic continuation of the `c ↦ c + 1` and `c ↦ c + k` shift identities to all `s : ℂ` when
+  `0 < c.re`.
 
 ## References
 
@@ -297,7 +301,8 @@ private theorem analyticOnNhd_hurwitzCore :
   exact (hurwitzCore_eq_hurwitzStageCore hp.1 p.2).symm
 
 /-- For `0 < c.re`, the canonical meromorphic continuation of `complexHurwitzSeries s c` in
-`s ∈ ℂ`, jointly holomorphic on `{p : ℂ × ℂ | p.1 ≠ 1 ∧ 0 < p.2.re}`. -/
+`s ∈ ℂ`, jointly holomorphic on `{p : ℂ × ℂ | p.1 ≠ 1 ∧ 0 < p.2.re}`. At `s = 1`, the totalized
+polar term `(Gamma s)⁻¹ / (s - 1)` is `0`, leaving the holomorphic core. -/
 noncomputable def complexHurwitzZeta (s c : ℂ) : ℂ :=
   (Gamma s)⁻¹ / (s - 1) + hurwitzCore s c
 
@@ -526,7 +531,7 @@ theorem complexHurwitzZeta_eq_inv_Gamma_mul_integral_Ioi {s c : ℂ} (hs : 1 < s
       (Gamma s)⁻¹ * ((hurwitzHeadIntegral 0 s c + 1 / (s - 1)) + tail) := by ring
   rw [hcomb, hurwitzHeadIntegral_zero_add_one_div hs c,
     ← setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
-      hint_Ioc (integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg one_pos s hc),
+      hint_Ioc (integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg one_pos s (Or.inl hc)),
     Ioc_union_Ioi_eq_Ioi zero_le_one]
 
 /-- For `1 < s.re` and `0 < c.re`, the continuation `complexHurwitzZeta s c` agrees with the
@@ -656,11 +661,9 @@ theorem eq_complexHurwitzZeta₁_of_eqOn_re_gt {c : ℂ} (hc : 0 < c.re) {H R : 
 theorem complexHurwitzZeta_add_natCast_right {s c : ℂ} (hc : 0 < c.re) (k : ℕ) :
     complexHurwitzZeta s (c + k) =
       complexHurwitzZeta s c - ∑ j ∈ Finset.range k, ((j : ℂ) + c) ^ (-s) := by
-  have hc_re : ∀ j : ℕ, 0 < ((j : ℂ) + c).re := fun j => by
-    simp only [add_re, natCast_re]; linarith [j.cast_nonneg (α := ℝ)]
-  have hck : 0 < (c + k).re := by simp only [add_re, natCast_re]; linarith [k.cast_nonneg (α := ℝ)]
-  have hc_ne : ∀ j : ℕ, (j : ℂ) + c ≠ 0 := fun j h0 =>
-    lt_irrefl (0 : ℝ) (by simpa [h0] using hc_re j)
+  have hck : 0 < (c + k).re := add_comm c (k : ℂ) ▸ Complex.natCast_add_re_pos k hc
+  have hc_ne : ∀ j : ℕ, (j : ℂ) + c ≠ 0 := fun j =>
+    Complex.ne_zero_of_re_pos (Complex.natCast_add_re_pos j hc)
   let f : ℂ → ℂ := fun w => hurwitzCore w (c + k)
   let g : ℂ → ℂ := fun w => hurwitzCore w c - ∑ j ∈ Finset.range k, ((j : ℂ) + c) ^ (-w)
   have hf : DifferentiableOn ℂ f Set.univ := fun w _ =>

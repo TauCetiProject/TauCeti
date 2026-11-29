@@ -70,7 +70,8 @@ theorem hasSum_cpow_neg_mul_regularizedGamma {s : ℂ} (hs : 1 < s.re) {x : ℝ}
       (fun t : ℝ => (t : ℂ) ^ (s - 1) * (cexp ((1 - (1 : ℂ)) * t) / (cexp t - 1))) (Ioc 0 x) :=
     ((integrableOn_cpow_div_exp_sub_one hs).mono_set Ioc_subset_Ioi_self).congr
       (ae_of_all _ fun t => by simp [div_eq_mul_inv])
-  have hsum := (hasSum_setIntegral_cpow_mul_exp_neg_mul Ioc_subset_Ioi_self hint).mul_left
+  have hsum := (hasSum_setIntegral_cpow_mul_exp_neg_mul
+    ((ae_restrict_mem measurableSet_Ioc).mono fun _ ht => ht.1) hint).mul_left
     (Gamma s)⁻¹
   simp only [sub_self, zero_mul, exp_zero, one_div, ← div_eq_mul_inv] at hsum
   convert hsum using 1

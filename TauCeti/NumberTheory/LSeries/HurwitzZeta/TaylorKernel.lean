@@ -26,15 +26,16 @@ import TauCeti.Analysis.SpecialFunctions.Exp.TaylorSeries
 # Exponential-Bernoulli kernel and uniform Taylor remainder for Hurwitz continuation
 
 The Mellin-Laplace integrand for the complex Hurwitz zeta function involves the generating kernel
-`F_c(z) = z * exp (-c * z) / (1 - exp (-z))`, defined globally via `oneSubExpNegDivSelf ℂ z`
-(which agrees everywhere with `dslope Complex.exp 0 (-z)`). This fills in the removable singularity
-at `z = 0` (`hurwitzKernel c 0 = 1`), whereas at the nonzero poles `z = 2 * π * I * k`
-(`k : ℤ`, `k ≠ 0`), `dslope Complex.exp 0 (-z)` and `oneSubExpNegDivSelf ℂ z` vanish and
-`hurwitzKernel c z` takes the totalized value `0`. Accordingly, `(c, z) ↦ hurwitzKernel c z` is
-jointly analytic on the full nonvanishing locus `{p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0}`
-(and in particular on `Set.univ ×ˢ Metric.ball 0 (2 * π)` and
-`Set.univ ×ˢ (Complex.ofReal '' Set.univ)`). For the specialization `hurwitzKernel 1 (t : ℂ) =
-(bernoulliKernel t : ℂ)` on real `t`, see
+`hurwitzKernel c z = Complex.exp (-c * z) / oneSubExpNegDivSelf ℂ z` (where
+`oneSubExpNegDivSelf ℂ z = dslope Complex.exp 0 (-z)` globally). For `z ≠ 0`, this equals the raw
+quotient `z * exp (-c * z) / (1 - exp (-z))`, whereas at `z = 0` the raw quotient is `0` in Lean
+while `oneSubExpNegDivSelf ℂ 0 = 1` fills in the removable singularity (`hurwitzKernel c 0 = 1`).
+At the nonzero poles `z = 2 * π * I * k` (`k : ℤ`, `k ≠ 0`), `dslope Complex.exp 0 (-z)` and
+`oneSubExpNegDivSelf ℂ z` vanish and `hurwitzKernel c z` takes the totalized value `0`. Accordingly,
+`(c, z) ↦ hurwitzKernel c z` is jointly analytic on the full nonvanishing locus
+`{p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0}` (and in particular on
+`Set.univ ×ˢ Metric.ball 0 (2 * π)` and `Set.univ ×ˢ (Complex.ofReal '' Set.univ)`). For the
+specialization `hurwitzKernel 1 (t : ℂ) = (bernoulliKernel t : ℂ)` on real `t`, see
 `TauCeti.NumberTheory.LSeries.HurwitzZeta.BernoulliKernel`.
 
 On the nonvanishing locus `{z : ℂ | dslope Complex.exp 0 (-z) ≠ 0}` (in particular near `z = 0`),
@@ -93,11 +94,12 @@ open scoped Topology Real
 
 namespace TauCeti
 
-/-- The exponential-Bernoulli generating kernel `z * exp (-c * z) / (1 - exp (-z))`, defined via
-the filled-in exponential quotient `oneSubExpNegDivSelf ℂ z`. This fills in the removable
-singularity at `z = 0` (`hurwitzKernel c 0 = 1`); at the nonzero poles `z = 2 * π * I * k`
-(`k : ℤ`, `k ≠ 0`), where `oneSubExpNegDivSelf ℂ z = 0`, Lean's division by zero gives the
-totalized value `0`. -/
+/-- The exponential-Bernoulli generating kernel
+`hurwitzKernel c z = Complex.exp (-c * z) / oneSubExpNegDivSelf ℂ z`. For `z ≠ 0` this equals
+`z * Complex.exp (-c * z) / (1 - Complex.exp (-z))`; at `z = 0` the raw quotient is `0` in Lean
+while `oneSubExpNegDivSelf ℂ 0 = 1` fills in the removable singularity (`hurwitzKernel c 0 = 1`),
+and at the nonzero poles `z = 2 * π * I * k` (`k : ℤ`, `k ≠ 0`), where
+`oneSubExpNegDivSelf ℂ z = 0`, Lean's division by zero gives the totalized value `0`. -/
 noncomputable def hurwitzKernel (c z : ℂ) : ℂ :=
   Complex.exp (-c * z) / oneSubExpNegDivSelf ℂ z
 
@@ -333,16 +335,16 @@ theorem exists_norm_hurwitzTaylorQuot_le {S : Set (ℂ × ℂ)} (hS : IsCompact 
 theorem analyticAt_hurwitzTaylorQuot_ofReal (M : ℕ) (c : ℂ) (t : ℝ) :
     AnalyticAt ℂ (fun p : ℂ × ℂ => hurwitzTaylorQuot M p.1 p.2) (c, t) :=
   analyticOnNhd_hurwitzTaylorQuot M (c, t)
-    (Complex.abs_im_snd_lt_subset_dslope_exp_neg_ne_zero (by simp [Real.pi_pos]))
+    (Complex.dslope_exp_ne_zero_of_abs_im_sub_lt (by simp [Real.pi_pos]))
 
 /-- Uniform bound for `‖hurwitzTaylorQuot M c t‖` on `K × [0, 1]` for any compact `K ⊆ ℂ`. -/
 theorem exists_norm_hurwitzTaylorQuot_le_on_Icc {K : Set ℂ} (hK : IsCompact K) (M : ℕ) :
     ∃ B ≥ 0, ∀ c ∈ K, ∀ t ∈ Icc (0 : ℝ) 1, ‖hurwitzTaylorQuot M c t‖ ≤ B := by
   let S : Set (ℂ × ℂ) := K ×ˢ (Complex.ofReal '' Icc (0 : ℝ) 1)
   have hS_comp : IsCompact S := hK.prod (isCompact_Icc.image continuous_ofReal)
-  have hS_sub : S ⊆ {p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0} :=
-    (by rintro ⟨_, _⟩ ⟨_, _, _, rfl⟩; simp [Real.pi_pos] :
-      S ⊆ {p : ℂ × ℂ | |p.2.im| < 2 * π}).trans Complex.abs_im_snd_lt_subset_dslope_exp_neg_ne_zero
+  have hS_sub : S ⊆ {p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0} := by
+    rintro ⟨_, _⟩ ⟨_, _, _, rfl⟩
+    exact Complex.dslope_exp_ne_zero_of_abs_im_sub_lt (by simp [Real.pi_pos])
   obtain ⟨B, hB0, hB⟩ := exists_norm_hurwitzTaylorQuot_le hS_comp hS_sub M
   exact ⟨B, hB0, fun c hc t ht => hB (c, t) ⟨hc, t, ht, rfl⟩⟩
 
