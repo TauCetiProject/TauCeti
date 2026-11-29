@@ -122,6 +122,15 @@ theorem nonempty (hΓ : IsAdmissibleCone Γ) : Nonempty ι := by
 theorem setOf_forall_pos_subset (hΓ : IsAdmissibleCone Γ) : {μ : ι → ℝ | ∀ i, 0 < μ i} ⊆ Γ :=
   fun _ ↦ hΓ.mem_of_forall_pos
 
+/-- A convex admissible cone is stable under addition of a strictly positive vector. -/
+theorem add_mem_of_convex_of_forall_pos (hΓ : IsAdmissibleCone Γ) (hconv : Convex ℝ Γ)
+    {μ d : ι → ℝ} (hμ : μ ∈ Γ) (hd : ∀ i, 0 < d i) : μ + d ∈ Γ := by
+  have hmid := hconv hμ (hΓ.mem_of_forall_pos hd)
+    (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
+  have hsum := hΓ.smul_mem (t := 2) (by norm_num) hmid
+  have ht : (2 : ℝ) * (1 / 2) = 1 := by norm_num
+  simpa only [smul_add, smul_smul, ht, one_smul] using hsum
+
 /-- An admissible cone is contained in the half-space `Γ_1`. -/
 theorem subset_setOf_sum_pos (hΓ : IsAdmissibleCone Γ) : Γ ⊆ {μ : ι → ℝ | 0 < ∑ i, μ i} :=
   fun _ ↦ hΓ.sum_pos
