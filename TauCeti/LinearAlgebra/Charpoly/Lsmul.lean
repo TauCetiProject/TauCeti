@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Polynomial.Module.AEval
-public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.RingTheory.Finiteness.Prod
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
 # Characteristic polynomials of the action of an algebra
@@ -64,10 +65,12 @@ open Module Polynomial in
 /-- The characteristic polynomial of multiplication by `X` on the polynomial module of `f`
 is the characteristic polynomial of `f`. -/
 @[simp]
-theorem LinearMap.charpoly_lsmul_X_aeval {K V : Type*} [Field K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (f : V →ₗ[K] V) :
-    (Algebra.lsmul K K (AEval' f) (X : K[X])).charpoly = f.charpoly := by
-  have hconj : (AEval'.of f).symm.conj (Algebra.lsmul K K (AEval' f) (X : K[X])) = f := by
+theorem LinearMap.charpoly_lsmul_X_aeval {R V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V] (f : V →ₗ[R] V) :
+    @LinearMap.charpoly R (AEval' f) _ _ _ (Module.Free.of_equiv (AEval'.of f)) _
+      (Algebra.lsmul R R (AEval' f) (X : R[X])) = f.charpoly := by
+  have : Module.Free R (AEval' f) := Module.Free.of_equiv (AEval'.of f)
+  have hconj : (AEval'.of f).symm.conj (Algebra.lsmul R R (AEval' f) (X : R[X])) = f := by
     ext x
     simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, Algebra.lsmul_apply,
       AEval'.X_smul_of, LinearEquiv.symm_apply_apply]

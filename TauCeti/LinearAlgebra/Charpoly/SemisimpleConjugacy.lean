@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.LinearAlgebra.Charpoly.Lsmul
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 import TauCeti.RingTheory.Semisimple.Charpoly
 
@@ -30,33 +31,49 @@ public section
 
 open Module Polynomial TauCeti
 
-/-- On a finite-dimensional simple `K[X]`-module, multiplication by `X` has irreducible
-characteristic polynomial `p`, and the module is isomorphic to `K[X]/(p)`. -/
-theorem IsSimpleModule.exists_irreducible_charpoly_lsmul_X_eq_and_linearEquiv_quot
-    {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module K[X] V]
-    [IsScalarTower K K[X] V] [FiniteDimensional K V]
+private theorem IsSimpleModule.exists_monic_irreducible_linearEquiv_quot
+    {K V : Type*} [Field K] [AddCommGroup V] [Module K[X] V]
     [IsSimpleModule K[X] V] :
-    ∃ p : K[X], Irreducible p ∧ (Algebra.lsmul K K V (X : K[X])).charpoly = p ∧
-      Nonempty (V ≃ₗ[K[X]] K[X] ⧸ Ideal.span {p}) := by
+    ∃ p : K[X], p.Monic ∧ Irreducible p ∧ Nonempty (V ≃ₗ[K[X]] K[X] ⧸ Ideal.span {p}) := by
   obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp ‹IsSimpleModule K[X] V›
   obtain ⟨p, hp, hIp⟩ := exists_monic_span I
     (Ring.ne_bot_of_isMaximal_of_not_isField hI (Polynomial.not_isField K))
-  let e' := e.trans (Submodule.quotEquivOfEq I (Ideal.span {p}) hIp)
   have hmax : (Ideal.span {p}).IsMaximal := hIp ▸ hI
-  refine ⟨p, (Ideal.irreducible_iff_isMaximal_span_singleton_of_not_isField
-    (Polynomial.not_isField K)).mpr hmax, ?_, ⟨e'⟩⟩
+  exact ⟨p, hp, (Ideal.irreducible_iff_isMaximal_span_singleton_of_not_isField
+    (Polynomial.not_isField K)).mpr hmax, ⟨e.trans (Submodule.quotEquivOfEq _ _ hIp)⟩⟩
+
+/-- A simple `K[X]`-module is finite-dimensional over `K` for a compatible scalar action,
+since it is a quotient of `K[X]` by a nonzero polynomial. -/
+theorem IsSimpleModule.finiteDimensional_of_polynomial
+    {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module K[X] V]
+    [IsScalarTower K K[X] V] [IsSimpleModule K[X] V] : FiniteDimensional K V := by
+  obtain ⟨p, hp, _, ⟨e⟩⟩ := IsSimpleModule.exists_monic_irreducible_linearEquiv_quot
+    (K := K) (V := V)
+  have := hp.finite_quotient
+  exact FiniteDimensional.of_injective (e.restrictScalars K).toLinearMap e.injective
+
+/-- On a simple `K[X]`-module, multiplication by `X` has irreducible characteristic
+polynomial `p`, and the module is isomorphic to `K[X]/(p)`. -/
+theorem IsSimpleModule.exists_irreducible_charpoly_lsmul_X_eq_and_linearEquiv_quot
+    {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module K[X] V]
+    [IsScalarTower K K[X] V] [IsSimpleModule K[X] V] :
+    ∃ p : K[X], Irreducible p ∧
+      @LinearMap.charpoly K V _ _ _ _ IsSimpleModule.finiteDimensional_of_polynomial
+        (Algebra.lsmul K K V (X : K[X])) = p ∧
+      Nonempty (V ≃ₗ[K[X]] K[X] ⧸ Ideal.span {p}) := by
+  have : FiniteDimensional K V := IsSimpleModule.finiteDimensional_of_polynomial
+  obtain ⟨p, hp, hirr, ⟨e⟩⟩ := IsSimpleModule.exists_monic_irreducible_linearEquiv_quot
+    (K := K) (V := V)
   have := hp.finite_quotient
   have := hp.finite_adjoinRoot
-  have := hp.free_adjoinRoot
-  have hroot : Algebra.lsmul K K (K[X] ⧸ Ideal.span {p}) (X : K[X]) =
+  refine ⟨p, hirr, ?_, ⟨e⟩⟩
+  have hroot : (quotientSpanEquivAdjoinRoot p).conj
+      (Algebra.lsmul K K (K[X] ⧸ Ideal.span {p}) (X : K[X])) =
       Algebra.lmul K (AdjoinRoot p) (AdjoinRoot.root p) := by
-    refine LinearMap.ext fun x ↦ ?_
-    have hsmul : (X : K[X]) • x = Ideal.Quotient.mk (Ideal.span {p}) X * x :=
-      Algebra.smul_def (X : K[X]) x
-    -- `AdjoinRoot p` is the quotient and its root is the quotient image of `X`.
-    exact (Algebra.lsmul_apply K K _ (X : K[X]) x).trans
-      (hsmul.trans (LinearMap.mul_apply' (R := K) (AdjoinRoot.root p) x).symm)
-  rw [e'.charpoly_lsmul_eq (X : K[X]), hroot]
+    ext x
+    simp only [LinearEquiv.conj_apply_apply, Algebra.lsmul_apply, quotientSpanEquivAdjoinRoot_smul,
+      AdjoinRoot.mk_X, LinearEquiv.apply_symm_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+  rw [e.charpoly_lsmul_eq (X : K[X]), ← (quotientSpanEquivAdjoinRoot p).charpoly_conj, hroot]
   exact AdjoinRoot.charpoly_lmul_root hp
 
 /-- Two finite-dimensional semisimple `K[X]`-modules are isomorphic if multiplication by `X`

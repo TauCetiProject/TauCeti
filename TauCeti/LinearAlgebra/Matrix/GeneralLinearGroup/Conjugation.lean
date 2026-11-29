@@ -34,8 +34,6 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   determinant is invariant under conjugation by `GL n R`.
 * `Matrix.charpoly_eq_of_mem_orbit_conjAct`: conjugate matrices have equal characteristic
   polynomials, by `Matrix.charpoly_units_conj`.
-* `Matrix.GeneralLinearGroup.isConj_iff_mem_orbit_conjAct`: conjugacy in `GL n R` agrees with
-  membership in the conjugation orbit of the underlying matrices.
 * `Matrix.GeneralLinearGroup.forall_conj_eq_iff_exists_scalar_mul_eq`: two elements of `GL n R`
   induce the same conjugation of `GL n R` exactly when they differ by a unit scalar.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv`: if `A = g * B * g⁻¹` then
@@ -78,13 +76,6 @@ theorem vecMul_eq_iff_eq_vecMul_inv [Semiring R] (g : GL n R) (a y : n → R) :
     rw [vecMul_vecMul, ← Units.val_mul, mul_inv_cancel, Units.val_one, vecMul_one]
   · rintro rfl
     rw [vecMul_vecMul, ← Units.val_mul, inv_mul_cancel, Units.val_one, vecMul_one]
-
-/-- Two elements of `GL n R` are conjugate exactly when their underlying matrices lie in the
-same conjugation orbit under `GL n R`. -/
-theorem isConj_iff_mem_orbit_conjAct [Semiring R] {g h : GL n R} :
-    IsConj g h ↔ (h : Matrix n n R) ∈ MulAction.orbit (ConjAct (GL n R)) (g : Matrix n n R) := by
-  rw [isConj_iff, MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists]
-  simp only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← Units.val_mul, Units.ext_iff]
 
 variable [CommRing R]
 

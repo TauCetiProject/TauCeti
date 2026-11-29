@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Charpoly.SemisimpleConjugacy
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Conjugacy of semisimple matrices
@@ -15,7 +16,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 endomorphism classification to square matrices via
 `Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj`.
 `Matrix.map_mem_orbit_conjAct_iff_charpoly_eq_of_isSemisimple` gives the same criterion
-after mapping to any nontrivial commutative algebra over the base field, using
+after mapping along any ring homomorphism to a nontrivial commutative ring, using
 `Matrix.charpoly_map`. The `Matrix.GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple`
 and `Matrix.GeneralLinearGroup.isConj_map_iff_charpoly_eq_of_isSemisimple` results specialize
 these criteria to conjugacy in the general linear group.
@@ -64,7 +65,8 @@ theorem isConj_iff_charpoly_eq_of_isSemisimple {g h : GL n K}
     (hg : Module.End.IsSemisimple (g : Matrix n n K).toLin')
     (hh : Module.End.IsSemisimple (h : Matrix n n K).toLin') :
     IsConj g h ↔ (g : Matrix n n K).charpoly = (h : Matrix n n K).charpoly :=
-  isConj_iff_mem_orbit_conjAct.trans (mem_orbit_conjAct_iff_charpoly_eq_of_isSemisimple hg hh)
+  (Units.isConj_iff_mem_orbit_conjAct _ _).trans
+    (mem_orbit_conjAct_iff_charpoly_eq_of_isSemisimple hg hh)
 
 /-- After mapping to a nontrivial commutative `K`-algebra, two semisimple elements of `GLₙ(K)`
 are conjugate exactly when their characteristic polynomials over `K` agree. -/
@@ -73,7 +75,7 @@ theorem isConj_map_iff_charpoly_eq_of_isSemisimple {g h : GL n K}
     (hg : Module.End.IsSemisimple (g : Matrix n n K).toLin')
     (hh : Module.End.IsSemisimple (h : Matrix n n K).toLin') :
     IsConj (map i g) (map i h) ↔ (g : Matrix n n K).charpoly = (h : Matrix n n K).charpoly := by
-  rw [isConj_iff_mem_orbit_conjAct, val_map_apply, val_map_apply]
+  rw [Units.isConj_iff_mem_orbit_conjAct, val_map_apply, val_map_apply]
   exact map_mem_orbit_conjAct_iff_charpoly_eq_of_isSemisimple i hg hh
 
 end GeneralLinearGroup

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
-public import Mathlib.Algebra.GroupWithZero.Action.End
 import Mathlib.Algebra.Group.Subgroup.Actions
+import Mathlib.Algebra.GroupWithZero.Action.End
 import Mathlib.Tactic.Group
 
 /-!
@@ -64,6 +63,7 @@ subgroup is the conjugate by `g` of the stabilizer of `a`.
   stabilizer of `g • a` in `N` is the conjugate by `g` of the stabilizer of `a` in `N`.
 * `Subgroup.stabilizer_conjNormal_injective`: in a faithful action, the conjugation map
   from a point stabilizer to `MulAut N` is injective for every transitive normal subgroup `N`.
+* `Units.isConj_iff_mem_orbit_conjAct`: conjugate units are in the same orbit in the monoid.
 -/
 
 public section
@@ -278,6 +278,13 @@ theorem stabilizer_smul_eq_conjNormal_smul {G X : Type*} [Group G] [MulAction G 
     inv_smul_eq_iff]
 
 end TauCeti.MulAction
+
+/-- Two units of a monoid are conjugate exactly when their values lie in the same
+conjugation orbit under the units. -/
+theorem Units.isConj_iff_mem_orbit_conjAct {M : Type*} [Monoid M] (g h : Mˣ) :
+    IsConj g h ↔ (h : M) ∈ MulAction.orbit (ConjAct Mˣ) (g : M) := by
+  rw [isConj_iff, MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists]
+  simp only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← Units.val_mul, Units.ext_iff]
 
 open _root_.MulAction in
 /-- **A point stabilizer acts faithfully by conjugation on a transitive normal subgroup**: for a
