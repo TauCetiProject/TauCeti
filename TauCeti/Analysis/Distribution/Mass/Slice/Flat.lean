@@ -70,7 +70,8 @@ theorem lintegral_normalFlatMass_slice_sub_slice_le {K₁ K₂ : ℝ≥0}
     have hdecomp : slice T v t - slice T u t = Rt + St ∘L extDerivCLM := by
       ext φ; simp [St, Rt, slice_apply _ hu_meas, slice_apply _ hv_meas]; ring
     have hRt : IsNormal Rt := by
-      rw [show Rt = (slice T v t - slice T u t) - St ∘L extDerivCLM by rw [hdecomp]; abel]
+      have hRt_eq : Rt = (slice T v t - slice T u t) - St ∘L extDerivCLM := by rw [hdecomp]; abel
+      rw [hRt_eq]
       exact (hNv_s.sub hNu_s).sub (hNv_r.sub hNu_r).comp_extDerivCLM
     refine ((slice T v t - slice T u t).normalFlatMass_le_of_eq_add_comp_extDerivCLM
       hRt (hNv_r.sub hNu_r) hdecomp).trans ?_

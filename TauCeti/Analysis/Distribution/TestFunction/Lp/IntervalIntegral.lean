@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Interval integrals of scalar-multiplied test functions in `Lᵖ`
@@ -49,26 +50,6 @@ theorem memLp_intervalIntegral_smul [IsFiniteMeasureOnCompacts μ] {K : E → �
     (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
       (f := fun (x : Ω) (t : ℝ) => K x t) hK a b) φ
 
-/-- Uniform bound on the difference quotient error for a scalar interval integral when `f` is
-continuous and bounded by `M` on `[s - 1, s + 1]`. -/
-private theorem abs_slope_intervalIntegral_sub_le {f : ℝ → ℝ} (hf : Continuous f) (a s : ℝ)
-    {M : ℝ} (hM : ∀ t ∈ Icc (s - 1) (s + 1), |f t| ≤ M) {h : ℝ} (hh : h ∈ Ioo (-1 : ℝ) 1)
-    (hh0 : h ≠ 0) :
-    |h⁻¹ * ((∫ t in a..(s + h), f t) - ∫ t in a..s, f t) - f s| ≤ M + M := by
-  have hsub : (∫ t in a..(s + h), f t) - ∫ t in a..s, f t = ∫ t in s..(s + h), f t :=
-    sub_eq_of_eq_add' (intervalIntegral.integral_add_adjacent_intervals
-      (hf.intervalIntegrable a s) (hf.intervalIntegrable s (s + h))).symm
-  have hint : |(∫ t in a..(s + h), f t) - ∫ t in a..s, f t| ≤ M * |h| := by
-    rw [hsub, ← Real.norm_eq_abs]
-    simpa only [add_sub_cancel_left] using
-      intervalIntegral.norm_integral_le_of_norm_le_const (a := s) (b := s + h) (C := M) fun t ht =>
-        hM t (by
-          rcases Set.mem_uIoc.1 ht with ⟨_, _⟩ | ⟨_, _⟩ <;> constructor <;> linarith [hh.1, hh.2])
-  refine (abs_sub _ _).trans (add_le_add ?_ (hM s ⟨by linarith, by linarith⟩))
-  rw [abs_mul, abs_inv]
-  calc |h|⁻¹ * |(∫ t in a..(s + h), f t) - ∫ t in a..s, f t| ≤ |h|⁻¹ * (M * |h|) := by gcongr
-    _ = M := by field_simp [abs_ne_zero.2 hh0]
-
 /-- For a jointly continuous scalar kernel `K : E → ℝ → ℝ` on `Ω × ℝ` and `1 ≤ p < ∞`, integrating
 `t ↦ [K(·, t) φ]` in `Lᵖ(μ; F)` over `a..b` equals `[(∫ t in a..b, K(·, t)) φ]`. -/
 theorem intervalIntegral_toLp_smul [Fact (1 ≤ p)] [IsFiniteMeasureOnCompacts μ] [CompleteSpace F]
@@ -102,8 +83,14 @@ theorem intervalIntegral_toLp_smul [Fact (1 ≤ p)] [IsFiniteMeasureOnCompacts �
     · filter_upwards [mem_nhdsWithin_of_mem_nhds
           (Ioo_mem_nhds (a := (-1 : ℝ)) (b := 1) (by norm_num) (by norm_num)),
         self_mem_nhdsWithin] with h hh hh0 x hx
-      exact abs_slope_intervalIntegral_sub_le (hcont_t x) a s (hM x hx) hh
-        (mem_compl_singleton_iff.1 hh0)
+      have hC : ∀ t ∈ Set.uIoc s (s + h), ‖K x t‖ ≤ M := fun t ht => by
+        simpa only [Real.norm_eq_abs] using hM x hx t (by
+          rcases Set.mem_uIoc.1 ht with ⟨_, _⟩ | ⟨_, _⟩ <;> constructor <;> linarith [hh.1, hh.2])
+      have hslope := TauCeti.intervalIntegral.norm_slope_intervalIntegral_sub_le
+        ((hcont_t x).intervalIntegrable a s) ((hcont_t x).intervalIntegrable s (s + h))
+        hC (mem_compl_singleton_iff.1 hh0)
+      simp only [Real.norm_eq_abs, smul_eq_mul] at hslope
+      exact hslope.trans (add_le_add le_rfl (hM x hx s ⟨by linarith, by linarith⟩))
     · simpa only [smul_eq_mul] using hasDerivAt_iff_tendsto_slope_zero.1 <|
         intervalIntegral.integral_hasDerivAt_right ((hcont_t x).intervalIntegrable a s)
           ((hcont_t x).stronglyMeasurableAtFilter volume (𝓝 s)) (hcont_t x).continuousAt

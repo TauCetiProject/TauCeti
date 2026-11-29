@@ -60,11 +60,12 @@ private theorem continuous_apply_smulLeftCLM_smoothTransition {G : Type*}
     Continuous fun s : ℝ => S (smulLeftCLM (hu.smoothTransition_mul_sub c s) η) := by
   let K (x : E) (s : ℝ) : ℝ := Real.smoothTransition (c * (s - u x))
   have hK : Continuous fun q : Ω × ℝ => K q.1 q.2 := continuous_smoothTransition_mul_sub hu c
-  simp_rw [show ∀ s : ℝ, S (smulLeftCLM (hu.smoothTransition_mul_sub c s) η) =
-    extendL1 S ((TestFunction.memLp_smul_of_continuous (p := 1) (μ := massMeasure S)
-      (c := fun x : Ω => K x s)
-      (hK.comp (continuous_id.prodMk continuous_const)) η).toLp _) from
-    fun s => (extendL1_toLp_smul hS (hu.smoothTransition_mul_sub c s) η).symm]
+  have hpt (s : ℝ) : S (smulLeftCLM (hu.smoothTransition_mul_sub c s) η) =
+      extendL1 S ((TestFunction.memLp_smul_of_continuous (p := 1) (μ := massMeasure S)
+        (c := fun x : Ω => K x s)
+        (hK.comp (continuous_id.prodMk continuous_const)) η).toLp _) :=
+    (extendL1_toLp_smul hS (hu.smoothTransition_mul_sub c s) η).symm
+  simp_rw [hpt]
   exact (extendL1 S).continuous.comp (TestFunction.continuous_toLp_smul ENNReal.one_ne_top hK η)
 
 private theorem abs_apply_smulLeftCLM_smoothTransition_le {G : Type*}

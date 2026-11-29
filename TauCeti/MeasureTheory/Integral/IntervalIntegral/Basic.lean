@@ -71,6 +71,9 @@ not belong to any particular application.
   of `‖M‖` between two points of `[a, b]` is at most its integral over `[a, b]`.
 * `TauCeti.intervalIntegral.abs_integral_norm_le_abs_integral_of_norm_le`: if `‖M‖ ≤ m` almost
   everywhere between `c` and `d`, then `|∫ r in c..d, ‖M r‖| ≤ |∫ r in c..d, m r|`.
+* `TauCeti.intervalIntegral.norm_slope_intervalIntegral_sub_le`: difference quotient bound
+  `‖h⁻¹ • ((∫ t in a..(s + h), f t) - ∫ t in a..s, f t) - f s‖ ≤ C + ‖f s‖` when `‖f t‖ ≤ C` on
+  `Ι s (s + h)`.
 * `MeasureTheory.IntegrableOn.setIntegral_Ioo_eq_sub`: for `f` integrable on `(a, b)`, the
   integral over a subinterval `(s, t)` is a difference of primitives based at any `c ∈ [a, b]`.
 * `MeasureTheory.Integrable.norm_intervalIntegral_le_integral_norm`: an interval integral of an
@@ -644,6 +647,24 @@ theorem abs_integral_norm_le_abs_integral_of_norm_le {G : Type*} [NormedAddCommG
   simpa only [Real.norm_eq_abs] using
     _root_.intervalIntegral.norm_integral_le_abs_of_norm_le (f := fun r ↦ ‖M r‖)
       ((ae_restrict_iff' measurableSet_uIoc).2 (by simpa only [norm_norm] using hMm)) hm
+
+/-- For a function `f : ℝ → E` into a normed space that is interval integrable on `a..s` and
+`s..(s + h)` with `h ≠ 0` and `‖f t‖ ≤ C` on `Ι s (s + h)`, the difference quotient error
+`‖h⁻¹ • ((∫ t in a..(s + h), f t) - ∫ t in a..s, f t) - f s‖` is at most `C + ‖f s‖`. -/
+theorem norm_slope_intervalIntegral_sub_le {f : ℝ → E} {a s h C : ℝ}
+    (has : IntervalIntegrable f volume a s) (hsh : IntervalIntegrable f volume s (s + h))
+    (hC : ∀ t ∈ Ι s (s + h), ‖f t‖ ≤ C) (hh0 : h ≠ 0) :
+    ‖h⁻¹ • ((∫ t in a..(s + h), f t) - ∫ t in a..s, f t) - f s‖ ≤ C + ‖f s‖ := by
+  have hsub : (∫ t in a..(s + h), f t) - ∫ t in a..s, f t = ∫ t in s..(s + h), f t :=
+    sub_eq_of_eq_add' (_root_.intervalIntegral.integral_add_adjacent_intervals has hsh).symm
+  have hint : ‖(∫ t in a..(s + h), f t) - ∫ t in a..s, f t‖ ≤ C * |h| := by
+    rw [hsub]
+    simpa only [add_sub_cancel_left] using
+      _root_.intervalIntegral.norm_integral_le_of_norm_le_const hC
+  refine (norm_sub_le _ _).trans (add_le_add ?_ le_rfl)
+  rw [norm_smul, Real.norm_eq_abs, abs_inv]
+  calc |h|⁻¹ * ‖(∫ t in a..(s + h), f t) - ∫ t in a..s, f t‖ ≤ |h|⁻¹ * (C * |h|) := by gcongr
+    _ = C := by field_simp [abs_ne_zero.2 hh0]
 
 end TauCeti.intervalIntegral
 

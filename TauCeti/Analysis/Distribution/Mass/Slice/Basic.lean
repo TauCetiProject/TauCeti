@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Extension
 public import TauCeti.Analysis.Distribution.Mass.Normal
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
+import TauCeti.MeasureTheory.Function.LeftContinuous
 
 /-!
 # Slicing currents by a function
@@ -151,8 +151,7 @@ theorem slice_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) 
 theorem slice_smul (a : ℝ) : slice (a • T) u t = a • slice T u t := by
   by_cases hu : Measurable fun x : Ω => u x
   · ext φ
-    simp [slice_apply _ hu, show (a • T) ∘L extDerivCLM = a • (T ∘L extDerivCLM) by ext; simp,
-      mul_sub]
+    simp [slice_apply _ hu, smul_comp, mul_sub]
   · simp [hu]
 
 /-- Slicing commutes with negation. -/
@@ -334,9 +333,10 @@ theorem measurable_localMass_slice [SecondCountableTopology F]
     Measurable fun t : ℝ => localMass (slice T u t) U := by
   by_cases hE : FiniteDimensional ℝ E
   · exact measurable_localMass (fun t => (slice T u t).continuous) (measurable_slice_apply T u) U
-  · simp_rw [show ∀ t : ℝ, localMass (slice T u t) U = 0 from fun t => le_antisymm
+  · have hzero (t : ℝ) : localMass (slice T u t) U = 0 := le_antisymm
       (localMass_le_iff.2 fun φ _ _ => by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE])
-      bot_le]
+      bot_le
+    simp_rw [hzero]
     exact measurable_const
 
 /-- For a second countable codomain `F`, `t ↦ mass ⟨T, u, t⟩` is Borel measurable. -/
@@ -447,29 +447,6 @@ theorem tendsto_neg_oneFormWedgeCLM_slice_apply
   rw [← slice_apply _ hum] at h
   exact h.congr fun m => apply_smulLeftCLM_extDerivCLM_sub T (hf m) φ
 
-/-- A family `f : α → ℝ → ℝ` with measurable `t`-sections and left-continuous `a`-sections is
-jointly measurable on `α × ℝ`. -/
-private theorem measurable_uncurry_of_isLeftContinuous {α : Type*} [MeasurableSpace α]
-    {f : α → ℝ → ℝ} (hf_meas : ∀ t, Measurable fun a => f a t)
-    (hf_left : ∀ a, IsLeftContinuous (f a)) : Measurable fun p : α × ℝ => f p.1 p.2 := by
-  let step (m : ℕ) (t : ℝ) : ℝ := ((⌊(2 : ℝ) ^ m * t⌋ : ℝ) - 1) / (2 : ℝ) ^ m
-  have hstep_meas (m : ℕ) : Measurable fun p : α × ℝ => f p.1 (step m p.2) :=
-    (measurable_from_prod_countable_left (f := fun q : α × ℤ => f q.1 (((q.2 : ℝ) - 1) / 2 ^ m))
-      fun j => by dsimp only; exact hf_meas _).comp
-      (measurable_fst.prodMk ((measurable_const.mul measurable_id).floor.comp measurable_snd))
-  refine measurable_of_tendsto_metrizable hstep_meas (tendsto_pi_nhds.2 fun ⟨a, t⟩ => ?_)
-  have hstep_lt (m : ℕ) : step m t < t := (div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)).2
-    (by linarith [Int.floor_le ((2 : ℝ) ^ m * t)])
-  refine (hf_left a t).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall hstep_lt⟩)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
-    (by simpa using (tendsto_const_nhds (x := t)).sub ((tendsto_pow_atTop_nhds_zero_of_lt_one
-      (by positivity : (0 : ℝ) ≤ 2⁻¹) (by norm_num)).const_mul 2))
-    tendsto_const_nhds (fun m => ?_) (fun m => (hstep_lt m).le)
-  have hpow : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
-  rw [show t - 2 * ((2 : ℝ) ^ m)⁻¹ = ((2 : ℝ) ^ m * t - 2) / (2 : ℝ) ^ m by field_simp,
-    div_le_div_iff_of_pos_right hpow]
-  linarith [Int.sub_one_lt_floor ((2 : ℝ) ^ m * t)]
-
 /-- For a weakly measurable family of locally normal `(k + 1)`-currents
 `T : α → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ` and a smooth function `u : E → ℝ` on the ambient
 space, `a ↦ ⟨T a, u, t⟩ φ` is measurable for every level `t` and every test form `φ`. -/
@@ -490,7 +467,7 @@ theorem measurable_uncurry_slice_apply_of_contDiff {α : Type*} [MeasurableSpace
     (hu : ContDiff ℝ ∞ u) (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
     Measurable fun p : α × ℝ => slice (T p.1) u p.2 φ := by
   have hum : Measurable fun x : Ω => u x := (hu.continuous.comp continuous_subtypeVal).measurable
-  refine measurable_uncurry_of_isLeftContinuous
+  refine TauCeti.measurable_uncurry_of_isLeftContinuous (f := fun a t => slice (T a) u t φ)
     (fun t => measurable_slice_apply_of_contDiff hTm hTn hu t φ) fun a t => ?_
   simp_rw [slice_apply _ hum]
   exact (isLeftContinuous_massRestrict_lt_apply (T a) hum (extDerivCLM φ) t).sub

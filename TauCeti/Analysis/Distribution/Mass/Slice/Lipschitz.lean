@@ -86,8 +86,9 @@ theorem exists_contDiff_lipschitzWith_slice_tendsto [FiniteDimensional ℝ E]
   have hg_lip (j : ℕ) : LipschitzWith K (g j) := LipschitzWith.of_dist_le_mul fun x y => by
     simpa [g, add_sub_add_right_eq_sub] using (hw_lip j).dist_le_mul x y
   have hg_bounds (x : Ω) (j : ℕ) : u x < g j x ∧ g j x - u x < ((j : ℝ) + 1)⁻¹ := by
-    obtain ⟨hd1, hd2⟩ := abs_lt.1 <| show |w j x - u x| < ((j : ℝ) + 1)⁻¹ / 4 by
+    have hdist : |w j x - u x| < ((j : ℝ) + 1)⁻¹ / 4 := by
       simpa [Real.dist_eq, hu_eq x.property] using hw_dist j x
+    obtain ⟨hd1, hd2⟩ := abs_lt.1 hdist
     exact ⟨by dsimp [g]; linarith, by dsimp [g]; linarith⟩
   have hg_lim (x : Ω) : Tendsto (fun j => g j x) atTop (𝓝 (u x)) :=
     tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ => dist_nonneg) (fun j => by
@@ -114,8 +115,9 @@ theorem measurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measurab
     Measurable fun p : α × ℝ => slice (T p.1) u p.2 φ := by
   by_cases hE : FiniteDimensional ℝ E
   swap
-  · simp_rw [show ∀ p : α × ℝ, slice (T p.1) u p.2 φ = 0 from fun p => by
-      rw [slice_eq_zero_of_not_finiteDimensional (T := T p.1) hE]; rfl]
+  · have hzero (p : α × ℝ) : slice (T p.1) u p.2 φ = 0 := by
+      rw [slice_eq_zero_of_not_finiteDimensional (T := T p.1) hE]; rfl
+    simp_rw [hzero]
     exact measurable_const
   obtain ⟨g, hg_smooth, -, -, -, hg_slice⟩ := exists_contDiff_lipschitzWith_slice_tendsto hu
   exact measurable_of_tendsto_metrizable
@@ -141,7 +143,9 @@ theorem aemeasurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measur
   refine (measurable_uncurry_slice_apply_of_lipschitzOnWith hT'm hT'n hu φ).aemeasurable.congr ?_
   rw [EventuallyEq, ae_iff]
   exact measure_mono_null (fun p hp => by
-    by_contra h; exact hp (by simp [T', show p.1 ∉ N by simpa using h]))
+    by_contra h
+    have hp1 : p.1 ∉ N := fun hN => h (by simp [hN])
+    exact hp (by simp [T', hp1]))
     (by rw [Measure.prod_prod, hN0, zero_mul] : (ν.prod volume) (N ×ˢ (univ : Set ℝ)) = 0)
 
 /-! ### The slicing inequality for Lipschitz functions -/
@@ -350,17 +354,15 @@ private theorem lintegral_lintegral_massMeasure_slice_le_of_lipschitzOnWith_aux
   refine Measure.lintegral_lintegral_le_of_isOpen hc₀top (fun U hU => ?_) hw
   let V : Opens E := ⟨(↑) '' U, Ω.isOpen.isOpenMap_subtypeVal _ hU⟩
   have hV : V ≤ Ω := Subtype.coe_image_subset _ _
+  have hV_coe : (V : Set E) = (↑) '' U := TopologicalSpace.Opens.coe_mk
   obtain ⟨m, hm_meas, hm_le, hm_int⟩ := hmaj V hV
   refine ⟨m, hm_meas, ?_, ?_⟩
   · filter_upwards [ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn hT
       hu.locallyLipschitzOn] with t ht
-    rw [massMeasure_eq_localMass_image ht hU]
-    change localMass (slice T u t) (V : Set E) ≤ m t
-    rw [localMass_slice_eq_mass_slice_comp_monoCLM hV hT hu_meas t]
+    rw [massMeasure_eq_localMass_image ht hU, ← hV_coe,
+      localMass_slice_eq_mass_slice_comp_monoCLM hV hT hu_meas t]
     exact hm_le t
-  · rw [massMeasure_eq_localMass_image hT.hasLocallyFiniteMass hU]
-    change _ ≤ c₀ * localMass T (V : Set E)
-    rw [← mass_comp_monoCLM hV]
+  · rw [massMeasure_eq_localMass_image hT.hasLocallyFiniteMass hU, ← hV_coe, ← mass_comp_monoCLM hV]
     simpa only [coe_comp] using hm_int
 
 /-- **Weighted Lipschitz slicing inequality** on a general normed space: for a locally normal
@@ -392,9 +394,11 @@ private theorem setLIntegral_mass_slice_le_of_weighted
         hu.locallyLipschitzOn)] with t htI ht
     have hSc : massMeasure (slice T u t) Sᶜ = 0 := by
       refine measure_mono_null ?_ (massMeasure_compl_dsupport ht)
-      intro x hx hxs; refine hx ?_
-      change u x ∈ Ioo a b
-      rw [(dsupport_slice_inter_subset hT hu.continuousOn t ⟨hxs, x.property⟩).2]; exact htI
+      intro x hx hxs
+      have hux : u x ∈ Ioo a b := by
+        rw [(dsupport_slice_inter_subset hT hu.continuousOn t ⟨hxs, x.property⟩).2]
+        exact htI
+      exact hx hux
     rw [← massMeasure_univ ht, ← measure_add_measure_compl hS, hSc, add_zero]
     simp only [lintegral_indicator hS, Pi.one_apply, setLIntegral_one]
   refine (lintegral_congr_ae hae).trans_le ((setLIntegral_le_lintegral _ _).trans ?_)

@@ -165,7 +165,8 @@ theorem massRestrict_comp_pullbackCLM [FiniteDimensional ℝ E'] [CompleteSpace 
       ‖P (TestFunction.smulLeftCLM (hχc m) φ) x - A.indicator (fun z : Ω => P φ z) x‖ₑ ≤
         ‖χ m (g x) - (B ∩ K').indicator (1 : Ω' → ℝ) (g x)‖ₑ *
           ‖(P φ : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ₑ := fun x hxC => by
-    have hgx : (g x : E') = Φ x := by simp [g, show Φ x ∈ Ω' from φ.tsupport_subset hxC.2]
+    have hxΩ' : Φ x ∈ Ω' := φ.tsupport_subset hxC.2
+    have hgx : (g x : E') = Φ x := by simp [g, hxΩ']
     exact enorm_pullbackCLM_smulLeftCLM_sub_indicator_le (hχc m) φ hgx hxC.2 (by
       simp [A, mem_preimage, Set.domRestrict_apply, ← hgx, Subtype.val_injective.mem_set_image])
   have hf_meas : AEMeasurable (fun y : Ω' =>
