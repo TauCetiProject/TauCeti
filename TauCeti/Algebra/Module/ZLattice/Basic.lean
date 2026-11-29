@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.BaseChange
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
@@ -381,25 +382,14 @@ namespace AddMonoidHom
 
 /-- Every additive homomorphism `F : L →+ W` from a full lattice `L` of a finite-dimensional real
 normed space `E` into a real topological vector space `W` extends to a continuous `ℝ`-linear map
-`E →L[ℝ] W`: define it on the real basis given by a `ℤ`-basis of `L`. -/
+`E →L[ℝ] W` via the base-change universal property of the lattice inclusion. -/
 theorem exists_continuousLinearMap_eq_on_lattice {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
     [IsZLattice ℝ L] {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
     [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] (F : L →+ W) :
     ∃ B : E →L[ℝ] W, ∀ l : L, B l = F l := by
-  let b := (Module.finBasis ℤ L).ofZLatticeBasis ℝ
-  refine ⟨b.constrL (F ∘ Module.finBasis ℤ L), fun l ↦ ?_⟩
-  have h_rep := (Module.finBasis ℤ L).sum_repr l
-  have hl : (l : E) = ∑ i, ((Module.finBasis ℤ L).repr l i : ℝ) • b i := by
-    have h1 := congrArg L.subtype h_rep.symm
-    simpa only [Submodule.subtype_apply, map_sum, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, b,
-      Basis.ofZLatticeBasis_apply] using h1
-  rw [hl, map_sum]
-  simp only [map_smul, Basis.constrL_basis, Function.comp_apply]
-  conv_rhs => rw [← h_rep]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul]
-  exact Int.cast_smul_eq_zsmul ℝ _ _
+  let h := ZLattice.isBaseChange_subtype ℝ L
+  exact ⟨LinearMap.toContinuousLinearMap (h.lift F.toIntLinearMap),
+    fun l ↦ h.lift_eq F.toIntLinearMap l⟩
 
 end AddMonoidHom
