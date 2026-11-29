@@ -257,4 +257,97 @@ theorem ι_colimitOppositeGrothendieckComparisonIso_hom [IsFilteredOrEmpty J]
 
 end Colimits
 
+section WeightedColimits
+
+variable {C : Type*} [Category* C] {A : Type*} [Category* A]
+  (P : Cᵒᵖ ⥤ A) [∀ W : C ⥤ Type w, HasColimit ((π W).op ⋙ P)]
+
+/-- The colimit against a covariant weight, functorial in the weight. -/
+noncomputable abbrev colimitWithWeight : (C ⥤ Type w) ⥤ A where
+  obj W := colimit ((π W).op ⋙ P)
+  map {W W'} f :=
+    colimit.desc ((π W).op ⋙ P) ((colimit.cocone ((π W').op ⋙ P)).whisker f.mapElements.op)
+  map_id W := by
+    apply colimit.hom_ext
+    intro a
+    simp
+    rfl
+  map_comp f g := by
+    apply colimit.hom_ext
+    intro a
+    simp
+    rfl
+
+/-- A weight map sends each colimit injection to the injection indexed by its image. -/
+@[reassoc]
+theorem ι_colimitWithWeight_map {W W' : C ⥤ Type w} (f : W ⟶ W') (a : W.Elementsᵒᵖ) :
+    colimit.ι ((π W).op ⋙ P) a ≫ (colimitWithWeight P).map f =
+      colimit.ι ((π W').op ⋙ P) (f.mapElements.op.obj a) := by
+  exact colimit.ι_desc _ _
+
+section Filtered
+
+variable {J : Type*} [Category* J] [IsFilteredOrEmpty J]
+  {W : J ⥤ C ⥤ Type w} (t : Cocone W)
+
+/-- Weighting a presheaf by the pointwise filtered colimit of a diagram of weights gives the
+filtered colimit of the stagewise weighted colimits. -/
+noncomputable def isColimitMapCoconeColimitWithWeight
+    (ht : ∀ X : C, IsColimit (((evaluation C (Type w)).obj X).mapCocone t)) :
+    IsColimit ((colimitWithWeight P).mapCocone t) := by
+  let Q := colimitWithWeight P
+  let H := (π t.pt).op ⋙ P
+  let L := oppositeGrothendieckComparison t
+  have := final_oppositeGrothendieckComparison ht
+  let d := (colimit.cocone H).whisker L
+  have hd : IsColimit d :=
+    (Functor.Final.isColimitWhiskerEquiv L _).symm (colimit.isColimit H)
+  let make : Cocone (W ⋙ Q) → Cocone (L ⋙ H) := fun s ↦
+    { pt := s.pt
+      ι :=
+        { app := fun X ↦ colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ s.ι.app X.base
+          naturality := by
+            intro X Y f
+            have h₁ := colimit.w ((π (W.obj Y.base)).op ⋙ P) f.fiber
+            have h₂ := s.w f.base
+            change P.map (((L.map f).unop.hom).op) ≫ _ = _
+            rw [oppositeGrothendieckComparison_map_unop_hom, Functor.const_obj_map]
+            -- Project the stage arrow to the base category before using the colimit relation.
+            change ((π (W.obj Y.base)).op ⋙ P).map f.fiber ≫
+              colimit.ι ((π (W.obj Y.base)).op ⋙ P) Y.fiber ≫ s.ι.app Y.base = _
+            calc
+              _ = colimit.ι ((π (W.obj Y.base)).op ⋙ P)
+                    ((W.map f.base).mapElements.op.obj X.fiber) ≫ s.ι.app Y.base :=
+                (reassoc_of% h₁) (s.ι.app Y.base)
+              _ = _ := by
+                erw [← ι_colimitWithWeight_map_assoc]
+                exact (congrArg
+                  (colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ ·) h₂).trans
+                    (Category.comp_id _).symm
+
+            } }
+  exact
+    { desc := fun s ↦ hd.desc (make s)
+      fac := by
+        intro s j
+        apply colimit.hom_ext
+        intro x
+        change colimit.ι ((π (W.obj j)).op ⋙ P) x ≫
+          Q.map (t.ι.app j) ≫ hd.desc (make s) = _
+        rw [ι_colimitWithWeight_map_assoc]
+        exact hd.fac (make s) ⟨j, x⟩
+      uniq := by
+        intro s m hm
+        refine hd.uniq (make s) m ?_
+        intro X
+        change colimit.ι H (L.obj X) ≫ m =
+          colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ s.ι.app X.base
+        have h := ι_colimitWithWeight_map_assoc P (t.ι.app X.base) X.fiber m
+        exact h.symm.trans (congrArg
+          (colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ ·) (hm X.base)) }
+
+end Filtered
+
+end WeightedColimits
+
 end CategoryTheory.Functor.Elements
