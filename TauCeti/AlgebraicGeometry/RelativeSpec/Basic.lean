@@ -61,36 +61,6 @@ noncomputable section
 
 variable {X : Scheme.{u}} (A : CommMon X.Modules)
 
-namespace CategoryTheory.CommMon
-
-/-- Two morphisms into the presheaf of section rings of a commutative `𝒪ₓ`-algebra agree as soon
-as they agree on affine opens. -/
-lemma sectionsPresheaf_hom_ext {F : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
-    {f g : F ⟶ A.sectionsPresheaf}
-    (h : ∀ U : X.Opens, IsAffineOpen U → f.app (op U) = g.app (op U)) : f = g := by
-  have hB : TopologicalSpace.Opens.IsBasis (Set.range fun U : X.affineOpens ↦ (U : X.Opens)) := by
-    rw [Subtype.range_coe]
-    exact X.isBasis_affineOpens
-  exact TopCat.Sheaf.hom_ext F ⟨A.sectionsPresheaf, A.isSheaf_sectionsPresheaf⟩ hB
-    fun U ↦ h U.val U.property
-
-/-- A morphism of commutative `𝒪ₓ`-algebras is determined by the algebra maps it induces on
-sections over affine opens. -/
-lemma hom_ext_of_isAffineOpen {A B : CommMon X.Modules}
-    {f g : A ⟶ B}
-    (h : ∀ U : X.Opens, IsAffineOpen U → CommMon.sectionsAlgHom f U = CommMon.sectionsAlgHom g U) :
-    f = g := by
-  have hp : CommMon.sectionsPresheafMap f = CommMon.sectionsPresheafMap g :=
-    B.sectionsPresheaf_hom_ext fun U hU ↦ by
-      rw [CommMon.sectionsPresheafMap_app, CommMon.sectionsPresheafMap_app, h U hU]
-  refine CommMon.hom_ext_of_sectionsAlgHom fun U ↦ AlgHom.toRingHom_injective ?_
-  have hU := NatTrans.congr_app hp (op U)
-  rw [CommMon.sectionsPresheafMap_app, CommMon.sectionsPresheafMap_app] at hU
-  simpa only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe]
-    using congrArg CommRingCat.Hom.hom hU
-
-end CategoryTheory.CommMon
-
 namespace TauCeti
 
 /-- The `Γ(X, U)`-module structure on the sections over a basic open `X.basicOpen f` of an

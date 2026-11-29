@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.CategoryTheory.Monoidal.Internal.Module
 
@@ -23,6 +24,9 @@ The commutative restriction maps, algebra homomorphisms and isomorphisms on sect
 (`CategoryTheory.CommMon.sectionsAlgHom`, `CategoryTheory.CommMon.sectionsAlgEquiv`) are those of
 the underlying monoid objects. A morphism of commutative algebras induces a morphism of section
 presheaves under the structure presheaf (`CategoryTheory.CommMon.sectionsPresheafMap`).
+`AlgebraicGeometry.Scheme.sectionsSheafFunctor` packages these maps in the category under the
+structure sheaf using `Functor.toUnder`. The affine extensionality lemmas use
+`TopCat.Sheaf.hom_ext` and the basis of affine opens.
 
 Conversely, a morphism of presheaves of section rings compatible with the structure maps is a
 morphism of commutative `𝒪ₓ`-algebras (`CategoryTheory.CommMon.homOfSectionsPresheaf`). This
@@ -450,6 +454,65 @@ lemma _root_.CategoryTheory.CommMon.isSheaf_sectionsPresheaf :
   rw [TopCat.Presheaf.isSheaf_iff_isSheaf_comp (forget CommRingCat)]
   exact (TopCat.Presheaf.isSheaf_iff_isSheaf_comp (forget RingCat) _).mp
     A.toMon.isSheaf_sectionsPresheaf
+
+/-- The sheaf of section rings of a commutative algebra, equipped with its structure map
+from the structure sheaf. -/
+def _root_.AlgebraicGeometry.Scheme.sectionsSheafFunctor (X : Scheme.{u}) :
+    CommMon X.Modules ⥤ Under X.sheaf :=
+  let F : CommMon X.Modules ⥤ TopCat.Sheaf CommRingCat.{u} X :=
+    { obj := fun A ↦ ⟨A.sectionsPresheaf, A.isSheaf_sectionsPresheaf⟩
+      map := fun f ↦ ⟨CommMon.sectionsPresheafMap f⟩
+      map_id := fun A ↦ Sheaf.hom_ext (CommMon.sectionsPresheafMap_id A)
+      map_comp := fun f g ↦ Sheaf.hom_ext (CommMon.sectionsPresheafMap_comp f g) }
+  F.toUnder X.sheaf (fun A ↦ ⟨A.toSectionsPresheaf⟩)
+    (fun f ↦ Sheaf.hom_ext (CommMon.toSectionsPresheaf_comp_sectionsPresheafMap f))
+
+/-- The section sheaf has the section rings and restriction maps of the given algebra. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_obj_right_obj (A : CommMon X.Modules) :
+    (X.sectionsSheafFunctor.obj A).right.obj = A.sectionsPresheaf :=
+  (rfl)
+
+/-- The structure map of the section sheaf is induced by the unit of the algebra. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_obj_hom_hom (A : CommMon X.Modules) :
+    (X.sectionsSheafFunctor.obj A).hom.hom ≫
+        eqToHom A.sectionsSheafFunctor_obj_right_obj = A.toSectionsPresheaf :=
+  (rfl)
+
+/-- On the underlying presheaves, the section sheaf functor applies the given map to sections. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_map_right_hom
+    {A B : CommMon X.Modules} (f : A ⟶ B) :
+    (X.sectionsSheafFunctor.map f).right.hom ≫ eqToHom B.sectionsSheafFunctor_obj_right_obj =
+      eqToHom A.sectionsSheafFunctor_obj_right_obj ≫ CommMon.sectionsPresheafMap f :=
+  (rfl)
+
+/-- Two morphisms into the presheaf of section rings of a commutative `𝒪ₓ`-algebra agree as soon
+as they agree on affine opens. -/
+lemma _root_.CategoryTheory.CommMon.sectionsPresheaf_hom_ext {F : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
+    {f g : F ⟶ A.sectionsPresheaf}
+    (h : ∀ U : X.Opens, IsAffineOpen U → f.app (op U) = g.app (op U)) : f = g := by
+  have hB : TopologicalSpace.Opens.IsBasis (Set.range fun U : X.affineOpens ↦ (U : X.Opens)) := by
+    rw [Subtype.range_coe]
+    exact X.isBasis_affineOpens
+  exact TopCat.Sheaf.hom_ext F ⟨A.sectionsPresheaf, A.isSheaf_sectionsPresheaf⟩ hB
+    fun U ↦ h U.val U.property
+
+/-- A morphism of commutative `𝒪ₓ`-algebras is determined by the algebra maps it induces on
+sections over affine opens. -/
+lemma _root_.CategoryTheory.CommMon.hom_ext_of_isAffineOpen {A B : CommMon X.Modules}
+    {f g : A ⟶ B}
+    (h : ∀ U : X.Opens, IsAffineOpen U → CommMon.sectionsAlgHom f U = CommMon.sectionsAlgHom g U) :
+    f = g := by
+  have hp : CommMon.sectionsPresheafMap f = CommMon.sectionsPresheafMap g :=
+    B.sectionsPresheaf_hom_ext fun U hU ↦ by
+      rw [CommMon.sectionsPresheafMap_app, CommMon.sectionsPresheafMap_app, h U hU]
+  refine CommMon.hom_ext_of_sectionsAlgHom fun U ↦ AlgHom.toRingHom_injective ?_
+  have hU := NatTrans.congr_app hp (op U)
+  rw [CommMon.sectionsPresheafMap_app, CommMon.sectionsPresheafMap_app] at hU
+  simpa only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe]
+    using congrArg CommRingCat.Hom.hom hU
 
 variable {A} {B : CommMon X.Modules}
 
