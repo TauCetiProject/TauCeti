@@ -56,6 +56,8 @@ This gives continuity of quotient-range coordinates for families of valid splitt
   equivalences continuous within a set at a point are continuous there, without completeness.
 * `ContinuousAt.exists_continuousAt_leftInverse`: continuously varying left inverses of a
   continuous family of operators whose member at `x₀` has a continuous left inverse.
+* `ContinuousAt.clm_range_le_of_eventually_range_le`: range inclusion passes to an accumulation
+  point when the larger range is represented there by an operator with a continuous left inverse.
 -/
 
 public section
@@ -194,3 +196,31 @@ theorem ContinuousAt.exists_continuousAt_leftInverse {A : X → G →L[𝕜] F} 
   simp_rw [ContinuousLinearMap.leftInverseAlong_def]
   exact (ContinuousLinearMap.precomp G P).continuous.continuousAt.comp
     (hQ.clm_inverse_of_eventually_isInvertible hQev)
+
+section Range
+
+variable {E₁ E₂ V Y : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [TopologicalSpace Y]
+
+/-- Range inclusion along a set accumulating at a point persists at that point when the
+right-hand operator admits a continuous left inverse there. -/
+theorem ContinuousAt.clm_range_le_of_eventually_range_le {A : Y → E₁ →L[𝕜] V}
+    {B : Y → E₂ →L[𝕜] V} {a : Y} {s : Set Y} [NeBot (𝓝[s] a)]
+    (hA : ContinuousAt A a) (hB : ContinuousAt B a) (hBa : (B a).HasLeftInverse)
+    (hAB : ∀ᶠ y in 𝓝[s] a, (A y).toLinearMap.range ≤ (B y).toLinearMap.range) :
+    (A a).toLinearMap.range ≤ (B a).toLinearMap.range := by
+  obtain ⟨L, hL, hLinv⟩ := hB.exists_continuousAt_leftInverse hBa
+  rintro _ ⟨v, rfl⟩
+  have hav : ContinuousAt (fun y ↦ A y v) a := hA.clm_apply continuousAt_const
+  have hTrav : ContinuousAt (fun y ↦ B y (L y (A y v))) a :=
+    hB.clm_apply (hL.clm_apply hav)
+  have hEq : (fun y ↦ B y (L y (A y v))) =ᶠ[𝓝[s] a] fun y ↦ A y v := by
+    filter_upwards [hAB, hLinv.filter_mono nhdsWithin_le_nhds] with y hy hyinv
+    obtain ⟨w, hw⟩ := hy (LinearMap.mem_range_self (A y).toLinearMap v)
+    exact congrArg (fun x ↦ B y (L y x)) hw.symm |>.trans
+      ((congrArg (B y) (hyinv w)).trans hw)
+  exact ⟨L a (A a v), tendsto_nhds_unique hTrav.continuousWithinAt
+    (hav.continuousWithinAt.congr' hEq.symm)⟩
+
+end Range
