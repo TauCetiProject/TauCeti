@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.GroupTheory.TransversalWord
 public import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.GroupTheory.PositiveDefinite.Bounds
 
@@ -63,7 +64,7 @@ public section
 noncomputable section
 
 open Filter Matrix Topology
-open scoped ComplexOrder
+open scoped BigOperators ComplexOrder
 
 namespace Matrix.PosSemidef
 
@@ -118,14 +119,6 @@ theorem posSemidef_inv_mul_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {φ
     (Eventually.of_forall hφ)
 
 variable {H : Subgroup G}
-
-/-- For a section `s` of the projection `G → G ⧸ H`, the element `(s (g • x))⁻¹ * g * s x` lies in
-`H`: both `s (g • x)` and `g * s x` represent the coset `g • x`. -/
-theorem inv_mul_mul_mem_of_section {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x) (g : G)
-    (x : G ⧸ H) : (s (g • x))⁻¹ * g * s x ∈ H := by
-  rw [mul_assoc, ← QuotientGroup.eq, hs]
-  nth_rewrite 1 [← hs x]
-  exact MulAction.Quotient.smul_mk (H := H) g (s x)
 
 section FintypeQuotient
 
@@ -188,39 +181,42 @@ theorem tendsto_inducedFun_cofinite (s : G ⧸ H → G) {φ : H → 𝕜}
   rw [Finset.sum_const_zero, mul_zero] at h
   exact h.congr fun g ↦ (inducedFun_apply s φ g).symm
 
+/-- For a section `s` of `G → G ⧸ H`, `inducedFun s φ g` is the coset average of `φ` evaluated at
+the transversal words `lWord H s (g • x) g`. -/
+private theorem inducedFun_eq_expect {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x)
+    (φ : H → 𝕜) (g : G) :
+    inducedFun s φ g =
+      𝔼 x : G ⧸ H, φ ⟨lWord H s (g • x) g, lWord_mem H s hs (g • x) g⟩ := by
+  have hext (x : G ⧸ H) : Function.extend Subtype.val φ 0 ((s (g • x))⁻¹ * g * s x) =
+      φ ⟨lWord H s (g • x) g, lWord_mem H s hs (g • x) g⟩ := by
+    rw [← Subtype.val_injective.extend_apply φ 0 ⟨lWord H s (g • x) g, lWord_mem H s hs (g • x) g⟩]
+    simp [lWord_def]
+  simp only [inducedFun_apply, hext, Fintype.expect_eq_sum_div_card, div_eq_inv_mul]
+
 /-- Centered coset-average formula: `inducedFun s φ g - 1` is the average of `φ (…) - 1` over
 the cosets `x : G ⧸ H`. -/
 private theorem inducedFun_sub_one {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x) (φ : H → 𝕜)
     (g : G) :
-    inducedFun s φ g - 1 = (Fintype.card (G ⧸ H) : 𝕜)⁻¹ *
-      ∑ x, (φ ⟨(s (g • x))⁻¹ * g * s x, inv_mul_mul_mem_of_section hs g x⟩ - 1) := by
-  have hcard : (Fintype.card (G ⧸ H) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hext (x : G ⧸ H) : Function.extend Subtype.val φ 0 ((s (g • x))⁻¹ * g * s x) =
-      φ ⟨_, inv_mul_mul_mem_of_section hs g x⟩ :=
-    Subtype.val_injective.extend_apply φ 0 ⟨_, inv_mul_mul_mem_of_section hs g x⟩
-  simp only [inducedFun_apply, hext, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul, mul_one, mul_sub, inv_mul_cancel₀ hcard]
+    inducedFun s φ g - 1 =
+      𝔼 x : G ⧸ H, (φ ⟨lWord H s (g • x) g, lWord_mem H s hs (g • x) g⟩ - 1) := by
+  rw [inducedFun_eq_expect hs, Finset.expect_sub_distrib, Fintype.expect_const]
 
-/-- The finite set of elements `(s (g • x))⁻¹ * g * s x` of `H` at which `inducedFun s φ` samples
-`φ` as `g` ranges over `F` and `x` ranges over `G ⧸ H`. -/
+/-- The finite set of transversal words `lWord H s (g • x) g` in `H` at which `inducedFun s φ`
+samples `φ` as `g` ranges over `F` and `x` ranges over `G ⧸ H`. -/
 def inducedFunSamples [DecidableEq H] {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x)
     (F : Finset G) : Finset H :=
   (F ×ˢ Finset.univ).image fun p : G × G ⧸ H ↦
-    ⟨(s (p.1 • p.2))⁻¹ * p.1 * s p.2, inv_mul_mul_mem_of_section hs p.1 p.2⟩
+    ⟨lWord H s (p.1 • p.2) p.1, lWord_mem H s hs (p.1 • p.2) p.1⟩
 
-/-- If `φ` is within `ε` of `1` at the finitely many elements `(s (g • x))⁻¹ * g * s x` of `H`, then
-the induced function is within `ε` of `1` at `g`. -/
+/-- If `φ` is within `ε` of `1` at the finitely many transversal words `lWord H s (g • x) g` of
+`H`, then the induced function is within `ε` of `1` at `g`. -/
 theorem norm_inducedFun_sub_one_lt {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x) {φ : H → 𝕜}
     {g : G} {ε : ℝ}
-    (hφ : ∀ x, ‖φ ⟨(s (g • x))⁻¹ * g * s x, inv_mul_mul_mem_of_section hs g x⟩ - 1‖ < ε) :
+    (hφ : ∀ x, ‖φ ⟨lWord H s (g • x) g, lWord_mem H s hs (g • x) g⟩ - 1‖ < ε) :
     ‖inducedFun s φ g - 1‖ < ε := by
-  rw [inducedFun_sub_one hs φ g, norm_mul, norm_inv, RCLike.norm_natCast]
-  have hpos : (0 : ℝ) < Fintype.card (G ⧸ H) := Nat.cast_pos.mpr Fintype.card_pos
-  rw [inv_mul_lt_iff₀ hpos]
-  calc ‖∑ x, (φ ⟨_, inv_mul_mul_mem_of_section hs g x⟩ - 1)‖
-      ≤ ∑ x, ‖φ ⟨_, inv_mul_mul_mem_of_section hs g x⟩ - 1‖ := norm_sum_le _ _
-    _ < ∑ _x : G ⧸ H, ε := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun x _ ↦ hφ x
-    _ = Fintype.card (G ⧸ H) * ε := by simp
+  rw [inducedFun_sub_one hs φ g]
+  exact (RCLike.norm_expect_le (K := 𝕜)).trans_lt <|
+    Finset.expect_lt (fun x _ ↦ (hφ x).le) ⟨_, Finset.mem_univ ((1 : G) : G ⧸ H), hφ _⟩
 
 /-- If `φ` is within `ε` of `1` on `inducedFunSamples hs F`, then `inducedFun s φ` is within `ε` of
 `1` on `F`. -/
@@ -232,20 +228,17 @@ theorem norm_inducedFun_sub_one_lt_of_mem_samples [DecidableEq H] {s : G ⧸ H �
     hφ _ (Finset.mem_image.mpr ⟨(_, x), Finset.mem_product.mpr ⟨hg, Finset.mem_univ x⟩, rfl⟩)
 
 /-- For a section `s` of `G → G ⧸ H`, `[G : H] * (1 - re (inducedFun s φ g))` equals the sum of
-`1 - re (φ ((s (g • x))⁻¹ * g * s x))` over all cosets `x : G ⧸ H`. -/
+`1 - re (φ (lWord H s (g • x) g))` over all cosets `x : G ⧸ H`. -/
 theorem card_mul_one_sub_re_inducedFun {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x)
     (φ : H → 𝕜) (g : G) :
     (Fintype.card (G ⧸ H) : ℝ) * (1 - RCLike.re (inducedFun s φ g)) =
-      ∑ x : G ⧸ H, (1 - RCLike.re (φ ⟨(s (g • x))⁻¹ * g * s x,
-        inv_mul_mul_mem_of_section hs g x⟩)) := by
-  have hcard : (Fintype.card (G ⧸ H) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hsum : (Fintype.card (G ⧸ H) : 𝕜) * (inducedFun s φ g - 1) =
-      ∑ x : G ⧸ H, (φ ⟨(s (g • x))⁻¹ * g * s x, inv_mul_mul_mem_of_section hs g x⟩ - 1) := by
-    rw [inducedFun_sub_one hs φ g, mul_inv_cancel_left₀ hcard]
-  have hre := congrArg (fun z : 𝕜 ↦ -RCLike.re z) hsum
-  have hnat : (Fintype.card (G ⧸ H) : 𝕜) = ((Fintype.card (G ⧸ H) : ℝ) : 𝕜) := by simp
-  rw [hnat, RCLike.re_ofReal_mul] at hre
-  simpa [map_sub, RCLike.one_re, map_sum, Finset.sum_neg_distrib, ← mul_neg, neg_sub] using hre
+      ∑ x : G ⧸ H, (1 - RCLike.re (φ ⟨lWord H s (g • x) g, lWord_mem H s hs (g • x) g⟩)) := by
+  have hre : 1 - RCLike.re (inducedFun s φ g) =
+      𝔼 x : G ⧸ H, (1 - RCLike.re (φ ⟨lWord H s (g • x) g, lWord_mem H s hs (g • x) g⟩)) := by
+    rw [inducedFun_eq_expect hs, Finset.expect_sub_distrib, Fintype.expect_const]
+    congr 1
+    exact map_expect ((RCLike.reLm : 𝕜 →ₗ[ℝ] ℝ).restrictScalars ℚ≥0) _ _
+  rw [hre, Fintype.card_mul_expect]
 
 /-- For a normalized positive-definite function `φ` on a finite-index subgroup `H` and a section
 `s` fixing the identity coset, `1 - re (φ h)` is bounded above by
@@ -256,14 +249,16 @@ theorem one_sub_re_le_card_mul_one_sub_re_inducedFun {s : G ⧸ H → G}
     1 - RCLike.re (φ h) ≤ (Fintype.card (G ⧸ H) : ℝ) * (1 - RCLike.re (inducedFun s φ h)) := by
   have hsmul : (h : G) • ((1 : G) : G ⧸ H) = ((1 : G) : G ⧸ H) :=
     MulAction.mem_stabilizer_iff.mp (by rw [MulAction.stabilizer_quotient H]; exact h.property)
-  have hx₀ : (⟨(s ((h : G) • ((1 : G) : G ⧸ H)))⁻¹ * (h : G) * s ((1 : G) : G ⧸ H),
-      inv_mul_mul_mem_of_section hs h ((1 : G) : G ⧸ H)⟩ : H) = h := by
-    ext
-    simp [hsmul, hs1]
+  have hx₀ : (⟨lWord H s ((h : G) • ((1 : G) : G ⧸ H)) h,
+      lWord_mem H s hs ((h : G) • ((1 : G) : G ⧸ H)) h⟩ : H) = h := by
+    refine Subtype.ext ?_
+    dsimp only
+    rw [lWord_def, inv_smul_smul, hsmul, hs1]
+    group
   rw [card_mul_one_sub_re_inducedFun hs φ h]
-  simpa only [hx₀] using Finset.single_le_sum (f := fun x : G ⧸ H ↦
-      1 - RCLike.re (φ ⟨(s ((h : G) • x))⁻¹ * (h : G) * s x,
-        inv_mul_mul_mem_of_section hs h x⟩))
+  simpa only [hx₀] using Finset.single_le_sum
+    (f := fun x : G ⧸ H ↦
+      1 - RCLike.re (φ ⟨lWord H s ((h : G) • x) h, lWord_mem H s hs ((h : G) • x) h⟩))
     (fun x _ ↦ hφ.one_sub_re_nonneg h1 _) (Finset.mem_univ ((1 : G) : G ⧸ H))
 
 end FintypeQuotient

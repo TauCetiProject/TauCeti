@@ -69,8 +69,7 @@ read the index, nonemptiness of `Fin n`, and `FiniteIndex` off a coset bijection
 and an index bound from a surjection from a finite type; `Subgroup.quotientEquivFin` constructs
 a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when `n ≠ 0`; and
 `Subgroup.sum_twisted_eq_card_nsmul` reindexes a sum of `g ↦ f ((σ g)⁻¹ * g)` over the right
-cosets of a subgroup fixed pointwise by `σ`; and `Subgroup.sectionFixingOne` provides a
-section of `G → G ⧸ H` that sends the identity coset to `1`.
+cosets of a subgroup fixed pointwise by `σ`.
 -/
 
 public section
@@ -340,24 +339,6 @@ noncomputable def quotientEquivFin {G : Type*} [Group G] (H : Subgroup G) {n : �
   have hcard : Nat.card (G ⧸ H) = n := H.index_eq_card.symm.trans hH
   have : Finite (G ⧸ H) := Nat.finite_of_card_ne_zero (hcard ▸ NeZero.ne n)
   Finite.equivFinOfCardEq hcard
-
-/-- A section of the projection `G → G ⧸ H` that sends the identity coset to `1`. -/
-noncomputable def sectionFixingOne {G : Type*} [Group G] (H : Subgroup G) (x : G ⧸ H) : G :=
-  letI := Classical.decEq (G ⧸ H)
-  if x = ((1 : G) : G ⧸ H) then 1 else x.out
-
-/-- `Subgroup.sectionFixingOne` is a section of the projection `G → G ⧸ H`. -/
-@[simp]
-theorem mk_sectionFixingOne {G : Type*} [Group G] (H : Subgroup G) (x : G ⧸ H) :
-    (H.sectionFixingOne x : G ⧸ H) = x := by
-  classical
-  by_cases hx : x = ((1 : G) : G ⧸ H) <;> simp [sectionFixingOne, hx]
-
-/-- `Subgroup.sectionFixingOne` sends the identity coset to `1`. -/
-theorem sectionFixingOne_one {G : Type*} [Group G] (H : Subgroup G) :
-    H.sectionFixingOne ((1 : G) : G ⧸ H) = 1 := by
-  classical
-  simp [sectionFixingOne]
 
 end Subgroup
 

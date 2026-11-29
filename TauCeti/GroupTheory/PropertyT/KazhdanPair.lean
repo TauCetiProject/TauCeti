@@ -110,15 +110,16 @@ theorem isKazhdanPair_def (Λ : Subgroup Γ) (F : Finset Γ) (δ : ℝ) :
 theorem IsKazhdanPair.mono {Λ : Subgroup Γ} {F F' : Finset Γ} {δ δ' : ℝ}
     (h : Λ.IsKazhdanPair.{u} F δ) (hF : F ⊆ F') (hδ : δ' ≤ δ) :
     Λ.IsKazhdanPair.{u} F' δ' := by
+  refine (isKazhdanPair_def Λ F' δ').mpr ?_
   rintro H _ _ _ ρ hρ ⟨ξ, hξ, hF'⟩
-  exact h H ρ hρ ⟨ξ, hξ, fun g hg ↦ (hF' g (hF hg)).trans_le hδ⟩
+  exact (isKazhdanPair_def Λ F δ).mp h H ρ hρ ⟨ξ, hξ, fun g hg ↦ (hF' g (hF hg)).trans_le hδ⟩
 
 /-- Passing to a smaller subgroup preserves Kazhdan pairs. -/
 theorem IsKazhdanPair.mono_subgroup {Λ K : Subgroup Γ} {F : Finset Γ} {δ : ℝ}
     (h : Λ.IsKazhdanPair.{u} F δ) (hK : K ≤ Λ) :
     K.IsKazhdanPair.{u} F δ := by
-  intro H _ _ _ ρ hρ hξ
-  obtain ⟨v, hv0, hv⟩ := h H ρ hρ hξ
+  refine (isKazhdanPair_def K F δ).mpr fun H _ _ _ ρ hρ hξ ↦ ?_
+  obtain ⟨v, hv0, hv⟩ := (isKazhdanPair_def Λ F δ).mp h H ρ hρ hξ
   rw [mem_invariants_restrict] at hv
   exact ⟨v, hv0, mem_invariants_restrict.mpr fun g hg ↦ hv g (hK hg)⟩
 
@@ -126,8 +127,9 @@ theorem IsKazhdanPair.mono_subgroup {Λ K : Subgroup Γ} {F : Finset Γ} {δ : �
 theorem IsKazhdanPair.map {G' : Type w} [Group G'] [DecidableEq G'] {Λ : Subgroup Γ}
     {F : Finset Γ} {δ : ℝ} (h : Λ.IsKazhdanPair.{u} F δ) (f : Γ →* G') :
     (Λ.map f).IsKazhdanPair.{u} (F.image f) δ := by
+  refine (isKazhdanPair_def (Λ.map f) (F.image f) δ).mpr ?_
   rintro H _ _ _ ρ hρ ⟨ξ, hξ, hF⟩
-  obtain ⟨v, hv0, hv⟩ := h H (ρ.restrict f) (hρ.restrict f)
+  obtain ⟨v, hv0, hv⟩ := (isKazhdanPair_def Λ F δ).mp h H (ρ.restrict f) (hρ.restrict f)
     ⟨ξ, hξ, fun g hg ↦ hF (f g) (Finset.mem_image_of_mem f hg)⟩
   rw [mem_invariants_restrict] at hv
   refine ⟨v, hv0, mem_invariants_restrict.mpr fun g hg ↦ ?_⟩
@@ -154,7 +156,7 @@ theorem isKazhdanPair_map_mulEquiv_iff {G' : Type w} [Group G'] {Λ : Subgroup �
 theorem IsKazhdanPair.relativePropertyT {Λ : Subgroup Γ} {F : Finset Γ} {δ : ℝ}
     (hΛ : Λ.IsKazhdanPair.{u} F δ) (hδ : 0 < δ) : Λ.RelativePropertyT.{u} :=
   (relativePropertyT_def Λ).mpr fun H _ _ _ ρ hu hρ ↦
-    hΛ H ρ hu ((hasAlmostInvariantVectors_def ρ).mp hρ F δ hδ)
+    (isKazhdanPair_def Λ F δ).mp hΛ H ρ hu ((hasAlmostInvariantVectors_def ρ).mp hρ F δ hδ)
 
 /-- If every `(F, δ)`-invariant unit vector of a unitary representation in universe `u` lies at
 distance strictly less than `1` from a `Λ`-invariant vector, then `(F, δ)` is a Kazhdan pair for
@@ -166,6 +168,7 @@ theorem isKazhdanPair_of_exists_invariant_norm_sub_lt_one {Λ : Subgroup Γ} {F 
         ∀ ξ : H, ‖ξ‖ = 1 → (∀ g ∈ F, ‖ρ g ξ - ξ‖ < δ) →
           ∃ v ∈ (ρ.restrict Λ.subtype).invariants, ‖v - ξ‖ < 1) :
     Λ.IsKazhdanPair.{u} F δ := by
+  refine (isKazhdanPair_def Λ F δ).mpr ?_
   rintro H _ _ _ ρ hρ ⟨ξ, hξ, hξF⟩
   obtain ⟨v, hv, hvξ⟩ := h H ρ hρ ξ hξ hξF
   exact ⟨v, fun hv0 ↦ by simp [hv0, hξ] at hvξ, hv⟩
@@ -211,6 +214,7 @@ theorem relativePropertyT_iff_exists_isKazhdanPair (Λ : Subgroup Γ) :
 every Hilbert-space universe `w`. -/
 theorem IsKazhdanPair.of_universe [Small.{u} Γ] {Λ : Subgroup Γ} {F : Finset Γ} {δ : ℝ}
     (h : Λ.IsKazhdanPair.{u} F δ) : Λ.IsKazhdanPair.{w} F δ := by
+  refine (isKazhdanPair_def Λ F δ).mpr ?_
   rintro H _ _ _ ρ hρ ⟨ξ, hξ, hF⟩
   let e : Shrink.{u} Γ ≃* Γ := Shrink.mulEquiv
   let ρ₀ : ContRepresentation ℂ (Shrink.{u} Γ) H := ρ.restrict e.toMonoidHom
@@ -234,7 +238,7 @@ theorem IsKazhdanPair.of_universe [Small.{u} Γ] {Λ : Subgroup Γ} {F : Finset 
   have hξ₀_F (g : Γ) (hg : g ∈ F) : ‖σ g ξ₀ - ξ₀‖ < δ := by
     rw [← T.norm_map, map_sub, hTσ, hTξ₀]
     exact hF g hg
-  obtain ⟨v₀, hv₀, hv₀Λ⟩ := h hφ.gnsSpace σ hσ ⟨ξ₀, hξ₀_norm, hξ₀_F⟩
+  obtain ⟨v₀, hv₀, hv₀Λ⟩ := (isKazhdanPair_def Λ F δ).mp h hφ.gnsSpace σ hσ ⟨ξ₀, hξ₀_norm, hξ₀_F⟩
   rw [mem_invariants_restrict] at hv₀Λ
   refine ⟨T v₀, fun h0 ↦ hv₀ (T.injective (by simpa using h0)),
     mem_invariants_restrict.mpr fun g hg ↦ ?_⟩

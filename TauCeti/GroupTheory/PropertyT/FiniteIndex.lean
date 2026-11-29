@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.PropertyT.KazhdanPair
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
 import TauCeti.GroupTheory.PositiveDefinite.Bounds
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.PositiveDefinite.Basic
 import TauCeti.GroupTheory.PropertyT.PositiveDefinite
 import TauCeti.RepresentationTheory.Continuous.Basic
@@ -167,11 +166,12 @@ theorem relativePropertyT_subgroupOf_iff_of_normal (Λ H : Subgroup Γ) [Λ.Norm
   let N_H : Subgroup H := N.subgroupOf H
   have hΛNH : ((Λ.subgroupOf H).subgroupOf N_H).RelativePropertyT.{v} :=
     hΛH.subgroupOf.{v, v} N_H
+  have hrange : (H.subtype.comp N_H.subtype).range = N := by
+    rw [MonoidHom.range_comp, Subgroup.range_subtype,
+      Subgroup.map_subgroupOf_eq_of_le H.normalCore_le]
   have hmap : ((Λ.subgroupOf H).subgroupOf N_H).map (H.subtype.comp N_H.subtype) = Λ ⊓ N := by
-    rw [← Subgroup.map_map, Subgroup.subgroupOf_map_subtype,
-      Subgroup.map_inf _ _ _ H.subtype_injective, Subgroup.subgroupOf_map_subtype,
-      Subgroup.map_subgroupOf_eq_of_le H.normalCore_le, inf_assoc,
-      inf_eq_right.mpr H.normalCore_le]
+    rw [Subgroup.subgroupOf, Subgroup.subgroupOf, Subgroup.comap_comap,
+      Subgroup.map_comap_eq, hrange, inf_comm]
   have hinfT : (Λ ⊓ N).RelativePropertyT.{v} := by
     rw [← hmap]
     exact hΛNH.map (H.subtype.comp N_H.subtype)
@@ -227,22 +227,25 @@ private theorem forall_posSemidef_norm_sub_one_lt_subgroupOf {𝕜 : Type*} [RCL
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr Fintype.card_pos
   intro ε hε
   obtain ⟨F, δ, hδ, hFδ⟩ := hΛ (ε ^ 2 / (2 * N)) (by positivity)
-  refine ⟨TauCeti.inducedFunSamples H.mk_sectionFixingOne F, δ, hδ,
+  obtain ⟨S, hS, h1S⟩ := H.exists_isComplement_left 1
+  let s : Γ ⧸ H → Γ := H.leftTransversalRep ⟨S, hS⟩
+  have hs : ∀ x, (s x : Γ ⧸ H) = x := H.leftTransversalRep_mk ⟨S, hS⟩
+  have hs1 : s ((1 : Γ) : Γ ⧸ H) = 1 := H.leftTransversalRep_mk_of_mem ⟨S, hS⟩ h1S
+  refine ⟨TauCeti.inducedFunSamples hs F, δ, hδ,
     fun φ hφ h1 hφF h hh ↦ ?_⟩
-  -- Induce `φ` to `Γ` via `H.sectionFixingOne`; closeness on `inducedFunSamples` makes `ψ` close
+  -- Induce `φ` to `Γ` via `s`; closeness on `inducedFunSamples` makes `ψ` close
   -- to `1` on `F`, hence on `Λ`.
-  let ψ : Γ → 𝕜 := TauCeti.inducedFun H.sectionFixingOne φ
+  let ψ : Γ → 𝕜 := TauCeti.inducedFun s φ
   have hψF : ∀ g ∈ F, ‖ψ g - 1‖ < δ :=
-    TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples H.mk_sectionFixingOne hφF
+    TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples hs hφF
   have hψh : ‖ψ (h : Γ) - 1‖ < ε ^ 2 / (2 * N) :=
-    hFδ ψ (TauCeti.posSemidef_inducedFun H.sectionFixingOne hφ)
-      ((TauCeti.inducedFun_one H.sectionFixingOne φ).trans h1) hψF h hh
+    hFδ ψ (TauCeti.posSemidef_inducedFun s hφ)
+      ((TauCeti.inducedFun_one s φ).trans h1) hψF h hh
   -- Convert the bound on `ψ h` back to `‖φ h - 1‖` via the real-part averaging inequality.
   have hre_ψ : 1 - RCLike.re (ψ (h : Γ)) < ε ^ 2 / (2 * N) :=
     (RCLike.one_sub_re_le_norm_sub_one (ψ h)).trans_lt hψh
   have hre_h : 1 - RCLike.re (φ h) ≤ (N : ℝ) * (1 - RCLike.re (ψ (h : Γ))) :=
-    TauCeti.one_sub_re_le_card_mul_one_sub_re_inducedFun
-      H.mk_sectionFixingOne H.sectionFixingOne_one hφ h1 h
+    TauCeti.one_sub_re_le_card_mul_one_sub_re_inducedFun hs hs1 hφ h1 h
   have hre_lt : 1 - RCLike.re (φ h) < ε ^ 2 / 2 := by
     have hmul : (N : ℝ) * (ε ^ 2 / (2 * N)) = ε ^ 2 / 2 := by field_simp [hNpos.ne']
     nlinarith
