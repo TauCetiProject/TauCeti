@@ -109,7 +109,7 @@ for set and probability integrals.
 
 ## Set and probability integrals
 
-* `MeasureTheory.integral_le_const_of_ae_nonneg`: on a probability space, the integral of an
+* `TauCeti.MeasureTheory.integral_le_const_of_ae_nonneg`: on a probability space, the integral of an
   almost-everywhere nonnegative function bounded almost everywhere by `C` is at most `C`.
 * `TauCeti.integral_norm_sq_le_of_ae_bound`: on a finite measure space, an a.e. norm bound
   `C` bounds the second moment by `C²` times the total mass, without a measurability assumption.

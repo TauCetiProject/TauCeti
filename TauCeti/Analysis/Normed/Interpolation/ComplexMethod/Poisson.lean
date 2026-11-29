@@ -183,7 +183,7 @@ theorem norm_le_exp_integral_stripPoissonKernel {θ ε : ℝ} (hθ : θ ∈ Ioo 
   have hca : circleAverage ψ 0 1 =
       (∫ t, stripPoissonKernel₀ θ t * Real.log (max ‖g.1 t‖ ε)) +
         ∫ t, stripPoissonKernel₁ θ t * Real.log (max ‖g.2 t‖ ε) := by
-    rw [circleAverage_eq_stripPoissonKernel hθ
+    rw [circleAverage_eq_integral_stripPoissonKernel_smul_add hθ
       (by simpa using hψ : ContinuousOn ψ (sphere 0 |1|)).circleIntegrable']
     simp_rw [smul_eq_mul, hψ₀, hψ₁]; rfl
   rw [← hca]

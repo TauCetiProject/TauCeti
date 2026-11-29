@@ -26,7 +26,7 @@ functions sharing common limits at `±∞` glue to a continuous function on `sph
 (`exists_continuousOn_sphere_comp_stripToUnitDisc`), and pulling normalized arc length back gives
 `stripPoissonKernel₀ θ` (mass `1 - θ`), `stripPoissonKernel₁ θ` (mass `θ`), the probability
 measures `stripPoissonMeasure₀ θ` and `stripPoissonMeasure₁ θ`, and
-`circleAverage_eq_stripPoissonKernel`.
+`circleAverage_eq_integral_stripPoissonKernel_smul_add`.
 
 ## Main declarations
 
@@ -38,8 +38,9 @@ measures `stripPoissonMeasure₀ θ` and `stripPoissonMeasure₁ θ`, and
   `TauCeti.stripPoissonMeasure₀_apply`, `TauCeti.stripPoissonMeasure₁_apply`,
   `TauCeti.integrable_stripPoissonMeasure₀_iff`, `TauCeti.integrable_stripPoissonMeasure₁_iff`,
   `TauCeti.integral_stripPoissonMeasure₀`, `TauCeti.integral_stripPoissonMeasure₁`.
-* `TauCeti.exists_continuousOn_sphere_comp_stripToUnitDisc` and
-  `TauCeti.circleAverage_eq_stripPoissonKernel`.
+* `TauCeti.exists_continuousOn_sphere_comp_stripToUnitDisc`,
+  `TauCeti.circleIntegrable_iff_integrable_stripPoissonKernel_smul`, and
+  `TauCeti.circleAverage_eq_integral_stripPoissonKernel_smul_add`.
 
 ## References
 
@@ -595,7 +596,7 @@ private theorem Ioc_union_Ioc_two_pi {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
 
 /-- Circle-integrability on the unit circle is equivalent to integrability against both strip
 Poisson kernels along the boundary lines of the strip. -/
-theorem circleIntegrable_iff_stripPoissonKernel {E : Type*} [NormedAddCommGroup E]
+theorem circleIntegrable_iff_integrable_stripPoissonKernel_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {ψ : ℂ → E} :
     CircleIntegrable ψ 0 1 ↔
       Integrable (fun t ↦ stripPoissonKernel₀ θ t • ψ (stripToUnitDisc θ (t * I))) ∧
@@ -611,8 +612,8 @@ theorem circleIntegrable_iff_stripPoissonKernel {E : Type*} [NormedAddCommGroup 
 /-- **Change of variables from the unit circle to the strip boundary.** For `0 < θ < 1` and
 circle-integrable data `ψ` on `sphere 0 1`, `circleAverage ψ 0 1` equals the sum of the two
 boundary integrals against `stripPoissonKernel₀ θ` and `stripPoissonKernel₁ θ`. -/
-theorem circleAverage_eq_stripPoissonKernel {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {ψ : ℂ → E} (hψ : CircleIntegrable ψ 0 1) :
+theorem circleAverage_eq_integral_stripPoissonKernel_smul_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {ψ : ℂ → E} (hψ : CircleIntegrable ψ 0 1) :
     circleAverage ψ 0 1 =
       (∫ t, stripPoissonKernel₀ θ t • ψ (stripToUnitDisc θ (t * I))) +
         ∫ t, stripPoissonKernel₁ θ t • ψ (stripToUnitDisc θ (1 + t * I)) := by

@@ -9,21 +9,21 @@ public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
-# Finite `ℓ^q` sums of a compatible couple
+# Finite `ℓ^q` products of compatible couples
 
-For a compatible couple `(X₀, X₁)` in an ambient space `V`, a finite index type `ι` and exponents
-`1 ≤ q₀, q₁ ≤ ∞`, the spaces `ℓ^{q₀}(ι; X₀) = PiLp q₀ (fun _ : ι => X₀)` and
-`ℓ^{q₁}(ι; X₁) = PiLp q₁ (fun _ : ι => X₁)` form a compatible couple
-`TauCeti.CompatibleCouple.piLp C ι q₀ q₁` in the ambient space `ι → V`, embedded coordinatewise.
-Its intersection consists of the families whose coordinates lie in `X₀ ∩ X₁`
+For a finite family `i ↦ (X₀ i, X₁ i)` of compatible couples in ambient spaces `V i` and exponents
+`1 ≤ q₀, q₁ ≤ ∞`, the spaces `PiLp q₀ X₀` and `PiLp q₁ X₁` form a compatible couple
+`TauCeti.CompatibleCouple.piLp q₀ q₁ C` in the ambient product `∀ i, V i`, embedded
+coordinatewise. Its intersection consists of the families whose coordinates lie in `X₀ i ∩ X₁ i`
 (`TauCeti.CompatibleCouple.mem_piLp_inter_iff`).
 
-Its sum space is the finite product of copies of `X₀ + X₁`: the coordinate inclusions
+Its sum space is the product of the coordinate sum spaces `X₀ i + X₁ i`: the coordinate inclusions
 `TauCeti.CompatibleCouple.sumSingle` and projections `TauCeti.CompatibleCouple.sumProj` of the sum
-spaces satisfy `sumProj k (sumSingle j u) = Pi.single j u k`
-(`TauCeti.CompatibleCouple.sumProj_sumSingle`) and `∑ k, sumSingle k (sumProj k u) = u`
+spaces satisfy `sumProj q₀ q₁ C k (sumSingle q₀ q₁ C j u) = Pi.single j u k`
+(`TauCeti.CompatibleCouple.sumProj_sumSingle`) and
+`∑ k, sumSingle q₀ q₁ C k (sumProj q₀ q₁ C k u) = u`
 (`TauCeti.CompatibleCouple.sum_sumSingle_sumProj`), and both lie over the coordinate maps of
-`ι → V`.
+`∀ i, V i`.
 
 These couples are the vector-valued sequence spaces of interpolation theory: Bergh–Löfström,
 Theorem 5.1.2, computes their complex interpolation spaces as
@@ -43,128 +43,144 @@ open scoped ENNReal
 
 namespace TauCeti.CompatibleCouple
 
-variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
-  [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
-  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
-  (C : CompatibleCouple 𝕜 X₀ X₁ V) (ι : Type*) [Fintype ι] (q₀ q₁ : ℝ≥0∞)
-  [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
+section Defs
 
-/-- The couple `(ℓ^{q₀}(ι; X₀), ℓ^{q₁}(ι; X₁))` of finite `ℓ^q` sums of the spaces of a compatible
-couple `(X₀, X₁)`, embedded coordinatewise into `ι → V`. -/
-def piLp : CompatibleCouple 𝕜 (PiLp q₀ fun _ : ι => X₀) (PiLp q₁ fun _ : ι => X₁) (ι → V) where
-  embed₀ := .pi fun k => C.embed₀.comp (PiLp.proj q₀ (fun _ : ι => X₀) k)
-  embed₁ := .pi fun k => C.embed₁.comp (PiLp.proj q₁ (fun _ : ι => X₁) k)
-  embed₀_injective _ _ h :=
-    WithLp.ofLp_injective q₀ <| funext fun k => C.embed₀_injective (by simpa using congrFun h k)
-  embed₁_injective _ _ h :=
-    WithLp.ofLp_injective q₁ <| funext fun k => C.embed₁_injective (by simpa using congrFun h k)
+variable {𝕜 ι : Type*} [Semiring 𝕜] {X₀ X₁ V : ι → Type*}
+  [∀ i, NormedAddCommGroup (X₀ i)] [∀ i, Module 𝕜 (X₀ i)]
+  [∀ i, NormedAddCommGroup (X₁ i)] [∀ i, Module 𝕜 (X₁ i)]
+  [∀ i, AddCommMonoid (V i)] [∀ i, Module 𝕜 (V i)] [∀ i, TopologicalSpace (V i)]
 
-variable {C ι q₀ q₁}
+/-- Coordinatewise compatible couple `(PiLp q₀ X₀, PiLp q₁ X₁)` in the product `∀ i, V i`. -/
+def piLp (q₀ q₁ : ℝ≥0∞) (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i)) :
+    CompatibleCouple 𝕜 (PiLp q₀ X₀) (PiLp q₁ X₁) (∀ i, V i) where
+  embed₀ := ContinuousLinearMap.pi fun i => (C i).embed₀.comp (PiLp.proj q₀ X₀ i)
+  embed₁ := ContinuousLinearMap.pi fun i => (C i).embed₁.comp (PiLp.proj q₁ X₁ i)
+  embed₀_injective _ _ h := PiLp.ext fun i =>
+    (C i).embed₀_injective (by simpa [PiLp.proj_apply] using congrFun h i)
+  embed₁_injective _ _ h := PiLp.ext fun i =>
+    (C i).embed₁_injective (by simpa [PiLp.proj_apply] using congrFun h i)
 
-omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
+/-- `embed₀` of `CompatibleCouple.piLp` acts coordinatewise. -/
 @[simp]
-theorem piLp_embed₀_apply (x : PiLp q₀ fun _ : ι => X₀) (k : ι) :
-    (C.piLp ι q₀ q₁).embed₀ x k = C.embed₀ (x k) :=
+theorem piLp_embed₀_apply (q₀ q₁ : ℝ≥0∞) (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i))
+    (x : PiLp q₀ X₀) (i : ι) :
+    (piLp q₀ q₁ C).embed₀ x i = (C i).embed₀ (x i) :=
   (rfl)
 
-omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
+/-- `embed₁` of `CompatibleCouple.piLp` acts coordinatewise. -/
 @[simp]
-theorem piLp_embed₁_apply (x : PiLp q₁ fun _ : ι => X₁) (k : ι) :
-    (C.piLp ι q₀ q₁).embed₁ x k = C.embed₁ (x k) :=
+theorem piLp_embed₁_apply (q₀ q₁ : ℝ≥0∞) (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i))
+    (x : PiLp q₁ X₁) (i : ι) :
+    (piLp q₀ q₁ C).embed₁ x i = (C i).embed₁ (x i) :=
   (rfl)
+
+end Defs
+
+variable {𝕜 ι : Type*} [NormedField 𝕜] {X₀ X₁ V : ι → Type*}
+  [∀ i, NormedAddCommGroup (X₀ i)] [∀ i, NormedSpace 𝕜 (X₀ i)]
+  [∀ i, NormedAddCommGroup (X₁ i)] [∀ i, NormedSpace 𝕜 (X₁ i)]
+  [∀ i, AddCommGroup (V i)] [∀ i, Module 𝕜 (V i)] [∀ i, TopologicalSpace (V i)]
+  {q₀ q₁ : ℝ≥0∞} {C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i)}
 
 /-- A pair of families lies in the intersection `ℓ^{q₀}(X₀) ∩ ℓ^{q₁}(X₁)` exactly when each pair
-of coordinates lies in `X₀ ∩ X₁`. -/
-theorem mem_piLp_inter_iff {x : (PiLp q₀ fun _ : ι => X₀) × PiLp q₁ fun _ : ι => X₁} :
-    x ∈ (C.piLp ι q₀ q₁).inter ↔ ∀ k, (x.1 k, x.2 k) ∈ C.inter := by
+of coordinates lies in `X₀ i ∩ X₁ i`. -/
+theorem mem_piLp_inter_iff [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
+    {x : PiLp q₀ X₀ × PiLp q₁ X₁} :
+    x ∈ (piLp q₀ q₁ C).inter ↔ ∀ i, (x.1 i, x.2 i) ∈ (C i).inter := by
   simp [funext_iff]
 
 /-! ### The coordinate maps of the sum spaces -/
 
 section Coordinate
 
+variable [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
+
 omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
-/-- The family `(C.embed₀ (Pi.single k x j))_j` is `Pi.single k (C.embed₀ x)`. -/
-private theorem embed₀_single [DecidableEq ι] (k : ι) (x : X₀) :
-    (C.piLp ι q₀ q₁).embed₀ (PiLp.single q₀ k x) = Pi.single k (C.embed₀ x) := by
+/-- The family `((C j).embed₀ (Pi.single k x j))_j` is `Pi.single k ((C k).embed₀ x)`. -/
+private theorem embed₀_single [DecidableEq ι] (k : ι) (x : X₀ k) :
+    (piLp q₀ q₁ C).embed₀ (PiLp.single q₀ k x) = Pi.single k ((C k).embed₀ x) := by
   ext j
   rcases eq_or_ne j k with rfl | hj <;> simp [*]
 
 omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
-private theorem embed₁_single [DecidableEq ι] (k : ι) (x : X₁) :
-    (C.piLp ι q₀ q₁).embed₁ (PiLp.single q₁ k x) = Pi.single k (C.embed₁ x) := by
+private theorem embed₁_single [DecidableEq ι] (k : ι) (x : X₁ k) :
+    (piLp q₀ q₁ C).embed₁ (PiLp.single q₁ k x) = Pi.single k ((C k).embed₁ x) := by
   ext j
   rcases eq_or_ne j k with rfl | hj <;> simp [*]
 
-variable [ContinuousAdd V]
+variable [∀ i, ContinuousAdd (V i)]
 
-
-variable (C q₀ q₁) in
-/-- The inclusion `X₀ + X₁ → ℓ^{q₀}(X₀) + ℓ^{q₁}(X₁)` of the `k`-th coordinate of the sum spaces:
-`x₀ + x₁ ↦ single k x₀ + single k x₁`. It lies over `Pi.single k` (`sumSpaceEmbed_sumSingle`). -/
-def sumSingle [DecidableEq ι] (k : ι) : C.SumSpace →L[𝕜] (C.piLp ι q₀ q₁).SumSpace :=
-  C.sumLift ((C.piLp ι q₀ q₁).fstToSum.comp (PiLp.singleCLM q₀ 𝕜 (fun _ : ι => X₀) k))
-    ((C.piLp ι q₀ q₁).sndToSum.comp (PiLp.singleCLM q₁ 𝕜 (fun _ : ι => X₁) k)) fun x =>
+variable (q₀ q₁ C) in
+/-- The inclusion `X₀ k + X₁ k → ℓ^{q₀}(X₀) + ℓ^{q₁}(X₁)` of the `k`-th coordinate of the sum
+spaces: `x₀ + x₁ ↦ single k x₀ + single k x₁`. It lies over `Pi.single k`
+(`sumSpaceEmbed_sumSingle`). -/
+def sumSingle [DecidableEq ι] (k : ι) : (C k).SumSpace →L[𝕜] (piLp q₀ q₁ C).SumSpace :=
+  (C k).sumLift ((piLp q₀ q₁ C).fstToSum.comp (PiLp.singleCLM q₀ 𝕜 X₀ k))
+    ((piLp q₀ q₁ C).sndToSum.comp (PiLp.singleCLM q₁ 𝕜 X₁ k)) fun x =>
       sumSpace_ext _ <| by
         simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, ContinuousLinearMap.comp_apply,
           PiLp.singleCLM_apply, embed₀_single, embed₁_single]
-        exact congrArg _ (C.embed₀_interFst x)
+        exact congrArg _ ((C k).embed₀_interFst x)
 
 @[simp]
-theorem sumSingle_fstToSum [DecidableEq ι] (k : ι) (x : X₀) :
-    C.sumSingle q₀ q₁ k (C.fstToSum x) = (C.piLp ι q₀ q₁).fstToSum (PiLp.single q₀ k x) := by
+theorem sumSingle_fstToSum [DecidableEq ι] (k : ι) (x : X₀ k) :
+    sumSingle q₀ q₁ C k ((C k).fstToSum x) = (piLp q₀ q₁ C).fstToSum (PiLp.single q₀ k x) := by
   simp [sumSingle]
 
 @[simp]
-theorem sumSingle_sndToSum [DecidableEq ι] (k : ι) (x : X₁) :
-    C.sumSingle q₀ q₁ k (C.sndToSum x) = (C.piLp ι q₀ q₁).sndToSum (PiLp.single q₁ k x) := by
+theorem sumSingle_sndToSum [DecidableEq ι] (k : ι) (x : X₁ k) :
+    sumSingle q₀ q₁ C k ((C k).sndToSum x) = (piLp q₀ q₁ C).sndToSum (PiLp.single q₁ k x) := by
   simp [sumSingle]
 
-/-- The coordinate inclusion of the sum spaces lies over `Pi.single k : V → (ι → V)`. -/
+/-- The coordinate inclusion of the sum spaces lies over `Pi.single k : V k → (∀ i, V i)`. -/
 @[simp]
-theorem sumSpaceEmbed_sumSingle [DecidableEq ι] (k : ι) (u : C.SumSpace) :
-    (C.piLp ι q₀ q₁).sumSpaceEmbed (C.sumSingle q₀ q₁ k u) = Pi.single k (C.sumSpaceEmbed u) := by
-  obtain ⟨x₀, x₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq u
+theorem sumSpaceEmbed_sumSingle [DecidableEq ι] (k : ι) (u : (C k).SumSpace) :
+    (piLp q₀ q₁ C).sumSpaceEmbed (sumSingle q₀ q₁ C k u) =
+      Pi.single k ((C k).sumSpaceEmbed u) := by
+  obtain ⟨x₀, x₁, rfl⟩ := (C k).exists_fstToSum_add_sndToSum_eq u
   simp [embed₀_single, embed₁_single, Pi.single_add]
 
-variable (C q₀ q₁) in
-/-- The projection `ℓ^{q₀}(X₀) + ℓ^{q₁}(X₁) → X₀ + X₁` onto the `k`-th coordinate of the sum
+variable (q₀ q₁ C) in
+/-- The projection `ℓ^{q₀}(X₀) + ℓ^{q₁}(X₁) → X₀ k + X₁ k` onto the `k`-th coordinate of the sum
 spaces: `x₀ + x₁ ↦ x₀ k + x₁ k`. It lies over the evaluation at `k` (`sumSpaceEmbed_sumProj`). -/
-def sumProj (k : ι) : (C.piLp ι q₀ q₁).SumSpace →L[𝕜] C.SumSpace :=
-  (C.piLp ι q₀ q₁).sumLift (C.fstToSum.comp (PiLp.proj q₀ (fun _ : ι => X₀) k))
-    (C.sndToSum.comp (PiLp.proj q₁ (fun _ : ι => X₁) k)) fun x =>
-      sumSpace_ext _ <| by simpa using congrFun ((C.piLp ι q₀ q₁).embed₀_interFst x) k
+def sumProj (k : ι) : (piLp q₀ q₁ C).SumSpace →L[𝕜] (C k).SumSpace :=
+  (piLp q₀ q₁ C).sumLift ((C k).fstToSum.comp (PiLp.proj q₀ X₀ k))
+    ((C k).sndToSum.comp (PiLp.proj q₁ X₁ k)) fun x =>
+      sumSpace_ext _ <| by simpa using congrFun ((piLp q₀ q₁ C).embed₀_interFst x) k
 
 @[simp]
-theorem sumProj_fstToSum (k : ι) (x : PiLp q₀ fun _ : ι => X₀) :
-    C.sumProj q₀ q₁ k ((C.piLp ι q₀ q₁).fstToSum x) = C.fstToSum (x k) := by
+theorem sumProj_fstToSum (k : ι) (x : PiLp q₀ X₀) :
+    sumProj q₀ q₁ C k ((piLp q₀ q₁ C).fstToSum x) = (C k).fstToSum (x k) := by
   simp [sumProj]
 
 @[simp]
-theorem sumProj_sndToSum (k : ι) (x : PiLp q₁ fun _ : ι => X₁) :
-    C.sumProj q₀ q₁ k ((C.piLp ι q₀ q₁).sndToSum x) = C.sndToSum (x k) := by
+theorem sumProj_sndToSum (k : ι) (x : PiLp q₁ X₁) :
+    sumProj q₀ q₁ C k ((piLp q₀ q₁ C).sndToSum x) = (C k).sndToSum (x k) := by
   simp [sumProj]
 
 /-- The coordinate projection of the sum spaces lies over the evaluation at `k`. -/
 @[simp]
-theorem sumSpaceEmbed_sumProj (k : ι) (u : (C.piLp ι q₀ q₁).SumSpace) :
-    C.sumSpaceEmbed (C.sumProj q₀ q₁ k u) = (C.piLp ι q₀ q₁).sumSpaceEmbed u k := by
-  obtain ⟨x₀, x₁, rfl⟩ := (C.piLp ι q₀ q₁).exists_fstToSum_add_sndToSum_eq u
+theorem sumSpaceEmbed_sumProj (k : ι) (u : (piLp q₀ q₁ C).SumSpace) :
+    (C k).sumSpaceEmbed (sumProj q₀ q₁ C k u) = (piLp q₀ q₁ C).sumSpaceEmbed u k := by
+  obtain ⟨x₀, x₁, rfl⟩ := (piLp q₀ q₁ C).exists_fstToSum_add_sndToSum_eq u
   simp
 
 @[simp]
-theorem sumProj_sumSingle [DecidableEq ι] (k j : ι) (u : C.SumSpace) :
-    C.sumProj q₀ q₁ k (C.sumSingle q₀ q₁ j u) = Pi.single (M := fun _ : ι => C.SumSpace) j u k := by
+theorem sumProj_sumSingle [DecidableEq ι] (k j : ι) (u : (C j).SumSpace) :
+    sumProj q₀ q₁ C k (sumSingle q₀ q₁ C j u) =
+      Pi.single (M := fun i => (C i).SumSpace) j u k := by
   refine sumSpace_ext _ ?_
   rcases eq_or_ne k j with rfl | hk <;> simp [*]
 
-/-- The sum space of `(ℓ^{q₀}(X₀), ℓ^{q₁}(X₁))` is the product of copies of `X₀ + X₁`: every
-element is the sum of the coordinate inclusions of its coordinate projections. -/
-theorem sum_sumSingle_sumProj [DecidableEq ι] (u : (C.piLp ι q₀ q₁).SumSpace) :
-    ∑ k, C.sumSingle q₀ q₁ k (C.sumProj q₀ q₁ k u) = u := by
+/-- The sum space of `(ℓ^{q₀}(X₀), ℓ^{q₁}(X₁))` is the product of the coordinate sum spaces:
+every element is the sum of the coordinate inclusions of its coordinate projections. -/
+theorem sum_sumSingle_sumProj [DecidableEq ι] (u : (piLp q₀ q₁ C).SumSpace) :
+    ∑ k, sumSingle q₀ q₁ C k (sumProj q₀ q₁ C k u) = u := by
   refine sumSpace_ext _ ?_
   simp [map_sum, Finset.univ_sum_single]
 
 end Coordinate
 
 end TauCeti.CompatibleCouple
+
+end
