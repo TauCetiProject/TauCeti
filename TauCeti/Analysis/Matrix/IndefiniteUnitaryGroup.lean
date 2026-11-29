@@ -14,6 +14,9 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -55,6 +58,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
+* `Matrix.unitaryGroupOf.l2_opNorm_sq_le_one_add_sum_norm_sq_of_defect`: a bound in terms of
+  the images of the columns of a factor of `1 - A`.
 * `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_transport`: the
   conjugation and transport maps between unitary groups of congruent forms are continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_fromBlocksHom`: the block-diagonal embedding
@@ -125,7 +130,7 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct_self {𝕜 : Type*} [RCLike �
 
 section OperatorNorm
 
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix.Norms.L2Operator ComplexOrder
 
 variable {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
 
@@ -149,6 +154,45 @@ theorem one_le_norm_val_of_mem_unitaryGroupOf [Nonempty n] (hA : A ∈ unitary (
         exact norm_mul_le _ _
       _ = ‖(g : Matrix n n 𝕜)‖ ^ 2 := by rw [norm_val_inv_of_mem_unitaryGroupOf hA hg, sq]
   exact (one_le_sq_iff₀ (norm_nonneg _)).1 h
+
+/-- For a Hermitian involution `J` with `1 - J = D Dᴴ`, the squared operator norm of a
+`J`-isometry is bounded by one plus the squared Euclidean lengths of the columns of `g D`. -/
+theorem unitaryGroupOf.l2_opNorm_sq_le_one_add_sum_norm_sq_of_defect {m : Type*} [Fintype m]
+    {J : Matrix n n 𝕜} (g : unitaryGroupOf J) {D : Matrix n m 𝕜}
+    (hunit : J ∈ unitary (Matrix n n 𝕜)) (hD : 1 - J = D * Dᴴ) :
+    ‖(g.val : Matrix n n 𝕜)‖ ^ 2 ≤
+      1 + ∑ j, ‖WithLp.toLp 2 (((g.val : Matrix n n 𝕜) * D).col j)‖ ^ 2 := by
+  let M : Matrix n n 𝕜 := g.val
+  have hJ : Jᴴ = J := by
+    have heq : 1 - Jᴴ = 1 - J := calc
+      _ = (D * Dᴴ)ᴴ := by rw [← hD, conjTranspose_sub, conjTranspose_one]
+      _ = _ := by rw [conjTranspose_mul, conjTranspose_conjTranspose, ← hD]
+    exact sub_right_inj.mp heq
+  have hJ₂ : J * J = 1 := by
+    simpa only [star_eq_conjTranspose, hJ] using (Unitary.mem_iff.mp hunit).1
+  have hconj : M * J * Mᴴ = J := by
+    have h := mem_unitaryGroupOf_iff.mp
+      ((star_mem_unitaryGroupOf_iff_of_mul_self_eq_one hJ₂).mpr g.property)
+    simpa only [Units.coe_star, star_eq_conjTranspose, conjTranspose_conjTranspose] using h
+  have hJn : ‖J‖ ≤ 1 := by
+    rcases isEmpty_or_nonempty n with hn | hn
+    · simp [Subsingleton.elim J (0 : Matrix n n 𝕜)]
+    · exact (CStarRing.norm_coe_unitary ⟨J, hunit⟩).le
+  have hsplit : M * Mᴴ = J + (M * D) * (M * D)ᴴ := by
+    rw [conjTranspose_mul, ← Matrix.mul_assoc (M * D), Matrix.mul_assoc M D, ← hD,
+      Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul, hconj, add_sub_cancel]
+  have htrace (B : Matrix n m 𝕜) : RCLike.re (trace (B * Bᴴ)) =
+      ∑ j, ‖WithLp.toLp 2 (B.col j)‖ ^ 2 := by
+    rw [re_trace_mul_conjTranspose_self, Finset.sum_comm]
+    simp only [EuclideanSpace.norm_sq_eq, col_apply]
+  have hnorm := (posSemidef_self_mul_conjTranspose (M * D)).l2_opNorm_pow_le_re_trace_pow
+    1 (by simp)
+  rw [pow_one, pow_one, htrace] at hnorm
+  calc
+    ‖M‖ ^ 2 = ‖M * Mᴴ‖ := by rw [l2_opNorm_mul_conjTranspose_self, sq]
+    _ = ‖J + (M * D) * (M * D)ᴴ‖ := by rw [hsplit]
+    _ ≤ 1 + ∑ j, ‖WithLp.toLp 2 ((M * D).col j)‖ ^ 2 :=
+      (norm_add_le _ _).trans (add_le_add hJn hnorm)
 
 end OperatorNorm
 
