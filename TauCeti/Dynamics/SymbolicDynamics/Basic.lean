@@ -9,6 +9,7 @@ public import Mathlib.Basic.Rel
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.UniformSpace.Pi
 
 /-!
 # Cylinder sets and agreement of configurations
@@ -24,15 +25,20 @@ product uniformity given by `Pi.hasBasis_uniformity_of_discreteUniformity`. A wo
 set `S` of coordinates extends to a configuration `TauCeti.extendWord S w`, and two extensions agree
 on `S` exactly when the words are equal (`TauCeti.extendWord_mem_agreeOn_iff`).
 
+Reading a two-sided configuration `x : ℤ → α` from the coordinate `c` on gives a one-sided
+configuration `TauCeti.restrictNat c x : ℕ → α`; this map is uniformly continuous and intertwines
+the two-sided and one-sided shifts.
+
 ## Main definitions
 
 * `TauCeti.agreeOn S`: the relation "agree on the coordinates of `S`" on `G → α`.
 * `TauCeti.extendWord S w`: a configuration extending the word `w` on `S`.
+* `TauCeti.restrictNat c x`: the one-sided configuration `n ↦ x (c + n)`.
 -/
 
 public section
 
-open TopologicalSpace
+open TopologicalSpace SymbolicDynamics.FullShift
 
 namespace SymbolicDynamics.FullShift
 
@@ -87,5 +93,27 @@ theorem extendWord_mem_agreeOn_iff [Nonempty α] {S : Finset G} {w w' : S → α
   refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ mem_agreeOn.2 fun _ _ ↦ rfl⟩
   rw [← extendWord_of_mem w i.property, ← extendWord_of_mem w' i.property]
   exact mem_agreeOn.1 h i i.property
+
+/-- Reading a two-sided configuration from the coordinate `c` on: the one-sided configuration
+`n ↦ x (c + n)`. -/
+def restrictNat (c : ℤ) (x : ℤ → α) : ℕ → α := fun n ↦ x (c + n)
+
+@[simp]
+theorem restrictNat_apply (c : ℤ) (x : ℤ → α) (n : ℕ) : restrictNat c x n = x (c + n) :=
+  (rfl)
+
+/-- Reading from a fixed coordinate intertwines the two-sided and one-sided shifts. -/
+theorem semiconj_restrictNat (c : ℤ) :
+    Function.Semiconj (restrictNat (α := α) c) (shift (1 : ℤ)) (shift (1 : ℕ)) := by
+  intro x
+  funext m
+  simp only [restrictNat_apply, shift_apply]
+  congr 1
+  omega
+
+/-- Reading from a fixed coordinate is uniformly continuous. -/
+theorem uniformContinuous_restrictNat [UniformSpace α] (c : ℤ) :
+    UniformContinuous (restrictNat (α := α) c) :=
+  Pi.uniformContinuous_precomp' _ fun n : ℕ ↦ c + n
 
 end TauCeti
