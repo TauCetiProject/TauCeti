@@ -43,16 +43,18 @@ formula (`TauCeti.natCard_unramifiedH1_eq_natCard_H0`) and the invariant identif
 for every isogeny `φ`, with no separability, good-reduction, or residue-characteristic assumption
 (`TauCeti.Isogeny.natCard_unramifiedKerCohomology_eq_natCard_ker`).
 
-When `W₁` has good reduction over `𝒪[K]` and `deg φ` is prime to the residue characteristic, any
-point `Q ∈ E₁(Kˢ)` with `φ(Q) = P ∈ E₂(K)` satisfies `deg φ • Q = φ̂(P) ∈ E₁(K)`, so inertia fixes
-`Q` (`TauCeti.Isogeny.smul_pointCoeff_eq_self_of_pointCoeffMap_eq_basePointCoeff`). Thus the local
+When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant (an
+elliptic integral model) and `deg φ` is nonzero in `𝓀[K]`, any point `Q ∈ E₁(Kˢ)` with
+`φ(Q) = P ∈ E₂(K)` satisfies `deg φ • Q = φ̂(P) ∈ E₁(K)`, so inertia fixes `Q`
+(`TauCeti.Isogeny.smul_pointCoeff_eq_self_of_pointCoeffMap_eq_basePointCoeff`). Thus the local
 Kummer image is unramified (`TauCeti.Isogeny.range_kummerMap_le_unramifiedKerCohomology`).
 
-Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models over
-`𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, transporting along `K ≃+* K_{maximalPrime K}` identifies the
-local Kummer-cokernel index `[E₂(K) : φ(E₁(K))]` with `#E₁(K)[φ]`, matching
-`#φ.unramifiedKerCohomology`. Hence the local Kummer condition **coincides** with the unramified
-cohomology (`TauCeti.Isogeny.localKummerCondition_eq_unramifiedKerCohomology` and
+Over any nonarchimedean local field `K`, if both displayed equations `W₁` and `W₂` are integral
+over `𝒪[K]` with unit discriminant (elliptic integral models) and `(φ.degree : 𝓀[K]) ≠ 0`,
+transporting along `K ≃+* K_{maximalPrime K}` identifies the local Kummer-cokernel index
+`[E₂(K) : φ(E₁(K))]` with `#E₁(K)[φ]`, matching `#φ.unramifiedKerCohomology`. Hence the local
+Kummer condition **coincides** with the unramified cohomology
+(`TauCeti.Isogeny.localKummerCondition_eq_unramifiedKerCohomology` and
 `TauCeti.Isogeny.range_kummerMap_eq_unramifiedKerCohomology`).
 
 ## Main definitions
@@ -65,12 +67,13 @@ cohomology (`TauCeti.Isogeny.localKummerCondition_eq_unramifiedKerCohomology` an
 ## Main results
 
 * `TauCeti.Isogeny.natCard_unramifiedKerCohomology_eq_natCard_ker`: `#H¹_ur(K, E₁[φ]) = #E₁(K)[φ]`.
-* `TauCeti.Isogeny.range_kummerMap_le_unramifiedKerCohomology`: at good reduction of `W₁` prime to
-  `deg φ`, every Kummer class is unramified.
+* `TauCeti.Isogeny.range_kummerMap_le_unramifiedKerCohomology`: when the displayed source equation
+  `W₁` is integral over `𝒪[K]` with unit discriminant and `(φ.degree : 𝓀[K]) ≠ 0`, every Kummer
+  class is unramified.
 * `TauCeti.Isogeny.localKummerCondition_eq_unramifiedKerCohomology`,
   `TauCeti.Isogeny.range_kummerMap_eq_unramifiedKerCohomology`: over a nonarchimedean local field
-  `K`, when both `W₁` and `W₂` have elliptic integral models over `𝒪[K]` and
-  `(φ.degree : 𝓀[K]) ≠ 0`, the local Kummer image equals `H¹_ur(K, E₁[φ])`.
+  `K`, when both displayed equations `W₁` and `W₂` are integral over `𝒪[K]` with unit discriminant
+  and `(φ.degree : 𝓀[K]) ≠ 0`, the local Kummer image equals `H¹_ur(K, E₁[φ])`.
 
 ## References
 
@@ -165,7 +168,7 @@ theorem kerRes_mem_unramifiedKerCohomology {L : Type*} [Field L] [ValuativeRel L
 
 end Local
 
-/-! ### Good reduction away from the degree -/
+/-! ### Integral source model with unit discriminant away from the degree -/
 
 section GoodReduction
 
@@ -175,8 +178,9 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
   (φ : Isogeny W₁.toAffine W₂.toAffine)
 
 variable {φ} in
-/-- **At good reduction of `W₁` prime to `deg φ`, inertia fixes every `φ`-preimage of a `K`-rational
-point of `W₂`.** Indeed `φ̂ ∘ φ = [deg φ]` sends `Q` to the `K`-rational point `φ̂(P)`. -/
+/-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
+`(φ.degree : 𝓀[K]) ≠ 0`, inertia fixes every `φ`-preimage of a `K`-rational point of `W₂`.**
+Indeed `φ̂ ∘ φ = [deg φ]` sends `Q` to the `K`-rational point `φ̂(P)`. -/
 theorem smul_pointCoeff_eq_self_of_pointCoeffMap_eq_basePointCoeff [DecidableEq K]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) {P : W₂.toAffine.Point} {Q : W₁.PointCoeff}
     (hQ : (ofIsogeny φ).pointCoeffMap Q = W₂.basePointCoeff P)
@@ -188,7 +192,8 @@ theorem smul_pointCoeff_eq_self_of_pointCoeffMap_eq_basePointCoeff [DecidableEq 
     rw [← φ.pointCoeffMap_dual_pointCoeffMap Q, hQ, Hom.pointCoeffMap_basePointCoeff]
   exact W₁.smul_pointCoeff_eq_self_of_mem_inertiaSubgroup hdeg hdegQ hσ
 
-/-- **At good reduction of `W₁` prime to `deg φ`, inertia acts trivially on `E₁(Kˢ)[φ]`.** -/
+/-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
+`(φ.degree : 𝓀[K]) ≠ 0`, inertia acts trivially on `E₁(Kˢ)[φ]`.** -/
 theorem smul_kerCoeff_eq_self_of_mem_inertiaSubgroup (hdeg : (φ.degree : 𝓀[K]) ≠ 0)
     (Q : (ofIsogeny φ).KerCoeff) {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K) :
     absoluteGaloisGroupRestrictEquiv K σ • Q = Q := by
@@ -199,8 +204,9 @@ theorem smul_kerCoeff_eq_self_of_mem_inertiaSubgroup (hdeg : (φ.degree : 𝓀[K
   exact Subtype.ext (smul_pointCoeff_eq_self_of_pointCoeffMap_eq_basePointCoeff hdeg hQ hσ)
 
 variable {φ} in
-/-- The Kummer cocycle of a `φ`-preimage of a `K`-rational point vanishes on inertia when `W₁` has
-good reduction and `deg φ` is prime to the residue characteristic. -/
+/-- The Kummer cocycle of a `φ`-preimage of a `K`-rational point vanishes on inertia when the
+displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
+`(φ.degree : 𝓀[K]) ≠ 0`. -/
 theorem kummerCocycle_eq_zero_of_mem_inertiaSubgroup [DecidableEq K]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) {P : W₂.toAffine.Point} {Q : W₁.PointCoeff}
     (hQ : (ofIsogeny φ).pointCoeffMap Q = W₂.basePointCoeff P)
@@ -211,7 +217,8 @@ theorem kummerCocycle_eq_zero_of_mem_inertiaSubgroup [DecidableEq K]
     smul_pointCoeff_eq_self_of_pointCoeffMap_eq_basePointCoeff hdeg hQ hσ, sub_self]
   rfl
 
-/-- **At good reduction of `W₁` prime to `deg φ`, every Kummer class of `φ` is unramified.** -/
+/-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
+`(φ.degree : 𝓀[K]) ≠ 0`, every Kummer class of `φ` is unramified.** -/
 theorem kummerMap_mem_unramifiedKerCohomology [DecidableEq K]
     [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) (P : W₂.toAffine.Point) :
@@ -223,8 +230,8 @@ theorem kummerMap_mem_unramifiedKerCohomology [DecidableEq K]
     (f := ⟨Hom.kummerCocycle hQ, Hom.kummerCocycle_mem_Z1 hQ⟩)
     fun _ hσ ↦ kummerCocycle_eq_zero_of_mem_inertiaSubgroup hdeg hQ hσ
 
-/-- **At good reduction of `W₁` prime to `deg φ`, the local Kummer image lies in the unramified
-cohomology.** -/
+/-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
+`(φ.degree : 𝓀[K]) ≠ 0`, the local Kummer image lies in the unramified cohomology.** -/
 theorem range_kummerMap_le_unramifiedKerCohomology [DecidableEq K]
     [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
@@ -232,9 +239,10 @@ theorem range_kummerMap_le_unramifiedKerCohomology [DecidableEq K]
   rintro _ ⟨P, rfl⟩
   exact φ.kummerMap_mem_unramifiedKerCohomology hdeg P
 
-/-- **At good reduction of `W₁` prime to `deg φ`, the kernel of `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)` is
-contained in `H¹_ur(K, E₁[φ])`.** Unlike `range_kummerMap_le_unramifiedKerCohomology`, this form
-needs no `DecidableEq K` or explicit separability instance. -/
+/-- **When the displayed source equation `W₁` is integral over `𝒪[K]` with unit discriminant and
+`(φ.degree : 𝓀[K]) ≠ 0`, the kernel of `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)` is contained in
+`H¹_ur(K, E₁[φ])`.** Unlike `range_kummerMap_le_unramifiedKerCohomology`, this form needs no
+`DecidableEq K` or explicit separability instance. -/
 theorem localKummerCondition_le_unramifiedKerCohomology
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
     φ.localKummerCondition ≤
@@ -247,7 +255,7 @@ theorem localKummerCondition_le_unramifiedKerCohomology
 
 end GoodReduction
 
-/-! ### Equality with the local Kummer condition at good reduction -/
+/-! ### Equality with the local Kummer condition at integral models with unit discriminant -/
 
 section LocalField
 
@@ -257,9 +265,10 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
   [IsIntegral 𝒪[K] W₂] [(integralModel 𝒪[K] W₂).IsElliptic]
   (φ : Isogeny W₁.toAffine W₂.toAffine)
 
-/-- Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models
-over `𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, then the local Selmer condition
-`ker(H¹(G_K, E₁[φ]) → H¹(G_K, E₁))` equals `φ.unramifiedKerCohomology`. -/
+/-- Over any nonarchimedean local field `K`, if both displayed equations `W₁` and `W₂` are integral
+over `𝒪[K]` with unit discriminant (elliptic integral models) and `(φ.degree : 𝓀[K]) ≠ 0`, then
+the local Selmer condition `ker(H¹(G_K, E₁[φ]) → H¹(G_K, E₁))` equals
+`φ.unramifiedKerCohomology`. -/
 theorem localKummerCondition_eq_unramifiedKerCohomology
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
     φ.localKummerCondition = φ.unramifiedKerCohomology := by
@@ -272,9 +281,9 @@ theorem localKummerCondition_eq_unramifiedKerCohomology
     Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField (ofIsogeny φ)
       (by rwa [Hom.degree_ofIsogeny])]
 
-/-- Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models
-over `𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, then the image of the local Kummer map equals
-`φ.unramifiedKerCohomology`. -/
+/-- Over any nonarchimedean local field `K`, if both displayed equations `W₁` and `W₂` are integral
+over `𝒪[K]` with unit discriminant (elliptic integral models) and `(φ.degree : 𝓀[K]) ≠ 0`, then
+the image of the local Kummer map equals `φ.unramifiedKerCohomology`. -/
 theorem range_kummerMap_eq_unramifiedKerCohomology [DecidableEq K]
     [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :

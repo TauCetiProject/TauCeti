@@ -56,11 +56,11 @@ The statements and organization adapt the `[m]`-torsion and local-Selmer analogu
   source equation `W₁⁄(L i)` is integral over `𝒪[L i]` with unit discriminant (an elliptic integral
   model) and `deg φ ≠ 0` in `𝓀[L i]`, the local condition of `φ.selmerStructure τ` lies in
   `(φ.baseChange (L i)).unramifiedKerCohomology` and every `φ`-Selmer class restricts into it.
-* `TauCeti.Isogeny.localCondition_selmerStructure_eq_unramifiedKerCohomology`: at a height-one
-  prime `v` of a Dedekind domain `R` with finite residue field `R ⧸ v` where both displayed
-  base-changed equations `W₁⁄K_v` and `W₂⁄K_v` are integral over `𝒪[K_v]` with unit discriminant
-  (elliptic integral models) and `deg φ ∉ v`, the local condition of `φ.selmerStructure τ` equals
-  `(φ.baseChange K_v).unramifiedKerCohomology`.
+* `TauCeti.Isogeny.localCondition_selmerStructure_eq_unramifiedKerCohomology`: for an arbitrary
+  localization family `τ`, at any nonarchimedean local field `L i` where both displayed
+  base-changed equations `W₁⁄(L i)` and `W₂⁄(L i)` are integral over `𝒪[L i]` with unit
+  discriminant (elliptic integral models) and `(φ.degree : 𝓀[L i]) ≠ 0`, the local condition of
+  `φ.selmerStructure τ` at `i` equals `(φ.baseChange (L i)).unramifiedKerCohomology`.
 * `TauCeti.Isogeny.selmerGroup_le_unramifiedOutsideKerCohomology`,
   `TauCeti.Isogeny.exists_finset_selmerGroup_le_unramifiedOutsideKerCohomology`: over a Dedekind
   domain `R` whose height-one primes outside `S` have finite residue fields, every `φ`-Selmer
@@ -137,42 +137,22 @@ theorem kerRes_mem_unramifiedKerCohomology_of_mem_selmerGroup
       simpa only [selmerStructure_localCondition] using
         (φ.mem_selmerGroup_iff_forall_kerRes_mem_localKummerCondition τ).1 hc i)
 
+/-- For an arbitrary localization family `τ`, at any nonarchimedean local field `L i` where both
+displayed base-changed equations `W₁⁄(L i)` and `W₂⁄(L i)` are integral over `𝒪[L i]` with unit
+discriminant (elliptic integral models) and `(φ.degree : 𝓀[L i]) ≠ 0`, the local condition of
+`φ.selmerStructure τ` at `i` equals `(φ.baseChange (L i)).unramifiedKerCohomology`. No valuation or
+integral-model assumption is made at indices `j ≠ i`. -/
+theorem localCondition_selmerStructure_eq_unramifiedKerCohomology
+    [IsIntegral 𝒪[L i] (W₂⁄(L i))] [(integralModel 𝒪[L i] (W₂⁄(L i))).IsElliptic]
+    (hdeg : (φ.degree : 𝓀[L i]) ≠ 0) :
+    (φ.selmerStructure τ).localCondition i = (φ.baseChange (L i)).unramifiedKerCohomology := by
+  have hd : (φ.baseChange (L i)).degree = φ.degree := degree_map φ _
+  rw [selmerStructure_localCondition]
+  exact (φ.baseChange (L i)).localKummerCondition_eq_unramifiedKerCohomology (by rwa [hd])
+
 end ArbitraryFamily
 
 /-! ### Dedekind completions -/
-
-section DedekindSinglePlace
-
-open IsDedekindDomain
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-  {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic] [W₂.IsElliptic]
-  (φ : Isogeny W₁.toAffine W₂.toAffine)
-  (τ : ∀ v : HeightOneSpectrum R,
-    SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
-
-/-- Over the fraction field `K` of a Dedekind domain `R`, at a height-one prime `v` with finite
-residue field `R ⧸ v.asIdeal`, if both displayed base-changed equations `W₁⁄K_v` and `W₂⁄K_v` are
-integral over `𝒪[K_v]` with unit discriminant (elliptic integral models) and `deg φ ∉ v`, then the
-local condition of `φ.selmerStructure τ` at `v` equals
-`(φ.baseChange K_v).unramifiedKerCohomology`. No finiteness assumption is made on residue fields at
-primes `w ≠ v`. -/
-theorem localCondition_selmerStructure_eq_unramifiedKerCohomology (v : HeightOneSpectrum R)
-    [Finite (R ⧸ v.asIdeal)]
-    [IsIntegral 𝒪[v.adicCompletion K] (W₁⁄(v.adicCompletion K))]
-    [(integralModel 𝒪[v.adicCompletion K] (W₁⁄(v.adicCompletion K))).IsElliptic]
-    [IsIntegral 𝒪[v.adicCompletion K] (W₂⁄(v.adicCompletion K))]
-    [(integralModel 𝒪[v.adicCompletion K] (W₂⁄(v.adicCompletion K))).IsElliptic]
-    (hdeg : (φ.degree : R) ∉ v.asIdeal) :
-    (φ.selmerStructure τ).localCondition v =
-      (φ.baseChange (v.adicCompletion K)).unramifiedKerCohomology := by
-  have hd : (φ.baseChange (v.adicCompletion K)).degree = φ.degree := degree_map φ _
-  rw [selmerStructure_localCondition]
-  exact (φ.baseChange (v.adicCompletion K)).localKummerCondition_eq_unramifiedKerCohomology
-    (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (by rwa [hd]))
-
-end DedekindSinglePlace
 
 section DedekindOutsideS
 
@@ -234,7 +214,8 @@ theorem mem_selmerGroup_iff_mem_unramifiedOutsideKerCohomology_and_forall_kerRes
     obtain ⟨_, _⟩ := hgood₁ v hv
     obtain ⟨_, _⟩ := hgood₂ v hv
     rw [← φ.selmerStructure_localCondition τ v,
-      φ.localCondition_selmerStructure_eq_unramifiedKerCohomology τ v (hS v hv)]
+      φ.localCondition_selmerStructure_eq_unramifiedKerCohomology τ v
+        (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hS v hv))]
     exact mem_unramifiedOutsideKerCohomology_iff.mp hur v hv
 
 end DedekindOutsideS
@@ -273,7 +254,8 @@ theorem eventually_localCondition_selmerStructure_eq_unramifiedKerCohomology
   filter_upwards [T.finite_toSet.eventually_cofinite_notMem,
     eventually_isElliptic_integralModel_adicCompletion R W₂] with v hv ⟨_, _⟩
   obtain ⟨_, _⟩ := hT₁ v hv
-  exact φ.localCondition_selmerStructure_eq_unramifiedKerCohomology τ v (hTdeg v hv)
+  exact φ.localCondition_selmerStructure_eq_unramifiedKerCohomology τ v
+    (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hTdeg v hv))
 
 end DedekindGlobal
 

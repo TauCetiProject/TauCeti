@@ -101,7 +101,8 @@ theorem localTateWeilPairing_bijective : Function.Bijective (W.localTateWeilPair
     (dualityMap1_kummerCoeff_bijective hm (W.TorsionCoeff m)
       fun P ↦ AddSubgroup.torsionBy.nsmul P)
   intro a b
-  exact W.localTateWeilPairing_eq_dualityMap1 m hm a b
+  simpa only [AddMonoidHom.id_apply, AddEquiv.coe_toAddMonoidHom] using
+    W.localTateWeilPairing_eq_dualityMap1 m hm a b
 
 /-- **The local Kummer image is isotropic for local Tate duality**: the local Tate pairing of the
 Kummer classes of two points of `E(K)` vanishes. -/
@@ -183,7 +184,8 @@ theorem localTateKerWeilPairing_bijective :
     (explicitH2MuEquivZMod K hn).bijective
     (dualityMap1_kummerCoeff_bijective hn (ofIsogeny φ).KerCoeff φ.degree_nsmul_kerCoeff_eq_zero)
   intro a b
-  exact φ.localTateKerWeilPairing_eq_dualityMap1 hn a b
+  simpa only [AddMonoidHom.id_apply, AddEquiv.coe_toAddMonoidHom] using
+    φ.localTateKerWeilPairing_eq_dualityMap1 hn a b
 
 end TauCeti.Isogeny
 

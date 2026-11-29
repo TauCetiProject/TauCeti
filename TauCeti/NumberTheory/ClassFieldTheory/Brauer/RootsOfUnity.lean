@@ -36,7 +36,8 @@ unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, a
 
 * `h2MuEquivZMod`: the normalized identification `H²(F, μₙ) ≃+ ZMod n`.
 * `explicitH2MuEquivZMod`: the normalized identification `H²(G_F, μₙ) ≃+ ZMod n` on explicit
-  cocycles (`TauCeti.ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)`).
+  degree-two cohomology classes
+  (`TauCeti.ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)`).
 * `h2EquivZModOfMuNRepIso`: its transport `H²(F, T) ≃+ ZMod n` along a coefficient isomorphism
   `μₙ ≅ T`.
 * `h2FpEquivZMod`: the normalized identification `H²(F, ℤ/n) ≃+ ZMod n` with trivial

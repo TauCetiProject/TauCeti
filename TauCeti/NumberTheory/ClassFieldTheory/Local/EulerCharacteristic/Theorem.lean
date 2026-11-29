@@ -147,8 +147,7 @@ theorem natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd
     [Finite M] (hpM : ¬ p ∣ Nat.card M) :
     Nat.card (H1 (AbsoluteGaloisGroup K) M) =
       Nat.card (H0 (AbsoluteGaloisGroup K) M) * Nat.card (H2 (AbsoluteGaloisGroup K) M) := by
-  rw [natCard_H1_eq_mul p K M, Nat.padicValNat_def,
-    multiplicity_eq_zero_of_not_dvd hpM, mul_zero, pow_zero, mul_one]
+  simp [natCard_H1_eq_mul p K M, Nat.padicValNat_def, multiplicity_eq_zero_of_not_dvd hpM]
 
 /-- **Prime-to-`p` local Euler characteristic on explicit cohomology (by exponent).** If `M` is a
 finite discrete `G_K`-module over a finite extension `K` of `ℚ_p` killed by `n` with `p ∤ n`, then
