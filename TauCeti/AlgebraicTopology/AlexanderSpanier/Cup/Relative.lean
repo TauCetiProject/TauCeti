@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Basic
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
 
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.AlgebraicTopology.AlexanderSpanier.Excision
 
 /-!
 # The relative cup product in Alexander–Spanier cohomology
@@ -40,6 +41,12 @@ the absolute cup product along the map `H^*(X, A; Λ) → H^*(X; Λ)`
 of pairs `f : (Y, B) → (X, A)`
 (`TauCeti.AlexanderSpanier.homologyMap_relativeCochainComplexMap_relativeCohomologyCup`).
 
+Combined with excision, naturality shows that the relative cup product `α ⌣ β` vanishes as soon as
+`α` restricts to zero on a subset `B` such that the interiors of `A` and `B` cover `X` and `B ∩ A`
+is closed in `B`
+(`TauCeti.AlexanderSpanier.relativeCohomologyCup_eq_zero_of_cohomologyMap_subtypeVal_eq_zero`):
+excision restricts `α ⌣ β` injectively to `(B, B ∩ A)`, where it becomes `α|_B ⌣ β|_B = 0`.
+
 ## References
 
 * E. H. Spanier, *Algebraic Topology*, McGraw–Hill, 1966, Chapter 6, Sections 6.4 and 6.5.
@@ -50,6 +57,7 @@ public section
 noncomputable section
 
 open CategoryTheory HomologicalComplex
+open scoped Set.Notation
 
 universe w u v
 
@@ -212,6 +220,21 @@ theorem homologyMap_relativeCochainComplexMap_relativeCohomologyCup {Y : Type u}
   TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ _ _ _
     (fun _ _ _ h a b ↦ d_relativeCup B h a b) _ _ _
     (fun _ _ _ h a b ↦ relativeCochainComplexMap_f_relativeCup A h B f hf a b) p q n h α β
+
+/-- **The relative cup product vanishes by excision.** Let `A` and `B` be subsets of `X` whose
+interiors cover `X`, with `B ∩ A` closed in `B` (for instance, `A` closed). If a class `α` of
+`Hᵖ(X; Λ)` restricts to zero on `B`, then `α ⌣ β = 0` in `Hⁿ(X, A; Λ)` for every class `β` of
+`H^q(X, A; Λ)`. -/
+theorem relativeCohomologyCup_eq_zero_of_cohomologyMap_subtypeVal_eq_zero {B : Set X}
+    (hA : IsClosed (B ↓∩ A)) (hAB : interior A ∪ interior B = Set.univ) {p q n : ℕ}
+    (h : p + q = n) {α : cohomology R X Λ p}
+    (hα : (cohomologyMap R Λ (ContinuousMap.subtypeVal B) p).hom α = 0)
+    (β : relativeCohomology R Λ A q) : relativeCohomologyCup R Λ A p q n h α β = 0 := by
+  refine (injective_iff_map_eq_zero (excisionIso R Λ hA hAB n).hom.hom).1
+    ((ModuleCat.mono_iff_injective _).1 inferInstance) _ ?_
+  rw [excisionIso_hom]
+  exact (homologyMap_relativeCochainComplexMap_relativeCohomologyCup A (B ↓∩ A)
+    (ContinuousMap.subtypeVal B) (fun _ h ↦ h) h α β).trans (by rw [hα, LinearMap.map_zero₂])
 
 end Cohomology
 
