@@ -13,7 +13,6 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Lipschitz
-import TauCeti.RingTheory.TwoSidedIdeal.Operations
 import TauCeti.Topology.Algebra.Monoid
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -50,8 +49,8 @@ the off-diagonal products `d_i^* d_j` (`i ≠ j`) are uniformly small, whereas t
   and a dense subset `sA` of `A`.
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.tendstoUniformlyOn_mul_right`,
   `tendstoUniformlyOn_commutator`, `tendstoUniformlyOn_mul_left`: uniform convergence of ideal
-  multiplications on totally bounded subsets of `I` and of commutators on arbitrary totally
-  bounded subsets of `A`.
+  multiplications on totally bounded subsets of `I.topologicalClosure` and of commutators on
+  arbitrary totally bounded subsets of `A`.
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.isApproximateUnit_comap_subtypeVal`,
   `TwoSidedIdeal.isQuasicentralApproximateUnit_map_subtypeVal_iff`, and
   `Filter.IsApproximateUnit.isQuasicentralApproximateUnit_map_subtypeVal`: subtype pullback and
@@ -68,10 +67,10 @@ the off-diagonal products `d_i^* d_j` (`i ≠ j`) are uniformly small, whereas t
   is quasicentral iff ambient commutators with elements of `A` tend to `0`; the pushforward is
   automatically quasicentral when `A` is commutative (`NonUnitalCommCStarAlgebra A`).
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.map_of_continuous`: a continuous,
-  nonnegativity-preserving, unit-ball-contractive surjective nonunital ring homomorphism between
+  nonnegativity-preserving, unit-ball-contractive dense-range nonunital ring homomorphism between
   partially ordered seminormed rings carries a quasicentral approximate unit of `I` to one of
   `I.map f`.
-* `TwoSidedIdeal.IsQuasicentralApproximateUnit.map`: specialization to a surjective `⋆`-algebra
+* `TwoSidedIdeal.IsQuasicentralApproximateUnit.map`: specialization to a dense-range `⋆`-algebra
   homomorphism between star-ordered C⋆-algebras, carrying a quasicentral approximate unit of `I`
   to one of `I.map f` (and hence of its closure).
 * `TwoSidedIdeal.quasicentralSet`, `TwoSidedIdeal.mem_quasicentralSet_iff`,
@@ -269,12 +268,13 @@ theorem topologicalClosure (hl : I.IsQuasicentralApproximateUnit l) :
     (fun _ hx => hl.tendsto_mul_right hx) (fun a _ => hl.tendsto_commutator a)
 
 /-- Along a quasicentral approximate unit of `I`, `e * x → x` uniformly on totally bounded
-subsets of `I`. -/
+subsets of `I.topologicalClosure`. -/
 theorem tendstoUniformlyOn_mul_right (hl : I.IsQuasicentralApproximateUnit l) {K : Set A}
-    (hK : TotallyBounded K) (hKI : K ⊆ I) : TendstoUniformlyOn (fun e x => e * x) id l K :=
+    (hK : TotallyBounded K) (hKI : K ⊆ I.topologicalClosure) :
+    TendstoUniformlyOn (fun e x => e * x) id l K :=
   TauCeti.tendstoUniformlyOn_of_lipschitzWith
     (TauCeti.eventually_lipschitzWith_mul_left hl.eventually_nnNorm)
-    hK fun _ hx => hl.tendsto_mul_right (hKI hx)
+    hK fun _ hx => hl.topologicalClosure.tendsto_mul_right (hKI hx)
 
 /-- Along a quasicentral approximate unit, commutators `e * a - a * e` tend to `0` uniformly on
 every totally bounded subset `K` of `A`. -/
@@ -285,9 +285,10 @@ theorem tendstoUniformlyOn_commutator (hl : I.IsQuasicentralApproximateUnit l) {
     hK fun a _ => hl.tendsto_commutator a
 
 /-- Along a quasicentral approximate unit of `I`, `x * e → x` uniformly on totally bounded
-subsets of `I`. -/
+subsets of `I.topologicalClosure`. -/
 theorem tendstoUniformlyOn_mul_left (hl : I.IsQuasicentralApproximateUnit l) {K : Set A}
-    (hK : TotallyBounded K) (hKI : K ⊆ I) : TendstoUniformlyOn (fun e x => x * e) id l K := by
+    (hK : TotallyBounded K) (hKI : K ⊆ I.topologicalClosure) :
+    TendstoUniformlyOn (fun e x => x * e) id l K := by
   simpa only [Pi.sub_def, id_eq, Pi.zero_apply, sub_zero, sub_sub_cancel] using
     (hl.tendstoUniformlyOn_mul_right hK hKI).sub (hl.tendstoUniformlyOn_commutator hK)
 
@@ -393,27 +394,47 @@ theorem _root_.Filter.IsApproximateUnit.isQuasicentralApproximateUnit_map_subtyp
     simp only [mul_comm _ a, sub_self]
     exact tendsto_const_nhds⟩
 
+omit [PartialOrder A] in
+private theorem coe_map_subset_closure_image {B F : Type*} [NonUnitalSeminormedRing B]
+    [FunLike F A B] [NonUnitalRingHomClass F A B] {f : F} (hf : DenseRange f)
+    (I : TwoSidedIdeal A) :
+    (I.map f : Set B) ⊆ closure (f '' (I : Set A)) := by
+  let K : TwoSidedIdeal B := TwoSidedIdeal.mk' (closure (f '' (I : Set A)))
+    (subset_closure ⟨0, I.zero_mem, map_zero f⟩)
+    (fun hx hy => map_mem_closure₂ continuous_add hx hy
+      (by rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩; exact ⟨a + b, I.add_mem ha hb, map_add f a b⟩))
+    (fun hx => map_mem_closure continuous_neg hx
+      (by rintro _ ⟨a, ha, rfl⟩; exact ⟨-a, I.neg_mem ha, map_neg f a⟩))
+    (fun {b _} hy => map_mem_closure₂ continuous_mul (hf b) hy
+      (by rintro _ ⟨a, rfl⟩ _ ⟨x, hx, rfl⟩; exact ⟨a * x, I.mul_mem_left a x hx, map_mul f a x⟩))
+    (fun {_ b} hx => map_mem_closure₂ continuous_mul hx (hf b)
+      (by rintro _ ⟨x, hx, rfl⟩ _ ⟨a, rfl⟩; exact ⟨x * a, I.mul_mem_right x a hx, map_mul f x a⟩))
+  have hle : I.map f ≤ K := TwoSidedIdeal.span_le.mpr fun _ hb =>
+    (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ _).mpr (subset_closure hb)
+  exact fun b hb => (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ b).mp (hle hb)
+
 /-- The image of a quasicentral approximate unit of `I` under a continuous,
-nonnegativity-preserving, unit-ball-contractive surjective nonunital ring homomorphism `f` between
-partially ordered seminormed rings is a quasicentral approximate unit of `I.map f`. -/
+nonnegativity-preserving, unit-ball-contractive dense-range nonunital ring homomorphism `f`
+between partially ordered seminormed rings is a quasicentral approximate unit of `I.map f`. -/
 theorem IsQuasicentralApproximateUnit.map_of_continuous {B F : Type*} [NonUnitalSeminormedRing B]
     [PartialOrder B] [FunLike F A B] [NonUnitalRingHomClass F A B] {I : TwoSidedIdeal A}
     {l : Filter A} (hl : I.IsQuasicentralApproximateUnit l) (f : F) (hfc : Continuous f)
     (hfn : ∀ a, 0 ≤ a → 0 ≤ f a) (hf1 : ∀ a, ‖a‖ ≤ 1 → ‖f a‖ ≤ 1)
-    (hf : Function.Surjective f) : (I.map f).IsQuasicentralApproximateUnit (l.map f) := by
+    (hf : DenseRange f) : (I.map f).IsQuasicentralApproximateUnit (l.map f) := by
   have := hl.neBot
-  refine .of_tendsto_mul_right
+  refine .of_tendsto_mul_right_of_dense
     (eventually_map.mpr <| hl.eventually_mem.mono fun e he =>
-      (TwoSidedIdeal.mem_map_iff_of_surjective hf).mpr ⟨e, he, rfl⟩)
+      TwoSidedIdeal.subset_span (Set.mem_image_of_mem f he))
     (eventually_map.mpr <| hl.eventually_nonneg.mono fun _ hx => hfn _ hx)
     (eventually_map.mpr <| hl.eventually_norm.mono fun _ he => hf1 _ he)
-    (fun y hy => ?_)
-    (fun b => ?_)
-  · obtain ⟨x, hx, rfl⟩ := (TwoSidedIdeal.mem_map_iff_of_surjective hf).mp hy
+    (coe_map_subset_closure_image hf I) hf
+    (fun _ hy => ?_)
+    (fun _ hb => ?_)
+  · obtain ⟨x, hx, rfl⟩ := hy
     rw [tendsto_map'_iff]
     simpa only [Function.comp_def, map_mul] using
       (hfc.tendsto x).comp (hl.tendsto_mul_right hx)
-  · obtain ⟨a, rfl⟩ := hf b
+  · obtain ⟨a, rfl⟩ := hb
     rw [tendsto_map'_iff]
     simpa only [Function.comp_def, map_sub, map_mul, map_zero] using
       (hfc.tendsto 0).comp (hl.tendsto_commutator a)
@@ -486,10 +507,11 @@ variable {A B F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
 
-/-- The image of a quasicentral approximate unit of `I` under a surjective `⋆`-algebra homomorphism
-`f` between star-ordered C⋆-algebras is a quasicentral approximate unit of `I.map f`. -/
+/-- The image of a quasicentral approximate unit of `I` under a dense-range `⋆`-algebra
+homomorphism `f` between star-ordered C⋆-algebras is a quasicentral approximate unit of
+`I.map f`. -/
 theorem IsQuasicentralApproximateUnit.map {I : TwoSidedIdeal A} {l : Filter A}
-    (hl : I.IsQuasicentralApproximateUnit l) (f : F) (hf : Function.Surjective f) :
+    (hl : I.IsQuasicentralApproximateUnit l) (f : F) (hf : DenseRange f) :
     (I.map f).IsQuasicentralApproximateUnit (l.map f) :=
   hl.map_of_continuous f (map_continuous f) (fun _ => map_nonneg f)
     (fun e he => (NonUnitalStarAlgHom.norm_apply_le f e).trans he) hf
