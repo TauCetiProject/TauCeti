@@ -257,8 +257,7 @@ theorem moduleFinite_algHom_range_of_isGE_of_isLE {H : Type t} [Semiring H] [Alg
     (α : H →ₐ[A] End M) :
     Module.Finite A α.range := by
   have : Module.Finite A (End M) := moduleFinite_end_of_isGE_of_isLE M a b hM
-  have : IsNoetherian A (End M) := isNoetherian_of_isNoetherianRing_of_finite A (End M)
-  exact Module.Finite.iff_fg.mpr (IsNoetherian.noetherian (AlgHom.range α).toSubmodule)
+  exact Module.Finite.of_injective α.range.val.toLinearMap Subtype.val_injective
 
 end FiniteHom
 

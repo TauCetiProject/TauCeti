@@ -22,12 +22,17 @@ chain map. This is the chain-level form of Mathlib's
 morphisms using specified projective models.
 
 Over a commutative semiring `R`, the endomorphism and action-range APIs below take explicit
-`[Linear R C]`, `[Linear R (DerivedCategory C)]`, and `[(Qh (C := C)).Linear R]` or
-`[(Q (C := C)).Linear R]` instances (when `R` is a commutative ring, importing
-`Mathlib.Algebra.Homology.DerivedCategory.Linear` supplies these standard derived-category and
-localization linearity instances). Given these instances and a K-projective cochain complex `K`,
-the localization functor `Qh` induces `R`-algebra equivalences from the homotopy endomorphism
-algebra of `K` to `End (Qh.obj (quotient.obj K))`
+`[Linear R C]` and `[Linear R (DerivedCategory C)]` instances, together with
+`[(Qh (C := C)).Linear R]` for `homotopyToDerivedEndEquiv`, `homotopyToDerivedEndEquivQ`, and
+`homotopyToDerivedActionRangeEquiv`, `[(Q (C := C)).Linear R]` for `Q_mapEndAlgHom_surjective`,
+and both `[(Qh (C := C)).Linear R]` and `[(Q (C := C)).Linear R]` for
+`homotopyToDerivedActionRangeEquivQ` and the comparisons with direct descent through `Q`
+(`DerivedCategory.conjAlgEquiv_comp_Qh_mapEndAlgHom_comp_quotient_mapEndAlgHom` and
+`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom`). When `R` is
+a commutative ring, importing `Mathlib.Algebra.Homology.DerivedCategory.Linear` supplies the
+standard derived-category and localization linearity instances from `[Linear R C]`. Given these
+instances and a K-projective cochain complex `K`, the localization functor `Qh` induces `R`-algebra
+equivalences from the homotopy endomorphism algebra of `K` to `End (Qh.obj (quotient.obj K))`
 (`CochainComplex.IsKProjective.homotopyToDerivedEndEquiv`) and, via `quotientCompQhIso`, to
 `End (Q.obj K)` (`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ`), while `Q` induces a
 surjective `R`-algebra homomorphism from chain endomorphisms `End K` onto `End (Q.obj K)`
@@ -161,10 +166,8 @@ theorem homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom [(Qh (C := C)).Lin
 from chain endomorphisms to derived endomorphisms. -/
 theorem Q_mapEndAlgHom_surjective [(Q (C := C)).Linear R]
     (K : CochainComplex C ℤ) [K.IsKProjective] :
-    Function.Surjective (Q.mapEndAlgHom R K) := by
-  intro g
-  obtain ⟨f, hf⟩ := Q_map_surjective K K g.asHom
-  exact ⟨End.of f, End.ext (by simpa using hf)⟩
+    Function.Surjective (Q.mapEndAlgHom R K) :=
+  (Q (C := C)).mapEndAlgHom_surjective R K (Q_map_surjective K K)
 
 /-- For a K-projective cochain complex `K` and a chain-level `R`-algebra action
 `α : H →ₐ[R] End K`, `Qh` induces an `R`-algebra equivalence from the descended homotopy action

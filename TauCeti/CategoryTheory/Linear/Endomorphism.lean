@@ -35,8 +35,9 @@ An endomorphism with a scalar multiple equal to the identity is invertible
 `n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`).
 
 An additive linear functor induces an algebra homomorphism on endomorphisms,
-`Functor.mapEndAlgHom`, which is injective when the functor is faithful and bijective
-when the functor is bijective on the object's endomorphisms.
+`Functor.mapEndAlgHom`, which is injective when the functor is faithful, surjective
+when the functor is surjective on the object's endomorphisms, and bijective when the
+functor is bijective on the object's endomorphisms.
 -/
 
 public section
@@ -184,19 +185,22 @@ theorem mapEndAlgHom_injective [F.Faithful] (X : C) :
   apply F.map_injective
   simpa only [mapEndAlgHom_asHom] using congrArg End.asHom h
 
+/-- An additive linear functor surjective on an object's endomorphisms induces a
+surjective algebra homomorphism on its endomorphism algebra. -/
+theorem mapEndAlgHom_surjective (X : C)
+    (h : Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
+    Function.Surjective (F.mapEndAlgHom R X) := by
+  intro g
+  obtain ⟨f, hf⟩ := h g.asHom
+  refine ⟨End.of f, End.ext ?_⟩
+  simpa only [mapEndAlgHom_asHom] using hf
+
 /-- An additive linear functor bijective on an object's endomorphisms induces a
 bijective algebra homomorphism on its endomorphism algebra. -/
 theorem mapEndAlgHom_bijective (X : C)
     (h : Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
     Function.Bijective (F.mapEndAlgHom R X) := by
-  constructor
-  · intro f g hfg
-    apply End.ext
-    apply h.injective
-    simpa only [mapEndAlgHom_asHom] using congrArg End.asHom hfg
-  · intro g
-    obtain ⟨f, hf⟩ := h.surjective g.asHom
-    refine ⟨End.of f, End.ext ?_⟩
-    simpa only [mapEndAlgHom_asHom] using hf
+  refine ⟨fun f g hfg ↦ End.ext (h.injective ?_), F.mapEndAlgHom_surjective R X h.surjective⟩
+  simpa only [mapEndAlgHom_asHom] using congrArg End.asHom hfg
 
 end CategoryTheory.Functor

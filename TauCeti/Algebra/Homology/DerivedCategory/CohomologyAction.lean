@@ -31,12 +31,13 @@ from its image on cohomology by a nilpotent two-sided ideal of exponent at most 
 bounds).
 
 Over a commutative semiring `R`, `DerivedCategory.cohomologyAction` assumes `[Linear R C]`,
-`[Linear R (DerivedCategory C)]`, and `[∀ i : ℤ, (homologyFunctor C i).Linear R]`. When `R` is a
-commutative ring and `C` is `R`-linear, this module's public import of
+`[Linear R (DerivedCategory C)]`, and `[∀ i : ℤ, (homologyFunctor C i).Linear R]`, while
+`AlgHom.imageGhostIdealQuotientEquivCohomologyImage` additionally assumes `[CommRing R]`. When
+callers provide `[CommRing R]` and `[Linear R C]`, this module's public import of
 `TauCeti.Algebra.Homology.DerivedCategory.Linear` (which publicly imports
-`Mathlib.Algebra.Homology.DerivedCategory.Linear`) automatically supplies those `Linear`
-instances, as well as the commutative-ring assumption required by
-`AlgHom.imageGhostIdealQuotientEquivCohomologyImage`.
+`Mathlib.Algebra.Homology.DerivedCategory.Linear`) automatically supplies
+`[Linear R (DerivedCategory C)]` and `[∀ i : ℤ, (homologyFunctor C i).Linear R]` from those
+assumptions.
 
 Main declarations:
 
@@ -436,8 +437,11 @@ variable {R : Type t} [CommSemiring R] {C : Type u} [Category.{v} C] [Abelian C]
 theorem imageGhostIdeal_eq_ker_cohomologyAction_comp_val {H : Type t'} [Semiring H]
     [Algebra R H] {X : DerivedCategory C} (α : H →ₐ[R] CategoryTheory.End X) :
     α.imageGhostIdeal = RingHom.ker ((X.cohomologyAction R).comp α.range.val) := by
-  ext x
-  simp [mem_imageGhostIdeal_iff, CategoryTheory.End.isGhost_iff_cohomologyAction_eq_zero R]
+  have hghost : X.ghostIdeal.asIdeal = RingHom.ker X.cohomologyActionRingHom := by
+    ext f
+    rw [TwoSidedIdeal.mem_asIdeal, ghostIdeal, TwoSidedIdeal.mem_ker, RingHom.mem_ker]
+  rw [imageGhostIdeal, actionGhostKer, hghost, ← X.cohomologyAction_toRingHom R,
+    RingHom.ker_coe_toRingHom, AlgHom.comap_ker]
 
 end ImageGhostKer
 
