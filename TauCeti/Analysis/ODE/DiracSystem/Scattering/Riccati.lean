@@ -511,17 +511,14 @@ private theorem memLp_and_lpNorm_le_diracScatteringRiccati
     MemLp (fun s ↦ diracScatteringRiccati q s z) 2 (volume.restrict (Ici 0)) ∧
       lpNorm (fun s ↦ diracScatteringRiccati q s z) 2 (volume.restrict (Ici 0)) ≤
         lpNorm q 2 (volume.restrict (Ici 0)) / z.im := by
-  have hl : LocallyIntegrableOn q (Ici 0) :=
-    (locallyIntegrableOn_iff_locallyIntegrable_restrict isClosed_Ici).2
-      (hq.locallyIntegrable (by norm_num))
+  have hl : LocallyIntegrableOn q (Ici 0) := hq.locallyIntegrableOn one_le_two
   obtain ⟨hm, hn⟩ := memLp_and_lpNorm_le_of_causalExpVolterra_indicator_bound
     (rate := 2 * z.im) (c := 2) (by positivity) (by norm_num) (by norm_num) measurableSet_Ici hq
     ((continuousOn_diracScatteringRiccati_Ici hl hz.le).aestronglyMeasurable measurableSet_Ici)
     (by
       filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with s hs
       exact norm_diracScatteringRiccati_le_causalExpVolterra
-        (hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne)
-        hz.le le_rfl hs)
+        (hq.integrableOn_Icc_of_Ici one_le_two) hz.le le_rfl hs)
   refine ⟨hm, hn.trans_eq ?_⟩
   have hz' := hz.ne'
   field_simp
@@ -550,9 +547,7 @@ theorem exists_integrableOn_majorant_mul_diracScatteringRiccati
       ∀ z : ℂ, η ≤ z.im →
         IntegrableOn (fun s ↦ q s * diracScatteringRiccati q s z) (Ioi 0) ∧
         ∀ s ∈ Ioi (0 : ℝ), ‖q s * diracScatteringRiccati q s z‖ ≤ H s := by
-  have hl : LocallyIntegrableOn q (Ici 0) :=
-    (locallyIntegrableOn_iff_locallyIntegrable_restrict isClosed_Ici).2
-      (hq.locallyIntegrable (by norm_num))
+  have hl : LocallyIntegrableOn q (Ici 0) := hq.locallyIntegrableOn one_le_two
   let u := (Ici (0 : ℝ)).indicator (fun s ↦ ‖q s‖)
   let v := (2 : ℝ) • causalExpVolterra (2 * η) u
   have hu : MemLp u 2 volume :=
@@ -568,8 +563,7 @@ theorem exists_integrableOn_majorant_mul_diracScatteringRiccati
     rw [norm_mul]
     simp only [u, v, indicator_of_mem hs', Pi.smul_apply, smul_eq_mul]
     exact mul_le_mul_of_nonneg_left (norm_diracScatteringRiccati_le_causalExpVolterra
-      (hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne) hη.le hz
-      (mem_Ici.mp hs')) (norm_nonneg _)
+      (hq.integrableOn_Icc_of_Ici one_le_two) hη.le hz (mem_Ici.mp hs')) (norm_nonneg _)
   refine ⟨hH.mono' ?_ ?_, hpoint⟩
   · have hq' := (hq.mono_measure
       (Measure.restrict_mono Ioi_subset_Ici_self le_rfl)).aestronglyMeasurable

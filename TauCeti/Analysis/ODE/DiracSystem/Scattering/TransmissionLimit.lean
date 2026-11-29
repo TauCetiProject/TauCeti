@@ -89,8 +89,7 @@ theorem tendstoUniformlyOn_diracScatteringA (hq : MemLp q 2 (volume.restrict (Ic
   let P (t : ℝ) (z : ℂ) := ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z
   have hqI (t : ℝ) : MemLp q 2 (volume.restrict (Icc 0 t)) :=
     hq.mono_measure (Measure.restrict_mono Icc_subset_Ici_self le_rfl)
-  have hqi (t : ℝ) : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+  have hqi (t : ℝ) : IntegrableOn q (Icc 0 t) := hq.integrableOn_Icc_of_Ici one_le_two
   have hp := tendstoUniformlyOn_intervalIntegral_mul_diracScatteringRiccati hq hη
   have hbound (t : ℝ) (ht : 0 ≤ t) (z : ℂ) (hz : η ≤ z.im) : (P t z).re ≤ C := by
     have hz' := hη.trans_le hz
@@ -130,7 +129,7 @@ theorem differentiableOn_diracScatteringALimit (hq : MemLp q 2 (volume.restrict 
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   refine (differentiable_diracScatteringA ?_).differentiableOn
   rw [uIcc_of_le ht]
-  exact hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+  exact hq.integrableOn_Icc_of_Ici one_le_two
 
 /-- For a potential square-integrable on the positive half-line and `Im z > 0`, any limit of the
 finite transmission coefficients at `z` is `diracScatteringALimit q z`. When `q` is also
