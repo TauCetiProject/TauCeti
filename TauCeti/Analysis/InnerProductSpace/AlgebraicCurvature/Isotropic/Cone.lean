@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
-public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic
+public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.Basic
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.QuarterPinching
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+import TauCeti.Analysis.Normed.Module.HalfSpace
 
 /-!
 # The cones of nonnegative isotropic curvature
@@ -44,8 +45,8 @@ of both cones.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_picCone` and
   `TauCeti.FourTensor.comap_algebraicCurvaturePullback_pic2Cone`: orthogonal invariance.
 * `TauCeti.FourTensor.salient_pic2Cone`: the PIC2 cone is salient in dimension at least four.
-* `TauCeti.FourTensor.mem_interior_pic2Cone`: the interior of the PIC2 cone is the strict
-  condition.
+* `TauCeti.FourTensor.mem_interior_picCone` and `TauCeti.FourTensor.mem_interior_pic2Cone`: the
+  interiors are the strict conditions.
 * `TauCeti.FourTensor.nonempty_interior_pic2Cone` and
   `TauCeti.FourTensor.nonempty_interior_picCone`: both cones have nonempty interior.
 * `TauCeti.FourTensor.isotropicExpression_kulkarniNomizu_innerₗ`: the isotropic expression of
@@ -196,8 +197,32 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-! ### Interiors -/
 
+/-- An algebraic curvature tensor lies in the interior of the cone of nonnegative isotropic
+curvature exactly when its isotropic expression is positive on every orthonormal four-frame. -/
+@[simp]
+theorem mem_interior_picCone {r : algebraicCurvatureSubmodule V} :
+    r ∈ interior (picCone V : Set (algebraicCurvatureSubmodule V)) ↔
+      ∀ f : Fin 4 → V, Orthonormal ℝ f → 0 < isotropicExpression r.val f := by
+  have hset : (picCone V : Set (algebraicCurvatureSubmodule V)) =
+      {q | ∀ f ∈ {f : Fin 4 → V | Orthonormal ℝ f}, 0 ≤ pic2ExpressionL f 1 1 q} := by
+    ext q
+    simp [pic2ExpressionL_apply, isPICFourFrame_def, isotropicExpression_def]
+  rw [hset, interior_setOf_forall_mem_nonneg_apply (E := algebraicCurvatureSubmodule V)
+    isCompact_setOfPred_orthonormal
+    (continuousOn_clm_apply.mpr fun q ↦ by
+      simp only [pic2ExpressionL_apply]
+      exact (continuous_pic2Expression.comp ((Continuous.prodMk_right q.val).comp
+        (Continuous.prodMk_left ((1 : ℝ), (1 : ℝ))))).continuousOn)
+    fun f hf h ↦ by
+      have := congr($h ⟨constantCurvature V,
+        mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩)
+      simp only [pic2ExpressionL_apply, pic2Expression_constantCurvature hf, zero_apply] at this
+      norm_num at this]
+  simp [pic2ExpressionL_apply, isotropicExpression_def]
+
 /-- An algebraic curvature tensor lies in the interior of the PIC2 cone exactly when
 `pic2Expression` is positive on every orthonormal four-frame and all `l, m ∈ [-1, 1]`. -/
+@[simp]
 theorem mem_interior_pic2Cone {r : algebraicCurvatureSubmodule V} :
     r ∈ interior (pic2Cone V : Set (algebraicCurvatureSubmodule V)) ↔
       ∀ f : Fin 4 → V, Orthonormal ℝ f → ∀ l ∈ Icc (-1 : ℝ) 1,
@@ -237,14 +262,8 @@ is `2 ∑ᵢ h(fᵢ, fᵢ)`. -/
 theorem isotropicExpression_kulkarniNomizu_innerₗ (h : BilinForm ℝ V) {f : Fin 4 → V}
     (hf : Orthonormal ℝ f) :
     isotropicExpression (kulkarniNomizu h (innerₗ V)) f = 2 * ∑ i, h (f i) (f i) := by
-  have hone (i : Fin 4) : ⟪f i, f i⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hf.1 i, one_pow]
-  have hzero {i j : Fin 4} (hij : i ≠ j) : ⟪f i, f j⟫ = 0 := hf.2 hij
-  simp only [isotropicExpression_apply, kulkarniNomizu_apply, innerₗ_apply_apply, hone,
-    hzero (by decide : (0 : Fin 4) ≠ 2), hzero (by decide : (2 : Fin 4) ≠ 0),
-    hzero (by decide : (0 : Fin 4) ≠ 3), hzero (by decide : (3 : Fin 4) ≠ 0),
-    hzero (by decide : (1 : Fin 4) ≠ 2), hzero (by decide : (2 : Fin 4) ≠ 1),
-    hzero (by decide : (1 : Fin 4) ≠ 3), hzero (by decide : (3 : Fin 4) ≠ 1),
-    Fin.sum_univ_four]
+  simp [isotropicExpression_apply, kulkarniNomizu_apply, innerₗ_apply_apply,
+    orthonormal_iff_ite.mp hf, hf.1, Fin.sum_univ_four]
   ring
 
 /-- In dimension four, the isotropic expression of the Ricci-type tensor `h ⊙ g` on every
@@ -299,10 +318,8 @@ theorem not_salient_picCone (hV : Module.finrank ℝ V = 4) :
     have := congr(($h0).val ![b 0, b 2, b 0, b 2])
     simp [happly, b.inner_eq_ite] at this
   · refine mem_picCone.mpr <| (isPICFourFrame_def _).2 fun f hf ↦ ?_
-    rw [NegMemClass.coe_neg, ← neg_one_smul ℝ (kulkarniNomizu h (innerₗ V)),
-      isotropicExpression_def, pic2Expression_smul, ← isotropicExpression_def,
-      isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h hf, htr]
-    simp
+    rw [NegMemClass.coe_neg, isotropicExpression_neg,
+      isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h hf, htr, mul_zero, neg_zero]
 
 end DimensionFour
 

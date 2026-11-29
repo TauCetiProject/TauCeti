@@ -203,6 +203,16 @@ theorem isotropicExpression_apply (r : FourTensor V) (f : Fin 4 → V) :
     pic2Expression (c • r) f l m = c * pic2Expression r f l m := by
   simp only [pic2Expression_def, smul_apply, smul_eq_mul]; ring
 
+/-- `isotropicExpression` is homogeneous in the four-tensor. -/
+@[simp] theorem isotropicExpression_smul (c : ℝ) (r : FourTensor V) (f : Fin 4 → V) :
+    isotropicExpression (c • r) f = c * isotropicExpression r f :=
+  pic2Expression_smul c r f 1 1
+
+/-- `isotropicExpression` is odd in the four-tensor. -/
+@[simp] theorem isotropicExpression_neg (r : FourTensor V) (f : Fin 4 → V) :
+    isotropicExpression (-r) f = -isotropicExpression r f := by
+  rw [← neg_one_smul ℝ r, isotropicExpression_smul, neg_one_mul]
+
 /-- At `l = 0` and `m = 0`, `pic2Expression r f 0 0` reduces to `r ![f 0, f 2, f 0, f 2]`. -/
 @[simp] theorem pic2Expression_zero_zero (r : FourTensor V) (f : Fin 4 → V) :
     pic2Expression r f 0 0 = r ![f 0, f 2, f 0, f 2] := by simp [pic2Expression_def]
