@@ -21,20 +21,20 @@ full simplex on its vertices, these are the two-dimensional faces of the simplex
 coboundary is nonzero, so its cardinality is the size of the coboundary of `G`. They need not
 be triangles of `G` in the sense of `G.cliqueFinset 3`: a triple spanning a single edge is odd.
 On a linearly ordered vertex type,
-`SimpleGraph.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd` identifies these
+`SimpleGraph.card_filter_lt_xor_adj_triple_eq_card_oddTripleFinset` identifies these
 three-element sets bijectively with the strictly increasing triples `(u, v, w)` satisfying
 `Xor (G.Adj u v) (Xor (G.Adj v w) (G.Adj w u))`.
 
 The main results count these triples by vertex degrees and establish cut-switching invariance:
 `#G.oddTripleFinset + 2 * ∑ v, (G.degree v).choose 2 = (card V - 2) * #G.edgeFinset +
 4 * #(G.cliqueFinset 3)`, `#G.oddTripleFinset + ∑ v, G.degree v ^ 2 = card V * #G.edgeFinset` for
-triangle-free graphs (Kozlov, equation (2.5)), `#G.oddTripleFinset = (card V - 2) * #G.edgeFinset`
-when every vertex has degree at most `1`, and
+triangle-free graphs, `#G.oddTripleFinset = (card V - 2) * #G.edgeFinset` when every vertex has
+degree at most `1`, and
 `(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).oddTripleFinset = G.oddTripleFinset`.
 
-The identity is the general counting step behind the odd-triangle counts of binary cochains
-on a simplex in D. N. Kozlov, *The first Cheeger constant of a simplex*, arXiv:1610.07136v2,
-cf. (2.5) and Lemma 3.10, where the graphs are bipartite and the clique term is absent.
+The degree-square identity is a general triangle-free double count behind the related bipartite
+odd-triangle calculation in D. N. Kozlov, *The first Cheeger constant of a simplex*,
+arXiv:1610.07136v2, Lemma 3.10 (cf. equation (2.5)).
 -/
 
 public section
@@ -264,9 +264,11 @@ theorem CliqueFree.card_oddTripleFinset_add_two_mul_sum_degree_choose_two
   rw [G.card_oddTripleFinset_add_two_mul_sum_degree_choose_two, hG.cliqueFinset, card_empty,
     mul_zero, add_zero]
 
-/-- **Kozlov's odd-triangle identity**: in a `3`-clique-free finite graph, the number of `3`-vertex
-subsets spanning an odd number of edges plus the sum of squared vertex degrees equals
-`Fintype.card V * #G.edgeFinset` (Kozlov, arXiv:1610.07136v2, equation (2.5)). -/
+/-- **Triangle-free odd-triple degree-square identity**: in a `3`-clique-free finite graph, the
+number of `3`-vertex subsets spanning an odd number of edges plus the sum of squared vertex degrees
+equals `Fintype.card V * #G.edgeFinset`. This general triangle-free double count underlies the
+related bipartite calculation in D. N. Kozlov, *The first Cheeger constant of a simplex*,
+arXiv:1610.07136v2, Lemma 3.10. -/
 theorem card_oddTripleFinset_add_sum_degree_sq (hG : G.CliqueFree 3) :
     #G.oddTripleFinset + ∑ v : V, G.degree v ^ 2 = Fintype.card V * #G.edgeFinset := by
   by_cases hV : Fintype.card V < 2
@@ -373,15 +375,10 @@ variable {V : Type*} [Fintype V] [LinearOrder V] (G : SimpleGraph V) [DecidableR
 /-- On a finite linear order, strictly increasing triples `(u, v, w)` with odd edge parity around
 the triangle correspond bijectively to `3`-element subsets of `V` spanning an odd number of edges
 in `G`. -/
-theorem card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd :
+theorem card_filter_lt_xor_adj_triple_eq_card_oddTripleFinset :
     #{t : V × V × V | t.1 < t.2.1 ∧ t.2.1 < t.2.2 ∧
         Xor (G.Adj t.1 t.2.1) (Xor (G.Adj t.2.1 t.2.2) (G.Adj t.2.2 t.1))} =
-      #{s ∈ (univ : Finset V).powersetCard 3 |
-        Odd #{e ∈ G.edgeFinset | e.toFinset ⊆ s}} := by
-  have hfinset : {s ∈ (univ : Finset V).powersetCard 3 |
-      Odd #{e ∈ G.edgeFinset | e.toFinset ⊆ s}} = G.oddTripleFinset := by
-    simp only [oddTripleFinset, filter_edgeFinset_toFinset_subset]
-  rw [hfinset]
+      #G.oddTripleFinset := by
   simp_rw [← triple_mem_oddTripleFinset_iff_cyclic]
   exact Set.powersetCard.card_filter_lt_triple_eq_card_of_card_eq_three G.oddTripleFinset
     fun _ hs => (mem_oddTripleFinset.mp hs).1
@@ -391,12 +388,7 @@ each odd triple is `{u, v, w}` for exactly one such triple. -/
 theorem card_oddTripleFinset_eq_sum :
     #G.oddTripleFinset = ∑ u : V, ∑ v : V, ∑ w : V,
       if u < v ∧ v < w ∧ Xor (G.Adj u v) (Xor (G.Adj u w) (G.Adj v w)) then 1 else 0 := by
-  have hcard : #G.oddTripleFinset =
-      #{t : V × V × V | t.1 < t.2.1 ∧ t.2.1 < t.2.2 ∧
-        Xor (G.Adj t.1 t.2.1) (Xor (G.Adj t.2.1 t.2.2) (G.Adj t.2.2 t.1))} := by
-    simpa only [oddTripleFinset, filter_edgeFinset_toFinset_subset] using
-      G.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd.symm
-  rw [hcard, card_filter]
+  rw [← G.card_filter_lt_xor_adj_triple_eq_card_oddTripleFinset, card_filter]
   simp_rw [Fintype.sum_prod_type]
   refine sum_congr rfl fun u _ ↦ sum_congr rfl fun v _ ↦ sum_congr rfl fun w _ ↦ ?_
   simp only [G.adj_comm w u, xor_comm (G.Adj v w)]

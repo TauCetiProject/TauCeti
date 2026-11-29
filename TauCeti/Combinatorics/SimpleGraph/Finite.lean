@@ -34,12 +34,11 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   edges share a vertex with an edge of a finite set of edges.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
   graph it generates.
-* `SimpleGraph.edgeFinset_edge_of_ne`, `SimpleGraph.card_edgeFinset_edge_of_ne` — the edge finset
-  and cardinality of a single-edge graph `SimpleGraph.edge u v` (`u ≠ v`).
+* `SimpleGraph.edgeFinset_edge_of_ne` — the edge finset of a single-edge graph
+  `SimpleGraph.edge u v` (`u ≠ v`).
 * `SimpleGraph.edgeFinset_inter_sym2_triple`, `SimpleGraph.card_edgeFinset_inter_sym2_triple`,
-  `SimpleGraph.edgeFinset_inter_sym2_triple_subset`, and
-  `SimpleGraph.edgeFinset_inter_sym2_triple_of_adj_of_not_adj` — edges of `G` spanned by a vertex
-  triple `{a, b, c}`.
+  and `SimpleGraph.edgeFinset_inter_sym2_triple_subset` — edges of `G` spanned by a vertex triple
+  `{a, b, c}`.
 * `SimpleGraph.SymmDiff.edgeSetFintype` and `SimpleGraph.edgeFinset_symmDiff` — finite edge-set
   instance and edge finset of `G₁ ∆ G₂`.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
@@ -129,11 +128,6 @@ theorem edgeFinset_edge_of_ne {u v : V} (huv : u ≠ v) [Fintype (edge u v).edge
     (edge u v).edgeFinset = {s(u, v)} :=
   coe_injective <| by rw [coe_edgeFinset, Finset.coe_singleton, edgeSet_edge_of_ne huv]
 
-/-- A single-edge graph `SimpleGraph.edge u v` (`u ≠ v`) has `1` edge. -/
-theorem card_edgeFinset_edge_of_ne {u v : V} (huv : u ≠ v) [Fintype (edge u v).edgeSet] :
-    #(edge u v).edgeFinset = 1 := by
-  rw [edgeFinset_edge_of_ne huv, card_singleton]
-
 /-- The edges of `G` spanned by three vertices `a`, `b`, `c` are the candidate pairs among
 `{s(a, b), s(a, c), s(b, c)}` that belong to `G.edgeSet`. -/
 theorem edgeFinset_inter_sym2_triple [DecidableEq V] {G : SimpleGraph V} [Fintype G.edgeSet]
@@ -171,20 +165,6 @@ theorem edgeFinset_inter_sym2_triple_subset [DecidableEq V] {G : SimpleGraph V}
   classical
   rw [edgeFinset_inter_sym2_triple]
   exact filter_subset _ _
-
-/-- When `a` and `b` are adjacent in `G` and `c` is adjacent to neither `a` nor `b`, the only
-edge of `G` spanned by `{a, b, c}` is `s(a, b)`. -/
-theorem edgeFinset_inter_sym2_triple_of_adj_of_not_adj [DecidableEq V] {G : SimpleGraph V}
-    [Fintype G.edgeSet] {a b c : V} (hab : G.Adj a b) (hac : ¬ G.Adj a c) (hbc : ¬ G.Adj b c) :
-    G.edgeFinset ∩ ({a, b, c} : Finset V).sym2 = {s(a, b)} := by
-  classical
-  rw [edgeFinset_inter_sym2_triple]
-  ext e
-  simp only [mem_filter, mem_insert, mem_singleton]
-  exact ⟨fun ⟨hmem, he⟩ ↦ hmem.elim id
-      (fun h ↦ h.elim (fun h' ↦ (hac (G.mem_edgeSet.mp (h' ▸ he))).elim)
-        (fun h' ↦ (hbc (G.mem_edgeSet.mp (h' ▸ he))).elim)),
-    fun h ↦ ⟨Or.inl h, h ▸ G.mem_edgeSet.mpr hab⟩⟩
 
 /-- The edge set of `G₁ ∆ G₂` is finite whenever both `G₁.edgeSet` and `G₂.edgeSet` are finite. -/
 @[instance_reducible, expose]

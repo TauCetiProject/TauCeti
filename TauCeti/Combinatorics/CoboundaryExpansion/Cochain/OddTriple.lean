@@ -34,12 +34,8 @@ namespace SimpleGraph
 theorem defect_toCochain {V Γ : Type*} [Fintype V] [LinearOrder V] [Group Γ] (G : SimpleGraph V)
     [DecidableRel G.Adj] (ℓ : GroupNorm Γ) {c : Γ} (hc : c * c = 1) :
     (G.toCochain hc).defect ℓ = #G.oddTripleFinset * ℓ c := by
-  have hcard : #G.oddTripleFinset =
-      #{t : V × V × V | t.1 < t.2.1 ∧ t.2.1 < t.2.2 ∧
-        Xor (G.Adj t.1 t.2.1) (Xor (G.Adj t.2.1 t.2.2) (G.Adj t.2.2 t.1))} := by
-    simpa only [oddTripleFinset_def, filter_edgeFinset_toFinset_subset] using
-      G.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd.symm
-  rw [TauCeti.Cochain.defect_complete, hcard]
+  rw [TauCeti.Cochain.defect_complete,
+    ← G.card_filter_lt_xor_adj_triple_eq_card_oddTripleFinset]
   simp_rw [G.holonomy_toCochain hc, apply_ite ℓ, map_one_eq_zero ℓ, ← sum_filter, filter_filter,
     sum_const, nsmul_eq_mul, and_assoc]
 

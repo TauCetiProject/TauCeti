@@ -110,9 +110,12 @@ theorem sum_filter_lt_movedNorm_triple_ite_isSwap (G : SimpleGraph V) [Decidable
           (if G.Adj t.2.1 t.2.2 then τ else 1) * (if G.Adj t.2.2 t.1 then τ else 1))) =
       2 * (#{s ∈ (univ : Finset V).powersetCard 3 |
         Odd #{e ∈ G.edgeFinset | e.toFinset ⊆ s}} : ℝ) := by
+  have hfinset : {s ∈ (univ : Finset V).powersetCard 3 |
+      Odd #{e ∈ G.edgeFinset | e.toFinset ⊆ s}} = G.oddTripleFinset := by
+    simp only [oddTripleFinset_def, filter_edgeFinset_toFinset_subset]
   simp_rw [movedNorm_mul_triple_ite_isSwap hτ]
-  rw [sum_ite_zero_eq_nsmul, nsmul_eq_mul, mul_comm _ (2 : ℝ), filter_filter,
-    ← G.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd]
+  rw [sum_ite_zero_eq_nsmul, nsmul_eq_mul, mul_comm _ (2 : ℝ), filter_filter, hfinset,
+    ← G.card_filter_lt_xor_adj_triple_eq_card_oddTripleFinset]
   congr 3
   ext t
   simp [and_assoc]
