@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.RamificationGroup
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.Invariant.Profinite
@@ -15,7 +17,6 @@ import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Galois
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Conjugacy of the extensions of a valuation subring to an infinite Galois extension
@@ -57,6 +58,9 @@ contains `B` and has a centre `P_A` on `B`, a prime lying over the maximal ideal
   orbit.
 * `ValuationSubring.exists_smul_eq_of_comap_eq_of_surjective`: the same for a group mapping onto
   `Gal(L/K)`.
+* `ValuationSubring.isGaloisGroup_decompositionSubgroup_of_eq_top`: a full decomposition group
+  acts with fixed ring the pullback of the valuation subring to the base field. The field-level
+  counterpart is Mathlib's `InfiniteGalois.mem_range_algebraMap_iff_fixed`.
 
 ## References
 
@@ -98,6 +102,20 @@ private theorem mem_centerIdeal_algebraMap_iff {O : ValuationSubring K} {A : Val
   rw [← hP.algebraMap_mem_nonunits_iff, ← IsScalarTower.algebraMap_apply,
     IsScalarTower.algebraMap_apply _ K L, ← coe_mem_nonunits_iff, mem_nonunits_comap,
     ValuationSubring.algebraMap_apply]
+
+/-- In a Galois field extension, if the decomposition group of a valuation subring is full,
+it acts on the valuation subring with fixed ring its pullback. -/
+theorem isGaloisGroup_decompositionSubgroup_of_eq_top (B : ValuationSubring L) [IsGalois K L]
+    (hB : B.decompositionSubgroup K = ⊤) :
+    IsGaloisGroup (B.decompositionSubgroup K) (B.comap (algebraMap K L)) B := by
+  refine ⟨inferInstance, inferInstance, ⟨fun b hb ↦ ?_⟩⟩
+  have hfix (g : L ≃ₐ[K] L) : g (b : L) = b := by
+    have hg : g ∈ B.decompositionSubgroup K := hB ▸ Subgroup.mem_top g
+    simpa only [coe_decompositionSubgroup_smul] using congrArg Subtype.val (hb ⟨g, hg⟩)
+  have hb_range : b ∈ Set.range ((B : Set L).restrictPreimage (algebraMap K L)) := by
+    rw [Set.range_restrictPreimage]
+    exact (InfiniteGalois.mem_range_algebraMap_iff_fixed (b : L)).mpr hfix
+  exact hb_range
 
 variable [IsGalois K L]
 

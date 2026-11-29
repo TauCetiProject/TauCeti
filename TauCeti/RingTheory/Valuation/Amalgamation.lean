@@ -102,9 +102,7 @@ theorem exists_comap_eq_of_comap_eq (V₁ : ValuationSubring K₁) (V₂ : Valua
   -- `V₁` and `V₂` are local algebras over `V₀ = V₁ ∩ K₀ = V₂ ∩ K₀`, flat since torsion-free
   set V₀ := V₁.comap (algebraMap K₀ K₁)
   have h₂ (x) (hx : x ∈ V₀) : algebraMap K₀ K₂ x ∈ V₂ := by rw [h] at hx; exact hx
-  let : Algebra V₀ V₁ := ((algebraMap K₀ K₁).restrict V₀ V₁ fun _ hx ↦ hx).toAlgebra
   let : Algebra V₀ V₂ := ((algebraMap K₀ K₂).restrict V₀ V₂ h₂).toAlgebra
-  have : IsLocalHom (algebraMap V₀ V₁) := isLocalHom_restrict V₁ _ rfl
   have : IsLocalHom (algebraMap V₀ V₂) := isLocalHom_restrict V₂ _ h
   have : Module.Flat V₀ V₁ := Module.Flat.of_algebraMap_injective_of_isBezout fun _ _ hab ↦
     Subtype.ext ((algebraMap K₀ K₁).injective (congrArg Subtype.val hab))
