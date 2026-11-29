@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.PrimeCounting.MediumPrimeProducts.Basic
 import Mathlib.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
@@ -32,8 +31,7 @@ as `x → ∞`, for each fixed `m`.
 
 ## Main results
 
-* `TauCeti.tendsto_card_mediumPrimes_div_div_log`, `TauCeti.isEquivalent_card_mediumPrimes`:
-  `k(x) / (x / log x) → 1 / 2`, that is `k(x) ∼ x / (2 log x)`.
+* `TauCeti.isEquivalent_card_mediumPrimes`: `k(x) ∼ x / (2 log x)`.
 * `TauCeti.tendsto_card_mediumPrimes_atTop`: `k(x)` tends to infinity.
 * `TauCeti.isEquivalent_card_mediumPrimeProducts`: `#N_m(x) ∼ (x / log x) ^ m / (2 ^ m * m!)`.
 
@@ -51,7 +49,7 @@ open scoped Topology
 namespace TauCeti
 
 /-- The number of primes in `[x / 2, x]`, divided by `x / log x`, tends to `1 / 2`. -/
-theorem tendsto_card_mediumPrimes_div_div_log :
+private theorem tendsto_card_mediumPrimes_div_div_log :
     Tendsto (fun x : ℝ ↦ (#(mediumPrimes x) : ℝ) / (x / Real.log x)) atTop (𝓝 (1 / 2)) := by
   have hden : Tendsto (fun x : ℝ ↦ x / Real.log x) atTop atTop := TauCeti.Real.tendsto_div_log_atTop
   have hD : Tendsto (fun x : ℝ ↦ ((primeCounting ⌊x⌋₊ : ℝ) - primeCounting ⌊x / 2⌋₊) /

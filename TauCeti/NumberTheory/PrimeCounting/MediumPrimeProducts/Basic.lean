@@ -100,10 +100,11 @@ theorem mediumPrimes_nonempty_iff : (mediumPrimes x).Nonempty ↔ 2 ≤ x := by
 
 /-- The primes up to `x` are the primes in `[x / 2, x]` together with the primes up to `x / 2`,
 for every real `x`. Only a prime equal to `x / 2` is in both sets. -/
+@[simp]
 theorem mediumPrimes_union_primesLE (x : ℝ) :
     mediumPrimes x ∪ primesLE ⌊x / 2⌋₊ = primesLE ⌊x⌋₊ := by
   ext p
-  rw [mem_union, mem_mediumPrimes, mem_primesLE, mem_primesLE]
+  simp only [mem_union, mem_mediumPrimes, mem_primesLE]
   constructor
   · rintro (⟨hp, -, hpx⟩ | ⟨hp2, hp⟩)
     · exact ⟨le_floor hpx, hp⟩
@@ -119,9 +120,9 @@ theorem mediumPrimes_union_primesLE (x : ℝ) :
 `x`; in additive form, `π(x) ≤ #{p prime : x / 2 ≤ p ≤ x} + π(x / 2)`. -/
 theorem primeCounting_le_card_mediumPrimes_add_primeCounting (x : ℝ) :
     primeCounting ⌊x⌋₊ ≤ #(mediumPrimes x) + primeCounting ⌊x / 2⌋₊ := by
-  rw [← primesLE_card_eq_primeCounting, ← primesLE_card_eq_primeCounting,
-    ← mediumPrimes_union_primesLE]
-  exact card_union_le _ _
+  have h : #(mediumPrimes x ∪ primesLE ⌊x / 2⌋₊) ≤ #(mediumPrimes x) + #(primesLE ⌊x / 2⌋₊) :=
+    card_union_le _ _
+  simpa only [mediumPrimes_union_primesLE, primesLE_card_eq_primeCounting] using h
 
 /-- Including the lower endpoint adds at most one prime to the count `π(x) - π(x / 2)` of the
 primes in `(x / 2, x]`, for every real `x`; in additive form,
@@ -132,10 +133,11 @@ theorem card_mediumPrimes_add_primeCounting_le_primeCounting_add_one (x : ℝ) :
     obtain ⟨hc1, hc2⟩ := mem_inter.1 hc
     obtain ⟨hc2, hcp⟩ := mem_primesLE.1 hc2
     exact le_antisymm ((le_floor_iff' hcp.ne_zero).1 hc2) (mem_mediumPrimes.1 hc1).2.1
-  rw [← primesLE_card_eq_primeCounting, ← primesLE_card_eq_primeCounting,
-    ← card_union_add_card_inter, mediumPrimes_union_primesLE]
-  exact Nat.add_le_add_left (card_le_one.2 fun a ha b hb ↦
-    Nat.cast_injective (R := ℝ) ((key a ha).trans (key b hb).symm)) _
+  have h : #(mediumPrimes x) + #(primesLE ⌊x / 2⌋₊) ≤
+      #(mediumPrimes x ∪ primesLE ⌊x / 2⌋₊) + 1 :=
+    (card_union_add_card_inter _ _).symm.trans_le (Nat.add_le_add_left (card_le_one.2
+      fun a ha b hb ↦ Nat.cast_injective (R := ℝ) ((key a ha).trans (key b hb).symm)) _)
+  simpa only [mediumPrimes_union_primesLE, primesLE_card_eq_primeCounting] using h
 
 /-! ### Products of distinct primes in `[x / 2, x]` -/
 
