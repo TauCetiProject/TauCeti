@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Measurability of invariant probabilities
@@ -26,21 +27,14 @@ measurable set. -/
 theorem measurableSet_invariantProbabilities {X : Type*} [MeasurableSpace X]
     [CountablyGenerated X] {T : X → X} (hT : Measurable T) :
     MeasurableSet (invariantProbabilities T) := by
-  have hF : Measurable (fun ν : ProbabilityMeasure X ↦ ν.map T) := by
-    let f (ν : ProbabilityMeasure X) : ProbabilityMeasure X :=
-      ⟨(ν : Measure X).map T, (Measure.isProbabilityMeasure_map_iff
-        (μ := (ν : Measure X)) hT.aemeasurable).2 inferInstance⟩
-    have hm : Measurable f := ((Measure.measurable_map T hT).comp measurable_subtypeVal).subtype_mk
-    have heq : (fun ν : ProbabilityMeasure X ↦ ν.map T) = f := funext fun ν ↦
-      ProbabilityMeasure.toMeasure_injective (ProbabilityMeasure.toMeasure_map ν)
-    exact heq.symm ▸ hm
   rw [invariantProbabilities_eq_setOf_map_eq hT]
   let u := TauCeti.MeasureTheory.probabilityMeasureCode (α := X)
   have heq : {ν : ProbabilityMeasure X | ν.map T = ν} = {ν | u (ν.map T) = u ν} :=
     Set.ext fun _ ↦ TauCeti.MeasureTheory.probabilityMeasureCode_injective.eq_iff.symm
   rw [heq]
   exact measurableSet_eq_fun
-    (TauCeti.MeasureTheory.measurable_probabilityMeasureCode.comp hF)
+    (TauCeti.MeasureTheory.measurable_probabilityMeasureCode.comp
+      (TauCeti.MeasureTheory.measurable_probabilityMeasure_map hT))
     TauCeti.MeasureTheory.measurable_probabilityMeasureCode
 
 end TauCeti

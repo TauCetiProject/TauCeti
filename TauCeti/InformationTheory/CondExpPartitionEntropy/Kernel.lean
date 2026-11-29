@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.CondDistrib
+import TauCeti.InformationTheory.PartitionEntropy.Kernel
 
 /-!
 # Partition entropy conditioned on a kernel parameter
@@ -26,19 +27,10 @@ namespace TauCeti
 variable {S X ι : Type*} [mS : MeasurableSpace S] [MeasurableSpace X]
   (ρ : Measure S) [IsProbabilityMeasure ρ] (κ : Kernel S X) [IsMarkovKernel κ]
 
-omit [IsMarkovKernel κ] in
-/-- The entropy of a measurable countable label is a measurable function of the kernel parameter. -/
-theorem measurable_countablePartitionEntropy_kernel [Countable ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] {a : X → ι} (ha : Measurable a) :
-    Measurable fun s ↦ countablePartitionEntropy (κ s) a := by
-  simp only [countablePartitionEntropy_def, measureReal_def]
-  exact Measurable.tsum fun i ↦
-    (ENNReal.measurable_ofReal.comp continuous_negMulLog.measurable).comp
-      ((κ.measurable_coe (ha (measurableSet_singleton i))).ennreal_toReal)
-
 /-- Conditional atom probabilities for a kernel-product law are given by evaluating the kernel
 on the atom at the first coordinate. -/
-theorem condAtomProb_comp_snd_ae_eq [StandardBorelSpace X] [Nonempty X] {a : X → ι} {i : ι}
+theorem _root_.MeasureTheory.Measure.condAtomProb_comp_snd_ae_eq [StandardBorelSpace X]
+    [Nonempty X] {a : X → ι} {i : ι}
     (ha : MeasurableSet (a ⁻¹' {i})) :
     condAtomProb (ρ ⊗ₘ κ) (mS.comap Prod.fst) (a ∘ Prod.snd) i =ᵐ[ρ ⊗ₘ κ]
       fun z ↦ (κ z.1).real (a ⁻¹' {i}) := by
@@ -61,16 +53,17 @@ theorem condAtomProb_comp_snd_ae_eq [StandardBorelSpace X] [Nonempty X] {a : X �
 
 /-- Conditional entropy given the parameter in a joint kernel law is the integral of the fiber
 entropies. -/
-theorem condExpCountablePartitionEntropy_comp_snd [StandardBorelSpace X] [Nonempty X]
+theorem _root_.MeasureTheory.Measure.condExpCountablePartitionEntropy_comp_snd
+    [StandardBorelSpace X] [Nonempty X]
     [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι] {a : X → ι}
     (ha : Measurable a) :
     condExpCountablePartitionEntropy (ρ ⊗ₘ κ) (mS.comap Prod.fst) (a ∘ Prod.snd) =
       ∫⁻ s, countablePartitionEntropy (κ s) a ∂ρ := by
   rw [condExpCountablePartitionEntropy_congr (fun i ↦
-    (condAtomProb_comp_snd_ae_eq ρ κ (ha (measurableSet_singleton i))).symm)]
+    (ρ.condAtomProb_comp_snd_ae_eq κ (ha (measurableSet_singleton i))).symm)]
   calc
     _ = ∫⁻ s, countablePartitionEntropy (κ s) a ∂((ρ ⊗ₘ κ).map Prod.fst) := by
-      rw [lintegral_map (measurable_countablePartitionEntropy_kernel κ ha) measurable_fst]
+      rw [lintegral_map (κ.measurable_countablePartitionEntropy ha) measurable_fst]
       simp only [countablePartitionEntropy_def]
     _ = _ := by rw [← Measure.fst, Measure.fst_compProd]
 

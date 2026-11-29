@@ -15,6 +15,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 import TauCeti.InformationTheory.CondExpPartitionEntropy.Filtration
 import TauCeti.InformationTheory.PartitionEntropy.Finite
+import TauCeti.InformationTheory.PartitionEntropy.Kernel
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 
 /-!
@@ -45,7 +46,7 @@ theorem measurable_partitionEntropyRate_kernel [Countable ι] (hT : Measurable T
     Measurable fun s ↦ partitionEntropyRate (κ s) T a := by
   simp only [partitionEntropyRate_def]
   exact Measurable.iInf fun n ↦
-    (measurable_countablePartitionEntropy_kernel κ (measurable_iteratedPartitionLabel hT ha _)).div
+    (κ.measurable_countablePartitionEntropy (measurable_iteratedPartitionLabel hT ha _)).div
       measurable_const
 
 variable [StandardBorelSpace X] [Nonempty X] [Finite ι]
@@ -69,10 +70,12 @@ private theorem partitionEntropyRate_le_lintegral_countablePartitionEntropy
         simp only [hσ]
         exact MeasurableSpace.comap_mono (monotone_comap_finiteGeneratingLabel S h),
       fun n ↦ (hb n).comap_le⟩
+  -- The comap identities below are phrased in terms of the labels defining each stage.
+  have hstage (n : ℕ) : ℱ n = MeasurableSpace.comap (b n) inferInstance := rfl
   have hsup : (⨆ n, ℱ n) = mS.comap Prod.fst := by
-    simp_rw [show ∀ n, ℱ n = MeasurableSpace.comap (b n) inferInstance from fun _ ↦ rfl, hσ]
+    simp_rw [hstage, hσ]
     rw [← MeasurableSpace.comap_iSup, iSup_comap_finiteGeneratingLabel]
-  rw [← condExpCountablePartitionEntropy_comp_snd ρ κ ha,
+  rw [← ρ.condExpCountablePartitionEntropy_comp_snd κ ha,
     ← IsFactorMap.snd_compProd.partitionEntropyRate_comp hU.quasiMeasurePreserving hT ha,
     ← hsup, condExpCountablePartitionEntropy_eq_ofReal]
   refine ge_of_tendsto'
@@ -82,7 +85,7 @@ private theorem partitionEntropyRate_le_lintegral_countablePartitionEntropy
     rw [IsFactorMap.fst_compProd.partitionEntropyRate_comp hU.quasiMeasurePreserving measurable_id
       (measurable_finiteGeneratingLabel S n)]
     exact partitionEntropyRate_id (countablePartitionEntropy_ne_top ρ _)
-  simpa only [show ℱ n = MeasurableSpace.comap (b n) inferInstance from rfl,
+  simpa only [hstage n,
     Function.comp_apply, ← ofReal_condExpPartitionEntropy_comap_eq_conditionalPartitionEntropy
     (hb n) (fun i ↦ ((ha.comp measurable_snd) (measurableSet_singleton i)).nullMeasurableSet),
     hzero, zero_add] using
@@ -98,7 +101,7 @@ private theorem tendsto_lintegral_normalized_block_kernel (hT : Measurable T)
   let c : ℝ≥0∞ := ENNReal.ofReal (Real.log (Fintype.card ι))
   refine tendsto_lintegral_filter_of_dominated_convergence (fun _ ↦ c)
     (.of_forall fun n ↦
-      (measurable_countablePartitionEntropy_kernel κ
+      (κ.measurable_countablePartitionEntropy
         (measurable_iteratedPartitionLabel hT ha n)).div measurable_const)
     (.of_forall fun n ↦ hκ.mono fun s hs ↦ ?_) (by simp [c])
     (hκ.mono fun s hs ↦ tendsto_partitionEntropyRate hs ha)
@@ -119,16 +122,17 @@ private theorem lintegral_normalized_block_kernel_le [Countable ι] (hT : Measur
   have hA := measurable_iteratedPartitionLabel hT ha n
   have h := condExpCountablePartitionEntropy_le (μ := ρ ⊗ₘ κ)
     (mS.comap Prod.fst) (A ∘ Prod.snd)
-  rw [condExpCountablePartitionEntropy_comp_snd ρ κ hA,
+  rw [ρ.condExpCountablePartitionEntropy_comp_snd κ hA,
     countablePartitionEntropy_comp_of_measurePreserving
       (IsFactorMap.snd_compProd (T := T)).measurePreserving hA] at h
   simp only [div_eq_mul_inv, lintegral_mul_const _
-    (measurable_countablePartitionEntropy_kernel κ hA)]
+    (κ.measurable_countablePartitionEntropy hA)]
   exact mul_le_mul_left h _
 
 /-- The rate of a finite label under a measurable mixture of invariant probabilities is the
 integral of its rates in the fibers. -/
-theorem partitionEntropyRate_kernel_comp [CountablyGenerated S] (hT : Measurable T)
+private theorem partitionEntropyRate_kernel_comp_of_countablyGenerated [CountablyGenerated S]
+    (hT : Measurable T)
     (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) {a : X → ι} (ha : Measurable a) :
     partitionEntropyRate (κ ∘ₘ ρ) T a = ∫⁻ s, partitionEntropyRate (κ s) T a ∂ρ := by
   have hν := measurePreserving_kernel_comp_of_ae hT hκ
@@ -140,7 +144,7 @@ theorem partitionEntropyRate_kernel_comp [CountablyGenerated S] (hT : Measurable
     (hT.iterate n) (hκ.mono fun _ hs ↦ hs.iterate n) (measurable_iteratedPartitionLabel hT ha n)
   rw [partitionEntropyRate_iterate_iteratedPartitionLabel hν ha n, mul_comm] at h
   simp_rw [div_eq_mul_inv]
-  rw [lintegral_mul_const _ (measurable_countablePartitionEntropy_kernel κ
+  rw [lintegral_mul_const _ (κ.measurable_countablePartitionEntropy
     (measurable_iteratedPartitionLabel hT ha n)), ← div_eq_mul_inv]
   have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast Nat.ne_zero_of_lt hn
   exact (ENNReal.le_div_iff_mul_le (Or.inl hn0) (Or.inl (ENNReal.natCast_ne_top n))).2 h
@@ -157,25 +161,12 @@ theorem aemeasurable_measureEntropy_kernel (hT : Measurable T)
   exact hm.aemeasurable.congr (hκ.mono fun _ hs ↦
     (measureEntropy_eq_iSup_partitionEntropyRate_finiteGeneratingLabel hs).symm)
 
-private theorem measureEntropy_kernel_comp_of_countablyGenerated [CountablyGenerated S]
-    (hT : Measurable T) (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
-    measureEntropy (κ ∘ₘ ρ) T = ∫⁻ s, measureEntropy (κ s) T ∂ρ := by
-  rw [measureEntropy_eq_iSup_partitionEntropyRate_finiteGeneratingLabel
-    (measurePreserving_kernel_comp_of_ae hT hκ)]
-  simp_rw [partitionEntropyRate_kernel_comp hT hκ (measurable_finiteGeneratingLabel X _)]
-  rw [← lintegral_iSup
-    (fun n ↦ measurable_partitionEntropyRate_kernel hT (measurable_finiteGeneratingLabel X n))
-    (fun _ _ h s ↦ monotone_partitionEntropyRate_finiteGeneratingLabel h)]
-  exact lintegral_congr_ae (hκ.mono fun _ hs ↦
-    (measureEntropy_eq_iSup_partitionEntropyRate_finiteGeneratingLabel hs).symm)
-
 omit [Nonempty X] in
-/-- **Jacobs' entropy formula.** The measure entropy of a measurable mixture of invariant
-probabilities on a standard Borel space is the integral of their measure entropies. The
-parameter space may carry any measurable structure, and the value may be infinite. -/
-theorem measureEntropy_kernel_comp (hT : Measurable T)
-    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
-    measureEntropy (κ ∘ₘ ρ) T = ∫⁻ s, measureEntropy (κ s) T ∂ρ := by
+/-- For a finite measurable label, the entropy rate under a measurable mixture of invariant
+probabilities is the integral of the rates in the fibers. -/
+theorem partitionEntropyRate_kernel_comp (hT : Measurable T)
+    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) {a : X → ι} (ha : Measurable a) :
+    partitionEntropyRate (κ ∘ₘ ρ) T a = ∫⁻ s, partitionEntropyRate (κ s) T a ∂ρ := by
   let : Nonempty X := nonempty_of_isProbabilityMeasure (κ ∘ₘ ρ)
   -- Reindex by the probability law of each fiber. Its measurable space is countably
   -- generated by the canonical evaluation code.
@@ -197,8 +188,25 @@ theorem measureEntropy_kernel_comp (hT : Measurable T)
     rw [Measure.bind_apply hs η.aemeasurable, Measure.bind_apply hs κ.aemeasurable,
       lintegral_map (η.measurable_coe hs) hg]
     simp only [η, g, TauCeti.Probability.samplingKernel_apply, Kernel.probabilityMeasure_toMeasure]
-  rw [← hmix, measureEntropy_kernel_comp_of_countablyGenerated hT hη,
-    lintegral_map' (aemeasurable_measureEntropy_kernel hT hη) hg.aemeasurable]
+  rw [← hmix, partitionEntropyRate_kernel_comp_of_countablyGenerated hT hη ha,
+    lintegral_map (measurable_partitionEntropyRate_kernel hT ha) hg]
   simp only [η, g, TauCeti.Probability.samplingKernel_apply, Kernel.probabilityMeasure_toMeasure]
+
+omit [Nonempty X] in
+/-- **Jacobs' entropy formula.** The measure entropy of a measurable mixture of invariant
+probabilities on a standard Borel space is the integral of their measure entropies. The
+parameter space may carry any measurable structure, and the value may be infinite. -/
+theorem measureEntropy_kernel_comp (hT : Measurable T)
+    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
+    measureEntropy (κ ∘ₘ ρ) T = ∫⁻ s, measureEntropy (κ s) T ∂ρ := by
+  let : Nonempty X := nonempty_of_isProbabilityMeasure (κ ∘ₘ ρ)
+  rw [measureEntropy_eq_iSup_partitionEntropyRate_finiteGeneratingLabel
+    (measurePreserving_kernel_comp_of_ae hT hκ)]
+  simp_rw [partitionEntropyRate_kernel_comp hT hκ (measurable_finiteGeneratingLabel X _)]
+  rw [← lintegral_iSup
+    (fun n ↦ measurable_partitionEntropyRate_kernel hT (measurable_finiteGeneratingLabel X n))
+    (fun _ _ h s ↦ monotone_partitionEntropyRate_finiteGeneratingLabel h)]
+  exact lintegral_congr_ae (hκ.mono fun _ hs ↦
+    (measureEntropy_eq_iSup_partitionEntropyRate_finiteGeneratingLabel hs).symm)
 
 end TauCeti
