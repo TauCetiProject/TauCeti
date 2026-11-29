@@ -199,11 +199,8 @@ theorem exists_integratedOperator (μ : Measure G) [μ.InnerRegularCompactLTTop]
     ∃ T : H →L[ℂ] H,
       (∀ ξ, T ξ = ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) ξ) ∂μ) ∧
         ‖T‖ ≤ ∫ g, ‖f g‖ ∂μ := by
-  refine ⟨P.integratedOperatorBochnerL1 μ (hf.toL1 f),
-    P.integratedOperatorBochnerL1_toL1_apply hf, ?_⟩
-  refine (P.norm_integratedOperatorBochnerL1_apply_le (hf.toL1 f)).trans_eq ?_
-  rw [L1.norm_eq_integral_norm]
-  exact integral_congr_ae (hf.coeFn_toL1.fun_comp norm)
+  simpa only [one_mul] using
+    P.pi.exists_integratedOperator P.strong_continuous P.norm_unitaryMap_le_one μ f hf
 
 /-- Matrix coefficients of `P.integratedOperatorBochnerL1 μ f` are integrals of pointwise matrix
 coefficients. -/

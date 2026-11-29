@@ -28,10 +28,11 @@ vector integration,
 `(P.integratedOperatorBochnerL1 μ f) v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ`,
 for any inner-regular Borel measure (`[R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]`),
 without local compactness, left invariance, or finiteness on compact sets. Separately, under
-`[LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop]` and
+`[WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop]` and
 `[μ.IsMulLeftInvariant]`, `P.integratedOperatorBochnerL1 μ` agrees with `P.integratedOperatorL1 μ`
-across `CompactlySupportedL1.completionEquivL1`. The vector-integral operator construction,
-covariance identities, and elementary-tensor comparison
+across `CompactlySupportedL1.completionEquivL1`, and under `[LocallyCompactSpace G]` it additionally
+intertwines `CStarAction.twistedInvolutionL1` with the operator adjoint. The vector-integral
+operator construction, covariance identities, and elementary-tensor comparison
 closely adapt the scalar integrated representation `ContRepresentation.integratedOperatorL1` in
 `TauCeti.RepresentationTheory.Continuous.Integrated.Basic` and the compact-support covariant form
 `CovariantRepresentation.integratedOperator` /
@@ -143,11 +144,8 @@ theorem exists_integratedOperator (μ : Measure G) [μ.InnerRegularCompactLTTop]
     (f : G → A) (hf : Integrable f μ) :
     ∃ T : H →L[ℂ] H,
       (∀ ξ, T ξ = ∫ g, P.coefficient (f g) (P.group g ξ) ∂μ) ∧ ‖T‖ ≤ ∫ g, ‖f g‖ ∂μ := by
-  refine ⟨P.integratedOperatorBochnerL1 μ (hf.toL1 f),
-    P.integratedOperatorBochnerL1_toL1_apply hf, ?_⟩
-  refine (P.norm_integratedOperatorBochnerL1_apply_le (hf.toL1 f)).trans_eq ?_
-  rw [L1.norm_eq_integral_norm]
-  exact integral_congr_ae (hf.coeFn_toL1.fun_comp norm)
+  simpa only [one_mul] using
+    P.coefficient.exists_integratedOperator P.continuous_orbit P.isUnitary.norm_le_one μ f hf
 
 /-- Matrix coefficients of `P.integratedOperatorBochnerL1 μ f` are integrals of orbit matrix
 coefficients. -/

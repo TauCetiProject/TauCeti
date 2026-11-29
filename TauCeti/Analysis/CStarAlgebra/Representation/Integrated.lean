@@ -46,9 +46,12 @@ construction.
 
 On an `R₁` Borel space `[R1Space X] [BorelSpace X]` with an inner-regular measure
 `[μ.InnerRegularCompactLTTop]`, the same vector integral defines a bounded linear map
-`NonUnitalStarAlgHom.integratedOperatorBochnerL1` directly on Bochner `Lp A 1 μ` without local
-compactness or finiteness on compact sets, and on weakly locally compact spaces agrees with any
-continuous extension from `CompactlySupportedL1 tag A μ` across
+`NonUnitalStarAlgHom.integratedOperatorBochnerL1` directly on Bochner `Lp A 1 μ` and yields the
+existence estimate `NonUnitalStarAlgHom.exists_integratedOperator` for any Bochner-integrable
+`f : X → A`, without weak local compactness or finiteness on compact sets. Separately, when `X`
+is also weakly locally compact (`[WeaklyLocallyCompactSpace X]`) and `μ` is finite on compact
+sets (`[IsFiniteMeasureOnCompacts μ]`), `NonUnitalStarAlgHom.integratedOperatorBochnerL1` agrees
+with any continuous extension from `CompactlySupportedL1 tag A μ` across
 `CompactlySupportedL1.completionEquivL1`.
 
 ## Main definitions and results
@@ -70,9 +73,12 @@ continuous extension from `CompactlySupportedL1 tag A μ` across
   `CompactlySupportedL1 tag A μ` when `‖U x‖ ≤ C` for all `x`, with operator norm at most `C` when
   `0 ≤ C` (contractive when `0 ≤ C ≤ 1`).
 * `NonUnitalStarAlgHom.integrable_integrand_of_integrable`,
-  `NonUnitalStarAlgHom.integratedOperatorBochnerL1`, and
+  `NonUnitalStarAlgHom.integratedOperatorBochnerL1`,
+  `NonUnitalStarAlgHom.exists_integratedOperator`, and
   `NonUnitalStarAlgHom.integratedOperatorBochnerL1_completionEquivL1_eq`: Bochner `L¹`
-  integrability, vector-integral operator, and completion evaluation on inner-regular `R₁` Borel
+  integrability, vector-integral operator, existence bound for integrable coefficients (without
+  weak local compactness or finiteness on compact sets), and completion comparison (requiring
+  `[WeaklyLocallyCompactSpace X]` and `[IsFiniteMeasureOnCompacts μ]`) on inner-regular `R₁` Borel
   spaces.
 
 ## References
@@ -479,6 +485,22 @@ theorem norm_integratedOperatorBochnerL1_le (hU : ∀ v : H, Continuous fun x =>
   ContinuousLinearMap.opNorm_le_bound _ hC0 fun f =>
     π.norm_integratedOperatorBochnerL1_apply_le hU hbdd hC f
 
+/-- **Integrated operator of an integrable coefficient function**: for every Bochner-integrable
+`f : X → A`, a strongly continuous operator field `U : X → H →L[ℂ] H` with `∀ x, ‖U x‖ ≤ C`, and
+an inner-regular Borel measure `μ` on an `R₁` space `X` (without weak local compactness or
+finiteness on compact sets), the vector integrals `ξ ↦ ∫ x, π (f x) (U x ξ) ∂μ` assemble to a
+bounded operator on `H` of norm at most `C * ∫ x, ‖f x‖ ∂μ`. -/
+theorem exists_integratedOperator (hU : ∀ v : H, Continuous fun x => U x v)
+    {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop]
+    (f : X → A) (hf : Integrable f μ) :
+    ∃ T : H →L[ℂ] H,
+      (∀ ξ, T ξ = ∫ x, π (f x) (U x ξ) ∂μ) ∧ ‖T‖ ≤ C * ∫ x, ‖f x‖ ∂μ := by
+  refine ⟨π.integratedOperatorBochnerL1 U hU ⟨C, hC⟩ μ (hf.toL1 f),
+    π.integratedOperatorBochnerL1_toL1_apply hU ⟨C, hC⟩ hf, ?_⟩
+  refine (π.norm_integratedOperatorBochnerL1_apply_le hU ⟨C, hC⟩ hC (hf.toL1 f)).trans_eq ?_
+  rw [L1.norm_eq_integral_norm]
+  exact congrArg (C * ·) (integral_congr_ae (hf.coeFn_toL1.fun_comp norm))
+
 /-- Matrix coefficients of `π.integratedOperatorBochnerL1` are integrals of pointwise matrix
 coefficients. -/
 theorem inner_integratedOperatorBochnerL1_apply (hU : ∀ v : H, Continuous fun x => U x v)
@@ -538,7 +560,9 @@ theorem integratedOperatorBochnerL1_compactlySupportedL1_toL1 {ι : Type*} (tag 
       π.integratedOperator U hU hbdd μ f.toFun := by
   rw [CompactlySupportedL1.toL1_eq_toLp, π.integratedOperatorBochnerL1_toLp]
 
-/-- On a weakly locally compact `R₁` Borel space, any continuous map out of
+/-- On a weakly locally compact `R₁` Borel space with a measure `μ` that is finite on compact sets
+and inner regular on finite-measure sets (unlike `integratedOperatorBochnerL1` itself, which does
+not require weak local compactness or finiteness on compact sets), any continuous map out of
 `Completion (CompactlySupportedL1 tag A μ)` agreeing on `CompactlySupportedL1` with
 `π.integratedOperator` agrees across `CompactlySupportedL1.completionEquivL1` with
 `π.integratedOperatorBochnerL1`. -/
