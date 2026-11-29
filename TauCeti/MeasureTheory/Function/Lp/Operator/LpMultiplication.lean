@@ -44,7 +44,7 @@ Multiplication by the indicator of a measurable set `s` is the operator
 `TauCeti.linftyIndicator μ 𝕜 s hs` in scalar `L∞` (`indicatorMultiplication_apply`). It acts as
 `f ↦ 1_s f` almost everywhere (`indicatorMultiplication_ae`, `indicatorMultiplication_eq_iff`,
 `indicatorMultiplication_eq_self_of_ae_notMem`), agrees with restricting to `s` and extending
-by zero (`TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`), is the identity for `univ`,
+by zero (`TauCeti.extendByZeroRestrict_LpToLpRestrictCLM`), is the identity for `univ`,
 zero for `∅` and composes by intersection (`indicatorMultiplication_comp_indicatorMultiplication`),
 cut-offs to a set and its complement add up to the identity (`indicatorMultiplication_add_compl`),
 it restricts constant indicator classes (`indicatorMultiplication_indicatorConstLp`), it is a
@@ -323,30 +323,19 @@ theorem indicatorMultiplication_eq_self_of_ae_notMem (hs : MeasurableSet s) {f :
   · rw [Set.indicator_of_notMem hxs, hfx hxs]
 
 /-- Restricting an `Lᵖ` class to a measurable set `s` and extending back by zero to the whole
-space equals `MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs`. -/
-theorem _root_.TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM {s : Set α}
+space via `TauCeti.extendByZeroRestrict` equals
+`MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs`. -/
+theorem _root_.TauCeti.extendByZeroRestrict_LpToLpRestrictCLM {s : Set α}
     (hs : MeasurableSet s) (f : Lp E p μ) :
-    TauCeti.castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
-      (TauCeti.extendByZeroLpₗᵢ 𝕜 μ hs.nullMeasurableSet (Set.subset_univ s)
-        (LpToLpRestrictCLM α E 𝕜 μ p s f)) =
+    TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet (LpToLpRestrictCLM α E 𝕜 μ p s f) =
       indicatorMultiplication 𝕜 p hs f := by
-  refine Lp.ext ((TauCeti.coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs.nullMeasurableSet _).trans ?_)
+  refine Lp.ext ((TauCeti.coeFn_extendByZeroRestrict 𝕜 hs.nullMeasurableSet _).trans ?_)
   filter_upwards [(ae_restrict_iff' hs).mp (LpToLpRestrictCLM_coeFn 𝕜 s f),
     (indicatorMultiplication_ae (𝕜 := 𝕜) hs f).symm] with x hxR hind
   rw [← hind]
   by_cases hxs : x ∈ s
   · simp [hxs, hxR hxs]
   · simp [hxs]
-
-/-- Restricting an `Lᵖ` class to a measurable set `s` and extending back by zero to the whole
-space via `TauCeti.extendByZeroRestrict` equals
-`MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs`. -/
-theorem _root_.TauCeti.extendByZeroRestrict_LpToLpRestrictCLM {s : Set α}
-    (hs : MeasurableSet s) (f : Lp E p μ) :
-    TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet (LpToLpRestrictCLM α E 𝕜 μ p s f) =
-      indicatorMultiplication 𝕜 p hs f :=
-  (TauCeti.extendByZeroRestrict_apply 𝕜 hs.nullMeasurableSet _).trans
-    (TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM hs f)
 
 /-- Commuting with `indicatorMultiplication` commutes its action on `Lp` functions. -/
 theorem _root_.Commute.indicatorMultiplication_apply {T : Lp E p μ →L[𝕜] Lp E p μ}
