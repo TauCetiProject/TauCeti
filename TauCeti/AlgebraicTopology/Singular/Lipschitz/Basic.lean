@@ -89,7 +89,8 @@ instance mono_lipschitzSingularChainInclusion (Y : Type u) [PseudoEMetricSpace Y
 variable {Y Z W : Type u} [PseudoEMetricSpace Y] [PseudoEMetricSpace Z] [PseudoEMetricSpace W]
 
 /-- A Lipschitz function acts on the subcomplex of Lipschitz singular simplices. -/
-def lipschitzSingularSubcomplexMap {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
+def _root_.LipschitzWith.lipschitzSingularSubcomplexMap {K : ℝ≥0} {f : Y → Z}
+    (hf : LipschitzWith K f) :
     (lipschitzSingularSubcomplex Y).toSSet ⟶ (lipschitzSingularSubcomplex Z).toSSet :=
   SSet.Subcomplex.lift
     ((lipschitzSingularSubcomplex Y).ι ≫ toSSet.map (ofHom ⟨f, hf.continuous⟩)) (by
@@ -111,49 +112,52 @@ def lipschitzSingularSubcomplexMap {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWi
 
 /-- The map induced by a Lipschitz function commutes with singular inclusion. -/
 @[reassoc (attr := simp)]
-theorem lipschitzSingularSubcomplexMap_ι {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
-    lipschitzSingularSubcomplexMap hf ≫ (lipschitzSingularSubcomplex Z).ι =
+theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_ι {K : ℝ≥0} {f : Y → Z}
+    (hf : LipschitzWith K f) :
+    hf.lipschitzSingularSubcomplexMap ≫ (lipschitzSingularSubcomplex Z).ι =
       (lipschitzSingularSubcomplex Y).ι ≫ toSSet.map (ofHom ⟨f, hf.continuous⟩) :=
   SSet.Subcomplex.lift_ι _ _
 
 /-- The induced map of integral Lipschitz singular chain complexes. -/
-def lipschitzSingularChainMap {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
+def _root_.LipschitzWith.lipschitzSingularChainMap {K : ℝ≥0} {f : Y → Z}
+    (hf : LipschitzWith K f) :
     lipschitzSingularChainComplex Y ⟶ lipschitzSingularChainComplex Z :=
-  SSet.chainComplexMap (lipschitzSingularSubcomplexMap hf) (ModuleCat.of ℤ (ULift.{u} ℤ))
+  SSet.chainComplexMap (hf.lipschitzSingularSubcomplexMap) (ModuleCat.of ℤ (ULift.{u} ℤ))
 
 /-- Mapping Lipschitz chains by the identity gives the identity chain map. -/
 @[simp]
 theorem lipschitzSingularChainMap_id :
-    lipschitzSingularChainMap (LipschitzWith.id (α := Y)) =
+    LipschitzWith.lipschitzSingularChainMap (LipschitzWith.id (α := Y)) =
       𝟙 (lipschitzSingularChainComplex Y) := by
-  have h : lipschitzSingularSubcomplexMap (LipschitzWith.id (α := Y)) = 𝟙 _ := by
+  have h : LipschitzWith.lipschitzSingularSubcomplexMap (LipschitzWith.id (α := Y)) = 𝟙 _ := by
     ext n σ
     rfl
-  simp [lipschitzSingularChainMap, h]
+  simp [LipschitzWith.lipschitzSingularChainMap, h]
 
 /-- Mapping Lipschitz chains by a composite gives the composite of the chain maps. -/
-theorem lipschitzSingularChainMap_comp {K L : ℝ≥0} {f : Y → Z} {g : Z → W}
+theorem _root_.LipschitzWith.lipschitzSingularChainMap_comp {K L : ℝ≥0} {f : Y → Z} {g : Z → W}
     (hf : LipschitzWith K f) (hg : LipschitzWith L g) :
-    lipschitzSingularChainMap (hg.comp hf) =
-      lipschitzSingularChainMap hf ≫ lipschitzSingularChainMap hg := by
-  have h : lipschitzSingularSubcomplexMap (hg.comp hf) =
-      lipschitzSingularSubcomplexMap hf ≫ lipschitzSingularSubcomplexMap hg := by
+    (hg.comp hf).lipschitzSingularChainMap =
+      hf.lipschitzSingularChainMap ≫ hg.lipschitzSingularChainMap := by
+  have h : (hg.comp hf).lipschitzSingularSubcomplexMap =
+      hf.lipschitzSingularSubcomplexMap ≫ hg.lipschitzSingularSubcomplexMap := by
     ext n σ
     rfl
-  simp [lipschitzSingularChainMap, h]
+  simp [LipschitzWith.lipschitzSingularChainMap, h]
 
 /-- Lipschitz pushforward is the restriction of ordinary singular pushforward. -/
 @[reassoc (attr := simp)]
-theorem lipschitzSingularChainMap_inclusion {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
-    lipschitzSingularChainMap hf ≫ lipschitzSingularChainInclusion Z =
+theorem _root_.LipschitzWith.lipschitzSingularChainMap_inclusion {K : ℝ≥0} {f : Y → Z}
+    (hf : LipschitzWith K f) :
+    hf.lipschitzSingularChainMap ≫ lipschitzSingularChainInclusion Z =
       lipschitzSingularChainInclusion Y ≫
         ((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
           (ModuleCat.of ℤ (ULift.{u} ℤ))).map (ofHom ⟨f, hf.continuous⟩) := by
   -- Ordinary singular pushforward applies the simplicial chain functor to the singular map.
   let F := (SSet.chainComplexFunctor (ModuleCat.{u} ℤ)).obj (ModuleCat.of ℤ (ULift.{u} ℤ))
-  change F.map (lipschitzSingularSubcomplexMap hf) ≫ F.map (lipschitzSingularSubcomplex Z).ι =
+  change F.map (hf.lipschitzSingularSubcomplexMap) ≫ F.map (lipschitzSingularSubcomplex Z).ι =
     F.map (lipschitzSingularSubcomplex Y).ι ≫ F.map (toSSet.map (ofHom ⟨f, hf.continuous⟩))
-  rw [← F.map_comp, ← F.map_comp, lipschitzSingularSubcomplexMap_ι]
+  rw [← F.map_comp, ← F.map_comp, LipschitzWith.lipschitzSingularSubcomplexMap_ι]
 
 /-- Degree-`n` Lipschitz chains have a unique finitely supported expansion with integral
 coefficients on the Lipschitz singular simplices. -/
