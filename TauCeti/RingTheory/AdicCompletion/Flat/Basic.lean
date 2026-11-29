@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Flat.Tower
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+import Mathlib.Algebra.Algebra.RestrictScalars
 import TauCeti.RingTheory.Flat.Jacobson
 
 /-!
@@ -37,6 +39,8 @@ Noetherian.
   Noetherian local ring is faithfully flat.
 * `AdicCompletion.flat_iff_of_isLocalRing`: completing a Noetherian local target detects
   flatness over any base.
+* `RingHom.faithfullyFlat_of_completion_equiv`: a map of Noetherian local rings is
+  faithfully flat if it extends to an isomorphism of their maximal-ideal completions.
 
 ## References
 
@@ -71,3 +75,34 @@ theorem flat_iff_of_isLocalRing :
   (Module.Flat.iff_of_faithfullyFlat R S _).symm
 
 end AdicCompletion
+
+open IsLocalRing in
+/-- A map of Noetherian local rings is faithfully flat if an isomorphism of their
+maximal-ideal completions extends it. The commuting square also implies that the map is local.
+See Matsumura, *Commutative Ring Theory*, Theorem 8.4. -/
+theorem RingHom.faithfullyFlat_of_completion_equiv {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing R] [IsNoetherianRing S]
+    (f : R →+* S) (e : AdicCompletion (maximalIdeal R) R ≃+*
+      AdicCompletion (maximalIdeal S) S)
+    (he : e.toRingHom.comp (algebraMap R _) = (algebraMap S _).comp f) : f.FaithfullyFlat := by
+  let T := AdicCompletion (maximalIdeal S) S
+  let : Algebra R S := f.toAlgebra
+  let : Algebra R T := Algebra.restrictScalars R S T
+  have : IsScalarTower R S T := IsScalarTower.of_compHom R S T
+  have hRS : algebraMap R S = f := f.algebraMap_toAlgebra
+  have hRT : algebraMap R T = e.toRingHom.comp (algebraMap R _) := by
+    rw [IsScalarTower.algebraMap_eq R S T, hRS, he]
+  have : Module.Flat R T := by
+    rw [← RingHom.flat_algebraMap_iff, hRT]
+    exact (RingHom.Flat.comp_iff_of_bijective_left e.bijective).mpr
+      (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have : Module.Flat R S := (AdicCompletion.flat_iff_of_isLocalRing R S).mp ‹_›
+  have : IsLocalHom ((algebraMap S T).comp f) := by
+    rw [← he]
+    have : IsLocalHom e.toRingHom := isLocalHom_toRingHom e
+    exact RingHom.isLocalHom_comp _ _
+  have : IsLocalHom (algebraMap R S) := by
+    rw [hRS]
+    exact isLocalHom_of_comp f (algebraMap S T)
+  rw [← hRS, RingHom.faithfullyFlat_algebraMap_iff]
+  exact Module.FaithfullyFlat.of_flat_of_isLocalHom

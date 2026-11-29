@@ -62,7 +62,8 @@ local description of immersions, are built on.
 * `TauCeti.AffinoidSubdomain.completionRingEquiv`: the `𝔪ₓ`-adic completion of `A` is the
   `𝔪`-adic completion of `𝒪_{Sp A,x}`.
 * `TauCeti.AffinoidSubdomain.localizationCompletionRingEquiv`: the maximal-ideal completions
-  of `A_𝔪` and `𝒪_{Sp A,x}` agree, by `AdicCompletion.equivMaximalIdealOfAtPrime`.
+  of `A_𝔪` and `𝒪_{Sp A,x}` agree via an isomorphism extending the local germ map
+  (`TauCeti.AffinoidSubdomain.localizationCompletionRingEquiv_comp_algebraMap`).
 
 ## Main results
 
@@ -76,7 +77,11 @@ local description of immersions, are built on.
   stalk are closed for its `𝔪`-adic topology.
 * `TauCeti.AffinoidSubdomain.instIsNoetherianRingStalk`: the stalk is noetherian.
 * `TauCeti.AffinoidSubdomain.faithfullyFlat_localizationToStalk`: the germ map from `A_𝔪` is
-  faithfully flat, using `AdicCompletion.flat_iff_of_isLocalRing`.
+  faithfully flat, so extension of scalars to the analytic stalk preserves and detects
+  exactness of sequences of `A_𝔪`-modules.
+
+The completion comparison uses `AdicCompletion.equivMaximalIdealOfAtPrime`, and flatness
+descends by `RingHom.faithfullyFlat_of_completion_equiv`.
 
 ## References
 
@@ -449,6 +454,36 @@ noncomputable def localizationCompletionRingEquiv :
   (AdicCompletion.equivMaximalIdealOfAtPrime x.asIdeal
     (Localization.AtPrime x.asIdeal)).toRingEquiv.symm.trans (completionRingEquiv K x)
 
+/-- Reduction of the completed local-ring comparison modulo the `n`th power is the
+inverse localization comparison followed by the germ comparison. -/
+@[simp]
+theorem evalₐ_localizationCompletionRingEquiv (n : ℕ)
+    (z : AdicCompletion (maximalIdeal (Localization.AtPrime x.asIdeal))
+      (Localization.AtPrime x.asIdeal)) :
+    AdicCompletion.evalₐ _ n (localizationCompletionRingEquiv K x z) =
+      quotientPowEquiv K x n ((IsLocalization.AtPrime.equivQuotMaximalIdealPow x.asIdeal
+        (Localization.AtPrime x.asIdeal) n).symm (AdicCompletion.evalₐ _ n z)) := by
+  obtain ⟨a, rfl⟩ := (AdicCompletion.equivMaximalIdealOfAtPrime x.asIdeal
+    (Localization.AtPrime x.asIdeal)).toRingEquiv.surjective z
+  rw [localizationCompletionRingEquiv, RingEquiv.trans_apply, evalₐ_completionRingEquiv]
+  congr 1
+  rw [AlgEquiv.eq_symm_apply, RingEquiv.symm_apply_apply, AlgEquiv.coe_toRingEquiv,
+    AdicCompletion.equivMaximalIdealOfAtPrime_apply, AdicCompletion.evalₐ_mapₐ]
+  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ x.asIdeal n a)
+  rw [← hr, IsLocalization.AtPrime.equivQuotMaximalIdealPow_apply_mk, Ideal.quotientMap_mk,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply]
+
+/-- Reduction of the inverse completed local-ring comparison modulo the `n`th power is
+the inverse germ comparison followed by the localization comparison. -/
+@[simp]
+theorem evalₐ_localizationCompletionRingEquiv_symm (n : ℕ)
+    (s : AdicCompletion (maximalIdeal (stalk K x)) (stalk K x)) :
+    AdicCompletion.evalₐ _ n ((localizationCompletionRingEquiv K x).symm s) =
+      IsLocalization.AtPrime.equivQuotMaximalIdealPow x.asIdeal (Localization.AtPrime x.asIdeal)
+        n ((quotientPowEquiv K x n).symm (AdicCompletion.evalₐ _ n s)) := by
+  rw [← AlgEquiv.symm_apply_eq, RingEquiv.eq_symm_apply,
+    ← evalₐ_localizationCompletionRingEquiv, RingEquiv.apply_symm_apply]
+
 variable (K x) in
 /-- The comparison of completed local rings intertwines the completion maps with the local
 germ map. -/
@@ -458,17 +493,14 @@ theorem localizationCompletionRingEquiv_comp_algebraMap :
   apply IsLocalization.ringHom_ext x.asIdeal.primeCompl
   apply RingHom.ext
   intro a
-  let e := AdicCompletion.equivMaximalIdealOfAtPrime x.asIdeal (Localization.AtPrime x.asIdeal)
-  have he : e (AdicCompletion.of x.asIdeal A a) = AdicCompletion.of _ _ (algebraMap A _ a) :=
+  have he : _ = AdicCompletion.of _ _ (algebraMap A _ a) :=
     AdicCompletion.equivMaximalIdealOfAtPrime_of x.asIdeal (Localization.AtPrime x.asIdeal) a
   simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     localizationToStalk_algebraMap, AdicCompletion.algebraMap_apply,
     Algebra.algebraMap_self_apply]
-  rw [← he]
-  calc
-    _ = completionRingEquiv K x
-        (e.toRingEquiv.symm (e.toRingEquiv (AdicCompletion.of x.asIdeal A a))) := rfl
-    _ = _ := by rw [RingEquiv.symm_apply_apply, completionRingEquiv_of]
+  rw [localizationCompletionRingEquiv, RingEquiv.trans_apply, ← he,
+    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv, AlgEquiv.symm_apply_apply,
+    completionRingEquiv_of]
 
 variable (K x) in
 /-- The comparison of completed local rings sends the image of an algebraic local section to
@@ -573,22 +605,8 @@ instance instIsNoetherianRingStalk : IsNoetherianRing (stalk K x) :=
 /-- The local germ map from the algebraic local ring to the analytic stalk is faithfully flat.
 See Bosch, *Lectures on Formal and Rigid Geometry*, §4.1. -/
 theorem faithfullyFlat_localizationToStalk : (localizationToStalk K x).FaithfullyFlat := by
-  let R := Localization.AtPrime x.asIdeal
-  let S := stalk K x
-  let T := AdicCompletion (maximalIdeal S) S
-  let : Algebra R S := (localizationToStalk K x).toAlgebra
-  let : Algebra R T := ((algebraMap S T).comp (localizationToStalk K x)).toAlgebra
-  have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : IsNoetherianRing A := hA.out.isNoetherianRing
-  have : Module.Flat R T := by
-    let e : AdicCompletion (maximalIdeal R) R ≃ₐ[R] T :=
-      AlgEquiv.ofRingEquiv (f := localizationCompletionRingEquiv K x) fun z ↦ by
-        rw [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply]
-        exact localizationCompletionRingEquiv_of K x
-    exact Module.Flat.of_linearEquiv e.symm.toLinearEquiv
-  have : Module.Flat R S := (AdicCompletion.flat_iff_of_isLocalRing R S).mp ‹_›
-  have : IsLocalHom (algebraMap R S) := inferInstanceAs (IsLocalHom (localizationToStalk K x))
-  rw [← (localizationToStalk K x).algebraMap_toAlgebra, RingHom.faithfullyFlat_algebraMap_iff]
-  exact Module.FaithfullyFlat.of_flat_of_isLocalHom
+  exact (localizationToStalk K x).faithfullyFlat_of_completion_equiv
+    (localizationCompletionRingEquiv K x) (localizationCompletionRingEquiv_comp_algebraMap K x)
 
 end TauCeti.AffinoidSubdomain
