@@ -48,6 +48,8 @@ reverses orientation.
   `V ⊆ U` carries the local orientations of `V` to the corresponding ones of `U`.
 * `TauCeti.HomologicalOrientation.localOrientationEquiv_comap_apply`: the local
   orientation of the pullback at `x` corresponds to the local orientation at `j x`.
+* `TauCeti.HomologicalOrientation.comap_injective_of_denseRange`: pulling back along an open
+  embedding with dense range is injective on orientations.
 * `TauCeti.HomologicalOrientation.comap_neg`, `TauCeti.HomologicalOrientation.comap_id`,
   `TauCeti.HomologicalOrientation.comap_comap`: pullback commutes with reversal and is functorial.
 * `TauCeti.HomologicalOrientation.comap_symm_comap`: pulling back along a homeomorphism and then

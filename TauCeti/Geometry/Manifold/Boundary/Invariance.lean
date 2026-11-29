@@ -282,6 +282,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H : Type*} [NormedAddC
 
 /-- **Topological invariance of the interior** for a homeomorphism between charted spaces modelled
 with corners on the same finite-dimensional space. -/
+@[simp]
 theorem isInteriorPoint_iff (x : M) : I.IsInteriorPoint (e x) ↔ I.IsInteriorPoint x :=
   (e.toOpenPartialHomeomorph.isInteriorPoint_iff I I rfl (mem_univ x)).symm
 

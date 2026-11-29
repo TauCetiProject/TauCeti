@@ -51,6 +51,11 @@ to a class with the same property
 (`TauCeti.span_localHomologyRestriction_subdomainShriek_eq_top`), which identifies the images of
 the mod `2` fundamental classes without orientations.
 
+Taking for the subdomain a self-homeomorphism `e` of the compact pair itself, the shriek map
+inverts the map induced by `e`. So `e` fixes the relative fundamental class `[Y, ∂Y]` exactly when
+its restriction to the interior preserves the orientation
+(`TauCeti.HomologicalOrientation.localHomologyMap_fundamentalClassRel_eq_iff`).
+
 In symplectic topology this is the map `j_{U!}` along which Barraud, Damian, Humilière and Oancea
 compare a Liouville domain `W` with a domain `U` bounded by a closed hypersurface: their criterion
 for contractible almost existence asks for a class `α ∈ H_*(W, ∂W)` with `j_{U!} α ≠ 0` that dies in
@@ -72,6 +77,10 @@ symplectic homology, and for the unit ball the class `[W, ∂W]` qualifies for e
   nonzero when the interior of `Y` is nonempty.
 * `TauCeti.span_localHomologyRestriction_subdomainShriek_eq_top`: the shriek map preserves classes
   generating the local homology at every interior point.
+* `TauCeti.HomologicalOrientation.localHomologyMap_fundamentalClassRel_comap`,
+  `TauCeti.HomologicalOrientation.localHomologyMap_fundamentalClassRel_eq_iff`: a homeomorphism of
+  the collared pair carries the relative class of the pulled-back interior orientation to `[Y, ∂Y]`,
+  so it fixes `[Y, ∂Y]` exactly when it preserves the interior orientation.
 
 ## References
 
@@ -530,18 +539,16 @@ private theorem subdomainShriek_comp_localHomologyMap_eq_id (hκ : IsOpenEmbeddi
     localHomologyRestriction_refl]
 
 omit [T2Space X] [CompactSpace X] [T2Space M] in
-/-- The map induced by `e` on the local homology along the interior is injective: the map induced
-by `e.symm` is a left inverse. -/
+/-- The map induced by `e` on the local homology along the interior is injective, by
+`TauCeti.isIso_localHomologyMap_homeomorph`: `e.symm` also keeps the interior in itself. -/
 private theorem localHomologyMap_injective :
     Function.Injective (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n) := by
-  have hS' : (e.symm : C(X, X)) ⁻¹' range ι ⊆ range ι := by
+  have hS' : e.symm ⁻¹' range ι ⊆ range ι := by
     rintro y ⟨x, hx⟩
     refine ⟨g x, ?_⟩
-    rw [← he, hx, ContinuousMap.coe_ofClass, e.apply_symm_apply]
-  refine Function.LeftInverse.injective
-    (g := localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e.symm : C(X, X)) hS' n) fun c ↦ ?_
-  rw [← ConcreteCategory.comp_apply, localHomologyMap_comp,
-    localHomologyMap_eq_id _ (ContinuousMap.ext e.symm_apply_apply), ModuleCat.id_apply]
+    rw [← he, hx, e.apply_symm_apply]
+  have := isIso_localHomologyMap_homeomorph (ModuleCat.of ℤ (ULift.{0} ℤ)) e hS hS' n
+  exact (ConcreteCategory.bijective_of_isIso _).1
 
 /-- Pushing forward the relative class of a pulled-back orientation gives the original relative
 class. The homeomorphisms of the ambient space and the open interior must commute with inclusion.

@@ -23,6 +23,8 @@ Let `M` be a charted space modelled with corners on a finite-dimensional space. 
   self-homeomorphism of `M`.
 * `Homeomorph.boundaryRelHomologyMap_one`, `Homeomorph.boundaryRelHomologyMap_mul`: the action
   of the group of self-homeomorphisms is functorial.
+* `Homeomorph.boundaryRelHomologyEndHom`: for coefficients in a concrete category, the resulting
+  action of the group of self-homeomorphisms on the elements of `Hₙ(M, ∂M; R)`.
 * `TauCeti.AmbientIsotopy.boundaryRelHomologyMap_finalHomeomorph`: the end of an ambient isotopy
   acts as the identity, since every stage of the isotopy preserves the boundary.
 -/
@@ -69,6 +71,33 @@ theorem boundaryRelHomologyMap_mul (e f : M ≃ₜ M) :
     localHomologyMap_comp]
   -- The product `e * f` is the homeomorphism `x ↦ e (f x)`.
   exact localHomologyMap_congr R (ContinuousMap.ext fun _ ↦ rfl) _ n
+
+section Concrete
+
+variable {FA : A → A → Type*} {CA : A → Type*} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
+  [ConcreteCategory A FA]
+
+/-- The action of the self-homeomorphisms of `M` on the elements of `Hₙ(M, ∂M; R)`, for
+coefficients in a concrete category. -/
+noncomputable def boundaryRelHomologyEndHom :
+    (M ≃ₜ M) →* Function.End (ToType (localHomology R (range (Subtype.val : I.interior M → M)) n))
+    where
+  toFun e := ⇑(e.boundaryRelHomologyMap R I n)
+  map_one' := by
+    funext c
+    rw [boundaryRelHomologyMap_one, ConcreteCategory.id_apply, Function.End.one_def, id_eq]
+  map_mul' e f := by
+    funext c
+    rw [boundaryRelHomologyMap_mul, ConcreteCategory.comp_apply]
+    exact (congrFun (Function.End.mul_def _ _) c).symm
+
+/-- A self-homeomorphism acts on `Hₙ(M, ∂M; R)` through the map it induces. -/
+@[simp]
+theorem boundaryRelHomologyEndHom_apply (e : M ≃ₜ M) :
+    boundaryRelHomologyEndHom R I n e = ⇑(e.boundaryRelHomologyMap R I n) :=
+  (rfl)
+
+end Concrete
 
 end Homeomorph
 

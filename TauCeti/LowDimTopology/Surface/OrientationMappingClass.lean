@@ -7,9 +7,9 @@ module
 
 public import TauCeti.LowDimTopology.Surface.Basic
 public import TauCeti.Topology.Homotopy.Isotopy.FinitePunctures
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.BoundaryRelative
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Relative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Subdomain
-import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Geometry.Manifold.Boundary.PunctureBasis
 
 /-!
@@ -23,12 +23,14 @@ this relative homology, so orientation preservation is well defined on marked ma
 
 ## Main declarations
 
-* `TauCeti.PuncturedSurface.relativeFundamentalClass`: the fundamental class `[Σ, ∂Σ]` of the
+* `TauCeti.PuncturedSurface.fundamentalClassRel`: the fundamental class `[Σ, ∂Σ]` of the
   compact surface relative to its boundary.
 * `TauCeti.PuncturedSurface.orientationPreservingHomeomorphisms`: the stabilizer of `[Σ, ∂Σ]` under
   the action of self-homeomorphisms on homology relative to the boundary.
-* `TauCeti.PuncturedSurface.mem_orientationPreservingHomeomorphisms_iff`: a homeomorphism is
-  orientation preserving exactly when its restriction to the interior preserves the orientation.
+* `TauCeti.PuncturedSurface.mem_orientationPreservingHomeomorphisms_iff_boundaryRelHomologyMap`,
+  `TauCeti.PuncturedSurface.mem_orientationPreservingHomeomorphisms_iff`: a homeomorphism is
+  orientation preserving exactly when it fixes `[Σ, ∂Σ]`, or equivalently when its restriction to
+  the interior preserves the orientation.
 * `TauCeti.PuncturedSurface.orientationPreservingMappingClasses`: the orientation-preserving
   subgroup of the marked mapping class group.
 * `TauCeti.PuncturedSurface.mk_mem_orientationPreservingMappingClasses_iff` and
@@ -51,11 +53,11 @@ variable {X : Type} [TopologicalSpace X] [T2Space X] [ChartedSpace (EuclideanHal
 
 include S in
 /-- The compact surface underlying a punctured surface is compact. -/
-private theorem compactSpace : CompactSpace X :=
+theorem compactSpace : CompactSpace X :=
   (isCompactConnectedSurface_iff.mp S.isCompactConnectedSurface).2.2.1
 
 /-- The relative fundamental class of the compact surface, with respect to its boundary. -/
-noncomputable def relativeFundamentalClass :
+noncomputable def fundamentalClassRel :
     localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
       (range (Subtype.val : (𝓡∂ 2).interior X → X)) 2 :=
   have := S.compactSpace
@@ -64,13 +66,23 @@ noncomputable def relativeFundamentalClass :
     ((𝓡∂ 2).range_subtypeVal_interior (M := X))
     (isCollared_subtypeVal_boundary_of_compactSpace (n := 1) (M := X))
 
+/-- The relative fundamental class of the compact surface is the relative fundamental class of its
+orientation, for the interior and the collared boundary. -/
+theorem fundamentalClassRel_def [CompactSpace X] :
+    S.fundamentalClassRel =
+      S.orientation.fundamentalClassRel
+        (by simp) ((𝓡∂ 2).isOpen_interior_of_finiteDimensional X).isOpenEmbedding_subtypeVal
+        ((𝓡∂ 2).range_subtypeVal_interior (M := X))
+        (isCollared_subtypeVal_boundary_of_compactSpace (n := 1) (M := X)) :=
+  (rfl)
+
 /-- Fixing the relative fundamental class is equivalent to preserving the interior orientation. -/
-theorem boundaryRelHomologyMap_relativeFundamentalClass_eq_iff (e : X ≃ₜ X) :
-    e.boundaryRelHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝓡∂ 2) 2 S.relativeFundamentalClass =
-        S.relativeFundamentalClass ↔
+theorem boundaryRelHomologyMap_fundamentalClassRel_eq_iff (e : X ≃ₜ X) :
+    e.boundaryRelHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝓡∂ 2) 2 S.fundamentalClassRel =
+        S.fundamentalClassRel ↔
       S.orientation.comap (e.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.orientation := by
   have := S.compactSpace
-  rw [relativeFundamentalClass, Homeomorph.boundaryRelHomologyMap_def]
+  rw [fundamentalClassRel_def, Homeomorph.boundaryRelHomologyMap_def]
   exact S.orientation.localHomologyMap_fundamentalClassRel_eq_iff _ _ _ _ e _
     (fun x ↦ (e.coe_restrictInterior_apply (𝓡∂ 2) x).symm) _
 
@@ -78,30 +90,34 @@ theorem boundaryRelHomologyMap_relativeFundamentalClass_eq_iff (e : X ≃ₜ X) 
 theorem orientation_comap_finalHomeomorph (Φ : AmbientIsotopy X) :
     S.orientation.comap (Φ.finalHomeomorph.restrictInterior (𝓡∂ 2)).isOpenEmbedding =
       S.orientation := by
-  apply (S.boundaryRelHomologyMap_relativeFundamentalClass_eq_iff _).mp
+  apply (S.boundaryRelHomologyMap_fundamentalClassRel_eq_iff _).mp
   rw [Φ.boundaryRelHomologyMap_finalHomeomorph, ModuleCat.id_apply]
 
 /-- Self-homeomorphisms preserving the orientation of the compact surface: the stabilizer of the
 relative fundamental class under the action on homology relative to the boundary. -/
 noncomputable def orientationPreservingHomeomorphisms : Subgroup (X ≃ₜ X) :=
   letI := MulAction.ofEndHom
-    { toFun e := ⇑(e.boundaryRelHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝓡∂ 2) 2)
-      map_one' := by
-        funext c
-        rw [Homeomorph.boundaryRelHomologyMap_one, ModuleCat.id_apply, Function.End.one_def, id_eq]
-      map_mul' e f := by
-        funext c
-        rw [Homeomorph.boundaryRelHomologyMap_mul, ConcreteCategory.comp_apply]
-        exact (congrFun (Function.End.mul_def _ _) c).symm :
-      (X ≃ₜ X) →* Function.End _ }
-  MulAction.stabilizer (X ≃ₜ X) S.relativeFundamentalClass
+    (Homeomorph.boundaryRelHomologyEndHom (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝓡∂ 2) (M := X) 2)
+  MulAction.stabilizer (X ≃ₜ X) S.fundamentalClassRel
+
+/-- A self-homeomorphism belongs to the orientation-preserving subgroup exactly when it fixes the
+relative fundamental class. -/
+theorem mem_orientationPreservingHomeomorphisms_iff_boundaryRelHomologyMap (e : X ≃ₜ X) :
+    e ∈ S.orientationPreservingHomeomorphisms ↔
+      e.boundaryRelHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝓡∂ 2) 2 S.fundamentalClassRel =
+        S.fundamentalClassRel := by
+  let := MulAction.ofEndHom
+    (Homeomorph.boundaryRelHomologyEndHom (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝓡∂ 2) (M := X) 2)
+  rw [orientationPreservingHomeomorphisms, MulAction.mem_stabilizer_iff, MulAction.compHom_smul_def,
+    Function.End.smul_def, Homeomorph.boundaryRelHomologyEndHom_apply]
 
 /-- A self-homeomorphism belongs to the orientation-preserving subgroup exactly when its
 restriction preserves the interior orientation. -/
 theorem mem_orientationPreservingHomeomorphisms_iff (e : X ≃ₜ X) :
     e ∈ S.orientationPreservingHomeomorphisms ↔
       S.orientation.comap (e.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.orientation :=
-  S.boundaryRelHomologyMap_relativeFundamentalClass_eq_iff e
+  (S.mem_orientationPreservingHomeomorphisms_iff_boundaryRelHomologyMap e).trans
+    (S.boundaryRelHomologyMap_fundamentalClassRel_eq_iff e)
 
 /-- The orientation-preserving subgroup of the marked ambient mapping class group. -/
 noncomputable def orientationPreservingMappingClasses :
