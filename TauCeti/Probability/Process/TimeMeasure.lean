@@ -21,11 +21,9 @@ The origin has zero mass. Interval masses, monotonicity in the horizon and restr
 shorter horizons are recorded explicitly for time-product measures used in stochastic
 integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
-`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`); cutting off a finite-horizon `Lᵖ`
-process to `(s, ∞)` preserves `MemLp` (`memLp_indicator_Ioi_timeMeasure_prod`). Integrals for
-time measure are interval integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`),
-and continuous functions lie in every `Lᵖ` space of a finite horizon
-(`Continuous.memLp_timeMeasure`).
+`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
+integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and continuous functions lie
+in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
 clipped to the horizon; the extension lemmas describe their images. The `L²` inner product of
@@ -183,19 +181,6 @@ theorem indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod {Ω E : Type*}
       fun p : ℝ≥0 × Ω ↦ (Ioc s t).indicator (H · p.2) p.1 := by
   filter_upwards [ae_mem_Ioc_timeMeasure_prod P t] with p hp
   by_cases hps : s < p.1 <;> simp [hps, hp.2]
-
-/-- Cutting off a finite-horizon `Lᵖ` process to `(s, ∞)` preserves `MemLp`. -/
-theorem memLp_indicator_Ioi_timeMeasure_prod {Ω E : Type*} [MeasurableSpace Ω]
-    [TopologicalSpace E] [ESeminormedAddMonoid E] {P : Measure Ω} {p : ℝ≥0∞} {t : ℝ≥0}
-    {H : ℝ≥0 → Ω → E}
-    (hH : MemLp (Function.uncurry H) p ((timeMeasure t).prod P)) (s : ℝ≥0) :
-    MemLp (Function.uncurry fun u ω ↦ (Ioi s).indicator (H · ω) u) p
-      ((timeMeasure t).prod P) := by
-  convert hH.indicator ((measurableSet_Ioi (a := s)).prod MeasurableSet.univ).nullMeasurableSet
-    using 2
-  ext ⟨u, ω⟩
-  rw [Set.prod_univ, ← Set.indicator_comp_right (fun r ↦ (r, ω))]
-  rfl
 
 /-- Initial-interval indicator classes only depend on the endpoint clipped to the horizon. -/
 theorem indicatorConstLp_Iic_min_timeMeasure {E : Type*} [NormedAddCommGroup E]

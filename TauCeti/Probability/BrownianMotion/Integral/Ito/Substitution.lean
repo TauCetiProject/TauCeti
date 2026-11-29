@@ -146,23 +146,23 @@ theorem IsItoIntegral.indicator_Ioi_mul (hW : IsFilteredPreBrownianReal ℱ W P)
     (hξ : StronglyMeasurable[ℱ s] ξ) :
     IsItoIntegral ℱ P W (fun t ω ↦ (Ioi s).indicator (fun _ ↦ ξ ω) t * H t ω)
       (fun t ω ↦ ξ ω * (I t ω - I (min s t) ω)) := by
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hpred : IsStronglyPredictable ℱ (fun t ω ↦ (Ioi s).indicator (fun _ ↦ ξ ω) t * H t ω) := by
     convert hI.isStronglyPredictable.indicator_Ioi_mul hξ using 2 with r ω
     by_cases hr : s < r <;> simp [hr]
   refine ⟨hpred, hI.ae_continuous.mono fun _ hω ↦ by fun_prop, fun t ↦ ?_⟩
   obtain ⟨n, τ, b, hτ, hb, he, hg⟩ := (hI.mul_sub_min hW (le_max_left s t) hξ).exists_approx t
-  refine ⟨n, τ, b, hτ, hb, fun ε hε ↦ (he ε hε).congr fun k ↦ congrArg (P ·) (Set.ext fun ω ↦ by
-    simp only [Set.mem_ofPred_eq]
-    have h_ae : (Ioi s).indicator (fun _ ↦ ξ ω) =ᵐ[timeMeasure t]
-        (Ioc s (max s t)).indicator (fun _ ↦ ξ ω) :=
-      ae_mono (timeMeasure_mono (le_max_right s t))
-        (indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure _ s (max s t))
-    have h_eq : (∫⁻ r, ‖Finance.simpleHolding (τ k) (n k) (b k) r ω -
-        (Ioc s (max s t)).indicator (fun _ ↦ ξ ω) r * H r ω‖ₑ ^ 2 ∂timeMeasure t) =
-        ∫⁻ r, ‖Finance.simpleHolding (τ k) (n k) (b k) r ω -
-          (Ioi s).indicator (fun _ ↦ ξ ω) r * H r ω‖ₑ ^ 2 ∂timeMeasure t :=
-      lintegral_congr_ae (h_ae.mono fun r hr ↦ by dsimp only; rw [← hr])
-    rw [h_eq]),
+  have h_ae : (fun p : ℝ≥0 × Ω ↦
+      (Ioc s (max s t)).indicator (fun _ ↦ ξ p.2) p.1 * H p.1 p.2) =ᵐ[(timeMeasure t).prod P]
+      fun p : ℝ≥0 × Ω ↦ (Ioi s).indicator (fun _ ↦ ξ p.2) p.1 * H p.1 p.2 :=
+    (Filter.EventuallyEq.symm (ae_mono
+      (Measure.prod_mono (timeMeasure_mono (le_max_right s t)) le_rfl)
+      (indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod (fun _ ω ↦ ξ ω) s (max s t)))).mono
+      fun p hp ↦ by dsimp only at hp ⊢; rw [hp]
+  refine ⟨n, τ, b, hτ, hb, fun ε hε ↦ (he ε hε).congr'
+    (MeasureTheory.eventuallyEq_measure_lintegral_of_ae_prod
+      (.of_forall fun k ↦ h_ae.mono fun p hp ↦
+        congrArg (‖Finance.simpleHolding (τ k) (n k) (b k) p.1 p.2 - ·‖ₑ ^ 2) hp)),
     by simpa only [min_eq_right (le_max_right s t)] using hg⟩
 
 /-- Restricting an integrand to `(u, ∞)` yields the post-`u` Itô integral

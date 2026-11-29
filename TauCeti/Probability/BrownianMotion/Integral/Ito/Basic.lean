@@ -231,9 +231,7 @@ theorem isItoIntegral_unique (hW : IsFilteredPreBrownianReal ℱ W P)
 theorem IsItoIntegral.congr (hI : IsItoIntegral ℱ P W H I) (hIJ : I ≡ᵐ[P] J) :
     IsItoIntegral ℱ P W H J where
   isStronglyPredictable := hI.isStronglyPredictable
-  ae_continuous := by
-    filter_upwards [hI.ae_continuous, hIJ] with ω hω hIJω
-    exact hω.congr hIJω
+  ae_continuous := hIJ.ae_continuous hI.ae_continuous
   exists_approx t := by
     obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
     exact ⟨n, τ, a, hτ, ha, hE, hG.congr_right (hIJ.ae_eq_eval t)⟩
@@ -279,10 +277,11 @@ private theorem exists_approx_of_ae_eq [SFinite P] (hI : IsItoIntegral ℱ P W H
           atTop (𝓝 0)) ∧
       TendstoInMeasure P (fun k ↦ Finance.simpleGains (τ k) (n k) (a k) W t) atTop (I t) := by
   obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
-  exact ⟨n, τ, a, hτ, ha, fun _ hε ↦ MeasureTheory.tendsto_measure_lintegral_congr_ae
-    (.of_forall fun k ↦ hHK.mono fun p hp ↦
-      congrArg (‖Finance.simpleHolding (τ k) (n k) (a k) p.1 p.2 - ·‖ₑ ^ 2) hp)
-    (henergy _ hε), hgains⟩
+  exact ⟨n, τ, a, hτ, ha, fun _ hε ↦ (henergy _ hε).congr'
+    (MeasureTheory.eventuallyEq_measure_lintegral_of_ae_prod
+      (.of_forall fun k ↦ hHK.mono fun p hp ↦
+        congrArg (‖Finance.simpleHolding (τ k) (n k) (a k) p.1 p.2 - ·‖ₑ ^ 2) hp)),
+    hgains⟩
 
 /-- For an `SFinite` measure `P`, replacing the integrand by a predictable process agreeing
 `(dt × P)`-a.e. on each finite horizon preserves `IsItoIntegral`. -/
