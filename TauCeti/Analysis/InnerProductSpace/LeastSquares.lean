@@ -34,7 +34,8 @@ norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist
   and only if the residual `y - X b` is orthogonal to the range of `X`.
 * `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: `b` is a least-squares solution if and
   only if `X b` is the orthogonal projection of `y` onto the range of `X`.
-* `LinearMap.isLeastSquares_iff_adjoint_apply`: the normal equations `X† (X b) = X† y`.
+* `LinearMap.isLeastSquares_iff_adjoint_apply`: when `E` and `F` are finite-dimensional, `b` is
+  a least-squares solution if and only if it solves the normal equations `X† (X b) = X† y`.
 * `LinearMap.exists_isLeastSquares`: a least-squares solution exists when `range X` has an
   orthogonal projection.
 * `LinearMap.IsLeastSquares.isLeastSquares_iff_sub_mem_ker`: the least-squares solutions form
@@ -143,7 +144,8 @@ theorem IsLeastSquares.isLeastSquares_iff_sub_mem_ker (hb : X.IsLeastSquares y b
   exact isLeastSquares_iff_sub_mem_orthogonal_range.mp hb
 
 variable (X y) in
-/-- The least-squares solution is unique if and only if `X` is injective. -/
+/-- When the range of `X` has an orthogonal projection, the least-squares solution is unique if
+and only if `X` is injective. -/
 theorem existsUnique_isLeastSquares_iff_injective [(range X).HasOrthogonalProjection] :
     (∃! b, X.IsLeastSquares y b) ↔ Function.Injective X := by
   rw [← ker_eq_bot, Submodule.eq_bot_iff]
@@ -187,7 +189,8 @@ theorem IsLeastSquares.eq_of_norm_le (hb : X.IsLeastSquares y b) (hbk : b ∈ (k
     inner_self_eq_norm_sq]
 
 variable (X y) in
-/-- Exactly one least-squares solution lies in the orthogonal complement of the kernel. By
+/-- When the range and the kernel of `X` have orthogonal projections, exactly one least-squares
+solution lies in the orthogonal complement of the kernel. By
 `LinearMap.IsLeastSquares.norm_le_of_mem_orthogonal_ker` and
 `LinearMap.IsLeastSquares.eq_of_norm_le` it is the unique least-squares solution of least norm. -/
 theorem existsUnique_isLeastSquares_mem_orthogonal_ker [(range X).HasOrthogonalProjection]
