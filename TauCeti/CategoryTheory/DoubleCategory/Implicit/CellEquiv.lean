@@ -49,42 +49,6 @@ variable {O : Type u} {H : Quiver.{h} O} {V : Quiver.{v} O}
     {n : @Quiver.Path O V c e} {t : @Quiver.Path O V d f}
     (α : D.Cell p q l m) (β : D.Cell q r n t), φ (D.vComp α β) = E.vComp (φ α) (φ β))
 
-namespace ImplicitDoubleFunctor
-
-/-- A cell equivalence preserving identities and pastings induces a generator-preserving
-double functor. The body is reducible so its identity boundary maps compute in dependent
-cell types. -/
-@[simps! -isSimp obj hMap vMap hGenerator vGenerator]
-abbrev ofCellEquiv : ImplicitDoubleFunctor D E where
-  -- The imported strict constructor hides its body; expose only the boundary and cell maps.
-  toStrictDoubleFunctor :=
-    { (StrictDoubleIso.ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom with
-      obj a := a
-      hMap f := f
-      vMap f := f
-      map α := φ α }
-  hGenerator f := f
-  vGenerator f := f
-  hMap_toPath _ := rfl
-  vMap_toPath _ := rfl
-
-/-- Forgetting generators recovers the original boundary-preserving strict double functor. -/
-theorem ofCellEquiv_toStrictDoubleFunctor :
-    (ofCellEquiv φ map_hId map_vId map_hComp map_vComp).toStrictDoubleFunctor =
-      (StrictDoubleIso.ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom := (rfl)
-
-/-- The induced implicit functor acts on cells by the given equivalence. This is an explicit
-rewrite lemma so nested forward and inverse maps retain their dependent boundary types. -/
-theorem ofCellEquiv_map {a b c d : O} {p : @Quiver.Path O H a b}
-    {q : @Quiver.Path O H c d} {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}
-    (α : D.Cell p q l r) :
-    (ofCellEquiv φ map_hId map_vId map_hComp map_vComp).map α = φ α := (rfl)
-
-attribute [simp] ofCellEquiv_obj ofCellEquiv_hMap ofCellEquiv_vMap
-  ofCellEquiv_hGenerator ofCellEquiv_vGenerator
-
-end ImplicitDoubleFunctor
-
 namespace RepresentedImplicitDoubleIso
 
 private def inverseFunctor : ImplicitDoubleFunctor E D where
