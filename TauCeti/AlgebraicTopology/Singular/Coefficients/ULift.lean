@@ -152,6 +152,42 @@ def singularHomologyUliftModuleIso (R : Type v) [Ring R] (M : ModuleCat.{w} R) (
         ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
         (ModuleCat.of (ULift.{u} R) M) n).app X).symm
 
+/-- `TopCat.singularHomologyUliftModuleIso` is natural in the space `X`. -/
+@[reassoc]
+theorem singularHomologyUliftModuleIso_hom_naturality (R : Type v) [Ring R] (M : ModuleCat.{w} R)
+    {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map f ≫
+        (Y.singularHomologyUliftModuleIso.{u} R M n).hom =
+      (X.singularHomologyUliftModuleIso.{u} R M n).hom ≫
+        (ModuleCat.restrictScalars.{w}
+          ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).map
+          (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
+            (ModuleCat.of (ULift.{u} R) M)).map f) := by
+  let (T : Type w) : PreservesColimitsOfShape (Discrete T)
+      (ModuleCat.restrictScalars.{w}
+        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)) :=
+    ⟨fun {_} ↦ inferInstance⟩
+  exact (((singularHomologyFunctor (ModuleCat.{w} R) n).map
+    (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv).naturality_assoc f _).trans
+    (congrArg _ ((Functor.singularHomologyFunctorObjCompIso
+      (ModuleCat.restrictScalars.{w}
+        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
+        (ModuleCat.of (ULift.{u} R) M) n).inv.naturality f))
+
+/-- Naturality of the inverse of `TopCat.singularHomologyUliftModuleIso`. -/
+@[reassoc]
+theorem singularHomologyUliftModuleIso_inv_naturality (R : Type v) [Ring R] (M : ModuleCat.{w} R)
+    {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ) :
+    (ModuleCat.restrictScalars.{w}
+        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).map
+        (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
+          (ModuleCat.of (ULift.{u} R) M)).map f) ≫
+      (Y.singularHomologyUliftModuleIso.{u} R M n).inv =
+    (X.singularHomologyUliftModuleIso.{u} R M n).inv ≫
+      ((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map f := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  exact (singularHomologyUliftModuleIso_hom_naturality.{u} R M f n).symm
+
 /-- Singular homology with coefficients in an `R`-module `M` vanishes if and only if singular
 homology over the lifted ring `ULift.{u} R` with coefficients in `M` viewed as a
 `ULift.{u} R`-module vanishes. -/

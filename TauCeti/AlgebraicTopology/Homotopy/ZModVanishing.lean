@@ -186,8 +186,10 @@ theorem bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathCompo
     rfl).toAdditive.bijective_zsmul_iff (m : ℤ)).1
     (bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv e
       (y := pathComponentSelf y) (n := n) fun q hq _ ↦
-        ModuleCat.isZero_iff_subsingleton.2
-          (subsingleton_singularChains_homology_of_forall_succ k hY (by omega)))
+        ModuleCat.isZero_iff_subsingleton.2 <| by
+          rcases q with _ | q'
+          · omega
+          · exact hY q')
 
 /-- **Mod-two vanishing for a path component.** If `π₁(Y, y)` is trivial and the path component of
 `y` has the mod-two homology of a point, with coefficients in a ring `k ≃+* ZMod 2` in the

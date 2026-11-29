@@ -165,6 +165,9 @@ theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent 
       HomotopyGroup.pi1MulEquivFundamentalGroup).toEquiv.subsingleton
   (HomotopyGroup.subtypeValMulEquivOfPathComponentSubset subset_rfl rfl).toAdditive.isTorsion'_iff.1
     (isTorsion'_homotopyGroup_of_subsingleton_singularHomology S k (y := pathComponentSelf y)
-      (n := n) fun q hq _ ↦ subsingleton_singularChains_homology_of_forall_succ k hY (by omega))
+      (n := n) fun q hq _ ↦ by
+        rcases q with _ | q'
+        · omega
+        · exact hY q')
 
 end TauCeti
