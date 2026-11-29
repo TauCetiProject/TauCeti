@@ -41,6 +41,7 @@ mechanism behind the left-right symmetry of the radical, proved in
   ideal in the Jacobson radical is.
 * `Ideal.isUnit_one_sub_mul_of_le_jacobson`: `1 - r * s` is a unit when `r` or `s` lies in an
   ideal contained in the Jacobson radical.
+* `Ring.isRadical_jacobson`: the Jacobson radical of a commutative ring is a radical ideal.
 
 ## References
 
@@ -169,3 +170,8 @@ theorem subsingleton_of_le_jacobson {R : Type*} [CommRing R] {I : Ideal R}
   exact subsingleton_of_zero_eq_one (mem_bot.mp (h ▸ Submodule.mem_top : (1 : R) ∈ ⊥)).symm
 
 end Ideal
+
+/-- The Jacobson radical of a commutative ring is a radical ideal: an element with a power in every
+maximal ideal lies in every maximal ideal. -/
+theorem Ring.isRadical_jacobson (R : Type*) [CommRing R] : (Ring.jacobson R).IsRadical :=
+  Ideal.jacobson_bot (R := R) ▸ Ideal.isRadical_jacobson ⊥

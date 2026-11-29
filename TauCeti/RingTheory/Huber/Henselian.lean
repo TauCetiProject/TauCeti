@@ -61,12 +61,12 @@ theorem PairOfDefinition.henselianRing (P : PairOfDefinition A) {I : Ideal P.rin
 /-- An element of an open subring of the power-bounded elements of a complete Hausdorff Huber
 ring that is topologically nilpotent in the ambient ring belongs to the Jacobson radical of that
 subring. -/
-theorem mem_jacobson_bot_of_isOpen_subring {B : Subring A}
+theorem mem_jacobson_of_isOpen_subring {B : Subring A}
     (hopen : IsOpen (B : Set A)) (hle : B ≤ powerBoundedSubring A)
     {x : B} (hx : IsTopologicallyNilpotent (x : A)) :
-    x ∈ Ideal.jacobson (⊥ : Ideal B) := by
+    x ∈ Ring.jacobson B := by
   classical
-  rw [Ideal.jacobson_bot, Ring.mem_jacobson_iff]
+  rw [Ring.mem_jacobson_iff]
   intro y
   obtain ⟨P, hPB, hs⟩ := exists_pairOfDefinition_finset_subset hopen {x, y}
     (fun z _ ↦ mem_powerBoundedSubring.mp (hle z.property))
@@ -86,8 +86,7 @@ theorem henselianRing_of_isOpen_subring {B : Subring A}
     (hI : ∀ x ∈ I, IsTopologicallyNilpotent (x : A)) :
     HenselianRing B I := by
   classical
-  refine ⟨fun x hx ↦ Ideal.jacobson_bot (R := B) ▸
-    mem_jacobson_bot_of_isOpen_subring hopen hle (hI x hx),
+  refine ⟨fun x hx ↦ mem_jacobson_of_isOpen_subring hopen hle (hI x hx),
     fun f hf a hfa hu ↦ ?_⟩
   obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.mp hu
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
