@@ -516,8 +516,7 @@ instance isLinear_pretrivializationAt (b₀ : B) : (J.pretrivializationAt G b₀
 
 /-- The coordinate change from the complex trivialization at `b₀` to the one at `b₁`, as a real
 linear operator on `G`. -/
-@[expose]
-def realCoordChange (b₀ b₁ b : B) : G →L[ℝ] G :=
+private def realCoordChange (b₀ b₁ b : B) : G →L[ℝ] G :=
   ((J.modelEquiv G b₁).symm : F →L[ℝ] G).comp ((Ring.inverse (J.complexLinearPart b₁ b)).comp
     (((trivializationAt F V b₀).coordChangeL ℝ (trivializationAt F V b₁) b : F →L[ℝ] F).comp
       ((J.complexLinearPart b₀ b).comp (J.modelEquiv G b₀ : G →L[ℝ] F))))
@@ -607,6 +606,8 @@ instance : VectorBundle ℂ G J.Fiber := (J.vectorPrebundle G).toVectorBundle
 theorem exists_eq_trivializationAt (e : Trivialization G (π G J.Fiber))
     [he : MemTrivializationAtlas e] : ∃ b, e = trivializationAt G J.Fiber b := by
   obtain ⟨p, hp, rfl⟩ := he.out
+  -- The atlas of `J.Fiber` is by definition that of `J.vectorPrebundle G`, whose
+  -- pretrivialization atlas is `range (J.pretrivializationAt G)`.
   change p ∈ range (J.pretrivializationAt G) at hp
   obtain ⟨b, rfl⟩ := hp
   exact ⟨b, rfl⟩
@@ -625,12 +626,17 @@ theorem trivializationAt_symm_apply {b₀ b : B} (hb : b ∈ J.unitSet b₀) (z 
       (trivializationAt F V b₀).symm b (J.complexLinearPart b₀ b (J.modelEquiv G b₀ z)) :=
   J.pretrivializationAt_symm_apply G hb z
 
-/-- On the overlap, the real transition operator is the coordinate change of the induced bundle. -/
-theorem realCoordChange_eq_coordChangeL {b₀ b₁ b : B}
+/-- On the overlap of two complex trivializations, the coordinate change of `J.Fiber` is the
+coordinate change of `V`, conjugated by the complex linear parts `J.complexLinearPart` and the
+model identifications `J.modelEquiv G`. -/
+theorem coordChangeL_trivializationAt_apply {b₀ b₁ b : B}
     (hb : b ∈ J.unitSet b₀ ∩ J.unitSet b₁) (z : G) :
-    J.realCoordChange G b₀ b₁ b z =
-      (trivializationAt G J.Fiber b₁ ⟨b, (trivializationAt G J.Fiber b₀).symm b z⟩).2 :=
-  J.realCoordChange_apply G hb z
+    (trivializationAt G J.Fiber b₀).coordChangeL ℂ (trivializationAt G J.Fiber b₁) b z =
+      (J.modelEquiv G b₁).symm (Ring.inverse (J.complexLinearPart b₁ b)
+        ((trivializationAt F V b₀).coordChangeL ℝ (trivializationAt F V b₁) b
+          (J.complexLinearPart b₀ b (J.modelEquiv G b₀ z)))) := by
+  rw [Trivialization.coordChangeL_apply _ _ hb]
+  exact (J.realCoordChange_apply G hb z).symm
 
 /-- The identity of the fibres, from the total space of `V` to that of `J.Fiber`, is continuous.
 -/

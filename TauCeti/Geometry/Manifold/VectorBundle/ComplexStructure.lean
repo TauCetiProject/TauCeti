@@ -30,7 +30,8 @@ operators defined on sections of `V`, such as normal Cauchy–Riemann operators 
 derivatives, be stated on sections of the complex bundle `J.Fiber`.
 
 When the complex structure is `C^n`, the induced bundle has `C^n` transition operators over the
-real base, and smooth sections can be transported between the real and complex bundles.
+real base, and the identity of the fibres is `C^n` between the total spaces of the real and
+complex bundles, in both directions; so it transports `C^n` sections both ways.
 -/
 
 public section
@@ -134,7 +135,8 @@ private theorem contMDiffAt_complexLinearPart_self (b₀ : B) :
     ((trivializationAt F V b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V b₀))
 
 include hJ in
-/-- A smooth fibrewise complex structure induces a smooth vector bundle over the real base. -/
+/-- If the fibrewise complex structure `J` is `C^n` as a section of the endomorphism bundle, then
+the induced bundle `J.Fiber`, viewed as a real vector bundle, is a `C^n` vector bundle. -/
 theorem contMDiffVectorBundle_fiber :
     letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
     ContMDiffVectorBundle n G J.Fiber IB := by
@@ -155,10 +157,12 @@ theorem contMDiffVectorBundle_fiber :
     exact hi.comp_contMDiffWithinAt (hA b₁ b hb)
   have hT := (contMDiffOn_coordChangeL (IB := IB) (n := n)
     (trivializationAt F V b₀) (trivializationAt F V b₁)).mono hsub
-  have hReal : ContMDiffOn IB 𝓘(ℝ, G →L[ℝ] G) n (J.realCoordChange G b₀ b₁)
-      (J.unitSet b₀ ∩ J.unitSet b₁) := by
-    unfold realCoordChange
-    exact contMDiffOn_const.clm_comp ((hInv.mono inter_subset_right).clm_comp
+  have hReal : ContMDiffOn IB 𝓘(ℝ, G →L[ℝ] G) n (fun b ↦
+      ((J.modelEquiv G b₁).symm : F →L[ℝ] G).comp ((Ring.inverse (J.complexLinearPart b₁ b)).comp
+        (((trivializationAt F V b₀).coordChangeL ℝ (trivializationAt F V b₁) b : F →L[ℝ] F).comp
+          ((J.complexLinearPart b₀ b).comp (J.modelEquiv G b₀ : G →L[ℝ] F)))))
+      (J.unitSet b₀ ∩ J.unitSet b₁) :=
+    contMDiffOn_const.clm_comp ((hInv.mono inter_subset_right).clm_comp
       (hT.clm_comp (((hA b₀).mono inter_subset_left).clm_comp contMDiffOn_const)))
   rw [J.baseSet_trivializationAt, J.baseSet_trivializationAt]
   refine hReal.congr fun b hb ↦ ?_
@@ -167,11 +171,13 @@ theorem contMDiffVectorBundle_fiber :
     simpa only [J.baseSet_trivializationAt] using hb
   ext z
   rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hb',
-    J.realCoordChange_eq_coordChangeL G hb]
+    ← Trivialization.coordChangeL_apply (R := ℂ) _ _ hb',
+    J.coordChangeL_trivializationAt_apply G hb]
+  rfl
 
 include hJ in
-/-- For a smooth fibrewise complex structure, the identity of the fibres from the real
-bundle to its complex bundle is smooth on total spaces. -/
+/-- If the fibrewise complex structure `J` is `C^n`, then the identity of the fibres, from the
+total space of `V` to that of `J.Fiber`, is `C^n`. -/
 theorem contMDiff_totalSpace_fiberEquiv_symm :
     ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, G)) n
       (fun p : TotalSpace F V ↦
@@ -209,27 +215,52 @@ theorem contMDiff_totalSpace_fiberEquiv_symm :
   exact ((J.modelEquiv G p₀.proj).symm_apply_apply (e p).2).symm.trans he'.symm
 
 include hJ in
-/-- A smooth section of the induced complex bundle is smooth in the underlying real bundle. -/
+/-- If the fibrewise complex structure `J` is `C^n`, then the identity of the fibres, from the
+total space of `J.Fiber` to that of `V`, is `C^n`. -/
+theorem contMDiff_totalSpace_fiberEquiv :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+      (fun p : TotalSpace G J.Fiber ↦ TotalSpace.mk' F p.proj (J.fiberEquiv p.proj p.snd)) := by
+  intro p₀
+  rw [Bundle.contMDiffAt_totalSpace_iff]
+  have hproj : ContMDiffAt (IB.prod 𝓘(ℝ, G)) IB n
+      (fun q : TotalSpace G J.Fiber ↦ q.proj) p₀ := (Bundle.contMDiff_proj J.Fiber).contMDiffAt
+  refine ⟨hproj, ?_⟩
+  -- In its own chart, the fibre coordinate of the total space of `J.Fiber` is `C^n`.
+  have hcoord : ContMDiffAt (IB.prod 𝓘(ℝ, G)) 𝓘(ℝ, G) n
+      (fun q ↦ (trivializationAt G J.Fiber p₀.proj q).2) p₀ :=
+    (Bundle.contMDiffAt_totalSpace_iff.1 (contMDiffAt_id (x := p₀))).2
+  have hA := (J.contMDiffAt_complexLinearPart_self hJ p₀.proj).comp p₀ hproj
+  refine (hA.clm_apply ((J.modelEquiv G p₀.proj : G →L[ℝ] F).contDiff.comp_contMDiffAt hcoord)
+    ).congr_of_eventuallyEq ?_
+  have := FiniteDimensional.completeSpace ℝ F
+  filter_upwards [hproj.continuousAt.preimage_mem_nhds
+    ((J.isOpen_unitSet p₀.proj).mem_nhds (J.mem_unitSet_self p₀.proj))] with q hq
+  have hq' : q.proj ∈ (trivializationAt G J.Fiber p₀.proj).baseSet := by
+    rwa [baseSet_trivializationAt]
+  rw [← (trivializationAt G J.Fiber p₀.proj).symm_apply_apply_mk hq' q.snd,
+    J.trivializationAt_symm_apply G hq,
+    (trivializationAt F V p₀.proj).apply_mk_symm (J.unitSet_subset p₀.proj hq)]
+  rfl
+
+include hJ in
+/-- If the fibrewise complex structure `J` is `C^n`, then a `C^n` section of `J.Fiber` is a `C^n`
+section of `V`. -/
 theorem contMDiff_section_fiberEquiv {σ : ∀ b, J.Fiber b}
     (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, G)) n
       (fun b ↦ TotalSpace.mk' G b (σ b))) :
     ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
-      (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b))) := by
-  intro b₀
-  rw [Bundle.contMDiffAt_totalSpace_iff]
-  refine ⟨contMDiffAt_id, ?_⟩
-  have hσCoord := (Bundle.contMDiffAt_totalSpace_iff.1 (hσ b₀)).2
-  have hA := J.contMDiffAt_complexLinearPart_self hJ b₀
-  refine (hA.clm_apply ((J.modelEquiv G b₀ : G →L[ℝ] F).contDiff.comp_contMDiffAt hσCoord)
-    ).congr_of_eventuallyEq ?_
-  have := FiniteDimensional.completeSpace ℝ F
-  filter_upwards [(J.isOpen_unitSet b₀).mem_nhds (J.mem_unitSet_self b₀)] with b hb
-  have hb' : b ∈ (trivializationAt G J.Fiber b₀).baseSet := by
-    rwa [baseSet_trivializationAt]
-  rw [← (trivializationAt G J.Fiber b₀).symm_apply_apply_mk hb' (σ b),
-    J.trivializationAt_symm_apply G hb,
-    (trivializationAt F V b₀).apply_mk_symm (J.unitSet_subset b₀ hb)]
-  simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe]
+      (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b))) :=
+  (J.contMDiff_totalSpace_fiberEquiv G hJ).comp hσ
+
+include hJ in
+/-- If the fibrewise complex structure `J` is `C^n`, then a `C^n` section of `V` is a `C^n`
+section of `J.Fiber`. -/
+theorem contMDiff_section_fiberEquiv_symm {σ : ∀ b, V b}
+    (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
+      (fun b ↦ TotalSpace.mk' F b (σ b))) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, G)) n
+      (fun b ↦ TotalSpace.mk' G b ((J.fiberEquiv b).symm (σ b))) :=
+  (J.contMDiff_totalSpace_fiberEquiv_symm G hJ).comp hσ
 
 end Smooth
 
