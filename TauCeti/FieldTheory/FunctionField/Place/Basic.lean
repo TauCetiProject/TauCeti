@@ -66,6 +66,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   (`TauCeti.Place.mem_integers_of_mem_algebraicClosure`).
 * `TauCeti.Place.eq_of_valuation_sub_lt_one`: a function agrees with at most one constant to first
   order at a place.
+* `TauCeti.Place.rationalEval_eq_iff`: evaluation at a rational place is the constant that agrees
+  to first order; `TauCeti.Place.eq_rationalEval` gives uniqueness as a `k`-algebra map.
 * `TauCeti.Place.integers_injective`: a place is determined by its valuation ring
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
@@ -774,6 +776,33 @@ theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
   rw [P.rationalEval_apply,
     map_eq_zero_iff _ (P.residueFieldEquivOfDegreeEqOne hdeg).symm.injective,
     P.residue_eq_zero_iff_valuation_lt_one]
+
+/-- Evaluation at a rational place `P` equals `c` exactly when `z - c` has valuation less
+than `1` (Stichtenoth, Remark 1.1.17). This is not a simp rule: rewriting comparisons with
+arbitrary right-hand sides would replace algebraic equalities by valuation inequalities. -/
+theorem rationalEval_eq_iff (hP : P.IsRational) (z : P.integers) (c : k) :
+    P.rationalEval hP z = c ↔ P.valuation ((z : F) - algebraMap k F c) < 1 := by
+  have h := P.rationalEval_eq_zero_iff hP (z - algebraMap k P.integers c)
+  rwa [_root_.map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_eq_zero,
+    AddSubgroupClass.coe_sub, P.coe_algebraMap_constants] at h
+
+/-- Evaluation at a rational place `P` is the unique `k`-algebra map from its valuation
+ring to `k`. -/
+theorem eq_rationalEval (hP : P.IsRational) (f : P.integers →ₐ[k] k) : f = P.rationalEval hP := by
+  have hsurj : Function.Surjective (f : P.integers →+* k) :=
+    fun c ↦ ⟨algebraMap k P.integers c, by
+      rw [AlgHom.coe_toRingHom, f.commutes, Algebra.algebraMap_self_apply]⟩
+  have hker : RingHom.ker (f : P.integers →+* k) = IsLocalRing.maximalIdeal P.integers :=
+    IsLocalRing.ker_eq_maximalIdeal _ hsurj
+  ext z
+  symm
+  apply (P.rationalEval_eq_iff hP z (f z)).mpr
+  have hzero : f (z - algebraMap k P.integers (f z)) = 0 := by
+    rw [_root_.map_sub, f.commutes, Algebra.algebraMap_self_apply, sub_self]
+  have hmem : z - algebraMap k P.integers (f z) ∈ IsLocalRing.maximalIdeal P.integers := by
+    rwa [← hker, RingHom.mem_ker, AlgHom.coe_toRingHom]
+  simpa only [AddSubgroupClass.coe_sub, P.coe_algebraMap_constants] using
+    P.mem_maximalIdeal_iff_valuation_lt_one.mp hmem
 
 /-- If the residue field of a place is algebraic over an algebraically closed field of constants,
 then the place is rational (Stichtenoth, Remark 1.1.17). -/

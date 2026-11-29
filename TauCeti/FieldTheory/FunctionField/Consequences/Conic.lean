@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
-import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
-import TauCeti.FieldTheory.FunctionField.Place.Map
 -- Proof-only: `-(X ^ 2 + 1)` is squarefree away from characteristic two.
 import TauCeti.Algebra.Polynomial.Squarefree
 
@@ -69,7 +67,7 @@ theorem Place.degree_ne_one_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 
     {x y : F} (hxy : x ^ 2 + y ^ 2 + 1 = 0) (P : Place k F) : P.degree ≠ 1 := by
   intro hdeg
   have hP : P.IsRational := P.IsRational_iff_degree_eq_one.mpr hdeg
-  let φ : P.integers →+* k := (P.rationalEval hP).toRingHom
+  let φ := P.rationalEval hP
   have hy2 : y ^ 2 = -(x ^ 2 + 1) := by linear_combination hxy
   rcases le_or_gt (P.valuation x) 1 with hx | hx
   · -- `x` and `y` are regular at `P`, and their residues solve `a² + b² + 1 = 0`
