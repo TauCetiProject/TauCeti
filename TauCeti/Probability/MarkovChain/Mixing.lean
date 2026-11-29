@@ -232,6 +232,7 @@ theorem mixingTime_le_of_tvToStationary_le (h : κ.tvToStationary π t ≤ ε) :
 
 /-- The mixing time is `⊤` exactly when the distance to the reference measure stays above
 `ε` at all times. -/
+@[simp]
 theorem mixingTime_eq_top_iff : κ.mixingTime π ε = ⊤ ↔ ∀ t, ε < κ.tvToStationary π t := by
   simp [mixingTime_def, not_le]
 
