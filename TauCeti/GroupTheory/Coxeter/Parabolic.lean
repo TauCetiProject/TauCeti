@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.StrongExchange
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 
 /-!
 # Standard parabolic subgroups and minimal coset representatives
@@ -36,9 +37,12 @@ The same factorization is also available on the other side: `ℓ (x * v) = ℓ x
 (`CoxeterSystem.length_mul_of_forall_not_isLeftDescent`), and every `w : W` factors uniquely as
 such a product (`CoxeterSystem.existsUnique_mem_parabolic_mul`).
 
-The development rests only on the exchange condition of
-`TauCeti/GroupTheory/Coxeter/StrongExchange.lean`: there is no geometric representation, no
-finiteness hypothesis, and no appeal to Matsumoto's theorem, which these results are meant to feed.
+The development rests on the exchange condition of `TauCeti/GroupTheory/Coxeter/StrongExchange.lean`
+with no finiteness hypothesis and no appeal to Matsumoto's theorem, which these results are meant
+to feed; only `CoxeterSystem.simple_mem_parabolic_iff` and the duplicate-free word lemmas
+(`CoxeterSystem.isReduced_of_nodup`, `CoxeterSystem.length_wordProd_of_nodup`,
+`CoxeterSystem.wordProd_ne_one_of_nodup`) use `CoxeterSystem.simple_injective` from
+`TauCeti/GroupTheory/Coxeter/Geometric/Basic.lean`.
 
 Membership of `u` in the left coset of `w` is spelled `u⁻¹ * w ∈ cs.parabolic J` throughout, rather
 than through a coset type, so that the statements compose directly with the length API.
@@ -67,6 +71,11 @@ That theorem factors an element along the standard parabolic subgroup on a pair 
   subgroup is being spelled by a word, indeed by a reduced word, with letters in the given set.
 * `CoxeterSystem.simple_mem_parabolic_of_isReduced`: every letter of a reduced word for an element
   of a standard parabolic subgroup spells a simple reflection lying in that subgroup.
+* `CoxeterSystem.simple_mem_parabolic_iff`: a simple reflection lies in the standard parabolic
+  subgroup of `J` exactly when its index lies in `J`.
+* `CoxeterSystem.isReduced_of_nodup`, `CoxeterSystem.length_wordProd_of_nodup`, and
+  `CoxeterSystem.wordProd_ne_one_of_nodup`: a word without repeated letters is reduced, so its
+  product has Coxeter length equal to the word length and is nontrivial when the word is nonempty.
 * `CoxeterSystem.length_mul_of_isMinimalCosetRep`: lengths add across a minimal coset
   representative.
 * `CoxeterSystem.isMinimalCosetRep_iff`: minimality in the coset is the absence of right descents
@@ -258,6 +267,51 @@ theorem exists_rightDescent_mem_of_mem_parabolic_of_ne_one {J : Set B} {v : W}
   rw [IsRightDescent, hred.eq, cs.wordProd_append, cs.wordProd_singleton,
     cs.simple_mul_simple_cancel_right, List.length_append, List.length_singleton]
   exact Nat.lt_succ_of_le (cs.length_wordProd_le ω')
+
+/-- **A simple reflection lies in a standard parabolic subgroup exactly when its index lies in the
+defining set.** -/
+@[simp]
+theorem simple_mem_parabolic_iff {J : Set B} {i : B} :
+    s i ∈ cs.parabolic J ↔ i ∈ J := by
+  -- A reduced word for `s i` inside `cs.parabolic J` has a single letter `j ∈ J`, and distinct
+  -- indices give distinct simple reflections.
+  refine ⟨fun h ↦ ?_, cs.simple_mem_parabolic⟩
+  obtain ⟨ω, hred, hωJ, hω⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic h
+  have hlen : ω.length = 1 := by rw [← hred.eq, hω, length_simple]
+  obtain ⟨j, rfl⟩ := List.length_eq_one_iff.mp hlen
+  rw [wordProd_singleton] at hω
+  exact cs.simple_injective hω ▸ hωJ j (List.mem_singleton_self j)
+
+/-- **Every word without repeated letters in a Coxeter system is reduced.** -/
+theorem isReduced_of_nodup {l : List B} (hl : l.Nodup) :
+    cs.IsReduced l := by
+  classical
+  obtain ⟨σ, hsub, hred, hprod⟩ := cs.exists_isReduced_sublist l
+  suffices σ = l by rwa [this] at hred
+  refine hsub.eq_of_length_le ?_
+  rw [← List.toFinset_card_of_nodup hl, ← List.toFinset_card_of_nodup (hsub.nodup hl)]
+  refine Finset.card_le_card fun i hi ↦ ?_
+  rw [List.mem_toFinset] at hi ⊢; by_contra hiσ; obtain ⟨l₁, l₂, rfl⟩ := List.append_of_mem hi
+  obtain ⟨-, hl₂', hdisj⟩ := List.nodup_append.mp hl; rw [List.nodup_cons] at hl₂'
+  let J : Set B := {j | j ≠ i}
+  have hsi : s i = (π l₁)⁻¹ * π (l₁ ++ i :: l₂) * (π l₂)⁻¹ := by
+    simp [wordProd_append, wordProd_cons, mul_assoc]
+  exact (cs.simple_mem_parabolic_iff (J := J)).mp (by
+    rw [hsi]
+    exact mul_mem (mul_mem (inv_mem <| cs.wordProd_mem_parabolic (J := J) fun j hj hji ↦
+      hdisj j hj i List.mem_cons_self hji) (hprod ▸ cs.wordProd_mem_parabolic
+        fun j hj hji ↦ hiσ (hji ▸ hj))) (inv_mem <| cs.wordProd_mem_parabolic (J := J)
+          fun j hj hji ↦ hl₂'.1 (hji ▸ hj))) rfl
+
+/-- The Coxeter length of the product of a duplicate-free word is the length of the word. -/
+theorem length_wordProd_of_nodup {l : List B} (hl : l.Nodup) :
+    ℓ (π l) = l.length :=
+  (cs.isReduced_of_nodup hl).eq
+
+/-- A nonempty word without repeated letters spells a nontrivial element of the Coxeter group. -/
+theorem wordProd_ne_one_of_nodup {l : List B} (hl : l.Nodup) (hlne : l ≠ []) : π l ≠ 1 :=
+  fun h1 ↦ hlne (List.eq_nil_of_length_eq_zero ((cs.length_wordProd_of_nodup hl).symm.trans
+    (by simp [h1])))
 
 /-! ### Minimal coset representatives -/
 

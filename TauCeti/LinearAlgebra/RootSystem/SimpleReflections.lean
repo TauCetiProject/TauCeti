@@ -103,6 +103,15 @@ theorem _root_.RootPairing.Base.isCoxeterElement_wordProd (b : P.Base) {l : List
     (hnd : l.Nodup) (hall : ∀ i, i ∈ l) : b.IsCoxeterElement (wordProd P b l) :=
   ⟨l, hnd, hall, rfl⟩
 
+/-- On an empty root index type, the Weyl group is trivial. -/
+theorem _root_.RootPairing.weylGroup_eq_bot_of_isEmpty [IsEmpty ι] : P.weylGroup = ⊥ := by
+  rw [RootPairing.weylGroup, Set.range_eq_empty (RootPairing.Equiv.reflection P),
+    Subgroup.closure_empty]
+
+/-- On an empty root index type, every element of the Weyl group is `1`. -/
+theorem _root_.RootPairing.weylGroup.eq_one_of_isEmpty [IsEmpty ι] (w : P.weylGroup) : w = 1 :=
+  Subtype.ext (Subgroup.mem_bot.mp (by rw [← P.weylGroup_eq_bot_of_isEmpty]; exact w.property))
+
 /-- On an empty root index type, the only Coxeter element is `1`. -/
 theorem _root_.RootPairing.Base.IsCoxeterElement.eq_one_of_isEmpty [IsEmpty ι]
     {b : P.Base} {c : P.weylGroup} (hc : b.IsCoxeterElement c) : c = 1 := by

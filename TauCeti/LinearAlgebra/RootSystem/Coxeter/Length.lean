@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.GroupTheory.Coxeter.Length
 public import TauCeti.GroupTheory.Coxeter.Bipartite
 import TauCeti.GroupTheory.Coxeter.CoxeterElement
-import TauCeti.GroupTheory.Coxeter.Restriction
+import TauCeti.GroupTheory.Coxeter.Parabolic
 
 /-!
 # Length and descents in the marked Weyl presentation
@@ -171,6 +171,12 @@ theorem ncard_inversions_wordProd_eq_card_support {l : List b.support} (hl : l.N
     (hall : ∀ i, i ∈ l) : (inversions P b (wordProd P b l)).ncard = b.support.card := by
   rw [← length_weylCoxeterSystem_eq, ← weylCoxeterSystem_wordProd,
     (weylCoxeterSystem P b).length_wordProd_eq_card hl hall, Fintype.card_coe]
+
+/-- **Every Coxeter element has `b.support.card` inversions** (element-level form). -/
+theorem ncard_inversions_eq_card_support_of_isCoxeterElement {c : P.weylGroup}
+    (hc : b.IsCoxeterElement c) : (inversions P b c).ncard = b.support.card := by
+  obtain ⟨l, hnd, hall, rfl⟩ := (b.isCoxeterElement_iff c).mp hc
+  exact ncard_inversions_wordProd_eq_card_support P b hnd hall
 
 /-- A colour-class product in the Weyl Coxeter system has one inversion per simple root of that
 colour. -/

@@ -64,7 +64,9 @@ which `σ` is `finRotate`.
   the products over the first `i` iterates of its representative.
 * `Equiv.Perm.prod_quotient_sameCycle_prod_range`: a product over a finite type is the product
   over the cycles of `σ` of the products along the cycles;
-  `Equiv.Perm.sum_quotient_sameCycle_sum_range` is the additive version.
+  `Equiv.Perm.sum_quotient_sameCycle_sum_range` is the additive version, and
+  `Equiv.Perm.natCard_eq_natCard_quotient_sameCycle_mul` is the resulting cardinality formula when
+  every cycle has the same length.
 -/
 
 public section
@@ -258,6 +260,16 @@ theorem prod_quotient_sameCycle_prod_range [Fintype α] [Fintype (Quotient (Same
     Fintype.prod_sigma]
   exact Finset.prod_congr rfl fun q _ ↦
     (σ.prod_sigmaCycleEquiv_eq_prod_range Quotient.out σ.existsUnique_sameCycle_out f q).symm
+
+/-- If every point of a finite type has the same minimal period `h` under a permutation `σ`, then
+the cardinality of the type is the number of cycles of `σ` times `h`. -/
+theorem natCard_eq_natCard_quotient_sameCycle_mul {h : ℕ}
+    (hper : ∀ x : α, minimalPeriod σ x = h) :
+    Nat.card α = Nat.card (Quotient (SameCycle.setoid σ)) * h := by
+  let := Fintype.ofFinite α; classical
+  simpa only [Finset.sum_const, Finset.card_univ, Finset.card_range, smul_eq_mul, mul_one,
+    Nat.card_eq_fintype_card, hper] using
+    (σ.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)).symm
 
 section OrbitElem
 

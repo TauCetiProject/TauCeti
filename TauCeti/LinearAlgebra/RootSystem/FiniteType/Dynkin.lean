@@ -48,6 +48,8 @@ recorded in `TauCeti.DynkinType.rootLength_F4` and `TauCeti.DynkinType.rootLengt
 * `TauCeti.DynkinType.isFiniteType_cartanMatrix_G2`
 * `TauCeti.DynkinType.isFiniteType_cartanMatrix`: every standard Cartan matrix in
   `TauCeti.DynkinType` is of finite type.
+* `TauCeti.DynkinType.cartanMatrix_mul_cartanMatrix_mem_of_ne`: the Cartan product of two distinct
+  nodes of a standard Cartan matrix lies in `{0, 1, 2, 3}`.
 * `TauCeti.posDef_map_intCast_cartanMatrix_E6`, `TauCeti.posDef_map_intCast_cartanMatrix_E7` and
   `TauCeti.posDef_map_intCast_cartanMatrix_E8`: the exceptional simply-laced Cartan matrices
   `CartanMatrix.E 6`, `CartanMatrix.E 7` and `CartanMatrix.E 8` are positive definite over `ℚ`,
@@ -226,5 +228,13 @@ theorem isFiniteType_cartanMatrix (t : DynkinType) : IsFiniteType t.cartanMatrix
   | E8 => exact isFiniteType_cartanMatrix_E8
   | F4 => exact isFiniteType_cartanMatrix_F4
   | G2 => exact isFiniteType_cartanMatrix_G2
+
+/-- **The Cartan product of two distinct nodes of a Dynkin type lies in `{0, 1, 2, 3}`**, the four
+values that name the orders `2, 3, 4, 6` of a product of two simple reflections. Validity of the
+type is not needed: the degenerate members of the families are of finite type as well, and the
+bound is the finite-type bound `TauCeti.IsFiniteType.apply_mul_apply_mem_of_ne`. -/
+lemma cartanMatrix_mul_cartanMatrix_mem_of_ne (t : DynkinType) {i j : Fin t.rank} (hij : i ≠ j) :
+    t.cartanMatrix i j * t.cartanMatrix j i ∈ ({0, 1, 2, 3} : Set ℤ) :=
+  t.isFiniteType_cartanMatrix.apply_mul_apply_mem_of_ne hij
 
 end TauCeti.DynkinType

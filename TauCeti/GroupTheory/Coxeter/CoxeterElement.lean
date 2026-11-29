@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Data.List.OneDegenerateOrder
 import TauCeti.GroupTheory.Coxeter.Basic
-import TauCeti.GroupTheory.Coxeter.Restriction
+import TauCeti.GroupTheory.Coxeter.Parabolic
 
 /-!
 # Lengths and conjugacy of Coxeter elements

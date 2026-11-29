@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bipartite
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.ActsBy
-public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 
 /-!
 # Matrices of colour-class involutions and bipartite Coxeter elements

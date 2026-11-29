@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.CorootEval
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 
 /-!
 # From Weyl-group elements to integer matrices on the simple roots
@@ -33,6 +33,8 @@ Weyl-group element has integer coefficients, and its roots are closed under Galo
   `R → S`, `w` acts on simple-root coordinate combinations in `S ⊗[R] M` by the matrix `W` cast to
   `S`.
 * `RootPairing.Base.corootEval_weylGroupToPerm_inv`: equivariance of `corootEval` under `ActsBy`.
+* `RootPairing.Base.eq_one_of_actsBy_fix_of_forall_pos`: an element fixing a strictly dominant
+  coordinate vector is `1`.
 * `RootPairing.Base.actsBy_wordProd`: a word in the simple reflections acts by the product of the
   corresponding reflection matrices.
 * `RootPairing.Base.ActsBy.orderOf_eq`: if `w` acts by `W`, then `orderOf w = orderOf W`.
@@ -156,6 +158,19 @@ theorem corootEval_weylGroupToPerm_inv (b : P.Base) [CharZero R] {w : P.weylGrou
   simp only [corootEval_apply, mulVec, dotProduct, map_apply, Int.coe_castRingHom, hint,
     Int.cast_sum, Int.cast_mul, Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+omit [DecidableEq ι] in
+/-- If a Weyl-group element `g` acts by `G` fixing a strictly dominant coordinate vector `y₀` over
+a partially ordered commutative ring `S`, then `g = 1`. -/
+theorem eq_one_of_actsBy_fix_of_forall_pos [Finite ι] [CharZero R] [IsDomain R]
+    [P.IsReduced] (b : P.Base) {S : Type*} [CommRing S] [PartialOrder S]
+    [IsOrderedAddMonoid S] {y₀ : b.support → S}
+    (hy₀ : ∀ k : b.support, 0 < b.corootEval S (k : ι) y₀)
+    {g : P.weylGroup} {G : Matrix b.support b.support ℤ} (hG : b.ActsBy g G)
+    (hGy₀ : (G.map (Int.castRingHom S)) *ᵥ y₀ = y₀) : g = 1 :=
+  inv_eq_one.mp <| eq_one_of_mapsTo_posRoots (b := b) fun j hj ↦ by
+    rw [← b.corootEval_pos_iff_mem_posRoots hy₀, b.corootEval_weylGroupToPerm_inv hG S j y₀, hGy₀]
+    exact b.corootEval_pos_of_mem_posRoots hy₀ hj
 
 /-- A word in the simple reflections acts by the product of the corresponding reflection
 matrices. -/

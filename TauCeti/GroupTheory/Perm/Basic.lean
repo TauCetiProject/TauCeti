@@ -30,7 +30,9 @@ a permutation transporting two points outside a fixed set to another such pair,
 the values of the three-cycle written as a product of two transpositions sharing a point,
 a characterization of permutations with a unique fixed point, functions constant on a permutation
 orbit, the orbit relation of an involution, a positive-power representative of a relation inside a
-periodic orbit, a function whose difference `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
+periodic orbit (and a `Fin (orderOf c)`-bounded power along a monoid homomorphism via
+`Equiv.Perm.SameCycle.exists_fin_pow_map_eq`), a function whose difference `z ↦ c (σ⁻¹ z) - c z`
+joins points in the same orbit
 (`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), a
 transposition of the only two points of a type forming one cycle on each fibre over a
 subsingleton, a permutation transported along an injection, the combination of two
@@ -149,6 +151,21 @@ theorem exists_pos_pow_eq_of_mem_periodicPts (h : σ.SameCycle x y)
   rw [Equiv.Perm.smul_def] at hred
   rw [← zpow_natCast, Nat.cast_add, Int.toNat_of_nonneg hnonneg]
   exact hred
+
+/-- If `x` and `y` lie in the same cycle of `f c` for a monoid homomorphism `f : G →* Perm α`
+and an element `c : G` of positive order `orderOf c`, then `f (c ^ (m : ℕ)) x = y` for some
+`m : Fin (orderOf c)`. -/
+theorem exists_fin_pow_map_eq {G : Type*} [Monoid G] {f : G →* Perm α} {c : G} {x y : α}
+    (h : SameCycle (f c) x y) (hc : 0 < orderOf c) :
+    ∃ m : Fin (orderOf c), f (c ^ (m : ℕ)) x = y := by
+  obtain ⟨k, rfl⟩ := h
+  have hpos : 0 < orderOf (f c) := Nat.pos_of_dvd_of_pos (orderOf_map_dvd f c) hc
+  have hnonneg : 0 ≤ k % (orderOf (f c) : ℤ) := Int.emod_nonneg k (by exact_mod_cast hpos.ne')
+  refine ⟨⟨(k % (orderOf (f c) : ℤ)).natAbs, (?_ : _ < orderOf (f c)).trans_le
+    (Nat.le_of_dvd hc (orderOf_map_dvd f c))⟩, ?_⟩
+  · rw [← Int.ofNat_lt, Int.natAbs_of_nonneg hnonneg]
+    exact Int.emod_lt_of_pos k (by exact_mod_cast hpos)
+  · rw [map_pow, ← zpow_natCast, Int.natAbs_of_nonneg hnonneg, zpow_mod_orderOf]
 
 /-- Two points `x`, `y` in the same orbit of `σ` are joined along the orbit: some `c : α → M`
 has difference `z ↦ c (σ⁻¹ z) - c z` equal to `Pi.single y a - Pi.single x a`. -/

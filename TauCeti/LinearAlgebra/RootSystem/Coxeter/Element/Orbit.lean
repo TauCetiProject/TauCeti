@@ -5,32 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Coxeter.FixedPoints
-public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
-public import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Inversions
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
+public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
+public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.Data.List.Pairwise
-import TauCeti.GroupTheory.Coxeter.CoxeterElement
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
-import TauCeti.GroupTheory.Perm.Cycle.Power
 import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Conj
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Plane
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.FixedPoints
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Inversions
 
 /-!
 # Orbits of a Coxeter element on the roots and `|Φ| = r · h`
 
 1. **Word-length root-count bound (`TauCeti`)**: combining the general fixed-point-free orbit bound
    from `TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Inversions` with the inversion-count bound
-   `ncard_inversions_wordProd_le_length` gives `|Φ| ≤ orderOf c * l.length`
-   (`TauCeti.natCard_le_orderOf_wordProd_mul_length`).
+   `ncard_inversions_wordProd_le_length` gives `|Φ| ≤ orderOf c * l.length` when
+   `b.cartanMatrix.det ≠ 0` (`TauCeti.natCard_le_orderOf_wordProd_mul_length`).
 
 2. **Steinberg's free Coxeter orbits and `|Φ| = r · h` (`RootPairing.Base`)**: for a finite,
    reduced, crystallographic root pairing `P` with base `b` of rank `r` whose Cartan matrix is of
@@ -42,9 +41,12 @@ import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
      (`card_quotient_sameCycle_weylGroupToPerm`,
      `existsUnique_sameCycle_mem_inversions`, `existsUnique_pow_mem_inversions`,
      `natCard_eq_card_support_mul_orderOf`,
-     `orderOf_eq_natCard_div_card_support`,
+     `orderOf_eq_natCard_div_card_support` (when `[Nonempty ι]`),
      `two_mul_ncard_posRoots_eq_card_support_mul_orderOf`,
-     `ncard_posRoots_eq_card_support_mul_orderOf_div_two`), plus `_of_isFiniteType` forms.
+     `ncard_posRoots_eq_card_support_mul_orderOf_div_two`), plus `_of_isFiniteType` forms and
+     `TauCeti.HasCartanType` versions (`natCard_eq_card_support_mul_orderOf_wordProd`,
+     `orderOf_wordProd_eq_natCard_div_card_support`,
+     `two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd`).
 
 ## References
 * R. Steinberg, *Finite reflection groups*, Trans. Amer. Math. Soc. **91** (1959), 493–504.
@@ -58,19 +60,20 @@ namespace TauCeti
 
 open RootPairing
 
-variable {ι R M N : Type*} [CommRing R] [CharZero R] [AddCommGroup M] [Module R M]
+variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
-  [Finite ι] [P.IsRootSystem] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
+  [Finite ι] [P.IsCrystallographic] [P.IsReduced]
 
-/-- **A root system has at most `r * orderOf c` roots, for a Coxeter element `c`.** For a base of
-a finite reduced crystallographic root system, a word using every simple reflection exactly once
-spells an element `c` such that the number of roots is at most `orderOf c` times the length of the
-word. -/
-theorem natCard_le_orderOf_wordProd_mul_length {l : List b.support} (hl : l.Nodup)
-    (hl' : ∀ i, i ∈ l) :
+/-- **A root pairing has at most `r * orderOf c` roots, for a Coxeter element `c`.** For a base of
+a finite reduced crystallographic root pairing with `b.cartanMatrix.det ≠ 0`, a word using every
+simple reflection exactly once spells an element `c` such that the number of roots is at most
+`orderOf c` times the length of the word. -/
+theorem natCard_le_orderOf_wordProd_mul_length [DecidableEq b.support]
+    (hdet : b.cartanMatrix.det ≠ 0) {l : List b.support} (hl : l.Nodup) (hl' : ∀ i, i ∈ l) :
     Nat.card ι ≤ orderOf (wordProd P b l) * l.length :=
-  (natCard_le_orderOf_mul_ncard_inversions b fun _ hy ↦
-    (wordProd_smul_eq_self_iff_eq_zero b hl hl').mp hy).trans
+  letI := P.finite_weylGroup_of_base b
+  (natCard_le_orderOf_mul_ncard_inversions b (isOfFinOrder_of_finite _) fun _ hy hfix ↦
+    b.eq_zero_of_mem_span_root_of_wordProd_smul_eq_self hdet hl hl' hy hfix).trans
     (Nat.mul_le_mul_left _ (ncard_inversions_wordProd_le_length P b l))
 
 end TauCeti
@@ -95,11 +98,11 @@ omit hconn in
 private theorem surjective_quotientMk_inversions {c : P.weylGroup} (hc : b.IsCoxeterElement c) :
     Function.Surjective fun k : inversions P b c ↦
       Quotient.mk (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c)) k.val :=
-  letI := P.finite_weylGroup_of_base b
+  letI := P.finite_weylGroup_of_base b; letI := Classical.decEq b.support
   Quotient.ind fun j ↦
     let ⟨k, _, hinv⟩ := exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions_of_isOfFinOrder b
       (isOfFinOrder_of_finite c)
-      (fun _ hy hfix ↦ b.eq_zero_of_mem_span_root_of_smul_eq_self hft hc hy hfix) j
+      (fun _ hy hfix ↦ b.eq_zero_of_mem_span_root_of_smul_eq_self hft.det_ne_zero hc hy hfix) j
     ⟨⟨P.weylGroupToPerm (c ^ k) j, hinv⟩,
       Quotient.sound (Equiv.Perm.SameCycle.symm
         ⟨(k : ℤ), by dsimp only; rw [zpow_natCast, map_pow]⟩)⟩
@@ -199,12 +202,9 @@ theorem ncard_setOf_sameCycle_weylGroupToPerm_of_isFiniteType (j : ι) :
 
 private theorem natCard_eq_card_quotient_mul_orderOf :
     Nat.card ι = Nat.card (Quotient (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c))) *
-      orderOf c := by
-  let := Fintype.ofFinite ι; classical
-  simpa only [Finset.sum_const, Finset.card_univ, Finset.card_range, smul_eq_mul, mul_one,
-    Nat.card_eq_fintype_card,
-    b.minimalPeriod_weylGroupToPerm_of_isFiniteType hft hconn hc] using
-    (Equiv.Perm.sum_quotient_sameCycle_sum_range (P.weylGroupToPerm c) fun _ ↦ (1 : ℕ)).symm
+      orderOf c :=
+  Equiv.Perm.natCard_eq_natCard_quotient_sameCycle_mul (P.weylGroupToPerm c)
+    (b.minimalPeriod_weylGroupToPerm_of_isFiniteType hft hconn hc)
 
 private theorem natCard_eq_card_support_mul_orderOf_subsingleton [Subsingleton b.support] :
     Nat.card ι = b.support.card * orderOf c := by
@@ -239,19 +239,17 @@ theorem natCard_eq_card_support_mul_orderOf_of_isFiniteType :
   exact (subsingleton_or_nontrivial b.support).elim
     (fun _ ↦ b.natCard_eq_card_support_mul_orderOf_subsingleton hft hconn hc)
     fun _ ↦ by
-      obtain ⟨l, hnd, hall, hlc⟩ := (b.isCoxeterElement_iff c).mp hc
       obtain ⟨col⟩ := nonempty_coloring_graph_coxeterMatrixOfBase_of_isFiniteType P b hft
-      have hu := (weylCoxeterSystem P b).isConj_wordProd_bipartiteCoxeterElement
-        (isAcyclic_graph_coxeterMatrixOfBase_of_isFiniteType P b hft) col hnd hall
-      rw [weylCoxeterSystem_wordProd, hlc] at hu
+      have hconj := P.isConj_bipartiteCoxeterElement_of_isAcyclic b
+        (isAcyclic_graph_coxeterMatrixOfBase_of_isFiniteType P b hft) col hc
       rw [b.natCard_eq_card_quotient_mul_orderOf hft hconn
           (b.isCoxeterElement_bipartiteCoxeterElement col),
         b.card_quotient_sameCycle_bipartite_of_isFiniteType hft hconn col,
-        hu.choose_spec.orderOf_eq]
+        hconj.choose_spec.orderOf_eq]
 
-/-- **Coxeter number as `h = |Φ| / r`** (Cartan-matrix form): when `b.cartanMatrix` is of finite
-type with preconnected Dynkin diagram, the order of any Coxeter element `c` equals
-`Nat.card ι / b.support.card`. -/
+/-- **Coxeter number as `h = |Φ| / r`** (Cartan-matrix form): for a nonempty root pairing whose
+`b.cartanMatrix` is of finite type with preconnected Dynkin diagram, the order of any Coxeter
+element `c` equals `Nat.card ι / b.support.card`. -/
 theorem orderOf_eq_natCard_div_card_support_of_isFiniteType [Nonempty ι] :
     orderOf c = Nat.card ι / b.support.card := by
   obtain ⟨j₀⟩ := ‹Nonempty ι›
@@ -290,8 +288,7 @@ index in `inversions P b c`. -/
 theorem existsUnique_sameCycle_mem_inversions_of_isFiniteType (j : ι) :
     ∃! k : ι, Equiv.Perm.SameCycle (P.weylGroupToPerm c) j k ∧ k ∈ inversions P b c := by
   have hncard : (inversions P b c).ncard = b.support.card :=
-    let ⟨l, hnd, hall, hlc⟩ := (b.isCoxeterElement_iff c).mp hc
-    hlc ▸ ncard_inversions_wordProd_eq_card_support P b hnd hall
+    ncard_inversions_eq_card_support_of_isCoxeterElement P b hc
   have hbij : Function.Bijective (fun k : inversions P b c ↦
       Quotient.mk (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c)) k.val) :=
     (Nat.bijective_iff_surjective_and_card _).mpr ⟨b.surjective_quotientMk_inversions hft hc, by
@@ -412,5 +409,56 @@ end Irreducible
 end Orbits
 
 end RootPairing.Base
+
+section HasCartanType
+
+namespace TauCeti
+
+open RootPairing
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] {P : RootPairing ι R M N}
+
+/-- **Root-count formula `|Φ| = r * h`** for a base of valid Cartan type `t`. -/
+theorem HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) :
+    Nat.card ι = b.support.card * orderOf (wordProd P b l) := by
+  have ⟨i₀, _⟩ := Finset.card_pos.mp (h.card_support ▸ DynkinType.rank_pos ht)
+  have : Nonempty ι := ⟨i₀⟩
+  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
+  have hmat : b.cartanMatrix = t.cartanMatrix.submatrix e e := Matrix.ext he
+  exact b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
+    (hmat ▸ t.isFiniteType_cartanMatrix.submatrix e.injective)
+    (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
+
+/-- **The order of any Coxeter element of a base of valid Cartan type `t` equals `|Φ| / r`.** -/
+theorem HasCartanType.orderOf_wordProd_eq_natCard_div_card_support [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) :
+    orderOf (wordProd P b l) = Nat.card ι / b.support.card := by
+  have ⟨i₀, _⟩ := Finset.card_pos.mp (h.card_support ▸ DynkinType.rank_pos ht)
+  have : Nonempty ι := ⟨i₀⟩
+  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
+  have hmat : b.cartanMatrix = t.cartanMatrix.submatrix e e := Matrix.ext he
+  exact b.orderOf_eq_natCard_div_card_support_of_isFiniteType
+    (hmat ▸ t.isFiniteType_cartanMatrix.submatrix e.injective)
+    (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
+
+/-- **Positive-root count `2 * |Φ⁺| = r * h`** for a base of valid Cartan type `t`. -/
+theorem HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd [Finite ι]
+    [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) :
+    2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l) :=
+  (two_mul_ncard_posRoots P b).trans (h.natCard_eq_card_support_mul_orderOf_wordProd ht hnd hall)
+
+end TauCeti
+
+end HasCartanType
 
 end

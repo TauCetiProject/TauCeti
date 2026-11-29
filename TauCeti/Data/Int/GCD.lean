@@ -33,8 +33,10 @@ interacts with `gcd(c, n)`.
 * `Int.exists_nat_mul_add_mul_eq_gcd`: Bézout's identity with a nonnegative coefficient for the
   first integer.
 
-Their consumers are the cusp counts of `Γ₀(N)` and `Γ₁(N)` in
-`TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/`.
+The congruence lemmas are used by the cusp counts of `Γ₀(N)` and `Γ₁(N)` in
+`TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/`, and
+`Int.exists_nat_mul_add_mul_eq_gcd` is used for angle arguments in
+`TauCeti/Analysis/SpecialFunctions/Trigonometric/Angle.lean`.
 -/
 
 public section

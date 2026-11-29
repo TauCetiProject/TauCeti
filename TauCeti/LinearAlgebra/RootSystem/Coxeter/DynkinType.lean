@@ -36,9 +36,6 @@ of `Dₙ` degenerates, and `TauCeti.DynkinType.coxeterMatrix_D_apply` describes 
 
 ## Main results
 
-* `TauCeti.DynkinType.cartanMatrix_mul_cartanMatrix_mem_of_ne`: the Cartan product of two distinct
-  nodes of a standard Cartan matrix lies in `{0, 1, 2, 3}`, each standard matrix being of finite
-  type. This is what makes the Coxeter matrix above well defined.
 * `TauCeti.DynkinType.coxeterMatrix_apply_of_isSimplyLaced`: on a simply-laced type the Coxeter
   entry is `2` at an orthogonal pair of nodes and `3` at an adjacent one, so the Coxeter matrix is
   the diagram itself.
@@ -69,16 +66,6 @@ open scoped Matrix
 namespace TauCeti
 
 namespace DynkinType
-
-/-! ## The Cartan products of a standard Cartan matrix -/
-
-/-- **The Cartan product of two distinct nodes of a Dynkin type lies in `{0, 1, 2, 3}`**, the four
-values that name the orders `2, 3, 4, 6` of a product of two simple reflections. Validity of the
-type is not needed: the degenerate members of the families are of finite type as well, and the
-bound is the finite-type bound `TauCeti.IsFiniteType.apply_mul_apply_mem_of_ne`. -/
-lemma cartanMatrix_mul_cartanMatrix_mem_of_ne (t : DynkinType) {i j : Fin t.rank} (hij : i ≠ j) :
-    t.cartanMatrix i j * t.cartanMatrix j i ∈ ({0, 1, 2, 3} : Set ℤ) :=
-  t.isFiniteType_cartanMatrix.apply_mul_apply_mem_of_ne hij
 
 /-! ## The Coxeter matrix of a type -/
 

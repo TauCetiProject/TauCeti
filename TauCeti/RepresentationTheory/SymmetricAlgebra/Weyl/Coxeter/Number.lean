@@ -13,14 +13,15 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.Coxeter.Element
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Exponents
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.FixedPoints
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The Coxeter number and the exponents of a Weyl group
 
 Let `b` be a base of a finite irreducible reduced crystallographic root system of rank `r`, on a
-finite-dimensional space over an algebraically closed field `K` containing `ℝ`, such as `ℂ`. Let
-`c` be a Coxeter element, a product of the `r` simple reflections in some order, and let `h` be
+finite-dimensional space over an algebraically closed field `K` of characteristic zero, such as `ℂ`.
+Let `c` be a Coxeter element, a product of the `r` simple reflections in some order, and let `h` be
 its order, the **Coxeter number**. This file proves:
 
 * the number of roots is `|Φ| = r h`, equivalently `|Φ⁺| = r h / 2`;
@@ -80,7 +81,7 @@ open Polynomial SymmetricAlgebra TauCeti TauCeti.SymmetricAlgebra
 
 namespace RootPairing
 
-variable {ι K M N κ : Type*} [Field K] [CharZero K] [Algebra ℝ K] [IsAlgClosed K]
+variable {ι K M N κ : Type*} [Field K] [CharZero K] [IsAlgClosed K]
   [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
   (P : RootPairing ι K M N) [Finite ι] [Nonempty ι] [P.IsCrystallographic] [P.IsReduced]
   [P.IsIrreducible]
@@ -103,8 +104,8 @@ private theorem natCard_eq_and_degree_sub_one_lt_orderOf_bipartiteCoxeterElement
   have : NeZero (orderOf g) := ⟨(orderOf_pos g).ne'⟩
   -- Springer's formula holds for every primitive `h`-th root of unity, so the eigenvalues
   -- `ζ ^ eᵢ` of `c` are stable under inversion.
-  obtain ⟨x, ζ, hx, hgx, hζ⟩ :=
-    P.exists_isRegularWeight_bipartiteCoxeterElement_smul_eq_smul_isPrimitiveRoot b c
+  obtain ⟨x, ζ, -, hgx, hζ, hx, -⟩ :=
+    b.exists_isRegularWeight_eigenvector (b.isCoxeterElement_bipartiteCoxeterElement c)
   have hchar {ξ : K} (hξ : IsPrimitiveRoot ξ (orderOf g)) :=
     P.charpoly_weylGroupRootRep_of_isRegularWeight_of_isPrimitiveRoot b hf hbij hx hgx hζ hξ
   have hsym := (hchar hζ).symm.trans (hchar hζ.inv)
@@ -123,7 +124,8 @@ private theorem natCard_eq_and_degree_sub_one_lt_orderOf_bipartiteCoxeterElement
   have hlen : (l₁ ++ l₂).length = Module.finrank K M := by
     rw [Module.finrank_eq_card_basis b.toWeightBasis, ← List.toFinset_card_of_nodup hnd,
       Finset.eq_univ_iff_forall.mpr fun i ↦ List.mem_toFinset.mpr (hall i), Finset.card_univ]
-  have hle := natCard_le_orderOf_wordProd_mul_length b hnd hall
+  have hle :=
+    natCard_le_orderOf_wordProd_mul_length b (isFiniteType_cartanMatrix b).det_ne_zero hnd hall
   rw [hw, hlen] at hle
   have hsum := P.sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual b hf hbij
   have htwo := two_mul_ncard_posRoots P b
@@ -141,8 +143,8 @@ private theorem natCard_eq_and_degree_sub_one_lt_orderOf_bipartiteCoxeterElement
   exact Nat.mod_lt _ (orderOf_pos g)
 
 /-- **The Coxeter number is the number of roots divided by the rank.** For a base of a finite
-irreducible reduced crystallographic root system over an algebraically closed field containing
-`ℝ`, the number of roots is the rank `r` times the order `h`
+irreducible reduced crystallographic root system over an algebraically closed field of
+characteristic zero, the number of roots is the rank `r` times the order `h`
 of any Coxeter element, a product of all the simple reflections, each exactly once. Equivalently
 (`TauCeti.two_mul_ncard_posRoots`), there are `r h / 2` positive roots. -/
 theorem natCard_eq_finrank_mul_orderOf_wordProd (b : P.Base) {l : List b.support}
@@ -156,9 +158,9 @@ theorem natCard_eq_finrank_mul_orderOf_wordProd (b : P.Base) {l : List b.support
   exact (P.natCard_eq_and_degree_sub_one_lt_orderOf_bipartiteCoxeterElement b c hd hbij).1
 
 /-- **The exponents are less than the Coxeter number.** For a base of a finite irreducible reduced
-crystallographic root system over an algebraically closed field containing `ℝ`, every exponent
-`d k - 1` of a finite homogeneous basic invariant system of `Sym(M*)^W` is less than the order of
-any Coxeter element. -/
+crystallographic root system over an algebraically closed field of characteristic zero, every
+exponent `d k - 1` of a finite homogeneous basic invariant system of `Sym(M*)^W` is less than the
+order of any Coxeter element. -/
 theorem degree_sub_one_lt_orderOf_wordProd [Finite κ] (b : P.Base) {l : List b.support}
     (hl : l.Nodup) (hl' : ∀ i, i ∈ l)
     {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
@@ -173,8 +175,8 @@ theorem degree_sub_one_lt_orderOf_wordProd [Finite κ] (b : P.Base) {l : List b.
 
 /-- **The basic-invariant exponents of `Sym(M*)^W` equal the exponents of the classified Dynkin
 type.** For any base `b` of a finite irreducible reduced crystallographic root system over an
-algebraically closed field containing `ℝ`, and any finite homogeneous basic invariant system of
-`Sym(M*)^W` with degrees `d`, the multiset of exponents `d k - 1` equals
+algebraically closed field of characteristic zero, and any finite homogeneous basic invariant system
+of `Sym(M*)^W` with degrees `d`, the multiset of exponents `d k - 1` equals
 `Multiset.ofList (classifiedDynkinType b).exponents`. -/
 theorem map_sub_one_eq_exponents_classifiedDynkinType [Fintype κ] (b : P.Base)
     {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
@@ -234,8 +236,8 @@ theorem map_sub_one_eq_exponents_classifiedDynkinType [Fintype κ] (b : P.Base)
 
 /-- **The basic invariant degrees of `Sym(M*)^W` equal the fundamental degrees of the classified
 Dynkin type.** For any base `b` of a finite irreducible reduced crystallographic root system over
-an algebraically closed field containing `ℝ`, and any finite homogeneous basic invariant system of
-`Sym(M*)^W` with degrees `d`, the multiset of degrees `d k` equals
+an algebraically closed field of characteristic zero, and any finite homogeneous basic invariant
+system of `Sym(M*)^W` with degrees `d`, the multiset of degrees `d k` equals
 `Multiset.ofList (classifiedDynkinType b).degrees`. -/
 theorem map_eq_degrees_classifiedDynkinType [Fintype κ] (b : P.Base)
     {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
