@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Pullback
 public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Trivialization
 
 /-!
@@ -30,7 +31,12 @@ point differ by the action on both sides.
 The simplest instance is a trivial representation, whose coordinates do not depend on the sheet:
 the local system associated to the trivial representation on a module `M` is the constant system
 `M` (`IsQuotientCoveringMap.associatedLocalSystemTrivialIso`). So the homology of the base with
-constant coefficients is the homology of the coinvariants of the chains of the cover. The sign
+constant coefficients is the homology of the coinvariants of the chains of the cover. This
+identification is natural in maps of quotient covers: along an equivariant map lying over
+`b : B ⟶ C`, the pullback isomorphism of associated local systems
+(`IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso`) reads, through the identifications on
+both bases, as the identity of the constant system `M`
+(`IsQuotientCoveringMap.associatedLocalSystemTrivialIso_hom_naturality_over`). The sign
 representation of `ℤˣ` and the sign local system of a double cover are another instance, treated in
 `TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Sign`.
 
@@ -40,6 +46,12 @@ representation of `ℤˣ` and the sign local system of a double cover are anothe
   associated local system with a local system carrying compatible sheet coordinates.
 * `IsQuotientCoveringMap.associatedLocalSystemTrivialIso`: the local system associated to a trivial
   representation is constant.
+
+## Main results
+
+* `IsQuotientCoveringMap.associatedLocalSystemTrivialIso_hom_naturality_over`: the identification
+  of the local system of a trivial representation with the constant system is natural in maps of
+  quotient covers.
 
 ## References
 
@@ -211,6 +223,42 @@ lemma associatedLocalSystemTrivialIso_inv_app_apply {x : FundamentalGroupoid B}
   (congrArg (fun f ↦ f.hom m) (hG.associatedLocalSystemIsoOfSheetCoordinates_comp_inv_app k
     (trivialCoordinates k M) (hG.trivialCoordinates_smul k M) (hG.trivialCoordinates_map k M)
       e)).trans (hG.associatedLocalSystemFiberIso_inv_apply k (Rep.trivial k G M) e m)
+
+/-- **The local system of a trivial representation is constant, naturally in the cover.** Let
+`f : E ⟶ F` be equivariant along `φ : G →* H` and lie over `b : B ⟶ C`, for quotient covers
+`p : E ⟶ B` and `q : F ⟶ C`. The pullback isomorphism `L_M ≅ b^* L_M` of the local systems
+associated to the trivial representations on `M`
+(`IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso`), followed by the identification of
+`L_M` on `C` with the constant system and by `b^* M = M`, is the identification of `L_M` on `B`
+with the constant system `M`. -/
+@[reassoc]
+theorem associatedLocalSystemTrivialIso_hom_naturality_over
+    {F C : TopCat.{u}} {q : F ⟶ C} {H : Type u} [Group H] [MulAction H F]
+    (hH : IsQuotientCoveringMap q H) {φ : G →* H}
+    (f : E ⟶ F) (hf : ∀ g e, f (g • e) = φ g • f e) (b : B ⟶ C) (hb : p ≫ b = f ≫ q) :
+    (hG.associatedLocalSystemBaseChangeIso k hH f hf b hb (Rep.trivial k H M)).hom ≫
+        (LocalCoefficientSystem.pullback b.hom).map (hH.associatedLocalSystemTrivialIso k M).hom ≫
+        (LocalCoefficientSystem.pullbackConstantIso b.hom (ModuleCat.of k M)).hom =
+      (hG.associatedLocalSystemTrivialIso k M).hom := by
+  refine ((Iso.inv_comp_eq _).1 ?_).trans (Category.comp_id _)
+  refine NatTrans.ext <| funext fun x ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦ ?_
+  obtain ⟨e₀, he₀⟩ := hG.surjective x.as
+  let e : p ⁻¹' {x.as} := ⟨e₀, he₀⟩
+  -- Through the sheet `e` over `x` and its image over `b x`: `m ↦ ⟦m ⊗ [e]⟧ ↦ ⟦m ⊗ [f e]⟧ ↦ m`.
+  have hinv := hG.associatedLocalSystemTrivialIso_inv_app_apply k M e m
+  have h₁ := hG.associatedLocalSystemBaseChangeIso_hom_app_mk_single k hH f hf b hb
+    (Rep.trivial k H M) x m e 1
+  have h₂ := hH.associatedLocalSystemTrivialIso_hom_app_coinvariantsTensorMk k M
+    (x := (FundamentalGroupoid.map b.hom).obj x) ((CommSq.mk hb.symm).fiberMap x.as e) m 1
+  rw [NatTrans.id_app, ModuleCat.id_apply, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
+    LocalCoefficientSystem.pullbackConstantIso_hom_app]
+  -- The fibres of `b^* L_M` over `x` and of `L_M` over `b x` agree by definition of the pullback,
+  -- so the three steps are composed in term mode.
+  exact (congrArg (fun w ↦ ((hH.associatedLocalSystemTrivialIso k M).hom.app _).hom
+      (((hG.associatedLocalSystemBaseChangeIso k hH f hf b hb (Rep.trivial k H M)).hom.app x).hom
+        w)) hinv).trans
+    ((congrArg (fun w ↦ ((hH.associatedLocalSystemTrivialIso k M).hom.app _).hom w) h₁).trans
+      (h₂.trans (one_smul k m)))
 
 end Trivial
 

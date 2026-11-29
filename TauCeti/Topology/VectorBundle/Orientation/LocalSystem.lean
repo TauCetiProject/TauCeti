@@ -635,6 +635,19 @@ def signLocalSystemIsoOfFiberwise : signLocalSystem F E R hι ≅ signLocalSyste
     (fun _ _ h ↦ eq_or_eq_deck hι h) (surjective_proj hι')
 
 omit [FiniteDimensional ℝ F] in
+variable (R) in
+/-- The isomorphism of orientation local systems induced by `φ` is the isomorphism of sign local
+systems induced by the map of orientation double covers
+(`IsCoveringMap.signLocalSystemIsoOfMap`). -/
+theorem signLocalSystemIsoOfFiberwise_def :
+    signLocalSystemIsoOfFiberwise R hι hι' hφ =
+      (isCoveringMap_proj hι').signLocalSystemIsoOfMap (isCoveringMap_proj hι)
+        (funext (proj_map (g := ContinuousMap.id B) hι' hφ))
+        (funext (map_deck (g := ContinuousMap.id B) hι' hφ)) deck_ne_self
+        (fun _ _ h ↦ eq_or_eq_deck hι' h) (fun _ _ h ↦ eq_or_eq_deck hι h) (surjective_proj hι') :=
+  (rfl)
+
+omit [FiniteDimensional ℝ F] in
 /-- The isomorphism of orientation local systems induced by `φ` evaluates a function on the
 orientations of `E_b` at the image under `φ b` of an orientation of `E'_b`. -/
 @[simp]

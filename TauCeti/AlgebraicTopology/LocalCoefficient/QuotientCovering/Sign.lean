@@ -30,6 +30,14 @@ coinvariants with `k` on the associated one, the isomorphism is the identity of 
 (`IsQuotientCoveringMap.associatedLocalSystemIsoOfSheetCoordinates`); both coordinates change sign
 when `e` is replaced by `-1 • e` and both are carried along by transport.
 
+The isomorphism is natural in maps of double covers. Let `f : E ⟶ F` be an equivariant map over
+`B` to a second quotient cover `q : F ⟶ B` by `ℤˣ`. On the side of representations, `f` gives the
+pullback isomorphism of associated local systems
+(`IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso`); on the side of sign local systems,
+precomposition with `f` identifies the sign local system of `F` with that of `E`
+(`IsCoveringMap.signLocalSystemIsoOfMap`). These correspond under the identifications for `E` and
+for `F` (`IsQuotientCoveringMap.associatedLocalSystemSignIso_hom_naturality_over`).
+
 So for the orientation double cover of a real vector bundle, whose sign local system is the
 orientation local system, the orientation-twisted chains of the base are the coinvariants of the
 chains of the cover tensored with the sign representation; this is in
@@ -43,6 +51,11 @@ universe, so the sign representation is one of the copy `ULift ℤˣ` of `ℤˣ`
 
 * `IsQuotientCoveringMap.associatedLocalSystemSignIso`: the local system associated to the sign
   representation of `ℤˣ` is the sign local system of the involution `e ↦ -1 • e`.
+
+## Main results
+
+* `IsQuotientCoveringMap.associatedLocalSystemSignIso_hom_naturality_over`: this identification is
+  natural in equivariant maps of double covers over the base.
 
 ## References
 
@@ -210,5 +223,67 @@ lemma associatedLocalSystemSignIso_inv_app_apply {x : FundamentalGroupoid B}
         rw [associatedLocalSystemSignIso, h, signCoordinates_hom_apply]
         exact hG.ulift.associatedLocalSystemFiberIso_inv_apply k
           (Rep.ofDistribMulAction k (ULift.{u} ℤˣ) k) e _
+
+/-- **The sign representation and the sign local system, naturally in the double cover.** Let
+`f : E ⟶ F` be an equivariant map over `B` from the quotient cover `p` by `ℤˣ` to a second one
+`q`, with involutions `σ = (-1 • ·)` and `τ = (-1 • ·)`. The pullback isomorphism of the local
+systems associated to the sign representation
+(`IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso`), followed by the identification of
+the local system on the side of `q` with the sign local system of `τ`, and by precomposition with
+`f` from the sign local system of `τ` to that of `σ` (`IsCoveringMap.signLocalSystemIsoOfMap`), is
+the identification on the side of `p`. -/
+@[reassoc]
+theorem associatedLocalSystemSignIso_hom_naturality_over {F : TopCat.{u}} {q : F ⟶ B}
+    [MulAction ℤˣ F] (hH : IsQuotientCoveringMap q ℤˣ) {τ : C(F, F)}
+    (hτ : ∀ e, τ e = (-1 : ℤˣ) • e) (f : E ⟶ F) (hf : ∀ (g : ℤˣ) e, f (g • e) = g • f e)
+    (hfq : f ≫ q = p) :
+    (hG.ulift.associatedLocalSystemBaseChangeIso k hH.ulift f (φ := MonoidHom.id _)
+        (fun g e ↦ hf g.down e) (𝟙 B) (by rw [Category.comp_id, hfq])
+        (Rep.ofDistribMulAction k (ULift.{u} ℤˣ) k)).hom ≫
+      (LocalCoefficientSystem.pullback (ContinuousMap.id B)).map
+        (hH.associatedLocalSystemSignIso k hτ).hom ≫
+      (LocalCoefficientSystem.pullbackIdIso.{u, u, u} B).hom.app _ ≫
+      (hG.isCoveringMap.signLocalSystemIsoOfMap hH.isCoveringMap
+        (funext fun e ↦ by rw [Function.comp_apply, ← ConcreteCategory.comp_apply, hfq])
+        (funext fun e ↦ (congrArg f (hσ e)).trans ((hf (-1) e).trans (hτ (f e)).symm))
+        (hH.ne_self_of_forall_eq_neg_one_smul hτ) (hG.eq_or_eq_of_forall_eq_neg_one_smul hσ)
+        (hH.eq_or_eq_of_forall_eq_neg_one_smul hτ) hG.surjective).hom =
+    (hG.associatedLocalSystemSignIso k hσ).hom := by
+  refine ((Iso.inv_comp_eq _).1 ?_).trans (Category.comp_id _)
+  refine NatTrans.ext <| funext fun x ↦ ModuleCat.hom_ext <| LinearMap.ext fun g ↦ ?_
+  obtain ⟨e₀, he₀⟩ := hG.surjective x.as
+  let e : p ⁻¹' {x.as} := ⟨e₀, he₀⟩
+  -- Functions changing sign under `σ` are determined by their value at the sheet `e`.
+  refine (hG.isCoveringMap.signLocalSystemObjEquiv σ _ x).injective
+    ((signFiberEquiv (hG.ne_self_of_forall_eq_neg_one_smul hσ)
+      (hG.eq_or_eq_of_forall_eq_neg_one_smul hσ) e).injective ?_)
+  let D := Rep.ofDistribMulAction k (ULift.{u} ℤˣ) k
+  have hb : p ≫ 𝟙 B = f ≫ q := by rw [Category.comp_id, hfq]
+  let e' := (CommSq.mk hb.symm).fiberMap x.as e
+  let a := (hG.isCoveringMap.signLocalSystemObjEquiv σ _ x g : p ⁻¹' {x.as} → k) e
+  let β := (hG.ulift.associatedLocalSystemBaseChangeIso k hH.ulift f (φ := MonoidHom.id _)
+      (fun g e ↦ hf g.down e) (𝟙 B) hb D).hom.app x
+  let ψ := (hH.associatedLocalSystemSignIso k hτ).hom.app x
+  -- Through the sheet `e` and its image `e' = f e`: `g ↦ ⟦g(e) ⊗ [e]⟧ ↦ ⟦g(e) ⊗ [e']⟧`, a function
+  -- with value `g(e)` at `e'`, which precomposition with `f` evaluates at `e`.
+  have hinv := hG.associatedLocalSystemSignIso_inv_app_apply k hσ e g
+  have h₁ := hG.ulift.associatedLocalSystemBaseChangeIso_hom_app_mk_single k hH.ulift f
+    (φ := MonoidHom.id _) (fun g e ↦ hf g.down e) (𝟙 B) hb D x a e 1
+  have h₂ := hH.associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk k hτ (x := x) e' a 1
+  rw [signFiberEquiv_apply, signFiberEquiv_apply, NatTrans.id_app, ModuleCat.id_apply,
+    NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
+    LocalCoefficientSystem.pullbackIdIso_hom_app_app]
+  -- Precomposition with `f` evaluates at the image of `e`, which is the sheet `e'`.
+  refine (IsCoveringMap.signLocalSystemObjEquiv_signLocalSystemIsoOfMap_hom_app_apply _ _ _ _ _ _
+    _ _ x _ e).trans ?_
+  refine (congrArg ((hH.isCoveringMap.signLocalSystemObjEquiv τ _ x _ : signFiber k τ _ x.as) :
+      q ⁻¹' {x.as} → k) (Subtype.ext ((Function.fiberMap_apply_coe _ _ x.as e).trans
+      (CommSq.fiberMap_apply_coe _ x.as e).symm) : _ = e')).trans ?_
+  -- The fibres of the pullback along the identity of `B` agree with those of the system itself
+  -- only by definition, so the remaining steps are composed in term mode.
+  exact (congrArg (fun w ↦ (hH.isCoveringMap.signLocalSystemObjEquiv τ _ x (ψ.hom (β.hom w)) :
+      q ⁻¹' {x.as} → k) e') hinv).trans
+    ((congrArg (fun w ↦ (hH.isCoveringMap.signLocalSystemObjEquiv τ _ x (ψ.hom w) :
+      q ⁻¹' {x.as} → k) e') h₁).trans (h₂.trans (one_mul a)))
 
 end IsQuotientCoveringMap
