@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # The multiplication theorem of the lower incomplete Gamma function
@@ -17,6 +18,10 @@ the entire function `γ*(a, ·)`, through `γ(a, z) = Γ(a) z^a γ*(a, z)`.
 
 ## Main results
 
+* `Complex.hasSum_lowerIncompleteGamma_add_natCast_mul_pow`: the series without the factor
+  `λ^a`, `∑ₖ γ(a + k, z) (1 − λ)ᵏ / k! = Γ(a) z^a γ*(a, λz)` for `a ∉ −ℕ` and complex `z`, `λ`;
+* `Complex.summable_lowerIncompleteGamma_add_natCast_mul_pow`: that series converges for every
+  complex `a`, `z` and `λ`;
 * `Complex.hasSum_lowerIncompleteGamma_mul`: **DLMF 8.15.1**,
   `γ(a, λx) = λ^a ∑ₖ γ(a + k, x) (1 − λ)ᵏ / k!` with the principal power, for `a ∉ −ℕ`,
   real `x ≥ 0` and every complex `λ`.
@@ -48,6 +53,42 @@ open scoped Nat
 
 namespace Complex
 
+/-- The series of DLMF 8.15.1 without the factor `t^a`:
+`∑ₖ γ(a + k, z) (1 − t)ᵏ / k! = Γ(a) z^a γ*(a, tz)` for `a ∉ −ℕ` and every complex `z` and `t`,
+including `t = 0`, where the sum is `Γ(a) z^a / Γ(a + 1)`. -/
+theorem hasSum_lowerIncompleteGamma_add_natCast_mul_pow {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m)
+    (z t : ℂ) :
+    HasSum (fun k : ℕ => lowerIncompleteGamma (a + k) z * (1 - t) ^ k / k !)
+      (Gamma a * z ^ a * tricomiIncompleteGamma a (t * z)) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp [zero_cpow (by simpa using ha 0)]
+  refine ((hasSum_tricomiIncompleteGamma_mul a z t).mul_left (Gamma a * z ^ a)).congr_fun
+    fun k => ?_
+  rw [lowerIncompleteGamma_def, regularizedGamma_def,
+    Gamma_add_natCast_eq_ascPochhammer_eval_mul ha, cpow_add _ _ hz, cpow_natCast]
+  ring
+
+/-- The series `∑ₖ γ(a + k, z) (1 − t)ᵏ / k!` of DLMF 8.15.1 converges for every complex `a`, `z`
+and `t`. At the poles `a ∈ −ℕ` the first terms vanish and the tail is the series at a shifted,
+regular parameter. -/
+theorem summable_lowerIncompleteGamma_add_natCast_mul_pow (a z t : ℂ) :
+    Summable fun k : ℕ => lowerIncompleteGamma (a + k) z * (1 - t) ^ k / k ! := by
+  -- shift the index past the poles, to `b = a + N` with `0 < b.re`
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ m : ℕ, a + N ≠ -m := ⟨⌈-a.re⌉₊ + 1, fun m h => by
+    have h' := congrArg re h
+    simp only [add_re, natCast_re, neg_re] at h'
+    push_cast at h'
+    linarith [Nat.le_ceil (-a.re), (m.cast_nonneg : (0 : ℝ) ≤ m)]⟩
+  rw [← summable_nat_add_iff N]
+  have hs := summable_norm_iff.mpr
+    (hasSum_lowerIncompleteGamma_add_natCast_mul_pow hN z t).summable
+  refine (hs.mul_left ‖(1 - t) ^ N‖).of_norm_bounded fun k => ?_
+  have hk : a + ((k + N : ℕ) : ℂ) = a + N + k := by push_cast; ring
+  have hf : ((k ! : ℕ) : ℝ) ≤ ((k + N)! : ℕ) := by exact_mod_cast Nat.factorial_le (by omega)
+  rw [hk, pow_add, ← mul_assoc, norm_div, norm_mul _ ((1 - t) ^ N), norm_div,
+    Complex.norm_natCast, Complex.norm_natCast, mul_comm _ ‖(1 - t) ^ N‖, mul_div_assoc]
+  gcongr
+
 /-- **DLMF 8.15.1**, the multiplication theorem for the lower incomplete Gamma function:
 `γ(a, tx) = t^a ∑ₖ γ(a + k, x) (1 − t)ᵏ / k!` with the principal power `t^a`, for `a ∉ −ℕ`,
 real `x ≥ 0` and every complex `t` (DLMF's `λ`). -/
@@ -55,16 +96,12 @@ theorem hasSum_lowerIncompleteGamma_mul {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) {
     (t : ℂ) :
     HasSum (fun k : ℕ => t ^ a * lowerIncompleteGamma (a + k) x * (1 - t) ^ k / k !)
       (lowerIncompleteGamma a (t * x)) := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp
-  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  have h := (hasSum_tricomiIncompleteGamma_mul a x t).mul_left (Gamma a * t ^ a * (x : ℂ) ^ a)
   have hp : (t * x) ^ a = t ^ a * (x : ℂ) ^ a := by
-    rw [mul_comm, ofReal_mul_cpow hx.le, mul_comm]
-  rw [lowerIncompleteGamma_def, regularizedGamma_def, hp, ← mul_assoc, ← mul_assoc]
-  refine h.congr_fun fun k => ?_
-  rw [lowerIncompleteGamma_def, regularizedGamma_def,
-    Gamma_add_natCast_eq_ascPochhammer_eval_mul ha, cpow_add _ _ hx0, cpow_natCast]
-  ring
+    rw [mul_comm, ofReal_mul_cpow hx, mul_comm]
+  rw [lowerIncompleteGamma_def, regularizedGamma_def, hp]
+  convert (hasSum_lowerIncompleteGamma_add_natCast_mul_pow ha x t).mul_left (t ^ a) using 1
+  · ext k
+    ring
+  · ring
 
 end Complex
