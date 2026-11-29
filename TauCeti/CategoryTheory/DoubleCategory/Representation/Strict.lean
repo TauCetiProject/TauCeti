@@ -65,10 +65,11 @@ theorem mulIso_assoc (f : @Quiver.Hom O H a b) (g : @Quiver.Hom O H b c)
     (k : @Quiver.Hom O H c d) :
     D.hCompIso (R.mulIso f g) (Iso.refl _) ≪≫
         R.mulIso (R.mul f g) k =
-      eqToIso (HorizontalGlobular.ext (Category.assoc (self := pathCategory O H) _ _ _)) ≪≫
+      -- Constructor congruence keeps the boundary endpoints visible to transport simplification.
+      eqToIso (congrArg HorizontalGlobular.mk (Category.assoc (self := pathCategory O H) _ _ _)) ≪≫
         D.hCompIso (Iso.refl _) (R.mulIso g k) ≪≫
         R.mulIso f (R.mul g k) ≪≫
-        eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H _ _)
+        eqToIso (congrArg HorizontalGlobular.mk (congrArg (@Quiver.Hom.toPath O H _ _)
           (Category.assoc (self := R.edgeCategory) f g k).symm)) := by
   apply Iso.ext
   dsimp only [Iso.trans]
@@ -162,14 +163,9 @@ theorem hComp_assoc {a b c d e f g k : O}
   rw [D.hComp_changeBottom_left, D.hComp_changeTop_left,
     D.hComp_changeBottom_right, D.hComp_changeTop_right]
   simp only [D.changeBottom_changeTop, ← D.changeTop_trans, ← D.changeBottom_trans]
-  rw [R.horizontal.mulIso_assoc p q r, R.horizontal.mulIso_assoc p' q' r']
-  erw [D.changeTop_trans, D.changeTop_trans, D.changeTop_trans,
-    D.changeBottom_trans, D.changeBottom_trans, D.changeBottom_trans]
-  erw [D.changeTop_eqToIso, D.changeTop_eqToIso,
-    D.changeBottom_eqToIso, D.changeBottom_eqToIso]
-  simp only [D.changeTop_def, D.changeBottom_def, Iso.trans_hom, Iso.trans_inv,
-    HorizontalGlobular.comp_cell, vComp_cast_top, vComp_cast_bottom, Cell.cast_cast,
-    D.vComp_assoc, D.hComp_assoc]
+  simp only [R.horizontal.mulIso_assoc, D.changeTop_trans, D.changeBottom_trans,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso]
+  simp only [D.changeTop_cast, D.changeBottom_cast, D.hComp_assoc, Cell.cast_cast]
 
 /-- The represented horizontal identity square is a left unit for square pasting. -/
 @[simp]
@@ -182,10 +178,8 @@ theorem hId_hComp {a b c d : O} {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c
         (Category.id_comp (self := R.horizontal.edgeCategory) q).symm) rfl rfl := by
   rw [hComp_def, hId_def, D.hComp_changeBottom_left, D.hComp_changeTop_left]
   simp only [D.changeBottom_changeTop, ← D.changeTop_trans, ← D.changeBottom_trans]
-  rw [R.horizontal.unitIso_mulIso p, R.horizontal.unitIso_mulIso q]
-  erw [D.changeTop_trans, D.changeBottom_trans,
-    D.changeTop_eqToIso, D.changeTop_eqToIso,
-    D.changeBottom_eqToIso, D.changeBottom_eqToIso]
+  simp only [R.horizontal.unitIso_mulIso, D.changeTop_trans, D.changeBottom_trans,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso]
   simp only [D.hId_hComp, Cell.cast_cast]
 
 /-- The represented horizontal identity square is a right unit for square pasting. -/
@@ -199,10 +193,8 @@ theorem hComp_hId {a b c d : O} {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c
         (Category.comp_id (self := R.horizontal.edgeCategory) q).symm) rfl rfl := by
   rw [hComp_def, hId_def, D.hComp_changeBottom_right, D.hComp_changeTop_right]
   simp only [D.changeBottom_changeTop, ← D.changeTop_trans, ← D.changeBottom_trans]
-  rw [R.horizontal.mulIso_unitIso p, R.horizontal.mulIso_unitIso q]
-  erw [D.changeTop_trans, D.changeBottom_trans,
-    D.changeTop_eqToIso, D.changeTop_eqToIso,
-    D.changeBottom_eqToIso, D.changeBottom_eqToIso]
+  simp only [R.horizontal.mulIso_unitIso, D.changeTop_trans, D.changeBottom_trans,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso]
   simp only [D.hComp_hId, Cell.cast_cast]
 
 end Horizontal
