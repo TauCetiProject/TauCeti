@@ -112,29 +112,16 @@ theorem isTopologicallyFiniteType_iff_isPlusWeaklyFiniteType_of_discreteTopology
     exact ⟨MvPolynomial.rename (Fin.castAdd E.card) p, by
       simpa [ev, Function.comp_def, MvPolynomial.aeval_comp_rename, ← AlgHom.comp_apply] using
         AlgHom.congr_fun (MvPolynomial.aeval_unique ψ₀).symm p⟩
-  let eW := weightedPolynomialCompletionEquivOfDiscrete T hT
-  let π : Completion (weightedRestrictedSubring T hT) →+* B := ev.toRingHom.comp eW.symm.toRingHom
-  have hπ : IsOpenQuotientMap π := by
-    have : DiscreteUniformity (weightedRestrictedSubring T hT) :=
-      IsRightUniformAddGroup.discreteUniformity
-    exact ⟨hev_surj.comp eW.symm.surjective, continuous_of_discreteTopology,
-      fun _ _ ↦ isOpen_discrete _⟩
-  have hπC (a : A) : π (algebraMap A _ a) = f.toRingHom a := by
-    simp only [π, eW, ← weightedPolynomialCompletionEquivOfDiscrete_C (T := T) (hT := hT),
-      RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      RingEquiv.symm_apply_apply, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
-      RingHom.algebraMap_toAlgebra]
-  have hπX (i : Fin (k + E.card)) :
-      π (weightedX T hT i : Completion (weightedRestrictedSubring T hT)) =
-        ev (MvPolynomial.X i) := by
-    simp only [π, eW, ← weightedPolynomialCompletionEquivOfDiscrete_X (T := T) (hT := hT),
-      RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      RingEquiv.symm_apply_apply]
+  let π := weightedCompletionQuotientHom T hT ev
+  have hπ : IsOpenQuotientMap π :=
+    isOpenQuotientMap_weightedCompletionQuotientHom T hT ev hev_surj
+  have hπC (a : A) : π (algebraMap A _ a) = f.toRingHom a :=
+    weightedCompletionQuotientHom_algebraMap T hT ev a
   have hπ_right (j : Fin E.card) :
       π ((weightedC T hT 1 * weightedX T hT (Fin.natAdd k j) : weightedRestrictedSubring T hT) :
         Completion (weightedRestrictedSubring T hT)) = (eE j : B) := by
     rw [Completion.coe_mul, map_mul, ← algebraMap_completion_weightedRestrictedSubring_apply, hπC,
-      map_one, one_mul, hπX]
+      map_one, one_mul, weightedCompletionQuotientHom_weightedX]
     simp [ev]
   exact isTopologicallyFiniteType_iff_exists_isOpenQuotientMap.mpr
     ⟨k + E.card, T, Fin.addCases (fun _ ↦ by simp [T]) (fun _ ↦ by simp [T]), hT, π, hπ,

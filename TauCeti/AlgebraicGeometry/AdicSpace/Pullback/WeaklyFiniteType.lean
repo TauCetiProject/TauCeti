@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Affinoid
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Cover
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.OpenImmersion
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Type
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Sheafy
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.RingTheory.Huber.TensorProduct.TopologicallyFiniteType
@@ -374,14 +375,16 @@ stably sheafy. -/
 theorem hasPullback_of_locallyOfFiniteType_left {f : X ⟶ S} {g : Y ⟶ S}
     (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hg : IsAdic g) (hY : Y.IsLocallyStablySheafy) :
     HasPullback f g :=
-  hasPullback_of_locallyOfWeaklyFiniteType_left hf.locallyOfWeaklyFiniteType hg hY
+  hasPullback_of_locallyOfWeaklyFiniteType_left
+    ((AdicSpace.locallyOfFiniteType_iff f).mpr hf).locallyOfWeaklyFiniteType hg hY
 
 /-- Existence of `X ×_S Y` when `f` is adic, `g` is locally of finite type, and `X` is locally
 stably sheafy. -/
 theorem hasPullback_of_locallyOfFiniteType_right {f : X ⟶ S} {g : Y ⟶ S}
     (hf : IsAdic f) (hg : PreAdicSpace.LocallyOfFiniteType g.hom) (hX : X.IsLocallyStablySheafy) :
     HasPullback f g :=
-  hasPullback_of_locallyOfWeaklyFiniteType_right hf hg.locallyOfWeaklyFiniteType hX
+  hasPullback_of_locallyOfWeaklyFiniteType_right hf
+    ((AdicSpace.locallyOfFiniteType_iff g).mpr hg).locallyOfWeaklyFiniteType hX
 
 /-- **Existence of fibre products over an analytic base**: over an analytic adic space `S`, every
 morphism `g : Y ⟶ S` is automatically adic (`IsAdic.of_isAnalytic`), so `X ×_S Y` exists whenever
@@ -613,13 +616,13 @@ is locally of finite type, `g : Y ⟶ S` is adic, and `Y` is locally stably shea
 theorem locallyOfFiniteType_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
     (hs : IsPullback p q f g) (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hg : IsAdic g)
     (hY : Y.IsLocallyStablySheafy) : PreAdicSpace.LocallyOfFiniteType q.hom :=
-  (locallyOfFiniteType_iff q.hom).mpr <|
+  (PreAdicSpace.locallyOfFiniteType_iff q.hom).mpr <|
     chartLocally_of_isPullback
       (fun φ ↦ φ.IsTopologicallyFiniteType)
       (fun hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
       (fun h ↦ h.of_comp)
       (fun hplus hφ hφA ↦ Pair.completedTensor.isTopologicallyFiniteType_inr _ hplus hφ hφA)
-      hs ((locallyOfFiniteType_iff f.hom).mp hf) hg hY
+      hs ((PreAdicSpace.locallyOfFiniteType_iff f.hom).mp hf) hg hY
 
 /-- Symmetric form of `locallyOfFiniteType_of_isPullback`. -/
 theorem locallyOfFiniteType_of_isPullback_flip {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}

@@ -28,9 +28,12 @@ pairs `φ : (A, A⁺) → (B, B⁺)` with three properties:
 Huber states the definition for adic spaces all of whose affinoid rings lie in his standing class
 (Huber 1996, (1.1.1)). Asking the witness chart of the target to be in the class keeps that reading
 on arbitrary adic spaces; otherwise the discrete condition could be avoided through a target chart
-that is neither discrete nor in the class. Over a discrete ring, topological finite type is finite
-type (Wedhorn, Example 6.32), and the extra condition is algebraic finite presentation; over the
-other two alternatives of the class no condition is added to local finite type.
+that is neither discrete nor in the class. Over a discrete ring, topological finite type of the
+underlying ring homomorphism is algebraic finite type (`RingHom.FiniteType`, Wedhorn, Example
+6.32) — matching pair-level topological finite type when both plus subrings are maximal
+(`Pair.discrete`), while general pairs retain the `+`-weakly finite type integral-closure condition
+on `B⁺` — and the extra condition is algebraic finite presentation; over the other two alternatives
+of the class no condition is added to local finite type.
 
 Local finite presentation is the smallest class in Huber's hierarchy of finiteness conditions
 (Huber 1996, §1.2): a morphism locally of finite presentation is locally of finite type. The

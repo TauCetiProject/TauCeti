@@ -37,8 +37,7 @@ restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves
 * `LocallyOfFiniteType.exists_complete_openImmersion_chart`,
   `locallyOfFiniteType_of_forall_openImmersion_sq`,
   `LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization`.
-* `LocallyOfFiniteType.comp`, `.isMultiplicative`, `.of_comp`, `.restrict`,
-  `locallyOfFiniteType_iff_of_iSup_eq_top_source`.
+* `LocallyOfFiniteType.comp`, `.isMultiplicative`, `.of_comp`, `.restrict`.
 * `locallyOfFiniteType_comapOfPresentation`, `locallyOfFiniteType_comapOfPair`,
   `LocallyOfFiniteType.finiteType_of_discreteTopology`,
   `locallyOfFiniteType_comapOfPair_discrete_iff`.
@@ -183,7 +182,8 @@ theorem LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization {f : 
     exists_rationalLocalization_lift_sq (f := f.hom) (g := 𝟙 Y.obj) CY'
       (CY.rationalLocalization TA sA hTA) CX₀ α₁ φ' (ha₁.trans ha₀) hc₀₀ hsq_α (by simpa using hsq')
   exact ⟨TA, sA, hTA, ha₀R, CX₀.rationalLocalization TC sC hTC, β,
-    .of_comp (hβα ▸ (CX₀.isTopologicallyFiniteType_rationalLocalizationHom TC sC hTC).comp hφ'),
+    .of_comp (hβα ▸ (isTopologicallyFiniteType_toRationalLocalizationHom
+      CX₀.pairOfDefinition CX₀.le_plus CX₀.isSheaf CX₀.hom TC sC hTC).comp hφ'),
     c₁, hc₁, hsq⟩
 
 /-- **Composition of morphisms locally of finite type** (Wedhorn, Proposition 8.50(1)): if
@@ -196,7 +196,8 @@ theorem LocallyOfFiniteType.comp {f : X ⟶ Y} {g : Y ⟶ Z}
   obtain ⟨TB, sB, hTB, -, CX, β, hβ, c₀, hc₀, hsq_f⟩ :=
     hf.exists_openImmersion_over_rationalLocalization CY x hb₀
   exact ⟨CZ, CX, β.comp ((CY.rationalLocalizationHom TB sB hTB).comp ψ),
-    hβ.comp ((CY.isTopologicallyFiniteType_rationalLocalizationHom TB sB hTB).comp hψ), c₀, hc₀, by
+    hβ.comp ((isTopologicallyFiniteType_toRationalLocalizationHom
+      CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TB sB hTB).comp hψ), c₀, hc₀, by
       rw [ObjectProperty.FullSubcategory.comp_hom]
       exact CZ.pairComap_comp_rationalLocalization_sq CY hTB CX ψ β hsq_g hsq_f⟩
 
@@ -230,11 +231,12 @@ theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     rintro _ ⟨b, rfl⟩
     rw [PreAdicSpace.comp_base_apply, ofRestrictIso_hom_base_apply T P' hP' hsheafB eW b]
     exact hWO (eW.inv.base b).property
-  obtain ⟨ψ, hsq_g⟩ := CZ.exists_pairHom_of_range_subset CY g.hom hrangeY
+  obtain ⟨ψ, hsq_g, -⟩ := CZ.existsUnique_pairHom_of_range_subset CY g.hom hrangeY
   obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ⟩ := exists_rationalLocalization_lift_sq (f := f.hom)
     (g := g.hom) CZ CY CX ψ χ (ofRestrictIso_hom_base T P' hP' hsheafB eW hfxW) hc₀ hsq_g hsq_fg
   exact ⟨CY, CX.rationalLocalization TC sC hTC, φ,
-    .of_comp (hφψ ▸ (CX.isTopologicallyFiniteType_rationalLocalizationHom TC sC hTC).comp hχ),
+    .of_comp (hφψ ▸ (isTopologicallyFiniteType_toRationalLocalizationHom
+      CX.pairOfDefinition CX.le_plus CX.isSheaf CX.hom TC sC hTC).comp hχ),
     c₁, hc₁, hsq_f⟩
 
 /-- **Restriction of `LocallyOfFiniteType` along an open immersion of the source** (Wedhorn,
@@ -245,17 +247,6 @@ theorem LocallyOfFiniteType.restrict {U V : AdicSpace.{u}} {iU : U ⟶ X} {iV : 
     (hcomm : g ≫ iV = iU ≫ f) (hf : LocallyOfFiniteType f) : LocallyOfFiniteType g :=
   LocallyOfFiniteType.of_comp (g := iV)
     (hcomm ▸ (LocallyOfFiniteType.of_isOpenImmersion iU).comp hf)
-
-/-- **Open-cover descent on the source for `LocallyOfFiniteType`**: a morphism `f : X ⟶ Y` of
-adic spaces is locally of finite type if and only if its restriction `X.ofRestrict (U i) ≫ f` to
-each member of an open cover `U` of `X` is locally of finite type. -/
-theorem locallyOfFiniteType_iff_of_iSup_eq_top_source {f : X ⟶ Y} {ι : Type*}
-    (U : ι → Opens X.obj) (hU : iSup U = ⊤) :
-    LocallyOfFiniteType f ↔ ∀ i, LocallyOfFiniteType (X.ofRestrict (U i) ≫ f) :=
-  ⟨fun hf i ↦ hf.restrict (iU := X.ofRestrict (U i)) (iV := 𝟙 Y) (Category.comp_id _),
-    fun h ↦ PreAdicSpace.LocallyOfFiniteType.of_iSup_eq_top U hU fun i ↦ by
-      simpa only [locallyOfFiniteType_iff, ObjectProperty.FullSubcategory.comp_hom,
-        AdicSpace.ofRestrict_hom] using h i⟩
 
 end OpenImmersionCharts
 
@@ -327,7 +318,8 @@ theorem LocallyOfFiniteType.finiteType_of_discreteTopology {A B : Type u} [CommR
     hq.exists_openImmersion_over_rationalLocalization CA y
       (by dsimp only [CA]; rw [PreAdicSpace.id_base_apply])
   have : DiscreteTopology (CA.rationalLocalization TA sA hTA).Ring :=
-    (CA.isTopologicallyFiniteType_rationalLocalizationHom TA sA
+    (isTopologicallyFiniteType_toRationalLocalizationHom
+      CA.pairOfDefinition CA.le_plus CA.isSheaf CA.hom TA sA
       hTA).isTopologicallyFiniteType_toRingHom.discreteTopology
   obtain ⟨hDiscC, hβ_ft⟩ := isTopologicallyFiniteType_iff_discreteTopology_and_finiteType.mp
     hβ.isTopologicallyFiniteType_toRingHom

@@ -85,7 +85,8 @@ theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_forall_discrete_i
   let CY₁ := CY.rationalLocalization TA sA hTA
   have : IsHuberStandard CY.Ring := (inferInstance : IsHuberStandard A)
   have : IsHuberStandard CY₁.Ring := .of_isTopologicallyFiniteType
-    (CY.isTopologicallyFiniteType_rationalLocalizationHom TA sA
+    (isTopologicallyFiniteType_toRationalLocalizationHom
+      CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TA sA
       hTA).isTopologicallyFiniteType_toRingHom
   refine (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mpr
     ⟨CY₁, CX, inferInstance, β, hβ, (fun _ ↦ ?_), c₀, hc₀, hsq⟩
@@ -262,7 +263,8 @@ theorem LocallyOfFinitePresentation.finitePresentation_of_discreteTopology {A B 
     hq.exists_openImmersion_over_rationalLocalization CA y
       (by dsimp only [CA]; rw [PreAdicSpace.id_base_apply])
   have hDisc₁ : DiscreteTopology (CA.rationalLocalization TA sA hTA).Ring :=
-    (CA.isTopologicallyFiniteType_rationalLocalizationHom TA sA
+    (isTopologicallyFiniteType_toRationalLocalizationHom
+      CA.pairOfDefinition CA.le_plus CA.isSheaf CA.hom TA sA
       hTA).isTopologicallyFiniteType_toRingHom.discreteTopology
   rw [comapOfPresentation_hom] at hsq
   exact ⟨TA, sA, hTA, CX, hβ.isTopologicallyFiniteType_toRingHom.discreteTopology, β, hβ_fp hDisc₁,

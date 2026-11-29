@@ -34,7 +34,7 @@ both `IsHuberStandard` and algebraic finite type for discrete right-cancellation
 
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), Proposition 1.6.7(iii).
-* [The Stacks Project, Tag 02FV][stacks-project].
+* The Stacks Project, [Tag 02FV](https://stacks.math.columbia.edu/tag/02FV).
 -/
 
 public section
@@ -63,7 +63,8 @@ theorem LocallyOfFinitePresentation.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     hg.exists_openImmersion_over_rationalLocalization CZ (f.hom.base x)
       (CZ.pairComap_comp_hom_base_comp CX₀ χ (f := f.hom) (g := g.hom) hsq_fg hc₀₀)
   let ψ₀ := ψ.comp (CZ.rationalLocalizationHom TA sA hTA)
-  have hψ₀_tft := hψ.comp (CZ.isTopologicallyFiniteType_rationalLocalizationHom TA sA hTA)
+  have hψ₀_tft := hψ.comp (isTopologicallyFiniteType_toRationalLocalizationHom
+    CZ.pairOfDefinition CZ.le_plus CZ.isSheaf CZ.hom TA sA hTA)
   have : IsHuberStandard CY.Ring :=
     .of_isTopologicallyFiniteType hψ₀_tft.isTopologicallyFiniteType_toRingHom
   obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ₀⟩ :=

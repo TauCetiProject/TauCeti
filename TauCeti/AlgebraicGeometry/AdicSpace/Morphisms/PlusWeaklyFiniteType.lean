@@ -38,8 +38,6 @@ affinoid adic spaces induced by a morphism of Huber pairs of +weakly finite type
 
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.locallyOfWeaklyFiniteType`: a morphism locally
   of +weakly finite type is locally of weakly finite type.
-* `TauCeti.PreAdicSpace.LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType`: a morphism of adic
-  spaces locally of finite type is locally of +weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion`: open immersions are
   locally of +weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.containsIdentities`,
@@ -99,32 +97,17 @@ theorem LocallyOfPlusWeaklyFiniteType.locallyOfWeaklyFiniteType {f : X ⟶ Y}
     chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
       ((locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mp hf)
 
-end AdicSpace
-
-/-- **A morphism of adic spaces locally of finite type is locally of +weakly finite type** (Huber
-1996, §1.2): a morphism of Huber pairs topologically of finite type is of +weakly finite type. -/
-theorem PreAdicSpace.LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType {X Y : AdicSpace.{u}}
-    {f : X ⟶ Y} (hf : PreAdicSpace.LocallyOfFiniteType f.hom) :
-    AdicSpace.LocallyOfPlusWeaklyFiniteType f :=
-  (AdicSpace.locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mpr <|
-    PreAdicSpace.chartLocally_mono (fun _ hφ ↦ hφ.isPlusWeaklyFiniteType)
-      ((locallyOfFiniteType_iff f.hom).mp hf)
-
-namespace AdicSpace
-
-open PreAdicSpace ValuationSpectrum
-
-variable {X Y : AdicSpace.{u}}
-
 /-- **Open immersions are locally of +weakly finite type**: they are locally of finite type. -/
 theorem LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion (f : X ⟶ Y)
     [PreAdicSpace.IsOpenImmersion f.hom] : LocallyOfPlusWeaklyFiniteType f :=
-  (locallyOfFiniteType_of_isOpenImmersion f.hom X.property).locallyOfPlusWeaklyFiniteType
+  (locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mpr <|
+    chartLocally_mono (fun _ hφ ↦ hφ.isPlusWeaklyFiniteType)
+      ((locallyOfFiniteType_iff f.hom).mp (locallyOfFiniteType_of_isOpenImmersion f.hom X.property))
 
 /-- **Identities are locally of +weakly finite type.** -/
 instance LocallyOfPlusWeaklyFiniteType.containsIdentities :
     LocallyOfPlusWeaklyFiniteType.{u}.ContainsIdentities where
-  id_mem X := (locallyOfFiniteType_id X.property).locallyOfPlusWeaklyFiniteType
+  id_mem X := LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion (𝟙 X)
 
 /-- **Being locally of +weakly finite type is invariant under isomorphisms** of the source and of
 the target: it is the inverse image of a chart-local property along the inclusion of adic spaces

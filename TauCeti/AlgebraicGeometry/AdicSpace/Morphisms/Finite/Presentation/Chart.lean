@@ -150,22 +150,25 @@ theorem LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalizati
     (𝟙 Y.obj) (by rw [PreAdicSpace.comp_base_apply, PreAdicSpace.id_base_apply, ← had₀, ← ha'₁])
   let CY₁ := CY.rationalLocalization TA sA hTA
   have hα₁α₀ : α₁.comp α₀ = CY.rationalLocalizationHom TA sA hTA :=
-    CY.pairComap_injective CY₁ <| (cancel_mono CY.hom).mp <| calc
+    CY.pairComap_comp_hom_injective CY₁ <| calc
       CY.pairComap CY₁ (α₁.comp α₀) ≫ CY.hom
         = (CY'.rationalLocalization TA' sA' hTA').pairComap CY₁ α₁ ≫
             (CY.pairComap (CY'.rationalLocalization TA' sA' hTA') α₀ ≫ CY.hom) := by
-          simp only [pairComap_comp, Category.assoc]
+          rw [pairComap, pairComap, pairComap, ← presentationLimitPreAdicSpacePairComap_comp_assoc]
       _ = (CY'.rationalLocalization TA' sA' hTA').pairComap CY₁ α₁ ≫
             (CY'.rationalLocalization TA' sA' hTA').hom := by
           rw [hsq_α₀]; simp only [Category.comp_id]
       _ = CY₁.hom := by
           rw [hsq_α₁]; simp only [Category.comp_id]; rfl
       _ = CY.pairComap CY₁ (CY.rationalLocalizationHom TA sA hTA) ≫ CY.hom :=
-          CY.rationalLocalization_hom TA sA hTA
+          ofRationalLocalization_hom CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TA sA hTA
   let ψ₀ := α₁.comp (CY'.rationalLocalizationHom TA' sA' hTA')
-  have hψ₀_tft := (Pair.Hom.IsTopologicallyFiniteType.of_comp
-    (hα₁α₀ ▸ CY.isTopologicallyFiniteType_rationalLocalizationHom TA sA hTA)).comp
-    (CY'.isTopologicallyFiniteType_rationalLocalizationHom TA' sA' hTA')
+  have hψ₀_tft := (Pair.Hom.IsTopologicallyFiniteType.of_comp (by
+    rw [hα₁α₀]
+    exact isTopologicallyFiniteType_toRationalLocalizationHom
+      CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TA sA hTA)).comp
+    (isTopologicallyFiniteType_toRationalLocalizationHom
+      CY'.pairOfDefinition CY'.le_plus CY'.isSheaf CY'.hom TA' sA' hTA')
   obtain ⟨TC, sC, hTC, β, c₁, hc₁, hsq, hβψ₀⟩ := exists_rationalLocalization_lift_sq CY' CY₁ CX₀
     ψ₀ φ' (ha₁.trans ha₀) hc₀₀
     ((CY'.pairComap_comp_rationalLocalizationHom_comp_hom CY₁ α₁).trans hsq_α₁)
@@ -189,13 +192,15 @@ theorem LocallyOfFinitePresentation.comp {f : X ⟶ Y} {g : Y ⟶ Z}
   obtain ⟨TB, sB, hTB, -, -, CX, β, hβ, hβ_fp, c₀, hc₀, hsq_f⟩ :=
     hf.exists_openImmersion_over_rationalLocalization CY x hb₀
   let ψ₁ := (CY.rationalLocalizationHom TB sB hTB).comp ψ
-  have hψ₁_tft := (CY.isTopologicallyFiniteType_rationalLocalizationHom TB sB hTB).comp hψ
+  have hψ₁_tft := (isTopologicallyFiniteType_toRationalLocalizationHom
+    CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TB sB hTB).comp hψ
   have hfp : DiscreteTopology CZ.Ring → (β.comp ψ₁).toRingHom.FinitePresentation := fun hDiscA ↦ by
     have := hψ.isTopologicallyFiniteType_toRingHom.discreteTopology
     have := hψ₁_tft.isTopologicallyFiniteType_toRingHom.discreteTopology
     rw [Pair.Hom.toRingHom_comp, Pair.Hom.toRingHom_comp]
     exact (hβ_fp inferInstance).comp
-      ((CY.finitePresentation_rationalLocalizationHom TB sB hTB).comp (hψ_fp hDiscA))
+      ((finitePresentation_toRationalLocalizationHom
+        CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TB sB hTB).comp (hψ_fp hDiscA))
   refine (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart (f ≫ g) x).mpr
     ⟨CZ, CX, inferInstance, β.comp ψ₁, hβ.comp hψ₁_tft, hfp, c₀, hc₀, ?_⟩
   rw [ObjectProperty.FullSubcategory.comp_hom]
