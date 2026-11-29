@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
-import TauCeti.Data.Finsupp.Fin
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -37,8 +36,9 @@ structure (`[Algebra ℝ R] [Algebra ℂ R] [IsScalarTower ℝ ℂ R]`).
   (`TauCeti.DeligneTorus.characterGroup_muConj`), and on real points the character `(1, 1)` equals
   `norm ℝ` embedded into `ℂˣ` (`TauCeti.DeligneTorus.characterGroup_norm_real`).
 * The additive group of group-like elements of `baseChangeComplex` is isomorphic to `ℤ × ℤ`
-  (`TauCeti.DeligneTorus.characterLatticeEquiv`), with the group-like element
-  corresponding to `(p, q)` evaluating on a base-changed `R`-point `g` to the value of
+  (`TauCeti.DeligneTorus.characterLatticeEquiv`), derived from
+  `TauCeti.DeligneTorus.splittingBialgEquiv`, with the group-like element corresponding to
+  `(p, q)` evaluating on a base-changed `R`-point `g` to the value of
   `characterGroup R (.ofAdd (p, q))` at the corresponding point of `S(R)`, coerced from `Rˣ` to
   `R` (`TauCeti.DeligneTorus.ofConv_characterLatticeEquiv_symm`), and complex conjugation swapping
   the two coordinates (`TauCeti.DeligneTorus.characterLatticeEquiv_conjAe_smul`).
@@ -57,8 +57,7 @@ structure (`[Algebra ℝ R] [Algebra ℂ R] [IsScalarTower ℝ ℂ R]`).
 * `TauCeti.DeligneTorus.baseChangeComplexPointsMulEquiv_mapDomain_muBialgHom`,
   `TauCeti.DeligneTorus.baseChangeComplexPointsMulEquiv_mapDomain_muConjBialgHom`: point-level
   compatibility for `muBialgHom` and `muConjBialgHom`.
-* `TauCeti.DeligneTorus.mapValue_conj_mu`, `TauCeti.DeligneTorus.mapValue_conj_mu_conj`: complex
-  conjugation transports `μ` to `muConj`.
+* `TauCeti.DeligneTorus.mapValue_conj_mu`: complex conjugation transports `μ` to `muConj`.
 * `TauCeti.DeligneTorus.diagonal_eq_mu_mul_muConj`,
   `TauCeti.DeligneTorus.weight_eq_mu_inv_mul_muConj_inv`: factorization of `d` and `w` via `μ` and
   `muConj`.
@@ -118,11 +117,6 @@ theorem mapValue_conj_mu (z : ℂˣ) :
   apply (complexSplitting ℂ).injective
   rw [complexSplitting_conj, complexSplitting_mu, complexSplitting_muConj]
   simp
-
-/-- Composing `μ` with complex conjugation on both source and target yields `muConj`. -/
-theorem mapValue_conj_mu_conj (z : ℂˣ) :
-    AlgHom.mapValue Complex.conjAe.toAlgHom (mu ℂ (star z)) = muConj ℂ z := by
-  rw [mapValue_conj_mu, star_star]
 
 /-- `Nm ∘ μ = id` on `Rˣ`. -/
 @[simp]
@@ -233,27 +227,25 @@ theorem characterGroup_norm_real (f : WithConv (S →ₐ[ℝ] ℝ)) :
 
 /-! ### Identification of the algebraic character lattice over `ℂ` with `ℤ × ℤ` -/
 
-/-- **Algebraic character lattice of `S_ℂ`**: the additive group of group-like elements of
-`baseChangeComplex` is isomorphic to `ℤ × ℤ`. -/
+/-- **Algebraic character lattice of `S_ℂ`**: the multiplicative group of group-like elements of
+`baseChangeComplex`, written additively, is isomorphic to `ℤ × ℤ`, derived from the canonical
+splitting `splittingBialgEquiv`. -/
 noncomputable def characterLatticeEquiv :
     Additive (_root_.GroupLike ℂ baseChangeComplex) ≃+ ℤ × ℤ :=
   (MulEquiv.toAdditive
-    (baseChangeSplitTorusBialgEquiv.mapGroupLike.symm.trans
+    (splittingBialgEquiv.mapGroupLike.trans
       (TauCeti.MonoidAlgebra.groupLikeEquiv (R := ℂ)
-        (H := SplitTorus.characterGroup (ULift.{0} (Fin 2)))))).trans
-    ((AddEquiv.additiveMultiplicative (ULift.{0} (Fin 2) →₀ ℤ)).trans
-      (Finsupp.uliftFinTwoAddEquiv ℤ))
+        (H := Multiplicative (ℤ × ℤ))))).trans
+    (AddEquiv.additiveMultiplicative (ℤ × ℤ))
 
 private lemma val_toMul_characterLatticeEquiv_symm (pq : ℤ × ℤ) :
     ((characterLatticeEquiv.symm pq).toMul : baseChangeComplex) =
-      baseChangeSplitTorusBialgEquiv.toBialgHom
-        (_root_.MonoidAlgebra.single
-          (Multiplicative.ofAdd ((Finsupp.uliftFinTwoAddEquiv ℤ).symm pq)) 1) := by
+      splittingBialgEquiv.symm (_root_.MonoidAlgebra.single (Multiplicative.ofAdd pq) 1) := by
   simp only [characterLatticeEquiv, AddEquiv.symm_trans_apply,
-    MulEquiv.toAdditive_apply_symm_apply, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
-    BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom, BialgEquiv.val_mapGroupLike,
-    TauCeti.MonoidAlgebra.val_groupLikeEquiv_symm, toMul_ofMul]
-  rw [AddEquiv.additiveMultiplicative_symm_apply, toMul_ofMul]
+    MulEquiv.toAdditive_apply_symm_apply, MulEquiv.symm_trans_apply,
+    BialgEquiv.mapGroupLike_symm, BialgEquiv.val_mapGroupLike,
+    TauCeti.MonoidAlgebra.val_groupLikeEquiv_symm, AddEquiv.additiveMultiplicative_symm_apply,
+    toMul_ofMul]
 
 /-- **Evaluation of the algebraic character lattice on base-changed points**: evaluating a
 base-changed `R`-point `g` of `S_ℂ` at the group-like element corresponding to `pq : ℤ × ℤ` under
@@ -264,12 +256,11 @@ theorem ofConv_characterLatticeEquiv_symm (pq : ℤ × ℤ)
     (g : WithConv (baseChangeComplex →ₐ[ℂ] R)) :
     g.ofConv ((characterLatticeEquiv.symm pq).toMul : baseChangeComplex) =
       (characterGroup R (.ofAdd pq) (baseChangeComplexPointsMulEquiv R g) : R) := by
-  rcases pq with ⟨p, q⟩
-  rw [val_toMul_characterLatticeEquiv_symm,
-    ← BialgHom.mapDomain_apply_apply (A := R) baseChangeSplitTorusBialgEquiv.toBialgHom g,
-    baseChangeSplitTorusBialgEquiv_toBialgHom, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    mapDomain_baseChangeComplexBialgEquiv_symm]
-  simp
+  rw [val_toMul_characterLatticeEquiv_symm]
+  have h := liftEquiv_splittingBialgEquiv_symm_single (baseChangeComplexPointsMulEquiv R g)
+    (.ofAdd pq)
+  simpa only [baseChangeComplexPointsMulEquiv, AlgHom.baseChangePointsMulEquiv_symm_ofConv,
+    Equiv.apply_symm_apply] using h
 
 private lemma ofConv_conjAe_smul (g : WithConv (baseChangeComplex →ₐ[ℂ] ℂ))
     (z : ℂ ⊗[ℝ] S) :
