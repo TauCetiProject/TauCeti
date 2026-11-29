@@ -442,12 +442,9 @@ theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdele
   -- test on the vectors `u eᵢ`, `u ∈ Ô`
   rw [← star_mem_integralAdeles_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
   intro u hu
-  have hz : (Pi.single i u : n → FiniteAdeleRing (𝓞 E) E) ∈ piIntegralAdeles (𝓞 E) E n := by
-    rw [mem_piIntegralAdeles]
-    intro k
-    rcases eq_or_ne k i with rfl | hk
-    · simpa using hu
-    · simp [Pi.single_eq_of_ne hk]
+  have hz : (Pi.single i u : n → FiniteAdeleRing (𝓞 E) E) ∈ piIntegralAdeles (𝓞 E) E n :=
+    mem_piIntegralAdeles.2 fun k ↦ by
+      by_cases hk : k = i <;> simp [hk, hu]
   simpa only [dotProduct_single, Pi.star_apply] using h _ hz
 
 end WeilData

@@ -20,7 +20,8 @@ others to zero. A function on a finite power of the finite adeles is Schwartz–
 if it is locally constant, depends only on this projection, and has compact projected support.
 Its support in the whole adele space need not be compact. When the local integer rings are
 compact, the indicator of the integral box above `S` is such a function, including when `S` is
-infinite or empty.
+infinite or empty, and so is the indicator of every scaled box `t B_S`
+(`isSchwartzBruhatAbove_integralBox`, `isSchwartzBruhatAbove_scaledIntegralBox`).
 
 `IsSchwartzBruhatAbove.exists_eq_sum_cosetIndicator` expresses such a function as a finite sum
 of indicators of cosets of any open subgroup on whose cosets it is constant and which contains
@@ -352,6 +353,27 @@ theorem isSchwartzBruhatAbove_integralBox [Finite ι]
   rw [heq]
   exact (isCompact_univ_pi fun _ : ι ↦ isCompact_integralAdeles (R := R) (K := K)).image
     (continuous_projectPlaces S)
+
+/-- The indicator of a scaled box `t B_S` is Schwartz–Bruhat above `S`, provided the local
+integer rings are compact: its projected support is the image under `t` of that of the box. -/
+theorem isSchwartzBruhatAbove_scaledIntegralBox [Finite ι]
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
+    (S : Set (HeightOneSpectrum R)) (t : (FiniteAdeleRing R K)ˣ) :
+    IsSchwartzBruhatAbove S
+      ((scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ (1 : ℂ))) := by
+  classical
+  have hB := isSchwartzBruhatAbove_integralBox (K := K) (ι := ι) S
+  have hl := (LocallyConstant.charFn ℂ
+    (scaledIntegralBox (K := K) (ι := ι) S t).isClopen).isLocallyConstant
+  refine isSchwartzBruhatAbove_iff.2 ⟨hl, fun x ↦ ?_, _,
+    hB.isCompact_image_support.image (continuous_const_smul t), ?_⟩
+  · simp only [indicator_apply, SetLike.mem_coe, mem_scaledIntegralBox, ← projectPlaces_smul,
+      projectPlaces_mem_integralBox]
+  · rintro _ ⟨x, hx, rfl⟩
+    have hx' : t⁻¹ • x ∈ integralBox S := by simpa [mem_support] using hx
+    refine ⟨projectPlaces S (t⁻¹ • x), ⟨t⁻¹ • x, by simpa [mem_support] using hx', rfl⟩, ?_⟩
+    exact (congrArg (t • ·) (projectPlaces_smul S t⁻¹ x)).trans (smul_inv_smul t _)
 
 end IsDedekindDomain.FiniteAdeleRing
 

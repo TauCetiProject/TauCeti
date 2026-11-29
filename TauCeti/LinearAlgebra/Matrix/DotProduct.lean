@@ -60,8 +60,6 @@ two values at the differences divided by `ρ`.
   `Matrix.star_dotProduct_mulVec_eq_zero_of_mem_span`: orthogonality to a set extends to its span.
 * `Matrix.star_dotProduct_mulVec_sub_eq`: with `D₁ = (u - u') / ρ` and `D₂ = (v - v') / ρ` for a
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
-* `Matrix.star_smul_dotProduct`: conjugate-linearity moves a scalar across `star (c • v) ⬝ᵥ b` as
-  `star v ⬝ᵥ (star c • b)`.
 -/
 
 public section
@@ -264,8 +262,3 @@ theorem Matrix.star_dotProduct_mulVec_sub_eq {m n R : Type*} [Fintype m] [Fintyp
   simp only [star_smul, hρ', star_sub, mulVec_smul, mulVec_sub, smul_dotProduct, dotProduct_smul,
     sub_dotProduct, dotProduct_sub, smul_eq_mul]
   linear_combination (-(star u ⬝ᵥ J *ᵥ v - star u' ⬝ᵥ J *ᵥ v')) * h1
-
-/-- Conjugate-linearity of `star v ⬝ᵥ b` moves a scalar across the dot product as its star. -/
-theorem Matrix.star_smul_dotProduct {n R : Type*} [Fintype n] [CommSemiring R] [StarRing R]
-    (c : R) (v b : n → R) : star (c • v) ⬝ᵥ b = star v ⬝ᵥ (star c • b) := by
-  rw [star_smul, smul_dotProduct, dotProduct_smul]

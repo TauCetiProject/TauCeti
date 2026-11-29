@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BoxFourier
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
 
 /-!
@@ -50,8 +49,8 @@ of the Heisenberg group of `𝔸_f^n` in the polarisation given by the component
 
 The last statement reduces, through the coset criterion
 `IsDedekindDomain.FiniteAdeleRing.IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`,
-to the indicator of a coset `z + t B_S` of a scaled box, `t` an integral finite idele
-(`TauCeti.WeilData.indicator_scaledIntegralBox_sub_mem_span`). On `B_S` the indicator of `t B_S`
+to the indicator of a coset `z + t B_S` of a scaled box, `t` an integral finite idele. On `B_S`
+the indicator of `t B_S`
 is an average of characters `w ↦ ψ₀(y* e_S w)` over the finite group `Ôⁿ ⧸ (Ôⁿ ∩ conj t · Ôⁿ)`
 (`TauCeti.WeilData.exists_finset_sum_selfDualAddChar_eq_ite_mem_scaledIntegralBox`), by
 orthogonality and self-duality of `Ô` for `ψ₀`
@@ -78,6 +77,10 @@ triviality of `ψ₀` on the elements `z + conj z` (`TauCeti.WeilData.selfDualAd
   Schrödinger translates of the box indicator span the Schwartz–Bruhat functions above `S`;
   `TauCeti.WeilData.isSchwartzBruhatAbove_schrodingerCombination` is the converse, for any `S`,
   and `TauCeti.WeilData.mem_range_schrodingerCombination_iff` combines them.
+* `TauCeti.WeilData.range_schrodingerCombination`: the range of the coefficient map is the span
+  of the Schrödinger translates of the box indicator.
+* `TauCeti.WeilData.indicator_scaledIntegralBox_sub_mem_span`: for `S` disjoint from its
+  conjugate, the indicator of every coset `z + t B_S` of a scaled box lies in that span.
 * `TauCeti.WeilData.schrodingerCombination_single`: a single coefficient gives a multiple of one
   Schrödinger translate of the box indicator.
 
@@ -403,8 +406,9 @@ private theorem schrodingerAct_smul_schrodingerAct_star_smul
 
 /-- Let `S` be a set of places disjoint from its conjugate, and `t B_S ⊆ B_S`. The
 indicator of every coset `z + t B_S` of the scaled box lies in the span of the Schrödinger
-translates `ρ(y) 1_{B_S}` of the box indicator. -/
-theorem indicator_scaledIntegralBox_sub_mem_span
+translates `ρ(y) 1_{B_S}` of the box indicator. This is the step of the spanning theorem; the
+public `indicator_scaledIntegralBox_sub_mem_span` drops the containment hypothesis. -/
+private theorem indicator_scaledIntegralBox_sub_mem_span_of_subset
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {t : (FiniteAdeleRing (𝓞 E) E)ˣ}
     (ht : (scaledIntegralBox (K := E) (ι := n) S t : Set (n → FiniteAdeleRing (𝓞 E) E)) ⊆
@@ -418,9 +422,8 @@ theorem indicator_scaledIntegralBox_sub_mem_span
   classical
   set box := ((integralBox (K := E) (ι := n) S).toAddSubgroup :
     Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ (1 : ℂ)
-  have hbox (x : n → FiniteAdeleRing (𝓞 E) E) : box (projectPlaces S x) = box x := by
-    simp only [box, Set.indicator_apply, SetLike.mem_coe, OpenAddSubgroup.mem_toAddSubgroup,
-      projectPlaces_mem_integralBox]
+  have hbox : ∀ x, box (projectPlaces S x) = box x :=
+    (isSchwartzBruhatAbove_integralBox (K := E) (ι := n) S).project_eq
   obtain ⟨Y, hY, hYsum⟩ :=
     W.exists_finset_sum_selfDualAddChar_eq_ite_mem_scaledIntegralBox (S := S) (n := n) t
   let F (y : n → FiniteAdeleRing (𝓞 E) E) :=
@@ -464,6 +467,15 @@ def schrodingerCombination (S : Set (HeightOneSpectrum (𝓞 E))) :
     (((integralBox (K := E) (ι := n) S).toAddSubgroup :
       Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1)
 
+/-- The range of the coefficient map is the span of the Schrödinger translates `ρ(y) 1_{B_S}` of
+the box indicator. -/
+theorem range_schrodingerCombination (S : Set (HeightOneSpectrum (𝓞 E))) :
+    LinearMap.range (W.schrodingerCombination (n := n) S) =
+      Submodule.span ℂ (Set.range fun y ↦ W.schrodingerAct (indicatorOne S) y
+        (((integralBox (K := E) (ι := n) S).toAddSubgroup :
+          Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1)) :=
+  Finsupp.range_linearCombination _
+
 /-- Evaluate a combination as a finite sum of the Schrödinger translates of the box. -/
 theorem schrodingerCombination_apply (S : Set (HeightOneSpectrum (𝓞 E)))
     (c : (n → FiniteAdeleRing (𝓞 E) E) →₀ ℂ) (x : n → FiniteAdeleRing (𝓞 E) E) :
@@ -489,11 +501,11 @@ theorem mem_range_schrodingerCombination
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) :
     Ψ ∈ LinearMap.range (W.schrodingerCombination S) := by
-  rw [schrodingerCombination, Finsupp.range_linearCombination]
+  rw [range_schrodingerCombination]
   apply hΨ.mem_of_indicator_scaledIntegralBox_mem
   intro _ _
   refine ⟨Set.univ, Filter.univ_mem, fun t z ht _ ↦ ?_⟩
-  apply W.indicator_scaledIntegralBox_sub_mem_span hc _ z
+  apply W.indicator_scaledIntegralBox_sub_mem_span_of_subset hc _ z
   intro x hx
   obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
   refine (mem_integralBox_iff S x).2 fun i ↦ ?_
@@ -502,6 +514,7 @@ theorem mem_range_schrodingerCombination
 
 /-- Every combination of Schrödinger translates of the box indicator is Schwartz–Bruhat
 above `S`. -/
+@[simp]
 theorem isSchwartzBruhatAbove_schrodingerCombination (S : Set (HeightOneSpectrum (𝓞 E)))
     (c : (n → FiniteAdeleRing (𝓞 E) E) →₀ ℂ) :
     IsSchwartzBruhatAbove S (W.schrodingerCombination S c) := by
@@ -522,5 +535,21 @@ theorem mem_range_schrodingerCombination_iff
   refine ⟨?_, W.mem_range_schrodingerCombination hc⟩
   rintro ⟨c, rfl⟩
   exact W.isSchwartzBruhatAbove_schrodingerCombination S c
+
+/-- **Cosets of scaled boxes.** Let `S` be a set of places disjoint from its conjugate. For every
+finite idele `t`, the indicator of every coset `z + t B_S` of the scaled box lies in the span of
+the Schrödinger translates `ρ(y) 1_{B_S}` of the box indicator. -/
+theorem indicator_scaledIntegralBox_sub_mem_span
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    (t : (FiniteAdeleRing (𝓞 E) E)ˣ) (z : n → FiniteAdeleRing (𝓞 E) E) :
+    (fun x ↦ (scaledIntegralBox (K := E) (ι := n) S t : Set (n → FiniteAdeleRing (𝓞 E) E)).indicator
+        (fun _ ↦ (1 : ℂ)) (x - z)) ∈
+      Submodule.span ℂ (Set.range fun y ↦ W.schrodingerAct (indicatorOne S) y
+        (((integralBox (K := E) (ι := n) S).toAddSubgroup :
+          Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1)) := by
+  have h := (isSchwartzBruhatAbove_scaledIntegralBox (K := E) (ι := n) S t).comp_add (-z)
+  simp only [← sub_eq_add_neg] at h
+  rw [← range_schrodingerCombination]
+  exact W.mem_range_schrodingerCombination hc h
 
 end TauCeti.WeilData

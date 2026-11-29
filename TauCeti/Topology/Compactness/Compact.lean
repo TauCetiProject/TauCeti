@@ -454,13 +454,15 @@ theorem _root_.IsCompact.lebesgue_number_lemma_of_tendsto {P : Type*} {l : Filte
     {F : X × P → X} {K : Set X} (hK : IsCompact K) (hF : ∀ x ∈ K, Tendsto F (𝓝 x ×ˢ l) (𝓝 x))
     {U : X → Set X} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
     ∃ V ∈ l, ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, F (x, v) ∈ U y := by
-  -- Around each `y ∈ K` a rectangle `A y × B y` is mapped by `F` into `U y`.
-  choose! A hA B hB hAB using fun y hy ↦ Filter.mem_prod_iff.1 (hF y hy (hU y hy))
-  -- Finitely many of the sets `A y` cover `K`; `V` is the intersection of their `B y`.
-  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover A hA
-  refine ⟨⋂ y ∈ t, B y, (biInter_finset_mem t).2 fun y hy ↦ hB y (htK y hy), fun x hx ↦ ?_⟩
-  obtain ⟨y, hyt, hxy⟩ := mem_iUnion₂.1 (hKt hx)
-  exact ⟨y, htK y hyt, fun v hv ↦ hAB y (htK y hyt) ⟨hxy, mem_iInter₂.1 hv y hyt⟩⟩
+  -- Around each `y ∈ K` a rectangle `A × B` is mapped by `F` into `U y`, so the property holds
+  -- on `A` for every subset of `B`, that is, eventually along `l.smallSets`.
+  obtain ⟨O, -, hKO, h⟩ := hK.exists_isOpen_eventually_forall (l := l.smallSets)
+    (P := fun V x ↦ ∃ y ∈ K, ∀ v ∈ V, F (x, v) ∈ U y) fun y hy ↦ by
+      obtain ⟨A, hA, B, hB, hAB⟩ := mem_prod_iff.1 (hF y hy (hU y hy))
+      exact ⟨A, hA, (eventually_smallSets_subset.2 hB).mono fun V hV x hx ↦
+        ⟨y, hy, fun v hv ↦ hAB ⟨hx, hV hv⟩⟩⟩
+  obtain ⟨V, hV, hVP⟩ := eventually_smallSets.1 h
+  exact ⟨V, hV, fun x hx ↦ hVP V subset_rfl x (hKO hx)⟩
 
 /-- **Fibres of a closed set vary upper semicontinuously.** Let `C ⊆ P × X` be closed, and suppose
 that for `w` near `w₀` the fibre `{x | (w, x) ∈ C}` lies in a fixed compact set `K`. Then every

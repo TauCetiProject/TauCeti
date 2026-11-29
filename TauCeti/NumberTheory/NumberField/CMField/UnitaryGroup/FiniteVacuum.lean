@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.HeisenbergModel.LatticeVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
 /-!
 # The finite Heisenberg datum of Weil data and its lattice vacuum

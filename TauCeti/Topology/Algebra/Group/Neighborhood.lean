@@ -33,10 +33,11 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
   characterisation `f y = x` to the translated form `g * f y = x` near `g ∈ K`.
 * `AddSubgroup.eventually_mem_iff_exists_add_eq_of_mem` is the additive counterpart.
 
-The only regularity required is continuity of left translations (`ContinuousConstSMul G G`, or
-`ContinuousConstVAdd G G` additively); in a group this already makes every left translation a
-homeomorphism. The Lebesgue number lemma requires only `[MulOneClass G]` (or `[AddZeroClass G]`
-additively) and continuity of multiplication; it specialises
+For the translation lemmas the only regularity required is continuity of left translations
+(`ContinuousConstSMul G G`, or `ContinuousConstVAdd G G` additively); in a group this already
+makes every left translation a homeomorphism. The Lebesgue number lemmas instead require joint
+continuity of multiplication (`ContinuousMul M`, or `ContinuousAdd M` additively) on a
+`[MulOneClass M]` (or `[AddZeroClass M]`); they specialise
 `IsCompact.lebesgue_number_lemma_of_tendsto` to `F (x, v) = x * v`.
 -/
 

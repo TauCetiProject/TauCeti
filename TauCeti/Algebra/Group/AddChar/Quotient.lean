@@ -31,6 +31,8 @@ lattice of integral adelic vectors modulo a smaller lattice.
   evaluates at a coset as `ψ` at a representative, and it is trivial exactly when `ψ` is.
 * `AddChar.quotientLift_comp_mk'`, `AddChar.eq_quotientLift_iff`: the pullback and uniqueness
   properties of the induced character.
+* `AddChar.quotientLift_zero`, `AddChar.quotientLift_add`: descent of the trivial character and
+  of a sum of characters.
 * `AddChar.sum_quotient_out_eq_ite`: the sum of `ψ` over representatives of the cosets of `H`.
 -/
 
@@ -41,7 +43,7 @@ namespace AddChar
 variable {A M : Type*} [AddGroup A] [Monoid M]
 
 /-- The additive character of `A ⧸ H` induced by an additive character `ψ` of `A` that is trivial
-on the subgroup `H`. -/
+on the normal subgroup `H`. -/
 def quotientLift (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) :
     AddChar (A ⧸ H) M :=
   toAddMonoidHomEquiv.symm <| QuotientAddGroup.lift H (toAddMonoidHomEquiv ψ) fun h hh ↦ by
@@ -79,10 +81,28 @@ theorem eq_quotientLift_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
     apply compAddMonoidHom_injective_left _ (QuotientAddGroup.mk'_surjective H)
     exact h.trans (ψ.quotientLift_comp_mk' H hψ).symm
 
+/-- The trivial character descends to the trivial character. -/
+@[simp]
+theorem quotientLift_zero (H : AddSubgroup A) [H.Normal] (h : ∀ a ∈ H, (0 : AddChar A M) a = 1) :
+    quotientLift 0 H h = 0 := by
+  ext q
+  induction q using QuotientAddGroup.induction_on
+  simp
+
+/-- Descent to the quotient commutes with the sum of characters, the pointwise product of their
+values. -/
+theorem quotientLift_add {M : Type*} [CommMonoid M] (ψ χ : AddChar A M) (H : AddSubgroup A)
+    [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) (hχ : ∀ h ∈ H, χ h = 1)
+    (hψχ : ∀ h ∈ H, (ψ + χ) h = 1) :
+    quotientLift (ψ + χ) H hψχ = quotientLift ψ H hψ + quotientLift χ H hχ := by
+  ext q
+  induction q using QuotientAddGroup.induction_on
+  simp
+
 /-- **Orthogonality over the cosets of a subgroup of finite index.** The values of an additive
 character `ψ` into a commutative semiring that is a domain (`IsDomain`, including multiplicative
-cancellation by nonzero elements), trivial on `H`, at representatives of the cosets of `H` sum to
-the index of `H` if `ψ` is trivial, and to `0` otherwise. -/
+cancellation by nonzero elements), trivial on the normal subgroup `H`, at representatives of the
+cosets of `H` sum to the index of `H` if `ψ` is trivial, and to `0` otherwise. -/
 theorem sum_quotient_out_eq_ite {R : Type*} [CommSemiring R] [IsDomain R] (ψ : AddChar A R)
     (H : AddSubgroup A) [H.Normal] [Fintype (A ⧸ H)] (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
     ∑ q : A ⧸ H, ψ q.out = if ψ = 0 then (Fintype.card (A ⧸ H) : R) else 0 := by
