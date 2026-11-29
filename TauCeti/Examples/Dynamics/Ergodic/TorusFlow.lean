@@ -125,12 +125,15 @@ character. -/
 def mode {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n) : AddChar (TorusFlow Λ θ) ℂ where
   toFun := Quotient.lift (fun z : ℂ => exp (2 * π * ⟪μ, z⟫_ℝ * I)) fun _ _ h =>
     exp_inner_eq_of_sub_mem hμ (QuotientAddGroup.leftRel_apply.1 h)
+  -- `toFun` is a `Quotient.lift`, which reduces definitionally on a class `mk z`, and `0` is by
+  -- definition the class `mk 0`; the `change`s below unfold the lift on such classes.
   map_zero_eq_one' := by
     change exp (2 * π * ⟪μ, 0⟫_ℝ * I) = 1
     simp
   map_add_eq_mul' x y := by
     obtain ⟨z, rfl⟩ := mk_surjective x
     obtain ⟨w, rfl⟩ := mk_surjective y
+    -- `mk z + mk w` is by definition `mk (z + w)`, on which the lift reduces as above.
     change exp (2 * π * ⟪μ, z + w⟫_ℝ * I) =
       exp (2 * π * ⟪μ, z⟫_ℝ * I) * exp (2 * π * ⟪μ, w⟫_ℝ * I)
     rw [← exp_add, inner_add_right]
