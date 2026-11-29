@@ -351,9 +351,9 @@ theorem continuous_vacuum : Continuous (W.vacuum (n := n)) := by
 def semichar (z : n → FiniteAdeleRing (𝓞 E) E) : Circle :=
   W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * ∑ i, star (z i) * z i)
 
-/-- The defining formula `semi(z) = ψ₀(½ c₀ z* z)`. -/
+/-- The defining formula `semi(z) = ψ₀(½ c₀ z* z)`, written with the dot product. -/
 theorem semichar_apply (z : n → FiniteAdeleRing (𝓞 E) E) :
-    W.semichar z = W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * ∑ i, star (z i) * z i) :=
+    W.semichar z = W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * (star z ⬝ᵥ z)) :=
   (rfl)
 
 /-- The semicharacter takes the value `1` at `0`. -/
@@ -361,21 +361,16 @@ theorem semichar_apply (z : n → FiniteAdeleRing (𝓞 E) E) :
 theorem semichar_zero : W.semichar (0 : n → FiniteAdeleRing (𝓞 E) E) = 1 := by
   simp [semichar]
 
-/-- The semicharacter written with the dot product: `semi(z) = ψ₀(½ c₀ z* z)`. -/
-theorem semichar_eq_selfDualAddChar_dotProduct (z : n → FiniteAdeleRing (𝓞 E) E) :
-    W.semichar z = W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * (star z ⬝ᵥ z)) := by
-  simp only [semichar_apply, dotProduct, Pi.star_apply]
-
 /-- `semi(z)² = ψ₀(c₀ z* z)`. -/
 theorem semichar_sq (z : n → FiniteAdeleRing (𝓞 E) E) :
     W.semichar z ^ 2 = W.selfDualAddChar (algebraMap E _ W.traceOne * (star z ⬝ᵥ z)) := by
-  rw [semichar_eq_selfDualAddChar_dotProduct, div_eq_inv_mul, map_mul (algebraMap E _), mul_assoc,
+  rw [semichar_apply, div_eq_inv_mul, map_mul (algebraMap E _), mul_assoc,
     selfDualAddChar_half_mul_sq]
 
 /-- The semicharacter is continuous. -/
 @[fun_prop, continuity]
 theorem continuous_semichar : Continuous (W.semichar (n := n)) := by
-  simp_rw [funext W.semichar_apply]
+  unfold semichar
   fun_prop
 
 end WeilData

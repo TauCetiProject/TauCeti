@@ -186,12 +186,10 @@ theorem forall_finiteDatum_sq_eq_one_iff {y : n → 𝔸ᶠ[E]} :
   refine ⟨fun hy i ↦ ?_, fun hy z hz ↦ ?_⟩
   · rw [← IsCMField.star_mem_integralAdeles_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
     intro u hu
-    have hz : ∀ k, Pi.single (M := fun _ ↦ 𝔸ᶠ[E]) i u k ∈ integralAdeles (𝓞 E) E := fun k ↦ by
-      rcases eq_or_ne k i with rfl | hk
-      · rw [Pi.single_eq_same]
-        exact hu
-      · rw [Pi.single_eq_of_ne hk]
-        exact zero_mem _
+    have hz : ∀ k, Pi.single (M := fun _ ↦ 𝔸ᶠ[E]) i u k ∈ integralAdeles (𝓞 E) E := by
+      unfold Pi.single
+      exact (Function.forall_update_iff _ (p := fun _ v ↦ v ∈ integralAdeles (𝓞 E) E)).2
+        ⟨hu, fun _ _ ↦ zero_mem _⟩
     have h := hy _ hz
     rw [finiteDatum_sq, dotProduct_single, Pi.star_apply] at h
     exact Circle.coe_eq_one.1 h
@@ -233,9 +231,9 @@ theorem semichar_add_of_mem {a b : n → 𝔸ᶠ[E]} (ha : ∀ i, a i ∈ integr
     simp only [hstar, star_add, add_dotProduct, dotProduct_add, map_sub, map_one, div_eq_mul_inv,
       map_mul, u]
     ring
-  rw [semichar_eq_selfDualAddChar_dotProduct, hsplit]
+  rw [semichar_apply, hsplit]
   simp only [AddChar.map_add_eq_mul, hdefect, mul_one, finiteDatum_apply,
-    ← semichar_eq_selfDualAddChar_dotProduct, Circle.coe_mul]
+    ← semichar_apply, Circle.coe_mul]
 
 /-- **The lattice vacuum is a vacuum** for the finite datum `β_f` and every translation-invariant
 measure `λ` on `𝔸_f^n` with `λ(Ô^n) = 1`. -/
