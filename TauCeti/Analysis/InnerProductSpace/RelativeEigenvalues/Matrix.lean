@@ -10,10 +10,7 @@ public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Instances.Matrix
-import TauCeti.Analysis.Matrix.L2OpNorm
-
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -42,6 +39,7 @@ def relativeHermitianMatrix (G : Matrix ι ι 𝕜) (A : Hermitian) : Hermitian 
   selfAdjointConjugate ℝ (((CFC.sqrt G)⁻¹)ᴴ) A
 
 /-- Normalize the metric by congruence with its inverse square root. -/
+@[simp]
 theorem coe_relativeHermitianMatrix (G : Matrix ι ι 𝕜) (A : Hermitian) :
     (relativeHermitianMatrix G A : Matrix ι ι 𝕜) =
       ((CFC.sqrt G)⁻¹)ᴴ * (A : Matrix ι ι 𝕜) * (CFC.sqrt G)⁻¹ := by
@@ -53,19 +51,6 @@ theorem relativeHermitianMatrix_sub (G : Matrix ι ι 𝕜) (A B : Hermitian) :
       relativeHermitianMatrix G A - relativeHermitianMatrix G B := by
   unfold relativeHermitianMatrix
   exact map_sub _ _ _
-
-/-- The inverse square root varies continuously on the positive definite cone. -/
-theorem continuousOn_inv_sqrt_posDef :
-    ContinuousOn (fun G : Matrix ι ι 𝕜 ↦ (CFC.sqrt G)⁻¹) {G | G.PosDef} := by
-  have hroot : ContinuousOn (CFC.sqrt : Matrix ι ι 𝕜 → Matrix ι ι 𝕜) {G | G.PosDef} := by
-    let := Matrix.l2OpNormedAlgebraReal (n := ι) (𝕜 := 𝕜)
-    exact CFC.continuousOn_sqrt.mono fun _ h ↦ h.posSemidef.nonneg
-  intro G hG
-  have hu := hG.isStrictlyPositive.isUnit_cfcSqrt G
-  have hdet := ((isUnit_iff_isUnit_det _).mp hu).ne_zero
-  exact (continuousAt_matrix_inv (CFC.sqrt G)
-    (by simpa only [Ring.inverse_eq_inv'] using continuousAt_inv₀ hdet)).comp_continuousWithinAt
-      (hroot G hG)
 
 /-- Normalizing a rank-one Hermitian matrix applies the inverse square root to its vector. -/
 theorem coe_relativeHermitianMatrix_vecMulVec (G : Matrix ι ι 𝕜) (v : ι → 𝕜) :
@@ -127,6 +112,16 @@ theorem isRelEigenvalueVector_relativeHermitianMatrix
       simp [e, C]
     · simp
 
+end Matrix
+
+namespace Module.Basis
+
+open Matrix
+
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+
+local notation "Hermitian" => selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)
+
 /-- In any finite basis, the sorted relative eigenvalues of two sesquilinear forms are the
 ordered eigenvalues of the normalized Hermitian matrix of the second form. -/
 theorem relEigenvalueVector_eq_relativeHermitianMatrix
@@ -151,6 +146,8 @@ theorem relEigenvalueVector_eq_relativeHermitianMatrix
   let C := relativeHermitianMatrix (LinearMap.toMatrix₂ b b g) A
   have hmatrix := isRelEigenvalueVector_relativeHermitianMatrix hg A
   obtain ⟨u, hu⟩ := (TauCeti.isRelEigenvalueVector_def _ _ _).mp hmatrix
+  -- The conclusion uses the same order isomorphism and bundled matrix as the local definitions
+  -- `e` and `A`. Fold the normalized matrix into `C` to apply its spectral-order theorem.
   change TauCeti.relEigenvalueVector (g · ·) (a · ·) = C.property.isHermitian.eigenvalues₀ ∘ e
   apply TauCeti.IsRelEigenvalueVector.relEigenvalueVector_eq
     (h := g) (a := a) _ (C.property.isHermitian.eigenvalues₀_antitone.comp_monotone e.monotone)
@@ -163,4 +160,4 @@ theorem relEigenvalueVector_eq_relativeHermitianMatrix
   simpa only [hA, star_dotProduct_toMatrix₂_mulVec, ρ.injective.eq_iff, Function.comp_apply,
     hidx] using h
 
-end Matrix
+end Module.Basis
