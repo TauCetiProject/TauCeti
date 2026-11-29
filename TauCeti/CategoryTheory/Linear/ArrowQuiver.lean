@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.CategoryTheory.Linear.Basic
 import Mathlib.Algebra.Module.Submodule.Equiv
-import Mathlib.Order.Fin.Basic
 
 /-!
 # The `k`-linear path category of the quiver `1 → 2`
@@ -26,7 +25,8 @@ quiver `1 → 2` with its opposite; it sends the arrow to the opposite of the ar
 
 * `TauCeti.ArrowQuiverCat k`, with the vertices `one` and `two` and the arrow `arrow : one ⟶ two`.
 * `TauCeti.ArrowQuiverCat.homLinearEquiv`: each nonzero morphism module is `k`.
-* `TauCeti.ArrowQuiverCat.rev`: the vertex reversal.
+* `TauCeti.ArrowQuiverCat.rev`: the vertex reversal, with `revRevIso` identifying the double
+  reversal with the identity.
 -/
 
 public section
@@ -56,7 +56,14 @@ variable {k}
 theorem mem_homSubmodule_of_le {i j : Fin 2} (h : i ≤ j) (x : k) : x ∈ homSubmodule k i j := by
   simp [homSubmodule, not_lt.mpr h]
 
-theorem eq_zero_of_mem_homSubmodule {i j : Fin 2} (h : j < i) {x : k}
+/-- A coefficient is a morphism from `i` to `j` exactly when it is zero or `i ≤ j`. -/
+theorem mem_homSubmodule_iff {i j : Fin 2} {x : k} : x ∈ homSubmodule k i j ↔ x = 0 ∨ i ≤ j := by
+  unfold homSubmodule
+  split_ifs with h
+  · simp [not_le.mpr h]
+  · simp [not_lt.mp h]
+
+theorem eq_zero_of_lt_of_mem_homSubmodule {i j : Fin 2} (h : j < i) {x : k}
     (hx : x ∈ homSubmodule k i j) : x = 0 := by
   simpa [homSubmodule, h] using hx
 
@@ -64,9 +71,9 @@ theorem mul_mem_homSubmodule {i j l : Fin 2} {x y : k} (hx : x ∈ homSubmodule 
     (hy : y ∈ homSubmodule k j l) : y * x ∈ homSubmodule k i l := by
   by_cases hli : l < i
   · by_cases hji : j < i
-    · rw [eq_zero_of_mem_homSubmodule hji hx, mul_zero]
+    · rw [eq_zero_of_lt_of_mem_homSubmodule hji hx, mul_zero]
       exact zero_mem _
-    · rw [eq_zero_of_mem_homSubmodule (lt_of_lt_of_le hli (not_lt.mp hji)) hy, zero_mul]
+    · rw [eq_zero_of_lt_of_mem_homSubmodule (lt_of_lt_of_le hli (not_lt.mp hji)) hy, zero_mul]
       exact zero_mem _
   · exact mem_homSubmodule_of_le (not_lt.mp hli) _
 
@@ -111,10 +118,25 @@ theorem val_add {X Y : ArrowQuiverCat k} (f g : X ⟶ Y) :
     Subtype.val (f + g) = Subtype.val f + Subtype.val g :=
   (rfl)
 
+/-- The coefficient of a scalar multiple is the multiple of the coefficient. -/
+@[simp]
+theorem val_smul {X Y : ArrowQuiverCat k} (r : k) (f : X ⟶ Y) :
+    Subtype.val (r • f) = r * Subtype.val f :=
+  (rfl)
+
+/-- The coefficient of the zero morphism is `0`. -/
+@[simp]
+theorem val_zero {X Y : ArrowQuiverCat k} : Subtype.val (0 : X ⟶ Y) = 0 :=
+  (rfl)
+
+/-- The coefficient of `r • 𝟙 X` is `r`. -/
+theorem val_smul_id (r : k) (X : ArrowQuiverCat k) : Subtype.val (r • 𝟙 X) = r := by
+  simp
+
 /-- A morphism from a later vertex to an earlier one is zero. -/
 theorem val_eq_zero_of_lt {X Y : ArrowQuiverCat k} (f : X ⟶ Y) (h : Y.vertex < X.vertex) :
     f.val = 0 :=
-  eq_zero_of_mem_homSubmodule h f.property
+  eq_zero_of_lt_of_mem_homSubmodule h f.property
 
 variable (k)
 
@@ -151,10 +173,11 @@ theorem homLinearEquiv_apply {X Y : ArrowQuiverCat k} (h : X.vertex ≤ Y.vertex
 
 /-! ### Vertex reversal -/
 
-theorem rev_mem_homSubmodule {i j : Fin 2} {x : k} (hx : x ∈ homSubmodule k i j) :
-    x ∈ homSubmodule k j.rev i.rev := by
+/-- A coefficient of a morphism `i ⟶ j` is a coefficient of a morphism `j.rev ⟶ i.rev`. -/
+theorem mem_homSubmodule_rev_of_mem_homSubmodule {i j : Fin 2} {x : k}
+    (hx : x ∈ homSubmodule k i j) : x ∈ homSubmodule k j.rev i.rev := by
   by_cases h : j < i
-  · rw [eq_zero_of_mem_homSubmodule h hx]
+  · rw [eq_zero_of_lt_of_mem_homSubmodule h hx]
     exact zero_mem _
   · exact mem_homSubmodule_of_le (Fin.rev_le_rev.mpr (not_lt.mp h)) x
 
@@ -163,7 +186,7 @@ variable (k) in
 identifies the quiver `1 → 2` with its opposite. -/
 @[expose] def rev : ArrowQuiverCat k ⥤ (ArrowQuiverCat k)ᵒᵖ where
   obj X := op ⟨X.vertex.rev⟩
-  map f := Quiver.Hom.op ⟨f.val, rev_mem_homSubmodule f.property⟩
+  map f := Quiver.Hom.op ⟨f.val, mem_homSubmodule_rev_of_mem_homSubmodule f.property⟩
   map_id _ := rfl
   map_comp f g := Quiver.Hom.unop_inj (Subtype.ext (mul_comm g.val f.val))
 
@@ -178,6 +201,30 @@ theorem val_unop_rev_map {X Y : ArrowQuiverCat k} (f : X ⟶ Y) :
 
 /-- The reversal sends the arrow to the opposite of the arrow. -/
 theorem rev_map_arrow : (rev k).map (arrow k) = (arrow k).op :=
+  (rfl)
+
+variable (k) in
+/-- **Reversing twice is the identity**, by the morphisms with coefficient `1`. -/
+def revRevIso : unopUnop (ArrowQuiverCat k) ⋙ rev k ⋙ (rev k).op ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun X ↦
+    { hom := Quiver.Hom.op (Quiver.Hom.op (⟨1, mem_homSubmodule_of_le (by rw [Fin.rev_rev]) 1⟩ :
+        (⟨X.unop.unop.vertex.rev.rev⟩ : ArrowQuiverCat k) ⟶ X.unop.unop))
+      inv := Quiver.Hom.op (Quiver.Hom.op (⟨1, mem_homSubmodule_of_le (by rw [Fin.rev_rev]) 1⟩ :
+        X.unop.unop ⟶ (⟨X.unop.unop.vertex.rev.rev⟩ : ArrowQuiverCat k)))
+      hom_inv_id := Quiver.Hom.unop_inj (Quiver.Hom.unop_inj (Subtype.ext (mul_one 1)))
+      inv_hom_id := Quiver.Hom.unop_inj (Quiver.Hom.unop_inj (Subtype.ext (mul_one 1))) })
+    fun _ ↦ Quiver.Hom.unop_inj (Quiver.Hom.unop_inj (Subtype.ext (mul_comm _ _)))
+
+/-- The components of `revRevIso` have coefficient `1`. -/
+@[simp]
+theorem val_revRevIso_hom_app (X : (ArrowQuiverCat k)ᵒᵖᵒᵖ) :
+    Subtype.val ((revRevIso k).hom.app X).unop.unop = 1 :=
+  (rfl)
+
+/-- The inverse components of `revRevIso` have coefficient `1`. -/
+@[simp]
+theorem val_revRevIso_inv_app (X : (ArrowQuiverCat k)ᵒᵖᵒᵖ) :
+    Subtype.val ((revRevIso k).inv.app X).unop.unop = 1 :=
   (rfl)
 
 end ArrowQuiverCat
