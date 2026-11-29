@@ -25,11 +25,10 @@ of `Center C` is simple. No semisimplicity, finiteness of the simple classes, or
 coefficient field is needed.
 
 Together with `CategoryTheory.Center.instFiniteDimensionalHom` and
-`CategoryTheory.Center.instFiniteDimensionalHomUnit`, this supplies the simple-unit and
+`CategoryTheory.Center.instFiniteDimensionalUnitHom`, this supplies the simple-unit and
 Hom-finiteness properties of the centre using its canonical monoidal and linear structures, and
-`CategoryTheory.Center.endAlgEquivOfSimple_tensorUnit_apply` shows that reading an endomorphism of
-`𝟙_ (Center C)` as a scalar in an algebraically closed field agrees with reading its underlying
-endomorphism of `𝟙_ C`.
+identifies scalar endomorphisms of `𝟙_ (Center C)` with those of `𝟙_ C`
+(`CategoryTheory.Center.endAlgEquivOfSimple_unit_apply`).
 
 ## References
 
@@ -38,11 +37,11 @@ endomorphism of `𝟙_ C`.
 
 public section
 
-universe v u
+universe w v u
 
 namespace CategoryTheory.Center
 
-open MonoidalCategory TauCeti
+open MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C]
   [MonoidalPreadditive C]
@@ -64,21 +63,20 @@ instance instSimpleUnit [(forget C).PreservesMonomorphisms]
 
 section UnitScalar
 
-variable (k : Type*) [Field k] [IsAlgClosed k]
-variable [Linear k C] [MonoidalLinear k C] [Limits.HasKernels C]
-  [Limits.HasKernels (Center C)] [(forget C).PreservesMonomorphisms]
+variable (k : Type w) [Field k] [IsAlgClosed k] [Linear k C] [MonoidalLinear k C]
+  [Limits.HasKernels C] [Limits.HasKernels (Center C)] [(forget C).PreservesMonomorphisms]
   [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
 
 /-- Reading an endomorphism of `𝟙_ (Center C)` as a scalar in `k` agrees with reading its
-underlying endomorphism of `𝟙_ C`. -/
+underlying endomorphism of `𝟙_ C` in `k`. -/
 @[simp]
-theorem endAlgEquivOfSimple_tensorUnit_apply (f : 𝟙_ (Center C) ⟶ 𝟙_ (Center C)) :
-    endAlgEquivOfSimple k (𝟙_ (Center C)) (End.of f) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of f.f) := by
-  rw [endAlgEquivOfSimple_apply_eq_iff]
-  ext
-  simp only [smul_f, id_f]
-  exact (endAlgEquivOfSimple_smul_id (k := k) (X := 𝟙_ C) (End.of f.f)).symm
+theorem endAlgEquivOfSimple_unit_apply (a : 𝟙_ (Center C) ⟶ 𝟙_ (Center C)) :
+    TauCeti.endAlgEquivOfSimple k (𝟙_ (Center C)) (End.of a) =
+      TauCeti.endAlgEquivOfSimple k (𝟙_ C) (End.of a.f) := by
+  apply (TauCeti.endAlgEquivOfSimple_apply_eq_iff (End.of a) _).2
+  refine Center.ext _ _ ?_
+  rw [smul_f, id_f]
+  exact (TauCeti.endAlgEquivOfSimple_smul_id (k := k) (X := 𝟙_ C) (End.of a.f)).symm
 
 end UnitScalar
 
