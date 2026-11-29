@@ -190,8 +190,9 @@ theorem homotopyToDerivedActionRangeEquiv_coe [(Qh (C := C)).Linear R]
     (homotopyToDerivedActionRangeEquiv R K α x :
       End (Qh.obj ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K))) =
       Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) x.val := by
-  change (homotopyToDerivedEndEquiv R K) x.val = _
-  rw [homotopyToDerivedEndEquiv, AlgEquiv.ofBijective_apply]
+  rw [homotopyToDerivedActionRangeEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe, ← AlgEquiv.toAlgHom_apply,
+    homotopyToDerivedEndEquiv_toAlgHom]
 
 /-- For a K-projective cochain complex `K` and a chain-level `R`-algebra action
 `α : H →ₐ[R] End K`, `homotopyToDerivedEndEquivQ` restricts to an `R`-algebra equivalence from the
