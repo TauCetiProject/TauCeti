@@ -58,8 +58,6 @@ theorem isCompact_range_generalLinearGroup_map_valuationSubring
   have : IsTopologicalRing (Valued.v (R := K)).valuationSubring :=
     Subring.instIsTopologicalRing (Valued.v (R := K)).valuationSubring.toSubring
   have : CompactSpace (Matrix ι ι (Valued.v (R := K)).valuationSubring) := Pi.compactSpace
-  have : CompactSpace (GL ι (Valued.v (R := K)).valuationSubring) :=
-    Units.isClosedEmbedding_embedProduct.compactSpace
   isCompact_range (isOpenEmbedding_generalLinearGroup_map_valuationSubring ι).continuous
 
 end Valued

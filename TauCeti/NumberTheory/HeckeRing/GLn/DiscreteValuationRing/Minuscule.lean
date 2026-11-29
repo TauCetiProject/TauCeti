@@ -351,12 +351,12 @@ theorem doubleCoset_minusculeDiag_eq {ϖ' : R} {π' : Kˣ} (hϖ : Irreducible ϖ
   set t : Fin n → Rˣ := fun i ↦ if (i : ℕ) < j then u else 1
   have hmul : minusculeDiag π' n j =
       minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K) (diagGL t) := by
-    ext a b
-    by_cases hab : a = b
-    · subst hab
-      by_cases ha : (a : ℕ) < j <;>
-        simp [t, minusculeDiag_def, diagGL_coe, ha, ← hπ, ← hπ', ← hu]
-    · simp [t, minusculeDiag_def, diagGL_coe, hab]
+    rw [minusculeDiag_def, minusculeDiag_def, TauCeti.map_diagGL, ← map_mul]
+    congr 1
+    funext i
+    apply Units.ext
+    by_cases hi : (i : ℕ) < j <;>
+      simp [t, hi, ← hπ, ← hπ', ← hu]
   refine DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.2
     ⟨1, one_mem _, _, ⟨diagGL t, rfl⟩, ?_⟩)
   rw [one_mul, hmul]

@@ -87,23 +87,6 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField HeckeRing.G
 open TauCeti TauCeti.finiteAdelicUnitaryGroup
 open scoped Pointwise
 
-/-! ### Uniformizers of a completion -/
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K] (v : HeightOneSpectrum R)
-
-/-- `K_v` has a uniformizer: a unit that is the image of an irreducible element of `𝒪_v`. -/
-theorem exists_irreducible_algebraMap_adicCompletionIntegers_eq :
-    ∃ (π : (v.adicCompletion K)ˣ) (ϖ : v.adicCompletionIntegers K), Irreducible ϖ ∧
-      algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) ϖ = π := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
-  refine ⟨Units.mk0 _ ?_, ϖ, hϖ, rfl⟩
-  exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero
-
-end IsDedekindDomain.HeightOneSpectrum
-
 /-! ### The subgroup `K_w` at a split place -/
 
 namespace TauCeti.finiteAdelicUnitaryGroup
@@ -128,13 +111,6 @@ the elements of `K₀` whose components away from `w` and `conj w` are `1`. -/
 def sphericalSubgroup (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
     Subgroup (finiteAdelicUnitaryGroup E ι) :=
   (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι).map (ofSplitPlace E ι w hw)
-
-/-- The elements of `K_w` are the `ι_w(k)` with `k ∈ GL_n(𝒪_w)`. -/
-theorem mem_sphericalSubgroup_iff {g : finiteAdelicUnitaryGroup E ι} :
-    g ∈ sphericalSubgroup E ι w hw ↔
-      ∃ k ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι,
-        ofSplitPlace E ι w hw k = g :=
-  Subgroup.mem_map
 
 /-- `ι_w(k)` lies in `K_w` exactly when `k ∈ GL_n(𝒪_w)`. -/
 @[simp]
@@ -216,7 +192,7 @@ theorem mem_splitSphericalVectors_iff_mem_weightSpace :
   · intro h k
     simpa using h _ ((ofSplitPlace_mem_sphericalSubgroup_iff hw).2 k.property)
   · rintro h g hg
-    obtain ⟨k, hk, rfl⟩ := (mem_sphericalSubgroup_iff hw).1 hg
+    obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.1 hg
     simpa using h ⟨k, hk⟩
 
 /-- Being spherical at `w` and at `conj w` are the same. -/
@@ -237,15 +213,21 @@ theorem weightSpace_le_splitSphericalVectors {S : Set (HeightOneSpectrum (𝓞 E
   rw [mem_weightSpace] at hv
   rw [mem_splitSphericalVectors_iff]
   intro g hg
-  rw [sphericalSubgroup_eq, Subgroup.mem_inf, mem_supportedOn_iff] at hg
-  -- an element supported on `{w, conj w}` is trivial at the places of `S`
-  have hgS : g ∈ supportedOn E ι Sᶜ := mem_supportedOn_iff.2 fun u hu ↦
-    hg.2 u fun hu' ↦ by rcases hu' with rfl | rfl <;> simp_all
+  rw [sphericalSubgroup_eq, Subgroup.mem_inf] at hg
+  have hsub : ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) ⊆ Sᶜ := by
+    simp [Set.insert_subset_iff, hS, hS']
+  have hgS := supportedOn_mono hsub hg.2
   simpa using hv ⟨g, hg.1, hgS⟩
 
 /-! ### The Hecke operators `T_{w,j}` -/
 
 variable {n : ℕ} (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
+
+private def splitHeckeUniformizer (w : HeightOneSpectrum (𝓞 E)) : (w.adicCompletion E)ˣ :=
+  let ϖ := (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose
+  Units.mk0 (algebraMap _ _ ϖ)
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
+      (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose_spec.ne_zero)
 
 variable (w) in
 /-- The **Hecke operator `T_{w,j}`** of a representation `ρ` of `G_f` at a split place `w`: the
@@ -256,7 +238,7 @@ choice (`Representation.splitHeckeOperator_eq`). The operators of interest are t
 def splitHeckeOperator (j : ℕ) : Module.End A W :=
   doubleCosetOperator (ρ.comp (ofSplitPlace E (Fin n) w hw))
     (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
-    (minusculeDiag (exists_irreducible_algebraMap_adicCompletionIntegers_eq (K := E) w).choose n j)
+    (minusculeDiag (splitHeckeUniformizer w) n j)
 
 /-- **`T_{w,j}` for any uniformizer.** For an irreducible `ϖ` of `𝒪_w` with image `π` in `E_w`,
 `T_{w,j}` is the double coset operator of `η_j = diag(π 1_j, 1_{n-j})`. -/
@@ -266,10 +248,9 @@ theorem splitHeckeOperator_eq {ϖ : w.adicCompletionIntegers E} {π : (w.adicCom
       doubleCosetOperator (ρ.comp (ofSplitPlace E (Fin n) w hw))
         (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
         (minusculeDiag π n j) := by
-  obtain ⟨ϖ₀, hϖ₀, hπ₀⟩ :=
-    (exists_irreducible_algebraMap_adicCompletionIntegers_eq (K := E) w).choose_spec
+  have hϖ₀ := (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose_spec
   rw [splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def,
-    doubleCoset_minusculeDiag_eq hϖ hπ hϖ₀ hπ₀]
+    doubleCoset_minusculeDiag_eq hϖ hπ hϖ₀ (by rfl)]
 
 variable {ρ}
 
@@ -304,18 +285,15 @@ theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
 /-- **`T_{w,0}` is the identity on spherical vectors.** -/
 theorem splitHeckeOperator_zero_apply (hv : v ∈ ρ.splitSphericalVectors w hw) :
     ρ.splitHeckeOperator w hw 0 v = v := by
-  obtain ⟨π, ϖ, hϖ, hπ⟩ := exists_irreducible_algebraMap_adicCompletionIntegers_eq (K := E) w
   set K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
   have hvK := (mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv
-  rw [splitHeckeOperator_eq hw ρ hϖ hπ, minusculeDiag_zero,
+  rw [splitHeckeOperator, minusculeDiag_zero,
     doubleCosetOperator_apply_eq_finsum _ hvK]
   -- there is a single term since `K ∩ 1 K 1⁻¹ = K`, and it is `v`
-  have hcard : Nat.card (K ⧸ (ConjAct.toConjAct (1 : GL (Fin n) (w.adicCompletion E)) •
-      K).subgroupOf K) = 1 := by
-    rw [← Subgroup.index_eq_card]
-    exact (congrArg (Subgroup.relIndex · K) (by rw [map_one, one_smul])).trans
-      (Subgroup.relIndex_self K)
-  obtain ⟨_, _⟩ := Nat.card_eq_one_iff_unique.1 hcard
+  have : Subsingleton (K ⧸ (ConjAct.toConjAct (1 : GL (Fin n) (w.adicCompletion E)) •
+      K).subgroupOf K) := by
+    rw [map_one, one_smul, Subgroup.subgroupOf_self]
+    exact QuotientGroup.subsingleton_quotient_top
   have : Unique (K ⧸ (ConjAct.toConjAct (1 : GL (Fin n) (w.adicCompletion E)) •
       K).subgroupOf K) := Unique.mk' _
   rw [finsum_unique, mul_one]
