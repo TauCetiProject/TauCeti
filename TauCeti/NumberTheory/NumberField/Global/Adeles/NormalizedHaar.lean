@@ -15,7 +15,6 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Haar
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
-import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 
 /-!
 # Normalized Haar measures on the adeles and the idele norm as a Haar character

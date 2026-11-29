@@ -82,9 +82,8 @@ standard ring equivalence, is σ-finite. -/
 instance InfiniteAdeleRing.sigmaFinite_map_ringEquiv_mixedSpace_symm :
     MeasureTheory.SigmaFinite ((MeasureTheory.volume : MeasureTheory.Measure
       (mixedEmbedding.mixedSpace K)).map (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm) := by
-  rw [← InfiniteAdeleRing.coe_continuousAddEquivMixedSpace_symm]
-  exact (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm.toHomeomorph.measurableEmbedding
-    |>.sigmaFinite_map
+  rw [← InfiniteAdeleRing.coe_homeomorphMixedSpace_symm]
+  exact (InfiniteAdeleRing.homeomorphMixedSpace K).symm.measurableEmbedding.sigmaFinite_map
 
 end Infinite
 
