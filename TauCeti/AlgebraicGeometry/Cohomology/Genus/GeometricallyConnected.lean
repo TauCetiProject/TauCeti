@@ -16,9 +16,8 @@ geometrically reduced proper scheme over a field from the degree-`2` truncation 
 characteristic of its structure sheaf. It applies in particular to individual geometric fibres
 and needs only universal closedness and quasi-separatedness instead of properness.
 
-The comparison specializes
-`TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_surjective` using
-`Scheme.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected`.
+The global functions are exactly the constants, so `dim H⁰ = 1` and the truncated Euler
+characteristic is `1 - g` when the genus is `g`.
 -/
 
 public section
