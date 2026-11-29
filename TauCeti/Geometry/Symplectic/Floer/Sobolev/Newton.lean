@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The Newton step for the Floer equation

@@ -77,6 +77,14 @@ On a set that is not convex, the mean value inequality still bounds the incremen
 along any polygonal path inside the set by the derivative bound times the length of the path
 (`TauCeti.norm_image_sub_le_of_norm_fderiv_le_of_segment_subset`, for three segments).
 
+## Lipschitz bounds from a given bounded derivative
+
+A function with a derivative `f' x` at every point, of norm at most `C`, is `C`-Lipschitz
+(`TauCeti.lipschitzWith_of_norm_hasFDerivAt_le`). This is Mathlib's
+`lipschitzWith_of_nnNorm_fderiv_le` stated for a given derivative `f'` with a real norm bound, the
+form in which derivatives in the value of the coefficients of a nonlinear operator are usually
+supplied.
+
 ## Constancy on a relatively open part of a convex set
 
 A function whose derivative within `Ω ∩ s` vanishes, for `Ω` open and `s` convex, is constant on
@@ -1068,5 +1076,21 @@ theorem norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow {f f' : ℝ → E} {a
     simpa [abs_of_nonpos (sub_nonpos.2 hr.2.le)] using hbound r (hsub (Ico_subset_Icc_self hr))
 
 end PolynomialMajorant
+
+section LipschitzBound
+
+open scoped NNReal
+
+/-- **The mean value inequality with a given derivative.** If `f` has derivative `f' x` at every
+`x`, with `‖f' x‖ ≤ C`, then `f` is `C`-Lipschitz. -/
+theorem lipschitzWith_of_norm_hasFDerivAt_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : E → F} {f' : E → E →L[𝕜] F} {C : ℝ≥0}
+    (hf : ∀ x, HasFDerivAt f (f' x) x) (bound : ∀ x, ‖f' x‖ ≤ C) : LipschitzWith C f :=
+  lipschitzWith_of_nnNorm_fderiv_le (fun x ↦ (hf x).differentiableAt) fun x ↦ by
+    rw [(hf x).fderiv]
+    exact_mod_cast bound x
+
+end LipschitzBound
 
 end TauCeti

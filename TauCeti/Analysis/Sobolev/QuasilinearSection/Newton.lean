@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.QuadraticCorrection
 public import TauCeti.Analysis.Sobolev.QuasilinearSection
 import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
