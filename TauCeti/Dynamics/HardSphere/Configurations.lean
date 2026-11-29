@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Logic.Equiv.Pairwise
 import Mathlib.Data.Fintype.EquivFin
 
@@ -136,7 +135,7 @@ theorem preimage_openHardCoreSet_prod :
 
 section Normed
 
-variable {Y : Type*} [NormedAddCommGroup Y]
+variable {Y : Type*} [SeminormedAddCommGroup Y]
 
 /-- In a normed group weak separation is a lower bound on the norm of each displacement. -/
 theorem mem_hardCoreSet_iff_norm {Z : Fin N → Y × V} :
