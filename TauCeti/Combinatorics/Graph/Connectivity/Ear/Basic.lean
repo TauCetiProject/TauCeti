@@ -198,7 +198,6 @@ theorem internal_notMem_base (e : G.Ear H) {x : α} (hx : x ∈ e.toWalk.2.2.sup
       exact internal_new x hx hxs
 
 /-- The vertices traced by an ear but absent from its base are exactly its internal vertices. -/
-@[simp↓]
 theorem mem_vertexSet_toGraph_sdiff_iff (e : G.Ear H) {x : α} :
     x ∈ V(e.toGraph) \ V(H) ↔
       x ∈ e.toWalk.2.2.support ∧ x ≠ e.toWalk.1 ∧ x ≠ e.toWalk.2.1 := by
@@ -1366,11 +1365,21 @@ theorem pairwise_disjoint_edgeSet_earAt (d : G.EarDecomposition H) :
 theorem disjoint_vertexSet_initial_sdiff_earAt (d : G.EarDecomposition H)
     (i : Fin d.length) :
     Disjoint V(d.initial) (V((d.earAt i).2.toGraph) \ V((d.earAt i).1)) := by
-  apply Set.disjoint_left.mpr
-  intro x hxinitial hxi
-  apply hxi.2
+  apply Set.disjoint_sdiff_right.mono_left
   rw [d.earAt_fst i]
-  exact (d.initial_le_graphAfter i.castSucc).vertexSet_mono hxinitial
+  exact (d.initial_le_graphAfter i.castSucc).vertexSet_mono
+
+private theorem vertexSet_sdiff_earAt_eq_disjointed (d : G.EarDecomposition H)
+    (i : Fin d.length) :
+    V((d.earAt i).2.toGraph) \ V((d.earAt i).1) =
+      disjointed (fun j ↦ V(d.graphAfter j)) i.succ := by
+  let S : Fin (d.length + 1) → Set α := fun j ↦ V(d.graphAfter j)
+  have hS : Monotone S := fun _ _ hij ↦ (d.monotone_graphAfter hij).vertexSet_mono
+  rw [← Fin.orderSucc_castSucc i,
+    hS.disjointed_succ (not_isMax_of_lt i.castSucc_lt_succ)]
+  rw [Fin.orderSucc_castSucc]
+  dsimp only [S]
+  rw [d.graphAfter_succ, Ear.vertexSet_add, ← d.earAt_fst i, Set.union_sdiff_left]
 
 /-- The internal vertex sets of distinct ears in a decomposition are disjoint. -/
 theorem pairwise_disjoint_vertexSet_sdiff_earAt (d : G.EarDecomposition H) :
@@ -1378,60 +1387,81 @@ theorem pairwise_disjoint_vertexSet_sdiff_earAt (d : G.EarDecomposition H) :
       Disjoint (V((d.earAt i).2.toGraph) \ V((d.earAt i).1))
         (V((d.earAt j).2.toGraph) \ V((d.earAt j).1)) := by
   let S : Fin (d.length + 1) → Set α := fun i ↦ V(d.graphAfter i)
-  have hS : Monotone S := fun _ _ hij ↦ (d.monotone_graphAfter hij).vertexSet_mono
-  have hinterior : ∀ i : Fin d.length,
-      V((d.earAt i).2.toGraph) \ V((d.earAt i).1) = disjointed S i.succ := by
-    intro i
-    rw [← Fin.orderSucc_castSucc i,
-      hS.disjointed_succ (not_isMax_of_lt i.castSucc_lt_succ)]
-    rw [Fin.orderSucc_castSucc]
-    dsimp only [S]
-    rw [d.graphAfter_succ, Ear.vertexSet_add, ← d.earAt_fst i, Set.union_sdiff_left]
   intro i j hij
-  rw [hinterior i, hinterior j]
+  rw [d.vertexSet_sdiff_earAt_eq_disjointed i, d.vertexSet_sdiff_earAt_eq_disjointed j]
   exact disjoint_disjointed S ((Fin.succ_injective d.length).ne hij)
+
+/-- The vertex set after any prefix is the union of the initial vertex set and the internal
+vertices of the preceding ears. -/
+theorem vertexSet_graphAfter_eq_union_biUnion_sdiff (d : G.EarDecomposition H)
+    (k : Fin (d.length + 1)) :
+    V(d.graphAfter k) = V(d.initial) ∪
+      ⋃ i : Fin d.length, ⋃ (_ : i.castSucc < k),
+        V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
+  let S : Fin (d.length + 1) → Set α := fun i ↦ V(d.graphAfter i)
+  have hS : Monotone S := fun _ _ hij ↦ (d.monotone_graphAfter hij).vertexSet_mono
+  have hprefix : (⋃ j ∈ Finset.Iic k, disjointed S j) = S k := by
+    rw [biUnion_Iic_disjointed, hS.partialSups_eq]
+  calc
+    V(d.graphAfter k) = S k := rfl
+    _ = ⋃ j ∈ Finset.Iic k, disjointed S j := hprefix.symm
+    _ = disjointed S 0 ∪
+        ⋃ i : Fin d.length, ⋃ (_ : i.castSucc < k), disjointed S i.succ := by
+      ext x
+      simp only [Set.mem_iUnion, Finset.mem_Iic, Set.mem_union]
+      constructor
+      · rintro ⟨j, hjk, hx⟩
+        rcases j.eq_zero_or_eq_succ with rfl | ⟨i, rfl⟩
+        · exact Or.inl hx
+        · exact Or.inr ⟨i, Fin.castSucc_lt_iff_succ_le.mpr hjk, hx⟩
+      · rintro (hx | ⟨i, hi, hx⟩)
+        · exact ⟨0, Fin.zero_le _, hx⟩
+        · exact ⟨i.succ, Fin.castSucc_lt_iff_succ_le.mp hi, hx⟩
+    _ = V(d.initial) ∪
+        ⋃ i : Fin d.length, ⋃ (_ : i.castSucc < k),
+          V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
+      rw [← bot_eq_zero, disjointed_bot]
+      exact congrArg₂ (· ∪ ·)
+        (by simpa only [S] using (congrArg vertexSet d.initial_eq_graphAfter).symm)
+        (Set.iUnion_congr fun i ↦ Set.iUnion_congr fun _ ↦
+          (d.vertexSet_sdiff_earAt_eq_disjointed i).symm)
 
 /-- The final vertex set is the union of the initial vertex set and the internal vertices of the
 displayed ears. -/
 theorem vertexSet_eq_union_iUnion_sdiff (d : G.EarDecomposition H) :
     V(H) = V(d.initial) ∪
       ⋃ i : Fin d.length, V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
-  let S : Fin (d.length + 1) → Set α := fun i ↦ V(d.graphAfter i)
-  have hS : Monotone S := fun _ _ hij ↦ (d.monotone_graphAfter hij).vertexSet_mono
-  have hinterior : ∀ i : Fin d.length,
-      V((d.earAt i).2.toGraph) \ V((d.earAt i).1) = disjointed S i.succ := by
-    intro i
-    rw [← Fin.orderSucc_castSucc i,
-      hS.disjointed_succ (not_isMax_of_lt i.castSucc_lt_succ)]
-    rw [Fin.orderSucc_castSucc]
-    dsimp only [S]
-    rw [d.graphAfter_succ, Ear.vertexSet_add, ← d.earAt_fst i, Set.union_sdiff_left]
-  have hlast : (⋃ i, S i) = S (Fin.last d.length) := by
-    apply Set.Subset.antisymm
-    · exact Set.iUnion_subset fun i ↦ hS (Fin.le_last i)
-    · exact Set.subset_iUnion S (Fin.last d.length)
   calc
-    V(H) = S (Fin.last d.length) := by simp only [S, d.graphAfter_last]
-    _ = ⋃ i, S i := hlast.symm
-    _ = ⋃ i, disjointed S i := iUnion_disjointed.symm
-    _ = disjointed S 0 ∪ ⋃ i : Fin d.length, disjointed S i.succ :=
-      Set.iUnion_fin_add_one_eq_iUnion_succ (disjointed S)
-    _ = V(d.initial) ∪
-      ⋃ i, V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
-      rw [show (0 : Fin (d.length + 1)) = ⊥ from rfl, disjointed_bot]
-      exact congrArg₂ (· ∪ ·)
-        (by simpa only [S] using (congrArg vertexSet d.initial_eq_graphAfter).symm)
-        (Set.iUnion_congr fun i ↦ (hinterior i).symm)
+    V(H) = V(d.graphAfter (Fin.last d.length)) := congrArg vertexSet d.graphAfter_last.symm
+    _ = _ := by simpa only [Fin.castSucc_lt_last, Set.iUnion_true] using
+      d.vertexSet_graphAfter_eq_union_biUnion_sdiff (Fin.last d.length)
 
-/-- Every actual vertex outside the initial graph of an ear decomposition is an internal vertex
-of a unique displayed ear. -/
+/-- Every vertex after any prefix but outside the initial graph is an internal vertex of a unique
+preceding ear. -/
+theorem existsUnique_castSucc_lt_and_mem_vertexSet_toGraph_sdiff_earAt
+    (d : G.EarDecomposition H) (k : Fin (d.length + 1)) {x : α}
+    (hx : x ∈ V(d.graphAfter k)) (hx0 : x ∉ V(d.initial)) :
+    ∃! i : Fin d.length,
+      i.castSucc < k ∧ x ∈ V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
+  rw [d.vertexSet_graphAfter_eq_union_biUnion_sdiff] at hx
+  have hxears := hx.resolve_left hx0
+  rw [Set.mem_iUnion] at hxears
+  obtain ⟨i, hxears⟩ := hxears
+  rw [Set.mem_iUnion] at hxears
+  obtain ⟨hi, hxi⟩ := hxears
+  refine ⟨i, ⟨hi, hxi⟩, fun j hj ↦ ?_⟩
+  by_contra hji
+  exact Set.disjoint_left.mp (d.pairwise_disjoint_vertexSet_sdiff_earAt hji) hj.2 hxi
+
+/-- Every vertex of the final graph outside the initial graph is an internal vertex of exactly one
+displayed ear. -/
 theorem existsUnique_mem_vertexSet_toGraph_sdiff_earAt (d : G.EarDecomposition H) {x : α}
     (hx : x ∈ V(H)) (hx0 : x ∉ V(d.initial)) :
     ∃! i : Fin d.length, x ∈ V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
-  rw [d.vertexSet_eq_union_iUnion_sdiff] at hx
-  simpa only [Set.mem_univ, true_and] using pairwiseDisjoint_unique
-    (d.pairwise_disjoint_vertexSet_sdiff_earAt.set_pairwise Set.univ)
-    (by simpa only [Set.mem_univ, Set.iUnion_true] using hx.resolve_left hx0)
+  have hx' : x ∈ V(d.graphAfter (Fin.last d.length)) := by rwa [d.graphAfter_last]
+  simpa only [Fin.castSucc_lt_last, true_and] using
+    d.existsUnique_castSucc_lt_and_mem_vertexSet_toGraph_sdiff_earAt
+      (Fin.last d.length) hx' hx0
 
 /-- In a vertex-started ear decomposition, every actual edge of the final graph is traversed by a
 unique displayed ear. -/
