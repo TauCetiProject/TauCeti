@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Sl2
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Exponential
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
 
 /-!
@@ -20,9 +26,17 @@ Kostant's conjugacy theorem at the Lie algebra level
 carrying one `sl₂` triple `(h, e, f)` to another `(h', e, f')` sharing the same nilpositive
 element `e`. Lifting `expAdSubgroup k e` via exponential points
 (`TauCeti.exists_mem_closure_unipotent_quotientPointsSubgroup_of_mem_expAdSubgroup`) yields
-group-level Kostant conjugacy by products of unipotent rational points in `C_G(e)(k)` and, over an
-algebraically closed field (for finite-type `G`), in the connected centralizer `C_G(e)°(k)`,
-together with the corresponding rational-point conjugacy theorems in `C_G(e)(k)` and `C_G(e)°(k)`.
+group-level Kostant conjugacy by products of unipotent rational points in any closed subgroup
+containing `Lie(C_G(e))`, and in particular in `C_G(e)(k)`.
+
+When `G` is of finite type, the cocharacter `λ` attached to `(h, e, f)` cuts out a connected,
+smooth unipotent closed subgroup `U_e(t) := C_G(e) ∩ U_G(λ)`
+(`IsSl2Triple.unipotentCentralizerHopfIdeal`) with Lie algebra `ker (ad e) ⊓ [e, 𝔤]`. Under the
+adjoint representation on `𝔤`, the image of `U_e(t)(k)` is exactly `expAdSubgroup k e`
+(`IsSl2Triple.map_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq`). Over an
+algebraically closed field, connectedness of `U_e(t)` places it inside the connected centralizer
+`C_G(e)°`, yielding Kostant conjugacy in `C_G(e)°(k)` (and by unipotent points of `C_G(e)°(k)`)
+directly from this exact image equality.
 
 ## Main declarations
 
@@ -31,15 +45,20 @@ together with the corresponding rational-point conjugacy theorems in `C_G(e)(k)`
   subgroup whose Lie algebra contains `Lie(C_G(e))`.
 * `IsSl2Triple.exists_mem_closure_unipotent_centralizerHopfIdeal_eq`: conjugacy of `sl₂` triples
   sharing `e` by products of unipotent rational points of `C_G(e)(k)`.
-* `IsSl2Triple.exists_mem_closure_unipotent_centralizerHopfIdeal_identityComponent_eq`: conjugacy
-  of `sl₂` triples sharing `e` by products of unipotent rational points of `C_G(e)°(k)`.
 * `IsSl2Triple.exists_mem_quotientPointsSubgroup_basePointsRepresentation_e_eq_of_lieSubalgebra_le`:
   conjugacy of `sl₂` triples sharing `e` by a rational point of any closed subgroup whose Lie
   algebra contains `Lie(C_G(e))`.
 * `IsSl2Triple.exists_mem_quotientPointsSubgroup_centralizerHopfIdeal_basePointsRepresentation_e_eq`
   conjugacy of `sl₂` triples sharing `e` by a rational point of `C_G(e)(k)`.
-* `IsSl2Triple.exists_mem_quotientPointsSubgroup_centralizer_identityComponent_eq`: conjugacy of
-  `sl₂` triples sharing `e` by a rational point of `C_G(e)°(k)`.
+* `IsSl2Triple.unipotentCentralizerHopfIdeal`: the connected smooth unipotent closed subgroup
+  `C_G(e) ∩ U_G(t.cocharacter)` inside `C_G(e)`.
+* `IsSl2Triple.map_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq`: the adjoint image of
+  its rational points is exactly `expAdSubgroup k e`.
+* `IsSl2Triple.exists_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq`: conjugacy of
+  `sl₂` triples sharing `e` inside that connected unipotent subgroup.
+* `IsSl2Triple.exists_mem_closure_unipotent_centralizerHopfIdeal_identityComponent_eq` and
+  `IsSl2Triple.exists_mem_quotientPointsSubgroup_centralizer_identityComponent_eq`: conjugacy of
+  `sl₂` triples sharing `e` in `C_G(e)°(k)`, derived from the exact image equality.
 
 ## References
 
@@ -51,9 +70,10 @@ together with the corresponding rational-point conjugacy theorems in `C_G(e)(k)`
 
 public section
 
-namespace IsSl2Triple
+open CategoryTheory TauCeti WithConv
+open scoped TensorProduct
 
-open CategoryTheory TauCeti
+namespace IsSl2Triple
 
 universe u
 
@@ -143,16 +163,368 @@ theorem exists_mem_quotientPointsSubgroup_centralizerHopfIdeal_basePointsReprese
 
 end Subgroup
 
+section FiniteType
+
+variable {k : Type u} [Field k] [CharZero k] {H : Type u} [CommRing H] [HopfAlgebra k H]
+  [Algebra.FiniteType k H] {h e f h' f' : Module.Dual k (Bialgebra.CotangentSpace k H)}
+
+/-- **The connected unipotent subgroup of `C_G(e)` attached to an `sl₂` triple.** It is the
+closed subgroup `C_G(e) ∩ U_G(λ)` of the centralizer contracted to the identity by the cocharacter
+`λ` of `(h, e, f)`. Its Lie algebra is `ker (ad e) ⊓ [e, 𝔤]`, and its `k`-rational points have
+adjoint image equal to `expAdSubgroup k e`. -/
+noncomputable def unipotentCentralizerHopfIdeal (t : IsSl2Triple h e f) : HopfIdeal k H :=
+  centralizerHopfIdeal H e ⊔
+    BialgHom.unipotentDefiningHopfIdeal
+      (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).cocharacter
+
+/-- Unfolding `IsSl2Triple.unipotentCentralizerHopfIdeal` as the join of `centralizerHopfIdeal`
+and the dynamic unipotent defining ideal of the triple's cocharacter. -/
+theorem unipotentCentralizerHopfIdeal_def (t : IsSl2Triple h e f) :
+    t.unipotentCentralizerHopfIdeal = centralizerHopfIdeal H e ⊔
+      BialgHom.unipotentDefiningHopfIdeal
+        (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).cocharacter :=
+  (rfl)
+
+/-- The connected unipotent subgroup `U_e(t)` is a closed subgroup of `C_G(e)`. -/
+theorem centralizerHopfIdeal_le_unipotentCentralizerHopfIdeal (t : IsSl2Triple h e f) :
+    centralizerHopfIdeal H e ≤ t.unipotentCentralizerHopfIdeal :=
+  le_sup_left
+
+/-- The connected unipotent subgroup `U_e(t)` is a closed subgroup of `U_G(t.cocharacter)`. -/
+theorem unipotentDefiningHopfIdeal_cocharacter_le_unipotentCentralizerHopfIdeal
+    (t : IsSl2Triple h e f) :
+    BialgHom.unipotentDefiningHopfIdeal
+        (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).cocharacter ≤
+      t.unipotentCentralizerHopfIdeal :=
+  le_sup_right
+
+/-- **The centralizer `C_G(e)` is stable under conjugation by the cocharacter `t.cocharacter`.** -/
+theorem isCocharacterStable_centralizerHopfIdeal (t : IsSl2Triple h e f) :
+    (centralizerHopfIdeal H e).IsCocharacterStable
+      (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).cocharacter := by
+  let t₀ := t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
+  let l := t₀.cocharacter
+  let eMult := AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ
+  have he_wt : e ∈ DiagonalizableGroup.weightSpace
+      (Module.Dual k (Bialgebra.CotangentSpace k H))
+      ((eMult.toBialgHom.comp l).toCoalgHom) (Multiplicative.ofAdd (2 : ℤ)) := by
+    rw [← Derivation.adjointWeightSpace_eq_weightSpace,
+      t₀.adjointWeightSpace_cocharacter_eq_eigenspace]
+    change e ∈ Module.End.eigenspace (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H))
+      ((Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm
+        (Derivation.cotangentDualLieEquiv (R := k) (H := H) h))) ((2 : ℤ) : k)
+    rw [LieEquiv.symm_apply_apply, Module.End.mem_eigenspace_iff, LieAlgebra.ad_apply,
+      t.lie_h_e_smul k]
+    norm_num
+  rw [HopfIdeal.isCocharacterStable_iff_forall_conjugate_mem]
+  intro A _ _ g hg
+  rw [mem_quotientPointsSubgroup_centralizerHopfIdeal_iff_endOfPoint] at hg ⊢
+  let f₀ : MonoidAlgebra k (Multiplicative ℤ) →ₐ[k] LaurentPolynomial A :=
+    (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId k A)).comp eMult.symm.toAlgEquiv.toAlgHom
+  have hf₀_comp : f₀.comp (eMult.toBialgHom.comp l).toAlgHom =
+      (Cocharacter.genericPoint A l).ofConv := by
+    ext x
+    simp [f₀, Cocharacter.genericPoint_ofConv]
+  have hf₀_single : f₀ (MonoidAlgebra.single (Multiplicative.ofAdd (2 : ℤ)) (1 : k)) =
+      LaurentPolynomial.T 2 := by
+    have hs : eMult.symm (MonoidAlgebra.single (Multiplicative.ofAdd (2 : ℤ)) (1 : k)) =
+        LaurentPolynomial.T 2 := eMult.symm_apply_eq.mpr
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv_single (R := k) (A := k) (M := ℤ) 2 1).symm
+    dsimp only [f₀]
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv, hs]
+    exact LaurentPolynomial.mapAlgHom_T (Algebra.ofId k A) 2
+  have hgen_pos :
+      Comodule.pointsAction (Module.Dual k (Bialgebra.CotangentSpace k H))
+          (Cocharacter.genericPoint A l) ((1 : LaurentPolynomial A) ⊗ₜ[k] e) =
+        LaurentPolynomial.T 2 ⊗ₜ[k] e := by
+    change (Comodule.pointsAction (Module.Dual k (Bialgebra.CotangentSpace k H))
+        (Cocharacter.genericPoint A l)).toLinearMap ((1 : LaurentPolynomial A) ⊗ₜ[k] e) = _
+    rw [Comodule.pointsAction_toLinearMap, ← hf₀_comp,
+      DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace _ _ f₀ 1 he_wt, hf₀_single, one_mul]
+  have hgen_inv :
+      Comodule.pointsAction (Module.Dual k (Bialgebra.CotangentSpace k H))
+          (Cocharacter.genericPoint A l)⁻¹ ((1 : LaurentPolynomial A) ⊗ₜ[k] e) =
+        LaurentPolynomial.T (-2) ⊗ₜ[k] e := by
+    have hmul :
+        Comodule.pointsAction (Module.Dual k (Bialgebra.CotangentSpace k H))
+            (Cocharacter.genericPoint A l) (LaurentPolynomial.T (-2) ⊗ₜ[k] e) =
+          (1 : LaurentPolynomial A) ⊗ₜ[k] e := by
+      have htmul : (LaurentPolynomial.T (-2) : LaurentPolynomial A) ⊗ₜ[k] e =
+          (LaurentPolynomial.T (-2) : LaurentPolynomial A) •
+            ((1 : LaurentPolynomial A) ⊗ₜ[k] e) := by
+        simp [TensorProduct.smul_tmul']
+      rw [htmul, LinearEquiv.map_smul, hgen_pos, TensorProduct.smul_tmul', smul_eq_mul,
+        ← LaurentPolynomial.T_add]
+      norm_num
+    rw [← hmul, map_inv]
+    exact (Comodule.pointsAction (Module.Dual k (Bialgebra.CotangentSpace k H))
+      (Cocharacter.genericPoint A l)).symm_apply_apply _
+  have hconst :
+      Comodule.pointsAction (Module.Dual k (Bialgebra.CotangentSpace k H))
+          (Cocharacter.constPoint A g) ((1 : LaurentPolynomial A) ⊗ₜ[k] e) =
+        (1 : LaurentPolynomial A) ⊗ₜ[k] e := by
+    change (Comodule.pointsAction (Module.Dual k (Bialgebra.CotangentSpace k H))
+        (Cocharacter.constPoint A g)).toLinearMap ((1 : LaurentPolynomial A) ⊗ₜ[k] e) = _
+    rw [Comodule.pointsAction_toLinearMap, Cocharacter.constPoint_apply, WithConv.ofConv_toConv]
+    let ι := IsScalarTower.toAlgHom k A (LaurentPolynomial A)
+    have hrt := LinearMap.congr_fun
+      (Comodule.rTensor_comp_endOfPoint (Module.Dual k (Bialgebra.CotangentSpace k H)) ι g.ofConv)
+      ((1 : A) ⊗ₜ[k] e)
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at hrt
+    rw [← hrt, hg]
+    simp
+  rw [← Comodule.pointsAction_toLinearMap]
+  dsimp only [LinearEquiv.coe_toLinearMap]
+  rw [Cocharacter.conjugate_apply, map_mul, map_mul]
+  change (Comodule.pointsAction _ (Cocharacter.genericPoint A l))
+      ((Comodule.pointsAction _ (Cocharacter.constPoint A g))
+        ((Comodule.pointsAction _ (Cocharacter.genericPoint A l)⁻¹)
+          ((1 : LaurentPolynomial A) ⊗ₜ[k] e))) = (1 : LaurentPolynomial A) ⊗ₜ[k] e
+  rw [hgen_inv]
+  have htmul : (LaurentPolynomial.T (-2) : LaurentPolynomial A) ⊗ₜ[k] e =
+      (LaurentPolynomial.T (-2) : LaurentPolynomial A) •
+        ((1 : LaurentPolynomial A) ⊗ₜ[k] e) := by
+    simp [TensorProduct.smul_tmul']
+  rw [htmul, LinearEquiv.map_smul, hconst, LinearEquiv.map_smul, hgen_pos,
+    TensorProduct.smul_tmul', smul_eq_mul, ← LaurentPolynomial.T_add]
+  norm_num
+
+/-- **The unipotent centralizer `U_e(t)` is stable under conjugation by `t.cocharacter`.** -/
+theorem isCocharacterStable_unipotentCentralizerHopfIdeal (t : IsSl2Triple h e f) :
+    t.unipotentCentralizerHopfIdeal.IsCocharacterStable
+      (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).cocharacter :=
+  t.isCocharacterStable_centralizerHopfIdeal.sup
+    HopfIdeal.isCocharacterStable_unipotentDefiningHopfIdeal
+
+/-- **The unipotent centralizer `U_e(t)` is geometrically connected.** -/
+theorem geometricallyConnectedCommHopfAlgProperty_quotient_unipotentCentralizerHopfIdeal
+    (t : IsSl2Triple h e f) :
+    geometricallyConnectedCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) t.unipotentCentralizerHopfIdeal) :=
+  Cocharacter.geometricallyConnectedCommHopfAlgProperty_quotient_of_isCocharacterStable
+    t.unipotentDefiningHopfIdeal_cocharacter_le_unipotentCentralizerHopfIdeal
+    t.isCocharacterStable_unipotentCentralizerHopfIdeal
+
+/-- **Every algebra-valued point of `U_e(t)` is a unipotent point.** -/
+theorem isUnipotentPoint_of_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal
+    (t : IsSl2Triple h e f) {A : Type*} [CommRing A] [Algebra k A]
+    {g : WithConv (H →ₐ[k] A)}
+    (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+      t.unipotentCentralizerHopfIdeal (CommAlgCat.of k A)) :
+    HopfAlgebra.IsUnipotentPoint g := by
+  let l := (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).cocharacter
+  refine Cocharacter.isUnipotentPoint_of_mem_unipotent l ?_
+  rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+  exact CommHopfAlgCat.quotientPointsSubgroup_le_of_le (_root_.CommHopfAlgCat.of k H)
+    t.unipotentDefiningHopfIdeal_cocharacter_le_unipotentCentralizerHopfIdeal (CommAlgCat.of k A) hg
+
+/-- **Every geometric point of `U_e(t)` is unipotent.** -/
+theorem geometricallyUnipotentPointsCommHopfAlgProperty_quotient_unipotentCentralizerHopfIdeal
+    (t : IsSl2Triple h e f) :
+    geometricallyUnipotentPointsCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) t.unipotentCentralizerHopfIdeal) := by
+  rw [geometricallyUnipotentPointsCommHopfAlgProperty_iff]
+  intro g
+  refine (HopfAlgebra.isUnipotentPoint_mapDomain_iff_of_surjective
+    (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H)
+      t.unipotentCentralizerHopfIdeal).hom
+    (CommHopfAlgCat.mkQuotient_surjective _ _) g).mp ?_
+  rw [← CommHopfAlgCat.quotientPointsHom_apply (_root_.CommHopfAlgCat.of k H)
+    t.unipotentCentralizerHopfIdeal (CommAlgCat.of k (AlgebraicClosure k)) g]
+  exact t.isUnipotentPoint_of_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal
+    (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+      t.unipotentCentralizerHopfIdeal (CommAlgCat.of k (AlgebraicClosure k)) g)
+
+/-- **The unipotent centralizer `U_e(t)` is smooth and unipotent.** -/
+theorem smoothUnipotentCommHopfAlgProperty_quotient_unipotentCentralizerHopfIdeal
+    (t : IsSl2Triple h e f) :
+    smoothUnipotentCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
+        t.unipotentCentralizerHopfIdeal) := by
+  rw [smoothUnipotentCommHopfAlgProperty_iff]
+  refine ⟨?_, (geometricallyUnipotentPointsCommHopfAlgProperty_iff k _).mp
+    t.geometricallyUnipotentPointsCommHopfAlgProperty_quotient_unipotentCentralizerHopfIdeal⟩
+  exact (smoothCommHopfAlgProperty_iff _).mp
+    (smoothCommHopfAlgProperty_of_charZero k
+      (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) t.unipotentCentralizerHopfIdeal))
+
+private theorem ker_ad_inf_iSup_eigenspace_eq_ker_inf_range
+    {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
+    {h e f : L} (t : IsSl2Triple h e f) :
+    LinearMap.ker (LieAlgebra.ad K L e) ⊓
+        (⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K)) =
+      LinearMap.ker (LieAlgebra.ad K L e) ⊓ LinearMap.range (LieAlgebra.ad K L e) := by
+  have hle : (⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K)) ≤
+      LinearMap.range (LieAlgebra.ad K L e) := by
+    refine iSup₂_le fun n hn ↦ ?_
+    have hμ : ∀ m : ℕ, ((n - 2 : ℤ) : K) + 2 ≠ -(m : K) := fun m hm ↦ by
+      have hm' : ((n : ℤ) : K) = ((-(m : ℤ) : ℤ) : K) := by
+        simpa [sub_add_cancel] using hm
+      exact absurd (Int.cast_injective hm') (by omega)
+    have hmap := t.map_toEnd_e_eigenspace (M := L) hμ
+    simp only [← LieAlgebra.ad_eq_toEnd] at hmap
+    have hadd : ((n - 2 : ℤ) : K) + 2 = (n : K) := by push_cast; ring
+    rw [hadd] at hmap
+    rw [← hmap]
+    exact LinearMap.map_le_range
+  refine le_antisymm (inf_le_inf_left _ hle) fun x ⟨hxker, hxrange⟩ ↦ ?_
+  have hx_sup : x ∈
+      (LinearMap.ker (LieAlgebra.ad K L h) ⊓ LinearMap.ker (LieAlgebra.ad K L e) ⊓
+          LinearMap.ker (LieAlgebra.ad K L f)) ⊔
+        (LinearMap.ker (LieAlgebra.ad K L e) ⊓
+          ⨆ n : ℕ, (LieAlgebra.ad K L h).eigenspace ((n + 1 : ℕ) : K)) := by
+    simpa only [LieAlgebra.ad_eq_toEnd] using (t.ker_toEnd_e_eq_sup (M := L)).le hxker
+  obtain ⟨x₀, hx₀, x_pos, hx_pos, rfl⟩ := Submodule.mem_sup.mp hx_sup
+  have hx_pos_mem :
+      x_pos ∈ ⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K) := by
+    have hsub : (⨆ n : ℕ, (LieAlgebra.ad K L h).eigenspace ((n + 1 : ℕ) : K)) ≤
+        ⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K) := by
+      refine iSup_le fun n ↦ le_iSup₂_of_le ((n + 1 : ℕ) : ℤ) (by positivity) ?_
+      push_cast
+      exact le_rfl
+    exact hsub hx_pos.2
+  have hx₀_zero : x₀ = 0 := by
+    have hx₀_range : x₀ ∈ LinearMap.range (LieAlgebra.ad K L e) := by
+      have : x₀ = (x₀ + x_pos) - x_pos := (add_sub_cancel_right x₀ x_pos).symm
+      rw [this]
+      exact Submodule.sub_mem _ hxrange (hle hx_pos_mem)
+    exact Submodule.disjoint_def.mp t.isCompl_range_ad_e_ker_ad_f.disjoint x₀ hx₀_range hx₀.2
+  rw [hx₀_zero, zero_add]
+  exact ⟨hx_pos.1, hx_pos_mem⟩
+
+/-- **Membership in the Lie algebra of `U_e(t)`.** A tangent vector lies in `Lie(U_e(t))`
+exactly when its cotangent-dual lies in `ker (ad e) ⊓ [e, 𝔤]`. -/
+theorem mem_lieSubalgebra_unipotentCentralizerHopfIdeal_iff (t : IsSl2Triple h e f)
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+    d ∈ t.unipotentCentralizerHopfIdeal.lieSubalgebra (B := k) ↔
+      (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm d ∈
+        LinearMap.ker (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e) ⊓
+          LinearMap.range (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e) := by
+  let c := Derivation.cotangentDualLieEquiv (R := k) (H := H)
+  let t₀ := t.mapLieEquiv c
+  let y := c.symm d
+  have hcd : c y = d := c.apply_symm_apply d
+  have hker_iff : d ∈ (centralizerHopfIdeal H e).lieSubalgebra (B := k) ↔
+      y ∈ LinearMap.ker (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e) := by
+    rw [mem_lieSubalgebra_centralizerHopfIdeal_iff, ← hcd, ← LieEquiv.map_lie,
+      EmbeddingLike.map_eq_zero_iff, LinearMap.mem_ker, LieAlgebra.ad_apply]
+  have hunip_iff : d ∈ t₀.cocharacter.unipotentDefiningHopfIdeal.lieSubalgebra (B := k) ↔
+      y ∈ ⨆ (n : ℤ) (_ : 0 < n),
+        (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) h).eigenspace (n : k) := by
+    have hcy : c y = Derivation.cotangentLinearEquiv (B := k) y :=
+      Derivation.cotangentDualLieEquiv_apply y
+    rw [← LieSubalgebra.mem_toSubmodule,
+      t₀.cocharacter.lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule, ← hcd, hcy,
+      Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+    have hwt (n : ℤ) :
+        Derivation.adjointWeightSpace
+            ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp t₀.cocharacter)
+            (Multiplicative.ofAdd n) =
+          Module.End.eigenspace
+            (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) h) (n : k) := by
+      have hw := t₀.adjointWeightSpace_cocharacter_eq_eigenspace n
+      dsimp only [c] at hw
+      rwa [LieEquiv.symm_apply_apply] at hw
+    simp_rw [hwt]
+  rw [unipotentCentralizerHopfIdeal_def, HopfIdeal.mem_lieSubalgebra_sup_iff, hker_iff, hunip_iff,
+    ← Submodule.mem_inf, t.ker_ad_inf_iSup_eigenspace_eq_ker_inf_range]
+
+/-- **The Lie algebra of `U_e(t)` is `ker (ad e) ⊓ [e, 𝔤]`.** -/
+theorem lieSubalgebra_unipotentCentralizerHopfIdeal (t : IsSl2Triple h e f) :
+    (t.unipotentCentralizerHopfIdeal.lieSubalgebra (B := k)).toSubmodule =
+      LinearMap.ker (LieAlgebra.ad k (Derivation k H (Bialgebra.CounitAlgebra k H k))
+          (Derivation.cotangentDualLieEquiv (R := k) (H := H) e)) ⊓
+        LinearMap.range (LieAlgebra.ad k (Derivation k H (Bialgebra.CounitAlgebra k H k))
+          (Derivation.cotangentDualLieEquiv (R := k) (H := H) e)) := by
+  let c := Derivation.cotangentDualLieEquiv (R := k) (H := H)
+  ext d
+  rw [LieSubalgebra.mem_toSubmodule, t.mem_lieSubalgebra_unipotentCentralizerHopfIdeal_iff d]
+  simp only [Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_range, LieAlgebra.ad_apply]
+  constructor
+  · rintro ⟨hke, y, hy⟩
+    refine ⟨?_, c y, ?_⟩
+    · rw [← c.apply_symm_apply d]
+      change ⁅c e, c (c.symm d)⁆ = 0
+      rw [← c.map_lie, hke, map_zero]
+    · change ⁅c e, c y⁆ = d
+      rw [← c.map_lie, hy]
+      exact c.apply_symm_apply d
+  · rintro ⟨hke, d', hd'⟩
+    refine ⟨?_, c.symm d', ?_⟩
+    · rw [← c.symm_apply_apply e, ← c.symm.map_lie, hke, map_zero]
+    · rw [← c.symm_apply_apply e]
+      change ⁅c.symm (c e), c.symm d'⁆ = c.symm d
+      rw [← c.symm.map_lie, hd']
+
+/-- **Exact adjoint image of the connected unipotent subgroup `U_e(t)`.** Under the adjoint
+representation on `𝔤`, the image of `U_e(t)(k)` is equal to Kostant's subgroup
+`expAdSubgroup k e`. -/
+theorem map_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq
+    [LieAlgebra ℚ (Module.Dual k (Bialgebra.CotangentSpace k H))] (t : IsSl2Triple h e f) :
+    (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+        t.unipotentCentralizerHopfIdeal (CommAlgCat.of k k)).map
+          (Comodule.basePointsRepresentation (R := k) (H := H)
+            (Module.Dual k (Bialgebra.CotangentSpace k H))).toHomUnits =
+      (expAdSubgroup k e).map
+        (LinearMap.GeneralLinearGroup.generalLinearEquiv k
+          (Module.Dual k (Bialgebra.CotangentSpace k H))).symm.toMonoidHom :=
+  map_quotientPointsSubgroup_eq_map_expAdSubgroup_of_forall_mem e
+    (t.mem_lieSubalgebra_unipotentCentralizerHopfIdeal_iff)
+    fun _ hg ↦ t.isUnipotentPoint_of_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal hg
+
+/-- **Kostant's conjugacy theorem in the connected unipotent subgroup `U_e(t)(k)`.** Derived
+directly from the exact adjoint image equality `Ad(U_e(t)(k)) = expAdSubgroup k e`. -/
+theorem exists_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq
+    (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e f') :
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+        t.unipotentCentralizerHopfIdeal (CommAlgCat.of k k),
+      Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g h = h' ∧
+        Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g e = e ∧
+        Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g f =
+          f' := by
+  let _ : LieAlgebra ℚ (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
+    ratLieAlgebra k (Module.Dual k (Bialgebra.CotangentSpace k H))
+  obtain ⟨φ, hφ, hφe, hφh, hφf⟩ := t.exists_lieEquiv_apply_eq (K := k) t'
+  have himg :
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv k
+        (Module.Dual k (Bialgebra.CotangentSpace k H))).symm φ ∈
+        (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+            t.unipotentCentralizerHopfIdeal (CommAlgCat.of k k)).map
+          (Comodule.basePointsRepresentation (R := k) (H := H)
+            (Module.Dual k (Bialgebra.CotangentSpace k H))).toHomUnits := by
+    rw [t.map_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq]
+    exact ⟨φ, hφ, rfl⟩
+  obtain ⟨g, hg, hgeq⟩ := himg
+  have hact (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
+      Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g x =
+        φ x := by
+    have hv := congrArg (fun u : LinearMap.GeneralLinearGroup k _ ↦
+      LinearMap.GeneralLinearGroup.generalLinearEquiv k _ u x) hgeq
+    rw [MulEquiv.apply_symm_apply] at hv
+    exact hv
+  exact ⟨g, hg, hact h ▸ hφh, hact e ▸ hφe, hact f ▸ hφf⟩
+
+end FiniteType
+
 section IsAlgClosed
 
 variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
   {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   {h e f h' f' : Module.Dual k (Bialgebra.CotangentSpace k H)}
 
+/-- **The unipotent centralizer `U_e(t)` lies inside the connected centralizer `C_G(e)°`.** -/
+theorem identityComponent_centralizerHopfIdeal_le_unipotentCentralizerHopfIdeal
+    (t : IsSl2Triple h e f) :
+    (centralizerHopfIdeal H.obj e).identityComponent ≤ t.unipotentCentralizerHopfIdeal :=
+  HopfIdeal.identityComponent_le_of_le t.centralizerHopfIdeal_le_unipotentCentralizerHopfIdeal
+    t.geometricallyConnectedCommHopfAlgProperty_quotient_unipotentCentralizerHopfIdeal
+
 /-- **Group-level Kostant conjugacy in `C_G(e)°(k)` by unipotent points.** Over an algebraically
 closed field of characteristic zero, any two `sl₂` triples `(h, e, f)` and `(h', e, f')` in `𝔤`
 sharing `e` are conjugate by a point `g` in the subgroup generated by the unipotent rational points
-of the connected centralizer `C_G(e)°(k)`. -/
+of the connected centralizer `C_G(e)°(k)`. Derived from the exact adjoint image equality for
+`U_e(t)`. -/
 theorem exists_mem_closure_unipotent_centralizerHopfIdeal_identityComponent_eq
     (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e f') :
     ∃ g ∈ Subgroup.closure
@@ -162,14 +534,20 @@ theorem exists_mem_closure_unipotent_centralizerHopfIdeal_identityComponent_eq
       Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g h = h' ∧
         Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g e = e ∧
         Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g f =
-          f' :=
-  t.exists_mem_closure_unipotent_quotientPointsSubgroup_eq_of_lieSubalgebra_le t'
-    (HopfIdeal.lieSubalgebra_identityComponent _).ge
+          f' := by
+  obtain ⟨g, hg, hgh, hge, hgf⟩ :=
+    t.exists_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq t'
+  refine ⟨g, Subgroup.subset_closure ⟨?_, ?_⟩, hgh, hge, hgf⟩
+  · exact CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj
+      t.identityComponent_centralizerHopfIdeal_le_unipotentCentralizerHopfIdeal
+      (CommAlgCat.of k k) hg
+  · exact t.isUnipotentPoint_of_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal hg
 
 /-- **Kostant's conjugacy theorem at fixed nilpositive element, in `C_G(e)°(k)`.** Over an
 algebraically closed field `k` of characteristic zero, if `G = Spec H` is of finite type, any two
 `sl₂` triples `(h, e, f)` and `(h', e, f')` in `Lie(G)` sharing `e` are conjugate by a rational
-point of the connected centralizer `C_G(e)°`. -/
+point of the connected centralizer `C_G(e)°`. Derived from the exact adjoint image equality for
+`U_e(t)`. -/
 theorem exists_mem_quotientPointsSubgroup_centralizer_identityComponent_eq
     (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e f') :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj
@@ -178,9 +556,12 @@ theorem exists_mem_quotientPointsSubgroup_centralizer_identityComponent_eq
         Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g h =
           h' ∧
         Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g f =
-          f' :=
-  t.exists_mem_quotientPointsSubgroup_basePointsRepresentation_e_eq_of_lieSubalgebra_le t'
-    (centralizerHopfIdeal H.obj e).lieSubalgebra_identityComponent.ge
+          f' := by
+  obtain ⟨g, hg, hgh, hge, hgf⟩ :=
+    t.exists_mem_quotientPointsSubgroup_unipotentCentralizerHopfIdeal_eq t'
+  exact ⟨g, CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj
+    t.identityComponent_centralizerHopfIdeal_le_unipotentCentralizerHopfIdeal
+    (CommAlgCat.of k k) hg, hge, hgh, hgf⟩
 
 end IsAlgClosed
 

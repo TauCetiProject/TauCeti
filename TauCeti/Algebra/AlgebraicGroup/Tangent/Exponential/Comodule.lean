@@ -9,9 +9,7 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
-import Mathlib.Algebra.Module.Rat
 import Mathlib.RingTheory.Finiteness.Nilpotent
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Exponential points on comodules
