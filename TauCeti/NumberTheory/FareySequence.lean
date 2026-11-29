@@ -84,10 +84,7 @@ theorem mem_fareySeq : x ∈ fareySeq n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n 
 /-- `F_0` is empty. -/
 @[simp]
 theorem fareySeq_zero : fareySeq 0 = ∅ := by
-  ext x
-  have := x.den_pos
-  simp only [mem_fareySeq, notMem_empty, iff_false]
-  omega
+  rw [fareySeq, Icc_eq_empty_of_lt Nat.zero_lt_one, biUnion_empty]
 
 /-- `0` belongs to `F_n` for `n ≠ 0`. -/
 theorem zero_mem_fareySeq (hn : n ≠ 0) : (0 : ℚ) ∈ fareySeq n := by
@@ -98,9 +95,8 @@ theorem one_mem_fareySeq (hn : n ≠ 0) : (1 : ℚ) ∈ fareySeq n := by
   simpa using Nat.one_le_iff_ne_zero.2 hn
 
 /-- The Farey sequences increase with `n`. -/
-theorem fareySeq_mono : Monotone fareySeq := fun _ _ hmn _ hx ↦ by
-  rw [mem_fareySeq] at hx ⊢
-  exact ⟨hx.1, hx.2.1, hx.2.2.trans hmn⟩
+theorem fareySeq_mono : Monotone fareySeq := fun _ _ hmn ↦
+  biUnion_subset_biUnion_of_subset_left _ (Icc_subset_Icc_right hmn)
 
 /-- The Farey sequence is symmetric under `x ↦ 1 - x`. -/
 theorem one_sub_mem_fareySeq_iff : 1 - x ∈ fareySeq n ↔ x ∈ fareySeq n := by
@@ -110,16 +106,9 @@ theorem one_sub_mem_fareySeq_iff : 1 - x ∈ fareySeq n ↔ x ∈ fareySeq n := 
 /-- `F_1 = {0, 1}`. -/
 @[simp]
 theorem fareySeq_one : fareySeq 1 = {0, 1} := by
-  ext x
-  rw [mem_fareySeq, mem_insert, mem_singleton]
-  constructor
-  · rintro ⟨h0, h1, hd⟩
-    obtain ⟨z, rfl⟩ : ∃ z : ℤ, x = z :=
-      ⟨x.num, (Rat.intCast_num_of_den_eq_one (le_antisymm hd x.den_pos)).symm⟩
-    have hz0 : 0 ≤ z := by exact_mod_cast h0
-    have hz1 : z ≤ 1 := by exact_mod_cast h1
-    rcases (by omega : z = 0 ∨ z = 1) with rfl | rfl <;> simp
-  · rintro (rfl | rfl) <;> simp
+  rw [fareySeq, Icc_self, singleton_biUnion, range_add_one, range_one, image_insert,
+    image_singleton]
+  simp [pair_comm]
 
 /-- For `k ≥ 2`, the rational numbers in `[0, 1]` of denominator `k` are the fractions `h / k`
 with `0 ≤ h < k` prime to `k`. -/
@@ -150,33 +139,35 @@ theorem fareySeq_succ (hn : n ≠ 0) :
       ((range (n + 1)).filter (n + 1).Coprime).image fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ) := by
   ext x
   rw [mem_union, mem_fareySeq, mem_fareySeq, mem_image,
-    exists_mem_filter_coprime_div_eq_iff (by omega)]
-  constructor
-  · rintro ⟨h0, h1, hd⟩
-    rcases Nat.lt_or_ge x.den (n + 1) with hlt | hge
-    · exact Or.inl ⟨h0, h1, Nat.lt_succ_iff.1 hlt⟩
-    · exact Or.inr ⟨h0, h1, le_antisymm hd hge⟩
-  · rintro (⟨h0, h1, hd⟩ | ⟨h0, h1, hd⟩)
-    · exact ⟨h0, h1, hd.trans n.le_succ⟩
-    · exact ⟨h0, h1, hd.le⟩
+    exists_mem_filter_coprime_div_eq_iff (by omega), Nat.le_iff_lt_or_eq, Nat.lt_succ_iff]
+  tauto
+
+/-- The fractions `h / k` with `0 ≤ h < k` prime to `k` are `φ(k)` in number. -/
+theorem card_image_filter_coprime_div (k : ℕ) :
+    #(((range k).filter k.Coprime).image fun h : ℕ ↦ (h : ℚ) / k) = φ k := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  · have hinj : Function.Injective fun h : ℕ ↦ (h : ℚ) / k := fun a b hab ↦
+      Nat.cast_injective ((div_left_inj₀ (Nat.cast_ne_zero.2 hk)).1 hab)
+    rw [Finset.card_image_of_injective _ hinj, ← totient_eq_card_coprime]
+
+/-- For `n ≠ 0`, `F_{n + 1}` has `φ(n + 1)` more terms than `F_n`. -/
+theorem card_fareySeq_succ (hn : n ≠ 0) : #(fareySeq (n + 1)) = #(fareySeq n) + φ (n + 1) := by
+  have hdisj : Disjoint (fareySeq n)
+      (((range (n + 1)).filter (n + 1).Coprime).image
+        fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ)) := by
+    refine disjoint_left.2 fun x hx hx' ↦ ?_
+    have h1 := (mem_fareySeq.1 hx).2.2
+    have h2 := ((exists_mem_filter_coprime_div_eq_iff (by omega)).1 (mem_image.1 hx')).2.2
+    omega
+  rw [fareySeq_succ hn, card_union_of_disjoint hdisj, card_image_filter_coprime_div]
 
 /-- **The number of terms of a Farey sequence.** For `n ≠ 0`, `#F_n = 1 + ∑_{k = 1}^n φ(k)`. -/
 theorem card_fareySeq (hn : n ≠ 0) : #(fareySeq n) = 1 + ∑ k ∈ Icc 1 n, φ k := by
   induction n, Nat.one_le_iff_ne_zero.2 hn using Nat.le_induction with
   | base => simp
   | succ n hn1 ih =>
-    have hinj : Function.Injective fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ) := fun a b hab ↦
-      Nat.cast_injective ((div_left_inj₀ (Nat.cast_ne_zero.2 n.succ_ne_zero)).1 hab)
-    have hdisj : Disjoint (fareySeq n)
-        (((range (n + 1)).filter (n + 1).Coprime).image
-          fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ)) := by
-      refine disjoint_left.2 fun x hx hx' ↦ ?_
-      have h1 := (mem_fareySeq.1 hx).2.2
-      have h2 := ((exists_mem_filter_coprime_div_eq_iff (by omega)).1 (mem_image.1 hx')).2.2
-      omega
-    rw [fareySeq_succ (by omega), card_union_of_disjoint hdisj, ih (by omega),
-      Finset.card_image_of_injective _ hinj, ← totient_eq_card_coprime, sum_Icc_succ_top (by omega),
-      add_assoc]
+    rw [card_fareySeq_succ (by omega), ih (by omega), sum_Icc_succ_top (by omega), add_assoc]
 
 /-! ### Examples -/
 
