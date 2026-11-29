@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Stopping
-public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
-public import TauCeti.Probability.BrownianMotion.Integral.Stopping
+public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Probability.BrownianMotion.Integral.Stopping
 import TauCeti.Probability.Finance.SimpleStrategy.Stopping
-import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Instances.ENNReal
@@ -22,26 +21,17 @@ For any continuous Itô integral `I` of `H` against a filtered pre-Brownian moti
 filtration, stopping `I` at a stopping time `σ` gives a continuous Itô integral of
 `H · 1_{[0, σ]}` (`TauCeti.Probability.IsItoIntegral.stoppedProcess`), without path continuity of
 `W` or moment bounds. As a consequence, `stoppedProcess I σ` is indistinguishable from any Itô
-integral of `H · 1_{[0, σ]}` (`TauCeti.Probability.IsItoIntegral.stoppedProcess_indist`), for
-`BrownianIntegrable` integrands it agrees almost surely at each deterministic horizon `T` with
-`hW.l2Integral T` of the cutoff integrand
-(`TauCeti.Probability.IsFilteredPreBrownianReal.stoppedProcess_ae_eq_l2Integral`), for stopping
-times `σ ≤ τ`, `stoppedProcess I τ - stoppedProcess I σ` is an Itô integral of `H · 1_{(σ, τ]}`
-(`TauCeti.Probability.IsItoIntegral.ite_Ioc`), and adjacent interval integrals concatenate
-(`TauCeti.Probability.IsItoIntegral.add_Ioc_stopping`,
-`TauCeti.Probability.IsItoIntegral.add_le_Ioc`).
+integral of `H · 1_{[0, σ]}` (`TauCeti.Probability.IsItoIntegral.stoppedProcess_indist`), and for
+stopping times `σ ≤ τ`, `stoppedProcess I τ - stoppedProcess I σ` is an Itô integral of
+`H · 1_{(σ, τ]}` (`TauCeti.Probability.IsItoIntegral.ite_Ioc`).
 
 ## Main results
 
 * `TauCeti.Probability.IsItoIntegral.stoppedProcess`,
   `TauCeti.Probability.IsItoIntegral.stoppedProcess_indist`: stopping a continuous Itô integral at a
   stopping time `σ` integrates `H · 1_{[0, σ]}`.
-* `TauCeti.Probability.IsFilteredPreBrownianReal.stoppedProcess_ae_eq_l2Integral`: `L²`
-  identification of the stopped Itô integral for `BrownianIntegrable` integrands.
 * `TauCeti.Probability.IsItoIntegral.ite_Ioc`: restricting an integrand to `(σ, τ]` for stopping
   times `σ ≤ τ` integrates to `stoppedProcess I τ - stoppedProcess I σ`.
-* `TauCeti.Probability.IsItoIntegral.add_Ioc_stopping`,
-  `TauCeti.Probability.IsItoIntegral.add_le_Ioc`: concatenation of adjacent interval Itô integrals.
 
 ## References
 
@@ -210,18 +200,6 @@ theorem stoppedProcess_indist (hW : IsFilteredPreBrownianReal ℱ W P)
     MeasureTheory.stoppedProcess I σ ≡ᵐ[P] J :=
   isItoIntegral_unique hW (hI.stoppedProcess hW hσ) hJ
 
-/-- For a `BrownianIntegrable` integrand, stopping its Itô integral at any stopping time `τ` on a
-raw filtration agrees almost surely at every deterministic horizon `T` with `hW.l2Integral T` of
-the cutoff integrand `1_{[0, τ]} · H`, without assuming path continuity of `W`. -/
-theorem _root_.TauCeti.Probability.IsFilteredPreBrownianReal.stoppedProcess_ae_eq_l2Integral
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    {H I : ℝ≥0 → Ω → ℝ} (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I)
-    {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (T : ℝ≥0) :
-    MeasureTheory.stoppedProcess I τ T =ᵐ[P]
-      hW.l2Integral T (((hH.ite_le hτ).memLp_predictableMeasure T).toLp
-        (Function.uncurry fun t ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0)) :=
-  (hI.stoppedProcess hW hτ).ae_eq_l2Integral hW (hH.ite_le hτ) T
-
 /-- **Stochastic-interval restriction for the continuous Brownian Itô integral**: for stopping
 times `σ ≤ τ`, restricting `H` to `(σ, τ]` yields an Itô integral equal to
 `stoppedProcess I τ - stoppedProcess I σ`, without path continuity of `W` or moment bounds. -/
@@ -238,31 +216,5 @@ theorem ite_Ioc (hW : IsFilteredPreBrownianReal ℱ W P)
     split_ifs <;> simp_all <;> grind
   rw [heq]
   exact (hI.stoppedProcess hW hτ).sub (hI.stoppedProcess hW hσ)
-
-/-- **Concatenation of Itô integrals on adjacent stochastic intervals.** If `ρ ≤ σ ≤ τ`, the sum
-of Itô integrals of `1_{(ρ, σ]} · H` and `1_{(σ, τ]} · H` is an Itô integral of
-`1_{(ρ, τ]} · H`. -/
-theorem add_Ioc_stopping {ρ σ τ : Ω → WithTop ℝ≥0}
-    (hρσ : ρ ≤ σ) (hστ : σ ≤ τ) {H I₁ I₂ : ℝ≥0 → Ω → ℝ}
-    (hI₁ : IsItoIntegral ℱ P W
-      (fun u ω ↦ if ρ ω < u ∧ (u : WithTop ℝ≥0) ≤ σ ω then H u ω else 0) I₁)
-    (hI₂ : IsItoIntegral ℱ P W
-      (fun u ω ↦ if σ ω < u ∧ (u : WithTop ℝ≥0) ≤ τ ω then H u ω else 0) I₂) :
-    IsItoIntegral ℱ P W
-      (fun u ω ↦ if ρ ω < u ∧ (u : WithTop ℝ≥0) ≤ τ ω then H u ω else 0) (I₁ + I₂) := by
-  rw [TauCeti.ite_Ioc_eq_add_ite_Ioc hρσ hστ H]
-  exact hI₁.add hI₂
-
-/-- **Concatenation of an initial-interval Itô integral and a subsequent interval integral.**
-If `σ ≤ τ`, the sum of Itô integrals of `1_{[0, σ]} · H` and `1_{(σ, τ]} · H` is an Itô
-integral of `1_{[0, τ]} · H`. -/
-theorem add_le_Ioc {σ τ : Ω → WithTop ℝ≥0} (hστ : σ ≤ τ)
-    {H I₁ I₂ : ℝ≥0 → Ω → ℝ}
-    (hI₁ : IsItoIntegral ℱ P W (fun u ω ↦ if (u : WithTop ℝ≥0) ≤ σ ω then H u ω else 0) I₁)
-    (hI₂ : IsItoIntegral ℱ P W
-      (fun u ω ↦ if σ ω < u ∧ (u : WithTop ℝ≥0) ≤ τ ω then H u ω else 0) I₂) :
-    IsItoIntegral ℱ P W (fun u ω ↦ if (u : WithTop ℝ≥0) ≤ τ ω then H u ω else 0) (I₁ + I₂) := by
-  rw [TauCeti.ite_le_eq_add_ite_Ioc hστ H]
-  exact hI₁.add hI₂
 
 end TauCeti.Probability.IsItoIntegral

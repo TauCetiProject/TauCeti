@@ -555,6 +555,58 @@ independent of the choice of finite-grid presentation. -/
 abbrev integral (X : ℝ≥0 → Ω → ℝ) : ℝ≥0 → Ω → ℝ :=
   integralLinearMap X H
 
+/-- Elementary integration of a fixed `ElementaryProcess` as an `ℝ`-linear map in the
+integrator. -/
+def integratorLinearMap : (ℝ≥0 → Ω → ℝ) →ₗ[ℝ] (ℝ≥0 → Ω → ℝ) where
+  toFun := H.integral
+  map_add' X Y := by
+    ext t ω
+    change H.exists_integrand.choose.integral (X + Y) t ω =
+      H.exists_integrand.choose.integral X t ω + H.exists_integrand.choose.integral Y t ω
+    simp only [ElementaryIntegrand.integral_def, Pi.add_apply]
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    ring
+  map_smul' c X := by
+    ext t ω
+    change H.exists_integrand.choose.integral (c • X) t ω =
+      c * H.exists_integrand.choose.integral X t ω
+    simp only [ElementaryIntegrand.integral_def, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    ring
+
+/-- Evaluating `integratorLinearMap` applies `H.integral`. -/
+@[simp]
+theorem integratorLinearMap_apply (X : ℝ≥0 → Ω → ℝ) :
+    H.integratorLinearMap X = H.integral X := by
+  rw [integratorLinearMap]
+  rfl
+
+/-- Elementary integration against the zero integrator vanishes. -/
+@[simp]
+theorem integral_zero : H.integral 0 = 0 :=
+  H.integratorLinearMap.map_zero
+
+/-- Elementary integration distributes over addition of integrators. -/
+theorem integral_add (X Y : ℝ≥0 → Ω → ℝ) :
+    H.integral (X + Y) = H.integral X + H.integral Y :=
+  H.integratorLinearMap.map_add X Y
+
+/-- Elementary integration commutes with scalar multiplication of the integrator. -/
+theorem integral_smul (c : ℝ) (X : ℝ≥0 → Ω → ℝ) :
+    H.integral (c • X) = c • H.integral X :=
+  H.integratorLinearMap.map_smul c X
+
+/-- Elementary integration commutes with negation of the integrator. -/
+theorem integral_neg (X : ℝ≥0 → Ω → ℝ) :
+    H.integral (-X) = -H.integral X :=
+  H.integratorLinearMap.map_neg X
+
+/-- Elementary integration distributes over subtraction of integrators. -/
+theorem integral_sub (X Y : ℝ≥0 → Ω → ℝ) :
+    H.integral (X - Y) = H.integral X - H.integral Y :=
+  H.integratorLinearMap.map_sub X Y
+
 /-- Every `ElementaryProcess` has a monotone-grid, left-measurable, uniformly bounded
 simple-holding presentation with the same represented process and elementary integrals. -/
 theorem exists_simpleHolding_eq :
