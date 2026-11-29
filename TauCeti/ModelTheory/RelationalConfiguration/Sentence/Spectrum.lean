@@ -8,7 +8,6 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.Sentence.Basic
 public import TauCeti.SetTheory.Descriptive.Antichain
 import TauCeti.Data.Set.Countable
-import TauCeti.Data.Setoid.Countable
 import TauCeti.ModelTheory.RelationalConfiguration.Observables
 import TauCeti.SetTheory.Descriptive.Silver
 
@@ -200,17 +199,17 @@ theorem isThinOn_of_sentence_splits [∀ n, Countable (L.Relations n)] [Countabl
       (Quotient.mk (isoSetoid L V) '' (C ∩ modelsOf θ)).Countable ∨
         (Quotient.mk (isoSetoid L V) '' (C \ modelsOf θ)).Countable) :
     (isoSetoid L V).IsThinOn C := by
-  let classOf : C → Quotient (isoSetoid L V) := Quot.mk _ ∘ Subtype.val
+  let classOf : C → Quotient (isoSetoid L V) := Quotient.mk (isoSetoid L V) ∘ Subtype.val
   refine isThinOn_of_splits_along classOf
     (fun c d hcd φ => (isomorphismInvariant_modelsOf φ).mem_iff (Quotient.exact hcd)) fun θ => ?_
   have hpos : classOf '' {c : C | c.val ∈ modelsOf θ} =
       Quotient.mk (isoSetoid L V) '' (C ∩ modelsOf θ) := by
-    change (Quotient.mk (isoSetoid L V) ∘ Subtype.val) '' (Subtype.val ⁻¹' modelsOf θ) = _
-    rw [Set.image_comp, Subtype.image_preimage_val]
+    simp only [classOf, Set.image_comp]
+    exact congrArg _ (Subtype.image_preimage_val C (modelsOf θ))
   have hneg : classOf '' {c : C | c.val ∉ modelsOf θ} =
       Quotient.mk (isoSetoid L V) '' (C \ modelsOf θ) := by
-    change (Quotient.mk (isoSetoid L V) ∘ Subtype.val) '' (Subtype.val ⁻¹' (modelsOf θ)ᶜ) = _
-    rw [Set.image_comp, Subtype.image_preimage_val, ← Set.sdiff_eq]
+    simp only [classOf, Set.image_comp, Set.sdiff_eq]
+    exact congrArg _ (Subtype.image_preimage_val C (modelsOf θ)ᶜ)
   rw [hpos, hneg]
   exact hsplit θ
 
@@ -225,8 +224,8 @@ theorem isThinOn_modelsOf_of_countable_quotient_inf_or_not
         Countable (Quotient (isoSetoidOn V (φ ⊓ θ.not)))) :
     (isoSetoid L V).IsThinOn (modelsOf (V := V) φ) := by
   refine isThinOn_of_sentence_splits fun θ => ?_
-  simpa only [isoSetoidOn, classIso, Setoid.countable_quotient_comap_val_iff, modelsOf_inf,
-    modelsOf_not, ← Set.sdiff_eq] using h θ
+  simpa only [countable_quotient_isoSetoidOn_iff, modelsOf_inf, modelsOf_not, ← Set.sdiff_eq]
+    using h θ
 
 end Splits
 

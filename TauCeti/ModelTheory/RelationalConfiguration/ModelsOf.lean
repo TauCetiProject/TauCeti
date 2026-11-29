@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Infinitary.Infinite
 public import TauCeti.ModelTheory.RelationalConfiguration.Isomorphism
+import TauCeti.Data.Setoid.Countable
 import TauCeti.ModelTheory.Syntax
 
 /-!
@@ -237,5 +238,19 @@ the models of `φ` with carrier `V`. It is an abbreviation, so results stated fo
 to it. -/
 abbrev isoSetoidOn (φ : L.SentenceInf ι) : Setoid (modelsOf (V := V) φ) :=
   classIso (modelsOf φ)
+
+variable (V) in
+/-- Isomorphism restricted to `modelsOf φ` is the pullback of isomorphism along the inclusion of
+`modelsOf φ`. -/
+theorem isoSetoidOn_def (φ : L.SentenceInf ι) :
+    isoSetoidOn V φ = (isoSetoid L V).comap Subtype.val :=
+  (rfl)
+
+/-- The models of `φ` on `V` have countably many isomorphism classes exactly when `modelsOf φ`
+meets countably many isomorphism classes. -/
+theorem countable_quotient_isoSetoidOn_iff (φ : L.SentenceInf ι) :
+    Countable (Quotient (isoSetoidOn V φ)) ↔
+      (Quotient.mk (isoSetoid L V) '' modelsOf (V := V) φ).Countable := by
+  rw [isoSetoidOn_def, Setoid.countable_quotient_comap_val_iff]
 
 end TauCeti.RelationalConfiguration
