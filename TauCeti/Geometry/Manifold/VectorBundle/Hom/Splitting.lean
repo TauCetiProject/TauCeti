@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Topology.VectorBundle.Splitting
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 /-!
 # Smooth right inverses of vector bundle maps
 
 A smooth bundle map with a continuous linear right inverse in every fibre admits a smooth
-family of right inverses. Local inverses are corrected in the target endomorphism bundle.
-A partition of unity then combines them in the affine space of right inverses.
+family of right inverses. The continuous precursors are
+`ContinuousOn.exists_continuousOn_clm_bundle_rightInverse` and
+`Continuous.exists_continuous_clm_bundle_rightInverse`.
+
+Local inverses are corrected in the target endomorphism bundle.
+`exists_contMDiffSection_forall_mem_convex_of_local` then glues them in the affine space of
+right inverses. Such a right inverse identifies a smooth quotient with a smooth complement
+of its kernel.
 -/
 
 public noncomputable section
