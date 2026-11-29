@@ -538,21 +538,10 @@ noncomputable def weightedSubringEquivUnitClosedBall :
     weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
         (powerBoundedSubring K) ≃+*
       Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) :=
-  RingEquiv.ofRingHom
-    ((restrictedMvPowerSeriesGaussEquiv.toRingHom.comp
-        (weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-          (powerBoundedSubring K)).subtype).codRestrict _ fun f ↦
-      TauCeti.MvPowerSeries.mem_unitClosedBall_iff.mpr fun t ↦ by
-        simpa [weightMul_one_weight, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one] using
-          mem_weightedNhd.mp (mem_weightedSubring.mp f.property) t)
-    ((restrictedMvPowerSeriesGaussEquiv.symm.toRingHom.comp
-        (Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K)
-          (fun _ : Fin n ↦ 1))).subtype).codRestrict _ fun g ↦
-      mem_weightedSubring.mpr <| mem_weightedNhd.mpr fun t ↦ by
-        simpa [weightMul_one_weight, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one] using
-          TauCeti.MvPowerSeries.mem_unitClosedBall_iff.mp g.property t)
-    (RingHom.ext fun g ↦ Subtype.ext (restrictedMvPowerSeriesGaussEquiv.apply_symm_apply g.val))
-    (RingHom.ext fun f ↦ Subtype.ext (restrictedMvPowerSeriesGaussEquiv.symm_apply_apply f.val))
+  restrictedMvPowerSeriesGaussEquiv.restrict _ _ fun f ↦ by
+    rw [mem_weightedSubring, mem_weightedNhd, TauCeti.MvPowerSeries.mem_unitClosedBall_iff]
+    simp only [weightMul_one_weight, Subring.mem_toAddSubgroup, mem_powerBoundedSubring,
+      isPowerBounded_iff_norm_le_one, coe_restrictedMvPowerSeriesGaussEquiv]
 
 /-- `weightedSubringEquivUnitClosedBall` acts on the underlying restricted series via
 `restrictedMvPowerSeriesGaussEquiv`. -/
