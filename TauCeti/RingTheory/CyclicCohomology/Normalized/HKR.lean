@@ -159,6 +159,15 @@ def hkrTargetComplex : ChainComplex (ModuleCat.{max u v} R) ℕ :=
   ChainComplex.of (fun n ↦ ModuleCat.of R (ULift.{u} (⋀[A]^n (Ω[A⁄R])))) (fun _ ↦ 0)
     fun _ ↦ by simp
 
+/-- Every differential in the target complex of the HKR projection is zero. -/
+@[simp]
+theorem hkrTargetComplex_d (i j : ℕ) : (hkrTargetComplex R A).d i j = 0 := by
+  by_cases h : i = j + 1
+  · subst i
+    simp [hkrTargetComplex]
+    rfl
+  · exact (hkrTargetComplex R A).shape _ _ (fun hr ↦ h hr.symm)
+
 /-- Identify a term of the zero-differential complex with the lifted space of forms. -/
 def hkrTargetComplexXIso (n : ℕ) :
     (hkrTargetComplex R A).X n ≅ ModuleCat.of R (ULift.{u} (⋀[A]^n (Ω[A⁄R]))) := Iso.refl _
@@ -183,10 +192,7 @@ private theorem hkrProjection_d (n : ℕ) :
 /-- The HKR projections assemble to a chain map to differential forms with zero differential. -/
 def hkrProjectionChainMap : chainComplex R A ⟶ hkrTargetComplex R A :=
   ChainComplex.ofHom (hkrComponent R A) fun n ↦ by
-    have hd : (hkrTargetComplex R A).d (n + 1) n = 0 := by
-      simp [hkrTargetComplex]
-      rfl
-    rw [hd, comp_zero, hkrProjection_d]
+    rw [hkrTargetComplex_d, comp_zero, hkrProjection_d]
 
 /-- In each degree, the chain map acts by the HKR projection after identifying its terms. -/
 theorem hkrProjectionChainMap_f (n : ℕ) (x : (chainComplex R A).X n) :
