@@ -166,10 +166,8 @@ private theorem memWkpLoc_comp_continuousLinearEquiv_max {F : Type max u₁ u₂
     {u : E' → F} (hu : MemWkpLoc p V k u ν) (e : E ≃L[ℝ] E') (hUV : MapsTo e U V) :
     MemWkpLoc p U k (u ∘ e) μ := by
   have : FiniteDimensional ℝ E := e.symm.toLinearEquiv.finiteDimensional
-  have hUV_int : MapsTo e (Opens.interior U) (Opens.interior V) := by
-    intro x hx
-    exact interior_maximal ((image_mono interior_subset).trans hUV.image_subset)
-      (e.toHomeomorph.isOpenMap _ isOpen_interior) ⟨x, hx, rfl⟩
+  have hUV_int : MapsTo e (Opens.interior U) (Opens.interior V) :=
+    e.toHomeomorph.isOpenMap.mapsTo_interior hUV
   induction k generalizing F with
   | zero => exact memWkpLoc_zero_iff.2 ((memWkpLoc_zero_iff.1 hu).comp_continuousLinearEquiv e hUV)
   | succ k ih =>
