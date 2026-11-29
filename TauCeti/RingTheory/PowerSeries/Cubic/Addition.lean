@@ -49,14 +49,10 @@ formal parameter `y`, over the ring of integers of `ℂ_p`.
 
 ## Implementation notes
 
-Both sides of the addition formula are killed by `∂₀ - ∂₁`, for the left side by the chain rule
-and for the right side by `Derivation.apply_eulerAddition_eq_zero`, and both reduce to `y(z₁)`
-at `z₀ = 0`; such a series is unique over a ring without additive torsion
-(`MvPowerSeries.eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero`).
-
-The formula and this argument follow `New.eulerAddition`, `New.derivation_eulerAddition` and
-`New.CMLattice.translatedY_add_mem_multiSeriesRing` in `grh/src/Lib/CM/Integrality/LogTheta.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision
+The formula and the proof of the addition formula follow `New.eulerAddition`,
+`New.derivation_eulerAddition` and `New.CMLattice.translatedY_add_mem_multiSeriesRing` in
+`grh/src/Lib/CM/Integrality/LogTheta.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), which
 proves the integrality for the coordinates of a CM lattice over `ℂ_p`.
 -/
@@ -72,7 +68,7 @@ variable {A : Type*} [CommRing A]
 /-- **Euler's addition formula** for the `y`-coordinate of the sum of the points `(x₀, y₀)` and
 `(x₁, y₁)` on the cubic `y² + axy = x³ + x` with origin `(0, 0)`, where `u` stands for
 `1 / (1 - x₀ x₁)`. The factor `1 + x₀ x₁ u` is then `u`; written with it, the value at
-`x₀ = y₀ = 0` is `y₁` for every `u` (`TauCeti.eulerAddition_zero_zero`). -/
+`x₀ = y₀ = 0` is `y₁` for every `u` (`TauCeti.eulerAddition_zero_zero_left`). -/
 def eulerAddition (a x₀ y₀ x₁ y₁ u : A) : A :=
   (1 + x₀ * x₁ * u) ^ 2 * ((1 + x₀ * x₁) * (y₀ + y₁) - a * (y₀ * y₁)) +
     u ^ 3 * ((3 + x₀ * x₁) * (x₀ + x₁) + a ^ 2 * (x₀ * x₁)) * (x₀ * y₁ + x₁ * y₀ + a * (x₀ * x₁))
@@ -85,15 +81,21 @@ theorem eulerAddition_def (a x₀ y₀ x₁ y₁ u : A) :
           (x₀ * y₁ + x₁ * y₀ + a * (x₀ * x₁)) := (rfl)
 
 /-- Ring homomorphisms commute with Euler's formula. -/
+@[simp]
 theorem map_eulerAddition {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B] (f : F)
     (a x₀ y₀ x₁ y₁ u : A) :
     f (eulerAddition a x₀ y₀ x₁ y₁ u) =
       eulerAddition (f a) (f x₀) (f y₀) (f x₁) (f y₁) (f u) := by
   simp only [eulerAddition_def, map_add, map_sub, map_mul, map_pow, map_one, map_ofNat]
 
-/-- The origin `(0, 0)` is neutral for Euler's formula. -/
+/-- The origin `(0, 0)` is a left identity for Euler's formula. -/
 @[simp]
-theorem eulerAddition_zero_zero (a x₁ y₁ u : A) : eulerAddition a 0 0 x₁ y₁ u = y₁ := by
+theorem eulerAddition_zero_zero_left (a x₁ y₁ u : A) : eulerAddition a 0 0 x₁ y₁ u = y₁ := by
+  simp [eulerAddition_def]
+
+/-- The origin `(0, 0)` is a right identity for Euler's formula. -/
+@[simp]
+theorem eulerAddition_zero_zero_right (a x₀ y₀ u : A) : eulerAddition a x₀ y₀ 0 0 u = y₀ := by
   simp [eulerAddition_def]
 
 end EulerAddition
@@ -104,16 +106,18 @@ end TauCeti
 opposite directions along the invariant vector field `x' = 2y + ax`, `y' = 1 + 3x² - ay`: a
 derivation `D` with `D a = 0` that acts in this way on two points of the cubic kills Euler's
 formula, if `u (1 - x₀ x₁) = 1`. -/
-theorem Derivation.apply_eulerAddition_eq_zero {R A : Type*} [CommRing R] [CommRing A]
+theorem Derivation.apply_eulerAddition_eq_zero {R A : Type*} [CommSemiring R] [CommRing A]
     [Algebra R A] (D : Derivation R A A) {a x₀ y₀ x₁ y₁ u : A}
     (h₀ : y₀ ^ 2 + a * x₀ * y₀ = x₀ ^ 3 + x₀) (h₁ : y₁ ^ 2 + a * x₁ * y₁ = x₁ ^ 3 + x₁)
     (hu : u * (1 - x₀ * x₁) = 1) (ha : D a = 0)
     (hx₀ : D x₀ = 2 * y₀ + a * x₀) (hy₀ : D y₀ = 1 + 3 * x₀ ^ 2 - a * y₀)
     (hx₁ : D x₁ = -(2 * y₁ + a * x₁)) (hy₁ : D y₁ = -(1 + 3 * x₁ ^ 2 - a * y₁)) :
     D (TauCeti.eulerAddition a x₀ y₀ x₁ y₁ u) = 0 := by
+  have h3 : D (3 : A) = 0 := D.map_natCast 3
+  -- `Derivation.leibniz_of_mul_eq_one` needs a ring of scalars, so restrict `D` to `ℤ`
+  have hDu : D u = -u ^ 2 • D (1 - x₀ * x₁) := (D.restrictScalars ℤ).leibniz_of_mul_eq_one hu
   simp only [TauCeti.eulerAddition_def, map_add, map_sub, D.leibniz, D.leibniz_pow,
-    D.map_one_eq_zero, show D 3 = 0 from D.map_natCast 3, D.leibniz_of_mul_eq_one hu, ha, hx₀,
-    hy₀, hx₁, hy₁, smul_eq_mul, nsmul_eq_mul]
+    D.map_one_eq_zero, h3, hDu, ha, hx₀, hy₀, hx₁, hy₁, smul_eq_mul, nsmul_eq_mul]
   -- What remains is a polynomial identity modulo `h₀`, `h₁` and `hu`.
   grind
 
