@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Cyclotomic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
-public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Rationals
 import TauCeti.Data.ZMod.Pow
 import TauCeti.Data.ZMod.Units
@@ -15,7 +14,6 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.Norm
 import TauCeti.NumberTheory.LocalField.Norm.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
-import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
 

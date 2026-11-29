@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Algebra.Group.ContinuousInv
 public import Mathlib.Topology.Constructions
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
@@ -265,11 +266,9 @@ continuous inversion) as a `ContinuousMulEquiv`. This is `MulEquiv.inv` upgraded
   /-- Negation on a commutative additive topological group (or `SubtractionMonoid` with
   `IsAddCommutative` and continuous negation) as a `ContinuousAddEquiv`. This is `AddEquiv.neg`
   upgraded to a `ContinuousAddEquiv`. -/]
-def _root_.ContinuousMulEquiv.inv : G ≃ₜ* G where
-  toEquiv := Equiv.inv G
-  map_mul' a b := (mul_inv_rev a b).trans (IsMulCommutative.is_comm.comm _ _)
-  continuous_toFun := continuous_inv
-  continuous_invFun := continuous_inv
+def _root_.ContinuousMulEquiv.inv : G ≃ₜ* G :=
+  ContinuousMulEquiv.mk' (Homeomorph.inv G) fun a b ↦
+    (mul_inv_rev a b).trans (IsMulCommutative.is_comm.comm _ _)
 
 variable {G}
 

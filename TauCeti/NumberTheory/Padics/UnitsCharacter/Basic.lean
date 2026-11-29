@@ -26,8 +26,10 @@ Consequently a continuous character `δ : ℚ_pˣ → G` with values in a commut
 where `μ_a` is the unramified character `x ↦ a ^ v(x)` (`TauCeti.unramifiedCharacter`). This is
 Colmez's description of the character group `T̂(Λ)` of `ℚ_pˣ` with values in the units `G = Λˣ` of
 a commutative topological ring `Λ`, where the second factor is the weight space
-`TauCeti.WeightSpace p Λ`. Commutativity of `G` is needed for the product of two characters to be
-a character.
+`TauCeti.WeightSpace p Λ`. Commutativity of `G` guarantees closure under pointwise products for
+all characters; for an arbitrary target group, the pointwise product of two unramified characters
+`μ_a` and `μ_b` is a homomorphism if and only if `a` and `b` commute
+(`TauCeti.exists_monoidHom_mul_unramifiedCharacter_iff`).
 
 ## Main definitions
 

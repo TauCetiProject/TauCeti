@@ -100,6 +100,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   `PadicInt.continuous_quotientSpanToZModPow`), sending the class of `x` to `toZMod x`,
   respectively `toZModPow n x` (`PadicInt.quotientSpanToZMod_mk`,
   `PadicInt.quotientSpanToZModPow_mk`).
+* `PadicInt.unitsToZMod`: reduction modulo `p` on the units of `ℤ_[p]`, as a continuous
+  homomorphism to `(ZMod p)ˣ`, acting as `toZMod` on underlying elements
+  (`PadicInt.coe_unitsToZMod_apply`).
 * `PadicInt.unitsToZModPow`: truncation modulo `p ^ n` on the units of `ℤ_[p]`, as a continuous
   homomorphism to the units of `ZMod (p ^ n)`, acting as `toZModPow n` on the underlying
   elements (`PadicInt.coe_unitsToZModPow_apply`); it is surjective, that is, every unit of
@@ -568,6 +571,16 @@ theorem continuous_quotientSpanToZModPow (n : ℕ) {q : ℤ_[p]} (hq : (p : ℤ_
     Continuous (quotientSpanToZModPow n hq) :=
   Ideal.Quotient.continuous_lift _ (continuous_toZModPow n) _
 
+/-- Reduction modulo `p` on the units of `ℤ_[p]`, as a continuous homomorphism to the units of
+`ZMod p`. -/
+noncomputable def unitsToZMod : ℤ_[p]ˣ →ₜ* (ZMod p)ˣ :=
+  ContinuousMonoidHom.unitsMap ⟨toZMod.toMonoidHom, continuous_toZMod⟩
+
+@[simp]
+theorem coe_unitsToZMod_apply (u : ℤ_[p]ˣ) :
+    ((unitsToZMod u : (ZMod p)ˣ) : ZMod p) = toZMod (u : ℤ_[p]) :=
+  ContinuousMonoidHom.coe_unitsMap_apply _ u
+
 /-- Truncation modulo `p ^ n` on the units of `ℤ_[p]`, as a continuous homomorphism to the units of
 `ZMod (p ^ n)`. -/
 noncomputable def unitsToZModPow (n : ℕ) : ℤ_[p]ˣ →ₜ* (ZMod (p ^ n))ˣ where
@@ -667,11 +680,11 @@ theorem unitsMap_ringHom_comp_eq_castHom {p : ℕ} [Fact p.Prime] {A k : Type*}
     (χ : A →ₜ* ℤ_[p]ˣ) (f : ℤ_[p] →+* k) :
     (unitsMap ⟨f.toMonoidHom, f.continuous_of_padicInt_charP⟩).comp χ =
       (unitsMap ⟨(ZMod.castHom (dvd_refl p) k).toMonoidHom, continuous_of_discreteTopology⟩).comp
-        ((unitsMap ⟨PadicInt.toZMod.toMonoidHom, PadicInt.continuous_toZMod⟩).comp χ) := by
+        (PadicInt.unitsToZMod.comp χ) := by
   ext1 a
   apply Units.ext
   simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    ContinuousMonoidHom.coe_unitsMap_apply]
+    ContinuousMonoidHom.coe_unitsMap_apply, PadicInt.coe_unitsToZMod_apply]
   exact DFunLike.congr_fun f.eq_castHom_comp_toZMod (χ a : ℤ_[p])
 
 end ContinuousMonoidHom

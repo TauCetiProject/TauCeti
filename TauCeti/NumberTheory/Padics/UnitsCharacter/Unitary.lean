@@ -124,7 +124,7 @@ theorem not_isUnitary_padicAlgebraMapCharacter (p : ℕ) [Fact p.Prime] (L : Typ
   have : ValuativeExtension ℚ_[p] L := ValuativeExtension.of_continuous_algebraMap h
   have hlt : valuation L (p : L) < 1 := by
     rw [← map_natCast (algebraMap ℚ_[p] L) p, ValuativeExtension.valuation_algebraMap_lt_one_iff]
-    exact Valuation.integer.v_irreducible_lt_one (TauCeti.Padic.irreducible_natCast_self p)
+    exact _root_.Padic.valuation_p_lt_one _
   exact hlt.ne
 
 end UnitaryLocalField

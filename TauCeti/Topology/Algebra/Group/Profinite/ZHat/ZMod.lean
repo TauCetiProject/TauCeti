@@ -533,6 +533,16 @@ theorem liftOfFinOrder_gen {G : Type v} [Group G] [TopologicalSpace G] {a : G}
   simp only [liftOfFinOrder, ContinuousMonoidHom.coe_comp, Function.comp_apply, lift_gen]
   exact TauCeti.zmodMonoidHomEquiv_symm_apply_ofAdd_one _
 
+/-- Evaluating `liftOfFinOrder ha` at `x : zHat` raises `a` to the residue of `x` modulo
+`orderOf a`. -/
+theorem liftOfFinOrder_apply {G : Type v} [Group G] [TopologicalSpace G] {a : G}
+    (ha : IsOfFinOrder a) (x : zHat.{u}) :
+    liftOfFinOrder.{u} ha x =
+      a ^ (toZMod ⟨orderOf a, orderOf_pos_iff.mpr ha⟩ (Additive.ofMul x)).val := by
+  have : NeZero (orderOf a) := ⟨(orderOf_pos_iff.mpr ha).ne'⟩
+  simp only [liftOfFinOrder, ContinuousMonoidHom.coe_comp, Function.comp_apply]
+  exact TauCeti.zmodMonoidHomEquiv_symm_apply _ _
+
 end LiftOfFinOrder
 
 end zHat

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
-public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.UnramifiedCharacter
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 
 /-!

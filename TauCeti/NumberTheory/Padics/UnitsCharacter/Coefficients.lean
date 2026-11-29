@@ -71,16 +71,11 @@ variable (p : ℕ) [Fact p.Prime]
 /-- **The mod-`p` cyclotomic character `ω : ℚ_[p]ˣ →ₜ* (ZMod p)ˣ`**, obtained by reducing
 `TauCeti.padicUnitPart p` modulo `p`. -/
 def padicModPCyclotomicCharacter : PadicUnitsCharacter p (ZMod p) :=
-  (ContinuousMonoidHom.unitsMap
-      ⟨PadicInt.toZMod.toMonoidHom, PadicInt.continuous_toZMod⟩).comp
-    (padicUnitPart p)
+  PadicInt.unitsToZMod.comp (padicUnitPart p)
 
 /-- `padicModPCyclotomicCharacter p` is the mod-`p` reduction of `padicUnitPart p`. -/
 theorem padicModPCyclotomicCharacter_eq :
-    padicModPCyclotomicCharacter p =
-      (ContinuousMonoidHom.unitsMap
-          ⟨PadicInt.toZMod.toMonoidHom, PadicInt.continuous_toZMod⟩).comp
-        (padicUnitPart p) :=
+    padicModPCyclotomicCharacter p = PadicInt.unitsToZMod.comp (padicUnitPart p) :=
   (rfl)
 
 /-- `ω(p) = 1`. -/
@@ -95,8 +90,7 @@ theorem padicModPCyclotomicCharacter_padicPrimeUnit :
 theorem coe_padicModPCyclotomicCharacter_apply (x : ℚ_[p]ˣ) :
     (padicModPCyclotomicCharacter p x : ZMod p) = PadicInt.toZMod (padicUnitPart p x : ℤ_[p]) := by
   rw [padicModPCyclotomicCharacter_eq, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    ContinuousMonoidHom.coe_unitsMap_apply]
-  rfl
+    PadicInt.coe_unitsToZMod_apply]
 
 /-- On `u ∈ ℤ_[p]ˣ`, `ω(u) = u mod p`. -/
 theorem coe_padicModPCyclotomicCharacter_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :

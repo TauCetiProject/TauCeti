@@ -39,9 +39,6 @@ continuous Galois extension (`TauCeti.not_exists_galoisCharacter_padicAlgebraMap
 
 ## Main definitions
 
-* `ContinuousMonoidHom.toGaloisCharacterOfZHat`: continuous Galois character constructor
-  `G_{ℚ_p} →ₜ* G` built from `δ : ℚ_[p]ˣ →ₜ* G` and an explicit unramified factor
-  `φ : ℤ̂ →ₜ* G` (extending `δ.toWeilCharacter` on `W_{ℚ_p}` exactly when `φ zHat.gen = δ(p)`).
 * `ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime`: continuous Galois extension when
   `δ(p)` has finite order.
 * `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary`: continuous Galois extension of a
@@ -50,6 +47,9 @@ continuous Galois extension (`TauCeti.not_exists_galoisCharacter_padicAlgebraMap
 ## Main results
 
 * `ContinuousMonoidHom.padic_toWeilCharacter_apply`: Colmez's formula on `W_{ℚ_p}`.
+* `ContinuousMonoidHom.toGaloisCharacterOfZHat_weilToAbsolute_iff`,
+  `ContinuousMonoidHom.toGaloisCharacterOfZHat_weilToAbsolute`: Weil compatibility for
+  `ContinuousMonoidHom.toGaloisCharacterOfZHat`.
 * `ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat`,
   `ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat_ofInt`: exact extension criteria.
 * `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`: Weil compatibility for the profinite
@@ -101,48 +101,6 @@ variable {p : ℕ} [Fact p.Prime]
 section CommGroup
 
 variable {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
-
-/-- Given `δ : ℚ_[p]ˣ →ₜ* G` and a continuous homomorphism `φ : ℤ̂ →ₜ* G`, construct the
-continuous Galois character `σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate σ)⁻¹)`, pulling back
-`ContinuousMonoidHom.padicGaloisCharacterOfZHat` to `G_{ℚ_p}`.
-
-This generalizes `ContinuousMonoidHom.padicGaloisCharacter` by taking the unramified factor
-`φ : ℤ̂ →ₜ* G` as an explicit input rather than building it by profiniteness. When
-`φ zHat.gen = δ(p)`, it restricts on `W_{ℚ_p}` to `δ.toWeilCharacter`
-(`ContinuousMonoidHom.toGaloisCharacterOfZHat_weilToAbsolute_iff`). -/
-def toGaloisCharacterOfZHat (δ : ℚ_[p]ˣ →ₜ* G) (φ : zHat.{0} →ₜ* G) :
-    Field.absoluteGaloisGroup ℚ_[p] →ₜ* G :=
-  (δ.padicGaloisCharacterOfZHat φ).comp
-    (Subgroup.quotientMkContinuousMonoidHom
-      (commutator (Field.absoluteGaloisGroup ℚ_[p])).topologicalClosure)
-
-/-- Evaluating `δ.padicGaloisCharacterOfZHat φ` on the abelianized class `(σ : G_{ℚ_p}^{ab})`
-gives `δ.toGaloisCharacterOfZHat φ σ`. -/
-theorem padicGaloisCharacterOfZHat_mk (δ : ℚ_[p]ˣ →ₜ* G) (φ : zHat.{0} →ₜ* G)
-    (σ : Field.absoluteGaloisGroup ℚ_[p]) :
-    δ.padicGaloisCharacterOfZHat φ (σ : Field.absoluteGaloisGroupAbelianization ℚ_[p]) =
-      δ.toGaloisCharacterOfZHat φ σ := by
-  rw [toGaloisCharacterOfZHat, coe_comp, Function.comp_apply,
-    Subgroup.quotientMkContinuousMonoidHom_apply]
-
-/-- Pointwise formula for `δ.toGaloisCharacterOfZHat φ`. -/
-@[simp]
-theorem toGaloisCharacterOfZHat_apply (δ : ℚ_[p]ˣ →ₜ* G) (φ : zHat.{0} →ₜ* G)
-    (σ : Field.absoluteGaloisGroup ℚ_[p]) :
-    δ.toGaloisCharacterOfZHat φ σ =
-      δ (padicIntUnitsInclusion p (localCyclotomicCharacter p ℚ_[p] σ)) *
-        φ ((unramifiedCoordinate ℚ_[p] (σ : Field.absoluteGaloisGroupAbelianization ℚ_[p]))⁻¹) := by
-  simp [toGaloisCharacterOfZHat, abelianizedLocalCyclotomicCharacter_mk]
-
-/-- Evaluating `δ.toGaloisCharacterOfZHat φ` on a lift of `geometricArtinMap ℚ_[p] x` gives
-`δ (padicIntUnitsInclusion p (padicUnitPart p x)) * φ (zHat.gen ^ (x : ℚ_[p]).valuation)`. -/
-theorem toGaloisCharacterOfZHat_geometricArtinMap (δ : ℚ_[p]ˣ →ₜ* G) (φ : zHat.{0} →ₜ* G)
-    (x : ℚ_[p]ˣ) (σ : Field.absoluteGaloisGroup ℚ_[p])
-    (hσ : (σ : Field.absoluteGaloisGroupAbelianization ℚ_[p]) = geometricArtinMap ℚ_[p] x) :
-    δ.toGaloisCharacterOfZHat φ σ =
-      δ (padicIntUnitsInclusion p (padicUnitPart p x)) *
-        φ (zHat.gen ^ (x : ℚ_[p]).valuation) := by
-  rw [← padicGaloisCharacterOfZHat_mk, hσ, padicGaloisCharacterOfZHat_geometricArtinMap]
 
 /-- **Exact compatibility condition for `toGaloisCharacterOfZHat`.** `δ.toGaloisCharacterOfZHat φ`
 restricts on `W_{ℚ_p}` to `δ.toWeilCharacter` if and only if `φ zHat.gen = δ(p)`. -/
@@ -286,13 +244,9 @@ local field `L`, a continuous character `δ : ℚ_[p]ˣ →ₜ* Lˣ` extends con
 theorem PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary (δ : PadicUnitsCharacter p L) :
     (∃ χ : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Lˣ,
       ∀ w : WeilGroup ℚ_[p], χ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w) ↔ δ.IsUnitary := by
-  constructor
-  · intro h
-    obtain ⟨φ, hφ⟩ := δ.exists_galoisCharacter_iff_exists_zHat.mp h
-    rw [PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one, ← hφ]
-    exact φ.valuation_apply_eq_one zHat.gen
-  · intro hδ
-    exact ⟨δ.toGaloisCharacterOfUnitary hδ, δ.toGaloisCharacterOfUnitary_weilToAbsolute hδ⟩
+  rw [ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat,
+    exists_zHat_continuousMonoidHom_gen_eq_iff,
+    PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one]
 
 end UnitaryExtension
 
@@ -327,21 +281,16 @@ theorem modPLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicModP
 
 /-- The unique continuous Galois extension of `padicModPCyclotomicCharacter p` (`ω`) is
 `modPLocalCyclotomicCharacter p ℚ_[p]`. -/
-theorem padicGaloisCharacter_padicModPCyclotomicCharacter
-    (σ : Field.absoluteGaloisGroup ℚ_[p]) :
-    ContinuousMonoidHom.padicGaloisCharacter (padicModPCyclotomicCharacter p)
-        (σ : Field.absoluteGaloisGroupAbelianization ℚ_[p]) =
-      modPLocalCyclotomicCharacter p ℚ_[p] σ := by
-  rw [ContinuousMonoidHom.padicGaloisCharacter_eq_padicGaloisCharacterOfZHat,
-    ContinuousMonoidHom.padicGaloisCharacterOfZHat_mk]
-  have h : (padicModPCyclotomicCharacter p).toGaloisCharacterOfZHat
-        (zHat.lift ((padicModPCyclotomicCharacter p) (padicPrimeUnit p))) =
+theorem padicGaloisCharacter_padicModPCyclotomicCharacter :
+    (ContinuousMonoidHom.padicGaloisCharacter (padicModPCyclotomicCharacter p)).comp
+        (Subgroup.quotientMkContinuousMonoidHom
+          (commutator (Field.absoluteGaloisGroup ℚ_[p])).topologicalClosure) =
       modPLocalCyclotomicCharacter p ℚ_[p] :=
-    galoisCharacter_eq_of_weilToAbsolute_eq fun w ↦ by
-      rw [(padicModPCyclotomicCharacter p).toGaloisCharacterOfZHat_weilToAbsolute _
-          (zHat.lift_gen _) w,
-        modPLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicModPCyclotomicCharacter]
-  exact DFunLike.congr_fun h σ
+  galoisCharacter_eq_of_weilToAbsolute_eq fun w ↦ by
+    rw [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      Subgroup.quotientMkContinuousMonoidHom_apply,
+      ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute,
+      modPLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicModPCyclotomicCharacter]
 
 section NonUnitary
 
@@ -358,16 +307,6 @@ theorem not_exists_galoisCharacter_padicAlgebraMapCharacter (h : Continuous (alg
         χ (weilToAbsolute ℚ_[p] w) = (padicAlgebraMapCharacter p L h).toWeilCharacter w := by
   rw [PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary]
   exact not_isUnitary_padicAlgebraMapCharacter p L h
-
-/-- Equivalently, the map `n ↦ (p : L) ^ n` does not extend to a continuous homomorphism
-`ℤ̂ →ₜ* Lˣ`. -/
-theorem not_exists_zHat_padicPrimeUnit (h : Continuous (algebraMap ℚ_[p] L)) :
-    ¬ ∃ φ : zHat.{0} →ₜ* Lˣ,
-      φ zHat.gen = Units.map (algebraMap ℚ_[p] L).toMonoidHom (padicPrimeUnit p) := by
-  rw [exists_zHat_continuousMonoidHom_gen_eq_iff]
-  simpa [coe_padicAlgebraMapCharacter_padicPrimeUnit,
-    PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one] using
-    not_isUnitary_padicAlgebraMapCharacter p L h
 
 end NonUnitary
 
