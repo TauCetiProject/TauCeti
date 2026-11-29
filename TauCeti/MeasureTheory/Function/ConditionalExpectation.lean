@@ -50,6 +50,11 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
   over the events `{X ∈ A}`.
 - `integral_mul_sub_condExp`: the residual `g - μ[g | m]` of an integrable `g` is orthogonal to
   every a.e. `m`-measurable `f`, `∫ f * (g - μ[g | m]) = 0`.
+- `condExp_le_add_condExp_of_le`: a bound `μ[f | m₂] ≤ g + μ[h | m₂]` by an `m₁`-measurable `g`
+  survives conditioning down to `m₁ ≤ m₂`.
+- `condExp_indicator_one_nonneg`, `condExp_indicator_one_le_one`,
+  `condExp_indicator_one_union_le`: conditional probabilities lie in `[0, 1]` and are
+  subadditive, almost everywhere.
 - `condExpLp`: for a finite measure and `1 ≤ p ≤ ∞`, conditional expectation as a contractive
   continuous linear operator on `Lᵖ`.
 
@@ -412,6 +417,73 @@ theorem integral_mul_sub_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
   calc ∫ ω, f ω * (g ω - μ[g | m] ω) ∂μ = ∫ ω, μ[f * (g - μ[g | m]) | m] ω ∂μ :=
         (integral_condExp hm).symm
     _ = 0 := by simp [integral_congr_ae hzero]
+
+/-- Conditioning further down preserves a bound by a function of the smaller σ-algebra plus a
+conditional expectation: if `m₁ ≤ m₂`, `g` is integrable and `m₁`-measurable, and
+`μ[f | m₂] ≤ g + μ[h | m₂]`, then `μ[f | m₁] ≤ g + μ[h | m₁]`, almost everywhere. -/
+theorem condExp_le_add_condExp_of_le {Ω : Type*} {m₁ m₂ m₀ : MeasurableSpace Ω}
+    {μ : Measure Ω} (hm₁₂ : m₁ ≤ m₂) (hm₂ : m₂ ≤ m₀) [SigmaFinite (μ.trim (hm₁₂.trans hm₂))]
+    {f g h : Ω → ℝ} (hg : StronglyMeasurable[m₁] g) (hgi : Integrable g μ)
+    (hfgh : μ[f | m₂] ≤ᵐ[μ] g + μ[h | m₂]) : μ[f | m₁] ≤ᵐ[μ] g + μ[h | m₁] := by
+  have := sigmaFiniteTrim_mono (μ := μ) hm₂ hm₁₂
+  filter_upwards [(condExp_condExp_of_le hm₁₂ hm₂ (μ := μ) (f := f)).symm,
+    condExp_mono (m := m₁) integrable_condExp (hgi.add integrable_condExp) hfgh,
+    condExp_add hgi (integrable_condExp (m := m₂) (f := h)) m₁,
+    condExp_condExp_of_le hm₁₂ hm₂ (μ := μ) (f := h)] with ω h₁ h₂ h₃ h₄
+  rw [condExp_of_stronglyMeasurable (hm₁₂.trans hm₂) hg hgi] at h₃
+  simp only [Pi.add_apply] at h₂ h₃ ⊢
+  rw [h₁, ← h₄]
+  linarith
+
+section ConditionalProbability
+
+/-! ### Conditional probabilities
+
+The conditional probability of an event `s` given `m` is the conditional expectation
+`μ[s.indicator (fun _ ↦ 1) | m]` of its indicator, written `μ⟦s | m⟧` in the `ProbabilityTheory`
+scope. -/
+
+variable {Ω : Type*} {m m₀ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- A conditional probability is almost everywhere nonnegative. -/
+theorem condExp_indicator_one_nonneg (s : Set Ω) :
+    0 ≤ᵐ[μ] μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] :=
+  condExp_nonneg (ae_of_all μ fun ω ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω)
+
+/-- A conditional probability is almost everywhere at most `1`. -/
+theorem condExp_indicator_one_le_one (s : Set Ω) :
+    μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] ≤ᵐ[μ] 1 := by
+  have hbdd : ∀ᵐ ω ∂μ, |s.indicator (fun _ ↦ (1 : ℝ)) ω| ≤ 1 :=
+    ae_of_all _ fun ω ↦ by by_cases h : ω ∈ s <;> simp [h]
+  filter_upwards [ae_bdd_abs_condExp_of_ae_bdd_abs (m := m) hbdd] with ω h
+  exact (le_abs_self _).trans h
+
+/-- Conditional probabilities are subadditive: the conditional probability of `s ∪ t` is almost
+everywhere at most the sum of those of `s` and of `t`. -/
+theorem condExp_indicator_one_union_le {s t : Set Ω} (hs : MeasurableSet s)
+    (ht : MeasurableSet t) :
+    μ[(s ∪ t).indicator (fun _ ↦ (1 : ℝ)) | m] ≤ᵐ[μ]
+      μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] + μ[t.indicator (fun _ ↦ (1 : ℝ)) | m] := by
+  by_cases hst : Integrable ((s ∪ t).indicator fun _ ↦ (1 : ℝ)) μ
+  · -- The indicators of `s` and `t` are dominated by that of `s ∪ t`, hence integrable.
+    have hi {u : Set Ω} (hu : MeasurableSet u) (hut : u ⊆ s ∪ t) :
+        Integrable (u.indicator fun _ ↦ (1 : ℝ)) μ :=
+      hst.mono (stronglyMeasurable_const.indicator hu).aestronglyMeasurable
+        (ae_of_all _ (norm_indicator_le_of_subset hut _))
+    have hle : (s ∪ t).indicator (fun _ ↦ (1 : ℝ)) ≤
+        s.indicator (fun _ ↦ (1 : ℝ)) + t.indicator fun _ ↦ (1 : ℝ) := by
+      rw [← Set.indicator_union_add_inter]
+      exact le_add_of_nonneg_right fun ω ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω
+    exact (condExp_mono hst ((hi hs Set.subset_union_left).add (hi ht Set.subset_union_right))
+      (ae_of_all _ hle)).trans_eq
+        (condExp_add (hi hs Set.subset_union_left) (hi ht Set.subset_union_right) m)
+  · rw [condExp_of_not_integrable hst]
+    filter_upwards [condExp_indicator_one_nonneg (μ := μ) (m := m) s,
+      condExp_indicator_one_nonneg (μ := μ) (m := m) t] with ω h₁ h₂
+    simp only [Pi.zero_apply, Pi.add_apply] at h₁ h₂ ⊢
+    linarith
+
+end ConditionalProbability
 
 section Lp
 
