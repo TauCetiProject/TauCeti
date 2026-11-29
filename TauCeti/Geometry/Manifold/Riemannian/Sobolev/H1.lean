@@ -404,6 +404,15 @@ theorem integral_toLp_sq_eq_norm_sq (w : SobolevH1 I M) :
     ∫ x, toLp w x ^ 2 ∂riemannianVolume I M = ‖toLp w‖ ^ 2 := by
   simpa only [Real.norm_eq_abs, sq_abs] using Lp.integral_norm_sq_eq_norm_sq (toLp w)
 
+/-- The `q`-th moment of the value of `c • w` is `|c| ^ q` times that of `w`. -/
+theorem integral_abs_toLp_smul_rpow (q c : ℝ) (w : SobolevH1 I M) :
+    ∫ x, |toLp (c • w) x| ^ q ∂riemannianVolume I M =
+      |c| ^ q * ∫ x, |toLp w x| ^ q ∂riemannianVolume I M := by
+  rw [← integral_const_mul]
+  exact integral_congr_ae <| (map_smul toLp c w ▸ Lp.coeFn_smul c (toLp w)).mono fun x hx ↦ by
+    dsimp only
+    rw [hx, Pi.smul_apply, smul_eq_mul, abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _)]
+
 /-- The squared `L²` norm of the constant function `1` is the total volume. -/
 theorem norm_toLp_ofSmooth_one_sq :
     ‖toLp (ofSmooth (1 : C^∞⟮I, M; ℝ⟯))‖ ^ 2 = riemannianTotalVolume I M := by
