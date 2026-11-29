@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.TotallySplit
 public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Finite algebras over a field with many characters are totally split
@@ -109,17 +111,6 @@ theorem tensorProductEquivPi_tmul [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)
     (φ : A →ₐ[K] Ω) : tensorProductEquivPi K Ω A (ω ⊗ₜ a) φ = ω * φ a := by
   simp [tensorProductEquivPi]
 
-variable {K Ω A} in
-/-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
-of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/
-theorem tensorProductEquivPi_map [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] (σ : Ω ≃ₐ[K] Ω)
-    (t : Ω ⊗[K] A) (φ : A →ₐ[K] Ω) :
-    tensorProductEquivPi K Ω A (_root_.TensorProduct.map σ.toLinearMap LinearMap.id t) φ =
-      σ (tensorProductEquivPi K Ω A t (σ⁻¹ • φ)) := by
-  induction t using _root_.TensorProduct.inductionOn with
-  | tmul ω a => simp
-  | add x y hx hy => simp [hx, hy]
-
 variable (C : Type*) [CommRing C] [Algebra A C]
 variable (T : Type*) [CommRing T] [Algebra K T] [Algebra Ω T]
   [IsScalarTower K Ω T] [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)]
@@ -140,10 +131,11 @@ noncomputable def tensorProductEquivPiBaseChange :
 with the image of `φ a` in `T`. -/
 @[simp]
 theorem tensorProductEquivPiBaseChange_tmul (t : T) (a : A) (φ : A →ₐ[K] Ω) :
-    tensorProductEquivPiBaseChange K Ω A T (t ⊗ₜ[K] a) φ = algebraMap Ω T (φ a) * t := by
-  simp [tensorProductEquivPiBaseChange, Algebra.smul_def]
+    tensorProductEquivPiBaseChange K Ω A T (t ⊗ₜ[K] a) φ = t * algebraMap Ω T (φ a) := by
+  simp [tensorProductEquivPiBaseChange, Algebra.smul_def, mul_comm]
 
 /-- Extending scalars from `Ω` to itself recovers the original splitting. -/
+@[simp]
 theorem tensorProductEquivPiBaseChange_self :
     tensorProductEquivPiBaseChange K Ω A Ω = tensorProductEquivPi K Ω A := by
   apply AlgEquiv.coe_toAlgHom_injective
@@ -152,7 +144,6 @@ theorem tensorProductEquivPiBaseChange_self :
   ext φ
   simp only [AlgEquiv.coe_toAlgHom, tensorProductEquivPiBaseChange_tmul,
     tensorProductEquivPi_tmul, _root_.Algebra.algebraMap_self, RingHom.id_apply]
-  exact mul_comm _ _
 
 variable {K Ω A T}
 
@@ -165,7 +156,39 @@ theorem evalAlgHom_comp_tensorProductEquivPiBaseChange_comm (φ : A →ₐ[K] Ω
       productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T) := by
   apply ext'
   intro a t
+  simp [mul_comm]
+
+omit [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] in
+private theorem productMap_comp_lTensor_aut (σ : Ω ≃ₐ[K] Ω) (φ : A →ₐ[K] Ω) :
+    (productMap φ (AlgHom.id K Ω)).comp (lTensor (S := K) A σ.toAlgHom) =
+      σ.toAlgHom.comp (productMap (σ⁻¹ • φ) (AlgHom.id K Ω)) := by
+  rw [AlgHom.productMap_comp_lTensor, AlgHom.id_comp, comp_productMap, AlgHom.comp_id]
+  congr 1
+  ext a
   simp
+
+/-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
+of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/
+theorem tensorProductEquivPi_map (σ : Ω ≃ₐ[K] Ω)
+    (t : Ω ⊗[K] A) (φ : A →ₐ[K] Ω) :
+    tensorProductEquivPi K Ω A (_root_.TensorProduct.map σ.toLinearMap LinearMap.id t) φ =
+      σ (tensorProductEquivPi K Ω A t (σ⁻¹ • φ)) := by
+  have h (x : Ω ⊗[K] A) (ψ : A →ₐ[K] Ω) :
+      tensorProductEquivPi K Ω A x ψ =
+        productMap ψ (AlgHom.id K Ω) (Algebra.TensorProduct.comm K Ω A x) := by
+    simpa [← Algebra.TensorProduct.comm_symm K Ω A, TauCeti.IsScalarTower.toAlgHom_self]
+      using AlgHom.congr_fun
+        (evalAlgHom_comp_tensorProductEquivPiBaseChange_comm (T := Ω) ψ)
+        (Algebra.TensorProduct.comm K Ω A x)
+  have hmap : _root_.TensorProduct.map σ.toLinearMap (LinearMap.id : A →ₗ[K] A) =
+      (Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id K A)).toLinearMap := by
+    rw [Algebra.TensorProduct.toLinearMap_map,
+      _root_.TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id,
+      AlgEquiv.toAlgHom_toLinearMap]
+  rw [h, h, hmap]
+  rw [AlgHom.toLinearMap_apply, Algebra.TensorProduct.comm_comp_map_apply]
+  exact AlgHom.congr_fun (productMap_comp_lTensor_aut σ φ)
+    (Algebra.TensorProduct.comm K Ω A t)
 
 variable (K Ω A T)
 
@@ -225,8 +248,6 @@ theorem algHomTensorProductEquivPi_lTensor
   ext c
   simp only [algHomTensorProductEquivPi_apply, AlgHom.comp_apply, RingHom.coe_comp,
     Function.comp_apply, RingHom.coe_coe]
-  induction g c using _root_.TensorProduct.inductionOn with
-  | tmul a ω => simp
-  | add x y hx hy => simp_all
+  exact AlgHom.congr_fun (productMap_comp_lTensor_aut σ φ) (g c)
 
 end TauCeti.Algebra.IsFiniteSplit

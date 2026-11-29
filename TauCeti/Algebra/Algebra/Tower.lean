@@ -31,6 +31,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 
 * `AlgHom.restrictScalars_comp`: `(f.comp g).restrictScalars R = (f.restrictScalars R).comp
   (g.restrictScalars R)`.
+* `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
+  identity as a homomorphism over the base.
 * `IsScalarTower.of_algebraMap_rightInverse`: a tower `R → S → M` gives a tower `S → R → M` when
   `algebraMap S R` is a right inverse of `algebraMap R S`.
 * `Algebra.restrictScalars_eq`: an `R`-algebra structure on `A` compatible with the `S`-algebra
@@ -48,6 +50,11 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 -/
 
 public section
+
+/-- The structure map of an algebra to itself is the identity as a homomorphism over the base. -/
+theorem TauCeti.IsScalarTower.toAlgHom_self (R S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] : IsScalarTower.toAlgHom R S S = AlgHom.id R S :=
+  AlgHom.ext fun s ↦ Algebra.algebraMap_self_apply s
 
 variable {R S A B C : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Semiring B]
   [Semiring C] [Algebra R S] [Algebra S A] [Algebra S B] [Algebra S C] [Algebra R A] [Algebra R B]

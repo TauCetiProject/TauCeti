@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.TotallySplit
 public import TauCeti.RingTheory.WeilRestriction.Basic
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Splitting of a Weil restriction over a separably closed field
@@ -75,7 +76,10 @@ Weil restriction `Res_{B/K} C` correspond to the families, indexed by the `K`-al
 noncomputable def splittingEquiv :
     (WeilRestriction K B C →ₐ[K] Ω) ≃
       ((τ : B →ₐ[K] Ω) → {f : C →+* Ω // f.comp (algebraMap B C) = τ}) :=
-  (homEquiv K B C Ω).trans (algHomTensorProductEquivPi K Ω B C Ω)
+  (homEquiv K B C Ω).trans <|
+    (algHomTensorProductEquivPi K Ω B C Ω).trans <|
+      Equiv.piCongrRight fun _ ↦ Equiv.subtypeEquivRight fun _ ↦ by
+        rw [_root_.Algebra.algebraMap_self, RingHom.id_comp]
 
 variable {K B C Ω}
 
@@ -85,12 +89,9 @@ variable {K B C Ω}
 theorem splittingEquiv_apply (x : WeilRestriction K B C →ₐ[K] Ω) (τ : B →ₐ[K] Ω) (c : C) :
     (splittingEquiv K B C Ω x τ : C →+* Ω) c =
       Algebra.TensorProduct.productMap τ (AlgHom.id K Ω) (homEquiv K B C Ω x c) := by
-  rw [splittingEquiv, Equiv.trans_apply, algHomTensorProductEquivPi_apply]
-  have h : (IsScalarTower.toAlgHom K Ω Ω).comp τ = τ := by
-    apply AlgHom.ext
-    intro b
-    exact _root_.Algebra.algebraMap_self_apply (τ b)
-  rw [h]
+  simp only [splittingEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+    Equiv.subtypeEquivRight_apply, algHomTensorProductEquivPi_apply,
+    TauCeti.IsScalarTower.toAlgHom_self, AlgHom.id_comp]
 
 /-- The point of `Res_{B/K} C` attached to a family `f` of points has `τ`-component `f τ`:
 following `homEquiv` of it by `b ⊗ ω ↦ τ b * ω` gives `f τ`. This is not a `simp` lemma, since
@@ -121,7 +122,8 @@ theorem splittingEquiv_algEquiv_comp (σ : Ω ≃ₐ[K] Ω) (x : WeilRestriction
     (τ : B →ₐ[K] Ω) :
     (splittingEquiv K B C Ω ((σ : Ω →ₐ[K] Ω).comp x) τ : C →+* Ω) =
       (σ : Ω →+* Ω).comp (splittingEquiv K B C Ω x (σ⁻¹ • τ)) := by
-  rw [splittingEquiv, Equiv.trans_apply, homEquiv_comp]
-  exact algHomTensorProductEquivPi_lTensor σ _ τ
+  simpa only [splittingEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+    Equiv.subtypeEquivRight_apply, homEquiv_comp] using
+    algHomTensorProductEquivPi_lTensor σ (homEquiv K B C Ω x) τ
 
 end TauCeti.Algebra.WeilRestriction

@@ -53,7 +53,7 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.map f (AlgHom.id R S)`.
 * `AlgHom.lTensor_rTensor_comm`: scalar extension of an algebra map commutes with changing the
   coefficient algebra.
-* `TauCeti.productMap_comp_lTensor`: precomposition of a product map along its second factor.
+* `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
 * `LinearMap.tensorProduct_tmul`, `LinearMap.tensorProductEnd_tmul`: the extension of linear maps
   and of endomorphisms sends `a ⊗ f` to `a • f.baseChange A`.
 * `Algebra.TensorProduct.mulLeft`, `Algebra.TensorProduct.mulRight`: the
@@ -192,19 +192,15 @@ theorem AlgHom.lTensor_rTensor_comm {R B C D E : Type*} [CommSemiring R]
     ← AlgHom.rTensor_toLinearMap_apply, ← AlgHom.rTensor_toLinearMap_apply]
   exact LinearMap.lTensor_rTensor_comm ρ.toLinearMap φ.toLinearMap x
 
-namespace TauCeti
-
-open _root_.Algebra.TensorProduct
-
+open Algebra.TensorProduct in
 /-- Precomposing a product map with scalar extension precomposes its second factor. -/
-theorem productMap_comp_lTensor {R A B C D : Type*}
+@[simp]
+theorem AlgHom.productMap_comp_lTensor {R A B C D : Type*}
     [CommSemiring R] [Semiring A] [Semiring B] [Semiring C] [CommSemiring D]
     [Algebra R A] [Algebra R B]
     [Algebra R C] [Algebra R D] (f : A →ₐ[R] D) (g : C →ₐ[R] D) (h : B →ₐ[R] C) :
     (productMap f g).comp (lTensor (S := R) A h) = productMap f (g.comp h) :=
   Algebra.TensorProduct.ext' (by simp)
-
-end TauCeti
 
 namespace Algebra.TensorProduct
 

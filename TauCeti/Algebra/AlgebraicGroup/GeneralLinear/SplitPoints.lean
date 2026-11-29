@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction
 public import TauCeti.RingTheory.TotallySplit
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Split points of the Weil restriction of the general linear group
@@ -58,7 +59,9 @@ theorem generalLinearSplitPoints_apply
   apply Units.ext
   ext i j
   -- The general linear group equivalences apply the scalar splitting entrywise.
-  exact AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange_comm τ)
+  have h := evalAlgHom_comp_tensorProductEquivPiBaseChange_comm (T := Ω) τ
+  rw [TauCeti.IsScalarTower.toAlgHom_self, AlgHom.id_comp] at h
+  exact AlgHom.congr_fun h
     (generalLinearPoints K B n Ω x i j)
 
 /-- In matrix coordinates, the inverse splitting assembles the tuple over the product ring
