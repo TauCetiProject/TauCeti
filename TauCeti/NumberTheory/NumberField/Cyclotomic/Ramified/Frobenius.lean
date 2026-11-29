@@ -11,9 +11,10 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Inertia
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
-import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
-import TauCeti.RingTheory.DedekindDomain.Factorization
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.RamificationInertia.Unramified
 
 /-!
 # Frobenius congruences at ramified cyclotomic primes
@@ -48,12 +49,11 @@ theorem smul_sub_pow_mem_radical_span_of_apply_eq_pow {L : Type*} [Field L] [Num
   have : NeZero n := ⟨hn ▸ mul_ne_zero (pow_ne_zero _ hp.ne_zero) hm₀⟩
   have : IsAbelianGalois ℚ L := IsCyclotomicExtension.isAbelianGalois {n} ℚ L
   obtain ⟨τ, hτ⟩ := AlgEquiv.restrictNormalHom_surjective L σ
-  -- `restrictNormalHom E` packages `fun τ ↦ τ.restrictNormal E` as a group homomorphism.
-  have hτ' : τ.restrictNormal E = σ := hτ
+  change τ.restrictNormal E = σ at hτ
   let j : E →+* L := algebraMap E L
   have hz := hζ.map_of_injective (RingHom.injective j)
   have ha : τ (j ζ) = j ζ ^ (p ^ i) := by
-    rw [← τ.restrictNormal_commutes E, hτ', hσ, map_pow]
+    rw [← τ.restrictNormal_commutes E, hτ, hσ, map_pow]
   have he := hz.autToPow_spec ℚ τ
   rw [ha, (hz.isOfFinOrder (NeZero.ne m)).pow_eq_pow_iff_modEq, ← hz.eq_orderOf] at he
   have hunit : ZMod.unitsMap (Dvd.intro_left _ hn.symm) (galEquivZMod n L τ) =
@@ -73,12 +73,13 @@ theorem smul_sub_pow_mem_radical_span_of_apply_eq_pow {L : Type*} [Field L] [Num
   have : Q.LiesOver P := hQP
   have hpQ : (p : 𝓞 L) ∈ Q := by
     simpa only [map_natCast] using (mem_of_liesOver Q P (p : 𝓞 E)).mp hpmem
-  have : Q.LiesOver (span {(p : ℤ)}) := Q.liesOver_span_natCast_of_mem IsPrime.ne_top' hp hpQ
+  have : Q.LiesOver (span {(p : ℤ)}) :=
+    (TauCeti.NumberField.liesOver_span_natCast_iff IsPrime.ne_top').mpr hpQ
   have hres := image_unitsMap_fiber_eq_setOf_forall_quotient_mk_smul_eq_pow hn hm E Q i
   rw [← Q.over_def P] at hres
   have hres' : σ ∈ {γ : Gal(E/ℚ) | ∀ y : 𝓞 E,
       Ideal.Quotient.mk P (γ • y) = Ideal.Quotient.mk P y ^ (p ^ i)} :=
-    hres ▸ ⟨galEquivZMod n L τ, hunit, by simpa only [MulEquiv.symm_apply_apply] using hτ'⟩
+    hres ▸ ⟨galEquivZMod n L τ, hunit, by simpa only [MulEquiv.symm_apply_apply] using hτ⟩
   exact Ideal.Quotient.eq.mp ((hres' x).trans (map_pow _ _ _).symm)
 
 /-- In the cyclotomic compositum of a quadratic field containing `π = √−p` with the
@@ -105,10 +106,10 @@ theorem dvd_smul_sub_pow_of_sq_eq_neg_natCast {L K : Type*} [Field L] [NumberFie
     have hpP : (p : 𝓞 K) ∈ P := by
       rw [← neg_neg (p : 𝓞 K), ← hπ]
       exact P.neg_mem (P.pow_mem_of_mem (mem_span_singleton_self _) _ (by decide))
-    have : P.LiesOver (span {(p : ℤ)}) := P.liesOver_span_natCast_of_mem IsPrime.ne_top' hp hpP
-    intro hmem
-    have hh := (mem_of_liesOver P (span {(p : ℤ)}) (m : ℤ)).mpr (by simpa using hmem)
-    exact (hp.coprime_iff_not_dvd.mp hm) (Int.natCast_dvd_natCast.mp (mem_span_singleton.mp hh))
+    have : P.LiesOver (span {(p : ℤ)}) :=
+      (TauCeti.NumberField.liesOver_span_natCast_iff IsPrime.ne_top').mpr hpP
+    simpa using (P.algebraMap_mem_iff_dvd_of_liesOver (m : ℤ)).not.mpr
+      (Int.natCast_dvd_natCast.not.mpr (hp.coprime_iff_not_dvd.mp hm))
   have hunr : Algebra.IsUnramifiedIn (𝓞 E) P := fun Q _ _ ↦
     IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem E m hmP Q
   have hrad := Algebra.IsUnramifiedIn.isRadical_map hunr
