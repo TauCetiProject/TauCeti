@@ -255,7 +255,9 @@ noncomputable def mapTiltAlgHom [Algebra R S']
     WittVector p (PreTilt S p) →ₐ[WittVector p (PreTilt R p)] WittVector p (PreTilt S' p) where
   __ := WittVector.map (PreTilt.map p (h : S →+* S'))
   commutes' w := by
-    change WittVector.map (PreTilt.map p (h : S →+* S')) (algebraMap _ _ w) = _
+    -- Rewrite the `toFun` field inherited from the ring map as its coercion.
+    simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
+      MonoidHom.coe_ofClass]
     -- `W(h♭) ∘ W((R → S)♭) = W((h ∘ (R → S))♭) = W((R → S')♭)`.
     rw [hS, hS', ← RingHom.comp_apply, ← _root_.WittVector.map_comp, ← PreTilt.map_comp,
       AlgHom.comp_algebraMap]
@@ -299,7 +301,9 @@ noncomputable def fontaineThetaAlgHom
     WittVector p (PreTilt S p) →ₐ[WittVector p (PreTilt R p)] S where
   __ := fontaineTheta S p
   commutes' w := by
-    change fontaineTheta S p (algebraMap _ _ w) = _
+    -- Rewrite the `toFun` field inherited from the ring map as its coercion.
+    simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
+      MonoidHom.coe_ofClass]
     rw [hS, theta_natural, IsScalarTower.algebraMap_apply (WittVector p (PreTilt R p)) R S w, hR]
 
 /-- The underlying ring homomorphism of `fontaineThetaAlgHom hR hS` is `θ_S`. -/

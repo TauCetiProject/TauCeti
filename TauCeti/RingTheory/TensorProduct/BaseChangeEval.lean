@@ -112,7 +112,9 @@ theorem baseChangeEval_surjective_iff :
     simpa [Algebra.compHom_algebraMap_apply] using hX
   have h := liftEquiv_surjective_iff (φ.toPolynomialAlgHom hX')
     (Algebra.TensorProduct.includeRight_surjective_evalRingHom (A := A) a)
-  rwa [show ⇑(φ.toPolynomialAlgHom hX') = ⇑φ from funext (toPolynomialAlgHom_apply φ hX')] at h
+  -- `φ.toPolynomialAlgHom hX'` is `φ` regarded as an `R[X]`-algebra map.
+  have hφ : ⇑(φ.toPolynomialAlgHom hX') = ⇑φ := funext (toPolynomialAlgHom_apply φ hX')
+  rwa [hφ] at h
 
 end
 
