@@ -25,7 +25,7 @@ two-sided kernel ideal of point evaluation at `y₀` in `C₀(Y, A)`. Moreover, 
 
 * `ContinuousMap.quotientKerEvalEquiv`: `⋆`-isomorphism
   `C(X, A) ⧸ TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x) ≃⋆ₐ[ℂ] A` for compact `X`.
-* `ZeroAtInftyContinuousMap.equivKerEvalOfNotMemRange`: `⋆`-algebra equivalence
+* `ZeroAtInftyContinuousMap.equivKerEvalOfRangeComplSingleton`: `⋆`-algebra equivalence
   `C₀(X, A) ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)`.
 -/
 
@@ -55,6 +55,15 @@ noncomputable def quotientKerEvalEquiv (X A : Type*) [TopologicalSpace X] [Compa
     (φ := evalNonUnitalStarAlgHom ℂ A x) _ f).trans
     (evalNonUnitalStarAlgHom_apply ℂ A x f)
 
+/-- The inverse of `quotientKerEvalEquiv X A x` sends `a : A` to the quotient class of the
+constant map `ContinuousMap.const X a`. -/
+@[simp] theorem quotientKerEvalEquiv_symm_apply {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    (A : Type*) [NonUnitalCStarAlgebra A] (x : X) (a : A) :
+    (quotientKerEvalEquiv X A x).symm a =
+      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x))
+        (const X a) := by
+  rw [StarAlgEquiv.symm_apply_eq, quotientKerEvalEquiv_mk, const_apply]
+
 end ContinuousMap
 
 namespace ZeroAtInftyContinuousMap
@@ -67,7 +76,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [R1Space Y]
 /-- When an open embedding `e : X → Y` into an `R₁` space misses only a single point `y₀`,
 extension by zero identifies `C₀(X, A)` with `TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)`.
 -/
-noncomputable def equivKerEvalOfNotMemRange (A : Type*) [NonUnitalCStarAlgebra A]
+noncomputable def equivKerEvalOfRangeComplSingleton (A : Type*) [NonUnitalCStarAlgebra A]
     (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀) :
     C₀(X, A) ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀) where
   toFun f := ⟨extendByZero he f, by
@@ -84,15 +93,15 @@ noncomputable def equivKerEvalOfNotMemRange (A : Type*) [NonUnitalCStarAlgebra A
   map_smul' c f := Subtype.ext (extendByZero_smul he c f)
   map_star' f := Subtype.ext (extendByZero_star he f)
 
-@[simp] theorem coe_equivKerEvalOfNotMemRange_apply {A : Type*} [NonUnitalCStarAlgebra A]
+@[simp] theorem coe_equivKerEvalOfRangeComplSingleton_apply {A : Type*} [NonUnitalCStarAlgebra A]
     (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀) (f : C₀(X, A)) :
-    ((equivKerEvalOfNotMemRange A he hcompl f :
+    ((equivKerEvalOfRangeComplSingleton A he hcompl f :
       TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)) : C₀(Y, A)) = extendByZero he f := (rfl)
 
-@[simp] theorem equivKerEvalOfNotMemRange_symm_apply {A : Type*} [NonUnitalCStarAlgebra A]
+@[simp] theorem equivKerEvalOfRangeComplSingleton_symm_apply {A : Type*} [NonUnitalCStarAlgebra A]
     (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀)
     (g : TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)) (x : X) :
-    (equivKerEvalOfNotMemRange A he hcompl).symm g x = (g : C₀(Y, A)) (e x) :=
+    (equivKerEvalOfRangeComplSingleton A he hcompl).symm g x = (g : C₀(Y, A)) (e x) :=
   restrictOfEqZero_apply he.isEmbedding (g : C₀(Y, A)) _ x
 
 end KerEval

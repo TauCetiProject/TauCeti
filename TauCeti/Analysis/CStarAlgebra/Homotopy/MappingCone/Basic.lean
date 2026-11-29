@@ -31,8 +31,8 @@ the supremum product norm `‖(a, f)‖ = max ‖a‖ ‖f‖` (Blackadar, *Oper
 * `TauCeti.MappingCone.idEquivCone`, `TauCeti.MappingCone.isContractibleCStarAlgebra_id`,
   `TauCeti.MappingCone.zeroEquivProd`,
   `TauCeti.MappingCone.not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial`,
-  and `TauCeti.MappingCone.isEmpty_starHomotopyEquiv_id_zero`: special cases `φ = id` and
-  `φ = 0`.
+  and `TauCeti.MappingCone.isEmpty_starHomotopyEquiv_id_zero_of_unital_of_nontrivial`: special
+  cases `φ = id` and `φ = 0`.
 
 ## References
 
@@ -47,7 +47,7 @@ noncomputable section
 open Filter Set Topology unitInterval
 open scoped CStarAlgebra ZeroAtInfty
 
-namespace TauCeti
+namespace NonUnitalStarAlgHom
 
 section Carrier
 
@@ -55,24 +55,34 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
 /-- Closed `⋆`-subalgebra `{(a, f) ∈ A × CStarCone B | φ a = evalOne f}` defining the mapping cone
 of `φ : A →⋆ₙₐ[ℂ] B`. -/
-def mappingConeSubalgebra (φ : A →⋆ₙₐ[ℂ] B) : NonUnitalStarSubalgebra ℂ (A × CStarCone B) :=
-  NonUnitalStarAlgHom.equalizer
-    (φ.comp (NonUnitalStarAlgHom.fst ℂ A (CStarCone B)))
-    (CStarCone.evalOne.comp (NonUnitalStarAlgHom.snd ℂ A (CStarCone B)))
+def mappingConeSubalgebra (φ : A →⋆ₙₐ[ℂ] B) :
+    NonUnitalStarSubalgebra ℂ (A × TauCeti.CStarCone B) :=
+  equalizer (φ.comp (fst ℂ A (TauCeti.CStarCone B)))
+    (TauCeti.CStarCone.evalOne.comp (snd ℂ A (TauCeti.CStarCone B)))
 
-@[simp] theorem mem_mappingConeSubalgebra_iff (φ : A →⋆ₙₐ[ℂ] B) (p : A × CStarCone B) :
-    p ∈ mappingConeSubalgebra φ ↔ φ p.1 = CStarCone.evalOne p.2 := Iff.rfl
+@[simp] theorem mem_mappingConeSubalgebra_iff (φ : A →⋆ₙₐ[ℂ] B) (p : A × TauCeti.CStarCone B) :
+    p ∈ φ.mappingConeSubalgebra ↔ φ p.1 = TauCeti.CStarCone.evalOne p.2 := Iff.rfl
 
 instance isClosed_mappingConeSubalgebra (φ : A →⋆ₙₐ[ℂ] B) :
-    IsClosed (mappingConeSubalgebra φ : Set (A × CStarCone B)) :=
+    IsClosed (φ.mappingConeSubalgebra : Set (A × TauCeti.CStarCone B)) :=
   isClosed_eq ((map_continuous φ).comp continuous_fst)
-    ((map_continuous CStarCone.evalOne).comp continuous_snd)
+    ((map_continuous TauCeti.CStarCone.evalOne).comp continuous_snd)
+
+end Carrier
+
+end NonUnitalStarAlgHom
+
+namespace TauCeti
+
+section Carrier
+
+variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
 /-- The mapping cone C⋆-algebra `{(a, f) ∈ A × CStarCone B | φ a = f 1}` of `φ : A →⋆ₙₐ[ℂ] B`. -/
-def MappingCone (φ : A →⋆ₙₐ[ℂ] B) : Type _ := mappingConeSubalgebra φ
+def MappingCone (φ : A →⋆ₙₐ[ℂ] B) : Type _ := φ.mappingConeSubalgebra
 
 instance (φ : A →⋆ₙₐ[ℂ] B) : NonUnitalCStarAlgebra (MappingCone φ) :=
-  inferInstanceAs (NonUnitalCStarAlgebra (mappingConeSubalgebra φ))
+  inferInstanceAs (NonUnitalCStarAlgebra φ.mappingConeSubalgebra)
 
 /-- The canonical spectral partial order on `MappingCone φ`, where an element is positive if and
 only if it is self-adjoint with nonnegative spectrum (equivalently, of the form `star x * x`).
@@ -168,14 +178,14 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {φ : A →⋆ₙₐ[ℂ
 /-- First projection `MappingCone φ →⋆ₙₐ[ℂ] A` sending `(a, f)` to `a`. -/
 def fstHom (φ : A →⋆ₙₐ[ℂ] B) : MappingCone φ →⋆ₙₐ[ℂ] A :=
   (NonUnitalStarAlgHom.fst ℂ A (CStarCone B)).comp
-    (NonUnitalStarSubalgebraClass.subtype (mappingConeSubalgebra φ))
+    (NonUnitalStarSubalgebraClass.subtype φ.mappingConeSubalgebra)
 
 @[simp] theorem fstHom_apply (φ : A →⋆ₙₐ[ℂ] B) (x : MappingCone φ) : fstHom φ x = x.fst := (rfl)
 
 /-- Second projection `MappingCone φ →⋆ₙₐ[ℂ] CStarCone B` sending `(a, f)` to `f`. -/
 def sndHom (φ : A →⋆ₙₐ[ℂ] B) : MappingCone φ →⋆ₙₐ[ℂ] CStarCone B :=
   (NonUnitalStarAlgHom.snd ℂ A (CStarCone B)).comp
-    (NonUnitalStarSubalgebraClass.subtype (mappingConeSubalgebra φ))
+    (NonUnitalStarSubalgebraClass.subtype φ.mappingConeSubalgebra)
 
 @[simp] theorem sndHom_apply (φ : A →⋆ₙₐ[ℂ] B) (x : MappingCone φ) : sndHom φ x = x.snd := (rfl)
 
@@ -219,6 +229,8 @@ def lift (φ : A →⋆ₙₐ[ℂ] B) (α : C →⋆ₙₐ[ℂ] A) (β : C →�
 @[simp] theorem sndHom_comp_lift (φ : A →⋆ₙₐ[ℂ] B) (α : C →⋆ₙₐ[ℂ] A) (β : C →⋆ₙₐ[ℂ] CStarCone B)
     (h : φ.comp α = CStarCone.evalOne.comp β) : (sndHom φ).comp (lift φ α β h) = β := (rfl)
 
+/-- Uniqueness of factorization into `MappingCone φ`: any `⋆`-homomorphism `ψ` with projections
+`α` and `β` equals `lift φ α β h`. -/
 theorem lift_unique {φ : A →⋆ₙₐ[ℂ] B} {α : C →⋆ₙₐ[ℂ] A} {β : C →⋆ₙₐ[ℂ] CStarCone B}
     (h : φ.comp α = CStarCone.evalOne.comp β) {ψ : C →⋆ₙₐ[ℂ] MappingCone φ}
     (h₁ : (fstHom φ).comp ψ = α) (h₂ : (sndHom φ).comp ψ = β) : ψ = lift φ α β h :=
@@ -381,6 +393,11 @@ theorem isometry_sectionCLM (φ : A →⋆ₙₐ[ℂ] B) : Isometry (sectionCLM 
 theorem norm_sectionCLM_le (φ : A →⋆ₙₐ[ℂ] B) : ‖sectionCLM φ‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a => by simp
 
+/-- `sectionCLM φ` is a continuous `ℂ`-linear right inverse to `fstHom φ`. -/
+@[simp] theorem fstHom_comp_sectionCLM (φ : A →⋆ₙₐ[ℂ] B) :
+    (fstHom φ).toContinuousLinearMap.comp (sectionCLM φ) = ContinuousLinearMap.id ℂ A := by
+  ext a; simp
+
 /-- The first projection `fstHom φ : MappingCone φ →⋆ₙₐ[ℂ] A` is surjective, with continuous
 linear section `sectionCLM φ`. -/
 theorem fstHom_surjective (φ : A →⋆ₙₐ[ℂ] B) : Function.Surjective (fstHom φ) :=
@@ -396,6 +413,13 @@ def quotientKerFstHomEquiv (φ : A →⋆ₙₐ[ℂ] B) :
       x.fst :=
   (NonUnitalStarAlgHom.quotientKerEquivOfSurjective_mk (fstHom_surjective φ) x).trans
     (fstHom_apply φ x)
+
+/-- The inverse of `quotientKerFstHomEquiv φ` sends `a : A` to the quotient class of
+`sectionCLM φ a`. -/
+@[simp] theorem quotientKerFstHomEquiv_symm_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) :
+    (quotientKerFstHomEquiv φ).symm a =
+      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker (fstHom φ)) (sectionCLM φ a) := by
+  rw [StarAlgEquiv.symm_apply_eq, quotientKerFstHomEquiv_mk, fst_sectionCLM_apply]
 
 /-- Square-root cone element `t ↦ √t • b` in `CStarCone B`, used to factor `sectionLinearMap` on
 positive matrices `star R * R`. -/
@@ -547,8 +571,8 @@ theorem not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial (A B : Type*
 
 /-- For any nontrivial unital C⋆-algebra `A` and any non-unital C⋆-algebra `B`,
 `MappingCone (.id ℂ A)` and `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` are not `⋆`-homotopy equivalent. -/
-theorem isEmpty_starHomotopyEquiv_id_zero (A B : Type*) [CStarAlgebra A] [Nontrivial A]
-    [NonUnitalCStarAlgebra B] :
+theorem isEmpty_starHomotopyEquiv_id_zero_of_unital_of_nontrivial (A B : Type*) [CStarAlgebra A]
+    [Nontrivial A] [NonUnitalCStarAlgebra B] :
     IsEmpty (StarHomotopyEquiv (MappingCone (.id ℂ A)) (MappingCone (0 : A →⋆ₙₐ[ℂ] B))) :=
   ⟨fun e => not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial A B
     ((IsContractibleCStarAlgebra.iff_of_starHomotopyEquiv e).mp

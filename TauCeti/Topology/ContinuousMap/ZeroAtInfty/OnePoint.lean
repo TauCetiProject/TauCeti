@@ -38,8 +38,11 @@ punctured compact space `{x : K // x ≠ x₀}` and the evaluation-kernel subalg
   Hausdorff, the `toOnePoint` formula (`extendZero_eq_toOnePoint_comp`), range characterization,
   two-sided inverse identities with `restrictComplSingleton`, and sup-metric isometry / norm
   preservation;
-* `ContinuousMap.restrictComplSingletonStarAlgEquiv`: the isometric star-algebra isomorphism
-  `evalKerSubalgebra S A x₀ ≃⋆ₐ[S] C₀({x : K // x ≠ x₀}, A)` for compact Hausdorff `K`.
+* `ContinuousMap.restrictComplSingletonStarAlgEquiv`: the star-algebra isomorphism
+  `evalKerSubalgebra S A x₀ ≃⋆ₐ[S] C₀({x : K // x ≠ x₀}, A)` for compact Hausdorff `K`, which is
+  an isometry (`ContinuousMap.isometry_restrictComplSingletonStarAlgEquiv`) when `A` carries a
+  `PseudoMetricSpace` (and preserves the ambient supremum norm `‖F.val‖` via
+  `ContinuousMap.norm_restrictComplSingletonStarAlgEquiv` for a `NonUnitalSeminormedRing`).
 -/
 
 public section
@@ -166,7 +169,7 @@ theorem extendZero_apply_self [TopologicalSpace β] [Zero β] {x₀ : K}
 theorem extendZero_apply_of_ne [TopologicalSpace β] [Zero β] {x₀ x : K} (hx : x ≠ x₀)
     (g : C₀({x : K // x ≠ x₀}, β)) :
     g.extendZero x = g ⟨x, hx⟩ :=
-  extendByZero_apply_mem (TauCeti.isOpenEmbedding_complSingleton x₀) g ⟨x, hx⟩
+  extendByZero_apply (TauCeti.isOpenEmbedding_complSingleton x₀) g ⟨x, hx⟩
 
 /-- `g.extendZero` is `g.toOnePoint` composed with `(onePointComplSingletonHomeomorph x₀).symm`. -/
 theorem extendZero_eq_toOnePoint_comp [CompactSpace K] [TopologicalSpace β] [Zero β] {x₀ : K}
@@ -184,7 +187,7 @@ theorem extendZero_eq_toOnePoint_comp [CompactSpace K] [TopologicalSpace β] [Ze
 theorem extendZero_apply_coe [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) (x : {x : K // x ≠ x₀}) :
     g.extendZero x.val = g x :=
-  extendByZero_apply_mem (TauCeti.isOpenEmbedding_complSingleton x₀) g x
+  extendByZero_apply (TauCeti.isOpenEmbedding_complSingleton x₀) g x
 
 /-- As a bare function `K → β`, `g.extendZero` is `Function.extend Subtype.val g 0`. -/
 theorem coe_extendZero_eq_extend [TopologicalSpace β] [Zero β] {x₀ : K}
@@ -316,7 +319,7 @@ noncomputable def restrictComplSingletonStarAlgEquiv [CommSemiring S] [NonUnital
     [TopologicalSpace A] [IsTopologicalSemiring A] [StarAddMonoid A] [ContinuousStar A] [Module S A]
     [ContinuousConstSMul S A] (x₀ : K) :
     evalKerSubalgebra S A x₀ ≃⋆ₐ[S] C₀({x : K // x ≠ x₀}, A) :=
-  restrictStarAlgEquivOfNotMemRange S A (TauCeti.isOpenEmbedding_complSingleton x₀)
+  restrictStarAlgEquivOfRangeComplSingleton S A (TauCeti.isOpenEmbedding_complSingleton x₀)
     (TauCeti.notMem_range_complSingleton_iff x₀)
 
 /-- `restrictComplSingletonStarAlgEquiv S A x₀` applies `ContinuousMap.restrictComplSingleton` to
@@ -328,7 +331,7 @@ theorem restrictComplSingletonStarAlgEquiv_apply [CommSemiring S] [NonUnitalNonA
     restrictComplSingletonStarAlgEquiv S A x₀ F =
       F.val.restrictComplSingleton (mem_evalKerSubalgebra.mp F.property) := by
   ext x
-  rw [restrictComplSingletonStarAlgEquiv, restrictStarAlgEquivOfNotMemRange_apply,
+  rw [restrictComplSingletonStarAlgEquiv, restrictStarAlgEquivOfRangeComplSingleton_apply,
     restrictComplSingleton_apply]
 
 /-- The inverse of `restrictComplSingletonStarAlgEquiv S A x₀` coerces to `extendZero`. -/
@@ -338,15 +341,15 @@ theorem coe_restrictComplSingletonStarAlgEquiv_symm_apply [CommSemiring S]
     [ContinuousStar A] [Module S A] [ContinuousConstSMul S A] (x₀ : K)
     (g : C₀({x : K // x ≠ x₀}, A)) :
     ((restrictComplSingletonStarAlgEquiv S A x₀).symm g : C(K, A)) = g.extendZero := by
-  rw [restrictComplSingletonStarAlgEquiv, coe_restrictStarAlgEquivOfNotMemRange_symm_apply,
+  rw [restrictComplSingletonStarAlgEquiv, coe_restrictStarAlgEquivOfRangeComplSingleton_symm_apply,
     ZeroAtInftyContinuousMap.extendZero]
 
-/-- `restrictComplSingletonStarAlgEquiv` preserves the supremum norm. -/
-theorem norm_restrictComplSingletonStarAlgEquiv [CommRing S]
+/-- `restrictComplSingletonStarAlgEquiv` preserves the ambient supremum norm `‖F.val‖`. -/
+theorem norm_restrictComplSingletonStarAlgEquiv [CommSemiring S]
     [NonUnitalSeminormedRing E] [StarAddMonoid E] [ContinuousStar E] [Module S E]
     [ContinuousConstSMul S E] (x₀ : K) (F : evalKerSubalgebra S E x₀) :
-    ‖restrictComplSingletonStarAlgEquiv S E x₀ F‖ = ‖F‖ :=
-  norm_restrictStarAlgEquivOfNotMemRange
+    ‖restrictComplSingletonStarAlgEquiv S E x₀ F‖ = ‖F.val‖ :=
+  norm_restrictStarAlgEquivOfRangeComplSingleton
     (TauCeti.isOpenEmbedding_complSingleton x₀)
     (TauCeti.notMem_range_complSingleton_iff x₀) F
 
@@ -355,7 +358,7 @@ theorem isometry_restrictComplSingletonStarAlgEquiv [CommSemiring S]
     [NonUnitalNonAssocSemiring A] [PseudoMetricSpace A] [IsTopologicalSemiring A]
     [StarAddMonoid A] [ContinuousStar A] [Module S A] [ContinuousConstSMul S A] (x₀ : K) :
     Isometry (restrictComplSingletonStarAlgEquiv S A x₀) :=
-  isometry_restrictStarAlgEquivOfNotMemRange
+  isometry_restrictStarAlgEquivOfRangeComplSingleton
     (TauCeti.isOpenEmbedding_complSingleton x₀)
     (TauCeti.notMem_range_complSingleton_iff x₀)
 

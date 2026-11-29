@@ -30,8 +30,9 @@ public import Mathlib.Data.Set.Function
   outside the pair `{f b, f c}`.
 * `Function.eq_of_comp_eq_of_eqOn_compl`: two functions agreeing after precomposition with `f`
   and outside `Set.range f` are equal.
-* `Function.extend_mem_of_notMem_image`: extending `f` along an injective map `e` with a fallback
-  taking values in `V` outside `Set.range e` lands in `V` off `e '' K` whenever `Kᶜ ⊆ f ⁻¹' V`.
+* `Function.Injective.extend_mem_of_notMem_image`: extending `f` along an injective map `e`
+  with a fallback taking values in `V` outside `Set.range e` lands in `V` off `e '' K` whenever
+  `Kᶜ ⊆ f ⁻¹' V`.
 * `Function.Injective.val_mem_of_subset_insert`: an injective map into a set `T ⊆ insert z₀ S`
   sends every point other than a preimage of `z₀` into `S`.
 * `Function.Injective.eq_of_apply_eq_of_range_inter_subset_singleton`: if `f` is injective,
@@ -90,6 +91,8 @@ theorem eq_of_comp_eq_of_eqOn_compl {ι : Sort*} {α β : Type*} (f : ι → α)
     (h₁ : g₁ ∘ f = g₂ ∘ f) (h₂ : EqOn g₁ g₂ (range f)ᶜ) : g₁ = g₂ :=
   (eqOn_univ g₁ g₂).mp <| union_compl_self (range f) ▸ (eqOn_range.mpr h₁).union h₂
 
+namespace Injective
+
 /-- Extending `f : α → γ` along an injective map `e : α → β` with fallback `g' : β → γ` lands in
 `V` at every `z ∉ e '' K` provided `Kᶜ ⊆ f ⁻¹' V` and `g'` takes values in `V` outside
 `Set.range e`. -/
@@ -103,8 +106,6 @@ theorem extend_mem_of_notMem_image {α β γ : Type*} {e : α → β} (he : Inje
     exact hKV fun hx => hz (mem_image_of_mem e hx)
   · rw [extend_apply' f g' z hze]
     exact hg' z hze
-
-namespace Injective
 
 /-- An injective map fixing every point outside `K` maps `K` into itself. -/
 theorem mapsTo_of_eq_self {α : Type*} {f : α → α} (hf : Injective f) {K : Set α}

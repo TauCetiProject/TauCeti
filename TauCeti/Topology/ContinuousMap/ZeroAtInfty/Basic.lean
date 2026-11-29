@@ -20,10 +20,12 @@ equivalences:
 * `ZeroAtInftyContinuousMap.instIsBoundedSMul`: a bounded scalar action on `β` induces one on
   `C₀(α, β)`, so for instance `C₀(α, R)` is a module with contractive action over a seminormed
   ring `R`;
-* `ZeroAtInftyContinuousMap.instDistribMulAction`: a continuous distributive monoid action on an
-  additive topological monoid `β` induces a distributive monoid action on `C₀(α, β)`;
-* `ZeroAtInftyContinuousMap.instContinuousConstSMul`: a continuous distributive scalar action
-  on an additive uniform group `β` induces continuous fixed-scalar multiplication on `C₀(α, β)`;
+* `ZeroAtInftyContinuousMap.instDistribMulAction`: a distributive monoid action on an
+  additive topological monoid `β` where each fixed scalar acts continuously induces a distributive
+  monoid action on `C₀(α, β)`;
+* `ZeroAtInftyContinuousMap.instContinuousConstSMul`: a distributive scalar action on an
+  additive uniform group `β` where each fixed scalar acts continuously induces continuous
+  fixed-scalar multiplication on `C₀(α, β)`;
 * `ZeroAtInftyContinuousMap.norm_le` and `ZeroAtInftyContinuousMap.norm_eq_iSup_norm`: the norm
   on `C₀(α, β)` is the supremum of the pointwise norms;
 * `ZeroAtInftyContinuousMap.evalCLM`: evaluation at a point as a continuous linear map over an
@@ -67,15 +69,16 @@ instance instIsBoundedSMul {𝕜 : Type*} [PseudoMetricSpace 𝕜] [Zero 𝕜] [
 
 end PseudoMetric
 
-/-- A continuous distributive monoid action on an additive topological monoid induces a pointwise
-distributive monoid action on `C₀(α, β)`. -/
+/-- A distributive monoid action on an additive topological monoid in which each fixed scalar acts
+continuously induces a pointwise distributive monoid action on `C₀(α, β)`. -/
 instance instDistribMulAction [TopologicalSpace β] [AddMonoid β] [ContinuousAdd β]
     {R : Type*} [Monoid R] [DistribMulAction R β] [ContinuousConstSMul R β] :
     DistribMulAction R C₀(α, β) :=
   fast_instance% FunLike.distribMulAction
 
-/-- A continuous distributive scalar action on an additive uniform group induces continuous
-fixed-scalar multiplication on functions vanishing at infinity, with their sup metric. -/
+/-- A distributive scalar action on an additive uniform group in which each fixed scalar acts
+continuously induces continuous fixed-scalar multiplication on functions vanishing at infinity, with
+their sup metric. -/
 -- Prefer the existing continuity instances obtained from bounded scalar actions.
 instance (priority := 90) instContinuousConstSMul
     [PseudoMetricSpace β] [AddGroup β] [IsUniformAddGroup β]

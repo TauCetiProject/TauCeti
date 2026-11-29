@@ -18,10 +18,11 @@ topological embedding `e : X → Y` (with no separation assumption on `Y`), rest
 `g : C₀(Y, R)` that vanishes outside `Set.range e` along `e` produces a function
 `ZeroAtInftyContinuousMap.restrictOfEqZero he g hg : C₀(X, R)`.
 
-Together these operations identify `C₀(X, R)` isometrically with the subspace of `C₀(Y, R)`
-consisting of functions vanishing outside `Set.range e`. Key instances are the inclusions of open
-intervals `(0, 1) ↪ (0, 1] ↪ [0, 1]`, which identify the suspension and cone of a normed or
-C⋆-algebra with the endpoint-vanishing ideals of the cone and path algebras.
+Together these operations identify `C₀(X, R)` with the subspace of `C₀(Y, R)` consisting of
+functions vanishing outside `Set.range e`; when `R` is a pointed pseudometric space (or normed
+group), this identification is isometric. Key instances are the inclusions of open intervals
+`(0, 1) ↪ (0, 1] ↪ [0, 1]`, which identify the suspension and cone of a normed or C⋆-algebra
+with the endpoint-vanishing ideals of the cone and path algebras.
 
 ## Main declarations
 
@@ -31,8 +32,10 @@ C⋆-algebra with the endpoint-vanishing ideals of the cone and path algebras.
   composition.
 * `ZeroAtInftyContinuousMap.norm_extendByZero` and `ZeroAtInftyContinuousMap.isometry_extendByZero`:
   extension by zero preserves the supremum norm and is an isometry.
-* `ZeroAtInftyContinuousMap.restrictOfEqZero`: restrict `g : C₀(Y, R)` vanishing outside
-  `Set.range e` along an embedding `e : X → Y` to `C₀(X, R)`.
+* `ZeroAtInftyContinuousMap.restrictOfEqZero` and
+  `ZeroAtInftyContinuousMap.continuous_restrictOfEqZero`: restrict `g : C₀(Y, R)` vanishing outside
+  `Set.range e` along an embedding `e : X → Y` to `C₀(X, R)`, continuously in families for pointed
+  pseudometric codomains.
 * `ZeroAtInftyContinuousMap.range_extendByZero`: the range of `extendByZero he` is
   `{g : C₀(Y, R) | ∀ y ∉ Set.range e, g y = 0}`.
 -/
@@ -81,18 +84,18 @@ noncomputable def extendByZero (he : IsOpenEmbedding e) (f : C₀(X, R)) : C₀(
       have hcl : closure (e '' K) ⊆ range e :=
         (hK.image he.continuous).closure_subset_of_isOpen he.isOpen_range (image_subset_range e K)
       refine mem_of_superset (isClosed_closure.isOpen_compl.mem_nhds fun hyc => hy (hcl hyc))
-        fun z hz => Function.extend_mem_of_notMem_image he.injective f (0 : Y → R) hKV
+        fun z hz => he.injective.extend_mem_of_notMem_image f (0 : Y → R) hKV
           (fun _ _ => mem_of_mem_nhds hV) fun hzk => hz (subset_closure hzk)
   zero_at_infty' := fun V hV => by
     obtain ⟨K, hK, hKV⟩ := mem_cocompact.mp (zero_at_infty f hV)
     exact mem_cocompact.mpr ⟨e '' K, hK.image he.continuous, fun z hz =>
-      Function.extend_mem_of_notMem_image he.injective f (0 : Y → R) hKV
+      he.injective.extend_mem_of_notMem_image f (0 : Y → R) hKV
         (fun _ _ => mem_of_mem_nhds hV) hz⟩
 
 theorem coe_extendByZero (he : IsOpenEmbedding e) (f : C₀(X, R)) :
     ⇑(extendByZero he f) = Function.extend e f (0 : Y → R) := (rfl)
 
-@[simp] theorem extendByZero_apply_mem (he : IsOpenEmbedding e) (f : C₀(X, R)) (x : X) :
+@[simp] theorem extendByZero_apply (he : IsOpenEmbedding e) (f : C₀(X, R)) (x : X) :
     extendByZero he f (e x) = f x := he.injective.extend_apply f (0 : Y → R) x
 
 theorem extendByZero_apply_of_notMem (he : IsOpenEmbedding e) (f : C₀(X, R)) {y : Y}
@@ -112,7 +115,7 @@ theorem extendByZero_comp {Z : Type*} [TopologicalSpace Z] [R1Space Z] {e₁ : X
 
 theorem extendByZero_injective (he : IsOpenEmbedding e) :
     Function.Injective (extendByZero (R := R) he) := fun f g h =>
-  ext fun x => by rw [← extendByZero_apply_mem he f x, ← extendByZero_apply_mem he g x, h]
+  ext fun x => by rw [← extendByZero_apply he f x, ← extendByZero_apply he g x, h]
 
 @[simp] theorem extendByZero_inj (he : IsOpenEmbedding e) {f g : C₀(X, R)} :
     extendByZero he f = extendByZero he g ↔ f = g := (extendByZero_injective he).eq_iff
@@ -157,7 +160,7 @@ def restrictOfEqZero (he : IsEmbedding e) (g : C₀(Y, R)) (hg : ∀ y ∉ range
 @[simp]
 theorem restrictOfEqZero_extendByZero [R1Space Y] (he : IsOpenEmbedding e) (f : C₀(X, R)) :
     restrictOfEqZero he.isEmbedding (extendByZero he f)
-      (fun _ hy => extendByZero_apply_of_notMem he f hy) = f := ext (extendByZero_apply_mem he f)
+      (fun _ hy => extendByZero_apply_of_notMem he f hy) = f := ext (extendByZero_apply he f)
 
 @[simp] theorem extendByZero_restrictOfEqZero [R1Space Y] (he : IsOpenEmbedding e) (g : C₀(Y, R))
     (hg : ∀ y ∉ range e, g y = 0) :
@@ -230,14 +233,35 @@ theorem isometry_extendByZero [R1Space Y] (he : IsOpenEmbedding e) :
       refine (BoundedContinuousFunction.dist_le dist_nonneg).mpr fun y => ?_
       by_cases hy : y ∈ range e
       · obtain ⟨x, rfl⟩ := hy
-        simpa only [toBCF_apply, extendByZero_apply_mem, ← dist_toBCF_eq_dist] using
+        simpa only [toBCF_apply, extendByZero_apply, ← dist_toBCF_eq_dist] using
           BoundedContinuousFunction.dist_coe_le_dist (f := f.toBCF) (g := g.toBCF) x
       · simp [extendByZero_apply_of_notMem he _ hy, dist_nonneg]
     · rw [← dist_toBCF_eq_dist]
       refine (BoundedContinuousFunction.dist_le dist_nonneg).mpr fun x => ?_
-      simpa only [toBCF_apply, extendByZero_apply_mem, ← dist_toBCF_eq_dist] using
+      simpa only [toBCF_apply, extendByZero_apply, ← dist_toBCF_eq_dist] using
         BoundedContinuousFunction.dist_coe_le_dist
           (f := (extendByZero he f).toBCF) (g := (extendByZero he g).toBCF) (e x)
+
+/-- Restricting two functions in `C₀(Y, β)` vanishing outside `Set.range e` along an embedding `e`
+does not increase the supremum distance. -/
+theorem dist_restrictOfEqZero_le (he : IsEmbedding e) (g₁ g₂ : C₀(Y, β))
+    (hg₁ : ∀ y ∉ range e, g₁ y = 0) (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
+    dist (restrictOfEqZero he g₁ hg₁) (restrictOfEqZero he g₂ hg₂) ≤ dist g₁ g₂ := by
+  rw [← dist_toBCF_eq_dist]
+  refine (BoundedContinuousFunction.dist_le dist_nonneg).mpr fun x => ?_
+  simpa only [toBCF_apply, restrictOfEqZero_apply, ← dist_toBCF_eq_dist] using
+    BoundedContinuousFunction.dist_coe_le_dist (f := g₁.toBCF) (g := g₂.toBCF) (e x)
+
+/-- A continuous family `G : ι → C₀(Y, β)` vanishing outside `Set.range e` restricts continuously
+to `C₀(X, β)` along an embedding `e : X → Y`. -/
+theorem continuous_restrictOfEqZero {ι : Type*} [TopologicalSpace ι] (he : IsEmbedding e)
+    {G : ι → C₀(Y, β)} (hG_cont : Continuous G) (hG : ∀ i y, y ∉ range e → G i y = 0) :
+    Continuous fun i => restrictOfEqZero he (G i) (hG i) :=
+  continuous_iff_continuousAt.mpr fun i₀ =>
+    tendsto_iff_dist_tendsto_zero.mpr <|
+      squeeze_zero (fun _ => dist_nonneg)
+        (fun i => dist_restrictOfEqZero_le he (G i) (G i₀) (hG i) (hG i₀))
+        (tendsto_iff_dist_tendsto_zero.mp hG_cont.continuousAt)
 
 end PseudoMetric
 

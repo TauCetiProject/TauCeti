@@ -381,6 +381,7 @@ namespace IsContractibleCStarAlgebra
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
+/-- A contractible C⋆-algebra has no nonzero idempotents. -/
 theorem eq_zero_of_isIdempotentElem (hA : IsContractibleCStarAlgebra A) {e : A}
     (he : IsIdempotentElem e) : e = 0 := let ⟨H⟩ := hA; H.eq_zero_of_isIdempotentElem he
 
@@ -392,10 +393,12 @@ theorem of_starHomotopyEquiv (e : StarHomotopyEquiv A B) (hA : IsContractibleCSt
   exact e.right_inv.symm.trans <|
     hzero ▸ ⟨(H.compRight e.invFun).compLeft e.toFun (map_continuous e.toFun)⟩
 
+/-- Contractibility of C⋆-algebras is invariant under `StarHomotopyEquiv`. -/
 theorem iff_of_starHomotopyEquiv (e : StarHomotopyEquiv A B) :
     IsContractibleCStarAlgebra A ↔ IsContractibleCStarAlgebra B :=
   ⟨of_starHomotopyEquiv e, of_starHomotopyEquiv e.symm⟩
 
+/-- Contractibility of C⋆-algebras is invariant under `⋆`-algebra isomorphism. -/
 theorem iff_of_starAlgEquiv (e : A ≃⋆ₐ[ℂ] B) :
     IsContractibleCStarAlgebra A ↔ IsContractibleCStarAlgebra B :=
   iff_of_starHomotopyEquiv (.ofStarAlgEquiv e)
