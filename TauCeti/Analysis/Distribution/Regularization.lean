@@ -68,6 +68,7 @@ derivatives are `o(‖h‖)` uniformly, so its image under `T` is `o(‖h‖)` a
 * `Distribution.translatePairing_iteratedLineDerivOp`: moving iterated directional derivatives
   from `T` onto the kernel `ρ`.
 * `Distribution.iteratedFDerivAlong_translatePairing`,
+  `Distribution.iteratedFDerivAlong_translatePairing_of_mapsTo`,
   `Distribution.iteratedFDerivAlong_translatePairing_eq`: iterated directional derivatives of the
   regularization are given by `(∂^{vs.get} T).translatePairing ρ`, equivalently by pairing `T` with
   the derivatives of `z ↦ ρ (y - z)`.
@@ -317,6 +318,15 @@ theorem iteratedFDerivAlong_translatePairing_eq (T : 𝓓'(Ω, F)) {ρ : 𝓓(V,
     (hφ y).trans <| by
       simpa only [List.ofFn_get] using
         (TestFunction.smul_neg_one_pow_iteratedLineDerivOp_sub_apply ρ vs.get y x).symm
+
+/-- **Iterated directional derivatives of a regularization.** At an admissible translation `x`, the
+iterated directional derivative of `T.translatePairing ρ` along `vs` is `T` applied to
+`ρ.translateIteratedFDerivAlong hx vs`. -/
+theorem iteratedFDerivAlong_translatePairing_of_mapsTo (T : 𝓓'(Ω, F)) (ρ : 𝓓(V, ℝ)) {x : E}
+    (hx : MapsTo (· + x) (tsupport ρ) Ω) (vs : List E) :
+    TauCeti.iteratedFDerivAlong ℝ vs (T.translatePairing ρ) x =
+      T (ρ.translateIteratedFDerivAlong hx vs) :=
+  iteratedFDerivAlong_translatePairing_eq T hx vs (ρ.translateIteratedFDerivAlong_apply hx vs)
 
 /-- **Regularizations are smooth.** The regularization `x ↦ T (ρ (· - x))` is smooth on the open
 set of translations for which `ρ (· - x)` is supported in `Ω`. -/

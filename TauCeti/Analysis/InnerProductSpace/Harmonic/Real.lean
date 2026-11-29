@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Topology.FilledIn
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Linear
 
 /-!
 # One-dimensional harmonic functions
@@ -62,13 +63,9 @@ theorem exists_affine_eqOn_of_harmonicOnNhd_real {V : Set ℝ} (hVo : IsOpen V)
 
 /-- Every affine function on `ℝ` is harmonic everywhere. -/
 theorem harmonicOnNhd_affine_real (a b : ℝ) :
-    HarmonicOnNhd (fun y : ℝ ↦ a * y + b) univ := fun _ _ ↦ by
-  refine ⟨(contDiff_const.mul contDiff_id |>.add contDiff_const).contDiffAt,
-    Eventually.of_forall fun y ↦ ?_⟩
-  have hd : deriv (fun z : ℝ ↦ a * z + b) = fun _ ↦ a := by
-    ext z
-    simp
-  simp [laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ, hd]
+    HarmonicOnNhd (fun y : ℝ ↦ a * y + b) univ := by
+  simpa [Pi.add_def, smul_eq_mul] using
+    ((a • ContinuousLinearMap.id ℝ ℝ).harmonicOnNhd univ).add (harmonicOnNhd_const b)
 
 /-- In dimension `1`, every function harmonic near a filled-in set `K ⊆ Ω` extends to a
 function harmonic on all of `Ω` that agrees with `h` on a neighbourhood of `K`. -/

@@ -211,19 +211,19 @@ namespace TestFunction
 open Set TopologicalSpace
 open scoped ContDiff Distributions Gradient InnerProductSpace
 
-/-- On `Ω`, the divergence of `φ b` is `φ div b + ⟪∇φ, b⟫`. -/
+/-- On an open set `W` containing `tsupport φ`, the divergence of `φ b` is `φ div b + ⟪∇φ, b⟫`. -/
 theorem divergenceCLM_smulOfContDiffOn {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {Ω : Opens F} {b : F → F}
-    (hb : ContDiffOn ℝ ∞ b Ω) (φ : 𝓓(Ω, ℝ))
-    {x : F} (hx : x ∈ Ω) :
-    divergenceCLM (φ.smulOfContDiffOn Ω.isOpen φ.tsupport_subset hb) x =
+    {W : Set F} (hW : IsOpen W) (φ : 𝓓(Ω, ℝ)) (hφW : tsupport (φ : F → ℝ) ⊆ W)
+    (hb : ContDiffOn ℝ ∞ b W) {x : F} (hx : x ∈ W) :
+    divergenceCLM (φ.smulOfContDiffOn hW hφW hb) x =
       φ x * LinearMap.trace ℝ F (fderiv ℝ b x : F →ₗ[ℝ] F) +
         ⟪∇ (φ : F → ℝ) x, b x⟫_ℝ := by
-  have hcoe : (φ.smulOfContDiffOn Ω.isOpen φ.tsupport_subset hb : F → F) = fun y ↦ φ y • b y :=
-    funext (φ.smulOfContDiffOn_apply Ω.isOpen φ.tsupport_subset hb)
+  have hcoe : (φ.smulOfContDiffOn hW hφW hb : F → F) = fun y ↦ φ y • b y :=
+    funext (φ.smulOfContDiffOn_apply hW hφW hb)
   rw [divergenceCLM_apply, hcoe, TauCeti.trace_fderiv_smul
       (φ.contDiff.differentiable (by simp) x)
-      ((hb.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt (by simp)), gradient,
+      ((hb.contDiffAt (hW.mem_nhds hx)).differentiableAt (by simp)), gradient,
     InnerProductSpace.toDual_symm_apply]
 
 end TestFunction
