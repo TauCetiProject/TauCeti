@@ -27,6 +27,8 @@ conclusion is available point by point on `s` rather than only after an extensio
 
 * `TauCeti.norm_map_of_dist_map_eq` — such a map preserves norms.
 * `TauCeti.real_inner_map_map_of_dist_map_eq` — such a map preserves the real inner product.
+* `TauCeti.map_smul_add_smul_of_inner_map_map` — a map preserving the real inner product into a
+  normed space is linear, again with no linearity or continuity assumed.
 
 This feeds the classification of the distance-preserving self-maps of a disc of `ℂ` about the
 origin, and that of the isometries of the Poincaré disc. There the map is given only on
@@ -79,5 +81,26 @@ theorem real_inner_map_map_of_dist_map_eq (h0 : (0 : E) ∈ s) (hg0 : g 0 = 0)
     norm_map_of_dist_map_eq h0 hg0 hg hw]
 
 end InnerProduct
+
+section Linear
+
+variable {E F : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] {g : E → F}
+
+/-- **A map preserving the real inner product is linear.** If `g` preserves the real inner product
+of every pair of points and its target is a normed (Hausdorff) space, then
+`g (a • z + b • w) = a • g z + b • g w`; no linearity, continuity or surjectivity is assumed. -/
+theorem map_smul_add_smul_of_inner_map_map (hg : ∀ z w, ⟪g z, g w⟫ = ⟪z, w⟫) (a b : ℝ) (z w : E) :
+    g (a • z + b • w) = a • g z + b • g w := by
+  -- The squared norm of the defect expands into inner products of values of `g`, which are those
+  -- of the defect `(a • z + b • w) - a • z - b • w = 0` in `E`.
+  have h : ⟪g (a • z + b • w) - a • g z - b • g w, g (a • z + b • w) - a • g z - b • g w⟫ =
+      ⟪(a • z + b • w) - a • z - b • w, (a • z + b • w) - a • z - b • w⟫ := by
+    simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, hg]
+  rw [add_sub_cancel_left, sub_self, inner_zero_left, inner_self_eq_zero, sub_sub,
+    sub_eq_zero] at h
+  exact h
+
+end Linear
 
 end TauCeti
