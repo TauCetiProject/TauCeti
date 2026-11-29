@@ -17,9 +17,9 @@ an index outside the image of the mutable-row embedding. The ambient algebra may
 noncommutative semiring, so these inverses are the underlying elements of chart units.
 
 Increasing the selected frozen set increases the chart algebra. Injective ambient transport
-commutes with its formation. Inverting all frozen coordinates gives the full chart evaluation
-range, rather than necessarily the whole ambient algebra: a faithful chart need not generate
-its ambient algebra.
+commutes with its formation, and a change of coefficient presentation does not affect it.
+Inverting all frozen coordinates gives the full chart evaluation range, rather than necessarily
+the whole ambient algebra: a faithful chart need not generate its ambient algebra.
 -/
 
 public section
@@ -121,6 +121,14 @@ theorem chartAlgebra_map (s : Seed c row u B)
     Set.image_image, map_monomial, ← map_inv, Units.coe_map,
     AlgHom.coe_toMonoidHom]
   rfl
+
+/-- A change of coefficient presentation keeps the chart, hence the chart algebra. -/
+@[simp]
+theorem chartAlgebra_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} (s : Seed c row u B) (f : c.Hom c')
+    (S : Set {i : I // i ∉ Set.range row}) :
+    (s.mapCoefficients f).chartAlgebra S = s.chartAlgebra S := by
+  simp only [chartAlgebra, mapCoefficients_monomial]
 
 /-- Every selected chart algebra lies in the full based-chart evaluation range. -/
 theorem chartAlgebra_le_range (s : Seed c row u B)
