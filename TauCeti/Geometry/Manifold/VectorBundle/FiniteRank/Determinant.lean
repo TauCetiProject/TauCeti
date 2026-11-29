@@ -36,6 +36,12 @@ variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
   {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   [TopologicalSpace HB] [ChartedSpace HB B] {I : ModelWithCorners 𝕜 EB HB} {n : ℕ∞ω}
 
+private theorem contMDiff_totalSpaceMap_eqToHom {A D : FiniteRankBundleCore 𝕜 B} (h : A = D) :
+    ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
+      (eqToHom h).totalSpaceMap := by
+  subst h
+  exact CoordinateHom.contMDiff_totalSpaceMap_id _
+
 /-- For `r = A.rank`, `detExteriorPowerIso A hr` induces a `C^n` diffeomorphism of total spaces
 between `A.det` and `(exteriorPower 𝕜 B r).obj A`. -/
 noncomputable def detExteriorPowerDiffeomorph (A : FiniteRankBundleCore 𝕜 B) {r : ℕ}
@@ -43,22 +49,24 @@ noncomputable def detExteriorPowerDiffeomorph (A : FiniteRankBundleCore 𝕜 B) 
     A.det.core.TotalSpace ≃ₘ^n⟮I.prod 𝓘(𝕜, Fin A.det.rank → 𝕜),
       I.prod 𝓘(𝕜, Fin ((exteriorPower 𝕜 B r).obj A).rank → 𝕜)⟯
         ((exteriorPower 𝕜 B r).obj A).core.TotalSpace :=
-  constIsoDiffeomorph (fun i ↦ localTriv_baseSet_det A i)
-    ((detScalarEquiv A).trans (ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr).symm)
-    fun i j x _ _ ↦ coordChange_comp_detExteriorPower A hr i j x
+  isoToDiffeomorph (detExteriorPowerIso A hr)
+    (by
+      rw [detExteriorPowerIso_hom]
+      exact contMDiff_totalSpaceMap_eqToHom (I := I) (n := n) _)
+    (by
+      rw [detExteriorPowerIso_inv]
+      exact contMDiff_totalSpaceMap_eqToHom (I := I) (n := n) _)
 
 @[simp] theorem coe_detExteriorPowerDiffeomorph (A : FiniteRankBundleCore 𝕜 B) {r : ℕ}
     (hr : A.rank = r) :
-    ⇑(detExteriorPowerDiffeomorph A hr I n) = (detExteriorPowerIso A hr).hom.totalSpaceMap := by
-  rw [detExteriorPowerIso_def]
-  exact coe_constIsoDiffeomorph _ _ _
+    ⇑(detExteriorPowerDiffeomorph A hr I n) = (detExteriorPowerIso A hr).hom.totalSpaceMap :=
+  coe_isoToDiffeomorph _ _ _
 
 @[simp] theorem coe_detExteriorPowerDiffeomorph_symm (A : FiniteRankBundleCore 𝕜 B) {r : ℕ}
     (hr : A.rank = r) :
     ⇑(detExteriorPowerDiffeomorph A hr I n).symm =
-      (detExteriorPowerIso A hr).inv.totalSpaceMap := by
-  rw [detExteriorPowerIso_def]
-  exact coe_constIsoDiffeomorph_symm _ _ _
+      (detExteriorPowerIso A hr).inv.totalSpaceMap :=
+  coe_isoToDiffeomorph_symm _ _ _
 
 /-- A bundle map between `C^n` cores of rank `r` with `C^n` total-space map induces a `C^n`
 total-space map on determinant line cores. -/

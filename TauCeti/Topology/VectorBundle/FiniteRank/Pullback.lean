@@ -546,10 +546,9 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     FiberBundle.pullback_trivializationAt' (F := F) (E := E) f k
   dsimp only [pullback, ofLinearEquiv]; congr
   · funext i
-    rw [VectorBundleCore.baseSet_congrModel, VectorBundleCore.baseSet_congrModel]
-    change ⇑f ⁻¹' ((pointIndexedCore 𝕜 F E).localTriv (f i)).baseSet =
-      ((pointIndexedCore 𝕜 F ((⇑f) *ᵖ E)).localTriv i).baseSet
-    rw [pointIndexedCore_localTriv_baseSet, pointIndexedCore_localTriv_baseSet, htriv i,
+    rw [VectorBundleCore.baseSet_congrModel, VectorBundleCore.baseSet_congrModel,
+      VectorBundleCore.baseSet_at, VectorBundleCore.baseSet_at,
+      pointIndexedCore_localTriv_baseSet, pointIndexedCore_localTriv_baseSet, htriv i,
       Trivialization.pullback_baseSet]
   · funext x
     exact ((VectorBundleCore.indexAt_congrModel _ _ x).trans

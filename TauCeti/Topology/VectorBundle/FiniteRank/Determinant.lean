@@ -63,63 +63,20 @@ theorem detScalarEquiv_coordChange_det (A : FiniteRankBundleCore 𝕜 B) (i j x 
       (A.core.coordChange i j x).det * detScalarEquiv A v := by
   rw [coordChange_det]; simp [detScalarEquiv_apply]
 
-/-- Identifying `Fin A.det.rank → 𝕜` with `Fin ((exteriorPower 𝕜 B r).obj A).rank → 𝕜` via
-`detScalarEquiv A` and `ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr` intertwines the
-transitions of `A.det` and `(exteriorPower 𝕜 B r).obj A`. -/
-theorem coordChange_comp_detExteriorPower (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hr : A.rank = r)
-    (i j x : B) :
-    (((detScalarEquiv A).trans (ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr).symm :
-        (Fin A.det.rank → 𝕜) ≃L[𝕜]
-          (Fin ((exteriorPower 𝕜 B r).obj A).rank → 𝕜)).toContinuousLinearMap.comp
-        (A.det.core.coordChange i j x)) =
-      (((exteriorPower 𝕜 B r).obj A).core.coordChange i j x).comp
-        (((detScalarEquiv A).trans (ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr).symm :
-          (Fin A.det.rank → 𝕜) ≃L[𝕜]
-            (Fin ((exteriorPower 𝕜 B r).obj A).rank → 𝕜)).toContinuousLinearMap) := by
-  subst hr; ext u : 1
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, coordChange_det,
-    coordChange_exteriorPower_obj, ContinuousLinearMap.exteriorPowerCoords_self]
-  simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe,
-    map_smul]
-  -- `((exteriorPower 𝕜 B A.rank).obj A).rank` is definitionally `A.rank.choose A.rank`.
-  rfl
-
-/-- For `r = A.rank`, the determinant core `A.det` is canonically isomorphic to the `r`th exterior
-power `(exteriorPower 𝕜 B r).obj A`, preserving scalar coordinates. -/
+/-- For `r = A.rank`, the determinant core `A.det` is canonically equal (hence isomorphic) to
+the `r`th exterior power `(exteriorPower 𝕜 B r).obj A`. -/
 noncomputable def detExteriorPowerIso (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hr : A.rank = r) :
     A.det ≅ (exteriorPower 𝕜 B r).obj A :=
-  constIso (fun i ↦ (localTriv_baseSet_det A i).le)
-    ((detScalarEquiv A).trans (ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr).symm)
-    fun i j x _ _ ↦ coordChange_comp_detExteriorPower A hr i j x
+  eqToIso ((det_def A).trans (congrArg (fun r ↦ (exteriorPower 𝕜 B r).obj A) hr))
 
-/-- Definitional presentation of `detExteriorPowerIso` as a constant-equivalence isomorphism. -/
-theorem detExteriorPowerIso_def (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hr : A.rank = r) :
-    detExteriorPowerIso A hr =
-      constIso (D := (exteriorPower 𝕜 B r).obj A) (fun i ↦ (localTriv_baseSet_det A i).le)
-        ((detScalarEquiv A).trans (ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr).symm)
-        fun i j x _ _ ↦ coordChange_comp_detExteriorPower A hr i j x := (rfl)
+@[simp] theorem detExteriorPowerIso_hom (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hr : A.rank = r) :
+    (detExteriorPowerIso A hr).hom =
+      eqToHom ((det_def A).trans (congrArg (fun r ↦ (exteriorPower 𝕜 B r).obj A) hr)) := (rfl)
 
-/-- The forward map of `detExteriorPowerIso` preserves scalar coordinates. -/
-theorem topExteriorScalarEquiv_fiberMap_detExteriorPowerIso_hom
-    (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hr : A.rank = r) (x : B) (u : Fin A.det.rank → 𝕜) :
-    ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr
-        ((detExteriorPowerIso A hr).hom.fiberMap x u) =
-      detScalarEquiv A u := by
-  rw [detExteriorPowerIso]
-  exact (congrArg (ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr)
-    (DFunLike.congr_fun (fiberMap_constIso_hom _ _ _ x) u)).trans
-    ((ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr).apply_symm_apply _)
-
-/-- The inverse map of `detExteriorPowerIso` preserves scalar coordinates. -/
-theorem detScalarEquiv_fiberMap_detExteriorPowerIso_inv
-    (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hr : A.rank = r) (x : B)
-    (w : Fin (((exteriorPower 𝕜 B r).obj A).rank) → 𝕜) :
-    detScalarEquiv A ((detExteriorPowerIso A hr).inv.fiberMap x w) =
-      ContinuousLinearEquiv.topExteriorScalarEquiv 𝕜 hr w := by
-  rw [detExteriorPowerIso]
-  exact (congrArg (detScalarEquiv A)
-    (DFunLike.congr_fun (fiberMap_constIso_inv _ _ _ x) w)).trans
-    ((detScalarEquiv A).apply_symm_apply _)
+@[simp] theorem detExteriorPowerIso_inv (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hr : A.rank = r) :
+    (detExteriorPowerIso A hr).inv =
+      eqToHom ((det_def A).trans (congrArg (fun r ↦ (exteriorPower 𝕜 B r).obj A) hr)).symm :=
+  (rfl)
 
 /-- The bundle map on determinant line cores induced by `f : A ⟶ D` between two cores of rank `r`,
 transporting `(exteriorPower 𝕜 B r).map f` across `detExteriorPowerIso`. -/
@@ -186,12 +143,17 @@ theorem detScalarEquiv_fiberMap_detMap (r : ℕ) {A D : FiniteRankBundleCore �
   rcases D with ⟨nD, cD, hcD⟩
   dsimp only at hA hD
   subst hA hD
-  rw [detMap, fiberMap_comp, fiberMap_comp, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, detScalarEquiv_fiberMap_detExteriorPowerIso_inv,
-    fiberMap_exteriorPower_map, normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
-  exact (ContinuousLinearMap.topExteriorScalarEquiv_exteriorPowerCoords_self
-    (f.fiberMap x) _).trans
-    (congrArg _ (topExteriorScalarEquiv_fiberMap_detExteriorPowerIso_hom _ _ _ _))
+  have hmap (w) (i) :
+      (((exteriorPower 𝕜 B nD).map f).fiberMap x w) i =
+        (f.fiberMap x).det * w (Fin.cast (by simp) i) :=
+    (congrFun (DFunLike.congr_fun
+      ((fiberMap_exteriorPower_map nD f x).trans
+        (ContinuousLinearMap.exteriorPowerCoords_self (f.fiberMap x))) w) i).trans rfl
+  rw [detScalarEquiv_apply, detMap, fiberMap_comp, fiberMap_comp, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, detExteriorPowerIso_inv, fiberMap_eqToHom_apply, hmap,
+    detExteriorPowerIso_hom, fiberMap_eqToHom_apply,
+    normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
+  rfl
 
 /-- If `f.fiberMap x` acts in normalized `Fin r → 𝕜` coordinates as `T`, then on scalar
 coordinates `detMap r f hA hD` multiplies by `T.det`. -/
