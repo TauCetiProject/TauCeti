@@ -8,7 +8,10 @@ module
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
-# Linearity of Lebesgue integrals of `ENNReal.ofReal` finite sums
+# Lebesgue integrals of sums
+
+Without measurability the lower integral of an `ℝ≥0∞`-valued sum still bounds the sum of the
+lower integrals (`MeasureTheory.Measure.tsum_lintegral_le`).
 
 For almost everywhere measurable, almost everywhere nonnegative real functions `f i`, the map
 `ENNReal.ofReal` commutes almost everywhere with finite sums and nonnegative scalar multiples, so
@@ -76,3 +79,25 @@ theorem lintegral_ofReal_finsetSum_mul_toReal {c : ι → ℝ} {f : ι → α �
   exact lintegral_congr_ae ((hf_fin i hi).mono fun _ hx ↦ ENNReal.ofReal_toReal hx)
 
 end TauCeti
+
+namespace MeasureTheory
+
+open scoped ENNReal
+
+/-- The lower Lebesgue integral is superadditive over arbitrary families of extended
+nonnegative functions, without any measurability assumptions. -/
+theorem Measure.tsum_lintegral_le {α ι : Type*} [MeasurableSpace α] (μ : Measure α)
+    (f : ι → α → ℝ≥0∞) :
+    ∑' i, ∫⁻ x, f i x ∂μ ≤ ∫⁻ x, ∑' i, f i x ∂μ := by
+  classical
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun s ↦ ?_
+  have hs : ∑ i ∈ s, ∫⁻ x, f i x ∂μ ≤ ∫⁻ x, ∑ i ∈ s, f i x ∂μ := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert i s hi ih =>
+      simp only [Finset.sum_insert hi]
+      exact (add_le_add_right ih _).trans (le_lintegral_add _ _)
+  exact hs.trans (lintegral_mono fun _ ↦ sum_le_tsum _)
+
+end MeasureTheory
