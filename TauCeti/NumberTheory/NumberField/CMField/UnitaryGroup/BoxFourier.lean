@@ -38,7 +38,7 @@ open scoped NumberField
 namespace TauCeti.WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-  {n : Type*} [Fintype n] {S : Set (HeightOneSpectrum (𝓞 E))}
+  {n : Type*} [Fintype n]
 
 /-- **Orthogonality of the characters of `Ôⁿ ⧸ H`.** Let `H` be a subgroup of finite index
 of the integral vectors `Ôⁿ`, and `a` a vector such that `u ↦ ψ₀(u* a)` descends to `Ôⁿ ⧸ H`.
@@ -58,15 +58,12 @@ theorem sum_quotient_out_selfDualAddChar_star_dotProduct_eq_ite
     (Circle.coeHom.compAddChar W.selfDualAddChar).compAddMonoidHom
       (((dotProductBilin (FiniteAdeleRing (𝓞 E) E) (FiniteAdeleRing (𝓞 E) E) a).toAddMonoidHom.comp
         starAddEquiv.toAddMonoidHom).comp (piIntegralAdeles (𝓞 E) E n).subtype)
-  -- `χ` is by construction the coercion to `ℂ` of `ψ₀` composed with `u ↦ u* a`.
   have hχ (u : piIntegralAdeles (𝓞 E) E n) :
       χ u = W.selfDualAddChar (star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) := by
-    rw [AddChar.compAddMonoidHom_apply, MonoidHom.compAddChar_apply, Function.comp_apply,
-      AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-      dotProductBilin_apply_apply, AddEquiv.coe_toAddMonoidHom, starAddEquiv_apply,
-      AddSubgroup.coe_subtype, dotProduct_comm]
-    -- Mathlib defines `Circle.coeHom` as the coercion, with no separate evaluation lemma.
-    rfl
+    simp only [χ, AddChar.compAddMonoidHom_apply, MonoidHom.compAddChar_apply, Function.comp_apply,
+      AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, dotProductBilin_apply_apply,
+      AddEquiv.coe_toAddMonoidHom, starAddEquiv_apply, AddSubgroup.coe_subtype, dotProduct_comm]
+    exact Circle.coeHom_apply _
   have hχH : ∀ u ∈ H, χ u = 1 := by
     intro u hu
     rw [hχ, ha u hu, Circle.coe_one]
@@ -127,15 +124,18 @@ theorem exists_finset_sum_selfDualAddChar_star_dotProduct_eq_ite
     Finset.card_univ]
   -- The character of `y q` at `w` pairs `q` with `a = t⁻¹ w`.
   let a := t⁻¹ • w
-  have hterm (q : L ⧸ H) : star (y q) ⬝ᵥ w =
-      star (q.out : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a := by
+  have hstar_smul (c : (FiniteAdeleRing (𝓞 E) E)ˣ) (u v : n → FiniteAdeleRing (𝓞 E) E) :
+      star (star (c : FiniteAdeleRing (𝓞 E) E) • u) ⬝ᵥ v = star u ⬝ᵥ (c • v) := by
     rw [star_smul, smul_dotProduct, ← dotProduct_smul, star_star, ← Units.smul_def]
+  have hterm (q : L ⧸ H) : star (y q) ⬝ᵥ w =
+      star (q.out : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a :=
+    hstar_smul t⁻¹ _ _
   have ha : t • a ∈ L := by
     simpa only [a, smul_inv_smul] using hw
   have hann : ∀ u ∈ H, W.selfDualAddChar (star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) = 1 := by
     intro u hu
     obtain ⟨v, hv, huv⟩ := hH u hu
-    rw [huv, star_smul, smul_dotProduct, ← dotProduct_smul, star_star, ← Units.smul_def]
+    rw [huv, hstar_smul]
     exact (W.forall_selfDualAddChar_star_dotProduct_eq_one_iff v).2 hv _ ha
   simp_rw [hterm]
   rw [W.sum_quotient_out_selfDualAddChar_star_dotProduct_eq_ite H _ hann]
@@ -143,20 +143,20 @@ theorem exists_finset_sum_selfDualAddChar_star_dotProduct_eq_ite
 
 open Classical in
 /-- **Finite Fourier expansion of the scaled box.** For every finite idele `t` there is a
-nonempty finite set `Y` of vectors such that on the box `B_S` the characters
-`w ↦ ψ₀(y* e_S w)`, `y ∈ Y`, sum to `#Y` times the indicator of the scaled box `t B_S`. The set
-`Y` does not depend on `S`: it is any set given by
+nonempty finite set `Y` of vectors (independent of `S`) such that for every set of finite places
+`S` and every `w ∈ B_S`, the characters `w ↦ ψ₀(y* e_S w)`, `y ∈ Y`, sum to `#Y` times the
+indicator of the scaled box `t B_S`. The proof takes `Y` from
 `TauCeti.WeilData.exists_finset_sum_selfDualAddChar_star_dotProduct_eq_ite`, applied at the
 projection `e_S w ∈ Ôⁿ`. -/
 theorem exists_finset_sum_selfDualAddChar_eq_ite_mem_scaledIntegralBox
     (t : (FiniteAdeleRing (𝓞 E) E)ˣ) :
     ∃ Y : Finset (n → FiniteAdeleRing (𝓞 E) E), Y.Nonempty ∧
-      ∀ w ∈ integralBox (K := E) (ι := n) S,
+      ∀ (S : Set (HeightOneSpectrum (𝓞 E))), ∀ w ∈ integralBox (K := E) (ι := n) S,
         ∑ y ∈ Y, (W.selfDualAddChar (star y ⬝ᵥ (indicatorOne (K := E) S • w)) : ℂ) =
           if w ∈ scaledIntegralBox (K := E) (ι := n) S t then (Y.card : ℂ) else 0 := by
   classical
   obtain ⟨Y, hY, hsum⟩ := W.exists_finset_sum_selfDualAddChar_star_dotProduct_eq_ite (n := n) t
-  refine ⟨Y, hY, fun w hw ↦ ?_⟩
+  refine ⟨Y, hY, fun S w hw ↦ ?_⟩
   rw [← projectPlaces_eq_smul, hsum _ (mem_piIntegralAdeles.2 ((mem_integralBox_iff S w).1 hw))]
   refine if_congr ?_ rfl rfl
   rw [mem_scaledIntegralBox, mem_integralBox_iff, projectPlaces_smul, mem_piIntegralAdeles]

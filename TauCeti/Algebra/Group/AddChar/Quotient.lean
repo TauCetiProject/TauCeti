@@ -83,18 +83,16 @@ theorem eq_quotientLift_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
 
 /-- The trivial character descends to the trivial character. -/
 @[simp]
-theorem quotientLift_zero (H : AddSubgroup A) [H.Normal] (h : ∀ a ∈ H, (0 : AddChar A M) a = 1) :
-    quotientLift 0 H h = 0 := by
-  ext q
-  induction q using QuotientAddGroup.induction_on
-  simp
+theorem quotientLift_zero (H : AddSubgroup A) [H.Normal] :
+    quotientLift (0 : AddChar A M) H (fun _ _ ↦ rfl) = 0 :=
+  (quotientLift_eq_zero_iff 0 H _).2 rfl
 
 /-- Descent to the quotient commutes with the sum of characters, the pointwise product of their
 values. -/
 theorem quotientLift_add {M : Type*} [CommMonoid M] (ψ χ : AddChar A M) (H : AddSubgroup A)
-    [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) (hχ : ∀ h ∈ H, χ h = 1)
-    (hψχ : ∀ h ∈ H, (ψ + χ) h = 1) :
-    quotientLift (ψ + χ) H hψχ = quotientLift ψ H hψ + quotientLift χ H hχ := by
+    [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) (hχ : ∀ h ∈ H, χ h = 1) :
+    quotientLift (ψ + χ) H (fun h hh ↦ by simp [hψ h hh, hχ h hh]) =
+      quotientLift ψ H hψ + quotientLift χ H hχ := by
   ext q
   induction q using QuotientAddGroup.induction_on
   simp

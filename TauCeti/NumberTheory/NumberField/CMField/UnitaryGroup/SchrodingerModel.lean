@@ -48,7 +48,7 @@ of the Heisenberg group of `𝔸_f^n` in the polarisation given by the component
   of the box indicator (`TauCeti.WeilData.mem_range_schrodingerCombination_iff`).
 
 The last statement reduces, through the coset criterion
-`IsDedekindDomain.FiniteAdeleRing.IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`,
+`IsDedekindDomain.FiniteAdeleRing.IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_sub_mem`,
 to the indicator of a coset `z + t B_S` of a scaled box, `t` an integral finite idele. On `B_S`
 the indicator of `t B_S`
 is an average of characters `w ↦ ψ₀(y* e_S w)` over the finite group `Ôⁿ ⧸ (Ôⁿ ∩ conj t · Ôⁿ)`
@@ -65,9 +65,6 @@ triviality of `ψ₀` on the elements `z + conj z` (`TauCeti.WeilData.selfDualAd
 ## Main definitions
 
 * `TauCeti.WeilData.schrodingerAct W e y`: the Schrödinger operator `ρ(y)` above `e`.
-
-## Main definitions
-
 * `TauCeti.WeilData.schrodingerCombination`: the linear map from finitely supported
   coefficients to combinations of Schrödinger translates of the box indicator.
 
@@ -425,7 +422,7 @@ private theorem indicator_scaledIntegralBox_sub_mem_span_of_subset
   have hbox : ∀ x, box (projectPlaces S x) = box x :=
     (isSchwartzBruhatAbove_integralBox (K := E) (ι := n) S).project_eq
   obtain ⟨Y, hY, hYsum⟩ :=
-    W.exists_finset_sum_selfDualAddChar_eq_ite_mem_scaledIntegralBox (S := S) (n := n) t
+    W.exists_finset_sum_selfDualAddChar_eq_ite_mem_scaledIntegralBox (n := n) t
   let F (y : n → FiniteAdeleRing (𝓞 E) E) :=
     W.schrodingerAct (indicatorOne S) (indicatorOne (K := E) S • -z)
       (W.schrodingerAct (indicatorOne S) (star (indicatorOne (K := E) S) • y) box)
@@ -449,7 +446,7 @@ private theorem indicator_scaledIntegralBox_sub_mem_span_of_subset
   simp only [F, schrodingerAct_smul_schrodingerAct_star_smul W hc hbox, ← sub_eq_add_neg,
     Pi.smul_apply, Finset.sum_apply, ← Finset.sum_mul, smul_eq_mul]
   by_cases hw : x - z ∈ integralBox (K := E) (ι := n) S
-  · simp only [hYsum _ hw, box, Set.indicator_apply, SetLike.mem_coe,
+  · simp only [hYsum S _ hw, box, Set.indicator_apply, SetLike.mem_coe,
       OpenAddSubgroup.mem_toAddSubgroup, hw]
     split_ifs
     · simp only [mul_one]
@@ -502,7 +499,7 @@ theorem mem_range_schrodingerCombination
     {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) :
     Ψ ∈ LinearMap.range (W.schrodingerCombination S) := by
   rw [range_schrodingerCombination]
-  apply hΨ.mem_of_indicator_scaledIntegralBox_mem
+  apply hΨ.mem_of_indicator_scaledIntegralBox_sub_mem
   intro _ _
   refine ⟨Set.univ, Filter.univ_mem, fun t z ht _ ↦ ?_⟩
   apply W.indicator_scaledIntegralBox_sub_mem_span_of_subset hc _ z

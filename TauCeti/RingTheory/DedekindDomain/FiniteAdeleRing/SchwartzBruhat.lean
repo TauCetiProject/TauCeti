@@ -33,7 +33,8 @@ again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
 
 Consequently such a function lies in every subspace that contains the indicators of the cosets
 `z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
-(`IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`): local constancy and compactness
+(`IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_sub_mem`): local constancy and
+compactness
 of the projected support make one integral `t` work for the whole support, by the Lebesgue number
 lemma (`IsCompact.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project onto `S` as `t`
 times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for each
@@ -271,7 +272,7 @@ subspace of functions. Suppose each `y` in the projected support of `f` has a ne
 such that `P` contains the indicator of every coset `z + t B_S`, for `t` an integral finite idele,
 whose points
 `x` all have their projection onto `S` in `U`. Then `f ∈ P`. -/
-theorem mem_of_indicator_scaledIntegralBox_mem [Finite ι] (hf : IsSchwartzBruhatAbove S f)
+theorem mem_of_indicator_scaledIntegralBox_sub_mem [Finite ι] (hf : IsSchwartzBruhatAbove S f)
     (P : Submodule ℂ ((ι → FiniteAdeleRing R K) → ℂ))
     (hP : ∀ y ∈ projectPlaces S '' support f, ∃ U ∈ 𝓝 y, ∀ (t : (FiniteAdeleRing R K)ˣ)
       (z : ι → FiniteAdeleRing R K), (t : FiniteAdeleRing R K) ∈ integralAdeles R K →
@@ -364,8 +365,12 @@ theorem isSchwartzBruhatAbove_scaledIntegralBox [Finite ι]
         (fun _ ↦ (1 : ℂ))) := by
   classical
   have hB := isSchwartzBruhatAbove_integralBox (K := K) (ι := ι) S
-  have hl := (LocallyConstant.charFn ℂ
-    (scaledIntegralBox (K := K) (ι := ι) S t).isClopen).isLocallyConstant
+  have hl : IsLocallyConstant
+      ((scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ (1 : ℂ))) := by
+    simpa only [LocallyConstant.toFun_eq_coe, LocallyConstant.coe_charFn, Pi.one_def] using
+      (LocallyConstant.charFn ℂ
+        (scaledIntegralBox (K := K) (ι := ι) S t).isClopen).isLocallyConstant
   refine isSchwartzBruhatAbove_iff.2 ⟨hl, fun x ↦ ?_, _,
     hB.isCompact_image_support.image (continuous_const_smul t), ?_⟩
   · simp only [indicator_apply, SetLike.mem_coe, mem_scaledIntegralBox, ← projectPlaces_smul,
