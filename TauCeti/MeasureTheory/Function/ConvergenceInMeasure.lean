@@ -72,6 +72,9 @@ between equivalent finite measures.
   `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
   `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity transfer
   and algebraic stability for convergence in measure of slice square lower integrals.
+* `MeasureTheory.tendsto_measure_lintegral_enorm_sub_sq_ne_zero_of_ae_eventuallyEq`: eventual
+  pathwise `μ`-a.e. agreement of jointly measurable sections forces the `ν`-measure of nonzero
+  section square error to vanish.
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq`: a sequence converging
   in mean square has an almost everywhere convergent subsequence.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
@@ -784,6 +787,29 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
   exact (hy.trans hbd).not_gt <|
     (ENNReal.mul_lt_mul_right (by norm_num) (by norm_num)
       (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
+
+/-- For an s-finite inner measure `μ` and a finite outer measure `ν`, if the section differences
+`(x, y) ↦ f i x y - g x y` are jointly measurable and for `ν`-almost every `y`, the section
+`x ↦ f i x y` eventually agrees `μ`-almost everywhere with `x ↦ g x y` along a countably
+generated filter `l`, then the `ν`-measure of the event where the section square lower integral
+`∫⁻ x, ‖f i x y - g x y‖ₑ ^ 2 ∂μ` is nonzero tends to `0`. -/
+theorem tendsto_measure_lintegral_enorm_sub_sq_ne_zero_of_ae_eventuallyEq {α β ι E : Type*}
+    {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β}
+    [SFinite μ] [IsFiniteMeasure ν] [NormedAddCommGroup E] {l : Filter ι}
+    [l.IsCountablyGenerated] {f : ι → α → β → E} {g : α → β → E}
+    (hfg : ∀ i, StronglyMeasurable (fun p : α × β ↦ f i p.1 p.2 - g p.1 p.2))
+    (heq : ∀ᵐ y ∂ν, ∀ᶠ i in l, (fun x ↦ f i x y) =ᵐ[μ] fun x ↦ g x y) :
+    Tendsto (fun i ↦ ν {y | ∫⁻ x, ‖f i x y - g x y‖ₑ ^ 2 ∂μ ≠ 0}) l (𝓝 0) := by
+  have hE2 (i : ι) : Measurable (fun p : α × β ↦ ‖f i p.1 p.2 - g p.1 p.2‖ₑ ^ 2) :=
+    (continuous_eNorm.comp_stronglyMeasurable (hfg i)).measurable.pow_const 2
+  have hE (i : ι) : Measurable (fun y ↦ ∫⁻ x, ‖f i x y - g x y‖ₑ ^ 2 ∂μ) :=
+    (hE2 i).lintegral_prod_left'
+  have hG (i : ι) : MeasurableSet {y | ∫⁻ x, ‖f i x y - g x y‖ₑ ^ 2 ∂μ = 0} :=
+    hE i (measurableSet_singleton 0)
+  have hlim := tendsto_measure_compl_of_ae_eventually_mem hG <| heq.mono fun y hy ↦
+    hy.mono fun i hi ↦ (TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero
+      ((hE2 i).comp measurable_prodMk_right).aemeasurable).mp hi
+  simpa only [Set.compl_ofPred, ne_eq] using hlim
 
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
 tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.

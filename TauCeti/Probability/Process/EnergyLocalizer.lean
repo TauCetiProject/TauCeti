@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.AccumulatedEnergy
 public import TauCeti.Probability.Process.HittingTime
-public import TauCeti.Probability.Process.StochasticInterval
 public import TauCeti.Probability.Process.Stopping
 
 /-!

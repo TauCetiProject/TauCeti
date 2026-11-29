@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.BrownianMotion.Integral.L2
 public import TauCeti.Probability.StochasticIntegral.Elementary
@@ -89,13 +88,6 @@ namespace SimpleHoldingApprox
 variable {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
   (h : SimpleHoldingApprox ℱ P W H hW hH)
 
-/-- Canonical uniform bound on the holding heights at stage `m`. -/
-def C (m : ℕ) : ℝ := ⨆ i : Fin (h.elem m).n, ⨆ ω, |(h.elem m).height i ω|
-
-/-- Definitional formula for the canonical uniform height bound `h.C m`. -/
-theorem C_def (m : ℕ) : h.C m = ⨆ i : Fin (h.elem m).n, ⨆ ω, |(h.elem m).height i ω| :=
-  (rfl)
-
 /-- Every canonical approximating grid starts at time zero. -/
 @[simp]
 theorem dates_zero (m : ℕ) : (h.elem m).dates 0 = 0 := by
@@ -106,22 +98,6 @@ theorem strictMonoOn_dates (m : ℕ) : StrictMonoOn (h.elem m).dates (Iic (h.ele
   intro i hi j hj hij
   rw [(h.elem m).dates_of_le hi, (h.elem m).dates_of_le hj]
   exact h.strictMono_grid m hij
-
-/-- Each canonical holding height at stage `m` is uniformly bounded by `h.C m`. -/
-theorem norm_positions_le (m j : ℕ) (hj : j < (h.elem m).n) (ω : Ω) :
-    ‖(h.elem m).positions j ω‖ ≤ h.C m := by
-  have : Nonempty Ω := ⟨ω⟩
-  have hbdd (i : Fin (h.elem m).n) : BddAbove (Set.range fun ω' ↦ |(h.elem m).height i ω'|) := by
-    obtain ⟨B, hB⟩ := (h.elem m).bounded_height i
-    exact ⟨B, Set.forall_mem_range.mpr hB⟩
-  have hle_i : |(h.elem m).height ⟨j, hj⟩ ω| ≤ ⨆ ω', |(h.elem m).height ⟨j, hj⟩ ω'| :=
-    le_ciSup (hbdd ⟨j, hj⟩) ω
-  have hle_sup : (⨆ ω', |(h.elem m).height ⟨j, hj⟩ ω'|) ≤ h.C m := by
-    rw [h.C_def]
-    exact le_ciSup (Set.Finite.bddAbove (Set.finite_range
-      (fun i : Fin (h.elem m).n ↦ ⨆ ω', |(h.elem m).height i ω'|))) ⟨j, hj⟩
-  rw [(h.elem m).positions_of_lt hj, Real.norm_eq_abs]
-  exact hle_i.trans hle_sup
 
 /-- The approximating simple holdings converge to `H` in square energy in probability on
 `[0, T]`. -/
@@ -151,16 +127,8 @@ theorem tendsto_eLpNorm_integral_sub {Z : ℝ≥0 → Ω → ℝ} {t : ℝ≥0}
   have hZlp : hZmem.toLp (Z t) =
       hW.l2Integral t ((hH.memLp_predictableMeasure t).toLp (Function.uncurry H)) :=
     Lp.ext (hZmem.coeFn_toLp.trans hZeq)
-  have hlim := tendsto_iff_edist_tendsto_0.mp (hZlp ▸ h.tendsto_l2Integral t)
-  exact hlim.congr fun m ↦ Lp.edist_toLp_toLp _ _ (h.memLp m t) hZmem
-
-/-- Each bounded holding height of an approximating simple holding lies in `L²(P)`. -/
-theorem memLp_positions (m j : ℕ) (hj : j < (h.elem m).n) :
-    MemLp ((h.elem m).positions j) 2 P :=
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  MemLp.of_bound
-    (((h.elem m).measurable_positions j hj).mono (ℱ.le _)).aestronglyMeasurable
-    (h.C m) (.of_forall (h.norm_positions_le m j hj))
+  exact (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (h.memLp · t) _ hZmem).mp
+    (hZlp ▸ h.tendsto_l2Integral t)
 
 end SimpleHoldingApprox
 
@@ -346,9 +314,10 @@ theorem exists_simpleHoldingApprox
   have hu : Tendsto (fun m ↦ (Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T).toLp
       (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m)))) atTop
       (𝓝 ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))) := by
-    rw [tendsto_iff_edist_tendsto_0]
-    refine (herr T).congr fun m ↦ ?_
-    rw [Lp.edist_toLp_toLp, ℱ.eLpNorm_predictableMeasure P
+    refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _
+      (fun m ↦ Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T)
+      _ (hH.memLp_predictableMeasure T)).mpr ((herr T).congr fun m ↦ ?_)
+    rw [ℱ.eLpNorm_predictableMeasure P
       ((Finance.isStronglyPredictable_simpleHolding (ha m)).sub hH.isStronglyPredictable) T 2]
     simp only [Function.uncurry_def, Pi.sub_def]
   refine (((hW.l2Integral T).continuous.tendsto _).comp hu).congr fun m ↦ ?_

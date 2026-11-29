@@ -27,7 +27,9 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
 * `TauCeti.Probability.IsItoIntegral.locally_martingale` and
   `TauCeti.Probability.IsItoIntegral.locally_martingale_sq_sub`: strongly progressive continuous Itô
   integrals `I` and their square-compensated brackets `I t ^ 2 - ∫ s, H s ^ 2 ∂timeMeasure t` are
-  native local martingales on the raw filtration;
+  native local martingales on the raw filtration (whose real-valued compensator path continuity and
+  monotonicity are in `TauCeti.LocallyBrownianIntegrable.ae_continuous_integral_sq_timeMeasure` and
+  `TauCeti.LocallyBrownianIntegrable.ae_monotone_integral_sq_timeMeasure`);
 * `TauCeti.LocallyBrownianIntegrable.exists_isItoIntegral` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for

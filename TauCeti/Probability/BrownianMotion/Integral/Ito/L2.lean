@@ -29,8 +29,6 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
   `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub`: `L²(P)` time continuity of the integral
   process.
 * `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
-* `TauCeti.Probability.IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc`:
-  the fixed-time `L²` `ℱ s`-measurable multiplier rule on `(s, u]`.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt`:
   Doob uniform approximation on `[0, T]` by elementary gains.
 * `TauCeti.Probability.IsItoIntegral.martingale_sq_sub`,
@@ -64,7 +62,7 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   {W H I : ℝ≥0 → Ω → ℝ}
 
-/-! ### `L²(P)` continuity, zero expectation, and multiplier rule -/
+/-! ### `L²(P)` continuity and zero expectation -/
 
 namespace IsItoIntegral
 
@@ -124,32 +122,9 @@ end IsItoIntegral
 of a Brownian-integrable integrand is continuous in `L²(P)` as a function of time. -/
 theorem IsItoIntegral.tendsto_eLpNorm_sub (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) (t : ℝ≥0) :
-    Tendsto (fun s ↦ eLpNorm (I s - I t) 2 P) (𝓝 t) (𝓝 0) := by
-  have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).mp
+    Tendsto (fun s ↦ eLpNorm (I s - I t) 2 P) (𝓝 t) (𝓝 0) :=
+  (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun s ↦ hI.memLp hW hH s) _ (hI.memLp hW hH t)).mp
     ((IsItoIntegral.continuous_toLp hW hH hI).continuousAt (x := t)).tendsto
-  exact h.congr fun s ↦ eLpNorm_congr_ae
-    ((hI.memLp hW hH s).coeFn_toLp.sub (hI.memLp hW hH t).coeFn_toLp)
-
-/-- **Multiplier rule on `(s, u]` (fixed-time `L²` form).** For a square-integrable
-`ℱ s`-measurable random variable `ξ` (in particular any bounded `ℱ s`-measurable random variable),
-any Itô integral of `(Ioc s u).indicator (fun _ ↦ ξ ω)` agrees almost surely at each time `t`
-with `ξ * (W (min u t) - W (min s t))`. Path continuity of `W` is not required. -/
-theorem IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    {s u : ℝ≥0} (hsu : s ≤ u) {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ)
-    (hξ₂ : MemLp ξ 2 P)
-    (hI : IsItoIntegral ℱ P W (fun t ω ↦ (Ioc s u).indicator (fun _ ↦ ξ ω) t) I) (t : ℝ≥0) :
-    I t =ᵐ[P] fun ω ↦ ξ ω * (W (min u t) ω - W (min s t) ω) := by
-  have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hbi := TauCeti.brownianIntegrable_indicator_Ioc hξ hξ₂ (ℱ := ℱ) (P := P) (s := s) (u := u)
-  have hL := (hI.ae_eq_l2Integral hW hbi t).trans
-    (hW.coeFn_l2Integral_indicator_Ioc t s u hξ (hbi.memLp_predictableMeasure t))
-  filter_upwards [hL] with ω hω
-  rw [hω]
-  by_cases hst : s ≤ t
-  · simp [min_eq_left hst, max_eq_right (le_min hsu hst)]
-  · have hts : t ≤ s := (not_le.mp hst).le
-    simp [min_eq_right hts, min_eq_right (hts.trans hsu), max_eq_left hts]
 
 /-! ### Doob uniform approximation -/
 
@@ -218,7 +193,7 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
         ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn_dates k).monotoneOn,
         (h.elem k).simpleHolding_dates_positions] using
         hW.martingale_sq_simpleGains_sub (h.strictMonoOn_dates k).monotoneOn
-          (h.elem k).measurable_positions (h.memLp_positions k))
+          (h.elem k).measurable_positions fun j hj ↦ (h.elem k).memLp_positions j hj)
     (fun t ↦ (hZ.stronglyAdapted t).pow 2 |>.sub
       (hH.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure t)) fun t ↦ ?_⟩
   have hsq_lim : Tendsto (fun k ↦ eLpNorm

@@ -202,6 +202,17 @@ theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (τ : Ω → WithTop ι) (i : ι) (ω : Ω) :
     stoppedProcess u τ i ω = u (min (i : WithTop ι) (τ ω)).untopA ω := rfl
 
+/-- Two processes that agree on a path up to the random time `τ ω` have equal stopped values
+on that path. -/
+theorem stoppedProcess_congr {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    {X Y : ι → Ω → E} {τ : Ω → WithTop ι} {t : ι} {ω : Ω}
+    (h : ∀ u : ι, (u : WithTop ι) ≤ τ ω → X u ω = Y u ω) :
+    stoppedProcess X τ t ω = stoppedProcess Y τ t ω := by
+  by_cases ht : (t : WithTop ι) ≤ τ ω
+  · rw [stoppedProcess_eq_of_le ht, stoppedProcess_eq_of_le ht, h t ht]
+  · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht), stoppedProcess_eq_of_ge (le_of_not_ge ht),
+      h _ (by cases τ ω <;> simp)]
+
 /-- At the initial time, stopping leaves any process unchanged. -/
 @[simp]
 theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]

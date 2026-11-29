@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.Predictable.Measure
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Square energy of elementary holdings
@@ -78,6 +78,14 @@ theorem lintegral_enorm_sq_simpleHolding_timeMeasure {τ : ℕ → ℝ≥0}
   rw [Measure.lintegral_enorm_sq_simpleHolding _ hτ (fun _ _ ↦ measurableSet_Ioc)]
   simp only [TauCeti.Probability.timeMeasure_Ioc]
 
+private theorem toReal_timeMeasure_Ioc_of_le {t s₁ s₂ : ℝ≥0} (hle : s₁ ≤ s₂) :
+    (TauCeti.Probability.timeMeasure t (Ioc s₁ s₂)).toReal =
+      ((min s₂ t : ℝ≥0) : ℝ) - ((min s₁ t : ℝ≥0) : ℝ) := by
+  have hmin : ((min s₁ t : ℝ≥0) : ℝ) ≤ ((min s₂ t : ℝ≥0) : ℝ) :=
+    NNReal.coe_le_coe.mpr (min_le_min_right t hle)
+  rw [← Set.uIoc_of_le hle, TauCeti.Probability.timeMeasure_uIoc,
+    abs_of_nonpos (sub_nonpos.mpr hmin), neg_sub, ENNReal.toReal_ofReal (sub_nonneg.mpr hmin)]
+
 /-- Under finite-horizon Lebesgue time, the pathwise Bochner square integral of a simple
 holding equals the finite-grid sum of squared heights times clipped interval lengths. -/
 theorem integral_sq_simpleHolding_timeMeasure {τ : ℕ → ℝ≥0}
@@ -92,11 +100,8 @@ theorem integral_sq_simpleHolding_timeMeasure {τ : ℕ → ℝ≥0}
   refine sum_congr rfl fun j hj ↦ ?_
   have hj' := mem_range.mp hj
   have hle : τ j ≤ τ (j + 1) := hτ (mem_Iic.mpr hj'.le) (mem_Iic.mpr hj') (Nat.le_succ j)
-  have hmin : ((min (τ j) t : ℝ≥0) : ℝ) ≤ ((min (τ (j + 1)) t : ℝ≥0) : ℝ) :=
-    NNReal.coe_le_coe.mpr (min_le_min_right t hle)
-  rw [← Set.uIoc_of_le hle, TauCeti.Probability.timeMeasure_uIoc, ENNReal.toReal_mul,
-    ENNReal.toReal_pow, toReal_eNorm, Real.norm_eq_abs, sq_abs,
-    abs_of_nonpos (sub_nonpos.mpr hmin), neg_sub, ENNReal.toReal_ofReal (sub_nonneg.mpr hmin)]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, Real.norm_eq_abs, sq_abs,
+    toReal_timeMeasure_Ioc_of_le hle]
 
 /-- Left-measurable `Lᵖ` heights give predictable `Lᵖ` holdings on every finite horizon.
 No order condition on the grid, boundedness, or finiteness of the sample measure is needed. -/

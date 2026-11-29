@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Order.Fin.Clamp
 import Mathlib.Topology.Order.Lattice
 
 /-!
@@ -62,21 +63,20 @@ namespace ElementaryIntegrand
 variable {ℱ : Filtration ℝ≥0 mΩ} (K : ElementaryIntegrand ℱ)
 
 /-- Canonical total-index grid dates, clamped at the terminal endpoint beyond `K.n`. -/
-def dates (j : ℕ) : ℝ≥0 := K.grid ⟨min j K.n, by omega⟩
+def dates (j : ℕ) : ℝ≥0 := K.grid (Fin.clamp j K.n)
 
 /-- Canonical total-index positions, extended by zero beyond `K.n`. -/
 def positions (j : ℕ) : Ω → ℝ :=
   if h : j < K.n then K.height ⟨j, h⟩ else 0
 
 /-- The extended grid dates are nondecreasing on `ℕ`. -/
-theorem monotone_dates : Monotone K.dates := by
-  intro i j hij
-  exact K.monotone_grid (min_le_min_right _ hij)
+theorem monotone_dates : Monotone K.dates :=
+  K.monotone_grid.comp Fin.clamp_monotone
 
 /-- In-range formula for the extended grid dates. -/
 theorem dates_of_le {j : ℕ} (hj : j ≤ K.n) :
     K.dates j = K.grid ⟨j, Nat.lt_succ_of_le hj⟩ := by
-  simp [dates, Nat.min_eq_left hj]
+  simp [dates, Fin.clamp, Nat.min_eq_left hj]
 
 /-- On `Fin (K.n + 1)`, the extended grid dates agree with `K.grid`. -/
 @[simp]
@@ -86,7 +86,7 @@ theorem dates_coe (i : Fin (K.n + 1)) : K.dates i = K.grid i :=
 /-- At or beyond `K.n`, the extended grid dates are clamped at the terminal grid point. -/
 @[simp]
 theorem dates_of_ge {j : ℕ} (hj : K.n ≤ j) : K.dates j = K.grid (Fin.last K.n) := by
-  simp [dates, Nat.min_eq_right hj, Fin.last]
+  rw [dates, Fin.clamp_eq_last j K.n hj]
 
 /-- In-range formula for the extended positions. -/
 theorem positions_of_lt {j : ℕ} (hj : j < K.n) : K.positions j = K.height ⟨j, hj⟩ := by
@@ -109,6 +109,19 @@ theorem measurable_positions (j : ℕ) (hj : j < K.n) :
     simpa [Fin.castSucc] using K.dates_of_le hj.le
   rw [hd, K.positions_of_lt hj]
   exact K.measurable_height ⟨j, hj⟩
+
+/-- Each extended position up to `K.n` is uniformly bounded. -/
+theorem bounded_positions (j : ℕ) (hj : j < K.n) :
+    ∃ C : ℝ, ∀ ω, |K.positions j ω| ≤ C := by
+  obtain ⟨C, hC⟩ := K.bounded_height ⟨j, hj⟩
+  exact ⟨C, fun ω ↦ by simpa [K.positions_of_lt hj] using hC ω⟩
+
+/-- Each extended position up to `K.n` lies in `Lᵖ(P)` on any finite measure space. -/
+theorem memLp_positions {P : Measure Ω} [IsFiniteMeasure P] {p : ℝ≥0∞} (j : ℕ)
+    (hj : j < K.n) : MemLp (K.positions j) p P := by
+  obtain ⟨C, hC⟩ := K.bounded_positions j hj
+  exact MemLp.of_bound ((K.measurable_positions j hj).mono (ℱ.le _)).aestronglyMeasurable
+    C (.of_forall fun ω ↦ by simpa only [Real.norm_eq_abs] using hC ω)
 
 /-- The predictable process represented by the bounded positions and their half-open
 trading intervals. It vanishes outside the finite grid. -/
@@ -181,8 +194,7 @@ theorem dates_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (j : ℕ) :
     (ofTotal n τ a hτ ha hb).dates j = τ (min j n) := by
-  unfold dates ofTotal
-  rfl
+  simp [dates, ofTotal, Fin.clamp]
 
 /-- The extended positions of `ofTotal` agree with `a` below `n` and vanish from `n` onward. -/
 @[simp]
@@ -195,23 +207,40 @@ theorem positions_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → �
   · simp [positions_of_lt, hj]
   · simp [positions_of_ge, not_lt.mp hj]
 
+/-- Rebuilding an elementary integrand from `K.n`, `K.dates`, and `K.positions` recovers `K`
+for any valid monotonicity, measurability, and boundedness proofs. -/
+@[simp]
+theorem ofTotal_dates_positions
+    (hτ : MonotoneOn K.dates (Set.Iic K.n))
+    (ha : ∀ j < K.n, StronglyMeasurable[ℱ (K.dates j)] (K.positions j))
+    (hb : ∀ j < K.n, ∃ C : ℝ, ∀ ω, |K.positions j ω| ≤ C) :
+    ofTotal K.n K.dates K.positions hτ ha hb = K := by
+  have hn := n_ofTotal hτ ha hb
+  refine ElementaryIntegrand.ext hn ?_ ?_
+  · refine (Fin.heq_fun_iff (congrArg (· + 1) hn)).mpr fun i ↦ ?_
+    simp only [grid_ofTotal]
+    exact K.dates_of_le (by have := i.isLt; omega)
+  · refine (Fin.heq_fun_iff hn).mpr fun i ↦ ?_
+    simp only [height_ofTotal]
+    exact K.positions_of_lt (by have := i.isLt; omega)
+
 /-- Finite-sum formula for the represented predictable process. -/
 theorem toProcess_def (t : ℝ≥0) (ω : Ω) :
     K.toProcess t ω = ∑ i : Fin K.n,
       (Set.Ioc (K.grid i.castSucc) (K.grid i.succ)).indicator (fun _ ↦ K.height i ω) t := by
   rw [toProcess, Finance.simpleHolding_def, ← Fin.sum_univ_eq_sum_range]
-  apply sum_congr rfl
-  intro i _
-  simp [dates, positions, i.isLt, Fin.castSucc, Fin.castAdd, Fin.castLE, Fin.succ]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← K.dates_coe i.castSucc, ← K.dates_coe i.succ, ← K.positions_coe i]
+  rfl
 
 /-- Finite-sum formula for the elementary integral. -/
 theorem integral_def (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
     K.integral X t ω = ∑ i : Fin K.n, K.height i ω *
       (X (min (K.grid i.succ) t) ω - X (min (K.grid i.castSucc) t) ω) := by
   rw [integral, Finance.simpleGains_def, ← Fin.sum_univ_eq_sum_range]
-  apply sum_congr rfl
-  intro i _
-  simp [dates, positions, i.isLt, Fin.castSucc, Fin.castAdd, Fin.castLE, Fin.succ]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← K.dates_coe i.castSucc, ← K.dates_coe i.succ, ← K.positions_coe i]
+  rfl
 
 /-- The predictable process of `ofTotal` equals `Finance.simpleHolding τ n a`. -/
 @[simp]
@@ -244,8 +273,8 @@ theorem toProcess_of_mem_Ioc (i : Fin K.n) {t : ℝ≥0}
     (ht : t ∈ Set.Ioc (K.grid i.castSucc) (K.grid i.succ)) (ω : Ω) :
     K.toProcess t ω = K.height i ω := by
   have ht' : t ∈ Set.Ioc (K.dates i) (K.dates (i + 1)) := by
-    simpa [dates, Fin.castSucc, Fin.castAdd, Fin.castLE, Fin.succ] using ht
-  simpa [toProcess, positions, i.isLt] using
+    rwa [← K.dates_coe i.castSucc, ← K.dates_coe i.succ] at ht
+  simpa [toProcess, K.positions_coe i] using
     Finance.simpleHolding_of_mem_Ioc (a := K.positions)
       (K.monotone_dates.monotoneOn _) i.isLt ht' ω
 
@@ -255,21 +284,21 @@ theorem toProcess_of_notMem_Ioc {t : ℝ≥0}
     (ht : t ∉ Set.Ioc (K.grid 0) (K.grid (Fin.last K.n))) (ω : Ω) :
     K.toProcess t ω = 0 := by
   apply Finance.simpleHolding_of_notMem_Ioc (K.monotone_dates.monotoneOn _)
-  simpa [dates, Fin.last] using ht
+  simpa only [← K.dates_coe 0, Fin.val_zero, ← K.dates_of_ge (le_refl K.n)] using ht
 
 /-- The elementary integral vanishes up to and including the first grid point. -/
 @[simp]
 theorem integral_of_le {t : ℝ≥0} (ht : t ≤ K.grid 0)
     (X : ℝ≥0 → Ω → ℝ) (ω : Ω) : K.integral X t ω = 0 := by
   apply Finance.simpleGains_of_le (K.monotone_dates.monotoneOn _)
-  simpa [dates] using ht
+  simpa only [← K.dates_coe 0, Fin.val_zero] using ht
 
 /-- After the last grid point the elementary integral stays at its terminal value. -/
 theorem integral_of_ge {t : ℝ≥0} (ht : K.grid (Fin.last K.n) ≤ t)
     (X : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     K.integral X t ω = K.integral X (K.grid (Fin.last K.n)) ω := by
-  have ht' : K.dates K.n ≤ t := by simpa [dates, Fin.last] using ht
-  simpa [integral, dates, Fin.last] using
+  have ht' : K.dates K.n ≤ t := by rwa [K.dates_of_ge (le_refl K.n)]
+  simpa only [integral, K.dates_of_ge (le_refl K.n)] using
     Finance.simpleGains_of_ge (a := K.positions) (K.monotone_dates.monotoneOn _) ht' X ω
 
 /-- Elementary integrands are strongly predictable on the original filtration. -/
@@ -344,8 +373,26 @@ instance : Zero (ElementaryIntegrand ℱ) where
       measurable_height := fun i ↦ i.elim0
       bounded_height := fun i ↦ i.elim0 }
 
-/-- The empty presentation represents the zero process. -/
+/-- The empty presentation has zero intervals. -/
 @[simp]
+theorem n_zero : (0 : ElementaryIntegrand ℱ).n = 0 := by
+  simp [OfNat.ofNat, Zero.zero]
+
+/-- All grid points of the empty presentation are zero. -/
+@[simp]
+theorem grid_zero (i : Fin ((0 : ElementaryIntegrand ℱ).n + 1)) :
+    (0 : ElementaryIntegrand ℱ).grid i = 0 := by
+  simp [OfNat.ofNat, Zero.zero]
+
+/-- All extended grid dates of the empty presentation are zero. -/
+theorem dates_zero (j : ℕ) : (0 : ElementaryIntegrand ℱ).dates j = 0 := by
+  simp
+
+/-- All extended positions of the empty presentation vanish. -/
+theorem positions_zero (j : ℕ) : (0 : ElementaryIntegrand ℱ).positions j = 0 := by
+  simp
+
+/-- The empty presentation represents the zero process. -/
 theorem toProcess_zero_integrand (t : ℝ≥0) (ω : Ω) :
     (0 : ElementaryIntegrand ℱ).toProcess t ω = 0 := by
   rw [toProcess_def]
@@ -371,11 +418,20 @@ instance : SMul ℝ (ElementaryIntegrand ℱ) where
         exact ⟨|c| * C, fun ω ↦ by
           simpa [abs_mul] using mul_le_mul_of_nonneg_left (hC ω) (abs_nonneg c)⟩ }
 
-private theorem n_smul (c : ℝ) : (c • K).n = K.n := rfl
+/-- Scaling preserves the number of intervals. -/
+@[simp]
+theorem n_smul (c : ℝ) : (c • K).n = K.n := by
+  simp [HSMul.hSMul, SMul.smul]
 
-private theorem dates_smul (c : ℝ) : (c • K).dates = K.dates := rfl
+/-- Scaling preserves the extended grid dates. -/
+@[simp]
+theorem dates_smul (c : ℝ) : (c • K).dates = K.dates := by
+  ext j
+  simp [dates, HSMul.hSMul, SMul.smul]
 
-private theorem positions_smul (c : ℝ) : (c • K).positions = c • K.positions := by
+/-- Scaling scales all extended positions. -/
+@[simp]
+theorem positions_smul (c : ℝ) : (c • K).positions = c • K.positions := by
   ext j ω
   by_cases hj : j < K.n
   · simp only [positions, HSMul.hSMul, SMul.smul, hj, dite_true]
@@ -410,6 +466,35 @@ def single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
     subst i
     exact ha
   bounded_height := fun _ ↦ hb
+
+/-- A single-interval presentation has one interval. -/
+@[simp]
+theorem n_single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
+    (ha : StronglyMeasurable[ℱ s] a) (hb : ∃ C : ℝ, ∀ ω, |a ω| ≤ C) :
+    (single s t hst a ha hb).n = 1 := by
+  simp [single]
+
+/-- The extended grid dates of a single interval equal `s` at `0` and `t` elsewhere. -/
+@[simp]
+theorem dates_single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
+    (ha : StronglyMeasurable[ℱ s] a) (hb : ∃ C : ℝ, ∀ ω, |a ω| ≤ C) (j : ℕ) :
+    (single s t hst a ha hb).dates j = if j = 0 then s else t := by
+  cases j with
+  | zero => simp [dates, single, Fin.clamp]
+  | succ k =>
+    rw [(single s t hst a ha hb).dates_of_ge (by simp [n_single])]
+    simp [single]
+
+/-- The extended positions of a single interval equal `a` at `0` and `0` elsewhere. -/
+@[simp]
+theorem positions_single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
+    (ha : StronglyMeasurable[ℱ s] a) (hb : ∃ C : ℝ, ∀ ω, |a ω| ≤ C) (j : ℕ) :
+    (single s t hst a ha hb).positions j = if j = 0 then a else 0 := by
+  cases j with
+  | zero => simp [positions, single]
+  | succ k =>
+    rw [(single s t hst a ha hb).positions_of_ge (by simp [n_single])]
+    simp
 
 /-- A single elementary interval represents exactly its predictable rectangle. -/
 @[simp]

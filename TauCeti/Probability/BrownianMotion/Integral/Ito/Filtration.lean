@@ -32,16 +32,36 @@ namespace TauCeti.Probability.IsItoIntegral
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {P : Measure Ω} {W H I : ℝ≥0 → Ω → ℝ}
 
+private theorem predictable_monoAmbient {ι Ω : Type*} [Preorder ι] [OrderBot ι]
+    {m₁ m₂ : MeasurableSpace Ω} (ℱ : Filtration ι m₁) (h : m₁ ≤ m₂) :
+    (ℱ.monoAmbient h).predictable = ℱ.predictable := by
+  simp only [Filtration.predictable]
+
+private theorem isStronglyPredictable_monoAmbient {ι Ω E : Type*} [Preorder ι] [OrderBot ι]
+    [TopologicalSpace E] {m₁ m₂ : MeasurableSpace Ω} {ℱ : Filtration ι m₁} (h : m₁ ≤ m₂)
+    {X : ι → Ω → E} (hX : IsStronglyPredictable ℱ X) :
+    IsStronglyPredictable (ℱ.monoAmbient h) X := by
+  unfold IsStronglyPredictable
+  rw [predictable_monoAmbient ℱ h]
+  exact hX
+
+private theorem stronglyMeasurable_monoAmbient {ι Ω E : Type*} [Preorder ι] [TopologicalSpace E]
+    {m₁ m₂ : MeasurableSpace Ω} (ℱ : Filtration ι m₁) (h : m₁ ≤ m₂) {t : ι} {f : Ω → E}
+    (hf : StronglyMeasurable[ℱ t] f) : StronglyMeasurable[(ℱ.monoAmbient h) t] f := by
+  rw [Filtration.monoAmbient_apply]
+  exact hf
+
 /-- Ambient completion preserves the Itô integral predicate on the raw filtration without changing
 its time slices or approximating strategies. -/
 theorem completion (hI : IsItoIntegral ℱ P W H I) :
     @IsItoIntegral (NullMeasurableSpace Ω P) _
       (ℱ.monoAmbient le_eventuallyMeasurableSpace) P.completion W H I where
-  isStronglyPredictable := hI.isStronglyPredictable
+  isStronglyPredictable := isStronglyPredictable_monoAmbient _ hI.isStronglyPredictable
   ae_continuous := P.ae_completion.symm ▸ hI.ae_continuous
   exists_approx t := by
     obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
-    refine ⟨n, τ, a, hτ, ha, fun ε hε ↦ (henergy ε hε).congr fun _ ↦ Measure.completion_apply _ _,
+    exact ⟨n, τ, a, hτ, fun k j hj ↦ stronglyMeasurable_monoAmbient ℱ _ (ha k j hj),
+      fun ε hε ↦ (henergy ε hε).congr fun _ ↦ Measure.completion_apply _ _,
       fun ε hε ↦ (hgains ε hε).congr fun _ ↦ Measure.completion_apply _ _⟩
 
 /-- Adjoining ambient null sets under `P.completion` preserves the Itô integral predicate. -/

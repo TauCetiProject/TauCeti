@@ -92,9 +92,11 @@ theorem l2Integral_uncurry_eq_wienerIntegral (hW : IsFilteredPreBrownianReal ℱ
           (Function.uncurry fun t (_ : Ω) ↦ h t)) =
       hW.toIsPreBrownianReal.wienerIntegral T (hh.toLp h) := by
   let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
-  change hW.l2Integral T ((hh.comp_measurePreserving
-      (ℱ.measurePreserving_fst_predictableMeasure P T)).toLp (h ∘ Prod.fst)) = _
-  rw [← Lp.toLp_compMeasurePreserving hh (ℱ.measurePreserving_fst_predictableMeasure P T),
-    hW.l2Integral_compMeasurePreserving_fst T (hh.toLp h)]
+  have hcomp : hW.l2Integral T ((hh.comp_measurePreserving
+      (ℱ.measurePreserving_fst_predictableMeasure P T)).toLp (h ∘ Prod.fst)) =
+      hW.toIsPreBrownianReal.wienerIntegral T (hh.toLp h) := by
+    rw [← Lp.toLp_compMeasurePreserving hh (ℱ.measurePreserving_fst_predictableMeasure P T),
+      hW.l2Integral_compMeasurePreserving_fst T (hh.toLp h)]
+  simpa only [Function.uncurry_def, Function.comp_def] using hcomp
 
 end TauCeti.Probability.IsFilteredPreBrownianReal

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-public import TauCeti.Probability.BrownianMotion.Integral.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
@@ -27,10 +26,12 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   finite horizon by one sequence of bounded simple strategies in `L²`, uniformly in probability on
   `[0, T]`, and along a subsequence a.s. uniformly on `[0, T]`.
 * `TauCeti.Probability.IsItoIntegral.ae_eq_l2Integral`,
-  `TauCeti.Probability.IsItoIntegral.toLp_eq_l2Integral`, and
-  `TauCeti.Probability.IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral`: every Itô
-  integral of `H` agrees almost surely (and in `L²(P)`) at each horizon `T` with
-  `hW.l2Integral T`, characterizing `IsItoIntegral` for `BrownianIntegrable` integrands.
+  `TauCeti.Probability.IsItoIntegral.toLp_eq_l2Integral`,
+  `TauCeti.Probability.IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral`, and
+  `TauCeti.Probability.IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc`:
+  every Itô integral of `H` agrees almost surely (and in `L²(P)`) at each horizon `T` with
+  `hW.l2Integral T`, characterizing `IsItoIntegral` for `BrownianIntegrable` integrands, together
+  with the fixed-time `L²` `ℱ s`-measurable multiplier rule on `(s, u]`.
 * `TauCeti.Probability.IsItoIntegral.martingale`: every adapted Itô integral of `H` is a
   martingale.
 * `TauCeti.Probability.IsItoIntegral.memLp`, `TauCeti.Probability.IsItoIntegral.eLpNorm_eq`,
@@ -165,6 +166,27 @@ theorem IsItoIntegral.ae_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
     (fun ε hε ↦ by
       simpa only [(h.elem _).simpleHolding_dates_positions] using h.tendsto_energy T ε hε)
     (by simpa only [(h.elem _).simpleGains_dates_positions] using h.tendstoInMeasure_l2Integral T)
+
+/-- **Multiplier rule on `(s, u]` (fixed-time `L²` form).** For a square-integrable
+`ℱ s`-measurable random variable `ξ` (in particular any bounded `ℱ s`-measurable random variable),
+any Itô integral of `(Ioc s u).indicator (fun _ ↦ ξ ω)` agrees almost surely at each time `t`
+with `ξ * (W (min u t) - W (min s t))`. Path continuity of `W` is not required. -/
+theorem IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc
+    (hW : IsFilteredPreBrownianReal ℱ W P)
+    {s u : ℝ≥0} (hsu : s ≤ u) {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ)
+    (hξ₂ : MemLp ξ 2 P)
+    (hI : IsItoIntegral ℱ P W (fun t ω ↦ (Ioc s u).indicator (fun _ ↦ ξ ω) t) I) (t : ℝ≥0) :
+    I t =ᵐ[P] fun ω ↦ ξ ω * (W (min u t) ω - W (min s t) ω) := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hbi := TauCeti.brownianIntegrable_indicator_Ioc hξ hξ₂ (ℱ := ℱ) (P := P) (s := s) (u := u)
+  have hL := (hI.ae_eq_l2Integral hW hbi t).trans
+    (hW.coeFn_l2Integral_indicator_Ioc t s u hξ (hbi.memLp_predictableMeasure t))
+  filter_upwards [hL] with ω hω
+  rw [hω]
+  by_cases hst : s ≤ t
+  · simp [min_eq_left hst, max_eq_right (le_min hsu hst)]
+  · have hts : t ≤ s := (not_le.mp hst).le
+    simp [min_eq_right hts, min_eq_right (hts.trans hsu), max_eq_left hts]
 
 /-- **L² characterization of Itô integrals.** For a Brownian-integrable integrand `H`, an almost
 surely continuous process `I` is an Itô integral of `H` if and only if `I T` agrees almost surely

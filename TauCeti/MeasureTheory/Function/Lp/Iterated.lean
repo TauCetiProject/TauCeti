@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
+import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
 # Iterated `Lᵖ` seminorms on a product measure
@@ -225,11 +226,11 @@ theorem eLpNorm_integral_le_eLpNorm_prod [SFinite μ] [SFinite ν] {E : Type*}
     (hprod : AEStronglyMeasurable (Function.uncurry f) (μ.prod ν)) :
     eLpNorm (fun y ↦ ∫ x, f x y ∂μ) 1 ν ≤
       eLpNorm (Function.uncurry f) 1 (μ.prod ν) := by
-  have hsec : AEStronglyMeasurable (fun y ↦ ∫ x, f x y ∂μ) ν :=
-    hprod.prod_swap.integral_prod_right'
-  rw [eLpNorm_one_eq_lintegral_eNorm hsec, eLpNorm_one_eq_lintegral_eNorm hprod,
-    lintegral_prod_symm _ hprod.eNorm]
-  exact lintegral_mono fun y ↦ eNorm_integral_le_lintegral_eNorm _
+  refine (TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top (μ := ν) (ν := μ)
+    hprod.prod_swap le_rfl ENNReal.one_ne_top).trans_eq ?_
+  rw [eLpNorm_one_eq_lintegral_eNorm hprod, lintegral_prod _ hprod.eNorm]
+  refine lintegral_congr_ae (hprod.prodMk_left.mono fun x hx ↦ ?_)
+  exact eLpNorm_one_eq_lintegral_eNorm hx
 
 /-- **Fubini's `L¹` estimate for a difference of section integrals.** When almost every
 `μ`-section of `f` and `g` is integrable, the `L¹(ν)` seminorm of
