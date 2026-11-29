@@ -102,19 +102,18 @@ def ι (P : Substack X) : Hom P.toStackInGroupoids X :=
   P.toObjectProperty.ι
 
 /-- The substack inclusion agrees with the inclusion of its full sub-pseudofunctor. -/
-@[simp]
 lemma ι_eq (P : Substack X) : P.ι = P.toObjectProperty.ι :=
   (rfl)
 
 /-- The inclusion sends a substack object to its underlying ambient object. -/
-@[simp↓]
+@[simp]
 lemma ι_app_obj (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
     (M : P.toStackInGroupoids.toSchPseudofunctor.obj T) :
     (P.ι.app T).toFunctor.obj M = M.obj :=
   (rfl)
 
 /-- The essential image of the inclusion on each fibre consists of the substack objects. -/
-@[simp↓]
+@[simp]
 lemma essImage_ι_app (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
     (M : X.toSchPseudofunctor.obj T) :
     (P.ι.app T).toFunctor.essImage M ↔ P.prop T M := by

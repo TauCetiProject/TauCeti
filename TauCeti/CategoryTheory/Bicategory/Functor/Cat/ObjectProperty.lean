@@ -85,6 +85,24 @@ lemma lift_app (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.obj M
     (P.lift η h).app X = ((P.prop X).lift (η.app X).toFunctor (h X)).toCatHom :=
   (rfl)
 
+/-- On each fibre object, the forward naturality map of the lift is the original map
+in the ambient category. -/
+@[simp]
+lemma lift_naturality_hom_app (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.obj M))
+    {X Y : B} (f : X ⟶ Y) (M : F.obj X) :
+    (((P.lift η h).naturality f).hom.toNatTrans.app M).hom =
+      (η.naturality f).hom.toNatTrans.app M :=
+  (rfl)
+
+/-- On each fibre object, the inverse naturality map of the lift is the original inverse map
+in the ambient category. -/
+@[simp]
+lemma lift_naturality_inv_app (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.obj M))
+    {X Y : B} (f : X ⟶ Y) (M : F.obj X) :
+    (((P.lift η h).naturality f).inv.toNatTrans.app M).hom =
+      (η.naturality f).inv.toNatTrans.app M :=
+  (rfl)
+
 /-- Including the lift recovers the original strong transformation up to invertible modification. -/
 def liftCompιIso (η : F ⟶ G) (h : ∀ X M, P.prop X ((η.app X).toFunctor.obj M)) :
     P.lift η h ≫ P.ι ≅ η :=
