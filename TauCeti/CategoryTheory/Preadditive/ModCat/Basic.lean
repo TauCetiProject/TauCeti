@@ -19,7 +19,7 @@ additive functors `C ⥤ AddCommGrpCat` are the objects of `ModCat Cᵒᵖ`. For
 `ModCat (SingleObj Aᵐᵒᵖ)` is the category of left `A`-modules.
 
 The additive functors contain zero and are closed under kernels, cokernels, and the limits and
-colimits of the target (`TauCeti/CategoryTheory/Preadditive/AdditiveFunctor.lean`). Mathlib's
+colimits of the target (`TauCeti/CategoryTheory/Preadditive/AdditiveFunctor/Basic.lean`). Mathlib's
 `CategoryTheory/Abelian/Subcategory.lean` then makes `ModCat C` abelian, and it has every shape of
 colimit that `AddCommGrpCat.{w}` has.
 

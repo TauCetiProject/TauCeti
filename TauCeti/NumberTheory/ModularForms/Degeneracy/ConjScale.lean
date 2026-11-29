@@ -10,8 +10,9 @@ public import TauCeti.NumberTheory.ModularForms.Degeneracy
 /-!
 # Entry formulas for `conjScaleGamma0`
 
-This module records entrywise formulas for the `diag(δ, 1)`-conjugate `TauCeti.conjScaleGamma0`
-when the lower-left entry of `γ ∈ Γ₀(N)` is written explicitly as `N * t`.
+This module records entrywise formulas for the scaled matrix `TauCeti.conjScaleGamma0 hδ γ`
+(conjugation by `diag(δ, 1)` when `δ ≠ 0`, and the diagonal part when `δ = 0`) when the
+lower-left entry of `γ ∈ Γ₀(N)` is written explicitly as `N * t`.
 -/
 
 public section

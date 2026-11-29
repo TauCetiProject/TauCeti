@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Kronecker
-public import TauCeti.NumberTheory.ModularForms.DedekindEta.ScaledTransformation
-import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
+public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 
 /-!
 # Kronecker-symbol formulas for scaled eta multipliers
 
-This module evaluates `TauCeti.ModularForm.etaMultiplier` on the `diag(δ, 1)`-conjugate
-`TauCeti.conjScaleGamma0 hδ γ` of a matrix `γ ∈ Γ₀(N)` in terms of `TauCeti.kroneckerSym` and
+This module evaluates `TauCeti.ModularForm.etaMultiplier` on the scaled matrix
+`TauCeti.conjScaleGamma0 hδ γ` of a matrix `γ ∈ Γ₀(N)` (conjugation by `diag(δ, 1)` when
+`δ ≠ 0`, and the diagonal part when `δ = 0`) in terms of `TauCeti.kroneckerSym` and
 `TauCeti.ModularForm.e24`.
 -/
 
@@ -25,7 +25,8 @@ open scoped MatrixGroups
 namespace TauCeti.ModularForm
 
 /-- For `γ = (a b; c d) ∈ Γ₀(N)` with `c = N t ≥ 0`, odd `d`, and `δ ∣ N`, the eta multiplier
-of the conjugate `γ_δ = (a, δ b; (N / δ) t, d)` is
+of the scaled matrix `γ_δ = (a, δ b; (N / δ) t, d)` (conjugation by `diag(δ, 1)` when `δ ≠ 0`)
+is
 `((N / δ) t / d) · e(((a + d) (N / δ) t - b δ d (((N / δ) t)² - 1) + 3 d - 3 - 3 (N / δ) t d)`
 `/ 24)`. -/
 theorem etaMultiplier_conjScaleGamma0_of_c_nonneg_of_odd_d {N δ : ℕ} (hδ : δ ∣ N) {γ : SL(2, ℤ)}

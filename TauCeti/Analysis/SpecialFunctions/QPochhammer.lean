@@ -85,8 +85,8 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
 * `TauCeti.tprod_one_sub_pow_odd_ne_zero`: `∏_{n ≥ 0} (1 - q^{2n+1}) ≠ 0` for `‖q‖ < 1`.
 * `TauCeti.tprod_one_sub_div_one_add_pow_eq_tprod_one_sub_pow_odd_sq_mul`,
   `TauCeti.tprod_one_sub_div_one_add_pow_eq_div`: the ratio product
-  `∏_{n ≥ 1} (1 - qⁿ) / (1 + qⁿ)` splits as `(∏_{n ≥ 1} (1 - qⁿ)) / ∏_{n ≥ 1} (1 + qⁿ)` and
-  equals `(∏_{n ≥ 0} (1 - q^{2n+1}))² ∏_{n ≥ 1} (1 - q^{2n})`.
+  `∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))` splits as `(∏_{n ≥ 1} (1 - qⁿ)) / (∏_{n ≥ 1} (1 + qⁿ))`
+  and equals `(∏_{n ≥ 0} (1 - q^{2n+1}))² ∏_{n ≥ 1} (1 - q^{2n})`.
 * `TauCeti.hasDerivAt_tprod_one_sub_pow_odd`: the odd product `∏_{n ≥ 0} (1 - s^{2n+1})` has
   derivative `-1` at `s = 0`.
 * `TauCeti.tendsto_tprod_one_sub_pow_odd_pow_sub_neg_div`: for `P(s) = ∏_{n ≥ 0} (1 - s^{2n+1})`,
@@ -431,7 +431,7 @@ theorem tprod_one_sub_pow_odd_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
   right_ne_zero_of_mul_eq_one (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)
 
 /-- For `‖q‖ < 1` in a complete normed field,
-`∏_{n ≥ 1} (1 - qⁿ) / (1 + qⁿ) = (∏_{n ≥ 1} (1 - qⁿ)) / ∏_{n ≥ 1} (1 + qⁿ)`. -/
+`∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ)) = (∏_{n ≥ 1} (1 - qⁿ)) / (∏_{n ≥ 1} (1 + qⁿ))`. -/
 theorem tprod_one_sub_div_one_add_pow_eq_div {q : 𝕜} (hq : ‖q‖ < 1) :
     ∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1)) =
       (∏' n : ℕ, (1 - q ^ (n + 1))) / ∏' n : ℕ, (1 + q ^ (n + 1)) := by
@@ -442,7 +442,7 @@ theorem tprod_one_sub_div_one_add_pow_eq_div {q : 𝕜} (hq : ‖q‖ < 1) :
   exact hm₁.tprod_div₀ (multipliable_one_add_pow hq) hP0
 
 /-- For `‖q‖ < 1` in a complete normed field, the ratio product
-`∏_{n ≥ 1} (1 - qⁿ) / (1 + qⁿ)` equals
+`∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))` equals
 `(∏_{n ≥ 0} (1 - q^{2n+1}))² ∏_{n ≥ 1} (1 - q^{2n})`. -/
 theorem tprod_one_sub_div_one_add_pow_eq_tprod_one_sub_pow_odd_sq_mul {q : 𝕜} (hq : ‖q‖ < 1) :
     ∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1)) =

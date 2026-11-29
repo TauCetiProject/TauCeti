@@ -252,7 +252,7 @@ theorem tsum_neg_one_pow_mul_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
   (hasSum_neg_one_pow_mul_zpow_sq hq).tsum_eq
 
 /-- **Jacobi's product formula** in `HasSum` form: for `‖q‖ < 1`, the series
-`∑_{k ∈ ℤ} (-1)ᵏ q^{k²}` has sum `∏_{n ≥ 1} (1 - qⁿ) / (1 + qⁿ)`. -/
+`∑_{k ∈ ℤ} (-1)ᵏ q^{k²}` has sum `∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))`. -/
 theorem hasSum_neg_one_pow_mul_zpow_sq_tprod_div {q : 𝕜} (hq : ‖q‖ < 1) :
     HasSum (fun k : ℤ ↦ (-1) ^ k * q ^ (k ^ 2))
       (∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1))) := by
@@ -260,7 +260,7 @@ theorem hasSum_neg_one_pow_mul_zpow_sq_tprod_div {q : 𝕜} (hq : ‖q‖ < 1) :
   exact hasSum_neg_one_pow_mul_zpow_sq hq
 
 /-- **Jacobi's product formula**: for `‖q‖ < 1` in a complete normed field,
-`∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) = ∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1))`. -/
+`∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) = ∏' n : ℕ, ((1 - q ^ (n + 1)) / (1 + q ^ (n + 1)))`. -/
 theorem tsum_neg_one_pow_mul_zpow_sq_eq_tprod_div {q : 𝕜} (hq : ‖q‖ < 1) :
     ∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) = ∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1)) :=
   (hasSum_neg_one_pow_mul_zpow_sq_tprod_div hq).tsum_eq

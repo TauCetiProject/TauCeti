@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
+public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
-public import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
 import TauCeti.NumberTheory.ModularForms.DedekindEta.ScaledKronecker
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.EtaQuotient
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
 /-!
@@ -25,9 +28,8 @@ for `d ≡ 3 (mod 4)`, and `0` for even `d`), defines the theta automorphy facto
   `γ ∈ Γ₀(4)` (with the principal square root and `TauCeti.kroneckerSym`);
 * `thetaAutomorphy γ z ^ 2 = χ₄(d) * (c z + d)` for every `γ ∈ Γ₀(4)`.
 
-The proof writes `θ(z) = η(2z)⁵ / (η(z)² η(4z)²)`
-(`TauCeti.jacobiTheta_two_mul_eq_eta_div`) as a level-four eta quotient
-(`TauCeti.ModularForm.etaQuotient`), applies its transformation law
+The proof writes `θ(z) = η(2z)⁵ / (η(z)² η(4z)²)` as a level-four eta quotient
+(`TauCeti.jacobiTheta_two_mul_eq_etaQuotient`), applies its transformation law
 `TauCeti.ModularForm.etaQuotient_smul`, and evaluates the three conjugate eta multipliers via the
 Kronecker-symbol form `TauCeti.ModularForm.etaMultiplier_conjScaleGamma0_of_c_nonneg_of_odd_d`.
 Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
@@ -37,7 +39,6 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 * `TauCeti.thetaEpsilon`: the phase `ε_d` (`1` for `d ≡ 1 (mod 4)`, `i` for
   `d ≡ 3 (mod 4)`, and `0` for even `d`).
 * `TauCeti.thetaAutomorphy`: the ratio `jacobiTheta (2 * (γ • z)) / jacobiTheta (2 * z)`.
-* `TauCeti.thetaEtaExp`: the level-4 eta-quotient exponent vector for `jacobiTheta (2 * z)`.
 
 ## Main results
 
@@ -45,9 +46,6 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
   `ε_d² = ε_d⁻² = χ₄(d)`.
 * `TauCeti.thetaAutomorphy_ne_zero`:
   `thetaAutomorphy γ z ≠ 0` for all `γ : SL(2, ℤ)` and `z : ℍ`.
-* `TauCeti.sum_thetaEtaExp`, `TauCeti.jacobiTheta_two_mul_eq_etaQuotient`:
-  identification of `jacobiTheta (2 * τ)` with `ModularForm.etaQuotient 4 thetaEtaExp τ` of
-  exponent sum `1` over the divisors of `4` (weight `1 / 2`).
 * `TauCeti.thetaAutomorphy_eq_of_mem_Gamma0`: Shimura's formula for `j(γ, z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
 
@@ -264,62 +262,13 @@ theorem thetaAutomorphy_inv_smul (γ : SL(2, ℤ)) (z : ℍ) :
     thetaAutomorphy γ⁻¹ (γ • z) = (thetaAutomorphy γ z)⁻¹ := by
   rw [thetaAutomorphy_def, thetaAutomorphy_def, inv_smul_smul, inv_div]
 
-/-- The level-4 eta-quotient exponent vector for
-`θ(z) = jacobiTheta (2 * z) = η(2z)⁵ / (η(z)² η(4z)²)`: it sends `2` to `5` and every other
-natural number (in particular `1` and `4`) to `-2`. -/
-def thetaEtaExp : ℕ → ℤ := fun δ ↦ if δ = 2 then 5 else -2
-
-/-- Value of `TauCeti.thetaEtaExp` at every natural index `δ : ℕ`: `5` at `δ = 2` and `-2` at
-every `δ ≠ 2`. -/
-theorem thetaEtaExp_def (δ : ℕ) :
-    thetaEtaExp δ = if δ = 2 then 5 else -2 :=
-  (rfl)
-
-/-- `thetaEtaExp 1 = -2`. -/
-@[simp]
-theorem thetaEtaExp_one : thetaEtaExp 1 = -2 := by
-  decide
-
-/-- `thetaEtaExp 2 = 5`. -/
-@[simp]
-theorem thetaEtaExp_two : thetaEtaExp 2 = 5 := by
-  decide
-
-/-- `thetaEtaExp 4 = -2`. -/
-@[simp]
-theorem thetaEtaExp_four : thetaEtaExp 4 = -2 := by
-  decide
-
-/-- The values of `thetaEtaExp` over the divisors of `4` sum to `1`, corresponding to weight
-`1 / 2`. -/
-theorem sum_thetaEtaExp : ∑ δ ∈ (4 : ℕ).divisors, thetaEtaExp δ = 1 := by
-  decide
-
-/-- Expanding a `thetaEtaExp`-weighted product over the divisors of `4`. -/
-theorem prod_zpow_thetaEtaExp {G : Type*} [DivisionCommMonoid G] (f : ℕ → G) :
-    ∏ δ ∈ (4 : ℕ).divisors, f δ ^ thetaEtaExp δ = f 2 ^ 5 / (f 1 ^ 2 * f 4 ^ 2) := by
-  have h4 : (4 : ℕ) = 2 ^ 2 := by norm_num
-  rw [h4, Nat.prod_divisors_prime_pow Nat.prime_two,
-    Finset.prod_range_succ, Finset.prod_range_succ, Finset.prod_range_one]
-  simp only [pow_zero, pow_one, Nat.reducePow, thetaEtaExp_one, thetaEtaExp_two, thetaEtaExp_four,
-    zpow_neg, zpow_ofNat, div_eq_mul_inv, mul_inv]
-  ac_rfl
-
-/-- Expanding a `thetaEtaExp`-weighted sum over the divisors of `4`. -/
-theorem sum_thetaEtaExp_mul (f : ℕ → ℤ) :
+private theorem sum_thetaEtaExp_mul (f : ℕ → ℤ) :
     ∑ δ ∈ (4 : ℕ).divisors, thetaEtaExp δ * f δ = 5 * f 2 - 2 * f 1 - 2 * f 4 := by
   have h4 : (4 : ℕ) = 2 ^ 2 := by norm_num
   rw [h4, Nat.sum_divisors_prime_pow Nat.prime_two,
     Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
   simp only [pow_zero, pow_one, Nat.reducePow, thetaEtaExp_one, thetaEtaExp_two, thetaEtaExp_four]
   ring
-
-/-- For `τ` in the upper half-plane, `jacobiTheta (2 * τ)` equals the level-4 eta quotient
-`ModularForm.etaQuotient 4 thetaEtaExp τ`. -/
-theorem jacobiTheta_two_mul_eq_etaQuotient {τ : ℂ} (hτ : 0 < τ.im) :
-    jacobiTheta (2 * τ) = ModularForm.etaQuotient 4 thetaEtaExp τ := by
-  rw [jacobiTheta_two_mul_eq_eta_div hτ, ModularForm.etaQuotient_apply, prod_zpow_thetaEtaExp]
-  simp
 
 private theorem kroneckerSym_two_mul_e24 {d : ℤ} (hd : Odd d) :
     (kroneckerSym 2 d : ℂ) * ModularForm.e24 (3 * d - 3) = (thetaEpsilon d)⁻¹ := by
@@ -351,40 +300,50 @@ private theorem kroneckerSym_two_mul_e24 {d : ℤ} (hd : Odd d) :
       ModularForm.e24_six]
     simp [h2, h, h4]
 
-private theorem prod_kroneckerSym_thetaEtaExp {t d : ℤ} (hcop : IsCoprime (4 * t) d) :
+private theorem prod_kroneckerSym_thetaEtaExp (t d : ℤ) :
     ∏ δ ∈ (4 : ℕ).divisors, (kroneckerSym ((4 / δ : ℕ) * t) d : ℂ) ^ thetaEtaExp δ =
       kroneckerSym 2 d * kroneckerSym (4 * t) d := by
-  rw [prod_zpow_thetaEtaExp]
-  simp only [Nat.reduceDiv, Nat.cast_one, Nat.cast_ofNat, one_mul]
-  have hcop4 : (4 * t).gcd d = 1 := Int.isCoprime_iff_gcd_eq_one.mp hcop
-  have hcopt : t.gcd d = 1 :=
-    Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left (dvd_mul_left t 4))
-  have hcop2 : (2 * t).gcd d = 1 :=
-    Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left ⟨2, by ring⟩)
-  have hcop2d : (2 : ℤ).gcd d = 1 :=
-    Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left ⟨2 * t, by ring⟩)
-  have h4sq : (kroneckerSym (4 * t) d : ℂ) ^ 2 = 1 := sq_intCast_kroneckerSym_eq_one hcop4
-  have htsq : (kroneckerSym t d : ℂ) ^ 2 = 1 := sq_intCast_kroneckerSym_eq_one hcopt
-  have h2pow : (kroneckerSym (2 * t) d : ℂ) ^ 5 = (kroneckerSym (2 * t) d : ℂ) := by
-    have hsq : (kroneckerSym (2 * t) d : ℂ) ^ 2 = 1 := sq_intCast_kroneckerSym_eq_one hcop2
-    calc (kroneckerSym (2 * t) d : ℂ) ^ 5
-        = ((kroneckerSym (2 * t) d : ℂ) ^ 2) ^ 2 * (kroneckerSym (2 * t) d : ℂ) := by ring
-      _ = (kroneckerSym (2 * t) d : ℂ) := by rw [hsq, one_pow, one_mul]
-  simp only [h4sq, htsq, h2pow, one_mul, div_one]
-  rcases eq_or_ne d (-1) with rfl | hd1
-  · have h4_neg : 4 * t < 0 ↔ 2 * t < 0 := by omega
-    simp [kroneckerSym_neg_one_right, h4_neg]
-  · have h2t : kroneckerSym (2 * t) d = kroneckerSym 2 d * kroneckerSym t d :=
-      kroneckerSym_mul_left_of_ne_neg_one hd1 2 t
-    have h4t : kroneckerSym (4 * t) d = kroneckerSym t d := by
-      have hsq : 4 * t = t * 2 ^ 2 := by ring
-      rw [hsq, kroneckerSym_mul_sq two_ne_zero hcop2d]
-    rw [h2t, h4t, Int.cast_mul]
-
-private theorem odd_apply_one_one_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) :
-    Odd (γ 1 1) :=
-  γ.odd_apply_one_of_even_apply_zero
-    (even_iff_two_dvd.mpr (dvd_trans ⟨2, by norm_num⟩ (mem_Gamma0_iff_dvd.mp hγ)))
+  by_cases hcop : IsCoprime (4 * t) d
+  · rw [prod_zpow_thetaEtaExp]
+    simp only [Nat.reduceDiv, Nat.cast_one, Nat.cast_ofNat, one_mul]
+    have hcop4 : (4 * t).gcd d = 1 := Int.isCoprime_iff_gcd_eq_one.mp hcop
+    have hcopt : t.gcd d = 1 :=
+      Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left (dvd_mul_left t 4))
+    have hcop2 : (2 * t).gcd d = 1 :=
+      Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left ⟨2, by ring⟩)
+    have hcop2d : (2 : ℤ).gcd d = 1 :=
+      Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left ⟨2 * t, by ring⟩)
+    have h4sq : (kroneckerSym (4 * t) d : ℂ) ^ 2 = 1 := sq_intCast_kroneckerSym_eq_one hcop4
+    have htsq : (kroneckerSym t d : ℂ) ^ 2 = 1 := sq_intCast_kroneckerSym_eq_one hcopt
+    have h2pow : (kroneckerSym (2 * t) d : ℂ) ^ 5 = (kroneckerSym (2 * t) d : ℂ) := by
+      have hsq : (kroneckerSym (2 * t) d : ℂ) ^ 2 = 1 := sq_intCast_kroneckerSym_eq_one hcop2
+      calc (kroneckerSym (2 * t) d : ℂ) ^ 5
+          = ((kroneckerSym (2 * t) d : ℂ) ^ 2) ^ 2 * (kroneckerSym (2 * t) d : ℂ) := by ring
+        _ = (kroneckerSym (2 * t) d : ℂ) := by rw [hsq, one_pow, one_mul]
+    simp only [h4sq, htsq, h2pow, one_mul, div_one]
+    rcases eq_or_ne d (-1) with rfl | hd1
+    · have h4_neg : 4 * t < 0 ↔ 2 * t < 0 := by omega
+      simp [kroneckerSym_neg_one_right, h4_neg]
+    · have h2t : kroneckerSym (2 * t) d = kroneckerSym 2 d * kroneckerSym t d :=
+        kroneckerSym_mul_left_of_ne_neg_one hd1 2 t
+      have h4t : kroneckerSym (4 * t) d = kroneckerSym t d := by
+        have hsq : 4 * t = t * 2 ^ 2 := by ring
+        rw [hsq, kroneckerSym_mul_sq two_ne_zero hcop2d]
+      rw [h2t, h4t, Int.cast_mul]
+  · have hdvd (a : ℤ) (ha : ¬ IsCoprime a d) (h2t : a ∣ 2 * t) (h4t : a ∣ 4 * t) :
+        kroneckerSym (2 * t) d = 0 ∧ kroneckerSym (4 * t) d = 0 :=
+      ⟨kroneckerSym_eq_zero_iff.mpr fun h ↦
+          ha ((Int.isCoprime_iff_gcd_eq_one.mpr h).of_isCoprime_of_dvd_left h2t),
+       kroneckerSym_eq_zero_iff.mpr fun h ↦
+          ha ((Int.isCoprime_iff_gcd_eq_one.mpr h).of_isCoprime_of_dvd_left h4t)⟩
+    have hnot : ¬ IsCoprime (2 : ℤ) d ∨ ¬ IsCoprime t d :=
+      not_and_or.mp fun ⟨h2, ht⟩ ↦
+        hcop ((show (4 : ℤ) * t = 2 * (2 * t) by ring) ▸ h2.mul_left (h2.mul_left ht))
+    obtain ⟨h2t, h4t⟩ := hnot.elim (fun h ↦ hdvd 2 h ⟨t, by ring⟩ ⟨2 * t, by ring⟩)
+      (fun h ↦ hdvd t h ⟨2, by ring⟩ ⟨4, by ring⟩)
+    rw [prod_zpow_thetaEtaExp]
+    simp only [Nat.reduceDiv, Nat.cast_one, Nat.cast_ofNat, one_mul, h2t, h4t]
+    simp
 
 private theorem etaQuotientMultiplier_thetaEtaExp_of_nonneg {γ : SL(2, ℤ)}
     (hγ : γ ∈ Gamma0 4) (hc : 0 ≤ γ 1 0) :
@@ -392,8 +351,7 @@ private theorem etaQuotientMultiplier_thetaEtaExp_of_nonneg {γ : SL(2, ℤ)}
       (thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) := by
   obtain ⟨t, ht⟩ := mem_Gamma0_iff_dvd.mp hγ
   have ht' : γ 1 0 = 4 * t := by simpa using ht
-  have hdo : Odd (γ 1 1) := odd_apply_one_one_of_mem_Gamma0 hγ
-  have hcop : IsCoprime (4 * t) (γ 1 1) := ht' ▸ γ.isCoprime_row 1
+  have hdo : Odd (γ 1 1) := CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ
   have hE :
       ∑ δ ∈ (4 : ℕ).divisors,
         thetaEtaExp δ * ((γ 0 0 + γ 1 1) * ((4 / δ : ℕ) * t) -
@@ -406,7 +364,7 @@ private theorem etaQuotientMultiplier_thetaEtaExp_of_nonneg {γ : SL(2, ℤ)}
   rw [ModularForm.etaQuotientMultiplier_eq_prod thetaEtaExp ⟨γ, hγ⟩ fun δ hδ ↦
       ModularForm.etaMultiplier_conjScaleGamma0_of_c_nonneg_of_odd_d
         (Nat.dvd_of_mem_divisors hδ) hγ ht' hc hdo,
-    ModularForm.prod_mul_e24_zpow, hE, prod_kroneckerSym_thetaEtaExp hcop, ← ht',
+    ModularForm.prod_mul_e24_zpow, hE, prod_kroneckerSym_thetaEtaExp, ← ht',
     mul_right_comm, kroneckerSym_two_mul_e24 hdo]
 
 private theorem thetaAutomorphy_eq_of_mem_Gamma0_of_nonneg {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4)
@@ -444,9 +402,9 @@ theorem thetaAutomorphy_eq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 
     have hsqrt : Complex.sqrt (-(γ 1 0 : ℂ) * z + -(γ 1 1 : ℂ)) =
         I * Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1) := by
       have hneg : -(γ 1 0 : ℂ) * z + -(γ 1 1 : ℂ) = -((γ 1 0 : ℂ) * z + γ 1 1) := by ring
-      rw [hneg]
-      exact Complex.sqrt_neg_of_im_neg <| by
+      have him : ((γ 1 0 : ℂ) * z + γ 1 1).im < 0 := by
         simpa using mul_neg_of_neg_of_pos (Int.cast_lt_zero.mpr hc) z.im_pos
+      rw [hneg, Complex.sqrt_neg, ite_eq_right (by rintro (h | ⟨h, _⟩) <;> linarith)]
     have hsym_sq : (kroneckerSym (-1) (γ 1 1) : ℂ) ^ 2 = 1 :=
       sq_intCast_kroneckerSym_eq_one (by simp)
     rw [hmain, inv_thetaEpsilon_neg, kroneckerSym_neg_neg_of_left_neg hc, Int.cast_mul, hsqrt]
@@ -484,7 +442,7 @@ theorem thetaAutomorphy_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 
 theorem thetaAutomorphy_sq_eq_kroneckerSym_mul {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
     thetaAutomorphy γ z ^ 2 =
       (kroneckerSym (-1) (γ 1 1) : ℂ) * ((γ 1 0 : ℂ) * z + γ 1 1) := by
-  rw [thetaAutomorphy_sq_of_mem_Gamma0 hγ z,
-    ← kroneckerSym_neg_one_left_of_odd (odd_apply_one_one_of_mem_Gamma0 hγ)]
+  rw [thetaAutomorphy_sq_of_mem_Gamma0 hγ z, ← kroneckerSym_neg_one_left_of_odd
+    (CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ)]
 
 end TauCeti
