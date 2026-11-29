@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Persistence
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
 

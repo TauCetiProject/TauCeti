@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.SigmaCompact
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 import Mathlib.Order.Interval.Set.Infinite
 
 /-!

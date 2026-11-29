@@ -277,7 +277,8 @@ lemma innerToTotal_comp_totalToOuter_ofInclusions {X : TopCat.{u}} {s t v w : Se
   refine (TopPair.ofInclusionMap_comp (hst := hst.trans htv) (hst' := (hst.trans htv).trans hvw)
     (hst'' := htv.trans hvw) (ContinuousMap.inclusion hvw) (ContinuousMap.id _)
     (fun _ hx ↦ hx) (fun _ hx ↦ hst hx)).symm.trans ?_
-  exact TopPair.hom_ext_of_fst _ (by ext; rfl)
+  exact TopPair.hom_ext_of_fst _ (by
+    rw [TopPair.ofInclusionMap_fst, TopPair.ofInclusionMap_fst, ContinuousMap.id_comp])
 
 /-- Composing a pair inclusion `(K, L) ⟶ (t, s)` with `innerToTotal` for `s ⊆ t ⊆ w` gives
 the pair inclusion `(K, L) ⟶ (w, s)`. -/
@@ -301,7 +302,8 @@ lemma ofInclusionMap_comp_totalToOuter_app_ofInclusions {X Y : TopCat.{u}} {L K 
   rw [totalToOuter_app_ofInclusions]
   refine (TopPair.ofInclusionMap_comp (hst := hLK) (hst' := hst.trans htw) (hst'' := htw)
     g (ContinuousMap.id _) hg (fun _ hx ↦ hst hx)).symm.trans ?_
-  exact TopPair.hom_ext_of_fst _ (by ext; rfl)
+  exact TopPair.hom_ext_of_fst _ (by
+    rw [TopPair.ofInclusionMap_fst, TopPair.ofInclusionMap_fst, ContinuousMap.id_comp])
 
 /-- For nested subsets `B ⊆ A` of `X`, the map of pairs `(X, B) ⟶ (X, A)` of the triple is induced
 by the identity of `X`. -/

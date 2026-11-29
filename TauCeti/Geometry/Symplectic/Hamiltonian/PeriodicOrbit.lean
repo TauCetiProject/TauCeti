@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Periodic
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Geometry.Manifold.Flow.ShortPeriod
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic

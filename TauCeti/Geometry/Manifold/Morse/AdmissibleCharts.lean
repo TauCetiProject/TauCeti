@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Manifold.Morse.NormalizedChart
 import Mathlib.Analysis.Calculus.Deriv.Pow
 

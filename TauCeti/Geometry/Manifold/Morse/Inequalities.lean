@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Sublevel
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Homology.EulerCharacteristic.MorseInequalities
 import TauCeti.Algebra.Polynomial.AlternatingSum

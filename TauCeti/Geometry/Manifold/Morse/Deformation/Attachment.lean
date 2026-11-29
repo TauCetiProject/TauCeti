@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Manifold.Morse.Deformation
 public import TauCeti.Topology.Homotopy.Extension.Pushout
 import TauCeti.Topology.Homotopy.DeformationRetract

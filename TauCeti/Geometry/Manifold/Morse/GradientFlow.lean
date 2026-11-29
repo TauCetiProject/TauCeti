@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity

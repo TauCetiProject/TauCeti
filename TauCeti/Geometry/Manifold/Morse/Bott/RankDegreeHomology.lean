@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology
 public import TauCeti.Topology.VectorBundle.Orientation.TwistedHomology.Basic
-import TauCeti.AlgebraicTopology.Cohomology.Relative
+import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Geometry.Manifold.Topology
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
 /-!
 # The homology across a Morse–Bott level in the degree of the index
@@ -98,9 +97,6 @@ theorem isZero_singularHomology_sublevelPair_of_lt {r : ℕ}
     exact isZero_singularHomology_sublevelPair_of_isEmpty hfs (hac.trans hcb).le hcompact hcrit R k
   | inr _ =>
     have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-    have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
-    have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
-    have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
     have := h.toIsCriticalSubmanifold.compactSpace_of_isCompact_preimage_Icc (hfs.of_le (by simp))
       hc hac.le hcb.le hcompact hcrit
     have : T2Space S := i.isEmbedding.t2Space
@@ -110,14 +106,10 @@ theorem isZero_singularHomology_sublevelPair_of_lt {r : ℕ}
         finrank ℝ E - finrank ℝ E' := finrank_euclideanSpace_fin
     let := i.normalSpaceFiberBundle hn hdim
     let := i.normalSpaceVectorBundle hn hdim
-    have := i.normalSpaceContMDiffVectorBundle hn (m := ∞) (by simp) hdim
-    obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := J) (n := ⊤)
-      (F := EuclideanSpace ℝ (Fin (finrank ℝ E - finrank ℝ E')))
-          (E := fun s ↦ i.isImmersion.NormalSpace s hn)
+    obtain ⟨g⟩ := i.nonempty_contMDiffRiemannianMetric_normalSpace hn hdim
     let := subbundleTopology (EuclideanSpace ℝ (Fin (finrank ℝ E - finrank ℝ E')))
       (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    have hV := h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn (k := ∞) (by simp)
-      (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g hr
+    have hV := h.hasLocalSubbundleFrames_negativeNormalSpace hn hfs hdim g hr
     let := hV.fiberBundle
     have := hV.vectorBundle
     obtain ⟨e⟩ := h.nonempty_singularHomology_sublevelPair_iso_thomPair hn hfs hc hac hcb hcompact

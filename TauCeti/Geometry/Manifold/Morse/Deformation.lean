@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Topology.Order.Sublevel
 import TauCeti.Dynamics.Flow.Conjugacy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 import TauCeti.Geometry.Manifold.VectorField.ModelChart
 import TauCeti.Topology.Homotopy.DeformationRetract
 

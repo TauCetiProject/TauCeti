@@ -12,7 +12,6 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homotopy.Equiv
 public import Mathlib.Topology.Sets.Opens
-public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopTriple
 import Mathlib.Tactic.Linarith
 import TauCeti.Dynamics.Flow.Basic
@@ -45,7 +44,8 @@ Conversely, restricting a function to a set `S` which is not closed can destroy 
 sublevels: if `S` accumulates at a point `p ∉ S` with `f p < r`, then `{x ∈ S | f x ≤ r}` is not
 compact (`TauCeti.not_isCompact_inter_preimage_Iic`). A compact sublevel `{f ≤ b}`, on which `f`
 is continuous, lies strictly above some value `a ≤ b`, whose sublevel is then empty
-(`TauCeti.exists_le_forall_lt_of_isCompact_sublevel`).
+(`TauCeti.exists_le_forall_lt_of_isCompact_sublevel`). Any sub-band `f⁻¹[a₁, b₁]` inside a compact
+band `f⁻¹[a, b]` of a continuous function is compact (`TauCeti.isCompact_preimage_Icc_of_subset`).
 
 Along levels `a i` unbounded above, the sublevels `{f ≤ a i}` cover the space
 (`TauCeti.iUnion_sublevel_eq_univ`), and when `f` is continuous each point lies in the open
@@ -234,6 +234,13 @@ theorem exists_le_forall_lt_of_isCompact_sublevel {X β : Type*} [TopologicalSpa
 theorem sublevel_mono {X β : Type*} [Preorder β] (f : X → β) :
     Monotone fun a : β ↦ {x | f x ≤ a} :=
   fun _ _ hab ↦ ofPred_subset_ofPred.2 fun _ hx ↦ hx.trans hab
+
+/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
+theorem isCompact_preimage_Icc_of_subset {X β : Type*} [TopologicalSpace X] [Preorder β]
+    [TopologicalSpace β] [OrderClosedTopology β] {f : X → β} {a b : β} (hf : Continuous f)
+    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : β} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
+    IsCompact (f ⁻¹' Icc a₁ b₁) :=
+  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
 
 /-- Along a family of levels `a` that is unbounded above, the sublevels `{f ≤ a i}` cover `X`. -/
 theorem iUnion_sublevel_eq_univ {X β ι : Type*} [LinearOrder β] (f : X → β) {a : ι → β}
@@ -487,7 +494,11 @@ theorem bandPairInclusion_comp_totalToOuter {X : Type*} [TopologicalSpace X] {β
         bandCollarPairInclusion f a ha'b := by
   rw [TopTriple.totalToOuter_app_ofInclusions, TopTriple.totalToOuter_app_ofInclusions]
   unfold bandPairInclusion bandCollarPairInclusion
-  exact TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
+  refine TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun x ↦ ?_
+  have hsub : f ⁻¹' Icc a b ⊆ {x | f x ≤ b} := fun _ hx ↦ hx.2
+  exact congrArg (fun φ : C(f ⁻¹' Icc a b, {x | f x ≤ b}) ↦ (φ x : X))
+    ((ContinuousMap.id_comp (ContinuousMap.inclusion hsub)).trans
+      (ContinuousMap.comp_id (ContinuousMap.inclusion hsub)).symm)
 
 /-- For a continuous function `f : X → ℝ` and `a' ≤ b` with `a < a'` or `a' = b`, the open sets
 `{f < a'}` (or all of `{f ≤ b}` when `b ≤ a'`) and `{a < f}` form an open cover of `{f ≤ b}`

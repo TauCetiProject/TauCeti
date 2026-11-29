@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import TauCeti.Analysis.Calculus.Morse.Pi
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Topology.Circle.AddCircle

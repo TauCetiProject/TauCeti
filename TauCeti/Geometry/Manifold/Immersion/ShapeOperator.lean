@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.ShapeOperator
 public import TauCeti.Geometry.Manifold.Immersion.SecondFundamentalForm
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Eigenspace.Smul

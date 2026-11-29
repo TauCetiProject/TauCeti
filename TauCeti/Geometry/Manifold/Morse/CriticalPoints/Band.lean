@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
+import Mathlib.Tactic.Linarith
+import TauCeti.Topology.Order.Sublevel
 
 /-!
 # Regular values, critical bands and collars
 
 This file collects helper lemmas about regular values and critical points on bands `f ⁻¹' s` and
-`f ⁻¹' [a, b]` building on `TauCeti.Geometry.Manifold.Morse.CriticalPoints`:
+`f ⁻¹' [a, b]` building on `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic`:
 
 * `TauCeti.isRegularValue_iff_notMem_image_criticalPoints_inter_preimage`,
   `TauCeti.isRegularValue_of_mem_of_ne` and
@@ -19,11 +21,14 @@ This file collects helper lemmas about regular values and critical points on ban
   a band or preimage.
 * `TauCeti.mfderiv_ne_zero_of_isEmpty`: a band whose critical points lie in the range of a map
   from an empty type has nowhere-vanishing manifold derivative.
-* `TauCeti.isCompact_preimage_Icc_of_subset`, `TauCeti.mfderiv_ne_zero_of_notMem_Icc` and
+* `TauCeti.exists_mem_Ioc_forall_notMem_criticalPoints`,
+  `TauCeti.exists_mem_Ioc_isCompact_forall_mfderiv_ne_zero` and
+  `TauCeti.exists_mem_Icc_isCompact_forall_mfderiv_ne_zero`: a compact band starting at a regular
+  value begins with a compact collar free of critical points, in both strict (`a < b`) and
+  possibly degenerate (`a ≤ b`) forms.
+* `TauCeti.mfderiv_ne_zero_of_notMem_Icc` and
   `TauCeti.isCompact_and_mfderiv_ne_zero_lowerCollar`: compactness and critical-point freeness of
   sub-bands and common lower collars around an isolated critical value.
-* `TauCeti.exists_mem_Icc_isCompact_forall_mfderiv_ne_zero`: a compact band starting at a regular
-  value begins with a compact collar free of critical points, allowing a degenerate band `a = b`.
 -/
 
 public section
@@ -69,6 +74,39 @@ theorem mfderiv_ne_zero_of_isEmpty {S : Type*} [IsEmpty S] {i : S → M} {a b : 
     (hxb : f x ≤ b) : mfderiv I 𝓘(ℝ) f x ≠ 0 := fun hx ↦
   isEmptyElim (hcrit ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 hx, hax, hxb⟩).choose
 
+/-- **A regular value has a collar without critical points above it.** If `f` is `C¹`, `a < b`,
+the band `f⁻¹[a, b]` is compact and `a` is a regular value of `f`, then for some `a' ∈ (a, b]` the
+band `f⁻¹[a, a']` contains no critical point of `f`. -/
+theorem exists_mem_Ioc_forall_notMem_criticalPoints [IsManifold I 1 M]
+    (hf : ContMDiff I 𝓘(ℝ) 1 f) {a b : ℝ} (hab : a < b) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (ha : IsRegularValue I 𝓘(ℝ) f a) :
+    ∃ a' ∈ Ioc a b, ∀ x ∈ criticalPoints I f, f x ∉ Icc a a' := by
+  rw [isRegularValue_iff_notMem_image_criticalPoints] at ha
+  have hS : IsCompact (criticalPoints I f ∩ f ⁻¹' Icc a b) :=
+    hcompact.inter_left (isClosed_criticalPoints hf)
+  rcases (criticalPoints I f ∩ f ⁻¹' Icc a b).eq_empty_or_nonempty with hS₀ | hSne
+  · exact ⟨b, ⟨hab, le_rfl⟩, fun x hx hxab ↦ hS₀.subset ⟨hx, hxab⟩⟩
+  -- Stop halfway to the lowest critical value of the band, which lies strictly above `a`.
+  obtain ⟨p, ⟨hp, hpab⟩, hpmin⟩ := hS.exists_isMinOn hSne hf.continuous.continuousOn
+  have hap : a < f p := hpab.1.lt_of_ne fun h ↦ ha ⟨p, hp, h.symm⟩
+  refine ⟨(a + f p) / 2, ⟨by linarith, by linarith [hpab.2]⟩, fun x hx hxa ↦ ?_⟩
+  have hpx := isMinOn_iff.1 hpmin x ⟨hx, hxa.1, by linarith [hxa.2, hpab.2]⟩
+  linarith [hxa.2]
+
+/-- **A regular value has a compact collar without critical points above it.** If `f` is `C¹`,
+`a < b`, the band `f⁻¹[a, b]` is compact and `a` is a regular value of `f`, then for some
+`a' ∈ (a, b]` the band `f⁻¹[a, a']` is compact and `f` has nonzero derivative on it. This is the
+form of `TauCeti.exists_mem_Ioc_forall_notMem_criticalPoints` consumed by the gradient-like flow. -/
+theorem exists_mem_Ioc_isCompact_forall_mfderiv_ne_zero [IsManifold I 1 M]
+    (hf : ContMDiff I 𝓘(ℝ) 1 f) {a b : ℝ} (hab : a < b) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (ha : IsRegularValue I 𝓘(ℝ) f a) :
+    ∃ a' ∈ Ioc a b, IsCompact (f ⁻¹' Icc a a') ∧
+      ∀ x, a ≤ f x → f x ≤ a' → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
+  obtain ⟨a', ha', h⟩ := exists_mem_Ioc_forall_notMem_criticalPoints hf hab hcompact ha
+  exact ⟨a', ha', hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.continuous)
+    (preimage_mono (Icc_subset_Icc_right ha'.2)), fun x hxa hxb h0 ↦
+      h x (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0) ⟨hxa, hxb⟩⟩
+
 /-- **A regular value has a compact collar without critical points above it, allowing a degenerate
 band.** If `f` is `C¹`, `a ≤ b`, the band `f⁻¹[a, b]` is compact and `a` is a regular value of `f`,
 then for some `a' ∈ [a, b]` (with `a < a'` whenever `a < b`, or `a' = b`) the band `f⁻¹[a, a']` is
@@ -84,12 +122,6 @@ theorem exists_mem_Icc_isCompact_forall_mfderiv_ne_zero [IsManifold I 1 M]
         (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)⟩
   · obtain ⟨a', ha', hc, h⟩ := exists_mem_Ioc_isCompact_forall_mfderiv_ne_zero hf hlt hcompact ha
     exact ⟨a', ⟨ha'.1.le, ha'.2⟩, Or.inl ha'.1, hc, h⟩
-
-/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
-theorem isCompact_preimage_Icc_of_subset {a b : ℝ} (hf : Continuous f)
-    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
-    IsCompact (f ⁻¹' Icc a₁ b₁) :=
-  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
 
 /-- If every critical point of `f` in the band `f⁻¹[a, b]` lies on the level `c`, then a sub-band
 `f⁻¹[a₁, b₁]` missing the level `c` contains no critical point. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Pseudoconvex.Strong
 public import TauCeti.Geometry.Manifold.Complex.SquaredDistance
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 public import TauCeti.Geometry.Manifold.Morse.Generic.Strong
 import TauCeti.Algebra.Order.Group.Bounds
 import TauCeti.Topology.Maps.Proper.Basic

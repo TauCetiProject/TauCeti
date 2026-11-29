@@ -465,25 +465,23 @@ lemma singularCohomologySublevelPairIsoOfCollars_hom_comp_singularCohomologyMap
         (TopPair.singularCohomologyMap_comp m _ n).symm
 
 /-- Compatibility of `singularCohomologySublevelPairIsoSubBand` with inclusions from
-`({f ≤ v}, {f ≤ l})` for `l ≤ s`. -/
+`({f ≤ p}, {f ≤ l})` for `l ≤ s`, `p ≤ v`, and `l ≤ p`. -/
 private lemma singularCohomologySublevelPairIsoSubBand_hom_comp (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-    {c s t u v l : ℝ} (hsc : s < c) (hct : c < t) (hsu : s ≤ u) (huc : u < c) (hcv : c < v)
-    (hvt : v ≤ t) (hls : l ≤ s) (hcompact : IsCompact (f ⁻¹' Icc s t))
+    {c s t u v l p : ℝ} (hsc : s < c) (hct : c < t) (hsu : s ≤ u) (huc : u < c) (hcv : c < v)
+    (hvt : v ≤ t) (hls : l ≤ s) (hvp : p ≤ v) (hlp : l ≤ p) (hcompact : IsCompact (f ⁻¹' Icc s t))
     (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
     (R : C) (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ) :
     (singularCohomologySublevelPairIsoSubBand hf hsc hct hsu huc hcv hvt hcompact hcrit
       R k N n).hom ≫
       TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (TopPair.ofInclusionMap
         (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (hls.trans (hsc.trans hcv).le))
-        (sublevel_mono f (huc.trans hcv).le)
-        (ContinuousMap.inclusion subset_rfl)
+        (sublevel_mono f hlp) (sublevel_mono f (huc.trans hcv).le)
+        (ContinuousMap.inclusion (sublevel_mono f hvp))
         (fun _ hx ↦ (sublevel_mono f hsu) (sublevel_mono f hls hx))) n =
       TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (TopPair.ofInclusionMap
         (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (hls.trans (hsc.trans hcv).le))
-        (sublevel_mono f (hsc.trans hct).le)
-        (ContinuousMap.inclusion (sublevel_mono f hvt))
+        (sublevel_mono f hlp) (sublevel_mono f (hsc.trans hct).le)
+        (ContinuousMap.inclusion (sublevel_mono f (hvp.trans hvt)))
         (fun _ hx ↦ sublevel_mono f hls hx)) n :=
   have hfc := hf.continuous
   singularCohomologySublevelPairIsoOfCollars_hom_comp_singularCohomologyMap hf hsu
@@ -492,17 +490,18 @@ private lemma singularCohomologySublevelPairIsoSubBand_hom_comp (hf : ContMDiff 
     (isCompact_preimage_Icc_of_subset hfc hcompact (hsc.trans hcv).le le_rfl)
     (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (huc.trans hct).le fun h ↦ huc.not_ge h.2)
     (mfderiv_ne_zero_of_notMem_Icc hcrit (hsc.trans hcv).le le_rfl fun h ↦ hcv.not_ge h.1)
-    (sublevel_mono f (hls.trans (hsc.trans hcv).le))
-    (hK := subset_rfl) (hL := sublevel_mono f hls) R k N n
+    (sublevel_mono f hlp) (hK := sublevel_mono f hvp) (hL := sublevel_mono f hls) R k N n
 
 /-- The identification `TauCeti.singularCohomologySublevelPairIsoOfCriticalValue` of
-`Hⁿ({f ≤ t}, {f ≤ s})` with `Hⁿ({f ≤ t'}, {f ≤ s'})` is induced by inclusions of pairs: followed
-by the map induced by `({f ≤ min t t'}, {f ≤ min s s'}) ⟶ ({f ≤ t'}, {f ≤ s'})`, it is the map
-induced by `({f ≤ min t t'}, {f ≤ min s s'}) ⟶ ({f ≤ t}, {f ≤ s})`. -/
+`Hⁿ({f ≤ t}, {f ≤ s})` with `Hⁿ({f ≤ t'}, {f ≤ s'})` is induced by inclusions of pairs: for any
+`l ≤ v` with `l ≤ s`, `l ≤ s'`, `v ≤ t`, and `v ≤ t'`, followed by the map induced by
+`({f ≤ v}, {f ≤ l}) ⟶ ({f ≤ t'}, {f ≤ s'})`, it is the map induced by
+`({f ≤ v}, {f ≤ l}) ⟶ ({f ≤ t}, {f ≤ s})`. -/
 @[reassoc]
 lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomologyMap
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {c s t s' t' : ℝ} (hsc : s < c) (hct : c < t) (hs'c : s' < c)
-    (hct' : c < t') (hcompact : IsCompact (f ⁻¹' Icc s t))
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {c s t s' t' l v : ℝ} (hsc : s < c) (hct : c < t)
+    (hs'c : s' < c) (hct' : c < t') (hls : l ≤ s) (hls' : l ≤ s') (hvt : v ≤ t)
+    (hvt' : v ≤ t') (hlv : l ≤ v) (hcompact : IsCompact (f ⁻¹' Icc s t))
     (hcompact' : IsCompact (f ⁻¹' Icc s' t'))
     (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
     (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s' t' → f x = c)
@@ -511,22 +510,20 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomolo
         hcrit hcrit' R k N n).hom ≫
       TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (TopPair.ofInclusionMap
         (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hs'c.trans hct').le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_right t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_right s s')) n =
+        (sublevel_mono f hlv) (sublevel_mono f (hs'c.trans hct').le)
+        (ContinuousMap.inclusion (sublevel_mono f hvt'))
+        fun _ hx ↦ sublevel_mono f hls' hx) n =
       TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (TopPair.ofInclusionMap
         (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hsc.trans hct).le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_left t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_left s s')) n := by
+        (sublevel_mono f hlv) (sublevel_mono f (hsc.trans hct).le)
+        (ContinuousMap.inclusion (sublevel_mono f hvt))
+        fun _ hx ↦ sublevel_mono f hls hx) n := by
   have h1 := singularCohomologySublevelPairIsoSubBand_hom_comp hf hsc hct (le_max_left s s')
-    (max_lt hsc hs'c) (lt_min hct hct') (min_le_left t t') (min_le_left s s') hcompact hcrit
-    R k N n
+    (max_lt hsc hs'c) (lt_min hct hct') (min_le_left t t') hls (le_min hvt hvt') hlv hcompact
+    hcrit R k N n
   have h2 := singularCohomologySublevelPairIsoSubBand_hom_comp hf hs'c hct' (le_max_right s s')
-    (max_lt hsc hs'c) (lt_min hct hct') (min_le_right t t') (min_le_right s s') hcompact' hcrit'
-    R k N n
+    (max_lt hsc hs'c) (lt_min hct hct') (min_le_right t t') hls' (le_min hvt hvt') hlv hcompact'
+    hcrit' R k N n
   simp only [singularCohomologySublevelPairIsoOfCriticalValue, Iso.trans_hom, Iso.symm_hom,
     Category.assoc]
   rw [← h2, Iso.inv_hom_id_assoc, h1]
@@ -591,55 +588,6 @@ theorem isIso_singularCohomologyMap_sublevelPair_of_collar (hf : ContMDiff I �
   rw [hfac, TopPair.singularCohomologyMap_comp]
   exact IsIso.comp_isIso' h₂ h₁
 
-private lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_inclusion
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {c s t s' t' l v : ℝ} (hsc : s < c) (hct : c < t)
-    (hs'c : s' < c) (hct' : c < t') (hls : l ≤ min s s') (hvt : v ≤ min t t') (hlv : l ≤ v)
-    (hcompact : IsCompact (f ⁻¹' Icc s t)) (hcompact' : IsCompact (f ⁻¹' Icc s' t'))
-    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
-    (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s' t' → f x = c)
-    (R : C) (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ) :
-    (singularCohomologySublevelPairIsoOfCriticalValue hf hsc hct hs'c hct' hcompact hcompact'
-        hcrit hcrit' R k N n).hom ≫
-      TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (TopPair.ofInclusionMap
-        (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f hlv) (sublevel_mono f (hs'c.trans hct').le)
-        (ContinuousMap.inclusion (sublevel_mono f (hvt.trans (min_le_right t t'))))
-        fun _ hx ↦ (hx : f _ ≤ l).trans (hls.trans (min_le_right s s'))) n =
-      TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (TopPair.ofInclusionMap
-        (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f hlv) (sublevel_mono f (hsc.trans hct).le)
-        (ContinuousMap.inclusion (sublevel_mono f (hvt.trans (min_le_left t t'))))
-        fun _ hx ↦ (hx : f _ ≤ l).trans (hls.trans (min_le_left s s'))) n := by
-  let κ := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-    (sublevel_mono f hlv)
-    (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-    (ContinuousMap.inclusion (sublevel_mono f hvt))
-    fun _ hx ↦ sublevel_mono f hls hx
-  have hR : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-      (sublevel_mono f hlv) (sublevel_mono f (hs'c.trans hct').le)
-      (ContinuousMap.inclusion (sublevel_mono f (hvt.trans (min_le_right t t'))))
-      (fun _ hx ↦ (hx : f _ ≤ l).trans (hls.trans (min_le_right s s'))) =
-      κ ≫ TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hs'c.trans hct').le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_right t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_right s s') := by
-    symm
-    exact TopPair.ofInclusionMap_inclusion_comp (X := TopCat.of M) _ _ _ _ _ _ _
-  have hL : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-      (sublevel_mono f hlv) (sublevel_mono f (hsc.trans hct).le)
-      (ContinuousMap.inclusion (sublevel_mono f (hvt.trans (min_le_left t t'))))
-      (fun _ hx ↦ (hx : f _ ≤ l).trans (hls.trans (min_le_left s s'))) =
-      κ ≫ TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hsc.trans hct).le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_left t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_left s s') := by
-    symm
-    exact TopPair.ofInclusionMap_inclusion_comp (X := TopCat.of M) _ _ _ _ _ _ _
-  rw [hR, hL, TopPair.singularCohomologyMap_comp, TopPair.singularCohomologyMap_comp,
-    singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomologyMap_assoc]
-
 /-- Transporting the relative cohomology of a band around an isolated critical value through an
 intermediate band via `TauCeti.singularCohomologySublevelPairIsoOfCriticalValue` agrees with
 direct transport between the outer bands. -/
@@ -663,7 +611,11 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   have hlc : l < c := min_lt_of_right_lt hs₃c
   have hcv : c < v := lt_min (lt_min hct₁ hct₂) hct₃
   have hlv : l ≤ v := (hlc.trans hcv).le
+  have hls₁ : l ≤ s₁ := (min_le_left s₁ s₂).trans' (min_le_left _ _)
+  have hls₂ : l ≤ s₂ := (min_le_right s₁ s₂).trans' (min_le_left _ _)
   have hls₃ : l ≤ s₃ := min_le_right _ _
+  have hvt₁ : v ≤ t₁ := (min_le_left t₁ t₂).trans' (min_le_left _ _)
+  have hvt₂ : v ≤ t₂ := (min_le_right t₁ t₂).trans' (min_le_left _ _)
   have hvt₃ : v ≤ t₃ := min_le_right _ _
   have hcollar := isCompact_and_mfderiv_ne_zero_lowerCollar hf.continuous hct₁ hct₂ hct₃ hs₃c
     hcompact₁ hcompact₂ hcompact₃ hcrit₁ hcrit₂ hcrit₃
@@ -680,22 +632,12 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   have : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) ι n) :=
     isIso_singularCohomologyMap_sublevelPair_of_collar hf hls₃ (hs₃c.trans hcv).le hvt₃
       hcollar.1 hcompact_vt₃ hcollar.2 hreg_vt₃ R k N n
-  have h12 := singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_inclusion hf
-    hs₁c hct₁ hs₂c hct₂ (le_min ((min_le_left s₁ s₂).trans' (min_le_left _ _))
-      ((min_le_right s₁ s₂).trans' (min_le_left _ _)))
-    (le_min ((min_le_left t₁ t₂).trans' (min_le_left _ _))
-      ((min_le_right t₁ t₂).trans' (min_le_left _ _)))
-    hlv hcompact₁ hcompact₂ hcrit₁ hcrit₂ R k N n
-  have h23 := singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_inclusion hf
-    hs₂c hct₂ hs₃c hct₃ (le_min ((min_le_right s₁ s₂).trans' (min_le_left _ _))
-      (min_le_right _ _))
-    (le_min ((min_le_right t₁ t₂).trans' (min_le_left _ _)) (min_le_right _ _))
-    hlv hcompact₂ hcompact₃ hcrit₂ hcrit₃ R k N n
-  have h13 := singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_inclusion hf
-    hs₁c hct₁ hs₃c hct₃ (le_min ((min_le_left s₁ s₂).trans' (min_le_left _ _))
-      (min_le_right _ _))
-    (le_min ((min_le_left t₁ t₂).trans' (min_le_left _ _)) (min_le_right _ _))
-    hlv hcompact₁ hcompact₃ hcrit₁ hcrit₃ R k N n
+  have h12 := singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomologyMap hf
+    hs₁c hct₁ hs₂c hct₂ hls₁ hls₂ hvt₁ hvt₂ hlv hcompact₁ hcompact₂ hcrit₁ hcrit₂ R k N n
+  have h23 := singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomologyMap hf
+    hs₂c hct₂ hs₃c hct₃ hls₂ hls₃ hvt₂ hvt₃ hlv hcompact₂ hcompact₃ hcrit₂ hcrit₃ R k N n
+  have h13 := singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomologyMap hf
+    hs₁c hct₁ hs₃c hct₃ hls₁ hls₃ hvt₁ hvt₃ hlv hcompact₁ hcompact₃ hcrit₁ hcrit₃ R k N n
   -- Composition follows by right-cancellation after restricting each isomorphism to the common
   -- band `({f ≤ v}, {f ≤ l})` along `ι`.
   apply Iso.ext
@@ -703,7 +645,7 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   rw [Category.assoc, h23, h12, h13]
 
 /-- Morphism-level composition of `TauCeti.singularCohomologySublevelPairIsoOfCriticalValue`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     {c s₁ t₁ s₂ t₂ s₃ t₃ : ℝ} (hs₁c : s₁ < c) (hct₁ : c < t₁) (hs₂c : s₂ < c) (hct₂ : c < t₂)
     (hs₃c : s₃ < c) (hct₃ : c < t₃)
@@ -723,6 +665,7 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp (hf : ContMDiff 
     hs₃c hct₃ hcompact₁ hcompact₂ hcompact₃ hcrit₁ hcrit₂ hcrit₃ R k N n)
 
 /-- Inverting `TauCeti.singularCohomologySublevelPairIsoOfCriticalValue` swaps the two bands. -/
+@[simp]
 lemma singularCohomologySublevelPairIsoOfCriticalValue_symm (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     {c s t s' t' : ℝ} (hsc : s < c) (hct : c < t) (hs'c : s' < c) (hct' : c < t')
     (hcompact : IsCompact (f ⁻¹' Icc s t)) (hcompact' : IsCompact (f ⁻¹' Icc s' t'))
@@ -733,15 +676,13 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_symm (hf : ContMDiff I �
         hcrit hcrit' R k N n).symm =
       singularCohomologySublevelPairIsoOfCriticalValue hf hs'c hct' hsc hct hcompact' hcompact
         hcrit' hcrit R k N n := by
-  have h := (singularCohomologySublevelPairIsoOfCriticalValue_trans hf hsc hct hs'c hct' hsc hct
-    hcompact hcompact' hcompact hcrit hcrit' hcrit R k N n).trans
+  have h := congrArg Iso.hom <|
+    (singularCohomologySublevelPairIsoOfCriticalValue_trans hf hsc hct hs'c hct' hsc hct
+      hcompact hcompact' hcompact hcrit hcrit' hcrit R k N n).trans
     (singularCohomologySublevelPairIsoOfCriticalValue_self hf hsc hct hcompact hcompact hcrit hcrit
       R k N n)
-  apply Iso.ext
-  rw [Iso.symm_hom, ← Category.comp_id (singularCohomologySublevelPairIsoOfCriticalValue hf hsc
-      hct hs'c hct' hcompact hcompact' hcrit hcrit' R k N n).inv,
-    ← Iso.refl_hom (X := (sublevelPair f (hsc.trans hct).le).singularCohomology R k N n),
-    ← congrArg Iso.hom h, Iso.trans_hom, Iso.inv_hom_id_assoc]
+  rw [Iso.trans_hom, Iso.refl_hom] at h
+  exact Iso.ext (Iso.inv_ext h)
 
 /-- **Regular collars around the target of an inclusion of pairs, in cohomology.** Let
 `a ≤ s ≤ t ≤ b` be such that the bands `f⁻¹[a, s]` and `f⁻¹[t, b]` are compact and contain no

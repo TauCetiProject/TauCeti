@@ -228,6 +228,14 @@ def ofSubsetHomotopy {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g₁.hom)
       map_zero_left x := Subtype.ext (F.apply_zero x.val)
       map_one_left x := Subtype.ext (F.apply_one x.val) }
 
+/-- A map of topological pairs is determined by its map of ambient spaces, because the subspace
+of the target is embedded. -/
+lemma hom_ext_of_fst {P Q : TopPair.{u}} (f : P ⟶ Q) {g : P ⟶ Q} (h : Hom.fst f = Hom.fst g) :
+    f = g := by
+  ext a : 2
+  · exact Q.isEmbedding_map.injective (by rw [Hom.w_apply, Hom.w_apply, h])
+  · exact ConcreteCategory.congr_hom h a
+
 section ofInclusion
 
 variable {X Y Z : TopCat.{u}} {s t : Set X} {s' t' : Set Y} {s'' t'' : Set Z}
@@ -280,7 +288,8 @@ lemma ofInclusionMap_inclusion_comp {s t s' t' s'' t'' : Set X} (hst : s ⊆ t) 
       ofInclusionMap hst hst'' (ContinuousMap.inclusion (htt'.trans ht't''))
         (fun x hx ↦ hs's'' (ContinuousMap.inclusion htt' x) (hss' x hx)) := by
   rw [← ofInclusionMap_comp]
-  ext x : 2 <;> rfl
+  exact hom_ext_of_fst _
+    (congrArg TopCat.ofHom (ContinuousMap.inclusion_comp_inclusion ht't'' htt'))
 
 variable {hst''} in
 /-- Two composites `(t, s) ⟶ (t', s') ⟶ (t'', s'')` and `(t, s) ⟶ (t₀, s₀) ⟶ (t'', s'')` of maps
@@ -383,13 +392,6 @@ end ofInclusion
 section isIso
 
 variable {P Q : TopPair.{u}} (f : P ⟶ Q)
-
-/-- A map of topological pairs is determined by its map of ambient spaces, because the subspace
-of the target is embedded. -/
-lemma hom_ext_of_fst {g : P ⟶ Q} (h : Hom.fst f = Hom.fst g) : f = g := by
-  ext a : 2
-  · exact Q.isEmbedding_map.injective (by rw [Hom.w_apply, Hom.w_apply, h])
-  · exact ConcreteCategory.congr_hom h a
 
 /-- A map of topological pairs which is an embedding of the ambient spaces is an embedding of the
 subspaces, because the subspaces are embedded in the ambient spaces. -/
