@@ -111,11 +111,12 @@ theorem natCard_pow_eq (d : ℕ) (a : G) :
   let _ : CommGroup G := IsCyclic.commGroup
   split_ifs with h
   · -- A nonempty fiber of the `d`-th power map has as many elements as its kernel.
-    obtain ⟨x, hx⟩ := (mem_range_powMonoidHom_iff d a).mpr h
-    rw [← card_powMonoidHom_ker]
-    exact MonoidHom.card_fiber_eq_card_ker _ hx
+    obtain ⟨x, hx⟩ := MonoidHom.mem_range.mp ((mem_range_powMonoidHom_iff d a).mpr h)
+    rw [← card_powMonoidHom_ker, ← MonoidHom.card_fiber_eq_card_ker _ hx]
+    simp only [powMonoidHom_apply]
   · rw [Nat.card_eq_zero, isEmpty_subtype]
-    exact Or.inl fun y hy => h ((mem_range_powMonoidHom_iff d a).mp ⟨y, hy⟩)
+    refine Or.inl fun y hy => h ((mem_range_powMonoidHom_iff d a).mp ?_)
+    exact MonoidHom.mem_range.mpr ⟨y, by rw [powMonoidHom_apply, hy]⟩
 
 end IsCyclic
 
