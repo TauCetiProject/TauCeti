@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
-import TauCeti.Analysis.Sobolev.Local.Morrey
+public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak.Basic
 import TauCeti.Analysis.Sobolev.Local.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 import TauCeti.Data.ENNReal.Holder
@@ -28,7 +27,7 @@ transfers the resulting weak equation back to `(J, DJ, S)` via
 `TauCeti.isWeakCRSolution_congr_ae`.
 
 Keeping this lemma in a separate module avoids importing Morrey and Sobolev embeddings into
-`TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak`.
+`TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak.Basic`.
 
 ## Main results
 

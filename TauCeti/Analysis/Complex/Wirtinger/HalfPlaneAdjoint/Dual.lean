@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
+public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.HalfPlaneAdjoint.Variable
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Complex.Wirtinger.HalfPlaneAdjoint.Basic

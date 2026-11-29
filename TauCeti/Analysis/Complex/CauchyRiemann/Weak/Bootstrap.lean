@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
-public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
+public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak.Basic
 public import TauCeti.Analysis.Sobolev.Local.Morrey.Higher
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HigherOrder.Regularity
 import TauCeti.Analysis.Sobolev.Local.ChainRule.Higher
@@ -42,9 +42,6 @@ structure need not be `W^{2,∞}` (`TauCeti.not_memWkpLoc_two_top_graph_logLogEx
 
 ## Main results
 
-* `TauCeti.IsWeakCauchyRiemannOn.isWeakCRSolution`: a weak solution of the equation with frozen
-  coefficients `∂ₛu + A ∂ₜu = f` is a weak solution of the real Cauchy–Riemann equation with
-  coefficients `(A, DA, 0)`, to which the linear theory applies.
 * `TauCeti.memWkpLoc_of_isWeakCauchyRiemannOn`: a weak solution for `C^ℓ` data and finite
   `p > 2` lies in `W^{ℓ+1,p}_loc(Ω)`.
 * `TauCeti.contDiffOn_of_isWeakCauchyRiemannOn`: a weak solution for `C^ℓ` data, `ℓ ≤ ∞`, and any
@@ -68,27 +65,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-! ### The linear step -/
-
-/-- **The frozen equation as a real Cauchy–Riemann equation.** Let `p ≥ 2` be finite. If `u` solves
-`∂ₛu + A ∂ₜu = f` weakly on `Ω`, with `A ∈ W^{1,p}_loc` of weak derivative `DA`, then `u` is a
-weak solution of the real Cauchy–Riemann equation with coefficients `(A, DA, 0)` and right side
-`f`, in the sense of `TauCeti.IsWeakCRSolution`. -/
-theorem IsWeakCauchyRiemannOn.isWeakCRSolution {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {Ω : Opens ℂ} {p : ℝ≥0} (hp : 2 ≤ p)
-    {A : ℂ → V →L[ℝ] V} {DA : ℂ → ℂ →L[ℝ] V →L[ℝ] V} {f u : ℂ → V}
-    (h : IsWeakCauchyRiemannOn p Ω (fun z _ => A z) (fun z _ => f z) u)
-    (hc : IsSobolevCRCoefficients p Ω A DA 0) :
-    IsWeakCRSolution p Ω A DA 0 u f := by
-  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-  obtain ⟨-, hu, D, hD, hDp, hae⟩ := isWeakCauchyRiemannOn_iff_of_isOpen.1 h
-  have hp' : (2 : ℝ≥0∞) ≤ p := by exact_mod_cast hp
-  have hpp : (p : ℝ≥0∞)⁻¹ + (p : ℝ≥0∞)⁻¹ ≤ 1 := by
-    rw [← ENNReal.inv_two_add_inv_two]
-    exact add_le_add (ENNReal.inv_le_inv.2 hp') (ENNReal.inv_le_inv.2 hp')
-  exact (hc.isWeakCRSolution_iff_ae hpp ENNReal.coe_ne_top ENNReal.coe_ne_top hD hu hDp).2
-    (by simpa using hae)
-
 /-! ### Bootstrapping -/
 
 section Bootstrapping
@@ -109,10 +85,7 @@ theorem memWkpLoc_of_isWeakCauchyRiemannOn {p : ℝ≥0∞} (hp : 2 < p) (hp' : 
   lift p to ℝ≥0 using hp'
   have hp2 : 2 < p := by exact_mod_cast hp
   -- `u` solves the linear equation with the coefficients frozen along its graph.
-  have hlin : IsWeakCauchyRiemannOn p Ω (fun z _ => J z (u z)) (fun z _ => η z (u z)) u :=
-    (isWeakCauchyRiemannOn_congr_ae (J' := fun z _ => J z (u z)) (η' := fun z _ => η z (u z))
-      (.of_forall fun _ => rfl) (.of_forall fun _ => rfl)).1 h
-  obtain ⟨-, -, D, hD, -, hae⟩ := isWeakCauchyRiemannOn_iff_of_isOpen.1 hlin
+  obtain ⟨-, -, D, hD, -, hae⟩ := isWeakCauchyRiemannOn_iff_of_isOpen.1 h
   have heq : ∀ᵐ z ∂volume.restrict Ω,
       D z 1 + J z (u z) (D z I) + (0 : ℂ → V →L[ℝ] V) z (u z) = η z (u z) := by
     simpa using hae

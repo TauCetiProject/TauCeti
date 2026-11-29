@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Interior mollification of domain Sobolev functions
@@ -26,7 +29,9 @@ with the geometric condition that the closed ball of the outer radius lies insid
 `HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply` restates the derivative identity in a
 fixed direction, with the bump as the left factor of the convolution;
 `HasWeakLineDerivOn.hasLineDerivAt_normed_convolution_indicator` gives the corresponding
-directional `HasLineDerivAt` statement for a locally integrable zero extension.
+directional `HasLineDerivAt` statement for a locally integrable zero extension, and
+`HasWeakLineDerivOn.exists_seq_normed_convolution_indicator` packages a shrinking sequence of
+mollifications on nested relatively compact open sets `W₀ ⋐ W ⋐ Ω`.
 The vector-valued formulation applies to successive weak derivative fields when constructing
 smooth local approximations in higher-order Sobolev spaces.
 
@@ -43,8 +48,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Set TopologicalSpace
-open scoped ContDiff Convolution ENNReal Distributions
+open Filter MeasureTheory Set TopologicalSpace
+open scoped ContDiff Convolution ENNReal Distributions Topology
 
 variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -206,5 +211,37 @@ theorem HasWeakLineDerivOn.hasLineDerivAt_normed_convolution_indicator
   have hd := h.indicator.hasLineDerivAt_convolution_right hu _
     phi.contDiff_normed phi.hasCompactSupport_normed x hx
   rwa [convolution_flip, convolution_flip] at hd
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+/-- Local smooth mollification of a weakly differentiable function on nested relatively compact
+opens `W₀ ⋐ W ⋐ Omega`. -/
+theorem HasWeakLineDerivOn.exists_seq_normed_convolution_indicator
+    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    {W₀ W : Opens E} (hW₀c : IsCompact (closure (W₀ : Set E)))
+    (hW₀W : closure (W₀ : Set E) ⊆ W) (hWc : IsCompact (closure (W : Set E)))
+    (hWΩ : closure (W : Set E) ⊆ Omega) {u u' : E → F} {v : E}
+    (hu : HasWeakLineDerivOn mu Omega u u' v) :
+    ∃ ρ : ℕ → ContDiffBump (0 : E),
+      Tendsto (fun n => (ρ n).rOut) atTop (𝓝 0) ∧
+      Integrable ((W : Set E).indicator u) mu ∧
+      Integrable ((W : Set E).indicator u') mu ∧
+      (∀ n, Continuous
+        ((ρ n).normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (W : Set E).indicator u)) ∧
+      (∀ n, Continuous
+        ((ρ n).normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (W : Set E).indicator u')) ∧
+      (∀ n, ∀ x ∈ (W₀ : Set E), HasLineDerivAt ℝ
+        ((ρ n).normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (W : Set E).indicator u)
+        (((ρ n).normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (W : Set E).indicator u') x)
+        x v) := by
+  obtain ⟨ρ, hρ0, hball⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := mu) hW₀c hW₀W
+  have hWm : NullMeasurableSet (W : Set E) mu := W.isOpen.measurableSet.nullMeasurableSet
+  have hu_int := hu.locallyIntegrableOn.integrable_indicator_of_isCompact_closure hWm hWc hWΩ
+  have hu'_int :=
+    hu.locallyIntegrableOn_deriv.integrable_indicator_of_isCompact_closure hWm hWc hWΩ
+  exact ⟨ρ, hρ0, hu_int, hu'_int,
+    fun n => ((ρ n).contDiff_normed_convolution hu_int.locallyIntegrable (n := 1)).continuous,
+    fun n => ((ρ n).contDiff_normed_convolution hu'_int.locallyIntegrable (n := 1)).continuous,
+    fun n x hx => (hu.mono (subset_closure.trans hWΩ)).hasLineDerivAt_normed_convolution_indicator
+      hu_int.locallyIntegrable (ρ n) (hball n x hx)⟩
 
 end TauCeti

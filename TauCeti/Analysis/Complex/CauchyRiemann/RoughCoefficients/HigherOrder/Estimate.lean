@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
+public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak.Basic
 public import TauCeti.Analysis.Sobolev.Local.Norm
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Estimate
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HigherOrder.Basic

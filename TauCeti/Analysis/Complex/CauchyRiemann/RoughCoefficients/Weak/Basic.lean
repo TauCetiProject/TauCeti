@@ -55,7 +55,9 @@ for the statements here.
   `TauCeti.IsSobolevCRCoefficients.isWeakCRSolution_iff_ae_of_hasWeakLineDerivOn`).
 * `TauCeti.IsSobolevCRCoefficients.isWeakLinearCauchyRiemannOn_iff`: the solutions of the linear
   equation in the sense of `TauCeti.IsWeakLinearCauchyRiemannOn` are exactly the continuous weak
-  solutions of the homogeneous weak equation with a locally `L^q` weak derivative.
+  solutions of the homogeneous weak equation with a locally `L^q` weak derivative, and
+  `TauCeti.IsWeakCauchyRiemannOn.isWeakCRSolution` extracts `IsWeakCRSolution` from a weak
+  nonlinear equation with frozen coefficients.
 * `TauCeti.isWeakCRSolution_iff_of_contDiffOn`: for `C¹` coefficients `J`, continuous `S`, `C¹`
   `ξ` and continuous `η`, the weak equation with `DJ = fderiv ℝ J` is the classical equation
   `∂_s ξ + J ∂_t ξ + S ξ = η` at every point of `Ω`. Its coefficients are Sobolev coefficients
@@ -92,7 +94,7 @@ fundamental lemma (`TauCeti.ae_eq_of_forall_integral_inner_eq`).
 public noncomputable section
 
 open MeasureTheory TopologicalSpace Complex
-open scoped InnerProductSpace ContDiff Distributions ENNReal
+open scoped InnerProductSpace ContDiff Distributions ENNReal NNReal
 
 namespace TauCeti
 
@@ -526,6 +528,25 @@ theorem IsSobolevCRCoefficients.isWeakLinearCauchyRiemannOn_iff [FiniteDimension
   · rintro ⟨hcont, hsol, D, hD, hDq⟩
     exact ⟨hcont, hsol.memLpLoc, D, hD, hDq, by
       simpa using (hc.isWeakCRSolution_iff_ae hpq hp hq hD hsol.memLpLoc hDq).1 hsol⟩
+
+/-- **The frozen equation as a real Cauchy–Riemann equation.** Let `p ≥ 2` be finite. If `u` solves
+`∂ₛu + A ∂ₜu = f` weakly on `Ω`, with `A ∈ W^{1,p}_loc` of weak derivative `DA`, then `u` is a
+weak solution of the real Cauchy–Riemann equation with coefficients `(A, DA, 0)` and right side
+`f`, in the sense of `TauCeti.IsWeakCRSolution`. -/
+theorem IsWeakCauchyRiemannOn.isWeakCRSolution {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {Ω : Opens ℂ} {p : ℝ≥0} (hp : 2 ≤ p)
+    {A : ℂ → V →L[ℝ] V} {DA : ℂ → ℂ →L[ℝ] V →L[ℝ] V} {f u : ℂ → V}
+    (h : IsWeakCauchyRiemannOn p Ω (fun z _ => A z) (fun z _ => f z) u)
+    (hc : IsSobolevCRCoefficients p Ω A DA 0) :
+    IsWeakCRSolution p Ω A DA 0 u f := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  obtain ⟨-, hu, D, hD, hDp, hae⟩ := isWeakCauchyRiemannOn_iff_of_isOpen.1 h
+  have hp' : (2 : ℝ≥0∞) ≤ p := by exact_mod_cast hp
+  have hpp : (p : ℝ≥0∞)⁻¹ + (p : ℝ≥0∞)⁻¹ ≤ 1 := by
+    rw [← ENNReal.inv_two_add_inv_two]
+    exact add_le_add (ENNReal.inv_le_inv.2 hp') (ENNReal.inv_le_inv.2 hp')
+  exact (hc.isWeakCRSolution_iff_ae hpp ENNReal.coe_ne_top ENNReal.coe_ne_top hD hu hDp).2
+    (by simpa using hae)
 
 end Holder
 
