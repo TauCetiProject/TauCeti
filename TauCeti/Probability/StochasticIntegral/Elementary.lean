@@ -131,7 +131,6 @@ theorem simpleGains_dates_positions (X : ℝ≥0 → Ω → ℝ) :
   rw [integral]
 
 /-- Construct an `ElementaryIntegrand` from total-index grid and height data on `ℕ`. -/
-@[expose]
 def ofTotal (n : ℕ) (τ : ℕ → ℝ≥0) (a : ℕ → Ω → ℝ)
     (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
@@ -150,25 +149,29 @@ theorem n_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) :
-    (ofTotal n τ a hτ ha hb).n = n :=
-  rfl
+    (ofTotal n τ a hτ ha hb).n = n := by
+  rw [ofTotal]
 
-/-- The grid points of `ofTotal` agree with `τ` on `Fin (n + 1)`. -/
+/-- The grid points of `ofTotal` agree with `τ` on `Fin ((ofTotal n τ a hτ ha hb).n + 1)`. -/
 @[simp]
 theorem grid_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
-    (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (i : Fin (n + 1)) :
-    (ofTotal n τ a hτ ha hb).grid i = τ i.val :=
+    (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C)
+    (i : Fin ((ofTotal n τ a hτ ha hb).n + 1)) :
+    (ofTotal n τ a hτ ha hb).grid i = τ i.val := by
+  unfold ofTotal
   rfl
 
-/-- The heights of `ofTotal` agree with `a` on `Fin n`. -/
+/-- The heights of `ofTotal` agree with `a` on `Fin (ofTotal n τ a hτ ha hb).n`. -/
 @[simp]
 theorem height_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
-    (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (i : Fin n) :
-    (ofTotal n τ a hτ ha hb).height i = a i.val :=
+    (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C)
+    (i : Fin (ofTotal n τ a hτ ha hb).n) :
+    (ofTotal n τ a hτ ha hb).height i = a i.val := by
+  unfold ofTotal
   rfl
 
 /-- Finite-sum formula for the represented predictable process. -/
@@ -190,6 +193,7 @@ theorem integral_def (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
   simp [dates, positions, i.isLt, Fin.castSucc, Fin.castAdd, Fin.castLE, Fin.succ]
 
 /-- The predictable process of `ofTotal` equals `Finance.simpleHolding τ n a`. -/
+@[simp]
 theorem toProcess_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
@@ -197,9 +201,12 @@ theorem toProcess_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → �
     (ofTotal n τ a hτ ha hb).toProcess = Finance.simpleHolding τ n a := by
   ext t ω
   rw [toProcess_def, Finance.simpleHolding_def, ← Fin.sum_univ_eq_sum_range]
-  exact sum_congr rfl fun i _ ↦ rfl
+  refine Fintype.sum_equiv (finCongr (n_ofTotal hτ ha hb)) _ _ fun i ↦ ?_
+  simp only [grid_ofTotal, height_ofTotal, finCongr_apply, Fin.val_castSucc, Fin.val_succ,
+    Fin.val_cast]
 
 /-- The elementary integral of `ofTotal` equals `Finance.simpleGains τ n a X`. -/
+@[simp]
 theorem integral_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
@@ -207,7 +214,9 @@ theorem integral_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → �
     (ofTotal n τ a hτ ha hb).integral X = Finance.simpleGains τ n a X := by
   ext t ω
   rw [integral_def, Finance.simpleGains_def, ← Fin.sum_univ_eq_sum_range]
-  exact sum_congr rfl fun i _ ↦ rfl
+  refine Fintype.sum_equiv (finCongr (n_ofTotal hτ ha hb)) _ _ fun i ↦ ?_
+  simp only [grid_ofTotal, height_ofTotal, finCongr_apply, Fin.val_castSucc, Fin.val_succ,
+    Fin.val_cast]
 
 /-- On a trading interval the represented process equals its height. -/
 theorem toProcess_of_mem_Ioc (i : Fin K.n) {t : ℝ≥0}

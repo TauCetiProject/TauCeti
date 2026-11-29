@@ -91,67 +91,27 @@ namespace SimpleHoldingApprox
 variable {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
   (h : SimpleHoldingApprox ℱ P W H hW hH)
 
-/-- Canonical number of grid intervals at approximation stage `m`. -/
-@[expose]
-def n (m : ℕ) : ℕ := (h.elem m).n
-
-/-- Canonical total-index deterministic grid at stage `m`, clamped at the terminal endpoint. -/
-def τ (m j : ℕ) : ℝ≥0 := (h.elem m).dates j
-
-/-- Canonical total-index holding height at stage `m`, extended by zero beyond `h.n m`. -/
-def a (m j : ℕ) : Ω → ℝ := (h.elem m).positions j
-
 /-- Canonical uniform bound on the holding heights at stage `m`. -/
 def C (m : ℕ) : ℝ := ⨆ i : Fin (h.elem m).n, ⨆ ω, |(h.elem m).height i ω|
 
-/-- Definitional reduction for the canonical interval count `h.n m`. -/
-@[simp]
-theorem n_eq (m : ℕ) : h.n m = (h.elem m).n :=
-  rfl
-
-/-- Definitional formula relating `h.τ m j` to `(h.elem m).dates j`. -/
-theorem tau_def (m j : ℕ) : h.τ m j = (h.elem m).dates j :=
-  (rfl)
-
-/-- In-range formula for the canonical deterministic grid `h.τ`. -/
-theorem tau_of_le (m : ℕ) {j : ℕ} (hj : j ≤ h.n m) :
-    h.τ m j = (h.elem m).grid ⟨j, Nat.lt_succ_of_le hj⟩ := by
-  rw [h.tau_def]
-  exact (h.elem m).dates_of_le hj
-
-/-- Definitional formula relating `h.a m j` to `(h.elem m).positions j`. -/
-theorem a_def (m j : ℕ) : h.a m j = (h.elem m).positions j :=
-  (rfl)
-
-/-- In-range formula for the canonical holding heights `h.a`. -/
-theorem a_of_lt (m : ℕ) {j : ℕ} (hj : j < h.n m) :
-    h.a m j = (h.elem m).height ⟨j, hj⟩ := by
-  rw [h.a_def]
-  exact (h.elem m).positions_of_lt hj
-
 /-- Definitional formula for the canonical uniform height bound `h.C m`. -/
-theorem C_def (m : ℕ) : h.C m = ⨆ i : Fin (h.n m), ⨆ ω, |(h.elem m).height i ω| :=
+theorem C_def (m : ℕ) : h.C m = ⨆ i : Fin (h.elem m).n, ⨆ ω, |(h.elem m).height i ω| :=
   (rfl)
 
 /-- Every canonical approximating grid starts at time zero. -/
 @[simp]
-theorem tau_zero (m : ℕ) : h.τ m 0 = 0 := by
-  simpa [h.tau_of_le m (Nat.zero_le _)] using h.grid_zero m
+theorem dates_zero (m : ℕ) : (h.elem m).dates 0 = 0 := by
+  simpa [(h.elem m).dates_of_le (Nat.zero_le _)] using h.grid_zero m
 
-/-- Every canonical approximating grid is strictly increasing on `Iic (h.n m)`. -/
-theorem strictMonoOn (m : ℕ) : StrictMonoOn (h.τ m) (Iic (h.n m)) := by
+/-- Every canonical approximating grid is strictly increasing on `Iic (h.elem m).n`. -/
+theorem strictMonoOn_dates (m : ℕ) : StrictMonoOn (h.elem m).dates (Iic (h.elem m).n) := by
   intro i hi j hj hij
-  rw [h.tau_of_le m hi, h.tau_of_le m hj]
+  rw [(h.elem m).dates_of_le hi, (h.elem m).dates_of_le hj]
   exact h.strictMono_grid m hij
 
-/-- Each canonical holding height is strongly measurable at its left grid endpoint. -/
-theorem stronglyMeasurable (m j : ℕ) (hj : j < h.n m) :
-    StronglyMeasurable[ℱ (h.τ m j)] (h.a m j) := by
-  rw [h.tau_def, h.a_def]
-  exact (h.elem m).measurable_positions j hj
-
 /-- Each canonical holding height at stage `m` is uniformly bounded by `h.C m`. -/
-theorem norm_le (m j : ℕ) (hj : j < h.n m) (ω : Ω) : ‖h.a m j ω‖ ≤ h.C m := by
+theorem norm_positions_le (m j : ℕ) (hj : j < (h.elem m).n) (ω : Ω) :
+    ‖(h.elem m).positions j ω‖ ≤ h.C m := by
   have : Nonempty Ω := ⟨ω⟩
   have hbdd (i : Fin (h.elem m).n) : BddAbove (Set.range fun ω' ↦ |(h.elem m).height i ω'|) := by
     obtain ⟨B, hB⟩ := (h.elem m).bounded_height i
@@ -161,21 +121,9 @@ theorem norm_le (m j : ℕ) (hj : j < h.n m) (ω : Ω) : ‖h.a m j ω‖ ≤ h.
   have hle_sup : (⨆ ω', |(h.elem m).height ⟨j, hj⟩ ω'|) ≤ h.C m := by
     rw [h.C_def]
     exact le_ciSup (Set.Finite.bddAbove (Set.finite_range
-      (fun i : Fin (h.n m) ↦ ⨆ ω', |(h.elem m).height i ω'|))) ⟨j, hj⟩
-  rw [h.a_of_lt m hj, Real.norm_eq_abs]
+      (fun i : Fin (h.elem m).n ↦ ⨆ ω', |(h.elem m).height i ω'|))) ⟨j, hj⟩
+  rw [(h.elem m).positions_of_lt hj, Real.norm_eq_abs]
   exact hle_i.trans hle_sup
-
-/-- The canonical total-index `Finance.simpleHolding` equals `(h.elem m).toProcess`. -/
-theorem simpleHolding_eq_toProcess (m : ℕ) :
-    Finance.simpleHolding (h.τ m) (h.n m) (h.a m) = (h.elem m).toProcess := by
-  rw [funext (h.tau_def m), funext (h.a_def m), h.n_eq m]
-  exact (h.elem m).simpleHolding_dates_positions
-
-/-- The canonical total-index `Finance.simpleGains` equals `(h.elem m).integral W`. -/
-theorem simpleGains_eq_integral (m : ℕ) :
-    Finance.simpleGains (h.τ m) (h.n m) (h.a m) W = (h.elem m).integral W := by
-  rw [funext (h.tau_def m), funext (h.a_def m), h.n_eq m]
-  exact (h.elem m).simpleGains_dates_positions W
 
 /-- The approximating simple holdings converge to `H` in square energy in probability on
 `[0, T]`. -/
@@ -209,10 +157,12 @@ theorem tendsto_eLpNorm_integral_sub {Z : ℝ≥0 → Ω → ℝ} {t : ℝ≥0}
   exact hlim.congr fun m ↦ Lp.edist_toLp_toLp _ _ (h.memLp m t) hZmem
 
 /-- Each bounded holding height of an approximating simple holding lies in `L²(P)`. -/
-theorem memLp_coeff (m j : ℕ) (hj : j < h.n m) : MemLp (h.a m j) 2 P :=
+theorem memLp_positions (m j : ℕ) (hj : j < (h.elem m).n) :
+    MemLp ((h.elem m).positions j) 2 P :=
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  MemLp.of_bound ((h.stronglyMeasurable m j hj).mono (ℱ.le _)).aestronglyMeasurable (h.C m)
-    (.of_forall (h.norm_le m j hj))
+  MemLp.of_bound
+    (((h.elem m).measurable_positions j hj).mono (ℱ.le _)).aestronglyMeasurable
+    (h.C m) (.of_forall (h.norm_positions_le m j hj))
 
 end SimpleHoldingApprox
 
@@ -386,7 +336,12 @@ theorem exists_simpleHoldingApprox
     ElementaryIntegrand.toProcess_ofTotal (hτ m).monotoneOn (ha m) (hb' m)
   have hK_int (m : ℕ) : (K m).integral W = Finance.simpleGains (τ m) (n m) (a m) W :=
     ElementaryIntegrand.integral_ofTotal (hτ m).monotoneOn (ha m) (hb' m) W
-  refine ⟨⟨K, hτ₀, fun m _ _ hij ↦ hτ m (Fin.is_le _) (Fin.is_le _) hij,
+  refine ⟨⟨K,
+    fun m ↦ by rw [ElementaryIntegrand.grid_ofTotal, Fin.val_zero]; exact hτ₀ m,
+    fun m i j hij ↦ by
+      rw [ElementaryIntegrand.grid_ofTotal, ElementaryIntegrand.grid_ofTotal]
+      exact hτ m (Fin.is_le i |>.trans_eq (ElementaryIntegrand.n_ofTotal ..))
+        (Fin.is_le j |>.trans_eq (ElementaryIntegrand.n_ofTotal ..)) hij,
     fun m ↦ (K m).martingale_integral hW.martingale,
     fun m T ↦ (hK_int m) ▸ hW.memLp_simpleGains (hτ m).monotoneOn (ha m) (ha₂ m) T,
     fun T ↦ by simp_rw [hK_proc]; exact herr T, fun T ↦ ?_⟩⟩

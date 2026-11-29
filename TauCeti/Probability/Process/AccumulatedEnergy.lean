@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Integral.Bochner.UniformInMeasure
 import TauCeti.Probability.Process.StochasticInterval
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Predictable accumulated energy and finite-energy cutoffs
@@ -355,22 +356,13 @@ theorem stoppedProcess_integral_sq_timeMeasure_eq {H : ℝ≥0 → Ω → ℝ}
   have hacc : ∀ u, TauCeti.nnvolume.accumulatedEnergy (TauCeti.nnvolume.finiteEnergyCutoff H) u ω =
       TauCeti.nnvolume.accumulatedEnergy H u ω := fun u ↦
     TauCeti.nnvolume.accumulatedEnergy_finiteEnergyCutoff_of_lt_top (hfin u)
-  have hLHS :
-      (∫ s, (if (s : WithTop ℝ≥0) ≤ τ ω then
-          TauCeti.nnvolume.finiteEnergyCutoff H s ω else 0) ^ 2
-        ∂TauCeti.Probability.timeMeasure t) =
-        (stoppedProcess (TauCeti.nnvolume.accumulatedEnergy H) τ t ω).toReal := by
-    rw [integral_sq_eq_toReal_lintegral_enorm hcut_meas.aestronglyMeasurable,
-      TauCeti.Probability.timeMeasure_def, ← TauCeti.nnvolume_def,
-      TauCeti.nnvolume.setLIntegral_enorm_sq_ite_le_eq_stoppedProcess_accumulatedEnergy
-        (TauCeti.nnvolume.finiteEnergyCutoff H) τ t ω]
-    simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue, hacc]
-  have hRHS :
-      stoppedProcess (fun u ω' ↦ ∫ s, H s ω' ^ 2 ∂TauCeti.Probability.timeMeasure u) τ t ω =
-        (stoppedProcess (TauCeti.nnvolume.accumulatedEnergy H) τ t ω).toReal := by
-    simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue,
-      hH.integral_sq_timeMeasure_eq_toReal_accumulatedEnergy]
-  exact hLHS.trans hRHS.symm
+  rw [integral_sq_eq_toReal_lintegral_enorm hcut_meas.aestronglyMeasurable,
+    TauCeti.Probability.timeMeasure_def, ← TauCeti.nnvolume_def,
+    TauCeti.nnvolume.setLIntegral_enorm_sq_ite_le_eq_stoppedProcess_accumulatedEnergy
+      (TauCeti.nnvolume.finiteEnergyCutoff H) τ t ω,
+    stoppedProcess_apply, stoppedProcess_apply,
+    hacc (min (t : WithTop ℝ≥0) (τ ω)).untopA,
+    hH.integral_sq_timeMeasure_eq_toReal_accumulatedEnergy]
 
 /-- The elapsed pathwise Bochner square energy of a predictable process is again predictable. -/
 theorem isStronglyPredictable_integral_sq_timeMeasure {H : ℝ≥0 → Ω → ℝ}

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.BrownianMotion.Integral.Deterministic
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -14,7 +13,6 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.Probability.BrownianMotion.Integral.Square
-import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
@@ -35,8 +33,6 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
 * `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc`:
   the fixed-time `L²` `ℱ s`-measurable multiplier rule on `(s, u]`.
-* `TauCeti.Probability.IsFilteredPreBrownianReal.ae_eq_wienerIntegral_of_isItoIntegral` and
-  `isItoIntegral_iff_ae_eq_wienerIntegral`: identification with the deterministic Wiener integral.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt`:
   Doob uniform approximation on `[0, T]` by elementary gains.
 * `TauCeti.Probability.IsItoIntegral.martingale_sq_sub`,
@@ -155,37 +151,7 @@ theorem IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc
   · have hts : t ≤ s := (not_le.mp hst).le
     simp [min_eq_right hts, min_eq_right (hts.trans hsu), max_eq_left hts]
 
-/-! ### Deterministic bridge and Doob uniform approximation -/
-
-/-- **Deterministic L² bridge.** For a measurable deterministic integrand `h` in `L²` on every
-finite horizon, any Itô integral agrees almost surely at each horizon `T` with the Wiener
-integral of `h`. -/
-theorem IsFilteredPreBrownianReal.ae_eq_wienerIntegral_of_isItoIntegral
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    {h : ℝ≥0 → ℝ} (hm : Measurable h) (hLp : ∀ T : ℝ≥0, MemLp h 2 (timeMeasure T))
-    (hI : IsItoIntegral ℱ P W (fun t _ ↦ h t) I) (T : ℝ≥0) :
-    letI := (hW.hasLaw_eval 0).isProbabilityMeasure
-    I T =ᵐ[P] hW.toIsPreBrownianReal.wienerIntegral T ((hLp T).toLp h) := by
-  let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let hbi := TauCeti.brownianIntegrable_fst (ℱ := ℱ) (P := P) hm hLp
-  refine (hI.ae_eq_l2Integral hW hbi T).trans ?_
-  rw [hW.l2Integral_uncurry_eq_wienerIntegral T (hLp T) (hbi.memLp_predictableMeasure T)]
-
-/-- **Deterministic L² characterization.** For a measurable deterministic integrand `h` in `L²` on
-every finite horizon, an almost surely continuous process `I` is an Itô integral of `h` if and
-only if `I T` agrees almost surely with the Wiener integral of `h` at every horizon `T`. -/
-theorem IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_wienerIntegral
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    {h : ℝ≥0 → ℝ} (hm : Measurable h) (hLp : ∀ T : ℝ≥0, MemLp h 2 (timeMeasure T))
-    (hIcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ I t ω)) :
-    letI := (hW.hasLaw_eval 0).isProbabilityMeasure
-    IsItoIntegral ℱ P W (fun t _ ↦ h t) I ↔
-      ∀ T : ℝ≥0, I T =ᵐ[P] hW.toIsPreBrownianReal.wienerIntegral T ((hLp T).toLp h) := by
-  let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let hbi := TauCeti.brownianIntegrable_fst (ℱ := ℱ) (P := P) hm hLp
-  rw [hW.isItoIntegral_iff_ae_eq_l2Integral hbi hIcont]
-  refine forall_congr' fun T ↦ ?_
-  rw [hW.l2Integral_uncurry_eq_wienerIntegral T (hLp T) (hbi.memLp_predictableMeasure T)]
+/-! ### Doob uniform approximation -/
 
 /-- **Doob uniform approximation for elementary gains.** If simple holdings with square-integrable
 left-measurable heights converge in `L²` on `(0, T] × Ω` to a Brownian-integrable integrand `H`,
@@ -244,14 +210,15 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
   have hIZ (t : ℝ≥0) : Z t =ᵐ[P] I t :=
     (hZL t).trans (hI.ae_eq_l2Integral hW hH t).symm
   let B (k : ℕ) (t : ℝ≥0) (ω : Ω) : ℝ :=
-    ∑ j ∈ Finset.range (h.n k),
-      h.a k j ω ^ 2 * (↑(min (h.τ k (j + 1)) t) - ↑(min (h.τ k j) t))
+    ∑ j ∈ Finset.range (h.elem k).n,
+      (h.elem k).positions j ω ^ 2 *
+        (↑(min ((h.elem k).dates (j + 1)) t) - ↑(min ((h.elem k).dates j) t))
   -- Pass the elementary square-compensated martingales `M_k^2 - B_k` to the limit in `L¹(P)`.
   refine ⟨Z, hZ, hIZ, hZmem, martingale_of_tendsto_eLpNorm_one
     (fun k ↦ by
-      simpa only [h.simpleGains_eq_integral k] using
-        hW.martingale_sq_simpleGains_sub (h.strictMonoOn k).monotoneOn
-          (h.stronglyMeasurable k) (h.memLp_coeff k))
+      simpa only [(h.elem k).simpleGains_dates_positions W] using
+        hW.martingale_sq_simpleGains_sub (h.strictMonoOn_dates k).monotoneOn
+          (h.elem k).measurable_positions (h.memLp_positions k))
     (fun t ↦ (hZ.stronglyAdapted t).pow 2 |>.sub
       (hH.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure t)) fun t ↦ ?_⟩
   have hsq_lim : Tendsto (fun k ↦ eLpNorm
@@ -265,8 +232,9 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
           fun ω ↦ (∫ s, (h.elem k).toProcess s ω ^ 2 ∂timeMeasure t) -
             ∫ s, H s ω ^ 2 ∂timeMeasure t := by
       ext ω
-      simp only [B, ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn k).monotoneOn t,
-        h.simpleHolding_eq_toProcess k]
+      simp only [B,
+        ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn_dates k).monotoneOn t,
+        (h.elem k).simpleHolding_dates_positions]
     simp_rw [heq]
     simpa only [Real.norm_eq_abs, sq_abs] using TauCeti.tendsto_eLpNorm_integral_norm_sq_sub
       (hH.memLp_timeMeasure t) (h.tendsto_holding t)
@@ -366,15 +334,12 @@ theorem IsFilteredPreBrownianReal.withDensity_sq_predictableMeasure_Ioc_prod
         ∫ p in Ioc s t' ×ˢ A, H p.1 p.2 ^ 2 ∂ℱ.predictableMeasure P T :=
       (hI.setIntegral_sub_sq hW hH hst' hA).trans
         (hH.setIntegral_sq_timeMeasure_sub hst' ht'T hA)
-    have hpred_nonneg : 0 ≤ᵐ[(ℱ.predictableMeasure P T).restrict (Ioc s t' ×ˢ A)]
-        fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2 := Eventually.of_forall fun _ ↦ sq_nonneg _
     have hpred_int : Integrable (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2)
         ((ℱ.predictableMeasure P T).restrict (Ioc s t' ×ˢ A)) :=
       (hH.memLp_predictableMeasure T).integrable_sq.integrableOn
-    rw [min_eq_left hsT, hIeq, withDensity_apply _ (measurableSet_predictable_Ioc_prod s t' hA),
-      ofReal_integral_eq_lintegral_ofReal hpred_int hpred_nonneg]
-    refine setLIntegral_congr_fun (measurableSet_predictable_Ioc_prod s t' hA) fun p _ ↦ ?_
-    rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.norm_eq_abs, ofReal_norm]
+    rw [min_eq_left hsT, hIeq, withDensity_apply _ (measurableSet_predictable_Ioc_prod s t' hA)]
+    simpa only [Real.norm_eq_abs, abs_sq, eNorm_pow] using
+      (ofReal_integral_norm_eq_lintegral_eNorm hpred_int).symm
   · simp only [min_eq_right hTs.le, min_eq_right (hTs.le.trans hst),
       Ioc_eq_empty_of_le hTs.le, empty_prod, measure_empty, sub_self,
       zero_pow (by norm_num : 2 ≠ 0), integral_zero, ENNReal.ofReal_zero]

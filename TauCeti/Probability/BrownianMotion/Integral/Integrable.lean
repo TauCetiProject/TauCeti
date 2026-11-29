@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Order.Interval.Set.LinearOrder
 import TauCeti.Probability.Finance.SimpleStrategy.Energy

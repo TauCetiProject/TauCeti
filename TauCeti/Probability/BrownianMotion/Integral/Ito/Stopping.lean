@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Probability.BrownianMotion.Integral.Stopping
 import TauCeti.Probability.Finance.SimpleStrategy.Stopping
-import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Instances.ENNReal
@@ -229,7 +228,13 @@ theorem ite_Ioc (hW : IsFilteredPreBrownianReal ℱ W P)
     (hστ : σ ≤ τ) (hI : IsItoIntegral ℱ P W H I) :
     IsItoIntegral ℱ P W (fun t ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0)
       (MeasureTheory.stoppedProcess I τ - MeasureTheory.stoppedProcess I σ) := by
-  rw [TauCeti.ite_Ioc_fun_eq_sub_ite_le hστ (fun t : ℝ≥0 ↦ (t : WithTop ℝ≥0)) H]
+  have heq :
+      (fun (t : ℝ≥0) ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) =
+        (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) -
+          fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ σ ω then H t ω else 0 := by
+    ext t ω
+    exact TauCeti.ite_Ioc_eq_sub_ite_le (hστ ω) (H t ω)
+  rw [heq]
   exact (hI.stoppedProcess hW hτ).sub (hI.stoppedProcess hW hσ)
 
 /-- **Adjacent stochastic-interval concatenation for Itô integrals.** For ordered random times
@@ -245,34 +250,47 @@ theorem ite_Ioc_add {σ τ ρ : Ω → WithTop ℝ≥0} (hστ : σ ≤ τ) (hτ
     IsItoIntegral ℱ P W
       (fun t ω ↦ if σ ω < (t : WithTop ℝ≥0) ∧ (t : WithTop ℝ≥0) ≤ ρ ω then H t ω else 0)
       (fun t ω ↦ J₁ t ω + J₂ t ω) := by
-  rw [TauCeti.ite_Ioc_fun_eq_add_ite_Ioc hστ hτρ]
+  have hadd :
+      (fun (t : ℝ≥0) ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ ρ ω then H t ω else 0) =
+        (fun (t : ℝ≥0) ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) +
+          fun (t : ℝ≥0) ω ↦ if τ ω < t ∧ (t : WithTop ℝ≥0) ≤ ρ ω then H t ω else 0 := by
+    ext t ω
+    simp only [Pi.add_apply, TauCeti.ite_Ioc_eq_sub_ite_le (hστ.trans hτρ ω) (H t ω),
+      TauCeti.ite_Ioc_eq_sub_ite_le (hστ ω) (H t ω),
+      TauCeti.ite_Ioc_eq_sub_ite_le (hτρ ω) (H t ω)]
+    ring
+  rw [hadd]
   exact hJ₁.add hJ₂
 
 end IsItoIntegral
+
+private def goodEvent {Ω : Type*} (τ : ℕ → Ω → WithTop ℝ≥0)
+    (Hseq : ℕ → ℝ≥0 → Ω → ℝ) (H : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (m : ℕ) : Set Ω :=
+  {ω | (t : WithTop ℝ≥0) < τ m ω} ∩
+    {ω | ∫⁻ s, ‖Hseq m s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t = 0}
 
 private theorem tendsto_measure_compl_goodEvent [IsFiniteMeasure P]
     {τ : ℕ → Ω → WithTop ℝ≥0} {Hseq : ℕ → ℝ≥0 → Ω → ℝ} {H : ℝ≥0 → Ω → ℝ}
     (hτ_meas : ∀ n, Measurable (τ n))
     (hHseq_meas : ∀ n, Measurable (fun p : ℝ≥0 × Ω ↦ Hseq n p.1 p.2 - H p.1 p.2))
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
-    (hHeq : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∀ᶠ n in atTop, EqOn (Hseq n · ω) (H · ω) (Iic T))
+    (hHeq : ∀ T : ℝ≥0, ∀ᵐ ω ∂P, ∀ᶠ n in atTop,
+      (fun s ↦ Hseq n s ω) =ᵐ[timeMeasure T] fun s ↦ H s ω)
     (t : ℝ≥0) :
-    let G (m : ℕ) : Set Ω := {ω | (t : WithTop ℝ≥0) < τ m ω} ∩
-      {ω | ∫⁻ s, ‖Hseq m s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t = 0}
-    (∀ m, MeasurableSet (G m)) ∧ Tendsto (fun m ↦ P (G m)ᶜ) atTop (𝓝 0) := by
-  intro G
+    (∀ m, MeasurableSet (goodEvent τ Hseq H t m)) ∧
+      Tendsto (fun m ↦ P (goodEvent τ Hseq H t m)ᶜ) atTop (𝓝 0) := by
   have hE_meas (m : ℕ) : Measurable (fun ω ↦ ∫⁻ s, ‖Hseq m s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t) :=
     ((hHseq_meas m).eNorm.pow_const 2).lintegral_prod_left'
-  have hG_meas (m : ℕ) : MeasurableSet (G m) :=
+  have hG_meas (m : ℕ) : MeasurableSet (goodEvent τ Hseq H t m) :=
     (measurableSet_lt measurable_const (hτ_meas m)).inter (hE_meas m (measurableSet_singleton 0))
   refine ⟨hG_meas, MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem hG_meas ?_⟩
-  filter_upwards [hτ, hHeq] with ω hτω hHω
+  filter_upwards [hτ, hHeq t] with ω hτω hHω
   obtain ⟨m, hm⟩ := eventually_atTop.mp
-    ((hτω.eventually (eventually_gt_nhds (WithTop.coe_lt_top t))).and (hHω t))
+    ((hτω.eventually (eventually_gt_nhds (WithTop.coe_lt_top t))).and hHω)
   exact eventually_atTop.mpr ⟨m, fun j hj ↦ ⟨(hm j hj).1,
     (TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero
       (((hHseq_meas j).comp measurable_prodMk_right).eNorm.pow_const 2).aemeasurable).mp
-      ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ (hm j hj).2 hs.2)⟩⟩
+      (hm j hj).2⟩⟩
 
 private theorem exists_simpleHolding_stage_approx
     {Hseq U : ℕ → ℝ≥0 → Ω → ℝ}
@@ -295,10 +313,10 @@ private theorem exists_simpleHolding_stage_approx
   exact ⟨m, n' j, σ' j, a' j, hσ' j, ha' j, hm, hj1, hj2⟩
 
 /-- If `I` is almost surely continuous and, along measurable random times `τ n → ⊤` almost surely,
-each stopped process `stoppedProcess I (τ n)` is indistinguishable from an Itô integral of a
-process `Hseq n` that eventually agrees with `H` on every compact horizon `[0, T]` outside a common
-null set, then `I` is an Itô integral of `H`. Neither monotonicity nor the stopping-time property
-of `τ n` is required. -/
+each stopped slice `stoppedProcess I (τ n) t` agrees almost surely at each time `t` with an Itô
+integral of a process `Hseq n` that on each fixed horizon `T` eventually agrees `timeMeasure T`-a.e.
+with `H` almost surely, then `I` is an Itô integral of `H`. Neither monotonicity nor the
+stopping-time property of `τ n` is required. -/
 theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
     {τ : ℕ → Ω → WithTop ℝ≥0} {Hseq U : ℕ → ℝ≥0 → Ω → ℝ}
     (hH : IsStronglyPredictable ℱ H)
@@ -306,14 +324,13 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
     (hτ_meas : ∀ n, Measurable (τ n))
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
     (hU : ∀ n, IsItoIntegral ℱ P W (Hseq n) (U n))
-    (hstop : ∀ n, MeasureTheory.stoppedProcess I (τ n) ≡ᵐ[P] U n)
-    (hHeq : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∀ᶠ n in atTop, EqOn (Hseq n · ω) (H · ω) (Iic T)) :
+    (hstop : ∀ n t, MeasureTheory.stoppedProcess I (τ n) t =ᵐ[P] U n t)
+    (hHeq : ∀ T : ℝ≥0, ∀ᵐ ω ∂P, ∀ᶠ n in atTop,
+      (fun s ↦ Hseq n s ω) =ᵐ[timeMeasure T] fun s ↦ H s ω) :
     IsItoIntegral ℱ P W H I := by
   refine ⟨hH, hIcont, fun t ↦ ?_⟩
   have hdiff_meas (m : ℕ) : Measurable (fun p : ℝ≥0 × Ω ↦ Hseq m p.1 p.2 - H p.1 p.2) :=
     (((hU m).isStronglyPredictable.sub hH).mono ℱ.predictable_le_prod).measurable
-  let G (m : ℕ) : Set Ω := {ω | (t : WithTop ℝ≥0) < τ m ω} ∩
-    {ω | ∫⁻ s, ‖Hseq m s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t = 0}
   obtain ⟨-, hG_lim⟩ := tendsto_measure_compl_goodEvent hτ_meas hdiff_meas hτ hHeq t
   choose m n σ a hσ ha hGm hEk hMk using exists_simpleHolding_stage_approx hU hG_lim
   have hinv : Tendsto (fun k : ℕ ↦ ((k : ℝ≥0∞) + 1)⁻¹) atTop (𝓝 0) :=
@@ -322,26 +339,28 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
   · refine TauCeti.tendsto_measure_of_subset_union hinv measure_empty
       (Eventually.of_forall fun k ↦ (hGm k).le) (Eventually.of_forall fun k ↦ (hEk k).le) ?_
     filter_upwards [hinv.eventually (gt_mem_nhds hε)] with k hk ω hω
-    refine if hGω : ω ∈ G (m k) then Or.inr (Or.inr ?_) else Or.inr (Or.inl hGω)
-    have hHeq_ae : (fun s ↦ Hseq (m k) s ω) =ᵐ[timeMeasure t] fun s ↦ H s ω :=
-      (TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero
-        (((hdiff_meas (m k)).comp measurable_prodMk_right).eNorm.pow_const 2).aemeasurable).mpr
-        hGω.2
-    have hlint : (∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - H s ω‖ₑ ^ 2
-          ∂timeMeasure t) =
-        ∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - Hseq (m k) s ω‖ₑ ^ 2
-          ∂timeMeasure t :=
-      lintegral_congr_ae (hHeq_ae.mono fun _ hs ↦ by dsimp only at hs ⊢; rw [hs])
-    dsimp only [Set.mem_ofPred_eq] at hω ⊢
-    exact hk.le.trans (hlint ▸ hω)
+    by_cases hGω : ω ∈ goodEvent τ Hseq H t (m k)
+    · refine Or.inr (Or.inr ?_)
+      have hHeq_ae : (fun s ↦ Hseq (m k) s ω) =ᵐ[timeMeasure t] fun s ↦ H s ω :=
+        (TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero
+          (((hdiff_meas (m k)).comp measurable_prodMk_right).eNorm.pow_const 2).aemeasurable).mpr
+          hGω.2
+      have hlint : (∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - H s ω‖ₑ ^ 2
+            ∂timeMeasure t) =
+          ∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - Hseq (m k) s ω‖ₑ ^ 2
+            ∂timeMeasure t :=
+        lintegral_congr_ae (hHeq_ae.mono fun _ hs ↦ by dsimp only at hs ⊢; rw [hs])
+      dsimp only [Set.mem_ofPred_eq] at hω ⊢
+      exact hk.le.trans (hlint ▸ hω)
+    · exact Or.inr (Or.inl hGω)
   · let N : Set Ω := {ω | ¬ ∀ j, MeasureTheory.stoppedProcess I (τ j) t ω = U j t ω}
-    have hN : P N = 0 := ae_iff.mp ((ae_all_iff.mpr hstop).mono fun ω hω j ↦ hω j t)
+    have hN : P N = 0 := ae_iff.mp ((ae_all_iff.mpr fun j ↦ hstop j t).mono fun ω hω j ↦ hω j)
     refine TauCeti.tendsto_measure_of_subset_union hinv hN
       (Eventually.of_forall fun k ↦ (hGm k).le) (Eventually.of_forall fun k ↦ (hMk k).le) ?_
     filter_upwards [hinv.eventually (gt_mem_nhds hε)] with k hk ω hω
     by_cases hNω : ω ∈ N
     · exact Or.inl hNω
-    · by_cases hGω : ω ∈ G (m k)
+    · by_cases hGω : ω ∈ goodEvent τ Hseq H t (m k)
       · refine Or.inr (Or.inr ?_)
         have hIU : I t ω = U (m k) t ω := by
           have h1 := (not_not.mp hNω) (m k)

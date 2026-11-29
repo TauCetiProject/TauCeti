@@ -32,10 +32,9 @@ right-continuous at the finite stopped time
 finite-measure assumption.
 
 Stopped-value convergence is asserted only at finite times: the native value at infinity
-is a fallback, not a terminal path limit. For a finite horizon `T`, clipping the dyadic
-`dyadicCellEvent` measurable at every unclipped left endpoint
-(`MeasureTheory.IsStoppingTime.measurableSet_dyadicCellEvent`) and at clipped left endpoints
-(`MeasureTheory.IsStoppingTime.measurableSet_gt_dyadicCeilTime`), together with a telescoping
+is a fallback, not a terminal path limit. For a finite horizon `T`, `dyadicCellEvent` is
+measurable at every unclipped left endpoint
+(`MeasureTheory.IsStoppingTime.measurableSet_dyadicCellEvent`), together with a telescoping
 stopped-increment formula (`TauCeti.sum_indicator_stopped_sub_eq_stoppedProcess`) for any
 process starting at zero.
 
@@ -216,8 +215,8 @@ theorem finite_range_untopA_min_dyadicCeilTime {Ω : Type*}
     right
     rw [min_eq_right hgt.le, hρ, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
     have hlt : (dyadicNNRat n ⌈u * 2 ^ n⌉₊ : ℝ≥0) < T := WithTop.coe_lt_coe.mp (hρ ▸ hgt)
-    rw [coe_dyadicNNRat] at hlt
-    exact ⟨⌈u * 2 ^ n⌉₊, Nat.lt_ceil.mpr ((div_lt_iff₀ (by positivity)).mp hlt), rfl⟩
+    rw [coe_dyadicNNRat, dyadic_div_lt_iff_lt_ceil] at hlt
+    exact ⟨⌈u * 2 ^ n⌉₊, hlt, rfl⟩
 
 /-- Rounding cannot turn a finite time into infinity. -/
 @[simp]
@@ -292,7 +291,6 @@ theorem sum_indicator_stopped_sub_eq_stoppedProcess {Ω E : Type*} [AddCommGroup
   let t : ℕ → ℝ≥0 := dyadicGridClip m T
   let A : ℕ → Set Ω := dyadicCellEvent m τ
   let σ : Ω → WithTop ℝ≥0 := fun ω' ↦ dyadicCeilTime m (τ ω')
-  let d : ℕ → ℝ≥0 := fun k ↦ (k : ℝ≥0) / 2 ^ m
   let N : ℕ := ⌈T * 2 ^ m⌉₊
   have h2pos : (0 : ℝ≥0) < 2 ^ m := by positivity
   have htele (q : ℕ) (hqN : q ≤ N) (hlt : ∀ k < q, ω ∈ A k)
@@ -308,27 +306,23 @@ theorem sum_indicator_stopped_sub_eq_stoppedProcess {Ω E : Type*} [AddCommGroup
           (Finset.mem_range.mp hkN)) _
   rcases le_or_gt (T : WithTop ℝ≥0) (σ ω) with hTσ | hTσ
   · rw [htele N le_rfl
-        (fun k hk ↦ (WithTop.coe_lt_coe.mpr (dyadic_div_lt_of_lt_ceil hk)).trans_le hTσ)
+        (fun k hk ↦ (WithTop.coe_lt_coe.mpr (dyadic_div_lt_iff_lt_ceil.mpr hk)).trans_le hTσ)
         (fun _ hN hk ↦ (not_lt.mpr hN hk).elim),
       stoppedProcess_eq_of_le hTσ]
     simp only [t, N, dyadicGridClip_ceil]
-  · cases hτω : τ ω with
-    | top => simp only [σ, hτω, dyadicCeilTime_top] at hTσ; exact (not_top_lt hTσ).elim
-    | coe v =>
-      let q : ℕ := ⌈v * 2 ^ m⌉₊
-      have hdyad : σ ω = ((d q : ℝ≥0) : WithTop ℝ≥0) := by
-        dsimp only [σ, d, q]; rw [hτω, dyadicCeilTime_coe]
-      have hqN : q < N :=
-        Nat.lt_ceil.mpr ((div_lt_iff₀ h2pos).mp (WithTop.coe_lt_coe.mp (hdyad ▸ hTσ)))
-      have hmem_iff (k : ℕ) : ω ∈ A k ↔ k < q := by
-        dsimp only [A, σ] at hdyad ⊢
-        simp only [mem_dyadicCellEvent, hdyad, d, WithTop.coe_lt_coe,
-          div_lt_div_iff_of_pos_right h2pos, Nat.cast_lt]
-      rw [htele q hqN.le (fun k hk ↦ (hmem_iff k).2 hk)
-          (fun k hk _ hmem ↦ not_lt.mpr hk ((hmem_iff k).1 hmem)),
-        stoppedProcess_eq_of_ge hTσ.le, hdyad]
-      simp only [t, d, dyadicGridClip_of_lt_ceil hqN, WithTop.untopA_eq_untop WithTop.coe_ne_top,
-        WithTop.untop_coe]
+  · obtain ⟨v, -, hdyad⟩ := exists_eq_coe_dyadicCeilTime_of_lt hTσ
+    let q : ℕ := ⌈v * 2 ^ m⌉₊
+    rw [coe_dyadicNNRat] at hdyad
+    change σ ω = (((q : ℝ≥0) / 2 ^ m : ℝ≥0) : WithTop ℝ≥0) at hdyad
+    have hqN : q < N := dyadic_div_lt_iff_lt_ceil.mp (WithTop.coe_lt_coe.mp (hdyad ▸ hTσ))
+    have hmem_iff (k : ℕ) : ω ∈ A k ↔ k < q := by
+      simp only [A, mem_dyadicCellEvent, ← show σ ω = dyadicCeilTime m (τ ω) from rfl, hdyad,
+        WithTop.coe_lt_coe, div_lt_div_iff_of_pos_right h2pos, Nat.cast_lt]
+    rw [htele q hqN.le (fun k hk ↦ (hmem_iff k).2 hk)
+        (fun k hk _ hmem ↦ not_lt.mpr hk ((hmem_iff k).1 hmem)),
+      stoppedProcess_eq_of_ge hTσ.le, hdyad]
+    simp only [t, dyadicGridClip_of_lt_ceil hqN, WithTop.untopA_eq_untop WithTop.coe_ne_top,
+      WithTop.untop_coe]
 
 end TauCeti
 
@@ -352,15 +346,6 @@ theorem measurableSet_dyadicCellEvent (hτ : IsStoppingTime ℱ τ) (m k : ℕ) 
     MeasurableSet[ℱ ((k : ℝ≥0) / 2 ^ m)] (TauCeti.dyadicCellEvent m τ k) := by
   simpa only [TauCeti.dyadicCellEvent, compl_ofPred, not_le] using
     (hτ.dyadicCeilTime m ((k : ℝ≥0) / 2 ^ m)).compl
-
-/-- For any dyadic cell index strictly below `⌈T * 2 ^ m⌉₊`, the cell event
-`TauCeti.dyadicCellEvent m τ k` is measurable at the clipped left endpoint
-`TauCeti.dyadicGridClip m T k`. -/
-theorem measurableSet_gt_dyadicCeilTime (hτ : IsStoppingTime ℱ τ)
-    (m : ℕ) {T : ℝ≥0} {k : ℕ} (hk : k < ⌈T * 2 ^ m⌉₊) :
-    MeasurableSet[ℱ (TauCeti.dyadicGridClip m T k)] (TauCeti.dyadicCellEvent m τ k) := by
-  rw [TauCeti.dyadicGridClip_of_lt_ceil hk]
-  exact hτ.measurableSet_dyadicCellEvent m k
 
 /-- At any stopping time `τ` on a raw filtration indexed by `ℝ≥0`, the restarted increment path
 `t ↦ stoppedValue X (fun ω' ↦ τ ω' + t) ω - stoppedValue X τ ω` of an almost-surely

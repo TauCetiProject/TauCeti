@@ -80,11 +80,8 @@ private theorem simpleGains_dyadicStopHeight {G : ℝ≥0 → Ω → ℝ} {T s :
     simp [dyadicStopHeight, dyadicGridClip_def, Set.indicator_apply, mem_dyadicCellEvent]
   · intro j _ hj
     have hjc : ⌈s * 2 ^ k⌉₊ ≤ j := by simpa only [Finset.mem_range, not_lt] using hj
-    have hs1 : s ≤ (j : ℝ≥0) / 2 ^ k :=
-      (le_div_iff₀ (by positivity)).2 (Nat.ceil_le.mp hjc)
-    have hs2 : s ≤ ((j : ℝ≥0) + 1) / 2 ^ k :=
-      hs1.trans (div_le_div_of_nonneg_right (by simp) (by positivity))
-    simp [min_eq_right hs1, min_eq_right hs2]
+    simp only [coe_dyadicNNRat, ← dyadicGridClip_def, dyadicGridClip_of_ceil_le hjc,
+      dyadicGridClip_of_ceil_le (hjc.trans (Nat.le_succ j)), sub_self, mul_zero]
 
 /-- Stopping a left-measurable simple strategy on a nondecreasing grid at the dyadic ceiling
 `dyadicCeilTime k ∘ τ` of a stopping time `τ` up to horizon `T` is represented on `(0, T]` by one

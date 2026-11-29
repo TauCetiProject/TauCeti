@@ -220,16 +220,16 @@ theorem dyadicGridClip_le_div (n : ℕ) (T : ℝ≥0) (k : ℕ) :
     dyadicGridClip n T k ≤ (k : ℝ≥0) / 2 ^ n :=
   min_le_left _ _
 
-/-- Any dyadic index strictly below `⌈T * 2 ^ m⌉₊` gives a grid point strictly before `T`. -/
-theorem dyadic_div_lt_of_lt_ceil {m k : ℕ} {T : ℝ≥0} (hk : k < ⌈T * 2 ^ m⌉₊) :
-    (k : ℝ≥0) / 2 ^ m < T :=
-  (div_lt_iff₀ (by positivity)).mpr (Nat.lt_ceil.mp hk)
+/-- A dyadic grid point `(k : ℝ≥0) / 2 ^ m` lies strictly before `T` iff `k < ⌈T * 2 ^ m⌉₊`. -/
+theorem dyadic_div_lt_iff_lt_ceil {m k : ℕ} {T : ℝ≥0} :
+    (k : ℝ≥0) / 2 ^ m < T ↔ k < ⌈T * 2 ^ m⌉₊ :=
+  (div_lt_iff₀ (by positivity)).trans Nat.lt_ceil.symm
 
 /-- A clipped dyadic grid point strictly below `⌈T * 2 ^ m⌉₊` equals the unclipped grid point. -/
 @[simp]
 theorem dyadicGridClip_of_lt_ceil {m k : ℕ} {T : ℝ≥0} (hk : k < ⌈T * 2 ^ m⌉₊) :
     dyadicGridClip m T k = (k : ℝ≥0) / 2 ^ m :=
-  min_eq_left (dyadic_div_lt_of_lt_ceil hk).le
+  min_eq_left (dyadic_div_lt_iff_lt_ceil.mpr hk).le
 
 /-- Any clipped dyadic grid point at or beyond `⌈T * 2 ^ m⌉₊` equals the horizon `T`. -/
 @[simp]

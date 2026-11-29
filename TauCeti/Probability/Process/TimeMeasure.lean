@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.NNReal
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -25,9 +26,7 @@ integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees 
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
 integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and continuous functions lie
-in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). Moving interval-rectangle
-indicators converge almost everywhere under the time-product measure
-(`TauCeti.Probability.tendsto_indicator_Ioc_prod_ae`).
+in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
 clipped to the horizon; the extension lemmas describe their images. The `L²` inner product of
@@ -102,10 +101,8 @@ theorem measurePreserving_coe_timeMeasure (T : ℝ≥0) :
     MeasurePreserving ((↑) : ℝ≥0 → ℝ) (timeMeasure T) (volume.restrict (Ioc 0 (T : ℝ))) := by
   refine ⟨NNReal.isClosedEmbedding_coe.measurableEmbedding.measurable, ?_⟩
   have hsub : Ioc 0 (T : ℝ) ⊆ Set.range ((↑) : ℝ≥0 → ℝ) := fun x hx ↦ ⟨⟨x, hx.1.le⟩, rfl⟩
-  have hcomap : (volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ) = timeMeasure T := by
-    rw [NNReal.isClosedEmbedding_coe.measurableEmbedding.comap_restrict, timeMeasure_def]
-    congr 1
-  rw [← hcomap, NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap,
+  rw [timeMeasure_def, ← NNReal.comap_volume_restrict_Ioc T,
+    NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap,
     Measure.restrict_restrict
       NNReal.isClosedEmbedding_coe.measurableEmbedding.measurableSet_range,
     inter_eq_self_of_subset_right hsub]
@@ -148,23 +145,9 @@ theorem timeMeasure_zero : timeMeasure 0 = 0 := by
   simp [timeMeasure_def]
 
 /-- Every singleton time carries no mass, independently of the horizon. -/
-instance (T : ℝ≥0) : NullSingletonClass (timeMeasure T) where
-  measure_singleton t := by
-    rw [timeMeasure_apply T (measurableSet_singleton t)]
-    exact (Set.subsingleton_singleton.image _ |>.anti
-      (Set.image_mono inter_subset_left)).measure_zero _
-
-/-- For any `s`-finite measure `P`, moving the right endpoint of an interval rectangle
-`Ioc a s ×ˢ A` converges pointwise almost everywhere under `(timeMeasure T).prod P` as
-`s → t`, because the boundary slice `{t} ×ˢ univ` is null. -/
-theorem tendsto_indicator_Ioc_prod_ae {Ω E : Type*} {mΩ : MeasurableSpace Ω}
-    [TopologicalSpace E] [Zero E] (P : Measure Ω) [SFinite P] (T a t : ℝ≥0) (A : Set Ω)
-    (f : ℝ≥0 × Ω → E) :
-    ∀ᵐ p ∂((timeMeasure T).prod P),
-      Tendsto (fun s ↦ (Ioc a s ×ˢ A).indicator f p)
-        (𝓝 t) (𝓝 ((Ioc a t ×ˢ A).indicator f p)) :=
-  Measure.tendsto_indicator_Ioc_prod_ae
-    (by rw [Measure.prod_prod, measure_singleton, zero_mul]) a A f
+instance (T : ℝ≥0) : NullSingletonClass (timeMeasure T) := by
+  rw [timeMeasure_def, ← TauCeti.nnvolume_def]
+  infer_instance
 
 /-- Restricting time measure again clips the horizon to the smaller endpoint. -/
 @[simp]
