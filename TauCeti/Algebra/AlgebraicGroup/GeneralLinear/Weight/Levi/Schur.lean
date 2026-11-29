@@ -13,10 +13,11 @@ public import TauCeti.RingTheory.MvPolynomial.Evaluation.Dual
 # The Schur map for a weight Levi
 
 The entries of the `d`-fold Kronecker power of the generic block-diagonal matrix are
-homogeneous of degree `d`. Applying a linear functional on that homogeneous component to
-these entries gives the Schur map. Over a local ring with residue field of size at least
-`d + N`, Kronecker powers of the invertible block-diagonal matrices span its image, even
-after mapping the matrices to another coefficient ring.
+homogeneous of degree `d` in the ambient matrix coordinates. Applying a linear functional
+on that homogeneous component to these entries gives the Schur map. Over a local ring
+with residue field of size at least `d + Fintype.card n`, where `n` indexes the matrix,
+Kronecker powers of the invertible block-diagonal matrices span its image, even after
+mapping the matrices to another coefficient ring.
 
 This is the block-diagonal version of the spanning argument in Benson and Doty,
 *Schur–Weyl duality over finite fields*, and corresponds to
@@ -29,10 +30,10 @@ open Matrix MvPolynomial
 
 namespace TauCeti.GeneralLinear
 
-variable {N d : ℕ} {R : Type*} [CommRing R]
+variable {d : ℕ} {n α R : Type*} [DecidableEq α] [CommSemiring R]
 
 /-- Every entry of the generic block-diagonal matrix is homogeneous of degree one. -/
-theorem isHomogeneous_weightLeviPolynomialGenericMatrix (w : Fin N → ℤ) (i j : Fin N) :
+theorem isHomogeneous_weightLeviPolynomialGenericMatrix (w : n → α) (i j : n) :
     (weightLeviPolynomialGenericMatrix R w i j).IsHomogeneous 1 := by
   by_cases h : w i = w j
   · rw [weightLeviPolynomialGenericMatrix_apply_of_eq R w h]
@@ -40,85 +41,115 @@ theorem isHomogeneous_weightLeviPolynomialGenericMatrix (w : Fin N → ℤ) (i j
   · rw [weightLeviPolynomialGenericMatrix_apply_of_ne R w h]
     exact isHomogeneous_zero _ _ _
 
-/-- Apply a functional on degree-`d` polynomials to the entries of the generic Kronecker power. -/
-def blockSchurMap (w : Fin N → ℤ) (d : ℕ) :
-    Module.Dual R (homogeneousSubmodule (WeightLeviIndex w) R d) →ₗ[R]
-      Matrix (Fin d → Fin N) (Fin d → Fin N) R where
+private theorem rename_kroneckerPower_mem_homogeneousSubmodule (w : n → α) (a b : Fin d → n) :
+    rename Subtype.val ((weightLeviPolynomialGenericMatrix R w).kroneckerPower (Fin d) a b) ∈
+      homogeneousSubmodule (n × n) R d := by
+  apply (mem_homogeneousSubmodule _ _).2
+  apply IsHomogeneous.rename_isHomogeneous
+  simpa using (weightLeviPolynomialGenericMatrix R w).isHomogeneous_kroneckerPower
+    (isHomogeneous_weightLeviPolynomialGenericMatrix w) a b
+
+/-- Apply a functional on the degree-`d` polynomials in all matrix entries to the entries of
+the generic block-diagonal Kronecker power. -/
+def blockSchurMap (w : n → α) (d : ℕ) :
+    Module.Dual R (homogeneousSubmodule (n × n) R d) →ₗ[R] Matrix (Fin d → n) (Fin d → n) R where
   toFun l := Matrix.of fun a b ↦ l
-    ⟨(weightLeviPolynomialGenericMatrix R w).kroneckerPower (Fin d) a b,
-      by
-        simpa using (weightLeviPolynomialGenericMatrix R w).isHomogeneous_kroneckerPower
-          (isHomogeneous_weightLeviPolynomialGenericMatrix w) a b⟩
-  map_add' _ _ := by ext; rfl
-  map_smul' _ _ := by ext; rfl
+    ⟨rename Subtype.val ((weightLeviPolynomialGenericMatrix R w).kroneckerPower (Fin d) a b),
+      rename_kroneckerPower_mem_homogeneousSubmodule w a b⟩
+  map_add' _ _ := by
+    ext a b
+    simp only [Matrix.of_apply, Matrix.add_apply, LinearMap.add_apply]
+  map_smul' _ _ := by
+    ext a b
+    simp only [Matrix.of_apply, Matrix.smul_apply, LinearMap.smul_apply, RingHom.id_apply]
 
 /-- Each matrix entry of the Schur map is the functional applied to the corresponding
-homogeneous entry of the generic Kronecker power. -/
+homogeneous entry of the generic Kronecker power, written in ambient coordinates. -/
 @[simp]
-theorem blockSchurMap_apply (w : Fin N → ℤ)
-    (l : Module.Dual R (homogeneousSubmodule (WeightLeviIndex w) R d)) (a b : Fin d → Fin N) :
+theorem blockSchurMap_apply (w : n → α)
+    (l : Module.Dual R (homogeneousSubmodule (n × n) R d)) (a b : Fin d → n) :
     blockSchurMap w d l a b = l
-      ⟨(weightLeviPolynomialGenericMatrix R w).kroneckerPower (Fin d) a b,
-        by
-          simpa using (weightLeviPolynomialGenericMatrix R w).isHomogeneous_kroneckerPower
-            (isHomogeneous_weightLeviPolynomialGenericMatrix w) a b⟩ := (rfl)
+      ⟨rename Subtype.val ((weightLeviPolynomialGenericMatrix R w).kroneckerPower (Fin d) a b),
+        by exact rename_kroneckerPower_mem_homogeneousSubmodule w a b⟩ := (rfl)
 
-/-- The Schur map sends evaluation to the Kronecker power of the evaluated matrix. -/
+/-- The Schur map sends evaluation at ambient coordinates to the Kronecker power of the
+block-diagonal matrix specified by those coordinates. -/
 @[simp]
-theorem blockSchurMap_aeval (w : Fin N → ℤ) (y : WeightLeviIndex w → R) :
-    blockSchurMap w d ((aeval y).toLinearMap.comp
-        (homogeneousSubmodule (WeightLeviIndex w) R d).subtype) =
-      ((weightLeviPolynomialGenericMatrix R w).map (eval y)).kroneckerPower (Fin d) := by
+theorem blockSchurMap_aeval (w : n → α) (y : n × n → R) :
+    blockSchurMap w d ((aeval y).toLinearMap.comp (homogeneousSubmodule (n × n) R d).subtype) =
+      ((weightLeviPolynomialGenericMatrix R w).map (eval (y ∘ Subtype.val))).kroneckerPower
+        (Fin d) := by
   ext a b
-  simp [kroneckerPower_apply]
+  simp [eval_rename, kroneckerPower_apply]
 
-/-- If the residue field of `W` has at least `d + N` elements, a submodule containing every
-form whose Schur image is a Kronecker power of a Levi matrix mapped along `ι` is the whole dual. -/
-theorem eq_top_of_blockSchurMap_eq_kroneckerPower_leviSubgroup {W : Type*}
-    [CommRing W] [IsLocalRing W] (w : Fin N → ℤ) (ι : W →+* R)
-    (hcard : ((d + N : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
-    (S : Submodule R (Module.Dual R (homogeneousSubmodule (WeightLeviIndex w) R d)))
+variable [Fintype n] [DecidableEq n] {W : Type*} [CommRing W]
+
+private theorem range_blockSchurMap_aeval (w : n → α) (ι : W →+* R) (d : ℕ) :
+    Set.range (fun y : {y : n × n → W //
+        IsUnit (eval y (rename Subtype.val (weightLeviPolynomialGenericMatrix W w).det))} ↦
+      blockSchurMap w d ((aeval (ι ∘ y.val)).toLinearMap.comp
+        (homogeneousSubmodule (n × n) R d).subtype)) =
+    Set.range (fun g : TauCeti.leviSubgroup w W ↦
+      ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d)) := by
+  ext A
+  simp only [Set.mem_range, blockSchurMap_aeval, Function.comp_assoc,
+    weightLeviPolynomialGenericMatrix_map_eval_comp]
+  constructor
+  · rintro ⟨y, rfl⟩
+    let z : {z : WeightLeviIndex w → W //
+        IsUnit (eval z (weightLeviPolynomialGenericMatrix W w).det)} :=
+      ⟨y.val ∘ Subtype.val, by simpa only [eval_rename] using y.property⟩
+    obtain ⟨g, hg⟩ := (range_weightLeviPolynomialGenericMatrix_map_eval W w).le
+      (Set.mem_range_self z)
+    change (g.val : Matrix n n W) = (weightLeviPolynomialGenericMatrix W w).map (eval z.val) at hg
+    exact ⟨g, by rw [hg]⟩
+  · rintro ⟨g, rfl⟩
+    let y := Function.uncurry (g.val : Matrix n n W)
+    have hy : (weightLeviPolynomialGenericMatrix W w).map (eval (y ∘ Subtype.val)) =
+        (g.val : Matrix n n W) :=
+      weightLeviPolynomialGenericMatrix_map_eval_leviSubgroup W w g
+    refine ⟨⟨y, ?_⟩, ?_⟩
+    · rw [eval_rename, RingHom.map_det, RingHom.mapMatrix_apply, hy]
+      exact (Matrix.isUnit_iff_isUnit_det _).mp g.val.isUnit
+    · rw [hy]
+
+/-- If the residue field of `W` has at least `d + Fintype.card n` elements, a submodule containing
+every form whose Schur image is a Kronecker power of a Levi matrix mapped along `ι` is the
+whole dual of the degree-`d` polynomials in the ambient matrix entries. -/
+theorem eq_top_of_blockSchurMap_eq_kroneckerPower_leviSubgroup [IsLocalRing W]
+    (w : n → α) (ι : W →+* R)
+    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
+    (S : Submodule R (Module.Dual R (homogeneousSubmodule (n × n) R d)))
     (hS : ∀ l (g : TauCeti.leviSubgroup w W), blockSchurMap w d l =
-      ((g.val : Matrix (Fin N) (Fin N) W).map ι).kroneckerPower (Fin d) → l ∈ S) : S = ⊤ := by
-  have hdet : (weightLeviPolynomialGenericMatrix W w).det.IsHomogeneous N := by
+      ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d) → l ∈ S) : S = ⊤ := by
+  have hdet : (rename Subtype.val (weightLeviPolynomialGenericMatrix W w).det).IsHomogeneous
+      (Fintype.card n) := by
+    apply IsHomogeneous.rename_isHomogeneous
     simpa using (weightLeviPolynomialGenericMatrix W w).isHomogeneous_det
       (isHomogeneous_weightLeviPolynomialGenericMatrix w)
-  have hrange := range_weightLeviPolynomialGenericMatrix_map_eval W w
-  have hone : (1 : Matrix (Fin N) (Fin N) W) ∈
-      Set.range (fun g : TauCeti.leviSubgroup w W ↦ (g.val : Matrix (Fin N) (Fin N) W)) :=
-    ⟨1, rfl⟩
-  rw [← hrange] at hone
-  obtain ⟨y₀, _⟩ := hone
+  have hrange := range_blockSchurMap_aeval w ι d
+  have hn := Set.range_nonempty (fun g : TauCeti.leviSubgroup w W ↦
+    ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d))
+  rw [← hrange, Set.range_nonempty_iff_nonempty] at hn
+  obtain ⟨y₀⟩ := hn
   apply top_le_iff.mp
   rw [← hdet.span_range_aeval_eq_top ι hcard ⟨y₀.val, y₀.property⟩]
   refine Submodule.span_le.2 ?_
   rintro _ ⟨y, rfl⟩
-  have hy := Set.mem_range_self (f := fun y : {y : WeightLeviIndex w → W //
-    IsUnit (eval y (weightLeviPolynomialGenericMatrix W w).det)} ↦
-      (weightLeviPolynomialGenericMatrix W w).map (eval y.val)) y
-  rw [hrange] at hy
-  obtain ⟨g, hg⟩ := hy
-  dsimp only at hg
-  exact hS _ g (by rw [blockSchurMap_aeval, weightLeviPolynomialGenericMatrix_map_eval_comp, ← hg])
+  obtain ⟨g, hg⟩ := hrange.le (Set.mem_range_self y)
+  exact hS _ g hg.symm
 
-/-- Over a local ring `W` with residue field of size at least `d + N`, the `d`-fold Kronecker
-powers of Levi matrices, mapped along `ι`, span the image of the block Schur map over `R`. -/
-theorem span_kroneckerPower_leviSubgroup_eq_range {W : Type*} [CommRing W] [IsLocalRing W]
-    (w : Fin N → ℤ) (ι : W →+* R)
-    (hcard : ((d + N : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W)) :
+/-- Over a local ring `W` with residue field of size at least `d + Fintype.card n`, the `d`-fold
+Kronecker powers of Levi matrices, mapped along `ι`, span the image of the block Schur map. -/
+theorem span_kroneckerPower_leviSubgroup_eq_range [IsLocalRing W]
+    (w : n → α) (ι : W →+* R)
+    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W)) :
     Submodule.span R (Set.range fun g : TauCeti.leviSubgroup w W ↦
-      (((g.val : GL (Fin N) W) : Matrix (Fin N) (Fin N) W).map ι).kroneckerPower (Fin d)) =
+      ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d)) =
       LinearMap.range (blockSchurMap w d) := by
   apply le_antisymm
-  · refine Submodule.span_le.2 ?_
-    rintro _ ⟨g, rfl⟩
-    have hg := Set.mem_range_self (f := fun g : TauCeti.leviSubgroup w W ↦
-      (g.val : Matrix (Fin N) (Fin N) W)) g
-    rw [← range_weightLeviPolynomialGenericMatrix_map_eval W w] at hg
-    obtain ⟨y, hy⟩ := hg
-    dsimp only at hy
-    exact ⟨(aeval (ι ∘ y.val)).toLinearMap.comp (homogeneousSubmodule _ _ _).subtype,
-      by rw [blockSchurMap_aeval, weightLeviPolynomialGenericMatrix_map_eval_comp, hy]⟩
+  · rw [← range_blockSchurMap_aeval]
+    exact Submodule.span_le.2 fun _ ⟨y, hy⟩ ↦ ⟨_, hy⟩
   · rw [← Submodule.map_top, Submodule.map_le_iff_le_comap]
     apply top_le_iff.mpr
     apply eq_top_of_blockSchurMap_eq_kroneckerPower_leviSubgroup w ι hcard
