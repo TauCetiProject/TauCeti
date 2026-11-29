@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
-public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
 /-!
 # Normalized compact open Hecke idempotents
