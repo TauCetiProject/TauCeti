@@ -13,8 +13,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Algebra.Sections
 
 `AlgebraicGeometry.Scheme.sectionsPresheafIso` identifies the extension from the affine site with
 the original sheaf of algebras, naturally in the algebra. It uses
-`Scheme.sectionsSheafFunctor` and `Scheme.affineAlgebraSheafEquiv`. The affine restriction
-of the structure map agrees with the restriction of `CommMon.toSectionsPresheaf`.
+`Scheme.sectionsSheafFunctor` and `Scheme.affineAlgebraSheafEquiv`.
+`CommMon.affineAlgebraSheafEquiv_functor_obj_hom_hom` identifies the affine restriction
+of the structure map with the restriction of `CommMon.toSectionsPresheaf`.
 
 ## References
 
@@ -39,7 +40,7 @@ variable {X : Scheme.{u}}
 /-- Restricting the algebra's structure map to affine opens gives the natural transformation
 used to glue its relative spectrum when the algebra is quasi-coherent. -/
 @[simp]
-lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_affine_obj_hom_hom
+lemma _root_.CategoryTheory.CommMon.affineAlgebraSheafEquiv_functor_obj_hom_hom
     (A : CommMon X.Modules) :
     (X.affineAlgebraSheafEquiv.functor.obj ((sectionsSheafFunctor X).obj A)).hom.hom ≫
       (toOpensFunctor X).op.whiskerLeft (eqToHom A.sectionsSheafFunctor_obj_right_obj) =
@@ -61,9 +62,16 @@ def sectionsPresheafIso (X : Scheme.{u}) :
 /-- The forward comparison is the inverse unit of affine restriction on sheaves of
 algebras. -/
 @[simp]
-lemma _root_.CategoryTheory.CommMon.sectionsPresheafIso_hom_app (A : CommMon X.Modules) :
+lemma sectionsPresheafIso_hom_app (X : Scheme.{u}) (A : CommMon X.Modules) :
     (sectionsPresheafIso X).hom.app A =
       X.affineAlgebraSheafEquiv.unitIso.inv.app ((sectionsSheafFunctor X).obj A) :=
+  (rfl)
+
+/-- The inverse comparison is the unit of affine restriction on sheaves of algebras. -/
+@[simp]
+lemma sectionsPresheafIso_inv_app (X : Scheme.{u}) (A : CommMon X.Modules) :
+    (sectionsPresheafIso X).inv.app A =
+      X.affineAlgebraSheafEquiv.unitIso.hom.app ((sectionsSheafFunctor X).obj A) :=
   (rfl)
 
 end

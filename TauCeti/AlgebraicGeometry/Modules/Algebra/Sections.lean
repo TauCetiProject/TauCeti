@@ -399,8 +399,10 @@ lemma _root_.CategoryTheory.CommMon.sectionsAlgHom_comp {A B C : CommMon X.Modul
 def _root_.CategoryTheory.CommMon.sectionsPresheafMap {A B : CommMon X.Modules}
     (f : A ⟶ B) : A.sectionsPresheaf ⟶ B.sectionsPresheaf where
   app U := CommRingCat.ofHom (CommMon.sectionsAlgHom f U.unop).toRingHom
-  naturality _ _ i :=
-    CommRingCat.hom_ext (RingHom.ext fun x ↦ CommMon.sectionsAlgHom_restrictSections f i.unop x)
+  naturality _ _ i := by
+    -- The bundled section rings use the ring instances from the sections functor on Γ.
+    exact CommRingCat.hom_ext
+      (RingHom.ext fun x ↦ CommMon.sectionsAlgHom_restrictSections f i.unop x)
 
 @[simp]
 lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_app {A B : CommMon X.Modules}
@@ -411,15 +413,25 @@ lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_app {A B : CommMon X.Mod
 
 @[simp]
 lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_id (A : CommMon X.Modules) :
-    CommMon.sectionsPresheafMap (𝟙 A) = 𝟙 A.sectionsPresheaf :=
-  (rfl)
+    CommMon.sectionsPresheafMap (𝟙 A) = 𝟙 A.sectionsPresheaf := by
+  apply NatTrans.ext
+  funext U
+  simp only [CommMon.sectionsPresheafMap_app, CommMon.sectionsAlgHom_id, NatTrans.id_app,
+    AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom, CommRingCat.ofHom_id]
+  -- The presheaf value is the bundled section ring.
+  rfl
 
 @[simp]
 lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_comp {A B C : CommMon X.Modules}
     (f : A ⟶ B) (g : B ⟶ C) :
     CommMon.sectionsPresheafMap (f ≫ g) =
-      CommMon.sectionsPresheafMap f ≫ CommMon.sectionsPresheafMap g :=
-  (rfl)
+      CommMon.sectionsPresheafMap f ≫ CommMon.sectionsPresheafMap g := by
+  apply NatTrans.ext
+  funext U
+  simp only [NatTrans.comp_app, CommMon.sectionsPresheafMap_app, CommMon.sectionsAlgHom_comp,
+    AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp]
+  -- Both compositions use the same section rings, bundled by the presheaf or by `ofHom`.
+  rfl
 
 /-- Algebra morphisms commute with the structure map from the structure presheaf. -/
 @[reassoc (attr := simp)]
@@ -427,6 +439,7 @@ lemma _root_.CategoryTheory.CommMon.toSectionsPresheaf_comp_sectionsPresheafMap
     {A B : CommMon X.Modules} (f : A ⟶ B) :
     A.toSectionsPresheaf ≫ CommMon.sectionsPresheafMap f = B.toSectionsPresheaf := by
   ext U r
+  -- The bundled section rings have the same ring instances as the algebra homomorphism on Γ.
   exact (CommMon.sectionsAlgHom f U).commutes r
 
 /-- The `Γ(X, U)`-algebra isomorphism of sections over `U` induced by an isomorphism of
