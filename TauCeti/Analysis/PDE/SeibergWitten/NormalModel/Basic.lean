@@ -1104,17 +1104,9 @@ theorem flatDeformation_familyNormalModel_eq_zero_iff (x : ℂ → EuclideanSpac
       hu₀ ![A, 0, B, 0]
     simpa [Fin.sum_univ_four, hu₀'] using h
   have hC (a b : ℝ) : (2 * ((a : ℂ) + b * I) = 0) ↔ a = 0 ∧ b = 0 := by
-    constructor
-    · intro h
-      have hre : 2 * a = 0 := by simpa using congrArg Complex.re h
-      have him : 2 * b = 0 := by simpa using congrArg Complex.im h
-      exact ⟨by linarith, by linarith⟩
-    · rintro ⟨rfl, rfl⟩
-      simp
+    simp [Complex.ext_iff]
   have hvec (v : EuclideanSpace ℝ (Fin 4)) : v = 0 ↔ v 0 = 0 ∧ v 1 = 0 ∧ v 2 = 0 ∧ v 3 = 0 := by
-    refine ⟨fun h ↦ by simp [h], fun ⟨h0, h1, h2, h3⟩ ↦ ?_⟩
-    ext i
-    fin_cases i <;> simp [h0, h1, h2, h3]
+    simp [PiLp.ext_iff, Fin.forall_fin_succ]
   rw [flatDeformationGauge_familyNormalModel hQ h₀ h₂ hρ hu₀ x hu₀₁ hΞ hΗ,
     o.eq_zero_iff_of_hodgeStar_eq_self hkl he (hodgeStar_flatDeformationCurvature hkl _ _ _ _),
     inner_flatDeformationCurvature_familyNormalModel_zero_one hQ hkl he h₀ h₂ hρ hu₀ x hu₀₁ hΞ hΗ,

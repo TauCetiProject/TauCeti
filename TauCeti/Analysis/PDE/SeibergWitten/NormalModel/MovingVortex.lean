@@ -120,14 +120,20 @@ section MovingFamily
 variable [Fact (finrank ℝ V = 4)] {Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
 
 omit [Fact (finrank ℝ V = 4)] in
+/-- The slice of a family over a base point, made constant along the base, is differentiable
+where the family is. -/
+private theorem differentiableAt_slice_comp_snd {w₀ z₀ : ℂ} (hΦ : DifferentiableAt ℝ Φ (w₀, z₀)) :
+    DifferentiableAt ℝ ((fun z ↦ Φ (w₀, z)) ∘ Prod.snd) (w₀, z₀) :=
+  differentiableAt_comp_snd_iff.2 hΦ.hasFDerivAt_slice_snd.differentiableAt
+
+omit [Fact (finrank ℝ V = 4)] in
 /-- The family minus its slice over a base point, made constant along the base, is differentiable
 where the family is. -/
 private theorem differentiableAt_sub_comp_snd
     (hΦ : DifferentiableAt ℝ Φ (baseCoord e y, normalCoord e y)) :
     DifferentiableAt ℝ (Φ - (fun z ↦ Φ (baseCoord e y, z)) ∘ Prod.snd)
       (baseCoord e y, normalCoord e y) :=
-  hΦ.sub (hΦ.hasFDerivAt_slice_snd.differentiableAt.comp (baseCoord e y, normalCoord e y)
-    differentiableAt_snd)
+  hΦ.sub (differentiableAt_slice_comp_snd hΦ)
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The connection of a family is the base-independent connection of its slice over a base point
@@ -201,9 +207,7 @@ private theorem differentiableAt_normalModelSpinor_slice {u₀ : positiveHalfSpi
     DifferentiableAt ℝ
       (fun y' ↦ (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0 y' : W)) y := by
   have h := differentiableAt_familyNormalModelSpinor (Η := 0) u₀
-    (hΦ.hasFDerivAt_slice_snd.differentiableAt.comp (baseCoord e y, normalCoord e y)
-      differentiableAt_snd)
-    (differentiableAt_zero _)
+    (differentiableAt_slice_comp_snd hΦ) (differentiableAt_zero _)
   rwa [← Pi.zero_comp Prod.snd, familyNormalModelSpinor_comp_snd] at h
 
 variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
@@ -382,13 +386,7 @@ theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_pairedBaseCoupling_eq_zero
     simp only [Fin.sum_univ_four, Matrix.cons_val, zero_smul, add_zero, mul_zero, hu₀',
       false_or, and_true] at h
     rw [h]
-    constructor
-    · intro h0
-      have hre : 2 * P 2 = 0 := by simpa using congrArg Complex.re h0
-      have him : 2 * P 3 = 0 := by simpa using congrArg Complex.im h0
-      exact ⟨by linarith, by linarith⟩
-    · rintro ⟨h2, h3⟩
-      simp [h2, h3]
+    simp [Complex.ext_iff]
   -- The curvature defect is self-dual, with pairings `0`, `-P₀` and `-P₁`.
   have hC : flatCurvature o ρ hkl (familyNormalModelConnection e Φ 0)
       (familyNormalModelSpinor e u₀ Φ 0) y = (8⁻¹ : ℝ) • J.kahlerForm ↔ P 0 = 0 ∧ P 1 = 0 := by
@@ -401,9 +399,7 @@ theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_pairedBaseCoupling_eq_zero
       sub_self, sub_sub_cancel_left, sub_sub_cancel_left, neg_eq_zero, neg_eq_zero]
     exact ⟨fun h ↦ h.2, fun h ↦ ⟨rfl, h⟩⟩
   have hvec : P = 0 ↔ P 0 = 0 ∧ P 1 = 0 ∧ P 2 = 0 ∧ P 3 = 0 := by
-    refine ⟨fun h ↦ by simp [h], fun ⟨h0, h1, h2, h3⟩ ↦ ?_⟩
-    ext i
-    fin_cases i <;> simp [h0, h1, h2, h3]
+    simp [PiLp.ext_iff, Fin.forall_fin_succ]
   rw [flatDirac_familyNormalModel_eq_add hQ h₀ h₂ hu₀ hΦ, hfD, zero_add, hD, hC, hvec]
   tauto
 
