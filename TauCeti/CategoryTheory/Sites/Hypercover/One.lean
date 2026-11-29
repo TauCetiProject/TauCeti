@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Hypercover.One
+public import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 
 /-!
 # Basic properties of `PreOneHypercover` and `OneHypercover`
@@ -22,8 +23,6 @@ covering family whose pairwise pullbacks exist.
   `PreOneHypercover`s with equal index types `I₀` and `I₁`.
 * `CategoryTheory.GrothendieckTopology.OneHypercover.toPreOneHypercover_injective`: two
   `J`-`1`-hypercovers with equal underlying pre-`1`-hypercovers are equal.
-* `CategoryTheory.PreZeroHypercover.sieve₀_pushforward_hom`: along an isomorphism of apices, the
-  degree-zero sieve of the pushforward is a pullback of the original one.
 * `CategoryTheory.PreOneHypercover.pushforward`: compose the augmentation with a morphism
   `X ⟶ Y`, keeping the degree-one data.
 * `CategoryTheory.PreOneHypercover.isLimitMultiforkPushforwardEquiv`: along an isomorphism of
@@ -79,18 +78,6 @@ lemma toPreOneHypercover_injective {C : Type u} [Category.{v} C]
 end CategoryTheory.GrothendieckTopology.OneHypercover
 
 open CategoryTheory Limits Opposite
-
-namespace CategoryTheory.PreZeroHypercover
-
-/-- Along an isomorphism `e : X ≅ Y`, the degree-zero sieve of the pushforward is the pullback
-of the original degree-zero sieve along `e.inv`. -/
-@[simp]
-lemma sieve₀_pushforward_hom {C : Type u} [Category.{v} C] {X Y : C}
-    (E : PreZeroHypercover.{w} X) (e : X ≅ Y) :
-    (E.pushforward e.hom).sieve₀ = E.sieve₀.pullback e.inv :=
-  (Sieve.pullback_ofArrows_of_iso E.X E.f e.symm).symm
-
-end CategoryTheory.PreZeroHypercover
 
 namespace CategoryTheory.PreOneHypercover
 
