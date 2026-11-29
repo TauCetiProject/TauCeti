@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.AxisRotation
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.Inclusion
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.UnitaryLift
 import TauCeti.Algebra.Group.Fin.Tuple
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic
 
 /-!
 # Stabilizing the `Spinᶜ` lift of a plane field to the `U(2)` lift
@@ -128,18 +129,6 @@ variable {J₀ : unitary (ℝ⁴ →L[ℝ] ℝ⁴)} (hJ₀ : ∀ v, (J₀ : ℝ�
   (h₂ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (EuclideanSpace.basisFun (Fin 4) ℝ 2) =
     EuclideanSpace.basisFun (Fin 4) ℝ 3)
 
-include hJ₀ h₀ h₂ in
-/-- In coordinates, `J₀` is `(x₀, x₁, x₂, x₃) ↦ (-x₁, x₀, -x₃, x₂)`. -/
-private theorem unitary_apply_eq (x : ℝ⁴) :
-    (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) x = WithLp.toLp 2 ![-x 1, x 0, -x 3, x 2] := by
-  set b := EuclideanSpace.basisFun (Fin 4) ℝ
-  have h₁ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (b 1) = -b 0 := by rw [← h₀, hJ₀]
-  have h₃ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (b 3) = -b 2 := by rw [← h₂, hJ₀]
-  conv_lhs => rw [← b.sum_repr x]
-  simp only [Fin.sum_univ_four, map_add, map_smul, h₀, h₁, h₂, h₃]
-  ext i
-  fin_cases i <;> simp [b]
-
 /-- In coordinates, `1 ⊕ g` is `(x₀, x₁, x₂, x₃) ↦ (x₀, x₁, Re z x₂ - Im z x₃, Im z x₂ + Re z x₃)`,
 where `z` is the angle of `g`. -/
 private theorem unitaryConsHom_axisRotation_apply_eq (g : axisRotationGroup) (x : ℝ⁴) :
@@ -162,10 +151,13 @@ include hJ₀ h₀ h₂ in
 /-- The stabilization `1 ⊕ g` of a rotation of `ℝ³` about the first axis commutes with `J₀`. -/
 private theorem unitaryConsHom_axisRotation_mem_centralizer (g : axisRotationGroup) :
     EuclideanSpace.unitaryConsHom ℝ 3 g ∈ Subgroup.centralizer {J₀} := by
+  have hJ (x : ℝ⁴) : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) x = WithLp.toLp 2 ![-x 1, x 0, -x 3, x 2] := by
+    ext i
+    exact AlmostComplexStructure.repr_apply (J := ⟨(J₀ : ℝ⁴ →L[ℝ] ℝ⁴), LinearMap.ext hJ₀⟩) h₀ h₂ x i
   rw [Subgroup.mem_centralizer_singleton_iff]
   refine Subtype.ext (ContinuousLinearMap.ext fun x ↦ ?_)
   simp only [Submonoid.coe_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
-    unitaryConsHom_axisRotation_apply_eq, unitary_apply_eq hJ₀ h₀ h₂]
+    unitaryConsHom_axisRotation_apply_eq, hJ]
   ext i
   fin_cases i <;> simp <;> ring
 
