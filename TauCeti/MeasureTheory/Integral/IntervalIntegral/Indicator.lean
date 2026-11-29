@@ -13,6 +13,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 For a locally finite measure `μ` on `ℝ` and a null-measurable set `s`, the indicator `1_s` is
 interval integrable (`TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` its integral
 over `a..b` is the measure of `s ∩ (a, b]` (`TauCeti.intervalIntegral.integral_indicator_one`).
+For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is the difference
+of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
 -/
 
 public section
@@ -40,6 +42,26 @@ theorem integral_indicator_one (hs : NullMeasurableSet s μ) {a b : ℝ} (hab : 
   have h : NullMeasurableSet s (μ.restrict (Ioc a b)) := hs.mono Measure.restrict_le_self
   simp [_root_.intervalIntegral.integral_of_le hab, integral_indicator₀ h,
     measureReal_restrict_apply₀ h]
+
+open _root_.intervalIntegral in
+/-- The interval integral of a constant on `(-∞, c)` is the oriented difference of the
+endpoints clipped at `c`, times that constant. -/
+theorem integral_indicator_Iio_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (a b c : ℝ) (z : E) :
+    (∫ t in a..b, (Iio c).indicator (fun _ ↦ z) t) = (min b c - min a c) • z := by
+  have hint (x y : ℝ) : IntervalIntegrable ((Iio c).indicator (fun _ ↦ z)) volume x y :=
+    intervalIntegrable_iff.mpr
+      ((intervalIntegrable_iff.mp (intervalIntegrable_const (c := z))).indicator measurableSet_Iio)
+  have h (x : ℝ) : (∫ t in c..x, (Iio c).indicator (fun _ ↦ z) t) = (min x c - c) • z := by
+    rcases le_total x c with hxc | hcx
+    · rw [integral_symm, integral_congr_Ioo_of_le hxc (g := fun _ ↦ z)
+          (fun t ht ↦ indicator_of_mem ht.2 _), _root_.intervalIntegral.integral_const,
+        min_eq_left hxc, ← neg_smul, neg_sub]
+    · rw [integral_congr_Ioo_of_le hcx (g := fun _ ↦ 0)
+          (fun t ht ↦ indicator_of_notMem (not_lt_of_ge ht.1.le) _), min_eq_right hcx]
+      simp
+  rw [← integral_interval_sub_left (hint c b) (hint c a), h, h, ← sub_smul,
+    sub_sub_sub_cancel_right]
 
 end intervalIntegral
 
