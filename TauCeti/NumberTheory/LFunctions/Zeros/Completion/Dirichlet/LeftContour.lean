@@ -98,8 +98,7 @@ theorem exists_norm_logDeriv_LFunction_le_of_re_le_neg_one {δ : ℝ} (hδ : 0 <
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   refine ⟨1 + D / Real.log 2, by positivity, ?_⟩
   intro N _ χ hχ hne s hs hsep
-  let a : ℂ := if χ.Even then 0 else 1
-  let u := (s + a) / 2
+  let u := (s + (if χ.Even then 0 else 1 : ℂ)) / 2
   have hu (n : ℤ) : u ≠ n := by
     intro h
     have hsep' : δ ≤ ‖u - n‖ := hsep n
@@ -111,7 +110,6 @@ theorem exists_norm_logDeriv_LFunction_le_of_re_le_neg_one {δ : ℝ} (hδ : 0 <
   have hlogψ : Real.log ‖(1 : ℂ) - s‖ ≤ Real.log (‖s‖ + 2) :=
     Real.log_le_log (by linarith [re_le_norm ((1 : ℂ) - s)])
       (by simpa using (norm_sub_le (1 : ℂ) s).trans (by simp; linarith))
-  refine ⟨hL, ?_⟩
   have hE := (χ⁻¹).norm_logDeriv_LFunction_le_of_le_re (by norm_num : (1 : ℝ) < 2) ht
   have hE' : ‖logDeriv (χ⁻¹).LFunction (1 - s)‖ ≤ ‖logDeriv riemannZeta 2‖ :=
     hE.trans ((neg_le_abs _).trans (abs_re_le_norm _))
@@ -139,7 +137,7 @@ theorem exists_norm_logDeriv_LFunction_le_of_re_le_neg_one {δ : ℝ} (hδ : 0 <
         linarith [hcot u hsep]
   have hlog : Real.log 2 ≤ Real.log (N * (‖s‖ + 2)) :=
     Real.log_le_log two_pos (by nlinarith [norm_nonneg s])
-  refine hnorm.trans ?_
+  refine ⟨hL, hnorm.trans ?_⟩
   rw [add_mul, one_mul, add_le_add_iff_left, div_mul_eq_mul_div, le_div_iff₀ hlog2]
   exact mul_le_mul_of_nonneg_left hlog hD
 
