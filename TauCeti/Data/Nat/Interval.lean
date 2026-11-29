@@ -69,11 +69,7 @@ theorem sum_Icc_filter_dvd_eq {M : Type*} [AddCommMonoid M] (g : ℕ → M) (p K
     rw [Nat.le_div_iff_mul_le hp', mul_comm] at hkK
     exact ⟨⟨Nat.one_le_iff_ne_zero.mpr (mul_ne_zero hp (by omega)), hkK⟩, dvd_mul_right p k⟩
 
-/-- For a decidable predicate `p`, the number of `n` in a closed interval `[l, u]` satisfying `p` is
-the difference `Nat.count p (u + 1) - Nat.count p l` of two initial counts
-(`Nat.card_filter_Icc_eq_count_sub`).
-
-A window `[lo, a + b)` whose lower end `lo` is at least the truncated difference `a - b` has
+/-- A window `[lo, a + b)` whose lower end `lo` is at least the truncated difference `a - b` has
 at most `2 * b` elements. The bound is attained by `[a - b, a + b)` when `b ≤ a`. -/
 theorem card_Ico_add_le_two_mul_of_sub_le (a b : ℕ) {lo : ℕ} (h : a - b ≤ lo) :
     (Finset.Ico lo (a + b)).card ≤ 2 * b := by
@@ -89,12 +85,14 @@ equality. -/
 theorem card_filter_Icc_eq_count_sub (p : ℕ → Prop) [DecidablePred p] (l u : ℕ) :
     ((Finset.Icc l u).filter p).card = count p (u + 1) - count p l := by
   rcases le_or_gt l (u + 1) with h | h
-  · have hsplit := Finset.sum_range_add_sum_Ico (fun n ↦ if p n then 1 else 0) h
-    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.card_filter, count_eq_card_filter_range,
-      count_eq_card_filter_range, Finset.card_filter, Finset.card_filter, ← hsplit,
-      Nat.add_sub_cancel_left]
-  · rw [Finset.Icc_eq_empty (by omega), Finset.filter_empty, Finset.card_empty, eq_comm,
-      Nat.sub_eq_zero_iff_le]
-    exact count_monotone p (by omega)
+  · have hsplit : count p l + ((Finset.Icc l u).filter p).card = count p (u + 1) := by
+      simpa only [count_eq_card_filter_range, Finset.card_filter,
+        Finset.Ico_add_one_right_eq_Icc] using
+        Finset.sum_range_add_sum_Ico (fun n ↦ if p n then 1 else 0) h
+    omega
+  · have hle : count p (u + 1) ≤ count p l := count_monotone p (by omega)
+    have hlu : ¬l ≤ u := by omega
+    simp only [Finset.Icc_eq_empty hlu, Finset.filter_empty, Finset.card_empty,
+      Nat.sub_eq_zero_of_le hle]
 
 end Nat
