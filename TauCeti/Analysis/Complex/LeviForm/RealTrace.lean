@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import TauCeti.Analysis.Complex.LeviForm.Basic
-public import TauCeti.Analysis.Matrix.HermitianDual
+public import TauCeti.Analysis.Matrix.Hermitian.Dual
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -27,7 +27,7 @@ public section
 
 noncomputable section
 
-open Complex Matrix
+open Complex ContinuousLinearMap Matrix
 open scoped Matrix Matrix.Norms.Frobenius ComplexOrder
 
 namespace TauCeti
@@ -69,44 +69,51 @@ def leviFormMatrix (f : V → ℝ) (x : V) (v : ι → V) (hf : ContDiffAt ℝ 2
 
 omit [Fintype ι] in
 /-- The matrix entries of the Levi form are the values on the selected vectors. -/
+@[simp]
 theorem coe_leviFormMatrix (f : V → ℝ) (x : V) (v : ι → V) (hf : ContDiffAt ℝ 2 f x) :
     (leviFormMatrix f x v hf : Matrix ι ι ℂ) = Matrix.of (fun i j ↦ leviForm f x (v i) (v j)) :=
   (rfl)
 
 /-- The real principal matrix attached to a real linear functional on complex Hermitian matrices.
 The factor of one quarter is kept outside the real matrix in the Levi contraction formula. -/
-def leviPrincipalMatrix (L : Hermitian →L[ℝ] ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
-  (hermitianTraceDual L : Matrix ι ι ℂ).realify
+def _root_.ContinuousLinearMap.leviPrincipalMatrix (L : Hermitian →L[ℝ] ℝ) :
+    Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
+  (L.hermitianTraceDual : Matrix ι ι ℂ).realify
+
+/-- The Levi principal matrix is the realification of the Hermitian trace representative. -/
+theorem _root_.ContinuousLinearMap.leviPrincipalMatrix_def (L : Hermitian →L[ℝ] ℝ) :
+    L.leviPrincipalMatrix = (L.hermitianTraceDual : Matrix ι ι ℂ).realify := by
+  rfl
 
 /-- A functional on Levi matrices acts as contraction with its real principal matrix. -/
-theorem apply_leviFormMatrix (L : Hermitian →L[ℝ] ℝ)
+theorem _root_.ContinuousLinearMap.apply_leviFormMatrix (L : Hermitian →L[ℝ] ℝ)
     (f : V → ℝ) (x : V) (v : ι → V) (hf : ContDiffAt ℝ 2 f x) :
     L (leviFormMatrix f x v hf) =
-      (leviPrincipalMatrix L * Matrix.of (fun i j ↦ fderiv ℝ (fderiv ℝ f) x
+      (L.leviPrincipalMatrix * Matrix.of (fun i j ↦ fderiv ℝ (fderiv ℝ f) x
         (Sum.elim v (fun k ↦ I • v k) i) (Sum.elim v (fun k ↦ I • v k) j))).trace / 4 := by
   rw [hermitianTraceDual_apply, RCLike.re_eq_complex_re, coe_leviFormMatrix]
-  exact re_trace_mul_leviForm_eq_trace_realify_mul f x v (hermitianTraceDual L)
+  exact re_trace_mul_leviForm_eq_trace_realify_mul f x v L.hermitianTraceDual
 
 /-- Positive rank-one directions give a positive definite real principal matrix. -/
-theorem posDef_leviPrincipalMatrix (L : Hermitian →L[ℝ] ℝ)
+theorem _root_.ContinuousLinearMap.posDef_leviPrincipalMatrix (L : Hermitian →L[ℝ] ℝ)
     (hL : ∀ v : ι → ℂ, v ≠ 0 →
       0 < L ⟨vecMulVec v (star v), (posSemidef_vecMulVec_self_star v).isHermitian.isSelfAdjoint⟩) :
-    (leviPrincipalMatrix L).PosDef :=
-  posDef_realify_iff.mpr (posDef_hermitianTraceDual L hL)
+    (L.leviPrincipalMatrix).PosDef :=
+  posDef_realify_iff.mpr (L.posDef_hermitianTraceDual hL)
 
 /-- The real principal matrix varies continuously with the spectral linear functional. -/
-theorem continuous_leviPrincipalMatrix :
+theorem _root_.ContinuousLinearMap.continuous_leviPrincipalMatrix :
     Continuous (leviPrincipalMatrix (ι := ι)) :=
   isClosedEmbedding_realify.continuous.comp
     (continuous_subtypeVal.comp continuous_hermitianTraceDual)
 
 /-- In the split real coordinates of a complex coordinate chart, applying a functional to
 the Levi form is the nondivergence second-order operator with the real principal matrix. -/
-theorem apply_leviFormMatrix_splitCoordinates [DecidableEq ι]
+theorem _root_.ContinuousLinearMap.apply_leviFormMatrix_splitCoordinates [DecidableEq ι]
     (L : Hermitian →L[ℝ] ℝ) (f : (ι → ℂ) → ℝ)
     (x : EuclideanSpace ℝ (ι ⊕ ι)) (hf : ContDiffAt ℝ 2 f ((complexToRealEuclidean ι).symm x)) :
     L (leviFormMatrix f ((complexToRealEuclidean ι).symm x) (fun i ↦ Pi.single i 1) hf) =
-      (∑ i, ∑ j, leviPrincipalMatrix L i j *
+      (∑ i, ∑ j, L.leviPrincipalMatrix i j *
         fderiv ℝ (fderiv ℝ (f ∘ (complexToRealEuclidean ι).symm)) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) / 4 := by
   let τ := (complexToRealEuclidean ι).symm.toContinuousLinearMap
@@ -133,7 +140,7 @@ theorem apply_leviFormMatrix_splitCoordinates [DecidableEq ι]
   apply congrArg (· / 4)
   simp only [trace, diag_apply, Matrix.mul_apply, Matrix.of_apply]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  apply congrArg (leviPrincipalMatrix L i j * ·)
+  apply congrArg (L.leviPrincipalMatrix i j * ·)
   exact (hess j i).symm.trans (hu.isSymmSndFDerivAt (by norm_num)
     (EuclideanSpace.single j 1) (EuclideanSpace.single i 1))
 

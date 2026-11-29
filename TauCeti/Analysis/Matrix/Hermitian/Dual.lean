@@ -25,7 +25,9 @@ noncomputable section
 
 open scoped ComplexOrder Matrix Matrix.Norms.Frobenius
 
-namespace Matrix
+open Matrix
+
+namespace ContinuousLinearMap
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
 
@@ -35,17 +37,32 @@ local notation "Hermitian" => selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)
 def hermitianTraceDual (L : Hermitian →L[ℝ] ℝ) : Hermitian :=
   (InnerProductSpace.toDual ℝ Hermitian).symm L
 
+private theorem inner_eq_re_trace_mul (A H : Hermitian) :
+    inner ℝ A H = RCLike.re (trace ((A : Matrix ι ι 𝕜) * (H : Matrix ι ι 𝕜))) := by
+  -- The inner product of Hermitian matrices is the restriction of the real Frobenius pairing.
+  change inner ℝ (A : Matrix ι ι 𝕜) (H : Matrix ι ι 𝕜) = _
+  rw [frobenius_real_inner_eq_re_inner (𝕜 := 𝕜), frobenius_inner_eq_trace_conjTranspose_mul,
+    A.property.isHermitian.eq]
+
 /-- The Hermitian representative evaluates by the real trace of a product. -/
 theorem hermitianTraceDual_apply (L : Hermitian →L[ℝ] ℝ) (H : Hermitian) :
-    L H = RCLike.re (trace ((hermitianTraceDual L : Matrix ι ι 𝕜) * (H : Matrix ι ι 𝕜))) := by
-  calc
-    L H = inner ℝ (hermitianTraceDual L) H :=
-      (InnerProductSpace.toDual_symm_apply (x := H) (y := L)).symm
-    _ = _ := by
-      -- The inner product on the Hermitian submodule is the inherited real Frobenius pairing.
-      change inner ℝ (hermitianTraceDual L : Matrix ι ι 𝕜) (H : Matrix ι ι 𝕜) = _
-      rw [frobenius_real_inner_eq_re_inner (𝕜 := 𝕜), frobenius_inner_eq_trace_conjTranspose_mul,
-        (hermitianTraceDual L).property.isHermitian.eq]
+    L H = RCLike.re (trace ((L.hermitianTraceDual : Matrix ι ι 𝕜) * (H : Matrix ι ι 𝕜))) :=
+  (InnerProductSpace.toDual_symm_apply (x := H) (y := L)).symm.trans
+    (inner_eq_re_trace_mul L.hermitianTraceDual H)
+
+/-- A Hermitian matrix is the trace representative of a functional exactly when its trace
+pairings recover every value of the functional. -/
+theorem hermitianTraceDual_eq_iff (L : Hermitian →L[ℝ] ℝ) (A : Hermitian) :
+    L.hermitianTraceDual = A ↔
+      ∀ H : Hermitian, L H = RCLike.re (trace ((A : Matrix ι ι 𝕜) * (H : Matrix ι ι 𝕜))) := by
+  constructor
+  · intro h H
+    simpa only [h] using L.hermitianTraceDual_apply H
+  · intro h
+    refine (InnerProductSpace.toDual ℝ Hermitian).symm_apply_eq.mpr ?_
+    exact ContinuousLinearMap.ext fun H ↦
+      (h H).trans ((inner_eq_re_trace_mul A H).symm.trans
+        InnerProductSpace.toDual_apply_apply.symm)
 
 /-- The trace representative depends continuously on the functional. -/
 theorem continuous_hermitianTraceDual : Continuous (hermitianTraceDual (ι := ι) (𝕜 := 𝕜)) :=
@@ -63,4 +80,4 @@ theorem posDef_hermitianTraceDual (L : Hermitian →L[ℝ] ℝ)
   exact RCLike.pos_iff.mpr ⟨hpos,
     (hermitianTraceDual L).property.isHermitian.im_star_dotProduct_mulVec_self v⟩
 
-end Matrix
+end ContinuousLinearMap

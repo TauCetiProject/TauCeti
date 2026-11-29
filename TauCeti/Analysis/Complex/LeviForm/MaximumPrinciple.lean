@@ -23,6 +23,8 @@ public section
 open Filter Function Matrix Metric Set
 open scoped ComplexOrder Matrix.Norms.Frobenius Topology
 
+open ContinuousLinearMap
+
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
