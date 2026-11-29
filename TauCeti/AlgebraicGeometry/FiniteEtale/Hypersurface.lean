@@ -82,7 +82,8 @@ private lemma exists_lift_of_etale_puncturedSpectrum [Module.Finite A B] [Module
     exact hB
   exact (J.existsUnique_lift_of_isAdicComplete hpow g₀).exists
 
-private lemma exists_overHom_lift_hypersurface [Module.Finite A B] [Module.Flat A B]
+private lemma overPullback_map_surjective_puncturedHypersurface
+    [Module.Finite A B] [Module.Flat A B]
     {f : A} [IsAdicComplete (Ideal.span {f}) A] [IsLocalRing (A ⧸ Ideal.span {f})]
     (hreg : IsSMulRegular A f)
     (hdepth₀ : 2 ≤ depth (ModuleCat.of (A ⧸ Ideal.span {f}) (A ⧸ Ideal.span {f})))
@@ -120,7 +121,7 @@ private lemma exists_overHom_lift_hypersurface [Module.Finite A B] [Module.Flat 
     (mem_puncturedSpectrum_iff A₀ x).mpr fun hx' ↦ hx (hx' ▸ ht)
   have hΓ := TauCeti.AlgebraicGeometry.isIso_appTop_pullback_fst_ι_of_isWeaklyRegular
     (B ⧸ J) (puncturedSpectrum A₀) hab (hD ha₀) (hD hb₀)
-  exact I.exists_overHom_lift_quotient hΓ
+  exact I.overPullback_map_surjective_puncturedQuotient hΓ
     (exists_lift_of_etale_puncturedSpectrum (hmem₀ ha₀) (hmem₀ hb₀) hr)
 
 private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}
@@ -163,7 +164,7 @@ private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}
   let α := (β.app W).symm ≪≫ (Over.pullback j ⋙ Over.pullback r).mapIso eY ≪≫
     (finiteEtaleSchemeProperty _).ι.mapIso e ≪≫
     ((Over.pullback r).mapIso eC).symm ≪≫ β.app Z
-  obtain ⟨g, hg⟩ := exists_overHom_lift_hypersurface hreg hdepth₀ α.hom
+  obtain ⟨g, hg⟩ := overPullback_map_surjective_puncturedHypersurface hreg hdepth₀ α.hom
   let gV : (restrictPunctured A).obj Y ⟶ V :=
     ObjectProperty.homMk ((Over.pullback j).map (eY.inv ≫ g) ≫ eC.hom)
   have : IsIso ((Over.pullback r).map ((Over.pullback j).map g)) := by
