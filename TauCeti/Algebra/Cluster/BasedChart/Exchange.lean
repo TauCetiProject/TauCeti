@@ -88,6 +88,7 @@ noncomputable def exchange (Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)) (k : I)
     (Finsupp.lapply k).smulRight l' - ((Finsupp.lapply k).smulRight l').flip
 
 /-- The exchanged form is `Λ'(a, b) = Λ(a°, b°) + a_k * l(b°) - b_k * l(a°)`. -/
+@[simp low]
 theorem exchange_apply (Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)) (k : I)
     (l : Module.Dual ℤ (Finsupp.applyAddHom (M := ℤ) k).ker) (a b : I →₀ ℤ) :
     Λ.exchange k l a b = Λ (a.erase k) (b.erase k) +
@@ -327,6 +328,7 @@ theorem exchangeOfDual_eq_exchange (M : BasedChart u Λ B) (k : I)
 
 /-- The monomials of the exchanged chart built from `l`: `u ^ (-(a_k * l(a°))) * y ^ a_k * M(a°)`.
 -/
+@[simp low]
 theorem exchangeOfDual_monomial (M : BasedChart u Λ B) (k : I)
     (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
     (l : Module.Dual ℤ (Finsupp.applyAddHom (M := ℤ) k).ker) (y : Bˣ)
@@ -348,6 +350,7 @@ variable (M : BasedChart u Λ B) (k : I) (hΛ' : Λ'.IsAlt)
     M.subalgebra (Finsupp.applyAddHom k).ker)
 
 /-- The monomials of the exchanged chart: `u ^ (-(a_k * Λ'(e_k, a°))) * y ^ a_k * M(a°)`. -/
+@[simp low]
 theorem exchange_monomial (a : I →₀ ℤ) :
     (M.exchange k hΛ' hΛΛ' y hy hyx).monomial a =
       Units.map (algebraMap R B) (u ^ (-(a k * Λ' (Finsupp.single k 1) (a.erase k)))) *
