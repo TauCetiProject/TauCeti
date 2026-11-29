@@ -19,7 +19,10 @@ exponent `r : ℝ≥0∞`, the `r`-variation `rEVariationOn r f s` of `f` on a s
 * for `0 < r < ∞`, the supremum over finite monotone sequences `u` in `s` of
   `(∑ i < n, edist (f (u (i + 1))) (f (u i)) ^ r) ^ r⁻¹`;
 * for `r = ∞`, the oscillation `⨆ x y ∈ s, edist (f x) (f y)`;
-* for `r = 0`, the supremum over monotone sequences in `s` of the number of jumps of `f`.
+* for `r = 0`, the supremum over monotone sequences `t` in `s` of the number of indices `i` with
+  `edist (f (t (i + 1))) (f (t i)) ≠ 0`. In an extended metric space these are the indices at
+  which the value of `f` changes; for a general `EDist` a point can have nonzero distance to
+  itself, so even a constant function can have infinite `0`-variation.
 
 It takes values in `ℝ≥0∞`, so that it is defined for every function. At `r = 1` it is Mathlib's
 total variation `eVariationOn`. This is the `p`-variation of rough path theory
@@ -58,7 +61,9 @@ variable {α E : Type*} [LinearOrder α] [EDist E]
 /-- The `r`-variation of `f` on `s`, in `ℝ≥0∞`. For `0 < r < ∞` it is the supremum over finite
 monotone sequences `u` in `s` of `(∑ i < n, edist (f (u (i + 1))) (f (u i)) ^ r) ^ r⁻¹`; at
 `r = ⊤` it is the oscillation `⨆ x y ∈ s, edist (f x) (f y)`, and at `r = 0` the supremum over
-monotone sequences in `s` of the number of indices at which `f` jumps. -/
+monotone sequences `t` in `s` of the number of indices `i` with
+`edist (f (t (i + 1))) (f (t i)) ≠ 0` (in an extended metric space, the indices at which the
+value of `f` changes). -/
 noncomputable def rEVariationOn (r : ℝ≥0∞) (f : α → E) (s : Set α) : ℝ≥0∞ :=
   if r = 0 then ⨆ p : { t : ℕ → α // Monotone t ∧ ∀ i, t i ∈ s },
     ((Function.support fun i : ℕ ↦ edist (f (p.val (i + 1))) (f (p.val i))).encard : ℝ≥0∞)
@@ -66,7 +71,8 @@ noncomputable def rEVariationOn (r : ℝ≥0∞) (f : α → E) (s : Set α) : �
   else ⨆ p : ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ s },
     (∑ i ∈ Finset.range p.1, edist (f (p.2.val (i + 1))) (f (p.2.val i)) ^ r.toReal) ^ r.toReal⁻¹
 
-/-- The `0`-variation is the supremum over monotone sequences in `s` of the number of jumps. -/
+/-- The `0`-variation is the supremum over monotone sequences `t` in `s` of the number of indices
+`i` with `edist (f (t (i + 1))) (f (t i)) ≠ 0`. -/
 theorem rEVariationOn_zero (f : α → E) (s : Set α) :
     rEVariationOn 0 f s = ⨆ p : { t : ℕ → α // Monotone t ∧ ∀ i, t i ∈ s },
       ((Function.support fun i : ℕ ↦ edist (f (p.val (i + 1))) (f (p.val i))).encard : ℝ≥0∞) := by
