@@ -213,6 +213,25 @@ lemma localOrientationEquiv_comap_apply (o : HomologicalOrientation N E d)
     hj.localOrientationEquiv x d (o.comap hj x) = o (j x) :=
   Equiv.apply_symm_apply _ _
 
+/-- Restricting to a dense open embedding detects equality of homological orientations. -/
+theorem comap_injective_of_denseRange
+    (hj : IsOpenEmbedding j) (hd : DenseRange j) :
+    Function.Injective (fun o : HomologicalOrientation N E d => o.comap hj) := by
+  intro o o' h
+  let := ChartedSpace.locallyPathConnectedSpace E N
+  apply HomologicalOrientation.ext
+  intro x
+  obtain ⟨q, hq, hy⟩ := (show Dense (Set.range j) from hd).exists_mem_open
+    (IsOpen.pathComponent x) ⟨x, mem_pathComponent_self x⟩
+  obtain ⟨y, rfl⟩ := hq
+  have hEq : o (j y) = o' (j y) := by
+    simpa only [HomologicalOrientation.localOrientationEquiv_comap_apply] using
+      congrArg (fun q : HomologicalOrientation M E d => hj.localOrientationEquiv y d (q y)) h
+  let p : FundamentalGroupoid.mk (j y) ⟶ FundamentalGroupoid.mk x :=
+    Path.Homotopic.Quotient.mk ((mem_pathComponent_iff.mp hy).symm.somePath)
+  have hpath := congrArg (localOrientationTransport N E d p) hEq
+  rwa [o.localOrientationTransport_apply p, o'.localOrientationTransport_apply p] at hpath
+
 /-- The pullback depends only on the open embedding as a function, not on the proof that it is
 one. -/
 lemma comap_congr (o : HomologicalOrientation N E d) {j' : M → N} (hj : IsOpenEmbedding j)

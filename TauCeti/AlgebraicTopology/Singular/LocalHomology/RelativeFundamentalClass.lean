@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
@@ -343,6 +344,78 @@ theorem eq_fundamentalClassRel
     γ = o.fundamentalClassRel hn hι hιf hf :=
   (o.existsUnique_fundamentalClassRel hn hι hιf hf).unique hγ
     (o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf)
+
+/-- The fundamental class relative to the boundary determines the interior orientation. -/
+theorem fundamentalClassRel_injective :
+    Function.Injective (fun o : HomologicalOrientation M E n =>
+      o.fundamentalClassRel hn hι hιf hf) := by
+  intro o₁ o₂ h
+  apply HomologicalOrientation.ext
+  intro x
+  apply Subtype.ext
+  let e := localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n
+  apply (ConcreteCategory.bijective_of_isIso e.hom).1
+  rw [← o₁.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x,
+    ← o₂.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x]
+  exact congrArg _ h
+
+/-- Pushing forward the relative class of a pulled-back orientation gives the original relative
+class. The homeomorphisms of the ambient space and the open interior must commute with inclusion. -/
+theorem localHomologyMap_fundamentalClassRel_comap (e : X ≃ₜ X) (g : M ≃ₜ M)
+    (he : ∀ x, e (ι x) = ι (g x)) (hS : e ⁻¹' range ι ⊆ range ι) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n
+      ((o.comap g.isOpenEmbedding).fundamentalClassRel hn hι hιf hf) =
+        o.fundamentalClassRel hn hι hιf hf := by
+  apply o.eq_fundamentalClassRel hn hι hιf hf
+  intro y
+  obtain ⟨x, rfl⟩ := g.surjective y
+  let R := ModuleCat.of ℤ (ULift.{0} ℤ)
+  have hx : {ι x} ⊆ range ι := singleton_subset_iff.mpr (mem_range_self x)
+  have hg : e ⁻¹' {ι (g x)} ⊆ {ι x} := by
+    intro p hp
+    exact mem_singleton_iff.mpr (e.injective ((mem_singleton_iff.mp hp).trans (he x).symm))
+  have hsquare :
+      localHomologyRestriction R hx n ≫ localHomologyMap R (e : C(X, X)) hg n =
+        localHomologyMap R (e : C(X, X)) hS n ≫
+          localHomologyRestriction R (singleton_subset_iff.mpr (mem_range_self (g x))) n := by
+    simp only [localHomologyRestriction_comp_localHomologyMap,
+      localHomologyMap_comp_localHomologyRestriction]
+  rw [← ConcreteCategory.comp_apply, ← hsquare, ConcreteCategory.comp_apply,
+    localHomologyRestriction_fundamentalClassRel]
+  have hmap :
+      (localHomologyIsoOfIsOpenEmbedding R hι x n).hom ≫
+          localHomologyMap R (e : C(X, X)) hg n =
+        (localHomologyIsoOfIsOpenEmbedding R g.isOpenEmbedding x n).hom ≫
+          (localHomologyIsoOfIsOpenEmbedding R hι (g x) n).hom := by
+    simp only [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp]
+    congr 1
+    exact ContinuousMap.ext he
+  rw [← ConcreteCategory.comp_apply, hmap, ConcreteCategory.comp_apply,
+    ← IsOpenEmbedding.coe_localOrientationEquiv, localOrientationEquiv_comap_apply]
+
+/-- A homeomorphism of the compact pair fixes the relative fundamental class exactly when
+its restriction to the interior preserves the orientation. -/
+theorem localHomologyMap_fundamentalClassRel_eq_iff (e : X ≃ₜ X) (g : M ≃ₜ M)
+    (he : ∀ x, e (ι x) = ι (g x)) (hS : e ⁻¹' range ι ⊆ range ι) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n
+      (o.fundamentalClassRel hn hι hιf hf) = o.fundamentalClassRel hn hι hιf hf ↔
+      o.comap g.isOpenEmbedding = o := by
+  have hmap := o.localHomologyMap_fundamentalClassRel_comap hn hι hιf hf e g he hS
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa only [h] using hmap⟩
+  apply fundamentalClassRel_injective hn hι hιf hf
+  let R := ModuleCat.of ℤ (ULift.{0} ℤ)
+  have hS' : e.symm ⁻¹' range ι ⊆ range ι := by
+    intro p hp
+    obtain ⟨x, hx⟩ := hp
+    exact ⟨g x, (he x).symm.trans ((congrArg e hx).trans (e.apply_symm_apply p))⟩
+  have hleft :
+      localHomologyMap R (e : C(X, X)) hS n ≫
+          localHomologyMap R (e.symm : C(X, X)) hS' n = 𝟙 _ := by
+    rw [localHomologyMap_comp]
+    exact localHomologyMap_eq_id R (ContinuousMap.ext e.symm_apply_apply) _ n
+  have hsame := congrArg (localHomologyMap R (e.symm : C(X, X)) hS' n) (hmap.trans h.symm)
+  dsimp only [R] at hleft hsame
+  simpa only [← ConcreteCategory.comp_apply, hleft, ModuleCat.id_apply] using hsame
 
 /-- **The relative fundamental class along a compact set.** For compact `K ⊆ M`, the image of the
 relative fundamental class in `Hₙ(X, X ∖ ι(K); ℤ)` is the image under `ι` of the fundamental class
