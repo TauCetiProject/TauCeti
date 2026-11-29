@@ -174,8 +174,9 @@ theorem eq_inner_smul_add_inner_smul {e : E} (he : ‖e‖ = 1) (v : E) :
     simp [inner_add_right, inner_smul_right, he, real_inner_comm e]
 
 /-- The quarter turn of an oriented plane is trace-free. -/
+@[simp]
 theorem trace_rightAngleRotation :
-    LinearMap.trace ℝ E ((J : E →L[ℝ] E) : E →ₗ[ℝ] E) = 0 := by
+    LinearMap.trace ℝ E ((J : E ≃L[ℝ] E) : E →ₗ[ℝ] E) = 0 := by
   simp [LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
 
 /-- In an oriented plane, `J A + A† J = (trace A) J` for every operator `A`. -/

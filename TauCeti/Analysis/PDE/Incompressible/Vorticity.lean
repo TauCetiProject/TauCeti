@@ -107,6 +107,27 @@ theorem vorticity_eq_zero_iff (u : E → E) (x : E) :
     vorticity u x = 0 ↔ IsSelfAdjoint (fderiv ℝ u x) := by
   rw [vorticity_def, sub_eq_zero, IsSelfAdjoint, star_eq_adjoint, eq_comm]
 
+/-- A constant velocity field has no vorticity. -/
+@[simp]
+theorem vorticity_const (c : E) (x : E) : vorticity (fun _ : E ↦ c) x = 0 := by
+  simp [vorticity_def]
+
+/-- The vorticity is additive in velocity fields differentiable at the point. -/
+theorem vorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
+    (hv : DifferentiableAt ℝ v x) : vorticity (u + v) x = vorticity u x + vorticity v x := by
+  rw [vorticity_def, fderiv_add hu hv, map_add, vorticity_def, vorticity_def]
+  abel
+
+/-- The vorticity commutes with real scalar multiplication of the velocity field. -/
+theorem vorticity_const_smul (c : ℝ) (u : E → E) (x : E) :
+    vorticity (c • u) x = c • vorticity u x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul, zero_smul]
+    exact vorticity_const 0 x
+  · have := invertibleOfNonzero hc
+    rw [vorticity_def, fderiv_const_smul_of_invertible, map_smulₛₗ, vorticity_def, smul_sub]
+    simp
+
 /-- **The velocity-gradient equation.** Differentiating the momentum equation
 `∂ₜu + (u·∇)u + ∇p = 0` in space gives `∂ₜ∇u + (u·∇)∇u + (∇u)² + ∇²p = 0`, with a self-adjoint
 Hessian `∇²p`. The time derivative of `∇u` is identified with the spatial derivative of `∂ₜu`
@@ -259,6 +280,28 @@ noncomputable def scalarVorticity (u : E → E) (x : E) : ℝ :=
 theorem scalarVorticity_def (u : E → E) (x : E) :
     o.scalarVorticity u x = -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L fderiv ℝ u x : E →L[ℝ] E) :=
   (rfl)
+
+/-- A constant planar velocity field has scalar vorticity zero. -/
+@[simp]
+theorem scalarVorticity_const (c : E) (x : E) : o.scalarVorticity (fun _ : E ↦ c) x = 0 := by
+  simp [scalarVorticity_def]
+
+/-- The scalar vorticity is additive in velocity fields differentiable at the point. -/
+theorem scalarVorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
+    (hv : DifferentiableAt ℝ v x) :
+    o.scalarVorticity (u + v) x = o.scalarVorticity u x + o.scalarVorticity v x := by
+  simp only [scalarVorticity_def, fderiv_add hu hv, comp_add, toLinearMap_add,
+    map_add, neg_add]
+
+/-- The scalar vorticity commutes with real scalar multiplication of the velocity field. -/
+theorem scalarVorticity_const_smul (c : ℝ) (u : E → E) (x : E) :
+    o.scalarVorticity (c • u) x = c * o.scalarVorticity u x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul, zero_mul]
+    exact o.scalarVorticity_const 0 x
+  · have := invertibleOfNonzero hc
+    simp only [scalarVorticity_def, fderiv_const_smul_of_invertible, comp_smul,
+      toLinearMap_smul, map_smul, smul_eq_mul, mul_neg]
 
 /-- The scalar vorticity in the positively oriented orthonormal frame `(e, J e)`:
 `ω = ⟪J e, ∇u e⟫ − ⟪e, ∇u (J e)⟫`, that is, `∂₁u₂ − ∂₂u₁`. -/
