@@ -19,6 +19,7 @@ that morphisms of `X.Modules` out of or into `𝒪_X` compose, and are rewritten
 
 * `AlgebraicGeometry.Scheme.Modules.unit X`: the structure sheaf `𝒪_X` as an object of
   `X.Modules`.
+* `AlgebraicGeometry.Scheme.Modules.not_isZero_unit`: on a nonempty scheme, `unit X` is not zero.
 -/
 
 public section
@@ -33,5 +34,17 @@ namespace AlgebraicGeometry.Scheme.Modules
 reducible transparency, where `rw` and `simp` work. -/
 noncomputable abbrev unit (X : Scheme.{u}) : X.Modules :=
   SheafOfModules.unit X.ringCatSheaf
+
+open CategoryTheory Limits in
+/-- On a nonempty scheme, the structure sheaf `𝒪_X` (the monoidal unit of `X.Modules`) is not a
+zero object. -/
+theorem not_isZero_unit (X : Scheme.{u}) [Nonempty X] : ¬ IsZero (unit X) := by
+  intro h0
+  obtain ⟨x⟩ := ‹Nonempty X›
+  have heq : (𝟙 (unit X) : unit X ⟶ unit X) = 0 := h0.eq_of_src _ _
+  have h10 : (1 : Γ(X, ⊤)) = 0 :=
+    congrArg (fun f : unit X ⟶ unit X ↦ f.app ⊤ (1 : Γ(X, ⊤))) heq
+  have hne : (1 : X.presheaf.stalk x) ≠ 0 := one_ne_zero
+  exact hne (by simpa [map_one, map_zero] using congrArg (X.presheaf.germ ⊤ x trivial) h10)
 
 end AlgebraicGeometry.Scheme.Modules

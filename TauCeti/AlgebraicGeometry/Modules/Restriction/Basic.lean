@@ -217,6 +217,21 @@ noncomputable def restrictFreeIso {X Y : Scheme.{u}} (f : Y ⟶ X) [IsOpenImmers
     (restrictAdjunction f).leftAdjoint_preservesColimits.preservesColimitsOfShape
   (SheafOfModules.mapFreeIso G ι (restrictUnitIso f).symm).symm
 
+/-- Passing from an open `W` of an open subscheme `V` of `X` back to the open
+`U = (W.ι ≫ V.ι).opensRange` of `X` identifies `restrictFunctor U.ι` with the composition of
+restrictions along `V.ι`, `W.ι`, and the isomorphism `U ≅ W`. -/
+noncomputable def restrictOpensRangeIso {X : Scheme.{u}} (V : X.Opens) (W : V.toScheme.Opens) :
+    restrictFunctor (W.ι ≫ V.ι).opensRange.ι ≅
+      restrictFunctor V.ι ⋙ restrictFunctor W.ι ⋙
+        restrictFunctor (W.ι ≫ V.ι).isoOpensRange.inv :=
+  have hι : (W.ι ≫ V.ι).opensRange.ι = (W.ι ≫ V.ι).isoOpensRange.inv ≫ (W.ι ≫ V.ι) := by
+    rw [Iso.eq_inv_comp]
+    exact (W.ι ≫ V.ι).isoOpensRange_hom_ι
+  restrictFunctorCongr hι ≪≫
+    restrictFunctorComp (W.ι ≫ V.ι).isoOpensRange.inv (W.ι ≫ V.ι) ≪≫
+    Functor.isoWhiskerRight (restrictFunctorComp W.ι V.ι)
+      (restrictFunctor (W.ι ≫ V.ι).isoOpensRange.inv)
+
 /-- A section of `M` over the image of an open of `U` is zero when the restriction `M|_U` is zero.
 -/
 private lemma eq_zero_of_isZero_restrict {X : Scheme.{u}} {M : X.Modules} {U : X.Opens}

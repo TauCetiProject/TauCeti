@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.AffineScheme
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
+import TauCeti.Topology.Sheaves.Exact
 
 /-!
 # The underlying abelian sheaf of a sheaf of modules on a scheme
@@ -152,6 +154,29 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis {M N : X.Mo
   have : IsIso ((TopCat.Sheaf.forget _ _).map ψ) := Functor.map_isIso _ _
   exact Scheme.Modules.Hom.isIso_iff_isIso_app.2 fun U ↦
     NatIso.isIso_app_of_isIso ((TopCat.Sheaf.forget _ _).map ψ) (Opposite.op U)
+
+/-- On an empty scheme, every `𝒪_X`-module is a zero object. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty {X : Scheme.{u}} [IsEmpty X]
+    (M : X.Modules) : IsZero M := by
+  refine TauCeti.SheafOfModules.isZero_of_forall_subsingleton (S := X.ringCatSheaf) ?_ M
+  intro U
+  have hU : U.unop = ⊥ := eq_bot_iff.mpr fun x _ ↦ isEmptyElim x
+  have : Subsingleton Γ(X, U.unop) := by
+    rw [hU]
+    exact CommRingCat.subsingleton_of_isTerminal X.sheaf.isTerminalOfEmpty
+  exact this
+
+/-- Along an epimorphism `p : M ⟶ N` of `𝒪_X`-modules, every section of `N` over an open `V`
+lifts to a section of `M` over an open neighbourhood `W ≤ V` of any given point `x ∈ V`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_restrict_section_of_epi
+    {M N : X.Modules} (p : M ⟶ N) [Epi p] {V : X.Opens} (s : Γ(N, V)) (x : X) (hx : x ∈ V) :
+    ∃ (W : X.Opens), x ∈ W ∧ ∃ hWV : W ≤ V, ∃ t : Γ(M, W),
+      p.app W t = N.presheaf.map (homOfLE hWV).op s := by
+  have : Epi ((toSheaf X).map p) := (toSheaf X).map_epi p
+  obtain ⟨W, -, hxW, hWV, t, ht⟩ := TopCat.Sheaf.exists_mem_lift_of_epi (B := Set.univ)
+    (fun _ _ U _ y hy ↦ ⟨U, trivial, hy, le_rfl⟩)
+    ((toSheaf X).map p) (Set.mem_univ V) s x hx
+  exact ⟨W, hxW, hWV, t, ht⟩
 
 end Scheme.Modules
 

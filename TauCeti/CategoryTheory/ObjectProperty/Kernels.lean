@@ -8,10 +8,11 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
 
 /-!
-# Exactness of the inclusion of a full subcategory closed under kernels
+# Exactness and retract stability of full subcategories closed under kernels
 
 Let `C` be a preadditive category with a zero object and finite products, and let
 `P : ObjectProperty C` contain zero and be closed under finite products. If `P` is closed under
@@ -20,6 +21,11 @@ dually, if `P` is closed under cokernels, `P.ι` preserves finite colimits. Thus
 colimits in the full subcategory are computed in `C`. In particular, when `C` is abelian and `P` is
 closed under kernels, cokernels and finite products, `P.ι` is exact for Mathlib's inherited abelian
 structure on `P.FullSubcategory` (`Mathlib.CategoryTheory.Abelian.Subcategory`).
+
+In any preadditive category, a retract `X` of `Y` is the kernel of the idempotent
+`𝟙 Y - r.r ≫ r.i` (via `CategoryTheory.Limits.isSplitMonoEqualizes` and
+`CategoryTheory.Preadditive.isLimitKernelForkOfFork`), so any object property closed under kernels
+is automatically stable under retracts (`isStableUnderRetracts_of_isClosedUnderKernels`).
 
 These combine Mathlib's preservation of kernels and cokernels by `P.ι`
 (`ObjectProperty.preservesKernels_ι`, `ObjectProperty.preservesCokernels_ι`) with the fact that an
@@ -32,6 +38,15 @@ public section
 namespace CategoryTheory.ObjectProperty
 
 open Limits
+
+/-- A property of objects in a preadditive category that is closed under kernels is stable under
+retracts: a retract `X` of `Y` is the kernel of the idempotent `𝟙 Y - r.r ≫ r.i`. -/
+instance (priority := 100) isStableUnderRetracts_of_isClosedUnderKernels {C : Type*}
+    [Category* C] [Preadditive C] (P : ObjectProperty C) [P.IsClosedUnderKernels] :
+    P.IsStableUnderRetracts where
+  of_retract r hY :=
+    P.prop_of_isLimit_kernelFork
+      (Preadditive.isLimitKernelForkOfFork (isSplitMonoEqualizes r.i)) hY hY
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasFiniteProducts C]
   (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderFiniteProducts]

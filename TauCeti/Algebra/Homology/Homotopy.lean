@@ -79,6 +79,9 @@ where the differential out of the source and the differential into the target va
 
 `Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
 that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
+
+`Homotopy.ofNatIso` transports a homotopy across a natural isomorphism of functors preserving zero
+morphisms.
 -/
 
 @[expose] public section
@@ -90,6 +93,19 @@ open CategoryTheory Limits
 universe w v u
 
 namespace Homotopy
+
+/-- Transport a chain homotopy across a natural isomorphism of zero-preserving functors. -/
+def ofNatIso {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [Preadditive D]
+    {F₁ F₂ : C ⥤ D} [F₁.PreservesZeroMorphisms] [F₂.PreservesZeroMorphisms] (e : F₁ ≅ F₂)
+    {ι : Type*} {c : ComplexShape ι} {P K : HomologicalComplex C c} {f g : P ⟶ K}
+    (H : Homotopy ((F₂.mapHomologicalComplex c).map f) ((F₂.mapHomologicalComplex c).map g)) :
+    Homotopy ((F₁.mapHomologicalComplex c).map f) ((F₁.mapHomologicalComplex c).map g) :=
+  let eC := NatIso.mapHomologicalComplex e c
+  (Homotopy.ofEq (by
+    rw [Category.assoc, eC.inv.naturality f, Iso.hom_inv_id_app_assoc])).trans
+    (((H.compLeft (eC.hom.app P)).compRight (eC.inv.app K)).trans
+      (Homotopy.ofEq (by
+        rw [Category.assoc, eC.inv.naturality g, Iso.hom_inv_id_app_assoc])))
 
 section Squares
 

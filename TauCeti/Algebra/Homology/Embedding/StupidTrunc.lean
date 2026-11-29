@@ -43,6 +43,9 @@ sequential colimit of bounded complexes.
 
 ## Main definitions
 
+* `CochainComplex.descStupidTruncLE`, `CochainComplex.πStupidTruncLE_comp_descStupidTruncLE`,
+  and `CochainComplex.descStupidTruncLE_unique`: descending a chain map vanishing above `n` through
+  the brutal truncation projection `K ⟶ σ^{≤ n} K`.
 * `CochainComplex.ιTop K n`: the inclusion of the top term of a complex vanishing in degrees
   `> n`.
 * `CochainComplex.topShortComplex K n` and `CochainComplex.topShortComplexSplitting K n`: the
@@ -102,6 +105,70 @@ lemma isZero_stupidTrunc_embeddingUpIntLE_X {i : ℤ} (hi : n < i) :
 lemma πStupidTruncLE_f_of_lt {i : ℤ} (hi : n < i) :
     (K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)).f i = 0 :=
   (K.isZero_stupidTrunc_embeddingUpIntLE_X n hi).eq_of_tgt _ _
+
+/-- A chain map `f : K ⟶ L` vanishing in all degrees `> n` descends through the brutal
+truncation projection `K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)`. -/
+noncomputable def descStupidTruncLE {L : CochainComplex C ℤ} (f : K ⟶ L)
+    (hf : ∀ i : ℤ, n < i → f.f i = 0) :
+    K.stupidTrunc (ComplexShape.embeddingUpIntLE n) ⟶ L where
+  f i :=
+    if hi : i ≤ n then
+      (K.stupidTruncXIso (ComplexShape.embeddingUpIntLE n)
+        (i := (n - i).natAbs) (i' := i)
+        (by simp [Int.natAbs_of_nonneg (sub_nonneg.mpr hi)])).hom ≫ f.f i
+    else 0
+  comm' i j hij := by
+    by_cases hj : j ≤ n
+    · have hij' : i + 1 = j := hij
+      have hi : i ≤ n := by omega
+      let π := K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)
+      let e (k : ℤ) (hk : k ≤ n) :=
+        K.stupidTruncXIso (ComplexShape.embeddingUpIntLE n)
+          (i := (n - k).natAbs) (i' := k)
+          (by simp [Int.natAbs_of_nonneg (sub_nonneg.mpr hk)])
+      have hπi : π.f i = (e i hi).inv := K.πStupidTruncLE_f n hi
+      have hπj : π.f j = (e j hj).inv := K.πStupidTruncLE_f n hj
+      have : IsIso (π.f i) := hπi ▸ inferInstance
+      rw [dite_eq_left hi, dite_eq_left hj, ← cancel_epi (π.f i)]
+      calc π.f i ≫ ((e i hi).hom ≫ f.f i) ≫ L.d i j
+        _ = (π.f i ≫ (e i hi).hom) ≫ f.f i ≫ L.d i j := by simp only [Category.assoc]
+        _ = f.f i ≫ L.d i j := by rw [hπi, Iso.inv_hom_id, Category.id_comp]
+        _ = K.d i j ≫ f.f j := f.comm i j
+        _ = K.d i j ≫ π.f j ≫ (e j hj).hom ≫ f.f j := by rw [hπj, Iso.inv_hom_id_assoc]
+        _ = π.f i ≫ (K.stupidTrunc (ComplexShape.embeddingUpIntLE n)).d i j ≫
+              (e j hj).hom ≫ f.f j := (π.comm_assoc i j _).symm
+    · rw [dite_eq_right hj, comp_zero]
+      split_ifs with hi
+      · rw [Category.assoc, f.comm i j, hf j (by omega), comp_zero, comp_zero]
+      · rw [zero_comp]
+
+/-- The descent `K.descStupidTruncLE n f hf` factors `f` through the brutal truncation
+projection. -/
+@[reassoc (attr := simp)]
+lemma πStupidTruncLE_comp_descStupidTruncLE {L : CochainComplex C ℤ} (f : K ⟶ L)
+    (hf : ∀ i : ℤ, n < i → f.f i = 0) :
+    K.πStupidTrunc (ComplexShape.embeddingUpIntLE n) ≫ K.descStupidTruncLE n f hf = f := by
+  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
+  simp only [HomologicalComplex.comp_f, descStupidTruncLE]
+  by_cases hi : i ≤ n
+  · rw [dite_eq_left hi, K.πStupidTruncLE_f n hi, Iso.inv_hom_id_assoc]
+  · rw [dite_eq_right hi, comp_zero, hf i (by omega)]
+
+/-- The factorization of a map vanishing above `n` through the brutal truncation projection is
+unique. -/
+lemma descStupidTruncLE_unique {L : CochainComplex C ℤ} (f : K ⟶ L)
+    (hf : ∀ i : ℤ, n < i → f.f i = 0)
+    (g : K.stupidTrunc (ComplexShape.embeddingUpIntLE n) ⟶ L)
+    (hg : K.πStupidTrunc (ComplexShape.embeddingUpIntLE n) ≫ g = f) :
+    g = K.descStupidTruncLE n f hf := by
+  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
+  by_cases hi : i ≤ n
+  · have : IsIso ((K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)).f i) := by
+      rw [K.πStupidTruncLE_f n hi]
+      infer_instance
+    rw [← cancel_epi ((K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)).f i),
+      ← comp_f, ← comp_f, hg, πStupidTruncLE_comp_descStupidTruncLE]
+  · exact (K.isZero_stupidTrunc_embeddingUpIntLE_X n (not_le.mp hi)).eq_of_src _ _
 
 section Top
 

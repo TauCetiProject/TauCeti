@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.Acyclic
+public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCocone
 public import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.Homotopy
 
 /-!
@@ -45,6 +47,10 @@ whose cones are acyclic.
 * `CochainComplex.exactAt_mappingCone_iff`: in an abelian category, the mapping cone of `φ` is
   exact at degree `n` exactly when `φ` induces an epimorphism on `H^n` and a monomorphism on
   `H^{n+1}`.
+* `CochainComplex.mappingCone.exists_lift_homotopy_of_homotopy_comp_inr`: if `α ≫ inr φ` is
+  null-homotopic, then `α` lifts up to homotopy along `φ`.
+* `CochainComplex.exists_acyclic_factorization_of_homotopy_comp_zero`: a map whose composite with
+  a quasi-isomorphism is null-homotopic factors through an acyclic complex.
 * `CochainComplex.mappingCone.isIso_map_f`: the map of mapping cones induced by a commutative
   square is an isomorphism in each degree where the vertical maps are.
 * `CochainComplex.mappingCone.mapHomotopy`: homotopies of the vertical maps of a commutative
@@ -152,6 +158,33 @@ lemma inr_f_snd_v' (p q : ℤ) (h : p + 0 = q) :
   simp
 
 end HasHomotopyCofiber
+
+open HomComplex in
+/-- If `α ≫ mappingCone.inr φ` is null-homotopic, then `α` lifts up to homotopy along `φ`. -/
+lemma exists_lift_homotopy_of_homotopy_comp_inr {P M N : CochainComplex C ℤ} {φ : M ⟶ N}
+    [HasHomotopyCofiber φ] {α : P ⟶ N} (H : Homotopy (α ≫ inr φ) 0) :
+    ∃ β : P ⟶ M, Nonempty (Homotopy (β ≫ φ) α) := by
+  let z : Cochain P (mappingCone φ) (-1) := Cochain.ofHomotopy H
+  have hz : δ (-1) 0 z = Cochain.ofHom (α ≫ inr φ) := by simp [z]
+  have hδβ : δ 0 1 (z.comp (fst φ).val (neg_add_cancel 1)) = 0 := by
+    rw [δ_comp z (fst φ).val (neg_add_cancel 1) 0 2 1 (zero_add 1) (neg_add_cancel 1) rfl]
+    simp [hz]
+  let β : P ⟶ M :=
+    Cocycle.homOf (Cocycle.mk (z.comp (fst φ).val (neg_add_cancel 1)) 1 (zero_add 1) hδβ)
+  have hβ_ofHom : Cochain.ofHom β = z.comp (fst φ).val (neg_add_cancel 1) := by simp [β]
+  let h : Cochain P N (-1) := z.comp (snd φ) (add_zero (-1))
+  have hinr_snd :
+      (Cochain.ofHom (α ≫ inr φ)).comp (snd φ) (add_zero 0) = Cochain.ofHom α := by
+    ext p
+    simp
+  have hδh : δ (-1) 0 h = -Cochain.ofHom (β ≫ φ) + Cochain.ofHom α := by
+    rw [δ_comp_zero_cochain z (snd φ) 0 (neg_add_cancel 1), δ_snd, hz, Cochain.comp_neg,
+      hinr_snd, ← Cochain.comp_assoc_of_third_is_zero_cochain z (fst φ).val (Cochain.ofHom φ)
+        (neg_add_cancel 1), ← hβ_ofHom, ← Cochain.ofHom_comp]
+  have hα : Cochain.ofHom α = δ (-1) 0 h + Cochain.ofHom (β ≫ φ) := by
+    rw [hδh]
+    abel
+  exact ⟨β, ⟨((Cochain.equivHomotopy α (β ≫ φ)).symm ⟨h, hα⟩).symm⟩⟩
 
 variable [HasBinaryBiproducts C]
 
@@ -586,27 +619,38 @@ theorem exactAt_mappingCone_iff {K L : CochainComplex C ℤ} (φ : K ⟶ L) (n :
       Epi (HomologicalComplex.homologyMap φ n) ∧
         Mono (HomologicalComplex.homologyMap φ (n + 1)) := by
   let F := HomotopyCategory.homologyFunctor C (ComplexShape.up ℤ) 0
+  let T := mappingCone.triangleh φ
   have hT := HomotopyCategory.mappingCone_triangleh_distinguished φ
-  have h₁ := (F.homologySequence_exact₃ _ hT n (n + 1) rfl).isZero_X₂_iff
-  have h₂ := F.homologySequence_mono_shift_map_mor₁_iff _ hT n (n + 1) rfl
-  have h₃ := F.homologySequence_epi_shift_map_mor₁_iff _ hT n
-  have hshift (k : ℤ) : F.shift k = HomotopyCategory.homologyFunctor C (ComplexShape.up ℤ) k := rfl
+  have hzero_iff : IsZero ((F.shift n).obj T.obj₃) ↔
+      Epi ((F.shift n).map T.mor₁) ∧ Mono ((F.shift (n + 1)).map T.mor₁) := by
+    rw [(F.homologySequence_exact₃ _ hT n (n + 1) rfl).isZero_X₂_iff,
+      F.homologySequence_epi_shift_map_mor₁_iff _ hT n,
+      F.homologySequence_mono_shift_map_mor₁_iff _ hT n (n + 1) rfl, and_comm]
   have hnat (k : ℤ) := HomotopyCategory.homologyFunctorFactors C (ComplexShape.up ℤ) k
-  have hzero : IsZero ((F.shift n).obj (mappingCone.triangleh φ).obj₃) ↔
-      (mappingCone φ).ExactAt n := by
-    rw [HomologicalComplex.exactAt_iff_isZero_homology, hshift]
+  have hzero : IsZero ((F.shift n).obj T.obj₃) ↔ (mappingCone φ).ExactAt n := by
+    rw [HomologicalComplex.exactAt_iff_isZero_homology, HomotopyCategory.shift_homologyFunctor]
     exact ((hnat n).app (mappingCone φ)).isZero_iff
-  have hepi : Epi ((F.shift n).map (mappingCone.triangleh φ).mor₁) ↔
-      Epi (HomologicalComplex.homologyMap φ n) := by
-    rw [hshift]
+  have hepi : Epi ((F.shift n).map T.mor₁) ↔ Epi (HomologicalComplex.homologyMap φ n) := by
+    rw [HomotopyCategory.shift_homologyFunctor]
     exact (MorphismProperty.epimorphisms C).arrow_mk_iso_iff
       (Arrow.isoOfNatIso (hnat n) (Arrow.mk φ))
-  have hmono : Mono ((F.shift (n + 1)).map (mappingCone.triangleh φ).mor₁) ↔
-      Mono (HomologicalComplex.homologyMap φ (n + 1)) := by
-    rw [hshift]
+  have hmono :
+      Mono ((F.shift (n + 1)).map T.mor₁) ↔ Mono (HomologicalComplex.homologyMap φ (n + 1)) := by
+    rw [HomotopyCategory.shift_homologyFunctor]
     exact (MorphismProperty.monomorphisms C).arrow_mk_iso_iff
       (Arrow.isoOfNatIso (hnat (n + 1)) (Arrow.mk φ))
-  rw [← hzero, h₁, ← h₂, ← h₃, hepi, hmono, and_comm]
+  rw [← hzero, hzero_iff, hepi, hmono]
+
+/-- If `f ≫ s` is nullhomotopic for a quasi-isomorphism `s : M ⟶ M'`, then `f : P ⟶ M` factors
+through an acyclic complex (namely `mappingCocone s`). -/
+lemma exists_acyclic_factorization_of_homotopy_comp_zero {P M M' : CochainComplex C ℤ}
+    {f : P ⟶ M} {s : M ⟶ M'} [QuasiIso s] (H : Homotopy (f ≫ s) 0) :
+    ∃ (A : CochainComplex C ℤ), A.Acyclic ∧ ∃ (γ : P ⟶ A) (p : A ⟶ M), γ ≫ p = f :=
+  ⟨mappingCocone s, ((mappingCone s).acyclic_shift_iff (-1)).2
+    ((quasiIso_iff_acyclic_mappingCone s).mp inferInstance),
+    mappingCocone.lift s f (-HomComplex.Cochain.ofHomotopy H)
+      (by simp [HomComplex.Cochain.ofHom_comp]),
+    mappingCocone.fst s, mappingCocone.lift_fst ..⟩
 
 end CochainComplex
 

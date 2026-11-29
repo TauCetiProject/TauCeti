@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
@@ -103,6 +104,52 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderFiniteProducts_isF
     (Scheme.Modules.isFiniteLocallyFree X).IsClosedUnderFiniteProducts :=
   SheafOfModules.isClosedUnderFiniteProducts_isFiniteLocallyFree (R := X.ringCatSheaf)
 
+variable {X} in
+/-- An `𝒪_X`-module is finite locally free (locally free and finitely presented) if and only if it
+is locally free and of finite type. -/
+theorem
+    _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType
+    (M : X.Modules) :
+    Scheme.Modules.isFiniteLocallyFree X M ↔ M.IsLocallyFree ∧ M.IsFiniteType := by
+  constructor
+  · rintro ⟨h1, h2⟩
+    -- Finite presentation implies finite type for sheaves of modules, and instance search does not
+    -- unfold `X.Modules`, so the underlying object is rebound with the type of sheaves of modules.
+    let F : _root_.SheafOfModules X.ringCatSheaf := M
+    have : F.IsFinitePresentation := h2
+    exact ⟨h1, inferInstanceAs F.IsFiniteType⟩
+  · rintro ⟨h1, h2⟩
+    exact (_root_.SheafOfModules.isFiniteLocallyFree_iff_exists_isLocallyFreeData_isFiniteType
+      (R := X.sheaf) M).mpr
+        (_root_.SheafOfModules.IsLocallyFree.exists_isLocallyFreeData_isFiniteType
+          (R := X.sheaf) M)
+
+/-- The free `𝒪_X`-module on a finite index type is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_free (I : Type u) [Finite I] :
+    Scheme.Modules.isFiniteLocallyFree X (_root_.SheafOfModules.free I) :=
+  ⟨inferInstance, SheafOfModules.isFinitePresentation_free I⟩
+
+variable {X} in
+/-- Pulling back a finite locally free `𝒪_X`-module along an arbitrary morphism of schemes produces
+a finite locally free sheaf. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback {Y : Scheme.{u}}
+    (f : Y ⟶ X) {M : X.Modules} (hM : Scheme.Modules.isFiniteLocallyFree X M) :
+    Scheme.Modules.isFiniteLocallyFree Y ((Scheme.Modules.pullback f).obj M) :=
+  have := hM.1
+  have := hM.2
+  ⟨Scheme.Modules.isLocallyFree_pullback f M, Scheme.Modules.isFinitePresentation_pullback f M⟩
+
+variable {X} in
+/-- Restricting a finite locally free `𝒪_X`-module along an open immersion produces a finite
+locally free sheaf. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_restrict {U : Scheme.{u}}
+    (j : U ⟶ X) [IsOpenImmersion j] {M : X.Modules}
+    (hM : Scheme.Modules.isFiniteLocallyFree X M) :
+    Scheme.Modules.isFiniteLocallyFree U (M.restrict j) :=
+  (Scheme.Modules.isFiniteLocallyFree U).prop_of_iso
+    ((Scheme.Modules.restrictFunctorIsoPullback j).app M).symm
+    (Scheme.Modules.isFiniteLocallyFree_pullback j hM)
+
 /-- The full category of finite locally free sheaves on a scheme, that is, of locally free and
 finitely presented `𝒪_X`-modules. Its morphisms are morphisms of `𝒪_X`-modules. -/
 abbrev FiniteLocallyFreeSheaf : Type _ :=
@@ -151,8 +198,8 @@ variable (X)
 /-- The free sheaf on a finite type, as a finite locally free sheaf. -/
 @[expose]
 def free (I : Type u) [Finite I] : FiniteLocallyFreeSheaf X :=
-  ⟨_root_.SheafOfModules.free (R := X.ringCatSheaf) I, inferInstance,
-    SheafOfModules.isFinitePresentation_free I⟩
+  ⟨_root_.SheafOfModules.free (R := X.ringCatSheaf) I,
+    Scheme.Modules.isFiniteLocallyFree_free X I⟩
 
 @[simp]
 lemma free_obj (I : Type u) [Finite I] :
@@ -166,8 +213,7 @@ presented `𝒪_X`-module. -/
 def pullback {Y : Scheme.{u}} (f : X ⟶ Y) : FiniteLocallyFreeSheaf Y ⥤ FiniteLocallyFreeSheaf X :=
   (Scheme.Modules.isFiniteLocallyFree X).lift
     ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-    fun E ↦ ⟨Scheme.Modules.isLocallyFree_pullback f E.obj,
-      Scheme.Modules.isFinitePresentation_pullback f E.obj⟩
+    fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property
 
 variable {X} in
 /-- The underlying sheaf of the pullback of a finite locally free sheaf is its pullback as an

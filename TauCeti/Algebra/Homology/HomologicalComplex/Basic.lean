@@ -63,7 +63,8 @@ Mathlib's `CategoryTheory.ShortComplex.homologyFunctorIso`, and exactness of a m
 degree `i` reduces to exactness of the mapped short complex `(K.sc i).map F`
 (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`).
 Every morphism between acyclic complexes is a quasi-isomorphism
-(`HomologicalComplex.quasiIso_of_acyclic`).
+(`HomologicalComplex.quasiIso_of_acyclic`), and functors preserving homology preserve exactness
+(`HomologicalComplex.ExactAt.map`).
 -/
 
 public section
@@ -478,6 +479,14 @@ variable {C : Type*} [Category* C] [HasZeroMorphisms C] {ι : Type*} {c : Comple
 lemma quasiIso_of_acyclic {K L : HomologicalComplex C c} (f : K ⟶ L) [∀ i, K.HasHomology i]
     [∀ i, L.HasHomology i] (hK : K.Acyclic) (hL : L.Acyclic) : QuasiIso f :=
   (quasiIso_iff f).2 fun i ↦ (quasiIsoAt_iff_exactAt f i (hK i)).2 (hL i)
+
+/-- A functor preserving the homology of `K.sc i` preserves exactness of `K` at `i`. -/
+lemma ExactAt.map {D : Type*} [Category* D] [HasZeroMorphisms D] {K : HomologicalComplex C c}
+    {i : ι} (hK : K.ExactAt i) (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    [F.PreservesLeftHomologyOf (K.sc i)] [F.PreservesRightHomologyOf (K.sc i)] :
+    ((F.mapHomologicalComplex c).obj K).ExactAt i := by
+  rw [exactAt_iff] at hK ⊢
+  exact hK.map F
 
 end HomologicalComplex
 

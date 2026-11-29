@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 public import TauCeti.Algebra.Homology.EssentiallySmall
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.CategoryTheory.ObjectProperty
+public import TauCeti.CategoryTheory.ObjectProperty.Retract
 import Mathlib.CategoryTheory.Localization.OfQuotient
 
 /-!
@@ -122,6 +123,17 @@ lemma bounded_double [HasZeroMorphisms C] [HasZeroObject C] {X₀ X₁ : C} (f :
 
 instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsClosedUnderIsomorphisms :=
   inferInstanceAs (CochainComplex.plus C ⊓ CochainComplex.minus C).IsClosedUnderIsomorphisms
+
+instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsStableUnderRetracts where
+  of_retract {E F} r hF := by
+    obtain ⟨a, b, _, _⟩ := (CochainComplex.bounded_iff C F).1 hF
+    refine (CochainComplex.bounded_iff C E).2 ⟨a, b,
+      (E.isStrictlyGE_iff a).2 fun i hi ↦
+        ObjectProperty.prop_of_retract IsZero (r.map (eval C (.up ℤ) i))
+          (F.isZero_of_isStrictlyGE a i hi),
+      (E.isStrictlyLE_iff b).2 fun i hi ↦
+        ObjectProperty.prop_of_retract IsZero (r.map (eval C (.up ℤ) i))
+          (F.isZero_of_isStrictlyLE b i hi)⟩
 
 instance [Preadditive C] : (CochainComplex.bounded C).IsStableUnderShift ℤ :=
   inferInstanceAs ((CochainComplex.plus C ⊓ CochainComplex.minus C).IsStableUnderShift ℤ)

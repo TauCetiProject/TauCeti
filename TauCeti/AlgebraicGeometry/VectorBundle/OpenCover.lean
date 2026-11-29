@@ -113,6 +113,38 @@ theorem isFiniteLocallyFree_iff_forall_pullback (𝒰 : X.OpenCover) (M : X.Modu
   · obtain ⟨I, hI, ⟨e⟩⟩ := h𝒱 (𝒰.idx x) (k x)
     exact ⟨I, hI, ⟨((pullbackComp _ _).app M).symm ≪≫ e⟩⟩
 
+/-- An `𝒪_X`-module is finite locally free if every point of `X` has an open neighborhood over
+which its restriction is finite locally free. -/
+theorem isFiniteLocallyFree_of_forall_exists_open (M : X.Modules)
+    (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ isFiniteLocallyFree U.toScheme (M.restrict U.ι)) :
+    isFiniteLocallyFree X M := by
+  choose U hxU hU using h
+  refine (isFiniteLocallyFree_iff_forall_pullback
+    (X.openCoverOfIsOpenCover U
+      (top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxU x⟩)) M).mpr fun x ↦ ?_
+  exact (isFiniteLocallyFree (U x).toScheme).prop_of_iso
+    ((restrictFunctorIsoPullback (U x).ι).app M) (hU x)
+
+/-- An `𝒪_X`-module is finite locally free if and only if every point of `X` has an open
+neighborhood over which it is isomorphic to a finite free sheaf. -/
+theorem isFiniteLocallyFree_iff_forall_exists_iso_free (M : X.Modules) :
+    isFiniteLocallyFree X M ↔
+      ∀ x : X, ∃ U : X.Opens, x ∈ U ∧
+        ∃ I : Type u, Finite I ∧ Nonempty (M.restrict U.ι ≅ SheafOfModules.free I) := by
+  constructor
+  · intro hM x
+    obtain ⟨𝒰, h𝒰⟩ := (isFiniteLocallyFree_iff_exists_openCover M).mp hM
+    let i := 𝒰.idx x
+    obtain ⟨I, hI, ⟨e⟩⟩ := h𝒰 i
+    refine ⟨(𝒰.f i).opensRange, ?_, I, hI, ⟨restrictOpensRangeIsoFree M (𝒰.f i) e⟩⟩
+    obtain ⟨y, hy⟩ := 𝒰.covers x
+    exact ⟨y, hy⟩
+  · intro h
+    refine isFiniteLocallyFree_of_forall_exists_open M fun x ↦ ?_
+    obtain ⟨U, hxU, I, hI, ⟨e⟩⟩ := h x
+    exact ⟨U, hxU, (isFiniteLocallyFree U.toScheme).prop_of_iso e.symm
+      (isFiniteLocallyFree_free U.toScheme I)⟩
+
 end
 
 end AlgebraicGeometry.Scheme.Modules
