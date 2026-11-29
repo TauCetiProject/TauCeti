@@ -25,6 +25,9 @@ the measurable finite labels.
   `H(join_n a | join_n b) ≤ n * H(a | b)`.
 * `TauCeti.partitionEntropyRate_le_add_conditionalPartitionEntropy`:
   `h(T, a) ≤ h(T, b) + H(a | b)`.
+* `TauCeti.partitionEntropyRate_le_conditionalPartitionEntropy_comp`: for a label of finite
+  entropy, `h(T, a) ≤ H(a | join_N a ∘ T)` for every `N`, by the chain rule
+  `TauCeti.countablePartitionEntropy_iteratedPartitionLabel_add_le_add_mul`.
 * `TauCeti.abs_toReal_partitionEntropyRate_sub_le`: on finite labels,
   `|h(T, a) - h(T, b)| ≤ H(a | b) + H(b | a)`.
 * `TauCeti.measureEntropy_eq_iSup_fin`: `h(T)` is the supremum of the entropy rates of measurable
@@ -112,6 +115,70 @@ theorem partitionEntropyRate_le_add_conditionalPartitionEntropy [IsZeroOrProbabi
   refine (ENNReal.div_le_div_right key _).trans_eq ?_
   rw [ENNReal.add_div, Nat.cast_succ, mul_comm _ (conditionalPartitionEntropy μ a b),
     ENNReal.mul_div_cancel_right (by positivity) (by simp)]
+
+/-- **Chain rule along the itinerary.** For a measure-preserving map under a probability measure
+(or the zero measure), a measurable countable label `a` and `n N : ℕ`,
+`H(join_{n+N} a) ≤ H(join_N a) + n H(a | join_N a ∘ T)`. -/
+theorem countablePartitionEntropy_iteratedPartitionLabel_add_le_add_mul
+    [IsZeroOrProbabilityMeasure μ] (hT : MeasurePreserving T μ μ) (ha : Measurable a) (n N : ℕ) :
+    countablePartitionEntropy μ (iteratedPartitionLabel T a (n + N)) ≤
+      countablePartitionEntropy μ (iteratedPartitionLabel T a N) +
+        n * conditionalPartitionEntropy μ a (iteratedPartitionLabel T a N ∘ T) := by
+  have hJ := measurable_iteratedPartitionLabel hT.measurable ha
+  have hstep (n : ℕ) : countablePartitionEntropy μ (iteratedPartitionLabel T a (n + N + 1)) ≤
+      countablePartitionEntropy μ (iteratedPartitionLabel T a (n + N)) +
+        conditionalPartitionEntropy μ a (iteratedPartitionLabel T a N ∘ T) := by
+    have hcons : iteratedPartitionLabel T a (n + N + 1) =
+        (fun p : ι × (Fin (n + N) → ι) ↦ Fin.cons p.1 p.2) ∘
+          fun x ↦ (a x, (iteratedPartitionLabel T a (n + N) ∘ T) x) := by
+      funext x k
+      refine Fin.cases ?_ (fun j ↦ ?_) k
+      · simp [iteratedPartitionLabel_apply]
+      · simp [iteratedPartitionLabel_apply, Function.iterate_succ_apply]
+    have hinj : Function.Injective fun p : ι × (Fin (n + N) → ι) ↦
+        (Fin.cons p.1 p.2 : Fin (n + N + 1) → ι) := fun p q h ↦
+      Prod.ext (Fin.cons_injective2 h).1 (Fin.cons_injective2 h).2
+    rw [hcons, countablePartitionEntropy_comp_of_injective _ hinj,
+      countablePartitionEntropy_pair_eq_add ha,
+      countablePartitionEntropy_comp_of_measurePreserving hT (hJ _)]
+    gcongr
+    rw [iteratedPartitionLabel_eq_comp_of_le T a (Nat.le_add_left N n), Function.comp_assoc]
+    exact conditionalPartitionEntropy_le_comp a ((hJ _).comp hT.measurable) _
+  induction n with
+  | zero =>
+    simp only [Nat.cast_zero, zero_mul, add_zero]
+    rw [zero_add]
+  | succ n ih =>
+    rw [Nat.add_right_comm, Nat.cast_succ, add_one_mul, ← add_assoc]
+    exact (hstep n).trans (add_le_add ih le_rfl)
+
+/-- For a measure-preserving map under a probability measure (or the zero measure), a measurable
+countable label `a` of finite entropy and `N : ℕ`, the entropy rate of `a` is at most the
+conditional entropy of `a` given the next `N` labels: `h(T, a) ≤ H(a | join_N a ∘ T)`. -/
+theorem partitionEntropyRate_le_conditionalPartitionEntropy_comp [IsZeroOrProbabilityMeasure μ]
+    (hT : MeasurePreserving T μ μ) (ha : Measurable a) (hH : countablePartitionEntropy μ a ≠ ∞)
+    (N : ℕ) :
+    partitionEntropyRate μ T a ≤
+      conditionalPartitionEntropy μ a (iteratedPartitionLabel T a N ∘ T) := by
+  set c := conditionalPartitionEntropy μ a (iteratedPartitionLabel T a N ∘ T)
+  have hsum := fun n ↦ countablePartitionEntropy_iteratedPartitionLabel_add_le_add_mul hT ha n N
+  -- Divide by `n + N` and let `n → ∞`.
+  set H := countablePartitionEntropy μ (iteratedPartitionLabel T a N)
+  have hHN : H ≠ ∞ := countablePartitionEntropy_iteratedPartitionLabel_ne_top hT ha hH N
+  have hle (n : ℕ) (hn : n ≠ 0) : partitionEntropyRate μ T a ≤ c + H * (n : ℝ≥0∞)⁻¹ := by
+    refine (partitionEntropyRate_le_div (by omega : 0 < n + N) μ T a).trans ?_
+    refine (ENNReal.div_le_div_right (hsum n) _).trans ?_
+    rw [ENNReal.add_div, add_comm]
+    gcongr
+    · rw [ENNReal.div_le_iff (by simp [hn]) (by simp), mul_comm]
+      gcongr
+      exact_mod_cast Nat.le_add_right n N
+    · exact ENNReal.div_le_div_left (by exact_mod_cast Nat.le_add_right n N) _
+  have hlim : Tendsto (fun n : ℕ ↦ c + H * (n : ℝ≥0∞)⁻¹) atTop (𝓝 (c + H * 0)) :=
+    tendsto_const_nhds.add (ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero
+      (Or.inr hHN))
+  rw [mul_zero, add_zero] at hlim
+  exact ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun n hn ↦ hle n (by omega)⟩)
 
 end Countable
 
