@@ -85,6 +85,7 @@ private theorem selfHomBaseChangeTransport_square_aux (f : V ⟶ U) {T : C} (t :
 /-- **Base change commutes with transport along isomorphisms**: for `f : V ⟶ U` and `e : x ≅ x'`,
 restricting `T_e : H_x(X) ⟶ H_{x'}(X)` to `Over V` and comparing with `H_{F(f) x'}(X)` is comparing
 with `H_{F(f) x}(X)` and then transporting along `F(f) e`. -/
+@[reassoc]
 theorem selfHomBaseChangeTransport_square (f : V ⟶ U) (X : HomCategory b b)
     {x x' : F.obj (.mk (op U))} (e : x ≅ x') :
     (J.overMapPullback (Type v') f).map (selfHomSheafTransport X e) ≫
@@ -122,6 +123,9 @@ theorem selfHomTransport_over_eq [∀ W : C, IsGroupoid (F.obj (.mk (op W)))]
   rw [selfTransportActionIso_independent X e (Iso.refl _), selfTransportActionIso_refl]
   have h1 : (Over.homMk (𝟙 T) (by simp) : Over.mk h ⟶ Over.mk h) = 𝟙 _ := by ext; simp
   rw [h1, op_id, Functor.map_id]
-  rfl
+  simp only [Iso.refl_hom, Action.id_hom, CategoryTheory.id_apply]
+  -- The carrier of `fiberAction` is the type of isomorphisms only after unfolding
+  -- `Action.ofMulAction`, so `simp` cannot rewrite with `types_id_apply`; `exact` unifies up to it.
+  exact (types_id_apply _ _).symm
 
 end CategoryTheory.Pseudofunctor.BandedMorphism
