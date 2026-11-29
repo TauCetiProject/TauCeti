@@ -44,12 +44,10 @@ private theorem coordinateCurrent_subdivision_simplex_succ {k : ℕ}
   let T := coordinateCurrent (k + 1) (k + 1) s - coordinateCurrent (k + 1) (k + 1) c
   have hS : dsupport T ⊆ fullSimplex (k + 1) := by
     dsimp only [T]
-    rw [sub_eq_add_neg]
+    rw [sub_eq_add_neg, FunLike.coe_add, FunLike.coe_neg]
     refine (dsupport_add_subset _ _).trans (union_subset (dsupport_coordinateCurrent_subset s) ?_)
-    -- Distribution support is computed on the underlying function. Negating the current
-    -- negates that function pointwise, so its support is unchanged.
-    change dsupport (-⇑(coordinateCurrent (k + 1) (k + 1) c)) ⊆ _
-    simpa only [dsupport_neg] using dsupport_coordinateCurrent_subset c
+    rw [dsupport_neg]
+    exact dsupport_coordinateCurrent_subset c
   have hc : IsCompact (dsupport T) :=
     (isCompact_fullSimplex (k + 1)).of_isClosed_subset isClosed_dsupport hS
   have hbd : boundary B[k + 1] k s = subdivision B[k + 1] k (boundary B[k + 1] k c) :=
@@ -59,9 +57,10 @@ private theorem coordinateCurrent_subdivision_simplex_succ {k : ℕ}
     rw [ContinuousLinearMap.sub_comp, coordinateCurrent_comp_extDerivCLM,
       coordinateCurrent_comp_extDerivCLM, hbd, ih, sub_self]
   exact sub_eq_zero.1 (eq_zero_of_isCompact_dsupport_comp_extDerivCLM_eq_zero
-    finrank_euclideanSpace_fin hc hd)
+    (by simpa using isConnected_univ) finrank_euclideanSpace_fin hc (by simp) hd)
 
 /-- Evaluation of an affine chain as a current is unchanged by barycentric subdivision. -/
+@[simp]
 theorem coordinateCurrent_subdivision (k m : ℕ) (c : C[k, m]) :
     coordinateCurrent k m (subdivision B[m] k c) = coordinateCurrent k m c := by
   induction k generalizing m with

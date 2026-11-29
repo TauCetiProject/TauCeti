@@ -12,9 +12,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 # Compactly supported top-degree cycles
 
-The constancy theorem identifies a top-degree cycle on the whole model space with a scalar
-multiple of integration. In positive dimension a nonzero such current cannot have compact
-support, so a compactly supported top-degree cycle vanishes.
+The constancy theorem identifies a top-degree cycle on a connected open set with a scalar
+multiple of integration over that set. In positive dimension a nonzero such current cannot have
+compact support inside the set, so a top-degree cycle with compact support in a connected open
+set vanishes.
 
 ## References
 
@@ -29,38 +30,41 @@ open scoped Distributions Topology
 namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {k : ℕ} {T : 𝓓((⊤ : Opens E), E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+  {k : ℕ} {Ω : Opens E} {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
 
-/-- A compactly supported positive-dimensional top-degree cycle on the whole vector space is
-zero. -/
+/-- A positive-dimensional top-degree cycle on a connected open set whose support is a compact
+subset of that set is zero. -/
 theorem eq_zero_of_isCompact_dsupport_comp_extDerivCLM_eq_zero
-    (hE : Module.finrank ℝ E = k + 1) (hT : IsCompact (dsupport T))
+    (hΩ : IsConnected (Ω : Set E)) (hE : Module.finrank ℝ E = k + 1)
+    (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)
     (hd : T ∘L extDerivCLM = 0) : T = 0 := by
   borelize E
   let b := Module.finBasisOfFinrankEq ℝ E hE
-  have hconn : IsConnected (↑(⊤ : Opens E) : Set E) := by simpa using isConnected_univ
-  have hconst :=
+  obtain ⟨c, hc, -⟩ :=
     Orientation.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero
-      b.orientation hE hconn hd
-  obtain ⟨c, hc, -⟩ := hconst
+      b.orientation hE hΩ hd
   have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hE
-  have hproper : dsupport T ≠ univ := by
-    intro h
+  -- If the support filled `Ω`, then `Ω` would be clopen, hence the whole noncompact space.
+  obtain ⟨x, hxΩ, hx⟩ : ((Ω : Set E) \ dsupport T).Nonempty := by
+    rw [sdiff_nonempty]
+    intro hsub
+    have heq : (Ω : Set E) = dsupport T := hsub.antisymm hTΩ
+    have huniv : (Ω : Set E) = univ :=
+      IsClopen.eq_univ ⟨heq ▸ isClosed_dsupport, Ω.isOpen⟩ hΩ.nonempty
     exact (not_compactSpace_iff.mpr (inferInstance : NoncompactSpace E))
-      (isCompact_univ_iff.mp (h ▸ hT))
-  obtain ⟨x, hx⟩ := nonempty_compl.mpr hproper
-  let U : Opens E := ⟨(dsupport T)ᶜ, isClosed_dsupport.isOpen_compl⟩
+      (isCompact_univ_iff.mp (huniv ▸ heq ▸ hT))
+  let U : Opens E := Ω ⊓ ⟨(dsupport T)ᶜ, isClosed_dsupport.isOpen_compl⟩
   obtain ⟨χ, hχ, hχ01⟩ := TestFunction.exists_eventually_eq_one
-    (Ω := U) (n := ⊤) (isCompact_singleton (x := x)) (singleton_subset_iff.2 hx)
-  let a : 𝓓((⊤ : Opens E), ℝ) := monoCLM ℝ χ
+    (Ω := U) (n := ⊤) (isCompact_singleton (x := x)) (singleton_subset_iff.2 ⟨hxΩ, hx⟩)
+  let a : 𝓓(Ω, ℝ) := monoCLM ℝ χ
   have ha : (a : E → ℝ) = χ := by
     funext y
-    simp [a, monoCLM_apply]
+    simp [a, monoCLM_apply, U]
   let ω := b.testTopFormEquiv.symm a
   have hzero : T ω = 0 := by
     apply map_eq_zero_of_disjoint_dsupport T
     rw [b.tsupport_testTopFormEquiv_symm, ha]
-    exact disjoint_left.2 fun y hy hyT ↦ (χ.tsupport_subset hy) hyT
+    exact disjoint_left.2 fun y hy hyT ↦ (χ.tsupport_subset hy).2 hyT
   have hpos : 0 < ∫ y, χ y ∂b.addHaar :=
     χ.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero χ.hasCompactSupport
       (fun y ↦ (hχ01 y).1) (x := x) (by

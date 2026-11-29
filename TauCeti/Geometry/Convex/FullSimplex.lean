@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Ball
 import Mathlib.Logic.Equiv.Fin.Rotate
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Analysis.Calculus.TangentCone.Real
@@ -40,8 +41,10 @@ map does. The simplex is a compact convex set with nonempty interior, so derivat
 unique at every point (`TauCeti.uniqueDiffOn_fullSimplex`); this is what makes it a domain for
 derivatives and integrals of forms. The face maps are injective, hence closed embeddings of the
 ambient Euclidean spaces (`TauCeti.isClosedEmbedding_simplexMapAmbient_succAbove`), so pulling back
-along them preserves compact supports. The continuous affine representative chosen by
-`TauCeti.coordinateAffineMap` is compatible with faces and composition on the source simplex.
+along them preserves compact supports. The simplex affinely spans its ambient space
+(`TauCeti.affineSpan_fullSimplex`), so a continuous affine map is determined by its values on it.
+In particular the continuous affine representative `TauCeti.coordinateAffineMap` of a vertex tuple
+is unique, and it is compatible with faces, composition and the standard vertex tuple.
 
 This is the full-dimensional simplex convention used in Lee, *Introduction to Smooth Manifolds*,
 Chapter 18. The barycentric simplex, its topology, and its maps are those of Mathlib.
@@ -362,6 +365,18 @@ theorem exists_continuousAffineMap_eq_affineMapMk {k m : ℕ}
   simp [c, Fin.sum_univ_succ, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
   ring
 
+/-- The full-dimensional simplex affinely spans its Euclidean space. -/
+theorem affineSpan_fullSimplex (p : ℕ) : affineSpan ℝ (fullSimplex p) = ⊤ :=
+  affineSpan_eq_top_of_nonempty_interior <| by
+    rw [(convex_fullSimplex p).convexHull_eq]
+    exact nonempty_interior_fullSimplex p
+
+/-- Two continuous affine maps that agree on the full-dimensional simplex are equal. -/
+theorem continuousAffineMap_ext_on_fullSimplex {p : ℕ} {W Q : Type*} [AddCommGroup W]
+    [Module ℝ W] [TopologicalSpace Q] [AddTorsor W Q]
+    {f g : EuclideanSpace ℝ (Fin p) →ᴬ[ℝ] Q} (h : Set.EqOn f g (fullSimplex p)) : f = g :=
+  ContinuousAffineMap.toAffineMap_injective (AffineMap.ext_on (affineSpan_fullSimplex p) h)
+
 /-- The affine coordinate map associated with a vertex tuple in the barycentric simplex. -/
 noncomputable def coordinateAffineMap {k m : ℕ} (v : Fin (k + 1) → StdSimplex ℝ (Fin (m + 1))) :
     EuclideanSpace ℝ (Fin k) →ᴬ[ℝ] EuclideanSpace ℝ (Fin m) :=
@@ -377,6 +392,17 @@ theorem coordinateAffineMap_apply {k m : ℕ} (v : Fin (k + 1) → StdSimplex �
   unfold coordinateAffineMap
   exact (exists_continuousAffineMap_eq_affineMapMk v).choose_spec t
 
+/-- A continuous affine map restricting on the full-dimensional simplex to the map of barycentric
+simplices given by a vertex tuple is the coordinate affine map of that tuple. -/
+theorem eq_coordinateAffineMap {k m : ℕ} {v : Fin (k + 1) → StdSimplex ℝ (Fin (m + 1))}
+    {f : EuclideanSpace ℝ (Fin k) →ᴬ[ℝ] EuclideanSpace ℝ (Fin m)}
+    (hf : ∀ t : fullSimplex k, f t =
+      ((fullSimplexEquivStdSimplex m).symm
+        (StdSimplex.affineMapMk v (fullSimplexEquivStdSimplex k t))).val) :
+    f = coordinateAffineMap v :=
+  continuousAffineMap_ext_on_fullSimplex fun t ht ↦
+    (hf ⟨t, ht⟩).trans (coordinateAffineMap_apply v ⟨t, ht⟩).symm
+
 /-- The coordinate affine map sends the source simplex into the target simplex. -/
 theorem mapsTo_coordinateAffineMap {k m : ℕ} (v : Fin (k + 1) → StdSimplex ℝ (Fin (m + 1))) :
     Set.MapsTo (coordinateAffineMap v) (fullSimplex k) (fullSimplex m) := by
@@ -390,16 +416,16 @@ theorem exists_lipschitzWith_coordinateAffineMap {k m : ℕ}
     ∃ L, LipschitzWith L (coordinateAffineMap v) :=
   (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
 
-/-- On the source simplex, the coordinate affine map of a face of a vertex tuple is the
-coordinate affine map of the tuple precomposed with the ambient face inclusion. -/
+/-- The coordinate affine map of a face of a vertex tuple is the coordinate affine map of the
+tuple precomposed with the ambient face inclusion. -/
 theorem coordinateAffineMap_face {k m : ℕ} (v : Fin (k + 2) → StdSimplex ℝ (Fin (m + 1)))
     (i : Fin (k + 2)) :
-    Set.EqOn (coordinateAffineMap (v ∘ i.succAbove))
-      (coordinateAffineMap v ∘ simplexMapAmbient i.succAbove) (fullSimplex k) := by
-  intro t ht
+    coordinateAffineMap (v ∘ i.succAbove) =
+      (coordinateAffineMap v).comp (simplexMapAmbient i.succAbove) := by
+  refine continuousAffineMap_ext_on_fullSimplex fun t ht ↦ ?_
   let s : fullSimplex k := ⟨t, ht⟩
   have h := mapsTo_simplexMapAmbient i.succAbove ht
-  rw [coordinateAffineMap_apply (v ∘ i.succAbove) s, Function.comp_apply,
+  rw [coordinateAffineMap_apply (v ∘ i.succAbove) s, ContinuousAffineMap.comp_apply,
     coordinateAffineMap_apply v ⟨_, h⟩]
   have heq : (⟨(simplexMapAmbient i.succAbove) t, h⟩ : fullSimplex (k + 1)) =
       simplexFace k i s := Subtype.ext (simplexMapAmbient_succAbove_coe i s)
@@ -407,14 +433,14 @@ theorem coordinateAffineMap_face {k m : ℕ} (v : Fin (k + 2) → StdSimplex ℝ
   congr 2
   simp [StdSimplex.affineMapMk_apply]
 
-/-- On the source simplex, the coordinate affine map of a composite vertex tuple is the
-composite of the coordinate affine maps. -/
+/-- The coordinate affine map of a composite vertex tuple is the composite of the coordinate
+affine maps. -/
 theorem coordinateAffineMap_comp {k m l : ℕ} (v : Fin (m + 1) → StdSimplex ℝ (Fin (l + 1)))
     (w : Fin (k + 1) → StdSimplex ℝ (Fin (m + 1))) :
-    Set.EqOn (coordinateAffineMap (StdSimplex.affineMapMk v ∘ w))
-      (coordinateAffineMap v ∘ coordinateAffineMap w) (fullSimplex k) := by
-  intro t ht
-  rw [coordinateAffineMap_apply _ ⟨t, ht⟩, Function.comp_apply,
+    coordinateAffineMap (StdSimplex.affineMapMk v ∘ w) =
+      (coordinateAffineMap v).comp (coordinateAffineMap w) := by
+  refine continuousAffineMap_ext_on_fullSimplex fun t ht ↦ ?_
+  rw [coordinateAffineMap_apply _ ⟨t, ht⟩, ContinuousAffineMap.comp_apply,
     coordinateAffineMap_apply v ⟨coordinateAffineMap w t, mapsTo_coordinateAffineMap w ht⟩]
   have hinner : (⟨coordinateAffineMap w t, mapsTo_coordinateAffineMap w ht⟩ : fullSimplex m) =
       (fullSimplexEquivStdSimplex m).symm
@@ -423,14 +449,14 @@ theorem coordinateAffineMap_comp {k m l : ℕ} (v : Fin (m + 1) → StdSimplex �
   rw [hinner, Homeomorph.apply_symm_apply, ← StdSimplex.comp_affineMapMk,
     ConvexSpace.AffineMap.coe_comp, Function.comp_apply]
 
-/-- The coordinate affine representative of the standard vertex tuple is the identity on
-the full coordinate simplex. -/
-theorem coordinateAffineMap_single_eqOn_id {k : ℕ} :
-    Set.EqOn (coordinateAffineMap (StdSimplex.single : Fin (k + 1) → StdSimplex ℝ (Fin (k + 1))))
-      id (fullSimplex k) := by
-  intro t ht
-  rw [coordinateAffineMap_apply _ ⟨t, ht⟩, StdSimplex.affineMapMk_apply,
-    StdSimplex.iConvexComb_single, Homeomorph.symm_apply_apply, id_eq]
+/-- The coordinate affine map of the standard vertex tuple is the identity. -/
+@[simp]
+theorem coordinateAffineMap_single {k : ℕ} :
+    coordinateAffineMap (StdSimplex.single : Fin (k + 1) → StdSimplex ℝ (Fin (k + 1))) =
+      ContinuousAffineMap.id ℝ (EuclideanSpace ℝ (Fin k)) :=
+  (eq_coordinateAffineMap fun t ↦ by
+    rw [ContinuousAffineMap.coe_id, id_eq, StdSimplex.affineMapMk_apply,
+      StdSimplex.iConvexComb_single, Homeomorph.symm_apply_apply]).symm
 
 /-! ### The faces in coordinates -/
 

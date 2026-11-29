@@ -135,8 +135,7 @@ theorem vertexCurrent_comp_extDerivCLM (v : V[k + 1, m]) :
   obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
   rw [lipschitzPushforward_simplexCurrent_comp_extDerivCLM hL.lipschitzOnWith]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg ((_ : ℝ) • ·) ?_
-  exact (lipschitzPushforward_congr
-    ((coordinateAffineMap_face v i).mono (dsupport_simplexCurrent_subset _))).symm
+  rw [coordinateAffineMap_face, ContinuousAffineMap.coe_comp]
 
 /-- Affine chain evaluation commutes with the alternating simplicial boundary. -/
 theorem coordinateCurrent_comp_extDerivCLM (c : C[k + 1, m]) :
@@ -170,16 +169,15 @@ theorem coordinateCurrent_map {l : ℕ} (v : V[m, l]) (c : C[k, m]) :
     simp only [map_single, coordinateCurrent_single]
     simp_rw [← Int.cast_smul_eq_zsmul ℝ a, lipschitzPushforward_smul]
     congr 1
-    rw [lipschitzPushforward_vertexCurrent w hv.lipschitzOnWith, vertexCurrent_def]
-    exact lipschitzPushforward_congr
-      ((coordinateAffineMap_comp v w).mono (dsupport_simplexCurrent_subset _))
+    rw [lipschitzPushforward_vertexCurrent w hv.lipschitzOnWith, vertexCurrent_def,
+      coordinateAffineMap_comp, ContinuousAffineMap.coe_comp]
 
 /-- Evaluating the universal affine simplex gives the standard oriented simplex current. -/
+@[simp]
 theorem coordinateCurrent_simplex (k : ℕ) : coordinateCurrent k k (simplex k) =
     (simplexCurrent k ⊤ : Cur[k, k]) := by
   rw [simplex_def, coordinateCurrent_single, one_zsmul, vertexCurrent_def,
-    lipschitzPushforward_congr (coordinateAffineMap_single_eqOn_id.mono
-      (dsupport_simplexCurrent_subset _))]
+    coordinateAffineMap_single, ContinuousAffineMap.coe_id]
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one
     (Ω := (⊤ : Opens (D[k]))) (n := ⊤) (isCompact_dsupport_simplexCurrent k) (by simp)
   rw [lipschitzPushforward_eq_comp_cutoffPullbackCLM (isNormal_simplexCurrent k ⊤) hχ contDiffOn_id]
