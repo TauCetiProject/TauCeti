@@ -56,10 +56,7 @@ theorem vertex_and_one_optimal :
     IsMinOn (fun x ↦ cost ⬝ᵥ x) {x | 0 ≤ x ∧ sumRow *ᵥ x = 1} vertex ∧
     IsMaxOn (fun y ↦ (1 : Fin 1 → ℝ) ⬝ᵥ y) {y | sumRowᵀ *ᵥ y ≤ cost} 1 := by
   obtain ⟨hx, hAx, hy, hv, hw, _⟩ := vertex_certificate
-  have heq := hv.trans hw.symm
-  refine ⟨isMinOn_iff.mpr ?_, isMaxOn_iff.mpr ?_⟩
-  · exact fun x hx' ↦ heq.le.trans (sumRow.dual_objective_le_primal_objective hx'.1 hx'.2 hy)
-  · exact fun y hy' ↦ (sumRow.dual_objective_le_primal_objective hx hAx hy').trans heq.le
+  exact sumRow.isMinOn_and_isMaxOn_of_primal_le_dual hx hAx hy (hv.trans hw.symm).le
 
 /-- The equality constraint for the diagonal. -/
 def differenceRow : Matrix (Fin 1) (Fin 2) ℝ := fun _ ↦ ![1, -1]

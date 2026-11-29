@@ -17,7 +17,8 @@ import Mathlib.Tactic.Linarith
 For a feasible real primal program whose objective is bounded below,
 `Matrix.linearProgramming_duality` gives a primal minimizer and a dual maximizer with equal
 objective values. For any feasible pair, the objectives agree exactly when every complementary
-slackness product vanishes.
+slackness product vanishes. A feasible pair whose primal cost is at most its dual value
+certifies both optima.
 
 If the primal is feasible, a lower bound on its costs yields a dual-feasible point whose value
 is at least that bound. If the dual is feasible, an upper bound on its values yields a
@@ -113,6 +114,17 @@ theorem dual_objective_le_primal_objective {R : Type*} [NonUnitalCommSemiring R]
     _ ≤ x ⬝ᵥ c := Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hy j) (hx j)
     _ = c ⬝ᵥ x := dotProduct_comm _ _
 
+/-- A feasible primal-dual pair certifies both optima if the primal cost is at most the dual
+value. In particular, equality of the two objectives certifies optimality. -/
+theorem isMinOn_and_isMaxOn_of_primal_le_dual {R : Type*} [NonUnitalCommSemiring R] [Preorder R]
+    [IsOrderedAddMonoid R] [PosMulMono R] (A : Matrix I J R) {b y : I → R} {c x : J → R}
+    (hx : 0 ≤ x) (hAx : A *ᵥ x = b) (hy : Aᵀ *ᵥ y ≤ c) (h : c ⬝ᵥ x ≤ b ⬝ᵥ y) :
+    IsMinOn (fun x' ↦ c ⬝ᵥ x') {x' | 0 ≤ x' ∧ A *ᵥ x' = b} x ∧
+      IsMaxOn (fun y' ↦ b ⬝ᵥ y') {y' | Aᵀ *ᵥ y' ≤ c} y := by
+  refine ⟨isMinOn_iff.mpr ?_, isMaxOn_iff.mpr ?_⟩
+  · exact fun x' hx' ↦ h.trans (A.dual_objective_le_primal_objective hx'.1 hx'.2 hy)
+  · exact fun y' hy' ↦ (A.dual_objective_le_primal_objective hx hAx hy').trans h
+
 /-- At a feasible pair, the duality gap vanishes exactly when every slack product vanishes. -/
 theorem primal_objective_eq_dual_objective_iff {R : Type*} [NonUnitalCommRing R] [PartialOrder R]
     [IsOrderedAddMonoid R] [PosMulMono R] (A : Matrix I J R) {b y : I → R} {c x : J → R}
@@ -152,8 +164,6 @@ theorem linearProgramming_duality
   obtain ⟨x, hx, hAx, hcost⟩ := A.exists_primal_of_dual_upper_bound b c (sInf values)
     ⟨y, hy⟩ hupper
   have heq := le_antisymm (hcost.trans hval) (A.dual_objective_le_primal_objective hx hAx hy)
-  refine ⟨x, y, hx, hAx, hy, heq, isMinOn_iff.mpr ?_, isMaxOn_iff.mpr ?_⟩
-  · exact fun x' hx' ↦ heq.le.trans (A.dual_objective_le_primal_objective hx'.1 hx'.2 hy)
-  · exact fun y' hy' ↦ (hupper y' hy').trans hval
+  exact ⟨x, y, hx, hAx, hy, heq, A.isMinOn_and_isMaxOn_of_primal_le_dual hx hAx hy heq.le⟩
 
 end Matrix
