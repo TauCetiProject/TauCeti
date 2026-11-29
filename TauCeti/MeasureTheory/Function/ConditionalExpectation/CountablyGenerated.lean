@@ -40,8 +40,9 @@ Radon–Nikodým property, reduces to countably generated measure spaces.
 * `ContinuousLinearMap.exists_countablyGenerated_comp_condExpL1CLM_eq`: an operator on `L¹(μ)`
   with separable range factors through the conditional expectation onto a countably generated
   sub-σ-algebra.
-* `ContinuousLinearMap.apply_eq_integral_smul_of_comp_condExpL1CLM_eq`: a density on the
-  sub-σ-algebra represents an operator that factors through the conditional expectation.
+* `ContinuousLinearMap.apply_eq_integral_smul_of_comp_condExpL1CLM_eq`: if an operator factors
+  through the conditional expectation onto `m`, then an essentially bounded `m`-measurable density
+  that represents it on the `m`-measurable classes represents it on all of `L¹(μ)`.
 
 ## References
 
