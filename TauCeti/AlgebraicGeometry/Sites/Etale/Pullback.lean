@@ -277,6 +277,20 @@ theorem smallEtalePullbackCompSectionsIso_hom_app (j : X ⟶ Y) [Etale j]
         F.obj.map j.smallEtaleMapObjIdIso.inv.op :=
   (rfl)
 
+/-- For an isomorphism of schemes, preservation of finite colimits by the
+small étale global section functor transfers from the source to the target. -/
+theorem preservesFiniteColimits_terminalSections_of_iso {S T : Scheme.{u}}
+    (j : T ⟶ S) [IsIso j] (A : Type*) [Category* A]
+    [PreservesFiniteColimits ((sheafSections (smallEtaleTopology T) A).obj
+      (Opposite.op (Etale.mk (𝟙 T))))] :
+    PreservesFiniteColimits ((sheafSections (smallEtaleTopology S) A).obj
+      (Opposite.op (Etale.mk (𝟙 S)))) := by
+  let eScheme : T ≅ S := asIso j
+  let e : Etale.mk j ≅ Etale.mk (𝟙 S) :=
+    MorphismProperty.Over.isoMk eScheme (Category.comp_id j)
+  exact preservesFiniteColimits_of_natIso
+    (j.smallEtalePullbackCompSectionsIso A ≪≫ (sheafSections _ A).mapIso e.symm.op)
+
 /-- Pulling back a representable étale sheaf along any morphism of schemes `f : X ⟶ Y` recovers
 the representable sheaf of the base change. -/
 noncomputable def yonedaCompSmallEtalePullbackIso (f : X ⟶ Y) :

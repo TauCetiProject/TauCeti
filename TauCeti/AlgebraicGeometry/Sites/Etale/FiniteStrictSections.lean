@@ -36,16 +36,6 @@ universe u v
 private abbrev terminalSections (S : Scheme.{u}) (A : Type*) [Category* A] :=
   (sheafSections (smallEtaleTopology S) A).obj (op (Etale.mk (𝟙 S)))
 
-private theorem preservesFiniteColimits_terminalSections_of_iso {S T : Scheme.{u}}
-    (j : T ⟶ S) [IsIso j] (A : Type*) [Category* A]
-    [PreservesFiniteColimits (terminalSections T A)] :
-    PreservesFiniteColimits (terminalSections S A) := by
-  let eScheme : T ≅ S := asIso j
-  let e : Etale.mk j ≅ Etale.mk (𝟙 S) :=
-    MorphismProperty.Over.isoMk eScheme (Category.comp_id j)
-  exact preservesFiniteColimits_of_natIso
-    (j.smallEtalePullbackCompSectionsIso A ≪≫ (sheafSections _ A).mapIso e.symm.op)
-
 private theorem preservesFiniteColimits_terminalSections_specPi
     {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
     [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)] :
@@ -74,7 +64,7 @@ theorem preservesFiniteColimits_terminalSections_of_finite
   have : PreservesFiniteColimits
       (terminalSections (Spec (.of (∀ i, Q i))) AddCommGrpCat.{max u v}) :=
     preservesFiniteColimits_terminalSections_specPi Q
-  exact preservesFiniteColimits_terminalSections_of_iso k.hom (AddCommGrpCat.{max u v})
+  exact k.hom.preservesFiniteColimits_terminalSections_of_iso (AddCommGrpCat.{max u v})
 
 /-- Global sections on a finite scheme over a strictly henselian local spectrum
 preserve finite colimits of small étale abelian sheaves. -/
@@ -92,7 +82,7 @@ theorem preservesFiniteColimits_terminalSections_of_finite_toSpec
   have exactSections : PreservesFiniteColimits (terminalSections (Spec Γ(X, ⊤))
       AddCommGrpCat.{max u v}) :=
     preservesFiniteColimits_terminalSections_of_finite R Γ(X, ⊤)
-  exact preservesFiniteColimits_terminalSections_of_iso X.isoSpec.inv _
+  exact X.isoSpec.inv.preservesFiniteColimits_terminalSections_of_iso _
 
 end CommRingCat
 
