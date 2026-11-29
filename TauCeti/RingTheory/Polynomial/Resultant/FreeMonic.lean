@@ -19,22 +19,23 @@ import TauCeti.RingTheory.Polynomial.Vieta
 # The discriminant of the generic monic polynomial
 
 Mathlib's `Polynomial.freeMonic R n` is the generic monic polynomial
-`Xⁿ + cₙ₋₁ Xⁿ⁻¹ + ⋯ + c₀` of degree `n` over `R[c₀, …, cₙ₋₁]`. Substituting for `cᵢ` the elementary
-symmetric polynomial `eₙ₋ᵢ` of `n` new variables turns it into `∏ j, (X + X j)`
+`Xⁿ + cₙ₋₁ Xⁿ⁻¹ + ⋯ + c₀` of formal degree `n` over `R[c₀, …, cₙ₋₁]`. Substituting for `cᵢ` the
+elementary symmetric polynomial `eₙ₋ᵢ` of `n` new variables turns it into `∏ j, (X + X j)`
 (`Polynomial.map_aeval_esymm_freeMonic`, in `TauCeti.RingTheory.Polynomial.Vieta`), whose
 discriminant is the square of the Vandermonde product of the variables. By the fundamental theorem
 of symmetric polynomials this substitution is an isomorphism onto the symmetric polynomials, and
-there the squared Vandermonde product is prime (`MvPolynomial.prime_vandermonde_sq`). Hence, over
-an integral domain `R` with `(2 : R) ≠ 0` and `2 ≤ n`, the discriminant of the generic monic
-polynomial of degree `n` is prime (`Polynomial.prime_discr_freeMonic`).
+when `R` is an integral domain with `(2 : R) ≠ 0` and `2 ≤ n` the squared Vandermonde product is
+prime there (`MvPolynomial.prime_vandermonde_sq`). Hence, over an integral domain `R` with
+`(2 : R) ≠ 0` and `2 ≤ n`, the discriminant of the generic monic polynomial of formal degree `n`
+is prime (`Polynomial.prime_discr_freeMonic`).
 
 Using `MvPolynomial.vietaAlgHom R m` directly embeds `MvPolynomial (Fin m) R` onto the symmetric
 polynomials in `m` root variables, factoring `Polynomial.freeMonic R m` into `∏ j, (X - X j)`
 (`MvPolynomial.map_vietaAlgHom_freeMonic`, in `TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta`)
 and mapping `(Polynomial.freeMonic R m).discr` to the square of the Vandermonde alternant
 (`MvPolynomial.vietaAlgHom_discr_freeMonic`). When `(2 : R) = 0`, the Vandermonde alternant is
-symmetric and descends to a square root of `(Polynomial.freeMonic R m).discr` in every degree `m`
-(`Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`), giving the full characterization
+symmetric and descends to a square root of `(Polynomial.freeMonic R m).discr` in every formal
+degree `m` (`Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`), giving the full characterization
 `Prime (freeMonic R m).discr ↔ (2 : R) ≠ 0` for `2 ≤ m` over an integral domain
 (`Polynomial.prime_discr_freeMonic_iff`).
 
@@ -54,7 +55,7 @@ the product of the two parts descend to the coefficients via Mathlib's
 * `MvPolynomial.vietaAlgHom_discr_freeMonic`: `MvPolynomial.vietaAlgHom` sends
   `(Polynomial.freeMonic R m).discr` to the square of the Vandermonde alternant.
 * `Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`: over any commutative ring `R` with
-  `(2 : R) = 0`, `(Polynomial.freeMonic R m).discr` is a square in every degree `m`.
+  `(2 : R) = 0`, `(Polynomial.freeMonic R m).discr` is a square in every formal degree `m`.
 * `Polynomial.prime_discr_freeMonic_iff`: over an integral domain `R` with `2 ≤ m`,
   `Prime (Polynomial.freeMonic R m).discr ↔ (2 : R) ≠ 0`.
 * `Polynomial.Monic.exists_discr_eq_sq_sub_four_mul`: the discriminant of a monic polynomial

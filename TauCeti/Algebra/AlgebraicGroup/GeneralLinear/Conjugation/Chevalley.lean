@@ -258,7 +258,8 @@ private theorem genericDiagonal_aeval (p : MvPolynomial (Fin n) R) :
       (IsScalarTower.toAlgHom R (MvPolynomial (Fin n) R) (DiagRing R n)).comp
         (MvPolynomial.vietaAlgHom R n) :=
     MvPolynomial.algHom_ext fun i ↦ by
-      simp [genericDiagonal_coeff_charpoly]
+      simp only [AlgHom.coe_comp, Function.comp_def, MvPolynomial.aeval_X,
+        IsScalarTower.toAlgHom_apply, genericDiagonal_coeff_charpoly, MvPolynomial.vietaAlgHom_X]
   exact AlgHom.congr_fun h p
 
 private theorem specialize_algebraMap_rename (σ : Equiv.Perm (Fin n))

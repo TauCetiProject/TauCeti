@@ -49,7 +49,6 @@ noncomputable def vietaAlgHom : MvPolynomial (Fin n) R →ₐ[R] MvPolynomial (F
     (∏ j : Fin n, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin n) R))).coeff i
 
 /-- `vietaAlgHom` sends `Xᵢ` to the coefficient of `T^i` in `∏ⱼ (T - Xⱼ)`. -/
-@[simp]
 theorem vietaAlgHom_X (i : Fin n) :
     vietaAlgHom R n (X i) =
       (∏ j : Fin n, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin n) R))).coeff i :=
@@ -149,6 +148,7 @@ theorem mem_range_vietaAlgHom_iff {R : Type*} [CommRing R] {n : ℕ}
 
 /-- On variables, `MvPolynomial.vietaAlgHom` sends `X i` to the signed elementary symmetric
 polynomial `(-1) ^ (n - i) * esymm (Fin n) R (n - i)`. -/
+@[simp]
 theorem vietaAlgHom_X_eq_esymm {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
     vietaAlgHom R n (X i) =
       (-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)) := by

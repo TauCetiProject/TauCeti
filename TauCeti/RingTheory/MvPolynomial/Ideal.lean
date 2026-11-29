@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.MvPolynomial.Equiv
-public import Mathlib.Algebra.Regular.Basic
 public import TauCeti.RingTheory.Polynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.Localization.Ideal

@@ -154,7 +154,7 @@ namespace Polynomial
 
 /-- **Vieta's formulas for the free monic polynomial.** Substituting the elementary symmetric
 polynomial `eₙ₋ᵢ` of `n` variables for the coefficient `cᵢ` of `Xⁱ` in the free monic polynomial
-of degree `n` gives `∏ j, (X + X j)`. -/
+of formal degree `n` gives `∏ j, (X + X j)`. -/
 theorem map_aeval_esymm_freeMonic {R : Type*} [CommRing R] (n : ℕ) :
     (freeMonic R n).map
         (MvPolynomial.aeval fun i : Fin n ↦ MvPolynomial.esymm (Fin n) R (n - i)).toRingHom =

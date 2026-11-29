@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
 import Mathlib.Algebra.MvPolynomial.Division
-import Mathlib.RingTheory.Localization.Away.Basic
-import Mathlib.RingTheory.MvPolynomial.Localization
 import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Eval
