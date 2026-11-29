@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Opposite
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Yoneda
 
