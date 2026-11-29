@@ -316,9 +316,10 @@ private theorem inv_one_add_norm_sq_le_mul_norm_lambOseenVelocity_sq (hΓ : Γ �
         rw [exp_neg, inv_le_comm₀ (exp_pos 1) (by norm_num)]
         linarith [add_one_le_exp (1 : ℝ)]
   have hB : |Γ| / (4 * π) ≤ |‖x‖ ^ 2 * lambOseenProfile Γ τ (‖x‖ ^ 2)| := by
+    -- Write the bound as half of the limiting circulation `|Γ| / (2π)`.
+    have hhalf : |Γ| / (4 * π) = |Γ| / (2 * π) * (1 / 2) := by field_simp; ring
     rw [mul_lambOseenProfile Γ hτ.ne', abs_mul, abs_div, abs_of_pos (by positivity : 0 < 2 * π),
-      abs_of_nonneg (by linarith : 0 ≤ 1 - exp (-‖x‖ ^ 2 / (4 * τ))),
-      show |Γ| / (4 * π) = |Γ| / (2 * π) * (1 / 2) by field_simp; ring]
+      abs_of_nonneg (by linarith : 0 ≤ 1 - exp (-‖x‖ ^ 2 / (4 * τ))), hhalf]
     gcongr
     linarith
   have hnorm : ‖o.lambOseenVelocity Γ τ x‖ ^ 2 =
@@ -357,7 +358,9 @@ theorem not_memLp_lambOseenVelocity [MeasurableSpace E] [BorelSpace E] {μ : Mea
       16 * π ^ 2 / Γ ^ 2 * ‖o.lambOseenVelocity Γ τ x‖ ^ 2 := by
     intro x hx
     have hxR : R < ‖x‖ := by simpa using hx
-    rw [Real.norm_of_nonneg (by positivity), show -(2 : ℝ) / 2 = -1 by norm_num, rpow_neg_one]
+    -- At the critical exponent the bracket is `(1 + ‖x‖²)⁻¹`.
+    have hexp : -(2 : ℝ) / 2 = -1 := by norm_num
+    rw [Real.norm_of_nonneg (by positivity), hexp, rpow_neg_one]
     exact o.inv_one_add_norm_sq_le_mul_norm_lambOseenVelocity_sq hΓ hτ
       (hR ▸ pow_lt_pow_left₀ hxR (by positivity) two_ne_zero)
   have hbracket : Integrable (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-(2 : ℝ) / 2)) μ := by

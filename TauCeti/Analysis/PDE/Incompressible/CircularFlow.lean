@@ -38,10 +38,13 @@ The differential calculus of such a field is governed by the function `B(s) = s 
   acceleration `(u · ∇) u = -ρ(‖x‖²)² x`.
 * `Orientation.fderiv_circularFlow_apply_self_add_gradient_circularPressure`: this acceleration is
   balanced by the radial pressure `p(x) = ½ ∫₀^{‖x‖²} ρ²` of `TauCeti.circularPressure`:
-  `(u · ∇) u + ∇p = 0`. So every circular flow is a stationary solution of the Euler equations.
+  `(u · ∇) u + ∇p = 0`. So every circular flow with a continuous profile `ρ` that is
+  differentiable at `‖x‖²` satisfies the stationary Euler equations at `x`.
 * `Orientation.laplacian_circularFlow`: its vector Laplacian is `Δu(x) = 4 B''(‖x‖²) J x`.
 
-All identities are pointwise and use the regularity of `ρ` only at `‖x‖²`.
+All identities are pointwise. The identities for the velocity field use the regularity of `ρ`
+only at `‖x‖²`; the pressure identities instead assume `ρ` continuous everywhere, since
+`p(x)` integrates `ρ²` over `[0, ‖x‖²]`.
 
 ## References
 
