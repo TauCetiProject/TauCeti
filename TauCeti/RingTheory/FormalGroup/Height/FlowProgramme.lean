@@ -10,12 +10,13 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finsupp.Indicator
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
-import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.BigOperators.Sum.Alternating
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Geometry.Convex.Cone.Farkas
@@ -49,8 +50,8 @@ supremum of the totals `∑ₛ ∑ᵢ x s i` of the flows.
 * `TauCeti.IsDualRadiusVector`: dual radius vectors `σ : ZMod n → ℝ` with `0 ≤ σ s ≤ 1` and
   `1 ≤ pⁱ σ s + σ (s + i)` for all odd `i < n`.
 * `TauCeti.sum_mul_sub_le_flowProgramme`: weak duality for the flow programme: the dual objective
-  `∑ₛ D s * (γ_LT(p) - σ s)` is at most `𝔉_p(D)` for such `σ`, in particular for every dual
-  radius vector.
+  `∑ₛ D s * (γ_LT(p) - σ s)` is at most `𝔉_p(D)` for `D ≥ 0` and every nonnegative `σ`
+  satisfying the odd-shift covering inequalities.
 * `TauCeti.exists_isDualRadiusVector_flowProgramme_eq`: for `D ≥ 0` the dual objective takes the
   value `𝔉_p(D)` at some dual radius vector.
 * `TauCeti.flowProgramme_duality`: strong LP duality for even `n > 0` and `D ≥ 0`: `𝔉_p(D)` is the
@@ -64,9 +65,10 @@ supremum of the totals `∑ₛ ∑ᵢ x s i` of the flows.
   programme and of the statements proved here: the bounds are
   `GlobalTheory.FlowProgrammeFacts.main`, and the equality for a nearly constant demand is
   `UpperTheory.fnum_eq_rho_mul_sum_of_demand_ratio_le`. The dual radius vectors are
-  `Formalism.IncomingBounds.IsDual` in `Formalism/IncomingBounds/IncomingBound.lean`, and the
-  duality statement is `LemmaFa` in `Formalism/IncomingBounds/WeightIdentities.lean`. The proofs
-  here are written anew.
+  `Formalism.IncomingBounds.IsDual` and the duality statement is `Formalism.IncomingBounds.LemmaFa`,
+  both in `src/Formalism/IncomingBounds/IncomingBound.lean`. The upstream proof
+  `Formalism.IncomingBounds.strongDuality` and its `FlowLoadBounds` lemmas are in
+  `src/Formalism/IncomingBounds/FlowDegreeBounds/MaxFlowValueAttained.lean`.
 * The strong duality is deduced from Farkas' lemma for a finite linear programme,
   `Matrix.forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq` in
   `TauCeti.Geometry.Convex.Cone.Farkas`.
@@ -75,6 +77,7 @@ supremum of the totals `∑ₛ ∑ᵢ x s i` of the flows.
 public section
 
 open Finset
+open scoped Matrix
 
 namespace TauCeti
 
@@ -118,30 +121,82 @@ theorem flowProgramme_eq_sub_sSup :
   ext t
   exact ⟨fun ⟨x, h0, h1, ht⟩ ↦ ⟨x, ⟨h0, h1⟩, ht⟩, fun ⟨x, ⟨h0, h1⟩, ht⟩ ↦ ⟨x, h0, h1, ht⟩⟩
 
+/-- The column indices of the flow programme LP: a letter and an odd shift `i < n`. -/
+private abbrev FlowIndex (n : ℕ) : Type := ZMod n × {i // i ∈ (range n).filter Odd}
+
+omit [NeZero n] in
+/-- The flow `x s i` of a vector `v` on the column indices, extended by zero to all shifts `i`. -/
+private noncomputable def flowOfVec (v : FlowIndex n → ℝ) (s : ZMod n) (i : ℕ) : ℝ :=
+  Finsupp.indicator ((range n).filter Odd) (fun j hj ↦ v (s, ⟨j, hj⟩)) i
+
+omit [NeZero n] in
+private theorem flowOfVec_of_mem (v : FlowIndex n → ℝ) (s : ZMod n) {i : ℕ}
+    (hi : i ∈ (range n).filter Odd) : flowOfVec v s i = v (s, ⟨i, hi⟩) :=
+  Finsupp.indicator_of_mem hi _
+
+omit [NeZero n] in
+private theorem flowOfVec_of_notMem (v : FlowIndex n → ℝ) (s : ZMod n) {i : ℕ}
+    (hi : i ∉ (range n).filter Odd) : flowOfVec v s i = 0 :=
+  Finsupp.indicator_of_notMem hi _
+
+/-- The demand block of the flow programme LP. Each column contributes at its source and target. -/
+private noncomputable def flowDemandMatrix (p n : ℕ) : Matrix (ZMod n) (FlowIndex n) ℝ :=
+  fun s k ↦ ((Pi.single k.1 ((p : ℝ) ^ (k.2 : ℕ)) +
+    Pi.single (k.1 + (k.2 : ℕ)) 1 : ZMod n → ℝ) s)
+
+/-- Row evaluation of the demand block. -/
+private theorem flowDemandMatrix_mulVec (v : FlowIndex n → ℝ) (s : ZMod n) :
+    (flowDemandMatrix p n).mulVec v s = ∑ i ∈ (range n).filter Odd,
+      ((p : ℝ) ^ i * flowOfVec v s i + flowOfVec v (s - i) i) := by
+  simp only [Matrix.mulVec, dotProduct, flowDemandMatrix, Pi.add_apply, Pi.single_apply]
+  rw [← Finset.sum_attach ((range n).filter Odd), Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [flowOfVec_of_mem _ _ i.property, add_mul, ite_mul, zero_mul, one_mul,
+    Finset.sum_add_distrib]
+  simp_rw [← sub_eq_iff_eq_add]
+  simp
+
+/-- Column evaluation of the demand block. -/
+private theorem vecMul_flowDemandMatrix (y : ZMod n → ℝ) (k : FlowIndex n) :
+    Matrix.vecMul y (flowDemandMatrix p n) k = (p : ℝ) ^ (k.2 : ℕ) * y k.1 + y (k.1 + k.2) := by
+  rw [Matrix.vecMul_apply]
+  have hcol : (flowDemandMatrix p n).col k =
+      Pi.single k.1 ((p : ℝ) ^ (k.2 : ℕ)) + Pi.single (k.1 + (k.2 : ℕ)) 1 := rfl
+  rw [hcol, dotProduct_add, dotProduct_single, dotProduct_single_one, mul_comm]
+
+/-- The total of the flow of a vector `v` is the sum of the entries of `v`. -/
+private theorem sum_sum_flowOfVec (v : FlowIndex n → ℝ) :
+    ∑ s, ∑ i ∈ (range n).filter Odd, flowOfVec v s i = ∑ k, v k := by
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [← Finset.sum_attach ((range n).filter Odd)]
+  exact Finset.sum_congr rfl fun i _ ↦ flowOfVec_of_mem v s i.property
+
 /-- **Weak duality** for a flow: if `σ ≥ 0` satisfies `1 ≤ pⁱ σ s + σ (s + i)` for every letter `s`
-and every odd `i < n`, then the total of any flow for `D` is at most `∑ₛ D s * σ s`. No upper bound
-on `σ` is needed. -/
+and every odd `i < n`, then the total of any flow for `D` is at most `∑ₛ D s * σ s`.
+The demand pairing corresponds to Alpöge's
+`FlowLoadBounds.pair_eq` and `FlowLoadBounds.weak_core`. -/
 theorem IsFlow.sum_sum_le_sum_mul {σ : ZMod n → ℝ} (hx : IsFlow p D x) (h0 : ∀ s, 0 ≤ σ s)
     (hodd : ∀ s, ∀ i ∈ (range n).filter Odd, 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i)) :
     ∑ s, ∑ i ∈ (range n).filter Odd, x s i ≤ ∑ s, D s * σ s := by
-  have hshift : ∀ i : ℕ, ∑ s, x s i * σ (s + i) = ∑ s, x (s - i) i * σ s := fun i ↦
-    Fintype.sum_equiv (Equiv.addRight (i : ZMod n)) _ _ fun s ↦ by simp
-  calc ∑ s, ∑ i ∈ (range n).filter Odd, x s i
-      ≤ ∑ s, ∑ i ∈ (range n).filter Odd, ((p : ℝ) ^ i * σ s + σ (s + i)) * x s i :=
-        sum_le_sum fun s _ ↦ sum_le_sum fun i hi ↦
-          le_mul_of_one_le_left (hx.nonneg s i) (hodd s i hi)
-    _ = ∑ i ∈ (range n).filter Odd, ∑ s, ((p : ℝ) ^ i * x s i * σ s + x s i * σ (s + i)) := by
-        rw [sum_comm]
-        exact sum_congr rfl fun i _ ↦ sum_congr rfl fun s _ ↦ by ring
-    _ = ∑ i ∈ (range n).filter Odd, ∑ s, ((p : ℝ) ^ i * x s i + x (s - i) i) * σ s :=
-        sum_congr rfl fun i _ ↦ by
-          rw [sum_add_distrib, hshift i, ← sum_add_distrib]
-          exact sum_congr rfl fun s _ ↦ by ring
-    _ = ∑ s, (∑ i ∈ (range n).filter Odd, ((p : ℝ) ^ i * x s i + x (s - i) i)) * σ s := by
-        rw [sum_comm]
-        exact sum_congr rfl fun s _ ↦ (sum_mul ..).symm
-    _ ≤ ∑ s, D s * σ s :=
-        sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_right (hx.sum_le s) (h0 s)
+  let v : FlowIndex n → ℝ := fun k ↦ x k.1 k.2
+  have hv (s : ZMod n) {i : ℕ} (hi : i ∈ (range n).filter Odd) : flowOfVec v s i = x s i :=
+    flowOfVec_of_mem v s hi
+  have htotal : ∑ s, ∑ i ∈ (range n).filter Odd, x s i = dotProduct 1 v := by
+    rw [one_dotProduct, ← sum_sum_flowOfVec]
+    exact sum_congr rfl fun s _ ↦ sum_congr rfl fun _ hi ↦ (hv s hi).symm
+  have hrow : (flowDemandMatrix p n).mulVec v ≤ D := fun s ↦ by
+    rw [flowDemandMatrix_mulVec]
+    exact le_of_eq_of_le (sum_congr rfl fun _ hi ↦ by rw [hv _ hi, hv _ hi]) (hx.sum_le s)
+  have hcol : 1 ≤ Matrix.vecMul σ (flowDemandMatrix p n) := fun k ↦ by
+    rw [Pi.one_apply, vecMul_flowDemandMatrix]
+    exact hodd k.1 k.2 k.2.property
+  rw [htotal]
+  calc dotProduct 1 v ≤ dotProduct (Matrix.vecMul σ (flowDemandMatrix p n)) v :=
+      dotProduct_le_dotProduct_of_nonneg_right hcol (fun k ↦ hx.nonneg k.1 k.2)
+    _ = dotProduct σ ((flowDemandMatrix p n).mulVec v) := (Matrix.dotProduct_mulVec _ _ _).symm
+    _ ≤ dotProduct σ D := dotProduct_le_dotProduct_of_nonneg_left hrow h0
+    _ = ∑ s, D s * σ s := dotProduct_comm _ _
 
 /-- The total of a flow is at most `∑ₛ D s / (p + 1)`: weak duality `IsFlow.sum_sum_le_sum_mul` for
 the uniform radii `σ s = 1 / (p + 1)`, which satisfy `1 ≤ pⁱ σ s + σ (s + i)` since `p ≤ pⁱ`. -/
@@ -286,6 +341,7 @@ def IsDualRadiusVector (p n : ℕ) (σ : ZMod n → ℝ) : Prop :=
 
 omit [NeZero n] in
 /-- Characterization of dual radius vectors by their defining constraints. -/
+@[grind =]
 theorem isDualRadiusVector_iff {σ : ZMod n → ℝ} :
     IsDualRadiusVector p n σ ↔ (∀ s, 0 ≤ σ s ∧ σ s ≤ 1) ∧
       ∀ s, ∀ i ∈ (range n).filter Odd, 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i) :=
@@ -312,11 +368,22 @@ theorem IsDualRadiusVector.one_le {σ : ZMod n → ℝ} (hσ : IsDualRadiusVecto
 
 grind_pattern IsDualRadiusVector.one_le => IsDualRadiusVector p n σ, s + (i : ZMod n)
 
-/-- For an even cycle length `n > 0`, a vector `σ ≥ 0` with `1 ≤ pⁱ σ s + σ (s + i)` for every odd
-`i < n` satisfies it for every odd `i : ℕ`: the shift `i` reduces to `i % n`, which is odd. -/
-theorem one_le_pow_mul_add_of_odd {σ : ZMod n → ℝ} (h0 : ∀ s, 0 ≤ σ s)
-    (hodd : ∀ s, ∀ i ∈ (range n).filter Odd, 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i))
-    (hn : Even n) (s : ZMod n) {i : ℕ} (hi : Odd i) :
+omit [NeZero n] in
+/-- Increasing the radii of a dual radius vector preserves feasibility when every radius stays
+at most `1`. -/
+theorem IsDualRadiusVector.mono {σ τ : ZMod n → ℝ} (hσ : IsDualRadiusVector p n σ)
+    (hστ : σ ≤ τ) (hτ : τ ≤ 1) : IsDualRadiusVector p n τ := by
+  refine isDualRadiusVector_iff.mpr ⟨fun s ↦ ⟨(hσ.nonneg s).trans (hστ s), hτ s⟩, ?_⟩
+  intro s i hi
+  exact (hσ.one_le s i hi).trans
+    (add_le_add (mul_le_mul_of_nonneg_left (hστ s) (by positivity)) (hστ (s + i)))
+
+/-- For an even cycle length `n > 0`, the covering inequalities at a letter `s` with `σ s ≥ 0`
+extend from odd shifts `i < n` to all odd shifts. This is the local form of Alpöge's
+`FlowLoadBounds.dualAll_of_dual`. -/
+theorem one_le_pow_mul_add_of_odd {σ : ZMod n → ℝ} (s : ZMod n) (h0 : 0 ≤ σ s)
+    (hodd : ∀ i ∈ (range n).filter Odd, 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i))
+    (hn : Even n) {i : ℕ} (hi : Odd i) :
     1 ≤ (p : ℝ) ^ i * σ s + σ (s + i) := by
   have hmem : i % n ∈ (range n).filter Odd :=
     mem_filter.mpr ⟨mem_range.mpr (Nat.mod_lt i (Nat.pos_of_ne_zero (NeZero.ne n))),
@@ -325,10 +392,10 @@ theorem one_le_pow_mul_add_of_odd {σ : ZMod n → ℝ} (h0 : ∀ s, 0 ≤ σ s)
     rcases Nat.eq_zero_or_pos p with rfl | hp
     · rw [Nat.cast_zero, zero_pow (hi.mod_even hn).pos.ne', zero_pow hi.pos.ne']
     · exact pow_le_pow_right₀ (by exact_mod_cast hp) (Nat.mod_le i n)
-  calc (1 : ℝ) ≤ (p : ℝ) ^ (i % n) * σ s + σ (s + (i % n : ℕ)) := hodd s (i % n) hmem
+  calc (1 : ℝ) ≤ (p : ℝ) ^ (i % n) * σ s + σ (s + (i % n : ℕ)) := hodd (i % n) hmem
     _ = (p : ℝ) ^ (i % n) * σ s + σ (s + i) := by rw [ZMod.natCast_mod]
     _ ≤ (p : ℝ) ^ i * σ s + σ (s + i) :=
-      add_le_add (mul_le_mul_of_nonneg_right hpow (h0 s)) le_rfl
+      add_le_add (mul_le_mul_of_nonneg_right hpow h0) le_rfl
 
 /-- **Weak duality** for the flow programme: every `σ ≥ 0` with `1 ≤ pⁱ σ s + σ (s + i)` for every
 odd `i < n`, in particular every dual radius vector, bounds the flow programme of a nonnegative
@@ -337,11 +404,12 @@ theorem sum_mul_sub_le_flowProgramme {σ : ZMod n → ℝ} (h0 : ∀ s, 0 ≤ σ
     (hodd : ∀ s, ∀ i ∈ (range n).filter Odd, 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i))
     (hD : ∀ s, 0 ≤ D s) :
     ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) ≤ flowProgramme p n D := by
-  rw [Finset.sum_mul_const_sub]
+  simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, mul_comm (∑ s, D s)]
   exact sub_le_flowProgramme hD fun _ hx ↦ hx.sum_sum_le_sum_mul h0 hodd
 
 omit [NeZero n] in
-/-- Clamping a nonnegative dual certificate to `[0, 1]` gives a dual radius vector. -/
+/-- Clamping a nonnegative dual certificate to `[0, 1]` gives a dual radius vector, as in
+Alpöge's `FlowLoadBounds.clip_dual`. -/
 private theorem isDualRadiusVector_min_one {σ : ZMod n → ℝ} (h0 : ∀ s, 0 ≤ σ s)
     (hodd : ∀ s, ∀ i ∈ (range n).filter Odd, 1 ≤ (p : ℝ) ^ i * σ s + σ (s + i)) :
     IsDualRadiusVector p n fun s ↦ min (σ s) 1 := by
@@ -351,83 +419,50 @@ private theorem isDualRadiusVector_min_one {σ : ZMod n → ℝ} (h0 : ∀ s, 0 
     rcases Nat.eq_zero_or_pos p with rfl | hp
     · exact .inl (by simp [(mem_filter.mp hi).2.pos.ne'])
     · exact .inr (one_le_pow₀ (by exact_mod_cast hp))
-  exact one_le_mul_min_one_add_min_one (h0 s) (h0 _) hpow (hodd s i hi)
+  exact le_mul_min_add_min zero_le_one (h0 s) (h0 _) hpow (hodd s i hi)
 
-/-- The column indices of the flow programme LP: a letter and an odd shift `i < n`. -/
-private abbrev FlowIndex (n : ℕ) : Type := ZMod n × {i // i ∈ (range n).filter Odd}
-
-omit [NeZero n] in
-/-- The flow `x s i` of a vector `v` on the column indices, extended by zero to all shifts `i`. -/
-private def flowOfVec (v : FlowIndex n → ℝ) (s : ZMod n) (i : ℕ) : ℝ :=
-  if hi : i ∈ (range n).filter Odd then v (s, ⟨i, hi⟩) else 0
-
-/-- The demand block of the flow programme LP: row `s` encodes `∑ᵢ (pⁱ x s i + x (s - i) i)`. -/
-private def flowDemandMatrix (p n : ℕ) : Matrix (ZMod n) (FlowIndex n) ℝ :=
-  fun s k ↦ (if k.1 = s then (p : ℝ) ^ (k.2 : ℕ) else 0) + (if k.1 = s - (k.2 : ℕ) then 1 else 0)
-
-/-- Row evaluation of the demand block. -/
-private theorem flowDemandMatrix_mulVec (v : FlowIndex n → ℝ) (s : ZMod n) :
-    (flowDemandMatrix p n).mulVec v s = ∑ i ∈ (range n).filter Odd,
-      ((p : ℝ) ^ i * flowOfVec v s i + flowOfVec v (s - i) i) := by
-  simp only [Matrix.mulVec, dotProduct, flowDemandMatrix]
-  rw [← Finset.sum_attach ((range n).filter Odd), Fintype.sum_prod_type, Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    simp only [flowOfVec, add_mul, ite_mul, zero_mul, one_mul, Finset.sum_add_distrib,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, i.property, ↓reduceDIte]
-
-/-- Column evaluation of the demand block. -/
-private theorem vecMul_flowDemandMatrix (y : ZMod n → ℝ) (k : FlowIndex n) :
-    Matrix.vecMul y (flowDemandMatrix p n) k = (p : ℝ) ^ (k.2 : ℕ) * y k.1 + y (k.1 + k.2) := by
-  simp only [Matrix.vecMul, dotProduct, flowDemandMatrix, mul_add, mul_ite, mul_zero, mul_one,
-    Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-  simp_rw [eq_sub_iff_add_eq]
-  rw [Fintype.sum_ite_eq, mul_comm]
-
-/-- The total of the flow of a vector `v` is the sum of the entries of `v`. -/
-private theorem sum_sum_flowOfVec (v : FlowIndex n → ℝ) :
-    ∑ s, ∑ i ∈ (range n).filter Odd, flowOfVec v s i = ∑ k, v k := by
-  rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [← Finset.sum_attach ((range n).filter Odd)]
-  exact Finset.sum_congr rfl fun i _ ↦ by simp [flowOfVec, i.property]
-
-/-- Farkas certificate for an upper bound `M` on the total of every flow for `D ≥ 0`: Farkas' lemma
-`Matrix.forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq` applied to the flow programme LP gives
-a nonnegative dual vector with `1 ≤ pⁱ σ s + σ (s + i)` for all odd `i < n` and `∑ₛ D s * σ s ≤ M`,
-and clamping it to `[0, 1]` gives a dual radius vector `σ` with `∑ₛ D s * σ s ≤ M`. -/
+/-- For nonnegative demand `D`, every upper bound `M` on the total of all flows admits a dual
+radius vector `σ` with `∑ₛ D s * σ s ≤ M`. -/
 private theorem exists_isDualRadiusVector_sum_mul_le {M : ℝ} (hD : ∀ s, 0 ≤ D s)
     (hM : ∀ x, IsFlow p D x → ∑ s, ∑ i ∈ (range n).filter Odd, x s i ≤ M) :
     ∃ σ : ZMod n → ℝ, IsDualRadiusVector p n σ ∧ ∑ s, D s * σ s ≤ M := by
   set A := Matrix.fromRows (flowDemandMatrix p n) (-1 : Matrix (FlowIndex n) (FlowIndex n) ℝ)
+    with hA
   have hfeas : ∃ v, A.mulVec v ≤ Sum.elim D 0 ∧ (0 : Matrix (Fin 0) (FlowIndex n) ℝ).mulVec v = 0 :=
-    ⟨0, fun r ↦ by rcases r with s | k <;> simp [A, hD], by simp⟩
+    ⟨0, fun r ↦ by rcases r with s | k <;> simp [hD], by simp⟩
   have hvalid : ∀ v, A.mulVec v ≤ Sum.elim D 0 → (0 : Matrix (Fin 0) (FlowIndex n) ℝ).mulVec v = 0 →
       dotProduct 1 v ≤ M := fun v hv _ ↦ by
+    rw [hA, Matrix.fromRows_mulVec, Matrix.neg_mulVec, Matrix.one_mulVec] at hv
     have hx : IsFlow p D (flowOfVec v) := by
       refine ⟨fun s i ↦ ?_, fun s ↦ ?_⟩
-      · unfold flowOfVec
-        split_ifs with hi
-        exacts [by simpa [A, Matrix.neg_mulVec] using hv (.inr (s, ⟨i, hi⟩)), le_rfl]
+      · by_cases hi : i ∈ (range n).filter Odd
+        · rw [flowOfVec_of_mem v s hi, ← neg_nonpos]
+          exact hv (.inr (s, ⟨i, hi⟩))
+        · rw [flowOfVec_of_notMem v s hi]
       · rw [← flowDemandMatrix_mulVec]
-        simpa [A] using hv (.inl s)
-    rw [show dotProduct 1 v = ∑ k, v k by simp [dotProduct], ← sum_sum_flowOfVec]
+        exact hv (.inl s)
+    rw [one_dotProduct, ← sum_sum_flowOfVec]
     exact hM _ hx
   obtain ⟨y, hy, _, hyA, hyb⟩ :=
     (Matrix.forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq A (Sum.elim D 0)
       (0 : Matrix (Fin 0) (FlowIndex n) ℝ) 0 1 M hfeas).mp hvalid
   simp only [A, Matrix.vecMul_fromRows, Matrix.vecMul_neg, Matrix.vecMul_one, Matrix.vecMul_zero,
     add_zero, dotProduct_zero] at hyA hyb
-  refine ⟨_, isDualRadiusVector_min_one (fun s ↦ hy (.inl s)) fun s i hi ↦ ?_, ?_⟩
-  · have h := congrFun hyA (s, ⟨i, hi⟩)
+  let σ : ZMod n → ℝ := y ∘ Sum.inl
+  have hcover (s : ZMod n) (i : ℕ) (hi : i ∈ (range n).filter Odd) :
+      1 ≤ (p : ℝ) ^ i * σ s + σ (s + i) := by
+    have h := congrFun hyA (s, ⟨i, hi⟩)
     simp only [Pi.add_apply, Pi.neg_apply, Function.comp_apply, Pi.one_apply,
       vecMul_flowDemandMatrix] at h
-    change 1 ≤ (p : ℝ) ^ i * y (.inl s) + y (.inl (s + i))
-    linarith [show (0 : ℝ) ≤ y (.inr (s, ⟨i, hi⟩)) from hy _]
-  · refine (sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_left (min_le_left _ _) (hD s)).trans
-      (le_of_eq_of_le ?_ hyb)
-    simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply,
-      mul_zero, Finset.sum_const_zero, add_zero]
-    exact Finset.sum_congr rfl fun s _ ↦ mul_comm _ _
+    have hslack : 0 ≤ y (.inr (s, ⟨i, hi⟩)) := hy _
+    simp only [σ, Function.comp_apply]
+    linarith
+  refine ⟨_, isDualRadiusVector_min_one (σ := σ) (fun s ↦ hy (.inl s)) hcover, ?_⟩
+  conv at hyb =>
+    lhs
+    rw [← Sum.elim_comp_inl_inr y, sumElim_dotProduct_sumElim, dotProduct_zero, add_zero]
+  rw [dotProduct_comm] at hyb
+  exact (sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_left (min_le_left _ _) (hD s)).trans hyb
 
 /-- **Strong duality** for the flow programme: for a nonnegative demand `D`, the dual objective
 `∑ₛ D s * (γ_LT(p) - σ s)` takes the value `𝔉_p(D)` at some dual radius vector `σ`. By weak duality
@@ -437,14 +472,15 @@ theorem exists_isDualRadiusVector_flowProgramme_eq (hD : ∀ s, 0 ≤ D s) :
       flowProgramme p n D = ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) := by
   obtain ⟨σ, hσ, hsum⟩ := exists_isDualRadiusVector_sum_mul_le hD fun _ hx ↦ hx.sum_sum_le_sSup
   refine ⟨σ, hσ, le_antisymm ?_ (sum_mul_sub_le_flowProgramme hσ.nonneg hσ.one_le hD)⟩
-  rw [flowProgramme_eq_sub_sSup, Finset.sum_mul_const_sub]
+  rw [flowProgramme_eq_sub_sSup]
+  simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, mul_comm (∑ s, D s)]
   exact sub_le_sub_left hsum _
 
 /-- **Strong LP duality for the flow programme**: for even `n > 0` and a nonnegative demand `D`,
 `𝔉_p(D)` is the maximum of the dual objective `∑ₛ D s * (γ_LT(p) - σ s)` over the dual radius
 vectors `σ`: the objective is at most `𝔉_p(D)` at every dual radius vector, and equals it at one
-that also satisfies `1 ≤ pⁱ σ s + σ (s + i)` for every odd `i : ℕ`, including `i ≥ n`. This is
-`LemmaFa` of the reference. -/
+that also satisfies `1 ≤ pⁱ σ s + σ (s + i)` for every odd `i : ℕ`, including `i ≥ n`.
+This generalizes `Formalism.IncomingBounds.LemmaFa` to all natural `p`. -/
 theorem flowProgramme_duality (hn : Even n) (hD : ∀ s, 0 ≤ D s) :
     (∀ σ, IsDualRadiusVector p n σ →
         ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) ≤ flowProgramme p n D) ∧
@@ -453,6 +489,6 @@ theorem flowProgramme_duality (hn : Even n) (hD : ∀ s, 0 ≤ D s) :
         flowProgramme p n D = ∑ s, D s * ((p : ℝ) / ((p : ℝ) ^ 2 - 1) - σ s) := by
   refine ⟨fun σ hσ ↦ sum_mul_sub_le_flowProgramme hσ.nonneg hσ.one_le hD, ?_⟩
   obtain ⟨σ, hσ, heq⟩ := exists_isDualRadiusVector_flowProgramme_eq (p := p) hD
-  exact ⟨σ, hσ, fun s _ hi ↦ one_le_pow_mul_add_of_odd hσ.nonneg hσ.one_le hn s hi, heq⟩
+  exact ⟨σ, hσ, fun s _ hi ↦ one_le_pow_mul_add_of_odd s (hσ.nonneg s) (hσ.one_le s) hn hi, heq⟩
 
 end TauCeti
