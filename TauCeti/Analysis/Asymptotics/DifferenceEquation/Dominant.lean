@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Asymptotics.AsymptoticExpansion
+public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.Asymptotics.DifferenceEquation.FormalSolution
 import Mathlib.Analysis.PSeries
 import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
