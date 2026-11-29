@@ -152,6 +152,22 @@ def singularHomologyUliftModuleIso (R : Type v) [Ring R] (M : ModuleCat.{w} R) (
         ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
         (ModuleCat.of (ULift.{u} R) M) n).app X).symm
 
+/-- Explicit formula for the forward morphism of `TopCat.singularHomologyUliftModuleIso`. -/
+theorem singularHomologyUliftModuleIso_hom (R : Type v) [Ring R] (M : ModuleCat.{w} R)
+    (X : TopCat.{w}) (n : ℕ) :
+    (X.singularHomologyUliftModuleIso.{u} R M n).hom =
+      letI (T : Type w) : PreservesColimitsOfShape (Discrete T)
+          (ModuleCat.restrictScalars.{w}
+            ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)) :=
+        ⟨fun {_} ↦ inferInstance⟩
+      ((singularHomologyFunctor (ModuleCat.{w} R) n).map
+          (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv).app X ≫
+        (Functor.singularHomologyFunctorObjCompIso
+          (ModuleCat.restrictScalars.{w}
+            ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
+            (ModuleCat.of (ULift.{u} R) M) n).inv.app X :=
+  (rfl)
+
 /-- `TopCat.singularHomologyUliftModuleIso` is natural in the space `X`. -/
 @[reassoc]
 theorem singularHomologyUliftModuleIso_hom_naturality (R : Type v) [Ring R] (M : ModuleCat.{w} R)
@@ -167,12 +183,9 @@ theorem singularHomologyUliftModuleIso_hom_naturality (R : Type v) [Ring R] (M :
       (ModuleCat.restrictScalars.{w}
         ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)) :=
     ⟨fun {_} ↦ inferInstance⟩
-  exact (((singularHomologyFunctor (ModuleCat.{w} R) n).map
-    (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv).naturality_assoc f _).trans
-    (congrArg _ ((Functor.singularHomologyFunctorObjCompIso
-      (ModuleCat.restrictScalars.{w}
-        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
-        (ModuleCat.of (ULift.{u} R) M) n).inv.naturality f))
+  rw [singularHomologyUliftModuleIso_hom, singularHomologyUliftModuleIso_hom,
+    NatTrans.naturality_assoc]
+  exact congrArg _ ((Functor.singularHomologyFunctorObjCompIso _ _ n).inv.naturality f)
 
 /-- Naturality of the inverse of `TopCat.singularHomologyUliftModuleIso`. -/
 @[reassoc]
