@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Data.DedekindZeta
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.CompletedPartialZeta
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # The continued partial zeta functions
@@ -222,8 +223,8 @@ theorem tendsto_sub_one_mul_partialZeta_of_modulus_one (c : RayClassGroup (Modul
     filter_upwards [self_mem_nhdsWithin] with s hs
     rw [partialZeta_eq_LSeries_of_modulus_one _ (by simpa using hs)]
   have hofReal : Tendsto (fun s : ℝ ↦ (s : ℂ)) (𝓝[>] 1) (𝓝[≠] 1) := by
-    simpa using (continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
-      fun _ hx ↦ ofReal_injective.ne hx).mono_left (nhdsGT_le_nhdsNE (1 : ℝ))
+    simpa using (continuous_ofReal.continuousAt.tendsto_nhdsNE ofReal_injective).mono_left
+      (nhdsGT_le_nhdsNE (1 : ℝ))
   rwa [tendsto_nhds_unique (hlim.comp hofReal) hreal] at hlim
 
 /-- **The partial zeta functions of the ideal classes have a simple pole at `s = 1`.** -/

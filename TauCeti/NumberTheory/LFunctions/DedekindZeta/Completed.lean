@@ -525,10 +525,8 @@ theorem analyticAt_toMeromorphicNFOn_invDedekindZetaCompletionFactor_mul {Z : �
       hA.meromorphicOrderAt_pos_iff_eq_zero.mpr (invDedekindZetaCompletionFactor_zero K)
     rw [meromorphicOrderAt_mul hA.meromorphicAt
       ((hA.meromorphicAt.meromorphicAt_mul_iff_of_meromorphicOrderAt_ne_top (hfin 0)).mp (hm 0))]
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (hfin 0)
-    rw [← hn] at hpos ⊢
-    have h1 : ((1 : ℤ) : WithTop ℤ) ≤ n := by
-      exact_mod_cast (show (0 : ℤ) < n by exact_mod_cast hpos)
+    have h1 := Order.succ_le_of_lt hpos
+    rw [← WithTop.coe_zero, WithTop.succ_coe, Order.succ_eq_add_one, zero_add] at h1
     simpa using add_le_add h1 hZ0
   · exact ((analyticAt_invDedekindZetaCompletionFactor K s).mul
       (hZan h0 hs)).meromorphicOrderAt_nonneg
