@@ -257,8 +257,8 @@ lemma algebraMap_mem_nonZeroDivisors_sections (M : Model R K C toK) {U : M.total
     letI := M.toBase.sectionsAlgebra U
     algebraMap R Γ(M.total, U) π ∈ nonZeroDivisors Γ(M.total, U) := by
   let := M.toBase.sectionsAlgebra U
-  have := M.toBase.isSMulRegular_appLE (isAffineOpen_top _) hU le_top
-    (Scheme.isSMulRegular_ΓSpecIso_inv (IsSMulRegular.of_ne_zero hπ))
+  have := M.toBase.isSMulRegular_map_appTop
+    (Scheme.isSMulRegular_ΓSpecIso_inv (IsSMulRegular.of_ne_zero hπ)) ⟨U, hU⟩
   rw [M.toBase.algebraMap_sections]
   exact (isLeftRegular_iff_isRegular.mp this).mem_nonZeroDivisors
 

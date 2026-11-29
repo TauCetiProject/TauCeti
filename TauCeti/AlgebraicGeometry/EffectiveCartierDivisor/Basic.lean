@@ -257,8 +257,8 @@ theorem IsEffectiveCartier.comap_of_forall_isSMulRegular {I : Y.IdealSheafData}
 schemes. The pulled-back ideal defines the usual fibre-product closed subscheme. -/
 theorem IsEffectiveCartier.comap {I : Y.IdealSheafData} (hI : I.IsEffectiveCartier)
     (f : X ⟶ Y) [Flat f] : (I.comap f).IsEffectiveCartier :=
-  hI.comap_of_forall_isSMulRegular f fun {_ U V} _ hVU _ ha _ ↦
-    f.isSMulRegular_appLE U.property V.property hVU ha
+  hI.comap_of_forall_isSMulRegular f fun {_ U _} _ hVU _ ha _ ↦
+    f.isSMulRegular_appLE U.property hVU ha
 
 open Limits in
 /-- **Base change in stages.** For `g : T ⟶ S` and `h : T' ⟶ T`, the pullback of an ideal sheaf

@@ -13,12 +13,11 @@ import TauCeti.Algebra.Regular.SMul
 
 A flat ring map sends nonzerodivisors to nonzerodivisors, so along a flat morphism of schemes
 `f : X ⟶ Y` the image under `f.appLE` of a nonzerodivisor on an affine open of `Y` is a
-nonzerodivisor on every affine open of `X` above it (`Scheme.Hom.isSMulRegular_appLE`).
-
-A section that is a nonzerodivisor on every affine open inside `U` is one on every open subset of
-`U`, affine or not (`Scheme.isSMulRegular_map_of_forall_affineOpens`). Since restriction between
-affine opens is flat, a nonzerodivisor on an affine open `U` therefore remains a nonzerodivisor on
-every open subset of `U` (`IsAffineOpen.isSMulRegular_map`). Likewise, the pullback of a
+nonzerodivisor on every open of `X` above it, affine or not (`Scheme.Hom.isSMulRegular_appLE`),
+using the fact that a section that is a nonzerodivisor on every affine open inside `U` is one on
+every open subset of `U` (`Scheme.isSMulRegular_map_of_forall_affineOpens`). Since the identity is
+flat, a nonzerodivisor on an affine open `U` therefore remains a nonzerodivisor on every open
+subset of `U` (`IsAffineOpen.isSMulRegular_map`). Likewise, the pullback of a
 nonzerodivisor along a flat morphism to an affine scheme is a nonzerodivisor on every affine open
 of the source (`Scheme.Hom.isSMulRegular_map_appTop`); a nonzerodivisor of a ring `R` is one on
 `Spec R` by `Scheme.isSMulRegular_ΓSpecIso_inv`. Consequently the global sections of a scheme
@@ -53,29 +52,28 @@ theorem _root_.AlgebraicGeometry.Scheme.isSMulRegular_map_of_forall_affineOpens 
   simpa only [smul_eq_mul] using hres
 
 /-- Along a flat morphism `f`, the image under `f.appLE` of a nonzerodivisor on an affine open `U`
-of the target is a nonzerodivisor on every affine open `V ⊆ f ⁻¹ᵁ U` of the source. -/
+of the target is a nonzerodivisor on every open `V ⊆ f ⁻¹ᵁ U` of the source, affine or not. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isSMulRegular_appLE {Y : Scheme.{u}} (f : X ⟶ Y)
-    [Flat f] {U : Y.Opens} (hU : IsAffineOpen U) {V : X.Opens} (hV : IsAffineOpen V)
+    [Flat f] {U : Y.Opens} (hU : IsAffineOpen U) {V : X.Opens}
     (e : V ≤ f ⁻¹ᵁ U) {b : Γ(Y, U)} (hb : IsSMulRegular Γ(Y, U) b) :
     IsSMulRegular Γ(X, V) (f.appLE U V e b) := by
-  let := (f.appLE U V e).hom.toAlgebra
-  have : Module.Flat Γ(Y, U) Γ(X, V) := f.flat_appLE hU hV e
-  simpa only [RingHom.algebraMap_toAlgebra] using hb.of_flat (S := Γ(X, V))
+  simpa [homOfLE_refl] using Scheme.isSMulRegular_map_of_forall_affineOpens (U := V) (V := V)
+    le_rfl (a := f.appLE U V e b) fun W hWV ↦ by
+      have hWU : W.val ≤ f ⁻¹ᵁ U := hWV.trans e
+      have hres : X.presheaf.map (homOfLE hWV).op (f.appLE U V e b) = f.appLE U W.val hWU b := by
+        rw [← ConcreteCategory.comp_apply, Scheme.Hom.appLE_map]
+      rw [hres]
+      let := (f.appLE U W.val hWU).hom.toAlgebra
+      have : Module.Flat Γ(Y, U) Γ(X, W) := f.flat_appLE hU W.property hWU
+      simpa only [RingHom.algebraMap_toAlgebra] using hb.of_flat (S := Γ(X, W))
 
 /-- A nonzerodivisor on an affine open `U` restricts to a nonzerodivisor on every open subset
 `V ⊆ U`, affine or not. -/
 theorem _root_.AlgebraicGeometry.IsAffineOpen.isSMulRegular_map {U V : X.Opens}
     (hU : IsAffineOpen U) (hVU : V ≤ U) {a : Γ(X, U)} (ha : IsSMulRegular Γ(X, U) a) :
-    IsSMulRegular Γ(X, V) (X.presheaf.map (homOfLE hVU).op a) :=
-  Scheme.isSMulRegular_map_of_forall_affineOpens hVU fun W hWU ↦ by
-    -- The restriction `Γ(X, U) ⟶ Γ(X, W)` between affine opens is flat, so `a` stays regular on
-    -- `W`.
-    have hWU' : W.val ≤ (𝟙 X : X ⟶ X) ⁻¹ᵁ U := hWU
-    have hres : (𝟙 X : X ⟶ X).appLE U W hWU' a = X.presheaf.map (homOfLE hWU).op a := by
-      -- `appLE` of the identity is the restriction along `W ≤ 𝟙 X ⁻¹ᵁ U`, and `𝟙 X ⁻¹ᵁ U = U`
-      -- holds by definition.
-      rfl
-    simpa only [hres] using (𝟙 X : X ⟶ X).isSMulRegular_appLE hU W.property hWU' ha
+    IsSMulRegular Γ(X, V) (X.presheaf.map (homOfLE hVU).op a) := by
+  have hres : (𝟙 X : X ⟶ X).appLE U V hVU a = X.presheaf.map (homOfLE hVU).op a := rfl
+  simpa only [hres] using (𝟙 X : X ⟶ X).isSMulRegular_appLE hU hVU ha
 
 /-- Along a flat morphism to an affine scheme, the pullback of a nonzerodivisor restricts to a
 nonzerodivisor on every affine open of the source. -/
@@ -87,7 +85,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isSMulRegular_map_appTop {Y : Scheme
     -- `appLE` is `app` followed by restriction, `appTop` is `app ⊤`, and `f ⁻¹ᵁ ⊤ = ⊤` holds by
     -- definition.
     rfl
-  simpa only [hres] using f.isSMulRegular_appLE (isAffineOpen_top Y) U.property le_top hb
+  rw [← hres]
+  exact f.isSMulRegular_appLE (isAffineOpen_top Y) le_top hb
 
 /-- A nonzerodivisor `π` of a ring `R` is a nonzerodivisor among the global functions on
 `Spec R`. -/

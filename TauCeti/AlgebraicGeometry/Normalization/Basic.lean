@@ -160,8 +160,9 @@ noncomputable def normalizationLift {U U' Y Y' : Scheme.{u}}
     (u : U ⟶ U') (v : Y ⟶ Y') (h : u ≫ f = g ≫ v) :
     Y ⟶ f.normalization :=
   inv g.fromNormalization ≫
-    g.normalizationMap (pullback.snd f v) (pullback.lift u g h) (pullback.lift_snd _ _ _) ≫
-    f.normalizationPullback v ≫ pullback.fst f.fromNormalization v
+    g.normalizationDesc (pullback.lift (u ≫ f.toNormalization) g (by simpa using h))
+      (pullback.snd f.fromNormalization v) (pullback.lift_snd _ _ _).symm ≫
+    pullback.fst f.fromNormalization v
 
 /-- The lift into `f.normalization` lies over `v : Y ⟶ Y'`. -/
 @[reassoc (attr := simp)]
@@ -171,8 +172,7 @@ theorem normalizationLift_fromNormalization {U U' Y Y' : Scheme.{u}}
     (u : U ⟶ U') (v : Y ⟶ Y') (h : u ≫ f = g ≫ v) :
     g.normalizationLift f u v h ≫ f.fromNormalization = v := by
   simp only [normalizationLift, Category.assoc, pullback.condition,
-    normalizationPullback_snd_assoc, normalizationMap_fromNormalization_assoc,
-    IsIso.inv_hom_id_assoc]
+    normalizationDesc_comp_assoc, IsIso.inv_hom_id_assoc]
 
 /-- Precomposing the lift into `f.normalization` with `g` factors `u ≫ f.toNormalization`. -/
 @[reassoc (attr := simp)]
@@ -183,24 +183,24 @@ theorem comp_normalizationLift {U U' Y Y' : Scheme.{u}}
     g ≫ g.normalizationLift f u v h = u ≫ f.toNormalization := by
   have hg : g ≫ inv g.fromNormalization = g.toNormalization := by
     rw [IsIso.comp_inv_eq, toNormalization_fromNormalization]
-  rw [normalizationLift, ← Category.assoc, ← Category.assoc, ← Category.assoc, hg,
-    toNormalization_normalizationMap, Category.assoc, Category.assoc,
-    toNormalization_normalizationPullback_fst, pullback.lift_fst_assoc]
+  rw [normalizationLift, ← Category.assoc, ← Category.assoc, hg,
+    toNormalization_normalizationDesc, pullback.lift_fst]
 
-/-- **Uniqueness of the lift into a relative normalization.** If `g : U ⟶ Y` is
-scheme-theoretically dominant with `g.fromNormalization` an isomorphism, then any morphism
-`k : Y ⟶ f.normalization` making both triangles commute agrees with
-`g.normalizationLift f u v h`. -/
+/-- **Uniqueness of the lift into a relative normalization.** If `g : U ⟶ Y` has
+`g.fromNormalization` an isomorphism, then any morphism `k : Y ⟶ f.normalization` making both
+triangles commute agrees with `g.normalizationLift f u v h`. -/
 theorem eq_normalizationLift {U U' Y Y' : Scheme.{u}}
     (g : U ⟶ Y) [QuasiCompact g] [QuasiSeparated g] [IsIso g.fromNormalization]
-    [IsSchemeTheoreticallyDominant g]
     (f : U' ⟶ Y') [QuasiCompact f] [QuasiSeparated f]
     {u : U ⟶ U'} {v : Y ⟶ Y'} (h : u ≫ f = g ≫ v)
     {k : Y ⟶ f.normalization}
     (hk₁ : g ≫ k = u ≫ f.toNormalization)
     (hk₂ : k ≫ f.fromNormalization = v) :
-    k = g.normalizationLift f u v h :=
-  TauCeti.ext_of_isSchemeTheoreticallyDominant g f.fromNormalization
+    k = g.normalizationLift f u v h := by
+  have : IsSchemeTheoreticallyDominant g := by
+    rw [← g.toNormalization_fromNormalization]
+    infer_instance
+  exact TauCeti.ext_of_isSchemeTheoreticallyDominant g f.fromNormalization
     (by simp [hk₂]) (by simp [hk₁])
 
 end Lift

@@ -19,7 +19,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Normalization.Finite
-import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Normal
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.IntegralClosure.SeparatingCoordinate
 import TauCeti.RingTheory.Smooth.MinimalPrime
@@ -199,45 +198,22 @@ end Finite
 
 section Normal
 
-open _root_.IsLocalRing TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry
 
 /-- **Normalization changes nothing over the normal locus.** Over an open `V` of the total space
 of a model `M` which is a normal scheme, the normalization of the total space in the generic fibre
 is an isomorphism. -/
 theorem le_isoLocus_fromNormalization_genericι (V : M.total.Opens) [IsNormalScheme V] :
     V ≤ M.genericι.fromNormalization.isoLocus := by
-  intro y hy
-  obtain ⟨_, ⟨U, hU, rfl⟩, hyU, hUV⟩ :=
-    M.total.isBasis_affineOpens.exists_subset_of_mem_open hy V.isOpen
-  refine M.genericι.fromNormalization.mem_isoLocus_iff.mpr ⟨U, hyU, ?_⟩
-  rw [Scheme.Hom.isIso_morphismRestrict_fromNormalization_iff _ hU]
-  -- Over `U`, the generic fibre is `Spec Γ(X, U)[1/π]`, with `π` a nonzerodivisor.
   have := M.isOpenImmersion_genericι
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  let := (M.genericι.app U).hom.toAlgebra
-  let := M.toBase.sectionsAlgebra U
-  have := M.isLocalization_away_app_genericι hU ((mem_maximalIdeal π).mpr hπ.not_isUnit)
-    hπ.ne_zero
-  -- The ring `Γ(X, U)` is normal, since `U` is an open of the normal scheme `V`.
-  have : IsNormalScheme U := .of_isOpenImmersion (M.total.homOfLE (show U ≤ V from hUV))
-  have : IsNormalScheme (Spec Γ(M.total, U)) := .of_isOpenImmersion hU.isoSpec.inv
-  have : IsIntegrallyClosedIn Γ(M.total, U) Γ(C, M.genericι ⁻¹ᵁ U) := by
-    refine Spec.isIntegrallyClosedIn_of_presheaf_map_leTop_bijective
-      (Submonoid.powers_le.mpr (M.algebraMap_mem_nonZeroDivisors_sections hU hπ.ne_zero)) ⊤
-      (fun p _ ↦ (isNormalScheme_Spec_iff_forall_localization _).mp ‹_› p.asIdeal) ?_
-    -- Restriction from `Spec Γ(X, U)` to its top open is the identity.
-    rw [TopologicalSpace.Opens.leTop, homOfLE_refl, op_id, CategoryTheory.Functor.map_id]
-    exact ConcreteCategory.bijective_of_isIso _
-  refine ⟨M.genericι.app_injective U, fun s hs ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hs
-  exact ⟨a, rfl⟩
+  exact M.genericι.le_isoLocus_fromNormalization_of_isNormalScheme V
 
 /-- **Normalizing a normal model changes nothing on the underlying morphism.** If the total
 space of `M` is normal, then `M.genericι.fromNormalization` is an isomorphism. -/
 instance isIso_fromNormalization_of_isNormalScheme [IsNormalScheme M.total] :
     IsIso M.genericι.fromNormalization := by
-  rw [← Scheme.Hom.isoLocus_eq_top_iff, eq_top_iff]
-  exact M.le_isoLocus_fromNormalization_genericι ⊤
+  have := M.isOpenImmersion_genericι
+  infer_instance
 
 end Normal
 

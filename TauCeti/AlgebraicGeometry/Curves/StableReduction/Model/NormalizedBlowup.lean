@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Blowup
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CartierDivisor
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.RegularLocus
 
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-
 /-!
 # Normalized blowups of models of curves
 
@@ -250,19 +248,9 @@ abbrev normalizedBlowup (x : M.total) (hx : M.toBase x = closedPoint R) : Model 
 
 /-- **The normalized blowup morphism.** The normalization morphism followed by the blowup
 morphism, as a morphism of models from the normalized blowup of `M` to `M`. -/
-def normalizedBlowupHom (x : M.total) (hx : M.toBase x = closedPoint R) :
+abbrev normalizedBlowupHom (x : M.total) (hx : M.toBase x = closedPoint R) :
     M.normalizedBlowup x hx ⟶ M :=
   M.normalizedBlowupOfIdealHom _ _
-
-/-- The normalized blowup morphism of models is the normalization morphism followed by the
-blowup morphism of total spaces. -/
-@[simp]
-lemma normalizedBlowupHom_hom (hx : M.toBase x = closedPoint R) :
-    (M.normalizedBlowupHom x hx).hom =
-      (M.blowup (Scheme.IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
-        (M.disjoint_range_genericι_support_vanishingIdeal hx)).genericι.fromNormalization ≫
-        (Scheme.IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩).blowupToBase := by
-  simp [normalizedBlowupHom]
 
 /-- The total space of a normalized blowup is normal. -/
 instance isNormalScheme_normalizedBlowup (hx : M.toBase x = closedPoint R) :
@@ -285,7 +273,7 @@ theorem centre_normalizedBlowupHom_subset [IsNormalScheme M.total]
   have h := M.centre_normalizedBlowupOfIdealHom_subset
     (Scheme.IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
     (M.disjoint_range_genericι_support_vanishingIdeal hx)
-  simpa [normalizedBlowupHom] using h
+  simpa using h
 
 end NormalizedBlowup
 
