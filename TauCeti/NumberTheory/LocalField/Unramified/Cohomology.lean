@@ -252,13 +252,14 @@ theorem _root_.AddEquiv.explicitCoeff1Equiv_mem_unramifiedH1_iff {N : Type w} [A
 
 /-- Pulling `unramifiedH1 K N` back along `explicitCoeff1Equiv` for an equivariant additive
 homeomorphism of topological `G_K`-modules recovers `unramifiedH1 K M`. -/
+@[simp]
 theorem _root_.AddEquiv.unramifiedH1_comap_explicitCoeff1Equiv {N : Type w} [AddCommGroup N]
     [TopologicalSpace N] [IsTopologicalAddGroup N]
     [DistribMulAction (AbsoluteGaloisGroup K) N] [ContinuousSMul (AbsoluteGaloisGroup K) N]
     (e : M ≃+ N) (he : Continuous e) (he' : Continuous e.symm)
     (hequiv : ∀ (g : AbsoluteGaloisGroup K) (m : M), e (g • m) = g • e m) :
     (unramifiedH1 K N).comap
-        (explicitCoeff1Equiv (AbsoluteGaloisGroup K) M e he he' hequiv).toAddMonoidHom =
+        (explicitCoeff1Equiv (AbsoluteGaloisGroup K) M e he he' hequiv : _ →+ _) =
       unramifiedH1 K M := by
   ext c
   exact e.explicitCoeff1Equiv_mem_unramifiedH1_iff he he' hequiv

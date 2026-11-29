@@ -115,8 +115,8 @@ theorem ker_compl₂_compr₂_of_injective {A B C D Q : Type*} [Group A] [MulOne
 
 /-- Membership in the kernel of a bimultiplicative pairing restricted on the second slot to a
 subgroup `H` is pointwise triviality against `H`. -/
-@[to_additive /-- Membership in the kernel of a biadditive pairing restricted on the second slot
-to an additive subgroup `H` is pointwise triviality against `H`. -/]
+@[to_additive (attr := simp high) /-- Membership in the kernel of a biadditive pairing
+restricted on the second slot to an additive subgroup `H` is pointwise triviality against `H`. -/]
 theorem mem_ker_compl₂_subtype_iff {A B C : Type*} [Group A] [Group B] [CommMonoid C]
     (f : A →* B →* C) (H : Subgroup B) {a : A} :
     a ∈ (f.compl₂ H.subtype).ker ↔ ∀ b ∈ H, f a b = 1 := by

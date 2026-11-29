@@ -256,7 +256,9 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 /-- **The classes of `H¹(G_K, E[m])` unramified outside `S`**: those whose restriction to the
 completion `K_v` along `τ v`, for every prime `v ∉ S`, is unramified, that is, vanishes on the
-inertia subgroup of `K_v`. -/
+inertia subgroup of `K_v`. Here every height-one prime `v ∉ S` is required by `hfinite` to have
+finite residue field `R ⧸ v.asIdeal` (so `K_v` is a nonarchimedean local field); no finiteness is
+required at primes in `S`. -/
 def unramifiedOutsideTorsionCohomology (hfinite : ∀ v ∉ S, Finite (R ⧸ v.asIdeal)) :
     AddSubgroup (H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)) :=
   ⨅ (v : HeightOneSpectrum R) (hv : v ∉ S),
@@ -294,10 +296,11 @@ theorem unramifiedOutsideTorsionCohomology_mono {T : Set (HeightOneSpectrum R)} 
   fun _ hc ↦ mem_unramifiedOutsideTorsionCohomology_iff.2 fun v hv ↦
     mem_unramifiedOutsideTorsionCohomology_iff.1 hc v (fun hvS ↦ hv (hST hvS))
 
-/-- **Selmer classes are unramified outside the bad primes.** If the base-changed equation `W⁄K_v`
-is integral over `𝒪[K_v]` with an elliptic integral model at every prime `v ∉ S` and no prime
-outside `S` divides `m`, then every class of the `m`-Selmer group relative to the completions `K_v`
-is unramified outside `S`. -/
+/-- **Selmer classes are unramified outside the bad primes.** If every height-one prime `v ∉ S`
+has finite residue field `R ⧸ v.asIdeal` (no finiteness is required at primes in `S`), the
+base-changed equation `W⁄K_v` is integral over `𝒪[K_v]` with an elliptic integral model at every
+prime `v ∉ S`, and no prime outside `S` divides `m`, then every class of the `m`-Selmer group
+relative to the completions `K_v` is unramified outside `S`. -/
 theorem selmerGroup_le_unramifiedOutsideTorsionCohomology
     (hfinite : ∀ v ∉ S, Finite (R ⧸ v.asIdeal))
     (hgood : ∀ v ∉ S, ∃ _ : IsIntegral 𝒪[v.adicCompletion K] (W⁄(v.adicCompletion K)),

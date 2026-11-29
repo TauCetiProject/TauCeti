@@ -73,9 +73,8 @@ theorem toRatAddCircle_localTateWeilPairing
     (a b : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)) :
     ZMod.toRatAddCircle m (W.localTateWeilPairing m hm a b) =
       invMap K (W.torsionWeilBrauerPairing m hm a b) := by
-  rw [W.localTateWeilPairing_apply m hm, explicitH2MuEquivZMod_apply,
-    W.torsionWeilBrauerPairing_apply m hm]
-  exact toRatAddCircle_h2MuEquivZMod K hm _
+  rw [W.localTateWeilPairing_apply m hm, W.torsionWeilBrauerPairing_apply m hm]
+  exact toRatAddCircle_explicitH2MuEquivZMod K hm _
 
 /-- Pointwise comparison between `localTateWeilPairing` and `dualityMap1` followed by
 `explicitH2MuEquivZMod`. -/
@@ -143,8 +142,8 @@ theorem toRatAddCircle_localTateKerWeilPairing
     (b : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
     ZMod.toRatAddCircle φ.degree (φ.localTateKerWeilPairing hn a b) =
       invMap K (φ.kerWeilBrauerPairing hn a b) := by
-  rw [localTateKerWeilPairing_apply, explicitH2MuEquivZMod_apply, kerWeilBrauerPairing_apply]
-  exact toRatAddCircle_h2MuEquivZMod K hn _
+  rw [localTateKerWeilPairing_apply, kerWeilBrauerPairing_apply]
+  exact toRatAddCircle_explicitH2MuEquivZMod K hn _
 
 /-- The local Tate pairings are compatible with inclusion into degree-torsion and
 projection onto the dual kernel. No restriction on the residue characteristic is needed. -/

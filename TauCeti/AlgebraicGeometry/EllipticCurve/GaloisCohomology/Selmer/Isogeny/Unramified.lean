@@ -169,9 +169,8 @@ theorem localCondition_selmerStructure_eq_unramifiedKerCohomology (v : HeightOne
       (φ.baseChange (v.adicCompletion K)).unramifiedKerCohomology := by
   have hd : (φ.baseChange (v.adicCompletion K)).degree = φ.degree := degree_map φ _
   rw [selmerStructure_localCondition]
-  exact
-    (φ.baseChange (v.adicCompletion K)).localKummerCondition_eq_unramifiedKerCohomology
-      v (by rwa [hd])
+  exact (φ.baseChange (v.adicCompletion K)).localKummerCondition_eq_unramifiedKerCohomology
+    (v.residueField_adicCompletion_natCast_ne_zero_of_notMem (by rwa [hd]))
 
 end DedekindSinglePlace
 

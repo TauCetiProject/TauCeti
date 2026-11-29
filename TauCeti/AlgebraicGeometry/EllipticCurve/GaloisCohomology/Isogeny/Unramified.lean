@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Unramifie
 public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
+import TauCeti.NumberTheory.LocalField.AdicCompletion
 import TauCeti.NumberTheory.LocalField.NatCastValuation
 
 /-!
@@ -48,10 +49,9 @@ point `Q ∈ E₁(Kˢ)` with `φ(Q) = P ∈ E₂(K)` satisfies `deg φ • Q = �
 `Q` (`TauCeti.Isogeny.smul_pointCoeff_eq_self_of_pointCoeffMap_eq_basePointCoeff`). Thus the local
 Kummer image is unramified (`TauCeti.Isogeny.range_kummerMap_le_unramifiedKerCohomology`).
 
-At the completion `F_u` of the fraction field `F` of a Dedekind domain `A` at a height-one prime `u`
-with finite residue field, if both `W₁` and `W₂` have elliptic integral models over `𝒪[F_u]` and
-`deg φ ∉ u`, the local Kummer-cokernel index `[E₂(F_u) : φ(E₁(F_u))]` equals `#E₁(F_u)[φ]`
-(`TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic_integralModel`), matching
+Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models over
+`𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, transporting along `K ≃+* K_{maximalPrime K}` identifies the
+local Kummer-cokernel index `[E₂(K) : φ(E₁(K))]` with `#E₁(K)[φ]`, matching
 `#φ.unramifiedKerCohomology`. Hence the local Kummer condition **coincides** with the unramified
 cohomology (`TauCeti.Isogeny.localKummerCondition_eq_unramifiedKerCohomology` and
 `TauCeti.Isogeny.range_kummerMap_eq_unramifiedKerCohomology`).
@@ -69,9 +69,9 @@ cohomology (`TauCeti.Isogeny.localKummerCondition_eq_unramifiedKerCohomology` an
 * `TauCeti.Isogeny.range_kummerMap_le_unramifiedKerCohomology`: at good reduction of `W₁` prime to
   `deg φ`, every Kummer class is unramified.
 * `TauCeti.Isogeny.localKummerCondition_eq_unramifiedKerCohomology`,
-  `TauCeti.Isogeny.range_kummerMap_eq_unramifiedKerCohomology`: over a Dedekind completion `F_u`
-  with finite residue field, when both `W₁` and `W₂` have elliptic integral models over `𝒪[F_u]`
-  and `deg φ ∉ u`, the local Kummer image equals `H¹_ur(F_u, E₁[φ])`.
+  `TauCeti.Isogeny.range_kummerMap_eq_unramifiedKerCohomology`: over a nonarchimedean local field
+  `K`, when both `W₁` and `W₂` have elliptic integral models over `𝒪[K]` and
+  `(φ.degree : 𝓀[K]) ≠ 0`, the local Kummer image equals `H¹_ur(K, E₁[φ])`.
 
 ## References
 
@@ -250,49 +250,109 @@ end GoodReduction
 
 /-! ### Equality with the local Kummer condition at good reduction -/
 
-section AdicCompletion
+section LocalField
 
-open IsDedekindDomain
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic] [W₂.IsElliptic]
+  [IsIntegral 𝒪[K] W₁] [(integralModel 𝒪[K] W₁).IsElliptic]
+  [IsIntegral 𝒪[K] W₂] [(integralModel 𝒪[K] W₂).IsElliptic]
+  (φ : Isogeny W₁.toAffine W₂.toAffine)
 
-variable {A : Type*} [CommRing A] [IsDedekindDomain A]
-  {F : Type*} [Field F] [Algebra A F] [IsFractionRing A F]
-  (u : HeightOneSpectrum A) [Finite (A ⧸ u.asIdeal)]
-  {W₁ W₂ : WeierstrassCurve (u.adicCompletion F)} [W₁.IsElliptic] [W₂.IsElliptic]
-  [IsIntegral 𝒪[u.adicCompletion F] W₁] [(integralModel 𝒪[u.adicCompletion F] W₁).IsElliptic]
-  [IsIntegral 𝒪[u.adicCompletion F] W₂] [(integralModel 𝒪[u.adicCompletion F] W₂).IsElliptic]
-  (ψ : Isogeny W₁.toAffine W₂.toAffine)
-
-/-- Over the completion `F_u` of the fraction field `F` of a Dedekind domain `A` at a height-one
-prime `u` with finite residue field, if both `W₁` and `W₂` have elliptic integral models over
-`𝒪[F_u]` and `deg ψ ∉ u`, then the local Selmer condition
-`ker(H¹(G_{F_u}, E₁[ψ]) → H¹(G_{F_u}, E₁))` equals `ψ.unramifiedKerCohomology`. -/
-theorem localKummerCondition_eq_unramifiedKerCohomology
-    (hψ : (ψ.degree : A) ∉ u.asIdeal) :
-    ψ.localKummerCondition =
-      ψ.unramifiedKerCohomology := by
+private theorem index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
+    {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [DecidableEq K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic] [W₂.IsElliptic]
+    [IsIntegral 𝒪[K] W₁] [(integralModel 𝒪[K] W₁).IsElliptic]
+    [IsIntegral 𝒪[K] W₂] [(integralModel 𝒪[K] W₂).IsElliptic]
+    (φ : Isogeny W₁.toAffine W₂.toAffine) (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
+    (ofIsogeny φ).pointMapHom.range.index = Nat.card (ofIsogeny φ).pointMapHom.ker := by
   classical
-  have hdeg : (ψ.degree : 𝓀[u.adicCompletion F]) ≠ 0 :=
-    u.residueField_adicCompletion_natCast_ne_zero_of_notMem hψ
-  have := (ψ.isSeparable_dual_and_self_iff.2
+  let u := TauCeti.maximalPrime K
+  have : Finite ((valuation K).valuationSubring ⧸ u.asIdeal) := inferInstanceAs (Finite 𝓀[K])
+  let i := algebraMap K (u.adicCompletion K)
+  let eO : 𝒪[K] ≃+* 𝒪[u.adicCompletion K] :=
+    (RingEquiv.ofBijective _
+      (TauCeti.bijective_algebraMap_adicCompletionIntegers_maximalPrime K)).trans
+      u.integerEquivAdicCompletionIntegers.symm
+  have heO (x : 𝒪[K]) : (eO x : u.adicCompletion K) = i (x : K) := by
+    rw [← u.coe_integerEquivAdicCompletionIntegers (eO x)]
+    simp only [eO, RingEquiv.trans_apply, RingEquiv.apply_symm_apply,
+      RingEquiv.ofBijective_apply]
+    -- `algebraMap 𝒪[K] (u.adicCompletionIntegers K) x` coerces to `i (x : K)` definitionally.
+    rfl
+  have hbase₁ : ((integralModel 𝒪[K] W₁).map eO.toRingHom).baseChange (u.adicCompletion K) =
+      W₁.map i := by
+    conv_rhs => rw [← baseChange_integralModel_eq 𝒪[K] W₁]
+    rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange,
+      WeierstrassCurve.map_map, WeierstrassCurve.map_map]
+    exact congrArg _ (RingHom.ext heO)
+  have hbase₂ : ((integralModel 𝒪[K] W₂).map eO.toRingHom).baseChange (u.adicCompletion K) =
+      W₂.map i := by
+    conv_rhs => rw [← baseChange_integralModel_eq 𝒪[K] W₂]
+    rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange,
+      WeierstrassCurve.map_map, WeierstrassCurve.map_map]
+    exact congrArg _ (RingHom.ext heO)
+  have : IsIntegral 𝒪[u.adicCompletion K] (W₁.map i) :=
+    ⟨(integralModel 𝒪[K] W₁).map eO.toRingHom, hbase₁.symm⟩
+  have : (integralModel 𝒪[u.adicCompletion K] (W₁.map i)).IsElliptic := by
+    rw [integralModel_eq_of_baseChange_eq hbase₁]
+    infer_instance
+  have : IsIntegral 𝒪[u.adicCompletion K] (W₂.map i) :=
+    ⟨(integralModel 𝒪[K] W₂).map eO.toRingHom, hbase₂.symm⟩
+  have : (integralModel 𝒪[u.adicCompletion K] (W₂.map i)).IsElliptic := by
+    rw [integralModel_eq_of_baseChange_eq hbase₂]
+    infer_instance
+  let f : Hom (W₁.map i).toAffine (W₂.map i).toAffine := (ofIsogeny φ).map i
+  have hidx := Hom.index_range_eq_card_ker_of_isElliptic_integralModel f (by
+    rw [Hom.degree_map, Hom.degree_ofIsogeny]
+    exact TauCeti.natCast_notMem_maximalPrime hdeg)
+  let eqv₁ := Affine.Point.mapAlongAddEquiv (W := W₁) i
+    (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K)
+  let eqv₂ := Affine.Point.mapAlongAddEquiv (W := W₂) i
+    (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K)
+  have hpt (P : W₁.toAffine.Point) :
+      eqv₂ ((ofIsogeny φ).pointMapHom P) = f.pointMapHom (eqv₁ P) := by
+    simpa only [eqv₁, eqv₂, Affine.Point.mapAlongAddEquiv_apply, Hom.pointMapHom_apply, f] using
+      (Hom.pointMap_map (ofIsogeny φ) i P).symm
+  have hrange : (ofIsogeny φ).pointMapHom.range.map (eqv₂ : _ →+ _) = f.pointMapHom.range := by
+    ext Q
+    constructor
+    · rintro ⟨_, ⟨P, rfl⟩, rfl⟩
+      exact ⟨eqv₁ P, (hpt P).symm⟩
+    · rintro ⟨Q', rfl⟩
+      obtain ⟨P, rfl⟩ := eqv₁.surjective Q'
+      exact ⟨(ofIsogeny φ).pointMapHom P, ⟨P, rfl⟩, hpt P⟩
+  have hcardKer : Nat.card (ofIsogeny φ).pointMapHom.ker = Nat.card f.pointMapHom.ker :=
+    Nat.card_congr (Equiv.subtypeEquiv eqv₁.toEquiv fun P ↦ by
+      rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, AddEquiv.toEquiv_eq_coe,
+        EquivLike.coe_coe, ← hpt P, AddEquiv.map_eq_zero_iff])
+  rw [← hrange, AddSubgroup.index_map_equiv] at hidx
+  rw [hidx, hcardKer]
+
+/-- Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models
+over `𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, then the local Selmer condition
+`ker(H¹(G_K, E₁[φ]) → H¹(G_K, E₁))` equals `φ.unramifiedKerCohomology`. -/
+theorem localKummerCondition_eq_unramifiedKerCohomology
+    (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
+    φ.localKummerCondition = φ.unramifiedKerCohomology := by
+  classical
+  have := (φ.isSeparable_dual_and_self_iff.2
     (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
   refine AddSubgroup.eq_of_le_of_card_ge
-    (ψ.localKummerCondition_le_unramifiedKerCohomology hdeg) ?_
-  rw [ψ.natCard_unramifiedKerCohomology_eq_natCard_ker, ← range_kummerMap, natCard_range_kummerMap,
-    Hom.index_range_eq_card_ker_of_isElliptic_integralModel (ofIsogeny ψ)
-      (by rwa [Hom.degree_ofIsogeny])]
+    (φ.localKummerCondition_le_unramifiedKerCohomology hdeg) ?_
+  rw [φ.natCard_unramifiedKerCohomology_eq_natCard_ker, ← range_kummerMap, natCard_range_kummerMap,
+    index_range_eq_card_ker_of_isElliptic_integralModel_of_localField φ hdeg]
 
-/-- Over the completion `F_u` of the fraction field `F` of a Dedekind domain `A` at a height-one
-prime `u` with finite residue field, if both `W₁` and `W₂` have elliptic integral models over
-`𝒪[F_u]` and `deg ψ ∉ u`, then the image of the local Kummer map equals
-`ψ.unramifiedKerCohomology`. -/
-theorem range_kummerMap_eq_unramifiedKerCohomology [DecidableEq (u.adicCompletion F)]
-    [Algebra.IsSeparable ψ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
-    (hψ : (ψ.degree : A) ∉ u.asIdeal) :
-    ψ.kummerMap.range = ψ.unramifiedKerCohomology := by
+/-- Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models
+over `𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, then the image of the local Kummer map equals
+`φ.unramifiedKerCohomology`. -/
+theorem range_kummerMap_eq_unramifiedKerCohomology [DecidableEq K]
+    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
+    (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
+    φ.kummerMap.range = φ.unramifiedKerCohomology := by
   rw [range_kummerMap]
-  exact ψ.localKummerCondition_eq_unramifiedKerCohomology u hψ
+  exact φ.localKummerCondition_eq_unramifiedKerCohomology hdeg
 
-end AdicCompletion
+end LocalField
 
 /-! ### Global classes unramified outside `S` -/
 
@@ -308,7 +368,9 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
     SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
 
 /-- **The classes of `H¹(G_K, E₁[φ])` unramified outside `S`**: those whose restriction to `K_v`
-along `τ v` is unramified for every height-one prime `v ∉ S`. -/
+along `τ v` is unramified for every height-one prime `v ∉ S`. Here `hfinite` supplies finite
+residue fields `R ⧸ v.asIdeal` at every height-one prime `v ∉ S` (so the completions `K_v` outside
+`S` are nonarchimedean local fields); no finiteness is required at primes in `S`. -/
 def unramifiedOutsideKerCohomology (S : Set (HeightOneSpectrum R))
     (hfinite : ∀ v ∉ S, Finite (R ⧸ v.asIdeal)) :
     AddSubgroup (H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :=
