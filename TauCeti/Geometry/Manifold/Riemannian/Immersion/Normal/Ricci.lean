@@ -20,10 +20,10 @@ the scalar is defined globally even for a one-sided hypersurface.
 
 public noncomputable section
 
-open Bundle Filter Module
+open Bundle Filter Module TauCeti
 open scoped ContDiff Manifold
 
-namespace TauCeti
+namespace CovariantDerivative
 
 variable {E H M V G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -91,4 +91,4 @@ theorem continuous_normalRicciTrace_of_codim_one [IsManifold I 1 M]
   exact (normalRicciTrace_eq_ricciTensor_of_codim_one cov (hinj x) hr
     ⟨ν x, hνmem x⟩ (hνnorm x hx)).symm
 
-end TauCeti
+end CovariantDerivative
