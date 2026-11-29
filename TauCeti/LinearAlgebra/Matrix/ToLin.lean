@@ -14,6 +14,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Free
 -- `LinearMap.det` occurs in the statement of `TauCeti.Algebra.det_endAlgEquivMatrix`.
 public import Mathlib.LinearAlgebra.Determinant
+-- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
+public import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Matrix realizations of endomorphisms and their action on a basis
@@ -56,12 +58,15 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   matrix of `φ` applied to `x`.
 * `LinearMap.sum_toMatrix_mulVec_smul`: the vector whose coordinates are the matrix of `φ` applied
   to `x` is `φ (∑ j, x j • v j)`.
-* `LinearMap.toLin'_toMatrix_comp_equivFun` and `LinearMap.equivFun_symm_comp_toLin'_toMatrix`:
-  the coordinate equivalences of two bases intertwine a linear map with its matrix.
+* `LinearMap.toLin'_toMatrix_comp_equivFun`, `LinearMap.equivFun_symm_comp_toLin'_toMatrix`, and
+  `Function.Exact.toMatrix_mulVecLin`: the coordinate equivalences of two bases intertwine a linear
+  map with its matrix, and transport exactness to the matrix map.
 * `LinearMap.isUnit_toMatrix_iff_bijective`, `LinearMap.isUnit_det_toMatrix_iff_bijective`,
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
+* `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
+  coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
   their entries, the matrix of a linear equivalence is a left inverse of the matrix of its inverse;
   applying the lemma to `T.symm` gives the product in the other order.
@@ -294,6 +299,18 @@ theorem equivFun_symm_comp_toLin'_toMatrix {R V M ι κ : Type*} [CommSemiring R
   simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h ⊢
   exact h
 
+/-- Exactness of `f` and `g` transports along bases `b₁` and `b₀` to exactness of
+`(LinearMap.toMatrix b₁ b₀ f).mulVecLin` and `g ∘ₗ b₀.equivFun.symm.toLinearMap`. -/
+theorem _root_.Function.Exact.toMatrix_mulVecLin {R V M N ι κ : Type*} [CommSemiring R]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [Fintype κ] [DecidableEq κ] [Finite ι]
+    {f : V →ₗ[R] M} {g : M →ₗ[R] N} (b₁ : Module.Basis κ R V) (b₀ : Module.Basis ι R M)
+    (h : Function.Exact f g) :
+    Function.Exact (toMatrix b₁ b₀ f).mulVecLin (g ∘ₗ b₀.equivFun.symm.toLinearMap) := by
+  rw [← Matrix.toLin'_apply', ← b₁.equivFun.precomp_exact_iff_exact,
+    toLin'_toMatrix_comp_equivFun, LinearEquiv.conj_exact_iff_exact]
+  exact h
+
 /-- **Invertibility of a representing matrix.** For bases `v` and `b` indexed by the same finite
 type, `LinearMap.toMatrix v b φ` is a unit matrix if and only if `φ` is bijective. This extends
 `LinearMap.isUnit_toMatrix_iff` from endomorphisms in a single basis to linear maps between two
@@ -362,6 +379,16 @@ theorem toLin_bijective_iff_isUnit_det {R V M ι : Type*} [CommRing R] [AddCommM
     (v : Module.Basis ι R V) (b : Module.Basis ι R M) (A : Matrix ι ι R) :
     Function.Bijective (Matrix.toLin v b A) ↔ IsUnit A.det := by
   rw [toLin_bijective_iff, isUnit_iff_isUnit_det]
+
+/-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
+coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/
+theorem toLin_apply_fin_two {R V M : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid M] [Module R M] (v : Module.Basis (Fin 2) R V) (b : Module.Basis (Fin 2) R M)
+    (A : Matrix (Fin 2) (Fin 2) R) (x y : R) :
+    Matrix.toLin v b A (x • v 0 + y • v 1) =
+      (A 0 0 * x + A 0 1 * y) • b 0 + (A 1 0 * x + A 1 1 * y) • b 1 := by
+  simp only [map_add, map_smul, toLin_self, Fin.sum_univ_two]
+  match_scalars <;> ring
 
 /-- Two matrices over `A` whose `mulVec` actions agree on every vector of an `S`-basis of `n → A`
 are equal. -/
