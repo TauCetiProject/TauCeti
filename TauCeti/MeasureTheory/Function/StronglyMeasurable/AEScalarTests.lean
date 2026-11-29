@@ -8,9 +8,10 @@ module
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.Normed.Module.Span
 import TauCeti.Analysis.Normed.Operator.Norming
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -90,13 +91,13 @@ end CountableTests
 
 section Separating
 
-variable {𝕜 X S : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜] [BorelSpace 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  [MeasurableSpace S] {μ : Measure S}
+variable {𝕜 X S : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [MeasurableSpace S] {μ : Measure S}
 
 /-- **A.e. Pettis measurability with separating tests.** A function essentially valued in a
 complete separable subspace is a.e. strongly measurable exactly when each scalar evaluation
-from a family separating that subspace is a.e. measurable. -/
+from a family separating that subspace is a.e. measurable. No separability of the scalar field
+is assumed. -/
 theorem aestronglyMeasurable_iff_separating_tests
     {E : Submodule 𝕜 X} [CompleteSpace E] [SeparableSpace E]
     {Y : Set (StrongDual 𝕜 X)} (hsep : ∀ x ∈ E, (∀ x' ∈ Y, x' x = 0) → x = 0)
@@ -105,6 +106,15 @@ theorem aestronglyMeasurable_iff_separating_tests
   classical
   refine ⟨fun h x' _ ↦ (x'.continuous.comp_aestronglyMeasurable h).aemeasurable, ?_⟩
   intro htest
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · refine aestronglyMeasurable_zero.congr ?_
+    filter_upwards [hf] with s hs
+    exact congrArg Subtype.val (Subsingleton.elim (0 : E) ⟨f s, hs⟩)
+  -- A nonzero vector of the separable space `E` spans a copy of `𝕜`, so `𝕜` is second countable.
+  obtain ⟨e, he⟩ := exists_ne (0 : E)
+  have : SecondCountableTopology 𝕜 :=
+    (ContinuousLinearEquiv.toSpanNonzeroSingleton 𝕜 e he).toHomeomorph.isEmbedding
+      |>.secondCountableTopology
   let g : S → X := fun s ↦ if f s ∈ E then f s else 0
   have hfg : f =ᵐ[μ] g := by
     filter_upwards [hf] with s hs using (ite_eq_left hs).symm
@@ -140,23 +150,11 @@ theorem aefinStronglyMeasurable_iff_separating_tests
     {Y : Set (StrongDual 𝕜 X)} (hsep : ∀ x ∈ E, (∀ x' ∈ Y, x' x = 0) → x = 0)
     {f : S → X} (hf : ∀ᵐ s ∂μ, f s ∈ E) :
     AEFinStronglyMeasurable f μ ↔ ∀ x' ∈ Y, AEFinStronglyMeasurable (fun s ↦ x' (f s)) μ := by
-  refine ⟨fun h x' _ ↦ h.clm_apply_of_forall (A := fun _ ↦ x')
-    fun _ ↦ aestronglyMeasurable_const, fun htest ↦ ?_⟩
+  refine ⟨fun h x' _ ↦ x'.continuous.comp_aefinStronglyMeasurable h x'.map_zero,
+    fun htest ↦ ?_⟩
   rw [aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFinite]
   refine ⟨?_, exists_set_sigmaFinite_of_separating_tests hsep hf fun x' hx' ↦
     (htest x' hx').exists_set_sigmaFinite⟩
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · refine aestronglyMeasurable_zero.congr ?_
-    filter_upwards [hf] with s hs
-    exact congrArg Subtype.val (Subsingleton.elim (0 : E) ⟨f s, hs⟩)
-  -- A nonzero vector of the separable space `E` embeds `𝕜` into it, so `𝕜` is second countable
-  -- and the a.e. separating criterion applies with the Borel structure on `𝕜`.
-  obtain ⟨e, he⟩ := exists_ne (0 : E)
-  have he' : (e : X) ≠ 0 := by simpa using he
-  have : SecondCountableTopology 𝕜 :=
-    (AntilipschitzWith.isInducing (K := ‖e‖₊⁻¹) (f := fun c : 𝕜 ↦ c • e)
-      (by simp [antilipschitzWith_iff_le_mul_dist, dist_eq_norm, ← sub_smul, norm_smul, field])
-      (continuous_id.smul continuous_const)).secondCountableTopology
   borelize 𝕜
   exact (aestronglyMeasurable_iff_separating_tests hsep hf).2 fun x' hx' ↦
     (htest x' hx').aemeasurable
@@ -216,7 +214,7 @@ theorem aefinStronglyMeasurable_iff_scalar_tests {f : S → X} :
       ∀ x' : StrongDual 𝕜 X, AEFinStronglyMeasurable (fun s ↦ x' (f s)) μ := by
   refine ⟨fun h ↦ ⟨(aestronglyMeasurable_iff_scalar_tests.1
     (aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFinite.1 h).1).1,
-    fun x' ↦ h.clm_apply_of_forall (A := fun _ ↦ x') fun _ ↦ aestronglyMeasurable_const⟩, ?_⟩
+    fun x' ↦ x'.continuous.comp_aefinStronglyMeasurable h x'.map_zero⟩, ?_⟩
   rintro ⟨⟨E, hEc, hEs, hfE⟩, htest⟩
   have : SeparableSpace E := hEs.separableSpace
   rw [aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFinite]

@@ -201,6 +201,25 @@ theorem ContinuousLinearMap.exists_seq_norming [SeparableSpace E] :
 
 end SeparableDomain
 
+/-- A set `Y` of functionals separating the points of a separable linear subspace `E` contains a
+countable subset that still separates the points of `E`. Neither `E` nor the ambient space need
+be complete, and the ambient space need not be separable. -/
+theorem Submodule.exists_countable_separating_subset {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] (E : Submodule 𝕜 X) [SeparableSpace E]
+    {Y : Set (StrongDual 𝕜 X)} (hY : ∀ x ∈ E, (∀ x' ∈ Y, x' x = 0) → x = 0) :
+    ∃ Y₀ ⊆ Y, Y₀.Countable ∧ ∀ x ∈ E, (∀ x' ∈ Y₀, x' x = 0) → x = 0 := by
+  -- The sets `{e | x' e ≠ 0}`, `x' ∈ Y`, cover `{e | e ≠ 0}` in `E`; extract a countable subcover.
+  obtain ⟨Y₀, hY₀Y, hY₀c, hY₀⟩ := isOpen_biUnion_countable Y (fun x' ↦ {e : E | x' e ≠ 0})
+    fun x' _ ↦ isOpen_ne_fun (x'.continuous.comp continuous_subtypeVal) continuous_const
+  refine ⟨Y₀, hY₀Y, hY₀c, fun x hx h0 ↦ by_contra fun hne ↦ ?_⟩
+  obtain ⟨x', hx'Y, hx'⟩ : ∃ x' ∈ Y, x' x ≠ 0 := by
+    by_contra! h
+    exact hne (hY x hx h)
+  have hmem : (⟨x, hx⟩ : E) ∈ ⋃ x' ∈ Y, {e : E | x' e ≠ 0} := mem_biUnion hx'Y hx'
+  rw [← hY₀] at hmem
+  obtain ⟨i, hi, hix⟩ := mem_iUnion₂.1 hmem
+  exact hix (h0 i hi)
+
 namespace TauCeti
 
 section CountableDual
@@ -239,40 +258,13 @@ subset that still separates points. -/
 theorem exists_countable_separating_subset {T : Set (StrongDual 𝕜 X)}
     (hT : ∀ x : X, (∀ x' ∈ T, x' x = 0) → x = 0) :
     ∃ T₀ ⊆ T, T₀.Countable ∧ ∀ x : X, (∀ x' ∈ T₀, x' x = 0) → x = 0 := by
-  -- The sets `{x | x' x ≠ 0}`, `x' ∈ T`, cover `{x | x ≠ 0}`; extract a countable subcover.
-  obtain ⟨T₀, hT₀T, hT₀c, hT₀⟩ := isOpen_biUnion_countable T (fun x' ↦ {x : X | x' x ≠ 0})
-    fun x' _ ↦ isOpen_ne_fun x'.continuous continuous_const
-  refine ⟨T₀, hT₀T, hT₀c, fun x hx ↦ by_contra fun hne ↦ ?_⟩
-  obtain ⟨x', hx'T, hx'⟩ : ∃ x' ∈ T, x' x ≠ 0 := by
-    by_contra! h
-    exact hne (hT x h)
-  have hmem : x ∈ ⋃ x' ∈ T, {x : X | x' x ≠ 0} := mem_biUnion hx'T hx'
-  rw [← hT₀] at hmem
-  obtain ⟨i, hi, hix⟩ := mem_iUnion₂.1 hmem
-  exact hix (hx i hi)
+  obtain ⟨T₀, hT₀T, hT₀c, hT₀⟩ := (⊤ : Submodule 𝕜 X).exists_countable_separating_subset
+    fun x _ ↦ hT x
+  exact ⟨T₀, hT₀T, hT₀c, fun x ↦ hT₀ x trivial⟩
 
 end CountableDual
 
 end TauCeti
-
-/-- A set `Y` of functionals separating the points of a separable linear subspace `E` contains a
-countable subset that still separates the points of `E`. Neither `E` nor the ambient space need
-be complete, and the ambient space need not be separable. -/
-theorem Submodule.exists_countable_separating_subset {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup X] [NormedSpace 𝕜 X] (E : Submodule 𝕜 X) [SeparableSpace E]
-    {Y : Set (StrongDual 𝕜 X)} (hY : ∀ x ∈ E, (∀ x' ∈ Y, x' x = 0) → x = 0) :
-    ∃ Y₀ ⊆ Y, Y₀.Countable ∧ ∀ x ∈ E, (∀ x' ∈ Y₀, x' x = 0) → x = 0 := by
-  -- Restrict the tests to `E`, extract a countable separating subfamily there, and lift it back.
-  obtain ⟨T₀, hT₀Y, hT₀c, hT₀⟩ := TauCeti.exists_countable_separating_subset (X := E)
-    (T := (fun x' : StrongDual 𝕜 X ↦ x'.comp E.subtypeL) '' Y) fun x hx ↦
-      Submodule.coe_eq_zero.1 <| hY x x.property fun x' hx' ↦ hx _ (mem_image_of_mem _ hx')
-  choose y hyY hy using fun z : T₀ ↦ hT₀Y z.property
-  have : Countable T₀ := hT₀c.to_subtype
-  refine ⟨range y, range_subset_iff.2 hyY, countable_range y, fun x hx h0 ↦ ?_⟩
-  refine Submodule.coe_eq_zero.2 (hT₀ ⟨x, hx⟩ fun z hz ↦ ?_)
-  have hz' : (y ⟨z, hz⟩).comp E.subtypeL = z := hy ⟨z, hz⟩
-  rw [← hz', ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-  exact h0 _ (mem_range_self _)
 
 /-- Tests uniformly norming an increasing sequence of operator subspaces separate points
 in the closure of their union. -/
