@@ -79,10 +79,10 @@ private theorem natDegree_sum_hasseDerivCofactor_mul_X_pow_lt {e J D ℓ c : ℕ
   have := j.isLt
   omega
 
-open scoped Classical in
 /-- At a point `x` with `f(x)^c = 1`, the value `f(x)^ℓ (D^ℓ R)(x)` is the value at `x` of the
 polynomial `∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j`. -/
-private theorem pow_mul_eval_hasseDeriv_eq {e J ℓ c : ℕ} (hℓ : ℓ < Nat.card F) (f : F[X])
+private theorem pow_mul_eval_hasseDeriv_eq [DecidableEq F] {e J ℓ c : ℕ} (hℓ : ℓ < Nat.card F)
+    (f : F[X])
     {x : F} (hx : f.eval x ^ c = 1) (B : Fin e → Fin J → F[X]) :
     f.eval x ^ ℓ * (hasseDeriv ℓ (∑ i : Fin e, f ^ ((i : ℕ) * c) *
       (ofFn J (B i)).eval (X ^ Nat.card F))).eval x =
