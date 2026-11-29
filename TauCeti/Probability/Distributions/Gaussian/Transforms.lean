@@ -12,6 +12,8 @@ public import Mathlib.Probability.Moments.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
+import TauCeti.Probability.GeneratingFunction
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -86,21 +88,20 @@ namespace HasGaussianLaw
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
-/-- Every real exponential moment of a real Gaussian random variable is integrable. -/
-theorem integrable_exp_mul_gaussianReal (hX : HasGaussianLaw X P) (t : ℝ) :
-    Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
-  have hLaw : HasLaw X (gaussianReal P[X] Var[X; P].toNNReal) P :=
-    ⟨hX.aemeasurable, hX.map_eq_gaussianReal⟩
-  simpa only [Function.comp_def] using
-    hLaw.integrable_comp (ProbabilityTheory.integrable_exp_mul_gaussianReal t)
-
 /-- The exact exponential-integrability domain of a real Gaussian random variable is all of the
 real line. -/
 theorem integrableExpSet_gaussianReal (hX : HasGaussianLaw X P) :
-    integrableExpSet X P = Set.univ := by
-  apply Set.eq_univ_of_forall
-  intro t
-  simpa only [integrableExpSet, Set.mem_ofPred_eq] using hX.integrable_exp_mul_gaussianReal t
+    integrableExpSet X P = Set.univ :=
+  (TauCeti.Probability.HasLaw.integrableExpSet_eq hX.hasLaw_gaussianReal).trans
+    integrableExpSet_id_gaussianReal
+
+/-- Every real exponential moment of a real Gaussian random variable is integrable. -/
+theorem integrable_exp_mul_gaussianReal (hX : HasGaussianLaw X P) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
+  have ht : t ∈ integrableExpSet X P := by
+    rw [hX.integrableExpSet_gaussianReal]
+    exact Set.mem_univ t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq] using ht
 
 end HasGaussianLaw
 

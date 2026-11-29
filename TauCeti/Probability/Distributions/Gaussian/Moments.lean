@@ -248,9 +248,9 @@ theorem integral_sq_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
 /-- The fourth centered moment of a real Gaussian random variable. -/
 theorem integral_sub_pow_four_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
     ∫ ω, (X ω - m) ^ 4 ∂P = 3 * (v : ℝ) ^ 2 := by
-  have hfour : (2 * 2 - 1 : ℕ)‼ = 3 := by norm_num [Nat.doubleFactorial]
-  simpa only [hfour, Nat.reduceMul, Nat.cast_ofNat, mul_comm] using
-    hX.integral_sub_pow_two_mul_gaussianReal 2
+  rw [← Function.comp_def (f := fun x : ℝ ↦ (x - m) ^ 4),
+    hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sub_pow_four_gaussianReal]
 
 /-- The odd centered moments of a real Gaussian random variable vanish. -/
 theorem integral_sub_pow_two_mul_add_one_gaussianReal
@@ -269,8 +269,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- The odd central moments of a real Gaussian random variable vanish. -/
 theorem centralMoment_two_mul_add_one_gaussianReal
     (hX : HasGaussianLaw X P) (n : ℕ) : centralMoment X (2 * n + 1) P = 0 := by
-  have hLaw : HasLaw X (gaussianReal P[X] Var[X; P].toNNReal) P :=
-    ⟨hX.aemeasurable, hX.map_eq_gaussianReal⟩
+  have hLaw := hX.hasLaw_gaussianReal
   exact (TauCeti.centralMoment_eq_integral_sub_pow hLaw.integral_gaussianReal _).trans
     (hLaw.integral_sub_pow_two_mul_add_one_gaussianReal n)
 

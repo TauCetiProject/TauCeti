@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
+
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 /-!
 # Integrability and `L²` membership of polynomials against a Gaussian measure
@@ -138,13 +139,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 is integrable. -/
 theorem integrable_sub_pow_gaussianReal (hX : HasGaussianLaw X P) (a : ℝ) (n : ℕ) :
     Integrable (fun ω ↦ (X ω - a) ^ n) P := by
-  let _ := hX.isProbabilityMeasure
-  have hXa : MemLp (fun ω ↦ X ω - a) (n : ℝ≥0∞) P :=
-    (hX.memLp (by simp)).sub (memLp_const a)
-  have hmeas : AEStronglyMeasurable (fun ω ↦ (X ω - a) ^ n) P :=
-    ((hX.aemeasurable.sub_const a).pow_const n).aestronglyMeasurable
-  rw [← integrable_norm_iff hmeas]
-  simpa only [norm_pow] using hXa.integrable_norm_pow'
+  exact (gaussianReal_sub_const hX.hasLaw_gaussianReal a).integrable_fun_comp
+    (TauCeti.integrable_pow_gaussianReal _ _ n)
 
 /-- Every natural power of the absolute deviation of a real Gaussian random variable from any
 fixed center is integrable. -/

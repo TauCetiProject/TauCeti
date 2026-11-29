@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Mean and variance of real Gaussian random variables
@@ -17,6 +17,8 @@ with that law.
 
 * `ProbabilityTheory.HasLaw.integral_gaussianReal` identifies the expectation with `m`.
 * `ProbabilityTheory.HasLaw.variance_gaussianReal` identifies the variance with `v`.
+* `ProbabilityTheory.HasGaussianLaw.hasLaw_gaussianReal` identifies the canonical parameterized
+  Gaussian law of a real Gaussian random variable.
 -/
 
 public section
@@ -39,3 +41,16 @@ theorem variance_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
   rw [hX.variance_eq, variance_id_gaussianReal]
 
 end ProbabilityTheory.HasLaw
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+open MeasureTheory
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A real Gaussian random variable has the Gaussian law parameterized by its mean and variance. -/
+theorem hasLaw_gaussianReal (hX : HasGaussianLaw X P) :
+    HasLaw X (gaussianReal P[X] Var[X; P].toNNReal) P :=
+  ⟨hX.aemeasurable, hX.map_eq_gaussianReal⟩
+
+end ProbabilityTheory.HasGaussianLaw
