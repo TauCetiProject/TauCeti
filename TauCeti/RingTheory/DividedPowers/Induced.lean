@@ -21,8 +21,9 @@ Mathlib's `DividedPowers.ofInjective` induces divided powers on an ideal `I` of 
 injective ring map `f : A →+* B`, from divided powers on `I.map f`, provided that each divided
 power `hJ.dpow n (f x)` with `x ∈ I` is the image of an element of `A` which lies in `I` when
 `n ≠ 0`. This file shows that this condition only has to be checked on a set of generators of
-`I` that `f` maps into `J`; that `f` is then a divided power morphism is
-`DividedPowers.isDPMorphism_ofInjective`, in `TauCeti.RingTheory.DividedPowers.DPMorphism`.
+`I` that `f` maps into `J`. When every factorial is a regular element of `B`, `f` is then a
+divided power morphism by `DividedPowers.isDPMorphism_of_isSMulRegular_factorial`, in
+`TauCeti.RingTheory.DividedPowers.DPMorphism`.
 
 Divided powers are unique on an ideal of a ring in which every factorial is a regular element,
 since `n! • dpow n x = x ^ n`; this applies to every subring of a ring in which the factorials are
