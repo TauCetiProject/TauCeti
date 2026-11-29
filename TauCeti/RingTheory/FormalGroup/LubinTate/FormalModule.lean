@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
-import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -26,12 +26,17 @@ is a homomorphism of formal modules `F_g → F_f`, and every homomorphism of for
 and add as `F_f([a]_(f, g), [b]_(f, g)) = [a + b]_(f, g)`, and `[a]_(f, f)` is the action `[a]_f`.
 For a unit `u` of `O`, `[u]_(f, g)` is an isomorphism with inverse `[u⁻¹]_(g, f)`, transporting the
 formal module structure of `F_g` to that of `F_f`. For `u = 1` it is the unique strict isomorphism
-`F_g → F_f` commuting with `f` and `g`. So up to a unique strict isomorphism the Lubin–Tate formal
-module depends only on `π`, not on the chosen series.
+of formal modules `F_g → F_f`, that is, the unique strict isomorphism of formal group laws carrying
+the formal module structure of `F_g` to that of `F_f`; equivalently, intertwining `g` with `f`.
+So up to a unique strict isomorphism the Lubin–Tate formal module depends only on `π`, not on the
+chosen series. These comparisons are compatible with base change along `φ : O → O'` whenever
+`φ π` is a uniformizer of the discrete valuation ring `O'` and the image of `f` is Lubin–Tate
+for it.
 
-We use `TauCeti.exists_lubinTate_interpolation`. Composition of its solutions corresponds on
-linear terms to matrix multiplication. In particular the two ternary series in the associative
-law both interpolate the sum of the three variables.
+We use the solutions `TauCeti.IsLubinTateInterpolant` of Lubin–Tate interpolation
+(`TauCeti.exists_lubinTate_interpolation`). Composition of solutions corresponds on linear terms
+to matrix multiplication. In particular the two ternary series in the associative law both
+interpolate the sum of the three variables.
 
 ## Main definitions
 
@@ -48,10 +53,14 @@ law both interpolate the sum of the three variables.
 * `TauCeti.IsLubinTateSeries.formalModuleHom_comp_formalModuleHom` and
   `TauCeti.IsLubinTateSeries.formalModuleHom_add`: composition and addition of the `[a]_(f, g)`.
 * `TauCeti.IsLubinTateSeries.eq_formalGroupIso_one`: `[1]_(f, g)` is the unique strict
-  isomorphism `F_g → F_f` commuting with `f` and `g`.
+  isomorphism of formal modules `F_g → F_f`.
+* `TauCeti.IsLubinTateSeries.eq_formalGroupIso_iff`: `[u]_(f, g)` is the unique isomorphism
+  `F_g → F_f` with linear coefficient `u` intertwining `g` with `f`.
 * `TauCeti.IsLubinTateSeries.formalModule_conj_formalGroupIso`: `[u]_(f, g)` is an isomorphism of
   formal modules.
-* `TauCeti.IsLubinTateSeries.map_formalModuleHom`: the construction commutes with base change.
+* `TauCeti.IsLubinTateSeries.map_formalModuleHom_toPowerSeries`: the construction commutes with
+  base change along `φ : O → O'`, when `φ π` is a uniformizer of `O'` and the image of `f` is
+  Lubin–Tate for it.
 
 ## References
 
@@ -67,56 +76,7 @@ namespace TauCeti.IsLubinTateSeries
 
 open MvPowerSeries IsLocalRing
 
-variable {O σ τ : Type*} [CommRing O]
-
-/-- A solution of the interpolation problem `f ∘ H = H ∘ g` for the linear form `a`. -/
-private structure Solution (f g : PowerSeries O) (a : σ → O) (H : MvPowerSeries σ O) : Prop where
-  const : constantCoeff H = 0
-  linear (i : σ) : coeff (Finsupp.single i 1) H = a i
-  intertwine : f.subst H = H.subst fun i ↦ g.toMvPowerSeries i
-
-private theorem solution_X [DecidableEq σ] {f : PowerSeries O}
-    (hf : f.constantCoeff = 0) (i : σ) :
-    Solution f f (fun j ↦ if j = i then 1 else 0) (X i) :=
-  ⟨constantCoeff_X i, fun j ↦ coeff_index_single_X i j, by
-    rw [subst_X (.toMvPowerSeries hf), PowerSeries.toMvPowerSeries_eq_subst]⟩
-
-private theorem Solution.comp [Fintype σ] {f g h : PowerSeries O}
-    (hg : g.constantCoeff = 0) (hh : h.constantCoeff = 0) {a : σ → O}
-    {H : MvPowerSeries σ O} (hH : Solution f g a H)
-    {b : σ → τ → O} {G : σ → MvPowerSeries τ O} (hG : ∀ i, Solution g h (b i) (G i)) :
-    Solution f h (fun j ↦ ∑ i, a i * b i j) (H.subst G) := by
-  have hG₀ := fun i ↦ (hG i).const
-  have hs := hasSubst_of_constantCoeff_zero hG₀
-  refine ⟨constantCoeff_subst_eq_zero hs hG₀ hH.const, fun j ↦ ?_, ?_⟩
-  · have hd := congrArg constantCoeff (pderiv_subst hs H j)
-    simp only [map_sum, map_mul, constantCoeff_subst_of_constantCoeff_zero hs hG₀,
-      Algebra.algebraMap_self_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_pderiv,
-      zero_add, Finsupp.zero_apply, Nat.cast_zero, mul_one, hH.linear,
-      (hG _).linear] at hd
-    exact hd
-  · rw [← subst_powerSeriesSubst hs (.of_constantCoeff_zero hH.const), hH.intertwine,
-      subst_comp_subst_apply (.toMvPowerSeries hg) hs,
-      subst_comp_subst_apply hs (.toMvPowerSeries hh)]
-    congr 1
-    funext i
-    rw [PowerSeries.subst_toMvPowerSeries hs, (hG i).intertwine]
-
-private theorem Solution.pair {f g : PowerSeries O} (hf : f.constantCoeff = 0)
-    (hg : g.constantCoeff = 0) {F : MvPowerSeries (Fin 2) O} (hF : Solution f f (fun _ ↦ 1) F)
-    {a b : τ → O} {x y : MvPowerSeries τ O} (hx : Solution f g a x) (hy : Solution f g b y) :
-    Solution f g (fun j ↦ a j + b j) (F.subst ![x, y]) := by
-  have h : ∀ i : Fin 2, Solution f g (![a, b] i) (![x, y] i) :=
-    Fin.forall_fin_two.mpr ⟨hx, hy⟩
-  simpa [Fin.sum_univ_two] using hF.comp hf hg h
-
-private theorem Solution.unary {f g h : PowerSeries O} (hg : g.constantCoeff = 0)
-    (hh : h.constantCoeff = 0) {a : O} {u : PowerSeries O} (hu : Solution f g (fun _ : Unit ↦ a) u)
-    {b : τ → O} {x : MvPowerSeries τ O} (hx : Solution g h b x) :
-    Solution f h (fun j ↦ a * b j) (u.subst x) := by
-  simpa [PowerSeries.subst_def] using hu.comp hg hh (fun _ ↦ hx)
-
-variable [IsDomain O] [IsDiscreteValuationRing O]
+variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 variable {π : O} {f g h : PowerSeries O}
 variable (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
   (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)
@@ -124,68 +84,48 @@ variable (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
 
 include hf hπ
 
-include hg in
-private theorem existsUnique_solution [Finite σ] (a : σ → O) :
-    ∃! H, Solution f g a H := by
-  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero hf.exponent_ne_zero
-  obtain ⟨H, h, hu, _⟩ := exists_lubinTate_interpolation hπ hf hg (FractionRing O) a
-  simp only [← PowerSeries.toMvPowerSeries_eq_subst] at h hu
-  exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦ hu G hG.const hG.linear hG.intertwine⟩
-
-include hg in
-private def interpolant [Finite σ] (a : σ → O) : MvPowerSeries σ O :=
-  (existsUnique_solution hf hg hπ a).choose
-
-include hg in
-private theorem solution_interpolant [Finite σ] (a : σ → O) :
-    Solution f g a (interpolant hf hg hπ a) :=
-  (existsUnique_solution hf hg hπ a).choose_spec.1
-
-include hg in
-private theorem Solution.eq [Finite σ] {a : σ → O} {H G : MvPowerSeries σ O}
-    (hH : Solution f g a H) (hG : Solution f g a G) : H = G :=
-  (existsUnique_solution hf hg hπ a).unique hH hG
-
 /-- The formal group law determined by a Lubin–Tate series for a uniformizer. -/
 def formalGroup : FormalGroup O where
-  toPowerSeries := interpolant hf hf hπ (fun _ ↦ 1)
-  zero_constantCoeff := (solution_interpolant hf hf hπ _).const
-  lin_coeff_X := (solution_interpolant hf hf hπ _).linear 0
-  lin_coeff_Y := (solution_interpolant hf hf hπ _).linear 1
+  toPowerSeries := hf.interpolant hf hπ (fun _ ↦ 1)
+  zero_constantCoeff := (hf.isLubinTateInterpolant_interpolant hf hπ _).constantCoeff_eq_zero
+  lin_coeff_X := (hf.isLubinTateInterpolant_interpolant hf hπ _).coeff_single 0
+  lin_coeff_Y := (hf.isLubinTateInterpolant_interpolant hf hπ _).coeff_single 1
   assoc := by
     have h₀ := hf.constantCoeff_eq_zero
-    have h := solution_interpolant hf hf hπ (fun _ : Fin 2 ↦ 1)
-    have x := solution_X h₀ (σ := Fin 3)
-    apply Solution.eq hf hf hπ (h.pair h₀ h₀ (h.pair h₀ h₀ (x 0) (x 1)) (x 2))
-    simpa only [add_assoc] using h.pair h₀ h₀ (x 0) (h.pair h₀ h₀ (x 1) (x 2))
+    have h := hf.isLubinTateInterpolant_interpolant hf hπ (fun _ : Fin 2 ↦ 1)
+    have x := isLubinTateInterpolant_X h₀ (σ := Fin 3)
+    apply IsLubinTateInterpolant.unique hf hf hπ
+      (h.subst_pair h₀ h₀ (h.subst_pair h₀ h₀ (x 0) (x 1)) (x 2))
+    simpa only [add_assoc] using h.subst_pair h₀ h₀ (x 0) (h.subst_pair h₀ h₀ (x 1) (x 2))
 
 private theorem solution_formalGroup :
-    Solution f f (fun _ ↦ 1) (hf.formalGroup hπ).toPowerSeries :=
-  solution_interpolant hf hf hπ _
+    IsLubinTateInterpolant f f (fun _ ↦ 1) (hf.formalGroup hπ).toPowerSeries :=
+  hf.isLubinTateInterpolant_interpolant hf hπ _
 
 instance : (hf.formalGroup hπ).IsComm where
   comm := by
     have h₀ := hf.constantCoeff_eq_zero
     have h := solution_formalGroup hf hπ
-    have x := solution_X h₀ (σ := Fin 2)
-    apply Solution.eq hf hf hπ h
-    convert h.pair h₀ h₀ (x 1) (x 0) using 1
+    have x := isLubinTateInterpolant_X h₀ (σ := Fin 2)
+    apply IsLubinTateInterpolant.unique hf hf hπ h
+    convert h.subst_pair h₀ h₀ (x 1) (x 0) using 1
     funext i
     fin_cases i <;> simp
 
 /-- The interpolation solution with linear coefficient `a`, as a homomorphism `F_g → F_f`. -/
 private def hom (a : O) : FormalGroupHom (hg.formalGroup hπ) (hf.formalGroup hπ) where
-  toPowerSeries := interpolant hf hg hπ (fun _ : Unit ↦ a)
-  zero_constantCoeff := (solution_interpolant hf hg hπ _).const
+  toPowerSeries := hf.interpolant hg hπ (fun _ : Unit ↦ a)
+  zero_constantCoeff := (hf.isLubinTateInterpolant_interpolant hg hπ _).constantCoeff_eq_zero
   hom := by
     have hf₀ := hf.constantCoeff_eq_zero
     have hg₀ := hg.constantCoeff_eq_zero
-    have u := solution_interpolant hf hg hπ (fun _ : Unit ↦ a)
-    have x := solution_X hg₀ (σ := Fin 2)
-    apply Solution.eq hf hg hπ (u.unary hg₀ hg₀ (solution_formalGroup hg hπ))
+    have u := hf.isLubinTateInterpolant_interpolant hg hπ (fun _ : Unit ↦ a)
+    have x := isLubinTateInterpolant_X hg₀ (σ := Fin 2)
+    apply IsLubinTateInterpolant.unique hf hg hπ
+      (u.powerSeries_subst hg₀ hg₀ (solution_formalGroup hg hπ))
     simp only [PowerSeries.toMvPowerSeries_eq_subst]
-    have hp := (solution_formalGroup hf hπ).pair hf₀ hg₀
-      (u.unary hg₀ hg₀ (x 0)) (u.unary hg₀ hg₀ (x 1))
+    have hp := (solution_formalGroup hf hπ).subst_pair hf₀ hg₀
+      (u.powerSeries_subst hg₀ hg₀ (x 0)) (u.powerSeries_subst hg₀ hg₀ (x 1))
     convert hp using 1
     · funext i
       fin_cases i <;> simp
@@ -194,33 +134,37 @@ private def hom (a : O) : FormalGroupHom (hg.formalGroup hπ) (hf.formalGroup h�
       fin_cases i <;> rfl
 
 private theorem solution_hom (a : O) :
-    Solution f g (fun _ : Unit ↦ a) (hom hf hg hπ a).toPowerSeries :=
-  solution_interpolant hf hg hπ _
+    IsLubinTateInterpolant f g (fun _ : Unit ↦ a) (hom hf hg hπ a).toPowerSeries :=
+  hf.isLubinTateInterpolant_interpolant hg hπ _
+
+include hg hh in
+private theorem hom_comp (a b : O) :
+    (hom hf hg hπ a).comp (hom hg hh hπ b) = hom hf hh hπ (a * b) := by
+  apply FormalGroupHom.ext
+  rw [FormalGroupHom.comp_toPowerSeries]
+  exact ((solution_hom hf hg hπ a).powerSeries_subst hg.constantCoeff_eq_zero
+    hh.constantCoeff_eq_zero (solution_hom hg hh hπ b)).unique hf hh hπ (solution_hom hf hh hπ _)
+
+private theorem hom_add (a b : O) :
+    (hom hf hg hπ (a + b)).toPowerSeries =
+      subst ![(hom hf hg hπ a).toPowerSeries, (hom hf hg hπ b).toPowerSeries]
+        (hf.formalGroup hπ).toPowerSeries :=
+  (solution_hom hf hg hπ (a + b)).unique hf hg hπ
+    ((solution_formalGroup hf hπ).subst_pair hf.constantCoeff_eq_zero hg.constantCoeff_eq_zero
+      (solution_hom hf hg hπ a) (solution_hom hf hg hπ b))
 
 /-- The formal module on the Lubin–Tate law. Its scalar endomorphisms interpolate `aX`. -/
 def formalModule : FormalModule O (hf.formalGroup hπ) where
   isComm := inferInstance
   act := hom hf hf hπ
-  coeff_one_act a := (solution_hom hf hf hπ a).linear ()
+  coeff_one_act a := (solution_hom hf hf hπ a).coeff_single ()
   act_one := by
     apply FormalGroupHom.ext
     rw [FormalGroupHom.id_toPowerSeries]
-    apply Solution.eq hf hf hπ (solution_hom hf hf hπ 1)
-    simpa [PowerSeries.X_apply] using solution_X hf.constantCoeff_eq_zero ()
-  act_mul a b := by
-    apply FormalGroupHom.ext
-    rw [FormalGroupHom.comp_toPowerSeries]
-    exact Solution.eq hf hf hπ (solution_hom hf hf hπ (a * b))
-      ((solution_hom hf hf hπ a).unary hf.constantCoeff_eq_zero hf.constantCoeff_eq_zero
-        (solution_hom hf hf hπ b))
-  act_add a b :=
-    Solution.eq hf hf hπ (solution_hom hf hf hπ (a + b))
-      ((solution_formalGroup hf hπ).pair hf.constantCoeff_eq_zero hf.constantCoeff_eq_zero
-        (solution_hom hf hf hπ a) (solution_hom hf hf hπ b))
-
-private theorem solution_act (a : O) :
-    Solution f f (fun _ : Unit ↦ a) ((hf.formalModule hπ).act a).toPowerSeries :=
-  solution_hom hf hf hπ a
+    apply (solution_hom hf hf hπ 1).unique hf hf hπ
+    simpa [PowerSeries.X_apply] using isLubinTateInterpolant_X hf.constantCoeff_eq_zero ()
+  act_mul a b := (hom_comp hf hf hf hπ a b).symm
+  act_add := hom_add hf hf hπ
 
 /-! ### Homomorphisms between Lubin–Tate modules -/
 
@@ -229,36 +173,37 @@ two Lubin–Tate series for the same uniformizer: the unique series with zero co
 linear coefficient `a` satisfying `f ∘ [a]_(f, g) = [a]_(f, g) ∘ g`. -/
 def formalModuleHom (a : O) : FormalModule.Hom (hg.formalModule hπ) (hf.formalModule hπ) where
   toFormalGroupHom := hom hf hg hπ a
-  comp_act b := by
-    have hf₀ := hf.constantCoeff_eq_zero
-    have hg₀ := hg.constantCoeff_eq_zero
-    apply FormalGroupHom.ext
-    simp only [FormalGroupHom.comp_toPowerSeries]
-    apply Solution.eq hf hg hπ ((solution_hom hf hg hπ a).unary hg₀ hg₀ (solution_hom hg hg hπ b))
-    simpa only [mul_comm b a] using
-      (solution_act hf hπ b).unary hf₀ hg₀ (solution_hom hf hg hπ a)
+  comp_act b := ((hom_comp hf hg hg hπ a b).trans (congrArg (hom hf hg hπ) (mul_comm a b))).trans
+    (hom_comp hf hf hg hπ b a).symm
 
 /-- `[a]_(f, f)` is the action `[a]_f` of the Lubin–Tate module of `f`. -/
 @[simp]
 theorem formalModuleHom_self_toFormalGroupHom (a : O) :
     (hf.formalModuleHom hf hπ a).toFormalGroupHom = (hf.formalModule hπ).act a := (rfl)
 
+/-- `[1]_(f, f)` is the identity of the Lubin–Tate module of `f`. -/
+@[simp]
+theorem formalModuleHom_self_one :
+    hf.formalModuleHom hf hπ 1 = FormalModule.Hom.id (hf.formalModule hπ) := by
+  ext : 1
+  simp
+
 /-- The series `[a]_(f, g)` is characterized by its tangent coefficient and the functional
 equation `f ∘ [a]_(f, g) = [a]_(f, g) ∘ g` among series fixing the origin. -/
 theorem formalModuleHom_eq_iff (a : O) (u : PowerSeries O) :
     (hf.formalModuleHom hg hπ a).toPowerSeries = u ↔
       u.constantCoeff = 0 ∧ u.coeff 1 = a ∧ f.subst u = u.subst g := by
-  have hu : Solution f g (fun _ : Unit ↦ a) (hf.formalModuleHom hg hπ a).toPowerSeries :=
+  have hu : IsLubinTateInterpolant f g (fun _ : Unit ↦ a)
+      (hf.formalModuleHom hg hπ a).toPowerSeries :=
     solution_hom hf hg hπ a
-  have hx (i : Unit) : g.toMvPowerSeries i = g := by
-    cases i
-    rw [PowerSeries.toMvPowerSeries_eq_subst, ← PowerSeries.X_apply, PowerSeries.X_subst]
   constructor
   · rintro rfl
-    exact ⟨hu.const, hu.linear (), by simpa only [hx, ← PowerSeries.subst_def] using hu.intertwine⟩
+    exact ⟨hu.constantCoeff_eq_zero, hu.coeff_single (), by
+      simpa only [PowerSeries.toMvPowerSeries_unit, ← PowerSeries.subst_def] using hu.subst_eq⟩
   · rintro ⟨h₀, h₁, h⟩
-    apply Solution.eq hf hg hπ hu
-    exact ⟨h₀, fun _ ↦ h₁, by simpa only [hx, ← PowerSeries.subst_def] using h⟩
+    apply hu.unique hf hg hπ
+    exact ⟨h₀, fun _ ↦ h₁, by
+      simpa only [PowerSeries.toMvPowerSeries_unit, ← PowerSeries.subst_def] using h⟩
 
 /-- The linear coefficient of `[a]_(f, g)` is `a`. -/
 @[simp]
@@ -273,18 +218,15 @@ theorem formalModuleHom_comp_formalModuleHom (a b : O) :
     (hf.formalModuleHom hg hπ a).comp (hg.formalModuleHom hh hπ b) =
       hf.formalModuleHom hh hπ (a * b) := by
   ext : 1
-  rw [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries]
-  exact Solution.eq hf hh hπ ((solution_hom hf hg hπ a).unary hg.constantCoeff_eq_zero
-    hh.constantCoeff_eq_zero (solution_hom hg hh hπ b)) (solution_hom hf hh hπ (a * b))
+  rw [FormalModule.Hom.comp_toFormalGroupHom]
+  exact congrArg FormalGroupHom.toPowerSeries (hom_comp hf hg hh hπ a b)
 
 /-- `F_f([a]_(f, g), [b]_(f, g)) = [a + b]_(f, g)`. -/
 theorem formalModuleHom_add (a b : O) :
     (hf.formalModuleHom hg hπ (a + b)).toPowerSeries =
       subst ![(hf.formalModuleHom hg hπ a).toPowerSeries,
         (hf.formalModuleHom hg hπ b).toPowerSeries] (hf.formalGroup hπ).toPowerSeries :=
-  Solution.eq hf hg hπ (solution_hom hf hg hπ (a + b))
-    ((solution_formalGroup hf hπ).pair hf.constantCoeff_eq_zero hg.constantCoeff_eq_zero
-      (solution_hom hf hg hπ a) (solution_hom hf hg hπ b))
+  hom_add hf hg hπ a b
 
 /-- `[0]_(f, g) = 0`. -/
 @[simp]
@@ -299,8 +241,8 @@ theorem formalModuleHom_zero : (hf.formalModuleHom hg hπ 0).toPowerSeries = 0 :
 with `f` among series fixing the origin. -/
 theorem formalModule_act_eq_iff (a : O) (u : PowerSeries O) :
     ((hf.formalModule hπ).act a).toPowerSeries = u ↔
-      u.constantCoeff = 0 ∧ u.coeff 1 = a ∧ f.subst u = u.subst f :=
-  hf.formalModuleHom_eq_iff hf hπ a u
+      u.constantCoeff = 0 ∧ u.coeff 1 = a ∧ f.subst u = u.subst f := by
+  simpa only [formalModuleHom_self_toFormalGroupHom] using hf.formalModuleHom_eq_iff hf hπ a u
 
 /-- Multiplication by the uniformizer on the Lubin–Tate formal module is the given series. -/
 @[simp]
@@ -313,7 +255,7 @@ theorem eq_formalGroup_iff (G : FormalGroup O) :
   refine ⟨fun e ↦ e ▸ ⟨(hf.formalModule hπ).act π, hf.formalModule_act_uniformizer hπ⟩, ?_⟩
   rintro ⟨u, rfl⟩
   apply FormalGroup.ext
-  apply Solution.eq hf hf hπ _ (solution_formalGroup hf hπ)
+  apply IsLubinTateInterpolant.unique hf hf hπ _ (solution_formalGroup hf hπ)
   exact ⟨G.zero_constantCoeff, Fin.forall_fin_two.mpr ⟨G.lin_coeff_X, G.lin_coeff_Y⟩, u.hom⟩
 
 /-- On the Lubin–Tate law the action of the uniformizer determines the entire scalar action. -/
@@ -363,15 +305,15 @@ def formalGroupIso (u : Oˣ) : FormalGroupIso (hg.formalGroup hπ) (hf.formalGro
   .ofSubstEqX (hf.formalModuleHom hg hπ u).toFormalGroupHom
     (hg.formalModuleHom hf hπ ↑u⁻¹).toFormalGroupHom
     (by
-      rw [← FormalGroupHom.comp_toPowerSeries, ← FormalModule.Hom.comp_toFormalGroupHom,
-        formalModuleHom_comp_formalModuleHom hf hg hf, Units.mul_inv,
-        formalModuleHom_self_toFormalGroupHom, FormalModule.act_one,
-        FormalGroupHom.id_toPowerSeries])
+      simpa only [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries,
+        Units.mul_inv, formalModuleHom_self_one, FormalModule.Hom.id_toFormalGroupHom,
+        FormalGroupHom.id_toPowerSeries] using congrArg (·.toPowerSeries)
+          (hf.formalModuleHom_comp_formalModuleHom hg hf hπ u ↑u⁻¹))
     (by
-      rw [← FormalGroupHom.comp_toPowerSeries, ← FormalModule.Hom.comp_toFormalGroupHom,
-        formalModuleHom_comp_formalModuleHom hg hf hg, Units.inv_mul,
-        formalModuleHom_self_toFormalGroupHom, FormalModule.act_one,
-        FormalGroupHom.id_toPowerSeries])
+      simpa only [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries,
+        Units.inv_mul, formalModuleHom_self_one, FormalModule.Hom.id_toFormalGroupHom,
+        FormalGroupHom.id_toPowerSeries] using congrArg (·.toPowerSeries)
+          (hg.formalModuleHom_comp_formalModuleHom hf hg hπ ↑u⁻¹ u))
 
 @[simp]
 theorem formalGroupIso_toHom (u : Oˣ) :
@@ -384,6 +326,7 @@ theorem formalGroupIso_invHom (u : Oˣ) :
   FormalGroupIso.ofSubstEqX_invHom _ _ _ _
 
 /-- The isomorphism `[u]_(f, g)` is strict exactly when `u = 1`. -/
+@[simp]
 theorem isStrict_formalGroupIso_iff (u : Oˣ) : (hf.formalGroupIso hg hπ u).IsStrict ↔ u = 1 :=
   ⟨fun h ↦ Units.ext (by simpa using h.coeff_one), by rintro rfl; exact ⟨by simp⟩⟩
 
@@ -407,11 +350,15 @@ theorem eq_formalGroupIso_iff (e : FormalGroupIso (hg.formalGroup hπ) (hf.forma
     rw [formalGroupIso_toHom]
     exact ((hf.formalModuleHom_eq_iff hg hπ u _).2 ⟨e.toHom.zero_constantCoeff, h₁, h⟩).symm
 
-/-- `[1]_(f, g)` is the unique strict isomorphism `F_g → F_f` intertwining `g` with `f`. -/
+/-- `[1]_(f, g)` is the unique strict isomorphism `F_g → F_f` of formal modules: the only strict
+isomorphism of formal group laws carrying the formal module structure of `F_g` to that of
+`F_f`. -/
 theorem eq_formalGroupIso_one (e : FormalGroupIso (hg.formalGroup hπ) (hf.formalGroup hπ))
-    [e.IsStrict] (h : f.subst e.toHom.toPowerSeries = e.toHom.toPowerSeries.subst g) :
-    e = hf.formalGroupIso hg hπ 1 :=
-  (hf.eq_formalGroupIso_iff hg hπ e 1).2 ⟨FormalGroupIso.IsStrict.coeff_one, h⟩
+    [e.IsStrict] (h : (hg.formalModule hπ).conj e = hf.formalModule hπ) :
+    e = hf.formalGroupIso hg hπ 1 := by
+  refine (hf.eq_formalGroupIso_iff hg hπ e 1).2 ⟨FormalGroupIso.IsStrict.coeff_one, ?_⟩
+  have hπe := congrArg FormalGroupHom.toPowerSeries ((FormalModule.eq_conj_iff _ _ _).1 h.symm π)
+  simpa only [FormalGroupHom.comp_toPowerSeries, formalModule_act_uniformizer] using hπe.symm
 
 /-- `[u]_(f, g)` carries the formal module structure of `F_g` to that of `F_f`. -/
 @[simp]
@@ -441,49 +388,48 @@ theorem formalGroupIso_trans_formalGroupIso (u v : Oˣ) :
     (hg.formalGroupIso hh hπ v).trans (hf.formalGroupIso hg hπ u) =
       hf.formalGroupIso hh hπ (u * v) := by
   ext : 1
-  rw [FormalGroupIso.trans_toHom, formalGroupIso_toHom, formalGroupIso_toHom,
-    ← FormalModule.Hom.comp_toFormalGroupHom, formalModuleHom_comp_formalModuleHom,
-    formalGroupIso_toHom, Units.val_mul]
+  simpa only [FormalGroupIso.trans_toHom, formalGroupIso_toHom,
+    FormalModule.Hom.comp_toFormalGroupHom, Units.val_mul] using
+    congrArg FormalModule.Hom.toFormalGroupHom
+      (hf.formalModuleHom_comp_formalModuleHom hg hh hπ u v)
 
 section BaseChange
 
 variable {O' : Type*} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
   (φ : O →+* O')
   (hf' : IsLubinTateSeries (φ π) (Nat.card (ResidueField O')) (f.map φ))
-  (hg' : IsLubinTateSeries (φ π) (Nat.card (ResidueField O')) (g.map φ))
   (hπ' : Irreducible (φ π))
 
-/-- Base change of the Lubin–Tate law when the image series is Lubin–Tate for the
-image uniformizer. -/
+/-- Base change of the Lubin–Tate law along `φ : O → O'`, when `φ π` is a uniformizer of `O'` and
+the image series is Lubin–Tate for it. -/
 theorem map_formalGroup : (hf.formalGroup hπ).map φ = hf'.formalGroup hπ' := by
   apply (hf'.eq_formalGroup_iff hπ' _).2
   exact ⟨((hf.formalModule hπ).act π).map φ, by simp⟩
 
-/-- In the base-changed coordinates, the series `[φ a]_(f', g')` is the image of `[a]_(f, g)`. -/
-theorem map_formalModuleHom (a : O) :
+include hg in
+/-- Base change of `[a]_(f, g)` along `φ : O → O'`, when `φ π` is a uniformizer of `O'` and the
+image of `f` is Lubin–Tate for it: then so is the image of `g` (`TauCeti.IsLubinTateSeries.map`),
+and the image of `[a]_(f, g)` is `[φ a]_(f', g')` for the images `f'` and `g'` of `f` and `g`. -/
+theorem map_formalModuleHom_toPowerSeries (a : O) :
     (hf.formalModuleHom hg hπ a).toPowerSeries.map φ =
-      (hf'.formalModuleHom hg' hπ' (φ a)).toPowerSeries := by
-  let u := (hf.formalModuleHom hg hπ a).toFormalGroupHom
-  apply ((hf'.formalModuleHom_eq_iff hg' hπ' (φ a) _).2 ?_).symm
-  refine ⟨by simpa only [FormalGroupHom.map_toPowerSeries] using (u.map φ).zero_constantCoeff,
-    ?_, ?_⟩
-  · simp only [PowerSeries.coeff_map, coeff_one_formalModuleHom]
-  · simpa only [FormalGroupHom.map_comp, FormalGroupHom.comp_toPowerSeries,
-      FormalGroupHom.map_toPowerSeries, formalModule_act_uniformizer] using
-      congrArg (fun v ↦ (v.map φ).toPowerSeries) ((hf.formalModuleHom hg hπ a).comp_act π).symm
+      (hf'.formalModuleHom (hg.map φ hf hf' (hφ :=
+        TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit))
+        hπ' (φ a)).toPowerSeries := by
+  obtain ⟨h₀, h₁, h⟩ := (hf.formalModuleHom_eq_iff hg hπ a _).1 rfl
+  refine ((hf'.formalModuleHom_eq_iff _ hπ' (φ a) _).2
+    ⟨?_, by rw [PowerSeries.coeff_map, h₁], ?_⟩).symm
+  · rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, h₀, map_zero]
+  · exact (PowerSeries.map_subst (.of_constantCoeff_zero' h₀) f).symm.trans
+      ((congrArg (PowerSeries.map φ) h).trans (PowerSeries.map_subst hg.hasSubst _))
 
-/-- In the base-changed coordinate, the scalar series for `φ a` is the image of that for `a`. -/
+/-- Base change of the scalar series for `a` along `φ : O → O'`, when `φ π` is a uniformizer of
+`O'` and the image of `f` is Lubin–Tate for it: it is the scalar series for `φ a`. -/
 theorem map_formalModule_act (a : O) :
     ((hf.formalModule hπ).act a).toPowerSeries.map φ =
-      ((hf'.formalModule hπ').act (φ a)).toPowerSeries :=
-  hf.map_formalModuleHom hf hπ φ hf' hf' hπ' a
-
-/-- In the base-changed coordinates, the comparison `[Units.map φ u]_(f', g')` is the image of
-`[u]_(f, g)`. -/
-theorem map_formalGroupIso (u : Oˣ) :
-    (hf.formalGroupIso hg hπ u).toHom.toPowerSeries.map φ =
-      (hf'.formalGroupIso hg' hπ' (Units.map φ u)).toHom.toPowerSeries := by
-  simpa using hf.map_formalModuleHom hg hπ φ hf' hg' hπ' u
+      ((hf'.formalModule hπ').act (φ a)).toPowerSeries := by
+  simpa only [formalModuleHom_self_toFormalGroupHom] using
+    hf.map_formalModuleHom_toPowerSeries hf hπ φ hf' hπ' a
 
 end BaseChange
 
