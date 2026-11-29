@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
@@ -41,6 +42,11 @@ It also upgrades Mathlib's ring equivalence between the infinite adele ring and 
 mixed space to a homeomorphism.  Each local factor is isometric to `ℝ` or `ℂ`, so the product
 equivalence and its inverse are continuous, and the norm of the mixed space
 (`NumberField.mixedEmbedding.norm`) is carried to the norm of the infinite adele ring.
+
+For a totally complex field `E`, every infinite place is complex, so its completion is identified
+with `ℂ`; `TauCeti.invSqrtTwo E` is the infinite adele with component `1/√2` at every infinite
+place, satisfying `2 * (invSqrtTwo E * invSqrtTwo E) = 1`
+(`TauCeti.two_mul_invSqrtTwo_mul_self`).
 -/
 
 public section
@@ -328,6 +334,8 @@ namespace TauCeti
 
 open NumberField
 
+section AdelicVector
+
 variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
 
@@ -365,5 +373,41 @@ theorem adelicVectorEquiv_symm_apply_snd {n : Type*} (x : n → AdeleRing R K) (
     ((adelicVectorEquiv R K n).symm x).2 i = (x i).2 := by
   simpa only [adelicVectorEquiv_apply] using
     congrArg (fun y ↦ (y i).2) ((adelicVectorEquiv R K n).apply_symm_apply x)
+
+end AdelicVector
+
+section InvSqrtTwo
+
+variable (E : Type*) [Field E] [IsTotallyComplex E]
+
+/-- The infinite adele `1/√2` of a totally complex field `E`: at every infinite place `w`, which
+is complex, its component is the element of the completion `E_w` sent to `1/√2` by the embedding
+`E_w ≃ ℂ` attached to `w`. -/
+noncomputable def invSqrtTwo : InfiniteAdeleRing E := fun w ↦
+  (InfinitePlace.Completion.ringEquivComplexOfIsComplex (IsTotallyComplex.isComplex w)).symm
+    ((√2)⁻¹ : ℝ)
+
+/-- The component of `invSqrtTwo E` at an infinite place `w`, read in `ℂ` through `w`, is
+`1/√2`. -/
+@[simp]
+theorem extensionEmbedding_invSqrtTwo (w : InfinitePlace E) :
+    InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) := by
+  rw [invSqrtTwo, ← InfinitePlace.Completion.ringEquivComplexOfIsComplex_apply
+    (IsTotallyComplex.isComplex w), RingEquiv.apply_symm_apply]
+
+/-- **`2 · r · r = 1`** for the infinite adele `r = 1/√2` of a totally complex field. -/
+theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := by
+  have hreal : (2 : ℝ) * ((√2)⁻¹ * (√2)⁻¹) = 1 := by
+    rw [← mul_inv, Real.mul_self_sqrt zero_le_two, mul_inv_cancel₀ two_ne_zero]
+  funext w
+  apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
+  simp only [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.ofNat_apply, map_mul, map_ofNat,
+    extensionEmbedding_invSqrtTwo]
+  change (2 : ℂ) * (((√2)⁻¹ : ℝ) * ((√2)⁻¹ : ℝ)) =
+    InfinitePlace.Completion.extensionEmbedding w 1
+  rw [map_one]
+  exact_mod_cast hreal
+
+end InvSqrtTwo
 
 end TauCeti
