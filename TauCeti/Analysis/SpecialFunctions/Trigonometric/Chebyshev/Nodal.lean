@@ -30,7 +30,7 @@ extreme points of `T n` on `[-1, 1]`.
 * `TauCeti.chebyshevRoot`: the Chebyshev points of the first kind.
 * `TauCeti.eval_T_real_chebyshevRoot`: for `n ≠ 0`, every `chebyshevRoot n i` is a zero of
   `T n`.
-* `TauCeti.injOn_chebyshevRoot`: the points `chebyshevRoot n i`, `i < n`, are distinct.
+* `TauCeti.chebyshevRoot_injOn`: the points `chebyshevRoot n i`, `i < n`, are distinct.
 * `TauCeti.chebyshevRoot_mem_Icc`: every `chebyshevRoot n i` lies in `[-1, 1]`.
 * `TauCeti.roots_T_real_eq_map_chebyshevRoot`: the roots of `T n` over `ℝ` are the points
   `chebyshevRoot n i`, `i < n`, each with multiplicity one.
@@ -77,7 +77,7 @@ theorem chebyshevRoot_mem_Icc (n i : ℕ) : chebyshevRoot n i ∈ Set.Icc (-1 : 
   exact cos_mem_Icc _
 
 /-- The Chebyshev points `chebyshevRoot n i`, `i < n`, are distinct. -/
-theorem injOn_chebyshevRoot (n : ℕ) : Set.InjOn (chebyshevRoot n) (Finset.range n) := by
+theorem chebyshevRoot_injOn (n : ℕ) : Set.InjOn (chebyshevRoot n) (Finset.range n) := by
   rw [funext (chebyshevRoot_def n)]
   exact (Finset.range n).nodup_map_iff_injOn.mp (roots_T_real_nodup n)
 
@@ -86,7 +86,7 @@ multiplicity one. -/
 theorem roots_T_real_eq_map_chebyshevRoot (n : ℕ) :
     (T ℝ n).roots = (Multiset.range n).map (chebyshevRoot n) := by
   rw [roots_T_real, ← funext (chebyshevRoot_def n),
-    Finset.image_val_of_injOn (injOn_chebyshevRoot n), Finset.range_val]
+    Finset.image_val_of_injOn (chebyshevRoot_injOn n), Finset.range_val]
 
 /-- For `n ≠ 0`, every Chebyshev point `chebyshevRoot n i` is a zero of `T n`. -/
 theorem eval_T_real_chebyshevRoot {n : ℕ} (hn : n ≠ 0) (i : ℕ) :
