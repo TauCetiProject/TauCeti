@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.Data.Nat.Sqrt
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Linarith
@@ -259,7 +260,7 @@ private lemma two_mul_eulerianNumber_lt_of_large_r {n r : ℕ} (hn : 21 ≤ n) (
       (by omega)
   have hsq_r₀ := pow_sq_le_sq_eulerianNumber (Nat.succ_pos _) hr₀_lt
   have hn_sq : (n : ℝ) ≤ (r₀ : ℝ) ^ 2 := by
-    exact_mod_cast (by omega : n ≤ (n - 1) + 1).trans (Nat.succ_le_succ_sqrt' (n - 1))
+    exact_mod_cast Nat.le_sqrt_pred_add_one_sq n
   have hsq : (25 : ℝ) / 64 * (n : ℝ) ^ n ≤ (eulerianNumber n (r - 1) : ℝ) ^ 2 := by
     calc
       (25 : ℝ) / 64 * (n : ℝ) ^ n ≤ (25 : ℝ) / 64 * ((r₀ : ℝ) ^ 2) ^ n :=

@@ -244,9 +244,7 @@ theorem descentCount_revPerm_mul {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 theorem ascentCount_mul_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     (σ * Fin.revPerm).ascentCount = σ.descentCount := by
   have h := descentCount_mul_revPerm (σ * Fin.revPerm)
-  have hmul : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
-    simpa [Equiv.Perm.inv_def] using mul_inv_cancel (Fin.revPerm : Equiv.Perm (Fin n))
-  rw [mul_assoc, hmul, mul_one] at h
+  rw [mul_assoc, Fin.revPerm_mul_revPerm, mul_one] at h
   exact h.symm
 
 /-- Value complementation turns ascents of `σ` into descents, so
@@ -255,9 +253,7 @@ theorem ascentCount_mul_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 theorem ascentCount_revPerm_mul {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     (Fin.revPerm * σ).ascentCount = σ.descentCount := by
   have h := descentCount_revPerm_mul (Fin.revPerm * σ)
-  have hmul : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
-    simpa [Equiv.Perm.inv_def] using mul_inv_cancel (Fin.revPerm : Equiv.Perm (Fin n))
-  rw [← mul_assoc, hmul, one_mul] at h
+  rw [← mul_assoc, Fin.revPerm_mul_revPerm, one_mul] at h
   exact h.symm
 
 /-- The reversal permutation `Fin.revPerm` is the unique permutation of `Fin n` with zero
@@ -277,10 +273,8 @@ private lemma descentCount_snocFin_inv_zero {m : ℕ} (σ : Equiv.Perm (Fin (m +
       (Equiv.Perm.snocFin (0 : Fin (m + 2)) σ⁻¹)⁻¹ (0 : Fin (m + 1)).castSucc := by
     have h1 : (0 : Fin (m + 1)).succ = (0 : Fin (m + 2)).succAbove 0 := by
       rw [Fin.succAbove_zero]
-    have hs : (Equiv.Perm.snocFin (0 : Fin (m + 2)) σ⁻¹)⁻¹ ((0 : Fin (m + 2)).succAbove 0) =
-        (σ 0).castSucc := by
-      simpa [Equiv.Perm.inv_def] using Equiv.Perm.snocFin_symm_succAbove 0 σ⁻¹ (σ 0)
-    rw [Fin.castSucc_zero, h1, hs, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_self]
+    rw [Fin.castSucc_zero, h1, Equiv.Perm.snocFin_inv_inv_succAbove,
+      Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_self]
     exact Fin.castSucc_lt_last (σ 0)
   simp only [h0, ↓reduceIte]
   congr 2
@@ -288,13 +282,8 @@ private lemma descentCount_snocFin_inv_zero {m : ℕ} (σ : Equiv.Perm (Fin (m +
   have h1 : j.succ.succ = (0 : Fin (m + 2)).succAbove j.succ := by rw [Fin.succAbove_zero]
   have h2 : j.succ.castSucc = (0 : Fin (m + 2)).succAbove j.castSucc := by
     rw [Fin.succAbove_zero]; exact Fin.ext rfl
-  have hs1 : (Equiv.Perm.snocFin (0 : Fin (m + 2)) σ⁻¹)⁻¹ ((0 : Fin (m + 2)).succAbove j.succ) =
-      (σ j.succ).castSucc := by
-    simpa [Equiv.Perm.inv_def] using Equiv.Perm.snocFin_symm_succAbove 0 σ⁻¹ (σ j.succ)
-  have hs2 : (Equiv.Perm.snocFin (0 : Fin (m + 2)) σ⁻¹)⁻¹ ((0 : Fin (m + 2)).succAbove j.castSucc) =
-      (σ j.castSucc).castSucc := by
-    simpa [Equiv.Perm.inv_def] using Equiv.Perm.snocFin_symm_succAbove 0 σ⁻¹ (σ j.castSucc)
-  rw [h1, h2, hs1, hs2, Fin.castSucc_lt_castSucc_iff]
+  rw [h1, h2, Equiv.Perm.snocFin_inv_inv_succAbove, Equiv.Perm.snocFin_inv_inv_succAbove,
+    Fin.castSucc_lt_castSucc_iff]
 
 private lemma descentCount_snocFin_inv_last {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
     ((Equiv.Perm.snocFin (Fin.last (m + 1)) σ⁻¹)⁻¹).descentCount = σ.descentCount := by
@@ -306,15 +295,8 @@ private lemma descentCount_snocFin_inv_last {m : ℕ} (σ : Equiv.Perm (Fin (m +
       rw [Fin.succAbove_last]; exact Fin.ext rfl
     have h2 : (Fin.castSuccEmb j).castSucc = (Fin.last (m + 1)).succAbove j.castSucc := by
       rw [Fin.succAbove_last]; rfl
-    have hs1 : (Equiv.Perm.snocFin (Fin.last (m + 1)) σ⁻¹)⁻¹
-        ((Fin.last (m + 1)).succAbove j.succ) = (σ j.succ).castSucc := by
-      simpa [Equiv.Perm.inv_def] using
-        Equiv.Perm.snocFin_symm_succAbove (Fin.last (m + 1)) σ⁻¹ (σ j.succ)
-    have hs2 : (Equiv.Perm.snocFin (Fin.last (m + 1)) σ⁻¹)⁻¹
-        ((Fin.last (m + 1)).succAbove j.castSucc) = (σ j.castSucc).castSucc := by
-      simpa [Equiv.Perm.inv_def] using
-        Equiv.Perm.snocFin_symm_succAbove (Fin.last (m + 1)) σ⁻¹ (σ j.castSucc)
-    rw [Function.comp_apply, h1, h2, hs1, hs2, Fin.castSucc_lt_castSucc_iff]
+    rw [Function.comp_apply, h1, h2, Equiv.Perm.snocFin_inv_inv_succAbove,
+      Equiv.Perm.snocFin_inv_inv_succAbove, Fin.castSucc_lt_castSucc_iff]
   · simp only [Fin.succ_last, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_self]
     exact not_lt_of_ge (Fin.le_last _)
 
@@ -324,9 +306,6 @@ private lemma descent_snocFin_succ_castSucc_iff {m : ℕ} (k : Fin m)
       (Equiv.Perm.snocFin k.succ.castSucc σ⁻¹)⁻¹ (k.castSucc.succAbove j).castSucc) ↔
       if j = k then True else σ j.succ < σ j.castSucc := by
   set p : Fin (m + 2) := k.succ.castSucc
-  have hs (i : Fin (m + 1)) :
-      (Equiv.Perm.snocFin p σ⁻¹)⁻¹ (p.succAbove i) = (σ i).castSucc := by
-    simpa [Equiv.Perm.inv_def] using Equiv.Perm.snocFin_symm_succAbove p σ⁻¹ (σ i)
   rcases lt_trichotomy j k with hjk | rfl | hjk
   · have hlt : j.castSucc < k.castSucc := Fin.castSucc_lt_castSucc_iff.mpr hjk
     rw [Fin.succAbove_of_castSucc_lt _ _ hlt]
@@ -338,12 +317,13 @@ private lemma descent_snocFin_succ_castSucc_iff {m : ℕ} (k : Fin m)
       · exact Fin.ext rfl
       · exact Fin.lt_def.mpr (Nat.succ_lt_succ (Fin.lt_def.mp hjk))
     simp only [hjk.ne, ↓reduceIte]
-    rw [h1, h2, hs, hs, Fin.castSucc_lt_castSucc_iff]
+    rw [h1, h2, Equiv.Perm.snocFin_inv_inv_succAbove, Equiv.Perm.snocFin_inv_inv_succAbove,
+      Fin.castSucc_lt_castSucc_iff]
   · rw [Fin.succAbove_of_le_castSucc _ _ le_rfl]
     have hk1 : (j.succ : Fin (m + 1)).castSucc = p := Fin.ext rfl
     have hk2 : (j.succ : Fin (m + 1)).succ = p.succAbove j.succ := by
       rw [Fin.succAbove_of_le_castSucc _ _ le_rfl]
-    rw [hk1, hk2, hs]
+    rw [hk1, hk2, Equiv.Perm.snocFin_inv_inv_succAbove]
     simp only [↓reduceIte, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_self, Fin.castSucc_lt_last]
   · have hle : k.castSucc ≤ j.castSucc := Fin.castSucc_le_castSucc_iff.mpr hjk.le
     rw [Fin.succAbove_of_le_castSucc _ _ hle]
@@ -355,7 +335,8 @@ private lemma descent_snocFin_succ_castSucc_iff {m : ℕ} (k : Fin m)
       rw [Fin.succAbove_of_le_castSucc]
       exact Fin.le_def.mpr (Nat.le_succ_of_le (Nat.succ_le_of_lt (Fin.lt_def.mp hjk)))
     simp only [hjk.ne', ↓reduceIte]
-    rw [h1, h2, hs, hs, Fin.castSucc_lt_castSucc_iff]
+    rw [h1, h2, Equiv.Perm.snocFin_inv_inv_succAbove, Equiv.Perm.snocFin_inv_inv_succAbove,
+      Fin.castSucc_lt_castSucc_iff]
 
 private lemma not_descent_snocFin_succ_castSucc_castSucc {m : ℕ} (k : Fin m)
     (σ : Equiv.Perm (Fin (m + 1))) :
@@ -365,9 +346,8 @@ private lemma not_descent_snocFin_succ_castSucc_castSucc {m : ℕ} (k : Fin m)
   have hk1 : (k.castSucc : Fin (m + 1)).succ = p := Fin.ext rfl
   have hk2 : (k.castSucc : Fin (m + 1)).castSucc = p.succAbove k.castSucc := by
     rw [Fin.succAbove_of_castSucc_lt]; exact Fin.lt_def.mpr (by simp [p])
-  have hs : (Equiv.Perm.snocFin p σ⁻¹)⁻¹ (p.succAbove k.castSucc) = (σ k.castSucc).castSucc := by
-    simpa [Equiv.Perm.inv_def] using Equiv.Perm.snocFin_symm_succAbove p σ⁻¹ (σ k.castSucc)
-  rw [hk1, hk2, hs, Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_self]
+  rw [hk1, hk2, Equiv.Perm.snocFin_inv_inv_succAbove,
+    Equiv.Perm.inv_def, Equiv.Perm.snocFin_symm_self]
   exact not_lt_of_ge (Fin.le_last _)
 
 private lemma filter_descent_snocFin_succ_castSucc {m : ℕ} (k : Fin m)
@@ -883,8 +863,7 @@ theorem eulerianNumber_le_succ_of_two_mul_le {n q : ℕ} (hq : 2 * (q + 1) ≤ n
         have hsub2 : n - (k + 1) = k + 2 := by omega
         have hsub3 : n - k = k + 3 := by omega
         rw [hsym, hsub2, hsub3]
-        ring_nf
-        rfl
+        exact le_of_eq (by ring)
 
 /-- On the first half `Set.Iic (n / 2)`, `eulerianNumber n` is monotone. -/
 theorem eulerianNumber_monotoneOn (n : ℕ) : MonotoneOn (eulerianNumber n) (Set.Iic (n / 2)) :=

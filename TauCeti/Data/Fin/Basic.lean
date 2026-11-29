@@ -669,9 +669,18 @@ theorem card_filter_univ_adjacent {n : ℕ} (P : Fin (n + 1) → Fin (n + 1) →
   rw [Fin.univ_castSuccEmb, Finset.filter_cons_of_neg, Finset.filter_map, Finset.card_map]
   · congr 1
     refine Finset.filter_congr fun i _ => ?_
-    simp
-    rfl
+    dsimp only [Function.comp_apply]
+    split_ifs with h
+    · rw [show (⟨(castSuccEmb i).val + 1, h⟩ : Fin (n + 1)) = i.succ from
+          Fin.ext (by simp only [castSuccEmb_apply, val_castSucc, val_succ]),
+        castSuccEmb_apply]
+    · exact absurd (Nat.add_lt_add_right i.isLt 1) h
   · exact hlast
+
+/-- `Fin.revPerm` is self-inverse under permutation multiplication. -/
+@[simp]
+theorem revPerm_mul_revPerm {n : ℕ} : (revPerm : Equiv.Perm (Fin n)) * revPerm = 1 := by
+  simpa [Equiv.Perm.inv_def] using mul_inv_cancel (revPerm : Equiv.Perm (Fin n))
 
 /-- Adding one commutes with `Fin.castSucc` away from the last index. -/
 theorem castSucc_add_one_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :

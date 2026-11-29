@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Sqrt
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Data.Nat.Sqrt
 
 /-!
 # Elementary bounds for the real logarithm
@@ -270,8 +271,7 @@ private lemma nat_add_one_lt_exp_of_natSqrt_ge_eight {n : ℕ}
     have hpos : 0 < n - 1 := by nlinarith
     rw [hr1]
     omega
-  have hsq2 : n ≤ r₀ ^ 2 :=
-    (by omega : n ≤ (n - 1) + 1).trans (Nat.succ_le_succ_sqrt' (n - 1))
+  have hsq2 : n ≤ r₀ ^ 2 := Nat.le_sqrt_pred_add_one_sq n
   have hy_lower : (r₀ : ℝ) - 3 ≤ y := by
     have hsq : ((r₀ : ℝ) - 1) ^ 2 + 1 ≤ (n : ℝ) := by
       have hsq' : ((r₀ - 1 : ℕ) : ℝ) ^ 2 + 1 ≤ (n : ℝ) := by exact_mod_cast hsq1
@@ -303,8 +303,7 @@ private lemma nat_add_one_lt_exp_of_natSqrt_lt_eight {n : ℕ} (hn : 21 ≤ n)
   have hsq1 : (r₀ - 1) ^ 2 ≤ n - 1 := by
     have hr1 : r₀ - 1 = Nat.sqrt (n - 1) := by simp [r₀]
     rw [hr1, Nat.pow_two]; exact Nat.sqrt_le (n - 1)
-  have hsq2 : n ≤ r₀ ^ 2 :=
-    (by omega : n ≤ (n - 1) + 1).trans (Nat.succ_le_succ_sqrt' (n - 1))
+  have hsq2 : n ≤ r₀ ^ 2 := Nat.le_sqrt_pred_add_one_sq n
   have hr₀_ge : 5 ≤ r₀ := by
     have : 4 ≤ Nat.sqrt (n - 1) := Nat.le_sqrt.mpr (by omega)
     omega
