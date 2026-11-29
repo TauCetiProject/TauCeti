@@ -100,7 +100,7 @@ open LieGroupCat ContinuousMonoidHom
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-theorem isFreeFiniteModule_ker (G : isTorus.{u, v, w}.FullSubcategory) :
+theorem isFreeFiniteModule_ker_lieExpAddMonoidHom (G : isTorus.{u, v, w}.FullSubcategory) :
     isFreeFiniteModule ℤ
       (ModuleCat.of ℤ (lieExpAddMonoidHom (I := G.obj.modelWithCorners) (G := G.obj)).ker) :=
   isFreeFiniteModule_iff.2 ⟨inferInstance, inferInstance⟩
@@ -112,7 +112,7 @@ map. -/
 -- `lieExpKerFunctor_obj_obj`, which holds by unfolding.
 @[expose] def lieExpKerFunctor :
     isTorus.{u, v, w}.FullSubcategory ⥤ (isFreeFiniteModule ℤ).FullSubcategory where
-  obj G := ⟨_, isFreeFiniteModule_ker G⟩
+  obj G := ⟨_, isFreeFiniteModule_ker_lieExpAddMonoidHom G⟩
   map {G K} f := ObjectProperty.homMk (ModuleCat.ofHom
     (lieMapKer (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
       (f.hom.hom : G.obj →ₜ* K.obj)).toIntLinearMap)
