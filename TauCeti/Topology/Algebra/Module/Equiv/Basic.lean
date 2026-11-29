@@ -99,6 +99,12 @@ noncomputable def ofBijectiveOfCompactSpace (f : M →SL[σ₁₂] N) (hf : Func
   let e := LinearEquiv.ofBijective f.toLinearMap hf
   ofIsHomeomorph e (isHomeomorph_iff_continuous_bijective.mpr ⟨f.continuous, e.bijective⟩)
 
+@[simp]
+theorem toContinuousLinearMap_ofBijectiveOfCompactSpace (f : M →SL[σ₁₂] N)
+    (hf : Function.Bijective f) :
+    (ofBijectiveOfCompactSpace f hf : M →SL[σ₁₂] N) = f :=
+  (rfl)
+
 @[simp, grind =]
 theorem ofBijectiveOfCompactSpace_apply (f : M →SL[σ₁₂] N) (hf : Function.Bijective f) (m : M) :
     ofBijectiveOfCompactSpace f hf m = f m :=

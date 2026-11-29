@@ -52,7 +52,8 @@ disconnected topological ring is a compact module over itself.
 ## Main results
 
 * `Ideal.FG.isCompact_smul`: for a finitely generated ideal `I` and a compact submodule `P`, the
-  submodule `I • P` is compact under `ContinuousConstSMul R M`.
+  submodule `I • P` is compact when addition and fixed scalar multiplication are continuous
+  (`ContinuousAdd M` and `ContinuousConstSMul R M`).
 * `Submodule.FG.isCompact`: over a compact semiring, a finitely generated submodule of a
   topological module is compact.
 * `Submodule.span_eq_top_of_dense_closure`: over a compact ring, a finite set spans a Hausdorff
@@ -102,7 +103,8 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [TopologicalSpace M] [ContinuousAdd M] [ContinuousConstSMul R M]
 
 /-- **Action of a finitely generated ideal preserves compact submodules.** If `I` is a finitely
-generated ideal and `P` is a compact submodule, then `I • P` is compact. -/
+generated ideal and `P` is a compact submodule of a module with continuous addition and continuous
+multiplication by each fixed scalar, then `I • P` is compact. -/
 theorem Ideal.FG.isCompact_smul {I : Ideal R} (hI : I.FG) {P : Submodule R M}
     (hP : IsCompact (P : Set M)) : IsCompact ((I • P : Submodule R M) : Set M) := by
   classical

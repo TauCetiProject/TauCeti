@@ -284,6 +284,12 @@ noncomputable def continuousLinearEquivOfBijectiveMapQ : M ≃L[R] N :=
     LinearMap.bijective_of_bijective_mapQ_of_compactSpace
       hI ha hreg Φ.toLinearMap Φ.continuous hbij
 
+@[simp]
+theorem toContinuousLinearMap_continuousLinearEquivOfBijectiveMapQ :
+    (hM.continuousLinearEquivOfBijectiveMapQ hN hI ha hreg Φ hbij : M →L[R] N) = Φ :=
+  have := hM.compactSpace; have := hN.t2Space
+  ContinuousLinearEquiv.toContinuousLinearMap_ofBijectiveOfCompactSpace Φ _
+
 @[simp, grind =]
 theorem continuousLinearEquivOfBijectiveMapQ_apply (m : M) :
     hM.continuousLinearEquivOfBijectiveMapQ hN hI ha hreg Φ hbij m = Φ m :=

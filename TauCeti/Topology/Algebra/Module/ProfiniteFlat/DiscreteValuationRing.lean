@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.ProfiniteFlat.PrincipalIdealRing
 public import TauCeti.Topology.Algebra.Ring.Compact
-import TauCeti.RingTheory.Ideal.Operations.Pi
+import TauCeti.RingTheory.Ideal.Quotient.Pi
 import TauCeti.Topology.Algebra.Module.Compact.LocalRing
 import TauCeti.Topology.Algebra.Module.LinearTopology.CompactVectorSpace
 import TauCeti.Topology.Algebra.Module.Nakayama

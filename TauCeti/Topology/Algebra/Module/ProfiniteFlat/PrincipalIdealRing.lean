@@ -35,9 +35,9 @@ variable {O M : Type*} [CommRing O] [IsDomain O] [IsPrincipalIdealRing O]
   (hM : IsProfiniteFlat O M)
 
 include hM in
-/-- One-step lifting of `O`-linear maps `M →ₗ[O] O ⧸ I` with open kernel (for `I ≠ ⊥`) along
-the quotient projection `O ⧸ Ideal.span {ϖ} * I → O ⧸ I` for nonzero `ϖ : O` over a compact
-principal ideal domain `O`, producing a lift with open kernel. -/
+/-- One-step lifting of `O`-linear maps `M →ₗ[O] O ⧸ I` with open kernel (for `I ≠ ⊥`) on a
+profinite flat `O`-module `M` along the quotient projection `O ⧸ Ideal.span {ϖ} * I → O ⧸ I` for
+nonzero `ϖ : O` over a compact principal ideal domain `O`, producing a lift with open kernel. -/
 theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
     (φ : M →ₗ[O] O ⧸ I) (hker : IsOpen (LinearMap.ker φ : Set M)) :
     ∃ φ' : M →ₗ[O] O ⧸ (Ideal.span {ϖ} * I), IsOpen (LinearMap.ker φ' : Set M) ∧
@@ -98,8 +98,9 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
 
 include hM in
 /-- One-step lifting of `O`-linear maps `M →ₗ[O] O ⧸ Ideal.span {ϖ ^ (n + 1)}` with open kernel
-along the quotient projection `O ⧸ Ideal.span {ϖ ^ (n + 2)} → O ⧸ Ideal.span {ϖ ^ (n + 1)}` for
-nonzero `ϖ : O` over a compact principal ideal domain `O`, producing a lift with open kernel. -/
+on a profinite flat `O`-module `M` along the quotient projection
+`O ⧸ Ideal.span {ϖ ^ (n + 2)} → O ⧸ Ideal.span {ϖ ^ (n + 1)}` for nonzero `ϖ : O` over a compact
+principal ideal domain `O`, producing a lift with open kernel. -/
 theorem exists_lift_span_pow_succ {ϖ : O} (hϖ : ϖ ≠ 0) (n : ℕ)
     (φ : M →ₗ[O] O ⧸ Ideal.span {ϖ ^ (n + 1)}) (hker : IsOpen (LinearMap.ker φ : Set M)) :
     ∃ φ' : M →ₗ[O] O ⧸ Ideal.span {ϖ ^ (n + 2)}, IsOpen (LinearMap.ker φ' : Set M) ∧

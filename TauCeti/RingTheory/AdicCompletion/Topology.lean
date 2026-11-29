@@ -146,8 +146,9 @@ variable (hI : IsAdic I) [IsAdicComplete I R] {a : ℕ → ℕ} (ha : StrictMono
   (g : (n : ℕ) → M →ₗ[R] R ⧸ K n) (hopen : ∀ n, IsOpen (LinearMap.ker (g n) : Set M))
   (hcomp : ∀ n m, Ideal.Quotient.factor (hle n) (g (n + 1) m) = g n m)
 
-/-- Assemble a compatible tower `g n : M →ₗ[R] R ⧸ K n` (`K n = I ^ a n` with strictly
-increasing exponents `a n`) and open kernels into `M →L[R] R`. -/
+/-- Over an `I`-adically complete and separated `I`-adic ring `R`, assemble a compatible tower
+`g n : M →ₗ[R] R ⧸ K n` (`K n = I ^ a n` with strictly increasing exponents `a n`) and open
+kernels into `M →L[R] R`. -/
 noncomputable def liftIdealTower : M →L[R] R :=
   have := hI.nonarchimedeanRing
   let f (n : ℕ) : M →ₗ[R] R ⧸ (I ^ a n • (⊤ : Submodule R R)) :=

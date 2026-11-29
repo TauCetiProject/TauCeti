@@ -63,7 +63,8 @@ variable {K V ι : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
   [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsTopologicalAddGroup V]
   [IsLinearTopology K V] [CompactSpace V] [T2Space V] [T2Space K]
 
-/-- **Lefschetz product decomposition from a continuous dual basis**: a `K`-basis
+/-- **Lefschetz product decomposition from a continuous dual basis**: for a compact Hausdorff
+linearly topologized `K`-vector space `V` over a Hausdorff topological field `K`, a `K`-basis
 `b : Module.Basis ι K (V →L[K] K)` induces `V ≃L[K] (ι → K)` sending `v` to `fun i ↦ b i v`. -/
 noncomputable def continuousDualEquivPi (b : Module.Basis ι K (V →L[K] K)) :
     V ≃L[K] (ι → K) :=
@@ -71,6 +72,11 @@ noncomputable def continuousDualEquivPi (b : Module.Basis ι K (V →L[K] K)) :
   ContinuousLinearEquiv.ofBijectiveOfCompactSpace (ContinuousLinearMap.pi b)
     ⟨SeparatingDual.injective_continuousLinearMap_pi b.span_eq,
       b.linearIndependent.surjective_continuousLinearMap_pi⟩
+
+@[simp]
+theorem toContinuousLinearMap_continuousDualEquivPi (b : Module.Basis ι K (V →L[K] K)) :
+    (b.continuousDualEquivPi : V →L[K] (ι → K)) = ContinuousLinearMap.pi b :=
+  ContinuousLinearEquiv.toContinuousLinearMap_ofBijectiveOfCompactSpace _ _
 
 @[simp, grind =]
 theorem continuousDualEquivPi_apply (b : Module.Basis ι K (V →L[K] K)) (v : V) (i : ι) :
