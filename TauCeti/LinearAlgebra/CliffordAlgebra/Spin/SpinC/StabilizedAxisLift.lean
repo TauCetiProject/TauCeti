@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.UnitaryCons
-public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Stabilization
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.AxisRotation
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.Inclusion
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.UnitaryLift
 
 /-!
@@ -24,12 +24,11 @@ of `Y` adapted to `R` through the lift `SO(2) → Spinᶜ(3)` followed by the st
 identify two `Spinᶜ` structures. This file proves the identification at the level of structure
 groups: the two homomorphisms `SO(2) → Spinᶜ(4)` agree.
 
-**The stabilization.** Prepending a first coordinate `0` is a quadratic isometry `ℝⁿ → ℝⁿ⁺¹` of the
-positive-definite coordinate forms (`TauCeti.realCliffordSpinFirstInclusionIsometry`). It induces
-the injective homomorphism `[s, z] ↦ [s, z]` from `Spinᶜ(n)` to `Spinᶜ(n + 1)`
-(`TauCeti.realCliffordSpinCFirstInclusion`), whose rotation fixes the first coordinate and acts by
-the rotation of the source on the others
-(`TauCeti.toSpecialOrthogonal_realCliffordSpinCFirstInclusion_cons`).
+**The stabilization.** Prepending a first coordinate `0` induces the injective homomorphism
+`Spinᶜ(n) → Spinᶜ(n + 1)` (`TauCeti.realCliffordSpinCFirstInclusion`, in
+`TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.Inclusion`), whose rotation fixes the first
+coordinate. It sends the plane lift of `(eᵢ, eⱼ)` to that of `(eᵢ₊₁, eⱼ₊₁)`
+(`TauCeti.realCliffordSpinCFirstInclusion_spinCCircle`).
 
 **The comparison.** On `ℝ⁴` with standard basis `e₀, e₁, e₂, e₃`, let `J₀` be the orthogonal
 complex structure with `J₀ e₀ = e₁` and `J₀ e₂ = e₃`, the model of `J` in a frame
@@ -54,16 +53,11 @@ order of the pair because it sends a bivector `ι u ι w` to `-ι u ι w = ι w 
 
 ## Main definitions
 
-* `TauCeti.realCliffordSpinCFirstInclusion n`: the stabilization `Spinᶜ(n) → Spinᶜ(n + 1)`.
 * `TauCeti.stabilizedAxisRotation`: the homomorphism `g ↦ 1 ⊕ g` from the rotations of `ℝ³`
   about the first axis to the unitary group of `(ℝ⁴, J₀)`.
 
 ## Main results
 
-* `TauCeti.toSpecialOrthogonal_realCliffordSpinCFirstInclusion_cons`,
-  `TauCeti.det_realCliffordSpinCFirstInclusion`,
-  `TauCeti.realCliffordSpinCFirstInclusion_injective`: the stabilization fixes the new first
-  coordinate, preserves the determinant character and is injective.
 * `TauCeti.realCliffordSpinCFirstInclusion_spinCCircle`: the stabilization sends the plane lift of
   `(eᵢ, eⱼ)` to that of `(eᵢ₊₁, eⱼ₊₁)`.
 * `TauCeti.centralizerToUnitaryGroup_stabilizedAxisRotation`: the unitary matrix of `1 ⊕ g` is
@@ -86,77 +80,11 @@ open CliffordAlgebra QuadraticMap
 
 namespace TauCeti
 
-/-! ### The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)` by a first coordinate -/
+/-! ### The stabilization of a coordinate plane lift -/
 
 section FirstInclusion
 
 variable (n : ℕ) [NeZero n]
-
-/-- **The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)` by a first coordinate**, `[s, z] ↦ [s, z]`,
-induced by the quadratic isometry `ℝⁿ → ℝⁿ⁺¹` prepending a first coordinate `0`. Its rotation fixes
-the first coordinate (`TauCeti.toSpecialOrthogonal_realCliffordSpinCFirstInclusion_cons`). -/
-def realCliffordSpinCFirstInclusion :
-    CliffordAlgebra.realCliffordSpinCGroupZero n →*
-      CliffordAlgebra.realCliffordSpinCGroupZero (n + 1) :=
-  (realCliffordSpinFirstInclusionIsometry n).spinCGroupMap _ _
-
-/-- The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)` is the map induced by its defining quadratic
-isometry. -/
-theorem realCliffordSpinCFirstInclusion_eq_spinCGroupMap :
-    realCliffordSpinCFirstInclusion n =
-      (realCliffordSpinFirstInclusionIsometry n).spinCGroupMap _ _ :=
-  (rfl)
-
-/-- The stabilization sends `[s, z]` to `[s, z]`, with `s` stabilized by
-`TauCeti.realCliffordSpinFirstInclusion`. -/
-@[simp]
-theorem realCliffordSpinCFirstInclusion_mk
-    (p : CliffordAlgebra.realCliffordSpinGroupZero n × Circle) :
-    realCliffordSpinCFirstInclusion n (spinCGroup.mk _ _ p) =
-      spinCGroup.mk _ _ (realCliffordSpinFirstInclusion n p.1, p.2) := by
-  rw [realCliffordSpinCFirstInclusion_eq_spinCGroupMap, Isometry.spinCGroupMap_mk,
-    realCliffordSpinFirstInclusion_eq_spinGroupMap]
-
-/-- The stabilization sends `[s, 1]` to `[s, 1]`, with `s` stabilized by
-`TauCeti.realCliffordSpinFirstInclusion`. -/
-@[simp]
-theorem realCliffordSpinCFirstInclusion_ofSpin (s : CliffordAlgebra.realCliffordSpinGroupZero n) :
-    realCliffordSpinCFirstInclusion n (spinCGroup.ofSpin _ _ s) =
-      spinCGroup.ofSpin _ _ (realCliffordSpinFirstInclusion n s) := by
-  simp [spinCGroup.ofSpin_apply]
-
-/-- The stabilization sends the central element `[1, z]` to `[1, z]`. -/
-@[simp]
-theorem realCliffordSpinCFirstInclusion_ofCircle (z : Circle) :
-    realCliffordSpinCFirstInclusion n (spinCGroup.ofCircle _ _ z) = spinCGroup.ofCircle _ _ z :=
-  Isometry.spinCGroupMap_ofCircle _ _ _ z
-
-/-- The stabilization preserves the determinant character. -/
-@[simp]
-theorem det_realCliffordSpinCFirstInclusion (x : CliffordAlgebra.realCliffordSpinCGroupZero n) :
-    spinCGroup.det _ _ (realCliffordSpinCFirstInclusion n x) = spinCGroup.det _ _ x :=
-  Isometry.det_spinCGroupMap _ _ _ x
-
-/-- **The rotation of a stabilized element** acts on `(r, v) ∈ ℝ ⊕ ℝⁿ` as the rotation of the
-source on `v`, fixing the first coordinate `r`. -/
-@[simp]
-theorem toSpecialOrthogonal_realCliffordSpinCFirstInclusion_cons
-    (x : CliffordAlgebra.realCliffordSpinCGroupZero n) (r : ℝ) (v : Fin n → ℝ) :
-    (spinCGroup.toSpecialOrthogonal _ _ (realCliffordSpinCFirstInclusion n x) :
-        (Fin (n + 1) → ℝ) ≃ₗ[ℝ] (Fin (n + 1) → ℝ)) (Fin.cons r v) =
-      Fin.cons r ((spinCGroup.toSpecialOrthogonal _ _ x : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)) v) := by
-  obtain ⟨⟨s, z⟩, rfl⟩ := spinCGroup.mk_surjective _ _ x
-  rw [realCliffordSpinCFirstInclusion_mk, spinCGroup.toSpecialOrthogonal_mk,
-    spinCGroup.toSpecialOrthogonal_mk, coe_spinToSpecialOrthogonal_apply,
-    coe_spinToSpecialOrthogonal_apply, spinVectorAction_realCliffordSpinFirstInclusion_cons]
-
-/-- **The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)` is injective.** -/
-theorem realCliffordSpinCFirstInclusion_injective :
-    Function.Injective (realCliffordSpinCFirstInclusion n) := by
-  rw [realCliffordSpinCFirstInclusion_eq_spinCGroupMap]
-  refine (realCliffordSpinFirstInclusionIsometry n).spinCGroupMap_injective _ _ ?_
-  rw [← realCliffordSpinFirstInclusion_eq_spinGroupMap]
-  exact realCliffordSpinFirstInclusion_injective n
 
 /-- **The stabilization of a coordinate plane lift.** The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)`
 sends the lift `CliffordAlgebra.spinCCircle` of the rotations of the plane of `(eᵢ, eⱼ)` in `ℝⁿ` to
