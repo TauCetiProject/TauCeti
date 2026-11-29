@@ -29,6 +29,8 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
   `ENNReal.sum_natCast_mul_le_coe_mul`: bookkeeping for linear bounds `x ≤ c A` with coefficients
   in `ℝ≥0`.
+* `ENNReal.le_pow_mul_mul_add_mul`: chaining five linear bounds whose factors `κ ≥ 1` collect
+  into a single power of `κ`.
 * `ENNReal.le_ofReal_mul_add_ofReal_mul_of_toReal_le`: a real linear bound between finite
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
@@ -160,5 +162,19 @@ theorem mul_ofReal_mul_add_ofReal_mul_le_ofReal {k A B : ℝ≥0∞} {c₁ c₂ 
   rw [← toReal_ofReal_mul_add_ofReal_mul hA hB hc₁ hc₂, ← toReal_mul] at h
   exact (le_ofReal_iff_toReal_le (mul_ne_top hk (add_ne_top.2
     ⟨mul_ne_top ofReal_ne_top hA, mul_ne_top ofReal_ne_top hB⟩)) (toReal_nonneg.trans h)).2 h
+
+/-- The bookkeeping of the constants: if `X ≤ κ Y`, `Y ≤ C₀ (Z + V₁ W)`, `Z ≤ κ G`,
+`V₁ ≤ κⁿ⁺¹ V` and `W ≤ κ T` with `1 ≤ κ`, then `X ≤ κⁿ⁺³ C₀ (G + V T)`. -/
+theorem le_pow_mul_mul_add_mul {κ C₀ X Y Z G V V₁ W T : ℝ≥0∞} (n : ℕ) (hκ : 1 ≤ κ)
+    (hX : X ≤ κ * Y) (hY : Y ≤ C₀ * (Z + V₁ * W)) (hZ : Z ≤ κ * G) (hV : V₁ ≤ κ ^ (n + 1) * V)
+    (hW : W ≤ κ * T) : X ≤ κ ^ (n + 3) * C₀ * (G + V * T) :=
+  calc X ≤ κ * (C₀ * (κ * G + κ ^ (n + 1) * V * (κ * T))) :=
+        hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right (add_le_add hZ (mul_le_mul' hV hW))
+          _)) _)
+    _ = κ * C₀ * (κ * G + κ ^ (n + 2) * (V * T)) := by ring
+    _ ≤ κ * C₀ * (κ ^ (n + 2) * G + κ ^ (n + 2) * (V * T)) := by
+        gcongr
+        exact le_self_pow₀ hκ (by omega)
+    _ = κ ^ (n + 3) * C₀ * (G + V * T) := by ring
 
 end ENNReal

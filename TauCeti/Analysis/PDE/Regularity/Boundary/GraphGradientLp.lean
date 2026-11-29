@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -790,7 +791,7 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_graph {p : ℝ≥0∞} 
   rw [finrank_euclideanSpace_fin, hκE] at hV
   rw [hκE] at hgle hG'le hback
   rw [ENNReal.coe_mul, ENNReal.coe_pow]
-  exact le_pow_mul_mul_add_mul n (ENNReal.one_le_coe_iff.2 le_self_add)
+  exact ENNReal.le_pow_mul_mul_add_mul n (ENNReal.one_le_coe_iff.2 le_self_add)
     (hback.trans (mul_le_mul_right hmono _)) hmain hG'le hV (hgle 2)
 
 /-- **The local `W^{1,p}` estimate near a differentiable graph.** Let `2 < p < ∞`, `0 < λ ≤ Λ` and
