@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Dual
 public import Mathlib.Analysis.Normed.Operator.Mul
-public import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.MapCLM
 import TauCeti.Analysis.Normed.Operator.Norming
 
