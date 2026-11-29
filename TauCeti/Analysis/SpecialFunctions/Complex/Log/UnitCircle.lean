@@ -27,6 +27,7 @@ At `z = exp (θ i)` with `0 < θ < 2π`, the imaginary part gives the sawtooth s
 evaluate the Hurwitz and Dirichlet L-functions at `s = 0`. The real part gives the cosine series.
 Applying `TauCeti.norm_sum_range_smul_le_of_antitoneOn` to the shifted geometric sums bounds the
 errors in both evaluations.
+The angular sums use `TauCeti.sum_range_exp_mul_I_pow_div` to write the terms over `Icc 1 N`.
 
 ## Main results
 
@@ -151,15 +152,6 @@ end Complex
 
 namespace Real
 
-private theorem sum_range_exp_mul_I_pow_div (θ : ℝ) (N : ℕ) :
-    ∑ n ∈ range (N + 1), Complex.exp (θ * Complex.I) ^ n / (n : ℂ) =
-      ∑ n ∈ Icc 1 N, Complex.exp (((n : ℝ) * θ) * Complex.I) / (n : ℂ) := by
-  rw [sum_range_succ', ← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-  simp only [CharP.cast_eq_zero, div_zero, add_zero]
-  refine sum_congr rfl fun n _ ↦ ?_
-  rw [← Complex.exp_natCast_mul, ← mul_assoc, Complex.ofReal_natCast,
-    add_comm n 1]
-
 /-- **The sawtooth series.** For `0 < θ < 2π`, the ordered partial sums of `∑ sin (n θ) / n`
 tend to `(π - θ) / 2`. -/
 theorem tendsto_sum_Icc_sin_mul_div {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
@@ -171,7 +163,7 @@ theorem tendsto_sum_Icc_sin_mul_div {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π))
   rw [Complex.neg_im, Complex.log_im, Complex.arg_one_sub_exp_mul_I hθ, neg_div', neg_sub] at h
   refine h.congr fun N ↦ ?_
   simp only [Function.comp_apply]
-  rw [sum_range_exp_mul_I_pow_div]
+  rw [TauCeti.sum_range_exp_mul_I_pow_div]
   simp only [Complex.im_sum, Complex.div_natCast_im, ← Complex.ofReal_mul,
     Complex.exp_ofReal_mul_I_im]
 
@@ -187,7 +179,7 @@ theorem tendsto_sum_Icc_cos_mul_div (θ : ℝ) (hθ : θ ∈ Set.Ioo 0 (2 * π))
   rw [Complex.neg_re, θ.re_log_one_sub_exp_ofReal_mul_I] at h
   refine h.congr fun N ↦ ?_
   simp only [Function.comp_apply]
-  rw [sum_range_exp_mul_I_pow_div]
+  rw [TauCeti.sum_range_exp_mul_I_pow_div]
   simp only [Complex.re_sum, Complex.div_natCast_re, ← Complex.ofReal_mul,
     Complex.exp_ofReal_mul_I_re]
 
@@ -198,7 +190,7 @@ private theorem norm_neg_log_one_sub_exp_sub_sum_Icc_le {θ : ℝ} (hθ : θ ∈
       1 / ((N + 1) * sin (θ / 2)) := by
   have h := (Complex.exp (θ * Complex.I)).norm_neg_log_one_sub_sub_sum_range_le
     (by rw [Complex.norm_exp_ofReal_mul_I]) (TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo hθ) N
-  rw [sum_range_exp_mul_I_pow_div,
+  rw [TauCeti.sum_range_exp_mul_I_pow_div,
     TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc (Set.Ioo_subset_Icc_self hθ),
     Complex.norm_exp_ofReal_mul_I, one_pow, mul_one] at h
   convert h using 1
