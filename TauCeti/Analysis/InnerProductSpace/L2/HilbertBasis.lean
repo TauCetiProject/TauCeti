@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.RankOne
 
 /-!
 # Orthogonal decompositions of Hilbert-space-valued `L²` functions
@@ -130,8 +129,9 @@ theorem compLp_innerSL_tsum_compLp_toSpanSingleton {v : ι → E} (hv : Orthonor
     ((hv.summable_compLp_toSpanSingleton_iff g).mpr hg).hasSum
   have h0 := hasSum_single (f := fun i ↦ (innerSL 𝕜 (v j)).compLp
     ((toSpanSingleton 𝕜 (v i)).compLp (g i))) j fun i hij ↦ by
-    rw [Lp.compLp_innerSL_compLp_toSpanSingleton, hv.2 hij.symm, zero_smul]
-  rw [Lp.compLp_innerSL_compLp_toSpanSingleton, inner_self_eq_norm_sq_to_K, hv.1 j] at h0
+    rw [compLp_compLp, compLp_comp_toSpanSingleton, innerSL_apply_apply, hv.2 hij.symm, zero_smul]
+  rw [compLp_compLp, compLp_comp_toSpanSingleton, innerSL_apply_apply, inner_self_eq_norm_sq_to_K,
+    hv.1 j] at h0
   exact hsum.unique (by simpa using h0)
 
 end CompleteSpace
