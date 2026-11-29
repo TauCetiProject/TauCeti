@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
 import TauCeti.CategoryTheory.Comma.Over
@@ -18,9 +20,10 @@ import TauCeti.CategoryTheory.Comma.Over
 
 For a morphism `f : X ⟶ Y` over `S`, the fibre over a point `y : Y` is a base change of
 `fₛ : Xₛ ⟶ Yₛ`, where `s` is the image of `y` in `S`. This relates tests on the fibres over
-`S` to tests on the fibres over `Y`. In particular, the maps `fₛ` detect surjectivity and,
-for proper `f`, finiteness. For `f` locally of finite type they detect formal unramifiedness.
-For finite flat `f`, they also determine its rank at every point of `Y`.
+`S` to tests on the fibres over `Y`. In particular, the maps `fₛ` detect surjectivity,
+local quasi-finiteness and, for proper `f`, finiteness. For `f` locally of finite type they
+detect formal unramifiedness, and for flat `f` locally of finite presentation they detect
+étaleness. For finite flat `f`, they also determine its rank at every point of `Y`.
 
 ## References
 
@@ -48,13 +51,18 @@ theorem fiberToSpecResidueField_mem {P : MorphismProperty Scheme.{u}}
   have houter : IsPullback (f.left.fiberι y) (f.left.fiberToSpecResidueField y) f.left
       (Y.hom.asFiberHom y ≫ Y.hom.fiberι (Y.hom y)) := by
     rw [Scheme.Hom.asFiberHom_fiberι]
+    unfold Scheme.Hom.fiberι Scheme.Hom.fiberToSpecResidueField
     exact IsPullback.of_hasPullback _ _
-  exact P.of_isPullback (houter.of_right'
-    (Over.isPullback_pullback_map_left (S.fromSpecResidueField (Y.hom y)) f).flip) h
+  have hbase : IsPullback (X.hom.fiberι (Y.hom y))
+      ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left f.left
+      (Y.hom.fiberι (Y.hom y)) := by
+    unfold Scheme.Hom.fiberι
+    exact (Over.isPullback_pullback_map_left (S.fromSpecResidueField (Y.hom y)) f).flip
+  exact P.of_isPullback (houter.of_right' hbase) h
 
 /-- A morphism over a scheme is surjective exactly when its maps on all fibres over the base
 are surjective. -/
-theorem surjective_left_iff_forall_residueFiber (f : X ⟶ Y) :
+theorem surjective_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) :
     Surjective f.left ↔
       ∀ s : S, Surjective ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
   refine ⟨fun hf s ↦ MorphismProperty.overPullbackMap (S.fromSpecResidueField s) f hf, ?_⟩
@@ -67,29 +75,42 @@ theorem surjective_left_iff_forall_residueFiber (f : X ⟶ Y) :
   rw [f.left.range_fiberι] at hx
   exact ⟨_, hx⟩
 
+/-- A morphism over a scheme is locally quasi-finite exactly when its maps on all fibres
+over the base are locally quasi-finite. -/
+theorem locallyQuasiFinite_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) :
+    LocallyQuasiFinite f.left ↔
+      ∀ s : S, LocallyQuasiFinite ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
+  refine ⟨fun hf s ↦ MorphismProperty.overPullbackMap (S.fromSpecResidueField s) f hf, ?_⟩
+  exact fun h ↦ LocallyQuasiFinite.of_fiberToSpecResidueField f.left fun y ↦
+    f.fiberToSpecResidueField_mem (P := @LocallyQuasiFinite) y (h (Y.hom y))
+
 /-- A proper morphism over a scheme is finite exactly when its maps on all fibres over the
 base are finite. -/
-theorem isFinite_left_iff_forall_residueFiber (f : X ⟶ Y) [IsProper f.left] :
+theorem isFinite_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) [IsProper f.left] :
     IsFinite f.left ↔
       ∀ s : S, IsFinite ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
   refine ⟨fun hf s ↦ MorphismProperty.overPullbackMap (S.fromSpecResidueField s) f hf, ?_⟩
   intro h
-  have : LocallyQuasiFinite f.left := locallyQuasiFinite_iff_isFinite_fiber.mpr fun y ↦
-    f.fiberToSpecResidueField_mem (P := @IsFinite) y (h (Y.hom y))
+  have : LocallyQuasiFinite f.left :=
+    f.locallyQuasiFinite_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
+      have := h s
+      infer_instance
   exact IsFinite.of_isProper_of_locallyQuasiFinite f.left
 
 /-- The rank of a finite flat morphism over `S` agrees with a prescribed function on `S`
 exactly when the map on each fibre over `S` has the prescribed rank there. -/
-theorem finrank_left_eq_iff_forall_residueFiber (f : X ⟶ Y) [IsFinite f.left] [Flat f.left]
-    (d : S → ℕ) :
+theorem finrank_left_eq_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y)
+    [IsFinite f.left] [Flat f.left] (d : S → ℕ) :
     (∀ y : Y.left, f.left.finrank y = d (Y.hom y)) ↔
       ∀ (s : S) (y : Y.hom.fiber s),
         ((Over.pullback (S.fromSpecResidueField s)).map f).left.finrank y = d s := by
+  -- The target of the base-changed map is the pullback defining `Y.hom.fiber s`.
   have hrank (s : S) (y : Y.hom.fiber s) :
       ((Over.pullback (S.fromSpecResidueField s)).map f).left.finrank y =
-        f.left.finrank (Y.hom.fiberι s y) :=
-    Scheme.Hom.finrank_of_isPullback _ _ _ _
-      (Over.isPullback_pullback_map_left (S.fromSpecResidueField s) f).flip y
+        f.left.finrank (Y.hom.fiberι s y) := by
+    refine Scheme.Hom.finrank_of_isPullback (X.hom.fiberι s) _ f.left (Y.hom.fiberι s) ?_ y
+    unfold Scheme.Hom.fiberι
+    exact (Over.isPullback_pullback_map_left (S.fromSpecResidueField s) f).flip
   constructor
   · intro h s y
     have hy : Y.hom (Y.hom.fiberι s y) = s := by
@@ -103,12 +124,24 @@ theorem finrank_left_eq_iff_forall_residueFiber (f : X ⟶ Y) [IsFinite f.left] 
 
 /-- A morphism over a scheme that is locally of finite type is formally unramified exactly when
 its maps on all fibres over the base are formally unramified. -/
-theorem formallyUnramified_left_iff_forall_residueFiber (f : X ⟶ Y)
+theorem formallyUnramified_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y)
     [LocallyOfFiniteType f.left] :
     FormallyUnramified f.left ↔
       ∀ s : S, FormallyUnramified ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
   refine ⟨fun hf s ↦ MorphismProperty.overPullbackMap (S.fromSpecResidueField s) f hf, ?_⟩
   exact fun h ↦ FormallyUnramified.of_formallyUnramified_fiberToSpecResidueField f.left fun y ↦
     f.fiberToSpecResidueField_mem (P := @FormallyUnramified) y (h (Y.hom y))
+
+/-- A flat morphism over a scheme that is locally of finite presentation is étale exactly
+when its maps on all fibres over the base are étale. -/
+theorem etale_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) [Flat f.left]
+    [LocallyOfFinitePresentation f.left] :
+    Etale f.left ↔ ∀ s : S, Etale ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
+  refine ⟨fun hf s ↦ MorphismProperty.overPullbackMap (S.fromSpecResidueField s) f hf, ?_⟩
+  intro h
+  have : FormallyUnramified f.left :=
+    f.formallyUnramified_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦
+      (Etale.iff_flat_and_formallyUnramified.mp (h s)).2.1
+  exact Etale.of_formallyUnramified_of_flat f.left
 
 end CategoryTheory.Over.Hom

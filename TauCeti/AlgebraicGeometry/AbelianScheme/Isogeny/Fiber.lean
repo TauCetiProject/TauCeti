@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny
 public import TauCeti.AlgebraicGeometry.Morphisms.Fiber
 
@@ -34,7 +33,7 @@ variable {S : Scheme.{u}} {A B : AbelianScheme S}
 
 /-- A homomorphism of abelian schemes is an isogeny exactly when its base change to each
 residue field of the base is an isogeny. -/
-theorem isIsogeny_iff_forall_residueFiber (f : A ⟶ B) :
+theorem isIsogeny_iff_forall_baseChange_fromSpecResidueField (f : A ⟶ B) :
     IsIsogeny f ↔ ∀ s : S, IsIsogeny ((baseChangeFunctor (S.fromSpecResidueField s)).map f) := by
   refine ⟨fun hf s ↦ hf.baseChange (S.fromSpecResidueField s), ?_⟩
   intro h
@@ -45,28 +44,25 @@ theorem isIsogeny_iff_forall_residueFiber (f : A ⟶ B) :
   have hf s := (isIsogeny_iff_isFinite_and_surjective _).mp (h s)
   simp only [toOverHom_baseChangeFunctor_map] at hf
   exact (isIsogeny_iff_isFinite_and_surjective f).mpr
-    ⟨((toOverHom f).isFinite_left_iff_forall_residueFiber).mpr fun s ↦ (hf s).1,
-     ((toOverHom f).surjective_left_iff_forall_residueFiber).mpr fun s ↦ (hf s).2⟩
+    ⟨(toOverHom f).isFinite_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ (hf s).1,
+     (toOverHom f).surjective_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ (hf s).2⟩
 
 /-- A homomorphism of abelian schemes is an étale isogeny exactly when its base change to each
 residue field of the base is an étale isogeny. -/
-theorem isIsogeny_and_etale_iff_forall_residueFiber (f : A ⟶ B) :
+theorem isIsogeny_and_etale_iff_forall_baseChange_fromSpecResidueField (f : A ⟶ B) :
     IsIsogeny f ∧ Etale (toOverHom f).left ↔
       ∀ s : S, IsIsogeny ((baseChangeFunctor (S.fromSpecResidueField s)).map f) ∧
         Etale (toOverHom ((baseChangeFunctor (S.fromSpecResidueField s)).map f)).left := by
+  simp only [toOverHom_baseChangeFunctor_map]
   constructor
   · rintro ⟨hf, he⟩ s
-    refine ⟨hf.baseChange _, ?_⟩
-    rw [toOverHom_baseChangeFunctor_map]
-    exact MorphismProperty.overPullbackMap (S.fromSpecResidueField s) (toOverHom f) he
-  · intro h
-    have hf := (isIsogeny_iff_forall_residueFiber f).mpr fun s ↦ (h s).1
     have : Flat (toOverHom f).left := hf.flat
-    have : FormallyUnramified (toOverHom f).left :=
-      ((toOverHom f).formallyUnramified_left_iff_forall_residueFiber).mpr fun s ↦ by
-        have hs := (Etale.iff_flat_and_formallyUnramified.mp (h s).2).2.1
-        rw [toOverHom_baseChangeFunctor_map] at hs
-        exact hs
-    exact ⟨hf, Etale.of_formallyUnramified_of_flat _⟩
+    exact ⟨(isIsogeny_iff_forall_baseChange_fromSpecResidueField f).mp hf s,
+      (toOverHom f).etale_left_iff_forall_pullback_fromSpecResidueField.mp he s⟩
+  · intro h
+    have hf := (isIsogeny_iff_forall_baseChange_fromSpecResidueField f).mpr fun s ↦ (h s).1
+    have : Flat (toOverHom f).left := hf.flat
+    exact ⟨hf,
+      (toOverHom f).etale_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ (h s).2⟩
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
