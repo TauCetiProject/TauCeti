@@ -72,17 +72,6 @@ theorem _root_.Path.outerAutMulEquivOfPath_symm (σ : Path x x') :
     Path.outerAutMulEquivOfPath σ.symm = (Path.outerAutMulEquivOfPath σ).symm := by
   simp only [Path.outerAutMulEquivOfPath, fundamentalGroupMulEquivOfPath_symm, OuterAut.congr_symm]
 
-/-- Transport along a concatenation evaluates by transporting in order. -/
-theorem _root_.Path.outerAutMulEquivOfPath_trans_apply (σ : Path x x') (τ : Path x' x'')
-    (a : OuterAut (FundamentalGroup X x)) :
-    Path.outerAutMulEquivOfPath (σ.trans τ) a =
-      Path.outerAutMulEquivOfPath τ (Path.outerAutMulEquivOfPath σ a) := by simp
-
-/-- The transport along the reverse path evaluates as the inverse transport. -/
-theorem _root_.Path.outerAutMulEquivOfPath_symm_apply (σ : Path x x')
-    (a : OuterAut (FundamentalGroup X x')) :
-    Path.outerAutMulEquivOfPath σ.symm a = (Path.outerAutMulEquivOfPath σ).symm a := by simp
-
 /-- Transport between outer automorphism groups depends only on the two basepoints. -/
 theorem _root_.Path.outerAutMulEquivOfPath_eq (σ τ : Path x x') :
     Path.outerAutMulEquivOfPath σ = Path.outerAutMulEquivOfPath τ := by
