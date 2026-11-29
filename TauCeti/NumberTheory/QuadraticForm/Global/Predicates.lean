@@ -21,17 +21,18 @@ independently chosen family of local quadratic spaces.
 Global witnesses base-change to local witnesses.  The resulting API also records invariance
 under global equivalence, invariance of `IsLocallyIsotropic` under nonzero scalar multiplication,
 the `c⁻¹`-shift law for `LocallyRepresentsScalar` under nonzero scalar multiplication, and the
-rank constraint imposed by local equivalence.  These are the common hypotheses used in
-local-to-global statements for quadratic forms.
+rank constraints imposed by local equivalence and local representation; a form locally represented
+by a form on a finite-dimensional space is itself finite-dimensional.  These are the common
+hypotheses used in local-to-global statements for quadratic forms.
 
 Complex places do not occur in the definitions: over `ℂ`, isotropy is automatic in dimension
 at least two, representation of regular forms is controlled only by dimension, and regular forms
 of equal dimension are equivalent.  `TauCeti.NumberTheory.QuadraticForm.Global.ComplexPlaces`
 makes this omission explicit.
 
-If a form locally represents a scalar `a`, adjoining `⟨-a⟩` makes it locally isotropic; for a
-regular form, the converse holds as well. Adjoining a zero orthogonal summand does not change
-which scalars a form locally represents.
+If a form locally represents a scalar `a`, adjoining `⟨-a⟩` makes it locally isotropic. Adjoining a
+zero orthogonal summand does not change which scalars a form locally represents, nor which regular
+forms it locally represents.
 
 -/
 
@@ -145,24 +146,6 @@ theorem LocallyRepresentsScalar.isLocallyIsotropic_smul_sq_prod
       (by simpa using ha)
     simp
 
-/-- For a regular quadratic form over a number field and any scalar `a`, adjoining `⟨-a⟩` produces
-a locally isotropic form if and only if the form locally represents `a`. -/
-theorem isLocallyIsotropic_smul_sq_prod_iff
-    (Q : _root_.QuadraticForm K W) (hQ : Q.Nondegenerate) (a : K) :
-    IsLocallyIsotropic (((-a) • (QuadraticMap.sq : _root_.QuadraticForm K K)).prod Q) ↔
-      Q.LocallyRepresentsScalar a := by
-  refine ⟨fun h => (locallyRepresentsScalar_iff Q a).mpr ⟨fun v => ?_, fun w => ?_⟩,
-    LocallyRepresentsScalar.isLocallyIsotropic_smul_sq_prod⟩
-  · rw [atFinitePlace_def]
-    let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-    exact QuadraticForm.represents_baseChange_of_not_anisotropic_smul_sq_prod hQ
-      (by simpa only [atFinitePlace_def] using ((isLocallyIsotropic_iff _).mp h).1 v)
-  · let : Algebra K ℝ := (embedding_of_isReal w.property).toAlgebra
-    rw [atRealPlace_def]
-    let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-    exact QuadraticForm.represents_baseChange_of_not_anisotropic_smul_sq_prod hQ
-      (by simpa only [atRealPlace_def] using ((isLocallyIsotropic_iff _).mp h).2 w)
-
 /-- Two quadratic forms over a number field are locally equivalent if their localizations are
 equivalent at every finite and real place. -/
 def LocallyEquivalent (Q : _root_.QuadraticForm K V) (R : _root_.QuadraticForm K W) : Prop :=
@@ -206,6 +189,118 @@ theorem LocallyRepresents.of_isRepresentedBy {Q : _root_.QuadraticForm K V}
     rw [QuadraticForm.atRealPlace_def, QuadraticForm.atRealPlace_def]
     exact h.baseChange (A := ℝ)
 
+private noncomputable def tensorULiftEquiv {X : Type*} [AddCommGroup X] [Module K X]
+    [Algebra K ℝ] :
+    (ℝ ⊗[K] X) ≃ₗ[ℝ] (ULift.{u} ℝ ⊗[K] X) :=
+  let e : (ℝ ⊗[K] X) ≃ₗ[K] (ULift.{u} ℝ ⊗[K] X) :=
+    TensorProduct.congr (ULift.moduleEquiv (R := K) (M := ℝ)).symm (.refl K X)
+  { toFun := e
+    invFun := e.symm
+    left_inv := e.left_inv
+    right_inv := e.right_inv
+    map_add' := e.map_add
+    map_smul' r x := by
+      refine TensorProduct.inductionOn x (fun a v ↦ ?_) (fun x y hx hy ↦ ?_)
+      · change TensorProduct.congr (ULift.moduleEquiv (R := K) (M := ℝ)).symm (.refl K X)
+            ((r • a) ⊗ₜ v) =
+          r • TensorProduct.congr (ULift.moduleEquiv (R := K) (M := ℝ)).symm (.refl K X)
+            (a ⊗ₜ v)
+        simp only [TensorProduct.congr_tmul, LinearEquiv.refl_apply, ULift.moduleEquiv_symm_apply,
+          TensorProduct.smul_tmul']
+        rfl
+      · simp [map_add, smul_add, hx, hy] }
+
+omit [NumberField K] in
+private theorem ulift_smul_tensor {X : Type*} [AddCommGroup X] [Module K X] [Algebra K ℝ]
+    (r : ULift.{u} ℝ) (x : ULift.{u} ℝ ⊗[K] X) : r • x = r.down • x := by
+  refine TensorProduct.inductionOn x (fun a v ↦ ?_) (fun x y hx hy ↦ ?_)
+  · simp only [TensorProduct.smul_tmul']
+    rfl
+  · simp [smul_add, hx, hy]
+
+private theorem down_baseChange_ulift [Algebra K ℝ]
+    (Q : _root_.QuadraticForm K V) (x : ℝ ⊗[K] V) :
+    ((Q.baseChange (ULift.{u} ℝ)) (tensorULiftEquiv x)).down = Q.baseChange ℝ x := by
+  let Q₁ : _root_.QuadraticForm ℝ (ℝ ⊗[K] V) :=
+    ((ULift.moduleEquiv (R := ℝ) (M := ℝ)).toLinearMap.compQuadraticMap
+      ((Q.baseChange (ULift.{u} ℝ)).restrictScalars (S := ℝ))).comp tensorULiftEquiv.toLinearMap
+  have h : Q₁ = Q.baseChange ℝ := by
+    apply _root_.baseChange_ext
+    intro v
+    change ((Q.baseChange (ULift.{u} ℝ)) ((1 : ULift.{u} ℝ) ⊗ₜ v)).down = Q.baseChange ℝ (1 ⊗ₜ v)
+    rw [QuadraticForm.baseChange_one_tmul, QuadraticForm.baseChange_one_tmul]
+    rfl
+  exact DFunLike.congr_fun h x
+
+private theorem isRepresentedBy_baseChange_real_of_ulift [Algebra K ℝ]
+    {V' W' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup W'] [Module K W']
+    {Q : _root_.QuadraticForm K V} {R : _root_.QuadraticForm K W}
+    {Q' : _root_.QuadraticForm K V'} {R' : _root_.QuadraticForm K W'}
+    (hw : (Q.baseChange ℝ).IsRepresentedBy (R.baseChange ℝ))
+    (hstep : ∀ (L : Type u) [Field L] [Algebra K L],
+      (Q.baseChange L).IsRepresentedBy (R.baseChange L) →
+      (Q'.baseChange L).IsRepresentedBy (R'.baseChange L)) :
+    (Q'.baseChange ℝ).IsRepresentedBy (R'.baseChange ℝ) := by
+  let : Field (ULift.{u} ℝ) :=
+    { (inferInstance : CommRing (ULift.{u} ℝ)) with
+      inv := fun x ↦ ⟨x.down⁻¹⟩
+      mul_inv_cancel := fun x hx ↦ ULift.ext (mul_inv_cancel₀ fun h ↦ hx (ULift.ext h))
+      inv_zero := ULift.ext inv_zero
+      qsmul := (· • ·)
+      nnqsmul := (· • ·)
+      nnratCast := fun q ↦ ⟨q⟩
+      nnratCast_def := fun q ↦ ULift.ext (NNRat.cast_def q)
+      ratCast := fun q ↦ ⟨q⟩
+      ratCast_def := fun q ↦ ULift.ext (Rat.cast_def q)
+      exists_pair_ne := ⟨⟨0⟩, ⟨1⟩, fun h ↦ zero_ne_one (congrArg ULift.down h)⟩ }
+  obtain ⟨g, hg, hgQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp hw
+  let g0 : (ULift.{u} ℝ ⊗[K] V) →ₗ[ℝ] (ULift.{u} ℝ ⊗[K] W) :=
+    (tensorULiftEquiv (X := W)).toLinearMap.comp
+      (g.comp (tensorULiftEquiv (X := V)).symm.toLinearMap)
+  let g' : (ULift.{u} ℝ ⊗[K] V) →ₗ[ULift.{u} ℝ] (ULift.{u} ℝ ⊗[K] W) :=
+    { toFun := g0
+      map_add' := g0.map_add
+      map_smul' r x := by
+        simp only [RingHom.id_apply, ulift_smul_tensor r x, ulift_smul_tensor r (g0 x)]
+        exact g0.map_smul r.down x }
+  have hup : (Q.baseChange (ULift.{u} ℝ)).IsRepresentedBy (R.baseChange (ULift.{u} ℝ)) := by
+    refine (QuadraticMap.isRepresentedBy_iff _ _).mpr
+      ⟨g', tensorULiftEquiv.injective.comp (hg.comp tensorULiftEquiv.symm.injective), fun x ↦ ?_⟩
+    apply ULift.down_injective
+    change ((R.baseChange (ULift.{u} ℝ)) (tensorULiftEquiv (g (tensorULiftEquiv.symm x)))).down =
+      ((Q.baseChange (ULift.{u} ℝ)) x).down
+    rw [down_baseChange_ulift, hgQ, ← down_baseChange_ulift Q (tensorULiftEquiv.symm x),
+      LinearEquiv.apply_symm_apply]
+  obtain ⟨f, hf, hfQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp (hstep (ULift.{u} ℝ) hup)
+  refine (QuadraticMap.isRepresentedBy_iff _ _).mpr
+    ⟨(tensorULiftEquiv (X := W')).symm.toLinearMap.comp
+        ((f.restrictScalars ℝ).comp (tensorULiftEquiv (X := V')).toLinearMap),
+      tensorULiftEquiv.symm.injective.comp (hf.comp tensorULiftEquiv.injective), fun x ↦ ?_⟩
+  rw [← down_baseChange_ulift Q' x, ← down_baseChange_ulift R']
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars,
+    LinearEquiv.apply_symm_apply, hfQ]
+
+/-- If every field extension `L : Type u` of `K` carries an `IsRepresentedBy` witness for
+`Q` by `R` to one for `Q'` by `R'`, then `Q.LocallyRepresents R` implies
+`Q'.LocallyRepresents R'`. -/
+theorem LocallyRepresents.of_baseChange
+    {V' W' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup W'] [Module K W']
+    {Q : _root_.QuadraticForm K V} {R : _root_.QuadraticForm K W}
+    {Q' : _root_.QuadraticForm K V'} {R' : _root_.QuadraticForm K W'}
+    (h : Q.LocallyRepresents R)
+    (hstep : ∀ (L : Type u) [Field L] [Algebra K L],
+      (Q.baseChange L).IsRepresentedBy (R.baseChange L) →
+      (Q'.baseChange L).IsRepresentedBy (R'.baseChange L)) :
+    Q'.LocallyRepresents R' := by
+  refine (locallyRepresents_iff Q' R').mpr ⟨fun v ↦ ?_, fun w ↦ ?_⟩
+  · rw [atFinitePlace_def, atFinitePlace_def]
+    exact hstep (v.adicCompletion K)
+      (by simpa only [atFinitePlace_def] using ((locallyRepresents_iff Q R).mp h).1 v)
+  · let : Algebra K ℝ := (embedding_of_isReal w.property).toAlgebra
+    rw [atRealPlace_def, atRealPlace_def]
+    exact isRepresentedBy_baseChange_real_of_ulift
+      (by simpa only [atRealPlace_def] using ((locallyRepresents_iff Q R).mp h).2 w) hstep
+
 /-- A globally represented scalar is represented at every finite and real place. -/
 theorem LocallyRepresentsScalar.of_represents {Q : _root_.QuadraticForm K V} {a : K}
     (h : QuadraticMap.Represents Q a) : Q.LocallyRepresentsScalar a := by
@@ -230,6 +325,22 @@ theorem LocallyRepresentsScalar.of_prod_zero {Q : _root_.QuadraticForm K V} {a :
   · obtain ⟨x, hx⟩ := (QuadraticMap.represents_iff _ _).mp
       (((atRealPlaceProd Q 0 w).represents_iff _).mp (h.2 w))
     exact (QuadraticMap.represents_iff _ _).mpr ⟨x.1, by simpa using hx⟩
+
+/-- Adjoining a zero orthogonal summand does not change local representation of a regular form: a
+regular form locally represented by the orthogonal sum of `R` with a zero form is already locally
+represented by `R`. -/
+theorem LocallyRepresents.of_prod_zero {Q : _root_.QuadraticForm K V}
+    {R : _root_.QuadraticForm K W} {X : Type*} [AddCommGroup X] [Module K X]
+    (hQ : Q.Nondegenerate) (h : Q.LocallyRepresents (R.prod (0 : _root_.QuadraticForm K X))) :
+    Q.LocallyRepresents R := by
+  rw [locallyRepresents_iff] at h ⊢
+  refine ⟨fun v ↦ ?_, fun w ↦ ?_⟩
+  · have hv := (h.1 v).trans (QuadraticMap.Equivalent.isRepresentedBy ⟨atFinitePlaceProd R 0 v⟩)
+    rw [atFinitePlace_zero] at hv
+    exact hv.of_prod_zero (Nondegenerate.atFinitePlace hQ v).radical_eq_bot
+  · have hw := (h.2 w).trans (QuadraticMap.Equivalent.isRepresentedBy ⟨atRealPlaceProd R 0 w⟩)
+    rw [atRealPlace_zero] at hw
+    exact hw.of_prod_zero (Nondegenerate.atRealPlace hQ w).radical_eq_bot
 
 /-- Globally equivalent quadratic forms are locally equivalent. -/
 theorem LocallyEquivalent.of_equivalent {Q : _root_.QuadraticForm K V}
@@ -381,14 +492,13 @@ theorem LocallyRepresents.finrank_le [FiniteDimensional K W]
   simpa only [Module.finrank_baseChange] using
     LinearMap.finrank_le_finrank_of_injective hf
 
-/-- A quadratic space locally represented by a finite-dimensional quadratic space over a number
-field is itself finite-dimensional. -/
-theorem finiteDimensional_of_locallyRepresents [FiniteDimensional K W]
+/-- A form locally represented by a form on a finite-dimensional space lives on a finite-dimensional
+space. -/
+theorem LocallyRepresents.finiteDimensional [FiniteDimensional K W]
     {Q : _root_.QuadraticForm K V} {R : _root_.QuadraticForm K W}
     (h : Q.LocallyRepresents R) : FiniteDimensional K V := by
-  let v : HeightOneSpectrum (𝓞 K) := Classical.arbitrary _
-  obtain ⟨f, hf, -⟩ :=
-    (QuadraticMap.isRepresentedBy_iff _ _).mp (((locallyRepresents_iff Q R).mp h).1 v)
+  let v := Classical.arbitrary (HeightOneSpectrum (𝓞 K))
+  obtain ⟨f, hf, -⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp (h.1 v)
   have : Module.Finite (v.adicCompletion K) (v.adicCompletion K ⊗[K] V) :=
     Module.Finite.of_injective f hf
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat (v.adicCompletion K)
