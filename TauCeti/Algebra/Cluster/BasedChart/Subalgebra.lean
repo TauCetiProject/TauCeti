@@ -22,9 +22,7 @@ in particular conjugation by any chart monomial or its inverse does, since it re
 monomial by a power of `u`. So does conjugation by a unit `y` commuting with these monomials up
 to scalar units, and by its inverse; hence the product of `y` with a chart monomial normalizes
 the subalgebra. If `N` is a subgroup and no nonzero multiple of `e` lies in `N`, the integer
-powers of the monomial at `e` have unique left coefficients in the subalgebra. The passage from
-independence over `R` to independence over the subalgebra uses Tau Ceti's
-`LinearIndependent.of_smul_of_span_eq_top`, the converse of Mathlib's `linearIndependent_smul`.
+powers of the monomial at `e` have unique left coefficients in the subalgebra.
 
 ## Main definitions
 
@@ -44,6 +42,8 @@ independence over `R` to independence over the subalgebra uses Tau Ceti's
 
 ## References
 
+* Tau Ceti's `LinearIndependent.of_smul_of_span_eq_top` and Mathlib's
+  `linearIndependent_smul`, for scalar-tower linear independence.
 * A. Berenstein and A. Zelevinsky, *Quantum cluster algebras*, Advances in Mathematics
   195 (2005), §4, for toric frames.
 -/
