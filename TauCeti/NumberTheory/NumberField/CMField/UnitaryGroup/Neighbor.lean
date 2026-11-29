@@ -136,32 +136,20 @@ theorem IsNeighborVector.residueLine_eq_mk {w : HeightOneSpectrum (𝓞 E)} {x :
   set π₀ := (w.valuedAdicCompletion_surjective E (WithZero.exp (-1 : ℤ))).choose
   have hπ₀ : Valued.v π₀ = WithZero.exp (-1 : ℤ) :=
     (w.valuedAdicCompletion_surjective E (WithZero.exp (-1 : ℤ))).choose_spec
-  have hπ_ne : π ≠ 0 := fun h ↦ by
-    rw [h, map_zero] at hπ
-    exact WithZero.exp_ne_zero hπ.symm
-  have hπ₀_ne : π₀ ≠ 0 := fun h ↦ by
-    rw [h, map_zero] at hπ₀
-    exact WithZero.exp_ne_zero hπ₀.symm
+  have hπ_ne : π ≠ 0 := (Valuation.ne_zero_iff _).1 (hπ.trans_ne WithZero.exp_ne_zero)
   have hu_val : Valued.v (π₀ / π) = 1 := by
     rw [map_div₀, hπ₀, hπ, div_self WithZero.exp_ne_zero]
   let u : w.adicCompletionIntegers E := ⟨π₀ / π, (mem_adicCompletionIntegers _ _ _).mpr hu_val.le⟩
-  have hu_unit : IsUnit u := by
-    rw [isUnit_iff_exists_inv]
-    refine ⟨⟨π / π₀, (mem_adicCompletionIntegers _ _ _).mpr ?_⟩, Subtype.ext ?_⟩
-    · rw [map_div₀, hπ, hπ₀, div_self WithZero.exp_ne_zero]
-    · change (π₀ / π) * (π / π₀) = 1
-      rw [div_mul_div_cancel₀ hπ_ne, div_self hπ₀_ne]
-  have hu_res_ne : IsLocalRing.residue (w.adicCompletionIntegers E) u ≠ 0 := by
-    rw [ne_eq, IsLocalRing.residue_eq_zero_iff]
-    exact IsLocalRing.notMem_maximalIdeal.mpr hu_unit
+  have hu_unit : IsUnit u := adicCompletionIntegers.isUnit_iff_valued_eq_one.2 hu_val
+  have hu_res_ne : IsLocalRing.residue (w.adicCompletionIntegers E) u ≠ 0 :=
+    (hu_unit.map (IsLocalRing.residue _)).ne_zero
   rw [IsNeighborVector.residueLine, Projectivization.mk_eq_mk_iff]
   refine ⟨Units.mk0 _ hu_res_ne, ?_⟩
   ext i
   simp only [Units.smul_def, Pi.smul_apply, smul_eq_mul, Units.val_mk0, ← map_mul]
   congr 1
   apply Subtype.ext
-  change (π₀ / π) * (π * x i w) = π₀ * x i w
-  rw [← mul_assoc, div_mul_cancel₀ _ hπ_ne]
+  rw [Subring.coe_mul, ← mul_assoc, div_mul_cancel₀ _ hπ_ne]
 
 end IsDedekindDomain.HeightOneSpectrum
 
