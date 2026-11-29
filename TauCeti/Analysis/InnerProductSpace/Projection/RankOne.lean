@@ -13,8 +13,9 @@ import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 
 The line projections of a finitely indexed orthonormal basis sum to the identity
 (`OrthonormalBasis.sum_rankOne_eq_id`). Conversely, a finite family of line projections summing
-to the identity in a complete space comes from an orthonormal basis
-(`exists_orthonormalBasis_eq_rankOne_iff_isStarProjection_and_finrank_range_eq_one_and_sum_eq_one`).
+to the identity comes from an orthonormal basis
+(`exists_orthonormalBasis_eq_rankOne_iff_isSymmetricProjection_and_finrank_one_and_sum_eq_one`).
+In a complete space the characterization can be expressed using star projections.
 This is a finite operator-sum characterization. An infinite-dimensional basis would require a
 convergence statement for partial sums. For a specified finite family of unit vectors,
 `TauCeti.exists_orthonormalBasis_of_sum_rankOne_eq_one` recovers the basis with exactly those
@@ -48,7 +49,7 @@ theorem exists_orthonormalBasis_of_sum_rankOne_eq_one [Fintype ι] {v : ι → E
 /-- A finite family of operators consists of the line projections of an orthonormal basis
 exactly when the operators are symmetric projections with one-dimensional ranges and sum to the
 identity. -/
-private theorem
+theorem
     exists_orthonormalBasis_eq_rankOne_iff_isSymmetricProjection_and_finrank_one_and_sum_eq_one
     [Fintype ι] {p : ι → E →L[𝕜] E} :
     (∃ b : OrthonormalBasis ι 𝕜 E, ∀ i, p i = rankOne 𝕜 (b i) (b i)) ↔
