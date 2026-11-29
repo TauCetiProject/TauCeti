@@ -7,8 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
-import Mathlib.Tactic.Abel
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The smooth path along a segment in `L∞`
@@ -41,13 +39,11 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ}
 
 /-- The smooth segment path `TauCeti.smoothSegmentPath x y` is essentially bounded. -/
-theorem memLp_smoothSegmentPath (x y : E) : MemLp (smoothSegmentPath x y) ∞ μ := by
-  refine memLp_top_of_bound ((contDiff_smoothSegmentPath (x := x) (y := y) (n := 0)).continuous
-    |>.aestronglyMeasurable) (‖x‖ + ‖y - x‖) (ae_of_all _ fun s ↦ ?_)
-  rw [smoothSegmentPath_def]
-  refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-  rw [norm_smul, Real.norm_of_nonneg (Real.smoothTransition.nonneg s)]
-  exact mul_le_of_le_one_left (norm_nonneg _) (Real.smoothTransition.le_one s)
+theorem memLp_smoothSegmentPath (x y : E) : MemLp (smoothSegmentPath x y) ∞ μ :=
+  memLp_top_of_bound ((contDiff_smoothSegmentPath (x := x) (y := y) (n := 0)).continuous
+    |>.aestronglyMeasurable) (max ‖x‖ ‖y‖) <| ae_of_all _ fun s ↦ by
+      simpa only [smoothSegmentPath_self, sub_zero] using
+        norm_smoothSegmentPath_sub_smoothSegmentPath_le x y 0 0 s
 
 /-- The `L∞` class of `TauCeti.smoothSegmentPath x y`. -/
 def smoothSegmentPathL (x y : E) : Lp E ∞ μ :=
@@ -81,11 +77,7 @@ theorem lipschitzWith_smoothSegmentPathL (x : E) :
     filter_upwards [Lp.coeFn_sub (smoothSegmentPathL x y) (smoothSegmentPathL x y'),
       coeFn_smoothSegmentPathL x y, coeFn_smoothSegmentPathL x y'] with s hs h h'
     rw [hs, Pi.sub_apply, h, h']
-    have heq : smoothSegmentPath x y s - smoothSegmentPath x y' s =
-        Real.smoothTransition s • (y - y') := by
-      simp only [smoothSegmentPath_def, smul_sub]
-      abel
-    rw [heq, norm_smul, Real.norm_of_nonneg (Real.smoothTransition.nonneg s)]
-    exact mul_le_of_le_one_left (norm_nonneg _) (Real.smoothTransition.le_one s)
+    simpa only [sub_self, norm_zero, max_eq_right (norm_nonneg _)] using
+      norm_smoothSegmentPath_sub_smoothSegmentPath_le x y x y' s
 
 end TauCeti

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Fredholm
 public import TauCeti.MeasureTheory.Function.Lp.SmoothSegmentPath
@@ -26,20 +25,14 @@ on `B₀` and `B₁` (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperato
 
 This file proves that the index vanishes when `B₀` and `B₁` are joined by a path `γ` of
 invertible `ι`-symmetric operators `γ t` whose differences from `B₀` are bounded through `ι`
-(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_path`). This is the
-counterpart for the index of `∂ₛ + A(s)` of the vanishing of the spectral flow of a path of
-invertible operators (`TauCeti.domainSpectralFlow_eq_zero_of_forall_isInvertible`). In particular,
+(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_path`). In particular,
 for an `ι`-symmetric `B` such that `B - c ι` is invertible for every `c` between `a` and `b`, that
 is, when no eigenvalue of `B` lies between `a` and `b`, a family from `B - a ι` to `B - b ι` gives
 an operator of index zero
 (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_isInvertible_sub_smul`).
 
-When the family `A` is itself a continuous path of invertible operators, its operator has index
-zero (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible`),
-and so, since such a path has no spectral flow, the index of `D_A` is the spectral flow of `A`
-over every interval
-(`index_familyDomainTrajectoryOperator_eq_domainSpectralFlow_of_forall_isInvertible`). Combined
-with the catenation law (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_add`),
+Combined with the catenation law
+(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_add`),
 the limit at `∞` of a family can be moved along any continuous path of invertible operators
 without changing the index
 (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_of_forall_isInvertible`): the
@@ -55,17 +48,15 @@ on `t`. At `t = 0` the family is constant, with index zero, and at `t = 1` it ha
 
 * `TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_smoothSegmentPathL`,
   `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_smoothSegmentPathL`,
-  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_smoothSegmentPathL_self`,
   `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_add`,
-  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_path`:
+  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_path`,
+  `index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_forall_isInvertible`:
   Fredholm and index lemmas for the smooth segment model `TauCeti.smoothSegmentPathL`.
 * `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_path`: the index vanishes
   when the limits are joined by a path of invertible `ι`-symmetric operators.
 * `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_isInvertible_sub_smul`:
   the index vanishes between the shifts `B - a ι` and `B - b ι` when every intermediate shift is
   invertible.
-* `index_familyDomainTrajectoryOperator_eq_domainSpectralFlow_of_forall_isInvertible`: for a
-  continuous path of invertible operators, the index is the spectral flow of the path.
 * `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_of_forall_isInvertible`: moving
   the limit at `∞` along a path of invertible operators does not change the index.
 
@@ -120,15 +111,6 @@ theorem index_familyDomainTrajectoryOperator_eq_smoothSegmentPathL [CompleteSpac
     (eventuallyEq_smoothSegmentPath_atTop B₀ B₁).tendsto
     (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le hbdd)
 
-/-- The trajectory operator along `TauCeti.smoothSegmentPathL B B` has index zero when `B` is
-invertible and `ι`-symmetric. -/
-theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_self [CompleteSpace D]
-    [CompleteSpace H] {B : D →L[ℝ] H} (hSymm : ∀ x y : D, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ)
-    (hB : B.IsInvertible) :
-    (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B B)).index = 0 := by
-  rw [smoothSegmentPathL_self, familyDomainTrajectoryOperator_toLp_const]
-  exact index_domainTrajectoryOperator hSymm hB
-
 /-- Catenation for the index of `TauCeti.smoothSegmentPathL`. -/
 theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_add [CompleteSpace D]
     [CompleteSpace H] (hι : IsCompactOperator ι) {B₁ B₂ B₃ : D →L[ℝ] H}
@@ -180,7 +162,29 @@ theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_path 
       ((lipschitzWith_smoothSegmentPathL B₀).continuous.comp γ.continuous)) hF 0 1
   simp only [Path.source, Path.target] at hpath
   rw [← hpath]
-  exact index_familyDomainTrajectoryOperator_smoothSegmentPathL_self hSymm₀ hB₀
+  simpa only [smoothSegmentPathL_self, familyDomainTrajectoryOperator_toLp_const] using
+    index_domainTrajectoryOperator hSymm₀ hB₀
+
+/-- **The index of `TauCeti.smoothSegmentPathL (A u) (A v)` vanishes when `A` stays invertible on
+`[u, v]`.** -/
+theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_forall_isInvertible
+    [CompleteSpace D] [CompleteSpace H] (hι : IsCompactOperator ι) {A : ℝ → D →L[ℝ] H}
+    {u v : ℝ} (huv : u ≤ v) (hA : ContinuousOn A (Icc u v))
+    (hSymm : ∀ t ∈ Icc u v, ∀ x y : D, ⟪A t x, ι y⟫_ℝ = ⟪ι x, A t y⟫_ℝ)
+    (hinv : ∀ t ∈ Icc u v, (A t).IsInvertible)
+    (hbdd : ∀ t ∈ Icc u v, ∃ C, ∀ x, ‖(A t - A u) x‖ ≤ C * ‖ι x‖) :
+    (familyDomainTrajectoryOperator (p := 2) ι
+      (smoothSegmentPathL (μ := μ₀) (A u) (A v))).index = 0 := by
+  have hmem (t : unitInterval) : Path.segment u v t ∈ Icc u v := by
+    rw [← segment_eq_Icc huv, ← Path.range_segment]
+    exact mem_range_self t
+  let γ : Path (A u) (A v) :=
+    { toFun t := A (Path.segment u v t)
+      continuous_toFun := hA.comp_continuous (Path.segment u v).continuous hmem
+      source' := by simp
+      target' := by simp }
+  exact index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_path hι γ
+    (fun t ↦ hSymm _ (hmem t)) (fun t ↦ hinv _ (hmem t)) (fun t ↦ hbdd _ (hmem t))
 
 /-- **The index vanishes between limits joined by invertible operators.** Let `ι` be compact and
 let `γ` be a path from `B₀` to `B₁` of invertible `ι`-symmetric operators `γ t` whose differences
@@ -235,23 +239,6 @@ theorem index_familyDomainTrajectoryOperator_eq_zero_of_isInvertible_sub_smul [C
     congr 1
     simp only [γ, Path.coe_mk_mk, sub_apply, smul_apply]
     module
-
-/-- **The index is the spectral flow, for a path of invertible operators.** Under the hypotheses
-of `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible`,
-the index of `u ↦ (ι ∘ u)' + A u` is the spectral flow of `A` over every interval `[a, b]`; both
-vanish. -/
-theorem index_familyDomainTrajectoryOperator_eq_domainSpectralFlow_of_forall_isInvertible
-    [CompleteSpace D] [CompleteSpace H] (hι : IsCompactOperator ι) {A : ℝ → D →L[ℝ] H}
-    (hA : Continuous A) (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ)
-    (hinv : ∀ s, (A s).IsInvertible) {Bbot Btop : D →L[ℝ] H} (hBbot : Bbot.IsInvertible)
-    (hBtop : Btop.IsInvertible) {AL : Lp (D →L[ℝ] H) ∞ μ₀} (hAL : AL =ᵐ[μ₀] A)
-    (hbot : Tendsto A atBot (𝓝 Bbot)) (htop : Tendsto A atTop (𝓝 Btop))
-    (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖)
-    {a b : ℝ} (hab : a ≤ b) :
-    (familyDomainTrajectoryOperator (p := 2) ι AL).index = domainSpectralFlow ι A a b := by
-  rw [index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι hA hSymm hinv hBbot
-    hBtop hAL hbot htop hc, domainSpectralFlow_eq_zero_of_forall_isInvertible hι hab
-    hA.continuousOn (fun t _ ↦ hSymm t) fun t _ ↦ hinv t]
 
 /-- **Deforming the limit at `∞` through invertible operators preserves the index.** Let `ι` be
 compact, and let `A` run from `B₀` at `-∞` to `B₁` at `∞` and `A'` from `B₀` to `B₂`, each

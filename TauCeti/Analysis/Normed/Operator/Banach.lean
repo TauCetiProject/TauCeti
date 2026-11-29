@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
 # Exact preimages from approximate preimages
@@ -28,11 +29,13 @@ The file also records the form of the open mapping theorem used to invert operat
 a bijective continuous linear map between Banach spaces is invertible. It also identifies
 Mathlib's equivalence `ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl`, which the open mapping
 theorem builds from an injective map and a complement of its range, with the underlying
-coproduct map. Finally, it records the consequence of the closed graph theorem used to turn
-regularity statements into estimates: a map between Banach spaces whose values all lie in the
-range of an injective bounded map `g` is bounded after composing with `g⁻¹`. For instance, if
-every solution of an elliptic equation with data in one Banach space lies in a smaller Banach space
-of more regular functions, then the solution is bounded in the smaller space by the data.
+coproduct map, and records that a family converging to invertible operators at `-∞` and `+∞` is
+eventually invertible outside `[a, b]` with `a ≤ b`. Finally, it records the consequence of the
+closed graph theorem used to turn regularity statements into estimates: a map between Banach
+spaces whose values all lie in the range of an injective bounded map `g` is bounded after
+composing with `g⁻¹`. For instance, if every solution of an elliptic equation with data in one
+Banach space lies in a smaller Banach space of more regular functions, then the solution is
+bounded in the smaller space by the data.
 
 ## Main declarations
 
@@ -46,6 +49,8 @@ of more regular functions, then the solution is bounded in the smaller space by 
   the complement `G`, is `f.coprod G.subtypeL` as a continuous linear map.
 * `ContinuousLinearMap.isInvertible_iff_bijective`: by the open mapping theorem, a continuous
   linear map between Banach spaces is invertible exactly when it is bijective.
+* `ContinuousLinearMap.eventually_le_and_forall_notMem_Ioo_isInvertible`: a family converging to
+  invertible operators at `-∞` and `+∞` is eventually invertible outside `[a, b]` with `a ≤ b`.
 * `ContinuousLinearMap.exists_comp_eq_of_range_le_range`: by the closed graph theorem, if the
   range of `f` lies in the range of an injective `g`, then `f` factors as `g ∘ h` with `h` a
   continuous linear map.
@@ -184,6 +189,32 @@ is, a continuous linear equivalence, exactly when it is bijective. -/
 theorem isInvertible_iff_bijective {f : E →L[𝕜] F} : f.IsInvertible ↔ Bijective f :=
   ⟨IsInvertible.bijective, fun h ↦ ⟨.ofBijective f (LinearMap.ker_eq_bot.2 h.1)
     (LinearMap.range_eq_top.2 h.2), ContinuousLinearEquiv.coe_ofBijective _ _ _⟩⟩
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {𝕜 α E F : Type*} [NontriviallyNormedField 𝕜] [LinearOrder α]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- If a family `A : α → E →L[𝕜] F` on a linear order converges to invertible operators at `-∞`
+and `+∞`, then eventually in `atBot ×ˢ atTop` we have `a ≤ b` and `A s` is invertible for every
+`s ∉ Set.Ioo a b`. -/
+theorem eventually_le_and_forall_notMem_Ioo_isInvertible {A : α → E →L[𝕜] F}
+    {Bbot Btop : E →L[𝕜] F} (hBbot : Bbot.IsInvertible) (hBtop : Btop.IsInvertible)
+    (hbot : Tendsto A atBot (𝓝 Bbot)) (htop : Tendsto A atTop (𝓝 Btop)) :
+    ∀ᶠ ab in atBot ×ˢ atTop, ab.1 ≤ ab.2 ∧ ∀ s ∉ Set.Ioo ab.1 ab.2, (A s).IsInvertible := by
+  by_cases hα : Nonempty α
+  · obtain ⟨a₀, ha₀⟩ := eventually_atBot.1 (hbot.eventually hBbot.eventually_nhds)
+    obtain ⟨b₀, hb₀⟩ := eventually_atTop.1 (htop.eventually hBtop.eventually_nhds)
+    filter_upwards [(eventually_le_atBot (min a₀ b₀)).prod_mk (eventually_ge_atTop (max a₀ b₀))]
+      with ⟨a, b⟩ ⟨ha, hb⟩
+    refine ⟨ha.trans (min_le_max.trans hb), fun s hs ↦ ?_⟩
+    rcases not_and_or.1 hs with h | h
+    · exact ha₀ s ((not_lt.1 h).trans (ha.trans (min_le_left _ _)))
+    · exact hb₀ s (((le_max_right _ _).trans hb).trans (not_lt.1 h))
+  · exact Eventually.of_forall fun ab ↦ (hα ⟨ab.1⟩).elim
 
 end ContinuousLinearMap
 

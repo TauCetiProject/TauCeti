@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
-public import Mathlib.Topology.Order.ProjIcc
 public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 public import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -20,8 +18,8 @@ kind for shifted differences, compact-interval extensions of continuous paths, r
 
 ## Main declarations
 
-* `ContinuousLinearMap.norm_sub_smul_sub_apply_le` and
-  `ContinuousLinearMap.exists_norm_sub_smul_sub_apply_le`: shifted differences
+* `ContinuousLinearMap.norm_sub_smul_sub_sub_smul_apply_le` and
+  `ContinuousLinearMap.exists_norm_sub_smul_sub_sub_smul_apply_le`: shifted differences
   `(A₁ - c₁ • ι) - (A₂ - c₂ • ι)` are bounded through `ι`.
 * `ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae`: almost everywhere bounds on
   bounded windows pass to every time of every compact interval for a continuous path.
@@ -48,7 +46,7 @@ variable {𝕜 D H : Type*} [NormedField 𝕜] [NormedAddCommGroup D] [NormedSpa
 
 /-- If `A₁ - B` and `A₂ - B` are bounded through `ι`, then `(A₁ - c₁ • ι) - (A₂ - c₂ • ι)` is
 bounded through `ι` with constant `C₁ + C₂ + ‖c₂ - c₁‖`. -/
-theorem norm_sub_smul_sub_apply_le {ι A₁ A₂ B : D →L[𝕜] H} {C₁ C₂ : ℝ}
+theorem norm_sub_smul_sub_sub_smul_apply_le {ι A₁ A₂ B : D →L[𝕜] H} {C₁ C₂ : ℝ}
     (h₁ : ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖) (h₂ : ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖)
     (c₁ c₂ : 𝕜) (x : D) :
     ‖((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x‖ ≤ (C₁ + C₂ + ‖c₂ - c₁‖) * ‖ι x‖ := by
@@ -60,14 +58,14 @@ theorem norm_sub_smul_sub_apply_le {ι A₁ A₂ B : D →L[𝕜] H} {C₁ C₂ 
   exact (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add (h₁ x) (h₂ x)))
     le_rfl)
 
-/-- Existential form of `ContinuousLinearMap.norm_sub_smul_sub_apply_le`. -/
-theorem exists_norm_sub_smul_sub_apply_le {ι A₁ A₂ B : D →L[𝕜] H}
+/-- Existential form of `ContinuousLinearMap.norm_sub_smul_sub_sub_smul_apply_le`. -/
+theorem exists_norm_sub_smul_sub_sub_smul_apply_le {ι A₁ A₂ B : D →L[𝕜] H}
     (h₁ : ∃ C₁, ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖)
     (h₂ : ∃ C₂, ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖) (c₁ c₂ : 𝕜) :
     ∃ C, ∀ x, ‖((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x‖ ≤ C * ‖ι x‖ := by
   obtain ⟨C₁, hC₁⟩ := h₁
   obtain ⟨C₂, hC₂⟩ := h₂
-  exact ⟨C₁ + C₂ + ‖c₂ - c₁‖, norm_sub_smul_sub_apply_le hC₁ hC₂ c₁ c₂⟩
+  exact ⟨C₁ + C₂ + ‖c₂ - c₁‖, norm_sub_smul_sub_sub_smul_apply_le hC₁ hC₂ c₁ c₂⟩
 
 end ShiftedDifference
 
@@ -98,13 +96,12 @@ theorem exists_ae_norm_comp_sub_apply_le {μ : Measure ℝ} {B B' : D →L[𝕜]
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖)
     (hB' : ∃ c, ∀ x, ‖(B' - B) x‖ ≤ c * ‖ι x‖) {φ : ℝ → ℝ} (hφ : Continuous φ) (T : ℝ) :
     ∃ c, ∀ᵐ s ∂μ, s ∈ Ioo (-T) T → ∀ x, ‖(A (φ s) - B') x‖ ≤ c * ‖ι x‖ := by
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1
-    ((isCompact_Icc (a := -T) (b := T)).image hφ).isBounded
+  obtain ⟨R, hR⟩ := isCompact_Icc.exists_bound_of_continuousOn hφ.continuousOn
   obtain ⟨c, hc⟩ := hb R
   obtain ⟨c', hc'⟩ := hB'
   refine ⟨c + c', Eventually.of_forall fun s hs x ↦ ?_⟩
-  have hφs : φ s ∈ Icc (-R) R := by
-    simpa [Real.norm_eq_abs, abs_le] using hR _ (mem_image_of_mem φ (Ioo_subset_Icc_self hs))
+  have hφs : φ s ∈ Icc (-R) R :=
+    abs_le.1 (by simpa only [Real.norm_eq_abs] using hR s (Ioo_subset_Icc_self hs))
   simpa only [sub_apply, add_mul] using
     (norm_sub_le_norm_sub_add_norm_sub (A (φ s) x) (B x) (B' x)).trans
       (add_le_add (by simpa only [sub_apply] using hc _ hφs x)
@@ -139,14 +136,14 @@ variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddComm
 theorem norm_smoothSegmentPath_sub_apply_le {ι B₀ B : D →L[ℝ] H} {c : ℝ}
     (hc : ∀ x, ‖(B - B₀) x‖ ≤ c * ‖ι x‖) (s : ℝ) (x : D) :
     ‖(smoothSegmentPath B₀ B s - B) x‖ ≤ c * ‖ι x‖ := by
-  have heq : (smoothSegmentPath B₀ B s - B) x =
-      (1 - Real.smoothTransition s) • -((B - B₀) x) := by
-    simp only [smoothSegmentPath_def, sub_apply, add_apply, smul_apply]
-    module
-  rw [heq, norm_smul, norm_neg, Real.norm_of_nonneg
-    (sub_nonneg.2 (Real.smoothTransition.le_one s))]
-  exact mul_le_of_le_one_left (norm_nonneg _)
-    (sub_le_self _ (Real.smoothTransition.nonneg s)) |>.trans (hc x)
+  have heval : (smoothSegmentPath B₀ B s - B) x =
+      smoothSegmentPath (B₀ x) (B x) s - smoothSegmentPath (B x) (B x) s := by
+    simp only [sub_apply, smoothSegmentPath_self]
+    exact congrArg (· - B x)
+      ((ContinuousLinearMap.apply ℝ H x).toAffineMap.apply_smoothSegmentPath B₀ B s)
+  rw [heval]
+  refine (norm_smoothSegmentPath_sub_smoothSegmentPath_le (B₀ x) (B x) (B x) (B x) s).trans ?_
+  simpa only [sub_self, norm_zero, max_eq_left (norm_nonneg _), sub_apply, norm_sub_rev] using hc x
 
 /-- If `B - B₀` is bounded through `ι`, then `smoothSegmentPath B₀ B s - B` satisfies the
 bounded-window bound through `ι`. -/

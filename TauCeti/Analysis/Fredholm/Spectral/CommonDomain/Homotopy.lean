@@ -253,12 +253,11 @@ theorem domainSpectralFlow_sub_smul_smoothSegmentPath {B : D →L[𝕜] H}
     domainSpectralFlow ι (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) a b =
       domainSpectralFlow ι (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) 0 1 := by
   have h0 {lam : ℝ} : ∃ c₀ : 𝕜, (c₀ • ι - (B - (lam : 𝕜) • ι)).IsInvertible :=
-    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_smul hc₁ _⟩
-  have hscalar (s : ℝ) : c₁ + Real.smoothTransition s * (c₂ - c₁) =
-      (1 - Real.smoothTransition s) * c₁ + Real.smoothTransition s * c₂ := by ring
+    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul hc₁ _⟩
   have heq : (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) =
       (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) ∘ Real.smoothTransition :=
-    funext fun s ↦ by rw [Function.comp_apply, smoothSegmentPath_def, smul_eq_mul, hscalar s]
+    funext fun s ↦ by
+      rw [Function.comp_apply, smoothSegmentPath_eq_lineMap, AffineMap.lineMap_apply_ring]
   have hsta : Real.smoothTransition a = 0 := Real.smoothTransition.zero_of_nonpos ha
   have hstb : Real.smoothTransition b = 1 := Real.smoothTransition.one_of_one_le hb
   have hcomp := domainSpectralFlow_comp_of_mapsTo
@@ -284,7 +283,7 @@ theorem domainSpectralFlow_sub_smul_add_domainSpectralFlow_sub_smul_eq {B : D �
       domainSpectralFlow ι (fun σ ↦ B - ((σ * c₂ : ℝ) : 𝕜) • ι) 0 1 := by
   let K : ℝ → ℝ → D →L[𝕜] H := fun τ σ ↦ B - (((1 - σ) * (τ * c₁) + σ * c₂ : ℝ) : 𝕜) • ι
   have hK₀ (τ σ : ℝ) : ∃ c₀ : 𝕜, (c₀ • ι - K τ σ).IsInvertible :=
-    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_smul hc₁ _⟩
+    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul hc₁ _⟩
   have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add (G := K) hι zero_le_one zero_le_one
     (by fun_prop)
     (fun τ _ σ _ _ _ ↦
@@ -320,7 +319,7 @@ theorem domainSpectralFlow_add_domainSpectralFlow_sub_smul_eq {A : ℝ → D →
     (fun σ _ t ht _ _ ↦
       ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
         (hSymm t ht _ _) _)
-    fun σ _ t ht ↦ ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_smul (hinv t ht) _⟩
+    fun σ _ t ht ↦ ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul (hinv t ht) _⟩
   have hG1 : G 1 = fun t ↦ A t - (c : 𝕜) • ι := funext fun t ↦ by simp [G]
   have htop : domainSpectralFlow ι (G 1) u v = 0 := by
     rw [hG1]

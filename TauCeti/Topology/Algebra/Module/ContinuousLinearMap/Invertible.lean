@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import TauCeti.Topology.Algebra.Module.Equiv.SMul
-import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Tactic.Abel
 
 /-!
@@ -46,7 +45,7 @@ unit (`ContinuousLinearMap.IsInvertible.transitionUnit`). A map is invertible ex
 negation is (`ContinuousLinearMap.isInvertible_neg_iff`), so a difference `f - g` is invertible
 exactly when `g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`), and shifting both terms of
 `B - c • ι` by `lam • ι` preserves invertibility
-(`ContinuousLinearMap.isInvertible_sub_smul_sub_smul`).
+(`ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul`).
 
 A map agreeing pointwise with an equality cast is invertible
 (`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero modules.
@@ -79,10 +78,6 @@ to `q` (`ContinuousLinearMap.IsInvertible.codRestrictOfTower_comp`,
 The rectangular Jacobson identity says that `1 - u ∘ v` and `1 - v ∘ u` are invertible together,
 even for maps between different modules. It transports invertibility from an operator to its
 extension through a continuous linear retract, without any choice of complementary submodule.
-
-A family `A : α → E →L[𝕜] F` on a linear order converging to invertible operators at `-∞` and `+∞`
-is eventually invertible outside `[a, b]` with `a ≤ b`
-(`ContinuousLinearMap.eventually_le_and_forall_notMem_Ioo_isInvertible`).
 -/
 
 public section
@@ -175,7 +170,7 @@ variable {R S E F : Type*} [Ring R] [Ring S]
   [Module S F] [SMulCommClass R S F] [ContinuousConstSMul S F]
 
 /-- Transporting an invertible shift `B - c • ι` to `((c - lam) • ι - (B - lam • ι))`. -/
-theorem isInvertible_sub_smul_sub_smul {B ι : E →L[R] F} {c : S}
+theorem isInvertible_sub_smul_sub_sub_smul {B ι : E →L[R] F} {c : S}
     (hc : (B - c • ι).IsInvertible) (lam : S) :
     ((c - lam) • ι - (B - lam • ι)).IsInvertible :=
   isInvertible_sub_comm.2 <| by
@@ -606,31 +601,5 @@ theorem isUnit_one_sub_comp_comm (u : N →L[R] M) (v : M →L[R] N) :
   ⟨isUnit_one_sub_comp_of v u, isUnit_one_sub_comp_of u v⟩
 
 end OneSubComp
-
-section Order
-
-variable {𝕜 α E F : Type*} [NontriviallyNormedField 𝕜] [LinearOrder α]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- If a family `A : α → E →L[𝕜] F` on a linear order converges to invertible operators at `-∞`
-and `+∞`, then eventually in `atBot ×ˢ atTop` we have `a ≤ b` and `A s` is invertible for every
-`s ∉ Set.Ioo a b`. -/
-theorem eventually_le_and_forall_notMem_Ioo_isInvertible {A : α → E →L[𝕜] F}
-    {Bbot Btop : E →L[𝕜] F} (hBbot : Bbot.IsInvertible) (hBtop : Btop.IsInvertible)
-    (hbot : Tendsto A atBot (𝓝 Bbot)) (htop : Tendsto A atTop (𝓝 Btop)) :
-    ∀ᶠ ab in atBot ×ˢ atTop, ab.1 ≤ ab.2 ∧ ∀ s ∉ Set.Ioo ab.1 ab.2, (A s).IsInvertible := by
-  by_cases hα : Nonempty α
-  · obtain ⟨a₀, ha₀⟩ := eventually_atBot.1 (hbot.eventually hBbot.eventually_nhds)
-    obtain ⟨b₀, hb₀⟩ := eventually_atTop.1 (htop.eventually hBtop.eventually_nhds)
-    filter_upwards [(eventually_le_atBot (min a₀ b₀)).prod_mk (eventually_ge_atTop (max a₀ b₀))]
-      with ⟨a, b⟩ ⟨ha, hb⟩
-    refine ⟨ha.trans (min_le_max.trans hb), fun s hs ↦ ?_⟩
-    rcases not_and_or.1 hs with h | h
-    · exact ha₀ s ((not_lt.1 h).trans (ha.trans (min_le_left _ _)))
-    · exact hb₀ s (((le_max_right _ _).trans hb).trans (not_lt.1 h))
-  · exact Eventually.of_forall fun ab ↦ (hα ⟨ab.1⟩).elim
-
-end Order
 
 end ContinuousLinearMap
