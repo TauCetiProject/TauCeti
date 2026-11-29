@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
-import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 
 /-!
-# Finiteness of proper generalizing morphisms of equal dimension
+# Finiteness of proper generalizing morphisms
 
-A proper generalizing morphism, such as a proper flat morphism, between irreducible schemes
-locally of finite type over a field is finite if the schemes have equal Krull dimension.
+A proper generalizing morphism to an irreducible scheme locally of finite type over a field is
+finite if the source has Krull dimension at most that of the target. The source is locally of
+finite type over the field via composition with the proper morphism.
 
-For proper flat morphisms satisfying these hypotheses, the criterion reduces finiteness to an
-equality of dimensions. In particular, it shows that a surjective homomorphism between
-abelian varieties of equal dimension is an isogeny, since such homomorphisms are proper and flat.
+For proper flat morphisms, the criterion gives finiteness from a dimension bound. In particular,
+a surjective homomorphism between abelian varieties of equal dimension is an isogeny, since such
+homomorphisms are proper and flat.
 
 ## References
 
@@ -27,40 +26,27 @@ abelian varieties of equal dimension is an isogeny, since such homomorphisms are
 
 public section
 
-open CategoryTheory Order Topology
+open CategoryTheory Topology
 
 namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-/-- A proper generalizing morphism between irreducible schemes of equal Krull dimension is finite
-if the target is locally of finite type over a field. -/
-theorem isFinite_of_generalizingMap_of_topologicalKrullDim_eq (k : Type u) [Field k]
-    {X Y : Scheme.{u}}
-    [Y.Over (Spec (.of k))]
-    [IrreducibleSpace X] [IrreducibleSpace Y] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+/-- A proper generalizing morphism to an irreducible scheme locally of finite type over a field
+is finite if the source has Krull dimension at most that of the target. -/
+theorem isFinite_of_generalizingMap_of_topologicalKrullDim_le (k : Type u) [Field k]
+    {X Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [IrreducibleSpace Y] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
     (f : X ⟶ Y) [IsProper f] (hf : GeneralizingMap f)
-    (hdim : topologicalKrullDim X = topologicalKrullDim Y) : IsFinite f := by
+    (hdim : topologicalKrullDim X ≤ topologicalKrullDim Y) : IsFinite f := by
   let : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
   have : f.IsOver (Spec (.of k)) := ⟨rfl⟩
   have hX : LocallyOfFiniteType (X ↘ Spec (.of k)) := by
     rw [← comp_over f (Spec (.of k))]
     infer_instance
-  have hY : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
-  have hheight (x : X) : height x = height (f x) := by
-    have hle := f.isClosedMap.specializingMap.height_apply_le_height x
-    refine le_antisymm (le_of_not_gt fun hlt ↦ ?_) hle
-    have hcoheight := hf.coheight_apply_le_coheight f.continuous x
-    have hfinite := (TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top (f x)).ne
-    have hsum := ENat.add_lt_add_of_le_of_lt hfinite hcoheight hlt
-    have hsum' : (coheight (f x) : WithBot ℕ∞) + height (f x) <
-        (coheight x : WithBot ℕ∞) + height x := by exact_mod_cast hsum
-    rw [TauCeti.AlgebraicGeometry.coheight_add_height_eq_topologicalKrullDim k,
-      TauCeti.AlgebraicGeometry.coheight_add_height_eq_topologicalKrullDim k, hdim] at hsum'
-    exact lt_irrefl _ hsum'
   have : LocallyQuasiFinite f := LocallyQuasiFinite.of_finite_preimage_singleton f fun y ↦
     TauCeti.AlgebraicGeometry.finite_preimage_singleton_of_height_eq k f y fun x hx ↦
-      hx ▸ hheight x
+      hx ▸ (f.height_apply_eq_of_isClosedMap_of_generalizingMap k f.isClosedMap hf hdim x).symm
   exact IsFinite.of_isProper_of_locallyQuasiFinite f
 
 end AlgebraicGeometry.Scheme.Hom
