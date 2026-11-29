@@ -36,8 +36,8 @@ instance `K₂`) `B = 0` and the formulas fail.
 
 ## Main results
 
-* `SimpleGraph.charpolyRev_hashimotoMatrix_eq_det_of_isRegularOfDegree`: over every commutative
-  ring, `det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`.
+* `SimpleGraph.charpolyRev_hashimotoMatrix_eq_pow_mul_det_of_isRegularOfDegree`: over every
+  commutative ring, `det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`.
 * `SimpleGraph.det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree`: for every `u` in a
   commutative ring, `det (1 - u B) = (1 - u²) ^ (e - n) det ((1 + q u²) - u A)`.
 * `SimpleGraph.charpolyRev_hashimotoMatrix_of_isRegularOfDegree`:
@@ -63,7 +63,7 @@ variable {V : Type*} {G : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableR
 /-- **Bass's formula for a regular graph.** If `G` is `(q + 1)`-regular with `q ≥ 1`, then over
 every commutative ring `det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`, where `n` is
 the number of vertices, `e` the number of edges and `A` the adjacency matrix. -/
-theorem charpolyRev_hashimotoMatrix_eq_det_of_isRegularOfDegree {R : Type*} [CommRing R]
+theorem charpolyRev_hashimotoMatrix_eq_pow_mul_det_of_isRegularOfDegree {R : Type*} [CommRing R]
     (hG : G.IsRegularOfDegree (q + 1)) (hq : 1 ≤ q) :
     (G.hashimotoMatrix R).charpolyRev = (1 - X ^ 2) ^ (#G.edgeFinset - Fintype.card V) *
       (scalar V (1 + (q : R[X]) * X ^ 2) - (X : R[X]) • G.adjMatrix R[X]).det := by
@@ -85,8 +85,8 @@ theorem det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree {R : Type*} [CommR
     (1 - u • G.hashimotoMatrix R).det = (1 - u ^ 2) ^ (#G.edgeFinset - Fintype.card V) *
       (scalar V (1 + q * u ^ 2) - u • G.adjMatrix R).det := by
   rw [← eval_charpolyRev_eq_det_one_sub_smul,
-    charpolyRev_hashimotoMatrix_eq_det_of_isRegularOfDegree hG hq, ← coe_evalRingHom, map_mul,
-    RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub _ (map_sub _),
+    charpolyRev_hashimotoMatrix_eq_pow_mul_det_of_isRegularOfDegree hG hq, ← coe_evalRingHom,
+    map_mul, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub _ (map_sub _),
     Matrix.map_smul' _ _ _ (map_mul _), adjMatrix_map]
   simp
 

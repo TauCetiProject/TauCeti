@@ -31,8 +31,8 @@ is needed: for `K₂` (`q = 0`) at `u = 2` the left side is `-1` and the right s
 
 ## Main results
 
-* `SimpleGraph.hashimotoMatrix_functional_equation_of_isRegularOfDegree`: the functional
-  equation, over every field in which `q` is nonzero, for instance over `ℂ` for `q ≥ 1`.
+* `SimpleGraph.det_one_sub_smul_hashimotoMatrix_functional_equation_of_isRegularOfDegree`: the
+  functional equation, over every field in which `q` is nonzero, for instance over `ℂ` for `q ≥ 1`.
 
 ## References
 
@@ -58,8 +58,8 @@ variable {V : Type*} {G : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableR
 For `u ≠ 0` this is `ξ(u) = ξ(w)`, cross-multiplied, for
 `ξ(u) = (1 + u) ^ (e - n) (1 - u) ^ e (1 - q u) ^ n ζ(u)`. At `u = 0` both sides are `1`, since
 `0⁻¹ = 0`. Over `ℂ`, or any field of characteristic zero, the hypothesis on `q` is `1 ≤ q`. -/
-theorem hashimotoMatrix_functional_equation_of_isRegularOfDegree {K : Type*} [Field K]
-    (hq : (q : K) ≠ 0) (hG : G.IsRegularOfDegree (q + 1)) (u : K) :
+theorem det_one_sub_smul_hashimotoMatrix_functional_equation_of_isRegularOfDegree
+    {K : Type*} [Field K] (hq : (q : K) ≠ 0) (hG : G.IsRegularOfDegree (q + 1)) (u : K) :
     (1 + u) ^ (#G.edgeFinset - Fintype.card V) * (1 - u) ^ #G.edgeFinset *
         (1 - q * u) ^ Fintype.card V * Matrix.det (1 - (q * u)⁻¹ • G.hashimotoMatrix K) =
       (1 + (q * u)⁻¹) ^ (#G.edgeFinset - Fintype.card V) * (1 - (q * u)⁻¹) ^ #G.edgeFinset *
