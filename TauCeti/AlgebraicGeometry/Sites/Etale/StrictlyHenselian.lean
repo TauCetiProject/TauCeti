@@ -80,20 +80,6 @@ theorem localClosedPointCompFiber_left [Etale j] :
     (localClosedPointCompFiber R j hp).left = localClosedPoint R :=
   (rfl)
 
-/-- An étale `u : V ⟶ Y` with a point `t` over `localClosedPoint R ≫ j` has a unique lift
-of `j` through `t`: base change `u` along `j` and lift over the henselian base. -/
-private theorem existsUnique_lift_localClosedPoint_comp {V : Scheme.{u}} (u : V ⟶ Y) [Etale u]
-    (t : Spec (.of (ResidueField R)) ⟶ V) (ht : t ≫ u = localClosedPoint R ≫ j) :
-    ∃! g : Spec R ⟶ V, g ≫ u = j ∧ localClosedPoint R ≫ g = t := by
-  obtain ⟨g, ⟨hg₁, hg₂⟩, hg_unique⟩ := R.existsUnique_lift_localClosedPoint
-    (pullback.snd u j) (pullback.lift t (localClosedPoint R) ht) (pullback.lift_snd ..)
-  refine ⟨g ≫ pullback.fst _ _, ⟨?_, ?_⟩, fun f ⟨hf₁, hf₂⟩ ↦ ?_⟩
-  · rw [Category.assoc, pullback.condition, reassoc_of% hg₁]
-  · rw [reassoc_of% hg₂, pullback.lift_fst]
-  · have h := hg_unique (pullback.lift f (𝟙 _) (by rw [hf₁, Category.id_comp]))
-      ⟨pullback.lift_snd _ _ _, pullback.hom_ext (by simp [hf₂]) (by simp)⟩
-    rw [← h, pullback.lift_fst]
-
 variable [Etale j]
 
 /-- An étale neighbourhood of `p` receives a unique map from `j` through the residue-field
