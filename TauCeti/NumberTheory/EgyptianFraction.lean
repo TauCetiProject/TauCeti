@@ -32,6 +32,8 @@ ones. A nonempty expansion has a positive sum.
 * `Rat.isEgyptianExpansion_empty_iff`, `Rat.isEgyptianExpansion_singleton_iff`: the expansions
   with no denominator and with one denominator.
 * `Rat.IsEgyptianExpansion.union`: disjoint expansions add.
+* `Rat.isEgyptianExpansion_insert_iff`, `Rat.IsEgyptianExpansion.insert`: adjoining one new
+  denominator `n` adds `1 / n`.
 * `Rat.IsEgyptianExpansion.split`: replacing `n ≠ 1` by `n + 1` and `n (n + 1)`.
 * `Rat.IsEgyptianExpansion.pos_iff`, `Rat.isEgyptianExpansion_zero_iff`: an expansion is nonempty
   exactly when its sum is positive, and `0` has only the empty expansion.
@@ -155,6 +157,20 @@ theorem isEgyptianExpansion_singleton_iff :
 /-- For `n ≠ 0`, `{n}` is an Egyptian fraction expansion of `1 / n`. -/
 theorem isEgyptianExpansion_singleton (hn : n ≠ 0) : IsEgyptianExpansion (1 / n) {n} :=
   isEgyptianExpansion_singleton_iff.2 ⟨hn, rfl⟩
+
+/-- **Adjoining one denominator.** For `n ∉ D`, `insert n D` is an Egyptian fraction expansion of
+`r` exactly when `n ≠ 0` and `D` is one of `r - 1 / n`. -/
+theorem isEgyptianExpansion_insert_iff (hn : n ∉ D) :
+    IsEgyptianExpansion r (insert n D) ↔ n ≠ 0 ∧ IsEgyptianExpansion (r - 1 / n) D := by
+  rw [isEgyptianExpansion_iff, isEgyptianExpansion_iff, mem_insert, sum_insert hn, not_or,
+    eq_sub_iff_add_eq', eq_comm (a := 0)]
+  tauto
+
+/-- Adjoining a new nonzero denominator `n` to an expansion of `r` gives an expansion of
+`r + 1 / n`. -/
+theorem IsEgyptianExpansion.insert (h : IsEgyptianExpansion r D) (hn : n ∉ D) (h0 : n ≠ 0) :
+    IsEgyptianExpansion (r + 1 / n) (insert n D) :=
+  (isEgyptianExpansion_insert_iff hn).2 ⟨h0, by rwa [add_sub_cancel_right]⟩
 
 /-! ### Examples -/
 
