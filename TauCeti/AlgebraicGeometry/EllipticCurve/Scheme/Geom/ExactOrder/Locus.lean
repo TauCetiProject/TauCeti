@@ -110,9 +110,8 @@ noncomputable def subgroupLocus : S.IdealSheafData :=
       E.structureMap E.structureMap D.subschemeι D.subschemeι (𝟙 S) (by simp) (by simp) ≫
         E.addition)).weilRestriction
       (pullback.fst (D.subschemeι ≫ E.structureMap) (D.subschemeι ≫ E.structureMap) ≫
-        D.subschemeι ≫ E.structureMap) (fun U ↦ Scheme.Hom.projective_app _ U) ⊔
+        D.subschemeι ≫ E.structureMap) ⊔
     (D.comap (D.subschemeι ≫ E.neg)).weilRestriction (D.subschemeι ≫ E.structureMap)
-      (fun U ↦ (D.subschemeι ≫ E.structureMap).projective_app U)
 
 variable {E} {S' : Scheme.{u}} {E' : EllipticCurveGeom S'} {g : E'.carrier ⟶ E.carrier}
   {f : S' ⟶ S}
@@ -136,9 +135,11 @@ theorem subgroupLocus_le_ker_iff (hg : IsPullback g E'.structureMap E.structureM
     Over.mk_hom]
   refine and_congr ?_ (and_congr ?_ ?_)
   · rw [← le_map_iff_comap_le, map_ker]
-  · rw [weilRestriction_le_ker_iff_of_isPullback _ _ (hD.flip.pullback_map hD.flip),
+  · rw [weilRestriction_le_ker_iff_of_isPullback (fun U ↦ Scheme.Hom.projective_app _ U) _
+      (hD.flip.pullback_map hD.flip),
       ← le_map_iff_comap_le, map_ker]
-  · rw [weilRestriction_le_ker_iff_of_isPullback _ _ hD.flip,
+  · rw [weilRestriction_le_ker_iff_of_isPullback (D.subschemeι ≫ E.structureMap).projective_app _
+      hD.flip,
       ← le_map_iff_comap_le, map_ker]
 
 end SubgroupLocus
