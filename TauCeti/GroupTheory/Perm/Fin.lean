@@ -48,6 +48,8 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   `Fin (n + 1)` counts each value `n!` times.
 * `Equiv.Perm.consFin`, `Equiv.Perm.snocFin`: ordered insertion and its sign in every
   dimension, including the empty tail missing from the primed Mathlib decomposition.
+* `Equiv.Perm.insertLastEquiv`: order-preserving insertion of `Fin.last n` at a prescribed
+  position, obtained by inverting `snocFinEquiv n`.
 * `TauCeti.sum_sign_smul_eq_sum_consFin`: reindex a signed permutation sum through ordered
   first-coordinate insertion, including dimension zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
@@ -361,6 +363,31 @@ def snocFinEquiv (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) 
 lemma snocFinEquiv_apply {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
     snocFinEquiv n (j, π) = snocFin j π := by
   simp [snocFinEquiv, snocFin]
+
+/-- Order-preserving insertion of `Fin.last n` at position `p` into a permutation `σ` of `Fin n`,
+obtained by transporting `snocFinEquiv n` under inversion. -/
+def insertLastEquiv (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
+  (Equiv.prodCongr (Equiv.refl _) (Equiv.inv _)).trans ((snocFinEquiv n).trans (Equiv.inv _))
+
+/-- Evaluating `insertLastEquiv` in terms of `snocFin`. -/
+lemma insertLastEquiv_apply {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) :
+    insertLastEquiv n (p, σ) = (snocFin p σ⁻¹)⁻¹ := by
+  simp [insertLastEquiv]
+
+/-- In `insertLastEquiv n (p, σ)`, the maximum value `Fin.last n` sits at position `p`. -/
+@[simp]
+lemma insertLastEquiv_apply_self {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) :
+    insertLastEquiv n (p, σ) p = Fin.last n := by
+  rw [insertLastEquiv_apply]
+  exact snocFin_symm_self p σ⁻¹
+
+/-- At any position `p.succAbove j`, `insertLastEquiv n (p, σ)` takes the shifted value
+`Fin.castSucc (σ j)`. -/
+@[simp]
+lemma insertLastEquiv_apply_succAbove {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) (j : Fin n) :
+    insertLastEquiv n (p, σ) (p.succAbove j) = (σ j).castSucc := by
+  rw [insertLastEquiv_apply]
+  simpa using snocFin_symm_succAbove p σ⁻¹ (σ j)
 
 end Equiv.Perm
 
