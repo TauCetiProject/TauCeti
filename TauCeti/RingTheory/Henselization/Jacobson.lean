@@ -54,8 +54,8 @@ theorem isUnit_stage_of_isUnit_quotient (I : Ideal R) (B : Neighbourhood.{u, u} 
 /-- The extension of the original ideal to its henselization is contained in the Jacobson
 radical, with no assumption on the original ideal. -/
 theorem extended_le_jacobson (I : Ideal R) :
-    extended I ≤ Ideal.jacobson (⊥ : Ideal (algebra I)) := by
-  rw [Ideal.jacobson_bot, extended, Ideal.map_le_iff_le_comap]
+    extended I ≤ Ring.jacobson (algebra I) := by
+  rw [extended, Ideal.map_le_iff_le_comap]
   intro r hr
   apply Ring.mem_jacobson_iff.mpr
   intro y
@@ -74,7 +74,7 @@ theorem subsingleton_iff (I : Ideal R) : Subsingleton (algebra I) ↔ I = ⊤ :=
   refine ⟨fun _ ↦ Ideal.Quotient.subsingleton_iff.mp (quotient_bijective I).1.subsingleton, ?_⟩
   rintro rfl
   have h := extended_le_jacobson (⊤ : Ideal R)
-  rw [extended, Ideal.map_top, top_le_iff, Ideal.jacobson_eq_top_iff,
+  rw [extended, Ideal.map_top, top_le_iff, ← Ideal.jacobson_bot, Ideal.jacobson_eq_top_iff,
     subsingleton_iff_bot_eq_top, Submodule.subsingleton_iff] at h
   exact h
 
