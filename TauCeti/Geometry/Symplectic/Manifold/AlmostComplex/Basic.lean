@@ -267,6 +267,12 @@ theorem trans_symm_I_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
     φ.trans φ'.symm (Complex.I • v) = Complex.I • φ.trans φ'.symm v :=
   trans_symm_apply_map_of_intertwine (K := fun y ↦ J y) rfl hφ hφ' v
 
+/-- The endomorphism field of a smooth almost complex structure is differentiable at each point. -/
+theorem mdifferentiableAt_toEndomorphism (J : SmoothAlmostComplexStructure I M) (x : M) :
+    MDiffAt (fun y : M ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (J.toEndomorphism y)) x :=
+  J.toEndomorphism.contMDiff.mdifferentiableAt (by simp)
+
 section ContMDiffApply
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']

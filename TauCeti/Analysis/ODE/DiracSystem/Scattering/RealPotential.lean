@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering
+import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
 import TauCeti.Analysis.ODE.DiracSystem.RealPotential
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.Norm
@@ -26,7 +27,8 @@ For a potential `q : ℝ → ℂ` and its scattering functions `a = (G_q)₂₂`
   `TauCeti.diracScatteringB_neg_conj_of_im_eq_zero`: hence, for a real potential,
   `a(t, -conj z) = conj a(t, z)` and `b(t, -conj z) = conj b(t, z)`;
 * `TauCeti.im_diracScatteringA_I_mul`, `TauCeti.im_diracScatteringB_I_mul`: hence `a(t, iy)` and
-  `b(t, iy)` are real;
+  `b(t, iy)` are real. For `y ≥ 0` the transmission entry is positive
+  (`TauCeti.re_diracScatteringA_I_mul_pos`);
 * `TauCeti.diracScatteringA_spectralParam_zero_of_im_eq_zero`,
   `TauCeti.diracScatteringB_spectralParam_zero_of_im_eq_zero`: at `z = 0`, for a real potential,
   `a(t, 0) = cosh F(t)` and `b(t, 0) = sinh F(t)` with `F(t) = ∫₀ᵗ Re q`;
@@ -167,6 +169,28 @@ theorem diracScatteringB_spectralParam_zero_of_im_eq_zero (hq : IntegrableOn q (
   generalize (∫ s in (0 : ℝ)..t, (q s).re) = F
   push_cast
   linear_combination exp (-(F : ℂ)) * I_sq / 2
+
+/-- For a real potential the transmission coefficient is a positive real number at every point
+of the nonnegative imaginary axis. -/
+theorem re_diracScatteringA_I_mul_pos (hq : IntegrableOn q (Icc 0 t))
+    (hre : ∀ s ∈ Icc 0 t, (q s).im = 0) (ht : 0 ≤ t) {y : ℝ} (hy : 0 ≤ y) :
+    0 < (diracScatteringA q t (I * y)).re := by
+  let g (s : ℝ) := (diracScatteringA q t (I * s)).re
+  have hqi : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht ▸ hq
+  have hc : Continuous g :=
+    continuous_re.comp ((differentiable_diracScatteringA hqi).continuous.comp (by fun_prop))
+  have hzero : 0 < g 0 := by
+    dsimp only [g]
+    rw [ofReal_zero, mul_zero,
+      diracScatteringA_spectralParam_zero_of_im_eq_zero hqi (uIcc_of_le ht ▸ hre), ofReal_re]
+    exact Real.cosh_pos _
+  by_contra! hy'
+  obtain ⟨s, hs, hg⟩ :=
+    intermediate_value_Icc' hy hc.continuousOn ⟨hy', hzero.le⟩
+  have him := im_diracScatteringA_I_mul hq hre ht s
+  have hne := diracScatteringA_ne_zero_of_im_nonneg hq ht
+    (z := I * s) (by simpa using hs.1)
+  exact hne (Complex.ext (by exact hg) (by exact him))
 
 /-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, the scattering matrix
 at `z = 0` is `G(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`. -/
