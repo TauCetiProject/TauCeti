@@ -487,8 +487,7 @@ theorem jointlyReflectIsomorphisms_smallEtalePullback {S : Scheme.{u}} {ι : Typ
     let e := (U i).smallEtalePullbackIsoOver A
     have : IsIso (((smallEtaleTopology S).overPullback A (U i) ⋙
         ((U i).overSheafEquiv A).functor).map f) :=
-      ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
-        (((Functor.mapArrowFunctor _ _).mapIso e).app (Arrow.mk f))).1 (hf i)
+      (NatIso.isIso_map_iff e f).1 (hf i)
     exact (isIso_iff_of_reflects_iso _ ((U i).overSheafEquiv A).functor).1 this
 
 namespace Hom
