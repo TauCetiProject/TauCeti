@@ -32,9 +32,9 @@ almost everywhere on the strip `ℝ × [0, 1]`. This file shows that `u` is then
 data: if `w`, `J` are of class `C^ℓ` and `Ks`, `Kt` of class `C^(ℓ+1)`, `ℓ ≥ 1`, then `u` is of
 class `C^ℓ` (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_ae_floer`), in particular
 smooth for smooth data, and that it then solves the Floer equation at every point
-(`TauCeti.SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floer`): the weak
-derivatives of `ξ` are its classical ones. The Floer equation is the quasilinear equation
-`∂s u + A(z, u) ∂t u + G(z, u) = 0` with `A = J` and `G = -X_Ks - J X_Kt`, so this is
+(`TauCeti.SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floer`). The Floer
+equation is the quasilinear equation `∂s u + A(z, u) ∂t u + G(z, u) = 0` with `A = J` and
+`G = -X_Ks - J X_Kt`, so this is
 `TauCeti.CylinderSobolev.contDiff_add_continuousValue_of_ae_eq_zero`.
 
 ## References
@@ -93,8 +93,7 @@ theorem contDiff_add_continuousValue_of_ae_floer (ω : SymplecticForm V) (hp : 2
 /-- **Floer cylinders in `W^{1,p}` are classical solutions.** Under the hypotheses of
 `TauCeti.SymplecticForm.contDiff_add_continuousValue_of_ae_floer`, the `C^ℓ` map `u = w + ξ`
 solves the Floer equation `∂s u - X_Ks(u) + J(z, u) (∂t u - X_Kt(u)) = 0` at every point of the
-plane: the weak derivatives `ξ_s`, `ξ_t` agree almost everywhere with the classical derivatives of
-`ξ`, and the Floer operator of `u` is continuous and of period one in `t`. -/
+plane. -/
 theorem floerOperator_add_continuousValue_eq_zero_of_ae_floer (ω : SymplecticForm V)
     (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) {J : ℝ × ℝ → V → V →L[ℝ] V}
     {Ks Kt : ℝ × ℝ → V → ℝ}

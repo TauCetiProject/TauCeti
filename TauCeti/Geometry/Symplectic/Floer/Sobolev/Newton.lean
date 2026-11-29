@@ -29,7 +29,8 @@ This is `TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero` for th
 `TauCeti.SymplecticForm.floerSection`, whose linearization at `0` is `D_w`
 (`TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerSobolevOperator`), with the zero of
 the section unpacked into the weak Floer equation (`TauCeti.SymplecticForm.floerSection_apply_ae`).
-When `w` is smooth, the weak solution `w + ξ` is a smooth solution
+When `w` and `J` are `C^ℓ`, `ℓ ≥ 1`, and `Ks`, `Kt` are `C^(ℓ+1)`, all of period one in `t`, and
+`J(z, w + ξ)² = -1` almost everywhere on the strip, the weak solution `w + ξ` is a `C^ℓ` solution
 (`TauCeti.SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floer`). Applied to
 pre-glued maps, this is the gluing of broken Floer trajectories.
 
