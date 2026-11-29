@@ -65,13 +65,6 @@ variable {R P₀ P₁ : Type*} [CommRing R] [AddCommMonoid P₀] [Module R P₀]
 
 variable (A : Type*) [CommRing A] [Algebra R A]
 
-private theorem map_range_baseChange_dualMap_le (f : P₁ →ₗ[R] P₀) :
-    (LinearMap.range (f.dualMap.baseChange A)).map
-        (TauCeti.Module.Dual.baseChangeEvaluation (R := R) (A := A) (M := P₁)) ≤
-      LinearMap.range (f.baseChange A).dualMap := by
-  rw [← LinearMap.range_comp, f.baseChangeEvaluation_comp_baseChange_dualMap]
-  exact LinearMap.range_comp_le_range _ _
-
 /-- The canonical `A`-linear comparison map
 `A ⊗[R] AuslanderReitenTranspose f →ₗ[A] AuslanderReitenTranspose (f.baseChange A)`, sending
 `a ⊗ [φ]` to `a • [φ_A]`. No finiteness or projectivity is needed to form this map. -/
@@ -79,7 +72,7 @@ def baseChangeHom (f : P₁ →ₗ[R] P₀) :
     A ⊗[R] AuslanderReitenTranspose f →ₗ[A] AuslanderReitenTranspose (f.baseChange A) :=
   (cokernelDualMapEquiv (f.baseChange A)).symm.toLinearMap ∘ₗ
     Submodule.mapQ _ _ (TauCeti.Module.Dual.baseChangeEvaluation (R := R) (A := A) (M := P₁))
-      (Submodule.map_le_iff_le_comap.1 (map_range_baseChange_dualMap_le A f)) ∘ₗ
+      (Submodule.map_le_iff_le_comap.1 (f.map_range_baseChange_dualMap_le (A := A))) ∘ₗ
     (f.dualMap.cokernelBaseChangeEquiv (S := A)).toLinearMap ∘ₗ
     ((cokernelDualMapEquiv f).baseChange R A _ _).toLinearMap
 
@@ -89,15 +82,6 @@ theorem baseChangeHom_tmul_mk (f : P₁ →ₗ[R] P₀) (a : A) (φ : Module.Dua
     baseChangeHom A f (a ⊗ₜ[R] mk f φ) =
       a • mk (f.baseChange A) (Module.Dual.baseChange A φ) := by
   simp [baseChangeHom, TauCeti.Module.Dual.baseChangeEvaluation_tmul_eq_smul]
-
-private theorem map_range_baseChange_dualMap_eq [Module.Finite R P₀] [Module.Projective R P₀]
-    (f : P₁ →ₗ[R] P₀) :
-    (LinearMap.range (f.dualMap.baseChange A)).map
-        (TauCeti.Module.Dual.baseChangeEvaluation (R := R) (A := A) (M := P₁)) =
-      LinearMap.range (f.baseChange A).dualMap := by
-  rw [← LinearMap.range_comp, f.baseChangeEvaluation_comp_baseChange_dualMap,
-    ← TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
-    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
 
 section FiniteProjective
 
@@ -111,18 +95,18 @@ private theorem baseChangeHom_bijective (f : P₁ →ₗ[R] P₀) :
     (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := R) (A := A) (M := P₁))
     (by
       rw [TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap]
-      exact map_range_baseChange_dualMap_eq A f)
+      exact f.map_range_baseChange_dualMap_eq)
   have hmapQ : Submodule.mapQ (LinearMap.range (f.dualMap.baseChange A))
       (LinearMap.range (f.baseChange A).dualMap)
       (TauCeti.Module.Dual.baseChangeEvaluation (R := R) (A := A) (M := P₁))
-      (Submodule.map_le_iff_le_comap.1 (map_range_baseChange_dualMap_le A f)) =
+      (Submodule.map_le_iff_le_comap.1 (f.map_range_baseChange_dualMap_le (A := A))) =
       q.toLinearMap := by
     refine LinearMap.ext fun x ↦ Submodule.Quotient.induction_on _ x fun φ ↦ ?_
     simp [q, Submodule.Quotient.equiv_apply,
       TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap]
   have hbi : Function.Bijective (Submodule.mapQ _ _
       (TauCeti.Module.Dual.baseChangeEvaluation (R := R) (A := A) (M := P₁))
-      (Submodule.map_le_iff_le_comap.1 (map_range_baseChange_dualMap_le A f))) :=
+      (Submodule.map_le_iff_le_comap.1 (f.map_range_baseChange_dualMap_le (A := A)))) :=
     hmapQ ▸ q.bijective
   exact ((cokernelDualMapEquiv (f.baseChange A)).symm.bijective).comp
     (hbi.comp ((f.dualMap.cokernelBaseChangeEquiv (S := A)).bijective.comp

@@ -33,6 +33,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   with respect to a base-changed linear map.
 * `LinearMap.baseChangeEvaluation_comp_baseChange_dualMap`: naturality of
   `baseChangeEvaluation` with respect to dual maps.
+* `LinearMap.map_range_baseChange_dualMap_le`: `baseChangeEvaluation` maps the range of a
+  base-changed dual map into the range of the dual of the base-changed map.
 * `Module.Dual.baseChange_rTensor`: base change of a functional is compatible with a change of
   coefficients `A ⟶ B`.
 * `Module.Dual.baseChange_apply_one_tmul`, `Module.Dual.baseChange_apply_toAddMonoidHom_mk_one`,
@@ -45,6 +47,9 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   finite projective module.
 * `TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap`: the underlying linear map of
   `baseChangeEvaluationEquiv` is `baseChangeEvaluation`.
+* `LinearMap.map_range_baseChange_dualMap_eq`: when the target module is finitely generated and
+  projective, `baseChangeEvaluation` maps the range of a base-changed dual map onto the range
+  of the dual of the base-changed map.
 * `TauCeti.Module.Dual.baseChange_coord`: base-changed dual basis elements recover the
   coordinates in the base-changed basis.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
@@ -139,6 +144,16 @@ theorem _root_.LinearMap.baseChangeEvaluation_comp_baseChange_dualMap
   ext a ψ
   simp
 
+/-- Scalar-extended evaluation maps the range of the base-changed dual map into the range of the
+dual of the base-changed map. -/
+theorem _root_.LinearMap.map_range_baseChange_dualMap_le
+    {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) :
+    (LinearMap.range (f.dualMap.baseChange A)).map
+        (baseChangeEvaluation (R := R) (M := M) (A := A)) ≤
+      LinearMap.range (f.baseChange A).dualMap := by
+  rw [← LinearMap.range_comp, f.baseChangeEvaluation_comp_baseChange_dualMap]
+  exact LinearMap.range_comp_le_range _ _
+
 /-- The base change of a functional `φ` takes `1 ⊗ m` to the image of `φ m` in `A`. -/
 theorem _root_.Module.Dual.baseChange_apply_one_tmul (φ : Module.Dual R M) (m : M) :
     φ.baseChange A (1 ⊗ₜ[R] m) = algebraMap R A (φ m) := by
@@ -223,6 +238,19 @@ theorem baseChangeEvaluationEquiv_toLinearMap :
   LinearMap.ext baseChangeEvaluationEquiv_apply
 
 end FiniteProjective
+
+/-- When the target module `N` is finitely generated and projective, scalar-extended evaluation
+carries the range of the base-changed dual map onto the range of the dual of the base-changed map.
+No finiteness or projectivity hypothesis is needed on the source `M`. -/
+theorem _root_.LinearMap.map_range_baseChange_dualMap_eq
+    {N : Type*} [AddCommMonoid N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    (f : M →ₗ[R] N) :
+    (LinearMap.range (f.dualMap.baseChange A)).map
+        (baseChangeEvaluation (R := R) (M := M) (A := A)) =
+      LinearMap.range (f.baseChange A).dualMap := by
+  rw [← LinearMap.range_comp, f.baseChangeEvaluation_comp_baseChange_dualMap,
+    ← baseChangeEvaluationEquiv_toLinearMap,
+    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
 
 /-- A coordinate in a base-changed basis is evaluation against the base change of the
 corresponding element of the dual basis. -/
