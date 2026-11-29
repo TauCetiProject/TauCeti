@@ -76,8 +76,10 @@ proof is independent of the source's.
   base change on `GL ι`, and restricts to a homomorphism between these kernels.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
-* `Matrix.SpecialLinearGroup.map_neg` and `Matrix.SpecialLinearGroup.map_neg_one`:
-  for `n` of even cardinality, `map f (-g) = -map f g`, in particular `map f (-1) = -1`.
+* `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
+  `Matrix.SpecialLinearGroup.map_zpowers_neg_one`: for `n` of even cardinality,
+  `map f (-g) = -map f g`, `map f (-1) = -1`, and
+  `(Subgroup.zpowers (-1)).map (map f) = Subgroup.zpowers (-1)`.
 * `Matrix.SpecialLinearGroup.mapGL_neg` and `Matrix.SpecialLinearGroup.mapGL_neg_one`:
   `mapGL S (-g) = -mapGL S g`, in particular `mapGL S (-1) = -1`.
 * `Matrix.SpecialLinearGroup.toGL_neg_one`, `Matrix.SpecialLinearGroup.neg_one_eq_one_iff` and
@@ -410,6 +412,13 @@ lemma map_neg_one {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [Comm
     [Fact (Even (Fintype.card n))] (f : R →+* S) :
     map f (-1 : SpecialLinearGroup n R) = -1 := by
   rw [SpecialLinearGroup.map_neg, map_one]
+
+/-- For `n` of even cardinality, scalar extension maps `{±I}` onto `{±I}`. -/
+lemma map_zpowers_neg_one {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    [Fact (Even (Fintype.card n))] (f : R →+* S) :
+    (Subgroup.zpowers (-1 : SpecialLinearGroup n R)).map (map f) =
+      Subgroup.zpowers (-1 : SpecialLinearGroup n S) := by
+  rw [MonoidHom.map_zpowers, map_neg_one]
 
 /-- The base-change map `SL(n, R) → GL(n, S)` commutes with negation. -/
 @[simp]

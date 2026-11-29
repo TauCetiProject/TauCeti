@@ -32,15 +32,11 @@ theorem card_ker_map_zmod_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
     Nat.card (map (ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p)) :
       SL(2, ZMod (p ^ k)) →* SL(2, ZMod p)).ker = p ^ (3 * (k - 1)) := by
   have : Fact p.Prime := ⟨hp⟩
-  have hpos : 0 < p * (p ^ 2 - 1) :=
-    Nat.mul_pos hp.pos (Nat.sub_pos_of_lt (by nlinarith [hp.two_le]))
-  refine Nat.mul_right_cancel hpos ?_
   have hlag := Subgroup.card_ker_mul_card_of_surjective
     (map_zmod_castHom_surjective (dvd_pow_self p (Nat.ne_of_gt hk) : p ∣ p ^ k))
-  rw [TauCeti.natCard_SL_fin_two_zmod_prime_pow hp hk, TauCeti.natCard_SL_fin_two_zmod] at hlag
-  have hexp : 3 * k - 2 = 3 * (k - 1) + 1 := by omega
-  rw [hlag, hexp, pow_succ]
-  ring
+  rw [Matrix.natCard_SL_zmod_pow (by omega), Fintype.card_fin] at hlag
+  refine Nat.mul_right_cancel (Nat.card_pos (α := SL(2, ZMod p))) ?_
+  rw [hlag, mul_comm (k - 1)]
 
 /-- For prime `p` and `1 ≤ k`, the kernel of `SL₂(ℤ/p^kℤ) →* SL₂(𝔽_p)` is a `p`-group. -/
 theorem isPGroup_ker_map_zmod_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :

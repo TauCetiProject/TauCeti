@@ -189,16 +189,12 @@ private theorem of_normal_map_eq_bot {H K N : Subgroup G} [N.Normal] (hH : H.IsS
     rwa [Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk'] at hbot
   have heψ_map : ((K.subgroupOf H).map (QuotientGroup.mk' (N.subgroupOf H))).map eψ.toMonoidHom =
       (K.map πN).subgroupOf (H.map πN) := by
-    ext x
-    simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, QuotientGroup.mk'_apply,
-      Subgroup.mem_subgroupOf]
-    constructor
-    · rintro ⟨q, ⟨⟨k, hkH⟩, hkK, rfl⟩, rfl⟩
-      exact ⟨k, hkK, by simp [πN, eψ]⟩
-    · rintro ⟨k, hkK, hkx⟩
-      refine ⟨QuotientGroup.mk ⟨k, hKH hkK⟩, ⟨⟨k, hKH hkK⟩, hkK, rfl⟩, Subtype.ext ?_⟩
-      simp only [eψ, Subgroup.coe_quotientSubgroupOfMulEquivMap_mk]
-      exact hkx
+    apply Subgroup.map_injective (H.map πN).subtype_injective
+    have hcomp : ((H.map πN).subtype.comp eψ.toMonoidHom).comp
+        (QuotientGroup.mk' (N.subgroupOf H)) = πN.comp H.subtype :=
+      MonoidHom.ext fun x ↦ Subgroup.coe_quotientSubgroupOfMulEquivMap_mk N H x
+    rw [Subgroup.map_map, Subgroup.map_map, hcomp, ← Subgroup.map_map,
+      Subgroup.map_subgroupOf_eq_of_le hKH, Subgroup.map_subgroupOf_eq_of_le (map_mono hKH)]
   have hK'N : ((K.map πN).subgroupOf (H.map πN)).Normal :=
     heψ_map ▸ (hKN.map _ (QuotientGroup.mk'_surjective _)).map eψ.toMonoidHom eψ.surjective
   exact ⟨H.map πN, K.map πN, hH.quotient, map_mono hKH, hK'N,

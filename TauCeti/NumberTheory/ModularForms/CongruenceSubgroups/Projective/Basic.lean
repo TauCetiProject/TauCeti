@@ -65,24 +65,15 @@ theorem mem_Gamma0Projective_mk (N : ℕ) (A : SL(2, ℤ)) :
   · intro hA
     exact ⟨A, hA, rfl⟩
 
-/-- A projective element belongs to the image of `Γ₀(N)` exactly when one of its
-representatives belongs to `Γ₀(N)`. -/
-theorem mem_Gamma0Projective_iff (N : ℕ) (g : PSL(2, ℤ)) :
-    g ∈ Gamma0Projective N ↔
-    ∃ A : SL(2, ℤ), QuotientGroup.mk' (Subgroup.center SL(2, ℤ)) A = g ∧
-        A ∈ CongruenceSubgroup.Gamma0 N := by
-  rw [Gamma0Projective_def, Subgroup.mem_map]
-  constructor
-  · rintro ⟨A, hA, rfl⟩
-    exact ⟨A, rfl, hA⟩
-  · rintro ⟨A, rfl, hA⟩
-    exact ⟨A, hA, rfl⟩
-
 /-- The projective image of `Γ₀(N)` has the same index as `Γ₀(N)`: the quotient map's kernel,
 the center of `SL₂(ℤ)`, is already contained in `Γ₀(N)`. -/
 theorem Gamma0Projective_index (N : ℕ) :
     (Gamma0Projective N).index = (CongruenceSubgroup.Gamma0 N).index :=
   Matrix.SpecialLinearGroup.index_map_mk'_of_neg_one_mem CongruenceSubgroup.neg_one_mem_Gamma0
+
+instance instFiniteIndexGamma0Projective (N : ℕ) [NeZero N] : (Gamma0Projective N).FiniteIndex :=
+  Gamma0Projective_def N ▸
+    Subgroup.finiteIndex_map_mk' (CongruenceSubgroup.Gamma0 N) (Subgroup.center SL(2, ℤ))
 
 /-- The lift of the projective image of `Γ₀(N)` to `SL₂(ℤ)` is `Γ₀(N)`, which contains `-I`. -/
 @[simp]
@@ -122,16 +113,12 @@ theorem mem_GammaProjective_mk (N : ℕ) (A : SL(2, ℤ)) :
     · exact ⟨A, hA, rfl⟩
     · exact ⟨-A, hA, Matrix.ProjectiveSpecialLinearGroup.mk_neg A⟩
 
-/-- A projective element belongs to `GammaProjective N` if and only if it has a lift in `Γ(N)`. -/
-theorem mem_GammaProjective_iff (N : ℕ) (g : PSL(2, ℤ)) :
-    g ∈ GammaProjective N ↔
-      ∃ A : SL(2, ℤ), QuotientGroup.mk' (Subgroup.center SL(2, ℤ)) A = g ∧
-        A ∈ CongruenceSubgroup.Gamma N := by
-  rw [GammaProjective_def, Subgroup.mem_map]
-  exact ⟨fun ⟨A, hA, hAg⟩ ↦ ⟨A, hAg, hA⟩, fun ⟨A, hAg, hA⟩ ↦ ⟨A, hA, hAg⟩⟩
-
 instance GammaProjective_normal (N : ℕ) : (GammaProjective N).Normal :=
   (CongruenceSubgroup.Gamma_normal N).map _ (QuotientGroup.mk'_surjective _)
+
+instance instFiniteIndexGammaProjective (N : ℕ) [NeZero N] : (GammaProjective N).FiniteIndex :=
+  GammaProjective_def N ▸
+    Subgroup.finiteIndex_map_mk' (CongruenceSubgroup.Gamma N) (Subgroup.center SL(2, ℤ))
 
 /-- Lifting `GammaProjective N` back to `SL₂(ℤ)` adjoins the center `{±I}`, yielding `±Γ(N)`. -/
 @[simp]

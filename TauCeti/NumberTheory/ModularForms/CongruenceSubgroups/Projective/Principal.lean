@@ -23,13 +23,13 @@ canonically isomorphic to the signed quotient
 indices are `24` and `12`), whereas at `N = 0` we have `GammaProjective 0 = ⊥` and `ZMod 0 = ℤ`,
 so both sides are infinite (`PSL₂(ℤ)`) and `Nat.card` / `Subgroup.index` return `0` by convention.
 
-This module also records the order obstructions in `PSL₂(ℤ)`: if `Γ(N) ≤ Γ.liftSL` (equivalently
-`GammaProjective N ≤ Γ`), then `[PSL₂(ℤ) : Γ]` and `|PSL₂(ℤ) ⧸ Γ.normalCore|` both divide
-`Nat.card (TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)) = (GammaProjective N).index`, via the
-canonical surjection `TauCeti.CongruenceSubgroup.signedQuotientToQuotientNormalCore`. For `N ≠ 0`
-this expresses finite-order divisibility; at `N = 0` (`GammaProjective 0 = ⊥`, `ZMod 0 = ℤ`), the
-signed source quotient is infinite (`PSL₂(ℤ)`), so the right-hand `Nat.card` is `0` and
-`ℕ`-divisibility holds trivially.
+This module also records the order obstruction on the monodromy / normal-core quotient in `PSL₂(ℤ)`:
+if `Γ(N) ≤ Γ.liftSL` (equivalently `GammaProjective N ≤ Γ`), then `|PSL₂(ℤ) ⧸ Γ.normalCore|`
+divides `Nat.card (TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)) = (GammaProjective N).index`,
+via the canonical surjection `TauCeti.CongruenceSubgroup.signedQuotientToQuotientNormalCore`. For
+`N ≠ 0` this expresses finite-order divisibility; at `N = 0` (`GammaProjective 0 = ⊥`,
+`ZMod 0 = ℤ`), the signed source quotient is infinite (`PSL₂(ℤ)`), so the right-hand `Nat.card` is
+`0` and `ℕ`-divisibility holds trivially.
 
 ## References
 
@@ -175,19 +175,6 @@ theorem GammaProjective_index_twelve : (GammaProjective 12).index = 576 := by
 
 /-! ### Order obstructions in `PSL₂(ℤ)` -/
 
-/-- **Order obstruction on the index in `PSL₂(ℤ)`:** if `Γ(N) ≤ Γ.liftSL` (equivalently
-`GammaProjective N ≤ Γ`), then
-`Γ.index ∣ Nat.card (TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N))` (which equals
-`(GammaProjective N).index`). For `N ≠ 0` the signed quotient is finite and this expresses
-divisibility of finite orders; at `N = 0` (`GammaProjective 0 = ⊥`, `ZMod 0 = ℤ`), the signed
-source quotient is infinite (`PSL₂(ℤ)`), so the right-hand `Nat.card` is `0` and
-`ℕ`-divisibility holds trivially. -/
-theorem index_dvd_of_Gamma_le_liftSL {N : ℕ} {Γ : Subgroup PSL(2, ℤ)}
-    (h : CongruenceSubgroup.Gamma N ≤ Γ.liftSL) :
-    Γ.index ∣ Nat.card (TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)) := by
-  rw [← GammaProjective_index_eq_card]
-  exact Subgroup.index_dvd_of_le (GammaProjective_le_iff.mpr h)
-
 /-- When `Γ(N) ≤ Γ.liftSL`, the canonical surjective homomorphism
 `SL₂(ℤ/Nℤ) ⧸ {±I} →* PSL₂(ℤ) ⧸ Γ.normalCore` obtained from `GammaProjective N ≤ Γ.normalCore` and
 `quotientGammaProjectiveEquiv N`. -/
@@ -206,6 +193,16 @@ theorem signedQuotientToQuotientNormalCore_psl2zToSignedQuotient {N : ℕ} {Γ :
   rw [signedQuotientToQuotientNormalCore, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     ← quotientGammaProjectiveEquiv_mk, MulEquiv.symm_apply_apply,
     TauCeti.QuotientGroup.mapOfLE_mk]
+
+/-- Evaluation of `signedQuotientToQuotientNormalCore` on signed classes of reduced integral
+matrices. -/
+@[simp]
+theorem signedQuotientToQuotientNormalCore_mk_map_intCast {N : ℕ} {Γ : Subgroup PSL(2, ℤ)}
+    (h : CongruenceSubgroup.Gamma N ≤ Γ.liftSL) (g : SL(2, ℤ)) :
+    signedQuotientToQuotientNormalCore h
+        (QuotientGroup.mk (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) g)) =
+      QuotientGroup.mk (g : PSL(2, ℤ)) := by
+  rw [← psl2zToSignedQuotient_mk, signedQuotientToQuotientNormalCore_psl2zToSignedQuotient]
 
 /-- The canonical homomorphism `SL₂(ℤ/Nℤ) ⧸ {±I} →* PSL₂(ℤ) ⧸ Γ.normalCore` is surjective. -/
 theorem signedQuotientToQuotientNormalCore_surjective {N : ℕ} {Γ : Subgroup PSL(2, ℤ)}

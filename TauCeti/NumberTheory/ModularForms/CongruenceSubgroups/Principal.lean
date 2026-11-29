@@ -20,8 +20,8 @@ by Lean/Mathlib's infinite-cardinality convention):
 * `CongruenceSubgroup.gamma1UpperRightHom` and `gamma1QuotientGammaEquiv`:
   `(Γ₁(N) ⧸ Γ(N)) ≃* Multiplicative (ZMod N)`, `(Gamma N).relIndex (Gamma1 N) = N` (`0` for
   infinite index at `N = 0`), and `(Gamma N).index = Nat.card (ZMod N) * (Gamma1 N).index`.
-* Prime, prime-power, prime-factorization, and cleared Euler-product formulas for `(Gamma N).index`.
-* Order obstructions in `SL₂(ℤ)`: if `Γ(N) ≤ Δ`, then `Δ.index ∣ Nat.card SL(2, ZMod N)` and
+* Prime-factorization formula for `(Gamma N).index` (`index_Gamma_eq_prod_factorization`).
+* Order obstructions in `SL₂(ℤ)`: if `Γ(N) ≤ Δ`, then
   `Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N)`, via the canonical surjective
   reduction `CongruenceSubgroup.slZModToQuotientNormalCore` (finite-order divisibility for
   `N ≠ 0`, and trivial `ℕ`-divisibility `∣ 0` at `N = 0`).
@@ -119,17 +119,6 @@ theorem index_Gamma_eq_card_zmod_mul_Gamma1_index (N : ℕ) :
     (Gamma N).index = Nat.card (ZMod N) * (Gamma1 N).index := by
   rw [← Subgroup.relIndex_mul_index (Gamma_le_Gamma1 N), Gamma_relIndex_Gamma1, Nat.card_zmod]
 
-/-- For a prime `p`, `[SL₂(ℤ) : Γ(p)] = p(p² - 1)`. -/
-theorem index_Gamma_prime {p : ℕ} (hp : p.Prime) :
-    (Gamma p).index = p * (p ^ 2 - 1) := by
-  have : Fact p.Prime := ⟨hp⟩
-  rw [index_Gamma, TauCeti.natCard_SL_fin_two_zmod]
-
-/-- For a prime `p` and `1 ≤ k`, `[SL₂(ℤ) : Γ(p^k)] = p^{3k - 2}(p² - 1)`. -/
-theorem index_Gamma_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
-    (Gamma (p ^ k)).index = p ^ (3 * k - 2) * (p ^ 2 - 1) := by
-  rw [index_Gamma, TauCeti.natCard_SL_fin_two_zmod_prime_pow hp hk]
-
 /-- For `N ≠ 0`, `[SL₂(ℤ) : Γ(N)] = ∏_{p^k ∥ N} p^{3k - 2}(p² - 1)`. -/
 theorem index_Gamma_eq_prod_factorization {N : ℕ} (hN : N ≠ 0) :
     (Gamma N).index = N.factorization.prod fun p k ↦ p ^ (3 * k - 2) * (p ^ 2 - 1) := by
@@ -140,24 +129,7 @@ theorem index_Gamma_eq_prod_factorization {N : ℕ} (hN : N ≠ 0) :
   rw [← Matrix.natCard_SL_zmod_pow (by omega),
     TauCeti.natCard_SL_fin_two_zmod_prime_pow hp' hk]
 
-/-- **Cleared Euler product for `(Gamma N).index`** (valid for every `N : ℕ`):
-`(Gamma N).index * ∏ p ∈ N.primeFactors, p ^ 2 = N ^ 3 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1)`
-(for `N ≠ 0` this gives the finite index `[SL₂(ℤ) : Γ(N)]`; at `N = 0` both sides are `0` since
-`Γ(0) = ⊥` has infinite index). -/
-theorem index_Gamma_mul_prod_primeFactors_sq (N : ℕ) :
-    (Gamma N).index * ∏ p ∈ N.primeFactors, p ^ 2 =
-      N ^ 3 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
-  rw [index_Gamma, TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors]
-
 /-! ### Order obstructions in `SL₂(ℤ)` -/
-
-/-- If `Γ(N) ≤ Δ`, then `Δ.index ∣ Nat.card SL(2, ZMod N)`. For `N ≠ 0`, `SL(2, ZMod N)` is
-finite and this is finite-order divisibility `[SL₂(ℤ) : Δ] ∣ |SL₂(ℤ/Nℤ)|`; at `N = 0`
-(`ZMod 0 = ℤ`), `Nat.card SL(2, ZMod 0) = 0` because `SL₂(ℤ)` is infinite, so the `ℕ`-divisibility
-holds trivially. -/
-theorem index_dvd_natCard_SL_zmod_of_Gamma_le {N : ℕ} {Δ : Subgroup SL(2, ℤ)} (h : Gamma N ≤ Δ) :
-    Δ.index ∣ Nat.card SL(2, ZMod N) := by
-  rw [← index_Gamma]; exact Subgroup.index_dvd_of_le h
 
 /-- When `Γ(N) ≤ Δ`, the canonical surjective homomorphism `SL₂(ℤ/Nℤ) →* SL₂(ℤ) ⧸ Δ.normalCore`
 obtained by composing `(quotientGammaEquiv N).symm` with the canonical projection

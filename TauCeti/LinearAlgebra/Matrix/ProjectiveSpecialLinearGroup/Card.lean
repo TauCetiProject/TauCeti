@@ -18,8 +18,8 @@ and the `n`-th roots of unity in `R`.
 ## Main results
 
 * `Matrix.ProjectiveSpecialLinearGroup.card_mul_card_rootsOfUnity`: for `0 < n`,
-  `Nat.card PSL(Fin n, R) * Nat.card (rootsOfUnity n R) = Nat.card SL(Fin n, R)`
-  (both sides are `0` when `SL(Fin n, R)` is infinite).
+  `Nat.card PSL(n, R) * Nat.card (rootsOfUnity n R) = Nat.card SL(n, R)`
+  (both sides are `0` when `SL(n, R)` is infinite).
 -/
 
 public section

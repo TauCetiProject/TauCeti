@@ -66,7 +66,10 @@ theorem _root_.MonoidHom.ker_mk'_comp_subgroupComap (f : G →* Q) (K H : Subgro
 /-- **A surjective group homomorphism identifies subquotients.** Given `f : G →* Q` surjective and
 subgroups `K, H` of `Q` with `K.subgroupOf H` normal, the subquotient of their preimages is
 canonically isomorphic to `H ⧸ K.subgroupOf H`. -/
-@[to_additive /-- **A surjective additive group homomorphism identifies subquotients.** -/]
+@[to_additive /-- **A surjective additive group homomorphism identifies subquotients.** Given
+`f : G →+ Q` surjective and additive subgroups `K, H` of `Q` with `K.addSubgroupOf H` normal, the
+subquotient of their preimages `(H.comap f) ⧸ (K.comap f).addSubgroupOf (H.comap f)` is
+canonically isomorphic to `H ⧸ K.addSubgroupOf H`. -/]
 noncomputable def _root_.MonoidHom.comapSubquotientEquivOfSurjective (f : G →* Q)
     (hf : Function.Surjective f) (K H : Subgroup Q) [(K.subgroupOf H).Normal] :
     ((H.comap f) ⧸ (K.comap f).subgroupOf (H.comap f)) ≃* (H ⧸ K.subgroupOf H) :=

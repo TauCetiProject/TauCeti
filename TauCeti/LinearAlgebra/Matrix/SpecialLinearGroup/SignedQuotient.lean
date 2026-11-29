@@ -70,6 +70,16 @@ theorem toPSL_surjective (n R : Type*) [Fintype n] [DecidableEq n] [CommRing R]
   QuotientGroup.map_surjective_of_surjective _ _ (MonoidHom.id _)
     (QuotientGroup.mk'_surjective _) _
 
+/-- The kernel of `toPSL n R` is the image of the center of `SL(n, R)` under the signed quotient
+projection. -/
+theorem ker_toPSL (n R : Type*) [Fintype n] [DecidableEq n] [CommRing R]
+    [Fact (Even (Fintype.card n))] :
+    (toPSL n R).ker =
+      (Subgroup.center (_root_.Matrix.SpecialLinearGroup n R)).map
+        (QuotientGroup.mk' (Subgroup.zpowers (-1))) := by
+  rw [toPSL]
+  exact (QuotientGroup.ker_map _ _ (MonoidHom.id _) _).trans (by rw [Subgroup.comap_id])
+
 /-- Over a commutative ring without zero divisors, `SignedQuotient (Fin 2) R` is canonically
 isomorphic to `PSL₂(R)`. -/
 noncomputable def equivPSL (R : Type*) [CommRing R] [NoZeroDivisors R] :
@@ -89,14 +99,19 @@ theorem equivPSL_symm_mk (R : Type*) [CommRing R] [NoZeroDivisors R] (g : SL(2, 
     (equivPSL R).symm (QuotientGroup.mk g) = QuotientGroup.mk g :=
   (equivPSL R).symm_apply_eq.mpr (equivPSL_mk R g).symm
 
+/-- Over a commutative ring without zero divisors, `toPSL (Fin 2) R` agrees with
+`(equivPSL R).toMonoidHom`. -/
+theorem toPSL_eq_equivPSL (R : Type*) [CommRing R] [NoZeroDivisors R] :
+    toPSL (Fin 2) R = (equivPSL R).toMonoidHom :=
+  MonoidHom.ext fun x ↦ QuotientGroup.induction_on x fun g ↦ by
+    simp only [toPSL_mk, MulEquiv.coe_toMonoidHom, equivPSL_mk]
+
 private theorem map_zpowers_neg_one_le {n R S : Type*} [Fintype n] [DecidableEq n]
     [CommRing R] [CommRing S] [Fact (Even (Fintype.card n))] (f : R →+* S) :
     (Subgroup.zpowers (-1 : _root_.Matrix.SpecialLinearGroup n R)) ≤
       (Subgroup.zpowers (-1 : _root_.Matrix.SpecialLinearGroup n S)).comap
         (_root_.Matrix.SpecialLinearGroup.map f) :=
-  Subgroup.map_le_iff_le_comap.mp <| by
-    rw [MonoidHom.map_zpowers, Subgroup.zpowers_le, _root_.Matrix.SpecialLinearGroup.map_neg_one]
-    exact Subgroup.mem_zpowers (-1)
+  Subgroup.map_le_iff_le_comap.mp (_root_.Matrix.SpecialLinearGroup.map_zpowers_neg_one f).le
 
 /-- Extension of scalars on signed quotients `SL(n, R) ⧸ {±I} →* SL(n, S) ⧸ {±I}`. -/
 noncomputable def map {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
