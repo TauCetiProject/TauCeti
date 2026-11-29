@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Topology.Instances.AddCircle.Torus
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Algebra.AddCircle
 import TauCeti.LinearAlgebra.FreeModule.Int
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
@@ -38,7 +38,7 @@ classes is not proved here; this file records the algebra of the labels.
 
 * **Labels are constant along orbits.** The map `x ↦ A x` preserves the points of period `n`, and
   `τₙ (A x) = τₙ x` (`Matrix.torsionLabel_smulVecHom`): the class of `A v` is that of `v`, since
-  `A v - v = -(1 - A) v` (`Matrix.mk_pow_mulVec`). So every periodic orbit carries a single label.
+  `A v - v = -(1 - A) v` (`Matrix.mk_mulVec`). So every periodic orbit carries a single label.
 * **Covers multiply labels.** A point of period `n` has period `k n`, and its label there is `k`
   times its label at period `n` (`Matrix.torsionLabel_mul`), because
   `1 - Aⁿᵏ = (1 + Aⁿ + ⋯ + Aⁿ⁽ᵏ⁻¹⁾) (1 - Aⁿ)` and each power of `A` acts trivially on `T`. This
@@ -92,22 +92,35 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### The lattices `(1 - Aⁿ) ℤⁱ` -/
 
-/-- Since `1 - Aⁿ = (1 - A) (1 + A + ⋯ + Aⁿ⁻¹)`, the lattice `(1 - Aⁿ) ℤⁱ` lies in
-`(1 - A) ℤⁱ`. -/
-theorem range_mulVecLin_one_sub_pow_le (A : Matrix ι ι ℤ) (n : ℕ) :
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Since `1 - Aⁿ = (1 - A) (1 + A + ⋯ + Aⁿ⁻¹)`, the submodule `(1 - Aⁿ) Rⁱ` lies in
+`(1 - A) Rⁱ`. -/
+theorem range_mulVecLin_one_sub_pow_le (A : Matrix ι ι R) (n : ℕ) :
     LinearMap.range (1 - A ^ n).mulVecLin ≤ LinearMap.range (1 - A).mulVecLin := by
   rw [← mul_neg_geom_sum, mulVecLin_mul]
   exact LinearMap.range_comp_le_range _ _
 
-/-- The powers of `A` act trivially on `ℤⁱ / (1 - A) ℤⁱ`: `Aʲ v - v ∈ (1 - A) ℤⁱ`. -/
+/-- The powers of `A` act trivially on `Rⁱ / (1 - A) Rⁱ`: `Aʲ v - v ∈ (1 - A) Rⁱ`. -/
 @[simp]
-theorem mk_pow_mulVec (A : Matrix ι ι ℤ) (j : ℕ) (v : ι → ℤ) :
+theorem mk_pow_mulVec (A : Matrix ι ι R) (j : ℕ) (v : ι → R) :
     (QuotientAddGroup.mk (A ^ j *ᵥ v) :
-        (ι → ℤ) ⧸ (LinearMap.range (1 - A).mulVecLin).toAddSubgroup) = QuotientAddGroup.mk v := by
+        (ι → R) ⧸ (LinearMap.range (1 - A).mulVecLin).toAddSubgroup) = QuotientAddGroup.mk v := by
   rw [QuotientAddGroup.eq, neg_add_eq_sub, Submodule.mem_toAddSubgroup]
-  -- `v - Aʲ v = (1 - Aʲ) v` lies in `(1 - Aʲ) ℤⁱ ⊆ (1 - A) ℤⁱ`.
+  -- `v - Aʲ v = (1 - Aʲ) v` lies in `(1 - Aʲ) Rⁱ ⊆ (1 - A) Rⁱ`.
   refine range_mulVecLin_one_sub_pow_le A j ⟨v, ?_⟩
   rw [mulVecLin_apply, sub_mulVec, one_mulVec]
+
+/-- `A` acts trivially on `Rⁱ / (1 - A) Rⁱ`: `A v - v ∈ (1 - A) Rⁱ`. -/
+@[simp]
+theorem mk_mulVec (A : Matrix ι ι R) (v : ι → R) :
+    (QuotientAddGroup.mk (A *ᵥ v) :
+        (ι → R) ⧸ (LinearMap.range (1 - A).mulVecLin).toAddSubgroup) = QuotientAddGroup.mk v := by
+  simpa using mk_pow_mulVec A 1 v
+
+end CommRing
 
 /-! ### Orbits and covers of points of period `n` -/
 
@@ -170,11 +183,6 @@ theorem torsionLabel_quotientRangeEquivKerSmulVecHom (A : Matrix ι ι ℤ) (n :
     AddEquiv.symm_apply_apply]
   exact QuotientAddGroup.map_mk _ _ _ _ v
 
-omit [Fintype ι] [DecidableEq ι] [CharZero K] [TopologicalSpace K] [IsTopologicalAddGroup K] in
-/-- `p v = p • v` for an integer vector `v`, read in `K`. -/
-private theorem intCast_mul_eq_smul (v : ι → ℤ) : (fun i ↦ (v i : K) * p) = p • (v · : ι → K) :=
-  funext fun _ ↦ mul_comm _ _
-
 /-- **The torsion label through the covering map.** If `(1 - Aⁿ) t = p v` for an integer vector
 `v`, then the torsion label of the point `[t]` is the class of `v`. -/
 theorem torsionLabel_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (hn : (1 - A ^ n).det ≠ 0) (hp : p ≠ 0)
@@ -186,7 +194,7 @@ theorem torsionLabel_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (hn : (1 - A ^ n).d
   congr 1
   refine Subtype.ext ?_
   -- `[t]` is the point `[(1 - Aⁿ)⁻¹ (p v)]` of the identification `ℤⁱ / (1 - Aⁿ) ℤⁱ ≃ ker`.
-  rw [coe_quotientRangeEquivKerSmulVecHom_mk, ← intCast_mul_eq_smul, ← ht, mulVec_mulVec,
+  rw [coe_quotientRangeEquivKerSmulVecHom_mk, smul_intCast_eq, ← ht, mulVec_mulVec,
     nonsing_inv_mul _ (isUnit_det_map_intCast hn), one_mulVec]
 
 /-- **Every torsion class is a label.** The torsion label of the points of period `n` is
@@ -211,27 +219,30 @@ theorem torsionLabel_smulVecHom (A : Matrix ι ι ℤ) (n : ℕ) (hn : (1 - A ^ 
       fun i ↦ ((A *ᵥ v) i : K) * p := by
     rw [mulVec_mulVec, ← map_mul_intCast,
       ((Commute.one_left A).sub_left (Commute.pow_self A n)).eq, map_mul_intCast,
-      ← mulVec_mulVec, hv, intCast_mul_eq_smul, intCast_mul_eq_smul, mulVec_smul,
-      map_intCast_mulVec]
+      ← mulVec_mulVec, hv, map_intCast_mulVec_mul_const]
   simp only [smulVecHom_coe_pi A p t]
-  rw [torsionLabel_coe_pi A n hn hp hAv, torsionLabel_coe_pi A n hn hp hv]
-  simpa using mk_pow_mulVec A 1 v
+  rw [torsionLabel_coe_pi A n hn hp hAv, torsionLabel_coe_pi A n hn hp hv, mk_mulVec]
 
 /-- **Covers multiply torsion labels.** The torsion label of a point of period `n`, regarded as a
-point of period `n k`, is `k` times its torsion label at period `n`. -/
-theorem torsionLabel_mul (A : Matrix ι ι ℤ) (n k : ℕ) (hn : (1 - A ^ n).det ≠ 0)
-    (hnk : (1 - A ^ (n * k)).det ≠ 0) (hp : p ≠ 0)
+point of period `n k`, is `k` times its torsion label at period `n`. Here `det (1 - Aⁿ) ≠ 0`
+follows from `det (1 - Aⁿᵏ) ≠ 0`, since `det (1 - Aⁿ)` divides `det (1 - Aⁿᵏ)`. -/
+theorem torsionLabel_mul (A : Matrix ι ι ℤ) (n k : ℕ) (hnk : (1 - A ^ (n * k)).det ≠ 0)
+    (hp : p ≠ 0)
     (x : ((1 - A ^ n).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker) :
     torsionLabel p A (n * k) hnk hp ⟨x, ker_smulVecHom_one_sub_pow_le_mul A n k x.property⟩ =
-      k • torsionLabel p A n hn hp x := by
+      k • torsionLabel p A n
+        (ne_zero_of_dvd_ne_zero hnk (pow_mul A n k ▸ det_one_sub_dvd_det_one_sub_pow (A ^ n) k))
+        hp x := by
+  have hn : (1 - A ^ n).det ≠ 0 :=
+    ne_zero_of_dvd_ne_zero hnk (pow_mul A n k ▸ det_one_sub_dvd_det_one_sub_pow (A ^ n) k)
   obtain ⟨x, hx⟩ := x
   obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq x
   obtain ⟨v, hv⟩ := (coe_mem_ker_smulVecHom_iff _ p t).1 hx
   set S := ∑ i ∈ range k, (A ^ n) ^ i
   -- `(1 - Aⁿᵏ) t = S ((1 - Aⁿ) t) = p (S v)` with `S = 1 + Aⁿ + ⋯ + Aⁿ⁽ᵏ⁻¹⁾`.
   have hSv : (1 - A ^ (n * k)).map ((↑) : ℤ → K) *ᵥ t = fun i ↦ ((S *ᵥ v) i : K) * p := by
-    rw [pow_mul, ← geom_sum_mul_neg, map_mul_intCast, ← mulVec_mulVec, hv, intCast_mul_eq_smul,
-      intCast_mul_eq_smul, mulVec_smul, map_intCast_mulVec]
+    rw [pow_mul, ← geom_sum_mul_neg, map_mul_intCast, ← mulVec_mulVec, hv,
+      map_intCast_mulVec_mul_const]
   rw [torsionLabel_coe_pi A (n * k) hnk hp hSv, torsionLabel_coe_pi A n hn hp hv, sum_mulVec,
     QuotientAddGroup.mk_sum]
   simp_rw [← pow_mul, mk_pow_mulVec]
@@ -239,26 +250,15 @@ theorem torsionLabel_mul (A : Matrix ι ι ℤ) (n k : ℕ) (hn : (1 - A ^ n).de
 
 /-! ### Equidistribution of the labels -/
 
-/-- `|det (1 - Aⁿ)| = |det (1 + A + ⋯ + Aⁿ⁻¹)| |det (1 - A)|`. -/
-private theorem natAbs_det_one_sub_pow (A : Matrix ι ι ℤ) (n : ℕ) :
-    (1 - A ^ n).det.natAbs = (∑ i ∈ range n, A ^ i).det.natAbs * (1 - A).det.natAbs := by
-  rw [← geom_sum_mul_neg, det_mul, Int.natAbs_mul]
-
 /-- **Torsion labels are equidistributed.** Every class of `ℤⁱ / (1 - A) ℤⁱ` is the torsion label
 of exactly `|det (1 + A + ⋯ + Aⁿ⁻¹)|` points of period `n`. -/
 theorem natCard_preimage_torsionLabel (A : Matrix ι ι ℤ) (n : ℕ) (hn : (1 - A ^ n).det ≠ 0)
     (hp : p ≠ 0) (c : (ι → ℤ) ⧸ (LinearMap.range (1 - A).mulVecLin).toAddSubgroup) :
     Nat.card (torsionLabel p A n hn hp ⁻¹' {c}) = (∑ i ∈ range n, A ^ i).det.natAbs := by
   set τ := torsionLabel p A n hn hp
-  obtain ⟨x₀, rfl⟩ := torsionLabel_surjective A n hn hp c
-  -- The fibre over `τ x₀` is the translate of the kernel of `τ` by `x₀`.
-  have hfib : Nat.card (τ ⁻¹' {τ x₀}) = Nat.card τ.ker := by
-    refine Nat.card_congr
-      { toFun y := ⟨y - x₀, by rw [AddMonoidHom.mem_ker, map_sub, y.property, sub_self]⟩
-        invFun y := ⟨y + x₀, by
-          rw [Set.mem_preimage, map_add, y.property.out, zero_add, Set.mem_singleton_iff]⟩
-        left_inv y := Subtype.ext (sub_add_cancel _ _)
-        right_inv y := Subtype.ext (add_sub_cancel_right _ _) }
+  -- Every fibre of the surjective `τ` is a translate of its kernel.
+  have hfib : Nat.card (τ ⁻¹' {c}) = Nat.card τ.ker :=
+    Nat.card_congr (τ.fiberEquivKerOfSurjective (torsionLabel_surjective A n hn hp) c)
   -- The kernel and the image of the surjective `τ` have `|det (1 - Aⁿ)|` points together.
   have hker : Nat.card τ.ker * (1 - A).det.natAbs = (1 - A ^ n).det.natAbs := by
     have h := AddSubgroup.card_ker_mul_card_range τ
@@ -267,13 +267,10 @@ theorem natCard_preimage_torsionLabel (A : Matrix ι ι ℤ) (n : ℕ) (hn : (1 
     rw [← h]
     -- The quotient group by `(range (1 - A)).toAddSubgroup` is the quotient module by the range.
     exact congrArg _ (1 - A).natCard_quotient_range_mulVecLin_eq_natAbs_det.symm
-  have hA : (1 - A).det.natAbs ≠ 0 := by
-    rw [Int.natAbs_ne_zero]
-    intro h
-    apply hn
-    rw [← geom_sum_mul_neg, det_mul, h, mul_zero]
+  have hA : (1 - A).det.natAbs ≠ 0 :=
+    Int.natAbs_ne_zero.2 (ne_zero_of_dvd_ne_zero hn (det_one_sub_dvd_det_one_sub_pow A n))
   rw [hfib]
-  rw [natAbs_det_one_sub_pow] at hker
+  rw [det_one_sub_pow, Int.natAbs_mul] at hker
   exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hA) hker
 
 /-- **Sums over the labels.** A function `f` of the torsion labels, summed over the points of

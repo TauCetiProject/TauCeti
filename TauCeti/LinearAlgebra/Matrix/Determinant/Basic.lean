@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -204,6 +205,18 @@ determinant of `1 - M` computed over `R`. -/
 theorem intCast_det_one_sub {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (M : Matrix n n ℤ) : (((1 - M).det : ℤ) : R) = (1 - M.map (Int.castRingHom R)).det := by
   rw [← eq_intCast (Int.castRingHom R), RingHom.map_det, map_sub, map_one, RingHom.mapMatrix_apply]
+
+/-- Since `1 - Aᵏ = (1 + A + ⋯ + Aᵏ⁻¹) (1 - A)`, the determinant of `1 - Aᵏ` is
+`det (1 + A + ⋯ + Aᵏ⁻¹) det (1 - A)`. -/
+theorem det_one_sub_pow {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (A : Matrix n n R) (k : ℕ) :
+    (1 - A ^ k).det = (∑ i ∈ Finset.range k, A ^ i).det * (1 - A).det := by
+  rw [← geom_sum_mul_neg, det_mul]
+
+/-- The determinant of `1 - A` divides the determinant of `1 - Aᵏ`. -/
+theorem det_one_sub_dvd_det_one_sub_pow {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (A : Matrix n n R) (k : ℕ) : (1 - A).det ∣ (1 - A ^ k).det :=
+  Dvd.intro_left _ (det_one_sub_pow A k).symm
 
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each

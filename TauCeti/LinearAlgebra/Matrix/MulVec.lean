@@ -196,6 +196,13 @@ theorem map_intCast_mulVec (A : Matrix m n ℤ) (v : n → ℤ) :
   -- `RingHom.map_mulVec` for `Int.castRingHom R`, whose coercion is `Int.cast`.
   funext fun i => ((Int.castRingHom R).map_mulVec A v i).symm
 
+/-- Casting an integer matrix entrywise commutes with matrix-vector multiplication on vectors
+`fun j ↦ v j * p` with integer `v`: the result is `fun i ↦ (A v) i * p`. -/
+theorem map_intCast_mulVec_mul_const {R : Type*} [Ring R] (A : Matrix m n ℤ) (v : n → ℤ) (p : R) :
+    A.map (Int.cast : ℤ → R) *ᵥ (fun j => (v j : R) * p) = fun i => ((A *ᵥ v) i : R) * p := by
+  funext i
+  simp only [mulVec, dotProduct, map_apply, Int.cast_sum, Int.cast_mul, Finset.sum_mul, mul_assoc]
+
 omit [Fintype n] in
 /-- Casting an integer vector and an integer matrix entrywise commutes with vector-matrix
 multiplication. -/

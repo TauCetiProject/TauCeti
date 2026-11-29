@@ -134,7 +134,8 @@ namespace Matrix
 variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K] (p : K)
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem smul_intCast_eq (v : ι → ℤ) : p • (v · : ι → K) = fun i ↦ (v i : K) * p :=
+/-- The scalar multiple `p • v` of an integer vector `v`, read in `K`, is `fun i ↦ v i * p`. -/
+theorem smul_intCast_eq (v : ι → ℤ) : p • (v · : ι → K) = fun i ↦ (v i : K) * p :=
   funext fun _ ↦ mul_comm _ _
 
 /-- The map `n ↦ [A⁻¹ (p n)]` from `ℤⁱ` to the torus `ι → AddCircle p`, for an integer matrix `A`.
