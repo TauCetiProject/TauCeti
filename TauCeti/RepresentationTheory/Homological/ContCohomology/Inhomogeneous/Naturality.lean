@@ -10,13 +10,15 @@ import TauCeti.Algebra.Category.ModuleCat.Topology.Iso
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 
 /-!
-# Naturality of dehomogenization in continuous cochains
+# Naturality of the homogeneous comparison in continuous cochains
 
 `TopRep.continuousInhomogeneousCochainsMap` acts by postcomposition with a continuous
 equivariant linear map. Over a locally compact group,
 `TopRep.continuousInhomogeneousCochainsIso_inv_naturality` identifies it with Mathlib's
-`ContinuousCohomology.cochainsMap` via dehomogenization. The pointwise comparison uses
-`TopRep.resolutionEval_resolutionMap_apply`.
+`ContinuousCohomology.cochainsMap` via dehomogenization, using
+`TopRep.resolutionEval_resolutionMap_apply`. The forward equation
+`TopRep.continuousInhomogeneousCochainsIso_hom_naturality` follows by cancelling the comparison
+isomorphisms.
 
 See Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §2,
 for the homogeneous and inhomogeneous cochain conventions.
@@ -62,5 +64,19 @@ theorem continuousInhomogeneousCochainsIso_inv_naturality [LocallyCompactSpace G
     a.val (Fin.partialProd x)
   rw [ContinuousMonoidHom.coe_id, Function.id_comp] at happly
   exact (congrArg (fun b ↦ resolutionEval Y (n + 1) b (Fin.partialProd x)) hval).trans happly
+
+/-- Over a locally compact group, homogenization commutes with maps of coefficients whose
+actions are jointly continuous. -/
+@[reassoc]
+theorem continuousInhomogeneousCochainsIso_hom_naturality [LocallyCompactSpace G] (f : X ⟶ Y) :
+    continuousInhomogeneousCochainsMap f ≫ (continuousInhomogeneousCochainsIso Y hY).hom =
+      (continuousInhomogeneousCochainsIso X hX).hom ≫
+        ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map
+          (ContinuousCohomology.cochainsMap (ContinuousMonoidHom.id G) f) := by
+  symm
+  apply (continuousInhomogeneousCochainsIso Y hY).comp_inv_eq.mp
+  rw [Category.assoc]
+  exact (continuousInhomogeneousCochainsIso X hX).eq_inv_comp.mp
+    (continuousInhomogeneousCochainsIso_inv_naturality f)
 
 end TopRep

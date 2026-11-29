@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Restriction
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.TopRep.EqToHom
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Evaluation
 
 /-!
 # Restriction, inflation and coefficient maps in continuous cohomology
@@ -72,6 +73,8 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
 * `TauCeti.ContinuousCohomology.map_congr`: two compatible pairs that agree induce the same map.
 * `TauCeti.ContinuousCohomology.homologyMap_shiftedResolutionMap`: coefficient maps are induced
   by `shiftedResolutionMap` on the cohomology of invariants.
+* `TopRep.resolutionEval_resolutionMap_apply`: tuple evaluation commutes with changes of group
+  and coefficients, using `TauCeti.ContinuousCohomology.resolutionMap_succ_apply`.
 * `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply` and
   `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_two_apply`: evaluation of mapped homogeneous
   cocycles in degrees one and two.
@@ -663,3 +666,27 @@ end Elementwise
 end ContinuousCohomology
 
 end TauCeti
+
+namespace TopRep
+
+variable {k : Type u} {G : Type v} [Ring k] [TopologicalSpace k] [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] (X : TopRep.{max v w} k G)
+
+/-- Evaluating a map of coinduced resolutions induced by a group map `φ` and a coefficient
+map `f` amounts to applying `φ` to the tuple and then applying `f` to the value. -/
+theorem resolutionEval_resolutionMap_apply {H : Type v} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] {Y : TopRep.{max v w} k H} (φ : H →ₜ* G)
+    (f : res φ X ⟶ Y) (n : ℕ) (F : (resolutionX X n).V) (x : Fin n → H) :
+    resolutionEval Y n ((ContinuousCohomology.resolutionMap φ f n).hom F) x =
+      f.hom (resolutionEval X n F (φ ∘ x)) := by
+  induction n with
+  | zero =>
+    rw [ContinuousCohomology.resolutionMap_zero,
+      resolutionEval_zero_apply, resolutionEval_zero_apply]
+  | succ n ih =>
+    rw [resolutionEval_succ_apply, resolutionEval_succ_apply,
+      TauCeti.ContinuousCohomology.resolutionMap_succ_apply φ f n F (x 0)]
+    rw [← Fin.comp_tail]
+    exact ih _ (Fin.tail x)
+
+end TopRep
