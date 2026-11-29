@@ -239,14 +239,12 @@ theorem smul_sub_pow_mem_radical_span_of_apply_eq_pow {L : Type*} [Field L] [Num
       τ (j ζ) = j (AlgEquiv.restrictNormalHom E τ ζ) :=
         (AlgEquiv.restrictNormalHom_apply E τ ζ).symm
       _ = j ζ ^ (p ^ i) := by rw [hτ, hσ, map_pow]
-  have he := hz.autToPow_spec ℚ τ
-  rw [ha, (hz.isOfFinOrder (NeZero.ne m)).pow_eq_pow_iff_modEq, ← hz.eq_orderOf] at he
   have hunit : ZMod.unitsMap (Dvd.intro_left _ hn.symm) (galEquivZMod n L τ) =
       ZMod.unitOfCoprime p hm ^ i := by
     rw [← hz.autToPow_eq_unitsMap_galEquivZMod (Dvd.intro_left _ hn.symm)]
     apply Units.ext
-    simpa only [Units.val_pow_eq_pow_val, ZMod.coe_unitOfCoprime, ← Nat.cast_pow,
-      ZMod.natCast_zmod_val] using (ZMod.natCast_eq_natCast_iff _ _ _).2 he
+    simpa only [Units.val_pow_eq_pow_val, ZMod.coe_unitOfCoprime, ← Nat.cast_pow]
+      using (hz.coe_autToPow_eq_natCast_iff.2 ha)
   rw [radical_eq_sInf, Ideal.mem_sInf]
   rintro P ⟨hle, hP⟩
   have : P.IsPrime := hP
