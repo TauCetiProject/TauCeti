@@ -446,7 +446,7 @@ theorem evalₐ_completionRingEquiv_symm (n : ℕ)
 variable (K x) in
 /-- The maximal-ideal completions of the algebraic local ring `A_𝔪` and the analytic stalk
 `𝒪_{Sp A,x}` are canonically isomorphic. See Bosch, *Lectures on Formal and Rigid Geometry*,
-§4.1, Proposition 6. -/
+§4.1, Proposition 2. -/
 noncomputable def localizationCompletionRingEquiv :
     AdicCompletion (maximalIdeal (Localization.AtPrime x.asIdeal))
         (Localization.AtPrime x.asIdeal) ≃+*
@@ -473,10 +473,8 @@ theorem evalₐ_localizationCompletionRingEquiv (n : ℕ)
     AdicCompletion.evalₐ _ n (localizationCompletionRingEquiv K x z) =
       quotientPowEquiv K x n ((IsLocalization.AtPrime.equivQuotMaximalIdealPow x.asIdeal
         (Localization.AtPrime x.asIdeal) n).symm (AdicCompletion.evalₐ _ n z)) := by
-  rw [localizationCompletionRingEquiv_apply, evalₐ_completionRingEquiv]
-  congr 1
-  rw [AlgEquiv.eq_symm_apply, ← AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime,
-    AlgEquiv.apply_symm_apply]
+  rw [localizationCompletionRingEquiv_apply, evalₐ_completionRingEquiv,
+    AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime_symm]
 
 /-- Reduction of the inverse completed local-ring comparison modulo the `n`th power is
 the inverse germ comparison followed by the localization comparison. -/
@@ -607,7 +605,9 @@ instance instIsNoetherianRingStalk : IsNoetherianRing (stalk K x) :=
     iInf_sup_maximalIdeal_stalk_pow_eq
 
 /-- The local germ map from the algebraic local ring to the analytic stalk is faithfully flat.
-See Bosch, *Lectures on Formal and Rigid Geometry*, §4.1. -/
+The completion comparison and Noetherianity of the stalk (Bosch, *Lectures on Formal and Rigid
+Geometry*, §4.1, Propositions 2 and 6, respectively) give this by
+`RingHom.faithfullyFlat_of_completion_equiv`. -/
 theorem faithfullyFlat_localizationToStalk : (localizationToStalk K x).FaithfullyFlat := by
   have : IsNoetherianRing A := hA.out.isNoetherianRing
   exact (localizationToStalk K x).faithfullyFlat_of_completion_equiv

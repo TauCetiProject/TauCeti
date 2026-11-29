@@ -81,8 +81,10 @@ Noetherian or finite-generation hypotheses.
 * `AdicCompletion.mapₐ_ofId_bijective_of_isMaximal` and
   `AdicCompletion.equivMaximalIdealOfAtPrime`: completing `R` at a maximal ideal `p` agrees
   canonically with completing the localization `Rₚ` at its maximal ideal.
-* `AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime`: at each finite level, this comparison is
-  Mathlib's `IsLocalization.AtPrime.equivQuotMaximalIdealPow`.
+* `AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime` and
+  `AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime_symm`: at each finite level, the comparison and
+  its inverse are given by Mathlib's `IsLocalization.AtPrime.equivQuotMaximalIdealPow` and its
+  inverse.
 
 ## References
 
@@ -325,6 +327,16 @@ theorem evalₐ_equivMaximalIdealOfAtPrime (n : ℕ) (x : AdicCompletion p R) :
     evalₐ (IsLocalRing.maximalIdeal Rₚ) n (equivMaximalIdealOfAtPrime p Rₚ x) =
       IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n (evalₐ p n x) := by
   simp
+
+/-- Reducing the inverse completion comparison modulo `p ^ n` gives the inverse of
+`IsLocalization.AtPrime.equivQuotMaximalIdealPow`. -/
+@[simp]
+theorem evalₐ_equivMaximalIdealOfAtPrime_symm (n : ℕ)
+    (x : AdicCompletion (IsLocalRing.maximalIdeal Rₚ) Rₚ) :
+    evalₐ p n ((equivMaximalIdealOfAtPrime p Rₚ).symm x) =
+      (IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n).symm
+        (evalₐ (IsLocalRing.maximalIdeal Rₚ) n x) := by
+  rw [AlgEquiv.eq_symm_apply, ← evalₐ_equivMaximalIdealOfAtPrime, AlgEquiv.apply_symm_apply]
 
 /-- `equivMaximalIdealOfAtPrime` extends `algebraMap R Rₚ` along `AdicCompletion.of`. -/
 theorem equivMaximalIdealOfAtPrime_of (r : R) :
