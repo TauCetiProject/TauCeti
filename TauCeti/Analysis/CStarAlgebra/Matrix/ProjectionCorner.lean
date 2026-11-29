@@ -30,23 +30,6 @@ open ContinuousLinearMap
 
 variable {n : Type*} [Fintype n] {Q : CStarMatrix n n ℂ}
 
-private def operatorCornerHom {E F : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-    (V : E →ₗᵢ[ℂ] F) : (E →L[ℂ] E) →⋆ₙₐ[ℂ] (F →L[ℂ] F) where
-  toFun := V.cornerEmbedding
-  map_zero' := map_zero _
-  map_add' := map_add _
-  map_smul' := map_smul _
-  map_mul' := V.cornerEmbedding_mul
-  map_star' := V.cornerEmbedding_star
-
-private theorem operatorCornerHom_apply {E F : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-    (V : E →ₗᵢ[ℂ] F) (T : E →L[ℂ] E) :
-    operatorCornerHom V T = V.cornerEmbedding T := rfl
-
 /-- A rank-`r` projection `Q` determines a corner embedding of `M_r(ℂ)` with a completely positive
 compression in the other direction. Embedding the compression is the operation `X ↦ Q X Q`. -/
 theorem exists_projectionCorner (hQ : IsStarProjection Q) :
@@ -68,36 +51,32 @@ theorem exists_projectionCorner (hQ : IsStarProjection Q) :
       exact (b.repr.symm y).property
     · intro hx
       exact ⟨b.repr ⟨x, hx⟩, by simp [V]⟩
-  obtain ⟨_, hP⟩ := isStarProjection_iff_eq_starProjection_range.mp (hQ.map toEuclideanCLM)
+  obtain ⟨_, hP⟩ : ∃ _ : U.HasOrthogonalProjection, P = U.starProjection :=
+    isStarProjection_iff_eq_starProjection_range.mp (hQ.map toEuclideanCLM)
   have hVV : V.toContinuousLinearMap ∘L V.toContinuousLinearMap.adjoint = P := by
-    rw [comp_adjoint_eq_starProjection_range V.isometry]
-    exact (show _ = P.range.starProjection from by congr).trans hP.symm
+    rw [comp_adjoint_eq_starProjection_range V.isometry, hP, Submodule.starProjection_inj]
+    exact hVrange
   let ι := toEuclideanCLM.symm.toNonUnitalStarAlgHom.comp
-    ((operatorCornerHom V).comp toEuclideanCLM.toNonUnitalStarAlgHom)
+    (V.cornerNonUnitalStarAlgHom.comp toEuclideanCLM.toNonUnitalStarAlgHom)
   let κ := (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
     (toEuclideanCLM (n := Fin r)).symm.toNonUnitalStarAlgHom).comp
     (V.toContinuousLinearMap.conjAdjoint.comp
       (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
         (toEuclideanCLM (n := n)).toNonUnitalStarAlgHom))
-  have hinj : Function.Injective ι := toEuclideanCLM.symm.injective.comp
-    (V.cornerEmbedding.injective.comp toEuclideanCLM.injective)
+  have hinj : Function.Injective ι := fun X Y h ↦ by simpa [ι] using h
   have hι (X : CStarMatrix (Fin r) (Fin r) ℂ) :
       toEuclideanCLM (ι X) = V.cornerEmbedding (toEuclideanCLM X) := by
-    simp [ι, operatorCornerHom_apply]
+    simp [ι]
   have hκ (X : CStarMatrix n n ℂ) :
       toEuclideanCLM (κ X) = (toEuclideanCLM X).compression V.toContinuousLinearMap := by
     simp [κ, compression_def]
   have hι1 : ι 1 = Q := by
-    refine toEuclideanCLM.injective ?_
-    change toEuclideanCLM (ι 1) = P
+    refine EquivLike.injective toEuclideanCLM ?_
     rw [hι, map_one, V.cornerEmbedding_one, hVV]
   have hcorner (X : CStarMatrix n n ℂ) : ι (κ X) = Q * X * Q := by
-    refine toEuclideanCLM.injective ?_
-    change toEuclideanCLM (ι (κ X)) = toEuclideanCLM (Q * X * Q)
+    refine EquivLike.injective toEuclideanCLM ?_
     rw [hι, hκ, V.cornerEmbedding_compression, hVV, map_mul, map_mul, compression_def]
-    have hPs : star P = P := by
-      change star (toEuclideanCLM Q) = toEuclideanCLM Q
-      rw [← map_star, hQ.isSelfAdjoint.star_eq]
+    have hPs : star P = P := (hQ.isSelfAdjoint.map toEuclideanCLM).star_eq
     simp [← star_eq_adjoint, hPs, P, mul_def, comp_assoc]
   refine ⟨ι, κ, hinj, hι1, hinj ?_, hcorner⟩
   rw [hcorner, hι1, hQ.isIdempotentElem.eq, hQ.isIdempotentElem.eq]

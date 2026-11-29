@@ -260,10 +260,11 @@ theorem exists_unital_compress [DecidableEq n] {δ : ℝ} (hδ : ‖φ 1 - φ 1 
   obtain ⟨ι, κ, hι, hι1, hκQ, hcorner⟩ := exists_projectionCorner (isStarProjection_roundProjection
     (φ 1))
   let ψ := κ.comp ϕ
+  have hψapply (a : A) : ψ a = κ (ϕ a) := by simp only [ψ, comp_apply]
   have hψ (a : A) : ι (ψ a) = ϕ a := by
-    rw [show ψ a = κ (ϕ a) from comp_apply _ _ _, hcorner, (hsupport a).1, (hsupport a).2]
+    rw [hψapply, hcorner, (hsupport a).1, (hsupport a).2]
   have hψ1 : ψ 1 = 1 := by
-    rw [show ψ 1 = κ (ϕ 1) from comp_apply _ _ _, hϕ1, hκQ]
+    rw [hψapply, hϕ1, hκQ]
   have hpos (hlt : 2 * δ < ‖φ 1‖) : 0 < r := by
     by_contra! hr
     have hzero : (1 : CStarMatrix (Fin r) (Fin r) ℂ) = 0 :=
