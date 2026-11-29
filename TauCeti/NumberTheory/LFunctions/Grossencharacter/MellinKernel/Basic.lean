@@ -267,6 +267,33 @@ private theorem heckeMellinKernel_sub_eq_integral (χ : Grossencharacter K 𝔪)
   rw [integral_sub hInt (integrableOn_const hfin.ne), setIntegral_const,
     Complex.real_smul, mul_sub, ← mul_assoc, hconst]
 
+open scoped Classical in
+/-- For positive radii, the centered Mellin kernel can be integrated with the weight at the
+scaled parameter. The factor compensating that weight then depends only on the radius, not on the
+ideal. -/
+theorem heckeMellinKernel_sub_eq_integral_scaled (χ : Grossencharacter K 𝔪)
+    (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {D : Set (realSpace K)} (hD : IsUnitFundamentalDomain K D)
+    {u : ℝ} (hu : 0 < u) :
+    χ.heckeMellinKernel D J u - χ.heckeEpsilon * mellinConstant K =
+      ((2 : ℂ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℂ) *
+        ((2 : ℝ) ^ (-(∑ w : {w : InfinitePlace K // w.IsComplex},
+          (χ.harmonicExponent w : ℝ)) / 2) : ℝ) *
+        (u ^ (-(χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ))) : ℝ)) *
+        ∫ x in Subtype.val ⁻¹' D,
+          (χ.archWeight (surfaceScale (x : realSpace K) (u / χ.heckeScale J)) : ℂ) *
+          (χ.heckeTheta J (surfaceScale (x : realSpace K) (u / χ.heckeScale J)) - χ.heckeEpsilon)
+          ∂surfaceHaar K := by
+  let q : ℝ := (χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ))
+  have hscale := χ.heckeScale_pos J
+  rw [heckeMellinKernel_sub_eq_integral χ J hD hu]
+  simp_rw [archWeight_mul_heckeTheta_sub_surfaceScale χ J _ (div_nonneg hu.le hscale.le)]
+  rw [integral_const_mul, ← mul_assoc]
+  congr 1
+  have hpow : u ^ (-q) * (u / χ.heckeScale J) ^ q = χ.heckeScale J ^ (-q) := by
+    rw [Real.div_rpow hu.le hscale.le, Real.rpow_neg hu.le, Real.rpow_neg hscale.le,
+      ← mul_div_assoc, inv_mul_cancel₀ (Real.rpow_pos_of_pos hu q).ne', one_div]
+  simp only [mellinFactor, q, neg_div, mul_assoc, ← Complex.ofReal_mul, hpow]
+
 private theorem norm_surfaceWeight_mul_sub_le (χ : Grossencharacter K 𝔪)
     (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (x : normOneSurface K) {t : ℝ} (ht : 1 ≤ t) :
     ‖(χ.archWeight (x : realSpace K) : ℂ) *

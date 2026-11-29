@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.AffinePseudofunctor
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Pseudofunctor
 import Mathlib.CategoryTheory.Sites.Equivalence
 import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
