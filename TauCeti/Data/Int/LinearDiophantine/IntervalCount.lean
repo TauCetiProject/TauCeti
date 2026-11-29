@@ -141,14 +141,14 @@ theorem card_filter_mul_sub_mul_eq_le_max {a₁ a₂ : ℕ} (ha : 0 < max a₁ a
     exact card_filter_mul_sub_mul_eq_le ha M N (-c)
 
 /-- Two pairs `(n₁, n₂)`, `(n₁', n₂')` in `(M, M + N]²` with `a₂ n₁ ≡ a₁ n₂` modulo `p` satisfy
-`a₂ (n₁ - n₁') = a₁ (n₂ - n₂')` in `ℤ` when `(a₁ + a₂) N ≤ p`: the difference of the two sides is
-divisible by `p` and at most `(a₁ + a₂) (N - 1) < p` in absolute value, so
-`TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt` applies. -/
+`a₂ (n₁ - n₁') = a₁ (n₂ - n₂')` in `ℤ` when `(a₁ + a₂) N ≤ p`. -/
 theorem mul_sub_eq_mul_sub_of_cast_mul_eq {p a₁ a₂ : ℕ} {M : ℤ} {N : ℕ}
     (h : (a₁ + a₂) * N ≤ p) {n n' : ℤ × ℤ} (hn : n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N))
     (hn' : n' ∈ Ioc M (M + N) ×ˢ Ioc M (M + N)) (h₁ : (a₂ : ZMod p) * n.1 = a₁ * n.2)
     (h₂ : (a₂ : ZMod p) * n'.1 = a₁ * n'.2) :
     (a₂ : ℤ) * (n.1 - n'.1) = a₁ * (n.2 - n'.2) := by
+  -- The difference of the two sides is divisible by `p` and at most `(a₁ + a₂) (N - 1) < p` in
+  -- absolute value, so it is zero.
   simp only [mem_product, mem_Ioc] at hn hn'
   rcases Nat.eq_zero_or_pos (a₁ + a₂) with ha | ha
   · obtain ⟨rfl, rfl⟩ : a₁ = 0 ∧ a₂ = 0 := by omega
@@ -188,8 +188,7 @@ theorem card_filter_mul_eq_mul_le_max {p a₁ a₂ : ℕ} (ha : 0 < max a₁ a�
   exact mem_filter.mpr ⟨hnI, by linear_combination -key⟩
 
 /-- For `0 < a` and `a N ≤ p`, the pairs `(n₁, n₂) ∈ (M, M + N]²` with `a n₁ ≡ a n₂ (mod p)`
-are the `N` pairs with `n₁ = n₂`: `a n₁` and `a n₂` agree modulo `p` and differ by at most
-`a (N - 1) < p`, so `TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt` gives `a n₁ = a n₂`. -/
+are the `N` pairs with `n₁ = n₂`. -/
 theorem card_filter_mul_eq_mul_self {p a : ℕ} (ha : 0 < a) (M : ℤ) {N : ℕ} (h : a * N ≤ p) :
     #{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a : ZMod p) * n.1 = a * n.2} = N := by
   have hdiag : {n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a : ZMod p) * n.1 = a * n.2} =
@@ -203,6 +202,7 @@ theorem card_filter_mul_eq_mul_self {p a : ℕ} (ha : 0 < a) (M : ℤ) {N : ℕ}
       have ha' : (0 : ℤ) < a := by exact_mod_cast ha
       have hp : (a : ℤ) * N ≤ p := by exact_mod_cast h
       have hd : |n₁ - n₂| < N := abs_sub_lt_iff.mpr ⟨by omega, by omega⟩
+      -- `a n₁` and `a n₂` agree modulo `p` and differ by at most `a (N - 1) < p`.
       have key : (a : ℤ) * n₁ = a * n₂ := by
         have hlt : |(a : ℤ) * n₁ - a * n₂| < p := by
           rw [← mul_sub, abs_mul, Nat.abs_cast]
@@ -216,11 +216,11 @@ theorem card_filter_mul_eq_mul_self {p a : ℕ} (ha : 0 < a) (M : ℤ) {N : ℕ}
   rw [hdiag, diag_card, Int.card_Ioc, add_sub_cancel_left, Int.toNat_natCast]
 
 /-- For a unit `a` modulo `p` and `N ≤ p`, the pairs `(n₁, n₂) ∈ (M, M + N]²` with
-`a n₁ ≡ a n₂ (mod p)` are the `N` pairs with `n₁ = n₂`: cancelling `a` leaves `n₁ ≡ n₂ (mod p)`,
-the case `a = 1` of `Int.card_filter_mul_eq_mul_self`. -/
+`a n₁ ≡ a n₂ (mod p)` are the `N` pairs with `n₁ = n₂`. -/
 theorem card_filter_mul_eq_mul_self_of_isUnit {p a : ℕ} (ha : IsUnit (a : ZMod p)) (M : ℤ) {N : ℕ}
     (h : N ≤ p) :
     #{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a : ZMod p) * n.1 = a * n.2} = N := by
+  -- Cancelling `a` leaves `n₁ ≡ n₂ (mod p)`, the case `a = 1` of `card_filter_mul_eq_mul_self`.
   refine (congr_arg card (filter_congr fun n _ ↦ ?_)).trans
     (card_filter_mul_eq_mul_self (p := p) one_pos M (by rwa [one_mul]))
   rw [Nat.cast_one, one_mul, one_mul]

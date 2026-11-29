@@ -108,8 +108,11 @@ theorem primesLE_filter_lt (n : ℕ) :
 theorem Prime.card_primesLE_filter_lt {p n : ℕ} (hp : p.Prime) (hpn : p ≤ n) :
     #{q ∈ primesLE n | q < p} = primeCounting p - 1 := by
   rw [primesLE_filter_lt_eq_primesBelow_min, min_eq_right (by omega),
-    primesBelow_card_eq_primeCounting', primeCounting_eq_primeCounting'_succ, primeCounting',
-    count_succ_eq_succ_count hp, Nat.add_sub_cancel]
+    ← primesLE_card_eq_primeCounting, ← card_erase_of_mem (mem_primesLE.2 ⟨le_rfl, hp⟩)]
+  congr 1
+  ext q
+  simp only [mem_primesBelow, mem_erase, mem_primesLE]
+  exact ⟨fun ⟨h, hq⟩ ↦ ⟨h.ne, h.le, hq⟩, fun ⟨hne, hle, hq⟩ ↦ ⟨lt_of_le_of_ne hle hne, hq⟩⟩
 
 /-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct primes `a₁, a₂ ≤ n` is twice the
 sum over the primes `a ≤ n` of `g a`, taken `π a - 1` times. -/
@@ -124,7 +127,7 @@ theorem sum_sum_primesLE_filter_ne_max_eq {M : Type*} [AddCommMonoid M] (n : ℕ
 `x gcd(a₁, a₂) / max(a₁, a₂) + 1`: distinct primes are coprime, and `π a - 1` of the primes up to
 `n` are below a prime `a ≤ n`, so it is `2 x ∑_a (π a - 1) / a + 2 ∑_a (π a - 1)`, the sums over
 the primes `a ≤ n`. -/
-theorem sum_sum_primesLE_filter_ne_gcd_div_max_eq {K : Type*} [Field K] (n : ℕ) (x : K) :
+theorem sum_sum_primesLE_filter_ne_gcd_div_max_eq {K : Type*} [DivisionRing K] (n : ℕ) (x : K) :
     ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, (x * Nat.gcd a₁ a₂ / max a₁ a₂ + 1) =
       2 * x * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) / a +
         2 * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) := by
@@ -139,11 +142,15 @@ theorem sum_sum_primesLE_filter_ne_gcd_div_max_eq {K : Type*} [Field K] (n : ℕ
         sum_sum_primesLE_filter_ne_max_eq n fun m : ℕ ↦ x / m + 1
     _ = 2 * x * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) / a +
           2 * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) := by
-        simp only [nsmul_eq_mul, cast_ofNat, mul_sum, ← sum_add_distrib]
-        refine sum_congr rfl fun a ha ↦ ?_
-        have hp := prime_of_mem_primesLE ha
-        rw [cast_pred (pos_of_ne_zero (primeCounting_eq_zero_iff.not.2 hp.one_lt.not_ge))]
-        ring
+        -- Each term is `(π a - 1) (x / a + 1) = x (π a - 1) / a + (π a - 1)`.
+        have hterm (a : ℕ) (ha : a ∈ primesLE n) : (primeCounting a - 1) • (x / a + 1) =
+            x * (((primeCounting a : K) - 1) / a) + ((primeCounting a : K) - 1) := by
+          have hpos : 0 < primeCounting a := pos_of_ne_zero
+            (primeCounting_eq_zero_iff.not.2 (prime_of_mem_primesLE ha).one_lt.not_ge)
+          rw [nsmul_eq_mul, mul_add, mul_one, ← mul_div_assoc, Nat.cast_comm, mul_div_assoc,
+            cast_pred hpos]
+        rw [sum_congr rfl hterm, sum_add_distrib, ← mul_sum, smul_add, nsmul_eq_mul, nsmul_eq_mul,
+          cast_ofNat, mul_assoc]
 
 /-- The only prime `r ≤ n` divisible by a prime `p` is `p` itself, present when `p ≤ n`. -/
 theorem Prime.filter_dvd_primesLE {p : ℕ} (hp : p.Prime) (n : ℕ) :

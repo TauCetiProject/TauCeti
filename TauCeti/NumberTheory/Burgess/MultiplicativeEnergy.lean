@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.PrimeCounting
@@ -63,7 +63,7 @@ open Finset
 
 namespace TauCeti
 
-variable {p : ℕ}
+variable {p : ℕ} {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- The count `v(x)`: the number of pairs `(a, n) ∈ 𝒜 × I` with `n ≡ a x (mod p)`. -/
 def burgessCount (p : ℕ) (𝒜 : Finset ℕ) (I : Finset ℤ) (x : ZMod p) : ℕ :=
@@ -129,7 +129,6 @@ theorem burgessEnergy_eq_sum_sum_card [NeZero p] (𝒜 : Finset ℕ) (I : Finset
     (h𝒜 : ∀ a ∈ 𝒜, IsUnit (a : ZMod p)) :
     burgessEnergy p 𝒜 I =
       ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜, #{n ∈ I ×ˢ I | (a₂ : ZMod p) * n.1 = a₁ * n.2} := by
-  classical
   simp only [burgessEnergy_def, burgessCount_def]
   -- Both sides count the pairs `((a₁, n₁), (a₂, n₂))` with `a₂ n₁ = a₁ n₂`, fibred over
   -- `x = n₁ / a₁` on the left.
@@ -163,9 +162,8 @@ that are units modulo `p`. If `2 A N ≤ p`, then the energy `V₂` of `𝒜` an
 `V₂ ≤ #𝒜 N + ∑_{a₁ ≠ a₂} (N gcd(a₁, a₂) / max(a₁, a₂) + 1)`. -/
 theorem burgessEnergy_le [NeZero p] (𝒜 : Finset ℕ) {A : ℕ} (h𝒜 : ∀ a ∈ 𝒜, 0 < a ∧ a ≤ A)
     (hu : ∀ a ∈ 𝒜, IsUnit (a : ZMod p)) (M : ℤ) (N : ℕ) (h : 2 * A * N ≤ p) :
-    (burgessEnergy p 𝒜 (Ioc M (M + N)) : ℝ) ≤
-      #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : ℝ) + 1) := by
-  classical
+    (burgessEnergy p 𝒜 (Ioc M (M + N)) : K) ≤
+      #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : K) + 1) := by
   have hpair {a₁ a₂ : ℕ} (ha₁ : a₁ ∈ 𝒜) (ha₂ : a₂ ∈ 𝒜) : (a₁ + a₂) * N ≤ p :=
     le_trans (Nat.mul_le_mul_right N (by have := (h𝒜 a₁ ha₁).2; have := (h𝒜 a₂ ha₂).2; omega)) h
   rw [burgessEnergy_eq_sum_sum_card 𝒜 _ hu, Nat.cast_sum, ← nsmul_eq_mul, ← sum_const,
@@ -183,8 +181,8 @@ of positive integers at most `A`. If `2 A N ≤ p`, then the energy `V₂` of `�
 satisfies `V₂ ≤ #𝒜 N + ∑_{a₁ ≠ a₂} (N gcd(a₁, a₂) / max(a₁, a₂) + 1)`. -/
 theorem burgessEnergy_le_of_prime [Fact p.Prime] (𝒜 : Finset ℕ) {A : ℕ}
     (h𝒜 : ∀ a ∈ 𝒜, 0 < a ∧ a ≤ A) (M : ℤ) (N : ℕ) (h : 2 * A * N ≤ p) :
-    (burgessEnergy p 𝒜 (Ioc M (M + N)) : ℝ) ≤
-      #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : ℝ) + 1) := by
+    (burgessEnergy p 𝒜 (Ioc M (M + N)) : K) ≤
+      #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : K) + 1) := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp only [Nat.cast_zero, add_zero, Ioc_self, burgessEnergy_empty_right]
     positivity
@@ -202,9 +200,9 @@ modulo `p` and `2 A N ≤ p`, then
 `a ≤ A`. -/
 theorem burgessEnergy_primesLE_le [NeZero p] {A : ℕ}
     (hu : ∀ a ∈ A.primesLE, IsUnit (a : ZMod p)) (M : ℤ) (N : ℕ) (h : 2 * A * N ≤ p) :
-    (burgessEnergy p A.primesLE (Ioc M (M + N)) : ℝ) ≤
-      A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) / a +
-        2 * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) :=
+    (burgessEnergy p A.primesLE (Ioc M (M + N)) : K) ≤
+      A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) / a +
+        2 * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) :=
   (burgessEnergy_le _ (fun _ ha ↦ ⟨(Nat.prime_of_mem_primesLE ha).pos,
     Nat.le_of_mem_primesLE ha⟩) hu M N h).trans_eq (by
       rw [Nat.primesLE_card_eq_primeCounting, Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq,
@@ -216,9 +214,9 @@ If `2 A N ≤ p`, then `∑_x v(x)² ≤ π(A) N + 2 N ∑_a (π(a) - 1) / a + 2
 over the primes `a ≤ A`. -/
 theorem burgessEnergy_primesLE_le_of_prime [Fact p.Prime] {A : ℕ} (M : ℤ) (N : ℕ)
     (h : 2 * A * N ≤ p) :
-    (burgessEnergy p A.primesLE (Ioc M (M + N)) : ℝ) ≤
-      A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) / a +
-        2 * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) :=
+    (burgessEnergy p A.primesLE (Ioc M (M + N)) : K) ≤
+      A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) / a +
+        2 * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) :=
   (burgessEnergy_le_of_prime _ (fun _ ha ↦ ⟨(Nat.prime_of_mem_primesLE ha).pos,
     Nat.le_of_mem_primesLE ha⟩) M N h).trans_eq (by
       rw [Nat.primesLE_card_eq_primeCounting, Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq,
