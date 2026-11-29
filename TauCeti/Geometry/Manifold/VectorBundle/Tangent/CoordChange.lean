@@ -49,4 +49,23 @@ theorem tendsto_mk_tangentCoordChange (x₀ : M) (u : E) :
       ((TauCeti.tangentCoordChange_tangentCoordChange hx (mem_extChartAt_source x) u).trans
         (TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self x₀ u).symm))
 
+/-- Tangent vectors with fixed coordinates in a chart form a continuous section over that
+chart's source. -/
+theorem continuousOn_mk_tangentCoordChange (x₀ : M) (u : E) :
+    ContinuousOn (fun x ↦ (⟨x, tangentCoordChange I x₀ x x u⟩ : TangentBundle I M))
+      (extChartAt I x₀).source := by
+  let T := trivializationAt E (TangentSpace I) x₀
+  have hbase x (hx : x ∈ (extChartAt I x₀).source) : x ∈ T.baseSet :=
+    mem_trivializationAt_baseSet_of_mem_extChartAt_source hx
+  refine (T.continuousOn_symm.comp (continuous_id.prodMk continuous_const).continuousOn
+    (fun x hx ↦ ⟨hbase x hx, Set.mem_univ u⟩)).congr ?_
+  intro x hx
+  let tx : TangentBundle I M := ⟨x, tangentCoordChange I x₀ x x u⟩
+  have hcoord : (T tx).2 = u := by
+    exact (trivializationAt_snd_eq_tangentCoordChange (x := x₀) tx.snd).trans
+      (TauCeti.tangentCoordChange_tangentCoordChange hx (mem_extChartAt_source x) u)
+  have heq := (T.symm_apply_apply_mk (hbase x hx) tx.snd).symm
+  rw [hcoord] at heq
+  exact congrArg (Bundle.TotalSpace.mk' E x) heq
+
 end TangentBundle
