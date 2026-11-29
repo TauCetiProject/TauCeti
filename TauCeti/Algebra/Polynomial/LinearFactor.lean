@@ -266,7 +266,8 @@ variable {K : Type*} [Field K]
 /-- The cofactor of `f ^ N` in `f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`, as a `K`-linear map of `B`: the
 polynomial `f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N` (`Polynomial.hasseDerivCofactor_apply`).
 By `Polynomial.pow_sub_dvd_hasseDeriv_of_pow_dvd` the division is exact
-(`Polynomial.pow_mul_hasseDerivCofactor`). If `f ^ N = 0`, the map is zero. -/
+(`Polynomial.pow_mul_hasseDerivCofactor`). If `f ^ N = 0`, the map is zero, because the division
+by `0` gives `0`. -/
 noncomputable def hasseDerivCofactor (f : K[X]) (N ℓ : ℕ) : K[X] →ₗ[K] K[X] :=
   LinearMap.mulLeft K (C (f ^ N).leadingCoeff⁻¹) ∘ₗ
     divByMonicHom (f ^ N * C (f ^ N).leadingCoeff⁻¹) ∘ₗ LinearMap.mulLeft K (f ^ ℓ) ∘ₗ
@@ -277,8 +278,9 @@ theorem hasseDerivCofactor_apply (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N := by
   simp [hasseDerivCofactor, div_def]
 
-/-- The defining identity of `Polynomial.hasseDerivCofactor`:
-`f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`. -/
+/-- The characteristic identity of `Polynomial.hasseDerivCofactor`:
+`f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`. It determines the map
+when `f ^ N ≠ 0`. -/
 theorem pow_mul_hasseDerivCofactor (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
   rcases eq_or_ne (f ^ N) 0 with hN | hN
