@@ -45,8 +45,7 @@ representations on Hilbert spaces.
   function, with `Matrix.PosSemidef.isUnitary_gnsRepresentation`,
   `Matrix.PosSemidef.inner_gnsVector_one_gnsRepresentation`,
   `Matrix.PosSemidef.norm_gnsVector_eq_one`, `Matrix.PosSemidef.norm_gnsVector_sub_sq_le`,
-  `Matrix.PosSemidef.norm_gnsVector_sub_lt`,
-  `Matrix.PosSemidef.norm_gnsRepresentation_gnsVector_one_sub_sq_le`, and
+  `Matrix.PosSemidef.norm_gnsVector_sub_lt`, and
   `Matrix.PosSemidef.norm_gnsRepresentation_gnsVector_one_sub_lt`.
 * `Matrix.PosSemidef.tendsto_inner_gnsRepresentation_of_tendsto_mul`,
   `Matrix.PosSemidef.eq_zero_of_eventually_gnsRepresentation_eq_self`,
@@ -208,13 +207,6 @@ theorem norm_gnsVector_sub_sq_le (h1 : φ 1 = 1) (g h : G) :
   rw [hφ.norm_gnsVector_sub_sq g h, h1, RCLike.one_re]
   linarith [RCLike.one_sub_re_le_norm_sub_one (φ (g⁻¹ * h))]
 
-/-- For a positive-definite function normalized by `φ 1 = 1`, the GNS representation moves the GNS
-vector at the identity by `g` a distance whose square is at most `2 * ‖φ g - 1‖`. -/
-theorem norm_gnsRepresentation_gnsVector_one_sub_sq_le (hφ1 : φ 1 = 1) (g : G) :
-    ‖hφ.gnsRepresentation g (hφ.gnsVector 1) - hφ.gnsVector 1‖ ^ 2 ≤ 2 * ‖φ g - 1‖ := by
-  rw [hφ.gnsRepresentation_gnsVector_one, norm_sub_rev]
-  simpa using hφ.norm_gnsVector_sub_sq_le hφ1 1 g
-
 /-- If a normalized positive-definite function `φ` satisfies `‖φ (g⁻¹ * h) - 1‖ < δ ^ 2 / 2` with
 `δ > 0`, then the GNS vectors at `g` and `h` lie within distance `δ`. -/
 theorem norm_gnsVector_sub_lt (h1 : φ 1 = 1) {g h : G} {δ : ℝ} (hδ : 0 < δ)
@@ -259,23 +251,28 @@ theorem tendsto_inner_gnsRepresentation_of_tendsto_mul {ι : Type*} {l : Filter 
   have hD : Dense (S : Set hφ.gnsSpace) := hφ.dense_span_range_gnsVector
   have hS' : ∀ y ∈ S, Tendsto (fun i ↦ ⟪x, hφ.gnsRepresentation (s i) y⟫_𝕜) l (𝓝 0) := by
     intro y hy
-    let f : ι → hφ.gnsSpace →L⋆[𝕜] 𝕜 := fun i ↦ innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) y)
-    have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖y‖ := Eventually.of_forall fun i ↦ calc
-      ‖f i‖ ≤ ‖innerSLFlip 𝕜 (E := hφ.gnsSpace)‖ * ‖hφ.gnsRepresentation (s i) y‖ :=
-        ContinuousLinearMap.le_opNorm _ _
-      _ = ‖innerSL 𝕜 (E := hφ.gnsSpace)‖ * ‖y‖ := by
-        rw [innerSLFlip, LinearIsometryEquiv.norm_map, hπ.norm_map]
-      _ ≤ 1 * ‖y‖ := mul_le_mul_of_nonneg_right (norm_innerSL_le 𝕜) (norm_nonneg y)
-      _ = ‖y‖ := one_mul _
-    simpa [f] using ContinuousLinearMap.tendsto_apply_of_dense (g := 0) hD hbound
-      (fun u hu ↦ by simpa [f] using hS u hu y hy) x
+    let f : ι → hφ.gnsSpace →L[𝕜] 𝕜 := fun i ↦ innerSL 𝕜 (hφ.gnsRepresentation (s i) y)
+    have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖y‖ := Eventually.of_forall fun i ↦ by
+      dsimp only [f]
+      rw [innerSL_apply_norm, hπ.norm_map]
+    have hlim : Tendsto (fun i ↦ f i x) l (𝓝 0) := by
+      simpa only [zero_apply] using
+        ContinuousLinearMap.tendsto_apply_of_dense (g := 0) hD hbound (fun u hu ↦ by
+          have hu' : Tendsto (fun i ↦ conj ⟪u, hφ.gnsRepresentation (s i) y⟫_𝕜) l (𝓝 0) := by
+            simpa only [Function.comp_def, map_zero] using
+              (RCLike.continuous_conj.tendsto (0 : 𝕜)).comp (hS u hu y hy)
+          simpa only [f, innerSL_apply_apply, inner_conj_symm,
+            zero_apply] using hu') x
+    have hconj : Tendsto (fun i ↦ conj (f i x)) l (𝓝 0) := by
+      simpa only [Function.comp_def, map_zero] using
+        (RCLike.continuous_conj.tendsto (0 : 𝕜)).comp hlim
+    simpa only [f, innerSL_apply_apply, inner_conj_symm] using hconj
   let f : ι → hφ.gnsSpace →L[𝕜] 𝕜 := fun i ↦ (innerSL 𝕜 x).comp (hφ.gnsRepresentation (s i))
-  have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖x‖ := Eventually.of_forall fun i ↦ calc
-    ‖f i‖ ≤ ‖innerSL 𝕜 x‖ * ‖hφ.gnsRepresentation (s i)‖ := ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ ‖x‖ * 1 := by
-      rw [innerSL_apply_norm]
-      exact mul_le_mul_of_nonneg_left (hπ.norm_le_one (s i)) (norm_nonneg x)
-    _ = ‖x‖ := mul_one _
+  have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖x‖ := Eventually.of_forall fun i ↦ by
+    rw [show f i = ContinuousLinearMap.toSesqForm (hφ.gnsRepresentation (s i)) x from
+      (ContinuousLinearMap.toSesqForm_apply_coe _ _).symm]
+    exact ContinuousLinearMap.toSesqForm_apply_norm_le.trans <| by
+      simpa using mul_le_of_le_one_left (norm_nonneg x) (hπ.norm_le_one (s i))
   simpa [f] using ContinuousLinearMap.tendsto_apply_of_dense (g := 0) hD hbound
     (fun v hv ↦ by simpa [f] using hS' v hv) y
 

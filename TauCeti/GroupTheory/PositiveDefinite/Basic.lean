@@ -43,8 +43,6 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 * `Matrix.PosSemidef.comp_monoidHom`: restriction along a group homomorphism.
 * `TauCeti.posSemidef_inv_mul_of_tendsto`: pointwise limits.
 * `Matrix.PosSemidef.extend_subtype`: extension by zero from a subgroup.
-* `Subgroup.sectionFixingOne`: a section of `G → G ⧸ H` fixing the identity coset, with
-  `Subgroup.mk_sectionFixingOne` and `Subgroup.sectionFixingOne_one`.
 * `TauCeti.inducedFun`: the function induced from a subgroup of finite index along a section,
   with `TauCeti.posSemidef_inducedFun`, `TauCeti.inducedFun_one`,
   `TauCeti.tendsto_inducedFun_cofinite`, `TauCeti.inducedFunSamples`,
@@ -104,28 +102,6 @@ theorem extend_subtype {H : Subgroup G} {φ : H → 𝕜}
       hgh (QuotientGroup.eq.mpr (ha ▸ a.property)), Pi.zero_apply]
 
 end Matrix.PosSemidef
-
-namespace Subgroup
-
-variable {G : Type*} [Group G] (H : Subgroup G)
-
-/-- A section of the projection `G → G ⧸ H` that sends the identity coset to `1`. -/
-def sectionFixingOne (x : G ⧸ H) : G :=
-  letI := Classical.decEq (G ⧸ H)
-  if x = ((1 : G) : G ⧸ H) then 1 else x.out
-
-/-- `Subgroup.sectionFixingOne` is a section of the projection `G → G ⧸ H`. -/
-@[simp]
-theorem mk_sectionFixingOne (x : G ⧸ H) : (H.sectionFixingOne x : G ⧸ H) = x := by
-  classical
-  by_cases hx : x = ((1 : G) : G ⧸ H) <;> simp [sectionFixingOne, hx]
-
-/-- `Subgroup.sectionFixingOne` sends the identity coset to `1`. -/
-theorem sectionFixingOne_one : H.sectionFixingOne ((1 : G) : G ⧸ H) = 1 := by
-  classical
-  simp [sectionFixingOne]
-
-end Subgroup
 
 namespace TauCeti
 

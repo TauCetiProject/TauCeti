@@ -129,8 +129,11 @@ private theorem sub_mem_invariants_orthogonal_of_mem_closedConvexHull (hρ : ρ.
   let S : Set V := {z | v - z ∈ ρ.invariantsᗮ}
   have hclosed : IsClosed S :=
     (Submodule.isClosed_orthogonal _).preimage (continuous_const.sub continuous_id)
+  have hS : S = (AffineEquiv.constVSub ℝ v).toAffineMap ⁻¹' (ρ.invariantsᗮ : Set V) := by
+    ext z
+    simp [S, AffineEquiv.coe_constVSub, vsub_eq_sub]
   have hconv : Convex ℝ S :=
-    (ρ.invariantsᗮ.restrictScalars ℝ).convex.affine_preimage
+    hS ▸ (ρ.invariantsᗮ.restrictScalars ℝ).convex.affine_preimage
       (AffineEquiv.constVSub ℝ v).toAffineMap
   refine closedConvexHull_min ?_ hconv hclosed
   rintro _ ⟨m, rfl⟩

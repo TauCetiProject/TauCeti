@@ -128,7 +128,9 @@ theorem condNegSemidef_iff_finite_sum {K : Matrix n n R} :
 /-- Every constant Hermitian matrix is conditionally negative semidefinite. -/
 theorem condNegSemidef_const {c : R} (hc : IsSelfAdjoint c) :
     (of fun _ _ : n ↦ c).CondNegSemidef := by
-  refine ⟨IsHermitian.ext fun _ _ ↦ hc, fun x hx ↦ ?_⟩
+  refine ⟨IsHermitian.ext fun _ _ ↦ by simpa only [conjTranspose_apply, of_apply] using hc.star_eq,
+    fun x hx ↦ ?_⟩
+  simp only [of_apply]
   have hsum : (x.sum fun _ xi ↦ x.sum fun _ xj ↦ star xi * c * xj) = 0 := by
     have hinner (xi : R) : (x.sum fun _ xj ↦ star xi * c * xj) = 0 := by
       simp_rw [mul_assoc, ← Finsupp.mul_sum, hx, mul_zero]
@@ -137,8 +139,10 @@ theorem condNegSemidef_const {c : R} (hc : IsSelfAdjoint c) :
 
 /-- The zero matrix is conditionally negative semidefinite. -/
 @[simp]
-theorem condNegSemidef_zero : (0 : Matrix n n R).CondNegSemidef :=
-  condNegSemidef_const (star_zero R)
+theorem condNegSemidef_zero : (0 : Matrix n n R).CondNegSemidef := by
+  have h0 : (0 : Matrix n n R) = of fun _ _ ↦ 0 := by ext; simp
+  rw [h0]
+  exact condNegSemidef_const (star_zero R)
 
 /-- The negative of a positive-semidefinite matrix is conditionally negative semidefinite. -/
 theorem PosSemidef.neg_condNegSemidef [IsOrderedAddMonoid R] {M : Matrix n n R}
@@ -163,8 +167,10 @@ theorem CondNegSemidef.sub_posSemidef [IsOrderedAddMonoid R] {M N : Matrix n n R
 conditionally negative semidefinite kernel. -/
 theorem PosSemidef.const_sub_condNegSemidef [IsOrderedAddMonoid R] {M : Matrix n n R}
     (hM : M.PosSemidef) {c : R} (hc : IsSelfAdjoint c) :
-    (of fun a b ↦ c - M a b).CondNegSemidef :=
-  (condNegSemidef_const hc).sub_posSemidef hM
+    (of fun a b ↦ c - M a b).CondNegSemidef := by
+  have hsub : (of fun a b ↦ c - M a b) = (of fun _ _ ↦ c) - M := by ext; simp
+  rw [hsub]
+  exact (condNegSemidef_const hc).sub_posSemidef hM
 
 /-- A nonnegative multiple of a conditionally negative semidefinite matrix is conditionally
 negative semidefinite. -/
@@ -227,7 +233,9 @@ theorem CondNegSemidef.tsum_of_summable [TopologicalSpace R] [IsTopologicalRing 
     (hs : ∀ a b, Summable (fun i ↦ f i a b) L)
     (hf : ∀ i, (of (f i)).CondNegSemidef) :
     (of fun a b ↦ ∑'[L] i, f i a b).CondNegSemidef :=
-  CondNegSemidef.of_hasSum (Pi.hasSum.mpr fun a ↦ Pi.hasSum.mpr fun b ↦ (hs a b).hasSum) hf
+  CondNegSemidef.of_hasSum
+    ((Pi.hasSum.mpr fun a ↦ Pi.hasSum.mpr fun b ↦ (hs a b).hasSum).map
+      (Matrix.ofAddEquiv (m := n) (n := n) (α := R)) continuous_id.matrixOf) hf
 
 end Topology
 
