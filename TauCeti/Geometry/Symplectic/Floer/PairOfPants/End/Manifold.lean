@@ -19,11 +19,12 @@ Let `ω` be a nondegenerate two-form on a finite-dimensional manifold `M`, such 
 symplectic manifold, let `K` be a Hamiltonian perturbation on the pair of pants `S = ℂ ∖ {0, 1}`
 equal to `H_q(t) dt` beyond some height `T₀` on each end `q`, for period-one Hamiltonians `H_q` on
 `M`, and let `u : S → M` solve the Floer equation `(du - X_K)^{0,1} = 0` with image in a compact
-set `B ⊆ M`. This file proves that when `u` has finite energy it breaks off a `1`-periodic orbit of
-`H_q` at each end `q`, and converges along the whole end when `(e ∘ u) ∘ φ'_q` has bounded
-derivative on a strip and either the subsequential uniform-limit `1`-periodic orbits of `H_q` in `B`
-are isolated (or all `1`-periodic orbits in `B` are isolated or nondegenerate), or when an end loop
-is null-homotopic and the same holds in `contractiblePeriodicSolutions`. See
+set `B ⊆ M`. This file proves that when `u` has finite energy and `J` is uniformly tame through `e`
+on an end tail strip `(b, ∞) × [0, 1]`, `u` breaks off a `1`-periodic orbit of `H_q` at the end
+`q`; if in addition `(e ∘ u) ∘ φ'_q` has bounded derivative on that strip, `u` converges along
+the whole end when the subsequential uniform-limit `1`-periodic orbits of `H_q` in `B` are
+isolated (or all `1`-periodic orbits in `B` are isolated or nondegenerate), or when an end loop is
+null-homotopic and the same holds in `contractiblePeriodicSolutions`. See
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Manifold` for the energy identity at those
 asymptotic orbits.
 
@@ -53,8 +54,10 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
 **Orbits and convergence at the ends.** Applying the manifold half-cylinder theorems of
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold` to `u ∘ φ'_q` gives, at a fixed end `q`:
 
-* along a sequence `s_n → ∞`, uniform convergence (after `e`) and pointwise convergence in `M` of
-  the end loops `t ↦ u(φ_q(±s_n, t))` to a `1`-periodic orbit of `H_q` in `B`
+* along a sequence `s_n → ∞`, under uniform tameness of `J` through `e` on an end tail strip
+  `(b, ∞) × [0, 1]` (without needing a derivative bound on `(e ∘ u) ∘ φ'_q`), uniform convergence
+  (after `e`) and pointwise convergence in `M` of the end loops `t ↦ u(φ_q(±s_n, t))` to a
+  `1`-periodic orbit of `H_q` in `B`
   (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isCompact` and
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`). Only the part of the domain along the end matters:
@@ -64,8 +67,8 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
   limit orbit is contractible
   (`exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_of_floer_of_isCompact` and
   `..._of_floer`).
-* along the whole end `s → ∞`, under bounded derivative of `e ∘ u ∘ φ'_q` and uniform tameness on
-  the tail strip `(b, ∞) × [0, 1]`, the cluster-point isolation theorems
+* along the whole end `s → ∞`, under both uniform tameness through `e` and a bounded derivative of
+  `e ∘ u ∘ φ'_q` on the tail strip `(b, ∞) × [0, 1]`, the cluster-point isolation theorems
   (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt` and
   `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt`)
   test isolation at `t = 0` only among subsequential uniform-limit orbits in `B` (or those in
@@ -192,7 +195,7 @@ private theorem mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveE
       ∀ t, Tendsto (fun i ↦ u (endChart q (q.endSign * σ i, t))) l
         (𝓝 (x (q.endSign * t))) := by
   refine ⟨mem_periodicSolutions_comp_endSign_mul hx, fun _ ↦ hxB _,
-    tendstoUniformly_endChart_of_positiveEndChart (u := f ∘ u) hconv, fun t ↦ ?_⟩
+    hconv.endChart_of_positiveEndChart (u := f ∘ u), fun t ↦ ?_⟩
   simpa only [endChart_eq_positiveEndChart] using hpt (q.endSign * t)
 
 /-- If one end loop `t ↦ u(φ_q(±s, t))` (`s > 0`) is null-homotopic, any uniform limit along `e`
@@ -223,7 +226,7 @@ private theorem mem_contractible_endChart {F : Type*} [UniformSpace F] [T2Space 
     hnull' (hr.eventually (eventually_gt_atTop (0 : ℝ)))
     ((mem_periodicSolutions_positiveEndHamiltonian_iff (ω := ω) (H := H) (q := q)).2
       (by simpa only [endSign_mul_endSign_mul] using hy))
-    (fun _ ↦ hyB _) (tendstoUniformly_positiveEndChart_of_endChart (u := e ∘ u) hconv)
+    (fun _ ↦ hyB _) (hconv.positiveEndChart_of_endChart (u := e ∘ u))
   simpa only [endSign_mul_endSign_mul] using
     (mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff
       (ω := ω) (H := H) (q := q)).1 hy'
@@ -404,11 +407,11 @@ private theorem eventually_eq_positiveEndChart_of_endChart {q : Puncture}
       x' 0 = p → x' = x := by
   obtain ⟨φ, -, hφtop, hφx⟩ := hlim
   have hev := hiso (fun t ↦ x (q.endSign * t)) (hPQ x hx) (fun t ↦ hxB _)
-    ⟨φ, hφtop, tendstoUniformly_endChart_of_positiveEndChart (u := e ∘ u) hφx⟩
+    ⟨φ, hφtop, hφx.endChart_of_positiveEndChart (u := e ∘ u)⟩
   rw [mul_zero] at hev
   refine hev.mono fun p hp x' hx' hx'B ⟨ψ, _, hψtop, hψx'⟩ hx'p ↦ funext fun t ↦ ?_
   have h := congrFun (hp (fun s ↦ x' (q.endSign * s)) (hPQ x' hx') (fun s ↦ hx'B _)
-    ⟨ψ, hψtop, tendstoUniformly_endChart_of_positiveEndChart (u := e ∘ u) hψx'⟩
+    ⟨ψ, hψtop, hψx'.endChart_of_positiveEndChart (u := e ∘ u)⟩
     (by simpa only [mul_zero] using hx'p)) (q.endSign * t)
   simpa only [endSign_mul_endSign_mul] using h
 
@@ -540,7 +543,7 @@ theorem
   obtain ⟨y, hy, hyB, hconv, hpt⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
       hω q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHq
-      (forall_mem_periodicSolutions_eventually_eq_of_forall_mem
+      (forall_mem_eventually_eq_of_forall_mem
         (fun y hy hyB ⟨σ, hσ, hσy⟩ ↦
           mem_contractible_endChart q he.continuous hB he_inj hu.continuousOn huB hσ hnull hy hyB
             hσy) hiso)
@@ -680,7 +683,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
       ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) :=
   hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated q hKH hH
     (hHs.of_le one_le_two) he hB he_inj hde hu huB J hfloer hE hC hc hJc
-    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq hHs Subset.rfl hnd)
+    (hω.forall_mem_eventually_eq_of_subset_periodicSolutions_of_isNondegenerateFixedPt hHs
+      Subset.rfl hnd)
 
 /-- **Convergence of an end of a Floer pair of pants in a closed manifold to a nondegenerate
 orbit.** Specialization of
@@ -805,7 +809,7 @@ theorem
       ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) :=
   hω.exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated
     q hKH hH (hHs.of_le one_le_two) he hB he_inj hde hu huB hnull J hfloer hE hC hc hJc
-    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq hHs
+    (hω.forall_mem_eventually_eq_of_subset_periodicSolutions_of_isNondegenerateFixedPt hHs
       contractiblePeriodicSolutions_subset hnd)
 
 /-- **Convergence of a contractible end of a Floer pair of pants in a closed manifold.**

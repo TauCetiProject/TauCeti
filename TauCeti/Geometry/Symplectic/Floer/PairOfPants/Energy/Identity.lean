@@ -1485,14 +1485,4 @@ end Limit
 
 end SmoothTwoForm
 
-namespace Floer
-
-/-- Restricting Lebesgue measure on `ℝ × ℝ` to `thricePuncturedSphereReal` leaves it unchanged. -/
-@[simp]
-theorem volume_restrict_thricePuncturedSphereReal :
-    (volume : Measure (ℝ × ℝ)).restrict thricePuncturedSphereReal = volume :=
-  Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
-
-end Floer
-
 end TauCeti

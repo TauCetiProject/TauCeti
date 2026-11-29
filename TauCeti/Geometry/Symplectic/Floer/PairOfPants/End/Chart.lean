@@ -52,122 +52,101 @@ apply to all three ends.
 ## Main results
 
 * `TauCeti.Floer.continuousAt_endSign_mul_re_endCoord`,
-  `TauCeti.Floer.isOpen_endSign_mul_re_endCoord_lt`: in real coordinates the signed longitudinal
-  coordinate of an end is continuous away from its center, and the part of `S` where it is less
-  than a bound is open.
-* `TauCeti.Floer.lt_fst_positiveEndCoord_inf_iff`: away from `0`, the output end lies beyond `r`
-  exactly off the disc `‖w‖ ≤ 2 exp (2πr)`; so beyond the height `1` it lies off the disc
-  `‖w‖ ≤ 8` (`TauCeti.Floer.eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf`), and off the disc
-  `‖w‖ ≤ 2` it lies in `S` (`TauCeti.Floer.mem_thricePuncturedSphereReal_of_two_le_norm`).
+  `TauCeti.Floer.isOpen_endSign_mul_re_endCoord_lt`: in real coordinates `±Re ζ_q` is continuous
+  away from `c_q` and `{w ∈ S | ±Re ζ_q(w) < r}` is open.
+* `TauCeti.Floer.lt_fst_positiveEndCoord_inf_iff`: away from `0`, `r < ±Re ζ_∞` iff
+  `2 exp (2πr) < ‖w‖`; in particular `‖w‖ > 8` beyond `1`
+  (`TauCeti.Floer.eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf`), and `‖w‖ > 2` gives `w ∈ S`
+  (`TauCeti.Floer.mem_thricePuncturedSphereReal_of_two_le_norm`).
 * `TauCeti.Floer.isCompact_preimage_truncation`,
   `TauCeti.Floer.preimage_truncation_subset_thricePuncturedSphereReal`,
-  `TauCeti.Floer.exists_lt_fst_positiveEndCoord_of_notMem_truncation`: in real coordinates the
-  truncation `S_R` is compact and lies in `S`, and every other point of `S` lies beyond `R` on some
-  end.
-* `TauCeti.Floer.subset_preimage_truncation_of_isOpen`: an open set on which every signed
-  longitudinal coordinate is at most `R` lies in `S_R`.
-* `TauCeti.Floer.setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation`: the integral over
-  `S` of a function vanishing beyond `R` on every end is its integral over `S_R`.
+  `TauCeti.Floer.exists_lt_fst_positiveEndCoord_of_notMem_truncation`: in real coordinates `S_R` is
+  compact in `S`, and points of `S \ S_R` lie beyond `R` on some end.
+* `TauCeti.Floer.subset_preimage_truncation_of_isOpen`: an open set where `±Re ζ_q ≤ R` for all `q`
+  lies in `S_R`.
+* `TauCeti.Floer.setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation`: the integral
+  over `S` of a function vanishing beyond `R` on every end equals its integral over `S_R`.
 * `TauCeti.Floer.contDiffAt_uncurry_pairOfPantsPerturbation`,
   `TauCeti.Floer.contDiffOn_uncurry_pairOfPantsPerturbation`,
   `TauCeti.Floer.differentiableAt_pairOfPantsPerturbation_target`: in real coordinates, the
-  components of the perturbation are `Cⁿ` on `S × V` for `Cⁿ` Hamiltonians, and in particular
-  differentiable in the target point for `C¹` Hamiltonians.
-* `TauCeti.Floer.contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt`: a datum
-  which is `C¹` on `S × M` has `C¹` components in the real coordinates of `S`.
-* `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation`: in real coordinates, the components
-  of the perturbation are `Cⁿ` on `S × M` for `Cⁿ` Hamiltonians on a manifold.
-* `TauCeti.Floer.differentiableAt_pairOfPantsPerturbation_domain`,
-  `TauCeti.Floer.mdifferentiableAt_pairOfPantsPerturbation_target`: for `C¹` Hamiltonians on a
-  manifold, the components of the perturbation are differentiable at points of `S` in the domain
-  and in the target point separately.
-* `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`:
-  the end chart sends the part `±s ≥ 0` of the end into `S` and preserves the longitudinal
-  coordinate.
-* `TauCeti.Floer.injOn_endChart`, `TauCeti.Floer.det_fderiv_endChart_nonneg`,
-  `TauCeti.Floer.det_fderiv_endChart_pos`: the end chart is injective on the strip, preserves
-  orientation and is a local diffeomorphism.
-* `TauCeti.Floer.det_fderiv_endChart`: the Jacobian of the end chart `φ_q` is
-  `4π² |φ_q - c_q|²`, for the center `c_q` of the end.
-* `TauCeti.Floer.pairwise_disjoint_image_endChart`: the images of the three strips are disjoint.
-* `TauCeti.Floer.mem_image_endChart`: they contain every point of `S` with signed longitudinal
-  coordinate greater than `1/2` on some end.
-* `TauCeti.Floer.injOn_endChart_univ_prod_Ico`: the end chart is injective on every band of
-  angular width one.
-* `TauCeti.Floer.image_endChart_prod_Ico`: the image of `P × [0, 1)` under the end chart is the
-  set of points of `S` whose longitudinal coordinate lies in `P`, for any set `P` of positive
-  signed longitudinal coordinates.
+  perturbation components are `Cⁿ` on `S × V` for `Cⁿ` Hamiltonians, and differentiable in `V` when
+  `C¹`.
+* `TauCeti.Floer.contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt`: a `C¹` map
+  on `S × M` has `C¹` components in real coordinates.
+* `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation`,
+  `TauCeti.Floer.differentiableAt_pairOfPantsPerturbation_domain`,
+  `TauCeti.Floer.mdifferentiableAt_pairOfPantsPerturbation_target`: on a manifold, the perturbation
+  is `Cⁿ` on `S × M` for `Cⁿ` Hamiltonians, and separately differentiable when `C¹`.
+* `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
+  `TauCeti.Floer.injOn_endChart`, `TauCeti.Floer.det_fderiv_endChart_nonneg`,
+  `TauCeti.Floer.det_fderiv_endChart_pos`, `TauCeti.Floer.det_fderiv_endChart`: `φ_q` maps `±s ≥ 0`
+  into `S`, preserves `Re ζ_q`, is injective on `endStrip q`, preserves orientation, and has
+  Jacobian `4π² |φ_q - c_q|²`.
+* `TauCeti.Floer.pairwise_disjoint_image_endChart`, `TauCeti.Floer.mem_image_endChart`: the strip
+  images are disjoint and cover `{w ∈ S | ∃ q, 1/2 < ±Re ζ_q(w)}`.
+* `TauCeti.Floer.injOn_endChart_univ_prod_Ico`, `TauCeti.Floer.image_endChart_prod_Ico`,
+  `TauCeti.Floer.image_endChart_prod_Icc_zero_one`,
+  `TauCeti.Floer.exists_subset_image_endChart_Icc_prod_Ico`: `φ_q` is injective on unit-width bands
+  `P × [0, 1)`, preserves `P` under `Re ζ_q`, has the same image on `P × [0, 1]`, and covers
+  compact sets avoiding `c_q` with `[-N, N] × [0, 1)`.
 * `TauCeti.Floer.equivRealProdCLM_symm_endChart_ne_endCenter`,
   `TauCeti.Floer.equivRealProdCLM_symm_endChart_zero_ne_zero`,
-  `TauCeti.Floer.endChart_re_endCoord_fract_im_endCoord`: the end chart avoids the center of the
-  end, and every other point is its image at the point `(s, t)` with `t ∈ [0, 1)` given by the end
-  coordinate.
-* `TauCeti.Floer.image_endChart_prod_Icc_zero_one`,
-  `TauCeti.Floer.exists_subset_image_endChart_Icc_prod_Ico`: closing a band `P × [0, 1)` does not
-  change its image, and a compact set avoiding the center of the end lies in the image of a finite
-  band `[-N, N] × [0, 1)`.
-* `TauCeti.Floer.preimage_truncation_inter_eq_image_endChart`: the part `±s > c` of the end `q`
-  in the truncation `S_R` is the image under the end chart of `c < ±s ≤ R`, `t ∈ [0, 1)`.
-* `TauCeti.Floer.perturbationPullback_endChart_eq_cylindricalEndLift`: the pullback of a
-  perturbation along the end chart is the perturbation evaluated on the image of a tangent vector
-  under the end lift.
-* `TauCeti.Floer.perturbationPullback_endChart`: the pullback of the pair-of-pants perturbation
-  along the end chart is its component in the end coordinates.
-* `TauCeti.Floer.isComplexLinearMap_fderiv_endChart`: the end chart is holomorphic.
-* `TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`,
-  `TauCeti.Floer.perturbationPullback_endChart_stdComplexLineReal_of_le`: where a perturbation is
-  `H_q(t) dt` on the end `q`, its pullback along the end chart sends `∂_t` to `H_q(t)` and `∂_s`
-  to `0`.
+  `TauCeti.Floer.endChart_re_endCoord_fract_im_endCoord`: `φ_q` avoids `c_q` and hits every other
+  point at `(Re ζ_q, fract (Im ζ_q))`.
+* `TauCeti.Floer.preimage_truncation_inter_eq_image_endChart`: `{w ∈ S_R | c < ±Re ζ_q(w)}` is the
+  image under `φ_q` of `c < ±s ≤ R`, `t ∈ [0, 1)`.
+* `TauCeti.Floer.perturbationPullback_endChart_eq_cylindricalEndLift`,
+  `TauCeti.Floer.perturbationPullback_endChart`: the pullback of a perturbation along `φ_q` is its
+  component in end coordinates.
+* `TauCeti.Floer.isComplexLinearMap_fderiv_endChart`,
+  `TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`,
+  `TauCeti.Floer.perturbationPullback_endChart_stdComplexLineReal_of_le`: `φ_q` is holomorphic, and
+  for `K = H_q(t) dt` on the end `q`, its pullback sends `∂_t ↦ H_q(t)` and `∂_s ↦ 0`.
 * `TauCeti.Floer.isComplexLinearMap_fderiv_positiveEndChart`,
   `TauCeti.Floer.det_fderiv_positiveEndChart_pos`, `TauCeti.Floer.injOn_positiveEndChart`,
-  `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
-  preserving, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in `t`, so loops read
-  far out in it have period one (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
+  `TauCeti.Floer.positiveEndChart_add_one`,
+  `TauCeti.Floer.forall_positiveEndChart_of_mem_Ioi_prod_Icc`,
+  `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`: `φ'_q` is holomorphic,
+  orientation preserving, injective on `ℝ × [t₀, t₀ + 1)`, and `1`-periodic in `t`, extending tail
+  strip bounds (`(b, ∞) × [0, 1]`) and uniform convergence via
+  `TendstoUniformly.endChart_of_positiveEndChart` and `.positiveEndChart_of_endChart`.
 * `TauCeti.Floer.positiveEndChart_endSign_mul_endCoord`,
-  `TauCeti.Floer.exists_endCoord_positiveEndChart`: the signed end coordinates `(±Re ζ_q, ±Im ζ_q)`
-  invert the positive end chart, up to an integer shift of the angular coordinate.
-* `TauCeti.Floer.positiveEndChart_positiveEndCoord`,
+  `TauCeti.Floer.exists_endCoord_positiveEndChart`: `(±Re ζ_q, ±Im ζ_q)` invert the positive end
+  chart up to an integer angular shift, as do the positive end coordinates
+  (`TauCeti.Floer.positiveEndChart_positiveEndCoord`,
   `TauCeti.Floer.exists_positiveEndCoord_positiveEndChart`,
-  `TauCeti.Floer.fst_positiveEndCoord_positiveEndChart`: the positive end coordinates invert
-  the positive end chart, up to an integer shift of `t`.
+  `TauCeti.Floer.fst_positiveEndCoord_positiveEndChart`).
 * `TauCeti.Floer.endBandCoord`, `TauCeti.Floer.positiveEndChart_endBandCoord`,
   `TauCeti.Floer.endBandCoord_positiveEndChart`,
-  `TauCeti.Floer.image_positiveEndChart_univ_prod_Ico`: the band coordinates, the positive end
-  coordinates with `t` reduced to `[0, 1)`, invert the positive end chart on the band
-  `ℝ × [0, 1)`, whose image is the plane with the center of the end removed.
+  `TauCeti.Floer.image_positiveEndChart_univ_prod_Ico`: the band coordinates (with `t` reduced to
+  `[0, 1)`) invert the positive end chart on `ℝ × [0, 1)`, whose image is `ℂ ∖ {c_q}`.
 * `TauCeti.Floer.positiveEndChartScale`, `TauCeti.Floer.sq_positiveEndChartScale`,
-  `TauCeti.Floer.sq_positiveEndChartScale_eq_sq_add_sq`: the derivative of the positive end chart
-  at `ζ` is a rotation followed by multiplication by the conformal scale `2π |φ'_q(ζ) - c_q|`,
-  whose square is the Jacobian; in particular it vanishes nowhere
+  `TauCeti.Floer.sq_positiveEndChartScale_eq_sq_add_sq`: `dφ'_q(ζ)` is a rotation times the
+  conformal scale `2π |φ'_q(ζ) - c_q|`, whose square is the Jacobian; it vanishes nowhere
   (`TauCeti.Floer.fderiv_positiveEndChart_ne_zero`).
 * `TauCeti.Floer.fderiv_positiveEndChart_add_fst`, `TauCeti.Floer.positiveEndChartScale_add_fst`,
   `TauCeti.Floer.positiveEndChartScale_inv_smul_fderiv_positiveEndChart_eq_of_snd_eq`: translating
-  `ζ` by `L` along the end multiplies both `dφ'_q(ζ)` and the conformal scale by `e^{-2π (±L)}`, so
-  the rotation `r⁻¹ dφ'_q(ζ)` depends only on `t`.
+  `ζ` by `L` along the end multiplies `dφ'_q(ζ)` and the scale by `e^{-2π (±L)}`, so the rotation
+  `r⁻¹ dφ'_q(ζ)` depends only on `t`.
 * `TauCeti.Floer.subset_preimage_truncation_union_iUnion_image_positiveEndChart`: `S` is covered
-  by the truncation `S_T` and the images of the bands `(T, ∞) × [0, 1)` under the three positive
-  end charts.
-* `TauCeti.Floer.contDiffAt_comp_positiveEndCoord`: a `Cⁿ` function on the cylinder of period one
-  in `t`, read in the positive end coordinates, is `Cⁿ` away from the center of the end.
+  by `S_T` and the images of `(T, ∞) × [0, 1)` under the three positive end charts.
+* `TauCeti.Floer.contDiffAt_comp_positiveEndCoord`: a `Cⁿ` function of `t`-period one, read in
+  positive end coordinates, is `Cⁿ` away from the center of the end.
 * `TauCeti.Floer.contDiffAt_fst_positiveEndCoord`,
   `TauCeti.Floer.contDiffAt_fst_positiveEndCoord_of_mem`,
   `TauCeti.Floer.fst_positiveEndCoord_nonpos_of_ne`: the longitudinal positive end coordinate is
-  smooth away from the center of the end, in particular on `S`, and is positive on at most one end.
-* `TauCeti.Floer.mem_preimage_truncation_iff`, `TauCeti.Floer.mem_preimage_truncationAt_iff`: a
-  point lies in the truncation `S_T`, or in the truncation at heights `R`, exactly when it lies in
-  `S` and its longitudinal positive end coordinate on each end `q` is at most `T`, or at most `R q`.
+  smooth away from the center of the end (in particular on `S`) and positive on at most one end.
+* `TauCeti.Floer.mem_preimage_truncation_iff`, `TauCeti.Floer.mem_preimage_truncationAt_iff`:
+  characterizes `S_T` and `S_R` by longitudinal positive end coordinates at most `T` or `R q`.
 * `TauCeti.Floer.comp_positiveEndChart_eventuallyEq_zero_of_le`,
-  `TauCeti.Floer.exists_forall_comp_positiveEndChart_eventuallyEq_zero`: a function vanishes in the
-  positive end chart beyond a bound of the height on its support, so beyond some height when its
-  support is compact and avoids the center of the end.
+  `TauCeti.Floer.exists_forall_comp_positiveEndChart_eventuallyEq_zero`: a function vanishes in
+  `φ'_q` beyond a height bound on its support (hence beyond some height for compact support in `S`).
 * `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineReal_of_le`,
-  `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineImag_of_le`: where a
-  perturbation is `H_q(t) dt` on the end `q`, its pullback along the positive end chart is
-  `H'_q(t) dt`.
+  `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineImag_of_le`: where `K` is
+  `H_q(t) dt` on the end `q`, its pullback along `φ'_q` is `H'_q(t) dt`.
 * `TauCeti.Floer.perturbation_positiveEndChart_eq_mul_of_le`,
-  `TauCeti.Floer.differentiableAt_perturbation_positiveEndChart`: there, at a point of the end,
-  each component of the perturbation is a constant multiple of `H_q(t₀)`, so it is differentiable
-  in the target point when `H_q(t₀)` is.
+  `TauCeti.Floer.differentiableAt_perturbation_positiveEndChart`: at a point of the end, each
+  component of `K` is a scalar multiple of `H_q(t₀)`, differentiable when `H_q(t₀)` is.
 
 ## References
 
@@ -442,6 +421,11 @@ theorem ae_mem_thricePuncturedSphereReal : ∀ᵐ z : ℝ × ℝ, z ∈ thricePu
         rw [Set.mem_singleton_iff, ← not_not.1 h, ContinuousLinearEquiv.apply_symm_apply])
   · rw [Measure.volume_eq_prod]
     exact (Set.toFinite _).measure_zero _
+
+/-- Restricting Lebesgue measure on `ℝ × ℝ` to `thricePuncturedSphereReal` leaves it unchanged. -/
+@[simp] theorem volume_restrict_thricePuncturedSphereReal :
+    (volume : Measure (ℝ × ℝ)).restrict thricePuncturedSphereReal = volume :=
+  Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
 
 /-- In the real coordinates of `S`, the components of the pair-of-pants perturbation are `Cⁿ`
 jointly in the domain and target points, for `Cⁿ` Hamiltonians. -/
@@ -936,32 +920,6 @@ theorem eq_comp_positiveEndChart {α β : Type*} {u : ℝ × ℝ → α} {J : �
   simp only [comp_apply, positiveEndChart_mk]
   exact hJ s _ hz
 
-/-- Uniform convergence of `t ↦ u(φ'_q(r i, t))` to `x` transports to uniform convergence of
-`t ↦ u(φ_q(±r i, t))` to `t ↦ x(±t)`. -/
-theorem tendstoUniformly_endChart_of_positiveEndChart {α ι : Type*} [UniformSpace α]
-    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {x : ℝ → α}
-    (h : TendstoUniformly (fun i t ↦ u (positiveEndChart q (r i, t))) x l) :
-    TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t)))
-      (fun t ↦ x (q.endSign * t)) l := by
-  have hloop : (fun i t ↦ u (endChart q (q.endSign * r i, t))) =
-      fun i ↦ (fun t ↦ u (positiveEndChart q (r i, t))) ∘ fun t ↦ q.endSign * t := by
-    funext i t
-    simp only [comp_apply, endChart_eq_positiveEndChart]
-  exact hloop ▸ h.comp fun t ↦ q.endSign * t
-
-/-- Uniform convergence of `t ↦ u(φ_q(±r i, t))` to `y` transports to uniform convergence of
-`t ↦ (u ∘ φ'_q)(r i, t)` to `t ↦ y(±t)`. -/
-theorem tendstoUniformly_positiveEndChart_of_endChart {α ι : Type*} [UniformSpace α]
-    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {y : ℝ → α}
-    (h : TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t))) y l) :
-    TendstoUniformly (fun i t ↦ (u ∘ positiveEndChart q) (r i, t))
-      (fun t ↦ y (q.endSign * t)) l := by
-  have hloop : (fun i t ↦ (u ∘ positiveEndChart q) (r i, t)) =
-      fun i ↦ (fun t ↦ u (endChart q (q.endSign * r i, t))) ∘ fun t ↦ q.endSign * t := by
-    funext i t
-    simp only [comp_apply, endChart_eq_positiveEndChart, endSign_mul_endSign_mul]
-  exact hloop ▸ h.comp fun t ↦ q.endSign * t
-
 /-- The positive end chart is `1`-periodic in the angular coordinate. -/
 theorem positiveEndChart_add_one (q : Puncture) (s t : ℝ) :
     positiveEndChart q (s, t + 1) = positiveEndChart q (s, t) := by
@@ -969,6 +927,15 @@ theorem positiveEndChart_add_one (q : Puncture) (s t : ℝ) :
   rcases q.endSign_eq_one_or_eq_neg_one with h | h <;> simp only [h, one_mul, neg_one_mul]
   · exact endChart_add_one q s t
   · rw [← endChart_add_one q (-s) (-(t + 1)), neg_add, neg_add_cancel_right]
+
+/-- A predicate on `positiveEndChart q z` holding on `Ioi b ×ˢ Icc 0 1` extends to all
+`z : ℝ × ℝ` with `b < z.1`, by `1`-periodicity of `positiveEndChart q` in the angular coordinate. -/
+theorem forall_positiveEndChart_of_mem_Ioi_prod_Icc {P : ℝ × ℝ → Prop} {q : Puncture} {b : ℝ}
+    (hP : ∀ z ∈ Ioi b ×ˢ Icc 0 1, P (positiveEndChart q z)) {z : ℝ × ℝ} (hz : b < z.1) :
+    P (positiveEndChart q z) := by
+  obtain ⟨t', ht', h⟩ := Periodic.exists_mem_Ico₀ (f := fun t ↦ positiveEndChart q (z.1, t))
+    (positiveEndChart_add_one q z.1) zero_lt_one z.2
+  exact h ▸ hP (z.1, t') ⟨hz, Ico_subset_Icc_self ht'⟩
 
 /-- A loop `J_t` of structures which far out on the end `q` are the values of `J` in the positive
 end chart translated by `v`, `J(φ'_q(s, t) + v) = J_t` for `s ≥ R`, has period one, and so has the
@@ -1495,3 +1462,22 @@ theorem differentiableAt_perturbation_positiveEndChart {K : ℂ → V → ℂ �
 end Floer
 
 end TauCeti
+
+section
+open Filter TauCeti.Floer
+/-- Uniform convergence of `t ↦ u(φ'_q(r i, t))` to `x` transports to `u(φ_q(±r i, ·))`. -/
+theorem TendstoUniformly.endChart_of_positiveEndChart {α ι : Type*} [UniformSpace α] {l : Filter ι}
+    {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {x : ℝ → α}
+    (h : TendstoUniformly (fun i t ↦ u (positiveEndChart q (r i, t))) x l) :
+    TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t)))
+      (fun t ↦ x (q.endSign * t)) l := by
+  simpa only [Function.comp_def, endChart_eq_positiveEndChart] using h.comp fun t ↦ q.endSign * t
+/-- Uniform convergence of `t ↦ u(φ_q(±r i, t))` to `y` transports to `(u ∘ φ'_q)(r i, ·)`. -/
+theorem TendstoUniformly.positiveEndChart_of_endChart {α ι : Type*} [UniformSpace α] {l : Filter ι}
+    {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {y : ℝ → α}
+    (h : TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t))) y l) :
+    TendstoUniformly (fun i t ↦ (u ∘ positiveEndChart q) (r i, t))
+      (fun t ↦ y (q.endSign * t)) l := by
+  simpa only [Function.comp_def, endChart_eq_positiveEndChart, endSign_mul_endSign_mul] using
+    h.comp fun t ↦ q.endSign * t
+end

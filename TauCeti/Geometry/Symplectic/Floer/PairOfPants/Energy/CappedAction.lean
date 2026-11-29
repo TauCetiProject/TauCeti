@@ -256,6 +256,54 @@ theorem tendsto_cappedLoopAction_pairOfPantsPerturbation (hω : ω.IsNondegenera
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_cappedLoopAction hH hHs
     hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hR, sub_add_cancel]
 
+/-- **The capped actions at height `R` converge to the topological energy and end Hamiltonian
+limits.** Under the hypotheses of `tendsto_cappedLoopAction_pairOfPantsPerturbation`, if the
+symplectic area density of `u` is integrable over `S` and `∫₀¹ H_q(t, u(φ_q(±σ, t))) dt → h q`
+as `σ → ∞` on each end `q`, then the capped actions
+`A_{H_0}(ℓ_{0,R}, D₀^R) + A_{H_1}(ℓ_{1,R}, D₁^R) - A_{H_∞}(ℓ_{∞,R}, D_∞^R)` converge as `R → ∞`
+to `∫_S u^*ω + ∑ q, ±h q`. -/
+theorem tendsto_cappedLoopAction_pairOfPantsPerturbation_of_tendsto (hω : ω.IsNondegenerate)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
+    (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
+    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
+    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
+    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t)))
+    (hE : IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)
+      thricePuncturedSphereReal)
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    {h : Puncture → ℝ}
+    (hh : ∀ q, Tendsto (fun σ : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * σ, t))))
+      atTop (𝓝 (h q))) :
+    Tendsto (fun R : ℝ ↦
+        cappedLoopAction ω.val (H Puncture.zero) (fun t ↦ u (endChart Puncture.zero (R, t)))
+            (rectangleTrans D₀ (u ∘ endAnnulusChart Puncture.zero 0 R)) +
+          cappedLoopAction ω.val (H Puncture.one) (fun t ↦ u (endChart Puncture.one (R, t)))
+            (rectangleTrans D₁ (u ∘ endAnnulusChart Puncture.one 0 R)) -
+          cappedLoopAction ω.val (H Puncture.inf) (fun t ↦ u (endChart Puncture.inf (-R, t)))
+            (rectangleTrans (pairOfPantsGluedDisc D₀ D₁ u)
+              (u ∘ endAnnulusChart Puncture.inf 0 R))) atTop
+      (𝓝 ((∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u z)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          ∑ q, q.endSign * h q)) := by
+  have hR := integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hu.continuousOn
+  have hid := hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm
+    (fun w x ↦ contMDiffAt_pairOfPantsPerturbation hH hHs w x)
+    (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hH hu
+    (by rwa [IntegrableOn, volume_restrict_thricePuncturedSphereReal] at hE)
+    (by rwa [IntegrableOn, volume_restrict_thricePuncturedSphereReal] at hA)
+    (by rwa [IntegrableOn, volume_restrict_thricePuncturedSphereReal] at hR) hh
+  convert hω.tendsto_cappedLoopAction_pairOfPantsPerturbation hH hHs hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hE
+    using 2
+  simp only [volume_restrict_thricePuncturedSphereReal]
+  rw [hid, sub_add_cancel]
+
 end IsNondegenerate
 
 end TauCeti.SmoothTwoForm

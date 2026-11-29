@@ -58,13 +58,10 @@ specializations to the constant form `SymplecticForm.constSmooth`.
   either when the Hamiltonian is globally bounded or when the map takes values in a compact set.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact`
   gives the manifold pair-of-pants energy identity for `C¹` maps into a compact set `B` with
-  nonnegative energy density, integrable area density and curvature, `K = H_q(t) dt` beyond `T₀` on
-  each end, and pointwise end limits, without finite energy or global bounds on `H_q` a priori
-  (using `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Integrable`).
-* `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_ne_top_of_isCompact`: when `u` maps
-  `S` into a compact set `B`, a nonnegative Floer energy density has finite integral as soon as the
-  area density and curvature term are integrable, without assuming convergence of the end integrals
-  beforehand.
+  nonnegative energy density, integrable area density and curvature, `K` jointly `C¹` on `S × M`
+  and equal to `H_q(t) dt` beyond `T₀` on each end, and pointwise end limits, without finite
+  energy or global bounds on `H_q` a priori (using
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Integrable`).
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation`: the energy
   identity on the whole pair of pants, for a map with asymptotic loops at the ends; the
   vector-space case is `SymplecticForm.integral_floerEnergyDensity_pairOfPantsPerturbation`.
@@ -192,60 +189,15 @@ namespace SmoothTwoForm
 
 open Floer
 
-section
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
-  [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
-
-/-- **Finite Floer energy on a compact target set, without asymptotic convergence.** Let `ω` be a
-nondegenerate two-form on a finite-dimensional manifold `M`, and let `K` be `C¹` on `S × M` and
-equal to `H_q(t) dt` beyond `T₀` on each end `q`, for period-one Hamiltonians `H_q` that are
-jointly continuous on `ℝ × M`. Let `u` be `C¹` on `S`, mapping `S` into a compact set `B ⊆ M`,
-with nonnegative Floer energy density on `S` and integrable symplectic area density and curvature
-term `R_K(u)`. Then the Lebesgue integral of the Floer energy density of `u` is finite, without
-assuming beforehand that the end-loop integrals of `H_q` converge. -/
-theorem IsNondegenerate.lintegral_floerEnergyDensity_ne_top_of_isCompact
-    {K : ℂ → M → ℂ →L[ℝ] ℝ} {u : ℝ × ℝ → M} {T₀ : ℝ}
-    (hω : ω.IsNondegenerate)
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1)
-    (hHc : ∀ q, Continuous (uncurry (H q)))
-    {B : Set M} (hB : IsCompact B)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
-    (he : ∀ z ∈ thricePuncturedSphereReal, 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z)
-    (hA : Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-    (hR : Integrable fun z ↦ ω.hamiltonianCurvature
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) :
-    ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤ := by
-  have hE := (hω.integrableOn_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact hK hKH hH
-    hHc hB hu huB he hA.integrableOn hR.integrableOn).hasFiniteIntegral
-  rw [HasFiniteIntegral, volume_restrict_thricePuncturedSphereReal, lintegral_congr_ae
-    (ae_mem_thricePuncturedSphereReal.mono fun z hz ↦ Real.eNorm_eq_ofReal (he z hz))] at hE
-  exact hE.ne
-
-end
-
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
   [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
 
-/-- **The manifold pair-of-pants energy identity on a compact target set.** For `K` equal to
-`H_q(t) dt` beyond `T₀` on each end `q` with `1`-periodic continuous Hamiltonians `H_q`, if `u` is
-`C¹` on `S` taking values in a compact set `B` with nonnegative Floer energy density, integrable
-symplectic area density and curvature over `S`, and `t ↦ u(φ_q(±s, t))` converges pointwise to
-`y_q` as `s → ∞` on each end `q`, then
+/-- **The manifold pair-of-pants energy identity on a compact target set.** For `K` jointly `C¹` on
+`S × M` and equal to `H_q(t) dt` beyond `T₀` on each end `q` with `1`-periodic continuous
+Hamiltonians `H_q`, if `u` is `C¹` on `S` taking values in a compact set `B` with nonnegative Floer
+energy density, integrable symplectic area density and curvature over `S`, and `t ↦ u(φ_q(±s, t))`
+converges pointwise to `y_q` as `s → ∞` on each end `q`, then
 `∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt - ∫_S R_K(u)` without finite energy a priori. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact
     {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ} {B : Set M} {u : ℝ × ℝ → M}

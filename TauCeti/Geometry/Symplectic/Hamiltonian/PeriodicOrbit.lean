@@ -70,8 +70,8 @@ the comparison of the Floer homology of a `C²`-small Morse function with its Mo
   time-dependent Hamiltonian on a closed manifold whose 1-periodic orbits are all nondegenerate has
   finitely many 1-periodic orbits.
 * `SmoothTwoForm.IsNondegenerate.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq`
-  and `forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq`: a nondegenerate
-  1-periodic orbit is isolated among the 1-periodic orbits (and within any subset).
+  and `forall_mem_eventually_eq_of_subset_periodicSolutions_of_isNondegenerateFixedPt`: a
+  nondegenerate 1-periodic orbit is isolated among the 1-periodic orbits (and within any subset).
 * `exists_pos_forall_periodicSolutions_hamiltonianVectorField_smul_eq_image_criticalPoints`
   (in `TauCeti.SmoothTwoForm.IsNondegenerate`): for small `ε > 0`, the 1-periodic orbits of `ε F`
   are the constant curves at the critical points of `F`.
@@ -148,7 +148,7 @@ finite-dimensional space, `H` a time-dependent Hamiltonian, jointly `C²`, `P` a
 `1`-periodic orbits of `H`, and `K ⊆ M`. If every orbit `γ ∈ P` in `K` is nondegenerate — `γ 0` is
 a nondegenerate fixed point of the time-one map `timeDependentFlowOf X_H 0 1` — then every orbit
 `γ ∈ P` in `K` is isolated at `t = 0` among the orbits in `P` in `K`. -/
-theorem forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
+theorem forall_mem_eventually_eq_of_subset_periodicSolutions_of_isNondegenerateFixedPt
     (h : σ.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     {P : Set (ℝ → M)}
     (hP : P ⊆ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) {K : Set M}

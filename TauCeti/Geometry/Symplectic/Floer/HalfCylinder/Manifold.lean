@@ -437,7 +437,7 @@ theorem
   obtain ⟨x, hx, hxK, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt
       hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hC
-      (forall_mem_periodicSolutions_eventually_eq_of_forall_mem
+      (forall_mem_eventually_eq_of_forall_mem
         (fun x hx hxK ⟨φ, hφa, _, hφx⟩ ↦
           mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi zero_lt_one he.continuous hK
             he_inj hu.continuousOn hper huK hnull (Eventually.of_forall hφa) hx hxK hφx) hiso)
@@ -712,8 +712,8 @@ theorem IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_f
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact
       (hH.of_le one_le_two) hHper he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu hper
       (fun _ _ _ ↦ mem_univ _) J hc hJc hfloer hE hC
-      (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq hH Subset.rfl
-        fun x hx _ ↦ hnd x hx)
+      (hω.forall_mem_eventually_eq_of_subset_periodicSolutions_of_isNondegenerateFixedPt hH
+        Subset.rfl fun x hx _ ↦ hnd x hx)
   exact ⟨x, hx, h⟩
 
 namespace IsNondegenerate
@@ -786,7 +786,7 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) :=
   hω.exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated
     (hH.of_le one_le_two) hHper he hK he_inj hde hu hper huK hnull J hc hJc hfloer hE hC
-    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq hH
+    (hω.forall_mem_eventually_eq_of_subset_periodicSolutions_of_isNondegenerateFixedPt hH
       contractiblePeriodicSolutions_subset hnd)
 
 /-- **Convergence along a contractible Floer half-cylinder in a closed manifold.** The

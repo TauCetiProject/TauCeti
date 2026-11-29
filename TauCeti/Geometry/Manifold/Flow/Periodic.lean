@@ -134,9 +134,6 @@ orbit at that end.
   whose `T`-periodic solutions are all nondegenerate has finitely many of them.
 * `TauCeti.finite_contractiblePeriodicSolutions`: the same for the contractible `T`-periodic
   solutions, assuming only that they are nondegenerate.
-* `TauCeti.forall_mem_periodicSolutions_eventually_eq_of_forall_mem`: isolation within a subset
-  containing all periodic solutions satisfying a side predicate implies isolation among all
-  periodic solutions satisfying that predicate.
 
 ## References
 
@@ -290,19 +287,6 @@ theorem exists_pos_forall_eq_of_forall_dist_lt_of_mem_image {F : Type*} [NormedA
   obtain ⟨x', hx', hx'K, rfl⟩ :=
     exists_mem_periodicSolutions_comp_eq hK he_inj hde hY hy'per hy' hy'K
   rw [hVx ⟨hx'K 0, hεV (Metric.mem_ball.2 (hdist 0))⟩ x' hx' hx'K hRy' rfl]
-
-/-- If every `T`-periodic solution in `K` satisfying a side predicate `R` belongs to a subset `P`,
-then isolation at time `t₀` within `P` under `R` implies isolation at time `t₀` within
-`periodicSolutions X T` under `R`. -/
-theorem forall_mem_periodicSolutions_eventually_eq_of_forall_mem
-    {P : Set (ℝ → M)} {K : Set M} {R : (ℝ → M) → Prop} {t₀ : ℝ}
-    (hP : ∀ x ∈ periodicSolutions X T, (∀ t, x t ∈ K) → R x → x ∈ P)
-    (hiso : ∀ x ∈ P, (∀ t, x t ∈ K) → R x →
-      ∀ᶠ p in 𝓝 (x t₀), ∀ y ∈ P, (∀ t, y t ∈ K) → R y → y t₀ = p → y = x) :
-    ∀ x ∈ periodicSolutions X T, (∀ t, x t ∈ K) → R x →
-      ∀ᶠ p in 𝓝 (x t₀), ∀ y ∈ periodicSolutions X T, (∀ t, y t ∈ K) → R y → y t₀ = p → y = x :=
-  fun x hx hxK hRx ↦ (hiso x (hP x hx hxK hRx) hxK hRx).mono fun _ hp y hy hyK hRy ↦
-    hp y (hP y hy hyK hRy) hyK hRy
 
 /-- The **contractible** `T`-periodic solutions of `X`: the `T`-periodic solutions `γ` whose loop
 `ℝ ⧸ Tℤ → M`, `t ↦ γ t`, is null-homotopic. -/
