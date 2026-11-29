@@ -364,8 +364,8 @@ theorem eventually_notMem_image_compl_closedBall (h : IsAsymptoticallyEuclideanE
   · filter_upwards [eventually_ge_atTop R] with a ha
     exact fun hpa ↦ hp (image_mono (compl_subset_compl.2 (closedBall_subset_closedBall ha)) hpa)
 
-/-- An end is a `C^k` local diffeomorphism on the exterior of its ball for every `1 ≤ k ≤ ∞`, by
-the inverse function theorem. -/
+/-- For any `1 ≤ k ≤ ∞`, an end on a `C^k` ambient manifold is a `C^k` local diffeomorphism on
+the exterior of its ball, by the inverse function theorem. -/
 theorem isLocalDiffeomorphOn (k : ℕ∞ω) [IsManifold I k M] (hk1 : 1 ≤ k) (hk : k ≤ ∞)
     (h : IsAsymptoticallyEuclideanEnd I t R φ) :
     IsLocalDiffeomorphOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I k φ (closedBall 0 R)ᶜ := by
@@ -385,8 +385,8 @@ theorem isOpen_image [IsManifold I 1 M] (h : IsAsymptoticallyEuclideanEnd I t R 
     IsOpen (φ '' (closedBall 0 R)ᶜ) :=
   h.isOpen_image_of_subset isClosed_closedBall.isOpen_compl subset_rfl
 
-/-- An end as a `C^k` partial diffeomorphism from the exterior of its ball onto its open image,
-for every `1 ≤ k ≤ ∞`. -/
+/-- For any `1 ≤ k ≤ ∞`, an end on a `C^k` ambient manifold as a `C^k` partial diffeomorphism from
+the exterior of its ball onto its open image. -/
 def toPartialDiffeomorph (k : ℕ∞ω) [IsManifold I k M] (hk1 : 1 ≤ k) (hk : k ≤ ∞)
     (h : IsAsymptoticallyEuclideanEnd I t R φ) :
     PartialDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (EuclideanSpace ℝ (Fin n)) M k :=
