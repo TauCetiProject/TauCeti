@@ -5,8 +5,9 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Scheme-theoretic images over a common base
@@ -18,7 +19,7 @@ structure map.
 
 public section
 
-open AlgebraicGeometry
+open AlgebraicGeometry CategoryTheory.Limits
 
 namespace CategoryTheory.Over.Hom
 
@@ -56,6 +57,7 @@ noncomputable def toImageOver (f : G ⟶ H) : G ⟶ f.imageOver :=
 lemma toImageOver_left (f : G ⟶ H) : f.toImageOver.left = f.left.toImage :=
   (rfl)
 
+/-- The canonical map to the image followed by its inclusion recovers the morphism over `S`. -/
 @[reassoc (attr := simp)]
 lemma toImageOver_imageιOver (f : G ⟶ H) : f.toImageOver ≫ f.imageιOver = f := by
   ext
@@ -77,5 +79,61 @@ instance isSchemeTheoreticallyDominant_toImageOver (f : G ⟶ H) [QuasiCompact f
     IsSchemeTheoreticallyDominant f.toImageOver.left := by
   rw [toImageOver_left]
   infer_instance
+
+section FlatBaseChange
+
+variable {T : Scheme.{u}} (f : G ⟶ H) [QuasiCompact f.left] (b : T ⟶ S) [Flat b]
+
+private noncomputable def imageOverPullbackIsoScheme :
+    Σ' e : ((Over.pullback b).map f).imageOver.left ≅ ((Over.pullback b).obj f.imageOver).left,
+      e.hom ≫ ((Over.pullback b).map f.imageιOver).left =
+        ((Over.pullback b).map f).imageιOver.left := by
+  let g := pullback.fst H.hom b
+  have h := (Over.isPullback_pullback_map_left b f).flip
+  have he : ((Over.pullback b).map f).left.ker = (pullback.snd f.left g).ker := by
+    rw [← h.isoPullback_hom_snd, Scheme.Hom.ker_comp_of_isIso]
+  have hi : IsPullback (pullback.fst f.imageOver.hom b) ((Over.pullback b).map f.imageιOver).left
+      f.left.imageι g := by
+    simpa only [g, imageιOver_left] using (Over.isPullback_pullback_map_left b f.imageιOver).flip
+  refine ⟨eqToIso (congrArg Scheme.IdealSheafData.subscheme he) ≪≫ f.left.imagePullbackIso g ≪≫
+    hi.isoPullback.symm, ?_⟩
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Category.assoc, Category.assoc,
+    IsPullback.isoPullback_inv_snd, Scheme.Hom.imagePullbackIso_hom_snd,
+    imageιOver_left]
+  have comp_eq {Y : Scheme.{u}} {I J : Y.IdealSheafData} (h : I = J) :
+      (eqToIso (congrArg Scheme.IdealSheafData.subscheme h)).hom ≫ J.subschemeι =
+        I.subschemeι := by
+    subst J
+    simp
+  exact comp_eq he
+
+/-- A quasi-compact morphism's scheme-theoretic image commutes with flat base change over `S`. -/
+noncomputable def imageOverPullbackIso :
+    ((Over.pullback b).map f).imageOver ≅ (Over.pullback b).obj f.imageOver :=
+  Over.isoMk (imageOverPullbackIsoScheme f b).1 <| by
+    rw [← Over.w ((Over.pullback b).map f.imageιOver), ← Category.assoc,
+      (imageOverPullbackIsoScheme f b).2, Over.w]
+
+/-- The flat image comparison commutes with the inclusions into the base-changed target. -/
+@[reassoc (attr := simp)]
+theorem imageOverPullbackIso_hom_imageιOver :
+    (f.imageOverPullbackIso b).hom ≫ (Over.pullback b).map f.imageιOver =
+      ((Over.pullback b).map f).imageιOver := by
+  ext1
+  simpa only [Over.comp_left, imageOverPullbackIso, Over.isoMk_hom_left] using
+    (imageOverPullbackIsoScheme f b).2
+
+/-- The flat image comparison commutes with the canonical maps from the base-changed source. -/
+@[reassoc (attr := simp)]
+theorem toImageOver_imageOverPullbackIso_hom :
+    ((Over.pullback b).map f).toImageOver ≫ (f.imageOverPullbackIso b).hom =
+      (Over.pullback b).map f.toImageOver := by
+  have : IsClosedImmersion ((Over.pullback b).map f.imageιOver).left :=
+    MorphismProperty.overPullbackMap (P := @IsClosedImmersion) b f.imageιOver inferInstance
+  have := Over.mono_of_mono_left ((Over.pullback b).map f.imageιOver)
+  apply (cancel_mono ((Over.pullback b).map f.imageιOver)).mp
+  simp [← Functor.map_comp]
+
+end FlatBaseChange
 
 end CategoryTheory.Over.Hom

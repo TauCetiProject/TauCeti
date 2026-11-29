@@ -39,6 +39,9 @@ scheme-theoretically dense in the other, have the same scheme-theoretic closure
 scheme, restricting a morphism out of an open to a smaller dense open does not change its kernel
 (`AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp`), so kernels of morphisms out of opens can be
 compared on a dense open (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq`).
+The fibre square of a quasi-compact scheme-theoretically dominant morphism between schemes flat
+over a common base is scheme-theoretically dominant
+(`CategoryTheory.Over.Hom.isSchemeTheoreticallyDominant_tensorHom_self`).
 -/
 
 public section
@@ -178,3 +181,32 @@ instance IsOpenImmersion.isSchemeTheoreticallyDominant_lift {W V Z : Scheme.{u}}
   IsSchemeTheoreticallyDominant.of_isPullback (IsOpenImmersion.isPullback_lift_id u v H).flip
 
 end AlgebraicGeometry
+
+namespace CategoryTheory.Over.Hom
+
+open MonoidalCategory
+
+universe u
+
+/-- The fibre square of a quasi-compact scheme-theoretically dominant morphism between schemes
+flat over a common base is scheme-theoretically dominant. -/
+theorem isSchemeTheoreticallyDominant_tensorHom_self {S : Scheme.{u}} {X Y : Over S}
+    (f : X ⟶ Y) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
+    [Flat X.hom] [Flat Y.hom] : IsSchemeTheoreticallyDominant (f ⊗ₘ f).left := by
+  -- Both whiskerings are flat base changes of f along the corresponding projections.
+  have hR : IsPullback (pullback.fst X.hom X.hom) (f ▷ X).left f.left
+      (pullback.fst Y.hom X.hom) := by
+    refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst f).symm (.of_hasPullback _ _)
+    simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom X.hom
+  have hL : IsPullback (pullback.snd Y.hom X.hom) (Y ◁ f).left f.left
+      (pullback.snd Y.hom Y.hom) := by
+    refine IsPullback.of_bot ?_ (Over.whiskerLeft_left_snd f).symm
+      (IsPullback.of_hasPullback Y.hom Y.hom).flip
+    simpa only [Over.whiskerLeft_left_fst, Over.w] using
+      (IsPullback.of_hasPullback Y.hom X.hom).flip
+  have := IsSchemeTheoreticallyDominant.of_isPullback hR
+  have := IsSchemeTheoreticallyDominant.of_isPullback hL
+  rw [tensorHom_def, Over.comp_left]
+  infer_instance
+
+end CategoryTheory.Over.Hom

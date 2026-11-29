@@ -6,16 +6,14 @@ Authors: Codex
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
-import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Geometrically integral scheme-theoretic images over a field
 
 The scheme-theoretic image of a quasi-compact morphism from a geometrically integral scheme over
-a field is geometrically integral. Schematic dominance of the map to the image survives scalar
-extension and transfers reducedness and irreducibility to the image over each extension field.
+a field is geometrically integral. After extension of the ground field, the image is isomorphic
+to the scheme-theoretic image of the extended morphism and inherits its integrality.
 
 ## References
 
@@ -38,25 +36,23 @@ theorem geometricallyIntegral_imageι_comp {K : Type u} [Field K] {X Y : Scheme.
   constructor
   intro L _ b Z a c h
   let fOver : Over.mk (f ≫ p) ⟶ Over.mk p := Over.homMk f
-  let q := fOver.toImageOver
-  let qL : pullback (f ≫ p) b ⟶ pullback (f.imageι ≫ p) b :=
-    ((Over.pullback b).map q).left
-  have hq := (Over.isPullback_pullback_map_left b q).flip
-  have : QuasiCompact fOver.left := inferInstanceAs (QuasiCompact f)
-  have hflat : Flat (pullback.fst fOver.imageOver.hom b) :=
-    inferInstanceAs (Flat (pullback.fst (f.imageι ≫ p) b))
-  have : IsSchemeTheoreticallyDominant qL :=
-    @IsSchemeTheoreticallyDominant.of_isPullback _ _ _ _ _ _ _ _ hq
-      inferInstance inferInstance hflat
-  have : QuasiCompact qL := MorphismProperty.of_isPullback hq inferInstance
-  have : IsIntegral (pullback (f ≫ p) b) :=
-    pullback_of_geometrically (GeometricallyIntegral.geometrically_isIntegral) L b
-  let r := qL ≫ h.isoPullback.inv
-  have : IsSchemeTheoreticallyDominant r := inferInstanceAs
-    (IsSchemeTheoreticallyDominant (qL ≫ h.isoPullback.inv))
-  have : QuasiCompact r := inferInstanceAs (QuasiCompact (qL ≫ h.isoPullback.inv))
-  have : IrreducibleSpace Z := r.irreducibleSpace_of_isDominant
-  have : IsReduced Z := IsSchemeTheoreticallyDominant.isReduced r
-  exact isIntegral_of_irreducibleSpace_of_isReduced Z
+  have hf : fOver.left = f := Over.homMk_left _ _
+  have hqc : QuasiCompact fOver.left := hf.symm ▸ ‹QuasiCompact f›
+  let fL := (Over.pullback b).map fOver
+  have : QuasiCompact fL.left := MorphismProperty.overPullbackMap (P := @QuasiCompact) b fOver hqc
+  have : IsIntegral ((Over.pullback b).obj (Over.mk (f ≫ p))).left := by
+    simpa only [Over.pullback_obj_left, Over.mk_hom] using
+      (pullback_of_geometrically GeometricallyIntegral.geometrically_isIntegral L b :
+        IsIntegral (pullback (f ≫ p) b))
+  have : IsIntegral fL.imageOver.left := by
+    rw [Over.Hom.imageOver_left]
+    infer_instance
+  let e : fL.imageOver.left ≅ ((Over.pullback b).obj fOver.imageOver).left :=
+    (Over.forget (Spec (.of L))).mapIso (fOver.imageOverPullbackIso b)
+  have : IsIntegral (pullback (f.imageι ≫ p) b) := by
+    refine (congrArg (fun g : X ⟶ Y ↦ IsIntegral (pullback (g.imageι ≫ p) b)) hf).mp ?_
+    simpa only [Over.pullback_obj_left, Over.Hom.imageOver_hom, Over.mk_hom] using
+      IsIntegral.of_isIso e.hom
+  exact IsIntegral.of_isIso h.isoPullback.inv
 
 end AlgebraicGeometry.Scheme.Hom

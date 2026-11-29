@@ -6,12 +6,10 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 import TauCeti.AlgebraicGeometry.GroupScheme.Image
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
 import TauCeti.CategoryTheory.Comma.Over
@@ -56,16 +54,25 @@ def image (f : A ⟶ B) : AbelianVariety K := by
   have : GeometricallyIntegral (Hom.toSchemeHom f ≫ B.toOver.hom) := by
     rw [Hom.toSchemeHom_comp_hom]
     infer_instance
-  exact
+  refine
     { toOver := (Hom.toOverHom f).imageOver
       grpObj := inferInstance
-      isProper := inferInstanceAs (IsProper ((Hom.toSchemeHom f).imageι ≫ B.toOver.hom))
-      geometricallyIntegral := (Hom.toSchemeHom f).geometricallyIntegral_imageι_comp B.toOver.hom }
+      isProper := ?_
+      geometricallyIntegral := ?_ }
+  · rw [Over.Hom.imageOver_hom]
+    infer_instance
+  · rw [Over.Hom.imageOver_hom]
+    exact (Hom.toSchemeHom f).geometricallyIntegral_imageι_comp B.toOver.hom
+
+/-- Over the ground field, the image abelian variety is the image in the slice category. -/
+@[simp]
+theorem image_toOver (f : A ⟶ B) : (image f).toOver = (Hom.toOverHom f).imageOver :=
+  (rfl)
 
 /-- The underlying scheme of the image abelian variety is the scheme-theoretic image. -/
 @[simp]
 theorem image_toScheme (f : A ⟶ B) : (image f).toScheme = (Hom.toSchemeHom f).image :=
-  (rfl)
+  (congrArg Over.left (image_toOver f)).trans (Over.Hom.imageOver_left _)
 
 /-- The inclusion of the image into the target abelian variety. -/
 def imageι (f : A ⟶ B) : image f ⟶ B :=
@@ -77,22 +84,34 @@ def toImage (f : A ⟶ B) : A ⟶ image f :=
   let q := (Hom.toOverHom f).toImageOver
   Hom.mk' q (IsMonHom.one_hom q) (IsMonHom.mul_hom q)
 
+/-- The abelian image inclusion forgets to the inclusion over the ground field. -/
+@[simp]
+theorem toOverHom_imageι (f : A ⟶ B) :
+    Hom.toOverHom (imageι f) = eqToHom (image_toOver f) ≫ (Hom.toOverHom f).imageιOver := by
+  unfold imageι
+  exact (Hom.toOverHom_mk' _ _ _).trans (Category.id_comp _).symm
+
+/-- The map onto the abelian image forgets to the image factorization over the ground field. -/
+@[simp]
+theorem toOverHom_toImage (f : A ⟶ B) :
+    Hom.toOverHom (toImage f) = (Hom.toOverHom f).toImageOver ≫ eqToHom (image_toOver f).symm := by
+  unfold toImage
+  exact (Hom.toOverHom_mk' _ _ _).trans (Category.comp_id _).symm
+
 /-- On underlying schemes, the image inclusion is the scheme-theoretic image immersion. -/
 @[simp]
 theorem toSchemeHom_imageι (f : A ⟶ B) :
     Hom.toSchemeHom (imageι f) = eqToHom (image_toScheme f) ≫ (Hom.toSchemeHom f).imageι := by
-  unfold imageι
-  exact (Hom.toSchemeHom_mk' _ _ _).trans
-    ((Over.Hom.imageιOver_left _).trans (Category.id_comp _).symm)
+  simpa only [Over.comp_left, Over.eqToHom_left, Over.Hom.imageιOver_left] using
+    congrArg Over.Hom.left (toOverHom_imageι f)
 
 /-- On underlying schemes, the homomorphism to the image is the canonical factorization. -/
 @[simp]
 theorem toSchemeHom_toImage (f : A ⟶ B) :
     Hom.toSchemeHom (toImage f) =
       (Hom.toSchemeHom f).toImage ≫ eqToHom (image_toScheme f).symm := by
-  unfold toImage
-  exact (Hom.toSchemeHom_mk' _ _ _).trans
-    ((Over.Hom.toImageOver_left _).trans (Category.comp_id _).symm)
+  simpa only [Over.comp_left, Over.eqToHom_left, Over.Hom.toImageOver_left] using
+    congrArg Over.Hom.left (toOverHom_toImage f)
 
 /-- A homomorphism factors through its image abelian variety. -/
 @[reassoc (attr := simp)]
@@ -105,13 +124,16 @@ instance isClosedImmersion_imageι (f : A ⟶ B) : IsClosedImmersion (Hom.toSche
   rw [toSchemeHom_imageι]
   infer_instance
 
-/-- The homomorphism to the image is surjective. The original homomorphism is proper since
-its source is proper over the field and its target is separated. -/
-instance surjective_toImage (f : A ⟶ B) : Surjective (Hom.toSchemeHom (toImage f)) := by
+private theorem isProper_toSchemeHom (f : A ⟶ B) : IsProper (Hom.toSchemeHom f) := by
   have : IsProper (Hom.toSchemeHom f ≫ B.toOver.hom) := by
     rw [Hom.toSchemeHom_comp_hom]
     infer_instance
-  have : IsProper (Hom.toSchemeHom f) := IsProper.of_comp (Hom.toSchemeHom f) B.toOver.hom
+  exact IsProper.of_comp (Hom.toSchemeHom f) B.toOver.hom
+
+/-- For every homomorphism of abelian varieties, the canonical map onto its scheme-theoretic
+image is surjective. -/
+instance surjective_toImage (f : A ⟶ B) : Surjective (Hom.toSchemeHom (toImage f)) := by
+  have := isProper_toSchemeHom f
   rw [toSchemeHom_toImage]
   infer_instance
 
@@ -140,7 +162,7 @@ def imageLift (f : A ⟶ B) (i : C ⟶ B) [IsClosedImmersion (Hom.toSchemeHom i)
   let l := closedImmersionOverLift j (Hom.toOverHom (imageι f)) ((ker_imageι f).symm ▸ hi)
   refine (Hom.equivPointed (image f) C).symm ⟨l, ?_⟩
   apply (cancel_mono j).mp
-  simp [l]
+  simp only [l, j, Category.assoc, closedImmersionOverLift_comp, Hom.one_hom]
 
 /-- The image lift commutes with the inclusions into the target. -/
 @[reassoc (attr := simp)]
@@ -151,6 +173,26 @@ theorem imageLift_comp (f : A ⟶ B) (i : C ⟶ B) [IsClosedImmersion (Hom.toSch
   rw [Hom.toOverHom_comp, imageLift, Hom.toOverHom_equivPointed_symm_apply]
   exact closedImmersionOverLift_comp _ _ _
 
+/-- The lift from the scheme-theoretic image into a containing abelian subvariety is a
+closed immersion. -/
+instance isClosedImmersion_imageLift (f : A ⟶ B) (i : C ⟶ B)
+    [IsClosedImmersion (Hom.toSchemeHom i)]
+    (hi : (Hom.toSchemeHom i).ker ≤ (Hom.toSchemeHom f).ker) :
+    IsClosedImmersion (Hom.toSchemeHom (imageLift f i hi)) := by
+  have : IsClosedImmersion (Hom.toSchemeHom (imageLift f i hi) ≫ Hom.toSchemeHom i) := by
+    rw [← Hom.toSchemeHom_comp, imageLift_comp]
+    infer_instance
+  exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom i)
+
+/-- The canonical map to the image followed by the image lift recovers the given factorization. -/
+@[reassoc]
+theorem toImage_imageLift (f : A ⟶ B) (i : C ⟶ B) [IsClosedImmersion (Hom.toSchemeHom i)]
+    (hi : (Hom.toSchemeHom i).ker ≤ (Hom.toSchemeHom f).ker) (g : A ⟶ C) (hg : g ≫ i = f) :
+    toImage f ≫ imageLift f i hi = g := by
+  apply Hom.ext
+  apply (cancel_mono (Hom.toSchemeHom i)).mp
+  simp only [← Hom.toSchemeHom_comp, Category.assoc, imageLift_comp, toImage_imageι, hg]
+
 /-- The image is the smallest abelian subvariety through which the homomorphism factors. -/
 theorem existsUnique_image_factor (f : A ⟶ B) (i : C ⟶ B)
     [IsClosedImmersion (Hom.toSchemeHom i)] (g : A ⟶ C) (hg : g ≫ i = f) :
@@ -158,80 +200,86 @@ theorem existsUnique_image_factor (f : A ⟶ B) (i : C ⟶ B)
   have hi : (Hom.toSchemeHom i).ker ≤ (Hom.toSchemeHom f).ker := by
     rw [← hg, Hom.toSchemeHom_comp]
     exact (Hom.toSchemeHom g).le_ker_comp (Hom.toSchemeHom i)
-  refine ⟨imageLift f i hi, ⟨?_, imageLift_comp f i hi⟩, fun l hl ↦ ?_⟩
-  · apply Hom.ext
-    apply (cancel_mono (Hom.toSchemeHom i)).mp
-    simp only [← Hom.toSchemeHom_comp, Category.assoc, imageLift_comp, toImage_imageι, hg]
-  · apply Hom.ext
-    apply (cancel_mono (Hom.toSchemeHom i)).mp
-    simpa only [← Hom.toSchemeHom_comp, imageLift_comp f] using congrArg Hom.toSchemeHom hl.2
+  refine ⟨imageLift f i hi, ⟨toImage_imageLift f i hi g hg, imageLift_comp f i hi⟩,
+    fun l hl ↦ ?_⟩
+  apply Hom.ext
+  apply (cancel_mono (Hom.toSchemeHom i)).mp
+  simpa only [← Hom.toSchemeHom_comp, imageLift_comp f] using congrArg Hom.toSchemeHom hl.2
 
 section BaseChange
 
 variable (L : Type u) [Field L] [Algebra K L]
 
-private instance isClosedImmersion_baseChange_imageι (f : A ⟶ B) :
-    IsClosedImmersion (Hom.toSchemeHom (Hom.baseChange (imageι f) L)) := by
-  rw [Hom.toSchemeHom_baseChange]
-  simp only [Over.comp_left, Over.eqToHom_left]
-  have := MorphismProperty.overPullbackMap (P := @IsClosedImmersion)
-    (Spec.map (CommRingCat.ofHom (algebraMap K L))) (Hom.toOverHom (imageι f)) inferInstance
-  infer_instance
+/-- The image and its inclusion transport along equalities of the source and target. -/
+private def imageOverCongr {S : Scheme.{u}} {X Y X' Y' : Over S}
+    {f : X ⟶ Y} {g : X' ⟶ Y'} (hX : X = X') (hY : Y = Y')
+    (h : f = eqToHom hX ≫ g ≫ eqToHom hY.symm) :
+    Σ' hI : f.imageOver = g.imageOver,
+      f.imageιOver ≫ eqToHom hY = eqToHom hI ≫ g.imageιOver := by
+  subst X'
+  subst Y'
+  have hfg : f = g := by simpa using h
+  subst g
+  exact ⟨rfl, by simp⟩
 
-private theorem ker_imageι_baseChange (f : A ⟶ B) :
-    (Hom.toSchemeHom (Hom.baseChange (imageι f) L)).ker =
-      (Hom.toSchemeHom (Hom.baseChange f L)).ker := by
+/-- The slice comparison lifts to an isomorphism over the extended target. -/
+private def imageBaseChangeComparison (f : A ⟶ B) :
+    {e : image (Hom.baseChange f L) ≅ (image f).baseChange L //
+      e.hom ≫ Hom.baseChange (imageι f) L = imageι (Hom.baseChange f L)} := by
   let b := Spec.map (CommRingCat.ofHom (algebraMap K L))
-  have hs := (Over.isPullback_pullback_map_left b (Hom.toOverHom (toImage f))).flip
-  have : IsSchemeTheoreticallyDominant ((Over.pullback b).map
-      (Hom.toOverHom (toImage f))).left := .of_isPullback hs
-  have : IsSchemeTheoreticallyDominant (Hom.toSchemeHom (Hom.baseChange (toImage f) L)) := by
-    rw [Hom.toSchemeHom_baseChange]
-    simp only [Over.comp_left, Over.eqToHom_left]
+  let F := Over.pullback b
+  let fL := Hom.baseChange f L
+  let i := Hom.baseChange (imageι f) L
+  have := isProper_toSchemeHom f
+  let hf := imageOverCongr (baseChange_toOver A L) (baseChange_toOver B L)
+    (Hom.toOverHom_baseChange f L)
+  let e : (image fL).toOver ≅ ((image f).baseChange L).toOver :=
+    eqToIso ((image_toOver fL).trans hf.1) ≪≫
+      Over.Hom.imageOverPullbackIso (Hom.toOverHom f) b ≪≫
+      eqToIso (((baseChange_toOver (image f) L).trans (congrArg F.obj (image_toOver f))).symm)
+  have he : e.hom ≫ Hom.toOverHom i = Hom.toOverHom (imageι fL) := by
+    have hι : (Hom.toOverHom fL).imageιOver ≫ eqToHom (baseChange_toOver B L) =
+        eqToHom hf.1 ≫ (F.map (Hom.toOverHom f)).imageιOver := hf.2
+    apply (cancel_mono (eqToHom (baseChange_toOver B L))).mp
+    rw [Hom.toOverHom_baseChange, toOverHom_imageι f, toOverHom_imageι fL,
+      Functor.map_comp, eqToHom_map]
+    simp only [e, Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
+      eqToHom_refl, Category.id_comp, Category.comp_id]
+    rw [Over.Hom.imageOverPullbackIso_hom_imageιOver]
+    exact (eqToHom_trans_assoc (image_toOver fL) hf.1 _).symm.trans
+      (congrArg (eqToHom (image_toOver fL) ≫ ·) hι.symm)
+  have : Mono (Hom.toOverHom i) := Over.mono_of_mono_left _
+  let l := (Hom.equivPointed (image fL) ((image f).baseChange L)).symm ⟨e.hom, by
+    apply (cancel_mono (Hom.toOverHom i)).mp
+    simp only [Category.assoc, he, Hom.one_hom]⟩
+  have hl : Hom.toOverHom l = e.hom := Hom.toOverHom_equivPointed_symm_apply _
+  have : IsIso ((Hom.toOverFunctor (K := L)).map l) := by
+    change IsIso (Hom.toOverHom l)
+    rw [hl]
     infer_instance
-  calc
-    _ = (Hom.toSchemeHom (Hom.baseChange (toImage f) L) ≫
-        Hom.toSchemeHom (Hom.baseChange (imageι f) L)).ker :=
-      (Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant _ _).symm
-    _ = _ := by
-      rw [← Hom.toSchemeHom_comp, ← Hom.baseChange_comp, toImage_imageι]
+  have : (Hom.toOverFunctor (K := L)).ReflectsIsomorphisms := by
+    unfold Hom.toOverFunctor CommGrp.forget Grp.forget
+    exact @reflectsIsomorphisms_comp _ _ _ _ _ _ _ _
+      (fullyFaithfulInducedFunctor _).reflectsIsomorphisms inferInstance
+  have : IsIso l := isIso_of_reflects_iso l Hom.toOverFunctor
+  refine ⟨asIso l, ?_⟩
+  rw [asIso_hom]
+  apply Hom.toOverHom_injective
+  rw [Hom.toOverHom_comp, hl]
+  exact he
 
 /-- The image of the extended homomorphism is canonically the extension of the image,
 as an abelian subvariety of the extended target. -/
 def imageBaseChangeIso (f : A ⟶ B) :
-    image (Hom.baseChange f L) ≅ (image f).baseChange L := by
-  let i := Hom.baseChange (imageι f) L
-  let fL := Hom.baseChange f L
-  let l := imageLift fL i (ker_imageι_baseChange L f).le
-  have hl : l ≫ i = imageι fL := imageLift_comp _ _ _
-  have hl' : Hom.toSchemeHom l ≫ Hom.toSchemeHom i = Hom.toSchemeHom (imageι fL) := by
-    rw [← Hom.toSchemeHom_comp, hl]
-  have : IsIso (Hom.toSchemeHom l) :=
-    IsClosedImmersion.isIso_of_ker_eq _ _ _ hl'
-      ((ker_imageι fL).trans (ker_imageι_baseChange L f).symm)
-  let e : (image fL).toOver ≅ ((image f).baseChange L).toOver :=
-    Over.isoMk (asIso (Hom.toSchemeHom l)) (Hom.toOverHom l).w
-  have he : e.hom = Hom.toOverHom l :=
-    Over.OverMorphism.ext ((Over.isoMk_hom_left _ _).trans (asIso_hom _))
-  have : IsMonHom e.hom := he.symm ▸ inferInstanceAs (IsMonHom (Hom.toOverHom l))
-  exact InducedCategory.isoMk (CommGrp.mkIso' e)
-
-/-- The forward map of the base-change comparison is the image lift into the extended image. -/
-private theorem imageBaseChangeIso_hom_eq_imageLift (f : A ⟶ B) :
-    (imageBaseChangeIso L f).hom =
-      imageLift (Hom.baseChange f L) (Hom.baseChange (imageι f) L)
-        (ker_imageι_baseChange L f).le := by
-  apply Hom.ext
-  simp only [Hom.toSchemeHom, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
-    imageBaseChangeIso, InducedCategory.isoMk_hom, InducedCategory.homMk_hom,
-    CommGrp.mkIso'_hom_hom_hom_hom, Over.isoMk_hom_left, asIso_hom]
+    image (Hom.baseChange f L) ≅ (image f).baseChange L :=
+  (imageBaseChangeComparison L f).val
 
 /-- The image comparison respects the inclusions into the extended target. -/
 @[reassoc (attr := simp)]
 theorem imageBaseChangeIso_hom_imageι (f : A ⟶ B) :
     (imageBaseChangeIso L f).hom ≫ Hom.baseChange (imageι f) L =
-      imageι (Hom.baseChange f L) := by
-  rw [imageBaseChangeIso_hom_eq_imageLift, imageLift_comp]
+      imageι (Hom.baseChange f L) :=
+  (imageBaseChangeComparison L f).property
 
 /-- The image comparison respects the maps from the extended source. -/
 @[reassoc (attr := simp)]
