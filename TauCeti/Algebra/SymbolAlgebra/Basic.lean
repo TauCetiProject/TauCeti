@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -258,8 +259,9 @@ theorem adjoin_x_y : Algebra.adjoin R {(x : SymbolAlgebra n ζ a b), y} = ⊤ :=
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_range, Function.comp_apply,
       mkAlgHom_ι, Fin.exists_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     tauto
-  rw [hrange, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
-  exact (AlgHom.range_eq_top _).2 (RingQuot.mkAlgHom_surjective R _)
+  rw [hrange, Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι R _),
+    AlgHom.range_eq_top]
+  exact RingQuot.mkAlgHom_surjective R _
 
 /-- Induction on elements of the symbol algebra using the generators, scalars, addition and
 multiplication. -/
