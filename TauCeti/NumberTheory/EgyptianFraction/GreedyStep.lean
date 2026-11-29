@@ -29,10 +29,10 @@ The statements are in terms of `⌈r⁻¹⌉₊`; no separate name is given to t
 
 * `Rat.one_div_natCeil_inv_le`: `1 / ⌈r⁻¹⌉₊ ≤ r` for `r > 0`.
 * `Rat.sub_one_div_natCeil_inv_eq`: `r - 1 / c = (m c - n) / (n c)`.
-* `Rat.num_mul_natCeil_inv_sub_den_eq_emod`: `m c - n = (-n) % m`.
+* `Rat.num_mul_natCeil_inv_sub_den_eq_emod`: the unreduced numerator `m c - n` is `(-n) % m`.
 * `Rat.num_sub_one_div_natCeil_inv_lt`: the numerator of `r - 1 / c` is less than the numerator of
   `r`.
-* `Rat.natCeil_inv_lt_natCeil_inv_sub`: for `r ≤ 1` with nonzero remainder, the next greedy
+* `Rat.natCeil_inv_lt_natCeil_inv_sub`: for `r ≤ 1` with positive remainder, the next greedy
   denominator exceeds `c`.
 
 ## References
@@ -45,7 +45,7 @@ public section
 
 namespace Rat
 
-variable {r : ℚ}
+variable (r : ℚ)
 
 /-- For `r > 0`, the integer `m c - n`, with `r = m / n` in lowest terms and `c = ⌈r⁻¹⌉₊`, lies in
 `[0, m)`. -/
@@ -88,17 +88,18 @@ theorem sub_one_div_natCeil_inv_eq (hr : 0 < r) :
   push_cast
   field_simp
 
-/-- The numerator `m c - n` of the greedy remainder is the residue of `-n` modulo `m`. -/
+/-- The numerator `m c - n` of the unreduced expression `(m c - n) / (n c)` of the greedy remainder
+is the residue of `-n` modulo `m`. -/
 theorem num_mul_natCeil_inv_sub_den_eq_emod (hr : 0 < r) :
     r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den = (-(r.den : ℤ)) % r.num := by
-  obtain ⟨h0, h1⟩ := num_mul_natCeil_inv_sub_den_mem_Ico hr
+  obtain ⟨h0, h1⟩ := num_mul_natCeil_inv_sub_den_mem_Ico r hr
   rw [← Int.emod_eq_of_lt h0 h1, sub_eq_neg_add, Int.add_mul_emod_self_left]
 
 /-- **The greedy step decreases the numerator.** For `r > 0`, the numerator of
 `r - 1 / ⌈r⁻¹⌉₊` is less than the numerator of `r`. -/
 theorem num_sub_one_div_natCeil_inv_lt (hr : 0 < r) :
     (r - 1 / (⌈r⁻¹⌉₊ : ℚ)).num < r.num := by
-  obtain ⟨h0, h1⟩ := num_mul_natCeil_inv_sub_den_mem_Ico hr
+  obtain ⟨h0, h1⟩ := num_mul_natCeil_inv_sub_den_mem_Ico r hr
   have hb : ((r.den : ℤ) * (⌈r⁻¹⌉₊ : ℤ)) ≠ 0 :=
     mul_ne_zero (Int.natCast_ne_zero.2 r.den_ne_zero)
       (Int.natCast_ne_zero.2 (Nat.ceil_pos.2 (inv_pos.2 hr)).ne')
@@ -106,7 +107,7 @@ theorem num_sub_one_div_natCeil_inv_lt (hr : 0 < r) :
   rw [Rat.divInt_eq_div] at hdvd
   have hx : r - 1 / (⌈r⁻¹⌉₊ : ℚ) =
       ((r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den : ℤ) : ℚ) / (((r.den : ℤ) * (⌈r⁻¹⌉₊ : ℤ) : ℤ) : ℚ) := by
-    rw [sub_one_div_natCeil_inv_eq hr]
+    rw [sub_one_div_natCeil_inv_eq r hr]
     push_cast
     rfl
   rcases h0.eq_or_lt with h0 | h0
@@ -117,7 +118,7 @@ theorem num_sub_one_div_natCeil_inv_lt (hr : 0 < r) :
 
 /-- The greedy remainder is nonnegative. -/
 theorem sub_one_div_natCeil_inv_nonneg (hr : 0 < r) : 0 ≤ r - 1 / (⌈r⁻¹⌉₊ : ℚ) :=
-  sub_nonneg.2 (one_div_natCeil_inv_le hr)
+  sub_nonneg.2 (one_div_natCeil_inv_le r hr)
 
 /-- For `r > 0`, the greedy denominator `⌈r⁻¹⌉₊` is at least `2` exactly when `r < 1`. -/
 theorem two_le_natCeil_inv_iff (hr : 0 < r) : 2 ≤ ⌈r⁻¹⌉₊ ↔ r < 1 := by
@@ -138,7 +139,7 @@ theorem natCeil_inv_lt_natCeil_inv_sub (hr1 : r ≤ 1) (h : 0 < r - 1 / (⌈r⁻
     exact lt_irrefl _ h
   -- With `c = ⌈r⁻¹⌉₊ ≥ 2`, the remainder is less than `1 / (c (c - 1))`, and `c ≤ c (c - 1)`.
   set c := ⌈r⁻¹⌉₊
-  have hc2 : (2 : ℚ) ≤ c := by exact_mod_cast (two_le_natCeil_inv_iff hr).2 hlt1
+  have hc2 : (2 : ℚ) ≤ c := by exact_mod_cast (two_le_natCeil_inv_iff r hr).2 hlt1
   have hcr : (c : ℚ) - 1 < r⁻¹ := by
     have := Nat.ceil_lt_add_one (inv_nonneg.2 hr.le)
     linarith
