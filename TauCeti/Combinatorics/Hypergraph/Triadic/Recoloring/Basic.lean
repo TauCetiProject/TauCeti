@@ -718,21 +718,8 @@ theorem TopRegularOverMostPolyads.exists_approximates3_of_polyadEnergy_sub_le [F
   let Good : Polyad3 D.skeleton → Prop := fun Q ↦
     N₀ ≤ (#Q.support : ℝ) ∧ H.IsTopRegularOverPolyad Q η 1
   have hbad : ∑ Q : Polyad3 D.skeleton with ¬Good Q, (#Q.support : ℝ) ≤
-      μ * (Fintype.card V).descFactorial 3 + Fintype.card (Polyad3 D.skeleton) * N₀ := by
-    let s₁ := univ.filter fun Q : Polyad3 D.skeleton ↦ ¬N₀ ≤ (#Q.support : ℝ)
-    let s₂ := univ.filter fun Q : Polyad3 D.skeleton ↦ ¬H.IsTopRegularOverPolyad Q η 1
-    have hunion : (univ.filter fun Q : Polyad3 D.skeleton ↦ ¬Good Q) = s₁ ∪ s₂ := by
-      simp only [Good, not_and_or, Finset.filter_or, s₁, s₂]
-    have hsmall_sum : ∑ Q ∈ s₁, (#Q.support : ℝ) ≤ Fintype.card (Polyad3 D.skeleton) * N₀ :=
-      (Finset.sum_le_card_nsmul s₁ _ N₀ fun Q hQ ↦ (not_le.1 (mem_filter.1 hQ).2).le).trans <| by
-        rw [nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ s₁)) hN₀_pos.le
-    have hirr_D : ∑ Q ∈ s₂, (#Q.support : ℝ) ≤ μ * (Fintype.card V).descFactorial 3 := by
-      simpa only [s₂] using
-        (topRegularOverMostPolyads_iff_sum_card_support_univ_le hD h.nonneg).mp h
-    rw [hunion]
-    exact (Finset.sum_union_le fun Q _ ↦ (Nat.cast_nonneg #Q.support : (0 : ℝ) ≤ _)).trans
-      ((add_le_add hsmall_sum hirr_D).trans_eq (add_comm _ _))
+      μ * (Fintype.card V).descFactorial 3 + Fintype.card (Polyad3 D.skeleton) * N₀ :=
+    h.sum_card_support_small_or_irregular_le hD hN₀_pos.le
   have hε' : 0 ≤ (μ + Fintype.card (Polyad3 D.skeleton) * N₀ /
       (Fintype.card V).descFactorial 3) / θ := by
     have := h.nonneg; positivity

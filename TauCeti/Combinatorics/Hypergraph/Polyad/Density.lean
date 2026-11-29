@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Hypergraph.Colored.Density
 public import TauCeti.Combinatorics.Hypergraph.Polyad.Basic
+public import TauCeti.Combinatorics.Hypergraph.Polyad.Coarsening
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -35,6 +36,9 @@ an empty support, and the sum to one over colors on a nonempty support.
   `π : Polyad3 T → Polyad3 S`, count-scaled deviations on `W ⊆ P.support` and of
   `H.relativeDensity c P` from `a ∈ [0, 1]` are controlled by the fiber `π Q = P` and moved
   triples.
+* `TauCeti.Colored3Graph.abs_relDensityOn_sub_mul_card_le_sum_coarsen`: specialization of
+  `abs_relDensityOn_sub_mul_card_le_sum_polyadMap` to exact coarsening `Polyad3.coarsen`, where no
+  triples move.
 -/
 
 public section
@@ -158,6 +162,25 @@ theorem abs_relDensityOn_sub_mul_card_le_sum_polyadMap {κ₂' : Type*} [Fintype
         (sum_filter_add_sum_filter_not _ (fun Q : Polyad3 T ↦ π Q = P) _).symm
     _ ≤ _ := add_le_add le_rfl
         (sum_abs_relDensityOn_inter_ne_polyadMap_le H π hWP c ha₀ ha₁)
+
+open Classical in
+/-- For any subset `W ⊆ P.support`, vertex refinement `hV : T.vertexPart ≤ S.vertexPart`, and
+pair-color projection `f` recovering `S.pairColors.color`, the count-scaled deviation of
+`H.relDensityOn c W` from `a ∈ [0, 1]` is bounded by the sum of count-scaled deviations on
+`W ∩ Q.support` over fine children `Q.coarsen hV f = P`. -/
+theorem abs_relDensityOn_sub_mul_card_le_sum_coarsen {κ₂' : Type*} [Fintype κ₂']
+    {T : PairSkeleton3 κ₂' V} (H : Colored3Graph κ V)
+    (hV : T.vertexPart ≤ S.vertexPart) (f : κ₂' → κ₂)
+    (hf : ∀ p, S.pairColors.color p = f (T.pairColors.color p))
+    {P : Polyad3 S} {W : Finset {x : Fin 3 → V // Function.Injective x}} (hWP : W ⊆ P.support)
+    (c : κ) {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) :
+    |((H.relDensityOn c W : ℝ) - a) * #W| ≤
+      ∑ Q : Polyad3 T with Q.coarsen hV f = P,
+          |((H.relDensityOn c (W ∩ Q.support) : ℝ) - a) * #(W ∩ Q.support)| := by
+  have h := H.abs_relDensityOn_sub_mul_card_le_sum_polyadMap
+    (fun Q : Polyad3 T ↦ Q.coarsen hV f) hWP c ha₀ ha₁
+  simpa only [Polyad3.coarsen_ofTriple hV f hf, ne_eq, not_true_eq_false, filter_false,
+    empty_inter, card_empty, Nat.cast_zero, add_zero] using h
 
 open Classical in
 /-- On a fine child `Q` with `π Q = P`, replacing `P.support ∩ Q.support` by `Q.support` in the

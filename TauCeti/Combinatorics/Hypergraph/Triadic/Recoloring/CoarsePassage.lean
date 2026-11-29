@@ -19,10 +19,12 @@ Given a fine complex `D` whose vertex partition refines that of a coarse triadic
 (`D.skeleton.vertexPart ≤ C.skeleton.vertexPart`) and a pair-color projection `f` such that
 projecting the fine color of every ordered distinct pair recovers its coarse color
 (`∀ p, C.skeleton.pairColors.color p = f (D.skeleton.pairColors.color p)`), with coarse parent
-projection `Q.coarsen hV f`, suppose `0 < δ`, `0 ≤ τ`, `2 * (τ + θ) ≤ δ ^ 2`, a coloring `H'` tracks
-`H.relativeDensity c P` within `τ * #Q.support` across subpolyads of every good fine child `Q` of
-a coarse polyad `P` in `Keep`, and the remaining fine children of `P` carry at most a `θ`-fraction
-of `#P.support`. Then `H'` is `(δ, 1)`-top-regular over `P`. When `C` is a polyad decomposition,
+projection `Q.coarsen hV f`, suppose `0 < δ`, `0 ≤ τ`, `2 * (τ + θ) ≤ δ ^ 2`, for every subpolyad
+`S'` of every good fine child `Q` of a coarse polyad `P` in `Keep`, the count-scaled discrepancy
+`|(H'.relDensityOn c S'.support : ℝ) - H.relativeDensity c P| * #S'.support` (the absolute density
+difference multiplied by the tested subpolyad's support size `#S'.support`) is at most
+`τ * #Q.support`, and the remaining fine children of `P` carry at most a `θ`-fraction of
+`#P.support`. Then `H'` is `(δ, 1)`-top-regular over `P`. When `C` is a polyad decomposition,
 `0 < θ`, `0 ≤ ε'`, and global mass bounds `repMass` on `¬Keep` coarse polyads and `badMass` on
 `¬Good` fine children under `Keep` satisfy `repMass + badMass / θ ≤ ε' * (|V|)₃` whenever
 `0 < (|V|)₃`, averaging via Markov charging yields `H'.TopRegularOverMostPolyads C δ ε' 1`
@@ -70,12 +72,9 @@ private theorem abs_relDensityOn_sub_coarse_mul_card_le_of_good_children
     have h := Polyad3.sum_card_support_coarsen hV f hf P
     rw [← Finset.filter_congr_decidable] at h
     exact_mod_cast h
-  have hagg := H'.abs_relDensityOn_sub_mul_card_le_sum_polyadMap
-    (fun Q : Polyad3 D.skeleton ↦ Q.coarsen hV f) U.support_subset c
+  have hagg := H'.abs_relDensityOn_sub_mul_card_le_sum_coarsen hV f hf U.support_subset c
     (a := H.relativeDensity c P) (mod_cast H.relativeDensity_nonneg c P)
     (mod_cast H.relativeDensity_le_one c P)
-  simp only [Polyad3.coarsen_ofTriple hV f hf, ne_eq, not_true_eq_false, filter_false,
-    empty_inter, card_empty, Nat.cast_zero, add_zero] at hagg
   rw [← Finset.filter_congr_decidable] at hagg
   calc |((H'.relDensityOn c U.support : ℝ) - H.relativeDensity c P) * #U.support|
       ≤ ∑ Q : Polyad3 D.skeleton with Q.coarsen hV f = P,
@@ -105,8 +104,9 @@ private theorem abs_relDensityOn_sub_coarse_mul_card_le_of_good_children
 open Classical in
 /-- Rank-one coarse top regularity over `P` from good fine children (when the fine vertex
 partition refines the coarse one and projecting the fine color of every ordered distinct pair via
-`f` recovers its coarse color) with subpolyad discrepancy at most `τ * #Q.support` and bad-child
-mass at most `θ * #P.support`, when `0 < δ`, `0 ≤ τ`, and `2 * (τ + θ) ≤ δ²`. -/
+`f` recovers its coarse color) whose count-scaled subpolyad discrepancy (the absolute density
+difference from `H.relativeDensity c P` scaled by `#S'.support`) is at most `τ * #Q.support` and
+whose bad-child mass is at most `θ * #P.support`, when `0 < δ`, `0 ≤ τ`, and `2 * (τ + θ) ≤ δ²`. -/
 private theorem isTopRegularOverPolyad_of_good_children
     (H H' : Colored3Graph κ V) {C D : TriadicComplex3 V}
     (hV : D.skeleton.vertexPart ≤ C.skeleton.vertexPart)
@@ -146,11 +146,12 @@ open Classical in
 refines `C.skeleton.vertexPart` and projecting the fine color of every ordered distinct pair via
 `f` recovers its coarse color
 (`∀ p, C.skeleton.pairColors.color p = f (D.skeleton.pairColors.color p)`),
-if `0 < δ`, `0 ≤ τ`, `0 < θ`, `0 ≤ ε'`, `2 * (τ + θ) ≤ δ ^ 2`, `H'` tracks `H.relativeDensity c P`
-within `τ * #Q.support` on subpolyads of `Good` fine children `Q` of `Keep` coarse polyads `P`,
-non-kept coarse mass is at most `repMass`, `Keep`-parent `¬Good` child mass is at most `badMass`,
-and `repMass + badMass / θ ≤ ε' * (|V|)₃` whenever `0 < (|V|)₃`, then
-`H'.TopRegularOverMostPolyads C δ ε' 1`. -/
+if `0 < δ`, `0 ≤ τ`, `0 < θ`, `0 ≤ ε'`, `2 * (τ + θ) ≤ δ ^ 2`, the count-scaled discrepancy
+`|(H'.relDensityOn c S'.support : ℝ) - H.relativeDensity c P| * #S'.support` (the absolute density
+difference scaled by `#S'.support`) is at most `τ * #Q.support` on subpolyads `S'` of `Good` fine
+children `Q` of `Keep` coarse polyads `P`, non-kept coarse mass is at most `repMass`, `Keep`-parent
+`¬Good` child mass is at most `badMass`, and `repMass + badMass / θ ≤ ε' * (|V|)₃` whenever
+`0 < (|V|)₃`, then `H'.TopRegularOverMostPolyads C δ ε' 1`. -/
 theorem topRegularOverMostPolyads_of_good_children
     {H H' : Colored3Graph κ V} {C D : TriadicComplex3 V}
     (hC : C.IsPolyadDecomposition)

@@ -73,10 +73,11 @@ exceptional mass instead.
 * `TauCeti.TriadicComplex3.VertexCellsControlled.card_le`: controlled cells are small.
 * `TauCeti.TriadicComplex3.VertexCellsControlled.le_card`: control at `t₀` needs at least `t₀`
   vertices.
-* `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_le` and
-  `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_univ_le`: the support of
-  the irregular polyads is at most an `ε`-proportion of the selected support (and over all polyads
-  of a decomposition).
+* `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_le`,
+  `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_univ_le`, and
+  `TauCeti.Colored3Graph.TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le`:
+  the support of the irregular polyads is at most an `ε`-proportion of the selected support (and
+  over all polyads of a decomposition, including when combined with a support threshold `N₀`).
 * `TauCeti.Colored3Graph.topRegularOverMostPolyads_of_sum_charge_le`: charging bound for top
   regularity over most polyads of a decomposition.
 * `TauCeti.Colored3Graph.TopRegularOverMostPolyads.of_rank_one`: rank-one top regularity over
@@ -473,6 +474,37 @@ theorem TopRegularOverMostPolyads.sum_card_support_le (h : H.TopRegularOverMostP
   refine ((topRegularOverMostPolyads_iff_sum_card_support_le h.nonneg).1 h).trans ?_
   rw [← Nat.cast_sum]
   exact mul_le_mul_of_nonneg_left (by exact_mod_cast C.sum_card_support_le) h.nonneg
+
+open Classical in
+/-- Over a polyad decomposition `C`, if `H` is `(η, r)`-top-regular over most polyads of `C` with
+exceptional proportion `ε` and `0 ≤ N₀`, then the polyads of `C.skeleton` that either have support
+cardinality smaller than `N₀` or are not `(η, r)`-top-regular carry total support at most
+`ε * |V| (|V| - 1) (|V| - 2) + card (Polyad3 C.skeleton) * N₀`. -/
+theorem TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le
+    (h : H.TopRegularOverMostPolyads C η ε r) (hC : C.IsPolyadDecomposition)
+    {N₀ : ℝ} (hN₀ : 0 ≤ N₀) :
+    ∑ P : Polyad3 C.skeleton with ¬(N₀ ≤ (#P.support : ℝ) ∧ H.IsTopRegularOverPolyad P η r),
+        (#P.support : ℝ) ≤
+      ε * (Fintype.card V).descFactorial 3 + Fintype.card (Polyad3 C.skeleton) * N₀ := by
+  let s₁ := univ.filter fun P : Polyad3 C.skeleton ↦ ¬N₀ ≤ (#P.support : ℝ)
+  let s₂ := univ.filter fun P : Polyad3 C.skeleton ↦ ¬H.IsTopRegularOverPolyad P η r
+  have hunion : (univ.filter fun P : Polyad3 C.skeleton ↦
+      ¬(N₀ ≤ (#P.support : ℝ) ∧ H.IsTopRegularOverPolyad P η r)) = s₁ ∪ s₂ := by
+    simp only [not_and_or, Finset.filter_or, s₁, s₂]
+  have hsmall : ∑ P ∈ s₁, (#P.support : ℝ) ≤ Fintype.card (Polyad3 C.skeleton) * N₀ :=
+    (Finset.sum_le_card_nsmul s₁ _ N₀ fun P hP ↦ (not_le.1 (mem_filter.1 hP).2).le).trans <| by
+      rw [nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ s₁)) hN₀
+  have hirr : ∑ P ∈ s₂, (#P.support : ℝ) ≤ ε * (Fintype.card V).descFactorial 3 := by
+    simpa only [s₂] using (topRegularOverMostPolyads_iff_sum_card_support_univ_le hC h.nonneg).mp h
+  have hinter : (0 : ℝ) ≤ ∑ P ∈ s₁ ∩ s₂, (#P.support : ℝ) :=
+    sum_nonneg fun P _ ↦ Nat.cast_nonneg _
+  have hui : ∑ P ∈ s₁ ∪ s₂, (#P.support : ℝ) + ∑ P ∈ s₁ ∩ s₂, (#P.support : ℝ) =
+      ∑ P ∈ s₁, (#P.support : ℝ) + ∑ P ∈ s₂, (#P.support : ℝ) :=
+    sum_union_inter
+  rw [hunion]
+  exact (le_add_of_nonneg_right hinter).trans (hui.symm ▸ (add_le_add hsmall hirr).trans_eq
+    (add_comm _ _))
 
 open Classical in
 /-- Over a polyad decomposition `C`, if `0 ≤ ε`, every `(η, r)`-irregular polyad `P` has
