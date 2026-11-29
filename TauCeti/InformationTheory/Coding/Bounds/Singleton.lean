@@ -87,6 +87,8 @@ theorem finrank_add_hammingMinDist_le {R ι : Type*} [Semiring R] [StrongRankCon
   have hk : Module.finrank R C ≤ #s :=
     (LinearMap.finrank_le_finrank_of_injective
       (f := (LinearMap.funLeft R R ((↑) : s → ι)).domRestrict C)
+      -- This map is `(C : Set (ι → R)).domRestrict s.restrict` by definition
+      -- (`LinearMap.funLeft_apply`), so the injectivity on `C` applies directly.
       (injOn_iff_injective.1
         ((C : Set (ι → R)).injOn_restrict_of_card_compl_lt_hammingMinDist s hsc))).trans_eq
       (by simp)
