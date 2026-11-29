@@ -1009,8 +1009,7 @@ theorem monodromyRepresentation_smul (τ : Perm (Fin n)) (c : ConnectedFiberNumb
       (MulAut.conj τ).toMonoidHom.comp c.monodromyRepresentation := by
   rw [monodromyRepresentation_def, monodromyRepresentation_def, smul_ν, ← permCongrHom_trans,
     ← conj_eq_permCongrHom]
-  -- The underlying homomorphism of a composite of multiplicative equivalences is the composite.
-  rfl
+  simp only [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_trans, MonoidHom.comp_assoc]
 
 /-- The numbered monodromy of a cover with path-connected total space is pretransitive, hence
 transitive on `Fin n` whenever the fibre is nonempty. -/
@@ -1044,8 +1043,8 @@ theorem monodromyRepresentation_basepointChange {x₀ x₁ : X}
   rw [monodromyRepresentation_def, monodromyRepresentation_def,
     permCongrHom_comp_monodromyPerm_basepointChange]
 
-/-- Over a realisable base, every transitive representation on a nonempty `Fin n` is the numbered
-monodromy of a numbered cover
+/-- Over a locally path-connected, semilocally simply connected base, every transitive
+representation on a nonempty `Fin n` is the numbered monodromy of a numbered cover
 (`TauCeti.ConnectedFiberNumberedCover.exists_permCongrHom_comp_monodromyPerm_eq`). -/
 theorem exists_monodromyRepresentation_eq [LocallyPathConnectedSpace X]
     [SemilocallySimplyConnectedSpace X] (ρ : FundamentalGroup X x →* Perm (Fin n)) (hn : n ≠ 0)

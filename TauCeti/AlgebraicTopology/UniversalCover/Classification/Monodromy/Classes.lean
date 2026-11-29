@@ -103,7 +103,7 @@ theorem monodromyClass_forgetNumbering (C : ConnectedFiberNumberedCoverClass x n
 /-- The monodromy class of the underlying cover of a numbered cover is the conjugacy class of its
 numbered monodromy. -/
 @[simp]
-theorem monodromyClass_mk (c : ConnectedFiberNumberedCover x n) :
+theorem monodromyClass_mk_forgetNumbering (c : ConnectedFiberNumberedCover x n) :
     (mk c.forgetNumbering).monodromyClass = c.monodromyRepresentation.conjugacyClass := by
   rw [← ConnectedFiberNumberedCoverClass.forgetNumbering_mk, monodromyClass_forgetNumbering,
     ConnectedFiberNumberedCoverClass.monodromyRepresentation_mk]
@@ -115,10 +115,10 @@ theorem monodromyClass_eq_conjugacyClass_iff {C : ConnectedCoverClass x n}
     C.monodromyClass = ρ.conjugacyClass ↔
       ∃ c : ConnectedFiberNumberedCover x n,
         mk c.forgetNumbering = C ∧ c.monodromyRepresentation = ρ := by
-  refine ⟨fun h => ?_, fun ⟨c, hc, hρ⟩ => hc ▸ hρ ▸ monodromyClass_mk c⟩
+  refine ⟨fun h => ?_, fun ⟨c, hc, hρ⟩ => hc ▸ hρ ▸ monodromyClass_mk_forgetNumbering c⟩
   obtain ⟨N, rfl⟩ := forgetNumbering_surjective C
   obtain ⟨c, rfl⟩ := ConnectedFiberNumberedCoverClass.mk_surjective N
-  rw [ConnectedFiberNumberedCoverClass.forgetNumbering_mk, monodromyClass_mk,
+  rw [ConnectedFiberNumberedCoverClass.forgetNumbering_mk, monodromyClass_mk_forgetNumbering,
     MonoidHom.conjugacyClass_eq_iff] at h
   obtain ⟨k, hk⟩ := h
   refine ⟨k⁻¹ • c, by rw [ConnectedFiberNumberedCover.forgetNumbering_smul,
@@ -162,7 +162,7 @@ theorem conjugacyClass_mem_range_monodromyClass [LocallyPathConnectedSpace X]
     (hρ : MulAction.IsPretransitive ρ.range (Fin n)) :
     ρ.conjugacyClass ∈ Set.range monodromyClass := by
   obtain ⟨c, rfl⟩ := ConnectedFiberNumberedCover.exists_monodromyRepresentation_eq ρ hn hρ
-  exact ⟨mk c.forgetNumbering, monodromyClass_mk c⟩
+  exact ⟨mk c.forgetNumbering, monodromyClass_mk_forgetNumbering c⟩
 
 /-- Over a preconnected, locally path-connected, semilocally simply connected base, the conjugacy
 class of a representation is a monodromy class exactly when the degree is positive and the
@@ -193,9 +193,10 @@ theorem mem_range_monodromyClass_iff [LocallyPathConnectedSpace X]
     exact conjugacyClass_mem_range_monodromyClass hn hρ
 
 /-- **Moving the basepoint along a path pulls the monodromy class back** along the basepoint-change
-isomorphism `π₁(X, x₁) ≃* π₁(X, x₀)`; the connected-component membership needed to move the
-basepoint of an unnumbered cover is supplied by the path
-(`TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_basepointChange`). -/
+isomorphism `π₁(X, x₁) ≃* π₁(X, x₀)`. The connected-component membership needed to move the
+basepoint of an unnumbered cover comes from `γ` via `pathComponent_subset_component`. The
+numbered form of this result is
+`TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_basepointChange`. -/
 theorem monodromyClass_basepointChange {x₀ x₁ : X} (C : ConnectedCoverClass x₀ n)
     (γ : Path x₀ x₁) :
     (C.basepointChange
@@ -205,7 +206,8 @@ theorem monodromyClass_basepointChange {x₀ x₁ : X} (C : ConnectedCoverClass 
   obtain ⟨N, rfl⟩ := forgetNumbering_surjective C
   obtain ⟨c, rfl⟩ := ConnectedFiberNumberedCoverClass.mk_surjective N
   rw [ConnectedFiberNumberedCoverClass.forgetNumbering_mk, basepointChange_mk,
-    ← c.forgetNumbering_basepointChange γ, monodromyClass_mk, monodromyClass_mk,
+    ← c.forgetNumbering_basepointChange γ, monodromyClass_mk_forgetNumbering,
+    monodromyClass_mk_forgetNumbering,
     MonoidHom.ConjugacyClass.pullback_conjugacyClass,
     ConnectedFiberNumberedCover.monodromyRepresentation_basepointChange]
 
