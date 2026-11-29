@@ -15,11 +15,13 @@ import TauCeti.RingTheory.Artinian.Module
 /-!
 # The Ext criterion for dominant dimension
 
-Over a left Artinian ring `A` of positive left dominant dimension, a finitely generated module
-`M` has dominant dimension at least `n` exactly when `Extⁱ(T, M) = 0` for every `i < n` and
-every finitely generated `T` with `Hom(T, A) = 0`. In degree zero this tests whether `M` embeds
-into a finite power of a projective-injective module containing the regular module.
-The higher degrees follow by dimension shifting along a projective-injective coresolution.
+Over a left Artinian ring `A` of positive left dominant dimension, a finitely generated module `M`
+has dominant dimension at least `n` exactly when `Extⁱ(T, M) = 0` for every `i < n` and every
+finitely generated `T` with `Hom(T, A) = 0`. The forward implication holds over any ring and for
+every `T` with `Hom(T, A) = 0` (`ModuleCat.subsingleton_ext_of_natCast_le_dominantDimension`). In
+degree zero this tests whether `M` embeds into a finite power of a projective-injective module
+containing the regular module. The higher degrees follow by dimension shifting along a
+projective-injective coresolution.
 
 For the regular module the degree-zero test already holds. The resulting criterion for
 projective-injective dominant dimension over a left Artinian ring is an analogue of the
@@ -35,7 +37,7 @@ public section
 
 open CategoryTheory CategoryTheory.Abelian TauCeti
 
-universe u
+universe u v
 
 namespace ModuleCat
 
@@ -82,6 +84,22 @@ private theorem exists_mono_projective_injective_of_hom [IsArtinianRing A]
     (IsProjective.iff_projective (R := A) _).mp inferInstance,
     Module.injective_object_of_injective_module _ _⟩
 
+/-- **Dominant dimension at least `n` forces Ext vanishing below `n`.** Over any ring, if a
+finitely generated module `M` has dominant dimension at least `n`, then `Extⁱ(T, M) = 0` for every
+`i < n` and every module `T` with zero regular-module dual. -/
+theorem subsingleton_ext_of_natCast_le_dominantDimension [Small.{v} A] (M : ModuleCat.{v} A)
+    [Module.Finite A M] {n : ℕ} (h : (n : ℕ∞) ≤ dominantDimension M) (T : ModuleCat.{v} A)
+    (hT : Subsingleton (T →ₗ[A] A)) : ∀ i < n, Subsingleton (Ext T M i) := by
+  rw [natCast_le_dominantDimension_iff_of_finite] at h
+  induction n generalizing M with
+  | zero => exact fun i hi ↦ absurd hi (Nat.not_lt_zero i)
+  | succ n ih =>
+    obtain ⟨I, f, hf, ⟨hfin, hP, hI⟩, hc⟩ := ObjectProperty.isSyzygy_succ_iff_exists_mono.mp h
+    rintro (i | i) hi
+    · have := subsingleton_ext_of_projective_of_injective (I := I) hT 0
+      exact ⟨fun x y ↦ Ext.postcomp_mk₀_injective_of_mono T f (Subsingleton.elim _ _)⟩
+    · exact (subsingleton_ext_cokernel_iff f hT i).mp (ih _ hc i (Nat.lt_of_succ_lt_succ hi))
+
 /-- Over a left Artinian ring of positive dominant dimension, the cutoff `n` for a finitely
 generated module is equivalent to Ext vanishing in degrees below `n` against all finitely
 generated modules with zero regular-module dual. -/
@@ -90,22 +108,17 @@ theorem natCast_le_dominantDimension_iff_forall_subsingleton_ext [IsArtinianRing
     (n : ℕ∞) ≤ dominantDimension M ↔
       ∀ (T : ModuleCat.{u} A) [Module.Finite A T], Subsingleton (T →ₗ[A] A) →
         ∀ i < n, Subsingleton (Ext T M i) := by
+  refine ⟨fun h T _ hT ↦ subsingleton_ext_of_natCast_le_dominantDimension M h T hT, ?_⟩
   rw [natCast_le_dominantDimension_iff_of_finite]
   induction n generalizing M with
-  | zero => simp [ObjectProperty.isSyzygy_zero]
+  | zero => exact fun _ ↦ by simp [ObjectProperty.isSyzygy_zero]
   | succ n ih =>
+    intro h
     rw [ObjectProperty.isSyzygy_succ_iff_exists_mono]
-    constructor
-    · rintro ⟨I, f, hf, ⟨hfin, hP, hI⟩, hc⟩ T hfinT hT (i | i) hi
-      · have := subsingleton_ext_of_projective_of_injective (I := I) hT 0
-        exact ⟨fun x y ↦ Ext.postcomp_mk₀_injective_of_mono T f (Subsingleton.elim _ _)⟩
-      · exact (subsingleton_ext_cokernel_iff f hT i).mp
-          ((ih _).mp hc T hT i (Nat.lt_of_succ_lt_succ hi))
-    · intro h
-      obtain ⟨I, f, hf, hfin, hP, hI⟩ := exists_mono_projective_injective_of_hom hA M
-        fun T _ hT ↦ Ext.addEquiv₀.subsingleton_congr.mp (h T hT 0 (Nat.zero_lt_succ n))
-      exact ⟨I, f, hf, ⟨hfin, hP, hI⟩, (ih _).mpr fun T _ hT i hi ↦
-        (subsingleton_ext_cokernel_iff f hT i).mpr (h T hT (i + 1) (Nat.succ_lt_succ hi))⟩
+    obtain ⟨I, f, hf, hfin, hP, hI⟩ := exists_mono_projective_injective_of_hom hA M
+      fun T _ hT ↦ Ext.addEquiv₀.subsingleton_congr.mp (h T hT 0 (Nat.zero_lt_succ n))
+    exact ⟨I, f, hf, ⟨hfin, hP, hI⟩, ih _ fun T _ hT i hi ↦
+      (subsingleton_ext_cokernel_iff f hT i).mpr (h T hT (i + 1) (Nat.succ_lt_succ hi))⟩
 
 end ModuleCat
 
@@ -120,9 +133,10 @@ theorem succ_le_dominantDimension_iff_forall_subsingleton_ext {A : Type u} [Ring
     ((n + 1 : ℕ) : ℕ∞) ≤ dominantDimension A ↔
       ∀ (T : ModuleCat.{u} A) [Module.Finite A T], Subsingleton (T →ₗ[A] A) →
         ∀ i < n, Subsingleton (Ext T (ModuleCat.of A A) (i + 1)) := by
-  rw [dominantDimension_eq_dominantDimension_of,
-    ModuleCat.natCast_le_dominantDimension_iff_forall_subsingleton_ext hA]
-  refine ⟨fun h T _ hT i hi ↦ h T hT (i + 1) (Nat.succ_lt_succ hi), ?_⟩
+  rw [dominantDimension_eq_dominantDimension_of]
+  refine ⟨fun h T _ hT i hi ↦ ModuleCat.subsingleton_ext_of_natCast_le_dominantDimension _ h T hT
+    (i + 1) (Nat.succ_lt_succ hi), ?_⟩
+  rw [ModuleCat.natCast_le_dominantDimension_iff_forall_subsingleton_ext hA]
   rintro h T hfin hT (i | i) hi
   · exact Ext.addEquiv₀.subsingleton_congr.mpr
       (ModuleCat.homEquiv.subsingleton_congr.mpr hT)
