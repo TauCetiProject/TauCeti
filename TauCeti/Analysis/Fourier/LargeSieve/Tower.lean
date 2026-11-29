@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.GramMatrix
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Geometry.Convex.ConvexSpace.Defs
-public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs
 import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
@@ -18,6 +15,8 @@ The points are lists of positive-size blocks, graded by total size. At each leve
 positive semidefinite kernels are controlled on pivot cosets by a Poisson bound for
 unit blocks and a block bound for larger blocks. Off-diagonal pivot pairs are controlled
 by the lift and lattice-sum bounds.
+
+The tower data and hypotheses are defined in `TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs`.
 -/
 
 public section
@@ -27,213 +26,7 @@ open scoped BigOperators ComplexConjugate ComplexOrder InnerProductSpace Matrix 
 
 namespace TauCeti.LargeSieve
 
-/-- A list of blocks with pivots in `T`, indexed by the sum of its block sizes.
-In `snoc h hj t`, the last block has size `i - j` and starts at level `j + 1`. -/
-inductive Point (T : Type*) : ℕ → Type _
-  | nil : Point T 0
-  | snoc {i j : ℕ} (h : Point T j) (hj : j < i) (t : T) : Point T i
-
-namespace Point
-
-variable {T U : Type*}
-
-/-- Transform the pivots without changing the block sizes. -/
-def map (f : T → U) : {i : ℕ} → Point T i → Point U i
-  | _, .nil => .nil
-  | _, .snoc h hj t => .snoc (map f h) hj (f t)
-
-/-- A point lies in a pivot tower when every pivot lies in its block's finite pivot set. -/
-def Fits (S : ℕ → ℕ → Set T) : {i : ℕ} → Point T i → Prop
-  | _, .nil => True
-  | i, .snoc (j := j) h _ t => Fits S h ∧ t ∈ S (j + 1) (i - j)
-
-/-- Split a positive level by the level of the prefix, and then by the final pivot. -/
-def equivLast (i : ℕ) : Point T (i + 1) ≃ Σ j : Fin (i + 1), Point T j × T where
-  toFun
-    | .snoc h hj t => ⟨⟨_, hj⟩, h, t⟩
-  invFun x := .snoc x.2.1 x.1.isLt x.2.2
-  left_inv := by rintro ⟨⟩; rfl
-  right_inv := by rintro ⟨⟨j, hj⟩, h, t⟩; rfl
-
-private def equivZero : Point T 0 ≃ Unit where
-  toFun _ := ()
-  invFun _ := .nil
-  left_inv := by
-    intro p
-    cases p with
-    | nil => rfl
-    | snoc _ hj _ => omega
-  right_inv := by rintro ⟨⟩; rfl
-
-/-- There are finitely many points at a fixed level over a finite set of pivots. -/
-noncomputable def fintype [Fintype T] (i : ℕ) : Fintype (Point T i) :=
-  match i with
-  | 0 => Fintype.ofEquiv Unit equivZero.symm
-  | i + 1 => by
-    letI (j : Fin (i + 1)) : Fintype (Point T j) := fintype j
-    exact Fintype.ofEquiv _ (equivLast i).symm
-termination_by i
-decreasing_by exact j.isLt
-
-attribute [instance] fintype
-
-end Point
-
-/-- The data of a tower of height `L + 1` with `f` lattice coordinates and a finite string
-index type `W`. Regularization is indexed by the positive reals in the hypotheses. -/
-structure TowerData (E W : Type*) [Field E] (L f : ℕ) where
-  exponent : ℕ
-  absAt : Fin f → E → ℝ
-  letters : W → ℕ
-  empty : W
-  empty_letters : letters empty = 0
-  weight : W → ℝ
-  weight_pos : ∀ w, 0 < weight w
-  empty_weight : weight empty = 1
-  kernel : (i : ℕ) → Matrix (Point Eˣ i) (Point Eˣ i) ℂ
-  gram : ℝ → (i : ℕ) → W → Matrix (Point Eˣ i) (Point Eˣ i) ℂ
-  lattice : ℕ → ℕ → AddSubgroup E
-  supportLattice : ℕ → ℕ → AddSubgroup E
-  dualLattice : ℕ → AddSubgroup E
-  waveScale : ℕ → Fin f → ℝ
-  liftScale : ℕ → ℕ → Fin f → ℝ
-  error : ℕ → ℝ
-  separation : ℝ
-  volume : ℕ → ℕ → ℝ
-  frequency : ℝ → (i : ℕ) → W → (Y : Finset (Point Eˣ (i - 1))) →
-    Matrix Y Y ℂ → E → ℂ
-
-namespace TowerData
-
-variable {E W : Type*} [Field E] {L f : ℕ} (D : TowerData E W L f)
-
-/-- The product majorant for the wave or lift scales. -/
-noncomputable def majorant (r : Fin f → ℝ) (x : E) : ℝ :=
-  ∏ v, min 1 ((r v / D.absAt v x) ^ D.exponent)
-
-/-- The weighted pairing of a regularized Gram kernel and a matrix on a level. -/
-noncomputable def pairing (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i))
-    (κ : Matrix Y Y ℂ) : ℝ :=
-  (∑ p, ∑ q, κ p q * D.gram ε i w p q).re / D.weight w
-
-/-- The weighted pairing between two blocks with fixed final pivots. -/
-noncomputable def blockPairing (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W)
-    (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ) (t u : Eˣ) : ℂ :=
-  (∑ p, ∑ q, κ p q * D.gram ε i w (.snoc p hj t) (.snoc q hj u)) / (D.weight w : ℂ)
-
-/-- The diagonal slice of the tower kernel at a given final pivot. -/
-def slice {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ) : Matrix Y Y ℂ :=
-  (D.kernel i).submatrix (fun p : Y => Point.snoc p hj t) (fun p : Y => Point.snoc p hj t)
-
-/-- Restrict a kernel to a finite set. -/
-def restrict {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) : Matrix Y Y ℂ :=
-  M.submatrix Subtype.val Subtype.val
-
-/-- The pivots of a fixed coset in a given finite pivot set. -/
-noncomputable def cosetPivots (B : AddSubgroup E) (S : Finset Eˣ) (a : E ⧸ B) :
-    Finset Eˣ :=
-  open Classical in S.filter (fun t => QuotientAddGroup.mk (t : E) = a)
-
-/-- A probability vector uses only strings within the additional letter allowance. -/
-def stringBudget (w : W) (k : ℕ) (P : StdSimplex ℝ W) : Prop :=
-  ∀ u, D.letters w + k < D.letters u → P.weights u = 0
-
-/-- A probability vector on pairs uses only strings within the additional letter allowance. -/
-def pairBudget (w : W) (k : ℕ) (P : StdSimplex ℝ (W × W)) : Prop :=
-  ∀ u, D.letters w + k < max (D.letters u.1) (D.letters u.2) → P.weights u = 0
-
-/-- The lattice-sum allowance for the tower. -/
-noncomputable def latticeError (C₁ : ℝ) : ℝ :=
-  (C₁ * D.separation ^ (-((D.exponent : ℝ) - 5 / 2))) ^ f
-
-/-- The kernel on a fixed block size, with the prefix and final pivot as separate indices. -/
-def blockKernel {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (S : Finset Eˣ) :
-    Matrix (Y × S) (Y × S) ℂ :=
-  (D.kernel i).submatrix
-    (fun p : Y × S => Point.snoc p.1 hj p.2)
-    (fun p : Y × S => Point.snoc p.1 hj p.2)
-
-end TowerData
-
 open TowerData
-
-/-- The abstract support, periodicity, wave, Poisson, lift and block hypotheses.
-For a prefix at level `j` of a point at level `i`, the final block has size `i - j`. -/
-structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
-    (D : TowerData E W L f) (C₁ C₄ jmath : ℝ) : Prop where
-  exponent_ge : 4 ≤ D.exponent
-  separation_pos : 0 < D.separation
-  waveScale_pos : ∀ i v, 0 < D.waveScale i v
-  liftScale_pos : ∀ b s v, 0 < D.liftScale b s v
-  error_mem : ∀ i, D.error i ∈ Set.Icc (0 : ℝ) 1
-  volume_mem : ∀ b s, 1 ≤ b → 1 ≤ s → b + s ≤ L + 2 →
-    D.volume b s ∈ Set.Icc (0 : ℝ) (D.separation ^ (2 * f))⁻¹
-  kernel_pos : ∀ i ≤ L + 1, ∀ Y : Finset (Point Eˣ i), (restrict (D.kernel i) Y).PosSemidef
-  kernel_zero : D.kernel 0 .nil .nil = 1
-  gram_pos : ∀ ε > 0, ∀ i ≤ L + 1, ∀ w Y, (restrict (D.gram ε i w) Y).PosSemidef
-  support : ∀ {i j} (hj : j < i), i ≤ L + 1 →
-    ∀ (p q : Point Eˣ j) (t u : Eˣ), t ≠ u →
-    D.kernel i (.snoc p hj t) (.snoc q hj u) ≠ 0 →
-    (i ≠ L + 1 ∨ i - j ≠ 1) ∧ (↑t⁻¹ : E) - (↑u⁻¹ : E) ∈ D.supportLattice (j + 1) (i - j)
-  periodic : ∀ Sg : ℕ → ℕ → Finset Eˣ,
-    ∃ Th : (i j : ℕ) → Eˣ → Matrix (Point Eˣ j) (Point Eˣ j) ℂ,
-      ∀ {i j} (hj : j < i), i ≤ L + 1 →
-      ∀ (Y : Finset (Point Eˣ j)), (∀ p ∈ Y, p.Fits (fun b s => Sg b s)) →
-      (∀ t ∈ Sg (j + 1) (i - j),
-        (restrict (Th i j t) Y - D.slice hj Y t).PosSemidef) ∧
-      (∀ t ∈ Sg (j + 1) (i - j), ∀ u ∈ Sg (j + 1) (i - j),
-        QuotientAddGroup.mk (s := D.lattice (j + 1) (i - j)) (t : E) =
-          QuotientAddGroup.mk (u : E) →
-        restrict (Th i j t) Y = restrict (Th i j u) Y) ∧
-      (∀ S ⊆ Sg (j + 1) (i - j),
-        Set.InjOn (fun t : Eˣ => QuotientAddGroup.mk (s := D.lattice (j + 1) (i - j)) (t : E))
-          (S : Set Eˣ) →
-        (((1 + D.error i : ℝ) : ℂ) • restrict (D.kernel j) Y -
-          ∑ t ∈ S, restrict (Th i j t) Y).PosSemidef)
-  wave : ∀ ε > 0, ∀ i, 1 ≤ i → i ≤ L + 1 → ∀ w,
-    D.letters w + D.exponent ≤ 4 * D.exponent * (L + 1) →
-    ∃ P : Fin (2 ^ f) → StdSimplex ℝ W, (∀ a, D.stringBudget w D.exponent (P a)) ∧
-      ∀ (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ), κ.PosSemidef →
-        D.frequency ε i w Y κ 0 = (D.pairing ε w Y κ : ℂ) ∧
-        ∀ x ∈ D.dualLattice i, x ≠ 0 →
-          ∃ a, ‖D.frequency ε i w Y κ x‖ ≤ D.majorant (D.waveScale i) x *
-            ∑ u, (P a).weights u * D.pairing ε u Y κ
-  poisson : ∀ ε > 0, ∀ j, j + 1 ≤ L + 1 →
-    ∀ w (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ), κ.PosSemidef →
-    ∀ B : ℝ, (∀ S : Finset E, (∀ x ∈ S, x ∈ D.dualLattice (j + 1) ∧ x ≠ 0) →
-      ∑ x ∈ S, ‖D.frequency ε (j + 1) w Y κ x‖ ≤ B) →
-    ∀ (S : Finset Eˣ) (a : E ⧸ D.lattice (j + 1) 1),
-      ∑ t ∈ cosetPivots (D.lattice (j + 1) 1) S a,
-        (D.blockPairing ε (Nat.lt_succ_self j) w Y κ t t).re ≤
-        ‖D.frequency ε (j + 1) w Y κ 0‖ + B
-  lift : ∀ ε > 0, ∀ {i j} (hj : j < i), i ≤ L + 1 → (i ≠ L + 1 ∨ i - j ≠ 1) → ∀ w,
-    ∃ P : Fin (3 ^ f) → StdSimplex ℝ (W × W), (∀ a, D.pairBudget w D.exponent (P a)) ∧
-      ∀ (Y : Finset (Point Eˣ j)) (S : Finset Eˣ) (κ : Matrix (Y × S) (Y × S) ℂ),
-      κ.PosSemidef → ∀ t u : S, t ≠ u →
-      ∃ a, ‖D.blockPairing ε hj w Y (κ.submatrix (fun p => (p, t)) (fun q => (q, u)))
-        t u‖ ≤ D.majorant (D.liftScale (j + 1) (i - j)) ((↑(t.val)⁻¹ : E) - (↑(u.val)⁻¹ : E)) *
-          ∑ v, (P a).weights v * (
-            ((D.blockPairing ε hj v.1 Y (κ.submatrix (fun p => (p, t)) (fun q => (q, t)))
-              t t).re +
-             (D.blockPairing ε hj v.2 Y (κ.submatrix (fun p => (p, u)) (fun q => (q, u)))
-              u u).re) / 2)
-  block : ∀ ε > 0, ∀ {i j} (hj : j < i), i ≤ L + 1 → 2 ≤ i - j → ∀ w,
-    D.letters w + (i - j + 1) * D.exponent ≤ 4 * D.exponent * (L + 1) →
-    ∃ P : StdSimplex ℝ W, D.stringBudget w ((i - j + 1) * D.exponent) P ∧
-      ∀ (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ), κ.PosSemidef →
-      ∀ (S : Finset Eˣ) (a : E ⧸ D.lattice (j + 1) (i - j)),
-      ∑ t ∈ cosetPivots (D.lattice (j + 1) (i - j)) S a,
-        (D.blockPairing ε hj w Y κ t t).re ≤
-        C₄ ^ (f * (i - j)) * (∏ k ∈ Finset.Ico 1 (i - j), D.volume (j + 1) k) *
-          ∑ u, P.weights u * D.pairing ε u Y κ
-  wave_sum : ∀ i, 1 ≤ i → i ≤ L + 1 → ∀ S : Finset E,
-    (∀ x ∈ S, x ∈ D.dualLattice i ∧ x ≠ 0) →
-    ∑ x ∈ S, D.majorant (D.waveScale i) x ≤ D.latticeError C₁
-  lift_sum : ∀ {i j}, j < i → i ≤ L + 1 → (i ≠ L + 1 ∨ i - j ≠ 1) →
-    ∀ S : Finset E, (∀ x ∈ S, x ∈ D.supportLattice (j + 1) (i - j) ∧ x ≠ 0) →
-    ∑ x ∈ S, D.majorant (D.liftScale (j + 1) (i - j)) x ≤ D.latticeError C₁
-  level_zero : ∀ w, D.letters w ≤ 4 * D.exponent * (L + 1) →
-    Tendsto (fun ε => (D.gram ε 0 w .nil .nil).re / D.weight w) (𝓝[>] 0) (𝓝 jmath)
 
 private theorem Point.map_injective {T U : Type*} {g : T → U} (hg : Function.Injective g)
     {i : ℕ} : Function.Injective (Point.map g (i := i)) := by
@@ -270,6 +63,7 @@ private theorem fits_of_mem_towerLevel {T : Type*} (S : Finset T) {i : ℕ} {p :
     (hp : p ∈ towerLevel S i) : p.Fits (fun _ _ => (S : Set T)) := by
   obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hp
   clear hp
+  -- `towerEmbedding S i q` is by definition `Point.map Subtype.val q`.
   change (Point.map Subtype.val q).Fits _
   induction q with
   | nil => trivial
@@ -584,12 +378,14 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
       (fun p => (p, t)) (fun q => (q, u))) t u
   let d (v : W) (t : S) : ℝ := (N v t t).re
   have hd (v : W) (t : S) : 0 ≤ d v t := by
+    -- The diagonal entry `N v t t` is by definition the pairing with the slice at `t`.
     change 0 ≤ (D.blockPairing ε hj v Y (D.slice hj Y t) t t).re
     have hslice : (D.slice hj Y t).PosSemidef := by
       unfold slice
       exact (kernel_psd H hi).submatrix (fun p : Y => Point.snoc p.val hj t.val)
     exact diagonal_nonneg H hε hj hi v Y _ hslice t
   have hdA (v : W) (hv : D.letters v ≤ D.letters w + D.exponent) : ∑ t, d v t ≤ A := by
+    -- Unfold `d`, identifying the diagonal blocks with slices as in `hd`.
     change (∑ t : S, (D.blockPairing ε hj v Y (D.slice hj Y t.val) t.val t.val).re) ≤ A
     rw [Finset.sum_coe_sort (f := fun t => (D.blockPairing ε hj v Y (D.slice hj Y t) t t).re)]
     exact hdiag v hv
@@ -640,6 +436,7 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
       · simp only [he, ite_false, zero_add]
         by_cases hp : p (inv t - inv u)
         · obtain ⟨a, ha⟩ := hLift Y S _ hκ t u he
+          -- Fold the local abbreviations `N`, `m`, `inv` and `d` into the lift bound.
           change ‖N w t u‖ ≤ m (inv t - inv u) *
             ∑ v, (P a).weights v * ((d v.1 t + d v.2 u) / 2) at ha
           have hpos : 0 ≤ ∑ v, (P a).weights v * ((d v.1 t + d v.2 u) / 2) :=
@@ -687,6 +484,7 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
         mul_le_mul_of_nonneg_right (hcol u) (hG Prod.snd u)
       rw [← Finset.mul_sum] at hr hc
       linarith
+    -- The pairing of the block kernel is by definition the double sum of the entries of `N w`.
     change (∑ t, ∑ u, (N w t u).re) ≤ _
     refine (Finset.sum_le_sum fun t _ => Finset.sum_le_sum fun u _ => hentry t u).trans ?_
     simp only [Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
@@ -694,7 +492,8 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
     have hright := hgA Prod.snd (fun _ => le_max_right _ _)
     have herror := hmass.trans (mul_le_mul_of_nonneg_left (add_le_add hleft hright) hδ)
     nlinarith [hdA w (by omega)]
-  · change (∑ t, ∑ u, (N w t u).re) ≤ _
+  · -- The pairing of the block kernel is by definition the double sum of the entries of `N w`.
+    change (∑ t, ∑ u, (N w t u).re) ≤ _
     have heq (t u : S) : (N w t u).re = if t = u then d w t else 0 := by
       split_ifs with he
       · subst u
@@ -717,8 +516,10 @@ private theorem towerLevelEquiv_val {T : Type*} (S : Finset T) (i : ℕ) (p : Po
 private theorem towerSplit_val {T : Type*} (S : Finset T) (i : ℕ) (j : Fin (i + 1))
     (p : towerLevel S j) (t : S) :
     ((towerSplit S i).symm ⟨j, p, t⟩).val = Point.snoc p.val j.isLt t.val := by
+  -- By definition `(towerSplit S i).symm` reassembles the point with `towerLevelEquiv`.
   change (towerLevelEquiv S (i + 1) (.snoc ((towerLevelEquiv S j).symm p) _ t)).val = _
   rw [towerLevelEquiv_val]
+  -- `Point.map` of a `snoc` is by definition the `snoc` of the mapped prefix.
   change Point.snoc (Point.map Subtype.val ((towerLevelEquiv S j).symm p)) _ t.val = _
   congr 1
   exact congrArg Subtype.val ((towerLevelEquiv S j).apply_symm_apply p)
@@ -749,7 +550,7 @@ private theorem sqrt_matrixPair_le_sum {ι A : Type*} {B : A → Type*} [Fintype
   obtain ⟨M, hM⟩ := Matrix.posSemidef_iff_eq_conjTranspose_mul_self.mp (hK.hadamard hG)
   let v (p : ι) : EuclideanSpace ℂ ι := WithLp.toLp 2 (fun q => M q p)
   have hv (p q : ι) : ⟪v p, v q⟫_ℂ = K p q * G p q := by
-    change ⟪v p, v q⟫_ℂ = (K ⊙ G) p q
+    rw [← Matrix.hadamard_apply]
     rw [hM, EuclideanSpace.inner_toLp_toLp]
     simp only [dotProduct, Matrix.mul_apply, Matrix.conjTranspose_apply, Pi.star_apply, mul_comm]
   have hid := sqrt_matrixPair_eq_norm (w := w) v hv (id : ι → ι)
@@ -797,6 +598,7 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   let K := restrict (D.kernel (i + 1)) Yi
   have hsplit := sqrt_matrixPair_le_sum (towerSplit S i)
     (H.gram_pos ε hε (i + 1) hi w Yi) (H.kernel_pos (i + 1) hi Yi) (D.weight w)
+  -- Fold the restricted kernels into their local names `G` and `K`.
   change √(matrixPair G K (D.weight w)) ≤ _ at hsplit ⊢
   apply hsplit.trans
   apply Finset.sum_le_sum
@@ -817,6 +619,7 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
         M (Point.snoc p.1.val j.isLt p.2.val) (Point.snoc q.1.val j.isLt q.2.val) := by
       rcases p with ⟨p, t⟩
       rcases q with ⟨q, u⟩
+      -- Unfold the submatrix entry at the pairs `(p, t)` and `(q, u)`.
       change M ((towerSplit S i).symm ⟨j, p, t⟩).val ((towerSplit S i).symm ⟨j, q, u⟩).val = _
       rw [towerSplit_val, towerSplit_val]
     simp only [G, K, matrixPair, heq, blockPairing, blockKernel, Matrix.submatrix_apply,
@@ -844,12 +647,12 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   by_cases hs : i + 1 - (j : ℕ) = 1
   · have hj : j = ⟨i, Nat.lt_succ_self i⟩ := by
       apply Fin.ext
-      change (j : ℕ) = i
+      dsimp only
       have := j.isLt
       omega
     subst j
     have hbudget := hb u hu
-    change D.letters u + (i + 1 - i + 1) * D.exponent ≤ _ at hbudget
+    dsimp only at hbudget
     have hunit : i + 1 - i = 1 := by omega
     rw [hunit] at hbudget
     have hbefore : D.letters u + D.exponent ≤ 4 * D.exponent * (L + 1 - i) := by
@@ -1001,6 +804,7 @@ private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
     exact mul_le_mul_of_nonneg_right
       (mul_le_mul (pow_le_pow_right₀ (by linarith) (Nat.mul_le_mul_left _ hj))
         (errorProduct_mono H hj) (by linarith [hP j]) (by positivity)) hJ
+  -- Restate the goal with the local bound `M` folded in.
   change ∀ i ≤ L + 1, ∀ w, _ → energy D ε S i w ≤ M i
   intro n
   induction n using Nat.strong_induction_on with
@@ -1116,6 +920,7 @@ private theorem coefficient_sum_le {ι F : Type*} [Fintype ι] [NormedAddCommGro
     apply congrArg Complex.re
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+    -- Unfold the entries of the transposed Gram matrix and of `B ρ`.
     change ⟪c ρ q • V q, c ρ p • V p⟫_ℂ = (c ρ p * conj (c ρ q)) * ⟪V q, V p⟫_ℂ
     rw [inner_smul_left, inner_smul_right]
     ring
@@ -1128,6 +933,7 @@ private theorem coefficient_sum_le {ι F : Type*} [Fintype ι] [NormedAddCommGro
     · rw [hG p q hk]
       rfl
   simp_rw [hs]
+  -- Each summand is by definition `matrixPairLinear A 1 (B ρ)`.
   change (∑ ρ ∈ R, matrixPairLinear A 1 (B ρ)) ≤ _
   rw [← map_sum, ← heq]
   exact matrixPair_mono hA hK zero_le_one
@@ -1156,6 +962,7 @@ private theorem budget_scale {L f : ℕ} (hf : 1 ≤ f) {c θ : ℝ} (hc : 1 ≤
   · push_cast
     linarith only [hmul, hLA]
   · push_cast
+    -- Fold the local abbreviations `a` and `A` back into the goal.
     change 2 * (2 * ((L : ℝ) + 1) * (6 * a)) ≤ 128 * c * ((L : ℝ) + 1) * A
     calc
       _ ≤ ((L : ℝ) + 1) * (128 * a) := by
@@ -1208,6 +1015,7 @@ private theorem finite_coefficient_bound {E W F : Type*} [Field E] [Fintype W]
       Finset.sum_coe_sort Y (fun p => c ρ p • V p)
     simp only [hsum] at hcoeff
     rw [← D.empty_weight] at hcoeff
+    -- The right side of `hcoeff` is by definition the top-level energy of the empty string.
     change _ ≤ energy D ε S (L + 1) D.empty at hcoeff
     exact hcoeff.trans <|
       (finite_iteration H hε h₁ h₄ S ht hc₁ hc₄ ha' hJ hz (L + 1) le_rfl D.empty
@@ -1262,6 +1070,7 @@ theorem tower_inequality (C₁ C₄ : ℝ) (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C�
     have hs : Summable (fun p => c ρ p • V p) :=
       (by simpa only [norm_smul] using hc ρ : Summable (fun p => ‖c ρ p • V p‖)).of_norm
     exact ((hs.hasSum.comp (towerLevel_tendsto (L + 1))).norm).pow 2
+  -- Fold the local constant `B` into the goal.
   change _ ≤ B * jmath
   apply le_of_tendsto' htend
   intro S
