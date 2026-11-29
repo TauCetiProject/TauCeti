@@ -100,10 +100,9 @@ theorem exists_weight_of_finiteIndex_ker_unitCharacter (n : AlgebraicInfinityTyp
   refine exists_weight_of_log_sum_eq_zero n fun u ↦ ?_
   have hu := n.unitCharacter.ker.pow_index_mem u
   rw [MonoidHom.mem_ker, map_pow] at hu
-  have hn := congrArg (fun z : ℂˣ ↦ Real.log ‖(z : ℂ)‖) hu
-  simp only [Units.val_pow_eq_pow_val, norm_pow, Real.log_pow, Units.val_one, norm_one,
-    Real.log_one] at hn
-  exact (mul_eq_zero.mp hn).resolve_left (Nat.cast_ne_zero.mpr h.index_ne_zero)
+  have hpow : (n.unitCharacter u : ℂ) ^ n.unitCharacter.ker.index = 1 := by
+    simpa only [Units.val_pow_eq_pow_val, Units.val_one] using congrArg Units.val hu
+  rw [Complex.norm_eq_one_of_pow_eq_one hpow h.index_ne_zero, Real.log_one]
 
 end Weight
 
@@ -271,12 +270,10 @@ theorem finiteIndex_ker_unitCharacter_iff [IsTotallyComplex K] (n : AlgebraicInf
   rintro (⟨hE, n₀, rfl, w, hw⟩ | ⟨_, a, ha⟩)
   · have : n₀.unitCharacter.ker.FiniteIndex := n₀.finiteIndex_ker_unitCharacter_of_isCMField hw
     let norm := Units.map (NumberField.RingOfIntegers.norm (L := K) (maximalRealOrCMSubfield K))
-    have hker : (n₀.baseChange K).unitCharacter.ker = n₀.unitCharacter.ker.comap norm := by
-      ext u
-      simp [norm]
-    refine ⟨?_⟩
-    rw [hker, Subgroup.index_comap]
-    exact mt Subgroup.index_eq_zero_of_relIndex_eq_zero Subgroup.index_ne_zero
+    have hchar : (n₀.baseChange K).unitCharacter = n₀.unitCharacter.comp norm :=
+      MonoidHom.ext fun u ↦ unitCharacter_baseChange n₀ u
+    rw [hchar, ← MonoidHom.comap_ker]
+    infer_instance
   · rw [n.unitCharacter_eq_one_of_constant ha, MonoidHom.ker_one]
     infer_instance
 

@@ -226,20 +226,12 @@ theorem unitCharacter_baseChange [NumberField K] [NumberField L]
   rw [hcoe]
   rw [← Finset.prod_fiberwise Finset.univ (fun σ : L →+* ℂ ↦ σ.comp (algebraMap K L))]
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ K L
-  have : IsAlgClosed (Codomain τ) := Complex.isAlgClosed
-  have hnorm : (∏ σ : ComplexEmbedding.Extension L τ, σ.val (u : L)) =
-      τ (Algebra.norm K (u : L)) := by
-    rw [← Fintype.prod_equiv (ComplexEmbedding.Extension.equivAlgHom L τ).symm
-        (fun σ ↦ Codomain.equiv τ (σ (u : L))) _
-        (fun σ ↦ (ComplexEmbedding.Extension.equivAlgHom_symm_apply σ _).symm),
-      ← map_prod, ← Algebra.norm_eq_prod_embeddings, Codomain.equiv_algebraMap]
   calc
     _ = (∏ σ : L →+* ℂ with σ.comp (algebraMap K L) = τ, σ (u : L)) ^ n τ := by
       rw [← Finset.prod_zpow]
       exact Finset.prod_congr rfl fun σ hσ ↦ by rw [(Finset.mem_filter.mp hσ).2]
     _ = _ := by
-      rw [← hnorm]
+      rw [← ComplexEmbedding.Extension.prod_apply (σ := τ), finprod_eq_prod_of_fintype]
       congr 1
       refine Finset.prod_subtype _ (fun σ ↦ ?_) _
       simp [ComplexEmbedding.liesOver_iff]
