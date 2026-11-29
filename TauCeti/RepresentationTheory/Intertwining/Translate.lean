@@ -69,14 +69,24 @@ theorem range_translateComp (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g :
 
 end Semiring
 
+section CommSemiring
+
+variable {A G U V W : Type*} [CommSemiring A] [Monoid G]
+  [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- Scaling the intertwiner scales the translated composite by the same scalar. -/
+@[simp] theorem translateComp_smul (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g : G) :
+    (c • f).translateComp P g = c • f.translateComp P g := by
+  rw [translateComp, toLinearMap_smul, LinearMap.smul_comp, translateComp]
+
 /-- The image of the translated composite after scaling the intertwiner by a unit is the
 translate of the unscaled composite's image. -/
-theorem range_translateComp_of_isUnit {A G U V W : Type*} [CommSemiring A] [Monoid G]
-    [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
-    [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
-    (f : IntertwiningMap ρ σ) {c : A} (hc : IsUnit c) (P : U →ₗ[A] V) (g : G) :
+theorem range_translateComp_of_isUnit (f : IntertwiningMap ρ σ) {c : A} (hc : IsUnit c)
+    (P : U →ₗ[A] V) (g : G) :
     ((c • f).translateComp P g).range = (f.toLinearMap.comp P).range.map (σ g) := by
-  rw [range_translateComp, toLinearMap_smul, LinearMap.smul_comp,
-    LinearMap.range_smul_of_isUnit _ hc]
+  rw [translateComp_smul, LinearMap.range_smul_of_isUnit _ hc, range_translateComp]
+
+end CommSemiring
 
 end Representation.IntertwiningMap
