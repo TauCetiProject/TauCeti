@@ -515,22 +515,10 @@ theorem meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul_smul 
       siegelPowerCuspExponent N
         (v ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
           Matrix (Fin 2) (Fin 2) (ZMod N))) := by
-  let e := (Matrix.GeneralLinearGroup.toLin
-    (Matrix.SpecialLinearGroup.toGL
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).transpose)).toLinearEquiv
-  have he_apply (w : Fin 2 → ZMod N) :
-      e w = w ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
-        Matrix (Fin 2) (Fin 2) (ZMod N)) := by
-    dsimp only [e]
-    rw [LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-      Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
-    change ((Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
-      Matrix (Fin 2) (Fin 2) (ZMod N))ᵀ *ᵥ w) = _
-    rw [Matrix.mulVec_transpose]
+  let e := (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).vecMulLinearEquiv
   have hev : v ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
       Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
-    rw [← he_apply v, ← map_zero e]
-    exact e.injective.ne hv
+    simpa [e] using e.injective.ne hv
   simp_rw [siegelFunction_zmod_pow_twelve_mul_smul (dvd_mul_left N 6) v γ]
   exact meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul hev
 

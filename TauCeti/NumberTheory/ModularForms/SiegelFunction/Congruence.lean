@@ -217,21 +217,15 @@ theorem prod_comp_siegelFunction_zmod_pow_twelve_mul_smul {M : Type*} [CommMonoi
         H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) ↑(γ • τ) ^ (12 * k)) =
       ∏ v ∈ (Finset.univ : Finset (Fin 2 → ZMod N)).erase 0,
         H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * k)) := by
-  let e := (Matrix.GeneralLinearGroup.toLin
-    (Matrix.SpecialLinearGroup.toGL
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).transpose)).toLinearEquiv
+  let e := (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).vecMulLinearEquiv
   exact Finset.prod_univ_erase_equiv e.toEquiv (map_zero e)
     (fun v ↦ H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) ↑(γ • τ) ^ (12 * k)))
     (fun w ↦ H (siegelFunction (fun i ↦ ((w i).val : ℝ) / N) τ ^ (12 * k)))
     fun v _ ↦ by
       rw [siegelFunction_zmod_pow_twelve_mul_smul hk]
-      dsimp only [e]
-      rw [LinearEquiv.coe_toEquiv, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-        Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
-      change _ = H (siegelFunction (fun i ↦
-        ((((Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
-          Matrix (Fin 2) (Fin 2) (ZMod N))ᵀ *ᵥ v) i).val : ℝ) / N) τ ^ (12 * k))
-      rw [Matrix.mulVec_transpose]
+      exact congrArg (fun x : Fin 2 → ZMod N ↦
+        H (siegelFunction (fun i ↦ ((x i).val : ℝ) / N) τ ^ (12 * k)))
+        (Matrix.SpecialLinearGroup.vecMulLinearEquiv_apply _ v).symm
 
 /-- For `[NeZero N]` and `τ` in the upper half-plane, `g_{a/N}(τ) = 0` if and only if
 `a ≡ 0 (mod N)`. -/

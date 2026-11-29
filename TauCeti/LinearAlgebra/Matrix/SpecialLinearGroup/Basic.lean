@@ -78,6 +78,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.toGL_neg`: likewise `toGL (-g) = -toGL g`.
 * `Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: right multiplication of row vectors
   by `g` is inverted by `g⁻¹`.
+* `Matrix.SpecialLinearGroup.vecMulLinearEquiv`: right multiplication of row vectors by
+  `g ∈ SL(n, R)` as a linear equivalence on `n → R`.
 * `Matrix.SpecialLinearGroup.sum_comp_vecMul`: over a finite ring, this right multiplication
   leaves sums over all row vectors unchanged.
 * `Matrix.SpecialLinearGroup.vecMul_map_mul` and
@@ -243,18 +245,27 @@ theorem vecMul_eq_iff_eq_vecMul_inv {R : Type*} [CommRing R] {n : Type*} [Fintyp
     a ᵥ* (g : Matrix n n R) = y ↔ a = y ᵥ* ((g⁻¹ : SpecialLinearGroup n R) : Matrix n n R) := by
   simpa [← map_inv] using GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv (toGL g) a y
 
+/-- Right multiplication of row vectors by `g ∈ SL(n, R)` as a linear equivalence on `n → R`. -/
+def vecMulLinearEquiv {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+    (g : SpecialLinearGroup n R) : (n → R) ≃ₗ[R] (n → R) :=
+  (Matrix.GeneralLinearGroup.toLin (toGL g.transpose)).toLinearEquiv
+
+/-- Applying `g.vecMulLinearEquiv` to a row vector multiplies it on the right by `g`. -/
+@[simp]
+theorem vecMulLinearEquiv_apply {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+    (g : SpecialLinearGroup n R) (a : n → R) :
+    g.vecMulLinearEquiv a = a ᵥ* (g : Matrix n n R) := by
+  change (Matrix.GeneralLinearGroup.toLin (toGL g.transpose)).toLinearEquiv a = _
+  rw [LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Matrix.GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply, coe_GL_coe_matrix, coe_transpose, Matrix.mulVec_transpose]
+
 /-- Right multiplication of row vectors by `g ∈ SL(n, R)` permutes `n → R`, so it does not change
 a sum over all row vectors when `R` is finite. -/
 theorem sum_comp_vecMul {R : Type*} [CommRing R] [Fintype R] {n : Type*} [Fintype n]
     [DecidableEq n] {M : Type*} [AddCommMonoid M] (F : (n → R) → M)
     (g : SpecialLinearGroup n R) :
-    ∑ a, F (a ᵥ* (g : Matrix n n R)) = ∑ a, F a := by
-  let e := (Matrix.GeneralLinearGroup.toLin (toGL g.transpose)).toLinearEquiv
-  exact Fintype.sum_equiv e.toEquiv _ _ fun a ↦ by
-    rw [LinearEquiv.coe_toEquiv, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-      Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
-    change F (a ᵥ* (g : Matrix n n R)) = F ((g : Matrix n n R)ᵀ *ᵥ a)
-    rw [Matrix.mulVec_transpose]
+    ∑ a, F (a ᵥ* (g : Matrix n n R)) = ∑ a, F a :=
+  Fintype.sum_equiv g.vecMulLinearEquiv.toEquiv _ _ fun _ ↦ by simp
 
 /-- The right action of a special linear group on row vectors, through a ring homomorphism of the
 entries, composes as a right action: `r (g h) = (r g) h`. -/
