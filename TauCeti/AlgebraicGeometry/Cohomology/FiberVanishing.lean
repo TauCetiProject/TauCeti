@@ -14,9 +14,9 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 Let `R` be a Noetherian ring, `X` a quasi-compact scheme over `R` with affine diagonal (for
 instance a separated one), and `M` a quasi-coherent sheaf on `X` with stalks flat over `R` whose
 cohomology modules `Hⁿ(X, M)` are finitely generated, as for a coherent sheaf flat over `R` on a
-proper scheme. For a prime `p` of `R`, write `X_p = X ×_R κ(p)` for the fibre and `M_p` for the
-pullback of `M` to it. Fix a degree `n` and suppose that `Hⁿ(X_p, M_p) = 0` for every `p`. Then,
-with no reducedness hypothesis on `R`:
+proper scheme. For a maximal ideal `m` of `R`, write `X_m = X ×_R κ(m)` for the fibre over the
+closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and suppose that
+`Hⁿ(X_m, M_m) = 0` for every `m`. Then, with no reducedness hypothesis on `R`:
 
 * `Hⁿ` vanishes after every base change: for every `R`-algebra `R'`, with `Y = X ×_R R'` and
   projection `g : Y ⟶ X`, `Hⁿ(Y, g^* M) = 0`
@@ -30,8 +30,8 @@ with no reducedness hypothesis on `R`:
 
 All declarations are in the namespace `TauCeti.AlgebraicGeometry`.
 
-For a family of curves, vanishing of `H¹` on every fibre therefore makes `H⁰` locally free with
-formation commuting with every base change, over any Noetherian base. Grauert's theorem
+For a family of curves, vanishing of `H¹` on every closed fibre therefore makes `H⁰` locally free
+with formation commuting with every base change, over any Noetherian base. Grauert's theorem
 (`TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_pullback_of_succ`) gives the
 same conclusions for any locally constant fibre dimension, but needs `R` reduced.
 
@@ -41,7 +41,7 @@ companions) to the bounded complex `P` of finite projective `R`-modules computin
 of every base change of `M`
 (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`).
 The fibres in the hypotheses are the concrete pullbacks
-`pullback (X ↘ Spec R) (Spec κ(p) ⟶ Spec R)`; the base change statements accept any pullback
+`pullback (X ↘ Spec R) (Spec κ(m) ⟶ Spec R)`; the base change statements accept any pullback
 square.
 
 ## References
@@ -73,17 +73,17 @@ private lemma subsingleton_homology_extendScalars_residueField
         (Spec.map (CommRingCat.ofHom (algebraMap R R'))) → ∀ n : ℕ,
       Nonempty ((((ModuleCat.extendScalars.{u, u, u} (algebraMap R R')).mapHomologicalComplex
         _).obj P).homology n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n))
-    {n : ℕ} (h : ∀ p : PrimeSpectrum R, Subsingleton
+    {n : ℕ} (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n))
-    (p : PrimeSpectrum R) :
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) n))
+    (I : Ideal R) [I.IsMaximal] :
     Subsingleton (((Functor.mapHomologicalComplex
-      (ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)) _).obj P).homology
+      (ModuleCat.extendScalars (algebraMap R I.ResidueField)) _).obj P).homology
         (n : ℤ)) := by
-  obtain ⟨e⟩ := hPY p.asIdeal.ResidueField (pullback (X ↘ Spec (.of R))
-    (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) _
+  obtain ⟨e⟩ := hPY I.ResidueField (pullback (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) _
     (IsPullback.of_hasPullback _ _) n
-  have := h p
+  have := h I
   exact e.toEquiv.subsingleton
 
 variable [IsNoetherianRing R] [CompactSpace X]
@@ -95,13 +95,13 @@ include hM hfin
 
 /-- **Fibre vanishing: cohomology vanishes after every base change.** Let `R` be a Noetherian ring,
 `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on `X` with
-stalks flat over `R` and finitely generated cohomology. If `Hⁿ(X_p, M_p) = 0` for every prime `p`
-of `R`, then `Hⁿ(Y, g^* M) = 0` for every `R`-algebra `R'` and every base change
+stalks flat over `R` and finitely generated cohomology. If `Hⁿ(X_m, M_m) = 0` for every maximal
+ideal `m` of `R`, then `Hⁿ(Y, g^* M) = 0` for every `R`-algebra `R'` and every base change
 `Y = X ×_R R'` with projection `g : Y ⟶ X`. -/
 theorem subsingleton_cohomology_pullback_of_forall_subsingleton_cohomology_fiber {n : ℕ}
-    (h : ∀ p : PrimeSpectrum R, Subsingleton
+    (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n))
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) n))
     (R' : Type u) [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
     {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
@@ -118,12 +118,12 @@ theorem subsingleton_cohomology_pullback_of_forall_subsingleton_cohomology_fiber
 
 /-- **Fibre vanishing: cohomology vanishes.** Let `R` be a Noetherian ring, `X` a quasi-compact
 scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on `X` with stalks flat over
-`R` and finitely generated cohomology. If `Hⁿ(X_p, M_p) = 0` for every prime `p` of `R`, then
-`Hⁿ(X, M) = 0`. -/
+`R` and finitely generated cohomology. If `Hⁿ(X_m, M_m) = 0` for every maximal ideal `m` of `R`,
+then `Hⁿ(X, M) = 0`. -/
 theorem subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber {n : ℕ}
-    (h : ∀ p : PrimeSpectrum R, Subsingleton
+    (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n)) :
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) n)) :
     Subsingleton (Cohomology M n) := by
   obtain ⟨P, -, hP, hPX, hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback_of_compactSpace M hM hfin
@@ -138,12 +138,12 @@ theorem subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber {n : ℕ
 /-- **Fibre vanishing: the previous cohomology commutes with base change.** Let `R` be a
 Noetherian ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent
 sheaf on `X` with stalks flat over `R` and finitely generated cohomology. If
-`Hⁿ⁺¹(X_p, M_p) = 0` for every prime `p` of `R`, then for every `R`-algebra `R'` and every base
-change `Y = X ×_R R'` with projection `g : Y ⟶ X`, `Hⁿ(Y, g^* M) ≅ R' ⊗_R Hⁿ(X, M)`. -/
+`Hⁿ⁺¹(X_m, M_m) = 0` for every maximal ideal `m` of `R`, then for every `R`-algebra `R'` and every
+base change `Y = X ×_R R'` with projection `g : Y ⟶ X`, `Hⁿ(Y, g^* M) ≅ R' ⊗_R Hⁿ(X, M)`. -/
 theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton {n : ℕ}
-    (h : ∀ p : PrimeSpectrum R, Subsingleton
+    (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) (n + 1)))
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) (n + 1)))
     (R' : Type u) [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
     {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
@@ -163,13 +163,13 @@ theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton {
 
 /-- **Fibre vanishing in degree one: global sections are locally free.** Let `R` be a Noetherian
 ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on
-`X` with stalks flat over `R` and finitely generated cohomology. If `H¹(X_p, M_p) = 0` for every
-prime `p` of `R`, then `H⁰(X, M)` is a projective `R`-module; its formation commutes with every
-base change by `nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton`. -/
+`X` with stalks flat over `R` and finitely generated cohomology. If `H¹(X_m, M_m) = 0` for every
+maximal ideal `m` of `R`, then `H⁰(X, M)` is a projective `R`-module; its formation commutes with
+every base change by `nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton`. -/
 theorem projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
-    (h : ∀ p : PrimeSpectrum R, Subsingleton
+    (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 1)) :
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) 1)) :
     Module.Projective R (Cohomology M 0) := by
   obtain ⟨P, hP₀, hP, hPX, hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback_of_compactSpace M hM hfin
