@@ -110,8 +110,7 @@ theorem isProjectiveLimit_naturalExtensionSequenceLaw (hT : MeasurePreserving T 
 end Probability
 
 /-- Each coordinate of any realization of the finite-window family has the original law. -/
-theorem measurePreserving_eval_of_naturalExtensionWindowLaw (hT : Measurable T)
-    {ρ : Measure (ℕ → X)}
+theorem measurePreserving_eval_of_naturalExtensionWindowLaw {ρ : Measure (ℕ → X)}
     (hρ : IsProjectiveLimit ρ (naturalExtensionWindowLaw μ T)) (n : ℕ) :
     MeasurePreserving (fun x : ℕ → X ↦ x n) ρ μ := by
   let I : Finset ℕ := {n}
@@ -119,13 +118,17 @@ theorem measurePreserving_eval_of_naturalExtensionWindowLaw (hT : Measurable T)
   have h : (fun x : ℕ → X ↦ x n) = (fun y : I → X ↦ y i) ∘ I.restrict := rfl
   have hr : Measurable (I.restrict : (ℕ → X) → I → X) :=
     measurable_pi_iff.2 fun j ↦ measurable_pi_apply j.val
+  -- Every index of a singleton window is its maximum, so only the zeroth iterate occurs.
+  have hw : naturalExtensionWindow T I = fun x _ ↦ x := by
+    funext x j
+    have hj : j.val = n := Finset.mem_singleton.1 j.property
+    simp [naturalExtensionWindow_apply, I, hj]
+  have hm : Measurable (fun (x : X) (_ : I) ↦ x) :=
+    measurable_pi_iff.2 fun _ ↦ measurable_id
   refine ⟨measurable_pi_apply n, ?_⟩
   rw [h, ← Measure.map_map (measurable_pi_apply i) hr, hρ I, naturalExtensionWindowLaw_def,
-    Measure.map_map (measurable_pi_apply i) (measurable_naturalExtensionWindow hT I)]
-  have he : (fun y : I → X ↦ y i) ∘ naturalExtensionWindow T I = id := by
-    funext y
-    simp [I, i]
-  rw [he, Measure.map_id]
+    hw, Measure.map_map (measurable_pi_apply i) hm]
+  exact Measure.map_id
 
 /-- A sequence drawn from the finite-window laws satisfies all backward compatibility equations
 almost surely. -/
@@ -155,7 +158,7 @@ theorem ae_naturalExtensionCompatibility_of_projectiveLimit [MeasurableEq X] (hT
 theorem measurePreserving_eval_naturalExtensionSequenceLaw
     [StandardBorelSpace X] [IsProbabilityMeasure μ] (hT : MeasurePreserving T μ μ) (n : ℕ) :
     MeasurePreserving (fun x : ℕ → X ↦ x n) (naturalExtensionSequenceLaw hT) μ :=
-  measurePreserving_eval_of_naturalExtensionWindowLaw hT.measurable
+  measurePreserving_eval_of_naturalExtensionWindowLaw
     (isProjectiveLimit_naturalExtensionSequenceLaw hT) n
 
 /-- The canonical law is concentrated on compatible backward sequences. -/
