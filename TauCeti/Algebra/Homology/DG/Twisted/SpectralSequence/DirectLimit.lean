@@ -248,6 +248,25 @@ noncomputable def indexSpectralSequenceFunctorObjSecondPageXIso (i : ι) (a b : 
   S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i 3 le_rfl (a, b) ≪≫
     (S.m i).indexSpectralSequenceSecondPageXIso hM a b
 
+/-- `indexSpectralSequenceFunctorObjSecondPageXIso` is `indexSpectralSequenceFunctorObjPageXIso`
+followed by `TauCeti.TwistingCocycle.indexSpectralSequenceSecondPageXIso`. -/
+@[reassoc]
+theorem indexSpectralSequenceFunctorObjSecondPageXIso_hom (i : ι) (a b : ℤ) :
+    (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).hom =
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i 3 le_rfl (a, b)).hom ≫
+        ((S.m i).indexSpectralSequenceSecondPageXIso hM a b).hom :=
+  (rfl)
+
+/-- The inverse of `indexSpectralSequenceFunctorObjSecondPageXIso` is that of
+`TauCeti.TwistingCocycle.indexSpectralSequenceSecondPageXIso` followed by that of
+`indexSpectralSequenceFunctorObjPageXIso`. -/
+@[reassoc]
+theorem indexSpectralSequenceFunctorObjSecondPageXIso_inv (i : ι) (a b : ℤ) :
+    (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).inv =
+      ((S.m i).indexSpectralSequenceSecondPageXIso hM a b).inv ≫
+        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i 3 le_rfl (a, b)).inv :=
+  (rfl)
+
 /-- **On the second page, the maps of `indexSpectralSequenceFunctor` are the classical
 continuation maps**: under the identifications `indexSpectralSequenceFunctorObjSecondPageXIso`, the
 map of `i ≤ j` at `(a, b)` is the map induced on homology in degree `b + 1` by the classical
@@ -260,8 +279,9 @@ theorem indexSpectralSequenceFunctor_map_hom_three_f_comp_secondPageXIso_hom {i 
       (S.indexSpectralSequenceFunctorObjSecondPageXIso hM h𝒜 i a b).hom ≫
         HomologicalComplex.homologyMap (ContinuationCocycle.indexClassicalMap hM
           (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) (a + 2 * b + 1)) (b + 1) := by
-  simp only [indexSpectralSequenceFunctorObjSecondPageXIso, Iso.trans_hom, Category.assoc]
-  rw [indexSpectralSequenceFunctor_map_hom_f_assoc,
+  rw [indexSpectralSequenceFunctorObjSecondPageXIso_hom,
+    indexSpectralSequenceFunctorObjSecondPageXIso_hom, Category.assoc,
+    indexSpectralSequenceFunctor_map_hom_f_assoc,
     ContinuationCocycle.indexSpectralSequenceMap_hom_three_f_comp_secondPageXIso_hom]
 
 /-- **The classical continuation map of `i ≤ i` is the identity on homology**: the continuation
