@@ -120,7 +120,7 @@ private theorem lipschitzPushforward_simplexCurrent_subdivision_of_lipschitzWith
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   rw [lipschitzPushforward_smul]
   congr 1
-  exact lipschitzPushforward_vertexCurrent (BarycentricSubdivision.vertex π) hf
+  exact lipschitzPushforward_vertexCurrent (BarycentricSubdivision.vertex π) hf.lipschitzOnWith
 
 /-- Pushing an oriented simplex forward along a map Lipschitz on the closed simplex agrees with
 the signed sum of the pushed-forward barycentric pieces. -/

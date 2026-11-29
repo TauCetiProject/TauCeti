@@ -43,19 +43,10 @@ local notation "Cur[" p ", " q "]" =>
 def vertexCurrent (v : V[k, m]) : Cur[k, m] :=
   lipschitzPushforward (simplexCurrent k ⊤) (coordinateAffineMap v)
 
-/-- Pushing an affine simplex current along a globally Lipschitz map composes its
-coordinate parametrization. -/
-theorem lipschitzPushforward_vertexCurrent {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {Ω : Opens F} {f : D[m] → F} {K : ℝ≥0}
-    (v : V[k, m]) (hf : LipschitzWith K f) :
-    (lipschitzPushforward (vertexCurrent v) f : 𝓓(Ω, F [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
-      lipschitzPushforward (simplexCurrent k ⊤) (f ∘ coordinateAffineMap v) := by
-  unfold vertexCurrent
-  obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
-  exact lipschitzPushforward_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
-    (isCompact_dsupport_simplexCurrent k) (by simp)
-    hL.lipschitzOnWith univ_mem (by simp) hf.lipschitzOnWith univ_mem
+/-- Unfold an affine simplex current to the pushforward of the standard oriented simplex. -/
+theorem vertexCurrent_def (v : V[k, m]) :
+    vertexCurrent v = lipschitzPushforward (simplexCurrent k ⊤) (coordinateAffineMap v) :=
+  (rfl)
 
 /-- Evaluation of an affine chain of barycentric vertices in the ambient coordinate space. -/
 def coordinateCurrent (k m : ℕ) : C[k, m] →+ Cur[k, m] :=
@@ -69,7 +60,7 @@ theorem coordinateCurrent_single (v : V[k, m]) (a : ℤ) :
 
 /-- Each affine simplex current is normal. -/
 theorem isNormal_vertexCurrent (v : V[k, m]) : IsNormal (vertexCurrent v) := by
-  unfold vertexCurrent
+  rw [vertexCurrent_def]
   obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
   exact isNormal_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
     (isCompact_dsupport_simplexCurrent k) (by simp)
@@ -88,6 +79,24 @@ theorem dsupport_vertexCurrent_subset (v : V[k, m]) :
 /-- An affine simplex current has compact support. -/
 theorem isCompact_dsupport_vertexCurrent (v : V[k, m]) : IsCompact (dsupport (vertexCurrent v)) :=
   (isCompact_fullSimplex m).of_isClosed_subset isClosed_dsupport (dsupport_vertexCurrent_subset v)
+
+/-- Pushing an affine simplex current along a map Lipschitz on the target coordinate simplex
+composes its coordinate parametrization. -/
+theorem lipschitzPushforward_vertexCurrent {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {Ω : Opens F} {f : D[m] → F} {K : ℝ≥0}
+    (v : V[k, m]) (hf : LipschitzOnWith K f (fullSimplex m)) :
+    (lipschitzPushforward (vertexCurrent v) f : 𝓓(Ω, F [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      lipschitzPushforward (simplexCurrent k ⊤) (f ∘ coordinateAffineMap v) := by
+  obtain ⟨g, hg, hfg⟩ := hf.extend_finite_dimension
+  obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
+  rw [lipschitzPushforward_congr (hfg.mono (dsupport_vertexCurrent_subset v)), vertexCurrent_def,
+    lipschitzPushforward_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
+      (isCompact_dsupport_simplexCurrent k) (by simp)
+      hL.lipschitzOnWith univ_mem (by simp) hg.lipschitzOnWith univ_mem]
+  apply lipschitzPushforward_congr
+  intro t ht
+  exact (hfg (mapsTo_coordinateAffineMap v (dsupport_simplexCurrent_subset _ ht))).symm
 
 /-- An affine chain current is normal. -/
 theorem isNormal_coordinateCurrent (c : C[k, m]) : IsNormal (coordinateCurrent k m c) := by
@@ -122,7 +131,7 @@ theorem isCompact_dsupport_coordinateCurrent (c : C[k, m]) :
 theorem vertexCurrent_comp_extDerivCLM (v : V[k + 1, m]) :
     vertexCurrent v ∘L extDerivCLM =
       ∑ i : Fin (k + 2), (-1 : ℝ) ^ (i : ℕ) • vertexCurrent (v ∘ i.succAbove) := by
-  unfold vertexCurrent
+  simp only [vertexCurrent_def]
   obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
   rw [lipschitzPushforward_simplexCurrent_comp_extDerivCLM hL.lipschitzOnWith]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg ((_ : ℝ) • ·) ?_
@@ -161,14 +170,14 @@ theorem coordinateCurrent_map {l : ℕ} (v : V[m, l]) (c : C[k, m]) :
     simp only [map_single, coordinateCurrent_single]
     simp_rw [← Int.cast_smul_eq_zsmul ℝ a, lipschitzPushforward_smul]
     congr 1
-    rw [lipschitzPushforward_vertexCurrent w hv, vertexCurrent]
+    rw [lipschitzPushforward_vertexCurrent w hv.lipschitzOnWith, vertexCurrent_def]
     exact lipschitzPushforward_congr
       ((coordinateAffineMap_comp v w).mono (dsupport_simplexCurrent_subset _))
 
 /-- Evaluating the universal affine simplex gives the standard oriented simplex current. -/
 theorem coordinateCurrent_simplex (k : ℕ) : coordinateCurrent k k (simplex k) =
     (simplexCurrent k ⊤ : Cur[k, k]) := by
-  rw [simplex_def, coordinateCurrent_single, one_zsmul, vertexCurrent,
+  rw [simplex_def, coordinateCurrent_single, one_zsmul, vertexCurrent_def,
     lipschitzPushforward_congr (coordinateAffineMap_single_eqOn_id.mono
       (dsupport_simplexCurrent_subset _))]
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one
