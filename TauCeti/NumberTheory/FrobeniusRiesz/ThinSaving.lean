@@ -22,13 +22,13 @@ The scales are those of Levent Alpöge's `Formalism.MainNotions.ShortIntervalPri
 
 public section
 
-open Filter Real
+open Asymptotics Filter Real
 open scoped Topology
 
 namespace TauCeti
 
 -- Use half of the power of `x` to absorb the constant from dividing the cutoff by three.
-private theorem eventually_half_rpow_le_log_thinCutoff {ε : ℝ} (hε : 0 < ε) :
+private theorem eventually_half_rpow_le_log_of_thin_cutoff_le {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ x : ℝ in atTop, ∀ y ≥ exp (x ^ (ε / 3)) / 3, x ^ (ε / 3) / 2 ≤ log y := by
   have h := (tendsto_rpow_atTop (show 0 < ε / 3 by positivity)).eventually_ge_atTop (2 * log 3)
   filter_upwards [h] with x hx y hy
@@ -37,51 +37,61 @@ private theorem eventually_half_rpow_le_log_thinCutoff {ε : ℝ} (hε : 0 < ε)
   rw [log_div (exp_ne_zero _) (by norm_num), log_exp] at hlog
   linarith
 
+-- A power of half a power of `x` splits into a constant times a power of `x`.
+private theorem rpow_div_two_rpow_eq_mul_rpow {x : ℝ} (hx : 0 ≤ x) (a r : ℝ) :
+    (x ^ a / 2) ^ r = (1 / 2 : ℝ) ^ r * x ^ (a * r) := by
+  rw [div_rpow (rpow_nonneg hx a) zero_le_two, ← rpow_mul hx, div_rpow zero_le_one zero_le_two,
+    one_rpow, one_div_mul_eq_div]
+
+-- A little-o bound against a power of `x`, read as an eventual inequality.
+private theorem eventually_le_mul_rpow_of_isLittleO {f : ℝ → ℝ} {p C : ℝ}
+    (h : f =o[atTop] fun x : ℝ ↦ x ^ p) (hC : 0 < C) :
+    ∀ᶠ x : ℝ in atTop, f x ≤ C * x ^ p := by
+  filter_upwards [h.bound hC, eventually_ge_atTop (0 : ℝ)] with x hx hx₀
+  rw [norm_of_nonneg (rpow_nonneg hx₀ p)] at hx
+  exact (le_norm_self _).trans hx
+
 -- The exponent margin is `31ε/150 - ε/5 = ε/150`.
-private theorem eventually_conductor_le_thinCutoff {ε : ℝ} (hε : 0 < ε) (A : ℝ) :
+private theorem eventually_mul_rpow_mul_log_sq_le_log_rpow_of_thin_cutoff_le {ε : ℝ}
+    (hε : 0 < ε) (A : ℝ) :
     ∀ᶠ x : ℝ in atTop, ∀ y ≥ exp (x ^ (ε / 3)) / 3,
       A * x ^ (ε / 5) * log x ^ 2 ≤ log y ^ (31 / 50 : ℝ) := by
-  have h := ((isLittleO_log_rpow_rpow_atTop 2 (show 0 < ε / 150 by positivity)).const_mul_left
-    A).bound (rpow_pos_of_pos (by norm_num : (0 : ℝ) < 1 / 2) (31 / 50))
-  filter_upwards [h, eventually_ge_atTop (0 : ℝ), eventually_half_rpow_le_log_thinCutoff hε]
-    with x hs hx hlog y hy
-  have hs' : A * log x ^ 2 ≤ (1 / 2 : ℝ) ^ (31 / 50 : ℝ) * x ^ (ε / 150) := by
-    refine (le_abs_self _).trans ?_
-    simpa only [Real.norm_eq_abs, rpow_two, abs_of_nonneg (rpow_nonneg hx _)] using hs
+  have h := eventually_le_mul_rpow_of_isLittleO
+    ((isLittleO_log_rpow_rpow_atTop 2 (show 0 < ε / 150 by positivity)).const_mul_left A)
+    (rpow_pos_of_pos (by norm_num : (0 : ℝ) < 1 / 2) (31 / 50))
+  filter_upwards [h, eventually_ge_atTop (0 : ℝ),
+    eventually_half_rpow_le_log_of_thin_cutoff_le hε] with x hs hx hlog y hy
+  rw [rpow_two] at hs
   calc
     _ = (A * log x ^ 2) * x ^ (ε / 5) := by ring
     _ ≤ ((1 / 2 : ℝ) ^ (31 / 50 : ℝ) * x ^ (ε / 150)) * x ^ (ε / 5) := by gcongr
-    _ = (x ^ (ε / 3) / 2) ^ (31 / 50 : ℝ) := by
-      rw [div_eq_mul_inv (x ^ (ε / 3)), mul_rpow (rpow_nonneg hx _) (by positivity), ← rpow_mul hx,
-        mul_assoc, ← rpow_add_of_nonneg hx (by positivity) (by positivity)]
-      simp only [one_div]
-      rw [show ε / 150 + ε / 5 = ε / 3 * (31 / 50) by ring, mul_comm]
+    _ = (1 / 2 : ℝ) ^ (31 / 50 : ℝ) * x ^ (ε / 3 * (31 / 50)) := by
+      rw [mul_assoc, ← rpow_add_of_nonneg hx (by positivity) (by positivity),
+        show ε / 150 + ε / 5 = ε / 3 * (31 / 50) by ring]
+    _ = (x ^ (ε / 3) / 2) ^ (31 / 50 : ℝ) := (rpow_div_two_rpow_eq_mul_rpow hx _ _).symm
     _ ≤ _ := rpow_le_rpow (by positivity) (hlog y hy) (by norm_num)
 
 -- The exponent margin is `19ε/150 - ε/8 = ε/600`.
-private theorem eventually_rate_le_thinCutoff {ε c : ℝ} (hε : 0 < ε) (hc : 0 < c) (D : ℝ) :
+private theorem eventually_mul_rpow_le_mul_log_rpow_of_thin_cutoff_le {ε c : ℝ} (hε : 0 < ε)
+    (hc : 0 < c) (D : ℝ) :
     ∀ᶠ x : ℝ in atTop, ∀ y ≥ exp (x ^ (ε / 3)) / 3,
       D * x ^ (ε / 8) ≤ c * log y ^ (19 / 50 : ℝ) := by
   have hC : 0 < c * (1 / 2 : ℝ) ^ (19 / 50 : ℝ) := by positivity
-  have h := ((isLittleO_rpow_rpow_atTop (show ε / 8 < ε / 3 * (19 / 50) by linarith)).const_mul_left
-    D).bound hC
-  filter_upwards [h, eventually_ge_atTop (0 : ℝ), eventually_half_rpow_le_log_thinCutoff hε]
-    with x hs hx hlog y hy
+  have h := eventually_le_mul_rpow_of_isLittleO ((isLittleO_rpow_rpow_atTop
+    (show ε / 8 < ε / 3 * (19 / 50) by linarith)).const_mul_left D) hC
+  filter_upwards [h, eventually_ge_atTop (0 : ℝ),
+    eventually_half_rpow_le_log_of_thin_cutoff_le hε] with x hs hx hlog y hy
   calc
-    _ ≤ (c * (1 / 2 : ℝ) ^ (19 / 50 : ℝ)) * x ^ (ε / 3 * (19 / 50)) := by
-      exact (le_abs_self _).trans (by
-        simpa only [Real.norm_eq_abs, abs_of_nonneg (rpow_nonneg hx _)] using hs)
+    _ ≤ (c * (1 / 2 : ℝ) ^ (19 / 50 : ℝ)) * x ^ (ε / 3 * (19 / 50)) := hs
     _ = c * (x ^ (ε / 3) / 2) ^ (19 / 50 : ℝ) := by
-      rw [div_eq_mul_inv (x ^ (ε / 3)), mul_rpow (rpow_nonneg hx _) (by positivity), ← rpow_mul hx,
-        one_div]
-      ring
+      rw [rpow_div_two_rpow_eq_mul_rpow hx, mul_assoc]
     _ ≤ _ := mul_le_mul_of_nonneg_left
       (rpow_le_rpow (by positivity) (hlog y hy) (by norm_num)) hc.le
 
 /-- Transfer a conductor-uniform logarithmic first Riesz bound to the thin cutoff.
 The class `S` may include the trivial character. The resulting threshold is chosen before the
 level `N`, the character at that level, and its Riesz argument `y`. -/
-theorem eventually_norm_rieszRemainder_le_at_thinCutoff {ε c : ℝ} (hε : 0 < ε) (hc : 0 < c)
+theorem eventually_norm_rieszRemainder_le_of_thin_cutoff_le {ε c : ℝ} (hε : 0 < ε) (hc : 0 < c)
     (A D : ℝ) {S : Set PrimitiveDirichletCharacter}
     (hprofile : ∀ᶠ y : ℝ in atTop, ∀ χ ∈ S, log χ.level ≤ log y ^ (31 / 50 : ℝ) →
       ‖χ.rieszRemainder y‖ ≤ y * exp (-c * log y ^ (19 / 50 : ℝ))) :
@@ -93,8 +103,9 @@ theorem eventually_norm_rieszRemainder_le_at_thinCutoff {ε c : ℝ} (hε : 0 < 
   have hp : 0 < ε / 3 := by positivity
   have hcut := ((tendsto_exp_atTop.comp (tendsto_rpow_atTop hp)).atTop_div_const
     (by norm_num : 0 < (3 : ℝ))).eventually_ge_atTop Y
-  filter_upwards [hcut, eventually_conductor_le_thinCutoff hε A,
-    eventually_rate_le_thinCutoff hε hc D] with x hx hN hrate N h₀ hlev χ hχ y hy
+  filter_upwards [hcut, eventually_mul_rpow_mul_log_sq_le_log_rpow_of_thin_cutoff_le hε A,
+    eventually_mul_rpow_le_mul_log_rpow_of_thin_cutoff_le hε hc D]
+    with x hx hN hrate N h₀ hlev χ hχ y hy
   have hcond : log (PrimitiveDirichletCharacter.of χ).level ≤ log N := by
     have hpos : 0 < ((PrimitiveDirichletCharacter.of χ).level : ℝ) := by positivity
     have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero h₀.out)
@@ -106,7 +117,7 @@ theorem eventually_norm_rieszRemainder_le_at_thinCutoff {ε c : ℝ} (hε : 0 < 
 
 /-- The unit-coefficient thin-cutoff saving pays for the factor `2 * f * (x + 1)` in the
 Frobenius average when the host degree `f` is polynomially bounded in `x`. -/
-theorem eventually_thinCutoff_saving_cost_le {ε : ℝ} (hε : 0 < ε) (B M : ℝ) :
+theorem eventually_mul_exp_neg_rpow_le_one_div_of_le_rpow {ε : ℝ} (hε : 0 < ε) (B M : ℝ) :
     ∀ᶠ x : ℝ in atTop, ∀ f ≤ B * x ^ M, 2 * f * (x + 1) * exp (-(x ^ (ε / 8))) ≤ 1 / x := by
   have hp : 0 < ε / 8 := by positivity
   have h := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero ((M + 2) / (ε / 8)) 1 one_pos).comp
