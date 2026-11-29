@@ -11,6 +11,10 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
 /-!
 # Absolute continuity and the complex exponential
+
+Complex exponentiation preserves absolute continuity of complex-valued paths on real
+intervals. In particular, complex exponentials of real parameter lines can serve as
+integrating factors in the fundamental theorem for absolutely continuous paths.
 -/
 
 public section

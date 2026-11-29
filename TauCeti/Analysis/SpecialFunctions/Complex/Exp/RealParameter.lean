@@ -9,6 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Complex exponentials with a real parameter
+
+The derivative of `t ↦ exp(c * t)` for a complex constant `c` is taken with respect to
+real time. This is the derivative used for complex integrating factors in real-time ODEs.
 -/
 
 public section

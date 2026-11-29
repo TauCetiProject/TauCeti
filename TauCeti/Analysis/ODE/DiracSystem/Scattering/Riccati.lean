@@ -191,7 +191,7 @@ theorem absolutelyContinuousOnInterval_diracScatteringRiccati_of_ne_zero
   intro s hs
   exact (riccati_eq_beta_div hq (uIcc_of_le ht ▸ hs)).symm
 
-/-- The closed upper-half-plane specialization follows from nonvanishing transmission. -/
+/-- The Riccati ratio is absolutely continuous in time in the closed upper half-plane. -/
 theorem absolutelyContinuousOnInterval_diracScatteringRiccati
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringRiccati q s z) 0 t :=
@@ -214,7 +214,8 @@ theorem ae_hasDerivAt_diracScatteringRiccati_of_ne_zero
   · filter_upwards [Icc_mem_nhds hs.1 hs.2] with r hr
     exact riccati_eq_beta_div hq hr
 
-/-- The closed upper-half-plane specialization follows from nonvanishing transmission. -/
+/-- The Riccati ratio satisfies the Dirac Riccati equation almost everywhere in time in the
+closed upper half-plane. -/
 theorem ae_hasDerivAt_diracScatteringRiccati
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ∀ᵐ s, s ∈ Ioo 0 t →
@@ -250,7 +251,8 @@ theorem ae_hasDerivAt_diracScatteringRho_of_ne_zero
           diracScatteringMatrix q s z 0 1 * diracScatteringB q s z) := by ring
     _ = _ := by rw [hdet, mul_one]
 
-/-- The closed upper-half-plane specialization follows from nonvanishing transmission. -/
+/-- In the closed upper half-plane, the time derivative of the reflection ratio is the
+phased potential divided by the square of transmission, almost everywhere. -/
 theorem ae_hasDerivAt_diracScatteringRho
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ∀ᵐ s, s ∈ Ioo 0 t →
@@ -278,7 +280,8 @@ theorem diracScatteringRho_eq_integral_of_ne_zero
     rw [uIoc_of_le ht] at hmem
     exact hs ⟨hmem.1, lt_of_le_of_ne hmem.2 hst⟩ (hn s ⟨hmem.1.le, hmem.2⟩)
 
-/-- The closed upper-half-plane specialization follows from nonvanishing transmission. -/
+/-- In the closed upper half-plane, the reflection ratio equals the time integral of the
+phased potential divided by transmission squared. -/
 theorem diracScatteringRho_eq_integral
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     diracScatteringRho q t z =
@@ -322,7 +325,8 @@ theorem diracScatteringA_eq_exp_integral_mul_riccati_of_ne_zero
   rw [exp_neg, mul_inv_eq_iff_eq_mul₀ (exp_ne_zero _), one_mul] at hprod
   exact hprod
 
-/-- The closed upper-half-plane specialization follows from nonvanishing transmission. -/
+/-- In the closed upper half-plane, transmission equals the exponential of the time integral
+of the product of the potential and the Riccati ratio. -/
 theorem diracScatteringA_eq_exp_integral_mul_riccati
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     diracScatteringA q t z = exp (∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z) :=
