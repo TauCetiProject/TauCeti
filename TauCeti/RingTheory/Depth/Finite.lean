@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.Finiteness.Action
 import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
@@ -19,6 +20,10 @@ same lower bound at every closed point of the semi-local scheme `Spec S`. For in
 has depth at least two and `S` is free over `R`, then every localization of `S` at a maximal ideal
 has depth at least two.
 
+Even when `S` is not finite over `R`, if both rings are local and Noetherian and `N` is
+finite over `R`, the depths over `R` and `S` agree: the quotient of `S` by the annihilator
+of `N` is finite over `R` by `Module.isNoetherian_quotient_annihilator`.
+
 ## Main results
 
 * `IsLocalRing.depth_eq_zero_iff_exists_isMaximal`: `N` has depth zero over `R` if and only if some
@@ -27,6 +32,9 @@ has depth at least two.
   `n ≤ depth N_𝔫` for every maximal ideal `𝔫` of `S`.
 * `IsLocalRing.depth_eq_iInf_localization_maximal`: the depth of `N` over `R` is the infimum of
   the depths of the localizations `N_𝔫` (Stacks, Lemma 10.72.11 (0AUK)).
+* `IsLocalRing.depth_eq_depth_of_finite_algebra`: the finite-map formula for a local `S`.
+* `IsLocalRing.depth_eq_depth_of_restrictScalars_finite`: restriction of scalars preserves
+  depth for a module finite over the local base.
 
 ## Proof
 
@@ -48,6 +56,8 @@ universe u v w
 open IsLocalRing Pointwise
 
 namespace IsLocalRing
+
+section Semilocal
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [IsLocalRing R] [Algebra R S]
   [Module.Finite R S]
@@ -136,5 +146,57 @@ theorem depth_eq_iInf_localization_maximal :
   eq_of_forall_le_iff fun n ↦ by
     rw [le_depth_iff_forall_isMaximal (S := S), le_iInf_iff]
     exact ⟨fun h 𝔫 ↦ h 𝔫.asIdeal, fun h 𝔫 _ ↦ h ⟨𝔫, ‹_›⟩⟩
+
+end Semilocal
+
+/-- When a finite algebra `S` over a Noetherian local ring `R` is itself local, the
+comparison of Stacks 0AUK identifies the two depths of a finite `S`-module `N`. -/
+theorem depth_eq_depth_of_finite_algebra {R : Type u} {S : Type v} {N : Type w}
+    [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing R]
+    [Small.{w} R] [Small.{w} S] [Algebra R S] [Module.Finite R S]
+    [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N] [Module.Finite S N] :
+    depth (ModuleCat.of R N) = depth (ModuleCat.of S N) := by
+  have hUnits : (maximalIdeal S).primeCompl ≤ IsUnit.submonoid S :=
+    fun _ hx ↦ notMem_maximalIdeal.mp hx
+  have : IsLocalization.AtPrime S (maximalIdeal S) := IsLocalization.of_le_isUnit hUnits
+  have : IsLocalizedModule (maximalIdeal S).primeCompl (LinearMap.id : N →ₗ[S] N) :=
+    isLocalizedModule_id (maximalIdeal S).primeCompl N S
+  have hDepth : depth (ModuleCat.of S N) = depth (ModuleCat.of
+      (Localization.AtPrime (maximalIdeal S)) (LocalizedModule (maximalIdeal S).primeCompl N)) :=
+    depth_eq_of_isLocalizedModule (maximalIdeal S) S (LinearMap.id : N →ₗ[S] N)
+  refine eq_of_forall_le_iff fun n ↦ ?_
+  rw [le_depth_iff_forall_isMaximal (S := S), hDepth]
+  refine ⟨fun h ↦ h (maximalIdeal S), fun h 𝔫 h𝔫 ↦ ?_⟩
+  obtain rfl := eq_maximalIdeal h𝔫
+  exact h
+
+/-- If `R` and `S` are Noetherian local rings and the compatible `S`-module `M` is finite
+over `R`, then restriction of scalars preserves depth. The action factors through
+`S ⧸ Module.annihilator S M`, allowing the finite-map comparison of Stacks 0AUK even
+when `S` is not finite over `R`. -/
+theorem depth_eq_depth_of_restrictScalars_finite {R : Type u} {S : Type v} {M : Type w}
+    [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S]
+    [IsNoetherianRing R] [IsNoetherianRing S] [Small.{w} R] [Small.{w} S]
+    [Algebra R S] [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+    [Module.Finite R M] :
+    depth (ModuleCat.of R M) = depth (ModuleCat.of S M) := by
+  cases subsingleton_or_nontrivial M
+  · rw [depth_eq_top_of_subsingleton, depth_eq_top_of_subsingleton]
+  let B := S ⧸ Module.annihilator S M
+  have hAnn : Module.annihilator S M ≠ ⊤ :=
+    fun h ↦ (not_subsingleton M) (Module.annihilator_eq_top_iff.mp h)
+  have : Nontrivial B := Ideal.Quotient.nontrivial_iff.mpr hAnn
+  have hSurj : Function.Surjective (algebraMap S B) := Ideal.Quotient.mk_surjective
+  have : IsLocalRing B := .of_surjective' _ hSurj
+  have : Small.{w} B := small_of_surjective hSurj
+  let : Module B M := Module.quotientAnnihilator
+  have : IsScalarTower S B M := (Module.isTorsionBySet_annihilator S M).isScalarTower
+  have : IsScalarTower R B M := .to₁₃₄ R S B M
+  have : IsNoetherian R B := Module.isNoetherian_quotient_annihilator R S M
+  have : Module.Finite R B := inferInstance
+  have : Module.Finite B M := .of_restrictScalars_finite R B M
+  calc
+    depth (ModuleCat.of R M) = depth (ModuleCat.of B M) := depth_eq_depth_of_finite_algebra
+    _ = depth (ModuleCat.of S M) := (depth_eq_depth_of_surjective hSurj).symm
 
 end IsLocalRing
