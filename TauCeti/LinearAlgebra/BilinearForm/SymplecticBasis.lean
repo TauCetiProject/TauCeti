@@ -52,6 +52,8 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
   alternating form on a compatibly graded space has a homogeneous symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J`: **a nondegenerate alternating form has
   a symplectic basis.**
+* `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: the kernel and the ambient space have the same
+  dimension parity, by applying the symplectic-basis theorem on a complement of the kernel.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
   `Matrix.J` witnesses `B.Nondegenerate`.
 * `LinearMap.BilinForm.basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J`: two symplectic bases
@@ -364,6 +366,17 @@ theorem IsAlt.even_finrank : Even (finrank K V) := by
   obtain ⟨m, b, -⟩ := hB.exists_basis_toMatrix_eq_J hnd
   rw [Module.finrank_eq_two_mul_card_of_basis_sum b]
   exact even_two_mul _
+
+omit hnd in
+/-- Over a field, the kernel of an alternating form has the same dimension modulo two as
+the finite-dimensional ambient space. -/
+theorem IsAlt.finrank_ker_mod_two : finrank K (LinearMap.ker B) % 2 = finrank K V % 2 := by
+  obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
+  have hAlt : (B.restrict W).IsAlt := fun x ↦ by
+    simpa only [BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hB.self_eq_zero (x : V)
+  obtain ⟨n, hn⟩ := hAlt.even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
+  have hsum := Submodule.finrank_add_eq_of_isCompl hW
+  lia
 
 /-- **Every nonzero vector heads a symplectic basis.** For a nondegenerate alternating form on a
 finite-dimensional space and a nonzero vector `e`, there is a basis indexed by

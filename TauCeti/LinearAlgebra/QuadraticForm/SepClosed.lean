@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Normalization
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 
 /-!
@@ -35,8 +36,9 @@ proves isotropy in dimension at least two.
   quadratic forms is characterized by the inequality of their dimensions.
 * `QuadraticForm.not_anisotropic_of_isSepClosed`: every form in dimension at least two is isotropic.
 
-* `TauCeti.equivalent_binaryQuadraticForm_zero_of_isSepClosed`: a binary plane splits in
-  characteristic two, using `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C'` and
+* `TauCeti.equivalent_binaryQuadraticForm_zero_of_isSepClosed`: `a x² + xy + b y²` is isometric to
+  `xy` over a separably closed field of characteristic two, using
+  `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C'` and
   `QuadraticMap.equivalent_binaryQuadraticForm_zero_iff_not_anisotropic`.
 * `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed`: a nondegenerate form
   of even rank is hyperbolic. In characteristic two its polar form is nondegenerate, so
@@ -268,7 +270,11 @@ theorem Nondegenerate.exists_equivalent_pi_binaryQuadraticForm_zero_prod_smul_sq
   let : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero (not_ne_iff.mp h2)
   obtain ⟨W, hW⟩ := (LinearMap.ker Q.polarBilin).exists_isCompl
   have hodd : Odd (finrank K V) := ⟨m, hdim⟩
-  obtain ⟨hWpol, a, ha⟩ := hQ.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank hodd hW.symm
+  obtain ⟨a, ha⟩ := hQ.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank hodd hW.symm
+  have hWpol : (Q.restrict W).polarBilin.Nondegenerate := by
+    rw [polarBilin_restrict]
+    exact (LinearMap.BilinForm.IsAlt.isRefl (Q.isAlt_polarBilin))
+      |>.nondegenerate_restrict_of_isCompl_ker hW.symm
   have hdimW : finrank K W = 2 * m := by
     obtain ⟨e⟩ := ha
     have hrank := e.toLinearEquiv.finrank_eq
