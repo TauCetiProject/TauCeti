@@ -222,10 +222,6 @@ theorem compCLM_smulLeftCLM {Φ : E ≃ E}
     (u : BesovSpace F φ s p q) :
     BesovSpace.compCLM F φ s p q Φ hΦ hΨ hΦb hΨb (smulLeftCLM F φ s p q g hbd u) =
       smulLeftCLM F φ s p q (g ∘ Φ) hbdΦ (BesovSpace.compCLM F φ s p q Φ hΦ hΨ hΦb hΨb u) := by
-  by_cases hg : g.HasTemperateGrowth
-  · exact ext (by simp [TemperedDistribution.compCLM_smulLeftCLM hΦ hΨ hg])
-  have hgΦ : ¬(g ∘ Φ).HasTemperateGrowth := fun h ↦ hg <| by
-    simpa [Function.comp_def] using h.comp hΨ
-  exact ext (by simp [smulLeftCLM_eq_zero_of_not_hasTemperateGrowth, hg, hgΦ])
+  exact ext (by simp [TemperedDistribution.compCLM_smulLeftCLM hΦ hΨ])
 
 end TauCeti.BesovSpace
