@@ -49,6 +49,8 @@ atom while vanishing on every singleton.
   measure zero;
 * `MeasureTheory.Measure.IsAtom.measure_ne_top` — an atom on which the measure is σ-finite has
   finite mass;
+* `MeasureTheory.Measure.isAtom_restrict_iff_of_subset`,
+  `MeasureTheory.Measure.IsAtom.inter_of_restrict` — atoms of a restricted measure;
 * `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top`,
   `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero` — a finite-mass atom, in
   particular an atom on which the measure is σ-finite, of a measure on a countably separated
@@ -184,6 +186,34 @@ theorem IsAtom.measure_ne_top {s : Set X} [SigmaFinite (μ.restrict s)] (hs : μ
     exists_subset_measure_lt_top (μ := μ.restrict s) hsm (by rwa [restrict_apply_self])
   rw [restrict_apply ht, inter_eq_left.2 hts] at ht₀ htop
   exact (hs t hts ht).resolve_left ht₀.ne' ▸ htop.ne
+
+/-- A set contained in `t` is an atom of the restriction `μ.restrict t` exactly when it is an atom
+of `μ`. -/
+theorem isAtom_restrict_iff_of_subset {s t : Set X} (hst : s ⊆ t) :
+    (μ.restrict t).IsAtom s ↔ μ.IsAtom s := by
+  have key : ∀ u ⊆ s, MeasurableSet u → μ.restrict t u = μ u := fun u hus hu ↦ by
+    rw [restrict_apply hu, inter_eq_left.2 (hus.trans hst)]
+  simp only [isAtom_iff]
+  refine and_congr_right fun hs ↦ ?_
+  rw [key s subset_rfl hs]
+  refine and_congr_right fun _ ↦ forall₂_congr fun u hus ↦ imp_congr_right fun hu ↦ ?_
+  rw [key u hus hu]
+
+/-- A measurable subset of an atom that carries the full mass of the atom is an atom. -/
+theorem IsAtom.of_subset {s t : Set X} (hs : μ.IsAtom s) (hts : t ⊆ s) (ht : MeasurableSet t)
+    (hμ : μ t = μ s) : μ.IsAtom t := by
+  refine ⟨ht, hμ ▸ hs.pos, fun u hut hu ↦ ?_⟩
+  rw [hμ]
+  exact hs.measure_eq_zero_or_eq' u (hut.trans hts) hu
+
+/-- If `s` is an atom of the restriction of `μ` to a measurable set `t`, then `s ∩ t` is an atom
+of `μ`. -/
+theorem IsAtom.inter_of_restrict {s t : Set X} (hs : (μ.restrict t).IsAtom s)
+    (ht : MeasurableSet t) : μ.IsAtom (s ∩ t) := by
+  refine (isAtom_restrict_iff_of_subset inter_subset_right).1
+    (hs.of_subset inter_subset_left (hs.measurableSet.inter ht) ?_)
+  rw [restrict_apply (hs.measurableSet.inter ht), restrict_apply hs.measurableSet, inter_assoc,
+    inter_self]
 
 /-- **A finite-mass atom does not split a set.** Almost every point of a finite-mass atom `s` lies
 in a given null-measurable set `U`, or almost every point of `s` lies outside `U`. -/

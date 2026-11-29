@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
+import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
 # The Radon–Nikodým property
@@ -27,7 +28,9 @@ This file develops the relative property for a fixed measure. It is invariant un
 linear equivalences of the target and inherited by closed subspaces. It passes from a measure to
 its restriction to a measurable set, and to every σ-finite measure `ν ≪ μ` admitting a Lebesgue
 decomposition with respect to `μ` (for instance when `μ` is also σ-finite). Equivalent σ-finite
-measures therefore give the same property. Scalar targets have it for every σ-finite measure, by
+measures therefore give the same property. The property is local: it holds for `μ` exactly when it
+holds for the restrictions of `μ` to the pieces of a countable measurable cover, because densities
+on the pieces glue. Scalar targets have it for every σ-finite measure, by
 the scalar Radon–Nikodým theorem.
 
 For closed subspaces, the density of the pushed-forward measure takes values in the subspace almost
@@ -44,6 +47,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `ContinuousLinearEquiv.hasRNPWith_iff`: invariance under continuous linear equivalences.
 * `TauCeti.HasRNPWith.submodule`: inheritance by closed subspaces.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
+* `TauCeti.hasRNPWith_iff_forall_restrict`: locality along a countable measurable cover.
+* `TauCeti.hasRNPWith_zero`: every space has the property with respect to the zero measure.
 * `TauCeti.HasRNPWith.mono_ac`: passage to an absolutely continuous σ-finite measure with a
   Lebesgue decomposition.
 * `TauCeti.hasRNPWith_congr_ac`: equivalent σ-finite measures give the same property.
@@ -198,6 +203,41 @@ theorem HasRNPWith.restrict (h : HasRNPWith X μ) {A : Set S} (hA : MeasurableSe
   rw [← VectorMeasure.apply_sdiff_of_variation_eq_zero hB hA.compl hvar,
     withDensityᵥ_apply hf (hB.diff hA.compl), withDensityᵥ_apply hf.restrict hB,
     Measure.restrict_restrict hB, sdiff_compl]
+
+/-- Every normed space has the Radon–Nikodým property with respect to the zero measure: the only
+vector measure whose variation vanishes is the zero measure. -/
+@[simp]
+theorem hasRNPWith_zero : HasRNPWith X (0 : Measure S) := by
+  refine hasRNPWith_def.2 fun m _ hac => ⟨0, integrable_zero _ _ _, ?_⟩
+  rw [Measure.absolutelyContinuous_zero_iff] at hac
+  ext A _
+  rw [withDensityᵥ_zero, zero_apply, ← eNorm_eq_zero, ← nonpos_iff_eq_zero]
+  exact (m.eNorm_measure_le_variation A).trans (by simp [hac])
+
+/-- **Locality of the Radon–Nikodým property.** For a countable measurable cover `T` of the space,
+the Radon–Nikodým property with respect to `μ` holds exactly when it holds with respect to each
+restriction `μ.restrict (T n)`. -/
+theorem hasRNPWith_iff_forall_restrict {T : ℕ → Set S} (hT : ∀ n, MeasurableSet (T n))
+    (hcover : ⋃ n, T n = univ) : HasRNPWith X μ ↔ ∀ n, HasRNPWith X (μ.restrict (T n)) := by
+  refine ⟨fun h n => h.restrict (hT n), fun h => hasRNPWith_def.2 fun m _ hac => ?_⟩
+  have hden (n : ℕ) : ∃ f : S → X, Integrable f (μ.restrict (T n)) ∧
+      m.restrict (T n) = (μ.restrict (T n)).withDensityᵥ f :=
+    (h n).exists_density _ (by rw [VectorMeasure.variation_restrict (hT n)]; exact hac.restrict _)
+  choose f hf hmf using hden
+  by_cases hX : CompleteSpace X
+  · exact VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict hT hcover hmf
+  -- In an incomplete space every integral vanishes, so `m` vanishes on every measurable subset of
+  -- a piece, and hence everywhere by countable additivity.
+  refine ⟨0, integrable_zero _ _ _, ?_⟩
+  ext B hB
+  set D := disjointed fun n => B ∩ T n
+  have hD (n : ℕ) : MeasurableSet (D n) := .disjointed (fun k => hB.inter (hT k)) n
+  have hDT (n : ℕ) : D n ⊆ T n := (disjointed_subset _ n).trans inter_subset_right
+  rw [withDensityᵥ_zero, zero_apply, ← inter_univ B, ← hcover, inter_iUnion, ← iUnion_disjointed,
+    m.of_disjoint_iUnion hD (disjoint_disjointed _)]
+  refine (tsum_congr fun n => ?_).trans tsum_zero
+  rw [← VectorMeasure.restrict_eq_self m (hT n) (hD n) (hDT n), hmf n,
+    withDensityᵥ_apply (hf n) (hD n), integral_of_not_completeSpace hX]
 
 /-- The Radon–Nikodým property with respect to `μ` passes to every σ-finite measure `ν ≪ μ` that
 has a Lebesgue decomposition with respect to `μ`, for instance when `μ` is σ-finite as well. A
