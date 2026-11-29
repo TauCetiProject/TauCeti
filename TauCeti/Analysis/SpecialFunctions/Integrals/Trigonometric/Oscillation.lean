@@ -70,17 +70,12 @@ difference being `sin (m * x + c) ^ 2`. -/
 private theorem sub_cos_add_cos_le_sin_sub_sin_sq (m n c x : ℝ) :
     1 / 2 - cos ((2 * n) * x + 2 * c) / 2 - cos ((n - m) * x + 0) +
       cos ((n + m) * x + 2 * c) ≤ (sin (m * x + c) - sin (n * x + c)) ^ 2 := by
-  have h1 : cos ((2 * n) * x + 2 * c) = 1 - 2 * sin (n * x + c) ^ 2 := by
-    rw [show (2 * n) * x + 2 * c = 2 * (n * x + c) by ring, cos_two_mul, cos_sq']
-    ring
-  have h2 : cos ((n - m) * x + 0) = cos (n * x + c) * cos (m * x + c) +
-      sin (n * x + c) * sin (m * x + c) := by
-    rw [show (n - m) * x + 0 = (n * x + c) - (m * x + c) by ring, cos_sub]
-  have h3 : cos ((n + m) * x + 2 * c) = cos (n * x + c) * cos (m * x + c) -
-      sin (n * x + c) * sin (m * x + c) := by
-    rw [show (n + m) * x + 2 * c = (n * x + c) + (m * x + c) by ring, cos_add]
-  rw [h1, h2, h3]
-  nlinarith [sq_nonneg (sin (m * x + c))]
+  -- Regroup the three angles as twice `n * x + c`, and the difference and the sum of `n * x + c`
+  -- and `m * x + c`, the forms in which the double-angle and product-to-sum identities apply.
+  rw [show (2 * n) * x + 2 * c = 2 * (n * x + c) by ring, cos_two_mul_eq_one_sub,
+    show (n - m) * x + 0 = (n * x + c) - (m * x + c) by ring,
+    show (n + m) * x + 2 * c = (n * x + c) + (m * x + c) by ring]
+  nlinarith [sq_nonneg (sin (m * x + c)), two_mul_sin_mul_sin (n * x + c) (m * x + c)]
 
 /-- Two oscillations `sin (m * x + c)` and `sin (n * x + c)` stay a definite `L²` distance apart
 on a nondegenerate interval `[a, b]`: for all sufficiently large `n`, the integral of the square
