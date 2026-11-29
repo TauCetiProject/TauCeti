@@ -21,9 +21,8 @@ full simplex on its vertices, these are the two-dimensional faces of the simplex
 coboundary is nonzero, so its cardinality is the size of the coboundary of `G`. They need not
 be triangles of `G` in the sense of `G.cliqueFinset 3`: a triple spanning a single edge is odd.
 On a linearly ordered vertex type,
-`SimpleGraph.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd` and
-`SimpleGraph.card_oddTripleFinset_eq_card_filter_lt` identify these three-element sets bijectively
-with the strictly increasing triples `(u, v, w)` satisfying
+`SimpleGraph.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd` identifies these
+three-element sets bijectively with the strictly increasing triples `(u, v, w)` satisfying
 `Xor (G.Adj u v) (Xor (G.Adj v w) (G.Adj w u))`.
 
 The main results count these triples by vertex degrees and establish cut-switching invariance:
@@ -400,22 +399,17 @@ theorem card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd :
     rwa [Set.powersetCard.val_ofLtTriple, triple_mem_oddTripleFinset_iff,
       xor_comm (G.Adj u.val.1 u.val.2.2), G.adj_comm u.val.1 u.val.2.2] at hmem
 
-/-- On a finite linearly ordered vertex type, `#G.oddTripleFinset` counts the strictly increasing
-vertex triples `(u, v, w)` around which an odd number of pairs are adjacent in `G`. -/
-theorem card_oddTripleFinset_eq_card_filter_lt :
-    #G.oddTripleFinset =
-      #{p : V × V × V | p.1 < p.2.1 ∧ p.2.1 < p.2.2 ∧
-        Xor (G.Adj p.1 p.2.1) (Xor (G.Adj p.2.1 p.2.2) (G.Adj p.2.2 p.1))} := by
-  rw [← Set.powersetCard.card_filter_lt_triple_eq_card_of_card_eq_three G.oddTripleFinset
-    fun _ ht ↦ (mem_oddTripleFinset.mp ht).1]
-  simp only [triple_mem_oddTripleFinset_iff_cyclic]
-
 /-- Over a linear order, the odd triples are counted by their increasing triples `u < v < w`:
 each odd triple is `{u, v, w}` for exactly one such triple. -/
 theorem card_oddTripleFinset_eq_sum :
     #G.oddTripleFinset = ∑ u : V, ∑ v : V, ∑ w : V,
       if u < v ∧ v < w ∧ Xor (G.Adj u v) (Xor (G.Adj u w) (G.Adj v w)) then 1 else 0 := by
-  rw [card_oddTripleFinset_eq_card_filter_lt, card_filter]
+  have hcard : #G.oddTripleFinset =
+      #{t : V × V × V | t.1 < t.2.1 ∧ t.2.1 < t.2.2 ∧
+        Xor (G.Adj t.1 t.2.1) (Xor (G.Adj t.2.1 t.2.2) (G.Adj t.2.2 t.1))} := by
+    simpa only [oddTripleFinset, filter_edgeFinset_toFinset_subset] using
+      G.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd.symm
+  rw [hcard, card_filter]
   simp_rw [Fintype.sum_prod_type]
   refine sum_congr rfl fun u _ ↦ sum_congr rfl fun v _ ↦ sum_congr rfl fun w _ ↦ ?_
   simp only [G.adj_comm w u, xor_comm (G.Adj v w)]
