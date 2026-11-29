@@ -11,11 +11,11 @@ public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
 import TauCeti.Analysis.Matrix.SingularValues.RowDistance
 import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.SmallBall
 import TauCeti.Probability.RandomMatrix.ColumnDistance
 import Mathlib.Analysis.PSeries
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Small singular values of shifted complex Ginibre matrices
@@ -45,16 +45,6 @@ open TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 variable {m n : ℕ} {X : Ω → Matrix (Fin m) (Fin n) ℂ}
-
-/-- Selecting distinct rows and distinct columns of a complex Ginibre matrix gives
-a complex Ginibre matrix in the new dimensions. -/
-theorem submatrix_ginibreComplex (hX : HasLaw X (ginibreComplex m n) P) {p q : ℕ}
-    (e : Fin p ↪ Fin m) (f : Fin q ↪ Fin n) :
-    HasLaw (fun ω ↦ (X ω).submatrix e f) (ginibreComplex p q) P := by
-  obtain ⟨hind, hentry⟩ := hasLaw_ginibreComplex_iff.mp hX
-  exact hasLaw_ginibreComplex_iff.mpr
-    ⟨hind.precomp (Function.Injective.prodMap e.injective f.injective),
-      fun i j ↦ hentry (e i) (f j)⟩
 
 /-- For a complex Ginibre matrix with a deterministic shift and scalar rescaling, the probability
 that a row is close to the span of the other rows is bounded using the minimal codimension.
@@ -312,33 +302,6 @@ private theorem ae_eventually_ginibre_row_minor_distances
   refine ⟨e n k, fun j ↦ le_of_not_gt fun hj ↦ hn ?_⟩
   exact mem_iUnion.mpr ⟨k', hk, j, hj⟩
 
-private theorem tendsto_ginibre_logarithmic_tail_budget :
-    Tendsto (fun n : ℕ ↦ (⌈16 * Real.log ((n : ℝ) + 1)⌉₊ : ℝ) / (n + 1) *
-      Real.log (n + 1)) atTop (𝓝 0) := by
-  have hN := tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop
-  have hlog : Tendsto (fun n : ℕ ↦ Real.log ((n : ℝ) + 1) / Real.sqrt (n + 1)) atTop (𝓝 0) := by
-    have h := (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).tendsto_div_nhds_zero
-    refine (h.comp hN).congr fun n ↦ ?_
-    simp only [Function.comp_apply, Real.sqrt_eq_rpow]
-  have hinv := tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp hN)
-  have hlim := (hlog.pow 2 |>.const_mul 16).add (hlog.mul hinv)
-  simp only [zero_pow (by decide : 2 ≠ 0), mul_zero, add_zero] at hlim
-  have hlog₀ (n : ℕ) : 0 ≤ Real.log ((n : ℝ) + 1) :=
-    Real.log_nonneg (le_add_of_nonneg_left (Nat.cast_nonneg n))
-  refine squeeze_zero (fun n ↦ mul_nonneg (by positivity) (hlog₀ n)) (fun n ↦ ?_) hlim
-  let N := (n : ℝ) + 1
-  have hN₀ : 0 < N := by positivity
-  have hceil := (Nat.ceil_lt_add_one (mul_nonneg (by norm_num : (0 : ℝ) ≤ 16) (hlog₀ n))).le
-  calc
-    _ ≤ (16 * Real.log N + 1) / N * Real.log N :=
-      mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hceil hN₀.le) (hlog₀ n)
-    _ = _ := by
-      simp only [Function.comp_apply]
-      have hsq : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = N⁻¹ := by
-        rw [← pow_two, inv_pow, Real.sq_sqrt hN₀.le]
-      rw [div_pow, Real.sq_sqrt hN₀.le, div_eq_mul_inv (Real.log N), mul_assoc, hsq]
-      ring
-
 /-- The logarithmic tails at zero of the singular values of normalized, deterministically
 shifted complex Ginibre matrices vanish almost surely. The matrices can have arbitrary coupling
 across sizes and the deterministic shifts need no norm bound. -/
@@ -352,7 +315,9 @@ theorem ae_log_tail_zero_singularValueMeasure_shifted_ginibreComplex
   intro A
   filter_upwards [ae_eventually_ginibre_least_singularValue hX D,
     ae_eventually_ginibre_row_minor_distances hX D] with ω hmin hrow
+  have hbudget := (Real.tendsto_natCeil_mul_log_div_mul_log_atTop_nhds_zero 16).comp
+    (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop)
   exact log_tail_zero_of_row_distances (fun n ↦ A n ω)
-    (by norm_num : 0 < (1 / 2 : ℝ)) tendsto_ginibre_logarithmic_tail_budget hmin hrow
+    (by norm_num : 0 < (1 / 2 : ℝ)) hbudget hmin hrow
 
 end TauCeti.Probability

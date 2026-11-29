@@ -496,6 +496,18 @@ theorem tendsto_natCeil_mul_log_div_rpow_atTop_nhds_zero (B : ℝ) {s : ℝ} (hs
         div_le_div_of_nonneg_right hceil (rpow_nonneg (zero_le_one.trans hx) _)
     _ = |B| * (log x / x ^ s) + (x ^ s)⁻¹ := by ring
 
+/-- For every real `B`, the rounded-up order `⌈B * log x⌉₊` times `log x / x` tends to zero
+as `x → ∞`. -/
+theorem tendsto_natCeil_mul_log_div_mul_log_atTop_nhds_zero (B : ℝ) :
+    Tendsto (fun x : ℝ ↦ (⌈B * log x⌉₊ : ℝ) / x * log x) atTop (𝓝 0) := by
+  have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
+  have hlim := (tendsto_natCeil_mul_log_div_rpow_atTop_nhds_zero B hhalf).mul
+    (isLittleO_log_rpow_atTop hhalf).tendsto_div_nhds_zero
+  rw [zero_mul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+  rw [div_mul_div_comm, ← rpow_add hx, add_halves, rpow_one, div_mul_eq_mul_div]
+
 /-- Shifting the logarithm keeps rounded-up logarithmic orders negligible against every positive
 power: for all reals `B` and `c` and every `s > 0`, `⌈B * log (x + c)⌉₊ / x ^ s` tends to zero as
 `x → ∞`. -/
