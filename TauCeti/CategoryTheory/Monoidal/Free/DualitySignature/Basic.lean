@@ -415,6 +415,10 @@ theorem lift_hrel :
         MonoidalCore.liftMapAux
           (MonoidalCore.MonoidalEval.ofMonoidal (RigidObject.eval fo) rfl fun _ _ ↦ rfl)
           (liftGen fo fc) g := by
+  -- Unfold `ofMonoidal` directly rather than rewriting by `ofMonoidal_*`: at this strict call
+  -- site (`hunit := rfl`, `htensor := fun _ _ ↦ rfl`), the `ofMonoidal_*` simp lemmas do not fire,
+  -- whereas unfolding `ofMonoidal` collapses every `cast` along `rfl` definitionally to the
+  -- underlying operation in `D`.
   rintro _ _ _ _ (⟨X⟩ | ⟨X⟩ | ⟨X⟩ | ⟨X⟩) <;>
     simp [MonoidalCore.MonoidalEval.ofMonoidal, liftGen]
 

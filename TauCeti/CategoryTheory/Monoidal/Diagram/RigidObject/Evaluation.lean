@@ -258,12 +258,14 @@ def eval (f : α → C) : RigidObject α → C
 @[simp] theorem eval_toRigidObject (f : α → C) (X : FreeMonoidalCategory α) :
     eval f X.toRigidObject = FreeMonoidalCategory.projectObj f X := by
   induction X with
-  | of a => rw [FreeMonoidalCategory.toRigidObject_of]; rfl
+  | of a =>
+    simp only [FreeMonoidalCategory.toRigidObject_of, eval_of, FreeMonoidalCategory.projectObj]
   | unit =>
-    rw [FreeMonoidalCategory.unit_eq_unit, FreeMonoidalCategory.toRigidObject_unit]; rfl
+    simp only [FreeMonoidalCategory.unit_eq_unit, FreeMonoidalCategory.toRigidObject_unit,
+      eval_unit, FreeMonoidalCategory.projectObj]
   | tensor X Y ihX ihY =>
-    rw [FreeMonoidalCategory.tensor_eq_tensor, FreeMonoidalCategory.toRigidObject_tensor,
-      eval_tensor, ihX, ihY]; rfl
+    simp only [FreeMonoidalCategory.tensor_eq_tensor, FreeMonoidalCategory.toRigidObject_tensor,
+      eval_tensor, ihX, ihY, FreeMonoidalCategory.projectObj]
 
 section EvalIso
 
