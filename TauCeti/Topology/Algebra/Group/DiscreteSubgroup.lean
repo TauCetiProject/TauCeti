@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Topology.Algebra.Group.Subgroup
+public import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Traces of discrete subgroups
@@ -17,7 +17,7 @@ instance search finds discreteness of `Γ ∩ N` for statements about the action
 
 Conversely, discreteness of a subgroup `K` of a group with separately continuous multiplication
 (for instance a topological group) can be read on an open piece:
-if `f : G →* G'` is an open map, for instance the inclusion of an open subgroup, and the
+if `f : G →* G'` is an open homomorphism, for instance the inclusion of an open subgroup, and the
 preimage of `K` under `f` is discrete, then `K` is discrete
 (`Subgroup.discreteTopology_of_comap`). Only a neighbourhood of the identity matters, and `f`
 carries one onto a neighbourhood of the identity of `G'`. This passes discreteness of a subgroup of
@@ -44,22 +44,14 @@ variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSp
   [SeparatelyContinuousMul G']
 
 /-- A subgroup `K` of a group with separately continuous multiplication is discrete as soon as its
-preimage under an open map `f` is discrete: the image under `f` of a neighbourhood isolating the
-identity in the preimage isolates the identity in `K`. -/
+preimage under an open group homomorphism `f` is discrete: the image under `f` of a neighbourhood
+isolating the identity in the preimage isolates the identity in `K`. -/
 theorem discreteTopology_of_comap {f : G →* G'} (hf : IsOpenMap f) {K : Subgroup G'}
-    [hK : DiscreteTopology (K.comap f)] : DiscreteTopology K := by
+    [DiscreteTopology (K.comap f)] : DiscreteTopology K := by
   have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
-  obtain ⟨O, hO, hO1⟩ := isOpen_induced_iff.mp ((discreteTopology_iff_isOpen_singleton_one
-    (G := K.comap f)).mp hK)
-  refine discreteTopology_of_isOpen_singleton_one (isOpen_induced_iff.mpr
-    ⟨f '' O, hf O hO, Set.ext fun ⟨k, hk⟩ ↦ ⟨?_, ?_⟩⟩)
-  · rintro ⟨o, ho, rfl⟩
-    have ho1 : (⟨o, hk⟩ : K.comap f) ∈ ({1} : Set (K.comap f)) := hO1 ▸ ho
-    obtain rfl : o = 1 := congrArg Subtype.val ho1
-    simp
-  · intro h1
-    obtain rfl : k = 1 := by simpa using h1
-    have h1O : (1 : K.comap f) ∈ Subtype.val ⁻¹' O := hO1 ▸ rfl
-    exact ⟨1, h1O, map_one f⟩
+  have h1 : (K : Set G').restrictPreimage f '' ({1} : Set (K.comap f)) = {1} :=
+    Set.image_singleton.trans (congrArg _ (Subtype.ext (map_one f)))
+  exact discreteTopology_of_isOpen_singleton_one
+    (h1 ▸ hf.restrictPreimage (K : Set G') _ (isOpen_discrete ({1} : Set (K.comap f))))
 
 end Subgroup

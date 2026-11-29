@@ -134,9 +134,14 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 /-- The image of `PSL` in `PGL` is the image of `SL`: the quotient map `SL → PSL` is onto. -/
 theorem range_toPGL :
     (toPGL (n := n) (R := R)).range = (SpecialLinearGroup.toPGL (n := n) (R := R)).range := by
-  ext x
-  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨s, hs⟩ ↦ ⟨s, (toPGL_mk s).trans hs⟩⟩
-  obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective y
-  exact ⟨s, (toPGL_mk s).symm.trans hy⟩
+  have h : toPGL.comp (QuotientGroup.mk' (Subgroup.center (SpecialLinearGroup n R))) =
+      SpecialLinearGroup.toPGL :=
+    MonoidHom.ext toPGL_mk
+  rw [← h, MonoidHom.range_comp, QuotientGroup.range_mk', Subgroup.map_top]
+
+/-- The image of `PSL` is a normal subgroup of `PGL`. -/
+instance normal_range_toPGL : (toPGL (n := n) (R := R)).range.Normal := by
+  rw [range_toPGL]
+  infer_instance
 
 end Matrix.ProjectiveSpecialLinearGroup

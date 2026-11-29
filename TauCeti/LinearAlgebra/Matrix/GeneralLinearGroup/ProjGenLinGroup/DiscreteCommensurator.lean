@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.Commensurable
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Topology
+public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+
+/-!
+# Discreteness of the commensurator, from `PSL(n, ℝ)` to `PGL(n, ℝ)`
+
+For a subgroup `Γ` of `PSL(n, ℝ)`, the commensurator in `PGL(n, ℝ)` of the image of `Γ` meets the
+image of `PSL(n, ℝ)` in the image of the commensurator of `Γ`
+(`Subgroup.Commensurable.comap_commensurator_map`). The map `PSL(n, ℝ) → PGL(n, ℝ)` is an open
+injective homomorphism (`Matrix.ProjectiveSpecialLinearGroup.isOpenMap_toPGL`), so if the
+commensurator of `Γ` is discrete, then so is the commensurator of its image
+(`Matrix.ProjectiveSpecialLinearGroup.discreteTopology_commensurator_map_toPGL`). This is the
+topological half of comparing commensurators of Fuchsian groups in `PSL(2, ℝ)` and in `PGL(2, ℝ)`;
+the algebraic half, finite index, is in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Commensurator`.
+
+## References
+
+* S. Katok, *Fuchsian Groups*, University of Chicago Press, 1992, Chapter 1.
+* J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288, Springer, 2021, §33.
+-/
+
+public section
+
+open Subgroup.Commensurable
+
+namespace Matrix.ProjectiveSpecialLinearGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- If the commensurator of a subgroup `Γ` of `PSL(n, ℝ)` is discrete, then so is the
+commensurator in `PGL(n, ℝ)` of the image of `Γ`. -/
+theorem discreteTopology_commensurator_map_toPGL {Γ : Subgroup (ProjectiveSpecialLinearGroup n ℝ)}
+    [DiscreteTopology (commensurator Γ)] :
+    DiscreteTopology (commensurator (Γ.map toPGL)) := by
+  have : DiscreteTopology ((commensurator (Γ.map toPGL)).comap toPGL) := by
+    rwa [comap_commensurator_map toPGL_injective]
+  exact Subgroup.discreteTopology_of_comap isOpenMap_toPGL
+
+end Matrix.ProjectiveSpecialLinearGroup
