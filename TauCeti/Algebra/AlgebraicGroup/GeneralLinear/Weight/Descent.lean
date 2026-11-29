@@ -20,7 +20,8 @@ coordinate rings as a bialgebra morphism `K ⊗[k] O(GL_{n,k}) → K[T;T⁻¹]`,
 representation `K ⊗[k] kⁿ` by its weight spaces, on which `t ∈ 𝔾ₘ` acts by `t ^ m`. This file
 proves that `l` is the base change of a cocharacter of `GL_{n,k}` exactly when this grading is
 defined over `k`: there is an internal grading `W` of `kⁿ` by `k`-submodules whose base change
-is the weight decomposition of `l`. The descended cocharacter acts on `W m` by `t ↦ t ^ m`.
+is the weight decomposition of `l`. The descended cocharacter has `W m` as its `m`-weight space,
+so it acts on `W m` by `t ↦ t ^ m`.
 
 The proof rests on two facts. Weight spaces commute with base change of a cocharacter
 (`BialgHom.weightSpace_baseChangeCocharacter`), which gives one direction. Conversely, a
@@ -42,6 +43,8 @@ weight decomposition of `V_ℝ` comes from a rational grading of `V`.
 * `TauCeti.GeneralLinear.exists_baseChangeCocharacter_eq_iff`: **a cocharacter of `GL_{n,K}` is
   the base change of a cocharacter of `GL_{n,k}` exactly when its weight decomposition is the base
   change of an internal grading of `kⁿ`.**
+* `TauCeti.GeneralLinear.exists_baseChangeCocharacter_eq_and_weightSpace_eq`: the cocharacter
+  descended from such a grading `W` has `W m` as its `m`-weight space.
 
 ## References
 
@@ -137,13 +140,58 @@ private theorem weightSpace_coordinateBialgHom {X : Type*} [CommGroup X]
   rw [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace]
   conv_rhs => rw [← hρ]
 
+/-- **A rational grading descends a cocharacter of the general linear group.** If the weight
+decomposition of the standard representation `K ⊗[k] kⁿ` for a cocharacter
+`l : K ⊗[k] O(GL_{n,k}) → K[T;T⁻¹]` is the base change of an internal grading `W` of `kⁿ`, then
+`l` is the base change of a cocharacter `μ` of `GL_{n,k}` whose `m`-weight space is `W m`, so
+that `μ(t)` acts on `W m` by `t ^ m`. -/
+theorem exists_baseChangeCocharacter_eq_and_weightSpace_eq
+    (l : K ⊗[k] coordinateHopfAlgebra k n →ₐc[K] LaurentPolynomial K)
+    {W : ℤ → Submodule k (Fin n → k)} (hW : DirectSum.IsInternal W)
+    (hWl : ∀ m,
+      letI := Comodule.baseChange (R := k) (H := coordinateHopfAlgebra k n) (M := Fin n → k) K
+      (W m).baseChange K = DiagonalizableGroup.weightSpace (K ⊗[k] (Fin n → k))
+        (((AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l).toCoalgHom)
+        (Multiplicative.ofAdd m)) :
+    ∃ μ : coordinateHopfAlgebra k n →ₐc[k] LaurentPolynomial k,
+      μ.baseChangeCocharacter K = l ∧ ∀ m,
+        DiagonalizableGroup.weightSpace (Fin n → k)
+          (((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp μ).toCoalgHom)
+          (Multiplicative.ofAdd m) = W m := by
+  let _ := Comodule.baseChange (R := k) (H := coordinateHopfAlgebra k n) (M := Fin n → k) K
+  let ρ := (hW.comp_equiv Multiplicative.toAdd).monoidAlgebraComodule
+  let μ : coordinateHopfAlgebra k n →ₐc[k] LaurentPolynomial k :=
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).symm.toBialgHom.comp
+      (Comodule.coordinateBialgHom (H := MonoidAlgebra k (Multiplicative ℤ))
+        (Pi.basisFun k (Fin n)))
+  have hμ : (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp μ =
+      Comodule.coordinateBialgHom (H := MonoidAlgebra k (Multiplicative ℤ))
+        (Pi.basisFun k (Fin n)) := by
+    ext c
+    simp [μ]
+  -- The `m`-weight space of `μ` is `W m`.
+  have hμW (m : ℤ) : DiagonalizableGroup.weightSpace (Fin n → k)
+      (((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp μ).toCoalgHom)
+      (Multiplicative.ofAdd m) = W m := by
+    rw [hμ, weightSpace_coordinateBialgHom ρ,
+      DirectSum.IsInternal.weightSpace_monoidAlgebraComodule, Function.comp_apply, toAdd_ofAdd]
+  refine ⟨μ, ?_, hμW⟩
+  have key : (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp
+      (μ.baseChangeCocharacter K) =
+        (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l := by
+    refine eq_of_forall_weightSpace_eq fun x ↦ ?_
+    rw [← ofAdd_toAdd x, BialgHom.weightSpace_baseChangeCocharacter, ← hWl, hμW]
+  exact BialgHom.ext fun c ↦ (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).injective
+    (DFunLike.congr_fun key c)
+
 /-- **Descent of cocharacters of the general linear group.** A cocharacter
 `l : K ⊗[k] O(GL_{n,k}) → K[T;T⁻¹]` of `GL_{n,K}` is the base change of a cocharacter of
 `GL_{n,k}` exactly when its weight decomposition of the standard representation `K ⊗[k] kⁿ` is
 the base change of an internal grading `W` of `kⁿ` by `k`-submodules.
 
 For a descended cocharacter `μ`, `W m` is the `m`-weight space of `μ`, on which `μ(t)` acts by
-`t ^ m`; conversely, the cocharacter descended from `W` acts on `W m` by `t ^ m`. -/
+`t ^ m`; conversely, the cocharacter descended from `W` has `W m` as its `m`-weight space
+(`TauCeti.GeneralLinear.exists_baseChangeCocharacter_eq_and_weightSpace_eq`). -/
 theorem exists_baseChangeCocharacter_eq_iff
     (l : K ⊗[k] coordinateHopfAlgebra k n →ₐc[K] LaurentPolynomial K) :
     (∃ μ : coordinateHopfAlgebra k n →ₐc[k] LaurentPolynomial k, μ.baseChangeCocharacter K = l) ↔
@@ -165,25 +213,6 @@ theorem exists_baseChangeCocharacter_eq_iff
     -- The weight decomposition is stated with classical decidable equality on the characters.
     convert DiagonalizableGroup.isInternal_weightSpace (Fin n → k) _
   · rintro ⟨W, hW, hWl⟩
-    let ρ := (hW.comp_equiv Multiplicative.toAdd).monoidAlgebraComodule
-    let μ : coordinateHopfAlgebra k n →ₐc[k] LaurentPolynomial k :=
-      (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).symm.toBialgHom.comp
-        (Comodule.coordinateBialgHom (H := MonoidAlgebra k (Multiplicative ℤ))
-          (Pi.basisFun k (Fin n)))
-    have hμ : (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp μ =
-        Comodule.coordinateBialgHom (H := MonoidAlgebra k (Multiplicative ℤ))
-          (Pi.basisFun k (Fin n)) := by
-      ext c
-      simp [μ]
-    refine ⟨μ, ?_⟩
-    have key : (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp
-        (μ.baseChangeCocharacter K) =
-          (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l := by
-      refine eq_of_forall_weightSpace_eq fun x ↦ ?_
-      rw [← ofAdd_toAdd x, BialgHom.weightSpace_baseChangeCocharacter, ← hWl, hμ,
-        weightSpace_coordinateBialgHom ρ, DirectSum.IsInternal.weightSpace_monoidAlgebraComodule,
-        Function.comp_apply, toAdd_ofAdd]
-    exact BialgHom.ext fun c ↦ (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).injective
-      (DFunLike.congr_fun key c)
+    exact (exists_baseChangeCocharacter_eq_and_weightSpace_eq l hW hWl).imp fun _ ↦ And.left
 
 end TauCeti.GeneralLinear

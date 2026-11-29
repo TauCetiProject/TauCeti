@@ -58,6 +58,8 @@ base change of a rational grading
   base changes of the weight spaces of `μ`.
 * `TauCeti.DeligneTorus.exists_baseChangeCocharacter_eq_weightCocharacter_comp_iff`: **the rational
   weight criterion.**
+* `TauCeti.DeligneTorus.exists_baseChangeCocharacter_eq_weightCocharacter_comp_and_weightSpace_eq`:
+  the cocharacter descended from a rational grading `W` has `W m` as its `m`-weight space.
 
 ## References
 
@@ -333,8 +335,9 @@ torus. Its weight `w_h = h ∘ w` is the base change of a cocharacter of `GL_{n,
 weight decomposition of the real representation `ℝ ⊗[ℚ] ℚⁿ` of `S` defined by `h` is the base
 change of an internal grading `W` of `ℚⁿ`.
 
-The descended cocharacter acts on `W m` by `t ↦ t ^ m`. Only the weight is required to descend:
-`h` itself need not be defined over `ℚ`. -/
+The descended cocharacter acts on `W m` by `t ↦ t ^ m`
+(`TauCeti.DeligneTorus.exists_baseChangeCocharacter_eq_weightCocharacter_comp_and_weightSpace_eq`).
+Only the weight is required to descend: `h` itself need not be defined over `ℚ`. -/
 theorem exists_baseChangeCocharacter_eq_weightCocharacter_comp_iff {n : ℕ}
     (h : baseChange (K := ℝ) (GeneralLinear.coordinateHopfAlgebra ℚ n) ⟶
       _root_.CommHopfAlgCat.of ℝ S) :
@@ -345,6 +348,26 @@ theorem exists_baseChangeCocharacter_eq_weightCocharacter_comp_iff {n : ℕ}
         (W m).baseChange ℝ = weightSpace (ℝ ⊗[ℚ] (Fin n → ℚ)) m := by
   simp only [weightSpace_realComodule]
   exact GeneralLinear.exists_baseChangeCocharacter_eq_iff _
+
+/-- **The cocharacter descended from a rational grading.** Let `h : S → GL_{n,ℝ}` be a
+homomorphism from the Deligne torus whose real weight decomposition of `ℝ ⊗[ℚ] ℚⁿ` is the base
+change of an internal grading `W` of `ℚⁿ`. Then the weight `w_h = h ∘ w` is the base change of a
+cocharacter `μ` of `GL_{n,ℚ}` whose `m`-weight space is `W m`, so that `μ(t)` acts on `W m` by
+`t ^ m`. -/
+theorem exists_baseChangeCocharacter_eq_weightCocharacter_comp_and_weightSpace_eq {n : ℕ}
+    (h : baseChange (K := ℝ) (GeneralLinear.coordinateHopfAlgebra ℚ n) ⟶
+      _root_.CommHopfAlgCat.of ℝ S)
+    {W : ℤ → Submodule ℚ (Fin n → ℚ)} (hW : DirectSum.IsInternal W)
+    (hWh : ∀ m,
+      letI := realComodule (Fin n → ℚ) h
+      (W m).baseChange ℝ = weightSpace (ℝ ⊗[ℚ] (Fin n → ℚ)) m) :
+    ∃ μ : GeneralLinear.coordinateHopfAlgebra ℚ n →ₐc[ℚ] ℚ[T;T⁻¹],
+      μ.baseChangeCocharacter ℝ = weightCocharacter.comp h.hom ∧ ∀ m,
+        DiagonalizableGroup.weightSpace (Fin n → ℚ)
+          (((AddMonoidAlgebra.toMultiplicativeBialgEquiv ℚ ℚ ℤ).toBialgHom.comp μ).toCoalgHom)
+          (Multiplicative.ofAdd m) = W m := by
+  simp only [weightSpace_realComodule] at hWh
+  exact GeneralLinear.exists_baseChangeCocharacter_eq_and_weightSpace_eq _ hW hWh
 
 end RationalWeight
 
