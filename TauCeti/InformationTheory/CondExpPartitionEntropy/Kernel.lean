@@ -1,0 +1,63 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+import Mathlib.Probability.Kernel.CondDistrib
+import TauCeti.InformationTheory.PartitionEntropy.Kernel
+
+/-!
+# Partition entropy conditioned on a kernel parameter
+
+The conditional entropy of a countable label of the second coordinate given the first
+coordinate of a joint law `ρ ⊗ₘ κ` is the integral of its entropy under the kernel measures.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set Function Real
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {S X ι : Type*} [mS : MeasurableSpace S] [MeasurableSpace X]
+  (ρ : Measure S) [IsProbabilityMeasure ρ] (κ : Kernel S X) [IsMarkovKernel κ]
+
+/-- Conditional atom probabilities for a kernel-product law are given by evaluating the kernel
+on the atom at the first coordinate. -/
+theorem _root_.MeasureTheory.Measure.condAtomProb_comp_snd_ae_eq [StandardBorelSpace X]
+    [Nonempty X] {a : X → ι} {i : ι}
+    (ha : MeasurableSet (a ⁻¹' {i})) :
+    condAtomProb (ρ ⊗ₘ κ) (mS.comap Prod.fst) (a ∘ Prod.snd) i =ᵐ[ρ ⊗ₘ κ]
+      fun z ↦ (κ z.1).real (a ⁻¹' {i}) := by
+  have hfst : (ρ ⊗ₘ κ).map Prod.fst = ρ := Measure.fst_compProd ρ κ
+  have hκ : condDistrib Prod.snd Prod.fst (ρ ⊗ₘ κ) =ᵐ[(ρ ⊗ₘ κ).map Prod.fst] κ := by
+    apply condDistrib_ae_eq_of_measure_eq_compProd_of_measurable measurable_fst measurable_snd
+    simpa only [hfst, Prod.mk.eta, id_eq] using (Measure.map_id' (μ := ρ ⊗ₘ κ))
+  have hκ' : ∀ᵐ z ∂(ρ ⊗ₘ κ), condDistrib Prod.snd Prod.fst (ρ ⊗ₘ κ) z.1 = κ z.1 :=
+    (measurable_fst.measurePreserving (ρ ⊗ₘ κ)).quasiMeasurePreserving.ae_eq_comp hκ
+  rw [condAtomProb_def]
+  refine (condDistrib_ae_eq_condExp measurable_fst measurable_snd ha).symm.trans ?_
+  exact hκ'.mono fun _ hz ↦ congrArg (fun μ : Measure X ↦ μ.real (a ⁻¹' {i})) hz
+
+/-- Conditional entropy given the parameter in a joint kernel law is the integral of the fiber
+entropies. -/
+theorem _root_.MeasureTheory.Measure.condExpCountablePartitionEntropy_comp_snd
+    [StandardBorelSpace X] [Nonempty X]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι] {a : X → ι}
+    (ha : Measurable a) :
+    condExpCountablePartitionEntropy (ρ ⊗ₘ κ) (mS.comap Prod.fst) (a ∘ Prod.snd) =
+      ∫⁻ s, countablePartitionEntropy (κ s) a ∂ρ := by
+  rw [condExpCountablePartitionEntropy_congr (fun i ↦
+    (ρ.condAtomProb_comp_snd_ae_eq κ (ha (measurableSet_singleton i))).symm)]
+  calc
+    _ = ∫⁻ s, countablePartitionEntropy (κ s) a ∂((ρ ⊗ₘ κ).map Prod.fst) := by
+      rw [lintegral_map (κ.measurable_countablePartitionEntropy ha) measurable_fst]
+      simp only [countablePartitionEntropy_def]
+    _ = _ := by rw [← Measure.fst, Measure.fst_compProd]
+
+end TauCeti
