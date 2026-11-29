@@ -197,8 +197,8 @@ def toAbelianVarietyBaseChangeNatIso (L : Type u) [Field L] [Algebra K L] :
       apply AbelianVariety.Hom.toOverHom_injective
       simp only [eqToIso.hom, Functor.comp_map, AbelianVariety.Hom.toOverHom_comp,
         toOverHom_toAbelianVarietyFunctor_map, toOverHom_baseChangeFunctor_map,
-        AbelianVariety.Hom.toOverHom_baseChangeFunctor_map, AbelianVariety.Hom.toOverHom_eqToHom,
-        eqToHom_trans_assoc]
+        AbelianVariety.baseChangeFunctor_map, AbelianVariety.Hom.toOverHom_baseChange,
+        AbelianVariety.Hom.toOverHom_eqToHom, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
       -- The `eqToHom` on the left of the RHS connects `((A.baseChange _).toAbelianVariety).toOver`
       -- to `(Over.pullback _).obj A.toAbelianVariety.toOver`, both of which unfold definitionally
       -- to `(Over.pullback _).obj A.toOver`; `rw` cannot rewrite endpoints inside `eqToHom`'s
@@ -210,14 +210,9 @@ def toAbelianVarietyBaseChangeNatIso (L : Type u) [Field L] [Algebra K L] :
 /-- Over a field, the relative dimension of `ofAbelianVariety A` agrees with `A.dim`. -/
 theorem relativeDimension_ofAbelianVariety (A : AbelianVariety K) (s : Spec (.of K)) :
     ((ofAbelianVariety A).relativeDimension s : WithBot ℕ∞) = A.dim := by
-  have hhom : (ofAbelianVariety A).toOver.hom =
-      eqToHom (ofAbelianVariety_toScheme A) ≫ A.toOver.hom := by
-    rw [← Over.eqToHom_left (ofAbelianVariety_toOver A)]
-    exact (eqToHom (ofAbelianVariety_toOver A)).w.symm
   have hsm : SmoothOfRelativeDimension (Module.finrank K A.TangentSpace)
-      (ofAbelianVariety A).toOver.hom := by
-    rw [hhom]
-    exact SmoothOfRelativeDimension.of_zero_comp
+      (ofAbelianVariety A).toOver.hom :=
+    inferInstanceAs (SmoothOfRelativeDimension (Module.finrank K A.TangentSpace) A.toOver.hom)
   rw [((ofAbelianVariety A).smoothOfRelativeDimension_iff
     (Module.finrank K A.TangentSpace)).mp hsm s]
   exact AbelianVariety.finrank_tangentSpace_eq_dim A

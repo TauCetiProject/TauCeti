@@ -41,9 +41,6 @@ relative dimension `n` over the terminal scheme.
   sections of the affine target.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_of_comp_ι`: standard
   smooth charts of `f` inside an open `U ⊆ X` on which `f` is smooth.
-* `SmoothOfRelativeDimension.comp_ι_of_isStandardSmoothOfRelativeDimension`: conversely, an
-  affine chart on which `f` is standard smooth of relative dimension `m` makes `V.ι ≫ f` smooth
-  of relative dimension `m`.
 * `SmoothOfRelativeDimension.terminal_from_Spec` and
   `SmoothOfRelativeDimension.terminal_from_Spec_ulift`: if `R` is standard smooth of relative
   dimension `n` over `ℤ`, then `Spec R` (and `Spec (ULift R)`) is smooth of relative dimension `n`
@@ -180,38 +177,6 @@ theorem exists_isStandardSmoothOfRelativeDimension_of_comp_ι {X Y : Scheme.{u}}
     rw [Scheme.Hom.appIso_hom', Scheme.Hom.appLE_comp_appLE]
   rw [heq] at h
   exact (isStandardSmoothOfRelativeDimension_respectsIso (n := n)).cancel_right_isIso _ _ |>.mp h
-
-/-- Postcomposing a morphism smooth of relative dimension `n` with one smooth of relative dimension
-`0` (such as an open immersion or an isomorphism) is smooth of relative dimension `n`. -/
-theorem comp_of_zero {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {n : ℕ}
-    [SmoothOfRelativeDimension n f] [SmoothOfRelativeDimension 0 g] :
-    SmoothOfRelativeDimension n (f ≫ g) :=
-  Nat.add_zero n ▸ inferInstance
-
-/-- Precomposing a morphism smooth of relative dimension `n` with one smooth of relative dimension
-`0` (such as an open immersion or an isomorphism) is smooth of relative dimension `n`. -/
-theorem of_zero_comp {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {n : ℕ}
-    [SmoothOfRelativeDimension 0 f] [SmoothOfRelativeDimension n g] :
-    SmoothOfRelativeDimension n (f ≫ g) :=
-  Nat.zero_add n ▸ inferInstance
-
-/-- On an affine open `V` mapping into an affine open `U` such that the induced ring map is
-standard smooth of relative dimension `m`, `V.ι ≫ f` is smooth of relative dimension `m`. -/
-theorem comp_ι_of_isStandardSmoothOfRelativeDimension {X Y : Scheme.{u}} (f : X ⟶ Y)
-    {U : Y.Opens} (hU : IsAffineOpen U) {V : X.Opens} (hV : IsAffineOpen V)
-    (e : V ≤ f ⁻¹ᵁ U) {m : ℕ}
-    (hm : (f.appLE U V e).hom.IsStandardSmoothOfRelativeDimension m) :
-    SmoothOfRelativeDimension m (V.ι ≫ f) := by
-  have : SmoothOfRelativeDimension m (Spec.map (f.appLE U V e)) := by
-    rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension m)]
-    exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _ hm
-  have hcomp : SmoothOfRelativeDimension m (Spec.map (f.appLE U V e) ≫ hU.fromSpec) :=
-    comp_of_zero
-  rw [IsAffineOpen.SpecMap_appLE_fromSpec f hU hV] at hcomp
-  have hVι : V.ι ≫ f = hV.isoSpec.hom ≫ hV.fromSpec ≫ f := by
-    rw [← Category.assoc, IsAffineOpen.isoSpec_hom_fromSpec]
-  rw [hVι]
-  exact of_zero_comp
 
 /-- If a commutative ring `R` is standard smooth of relative dimension `n` over `ℤ`, then `Spec R`
 is smooth of relative dimension `n` over the terminal scheme. -/
