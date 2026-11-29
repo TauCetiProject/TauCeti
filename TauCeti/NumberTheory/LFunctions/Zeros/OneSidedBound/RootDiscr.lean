@@ -68,9 +68,7 @@ theorem d_mul_q₁_le_pow_twelve (P : Parameters) {s : ℕ} {x : ℝ}
   have hlog₁ : 1 ≤ log x := by linarith
   have hs := towerExponent_le hlog₆ hdyadic
   have hL : l₀ s ≤ 81 * (s + 1) := by
-    rcases eq_or_ne s 0 with rfl | hs₀
-    · norm_num [l₀_def]
-    · exact (l₀_le hs₀).trans (by omega)
+    exact (l₀_le_mul_max s).trans (Nat.mul_le_mul_left _ (max_le (by lia) (by lia)))
   have hL' : (l₀ s : ℝ) ≤ (81 * 33) * log x := by
     have h := Nat.cast_le (α := ℝ).mpr hL
     push_cast at h
