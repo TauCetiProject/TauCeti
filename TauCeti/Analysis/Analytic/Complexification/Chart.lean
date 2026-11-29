@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.Complexification.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import Mathlib.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # Complexification of analytic charts
@@ -86,5 +87,61 @@ theorem exists_complexification (e : OpenPartialHomeomorph (ι → ℝ) (κ → 
   · simpa only [E, ContinuousOn.coe_toOpenPartialHomeomorph_symm] using hGr'
   · simpa only [E, ContinuousOn.coe_toOpenPartialHomeomorph] using hFs
   · simpa only [E, ContinuousOn.coe_toOpenPartialHomeomorph_symm] using hGs
+
+/-- A scalar real-analytic chart and its analytic inverse admit holomorphic extensions
+which agree with the real readings near the two real base points and commute with conjugation. -/
+theorem exists_complexification_scalar (e : OpenPartialHomeomorph ℝ ℝ)
+    {a : ℝ} (ha : a ∈ e.source) (he : AnalyticAt ℝ e a)
+    (he' : AnalyticAt ℝ e.symm (e a)) :
+    ∃ E : OpenPartialHomeomorph ℂ ℂ,
+      (a : ℂ) ∈ E.source ∧
+      AnalyticOnNhd ℂ E E.source ∧ AnalyticOnNhd ℂ E.symm E.target ∧
+      (∀ᶠ (x : ℝ) in 𝓝 a, E (x : ℂ) = (e x : ℂ)) ∧
+      (∀ᶠ (y : ℝ) in 𝓝 (e a), E.symm (y : ℂ) = (e.symm y : ℂ)) ∧
+      (∀ z, E (star z) = star (E z)) ∧ (∀ z, E.symm (star z) = star (E.symm z)) := by
+  let R := ContinuousLinearEquiv.funUnique Unit ℝ ℝ
+  let C := ContinuousLinearEquiv.funUnique Unit ℂ ℂ
+  let κ := R.toHomeomorph.toOpenPartialHomeomorph.trans
+    (e.trans R.symm.toHomeomorph.toOpenPartialHomeomorph)
+  let ar : Unit → ℝ := fun _ ↦ a
+  have hκar : ar ∈ κ.source := by
+    simpa [κ, R, ar, OpenPartialHomeomorph.trans_source] using ha
+  have hκ : AnalyticAt ℝ κ ar :=
+    (R.symm.toContinuousLinearMap.analyticAt _).comp
+      (he.comp (R.toContinuousLinearMap.analyticAt _))
+  have hκ' : AnalyticAt ℝ κ.symm (κ ar) := by
+    -- Read the inverse chart in the singleton coordinate.
+    change AnalyticAt ℝ (fun v ↦ R.symm (e.symm (R v))) (R.symm (e a))
+    exact (R.symm.toContinuousLinearMap.analyticAt _).comp
+      (he'.comp_of_eq (R.toContinuousLinearMap.analyticAt _) (R.apply_symm_apply _))
+  obtain ⟨K, hak, hK, hK', hx, hy, hKstar, hKstar'⟩ := κ.exists_complexification hκar hκ hκ'
+  let E := C.symm.toHomeomorph.toOpenPartialHomeomorph.trans
+    (K.trans C.toHomeomorph.toOpenPartialHomeomorph)
+  have hEa : (a : ℂ) ∈ E.source := by
+    have haC : C.symm (a : ℂ) ∈ K.source := hak
+    simpa [E, OpenPartialHomeomorph.trans_source] using haC
+  have hEs : ∀ z, z ∈ E.source → C.symm z ∈ K.source := by
+    intro z hz
+    simpa [E, OpenPartialHomeomorph.trans_source] using hz
+  have hEt : ∀ z, z ∈ E.target → C.symm z ∈ K.target := by
+    intro z hz
+    simpa [E, OpenPartialHomeomorph.trans_target] using hz
+  have hE : AnalyticOnNhd ℂ E E.source := fun z hz ↦
+    (C.toContinuousLinearMap.analyticAt _).comp
+      ((hK _ (hEs z hz)).comp (C.symm.toContinuousLinearMap.analyticAt z))
+  have hE' : AnalyticOnNhd ℂ E.symm E.target := fun z hz ↦
+    (C.toContinuousLinearMap.analyticAt _).comp
+      ((hK' _ (hEt z hz)).comp (C.symm.toContinuousLinearMap.analyticAt z))
+  refine ⟨E, hEa, hE, hE', ?_, ?_, ?_, ?_⟩
+  · have hR : Tendsto R.symm (𝓝 a) (𝓝 ar) := R.symm.continuous.continuousAt
+    filter_upwards [hR.eventually hx] with x hx'
+    exact congrFun hx' ()
+  · have hR : Tendsto R.symm (𝓝 (e a)) (𝓝 (κ ar)) := R.symm.continuous.continuousAt
+    filter_upwards [hR.eventually hy] with y hy'
+    exact congrFun hy' ()
+  · intro z
+    exact congrFun (hKstar (C.symm z)) ()
+  · intro z
+    exact congrFun (hKstar' (C.symm z)) ()
 
 end OpenPartialHomeomorph

@@ -14,7 +14,7 @@ public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 
 Choose upper half-plane charts on the original pieces of a topological pushout. If the
 identification of their real chart boundaries reverses orientation and is real analytic, then
-`exists_analyticSeamChart` constructs one complex chart on the actual pushout near the chosen seam
+`exists_analytic_seam_chart` constructs one complex chart on the actual pushout near the chosen seam
 point. Its two inverse formulas use the original sheet inclusions and the holomorphic extension of
 the given seam identification.
 -/
@@ -198,6 +198,7 @@ private theorem isOpenEmbedding_rightSeamCoordinate :
       have ht := hW w.val.property
       have hsource := E.map_target ht
       refine ⟨hsource, ?_⟩
+      -- The preimage defining the target reads the original coordinate through E.
       change E (E.symm (w.val : ℂ)) ∈ (W : Set ℂ)
       rw [E.right_inv ht]
       exact w.val.property
@@ -219,7 +220,7 @@ private theorem isOpenEmbedding_comp_chart_inverse {T A : Type*} [TopologicalSpa
 /-- From the original half-plane charts and one reversing holomorphic reading, build the complex
 chart on the actual topological pushout. The two strict sides are the actual input sheet maps;
 only the common seam points are identified. -/
-private theorem exists_seamComplexChart [Nonempty W] (p : IsPushout f g j k)
+private theorem exists_seam_complex_chart [Nonempty W] (p : IsPushout f g j k)
     (hj : Injective j) (hk : Injective k) (φ : OpenPartialHomeomorph X ClosedUpperHalfPlane)
     (ψ : OpenPartialHomeomorph Y ClosedUpperHalfPlane)
     (hφ : ∀ a : seamUpper W, leftSeamCoordinate a ∈ φ.target)
@@ -247,8 +248,10 @@ private theorem exists_seamComplexChart [Nonempty W] (p : IsPushout f g j k)
   have htar : c.target = (W : Set ℂ) := by
     simp [c, F', W']
   have hval (z : W) : c.symm (z : ℂ) = F z := by
+    -- Compute the inverse composite using the two actual open embeddings.
     change F' ((W').symm (z : ℂ)) = F z
     have h := W'.left_inv (x := z) (by simp [W'])
+    -- The open-set chart of W is its subtype inclusion.
     change (W').symm (z : ℂ) = z at h
     rw [h, IsOpenEmbedding.toOpenPartialHomeomorph_apply]
   refine ⟨c, htar, fun a ↦ (hval a.val).trans ?_, fun b ↦ (hval b.val).trans ?_⟩
@@ -259,16 +262,19 @@ end Coordinates
 
 open ClosedUpperHalfPlane
 
-private def seamChartConditions
+private structure SeamChartConditions
     (φ : OpenPartialHomeomorph X ClosedUpperHalfPlane)
     (ψ : OpenPartialHomeomorph Y ClosedUpperHalfPlane) (E : OpenPartialHomeomorph ℂ ℂ)
-    (z : ℂ) : Prop :=
-  z ∈ E.target ∧ fold z ∈ φ.target ∧ fold (E.symm z) ∈ ψ.target ∧
-    (j (φ.symm (fold z)) ∈ range k ↔ (fold z : ℂ).im = 0) ∧
-    (k (ψ.symm (fold (E.symm z))) ∈ range j ↔ (fold (E.symm z) : ℂ).im = 0) ∧
-    (z.im = 0 → j (φ.symm (fold z)) = k (ψ.symm (fold (E.symm z))))
+    (z : ℂ) : Prop where
+  mem_target : z ∈ E.target
+  left_mem : fold z ∈ φ.target
+  right_mem : fold (E.symm z) ∈ ψ.target
+  left_range : j (φ.symm (fold z)) ∈ range k ↔ (fold z : ℂ).im = 0
+  right_range :
+    k (ψ.symm (fold (E.symm z))) ∈ range j ↔ (fold (E.symm z) : ℂ).im = 0
+  seam_eq : z.im = 0 → j (φ.symm (fold z)) = k (ψ.symm (fold (E.symm z)))
 
-private theorem eventually_seamChartConditions
+private theorem eventually_seam_chart_conditions
     (φ : OpenPartialHomeomorph X ClosedUpperHalfPlane)
     (ψ : OpenPartialHomeomorph Y ClosedUpperHalfPlane)
     (q : OpenPartialHomeomorph ℝ ℝ) {a : ℝ} (ha : a ∈ q.source)
@@ -283,10 +289,8 @@ private theorem eventually_seamChartConditions
       k (ψ.symm u) ∈ range j ↔ (u : ℂ).im = 0)
     (hreal : ∀ᶠ (x : ℝ) in 𝓝 a,
       j (φ.symm (ClosedUpperHalfPlane.ofReal (q x))) = k (ψ.symm (ClosedUpperHalfPlane.ofReal x))) :
-    ∀ᶠ z in 𝓝 (q a : ℂ), seamChartConditions (j := j) (k := k) φ ψ E z := by
+    ∀ᶠ z in 𝓝 (q a : ℂ), SeamChartConditions (j := j) (k := k) φ ψ E z := by
   let b := q a
-  have hfold (x : ℝ) : fold (x : ℂ) = ClosedUpperHalfPlane.ofReal x := by
-    simpa only [coe_ofReal] using fold_coe (ClosedUpperHalfPlane.ofReal x)
   have hQcont : Tendsto (q.symm : ℝ → ℝ) (𝓝 b) (𝓝 a) := by
     simpa only [b, q.left_inv ha] using (q.continuousAt_symm (q.map_source ha)).tendsto
   have hreal' : ∀ᶠ (y : ℝ) in 𝓝 b,
@@ -295,12 +299,12 @@ private theorem eventually_seamChartConditions
     filter_upwards [hQcont.eventually hreal, q.eventually_right_inverse' ha] with y hy hqRy
     simpa only [hqRy] using hy
   have hfL : Tendsto fold (𝓝 (b : ℂ)) (𝓝 (ClosedUpperHalfPlane.ofReal b)) := by
-    simpa only [hfold] using (continuous_fold.continuousAt (x := (b : ℂ))).tendsto
+    simpa only [fold_ofReal] using (continuous_fold.continuousAt (x := (b : ℂ))).tendsto
   have hEba' : E.symm (b : ℂ) = (a : ℂ) := hEba
   have hfR : Tendsto (fold ∘ E.symm) (𝓝 (b : ℂ)) (𝓝 (ClosedUpperHalfPlane.ofReal a)) := by
     have h : Tendsto (fold ∘ E.symm) (𝓝 (b : ℂ)) (𝓝 (fold (E.symm (b : ℂ)))) :=
       continuous_fold.continuousAt.tendsto.comp (E.continuousAt_symm hEb).tendsto
-    simpa only [hEba', hfold] using h
+    simpa only [hEba', fold_ofReal] using h
   have hRe : Tendsto re (𝓝 (b : ℂ)) (𝓝 b) := by
     simpa only [ofReal_re] using (continuous_re.continuousAt (x := (b : ℂ))).tendsto
   filter_upwards [E.open_target.mem_nhds hEb, hfL.eventually (φ.open_target.mem_nhds hφ),
@@ -308,19 +312,19 @@ private theorem eventually_seamChartConditions
     hRe.eventually hreal', hRe.eventually hEinv] with z hz hzt hzt' hzL hzR hzr hzi
   refine ⟨hz, hzt, hzt', hzL, hzR, fun hzero ↦ ?_⟩
   have hEq : (z.re : ℂ) = z := Complex.ext (by simp) (by simp [hzero])
-  rw [← hEq, hfold, hzi, hfold]
+  rw [← hEq, fold_ofReal, hzi, fold_ofReal]
   exact hzr
 
-private theorem exists_seamChartOn (p : IsPushout f g j k)
+private theorem exists_seam_chart_on (p : IsPushout f g j k)
     (hj : Injective j) (hk : Injective k) (W : Opens ℂ) [Nonempty W]
     (φ : OpenPartialHomeomorph X ClosedUpperHalfPlane)
     (ψ : OpenPartialHomeomorph Y ClosedUpperHalfPlane) (E : OpenPartialHomeomorph ℂ ℂ)
     (hsign : ∀ z ∈ E.source, (0 < (E z).im ↔ z.im < 0) ∧ ((E z).im = 0 ↔ z.im = 0))
-    (hU : ∀ z ∈ (W : Set ℂ), seamChartConditions (j := j) (k := k) φ ψ E z) :
+    (hU : ∀ z ∈ (W : Set ℂ), SeamChartConditions (j := j) (k := k) φ ψ E z) :
     ∃ c : OpenPartialHomeomorph P ℂ, c.target = (W : Set ℂ) ∧ c.target ⊆ E.target ∧
       (∀ z ∈ c.target, 0 ≤ z.im → c.symm z = j (φ.symm (fold z))) ∧
       ∀ z ∈ c.target, z.im ≤ 0 → c.symm z = k (ψ.symm (fold (E.symm z))) := by
-  have hW : (W : Set ℂ) ⊆ E.target := fun z hz ↦ (hU z hz).1
+  have hW : (W : Set ℂ) ⊆ E.target := fun z hz ↦ (hU z hz).mem_target
   have hflip' : ∀ z ∈ E.source, 0 < (E z).im ↔ z.im < 0 := fun z hz ↦ (hsign z hz).1
   have hLdef (z : seamUpper W) : leftSeamCoordinate z = fold (z.val : ℂ) :=
     Subtype.ext (coe_fold_of_im_nonneg z.property).symm
@@ -328,28 +332,29 @@ private theorem exists_seamChartOn (p : IsPushout f g j k)
     Subtype.ext (coe_fold_of_im_nonneg (rightSeamCoordinate E hW hflip' z).property).symm
   have hφ' (z : seamUpper W) : leftSeamCoordinate z ∈ φ.target := by
     rw [hLdef]
-    exact (hU _ z.val.property).2.1
+    exact (hU _ z.val.property).left_mem
   have hψ' (z : seamLower W) : rightSeamCoordinate E hW hflip' z ∈ ψ.target := by
     rw [hRdef]
-    exact (hU _ z.val.property).2.2.1
+    exact (hU _ z.val.property).right_mem
   have hleft (z : seamUpper W) :
       j (φ.symm (leftSeamCoordinate z)) ∈ range k ↔ (z.val : ℂ).im = 0 := by
     rw [hLdef]
-    simpa only [coe_fold_of_im_nonneg z.property] using (hU _ z.val.property).2.2.2.1
+    simpa only [coe_fold_of_im_nonneg z.property] using (hU _ z.val.property).left_range
   have hright (z : seamLower W) :
       k (ψ.symm (rightSeamCoordinate E hW hflip' z)) ∈ range j ↔ (z.val : ℂ).im = 0 := by
     rw [hRdef]
     have hsource := E.map_target (hW z.val.property)
     have hzero := (hsign _ hsource).2
     rw [E.right_inv (hW z.val.property)] at hzero
-    have hRz := (hU _ z.val.property).2.2.2.2.1
+    have hRz := (hU _ z.val.property).right_range
     have hnonneg : 0 ≤ (E.symm (z.val : ℂ)).im := (rightSeamCoordinate E hW hflip' z).property
     rw [coe_fold_of_im_nonneg hnonneg] at hRz
     exact hRz.trans hzero.symm
-  obtain ⟨c, hct, hcL, hcR⟩ := exists_seamComplexChart E hW hflip' p hj hk φ ψ hφ' hψ' hleft hright
+  obtain ⟨c, hct, hcL, hcR⟩ := exists_seam_complex_chart
+    E hW hflip' p hj hk φ ψ hφ' hψ' hleft hright
     (fun z hz zL zR hLz hRz ↦ by
       rw [hLdef, hRdef, hLz, hRz]
-      exact (hU _ z.property).2.2.2.2.2 hz)
+      exact (hU _ z.property).seam_eq hz)
   have hChartL (z : ℂ) (hz : z ∈ c.target) (hzpos : 0 ≤ z.im) :
       c.symm z = j (φ.symm (fold z)) := by
     have hWz : z ∈ (W : Set ℂ) := hct ▸ hz
@@ -366,7 +371,7 @@ private theorem exists_seamChartOn (p : IsPushout f g j k)
 any selected seam point. The hypotheses read the two actual sheet images near their common
 boundary and express the original seam identification as a real analytic inverse reading `q`.
 The resulting chart exhibits both branch formulas on its entire target. -/
-theorem exists_analyticSeamChart (p : IsPushout f g j k)
+theorem exists_analytic_seam_chart (p : IsPushout f g j k)
     (hj : Injective j) (hk : Injective k)
     (φ : OpenPartialHomeomorph X ClosedUpperHalfPlane)
     (ψ : OpenPartialHomeomorph Y ClosedUpperHalfPlane)
@@ -384,7 +389,8 @@ theorem exists_analyticSeamChart (p : IsPushout f g j k)
       E ∈ contDiffGroupoid ω 𝓘(ℂ) ∧ (q a : ℂ) ∈ c.target ∧ c.target ⊆ E.target ∧
       c.symm (q a : ℂ) = j (φ.symm (ClosedUpperHalfPlane.ofReal (q a))) ∧
       (∀ z ∈ c.target, 0 ≤ z.im → c.symm z = j (φ.symm (fold z))) ∧
-      (∀ z ∈ c.target, z.im ≤ 0 → c.symm z = k (ψ.symm (fold (E.symm z)))) ∧
+      (∀ z ∈ c.target, z.im ≤ 0 → ∃ h : 0 ≤ (E.symm z).im,
+        c.symm z = k (ψ.symm ⟨E.symm z, h⟩)) ∧
       (∀ᶠ (x : ℝ) in 𝓝 a, E (x : ℂ) = (q x : ℂ)) ∧
       ∀ᶠ (y : ℝ) in 𝓝 (q a), E.symm (y : ℂ) = (q.symm y : ℂ) := by
   obtain ⟨E, hEa, hEab, hE, hEreal, hEinv, -, -, hflip⟩ :=
@@ -392,16 +398,23 @@ theorem exists_analyticSeamChart (p : IsPushout f g j k)
   let b := q a
   have hEb : (b : ℂ) ∈ E.target := hEab ▸ E.map_source hEa
   have hEba : E.symm (b : ℂ) = (a : ℂ) := by rw [← hEab, E.left_inv hEa]
-  have hevent := eventually_seamChartConditions φ ψ q ha E hEb hEba hEinv hφ hψ hL hR hreal
+  have hevent := eventually_seam_chart_conditions φ ψ q ha E hEb hEba hEinv hφ hψ hL hR hreal
   obtain ⟨U, hU, hoU, hbU⟩ := _root_.eventually_nhds_iff.1 hevent
   let W : Opens ℂ := ⟨U, hoU⟩
   let : Nonempty W := ⟨⟨b, hbU⟩⟩
-  obtain ⟨c, hct, hsub, hChartL, hChartR⟩ := exists_seamChartOn p hj hk W φ ψ E
+  obtain ⟨c, hct, hsub, hChartL, hChartR⟩ := exists_seam_chart_on p hj hk W φ ψ E
     (fun z hz ↦ ⟨(hflip z hz).1, (hflip z hz).2.1⟩) hU
   have hcmem : (b : ℂ) ∈ c.target := hct.symm ▸ hbU
-  refine ⟨c, E, hE, hcmem, hsub, ?_, hChartL, hChartR, hEreal, hEinv⟩
-  have hfold : fold (b : ℂ) = ClosedUpperHalfPlane.ofReal b := by
-    simpa only [coe_ofReal] using fold_coe (ClosedUpperHalfPlane.ofReal b)
-  simpa only [hfold] using hChartL _ hcmem (by simp)
+  refine ⟨c, E, hE, hcmem, hsub, ?_, hChartL, ?_, hEreal, hEinv⟩
+  · simpa only [fold_ofReal] using hChartL _ hcmem (by simp)
+  · intro z hz hzneg
+    have hzt := hsub hz
+    have hs' := (hflip _ (E.map_target hzt)).1
+    rw [E.right_inv hzt] at hs'
+    have hnonneg : 0 ≤ (E.symm z).im := le_of_not_gt (not_lt_of_ge hzneg ∘ hs'.2)
+    refine ⟨hnonneg, ?_⟩
+    have hf : fold (E.symm z) = ⟨E.symm z, hnonneg⟩ :=
+      Subtype.ext (coe_fold_of_im_nonneg hnonneg)
+    simpa only [hf] using hChartR z hz hzneg
 
 end TauCeti.BorderedHolomorphicGlue

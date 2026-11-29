@@ -73,6 +73,15 @@ def ofReal (s : ℝ) : ClosedUpperHalfPlane := ⟨s, by simp⟩
 @[simp]
 theorem coe_ofReal (s : ℝ) : (ofReal s : ℂ) = s := by rw [ofReal]
 
+/-- The real axis inclusion into the closed upper half-plane is continuous. -/
+theorem continuous_ofReal : Continuous ofReal :=
+  continuous_induced_rng.2 <| by
+    simpa only [Function.comp_def, coe_ofReal] using Complex.continuous_ofReal
+
+/-- The real axis inclusion into the closed upper half-plane is injective. -/
+theorem injective_ofReal : Function.Injective ofReal :=
+  fun _ _ h ↦ Complex.ofReal_injective (by simpa only [coe_ofReal] using congrArg Subtype.val h)
+
 /-- The imaginary coordinate of every point of the closed upper half-plane is nonnegative. -/
 theorem im_nonneg (z : ClosedUpperHalfPlane) : 0 ≤ (z : ℂ).im := z.property
 
@@ -557,6 +566,10 @@ theorem fold_conj (z : ℂ) : fold (conj z) = fold z :=
 @[simp]
 theorem fold_coe (z : ClosedUpperHalfPlane) : fold z = z :=
   Subtype.ext (Complex.ext (by simp) (by simp [abs_of_nonneg z.property]))
+
+@[simp]
+theorem fold_ofReal (x : ℝ) : fold (x : ℂ) = ofReal x := by
+  simpa only [coe_ofReal] using fold_coe (ofReal x)
 
 theorem coe_fold_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : (fold z : ℂ) = z :=
   congrArg Subtype.val (fold_coe ⟨z, hz⟩)

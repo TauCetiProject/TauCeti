@@ -17,8 +17,7 @@ import Mathlib.Analysis.Complex.RealDeriv
 An orientation-reversing analytic change of real boundary coordinates and its inverse extend to
 a biholomorphic partial homeomorphism of the plane. A negative real derivative gives the strict
 half-plane reversal on an entire neighbourhood by applying the mean value theorem on vertical
-intervals. Holomorphic branches agreeing as real germs give a holomorphic overlap across the
-seam.
+intervals.
 -/
 
 public section
@@ -103,59 +102,6 @@ theorem eventually_reverses_im_of_analyticAt {F : ℂ → ℂ} {a : ℝ}
   · have h' : (F z).im < 0 := by simpa only [hzero, hzim] using hg h₀ hz' h
     simp [h, h', h.ne', h'.ne, h.not_gt, h'.not_gt]
 
-private theorem exists_scalar_chart_complexification (e : OpenPartialHomeomorph ℝ ℝ)
-    {a : ℝ} (ha : a ∈ e.source) (he : AnalyticAt ℝ e a)
-    (he' : AnalyticAt ℝ e.symm (e a)) :
-    ∃ E : OpenPartialHomeomorph ℂ ℂ,
-      (a : ℂ) ∈ E.source ∧
-      AnalyticOnNhd ℂ E E.source ∧ AnalyticOnNhd ℂ E.symm E.target ∧
-      (∀ᶠ (x : ℝ) in 𝓝 a, E (x : ℂ) = (e x : ℂ)) ∧
-      (∀ᶠ (y : ℝ) in 𝓝 (e a), E.symm (y : ℂ) = (e.symm y : ℂ)) ∧
-      (∀ z, E (star z) = star (E z)) ∧ (∀ z, E.symm (star z) = star (E.symm z)) := by
-  let R := ContinuousLinearEquiv.funUnique Unit ℝ ℝ
-  let C := ContinuousLinearEquiv.funUnique Unit ℂ ℂ
-  let κ := R.toHomeomorph.toOpenPartialHomeomorph ≫ₕ e ≫ₕ
-    R.symm.toHomeomorph.toOpenPartialHomeomorph
-  let ar : Unit → ℝ := fun _ ↦ a
-  have hκar : ar ∈ κ.source := by
-    simpa [κ, R, ar, OpenPartialHomeomorph.trans_source] using ha
-  have hκ : AnalyticAt ℝ κ ar :=
-    (R.symm.toContinuousLinearMap.analyticAt _).comp
-      (he.comp (R.toContinuousLinearMap.analyticAt _))
-  have hκ' : AnalyticAt ℝ κ.symm (κ ar) := by
-    change AnalyticAt ℝ (fun v ↦ R.symm (e.symm (R v))) (R.symm (e a))
-    exact (R.symm.toContinuousLinearMap.analyticAt _).comp
-      (he'.comp_of_eq (R.toContinuousLinearMap.analyticAt _) (R.apply_symm_apply _))
-  obtain ⟨K, hak, hK, hK', hx, hy, hKstar, hKstar'⟩ := κ.exists_complexification hκar hκ hκ'
-  let E := C.symm.toHomeomorph.toOpenPartialHomeomorph ≫ₕ K ≫ₕ
-    C.toHomeomorph.toOpenPartialHomeomorph
-  have hEa : (a : ℂ) ∈ E.source := by
-    have haC : C.symm (a : ℂ) ∈ K.source := hak
-    simpa [E, OpenPartialHomeomorph.trans_source] using haC
-  have hEs : ∀ z, z ∈ E.source → C.symm z ∈ K.source := by
-    intro z hz
-    simpa [E, OpenPartialHomeomorph.trans_source] using hz
-  have hEt : ∀ z, z ∈ E.target → C.symm z ∈ K.target := by
-    intro z hz
-    simpa [E, OpenPartialHomeomorph.trans_target] using hz
-  have hE : AnalyticOnNhd ℂ E E.source := fun z hz ↦
-    (C.toContinuousLinearMap.analyticAt _).comp
-      ((hK _ (hEs z hz)).comp (C.symm.toContinuousLinearMap.analyticAt z))
-  have hE' : AnalyticOnNhd ℂ E.symm E.target := fun z hz ↦
-    (C.toContinuousLinearMap.analyticAt _).comp
-      ((hK' _ (hEt z hz)).comp (C.symm.toContinuousLinearMap.analyticAt z))
-  refine ⟨E, hEa, hE, hE', ?_, ?_, ?_, ?_⟩
-  · have hR : Tendsto R.symm (𝓝 a) (𝓝 ar) := R.symm.continuous.continuousAt
-    filter_upwards [hR.eventually hx] with x hx'
-    exact congrFun hx' ()
-  · have hR : Tendsto R.symm (𝓝 (e a)) (𝓝 (κ ar)) := R.symm.continuous.continuousAt
-    filter_upwards [hR.eventually hy] with y hy'
-    exact congrFun hy' ()
-  · intro z
-    exact congrFun (hKstar (C.symm z)) ()
-  · intro z
-    exact congrFun (hKstar' (C.symm z)) ()
-
 /-- A real analytic orientation-reversing seam reading and its real analytic inverse extend to
 one biholomorphic chart. The chart interchanges the strict half-planes and identifies the real
 seam on its whole source. -/
@@ -176,7 +122,7 @@ theorem exists_biholomorphic_reversing_seam_chart (e : OpenPartialHomeomorph ℝ
   have he' : AnalyticAt ℝ e.symm (e a) :=
     e.analyticAt_symm' ha he hd.hasFDerivAt.fderiv
   obtain ⟨E, hEa, hE, hE', hreal, hreal', hstar, hstar'⟩ :=
-    exists_scalar_chart_complexification e ha he he'
+    e.exists_complexification_scalar ha he he'
   have hderiv : deriv E (a : ℂ) = Complex.ofReal (deriv (e : ℝ → ℝ) a) :=
     (((he.differentiableAt.hasDerivAt.ofReal_comp).congr_of_eventuallyEq hreal).unique
       (hE _ hEa).differentiableAt.hasDerivAt.comp_ofReal).symm
@@ -192,36 +138,11 @@ theorem exists_biholomorphic_reversing_seam_chart (e : OpenPartialHomeomorph ℝ
     have htgt : G.target ⊆ E.target := by
       intro z hz
       have hz' := E.map_source (G.map_target hz).1
+      -- Restricting the domain keeps the chart and inverse values.
       change G (G.symm z) ∈ E.target at hz'
       simpa only [G.right_inv hz] using hz'
     exact ⟨(hE.mono hsrc).contDiffOn G.open_source.uniqueDiffOn,
       (hE'.mono htgt).contDiffOn G.open_target.uniqueDiffOn⟩
   · exact fun z hz ↦ hU z hz.2
-
-/-- The local transition using the upper-sheet formula on the positive side and the lower-sheet
-formula on the negative side is holomorphic across the seam, provided their boundary readings
-agree. This applies to transitions between any two sewn interior charts. -/
-theorem analyticAt_sewn_overlap {F G : ℂ → ℂ} {a : ℝ}
-    (hF : AnalyticAt ℂ F (a : ℂ)) (hG : AnalyticAt ℂ G (a : ℂ))
-    (hFG : ∀ᶠ (x : ℝ) in 𝓝 a, F (x : ℂ) = G (x : ℂ)) :
-    AnalyticAt ℂ (fun z ↦ if 0 ≤ z.im then F z else G z) (a : ℂ) := by
-  have hEq : F =ᶠ[𝓝 (a : ℂ)] G := by
-    let R := ContinuousLinearEquiv.funUnique Unit ℝ ℝ
-    let C := ContinuousLinearEquiv.funUnique Unit ℂ ℂ
-    let ar : Unit → ℝ := fun _ ↦ a
-    have hR : Tendsto R (𝓝 ar) (𝓝 a) := R.continuous.continuousAt
-    have hC : Tendsto C.symm (𝓝 (a : ℂ)) (𝓝 fun _ : Unit ↦ (a : ℂ)) :=
-      C.symm.continuous.continuousAt
-    let ac : Unit → ℂ := fun _ ↦ (a : ℂ)
-    have hCa : C ac = (a : ℂ) := rfl
-    have hFC : AnalyticAt ℂ (F ∘ C) ac := hF.comp_of_eq (C.toContinuousLinearMap.analyticAt ac) hCa
-    have hGC : AnalyticAt ℂ (G ∘ C) ac := hG.comp_of_eq (C.toContinuousLinearMap.analyticAt ac) hCa
-    have hAgree : (F ∘ C) =ᶠ[𝓝 ac] (G ∘ C) :=
-      hFC.eventuallyEq_of_eventually_real (a := ar) hGC (hR.eventually hFG)
-    filter_upwards [hC.eventually hAgree] with w hw
-    simpa only [Function.comp_apply, C.apply_symm_apply] using hw
-  apply hF.congr
-  filter_upwards [hEq] with z hz
-  simp [hz]
 
 end TauCeti.BorderedHolomorphicGlue

@@ -20,18 +20,13 @@ namespace TauCeti.BorderedHolomorphicGlue.Examples
 
 open ClosedUpperHalfPlane
 
+private def sinhHomeomorph : ℝ ≃ₜ ℝ :=
+  Real.sinhHomeomorph.trans (Homeomorph.neg ℝ)
+
 private def sinhReading : OpenPartialHomeomorph ℝ ℝ :=
-  (Real.sinhHomeomorph.trans (Homeomorph.neg ℝ)).toOpenPartialHomeomorph
+  sinhHomeomorph.toOpenPartialHomeomorph
 
-private theorem sinh_read_apply (x : ℝ) : sinhReading x = -Real.sinh x := rfl
-
-private theorem continuous_real_boundary : Continuous ClosedUpperHalfPlane.ofReal := by
-  apply continuous_induced_rng.2
-  simpa only [Function.comp_def, coe_ofReal] using continuous_ofReal
-
-private theorem injective_real_boundary : Injective ClosedUpperHalfPlane.ofReal :=
-  fun _ _ h ↦ Complex.ofReal_injective (by
-    simpa only [coe_ofReal] using congrArg Subtype.val h)
+private theorem coe_sinhReading : ⇑sinhReading = fun x ↦ -Real.sinh x := rfl
 
 local notation "UpperObject" => TopCat.of ClosedUpperHalfPlane
 local notation "RealObject" => TopCat.of ℝ
@@ -39,11 +34,11 @@ local notation "RealObject" => TopCat.of ℝ
 /-- Attach the real seam to the first sheet using the reversing map `x ↦ -sinh x`. -/
 def leftNonlinearAttach : RealObject ⟶ UpperObject :=
   TopCat.ofHom ⟨ClosedUpperHalfPlane.ofReal ∘ sinhReading,
-    continuous_real_boundary.comp ((Real.sinhHomeomorph.trans (Homeomorph.neg ℝ)).continuous)⟩
+    ClosedUpperHalfPlane.continuous_ofReal.comp sinhHomeomorph.continuous⟩
 
 /-- Attach the same real seam to the second sheet by its original real coordinate. -/
 def rightNonlinearAttach : RealObject ⟶ UpperObject :=
-  TopCat.ofHom ⟨ClosedUpperHalfPlane.ofReal, continuous_real_boundary⟩
+  TopCat.ofHom ⟨ClosedUpperHalfPlane.ofReal, ClosedUpperHalfPlane.continuous_ofReal⟩
 
 /-- The pushout of the two half-planes with the nonlinear seam identification. -/
 abbrev NonlinearPushout := pushout leftNonlinearAttach rightNonlinearAttach
@@ -51,63 +46,85 @@ abbrev NonlinearPushout := pushout leftNonlinearAttach rightNonlinearAttach
 local notation "j₁" => pushout.inl leftNonlinearAttach rightNonlinearAttach
 local notation "j₂" => pushout.inr leftNonlinearAttach rightNonlinearAttach
 
-/-- On the pushout of two upper half-planes by `x ↦ -sinh x`, one chart reads both sides. -/
-theorem nonlinear_seam_pushout_chart :
+@[simp] private theorem leftNonlinearAttach_apply (x : ℝ) :
+    leftNonlinearAttach x = ClosedUpperHalfPlane.ofReal (sinhReading x) := rfl
+
+@[simp] private theorem rightNonlinearAttach_apply (x : ℝ) :
+    rightNonlinearAttach x = ClosedUpperHalfPlane.ofReal x := rfl
+
+private theorem injective_leftNonlinearAttach : Injective leftNonlinearAttach :=
+  ClosedUpperHalfPlane.injective_ofReal.comp sinhHomeomorph.injective
+
+private theorem injective_rightNonlinearAttach : Injective rightNonlinearAttach :=
+  ClosedUpperHalfPlane.injective_ofReal
+
+private theorem nonlinearPushout_cross_eq_iff (u v : ClosedUpperHalfPlane) :
+    j₁ u = j₂ v ↔ ∃ x : ℝ, leftNonlinearAttach x = u ∧ rightNonlinearAttach x = v :=
+  Types.pushoutCocone_inl_eq_inr_iff_of_isColimit
+    ((forget TopCat).map_isPushout
+      (IsPushout.of_hasPushout leftNonlinearAttach rightNonlinearAttach)).isColimit
+    injective_leftNonlinearAttach u v
+
+private theorem nonlinearPushout_inl_mem_range_inr (u : ClosedUpperHalfPlane) :
+    j₁ u ∈ range j₂ ↔ (u : ℂ).im = 0 := by
+  constructor
+  · rintro ⟨v, hv⟩
+    obtain ⟨x, rfl, -⟩ := (nonlinearPushout_cross_eq_iff u v).1 hv.symm
+    rw [show (ConcreteCategory.hom leftNonlinearAttach) x = _ from leftNonlinearAttach_apply x,
+      coe_ofReal, Complex.ofReal_im]
+  · intro hu
+    obtain ⟨x, hx⟩ := sinhHomeomorph.surjective (u : ℂ).re
+    refine ⟨rightNonlinearAttach x, ((nonlinearPushout_cross_eq_iff _ _).2 ⟨x, ?_, rfl⟩).symm⟩
+    apply Subtype.ext
+    rw [leftNonlinearAttach_apply, coe_ofReal]
+    have hx' : sinhReading x = (u : ℂ).re := hx
+    exact Complex.ext (by simpa only [Complex.ofReal_re] using hx') (by simp [hu])
+
+private theorem nonlinearPushout_inr_mem_range_inl (u : ClosedUpperHalfPlane) :
+    j₂ u ∈ range j₁ ↔ (u : ℂ).im = 0 := by
+  constructor
+  · rintro ⟨v, hv⟩
+    obtain ⟨x, -, rfl⟩ := (nonlinearPushout_cross_eq_iff v u).1 hv
+    rw [show (ConcreteCategory.hom rightNonlinearAttach) x = _ from rightNonlinearAttach_apply x,
+      coe_ofReal, Complex.ofReal_im]
+  · intro hu
+    refine ⟨leftNonlinearAttach (u : ℂ).re, (nonlinearPushout_cross_eq_iff _ _).2 ⟨_, rfl, ?_⟩⟩
+    apply Subtype.ext
+    rw [rightNonlinearAttach_apply, coe_ofReal]
+    exact Complex.ext (by simp) (by simp [hu])
+
+/-- The pushout by `x ↦ -sinh x` admits a seam chart with the true holomorphic lower reading. -/
+theorem exists_nonlinearPushout_seam_chart :
     ∃ (c : OpenPartialHomeomorph NonlinearPushout ℂ) (E : OpenPartialHomeomorph ℂ ℂ),
-      E ∈ contDiffGroupoid ω 𝓘(ℂ) ∧ 0 ∈ c.target ∧
+      E ∈ contDiffGroupoid ω 𝓘(ℂ) ∧ 0 ∈ c.target ∧ c.target ⊆ E.target ∧
       c.symm 0 = j₁ (ClosedUpperHalfPlane.ofReal 0) ∧
       (∀ z ∈ c.target, 0 ≤ z.im → c.symm z = j₁ (fold z)) ∧
-      (∀ z ∈ c.target, z.im ≤ 0 → c.symm z = j₂ (fold (E.symm z))) ∧
+      (∀ z ∈ c.target, z.im ≤ 0 → ∃ h : 0 ≤ (E.symm z).im, c.symm z = j₂ ⟨E.symm z, h⟩) ∧
       (∀ᶠ (x : ℝ) in 𝓝 0, E (x : ℂ) = Complex.ofReal (-Real.sinh x)) := by
   have p : IsPushout leftNonlinearAttach rightNonlinearAttach j₁ j₂ := IsPushout.of_hasPushout _ _
-  have h₁ : Injective leftNonlinearAttach := injective_real_boundary.comp
-    (Real.sinhHomeomorph.trans (Homeomorph.neg ℝ)).injective
-  have h₂ : Injective rightNonlinearAttach := injective_real_boundary
   have p' := (forget TopCat).map_isPushout p
-  have hj₁ : Injective j₁ := Types.pushoutCocone_inr_injective_of_isColimit p'.flip.isColimit h₂
-  have hj₂ : Injective j₂ := Types.pushoutCocone_inr_injective_of_isColimit p'.isColimit h₁
-  have hCross (u v : ClosedUpperHalfPlane) : j₁ u = j₂ v ↔
-      ∃ x : ℝ, leftNonlinearAttach x = u ∧ rightNonlinearAttach x = v :=
-    Types.pushoutCocone_inl_eq_inr_iff_of_isColimit p'.isColimit h₁ u v
-  have hL (u : ClosedUpperHalfPlane) : j₁ u ∈ range j₂ ↔ (u : ℂ).im = 0 := by
-    constructor
-    · rintro ⟨v, hv⟩
-      obtain ⟨x, rfl, -⟩ := (hCross u v).1 hv.symm
-      change (↑(ClosedUpperHalfPlane.ofReal (sinhReading x)) : ℂ).im = 0
-      simp
-    · intro hu
-      obtain ⟨x, hx⟩ := (Real.sinhHomeomorph.trans (Homeomorph.neg ℝ)).surjective (u : ℂ).re
-      refine ⟨rightNonlinearAttach x, ((hCross _ _).2 ⟨x, ?_, rfl⟩).symm⟩
-      apply Subtype.ext
-      change (ClosedUpperHalfPlane.ofReal (sinhReading x) : ℂ) = (u : ℂ)
-      rw [coe_ofReal]
-      refine Complex.ext ?_ (by simp [hu])
-      rw [Complex.ofReal_re, sinh_read_apply]
-      exact hx
-  have hR (u : ClosedUpperHalfPlane) : j₂ u ∈ range j₁ ↔ (u : ℂ).im = 0 := by
-    constructor
-    · rintro ⟨v, hv⟩
-      obtain ⟨x, -, rfl⟩ := (hCross v u).1 hv
-      change (↑(ClosedUpperHalfPlane.ofReal x) : ℂ).im = 0
-      simp
-    · intro hu
-      refine ⟨leftNonlinearAttach (u : ℂ).re, (hCross _ _).2 ⟨_, rfl, ?_⟩⟩
-      apply Subtype.ext
-      change (ClosedUpperHalfPlane.ofReal (u : ℂ).re : ℂ) = (u : ℂ)
-      rw [coe_ofReal]
-      exact Complex.ext (by simp) (by simp [hu])
-  have h₀ : sinhReading 0 = 0 := by simp [sinh_read_apply]
+  have h₁ := Types.pushoutCocone_inr_injective_of_isColimit p'.flip.isColimit
+    injective_rightNonlinearAttach
+  have h₂ := Types.pushoutCocone_inr_injective_of_isColimit p'.isColimit
+    injective_leftNonlinearAttach
+  have h₀ : sinhReading 0 = 0 := by simp [coe_sinhReading]
   have hd : deriv sinhReading 0 < 0 := by
-    change deriv (-Real.sinh) 0 < 0
-    rw [((Real.hasDerivAt_sinh 0).neg).deriv]
+    have hd' : deriv (fun x ↦ -Real.sinh x) 0 = -Real.cosh 0 :=
+      ((Real.hasDerivAt_sinh 0).neg).deriv
+    rw [coe_sinhReading, hd']
     simp
-  have hAnalytic : AnalyticAt ℝ sinhReading 0 := Real.analyticAt_sinh.neg
+  have hAnalytic : AnalyticAt ℝ sinhReading 0 := by
+    rw [coe_sinhReading]
+    exact Real.analyticAt_sinh.neg
   let φ := OpenPartialHomeomorph.refl ClosedUpperHalfPlane
   have hreal (x : ℝ) : j₁ (φ.symm (ClosedUpperHalfPlane.ofReal (sinhReading x))) =
       j₂ (φ.symm (ClosedUpperHalfPlane.ofReal x)) := p.w_apply x
-  obtain ⟨c, E, hE, hzc, -, hval, hcl, hcr, hEread, -⟩ :=
-    exists_analyticSeamChart p hj₁ hj₂ φ φ sinhReading (a := 0) (mem_univ _) hAnalytic hd
-      (mem_univ _) (mem_univ _) (.of_forall hL) (.of_forall hR) (.of_forall hreal)
-  exact ⟨c, E, hE, by simpa [h₀] using hzc, by simpa [φ, h₀] using hval, hcl, hcr, hEread⟩
+  obtain ⟨c, E, hE, hz, hsub, hval, hcl, hcr, hEread, -⟩ :=
+    exists_analytic_seam_chart p h₁ h₂ φ φ sinhReading (a := 0) (mem_univ _) hAnalytic hd
+      (mem_univ _) (mem_univ _) (.of_forall nonlinearPushout_inl_mem_range_inr)
+      (.of_forall nonlinearPushout_inr_mem_range_inl) (.of_forall hreal)
+  refine ⟨c, E, hE, by simpa only [h₀, Complex.ofReal_zero] using hz, hsub, ?_, hcl, hcr, ?_⟩
+  · simpa [φ, h₀] using hval
+  · simpa only [coe_sinhReading] using hEread
 
 end TauCeti.BorderedHolomorphicGlue.Examples
