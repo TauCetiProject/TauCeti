@@ -44,8 +44,8 @@ local notation "j" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
 /-- The normalized ambient linearization as a one-form in the pullback tangent fibre, computed in
 the preferred charts at the evaluation point. The formula is total. It is independent of the
 charts, and smooth in the evaluation point, only along a pseudoholomorphic curve; its ordinary
-chart derivatives are intrinsic only away from the boundary of the target, so the results about
-it assume `I.Boundaryless`. -/
+chart derivatives are intrinsic only away from the boundary of the target, so the chart-change
+and smoothness results about it assume `I.Boundaryless`. -/
 def manifoldCauchyRiemannLinearization (J : SmoothAlmostComplexStructure I N)
     (ξ : ∀ y : S, V y) (x : S) : ℂ →L[ℝ] V x :=
   (trivializationAt E V x).symmL ℝ x ∘L

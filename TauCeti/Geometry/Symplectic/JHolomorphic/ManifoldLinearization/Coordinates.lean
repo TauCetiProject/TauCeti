@@ -68,6 +68,7 @@ theorem ambientSectionInExtChartAt_eq_tangentCoordChange (ξ : ∀ y : S, V y) (
 
 /-- The coordinate section of a sum of ambient sections is the sum of their coordinate
 sections. -/
+@[simp]
 theorem ambientSectionInExtChartAt_add (ξ η : ∀ y : S, V y) (x : S) :
     ambientSectionInExtChartAt f (ξ + η) x =
       ambientSectionInExtChartAt f ξ x + ambientSectionInExtChartAt f η x := by
@@ -77,6 +78,7 @@ theorem ambientSectionInExtChartAt_add (ξ η : ∀ y : S, V y) (x : S) :
 
 /-- The coordinate section of a real multiple of an ambient section is that multiple of its
 coordinate section. -/
+@[simp]
 theorem ambientSectionInExtChartAt_smul (c : ℝ) (ξ : ∀ y : S, V y) (x : S) :
     ambientSectionInExtChartAt f (c • ξ) x = c • ambientSectionInExtChartAt f ξ x := by
   ext z
