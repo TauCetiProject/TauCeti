@@ -21,8 +21,9 @@ equips every subgroup `H : Subgroup SU2` with its faithful two-dimensional compl
 ## Main definitions and results
 
 * `TauCeti.SU2.stdRep` and `TauCeti.SU2.stdFDRep`: the tautological representation of
-  `H : Subgroup SU2` on `Fin 2 → ℂ` and its `FDRep ℂ H` bundling, with faithfulness, determinant
-  `1`, dimension `2`, and action evaluation `TauCeti.SU2.isoToLinearEquiv_stdFDRep_ρ_apply`.
+  `H : Subgroup SU2` on `Fin 2 → ℂ` and its `FDRep ℂ H` bundling, with evaluation rule
+  `TauCeti.SU2.stdRep_apply_apply`, faithfulness, determinant `1`, dimension `2`, and action
+  evaluation `TauCeti.SU2.isoToLinearEquiv_stdFDRep_ρ_apply`.
 * `TauCeti.SU2.stdFDRepConjIso`: isomorphism between the conjugation restriction of
   `stdFDRep K` and `stdFDRep H` when `K = H.map (MulAut.conj g : SU2 →* SU2)`, with vector
   evaluation lemmas `TauCeti.SU2.isoToLinearEquiv_stdFDRepConjIso_apply` and
@@ -47,6 +48,12 @@ private theorem ambientRep_apply_apply (g : SU2) (v : Fin 2 → ℂ) :
 def stdRep (H : Subgroup SU2) : Representation ℂ H (Fin 2 → ℂ) := ambientRep.comp H.subtype
 
 private theorem stdRep_apply_eq (H : Subgroup SU2) (h : H) : stdRep H h = ambientRep h.val := (rfl)
+
+/-- Evaluating `TauCeti.SU2.stdRep H` on a vector multiplies on the left by `h.val`. -/
+@[simp]
+theorem stdRep_apply_apply (H : Subgroup SU2) (h : H) (v : Fin 2 → ℂ) :
+    stdRep H h v = (h.val : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ v :=
+  ambientRep_apply_apply h.val v
 
 /-- Every element of `H : Subgroup SU2` acts with determinant `1` under `TauCeti.SU2.stdRep H`. -/
 @[simp]
@@ -93,7 +100,7 @@ theorem isoToLinearEquiv_stdFDRep_ρ_apply (H : Subgroup SU2) (h : H) (x : stdFD
     FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H)) ((stdFDRep H).ρ h x) =
       (h.val : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ
         FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H)) x := by
-  rw [stdFDRep_def_intertwine, stdRep_apply_eq, ambientRep_apply_apply]
+  rw [stdFDRep_def_intertwine, stdRep_apply_apply]
 
 private noncomputable def stdFDRepConjLinearEquiv (g : SU2) : (Fin 2 → ℂ) ≃ₗ[ℂ] (Fin 2 → ℂ) :=
   LinearMap.GeneralLinearGroup.toLinearEquiv (_root_.Representation.asGroupHom ambientRep g⁻¹)
@@ -151,17 +158,6 @@ private theorem stdFDRepConjEquiv_symm_apply {H K : Subgroup SU2} {g : SU2}
   dsimp only [stdFDRepConjEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm]
   rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
-private theorem res_ρ_eqToIso {G₁ G₂ : Type*} [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂)
-    (V : FDRep ℂ G₂) (h : G₁) (v : (Action.res (FGModuleCat ℂ) φ).obj V) :
-    FDRep.ρ ((Action.res (FGModuleCat ℂ) φ).obj V) h v =
-      (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ V))).symm
-        (V.ρ (φ h)
-          (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ V)) v)) := by
-  have hv : FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ V)) v = v :=
-    FDRep.fgModuleCat_eqToIso_res_obj_V_apply φ V v
-  rw [hv, FDRep.fgModuleCat_eqToIso_res_obj_V_symm_apply]
-  exact LinearMap.congr_fun (FDRep.res_ρ φ V h) v
-
 /-- Conjugation by `g : SU2` induces an isomorphism in `FDRep ℂ H` from the restriction of
 `stdFDRep K` along conjugation `H ≃* K` (where `K = H.map (MulAut.conj g : SU2 →* SU2)`) to
 `stdFDRep H`. -/
@@ -174,7 +170,7 @@ noncomputable def stdFDRepConjIso {H K : Subgroup SU2} {g : SU2}
     apply (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))).injective
     let φ : H →* K := (conjSubgroupEquiv g H).symm.trans
       (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm)
-    rw [stdFDRep_def_intertwine, res_ρ_eqToIso φ (stdFDRep K) h v]
+    rw [stdFDRep_def_intertwine, FDRep.res_ρ_eqToIso φ (stdFDRep K) h v]
     dsimp only [stdFDRepConjEquiv, LinearEquiv.trans_apply]
     rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
       stdFDRep_def_intertwine]

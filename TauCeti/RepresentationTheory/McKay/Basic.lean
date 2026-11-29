@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Basic
 public import TauCeti.RepresentationTheory.McKay.Matrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Recognition
+import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Classification
 import TauCeti.RepresentationTheory.Simple.FDRepClasses
 
 /-!

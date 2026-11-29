@@ -40,8 +40,6 @@ joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflT
   equivalence class of one of them generate the same class.
 * `Relation.ReflTransGen.lt_of_forall_ne`: a function strictly decreasing along the edges of `r`
   between distinct points strictly decreases along chains of edges between distinct points.
-* `Relation.ReflTransGen.mem_of_forall_mem`: a subset closed under outgoing `r`-steps is closed
-  under `r`-reachability.
 * `List.exists_foldlM_eq_some_iff_reflTransGen`: a defined word of partial maps is a chain of
   single defined steps.
 -/
@@ -111,15 +109,6 @@ theorem ReflTransGen.lt_of_forall_ne {α β : Type*} [Preorder β] {r : α → �
     rcases ih with rfl | ih
     · exact Or.inr (hr _ _ hbc hbc')
     · exact Or.inr ((hr _ _ hbc hbc').trans ih)
-
-/-- If a subset `s` is closed under outgoing `r`-steps, then every element reachable from `s`
-along `r` remains in `s`. -/
-theorem ReflTransGen.mem_of_forall_mem {α : Type*} {r : α → α → Prop} {s : Set α}
-    (hs : ∀ a ∈ s, ∀ b, r a b → b ∈ s) {x y : α} (hxy : ReflTransGen r x y) (hx : x ∈ s) :
-    y ∈ s := by
-  induction hxy with
-  | refl => exact hx
-  | tail _ hstep ih => exact hs _ ih _ hstep
 
 end Relation
 

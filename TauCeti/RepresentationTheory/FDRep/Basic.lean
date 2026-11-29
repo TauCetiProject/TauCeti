@@ -94,8 +94,8 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.op_smul_apply`: the opposite-endomorphism action is precomposition on underlying vectors.
 * `FDRep.tensorUnit_ρ`, `FDRep.tensor_ρ`, `FDRep.finrank_tensor`, `FDRep.tprodEquiv`: actions and
   `finrank` on the tensor unit and tensor products, plus the `Equiv` with `Representation.tprod`.
-* `FDRep.res_ρ`, `FDRep.fgModuleCat_eqToIso_res_obj_V_apply` / `_symm_apply`: restriction action
-  and carrier transport.
+* `FDRep.res_ρ`, `FDRep.res_ρ_eqToIso`, `FDRep.fgModuleCat_eqToIso_res_obj_V_apply` /
+  `_symm_apply`: restriction action and carrier transport.
 * `FDRep.isoToLinearEquiv_whiskerLeftIso_tmul`: evaluation of `whiskerLeftIso` on pure tensors.
 * `FDRep.of_ρ_eq_self`, `FDRep.of_trivial`: rebundling `V.ρ` gives `V`, and bundling the trivial
   action on `R` gives `𝟙_ (FDRep R G)`.
@@ -700,6 +700,22 @@ theorem res_ρ {R : Type u} {G₁ : Type v} {G₂ : Type w} [CommRing R] [Monoid
     [Ring R] [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (x : V.V) :
     (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V))).symm x = x :=
   (rfl)
+
+/-- Evaluating the restricted action on `v` through the `eqToIso (Action.res_obj_V ...)`
+carrier transport. -/
+theorem res_ρ_eqToIso {R : Type u} {G₁ : Type v} {G₂ : Type w} [CommRing R] [Monoid G₁]
+    [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (g : G₁)
+    (v : (Action.res (FGModuleCat R) φ).obj V) :
+    FDRep.ρ ((Action.res (FGModuleCat R) φ).obj V) g v =
+      (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V))).symm
+        (V.ρ (φ g)
+          (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V)) v)) := by
+  -- `fgModuleCat_eqToIso_res_obj_V_apply` takes `x : V.V`; `Action.res_obj_V` makes `v`'s type
+  -- definitionally equal to `V.V`, matching the carrier identification in `res_ρ`.
+  have hv : FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V)) v = v :=
+    fgModuleCat_eqToIso_res_obj_V_apply φ V v
+  rw [hv, fgModuleCat_eqToIso_res_obj_V_symm_apply]
+  exact LinearMap.congr_fun (res_ρ φ V g) v
 
 end Res
 

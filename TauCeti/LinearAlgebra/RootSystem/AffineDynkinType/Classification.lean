@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.IntegralNullVector
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Recognition
+import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.SpecialNodes
 
 /-!
 # Integral matrices with a positive null vector are negative affine Cartan matrices
@@ -31,6 +32,9 @@ graph, and `SimpleGraph.Iso.eq_gcd_smul_marks_comp` identifies `m` with the mark
 ## Main results
 
 * `Matrix.exists_affineDynkinType_of_mulVec_eq_zero`: **the affine matrix classification**.
+* `Matrix.exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul`: **matrix
+  recognition** for nonnegative loop-free `M` with `M *ᵥ δ = 2 • δ`, normalized at a mark-`1`
+  node `i₀`.
 
 ## References
 
@@ -234,5 +238,58 @@ theorem exists_affineDynkinType_of_mulVec_eq_zero [Nonempty ι]
   have := hoff i j hij
   have := h2 i j hij
   omega
+
+/-- **Matrix recognition of the affine simply-laced diagrams.** Any symmetric, loop-free, connected
+matrix `M : Matrix ι ι ℕ` admitting a positive vector `δ` with `δ i₀ = 1` and `M *ᵥ δ = 2 • δ` is
+isomorphic to `2I - t.cartanMatrix` for a valid `t : AffineDynkinType`, with `δ` matching `t.marks`
+and `i₀` mapped to `t.affineNode`. -/
+theorem exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul
+    (M : Matrix ι ι ℕ) (hSymm : M.IsSymm) (hLoop : ∀ i, M i i = 0)
+    (i₀ : ι) (hConn : ∀ i, Relation.ReflTransGen (fun x y ↦ x ≠ y ∧ 0 < M x y) i i₀)
+    (δ : ι → ℕ) (hδ_pos : ∀ i, 0 < δ i) (hδ_one : δ i₀ = 1) (hδ_sum : M *ᵥ δ = 2 • δ) :
+    ∃ (t : TauCeti.AffineDynkinType) (e : ι ≃ Fin t.nodes), t.Valid ∧
+      (∀ x y : ι, (M x y : ℤ) = 2 * (if e x = e y then 1 else 0) - t.cartanMatrix (e x) (e y)) ∧
+      (∀ x : ι, (δ x : ℤ) = t.marks (e x)) ∧ e i₀ = t.affineNode := by
+  classical
+  have : Nonempty ι := ⟨i₀⟩
+  let N : Matrix ι ι ℤ := fun i j ↦ (M i j : ℤ) - 2 * (if i = j then 1 else 0)
+  have hN_apply (i j : ι) : N i j = (M i j : ℤ) - 2 * (if i = j then 1 else 0) := (rfl)
+  have hN_symm (i j : ι) : N i j = N j i := by
+    simp [hN_apply, hSymm.apply i j, eq_comm]
+  have hN_diag (i : ι) : N i i = -2 := by simp [hN_apply, hLoop]
+  have hN_off (i j : ι) (hij : i ≠ j) : 0 ≤ N i j := by simp [hN_apply, hij]
+  have hsymm_rtg {x y : ι}
+      (h : Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < M a b) x y) :
+      Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < M a b) y x :=
+    Relation.ReflTransGen.mono (fun _ _ hxy ↦ ⟨hxy.1.symm, hSymm.apply _ _ ▸ hxy.2⟩) y x
+      (Relation.reflTransGen_swap.mpr h)
+  have hN_conn (i j : ι) : Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < N a b) i j :=
+    Relation.ReflTransGen.mono
+      (fun a b hab ↦ ⟨hab.1, by simp [hN_apply, hab.1, hab.2]⟩)
+      i j ((hConn i).trans (hsymm_rtg (hConn j)))
+  let m : ι → ℤ := fun i ↦ (δ i : ℤ)
+  have hm_pos (i : ι) : 0 < m i := Int.natCast_pos.mpr (hδ_pos i)
+  have hm_prim : univ.gcd (fun i ↦ (m i).natAbs) = 1 :=
+    Nat.dvd_one.mp (hδ_one ▸ univ.gcd_dvd (f := fun i ↦ (m i).natAbs) (mem_univ i₀))
+  have hm_null : N *ᵥ m = 0 := by
+    ext i
+    have hrow : ∑ j : ι, M i j * δ j = 2 * δ i := by
+      simpa [Matrix.mulVec, dotProduct] using congrFun hδ_sum i
+    have hrowℤ : ∑ j : ι, (M i j : ℤ) * (δ j : ℤ) = 2 * (δ i : ℤ) := by exact_mod_cast hrow
+    simp [Matrix.mulVec, dotProduct, m, hN_apply, sub_mul, Finset.sum_sub_distrib, hrowℤ]
+  obtain ⟨t, ht, e₀, hN_eq, hm_eq⟩ :=
+    exists_affineDynkinType_of_mulVec_eq_zero hN_symm hN_diag hN_off hN_conn hm_pos hm_prim hm_null
+  obtain ⟨σ, hσ⟩ := TauCeti.AffineDynkinType.exists_graph_iso_apply_eq_affineNode ht
+    (by rw [← hm_eq i₀]; simp [m, hδ_one] : t.marks (e₀ i₀) = 1)
+  let e : ι ≃ Fin t.nodes := e₀.trans σ.toEquiv
+  refine ⟨t, e, ht, fun x y ↦ ?_, fun x ↦ ?_, hσ⟩
+  · have hxy := hN_eq x y
+    rw [hN_apply, ← TauCeti.AffineDynkinType.cartanMatrix_graph_iso_apply σ (e₀ x) (e₀ y)] at hxy
+    simp only [e, Equiv.trans_apply, RelIso.coe_fn_toEquiv] at hxy ⊢
+    by_cases he : x = y
+    · subst he; simp only [↓reduceIte] at hxy ⊢; linarith
+    · have hne : σ (e₀ x) ≠ σ (e₀ y) := fun h ↦ he (e₀.injective (σ.injective h))
+      simp only [he, hne, ↓reduceIte] at hxy ⊢; linarith
+  · exact (hm_eq x).trans (TauCeti.AffineDynkinType.marks_graph_iso_apply σ (e₀ x)).symm
 
 end Matrix

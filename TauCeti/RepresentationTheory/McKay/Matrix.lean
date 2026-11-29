@@ -30,8 +30,9 @@ For `V : FDRep k G`, `FDRep.mckayMatrix V` (`V.mckayMatrix`) is the matrix on
 `TauCeti.SimpleClasses (FDRep k G)` with `(c₁, c₂)` entry `dim_k Hom_G(X, V ⊗ Y)` for `c₁ = [X]`
 and `c₂ = [Y]` (the multiplicity of `c₁` in `V ⊗ Y` under split semisimplicity: `k` alg. closed
 with `|G|` invertible). We establish loop-freeness (nontrivial finite `G`, faithful `2`-dim `V` of
-`det = 1`, `k` alg. closed of char `0`), duality `(V.mckayMatrix)ᵀ = (ᘁV).mckayMatrix` and symmetry
-when `|G|` is invertible in `k`, comparison with `(TauCeti.fusionMatrix k [V])ᵀ` (invertible `|G|`)
+`det = 1`, `k` alg. closed of char `0`), duality `(V.mckayMatrix)ᵀ = (ᘁV).mckayMatrix` when
+`|G|` is invertible in `k` and hence symmetry when `V` is also self-dual (including the
+rank-two determinant-`1` case), comparison with `(TauCeti.fusionMatrix k [V])ᵀ` (invertible `|G|`)
 and `Algebra.leftMulMatrix` on `SplitK0` (`k` alg. closed, nonzero `|G|`), the eigenvector
 equations `M *ᵥ δ = (dim V) • δ` and `δ ᵥ* M = (dim V) • δ`,
 `(V.tensorPower n).mckayMatrix = V.mckayMatrix ^ n` (under split semisimplicity), and reachability
@@ -46,8 +47,8 @@ to the trivial class for finite `G` and faithful complex `V`.
   loop-freeness for faithful `2`-dim determinant-`1` representations of nontrivial finite groups
   over an alg. closed field of char `0`.
 * `FDRep.mckayMatrix_transpose`, `FDRep.isSymm_mckayMatrix_of_equiv_dual`, and
-  `FDRep.isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one`: transpose and symmetry (`|G|`
-  invertible in `k`).
+  `FDRep.isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one`: transpose when `|G|` is invertible in
+  `k`, and symmetry when `V` is also self-dual (including the rank-two determinant-`1` case).
 * `FDRep.mckayMatrix_eq_transpose_fusionMatrix` and
   `FDRep.mckayMatrix_map_natCast_eq_leftMulMatrix`: bridges to `fusionMatrix` (`|G|` invertible) and
   `Algebra.leftMulMatrix` on `SplitK0` (`k` alg. closed, nonzero `|G|`).
