@@ -11,17 +11,16 @@ public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Group.Units.PowEq
-import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 
 /-!
 # The number of solutions of `y ^ d = a` in a finite group with zero
 
-Let `F` be a finite commutative group with zero whose units form a cyclic group, for instance a
-finite field. Let `F` have `q` elements, let `d ≠ 0`, and write `d' = gcd(q - 1, d)`. A nonzero
-`a ∈ F` has `d'` roots of `y ^ d = a` if `a ^ ((q - 1) / d') = 1`, and none otherwise; the
-equation `y ^ d = 0` has the single root `0`. Summed over `x`, this counts the points of
-`y ^ d = g(x)`:
+Let `F` be a finite group with zero whose units form a cyclic group, for instance a finite field.
+Let `F` have `q` elements, let `d ≠ 0`, and write `d' = gcd(q - 1, d)`. A nonzero `a ∈ F` has
+`d'` roots of `y ^ d = a` if `a ^ ((q - 1) / d') = 1`, and none otherwise; the equation
+`y ^ d = 0` has the single root `0`. Summed over `x`, this counts the points of `y ^ d = g(x)`
+for every function `g` from a finite type to `F`:
 `#{(x, y) : y ^ d = g(x)} = #{x : g(x) = 0} + d' · #{x : g(x) ^ ((q - 1) / d') = 1}`.
 
 For a finite field `F` and `g = f` a polynomial, this reduces Stepanov's count of the points of
@@ -37,10 +36,7 @@ bounds.
 ## Implementation notes
 
 The roots of `y ^ d = a` with `a ≠ 0` are units (`Units.natCard_pow_eq_val`), and the unit group
-`Fˣ` is cyclic of order `q - 1`. Mathlib's `IsCyclic.card_powMonoidHom_ker` gives
-the `d'` elements of the kernel of the `d`-th power map, every nonempty fiber has as many
-elements as the kernel (`MonoidHom.card_fiber_eq_card_ker`), and
-`IsCyclic.mem_range_powMonoidHom_iff` decides which fibers are nonempty.
+`Fˣ` is cyclic of order `q - 1`, so `IsCyclic.natCard_pow_eq` counts them.
 
 ## References
 
@@ -54,11 +50,11 @@ open Finset
 
 namespace TauCeti
 
-variable {F : Type*} [CommGroupWithZero F] [IsCyclic Fˣ]
+variable {F : Type*} [GroupWithZero F] [IsCyclic Fˣ]
 
-/-- **The number of `d`-th roots of a nonzero element.** Let `F` be a finite commutative group
-with zero whose units form a cyclic group, for instance a finite field. Let `F` have `q` elements,
-and let `d ≠ 0`. A nonzero `a` has `gcd(q - 1, d)` roots of `y ^ d = a` if
+/-- **The number of `d`-th roots of a nonzero element.** Let `F` be a finite group with zero whose
+units form a cyclic group, for instance a finite field. Let `F` have `q` elements, and let
+`d ≠ 0`. A nonzero `a` has `gcd(q - 1, d)` roots of `y ^ d = a` if
 `a ^ ((q - 1) / gcd(q - 1, d)) = 1`, and no root otherwise. -/
 theorem natCard_pow_eq_of_ne_zero [Finite F] [DecidableEq F] {d : ℕ} (hd : d ≠ 0) {a : F}
     (ha : a ≠ 0) :
@@ -66,30 +62,22 @@ theorem natCard_pow_eq_of_ne_zero [Finite F] [DecidableEq F] {d : ℕ} (hd : d �
       if a ^ ((Nat.card F - 1) / (Nat.card F - 1).gcd d) = 1 then (Nat.card F - 1).gcd d
       else 0 := by
   lift a to Fˣ using IsUnit.mk0 a ha
-  have hunits : Nat.card Fˣ = Nat.card F - 1 := Nat.card_units F
-  have hrange : a ∈ (powMonoidHom d : Fˣ →* Fˣ).range ↔
-      (a : F) ^ ((Nat.card F - 1) / (Nat.card F - 1).gcd d) = 1 := by
-    rw [IsCyclic.mem_range_powMonoidHom_iff, hunits, ← Units.val_pow_eq_pow_val, Units.val_eq_one]
-  rw [Units.natCard_pow_eq_val hd]
-  split_ifs with h
-  · obtain ⟨x, hx⟩ := MonoidHom.mem_range.mp (hrange.mpr h)
-    rw [← hunits, ← IsCyclic.card_powMonoidHom_ker]
-    exact MonoidHom.card_fiber_eq_card_ker _ hx
-  · rw [Nat.card_eq_zero, isEmpty_subtype]
-    exact Or.inl fun y hy => h (hrange.mp (MonoidHom.mem_range.mpr ⟨y, hy⟩))
+  rw [Units.natCard_pow_eq_val hd, IsCyclic.natCard_pow_eq, Nat.card_units]
+  exact if_congr (by rw [← Units.val_pow_eq_pow_val, Units.val_eq_one]) rfl rfl
 
-/-- **The number of points of `y ^ d = g(x)`.** Let `F` be a finite commutative group with zero
-whose units form a cyclic group, for instance a finite field. Let `F` have `q` elements, let
-`d ≠ 0`, and write `d' = gcd(q - 1, d)`. For every function `g : F → F`, the number of pairs
-`(x, y)` with `y ^ d = g(x)` is `#{x : g(x) = 0} + d' · #{x : g(x) ^ ((q - 1) / d') = 1}`. -/
-theorem card_filter_pow_eq_eq_card_filter_zero_add_mul [Fintype F] [DecidableEq F] {d : ℕ}
-    (hd : d ≠ 0) (g : F → F) :
-    #{z : F × F | z.2 ^ d = g z.1} = #{x | g x = 0} + (Nat.card F - 1).gcd d *
+/-- **The number of points of `y ^ d = g(x)`.** Let `F` be a finite group with zero whose units
+form a cyclic group, for instance a finite field. Let `F` have `q` elements, let `d ≠ 0`, and
+write `d' = gcd(q - 1, d)`. For every function `g : α → F` on a finite type `α`, the number of
+pairs `(x, y)` with `y ^ d = g(x)` is `#{x : g(x) = 0} + d' · #{x : g(x) ^ ((q - 1) / d') = 1}`.
+-/
+theorem card_filter_pow_eq_eq_card_filter_zero_add_mul {α : Type*} [Fintype α] [Fintype F]
+    [DecidableEq F] {d : ℕ} (hd : d ≠ 0) (g : α → F) :
+    #{z : α × F | z.2 ^ d = g z.1} = #{x | g x = 0} + (Nat.card F - 1).gcd d *
       #{x | g x ^ ((Nat.card F - 1) / (Nat.card F - 1).gcd d) = 1} := by
   have hq : 0 < Nat.card F - 1 := Nat.sub_pos_of_lt Finite.one_lt_card
   have hk : (Nat.card F - 1) / (Nat.card F - 1).gcd d ≠ 0 :=
     (Nat.div_pos (Nat.gcd_le_left d hq) (Nat.gcd_pos_of_pos_left d hq)).ne'
-  have hfiber (x : F) : #{y | y ^ d = g x} = (if g x = 0 then 1 else 0) + (Nat.card F - 1).gcd d *
+  have hfiber (x : α) : #{y | y ^ d = g x} = (if g x = 0 then 1 else 0) + (Nat.card F - 1).gcd d *
       if g x ^ ((Nat.card F - 1) / (Nat.card F - 1).gcd d) = 1 then 1 else 0 := by
     by_cases hx : g x = 0
     · simp only [hx, zero_pow hk, zero_ne_one, ↓reduceIte, mul_zero, add_zero]
