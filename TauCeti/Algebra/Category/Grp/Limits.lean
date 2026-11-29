@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Limits
 
-import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
-
 /-!
 # Limits of groups and additive groups
 
