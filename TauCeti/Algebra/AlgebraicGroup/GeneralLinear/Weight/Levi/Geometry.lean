@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.BaseChange
@@ -80,6 +81,16 @@ theorem weightLeviPolynomialGenericMatrix_apply_of_ne (w : n → α)
     {i j : n} (hij : w i ≠ w j) :
     weightLeviPolynomialGenericMatrix R w i j = 0 := by
   simp only [weightLeviPolynomialGenericMatrix, hij, dite_false]
+
+/-- Every entry of the generic block-diagonal matrix is homogeneous of degree one. -/
+theorem isHomogeneous_weightLeviPolynomialGenericMatrix {n α R : Type*}
+    [DecidableEq α] [CommSemiring R] (w : n → α) (i j : n) :
+    (weightLeviPolynomialGenericMatrix R w i j).IsHomogeneous 1 := by
+  by_cases h : w i = w j
+  · rw [weightLeviPolynomialGenericMatrix_apply_of_eq R w h]
+    exact MvPolynomial.isHomogeneous_X _ _
+  · rw [weightLeviPolynomialGenericMatrix_apply_of_ne R w h]
+    exact MvPolynomial.isHomogeneous_zero _ _ _
 
 /-- Evaluating the generic block-diagonal matrix commutes with a change of coefficients. -/
 theorem weightLeviPolynomialGenericMatrix_map_eval_comp {S : Type*} [CommSemiring S]

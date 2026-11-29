@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
-public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.Dual
 
 /-!
@@ -31,15 +31,6 @@ open Matrix MvPolynomial
 namespace TauCeti.GeneralLinear
 
 variable {d : ℕ} {n α R : Type*} [DecidableEq α] [CommSemiring R]
-
-/-- Every entry of the generic block-diagonal matrix is homogeneous of degree one. -/
-theorem isHomogeneous_weightLeviPolynomialGenericMatrix (w : n → α) (i j : n) :
-    (weightLeviPolynomialGenericMatrix R w i j).IsHomogeneous 1 := by
-  by_cases h : w i = w j
-  · rw [weightLeviPolynomialGenericMatrix_apply_of_eq R w h]
-    exact isHomogeneous_X _ _
-  · rw [weightLeviPolynomialGenericMatrix_apply_of_ne R w h]
-    exact isHomogeneous_zero _ _ _
 
 private theorem rename_kroneckerPower_mem_homogeneousSubmodule (w : n → α) (a b : Fin d → n) :
     rename Subtype.val ((weightLeviPolynomialGenericMatrix R w).kroneckerPower (Fin d) a b) ∈
