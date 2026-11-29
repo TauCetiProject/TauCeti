@@ -168,13 +168,12 @@ theorem thetaAP_le_psiAP (q : ℕ) (a : ZMod q) (x : ℝ) : thetaAP q a x ≤ ps
 theorem psiAP_sub_thetaAP_le (q : ℕ) (a : ZMod q) (x : ℝ) :
     psiAP q a x - thetaAP q a x ≤ ψ x - θ x := by
   classical
-  let s := (Ioc 0 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ZMod q) = a)
+  set s := (Ioc 0 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ZMod q) = a) with hs
   have htheta : thetaAP q a x = ∑ p ∈ s.filter Nat.Prime, Λ p := by
-    simp only [thetaAP_def, Nat.primesLE_eq_filter_Ioc_zero, s, filter_comm Nat.Prime]
+    simp only [thetaAP_def, Nat.primesLE_eq_filter_Ioc_zero, hs, filter_comm Nat.Prime]
     exact sum_congr rfl fun p hp ↦ (vonMangoldt_apply_prime (mem_filter.mp hp).2).symm
   have hAP : psiAP q a x - thetaAP q a x = ∑ n ∈ s.filter (fun n ↦ ¬n.Prime), Λ n := by
-    rw [htheta]
-    change (∑ n ∈ s, Λ n) - _ = _
+    rw [htheta, psiAP_def, ← hs]
     exact sub_eq_iff_eq_add'.mpr (sum_filter_add_sum_filter_not s Nat.Prime (fun n ↦ Λ n)).symm
   rw [hAP, psi_sub_theta_eq_sum_not_prime]
   exact sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ (filter_subset _ _))
