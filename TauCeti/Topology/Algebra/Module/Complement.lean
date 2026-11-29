@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Complement
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 import Mathlib.Topology.Algebra.Module.Equiv.Basic
@@ -21,9 +20,7 @@ Topological complementedness is preserved by continuous semilinear equivalences,
 continuous projections to be transported between different presentations of a module. It is also
 preserved by restriction of scalars.
 A continuous linear map is unchanged by the projection along its kernel onto a topological
-complement of that kernel. The kernel of a continuous linear map restricting to an isomorphism
-from a submodule onto the codomain is a topological complement of that submodule
-(`ContinuousLinearMap.isTopCompl_ker_of_isInvertible_comp_subtypeL`).
+complement of that kernel.
 A continuous linear quotient map admits a continuous linear section exactly when its kernel is
 continuously complemented; the section is obtained by descending the complementary projection
 through the quotient. An affine combination of continuous linear right inverses is again a
@@ -142,22 +139,6 @@ theorem apply_projectionL_ker (f : E →L[R] F) {q : Submodule R E} (h : q.IsTop
   have hk : f (f.ker.projection q h.isCompl.symm x) = 0 :=
     LinearMap.mem_ker.mp (Submodule.projection_apply_mem _ x)
   simpa [hk] using congrArg f (Submodule.projection_add_projection_eq_self h.isCompl x)
-
-/-- **A kernel complementing a submodule it is invertible on.** If a continuous linear map `f`
-restricts to an isomorphism of topological modules from the submodule `p` onto its codomain, then
-the kernel of `f` is a topological complement of `p`: the projection onto `p` along `ker f` is
-`x ↦ (f|_p)⁻¹ (f x)`. For instance `p` may be finite-dimensional, and `f` given by finitely many
-continuous linear functionals whose restrictions to `p` form a basis of its dual. -/
-theorem isTopCompl_ker_of_isInvertible_comp_subtypeL {p : Submodule R E} {f : E →L[R] F}
-    (hf : (f ∘L p.subtypeL).IsInvertible) : p.IsTopCompl f.ker := by
-  obtain ⟨e, he⟩ := hf
-  have hproj (x : p) : (e.symm.toContinuousLinearMap ∘L f) x = x := by
-    have hx : e x = f x := by simpa using congr($he x)
-    simp [← hx]
-  have hker : (e.symm.toContinuousLinearMap ∘L f).ker = f.ker := by
-    ext x
-    simp
-  simpa only [hker] using isTopCompl_of_proj hproj
 
 variable [ContinuousSub E]
 

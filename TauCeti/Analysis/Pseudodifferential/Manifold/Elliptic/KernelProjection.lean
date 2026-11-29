@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Pairing
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -35,7 +35,8 @@ form a **topological complement of the kernel** of `P_s` in `H^s(M)`, for every 
 `ker P`, the pairings `x ↦ ⟨bⱼ, x⟩` restrict to an isomorphism of `ker P_s` onto `ℂᵈ`, since a
 smooth `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes (`Continuous.eq_zero_of_integral_inner_self_eq_zero`),
 and the kernel of a continuous linear map which is invertible on a submodule complements that
-submodule (`ContinuousLinearMap.isTopCompl_ker_of_isInvertible_comp_subtypeL`).
+submodule (`ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp`, applied to the
+inclusion of the submodule).
 
 So the `L²`-orthogonal projection onto the kernel extends to a continuous projection of every
 `H^s(M)` onto `ker P_s` along `ker P^⊥` (`Submodule.projectionL` of that complement): on a smooth
@@ -166,8 +167,8 @@ theorem IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension (hPe : IsClassi
     simp only [LinearMap.mem_ker, Submodule.mem_iInf, ContinuousLinearMap.coe_coe]
     refine ⟨fun hx ↦ chartSobolevPairing_eq_zero_of_basis hμ hψ b fun j ↦ congr_fun hx j,
       fun hx ↦ funext fun j ↦ hx (b j)⟩
-  rw [← hΛ]
-  refine ContinuousLinearMap.isTopCompl_ker_of_isInvertible_comp_subtypeL
+  rw [← hΛ, ← Submodule.range_subtype L.ker]
+  refine ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp (L := L.ker.subtypeL)
     ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq ?_).2 ?_)
   · rw [Module.finrank_fin_fun, ← LinearEquiv.finrank_eq (LinearEquiv.ofEq _ _ hker.symm),
       ← LinearEquiv.finrank_eq eK]
