@@ -106,7 +106,7 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 * `IsSimplyConnected.hasContinuousLogOn` — a continuous function without zeros on an open simply
   connected set of a locally path-connected space has a continuous logarithm there.
 * `TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn` — a uniform limit, on a compact set, of
-  functions with continuous logarithms has one too if it is continuous and has no zeros.
+  functions with continuous logarithms has one too if it has no zeros.
 * `TauCeti.hasContinuousLogOn_of_mapsTo_slitPlane` — a function landing in the slit plane has the
   principal logarithm.
 * `TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one` — a preconnected set of logarithms of `1` is
@@ -434,16 +434,17 @@ theorem mem_filledHull_or_mem_filledHull_of_not_hasContinuousLogOn (hK : IsClose
 /-! ## Uniform limits -/
 
 /-- **Continuous logarithms pass to uniform limits without zeros.** Let `F i` converge uniformly
-on a compact set `K` to a continuous function `φ` without zeros on `K`. If `F i` has a continuous
-logarithm on `K` for infinitely many `i` (frequently along `l`), then so does `φ`: for such `i`
-close enough to `φ`, the quotient `F i / φ` lies in the disc of radius one about `1`, where the
-principal logarithm is continuous. -/
+on a compact set `K` to a function `φ` without zeros on `K`. If `F i` has a continuous logarithm on
+`K` for infinitely many `i` (frequently along `l`), then so does `φ`: `φ` is continuous as a uniform
+limit of continuous functions, and for such `i` close enough to `φ`, the quotient `F i / φ` lies in
+the disc of radius one about `1`, where the principal logarithm is continuous. -/
 theorem HasContinuousLogOn.of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} {K : Set X}
-    {F : ι → X → ℂ} {φ : X → ℂ} (hK : IsCompact K) (hφ : ContinuousOn φ K)
-    (hφ₀ : ∀ x ∈ K, φ x ≠ 0) (hF : TendstoUniformlyOn F φ l K)
-    (hlog : ∃ᶠ i in l, HasContinuousLogOn (F i) K) : HasContinuousLogOn φ K := by
+    {F : ι → X → ℂ} {φ : X → ℂ} (hK : IsCompact K) (hφ₀ : ∀ x ∈ K, φ x ≠ 0)
+    (hF : TendstoUniformlyOn F φ l K) (hlog : ∃ᶠ i in l, HasContinuousLogOn (F i) K) :
+    HasContinuousLogOn φ K := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · exact hasContinuousLogOn_empty
+  have hφ : ContinuousOn φ K := hF.continuousOn (hlog.mono fun _ h ↦ h.continuousOn)
   obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne hφ.norm
   have hδ : 0 < ‖φ x₀‖ := norm_pos_iff.2 (hφ₀ x₀ hx₀)
   obtain ⟨i, hi, hlogi⟩ := ((Metric.tendstoUniformlyOn_iff.1 hF _ hδ).and_frequently hlog).exists

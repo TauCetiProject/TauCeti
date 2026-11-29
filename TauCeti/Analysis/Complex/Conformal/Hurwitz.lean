@@ -309,7 +309,6 @@ private theorem hurwitz_of_continuousOn_of_eq_mul_aux (hΩ : IsOpen Ω) (hconn :
   -- the limit has a continuous logarithm on the circle, inherited from the approximants
   have hglog : HasContinuousLogOn g (sphere z₀ r) := by
     refine HasContinuousLogOn.of_tendstoUniformlyOn (isCompact_sphere z₀ r)
-      ((continuousOn_id.sub continuousOn_const).pow n |>.mul huv.continuousOn |>.congr hgeq)
       (fun z hz ↦ by
         rw [hgeq z hz]
         exact mul_ne_zero (pow_ne_zero _ (sub_ne_zero.2 (ne_of_mem_sphere hz hr.ne')))
