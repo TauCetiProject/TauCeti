@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Complex
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.CovariantDerivative
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
-import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
 /-!
 # Parallel complex structures and Kähler metrics
@@ -39,19 +38,6 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
   (hJ : ∀ (x : M) (u v : TangentSpace I x), inner ℝ (J x u) (J x v) = inner ℝ u v)
-
-omit [FiniteDimensional ℝ E]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-include hJ in
-/-- An orthogonal smooth almost complex structure has skew metric pairing on each fibre. -/
-theorem inner_apply_left_eq_neg_swap
-    (x : M) (u v : TangentSpace I x) :
-    inner ℝ (J x u) v = -inner ℝ (J x v) u := by
-  simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
-    (AlmostComplexStructure.inner_apply_left_eq_neg_swap (J := J.almostComplexStructureAt x)
-      (fun a b ↦ by
-        simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
-          hJ x a b) u v)
 
 include hJ in
 /-- The covariant derivative of an orthogonal almost complex structure also has skew metric
