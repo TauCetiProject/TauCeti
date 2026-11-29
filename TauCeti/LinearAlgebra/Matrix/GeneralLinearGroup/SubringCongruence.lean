@@ -50,21 +50,19 @@ def subringCongruenceSubgroup (g : Rˣ) : Subgroup (GL n R) where
   mul_mem' {x y} hx hy := by
     refine ⟨mul_mem hx.1 hy.1, ?_⟩
     -- `x y - 1 = (x - 1) y + (y - 1)`.
-    have h : ((g⁻¹ : Rˣ) : R) • (((x * y : GL n R) : Matrix n n R) - 1) =
-        ((g⁻¹ : Rˣ) : R) • ((x : Matrix n n R) - 1) * (y : Matrix n n R) +
-          ((g⁻¹ : Rˣ) : R) • ((y : Matrix n n R) - 1) := by
-      rw [Units.val_mul, Matrix.smul_mul, sub_mul, Matrix.one_mul, ← smul_add,
-        sub_add_sub_cancel]
-    rw [h]
+    have h : (x : Matrix n n R) * y - 1 =
+        ((x : Matrix n n R) - 1) * y + ((y : Matrix n n R) - 1) := by
+      simp only [sub_mul, Matrix.one_mul]
+      abel
+    simp only [Units.val_mul, h, smul_add, ← Matrix.smul_mul]
     exact add_mem (mul_mem hx.2 ((Submonoid.mem_units_iff _ _).1 hy.1).1) hy.2
   inv_mem' {x} hx := by
     refine ⟨inv_mem hx.1, ?_⟩
     -- `x⁻¹ - 1 = -x⁻¹ (x - 1)`.
-    have h : ((g⁻¹ : Rˣ) : R) • (((x⁻¹ : GL n R) : Matrix n n R) - 1) =
-        -(((x⁻¹ : GL n R) : Matrix n n R) * (((g⁻¹ : Rˣ) : R) • ((x : Matrix n n R) - 1))) := by
-      rw [Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, ← Units.val_mul, inv_mul_cancel,
-        Units.val_one, ← smul_neg, neg_sub]
-    rw [h]
+    have h : ((x⁻¹ : GL n R) : Matrix n n R) - 1 =
+        -(((x⁻¹ : GL n R) : Matrix n n R) * ((x : Matrix n n R) - 1)) := by
+      rw [Matrix.mul_sub, Units.inv_mul, Matrix.mul_one, neg_sub]
+    simp only [h, smul_neg, ← Matrix.mul_smul]
     exact neg_mem (mul_mem ((Submonoid.mem_units_iff _ _).1 hx.1).2 hx.2)
 
 /-- Membership in the congruence subgroup of level `g` over `𝒪`, in terms of the matrix subring
@@ -73,8 +71,8 @@ def subringCongruenceSubgroup (g : Rˣ) : Subgroup (GL n R) where
 theorem mem_subringCongruenceSubgroup {g : Rˣ} {γ : GL n R} :
     γ ∈ subringCongruenceSubgroup n 𝒪 g ↔ (γ : Matrix n n R) ∈ 𝒪.matrix ∧
       ((γ⁻¹ : GL n R) : Matrix n n R) ∈ 𝒪.matrix ∧
-      ((g⁻¹ : Rˣ) : R) • ((γ : Matrix n n R) - 1) ∈ 𝒪.matrix := by
-  simp only [subringCongruenceSubgroup, Subgroup.mem_mk, Submonoid.mem_mk, Subsemigroup.mem_mk,
-    Set.mem_ofPred_eq, Submonoid.mem_units_iff, Subring.mem_toSubmonoid, and_assoc]
+      ((g⁻¹ : Rˣ) : R) • ((γ : Matrix n n R) - 1) ∈ 𝒪.matrix :=
+  -- Membership in the subgroup is membership in its carrier.
+  (and_congr_left' (Submonoid.mem_units_iff _ _)).trans and_assoc
 
 end TauCeti

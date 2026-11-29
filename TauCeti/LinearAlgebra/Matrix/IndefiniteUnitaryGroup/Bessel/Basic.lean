@@ -50,7 +50,8 @@ products of the frame with its image under `γ`.
 * `TauCeti.splitGram_mul_apply_inl`, `TauCeti.splitGram_mul_apply_eStar`: the Gram matrix of the
   split form exchanges the rows `e_a` and `e*_a`.
 * `TauCeti.exists_eq_inl_of_splitLevel_lt`, `TauCeti.exists_besselFrame_eq_of_besselFloor_lt`: the
-  basis vectors of small level, or of small floor and level, are frame vectors.
+  basis vectors of small level, or of small floor and level, are frame vectors;
+  `TauCeti.le_splitLevel_of_forall_inl`: the other basis vectors have large level.
 * `TauCeti.exists_eq_eStar_of_lt_splitLevel`: the basis vectors of level above `ϱ` are the `e*_a`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_middle_middle_of_mem_besselU`: the entries of an element fixed by the frame and
@@ -259,6 +260,14 @@ theorem exists_eq_inl_of_splitLevel_lt {i : BesselIndex ϱ κ} {b : ℕ} (hi : s
   · simp at hi; omega
   · simp at hi; omega
   · simp only [splitLevel_eStar] at hi; omega
+
+/-- A basis vector that is not an `e_c` with `c < b ≤ ϱ` has level at least `b`. -/
+theorem le_splitLevel_of_forall_inl {i : BesselIndex ϱ κ} {b : ℕ} (hb : b ≤ ϱ)
+    (hi : ∀ c : Fin ϱ, i = .inl c → b ≤ c) : b ≤ splitLevel i := by
+  rcases i with a | i | a
+  · exact hi a rfl
+  · simpa using hb
+  · simp only [splitLevel_eStar]; omega
 
 /-- A basis vector of level above `ϱ` is one of the `e*_a`. -/
 theorem exists_eq_eStar_of_lt_splitLevel {i : BesselIndex ϱ κ} (hi : ϱ < splitLevel i) :

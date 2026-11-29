@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Floor groups, Weyl elements and the Bessel subgroup of the split unitary group
@@ -161,6 +162,16 @@ theorem mem_partialUnitriangularSubgroup {l : ℕ} {g : unitaryGroupOf (splitGra
   rw [partialUnitriangularSubgroup, Subgroup.mem_subgroupOf, mem_agreeWithOneOn]
   exact forall₂_congr fun _ _ ↦ and_imp
 
+/-- The column `f_b` of an element of `Q_l`, for a frame vector `f_b` with `b < l`, is that of `1`
+at the rows of level at least `b`. -/
+theorem partialUnitriangularSubgroup_apply_besselFrame {l : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ partialUnitriangularSubgroup ϱ T l)
+    {b : Fin (ϱ + 1)} (hb : (b : ℕ) < l) {k : BesselIndex ϱ κ} (hk : (b : ℕ) ≤ splitLevel k) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k
+        (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame b) :=
+  mem_partialUnitriangularSubgroup.1 hs k _ (by simpa using hk)
+    (.inl ⟨by simpa using hb, by simpa using hb⟩)
+
 /-- For `l ≤ ϱ + 1`, an isometry `g` lies in `Q_l` exactly when, for every frame vector `f_b` with
 `b < l`, the vector `g f_b - f_b` lies in the span of the `e_c` with `c < b`. -/
 theorem mem_partialUnitriangularSubgroup_iff_frame {l : ℕ} (hl : l ≤ ϱ + 1)
@@ -170,20 +181,13 @@ theorem mem_partialUnitriangularSubgroup_iff_frame {l : ℕ} (hl : l ≤ ϱ + 1)
         ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
             (besselFrame b) =
           (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (besselFrame b) := by
-  rw [mem_partialUnitriangularSubgroup]
-  refine ⟨fun h b hb i hi ↦ h i _ ?_ (.inl ⟨by simpa using hb, by simpa using hb⟩),
-    fun h i j hji hj ↦ ?_⟩
-  · -- Only the `e_c` with `c < b` have level below `b`.
-    rw [splitLevel_besselFrame]
-    by_contra! hlt
-    obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt hlt (by omega)
-    have := hi c rfl
-    simp only [splitLevel_inl] at hlt
-    omega
-  · obtain ⟨hjf, hjl⟩ := hj.resolve_right (by omega)
-    obtain ⟨b, hb, rfl⟩ := exists_besselFrame_eq_of_besselFloor_lt hjf hjl hl
-    refine h b hb i fun c hc ↦ ?_
-    simpa [hc] using hji
+  refine ⟨fun h b hb i hi ↦ partialUnitriangularSubgroup_apply_besselFrame h hb
+    (le_splitLevel_of_forall_inl b.is_le hi), fun h ↦ mem_partialUnitriangularSubgroup.2
+      fun i j hji hj ↦ ?_⟩
+  obtain ⟨hjf, hjl⟩ := hj.resolve_right (by omega)
+  obtain ⟨b, hb, rfl⟩ := exists_besselFrame_eq_of_besselFloor_lt hjf hjl hl
+  refine h b hb i fun c hc ↦ ?_
+  simpa [hc] using hji
 
 /-! ### The tower of floor groups -/
 
@@ -198,8 +202,10 @@ theorem floorFixingSubgroup_zero : floorFixingSubgroup ϱ T 0 = ⊤ :=
 
 /-- The fixer `H_l` is trivial for `l ≥ ϱ + 2`, as every floor is at most `ϱ + 1`. -/
 theorem floorFixingSubgroup_eq_bot {l : ℕ} (hl : ϱ + 2 ≤ l) : floorFixingSubgroup ϱ T l = ⊥ :=
-  eq_bot_iff.2 fun g hg ↦ Subgroup.mem_bot.2 <| Subtype.ext <| Units.ext <| Matrix.ext fun i j ↦
-    (mem_floorFixingSubgroup ϱ T).1 hg i j (by have := besselFloor_le j; omega)
+  eq_bot_iff.2 fun g hg ↦ Subgroup.mem_bot.2 <| Subtype.ext <| Units.ext <| by
+    rw [Subgroup.coe_one, Units.val_one]
+    exact Matrix.ext fun i j ↦
+      (mem_floorFixingSubgroup ϱ T).1 hg i j (by have := besselFloor_le j; omega)
 
 /-- The groups `𝒩_{<l}` increase with `l`. -/
 theorem unipotentBelow_monotone : Monotone (unipotentBelow ϱ T) := by
@@ -341,18 +347,16 @@ theorem det_submatrix_besselFrame_mul {l : ℕ} {s : unitaryGroupOf (splitGram �
   refine det_submatrix_mul_of_apply_eq_one_apply X _
     (besselFrame_injective.comp (Fin.castLE_injective _)) fun k b hk ↦ ?_
   have hb := b.isLt
-  refine mem_partialUnitriangularSubgroup.1 hs k _ ?_
-    (.inl ⟨by simp only [Function.comp_apply, besselFloor_besselFrame, Fin.val_castLE]; omega,
-      by simp only [Function.comp_apply, splitLevel_besselFrame, Fin.val_castLE]; omega⟩)
-  -- A row of level below `b` is some `e_c` with `c < b`, an earlier frame vector.
-  simp only [Function.comp_apply, splitLevel_besselFrame, Fin.val_castLE]
-  by_contra! hlt
-  obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt hlt (by omega)
-  simp only [splitLevel_inl] at hlt
-  have := hk ⟨c, by omega⟩ ((besselFrame_eq_inl (b := Fin.castLE j.is_le ⟨c, by omega⟩)
-    (by simp)).trans (congrArg Sum.inl (Fin.ext (by simp))))
-  simp only [Fin.le_iff_val_le_val] at this
-  omega
+  refine partialUnitriangularSubgroup_apply_besselFrame hs (b := Fin.castLE j.is_le b)
+    (by rw [Fin.val_castLE]; omega) (le_splitLevel_of_forall_inl (by rw [Fin.val_castLE]; omega)
+      fun c hc ↦ le_of_not_gt fun hcb ↦ ?_)
+  -- A row `e_c` with `c < b` is an earlier frame vector.
+  rw [Fin.val_castLE] at hcb
+  have hcj : (c : ℕ) < j := by omega
+  have hfc : (besselFrame ∘ Fin.castLE j.is_le) ⟨c, hcj⟩ = k := by
+    rw [Function.comp_apply, hc, ← besselFrame_castSucc]
+    exact congrArg besselFrame (Fin.ext (by simp))
+  exact (Fin.le_iff_val_le_val.1 (hk _ hfc)).not_gt hcb
 
 /-- **The leading minors of the frame Gram matrix are invariant under `Q_l`.** For `s, s' ∈ Q_l`
 and `j ≤ l`, `δ_j(s⁻¹ γ s') = δ_j(γ)`. -/
@@ -365,6 +369,8 @@ theorem frameMinor_inv_mul_mul {l : ℕ} {s s' : unitaryGroupOf (splitGram ϱ T)
       frameMinor T γ j := by
   set S : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
     ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  set S' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
+    ((s' : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
   set f : Fin j → BesselIndex ϱ κ := besselFrame ∘ Fin.castLE j.is_le
   -- `J s⁻¹ = sᴴ J`, so `J s⁻¹ γ s' = ((J γ)ᴴ s)ᴴ s'`, and the conjugate transpose turns the left
   -- factor into a right one.
@@ -374,18 +380,27 @@ theorem frameMinor_inv_mul_mul {l : ℕ} {s s' : unitaryGroupOf (splitGram ϱ T)
     rw [Subgroup.coe_inv, mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf s.property,
       star_eq_conjTranspose]
   have h_form : splitGram ϱ T * (((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) :
-      GL (BesselIndex ϱ κ) R) * γ *
-        ((s' : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) =
-      ((splitGram ϱ T * γ)ᴴ * S)ᴴ *
-        ((s' : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
-    rw [conjTranspose_mul, conjTranspose_conjTranspose, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-      h_inv, Matrix.mul_assoc Sᴴ]
+      GL (BesselIndex ϱ κ) R) * γ * S') = ((splitGram ϱ T * γ)ᴴ * S)ᴴ * S' :=
+    calc splitGram ϱ T * (((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) *
+          γ * S')
+        = splitGram ϱ T * (((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * γ * S' := by
+          simp only [Matrix.mul_assoc]
+      _ = Sᴴ * (splitGram ϱ T * γ) * S' := by simp only [h_inv, Matrix.mul_assoc]
+      _ = ((splitGram ϱ T * γ)ᴴ * S)ᴴ * S' := by
+          rw [conjTranspose_mul, conjTranspose_conjTranspose]
   have h_conj (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
       (Mᴴ.submatrix f f).det = star (M.submatrix f f).det := by
     rw [← conjTranspose_submatrix, det_conjTranspose]
-  rw [frameMinor_eq_det_submatrix, frameMinor_eq_det_submatrix, h_form,
-    det_submatrix_besselFrame_mul hs' _ j hj, h_conj, det_submatrix_besselFrame_mul hs _ j hj,
-    h_conj, star_star]
+  calc frameMinor T ((((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * γ * S') j
+      = ((((splitGram ϱ T * γ)ᴴ * S)ᴴ * S').submatrix f f).det := by
+        rw [frameMinor_eq_det_submatrix, h_form]
+    _ = (((splitGram ϱ T * γ)ᴴ * S)ᴴ.submatrix f f).det := det_submatrix_besselFrame_mul hs' _ j hj
+    _ = star (((splitGram ϱ T * γ)ᴴ * S).submatrix f f).det := h_conj _
+    _ = star (((splitGram ϱ T * γ)ᴴ).submatrix f f).det := by
+        rw [det_submatrix_besselFrame_mul hs _ j hj]
+    _ = frameMinor T γ j := by rw [h_conj, star_star, frameMinor_eq_det_submatrix]
 
 /-- The leading minors of the frame Gram matrix are constant on the double cosets `U γ U`. -/
 theorem frameMinor_inv_mul_mul_of_mem_besselU {u u' : unitaryGroupOf (splitGram ϱ T)}
@@ -587,63 +602,66 @@ theorem frameMinor_splitWeylElement {l : ℕ} (hl : l ≤ ϱ) (p : Fin ϱ → R�
     ext a b
     have ha := a.isLt
     have hb := b.isLt
+    have hal : (a : ℕ) < l := by omega
     rw [submatrix_apply, frameGram_apply, coe_splitWeylElement,
       besselFrame_eq_inl (b := Fin.castLE j.is_le a) (by simp; omega),
       besselFrame_eq_inl (b := Fin.castLE j.is_le b) (by simp; omega)]
     simp [splitGram_mul_apply_inl, splitWeylMatrix_eStar_inl, diagonal_apply, Fin.ext_iff,
-      Fin.castLE, show (a : ℕ) < l by omega]
+      Fin.castLE, hal]
   rw [frameMinor_def, h_block, det_diagonal]
 
 /-- **A Weyl element commutes with the fixer of its floors.** The Weyl element of the first `l`
 hyperbolic pairs commutes with every element of `H_l`. -/
 theorem commute_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) {s : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ floorFixingSubgroup ϱ T l) : Commute (splitWeylElement l p T) s := by
-  -- The rows and the columns of `s` on the pairs `a < l` are those of `1`.
-  have hrow₁ (a : Fin ϱ) (ha : (a : ℕ) < l) (k : BesselIndex ϱ κ) :
-      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a) k =
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a) k :=
-    floorFixingSubgroup_apply_inl hs ha k
-  have hrow₂ (a : Fin ϱ) (ha : (a : ℕ) < l) (k : BesselIndex ϱ κ) :
-      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-          (.inr (.inr a)) k =
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr a)) k :=
-    floorFixingSubgroup_apply_eStar hs ha k
-  have hcol₁ (m : BesselIndex ϱ κ) (b : Fin ϱ) (hb : (b : ℕ) < l) :
-      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) m (.inl b) =
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) m (.inl b) :=
-    (mem_floorFixingSubgroup ϱ T).1 hs m _ (by simpa using hb)
-  have hcol₂ (m : BesselIndex ϱ κ) (b : Fin ϱ) (hb : (b : ℕ) < l) :
-      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) m
-          (.inr (.inr b)) =
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) m (.inr (.inr b)) :=
-    (mem_floorFixingSubgroup ϱ T).1 hs m _ (by simpa using hb)
+  set W : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := splitWeylMatrix ϱ l p
+  set S : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  -- At a basis vector `k` of an exchanged pair `a < l` the row and the column of `s` are those of
+  -- `1`; at any other `k` the row and the column of `W` are.
+  have h_supp (k : BesselIndex ϱ κ) :
+      ((∀ i, W i k = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i k) ∧
+          ∀ j, W k j = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j) ∨
+        ((∀ i, S i k = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i k) ∧
+          ∀ j, S k j = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j) := by
+    rcases k with a | x | a
+    · by_cases ha : (a : ℕ) < l
+      · exact .inr ⟨fun i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i _ (by simpa using ha),
+          floorFixingSubgroup_apply_inl hs ha⟩
+      · exact .inl ⟨fun i ↦ by
+          simpa only [Matrix.one_mul, ha, ↓reduceIte] using mul_splitWeylMatrix_apply_inl l p 1 i a,
+          fun j ↦ by
+          simpa only [Matrix.mul_one, ha, ↓reduceIte] using splitWeylMatrix_mul_apply_inl l p 1 a j⟩
+    · exact .inl ⟨fun i ↦ by
+        simpa only [Matrix.one_mul] using mul_splitWeylMatrix_apply_middle l p 1 i x,
+        fun j ↦ by simpa only [Matrix.mul_one] using splitWeylMatrix_mul_apply_middle l p 1 x j⟩
+    · by_cases ha : (a : ℕ) < l
+      · exact .inr ⟨fun i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i _ (by simpa using ha),
+          floorFixingSubgroup_apply_eStar hs ha⟩
+      · exact .inl ⟨fun i ↦ by
+          simpa only [Matrix.one_mul, ha, ↓reduceIte] using
+            mul_splitWeylMatrix_apply_eStar l p 1 i a,
+          fun j ↦ by
+          simpa only [Matrix.mul_one, ha, ↓reduceIte] using
+            splitWeylMatrix_mul_apply_eStar l p 1 a j⟩
+  -- Hence `(W - 1) (s - 1) = 0 = (s - 1) (W - 1)`, and both `W s` and `s W` are `W + s - 1`.
+  have h_left : (W - 1) * (S - 1) = 0 := by
+    ext i j
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rcases h_supp k with ⟨h, -⟩ | ⟨-, h⟩ <;> simp [h]
+  have h_right : (S - 1) * (W - 1) = 0 := by
+    ext i j
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rcases h_supp k with ⟨-, h⟩ | ⟨h, -⟩ <;> simp [h]
   refine Subtype.ext <| Units.ext ?_
   simp only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement]
-  ext (a | i | a) (b | j | b) <;>
-    simp only [splitWeylMatrix_mul_apply_inl, splitWeylMatrix_mul_apply_middle,
-      splitWeylMatrix_mul_apply_eStar, mul_splitWeylMatrix_apply_inl,
-      mul_splitWeylMatrix_apply_middle, mul_splitWeylMatrix_apply_eStar]
-  -- In each block, split on whether the pairs involved are exchanged.
-  · rcases eq_or_ne a b with rfl | hab
-    · by_cases ha : (a : ℕ) < l <;> simp [hrow₁, hrow₂, ha]
-    · by_cases ha : (a : ℕ) < l <;> by_cases hb : (b : ℕ) < l <;>
-        simp [hrow₁, hrow₂, hcol₁, hcol₂, ha, hb, hab]
-  · by_cases ha : (a : ℕ) < l <;> simp [hrow₁, hrow₂, ha]
-  · rcases eq_or_ne a b with rfl | hab
-    · by_cases ha : (a : ℕ) < l <;> simp [hrow₁, hrow₂, ha]
-    · by_cases ha : (a : ℕ) < l <;> by_cases hb : (b : ℕ) < l <;>
-        simp [hrow₁, hrow₂, hcol₁, hcol₂, ha, hb, hab]
-  · by_cases hb : (b : ℕ) < l <;> simp [hcol₁, hcol₂, hb]
-  · by_cases hb : (b : ℕ) < l <;> simp [hcol₁, hcol₂, hb]
-  · rcases eq_or_ne a b with rfl | hab
-    · by_cases ha : (a : ℕ) < l <;> simp [hrow₁, hrow₂, ha]
-    · by_cases ha : (a : ℕ) < l <;> by_cases hb : (b : ℕ) < l <;>
-        simp [hrow₁, hrow₂, hcol₁, hcol₂, ha, hb, hab]
-  · by_cases ha : (a : ℕ) < l <;> simp [hrow₁, hrow₂, ha]
-  · rcases eq_or_ne a b with rfl | hab
-    · by_cases ha : (a : ℕ) < l <;> simp [hrow₁, hrow₂, ha]
-    · by_cases ha : (a : ℕ) < l <;> by_cases hb : (b : ℕ) < l <;>
-        simp [hrow₁, hrow₂, hcol₁, hcol₂, ha, hb, hab]
+  calc W * S = (W - 1) * (S - 1) + (W + S - 1) := by
+        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
+        abel
+    _ = (S - 1) * (W - 1) + (W + S - 1) := by rw [h_left, h_right]
+    _ = S * W := by
+        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
+        abel
 
 end WeylFloor
 
@@ -672,9 +690,10 @@ theorem partialUnitriangularSubgroup_apply_eStar {l : ℕ} {s : unitaryGroupOf (
   have h_form : splitGram ϱ T * S = star S' * splitGram ϱ T := by
     simpa [S, S'] using mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (s⁻¹).property
   have h_col (x : BesselIndex ϱ κ) (hx : (a : ℕ) ≤ splitLevel x) :
-      S' x (.inl a) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) x (.inl a) :=
-    mem_partialUnitriangularSubgroup.1 (inv_mem hs) x (.inl a) (by simpa using hx)
-      (.inl ⟨by simpa using ha, by simpa using ha⟩)
+      S' x (.inl a) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) x (.inl a) := by
+    rw [← besselFrame_castSucc (κ := κ) a]
+    exact partialUnitriangularSubgroup_apply_besselFrame (inv_mem hs) (by simpa using ha)
+      (by simpa using hx)
   calc S (.inr (.inr a)) k = (splitGram ϱ T * S) (.inl a) k :=
         (splitGram_mul_apply_inl T S a k).symm
     _ = (star S' * splitGram ϱ T) (.inl a) k := by rw [h_form]
@@ -745,60 +764,44 @@ theorem besselSimpleRootSum_def (γ : unitaryGroupOf (splitGram ϱ T)) :
         (besselFrame a.castSucc) (besselFrame a.succ) :=
   (rfl)
 
-/-- The entries of an element of `S` vanish below the frame vector `f_b` in its column, except on
-the diagonal, where they are `1`. -/
-private theorem besselS_apply_besselFrame {s : unitaryGroupOf (splitGram ϱ T)}
-    (hs : s ∈ besselS ϱ T) (b : Fin (ϱ + 1)) (k : BesselIndex ϱ κ) (hk : (b : ℕ) ≤ splitLevel k) :
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k
-        (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame b) :=
-  mem_partialUnitriangularSubgroup.1 hs k _ (by simpa using hk)
-    (.inl ⟨by simpa using b.isLt, by simpa using b.isLt⟩)
-
 @[simp]
-theorem besselSimpleRootSum_one : besselSimpleRootSum (1 : unitaryGroupOf (splitGram ϱ T)) = 0 :=
-  Finset.sum_eq_zero fun a _ ↦ Matrix.one_apply_ne
+theorem besselSimpleRootSum_one : besselSimpleRootSum (1 : unitaryGroupOf (splitGram ϱ T)) = 0 := by
+  rw [besselSimpleRootSum_def, Subgroup.coe_one, Units.val_one]
+  exact Finset.sum_eq_zero fun a _ ↦ Matrix.one_apply_ne
     (besselFrame_injective.ne (Fin.castSucc_lt_succ (i := a)).ne)
 
 /-- **`σ` is additive on the Bessel subgroup.** -/
 theorem besselSimpleRootSum_mul {s u : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T)
     (hu : u ∈ besselS ϱ T) :
     besselSimpleRootSum (s * u) = besselSimpleRootSum s + besselSimpleRootSum u := by
-  simp only [besselSimpleRootSum_def, ← Finset.sum_add_distrib]
+  simp only [besselSimpleRootSum_def, Subgroup.coe_mul, Units.val_mul, ← Finset.sum_add_distrib]
+  -- On the frame, the elements of `S` are unitriangular, and the columns `f_b` of `u` vanish off
+  -- the frame, so the frame block of `s u` is the product of those of `s` and `u`.
+  have h_tri {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) :
+      (((v : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+        besselFrame besselFrame).BlockUnitriangular id :=
+    blockUnitriangular_iff_forall_le.2 fun c b hbc ↦ by
+      rw [submatrix_apply, partialUnitriangularSubgroup_apply_besselFrame hv b.isLt
+        (by simpa using hbc), ← submatrix_one (besselFrame (κ := κ)) besselFrame_injective,
+        submatrix_apply]
+  have h_block : (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
+      ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)).submatrix
+        besselFrame besselFrame =
+      (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+          besselFrame besselFrame) *
+        (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+          besselFrame besselFrame) :=
+    submatrix_mul_of_injective_right _ _ _ _ _ besselFrame_injective fun k b hkb ↦
+      by_contra fun hk ↦ hkb <| by
+        rw [partialUnitriangularSubgroup_apply_besselFrame hu b.isLt
+            (le_splitLevel_of_forall_inl b.is_le fun c hc ↦
+              absurd ⟨c.castSucc, by rw [besselFrame_castSucc, hc]⟩ hk),
+          Matrix.one_apply_ne fun h ↦ hk ⟨b, h.symm⟩]
+  -- One step above the diagonal, the product of unitriangular matrices adds the entries.
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  set x : BesselIndex ϱ κ := besselFrame a.castSucc
-  set y : BesselIndex ϱ κ := besselFrame a.succ
-  have hxy : y ≠ x := besselFrame_injective.ne (Fin.castSucc_lt_succ (i := a)).ne'
-  -- In the entry `(x, y)` of `s u` only the summation indices `y` and `x` contribute: the column
-  -- `y` of `u` vanishes at the other indices of level at least `a + 1`, and the row `x` of `s` at
-  -- the indices of level below `a`, which are earlier frame vectors.
-  have h_entry : ((s * u : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) x y =
-      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) x y *
-          ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) y y +
-        ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) x x *
-          ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) x y := by
-    rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply]
-    refine Fintype.sum_eq_add y x hxy fun k ⟨hky, hkx⟩ ↦ ?_
-    by_cases hk : (a : ℕ) + 1 ≤ splitLevel k
-    · rw [besselS_apply_besselFrame hu a.succ k (by simpa using hk), Matrix.one_apply_ne hky,
-        mul_zero]
-    · -- Here `k` is some `e_c` with `c ≤ a`, and `c ≠ a` as `k ≠ x`.
-      obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt (not_le.1 hk) (by omega)
-      simp only [splitLevel_inl, not_le] at hk
-      have hxa : x = .inl a := besselFrame_castSucc a
-      have hc : (c : ℕ) < a := by
-        rcases Nat.lt_or_ge (c : ℕ) a with h | h
-        · exact h
-        · exact absurd (by rw [hxa]; exact congrArg Sum.inl (Fin.ext (by omega))) hkx
-      rw [show (Sum.inl c : BesselIndex ϱ κ) = besselFrame c.castSucc from
-          (besselFrame_castSucc c).symm,
-        besselS_apply_besselFrame hs c.castSucc x (by simpa [x] using hc.le),
-        Matrix.one_apply_ne (besselFrame_injective.ne (by simpa [Fin.ext_iff] using hc.ne')),
-        zero_mul]
-  have hxx : ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) x x =
-      1 := (besselS_apply_besselFrame hs a.castSucc x (by simp [x])).trans (Matrix.one_apply_eq x)
-  have hyy : ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) y y =
-      1 := (besselS_apply_besselFrame hu a.succ y (by simp [y])).trans (Matrix.one_apply_eq y)
-  rw [h_entry, hxx, hyy, mul_one, one_mul]
+  simpa only [← h_block, submatrix_apply] using
+    (h_tri hs).mul_apply_of_covBy (h_tri hu) (i := a.castSucc) (j := a.succ)
+      (by simp)
 
 /-- `σ(s⁻¹) = -σ(s)` on the Bessel subgroup. -/
 theorem besselSimpleRootSum_inv {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :
@@ -809,8 +812,9 @@ theorem besselSimpleRootSum_inv {s : unitaryGroupOf (splitGram ϱ T)} (hs : s �
 
 /-- `σ` vanishes on `H`, whose columns at the frame vectors are those of `1`. -/
 theorem besselSimpleRootSum_eq_zero_of_mem_besselH {h : unitaryGroupOf (splitGram ϱ T)}
-    (hh : h ∈ besselH ϱ T) : besselSimpleRootSum h = 0 :=
-  Finset.sum_eq_zero fun a _ ↦ ((mem_floorFixingSubgroup ϱ T).1 hh _ _ (by simp)).trans
+    (hh : h ∈ besselH ϱ T) : besselSimpleRootSum h = 0 := by
+  rw [besselSimpleRootSum_def]
+  exact Finset.sum_eq_zero fun a _ ↦ ((mem_floorFixingSubgroup ϱ T).1 hh _ _ (by simp)).trans
     (Matrix.one_apply_ne (besselFrame_injective.ne (Fin.castSucc_lt_succ (i := a)).ne))
 
 end SimpleRootSum
