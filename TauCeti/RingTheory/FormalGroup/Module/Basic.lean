@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.FormalGroup.ZSMul
 import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 
@@ -177,6 +178,34 @@ theorem act_natCast (n : ℕ) : (ρ.act n).toPowerSeries = F.nsmulSeries n := by
 theorem act_neg_one : (ρ.act (-1)).toPowerSeries = F.addInvX := by
   simpa using ρ.act_intCast (-1)
 
+/-- If `a` divides `b`, the action series of `b` has order at least that of `a`. -/
+theorem order_act_le_of_dvd {a b : A} (h : a ∣ b) :
+    (ρ.act a).toPowerSeries.order ≤ (ρ.act b).toPowerSeries.order := by
+  obtain ⟨c, rfl⟩ := h
+  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries]
+  exact PowerSeries.le_order_subst_left' (ρ.act c).zero_constantCoeff
+
+/-- Associated scalars act by series of the same order. -/
+theorem order_act_eq_of_associated {a b : A} (h : Associated a b) :
+    (ρ.act a).toPowerSeries.order = (ρ.act b).toPowerSeries.order :=
+  le_antisymm (ρ.order_act_le_of_dvd h.dvd) (ρ.order_act_le_of_dvd h.symm.dvd)
+
+/-- Over a ring without zero divisors, the orders of scalar actions multiply under composition. -/
+@[simp]
+theorem order_act_mul [NoZeroDivisors R] (a b : A) :
+    (ρ.act (a * b)).toPowerSeries.order =
+      (ρ.act a).toPowerSeries.order * (ρ.act b).toPowerSeries.order := by
+  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries, PowerSeries.order_subst
+    (ρ.act b).zero_constantCoeff, mul_comm]
+
+/-- The order of the action of a scalar power is the corresponding power of the order. -/
+@[simp]
+theorem order_act_pow [IsDomain R] (a : A) (n : ℕ) :
+    (ρ.act (a ^ n)).toPowerSeries.order = (ρ.act a).toPowerSeries.order ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, ρ.order_act_mul, ih, pow_succ]
+
 /-! ### Homomorphisms -/
 
 /-- A *homomorphism of formal `A`-modules* is a homomorphism of the underlying formal group laws
@@ -310,6 +339,19 @@ theorem map_map (φ : R →ₐ[A] S) (ψ : S →ₐ[A] T) :
   simp [AlgHom.comp_toRingHom]
 
 end Map
+
+/-- The special fibre of a formal module is its base change to the residue field. -/
+def specialFiber [IsLocalRing R] :
+    FormalModule A (F.map (IsLocalRing.residue R)) :=
+  ρ.map (IsScalarTower.toAlgHom A R (IsLocalRing.ResidueField R))
+
+/-- The action series on the special fibre is the reduction of the original action series. -/
+@[simp]
+theorem specialFiber_act_toPowerSeries [IsLocalRing R] (a : A) :
+    (ρ.specialFiber.act a).toPowerSeries =
+      PowerSeries.map (IsLocalRing.residue R) (ρ.act a).toPowerSeries := by
+  rw [specialFiber, map_act, FormalGroupHom.map_toPowerSeries, IsScalarTower.coe_toAlgHom,
+    IsLocalRing.ResidueField.algebraMap_eq]
 
 /-! ### Transport along isomorphisms -/
 

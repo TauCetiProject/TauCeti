@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.FormalGroup.Height.Basic
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.PowerSeries.Order
@@ -20,11 +19,10 @@ For a formal module over a local ring `R` with scalars in a DVR `O`, the height 
 the special fibre. It is infinite when the reduced uniformizer action is zero. Otherwise it is
 the logarithm of the order of that action with base `Nat.card (ResidueField O)`.
 
-The residue cardinality enters through scalar linearity. If a nonzero homomorphism of formal
-modules starts in degree `n`, comparison of leading coefficients shows that every residue scalar
-satisfies `x ^ n = x`. The binomial gcd in `FormalGroup.coeff_mul_lazardGcd_eq_zero_of_le_order`
-forces `n` to be a power of the residue characteristic in degrees greater than one. The order of
-Frobenius then gives the residue-field degree as a divisor of the exponent.
+For finite residue cardinality `q`, the reduced uniformizer action has order `q ^ h` exactly
+when the formal module has height `h`. Any uniformizer gives the same height, and local base
+change and changes of formal coordinate preserve it. The order characterization also lets
+one compare heights under restriction of scalars by comparing the two uniformizer actions.
 
 ## References
 
@@ -99,47 +97,6 @@ end Hom
 
 variable (ρ : FormalModule O F)
 
-/-- If `a` divides `b`, the action series of `b` has order at least that of `a`. -/
-theorem order_act_le_of_dvd {a b : O} (h : a ∣ b) :
-    (ρ.act a).toPowerSeries.order ≤ (ρ.act b).toPowerSeries.order := by
-  obtain ⟨c, rfl⟩ := h
-  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries]
-  exact PowerSeries.le_order_subst_left' (ρ.act c).zero_constantCoeff
-
-/-- Associated scalars act by series of the same order. -/
-theorem order_act_eq_of_associated {a b : O} (h : Associated a b) :
-    (ρ.act a).toPowerSeries.order = (ρ.act b).toPowerSeries.order :=
-  le_antisymm (ρ.order_act_le_of_dvd h.dvd) (ρ.order_act_le_of_dvd h.symm.dvd)
-
-/-- Over a ring without zero divisors, the orders of scalar actions multiply under composition. -/
-@[simp]
-theorem order_act_mul [NoZeroDivisors R] (a b : O) :
-    (ρ.act (a * b)).toPowerSeries.order =
-      (ρ.act a).toPowerSeries.order * (ρ.act b).toPowerSeries.order := by
-  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries, PowerSeries.order_subst
-    (ρ.act b).zero_constantCoeff, mul_comm]
-
-/-- The order of the action of a scalar power is the corresponding power of the order. -/
-@[simp]
-theorem order_act_pow [IsDomain R] (a : O) (n : ℕ) :
-    (ρ.act (a ^ n)).toPowerSeries.order = (ρ.act a).toPowerSeries.order ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, ρ.order_act_mul, ih, pow_succ]
-
-/-- The special fibre of a formal module is its base change to the residue field. -/
-noncomputable def specialFibre [IsLocalRing R] :
-    FormalModule O (F.map (residue R)) :=
-  ρ.map (IsScalarTower.toAlgHom O R (ResidueField R))
-
-/-- The action series on the special fibre is the reduction of the original action series. -/
-@[simp]
-theorem specialFibre_act_toPowerSeries [IsLocalRing R] (a : O) :
-    (ρ.specialFibre.act a).toPowerSeries =
-      PowerSeries.map (residue R) (ρ.act a).toPowerSeries := by
-  rw [specialFibre, map_act, FormalGroupHom.map_toPowerSeries, IsScalarTower.coe_toAlgHom,
-    ResidueField.algebraMap_eq]
-
 section Local
 
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsLocalRing R]
@@ -150,30 +107,30 @@ height `h` means that the reduced action has order `q ^ h`. -/
 noncomputable def height : ℕ∞ :=
   let π := (IsDiscreteValuationRing.exists_irreducible O).choose
   ENat.map (Nat.log (Nat.card (ResidueField O)))
-    (ρ.specialFibre.act π).toPowerSeries.order
+    (ρ.specialFiber.act π).toPowerSeries.order
 
 /-- Any uniformizer can be used to compute the height on the special fibre. -/
 theorem height_eq_of_irreducible {π : O} (hπ : Irreducible π) :
     ρ.height = ENat.map (Nat.log (Nat.card (ResidueField O)))
-      (ρ.specialFibre.act π).toPowerSeries.order := by
+      (ρ.specialFiber.act π).toPowerSeries.order := by
   unfold height
   apply congrArg (ENat.map (Nat.log (Nat.card (ResidueField O))))
-  exact ρ.specialFibre.order_act_eq_of_associated
+  exact ρ.specialFiber.order_act_eq_of_associated
     (IsDiscreteValuationRing.associated_of_irreducible O
       (IsDiscreteValuationRing.exists_irreducible O).choose_spec hπ)
 
 /-- Infinite height means that the uniformizer acts by zero on the special fibre. -/
 theorem height_eq_top_iff {π : O} (hπ : Irreducible π) :
-    ρ.height = ⊤ ↔ (ρ.specialFibre.act π).toPowerSeries = 0 := by
+    ρ.height = ⊤ ↔ (ρ.specialFiber.act π).toPowerSeries = 0 := by
   rw [ρ.height_eq_of_irreducible hπ]
   exact ENat.map_eq_top_iff.trans PowerSeries.order_eq_top
 
 /-- Finite height is characterized by the first nonzero degree of the reduced uniformizer action. -/
 theorem height_eq_natCast_iff {π : O} (hπ : Irreducible π) {h : ℕ} :
-    ρ.height = h ↔ (ρ.specialFibre.act π).toPowerSeries.order =
+    ρ.height = h ↔ (ρ.specialFiber.act π).toPowerSeries.order =
       (Nat.card (ResidueField O) ^ h : ℕ) := by
   rw [ρ.height_eq_of_irreducible hπ, ← actHom_toPowerSeries]
-  set φ := ρ.specialFibre.actHom π
+  set φ := ρ.specialFiber.actHom π
   by_cases hz : φ.toPowerSeries = 0
   · rw [hz, PowerSeries.order_zero, ENat.map_top]
     exact iff_of_false (ENat.top_ne_natCast _) (ENat.top_ne_natCast _)
@@ -201,7 +158,7 @@ theorem height_map {S : Type*} [CommRing S] [IsLocalRing S] [Algebra O S]
     (g : R →ₐ[O] S) [IsLocalHom g] : (ρ.map g).height = ρ.height := by
   unfold height
   apply congrArg (ENat.map _)
-  rw [specialFibre_act_toPowerSeries, specialFibre_act_toPowerSeries, map_act,
+  rw [specialFiber_act_toPowerSeries, specialFiber_act_toPowerSeries, map_act,
     FormalGroupHom.map_toPowerSeries, ← RingHom.comp_apply, ← PowerSeries.map_comp,
     ← ResidueField.map_comp_residue, PowerSeries.map_comp, RingHom.comp_apply,
     PowerSeries.order_map_of_injective (ResidueField.map (g : R →+* S)).injective]
@@ -211,7 +168,7 @@ theorem Hom.height_eq {ρ : FormalModule O F} {τ : FormalModule O G} (f : Hom �
     (hf : PowerSeries.map (residue R) f.toPowerSeries ≠ 0) : ρ.height = τ.height := by
   unfold height
   apply congrArg (ENat.map _)
-  simp only [specialFibre_act_toPowerSeries]
+  simp only [specialFiber_act_toPowerSeries]
   let π := (_root_.IsDiscreteValuationRing.exists_irreducible O).choose
   let g := f.toFormalGroupHom.map (residue R)
   have h := congrArg (fun k : FormalGroupHom F G ↦ (k.map (residue R)).toPowerSeries.order)
@@ -241,7 +198,7 @@ theorem one_le_height [IsLocalHom (algebraMap O R)] : 1 ≤ ρ.height := by
   have hz : ρ.height = 0 := Order.lt_one_iff.mp h
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
   have hord := (ρ.height_eq_natCast_iff (h := 0) hπ).mp hz
-  rw [specialFibre_act_toPowerSeries, pow_zero, Nat.cast_one,
+  rw [specialFiber_act_toPowerSeries, pow_zero, Nat.cast_one,
     PowerSeries.order_eq_one_iff_of_constantCoeff_eq_zero
     (by simp [(ρ.act π).zero_constantCoeff])] at hord
   apply hord
