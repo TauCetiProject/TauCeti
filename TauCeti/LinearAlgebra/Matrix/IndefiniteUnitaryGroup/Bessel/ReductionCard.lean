@@ -33,10 +33,12 @@ namespace TauCeti
 
 /-- The number of entries strictly above the block diagonal for the split levels with a
 middle block indexed by `μ` and `r` hyperbolic pairs. -/
-theorem natCard_splitLevel_lt (r : ℕ) (μ : Type*) [Fintype μ] :
+theorem natCard_splitLevel_lt (r : ℕ) (μ : Type*) [Finite μ] :
     Nat.card {p : SplitIndex r μ × SplitIndex r μ // splitLevel p.1 < splitLevel p.2} =
-      r * (2 * Fintype.card μ + 2 * r - 1) := by
+      r * (2 * Nat.card μ + 2 * r - 1) := by
   classical
+  let := Fintype.ofFinite μ
+  rw [Nat.card_eq_fintype_card (α := μ)]
   have hlt : (∑ a : Fin r, ∑ b : Fin r, if a < b then 1 else 0) = r.choose 2 := by
     have hp := Finset.natCast_card_filter (R := ℕ) (fun p : Fin r × Fin r ↦ p.1 < p.2) univ
     rw [Nat.cast_id, Fintype.sum_prod_type] at hp
@@ -77,7 +79,8 @@ theorem natCard_bessel_block_unitriangular (r : ℕ) (κ R : Type*) [Fintype κ]
     [CommRing R] :
     Nat.card (unitriangularSubgroup (splitLevel (ϱ := r) (μ := κ ⊕ Unit)) R) =
       Nat.card R ^ (r * (2 * Fintype.card κ + 2 * r + 1)) := by
-  rw [natCard_unitriangularSubgroup, natCard_splitLevel_lt, Fintype.card_sum, Fintype.card_unit]
+  rw [natCard_unitriangularSubgroup, natCard_splitLevel_lt,
+    Nat.card_eq_fintype_card (α := κ ⊕ Unit), Fintype.card_sum, Fintype.card_unit]
   congr 2
   omega
 
