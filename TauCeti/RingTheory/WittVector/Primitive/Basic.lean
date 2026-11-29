@@ -30,7 +30,7 @@ of a primitive element of degree one.
 
 The remaining results assume that `S` has characteristic `p`, that every topologically nilpotent
 element of `S` lies in the Jacobson radical (for instance, `S` is adically complete with respect to
-an open ideal, by `topologicalNilradical_le_jacobson_bot`), and that the topology of `S` is linear.
+an open ideal, by `topologicalNilradical_le_jacobson`), and that the topology of `S` is linear.
 In characteristic `p` the first Witt coordinate of a product is `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`
 (`WittVector.mul_coeff_one_charP`). So when `ξ₀` lies in the Jacobson radical, `y ξ` is
 distinguished exactly when `y` is a unit and `ξ` is distinguished, with no topology involved.
@@ -275,8 +275,7 @@ theorem isPrimitive_p_add_teichmuller_mul {ϖ : S} (hϖ : IsTopologicallyNilpote
   · rw [isDistinguished_iff, teichmuller_add_verschiebung_coeff_succ, add_coeff_zero,
       one_coeff_zero, hw₀, mul_coeff_one_charP, teichmuller_coeff_pos p ϖ 1 one_pos, mul_zero,
       add_zero]
-    exact ((hϖ.pow hp.out.ne_zero).mul_right _).isUnit_add_left
-      (by simpa only [Ideal.jacobson_bot] using hS) isUnit_one
+    exact ((hϖ.pow hp.out.ne_zero).mul_right _).isUnit_add_left hS isUnit_one
 
 /-- **Primitivity is invariant under multiplication by units.** This holds when `S` has
 characteristic `p` and a linear topology, and its topological nilradical lies in the Jacobson
@@ -290,8 +289,7 @@ theorem isPrimitive_units_mul (u : (𝕎 S)ˣ) {ξ : 𝕎 S} :
   refine ⟨by rw [mul_coeff_zero]; exact h.isTopologicallyNilpotent_coeff_zero.mul_left _, ?_⟩
   rw [isDistinguished_iff, mul_coeff_one_charP]
   exact ((h.isTopologicallyNilpotent_coeff_zero.pow hp.out.ne_zero).mul_right _).isUnit_add_left
-      (by simpa only [Ideal.jacobson_bot] using hS)
-    (((isUnit_iff_isUnit_coeff_zero.mp u.isUnit).pow p).mul h.isDistinguished)
+    hS (((isUnit_iff_isUnit_coeff_zero.mp u.isUnit).pow p).mul h.isDistinguished)
 
 /-- **The unit criterion.** Let `S` have characteristic `p` and a linear topology, and suppose its
 topological nilradical lies in the Jacobson radical (for instance, `S` is adically complete with

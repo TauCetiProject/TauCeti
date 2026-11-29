@@ -62,7 +62,7 @@ theorem flat_stalkPrecomp_fst (a : E) (w : ℂ) :
         _).trans e.toLinearEquiv)
   refine Module.Flat.of_flat_quotSMulTop_of_isSMulRegular (x := x) ?_
     (.of_ne_zero (hyperplaneCoordinateGerm_ne_zero a w))
-  rw [IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top, maximalIdeal_stalk, RingHom.mem_ker]
+  rw [IsLocalRing.ringJacobson_eq_maximalIdeal, maximalIdeal_stalk, RingHom.mem_ker]
   exact OpenPartialHomeomorph.eval_holomorphicLinearCoordinateGerm _ _ _ _ _
 
 end TauCeti.holomorphicStructureSheaf
