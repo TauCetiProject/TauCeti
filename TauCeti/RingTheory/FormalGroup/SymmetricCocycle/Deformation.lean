@@ -36,8 +36,7 @@ infinitesimal coordinate equivalences modulo `I` in terms of coboundaries `F.hom
   Lemma 1.2, identifying commutative formal group laws congruent to `F` modulo `I` with symmetric
   2-cocycles of `F` without constant term with coefficients in `I`, together with
   `FormalGroup.isSymmetricCocycle_deformationCocycle` and `FormalGroup.deformationCocycle_trans`.
-* `FormalGroup.homDefect_𝔾ₐ_eq_of_coeff_mem`,
-  `FormalGroup.deformationCocycle_smul_eq_homDefect_𝔾ₐ`,
+* `FormalGroup.deformationCocycle_smul_eq_homDefect_𝔾ₐ`,
   `FormalGroup.smul_eq_iff_deformationCocycle_eq_homDefect_𝔾ₐ`,
   `FormalGroup.exists_smul_eq_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ`: Lubin–Tate Lemma 1.1,
   characterising `I`-congruent coordinate equivalence via coboundaries `F.homDefect 𝔾ₐ g`.
@@ -366,31 +365,6 @@ end DeformationCocycle
 section CoordinateChange
 
 variable {A : Type*} [CommRing A]
-
-/-- If `G ≡ F (mod I)` and `g` has coefficients in `I` with `I * I = ⊥`, then the coboundaries of
-`g` along `G` and `F` coincide. -/
-theorem homDefect_𝔾ₐ_eq_of_coeff_mem {F G : FormalGroup A} {I : Ideal A} (hI : I * I = ⊥)
-    (hFG : ∀ d, coeff d (G.toPowerSeries - F.toPowerSeries) ∈ I)
-    {g : PowerSeries A} (hgI : ∀ n, PowerSeries.coeff n g ∈ I) :
-    G.homDefect 𝔾ₐ g = F.homDefect 𝔾ₐ g := by
-  rw [homDefect_𝔾ₐ, homDefect_𝔾ₐ, PowerSeries.subst_def G.toPowerSeries,
-    PowerSeries.subst_def F.toPowerSeries,
-    subst_eq_subst_of_coeff_mem
-      (PowerSeries.HasSubst.of_constantCoeff_zero G.zero_constantCoeff).const
-      (PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff).const
-      (fun _ ↦ hFG) fun e x hx ↦ ?_]
-  rw [← Ideal.mem_bot, ← hI]
-  exact Ideal.mul_mem_mul (PowerSeries.mvCoeff_mem_of_coeff_mem hgI e) hx
-
-/-- If `φ - X` has coefficients in an ideal `I`, then `(φ • F) - F` also has coefficients in `I`. -/
-private theorem coeff_smul_sub_mem {I : Ideal A} (F : FormalGroup A) {φ : FormalCoordinate A}
-    (hφ : ∀ n, PowerSeries.coeff n (φ.toPowerSeries - PowerSeries.X) ∈ I)
-    (d : Fin 2 →₀ ℕ) : coeff d ((φ • F).toPowerSeries - F.toPowerSeries) ∈ I := by
-  set π := Ideal.Quotient.mk I
-  have hφ1 : FormalCoordinate.map π φ = 1 :=
-    (FormalCoordinate.map_eq_one_iff π φ).mpr fun n ↦ by rw [Ideal.mk_ker]; exact hφ n
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, map_sub, ← FormalGroup.map_toPowerSeries,
-    ← FormalGroup.map_toPowerSeries, map_smul, hφ1, one_smul, sub_self, map_zero]
 
 /-- **Lubin–Tate, Lemma 1.1 (coboundary of an infinitesimal coordinate change).** Let `I` be an
 ideal of `A` with `I * I = ⊥`, let `F` be a commutative formal group law over `A`, and let `φ` be a

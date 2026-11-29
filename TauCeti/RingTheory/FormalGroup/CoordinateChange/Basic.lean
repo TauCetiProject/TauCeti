@@ -62,6 +62,7 @@ representable by a polynomial ring over the Lazard ring.
   has linear coefficient `1`.
 * `FormalGroup.instIsCommSMul`: changing coordinates preserves commutativity.
 * `FormalGroup.map_smul`: changing coordinates commutes with base change.
+* `FormalGroup.coeff_smul_sub_mem`: if `φ ≡ X (mod I)`, then `φ • F ≡ F (mod I)`.
 * `FormalGroup.map_ofStrictCoeffs_smul_𝔾ₐ`: the base change of the additive law transported along
   `X + ∑ bᵢ X^(i + 1)` is transported along `X + ∑ f(bᵢ) X^(i + 1)`.
 * `FormalGroup.nsmulSeries_smul_eq_zero_iff`: changing coordinates preserves `[n](X) = 0`.
@@ -329,6 +330,16 @@ theorem map_ofStrictCoeffs_smul_𝔾ₐ (f : R →+* S) (b : ℕ+ → R) :
     (FormalCoordinate.ofStrictCoeffs b • 𝔾ₐ).map f =
       FormalCoordinate.ofStrictCoeffs (f ∘ b) • 𝔾ₐ := by
   rw [map_smul, map_𝔾ₐ, FormalCoordinate.map_ofStrictCoeffs]
+
+/-- If `φ - X` has coefficients in an ideal `I`, then `(φ • F) - F` also has coefficients in `I`. -/
+theorem coeff_smul_sub_mem {I : Ideal R} (F : FormalGroup R) {φ : FormalCoordinate R}
+    (hφ : ∀ n, PowerSeries.coeff n (φ.toPowerSeries - PowerSeries.X) ∈ I)
+    (d : Fin 2 →₀ ℕ) : coeff d ((φ • F).toPowerSeries - F.toPowerSeries) ∈ I := by
+  set π := Ideal.Quotient.mk I
+  have hφ1 : FormalCoordinate.map π φ = 1 :=
+    (FormalCoordinate.map_eq_one_iff π φ).mpr fun n ↦ by rw [Ideal.mk_ker]; exact hφ n
+  rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, map_sub, ← FormalGroup.map_toPowerSeries,
+    ← FormalGroup.map_toPowerSeries, map_smul, hφ1, one_smul, sub_self, map_zero]
 
 /-- **Changing coordinates gives an isomorphic formal group law**: the formal coordinate `φ` is
 an isomorphism of formal group laws from `F` to `φ • F`, with inverse `φ⁻¹`. -/

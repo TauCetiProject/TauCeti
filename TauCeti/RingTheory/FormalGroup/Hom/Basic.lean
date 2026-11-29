@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.SubstInv
 
 /-!
@@ -38,7 +39,9 @@ Towards the additive formal group law the defect is linear in `f`
 `f(F(x, y)) - f(x) - f(y)` at any substitutable `x, y` (`FormalGroup.subst_homDefect_𝔾ₐ`), and
 vanishes to the order of `f` (`FormalGroup.le_order_homDefect_𝔾ₐ`). If `p` is a prime with
 `p = 0` in `R`, the defect of `f ^ (p ^ m)` is the `p ^ m`-th power of the defect of `f`
-(`FormalGroup.homDefect_𝔾ₐ_pow_prime_pow`).
+(`FormalGroup.homDefect_𝔾ₐ_pow_prime_pow`), and agrees for `F` and `G` congruent modulo a
+square-zero ideal on series with coefficients in that ideal
+(`FormalGroup.homDefect_𝔾ₐ_eq_of_coeff_mem`).
 Towards an arbitrary formal group law, the defects of two series with zero constant term that
 agree below degree `n` agree below degree `n` (`FormalGroup.le_order_homDefect_sub`), and
 replacing `f` by `f + c Xⁿ` changes the defect in degree `n` by `c ((X + Y)ⁿ - Xⁿ - Yⁿ)`
@@ -233,6 +236,26 @@ theorem le_order_homDefect_𝔾ₐ {g : PowerSeries R} {n : ℕ} (hg : n ≤ g.o
   rw [F.homDefect_𝔾ₐ]
   exact le_order_sub (le_order_sub (h F.zero_constantCoeff) (h (constantCoeff_X 0)))
     (h (constantCoeff_X 1))
+
+section
+variable {F G}
+
+/-- If `G ≡ F (mod I)` and `g` has coefficients in `I` with `I * I = ⊥`, then the coboundaries of
+`g` along `G` and `F` coincide. -/
+theorem homDefect_𝔾ₐ_eq_of_coeff_mem {I : Ideal R} (hI : I * I = ⊥)
+    (hFG : ∀ d, coeff d (G.toPowerSeries - F.toPowerSeries) ∈ I)
+    {g : PowerSeries R} (hgI : ∀ n, PowerSeries.coeff n g ∈ I) :
+    G.homDefect 𝔾ₐ g = F.homDefect 𝔾ₐ g := by
+  rw [homDefect_𝔾ₐ, homDefect_𝔾ₐ, PowerSeries.subst_def G.toPowerSeries,
+    PowerSeries.subst_def F.toPowerSeries,
+    subst_eq_subst_of_coeff_mem
+      (PowerSeries.HasSubst.of_constantCoeff_zero G.zero_constantCoeff).const
+      (PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff).const
+      (fun _ ↦ hFG) fun e x hx ↦ ?_]
+  rw [← Ideal.mem_bot, ← hI]
+  exact Ideal.mul_mem_mul (PowerSeries.mvCoeff_mem_of_coeff_mem hgI e) hx
+
+end
 
 section HomDefect
 
