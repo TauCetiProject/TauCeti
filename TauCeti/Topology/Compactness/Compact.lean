@@ -278,6 +278,13 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
 
+/-- If the preimage of `K` under a continuous map is compact, so is the preimage of every closed
+`K' ⊆ K`. -/
+theorem _root_.IsCompact.preimage_of_isClosed_subset {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    {K K' : Set Y} (h : IsCompact (f ⁻¹' K)) (hf : Continuous f) (hK' : IsClosed K')
+    (hsub : K' ⊆ K) : IsCompact (f ⁻¹' K') :=
+  h.of_isClosed_subset (hK'.preimage hf) (preimage_mono hsub)
+
 /-- **Solutions on an isolating set are compact.** Let `Φ` be a continuous family of maps
 `X → Y` parametrized by a compact space `P`, and let `U` be a set with compact closure on whose
 frontier no map of the family takes the value `y`. Then the solutions in `P × U` of

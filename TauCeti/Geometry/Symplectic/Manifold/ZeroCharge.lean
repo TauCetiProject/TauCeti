@@ -352,9 +352,7 @@ private theorem zeroCharge_eq_circleDegree {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {r 
   rw [coe_normalizeToCircle_apply, ContinuousMap.coe_mk, hmk]
 
 /-- **Multiplicativity.** If the zeros of `f ∘ σ` and of `g ∘ σ` form compact subsets of the disc,
-the zero charge of `σ` for `f * g` is the sum of its zero charges for `f` and for `g`: along a
-circle enclosing all these zeros, the direction of `(f * g) ∘ σ` is the product of the directions
-of `f ∘ σ` and of `g ∘ σ`, and the degrees of circle maps add under products. -/
+the zero charge of `σ` for `f * g` is the sum of its zero charges for `f` and for `g`. -/
 theorem zeroCharge_mul {f g : C(Y, ℂ)} {σ : C(𝔻, Y)} (hf : IsCompact (σ ⁻¹' (f ⁻¹' {0})))
     (hg : IsCompact (σ ⁻¹' (g ⁻¹' {0}))) :
     zeroCharge (f * g) σ = zeroCharge f σ + zeroCharge g σ := by
@@ -657,9 +655,9 @@ theorem PositiveCohomologyAssignment.charge_add_zeroSet {g : C(Y, ℂ)}
     ((zeroSet hf).add (zeroSet hg) (isClosed_singleton.preimage f.continuous)
       (isClosed_singleton.preimage g.continuous)).charge σ h = (f * g).zeroCharge σ := by
   rw [charge_add, charge_zeroSet, charge_zeroSet, ContinuousMap.zeroCharge_mul
-    (isCompact_preimage_of_isClosed_subset h (isClosed_singleton.preimage f.continuous)
+    (h.preimage_of_isClosed_subset σ.continuous (isClosed_singleton.preimage f.continuous)
       subset_union_left)
-    (isCompact_preimage_of_isClosed_subset h (isClosed_singleton.preimage g.continuous)
+    (h.preimage_of_isClosed_subset σ.continuous (isClosed_singleton.preimage g.continuous)
       subset_union_right)]
 
 /-- **The zero set of a product of powers.** For finitely many `J`-holomorphic functions `f i` and
@@ -674,8 +672,8 @@ theorem PositiveCohomologyAssignment.charge_sum_smul_zeroSet {ι : Type*} [Finty
       (∏ i, f i ^ (m i : ℕ)).zeroCharge σ := by
   rw [charge_sum, ContinuousMap.zeroCharge_prod _ fun i _ ↦
     ContinuousMap.isCompact_preimage_preimage_pow_zero
-      (isCompact_preimage_of_isClosed_subset h (isClosed_singleton.preimage (f i).continuous)
-        (subset_iUnion (fun i ↦ f i ⁻¹' {0}) i)) _]
+      (h.preimage_of_isClosed_subset σ.continuous
+        (isClosed_singleton.preimage (f i).continuous) (subset_iUnion (fun i ↦ f i ⁻¹' {0}) i)) _]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [charge_smul, charge_zeroSet, ContinuousMap.zeroCharge_pow]
 

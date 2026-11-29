@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+public import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Positive cohomology assignments
@@ -58,16 +59,14 @@ that is constant near none of the points of a finite `σ⁻¹(Z)`, every local c
 the reconstruction attaches to the components of the curve.
 
 Positive cohomology assignments to closed sets can be added. A nonconstant `J`-holomorphic disc
-has nonnegative integer, positive if it meets `Z` and zero otherwise
-(`TauCeti.PositiveCohomologyAssignment.charge_nonneg`). So the integers of assignments `A₁` and
-`A₂` to closed sets `Z₁` and `Z₂` add up to an assignment to `Z₁ ∪ Z₂`
+has nonnegative integer (`TauCeti.PositiveCohomologyAssignment.charge_nonneg`). So the integers
+of assignments `A₁` and `A₂` to closed sets `Z₁` and `Z₂` add up to an assignment to `Z₁ ∪ Z₂`
 (`TauCeti.PositiveCohomologyAssignment.add`), and more generally those of finitely many
 assignments `A i` to closed sets `Zs i` to an assignment to `⋃ i, Zs i`
 (`TauCeti.PositiveCohomologyAssignment.sum`); closedness makes the preimage of each set compact
-when that of the union is
-(`TauCeti.PositiveCohomologyAssignment.isCompact_preimage_of_isClosed_subset`). Multiplying the
-integers by a positive integer `m` gives an assignment `m • A` to the same set, an action of the
-monoid `ℕ+` that distributes over sums (`TauCeti.PositiveCohomologyAssignment.smul_add'`,
+when that of the union is. Multiplying the integers by a positive integer `m` gives an assignment
+`m • A` to the same set, an action of the monoid `ℕ+` that distributes over sums
+(`TauCeti.PositiveCohomologyAssignment.smul_add'`,
 `TauCeti.PositiveCohomologyAssignment.smul_sum`). These operations are intended to model the sum
 of two cycles of curves and the weighted cycle `∑ i, m i C i`. At isolated points, local charges
 add under sums and scale under positive multiples
@@ -248,12 +247,6 @@ theorem isCompact_preimage_comp_subdisc_of_isolated {σ : C(𝔻, Y)} (hσ : IsC
   have hwz := hiso w hw (by rwa [mem_ball, dist_eq_norm, hwr])
   rw [hwz, sub_self, norm_zero] at hwr
   exact hr.ne hwr
-
-/-- If `σ⁻¹(Z)` is compact, so is `σ⁻¹(Z')` for every closed `Z' ⊆ Z`. -/
-theorem isCompact_preimage_of_isClosed_subset {X : Type*} [TopologicalSpace X] {σ : C(X, Y)}
-    (h : IsCompact (σ ⁻¹' Z)) {Z' : Set Y} (hZ' : IsClosed Z') (hsub : Z' ⊆ Z) :
-    IsCompact (σ ⁻¹' Z') :=
-  h.of_isClosed_subset (hZ'.preimage σ.continuous) (preimage_mono hsub)
 
 /-! ### Local charges -/
 
@@ -493,8 +486,8 @@ theorem localCharge_nonneg_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : �
 
 /-! ### Sums and positive multiples -/
 
-/-- A nonconstant `J`-holomorphic disc has nonnegative integer: positive if it meets `Z`, and zero
-otherwise. -/
+/-- A nonconstant `J`-holomorphic disc has nonnegative integer. The fields `charge_pos` and
+`charge_eq_zero` give the positive and zero cases. -/
 theorem charge_nonneg (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
     (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
@@ -545,16 +538,16 @@ def add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z₁)
     (A₂ : PositiveCohomologyAssignment J Z₂) (h₁ : IsClosed Z₁) (h₂ : IsClosed Z₂) :
     PositiveCohomologyAssignment J (Z₁ ∪ Z₂) where
   charge σ h :=
-    A₁.charge σ (isCompact_preimage_of_isClosed_subset h h₁ subset_union_left) +
-      A₂.charge σ (isCompact_preimage_of_isClosed_subset h h₂ subset_union_right)
+    A₁.charge σ (h.preimage_of_isClosed_subset σ.continuous h₁ subset_union_left) +
+      A₂.charge σ (h.preimage_of_isClosed_subset σ.continuous h₂ subset_union_right)
   charge_eq_zero σ _ hZ := by
     rw [A₁.charge_eq_zero σ _ fun z hz ↦ hZ z (.inl hz),
       A₂.charge_eq_zero σ _ fun z hz ↦ hZ z (.inr hz), add_zero]
   charge_eq_of_homotopy F hF _ _ := by
-    rw [A₁.charge_eq_of_homotopy F (isCompact_preimage_of_isClosed_subset
-        (σ := F.toContinuousMap) hF h₁ subset_union_left),
-      A₂.charge_eq_of_homotopy F (isCompact_preimage_of_isClosed_subset
-        (σ := F.toContinuousMap) hF h₂ subset_union_right)]
+    rw [A₁.charge_eq_of_homotopy F (hF.preimage_of_isClosed_subset
+        F.continuous h₁ subset_union_left),
+      A₂.charge_eq_of_homotopy F (hF.preimage_of_isClosed_subset
+        F.continuous h₂ subset_union_right)]
   charge_comp o σ _ θ hθ _ := by rw [A₁.charge_comp o σ _ θ hθ, A₂.charge_comp o σ _ θ hθ, mul_add]
   charge_eq_sum σ _ c r hc hr hdisj hcov _ := by
     rw [A₁.charge_eq_sum σ _ c r hc hr hdisj fun z hz ↦ hcov z (.inl hz),
@@ -572,8 +565,8 @@ theorem charge_add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z�
     (A₂ : PositiveCohomologyAssignment J Z₂) (h₁ : IsClosed Z₁) (h₂ : IsClosed Z₂) (σ : C(𝔻, Y))
     (h : IsCompact (σ ⁻¹' (Z₁ ∪ Z₂))) :
     (A₁.add A₂ h₁ h₂).charge σ h =
-      A₁.charge σ (isCompact_preimage_of_isClosed_subset h h₁ subset_union_left) +
-        A₂.charge σ (isCompact_preimage_of_isClosed_subset h h₂ subset_union_right) :=
+      A₁.charge σ (h.preimage_of_isClosed_subset σ.continuous h₁ subset_union_left) +
+        A₂.charge σ (h.preimage_of_isClosed_subset σ.continuous h₂ subset_union_right) :=
   (rfl)
 
 /-- The positive multiple of a sum of assignments is the sum of the positive multiples. The prime
@@ -594,9 +587,9 @@ theorem localCharge_add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment
   have hiso₁ (w : 𝔻) (hw : σ w ∈ Z₁) := hiso w (.inl hw)
   have hiso₂ (w : 𝔻) (hw : σ w ∈ Z₂) := hiso w (.inr hw)
   rw [(A₁.add A₂ h₁ h₂).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso,
-    A₁.localCharge_eq_charge_comp_subdisc (isCompact_preimage_of_isClosed_subset hσ h₁
+    A₁.localCharge_eq_charge_comp_subdisc (hσ.preimage_of_isClosed_subset σ.continuous h₁
       subset_union_left) hc hr hrR hiso₁,
-    A₂.localCharge_eq_charge_comp_subdisc (isCompact_preimage_of_isClosed_subset hσ h₂
+    A₂.localCharge_eq_charge_comp_subdisc (hσ.preimage_of_isClosed_subset σ.continuous h₂
       subset_union_right) hc hr hrR hiso₂]
   exact charge_add A₁ A₂ h₁ h₂ _ _
 
@@ -608,12 +601,12 @@ has compact preimage of each of them. -/
 def sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y} (A : ∀ i, PositiveCohomologyAssignment J (Zs i))
     (hZ : ∀ i, IsClosed (Zs i)) : PositiveCohomologyAssignment J (⋃ i, Zs i) where
   charge σ h :=
-    ∑ i, (A i).charge σ (isCompact_preimage_of_isClosed_subset h (hZ i) (subset_iUnion Zs i))
+    ∑ i, (A i).charge σ (h.preimage_of_isClosed_subset σ.continuous (hZ i) (subset_iUnion Zs i))
   charge_eq_zero σ _ hZ' := Finset.sum_eq_zero fun i _ ↦
     (A i).charge_eq_zero σ _ fun z hz ↦ hZ' z (mem_iUnion.2 ⟨i, hz⟩)
   charge_eq_of_homotopy F hF _ _ := Finset.sum_congr rfl fun i _ ↦
-    (A i).charge_eq_of_homotopy F (isCompact_preimage_of_isClosed_subset
-      (σ := F.toContinuousMap) hF (hZ i) (subset_iUnion Zs i)) _ _
+    (A i).charge_eq_of_homotopy F (hF.preimage_of_isClosed_subset
+      F.continuous (hZ i) (subset_iUnion Zs i)) _ _
   charge_comp o σ _ θ hθ _ := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ (A i).charge_comp o σ _ θ hθ _
@@ -633,7 +626,8 @@ theorem charge_sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     (A : ∀ i, PositiveCohomologyAssignment J (Zs i)) (hZ : ∀ i, IsClosed (Zs i)) (σ : C(𝔻, Y))
     (h : IsCompact (σ ⁻¹' ⋃ i, Zs i)) :
     (sum A hZ).charge σ h =
-      ∑ i, (A i).charge σ (isCompact_preimage_of_isClosed_subset h (hZ i) (subset_iUnion Zs i)) :=
+      ∑ i, (A i).charge σ
+        (h.preimage_of_isClosed_subset σ.continuous (hZ i) (subset_iUnion Zs i)) :=
   (rfl)
 
 /-- The positive multiple of a sum of assignments is the sum of the positive multiples. -/
@@ -651,7 +645,7 @@ theorem localCharge_sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     (sum A hZ).localCharge σ z = ∑ i, (A i).localCharge σ z := by
   obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
   have hσi (i : ι) : IsCompact (σ ⁻¹' Zs i) :=
-    isCompact_preimage_of_isClosed_subset hσ (hZ i) (subset_iUnion Zs i)
+    hσ.preimage_of_isClosed_subset σ.continuous (hZ i) (subset_iUnion Zs i)
   have hisoi (i : ι) (w : 𝔻) (hw : σ w ∈ Zs i) := hiso w (mem_iUnion.2 ⟨i, hw⟩)
   rw [(sum A hZ).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso, charge_sum]
   exact Finset.sum_congr rfl fun i _ ↦
