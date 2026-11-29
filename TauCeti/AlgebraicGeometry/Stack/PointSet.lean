@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Stack.Basic
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+
+import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+
+/-!
+# Field-valued objects and the point set of a stack
+
+A field-valued object of a pseudofunctor on schemes is a field together with an object over its
+spectrum. The point set identifies two such objects if their restrictions to a common field
+extension are isomorphic. Transitivity uses a common overfield of the two witness fields over the
+field of the middle object. A strong transformation induces a function on point sets, and
+invertible modifications induce equal functions. For stacks this is the carrier of the underlying
+topological space.
+
+## References
+
+* [Stacks Project, Definition 100.4.2](https://stacks.math.columbia.edu/tag/04XG)
+-/
+
+public noncomputable section
+
+open CategoryTheory Bicategory Opposite
+open scoped Pseudofunctor.StrongTrans
+
+namespace TauCeti.AlgebraicGeometry.SchPseudofunctor
+
+open _root_.AlgebraicGeometry
+
+universe u v
+
+/-- A field together with an object of `X` over its spectrum. -/
+structure FieldValuedObject (X : SchPseudofunctor.{u}) where
+  /-- The field of definition of the object. -/
+  K : Type u
+  /-- The field structure on the field of definition. -/
+  [fieldK : Field K]
+  /-- The object in the fibre over the field spectrum. -/
+  obj : X.obj (.mk (op (Spec (CommRingCat.of K))))
+
+attribute [instance] FieldValuedObject.fieldK
+
+variable {X : SchPseudofunctor.{u}}
+
+namespace FieldValuedObject
+
+/-- Pullback along the spectrum map of a ring homomorphism. -/
+abbrev restrictFunctor (X : SchPseudofunctor.{u}) {K L : Type u} [CommRing K] [CommRing L]
+    (f : K →+* L) :
+    X.obj (.mk (op (Spec (CommRingCat.of K)))) ⥤ X.obj (.mk (op (Spec (CommRingCat.of L)))) :=
+  (X.map (Spec.map (CommRingCat.ofHom f)).op.toLoc).toFunctor
+
+/-- The pullback of a field-valued object to an affine scheme over its field of definition. -/
+abbrev restrict (x : X.FieldValuedObject) {L : Type u} [CommRing L] (f : x.K →+* L) :
+    X.obj (.mk (op (Spec (CommRingCat.of L)))) :=
+  (restrictFunctor X f).obj x.obj
+
+/-- The new field-valued representative obtained by extending the field of definition. -/
+def extend (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) : X.FieldValuedObject :=
+  { K := L, obj := x.restrict f }
+
+/-- The field of definition of the extended representative is the target field. -/
+@[simp]
+theorem extend_K (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) :
+    (x.extend f).K = L :=
+  (rfl)
+
+/-- The extended representative has the pullback object over the target field. -/
+theorem extend_obj (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) :
+    HEq (x.extend f).obj (x.restrict f) :=
+  (HEq.rfl)
+
+/-- Restricting along the identity field homomorphism gives back the original object. -/
+def restrictIdIso (x : X.FieldValuedObject) : x.restrict (RingHom.id x.K) ≅ x.obj := by
+  unfold restrict restrictFunctor
+  have h : (Spec.map (CommRingCat.ofHom (RingHom.id x.K))).op =
+      𝟙 (op (Spec (CommRingCat.of x.K))) := by simp
+  rw [h]
+  exact X.idIso x.obj
+
+/-- Restricting along a composite ring homomorphism agrees with successive restriction. -/
+def restrictCompIso (x : X.FieldValuedObject) {L M : Type u} [CommRing L] [CommRing M]
+    (f : x.K →+* L) (g : L →+* M) :
+    x.restrict (g.comp f) ≅ (restrictFunctor X g).obj (x.restrict f) :=
+  X.compIso (Spec.map (CommRingCat.ofHom f)).op (Spec.map (CommRingCat.ofHom g)).op
+    (Spec.map (CommRingCat.ofHom (g.comp f))).op (by simp [← op_comp]) x.obj
+
+/-- Two field-valued objects are related if they become isomorphic over a common extension. -/
+def Related (x y : X.FieldValuedObject) : Prop :=
+  ∃ (L : Type u) (_ : Field L) (f : x.K →+* L) (g : y.K →+* L),
+    Nonempty (x.restrict f ≅ y.restrict g)
+
+/-- A relation witness consists of a common extension field, maps from both fields of
+definition and an isomorphism of the two pullbacks. -/
+theorem related_iff {x y : X.FieldValuedObject} :
+    x.Related y ↔ ∃ (L : Type u) (_ : Field L) (f : x.K →+* L) (g : y.K →+* L),
+      Nonempty (x.restrict f ≅ y.restrict g) :=
+  Iff.rfl
+
+/-- Every field-valued object is related to itself. -/
+theorem Related.refl (x : X.FieldValuedObject) : Related x x :=
+  ⟨x.K, inferInstance, RingHom.id x.K, RingHom.id x.K, ⟨Iso.refl _⟩⟩
+
+/-- The common-extension relation is symmetric. -/
+theorem Related.symm {x y : X.FieldValuedObject} (h : Related x y) : Related y x := by
+  obtain ⟨L, _, f, g, ⟨e⟩⟩ := h
+  -- Swap the field embeddings and invert the comparison on their pullbacks.
+  exact ⟨L, inferInstance, g, f, ⟨e.symm⟩⟩
+
+/-- The common-extension relation is transitive. -/
+theorem Related.trans {x y z : X.FieldValuedObject} (hxy : Related x y) (hyz : Related y z) :
+    Related x z := by
+  obtain ⟨L, _, f, g, ⟨e⟩⟩ := hxy
+  obtain ⟨M, _, g', k, ⟨e'⟩⟩ := hyz
+  let _ : Algebra y.K L := g.toAlgebra
+  let _ : Algebra y.K M := g'.toAlgebra
+  -- Compare both witness fields over the middle field of definition, then compose
+  -- the two isomorphisms after extending to the common overfield.
+  let E := Algebra.TensorProduct.commonOverfield y.K L M
+  let i : L →+* E.Ω := algebraMap L E.Ω
+  let j : M →+* E.Ω := E.right.toRingHom
+  have hMiddle : i.comp g = j.comp g' := by
+    ext t
+    exact (IsScalarTower.algebraMap_apply y.K L E.Ω t).symm.trans (E.right.commutes t).symm
+  refine ⟨E.Ω, inferInstance, i.comp f, j.comp k, ⟨?_⟩⟩
+  exact x.restrictCompIso f i ≪≫ (restrictFunctor X i).mapIso e ≪≫ (y.restrictCompIso g i).symm ≪≫
+    eqToIso (congrArg y.restrict hMiddle) ≪≫
+    y.restrictCompIso g' j ≪≫ (restrictFunctor X j).mapIso e' ≪≫ (z.restrictCompIso k j).symm
+
+/-- The equivalence relation defining the point set, witnessed by common field extensions. -/
+abbrev setoid (X : SchPseudofunctor.{u}) : Setoid X.FieldValuedObject :=
+  ⟨Related, ⟨Related.refl, Related.symm, Related.trans⟩⟩
+
+end FieldValuedObject
+
+/-- The set of points of a stack, obtained by identifying isomorphic objects over common
+field extensions. The same definition applies to any pseudofunctor on schemes. -/
+def pointSet (X : SchPseudofunctor.{u}) : Type (u + 1) :=
+  Quotient (FieldValuedObject.setoid X)
+
+/-- The point represented by a field-valued object. -/
+def FieldValuedObject.toPoint (x : X.FieldValuedObject) : X.pointSet :=
+  Quotient.mk (FieldValuedObject.setoid X) x
+
+/-- Prove a property of points by proving it for all field-valued representatives. -/
+@[elab_as_elim, induction_eliminator]
+theorem pointSetInductionOn {P : X.pointSet → Prop} (p : X.pointSet)
+    (h : ∀ x : X.FieldValuedObject, P x.toPoint) : P p :=
+  Quotient.inductionOn p h
+
+/-- A function of the representatives which respects common extensions descends to points. -/
+def pointSetLift {A : Sort v} (f : X.FieldValuedObject → A)
+    (hf : ∀ x y, x.Related y → f x = f y) : X.pointSet → A :=
+  Quotient.lift f hf
+
+/-- The descended function is the given function on each representative. -/
+@[simp]
+theorem pointSetLift_toPoint {A : Sort v} (f : X.FieldValuedObject → A)
+    (hf : ∀ x y, x.Related y → f x = f y) (x : X.FieldValuedObject) :
+    pointSetLift f hf x.toPoint = f x :=
+  (rfl)
+
+/-- Every point has a field-valued representative. -/
+theorem FieldValuedObject.toPoint_surjective (X : SchPseudofunctor.{u}) :
+    Function.Surjective (FieldValuedObject.toPoint (X := X)) :=
+  Quotient.mk_surjective
+
+/-- Two field-valued representatives define the same point precisely when a common extension
+makes their pullbacks isomorphic. -/
+theorem FieldValuedObject.toPoint_eq_iff {x y : X.FieldValuedObject} :
+    x.toPoint = y.toPoint ↔ x.Related y :=
+  ⟨Quotient.exact, @Quotient.sound _ (FieldValuedObject.setoid X) x y⟩
+
+/-- Extending the field of definition does not change the represented point. -/
+@[simp]
+theorem FieldValuedObject.toPoint_extend (x : X.FieldValuedObject) {L : Type u} [Field L]
+    (f : x.K →+* L) : (x.extend f).toPoint = x.toPoint := by
+  apply FieldValuedObject.toPoint_eq_iff.mpr
+  exact ⟨L, inferInstance, RingHom.id L, f, ⟨(x.extend f).restrictIdIso⟩⟩
+
+section Map
+
+variable {Y Z : SchPseudofunctor.{u}}
+
+namespace FieldValuedObject
+
+/-- Apply a strong transformation in the fibre over the representative's field. -/
+abbrev map (f : X ⟶ Y) (x : X.FieldValuedObject) : Y.FieldValuedObject :=
+  { K := x.K, obj := (f.app (.mk (op (Spec (CommRingCat.of x.K))))).toFunctor.obj x.obj }
+
+/-- A strong transformation preserves the common-extension relation. -/
+theorem Related.map (f : X ⟶ Y) {x y : X.FieldValuedObject} (h : x.Related y) :
+    (x.map f).Related (y.map f) := by
+  obtain ⟨L, _, i, j, ⟨e⟩⟩ := h
+  exact ⟨L, inferInstance, i, j,
+    ⟨(f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj).symm ≪≫
+      (f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.mapIso e ≪≫
+        f.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj⟩⟩
+
+end FieldValuedObject
+
+/-- The function on point sets induced by a strong transformation on schemes. -/
+def pointSetMap (f : X ⟶ Y) : X.pointSet → Y.pointSet :=
+  Quotient.map (FieldValuedObject.map f) (fun _ _ h ↦ h.map f)
+
+/-- The map on point sets is computed by applying the transformation to a representative. -/
+@[simp]
+theorem pointSetMap_toPoint (f : X ⟶ Y) (x : X.FieldValuedObject) :
+    pointSetMap f x.toPoint = (x.map f).toPoint := by
+  unfold pointSetMap
+  rfl
+
+/-- The identity transformation induces the identity function on point sets. -/
+@[simp]
+theorem pointSetMap_id (X : SchPseudofunctor.{u}) :
+    pointSetMap (𝟙 X) = id := by
+  funext p
+  induction p using pointSetInductionOn with
+  | _ x =>
+    rw [pointSetMap_toPoint]
+    cases x
+    rfl
+
+/-- The point-set map of a composite is the composite of the point-set maps. -/
+theorem pointSetMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    pointSetMap (f ≫ g) = pointSetMap g ∘ pointSetMap f := by
+  funext p
+  induction p using pointSetInductionOn with
+  | _ x =>
+    simp only [pointSetMap_toPoint]
+    rfl
+
+/-- Strong transformations related by an invertible modification induce the same point map. -/
+theorem pointSetMap_eq_of_iso {f g : X ⟶ Y} (e : f ≅ g) : pointSetMap f = pointSetMap g := by
+  funext p
+  induction p using pointSetInductionOn with
+  | _ x =>
+    rw [pointSetMap_toPoint, pointSetMap_toPoint]
+    apply FieldValuedObject.toPoint_eq_iff.mpr
+    refine ⟨x.K, inferInstance, RingHom.id x.K, RingHom.id x.K, ⟨?_⟩⟩
+    exact (x.map f).restrictIdIso ≪≫
+      (Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e _)).app x.obj ≪≫
+        (x.map g).restrictIdIso.symm
+
+end Map
+
+end TauCeti.AlgebraicGeometry.SchPseudofunctor
