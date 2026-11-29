@@ -10,13 +10,13 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-public import TauCeti.MeasureTheory.Integral.PiSystem
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Algebra.Order.Ring.PosPart.Sq
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -41,14 +41,18 @@ For counting measure, singleton-supported vectors separate L² functions and det
 continuous linear maps out of L². On a compact space with a finite measure, the L² pairing of an
 L² function with a continuous function is an integral
 (`MeasureTheory.L2.inner_toLp_continuousMap`), extending Mathlib's `ContinuousMap.inner_toLp`.
+For real continuous functions the square of the L² norm is the integral of the square
+(`ContinuousMap.norm_toLp_two_sq`), and the integral of a product is bounded in absolute
+value by the product of their L² norms (`ContinuousMap.abs_integral_mul_le_norm_toLp_two`).
 More generally, the L² pairing of an L² function with the class of any square-integrable
 function is the integral of their pointwise inner product (`MeasureTheory.L2.inner_toLp`), also
 in the other order for an L² function given by an almost-everywhere representative
 (`MeasureTheory.L2.toLp_inner_of_ae_eq`). Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
-constant class `c` with `f` is `⟪c, ∫ f⟫` (`MeasureTheory.L2.inner_const_left`), and in the other
-order `⟪∫ f, c⟫` (`MeasureTheory.L2.inner_const_right`). The zero class pairs to zero with every
+constant class `c` with `f` is `⟪c, ∫ f⟫` (`MeasureTheory.L2.inner_const_left`), in the other
+order `⟪∫ f, c⟫` (`MeasureTheory.L2.inner_const_right`), and for the scalar constant `1` it
+equals `∫ f ∂μ` (`MeasureTheory.L2.inner_const_one`). The zero class pairs to zero with every
 function
 (`MeasureTheory.Lp.integral_inner_coeFn_zero_left`), and composition with a measure-preserving map
 preserves the L² inner product (`MeasureTheory.Lp.inner_compMeasurePreserving`).
@@ -381,6 +385,13 @@ theorem Lp.integral_inner_coeFn_zero_left {p : ℝ≥0∞} (g : α → E) :
   rw [integral_congr_ae ((Lp.coeFn_zero E p μ).mono fun x hx ↦ by
     rw [hx, Pi.zero_apply, inner_zero_left]), integral_zero]
 
+/-- On a finite measure space, the `L²` inner product of the constant function `1` with a scalar
+`L²` function `f` is its integral. -/
+theorem L2.inner_const_one [IsFiniteMeasure μ] (f : Lp 𝕜 2 μ) :
+    ⟪Lp.const 2 μ (1 : 𝕜), f⟫_𝕜 = ∫ x, f x ∂μ := by
+  rw [L2.inner_const_left]
+  simp
+
 /-- Composition with a measure-preserving map preserves the `L²` inner product. -/
 @[simp]
 theorem Lp.inner_compMeasurePreserving {β : Type*} [MeasurableSpace β] {ν : Measure β}
@@ -573,20 +584,15 @@ theorem topologicalClosure_span_indicatorConstLp_eq_top_of_isPiSystem
     (Submodule.span ℝ {g : Lp ℝ 2 μ | ∃ (s : Set X) (hs : s ∈ S),
       g = indicatorConstLp 2 (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs)
         (hfin s hs) 1}).topologicalClosure = ⊤ := by
-  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.orthogonal_closure]
-  apply bot_unique
-  intro f hf
-  apply Lp.ext
-  have hfi : ∀ s ∈ S, IntegrableOn f s μ := fun s hs =>
-    integrableOn_Lp_of_measure_ne_top f (by norm_num) (hfin s hs)
-  obtain ⟨v, hv, hcover⟩ := hcover
-  refine (ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem hgen hpi v hv hcover
-    (fun n ↦ hfi _ (hv n)) ?_).trans (Lp.coeFn_zero ℝ 2 μ).symm
-  intro s hs
-  rw [← L2.inner_indicatorConstLp_one
-    (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs) (hfin s hs) f]
-  exact (Submodule.mem_orthogonal _ f).mp hf _
-    (Submodule.subset_span ⟨s, hs, rfl⟩)
+  obtain ⟨v, hv, hspan⟩ := hcover
+  have hD : (Submodule.span ℝ ({1} : Set ℝ)).topologicalClosure = ⊤ := by
+    rw [(Submodule.span_singleton_eq_top_iff ℝ (1 : ℝ)).2 fun v ↦ ⟨v, mul_one v⟩]
+    exact top_unique (Submodule.le_topologicalClosure _)
+  refine top_unique ((hpi.topologicalClosure_span_indicatorConstLp_eq_top hgen
+    ⟨v, hv, fun n ↦ (hfin _ (hv n)).lt_top, hspan⟩ (by norm_num) hD).symm.trans_le
+    (Submodule.topologicalClosure_mono (Submodule.span_le.2 ?_)))
+  rintro _ ⟨s, hs, -, -, c, rfl, rfl⟩
+  exact Submodule.subset_span ⟨s, hs, rfl⟩
 
 /-- Initial-interval indicators have dense real linear span in `L²` for a Borel measure
 finite on initial intervals of a second-countable linearly ordered space. -/
@@ -657,3 +663,32 @@ theorem aestronglyMeasurable_of_indicatorConstLp_Iic
     (Submodule.mem_comap.1 (htop Submodule.mem_top))
 
 end TauCeti
+
+namespace ContinuousMap
+
+open MeasureTheory
+open scoped InnerProductSpace
+
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
+  [BorelSpace X]
+
+/-- The squared L² norm of a real continuous function is its integral of squares. -/
+theorem norm_toLp_two_sq (v : C(X, ℝ)) (μ : Measure X) [IsFiniteMeasure μ] :
+    ‖ContinuousMap.toLp 2 μ ℝ v‖ ^ 2 = ∫ x, v x ^ 2 ∂μ := by
+  rw [← real_inner_self_eq_norm_sq, ContinuousMap.inner_toLp]
+  simp only [conj_trivial, sq]
+
+/-- Cauchy–Schwarz for the integral of two real continuous functions on a compact space. -/
+theorem abs_integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
+    [IsFiniteMeasure μ] (b : C(X, ℝ)) :
+    |∫ x, a x * b x ∂μ| ≤ ‖ContinuousMap.toLp 2 μ ℝ a‖ * ‖ContinuousMap.toLp 2 μ ℝ b‖ := by
+  simpa only [ContinuousMap.inner_toLp, conj_trivial, mul_comm (b _)] using
+    (abs_real_inner_le_norm (ContinuousMap.toLp 2 μ ℝ a) (ContinuousMap.toLp 2 μ ℝ b))
+
+/-- The integral of the product is bounded by the product of the L² norms. -/
+theorem integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
+    [IsFiniteMeasure μ] (b : C(X, ℝ)) :
+    (∫ x, a x * b x ∂μ) ≤ ‖ContinuousMap.toLp 2 μ ℝ a‖ * ‖ContinuousMap.toLp 2 μ ℝ b‖ :=
+  (le_abs_self _).trans (a.abs_integral_mul_le_norm_toLp_two μ b)
+
+end ContinuousMap

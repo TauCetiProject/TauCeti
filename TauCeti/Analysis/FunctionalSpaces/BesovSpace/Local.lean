@@ -191,7 +191,7 @@ theorem _root_.TemperedDistribution.MemBesov.smulLeftCLM_testFunction {F : Type*
     (hu : u.MemBesov φ s p q) (ψ : 𝓓(Ω, ℂ)) :
     (TemperedDistribution.smulLeftCLM F (ψ : E → ℂ) u).MemBesov φ s p q := by
   simpa [TestFunction.coe_toSchwartzMapCLM] using
-    hu.smulLeftCLM (g := TestFunction.toSchwartzMapCLM ℂ ψ) (SchwartzMap.hasTemperateGrowth _)
+    hu.smulLeftCLM (g := TestFunction.toSchwartzMapCLM ℂ ψ)
       fun k _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ k⟩
 
 /-- **Testing with one cutoff.** A distribution is `B^s_{p,q}` near `x` exactly when `χ T` lies in
