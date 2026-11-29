@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
-public import TauCeti.RepresentationTheory.Smooth.CompactSupport.LevelCut
+public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 public import Mathlib.Topology.Algebra.Group.Units
 
 /-!
@@ -26,7 +26,7 @@ compare traces after imposing an auxiliary local level.
 ## Attribution
 
 The statement follows `New.convIndicator_mapDomain_offPlace` in
-`src/Lib/Adelic/TraceFormula/OffPlace.lean` of [ShortProof], grh-lean
+`grh/src/Lib/Adelic/TraceFormula/OffPlace.lean` of [ShortProof], grh-lean
 (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0). The proofs use the existing adelic
 cut homomorphisms and the abstract convolution-indicator identity.
@@ -66,21 +66,16 @@ theorem convIndicator_mapDomain_cut_compl {R : Type*} [Semiring R]
         (convIndicator R K hK a : LocallyConstant _ R) := by
   have hSc : conjPlace ⁻¹' (Sᶜ : Set (HeightOneSpectrum (𝓞 E))) =
       Sᶜ := by rw [Set.preimage_compl, hS]
-  -- The cut level is the existing intersection/preimage construction on open subgroups.
-  apply convIndicator_mapDomain_eq_indicator K _ hK
-    (hK.inter_right (J.comap (proj E ι w) (continuous_proj w)).isClosed)
-    (proj E ι w) J (by simp only [toSubgroup_inf, toSubgroup_comap])
+  apply convIndicator_mapDomain_eq_indicator K (J.comap (proj E ι w) (continuous_proj w)) hK
   · intro b hb
     have hb' : cut E ι Sᶜ hSc b * cut E ι S hS b = b := by
       simpa only [compl_compl] using cut_mul_cut_compl hSc b
-    have hcoset : b⁻¹ * cut E ι Sᶜ hSc b =
-        (cut E ι S hS b)⁻¹ := by
-      apply eq_inv_of_mul_eq_one_left
-      rw [mul_assoc, hb', inv_mul_cancel]
+    have hcoset : b⁻¹ * cut E ι Sᶜ hSc b = (cut E ι S hS b)⁻¹ :=
+      inv_mul_eq_of_eq_mul (eq_mul_inv_of_mul_eq hb')
     rw [hcoset]
     exact K.inv_mem (ha b hb)
   · intro b _
-    rw [proj_cut_of_notMem hSc b (by simpa using hw)]
+    rw [mem_comap, proj_cut_of_notMem hSc b (by simpa using hw)]
     exact J.one_mem
 
 end OpenSubgroup

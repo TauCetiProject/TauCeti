@@ -43,6 +43,9 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
   invariant under right translation by `U`.
 * `TauCeti.exists_convIndicator_eq`: on a weakly locally compact nonarchimedean group, every test
   function is `a ⋆ 1_U` for some compact open subgroup `U` and some `a ∈ R[G]`.
+* `OpenSubgroup.convIndicator_mapDomain_eq_indicator`: if `q` sends each supported `b` into the
+  left coset `bK` and into an open subgroup `M`, then cutting `K` to `K ⊓ M` and pushing `a`
+  forward along `q` restricts `a ⋆ 1_K` to `M`.
 
 ## References
 
@@ -51,6 +54,9 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
 * The definition and the left translation law follow `New.convIndicator`,
   `New.convIndicator_single` and `New.convIndicator_single_mul` of the formal shorter proof
   [ShortProof], file `Lib/Adelic/TraceFormula/TestFunction.lean` of `lsernau/grh-lean`.
+* `OpenSubgroup.convIndicator_mapDomain_eq_indicator` follows `New.convIndicator_mapDomain_offPlace`
+  in `grh/src/Lib/Adelic/TraceFormula/OffPlace.lean` of [ShortProof], `lsernau/grh-lean` at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0).
 -/
 
 public section
@@ -245,3 +251,41 @@ theorem exists_convIndicator_eq [Semiring R] [NonarchimedeanGroup G] [WeaklyLoca
   exact ⟨U, hU, a, ha⟩
 
 end TauCeti
+
+namespace OpenSubgroup
+
+open MonoidAlgebra LocallyConstant TauCeti
+
+/-- **Cutting a test function after removing a component.** If `q` sends each supported `b` into
+the left coset `bK` and into an open subgroup `M`, then the test function at `K ⊓ M` of the
+pushed-forward group-algebra element is the original test function restricted to `M`. No
+injectivity of `q` is required. -/
+theorem convIndicator_mapDomain_eq_indicator {R G : Type*} [Semiring R] [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G]
+    (K M : OpenSubgroup G) (hK : IsCompact (K : Set G)) (q : G → G) (a : R[G])
+    (hq : ∀ b ∈ a.coeff.support, b⁻¹ * q b ∈ K) (hMq : ∀ b ∈ a.coeff.support, q b ∈ M) :
+    ⇑(convIndicator R (K ⊓ M) (hK.inter_right M.isClosed) (mapDomain q a) :
+        LocallyConstant G R) =
+      (M : Set G).indicator (convIndicator R K hK a : LocallyConstant G R) := by
+  classical
+  funext x
+  have hmem (b : G) (hb : b ∈ a.coeff.support) :
+      (q b)⁻¹ * x ∈ (K ⊓ M).toSubgroup ↔ b⁻¹ * x ∈ K.toSubgroup ∧ x ∈ M := by
+    have hcoset : (q b)⁻¹ * x ∈ K.toSubgroup ↔ b⁻¹ * x ∈ K.toSubgroup := by
+      simpa only [mul_mul_inv_mul_cancel] using
+        (K.toSubgroup.mul_mem_cancel_left (hq b hb) :
+          (b⁻¹ * q b) * ((q b)⁻¹ * x) ∈ K.toSubgroup ↔ (q b)⁻¹ * x ∈ K.toSubgroup).symm
+    simp only [toSubgroup_inf, Subgroup.mem_inf,
+      M.toSubgroup.mul_mem_cancel_left (M.toSubgroup.inv_mem (hMq b hb)), hcoset, mem_toSubgroup]
+  simp only [convIndicator_apply, coeff_mapDomain, ← Finsupp.mapDomain_comp,
+    Finsupp.mapDomain_apply, Finsupp.sum, Function.comp_apply, Set.indicator_apply,
+    SetLike.mem_coe]
+  split_ifs with hx
+  · apply Finset.sum_congr rfl
+    intro b hb
+    simp only [Finsupp.single_apply, QuotientGroup.eq, hmem b hb, hx, and_true]
+  · apply Finset.sum_eq_zero
+    intro b hb
+    simp only [Finsupp.single_apply, QuotientGroup.eq, hmem b hb, hx, and_false, ite_false]
+
+end OpenSubgroup
