@@ -15,7 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 
 Integrating the positive normal component against sphere surface measure gives
 the speed times the volume of the transverse unit ball. This is the total
-hard-sphere cross section of HardSphereDynamicsAndKineticLimits §2.2.
+hard-sphere cross section.
 -/
 
 public section
