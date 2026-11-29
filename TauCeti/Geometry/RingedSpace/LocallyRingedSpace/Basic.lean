@@ -62,7 +62,7 @@ theorem iso_hom_c_app_top_comp_inv {Y₁ Y₂ : LocallyRingedSpace.{_}} (e : Y�
       𝟙 (Y₂.presheaf.obj (op ⊤)) := iso_inv_c_app_top_comp_hom e.symm
 
 /-- If `e : X ≅ Y` is an isomorphism of locally ringed spaces with
-`e.hom.toHom.appLE U V hUV = f` and `g` is a left inverse to `f`, then
+`e.hom.toHom.appLE U V hUV = f` and `g ≫ f = 𝟙 (X.presheaf.obj (op V))`, then
 `e.inv.toHom.appLE V U hVU = g`. -/
 theorem iso_inv_appLE_eq {X Y : LocallyRingedSpace}
     (e : X ≅ Y) (U : Opens Y) (V : Opens X)

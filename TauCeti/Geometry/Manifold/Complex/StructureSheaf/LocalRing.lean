@@ -149,8 +149,7 @@ theorem eval_algHom_apply {x : X} {y : Y}
       (holomorphicStructureSheaf I X).presheaf.stalk x)
     (s : (holomorphicStructureSheaf J Y).presheaf.stalk y) :
     eval I X x (ψ s) = eval J Y y s := by
-  simpa only [evalAlgHom_apply] using
-    ψ.comp_apply_of_isLocalRing (evalAlgHom J Y y) (evalAlgHom I X x) s
+  simpa only [AlgHom.comp_apply, evalAlgHom_apply] using AlgHom.congr_fun (evalAlgHom_comp ψ) s
 
 end AlgHom
 

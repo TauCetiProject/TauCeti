@@ -15,13 +15,11 @@ Over any commutative semiring `k`, every `k`-algebra augmentation `R →ₐ[k] k
 a `k`-algebra `S` admits a `k`-algebra augmentation `S →ₐ[k] k`, every `k`-algebra homomorphism
 `R →ₐ[k] S` out of `R` automatically reflects units (`AlgHom.isLocalHom_of_augmentation`). When
 `k` is a field, `R` admits at most one `k`-algebra homomorphism `R →ₐ[k] k`
-(`AlgHom.subsingleton_of_isLocalRing`), and every `k`-algebra homomorphism `R →ₐ[k] S` commutes with
-any augmentations on `R` and `S` (`AlgHom.comp_eq_of_isLocalRing`).
+(`AlgHom.subsingleton_of_isLocalRing`).
 
-In the commutative case over a commutative ring `k`, `TauCeti.residue_algebraMap` identifies the
-residue of a scalar `algebraMap k R c` with its image in `IsLocalRing.ResidueField R`, and
-whenever `R` admits a `k`-algebra augmentation `R →ₐ[k] k`, `algebraMap k (ResidueField R)` is
-surjective (`AlgHom.surjective_algebraMap_residueField`).
+In the commutative case over a commutative ring `k`, whenever `R` admits a `k`-algebra
+augmentation `R →ₐ[k] k`, `algebraMap k (ResidueField R)` is surjective
+(`AlgHom.surjective_algebraMap_residueField`).
 
 For adic congruences and uniqueness of `k`-algebra homomorphisms into adically separated targets,
 see `TauCeti.RingTheory.AdicCompletion.Uniqueness`.
@@ -34,8 +32,6 @@ see `TauCeti.RingTheory.AdicCompletion.Uniqueness`.
   `k`-algebra admitting `S →ₐ[k] k` reflects units.
 * `AlgHom.subsingleton_of_isLocalRing`: `R →ₐ[k] k` is a subsingleton for a local `k`-algebra `R`
   over a field `k`.
-* `TauCeti.residue_algebraMap`: the residue of `algebraMap k R c` equals
-  `algebraMap k (IsLocalRing.ResidueField R) c`.
 * `AlgHom.surjective_algebraMap_residueField`: if a commutative local `k`-algebra `R` over a
   commutative ring `k` admits `R →ₐ[k] k`, then `algebraMap k (ResidueField R)` is surjective.
 
@@ -46,20 +42,6 @@ see `TauCeti.RingTheory.AdicCompletion.Uniqueness`.
 -/
 
 public section
-
-namespace TauCeti
-
-/-- The residue of a scalar `algebraMap k R c` in a commutative local `k`-algebra `R` equals the
-image of `c` in `IsLocalRing.ResidueField R`. -/
-@[simp]
-theorem residue_algebraMap {k R : Type*} [CommRing k] [CommRing R] [IsLocalRing R]
-    [Algebra k R] (c : k) :
-    IsLocalRing.residue R (algebraMap k R c) =
-      algebraMap k (IsLocalRing.ResidueField R) c := by
-  rw [IsScalarTower.algebraMap_apply k R (IsLocalRing.ResidueField R),
-    IsLocalRing.ResidueField.algebraMap_eq]
-
-end TauCeti
 
 namespace AlgHom
 
@@ -99,20 +81,6 @@ instance subsingleton_of_isLocalRing {k R : Type*} [Field k] [Ring R] [IsLocalRi
     by_contra hne
     exact hφx (IsUnit.mk0 _ (by simpa [φ.commutes, sub_eq_zero] using hne))
 
-/-- Any `k`-algebra homomorphism out of a local `k`-algebra over a field `k` commutes with
-`k`-algebra augmentations on source and target. -/
-theorem comp_eq_of_isLocalRing {k R S : Type*} [Field k] [Ring R] [IsLocalRing R] [Semiring S]
-    [Algebra k R] [Algebra k S] (φ : R →ₐ[k] S) (εR : R →ₐ[k] k) (εS : S →ₐ[k] k) :
-    εS.comp φ = εR :=
-  Subsingleton.elim _ _
-
-/-- Pointwise form of `AlgHom.comp_eq_of_isLocalRing`: a `k`-algebra homomorphism out of a local
-`k`-algebra over a field `k` preserves augmentation values. -/
-theorem comp_apply_of_isLocalRing {k R S : Type*} [Field k] [Ring R] [IsLocalRing R]
-    [Semiring S] [Algebra k R] [Algebra k S] (φ : R →ₐ[k] S) (εR : R →ₐ[k] k) (εS : S →ₐ[k] k)
-    (r : R) : εS (φ r) = εR r :=
-  AlgHom.congr_fun (φ.comp_eq_of_isLocalRing εR εS) r
-
 /-- Over any commutative semiring `k`, any `k`-algebra homomorphism `R →ₐ[k] S` out of a local
 `k`-algebra `R` into a `k`-algebra `S` admitting a `k`-algebra augmentation `S →ₐ[k] k` reflects
 units. -/
@@ -131,7 +99,8 @@ theorem surjective_algebraMap_residueField {k R : Type*} [CommRing k] [CommRing 
   intro a
   obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
   refine ⟨ε r, ?_⟩
-  rw [← TauCeti.residue_algebraMap, ← sub_eq_zero, ← map_sub]
+  rw [IsScalarTower.algebraMap_apply k R (IsLocalRing.ResidueField R),
+    IsLocalRing.ResidueField.algebraMap_eq, ← sub_eq_zero, ← map_sub]
   by_contra hne
   have hu := ((IsLocalRing.residue_ne_zero_iff_isUnit _).1 hne).map ε
   simp [ε.commutes] at hu

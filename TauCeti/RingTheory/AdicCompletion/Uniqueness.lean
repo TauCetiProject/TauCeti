@@ -106,7 +106,8 @@ theorem ext_of_span_eq_maximalIdeal {k R S : Type*} [CommRing k] [CommRing R] [I
   refine ext_of_isHausdorff (IsLocalRing.maximalIdeal S) (fun r ↦ ?_) (fun g hg ↦ ?_) hG
   · obtain ⟨c, hc⟩ := hres (IsLocalRing.residue R r)
     refine ⟨c, hG_span.symm ▸ (IsLocalRing.residue_eq_zero_iff _).1 ?_⟩
-    rw [map_sub, TauCeti.residue_algebraMap, hc, sub_self]
+    rw [map_sub, ← IsLocalRing.ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply k R,
+      hc, IsLocalRing.ResidueField.algebraMap_eq, sub_self]
   · exact map_nonunit φ.toRingHom g (hG_span ▸ Ideal.subset_span hg)
 
 end AlgHom

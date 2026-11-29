@@ -172,13 +172,6 @@ theorem stalkPullback_eq_stalkPrecomp (f : X → Y) (hf : ContMDiff I J ω f) (a
   apply toFilterGerm_nhds_injective a
   rw [toFilterGerm_stalkPullback, toFilterGerm_stalkPrecomp]
 
-/-- On a globally analytic map, `stalkPullbackAlgHom` agrees with `stalkPrecompAlgHom`. -/
-theorem stalkPullbackAlgHom_eq_stalkPrecompAlgHom (f : X → Y) (hf : ContMDiff I J ω f) (x : X) :
-    stalkPullbackAlgHom (Eventually.of_forall fun _ ↦ hf.contMDiffAt) =
-      stalkPrecompAlgHom I X f hf x :=
-  AlgHom.ext fun s ↦ by
-    rw [stalkPullbackAlgHom_apply, stalkPrecompAlgHom_apply, stalkPullback_eq_stalkPrecomp]
-
 /-- Pullback by the identity fixes every germ. -/
 @[simp]
 theorem stalkPullback_id (a : X) :
@@ -327,6 +320,18 @@ theorem toFilterGerm_stalkPullbackGerm {x : X} {y : Y} (F : AnalyticMapGerm I J 
   obtain ⟨f, hf, hfx, rfl⟩ := F.exists_mk
   rw [stalkPullbackGerm_mk, toFilterGerm_stalkPullbackAt, ← Germ.compTendsto'_coe]
   exact Germ.compTendsto'_congr _ (AnalyticMapGerm.val_mk f hf hfx).symm _ _
+
+/-- Comparison with function germs intertwines `stalkPullbackGerm F` with
+`Germ.compTendsto'AlgHom` along `F.val`. -/
+@[simp]
+theorem toFilterGermAlgHom_comp_stalkPullbackGerm {x : X} {y : Y}
+    (F : AnalyticMapGerm I J x y) :
+    (toFilterGermAlgHom I X x (𝓝 x) le_rfl).comp (stalkPullbackGerm F) =
+      (Germ.compTendsto'AlgHom F.val F.tendsto).comp
+        (toFilterGermAlgHom J Y y (𝓝 y) le_rfl) :=
+  AlgHom.ext fun s ↦ by
+    simpa only [AlgHom.comp_apply, toFilterGermAlgHom_apply, Germ.compTendsto'AlgHom_apply] using
+      toFilterGerm_stalkPullbackGerm F s
 
 /-- Pullback along `AnalyticMapGerm.id` is the identity `ℂ`-algebra homomorphism. -/
 @[simp]

@@ -218,7 +218,7 @@ private theorem surjective_mk_maximalIdeal_comp_algebraMap :
   intro y
   obtain ⟨c, hc⟩ := (evalAlgHom 𝓘(ℂ, ι → ℂ) (ι → ℂ) x).surjective_algebraMap_residueField y
   exact ⟨c, by
-    rw [RingHom.comp_apply, ← IsLocalRing.residue_def, TauCeti.residue_algebraMap]
+    rw [RingHom.comp_apply, Ideal.Quotient.mk_algebraMap]
     exact hc⟩
 
 /-- **Taylor series and powers of the maximal ideal.** A holomorphic germ at `x` lies in the

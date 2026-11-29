@@ -48,7 +48,8 @@ This file characterizes which morphisms between the holomorphic locally ringed s
   charts that `φ.base` is complex analytic (`contMDiff_base_of_c_app_top_algebraMap`).
 * `holomorphicMapLocalRingedEquivalence` packages this into a bijection between bundled analytic
   maps `C^ω⟮I, X; J, Y⟯` and `ℂ`-linear morphisms `LocallyRingedSpaceCLinearHom I X J Y`,
-  compatible with identity, composition, open restriction, and the stalk-level germ equivalence
+  compatible with identity, composition, open restriction, and — when the source stalk at `x` is
+  maximal-ideal separated (`IsHausdorff`) — the stalk-level germ equivalence
   `analyticMapGermEquivStalkAlgHom`.
 
 ## References
@@ -417,6 +418,50 @@ theorem ofContMDiff_contMDiffMap_comp {E'' : Type*} [NormedAddCommGroup E''] [No
     ofContMDiff (g.comp f) hgf =
       (ofContMDiff g g.contMDiff).comp (ofContMDiff f f.contMDiff) :=
   ofContMDiff_comp f.contMDiff g.contMDiff
+
+/-- The `ℂ`-algebra homomorphism induced on holomorphic sections over `U : Opens Y` by a
+`ℂ`-linear morphism `φ : LocallyRingedSpaceCLinearHom I X J Y`. -/
+def sectionAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y) :
+    (holomorphicStructureSheaf J Y).obj.obj (op U) →ₐ[ℂ]
+      (holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.val.base).obj U)) where
+  __ := (φ.val.c.app (op U)).hom
+  commutes' := φ.property U
+
+/-- Coercing `φ.sectionAlgHom U` to a ring homomorphism recovers `(φ.val.c.app (op U)).hom`. -/
+@[simp]
+theorem toRingHom_sectionAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y) :
+    (φ.sectionAlgHom U :
+      (holomorphicStructureSheaf J Y).obj.obj (op U) →+*
+        (holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.val.base).obj U))) =
+      (φ.val.c.app (op U)).hom := (rfl)
+
+/-- `φ.sectionAlgHom U` acts on sections by `(φ.val.c.app (op U)).hom`. -/
+@[simp]
+theorem sectionAlgHom_apply (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y)
+    (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
+    φ.sectionAlgHom U s = (φ.val.c.app (op U)).hom s := (rfl)
+
+/-- The `ℂ`-algebra section map of `LocallyRingedSpaceCLinearHom.id I X` is `AlgHom.id`. -/
+@[simp]
+theorem sectionAlgHom_id (U : Opens X) :
+    (LocallyRingedSpaceCLinearHom.id I X).sectionAlgHom U =
+      AlgHom.id ℂ ((holomorphicStructureSheaf I X).obj.obj (op U)) :=
+  AlgHom.ext fun s ↦ holomorphicStructureSheaf.ext fun x ↦
+    c_app_apply_of_c_app_top_algebraMap (LocallyRingedSpaceCLinearHom.id I X).val.toHom
+      ((LocallyRingedSpaceCLinearHom.id I X).property ⊤) U s x
+
+/-- The `ℂ`-algebra section map of a composite `ψ.comp φ` is the contravariant composite of the
+`ℂ`-algebra section maps of `ψ` and `φ`. -/
+@[simp]
+theorem sectionAlgHom_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
+    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
+    {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
+    (ψ : LocallyRingedSpaceCLinearHom J Y K Z) (φ : LocallyRingedSpaceCLinearHom I X J Y)
+    (U : Opens Z) :
+    (ψ.comp φ).sectionAlgHom U =
+      (φ.sectionAlgHom ((Opens.map ψ.val.base).obj U)).comp (ψ.sectionAlgHom U) :=
+  AlgHom.ext fun s ↦ (sectionAlgHom_apply _ U s).trans <|
+    PresheafedSpace.comp_c_app_apply φ.val.toHom ψ.val.toHom (op U) s
 
 /-- The `ℂ`-algebra homomorphism induced on holomorphic stalks at `x : X` by a `ℂ`-linear morphism
 `φ : LocallyRingedSpaceCLinearHom I X J Y`. -/

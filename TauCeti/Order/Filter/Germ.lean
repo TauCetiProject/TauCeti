@@ -68,6 +68,7 @@ theorem algebraMap_eq (r : R) :
 
 /-- For a commutative semiring `R`, the scalar map into `Germ l R` sends `r` to the constant germ
 `(r : Germ l R)`. -/
+@[simp]
 theorem algebraMap_self_eq (r : R) :
     algebraMap R (Germ l R) r = (r : Germ l R) :=
   (algebraMap_eq r).trans <|

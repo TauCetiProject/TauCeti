@@ -18,7 +18,7 @@ import TauCeti.RingTheory.LocalRing.AlgHom
 Constant holomorphic sections give each stalk `(holomorphicStructureSheaf I X).presheaf.stalk x` a
 canonical `ℂ`-algebra structure (`instAlgebraStalk` in `StructureSheaf.Basic`), for which
 evaluation at `x`, comparison with filter germs, and pullback along analytic maps or map germs are
-`ℂ`-algebra homomorphisms (`evalAlgHom`, `stalkPrecompAlgHom` in `StructureSheaf.Basic`;
+`ℂ`-algebra homomorphisms (`evalAlgHom` in `StructureSheaf.Basic`;
 `toFilterGermAlgHom` in `StructureSheaf.Germ`; `stalkPullbackAlgHom`, `stalkPullbackAt`, and
 `stalkPullbackGerm` in `StructureSheaf.StalkPullback`). Because each stalk is a local ring
 admitting the `ℂ`-algebra augmentation `evalAlgHom I X x`, every `ℂ`-algebra homomorphism

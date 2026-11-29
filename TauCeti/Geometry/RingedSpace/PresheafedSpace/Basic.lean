@@ -189,7 +189,7 @@ theorem iso_hom_appLE_comp_inv_appLE {X Y : PresheafedSpace.{v, u, w} C} (e : X 
   exact (congrArg Y.presheaf.map (Subsingleton.elim _ (𝟙 (op U)))).trans (Y.presheaf.map_id (op U))
 
 /-- If `e : X ≅ Y` is an isomorphism of presheafed spaces with `e.hom.appLE U V hUV = f` and
-`g` is a left inverse to `f`, then `e.inv.appLE V U hVU = g`. -/
+`g ≫ f = 𝟙 (X.presheaf.obj (op V))`, then `e.inv.appLE V U hVU = g`. -/
 theorem iso_inv_appLE_eq {X Y : PresheafedSpace.{v, u, w} C} (e : X ≅ Y)
     (U : Opens Y) (V : Opens X)
     (hUV : V ≤ (Opens.map e.hom.base).obj U) (hVU : U ≤ (Opens.map e.inv.base).obj V)
