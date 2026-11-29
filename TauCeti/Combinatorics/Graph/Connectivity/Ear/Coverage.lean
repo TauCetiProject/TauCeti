@@ -37,6 +37,9 @@ variable {α : Type u} {β : Type v} {G H : Graph α β}
 def newVertexSet (e : G.Ear H) : Set α :=
   V(e.toGraph) \ V(H)
 
+/-- The new vertices of an ear are its vertices outside the base graph. -/
+theorem newVertexSet_def (e : G.Ear H) : e.newVertexSet = V(e.toGraph) \ V(H) := (rfl)
+
 /-- A vertex is new in an ear exactly when it lies on the ear and not in its base graph. -/
 @[simp]
 theorem mem_newVertexSet_iff (e : G.Ear H) (x : α) :
@@ -73,6 +76,10 @@ variable {α : Type u} {β : Type v} {G H : Graph α β}
 /-- The vertices introduced by the `i`-th ear of a decomposition. -/
 def newVertexSet (d : G.EarDecomposition H) (i : Fin d.length) : Set α :=
   (d.earAt i).2.newVertexSet
+
+/-- The vertices introduced at a step are the new vertices of its displayed ear. -/
+theorem newVertexSet_def (d : G.EarDecomposition H) (i : Fin d.length) :
+    d.newVertexSet i = (d.earAt i).2.newVertexSet := (rfl)
 
 /-- A vertex is introduced by an ear exactly when it lies on that ear but not in its base graph. -/
 @[simp]
