@@ -88,11 +88,6 @@ theorem mem_grsCode_iff {k : ℕ} {x : ι → F} :
     x ∈ grsCode a v k ↔ ∃ p ∈ degreeLT F k, grsEval a v p = x := by
   rw [grsCode_def, Submodule.mem_map]
 
-/-- The word of a polynomial of degree less than `k` is in the code. -/
-theorem grsEval_mem_grsCode {k : ℕ} {p : F[X]} (hp : p ∈ degreeLT F k) :
-    grsEval a v p ∈ grsCode a v k :=
-  mem_grsCode_iff.2 ⟨p, hp, rfl⟩
-
 /-- With parameter `0` the code is zero: the only polynomial of degree less than `0` is `0`. -/
 @[simp]
 theorem grsCode_zero (a v : ι → F) : grsCode a v 0 = ⊥ := by
