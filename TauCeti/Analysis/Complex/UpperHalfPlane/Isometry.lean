@@ -19,7 +19,7 @@ when `det g > 0` and to `(a conj z + b)/(c conj z + d)` when `det g < 0`. Mathli
 `TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction` extend that to the whole of `GL(2, ℝ)`,
 including the orientation-reversing, antiholomorphic elements of negative determinant, and to
 `PGL(2, ℝ)`. Among these, `UpperHalfPlane.J = diag(-1, 1)` acts by the reflection `z ↦ -conj z` in
-the imaginary axis.
+the imaginary axis (`TauCeti.UpperHalfPlane.isometry_J_smul`).
 
 Conversely, every map `f : ℍ → ℍ` preserving the hyperbolic distance, with no differentiability or
 surjectivity assumed, is the action of exactly one element of `PGL(2, ℝ)`. Composing with an element
@@ -32,7 +32,6 @@ the sign of `x`. Uniqueness is the faithfulness of the action. Hence the action 
 
 ## Main declarations
 
-* `TauCeti.UpperHalfPlane.isometry_J_smul`: the action of `UpperHalfPlane.J` is an isometry.
 * `Isometry.exists_pgl_smul_eq` and `Isometry.existsUnique_pgl_smul_eq`: every isometry
   `ℍ → ℍ` is the action of exactly one element of `PGL(2, ℝ)`.
 * `TauCeti.UpperHalfPlane.pglEquivIsometryEquiv`: the group isomorphism `PGL(2, ℝ) ≃* (ℍ ≃ᵢ ℍ)`.
@@ -53,13 +52,6 @@ open UpperHalfPlane
 open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
-
-/-- The orientation-reversing involution `UpperHalfPlane.J : z ↦ -conj z` acts on `ℍ` by an
-isometry. -/
-theorem isometry_J_smul : Isometry (J • · : ℍ → ℍ) :=
-  Isometry.of_dist_eq fun z w ↦ by
-    rw [UpperHalfPlane.dist_eq, UpperHalfPlane.dist_eq, coe_J_smul, coe_J_smul, dist_neg_neg,
-      Complex.dist_conj_conj, J_smul_im, J_smul_im]
 
 /-- For a fixed point `p`, the hyperbolic distance from `p` determines
 `((re - p.re)² + im² + p.im²) / im`, by `UpperHalfPlane.cosh_dist'`. -/

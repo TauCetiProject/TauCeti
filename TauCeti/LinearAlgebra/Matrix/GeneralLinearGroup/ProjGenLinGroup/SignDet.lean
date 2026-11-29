@@ -32,9 +32,8 @@ orientation-reversing ones.
   determinant lies in the image of `PSL(n, R)`.
 * `Matrix.ProjectiveSpecialLinearGroup.toPGL_surj_of_odd`: in odd dimension the map
   `PSL(n, R) → PGL(n, R)` is onto.
-* `Matrix.ProjGenLinGroup.mk_mem_range_toPGL_iff_det_pos`: in even dimension, the class of a matrix
-  lies in the image of `PSL(n, R)` exactly when its determinant is positive; the simp normal form
-  of this criterion is `Matrix.ProjGenLinGroup.exists_toPGL_eq_mk_iff_det_pos`.
+* `Matrix.ProjGenLinGroup.exists_toPGL_eq_mk_iff_det_pos`: in even dimension, the class of a matrix
+  lies in the image of `PSL(n, R)` exactly when its determinant is positive.
 * `Matrix.ProjGenLinGroup.ker_signDet`: in even dimension, the kernel of the sign of the
   determinant on `PGL(n, R)` is the image of `PSL(n, R)`.
 * `Matrix.ProjGenLinGroup.signDet_surjective`: for nonempty matrices of even size over a linearly
@@ -90,23 +89,17 @@ section Even
 
 variable [Fact (Even (Fintype.card n))]
 
-/-- In even dimension, over an ordered real closed field, the class of a matrix comes from
-`PSL(n, R)` exactly when its determinant is positive. -/
-theorem mk_mem_range_toPGL_iff_det_pos {g : GL n R} :
-    mk g ∈ (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := R)).range ↔ 0 < (g.det : R) := by
-  refine ⟨fun hg ↦ ?_, mk_mem_range_toPGL_of_det_pos⟩
-  rw [ProjectiveSpecialLinearGroup.range_toPGL, mk_mem_range_toPGL_iff] at hg
+/-- In even dimension, over an ordered real closed field, a projective matrix `mk g` is the image
+of an element of `PSL(n, R)` exactly when `det g` is positive. -/
+@[simp]
+theorem exists_toPGL_eq_mk_iff_det_pos {g : GL n R} :
+    (∃ s, ProjectiveSpecialLinearGroup.toPGL s = mk g) ↔ 0 < (g.det : R) := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ MonoidHom.mem_range.mp (mk_mem_range_toPGL_of_det_pos hg)⟩
+  rw [← MonoidHom.mem_range, ProjectiveSpecialLinearGroup.range_toPGL,
+    mk_mem_range_toPGL_iff] at hg
   obtain ⟨u, hu⟩ := hg
   rw [← hu, Units.val_pow_eq_pow_val]
   exact (Fact.out : Even (Fintype.card n)).pow_pos u.ne_zero
-
-/-- In even dimension, over an ordered real closed field, a projective matrix `mk g` is the image
-of an element of `PSL(n, R)` exactly when `det g` is positive. This is the simp normal form of
-`mk_mem_range_toPGL_iff_det_pos`. -/
-@[simp]
-theorem exists_toPGL_eq_mk_iff_det_pos {g : GL n R} :
-    (∃ s, ProjectiveSpecialLinearGroup.toPGL s = mk g) ↔ 0 < (g.det : R) :=
-  MonoidHom.mem_range.symm.trans mk_mem_range_toPGL_iff_det_pos
 
 /-- In even dimension, over an ordered real closed field, the kernel of the sign of the determinant
 `signDet : PGL(n, R) →* SignTypeˣ` is the image of `PSL(n, R)` under `toPGL`. -/
@@ -117,7 +110,7 @@ theorem ker_signDet :
   induction x using induction_on with
   | mk g =>
     rw [MonoidHom.mem_ker, ← Units.val_eq_one, val_signDet_mk, sign_eq_one_iff,
-      mk_mem_range_toPGL_iff_det_pos]
+      MonoidHom.mem_range, exists_toPGL_eq_mk_iff_det_pos]
 
 end Even
 

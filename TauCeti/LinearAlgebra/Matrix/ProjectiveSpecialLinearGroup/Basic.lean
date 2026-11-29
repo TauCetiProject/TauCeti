@@ -5,8 +5,7 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import Mathlib.Basic.Real.Basic
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 
@@ -30,8 +29,8 @@ The algebraic maps connecting the matrix groups of the modular theory to `PSL(2,
 * `TauCeti.pslS : PSL(2, ℝ)` — the image of `ModularGroup.S` (`pslS_eq_mk`), squaring to the
   identity (`pslS_mul_self`, `pslS_inv`).
 
-The determinant-one rescaling of real matrices of positive determinant, `glPosToSL` and
-`glPosToPSL`, is in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos`.
+The determinant-one rescaling of real matrices of positive determinant, `Matrix.GLPos.toSL` and
+`Matrix.GLPos.toPSL`, is in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos`.
 
 The actions of these groups on the upper half-plane, and the compatibility of these maps
 with them, are in `TauCeti/Analysis/Complex/UpperHalfPlane/PSL/Action.lean`.

@@ -45,8 +45,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
   actions factor through the `PSL(2, ℝ)`-action along `psl2zToPSL2R` and `sl2zToPSL2R`.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
-* `UpperHalfPlane.glPosToPSL_smul` — the det-normalized projective representative
-  `glPosToPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
+* `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
+  `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
@@ -216,15 +216,17 @@ instance : FaithfulSMul PSL(2, ℤ) ℍ where
     psl2zToPSL2R_injective <| eq_of_smul_eq_smul
       fun τ : ℍ ↦ by rw [psl2zToPSL2R_smul, psl2zToPSL2R_smul, h τ]
 
-/-- Action equivariance: the projective representative `glPosToPSL g` acts on
-`ℍ` exactly as `g` does, even though `det g` need not be `1`. -/
--- not `@[simp]`: `glPosToPSL_apply` rewrites the left-hand side out of simp normal
--- form first (simp-NF lint)
-theorem glPosToPSL_smul (g : GL(2, ℝ)⁺) (τ : ℍ) :
-    glPosToPSL g • τ = g • τ := by
-  rw [← toPGL_smul, toPGL_glPosToPSL, pglMk_smul, Subgroup.mk_smul]
-
 end UpperHalfPlane
+
+namespace Matrix.GLPos
+
+/-- Action equivariance: the projective representative `toPSL g` acts on `ℍ` exactly as `g` does,
+even though `det g` need not be `1`. -/
+@[simp]
+theorem toPSL_smul (g : GL(2, ℝ)⁺) (τ : ℍ) : toPSL g • τ = g • τ := by
+  rw [← UpperHalfPlane.toPGL_smul, toPGL_toPSL, UpperHalfPlane.pglMk_smul, Subgroup.mk_smul]
+
+end Matrix.GLPos
 
 namespace TauCeti.UpperHalfPlane
 
