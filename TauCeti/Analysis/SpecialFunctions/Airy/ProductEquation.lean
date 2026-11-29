@@ -200,8 +200,7 @@ theorem exists_eq_sq_mul_sq_of_productEquation {f g w : ℂ → ℂ} (hf : Diffe
 theorem linearIndependent_airyAi_sq_airyAi_mul_airyBi_airyBi_sq :
     LinearIndependent ℂ
       ![fun t => airyAi t ^ 2, fun t => airyAi t * airyBi t, fun t => airyBi t ^ 2] :=
-  linearIndependent_sq_mul_sq (x := 0) differentiable_airyAi.contDiff.contDiffAt
-    differentiable_airyBi.contDiff.contDiffAt
+  linearIndependent_sq_mul_sq (differentiable_airyAi 0) (differentiable_airyBi 0)
     (by rw [wronskian_airyAi_airyBi]; simp [Real.pi_ne_zero])
 
 /-- **The basis of the product equation** (DLMF §9.11(i)): every entire solution of
