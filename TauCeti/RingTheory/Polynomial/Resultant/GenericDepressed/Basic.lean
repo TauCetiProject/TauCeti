@@ -28,7 +28,7 @@ ring. In low formal degrees it is `1` for `m ≤ 1`, `-4 a₂` for `m = 2`, `-4 
 
 Over a domain in which `2` is nonzero and `m ≥ 2` is invertible, for instance over a field of
 characteristic `0`, the discriminant is moreover prime (`TauCeti.depressedDiscr_prime`).
-Translating the variable by `cₘ₋₁ / m` turns the free monic polynomial
+Substituting `X ↦ X - cₘ₋₁ / m` turns the free monic polynomial
 `Xᵐ + cₘ₋₁ Xᵐ⁻¹ + ⋯ + c₀` into a depressed polynomial with the same discriminant. This gives a
 ring map from `R[a₂, …, aₘ]` to `R[c₀, …, cₘ₋₁]` carrying the depressed discriminant to the
 discriminant of the free monic polynomial, which is prime (`Polynomial.prime_discr_freeMonic`);
@@ -49,10 +49,11 @@ integral domain with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, without requiring `m` 
 
 ## Main results
 
-* `TauCeti.coeff_genericDepressed_self`, `TauCeti.monic_genericDepressed`,
-  `TauCeti.natDegree_genericDepressed`, `TauCeti.degree_genericDepressed`,
-  `TauCeti.nextCoeff_genericDepressed`: the generic depressed polynomial is monic with vanishing
-  subleading coefficient, and has degree `m` when `R` is nontrivial.
+* `TauCeti.genericDepressed_def`, `TauCeti.coeff_genericDepressed_self`,
+  `TauCeti.monic_genericDepressed`, `TauCeti.natDegree_genericDepressed`,
+  `TauCeti.degree_genericDepressed`, `TauCeti.nextCoeff_genericDepressed`: defining equation and
+  structural properties (monic with vanishing subleading coefficient, and degree `m` when `R` is
+  nontrivial).
 * `Polynomial.Monic.map_genericDepressed_eq_iff`,
   `Polynomial.Monic.map_aeval_genericDepressed`, `TauCeti.map_algHom_genericDepressed_eq_iff`:
   every monic depressed polynomial of `natDegree` `m` is a specialization of the generic one.
@@ -61,17 +62,17 @@ integral domain with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, without requiring `m` 
   `TauCeti.genericDepressed_four`: explicit formulas for `genericDepressed` in formal degrees `0`
   through `4`.
 * `TauCeti.discr_genericDepressed`, `TauCeti.aeval_depressedDiscr`,
-  `TauCeti.discr_eq_eval_depressedDiscr`, `Polynomial.Monic.discr_eq_aeval_depressedDiscr`:
-  defining identity and specialization formulas for `depressedDiscr R m`.
+  `Polynomial.Monic.discr_eq_aeval_depressedDiscr`: defining identity and specialization formulas
+  for `depressedDiscr R m`.
 * `TauCeti.depressedDiscr_mem`, `TauCeti.depressedDiscr_mem_smul`: the discriminant is weighted
   homogeneous of weight `m (m - 1)` (and `(m * (m - 1)) • u` for any additive commutative
   monoid element `u`).
 * `TauCeti.depressedDiscr_three_mem_four_six`: for `m = 3` and the doubled weights `4, 6` of the
   short Weierstrass equation, the discriminant `-4 a³ - 27 b²` has weight `12`.
 * `TauCeti.map_depressedDiscr`: the discriminant commutes with changing the coefficients.
-* `TauCeti.depressedDiscr_prime`: for `2 ≤ m` over a domain in which `2 ≠ 0` and `m` is
-  invertible, the discriminant is prime (see `TauCeti.prime_depressedDiscr_of_three_le` for `3 ≤ m`
-  assuming only `(m : R) ≠ 0`).
+* `TauCeti.depressedDiscr_prime`: for `2 ≤ m` over a domain in which `(2 : R) ≠ 0` and `m` is
+  invertible, the discriminant is prime (see `TauCeti.prime_depressedDiscr_of_three_le` for `3 ≤ m`,
+  where `(m : R) ≠ 0` replaces invertibility of `m`, while `(2 : R) ≠ 0` is still required).
 * `TauCeti.depressedDiscr_zero`, `TauCeti.depressedDiscr_one`, `TauCeti.depressedDiscr_two`,
   `TauCeti.depressedDiscr_three`, `TauCeti.depressedDiscr_four`: explicit discriminants in formal
   degrees `0` through `4`.
@@ -93,6 +94,12 @@ variable (R : Type*) [CommSemiring R] (m : ℕ)
 polynomial ring in the variables `aⱼ = MvPolynomial.X (j - 2)`, `j = 2, …, m`. -/
 noncomputable def genericDepressed : (MvPolynomial (Fin (m - 1)) R)[X] :=
   X ^ m + ∑ j : Fin (m - 1), C (MvPolynomial.X j) * X ^ (m - 2 - j)
+
+/-- Unfolding `TauCeti.genericDepressed` outside this module. -/
+theorem genericDepressed_def :
+    genericDepressed R m =
+      X ^ m + ∑ j : Fin (m - 1), C (MvPolynomial.X j) * X ^ (m - 2 - j) :=
+  (rfl)
 
 /-- The weights of the variables of `genericDepressed R m`: the variable `j` is `aⱼ₊₂`, of weight
 `j + 2`. -/
@@ -348,15 +355,6 @@ section Ring
 
 variable {R : Type*} [CommRing R] {m : ℕ}
 
-/-- The discriminant of a monic polynomial `p` of `natDegree` `m` with vanishing subleading
-coefficient is `depressedDiscr R m` evaluated at `aⱼ₊₂ = p.coeff (m - 2 - j)`. -/
-theorem discr_eq_eval_depressedDiscr {p : R[X]} (hp : p.Monic) (hdeg : p.natDegree = m)
-    (hnext : p.nextCoeff = 0) :
-    p.discr =
-      MvPolynomial.eval (fun j : Fin (m - 1) ↦ p.coeff (m - 2 - j)) (depressedDiscr R m) := by
-  rw [← MvPolynomial.aeval_eq_eval]
-  exact hp.discr_eq_aeval_depressedDiscr hdeg hnext
-
 /-- Changing the coefficients of the generic depressed discriminant along `φ : R →+* S` gives the
 generic depressed discriminant over `S`. -/
 @[simp]
@@ -370,8 +368,8 @@ invertible, in particular over a field of characteristic `0`, the discriminant o
 `Xᵐ + a₂ Xᵐ⁻² + ⋯ + aₘ` is a prime element of `R[a₂, …, aₘ]`. -/
 theorem depressedDiscr_prime [IsDomain R] (h2 : (2 : R) ≠ 0) (hm : IsUnit (m : R))
     (hm2 : 2 ≤ m) : Prime (depressedDiscr R m) := by
-  -- Translating the root coordinate by `c / m`, with `c` the subleading coefficient, turns the
-  -- free monic polynomial `F` into a depressed polynomial `T` with the same discriminant.
+  -- Substituting `X ↦ X - cₘ₋₁ / m` turns the free monic polynomial `F` into a depressed
+  -- polynomial `T` with the same discriminant.
   let F := freeMonic R m
   let c : MvPolynomial (Fin m) R :=
     MvPolynomial.C (↑hm.unit⁻¹ : R) * MvPolynomial.X ⟨m - 1, by omega⟩
@@ -394,9 +392,7 @@ theorem depressedDiscr_prime [IsDomain R] (h2 : (2 : R) ≠ 0) (hm : IsUnit (m :
     MvPolynomial.aeval fun i : Fin m ↦ (genericDepressed R m).coeff i
   have hψ : ψ (depressedDiscr R m) = F.discr := by
     rw [← discr_comp_X_add_C F (-c), ← taylor_apply,
-      discr_eq_eval_depressedDiscr hTmonic hTdeg hTnext,
-      ← map_depressedDiscr (algebraMap R (MvPolynomial (Fin m) R)), MvPolynomial.eval_map,
-      ← MvPolynomial.aeval_def]
+      hTmonic.discr_eq_aeval_depressedDiscr (R := R) hTdeg hTnext]
   have hεF : F.map ε.toRingHom = genericDepressed R m :=
     map_aeval_coeff_freeMonic monic_genericDepressed natDegree_genericDepressed
   have hεψ : ε.comp ψ = AlgHom.id R _ := by

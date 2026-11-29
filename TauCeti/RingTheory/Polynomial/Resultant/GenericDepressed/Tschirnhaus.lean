@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
+import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 
 /-!
 # The Tschirnhaus algebra equivalence for `TauCeti.genericDepressed`
@@ -29,8 +30,9 @@ equivalence
 * `TauCeti.map_tschirnhausAlgEquiv_freeMonic`, `TauCeti.tschirnhausAlgEquiv_X`,
   `TauCeti.tschirnhausAlgEquiv_X_mk_sub_one`, `TauCeti.tschirnhausAlgEquiv_symm_X`,
   `TauCeti.map_tschirnhausAlgEquiv_symm_comp_C_genericDepressed`,
-  `TauCeti.tschirnhausAlgEquiv_symm_C_X`: forward and inverse rules for
-  `TauCeti.tschirnhausAlgEquiv`.
+  `TauCeti.tschirnhausAlgEquiv_symm_C_X`, `TauCeti.tschirnhausAlgEquiv_discr_freeMonic`,
+  `TauCeti.tschirnhausAlgEquiv_symm_C_depressedDiscr`: forward and inverse rules for
+  `TauCeti.tschirnhausAlgEquiv` and its action on the generic discriminants.
 -/
 
 public section
@@ -270,14 +272,13 @@ theorem tschirnhausAlgEquiv_X_mk_sub_one {R : Type*} [CommRing R] {m : ℕ} (hmu
   exact tschirnhausToDepressed_X_mk_sub_one hm
 
 /-- The inverse of `TauCeti.tschirnhausAlgEquiv` maps `Polynomial.X` to the normalized subleading
-coefficient `(↑hmu.unit⁻¹ : R) • X ⟨m - 1, hm⟩` (the negated root barycenter). -/
+coefficient `(↑hmu.unit⁻¹ : R) • X ⟨m - 1, _⟩` (the negated root barycenter) when `m - 1 < m`,
+and `0` otherwise. -/
 @[simp]
-theorem tschirnhausAlgEquiv_symm_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R))
-    (hm : m - 1 < m) :
+theorem tschirnhausAlgEquiv_symm_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R)) :
     (tschirnhausAlgEquiv hmu).symm Polynomial.X =
-      (↑hmu.unit⁻¹ : R) • MvPolynomial.X ⟨m - 1, hm⟩ := by
-  rw [tschirnhausAlgEquiv_symm_X_eq_tschirnhausNegBarycenter, tschirnhausNegBarycenter,
-    dite_eq_left hm]
+      if hm : m - 1 < m then (↑hmu.unit⁻¹ : R) • MvPolynomial.X ⟨m - 1, hm⟩ else 0 :=
+  tschirnhausAlgEquiv_symm_X_eq_tschirnhausNegBarycenter hmu
 
 /-- Mapping `TauCeti.genericDepressed R m` along `(tschirnhausAlgEquiv hmu).symm` composed with
 `Polynomial.C` centers `Polynomial.freeMonic R m` at
@@ -304,6 +305,28 @@ theorem tschirnhausAlgEquiv_symm_C_X {R : Type*} [CommRing R] {m : ℕ} (hmu : I
   rw [Polynomial.coeff_map, RingHom.comp_apply, coeff_genericDepressed_sub_two_sub] at h
   simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
     AlgEquiv.coe_toRingEquiv] using h
+
+/-- **Tschirnhaus invariance of the universal discriminant.** When `(m : R)` is invertible,
+`TauCeti.tschirnhausAlgEquiv` carries `(Polynomial.freeMonic R m).discr` to the constant
+polynomial `Polynomial.C (depressedDiscr R m)`. -/
+@[simp]
+theorem tschirnhausAlgEquiv_discr_freeMonic {R : Type*} [CommRing R] {m : ℕ}
+    (hmu : IsUnit (m : R)) :
+    tschirnhausAlgEquiv hmu (freeMonic R m).discr = Polynomial.C (depressedDiscr R m) := by
+  have h := congrArg Polynomial.discr (map_tschirnhausAlgEquiv_freeMonic hmu)
+  rw [(monic_freeMonic R m).discr_map, discr_comp_X_add_C,
+    (monic_genericDepressed (R := R) (m := m)).discr_map, discr_genericDepressed] at h
+  simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    AlgEquiv.coe_toRingEquiv] using h
+
+/-- The inverse of `TauCeti.tschirnhausAlgEquiv` carries `Polynomial.C (depressedDiscr R m)` back
+to `(Polynomial.freeMonic R m).discr`. -/
+@[simp]
+theorem tschirnhausAlgEquiv_symm_C_depressedDiscr {R : Type*} [CommRing R] {m : ℕ}
+    (hmu : IsUnit (m : R)) :
+    (tschirnhausAlgEquiv hmu).symm (Polynomial.C (depressedDiscr R m)) =
+      (freeMonic R m).discr :=
+  (tschirnhausAlgEquiv hmu).symm_apply_eq.mpr (tschirnhausAlgEquiv_discr_freeMonic hmu).symm
 
 end Tschirnhaus
 

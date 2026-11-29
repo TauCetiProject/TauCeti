@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Associated
 public import TauCeti.RingTheory.MvPolynomial.Prime
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Divisibility
 
 /-!
 # The squared Vandermonde product is prime among symmetric polynomials
@@ -35,8 +35,6 @@ itself symmetric, and `δ ^ 2` is not prime among symmetric polynomials.
 ## Main results
 
 * `MvPolynomial.isSymmetric_vandermonde_sq`: `δ ^ 2` is symmetric.
-* `MvPolynomial.vandermonde_dvd_of_forall_dvd`: `δ` divides every polynomial divisible by each
-  difference `X j - X i`.
 * `MvPolynomial.vandermonde_dvd_of_rename_swap`: `δ` divides every antisymmetric polynomial.
 * `MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`: `δ ^ 2` divides every symmetric polynomial
   divisible by some difference `X a - X b`.
@@ -58,23 +56,6 @@ theorem isSymmetric_vandermonde_sq :
   rw [map_pow, rename_vandermonde, smul_pow, Int.units_sq, one_smul]
 
 variable [IsDomain R]
-
-/-- Over a domain, a polynomial divisible by each difference `X j - X i` of two variables is
-divisible by their product, the Vandermonde product. -/
-theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
-    (h : ∀ i j : Fin n, i < j → X j - X i ∣ p) :
-    ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p := by
-  classical
-  rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
-  refine prod_primes_dvd_of_pairwise_not_dvd
-    (fun q hq ↦ prime_X_sub_X (mem_filter.1 hq).2.ne') ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
-  rintro ⟨c, d⟩ hcd ⟨a, b⟩ hab hne hdvd
-  simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hab hcd
-  -- Renaming `d` to `c` kills `X d - X c`, so it kills its multiple `X b - X a`.
-  have h0 := X_sub_X_dvd_iff.1 hdvd
-  simp only [map_sub, rename_X, sub_eq_zero, X_inj, Function.update_apply, id] at h0
-  refine hne (Eq.symm ?_)
-  split_ifs at h0 with h1 h2 h2 <;> simp only [Prod.mk.injEq] <;> grind
 
 /-- Over a domain in which `2 ≠ 0`, a polynomial that changes sign under every transposition of
 two variables is divisible by the Vandermonde product. -/

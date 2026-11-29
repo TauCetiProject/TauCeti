@@ -11,7 +11,6 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.Regular.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Polynomial.Ideal
-import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.MvPolynomial.Localization
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.Localization.Ideal

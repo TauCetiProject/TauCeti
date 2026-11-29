@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Regular.Basic
 
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.Variables
-import Mathlib.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Coefficients of multivariate polynomials

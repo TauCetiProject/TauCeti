@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
 import Mathlib.Algebra.MvPolynomial.Division
@@ -16,16 +15,16 @@ import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
-import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 
 /-!
-# Primality and Tschirnhaus transport of the generic depressed discriminant
+# Primality of the generic depressed discriminant
 
 When `(m : R)` is invertible, the Tschirnhaus `R`-algebra equivalence
 `TauCeti.tschirnhausAlgEquiv : MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`
-carries `(Polynomial.freeMonic R m).discr` to `Polynomial.C (TauCeti.depressedDiscr R m)` by
-translation invariance of the discriminant (`TauCeti.tschirnhausAlgEquiv_discr_freeMonic`). Over any
-integral domain `R` with `2 ≤ m` and `IsUnit (m : R)`, this gives the primality characterization
+carries `(Polynomial.freeMonic R m).discr` to `Polynomial.C (TauCeti.depressedDiscr R m)`
+(`TauCeti.tschirnhausAlgEquiv_discr_freeMonic` in
+`TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus`). Over any integral domain
+`R` with `2 ≤ m` and `IsUnit (m : R)`, this gives the primality characterization
 `Prime (TauCeti.depressedDiscr R m) ↔ (2 : R) ≠ 0` (`TauCeti.prime_depressedDiscr_iff_of_isUnit`),
 extending `TauCeti.depressedDiscr_prime` in
 `TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic` (which covers any domain with
@@ -52,10 +51,9 @@ over an integral domain `R` if and only if `IsUnit (2 : R)`
 
 ## Main results
 
-* `TauCeti.tschirnhausAlgEquiv_discr_freeMonic`,
-  `TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`,
-  `TauCeti.prime_depressedDiscr_iff_of_isUnit`: Tschirnhaus transport of the discriminant and
-  integral-domain primality criterion when `m` is invertible.
+* `TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`,
+  `TauCeti.prime_depressedDiscr_iff_of_isUnit`: integral-domain primality criterion when `m` is
+  invertible.
 * `TauCeti.isUnit_of_C_dvd_depressedDiscr_of_three_le`: over any commutative ring `R` with `3 ≤ m`,
   every constant divisor of `depressedDiscr R m` is a unit.
 * `TauCeti.prime_depressedDiscr_of_three_le`: integral-domain primality of `depressedDiscr R m` for
@@ -80,28 +78,6 @@ open Finset MvPolynomial Polynomial
 namespace TauCeti
 
 section Tschirnhaus
-
-/-- **Tschirnhaus invariance of the universal discriminant.** When `(m : R)` is invertible,
-`TauCeti.tschirnhausAlgEquiv` carries `(Polynomial.freeMonic R m).discr` to the constant
-polynomial `Polynomial.C (depressedDiscr R m)`. -/
-@[simp]
-theorem tschirnhausAlgEquiv_discr_freeMonic {R : Type*} [CommRing R] {m : ℕ}
-    (hmu : IsUnit (m : R)) :
-    tschirnhausAlgEquiv hmu (freeMonic R m).discr = Polynomial.C (depressedDiscr R m) := by
-  have h := congrArg Polynomial.discr (map_tschirnhausAlgEquiv_freeMonic hmu)
-  rw [(monic_freeMonic R m).discr_map, discr_comp_X_add_C,
-    (monic_genericDepressed (R := R) (m := m)).discr_map, discr_genericDepressed] at h
-  simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-    AlgEquiv.coe_toRingEquiv] using h
-
-/-- The inverse of `TauCeti.tschirnhausAlgEquiv` carries `Polynomial.C (depressedDiscr R m)` back
-to `(Polynomial.freeMonic R m).discr`. -/
-@[simp]
-theorem tschirnhausAlgEquiv_symm_C_depressedDiscr {R : Type*} [CommRing R] {m : ℕ}
-    (hmu : IsUnit (m : R)) :
-    (tschirnhausAlgEquiv hmu).symm (Polynomial.C (depressedDiscr R m)) =
-      (freeMonic R m).discr :=
-  (tschirnhausAlgEquiv hmu).symm_apply_eq.mpr (tschirnhausAlgEquiv_discr_freeMonic hmu).symm
 
 /-- When `(m : R)` is a unit, `TauCeti.depressedDiscr R m` is prime in
 `MvPolynomial (Fin (m - 1)) R` if and only if `(Polynomial.freeMonic R m).discr` is prime in

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Equiv
-public import Mathlib.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.Filter
 
 /-!

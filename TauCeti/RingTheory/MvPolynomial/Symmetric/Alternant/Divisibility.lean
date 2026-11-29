@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+import TauCeti.Algebra.BigOperators.Associated
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # Divisibility by the Vandermonde alternant
@@ -16,6 +17,8 @@ Over any integral domain `R`, the linear factors `X j - X i` (`i < j`) of the Va
 alternant `TauCeti.alternant (Fin m) R (fun j => (j : ℕ))` are pairwise non-associated primes in
 `MvPolynomial (Fin m) R`. Consequently:
 
+* Any polynomial divisible by each difference `X j - X i` (`i < j`) is divisible by the
+  Vandermonde product `∏_{i < j} (X j - X i)` (`MvPolynomial.vandermonde_dvd_of_forall_dvd`).
 * If a polynomial `p` whose variable permutations remain associated to `p` (in particular, any
   symmetric or antisymmetric polynomial) is divisible by one root difference `X i₀ - X j₀`
   (`i₀ ≠ j₀`), then it is divisible by the entire Vandermonde alternant
@@ -24,12 +27,39 @@ alternant `TauCeti.alternant (Fin m) R (fun j => (j : ℕ))` are pairwise non-as
 
 ## Main results
 
+* `MvPolynomial.vandermonde_dvd_of_forall_dvd`: the Vandermonde product divides every polynomial
+  divisible by each difference `X j - X i`.
 * `TauCeti.alternant_fin_val_dvd_of_associated_rename`,
   `TauCeti.alternant_fin_val_dvd_of_isSymmetric`: divisibility by the Vandermonde alternant from
   a single root-difference divisor.
 -/
 
 public section
+
+namespace MvPolynomial
+
+open Equiv Finset
+
+variable {R : Type*} [CommRing R] [IsDomain R] {n : ℕ}
+
+/-- Over a domain, a polynomial divisible by each difference `X j - X i` of two variables is
+divisible by their product, the Vandermonde product. -/
+theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
+    (h : ∀ i j : Fin n, i < j → X j - X i ∣ p) :
+    ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p := by
+  classical
+  rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
+  refine prod_primes_dvd_of_pairwise_not_dvd
+    (fun q hq ↦ prime_X_sub_X (mem_filter.1 hq).2.ne') ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
+  rintro ⟨c, d⟩ hcd ⟨a, b⟩ hab hne hdvd
+  simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hab hcd
+  -- Renaming `d` to `c` kills `X d - X c`, so it kills its multiple `X b - X a`.
+  have h0 := X_sub_X_dvd_iff.1 hdvd
+  simp only [map_sub, rename_X, sub_eq_zero, X_inj, Function.update_apply, id] at h0
+  refine hne (Eq.symm ?_)
+  split_ifs at h0 with h1 h2 h2 <;> simp only [Prod.mk.injEq] <;> grind
+
+end MvPolynomial
 
 namespace TauCeti
 
