@@ -39,7 +39,7 @@ public section
 
 noncomputable section
 
-open scoped ENNReal NNReal
+open scoped NNReal
 
 namespace TauCeti.MDP
 
