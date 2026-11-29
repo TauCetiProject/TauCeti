@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
@@ -19,12 +20,17 @@ A map is `C^{k,α}` at a point when its preferred coordinate representative is `
 relative ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder.
 The setwise and global predicates require this local condition at each point in the set or
 manifold. They allow arbitrary exponents and impose no uniform bound over the manifold.
+
+The chart-based formulation is motivated by Kevin Buzzard's team, *100 definitions for Tau Ceti:
+textbook versions* (22 October 2026), Definition 32.2(b) and Remark 32(3). That scalar definition
+uses admissible compact charts. Here the local chart test applies to maps between manifolds
+with corners.
 -/
 
 public section
 
 open Filter Set
-open scoped ContDiff Manifold NNReal Topology
+open scoped ContDiff ENNReal Manifold NNReal Topology
 
 namespace TauCeti
 
@@ -55,6 +61,27 @@ def ContMDiffHolder (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' 
 
 variable {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E' H'}
   {k : ℕ} {α : ℝ≥0} {f g : M → N} {x : M} {s t : Set M}
+
+/-- The pointwise condition is equivalent to continuity and the indicated chart-ball test. -/
+theorem contMDiffHolderAt_iff :
+    ContMDiffHolderAt I J k α f x ↔
+      ContinuousAt f x ∧ ∃ r > 0, ∃ C : ℝ≥0,
+        let s := range I ∩ Metric.ball (extChartAt I x x) r
+        s ⊆ (extChartAt I x).target ∩
+          (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source) ∧
+        ContDiffOn ℝ k (writtenInExtChartAt I J x f) s ∧
+        HolderOnWith C α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) s) s :=
+  Iff.rfl
+
+/-- The setwise condition holds exactly when the pointwise condition holds at each member. -/
+theorem contMDiffHolderOn_iff :
+    ContMDiffHolderOn I J k α f s ↔ ∀ x ∈ s, ContMDiffHolderAt I J k α f x :=
+  Iff.rfl
+
+/-- The global condition holds exactly when the pointwise condition holds everywhere. -/
+theorem contMDiffHolder_iff :
+    ContMDiffHolder I J k α f ↔ ∀ x, ContMDiffHolderAt I J k α f x :=
+  Iff.rfl
 
 /-- The Hölder condition includes continuity at the base point. -/
 theorem ContMDiffHolderAt.continuousAt (hf : ContMDiffHolderAt I J k α f x) :
@@ -138,34 +165,13 @@ theorem contMDiffHolderAt_congr (hfg : f =ᶠ[𝓝 x] g) :
     ContMDiffHolderAt I J k α f x ↔ ContMDiffHolderAt I J k α g x :=
   ⟨fun h ↦ h.congr_of_eventuallyEq hfg.symm, fun h ↦ h.congr_of_eventuallyEq hfg⟩
 
-private theorem exists_contDiffOn_chartBall (hf : ContMDiffAt I J k f x) :
-    ∃ R > 0,
-      let s := range I ∩ Metric.ball (extChartAt I x x) R
-      s ⊆ (extChartAt I x).target ∩
-        (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source) ∧
-      ContDiffOn ℝ k (writtenInExtChartAt I J x f) s := by
-  let z := extChartAt I x x
-  have hz : z ∈ range I := extChartAt_target_subset_range x (mem_extChartAt_target x)
-  obtain ⟨hc, hd⟩ := contMDiffAt_iff.1 hf
-  obtain ⟨t, ht, htd⟩ := (contDiffWithinAt_iff_contDiffOn_nhds (by simp)).1 hd
-  rw [insert_eq_of_mem hz] at ht
-  have hpre : (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source) ∈ 𝓝[range I] z := by
-    rw [← Set.preimage_comp, ← Filter.mem_map, ← Filter.map_map,
-      map_extChartAt_symm_nhdsWithin_range]
-    exact hc (extChartAt_source_mem_nhds (f x))
-  obtain ⟨R, hR, hsub⟩ := Metric.mem_nhdsWithin_iff.1
-    (inter_mem (extChartAt_target_mem_nhdsWithin x) (inter_mem hpre ht))
-  exact ⟨R, hR, (fun _ hy ↦
-    let h := hsub ⟨hy.2, hy.1⟩
-    ⟨h.1, h.2.1⟩), htd.mono fun _ hy ↦ (hsub ⟨hy.2, hy.1⟩).2.2⟩
-
 /-- One additional continuous derivative gives a Lipschitz bound for the top derivative
 in a neighborhood of the point. -/
 theorem _root_.ContMDiffAt.contMDiffHolderAt_one (hf : ContMDiffAt I J (k + 1 : ℕ) f x) :
     ContMDiffHolderAt I J k 1 f x := by
   let z := extChartAt I x x
   let F := writtenInExtChartAt I J x f
-  obtain ⟨R, hR, hdom, hs⟩ := exists_contDiffOn_chartBall hf
+  obtain ⟨R, hR, hdom, hs⟩ := hf.exists_contDiffOn_chartBall (by simp)
   have hc := hf.continuousAt
   have hz : z ∈ range I := extChartAt_target_subset_range x (mem_extChartAt_target x)
   let s := range I ∩ Metric.ball z R
@@ -174,9 +180,8 @@ theorem _root_.ContMDiffAt.contMDiffHolderAt_one (hf : ContMDiffAt I J (k + 1 : 
     (hs z hzs).iteratedFDerivWithin_right (I.uniqueDiffOn.inter Metric.isOpen_ball)
       (by simp [add_comm]) hzs
   obtain ⟨C, V, hV, hL⟩ := hd'.exists_lipschitzOnWith (I.convex_range.inter (convex_ball _ _))
-  have hn : 𝓝[s] z = 𝓝[range I] z := by
-    change 𝓝[range I ∩ Metric.ball z R] z = _
-    exact (nhdsWithin_restrict' _ (Metric.ball_mem_nhds _ hR)).symm
+  have hn : 𝓝[s] z = 𝓝[range I] z :=
+    (nhdsWithin_restrict' _ (Metric.ball_mem_nhds _ hR)).symm
   rw [hn] at hV
   obtain ⟨r, hr, hrV⟩ := Metric.mem_nhdsWithin_iff.1 hV
   let u := range I ∩ Metric.ball z (min r R)
@@ -204,7 +209,7 @@ theorem contMDiffHolderAt_zero_iff :
   refine ⟨ContMDiffHolderAt.contMDiffAt, fun hf ↦ ?_⟩
   let z := extChartAt I x x
   let F := writtenInExtChartAt I J x f
-  obtain ⟨R, hR, hdom, hs⟩ := exists_contDiffOn_chartBall hf
+  obtain ⟨R, hR, hdom, hs⟩ := hf.exists_contDiffOn_chartBall (by simp)
   let s := range I ∩ Metric.ball z R
   let D := iteratedFDerivWithin ℝ k F s
   have hz : z ∈ s :=
@@ -225,10 +230,12 @@ theorem contMDiffHolderAt_zero_iff :
       (I.uniqueDiffOn.inter Metric.isOpen_ball) hs ha
   have hm (a : E) (ha : a ∈ u) : D a ∈ Metric.ball (D z) 1 :=
     hrD ⟨Metric.ball_subset_ball (min_le_left _ _) ha.2, ha.1⟩
+  have hbound : edist (D y) (D w) ≤ (C : ℝ≥0∞) * edist y w ^ (0 : ℝ) := by
+    simpa only [ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe]
+      using hC (hm y hy) (hm w hw)
+  -- The chart witness uses the relative ball named u above.
   change edist (iteratedFDerivWithin ℝ k F u y) (iteratedFDerivWithin ℝ k F u w) ≤ _
-  rw [hderiv hy, hderiv hw]
-  simpa only [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe]
-    using hC (hm y hy) (hm w hw)
+  exact (hderiv hy).symm ▸ (hderiv hw).symm ▸ hbound
 
 /-- At exponent zero the global local class agrees with ordinary manifold differentiability. -/
 @[simp]
@@ -267,18 +274,31 @@ theorem ContMDiffHolder.of_le {j : ℕ} {β : ℝ≥0}
 
 /-- Smooth maps are locally Hölder in every finite order for exponents at most one. -/
 theorem _root_.ContMDiff.contMDiffHolder_of_top (hf : ContMDiff I J ∞ f) (hα : α ≤ 1) :
-    ContMDiffHolder I J k α f :=
-  fun x ↦ ((hf x).of_le (show (k + 1 : ℕ) ≤ (∞ : ℕ∞ω) by simp))
-    |>.contMDiffHolderAt_one.of_exponent_le hα
+    ContMDiffHolder I J k α f := by
+  have horder : (k + 1 : ℕ) ≤ (∞ : ℕ∞ω) := by simp
+  exact fun x ↦ ((hf x).of_le horder).contMDiffHolderAt_one.of_exponent_le hα
 
 /-- The identity is locally Hölder in each finite order. -/
 theorem contMDiffHolder_id (hα : α ≤ 1) : ContMDiffHolder I I k α (id : M → M) :=
   contMDiff_id.contMDiffHolder_of_top hα
 
 /-- Constant maps are locally Hölder in each finite order. -/
-theorem contMDiffHolder_const (c : N) (hα : α ≤ 1) :
-    ContMDiffHolder I J k α (fun _ : M ↦ c) :=
-  contMDiff_const.contMDiffHolder_of_top hα
+theorem contMDiffHolder_const (c : N) :
+    ContMDiffHolder I J k α (fun _ : M ↦ c) := by
+  intro x
+  have hc : ContMDiffAt I J k (fun _ : M ↦ c) x := contMDiffAt_const
+  obtain ⟨r, hr, hdom, hd⟩ := hc.exists_contDiffOn_chartBall (by simp)
+  refine ⟨continuousAt_const, r, hr, 0, hdom, hd, ?_⟩
+  let s := range I ∩ Metric.ball (extChartAt I x x) r
+  have hrep : writtenInExtChartAt I J x (fun _ : M ↦ c) =
+      fun _ : E ↦ extChartAt J c c := rfl
+  rw [hrep]
+  by_cases hk : k = 0
+  · subst k
+    rw [iteratedFDerivWithin_zero_eq_comp]
+    exact HolderWith.const.holderOnWith s
+  · rw [iteratedFDerivWithin_const_of_ne hk]
+    exact HolderWith.zero.holderOnWith s
 
 /-- The first projection is locally Hölder in each finite order. -/
 theorem contMDiffHolder_fst (hα : α ≤ 1) :
@@ -291,12 +311,11 @@ theorem contMDiffHolder_snd (hα : α ≤ 1) :
   contMDiff_snd.contMDiffHolder_of_top hα
 
 /-- An extended chart has local Hölder regularity at every point of its source. -/
-theorem contMDiffHolderOn_extChartAt [IsManifold I ∞ M] (x : M) (hα : α ≤ 1) :
+theorem contMDiffHolderOn_extChartAt [IsManifold I (k + 1 : ℕ) M] (x : M) (hα : α ≤ 1) :
     ContMDiffHolderOn I 𝓘(ℝ, E) k α (extChartAt I x) (extChartAt I x).source := by
   intro y hy
   have hd : ContMDiffAt I 𝓘(ℝ, E) (k + 1 : ℕ) (extChartAt I x) y :=
-    ((contMDiffOn_extChartAt (n := ∞) (I := I) (x := x)).contMDiffAt
-      (by simpa only [← extChartAt_source I] using extChartAt_source_mem_nhds' hy)).of_le (by simp)
+    contMDiffAt_extChartAt' (I := I) (x := x) (by simpa only [extChartAt_source] using hy)
   exact hd.contMDiffHolderAt_one.of_exponent_le hα
 
 end TauCeti
