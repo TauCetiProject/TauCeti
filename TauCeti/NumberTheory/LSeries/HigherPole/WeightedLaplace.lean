@@ -13,7 +13,7 @@ import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Fourier
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Weighted and smoothed Laplace transforms in Delange's Tauberian theorem
