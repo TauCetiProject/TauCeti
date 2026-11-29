@@ -375,23 +375,25 @@ theorem manifoldLeviForm_tangentCoordChange [IsManifold 𝓘(ℂ, E) 2 M] {x₀ 
   rw [← leviForm_comp_symm_apply_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x₀)
     hx hf, hD, hD]
 
-/-- The Levi coefficients of a real `C²` function are continuous in a fixed complex
-tangent chart. -/
+/-- The Levi coefficients in a fixed complex tangent chart are continuous when the function is
+real `C²` on the chart source. -/
 theorem continuousOn_manifoldLeviForm_tangentCoordChange [IsManifold 𝓘(ℂ, E) 2 M]
-    (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 f) (x₀ : M) (u v : E) :
+    {x₀ : M} (hf : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ) 2 f (chartAt E x₀).source) (u v : E) :
     ContinuousOn (fun x ↦ manifoldLeviForm E f x (tangentCoordChange 𝓘(ℂ, E) x₀ x x u)
       (tangentCoordChange 𝓘(ℂ, E) x₀ x x v)) (chartAt E x₀).source := by
   let c := chartAt E x₀
   have ha : c ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) 2 M := IsManifold.chart_mem_maximalAtlas x₀
+  have hf_at {x : M} (hx : x ∈ c.source) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f x :=
+    hf.contMDiffAt (c.open_source.mem_nhds hx)
   have hcont : ContinuousOn (fun y ↦ leviForm (f ∘ c.symm) y u v) c.target := by
     intro y hy
-    have hcd := (hf.contMDiffAt (x := c.symm y)).contDiffAt_comp_symm_of_mem_maximalAtlas
+    have hcd := (hf_at (c.map_target hy)).contDiffAt_comp_symm_of_mem_maximalAtlas
       (IsManifold.maximalAtlas_subset_restrictScalars ℝ ha) (c.map_target hy)
     rw [c.right_inv hy] at hcd
     exact (((hcd.fderiv_right (m := 1) (by norm_num)).fderiv_right
       (m := 0) (by norm_num)).continuousAt.leviForm_apply u v).continuousWithinAt
   exact (hcont.comp c.continuousOn c.mapsTo).congr fun _ hx ↦
-    manifoldLeviForm_tangentCoordChange hx hf.contMDiffAt u v
+    manifoldLeviForm_tangentCoordChange hx (hf_at hx) u v
 
 /-- **The Levi form, read in the chart at `x₀`, is continuous at `x₀`** for a function that is
 real `C²` at `x₀`: `L_f(x)(B x u, B x v) → L_f(x₀)(u, v)`, where `B x` is the tangent coordinate
