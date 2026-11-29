@@ -133,13 +133,13 @@ theorem mapDart_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H) (d :
 
 /-- The identity homomorphism fixes every dart. -/
 theorem mapDart_id {G : SimpleGraph V} (d : G.Dart) : (Hom.id : G →g G).mapDart d = d :=
-  rfl
+  (rfl)
 
 /-- Mapping a dart along a composite homomorphism maps it along each factor in turn. -/
 theorem mapDart_comp {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {I : SimpleGraph X}
     (g : H →g I) (f : G →g H) (d : G.Dart) :
     (g.comp f).mapDart d = g.mapDart (f.mapDart d) :=
-  rfl
+  (rfl)
 
 end Hom
 
