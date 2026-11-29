@@ -10,8 +10,11 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Topology.Instances.Real.Periodic
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # Gluing Floer cylinders broken at an orbit
@@ -196,19 +199,23 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V
                 (preglue x u v R z + continuousValue p ξ z)) = 0 := by
   -- The ends converge uniformly in `t`, as the right inverses along `w_R` require: they do on the
   -- fundamental domain `t ∈ [0, 1]`, at the rate `C e^{∓κ s}`, and all maps have period one in `t`.
-  have hexp : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hκ)).const_mul C
   have hexp' : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
     simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
   have hX₀p : Periodic (fun t ↦ ω.hamiltonianVectorField (H t) (x t)) 1 :=
     fun t ↦ by simp only [hHp t, hxp t]
-  obtain ⟨hux', hdux'⟩ := tendstoUniformly_and_fderiv_of_norm_sub_le_of_mem_Icc one_pos hup hxp
-    hX₀p hexp hux hdux
-  obtain ⟨hvx', hdvx'⟩ := tendstoUniformly_and_fderiv_of_norm_sub_le_of_mem_Icc one_pos hvp hxp
-    hX₀p hexp' hvx hdvx
+  have hU {W : Type _} [NormedAddCommGroup W] {l : Filter ℝ} {a : ℝ → ℝ} {f : ℝ → ℝ → W}
+      {g : ℝ → W} (hf : ∀ s, Periodic (f s) 1) (hg : Periodic g 1) (ha : Tendsto a l (𝓝 0))
+      (h : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖f s t - g t‖ ≤ a s) : TendstoUniformly f g l :=
+    Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc hf hg one_pos
+      (tendstoUniformlyOn_of_dist_le ha (by simpa only [dist_eq_norm] using h))
+  have hdX : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
+    fun t ↦ by simp only [hX₀p t]
   have hQ := ω.eventually_exists_rightInverse_floerSobolevOperator_preglue (q := p) hJ hH hJp hHp
-    hx hxp hu hv hux' hdux' hvx' hdvx' hQu hQv
+    hx hxp hu hv (hU (fun s t ↦ hup s t) hxp (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) hux)
+    (hU (fun s t ↦ fderiv_add_snd_of_periodic_snd hup s t) hdX
+      (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) hdux)
+    (hU (fun s t ↦ hvp s t) hxp hexp' hvx)
+    (hU (fun s t ↦ fderiv_add_snd_of_periodic_snd hvp s t) hdX hexp' hdvx) hQu hQv
   -- The defect `F(w_R)` is `O(e^{-κ R})` in `Lᵖ`.
   obtain ⟨C₁, hC₁⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
     hH hJ.continuous hx hκ hu.continuous hv.continuous
@@ -227,11 +234,9 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V
   set K₀ := ‖Qu‖ + ‖Qv‖
   set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * (2 * B + 3 * Bx) + N)
   set C₂ := max C₁ 0
-  have hsmall : ∀ᶠ R in atTop, 2 * (8 * K₀) ^ 2 * Λ * (C₂ * Real.exp (-(κ * R))) < 1 := by
-    have h := ((Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hκ)).const_mul C₂).const_mul (2 * (8 * K₀) ^ 2 * Λ)
-    simp only [mul_zero] at h
-    exact h.eventually (gt_mem_nhds one_pos)
+  have hsmall : ∀ᶠ R in atTop, 2 * (8 * K₀) ^ 2 * Λ * (C₂ * Real.exp (-(κ * R))) < 1 :=
+    ((Real.tendsto_const_mul_exp_neg_mul_atTop C₂ hκ).const_mul _).eventually
+      (gt_mem_nhds (by simp only [mul_zero, zero_lt_one]))
   refine ⟨2 * (8 * K₀) * C₂, ?_⟩
   filter_upwards [hC₁, hQ, hsmall] with R hR ⟨Q, hQ, hQn⟩ hRs
   have hΛ : 0 ≤ Λ := by

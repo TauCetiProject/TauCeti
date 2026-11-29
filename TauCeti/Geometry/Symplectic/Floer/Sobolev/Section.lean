@@ -90,8 +90,6 @@ derivative.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.contDiff_uncurry_floerZerothOrder`: the zeroth-order term of the Floer
-  operator is `C^n` in `(z, y)` for `C^n` data `J` and `C^(n+1)` data `K_s`, `K_t`.
 * `TauCeti.SymplecticForm.floerSection_apply_ae`: the pointwise formula of the Floer section.
 * `TauCeti.SymplecticForm.floerSection_zero`: it vanishes at the reference map.
 * `TauCeti.SymplecticForm.floerSection_ae_eq_of_ae_eq_jet`: under bounds on the coefficients, on
@@ -159,21 +157,6 @@ theorem floerSection_zero (ω : SymplecticForm V) (e : X →L[ℝ] (ℝ × ℝ �
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V) :
     ω.floerSection e J Ks Kt w 0 = 0 :=
   quasilinearSection_zero
-
-/-- **Regularity of the zeroth-order term.** The zeroth-order term `G = -X_{K_s} - J X_{K_t}` of
-the Floer operator is of class `C^n` in `(z, y)` when `J` is of class `C^n` and `K_s`, `K_t` are of
-class `C^(n+1)`. For `n = 0` it is the continuity of `G` that the Floer section requires. -/
-theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {n : WithTop ℕ∞} (hJ : ContDiff ℝ n (Function.uncurry J))
-    (hKs : ContDiff ℝ (n + 1) (Function.uncurry Ks))
-    (hKt : ContDiff ℝ (n + 1) (Function.uncurry Kt)) :
-    ContDiff ℝ n (Function.uncurry (ω.floerZerothOrder J Ks Kt)) := by
-  have hG : Function.uncurry (ω.floerZerothOrder J Ks Kt) = fun q : (ℝ × ℝ) × V ↦
-      -ω.hamiltonianVectorField (Ks q.1) q.2 - J q.1 q.2 (ω.hamiltonianVectorField (Kt q.1) q.2) :=
-    funext fun q ↦ ω.floerZerothOrder_def J Ks Kt q.1 q.2
-  rw [hG]
-  exact (ω.contDiff_hamiltonianVectorField_uncurry hKs).neg.sub
-    (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry hKt))
 
 /-- The `t`-derivative `∂t w` of any map `w` is measurable, which supplies the measurability of
 the coefficient `b = ∂t w` of the Floer section. -/

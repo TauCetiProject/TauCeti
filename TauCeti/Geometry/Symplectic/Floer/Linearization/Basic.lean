@@ -62,6 +62,8 @@ It is `∂s ξ + J(z, u z) ∂t ξ` plus a zeroth-order term `floerLinearization
 (`floerLinearization_eq_add`), which is `η ↦ (dJ(z, u) η) ∂t u + dG(z, u) η`, the derivative in the
 target point of the coefficients of the quasilinear form, with `∂t u` held fixed
 (`hasFDerivAt_floerZerothOrder`, `floerLinearizationCoeff_eq_flip_add_fderiv_floerZerothOrder`).
+The zeroth-order term is `Cⁿ` jointly in `(z, y)` for `Cⁿ` data `J` and `Cⁿ⁺¹` Hamiltonians
+(`contDiff_uncurry_floerZerothOrder`).
 This coefficient is continuous in `z` where the data are `C¹`
 (`continuousAt_floerLinearizationCoeff`, `continuousOn_floerLinearizationCoeff`), and `Cⁿ` where
 `J` and `u` are `Cⁿ⁺¹` and the Hamiltonians `Cⁿ⁺²` (`contDiffAt_floerLinearizationCoeff`); so two
@@ -506,6 +508,21 @@ theorem hasFDerivAt_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × ℝ →
       -ω.hamiltonianVectorField (Ks z) y - J z y (ω.hamiltonianVectorField (Kt z) y) from
     funext (ω.floerZerothOrder_def J Ks Kt z)]
   exact hS.neg.sub (hJ.clm_apply hT)
+
+/-- **Regularity of the zeroth-order term.** The zeroth-order term `G = -X_{K_s} - J X_{K_t}` of
+the Floer operator is of class `C^n` in `(z, y)` when `J` is of class `C^n` and `K_s`, `K_t` are of
+class `C^(n+1)`. For `n = 0` it is the continuity of `G` that the Floer section requires. -/
+theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {n : WithTop ℕ∞} (hJ : ContDiff ℝ n (Function.uncurry J))
+    (hKs : ContDiff ℝ (n + 1) (Function.uncurry Ks))
+    (hKt : ContDiff ℝ (n + 1) (Function.uncurry Kt)) :
+    ContDiff ℝ n (Function.uncurry (ω.floerZerothOrder J Ks Kt)) := by
+  have hG : Function.uncurry (ω.floerZerothOrder J Ks Kt) = fun q : (ℝ × ℝ) × V ↦
+      -ω.hamiltonianVectorField (Ks q.1) q.2 - J q.1 q.2 (ω.hamiltonianVectorField (Kt q.1) q.2) :=
+    funext fun q ↦ ω.floerZerothOrder_def J Ks Kt q.1 q.2
+  rw [hG]
+  exact (ω.contDiff_hamiltonianVectorField_uncurry hKs).neg.sub
+    (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry hKt))
 
 /-- **The zeroth-order part of the linearization in quasilinear form.** Where `J(z, ·)`,
 `X_{K_s(z)}` and `X_{K_t(z)}` are differentiable at `u z`, the zeroth-order part of the linearized
