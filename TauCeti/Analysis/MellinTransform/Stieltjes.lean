@@ -50,7 +50,7 @@ closed half-plane `Re w ≥ 1` (`TauCeti.tendsto_mellinContAtTop_natCast_add_one
 half-plane is a neighbourhood of `s + 1` for `s ≥ 1`. At `s = 0` the restriction is needed under
 local integrability alone, since `𝓜f(w)` need not be defined for `Re w < 1`. When moreover
 `f = O(t^c)` as `t → 0+` for some `c > -1`, the limit at `s = 0` is also a limit over a full
-punctured neighbourhood (`TauCeti.tendsto_mellinContAtTop_add_inv_smul`).
+neighbourhood (`TauCeti.tendsto_mellinContAtTop_add_inv_smul`).
 
 ## Main results
 
@@ -431,7 +431,8 @@ private theorem stieltjes_log_rhs_succ [CompleteSpace E] (hf : LocallyIntegrable
   have hstep := integral_pow_mul_inv_add_smul_eq_log hz (a n) h₁
     (by simpa only [hRR'] using h₂) h₃ (by simpa only [hRR'] using h₄)
   simp only [hRR'] at hstep
-  rw [Finset.sum_range_succ, hM, mellinContAtTop_natCast_add_one_eq_integral_add hf n, hstep]
+  rw [Finset.sum_range_succ, hM,
+    mellinContAtTop_natCast_add_one_eq_integral_add (integrableOn_Ioc_pow_smul hf n), hstep]
   module
 
 /-- **Expansion of the Stieltjes transform** (DLMF 2.6.28, `α = 1`). Let `f` be locally integrable
@@ -447,7 +448,8 @@ DLMF 2.6.21) are the values of the continued Mellin transform `𝓜f` at its can
 `s + 1` with the singular term dropped. They are the finite parts
 `d_s = lim_{w → s+1} (𝓜f(w) + a_s / (w - s - 1))` (DLMF 2.6.29), the limit taken within `Re w ≥ 1`
 (`TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`).
-Explicitly, `d_s = ∫₀¹ tˢ f_s(t) dt + ∫₁^∞ tˢ f_{s+1}(t) dt`. The last term is the remainder
+Explicitly, `d_s = ∫₀¹ tˢ f_s(t) dt + ∫₁^∞ tˢ f_{s+1}(t) dt`
+(`TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add_of_lt`). The last term is the remainder
 `R_n(z)` of DLMF 2.6.30, which is `O(‖z‖^{-n-1} log ‖z‖)` in closed sectors
 (`TauCeti.isBigO_stieltjes_log_remainder`). -/
 theorem stieltjes_eq_log [CompleteSpace E] (hf : LocallyIntegrableOn f (Ici 0)) {n : ℕ}

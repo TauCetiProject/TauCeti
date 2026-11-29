@@ -53,6 +53,9 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   exchanges the Mellin integrals over `(0, 1]` and `(1, ∞)`, with their absolute convergence.
 * `TauCeti.integrableOn_Ioc_cpow_smul_cpow_smul`, `TauCeti.integral_Ioc_cpow_smul_cpow_smul`: for
   `0 < Re (z + w)`, `∫₀¹ t^{z-1} t^w c dt = c / (z + w)`, with absolute convergence.
+* `TauCeti.integrableOn_Ioc_pow_smul`, `TauCeti.integrableOn_Ioc_pow_smul_cpow_smul`: on `(0, 1]`,
+  `t ^ m f(t)` is integrable for `f` locally integrable on `[0, ∞)`, and so is
+  `t ^ m t ^ (-k-α) c` for `k + α < m + 1`.
 * `TauCeti.continuousOn_sum_cpow_smul`, `TauCeti.locallyIntegrableOn_sum_cpow_smul`,
   `TauCeti.locallyIntegrableOn_cpow_smul`: finite power sums `∑_{k<n} t^{w_k} c_k` are continuous
   on `(0, ∞)`, and multiplying by `t^z` keeps local integrability there.
@@ -236,6 +239,25 @@ theorem integral_Ioc_cpow_smul_cpow_smul [CompleteSpace E] {z w : ℂ}
   rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self] at h
   simp_rw [← smul_assoc]
   rw [integral_smul_const, h, one_div]
+
+/-- Near `0`, `t ^ m f(t)` is integrable on `(0, 1]`. -/
+theorem integrableOn_Ioc_pow_smul {f : ℝ → E} (hf : LocallyIntegrableOn f (Ici 0)) (m : ℕ) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1) := by
+  refine ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+    Ioc_subset_Icc_self).bdd_smul 1
+    (by fun_prop : Continuous fun t : ℝ ↦ (t : ℂ) ^ m).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+  rw [norm_pow, norm_real, Real.norm_of_nonneg ht.1.le]
+  exact pow_le_one₀ ht.1.le ht.2
+
+/-- Near `0`, `t ^ m t ^ (-k-α) c` is integrable on `(0, 1]` for `k + α < m + 1`. -/
+theorem integrableOn_Ioc_pow_smul_cpow_smul {α : ℝ} {m k : ℕ} (hkm : (k : ℝ) + α < m + 1)
+    (c : E) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • ((t : ℂ) ^ (-((k : ℂ) + α)) • c)) (Ioc 0 1) := by
+  refine (integrableOn_Ioc_cpow_smul_cpow_smul (z := (m : ℂ) + 1) (w := -((k : ℂ) + α))
+    (by simp only [add_re, neg_re, natCast_re, ofReal_re, one_re]; linarith) c).congr_fun
+    (fun t _ ↦ ?_) measurableSet_Ioc
+  simp only [add_sub_cancel_right, cpow_natCast]
 
 /-! ### Finite power sums and the split point -/
 

@@ -71,7 +71,8 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
 * `TauCeti.tendsto_mellinContAtTop_add_inv_smul`: at a candidate pole `β_j` inside the strip, the
   continuation minus its principal part tends to `mellinContAtTop f b β n β_j`, the finite part
   (DLMF 2.6.29). `TauCeti.tendsto_mellinContAtTop_add_inv_smul_of_integrableOn`: the same limit
-  within a closed half-plane `σ ≤ Re z`, when `t ^ (σ - 1) f(t)` is integrable on `(0, 1]`.
+  within a closed half-plane `σ ≤ Re z` containing `β_j`, when `t ^ (σ - 1) f(t)` is integrable
+  on `(0, 1]`.
 * `TauCeti.continuousAt_sum_sub_inv_smul`: a finite sum of principal parts `(z - β_k)⁻¹ • b_k` is
   continuous away from its poles.
 * `TauCeti.add_re_pos_of_mellinConvergent`, `TauCeti.re_lt_of_mellinConvergent`: a nonzero
@@ -88,6 +89,8 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
   through `n + 1` terms at `n + 1` is the Mellin integral of the remainder.
 * `TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add`: for `α = 1`, the value at the
   candidate pole `n + 1` through `n + 1` terms is `∫₀¹ tⁿ f_n(t) dt + ∫₁^∞ tⁿ f_{n+1}(t) dt`.
+  `TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add_of_lt`: through `n` terms, the value at
+  every candidate pole `s + 1`, `s < n`, is `∫₀¹ tˢ f_s(t) dt + ∫₁^∞ tˢ f_{s+1}(t) dt`.
 * `TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`: for `α = 1`, the values at the
   candidate poles `s + 1`, `s < n`, are the finite parts of DLMF 2.6.29, as limits within
   `Re w ≥ 1`.
@@ -525,60 +528,22 @@ theorem differentiableAt_mellinContAtTop (hf : LocallyIntegrableOn f (Ioi 0))
         (sub_ne_zero.mpr (hpole k (Finset.mem_range.mp hk)))).smul_const (b k)
   simpa only [add_sub_cancel_right] using h₁.fun_sub h₂
 
-/-- **The finite part at a candidate pole** (DLMF 2.5.27, 2.6.29). Let `β_j`, `j < n`, lie in the
-strip `-c < Re z < Re β_n`, and let no other `β_k`, `k < n`, equal it; it is a simple pole when
-`b_j ≠ 0`. Removing the principal part
-`-b_j/(z - β_j)` from the continuation at `+∞` leaves a function with a limit at `β_j`, namely
-`mellinContAtTop f b β n β_j`: at `z = β_j` the defining formula drops the singular term, since
-`(β_j - β_j)⁻¹ = 0`. -/
-theorem tendsto_mellinContAtTop_add_inv_smul (hf : LocallyIntegrableOn f (Ioi 0))
-    (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
-      fun t ↦ (t : ℂ) ^ (-β n))
-    {c : ℝ} (hc : f =O[𝓝[>] 0] (· ^ c)) {j : ℕ} (hj : j < n) (hjc : -c < (β j).re)
-    (hjn : (β j).re < (β n).re) (hβ : ∀ k < n, k ≠ j → β k ≠ β j) :
-    Tendsto (fun z ↦ mellinContAtTop f b β n z + (z - β j)⁻¹ • b j) (𝓝[≠] (β j))
-      (𝓝 (mellinContAtTop f b β n (β j))) := by
-  have hopen : IsOpen {z : ℂ | -c < z.re ∧ z.re < (β n).re} :=
-    (isOpen_lt continuous_const continuous_re).inter (isOpen_lt continuous_re continuous_const)
-  -- the continuation plus all principal parts is continuous at `β j`
-  have h₁ := ((differentiableOn_mellinContAtTop_add_sum hf hn hc).differentiableAt
-    (hopen.mem_nhds ⟨hjc, hjn⟩)).continuousAt
-  -- and so are the principal parts at the other poles
-  have h₂ := continuousAt_sum_sub_inv_smul ((Finset.range n).erase j) β b fun k hk ↦
-    hβ k (Finset.mem_range.mp (Finset.mem_of_mem_erase hk)) (Finset.ne_of_mem_erase hk)
-  have hsplit (z : ℂ) : mellinContAtTop f b β n z + (z - β j)⁻¹ • b j =
-      (mellinContAtTop f b β n z + ∑ k ∈ Finset.range n, (z - β k)⁻¹ • b k) -
-        ∑ k ∈ (Finset.range n).erase j, (z - β k)⁻¹ • b k := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hj)]
-    abel
-  have h := (h₁.fun_sub h₂).tendsto.mono_left (nhdsWithin_le_nhds (s := {β j}ᶜ))
-  rw [← hsplit, sub_self, inv_zero, zero_smul, add_zero] at h
-  exact h.congr fun z ↦ (hsplit z).symm
-
-/-- **The finite part from the right** (DLMF 2.6.29). A variant of
-`TauCeti.tendsto_mellinContAtTop_add_inv_smul` that replaces the power bound at `0+` by
-integrability of `t ^ (σ - 1) f(t)` on `(0, 1]`, which makes the integral over `(0, 1]` converge on
-the closed half-plane `σ ≤ Re z` but possibly nowhere to its left. Let `β_j`, `j < n`, satisfy
-`Re β_j < Re β_n`, and let no other `β_k`, `k < n`, equal it. Then removing the principal part
-`-b_j/(z - β_j)` from the continuation at `+∞` leaves a function that tends to
-`mellinContAtTop f b β n β_j` as `z → β_j` within `σ ≤ Re z`. The statement has content when
-`σ ≤ Re β_j`; otherwise `β_j` is not in the closure of the half-plane. -/
+/-- **The finite part from the right** (DLMF 2.6.29). Let `t ^ (σ - 1) f(t)` be integrable on
+`(0, 1]`, which makes the integral over `(0, 1]` converge on the closed half-plane `σ ≤ Re z` but
+possibly nowhere to its left. Let `β_j`, `j < n`, satisfy `σ ≤ Re β_j < Re β_n`, and let no other
+`β_k`, `k < n`, equal it. Then removing the principal part `-b_j/(z - β_j)` from the continuation
+at `+∞` leaves a function that tends to `mellinContAtTop f b β n β_j` as `z → β_j` within
+`σ ≤ Re z`. -/
 theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf : LocallyIntegrableOn f (Ioi 0))
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-β n))
     {σ : ℝ} (hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • f t) (Ioc 0 1)) {j : ℕ}
-    (hj : j < n) (hjn : (β j).re < (β n).re)
+    (hj : j < n) (hσj : σ ≤ (β j).re) (hjn : (β j).re < (β n).re)
     (hβ : ∀ k < n, k ≠ j → β k ≠ β j) :
     Tendsto (fun z ↦ mellinContAtTop f b β n z + (z - β j)⁻¹ • b j) (𝓝[{z | σ ≤ z.re}] (β j))
       (𝓝 (mellinContAtTop f b β n (β j))) := by
-  -- on `σ ≤ Re z` the integral over `(0, 1]` is continuous; off this closed set there is nothing
-  -- to prove
-  have h₀ : ContinuousWithinAt (fun z : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • f t)
-      {z | σ ≤ z.re} (β j) := by
-    by_cases hσj : σ ≤ (β j).re
-    · exact continuousOn_integral_Ioc_cpow_smul hσ _ hσj
-    · exact continuousWithinAt_of_notMem_closure
-        (by rwa [(isClosed_le continuous_const continuous_re).closure_eq])
+  -- on `σ ≤ Re z` the integral over `(0, 1]` is continuous
+  have h₀ := continuousOn_integral_Ioc_cpow_smul hσ _ hσj
   -- the remainder integral over `(1, ∞)` is holomorphic at `β j`
   have h₁ := (differentiableAt_integral_Ioi_cpow_smul_of_isBigO
     (hf.sub (locallyIntegrableOn_sum_cpow_smul (fun k ↦ -β k) b n))
@@ -598,6 +563,29 @@ theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf : LocallyIntegr
           (Finset.ne_of_mem_erase hk)).continuousWithinAt).congr
       (fun z _ ↦ hsplit z) (hsplit _)
   simpa only [sub_self, inv_zero, zero_smul, add_zero] using h.tendsto
+
+/-- **The finite part at a candidate pole** (DLMF 2.5.27, 2.6.29). Let `f = O(t^c)` at `0+`, let
+`β_j`, `j < n`, lie in the strip `-c < Re z < Re β_n`, and let no other `β_k`, `k < n`, equal it;
+it is a simple pole when `b_j ≠ 0`. Removing the principal part `-b_j/(z - β_j)` from the
+continuation at `+∞` leaves a function that tends to `mellinContAtTop f b β n β_j` as `z → β_j`:
+at `z = β_j` the defining formula drops the singular term, since `(β_j - β_j)⁻¹ = 0`. -/
+theorem tendsto_mellinContAtTop_add_inv_smul (hf : LocallyIntegrableOn f (Ioi 0))
+    (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
+      fun t ↦ (t : ℂ) ^ (-β n))
+    {c : ℝ} (hc : f =O[𝓝[>] 0] (· ^ c)) {j : ℕ} (hj : j < n) (hjc : -c < (β j).re)
+    (hjn : (β j).re < (β n).re) (hβ : ∀ k < n, k ≠ j → β k ≠ β j) :
+    Tendsto (fun z ↦ mellinContAtTop f b β n z + (z - β j)⁻¹ • b j) (𝓝 (β j))
+      (𝓝 (mellinContAtTop f b β n (β j))) := by
+  -- a closed half-plane `σ ≤ Re z` with `-c < σ < Re β_j` is a neighbourhood of `β_j`
+  set σ := (-c + (β j).re) / 2 with hσ_def
+  have hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • f t) (Ioc 0 1) :=
+    integrableOn_Ioc_cpow_smul_of_isBigO (b := -c) (z := σ) hf (by rwa [neg_neg])
+      (by rw [ofReal_re]; linarith)
+  have hmem : {z : ℂ | σ ≤ z.re} ∈ 𝓝 (β j) :=
+    mem_of_superset ((isOpen_lt continuous_const continuous_re).mem_nhds
+      (show σ < (β j).re by linarith)) fun z hz ↦ le_of_lt hz
+  simpa only [nhdsWithin_eq_nhds.mpr hmem] using
+    tendsto_mellinContAtTop_add_inv_smul_of_integrableOn hf hn hσ hj (by linarith) hjn hβ
 
 /-- A nonzero coefficient `b_k` of an expansion of `f` at `+∞` with strictly increasing `Re β_k`
 bounds the strip of absolute convergence of the Mellin transform of `f`: if it converges at `z`,
@@ -727,24 +715,6 @@ section PowerExpansion
 
 variable {α : ℝ} {f : ℝ → E} {a : ℕ → E}
 
-/-- Near `0`, `t ^ m f(t)` is integrable on `(0, 1]`. -/
-theorem integrableOn_Ioc_pow_smul (hf : LocallyIntegrableOn f (Ici 0)) (m : ℕ) :
-    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1) := by
-  refine ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
-    Ioc_subset_Icc_self).bdd_smul 1
-    (by fun_prop : Continuous fun t : ℝ ↦ (t : ℂ) ^ m).aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-  rw [norm_pow, norm_real, Real.norm_of_nonneg ht.1.le]
-  exact pow_le_one₀ ht.1.le ht.2
-
-/-- Near `0`, `t ^ m t ^ (-k-α) c` is integrable on `(0, 1]` for `k + α < m + 1`. -/
-theorem integrableOn_Ioc_pow_smul_cpow_smul {m k : ℕ} (hkm : (k : ℝ) + α < m + 1) (c : E) :
-    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • ((t : ℂ) ^ (-((k : ℂ) + α)) • c)) (Ioc 0 1) := by
-  refine (integrableOn_Ioc_cpow_smul_cpow_smul (z := (m : ℂ) + 1) (w := -((k : ℂ) + α))
-    (by simp only [add_re, neg_re, natCast_re, ofReal_re, one_re]; linarith) c).congr_fun
-    (fun t _ ↦ ?_) measurableSet_Ioc
-  simp only [add_sub_cancel_right, cpow_natCast]
-
 /-- Near `0`, `t ^ m` times the remainder after `j` terms, `j + α < m + 2`, is integrable on
 `(0, 1]`. -/
 theorem integrableOn_Ioc_pow_smul_sub_sum
@@ -852,10 +822,15 @@ theorem mellinContAtTop_natCast_add_one_eq_integral [CompleteSpace E] (hα₀ : 
   abel
 
 /-- At `n + 1`, the continued Mellin transform through `n + 1` terms of an expansion with
-exponents `k + 1` is the finite part `∫₀¹ tⁿ f_n(t) dt + ∫₁^∞ tⁿ f_{n+1}(t) dt`: the term `k = n`,
-whose candidate pole is at `n + 1`, drops out of the defining formula. -/
-theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E]
-    (hf : LocallyIntegrableOn f (Ici 0)) (n : ℕ) :
+exponents `k + 1` is `∫₀¹ tⁿ f_n(t) dt + ∫₁^∞ tⁿ f_{n+1}(t) dt`: the term `k = n`, whose candidate
+pole is at `n + 1`, drops out of the defining formula. This is an identity of the Bochner integrals
+in that formula, which needs no hypothesis at `+∞`; when the integral over `(1, ∞)` does not
+converge, both sides carry its junk value `0`. Under the remainder bound
+`f_{n+1}(t) = O(t^{-n-2})` it converges absolutely, and the left side is then the finite part of
+DLMF 2.6.29 at `n + 1` (`TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`); see
+`TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add_of_lt` for every candidate pole. -/
+theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E] {n : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1)) :
     mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) (n + 1) ((n : ℂ) + 1) =
       (∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ n •
         (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) +
@@ -878,9 +853,39 @@ theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E]
     sub_self, inv_zero, zero_smul, add_zero, ← Finset.sum_congr rfl hterm]
   simp only [add_sub_cancel_right, cpow_natCast]
   simp_rw [smul_sub (_ : ℂ) (f _), Finset.smul_sum]
-  rw [integral_sub (integrableOn_Ioc_pow_smul hf n) (integrable_finsetSum _ hint),
-    integral_finsetSum _ hint]
+  rw [integral_sub h₀ (integrable_finsetSum _ hint), integral_finsetSum _ hint]
   abel
+
+/-- **The finite parts at the candidate poles `s + 1`, evaluated** (DLMF 2.6.29). Let `f` be
+locally integrable on `[0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`.
+For `s < n`, the continued Mellin transform through `n` terms at its candidate pole `s + 1`, with
+the singular term dropped, is `∫₀¹ tˢ f_s(t) dt + ∫₁^∞ tˢ f_{s+1}(t) dt`, where
+`f_j(t) = f(t) - ∑_{k<j} a_k t^{-k-1}`; both integrals converge absolutely. -/
+theorem mellinContAtTop_natCast_add_one_eq_integral_add_of_lt [CompleteSpace E]
+    (hf : LocallyIntegrableOn f (Ici 0)) {n : ℕ}
+    (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =O[atTop]
+      fun t ↦ (t : ℂ) ^ (-((n : ℂ) + 1)))
+    {s : ℕ} (hs : s < n) :
+    mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) n ((s : ℂ) + 1) =
+      (∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ s •
+        (f t - ∑ k ∈ Finset.range s, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) +
+      ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ s •
+        (f t - ∑ k ∈ Finset.range (s + 1), (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) := by
+  induction n with
+  | zero => exact absurd hs (Nat.not_lt_zero s)
+  | succ m ih =>
+    rcases (Nat.lt_succ_iff.mp hs).lt_or_eq with hsm | rfl
+    · -- the bound through `m + 1` terms gives the one through `m`, and the term `k = m` does
+      -- not change the value at `s + 1`
+      have hm : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range m,
+          (t : ℂ) ^ (-((k : ℂ) + ((1 : ℝ) : ℂ))) • a k) =O[atTop]
+          fun t ↦ (t : ℂ) ^ (-((m : ℂ) + ((1 : ℝ) : ℂ))) :=
+        isBigO_sub_sum_of_succ (by simpa only [ofReal_one] using hn)
+      have h := mellinContAtTop_succ_natCast_add_one one_pos hf hm hsm
+      simp only [ofReal_one] at h hm
+      rw [h]
+      exact ih hm hsm
+    · exact mellinContAtTop_natCast_add_one_eq_integral_add (integrableOn_Ioc_pow_smul hf _)
 
 /-- **The finite parts at the candidate poles `s + 1`** (DLMF 2.6.29). Let `f` be locally
 integrable on `[0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`, the
@@ -899,7 +904,7 @@ theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (hf : LocallyIntegr
       (𝓝[{w | 1 ≤ w.re}] ((s : ℂ) + 1))
       (𝓝 (mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) n ((s : ℂ) + 1))) := by
   refine tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf.mono_set Ioi_subset_Ici_self) hn
-    (σ := 1) ?_ hs
+    (σ := 1) ?_ hs (by simp only [add_re, natCast_re, one_re]; linarith [s.cast_nonneg (α := ℝ)])
     (by simp only [add_re, natCast_re, one_re]; exact_mod_cast Nat.add_lt_add_right hs 1)
     fun k _ hk h ↦ hk (by exact_mod_cast add_right_cancel h)
   simpa only [ofReal_one, sub_self, cpow_zero, pow_zero] using integrableOn_Ioc_pow_smul hf 0
