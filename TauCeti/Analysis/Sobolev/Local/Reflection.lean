@@ -50,7 +50,10 @@ statement.
 
 * `TauCeti.planarReflection`, `TauCeti.planarReflectionFDeriv`: the reflection with weights and
   its candidate weak derivative.
-* `TauCeti.map_planarReflection`: linear maps commute with the reflection.
+* `TauCeti.map_planarReflection`, `TauCeti.comp_planarReflectionFDeriv`: linear maps commute
+  with reflection of the values and derivative fields.
+* `TauCeti.HasWeakFDerivOn.planarReflection_postcomp`: reflection when the weak identity is
+  tested after embedding into a completion.
 * `TauCeti.HasWeakLineDerivOn.setIntegral_fderiv_smul_eq_neg_of_tendsto`: integration by parts up
   to the real axis whenever the boundary-layer integrals `∫_{0 < im} χ imCutoffLayer n v.im • g`
   tend to `0` (`TauCeti.imCutoffLayer`, with integrability
@@ -889,6 +892,20 @@ theorem planarReflectionFDeriv_of_neg (d : Fin k → ℝ) (Dg : ℂ → ℂ →L
   rw [hv, imDilation_apply_re, imDilation_apply_im]
   module
 
+/-- Postcomposition by a continuous linear map commutes pointwise with the reflected derivative
+field. This applies in particular to the embedding of an incomplete target into its completion. -/
+theorem comp_planarReflectionFDeriv {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (A : F →L[ℝ] G) (d : Fin k → ℝ) (Dg : ℂ → ℂ →L[ℝ] F) (z : ℂ) :
+    A.comp (planarReflectionFDeriv d Dg z) =
+      planarReflectionFDeriv d (fun w ↦ A.comp (Dg w)) z := by
+  by_cases hz : 0 ≤ z.im
+  · rw [planarReflectionFDeriv_of_nonneg d Dg hz, planarReflectionFDeriv_of_nonneg _ _ hz]
+  · have hz' := lt_of_not_ge hz
+    rw [planarReflectionFDeriv_of_neg d Dg hz', planarReflectionFDeriv_of_neg _ _ hz']
+    ext v
+    simp only [ContinuousLinearMap.comp_apply, FunLike.coe_sum, Finset.sum_apply,
+      FunLike.coe_smul, Pi.smul_apply, map_sum, map_smul]
+
 /-- The candidate derivative `planarReflectionFDeriv d Dg` of a reflection is locally `Lᵖ` when
 `Dg` is locally `Lᵖ` up to the real axis, for any weights, provided the node dilations map the
 lower part of `Ω` into `Ω`. -/
@@ -923,6 +940,29 @@ theorem HasWeakFDerivOn.planarReflection {Ω : Opens ℂ}
       hΩ hg (hDg.clm_comp (ContinuousLinearMap.apply ℝ F 1)) d
   · simpa [planarReflectionFDeriv_apply_I] using (hgW.hasWeakLineDerivOn I).planarReflection_I
       hΩ hg (hDg.clm_comp (ContinuousLinearMap.apply ℝ F I)) hd
+
+/-- **Reflection after postcomposition.** If the image of a map under `A` has the image of
+`Dg` as its weak derivative above the axis, then the image of the reflected map has the image
+of the exact candidate `planarReflectionFDeriv d Dg` as weak derivative on the whole open set.
+For the embedding into the completion, the weak identities can thus be tested there while the
+reflected derivative field continues to take values in the original target. -/
+theorem HasWeakFDerivOn.planarReflection_postcomp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {Ω : Opens ℂ} (A : F →L[ℝ] G)
+    (hΩ : ∀ z ∈ Ω, z.im < 0 → ∀ j : Fin k, imDilation (higherReflectionNode j) z ∈ Ω)
+    {Dg : ℂ → ℂ →L[ℝ] F}
+    (hgW : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
+      (fun z ↦ A (g z)) (fun z ↦ A.comp (Dg z)))
+    (hg : MemLpLoc 1 ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) g)
+    (hDg : MemLpLoc 1 ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg) (hd : ∑ j, d j = 1) :
+    HasWeakFDerivOn volume Ω (fun z ↦ A (TauCeti.planarReflection d g z))
+      (fun z ↦ A.comp (planarReflectionFDeriv d Dg z)) := by
+  have href := hgW.planarReflection hΩ (hg.clm_comp A)
+    (hDg.clm_comp (ContinuousLinearMap.compL ℝ ℂ F G A)) hd
+  convert href using 1
+  · funext z
+    exact map_planarReflection A d g z
+  · funext z
+    exact comp_planarReflectionFDeriv A d Dg z
 
 /-! ### Higher-order Sobolev membership -/
 

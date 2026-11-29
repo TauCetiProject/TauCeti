@@ -46,6 +46,8 @@ has reflected representatives with one common bound on each relatively compact s
 
 ## Main declarations
 
+* `TauCeti.eLpNorm_planarReflectionFDeriv_le`: the bound for the exact reflected derivative field
+  in the original target norm, including incomplete targets.
 * `TauCeti.weakDerivChainLe_planarReflection`: the all-order bound for the reflection with
   arbitrary weights.
 * `TauCeti.MemWkpLoc.planarReflection_higherReflectionCoeff_bound`,
@@ -147,6 +149,34 @@ private theorem IsContractedReflection.eLpNorm_le {p : ℝ≥0∞} (hp : 1 ≤ p
       by_cases hg : AEStronglyMeasurable g (volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
       · rw [eLpNorm_norm _ hg]
       · simp [eLpNorm_of_not_aestronglyMeasurable hg]
+
+/-- The exact reflected derivative field obeys the reflection bound in the original target norm.
+Precomposition by the node dilations has norm at most one on the space of continuous linear maps.
+The result applies to incomplete targets and to all exponents `1 ≤ p ≤ ∞`. -/
+theorem eLpNorm_planarReflectionFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) {Ω : Opens ℂ}
+    (hΩ : ∀ z ∈ Ω, z.im < 0 → ∀ j : Fin k, imDilation (higherReflectionNode j) z ∈ Ω)
+    (d : Fin k → ℝ) {Dg : ℂ → ℂ →L[ℝ] F}
+    (hDg : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg) :
+    eLpNorm (planarReflectionFDeriv d Dg) p (volume.restrict (Ω : Set ℂ)) ≤
+      planarReflectionBound d p *
+        eLpNorm Dg p (volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) := by
+  let T (j : Fin k) : (ℂ →L[ℝ] F) →L[ℝ] ℂ →L[ℝ] F :=
+    (ContinuousLinearMap.compL ℝ ℂ ℂ F).flip (imDilation (higherReflectionNode j))
+  have hT (j : Fin k) : ‖T j‖ ≤ 1 := by
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun L ↦ ?_
+    change ‖L.comp (imDilation (higherReflectionNode j))‖ ≤ 1 * ‖L‖
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
+      simpa only [mul_one, one_mul] using
+        mul_le_mul_of_nonneg_left (norm_imDilation_higherReflectionNode_le j) (norm_nonneg L))
+  have href : IsContractedReflection Ω d (planarReflectionFDeriv d Dg) Dg :=
+    ⟨ae_restrict_of_forall_mem
+        (Ω.isOpen.measurableSet.inter (measurableSet_lt measurable_const measurable_im))
+        fun _ hz ↦ planarReflectionFDeriv_of_nonneg _ _ hz.2.le,
+      T, hT, ae_restrict_of_forall_mem
+        (Ω.isOpen.measurableSet.inter (measurableSet_lt measurable_im measurable_const))
+        fun _ hz ↦ planarReflectionFDeriv_of_neg _ _ hz.2⟩
+  exact href.eLpNorm_le hp hΩ
+    ((hDg.planarReflectionFDeriv hΩ d).aestronglyMeasurable_restrict Ω.isOpen.isLocallyClosed)
 
 /-- **Weak derivatives of a reflection up to contractions.** If `f` is a reflection of `g` up to
 contractions, then every weak derivative of `f` on `Ω` is a reflection up to contractions of every
