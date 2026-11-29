@@ -567,24 +567,6 @@ section PointwiseConvolution
 
 variable [T2Space G]
 
-/-- Any continuous map from a σ-compact Hausdorff product into a pseudometrizable space is strongly
-measurable with respect to the product σ-algebra. -/
-private theorem stronglyMeasurable_prod_of_continuous {X E : Type*}
-    [TopologicalSpace X] [SigmaCompactSpace X] [T2Space X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
-    {ψ : X × X → E} (hψ : Continuous ψ) : StronglyMeasurable ψ := by
-  borelize E
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨?_, ?_⟩
-  · have hm : @Measurable (X × X) E Prod.instMeasurableSpace (borel E) ψ := by
-      rw [← TauCeti.baire_eq_borel (X := E)]
-      exact hψ.measurable_baire_prod_of_sigmaCompact
-    exact hm
-  · obtain ⟨K, hK, hcover⟩ := isSigmaCompact_univ (X := X × X)
-    have hrange : Set.range ψ = ⋃ n, ψ '' K n := by
-      rw [← Set.image_univ, ← hcover, Set.image_iUnion]
-    rw [hrange]
-    exact .iUnion fun n => ((hK n).image hψ).isSeparable
-
 /-- Simultaneously enclose `f`, `g`, and `ω.convolutionL1 μ f g` inside one σ-compact open
 subgroup outside which all three vanish `μ`-almost everywhere. -/
 private theorem exists_openSubgroup_isSigmaCompact_convolution_triple (f g : Lp A 1 μ) :
@@ -649,7 +631,7 @@ theorem coeFn_convolutionL1 (f g : Lp A 1 μ) :
         (ab.1 * α (q.2 : G) ab.2)
     have hΦ_meas (ab : A × A) : AEStronglyMeasurable (fun q : H × H => Φ q ab)
         ((ν.restrict s₀).prod ν) := by
-      refine (stronglyMeasurable_prod_of_continuous ?_).aestronglyMeasurable
+      refine (Continuous.stronglyMeasurable_prod_of_sigmaCompact ?_).aestronglyMeasurable
       have h1 : Continuous fun q : H × H => (q.2 : G) :=
         continuous_subtypeVal.comp continuous_snd
       have h2 : Continuous fun q : H × H => ((q.2⁻¹ * q.1 : H) : G) :=

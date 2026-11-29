@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Normed.Operator.Completion
-public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1
+public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Basic
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 
 /-!

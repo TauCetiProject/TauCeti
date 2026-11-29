@@ -10,7 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Hom
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.CompactlySupported
-public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1
+public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Basic
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod

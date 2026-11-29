@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Algebra
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Normed
 public import TauCeti.Analysis.CStarAlgebra.Completion
 public import TauCeti.Analysis.Normed.Operator.Completion
-public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1Completion
+public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
 public import TauCeti.Topology.Algebra.Star.Completion
 public import TauCeti.Topology.Algebra.UniformRing
 
@@ -65,10 +65,12 @@ private theorem untwistLIE_symm_eq_untwistRingEquiv_symm (f : ConvolutionAlgebra
 def untwistRingEquivL1 :
     Completion (TwistedConvolutionAlgebra (1 : CentralCocycle α) μ) ≃+*
       Completion (ConvolutionAlgebra α μ) where
-  __ := (untwistLIE α μ).completion
+  toFun := (untwistLIE α μ).completion
+  invFun := (untwistLIE α μ).completion.symm
+  left_inv := (untwistLIE α μ).completion.left_inv
+  right_inv := (untwistLIE α μ).completion.right_inv
+  map_add' := (untwistLIE α μ).completion.map_add
   map_mul' x y := by
-    change (untwistLIE α μ).completion (x * y) =
-      (untwistLIE α μ).completion x * (untwistLIE α μ).completion y
     rw [LinearIsometryEquiv.coe_completion]
     exact Completion.map_mul (untwistLIE α μ).isometry.uniformContinuous
       (fun a b => by

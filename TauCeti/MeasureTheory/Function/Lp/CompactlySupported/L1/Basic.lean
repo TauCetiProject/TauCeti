@@ -32,7 +32,7 @@ We develop once for all tagged spaces:
 
 Density of `toL1` and the isometric completion equivalence `completionEquivL1` with `Lp E 1 μ`
 are proved separately in
-`TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1Completion`.
+`TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion`.
 -/
 
 public section

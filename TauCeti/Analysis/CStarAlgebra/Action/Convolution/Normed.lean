@@ -31,7 +31,7 @@ Haar measure, and the completion `UniformSpace.Completion (ConvolutionAlgebra α
 and ⋆-ring with isometric star.
 
 Separately, the linear `L¹` completion identification in
-`TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1Completion` requires only a weakly locally
+`TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion` requires only a weakly locally
 compact `R₁` Borel space with a measure finite on compact sets and inner regular on sets of finite
 measure, without local compactness or left invariance.
 

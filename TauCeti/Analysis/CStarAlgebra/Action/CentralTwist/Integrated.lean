@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Algebra
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Completion
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Covariant
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Star
-public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1Completion
+public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Hom
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
