@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
-public import TauCeti.Geometry.Lie.Exponential.Matrix.SkewAdjoint
+public import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialOrthogonal
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.Algebra.Lie.BaseChange.Basic
