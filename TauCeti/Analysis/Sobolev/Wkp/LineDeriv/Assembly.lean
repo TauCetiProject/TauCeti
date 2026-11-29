@@ -10,8 +10,12 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 /-!
 # Quantitative Sobolev assembly from directional derivatives
 
-The highest weak derivative is estimated by grouping its scalar components according to their
-first direction. Summing the resulting bounds through the orders gives a graph norm estimate.
+Given `W^{k,p}` witnesses for the weak derivatives of an `Lᵖ` function along an orthonormal
+basis, quantitative assembly produces a `W^{k+1,p}` witness with the same `Lᵖ` value.
+In dimension `n`, the highest weak derivative is bounded by `n^k` times the sum of the
+witness norms. The graph norm is bounded by the value norm plus that sum multiplied by
+`1 + n + ⋯ + n^k`. These bounds apply for `1 ≤ p ≤ ∞` and give the reconstruction
+estimate needed for uniform bounds on Sobolev products and quotients.
 -/
 
 public section
@@ -98,9 +102,9 @@ theorem exists_value_eq_and_norm_le_of_forall_hasWeakLineDerivOn
         ∑ i, ‖d i‖ := by
   obtain ⟨w, hw⟩ := exists_value_eq_of_forall_hasWeakLineDerivOn b u k fun i => ⟨d i, hd i⟩
   have heq (i : ι) : lineDerivL (b i) k w = d i := by
-    have hi := hasWeakLineDerivOn_lineDerivL (b i) k w
-    rw [hw] at hi
-    exact ext k (Lp.ext (hi.ae_eq (hd i)))
+    apply lineDerivL_eq_of_hasWeakLineDerivOn
+    rw [hw]
+    exact hd i
   refine ⟨w, hw, ?_, ?_⟩
   · simpa only [heq] using norm_iteratedGradient_le_sum_norm_lineDerivL b k w
   · simpa only [heq, hw] using norm_le_norm_value_add_sum_norm_lineDerivL b k w
