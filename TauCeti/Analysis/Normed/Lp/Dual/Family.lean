@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Dual
 public import Mathlib.Analysis.Normed.Operator.Mul
+public import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.MapCLM
 import TauCeti.Analysis.Normed.Operator.Norming
 
@@ -21,7 +22,11 @@ Neither completeness of the fibres nor countability of the index type is needed.
 The equivalence is `lp.strongDualEquiv`, whose forward map is Mathlib's `lp.dualPairing`.
 Evaluate it with `lp.strongDualEquiv_apply`, or with `lp.strongDualEquiv_apply_single` on
 coordinate vectors; recover the representing family of a functional with
-`lp.strongDualEquiv_symm_apply`, which restricts it to each summand. The norm identity
+`lp.strongDualEquiv_symm_apply`, which restricts it to each summand. A family supported in one
+coordinate `i`, with entry `g`, corresponds to the functional `g ∘ evalᵢ`
+(`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). For scalar fibres,
+the inverse agrees with the inverse of `lp.dualEquiv`
+(`lp.strongDualEquiv_symm_apply_eq_toSpanSingleton`). The norm identity
 `ContinuousLinearMap.norm_rpow_eq_tsum_norm_comp_lp_single_rpow` computes the norm of a
 functional from these restrictions. The coordinate estimates build on the scalar duality
 estimates in `TauCeti.Analysis.Normed.Lp.Dual`.
@@ -177,6 +182,35 @@ theorem strongDualEquiv_symm_apply (hq : q ≠ ∞) (f : StrongDual 𝕜 (lp E q
     ((strongDualEquiv 𝕜 E p q hq).apply_symm_apply f)
   rw [strongDualEquiv_apply_single] at h
   simpa only [ContinuousLinearMap.comp_apply, singleContinuousLinearMap_apply] using h
+
+/-- A family supported in the coordinate `i`, with entry `g`, corresponds to the functional
+`g ∘ evalᵢ`. -/
+@[simp]
+theorem strongDualEquiv_lp_single (hq : q ≠ ∞) (i : ι) (g : StrongDual 𝕜 (E i)) :
+    strongDualEquiv 𝕜 E p q hq (lp.single p i g) = g.comp (evalCLM 𝕜 E q i) := by
+  refine ext_continuousLinearMap hq fun j ↦ ContinuousLinearMap.ext fun x ↦ ?_
+  by_cases hij : j = i
+  · subst hij
+    simp [evalCLM_apply]
+  · simp [evalCLM_apply, Ne.symm hij]
+
+/-- Composing a functional `g` on `E i` with the coordinate evaluation at `i` corresponds to the
+family supported in the coordinate `i`, with entry `g`. -/
+@[simp]
+theorem strongDualEquiv_symm_comp_evalCLM (hq : q ≠ ∞) (i : ι) (g : StrongDual 𝕜 (E i)) :
+    (strongDualEquiv 𝕜 E p q hq).symm (g.comp (evalCLM 𝕜 E q i)) = lp.single p i g :=
+  (strongDualEquiv 𝕜 E p q hq).symm_apply_eq.2 (strongDualEquiv_lp_single hq i g).symm
+
+omit [DecidableEq ι] in
+/-- For the scalar fibres `E i = 𝕜`, the coordinate functionals of `Φ` are the multiplications by
+its scalar coordinates under `lp.dualEquiv`. -/
+theorem strongDualEquiv_symm_apply_eq_toSpanSingleton (hq : q ≠ ∞)
+    (Φ : StrongDual 𝕜 (lp (fun _ : ι ↦ 𝕜) q)) (i : ι) :
+    (strongDualEquiv 𝕜 (fun _ : ι ↦ 𝕜) p q hq).symm Φ i =
+      ContinuousLinearMap.toSpanSingleton 𝕜 ((dualEquiv 𝕜 ι p q hq).symm Φ i) := by
+  classical
+  ext
+  simp
 
 end lp
 
