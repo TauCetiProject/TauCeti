@@ -9,7 +9,10 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
 
 /-!
-# Powers of the generator of a quadratic algebra
+# Casts and powers in quadratic algebras
+
+`QuadraticAlgebra.algEquiv_cast_apply` computes Mathlib's indexed `AlgEquiv.cast` by
+preserving both coordinates.
 
 For the quadratic algebra `R[√r]` over any commutative semiring, powers of the generator
 alternate between scalars at even exponents and scalar multiples of the generator at odd
@@ -19,6 +22,15 @@ exponents. These formulas include exponent zero and do not require finite-field 
 public section
 
 namespace QuadraticAlgebra
+
+/-- Casting along an equality of indices leaves the two coefficients of a quadratic algebra
+element unchanged. -/
+theorem algEquiv_cast_apply {R ι : Type*} [CommSemiring R] {a b : ι → R} {i j : ι}
+    (z : QuadraticAlgebra R (a i) (b i)) (h : i = j) :
+    AlgEquiv.cast (R := R) (A := fun k ↦ QuadraticAlgebra R (a k) (b k)) h z =
+      (⟨z.re, z.im⟩ : QuadraticAlgebra R (a j) (b j)) := by
+  subst j
+  simp only [AlgEquiv.cast_apply, cast_eq, mk_eta]
 
 /-- For odd `n`, the `n`-th power of the generator of `R[√r]` is `r ^ (n / 2) • ω`. -/
 theorem omega_pow_of_odd {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : Odd n) :

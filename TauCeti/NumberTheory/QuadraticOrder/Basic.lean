@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.FundamentalDiscriminant
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.QuadraticAlgebra.Int
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 
 /-!
 # Integral orders in rational quadratic algebras
@@ -249,40 +250,29 @@ square-root model via the change of generator `ω ↦ (D + √D)/2`. -/
 def algEquivRat (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ) ≃ₐ[ℚ]
       QuadraticAlgebra ℚ (D : ℚ) 0 :=
-  Eq.ndrec (motive := fun d ↦
-    QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ) ≃ₐ[ℚ] QuadraticAlgebra ℚ d 0)
-    (algEquivDiscrZero _ _) (by rw [discr_intCast, parameter_discr D hD])
+  (algEquivDiscrZero _ _).trans
+    (AlgEquiv.cast (A := fun d : ℚ ↦ QuadraticAlgebra ℚ d 0)
+      (by rw [discr_intCast, parameter_discr D hD]))
 
 /-- The rational change of generator sends the integral-model generator to `(D + √D)/2`. -/
 @[simp] theorem algEquivRat_omega (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     algEquivRat D hD ω = generator D := by
-  rw [algEquivRat]
-  generalize_proofs hd
-  let a : ℚ := (((D - D ^ 2) / 4 : ℤ) : ℚ)
-  let b : ℚ := (D : ℚ)
-  let e := algEquivDiscrZero a b
-  suffices ∀ (d : ℚ) (h : discr a b = d),
-      (h ▸ e : QuadraticAlgebra ℚ a b ≃ₐ[ℚ] QuadraticAlgebra ℚ d 0) ω = ⟨b / 2, 1 / 2⟩ by
-    exact this _ hd
-  rintro _ rfl
-  ext <;> simp only [e, algEquivDiscrZero_re, algEquivDiscrZero_im, re_omega, im_omega,
-    zero_add, invOf_eq_inv, div_eq_mul_inv, one_mul, mul_comm]
+  rw [algEquivRat, AlgEquiv.trans_apply, algEquiv_cast_apply]
+  ext <;> simp only [generator_re, generator_im, algEquivDiscrZero_re, algEquivDiscrZero_im,
+    re_omega, im_omega, zero_add, invOf_eq_inv, div_eq_mul_inv, one_mul, mul_comm]
 
 /-- The inverse rational change of generator sends the square root to `2 • ω - D`. -/
 @[simp] theorem algEquivRat_symm_omega (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     (algEquivRat D hD).symm ω = (2 : ℚ) • ω - (D : ℚ) • 1 := by
-  rw [algEquivRat]
-  generalize_proofs hd
-  let a : ℚ := (((D - D ^ 2) / 4 : ℤ) : ℚ)
-  let b : ℚ := (D : ℚ)
-  let e := algEquivDiscrZero a b
-  suffices ∀ (d : ℚ) (h : discr a b = d),
-      (h ▸ e : QuadraticAlgebra ℚ a b ≃ₐ[ℚ] QuadraticAlgebra ℚ d 0).symm ω =
-        (2 : ℚ) • ω - b • 1 by
-    exact this _ hd
-  rintro _ rfl
-  ext <;> simp only [e, algEquivDiscrZero_symm_re, algEquivDiscrZero_symm_im, re_omega, im_omega,
-    re_sub, im_sub, re_smul, im_smul, re_one, im_one, smul_eq_mul, mul_one, mul_zero, sub_zero]
+  rw [algEquivRat, AlgEquiv.symm_trans_apply]
+  calc
+    _ = (algEquivDiscrZero _ _).symm ω := by
+      apply congrArg _
+      rw [AlgEquiv.symm_apply_eq, algEquiv_cast_apply]
+      ext <;> simp only [re_omega, im_omega]
+    _ = _ := by
+      ext <;> simp only [algEquivDiscrZero_symm_re, algEquivDiscrZero_symm_im, re_omega, im_omega,
+        re_sub, im_sub, re_smul, im_smul, re_one, im_one, smul_eq_mul, mul_one, mul_zero, sub_zero]
 
 /-- Rational base change followed by the change of generator is the integral-model embedding. -/
 theorem algEquivRat_comp_baseChange (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
