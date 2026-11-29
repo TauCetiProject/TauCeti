@@ -14,13 +14,12 @@ import TauCeti.Analysis.RCLike.Basic
 # Integral measures on complex characters
 
 A function on a set of characters is an integral measure if one finitely supported element of
-`MonoidAlgebra R G` represents the function by evaluation at every character in the set.
+`MonoidAlgebra R G` represents the function via `MonoidAlgebra.lift` at every character in the set.
 When the coefficient subring is closed under complex conjugation and the characters are unitary,
 conjugating coefficients and inverting basis elements represents complex conjugation.
 
 ## Main declarations
 
-* `MonoidAlgebra.characterEval` evaluates a monoid-algebra element at a complex character.
 * `MonoidAlgebra.IsIntegralMeasure` is closed under algebra operations, conjugation, and squared
   modulus.
 
@@ -35,36 +34,18 @@ public noncomputable section
 
 namespace MonoidAlgebra
 
-/-- Evaluate an `R`-coefficient monoid algebra at a unit-valued character. -/
-def characterEval (R : Subring ℂ) {G : Type*} [Monoid G] (χ : G →* ℂˣ) :
-    MonoidAlgebra R G →ₐ[R] ℂ :=
-  MonoidAlgebra.lift R ℂ G ((Units.coeHom ℂ).comp χ)
-
-/-- Evaluating one basis term multiplies its coefficient by the character value. -/
-@[simp]
-theorem characterEval_single (R : Subring ℂ) {G : Type*} [Monoid G]
-    (χ : G →* ℂˣ) (g : G) (c : R) :
-    characterEval R χ (MonoidAlgebra.single g c) = (c : ℂ) * (χ g : ℂ) := by
-  rw [characterEval, MonoidAlgebra.lift_single, Algebra.smul_def]
-  rfl
-
-/-- Character evaluation is the sum of the weighted character values over the support. -/
-theorem characterEval_apply (R : Subring ℂ) {G : Type*} [Monoid G]
-    (χ : G →* ℂˣ) (μ : MonoidAlgebra R G) :
-    characterEval R χ μ = μ.coeff.sum (fun g c ↦ (c : ℂ) * (χ g : ℂ)) :=
-  MonoidAlgebra.lift_apply' _ _
-
 /-- A character function is an integral measure if it is the evaluation of one integral
 monoid-algebra element throughout `S`. -/
 def IsIntegralMeasure (R : Subring ℂ) {G : Type*} [Monoid G]
     (S : Set (G →* ℂˣ)) (F : (G →* ℂˣ) → ℂ) : Prop :=
-  ∃ μ : MonoidAlgebra R G, ∀ ϑ ∈ S, F ϑ = characterEval R ϑ μ
+  ∃ μ : MonoidAlgebra R G, ∀ ϑ ∈ S, F ϑ = MonoidAlgebra.lift R ℂ G ((Units.coeHom ℂ).comp ϑ) μ
 
 /-- An integral measure is represented by one monoid-algebra element on all of `S`. -/
 theorem isIntegralMeasure_iff {R : Subring ℂ} {G : Type*} [Monoid G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ} :
     IsIntegralMeasure R S F ↔
-      ∃ μ : MonoidAlgebra R G, ∀ ϑ ∈ S, F ϑ = characterEval R ϑ μ :=
+      ∃ μ : MonoidAlgebra R G, ∀ ϑ ∈ S,
+        F ϑ = MonoidAlgebra.lift R ℂ G ((Units.coeHom ℂ).comp ϑ) μ :=
   (Iff.rfl)
 
 /-- The zero character function is evaluation of the zero measure. -/
@@ -160,10 +141,10 @@ theorem IsIntegralMeasure.conj {R : Subring ℂ} {G : Type*} [Group G]
   let χ := (Units.coeHom ℂ).comp ϑ
   let χu := χ.codRestrict (unitary ℂ) fun u ↦
     TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hS ϑ hϑ u)
-  have heval : (starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) = characterEval R ϑ := by
+  have heval : (starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) = MonoidAlgebra.lift R ℂ G χ := by
     apply MonoidAlgebra.algHom_ext
     · intro g
-      simp [χu, χ]
+      simp [χu, MonoidAlgebra.lift_single]
     · exact Subsingleton.elim _ _
   rw [Pi.star_apply, hμ ϑ hϑ]
   have hstar := (map_star (starLift R G ℂ χu) μ).symm
