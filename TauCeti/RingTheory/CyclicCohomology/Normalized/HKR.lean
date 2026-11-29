@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
 import Mathlib.Algebra.Module.ULift
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Derivation
 
 /-!
 # The Hochschild–Kostant–Rosenberg projection
@@ -105,33 +106,6 @@ theorem hkrProjection_oneEquiv_tensor (a : Fin 2 → A) :
   simp
 
 
-private theorem wedgeD_contractNth (n : ℕ) (j : Fin n) (v : Fin (n + 1) → A) :
-    exteriorPower.ιMulti A n (KaehlerDifferential.D R A ∘ Fin.contractNth j.castSucc (· * ·) v) =
-      v j.castSucc • exteriorPower.ιMulti A n (KaehlerDifferential.D R A ∘ j.castSucc.removeNth v) +
-        v j.succ • exteriorPower.ιMulti A n (KaehlerDifferential.D R A ∘ j.succ.removeNth v) := by
-  cases n with
-  | zero => exact Fin.elim0 j
-  | succ n =>
-    classical
-    let D := KaehlerDifferential.D R A
-    let w := (exteriorPower.ιMulti A (n + 1) :
-      (Ω[A⁄R]) [⋀^Fin (n + 1)]→ₗ[A] ⋀[A]^(n + 1) (Ω[A⁄R]))
-      |>.toMultilinearMap
-    -- Use the multilinear presentation of the same exterior product to distribute one slot.
-    change w (D ∘ Fin.contractNth j.castSucc (· * ·) v) =
-      v j.castSucc • w (D ∘ j.castSucc.removeNth v) + v j.succ • w (D ∘ j.succ.removeNth v)
-    rw [Fin.contractNth_castSucc_eq_update_removeNth_succ, Function.comp_update, D.leibniz,
-      w.map_update_add, w.map_update_smul, w.map_update_smul]
-    have hleft : update (D ∘ j.succ.removeNth v) j (D (v j.succ)) =
-        D ∘ j.castSucc.removeNth v := by
-      rw [← Function.comp_update, Fin.update_removeNth_succ_eq_removeNth_castSucc]
-    have hright : update (D ∘ j.succ.removeNth v) j (D (v j.castSucc)) =
-        D ∘ j.succ.removeNth v := by
-      rw [update_eq_self_iff]
-      simp only [Function.comp_apply, Fin.removeNth_apply, Fin.succAbove_succ_self]
-    rw [hleft, hright]
-    simp only [RingHom.id_apply]
-
 private def hkrDeleted (n : ℕ) (a : Fin (n + 2) → A) (j : Fin (n + 1)) :
     ⋀[A]^n (Ω[A⁄R]) :=
   (a 0 * a j.succ) •
@@ -160,7 +134,8 @@ private theorem hkrProjection_innerFace (n : ℕ) (a : Fin (n + 2) → A) (j : F
   conv_lhs => rw [← Fin.cons_self_tail a]
   rw [Fin.contractNth_succ_cons, hkrProjection_tensor]
   simp only [Fin.cons_zero, Fin.cons_succ]
-  have hw := congrArg (fun w ↦ a 0 • w) (wedgeD_contractNth R A n j (Fin.tail a))
+  have hw := congrArg (fun w ↦ a 0 • w)
+    ((KaehlerDifferential.D R A).ιMulti_comp_contractNth n j (Fin.tail a))
   simpa only [Function.comp_def, hkrDeleted, smul_add, smul_smul, Fin.tail, Fin.succ_castSucc]
     using hw
 
