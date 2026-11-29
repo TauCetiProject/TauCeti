@@ -20,11 +20,11 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 The natural reduction map `SL₂(ℤ) → SL₂(ℤ/dℤ)` is surjective (strong approximation for
 `SL₂`; Shimura §1.6, Serre Ch. VII) — jointly so at two coprime moduli, by the Chinese
-remainder theorem — and the base-change map `SL(n, R) → GL(n, S)` commutes with
-negation, sending `-I` to `-I`. Basic coordinate descriptions for `SL₂` and its image under
-`mapGL` are also recorded here for downstream matrix computations, together with what the
-determinant says about a matrix with a prescribed bottom row `(c, d)`: it is the Bézout relation
-`a d - b c = 1` for the top row `(a, b)`.
+remainder theorem — and for `n` of even cardinality the base-change map
+`SL(n, R) → GL(n, S)` commutes with negation, sending `-I` to `-I`. Basic coordinate
+descriptions for `SL₂` and its image under `mapGL` are also recorded here for downstream matrix
+computations, together with what the determinant says about a matrix with a prescribed bottom row
+`(c, d)`: it is the Bézout relation `a d - b c = 1` for the top row `(a, b)`.
 
 `mem_center_iff_eq_one_or_eq_neg_one` pins down `±I` itself, which is what the base-change
 statement moves around:
@@ -66,7 +66,7 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
 * `Matrix.SpecialLinearGroup.map_neg` and `Matrix.SpecialLinearGroup.map_neg_one`:
-  `map f (-g) = -map f g`, in particular `map f (-1) = -1`.
+  for `n` of even cardinality, `map f (-g) = -map f g`, in particular `map f (-1) = -1`.
 * `Matrix.SpecialLinearGroup.mapGL_neg` and `Matrix.SpecialLinearGroup.mapGL_neg_one`:
   `mapGL S (-g) = -mapGL S g`, in particular `mapGL S (-1) = -1`.
 * `Matrix.SpecialLinearGroup.toGL_neg_one`, `Matrix.SpecialLinearGroup.neg_one_eq_one_iff` and
@@ -375,14 +375,15 @@ theorem coe_centerMulEquivRootsOfUnityFin_symm_apply (n : ℕ) (hn : 0 < n)
   rw [coe_centerMulEquivRootsOfUnityFin_apply] at h
   exact h
 
-/-- Scalar extension `SL(n, R) →* SL(n, S)` commutes with negation. -/
+/-- For `n` of even cardinality, scalar extension `SL(n, R) →* SL(n, S)` commutes with negation. -/
 @[simp]
 protected lemma map_neg {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
     [Fact (Even (Fintype.card n))] (f : R →+* S) (g : SpecialLinearGroup n R) :
     map f (-g) = -map f g :=
   Subtype.ext <| f.mapMatrix.map_neg (g : Matrix n n R)
 
-/-- `-I` maps to `-I` under scalar extension `SL(n, R) →* SL(n, S)`. -/
+/-- For `n` of even cardinality, `-I` maps to `-I` under scalar extension
+`SL(n, R) →* SL(n, S)`. -/
 lemma map_neg_one {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
     [Fact (Even (Fintype.card n))] (f : R →+* S) :
     map f (-1 : SpecialLinearGroup n R) = -1 := by

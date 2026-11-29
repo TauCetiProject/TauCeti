@@ -212,21 +212,14 @@ private theorem of_normal_map_eq_top {H K N : Subgroup G} (hH : H.IsSubnormal)
     (hKH : K ≤ H) [(K.subgroupOf H).Normal] (e : (H ⧸ K.subgroupOf H) ≃* S)
     (htop : (N.subgroupOf H).map (QuotientGroup.mk' (K.subgroupOf H)) = ⊤) :
     HasSubnormalSection N S := by
-  let α : H.subgroupOf N →* H :=
-    (N.subtype.comp (H.subgroupOf N).subtype).codRestrict H fun x ↦ by
-      rw [MonoidHom.comp_apply, Subgroup.coe_subtype, Subgroup.coe_subtype]
-      exact Subgroup.mem_subgroupOf.mp x.property
+  let α : H.subgroupOf N →* H := N.subtype.subgroupComap H
   let ω := (QuotientGroup.mk' (K.subgroupOf H)).comp α
   have hω_surj : Function.Surjective ω := fun q ↦ by
     rcases mem_map.mp (htop.symm ▸ mem_top q) with ⟨y, hyN, rfl⟩
     refine ⟨⟨⟨y.val, Subgroup.mem_subgroupOf.mp hyN⟩, Subgroup.mem_subgroupOf.mpr y.property⟩, ?_⟩
-    simp only [ω, α, MonoidHom.comp_apply, QuotientGroup.mk'_apply, MonoidHom.codRestrict_apply,
-      Subgroup.coe_subtype]
-  have hker : ω.ker = (K.subgroupOf N).subgroupOf (H.subgroupOf N) := by
-    rw [← MonoidHom.comap_ker, QuotientGroup.ker_mk']
-    ext x
-    simp only [Subgroup.mem_comap, Subgroup.mem_subgroupOf, α, MonoidHom.codRestrict_apply,
-      MonoidHom.comp_apply, Subgroup.coe_subtype]
+    exact congrArg QuotientGroup.mk (Subtype.ext rfl)
+  have hker : ω.ker = (K.subgroupOf N).subgroupOf (H.subgroupOf N) :=
+    N.subtype.ker_mk'_comp_subgroupComap K H
   have hKNN : ((K.subgroupOf N).subgroupOf (H.subgroupOf N)).Normal := hker ▸ ω.normal_ker
   exact ⟨H.subgroupOf N, K.subgroupOf N, hH.subgroupOf, subgroupOf_mono N hKH, hKNN,
     ⟨(QuotientGroup.liftEquiv _ (φ := ω) hω_surj hker.symm).trans e⟩⟩

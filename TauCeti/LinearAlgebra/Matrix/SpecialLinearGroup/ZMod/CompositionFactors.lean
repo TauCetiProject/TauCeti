@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.Projectivization.PSL.Simple
 /-!
 # Composition factors of `SL₂(ℤ/Nℤ)` and non-isomorphism with alternating groups
 
-This file classifies the nonabelian simple subnormal sections of `SL₂(ℤ/Nℤ)` (`N ≠ 0`) and rules
-out alternating groups of degree `≥ 6`:
+This file gives a necessary condition on the nonabelian simple subnormal sections of
+`SL₂(ℤ/Nℤ)` (`N ≠ 0`) and rules out alternating groups of degree `≥ 6`:
 
 * `Matrix.SpecialLinearGroup.exists_prime_dvd_psl_mulEquiv_of_hasSubnormalSection`: every
   nonabelian simple subnormal section of `SL₂(ℤ/Nℤ)` (`N ≠ 0`) is isomorphic to `PSL₂(𝔽_ℓ)` for
@@ -42,9 +42,9 @@ open scoped MatrixGroups
 
 namespace Matrix.SpecialLinearGroup
 
-/-- **Classification of nonabelian simple composition factors of `SL₂(ℤ/Nℤ)`.** For `N ≠ 0`,
-every nonabelian simple group `S` occurring as a subnormal section of `SL₂(ℤ/Nℤ)` is isomorphic to
-`PSL₂(𝔽_ℓ)` for a prime `ℓ ≥ 5` dividing `N`. -/
+/-- **Necessary condition on nonabelian simple composition factors of `SL₂(ℤ/Nℤ)`.** For
+`N ≠ 0`, every nonabelian simple group `S` occurring as a subnormal section of `SL₂(ℤ/Nℤ)` is
+isomorphic to `PSL₂(𝔽_ℓ)` for a prime `ℓ ≥ 5` dividing `N`. -/
 theorem exists_prime_dvd_psl_mulEquiv_of_hasSubnormalSection {N : ℕ} (hN : N ≠ 0) {S : Type*}
     [Group S] [IsSimpleGroup S] (hnc : ¬ IsMulCommutative S)
     (hS : TauCeti.HasSubnormalSection SL(2, ZMod N) S) :

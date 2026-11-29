@@ -18,16 +18,17 @@ and the `n`-th roots of unity in `R`.
 ## Main results
 
 * `Matrix.ProjectiveSpecialLinearGroup.card_mul_card_rootsOfUnity`: for `0 < n`,
-  `|PSL(n, R)| · |rootsOfUnity n R| = |SL(n, R)|`.
+  `Nat.card PSL(Fin n, R) * Nat.card (rootsOfUnity n R) = Nat.card SL(Fin n, R)`
+  (both sides are `0` when `SL(Fin n, R)` is infinite).
 -/
 
 public section
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
-/-- For `0 < n` and any commutative ring `R`, the order of `PSL(n, R)` times the number of
-`n`-th roots of unity in `R` equals the order of `SL(n, R)` (both sides are `0` when `SL(n, R)` is
-infinite). -/
+/-- For `0 < n` and any commutative ring `R`,
+`Nat.card (ProjectiveSpecialLinearGroup (Fin n) R) * Nat.card (rootsOfUnity n R) =`
+`Nat.card (SpecialLinearGroup (Fin n) R)` (both sides are `0` when `SL(n, R)` is infinite). -/
 theorem card_mul_card_rootsOfUnity (n : ℕ) (hn : 0 < n) (R : Type*) [CommRing R] :
     Nat.card (ProjectiveSpecialLinearGroup (Fin n) R) * Nat.card (rootsOfUnity n R) =
       Nat.card (SpecialLinearGroup (Fin n) R) := by

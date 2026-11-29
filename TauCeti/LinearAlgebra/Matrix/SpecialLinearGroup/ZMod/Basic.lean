@@ -59,8 +59,9 @@ theorem zmodEquivPi_apply {n : Type*} [Fintype n] [DecidableEq n] {N : ℕ} (hN 
       (ZMod.equivPi N hN).toRingHom)
     (ZMod.castHom (Nat.ordProj_dvd N p) (ZMod (p ^ N.factorization p)))
 
-/-- **Strong approximation between finite levels**: whenever `M ∣ N`, the natural reduction
-`SL₂(ℤ/Nℤ) →* SL₂(ℤ/Mℤ)` is surjective. -/
+/-- **Surjectivity of reduction modulo a divisor**: whenever `M ∣ N`, the natural reduction
+`SL₂(ℤ/Nℤ) →* SL₂(ℤ/Mℤ)` is surjective (at `N = 0`, `ZMod 0 = ℤ`, so this is reduction from
+integral matrices `SL₂(ℤ)`). -/
 theorem map_zmod_castHom_surjective {M N : ℕ} (h : M ∣ N) :
     Function.Surjective
       (map (ZMod.castHom h (ZMod M)) : SL(2, ZMod N) →* SL(2, ZMod M)) := fun A ↦ by

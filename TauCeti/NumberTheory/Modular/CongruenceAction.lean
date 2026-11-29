@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.NumberTheory.Modular.Level
 import TauCeti.Algebra.Group.Hom.Lift
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
@@ -118,10 +117,8 @@ core of the full preimage `±Γ' = Γ'.liftSL`. -/
 theorem ker_permutationRepresentation_comp_mk' {β : Type*} (e : PSL(2, ℤ) ⧸ Γ' ≃ β) :
     (e.permutationRepresentation.comp (QuotientGroup.mk' (Subgroup.center SL(2, ℤ)))).ker =
       Γ'.liftSL.normalCore := by
-  rw [← MonoidHom.comap_ker, Equiv.ker_permutationRepresentation_quotient, Subgroup.liftSL_def,
-    Subgroup.normalCore_comap_of_forall_exists_mul_eq]
-  exact fun g ↦
-    (QuotientGroup.mk'_surjective _ g).imp fun _ hx ↦ ⟨1, one_mem _, by rw [mul_one, hx]⟩
+  rw [← MonoidHom.comap_ker, Equiv.ker_permutationRepresentation_quotient,
+    ← Subgroup.liftSL_def, Subgroup.normalCore_liftSL]
 
 omit [NeZero M] in
 /-- `Γ(M)` lies in the full preimage of `Γ'` exactly when it acts trivially on the cosets of

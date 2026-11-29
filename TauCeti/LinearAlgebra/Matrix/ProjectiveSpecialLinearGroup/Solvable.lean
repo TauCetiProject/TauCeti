@@ -36,9 +36,7 @@ theorem isSolvable_iff (n : Type*) [Fintype n] [DecidableEq n] (R : Type*) [Comm
   ⟨fun _ ↦ Group.isSolvable_of_subgroup_quotient
     (Subgroup.center (_root_.Matrix.SpecialLinearGroup n R)), fun _ ↦ inferInstance⟩
 
-/-- Over a finite field `F` with at most three elements, `PSL₂(F)` acts faithfully on the
-projective line `ℙ¹(F)` of cardinality `|F| + 1 ≤ 4`, hence embeds into a solvable symmetric group
-and is solvable. -/
+/-- Over a finite field `F` with `Nat.card F ≤ 3`, `PSL₂(F)` is solvable. -/
 theorem isSolvable_fin_two_of_natCard_le_three (F : Type*) [Field F] [Finite F]
     (hF : Nat.card F ≤ 3) : Group.IsSolvable PSL(2, F) := by
   have hcard : Nat.card (ℙ F (Fin 2 → F)) ≤ 4 := by
