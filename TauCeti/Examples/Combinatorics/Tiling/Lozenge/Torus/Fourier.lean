@@ -36,7 +36,7 @@ open TauCeti
 
 /-- The twisted root of `z^1 = (−1)^c` is `(−1)^c`. -/
 theorem twistedRoot_one (c : Fin 2) (j : Fin 1) : twistedRoot 1 c j = (-1) ^ (c : ℕ) := by
-  simpa using twistedRoot_pow c j
+  rw [← pow_one (twistedRoot 1 c j), twistedRoot_pow]
 
 /-- On the `1 × 1` torus the product formula gives `w₃ + (−1)^a w₂ + (−1)^b w₁`. -/
 example (w : Fin 3 → ℝ) (a b : Fin 2) :
@@ -58,10 +58,8 @@ theorem twistedRoot_two_zero (j : Fin 2) : twistedRoot 2 0 j = (-1) ^ (j : ℕ) 
 theorem twistedRoot_two_one (j : Fin 2) : twistedRoot 2 1 j = I * (-1) ^ (j : ℕ) := by
   rw [twistedRoot_def]
   congr 1
-  · rw [show (π : ℂ) * I * ((1 : Fin 2) : ℕ) / (2 : ℕ) = (π / 2 : ℝ) * I by
-        simp only [Fin.val_one, Nat.cast_one]; push_cast; ring,
-      exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]
-    simp
+  · rw [show (π : ℂ) * I * ((1 : Fin 2) : ℕ) / (2 : ℕ) = π / 2 * I by
+        simp only [Fin.val_one, Nat.cast_one]; push_cast; ring, Complex.exp_pi_div_two_mul_I]
   · rw [show 2 * (π : ℂ) * I / (2 : ℕ) = π * I by push_cast; ring, exp_pi_mul_I]
 
 /-- **`n₁ = n₂ = 2`, unit weights: the eigenvalues `3, 1, 1, −1` multiply to `det K₀₀ = −3`.** -/

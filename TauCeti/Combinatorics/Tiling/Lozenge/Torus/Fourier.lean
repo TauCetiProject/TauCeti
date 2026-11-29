@@ -38,8 +38,8 @@ nodes, hence invertible, so `det K_{ab}` is the product of the eigenvalues.
 
 * `TauCeti.twistedKasteleyn_mulVec_torusCharacter`: for `z₁^{n₁} = (−1)^a` and
   `z₂^{n₂} = (−1)^b`, `K_{ab} χ_{z₁,z₂} = (w₃ + w₂ z₁ + w₁ z₂⁻¹) χ_{z₁,z₂}`.
-* `TauCeti.twistedRoot_pow`, `TauCeti.twistedRoot_injective`: the `twistedRoot n c j` are `n`
-  distinct solutions of `z^n = (−1)^c`.
+* `TauCeti.twistedRoot_pow`, `TauCeti.twistedRoot_injective`, `TauCeti.range_twistedRoot`: the
+  `twistedRoot n c j` are the `n` distinct solutions of `z^n = (−1)^c`.
 * `TauCeti.det_twistedKasteleyn_typeWeight`:
   `det K_{ab} = ∏_{j₁, j₂} (w₃ + w₂ z₁(j₁) + w₁ z₂(j₂)⁻¹)` over the twisted roots.
 
@@ -85,42 +85,22 @@ private theorem pow_val_sub_one_mul_twist {n : ℕ} [NeZero n] {c : Fin 2} {z : 
     (hz : z ^ n = (-1) ^ (c : ℕ)) (i : Fin n) :
     (if (i : ℕ) = 0 then (-1) ^ (c : ℕ) else 1) * z ^ ((i - 1 : Fin n) : ℕ) =
       z⁻¹ * z ^ (i : ℕ) := by
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    rw [zero_pow (NeZero.ne n)] at hz
-    exact (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) hz.symm
-  have hiff : ((i - 1 : Fin n) : ℕ) + 1 = n ↔ (i : ℕ) = 0 := by
-    have hv := Fin.val_add (i - 1) 1
-    rw [sub_add_cancel, Fin.val_one', Nat.add_mod_mod] at hv
-    have hlt := (i - 1).isLt
-    constructor
-    · intro h
-      rw [hv, h, Nat.mod_self]
-    · intro h
-      rw [h] at hv
-      rcases (Nat.succ_le_of_lt hlt).lt_or_eq with h' | h'
-      · rw [Nat.mod_eq_of_lt h'] at hv
-        omega
-      · exact h'
-  have key := pow_val_add_one_mul_twist (c := c) hz (i - 1)
-  rw [sub_add_cancel] at key
-  have hs : ∀ s : ℂ, s * s = 1 → s * z ^ (i : ℕ) = z * z ^ ((i - 1 : Fin n) : ℕ) →
-      s * z ^ ((i - 1 : Fin n) : ℕ) = z⁻¹ * z ^ (i : ℕ) := fun s hs h => by
-    have e : z ^ (i : ℕ) = s * (z * z ^ ((i - 1 : Fin n) : ℕ)) := by
-      rw [← h, ← mul_assoc, hs, one_mul]
-    rw [e, ← mul_assoc, ← mul_assoc, mul_comm z⁻¹ s, mul_assoc s, inv_mul_cancel₀ hz0, mul_one]
-  have hsq : ∀ P : Prop, ∀ [Decidable P],
-      (if P then ((-1 : ℂ) ^ (c : ℕ)) else 1) * (if P then (-1) ^ (c : ℕ) else 1) = 1 := by
-    intro P _
-    split_ifs <;> simp [← pow_add, ← two_mul, pow_mul]
-  refine hs _ (hsq _) ?_
-  by_cases h : (i : ℕ) = 0
-  · have h' := hiff.2 h
-    simp only [h, h', ite_true] at key ⊢
-    exact key
-  · have h' : ¬ ((i - 1 : Fin n) : ℕ) + 1 = n := mt hiff.1 h
-    simp only [h, h', ite_false] at key ⊢
-    exact key
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
+  rw [Fin.coe_sub_one]
+  by_cases h : i = 0
+  · -- `i - 1` wraps around to the last index `m`, and `z^m (−1)^c = z⁻¹` since `z^{m+1} = (−1)^c`
+    subst h
+    have hsq : ((-1 : ℂ) ^ (c : ℕ)) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+    simp only [Fin.val_zero, ite_true, pow_zero, mul_one]
+    exact eq_inv_of_mul_eq_one_left (by linear_combination (-1 : ℂ) ^ (c : ℕ) * hz + hsq)
+  · -- otherwise `z^i = z z^{i-1}`
+    have hz0 : z ≠ 0 := by
+      rintro rfl
+      rw [zero_pow (Nat.succ_ne_zero m)] at hz
+      exact pow_ne_zero _ (neg_ne_zero.2 one_ne_zero) hz.symm
+    have hi : (i : ℕ) ≠ 0 := Fin.val_ne_zero_iff.2 h
+    rw [ite_eq_right hi, ite_eq_right h, one_mul, eq_comm, inv_mul_eq_iff_eq_mul₀ hz0, ← pow_succ',
+      Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hi)]
 
 variable [NeZero n₁] [NeZero n₂]
 
@@ -150,21 +130,38 @@ theorem twistedRoot_def (n : ℕ) (c : Fin 2) (j : Fin n) :
     twistedRoot n c j = exp (π * I * (c : ℕ) / n) * exp (2 * π * I / n) ^ (j : ℕ) :=
   (rfl)
 
+/-- The twist factor `e^{πic/n}` solves `z^n = (−1)^c`. -/
+private theorem exp_pi_mul_I_div_pow {n : ℕ} (hn : n ≠ 0) (c : Fin 2) :
+    exp (π * I * (c : ℕ) / n) ^ n = (-1) ^ (c : ℕ) := by
+  rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), mul_comm,
+    Complex.exp_natCast_mul,
+    exp_pi_mul_I]
+
 /-- **`twistedRoot n c j` solves `z^n = (−1)^c`.** -/
-theorem twistedRoot_pow {n : ℕ} [NeZero n] (c : Fin 2) (j : Fin n) :
+@[simp]
+theorem twistedRoot_pow {n : ℕ} (c : Fin 2) (j : Fin n) :
     twistedRoot n c j ^ n = (-1) ^ (c : ℕ) := by
-  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-  rw [twistedRoot_def, mul_pow, ← pow_mul, mul_comm (j : ℕ), pow_mul,
-    ((isPrimitiveRoot_exp n (NeZero.ne n)).pow_eq_one), one_pow, mul_one, ← Complex.exp_natCast_mul,
-    mul_div_cancel₀ _ hn, mul_comm, Complex.exp_natCast_mul, exp_pi_mul_I]
+  have hn := j.pos.ne'
+  rw [twistedRoot_def, mul_pow, exp_pi_mul_I_div_pow hn, pow_right_comm,
+    (isPrimitiveRoot_exp n hn).pow_eq_one, one_pow, mul_one]
 
 /-- **The `n` twisted roots are distinct.** -/
-theorem twistedRoot_injective {n : ℕ} [NeZero n] (c : Fin 2) :
+theorem twistedRoot_injective {n : ℕ} (c : Fin 2) :
     Function.Injective (twistedRoot n c) := by
   intro i j h
   rw [twistedRoot_def, twistedRoot_def] at h
-  exact Fin.ext ((isPrimitiveRoot_exp n (NeZero.ne n)).pow_inj i.isLt j.isLt
+  exact Fin.ext ((isPrimitiveRoot_exp n i.pos.ne').pow_inj i.isLt j.isLt
     (mul_left_cancel₀ (exp_ne_zero _) h))
+
+/-- **The twisted roots are all the solutions of `z^n = (−1)^c`.** -/
+theorem range_twistedRoot {n : ℕ} [NeZero n] (c : Fin 2) :
+    Set.range (twistedRoot n c) = {z | z ^ n = (-1) ^ (c : ℕ)} := by
+  refine Set.Subset.antisymm (Set.range_subset_iff.2 (twistedRoot_pow c)) fun z hz => ?_
+  have hr := exp_pi_mul_I_div_pow (NeZero.ne n) c
+  obtain ⟨i, hi, h⟩ := (isPrimitiveRoot_exp n (NeZero.ne n)).eq_pow_of_pow_eq_one
+    (ξ := z / exp (π * I * (c : ℕ) / n))
+    (by rw [div_pow, show z ^ n = _ from hz, hr, div_self (pow_ne_zero _ (by norm_num))])
+  exact ⟨⟨i, hi⟩, by rw [twistedRoot_def, h, mul_div_cancel₀ _ (Complex.exp_ne_zero _)]⟩
 
 omit [NeZero n₁] [NeZero n₂] in
 /-- The matrix whose columns are the twisted characters `χ_{z₁(j₁), z₂(j₂)}`. -/
