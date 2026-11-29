@@ -147,7 +147,7 @@ theorem stalkArithmeticFrobenius_app_stalkGeometricFrobenius_app
     (stalkArithmeticFrobenius a kbar).asIso.hom.app F
         ((stalkGeometricFrobenius a kbar).asIso.hom.app F z) = z := by
   rw [← Aut.functor_mul_asIso_hom_app_apply, stalkArithmeticFrobenius_mul_stalkGeometricFrobenius,
-    Aut.functor_one_asIso_hom_app_apply]
+    TauCeti.aut_functor_one_asIso_hom_app_apply]
 
 /-- On any sheaf of sets, `stalkArithmeticFrobenius` followed by `stalkGeometricFrobenius` is the
 identity. -/
@@ -158,7 +158,7 @@ theorem stalkGeometricFrobenius_app_stalkArithmeticFrobenius_app
     (stalkGeometricFrobenius a kbar).asIso.hom.app F
         ((stalkArithmeticFrobenius a kbar).asIso.hom.app F z) = z := by
   rw [← Aut.functor_mul_asIso_hom_app_apply, stalkGeometricFrobenius_mul_stalkArithmeticFrobenius,
-    Aut.functor_one_asIso_hom_app_apply]
+    TauCeti.aut_functor_one_asIso_hom_app_apply]
 
 end Definition
 
@@ -371,35 +371,46 @@ theorem stalkArithmeticFrobenius_pow_app_eq_iff (m : ℕ)
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of k))) kbar).hom).sheafFiber.obj
       ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
         ((FiniteEtaleScheme.spec (.of k)).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L))))) :
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt k L))))) :
     ((stalkArithmeticFrobenius (𝟙 (Spec (.of k))) kbar) ^ m).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
           ((FiniteEtaleScheme.spec (.of k)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L)))) z = z ↔
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt k L)))) z = z ↔
       Module.finrank k L ∣ m := by
   let _ := Fintype.ofFinite k
-  let B := CommAlgCat.FiniteEtale.ofSeparableFieldExt k L
+  let B := TauCeti.finiteEtaleOfSeparableFieldExt k L
   let F := (FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
     ((FiniteEtaleScheme.spec (.of k)).obj (op B))
-  have hpow (m : ℕ) :
-      toSheafSpecStalkEquiv k kbar B
-          (((stalkArithmeticFrobenius (𝟙 (Spec (.of k))) kbar) ^ m).asIso.hom.app F z) =
-        (_root_.FiniteField.frobeniusAlgHom k kbar ^ m).comp
-          (toSheafSpecStalkEquiv k kbar B z) := by
-    induction m with
-    | zero => rw [pow_zero, pow_zero, Aut.functor_one_asIso_hom_app_apply]; ext x; rfl
-    | succ m ih =>
-      rw [pow_succ', Aut.functor_mul_asIso_hom_app_apply]
-      have hstep (w) :
-          toSheafSpecStalkEquiv k kbar B
-              ((stalkArithmeticFrobenius (𝟙 (Spec (.of k))) kbar).asIso.hom.app F w) =
-            (_root_.FiniteField.frobeniusAlgHom k kbar).comp
-              (toSheafSpecStalkEquiv k kbar B w) := by
-        rw [stalkArithmeticFrobenius_asIso_hom]
-        exact toSheafSpecStalkEquiv_toPointFunctor_map_homOfAlgHom k B
-          (_root_.FiniteField.frobeniusAlgHom k kbar) w
-      rw [hstep, ih, pow_succ']; ext x; rfl
-  rw [← (toSheafSpecStalkEquiv k kbar B).injective.eq_iff, hpow m]
+  let e := stalkArithmeticFrobenius (𝟙 (Spec (.of k))) kbar (A := Type u)
+  let frob := _root_.FiniteField.frobeniusAlgHom k kbar
+  have hsemi : Function.Semiconj (toSheafSpecStalkEquiv k kbar B)
+      (e.asIso.hom.app F) (frob.comp ·) := fun w ↦ by
+    rw [stalkArithmeticFrobenius_asIso_hom]
+    exact toSheafSpecStalkEquiv_toPointFunctor_map_homOfAlgHom k B frob w
+  have hsemiEnd : Function.Semiconj
+      (fun g : Aut ((Scheme.pointSmallEtale
+        (ofOver (𝟙 (Spec (.of k))) kbar).hom).sheafFiber) ↦ g.asIso.hom.app F z)
+      (e * ·) (e.asIso.hom.app F) :=
+    fun g ↦ CategoryTheory.Aut.functor_mul_asIso_hom_app_apply e g F z
+  have hstalkPow : (e ^ m).asIso.hom.app F z = (e.asIso.hom.app F)^[m] z := by
+    have h1 := hsemiEnd.iterate_right m 1
+    rwa [mul_left_iterate_apply_one, TauCeti.aut_functor_one_asIso_hom_app_apply] at h1
+  have hsemiAlg : Function.Semiconj
+      (fun g : kbar →ₐ[k] kbar ↦ g.comp (toSheafSpecStalkEquiv k kbar B z))
+      (frob * ·) (frob.comp ·) :=
+    fun g ↦ AlgHom.comp_assoc frob g _
+  have halgPow : (frob ^ m).comp (toSheafSpecStalkEquiv k kbar B z) =
+      (frob.comp ·)^[m] (toSheafSpecStalkEquiv k kbar B z) := by
+    have h2 := hsemiAlg.iterate_right m 1
+    have h1 : (1 : kbar →ₐ[k] kbar).comp (toSheafSpecStalkEquiv k kbar B z) =
+        toSheafSpecStalkEquiv k kbar B z := AlgHom.ext fun _ ↦ rfl
+    rwa [mul_left_iterate_apply_one, h1] at h2
+  have hpow :
+      toSheafSpecStalkEquiv k kbar B ((e ^ m).asIso.hom.app F z) =
+        (frob ^ m).comp (toSheafSpecStalkEquiv k kbar B z) := by
+    rw [hstalkPow, halgPow]
+    exact hsemi.iterate_right m z
+  rw [← (toSheafSpecStalkEquiv k kbar B).injective.eq_iff, hpow]
   let φ : L →ₐ[k] kbar := toSheafSpecStalkEquiv k kbar B z
   exact TauCeti.FiniteField.frobeniusAlgHom_pow_comp_eq_iff k kbar φ m
 
@@ -410,13 +421,13 @@ theorem stalkGeometricFrobenius_pow_app_eq_iff (m : ℕ)
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of k))) kbar).hom).sheafFiber.obj
       ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
         ((FiniteEtaleScheme.spec (.of k)).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L))))) :
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt k L))))) :
     ((stalkGeometricFrobenius (𝟙 (Spec (.of k))) kbar) ^ m).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
           ((FiniteEtaleScheme.spec (.of k)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L)))) z = z ↔
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt k L)))) z = z ↔
       Module.finrank k L ∣ m := by
-  let B := CommAlgCat.FiniteEtale.ofSeparableFieldExt k L
+  let B := TauCeti.finiteEtaleOfSeparableFieldExt k L
   let F := (FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
     ((FiniteEtaleScheme.spec (.of k)).obj (op B))
   let e := (((stalkArithmeticFrobenius (𝟙 (Spec (.of k))) kbar) ^ m).asIso.app F).toEquiv
@@ -433,11 +444,11 @@ theorem stalkGeometricFrobenius_ne_self_of_one_lt_finrank (hdeg : 1 < Module.fin
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of k))) kbar).hom).sheafFiber.obj
       ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
         ((FiniteEtaleScheme.spec (.of k)).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L))))) :
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt k L))))) :
     (stalkGeometricFrobenius (𝟙 (Spec (.of k))) kbar).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
           ((FiniteEtaleScheme.spec (.of k)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L)))) z ≠
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt k L)))) z ≠
       z := by
   intro h
   have hdvd := (stalkGeometricFrobenius_pow_app_eq_iff k L kbar 1 z).mp (by simpa using h)
@@ -449,7 +460,7 @@ theorem stalkGeometricFrobenius_involutive_of_finrank_eq_two (hdeg : Module.finr
     Function.Involutive ((stalkGeometricFrobenius (𝟙 (Spec (.of k))) kbar).asIso.hom.app
       ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
         ((FiniteEtaleScheme.spec (.of k)).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L))))) := by
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt k L))))) := by
   intro z
   have h2 := (stalkGeometricFrobenius_pow_app_eq_iff k L kbar 2 z).mpr (by rw [hdeg])
   rw [pow_two, Aut.functor_mul_asIso_hom_app_apply] at h2
@@ -463,17 +474,17 @@ theorem stalkGeometricFrobenius_eq_stalkArithmeticFrobenius_of_finrank_eq_two
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of k))) kbar).hom).sheafFiber.obj
       ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
         ((FiniteEtaleScheme.spec (.of k)).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L))))) :
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt k L))))) :
     (stalkGeometricFrobenius (𝟙 (Spec (.of k))) kbar).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
           ((FiniteEtaleScheme.spec (.of k)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L)))) z =
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt k L)))) z =
       (stalkArithmeticFrobenius (𝟙 (Spec (.of k))) kbar).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
           ((FiniteEtaleScheme.spec (.of k)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L)))) z := by
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt k L)))) z := by
   let F := (FiniteEtaleScheme.toSheaf (Spec (.of k))).obj
-    ((FiniteEtaleScheme.spec (.of k)).obj (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt k L)))
+    ((FiniteEtaleScheme.spec (.of k)).obj (op (TauCeti.finiteEtaleOfSeparableFieldExt k L)))
   have h := stalkGeometricFrobenius_involutive_of_finrank_eq_two k L kbar hdeg
     ((stalkArithmeticFrobenius (𝟙 (Spec (.of k))) kbar).asIso.hom.app F z)
   rwa [stalkGeometricFrobenius_app_stalkArithmeticFrobenius_app] at h

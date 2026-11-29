@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -260,11 +261,13 @@ theorem frobeniusAlgHom_pow_comp_eq_iff (K A : Type*) [Field K] [Fintype K] [Com
     (φ : E →ₐ[K] A) (m : ℕ) :
     ((_root_.FiniteField.frobeniusAlgHom K A ^ m).comp φ) = φ ↔
       Module.finrank K E ∣ m := by
+  have hsemi : Function.Semiconj φ (_root_.FiniteField.frobeniusAlgHom K E)
+      (_root_.FiniteField.frobeniusAlgHom K A) :=
+    fun x ↦ DFunLike.congr_fun φ.frobeniusAlgHom_comm x
   have hcomm : (_root_.FiniteField.frobeniusAlgHom K A ^ m).comp φ =
       φ.comp (_root_.FiniteField.frobeniusAlgHom K E ^ m) := by
     ext x
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, frobeniusAlgHom_pow_apply,
-      frobeniusAlgHom_pow_apply, map_pow]
+    simpa only [AlgHom.comp_apply, AlgHom.coe_pow] using (hsemi.iterate_right m x).symm
   have hiff : φ.comp (_root_.FiniteField.frobeniusAlgHom K E ^ m) = φ ↔
       φ.comp (_root_.FiniteField.frobeniusAlgHom K E ^ m) = φ.comp (AlgHom.id K E) := by
     rw [AlgHom.comp_id]

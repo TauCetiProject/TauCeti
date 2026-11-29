@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.Etale.Finite
 Mathlib's `Algebra.FormallyEtale.of_isSeparable` shows that a separable field extension is
 formally étale. This file adds the finiteness condition: a finite separable field extension is
 étale (`Algebra.Etale.of_isSeparable`) and packages it as an object of `CommAlgCat.FiniteEtale`
-(`CommAlgCat.FiniteEtale.ofSeparableFieldExt`).
+(`TauCeti.finiteEtaleOfSeparableFieldExt`).
 -/
 
 public section
@@ -30,15 +30,15 @@ theorem of_isSeparable (K L : Type*) [Field K] [Field L] [Algebra K L] [Module.F
 
 end Algebra.Etale
 
-namespace CommAlgCat.FiniteEtale
+namespace TauCeti
 
 /-- A finite separable field extension `L / K` is a finite étale `K`-algebra. -/
--- Exposed so that `(ofSeparableFieldExt K L).obj` unfolds definitionally to `L` in downstream
--- statements about `L →ₐ[K] Ω`.
-@[expose] noncomputable def ofSeparableFieldExt (K L : Type u) [Field K] [Field L]
+-- Exposed so that `(finiteEtaleOfSeparableFieldExt K L).obj` unfolds definitionally to `L` in
+-- downstream statements about `L →ₐ[K] Ω`.
+@[expose] noncomputable def finiteEtaleOfSeparableFieldExt (K L : Type u) [Field K] [Field L]
     [Algebra K L] [Module.Finite K L] [Algebra.IsSeparable K L] :
     CommAlgCat.FiniteEtale.{u} K :=
   have : Algebra.Etale K L := Algebra.Etale.of_isSeparable K L
   CommAlgCat.FiniteEtale.of K L
 
-end CommAlgCat.FiniteEtale
+end TauCeti

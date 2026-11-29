@@ -63,8 +63,8 @@ its conclusion, so instance search could not find it.
   intermediate extension `L`.
 * `SeparableClosure.neZero_two`: `2` stays nonzero in `SeparableClosure K`.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
-* `IsSepClosed.isAlgClosed_iff_perfectField`: a separably closed separable extension of `K` is
-  algebraically closed iff `K` is perfect.
+* `TauCeti.isAlgClosed_iff_perfectField_of_isSepClosed`: a separably closed separable extension of
+  `K` is algebraically closed iff `K` is perfect.
 -/
 
 public section
@@ -100,15 +100,6 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
     simpa [Polynomial.map_map] using
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
 
-/-- A separably closed separable extension `Ω` of a field `K` is algebraically closed if and only
-if `K` is perfect. -/
-theorem IsSepClosed.isAlgClosed_iff_perfectField (K Ω : Type*) [Field K] [Field Ω] [Algebra K Ω]
-    [IsSepClosed Ω] [Algebra.IsSeparable K Ω] :
-    IsAlgClosed Ω ↔ PerfectField K := by
-  refine ⟨fun _ ↦ perfectField_of_isSeparable_of_perfectField_top K Ω, fun _ ↦ ?_⟩
-  have : IsSepClosure K Ω := ⟨inferInstance, inferInstance⟩
-  exact IsAlgClosure.isAlgClosed K
-
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed
 field: the minimal polynomial of such an element is separable, so it splits in that field. -/
@@ -120,6 +111,15 @@ theorem AlgHom.separableClosure_le_fieldRange {k Ω Kbar : Type*} [Field k] [Fie
     hy.isIntegral.mem_range_algHom_of_minpoly_splits (IsSepClosed.splits_codomain _ hy) ι
 
 namespace TauCeti
+
+/-- A separably closed separable extension `Ω` of a field `K` is algebraically closed if and only
+if `K` is perfect. -/
+theorem isAlgClosed_iff_perfectField_of_isSepClosed (K Ω : Type*) [Field K] [Field Ω]
+    [Algebra K Ω] [IsSepClosed Ω] [Algebra.IsSeparable K Ω] :
+    IsAlgClosed Ω ↔ PerfectField K := by
+  refine ⟨fun _ ↦ perfectField_of_isSeparable_of_perfectField_top K Ω, fun _ ↦ ?_⟩
+  have : IsSepClosure K Ω := ⟨inferInstance, inferInstance⟩
+  exact IsAlgClosure.isAlgClosed K
 
 /-- **A quadratic with a nonvanishing derivative has a root in a separably closed field.** The
 derivative of `a X² + b X + c` is `2a X + b`, so the hypothesis `2 ≠ 0 ∨ b ≠ 0` says exactly that

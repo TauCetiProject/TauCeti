@@ -56,7 +56,7 @@ theorem natCard_specComplex_stalk :
     Nat.card ((Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of ℝ))) ℂ).hom).sheafFiber.obj
         ((FiniteEtaleScheme.toSheaf (Spec (.of ℝ))).obj
           ((FiniteEtaleScheme.spec (.of ℝ)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt ℝ ℂ))))) =
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt ℝ ℂ))))) =
       2 :=
   (natCard_toSheafSpecStalk_fieldExt_eq_finrank ℝ ℂ ℂ).trans Complex.finrank_real_complex
 
@@ -66,13 +66,13 @@ theorem conjAe_specComplex_stalk_ne_self
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of ℝ))) ℂ).hom).sheafFiber.obj
       ((FiniteEtaleScheme.toSheaf (Spec (.of ℝ))).obj
         ((FiniteEtaleScheme.spec (.of ℝ)).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt ℝ ℂ))))) :
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt ℝ ℂ))))) :
     (ofOverGaloisStalkAction (𝟙 (Spec (.of ℝ))) ℂ Complex.conjAe).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of ℝ))).obj
           ((FiniteEtaleScheme.spec (.of ℝ)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt ℝ ℂ)))) z ≠
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt ℝ ℂ)))) z ≠
       z := by
-  let B := CommAlgCat.FiniteEtale.ofSeparableFieldExt ℝ ℂ
+  let B := TauCeti.finiteEtaleOfSeparableFieldExt ℝ ℂ
   intro h
   let φ : ℂ →ₐ[ℝ] ℂ := toSheafSpecStalkEquiv ℝ ℂ B z
   have hφ : Complex.conjAe.toAlgHom.comp φ = (AlgHom.id ℝ ℂ).comp φ :=
@@ -89,10 +89,11 @@ theorem conjAe_specComplex_stalk_involutive :
       ((ofOverGaloisStalkAction (𝟙 (Spec (.of ℝ))) ℂ Complex.conjAe).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of ℝ))).obj
           ((FiniteEtaleScheme.spec (.of ℝ)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt ℝ ℂ))))) := by
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt ℝ ℂ))))) := by
   intro z
   have hsq : Complex.conjAe * Complex.conjAe = 1 := by ext x; simp
-  rw [← ofOverGaloisStalkAction_mul_app_apply, hsq, map_one, Aut.functor_one_asIso_hom_app_apply]
+  rw [← ofOverGaloisStalkAction_mul_app_apply, hsq, map_one,
+    TauCeti.aut_functor_one_asIso_hom_app_apply]
 
 end ComplexReal
 
@@ -106,7 +107,7 @@ theorem natCard_galoisField_two_stalk :
     Nat.card ((Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of (ZMod p)))) kbar).hom).sheafFiber.obj
         ((FiniteEtaleScheme.toSheaf (Spec (.of (ZMod p)))).obj
           ((FiniteEtaleScheme.spec (.of (ZMod p))).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt (ZMod p) (GaloisField p 2)))))) =
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt (ZMod p) (GaloisField p 2)))))) =
       2 :=
   (natCard_toSheafSpecStalk_fieldExt_eq_finrank (ZMod p) (GaloisField p 2) kbar).trans
     (GaloisField.finrank p (by decide))
@@ -117,11 +118,11 @@ theorem stalkGeometricFrobenius_galoisField_two_ne_self
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of (ZMod p)))) kbar).hom).sheafFiber.obj
       ((FiniteEtaleScheme.toSheaf (Spec (.of (ZMod p)))).obj
         ((FiniteEtaleScheme.spec (.of (ZMod p))).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt (ZMod p) (GaloisField p 2)))))) :
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt (ZMod p) (GaloisField p 2)))))) :
     (stalkGeometricFrobenius (𝟙 (Spec (.of (ZMod p)))) kbar).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of (ZMod p)))).obj
           ((FiniteEtaleScheme.spec (.of (ZMod p))).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt (ZMod p) (GaloisField p 2))))) z ≠
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt (ZMod p) (GaloisField p 2))))) z ≠
       z :=
   stalkGeometricFrobenius_ne_self_of_one_lt_finrank (ZMod p) (GaloisField p 2) kbar
     (by rw [GaloisField.finrank p (by decide)]; decide) z
@@ -132,7 +133,7 @@ theorem stalkGeometricFrobenius_galoisField_two_involutive :
     Function.Involutive ((stalkGeometricFrobenius (𝟙 (Spec (.of (ZMod p)))) kbar).asIso.hom.app
       ((FiniteEtaleScheme.toSheaf (Spec (.of (ZMod p)))).obj
         ((FiniteEtaleScheme.spec (.of (ZMod p))).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt (ZMod p) (GaloisField p 2)))))) :=
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt (ZMod p) (GaloisField p 2)))))) :=
   stalkGeometricFrobenius_involutive_of_finrank_eq_two (ZMod p) (GaloisField p 2) kbar
     (GaloisField.finrank p (by decide))
 
@@ -142,15 +143,15 @@ theorem stalkGeometricFrobenius_eq_stalkArithmeticFrobenius_galoisField_two
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of (ZMod p)))) kbar).hom).sheafFiber.obj
       ((FiniteEtaleScheme.toSheaf (Spec (.of (ZMod p)))).obj
         ((FiniteEtaleScheme.spec (.of (ZMod p))).obj
-          (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt (ZMod p) (GaloisField p 2)))))) :
+          (op (TauCeti.finiteEtaleOfSeparableFieldExt (ZMod p) (GaloisField p 2)))))) :
     (stalkGeometricFrobenius (𝟙 (Spec (.of (ZMod p)))) kbar).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of (ZMod p)))).obj
           ((FiniteEtaleScheme.spec (.of (ZMod p))).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt (ZMod p) (GaloisField p 2))))) z =
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt (ZMod p) (GaloisField p 2))))) z =
       (stalkArithmeticFrobenius (𝟙 (Spec (.of (ZMod p)))) kbar).asIso.hom.app
         ((FiniteEtaleScheme.toSheaf (Spec (.of (ZMod p)))).obj
           ((FiniteEtaleScheme.spec (.of (ZMod p))).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt (ZMod p) (GaloisField p 2))))) z :=
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt (ZMod p) (GaloisField p 2))))) z :=
   stalkGeometricFrobenius_eq_stalkArithmeticFrobenius_of_finrank_eq_two
     (ZMod p) (GaloisField p 2) kbar (GaloisField.finrank p (by decide)) z
 

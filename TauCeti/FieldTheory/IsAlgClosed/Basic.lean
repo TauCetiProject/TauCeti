@@ -14,15 +14,17 @@ Supplements to Mathlib's `IsAlgClosed` API.
 
 ## Main results
 
-* `IsAlgClosed.iff_algebraMap_surjective`: a field is algebraically closed if and only if the
-  algebra map into an algebraically closed algebraic extension is surjective.
+* `TauCeti.isAlgClosed_iff_algebraMap_surjective`: a field is algebraically closed if and only if
+  the algebra map into an algebraically closed algebraic extension is surjective.
 -/
 
 public section
 
+namespace TauCeti
+
 /-- A field `K` is algebraically closed if and only if the algebra map into an algebraically
 closed algebraic extension `E` of `K` is surjective. -/
-theorem IsAlgClosed.iff_algebraMap_surjective (K E : Type*) [Field K] [Field E] [Algebra K E]
+theorem isAlgClosed_iff_algebraMap_surjective (K E : Type*) [Field K] [Field E] [Algebra K E]
     [IsAlgClosed E] [Algebra.IsAlgebraic K E] :
     IsAlgClosed K ↔ Function.Surjective (algebraMap K E) := by
   refine ⟨fun _ ↦ IsAlgClosed.algebraMap_bijective_of_isIntegral.2, fun h ↦ ?_⟩
@@ -33,5 +35,7 @@ theorem IsAlgClosed.iff_algebraMap_surjective (K E : Type*) [Field K] [Field E] 
     (Polynomial.degree_pos_of_irreducible hp).ne'
   obtain ⟨y, rfl⟩ := h x
   exact ⟨y, (algebraMap K E).injective (by simpa [Polynomial.aeval_algebraMap_apply] using hx)⟩
+
+end TauCeti
 
 end

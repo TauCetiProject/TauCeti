@@ -76,9 +76,7 @@ theorem perfectField_iff_charZero (K : Type*) [Field K] :
     PerfectField (_root_.RatFunc K) ↔ CharZero K := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ PerfectField.ofCharZero⟩
   by_contra h0
-  have hpos : ringChar K ≠ 0 := fun h ↦ by
-    have : CharP K 0 := h ▸ ringChar.charP K
-    exact h0 (CharP.charP_to_charZero K)
+  have hpos : ringChar K ≠ 0 := fun h ↦ h0 ((CharP.ringChar_zero_iff_CharZero K).mp h)
   have hp : (ringChar K).Prime := (CharP.char_is_prime_or_zero K (ringChar K)).resolve_right hpos
   have : CharP (_root_.RatFunc K) (ringChar K) :=
     charP_of_injective_algebraMap (algebraMap K (_root_.RatFunc K)).injective (ringChar K)

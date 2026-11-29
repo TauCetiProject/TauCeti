@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Kummer
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf
 public import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint.Galois
--- Exposed via `@[expose]` on `CommAlgCat.FiniteEtale.ofSeparableFieldExt`.
+-- Exposed via `@[expose]` on `TauCeti.finiteEtaleOfSeparableFieldExt`.
 public import TauCeti.RingTheory.Etale.Field
 -- Proof-only: affine `Spec` lemmas and cardinality of `Ω`-points of a finite étale algebra.
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
@@ -30,12 +30,12 @@ stalks:
   (`fiberCompInclIso_hom_app_toSheafCompSheafFiberIso_hom_app_toPointFunctor_map`).
 * Over an affine base `Spec (.of R)`, the stalk at `ofOver (𝟙 (Spec (.of R))) Ω` of the sheaf of
   sections of `Spec B` (for a finite étale `R`-algebra `B`) is identified with `B →ₐ[R] Ω`
-  (`toSheafSpecStalkEquiv`), naturally in `B` (`toSheafSpecStalkEquiv_map`), and `σ : Ω ≃ₐ[R] Ω`
-  acts via `ofOverGaloisStalkAction` by postcomposition `v ↦ σ ∘ v`
-  (`toSheafSpecStalkEquiv_ofOverGaloisStalkAction`).
+  (`toSheafSpecCompFiberIso`, `toSheafSpecStalkEquiv`), naturally in `B`
+  (`toSheafSpecStalkEquiv_map`), and `σ : Ω ≃ₐ[R] Ω` acts via `ofOverGaloisStalkAction` by
+  postcomposition `v ↦ σ ∘ v` (`toSheafSpecStalkEquiv_ofOverGaloisStalkAction`).
 * For any finite étale `Spec R`-scheme `X`, the same identification, cover-naturality, and
-  Galois-action formula hold via its coordinate algebra (`toSheafStalkEquiv`,
-  `toSheafStalkEquiv_map`, `toSheafStalkEquiv_ofOverGaloisStalkAction`).
+  Galois-action formula hold via its coordinate algebra (`toSheafCompAlgFiberIso`,
+  `toSheafStalkEquiv`, `toSheafStalkEquiv_map`, `toSheafStalkEquiv_ofOverGaloisStalkAction`).
 * Over a field `K`, the stalk of `Spec B` has cardinality `Module.finrank K B.obj`
   (`natCard_toSheafSpecStalk_eq_finrank`).
 * For a Kummer cover `FiniteEtaleScheme.kummerCover t n hn`, the stalk is the set of `n`-th roots
@@ -355,7 +355,10 @@ theorem toSheafSpecStalkEquiv_ofOverGaloisStalkAction (R : Type u) [CommRing R] 
   rw [ofOverGaloisStalkAction_asIso_hom]
   exact toSheafSpecStalkEquiv_toPointFunctor_map_homOfAlgHom R B σ.toAlgHom z
 
-private noncomputable def toSheafSpecCompFiberIso (R : Type u) [CommRing R] (Ω : Type u)
+/-- Natural isomorphism identifying the stalk at `ofOver (𝟙 (Spec (.of R))) Ω` of the étale
+sheaf of sections of `Spec B` with the coordinate-algebra fibre functor
+`CommAlgCat.FiniteEtale.fiber R Ω`. -/
+noncomputable def toSheafSpecCompFiberIso (R : Type u) [CommRing R] (Ω : Type u)
     [Field Ω] [IsSepClosed Ω] [Algebra R Ω] :
     FiniteEtaleScheme.spec (.of R) ⋙ FiniteEtaleScheme.toSheaf (Spec (.of R)) ⋙
         (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber ≅
@@ -364,7 +367,32 @@ private noncomputable def toSheafSpecCompFiberIso (R : Type u) [CommRing R] (Ω 
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (FiniteEtaleScheme.specCompFiberIso (.of R) Ω) FintypeCat.incl
 
-private noncomputable def toSheafCompAlgFiberIso (R Ω : Type u) [CommRing R] [Field Ω]
+/-- The forward component of `toSheafSpecCompFiberIso R Ω` at `op B` is
+`toSheafSpecStalkEquiv R Ω B`. -/
+theorem toSheafSpecCompFiberIso_hom_app (R : Type u) [CommRing R] (Ω : Type u) [Field Ω]
+    [IsSepClosed Ω] [Algebra R Ω] (B : CommAlgCat.FiniteEtale.{u} R)
+    (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber.obj
+      ((FiniteEtaleScheme.toSheaf (Spec (.of R))).obj
+        ((FiniteEtaleScheme.spec (.of R)).obj (op B)))) :
+    (toSheafSpecCompFiberIso R Ω).hom.app (op B) z = toSheafSpecStalkEquiv R Ω B z := by
+  rw [toSheafSpecStalkEquiv_apply]
+  dsimp only [toSheafSpecCompFiberIso, toSheafOfOverIdStalkEquivFiber]
+  rfl
+
+/-- The inverse component of `toSheafSpecCompFiberIso R Ω` at `op B` is
+`(toSheafSpecStalkEquiv R Ω B).symm`. -/
+theorem toSheafSpecCompFiberIso_inv_app (R : Type u) [CommRing R] (Ω : Type u) [Field Ω]
+    [IsSepClosed Ω] [Algebra R Ω] (B : CommAlgCat.FiniteEtale.{u} R) (v : B.obj →ₐ[R] Ω) :
+    (toSheafSpecCompFiberIso R Ω).inv.app (op B) v =
+      (toSheafSpecStalkEquiv R Ω B).symm v := by
+  apply (toSheafSpecStalkEquiv R Ω B).injective
+  rw [← toSheafSpecCompFiberIso_hom_app, Equiv.apply_symm_apply]
+  exact Iso.inv_hom_id_app_apply (toSheafSpecCompFiberIso R Ω) (op B) v
+
+/-- Natural isomorphism identifying the stalk at `ofOver (𝟙 (Spec (.of R))) Ω` of
+`FiniteEtaleScheme.toSheaf (Spec (.of R))` with the `Ω`-valued points of the coordinate-algebra
+functor. -/
+noncomputable def toSheafCompAlgFiberIso (R Ω : Type u) [CommRing R] [Field Ω]
     [IsSepClosed Ω] [Algebra R Ω] :
     FiniteEtaleScheme.toSheaf (Spec (.of R)) ⋙
         (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber ≅
@@ -386,6 +414,23 @@ noncomputable def toSheafStalkEquiv (R Ω : Type u) [CommRing R] [Field Ω] [IsS
       (((FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme
         (.of R)).inverse.obj X).unop.obj →ₐ[R] Ω) :=
   ((toSheafCompAlgFiberIso R Ω).app X).toEquiv
+
+/-- The forward component of `toSheafCompAlgFiberIso R Ω` at `X` is `toSheafStalkEquiv R Ω X`. -/
+theorem toSheafCompAlgFiberIso_hom_app (R Ω : Type u) [CommRing R] [Field Ω]
+    [IsSepClosed Ω] [Algebra R Ω] (X : FiniteEtaleScheme (Spec (.of R)))
+    (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber.obj
+      ((FiniteEtaleScheme.toSheaf (Spec (.of R))).obj X)) :
+    (toSheafCompAlgFiberIso R Ω).hom.app X z = toSheafStalkEquiv R Ω X z :=
+  (rfl)
+
+/-- The inverse component of `toSheafCompAlgFiberIso R Ω` at `X` is
+`(toSheafStalkEquiv R Ω X).symm`. -/
+theorem toSheafCompAlgFiberIso_inv_app (R Ω : Type u) [CommRing R] [Field Ω]
+    [IsSepClosed Ω] [Algebra R Ω] (X : FiniteEtaleScheme (Spec (.of R)))
+    (v : ((FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme
+      (.of R)).inverse.obj X).unop.obj →ₐ[R] Ω) :
+    (toSheafCompAlgFiberIso R Ω).inv.app X v = (toSheafStalkEquiv R Ω X).symm v :=
+  (rfl)
 
 /-- `toSheafStalkEquiv` transports a germ along the inverse counit of
 `finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme`
@@ -482,9 +527,9 @@ theorem natCard_toSheafSpecStalk_fieldExt_eq_finrank (K L : Type u) [Field K] [F
     Nat.card ((Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of K))) Ω).hom).sheafFiber.obj
         ((FiniteEtaleScheme.toSheaf (Spec (.of K))).obj
           ((FiniteEtaleScheme.spec (.of K)).obj
-            (op (CommAlgCat.FiniteEtale.ofSeparableFieldExt K L))))) =
+            (op (TauCeti.finiteEtaleOfSeparableFieldExt K L))))) =
       Module.finrank K L :=
-  natCard_toSheafSpecStalk_eq_finrank K Ω (CommAlgCat.FiniteEtale.ofSeparableFieldExt K L)
+  natCard_toSheafSpecStalk_eq_finrank K Ω (TauCeti.finiteEtaleOfSeparableFieldExt K L)
 
 section Kummer
 
@@ -508,8 +553,18 @@ theorem coe_kummerCoverStalkEquiv_apply
       ((FiniteEtaleScheme.toSheaf (Spec (.of R))).obj
         (FiniteEtaleScheme.kummerCover t n hn))) :
     (kummerCoverStalkEquiv R Ω t n hn z : Ω) =
-      toSheafSpecStalkEquiv R Ω (FiniteEtaleScheme.kummerAlgebra t n hn) z (AdjoinRoot.root _) :=
-  FiniteEtaleScheme.coe_kummerCoverFiberEquiv_apply t Ω n hn _
+      toSheafSpecStalkEquiv R Ω (FiniteEtaleScheme.kummerAlgebra t n hn) z (AdjoinRoot.root _) := by
+  dsimp only [kummerCoverStalkEquiv, Equiv.trans_apply]
+  -- `FiniteEtaleScheme.kummerCover t n hn` is definitionally
+  -- `(FiniteEtaleScheme.spec (.of R)).obj (op (FiniteEtaleScheme.kummerAlgebra t n hn))`
+  -- (`FiniteEtaleScheme.kummerCover_def`).
+  have hy : FiniteEtaleScheme.specFiberEquiv (.of R) Ω (FiniteEtaleScheme.kummerAlgebra t n hn)
+        (toSheafOfOverIdStalkEquivFiber R Ω (FiniteEtaleScheme.kummerCover t n hn) z) =
+      toSheafSpecStalkEquiv R Ω (FiniteEtaleScheme.kummerAlgebra t n hn) z :=
+    (FiniteEtaleScheme.specFiberEquiv_apply (.of R) Ω
+        (FiniteEtaleScheme.kummerAlgebra t n hn) _).trans
+      (toSheafSpecStalkEquiv_apply R Ω (FiniteEtaleScheme.kummerAlgebra t n hn) z).symm
+  rw [FiniteEtaleScheme.coe_kummerCoverFiberEquiv_apply, hy]
 
 /-- On the stalk of a Kummer cover, the transition map from degree `m` to degree `n ∣ m` raises
 an `m`-th root of `t` to the power `m / n`. -/
