@@ -36,12 +36,12 @@ The Kronecker multiplicativity formulas require only minimal hypotheses: `w`-ind
 `B ⊆ Y`, and `v ≫ u = φ ⊗ₘ ψ`, over arbitrary commutative rings without flatness or Künneth
 hypotheses. By contrast, generator preservation and reflection for local cohomology cross products —
 `span_singleton_complSingletonPairCross_eq_top_iff_of_linearEquiv_of_openPartialHomeomorph_of_isIso`
-in `TauCeti.AlgebraicTopology.Cohomology.Local.Cross` — and for Thom classes in
-`TauCeti.Topology.VectorBundle.Thom.Prod`
-(`TauCeti.isThomClass_thomPairCup_iff_of_linearEquiv_of_isIso`) additionally assume `T₁` ambient
-spaces, local `OpenPartialHomeomorph` charts into finite-dimensional real normed spaces `Eᵢ`,
-matching degrees `Module.finrank ℝ Eᵢ`, rank-one coefficient equivalences `Rᵢ, Mᵢ ≃ₗ[k] k`, and
-isomorphism pairings `u, μ`.
+in `TauCeti.AlgebraicTopology.Cohomology.Local.Cross` — assume `T₁` ambient spaces and local
+`OpenPartialHomeomorph` charts into finite-dimensional real normed spaces `Eᵢ` (with
+`Module.finrank ℝ Eᵢ`, `Rᵢ, Mᵢ ≃ₗ[k] k`, and isomorphism pairings `u, μ`), whereas the Thom product
+criterion `TauCeti.isThomClass_thomPairCup_iff_of_linearEquiv_of_isIso` in
+`TauCeti.Topology.VectorBundle.Thom.Prod` applies to real vector bundles with rank-one coefficient
+equivalences `Rᵢ, Mᵢ ≃ₗ[K] K` and isomorphism pairings `u, μ`.
 
 ## Main definitions and results
 
@@ -303,11 +303,11 @@ variable [∀ (Z : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tenso
   [∀ (Z : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight Z)]
   (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A) (hB : IsOpen B)
 
-private lemma homologyMap_relativeShuffleToSmallChains_comp_singularKronecker_singularRelativeCross
+private lemma homologyMap_shufflePairToSmallChains_comp_singularKronecker_singularRelativeCross
     (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
     (a : (TopPair.ofSubset A).singularCohomology R k M p)
     (b : (TopPair.ofSubset B).singularCohomology S k N q) :
-    homologyMap (relativeShuffleToSmallChains X Y A B R S) n ≫
+    homologyMap (shufflePairToSmallChains X Y A B R S) n ≫
         SSetPair.homologyMap (smallSingularSubcomplexPairToUnion (fst X Y ⁻¹' A) (snd X Y ⁻¹' B))
           (R ⊗ S) n ≫
         TauCeti.ChainComplex.kronecker k
@@ -347,11 +347,11 @@ private lemma singularHomologyCrossPair_comp_singularKronecker_singularRelativeC
             (𝟙 (HomologicalComplex.tensorObj ((TopPair.ofSubset A).singularChainComplex R)
               ((TopPair.ofSubset B).singularChainComplex S))) μ p' q' n h' a b) := by
   rw [singularHomologyCrossPair_def,
-    ← relativeShuffleToSmallChains_comp_smallSingularSubcomplexPairToUnion,
+    ← shufflePairToSmallChains_comp_smallSingularSubcomplexPairToUnion,
     homologyMap_comp, TopPair.singularKronecker_def]
   exact (Category.assoc _ _ _).trans <|
     whisker_eq _ ((Category.assoc _ _ _).trans
-      (homologyMap_relativeShuffleToSmallChains_comp_singularKronecker_singularRelativeCross
+      (homologyMap_shufflePairToSmallChains_comp_singularKronecker_singularRelativeCross
         X Y hA hB μ p' q' n h' a b))
 
 /-- **The Kronecker pairing of relative cross products**, `⟨a × b, x × y⟩ = μ (⟨a, x⟩ ⊗ ⟨b, y⟩)`

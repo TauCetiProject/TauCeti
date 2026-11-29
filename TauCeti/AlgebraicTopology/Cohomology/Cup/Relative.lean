@@ -55,14 +55,16 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
 * `TopCat.singularRelativeCup`, characterized by
   `TopCat.homologyMap_cochainComplexMap_singularRelativeCup`, with
   `TopCat.singularCohomologyπ_singularRelativeCup`, `TopCat.singularRelativeCup_naturality`, and
-  chain-coefficient change `TopCat.singularRelativeCup_precomp` and
+  chain-coefficient change `TopCat.singularRelativeCup_precomp`,
+  `TopCat.singularRelativeCup_comp_tensorHom`, and
   `TopCat.singularRelativeCup_eq_homologyMap_singularRelativeCup`.
 * `TopCat.singularRelativeCupPullback`, the relative cup product of classes pulled back along two
   maps `f₁ : X ⟶ Y₁` and `f₂ : X ⟶ Y₂`, restricted to a subset of the union of the preimages, with
   its naturality in the source (`TopCat.singularCohomologyMap_singularRelativeCupPullback`),
   the targets (`TopCat.singularRelativeCupPullback_singularCohomologyMap`), combined naturality
   (`TopCat.singularRelativeCupPullback_naturality`), chain-coefficient change
-  (`TopCat.singularRelativeCupPullback_precomp`), and its image in absolute cohomology
+  (`TopCat.singularRelativeCupPullback_precomp` and
+  `TopCat.singularRelativeCupPullback_comp_tensorHom`), and its image in absolute cohomology
   (`TopCat.singularCohomologyπ_singularRelativeCupPullback`).
 
 ## References
@@ -461,6 +463,34 @@ lemma singularRelativeCup_precomp {T' : C} (f : T' ⟶ T) (u : T ⟶ R ⊗ S)
   exact TauCeti.ChainComplex.homologyMap_linearYonedaFunctor_map_comp_apply _ _ n _
 
 open AlgebraicTopology in
+/-- **Compatibility of the relative cup product with factor chain-coefficient changes**: the
+relative cup product along `u ≫ (f ⊗ g)` is the relative cup product along `u` of the classes
+pulled back along the changes of chain coefficients `f` and `g` of the two factors. -/
+lemma singularRelativeCup_comp_tensorHom {R' S' : C} (u : T ⟶ R' ⊗ S') (f : R' ⟶ R) (g : S' ⟶ S)
+    (μ : M ⊗ N ⟶ L) (U V : Set X) (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V)))
+    (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) (p q n : ℕ) (h : p + q = n)
+    (a : (TopPair.ofSubset U).singularCohomology R k M p)
+    (b : (TopPair.ofSubset V).singularCohomology S k N q) :
+    singularRelativeCup k (u ≫ (f ⊗ₘ g)) μ U V hU hV p q n h a b =
+      singularRelativeCup k u μ U V hU hV p q n h
+        ((TopPair.ofSubset U).singularCohomologyChainCoefficientMap k M f p a)
+        ((TopPair.ofSubset V).singularCohomologyChainCoefficientMap k N g q b) := by
+  have := isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L U V hU hV n
+  apply (ModuleCat.mono_iff_injective (homologyMap (SSetPair.cochainComplexMap (R := T) (k := k)
+    (M := L) (smallSingularSubcomplexPairToUnion U V)) n)).1 inferInstance
+  rw [homologyMap_cochainComplexMap_singularRelativeCup,
+    homologyMap_cochainComplexMap_singularRelativeCup]
+  have h' := TauCeti.ChainComplex.cup_naturality (k := k)
+    (relativeAlexanderWhitneyDiagonal U V (u ≫ (f ⊗ₘ g))) μ
+    (relativeAlexanderWhitneyDiagonal U V u) (𝟙 _) _ _
+    (by rw [Category.id_comp, relativeAlexanderWhitneyDiagonal_comp_tensorHom]; rfl)
+    p q n h a b
+  refine .trans ?_ h'.symm
+  rw [op_id, CategoryTheory.Functor.map_id]
+  exact (ConcreteCategory.congr_hom (HomologicalComplex.homologyMap_id
+    (((X.smallSingularSubcomplex ![U, V]).pair.chainComplex T).linearYonedaObj k L) n) _).symm
+
+open AlgebraicTopology in
 /-- **The relative cup product changes chain coefficients along its coefficient morphism**: for
 `u : T ⟶ R ⊗ S`, the relative cup product along `u` is the relative cup product along `𝟙 (R ⊗ S)`
 followed by the cohomology map precomposing relative cochains with the chain map induced by `u`. -/
@@ -671,6 +701,24 @@ lemma singularRelativeCupPullback_precomp {T' : C} (g : T' ⟶ T) (u : T ⟶ R �
   rw [singularRelativeCupPullback_apply, singularRelativeCupPullback_apply,
     singularRelativeCup_precomp, ← ConcreteCategory.comp_apply,
     ← TopPair.singularCohomologyChainCoefficientMap_naturality, ConcreteCategory.comp_apply]
+
+open AlgebraicTopology in
+/-- **Compatibility of `singularRelativeCupPullback` with factor chain-coefficient changes**: the
+relative cup product of pulled-back classes along `u ≫ (f ⊗ g)` is the product along `u` of the
+classes pulled back along the changes of chain coefficients `f` and `g` of the two factors. -/
+lemma singularRelativeCupPullback_comp_tensorHom {R' S' : C} (u : T ⟶ R' ⊗ S') (f : R' ⟶ R)
+    (g : S' ⟶ S) (μ : M ⊗ N ⟶ L) (f₁ : X ⟶ Y₁) (f₂ : X ⟶ Y₂) {A₁ : Set Y₁} {A₂ : Set Y₂}
+    (hA₁ : IsOpen A₁) (hA₂ : IsOpen A₂) {Z : Set X} (hZ : Z ⊆ f₁ ⁻¹' A₁ ∪ f₂ ⁻¹' A₂) (p q n : ℕ)
+    (h : p + q = n) (a : (TopPair.ofSubset A₁).singularCohomology R k M p)
+    (b : (TopPair.ofSubset A₂).singularCohomology S k N q) :
+    singularRelativeCupPullback k (u ≫ (f ⊗ₘ g)) μ f₁ f₂ hA₁ hA₂ hZ p q n h a b =
+      singularRelativeCupPullback k u μ f₁ f₂ hA₁ hA₂ hZ p q n h
+        ((TopPair.ofSubset A₁).singularCohomologyChainCoefficientMap k M f p a)
+        ((TopPair.ofSubset A₂).singularCohomologyChainCoefficientMap k N g q b) := by
+  rw [singularRelativeCupPullback_apply, singularRelativeCupPullback_apply,
+    singularRelativeCup_comp_tensorHom]
+  simp only [← ConcreteCategory.comp_apply,
+    TopPair.singularCohomologyChainCoefficientMap_naturality]
 
 end Pullback
 

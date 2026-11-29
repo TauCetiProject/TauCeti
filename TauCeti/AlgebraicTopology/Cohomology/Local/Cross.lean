@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.Equiv.SpanSingleton
 public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Basic
 
 /-!
 # The cross product of local cohomology classes
@@ -24,7 +24,8 @@ projections:
 (`TauCeti.complSingletonPairCross`). It is natural in singleton-complement maps
 (`TauCeti.complSingletonPairCross_naturality`), continuous linear equivalences at `0`
 (`ContinuousLinearEquiv.complSingletonPairCross_singularCohomologyMap_complZeroPairIso_hom`), and
-chain-coefficient change (`TauCeti.complSingletonPairCross_precomp`), and when `v ≫ u = φ ⊗ₘ ψ`
+chain-coefficient change (`TauCeti.complSingletonPairCross_precomp` and
+`TauCeti.complSingletonPairCross_comp_tensorHom`), and when `v ≫ u = φ ⊗ₘ ψ`
 (`v : R' ⊗ S' ⟶ T`, `u : T ⟶ R ⊗ S`, `φ : R' ⟶ R`, `ψ : S' ⟶ S`) it pairs multiplicatively
 with `TauCeti.complSingletonPairHomologyCross`
 (`TauCeti.complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPairCross`). For
@@ -43,8 +44,8 @@ spaces `E₁`, `E₂`, at chart points `xᵢ ∈ φᵢ.source` with `R₁, R₂,
 
 * `TauCeti.complSingletonPairCross_naturality`,
   `ContinuousLinearEquiv.complSingletonPairCross_singularCohomologyMap_complZeroPairIso_hom`,
-  `TauCeti.complSingletonPairCross_precomp`: naturality and compatibility with change of chain
-  coefficients.
+  `TauCeti.complSingletonPairCross_precomp`, `TauCeti.complSingletonPairCross_comp_tensorHom`:
+  naturality and compatibility with change of chain coefficients.
 * `TauCeti.complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPairCross`:
   Kronecker multiplicativity when `v ≫ u = φ ⊗ₘ ψ`.
 * Generator preservation and reflection:
@@ -148,6 +149,28 @@ theorem complSingletonPairCross_precomp {V₁ V₂ : Type w} [TopologicalSpace V
         (complSingletonPairCross k x₁ x₂ u μ p q n h hx₁ hx₂ a₁ a₂) := by
   rw [complSingletonPairCross_def, complSingletonPairCross_def]
   exact TopCat.singularRelativeCupPullback_precomp k g u μ
+    (TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁)))
+    (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂))) hx₁ hx₂
+    (Set.compl_singleton_prodMk_eq_union x₁ x₂).subset p q n h a₁ a₂
+
+open AlgebraicTopology in
+/-- **Compatibility of `complSingletonPairCross` with factor chain-coefficient changes**: the local
+cross product along `u ≫ (f ⊗ g)` is the local cross product along `u` of the classes pulled back
+along the changes of chain coefficients `f` and `g` of the two factors. -/
+theorem complSingletonPairCross_comp_tensorHom {V₁ V₂ : Type w} [TopologicalSpace V₁]
+    [TopologicalSpace V₂] (x₁ : V₁) (x₂ : V₂) {R' S' : C} (u : T ⟶ R' ⊗ S') (f : R' ⟶ R)
+    (g : S' ⟶ S) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n) (hx₁ : IsOpen ({x₁}ᶜ : Set V₁))
+    (hx₂ : IsOpen ({x₂}ᶜ : Set V₂))
+    (a₁ : (TopPair.ofSubset (X := TopCat.of V₁) ({x₁}ᶜ : Set V₁)).singularCohomology R k M p)
+    (a₂ : (TopPair.ofSubset (X := TopCat.of V₂) ({x₂}ᶜ : Set V₂)).singularCohomology S k N q) :
+    complSingletonPairCross k x₁ x₂ (u ≫ (f ⊗ₘ g)) μ p q n h hx₁ hx₂ a₁ a₂ =
+      complSingletonPairCross k x₁ x₂ u μ p q n h hx₁ hx₂
+        (TopPair.singularCohomologyChainCoefficientMap
+          (TopPair.ofSubset (X := TopCat.of V₁) ({x₁}ᶜ : Set V₁)) k M f p a₁)
+        (TopPair.singularCohomologyChainCoefficientMap
+          (TopPair.ofSubset (X := TopCat.of V₂) ({x₂}ᶜ : Set V₂)) k N g q a₂) := by
+  rw [complSingletonPairCross_def, complSingletonPairCross_def]
+  exact TopCat.singularRelativeCupPullback_comp_tensorHom k u f g μ
     (TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁)))
     (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂))) hx₁ hx₂
     (Set.compl_singleton_prodMk_eq_union x₁ x₂).subset p q n h a₁ a₂

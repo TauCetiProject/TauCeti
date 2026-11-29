@@ -48,8 +48,8 @@ Thom classes of `E₁` and `E₂` when `Subsingleton Kˣ`
 
 ## Main results
 
-* `TauCeti.thomPairCup_precomp`: compatibility of `thomPairCup` with change of chain
-  coefficients.
+* `TauCeti.thomPairCup_precomp`, `TauCeti.thomPairCup_comp_tensorHom`: compatibility of
+  `thomPairCup` with change of chain coefficients.
 * `TauCeti.singularCohomologyMap_fiberThomPairMap_thomPairCup`: the restriction of the product to a
   fibre is `TauCeti.complSingletonPairCross`.
 * `TauCeti.eulerClass_thomPairCup`: the Euler class of the product is the cup product of the
@@ -181,9 +181,28 @@ theorem thomPairCup_precomp {T' : C} (g : T' ⟶ T) (u : T ⟶ R ⊗ S) (μ : M 
     (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl F₁ E₁)
     (isOpen_zeroSectionCompl F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h a a'
 
+open AlgebraicTopology in
+variable (F₁ E₁ F₂ E₂) in
+/-- **Compatibility of `thomPairCup` with factor chain-coefficient changes**: the product of Thom
+pair classes along `u ≫ (f ⊗ g)` is the product along `u` of the classes pulled back along the
+changes of chain coefficients `f` and `g` of the two factors. -/
+theorem thomPairCup_comp_tensorHom {R' S' : C} (u : T ⟶ R' ⊗ S') (f : R' ⟶ R) (g : S' ⟶ S)
+    (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
+    (a : (thomPair F₁ E₁).singularCohomology R k M p)
+    (a' : (thomPair F₂ E₂).singularCohomology S k N q) :
+    thomPairCup k F₁ E₁ F₂ E₂ (u ≫ (f ⊗ₘ g)) μ p q n h a a' =
+      thomPairCup k F₁ E₁ F₂ E₂ u μ p q n h
+        ((thomPair F₁ E₁).singularCohomologyChainCoefficientMap k M f p a)
+        ((thomPair F₂ E₂).singularCohomologyChainCoefficientMap k N g q a') := by
+  rw [thomPairCup_def, thomPairCup_def]
+  exact TopCat.singularRelativeCupPullback_comp_tensorHom k u f g μ (totalSpaceProdFst F₁ E₁ F₂ E₂)
+    (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl F₁ E₁)
+    (isOpen_zeroSectionCompl F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h a a'
+
 /-- **The product of Thom pair classes on a fibre.** Restricted to the fibre pair over `b`, the
 product of `a` and `a'` is the product `complSingletonPairCross` of the restrictions of `a` and `a'`
 to the fibre pairs over `b`. -/
+@[simp]
 theorem singularCohomologyMap_fiberThomPairMap_thomPairCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
     (p q n : ℕ) (h : p + q = n) (b : B) (a : (thomPair F₁ E₁).singularCohomology R k M p)
     (a' : (thomPair F₂ E₂).singularCohomology S k N q) :

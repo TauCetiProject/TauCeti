@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Degree
 
 /-!

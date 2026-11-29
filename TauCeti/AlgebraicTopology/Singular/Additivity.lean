@@ -15,7 +15,7 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Connected.Basic
 

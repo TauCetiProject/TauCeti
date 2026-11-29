@@ -20,13 +20,14 @@ p₂^* b`, and its Euler class `TauCeti.eulerClass_thomPairCup` are in
 `TauCeti.Topology.VectorBundle.Thom.Prod`.
 
 For orientations `o₁` and `o₂`, the direct sum carries the orientation `o₁.prod o₂`, the first
-factor before the second. Normalize Thom classes as in
+factor before the second. Normalize Thom-pair classes as in
 `TauCeti.VectorBundleOrientation.thomClassOfModel`, by orientations `ω₁`, `ω₂` of the model fibres
-and classes `g₁ ∈ Hᵖ(F₁, F₁ ∖ {0})`, `g₂ ∈ H^q(F₂, F₂ ∖ {0})`, and normalize the class of the
-direct sum by `ω₁.prod ω₂` and the product `TauCeti.complSingletonPairCross` of `g₁` and `g₂` at
-`(0 : F₁)` and `(0 : F₂)`. Then the class of the direct sum so normalized is the product of the
-classes of `E₁` and `E₂` (`TauCeti.VectorBundleOrientation.thomClassOfModel_prod`), and so its Euler
-class is the cup product of their Euler classes
+and classes `g₁ ∈ Hᵖ(F₁, F₁ ∖ {0})`, `g₂ ∈ H^q(F₂, F₂ ∖ {0})` (without assuming that `g₁` or `g₂`
+generates local cohomology, or that the resulting class is a Thom class), and normalize the class
+of the direct sum by `ω₁.prod ω₂` and the product `TauCeti.complSingletonPairCross` of `g₁` and
+`g₂` at `(0 : F₁)` and `(0 : F₂)`. Then the class of the direct sum so normalized is the product of
+the classes of `E₁` and `E₂` (`TauCeti.VectorBundleOrientation.thomClassOfModel_prod`), and so its
+Euler class is the cup product of their Euler classes
 (`TauCeti.VectorBundleOrientation.eulerClass_thomClassOfModel_prod`). Both hold over an arbitrary
 base, for any commutative ring `K`, projective coefficient modules `R₁`, `R₂`, `R₃` over `K`,
 arbitrary coefficient modules `M₁`, `M₂`, `M₃`, arbitrary pairings and arbitrary model classes.

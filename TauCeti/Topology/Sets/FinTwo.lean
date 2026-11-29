@@ -17,7 +17,7 @@ Two sets `U` and `V` give a family `![U, V]` indexed by `Fin 2`, the form in whi
 sets is passed to results about covers indexed by an arbitrary type. This file shows that the
 family consists of open sets when `U` and `V` are open (`IsOpen.vecCons`), and transports
 openness of the traces of `U` and `V` in `U ∪ V` to the traces in `⋃ i, ![U, V] i`
-(`isOpen_preimage_subtypeVal_iUnion_pair`).
+(`IsOpen.preimage_subtypeVal_iUnion_pair`).
 -/
 
 public section
@@ -30,7 +30,7 @@ theorem IsOpen.vecCons (hU : IsOpen U) (hV : IsOpen V) : ∀ i, IsOpen (![U, V] 
 
 /-- If the traces of `U` and `V` in `U ∪ V` are open, then the trace of `![U, V] i` in
 `⋃ j, ![U, V] j` is open for every `i : Fin 2`. -/
-theorem isOpen_preimage_subtypeVal_iUnion_pair
+theorem IsOpen.preimage_subtypeVal_iUnion_pair
     (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) :
     ∀ i : Fin 2, IsOpen ((↑) ⁻¹' ![U, V] i : Set ↥(⋃ j, ![U, V] j)) := by
   have hcoe : Continuous (fun x : ↥(⋃ j, ![U, V] j) ↦

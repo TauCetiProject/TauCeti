@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Restrict
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Equiv
 import TauCeti.Data.Set.Lattice
-import TauCeti.Topology.Category.TopCat.Subspace
 import TauCeti.Topology.Sets.FinTwo
 
 /-!
@@ -292,7 +291,7 @@ def smallSingularSubcomplexToIUnionChainHomotopyEquiv
   let eChain := ((SSet.chainComplexFunctor C).obj R).mapIso e.symm
   let hU' : ∀ i, IsOpen (ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i) := hU
   have hcov : ⋃ i, ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i = Set.univ :=
-    Set.iUnion_preimage_subtypeVal U
+    Set.iUnion_preimage_subtypeVal_eq_univ U
   let E := (_root_.HomotopyEquiv.ofIso eChain).trans
     (TauCeti.smallSingularChainHomotopyEquiv R
       (fun i ↦ ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i) hU' hcov)
@@ -530,7 +529,7 @@ def smallSingularSubcomplexToUnionChainHomotopyEquiv (U V : Set X)
       ((toSSet.obj (of ↥(U ∪ V))).chainComplex R) :=
     ((SSet.chainComplexFunctor C).obj R).mapIso (toSSet.mapIso (iUnionPairIso U V))
   let E := (smallSingularSubcomplexToIUnionChainHomotopyEquiv R ![U, V]
-    (isOpen_preimage_subtypeVal_iUnion_pair hU hV)).trans (_root_.HomotopyEquiv.ofIso eIso)
+    (hU.preimage_subtypeVal_iUnion_pair hV)).trans (_root_.HomotopyEquiv.ofIso eIso)
   have hhom : E.hom = SSet.chainComplexMap (smallSingularSubcomplexToUnion U V) R := by
     rw [_root_.HomotopyEquiv.trans_hom, smallSingularSubcomplexToIUnionChainHomotopyEquiv_hom,
       _root_.HomotopyEquiv.ofIso_hom, Functor.mapIso_hom, Functor.mapIso_hom,

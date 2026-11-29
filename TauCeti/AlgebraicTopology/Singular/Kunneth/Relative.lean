@@ -6,29 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.CrossProduct.Relative
+public import TauCeti.AlgebraicTopology.Singular.EilenbergZilber.Relative
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
-public import TauCeti.AlgebraicTopology.Singular.Relative
-public import TauCeti.AlgebraicTopology.Singular.Shuffle.Relative
-import TauCeti.AlgebraicTopology.Singular.EilenbergZilber.Basic
 
 /-!
 # The relative Künneth theorem for singular homology
 
 Let `X` and `Y` be topological spaces and `B ⊆ X`. The product pair `(X, B) × Y` is
 `(X × Y, B × Y)`; here `B × Y` is written as the preimage `fst⁻¹(B)` of `B` under the first
-projection, so that the pair is `TopPair.ofSubset (Prod.fst ⁻¹' B)`. The shuffle map
-`C(X; R) ⊗ C(Y; S) ⟶ C(X × Y; R ⊗ S)` (`TopCat.shuffle`) descends to the **relative shuffle map**
-(`TopCat.shuffleRel`)
-
-`C(X, B; R) ⊗ C(Y; S) ⟶ C(X × Y, fst⁻¹(B); R ⊗ S)`.
-
-The inclusion `C(B; R) ⟶ C(X; R)` splits in each degree, so tensoring on the right with
-`C(Y; S)` preserves the short exact sequence `C(B) ⟶ C(X) ⟶ C(X, B)`. The three shuffle maps form
-a morphism from this tensored sequence to the sequence of the pair `(X × Y, fst⁻¹(B))`
-(`TopCat.shuffleShortComplexMap`). The absolute shuffle maps are quasi-isomorphisms by the
-Eilenberg–Zilber theorem, and `B × Y ⟶ fst⁻¹(B)` is a homeomorphism, so by the five lemma the
-relative shuffle map is a quasi-isomorphism (`TopCat.quasiIso_shuffleRel`). This is the
-**relative Eilenberg–Zilber theorem**, with the pair in the first factor.
+projection, so that the pair is `TopPair.ofSubset (Prod.fst ⁻¹' B)`. The relative shuffle map
+`TopCat.shuffleRel : C(X, B; R) ⊗ C(Y; S) ⟶ C(X × Y, fst⁻¹(B); R ⊗ S)` (from
+`TauCeti.AlgebraicTopology.Singular.Shuffle.Relative`) is a quasi-isomorphism
+(`TopCat.quasiIso_shuffleRel` in `TauCeti.AlgebraicTopology.Singular.EilenbergZilber.Relative`).
 
 The relative cross product `TopCat.singularHomologyCrossRel` and its properties are constructed in
 `TauCeti.AlgebraicTopology.Singular.CrossProduct.Relative`. The relative Künneth map
@@ -41,9 +30,12 @@ coefficients over a principal ideal domain, it is a split monomorphism
 (`TopCat.isSplitMono_singularHomologyKunnethRel`), so the relative cross product is injective
 (`TopCat.mono_singularHomologyCrossRel`).
 
-The chain-level constructions are stated for coefficients in any abelian monoidal category with
-coproducts, as for the absolute Künneth map (`TopCat.singularHomologyKunneth`); only the splitting
-results are specific to modules over a commutative ring.
+The chain-level constructions are stated for coefficients in any abelian monoidal preadditive
+category with `w`-indexed coproducts whose tensor functors `tensorLeft` and `tensorRight` preserve
+`w`-indexed discrete colimits (together with the `WalkingParallelPair` colimit-preservation
+assumptions for `tensorLeft` of `Hₚ(X, B; R)` and `tensorRight` of `Z_q(Y; S)` and
+`C_{prev q}(Y; S)`), as for the absolute Künneth map (`TopCat.singularHomologyKunneth`); only the
+splitting results are specific to modules over a commutative ring.
 
 The pair is written with a subset rather than an arbitrary `TopPair` because relative homology
 modulo the complement of a fibre, which this cross product is used to compute, is stated for
@@ -61,7 +53,6 @@ second factor, to the simplicial shuffle map, with the pair in the first factor.
 
 ## Main results
 
-* `TopCat.quasiIso_shuffleRel`: the relative Eilenberg–Zilber theorem.
 * `TopCat.isIso_singularHomologyKunnethRel`: the relative Künneth theorem.
 * `TopCat.isSplitMono_singularHomologyKunnethRel`, `TopCat.mono_singularHomologyCrossRel`: the
   relative Künneth map is a split monomorphism, and the relative cross product injective, when the
@@ -97,22 +88,6 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [Monoida
   [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
   [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight T)]
   (X Y : TopCat.{w}) (B : Set X) (R S : C)
-
-/-- **The relative Eilenberg–Zilber theorem**: the relative shuffle map
-`C(X, B; R) ⊗ C(Y; S) ⟶ C(X × Y, fst⁻¹(B); R ⊗ S)` is a quasi-isomorphism. By the five lemma, this
-follows from the absolute Eilenberg–Zilber theorem for `B × Y` and `X × Y`. -/
-instance quasiIso_shuffleRel : QuasiIso (shuffleRel X Y B R S) := by
-  have h1 : QuasiIso (shuffle (TopPair.ofSubset B).snd Y R S ≫
-      SSet.chainComplexMap (toSSet.map (prodPreimageFstIso X Y B).hom) (R ⊗ S)) :=
-    inferInstance
-  have h2 : QuasiIso (shuffle X Y R S) := inferInstance
-  rw [← shuffleShortComplexMap_τ₁] at h1
-  rw [← shuffleShortComplexMap_τ₂ X Y B R S] at h2
-  rw [← shuffleShortComplexMap_τ₃]
-  exact HomologySequence.quasiIso_τ₃ (shuffleShortComplexMap X Y B R S)
-    (shortExact_tensorRightShortComplex_singularChainComplexShortComplex X Y B R S)
-    ((TopPair.ofSubset (fst X Y ⁻¹' B)).shortExact_singularChainComplexShortComplex (R ⊗ S))
-    h1 h2
 
 section Kunneth
 

@@ -17,7 +17,7 @@ public import TauCeti.Topology.Category.TopCat.Subspace
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Sets.Compacts
 public import Mathlib.Topology.Category.TopCat.Opens
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!

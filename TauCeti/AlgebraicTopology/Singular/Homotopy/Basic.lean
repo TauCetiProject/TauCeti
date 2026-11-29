@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.TopCat.ToSSet
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 
 /-!
 # Homotopies of maps of topological pairs on singular simplicial sets

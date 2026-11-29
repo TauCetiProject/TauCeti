@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
@@ -56,8 +56,8 @@ only the absolute one of `TauCeti.AlgebraicTopology.Singular.Twisted.Basic`, nec
 The cokernel presentation, the short exact sequence and the shape of the three exactness
 statements follow Mathlib's relative simplicial homology
 (`Mathlib.AlgebraicTopology.SimplicialSet.Homology.Relative`, by Joël Riou and Andrew Yang), of
-which this is the twisted analogue; `TauCeti.AlgebraicTopology.Singular.Relative` is its untwisted
-topological specialization.
+which this is the twisted analogue; `TauCeti.AlgebraicTopology.Singular.Relative.Basic` is its
+untwisted topological specialization.
 
 ## References
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 public import TauCeti.AlgebraicTopology.Singular.CrossProduct.Basic
 public import TauCeti.AlgebraicTopology.Singular.Shuffle.Relative
 public import TauCeti.AlgebraicTopology.Singular.Triple
@@ -20,33 +19,37 @@ file defines both relative homology cross products:
 
 * `TopCat.singularHomologyCrossRel`: the **one-relative-factor cross product**
   `Hₚ(X, B; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, fst⁻¹(B); R ⊗ S)` (`p + q = n`), obtained by composing
-  `HomologicalComplex.homologyCross` with `TopCat.shuffleRel`, together with its naturality
-  (`TopCat.singularHomologyCrossRel_naturality`), compatibility with the absolute cross product
-  (`TopCat.singularHomologyCross_comp_singularHomologyπ`), connecting morphism formula
+  `HomologicalComplex.homologyCross` with `TopCat.shuffleRel`, together with its naturality in
+  pairs and spaces (`TopCat.singularHomologyCrossRel_naturality`) and in coefficients
+  (`TopCat.singularHomologyCrossRel_coefficient_naturality`), compatibility with the absolute cross
+  product (`TopCat.singularHomologyCross_comp_singularHomologyπ`), connecting morphism formula
   (`TopCat.singularHomologyCrossRel_comp_singularHomologyδ`), and the nested-subspace version
   `TopCat.singularHomologyCrossRelOfInclusion`.
 * `TopCat.singularHomologyCrossPair`: the **relative homology cross product of two pairs**
   `Hₚ(X, A; R) ⊗ H_q(Y, B; S) ⟶ Hₙ(X × Y, A × Y ∪ X × B; R ⊗ S)` (`p + q = n`), obtained by
   composing `HomologicalComplex.homologyCross` with `TopCat.shufflePair`, with cycle evaluation
   (`TopCat.homologyπ_tensorHom_singularHomologyCrossPair`), compatibility with the absolute cross
-  product (`TopCat.singularHomologyπ_tensorHom_singularHomologyCrossPair`), and naturality in
-  pairs (`TopCat.singularHomologyCrossPair_naturality`) and coefficients
-  (`TopCat.singularHomologyCrossPair_coefficient_naturality`).
+  product (`TopCat.singularHomologyπ_tensorHom_singularHomologyCrossPair`), restriction from
+  `TopCat.singularHomologyCrossRel` (`TopCat.singularHomologyCrossRel_comp_singularHomologyMap`),
+  naturality in pairs (`TopCat.singularHomologyCrossPair_naturality`) and coefficients
+  (`TopCat.singularHomologyCrossPair_coefficient_naturality`), and graded commutativity in a
+  braided coefficient category (`TopCat.homologyCross_comp_homologyMap_shufflePair_comp_braiding`).
 
 `TopCat.singularHomologyCrossPair` feeds the Kronecker duality formulas for relative cohomology
 cross products and pulled-back cup products in
 `TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Relative` and the local homology cross product
-in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross`. Those Kronecker multiplicativity
+in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Basic`. Those Kronecker multiplicativity
 formulas need only `WalkingParallelPair` and `w`-indexed discrete colimit preservation (plus open
 `A`, `B` and `v ≫ u = φ ⊗ₘ ψ` for relative cohomology cross products and cup-pullbacks), without
 flatness or Künneth hypotheses; by contrast, generator preservation and reflection for local
 cohomology cross products —
 `span_singleton_complSingletonPairCross_eq_top_iff_of_linearEquiv_of_openPartialHomeomorph_of_isIso`
-in `TauCeti.AlgebraicTopology.Cohomology.Local.Cross` — and Thom classes
-(`TauCeti.isThomClass_thomPairCup_iff_of_linearEquiv_of_isIso`) additionally
-assume `T₁` ambient spaces, local `OpenPartialHomeomorph` charts into finite-dimensional real
-normed spaces `Eᵢ`, matching degrees `Module.finrank ℝ Eᵢ`, rank-one coefficient equivalences
-`Rᵢ, Mᵢ ≃ₗ[k] k`, and isomorphism pairings `u, μ`.
+in `TauCeti.AlgebraicTopology.Cohomology.Local.Cross` — assume `T₁` ambient spaces and local
+`OpenPartialHomeomorph` charts into finite-dimensional real normed spaces `Eᵢ` (with
+`Module.finrank ℝ Eᵢ`, `Rᵢ, Mᵢ ≃ₗ[k] k`, and isomorphism pairings `u, μ`), whereas the Thom product
+criterion `TauCeti.isThomClass_thomPairCup_iff_of_linearEquiv_of_isIso` in
+`TauCeti.Topology.VectorBundle.Thom.Prod` applies to real vector bundles with rank-one coefficient
+equivalences `Rᵢ, Mᵢ ≃ₗ[K] K` and isomorphism pairings `u, μ`.
 
 Each cross-product declaration assumes `WalkingParallelPair` colimit preservation for `tensorLeft`
 of the left homology group and `tensorRight` of the right cycles and `(prev q)`-chains (together
@@ -57,6 +60,7 @@ compatibility and naturality).
 
 * `TopCat.singularHomologyCrossRel`: the one-relative-factor cross product, with
   `TopCat.singularHomologyCrossRel_naturality`,
+  `TopCat.singularHomologyCrossRel_coefficient_naturality`,
   `TopCat.singularHomologyCross_comp_singularHomologyπ`, and
   `TopCat.singularHomologyCrossRel_comp_singularHomologyδ`.
 * `TopCat.singularHomologyCrossRelOfInclusion`: the one-relative-factor cross product for nested
@@ -67,8 +71,10 @@ compatibility and naturality).
 * `TopCat.singularHomologyCrossPair`: the relative homology cross product of two pairs, with
   `TopCat.homologyπ_tensorHom_singularHomologyCrossPair`,
   `TopCat.singularHomologyπ_tensorHom_singularHomologyCrossPair`,
-  `TopCat.singularHomologyCrossPair_naturality`, and
-  `TopCat.singularHomologyCrossPair_coefficient_naturality`.
+  `TopCat.singularHomologyCrossRel_comp_singularHomologyMap`,
+  `TopCat.singularHomologyCrossPair_naturality`,
+  `TopCat.singularHomologyCrossPair_coefficient_naturality`, and
+  `TopCat.homologyCross_comp_homologyMap_shufflePair_comp_braiding`.
 
 ## References
 
@@ -227,6 +233,35 @@ theorem singularHomologyCrossRel_comp_singularHomologyδ {p' n' : ℕ} (hp : p' 
 
 end CrossRel
 
+/-- **Naturality of `singularHomologyCrossRel`** in both coefficient objects. -/
+@[reassoc]
+theorem singularHomologyCrossRel_coefficient_naturality (X Y : TopCat.{w}) (B : Set X)
+    {R S R' S' : C} (φ : R ⟶ R') (ψ : S ⟶ S') (p q n : ℕ) (h : p + q = n)
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((TopPair.ofSubset B).singularChainComplex R).homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S).cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S).X ((ComplexShape.down ℕ).prev q)))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((TopPair.ofSubset B).singularChainComplex R').homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S').cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S').X ((ComplexShape.down ℕ).prev q)))] :
+    ((TopPair.ofSubset B).singularHomologyCoefficientMap φ p ⊗ₘ
+        ((singularHomologyFunctor _ q).map ψ).app Y) ≫
+        singularHomologyCrossRel X Y B R' S' p q n h =
+      singularHomologyCrossRel X Y B R S p q n h ≫
+        (TopPair.ofSubset (fst X Y ⁻¹' B)).singularHomologyCoefficientMap (φ ⊗ₘ ψ) n := by
+  rw [singularHomologyCrossRel_def, singularHomologyCrossRel_def]
+  exact (homologyCross_comp_homologyMap_naturality
+    ((TopPair.ofSubset B).singularChainComplexCoefficientMap φ)
+    (((SSet.chainComplexFunctor C).map ψ).app (toSSet.obj Y)) p q n h
+    (shuffleRel X Y B R' S') (shuffleRel X Y B R S)
+    ((TopPair.ofSubset (fst X Y ⁻¹' B)).singularChainComplexCoefficientMap (φ ⊗ₘ ψ))
+    (shuffleRel_coefficient_naturality X Y B φ ψ)).trans (Category.assoc _ _ _).symm
+
 section CrossPair
 
 variable (X Y : TopCat.{w}) (R S : C) (A : Set X) (B : Set Y) (p q n : ℕ) (h : p + q = n)
@@ -354,9 +389,92 @@ lemma singularHomologyCrossPair_coefficient_naturality
     ((TopPair.ofSubset A).singularChainComplexCoefficientMap φ)
     ((TopPair.ofSubset B).singularChainComplexCoefficientMap ψ)
     p q n h (shufflePair X Y A B R' S') (shufflePair X Y A B R S)
-    ((TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexCoefficientMap
-      (φ ⊗ₘ ψ))
-    (shufflePair_coefficient_naturality X Y A B φ ψ)).trans (Category.assoc _ _ _).symm
+      ((TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexCoefficientMap
+        (φ ⊗ₘ ψ))
+      (shufflePair_coefficient_naturality X Y A B φ ψ)).trans (Category.assoc _ _ _).symm
+
+/-- **The relative cross product restricts to the product of pairs.** The image of
+`a × b ∈ Hₙ(X × Y, A × Y; R ⊗ S)` in `Hₙ(X × Y, A × Y ∪ X × B; R ⊗ S)` is the cross product of `a`
+with the image of `b` in `H_q(Y, B; S)`, through the shuffle map of the product of pairs. -/
+theorem singularHomologyCrossRel_comp_singularHomologyMap
+    (X Y : TopCat.{w}) (A : Set X) (B : Set Y) (R S : C) (p q n : ℕ) (h : p + q = n)
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((TopPair.ofSubset A).singularChainComplex R).homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S).cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S).X ((ComplexShape.down ℕ).prev q)))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((TopPair.ofSubset B).singularChainComplex S).cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((TopPair.ofSubset B).singularChainComplex S).X
+        ((ComplexShape.down ℕ).prev q)))] :
+    singularHomologyCrossRel X Y A R S p q n h ≫
+      TopPair.singularHomologyMap (TopPair.ofSubsetMap (𝟙 _) fun _ hz ↦ Or.inl hz :
+        TopPair.ofSubset (fst X Y ⁻¹' A) ⟶ TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))
+        (R ⊗ S) n =
+      (𝟙 _ ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q) ≫
+        singularHomologyCrossPair X Y R S A B p q n h := by
+  have hcross : (𝟙 _ ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q) ≫
+      homologyCross ((TopPair.ofSubset A).singularChainComplex R)
+        ((TopPair.ofSubset B).singularChainComplex S) p q n h =
+      homologyCross ((TopPair.ofSubset A).singularChainComplex R) ((toSSet.obj Y).chainComplex S)
+        p q n h ≫
+        homologyMap (𝟙 _ ⊗ₘ (TopPair.ofSubset B).singularChainComplexπ S) n := by
+    have hn := homologyCross_naturality (L := (toSSet.obj Y).chainComplex S)
+      (𝟙 ((TopPair.ofSubset A).singularChainComplex R))
+      ((TopPair.ofSubset B).singularChainComplexπ S) p q n h
+    rw [homologyMap_id] at hn
+    -- `singularHomologyπ` is the map induced by `singularChainComplexπ`, and
+    -- `HomologicalComplex.tensorHom` is the tensor product `⊗ₘ` of chain maps.
+    exact hn
+  rw [singularHomologyCrossRel_def, singularHomologyCrossPair_def]
+  -- Relative singular homology and its maps are by definition the homology of the singular
+  -- chain complexes and the maps induced by chain maps.
+  change (homologyCross _ _ p q n h ≫ homologyMap (shuffleRel X Y A R S) n) ≫
+      homologyMap (TopPair.singularChainComplexMap _ _) n = _
+  rw [Category.assoc, ← homologyMap_comp, ← id_tensorHom_singularChainComplexπ_shufflePair,
+    reassoc_of% hcross]
+  -- The two sides differ only in the bracketing of `homologyMap ((𝟙 ⊗ π) ≫ shufflePair)`, which
+  -- `rw` cannot reach in the target produced by `change`.
+  exact (_ ≫= homologyMap_comp _ _ n).trans (Category.assoc _ _ _).symm
+
+/-- **Graded commutativity of the cross product of pairs**: the maps induced by the coefficient
+braiding `R ⊗ S ⟶ S ⊗ R` and the swap `X × Y ⟶ Y × X` send the cross product `a × b` of
+`a ∈ Hₚ(X, A; R)` and `b ∈ H_q(Y, B; S)`, taken through the shuffle map of the product of pairs, to
+`(-1)^(p * q) b × a`. -/
+@[reassoc]
+theorem homologyCross_comp_homologyMap_shufflePair_comp_braiding [BraidedCategory C]
+    (X Y : TopCat.{w}) (A : Set X) (B : Set Y) (R S : C) (p q n : ℕ) (h : p + q = n)
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((TopPair.ofSubset A).singularChainComplex R).homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((TopPair.ofSubset B).singularChainComplex S).cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((TopPair.ofSubset B).singularChainComplex S).X
+        ((ComplexShape.down ℕ).prev q)))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((TopPair.ofSubset B).singularChainComplex S).homology q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((TopPair.ofSubset A).singularChainComplex R).cycles p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((TopPair.ofSubset A).singularChainComplex R).X
+        ((ComplexShape.down ℕ).prev p)))] :
+    singularHomologyCrossPair X Y R S A B p q n h ≫
+      homologyMap (((SSetPair.chainComplexFunctor C).map (β_ R S).hom).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)))) n ≫
+      TopPair.singularHomologyMap
+          (TopPair.ofSubsetMap (β_ X Y).hom (mapsTo_braiding_hom_preimage_union X Y A B))
+          (S ⊗ R) n =
+      ((-1 : ℤ) ^ (p * q)) • ((β_ _ _).hom ≫
+        singularHomologyCrossPair Y X S R B A q p n (by omega)) := by
+  rw [singularHomologyCrossPair_def, singularHomologyCrossPair_def, Category.assoc]
+  have key := (homologyCross _ _ p q n h ≫=
+      congrArg (homologyMap · n) (tensorBraiding_hom_comp_shufflePair X Y A B R S)).symm.trans <|
+    (homologyCross _ _ p q n h ≫= homologyMap_comp _ _ n).trans <|
+      ChainComplex.homologyCross_comp_homologyMap_tensorBraiding_hom_assoc _ _ p q n h _
+  simp only [homologyMap_comp, Preadditive.zsmul_comp, Category.assoc] at key
+  exact key
 
 end General
 

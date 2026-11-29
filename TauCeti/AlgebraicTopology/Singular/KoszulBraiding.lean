@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.KoszulBraiding
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.Basic
 public import TauCeti.AlgebraicTopology.Singular.Shuffle.Basic
+public import TauCeti.AlgebraicTopology.Singular.Shuffle.Relative
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
 /-!
@@ -35,7 +36,8 @@ by the shuffle map of `Y × X` is the shuffle map of `X × Y` followed by the co
 and the swap (`TopCat.tensorBraiding_hom_comp_shuffle`), transported from the simplicial
 statement `SSet.tensorBraiding_hom_comp_shuffle` along the comparison map
 `Sing X × Sing Y ⟶ Sing (X × Y)`.  This is the chain-level form of the graded commutativity of the
-homology cross product.
+homology cross product.  It descends to the shuffle map of a product of two pairs
+(`TopCat.tensorBraiding_hom_comp_shufflePair`).
 
 ## References
 
@@ -68,15 +70,15 @@ braiding, `x ⊗ y ↦ (-1)^(p * q) y ⊗ x` in bidegree `(p, q)`, is chain homo
 braiding `R ⊗ S ⟶ S ⊗ R` followed by the map induced by the swap `X × Y ⟶ Y × X` and the
 Alexander–Whitney map of `Y × X`. -/
 def alexanderWhitneyKoszulBraidingHomotopy (X Y : TopCat.{w}) (R S : C) :
-    Homotopy (alexanderWhitney X Y R S ≫ (HomologicalComplex.tensorBraiding
+    _root_.Homotopy (alexanderWhitney X Y R S ≫ (HomologicalComplex.tensorBraiding
         ((toSSet.obj X).chainComplex R) ((toSSet.obj Y).chainComplex S)).hom)
       (((SSet.chainComplexFunctor C).map (β_ R S).hom).app (toSSet.obj (X ⊗ Y)) ≫
         SSet.chainComplexMap (toSSet.map (β_ X Y).hom) (S ⊗ R) ≫ alexanderWhitney Y X S R) :=
-  (Homotopy.ofEq (by rw [alexanderWhitney_def, Category.assoc])).trans <|
+  (_root_.Homotopy.ofEq (by rw [alexanderWhitney_def, Category.assoc])).trans <|
     ((SSet.alexanderWhitneyKoszulBraidingHomotopy (toSSet.obj X) (toSSet.obj Y) R S).compLeft
       (SSet.chainComplexMap (CartesianMonoidalCategory.prodComparison toSSet X Y)
         (R ⊗ S))).trans <|
-      Homotopy.ofEq <| by
+      _root_.Homotopy.ofEq <| by
         rw [alexanderWhitney_def, ← NatTrans.naturality_assoc, ← Functor.map_comp_assoc,
           ← toSSet.map_braiding_hom_comp_prodComparison, Functor.map_comp_assoc,
           NatTrans.naturality_assoc, NatTrans.naturality_assoc]
@@ -91,8 +93,9 @@ lemma alexanderWhitneyKoszulBraidingHomotopy_hom_naturality {X X' Y Y' : TopCat.
         (alexanderWhitneyKoszulBraidingHomotopy X' Y' R S).hom i j =
       (alexanderWhitneyKoszulBraidingHomotopy X Y R S).hom i j ≫
         (SSet.chainComplexMap (toSSet.map g) S ⊗ₘ SSet.chainComplexMap (toSSet.map f) R).f j := by
-  simp only [alexanderWhitneyKoszulBraidingHomotopy, Homotopy.trans_hom, Homotopy.ofEq_hom,
-    Homotopy.compLeft_hom, Pi.zero_apply, zero_add, add_zero, Category.assoc]
+  simp only [alexanderWhitneyKoszulBraidingHomotopy, _root_.Homotopy.trans_hom,
+    _root_.Homotopy.ofEq_hom, _root_.Homotopy.compLeft_hom, Pi.zero_apply, zero_add, add_zero,
+    Category.assoc]
   rw [SSet.chainComplexMap_f_comp_assoc, CartesianMonoidalCategory.prodComparison_natural,
     ← SSet.chainComplexMap_f_comp_assoc,
     SSet.alexanderWhitneyKoszulBraidingHomotopy_hom_naturality]
@@ -117,20 +120,85 @@ lemma tensorBraiding_hom_comp_shuffle (X Y : TopCat.{w}) (R S : C) :
     ← Functor.map_comp, hμ, Functor.map_comp]
   simp only [NatTrans.naturality_assoc]
 
+/-- **The shuffle map of a product of pairs is graded commutative**: the Koszul braiding
+`C(X, A; R) ⊗ C(Y, B; S) ⟶ C(Y, B; S) ⊗ C(X, A; R)`, `x ⊗ y ↦ (-1)^(p * q) y ⊗ x` in bidegree
+`(p, q)`, followed by the shuffle map of `(Y, B) × (X, A)`, is the shuffle map of `(X, A) × (Y, B)`
+followed by the maps induced by the coefficient braiding `R ⊗ S ⟶ S ⊗ R` and the swap
+`X × Y ⟶ Y × X`. This descends `TopCat.tensorBraiding_hom_comp_shuffle` to relative chains. -/
+@[reassoc]
+theorem tensorBraiding_hom_comp_shufflePair {C : Type u} [Category.{v} C] [Abelian C]
+    [HasCoproducts.{w} C] [MonoidalCategory C] [MonoidalPreadditive C] [BraidedCategory C]
+    [∀ (X : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft X)]
+    [∀ (X : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight X)]
+    (X Y : TopCat.{w}) (A : Set X) (B : Set Y) (R S : C) :
+    (HomologicalComplex.tensorBraiding ((TopPair.ofSubset A).singularChainComplex R)
+        ((TopPair.ofSubset B).singularChainComplex S)).hom ≫ shufflePair Y X B A S R =
+      shufflePair X Y A B R S ≫
+        ((SSetPair.chainComplexFunctor C).map (β_ R S).hom).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))) ≫
+        TopPair.singularChainComplexMap
+          (TopPair.ofSubsetMap (β_ X Y).hom (mapsTo_braiding_hom_preimage_union X Y A B))
+          (S ⊗ R) := by
+  refine (cancel_epi ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ
+      (TopPair.ofSubset B).singularChainComplexπ S)).1 ?_
+  have hπ := TopPair.singularChainComplexπ_coefficient_naturality
+    (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)) (β_ R S).hom
+  have hswap := TopPair.singularChainComplexπ_ofSubsetMap_naturality (β_ X Y).hom
+    (mapsTo_braiding_hom_preimage_union X Y A B) (S ⊗ R)
+  -- Both sides are the shuffle map of `X × Y` followed by the coefficient braiding, the swap and
+  -- the projection to relative chains. The chain complexes of the pairs appear both as relative
+  -- chains and as the chains of their ambient spaces, which agree only up to unfolding, so the
+  -- composites are reassociated by `calc` rather than by `rw`.
+  calc _ = (HomologicalComplex.tensorBraiding ((toSSet.obj X).chainComplex R)
+          ((toSSet.obj Y).chainComplex S)).hom ≫
+        ((TopPair.ofSubset B).singularChainComplexπ S ⊗ₘ
+          (TopPair.ofSubset A).singularChainComplexπ R) ≫ shufflePair Y X B A S R :=
+        (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+          (HomologicalComplex.tensorBraiding_hom_naturality _ _)).trans (Category.assoc _ _ _))
+    _ = shuffle X Y R S ≫ ((SSet.chainComplexFunctor C).map (β_ R S).hom).app
+          (toSSet.obj (X ⊗ Y)) ≫ SSet.chainComplexMap (toSSet.map (β_ X Y).hom) (S ⊗ R) ≫
+          (TopPair.ofSubset (fst Y X ⁻¹' B ∪ snd Y X ⁻¹' A)).singularChainComplexπ (S ⊗ R) :=
+        (congrArg (_ ≫ ·)
+          (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair Y X B A S R)).trans
+          (tensorBraiding_hom_comp_shuffle_assoc X Y R S _)
+    _ = shuffle X Y R S ≫ ((SSet.chainComplexFunctor C).map (β_ R S).hom).app
+          (toSSet.obj (X ⊗ Y)) ≫
+          (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexπ (S ⊗ R) ≫
+          TopPair.singularChainComplexMap
+            (TopPair.ofSubsetMap (β_ X Y).hom (mapsTo_braiding_hom_preimage_union X Y A B))
+            (S ⊗ R) :=
+        congrArg (fun φ ↦ shuffle X Y R S ≫ ((SSet.chainComplexFunctor C).map (β_ R S).hom).app
+          (toSSet.obj (X ⊗ Y)) ≫ φ) hswap
+    _ = shuffle X Y R S ≫
+          (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexπ (R ⊗ S) ≫
+          ((SSetPair.chainComplexFunctor C).map (β_ R S).hom).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))) ≫
+          TopPair.singularChainComplexMap
+            (TopPair.ofSubsetMap (β_ X Y).hom (mapsTo_braiding_hom_preimage_union X Y A B))
+            (S ⊗ R) :=
+        congrArg (shuffle X Y R S ≫ ·) ((Category.assoc _ _ _).symm.trans
+          ((congrArg (· ≫ _) hπ).trans (Category.assoc _ _ _)))
+    -- elaborated against the goal, so that the two bracketings are compared up to unfolding
+    _ = _ := by
+        exact (Category.assoc _ _ _).symm.trans
+          (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair_assoc X Y A B R S
+            _).symm
+
 variable {R S T : C}
 
 /-- **The Alexander–Whitney diagonal commutes with the interchange of factors up to homotopy**:
 the Alexander–Whitney diagonal `C(X; T) ⟶ C(X; R) ⊗ C(X; S)` of `u : T ⟶ R ⊗ S` followed by the
 Koszul braiding is chain homotopic to the Alexander–Whitney diagonal of `u ≫ (β_ R S).hom`. -/
 def alexanderWhitneyDiagonalKoszulBraidingHomotopy (X : TopCat.{w}) (u : T ⟶ R ⊗ S) :
-    Homotopy (X.alexanderWhitneyDiagonal u ≫ (HomologicalComplex.tensorBraiding
+    _root_.Homotopy (X.alexanderWhitneyDiagonal u ≫ (HomologicalComplex.tensorBraiding
         ((toSSet.obj X).chainComplex R) ((toSSet.obj X).chainComplex S)).hom)
       (X.alexanderWhitneyDiagonal (u ≫ (β_ R S).hom)) :=
-  (Homotopy.ofEq (by simp only [TauCeti.alexanderWhitneyDiagonal_def, Category.assoc])).trans <|
+  (_root_.Homotopy.ofEq
+      (by simp only [TauCeti.alexanderWhitneyDiagonal_def, Category.assoc])).trans <|
     ((alexanderWhitneyKoszulBraidingHomotopy X X R S).compLeft
       (((SSet.chainComplexFunctor C).map u).app _ ≫
         SSet.chainComplexMap (toSSet.map (lift (𝟙 X) (𝟙 X))) (R ⊗ S))).trans <|
-      Homotopy.ofEq <| by
+      _root_.Homotopy.ofEq <| by
         rw [TauCeti.alexanderWhitneyDiagonal_def, Category.assoc, NatTrans.naturality_assoc,
           ← Functor.map_comp_assoc, ← Functor.map_comp, lift_braiding_hom, Functor.map_comp,
           NatTrans.comp_app,
@@ -145,8 +213,8 @@ lemma alexanderWhitneyDiagonalKoszulBraidingHomotopy_hom_naturality {X Y : TopCa
         (alexanderWhitneyDiagonalKoszulBraidingHomotopy Y u).hom i j =
       (alexanderWhitneyDiagonalKoszulBraidingHomotopy X u).hom i j ≫
         (SSet.chainComplexMap (toSSet.map f) S ⊗ₘ SSet.chainComplexMap (toSSet.map f) R).f j := by
-  simp only [alexanderWhitneyDiagonalKoszulBraidingHomotopy, Homotopy.trans_hom,
-    Homotopy.ofEq_hom, Homotopy.compLeft_hom, Pi.zero_apply, zero_add, add_zero,
+  simp only [alexanderWhitneyDiagonalKoszulBraidingHomotopy, _root_.Homotopy.trans_hom,
+    _root_.Homotopy.ofEq_hom, _root_.Homotopy.compLeft_hom, Pi.zero_apply, zero_add, add_zero,
     HomologicalComplex.comp_f, Category.assoc]
   -- Naturality of the diagonal: `f ≫ Δ_Y = Δ_X ≫ (f ⊗ f)`.
   have hΔ : f ≫ lift (𝟙 Y) (𝟙 Y) = lift (𝟙 X) (𝟙 X) ≫ (f ⊗ₘ f) := by simp

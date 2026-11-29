@@ -19,10 +19,11 @@ and the identity, so it is a split monomorphism, and it is natural in `X` and in
 We also record `TopCat.ofHom_fst` and `TopCat.ofHom_snd`, identifying
 `TopCat.ofHom ContinuousMap.fst` and `TopCat.ofHom ContinuousMap.snd` with the cartesian
 projections `fst` and `snd`, `TopCat.mapsTo_tensorHom_preimage_fst`,
-`TopCat.mapsTo_tensorHom_preimage_snd`, and `TopCat.mapsTo_tensorHom_preimage_union` for
-preimages under projections, and `TopCat.mapsTo_tensorHom_compl_singleton` showing that a product of
-maps preserving singleton complements preserves the complement of the pair. When `X` has the
-discrete topology, `TopCat.sigmaConstIsoProd X Y` identifies the disjoint union
+`TopCat.mapsTo_tensorHom_preimage_snd`, `TopCat.mapsTo_tensorHom_preimage_union`, and
+`TopCat.mapsTo_braiding_hom_preimage_union` for preimages under projections, and
+`TopCat.mapsTo_tensorHom_compl_singleton` showing that a product of maps preserving singleton
+complements preserves the complement of the pair. When `X` has the discrete topology,
+`TopCat.sigmaConstIsoProd X Y` identifies the disjoint union
 `TopCat.of (Σ _ : X, Y)` with the product `X ⊗ Y`, matching each summand inclusion `TopCat.sigmaι`
 with `TopCat.prodFiberInclusion`.
 -/
@@ -91,6 +92,14 @@ lemma mapsTo_tensorHom_preimage_union {X Y X' Y' : TopCat.{u}} {A : Set X} {B : 
     (hf : Set.MapsTo f A A') (hg : Set.MapsTo g B B') :
     Set.MapsTo (f ⊗ₘ g) (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B) (fst X' Y' ⁻¹' A' ∪ snd X' Y' ⁻¹' B') :=
   (mapsTo_tensorHom_preimage_fst f g hf).union_union (mapsTo_tensorHom_preimage_snd f g hg)
+
+/-- The swap `X × Y ⟶ Y × X` carries `A × Y ∪ X × B` into `B × X ∪ Y × A`. -/
+lemma mapsTo_braiding_hom_preimage_union (X Y : TopCat.{u}) (A : Set X) (B : Set Y) :
+    Set.MapsTo (β_ X Y).hom (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B) (fst Y X ⁻¹' B ∪ snd Y X ⁻¹' A) :=
+  fun _ hz ↦ by
+    simp only [Set.mem_union, Set.mem_preimage, ← ConcreteCategory.comp_apply,
+      braiding_hom_fst, braiding_hom_snd] at hz ⊢
+    exact hz.symm
 
 /-- The product of two continuous maps carrying `{x₁}ᶜ` into `{y₁}ᶜ` and `{x₂}ᶜ` into `{y₂}ᶜ`
 carries `{(x₁, x₂)}ᶜ` into `{(y₁, y₂)}ᶜ`. -/

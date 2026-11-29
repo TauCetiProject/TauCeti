@@ -15,7 +15,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Cap.Pushforward
 import TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Generator
 
 /-!
 # Capping a relative cross product with a class of either factor

@@ -55,8 +55,9 @@ which relative cup products are taken.
   `TopPair.alexanderWhitneyDiagonal` of the braided coefficient morphism.
 * `TopCat.relativeAlexanderWhitneyDiagonal`, characterized by
   `TopCat.chainComplexπ_relativeAlexanderWhitneyDiagonal`, natural in maps of spaces
-  (`TopCat.relativeAlexanderWhitneyDiagonal_naturality`), and functorial in the chain coefficient
-  morphism (`TopCat.relativeAlexanderWhitneyDiagonal_comp`).
+  (`TopCat.relativeAlexanderWhitneyDiagonal_naturality`), functorial in the chain coefficient
+  morphism (`TopCat.relativeAlexanderWhitneyDiagonal_comp`), and natural in factor chain
+  coefficients (`TopCat.relativeAlexanderWhitneyDiagonal_comp_tensorHom`).
 * `TopCat.relativeAlexanderWhitneySmallChains`, characterized by
   `TopCat.chainComplexπ_relativeAlexanderWhitneySmallChains` and natural in pairs
   (`TopCat.relativeAlexanderWhitneySmallChains_naturality`) and coefficients
@@ -322,6 +323,28 @@ lemma relativeAlexanderWhitneyDiagonal_comp {T' : C} (U V : Set X) (f : T' ⟶ T
     simp [TauCeti.alexanderWhitneyDiagonal_def]
   rw [hD, Category.assoc, ← chainComplexπ_relativeAlexanderWhitneyDiagonal]
   exact (Category.assoc _ _ _).symm.trans <| (eq_whisker hπ _).trans (Category.assoc _ _ _)
+
+/-- The relative Alexander–Whitney diagonal is natural in the coefficients of its two factors:
+the diagonal along `u ≫ (f ⊗ g)` is the diagonal along `u` followed by the changes of
+coefficients along `f` and `g`. -/
+@[reassoc]
+lemma relativeAlexanderWhitneyDiagonal_comp_tensorHom (U V : Set X) (u : T ⟶ R ⊗ S) {R' S' : C}
+    (f : R ⟶ R') (g : S ⟶ S') :
+    relativeAlexanderWhitneyDiagonal U V (u ≫ (f ⊗ₘ g)) =
+      relativeAlexanderWhitneyDiagonal U V u ≫
+        (((SSetPair.chainComplexFunctor C).map f).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset U)) ⊗ₘ
+          ((SSetPair.chainComplexFunctor C).map g).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset V))) := by
+  rw [← cancel_epi ((X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ T),
+    chainComplexπ_relativeAlexanderWhitneyDiagonal, alexanderWhitneyDiagonal_comp_tensorHom,
+    chainComplexπ_relativeAlexanderWhitneyDiagonal_assoc]
+  have hU := (TopPair.ofSubset U).singularChainComplexπ_coefficient_naturality f
+  have hV := (TopPair.ofSubset V).singularChainComplexπ_coefficient_naturality g
+  simp only [TauCeti.singularChainComplexFunctor_map_app] at hU hV
+  exact (Category.assoc _ _ _).trans <|
+    (whisker_eq _ (TauCeti.tensorHom_comp_tensorHom_eq hU hV)).trans
+      (Category.assoc _ _ _).symm
 
 section RelativeAlexanderWhitney
 

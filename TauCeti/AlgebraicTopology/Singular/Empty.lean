@@ -8,9 +8,9 @@ module
 -- The comparison identifies the quotient transformation with its chain-complex map.
 import all Mathlib.AlgebraicTopology.SimplicialSet.Homology.Relative
 
-import all TauCeti.AlgebraicTopology.Singular.Relative
+import all TauCeti.AlgebraicTopology.Singular.Relative.Basic
 
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 

@@ -21,20 +21,26 @@ simplices lying wholly in `A × Y` or wholly in `X × B` (the relative chain com
 Alexander–Whitney map
 * `TopCat.relativeAlexanderWhitneySmallChains X Y A B R S :
   C(X × Y; fst⁻¹(A) + snd⁻¹(B); R ⊗ S) ⟶ C(X, A; R) ⊗ C(Y, B; S)`
-and the relative shuffle map `TopCat.relativeShuffleToSmallChains X Y A B R S` form a chain
-homotopy equivalence `TopCat.relativeEilenbergZilberSmallChainsHomotopyEquiv`.
+and the relative shuffle map `TopCat.shufflePairToSmallChains X Y A B R S` form a chain homotopy
+equivalence `TopCat.relativeEilenbergZilberSmallChainsHomotopyEquiv`. Similarly, for a single subset
+`B ⊆ X`, the relative shuffle map `TopCat.shuffleRel X Y B R S` is a quasi-isomorphism
+(`TopCat.quasiIso_shuffleRel`).
 
 Because `0 ⟶ C(A) ⟶ C(X) ⟶ C(X, A) ⟶ 0` splits in each degree, tensoring with any chain
 complex preserves short exactness via `HomologicalComplex.shortExact_tensorLeftShortComplex`
-and `HomologicalComplex.shortExact_tensorRightShortComplex`, so both Eilenberg–Zilber
-homotopies descend to relative chains via `Homotopy.descCokernel`, giving
+and `HomologicalComplex.shortExact_tensorRightShortComplex`. Independently, naturality of the
+absolute Eilenberg–Zilber homotopies ensures that their components map the subcomplexes of the
+tensored short exact sequences (and of the small-chain quotient) into the kernel of the target
+quotient projection, so `Homotopy.descCokernel` applies to yield
 `TopCat.relativeShuffleAlexanderWhitneySmallChainsHomotopy` and
 `TopCat.relativeAlexanderWhitneyShuffleSmallChainsHomotopy` without openness, flatness, or Künneth
 assumptions (passing to `C(X × Y, A × Y ∪ X × B; R ⊗ S)` when `A` and `B` are open is
-`TopCat.quasiIso_shufflePair_of_isOpen`).
+`TopCat.quasiIso_shufflePair_of_isOpen` in
+`TauCeti.AlgebraicTopology.Singular.EilenbergZilber.Pair`).
 
 ## Main definitions and results
 
+* `TopCat.quasiIso_shuffleRel`: `TopCat.shuffleRel` is a quasi-isomorphism.
 * `TopCat.relativeShuffleAlexanderWhitneySmallChainsHomotopy`: the chain homotopy
   `AW ∘ shuffle ≃ id` on `C(X, A; R) ⊗ C(Y, B; S)`, characterized on quotient chains by
   `TopCat.singularChainComplexπ_tensorHom_f_relativeShuffleAlexanderWhitneySmallChainsHomotopy_hom`.
@@ -44,12 +50,11 @@ assumptions (passing to `C(X × Y, A × Y ∪ X × B; R ⊗ S)` when `A` and `B`
 * `TopCat.relativeEilenbergZilberSmallChainsHomotopyEquiv`: the resulting chain homotopy
   equivalence.
 * `TopCat.quasiIso_relativeAlexanderWhitneySmallChains`,
-  `TopCat.quasiIso_relativeShuffleToSmallChains`: both
-  `TopCat.relativeAlexanderWhitneySmallChains` and `TopCat.relativeShuffleToSmallChains` are
-  quasi-isomorphisms.
+  `TopCat.quasiIso_shufflePairToSmallChains`: both `TopCat.relativeAlexanderWhitneySmallChains` and
+  `TopCat.shufflePairToSmallChains` are quasi-isomorphisms.
 * Inverse laws on homology (in `TopCat`):
-  `homologyMap_relativeShuffleToSmallChains_comp_homologyMap_relativeAlexanderWhitneySmallChains`,
-  `homologyMap_relativeAlexanderWhitneySmallChains_comp_homologyMap_relativeShuffleToSmallChains`.
+  `homologyMap_shufflePairToSmallChains_comp_homologyMap_relativeAlexanderWhitneySmallChains`,
+  `homologyMap_relativeAlexanderWhitneySmallChains_comp_homologyMap_shufflePairToSmallChains`.
 
 ## References
 
@@ -75,7 +80,27 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w} C]
   [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
   [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight T)]
-  (X Y : TopCat.{w}) (A : Set X) (B : Set Y) (R S : C)
+
+/-- **The relative Eilenberg–Zilber theorem**: the relative shuffle map
+`C(X, B; R) ⊗ C(Y; S) ⟶ C(X × Y, fst⁻¹(B); R ⊗ S)` is a quasi-isomorphism. By the five lemma, this
+follows from the absolute Eilenberg–Zilber theorem for `B × Y` and `X × Y`. -/
+instance quasiIso_shuffleRel (X Y : TopCat.{w}) (B : Set X) (R S : C) :
+    QuasiIso (shuffleRel X Y B R S) := by
+  have h1 : QuasiIso (shuffle (TopPair.ofSubset B).snd Y R S ≫
+      SSet.chainComplexMap (toSSet.map (prodPreimageFstIso X Y B).hom) (R ⊗ S)) :=
+    inferInstance
+  have h2 : QuasiIso (shuffle X Y R S) := inferInstance
+  rw [← shuffleShortComplexMap_τ₁] at h1
+  rw [← shuffleShortComplexMap_τ₂ X Y B R S] at h2
+  rw [← shuffleShortComplexMap_τ₃]
+  exact HomologySequence.quasiIso_τ₃ (shuffleShortComplexMap X Y B R S)
+    (shortExact_tensorRightShortComplex_singularChainComplexShortComplex X Y B R S)
+    ((TopPair.ofSubset (fst X Y ⁻¹' B)).shortExact_singularChainComplexShortComplex (R ⊗ S))
+    h1 h2
+
+section SmallChains
+
+variable (X Y : TopCat.{w}) (A : Set X) (B : Set Y) (R S : C)
 
 private lemma tensorHom_f_comp_shuffleAlexanderWhitneyHomotopy_hom_comp_eq_zero
     {K' K L' L : SSet.{w}} (f : K' ⟶ K) (g : L' ⟶ L) {Z : ChainComplex C ℕ}
@@ -126,7 +151,7 @@ private def leftRelativeShuffleAlexanderWhitneySmallChainsHomotopy :
     _root_.Homotopy
       ((tensorLeftShortComplex ((TopPair.ofSubset A).singularChainComplex R)
           ((TopPair.ofSubset B).singularChainComplexShortComplex S)).g ≫
-        (relativeShuffleToSmallChains X Y A B R S ≫
+        (shufflePairToSmallChains X Y A B R S ≫
           relativeAlexanderWhitneySmallChains X Y A B R S))
       (tensorLeftShortComplex ((TopPair.ofSubset A).singularChainComplex R)
         ((TopPair.ofSubset B).singularChainComplexShortComplex S)).g := by
@@ -149,7 +174,7 @@ private def leftRelativeShuffleAlexanderWhitneySmallChainsHomotopy :
     (chainComplexMap_tensorHom_id_comp_shuffleAlexanderWhitneyHomotopy_hom_comp X Y A B R S)
     ?_ (hfac.trans (Category.id_comp _).symm)
   exact (Category.assoc _ _ _).symm.trans <| (eq_whisker hfac _).trans <|
-    (singularChainComplexπ_tensorHom_relativeShuffleToSmallChains_assoc X Y A B R S _).trans <|
+    (singularChainComplexπ_tensorHom_shufflePairToSmallChains_assoc X Y A B R S _).trans <|
       (Category.assoc _ _ _).trans <|
         (whisker_eq _ (chainComplexπ_relativeAlexanderWhitneySmallChains X Y A B R S)).trans <|
           (Category.assoc _ _ _).symm.trans <| eq_whisker (shuffle_alexanderWhitney X Y R S) _
@@ -167,7 +192,7 @@ private lemma π_leftRelativeShuffleAlexanderWhitneySmallChainsHomotopy_hom (i j
 `C(X, A; R) ⊗ C(Y, B; S)`. -/
 def relativeShuffleAlexanderWhitneySmallChainsHomotopy :
     _root_.Homotopy
-      (relativeShuffleToSmallChains X Y A B R S ≫ relativeAlexanderWhitneySmallChains X Y A B R S)
+      (shufflePairToSmallChains X Y A B R S ≫ relativeAlexanderWhitneySmallChains X Y A B R S)
       (𝟙 _) :=
   let S₂ := tensorLeftShortComplex ((TopPair.ofSubset A).singularChainComplex R)
     ((TopPair.ofSubset B).singularChainComplexShortComplex S)
@@ -276,7 +301,7 @@ private lemma chainComplexMap_smallSingularSubcomplex_ι_comp_ambientHomotopy_ho
 `C(X × Y; fst⁻¹(A) + snd⁻¹(B); R ⊗ S)`. -/
 def relativeAlexanderWhitneyShuffleSmallChainsHomotopy :
     _root_.Homotopy
-      (relativeAlexanderWhitneySmallChains X Y A B R S ≫ relativeShuffleToSmallChains X Y A B R S)
+      (relativeAlexanderWhitneySmallChains X Y A B R S ≫ shufflePairToSmallChains X Y A B R S)
       (𝟙 _) :=
   _root_.Homotopy.descCokernel
     (alexanderWhitneyShuffleHomotopy X Y R S)
@@ -293,7 +318,7 @@ def relativeAlexanderWhitneyShuffleSmallChainsHomotopy :
       (eq_whisker (chainComplexπ_relativeAlexanderWhitneySmallChains X Y A B R S) _).trans <|
       (Category.assoc _ _ _).trans <|
       (whisker_eq _
-        (singularChainComplexπ_tensorHom_relativeShuffleToSmallChains X Y A B R S)).trans
+        (singularChainComplexπ_tensorHom_shufflePairToSmallChains X Y A B R S)).trans
       (Category.assoc _ _ _).symm)
     ((Category.comp_id _).trans (Category.id_comp _).symm)
 
@@ -311,7 +336,7 @@ lemma chainComplexπ_f_relativeAlexanderWhitneyShuffleSmallChainsHomotopy_hom (i
   exact _root_.Homotopy.π_descCokernel_hom _ _ _ _ _ _ _ _ _ i j
 
 /-- **The relative Eilenberg–Zilber theorem**: `TopCat.relativeAlexanderWhitneySmallChains` and
-`TopCat.relativeShuffleToSmallChains` form a chain homotopy equivalence between
+`TopCat.shufflePairToSmallChains` form a chain homotopy equivalence between
 `C(X × Y; fst⁻¹(A) + snd⁻¹(B); R ⊗ S)` and `C(X, A; R) ⊗ C(Y, B; S)`. -/
 def relativeEilenbergZilberSmallChainsHomotopyEquiv :
     _root_.HomotopyEquiv
@@ -319,7 +344,7 @@ def relativeEilenbergZilberSmallChainsHomotopyEquiv :
       ((TopPair.ofSubset A).singularChainComplex R ⊗
         (TopPair.ofSubset B).singularChainComplex S) where
   hom := relativeAlexanderWhitneySmallChains X Y A B R S
-  inv := relativeShuffleToSmallChains X Y A B R S
+  inv := shufflePairToSmallChains X Y A B R S
   homotopyHomInvId := relativeAlexanderWhitneyShuffleSmallChainsHomotopy X Y A B R S
   homotopyInvHomId := relativeShuffleAlexanderWhitneySmallChainsHomotopy X Y A B R S
 
@@ -332,7 +357,7 @@ lemma relativeEilenbergZilberSmallChainsHomotopyEquiv_hom :
 @[simp]
 lemma relativeEilenbergZilberSmallChainsHomotopyEquiv_inv :
     (relativeEilenbergZilberSmallChainsHomotopyEquiv X Y A B R S).inv =
-      relativeShuffleToSmallChains X Y A B R S :=
+      shufflePairToSmallChains X Y A B R S :=
   (rfl)
 
 /-- `TopCat.relativeAlexanderWhitneySmallChains` is a quasi-isomorphism, being the forward map of
@@ -342,30 +367,32 @@ instance quasiIso_relativeAlexanderWhitneySmallChains :
   rw [← relativeEilenbergZilberSmallChainsHomotopyEquiv_hom]
   infer_instance
 
-/-- `TopCat.relativeShuffleToSmallChains` is a quasi-isomorphism, being the homotopy inverse of
+/-- `TopCat.shufflePairToSmallChains` is a quasi-isomorphism, being the homotopy inverse of
 `TopCat.relativeAlexanderWhitneySmallChains` in
 `TopCat.relativeEilenbergZilberSmallChainsHomotopyEquiv`. -/
-instance quasiIso_relativeShuffleToSmallChains :
-    QuasiIso (relativeShuffleToSmallChains X Y A B R S) := by
+instance quasiIso_shufflePairToSmallChains :
+    QuasiIso (shufflePairToSmallChains X Y A B R S) := by
   rw [← relativeEilenbergZilberSmallChainsHomotopyEquiv_inv]
   infer_instance
 
-/-- On homology, `relativeShuffleToSmallChains` followed by `relativeAlexanderWhitneySmallChains` is
+/-- On homology, `shufflePairToSmallChains` followed by `relativeAlexanderWhitneySmallChains` is
 the identity. -/
 @[reassoc (attr := simp)]
-lemma homologyMap_relativeShuffleToSmallChains_comp_homologyMap_relativeAlexanderWhitneySmallChains
+lemma homologyMap_shufflePairToSmallChains_comp_homologyMap_relativeAlexanderWhitneySmallChains
     (n : ℕ) :
-    homologyMap (relativeShuffleToSmallChains X Y A B R S) n ≫
+    homologyMap (shufflePairToSmallChains X Y A B R S) n ≫
         homologyMap (relativeAlexanderWhitneySmallChains X Y A B R S) n = 𝟙 _ :=
   ((relativeEilenbergZilberSmallChainsHomotopyEquiv X Y A B R S).toHomologyIso n).inv_hom_id
 
-/-- On homology, `relativeAlexanderWhitneySmallChains` followed by `relativeShuffleToSmallChains` is
+/-- On homology, `relativeAlexanderWhitneySmallChains` followed by `shufflePairToSmallChains` is
 the identity. -/
 @[reassoc (attr := simp)]
-lemma homologyMap_relativeAlexanderWhitneySmallChains_comp_homologyMap_relativeShuffleToSmallChains
+lemma homologyMap_relativeAlexanderWhitneySmallChains_comp_homologyMap_shufflePairToSmallChains
     (n : ℕ) :
     homologyMap (relativeAlexanderWhitneySmallChains X Y A B R S) n ≫
-        homologyMap (relativeShuffleToSmallChains X Y A B R S) n = 𝟙 _ :=
+        homologyMap (shufflePairToSmallChains X Y A B R S) n = 𝟙 _ :=
   ((relativeEilenbergZilberSmallChainsHomotopyEquiv X Y A B R S).toHomologyIso n).hom_inv_id
+
+end SmallChains
 
 end TopCat

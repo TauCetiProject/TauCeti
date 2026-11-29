@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.SingleObj
-public import TauCeti.AlgebraicTopology.Singular.Relative
+public import TauCeti.AlgebraicTopology.Singular.Relative.Basic
 
 /-!
 # Invariant relative chains of a pair of `G`-spaces with coefficients in a `G`-object

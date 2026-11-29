@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Kunneth.Pair
+public import TauCeti.AlgebraicTopology.Singular.CrossProduct.Relative
+public import TauCeti.AlgebraicTopology.Singular.EilenbergZilber.Pair
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.Geometry.Manifold.PontryaginThom.Cap
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Generator
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 
 /-!
