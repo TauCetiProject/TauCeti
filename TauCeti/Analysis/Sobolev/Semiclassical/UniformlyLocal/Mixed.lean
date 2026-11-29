@@ -32,8 +32,9 @@ fields near a pseudoholomorphic curve in Taubes's analysis of the Seiberg–Witt
 large parameter `r`, at the scale `h = (2r)^(-1/2)`: the fields are controlled on every box of that
 shape along the curve, uniformly in `h`, while the curve and its tube have size of order one.
 
-**Basic properties.** The norm is invariant under negation, homogeneous, subadditive when the
-localizations are bounded above, and invariant under translations of `f`
+**Basic properties.** The norm is invariant under negation, homogeneous, subadditive for a
+compactly supported cutoff of class `Cʲ`, `h > 0` and fields of class `Cʲ` whose localizations are
+bounded above, and invariant under translations of `f`
 (`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_neg`,
 `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_const_smul`,
 `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_add_le`,
@@ -316,6 +317,18 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_le_mul_uniformlyLocalSemicla
         (semiclassicalSobolevNorm_le_uniformlyLocalSemiclassicalSobolevNorm hb _) (by positivity))
   exact ⟨⟨_, forall_mem_range.2 hle⟩, V.uniformlyLocalMixedSemiclassicalSobolevNorm_le hle⟩
 
+/-- If `M` bounds all localizations of `f` at scale `h` along `V`, then `2ʲ M` bounds all isotropic
+localizations of `f ∘ N_h` at scale one. -/
+private theorem semiclassicalSobolevNorm_localization_le_of_forall (hη : ContDiff ℝ j η)
+    (hηc : HasCompactSupport η) (hf : ContDiff ℝ j f) (hh : 0 < h) {M : ℝ}
+    (hM : ∀ x, V.mixedSemiclassicalSobolevNorm j h
+      (fun y ↦ η (V.normalDilation h⁻¹ (y - x)) • f y) ≤ M) (x' : E) :
+    semiclassicalSobolevNorm j 1
+        (fun y ↦ η ((1 : ℝ)⁻¹ • (y - x')) • (f ∘ V.normalDilation h) y) ≤ 2 ^ j * M := by
+  have := V.semiclassicalSobolevNorm_localization_le_mul hη hηc hf hh (V.normalDilation h x')
+  rw [V.normalDilation_inv_normalDilation hh.ne'] at this
+  exact this.trans (mul_le_mul_of_nonneg_left (hM _) (by positivity))
+
 /-- **The isotropic uniformly local norm of the dilated field is controlled by the uniformly local
 mixed norm.** For a compactly supported cutoff `η` of class `Cʲ`, `f` of class `Cʲ` and `h > 0`, if
 the localizations of `f` at scale `h` along `V` are bounded above, so are the isotropic
@@ -330,13 +343,9 @@ theorem uniformlyLocalSemiclassicalSobolevNorm_le_mul_uniformlyLocalMixedSemicla
         2 ^ j * V.uniformlyLocalMixedSemiclassicalSobolevNorm j h η f := by
   have hle (x' : E) : semiclassicalSobolevNorm j 1
       (fun y ↦ η ((1 : ℝ)⁻¹ • (y - x')) • (f ∘ V.normalDilation h) y) ≤
-        2 ^ j * V.uniformlyLocalMixedSemiclassicalSobolevNorm j h η f := by
-    -- The centre `x'` at scale one is `N_{h⁻¹} x` for `x = N_h x'`.
-    have := V.semiclassicalSobolevNorm_localization_le_mul hη hηc hf hh (V.normalDilation h x')
-    rw [V.normalDilation_inv_normalDilation hh.ne'] at this
-    exact this.trans (mul_le_mul_of_nonneg_left
-      (V.mixedSemiclassicalSobolevNorm_le_uniformlyLocalMixedSemiclassicalSobolevNorm hb _)
-      (by positivity))
+        2 ^ j * V.uniformlyLocalMixedSemiclassicalSobolevNorm j h η f :=
+    V.semiclassicalSobolevNorm_localization_le_of_forall hη hηc hf hh
+      (V.mixedSemiclassicalSobolevNorm_le_uniformlyLocalMixedSemiclassicalSobolevNorm hb) x'
   exact ⟨⟨_, forall_mem_range.2 hle⟩, uniformlyLocalSemiclassicalSobolevNorm_le hle⟩
 
 /-! ### Subadditivity and evaluation -/
@@ -403,18 +412,6 @@ theorem exists_norm_mul_norm_le_mul_uniformlyLocalMixedSemiclassicalSobolevNorm
     (V.mixedSemiclassicalSobolevNorm_le_uniformlyLocalMixedSemiclassicalSobolevNorm hb x) hC0
 
 /-! ### Equivalence of cutoffs and multiplication -/
-
-/-- If `M` bounds all localizations of `f` at scale `h` along `V`, then `2ʲ M` bounds all isotropic
-localizations of `f ∘ N_h` at scale one. -/
-private theorem semiclassicalSobolevNorm_localization_le_of_forall (hη : ContDiff ℝ j η)
-    (hηc : HasCompactSupport η) (hf : ContDiff ℝ j f) (hh : 0 < h) {M : ℝ}
-    (hM : ∀ x, V.mixedSemiclassicalSobolevNorm j h
-      (fun y ↦ η (V.normalDilation h⁻¹ (y - x)) • f y) ≤ M) (x' : E) :
-    semiclassicalSobolevNorm j 1
-        (fun y ↦ η ((1 : ℝ)⁻¹ • (y - x')) • (f ∘ V.normalDilation h) y) ≤ 2 ^ j * M := by
-  have := V.semiclassicalSobolevNorm_localization_le_mul hη hηc hf hh (V.normalDilation h x')
-  rw [V.normalDilation_inv_normalDilation hh.ne'] at this
-  exact this.trans (mul_le_mul_of_nonneg_left (hM _) (by positivity))
 
 /-- **Equivalence of cutoffs.** Let `2j > dim E`, and let `η ≠ 0` and `χ` be compactly supported
 cutoffs of class `Cʲ`. There is a constant `C ≥ 0` such that for every `h > 0` and every `f` of
@@ -555,8 +552,7 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_smul_le {g : E → 𝕜} (h�
       V.uniformlyLocalMixedSemiclassicalSobolevNorm j h η (fun y ↦ g y • f y) ≤
         (j + 1) ^ 2 * 8 ^ j * B * V.uniformlyLocalMixedSemiclassicalSobolevNorm j h η f := by
   have hB0 : 0 ≤ (j + 1) ^ 2 * 8 ^ j * B :=
-    mul_nonneg (by positivity)
-      ((mul_nonneg (pow_nonneg hh.le _) (norm_nonneg _)).trans (hB 0 (Nat.zero_le j) 0 le_rfl 0))
+    mul_nonneg (by positivity) (V.nonneg_of_forall_pow_mul_norm_mixedIteratedFDeriv_le hB)
   have hle (x : E) : V.mixedSemiclassicalSobolevNorm j h
       (fun y ↦ η (V.normalDilation h⁻¹ (y - x)) • g y • f y) ≤
         (j + 1) ^ 2 * 8 ^ j * B * V.uniformlyLocalMixedSemiclassicalSobolevNorm j h η f := by
@@ -588,11 +584,9 @@ theorem mixedSemiclassicalSobolevNorm_localization_le_mul_mixedSemiclassicalSobo
   simp only [smul_eq_mul, mul_one] at hl hm
   have hprof : V.mixedSemiclassicalSobolevNorm j h (fun y ↦ η (V.normalDilation h⁻¹ (y - x))) =
       V.mixedSemiclassicalSobolevNorm j 1 η := by
-    rw [V.mixedSemiclassicalSobolevNorm_eq_comp_normalDilation j _ hh,
-      ← V.mixedSemiclassicalSobolevNorm_comp_sub j 1 η (V.normalDilation h⁻¹ x)]
-    congr 1
-    ext y
-    rw [Function.comp_apply, map_sub, V.normalDilation_inv_normalDilation hh.ne']
+    simpa only [smul_eq_mul, mul_one, Pi.one_apply,
+      V.mixedSemiclassicalSobolevNorm_comp_sub j 1 η (V.normalDilation h⁻¹ x)] using
+      V.mixedSemiclassicalSobolevNorm_localization_eq j η (1 : E → ℝ) hh x
   rw [← hprof]
   exact (V.mixedSemiclassicalSobolevNorm_smul_le_of_le_right hl hf hm hh hB).2
 
@@ -641,8 +635,7 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_le_mul_smul_of_norm_eq_one {
         (j + 1) ^ 2 * 8 ^ j * B *
           V.uniformlyLocalMixedSemiclassicalSobolevNorm j h η (fun y ↦ u y • f y) := by
   have hB0 : 0 ≤ (j + 1) ^ 2 * 8 ^ j * B :=
-    mul_nonneg (by positivity)
-      ((mul_nonneg (pow_nonneg hh.le _) (norm_nonneg _)).trans (hB 0 (Nat.zero_le j) 0 le_rfl 0))
+    mul_nonneg (by positivity) (V.nonneg_of_forall_pow_mul_norm_mixedIteratedFDeriv_le hB)
   have hle (x : E) : V.mixedSemiclassicalSobolevNorm j h
       (fun y ↦ η (V.normalDilation h⁻¹ (y - x)) • f y) ≤
         (j + 1) ^ 2 * 8 ^ j * B *
