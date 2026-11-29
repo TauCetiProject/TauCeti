@@ -44,6 +44,9 @@ in `Homology/Bigraded/Invariance.lean`).
 
 * `TauCeti.GridDiagram.unblockedHomologyCommutationMap_bijective`: **commutation invariance of
   `GH⁻`**, the commutation map on unblocked grid homology is bijective.
+* `TauCeti.GridDiagram.unblockedHomologyCommutationEquiv_symm_apply`: the inverse of
+  `unblockedHomologyCommutationEquiv` acts by the pentagon map of the reverse commutation
+  `C.reverse` (Convention 3).
 
 ## References
 
@@ -65,6 +68,20 @@ local notation "G'" => G.swapColumns C.column (finRotate n C.column)
 /-! ### Bijectivity on homology -/
 
 variable [CommRing R] [CharP R 2]
+
+/-- Applying the commutation map to the class of `Ψ z` recovers the class of `z`, since
+`Φ Ψ z - z = ∂' H' z`. -/
+theorem unblockedHomologyCommutationMap_unblockedHomologyClass_commutationMap_reverse
+    (z : LinearMap.ker ((G').unblockedDifferential R))
+    (hz : (G').commutationMap R C.reverse z ∈ LinearMap.ker (G.unblockedDifferential R)) :
+    G.unblockedHomologyCommutationMap R C
+        (G.unblockedHomologyClass R ⟨(G').commutationMap R C.reverse z, hz⟩) =
+      (G').unblockedHomologyClass R z := by
+  rw [unblockedHomologyCommutationMap_unblockedHomologyClass, ← sub_eq_zero, ← map_sub,
+    unblockedHomologyClass_eq_zero_iff]
+  refine ⟨(G').commutationHomotopy R C.reverse z, ?_⟩
+  simp only [AddSubgroupClass.coe_sub,
+    G.commutationMap_commutationMap_reverse_of_mem_ker C R z.property, add_sub_cancel_left]
 
 /-- **Commutation invariance of `GH⁻`.** The map induced on unblocked grid homology by the
 pentagon map of a validated column commutation is bijective. -/
@@ -88,12 +105,8 @@ theorem unblockedHomologyCommutationMap_bijective :
     have hΨz : (G').commutationMap R C.reverse z ∈ LinearMap.ker (G.unblockedDifferential R) := by
       have h := (G').commutationMap_mem_ker_unblockedDifferential R C.reverse z.property
       simpa only [ColumnCommutationData.reverse_column, swapColumns_swapColumns] using h
-    refine ⟨G.unblockedHomologyClass R ⟨_, hΨz⟩, ?_⟩
-    rw [unblockedHomologyCommutationMap_unblockedHomologyClass, ← sub_eq_zero, ← map_sub,
-      unblockedHomologyClass_eq_zero_iff]
-    refine ⟨(G').commutationHomotopy R C.reverse z, ?_⟩
-    simp only [AddSubgroupClass.coe_sub,
-      G.commutationMap_commutationMap_reverse_of_mem_ker C R z.property, add_sub_cancel_left]
+    exact ⟨G.unblockedHomologyClass R ⟨_, hΨz⟩,
+      G.unblockedHomologyCommutationMap_unblockedHomologyClass_commutationMap_reverse C R z hΨz⟩
 
 /-- The pentagon-counting map of a validated column commutation as a semilinear equivalence on
 `GH⁻`, along the transposition of the two swapped column variables. -/
@@ -121,20 +134,9 @@ theorem unblockedHomologyCommutationEquiv_symm_apply (y : (G').unblockedHomology
   symm
   rw [LinearEquiv.eq_symm_apply, unblockedHomologyCommutationEquiv_apply]
   obtain ⟨z, rfl⟩ := (G').unblockedHomologyClass_surjective R y
-  rw [unblockedHomologyCommutationMap_unblockedHomologyClass]
-  have hcast : ∀ {D : GridDiagram n} (h : D = G) (w : GridChainMinus R n)
-      (hw : w ∈ LinearMap.ker (D.unblockedDifferential R)),
-      _root_.cast (congrArg (fun H : GridDiagram n => ↥(H.unblockedHomology R)) h)
-          (D.unblockedHomologyClass R ⟨w, hw⟩) =
-        G.unblockedHomologyClass R ⟨w, h ▸ hw⟩ := by
-    rintro _ rfl w hw
-    rfl
-  rw [hcast (by rw [C.reverse_column, swapColumns_swapColumns]),
-    unblockedHomologyCommutationMap_unblockedHomologyClass, ← sub_eq_zero, ← map_sub,
-    unblockedHomologyClass_eq_zero_iff]
-  refine ⟨(G').commutationHomotopy R C.reverse z, ?_⟩
-  simp only [AddSubgroupClass.coe_sub,
-    G.commutationMap_commutationMap_reverse_of_mem_ker C R z.property, add_sub_cancel_left]
+  rw [unblockedHomologyCommutationMap_unblockedHomologyClass,
+    G.cast_unblockedHomologyClass R (by rw [C.reverse_column, swapColumns_swapColumns])]
+  exact G.unblockedHomologyCommutationMap_unblockedHomologyClass_commutationMap_reverse C R z _
 
 end GridDiagram
 

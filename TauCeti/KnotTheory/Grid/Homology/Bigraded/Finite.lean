@@ -24,7 +24,9 @@ generation of the homogeneous cycle pieces, and hence of the homogeneous homolog
 `bigradedUnblockedHomologyPiece R g` (and the bundled pieces
 `(bigradedUnblockedHomologyGrading R).piece g`) as images of those cycles under
 `unblockedHomologyClass`. In particular, over any field of characteristic two, every homogeneous
-piece of `GH⁻` is finite-dimensional.
+piece of `GH⁻` is finite-dimensional, supplying the ground-ring finiteness required to apply the
+bigraded structure theorem (§1.3) to `GH⁻` and to compare homogeneous piece `finrank`s in
+`TauCeti.KnotTheory.Grid.Move.Bigraded`.
 
 ## References
 

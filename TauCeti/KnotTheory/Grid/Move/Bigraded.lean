@@ -28,7 +28,9 @@ On `GridLink.unknot`, evaluating on the standard `2 × 2` unknot diagram over an
 (`bigradedUnblockedHomologyPieceFinrank_unknot_eq_zero`),
 that the `(0, 0)` piece has `finrank` `1` (`bigradedUnblockedHomologyPieceFinrank_unknot_zero`), and
 that the `U`-tower `U^k • λ⁻` gives positive `finrank` in every bidegree `(-2k, -k)`
-(`bigradedUnblockedHomologyPieceFinrank_unknot_neg_two_mul_neg_pos`).
+(`bigradedUnblockedHomologyPieceFinrank_unknot_neg_two_mul_neg_pos`). These piece-`finrank`
+invariants and unknot evaluations prepare the graded dimension counts used in the bigraded
+structure theorem (§1.3) and the unknot `U`-tower verification (§3.6).
 
 ## References
 

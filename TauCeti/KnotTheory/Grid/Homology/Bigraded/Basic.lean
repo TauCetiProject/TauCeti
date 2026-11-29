@@ -32,7 +32,10 @@ bidegree without choosing cycle representatives.
 
 Forgetting the `O`-Maslov degree recovers the Alexander grading of `GH⁻`: it is the coarsening of
 the bigrading along the Alexander degree (`coarsen_bigradedUnblockedHomologyGrading_snd`), so a
-comparison preserving the bigrading also preserves the Alexander grading.
+comparison preserving the bigrading also preserves the Alexander grading, the coarsened piece
+family agrees with the Alexander pieces (`coarsenGrading_bigradedUnblockedHomologyPiece_snd`), and
+each Alexander piece of `GH⁻` is the supremum of its Maslov subpieces
+(`iSup_bigradedUnblockedHomologyPiece_eq_alexanderUnblockedHomologyGrading_piece`).
 
 ## References
 
@@ -392,5 +395,24 @@ theorem coarsen_bigradedUnblockedHomologyGrading_snd :
       ((G.bigradedUnblockedHomologyGrading R).coarsen Prod.snd).isInternal.submodule_iSup_eq_top).mp
     hle
   exact InternalGrading.ext (congrFun heq)
+
+/-- Coarsening the Maslov--Alexander homology pieces along `Prod.snd` recovers the Alexander
+homology pieces. -/
+@[simp]
+theorem coarsenGrading_bigradedUnblockedHomologyPiece_snd :
+    coarsenGrading (G.bigradedUnblockedHomologyPiece R) Prod.snd =
+      (G.alexanderUnblockedHomologyGrading R).piece := by
+  have hp : (G.bigradedUnblockedHomologyGrading R).piece = G.bigradedUnblockedHomologyPiece R :=
+    funext (G.bigradedUnblockedHomologyGrading_piece R)
+  simpa only [InternalGrading.coarsen_piece, hp] using
+    congrArg InternalGrading.piece (G.coarsen_bigradedUnblockedHomologyGrading_snd R)
+
+/-- Each Alexander piece of `GH⁻` is the supremum of the Maslov--Alexander pieces with that
+Alexander degree. -/
+@[simp]
+theorem iSup_bigradedUnblockedHomologyPiece_eq_alexanderUnblockedHomologyGrading_piece (a : ℤ) :
+    ⨆ m : ℤ, G.bigradedUnblockedHomologyPiece R (m, a) =
+      (G.alexanderUnblockedHomologyGrading R).piece a := by
+  rw [← coarsenGrading_snd, G.coarsenGrading_bigradedUnblockedHomologyPiece_snd R]
 
 end TauCeti.OddComponentGridDiagram
