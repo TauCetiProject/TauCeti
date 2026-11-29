@@ -37,11 +37,6 @@ variable {Y : Type u} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {n : �
 def lipschitzSimplexMultiplicity (σ : LipschitzSingularSimplex Y n) (y : Y) : ℝ≥0∞ :=
   ((_root_.TopCat.of Y).toSSetObjEquiv _ σ.val ⁻¹' {y}).encard
 
-/-- Point multiplicity of a Lipschitz simplex is Borel measurable. -/
-theorem measurable_lipschitzSimplexMultiplicity (σ : LipschitzSingularSimplex Y n) :
-    Measurable (lipschitzSimplexMultiplicity σ) :=
-  measurable_lipschitzSimplex_multiplicity σ
-
 /-- Normalized Hausdorff measure counted with the multiplicity of a simplex. -/
 def lipschitzSimplexVolumeMeasure (σ : LipschitzSingularSimplex Y n) : Measure Y :=
   μHE[n].withDensity (lipschitzSimplexMultiplicity σ)
@@ -90,7 +85,9 @@ theorem integrable_lipschitzSingularChainMassMeasure
 /-- The multiplicity is finite almost everywhere for normalized Hausdorff measure. -/
 theorem ae_lipschitzSimplexMultiplicity_lt_top (σ : LipschitzSingularSimplex Y n) :
     ∀ᵐ y ∂μHE[n], lipschitzSimplexMultiplicity σ y < ⊤ := by
-  apply ae_lt_top (measurable_lipschitzSimplexMultiplicity σ)
+  have hmeas : Measurable (lipschitzSimplexMultiplicity σ) :=
+    measurable_lipschitzSimplex_multiplicity σ
+  apply ae_lt_top hmeas
   have h : (∫⁻ y, lipschitzSimplexMultiplicity σ y ∂μHE[n]) = lipschitzSimplexVolume σ :=
     (lipschitzSimplexVolume_def σ).symm
   rw [h]
@@ -115,8 +112,10 @@ theorem lipschitzSingularChainIntegral_eq_sum (c : (lipschitzSingularChainComple
   unfold lipschitzSingularChainIntegral lipschitzSingularChainMassMeasure Finsupp.sum
   rw [integral_finsetSum_measure]
   · refine Finset.sum_congr rfl fun σ _ ↦ ?_
+    have hmeas : Measurable (lipschitzSimplexMultiplicity σ) :=
+      measurable_lipschitzSimplex_multiplicity σ
     rw [integral_smul_measure, lipschitzSimplexVolumeMeasure,
-      integral_withDensity_eq_integral_toReal_smul (measurable_lipschitzSimplexMultiplicity σ)
+      integral_withDensity_eq_integral_toReal_smul hmeas
         (ae_lipschitzSimplexMultiplicity_lt_top σ)]
     simp only [ENNReal.toReal_natCast, smul_eq_mul]
   · intro σ _
