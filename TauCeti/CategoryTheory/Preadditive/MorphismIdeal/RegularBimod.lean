@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Basic
 

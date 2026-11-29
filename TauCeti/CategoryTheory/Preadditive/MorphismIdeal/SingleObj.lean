@@ -35,107 +35,100 @@ private def ofIdeal (I : Ideal A) : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ) :=
       (MulOpposite.opAddEquiv : A ≃+ Aᵐᵒᵖ).symm.toAddMonoidHom)
     (by
       intro X Y Z f g hg
-      change MulOpposite.unop g ∈ I at hg
-      change MulOpposite.unop (f ≫ g) ∈ I
+      rw [AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_symm_apply,
+        Submodule.mem_toAddSubgroup] at hg ⊢
       rw [SingleObj.comp_as_mul, MulOpposite.unop_mul]
-      simpa only [smul_eq_mul] using I.smul_mem (MulOpposite.unop f) hg)
-
-private theorem mem_ofIdeal_hom (I : Ideal A) {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y) :
-    f ∈ (ofIdeal A I).hom X Y ↔ MulOpposite.unop f ∈ I :=
-  Eq.to_iff (congrArg (fun S : AddSubgroup (X ⟶ Y) ↦ f ∈ S) (hom_ofHom _ _ X Y))
+      exact I.mul_mem_left (MulOpposite.unop f) hg)
 
 private def toIdeal (J : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)) : Ideal A :=
   { toAddSubmonoid := ((J.hom (SingleObj.star _) (SingleObj.star _)).comap
       (MulOpposite.opAddEquiv : A ≃+ Aᵐᵒᵖ).toAddMonoidHom).toAddSubmonoid
     smul_mem' := by
       intro a x hx
-      change MulOpposite.op (a • x) ∈ J.hom (SingleObj.star _) (SingleObj.star _)
-      simpa only [SingleObj.comp_as_mul, smul_eq_mul, MulOpposite.op_mul] using
-        J.comp_mem (X := SingleObj.star _) (Y := SingleObj.star _)
-          (MulOpposite.op a) (g := MulOpposite.op x) hx }
-
-private theorem mem_toIdeal (J : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)) (a : A) :
-    a ∈ toIdeal A J ↔ MulOpposite.op a ∈ J.hom (SingleObj.star _) (SingleObj.star _) := Iff.rfl
+      rw [AddSubmonoid.mem_carrier, AddSubgroup.mem_toAddSubmonoid, AddSubgroup.mem_comap,
+        AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_apply] at hx ⊢
+      rw [smul_eq_mul, MulOpposite.op_mul, ← SingleObj.comp_as_mul]
+      exact J.comp_mem (X := SingleObj.star _) (Y := SingleObj.star _) (MulOpposite.op a) hx }
 
 /-- Left ideals of a ring identify with left morphism ideals of its one-object category. -/
 def singleObjOrderIso : Ideal A ≃o LeftMorphismIdeal (SingleObj Aᵐᵒᵖ) where
   toFun := ofIdeal A
   invFun := toIdeal A
-  left_inv I := Submodule.ext fun a ↦
-    (mem_toIdeal A _ a).trans (mem_ofIdeal_hom A I (MulOpposite.op a))
-  right_inv J := LeftMorphismIdeal.ext fun {_ _} f ↦
-    (mem_ofIdeal_hom A _ f).trans (mem_toIdeal A J (MulOpposite.unop f))
-  map_rel_iff' := by
-    intro I J
-    rw [LeftMorphismIdeal.le_def]
-    refine ⟨fun h a ha ↦ ?_, fun h X Y f hf ↦ ?_⟩
-    · let f : SingleObj.star Aᵐᵒᵖ ⟶ SingleObj.star Aᵐᵒᵖ := MulOpposite.op a
-      exact (mem_ofIdeal_hom A J f).mp (h _ _ ((mem_ofIdeal_hom A I f).mpr ha))
-    · exact (mem_ofIdeal_hom A J f).mpr (h ((mem_ofIdeal_hom A I f).mp hf))
+  left_inv I := Submodule.ext fun a ↦ by
+    rw [toIdeal, Submodule.mem_mk, AddSubgroup.mem_toAddSubmonoid, AddSubgroup.mem_comap,
+      AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_apply, ofIdeal, hom_ofHom,
+      AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_symm_apply,
+      MulOpposite.unop_op, Submodule.mem_toAddSubgroup]
+  right_inv J := LeftMorphismIdeal.ext fun {X Y} f ↦ by
+    rw [ofIdeal, hom_ofHom, AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom,
+      MulOpposite.opAddEquiv_symm_apply, Submodule.mem_toAddSubgroup, toIdeal,
+      Submodule.mem_mk, AddSubgroup.mem_toAddSubmonoid, AddSubgroup.mem_comap,
+      AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_apply, MulOpposite.op_unop]
+    -- Every object of a one-object category is definitionally `SingleObj.star`.
+    exact Iff.rfl
+  map_rel_iff' {I J} := by
+    -- Pulling back along the surjection `MulOpposite.unop` reflects inclusion.
+    have h := AddSubgroup.comap_le_comap_of_surjective
+      (f := (MulOpposite.opAddEquiv : A ≃+ Aᵐᵒᵖ).symm.toAddMonoidHom)
+      (K := I.toAddSubgroup) (L := J.toAddSubgroup) MulOpposite.opAddEquiv.symm.surjective
+    simp only [Equiv.coe_fn_mk, le_def, ofIdeal, hom_ofHom, h, Submodule.toAddSubgroup_le,
+      forall_const]
 
 /-- The forward comparison tests membership of `MulOpposite.unop f` in the ring ideal. -/
 @[simp]
 theorem mem_singleObjOrderIso_hom (I : Ideal A) {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y) :
-    f ∈ (singleObjOrderIso A I).hom X Y ↔ MulOpposite.unop f ∈ I :=
-  mem_ofIdeal_hom A I f
+    f ∈ (singleObjOrderIso A I).hom X Y ↔ MulOpposite.unop f ∈ I := by
+  rw [singleObjOrderIso, RelIso.coe_fn_mk, Equiv.coe_fn_mk, ofIdeal, hom_ofHom,
+    AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_symm_apply,
+    Submodule.mem_toAddSubgroup]
 
 /-- The inverse comparison tests membership of `MulOpposite.op a` in the morphism ideal. -/
 @[simp]
 theorem mem_singleObjOrderIso_symm (J : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)) (a : A) :
     a ∈ (singleObjOrderIso A).symm J ↔
       MulOpposite.op a ∈ J.hom (SingleObj.star _) (SingleObj.star _) :=
-  mem_toIdeal A J a
+  Iff.rfl
 
 end LeftMorphismIdeal
 
 namespace RightMorphismIdeal
 
--- Pull back the hom subgroups along either direction of the one-object equivalence.
-private def comapLeftIdeal {C D : Type*} [Category* C] [Category* D]
-    [Preadditive C] [Preadditive D] (F : C ⥤ D) [F.Additive]
-    (J : LeftMorphismIdeal D) : LeftMorphismIdeal C :=
-  LeftMorphismIdeal.ofHom (fun X Y ↦ (J.hom (F.obj X) (F.obj Y)).comap F.mapAddHom) (by
-    intro X Y Z f g hg
-    simp only [AddSubgroup.mem_comap, Functor.coe_mapAddHom, Functor.map_comp] at hg ⊢
-    exact J.comp_mem (F.map f) hg)
+open LeftMorphismIdeal in
+-- Pulling back along both functors of the one-object equivalence returns the original ideal.
+-- Both functors act on morphisms through `MulOpposite.op` and `MulOpposite.unop`. Every object
+-- of a one-object category is definitionally `SingleObj.star`, so the remaining objects agree.
+private theorem comap_functor_comap_inverse (I : LeftMorphismIdeal (SingleObj Aᵐᵒᵖᵐᵒᵖ)) :
+    (I.comap (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).inverse).comap
+      (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).functor = I :=
+  LeftMorphismIdeal.ext fun {_ _} f ↦ by
+    rw [mem_comap_hom, mem_comap_hom, SingleObj.mulOppositeEquiv_functor_map,
+      SingleObj.mulOppositeEquiv_inverse_map, Quiver.Hom.unop_op, MulOpposite.op_unop]
+    exact Iff.rfl
 
-private theorem mem_comapLeftIdeal_hom {C D : Type*} [Category* C] [Category* D]
-    [Preadditive C] [Preadditive D] (F : C ⥤ D) [F.Additive]
-    (J : LeftMorphismIdeal D) {X Y : C} (f : X ⟶ Y) :
-    f ∈ (comapLeftIdeal F J).hom X Y ↔ F.map f ∈ J.hom (F.obj X) (F.obj Y) := by
-  simp only [comapLeftIdeal, LeftMorphismIdeal.hom_ofHom, AddSubgroup.mem_comap,
-    Functor.coe_mapAddHom]
+open LeftMorphismIdeal in
+-- The same round trip in the other order; see `comap_functor_comap_inverse`. Destructuring the
+-- opposite objects exposes them as `op` of the single object before the closing `rfl`.
+private theorem comap_inverse_comap_functor (I : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)ᵒᵖ) :
+    (I.comap (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).functor).comap
+      (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).inverse = I := by
+  apply LeftMorphismIdeal.ext
+  rintro ⟨X⟩ ⟨Y⟩ f
+  rw [mem_comap_hom, mem_comap_hom, SingleObj.mulOppositeEquiv_inverse_map,
+    SingleObj.mulOppositeEquiv_functor_map, MulOpposite.unop_op, Quiver.Hom.op_unop]
+  rfl
 
 private def singleObjOppositeOrderIso :
     LeftMorphismIdeal (SingleObj Aᵐᵒᵖᵐᵒᵖ) ≃o LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)ᵒᵖ :=
-  let e := SingleObj.mulOppositeEquiv Aᵐᵒᵖ
-  { toFun := comapLeftIdeal e.inverse
-    invFun := comapLeftIdeal e.functor
-    left_inv I := LeftMorphismIdeal.ext fun {_ _} f ↦ by
-      simp only [mem_comapLeftIdeal_hom, e,
-        SingleObj.mulOppositeEquiv_inverse_map, SingleObj.mulOppositeEquiv_functor_map,
-        Quiver.Hom.unop_op, MulOpposite.op_unop]
-      rfl
-    right_inv I := by
-      apply LeftMorphismIdeal.ext
-      rintro ⟨X⟩ ⟨Y⟩ f
-      simp only [mem_comapLeftIdeal_hom, e,
-        SingleObj.mulOppositeEquiv_functor_map, SingleObj.mulOppositeEquiv_inverse_map,
-        MulOpposite.unop_op, Quiver.Hom.op_unop]
-      rfl
-    map_rel_iff' := by
-      intro I J
-      change comapLeftIdeal e.inverse I ≤ comapLeftIdeal e.inverse J ↔ I ≤ J
-      simp only [LeftMorphismIdeal.le_def, IsConcreteLE.le_iff, mem_comapLeftIdeal_hom]
-      constructor
-      · intro h X Y f hf
-        have hmap : f ∈ I.hom X Y → f ∈ J.hom X Y := by
-          simpa only [e, SingleObj.mulOppositeEquiv_functor_map,
-            SingleObj.mulOppositeEquiv_inverse_map, Quiver.Hom.unop_op, MulOpposite.op_unop]
-            using! @h (e.functor.obj X) (e.functor.obj Y) (e.functor.map f)
-        exact hmap hf
-      · intro h X Y f hf
-        exact h _ _ hf }
+  Equiv.toOrderIso
+    { toFun I := I.comap (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).inverse
+      invFun I := I.comap (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).functor
+      left_inv := comap_functor_comap_inverse A
+      right_inv := comap_inverse_comap_functor A }
+    (fun _ _ ↦ LeftMorphismIdeal.comap_mono _) (fun _ _ ↦ LeftMorphismIdeal.comap_mono _)
+
+private theorem singleObjOppositeOrderIso_apply (I : LeftMorphismIdeal (SingleObj Aᵐᵒᵖᵐᵒᵖ)) :
+    singleObjOppositeOrderIso A I = I.comap (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).inverse :=
+  rfl
 
 /-- Right ideals of a ring identify with right morphism ideals of its one-object category. -/
 def singleObjOrderIso : Submodule Aᵐᵒᵖ A ≃o RightMorphismIdeal (SingleObj Aᵐᵒᵖ) :=
@@ -148,9 +141,8 @@ def singleObjOrderIso : Submodule Aᵐᵒᵖ A ≃o RightMorphismIdeal (SingleOb
 theorem mem_singleObjOrderIso_hom (I : Submodule Aᵐᵒᵖ A) {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y) :
     f ∈ (singleObjOrderIso A I).hom X Y ↔ MulOpposite.unop f ∈ I := by
   simp only [singleObjOrderIso, OrderIso.trans_apply, opOrderIso_symm_apply,
-    LeftMorphismIdeal.mem_unop_hom]
-  change f.op ∈ (comapLeftIdeal (SingleObj.mulOppositeEquiv Aᵐᵒᵖ).inverse _).hom _ _ ↔ _
-  simp only [mem_comapLeftIdeal_hom, SingleObj.mulOppositeEquiv_inverse_map, Quiver.Hom.unop_op,
+    LeftMorphismIdeal.mem_unop_hom, singleObjOppositeOrderIso_apply,
+    LeftMorphismIdeal.mem_comap_hom, SingleObj.mulOppositeEquiv_inverse_map, Quiver.Hom.unop_op,
     LeftMorphismIdeal.mem_singleObjOrderIso_hom, MulOpposite.unop_op,
     Submodule.orderIsoMapComap_apply, Submodule.mem_map_equiv, MulOpposite.coe_opLinearEquiv_symm]
 
