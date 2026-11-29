@@ -60,7 +60,7 @@ compared with its real extension.
   pairing commutes with a free scalar extension.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
-* `LinearMap.BilinForm.orthogonal_baseChange`: the orthogonal complement of any submodule commutes
+* `LinearMap.BilinForm.baseChange_orthogonal`: the orthogonal complement of any submodule commutes
   with a free scalar extension.
 * `LinearMap.SeparatingLeft.baseChange`: a free scalar extension preserves left separation.
 * `LinearMap.BilinForm.Nondegenerate.baseChange`: a free scalar extension preserves
@@ -182,7 +182,7 @@ variable (A) in
 bilinear form `B` and submodule `S`, extending scalars to a free `R`-algebra `A` carries
 `B.orthogonal S` to `(B.baseChange A).orthogonal (S.baseChange A)`, with no finiteness or
 nondegeneracy assumptions. -/
-theorem orthogonal_baseChange [Module.Free R A] (B : LinearMap.BilinForm R M)
+theorem baseChange_orthogonal [Module.Free R A] (B : LinearMap.BilinForm R M)
     (S : Submodule R M) :
     (LinearMap.BilinForm.orthogonal B S).baseChange A =
       LinearMap.BilinForm.orthogonal (B.baseChange A) (S.baseChange A) := by

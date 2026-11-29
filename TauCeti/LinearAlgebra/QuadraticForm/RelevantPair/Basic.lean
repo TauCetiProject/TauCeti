@@ -103,7 +103,7 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 
 /-- Forget the framing of a framed orthogonal relevant pair, keeping only the isometric embedding
 and the odd-dimensional hyperbolic-plus-line complement condition. -/
-def toOrthogonalRelevantPair (F : FramedOrthogonalRelevantPair Q_W Q_V j) :
+@[expose] def toOrthogonalRelevantPair (F : FramedOrthogonalRelevantPair Q_W Q_V j) :
     OrthogonalRelevantPair Q_W Q_V j where
   embed := F.embed
   nondegenerate_domain := F.nondegenerate_domain
@@ -171,11 +171,6 @@ theorem mem_orthogonal_iff {v : V} :
 /-- The underlying isometric embedding of a relevant pair is injective. -/
 theorem embed_injective : Function.Injective P.embed :=
   P.embed.injective_of_radical_eq_bot P.nondegenerate_domain.radical_eq_bot
-
-/-- The restriction of `Q_V` to the image of `embed` is nondegenerate. -/
-theorem nondegenerate_restrict_range :
-    (Q_V.restrict (LinearMap.range P.embed.toLinearMap)).Nondegenerate :=
-  (P.embed.equivRestrictRange P.embed_injective).nondegenerate_iff.mp P.nondegenerate_domain
 
 /-- The orthogonal complement `W^⊥` is finite-dimensional. -/
 theorem finiteDimensional_orthogonal : FiniteDimensional K P.orthogonal := by

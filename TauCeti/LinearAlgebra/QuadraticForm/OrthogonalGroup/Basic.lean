@@ -332,7 +332,6 @@ theorem orthogonalGroupCongr_refl :
       MulEquiv.refl (orthogonalGroup Q₁) := by
   ext g m
   simp
-  rfl
 
 /-- Orthogonal-group transport respects composition of isometries. -/
 @[simp]
@@ -342,7 +341,6 @@ theorem orthogonalGroupCongr_trans
       e₁₂.orthogonalGroupCongr.trans e₂₃.orthogonalGroupCongr := by
   ext g m
   simp
-  rfl
 
 /-- Inverting orthogonal-group transport is transport along the inverse isometry. -/
 theorem orthogonalGroupCongr_symm
@@ -741,7 +739,6 @@ theorem specialOrthogonalGroupCongr_refl :
       MulEquiv.refl (specialOrthogonalGroup Q₁) := by
   ext g m
   simp
-  rfl
 
 /-- Special-orthogonal-group transport respects composition of isometries. -/
 @[simp]
@@ -751,7 +748,6 @@ theorem specialOrthogonalGroupCongr_trans
       e₁₂.specialOrthogonalGroupCongr.trans e₂₃.specialOrthogonalGroupCongr := by
   ext g m
   simp
-  rfl
 
 /-- Inverting special-orthogonal-group transport is transport along the inverse isometry. -/
 theorem specialOrthogonalGroupCongr_symm

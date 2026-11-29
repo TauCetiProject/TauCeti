@@ -73,9 +73,7 @@ theorem map_embed_apply (P : OrthogonalRelevantPair Q_W Q_V j)
 theorem map_refl (P : OrthogonalRelevantPair Q_W Q_V j) :
     P.map (IsometryEquiv.refl Q_W) (IsometryEquiv.refl Q_V) = P := by
   ext w
-  have hsymm : (IsometryEquiv.refl Q_W).symm w = w :=
-    (IsometryEquiv.refl Q_W).symm_apply_eq.mpr rfl
-  simp [hsymm]
+  simp
 
 /-- Transporting an orthogonal relevant pair is functorial under composition of equivalences. -/
 theorem map_trans {W'' V'' : Type*} [AddCommGroup W''] [Module K W'']
@@ -85,9 +83,7 @@ theorem map_trans {W'' V'' : Type*} [AddCommGroup W''] [Module K W'']
     (e_W' : Q_W'.IsometryEquiv Q_W'') (e_V' : Q_V'.IsometryEquiv Q_V'') :
     (P.map e_W e_V).map e_W' e_V' = P.map (e_W.trans e_W') (e_V.trans e_V') := by
   ext w''
-  have hsymm : (e_W.trans e_W').symm w'' = e_W.symm (e_W'.symm w'') :=
-    (e_W.trans e_W').symm_apply_eq.mpr (by simp)
-  simp [hsymm, IsometryEquiv.trans_apply]
+  simp
 
 /-- Transporting a relevant pair maps its orthogonal complement by the codomain equivalence. -/
 theorem orthogonal_map (P : OrthogonalRelevantPair Q_W Q_V j)
@@ -188,11 +184,7 @@ unchanged. -/
 @[simp]
 theorem map_refl (F : FramedOrthogonalRelevantPair Q_W Q_V j) :
     F.map (IsometryEquiv.refl Q_W) (IsometryEquiv.refl Q_V) = F := by
-  ext y
-  · have hsymm : (IsometryEquiv.refl Q_W).symm y = y :=
-      (IsometryEquiv.refl Q_W).symm_apply_eq.mpr rfl
-    simp [hsymm]
-  · simp
+  ext y <;> simp
 
 /-- Transporting a framed orthogonal relevant pair is functorial under composition of
 equivalences. -/
@@ -202,11 +194,7 @@ theorem map_trans {W'' V'' : Type*} [AddCommGroup W''] [Module K W'']
     (e_W : Q_W.IsometryEquiv Q_W') (e_V : Q_V.IsometryEquiv Q_V')
     (e_W' : Q_W'.IsometryEquiv Q_W'') (e_V' : Q_V'.IsometryEquiv Q_V'') :
     (F.map e_W e_V).map e_W' e_V' = F.map (e_W.trans e_W') (e_V.trans e_V') := by
-  ext y
-  · have hsymm : (e_W.trans e_W').symm y = e_W.symm (e_W'.symm y) :=
-      (e_W.trans e_W').symm_apply_eq.mpr (by simp)
-    simp [hsymm, IsometryEquiv.trans_apply]
-  · simp [IsometryEquiv.trans_apply]
+  ext y <;> simp
 
 end Map
 

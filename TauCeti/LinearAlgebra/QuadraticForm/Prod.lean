@@ -1205,7 +1205,7 @@ noncomputable def Isometry.stabilizerHom (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondege
 
 /-- On the embedded subspace `range f`, `f.stabilizerHom hW g` acts via `g`. -/
 @[simp]
-theorem Isometry.stabilizerHom_apply_self (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)
+theorem Isometry.stabilizerHom_apply_apply (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)
     (g : specialOrthogonalGroup Q_W) (w : W) :
     (f.stabilizerHom hW g : V ≃ₗ[K] V) (f w) = f ((g : W ≃ₗ[K] W) w) := by
   simp [Isometry.stabilizerHom, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
@@ -1317,11 +1317,11 @@ theorem Isometry.specialOrthogonalGroupCongr_stabilizerHom
   obtain ⟨⟨w', u'⟩, rfl⟩ := (f'.prodOrthogonalEquiv hW').toLinearEquiv.surjective v'
   rw [IsometryEquiv.coe_toLinearEquiv, f'.prodOrthogonalEquiv_apply hW']
   simp only [map_add, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
-  rw [f'.stabilizerHom_apply_self, f'.stabilizerHom_apply_of_mem_orthogonal hW' _ u'.property]
+  rw [f'.stabilizerHom_apply_apply, f'.stabilizerHom_apply_of_mem_orthogonal hW' _ u'.property]
   congr 1
   · have hsymm : e_V.symm (f' w') = f (e_W.symm w') :=
       e_V.symm_apply_eq.mpr (by simpa using (himg (e_W.symm w')).symm)
-    rw [hsymm, f.stabilizerHom_apply_self, himg,
+    rw [hsymm, f.stabilizerHom_apply_apply, himg,
       IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
   · rw [f.stabilizerHom_apply_of_mem_orthogonal hW g (horth u'.property), e_V.apply_symm_apply]
 

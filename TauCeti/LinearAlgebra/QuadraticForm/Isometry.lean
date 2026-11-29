@@ -43,9 +43,10 @@ This file records general properties of quadratic-map isometries.
   the orthogonal complements of transported embeddings.
 * `QuadraticMap.IsometryEquiv.polarKernelEquiv`: an isometric equivalence restricts to an
   equivalence of the kernels of polarization against corresponding vectors.
-* `QuadraticMap.IsometryEquiv.refl_apply`, `QuadraticMap.IsometryEquiv.symm_symm`, and
-  `QuadraticMap.IsometryEquiv.trans_apply`: basic evaluation and involution lemmas for isometric
-  equivalences.
+* `QuadraticMap.IsometryEquiv.refl_apply`, `QuadraticMap.IsometryEquiv.refl_symm`,
+  `QuadraticMap.IsometryEquiv.symm_symm`, `QuadraticMap.IsometryEquiv.trans_apply`, and
+  `QuadraticMap.IsometryEquiv.symm_trans_apply`: basic evaluation and involution lemmas for
+  isometric equivalences.
 * `QuadraticMap.IsometryEquiv.ofEq`: the identity isometric equivalence between equal quadratic
   maps, with `QuadraticMap.IsometryEquiv.ofEq_apply`, `QuadraticMap.IsometryEquiv.ofEq_rfl` and
   `QuadraticMap.IsometryEquiv.ofEq_symm`.
@@ -398,6 +399,14 @@ theorem _root_.QuadraticMap.IsometryEquiv.refl_apply {R : Type u} {M : Type v} {
     IsometryEquiv.refl Q x = x :=
   (rfl)
 
+/-- The inverse of the identity isometric equivalence is itself. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.refl_symm {R : Type u} {M : Type v} {N : Type w}
+    [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) :
+    (IsometryEquiv.refl Q).symm = IsometryEquiv.refl Q :=
+  DFunLike.ext _ _ fun _ ↦ (rfl)
+
 /-- Taking the inverse of an isometric equivalence twice recovers the original equivalence. -/
 @[simp]
 theorem _root_.QuadraticMap.IsometryEquiv.symm_symm {R : Type u} {M₁ : Type v} {M₂ : Type*}
@@ -415,6 +424,17 @@ theorem _root_.QuadraticMap.IsometryEquiv.trans_apply {R : Type u} {M₁ : Type 
     [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
     {Q₃ : QuadraticMap R M₃ N} (f : Q₁.IsometryEquiv Q₂) (g : Q₂.IsometryEquiv Q₃) (x : M₁) :
     f.trans g x = g (f x) :=
+  rfl
+
+/-- Applying the inverse of a composition of isometric equivalences applies the inverses in
+reverse order. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.symm_trans_apply {R : Type u} {M₁ : Type v} {M₂ : Type*}
+    {M₃ : Type*} {N : Type w} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid M₃] [Module R M₃] [AddCommMonoid N]
+    [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    {Q₃ : QuadraticMap R M₃ N} (f : Q₁.IsometryEquiv Q₂) (g : Q₂.IsometryEquiv Q₃) (x : M₃) :
+    (f.trans g).symm x = f.symm (g.symm x) :=
   rfl
 
 /-- The isometry equivalence between equal quadratic maps: the identity of the underlying module.

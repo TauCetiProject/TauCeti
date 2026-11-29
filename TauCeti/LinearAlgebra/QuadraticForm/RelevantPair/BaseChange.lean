@@ -82,7 +82,7 @@ theorem baseChangeComplementEquiv_symm_tmul (P : OrthogonalRelevantPair Q_W Q_V 
   have hmem : a ⊗ₜ[K] (e.symm y : V) ∈
       LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
         (LinearMap.range (P.embed.baseChange L).toLinearMap) := by
-    rw [← P.embed.orthogonal_range_baseChange L]
+    rw [← P.embed.baseChange_orthogonal_range L]
     exact Submodule.tmul_mem_baseChange_of_mem a (e.symm y).property
   have hinv :
       (P.embed.orthogonalRangeBaseChangeEquiv L).symm ⟨a ⊗ₜ[K] (e.symm y : V), hmem⟩ =
@@ -142,11 +142,7 @@ noncomputable def baseChange (F : FramedOrthogonalRelevantPair Q_W Q_V j)
   nondegenerate_domain := QuadraticForm.Nondegenerate.baseChange F.nondegenerate_domain
   lineCoeff := Units.map (algebraMap K L : K →* L) F.lineCoeff
   complementEquiv :=
-    (QuadraticMap.IsometryEquiv.restrictOfEq (Q_V.baseChange L) (by
-      rw [F.toOrthogonalRelevantPair_embed])).trans
-      (F.toOrthogonalRelevantPair.baseChangeComplementEquiv L F.lineCoeff
-        ((QuadraticMap.IsometryEquiv.restrictOfEq Q_V
-          F.toOrthogonalRelevantPair_orthogonal).trans F.complementEquiv))
+    F.toOrthogonalRelevantPair.baseChangeComplementEquiv L F.lineCoeff F.complementEquiv
 
 /-- Scalar extension of a framed pair extends its underlying isometric embedding `F.embed`. -/
 @[simp]
@@ -180,40 +176,9 @@ theorem baseChange_complementEquiv_symm_tmul (F : FramedOrthogonalRelevantPair Q
     (((F.baseChange L).complementEquiv.symm (fun i k ↦ y.1 i k • a, y.2 • a) :
         LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
           (LinearMap.range (F.baseChange L).embed.toLinearMap)) : L ⊗[K] V) =
-      a ⊗ₜ[K] (F.complementEquiv.symm y : V) := by
-  let e₀ := (QuadraticMap.IsometryEquiv.restrictOfEq Q_V
-    F.toOrthogonalRelevantPair_orthogonal).trans F.complementEquiv
-  have h1 : (e₀.symm y : V) = (F.complementEquiv.symm y : V) := by
-    have h1' : e₀.symm y = (QuadraticMap.IsometryEquiv.restrictOfEq Q_V
-        F.toOrthogonalRelevantPair_orthogonal).symm (F.complementEquiv.symm y) := by
-      rw [QuadraticMap.IsometryEquiv.symm_apply_eq]
-      simp only [e₀, QuadraticMap.IsometryEquiv.trans_apply,
-        QuadraticMap.IsometryEquiv.apply_symm_apply]
-    rw [h1', QuadraticMap.IsometryEquiv.coe_restrictOfEq_symm_apply]
-  have hmem : a ⊗ₜ[K] (F.complementEquiv.symm y : V) ∈
-      LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
-        (LinearMap.range (F.embed.baseChange L).toLinearMap) := by
-    rw [← F.embed.orthogonal_range_baseChange L]
-    exact Submodule.tmul_mem_baseChange_of_mem a (F.complementEquiv.symm y).property
-  have hf :
-      (F.baseChange L).complementEquiv ⟨a ⊗ₜ[K] (F.complementEquiv.symm y : V), hmem⟩ =
-        (fun i k ↦ y.1 i k • a, y.2 • a) := by
-    change ((QuadraticMap.IsometryEquiv.restrictOfEq (Q_V.baseChange L)
-        (by rw [F.toOrthogonalRelevantPair_embed])).trans
-        (F.toOrthogonalRelevantPair.baseChangeComplementEquiv L F.lineCoeff e₀))
-      ⟨a ⊗ₜ[K] (F.complementEquiv.symm y : V), hmem⟩ = (fun i k ↦ y.1 i k • a, y.2 • a)
-    rw [QuadraticMap.IsometryEquiv.trans_apply]
-    have h2 :
-        (F.toOrthogonalRelevantPair.baseChangeComplementEquiv L F.lineCoeff e₀).symm
-            (fun i k ↦ y.1 i k • a, y.2 • a) =
-          QuadraticMap.IsometryEquiv.restrictOfEq (Q_V.baseChange L)
-            (by rw [F.toOrthogonalRelevantPair_embed])
-            ⟨a ⊗ₜ[K] (F.complementEquiv.symm y : V), hmem⟩ :=
-      Subtype.ext <| by
-        rw [F.toOrthogonalRelevantPair.baseChangeComplementEquiv_symm_tmul L F.lineCoeff e₀ a y,
-          h1, QuadraticMap.IsometryEquiv.coe_restrictOfEq_apply]
-    rw [← h2, QuadraticMap.IsometryEquiv.apply_symm_apply]
-  exact congrArg Subtype.val ((F.baseChange L).complementEquiv.symm_apply_eq.mpr hf.symm)
+      a ⊗ₜ[K] (F.complementEquiv.symm y : V) :=
+  F.toOrthogonalRelevantPair.baseChangeComplementEquiv_symm_tmul L F.lineCoeff
+    F.complementEquiv a y
 
 /-- The distinguished line vector of the scalar-extended frame is the pure tensor
 `1 ⊗ₜ F.lineVector`. -/

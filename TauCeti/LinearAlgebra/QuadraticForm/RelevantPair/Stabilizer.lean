@@ -72,7 +72,7 @@ theorem stabilizerHom_def :
 theorem stabilizerHom_apply_embed (g : specialOrthogonalGroup Q_W) (w : W) :
     (P.stabilizerHom g : V ≃ₗ[K] V) (P.embed w) = P.embed ((g : W ≃ₗ[K] W) w) := by
   have := P.finiteDimensional_codomain
-  exact P.embed.stabilizerHom_apply_self P.nondegenerate_domain g w
+  exact P.embed.stabilizerHom_apply_apply P.nondegenerate_domain g w
 
 /-- On the orthogonal complement `W^⊥`, `P.stabilizerHom g` acts as the identity. -/
 @[simp]

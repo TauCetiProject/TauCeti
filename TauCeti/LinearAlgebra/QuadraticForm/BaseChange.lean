@@ -24,8 +24,8 @@ This file supplies the functorial API for extending quadratic spaces along a com
 The pure-tensor map also restricts to the polar kernel of a vector, so orthogonal parameters can
 be extended before passing to quotient spaces. Over a ring in which two is invertible, free
 scalar extension commutes with taking the polar orthogonal complement of any submodule
-(`QuadraticForm.orthogonal_baseChange`, `QuadraticForm.orthogonalBaseChangeEquiv`) or the range of
-any isometric embedding (`QuadraticMap.Isometry.orthogonal_range_baseChange`,
+(`QuadraticForm.baseChange_orthogonal`, `QuadraticForm.orthogonalBaseChangeEquiv`) or the range of
+any isometric embedding (`QuadraticMap.Isometry.baseChange_orthogonal_range`,
 `QuadraticMap.Isometry.orthogonalRangeBaseChangeEquiv`), and flat scalar extension commutes with
 restriction to a submodule (`QuadraticForm.baseChangeRestrict`).
 It lifts isometries and isometric equivalences by extending their underlying linear maps, records
@@ -483,13 +483,13 @@ theorem Nondegenerate.baseChange [Module.Free R A] {Q : QuadraticForm R M}
 
 /-- Extending scalars along a free algebra commutes with taking the polar orthogonal complement of
 any submodule, with no finiteness or nondegeneracy assumptions. -/
-theorem orthogonal_baseChange (Q : QuadraticForm R M) (A : Type uA) [CommRing A] [Algebra R A]
+theorem baseChange_orthogonal (Q : QuadraticForm R M) (A : Type uA) [CommRing A] [Algebra R A]
     [Module.Free R A] (S : Submodule R M) :
     (LinearMap.BilinForm.orthogonal Q.polarBilin S).baseChange A =
       LinearMap.BilinForm.orthogonal (Q.baseChange A).polarBilin (S.baseChange A) := by
   let : Invertible (2 : A) :=
     (Invertible.map (algebraMap R A) 2).copy 2 (map_ofNat _ _).symm
-  rw [polarBilin_baseChange, LinearMap.BilinForm.orthogonal_baseChange]
+  rw [polarBilin_baseChange, LinearMap.BilinForm.baseChange_orthogonal]
 
 /-- Extending scalars along a free algebra identifies the base change of a restricted orthogonal
 complement with the orthogonal complement of the base-changed submodule inside the base-changed
@@ -501,7 +501,7 @@ def orthogonalBaseChangeEquiv (Q : QuadraticForm R M) (A : Type uA) [CommRing A]
       ((Q.baseChange A).restrict
         (LinearMap.BilinForm.orthogonal (Q.baseChange A).polarBilin (S.baseChange A))) :=
   (Q.baseChangeRestrict A _).trans
-    (QuadraticMap.IsometryEquiv.restrictOfEq (Q.baseChange A) (Q.orthogonal_baseChange A S))
+    (QuadraticMap.IsometryEquiv.restrictOfEq (Q.baseChange A) (Q.baseChange_orthogonal A S))
 
 /-- On pure tensors, `orthogonalBaseChangeEquiv` preserves the ambient pure tensor. -/
 @[simp]
@@ -516,13 +516,13 @@ end QuadraticForm
 /-- Extending scalars along a free algebra commutes with taking the polar orthogonal complement of
 the range of any quadratic isometry, with no finiteness, nondegeneracy, or injectivity
 assumptions. -/
-theorem _root_.QuadraticMap.Isometry.orthogonal_range_baseChange
+theorem _root_.QuadraticMap.Isometry.baseChange_orthogonal_range
     {Q₁ : QuadraticForm R M} {Q₂ : QuadraticForm R N} (f : Q₁ →qᵢ Q₂)
     (A : Type uA) [CommRing A] [Algebra R A] [Module.Free R A] :
     (LinearMap.BilinForm.orthogonal Q₂.polarBilin (LinearMap.range f.toLinearMap)).baseChange A =
       LinearMap.BilinForm.orthogonal (Q₂.baseChange A).polarBilin
         (LinearMap.range (f.baseChange A).toLinearMap) := by
-  rw [QuadraticForm.orthogonal_baseChange, LinearMap.baseChange_range,
+  rw [QuadraticForm.baseChange_orthogonal, LinearMap.baseChange_range,
     ← QuadraticMap.Isometry.baseChange_toLinearMap]
 
 /-- Extending scalars along a free algebra identifies the base change of `Q₂|_{(range f)^⊥}`
@@ -1021,15 +1021,15 @@ theorem QuadraticMap.Isometry.stabilizerHom_baseChange
     f.prodOrthogonalEquiv_apply hW, TensorProduct.tmul_add]
   simp only [LinearEquiv.coe_coe, map_smul, map_add,
     specialOrthogonalGroupBaseChange_apply_tmul]
-  rw [f.stabilizerHom_apply_self, f.stabilizerHom_apply_of_mem_orthogonal hW g u.property]
+  rw [f.stabilizerHom_apply_apply, f.stabilizerHom_apply_of_mem_orthogonal hW g u.property]
   congr 2
   · rw [← f.baseChange_tmul 1 w,
-      (f.baseChange L).stabilizerHom_apply_self (QuadraticForm.Nondegenerate.baseChange hW),
+      (f.baseChange L).stabilizerHom_apply_apply (QuadraticForm.Nondegenerate.baseChange hW),
       specialOrthogonalGroupBaseChange_apply_tmul, QuadraticMap.Isometry.baseChange_tmul]
   · have hu : (1 : L) ⊗ₜ[K] (u : V) ∈
         LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
           (LinearMap.range (f.baseChange L).toLinearMap) := by
-      rw [← f.orthogonal_range_baseChange L]
+      rw [← f.baseChange_orthogonal_range L]
       exact Submodule.tmul_mem_baseChange_of_mem 1 u.property
     exact ((f.baseChange L).stabilizerHom_apply_of_mem_orthogonal
       (QuadraticForm.Nondegenerate.baseChange hW) _ hu).symm
