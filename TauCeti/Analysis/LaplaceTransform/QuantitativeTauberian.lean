@@ -32,11 +32,13 @@ open scoped Nat NNReal Topology
 
 namespace TauCeti
 
-/-- If the Laplace transform of a function Lipschitz on `[0, ∞)` agrees on a right half-plane
-with the translated divided difference `z ↦ dslope F 1 (1 + z)`, and `F` is holomorphic with
-polylogarithmic growth on the expanding regions `Re z ≥ 1 - 1 / l ^ A`, `‖z‖ ≤ exp l`, then
+/-- Suppose the Laplace transform of a complex Banach-valued function Lipschitz on `[0, ∞)`
+agrees on a right half-plane with the translated divided difference `z ↦ dslope F 1 (1 + z)`.
+If, for every sufficiently large `l`, `F` is holomorphic at each point of the region
+`Re z ≥ 1 - 1 / l ^ A`, `‖z‖ ≤ exp l` and uniformly bounded there by `l ^ A`, then
 the function decays faster than every inverse power at infinity. -/
-theorem eventually_norm_le_inv_pow_of_hasLaplace_dslope {f : ℝ → ℂ} {F : ℂ → ℂ}
+theorem eventually_norm_le_inv_pow_of_hasLaplace_dslope {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {f : ℝ → E} {F : ℂ → E}
     {K : ℝ≥0} {a : ℝ} {A : ℕ} (hf : LipschitzOnWith K f (Ici 0))
     (hLaplace : ∀ z : ℂ, a < z.re → HasLaplace f z (dslope F 1 (1 + z)))
     (hF : ∀ᶠ l : ℝ in atTop, ∀ z : ℂ, 1 - 1 / l ^ A ≤ z.re → ‖z‖ ≤ Real.exp l →
@@ -59,7 +61,7 @@ theorem eventually_norm_le_inv_pow_of_hasLaplace_dslope {f : ℝ → ℂ} {F : �
     (isOpen_lt continuous_const Complex.continuous_re).eventually_mem
       (by simpa only [mem_ofPred_eq, Complex.ofReal_re] using
         (lt_of_le_of_lt (le_max_right 1 a) hu).trans huH) |>.mono fun z hz ↦ hLaplace z hz
-  let c : ℂ := ((-(H : ℂ)) ^ k * H / k.factorial) • iteratedDeriv k (dslope F 1) (1 + ↑H)
+  let c : E := ((-(H : ℂ)) ^ k * H / k.factorial) • iteratedDeriv k (dslope F 1) (1 + ↑H)
   have happrox := norm_smul_iteratedDeriv_sub_le_of_hasLaplace (hu₀.trans huH) hloc hf k
   have hcoeff : (H : ℂ) ^ (k + 1) * (-1) ^ k / k.factorial =
       (-(H : ℂ)) ^ k * H / k.factorial := by rw [neg_pow, pow_succ]; ring
@@ -68,19 +70,19 @@ theorem eventually_norm_le_inv_pow_of_hasLaplace_dslope {f : ℝ → ℂ} {F : �
     have hexponent : 2 * B + 3 + 1 = (B + 2) * 2 := by lia
     rw [← Real.sqrt_sq (x := u ^ (B + 2)) (by positivity), ← pow_mul, ← hexponent]
     exact Real.sqrt_le_sqrt (by simpa only [Nat.cast_add, Nat.cast_one] using hfloor.le)
+  have hcancel (n : ℕ) : u * (u ^ (n + 1))⁻¹ = (u ^ n)⁻¹ := by
+    rw [pow_succ]
+    field_simp
   have herror : ‖c - f u‖ ≤ (K : ℝ) * (u ^ (B + 1))⁻¹ := calc
     _ ≤ (K : ℝ) * √(k + 1 : ℕ) / H := happrox
     _ = (K : ℝ) * u / √(k + 1 : ℕ) := by
-      rw [hH, Nat.cast_add, Nat.cast_one, div_div_eq_mul_div]
-      calc
-        _ = ((K : ℝ) * u * √(k + 1 : ℝ)) / (√(k + 1 : ℝ) * √(k + 1 : ℝ)) := by
-          rw [Real.mul_self_sqrt (by positivity)]
-          ring
-        _ = _ := mul_div_mul_right _ _ (by positivity)
+      rw [hH, Nat.cast_add, Nat.cast_one]
+      rw [div_div_eq_mul_div, mul_right_comm, mul_div_assoc]
+      rw [Real.sqrt_div_self, ← div_eq_mul_inv]
     _ ≤ (K : ℝ) * u / u ^ (B + 2) :=
       div_le_div_of_nonneg_left (by positivity) (pow_pos hu₀ _) hroot
     _ = _ := by
-      rw [pow_succ, div_mul_eq_div_div_swap, mul_div_cancel_right₀ _ hu₀.ne', div_eq_mul_inv]
+      rw [div_eq_mul_inv, mul_assoc, hcancel (B + 1)]
   calc
     ‖f u‖ ≤ ‖c‖ + ‖c - f u‖ := by
       rw [norm_sub_rev c (f u), add_comm]
@@ -90,6 +92,6 @@ theorem eventually_norm_le_inv_pow_of_hasLaplace_dslope {f : ℝ → ℂ} {F : �
       exact add_le_add hC herror
     _ ≤ (u ^ B)⁻¹ := calc
       _ ≤ u * (u ^ (B + 1))⁻¹ := by gcongr
-      _ = _ := by rw [pow_succ, mul_inv_rev, ← mul_assoc, mul_inv_cancel₀ hu₀.ne', one_mul]
+      _ = _ := hcancel B
 
 end TauCeti

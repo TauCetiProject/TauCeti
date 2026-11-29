@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.RemovableSingularity
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Rapid decay of normalized Taylor coefficients in a logarithmic region
@@ -27,7 +26,8 @@ open Filter Metric Asymptotics
 
 namespace TauCeti
 
-private theorem eventually_on_postWidder_disc {F : ℂ → ℂ} {A P : ℕ}
+private theorem eventually_on_postWidder_disc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : ℂ → E} {A P : ℕ}
     (hF : ∀ᶠ l : ℝ in atTop, ∀ z : ℂ, 1 - 1 / l ^ A ≤ z.re → ‖z‖ ≤ Real.exp l →
       DifferentiableAt ℂ F z ∧ ‖F z‖ ≤ l ^ A) :
     ∀ᶠ u : ℝ in atTop, ∀ H : ℝ, H ≤ u ^ (P + 1) →
@@ -70,7 +70,8 @@ private theorem eventually_on_postWidder_disc {F : ℂ → ℂ} {A P : ℕ}
     exact hnorm)
   exact ⟨h.1, h.2.trans hu⟩
 
-private theorem norm_iteratedDeriv_dslope_le_on_log_scale {F : ℂ → ℂ} {A P : ℕ}
+private theorem norm_iteratedDeriv_dslope_le_on_log_scale {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {F : ℂ → E} {A P : ℕ}
     (hF : ∀ᶠ l : ℝ in atTop, ∀ z : ℂ, 1 - 1 / l ^ A ≤ z.re → ‖z‖ ≤ Real.exp l →
       DifferentiableAt ℂ F z ∧ ‖F z‖ ≤ l ^ A) :
     ∀ᶠ u : ℝ in atTop, ∀ H : ℝ, 0 ≤ H → H ≤ u ^ (P + 1) → ∀ k : ℕ,
@@ -99,7 +100,8 @@ private theorem norm_iteratedDeriv_dslope_le_on_log_scale {F : ℂ → ℂ} {A P
     rw [hz, dist_eq_norm z 1, dist_eq_norm 1 c, hc] at h
     linarith
   have hne : z ≠ 1 := by intro he; simp [he] at hden; linarith
-  rw [dslope_of_ne _ hne, slope_def_field, norm_div]
+  rw [dslope_of_ne _ hne, slope_def_module, norm_smul]
+  simp only [norm_inv, ← div_eq_inv_mul]
   calc
     ‖F z - F 1‖ / ‖z - 1‖ ≤ (√u + √u) / η := by
       gcongr
@@ -145,11 +147,12 @@ private theorem normalized_coeff_geometric_le {u H : ℝ} {k : ℕ}
       rw [← Real.exp_natCast_mul]
       exact Real.exp_le_exp.mpr (by linarith)
 
-/-- For a holomorphic continuation with polylogarithmic growth, the normalized Taylor
-coefficient of `dslope F 1` at `1 + H` has rapid decay as `u → ∞`. Here the degree is
-`k = ⌊u ^ (P + 1)⌋₊` and the rate is `H = (k + 1) / u`; the sign of the normalization
-is chosen for use with Laplace derivatives. -/
-public theorem eventually_norm_normalized_iteratedDeriv_dslope_le_inv_pow {F : ℂ → ℂ} {A : ℕ}
+/-- For a complex Banach-valued holomorphic continuation with polylogarithmic growth,
+the normalized Taylor coefficient of `dslope F 1` at `1 + H` has rapid decay as `u → ∞`.
+Here the degree is `k = ⌊u ^ (P + 1)⌋₊` and the rate is `H = (k + 1) / u`;
+the sign of the normalization is chosen for use with Laplace derivatives. -/
+public theorem eventually_norm_normalized_iteratedDeriv_dslope_le_inv_pow {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {F : ℂ → E} {A : ℕ}
     (hF : ∀ᶠ l : ℝ in atTop, ∀ z : ℂ, 1 - 1 / l ^ A ≤ z.re → ‖z‖ ≤ Real.exp l →
       DifferentiableAt ℂ F z ∧ ‖F z‖ ≤ l ^ A) (P B : ℕ) :
     ∀ᶠ u : ℝ in atTop,
