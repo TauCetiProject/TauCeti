@@ -106,7 +106,7 @@ theorem meromorphicAt_rep_div_rep {x : X} (hu : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ, 
   refine ((hcoord j).mul (hcoord i).inv).congr ?_
   filter_upwards [nhdsWithin_le_nhds hFu] with y ⟨hy, hyu⟩
   simp only [Pi.mul_apply, Pi.inv_apply]
-  rw [hyu, rep_div_rep_mk, div_eq_mul_inv]
+  rw [hyu, div_eq_inv_mul, inv_rep_mul_rep_mk, mul_comm]
 
 /-- **Isolated zeros of a homogeneous coordinate.** If the `i`-th homogeneous coordinate of a
 holomorphic map `u` from a connected Riemann surface to projective space is nonzero at one point,

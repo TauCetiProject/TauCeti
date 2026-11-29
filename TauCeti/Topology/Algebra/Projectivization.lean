@@ -342,7 +342,7 @@ instance instPathConnectedSpace [Nontrivial V] : PathConnectedSpace (ℙ 𝕜 V)
   · exact pathConnectedSpace_of_one_lt_rank h
   -- A real spanning vector of `V` also spans it over `𝕜`.
   obtain ⟨v₀, hv₀⟩ := rank_le_one_iff.1 (not_lt.1 h)
-  have := subsingleton_of_rank_le_one (K := 𝕜) (rank_le_one_iff.2
+  have := (subsingleton_iff_rank_le_one (K := 𝕜)).2 (rank_le_one_iff.2
     ⟨v₀, fun v ↦ (hv₀ v).imp' (algebraMap ℝ 𝕜) fun r hr ↦ by rw [algebraMap_smul, hr]⟩)
   exact ⟨inferInstance, fun x y ↦ Subsingleton.elim x y ▸ Joined.refl x⟩
 
