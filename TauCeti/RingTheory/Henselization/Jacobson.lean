@@ -73,10 +73,9 @@ theorem extended_le_jacobson (I : Ideal R) :
 theorem subsingleton_iff (I : Ideal R) : Subsingleton (algebra I) ↔ I = ⊤ := by
   refine ⟨fun _ ↦ Ideal.Quotient.subsingleton_iff.mp (quotient_bijective I).1.subsingleton, ?_⟩
   rintro rfl
-  have h := extended_le_jacobson (⊤ : Ideal R)
-  rw [extended, Ideal.map_top, top_le_iff, ← Ideal.jacobson_bot, Ideal.jacobson_eq_top_iff,
-    subsingleton_iff_bot_eq_top, Submodule.subsingleton_iff] at h
-  exact h
+  refine not_nontrivial_iff_subsingleton.mp fun _ ↦
+    (Ring.jacobson_lt_top (algebra (⊤ : Ideal R))).not_ge ?_
+  simpa only [extended, Ideal.map_top] using extended_le_jacobson (⊤ : Ideal R)
 
 /-- The henselization of `(R, I)` is a nonzero ring exactly when `I` is a proper ideal. -/
 theorem nontrivial_iff (I : Ideal R) : Nontrivial (algebra I) ↔ I ≠ ⊤ :=
