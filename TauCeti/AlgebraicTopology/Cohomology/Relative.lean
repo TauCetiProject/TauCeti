@@ -10,9 +10,7 @@ public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Singular.Empty
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excision
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Restrict
 public import TauCeti.AlgebraicTopology.Singular.Relative
 
 /-!
@@ -264,6 +262,22 @@ lemma singularCohomologyMap_comp {P P' P'' : TopPair.{w}} (f : P ⟶ P') (g : P'
       TopPair.singularCohomologyMap g n ≫ TopPair.singularCohomologyMap f n := by
   simp [TopPair.singularCohomologyMap, singularCochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+/-- Changing cochain coefficients by `f` commutes with pullback along any map of pairs `g`. -/
+@[reassoc]
+lemma singularCohomologyCoefficientMap_naturality {P P' : TopPair.{w}} (g : P ⟶ P')
+    {N : C} (f : M ⟶ N) (n : ℕ) :
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M) g n ≫
+        HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k f) n =
+      HomologicalComplex.homologyMap ((P'.singularChainComplex R).linearYonedaObjMap k f) n ≫
+        TopPair.singularCohomologyMap g n := by
+  have hc : singularCochainComplexMap (R := R) (k := k) (M := M) g ≫
+        (P.singularChainComplex R).linearYonedaObjMap k f =
+      (P'.singularChainComplex R).linearYonedaObjMap k f ≫ singularCochainComplexMap g :=
+    (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+      (singularChainComplexMap g R) f).symm
+  simpa only [HomologicalComplex.homologyMap_comp] using
+    congrArg (fun a ↦ HomologicalComplex.homologyMap a n) hc
 
 /-- `TopPair.singularCohomologyMap_comp` evaluated at a class: the map induced by a composite of
 maps of pairs is the composite of the induced maps. -/

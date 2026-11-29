@@ -10,6 +10,9 @@ public import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStruct
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.Topology.Sets.Compacts
 
+import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+
 /-!
 # Singular cohomology with compact supports
 
@@ -47,6 +50,9 @@ along proper maps (`TopCat.compactSupportCohomologyMap`).
   `TopCat.isZero_compactSupportCohomology_of_isEmpty`: `Hⁿ_c(∅) = 0`.
 * `TopCat.compactSupportCohomologyMap`: the pullback `f^* : Hⁿ_c(Y) ⟶ Hⁿ_c(X)` along a proper map,
   with `TopCat.compactSupportCohomologyMap_id` and `TopCat.compactSupportCohomologyMap_comp`.
+
+* `TopCat.compactSupportCohomologyCoefficientMap`: change of cochain coefficients, induced by
+  `TopCat.compactSupportCohomologyDiagramCoefficientMap` and compatible with proper pullback.
 
 ## Implementation notes
 
@@ -134,6 +140,116 @@ lemma singularCohomologyMap_comp_compactSupportCohomologyι (n : ℕ) {K L : Com
         compactSupportCohomologyι (R := R) (k := k) (M := M) n L =
       compactSupportCohomologyι n K :=
   colimit.w (X.compactSupportCohomologyDiagram R k M n) (homOfLE h)
+
+section DiagramMap
+
+variable {N O : C} {n m l : ℕ}
+  (f : X.compactSupportCohomologyDiagram R k M n ⟶ X.compactSupportCohomologyDiagram R k N m)
+  (g : X.compactSupportCohomologyDiagram R k N m ⟶ X.compactSupportCohomologyDiagram R k O l)
+
+/-- A natural transformation of compact-support diagrams induces a map on their colimits. -/
+def compactSupportCohomologyMapOfNatTrans :
+    X.compactSupportCohomology R k M n ⟶ X.compactSupportCohomology R k N m :=
+  colim.map f
+
+/-- The map of colimits acts on each compact stage by the corresponding component. -/
+@[reassoc (attr := simp)]
+lemma compactSupportCohomologyι_mapOfNatTrans : ∀ K : Compacts X,
+    compactSupportCohomologyι n K ≫ compactSupportCohomologyMapOfNatTrans f =
+      f.app K ≫ compactSupportCohomologyι m K :=
+  ι_colimMap f
+
+/-- The compact-support colimit sends composition of transformations to composition of maps. -/
+lemma compactSupportCohomologyMapOfNatTrans_comp :
+    compactSupportCohomologyMapOfNatTrans (f ≫ g) =
+      compactSupportCohomologyMapOfNatTrans f ≫ compactSupportCohomologyMapOfNatTrans g :=
+  colim.map_comp f g
+
+/-- A sequence that is exact at every compact stage is exact on the compact-support colimits. -/
+lemma compactSupportCohomologyMapOfNatTrans_exact
+    (h : ∀ K, Function.Exact (f.app K) (g.app K)) :
+    Function.Exact (compactSupportCohomologyMapOfNatTrans f)
+      (compactSupportCohomologyMapOfNatTrans g) := by
+  have w : f ≫ g = 0 := by
+    refine NatTrans.ext (funext fun K ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+    exact (h K).apply_apply_eq_zero x
+  have hex : (ShortComplex.mk f g w).Exact := by
+    refine (ShortComplex.exact_iff_evaluation _).2 fun K ↦ ?_
+    exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2 (h K)
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (hex.map colim)
+
+end DiagramMap
+
+/-! ### Change of cochain coefficients -/
+
+variable (X R k) in
+/-- The coefficient morphism `f` acts naturally on the compact-support diagram in degree `n`. -/
+def compactSupportCohomologyDiagramCoefficientMap {M N : C} (f : M ⟶ N) (n : ℕ) :
+    X.compactSupportCohomologyDiagram R k M n ⟶ X.compactSupportCohomologyDiagram R k N n where
+  app K := HomologicalComplex.homologyMap
+    (((TopPair.ofSubset (K : Set X)ᶜ).singularChainComplex R).linearYonedaObjMap k f) n
+  naturality _ _ i := TopPair.singularCohomologyCoefficientMap_naturality
+    (TopPair.ofSubsetMap (𝟙 X) (mapsTo_id_compl_compacts i.le)) f n
+
+/-- The component of the coefficient transformation is the map on relative cohomology. -/
+@[simp]
+lemma compactSupportCohomologyDiagramCoefficientMap_app {N : C} (f : M ⟶ N) (n : ℕ)
+    (K : Compacts X) :
+    (X.compactSupportCohomologyDiagramCoefficientMap R k f n).app K =
+      HomologicalComplex.homologyMap
+        (((TopPair.ofSubset (K : Set X)ᶜ).singularChainComplex R).linearYonedaObjMap k f) n :=
+  (rfl)
+
+variable (X R k) in
+/-- A coefficient morphism `f : M ⟶ N` induces a map on degree-`n` singular cohomology
+with compact supports, by functoriality of the colimit over compact supports. -/
+def compactSupportCohomologyCoefficientMap {M N : C} (f : M ⟶ N) (n : ℕ) :
+    X.compactSupportCohomology R k M n ⟶ X.compactSupportCohomology R k N n :=
+  compactSupportCohomologyMapOfNatTrans (X.compactSupportCohomologyDiagramCoefficientMap R k f n)
+
+/-- The colimit of the coefficient transformation is the compact-support coefficient map. -/
+@[simp]
+lemma compactSupportCohomologyMapOfNatTrans_coefficient {N : C} (f : M ⟶ N) (n : ℕ) :
+    compactSupportCohomologyMapOfNatTrans
+        (X.compactSupportCohomologyDiagramCoefficientMap R k f n) =
+      X.compactSupportCohomologyCoefficientMap R k f n :=
+  (rfl)
+
+/-- The supported coefficient map on the `K`-stage is induced by the cochain map for `f` on
+`(X, X ∖ K)`. -/
+@[reassoc (attr := simp)]
+lemma compactSupportCohomologyι_compactSupportCohomologyCoefficientMap {M N : C}
+    (f : M ⟶ N) (n : ℕ) (K : Compacts X) :
+    compactSupportCohomologyι (R := R) (k := k) (M := M) n K ≫
+        X.compactSupportCohomologyCoefficientMap R k f n =
+      HomologicalComplex.homologyMap
+        (((TopPair.ofSubset (K : Set X)ᶜ).singularChainComplex R).linearYonedaObjMap k f) n ≫
+          compactSupportCohomologyι (M := N) n K :=
+  ι_colimMap (X.compactSupportCohomologyDiagramCoefficientMap R k f n) K
+
+/-- The identity coefficient morphism induces the identity on compactly supported cohomology. -/
+@[simp]
+lemma compactSupportCohomologyCoefficientMap_id (n : ℕ) :
+    X.compactSupportCohomologyCoefficientMap R k (𝟙 M) n = 𝟙 _ := by
+  have h : X.compactSupportCohomologyDiagramCoefficientMap R k (𝟙 M) n = 𝟙 _ := by
+    refine NatTrans.ext (funext fun K ↦ ?_)
+    simp only [compactSupportCohomologyDiagramCoefficientMap_app, NatTrans.id_app,
+      ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_id]; rfl
+  exact (congrArg colim.map h).trans (colim.map_id _)
+
+/-- Changing coefficients on compactly supported cohomology preserves composition. -/
+@[reassoc]
+lemma compactSupportCohomologyCoefficientMap_comp {N O : C} (f : M ⟶ N) (g : N ⟶ O) (n : ℕ) :
+    X.compactSupportCohomologyCoefficientMap R k (f ≫ g) n =
+      X.compactSupportCohomologyCoefficientMap R k f n ≫
+        X.compactSupportCohomologyCoefficientMap R k g n := by
+  have h : X.compactSupportCohomologyDiagramCoefficientMap R k (f ≫ g) n =
+      X.compactSupportCohomologyDiagramCoefficientMap R k f n ≫
+        X.compactSupportCohomologyDiagramCoefficientMap R k g n := by
+    refine NatTrans.ext (funext fun K ↦ ?_)
+    simp only [compactSupportCohomologyDiagramCoefficientMap_app, NatTrans.comp_app,
+      ChainComplex.linearYonedaObjMap_comp, HomologicalComplex.homologyMap_comp]; rfl
+  exact (congrArg colim.map h).trans (colim.map_comp _ _)
 
 /-- Restricting from `X ∖ K` to `X ∖ L` and then to `X ∖ N` is the restriction from `X ∖ K` to
 `X ∖ N`. -/
@@ -335,5 +451,21 @@ lemma compactSupportCohomologyMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (hf : IsPrope
     ← TopPair.singularCohomologyMap_comp_assoc, ← TopPair.singularCohomologyMap_comp_assoc,
     TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ (mapsTo_compl_compacts_comap f hf _)
       (mapsTo_compl_compacts_comap g hg K) (by simp)]
+
+/-- Change of coefficients commutes with pullback along a proper map `g`. -/
+@[reassoc]
+lemma compactSupportCohomologyCoefficientMap_naturality {N : C}
+    (g : X ⟶ Y) (hg : IsProperMap g) (f : M ⟶ N) (n : ℕ) :
+    compactSupportCohomologyMap (R := R) (k := k) (M := M) g hg n ≫
+        X.compactSupportCohomologyCoefficientMap R k f n =
+      Y.compactSupportCohomologyCoefficientMap R k f n ≫
+        compactSupportCohomologyMap g hg n := by
+  refine compactSupportCohomology_hom_ext fun K ↦ ?_
+  simp only [compactSupportCohomologyι_compactSupportCohomologyMap_assoc,
+    compactSupportCohomologyι_compactSupportCohomologyCoefficientMap_assoc,
+    compactSupportCohomologyι_compactSupportCohomologyMap,
+    compactSupportCohomologyι_compactSupportCohomologyCoefficientMap]
+  exact TopPair.singularCohomologyCoefficientMap_naturality_assoc
+    (TopPair.ofSubsetMap g (mapsTo_compl_compacts_comap g hg K)) f n _
 
 end TopCat
