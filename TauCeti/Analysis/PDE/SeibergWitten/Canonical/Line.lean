@@ -647,26 +647,22 @@ theorem smul_quadraticTwoFormPolar_smul_pairedSpinor
   have hω : ⟪J.kahlerSelfDual o hkl hω_sd, q⟫ = 0 := by
     rw [AlmostComplexStructure.kahlerSelfDual_eq_selfDualWedge he h₀ h₂₃ hω_sd,
       o.inner_selfDualWedge_left hkl q]
-    dsimp only [q]
-    rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_one hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
+    dsimp only [q]; rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_one hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
     simp
   have hρ₁ : ⟪AlmostComplexStructure.antiInvariantSelfDual₁ o e hkl, q⟫ =
       √2 * ((α * conj β).im / 2) := by
     rw [AlmostComplexStructure.antiInvariantSelfDual₁_eq_selfDualWedge,
       o.inner_selfDualWedge_left hkl q]
-    dsimp only [q]
-    rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_two hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
+    dsimp only [q]; rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_two hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
   have hρ₂ : ⟪AlmostComplexStructure.antiInvariantSelfDual₂ o e hkl, q⟫ =
       √2 * ((α * conj β).re / 2) := by
     rw [AlmostComplexStructure.antiInvariantSelfDual₂_eq_selfDualWedge,
       o.inner_selfDualWedge_left hkl q]
-    dsimp only [q]
-    rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_three hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
+    dsimp only [q]; rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_three hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
   have him : (α * conj β).im = -(conj α * β).im := by simp [mul_comm]
   have hre : (α * conj β).re = (conj α * β).re := by simp [mul_comm]
-  conv_lhs =>
-    rw [AlmostComplexStructure.eq_inner_kahlerSelfDual_add_antiInvariantSelfDual
-      (e := e) (he := he) (h₀ := h₀) (h₂ := h₂₃) hω_sd q]
+  conv_lhs => rw [AlmostComplexStructure.eq_inner_kahlerSelfDual_add_antiInvariantSelfDual
+    (e := e) (he := he) (h₀ := h₀) (h₂ := h₂₃) hω_sd q]
   rw [hω, hρ₁, hρ₂, him, hre, zero_smul, zero_add, smul_add, smul_smul, smul_smul]
   congr 2
   · linear_combination -((conj α * β).im / 8) * Real.mul_self_sqrt zero_le_two
@@ -712,23 +708,20 @@ theorem eq_inner_halfSpinCliffordMul (h₂ : finrank ℂ (positiveHalfSpinors o 
   have hv : Q (e 0) ≠ 0 := by rw [hQ, e.orthonormal.1 0]; norm_num
   let φ : positiveHalfSpinors o ρ := ePos.symm ((halfSpinCliffordMulEquiv o ρ 1 hv).symm ν)
   have hνφ : halfSpinCliffordMul o ρ 1 (e 0) (ePos φ) = ν := by
-    dsimp only [φ]
     rw [ePos.apply_symm_apply, ← halfSpinCliffordMulEquiv_toLinearMap o ρ 1 hv]
     exact (halfSpinCliffordMulEquiv o ρ 1 hv).apply_symm_apply ν
   have h0β : halfSpinCliffordMul o ρ 1 (e 0) (ePos (pairedSpinor e u₀)) =
       halfSpinCliffordMul o ρ 1 (e 2) (ePos u₀) :=
     Subtype.ext <| by
-      rw [coe_halfSpinCliffordMul_apply_apply, coe_halfSpinCliffordMul_apply_apply,
-        LinearEquiv.coe_ofEq_apply, LinearEquiv.coe_ofEq_apply]
-      exact ι_zero_apply_pairedSpinor hQ u₀
+      dsimp only [ePos]
+      simpa [coe_halfSpinCliffordMul_apply_apply, LinearEquiv.coe_ofEq_apply, coe_pairedSpinor]
+        using ι_zero_apply_pairedSpinor hQ u₀
   have hexp : ν = ⟪pairedSpinor e u₀, φ⟫_ℂ •
         halfSpinCliffordMul o ρ 1 (e 2) (ePos u₀) +
       ⟪u₀, φ⟫_ℂ • halfSpinCliffordMul o ρ 1 (e 0) (ePos u₀) := by
-    rw [← hνφ]
-    conv_lhs =>
-      rw [eq_inner_smul_add_inner_pairedSpinor_smul hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ φ]
-    simp only [map_add, map_smul, h0β]
-    exact add_comm _ _
+    conv_lhs => rw [← hνφ, eq_inner_smul_add_inner_pairedSpinor_smul hQ hkl he h₀ h₂₃ h₂ hρ hu₀
+      hu₀₁ φ]
+    simp only [map_add, map_smul, h0β]; exact add_comm _ _
   have hw₂₀ := inner_halfSpinCliffordMul_two_zero hQ h₀ h₂₃ hρ hu₀
   conv_rhs => rw [hexp]
   rw [inner_smul_add_smul_of_inner_eq_zero_left

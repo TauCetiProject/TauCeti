@@ -174,22 +174,15 @@ private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
       real_inner_smul_left, real_inner_comm (ιMulti ℝ 2 ![e 0, e j]), ← mul_assoc,
       mul_div_assoc', Real.mul_self_sqrt zero_le_two]
     ring
-  have hc0 : ⟪J.kahlerSelfDual o hkl hω_sd, c⟫ = Vortex.gaugeFixedOperator x y z 1 := by
-    rw [hinner (AlmostComplexStructure.kahlerSelfDual_eq_selfDualWedge he h₀ h₂₃ hω_sd),
-      inner_flatDeformationCurvature_normalModel_zero_one hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη']
-  have hc1 : ⟪AlmostComplexStructure.antiInvariantSelfDual₁ o e hkl, c⟫ =
-      Vortex.gaugeFixedAdjoint x η z 0 := by
-    rw [hinner AlmostComplexStructure.antiInvariantSelfDual₁_eq_selfDualWedge,
-      inner_flatDeformationCurvature_normalModel_zero_two hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
-      hadj, PiLp.neg_apply, neg_neg]
-  have hc2 : ⟪AlmostComplexStructure.antiInvariantSelfDual₂ o e hkl, c⟫ =
-      Vortex.gaugeFixedAdjoint x η z 1 := by
-    rw [hinner AlmostComplexStructure.antiInvariantSelfDual₂_eq_selfDualWedge,
-      inner_flatDeformationCurvature_normalModel_zero_three hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
-      hadj, PiLp.neg_apply, neg_neg]
   rw [AlmostComplexStructure.eq_inner_kahlerSelfDual_add_antiInvariantSelfDual
-    (e := e) (he := he) (h₀ := h₀) (h₂ := h₂₃) hω_sd c, hc0, hc1, hc2,
-    normalFrameSelfDual_def]
+      (e := e) (he := he) (h₀ := h₀) (h₂ := h₂₃) hω_sd c,
+    hinner (AlmostComplexStructure.kahlerSelfDual_eq_selfDualWedge he h₀ h₂₃ hω_sd),
+    inner_flatDeformationCurvature_normalModel_zero_one hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
+    hinner AlmostComplexStructure.antiInvariantSelfDual₁_eq_selfDualWedge,
+    inner_flatDeformationCurvature_normalModel_zero_two hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
+    hinner AlmostComplexStructure.antiInvariantSelfDual₂_eq_selfDualWedge,
+    inner_flatDeformationCurvature_normalModel_zero_three hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
+    hadj, PiLp.neg_apply, PiLp.neg_apply, neg_neg, neg_neg, normalFrameSelfDual_def]
 
 /-- **Eight-real-component normal intertwining theorem**: for an arbitrary plane field
 `x : ℂ → ℝ⁴` (with no regularity or PDE hypothesis on `x`) and a perturbation field
@@ -230,18 +223,14 @@ theorem gaugeFixedFlatOperator_normalPerturbation (x : ℂ → EuclideanSpace �
     simpa only [neg_one_smul] using Vortex.gaugeFixedAdjoint_smul x (Prod.snd ∘ w) (-1) z
   rw [hfst, hsnd, normalTargetEquiv_apply, normalModelOperator_apply]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  -- Gauge row (`ℝ`).
   · rw [gaugeFixedFlatOperator_apply]
     simpa [z] using flatDeformationGauge_normalModel hQ h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη'
-  -- Curvature row (`Λ⁺ V`).
   · exact gaugeFixedFlatOperator_normalPerturbation_snd_fst hQ hkl he h₀ h₂₃ hρ hu₀ hu₀₁ x hy hη
-  -- Dirac row (`W⁻`).
   · rw [gaugeFixedFlatOperator_apply, normalFrameNegSpinor_def]
     apply Subtype.ext
     have hdir := flatDeformationDirac_normalModel hQ h₀ h₂₃ hu₀ x hy hη'
     rw [normalModelConnection_zero_right] at hdir
-    dsimp only
-    rw [hdir]
+    dsimp only; rw [hdir]
     simp only [Submodule.coe_sub, Submodule.coe_smul, coe_halfSpinCliffordMul_apply_apply,
       LinearEquiv.coe_ofEq_apply, hadj, PiLp.neg_apply, ofReal_neg, z]
     module

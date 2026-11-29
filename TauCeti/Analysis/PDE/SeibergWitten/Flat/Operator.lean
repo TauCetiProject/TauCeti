@@ -76,18 +76,14 @@ def flatChiralDirac (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (χ : V → positiveH
     rw [flatDirac_eq_sum ρ (refBasis V)]
     refine Submodule.sum_mem _ fun k _ ↦ ?_
     rw [covariantDeriv_coe_positiveHalfSpinors,
-      ← LinearEquiv.coe_ofEq_apply (positiveHalfSpinors_eq_eigenspace o ρ)
-        (covariantDeriv b χ p (refBasis V k)),
-      ← coe_halfSpinCliffordMul_apply_apply (o := o) (ρ := ρ) (ε := 1) (v := refBasis V k)
-        (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
-          (covariantDeriv b χ p (refBasis V k)))]
+      ← LinearEquiv.coe_ofEq_apply (positiveHalfSpinors_eq_eigenspace o ρ) _,
+      ← coe_halfSpinCliffordMul_apply_apply (o := o) (ρ := ρ) (ε := 1) (v := refBasis V k)]
     exact (halfSpinCliffordMul o ρ 1 (refBasis V k) _).property⟩
 
 /-- Ambient Clifford-module expression for `flatChiralDirac`. -/
 @[simp] theorem coe_flatChiralDirac (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
     (χ : V → positiveHalfSpinors o ρ) (p : V) :
-    (flatChiralDirac o ρ b χ p : W) = flatDirac ρ b (fun q ↦ (χ q : W)) p :=
-  (rfl)
+    (flatChiralDirac o ρ b χ p : W) = flatDirac ρ b (fun q ↦ (χ q : W)) p := (rfl)
 
 /-- Basis expansion of `flatChiralDirac` in any orthonormal basis `e` of `V`. -/
 theorem flatChiralDirac_eq_sum (e : OrthonormalBasis (Fin 4) ℝ V)
@@ -95,8 +91,7 @@ theorem flatChiralDirac_eq_sum (e : OrthonormalBasis (Fin 4) ℝ V)
     flatChiralDirac o ρ b χ p = ∑ k, halfSpinCliffordMul o ρ 1 (e k)
       (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
         (covariantDeriv b χ p (e k))) := by
-  apply Subtype.ext
-  rw [coe_flatChiralDirac, flatDirac_eq_sum ρ e, Submodule.coe_sum]
+  apply Subtype.ext; rw [coe_flatChiralDirac, flatDirac_eq_sum ρ e, Submodule.coe_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [covariantDeriv_coe_positiveHalfSpinors, coe_halfSpinCliffordMul_apply_apply,
     LinearEquiv.coe_ofEq_apply]
@@ -107,12 +102,11 @@ theorem flatChiralDirac_add (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) {χ₁ χ₂ 
     flatChiralDirac o ρ b (χ₁ + χ₂) p =
       flatChiralDirac o ρ b χ₁ p + flatChiralDirac o ρ b χ₂ p :=
   Subtype.ext <| by
-    have h₁' : DifferentiableAt ℝ (fun q ↦ (χ₁ q : W)) p :=
-      ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p h₁
-    have h₂' : DifferentiableAt ℝ (fun q ↦ (χ₂ q : W)) p :=
-      ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p h₂
+    have hD {χ : V → positiveHalfSpinors o ρ} (hχ : DifferentiableAt ℝ χ p) :
+        DifferentiableAt ℝ (fun q ↦ (χ q : W)) p :=
+      ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p hχ
     rw [Submodule.coe_add, coe_flatChiralDirac, coe_flatChiralDirac, coe_flatChiralDirac]
-    exact flatDirac_add ρ h₁' h₂'
+    exact flatDirac_add ρ (hD h₁) (hD h₂)
 
 /-- `flatChiralDirac` is `ℂ`-homogeneous in the spinor field for constant complex scalars. -/
 theorem flatChiralDirac_smul (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (c : ℂ)
@@ -124,8 +118,7 @@ theorem flatChiralDirac_smul (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (c : ℂ)
 
 /-- `flatChiralDirac` sends the zero spinor field to zero. -/
 @[simp] theorem flatChiralDirac_zero (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (p : V) :
-    flatChiralDirac o ρ b 0 p = 0 := by
-  simpa using flatChiralDirac_smul (o := o) (ρ := ρ) b 0 0 p
+    flatChiralDirac o ρ b 0 p = 0 := by simpa using flatChiralDirac_smul (o := o) (ρ := ρ) b 0 0 p
 
 variable (o ρ) in
 /-- The **curvature side of the flat limiting curvature equation** at a pair `(b, ψ)`:
@@ -142,8 +135,7 @@ theorem flatCurvature_def (hkl : 2 + 2 = finrank ℝ V) (b : V → V [⋀^Fin 1]
     flatCurvature o ρ hkl b ψ x =
       (alternatingFormEquiv V 2).symm (-extDeriv b x) +
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b x)) +
-        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ψ x) : ⋀[ℝ]^2 V) :=
-  (rfl)
+        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ψ x) : ⋀[ℝ]^2 V) := (rfl)
 
 /-- The flat limiting curvature equation `flatCurvature b ψ x = ω / 8` is the equation
 `F + ⋆F = ω / 8 - q(ψ) / 2` of the rescaled limits. -/
@@ -181,8 +173,7 @@ def flatCurvatureDefect (hkl : 2 + 2 = finrank ℝ V)
     (hω : o.hodgeStar hkl J.kahlerForm = J.kahlerForm)
     (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (χ : V → positiveHalfSpinors o ρ) (p : V) :
     (flatCurvatureDefect o ρ J hkl hω b χ p : ⋀[ℝ]^2 V) =
-      (√2 / 2 : ℝ) • (flatCurvature o ρ hkl b χ p - (8⁻¹ : ℝ) • J.kahlerForm) :=
-  (rfl)
+      (√2 / 2 : ℝ) • (flatCurvature o ρ hkl b χ p - (8⁻¹ : ℝ) • J.kahlerForm) := (rfl)
 
 /-- Unfolding formula for `flatCurvatureDefect`. -/
 theorem flatCurvatureDefect_apply (hkl : 2 + 2 = finrank ℝ V)
@@ -192,8 +183,7 @@ theorem flatCurvatureDefect_apply (hkl : 2 + 2 = finrank ℝ V)
       ⟨(√2 / 2 : ℝ) • (flatCurvature o ρ hkl b χ p - (8⁻¹ : ℝ) • J.kahlerForm),
         Submodule.smul_mem _ _ <| Submodule.sub_mem _
           (Module.End.mem_eigenspace_iff.2 <| by simp [hodgeStar_flatCurvature])
-          (Submodule.smul_mem _ _ <| Module.End.mem_eigenspace_iff.2 <| by simp [hω])⟩ :=
-  (rfl)
+          (Submodule.smul_mem _ _ <| Module.End.mem_eigenspace_iff.2 <| by simp [hω])⟩ := (rfl)
 
 /-- `flatCurvatureDefect` vanishes iff `F + ⋆F = ω / 8 - q(χ) / 2` for `F = -db`. -/
 theorem flatCurvatureDefect_eq_zero_iff (hkl : 2 + 2 = finrank ℝ V)
@@ -225,8 +215,7 @@ theorem flatDeformationGauge_def (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
     (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
     flatDeformationGauge e b' ψ ζ y =
       ∑ k, fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) +
-        (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re / 4 :=
-  (rfl)
+        (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re / 4 := (rfl)
 
 omit [FiniteDimensional ℂ W] in
 /-- `flatDeformationGauge` is independent of the choice of orthonormal basis of `V` at points of
@@ -254,10 +243,9 @@ theorem flatDeformationGauge_add {b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ}
   have hd {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} (hb : DifferentiableAt ℝ b y) (k : Fin 4) :
       DifferentiableAt ℝ (fun y' ↦ b y' (fun _ ↦ e k)) y :=
     (ContinuousAlternatingMap.apply ℝ V ℝ (fun _ : Fin 1 ↦ e k)).differentiableAt.comp y hb
-  have hsum (k : Fin 4) :
-      fderiv ℝ (fun y' ↦ (b₁ + b₂) y' (fun _ ↦ e k)) y (e k) =
-        fderiv ℝ (fun y' ↦ b₁ y' (fun _ ↦ e k)) y (e k) +
-          fderiv ℝ (fun y' ↦ b₂ y' (fun _ ↦ e k)) y (e k) := by
+  have hsum (k : Fin 4) : fderiv ℝ (fun y' ↦ (b₁ + b₂) y' (fun _ ↦ e k)) y (e k) =
+      fderiv ℝ (fun y' ↦ b₁ y' (fun _ ↦ e k)) y (e k) +
+        fderiv ℝ (fun y' ↦ b₂ y' (fun _ ↦ e k)) y (e k) := by
     simp only [Pi.add_apply, ContinuousAlternatingMap.add_apply]
     rw [fderiv_fun_add (hd h₁ k) (hd h₂ k), add_apply]
   rw [flatDeformationGauge_def, flatDeformationGauge_def, flatDeformationGauge_def]
@@ -299,15 +287,13 @@ theorem mul_flatDeformationGauge_eq {f : V → ℝ} {b' : V → V [⋀^Fin 1]→
         f y * fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) := by
     have hb'k : DifferentiableAt ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y :=
       (ContinuousAlternatingMap.apply ℝ V ℝ (fun _ : Fin 1 ↦ e k)).differentiableAt.comp y hb'
-    rw [(hf.hasFDerivAt.fun_mul hb'k.hasFDerivAt).fderiv]
-    simp; ring
+    rw [(hf.hasFDerivAt.fun_mul hb'k.hasFDerivAt).fderiv]; simp; ring
   have hspin : (⟪f y • (I • ψ y), ζ y⟫_ℂ).re = f y * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re := by
     rw [← Complex.coe_smul, inner_smul_left, ← Submodule.coe_smul (I : ℂ) (ψ y),
       Submodule.coe_inner]
     simp
   simp_rw [hprod, Finset.sum_add_distrib, ← Finset.mul_sum]
-  rw [hspin, flatDeformationGauge_def]
-  ring
+  rw [hspin, flatDeformationGauge_def]; ring
 
 variable (o ρ) in
 /-- The **curvature row** of the linearized flat limiting equations at a spinor `ψ`, applied to a
@@ -327,8 +313,7 @@ theorem flatDeformationCurvature_def (hkl : 2 + 2 = finrank ℝ V)
     flatDeformationCurvature o ρ hkl b' ψ ζ y =
       (alternatingFormEquiv V 2).symm (-extDeriv b' y) +
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b' y)) +
-        (2⁻¹ : ℝ) • (quadraticTwoFormPolar o ρ hkl (ψ y) (ζ y) : ⋀[ℝ]^2 V) :=
-  (rfl)
+        (2⁻¹ : ℝ) • (quadraticTwoFormPolar o ρ hkl (ψ y) (ζ y) : ⋀[ℝ]^2 V) := (rfl)
 
 /-- The curvature row is self-dual. -/
 @[simp]
@@ -382,8 +367,7 @@ theorem flatCurvature_add (hkl : 2 + 2 = finrank ℝ V)
         (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ x) : ⋀[ℝ]^2 V) := by
   rw [flatCurvature_def, flatCurvature_def, flatDeformationCurvature_def, extDeriv_add hb hb',
     Pi.add_apply, quadraticTwoForm_add]
-  simp only [neg_add, map_add, Submodule.coe_add, smul_add]
-  abel
+  simp only [neg_add, map_add, Submodule.coe_add, smul_add]; abel
 
 /-- **The flat curvature equation along a line is quadratic**: for connection forms `b` and `b'`
 differentiable at `x` and every real `t`,
@@ -410,8 +394,7 @@ theorem hasDerivAt_flatCurvature_add_smul (hkl : 2 + 2 = finrank ℝ V)
     (hb : DifferentiableAt ℝ b x) (hb' : DifferentiableAt ℝ b' x) :
     HasDerivAt (fun t : ℝ ↦ flatCurvature o ρ hkl (b + t • b') (ψ + t • ζ) x)
       (flatDeformationCurvature o ρ hkl b' ψ ζ x) 0 := by
-  simp_rw [flatCurvature_add_smul hkl hb hb']
-  exact hasDerivAt_add_smul_add_sq_smul _ _ _
+  simp_rw [flatCurvature_add_smul hkl hb hb']; exact hasDerivAt_add_smul_add_sq_smul _ _ _
 
 /-- `(√2 / 2) • flatDeformationCurvature` is the directional derivative of `flatCurvatureDefect`
 along `(b + t • δb, χ + t • ζ)` at `t = 0`. -/
@@ -421,21 +404,17 @@ theorem hasDerivAt_flatCurvatureDefect (hkl : 2 + 2 = finrank ℝ V)
     (hb : DifferentiableAt ℝ b p) (hδb : DifferentiableAt ℝ δb p) :
     HasDerivAt (fun t : ℝ ↦ flatCurvatureDefect o ρ J hkl hω (b + t • δb) (χ + t • ζ) p)
       ⟨(√2 / 2 : ℝ) • flatDeformationCurvature o ρ hkl δb χ ζ p,
-        Submodule.smul_mem _ _ (by
-          rw [Module.End.mem_eigenspace_iff, one_smul]
-          exact hodgeStar_flatDeformationCurvature hkl δb χ ζ p)⟩ 0 :=
+        Submodule.smul_mem _ _ <| Module.End.mem_eigenspace_iff.2 <| by simp⟩ 0 :=
   hasDerivAt_submodule_iff.2 <| by
     simpa only [coe_flatCurvatureDefect, Pi.smul_def] using
       ((hasDerivAt_flatCurvature_add_smul hkl hb hδb).sub_const
         ((8⁻¹ : ℝ) • J.kahlerForm)).const_smul (√2 / 2 : ℝ)
 
 section
-
 omit [FiniteDimensional ℂ W]
 
 private theorem coe_comp_add (ψ ζ : V → positiveHalfSpinors o ρ) :
-    (fun y ↦ ((ψ + ζ) y : W)) = (fun y ↦ (ψ y : W)) + fun y ↦ (ζ y : W) :=
-  rfl
+    (fun y ↦ ((ψ + ζ) y : W)) = (fun y ↦ (ψ y : W)) + fun y ↦ (ζ y : W) := rfl
 
 private theorem coe_comp_smul (t : ℝ) (ζ : V → positiveHalfSpinors o ρ) :
     (fun y ↦ ((t • ζ) y : W)) = (t : ℂ) • fun y ↦ (ζ y : W) :=
@@ -455,8 +434,7 @@ theorem flatDeformationDirac_def (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
     (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
     flatDeformationDirac e b b' ψ ζ y =
       ∑ k, ρ (ι Q (e k)) (fderiv ℝ (fun y' ↦ (ζ y' : W)) y (e k) +
-        (I * b y (fun _ ↦ e k)) • (ζ y : W) + (I * b' y (fun _ ↦ e k)) • (ψ y : W)) :=
-  (rfl)
+        (I * b y (fun _ ↦ e k)) • (ζ y : W) + (I * b' y (fun _ ↦ e k)) • (ψ y : W)) := (rfl)
 
 variable (ρ) in
 /-- **The Dirac row of the normal model through the flat Dirac operator**:
@@ -490,8 +468,7 @@ theorem flatDeformationDirac_add {b b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ
     flatDeformationDirac e b (b₁ + b₂) ψ (ζ₁ + ζ₂) x =
       flatDeformationDirac e b b₁ ψ ζ₁ x + flatDeformationDirac e b b₂ ψ ζ₂ x := by
   simp only [flatDeformationDirac_eq_flatDirac_add_flatDirac ρ]
-  rw [coe_comp_add, flatDirac_add ρ hζ₁ hζ₂, flatDirac_add_connection]
-  abel
+  rw [coe_comp_add, flatDirac_add ρ hζ₁ hζ₂, flatDirac_add_connection]; abel
 
 variable (e) in
 /-- **The exact expansion of the flat Dirac operator**: for spinor fields `ψ` and `ζ`
@@ -513,8 +490,7 @@ theorem flatDirac_add_eq_add_flatDeformationDirac_add
       flatDirac ρ b' (fun _ ↦ (ψ x : W)) x + flatDirac ρ b' (fun _ ↦ (ζ x : W)) x :=
     flatDirac_add ρ (differentiableAt_const _) (differentiableAt_const _)
   rw [coe_comp_add, flatDirac_add_connection, flatDirac_add ρ hψ hζ, Pi.add_apply, hconst,
-    flatDeformationDirac_eq_flatDirac_add_flatDirac ρ]
-  abel
+    flatDeformationDirac_eq_flatDirac_add_flatDirac ρ]; abel
 
 variable (e) in
 /-- **The flat Dirac operator along a line is quadratic**: for spinor fields `ψ` and `ζ`
@@ -527,13 +503,12 @@ theorem flatDirac_add_smul {b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ} {ψ ζ : V 
     flatDirac ρ (b + t • b') (fun y ↦ ((ψ + t • ζ) y : W)) x =
       flatDirac ρ b (fun y ↦ (ψ y : W)) x + t • flatDeformationDirac e b b' ψ ζ x +
         t ^ 2 • flatDirac ρ b' (fun _ ↦ (ζ x : W)) x := by
-  have htζ : DifferentiableAt ℝ (fun y ↦ ((t • ζ) y : W)) x := by
-    rw [coe_comp_smul]
-    exact hζ.const_smul _
   have hconst : (fun _ : V ↦ ((t • ζ) x : W)) = (t : ℂ) • fun _ ↦ (ζ x : W) :=
     coe_comp_smul t fun _ ↦ ζ x
-  rw [flatDirac_add_eq_add_flatDeformationDirac_add e hψ htζ, flatDeformationDirac_smul, hconst,
-    flatDirac_smul, Complex.coe_smul, flatDirac_smul_connection_const, smul_smul, ← sq]
+  rw [flatDirac_add_eq_add_flatDeformationDirac_add e hψ
+      (by rw [coe_comp_smul]; exact hζ.const_smul _),
+    flatDeformationDirac_smul, hconst, flatDirac_smul, Complex.coe_smul,
+    flatDirac_smul_connection_const, smul_smul, ← sq]
 
 variable (e) in
 /-- **The Dirac row of the normal model is the first variation of the flat Dirac operator**:
@@ -545,9 +520,7 @@ theorem hasDerivAt_flatDirac_add_smul {b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ}
     (hζ : DifferentiableAt ℝ (fun y ↦ (ζ y : W)) x) :
     HasDerivAt (fun t : ℝ ↦ flatDirac ρ (b + t • b') (fun y ↦ ((ψ + t • ζ) y : W)) x)
       (flatDeformationDirac e b b' ψ ζ x) 0 := by
-  simp_rw [flatDirac_add_smul e hψ hζ]
-  exact hasDerivAt_add_smul_add_sq_smul _ _ _
-
+  simp_rw [flatDirac_add_smul e hψ hζ]; exact hasDerivAt_add_smul_add_sq_smul _ _ _
 end
 
 /-- Ambient-space identification of `flatDeformationDirac` as the chiral Dirac operator on `ζ` plus
@@ -575,20 +548,18 @@ theorem mem_eigenspace_flatDeformationDirac (b b' : V → V [⋀^Fin 1]→L[ℝ]
 theorem flatDeformationDirac_congr_orthonormalBasis (e' : OrthonormalBasis (Fin 4) ℝ V)
     (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
     flatDeformationDirac e b b' ψ ζ y = flatDeformationDirac e' b b' ψ ζ y := by
-  let T := (((ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)).symm (b' y)).smulRight
-    (I • ψ y)).toLinearMap
   let B := ((LinearMap.restrictScalarsₗ ℝ ℂ _ _ ℝ).comp (halfSpinCliffordMul o ρ 1)).compl₂
     (((LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)).toLinearMap.restrictScalars
-      ℝ).comp T)
+      ℝ).comp (((ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)).symm
+        (b' y)).smulRight (I • ψ y)).toLinearMap)
   have hsum :
       (∑ k, halfSpinCliffordMul o ρ 1 (e k)
         (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
-          (b' y (fun _ ↦ e k) • (I • ψ y))) :
-        Module.End.eigenspace (ρ (chirality Q o)) (-1)) =
+          (b' y (fun _ ↦ e k) • (I • ψ y)))) =
       ∑ k, halfSpinCliffordMul o ρ 1 (e' k)
         (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
           (b' y (fun _ ↦ e' k) • (I • ψ y))) := by
-    simpa [B, T, ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply] using
+    simpa [B, ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply] using
       (LinearMap.BilinMap.metricTrace_eq_sum B e).symm.trans
         (LinearMap.BilinMap.metricTrace_eq_sum B e')
   rw [flatDeformationDirac_eq_coe_flatChiralDirac_add (e := e),
@@ -627,11 +598,8 @@ def gaugeFixedFlatOperator (hkl : 2 + 2 = finrank ℝ V) (b : V → V [⋀^Fin 1
       Module.End.eigenspace (ρ (chirality Q o)) (-1) :=
   (flatDeformationGauge e δb χ ζ p,
    ⟨(√2 / 2 : ℝ) • flatDeformationCurvature o ρ hkl δb χ ζ p,
-     Submodule.smul_mem _ _ (by
-       rw [Module.End.mem_eigenspace_iff, one_smul]
-       exact hodgeStar_flatDeformationCurvature hkl δb χ ζ p)⟩,
-   ⟨flatDeformationDirac e b δb χ ζ p,
-     mem_eigenspace_flatDeformationDirac b δb χ ζ p⟩)
+     Submodule.smul_mem _ _ <| Module.End.mem_eigenspace_iff.2 <| by simp⟩,
+   ⟨flatDeformationDirac e b δb χ ζ p, mem_eigenspace_flatDeformationDirac b δb χ ζ p⟩)
 
 /-- Unfolding formula for `gaugeFixedFlatOperator`. -/
 theorem gaugeFixedFlatOperator_apply (hkl : 2 + 2 = finrank ℝ V) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
@@ -640,20 +608,15 @@ theorem gaugeFixedFlatOperator_apply (hkl : 2 + 2 = finrank ℝ V) (b : V → V 
     gaugeFixedFlatOperator o ρ e hkl b χ δb ζ p =
       (flatDeformationGauge e δb χ ζ p,
        ⟨(√2 / 2 : ℝ) • flatDeformationCurvature o ρ hkl δb χ ζ p,
-         Submodule.smul_mem _ _ (by
-           rw [Module.End.mem_eigenspace_iff, one_smul]
-           exact hodgeStar_flatDeformationCurvature hkl δb χ ζ p)⟩,
-       ⟨flatDeformationDirac e b δb χ ζ p,
-         mem_eigenspace_flatDeformationDirac b δb χ ζ p⟩) :=
-  (rfl)
+         Submodule.smul_mem _ _ <| Module.End.mem_eigenspace_iff.2 <| by simp⟩,
+       ⟨flatDeformationDirac e b δb χ ζ p, mem_eigenspace_flatDeformationDirac b δb χ ζ p⟩) := (rfl)
 
 /-- Coercion of the self-dual curvature component of `gaugeFixedFlatOperator` to `⋀[ℝ]^2 V`. -/
 theorem coe_gaugeFixedFlatOperator_snd_fst (hkl : 2 + 2 = finrank ℝ V)
     (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (χ : V → positiveHalfSpinors o ρ)
     (δb : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ζ : V → positiveHalfSpinors o ρ) (p : V) :
     ((gaugeFixedFlatOperator o ρ e hkl b χ δb ζ p).2.1 : ⋀[ℝ]^2 V) =
-      (√2 / 2 : ℝ) • flatDeformationCurvature o ρ hkl δb χ ζ p :=
-  (rfl)
+      (√2 / 2 : ℝ) • flatDeformationCurvature o ρ hkl δb χ ζ p := (rfl)
 
 /-- `gaugeFixedFlatOperator` is independent of the choice of orthonormal basis of `V` at points
 of differentiability of the connection perturbation. -/
@@ -661,10 +624,9 @@ theorem gaugeFixedFlatOperator_congr_orthonormalBasis (e' : OrthonormalBasis (Fi
     (hkl : 2 + 2 = finrank ℝ V) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (χ : V → positiveHalfSpinors o ρ)
     {δb : V → V [⋀^Fin 1]→L[ℝ] ℝ} (ζ : V → positiveHalfSpinors o ρ) {p : V}
     (hδb : DifferentiableAt ℝ δb p) :
-    gaugeFixedFlatOperator o ρ e hkl b χ δb ζ p = gaugeFixedFlatOperator o ρ e' hkl b χ δb ζ p := by
-  refine Prod.ext (flatDeformationGauge_congr_orthonormalBasis e' χ ζ hδb) <|
-    Prod.ext rfl (Subtype.ext ?_)
-  exact flatDeformationDirac_congr_orthonormalBasis e' b δb χ ζ p
+    gaugeFixedFlatOperator o ρ e hkl b χ δb ζ p = gaugeFixedFlatOperator o ρ e' hkl b χ δb ζ p :=
+  Prod.ext (flatDeformationGauge_congr_orthonormalBasis e' χ ζ hδb) <|
+    Prod.ext rfl (Subtype.ext (flatDeformationDirac_congr_orthonormalBasis e' b δb χ ζ p))
 
 /-- `gaugeFixedFlatOperator` is additive in the perturbation `(δb, ζ)` at a point of
 differentiability. -/
@@ -676,16 +638,12 @@ theorem gaugeFixedFlatOperator_add (hkl : 2 + 2 = finrank ℝ V) (b : V → V [�
     gaugeFixedFlatOperator o ρ e hkl b χ (δb₁ + δb₂) (ζ₁ + ζ₂) p =
       gaugeFixedFlatOperator o ρ e hkl b χ δb₁ ζ₁ p +
         gaugeFixedFlatOperator o ρ e hkl b χ δb₂ ζ₂ p := by
-  have hζ₁' : DifferentiableAt ℝ (fun q ↦ (ζ₁ q : W)) p :=
-    ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p hζ₁
-  have hζ₂' : DifferentiableAt ℝ (fun q ↦ (ζ₂ q : W)) p :=
-    ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p hζ₂
+  have hD {ζ : V → positiveHalfSpinors o ρ} (hζ : DifferentiableAt ℝ ζ p) :=
+    ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p hζ
   rw [gaugeFixedFlatOperator_apply, gaugeFixedFlatOperator_apply, gaugeFixedFlatOperator_apply]
   refine Prod.ext (flatDeformationGauge_add χ ζ₁ ζ₂ hb₁ hb₂) <|
-    Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-  · simp only [Prod.snd_add, Prod.fst_add, Submodule.coe_add,
-      flatDeformationCurvature_add hkl hb₁ hb₂, smul_add]
-  · simp only [Prod.snd_add, Submodule.coe_add, flatDeformationDirac_add hζ₁' hζ₂']
+    Prod.ext (Subtype.ext <| by simp [flatDeformationCurvature_add hkl hb₁ hb₂, smul_add])
+      (Subtype.ext <| by simp [flatDeformationDirac_add (hD hζ₁) (hD hζ₂)])
 
 /-- `gaugeFixedFlatOperator` commutes with real scalar multiplication of `(δb, ζ)`. -/
 theorem gaugeFixedFlatOperator_smul (hkl : 2 + 2 = finrank ℝ V) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
@@ -695,15 +653,12 @@ theorem gaugeFixedFlatOperator_smul (hkl : 2 + 2 = finrank ℝ V) (b : V → V [
       r • gaugeFixedFlatOperator o ρ e hkl b χ δb ζ p := by
   rw [gaugeFixedFlatOperator_apply, gaugeFixedFlatOperator_apply]
   refine Prod.ext (flatDeformationGauge_smul r δb χ ζ p) <|
-    Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-  · simp only [Prod.smul_snd, Prod.smul_fst, Submodule.coe_smul,
-      flatDeformationCurvature_smul hkl r, smul_comm r (√2 / 2 : ℝ)]
-  · simp only [Prod.smul_snd, Submodule.coe_smul_of_tower, flatDeformationDirac_smul r]
+    Prod.ext (Subtype.ext <| by simp [flatDeformationCurvature_smul hkl r,
+      smul_comm r (√2 / 2 : ℝ)]) (Subtype.ext <| by simp [flatDeformationDirac_smul r])
 
 /-- `gaugeFixedFlatOperator` sends the zero perturbation to zero. -/
 @[simp] theorem gaugeFixedFlatOperator_zero (hkl : 2 + 2 = finrank ℝ V)
     (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (χ : V → positiveHalfSpinors o ρ) (p : V) :
-    gaugeFixedFlatOperator o ρ e hkl b χ 0 0 p = 0 := by
-  simp [gaugeFixedFlatOperator_apply]
+    gaugeFixedFlatOperator o ρ e hkl b χ 0 0 p = 0 := by simp [gaugeFixedFlatOperator_apply]
 
 end TauCeti.SeibergWitten
