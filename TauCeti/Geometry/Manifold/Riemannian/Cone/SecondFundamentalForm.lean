@@ -36,7 +36,8 @@ variable
   {X : Π q : radiusDomain × M, TangentSpace (𝓘(ℝ).prod I) q}
 
 /-- The radial field in the second slot of the cone second fundamental form gives zero. -/
-theorem immersionSecondFundamentalForm_parametrization_radial_of_eventually
+@[simp]
+theorem immersionSecondFundamentalForm_parametrization_radial
     (hf : ∀ᶠ x in 𝓝 p.2, MDifferentiableAt I 𝓘(ℝ, F) f x) :
     immersionSecondFundamentalForm (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) X
       (prodVectorField radialVector 0) p = 0 := by
@@ -71,20 +72,12 @@ theorem immersionSecondFundamentalForm_parametrization_radial_of_eventually
       ((congrArg P (h_change.trans h_project)).trans
         (starProjection_orthogonalNormalSpace_parametrization_link hf.self_of_nhds _))
 
-/-- The radial field in the second slot gives zero for a differentiable link. -/
-@[simp]
-theorem immersionSecondFundamentalForm_parametrization_radial
-    (hf : MDifferentiable I 𝓘(ℝ, F) f) :
-    immersionSecondFundamentalForm (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) X
-      (prodVectorField radialVector 0) p = 0 :=
-  immersionSecondFundamentalForm_parametrization_radial_of_eventually (Eventually.of_forall hf)
-
 variable [IsManifold I 1 M]
 
 /-- On a vertically lifted link field, the cone second fundamental form is the radius
 times the derivative of the link differential in the link direction, projected onto
 the cone normal space. -/
-theorem immersionSecondFundamentalForm_parametrization_link_of_contMDiffAt
+theorem immersionSecondFundamentalForm_parametrization_link
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.2)
     {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) p.2) :
     immersionSecondFundamentalForm (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) X
@@ -133,17 +126,6 @@ theorem immersionSecondFundamentalForm_parametrization_link_of_contMDiffAt
       (hf.mdifferentiableAt two_ne_zero) (Y p.2)
   rw [h_zero, smul_zero, add_zero]
 
-/-- The link-field formula for a globally `C²` link. -/
-theorem immersionSecondFundamentalForm_parametrization_link
-    (hf : ContMDiff I 𝓘(ℝ, F) 2 f)
-    {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) p.2) :
-    immersionSecondFundamentalForm (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) X
-      (prodVectorField 0 Y) p =
-      (p.1 : ℝ) • (orthogonalNormalSpace (𝓘(ℝ).prod I) 𝓘(ℝ, F) (parametrization f) p).starProjection
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (parametrization f p)).symm
-          (mvfderiv I (fun x ↦ mvfderiv I f x (Y x)) p.2 (tangentSpaceProdEquiv p (X p)).2)) :=
-  immersionSecondFundamentalForm_parametrization_link_of_contMDiffAt (hf p.2) hY
-
 /-- The radial and link lifts have zero mixed second fundamental form. -/
 @[simp]
 theorem immersionSecondFundamentalForm_parametrization_radial_link
@@ -151,7 +133,7 @@ theorem immersionSecondFundamentalForm_parametrization_radial_link
     {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) p.2) :
     immersionSecondFundamentalForm (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f)
       (prodVectorField radialVector 0) (prodVectorField 0 Y) p = 0 := by
-  rw [immersionSecondFundamentalForm_parametrization_link hf hY,
+  rw [immersionSecondFundamentalForm_parametrization_link (hf p.2) hY,
     tangentSpaceProdEquiv_prodVectorField]
   simp only [Pi.zero_apply, map_zero, smul_zero]
 

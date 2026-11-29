@@ -44,7 +44,7 @@ theorem immersionSecondFundamentalFormAt_parametrization_radial
       ((contMDiff_zeroSection ℝ (TangentSpace I)).mdifferentiableAt one_ne_zero)
   rw [← FiberBundle.extend_apply_self (F := ℝ × E) v,
     immersionSecondFundamentalFormAt_apply (contMDiffAt_parametrization hf) hX hR]
-  exact immersionSecondFundamentalForm_parametrization_radial_of_eventually
+  exact immersionSecondFundamentalForm_parametrization_radial
     (((contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).mp
       (hf.of_le (by norm_num))).mono fun _ h ↦ h.mdifferentiableAt one_ne_zero)
 
@@ -75,7 +75,7 @@ theorem immersionSecondFundamentalFormAt_parametrization_link
       ((contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ))).mdifferentiableAt one_ne_zero) hY
   rw [← FiberBundle.extend_apply_self (F := ℝ × E) v,
     immersionSecondFundamentalFormAt_apply (contMDiffAt_parametrization hf) hX hV]
-  exact immersionSecondFundamentalForm_parametrization_link_of_contMDiffAt hf hY
+  exact immersionSecondFundamentalForm_parametrization_link hf hY
 
 /-- Link directions divided by the radius give the inverse-radius curvature scaling.
 These are the link directions with lengths preserved by the cone metric. -/
