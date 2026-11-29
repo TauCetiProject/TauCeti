@@ -37,7 +37,7 @@ variable {E F H M : Type*}
 Riemannian distance. -/
 theorem locallyLipschitz (hf : ContMDiffOnSubset I 1 f) : LocallyLipschitz f := by
   intro x
-  obtain ⟨U, hU, g, hg, hgf⟩ := hf x
+  obtain ⟨U, hU, g, hg, hgf⟩ := (contMDiffOnSubset_def.mp hf) x
   obtain ⟨r, hr, C, hC⟩ :=
     IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt (hg.contMDiffAt hU)
   refine ⟨C, Subtype.val ⁻¹' (U ∩ Metric.ball (x : F) r), ?_, ?_⟩

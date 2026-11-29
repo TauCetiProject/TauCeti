@@ -59,9 +59,17 @@ variable (I n) in
 /-- A map `f : s → M` on a subset `s` of a normed space is `C^n` in the sense of maps on arbitrary
 subsets: near every point of `s`, it agrees on `s` with a map that is `C^n` on a neighbourhood of
 that point. No single extension to a neighbourhood of all of `s` is assumed. -/
-@[expose] def ContMDiffOnSubset {s : Set E} (f : s → M) : Prop :=
+def ContMDiffOnSubset {s : Set E} (f : s → M) : Prop :=
   ∀ x : s, ∃ U ∈ 𝓝 (x : E), ∃ g : E → M, ContMDiffOn 𝓘(𝕜, E) I n g U ∧
     ∀ y : s, (y : E) ∈ U → g y = f y
+
+/-- The public characterization of the opaque subset regularity predicate. A map is `C^n`
+on a subset if around every point it agrees on the subset with an ambient `C^n` extension. -/
+theorem contMDiffOnSubset_def {s : Set E} {f : s → M} :
+    ContMDiffOnSubset I n f ↔
+      ∀ x : s, ∃ U ∈ 𝓝 (x : E), ∃ g : E → M, ContMDiffOn 𝓘(𝕜, E) I n g U ∧
+        ∀ y : s, (y : E) ∈ U → g y = f y :=
+  Iff.rfl
 
 namespace ContMDiffOnSubset
 
