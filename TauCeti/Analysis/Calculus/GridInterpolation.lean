@@ -17,9 +17,11 @@ import TauCeti.Topology.ContinuousOn.GridInterpolation
 /-!
 # Derivatives and primitives for uniform-grid interpolation
 
-For `τ > 0`, this file provides right-hand derivatives of `TauCeti.gridPiecewise`,
-`TauCeti.stepWeight`, `TauCeti.gridLinearInterpolant`, and the diagonal of
-`TauCeti.gridBilinearInterpolant`, together with the piecewise quadratic primitive
+For `τ > 0`, this file characterizes when `TauCeti.gridPiecewise τ g` has right-hand derivative
+`f'` at `t ≥ 0` (namely, if and only if the active piece `g ⌊t / τ⌋₊` has right-hand derivative
+`f'` at `t`), and provides the derivative of `TauCeti.stepWeight` together with right-hand
+derivatives of `TauCeti.gridLinearInterpolant` and the diagonal of
+`TauCeti.gridBilinearInterpolant`, as well as the piecewise quadratic primitive
 `TauCeti.stepWeightDiffPrimitive` of
 `t ↦ stepWeight τ ⌊t / τ⌋₊ t • (c ⌊t / τ⌋₊ - c (⌊t / τ⌋₊ + 1))`.
 
@@ -42,8 +44,9 @@ open Set Topology
 
 namespace TauCeti
 
-/-- Right-hand derivative of `gridPiecewise τ g` at `t ≥ 0` agrees with `g ⌊t / τ⌋₊` without any
-matching condition at grid points. -/
+/-- For `τ > 0` and `t ≥ 0`, `gridPiecewise τ g` has right-hand derivative `f'` at `t` if and
+only if the active piece `g ⌊t / τ⌋₊` has right-hand derivative `f'` at `t` (without any matching
+condition at grid points). -/
 theorem hasDerivWithinAt_gridPiecewise_iff {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [ContinuousSMul ℝ E] {τ : ℝ} (hτ : 0 < τ) {g : ℕ → ℝ → E}
     {t : ℝ} (ht : 0 ≤ t) {f' : E} :
@@ -130,12 +133,7 @@ theorem hasDerivWithinAt_gridLinearInterpolant {E : Type*} [NormedAddCommGroup E
     {τ : ℝ} (hτ : 0 < τ) (c : ℕ → E) {t : ℝ} (ht : 0 ≤ t) :
     HasDerivWithinAt (gridLinearInterpolant τ c)
       (τ⁻¹ • (c (⌊t / τ⌋₊ + 1) - c ⌊t / τ⌋₊)) (Ici t) t := by
-  have hlin : gridLinearInterpolant τ c = gridPiecewise τ fun n t ↦
-      stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1) :=
-    funext fun u ↦ (gridLinearInterpolant_def τ c u).trans
-      (gridPiecewise_def τ
-        (fun n t ↦ stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1)) u).symm
-  rw [hlin, hasDerivWithinAt_gridPiecewise_iff hτ ht]
+  rw [gridLinearInterpolant_eq_gridPiecewise, hasDerivWithinAt_gridPiecewise_iff hτ ht]
   have hd := ((hasDerivAt_stepWeight τ ⌊t / τ⌋₊ t).smul_const (c ⌊t / τ⌋₊)).add
     (((hasDerivAt_stepWeight τ ⌊t / τ⌋₊ t).const_sub 1).smul_const (c (⌊t / τ⌋₊ + 1)))
   exact (hd.congr_deriv (by simp only [neg_neg]; module)).hasDerivWithinAt
@@ -158,10 +156,9 @@ theorem hasDerivWithinAt_gridBilinearInterpolant_diag {τ η : ℝ} (hτ : 0 < �
   have hdiag : (fun u ↦ gridBilinearInterpolant τ η a u u) =
       gridPiecewise η fun k u ↦ stepWeight η k u • gridLinearInterpolant τ (a · k) u +
         (1 - stepWeight η k u) • gridLinearInterpolant τ (a · (k + 1)) u :=
-    funext fun u ↦ (gridBilinearInterpolant_def τ η a u u).trans
-      ((gridLinearInterpolant_def _ _ u).trans
-        (gridPiecewise_def η (fun k u ↦ stepWeight η k u • gridLinearInterpolant τ (a · k) u +
-          (1 - stepWeight η k u) • gridLinearInterpolant τ (a · (k + 1)) u) u).symm)
+    funext fun u ↦ by
+      simp only [gridBilinearInterpolant_def, gridLinearInterpolant_eq_gridPiecewise,
+        gridPiecewise_def]
   rw [hdiag, hasDerivWithinAt_gridPiecewise_iff hη ht]
   have hd1 := ((hasDerivAt_stepWeight η ⌊t / η⌋₊ t).hasDerivWithinAt).smul
     (hasDerivWithinAt_gridLinearInterpolant hτ (a · ⌊t / η⌋₊) ht)

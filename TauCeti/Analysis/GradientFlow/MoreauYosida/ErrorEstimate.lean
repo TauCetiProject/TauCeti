@@ -21,17 +21,18 @@ Let `φ : X → EReal` be an energy on a pseudometric space and `m : ℝ`. Given
 sequences `U` (step `τ > 0`) and `V` (step `η > 0`) of `φ` with real energies under
 `TauCeti.PenalizedConvex m τ φ`, `TauCeti.PenalizedConvex m η φ` (Ambrosio–Gigli–Savaré,
 Assumption 4.0.1), and `(-m) * τ ≤ 1 / 2`, `(-m) * η ≤ 1 / 2`, this file proves
-`TauCeti.dist_ceil_sq_le_of_penalizedConvex` (Ambrosio–Gigli–Savaré, Theorem 4.0.4 / Section 4.1).
+`TauCeti.dist_ceil_sq_le_of_penalizedConvex` (Ambrosio–Gigli–Savaré, Theorem 4.0.4 / Section 4.1)
+for every observation time `t ≥ 0`.
 
 Interpolating `a_{n,k} = d(U n, V k)² / 2` bilinearly on `[n τ, (n + 1) τ] × [k η, (k + 1) η]`
-gives a continuous function `B(t)` whose right derivative is the sum of two convex combinations of
-difference quotients, one for each grid direction. Summing the four discrete variational
-inequalities cancels the cross energies into
+gives a continuous function `B(t)` on `[0, ∞)` whose right derivative is the sum of two convex
+combinations of difference quotients, one for each grid direction. Summing the four discrete
+variational inequalities cancels the cross energies into
 `α_n(t) (φ(U n) - φ(U (n + 1))) + β_k(t) (φ(V k) - φ(V (k + 1)))`, while the dissipations absorb
 the `-m` metric shift terms. Right-derivative comparison (`TauCeti.stepWeightDiffPrimitive`) then
-bounds `d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` in terms of `d(U 0, V 0)²`, `τ` times the energy dissipated
-by `U` up to step `⌊t / τ⌋₊ + 1`, and `η` times the energy dissipated by `V` up to step
-`⌊t / η⌋₊ + 1`.
+bounds `d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` at every `t ≥ 0` in terms of `d(U 0, V 0)²`, `τ` times the
+energy dissipated by `U` up to step `⌊t / τ⌋₊ + 1`, and `η` times the energy dissipated by `V` up
+to step `⌊t / η⌋₊ + 1`.
 
 ## Main results
 * `TauCeti.dist_ceil_sq_le_of_penalizedConvex`: quantitative two-step error bound between two
@@ -253,12 +254,13 @@ private theorem two_mul_bilinInterp_le_of_penalizedConvex {X : Type*} [PseudoMet
           ((η : ℝ) / 2) * (eV 0 - eV (⌊t / η⌋₊ + 1))) (by positivity : 0 ≤ 2 * exp (K * t))
   rw [← mul_assoc, mul_assoc 2, hcan, mul_one] at hmul; exact hmul.trans_eq (by ring)
 
-/-- **Quantitative two-step error bound for minimizing movements.** Under
-`TauCeti.PenalizedConvex m τ φ` and `TauCeti.PenalizedConvex m η φ` with `(-m) * τ ≤ 1 / 2` and
-`(-m) * η ≤ 1 / 2`, the piecewise constant interpolants of two minimizing movement sequences with
-real energies satisfy an explicit bound in terms of `d(U 0, V 0)²`, `τ` times the energy dissipated
-by `U` up to step `⌊t / τ⌋₊ + 1`, and `η` times the energy dissipated by `V` up to step
-`⌊t / η⌋₊ + 1`. -/
+/-- **Quantitative two-step error bound for minimizing movements.** Given positive time steps
+`τ, η > 0` satisfying `TauCeti.PenalizedConvex m τ φ`, `TauCeti.PenalizedConvex m η φ`,
+`(-m) * τ ≤ 1 / 2`, and `(-m) * η ≤ 1 / 2`, the piecewise constant interpolants of two minimizing
+movement sequences `U` (step `τ`) and `V` (step `η`) with real energies satisfy an explicit bound on
+the squared distance `d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` at every `t ≥ 0` in terms of `d(U 0, V 0)²`, `τ`
+times the energy dissipated by `U` up to step `⌊t / τ⌋₊ + 1`, and `η` times the energy dissipated
+by `V` up to step `⌊t / η⌋₊ + 1`. -/
 theorem dist_ceil_sq_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace X]
     {m : ℝ} {τ η : ℝ≥0} {φ : X → EReal} (hτc : PenalizedConvex m τ φ)
     (hηc : PenalizedConvex m η φ) (hτ : 0 < τ) (hη : 0 < η) (hmτ : (-m) * τ ≤ 1 / 2)

@@ -17,18 +17,22 @@ Let `E` be a complete separable Hilbert space and let `φ : WassersteinSpace 2 E
 semicontinuous and `λ`-convex along generalized geodesics (`lam`-convex) based at every law of
 `P₂(E)`. In infinite dimensions, closed `W₂`-balls and energy sublevels need not be compact, so
 compactness-based minimizing movement arguments do not apply directly. Instead, generalized geodesic
-convexity yields coercivity (`TauCeti.GeneralizedGeodesicallyConvex.moreauYosida_ne_bot`), existence
-and uniqueness of each Jordan–Kinderlehrer–Otto (JKO) step
-(`TauCeti.GeneralizedGeodesicallyConvex.moreauYosidaResolvent_nonempty`,
-`TauCeti.GeneralizedGeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent`), and
-`TauCeti.PenalizedConvex` (`TauCeti.penalizedConvex_of_generalizedGeodesicallyConvex`).
+convexity yields coercivity when `1 + lam * τ > 0` and `φ` is finite somewhere
+(`TauCeti.GeneralizedGeodesicallyConvex.moreauYosida_ne_bot`), existence of each
+Jordan–Kinderlehrer–Otto (JKO) step for `τ > 0` with `1 + lam * τ > 0` when `φ` never takes `⊥`
+(`TauCeti.GeneralizedGeodesicallyConvex.moreauYosidaResolvent_nonempty`), uniqueness when in
+addition `φ` is finite somewhere
+(`TauCeti.GeneralizedGeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent`), and
+`TauCeti.PenalizedConvex` for `τ > 0` with `1 + lam * τ ≥ 0`
+(`TauCeti.penalizedConvex_of_generalizedGeodesicallyConvex`).
 
 Applying the metric `EVI_λ` convergence theory to `WassersteinSpace 2 E`, this file proves that when
 `φ` never takes the value `⊥`, from every initial law `μ₀ ∈ closure {μ | φ μ ≠ ⊤}` starts an
-`EVI_λ` gradient flow `u` (unique on `[0, ∞)` by `TauCeti.IsEVISolution.eqOn`), and that
-piecewise constant JKO interpolants converge uniformly to `u` on compact time intervals as the time
-step tends to `0`, without requiring finite or uniformly bounded initial energy; this characterizes
-`TauCeti.eviDomain lam φ = closure {μ | φ μ ≠ ⊤}`.
+`EVI_λ` gradient flow `u` (unique on `[0, ∞)` by `TauCeti.IsEVISolution.eqOn`), and that for
+any family of JKO schemes along a filter with eventually positive time steps tending to `0` and
+initial laws converging to `μ₀` in `W₂`, the piecewise constant JKO interpolants converge uniformly
+to `u` on compact time intervals `[0, T]`, without requiring finite or uniformly bounded initial
+energy; this characterizes `TauCeti.eviDomain lam φ = closure {μ | φ μ ≠ ⊤}`.
 
 ## Main results
 

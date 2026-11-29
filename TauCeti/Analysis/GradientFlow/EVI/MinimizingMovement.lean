@@ -516,15 +516,14 @@ theorem IsEVISolution.dist_ceil_sq_le_of_penalizedConvex {X : Type*}
 of finite energy. -/
 private lemma first_step_dist_sq_and_toReal_le {X : Type*} [PseudoMetricSpace X]
     {φ : X → EReal} {τ₀ τ : ℝ≥0} (hτ₀ : 0 < τ₀) (hτ : 0 < τ) {x₁ : X} {A₀ : ℝ}
-    (hA₀ : moreauYosida φ τ₀ x₁ = A₀) (hbot : ∀ z, φ z ≠ ⊥)
-    (hmy_top : ∀ σ : ℝ≥0, 0 < σ → ∀ a, moreauYosida φ σ a ≠ ⊤) {x y v : X}
+    (hA₀ : moreauYosida φ τ₀ x₁ = A₀) (hbot : ∀ z, φ z ≠ ⊥) {x y v : X}
     (hy : y ∈ moreauYosidaResolvent φ τ x) (hv : φ v ≠ ⊤) :
     (φ y).toReal ≤ (φ v).toReal + dist x v ^ 2 / (2 * τ) ∧
       (4 * τ ≤ τ₀ → dist x y ^ 2 ≤
         4 * τ * ((φ v).toReal - A₀ + dist x₁ x ^ 2 / τ₀) + 2 * dist x v ^ 2) := by
   have hy_eq : φ y = ((φ y).toReal : EReal) :=
-    (EReal.coe_toReal (apply_ne_top_of_mem_moreauYosidaResolvent hy (hmy_top τ hτ x))
-      (hbot y)).symm
+    (EReal.coe_toReal (apply_ne_top_of_mem_moreauYosidaResolvent hy
+      (moreauYosida_ne_top_of_ne_top hτ (edist_ne_top x v) hv)) (hbot y)).symm
   have hv_eq : φ v = ((φ v).toReal : EReal) := (EReal.coe_toReal hv (hbot v)).symm
   have hmin := apply_add_le_apply_add_of_mem_moreauYosidaResolvent hτ hy v
   rw [hy_eq, hv_eq] at hmin; norm_cast at hmin; push_cast at hmin
@@ -555,8 +554,7 @@ private lemma first_step_dist_sq_and_toReal_le {X : Type*} [PseudoMetricSpace X]
 private lemma tendsto_first_step_of_mem_closure {X : Type*} [PseudoMetricSpace X]
     {φ : X → EReal} {τ₀ : ℝ≥0} (hτ₀ : 0 < τ₀) {x₁ x₀ : X}
     (hA₀ : moreauYosida φ τ₀ x₁ = ((moreauYosida φ τ₀ x₁).toReal : EReal))
-    (hbot : ∀ z, φ z ≠ ⊥) (hmy_top : ∀ σ : ℝ≥0, 0 < σ → ∀ a, moreauYosida φ σ a ≠ ⊤)
-    (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) {ι : Type*} {l : Filter ι}
+    (hbot : ∀ z, φ z ≠ ⊥) (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) {ι : Type*} {l : Filter ι}
     {τ : ι → ℝ≥0} {U : ι → ℕ → X} (hτ : ∀ᶠ j in l, 0 < τ j) (hτ0 : Tendsto τ l (𝓝 0))
     (hU0 : Tendsto (fun j ↦ U j 0) l (𝓝 x₀))
     (hU1 : ∀ᶠ j in l, U j 1 ∈ moreauYosidaResolvent φ (τ j) (U j 0)) :
@@ -576,16 +574,14 @@ private lemma tendsto_first_step_of_mem_closure {X : Type*} [PseudoMetricSpace X
     dist_nonneg two_ne_zero
   have hd1 : dist (U j 0) (U j 1) < ε / 2 :=
     (pow_lt_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero).1 <|
-      ((first_step_dist_sq_and_toReal_le hτ₀ hjτ hA₀ hbot hmy_top hj1 hv).2 hj4).trans_lt
-        (by linarith)
+      ((first_step_dist_sq_and_toReal_le hτ₀ hjτ hA₀ hbot hj1 hv).2 hj4).trans_lt (by linarith)
   exact (dist_triangle (U j 1) (U j 0) x₀).trans_lt <|
     by rw [dist_comm (U j 1) (U j 0)]; linarith [Metric.mem_ball.1 hj0]
 
 private lemma tendsto_mul_apply_sub_of_mem_closure {X : Type*} [PseudoMetricSpace X]
     {φ : X → EReal} {τ₀ : ℝ≥0} (hτ₀ : 0 < τ₀) {x₁ x₀ : X}
     (hA₀ : moreauYosida φ τ₀ x₁ = ((moreauYosida φ τ₀ x₁).toReal : EReal))
-    (hbot : ∀ z, φ z ≠ ⊥) (hmy_top : ∀ σ : ℝ≥0, 0 < σ → ∀ a, moreauYosida φ σ a ≠ ⊤)
-    (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) {ι : Type*} {l : Filter ι}
+    (hbot : ∀ z, φ z ≠ ⊥) (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) {ι : Type*} {l : Filter ι}
     {τ : ι → ℝ≥0} {U : ι → ℕ → X} (hτ : ∀ᶠ j in l, 0 < τ j) (hτ0 : Tendsto τ l (𝓝 0))
     (hU0 : Tendsto (fun j ↦ U j 0) l (𝓝 x₀))
     (hU1 : ∀ᶠ j in l, U j 1 ∈ moreauYosidaResolvent φ (τ j) (U j 0))
@@ -607,7 +603,7 @@ private lemma tendsto_mul_apply_sub_of_mem_closure {X : Type*} [PseudoMetricSpac
     (dist_triangle (U j 0) x₀ v).trans_lt (by linarith [Metric.mem_ball.1 hj0, hv_d])
   have hdv_sq : dist (U j 0) v ^ 2 < ε / 2 :=
     Real.sq_sqrt (by positivity : 0 ≤ ε / 2) ▸ pow_lt_pow_left₀ hdv dist_nonneg two_ne_zero
-  have h1 := (first_step_dist_sq_and_toReal_le hτ₀ hjτ hA₀ hbot hmy_top hj1 hv).1
+  have h1 := (first_step_dist_sq_and_toReal_le hτ₀ hjτ hA₀ hbot hj1 hv).1
   have hne : (τ j : ℝ) ≠ 0 := (NNReal.coe_pos.2 hjτ).ne'
   have h2 : (τ j : ℝ) * ((φ (U j 1)).toReal - A) ≤
       (τ j : ℝ) * ((φ v).toReal - A) + dist (U j 0) v ^ 2 / 2 :=
@@ -631,23 +627,22 @@ private lemma tendsto_first_step_and_mul_apply_of_mem_closure {X : Type*} [Pseud
       Tendsto (fun j ↦ (τ j : ℝ) * ((φ (U j 1)).toReal - A)) l (𝓝 0) := by
   obtain ⟨w, hw, -⟩ := Metric.mem_closure_iff.1 hx₀ 1 one_pos
   have hbot : ∀ z, φ z ≠ ⊥ := fun z ↦ apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ z) h₀
-  have hmy_top : ∀ σ : ℝ≥0, 0 < σ → ∀ a, moreauYosida φ σ a ≠ ⊤ :=
-    fun _ hσ a ↦ moreauYosida_ne_top_of_ne_top hσ (edist_ne_top a w) hw
   have hA₀ : moreauYosida φ τ₀ x₁ = ((moreauYosida φ τ₀ x₁).toReal : EReal) :=
-    (EReal.coe_toReal (hmy_top τ₀ hτ₀ x₁) h₀).symm
+    (EReal.coe_toReal (moreauYosida_ne_top_of_ne_top hτ₀ (edist_ne_top x₁ w) hw) h₀).symm
   have hU1_tend :=
-    tendsto_first_step_of_mem_closure hτ₀ hA₀ hbot hmy_top hx₀ hτ hτ0 hU0 hU1
+    tendsto_first_step_of_mem_closure hτ₀ hA₀ hbot hx₀ hτ hτ0 hU0 hU1
   set A : ℝ := (moreauYosida φ τ₀ x₁).toReal - (dist x₀ x₁ + 1) ^ 2 / (2 * (τ₀ - (τ₀ / 2 : ℝ≥0)))
   have hA_ev : ∀ᶠ j in l,
       (A : EReal) ≤ moreauYosida φ (τ₀ / 2) (U j 1) ∧ φ (U j 1) ≠ ⊤ ∧ φ (U j 1) ≠ ⊥ := by
     filter_upwards [hτ, hU1, hU1_tend.eventually (Metric.ball_mem_nhds x₀ one_pos)] with
       j hjτ hj1 hj
     refine ⟨coe_sub_div_le_moreauYosida (half_lt_self hτ₀) hA₀ (by positivity) ?_,
-      apply_ne_top_of_mem_moreauYosidaResolvent hj1 (hmy_top (τ j) hjτ (U j 0)), hbot _⟩
+      apply_ne_top_of_mem_moreauYosidaResolvent hj1
+        (moreauYosida_ne_top_of_ne_top hjτ (edist_ne_top (U j 0) w) hw), hbot _⟩
     rw [edist_dist]; exact ENNReal.ofReal_le_ofReal
       ((dist_triangle (U j 1) x₀ x₁).trans (by linarith [Metric.mem_ball.1 hj]))
   exact ⟨A, hU1_tend, hA_ev,
-    tendsto_mul_apply_sub_of_mem_closure hτ₀ hA₀ hbot hmy_top hx₀ hτ hτ0 hU0 hU1 hA_ev⟩
+    tendsto_mul_apply_sub_of_mem_closure hτ₀ hA₀ hbot hx₀ hτ hτ0 hU0 hU1 hA_ev⟩
 
 /-- Shifted discrete error bound used for uniform convergence of minimizing movements. -/
 private def shiftedErrorBound (lam : ℝ) (τ₀ : ℝ≥0) (A T d₁ : ℝ) (τ : ℝ≥0) (e₁ : ℝ) : ℝ :=
@@ -655,17 +650,26 @@ private def shiftedErrorBound (lam : ℝ) (τ₀ : ℝ≥0) (A T d₁ : ℝ) (τ
     (2 * exp ((2 * |lam| + 2 * lam ^ 2) * T) + 8) * energyDropFactor (τ₀ / 2 : ℝ≥0) T *
       ((τ : ℝ) * (e₁ - A))
 
-/-- Distance bound for `t > τ` using the shifted minimizing movement sequence `k ↦ U (k + 1)`. -/
-private lemma dist_shifted_ceil_lt {X : Type*} [PseudoMetricSpace X] [CompleteSpace X]
+/-- Companion limit lemma for `shiftedErrorBound` as initial distance and scaled energy gap tend
+to `0`. -/
+private lemma tendsto_shiftedErrorBound {ι : Type*} {l : Filter ι}
+    (lam : ℝ) (τ₀ : ℝ≥0) (A T : ℝ) {d₁ : ι → ℝ} {τ : ι → ℝ≥0} {e₁ : ι → ℝ}
+    (hd₁ : Tendsto d₁ l (𝓝 0)) (he₁ : Tendsto (fun j ↦ (τ j : ℝ) * (e₁ j - A)) l (𝓝 0)) :
+    Tendsto (fun j ↦ shiftedErrorBound lam τ₀ A T (d₁ j) (τ j) (e₁ j)) l (𝓝 0) := by
+  simpa [shiftedErrorBound] using ((hd₁.pow 2).const_mul _).add (he₁.const_mul _)
+
+/-- Squared-distance bound for `s ∈ [0, T]` using the shifted minimizing movement sequence
+`k ↦ U (k + 1)`. -/
+private lemma dist_shifted_ceil_sq_le {X : Type*} [PseudoMetricSpace X] [CompleteSpace X]
     {lam : ℝ} {φ : X → EReal} {u : ℝ → X} (hu : IsEVISolution lam φ u)
     (hφ : LowerSemicontinuous φ) {τ₀ τ : ℝ≥0} (hτ₀ : 0 < τ₀) {x₁ : X}
     (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) (hconv : ∀ᶠ η in 𝓝[>] (0 : ℝ≥0), PenalizedConvex lam η φ)
     (hτc : PenalizedConvex lam τ φ) (hτ : 0 < τ) (hmτ : (-lam) * τ ≤ 1 / 2) (hτ1 : (τ : ℝ) ≤ 1)
     (hj4 : 4 * τ ≤ τ₀ / 2) {U : ℕ → X} (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
-    {A T ε : ℝ} (hAj : (A : EReal) ≤ moreauYosida φ (τ₀ / 2) (U 1)) (htopj : φ (U 1) ≠ ⊤)
-    (hEj : shiftedErrorBound lam τ₀ A T (dist (U 1) (u 0)) τ (φ (U 1)).toReal < (ε / 2) ^ 2)
-    (hε : 0 < ε) {s : ℝ} (hs : s ∈ Icc 0 T) :
-    dist (U (⌈s / (τ : ℝ)⌉₊ + 1)) (u s) < ε / 2 := by
+    {A T : ℝ} (hAj : (A : EReal) ≤ moreauYosida φ (τ₀ / 2) (U 1)) (htopj : φ (U 1) ≠ ⊤)
+    {s : ℝ} (hs : s ∈ Icc 0 T) :
+    dist (U (⌈s / (τ : ℝ)⌉₊ + 1)) (u s) ^ 2 ≤
+      shiftedErrorBound lam τ₀ A T (dist (U 1) (u 0)) τ (φ (U 1)).toReal := by
   let V : ℕ → X := fun k ↦ U (k + 1)
   have hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ τ (V k) := fun k ↦ hU (k + 1)
   have hV0_eq : φ (V 0) = ((φ (V 0)).toReal : EReal) :=
@@ -678,18 +682,16 @@ private lemma dist_shifted_ceil_lt {X : Type*} [PseudoMetricSpace X] [CompleteSp
       exp ((2 * |lam| + 2 * lam ^ 2) * T) := by
     simpa only [mul_zero, add_zero] using exp_max_zero_mul_le hs.1 hs.2
       (NNReal.coe_nonneg τ) le_rfl (by nlinarith [hτ1, sq_nonneg lam])
-  have hsq : dist (V ⌈s / (τ : ℝ)⌉₊) (u s) ^ 2 < (ε / 2) ^ 2 := by
-    have hm1 := mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_left hdropB (NNReal.coe_nonneg τ))
-      (by positivity : 0 ≤ 2 * exp ((2 * |lam| + 2 * lam ^ 2) * T) + 8)
-    have hm2 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp zero_le_two)
-      (sq_nonneg (dist (V 0) (u 0)))
-    have hm3 := mul_le_mul_of_nonneg_right (add_le_add_right
-      (mul_le_mul_of_nonneg_left hexp zero_le_two) 8)
-      (mul_nonneg (NNReal.coe_nonneg τ) hdrop0)
-    dsimp only [shiftedErrorBound] at hEj
-    dsimp only [V] at hbd hm1 hm2 hm3; simp only [zero_add] at hbd hm1 hm2 hm3; linarith
-  exact (pow_lt_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero).1 hsq
+  have hm1 := mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left hdropB (NNReal.coe_nonneg τ))
+    (by positivity : 0 ≤ 2 * exp ((2 * |lam| + 2 * lam ^ 2) * T) + 8)
+  have hm2 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp zero_le_two)
+    (sq_nonneg (dist (V 0) (u 0)))
+  have hm3 := mul_le_mul_of_nonneg_right (add_le_add_right
+    (mul_le_mul_of_nonneg_left hexp zero_le_two) 8)
+    (mul_nonneg (NNReal.coe_nonneg τ) hdrop0)
+  dsimp only [shiftedErrorBound]; dsimp only [V] at hbd hm1 hm2 hm3
+  simp only [zero_add] at hbd hm1 hm2 hm3; linarith
 
 /-- Core uniform convergence on `[0, T]` (`0 ≤ T`) without requiring bounded initial energy or
 finite energy at `u 0`. -/
@@ -711,14 +713,8 @@ private lemma tendstoUniformlyOn_of_penalizedConvex_nonneg {X : Type*}
   obtain ⟨δ, hδ, hu_unif⟩ := Metric.uniformContinuousOn_iff.1
     (isCompact_Icc.uniformContinuousOn_of_continuous (hu.continuousOn.mono Icc_subset_Ici_self))
     (ε / 2) (by positivity)
-  set E : ι → ℝ := fun j ↦
-    shiftedErrorBound lam τ₀ A T (dist (U j 1) (u 0)) (τ j) (φ (U j 1)).toReal
-  have hE0 : Tendsto E l (𝓝 0) := by
-    simpa [E, shiftedErrorBound] using (((by simpa using hU1.dist (tendsto_const_nhds (x := u 0)) :
-      Tendsto (fun j ↦ dist (U j 1) (u 0)) l (𝓝 0)).pow 2).const_mul
-      (2 * exp ((2 * |lam| + 2 * lam ^ 2) * T))).add
-      (hmul.const_mul ((2 * exp ((2 * |lam| + 2 * lam ^ 2) * T) + 8) *
-        energyDropFactor (τ₀ / 2 : ℝ≥0) T))
+  have hE0 := tendsto_shiftedErrorBound lam τ₀ A T
+    (by simpa using hU1.dist (tendsto_const_nhds (x := u 0))) hmul
   have hτr := NNReal.tendsto_coe.2 hτ0
   have hlam_ev : ∀ᶠ j in l, (-lam) * (τ j : ℝ) ≤ 1 / 2 :=
     (mul_zero (-lam) ▸ hτr.const_mul (-lam)).eventually (ge_mem_nhds (by norm_num))
@@ -748,8 +744,11 @@ private lemma tendstoUniformlyOn_of_penalizedConvex_nonneg {X : Type*}
       rw [hdiv, Nat.ceil_add_one (div_nonneg hs.1 (NNReal.coe_nonneg _))]
     have huts : dist (u t) (u s) < ε / 2 := hu_unif t ht s hs <| by
       simpa [s, Real.dist_eq, abs_of_pos (NNReal.coe_pos.2 hjτ)] using hτδ
-    have hVus := dist_comm (U j (⌈s / (τ j : ℝ)⌉₊ + 1)) (u s) ▸
-      dist_shifted_ceil_lt hu hφ hτ₀ h₀ hconv hτc hjτ hmτ hτ1 hj4 hjU hAj htopj hEj hε hs
+    have hVus : dist (u s) (U j (⌈s / (τ j : ℝ)⌉₊ + 1)) < ε / 2 := by
+      rw [dist_comm]
+      exact (pow_lt_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero).1 <|
+        (dist_shifted_ceil_sq_le hu hφ hτ₀ h₀ hconv hτc hjτ hmτ hτ1 hj4 hjU hAj htopj hs).trans_lt
+          hEj
     rw [hceil]; exact (dist_triangle (u t) (u s) _).trans_lt
       ((add_lt_add huts hVus).trans_eq (add_halves ε))
 

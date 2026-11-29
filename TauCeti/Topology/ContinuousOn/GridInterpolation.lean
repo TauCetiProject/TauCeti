@@ -66,11 +66,9 @@ theorem continuousOn_gridPiecewise {α : Type*} [TopologicalSpace α] {τ : ℝ}
 /-- For `τ > 0`, `gridLinearInterpolant τ c` is continuous on `[0, ∞)`. -/
 theorem continuousOn_gridLinearInterpolant {E : Type*} [AddCommMonoid E] [Module ℝ E]
     [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {τ : ℝ} (hτ : 0 < τ)
-    (c : ℕ → E) : ContinuousOn (gridLinearInterpolant τ c) (Ici 0) :=
-  let g : ℕ → ℝ → E := fun n t ↦ stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1)
-  (continuousOn_gridPiecewise hτ (g := g) (fun _ ↦ by simp [g, hτ.ne'])
-    fun _ ↦ by fun_prop).congr fun t _ ↦
-      (gridLinearInterpolant_def τ c t).trans (gridPiecewise_def τ g t).symm
+    (c : ℕ → E) : ContinuousOn (gridLinearInterpolant τ c) (Ici 0) := by
+  rw [gridLinearInterpolant_eq_gridPiecewise]
+  exact continuousOn_gridPiecewise hτ (fun _ ↦ by simp [hτ.ne']) fun _ ↦ by fun_prop
 
 /-- For `τ, η > 0`, `gridBilinearInterpolant τ η a` is jointly continuous on `[0, ∞) × [0, ∞)`. -/
 theorem continuousOn_gridBilinearInterpolant {E : Type*} [AddCommMonoid E] [Module ℝ E]

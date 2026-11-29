@@ -156,6 +156,12 @@ variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 def gridLinearInterpolant (τ : ℝ) (c : ℕ → E) : ℝ → E :=
   gridPiecewise τ fun n t ↦ stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1)
 
+/-- Expresses `gridLinearInterpolant τ c` as a `gridPiecewise` family of affine pieces. -/
+theorem gridLinearInterpolant_eq_gridPiecewise (τ : ℝ) (c : ℕ → E) :
+    gridLinearInterpolant τ c =
+      gridPiecewise τ fun n t ↦ stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1) :=
+  (rfl)
+
 /-- Unconditional defining equation of `gridLinearInterpolant`. -/
 theorem gridLinearInterpolant_def (τ : ℝ) (c : ℕ → E) (t : ℝ) :
     gridLinearInterpolant τ c t = stepWeight τ ⌊t / τ⌋₊ t • c ⌊t / τ⌋₊ +
@@ -172,7 +178,7 @@ theorem gridLinearInterpolant_one_def (c : ℕ → E) (t : ℝ) :
 /-- At the grid point `n * τ` (with `τ ≠ 0`), `gridLinearInterpolant τ c` takes the value `c n`. -/
 @[simp] theorem gridLinearInterpolant_natCast_mul {τ : ℝ} (hτ : τ ≠ 0) (c : ℕ → E) (n : ℕ) :
     gridLinearInterpolant τ c ((n : ℝ) * τ) = c n := by
-  simp [gridLinearInterpolant, gridPiecewise_natCast_mul hτ, stepWeight_natCast_mul hτ]
+  simp [gridLinearInterpolant_eq_gridPiecewise, hτ]
 
 /-- At a natural number `n`, the unit-step linear interpolant `gridLinearInterpolant 1 c` takes
 the value `c n`. -/
@@ -197,8 +203,9 @@ the value `c n`. -/
 `c n` and `c (n + 1)` with weight `stepWeight τ n t`. -/
 theorem gridLinearInterpolant_eq_of_mem_Icc {τ : ℝ} (hτ : 0 < τ) (c : ℕ → E) (n : ℕ) {t : ℝ}
     (ht : t ∈ Icc ((n : ℝ) * τ) (((n : ℝ) + 1) * τ)) :
-    gridLinearInterpolant τ c t = stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1) :=
-  gridPiecewise_eq_of_mem_Icc hτ (by simp [hτ.ne']) ht
+    gridLinearInterpolant τ c t = stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1) := by
+  rw [gridLinearInterpolant_eq_gridPiecewise]
+  exact gridPiecewise_eq_of_mem_Icc hτ (by simp [hτ.ne']) ht
 
 /-- For `τ ≠ 0`, `gridLinearInterpolant τ` reproduces `n ↦ c₀ + (n : ℝ) • v` as
 `t ↦ c₀ + (t / τ) • v`. -/
