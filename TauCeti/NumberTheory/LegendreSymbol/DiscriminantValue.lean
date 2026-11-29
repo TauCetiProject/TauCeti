@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
+public import Mathlib.Basic.Real.Basic
+public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Tactic.NormNum.LegendreSymbol
 
@@ -17,27 +18,30 @@ primes `p ∣ n` of `c(D, p) ^ v_p(n)`, where `c(D, p)` is the Jacobi symbol `(D
 and `c(D, 2)` is `1` for `D ≡ 1, 7 mod 8`, `-1` for `D ≡ 3, 5 mod 8` and `0` for even `D`, that
 is, `χ₈ D`. For `n > 0` this is the Kronecker symbol `(D / n)` as a real number, and it is defined
 here through `TauCeti.kroneckerSym`; the product over the prime factors is
-`TauCeti.SieveRealCharacters.discriminantValue_eq_prod`.
+`TauCeti.discriminantValue_eq_prod`.
 
-The value at `0` is `0` for every `D`, whereas `(D / 0) = 1` for `D = ±1`. So for a fundamental
-discriminant `D` with `|D| > 1` the function is the discriminant Dirichlet character of modulus
-`|D|`, restricted to the natural numbers; for `D = 1` it differs from the trivial character of
-modulus one at `n = 0`, and it is not periodic modulo one.
+The value at `0` is `0` for every `D`, whereas `(D / 0) = 1` for `D = ±1`. So for a discriminant
+`D ≡ 0, 1 mod 4` other than `0` and `1` the function is the Kronecker character
+`TauCeti.kroneckerChar` of modulus `|D|`, restricted to the natural numbers; for `D = 1` it differs
+from the trivial character of modulus one at `n = 0`, and it is not periodic modulo one. The
+comparison with the character of a fundamental discriminant is
+`TauCeti.Multiquadratic.discriminantValue_eq_fundamentalDiscriminantChar`, in
+`TauCeti/NumberTheory/Multiquadratic/FundamentalDiscriminant/Values.lean`.
 
 ## Main definitions
 
-* `TauCeti.SieveRealCharacters.discriminantValue D n`: the real number `χ_D(n)`.
+* `TauCeti.discriminantValue D n`: the real number `χ_D(n)`.
 
 ## Main results
 
-* `TauCeti.SieveRealCharacters.discriminantValue_of_ne_zero`: `χ_D(n) = (D / n)` for `n ≠ 0`.
-* `TauCeti.SieveRealCharacters.discriminantValue_eq_prod`: the product formula over the prime
+* `TauCeti.discriminantValue_of_ne_zero`: `χ_D(n) = (D / n)` for `n ≠ 0`.
+* `TauCeti.discriminantValue_eq_prod`: the product formula over the prime
   factors of `n ≠ 0`.
-* `TauCeti.SieveRealCharacters.discriminantValue_of_odd`: at odd `n` it is the Jacobi symbol.
-* `TauCeti.SieveRealCharacters.discriminantValue_mul`: complete multiplicativity, including at
+* `TauCeti.discriminantValue_eq_jacobiSym_of_odd`: at odd `n` it is the Jacobi symbol.
+* `TauCeti.discriminantValue_mul`: complete multiplicativity, including at
   zero arguments.
-* `TauCeti.SieveRealCharacters.discriminantValue_eq_fundamentalDiscriminantChar`: for a
-  fundamental discriminant `D` with `|D| > 1` it is the discriminant character of modulus `|D|`.
+* `TauCeti.discriminantValue_eq_kroneckerChar`: for a discriminant `D ≡ 0, 1 mod 4` other than
+  `0` and `1` it is the Kronecker character of modulus `|D|`.
 
 ## References
 
@@ -49,7 +53,7 @@ public section
 
 open Finset ZMod
 
-namespace TauCeti.SieveRealCharacters
+namespace TauCeti
 
 variable {D : ℤ} {m n : ℕ}
 
@@ -70,9 +74,9 @@ theorem discriminantValue_of_ne_zero (D : ℤ) (hn : n ≠ 0) :
   rw [discriminantValue]
   exact ite_eq_right hn
 
-/-- When `|D| > 1`, `χ_D(n)` is the Kronecker symbol `(D / n)` for every `n`, including `n = 0`,
+/-- When `D ≠ ±1`, `χ_D(n)` is the Kronecker symbol `(D / n)` for every `n`, including `n = 0`,
 where both are `0`. -/
-theorem discriminantValue_eq_kroneckerSym (hD : 1 < D.natAbs) (n : ℕ) :
+theorem discriminantValue_eq_kroneckerSym (hD : D.natAbs ≠ 1) (n : ℕ) :
     discriminantValue D n = kroneckerSym D n := by
   rcases eq_or_ne n 0 with rfl | hn
   · have h1 : ¬(D = 1 ∨ D = -1) := by omega
@@ -93,7 +97,7 @@ theorem discriminantValue_two (D : ℤ) : discriminantValue D 2 = (χ₈ D : ℤ
   rw [discriminantValue_of_ne_zero D two_ne_zero, Nat.cast_ofNat, kroneckerSym_two_right]
 
 /-- At an odd `n`, `χ_D(n)` is the Jacobi symbol `(D / n)`. -/
-theorem discriminantValue_of_odd (D : ℤ) (hn : Odd n) :
+theorem discriminantValue_eq_jacobiSym_of_odd (D : ℤ) (hn : Odd n) :
     discriminantValue D n = jacobiSym D n := by
   rw [discriminantValue_of_ne_zero D hn.pos.ne',
     kroneckerSym_eq_jacobiSym D hn]
@@ -137,17 +141,17 @@ theorem discriminantValue_eq_prod (D : ℤ) (hn : n ≠ 0) :
   congr 1
   rcases eq_or_ne p 2 with rfl | hp2
   · rw [discriminantValue_two, ite_eq_left rfl]
-  · rw [discriminantValue_of_odd D (hpp.odd_of_ne_two hp2), ite_eq_right hp2]
+  · rw [discriminantValue_eq_jacobiSym_of_odd D (hpp.odd_of_ne_two hp2), ite_eq_right hp2]
 
-/-- **Comparison with the discriminant character.** For a fundamental discriminant `D` with
-`|D| > 1`, `χ_D(n)` is the value of the discriminant Dirichlet character of modulus `|D|` at the
-class of `n`, for every natural number `n`. For `D = 1` the two differ at `n = 0`. -/
-theorem discriminantValue_eq_fundamentalDiscriminantChar (hD : Int.IsFundamentalDiscr D)
-    (h1 : 1 < D.natAbs) (n : ℕ) :
-    discriminantValue D n =
-      (Multiquadratic.fundamentalDiscriminantChar D hD (n : ZMod D.natAbs) : ℤ) := by
-  rw [discriminantValue_eq_kroneckerSym h1,
-    ← Multiquadratic.fundamentalDiscriminantChar_intCast hD n, Int.cast_natCast]
+/-- **Comparison with the Kronecker character.** For a discriminant `D ≡ 0, 1 mod 4` other than
+`0` and `1`, `χ_D(n)` is the value of the Kronecker character of modulus `|D|` at the class of `n`,
+for every natural number `n`. For `D = 1` the two differ at `n = 0`. -/
+theorem discriminantValue_eq_kroneckerChar (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4]) (hD₀ : D ≠ 0)
+    (h1 : D ≠ 1) (n : ℕ) :
+    discriminantValue D n = kroneckerChar ℝ D hD hD₀ (n : ZMod D.natAbs) := by
+  have habs : D.natAbs ≠ 1 := by
+    rcases hD with h | h <;> rw [Int.ModEq] at h <;> omega
+  rw [discriminantValue_eq_kroneckerSym habs, kroneckerChar_natCast]
 
 /-! ### Examples -/
 
@@ -157,18 +161,17 @@ example : discriminantValue 5 2 = -1 ∧ discriminantValue 8 2 = 0 := by
 
 /-- `χ_8(3) = -1`, the Jacobi symbol `(8 / 3)`. -/
 example : discriminantValue 8 3 = -1 := by
-  rw [discriminantValue_of_odd 8 (by decide)]
+  rw [discriminantValue_eq_jacobiSym_of_odd 8 (by decide)]
   norm_num
 
-/-- `χ_5(0) = 0` and `χ_1(0) = 0`, whereas the character of modulus one is `1` at the class of
-`0`: fundamentality alone does not give the comparison with the discriminant character. -/
-example : discriminantValue 5 0 = 0 ∧ discriminantValue 1 0 = 0 ∧
-    (1 : DirichletCharacter ℤ 1) ((0 : ℕ) : ZMod 1) = 1 :=
-  ⟨discriminantValue_zero 5, discriminantValue_zero 1,
-    MulChar.one_apply (isUnit_of_subsingleton _)⟩
+/-- `χ_1(0) = 0`, whereas the Kronecker character of `D = 1`, of modulus one, is `1` at the class
+of `0`: the comparison with the Kronecker character needs `D ≠ 1`. -/
+example : discriminantValue 1 0 = 0 ∧
+    kroneckerChar ℝ 1 (Or.inr rfl) one_ne_zero ((0 : ℕ) : ZMod (1 : ℤ).natAbs) = 1 :=
+  ⟨discriminantValue_zero 1, by rw [kroneckerChar_natCast]; simp⟩
 
 /-- `χ_1(1) = 1` while `χ_1(0) = 0`: the zero extension is not periodic modulo one. -/
 example : discriminantValue 1 1 = 1 ∧ discriminantValue 1 0 ≠ discriminantValue 1 1 := by
   simp
 
-end TauCeti.SieveRealCharacters
+end TauCeti
