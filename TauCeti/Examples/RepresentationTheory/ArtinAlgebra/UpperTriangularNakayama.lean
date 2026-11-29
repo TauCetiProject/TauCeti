@@ -68,7 +68,9 @@ instance instProjectiveColumn (i : Fin 2) :
 
 end MatrixUnits
 
-variable (k : Type u) [Field k]
+section Inclusion
+
+variable (k : Type u) [CommSemiring k]
 
 local notation "T₂" => T₂[k]
 
@@ -137,16 +139,17 @@ def firstColumnInclusion : (P 0) →ₗ[T₂] (P 1) :=
   ((LinearMap.mulRight (T₂) (upperUnit k)).comp (P 0).subtype).codRestrict (P 1)
     fun x ↦ (P 1).mul_mem_left (x : T₂) (upperUnit_mem_secondColumn k)
 
+-- By construction, the inclusion multiplies on the right by the upper off-diagonal unit.
+private theorem coe_firstColumnInclusion (x : P 0) :
+    ((firstColumnInclusion k x : P 1) : T₂) = (x : T₂) * upperUnit k := (rfl)
+
 /-- The inclusion moves the first entry of the first column to the upper off-diagonal entry. -/
 @[simp]
 theorem coe_firstColumnInclusion_apply (x : P 0) :
     (((firstColumnInclusion k x : P 1) : T₂) : Matrix (Fin 2) (Fin 2) k) =
       Matrix.single 0 1 (((x : T₂) : Matrix (Fin 2) (Fin 2) k) 0 0) := by
   refine Matrix.ext fun i j ↦ ?_
-  -- Use the entries of the product in the upper triangular subalgebra.
-  change entry k ((firstColumnInclusion k x : P 1) : T₂) i j = _
-  have h : (firstColumnInclusion k x : T₂) = (x : T₂) * upperUnit k := (rfl)
-  rw [h]
+  rw [coe_firstColumnInclusion]
   fin_cases i <;> fin_cases j <;> simp [entry_mul, entry_upperUnit, entry_lower]
 
 private theorem entry_firstColumnInclusion (x : P 0) (i j : Fin 2) :
@@ -154,11 +157,41 @@ private theorem entry_firstColumnInclusion (x : P 0) (i j : Fin 2) :
       Matrix.single 0 1 (entry k (x : T₂) 0 0) i j :=
   congrArg (fun M : Matrix (Fin 2) (Fin 2) k ↦ M i j) (coe_firstColumnInclusion_apply k x)
 
-local notation "D" => Module.Dual (T₂) (P 0)
-local notation "ν" => MatlisDual k k D
-
 private abbrev firstGenerator : P 0 := spanSingletonGenerator (diagonalUnit k 0)
 private abbrev secondGenerator : P 1 := spanSingletonGenerator (diagonalUnit k 1)
+
+private theorem firstColumnInclusion_injective : Function.Injective (firstColumnInclusion k) := by
+  intro x y h
+  apply firstColumn_ext k
+  simpa [entry_firstColumnInclusion] using congrArg (fun z : P 1 ↦ entry k (z : T₂) 0 1) h
+
+/-- The image of the first-column inclusion consists of the second columns with zero bottom
+entry. -/
+theorem mem_range_firstColumnInclusion_iff (x : P 1) :
+    x ∈ LinearMap.range (firstColumnInclusion k) ↔
+      (((x : T₂) : Matrix (Fin 2) (Fin 2) k) 1 1) = 0 := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact (entry_firstColumnInclusion k y 1 1).trans (by simp)
+  · intro hx
+    refine ⟨entry k (x : T₂) 0 1 • firstGenerator k, secondColumn_ext k ?_ ?_⟩
+    · simp [entry_firstColumnInclusion]
+    · simpa [entry_firstColumnInclusion] using hx.symm
+
+end Inclusion
+
+section Nakayama
+
+variable (k : Type u) [CommRing k]
+
+local notation "T₂" => T₂[k]
+
+local notation "P" => fun i : Fin 2 ↦ (Ideal.span {diagonalUnit k i} : Ideal (T₂))
+
+attribute [local simp] entry_diagonalUnit entry_add entry_smul entry_zero
+
+local notation "D" => Module.Dual (T₂) (P 0)
+local notation "ν" => MatlisDual k k D
 
 private abbrev diagonalFunctional : D := (P 0).subtype
 private abbrev upperFunctional : D := (P 1).subtype.comp (firstColumnInclusion k)
@@ -181,8 +214,6 @@ private theorem dual_decomposition (f : D) :
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
     Submodule.subtype_apply, coe_spanSingletonGenerator]
   refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-  -- All four entries can be compared in the subalgebra using the row formula.
-  change entry k _ i j = entry k _ i j
   fin_cases i <;> fin_cases j <;>
     simp [entry_firstColumnInclusion, entry_lower, eval_firstGenerator_lower]
 
@@ -243,6 +274,18 @@ theorem firstColumnNakayamaEquiv_apply (x : P 1) (f : D) :
         Matrix (Fin 2) (Fin 2) k) 0 1 :=
   firstColumnNakayamaMap_apply k x f
 
+end Nakayama
+
+section Simple
+
+variable (k : Type u) [Field k]
+
+local notation "T₂" => T₂[k]
+
+local notation "P" => fun i : Fin 2 ↦ (Ideal.span {diagonalUnit k i} : Ideal (T₂))
+
+attribute [local simp] entry_diagonalUnit entry_add entry_smul entry_zero
+
 /-- The first column ideal is a simple module. -/
 theorem isSimpleModule_firstColumn : IsSimpleModule T₂ (P 0) := by
   have hgen : firstGenerator k ≠ 0 := by
@@ -253,27 +296,7 @@ theorem isSimpleModule_firstColumn : IsSimpleModule T₂ (P 0) := by
   have hx₀ : entry k (x : T₂) 0 0 ≠ 0 := fun h ↦ hx (firstColumn_ext k (by simpa using h))
   refine ⟨(entry k (y : T₂) 0 0 / entry k (x : T₂) 0 0) • diagonalUnit k 0,
     firstColumn_ext k ?_⟩
-  -- The action on a column ideal is multiplication in the upper triangular algebra.
-  change entry k ((_ : T₂) * (x : T₂)) 0 0 = _
   simp [entry_mul, div_mul_cancel₀ _ hx₀]
-
-private theorem firstColumnInclusion_injective : Function.Injective (firstColumnInclusion k) := by
-  intro x y h
-  apply firstColumn_ext k
-  simpa [entry_firstColumnInclusion] using congrArg (fun z : P 1 ↦ entry k (z : T₂) 0 1) h
-
-/-- The image of the first-column inclusion consists of the second columns with zero bottom
-entry. -/
-theorem mem_range_firstColumnInclusion_iff (x : P 1) :
-    x ∈ LinearMap.range (firstColumnInclusion k) ↔
-      (((x : T₂) : Matrix (Fin 2) (Fin 2) k) 1 1) = 0 := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact (entry_firstColumnInclusion k y 1 1).trans (by simp)
-  · intro hx
-    refine ⟨entry k (x : T₂) 0 1 • firstGenerator k, secondColumn_ext k ?_ ?_⟩
-    · simp [entry_firstColumnInclusion]
-    · simpa [entry_firstColumnInclusion] using hx.symm
 
 private theorem isEssential_range_firstColumnInclusion :
     IsEssential (LinearMap.range (firstColumnInclusion k)) := by
@@ -282,7 +305,7 @@ private theorem isEssential_range_firstColumnInclusion :
   · refine ⟨1, ?_, by simpa⟩
     simpa only [one_smul] using (mem_range_firstColumnInclusion_iff k x).2 h
   · refine ⟨upperUnit k, (mem_range_firstColumnInclusion_iff k _).2 ?_, ?_⟩
-    · exact (entry_mul k (upperUnit k) (x : T₂) 1 1).trans (by simp [entry_upperUnit])
+    · simp [entry_mul, entry_upperUnit]
     · intro hz
       apply h
       have hz₀ := congrArg (fun z : P 1 ↦ entry k (z : T₂) 0 1) hz
@@ -333,5 +356,7 @@ theorem length_secondColumn : Module.length T₂ (P 1) = 2 := by
     have hs := Order.LTSeries.length_le_krullDim series
     rw [hlen, ← Module.coe_length T₂ (P 1)] at hs
     exact WithBot.coe_le_coe.mp hs
+
+end Simple
 
 end TauCeti.UpperTriangularTwo
