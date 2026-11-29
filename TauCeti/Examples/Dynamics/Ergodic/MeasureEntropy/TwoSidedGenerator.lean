@@ -31,7 +31,7 @@ namespace TauCeti.MeasureEntropyExamples
 /-- **Check.** On two-sided paths `ℤ → A` the coordinate label `x ↦ x 0` is a two-sided
 generator of the shift automorphism, for every measure: its labels along the powers of the shift
 are the coordinates, which generate the product σ-algebra. -/
-theorem eval_zero_twoSidedGenerator {A : Type*} [MeasurableSpace A] (μ : Measure (ℤ → A))
+theorem twoSidedGenerator_eval_zero {A : Type*} [MeasurableSpace A] (μ : Measure (ℤ → A))
     (s : Set (ℤ → A)) (hs : MeasurableSet s) :
     ∃ t : Set (ℤ → A), MeasurableSet[⨆ k : ℤ, MeasurableSpace.comap
       (fun x ↦ Function.eval 0 (((shiftEquiv (A := A) (1 : ℤ)).toEquiv ^ k) x))
@@ -61,7 +61,7 @@ theorem measureEntropy_fairBernoulliTwoSided :
       (measurePreserving_shiftEquiv fairBit 1) measurable_coordZeroTwoSided
       (countablePartitionEntropy_ne_top _ _)
       (by rw [show coordZeroTwoSided = Function.eval 0 from funext coordZeroTwoSided_apply]
-          exact eval_zero_twoSidedGenerator _),
+          exact twoSidedGenerator_eval_zero _),
     coe_shiftEquiv, partitionEntropyRate_fairBernoulliTwoSided]
 
 end TauCeti.MeasureEntropyExamples
