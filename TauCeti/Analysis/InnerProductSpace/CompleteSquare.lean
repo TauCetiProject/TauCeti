@@ -92,6 +92,24 @@ theorem norm_add_smul_sq (x ξ : F) (t : ℝ) :
   rw [← sub_zero (x + t • ξ), norm_add_smul_sub_sq, sub_zero, real_inner_comm ξ x]
   ring
 
+/-- The inner product with the direction vector along an affine line. -/
+theorem inner_add_smul_self_right (a u : F) (t : ℝ) :
+    inner ℝ (a + t • u) u = inner ℝ a u + t * ‖u‖ ^ 2 := by
+  rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
+
+/-- The norm along an affine line is nondecreasing for nonnegative parameters when the
+inner product of the starting point and the direction is nonnegative. -/
+theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ a u) :
+    MonotoneOn (fun t : ℝ ↦ ‖a + t • u‖) (Set.Ici 0) := by
+  intro s hs t _ hst
+  apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  rw [norm_add_smul_sq, norm_add_smul_sq]
+  have hlinear : 2 * s * inner ℝ a u ≤ 2 * t * inner ℝ a u :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hst (by norm_num)) hout
+  have hquad : s ^ 2 * ‖u‖ ^ 2 ≤ t ^ 2 * ‖u‖ ^ 2 :=
+    mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs hst 2) (sq_nonneg _)
+  exact add_le_add (add_le_add_right hlinear _) hquad
+
 /-- **Completing the square** for a weighted sum of squared distances: if `a + b ≠ 0`, then
 `a ‖y‖² + b ‖x - y‖² = (a + b) ‖y - (b / (a + b)) • x‖² + (a b / (a + b)) ‖x‖²`. -/
 theorem mul_norm_sq_add_mul_norm_sub_sq {a b : ℝ} (hab : a + b ≠ 0) (x y : F) :

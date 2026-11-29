@@ -12,8 +12,9 @@ public import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 # Collision time for Euclidean relative motion
 
 A hard-sphere pair in free motion meets when its relative displacement meets the sphere of the
-collision radius. For an approaching pair initially outside or on the sphere, the smaller
-quadratic root is the first contact. At that instant the unnormalized radial inner product
+collision radius. For an approaching pair initially outside or on the sphere with nonnegative
+reduced discriminant, the smaller quadratic root is the first contact. The unnormalized radial
+inner product there
 is the negative square root of the reduced discriminant. The formulas apply in any real inner
 product space.
 -/
@@ -44,22 +45,17 @@ theorem collisionTime_def (ε : ℝ) (a u : E) :
     collisionTime ε a u =
       (-inner ℝ a u - Real.sqrt (collisionDiscriminant ε a u)) / ‖u‖ ^ 2 := (rfl)
 
-/-- The radial inner product along a relative free trajectory. -/
-theorem inner_add_smul_velocity (a u : E) (t : ℝ) :
-    inner ℝ (a + t • u) u = inner ℝ a u + t * ‖u‖ ^ 2 := by
-  rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
-
 /-- Completing the square for the relative free trajectory. -/
 theorem norm_sq_sub_radius_sq_mul_velocity_sq (ε : ℝ) (a u : E) (t : ℝ) :
     ‖u‖ ^ 2 * (‖a + t • u‖ ^ 2 - ε ^ 2) =
       inner ℝ (a + t • u) u ^ 2 - collisionDiscriminant ε a u := by
-  rw [norm_add_smul_sq, inner_add_smul_velocity, collisionDiscriminant_def]
+  rw [norm_add_smul_sq, inner_add_smul_self_right, collisionDiscriminant_def]
   ring
 
 /-- The radial inner product evaluated at the smaller-root formula. -/
 theorem inner_collisionTime_velocity (ε : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
     inner ℝ (a + collisionTime ε a u • u) u = -Real.sqrt (collisionDiscriminant ε a u) := by
-  rw [inner_add_smul_velocity, collisionTime_def,
+  rw [inner_add_smul_self_right, collisionTime_def,
     div_mul_cancel₀ _ (pow_ne_zero _ (norm_ne_zero_iff.2 hu))]
   ring
 
@@ -93,15 +89,10 @@ theorem collisionTime_le_of_norm_eq {ε : ℝ} {a u : E} (hu : u ≠ 0)
     collisionTime ε a u ≤ t := by
   have h := norm_sq_sub_radius_sq_mul_velocity_sq ε a u t
   rw [ht, sub_self, mul_zero, eq_comm, sub_eq_zero] at h
-  have hD : 0 ≤ collisionDiscriminant ε a u := h ▸ sq_nonneg _
-  rw [← Real.sq_sqrt hD] at h
-  have hlow : -Real.sqrt (collisionDiscriminant ε a u) ≤ inner ℝ (a + t • u) u := by
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with hpos | hneg
-    · rw [hpos]
-      linarith only [Real.sqrt_nonneg (collisionDiscriminant ε a u)]
-    · exact hneg.ge
-  rw [← inner_collisionTime_velocity ε a hu, inner_add_smul_velocity,
-    inner_add_smul_velocity] at hlow
+  have hlow : -Real.sqrt (collisionDiscriminant ε a u) ≤ inner ℝ (a + t • u) u :=
+    Real.neg_sqrt_le_of_sq_le h.le
+  rw [← inner_collisionTime_velocity ε a hu, inner_add_smul_self_right,
+    inner_add_smul_self_right] at hlow
   exact le_of_mul_le_mul_right (le_of_add_le_add_left hlow)
     (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
 
@@ -121,23 +112,11 @@ theorem norm_ne_radius_of_collisionDiscriminant_neg {ε : ℝ} {a u : E}
   rw [h, sub_self, mul_zero] at he
   nlinarith only [he, hD, sq_nonneg (inner ℝ (a + t • u) u)]
 
-/-- An outgoing relative free trajectory has nondecreasing distance at nonnegative times. -/
-theorem monotoneOn_norm_add_smul_velocity {a u : E} (hout : 0 ≤ inner ℝ a u) :
-    MonotoneOn (fun t : ℝ ↦ ‖a + t • u‖) (Ici 0) := by
-  intro s hs t _ hst
-  apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-  rw [norm_add_smul_sq, norm_add_smul_sq]
-  have hlinear : 2 * s * inner ℝ a u ≤ 2 * t * inner ℝ a u :=
-    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hst (by norm_num)) hout
-  have hquad : s ^ 2 * ‖u‖ ^ 2 ≤ t ^ 2 * ‖u‖ ^ 2 :=
-    mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs hst 2) (sq_nonneg _)
-  exact add_le_add (add_le_add_right hlinear _) hquad
-
 /-- A strictly separated pair moving outward has no later contact. -/
 theorem norm_ne_radius_of_outgoing {ε : ℝ} {a u : E} (ha : ε < ‖a‖)
     (hout : 0 ≤ inner ℝ a u) {t : ℝ} (ht : 0 ≤ t) : ‖a + t • u‖ ≠ ε := by
   have hzero : (0 : ℝ) ∈ Ici 0 := mem_Ici.mpr le_rfl
-  have hm := monotoneOn_norm_add_smul_velocity hout hzero ht ht
+  have hm := monotoneOn_norm_add_smul_of_inner_nonneg hout hzero ht ht
   dsimp only at hm
   rw [zero_smul, add_zero] at hm
   exact (ha.trans_le hm).ne'
