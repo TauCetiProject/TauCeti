@@ -168,6 +168,7 @@ theorem mapElementsAlong_map_hom (F : C ⥤ D) (α : W ⟶ F ⋙ V) {a b : W.Ele
       ((mapElementsAlong F α).map f).hom ≫
       eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α b)) = F.map f.hom := by
   unfold mapElementsAlong
+  -- The defining composite has the required base objects. Both transports are identities.
   change 𝟙 _ ≫ F.map f.hom ≫ 𝟙 _ = _
   simp only [Category.id_comp, Category.comp_id]
 
