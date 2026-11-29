@@ -31,7 +31,7 @@ columns (`TauCeti.IsOrthoIntegral.submatrix`), and holds for the identity
 ## Main results
 
 * `Matrix.star_eq_transpose_map_finiteAdeleConj`: `star M = (M.map (finiteAdeleConj E))ᵀ`.
-* `TauCeti.conjTranspose_mul_self_eq_one_iff_forall_infinitePlace`: `Mᴴ * M = 1` over `E_∞` iff
+* `Matrix.conjTranspose_mul_self_eq_one_iff_forall_infinitePlace`: `Mᴴ * M = 1` over `E_∞` iff
   `M_wᴴ * M_w = 1` in `ℂ` at every infinite place `w`.
 * `TauCeti.IsOrthoIntegral`: adelic matrices orthonormal at the infinite places and integral at the
   finite places, with `TauCeti.isOrthoIntegral_iff_forall_infinitePlace` and closure lemmas
@@ -60,10 +60,6 @@ theorem star_eq_transpose_map_finiteAdeleConj (M : Matrix n n 𝔸ᶠ[E]) :
     star M = (M.map (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))ᵀ := by
   ext i j
   simp
-
-end Matrix
-
-namespace TauCeti
 
 /-- **Placewise column Gram equation over the infinite adeles**: for any rectangular matrix `M`
 over the infinite adeles of an algebraic CM field, `Mᴴ * M = 1` if and only if at every infinite
@@ -104,6 +100,10 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
       Matrix.map_one _ (map_zero _) (map_one _)
     rw [← h1] at hij
     exact hij
+
+end Matrix
+
+namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {l m n o : Type*} [Fintype m] [DecidableEq n] [DecidableEq o]

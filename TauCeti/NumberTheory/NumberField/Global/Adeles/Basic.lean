@@ -401,11 +401,10 @@ theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := b
     rw [← mul_inv, Real.mul_self_sqrt zero_le_two, mul_inv_cancel₀ two_ne_zero]
   funext w
   apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-  simp only [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.ofNat_apply, map_mul, map_ofNat,
-    extensionEmbedding_invSqrtTwo]
-  change (2 : ℂ) * (((√2)⁻¹ : ℝ) * ((√2)⁻¹ : ℝ)) =
-    InfinitePlace.Completion.extensionEmbedding w 1
-  rw [map_one]
+  have h1 : (1 : InfiniteAdeleRing E) w = 1 :=
+    map_one (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
+  simp only [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.ofNat_apply, h1, map_mul, map_ofNat,
+    map_one, extensionEmbedding_invSqrtTwo]
   exact_mod_cast hreal
 
 end InvSqrtTwo
