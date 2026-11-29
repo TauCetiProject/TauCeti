@@ -104,11 +104,12 @@ theorem bipartiteCoxeterElement_ne_one [Fintype B] [Nonempty B] (c : M.graph.Col
     cs.bipartiteCoxeterElement c ≠ 1 := fun h1 ↦
   Fintype.card_ne_zero ((cs.length_bipartiteCoxeterElement c).symm.trans (by simp [h1]))
 
-/-- In a finite Coxeter group on a nonempty index type, every bipartite Coxeter element has order
-strictly greater than `1`. -/
-theorem one_lt_orderOf_bipartiteCoxeterElement [Finite W] [Fintype B] [Nonempty B]
-    (c : M.graph.Coloring Bool) : 1 < orderOf (cs.bipartiteCoxeterElement c) :=
-  Nat.lt_of_le_of_ne (isOfFinOrder_of_finite _).orderOf_pos
+/-- A finite-order bipartite Coxeter element on a nonempty index type has order strictly greater
+than `1`. -/
+theorem one_lt_orderOf_bipartiteCoxeterElement [Fintype B] [Nonempty B]
+    (c : M.graph.Coloring Bool) (hc : IsOfFinOrder (cs.bipartiteCoxeterElement c)) :
+    1 < orderOf (cs.bipartiteCoxeterElement c) :=
+  Nat.lt_of_le_of_ne hc.orderOf_pos
     (Ne.symm (orderOf_eq_one_iff.not.mpr (cs.bipartiteCoxeterElement_ne_one c)))
 
 /-! ### Conjugacy of Coxeter elements on a forest -/

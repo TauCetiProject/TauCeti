@@ -38,9 +38,10 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
   `(e₁, e₂) ≠ 0`).
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
   matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`.
-* `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
-  `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
-  preserves the identity and commutes with the trace.
+* `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_intCast_ofReal`,
+  `Matrix.map_ofReal_one`, `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative,
+  commutes with `mulVec`, absorbs integer casts, preserves the identity, and commutes with the
+  trace.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
   complex matrix.
 * `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
@@ -87,6 +88,18 @@ theorem IsHermitian.map_ofReal {A : Matrix n n ℝ} (hA : A.IsHermitian) :
     (A.map ((↑) : ℝ → ℂ)).IsHermitian :=
   hA.map _ fun _ ↦ by simp
 
+/-- The entrywise coercion of real matrices to complex matrices commutes with `mulVec`. -/
+@[simp]
+theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
+    X.map ((↑) : ℝ → ℂ) *ᵥ (fun i ↦ (z i : ℂ)) = fun i ↦ ((X *ᵥ z) i : ℂ) :=
+  funext fun i ↦ (RingHom.map_mulVec Complex.ofRealHom X z i).symm
+
+/-- Scalar extension along `ℝ → ℂ` turns the real image of an integer matrix into its complex
+image. -/
+theorem map_intCast_ofReal (A : Matrix m n ℤ) :
+    (A.map (Int.castRingHom ℝ)).map ((↑) : ℝ → ℂ) = A.map (Int.castRingHom ℂ) := by
+  ext i j; simp
+
 /-- If a real matrix `A` rotates `(e₁, e₂)` by `-α` (`A *ᵥ e₁ = cos α • e₁ - sin α • e₂` and
 `A *ᵥ e₂ = sin α • e₁ + cos α • e₂`), then `e₁ + I • e₂` satisfies the eigenspace identity
 `(A.map (↑)) *ᵥ (e₁ + I • e₂) = exp (α I) • (e₁ + I • e₂)` (and is an `exp (α I)`-eigenvector
@@ -97,15 +110,12 @@ theorem map_ofReal_mulVec_of_rotation [Fintype n] {A : Matrix n n ℝ} {e₁ e�
     (A.map ((↑) : ℝ → ℂ)) *ᵥ (fun i ↦ (e₁ i : ℂ) + Complex.I * (e₂ i : ℂ)) =
       Complex.exp ((α : ℂ) * Complex.I) • (fun i ↦ (e₁ i : ℂ) + Complex.I * (e₂ i : ℂ)) := by
   have hv : (fun i ↦ (e₁ i : ℂ) + Complex.I * (e₂ i : ℂ)) =
-      (Complex.ofRealHom ∘ e₁) + Complex.I • (Complex.ofRealHom ∘ e₂) :=
+      (fun i ↦ (e₁ i : ℂ)) + Complex.I • (fun i ↦ (e₂ i : ℂ)) :=
     funext fun _ ↦ by simp [smul_eq_mul]
-  have hmul (u : n → ℝ) :
-      (A.map ((↑) : ℝ → ℂ)) *ᵥ (Complex.ofRealHom ∘ u) = Complex.ofRealHom ∘ (A *ᵥ u) :=
-    funext fun i ↦ (Complex.ofRealHom.map_mulVec A u i).symm
-  rw [hv, mulVec_add, mulVec_smul, hmul, hmul, he₁, he₂, Complex.exp_mul_I]
-  ext i; simp only [Function.comp_apply, Complex.ofRealHom_eq_coe, Pi.add_apply, Pi.smul_apply,
-    Pi.sub_apply, smul_eq_mul, Complex.ofReal_sub, Complex.ofReal_add, Complex.ofReal_mul,
-    ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+  rw [hv, mulVec_add, mulVec_smul, map_ofReal_mulVec, map_ofReal_mulVec, he₁, he₂,
+    Complex.exp_mul_I]
+  ext i; simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, Complex.ofReal_sub,
+    Complex.ofReal_add, Complex.ofReal_mul, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
   linear_combination -↑(Real.sin α) * (e₂ i : ℂ) * Complex.I_sq
 
 /-- For a symmetric complex matrix `Ω`, the complex matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`. -/
@@ -120,12 +130,6 @@ theorem map_im_map_ofReal_of_transpose_eq {Ω : Matrix n n ℂ} (h : Ωᵀ = Ω)
 theorem map_ofReal_mul [Fintype m] (X : Matrix l m ℝ) (Y : Matrix m n ℝ) :
     (X * Y).map ((↑) : ℝ → ℂ) = X.map (↑) * Y.map (↑) :=
   Matrix.map_mul (f := Complex.ofRealHom)
-
-/-- The entrywise coercion of real matrices to complex matrices commutes with `mulVec`. -/
-@[simp]
-theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
-    X.map ((↑) : ℝ → ℂ) *ᵥ (fun i ↦ (z i : ℂ)) = fun i ↦ ((X *ᵥ z) i : ℂ) :=
-  funext fun i ↦ (RingHom.map_mulVec Complex.ofRealHom X z i).symm
 
 /-- The entrywise coercion of the real identity matrix is the complex identity matrix. -/
 theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ → ℂ) = 1 :=

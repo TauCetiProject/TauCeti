@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
-import TauCeti.LinearAlgebra.RootSystem.E8Coordinates
 import Mathlib.Algebra.Order.Star.Rat
+import TauCeti.LinearAlgebra.RootSystem.E8Coordinates
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
 
 /-!
 # Exceptional Cartan matrices are of finite type, and the simply-laced ones positive definite
@@ -45,6 +46,8 @@ recorded in `TauCeti.DynkinType.rootLength_F4` and `TauCeti.DynkinType.rootLengt
 * `TauCeti.DynkinType.isFiniteType_cartanMatrix_E7`
 * `TauCeti.DynkinType.isFiniteType_cartanMatrix_F4`
 * `TauCeti.DynkinType.isFiniteType_cartanMatrix_G2`
+* `TauCeti.DynkinType.isFiniteType_cartanMatrix`: every standard Cartan matrix in
+  `TauCeti.DynkinType` is of finite type.
 * `TauCeti.posDef_map_intCast_cartanMatrix_E6`, `TauCeti.posDef_map_intCast_cartanMatrix_E7` and
   `TauCeti.posDef_map_intCast_cartanMatrix_E8`: the exceptional simply-laced Cartan matrices
   `CartanMatrix.E 6`, `CartanMatrix.E 7` and `CartanMatrix.E 8` are positive definite over `ℚ`,
@@ -209,5 +212,19 @@ theorem isFiniteType_cartanMatrix_G2 : IsFiniteType G2.cartanMatrix := by
     (fun i ↦ CartanMatrix.G₂_diag i)
     (fun i j hij ↦ CartanMatrix.G₂_off_diag_nonpos j i hij.symm)
     (d := ![3, 1]) hd hgram hdet
+
+/-- **Every standard Cartan matrix in `TauCeti.DynkinType` is of finite type.** Validity of the
+type is not needed: the degenerate members of the classical families are of finite type as well. -/
+theorem isFiniteType_cartanMatrix (t : DynkinType) : IsFiniteType t.cartanMatrix := by
+  cases t with
+  | A n => simpa using isFiniteType_cartanMatrix_A n
+  | B n => simpa using isFiniteType_cartanMatrix_B n
+  | C n => simpa using isFiniteType_cartanMatrix_C n
+  | D n => simpa using isFiniteType_cartanMatrix_D n
+  | E6 => exact isFiniteType_cartanMatrix_E6
+  | E7 => exact isFiniteType_cartanMatrix_E7
+  | E8 => exact isFiniteType_cartanMatrix_E8
+  | F4 => exact isFiniteType_cartanMatrix_F4
+  | G2 => exact isFiniteType_cartanMatrix_G2
 
 end TauCeti.DynkinType

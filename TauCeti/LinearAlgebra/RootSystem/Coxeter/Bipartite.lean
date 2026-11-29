@@ -41,6 +41,8 @@ two colourings are mutually inverse and conjugate
   in a two-colouring of the Coxeter graph have vanishing Cartan entry.
 * `RootPairing.colorClassProd_smul`: the product of the simple reflections of one colour subtracts
   from a vector its components along the simple roots of that colour.
+* `RootPairing.Base.isCoxeterElement_bipartiteCoxeterElement`: the bipartite Coxeter element of
+  any two-colouring of the Coxeter graph is a Coxeter element.
 
 ## References
 
@@ -145,5 +147,16 @@ theorem colorClassProd_smul [P.IsReduced] (c : (coxeterMatrixOfBase P b).graph.C
   · intro i hi j hj hij
     rw [← P.algebraMap_pairingIn ℤ, pairingIn_eq_zero_of_color_eq P b c hij
       ((Finset.mem_filter.1 hi).2.trans (Finset.mem_filter.1 hj).2.symm), map_zero]
+
+/-- **The bipartite Coxeter element of any two-colouring of the Coxeter graph is a Coxeter
+element.** -/
+theorem Base.isCoxeterElement_bipartiteCoxeterElement {P : RootPairing ι R M N}
+    [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+    (col : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
+    b.IsCoxeterElement ((weylCoxeterSystem P b).bipartiteCoxeterElement col) := by
+  obtain ⟨l₁, l₂, -, -, hnd, hall, hw⟩ :=
+    (weylCoxeterSystem P b).exists_wordProd_eq_bipartiteCoxeterElement col
+  rw [weylCoxeterSystem_wordProd] at hw
+  exact (b.isCoxeterElement_iff _).mpr ⟨l₁ ++ l₂, hnd, hall, hw⟩
 
 end RootPairing

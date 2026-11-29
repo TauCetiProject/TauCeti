@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Positive
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -15,24 +17,35 @@ import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 For a base `b` of a crystallographic root pairing `P`, the pairings `P.pairingIn ℤ (i : ι) j`
 define the coordinate coroot functional `b.corootEval S j : (b.support → S) →ₗ[S] S` over any
-commutative ring `S` without `[P.IsRootSystem]` or an algebra map `R → S`. At any coordinate vector
-`y : b.support → S` over a partially ordered commutative ring `S` where every simple coroot
-functional `b.corootEval S (k : ι) y` is strictly positive, positivity of `b.corootEval S j y`
-characterizes `j ∈ posRoots P b`.
+commutative ring `S` without `[P.IsRootSystem]` or an algebra map `R → S`. When `P` is a
+crystallographic reduced root pairing with `[Finite ι]` over a characteristic-zero domain `R`, and
+`S` is a partially ordered commutative ring whose order is compatible with addition
+(`[PartialOrder S] [IsOrderedAddMonoid S]`), at any coordinate vector `y : b.support → S` where
+every simple coroot functional `b.corootEval S (k : ι) y` is strictly positive, positivity of
+`b.corootEval S j y` characterizes `j ∈ posRoots P b`. When `b.cartanMatrix` is of finite type,
+evaluating simple coroots (and hence forming simple-root combinations in `S ⊗[R] M` or along an
+injective ring homomorphism `S →+* R`) is injective over any characteristic-zero domain `S`.
 
 ## Main definitions and results
 * `RootPairing.Base.corootEval`: coordinate evaluation of the `j`-th coroot on `b.support → S`.
+* `RootPairing.Base.corootEval_coe_support_eq_mulVec`: the vector of simple-coroot evaluations as
+  the cast transposed Cartan matrix applied to `y`.
 * `RootPairing.Base.coroot'_sum_smul_root`, `RootPairing.Base.liftBaseChange_coroot'_sum_tmul_root`:
   agreement of `corootEval` with `P.coroot'` on simple-root combinations in `M` and `S ⊗[R] M`.
+* `RootPairing.Base.corootEval_coe_support_injective_of_isFiniteType`,
+  `RootPairing.Base.sum_tmul_root_injective_of_isFiniteType`,
+  `RootPairing.Base.sum_map_smul_root_injective_of_isFiniteType`: finite-type injectivity of
+  simple-coroot evaluations and simple-root combinations over characteristic-zero domains.
 * `RootPairing.Base.exists_corootEval_eq_sum_nat_of_mem_posRoots`,
   `RootPairing.Base.corootEval_pos_iff_mem_posRoots`,
   `RootPairing.Base.corootEval_ne_zero_of_forall_pos`: positive coroot expansion and sign
-  characterization over any partially ordered commutative ring.
+  characterization (for `[Finite ι] [CharZero R] [IsDomain R] [P.IsReduced]` and
+  `[PartialOrder S] [IsOrderedAddMonoid S]`).
 -/
 
 public section
 
-open TauCeti
+open Matrix TauCeti
 
 namespace RootPairing.Base
 
@@ -61,6 +74,14 @@ theorem corootEval_coe_support (S : Type*) [CommRing S] (k : b.support) (y : b.s
     b.corootEval S (k : ι) y = ∑ i : b.support, (b.cartanMatrix i k : S) * y i := by
   simp_rw [corootEval_apply, b.cartanMatrixIn_def ℤ]
 
+/-- As a vector indexed by `b.support`, the simple-coroot evaluations `b.corootEval S (k : ι) y`
+equal the transposed Cartan matrix applied to `y`. -/
+theorem corootEval_coe_support_eq_mulVec (S : Type*) [CommRing S] (y : b.support → S) :
+    (fun k : b.support ↦ b.corootEval S (k : ι) y) =
+      (b.cartanMatrix.map (Int.castRingHom S))ᵀ *ᵥ y := by
+  ext k
+  simp [corootEval_coe_support, mulVec, dotProduct]
+
 /-- For any ring homomorphism `f : S →+* R`, `P.coroot' j` agrees with `f ∘ b.corootEval S j` on
 simple-root combinations `∑ i, f (y i) • P.root i`. -/
 theorem coroot'_sum_map_smul_root {S : Type*} [CommRing S] (f : S →+* R) (j : ι)
@@ -81,6 +102,41 @@ theorem liftBaseChange_coroot'_sum_tmul_root {S : Type*} [CommRing S] [Algebra R
     LinearMap.liftBaseChange S (Algebra.linearMap R S ∘ₗ P.coroot' j)
       (∑ i : b.support, y i ⊗ₜ[R] P.root i) = b.corootEval S j y := by
   simp [corootEval_apply, ← P.algebraMap_pairingIn ℤ, mul_comm]
+
+/-- When `b.cartanMatrix` is of finite type, the simple-coroot evaluation map
+`y ↦ (fun k : b.support ↦ b.corootEval S (k : ι) y)` is injective over any characteristic-zero
+integral domain `S`. -/
+theorem corootEval_coe_support_injective_of_isFiniteType
+    (hft : IsFiniteType b.cartanMatrix) (S : Type*) [CommRing S] [CharZero S] [IsDomain S] :
+    Function.Injective fun (y : b.support → S) (k : b.support) ↦ b.corootEval S (k : ι) y := by
+  classical
+  intro y₁ y₂ h
+  have hdet : (b.cartanMatrix.map (Int.castRingHom S))ᵀ.det ≠ 0 := by
+    rw [Matrix.det_transpose, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact Int.cast_ne_zero.mpr hft.det_ne_zero
+  exact Matrix.mulVec_injective_of_det_ne_zero hdet <| by
+    simpa only [← b.corootEval_coe_support_eq_mulVec S] using h
+
+open TensorProduct in
+/-- When `b.cartanMatrix` is of finite type, simple-root coordinate combinations in `S ⊗[R] M` are
+uniquely determined by their coefficients over any characteristic-zero integral domain
+`R`-algebra `S`. -/
+theorem sum_tmul_root_injective_of_isFiniteType (hft : IsFiniteType b.cartanMatrix)
+    (S : Type*) [CommRing S] [CharZero S] [IsDomain S] [Algebra R S] :
+    Function.Injective (fun u : b.support → S ↦ ∑ i : b.support, u i ⊗ₜ[R] P.root i) :=
+  fun u₁ u₂ h ↦ b.corootEval_coe_support_injective_of_isFiniteType hft S <| funext fun k ↦ by
+    simpa only [b.liftBaseChange_coroot'_sum_tmul_root] using
+      congrArg (LinearMap.liftBaseChange S (Algebra.linearMap R S ∘ₗ P.coroot' (k : ι))) h
+
+/-- When `b.cartanMatrix` is of finite type, simple-root coordinate combinations along an injective
+ring homomorphism `f : S →+* R` from a characteristic-zero integral domain `S` are uniquely
+determined by their coefficients. -/
+theorem sum_map_smul_root_injective_of_isFiniteType (hft : IsFiniteType b.cartanMatrix)
+    {S : Type*} [CommRing S] [CharZero S] [IsDomain S] (f : S →+* R) (hf : Function.Injective f) :
+    Function.Injective (fun u : b.support → S ↦ ∑ i : b.support, f (u i) • P.root i) :=
+  fun u₁ u₂ h ↦ b.corootEval_coe_support_injective_of_isFiniteType hft S <| funext fun k ↦
+    hf <| by
+      simpa only [b.coroot'_sum_map_smul_root f (k : ι)] using congrArg (P.coroot' (k : ι)) h
 
 /-- Root negation negates `corootEval`. -/
 @[simp] theorem corootEval_reflectionPerm_self [CharZero R] (S : Type*) [CommRing S] (j : ι) :

@@ -29,6 +29,9 @@ while root negation does not change the reflection.
 * `TauCeti.wordProd` multiplies out a word in the simple reflections of a base, and
   `RootPairing.Base.wordProd_def` records its defining equation.
 * `TauCeti.wordProd_reverse` says that reversing a word inverts the element it spells.
+* `RootPairing.Base.IsCoxeterElement` and `RootPairing.Base.isCoxeterElement_iff`: predicate
+  for Coxeter elements of a base, characterized by duplicate-free exhaustive words in the simple
+  reflections (`RootPairing.Base.isCoxeterElement_wordProd`).
 * `TauCeti.exists_wordProd_eq` writes every Weyl-group element as a product of simple reflections.
 * `RootPairing.weylGroup.ofIdx_ne_ofIdx_of_ne` says distinct simple roots give distinct
   simple reflections.
@@ -82,6 +85,30 @@ own inverse. -/
 lemma wordProd_reverse (b : P.Base) (l : List b.support) :
     wordProd P b l.reverse = (wordProd P b l)⁻¹ := by
   simp [wordProd, List.prod_reverse_noncomm, Function.comp_def]
+
+/-- An element `c` of the Weyl group is a **Coxeter element** with respect to a base `b` if it is
+the product of all the simple reflections of `b`, each taken once, in some order. -/
+def _root_.RootPairing.Base.IsCoxeterElement (b : P.Base) (c : P.weylGroup) : Prop :=
+  ∃ l : List b.support, l.Nodup ∧ (∀ i, i ∈ l) ∧ wordProd P b l = c
+
+/-- Characterization of `RootPairing.Base.IsCoxeterElement` by duplicate-free exhaustive words
+in the simple reflections. -/
+theorem _root_.RootPairing.Base.isCoxeterElement_iff (b : P.Base) (c : P.weylGroup) :
+    b.IsCoxeterElement c ↔
+      ∃ l : List b.support, l.Nodup ∧ (∀ i, i ∈ l) ∧ wordProd P b l = c :=
+  Iff.rfl
+
+/-- Every duplicate-free exhaustive word in the simple reflections spells a Coxeter element. -/
+theorem _root_.RootPairing.Base.isCoxeterElement_wordProd (b : P.Base) {l : List b.support}
+    (hnd : l.Nodup) (hall : ∀ i, i ∈ l) : b.IsCoxeterElement (wordProd P b l) :=
+  ⟨l, hnd, hall, rfl⟩
+
+/-- On an empty root index type, the only Coxeter element is `1`. -/
+theorem _root_.RootPairing.Base.IsCoxeterElement.eq_one_of_isEmpty [IsEmpty ι]
+    {b : P.Base} {c : P.weylGroup} (hc : b.IsCoxeterElement c) : c = 1 := by
+  obtain ⟨l, _, _, rfl⟩ := hc
+  have hl : l = [] := List.eq_nil_iff_forall_not_mem.mpr fun i _ ↦ IsEmpty.false i.val
+  simp [hl]
 
 variable (P) [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 
 /-!
@@ -37,8 +36,6 @@ of `Dₙ` degenerates, and `TauCeti.DynkinType.coxeterMatrix_D_apply` describes 
 
 ## Main results
 
-* `TauCeti.DynkinType.isFiniteType_cartanMatrix`: every standard Cartan matrix in
-  `TauCeti.DynkinType` is of finite type.
 * `TauCeti.DynkinType.cartanMatrix_mul_cartanMatrix_mem_of_ne`: the Cartan product of two distinct
   nodes of a standard Cartan matrix lies in `{0, 1, 2, 3}`, each standard matrix being of finite
   type. This is what makes the Coxeter matrix above well defined.
@@ -74,20 +71,6 @@ namespace TauCeti
 namespace DynkinType
 
 /-! ## The Cartan products of a standard Cartan matrix -/
-
-/-- **Every standard Cartan matrix in `TauCeti.DynkinType` is of finite type.** Validity of the
-type is not needed: the degenerate members of the classical families are of finite type as well. -/
-theorem isFiniteType_cartanMatrix (t : DynkinType) : IsFiniteType t.cartanMatrix := by
-  cases t with
-  | A n => simpa using isFiniteType_cartanMatrix_A n
-  | B n => simpa using isFiniteType_cartanMatrix_B n
-  | C n => simpa using isFiniteType_cartanMatrix_C n
-  | D n => simpa using isFiniteType_cartanMatrix_D n
-  | E6 => exact isFiniteType_cartanMatrix_E6
-  | E7 => exact isFiniteType_cartanMatrix_E7
-  | E8 => exact isFiniteType_cartanMatrix_E8
-  | F4 => exact isFiniteType_cartanMatrix_F4
-  | G2 => exact isFiniteType_cartanMatrix_G2
 
 /-- **The Cartan product of two distinct nodes of a Dynkin type lies in `{0, 1, 2, 3}`**, the four
 values that name the orders `2, 3, 4, 6` of a product of two simple reflections. Validity of the

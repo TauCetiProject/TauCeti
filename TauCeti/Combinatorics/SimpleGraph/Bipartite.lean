@@ -67,6 +67,8 @@ vertex.
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
   endomorphism either keeps the colour of every vertex or changes the colour of every vertex.
+* `SimpleGraph.Coloring.surjective_of_adj` and `SimpleGraph.Coloring.surjective_of_preconnected`:
+  a `Bool`-colouring of a graph with an edge (or a preconnected nontrivial graph) is surjective.
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
 * `SimpleGraph.Coloring.cycleGraph_apply_add_eq_iff_even_val`,
@@ -313,6 +315,21 @@ every vertex. -/
 theorem forall_apply_eq_not_of_apply_ne (hG : G.Preconnected) (c : G.Coloring Bool) (f : G →g G)
     {v : V} (hv : c (f v) ≠ c v) (w : V) : c (f w) = !c w :=
   (c.forall_apply_eq_or_forall_apply_eq_not hG f).resolve_left (fun h ↦ hv (h v)) w
+
+/-- A `Bool`-colouring of a graph that has an edge is surjective. -/
+theorem surjective_of_adj (c : G.Coloring Bool) {u v : V} (hadj : G.Adj u v) :
+    Function.Surjective c := fun b ↦
+  if hu : c u = b then ⟨u, hu⟩ else
+    have hne := c.valid hadj
+    ⟨v, by cases hcu : c u <;> cases hcv : c v <;> cases b <;> simp_all⟩
+
+/-- A `Bool`-colouring of a preconnected nontrivial graph is surjective. -/
+theorem surjective_of_preconnected [Nontrivial V] (hG : G.Preconnected) (c : G.Coloring Bool) :
+    Function.Surjective c :=
+  let ⟨u, v, huv⟩ := exists_pair_ne V
+  match hG u v with
+  | ⟨.nil⟩ => (huv rfl).elim
+  | ⟨@SimpleGraph.Walk.cons _ _ _ _w _ hadj _⟩ => c.surjective_of_adj hadj
 
 variable {n : ℕ}
 

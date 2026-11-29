@@ -19,7 +19,9 @@ Given a two-colouring `col` of the Coxeter graph of a base `b`, we construct the
 ## Main definitions and results
 * `RootPairing.Base.colorClassMatrix`, `RootPairing.Base.bipartiteCoxeterMatrix`: integer matrices
   for the colour-class involutions and bipartite Coxeter element, with entries
-  (`colorClassMatrix_apply`), involutivity (`colorClassMatrix_mul_self`), colour-part actions
+  (`colorClassMatrix_apply`), involutivity (`colorClassMatrix_mul_self`), inverse cancellations
+  (`colorClassMatrix_false_mul_true_mul_bipartiteCoxeterMatrix`,
+  `bipartiteCoxeterMatrix_mul_colorClassMatrix_false_mul_true`), colour-part actions
   (`corootEval_ite_color`, `colorClassMatrix_mulVec_ite_color`,
   `bipartiteCoxeterMatrix_mulVec_ite_color_true`, `bipartiteCoxeterMatrix_mulVec_ite_color_false`),
   and `ActsBy` relations (`actsBy_colorClassProd`, `actsBy_bipartiteCoxeterElement`,
@@ -76,6 +78,23 @@ omit [CharZero R] [IsDomain R] [Finite ι] in
 theorem bipartiteCoxeterMatrix_def :
     b.bipartiteCoxeterMatrix col = b.colorClassMatrix col true * b.colorClassMatrix col false :=
   (rfl)
+
+/-- Reversing the colour-class matrices gives the left inverse of `b.bipartiteCoxeterMatrix col`. -/
+@[simp] theorem colorClassMatrix_false_mul_true_mul_bipartiteCoxeterMatrix :
+    (b.colorClassMatrix col false * b.colorClassMatrix col true) *
+      b.bipartiteCoxeterMatrix col = 1 := by
+  rw [bipartiteCoxeterMatrix_def, mul_assoc (b.colorClassMatrix col false),
+    ← mul_assoc (b.colorClassMatrix col true), colorClassMatrix_mul_self, one_mul,
+    colorClassMatrix_mul_self]
+
+/-- Reversing the colour-class matrices gives the right inverse of `b.bipartiteCoxeterMatrix col`.
+-/
+@[simp] theorem bipartiteCoxeterMatrix_mul_colorClassMatrix_false_mul_true :
+    b.bipartiteCoxeterMatrix col *
+      (b.colorClassMatrix col false * b.colorClassMatrix col true) = 1 := by
+  rw [bipartiteCoxeterMatrix_def, mul_assoc (b.colorClassMatrix col true),
+    ← mul_assoc (b.colorClassMatrix col false), colorClassMatrix_mul_self, one_mul,
+    colorClassMatrix_mul_self]
 
 omit [DecidableEq ι] in
 /-- On a left `κ`-eigenvector `y` of `b.cartanMatrix`, a simple coroot `k` evaluates on the

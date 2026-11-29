@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.DynkinType
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Exponents
@@ -414,9 +415,10 @@ theorem HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd [Finite ι] [
   have : Nonempty ι := ⟨i₀⟩
   obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
   have hmat : b.cartanMatrix = t.cartanMatrix.submatrix e e := Matrix.ext he
-  exact b.natCard_eq_card_support_mul_orderOf_wordProd_of_isFiniteType
+  exact b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
     (hmat ▸ t.isFiniteType_cartanMatrix.submatrix e.injective)
-    (h.connected_diagramGraph_cartanMatrix ht).preconnected hnd hall
+    (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
 
 /-- **The order of any Coxeter element of a base of valid Cartan type `t` equals `|Φ| / r`.** -/
 theorem HasCartanType.orderOf_wordProd_eq_natCard_div_card_support [Finite ι] [CharZero R]

@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Coxeter.CoxeterElement
 public import TauCeti.LinearAlgebra.RootSystem.CorootEval
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Bipartite
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
+import TauCeti.Combinatorics.SimpleGraph.Bipartite
 import TauCeti.Data.List.Pairwise
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Perron
@@ -21,15 +22,15 @@ import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 
 For a base `b` of a finite, reduced, irreducible, crystallographic root pairing `P` over a
 characteristic-zero domain (or a finite, reduced, crystallographic pairing whose Cartan matrix is of
-finite type with preconnected Dynkin diagram) and a Coxeter element `c = wordProd P b l` of order
-`h = orderOf c`, we construct Coleman's real Coxeter plane (rank ≥ 2) and a matrix-level regular
-`exp (2πi / h)`-eigenvector in `b.support → ℂ` with trivial Weyl stabilizer. On `span {e₁, e₂}`,
-the bipartite Coxeter matrix `W` rotates by `-2π / h` (`Winv` by `+2π / h`), and the open sector
-`0 < φ < π / h` of the plane lies in the open dominant cone.
+finite type with preconnected Dynkin diagram) and a Coxeter element `c` (`b.IsCoxeterElement c`) of
+order `h = orderOf c`, we construct Coleman's real Coxeter plane (rank ≥ 2) and a matrix-level
+regular `exp (2πi / h)`-eigenvector in `b.support → ℂ` with trivial Weyl stabilizer. On
+`span {e₁, e₂}`, the bipartite Coxeter matrix `W` rotates by `-2π / h` (`Winv` by `+2π / h`), and
+the open sector `0 < φ < π / h` of the plane lies in the open dominant cone.
 
 ## Main results
 * `RootPairing.Base.exists_coxeterPlane_bipartiteCoxeterElement` / `_of_isFiniteType`
-* `RootPairing.Base.exists_eigenvector_exp_two_pi_I_div_orderOf_wordProd` / `_of_isFiniteType`
+* `RootPairing.Base.exists_eigenvector_exp_two_pi_I_div_orderOf` / `_of_isFiniteType`
 
 ## References
 * A. J. Coleman, *The Betti numbers of the simple Lie groups*, Canad. J. Math. **10** (1958).
@@ -73,23 +74,14 @@ private noncomputable def planeBasis₂ (θ : ℝ) (x : b.support → ℝ) : b.s
 private noncomputable def planePoint (θ : ℝ) (x : b.support → ℝ) (φ : ℝ) : b.support → ℝ :=
   Real.cos φ • b.planeBasis₁ col θ x + Real.sin φ • b.planeBasis₂ col θ x
 
-private theorem exists_mem_colorClass [Nontrivial b.support]
-    (hconn : (diagramGraph b.cartanMatrix).Preconnected) (s : Bool) :
-    ∃ i : b.support, col i = s :=
-  let ⟨i₀, j₀, hij⟩ := exists_pair_ne b.support
-  if hi : col i₀ = s then ⟨i₀, hi⟩ else match hconn i₀ j₀ with
-  | ⟨.nil⟩ => (hij rfl).elim
-  | ⟨@SimpleGraph.Walk.cons _ _ _ p _ hadj _⟩ =>
-    have := col.valid ((graph_coxeterMatrixOfBase P b).symm ▸ hadj)
-    ⟨p, by cases hc1 : col i₀ <;> cases hc2 : col p <;> cases s <;> simp_all⟩
-
 private theorem coxeterPlane_linearIndependent [Nontrivial b.support]
     (hconn : (diagramGraph b.cartanMatrix).Preconnected) {θ : ℝ} {x : b.support → ℝ}
     (hx : ∀ i, 0 < x i) (hsinθ : 0 < Real.sin θ) :
     LinearIndependent ℝ ![b.planeBasis₁ col θ x, b.planeBasis₂ col θ x] := by
   rw [Fintype.linearIndependent_iff]; intro g hg; rw [Fin.sum_univ_two] at hg
-  obtain ⟨i_t, hit⟩ := exists_mem_colorClass b col hconn true
-  obtain ⟨i_f, hif⟩ := exists_mem_colorClass b col hconn false
+  have hsurj := col.surjective_of_preconnected ((graph_coxeterMatrixOfBase P b).symm ▸ hconn)
+  obtain ⟨i_t, hit⟩ := hsurj true
+  obtain ⟨i_f, hif⟩ := hsurj false
   have hf0 : g 0 = 0 := (mul_eq_zero.mp <| by
     simpa [planeBasis₁, planeBasis₂, colorVec, hif] using congrFun hg i_f).resolve_right
     (hx i_f).ne'
@@ -144,9 +136,8 @@ private theorem coxeterPlane_rotation [DecidableEq ι] :
       simp only [planeBasis₁, planeBasis₂, mulVec_smul, hWt, hμ_eq, Real.cos_two_mul,
         Real.sin_two_mul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
   have hWinvW : Winv * W = 1 := by
-    rw [← Matrix.map_mul, bipartiteCoxeterMatrix_def, mul_assoc (b.colorClassMatrix col false),
-      ← mul_assoc (b.colorClassMatrix col true), colorClassMatrix_mul_self, one_mul,
-      colorClassMatrix_mul_self, Matrix.map_one _ (map_zero _) (map_one _)]
+    rw [← Matrix.map_mul, b.colorClassMatrix_false_mul_true_mul_bipartiteCoxeterMatrix col,
+      Matrix.map_one _ (map_zero _) (map_one _)]
   have hW_pt (ψ : ℝ) : W *ᵥ b.planePoint col θ x ψ = b.planePoint col θ x (ψ - 2 * θ) :=
     funext fun i ↦ by
       simp only [planePoint, mulVec_add, mulVec_smul, hWe₁, hWe₂, Real.cos_sub, Real.sin_sub,
@@ -186,7 +177,8 @@ private theorem coxeterPlane_exists_corootEval_zero [Nontrivial b.support]
     ∃ j : ι, b.corootEval ℝ j (b.planePoint col θ x (2 * (n : ℝ) * θ + (q : ℝ) * Real.pi)) = 0 := by
   classical
   set c := (weylCoxeterSystem P b).bipartiteCoxeterElement col
-  obtain ⟨i₁, hi₁⟩ := exists_mem_colorClass b col hconn true
+  obtain ⟨i₁, hi₁⟩ :=
+    col.surjective_of_preconnected ((graph_coxeterMatrixOfBase P b).symm ▸ hconn) true
   have heq := b.corootEval_weylGroupToPerm_inv ((b.actsBy_bipartiteCoxeterElement_inv col).pow n) ℝ
     (P.weylGroupToPerm (c ^ n)⁻¹ (i₁ : ι)) (b.planePoint col θ x 0)
   rw [inv_pow, inv_inv, map_inv, Equiv.Perm.coe_inv, Equiv.apply_symm_apply, Matrix.map_pow] at heq
@@ -313,9 +305,10 @@ private def IsCoxeterEigenvector (b : P.Base) (c : P.weylGroup)
 variable [CharZero R] [IsDomain R] [Finite ι] [P.IsReduced]
 
 private theorem exists_eigenvector_subsingleton [Nonempty ι] (b : P.Base) [Subsingleton b.support]
-    {l : List b.support} (hnd : l.Nodup) (hall : ∀ i, i ∈ l)
-    {W : Matrix b.support b.support ℤ} (hW : b.ActsBy (wordProd P b l) W) :
-    ∃ v : b.support → ℂ, b.IsCoxeterEigenvector (wordProd P b l) W v := by
+    {c : P.weylGroup} (hc : b.IsCoxeterElement c)
+    {W : Matrix b.support b.support ℤ} (hW : b.ActsBy c W) :
+    ∃ v : b.support → ℂ, b.IsCoxeterEigenvector c W v := by
+  obtain ⟨l, hnd, hall, rfl⟩ := (b.isCoxeterElement_iff c).mp hc
   obtain ⟨i₀⟩ := b.support_nonempty.to_subtype; classical
   have hW_eq : W = -1 := (hW.unique (by
     simpa [hnd.eq_singleton_of_mem (hall i₀)] using b.actsBy_ofIdx i₀)).trans <|
@@ -333,17 +326,9 @@ private theorem exists_eigenvector_subsingleton [Nonempty ι] (b : P.Base) [Subs
       (by simpa [corootEval_apply] using congrArg Complex.re hj),
     fun g G hG hGv ↦ eq_one_of_actsBy_fix_of_forall_pos b hv_re hG <| funext fun i ↦
       Complex.ofReal_injective <| by
-        have h1 : (((G.map (Int.castRingHom ℝ)) *ᵥ (fun _ ↦ (1 : ℝ))) i : ℂ) =
-            ((G.map (Int.castRingHom ℂ)) *ᵥ (fun _ ↦ ((1 : ℝ) : ℂ))) i := by
-          simpa [Matrix.map_map, Function.comp_def] using
-            Complex.ofRealHom.map_mulVec (G.map (Int.castRingHom ℝ)) (fun _ ↦ 1) i
-        exact h1.trans (congrFun hGv i)⟩
-
-/-- Scalar extension along `ℝ → ℂ` turns the real matrix of an integer matrix into its complex
-matrix. -/
-private theorem map_intCast_ofReal {m n : Type*} (A : Matrix m n ℤ) :
-    (A.map (Int.castRingHom ℝ)).map ((↑) : ℝ → ℂ) = A.map (Int.castRingHom ℂ) := by
-  ext i j; simp
+        have h1 := congrFun (Matrix.map_ofReal_mulVec (G.map (Int.castRingHom ℝ)) (fun _ ↦ 1)) i
+        rw [Matrix.map_intCast_ofReal] at h1
+        exact h1.symm.trans (congrFun hGv i)⟩
 
 private theorem exists_eigenvector_bipartite_of_isFiniteType [DecidableEq ι] (b : P.Base)
     [Nontrivial b.support] (hft : IsFiniteType b.cartanMatrix)
@@ -360,7 +345,7 @@ private theorem exists_eigenvector_bipartite_of_isFiniteType [DecidableEq ι] (b
       ↑(2 * Real.pi / (orderOf c₀ : ℝ)) * Complex.I := by push_cast; ring
   refine ⟨(fun i ↦ (e₁ i : ℂ)) + Complex.I • (fun i ↦ (e₂ i : ℂ)), fun hv0 ↦
       hli.ne_zero (0 : Fin 2) (funext fun i ↦ by simpa using congrArg Complex.re (congrFun hv0 i)),
-    by rw [← map_intCast_ofReal, harg]; exact map_ofReal_mulVec_of_rotation hWe₁ hWe₂,
+    by rw [← Matrix.map_intCast_ofReal, harg]; exact map_ofReal_mulVec_of_rotation hWe₁ hWe₂,
     fun j hj0 ↦
       have hre : b.corootEval ℝ j e₁ = 0 := by
         simpa [corootEval_apply] using congrArg Complex.re hj0
@@ -368,17 +353,12 @@ private theorem exists_eigenvector_bipartite_of_isFiniteType [DecidableEq ι] (b
         simpa [corootEval_apply] using congrArg Complex.im hj0
       b.corootEval_ne_zero_of_forall_pos hy₀ j (by simp [hre, him]),
     fun g G hG hGv ↦ eq_one_of_actsBy_fix_of_forall_pos b hy₀ hG <| funext fun i ↦ by
-      have hmul (u : b.support → ℝ) :
-          ((G.map (Int.castRingHom ℂ)) *ᵥ (fun k ↦ (u k : ℂ))) i =
-            (((G.map (Int.castRingHom ℝ)) *ᵥ u) i : ℂ) := by
-        simpa [Matrix.map_map, Function.comp_def] using
-          (Complex.ofRealHom.map_mulVec (G.map (Int.castRingHom ℝ)) u i).symm
-      have hi := congrFun hGv i
-      rw [mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hmul, hmul] at hi
+      rw [← Matrix.map_intCast_ofReal, mulVec_add, mulVec_smul,
+        Matrix.map_ofReal_mulVec, Matrix.map_ofReal_mulVec] at hGv
       have hre : ((G.map (Int.castRingHom ℝ)) *ᵥ e₁) i = e₁ i := by
-        simpa using congrArg Complex.re hi
+        simpa using congrArg Complex.re (congrFun hGv i)
       have him : ((G.map (Int.castRingHom ℝ)) *ᵥ e₂) i = e₂ i := by
-        simpa using congrArg Complex.im hi
+        simpa using congrArg Complex.im (congrFun hGv i)
       simp only [mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hre, him]⟩
 
 private theorem exists_eigenvector_of_isConj (b : P.Base)
@@ -408,12 +388,11 @@ private theorem exists_eigenvector_of_isConj (b : P.Base)
 
 /-- **Matrix-level regular primitive-root eigenvector** of any Coxeter element for a base whose
 Cartan matrix is of finite type with preconnected Dynkin diagram. -/
-theorem exists_eigenvector_exp_two_pi_I_div_orderOf_wordProd_of_isFiniteType
+theorem exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType
     [Nonempty ι] (b : P.Base) (hft : IsFiniteType b.cartanMatrix)
     (hconn : (diagramGraph b.cartanMatrix).Preconnected)
-    {l : List b.support} (hnd : l.Nodup) (hall : ∀ i, i ∈ l)
-    {W : Matrix b.support b.support ℤ} (hW : b.ActsBy (wordProd P b l) W) :
-    let c := wordProd P b l
+    {c : P.weylGroup} (hc : b.IsCoxeterElement c)
+    {W : Matrix b.support b.support ℤ} (hW : b.ActsBy c W) :
     ∃ v : b.support → ℂ,
       v ≠ 0 ∧ (W.map (Int.castRingHom ℂ)) *ᵥ v =
         Complex.exp (2 * Real.pi * Complex.I / orderOf c) • v ∧
@@ -421,25 +400,25 @@ theorem exists_eigenvector_exp_two_pi_I_div_orderOf_wordProd_of_isFiniteType
       (∀ j : ι, b.corootEval ℂ j v ≠ 0) ∧
       (∀ (g : P.weylGroup) (G : Matrix b.support b.support ℤ),
         b.ActsBy g G → (G.map (Int.castRingHom ℂ)) *ᵥ v = v → g = 1) := by
-  dsimp only; set c := wordProd P b l with hc; have := P.finite_weylGroup_of_base b; classical
+  have := P.finite_weylGroup_of_base b; classical
   obtain ⟨v, hv⟩ : ∃ v, b.IsCoxeterEigenvector c W v :=
     (subsingleton_or_nontrivial b.support).elim
-      (fun _ ↦ exists_eigenvector_subsingleton b hnd hall hW) fun _ ↦
+      (fun _ ↦ exists_eigenvector_subsingleton b hc hW) fun _ ↦
+        let ⟨l, hnd, hall, hlc⟩ := (b.isCoxeterElement_iff c).mp hc
         let ⟨col⟩ := nonempty_coloring_graph_coxeterMatrixOfBase_of_isFiniteType P b hft
         let ⟨_, hv₀⟩ := b.exists_eigenvector_bipartite_of_isFiniteType hft hconn col
         b.exists_eigenvector_of_isConj hW (b.actsBy_bipartiteCoxeterElement col)
-          (by rw [hc, ← weylCoxeterSystem_wordProd]
+          (by rw [← hlc, ← weylCoxeterSystem_wordProd]
               exact (weylCoxeterSystem P b).isConj_wordProd_bipartiteCoxeterElement
                 (isAcyclic_graph_coxeterMatrixOfBase_of_isFiniteType P b hft) col hnd hall) hv₀
   exact ⟨v, hv.1, hv.2.1, Complex.isPrimitiveRoot_exp _ (orderOf_pos c).ne', hv.2.2.1, hv.2.2.2⟩
 
 /-- **Matrix-level regular primitive-root eigenvector of any Coxeter element** of a nonempty,
 finite, reduced, irreducible, crystallographic root pairing over a characteristic-zero domain. -/
-theorem exists_eigenvector_exp_two_pi_I_div_orderOf_wordProd
+theorem exists_eigenvector_exp_two_pi_I_div_orderOf
     [Nonempty ι] [P.IsIrreducible] (b : P.Base)
-    {l : List b.support} (hnd : l.Nodup) (hall : ∀ i, i ∈ l)
-    {W : Matrix b.support b.support ℤ} (hW : b.ActsBy (wordProd P b l) W) :
-    let c := wordProd P b l
+    {c : P.weylGroup} (hc : b.IsCoxeterElement c)
+    {W : Matrix b.support b.support ℤ} (hW : b.ActsBy c W) :
     ∃ v : b.support → ℂ,
       v ≠ 0 ∧ (W.map (Int.castRingHom ℂ)) *ᵥ v =
         Complex.exp (2 * Real.pi * Complex.I / orderOf c) • v ∧
@@ -448,8 +427,8 @@ theorem exists_eigenvector_exp_two_pi_I_div_orderOf_wordProd
       (∀ (g : P.weylGroup) (G : Matrix b.support b.support ℤ),
         b.ActsBy g G → (G.map (Int.castRingHom ℂ)) *ᵥ v = v → g = 1) :=
   have : NeZero (2 : R) := ⟨by norm_num⟩
-  b.exists_eigenvector_exp_two_pi_I_div_orderOf_wordProd_of_isFiniteType
-    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hnd hall hW
+  b.exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType
+    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc hW
 
 end RegularEigenvector
 
