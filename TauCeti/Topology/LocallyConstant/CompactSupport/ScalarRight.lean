@@ -33,6 +33,10 @@ of test functions, the module part of `H(G, A) ⊗_A B ≅ H(G, B)` for Hecke al
 * `LocallyConstant.compactlySupported.scalarRightHom_bijective`: it is bijective on a Hausdorff
   space.
 * `LocallyConstant.compactlySupported.scalarRight`: the resulting linear equivalence.
+* `LocallyConstant.compactlySupported.coe_scalarRightHom_eq_locallyConstantScalarRightHom`,
+  `LocallyConstant.compactlySupported.coe_scalarRight_eq_locallyConstantScalarRight`: after
+  forgetting compact supports, they agree with `TauCeti.locallyConstantScalarRightHom` and, on a
+  compact space, with `TauCeti.locallyConstantScalarRight`.
 * `LocallyConstant.compactlySupported.scalarRightHom_lTensor_extendByZero`,
   `LocallyConstant.compactlySupported.scalarRight_lTensor_extendByZero`: both commute with extension
   by zero from an open subset.
@@ -87,9 +91,10 @@ theorem scalarRightHom_tmul_apply (n : N) (f : compactlySupported R X R) (x : X)
       (f : LocallyConstant X R) x • n := by
   simp [scalarRightHom, scalarRightBil]
 
-/-- On a compact space, `scalarRightHom` is `TauCeti.locallyConstantScalarRightHom` after
-forgetting compact supports. -/
-private theorem subtype_scalarRightHom (t : N ⊗[R] compactlySupported R X R) :
+/-- After forgetting compact supports, `scalarRightHom` is
+`TauCeti.locallyConstantScalarRightHom` precomposed with the inclusion
+`C_c^∞(X, R) → C^∞(X, R)`. -/
+theorem coe_scalarRightHom_eq_locallyConstantScalarRightHom (t : N ⊗[R] compactlySupported R X R) :
     (scalarRightHom R S N X t : LocallyConstant X N) =
       TauCeti.locallyConstantScalarRightHom R S N X
         ((compactlySupported R X R).subtype.lTensor N t) := by
@@ -107,8 +112,8 @@ private theorem scalarRightHom_bijective_of_compactSpace [CompactSpace X] :
   have heq (t : N ⊗[R] compactlySupported R X R) :
       (scalarRightHom R S N X t : LocallyConstant X N) =
         TauCeti.locallyConstantScalarRightHom R S N X (e.lTensor N t) := by
-    rw [subtype_scalarRightHom, ← LinearEquiv.coe_coe, LinearEquiv.coe_lTensor, he,
-      LinearEquiv.toLinearMap_ofTop]
+    rw [coe_scalarRightHom_eq_locallyConstantScalarRightHom, ← LinearEquiv.coe_coe,
+      LinearEquiv.coe_lTensor, he, LinearEquiv.toLinearMap_ofTop]
   refine ⟨fun t₁ t₂ h ↦ hcomp.1 ?_, fun g ↦ ?_⟩
   · simp only [comp_apply, ← heq, h]
   · obtain ⟨t, ht⟩ := hcomp.2 (g : LocallyConstant X N)
@@ -207,6 +212,17 @@ noncomputable def scalarRight : N ⊗[R] compactlySupported R X R ≃ₗ[S] comp
 theorem scalarRight_apply (t : N ⊗[R] compactlySupported R X R) :
     scalarRight R S N X t = scalarRightHom R S N X t :=
   (rfl)
+
+variable {R S N X} in
+/-- On a compact space, `scalarRight` is `TauCeti.locallyConstantScalarRight` precomposed with the
+inclusion `C_c^∞(X, R) → C^∞(X, R)`, after forgetting compact supports. -/
+theorem coe_scalarRight_eq_locallyConstantScalarRight [CompactSpace X]
+    (t : N ⊗[R] compactlySupported R X R) :
+    (scalarRight R S N X t : LocallyConstant X N) =
+      TauCeti.locallyConstantScalarRight R S N X
+        ((compactlySupported R X R).subtype.lTensor N t) := by
+  rw [scalarRight_apply, TauCeti.locallyConstantScalarRight_apply,
+    coe_scalarRightHom_eq_locallyConstantScalarRightHom]
 
 variable {R S N X} in
 /-- Extension by zero from an open subset `K` is compatible with `scalarRight`. -/
