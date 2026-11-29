@@ -301,6 +301,21 @@ theorem starAlgHom_ext {C : Type*} [NonUnitalCStarAlgebra C]
   | tmul a b => exact h a b
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
+/-- If a star homomorphism `φ` out of `CStarTensorProduct N` sends every elementary tensor to an
+element commuting with `y`, then every value of `φ` commutes with `y`. -/
+theorem commute_of_forall_tmul {D F : Type*} [NonUnitalCStarAlgebra D]
+    [FunLike F (CStarTensorProduct N) D] [NonUnitalAlgHomClass F ℂ (CStarTensorProduct N) D]
+    [StarHomClass F (CStarTensorProduct N) D] (φ : F) {y : D}
+    (h : ∀ a b, Commute (φ (of N (a ⊗ₜ b))) y) (x : CStarTensorProduct N) : Commute (φ x) y := by
+  induction x using induction_on with
+  | hp =>
+    exact isClosed_eq ((map_continuous φ).mul continuous_const)
+      (continuous_const.mul (map_continuous φ))
+  | ih t =>
+    induction t using TensorProduct.inductionOn with
+    | tmul a b => exact h a b
+    | add t t' ht ht' => simpa using ht.add_left ht'
+
 /-- Continuous linear maps out of `CStarTensorProduct N` into a Hausdorff space are determined by
 their values on the elementary tensors `a ⊗ b`. -/
 @[ext]

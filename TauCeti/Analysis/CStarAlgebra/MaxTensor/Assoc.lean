@@ -19,10 +19,10 @@ Both maps come from the unital universal property `TauCeti.MaxTensorProduct.lift
 `A ⊗max (B ⊗max C)` the three inclusions `a ↦ a ⊗ 1`, `b ↦ 1 ⊗ (b ⊗ 1)` and `c ↦ 1 ⊗ (1 ⊗ c)`
 commute pairwise; the first two integrate to a unital star homomorphism
 `A ⊗max B → A ⊗max (B ⊗max C)` whose range commutes with the third
-(`TauCeti.MaxTensorProduct.commute_of_forall_tmul`: a star homomorphism out of `A ⊗max B` whose
-values on elementary tensors commute with `y` has all its values commuting with `y`), so the
-universal property applies again. The inverse is built in the same way, and the two composites
-are the identity by `TauCeti.CStarTensorProduct.starAlgHom_ext'`.
+(`TauCeti.CStarTensorProduct.commute_of_forall_tmul`: a star homomorphism out of a C*-tensor
+product whose values on elementary tensors commute with `y` has all its values commuting with
+`y`), so the universal property applies again. The inverse is built in the same way, and the two
+composites are the identity by `TauCeti.CStarTensorProduct.starAlgHom_ext'`.
 The algebras share a universe because the universal property `TauCeti.MaxTensorProduct.lift` maps
 into C*-algebras in the universe of `A ⊗max B`.
 
@@ -48,34 +48,13 @@ noncomputable section
 open TensorProduct
 open scoped CStarAlgebra
 
-universe u v
+universe u
 
 namespace TauCeti
 
 namespace MaxTensorProduct
 
 open CStarTensorProduct
-
-section Commute
-
-variable {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-  {D : Type*} [NonUnitalCStarAlgebra D]
-
-/-- If a star homomorphism `φ` out of `A ⊗max B` sends every elementary tensor to an element
-commuting with `y`, then every value of `φ` commutes with `y`. -/
-theorem commute_of_forall_tmul (φ : MaxTensorProduct A B →⋆ₙₐ[ℂ] D) {y : D}
-    (h : ∀ a b, Commute (φ (of (maxCStarTensorNorm A B) (a ⊗ₜ b))) y)
-    (x : MaxTensorProduct A B) : Commute (φ x) y := by
-  induction x using CStarTensorProduct.induction_on with
-  | hp =>
-    exact isClosed_eq ((map_continuous φ).mul continuous_const)
-      (continuous_const.mul (map_continuous φ))
-  | ih t =>
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => exact h a b
-    | add t t' ht ht' => simpa using ht.add_left ht'
-
-end Commute
 
 variable {A B C : Type u} [CStarAlgebra A] [CStarAlgebra B] [CStarAlgebra C]
 
@@ -102,8 +81,7 @@ private theorem assocRight_apply (c : C) :
 
 private theorem commute_assocLeft_assocRight (x : MaxTensorProduct A B) (c : C) :
     Commute (assocLeft (C := C) x) (assocRight (A := A) (B := B) c) := by
-  refine commute_of_forall_tmul (assocLeft (C := C)).toNonUnitalStarAlgHom (fun a b ↦ ?_) x
-  change Commute (assocLeft (of _ (a ⊗ₜ b))) _
+  refine commute_of_forall_tmul (assocLeft (C := C)) (fun a b ↦ ?_) x
   rw [assocLeft_of_tmul, assocRight_apply]
   exact (commute_includeLeft_includeRight a _).mul_left
     ((commute_includeLeft_includeRight (N := maxCStarTensorNorm B C) b c).map
@@ -137,9 +115,7 @@ private theorem assocSymmLeft_apply (a : A) :
 
 private theorem commute_assocSymmLeft_assocSymmRight (a : A) (x : MaxTensorProduct B C) :
     Commute (assocSymmLeft (B := B) (C := C) a) (assocSymmRight (A := A) x) := by
-  refine (commute_of_forall_tmul (assocSymmRight (A := A)).toNonUnitalStarAlgHom
-    (fun b c ↦ ?_) x).symm
-  change Commute (assocSymmRight (of _ (b ⊗ₜ c))) _
+  refine (commute_of_forall_tmul (assocSymmRight (A := A)) (fun b c ↦ ?_) x).symm
   rw [assocSymmRight_of_tmul, assocSymmLeft_apply]
   exact Commute.mul_left (((commute_includeLeft_includeRight (N := maxCStarTensorNorm A B) a b).map
       (includeLeft (maxCStarTensorNorm (MaxTensorProduct A B) C))).symm)
@@ -169,14 +145,18 @@ def assoc :
   StarAlgEquiv.ofStarAlgHom assocHom assocSymmHom assocSymmHom_comp_assocHom
     assocHom_comp_assocSymmHom
 
+/- Mathlib has no `StarAlgEquiv.ofStarAlgHom_apply`; the associator applies `assocHom` by
+definition. -/
+private theorem assoc_apply (x : MaxTensorProduct (MaxTensorProduct A B) C) :
+    assoc A B C x = assocHom x :=
+  rfl
+
 /-- The associator sends `(a ⊗ b) ⊗ c` to `a ⊗ (b ⊗ c)`. -/
 @[simp]
 theorem assoc_of_of_tmul (a : A) (b : B) (c : C) :
     assoc A B C (of (maxCStarTensorNorm _ C) (of (maxCStarTensorNorm A B) (a ⊗ₜ b) ⊗ₜ c)) =
       of (maxCStarTensorNorm A _) (a ⊗ₜ of (maxCStarTensorNorm B C) (b ⊗ₜ c)) := by
-  change assocHom _ = _
-  rw [assocHom, liftStarAlgHom_of_tmul, assocLeft_of_tmul, assocRight_apply]
-  rw [mul_assoc, ← map_mul, includeLeft_mul_includeRight, includeLeft_mul_includeRight]
+  simp [assoc_apply, assocHom, assocLeft_of_tmul, assocRight_apply, ← map_mul]
 
 /-- The inverse of the associator sends `a ⊗ (b ⊗ c)` to `(a ⊗ b) ⊗ c`. -/
 @[simp]
