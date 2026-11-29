@@ -73,8 +73,7 @@ private theorem abs_relDensityOn_sub_coarse_mul_card_le_of_good_children
     rw [← Finset.filter_congr_decidable] at h
     exact_mod_cast h
   have hagg := H'.abs_relDensityOn_sub_mul_card_le_sum_coarsen hV f hf U.support_subset c
-    (a := H.relativeDensity c P) (mod_cast H.relativeDensity_nonneg c P)
-    (mod_cast H.relativeDensity_le_one c P)
+    (H.relativeDensity c P)
   rw [← Finset.filter_congr_decidable] at hagg
   calc |((H'.relDensityOn c U.support : ℝ) - H.relativeDensity c P) * #U.support|
       ≤ ∑ Q : Polyad3 D.skeleton with Q.coarsen hV f = P,

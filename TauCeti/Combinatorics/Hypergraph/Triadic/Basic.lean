@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Hypergraph.Complex.Basic
 public import TauCeti.Combinatorics.Hypergraph.Polyad.TopRegular
 public import TauCeti.Data.Fintype.Card.Embedding
 public import Mathlib.Order.Partition.Equipartition
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
 import TauCeti.Combinatorics.Hypergraph.Polyad.Rank
 
 /-!
@@ -73,11 +74,14 @@ exceptional mass instead.
 * `TauCeti.TriadicComplex3.VertexCellsControlled.card_le`: controlled cells are small.
 * `TauCeti.TriadicComplex3.VertexCellsControlled.le_card`: control at `t₀` needs at least `t₀`
   vertices.
-* `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_le`,
-  `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_univ_le`, and
-  `TauCeti.Colored3Graph.TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le`:
-  the support of the irregular polyads is at most an `ε`-proportion of the selected support (and
-  over all polyads of a decomposition, including when combined with a support threshold `N₀`).
+* `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_le` and
+  `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_univ_le`: the support of
+  the irregular polyads is at most an `ε`-proportion of the selected support (and, over a polyad
+  decomposition, of all `|V| (|V| - 1) (|V| - 2)` injective triples).
+* `TauCeti.Colored3Graph.TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le`: over
+  a polyad decomposition, for `0 ≤ N₀`, polyads that either have support cardinality smaller than
+  `N₀` or are irregular carry total support at most
+  `ε * |V| (|V| - 1) (|V| - 2) + card (Polyad3 C.skeleton) * N₀`.
 * `TauCeti.Colored3Graph.topRegularOverMostPolyads_of_sum_charge_le`: charging bound for top
   regularity over most polyads of a decomposition.
 * `TauCeti.Colored3Graph.TopRegularOverMostPolyads.of_rank_one`: rank-one top regularity over
@@ -497,14 +501,9 @@ theorem TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ s₁)) hN₀
   have hirr : ∑ P ∈ s₂, (#P.support : ℝ) ≤ ε * (Fintype.card V).descFactorial 3 := by
     simpa only [s₂] using (topRegularOverMostPolyads_iff_sum_card_support_univ_le hC h.nonneg).mp h
-  have hinter : (0 : ℝ) ≤ ∑ P ∈ s₁ ∩ s₂, (#P.support : ℝ) :=
-    sum_nonneg fun P _ ↦ Nat.cast_nonneg _
-  have hui : ∑ P ∈ s₁ ∪ s₂, (#P.support : ℝ) + ∑ P ∈ s₁ ∩ s₂, (#P.support : ℝ) =
-      ∑ P ∈ s₁, (#P.support : ℝ) + ∑ P ∈ s₂, (#P.support : ℝ) :=
-    sum_union_inter
   rw [hunion]
-  exact (le_add_of_nonneg_right hinter).trans (hui.symm ▸ (add_le_add hsmall hirr).trans_eq
-    (add_comm _ _))
+  exact (Finset.sum_union_le (fun _ _ ↦ Nat.cast_nonneg _)).trans
+    ((add_le_add hsmall hirr).trans_eq (add_comm _ _))
 
 open Classical in
 /-- Over a polyad decomposition `C`, if `0 ≤ ε`, every `(η, r)`-irregular polyad `P` has
