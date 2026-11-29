@@ -383,7 +383,7 @@ isomorphisms. If an equivalence `e : C ≌ D` identifies the object properties `
 that `e M` satisfies `P'` exactly when `M` satisfies `P`, then it restricts to an equivalence
 between the full subcategory of indecomposable objects of `C` satisfying `P` and that of
 indecomposable objects of `D` satisfying `P'`. -/
-@[expose] def indecomposableEquivalence (e : C ≌ D) (h : ∀ M : C, P' (e.functor.obj M) ↔ P M) :
+def indecomposableEquivalence (e : C ≌ D) (h : ∀ M : C, P' (e.functor.obj M) ↔ P M) :
     ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M) ≌
       ObjectProperty.FullSubcategory (fun N : D ↦ P' N ∧ Indecomposable N) :=
   letI : ObjectProperty.IsClosedUnderIsomorphisms (fun N : D ↦ P' N ∧ Indecomposable N) :=
@@ -408,21 +408,29 @@ theorem indecomposableEquivalence_inverse_obj_obj (e : C ≌ D)
     ((e.indecomposableEquivalence h).inverse.obj Y).obj = e.inverse.obj Y.obj :=
   (rfl)
 
-/-- The restricted equivalence applies the original functor to the underlying morphism. -/
+/-- The restricted equivalence applies the original functor to the underlying morphism, up to
+the identifications `indecomposableEquivalence_functor_obj_obj` of the endpoints. -/
 @[simp]
 theorem indecomposableEquivalence_functor_map_hom (e : C ≌ D)
     (h : ∀ M : C, P' (e.functor.obj M) ↔ P M)
     {X Y : ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M)} (f : X ⟶ Y) :
-    ((e.indecomposableEquivalence h).functor.map f).hom = e.functor.map f.hom :=
-  (rfl)
+    ((e.indecomposableEquivalence h).functor.map f).hom =
+      eqToHom (indecomposableEquivalence_functor_obj_obj e h X) ≫ e.functor.map f.hom ≫
+        eqToHom (indecomposableEquivalence_functor_obj_obj e h Y).symm := by
+  -- The endpoint identifications hold by definition, so both transports are identities.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- The inverse of the restricted equivalence applies the original inverse to the underlying
-morphism. -/
+morphism, up to the identifications `indecomposableEquivalence_inverse_obj_obj` of the
+endpoints. -/
 @[simp]
 theorem indecomposableEquivalence_inverse_map_hom (e : C ≌ D)
     (h : ∀ M : C, P' (e.functor.obj M) ↔ P M)
     {X Y : ObjectProperty.FullSubcategory (fun N : D ↦ P' N ∧ Indecomposable N)} (g : X ⟶ Y) :
-    ((e.indecomposableEquivalence h).inverse.map g).hom = e.inverse.map g.hom :=
-  (rfl)
+    ((e.indecomposableEquivalence h).inverse.map g).hom =
+      eqToHom (indecomposableEquivalence_inverse_obj_obj e h X) ≫ e.inverse.map g.hom ≫
+        eqToHom (indecomposableEquivalence_inverse_obj_obj e h Y).symm := by
+  -- The endpoint identifications hold by definition, so both transports are identities.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end CategoryTheory.Equivalence

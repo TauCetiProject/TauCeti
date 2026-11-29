@@ -68,8 +68,7 @@ local notation "Q" => Quiver.Kronecker Unit
 local notation "IsFiniteModule" => (fun M : ModuleCat.{_} T₂ ↦ Module.Finite T₂ M)
 
 local notation "e" => upperTriangularRepEquivalence k
-local notation "vertex" => IrreducibleMorphismQuiver.of
-local notation "translate" =>
+local notation "arTranslationT₂" =>
   ModuleCat.arTranslation k T₂ k (length_quotient_linearMap_self_eq_one k)
 
 /-- The correspondence between the classes of indecomposable finitely generated modules and the
@@ -97,7 +96,7 @@ when its image under the one-arrow representation equivalence is isomorphic to t
 representative of the `i`-th class of indecomposable representations of the one-arrow quiver. -/
 theorem upperTriangularARVertexEquiv_eq_of_iff (i : Fin 3) {M : ModuleCat.{u} T₂}
     (hM : Module.Finite T₂ M) (hI : Indecomposable M) :
-    upperTriangularARVertexEquiv k i = vertex k (M := M) hM hI ↔
+    upperTriangularARVertexEquiv k i = IrreducibleMorphismQuiver.of k (M := M) hM hI ↔
       Nonempty ((a2VertexEquiv k Unit i).representative ≅ (e).functor.obj M) := by
   rw [← (upperTriangularRepVertex k).injective.eq_iff, upperTriangularRepVertex_vertexEquiv,
     upperTriangularRepVertex, Equivalence.irreducibleMorphismQuiverVertexEquiv_of]
@@ -128,13 +127,13 @@ theorem valuationMatrix_upperTriangularARVertexEquiv (i j : Fin 3) :
 the two projective vertices. -/
 @[simp↓]
 theorem translate_upperTriangularARVertexEquiv (i : Fin 3) :
-    (translate).translate (upperTriangularARVertexEquiv k i) =
+    (arTranslationT₂).translate (upperTriangularARVertexEquiv k i) =
       if i = 0 then some (upperTriangularARVertexEquiv k 1) else none := by
-  have h : ((translate).translate (upperTriangularARVertexEquiv k i)).map
+  have h : ((arTranslationT₂).translate (upperTriangularARVertexEquiv k i)).map
       (upperTriangularRepVertex k) = (TauCeti.arTranslation.{u, 0, 0, u} k Q).translate
         (upperTriangularRepVertex k (upperTriangularARVertexEquiv k i)) :=
     (e).map_irreducibleMorphismQuiverVertexEquiv_translate k
-      (isFinDim_upperTriangularRepEquivalence_functor_obj_iff k) (translate)
+      (isFinDim_upperTriangularRepEquivalence_functor_obj_iff k) (arTranslationT₂)
       (TauCeti.arTranslation.{u, 0, 0, u} k Q)
       (fun M hM hiM hpM ↦ by
         obtain ⟨Y, i, p, hip, -, hS⟩ := ModuleCat.exists_isAlmostSplit_arTranslate k k

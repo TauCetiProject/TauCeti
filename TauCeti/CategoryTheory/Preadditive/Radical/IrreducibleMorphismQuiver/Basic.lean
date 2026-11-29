@@ -164,22 +164,6 @@ instance (a b : IrreducibleMorphismQuiver k P)
     Finite (a ⟶ b) :=
   Module.Finite.finite_basis (arrowBasis a b)
 
-/-- The arrow count is the dimension of the irreducible morphism space. Both sides are `0` when
-that space is infinite-dimensional. -/
-theorem card_arrows (a b : IrreducibleMorphismQuiver k P) :
-    Nat.card (a ⟶ b) =
-      Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) :=
-  (Module.finrank_eq_nat_card_basis (arrowBasis a b)).symm
-
-/-- The arrow count can be computed on any representatives of the two classes. -/
-theorem card_arrows_of {M N : C} (hM : P M) (hI : Indecomposable M)
-    (hN : P N) (hJ : Indecomposable N) :
-    Nat.card (of k hM hI ⟶ of k hN hJ) =
-      Module.finrank k (irreducibleMorphismSpace k M N) := by
-  rw [card_arrows]
-  exact (irreducibleMorphismSpaceCongr k (representativeIso k hM hI)
-    (representativeIso k hN hJ)).finrank_eq
-
 /-- The cardinality of the set of arrows is the rank of the irreducible morphism space. -/
 theorem mk_arrows (a b : IrreducibleMorphismQuiver k P) :
     Cardinal.mk (a ⟶ b) =
@@ -194,6 +178,20 @@ theorem mk_arrows_of {M N : C} (hM : P M) (hI : Indecomposable M)
   rw [mk_arrows]
   exact (irreducibleMorphismSpaceCongr k (representativeIso k hM hI)
     (representativeIso k hN hJ)).rank_eq
+
+/-- The arrow count is the dimension of the irreducible morphism space. Both sides are `0` when
+that space is infinite-dimensional. -/
+theorem card_arrows (a b : IrreducibleMorphismQuiver k P) :
+    Nat.card (a ⟶ b) =
+      Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) :=
+  congrArg Cardinal.toNat (mk_arrows a b)
+
+/-- The arrow count can be computed on any representatives of the two classes. -/
+theorem card_arrows_of {M N : C} (hM : P M) (hI : Indecomposable M)
+    (hN : P N) (hJ : Indecomposable N) :
+    Nat.card (of k hM hI ⟶ of k hN hJ) =
+      Module.finrank k (irreducibleMorphismSpace k M N) :=
+  congrArg Cardinal.toNat (mk_arrows_of hM hI hN hJ)
 
 /-- There is an arrow between two vertices exactly when the irreducible morphism space between
 their representatives is nonzero. -/
