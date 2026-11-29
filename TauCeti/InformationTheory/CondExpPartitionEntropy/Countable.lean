@@ -95,17 +95,9 @@ zero. This is the a.e. form of
 theorem condExpCountablePartitionEntropy_eq_zero_of_ae_eq [Countable ι] {a : X → ι}
     (ha : ∀ i, ∃ t, MeasurableSet[m] t ∧ a ⁻¹' {i} =ᵐ[μ] t) :
     condExpCountablePartitionEntropy μ m a = 0 := by
-  have h (i : ι) : ∀ᵐ x ∂μ, negMulLog (condAtomProb μ m a i x) = 0 := by
-    obtain ⟨t, ht, hat⟩ := ha i
-    rcases condAtomProb_eq_zero_or (μ := μ) (m := m) a i with h | ⟨hm, hσ, hi⟩
-    · exact Eventually.of_forall fun x ↦ by simp [h]
-    have hind := indicator_ae_eq_of_ae_eq_set (f := (1 : X → ℝ)) hat
-    have hp : condAtomProb μ m a i =ᵐ[μ] t.indicator 1 := by
-      rw [condAtomProb_def, ← condExp_of_stronglyMeasurable hm
-        (stronglyMeasurable_one.indicator ht) (hi.congr hind)]
-      exact condExp_congr_ae hind
-    filter_upwards [hp] with x hx
-    by_cases hxt : x ∈ t <;> simp [hx, hxt]
+  have h (i : ι) : ∀ᵐ x ∂μ, negMulLog (condAtomProb μ m a i x) = 0 :=
+    let ⟨_, ht, hat⟩ := ha i
+    negMulLog_condAtomProb_ae_eq_zero_of_ae_eq ht hat
   rw [condExpCountablePartitionEntropy_def, ← lintegral_zero]
   refine lintegral_congr_ae ?_
   filter_upwards [ae_all_iff.2 h] with x hx
