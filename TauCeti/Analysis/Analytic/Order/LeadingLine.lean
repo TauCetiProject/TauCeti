@@ -27,34 +27,13 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- Two analytic factorizations with nonzero residual values have the same order and
-leading vector. -/
-theorem analyticFactor_eq_order_and_value {a : 𝕜} {f u v : 𝕜 → E} {m n : ℕ}
-    (hf : AnalyticAt 𝕜 f a) (hu : AnalyticAt 𝕜 u a) (hv : AnalyticAt 𝕜 v a)
-    (hu₀ : u a ≠ 0) (hv₀ : v a ≠ 0)
-    (hfu : f =ᶠ[𝓝 a] fun z ↦ (z - a) ^ m • u z)
-    (hfv : f =ᶠ[𝓝 a] fun z ↦ (z - a) ^ n • v z) :
-    m = n ∧ u a = v a := by
-  have hm := hf.analyticOrderAt_eq_natCast.mpr ⟨u, hu, hu₀, hfu⟩
-  have hn := hf.analyticOrderAt_eq_natCast.mpr ⟨v, hv, hv₀, hfv⟩
-  have hmn : m = n := ENat.natCast_inj.mp (hm.symm.trans hn)
-  subst n
-  refine ⟨rfl, tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] a)
-    hu.continuousAt.continuousWithinAt hv.continuousAt.continuousWithinAt ?_⟩
-  filter_upwards [self_mem_nhdsWithin, (hfu.symm.trans hfv).filter_mono nhdsWithin_le_nhds]
-    with z hz heq
-  have hza : z ≠ a := hz
-  have hpow := pow_ne_zero m (sub_ne_zero.mpr hza)
-  simpa only [smul_smul, inv_mul_cancel₀ hpow, one_smul] using
-    congrArg (fun w : E ↦ ((z - a) ^ m)⁻¹ • w) heq
-
 /-- Under a change of parameter with nonzero derivative and an analytic fibre map injective
 at the center, a finite-order germ keeps its order. The new leading line is the image of
 the original leading line under the fibre map at the center. -/
-theorem analyticOrderAt_and_leadingLine_comp_clm_apply
+theorem _root_.AnalyticAt.analyticOrderAt_and_leadingLine_comp_clm_apply
     {a : 𝕜} {φ : 𝕜 → 𝕜} {f u : 𝕜 → E} {B : 𝕜 → E →L[𝕜] F} {k : ℕ}
     (hφ : AnalyticAt 𝕜 φ a) (hφ' : deriv φ a ≠ 0)
-    (hf : AnalyticAt 𝕜 f (φ a)) (hu : AnalyticAt 𝕜 u (φ a))
+    (hu : AnalyticAt 𝕜 u (φ a))
     (hu₀ : u (φ a) ≠ 0)
     (hfu : f =ᶠ[𝓝 (φ a)] fun z ↦ (z - φ a) ^ k • u z)
     (hB : AnalyticAt 𝕜 B a) (hB₀ : Function.Injective (B a)) :
@@ -62,6 +41,8 @@ theorem analyticOrderAt_and_leadingLine_comp_clm_apply
       ∃ v : 𝕜 → F, AnalyticAt 𝕜 v a ∧ v a ≠ 0 ∧
         (fun z ↦ B z (f (φ z))) =ᶠ[𝓝 a] (fun z ↦ (z - a) ^ k • v z) ∧
         𝕜 ∙ v a = Submodule.map (B a).toLinearMap (𝕜 ∙ u (φ a)) := by
+  have hf : AnalyticAt 𝕜 f (φ a) :=
+    (((analyticAt_id.sub analyticAt_const).pow k).smul hu).congr hfu.symm
   have hsub : AnalyticAt 𝕜 (fun z ↦ φ z - φ a) a := hφ.sub analyticAt_const
   have horder : analyticOrderAt (fun z ↦ φ z - φ a) a = (1 : ℕ) :=
     (hφ.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero).mpr hφ'
