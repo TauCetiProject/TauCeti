@@ -58,7 +58,8 @@ its coefficients and shows that it is prime when `I` is.
 * `PowerSeries.jacobson_eq_comap_constantCoeff`: `Ring.jacobson R⟦X⟧` is the preimage of
   `Ring.jacobson R` under `constantCoeff`.
 * `PowerSeries.quotientMapRingEquiv`, `PowerSeries.quotientSpanCRingEquiv`,
-  `PowerSeries.isLocalRing_quotient_span_C`: quotient isomorphisms
+  `PowerSeries.isLocalRing_quotient_span_C`, `PowerSeries.span_one_sub_C`,
+  `PowerSeries.isLocalRing_quotient_span_one_sub_C`: quotient isomorphisms
   `R⟦X⟧ ⧸ (ker φ).map C ≃+* S⟦X⟧` and `R⟦X⟧ ⧸ (C r) ≃+* (R ⧸ (r))⟦X⟧`, preserving locality.
 -/
 
@@ -208,5 +209,16 @@ theorem quotientSpanCRingEquiv_mk (r : R) (f : R⟦X⟧) :
 theorem isLocalRing_quotient_span_C (r : R) [IsLocalRing (R ⧸ Ideal.span {r})] :
     IsLocalRing (R⟦X⟧ ⧸ Ideal.span {C r}) :=
   (quotientSpanCRingEquiv r).symm.isLocalRing
+
+/-- The ideal `(1 - C r)` in `R⟦X⟧` equals `(C (1 - r))`. -/
+theorem span_one_sub_C (r : R) :
+    Ideal.span {1 - C r} = Ideal.span {C (1 - r)} := by
+  simp [map_sub, map_one]
+
+/-- If `R ⧸ (1 - r)` is a local ring, then so is `R⟦X⟧ ⧸ (1 - C r)`. -/
+theorem isLocalRing_quotient_span_one_sub_C (r : R) [IsLocalRing (R ⧸ Ideal.span {1 - r})] :
+    IsLocalRing (R⟦X⟧ ⧸ Ideal.span {1 - C r}) :=
+  letI := isLocalRing_quotient_span_C (1 - r)
+  (Ideal.quotEquivOfEq (span_one_sub_C r)).symm.isLocalRing
 
 end PowerSeries

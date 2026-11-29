@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Algebra.Module.Presentation.Lift
+public import TauCeti.Algebra.Module.Presentation.Quadratic.ProjectiveDimension
 public import TauCeti.RingTheory.FittingIdeal.Continuity
 
 import Mathlib.Algebra.CharP.Quotient
@@ -20,6 +21,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.RingTheory.PowerSeries.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.Henselian.Semiperfect
 import TauCeti.RingTheory.Idempotents.Semiperfect
@@ -536,6 +538,7 @@ private theorem controlledSquarePresentation_local_factor {M : Type*} [AddCommGr
           (⊤ : Submodule (O⟦X⟧ ⧸ Ideal.span {1 - C e})
             (Fin r → (O⟦X⟧ ⧸ Ideal.span {1 - C e}))) ∧
         LinearMap.range (Matrix.toLin' A) = LinearMap.ker π := by
+  -- Step 1: base-change `M` to `Oᵢ⟦X⟧ := (O ⧸ (1 - e))⟦X⟧` and lift a minimal presentation.
   let Oᵢ := O ⧸ Ideal.span {1 - e}
   let qᵢ : O →+* Oᵢ := Ideal.Quotient.mk (Ideal.span {1 - e})
   have : IsLocalRing Oᵢ := hloc
@@ -549,35 +552,26 @@ private theorem controlledSquarePresentation_local_factor {M : Type*} [AddCommGr
       fun N ↦ by
         obtain ⟨n, hn, hQP⟩ := hcof N
         exact ⟨n, hn, isQuadraticallyPresented_towerQuotient_baseChange qᵢ hQP⟩
+  -- Step 2: identify `Rᵢ := O⟦X⟧ ⧸ (1 - C e)` with `Oᵢ⟦X⟧` and extend scalars on `M`.
   let Rᵢ := O⟦X⟧ ⧸ Ideal.span {1 - C e}
-  have hspan : Ideal.span {1 - C e} = Ideal.span {C (1 - e)} := by simp [map_sub, map_one]
   let eqR : Rᵢ ≃+* Oᵢ⟦X⟧ :=
-    (Ideal.quotEquivOfEq hspan).trans (PowerSeries.quotientSpanCRingEquiv (1 - e))
-  let : Algebra Oᵢ⟦X⟧ Rᵢ := eqR.symm.toRingHom.toAlgebra
-  have : IsScalarTower O⟦X⟧ Oᵢ⟦X⟧ Rᵢ :=
-    IsScalarTower.of_algebraMap_eq fun f ↦ eqR.injective <| by
-      rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-        eqR.apply_symm_apply, RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq]
-      dsimp only [eqR]
-      rw [RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk, PowerSeries.quotientSpanCRingEquiv_mk]
-  let : Module Rᵢ (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) := Module.compHom (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) eqR.toRingHom
-  have hsmul (c : Rᵢ) (y : Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) : c • y = eqR c • y := rfl
-  have : IsScalarTower Oᵢ⟦X⟧ Rᵢ (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) := ⟨fun a c y ↦ by
-    rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hsmul, hsmul,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, map_mul, eqR.apply_symm_apply,
-      mul_smul]⟩
-  have : CompatibleSMul Oᵢ⟦X⟧ Rᵢ Rᵢ (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) :=
-    CompatibleSMul.of_algebraMap_surjective Rᵢ (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) eqR.symm.surjective
-  let eunbase : (Rᵢ ⊗[O⟦X⟧] M) ≃ₗ[Rᵢ] (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) :=
-    (AlgebraTensorModule.cancelBaseChange O⟦X⟧ Oᵢ⟦X⟧ Rᵢ Rᵢ M).symm.trans
-      (TensorProduct.lidOfCompatibleSMul Oᵢ⟦X⟧ Rᵢ (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M))
-  have heunbase (a : Oᵢ⟦X⟧) (y : Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) :
-      eunbase.symm (a • y) = eqR.symm a • eunbase.symm y := by
-    rw [← eunbase.symm.map_smul, hsmul, eqR.apply_symm_apply]
+    (Ideal.quotEquivOfEq (PowerSeries.span_one_sub_C e)).trans
+      (PowerSeries.quotientSpanCRingEquiv (1 - e))
+  have : RingHomInvPair (eqR.symm : Oᵢ⟦X⟧ →+* Rᵢ) (eqR : Rᵢ →+* Oᵢ⟦X⟧) :=
+    RingHomInvPair.of_ringEquiv_symm eqR
+  have : RingHomInvPair (eqR : Rᵢ →+* Oᵢ⟦X⟧) (eqR.symm : Oᵢ⟦X⟧ →+* Rᵢ) :=
+    RingHomInvPair.of_ringEquiv eqR
+  let eBase : (Oᵢ⟦X⟧ ⊗[O⟦X⟧] M) ≃ₛₗ[(eqR.symm : Oᵢ⟦X⟧ →+* Rᵢ)] (Rᵢ ⊗[O⟦X⟧] M) :=
+    LinearEquiv.baseChangeₛₗ (LinearEquiv.refl O⟦X⟧ M) fun f ↦ eqR.symm_apply_eq.mpr <| by
+      dsimp only [Rᵢ, eqR]
+      rw [RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq, RingEquiv.trans_apply,
+        Ideal.quotEquivOfEq_mk, PowerSeries.quotientSpanCRingEquiv_mk]
+      rfl
+  -- Step 3: transport the minimal square presentation across `eqR.symm` and `eBase`.
   let : IsLocalRing Rᵢ := hlocR
   obtain ⟨A, π, hπ, hmin, hrange⟩ :=
-    TauCeti.exists_minimalSquarePresentation_of_ringEquiv eqR.symm eunbase.symm.toAddEquiv
-      heunbase Bᵢ πᵢ hπᵢ hminᵢ hrangeᵢ
+    TauCeti.exists_minimalSquarePresentation_of_ringEquiv eqR.symm eBase.toAddEquiv
+      eBase.map_smulₛₗ Bᵢ πᵢ hπᵢ hminᵢ hrangeᵢ
   exact ⟨r, (TauCeti.IsLocalRing.finrank_residueField_tensorProduct_eq_of_minimalCover
     π hπ hmin).symm, A, π, hπ, hmin, hrange⟩
 
@@ -598,9 +592,7 @@ theorem controlledSquarePresentation_cofinal {M : Type*} [AddCommGroup M] [Modul
   refine TauCeti.IsQuadraticallyPresented.of_completeOrthogonalIdempotents (he.map C) fun i ↦ ?_
   have hlocR : IsLocalRing (O⟦X⟧ ⧸ Ideal.span {1 - C (e i)}) :=
     letI := hloc i
-    letI := PowerSeries.isLocalRing_quotient_span_C (1 - e i)
-    have hspan : Ideal.span {1 - C (e i)} = Ideal.span {C (1 - e i)} := by simp [map_sub, map_one]
-    (Ideal.quotEquivOfEq hspan).symm.isLocalRing
+    PowerSeries.isLocalRing_quotient_span_one_sub_C (e i)
   obtain ⟨r, _, A, π, hπ, _, hrange⟩ :=
     controlledSquarePresentation_local_factor (p := p) hcof (e i) (hloc i) hlocR
   exact TauCeti.IsQuadraticallyPresented.of_exact (Pi.basisFun _ (Fin r)) (Pi.basisFun _ (Fin r))
@@ -652,9 +644,7 @@ theorem controlledSquarePresentation_projective_cofinal {M : Type*} [AddCommGrou
     TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_quotient O
   let hlocR : ∀ i, IsLocalRing (O⟦X⟧ ⧸ Ideal.span {1 - C (e i)}) := fun i ↦
     letI := hloc i
-    letI := PowerSeries.isLocalRing_quotient_span_C (1 - e i)
-    have hspan : Ideal.span {1 - C (e i)} = Ideal.span {C (1 - e i)} := by simp [map_sub, map_one]
-    (Ideal.quotEquivOfEq hspan).symm.isLocalRing
+    PowerSeries.isLocalRing_quotient_span_one_sub_C (e i)
   choose r hr A π hπ hmin hrange using fun i ↦
     controlledSquarePresentation_local_factor (p := p) hcof (e i) (hloc i) (hlocR i)
   obtain ⟨hfin, hproj, Φ, g, hg_surj, hrange_eq, hker_g⟩ :=

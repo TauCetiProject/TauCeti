@@ -9,12 +9,14 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.RingTheory.TensorProduct.Pi
 
 /-!
 # A complete family of orthogonal idempotents decomposes every module
@@ -65,6 +67,11 @@ hypothesis in the intended applications.
   corner of an `A`-submodule containing `eM` is `eM`.
 * `TauCeti.smulTopRetraction e`: multiplication by `e` as a map `M → e • M`; for an idempotent
   `e` it retracts `M` onto the piece `e • M` (`IsIdempotentElem.smulTopRetraction_comp_subtype`).
+* `TauCeti.moduleEquivPiOfCompleteOrthogonalIdempotents`,
+  `TauCeti.freeEquivPiOfCompleteOrthogonalIdempotents`: over a commutative ring `R`, the
+  decompositions `M ≃ₗ[R] Π i, (R ⧸ (1 - eᵢ)) ⊗[R] M` and
+  `(Fin m → R) ≃ₗ[R] Π i, (Fin m → R ⧸ (1 - eᵢ))` induced by a complete orthogonal family of
+  idempotents.
 
 ## Main results
 
@@ -81,6 +88,9 @@ hypothesis in the intended applications.
 * `IsIdempotentElem.projective_smul_top`, `IsIdempotentElem.flat_smul_top`,
   `TauCeti.finite_smul_top`: the piece `e • M` is a direct summand, so it inherits projectivity,
   flatness and finiteness from `M`.
+* `TauCeti.finite_projective_pi_fun_of_completeOrthogonalIdempotents`: the product
+  `Π i, (Fin (r i) → R ⧸ (1 - eᵢ))` of componentwise finite free modules is finite projective over
+  `R`.
 * `TauCeti.finrank_eq_sum_finrank_smul_top`: for a module finite-dimensional over a division
   ring `S`, the dimensions of the pieces add up to the dimension of the module.
 * `IsIdempotentElem.instModuleCornerSmulTop`: for a single idempotent `e`, the piece `e • M` is a
@@ -104,7 +114,7 @@ Ch. I.4.
 
 public section
 
-open scoped DirectSum Pointwise
+open scoped DirectSum Pointwise TensorProduct
 
 namespace IsIdempotentElem
 
@@ -426,6 +436,80 @@ theorem IsIndecomposableModule.existsUnique_forall_smul_eq_self (hM : IsIndecomp
     _ = 0 := by rw [smul_smul, he.ortho hji, zero_smul]
 
 end Indecomposable
+
+section PiQuotient
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The `R`-linear equivalence `M ≃ₗ[R] Π i, (R ⧸ (1 - e i)) ⊗[R] M` induced by a complete
+orthogonal family of idempotents `e`. -/
+noncomputable def moduleEquivPiOfCompleteOrthogonalIdempotents {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) :
+    M ≃ₗ[R] ∀ i, (R ⧸ Ideal.span {1 - e i}) ⊗[R] M :=
+  open scoped Classical in
+  (TensorProduct.lid R M).symm ≪≫ₗ
+    TensorProduct.congr
+      (AlgEquiv.ofBijective (AlgHom.pi fun _ ↦ Ideal.Quotient.mkₐ R _)
+        he.bijective_pi).toLinearEquiv
+      (LinearEquiv.refl R M) ≪≫ₗ
+    TensorProduct.piLeft (R := R) (N := M) (fun i ↦ R ⧸ Ideal.span {1 - e i})
+
+@[simp]
+theorem moduleEquivPiOfCompleteOrthogonalIdempotents_apply {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (x : M) (i : ι) :
+    moduleEquivPiOfCompleteOrthogonalIdempotents he x i = 1 ⊗ₜ[R] x := by
+  simp [moduleEquivPiOfCompleteOrthogonalIdempotents]
+
+/-- The `R`-linear equivalence `(Fin m → R) ≃ₗ[R] Π i, (Fin m → R ⧸ (1 - e i))` induced by a
+complete orthogonal family of idempotents `e`. -/
+noncomputable def freeEquivPiOfCompleteOrthogonalIdempotents {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (m : ℕ) :
+    (Fin m → R) ≃ₗ[R] ∀ i, (Fin m → R ⧸ Ideal.span {1 - e i}) :=
+  let eRing := AlgEquiv.ofBijective (AlgHom.pi fun _ ↦ Ideal.Quotient.mkₐ R _) he.bijective_pi
+  { toFun := fun f i j ↦ Ideal.Quotient.mk (Ideal.span {1 - e i}) (f j)
+    map_add' := fun _ _ ↦ funext fun _ ↦ funext fun _ ↦ map_add _ _ _
+    map_smul' := fun c f ↦ funext fun i ↦ funext fun j ↦ by
+      simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Algebra.smul_def,
+        Ideal.Quotient.algebraMap_eq, map_mul]
+    invFun := fun g j ↦ eRing.symm fun i ↦ g i j
+    left_inv := fun f ↦ funext fun j ↦ eRing.symm_apply_apply (f j)
+    right_inv := fun g ↦ funext fun i ↦ funext fun j ↦
+      congrFun (eRing.apply_symm_apply fun k ↦ g k j) i }
+
+/-- For a complete orthogonal family of idempotents `eᵢ`, the product of componentwise finite free
+modules `Π i, (Fin (r i) → R ⧸ (1 - eᵢ))` is finitely generated and projective over `R`, as a
+retract of `R^m` (`m = sup r`). -/
+theorem finite_projective_pi_fun_of_completeOrthogonalIdempotents {ι : Type*} [Fintype ι]
+    {e : ι → R} (he : CompleteOrthogonalIdempotents e) (r : ι → ℕ) :
+    let P := ∀ i : ι, (Fin (r i) → R ⧸ Ideal.span {1 - e i})
+    Module.Finite R P ∧ Module.Projective R P := by
+  classical
+  let Rᵢ : ι → Type _ := fun i ↦ R ⧸ Ideal.span {1 - e i}
+  let P := ∀ i : ι, (Fin (r i) → Rᵢ i)
+  let m : ℕ := Finset.univ.sup r
+  let eFree := freeEquivPiOfCompleteOrthogonalIdempotents he m
+  let proj : (∀ i, Fin m → Rᵢ i) →ₗ[R] P :=
+    { toFun := fun f i j ↦ f i (Fin.castLE (Finset.le_sup (Finset.mem_univ i)) j)
+      map_add' := fun _ _ ↦ funext fun _ ↦ funext fun _ ↦ rfl
+      map_smul' := fun _ _ ↦ funext fun _ ↦ funext fun _ ↦ rfl }
+  let incl : P →ₗ[R] (∀ i, Fin m → Rᵢ i) :=
+    { toFun := fun f i k ↦ if h : k.val < r i then f i ⟨k.val, h⟩ else 0
+      map_add' := fun _ _ ↦ funext fun i ↦ funext fun k ↦ by
+        dsimp only [P] at *
+        by_cases h : k.val < r i <;> simp [h]
+      map_smul' := fun _ _ ↦ funext fun i ↦ funext fun k ↦ by
+        dsimp only [P] at *
+        by_cases h : k.val < r i <;> simp [h] }
+  have hpi : proj ∘ₗ incl = LinearMap.id :=
+    LinearMap.ext fun _ ↦ funext fun _ ↦ funext fun _ ↦ by simp [proj, incl]
+  exact ⟨Module.Finite.of_surjective (proj ∘ₗ eFree.toLinearMap)
+      ((show Function.Surjective proj from fun y ↦ ⟨incl y, LinearMap.congr_fun hpi y⟩).comp
+        eFree.surjective),
+    Module.Projective.of_split (eFree.symm.toLinearMap ∘ₗ incl) (proj ∘ₗ eFree.toLinearMap) <|
+      LinearMap.ext fun f ↦ by
+        simpa [LinearMap.comp_apply, eFree.apply_symm_apply] using LinearMap.congr_fun hpi f⟩
+
+end PiQuotient
 
 end TauCeti
 

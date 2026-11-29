@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FittingIdeal.Determinant
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.RingTheory.Ideal.RegularPrincipal
 
@@ -59,8 +60,10 @@ ideal `I` of a Dedekind domain, `I → R → R ⧸ I → 0` is such a presentati
 
 * `TauCeti.IsQuadraticallyPresented.nonempty`: extracting a `QuadraticPresentation` witness.
 * `TauCeti.QuadraticPresentation.fittingIdeal_eq`: `Fitt₀(N) = (det φ)`.
-* `TauCeti.QuadraticPresentation.det_mem_nonZeroDivisors_of_fittingIdeal_eq_span`: if
-  `Fitt₀(N) = (x)` with `x ∈ nonZeroDivisors R`, then `det φ ∈ nonZeroDivisors R`.
+* `TauCeti.QuadraticPresentation.det_mem_nonZeroDivisors_of_fittingIdeal_eq_span`,
+  `TauCeti.QuadraticPresentation.det_mem_nonZeroDivisors_of_mem_fittingIdeal`,
+  `TauCeti.QuadraticPresentation.injective_toLin'_of_det_mem_nonZeroDivisors`: regularity of
+  elements in `Fitt₀(N)` passes to `det φ` and implies injectivity of the relation map.
 * `TauCeti.QuadraticPresentation.baseChange_rel`: the base change of a presentation by `φ` is
   presented by the image of `φ`.
 * `TauCeti.isQuadraticallyPresented_iff_exists_linearEquiv`: `N` is quadratically presented iff
@@ -162,6 +165,22 @@ theorem det_mem_nonZeroDivisors_of_fittingIdeal_eq_span [Module.Finite R N] {x :
     P.rel.det ∈ nonZeroDivisors R :=
   Ideal.mem_nonZeroDivisors_of_span_eq_of_mem_spanSubmonoid
     (hfitt ▸ Ideal.span_singleton_mem_spanSubmonoid hx) P.fittingIdeal_eq.symm
+
+/-- If the zeroth Fitting ideal of a quadratically presented module contains a non-zero-divisor,
+then the relation determinant is itself a non-zero-divisor (since it divides every element of
+`Fitt₀(N)`). -/
+theorem det_mem_nonZeroDivisors_of_mem_fittingIdeal [Module.Finite R N]
+    {d : R} (hd : d ∈ fittingIdeal R N 0) (hreg : d ∈ nonZeroDivisors R) :
+    P.rel.det ∈ nonZeroDivisors R := by
+  rw [P.fittingIdeal_eq, Ideal.mem_span_singleton] at hd
+  obtain ⟨c, rfl⟩ := hd
+  exact (mul_mem_nonZeroDivisors.mp hreg).1
+
+/-- If the determinant of the relation matrix of a quadratic presentation is a non-zero-divisor,
+then the relation map `R^m → R^m` is injective. -/
+theorem injective_toLin'_of_det_mem_nonZeroDivisors (hdet : P.rel.det ∈ nonZeroDivisors R) :
+    Function.Injective (Matrix.toLin' P.rel) :=
+  fun _ _ hvw ↦ Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hdet hvw
 
 /-- A quadratically presented module is the cokernel of its relation matrix. -/
 def cokernelEquiv : ((Fin P.size → R) ⧸ LinearMap.range (Matrix.toLin' P.rel)) ≃ₗ[R] N :=
@@ -269,6 +288,13 @@ def ofExact {m : ℕ} (hm : 0 < m) (b₁ : Basis (Fin m) R P₁) (b₀ : Basis (
       LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), LinearMap.ker_comp,
       LinearMap.exact_iff.1 hf, Submodule.map_equiv_eq_comap_symm]
 
+/-- The generator map of `ofExact` evaluates `π` at the linear combination given by `b₀`. -/
+theorem ofExact_gen_apply {m : ℕ} (hm : 0 < m) (b₁ : Basis (Fin m) R P₁)
+    (b₀ : Basis (Fin m) R P₀) {f : P₁ →ₗ[R] P₀} {π : P₀ →ₗ[R] N} (hf : Function.Exact f π)
+    (hπ : Function.Surjective π) (v : Fin m → R) :
+    (ofExact hm b₁ b₀ hf hπ).gen v = π (b₀.equivFun.symm v) :=
+  rfl
+
 variable (S : Type*) [CommRing S] [Algebra R S]
 
 /-- The base change `S ⊗ R^m → S ⊗ R^m → S ⊗ N → 0` of a quadratic presentation, in the bases
@@ -371,7 +397,9 @@ theorem ofPad_gen_apply {r m : ℕ} (hrm : r ≤ m) (hm : 0 < m) (A : Matrix (Fi
     finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel' hrm))
   have hinl (i : Fin r) : e (Sum.inl i) = Fin.castLE hrm i := rfl
   let b := ((Pi.basisFun R (Fin r)).prod (Pi.basisFun R (Fin (m - r)))).reindex e
-  have hgen : (ofPad hrm hm A π hπ hrange).gen v = π (b.equivFun.symm v).1 := rfl
+  have hgen : (ofPad hrm hm A π hπ hrange).gen v = π (b.equivFun.symm v).1 := by
+    dsimp only [ofPad]
+    exact ofExact_gen_apply hm b b _ _ v
   rw [hgen, Basis.equivFun_symm_apply]
   have hsum : (∑ k : Fin m, v k • b k).1 = fun i : Fin r ↦ v (Fin.castLE hrm i) := by
     rw [← e.sum_comp (fun k ↦ v k • b k)]

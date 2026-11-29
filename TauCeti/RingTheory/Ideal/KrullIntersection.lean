@@ -146,7 +146,9 @@ theorem le_of_forall_map_quotientMk_le [IsNoetherianRing R] {J : Ideal R}
   rw [← J.iInf_sup_pow_eq_of_le_jacobson hJ L]
   refine le_iInf fun N ↦ ?_
   obtain ⟨i, hi⟩ := hcof N
-  exact (map_quotientMk_le_map_quotientMk_iff.mp (h i)).trans (sup_le_sup_left hi L)
+  have hle := Ideal.map_le_iff_le_comap.mp (h i)
+  rw [Ideal.comap_map_quotientMk, sup_comm] at hle
+  exact hle.trans (sup_le_sup_left hi L)
 
 /-- **Closed-ideal equality detection.** In a Noetherian ring `R`, let `J ≤ Ring.jacobson R` and
 let `{Kᵢ}` be a family of ideals cofinal in the powers of `J`. Two ideals of `R` with equal images

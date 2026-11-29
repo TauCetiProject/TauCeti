@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.Ideal.KrullIntersection
 
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Idempotents.Quotient.Span
 
 /-!
 # Closed-ideal detection and Fitting continuity
@@ -35,8 +36,6 @@ detection along a complete orthogonal family of idempotents
 
 ## Main results
 
-* `Ideal.eq_iff_forall_map_quotientMk_one_sub_eq`: componentwise ideal equality along a complete
-  orthogonal family of idempotents.
 * `TauCeti.fittingIdeal_quotientSMulTop`: `Fitt_k(M ⧸ I M) = Fitt_k(M) (R ⧸ I)`.
 * `TauCeti.fittingIdeal_eq_of_forall_baseChange_quotient_eq`,
   `TauCeti.fittingIdeal_eq_of_forall_quotientSMulTop_eq`: Fitting continuity along cofinal
@@ -55,39 +54,6 @@ public section
 noncomputable section
 
 open TensorProduct
-
-namespace Ideal
-
-variable {R : Type*} [CommRing R]
-
-/-- Ideals of a ring with a complete orthogonal family of idempotents `e` are equal if and only if
-they have equal images in every quotient `R ⧸ (1 - e i)`. -/
-theorem eq_iff_forall_map_quotientMk_one_sub_eq {ι : Type*} [Fintype ι] {e : ι → R}
-    (he : CompleteOrthogonalIdempotents e) {I L : Ideal R} :
-    I = L ↔ ∀ i, I.map (Ideal.Quotient.mk (Ideal.span {1 - e i})) =
-      L.map (Ideal.Quotient.mk (Ideal.span {1 - e i})) := by
-  refine ⟨fun h _ ↦ congrArg _ h, fun h ↦ ?_⟩
-  let φ : R ≃+* ∀ i, R ⧸ Ideal.span {1 - e i} :=
-    (AlgEquiv.ofBijective (AlgHom.pi fun _ ↦ Ideal.Quotient.mkₐ R _) he.bijective_pi).toRingEquiv
-  refine φ.idealComapOrderIso.symm.injective (Ideal.piOrderIso.injective (funext fun i ↦ ?_))
-  -- By definition, `Ideal.piOrderIso` sends an ideal `J` to `i ↦ J.map (Pi.evalRingHom _ i)`.
-  have hpi (J : Ideal (∀ i, R ⧸ Ideal.span {1 - e i})) (i : ι) :
-      Ideal.piOrderIso J i = J.map (Pi.evalRingHom _ i) := rfl
-  have hφx (x : R) : φ x i = Ideal.Quotient.mk (Ideal.span {1 - e i}) x := rfl
-  have hmap (J : Ideal R) :
-      (J.map φ).map (Pi.evalRingHom _ i) = J.map (Ideal.Quotient.mk (Ideal.span {1 - e i})) := by
-    refine le_antisymm ?_ (Ideal.map_le_iff_le_comap.2 fun x hx ↦ ?_)
-    · rw [Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
-      intro x hx
-      simpa only [Ideal.mem_comap, Pi.evalRingHom_apply, hφx] using
-        Ideal.mem_map_of_mem (Ideal.Quotient.mk (Ideal.span {1 - e i})) hx
-    · simpa only [Ideal.mem_comap, Pi.evalRingHom_apply, ← hφx] using
-        Ideal.mem_map_of_mem (Pi.evalRingHom _ i) (Ideal.mem_map_of_mem φ hx)
-  rw [hpi, hpi, RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.idealComapOrderIso_symm_apply,
-    hmap, hmap]
-  exact h i
-
-end Ideal
 
 namespace TauCeti
 
@@ -154,9 +120,10 @@ theorem fittingIdeal_eq_of_pi {ι : Type*} [Finite ι] {S : ι → Type*} [∀ i
       fittingIdeal (S i) (S i ⊗[∀ j, S j] N) k = L.map (Pi.evalRingHom S i)) :
     fittingIdeal (∀ i, S i) N k = L := by
   refine Ideal.piOrderIso.injective (funext fun i ↦ ?_)
-  -- By definition, `Ideal.piOrderIso` sends an ideal `J` to `i ↦ J.map (Pi.evalRingHom S i)`.
-  have hpi (J : Ideal (∀ i, S i)) (i : ι) : Ideal.piOrderIso J i = J.map (Pi.evalRingHom S i) := rfl
   let : Algebra (∀ j, S j) (S i) := (Pi.evalRingHom S i).toAlgebra
-  simpa only [hpi, fittingIdeal_baseChange, RingHom.algebraMap_toAlgebra] using h i
+  have hpi (J : Ideal (∀ j, S j)) : Ideal.piOrderIso J i = J.map (Pi.evalRingHom S i) := by
+    simp [Ideal.piOrderIso]
+  rw [hpi, hpi]
+  simpa only [fittingIdeal_baseChange, RingHom.algebraMap_toAlgebra] using h i
 
 end TauCeti

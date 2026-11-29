@@ -58,13 +58,16 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `LinearMap.apply_mem_of_mem_smul_top`: a linear functional carries `I • M` into `I`.
 * `LinearMap.apply_mem_smul_top_of_mem_smul_top`: a linear map in `I • Hom(M, N)` has values in
   `I • N`.
-* `LinearMap.smul_ker_le_map_ker_comp`, `LinearMap.smul_top_le_range_comp`: if `K` kills the
-  cokernel of `φ`, it multiplies `ker l` into the image of `ker (l ∘ φ)`, and it kills the
-  cokernel of `l ∘ φ` for surjective `l`.
+* `LinearMap.smul_ker_le_map_ker_comp`, `LinearMap.smul_top_le_range_comp`,
+  `LinearMap.exists_mem_smul_top_sub_mem_ker`: if `K` kills the cokernel of `φ`, it multiplies
+  `ker l` into the image of `ker (l ∘ φ)`, and it kills the cokernel of `l ∘ φ` for surjective `l`;
+  for a surjective linear map `π`, any preimage of an element of `I • N` differs from an element of
+  `I • M` by an element of `ker π`.
 * `Module.Basis.mem_smul_top_iff`: for a module with a basis, `I • M` consists of the vectors
   whose coordinates all lie in `I`.
-* `Ideal.mem_smul_top_pi_iff`: in a finite product, `I • ∏ i, N i` consists of the families whose
-  components lie in `I • N i`.
+* `Ideal.mem_smul_top_pi_iff`, `Ideal.mem_smul_top_fun_iff`: in a finite product, `I • ∏ i, N i`
+  consists of the families whose components lie in `I • N i`, and `I • (ι → R)` consists of the
+  tuples whose entries lie in `I`.
 * `Module.Basis.mem_smul_top_linearMap_iff`: for `M` with a finite basis, `I • Hom(M, N)` consists
   of the linear maps whose values on the basis lie in `I • N`.
 * `Ideal.span_insert_eq_top_of_subset`: a generating set `S` may be replaced by a set `S'`, both
@@ -608,6 +611,17 @@ theorem smul_top_le_range_comp {φ : P →ₗ[R] M} {K : Ideal R}
   rw [range_comp, ← range_eq_top.mpr hl, range_eq_map l, ← map_smul'']
   exact map_mono hφ
 
+/-- If `π : M →ₗ[R] N` is surjective and `π x ∈ I • ⊤`, then `x` differs from some `w ∈ I • ⊤` by
+an element of `ker π`. -/
+theorem exists_mem_smul_top_sub_mem_ker {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {I : Ideal R} {π : M →ₗ[R] N} (hπ : Function.Surjective π)
+    {x : M} (hx : π x ∈ I • (⊤ : Submodule R N)) :
+    ∃ w ∈ I • (⊤ : Submodule R M), x - w ∈ LinearMap.ker π := by
+  have hmem : π x ∈ (I • (⊤ : Submodule R M)).map π := by
+    rwa [Submodule.map_smul'', Submodule.map_top, LinearMap.range_eq_top.mpr hπ]
+  obtain ⟨w, hw, hwx⟩ := hmem
+  exact ⟨w, hw, by rw [LinearMap.mem_ker, map_sub, hwx, sub_self]⟩
+
 end LinearMap
 
 namespace Module.Basis
@@ -640,6 +654,12 @@ theorem mem_smul_top_pi_iff (I : Ideal R) [Finite ι] {v : ∀ i, N i} :
   · rw [← Finset.univ_sum_single v]
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_top_le_comap_smul_top I (LinearMap.single R N i) (hv i)
+
+/-- In a finite power `ι → R`, `I • (ι → R)` consists of the tuples all of whose entries lie in
+`I`. -/
+theorem mem_smul_top_fun_iff (I : Ideal R) [I.IsTwoSided] [Finite ι] {v : ι → R} :
+    v ∈ I • (⊤ : Submodule R (ι → R)) ↔ ∀ i, v i ∈ I := by
+  simp only [mem_smul_top_pi_iff, Ideal.smul_eq_mul, Ideal.mul_top]
 
 end Ideal
 
