@@ -616,6 +616,44 @@ theorem toModuleFunctorOfFunctorIso_inv_app (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u}
     (toModuleFunctorOfFunctorIso G).inv.app (op n) = 𝟙 _ :=
   rfl
 
+/-- Elementwise action of `(toModuleFunctorOfFunctorIso G).hom` on coordinates, identifying the
+carrier of `ModuleCat.of ℤ ((ofFunctor G).obj n)` with
+`(G ⋙ AddCommGrpCat.toIntModule).obj (op n)`. -/
+private theorem toModuleFunctorOfFunctorIso_hom_app_apply (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u}) (n : ℕ)
+    (x : (ofFunctor G).toModuleFunctor.obj (op n)) :
+    (((toModuleFunctorOfFunctorIso G).hom.app (op n)).hom x :
+        (G ⋙ AddCommGrpCat.toIntModule).obj (op n)) =
+      (x : (ofFunctor G).obj n) :=
+  -- `(toModuleFunctorOfFunctorIso G).hom.app (op n)` is `𝟙 _`, and the carriers of `ofFunctor G`,
+  -- `toModuleFunctor`, and `G ⋙ AddCommGrpCat.toIntModule` are definitionally `G.obj (op n)`.
+  rfl
+
+/-- Elementwise action of `(toModuleFunctorOfFunctorIso G).inv` on coordinates, identifying the
+carrier of `(G ⋙ AddCommGrpCat.toIntModule).obj (op n)` with `(ofFunctor G).obj n`. -/
+private theorem toModuleFunctorOfFunctorIso_inv_app_apply (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u}) (n : ℕ)
+    (x : (G ⋙ AddCommGrpCat.toIntModule).obj (op n)) :
+    (((toModuleFunctorOfFunctorIso G).inv.app (op n)).hom x : (ofFunctor G).obj n) =
+      (x : (G ⋙ AddCommGrpCat.toIntModule).obj (op n)) :=
+  -- `(toModuleFunctorOfFunctorIso G).inv.app (op n)` is `𝟙 _`, and both carriers are
+  -- `G.obj (op n)`.
+  rfl
+
+private theorem linearEquiv_toAddEquiv_apply {R : Type*} [Semiring R] {M N : Type*}
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N]
+    (e : M ≃ₗ[R] N) (x : M) : e.toAddEquiv x = e x :=
+  rfl
+
+private theorem linearEquiv_toAddEquiv_symm_apply {R : Type*} [Semiring R] {M N : Type*}
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N]
+    (e : M ≃ₗ[R] N) (y : N) : e.toAddEquiv.symm y = e.symm y :=
+  rfl
+
+private theorem toIntModule_map_apply_ofFunctor {G H : ℕᵒᵖ ⥤ AddCommGrpCat.{u}} (η : G ⟶ H)
+    (n : ℕ) (x : (ofFunctor G).obj n) :
+    ((Functor.whiskerRight η AddCommGrpCat.toIntModule).app (op n)).hom x =
+      ((η.app (op n)).hom x : (ofFunctor H).obj n) :=
+  AddCommGrpCat.toIntModule_map_apply (η.app (op n)) x
+
 /-- The limit of `ofFunctor G` identifies additively with
 `ModuleTower.lim (G ⋙ AddCommGrpCat.toIntModule)`. -/
 def ofFunctorLimEquiv (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u}) :
@@ -628,26 +666,21 @@ theorem coe_ofFunctorLimEquiv_apply (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u}) (a : (
     (n : ℕ) :
     (ofFunctorLimEquiv G a : ModuleTower.Product (G ⋙ AddCommGrpCat.toIntModule)) n =
       (a : ∀ k, (ofFunctor G).obj k) n := by
-  rw [ofFunctorLimEquiv, AddEquiv.trans_apply]
-  change ((ModuleTower.limEquivOfIso (toModuleFunctorOfFunctorIso G))
-    ((ofFunctor G).limComparison a) : ModuleTower.Product (G ⋙ AddCommGrpCat.toIntModule)) n = _
-  rw [ModuleTower.limEquivOfIso_apply, ModuleTower.coe_limMap_apply,
-    ModuleTower.productMap_apply, toModuleFunctorOfFunctorIso_hom_app]
-  rfl
+  conv_lhs =>
+    rw [ofFunctorLimEquiv, AddEquiv.trans_apply, linearEquiv_toAddEquiv_apply,
+      ModuleTower.limEquivOfIso_apply, ModuleTower.coe_limMap_apply, ModuleTower.productMap_apply]
+  rw [toModuleFunctorOfFunctorIso_hom_app_apply, coe_limComparison_apply, productEquiv_apply]
 
 @[simp]
 theorem coe_ofFunctorLimEquiv_symm_apply (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u})
     (a : ModuleTower.lim (G ⋙ AddCommGrpCat.toIntModule)) (n : ℕ) :
     ((ofFunctorLimEquiv G).symm a : ∀ k, (ofFunctor G).obj k) n =
       (a : ModuleTower.Product (G ⋙ AddCommGrpCat.toIntModule)) n := by
-  rw [ofFunctorLimEquiv, AddEquiv.symm_trans_apply]
-  change ((ofFunctor G).limComparison.symm
-    ((ModuleTower.limEquivOfIso (toModuleFunctorOfFunctorIso G)).symm a) :
-    ∀ k, (ofFunctor G).obj k) n = _
-  rw [coe_limComparison_symm_apply, ModuleTower.limEquivOfIso_symm_apply]
-  have hcoord := congrFun (ModuleTower.coe_limMap_apply (toModuleFunctorOfFunctorIso G).inv a) n
-  rw [ModuleTower.productMap_apply, toModuleFunctorOfFunctorIso_inv_app] at hcoord
-  exact hcoord
+  conv_lhs =>
+    rw [ofFunctorLimEquiv, AddEquiv.symm_trans_apply, linearEquiv_toAddEquiv_symm_apply,
+      coe_limComparison_symm_apply, productEquiv_symm_apply, ModuleTower.limEquivOfIso_symm_apply,
+      ModuleTower.coe_limMap_apply, ModuleTower.productMap_apply]
+  exact toModuleFunctorOfFunctorIso_inv_app_apply G n _
 
 /-- Naturality of `ofFunctorLimEquiv` with respect to a natural transformation `η : G ⟶ H`. -/
 theorem ofFunctorLimEquiv_limMap {G H : ℕᵒᵖ ⥤ AddCommGrpCat.{u}} (η : G ⟶ H)
@@ -658,7 +691,17 @@ theorem ofFunctorLimEquiv_limMap {G H : ℕᵒᵖ ⥤ AddCommGrpCat.{u}} (η : G
   refine Subtype.ext <| funext fun n ↦ ?_
   rw [coe_ofFunctorLimEquiv_apply, ModuleTower.coe_limMap_apply, ModuleTower.productMap_apply,
     coe_ofFunctorLimEquiv_apply, Hom.coe_limMap_apply, Hom.onProduct_apply, Hom.ofNatTrans_app]
-  rfl
+  exact (toIntModule_map_apply_ofFunctor η n _).symm
+
+/-- Naturality of `(ofFunctorLimEquiv _).symm` with respect to a natural transformation
+`η : G ⟶ H`. -/
+theorem ofFunctorLimEquiv_symm_limMap {G H : ℕᵒᵖ ⥤ AddCommGrpCat.{u}} (η : G ⟶ H)
+    (a : ModuleTower.lim (G ⋙ AddCommGrpCat.toIntModule)) :
+    (ofFunctorLimEquiv H).symm
+        (ModuleTower.limMap (Functor.whiskerRight η AddCommGrpCat.toIntModule) a) =
+      (Hom.ofNatTrans η).limMap ((ofFunctorLimEquiv G).symm a) := by
+  refine (ofFunctorLimEquiv H).injective ?_
+  rw [AddEquiv.apply_symm_apply, ofFunctorLimEquiv_limMap, AddEquiv.apply_symm_apply]
 
 /-- The first derived limit of `ofFunctor G` identifies additively with
 `ModuleTower.limOne (G ⋙ AddCommGrpCat.toIntModule)`. -/
@@ -672,34 +715,26 @@ theorem ofFunctorLimOneEquiv_mk (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u}) (a : ∀ n
     ofFunctorLimOneEquiv G (QuotientAddGroup.mk a) =
       (Submodule.Quotient.mk (fun n ↦ (a n : (G ⋙ AddCommGrpCat.toIntModule).obj (op n))) :
         ModuleTower.limOne (G ⋙ AddCommGrpCat.toIntModule)) := by
-  rw [ofFunctorLimOneEquiv, AddEquiv.trans_apply, limOneComparison_mk]
-  change (ModuleTower.limOneEquivOfIso (toModuleFunctorOfFunctorIso G))
-    (Submodule.Quotient.mk ((ofFunctor G).productEquiv a)) = _
-  rw [ModuleTower.limOneEquivOfIso_apply, ModuleTower.limOneMap_mk]
+  conv_lhs =>
+    rw [ofFunctorLimOneEquiv, AddEquiv.trans_apply, linearEquiv_toAddEquiv_apply,
+      limOneComparison_mk, ModuleTower.limOneEquivOfIso_apply, ModuleTower.limOneMap_mk]
   congr 1
   funext n
-  rw [ModuleTower.productMap_apply, toModuleFunctorOfFunctorIso_hom_app]
-  rfl
+  conv_lhs => rw [ModuleTower.productMap_apply, productEquiv_apply]
+  exact toModuleFunctorOfFunctorIso_hom_app_apply G n _
 
 @[simp]
 theorem ofFunctorLimOneEquiv_symm_mk (G : ℕᵒᵖ ⥤ AddCommGrpCat.{u})
     (a : ModuleTower.Product (G ⋙ AddCommGrpCat.toIntModule)) :
     (ofFunctorLimOneEquiv G).symm (Submodule.Quotient.mk a) =
       QuotientAddGroup.mk (fun n ↦ (a n : (ofFunctor G).obj n)) := by
-  rw [ofFunctorLimOneEquiv, AddEquiv.symm_trans_apply]
-  change (ofFunctor G).limOneComparison.symm
-    ((ModuleTower.limOneEquivOfIso (toModuleFunctorOfFunctorIso G)).symm
-      (Submodule.Quotient.mk a)) = _
-  rw [ModuleTower.limOneEquivOfIso_symm_apply, ModuleTower.limOneMap_mk, limOneComparison_symm_mk]
+  conv_lhs =>
+    rw [ofFunctorLimOneEquiv, AddEquiv.symm_trans_apply, linearEquiv_toAddEquiv_symm_apply,
+      ModuleTower.limOneEquivOfIso_symm_apply, ModuleTower.limOneMap_mk, limOneComparison_symm_mk]
   congr 1
   funext n
-  have hcoord : ((ofFunctor G).productEquiv.symm
-      (ModuleTower.productMap (toModuleFunctorOfFunctorIso G).inv a)) n =
-      (a n : (ofFunctor G).obj n) := by
-    change (ModuleTower.productMap (toModuleFunctorOfFunctorIso G).inv a) n = _
-    rw [ModuleTower.productMap_apply, toModuleFunctorOfFunctorIso_inv_app]
-    rfl
-  exact hcoord
+  conv_lhs => rw [productEquiv_symm_apply, ModuleTower.productMap_apply]
+  exact toModuleFunctorOfFunctorIso_inv_app_apply G n _
 
 /-- Naturality of `ofFunctorLimOneEquiv` with respect to a natural transformation `η : G ⟶ H`. -/
 theorem ofFunctorLimOneEquiv_limOneMap {G H : ℕᵒᵖ ⥤ AddCommGrpCat.{u}} (η : G ⟶ H)
@@ -713,9 +748,20 @@ theorem ofFunctorLimOneEquiv_limOneMap {G H : ℕᵒᵖ ⥤ AddCommGrpCat.{u}} (
     (fun n ↦ (a n : (G ⋙ AddCommGrpCat.toIntModule).obj (op n)))).symm
   congr 1
   funext n
-  have hp := ModuleTower.productMap_apply (Functor.whiskerRight η AddCommGrpCat.toIntModule)
-    (fun k ↦ (a k : (G ⋙ AddCommGrpCat.toIntModule).obj (op k))) n
-  exact hp.symm
+  conv_lhs => rw [Hom.onProduct_apply, Hom.ofNatTrans_app]
+  exact (toIntModule_map_apply_ofFunctor η n (a n)).symm.trans
+    (ModuleTower.productMap_apply (Functor.whiskerRight η AddCommGrpCat.toIntModule)
+      (fun k ↦ (a k : (G ⋙ AddCommGrpCat.toIntModule).obj (op k))) n).symm
+
+/-- Naturality of `(ofFunctorLimOneEquiv _).symm` with respect to a natural transformation
+`η : G ⟶ H`. -/
+theorem ofFunctorLimOneEquiv_symm_limOneMap {G H : ℕᵒᵖ ⥤ AddCommGrpCat.{u}} (η : G ⟶ H)
+    (x : ModuleTower.limOne (G ⋙ AddCommGrpCat.toIntModule)) :
+    (ofFunctorLimOneEquiv H).symm
+        (ModuleTower.limOneMap (Functor.whiskerRight η AddCommGrpCat.toIntModule) x) =
+      (Hom.ofNatTrans η).limOneMap ((ofFunctorLimOneEquiv G).symm x) := by
+  refine (ofFunctorLimOneEquiv H).injective ?_
+  rw [AddEquiv.apply_symm_apply, ofFunctorLimOneEquiv_limOneMap, AddEquiv.apply_symm_apply]
 
 end Functor
 

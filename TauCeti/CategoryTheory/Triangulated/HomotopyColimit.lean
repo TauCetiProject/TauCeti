@@ -582,18 +582,21 @@ def milnorObjToLimAdd (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTrian
   (Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm.toAddMonoidHom.comp
     ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht).toAddMonoidHom
 
+/-- Explicit formula for `milnorObjToLimAdd` in terms of `milnorObjToLim`. -/
+theorem milnorObjToLimAdd_apply (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    (u : E.obj (op M)) :
+    E.milnorObjToLimAdd ht u =
+      (Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm
+        ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht u) := by
+  rfl
+
 @[simp]
 theorem coe_milnorObjToLimAdd_apply (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
     (u : E.obj (op M)) (n : ℕ) :
     (E.milnorObjToLimAdd ht u : ∀ k, (Tower.ofFunctor (X.op ⋙ E)).obj k) n =
       E.map (Sigma.ι X.obj n ≫ ψ).op u := by
-  have h1 : (E.milnorObjToLimAdd ht u : ∀ k, (Tower.ofFunctor (X.op ⋙ E)).obj k) n =
-      ((Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm
-        (((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht) u) :
-        ∀ k, (Tower.ofFunctor (X.op ⋙ E)).obj k) n :=
-    rfl
-  exact h1.trans <| (Tower.coe_ofFunctorLimEquiv_symm_apply (X.op ⋙ E) _ n).trans
-    ((E ⋙ AddCommGrpCat.toIntModule.{s}).coe_milnorObjToLim_apply ht u n)
+  rw [milnorObjToLimAdd_apply, Tower.coe_ofFunctorLimEquiv_symm_apply]
+  exact (E ⋙ AddCommGrpCat.toIntModule.{s}).coe_milnorObjToLim_apply ht u n
 
 /-- Naturality of the restriction map `E(M) →+ lim E(Xₙ)` with respect to any morphism of
 Milnor triangles extending a morphism of sequences `α : X ⟶ Y`. -/
@@ -607,9 +610,8 @@ theorem milnorObjToLimAdd_naturality {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : 
       (Tower.Hom.ofNatTrans (Functor.whiskerRight (NatTrans.op α) E)).limMap.comp
         (E.milnorObjToLimAdd htY) := by
   refine AddMonoidHom.ext fun u ↦ Subtype.ext <| funext fun n ↦ ?_
-  have hcomm2 : ψ ≫ φ.hom₃ = φ.hom₂ ≫ ψ' := φ.comm₂
   have hcomm : (Sigma.ι X.obj n ≫ ψ) ≫ φ.hom₃ = α.app n ≫ Sigma.ι Y.obj n ≫ ψ' := by
-    rw [Category.assoc, hcomm2, hφ₂, Sigma.ι_map_assoc]
+    rw [Category.assoc, show ψ ≫ φ.hom₃ = φ.hom₂ ≫ ψ' from φ.comm₂, hφ₂, Sigma.ι_map_assoc]
   have hL : ((E.milnorObjToLimAdd htX).comp (E.map φ.hom₃.op).hom u :
       ∀ k, (Tower.ofFunctor (X.op ⋙ E)).obj k) n =
       E.map (Sigma.ι X.obj n ≫ ψ).op (E.map φ.hom₃.op u) :=
@@ -618,7 +620,9 @@ theorem milnorObjToLimAdd_naturality {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : 
       (E.milnorObjToLimAdd htY) u : ∀ k, (Tower.ofFunctor (X.op ⋙ E)).obj k) n =
       E.map (α.app n).op (E.map (Sigma.ι Y.obj n ≫ ψ').op u) := by
     rw [AddMonoidHom.comp_apply, Tower.Hom.coe_limMap_apply, Tower.Hom.onProduct_apply,
-      Tower.Hom.ofNatTrans_app, E.coe_milnorObjToLimAdd_apply htY u n]
+      Tower.Hom.ofNatTrans_app, Functor.whiskerRight_app, NatTrans.op_app,
+      E.coe_milnorObjToLimAdd_apply htY u n]
+    -- `unop (op n) = n` and `AddCommGrpCat.Hom.hom` agrees with `ConcreteCategory.hom`
     rfl
   exact hL.trans ((E.map_op_apply_eq_of_comp_eq hcomm u).trans hR.symm)
 
@@ -634,6 +638,15 @@ def milnorLimOneToObjAdd (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTr
   ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht).toAddMonoidHom.comp
     (Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).toAddMonoidHom
 
+/-- Explicit formula for `milnorLimOneToObjAdd` in terms of `milnorLimOneToObj`. -/
+theorem milnorLimOneToObjAdd_apply (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E]
+    (z : (Tower.ofFunctor ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).limOne) :
+    E.milnorLimOneToObjAdd ht z =
+      (E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht
+        (Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E) z) := by
+  rfl
+
 @[simp]
 theorem milnorLimOneToObjAdd_mk (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
     [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E]
@@ -643,12 +656,7 @@ theorem milnorLimOneToObjAdd_mk (ht : Triangle.mk X.sequenceDifference ψ δ ∈
         (Submodule.Quotient.mk fun n ↦
           (x n : ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E ⋙
             AddCommGrpCat.toIntModule.{s}).obj (op n))) := by
-  have h1 : E.milnorLimOneToObjAdd ht (QuotientAddGroup.mk x) =
-      (E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht
-        (Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)
-          (QuotientAddGroup.mk x)) :=
-    rfl
-  exact h1.trans (congrArg _ (Tower.ofFunctorLimOneEquiv_mk _ x))
+  rw [milnorLimOneToObjAdd_apply, Tower.ofFunctorLimOneEquiv_mk]
 
 @[simp high]
 theorem milnorLimOneToObjAdd_mk_map (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
@@ -680,26 +688,12 @@ theorem milnorLimOneToObjAdd_naturality {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M'
         (Tower.Hom.ofNatTrans (Functor.whiskerRight
           (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ)))) E)).limOneMap := by
   refine AddMonoidHom.ext fun z ↦ ?_
-  have h1 : (E.map φ.hom₃.op).hom (E.milnorLimOneToObjAdd htY z) =
-      ((E ⋙ AddCommGrpCat.toIntModule.{s}).map φ.hom₃.op).hom
-        ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj htY
-          (Tower.ofFunctorLimOneEquiv ((Y ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E) z)) :=
-    rfl
-  have h2 : E.milnorLimOneToObjAdd htX
-      ((Tower.Hom.ofNatTrans (Functor.whiskerRight
-        (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ)))) E)).limOneMap z) =
-      (E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj htX
-        (ModuleTower.limOneMap (Functor.whiskerRight
-          (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ))))
-            (E ⋙ AddCommGrpCat.toIntModule.{s}))
-          (Tower.ofFunctorLimOneEquiv ((Y ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E) z)) :=
-    congrArg ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj htX)
-      (Tower.ofFunctorLimOneEquiv_limOneMap
-        (Functor.whiskerRight (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ)))) E) z)
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, milnorLimOneToObjAdd_apply,
+    milnorLimOneToObjAdd_apply, Tower.ofFunctorLimOneEquiv_limOneMap]
   have hmod := LinearMap.congr_fun
     ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj_naturality htX htY α φ hφ₁)
     (Tower.ofFunctorLimOneEquiv ((Y ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E) z)
-  exact h1.trans (hmod.trans h2.symm)
+  exact (AddCommGrpCat.toIntModule_map_apply (E.map φ.hom₃.op) _).symm.trans hmod
 
 /-- The composite `lim¹ E((Xₙ)⟦1⟧) → E(M) → lim E(Xₙ)` of the `AddCommGrpCat`-valued Milnor
 sequence is zero. -/
@@ -720,8 +714,9 @@ theorem milnorObjToLimAdd_comp_milnorLimOneToObjAdd
       ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht
         ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht
           (Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E) z)) :
-        ModuleTower.Product (X.op ⋙ E ⋙ AddCommGrpCat.toIntModule.{s})) n :=
-    Tower.coe_ofFunctorLimEquiv_symm_apply (X.op ⋙ E) _ n
+        ModuleTower.Product (X.op ⋙ E ⋙ AddCommGrpCat.toIntModule.{s})) n := by
+    rw [AddMonoidHom.comp_apply, milnorObjToLimAdd_apply, milnorLimOneToObjAdd_apply,
+      Tower.coe_ofFunctorLimEquiv_symm_apply]
   exact hL.trans hcoord
 
 /-- The Milnor short complex `lim¹ E((Xₙ)⟦1⟧) ⟶ E(M) ⟶ lim E(Xₙ)` in `AddCommGrpCat`
@@ -837,7 +832,6 @@ theorem milnorShortComplexAddMap_τ₃ {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' 
 /-- Comparison isomorphism in `ShortComplex AddCommGrpCat` identifying
 `((E ⋙ AddCommGrpCat.toIntModule).milnorShortComplex ht).map (forget₂ (ModuleCat ℤ) AddCommGrpCat)`
 with `E.milnorShortComplexAdd ht`. -/
-@[expose]
 def milnorShortComplexAddIso (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
     [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E] :
     ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorShortComplex ht).map
@@ -848,19 +842,80 @@ def milnorShortComplexAddIso (ht : Triangle.mk X.sequenceDifference ψ δ ∈ di
     (Iso.refl (E.obj (op M)))
     (Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm.toAddCommGrpIso
     (AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun z ↦ by
-      have h1 : ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht)
-          ((Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E))
-            ((Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).symm z)) =
+      have h1 : E.milnorLimOneToObjAdd ht
+            ((Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).symm z) =
           ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht) z :=
-        congrArg ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht)
-          ((Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).apply_symm_apply z)
+        (E.milnorLimOneToObjAdd_apply ht _).trans <|
+          congrArg ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht)
+            ((Tower.ofFunctorLimOneEquiv
+              ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).apply_symm_apply z)
       exact h1)
     (AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun u ↦ by
-      change E.milnorObjToLimAdd ht u =
-        (Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm
-          (((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht) u)
-      rw [milnorObjToLimAdd]
-      rfl)
+      have h1 : E.milnorObjToLimAdd ht u =
+          (Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm
+            (((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht) u) :=
+        E.milnorObjToLimAdd_apply ht u
+      exact h1)
+
+@[simp]
+theorem milnorShortComplexAddIso_hom_τ₁
+    (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E] :
+    (E.milnorShortComplexAddIso ht).hom.τ₁ =
+      AddCommGrpCat.ofHom
+        (X := AddCommGrpCat.of (ModuleTower.limOne
+          (((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E) ⋙ AddCommGrpCat.toIntModule.{s})))
+        (Y := AddCommGrpCat.of (Tower.ofFunctor ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).limOne)
+        ↑(Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).symm := by
+  rfl
+
+@[simp]
+theorem milnorShortComplexAddIso_hom_τ₂
+    (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E] :
+    (E.milnorShortComplexAddIso ht).hom.τ₂ = 𝟙 (E.obj (op M)) := by
+  rfl
+
+@[simp]
+theorem milnorShortComplexAddIso_hom_τ₃
+    (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E] :
+    (E.milnorShortComplexAddIso ht).hom.τ₃ =
+      AddCommGrpCat.ofHom
+        (X := AddCommGrpCat.of (ModuleTower.lim ((X.op ⋙ E) ⋙ AddCommGrpCat.toIntModule.{s})))
+        (Y := AddCommGrpCat.of (Tower.ofFunctor (X.op ⋙ E)).lim)
+        ↑(Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm := by
+  rfl
+
+@[simp]
+theorem milnorShortComplexAddIso_inv_τ₁
+    (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E] :
+    (E.milnorShortComplexAddIso ht).inv.τ₁ =
+      AddCommGrpCat.ofHom
+        (X := AddCommGrpCat.of (Tower.ofFunctor ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).limOne)
+        (Y := AddCommGrpCat.of (ModuleTower.limOne
+          (((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E) ⋙ AddCommGrpCat.toIntModule.{s})))
+        ↑(Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)) := by
+  rfl
+
+@[simp]
+theorem milnorShortComplexAddIso_inv_τ₂
+    (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E] :
+    (E.milnorShortComplexAddIso ht).inv.τ₂ = 𝟙 (E.obj (op M)) := by
+  rfl
+
+@[simp]
+theorem milnorShortComplexAddIso_inv_τ₃
+    (ht : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
+    [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) E] :
+    (E.milnorShortComplexAddIso ht).inv.τ₃ =
+      AddCommGrpCat.ofHom
+        (X := AddCommGrpCat.of (Tower.ofFunctor (X.op ⋙ E)).lim)
+        (Y := AddCommGrpCat.of (ModuleTower.lim ((X.op ⋙ E) ⋙ AddCommGrpCat.toIntModule.{s})))
+        ↑(Tower.ofFunctorLimEquiv (X.op ⋙ E)) := by
+  rfl
 
 /-- Naturality of the comparison isomorphism `milnorShortComplexAddIso` with respect to morphisms
 of Milnor triangles extending `α : X ⟶ Y`. -/
@@ -881,36 +936,18 @@ theorem milnorShortComplexAddIso_naturality {Y : ℕ ⥤ T} [HasCoproduct Y.obj]
         E.milnorShortComplexAddMap htX htY α φ hφ₁ hφ₂ := by
   ext1
   · refine AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun z ↦ ?_
-    have hnat := Tower.ofFunctorLimOneEquiv_limOneMap
-      (Functor.whiskerRight (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ)))) E)
-      ((Tower.ofFunctorLimOneEquiv ((Y ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).symm z)
-    have hinv :=
-      (Tower.ofFunctorLimOneEquiv ((Y ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).apply_symm_apply z
-    have hnat' : Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)
-        ((Tower.Hom.ofNatTrans (Functor.whiskerRight
-          (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ)))) E)).limOneMap
-          ((Tower.ofFunctorLimOneEquiv ((Y ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).symm z)) =
-        ModuleTower.limOneMap (Functor.whiskerRight
-          (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ))))
-            (E ⋙ AddCommGrpCat.toIntModule.{s})) z :=
-      hnat.trans (congrArg _ hinv)
-    exact (congrArg (Tower.ofFunctorLimOneEquiv _).symm hnat').symm.trans
-      (by
-        exact (Tower.ofFunctorLimOneEquiv _).symm_apply_apply _)
-  · rfl
+    simp only [ShortComplex.comp_τ₁, Functor.mapShortComplex_map_τ₁, milnorShortComplexMap_τ₁,
+      milnorShortComplexAddIso_hom_τ₁, milnorShortComplexAddMap_τ₁]
+    exact Tower.ofFunctorLimOneEquiv_symm_limOneMap
+      (Functor.whiskerRight (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ)))) E) z
+  · simp only [ShortComplex.comp_τ₂, Functor.mapShortComplex_map_τ₂, milnorShortComplexMap_τ₂,
+      milnorShortComplexAddIso_hom_τ₂, milnorShortComplexAddMap_τ₂]
+    exact AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦
+      AddCommGrpCat.toIntModule_map_apply (E.map φ.hom₃.op) x
   · refine AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun u ↦ ?_
-    have hnat := Tower.ofFunctorLimEquiv_limMap
-      (Functor.whiskerRight (NatTrans.op α) E)
-      ((Tower.ofFunctorLimEquiv (Y.op ⋙ E)).symm u)
-    have hinv := (Tower.ofFunctorLimEquiv (Y.op ⋙ E)).apply_symm_apply u
-    have hnat' : Tower.ofFunctorLimEquiv (X.op ⋙ E)
-        ((Tower.Hom.ofNatTrans (Functor.whiskerRight (NatTrans.op α) E)).limMap
-          ((Tower.ofFunctorLimEquiv (Y.op ⋙ E)).symm u)) =
-        ModuleTower.limMap (Functor.whiskerRight (NatTrans.op α)
-          (E ⋙ AddCommGrpCat.toIntModule.{s})) u :=
-      hnat.trans (congrArg _ hinv)
-    exact (congrArg (Tower.ofFunctorLimEquiv _).symm hnat').symm.trans
-      ((Tower.ofFunctorLimEquiv _).symm_apply_apply _)
+    simp only [ShortComplex.comp_τ₃, Functor.mapShortComplex_map_τ₃, milnorShortComplexMap_τ₃,
+      milnorShortComplexAddIso_hom_τ₃, milnorShortComplexAddMap_τ₃]
+    exact Tower.ofFunctorLimEquiv_symm_limMap (Functor.whiskerRight (NatTrans.op α) E) u
 
 end Additive
 
@@ -951,12 +988,12 @@ theorem exact_milnorLimOneToObjAdd_milnorObjToLimAdd
     (f₂₃ := E.milnorObjToLimAdd ht)
     (g₁₂ := ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht).toAddMonoidHom)
     (g₂₃ := ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht).toAddMonoidHom)
-    (by
-      rw [milnorLimOneToObjAdd]
-      rfl)
+    (AddMonoidHom.ext (E.milnorLimOneToObjAdd_apply ht))
     (AddMonoidHom.ext fun u ↦
-      ((Tower.ofFunctorLimEquiv (X.op ⋙ E)).apply_symm_apply
-        (((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht) u)).symm)).1 ?_
+      (((Tower.ofFunctorLimEquiv (X.op ⋙ E)).apply_symm_apply
+          (((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht) u)).symm.trans
+        (congrArg (Tower.ofFunctorLimEquiv (X.op ⋙ E))
+          (E.milnorObjToLimAdd_apply ht u).symm)))).1 ?_
   exact (E ⋙ AddCommGrpCat.toIntModule.{s}).exact_milnorLimOneToObj_milnorObjToLim ht
 
 /-- The Milnor sequence `0 ⟶ lim¹ E((Xₙ)⟦1⟧) ⟶ E(M) ⟶ lim E(Xₙ) ⟶ 0` in `AddCommGrpCat` is
