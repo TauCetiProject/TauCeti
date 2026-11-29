@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.HardSphere.Scattering
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.Reflection
 
 /-!
 # Scattering as an orthogonal reflection
@@ -68,21 +69,19 @@ theorem scatter_norm_sq_add (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
 /-- In finite dimension the scattering map has determinant `-1`. -/
 theorem det_scatter [FiniteDimensional ℝ E] (ν : E) (hν : ‖ν‖ = 1) :
     LinearMap.det (scatter ν) = -1 := by
-  let n : WithLp 2 (E × E) := WithLp.toLp 2 (ν, -ν)
-  let L : Submodule ℝ (WithLp 2 (E × E)) := ℝ ∙ n
-  let e : (E × E) ≃ₗ[ℝ] WithLp 2 (E × E) := (WithLp.linearEquiv 2 ℝ (E × E)).symm
-  have he :
-      e.toLinearMap.comp ((scatter ν).comp e.symm.toLinearMap) = Lᗮ.reflection.toLinearMap := by
+  have h : ((innerSL ℝ ν).toLinearMap.comp
+      (LinearMap.fst ℝ E E - LinearMap.snd ℝ E E)) (ν, -ν) = 2 := by
+    simp [inner_add_right, hν]
+    norm_num
+  have hscatter : scatter ν = (Module.reflection h).toLinearMap := by
     apply LinearMap.ext
-    intro x
-    exact toLp_scatter_eq_reflection ν hν (e.symm x)
-  have hne : n ≠ 0 := by
-    intro h
-    have hν0 : ν = 0 := congrArg (fun x : WithLp 2 (E × E) ↦ x.ofLp.1) h
-    simp [hν0] at hν
-  rw [← LinearMap.det_conj _ e, he, Submodule.det_reflection, Submodule.orthogonal_orthogonal]
-  dsimp only [L]
-  rw [finrank_span_singleton hne, pow_one]
+    intro p
+    rcases p with ⟨v, w⟩
+    simp [scatter_apply, Module.reflection, Module.preReflection_apply, smul_neg,
+      sub_neg_eq_add, real_inner_comm ν]
+  rw [hscatter]
+  simpa only [LinearEquiv.coe_det, Units.val_neg, Units.val_one]
+    using congrArg Units.val (Module.det_reflection h)
 
 /-- In finite dimension scattering preserves every additive Haar measure on the velocity pair. -/
 theorem measurePreserving_scatter [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
