@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 
 import Mathlib.Probability.ConditionalProbability
-import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.Portmanteau.ContDiff
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Prod

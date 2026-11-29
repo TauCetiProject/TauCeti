@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
 
 /-!
 # Extreme eigenvalues and weak spectral limits

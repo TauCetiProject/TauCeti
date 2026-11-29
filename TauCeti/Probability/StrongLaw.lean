@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.StrongLaw
--- Public: the statement is about `Measure.infinitePi`.
-public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 public import TauCeti.Probability.Independence.IID

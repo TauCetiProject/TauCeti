@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
 
 /-!
 # Filter operations, law congruence, and Slutsky without separability
@@ -36,9 +37,6 @@ assumptions.
 * `MeasureTheory.tendstoInDistribution_id_iff` — convergence in distribution to the identity on
   `(E, ν)` is pointwise almost-everywhere measurability plus weak convergence of the pushforward
   laws to `ν`.
-* `MeasureTheory.abs_integral_map_sub_le_of_lipschitz` — bound the difference of pushforward
-  integrals of a bounded Lipschitz function in terms of the deviation probability
-  `μ.real {ω | δ ≤ dist (Y ω) (X ω)}`.
 * `MeasureTheory.TendstoInDistribution.congr_of_tendstoInMeasure_dist` and
   `MeasureTheory.TendstoInDistribution.congr_of_tendstoInMeasure_sub` — Slutsky's replacement lemma
   along an arbitrary filter for any pseudometric space or seminormed group with opens-measurable
@@ -46,12 +44,12 @@ assumptions.
 
 ## Source
 
-* `MeasureTheory.abs_integral_map_sub_le_of_lipschitz` and
-  `MeasureTheory.TendstoInDistribution.congr_of_tendstoInMeasure_dist` are adapted from Mathlib's
+* `MeasureTheory.TendstoInDistribution.congr_of_tendstoInMeasure_dist` is adapted from Mathlib's
   proof of `MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub`
   (`Mathlib/MeasureTheory/Function/ConvergenceInDistribution.lean`), splitting the integral on a
-  null-measurable Lipschitz deviation event instead of `{δ ≤ ‖Y - X‖}` and replacing Mathlib's
-  countably generated Lipschitz portmanteau theorem with
+  null-measurable Lipschitz deviation event instead of `{δ ≤ ‖Y - X‖}` (via
+  `MeasureTheory.abs_integral_map_sub_le_of_lipschitz`) and replacing Mathlib's countably generated
+  Lipschitz portmanteau theorem with
   `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter`.
 
 ## References
@@ -161,59 +159,6 @@ theorem tendstoInDistribution_id_iff {l : Filter ι} {X : (i : ι) → Ω i → 
       { forall_aemeasurable := hX
         aemeasurable_limit := measurable_id.aemeasurable
         tendsto := hlim.symm ▸ ht }
-
-/-- For a bounded `L`-Lipschitz function `F : E → ℝ` and a finite measure `μ`, the difference of
-integrals `|∫ x, F x ∂(μ.map Y) - ∫ x, F x ∂(μ.map X)|` is bounded by
-`L * δ * μ.real Set.univ + M * μ.real {ω | δ ≤ dist (Y ω) (X ω)}` without assuming measurability
-of `dist (Y ·) (X ·)`.
-
-Adapted from the integral-difference step of Mathlib's
-`MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub`
-(`Mathlib/MeasureTheory/Function/ConvergenceInDistribution.lean`). -/
-theorem abs_integral_map_sub_le_of_lipschitz
-    {E Ω : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
-    {X Y : Ω → E} (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ)
-    {F : E → ℝ} {M : ℝ} (hF_bd : ∀ x y, dist (F x) (F y) ≤ M)
-    {L : NNReal} (hF_lip : LipschitzWith L F) {δ : ℝ} (hδ : 0 < δ) :
-    |∫ x, F x ∂(μ.map Y) - ∫ x, F x ∂(μ.map X)| ≤
-      (L : ℝ) * δ * μ.real Set.univ + M * μ.real {ω | δ ≤ dist (Y ω) (X ω)} := by
-  rcases isEmpty_or_nonempty Ω with hΩ | ⟨⟨ω₀⟩⟩
-  · simp [Measure.eq_zero_of_isEmpty μ]
-  have hM_nonneg : 0 ≤ M := dist_nonneg.trans (hF_bd (X ω₀) (X ω₀))
-  have hF_meas : Measurable F := hF_lip.continuous.measurable
-  let f : BoundedContinuousFunction E ℝ := ⟨⟨F, hF_lip.continuous⟩, ⟨M, hF_bd⟩⟩
-  have h_int_Y : Integrable (fun ω ↦ F (Y ω)) μ := (f.integrable (μ.map Y)).comp_aemeasurable hY
-  have h_int_X : Integrable (fun ω ↦ F (X ω)) μ := (f.integrable (μ.map X)).comp_aemeasurable hX
-  rw [integral_map hY hF_meas.stronglyMeasurable.aestronglyMeasurable,
-    integral_map hX hF_meas.stronglyMeasurable.aestronglyMeasurable,
-    ← integral_sub h_int_Y h_int_X, ← Real.norm_eq_abs]
-  -- Split `Ω` along the measurable threshold `L * δ < ‖F (Y ω) - F (X ω)‖`.
-  let S : Set Ω := {ω | (L : ℝ) * δ < ‖F (Y ω) - F (X ω)‖}
-  have hS : NullMeasurableSet S μ :=
-    nullMeasurableSet_lt aemeasurable_const
-      (h_int_Y.sub h_int_X).aestronglyMeasurable.norm.aemeasurable
-  have hS_sub : S ⊆ {ω | δ ≤ dist (Y ω) (X ω)} := by
-    intro ω hω
-    have hlip := hF_lip.dist_le_mul (Y ω) (X ω)
-    rw [Real.dist_eq, ← Real.norm_eq_abs] at hlip
-    exact (lt_of_mul_lt_mul_left ((Set.mem_ofPred_eq.mp hω).trans_le hlip) L.coe_nonneg).le
-  -- Bound the integral separately on `S` (by `M`) and `Sᶜ` (by `L * δ`).
-  calc ‖∫ ω, F (Y ω) - F (X ω) ∂μ‖
-      = ‖∫ ω in S, F (Y ω) - F (X ω) ∂μ + ∫ ω in Sᶜ, F (Y ω) - F (X ω) ∂μ‖ :=
-        congrArg norm (integral_add_compl₀ (f := fun ω ↦ F (Y ω) - F (X ω))
-          hS (h_int_Y.sub h_int_X)).symm
-    _ ≤ ‖∫ ω in S, F (Y ω) - F (X ω) ∂μ‖ + ‖∫ ω in Sᶜ, F (Y ω) - F (X ω) ∂μ‖ :=
-        norm_add_le _ _
-    _ ≤ M * μ.real S + (L : ℝ) * δ * μ.real Sᶜ :=
-        add_le_add
-          (norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _) fun ω _ ↦ by
-            simpa only [Real.norm_eq_abs, ← Real.dist_eq] using hF_bd (Y ω) (X ω))
-          (norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _) fun ω hω ↦ not_lt.1 hω)
-    _ ≤ M * μ.real {ω | δ ≤ dist (Y ω) (X ω)} + (L : ℝ) * δ * μ.real Set.univ :=
-        add_le_add (mul_le_mul_of_nonneg_left (measureReal_mono hS_sub) hM_nonneg)
-          (mul_le_mul_of_nonneg_left (measureReal_mono (Set.subset_univ _)) (by positivity))
-    _ = (L : ℝ) * δ * μ.real Set.univ + M * μ.real {ω | δ ≤ dist (Y ω) (X ω)} := by ring
 
 /-- **Slutsky's convergence-in-distribution replacement lemma without separability**, for a general
 pseudometric space and arbitrary filter `l`. If `X i → Z` in distribution and

@@ -204,15 +204,20 @@ theorem IsIndependentIdenticallyDistributed.map_fun_eq_pi [Fintype ι]
   rw [h.iIndepFun.map_fun_eq_pi_map h.aemeasurable]
   simp_rw [h.map_eq]
 
-/-- A finite family `X` under a probability measure `μ` is i.i.d. with common law `P` if and only
-if each coordinate is measure-preserving into `P` and the joint law is `Measure.pi (fun _ ↦ P)`. -/
+/-- A finite family `X` under a probability measure `μ` is i.i.d. with common probability law `P`
+if and only if each coordinate is measurable and the joint law is `Measure.pi (fun _ ↦ P)`. -/
 theorem isIndependentIdenticallyDistributed_iff_map_fun_eq_pi [Fintype ι]
-    [IsProbabilityMeasure μ] :
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure P] :
     IsIndependentIdenticallyDistributed μ X P ↔
-      (∀ i, MeasurePreserving (X i) μ P) ∧
+      (∀ i, Measurable (X i)) ∧
         μ.map (fun ω i ↦ X i ω) = Measure.pi (fun _ ↦ P) := by
-  refine ⟨fun h ↦ ⟨h.measurePreserving, h.map_fun_eq_pi⟩, fun ⟨hmp, hmap⟩ ↦ ⟨?_, hmp⟩⟩
-  rw [iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hmp i).aemeasurable]
+  refine ⟨fun h ↦ ⟨h.measurable, h.map_fun_eq_pi⟩, fun ⟨hm, hmap⟩ ↦ ?_⟩
+  have hmp : ∀ i, MeasurePreserving (X i) μ P := fun i ↦ ⟨hm i, by
+    have hcomp : X i = (fun x : ι → E ↦ x i) ∘ (fun ω j ↦ X j ω) := rfl
+    rw [hcomp, ← Measure.map_map (measurable_pi_apply i) (measurable_pi_iff.2 hm), hmap,
+      (measurePreserving_eval (fun _ ↦ P) i).map_eq]⟩
+  refine ⟨?_, hmp⟩
+  rw [iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hm i).aemeasurable]
   simpa only [fun i ↦ (hmp i).map_eq] using hmap
 
 /-- The joint law of an i.i.d. family with common law `P` over an arbitrary index type `ι` is
@@ -224,14 +229,20 @@ theorem IsIndependentIdenticallyDistributed.map_fun_eq_infinitePi
   simp_rw [h.map_eq]
 
 /-- A family `X` over an arbitrary index type `ι` under a probability measure `μ` is i.i.d. with
-common law `P` if and only if each coordinate is measure-preserving into `P` and the joint law is
+common probability law `P` if and only if each coordinate is measurable and the joint law is
 `Measure.infinitePi (fun _ ↦ P)`. -/
-theorem isIndependentIdenticallyDistributed_iff_map_fun_eq_infinitePi [IsProbabilityMeasure μ] :
+theorem isIndependentIdenticallyDistributed_iff_map_fun_eq_infinitePi
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure P] :
     IsIndependentIdenticallyDistributed μ X P ↔
-      (∀ i, MeasurePreserving (X i) μ P) ∧
+      (∀ i, Measurable (X i)) ∧
         μ.map (fun ω i ↦ X i ω) = Measure.infinitePi (fun _ ↦ P) := by
-  refine ⟨fun h ↦ ⟨h.measurePreserving, h.map_fun_eq_infinitePi⟩, fun ⟨hmp, hmap⟩ ↦ ⟨?_, hmp⟩⟩
-  rw [iIndepFun_iff_map_fun_eq_infinitePi_map fun i ↦ (hmp i).measurable]
+  refine ⟨fun h ↦ ⟨h.measurable, h.map_fun_eq_infinitePi⟩, fun ⟨hm, hmap⟩ ↦ ?_⟩
+  have hmp : ∀ i, MeasurePreserving (X i) μ P := fun i ↦ ⟨hm i, by
+    have hcomp : X i = (fun x : ι → E ↦ x i) ∘ (fun ω j ↦ X j ω) := rfl
+    rw [hcomp, ← Measure.map_map (measurable_pi_apply i) (measurable_pi_iff.2 hm), hmap,
+      (measurePreserving_eval_infinitePi (fun _ ↦ P) i).map_eq]⟩
+  refine ⟨?_, hmp⟩
+  rw [iIndepFun_iff_map_fun_eq_infinitePi_map hm]
   simpa only [fun i ↦ (hmp i).map_eq] using hmap
 
 end Defs

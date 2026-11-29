@@ -42,8 +42,8 @@ continuity `Q i ≪ P i` together with uniform tail control of the likelihood ra
   to a constant.
 * `TauCeti.isContiguous_of_absolutelyContinuous_of_measureReal_rnDeriv_gt_le` — eventual absolute
   continuity plus uniform tail control of likelihood ratios implies contiguity.
-* `TauCeti.isContiguous_const_of_absolutelyContinuous` — constant measures with `Q₀ ≪ P₀` and
-  `Q₀` finite are contiguous along any filter.
+* `TauCeti.isContiguous_const_of_absolutelyContinuous` and `TauCeti.isContiguous_const_iff` —
+  constant measures with `Q₀` finite are contiguous along a nontrivial filter iff `Q₀ ≪ P₀`.
 
 ## References
 
@@ -200,6 +200,17 @@ theorem isContiguous_const_of_absolutelyContinuous {Ω₀ : Type*} [MeasurableSp
     (l : Filter ι) {P₀ Q₀ : Measure Ω₀} [IsFiniteMeasure Q₀]
     (h : Q₀ ≪ P₀) : IsContiguous l (fun _ ↦ P₀) (fun _ ↦ Q₀) :=
   fun _ _ hP ↦ h.tendsto_measure_zero hP
+
+/-- For constant measures `P₀`, `Q₀` with `Q₀` finite and a nontrivial filter `l`, contiguity
+along `l` is equivalent to absolute continuity `Q₀ ≪ P₀`. -/
+theorem isContiguous_const_iff {Ω₀ : Type*} [MeasurableSpace Ω₀]
+    (l : Filter ι) [NeBot l] {P₀ Q₀ : Measure Ω₀} [IsFiniteMeasure Q₀] :
+    IsContiguous l (fun _ ↦ P₀) (fun _ ↦ Q₀) ↔ Q₀ ≪ P₀ := by
+  refine ⟨fun h s hs ↦ ?_, fun h ↦ isContiguous_const_of_absolutelyContinuous l h⟩
+  obtain ⟨t, hst, ht, hPt⟩ := exists_measurable_superset_of_null hs
+  have hQt : Tendsto (fun _ : ι ↦ Q₀ t) l (𝓝 0) :=
+    h (fun _ ↦ t) (fun _ ↦ ht) (by simpa only [hPt] using tendsto_const_nhds)
+  exact measure_mono_null hst (tendsto_const_nhds_iff.1 hQt)
 
 end Basic
 

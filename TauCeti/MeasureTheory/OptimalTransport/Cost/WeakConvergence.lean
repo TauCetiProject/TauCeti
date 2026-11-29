@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Portmanteau
+public import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Partition
 
 /-!

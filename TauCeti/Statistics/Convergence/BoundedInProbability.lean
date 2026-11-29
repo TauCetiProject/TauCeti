@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.TightNormed
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
 
 /-!
 # Boundedness in probability and stochastic order algebra
@@ -29,10 +29,12 @@ or in the basic algebraic closure properties, and infinite tail masses are not c
   `TauCeti.isBoundedInProbability_iff_measureReal` — definitional unfolding of
   `IsBoundedInProbability`, sufficient real-indexed `ℝ≥0∞`-valued tail criterion, and real-valued
   characterization for finite measures.
-* `TauCeti.IsBoundedInProbability.mono_norm_ae`, `TauCeti.IsBoundedInProbability.of_norm_le_of_le`,
+* `TauCeti.isBoundedInProbability_neg_iff`, `TauCeti.IsBoundedInProbability.neg`,
+  `TauCeti.IsBoundedInProbability.mono_norm_ae`, `TauCeti.IsBoundedInProbability.of_norm_le_of_le`,
   `TauCeti.IsBoundedInProbability.add`, `TauCeti.IsBoundedInProbability.sub`,
   `TauCeti.IsBoundedInProbability.const_smul`, `TauCeti.IsBoundedInProbability.smul` — closure of
-  `O_P(1)` under norm domination, two-argument norm bounds, linear combinations, and scalar actions.
+  `O_P(1)` under negation, norm domination, two-argument norm bounds, linear combinations, and
+  scalar actions.
 * `TauCeti.isBoundedInProbability_of_tendstoInMeasure_const`,
   `TauCeti.isBoundedInProbability_of_tendstoInMeasure`,
   `TauCeti.isBoundedInProbability_of_tendstoInDistribution` — sequences converging in measure or in
@@ -117,11 +119,16 @@ theorem isBoundedInProbability_const (μ : Measure Ω) (c : E) :
   rw [hempty, measure_empty]
   exact zero_le
 
+/-- Pointwise negation preserves and reflects boundedness in probability for any measure. -/
+@[simp]
+theorem isBoundedInProbability_neg_iff {μ : Measure Ω} {X : ℕ → Ω → E} :
+    IsBoundedInProbability μ (fun n ω ↦ -X n ω) ↔ IsBoundedInProbability μ X := by
+  simp only [isBoundedInProbability_iff, norm_neg]
+
 /-- Negation preserves boundedness in probability for any measure. -/
 theorem IsBoundedInProbability.neg {μ : Measure Ω} {X : ℕ → Ω → E}
-    (hX : IsBoundedInProbability μ X) : IsBoundedInProbability μ (fun n ω ↦ -X n ω) := by
-  intro ε hε
-  simpa only [norm_neg] using hX ε hε
+    (hX : IsBoundedInProbability μ X) : IsBoundedInProbability μ (fun n ω ↦ -X n ω) :=
+  isBoundedInProbability_neg_iff.2 hX
 
 /-- A sequence whose norm is eventually almost everywhere dominated by a sequence bounded in
 probability is itself bounded in probability, for any measure. -/
