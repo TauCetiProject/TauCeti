@@ -98,6 +98,8 @@ theorem conj_weylSimple_apply (w : R.weylGroup hA) (i : I) (φ : Dual K H) :
 noncomputable def realRoots : Set (Dual K H) :=
   ⋃ i, MulAction.orbit (R.weylGroup hA) (R.root i)
 
+/-- Orbit characterization of real roots: `α ∈ R.realRoots hA` iff `α = w(αᵢ)` for some
+`w : R.weylGroup hA` and `i : I`. -/
 theorem mem_realRoots_iff {α : Dual K H} :
     α ∈ R.realRoots hA ↔
       ∃ (w : R.weylGroup hA) (i : I), (w : Dual K H ≃ₗ[K] Dual K H) (R.root i) = α := by
@@ -105,10 +107,12 @@ theorem mem_realRoots_iff {α : Dual K H} :
     LinearEquiv.smul_def]
   exact exists_comm
 
+/-- Every simple root is a real root. -/
 @[simp]
 theorem root_mem_realRoots (i : I) : R.root i ∈ R.realRoots hA :=
   (R.mem_realRoots_iff hA).mpr ⟨1, i, by simp⟩
 
+/-- Every Weyl-group translate `w(αᵢ)` of a simple root is a real root. -/
 theorem apply_root_mem_realRoots (w : R.weylGroup hA) (i : I) :
     (w : Dual K H ≃ₗ[K] Dual K H) (R.root i) ∈ R.realRoots hA :=
   (R.mem_realRoots_iff hA).mpr ⟨w, i, rfl⟩
@@ -293,6 +297,7 @@ theorem apply_realCoroot_self (hdiag : ∀ i, A i i = 2)
   rw [R.realCoroot_eq_ambientAction_coroot hdiag hoff hzero w i,
     R.apply_ambientAction (diag_map_intCast hdiag), R.root_coroot_two (diag_map_intCast hdiag)]
 
+/-- The real coroot of a simple root `R.root i` is the simple coroot `R.coroot i`. -/
 @[simp]
 theorem realCoroot_root (hdiag : ∀ i, A i i = 2)
     (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0) (i : I) :
@@ -387,6 +392,7 @@ theorem realReflection_apply (hdiag : ∀ i, A i i = 2)
     R.realCoroot_eq_ambientAction_coroot hdiag hoff hzero w i,
     R.conj_weylSimple_apply (diag_map_intCast hdiag)]
 
+/-- The real reflection `s_α` negates `α`: `s_α(α) = -α`. -/
 @[simp]
 theorem realReflection_apply_self (hdiag : ∀ i, A i i = 2)
     (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
@@ -405,6 +411,7 @@ theorem isReflection_realReflection [DecidableEq I] (hdiag : ∀ i, A i i = 2)
   obtain ⟨w, i, rfl⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hα
   exact ⟨w, i, by rw [R.weylCoxeterSystem_simple, R.realReflection_eq_conj_weylSimple]⟩
 
+/-- Squaring a real reflection gives `1`: `s_α * s_α = 1`. -/
 @[simp]
 theorem realReflection_mul_self (hdiag : ∀ i, A i i = 2)
     (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
@@ -413,6 +420,7 @@ theorem realReflection_mul_self (hdiag : ∀ i, A i i = 2)
   classical
   exact (R.isReflection_realReflection hdiag hoff hzero hα).mul_self
 
+/-- A real reflection is its own inverse: `s_α⁻¹ = s_α`. -/
 @[simp]
 theorem realReflection_inv (hdiag : ∀ i, A i i = 2)
     (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
@@ -421,6 +429,8 @@ theorem realReflection_inv (hdiag : ∀ i, A i i = 2)
   classical
   exact (R.isReflection_realReflection hdiag hoff hzero hα).inv
 
+/-- The real reflection attached to a simple root `R.root i` is the simple reflection
+`R.weylSimple _ i`. -/
 @[simp]
 theorem realReflection_root (hdiag : ∀ i, A i i = 2)
     (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 ↔ A j i = 0) (i : I) :

@@ -174,16 +174,10 @@ open Polynomial.Chebyshev
 
 variable {x y : M} {f g : Dual R M} (hf : f x = 2) (hg : g y = 2)
 
-/-- **Two reflections each fixing the other's vector commute**, and their product is an
-involution: if `f y = 0` and `g x = 0`, then `(r₁ r₂)² = 1`. -/
-theorem reflection_mul_reflection_pow_two_eq_one (hfy : f y = 0) (hgx : g x = 0) :
-    (reflection hf * reflection hg) ^ 2 = 1 := by
-  ext z
-  -- At `t = -2` the two coefficients of the general formula are `1` and `-1`, and the two
-  -- displacement terms cancel because `f y = g x = 0`.
-  rw [reflection_mul_reflection_pow_apply hf hg 2 z (-2) (by rw [hfy]; ring)]
-  norm_num [hfy, hgx, S_zero, S_one, S_neg_one]
-  abel
+private theorem mul_sq_eq_one_iff_commute {G : Type*} [Group G] {a b : G}
+    (ha : a⁻¹ = a) (hb : b⁻¹ = b) : (a * b) ^ 2 = 1 ↔ Commute a b := by
+  rw [sq, mul_eq_one_iff_eq_inv, mul_inv_rev, ha, hb]
+  rfl
 
 /-- **Two reflections commute when each fixes the other's defining vector**: if `f y = 0` and
 `g x = 0`, then `reflection hf` and `reflection hg` commute. -/
@@ -193,6 +187,13 @@ theorem commute_reflection (hfy : f y = 0) (hgx : g x = 0) :
   simp only [mul_apply_eq_comp, reflection_apply, map_sub, map_smul, hfy, hgx, zero_smul,
     sub_zero]
   exact sub_right_comm _ _ _
+
+/-- **Two reflections each fixing the other's vector commute**, and their product is an
+involution: if `f y = 0` and `g x = 0`, then `(r₁ r₂)² = 1`. -/
+theorem reflection_mul_reflection_pow_two_eq_one (hfy : f y = 0) (hgx : g x = 0) :
+    (reflection hf * reflection hg) ^ 2 = 1 :=
+  (mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mpr
+    (commute_reflection hf hg hfy hgx)
 
 /-- **The braid relation at Cartan product `1`**: if `f y * g x = 1`, then `(r₁ r₂)³ = 1`, the
 `A₂` configuration. -/
@@ -312,21 +313,15 @@ theorem orderOf_reflection_mul_reflection_eq_four_of_not_commute (h : f y * g x 
   obtain rfl : p = 2 :=
     (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow (n := 2) hpd)
   intro h2
-  apply hcomm
-  have hinv := eq_inv_of_mul_eq_one_left (sq (reflection hf * reflection hg) ▸ h2)
-  rw [mul_inv_rev, reflection_inv, reflection_inv] at hinv
-  exact hinv
+  exact hcomm ((mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mp h2)
 
 /-- **At Cartan product `2` the product of two reflections has order exactly `4`**, provided
 `4 ≠ 0`. -/
 theorem orderOf_reflection_mul_reflection_eq_four (h : f y * g x = 2) (h4 : (4 : R) ≠ 0) :
     orderOf (reflection hf * reflection hg) = 4 := by
   refine orderOf_reflection_mul_reflection_eq_four_of_not_commute h fun hcomm ↦ h4 ?_
-  have h2 : (reflection hf * reflection hg) ^ 2 = 1 := by
-    rw [hcomm.mul_pow]
-    ext z
-    simp only [sq, mul_apply_eq_comp, one_apply_eq_self]
-    rw [involutive_reflection hg, involutive_reflection hf]
+  have h2 : (reflection hf * reflection hg) ^ 2 = 1 :=
+    (mul_sq_eq_one_iff_commute (reflection_inv hf) (reflection_inv hg)).mpr hcomm
   -- The `f`-coordinate of `(r₁ r₂)² x` is `2 (S₂(0) + S₁(0)) = -2`, not `2`.
   have := two_mul_S_eval_add_S_eval_sub_eq_two (n := 2) h2 0 (by rw [h]; ring)
   norm_num [h, S_one, S_two] at this
