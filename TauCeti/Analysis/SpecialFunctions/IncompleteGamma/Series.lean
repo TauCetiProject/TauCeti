@@ -19,7 +19,7 @@ Series expansions of the incomplete Gamma functions from DLMF §8.7(i).
 ## Main results
 
 * `Complex.hasSum_regularizedGamma`: `P(a, z) = z^a e^{−z} ∑ zᵏ / Γ(a + k + 1)` for every `a`
-  and `z` (DLMF 8.7.3, second form, divided by `Γ(a)`);
+  and `z`; away from the poles `a ∈ −ℕ` it is the second form of DLMF 8.7.3 divided by `Γ(a)`;
 * `Complex.hasSum_lowerIncompleteGamma`: `γ(a, z) = ∑ (−1)ᵏ z^{a+k} / (k! (a + k))` for
   `a ∉ −ℕ` and every `z`;
 * `Complex.hasSum_Gamma_sub_upperIncompleteGamma`,
@@ -48,7 +48,7 @@ binomial series of `(1 + t y / x)^{a−1}` (Mathlib's `binomialSeries`) is integ
 dominated convergence, and `∫₀^y sⁿ e^{−s} ds = n! (1 − e^{−y} eₙ(y))` is `γ(n + 1, y)` by
 DLMF 8.2.1 (`Complex.lowerIncompleteGamma_eq_integral`) and DLMF 8.4.7
 (`Complex.lowerIncompleteGamma_natCast_add_one`). The upper form holds at every `a`; the lower form
-needs `a ∉ −ℕ`, where `γ(a, ·)` takes Mathlib's junk value `0`.
+excludes `a ∈ −ℕ` because `γ(a, ·)` is identically zero at those poles (Mathlib's junk value).
 
 ## References
 
@@ -71,8 +71,9 @@ open scoped Interval Nat NNReal ENNReal
 
 namespace Complex
 
-/-- **DLMF 8.7.3**, second form, divided by `Γ(a)`: `P(a, z) = z^a e^{−z} ∑ zᵏ / Γ(a + k + 1)`
-for every `a` and `z`. -/
+/-- **DLMF 8.7.3**, regularized: `P(a, z) = z^a e^{−z} ∑ zᵏ / Γ(a + k + 1)` for every `a` and
+`z`. Away from the poles `a ∈ −ℕ` this agrees with the second form of DLMF 8.7.3 after division
+by `Γ(a)`. -/
 theorem hasSum_regularizedGamma (a z : ℂ) :
     HasSum (fun k : ℕ => z ^ a * cexp (-z) * z ^ k / Gamma (a + k + 1))
       (regularizedGamma a z) := by
@@ -121,13 +122,17 @@ private theorem norm_ofReal_mul_le {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (y : �
   rw [norm_mul, norm_real, Real.norm_of_nonneg ht.1]
   exact mul_le_of_le_one_left (norm_nonneg y) ht.2
 
-/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the right half plane,
-hence in the slit plane. -/
-private theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane := by
-  refine mem_slitPlane_iff.mpr (Or.inl ?_)
+/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the right half
+plane. -/
+private theorem re_ofReal_add_mul_pos {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : 0 < ((x : ℂ) + t * y).re := by
   rw [add_re, ofReal_re]
   linarith [(abs_le.mp (abs_re_le_norm ((t : ℂ) * y))).1, norm_ofReal_mul_le ht y]
+
+/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the slit plane. -/
+private theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
+  mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
 
 /-- The binomial series of `(1 + t y / x)^{a−1}` integrates termwise along the segment from `x`
 to `x + y`, for real `x` and `|y| < x`. -/
@@ -167,15 +172,17 @@ private theorem hasSum_integral_binomialSeries (a : ℂ) {x : ℝ} {y : ℂ} (hy
   have hbound (n : ℕ) (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       ‖y * cexp (-((x : ℂ) + t * y)) * (x : ℂ) ^ (a - 1) *
         (Ring.choose (a - 1) n * ((t : ℂ) * y / x) ^ n)‖ ≤
-      ‖y‖ * Real.exp ‖y‖ * ‖(x : ℂ) ^ (a - 1)‖ * (‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n) := by
-    have hE : ‖cexp (-((x : ℂ) + t * y))‖ ≤ Real.exp ‖y‖ := by
-      rw [norm_exp, Real.exp_le_exp, neg_re, add_re, ofReal_re]
-      linarith [(abs_le.mp (abs_re_le_norm ((t : ℂ) * y))).1, norm_ofReal_mul_le ht y]
+      ‖y‖ * ‖(x : ℂ) ^ (a - 1)‖ * (‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n) := by
+    have hE : ‖cexp (-((x : ℂ) + t * y))‖ ≤ 1 := by
+      rw [norm_exp, Real.exp_le_one_iff, neg_re, neg_nonpos]
+      exact (re_ofReal_add_mul_pos hy ht).le
     have := hsmall t ht
     simp only [norm_mul, norm_pow]
-    gcongr
+    calc _ ≤ ‖y‖ * 1 * ‖(x : ℂ) ^ (a - 1)‖ * (‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n) := by
+          gcongr
+      _ = _ := by rw [mul_one]
   exact intervalIntegral.hasSum_integral_of_dominated_convergence
-    (fun n _ => ‖y‖ * Real.exp ‖y‖ * ‖(x : ℂ) ^ (a - 1)‖ *
+    (fun n _ => ‖y‖ * ‖(x : ℂ) ^ (a - 1)‖ *
       (‖(Ring.choose (a - 1) n : ℂ)‖ * (ρ : ℝ) ^ n))
     (fun n => (by fun_prop : Continuous fun t : ℝ => y * cexp (-((x : ℂ) + t * y)) *
       (x : ℂ) ^ (a - 1) * (Ring.choose (a - 1) n * ((t : ℂ) * y / x) ^ n)).aestronglyMeasurable)
