@@ -35,7 +35,8 @@ and analytic manifolds.
 
 public section
 
-open scoped ContDiff Topology
+open Filter Set
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -90,6 +91,30 @@ theorem eventually_mem_of_eventually_contMDiffAt
     {x : M} {y : M'} (hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I I' n f w)
     (hfx : f x = y) {s : Set M'} (hs : s ∈ 𝓝 y) : ∀ᶠ w in 𝓝 x, f w ∈ s :=
   (hfx ▸ hf.self_of_nhds.continuousAt.tendsto).eventually hs
+
+/-- A map differentiable at a point to finite or analytic order has a relative chart ball
+on which its representative is differentiable to that order and both charts are valid. -/
+theorem _root_.ContMDiffAt.exists_contDiffOn_chartBall {x : M}
+    (hf : ContMDiffAt I I' n f x) (hn : n ≠ ∞) :
+    ∃ R > 0,
+      let s := range I ∩ Metric.ball (extChartAt I x x) R
+      s ⊆ (extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt I' (f x)).source) ∧
+      ContDiffOn 𝕜 n (writtenInExtChartAt I I' x f) s := by
+  let z := extChartAt I x x
+  have hz : z ∈ range I := extChartAt_target_subset_range x (mem_extChartAt_target x)
+  obtain ⟨hc, hd⟩ := contMDiffAt_iff.1 hf
+  obtain ⟨t, ht, htd⟩ := (contDiffWithinAt_iff_contDiffOn_nhds hn).1 hd
+  rw [insert_eq_of_mem hz] at ht
+  have hpre : (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt I' (f x)).source) ∈ 𝓝[range I] z := by
+    rw [← Set.preimage_comp, ← Filter.mem_map, ← Filter.map_map,
+      map_extChartAt_symm_nhdsWithin_range]
+    exact hc (extChartAt_source_mem_nhds (f x))
+  obtain ⟨R, hR, hsub⟩ := Metric.mem_nhdsWithin_iff.1
+    (inter_mem (extChartAt_target_mem_nhdsWithin x) (inter_mem hpre ht))
+  exact ⟨R, hR, (fun _ hy ↦
+    let h := hsub ⟨hy.2, hy.1⟩
+    ⟨h.1, h.2.1⟩), htd.mono fun _ hy ↦ (hsub ⟨hy.2, hy.1⟩).2.2⟩
 
 end TauCeti
 

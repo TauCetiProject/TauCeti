@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -50,6 +51,11 @@ places. -/
 instance InfiniteAdeleRing.instT2Space : T2Space (InfiniteAdeleRing K) :=
   inferInstanceAs <| T2Space ((v : InfinitePlace K) → v.Completion)
 
+/-- The infinite adele ring has open units with continuous inversion, as a finite product of the
+completions at the infinite places, which are fields. -/
+instance InfiniteAdeleRing.instIsOpenUnits [NumberField K] : IsOpenUnits (InfiniteAdeleRing K) :=
+  inferInstanceAs <| IsOpenUnits ((v : InfinitePlace K) → v.Completion)
+
 open scoped Classical in
 /-- The infinite adele ring is homeomorphic to the Minkowski mixed space.  This is the topological
 form of `InfiniteAdeleRing.ringEquiv_mixedSpace`: the underlying equivalence is the one of that
@@ -93,6 +99,29 @@ that of the product of the completions. -/
 theorem InfiniteAdeleRing.add_apply (x y : InfiniteAdeleRing K) (w : InfinitePlace K) :
     (x + y) w = x w + y w :=
   rfl
+
+/-- Infinite adeles are multiplied place by place: the ring structure of `InfiniteAdeleRing K` is
+that of the product of the completions. -/
+@[simp]
+theorem InfiniteAdeleRing.mul_apply (x y : InfiniteAdeleRing K) (w : InfinitePlace K) :
+    (x * y) w = x w * y w :=
+  rfl
+
+/-- A numeral of the infinite adeles is that numeral at every infinite place: the ring structure
+of `InfiniteAdeleRing K` is that of the product of the completions. -/
+@[simp]
+theorem InfiniteAdeleRing.ofNat_apply (n : ℕ) [n.AtLeastTwo] (w : InfinitePlace K) :
+    (ofNat(n) : InfiniteAdeleRing K) w = ofNat(n) :=
+  rfl
+
+variable {K} in
+/-- The norm at an infinite place `w` of the diagonal image of `x : K` in the infinite adeles is
+`w x`. It is not a `simp` lemma: `simp` first rewrites the coordinate with
+`InfiniteAdeleRing.algebraMap_apply`. -/
+theorem InfiniteAdeleRing.norm_algebraMap_apply (x : K) (w : InfinitePlace K) :
+    ‖algebraMap K (InfiniteAdeleRing K) x w‖ = w x := by
+  simp only [InfiniteAdeleRing.algebraMap_apply, AbsoluteValue.Completion.norm_coe,
+    InfinitePlace.coe_apply]
 
 @[simp]
 theorem InfiniteAdeleRing.homeomorphMixedSpace_apply
