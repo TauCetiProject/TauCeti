@@ -126,6 +126,8 @@ private theorem weightedDescLeg_natural (s : Cocone (W ⋙ colimitWithWeight P))
       weightedDescLeg P t ht s Y (t.pt.map f x) := by
   obtain ⟨j, y, rfl⟩ := Types.jointly_surjective_of_isColimit (ht X) x
   have hn := (t.ι.app j).naturality_apply f y
+  -- On a stage weight, the functor-category evaluation reads its object and map
+  -- directly as `(W.obj j).obj` and `(W.obj j).map`.
   change (t.ι.app j).app Y ((W.obj j).map f y) =
     t.pt.map f ((t.ι.app j).app X y) at hn
   -- Evaluating the cocone leg at X gives the component of the weight map.
