@@ -11,8 +11,10 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import Mathlib.Algebra.GroupWithZero.Action.End
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -142,28 +144,18 @@ noncomputable instance instMulDistribMulActionRangeToPSL :
     MulDistribMulAction
       (toPSL : specialUnitaryGroup n α →* ProjectiveSpecialLinearGroup n α).range
       (specialUnitaryGroup n α) :=
-  let conjAut :
-      (toPSL : specialUnitaryGroup n α →* ProjectiveSpecialLinearGroup n α).range →*
-        MulAut (specialUnitaryGroup n α) :=
+  MulDistribMulAction.compHom (specialUnitaryGroup n α) <|
     MonoidHom.liftOfSurjective
       (toPSL : specialUnitaryGroup n α →* ProjectiveSpecialLinearGroup n α).rangeRestrict
       toPSL.rangeRestrict_surjective
       ⟨(MulDistribMulAction.toMulAut (ConjAct (specialUnitaryGroup n α))
           (specialUnitaryGroup n α)).comp ConjAct.toConjAct.toMonoidHom, by
         rw [MonoidHom.ker_rangeRestrict]
-        exact IsConcreteLE.le_iff.mpr fun u hu => MonoidHom.mem_ker.mpr <| MulEquiv.ext fun A => by
-          change ConjAct.toConjAct u • A = A
-          rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul]
-          exact (Subgroup.mem_center_iff.mp (ker_toPSL_le_center hu) A).symm⟩
-  { smul p A := conjAut p A
-    one_smul A := by
-      change conjAut 1 A = A
-      simp
-    mul_smul p q A := by
-      change conjAut (p * q) A = conjAut p (conjAut q A)
-      simp
-    smul_one p := (conjAut p).map_one
-    smul_mul p A B := (conjAut p).map_mul A B }
+        refine IsConcreteLE.le_iff.mpr fun u hu => MonoidHom.mem_ker.mpr <| MulEquiv.ext fun A => ?_
+        rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulDistribMulAction.toMulAut_apply,
+          MulDistribMulAction.toMulEquiv_apply, MulAut.one_apply,
+          ConjAct.toConjAct_smul_eq_self_iff]
+        exact (Subgroup.mem_center_iff.mp (ker_toPSL_le_center hu) A).symm⟩
 
 /-- On an element `toPSL.rangeRestrict u ∈ PSU(n)`, projective conjugation on `SU(n)` agrees with
 conjugation by `u ∈ SU(n)`. -/
@@ -171,8 +163,9 @@ conjugation by `u ∈ SU(n)`. -/
 theorem toPSL_rangeRestrict_smul (u A : specialUnitaryGroup n α) :
     (toPSL : specialUnitaryGroup n α →* ProjectiveSpecialLinearGroup n α).rangeRestrict u • A =
       ConjAct.toConjAct u • A := by
-  dsimp only [HSMul.hSMul, SMul.smul, instMulDistribMulActionRangeToPSL]
-  simp [ConjAct.toConjAct_smul]
+  rw [MulAction.compHom_smul_def, MulAut.smul_def, MonoidHom.liftOfRightInverse_comp_apply]
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulDistribMulAction.toMulAut_apply,
+    MulDistribMulAction.toMulEquiv_apply]
 
 /-- Over a ring without zero divisors, such as `ℝ` or `ℂ`, the kernel of `SU(2) → PSL(2)` is
 `{1, -1}`, so that `PSU(2) = SU(2) ⧸ {±1}`. -/

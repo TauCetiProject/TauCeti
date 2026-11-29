@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.Speci
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
@@ -191,18 +192,13 @@ instance instCompactSpaceRelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
     CompactSpace (relationSet r ζ g) :=
   isCompact_iff_compactSpace.mp (isCompact_relationSet r ζ g)
 
-private theorem conjAct_toConjAct_smul_eq_self_iff {G : Type*} [Group G] (u a : G) :
-    ConjAct.toConjAct u • a = a ↔ Commute u a := by
-  rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul]
-  rfl
-
 /-- Central elements of `SU(r)` act trivially on `relationSet r ζ g`. -/
 theorem conjAct_smul_relationSet_eq_self_of_mem_center {r : ℕ} {ζ : ℂ} {g : ℕ}
     {u : Matrix.specialUnitaryGroup (Fin r) ℂ}
     (hu : u ∈ Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
     (x : relationSet r ζ g) : ConjAct.toConjAct u • x = x := by
   have hfix (a : Matrix.specialUnitaryGroup (Fin r) ℂ) : ConjAct.toConjAct u • a = a :=
-    (conjAct_toConjAct_smul_eq_self_iff u a).mpr (Subgroup.mem_center_iff.mp hu a).symm
+    (ConjAct.toConjAct_smul_eq_self_iff u a).mpr (Subgroup.mem_center_iff.mp hu a).symm
   exact Subtype.ext <| funext fun j => Prod.ext (hfix (x.val j).1) (hfix (x.val j).2)
 
 /-- Projective conjugation of `PSU(r)` preserves the twisted relation set. -/
@@ -361,8 +357,8 @@ theorem conjAct_smul_relationSet_eq_self_iff {r : ℕ} {ζ : ℂ}
   · intro h
     refine TauCeti.relationSet_stabilizer_central hζ x.property fun j => ?_
     have hj : ConjAct.toConjAct u • x.val j = x.val j := congrFun (congrArg Subtype.val h) j
-    exact ⟨(conjAct_toConjAct_smul_eq_self_iff u _).mp (congrArg Prod.fst hj),
-      (conjAct_toConjAct_smul_eq_self_iff u _).mp (congrArg Prod.snd hj)⟩
+    exact ⟨(ConjAct.toConjAct_smul_eq_self_iff u _).mp (congrArg Prod.fst hj),
+      (ConjAct.toConjAct_smul_eq_self_iff u _).mp (congrArg Prod.snd hj)⟩
   · exact fun hu => conjAct_smul_relationSet_eq_self_of_mem_center hu x
 
 /-- **Freeness of the induced `PSU(r)` action.** For a primitive `r`-th root of unity `ζ`, an

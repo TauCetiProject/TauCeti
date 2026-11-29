@@ -33,6 +33,7 @@ subgroup is the conjugate by `g` of the stabilizer of `a`.
 
 ## Main statements
 
+* `ConjAct.toConjAct_smul_eq_self_iff`: conjugation by `u` fixes `a` iff `u` and `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
   unchanged by conjugation by an element of that subgroup.
@@ -67,6 +68,12 @@ subgroup is the conjugate by `g` of the stabilizer of `a`.
 -/
 
 public section
+
+/-- An element `u` fixes `a` under conjugation if and only if `u` and `a` commute. -/
+theorem ConjAct.toConjAct_smul_eq_self_iff {G : Type*} [Group G] (u a : G) :
+    ConjAct.toConjAct u • a = a ↔ Commute u a := by
+  rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul]
+  rfl
 
 /-- Two elements of a group lie in one orbit of the conjugation action exactly when they are
 conjugate. -/
