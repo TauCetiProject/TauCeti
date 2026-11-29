@@ -103,8 +103,6 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   for a nonzero vector `v`.
 * `Submodule.range_one_sub_starProjection`, `IsStarProjection.range_one_sub`: the range of
   `1 - P_U` is `Uᗮ`, and the range of `1 - P` is `(range P)ᗮ` for every star projection `P`.
-* `ContinuousLinearMap.isStarProjection_finrank_range_eq_one_iff`: a star projection has
-  one-dimensional range exactly when it is the rank-one operator of a unit vector.
 * `Submodule.isCompl_orthogonal_span_of_finite`: the span of finitely many vectors is
   complemented by its orthogonal complement.
 * `TauCeti.exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank`,
@@ -1092,45 +1090,6 @@ theorem IsStarProjection.range_one_sub {𝕜 E : Type*} [RCLike 𝕜] [NormedAdd
     LinearMap.range (1 - (P : E →ₗ[𝕜] E)) = P.rangeᗮ := by
   obtain ⟨_, h⟩ := isStarProjection_iff_eq_starProjection_range.mp hP
   rw [h, Submodule.range_one_sub_starProjection, Submodule.range_starProjection]
-
-namespace ContinuousLinearMap
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-open InnerProductSpace in
-/-- An operator is a star projection with one-dimensional range exactly when it is the
-rank-one operator of a unit vector. -/
-theorem isStarProjection_finrank_range_eq_one_iff [CompleteSpace E]
-    {p : E →L[𝕜] E} :
-    IsStarProjection p ∧ Module.finrank 𝕜 p.range = 1 ↔
-      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
-  constructor
-  · rintro ⟨hp, hrank⟩
-    have hpos : 0 < Module.finrank 𝕜 p.range := by simp [hrank]
-    let : FiniteDimensional 𝕜 p.range := Module.finite_of_finrank_pos hpos
-    let : Nontrivial p.range := Module.finrank_pos_iff.mp hpos
-    let : NormedSpace ℝ p.range := NormedSpace.restrictScalars ℝ 𝕜 p.range
-    obtain ⟨v, hv⟩ := exists_norm_eq p.range zero_le_one
-    have hv0 : (v : E) ≠ 0 := by
-      intro h
-      have h' : v = 0 := Subtype.ext h
-      simp [h'] at hv
-    have hspan := eq_span_singleton_of_mem_of_finrank_eq_one hrank v.property hv0
-    have hproj := isStarProjection_iff_eq_starProjection_range.mp hp
-    rw [hspan] at hproj
-    obtain ⟨_, hproj⟩ := hproj
-    refine ⟨v, hv, hproj.trans ?_⟩
-    ext x
-    exact (Submodule.starProjection_unit_singleton 𝕜 (v := (v : E)) hv x).trans
-      (rankOne_apply (𝕜 := 𝕜) (v : E) (v : E) x).symm
-  · rintro ⟨v, hv, rfl⟩
-    have hv0 : v ≠ 0 := by
-      intro h
-      simp [h] at hv
-    exact ⟨isStarProjection_rankOne_self hv,
-      Module.rank_eq_one_iff_finrank_eq_one.mp (rank_rankOne hv0 hv0)⟩
-
-end ContinuousLinearMap
 
 namespace LinearIsometryEquiv
 
