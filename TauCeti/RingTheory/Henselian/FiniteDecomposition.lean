@@ -71,7 +71,8 @@ theorem exists_algEquiv_pi_henselianLocalRing [Module.Finite R S] :
   intro i
   have hE (j : ι) : E (Ideal.Quotient.mk I (f j)) = Pi.single j 1 := by
     rw [hfe, E.apply_symm_apply]
-  obtain ⟨hNontriv, hIdem⟩ := hf.nontrivial_and_trivial_idempotents_quotient E hE i
+  obtain ⟨hNontriv, hIdem⟩ :=
+    hf.nontrivial_and_trivial_idempotents_quotient HenselianRing.jac E hE i
   have : IsLocalRing (S ⧸ J i) :=
     TauCeti.isLocalRing_of_isIntegral_of_forall_isIdempotentElem R (S ⧸ J i) hIdem
   exact TauCeti.HenselianLocalRing.of_isIntegral R (S ⧸ J i)

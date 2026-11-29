@@ -167,12 +167,15 @@ theorem _root_.CompleteOrthogonalIdempotents.existsUnique_lift_of_henselianRing
   · rintro g ⟨hg, hge⟩
     exact funext fun i ↦ hinj (hg.idem i) (hf i) ((hge i).trans (hfe i).symm)
 
-/-- If a henselian quotient splits as a finite product of domains, each factor cut out by
-a lift of a coordinate idempotent is nontrivial and has only trivial idempotents. -/
+/-- Suppose the quotient by an ideal in the Jacobson radical is a finite product of domains.
+Each factor cut out by a lift of a coordinate idempotent is nontrivial and has only trivial
+idempotents. -/
 theorem _root_.CompleteOrthogonalIdempotents.nontrivial_and_trivial_idempotents_quotient
-    {I : Ideal S} [HenselianRing S I] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {I : Ideal S}
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
     {K : ι → Type*} [∀ i, CommRing (K i)] [∀ i, IsDomain (K i)]
-    {f : ι → S} (hf : CompleteOrthogonalIdempotents f) (E : (S ⧸ I) ≃+* ∀ i, K i)
+    {f : ι → S} (hf : CompleteOrthogonalIdempotents f) (hI : I ≤ Ring.jacobson S)
+    (E : (S ⧸ I) ≃+* ∀ i, K i)
     (hE : ∀ i, E (Ideal.Quotient.mk I (f i)) = Pi.single i 1) (i : ι) :
     let T := S ⧸ Ideal.span {1 - f i}
     Nontrivial T ∧ ∀ t : T, IsIdempotentElem t → t = 0 ∨ t = 1 := by
@@ -203,7 +206,7 @@ theorem _root_.CompleteOrthogonalIdempotents.nontrivial_and_trivial_idempotents_
     rw [hcoord, Pi.single_eq_of_ne hji, map_zero]
   -- Equality in the reduced closed fibre detects equality of these idempotents.
   have hlift (r : S) (hr : IsIdempotentElem r) (h : π s = π r) : s = r :=
-    Ideal.injOn_quotient_mk_isIdempotentElem HenselianRing.jac hsIdem hr (E.injective h)
+    Ideal.injOn_quotient_mk_isIdempotentElem hI hsIdem hr (E.injective h)
   have hq : q i s = t := by
     rw [← hF, hs, Pi.single_eq_same]
   have hsi : IsIdempotentElem (π s i) := (hsIdem.map π).map (Pi.evalRingHom K i)
