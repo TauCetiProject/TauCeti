@@ -109,7 +109,8 @@ theorem tendstoInDistribution_delta_method
     · simpa only [hn, zero_smul] using aemeasurable_const
     · exact ((continuous_const_smul (a n)).comp
         (continuous_sub_right (g θ))).measurable.comp_aemeasurable (hgT n hn)
-  exact hlin.congr_of_tendstoInMeasure_sub hmeas hrem
+  exact hlin.congr_of_tendstoInMeasure_sub hmeas
+    (by simpa only [sub_zero, Function.comp_apply] using tendstoInMeasure_iff_norm.1 hrem)
 
 /-- **The delta method** at the classical `√n` rate. If `√n • (Tₙ - θ) → Z` in distribution and
 `g : E → F` is Fréchet differentiable at `θ` with derivative `D`, with `g ∘ Tₙ` almost-everywhere

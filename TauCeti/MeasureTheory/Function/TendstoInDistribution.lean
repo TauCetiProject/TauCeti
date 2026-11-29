@@ -161,18 +161,19 @@ theorem tendstoInDistribution_id_iff {l : Filter ι} {X : (i : ι) → Ω i → 
         tendsto := hlim.symm ▸ ht }
 
 /-- **Slutsky's convergence-in-distribution replacement lemma without separability**, for a general
-pseudometric space and arbitrary filter `l`. If `X i → Z` in distribution and
-`dist (Y i) (X i) → 0` in probability, with `Y i` almost-everywhere measurable, then `Y i → Z` in
-distribution. Unlike Mathlib's `tendstoInDistribution_of_tendstoInMeasure_sub`, this drops
-`SecondCountableTopology`, `BorelSpace`, and countable generation of `l`. -/
+pseudometric space and arbitrary filter `l`, allowing varying sample spaces `Ω i` and probability
+measures `μ i`. If `X i → Z` in distribution and the extended deviation masses
+`μ i {ω | ε ≤ dist (Y i ω) (X i ω)}` tend to `0` for every `ε > 0`, with `Y i` almost-everywhere
+measurable, then `Y i → Z` in distribution. Unlike Mathlib's
+`tendstoInDistribution_of_tendstoInMeasure_sub`, this drops `SecondCountableTopology`,
+`BorelSpace`, countable generation of `l`, and a shared sample space. -/
 protected theorem TendstoInDistribution.congr_of_tendstoInMeasure_dist
-    {E Ω'' : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableSpace Ω''] {μ'' : Measure Ω''} [IsProbabilityMeasure μ'']
-    {l : Filter ι} {X Y : ι → Ω'' → E} {Z : Ω' → E}
-    (hXZ : TendstoInDistribution X l Z (fun _ ↦ μ'') μ')
-    (hY : ∀ i, AEMeasurable (Y i) μ'')
-    (hXY : TendstoInMeasure μ'' (fun i ω ↦ dist (Y i ω) (X i ω)) l (fun _ ↦ 0)) :
-    TendstoInDistribution Y l Z (fun _ ↦ μ'') μ' where
+    {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {l : Filter ι} {X Y : (i : ι) → Ω i → E} {Z : Ω' → E}
+    (hXZ : TendstoInDistribution X l Z μ μ')
+    (hY : ∀ i, AEMeasurable (Y i) (μ i))
+    (hXY : ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (Y i ω) (X i ω)}) l (𝓝 0)) :
+    TendstoInDistribution Y l Z μ μ' where
   forall_aemeasurable := hY
   aemeasurable_limit := hXZ.aemeasurable_limit
   tendsto := by
@@ -181,7 +182,8 @@ protected theorem TendstoInDistribution.congr_of_tendstoInMeasure_dist
     let L' : NNReal := max L 1
     have hL' : 0 < L' := lt_of_lt_of_le zero_lt_one (le_max_right L 1)
     have hF_lip' : LipschitzWith L' F := hF_lip.weaken (le_max_left L 1)
-    have hX_lim : Tendsto (fun i ↦ ∫ x, F x ∂(μ''.map (X i))) l (𝓝 (∫ x, F x ∂(μ'.map Z))) := by
+    have hX_lim :
+        Tendsto (fun i ↦ ∫ x, F x ∂((μ i).map (X i))) l (𝓝 (∫ x, F x ∂(μ'.map Z))) := by
       simpa using ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter.1
         hXZ.tendsto F ⟨M, hF_bd⟩ ⟨L', hF_lip'⟩
     refine hX_lim.congr_dist ?_
@@ -192,38 +194,38 @@ protected theorem TendstoInDistribution.congr_of_tendstoInMeasure_dist
     have hLδ : (L' : ℝ) * δ = ε / 2 := by
       rw [hδ_def]
       field_simp
-    have hdist : Tendsto (fun i ↦ μ''.real {ω | δ ≤ dist (Y i ω) (X i ω)}) l (𝓝 0) := by
-      rw [tendstoInMeasure_iff_measureReal_norm] at hXY
-      simpa only [sub_zero, Real.norm_eq_abs, abs_of_nonneg dist_nonneg] using hXY δ hδ
-    have h_bd : Tendsto (fun i ↦ ε / 2 + M * μ''.real {ω | δ ≤ dist (Y i ω) (X i ω)}) l
+    have hdist : Tendsto (fun i ↦ (μ i).real {ω | δ ≤ dist (Y i ω) (X i ω)}) l (𝓝 0) := by
+      simpa only [measureReal_def, ENNReal.toReal_zero, Function.comp_def] using
+        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hXY δ hδ)
+    have h_bd : Tendsto (fun i ↦ ε / 2 + M * (μ i).real {ω | δ ≤ dist (Y i ω) (X i ω)}) l
         (𝓝 (ε / 2)) := by
       simpa only [mul_zero, add_zero] using
         (tendsto_const_nhds (x := ε / 2)).add (hdist.const_mul M)
     filter_upwards [h_bd.eventually_lt_const (half_lt_self hε)] with i hi
     simp only [Real.dist_eq, sub_zero, abs_abs, ProbabilityMeasure.coe_mk]
     rw [abs_sub_comm]
-    calc |∫ x, F x ∂(μ''.map (Y i)) - ∫ x, F x ∂(μ''.map (X i))|
-        ≤ (L' : ℝ) * δ * μ''.real Set.univ + M * μ''.real {ω | δ ≤ dist (Y i ω) (X i ω)} :=
+    calc |∫ x, F x ∂((μ i).map (Y i)) - ∫ x, F x ∂((μ i).map (X i))|
+        ≤ (L' : ℝ) * δ * (μ i).real Set.univ +
+            M * (μ i).real {ω | δ ≤ dist (Y i ω) (X i ω)} :=
           abs_integral_map_sub_le_of_lipschitz (hXZ.forall_aemeasurable i) (hY i)
             hF_bd hF_lip' hδ
-      _ = (L' : ℝ) * δ + M * μ''.real {ω | δ ≤ dist (Y i ω) (X i ω)} := by
+      _ = (L' : ℝ) * δ + M * (μ i).real {ω | δ ≤ dist (Y i ω) (X i ω)} := by
           rw [probReal_univ, mul_one]
       _ < ε := by linarith
 
-/-- **Slutsky's convergence-in-distribution replacement lemma without separability.** If `X i → Z`
-in distribution and `Y i - X i → 0` in probability along an arbitrary filter `l` in a seminormed
-group with opens-measurable structure, with `Y i` almost-everywhere measurable, then `Y i → Z` in
-distribution. -/
+/-- **Slutsky's convergence-in-distribution replacement lemma without separability**, allowing
+varying sample spaces `Ω i` and probability measures `μ i`. If `X i → Z` in distribution and the
+extended deviation masses `μ i {ω | ε ≤ ‖Y i ω - X i ω‖}` tend to `0` for every `ε > 0` along an
+arbitrary filter `l` in a seminormed group with opens-measurable structure, with `Y i`
+almost-everywhere measurable, then `Y i → Z` in distribution. -/
 protected theorem TendstoInDistribution.congr_of_tendstoInMeasure_sub
-    {E Ω'' : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableSpace Ω''] {μ'' : Measure Ω''} [IsProbabilityMeasure μ'']
-    {l : Filter ι} {X Y : ι → Ω'' → E} {Z : Ω' → E}
-    (hXZ : TendstoInDistribution X l Z (fun _ ↦ μ'') μ')
-    (hY : ∀ i, AEMeasurable (Y i) μ'')
-    (hXY : TendstoInMeasure μ'' (fun i ω ↦ Y i ω - X i ω) l (fun _ ↦ 0)) :
-    TendstoInDistribution Y l Z (fun _ ↦ μ'') μ' := by
-  refine hXZ.congr_of_tendstoInMeasure_dist hY ?_
-  rw [tendstoInMeasure_iff_norm] at hXY ⊢
-  simpa only [sub_zero, dist_eq_norm_sub, Real.norm_eq_abs, abs_norm] using hXY
+    {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {l : Filter ι} {X Y : (i : ι) → Ω i → E} {Z : Ω' → E}
+    (hXZ : TendstoInDistribution X l Z μ μ')
+    (hY : ∀ i, AEMeasurable (Y i) (μ i))
+    (hXY : ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ ‖Y i ω - X i ω‖}) l (𝓝 0)) :
+    TendstoInDistribution Y l Z μ μ' := by
+  refine hXZ.congr_of_tendstoInMeasure_dist hY fun ε hε ↦ ?_
+  simpa only [dist_eq_norm_sub] using hXY ε hε
 
 end MeasureTheory

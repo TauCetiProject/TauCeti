@@ -203,6 +203,7 @@ theorem isContiguous_const_of_absolutelyContinuous {Ω₀ : Type*} [MeasurableSp
 
 /-- For constant measures `P₀`, `Q₀` with `Q₀` finite and a nontrivial filter `l`, contiguity
 along `l` is equivalent to absolute continuity `Q₀ ≪ P₀`. -/
+@[simp]
 theorem isContiguous_const_iff {Ω₀ : Type*} [MeasurableSpace Ω₀]
     (l : Filter ι) [NeBot l] {P₀ Q₀ : Measure Ω₀} [IsFiniteMeasure Q₀] :
     IsContiguous l (fun _ ↦ P₀) (fun _ ↦ Q₀) ↔ Q₀ ≪ P₀ := by

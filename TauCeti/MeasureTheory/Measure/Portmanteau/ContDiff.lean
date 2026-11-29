@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.MeasureTheory.Measure.Portmanteau
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
