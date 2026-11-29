@@ -62,6 +62,7 @@ variable {R S G H : Type*} [CommSemiring R] [CommSemiring S] [Group G] [Group H]
 
 /-- Restriction of coefficients on centres commutes with scalar extension: `(f_* z)_H = f_*(z_H)`
 for `z ∈ Z(R[G])`. -/
+@[simp]
 theorem centerComapDomain_centerMapRingHom (f : R →+* S) (ι : H →* G)
     (hι : Function.Injective ι) (z : Subalgebra.center R (MonoidAlgebra R G)) :
     centerComapDomain ι hι (centerMapRingHom G f z) =
@@ -94,7 +95,7 @@ theorem IsInducedBlock.centerMapRingHom (f : k →+* k')
   have hext := LinearMap.ext_on (span_range_centerMapRingHom (G := G) f)
     (f := ψ'.toLinearMap) (g := φ'.toLinearMap ∘ₗ centerComapDomain ι hι) (by
       rintro _ ⟨w, rfl⟩
-      simp [hψ', hrel, centerComapDomain_centerMapRingHom, hφ'])
+      simp [hψ', hrel, hφ'])
   exact LinearMap.congr_fun hext z
 
 /-- **Block induction descends along scalar extension.** For a homomorphism of fields
