@@ -32,7 +32,7 @@ Isomorphisms of the two representations identify the spaces of vertex maps and o
 compatibly with the Hom differential (`TauCeti.QuiverRep.homDifferential_homVertexCongr`), so the
 cokernel depends on the representations only up to isomorphism
 (`TauCeti.QuiverRep.homDifferentialCokerCongr`). The constructions here require no acyclicity
-assumption.
+assumption, and all but the dimension counts work over any commutative ring.
 
 ## References
 
@@ -48,7 +48,9 @@ open CategoryTheory
 
 universe u v w t
 
-variable {k : Type u} {Q : Type v} [Field k] [Quiver.{w} Q]
+section CommRing
+
+variable {k : Type u} {Q : Type v} [CommRing k] [Quiver.{w} Q]
 variable (M N : QuiverRep.{u, v, w, t} k Q)
 
 /-- Families of linear maps between corresponding vertex spaces. -/
@@ -156,15 +158,6 @@ theorem homEquivKerDifferential_apply (f : M ⟶ N) (i : Q) :
 theorem homEquivKerDifferential_symm_apply (f : (homDifferential M N).ker) (i : Q) :
     ((homEquivKerDifferential M N).symm f).app i = ModuleCat.ofHom (f.val i) := (rfl)
 
-variable {M N} in
-/-- Morphisms between pointwise finite-dimensional representations of a quiver with finitely
-many vertices form a finite-dimensional vector space. No finiteness of the arrows is needed. -/
-theorem finiteDimensional_hom [Finite Q] (hM : IsFinDim k Q M) (hN : IsFinDim k Q N) :
-    FiniteDimensional k (M ⟶ N) := by
-  let : ∀ i : Q, FiniteDimensional k (vertexSpace k Q M i) := fun i ↦ isFinDim_iff.mp hM i
-  let : ∀ i : Q, FiniteDimensional k (vertexSpace k Q N i) := fun i ↦ isFinDim_iff.mp hN i
-  exact (homEquivKerDifferential M N).symm.finiteDimensional
-
 section Congr
 
 variable {M N} {M' N' : QuiverRep.{u, v, w, t} k Q}
@@ -233,8 +226,7 @@ variable (M N) in
 /-- The identity morphisms induce the identity of the cokernel. -/
 @[simp]
 theorem homDifferentialCokerMap_id : homDifferentialCokerMap (𝟙 M) (𝟙 N) = LinearMap.id := by
-  ext φ
-  simp
+  simp only [homDifferentialCokerMap, homArrowMap_id, Submodule.mapQ_id]
 
 /-- The induced map of cokernels is contravariant in the source morphism and covariant in the
 target morphism. -/
@@ -243,8 +235,8 @@ theorem homDifferentialCokerMap_comp {M'' N'' : QuiverRep.{u, v, w, t} k Q} (g :
     (g' : M'' ⟶ M') (h : N ⟶ N') (h' : N' ⟶ N'') :
     homDifferentialCokerMap g' h' ∘ₗ homDifferentialCokerMap g h =
       homDifferentialCokerMap (g' ≫ g) (h ≫ h') := by
-  ext φ
-  simp [← homArrowMap_comp]
+  simp only [homDifferentialCokerMap, ← homArrowMap_comp]
+  exact (Submodule.mapQ_comp _ _ _ _ _ _ _).symm
 
 /-- Isomorphisms `M ≅ M'` and `N ≅ N'` identify the vertex-map families, by conjugating each
 vertex map with the vertex components of the isomorphisms. -/
@@ -269,79 +261,88 @@ theorem homVertexCongr_symm (e : M ≅ M') (f : N ≅ N') :
     LinearMap.comp_id]
 
 /-- Isomorphisms `M ≅ M'` and `N ≅ N'` identify the arrow-map families, by conjugating the map at
-an arrow with the vertex components of the isomorphisms at its source and target. -/
+an arrow with the vertex components of the isomorphisms at its source and target: the action of
+`e.inv` and `f.hom`, with inverse the action of `e.hom` and `f.inv`. -/
 noncomputable def homArrowCongr (e : M ≅ M') (f : N ≅ N') : HomArrow M N ≃ₗ[k] HomArrow M' N' :=
-  LinearEquiv.piCongrRight fun i ↦ LinearEquiv.piCongrRight fun j ↦ LinearEquiv.piCongrRight
-    fun _ ↦ LinearEquiv.arrowCongr (e.app ((Paths.of Q).obj i)).toLinearEquiv
-      (f.app ((Paths.of Q).obj j)).toLinearEquiv
+  LinearEquiv.ofLinearMap (homArrowMap e.inv f.hom) (homArrowMap e.hom f.inv)
+    (by rw [homArrowMap_comp, Iso.inv_hom_id, Iso.inv_hom_id, homArrowMap_id])
+    (by rw [homArrowMap_comp, Iso.hom_inv_id, Iso.hom_inv_id, homArrowMap_id])
+
+/-- The arrow-family identification of isomorphisms is the action of their components. -/
+theorem homArrowCongr_toLinearMap (e : M ≅ M') (f : N ≅ N') :
+    (homArrowCongr e f).toLinearMap = homArrowMap e.inv f.hom :=
+  LinearEquiv.toLinearMap_ofLinearMap _ _ _ _
 
 @[simp]
 theorem homArrowCongr_apply (e : M ≅ M') (f : N ≅ N') (φ : HomArrow M N) {i j : Q} (a : i ⟶ j) :
-    homArrowCongr e f φ i j a = homVertex N N' f.hom j ∘ₗ φ i j a ∘ₗ homVertex M' M e.inv i :=
-  (rfl)
+    homArrowCongr e f φ i j a = homVertex N N' f.hom j ∘ₗ φ i j a ∘ₗ homVertex M' M e.inv i := by
+  rw [homArrowCongr, LinearEquiv.coe_ofLinearMap, homArrowMap_apply]
 
 /-- The inverse of `homArrowCongr e f` conjugates by the inverse isomorphisms. -/
 @[simp]
 theorem homArrowCongr_symm (e : M ≅ M') (f : N ≅ N') :
     (homArrowCongr e f).symm = homArrowCongr e.symm f.symm := by
-  refine LinearEquiv.ext fun φ ↦ (LinearEquiv.symm_apply_eq _).2 <|
-    funext fun i ↦ funext fun j ↦ funext fun a ↦ ?_
-  rw [homArrowCongr_apply, homArrowCongr_apply, Iso.symm_hom, Iso.symm_inv]
-  -- cancel the components of `f` on the left and those of `e` on the right
-  simp only [← LinearMap.comp_assoc, ← homVertex_comp, Iso.inv_hom_id, homVertex_id,
-    LinearMap.id_comp]
-  simp only [LinearMap.comp_assoc, ← homVertex_comp, Iso.inv_hom_id, homVertex_id,
-    LinearMap.comp_id]
-
-/-- The arrow-family identification of isomorphisms is the action of their components. -/
-theorem homArrowCongr_toLinearMap (e : M ≅ M') (f : N ≅ N') :
-    (homArrowCongr e f).toLinearMap = homArrowMap e.inv f.hom := by
-  ext φ i j a x
-  simp
+  simp only [homArrowCongr, LinearEquiv.symm_ofLinearMap, Iso.symm_hom, Iso.symm_inv]
 
 /-- **The Hom differential is natural in isomorphisms of both representations.** -/
 @[simp]
 theorem homDifferential_homVertexCongr (e : M ≅ M') (f : N ≅ N') (φ : HomVertex M N) :
     homDifferential M' N' (homVertexCongr e f φ) = homArrowCongr e f (homDifferential M N φ) := by
-  rw [show homVertexCongr e f φ = _ from funext (homVertexCongr_apply e f φ),
-    homDifferential_naturality]
+  -- `homDifferential_naturality` is stated for the conjugated family as a function of the vertex
+  have hφ : homVertexCongr e f φ =
+      fun i ↦ homVertex N N' f.hom i ∘ₗ φ i ∘ₗ homVertex M' M e.inv i :=
+    funext (homVertexCongr_apply e f φ)
+  rw [hφ, homDifferential_naturality]
   exact funext fun i ↦ funext fun j ↦ funext fun a ↦ (homArrowCongr_apply e f _ a).symm
 
 /-- **The cokernel of the Hom differential is invariant under isomorphisms** of both
-representations. -/
+representations: the cokernel map of `e.inv` and `f.hom`, with inverse that of `e.hom` and
+`f.inv`. -/
 noncomputable def homDifferentialCokerCongr (e : M ≅ M') (f : N ≅ N') :
     (HomArrow M N ⧸ (homDifferential M N).range) ≃ₗ[k]
       (HomArrow M' N' ⧸ (homDifferential M' N').range) :=
-  Submodule.Quotient.equiv _ _ (homArrowCongr e f) <| by
-    have h : (homArrowCongr e f).toLinearMap ∘ₗ homDifferential M N =
-        homDifferential M' N' ∘ₗ (homVertexCongr e f).toLinearMap :=
-      LinearMap.ext fun φ ↦ (homDifferential_homVertexCongr e f φ).symm
-    rw [← LinearMap.range_comp, h, LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
+  LinearEquiv.ofLinearMap (homDifferentialCokerMap e.inv f.hom)
+    (homDifferentialCokerMap e.hom f.inv)
+    (by rw [homDifferentialCokerMap_comp, Iso.inv_hom_id, Iso.inv_hom_id,
+      homDifferentialCokerMap_id])
+    (by rw [homDifferentialCokerMap_comp, Iso.hom_inv_id, Iso.hom_inv_id,
+      homDifferentialCokerMap_id])
+
+/-- The cokernel identification of isomorphisms is the cokernel map of their components. -/
+theorem homDifferentialCokerCongr_toLinearMap (e : M ≅ M') (f : N ≅ N') :
+    (homDifferentialCokerCongr e f).toLinearMap = homDifferentialCokerMap e.inv f.hom :=
+  LinearEquiv.toLinearMap_ofLinearMap _ _ _ _
 
 @[simp]
 theorem homDifferentialCokerCongr_mk (e : M ≅ M') (f : N ≅ N') (φ : HomArrow M N) :
     homDifferentialCokerCongr e f (Submodule.Quotient.mk φ) =
-      Submodule.Quotient.mk (homArrowCongr e f φ) :=
-  Submodule.Quotient.equiv_apply _ _ _ _ _
-
-/-- The cokernel identification of isomorphisms is the cokernel map of their components. -/
-theorem homDifferentialCokerCongr_toLinearMap (e : M ≅ M') (f : N ≅ N') :
-    (homDifferentialCokerCongr e f).toLinearMap = homDifferentialCokerMap e.inv f.hom := by
-  ext φ
-  simp [← homArrowCongr_toLinearMap]
+      Submodule.Quotient.mk (homArrowCongr e f φ) := by
+  rw [homDifferentialCokerCongr, LinearEquiv.coe_ofLinearMap, homDifferentialCokerMap_mk,
+    ← homArrowCongr_toLinearMap, LinearEquiv.coe_coe]
 
 /-- The inverse of `homDifferentialCokerCongr e f` is induced by the inverse isomorphisms. -/
 @[simp]
 theorem homDifferentialCokerCongr_symm (e : M ≅ M') (f : N ≅ N') :
     (homDifferentialCokerCongr e f).symm = homDifferentialCokerCongr e.symm f.symm := by
-  refine LinearEquiv.ext fun x ↦ ?_
-  induction x using Submodule.Quotient.induction_on with
-  | _ φ =>
-    rw [homDifferentialCokerCongr_mk, homDifferentialCokerCongr]
-    simp only [Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-      LinearEquiv.coe_coe, homArrowCongr_symm]
+  simp only [homDifferentialCokerCongr, LinearEquiv.symm_ofLinearMap, Iso.symm_hom, Iso.symm_inv]
 
 end Congr
+
+end CommRing
+
+section Field
+
+variable {k : Type u} {Q : Type v} [Field k] [Quiver.{w} Q]
+variable (M N : QuiverRep.{u, v, w, t} k Q)
+
+variable {M N} in
+/-- Morphisms between pointwise finite-dimensional representations of a quiver with finitely
+many vertices form a finite-dimensional vector space. No finiteness of the arrows is needed. -/
+theorem finiteDimensional_hom [Finite Q] (hM : IsFinDim k Q M) (hN : IsFinDim k Q N) :
+    FiniteDimensional k (M ⟶ N) := by
+  let : ∀ i : Q, FiniteDimensional k (vertexSpace k Q M i) := fun i ↦ isFinDim_iff.mp hM i
+  let : ∀ i : Q, FiniteDimensional k (vertexSpace k Q N i) := fun i ↦ isFinDim_iff.mp hN i
+  exact (homEquivKerDifferential M N).symm.finiteDimensional
 
 section Dimension
 
@@ -397,5 +398,7 @@ theorem homDifferential_surjective_iff :
     exact Submodule.eq_top_of_finrank_eq (by omega)
 
 end Dimension
+
+end Field
 
 end TauCeti.QuiverRep

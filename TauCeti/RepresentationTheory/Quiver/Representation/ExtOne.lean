@@ -37,8 +37,9 @@ determined by its values `g (eᵥ ⊗ m)` for `m ∈ eᵥ X`, and these form an 
 precomposition with the differential `x ⊗ m ↦ x b ⊗ m - x ⊗ b m` is the Hom differential. The
 middle term is projective, so the cokernel of that precomposition is `Ext¹(X, N)`
 (`TauCeti.homCokernelEquivExt`). The terms of the resolution may live in a larger universe than
-`X`; their small models, which exist because the path algebra is `t`-small, let the comparison
-stay in `ModuleCat.{t} kQ`.
+`X`; a small model of the vertex term, which exists because the path algebra is `t`-small, gives
+the standard presentation `0 → K → P → X → 0` in `ModuleCat.{t} kQ`, whose kernel term `K` is the
+arrow term through the differential.
 
 ## Main definitions
 
@@ -46,6 +47,10 @@ stay in `ModuleCat.{t} kQ`.
   maps out of the two terms of the standard resolution are families of maps between vertex
   components and of maps between the components at the source and target of each arrow, over any
   commutative ring.
+* `TauCeti.PathAlgebra.standardPresentation`: the standard presentation of a `kQ`-module in its
+  own universe, short exact with projective middle term;
+  `TauCeti.PathAlgebra.standardPresentationHomEquiv` identifies maps out of its kernel term with
+  arrow-map families.
 * `TauCeti.PathAlgebra.homDifferentialCokerEquivExt`: for `kQ`-modules `X` and `N`, the cokernel of
   the Hom differential between the representations they carry is `k`-linearly `Ext¹(X, N)`.
 * `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`: for representations `M` and `N`, the
@@ -59,6 +64,10 @@ stay in `ModuleCat.{t} kQ`.
   of vertex maps `(fᵥ)` to the arrowwise defects `N(b) fᵢ - fⱼ X(b)`;
   `TauCeti.PathAlgebra.standardArrowTermHomEquiv_comp_standardDifferential` is its reading over a
   field as the Hom differential.
+* `TauCeti.PathAlgebra.homDifferentialCokerEquivExt_mk`,
+  `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt_mk`: the comparisons on representatives,
+  sending an arrow-map family to the extension class of the standard presentation pushed forward
+  along the corresponding map out of its kernel term.
 * `TauCeti.PathAlgebra.homDifferentialCokerEquivExt_homDifferentialCokerMap`,
   `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt_homDifferentialCokerMap`: the comparisons
   are natural in the second variable, postcomposition of arrow maps corresponding to pushing
@@ -447,18 +456,20 @@ private noncomputable def shrinkDifferential (X : ModuleCat.{t} 𝒜) :
   (vertexTermShrinkEquiv k Q X).symm.toLinearMap ∘ₗ standardDifferential k Q X
 
 /-- The arrow term of the standard resolution is the kernel of the augmentation on the small model
-of the vertex term, through the differential. -/
+of the vertex term, through the differential: `TauCeti.PathAlgebra.standardArrowTermEquivKer`
+transported along the small model. -/
 private noncomputable def arrowTermEquivKer (X : ModuleCat.{t} 𝒜) :
     standardArrowTerm k Q X ≃ₗ[𝒜] LinearMap.ker (shrinkAugmentation k Q X) :=
-  (LinearEquiv.ofInjective (shrinkDifferential X)
-    ((vertexTermShrinkEquiv k Q X).symm.injective.comp standardDifferential_injective)).trans
-    (LinearEquiv.ofEq _ _ ((LinearEquiv.conj_symm_exact_iff_exact _ _ _).2
-      exact_standardDifferential_standardAugmentation).linearMap_ker_eq.symm)
+  (standardArrowTermEquivKer k Q X).trans
+    (((vertexTermShrinkEquiv k Q X).ofSubmodule' _).symm.trans
+      (LinearEquiv.ofEq _ _ (LinearMap.ker_comp _ _).symm))
 
 private theorem coe_arrowTermEquivKer_apply (X : ModuleCat.{t} 𝒜) (y : standardArrowTerm k Q X) :
     (arrowTermEquivKer X y : (vertexTermShrink k Q X : Type t)) = shrinkDifferential X y := by
-  rw [arrowTermEquivKer, LinearEquiv.trans_apply]
-  exact (LinearEquiv.coe_ofEq_apply _ _).trans (LinearEquiv.ofInjective_apply _ _)
+  rw [arrowTermEquivKer, LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+  refine (LinearEquiv.coe_ofEq_apply _ _).trans ?_
+  rw [LinearEquiv.ofSubmodule'_symm_apply, coe_standardArrowTermEquivKer_apply, shrinkDifferential,
+    LinearMap.comp_apply, LinearEquiv.coe_coe]
 
 /-- The small model of the vertex term is projective. -/
 private instance (X : ModuleCat.{t} 𝒜) :
@@ -481,17 +492,27 @@ private noncomputable def vertexTermShrinkHomEquiv (X N : ModuleCat.{t} 𝒜) :
   ModuleCat.homLinearEquiv.trans ((LinearEquiv.congrLeft N k (vertexTermShrinkEquiv k Q X)).trans
     (standardVertexTermHomEquiv k Q X N))
 
+/-- Transporting a morphism of modules to a linear map out of an equivalent module precomposes it
+with the inverse equivalence. -/
+private theorem congrLeft_homLinearEquiv {R S : Type*} [Ring R] [CommRing S]
+    {A B : ModuleCat.{t} R} [Module S B] [SMulCommClass R S B] {C : Type*} [AddCommMonoid C]
+    [Module R C] (e : A ≃ₗ[R] C) (g : A ⟶ B) :
+    LinearEquiv.congrLeft B S e (ModuleCat.homLinearEquiv (S := S) g) =
+      g.hom ∘ₗ e.symm.toLinearMap :=
+  LinearMap.ext fun y ↦ by
+    rw [LinearEquiv.congrLeft_apply, ModuleCat.homLinearEquiv_apply]
+    simp only [AddEquiv.toFun_eq_coe, LinearEquiv.arrowCongrAddEquiv_apply,
+      LinearEquiv.refl_toLinearMap, LinearMap.id_comp, ModuleCat.homAddEquiv_apply]
+
 private theorem kerHomEquiv_apply (X N : ModuleCat.{t} 𝒜)
     (g : (shrinkAugmentation k Q X).shortComplexKer.X₁ ⟶ N) :
     kerHomEquiv X N g = (standardArrowTermHomEquiv k Q X N
       (g.hom ∘ₗ (arrowTermEquivKer X).toLinearMap) :
         QuiverRep.HomArrow (quiverRepOfModule k Q X) (quiverRepOfModule k Q N)) := by
   refine (LinearEquiv.trans_apply _).trans ((LinearEquiv.trans_apply _).trans ?_)
-  refine congrArg (standardArrowTermHomEquiv k Q X N) (LinearMap.ext fun y ↦ ?_)
-  rw [ModuleCat.homLinearEquiv_apply, LinearEquiv.congrLeft_apply]
-  simp only [AddEquiv.toFun_eq_coe, LinearEquiv.arrowCongrAddEquiv_apply, LinearEquiv.symm_symm,
-    LinearEquiv.refl_toLinearMap, LinearMap.id_comp, LinearMap.comp_apply, LinearEquiv.coe_coe]
-  exact LinearMap.congr_fun (ModuleCat.homAddEquiv_apply g) _
+  exact congrArg (standardArrowTermHomEquiv k Q X N)
+    ((congrLeft_homLinearEquiv (S := k) (A := (shrinkAugmentation k Q X).shortComplexKer.X₁)
+      (arrowTermEquivKer X).symm g).trans (by rw [LinearEquiv.symm_symm]))
 
 private theorem vertexTermShrinkHomEquiv_apply (X N : ModuleCat.{t} 𝒜)
     (g : (shrinkAugmentation k Q X).shortComplexKer.X₂ ⟶ N) :
@@ -499,9 +520,9 @@ private theorem vertexTermShrinkHomEquiv_apply (X N : ModuleCat.{t} 𝒜)
       (g.hom ∘ₗ (vertexTermShrinkEquiv k Q X).symm.toLinearMap) :
         QuiverRep.HomVertex (quiverRepOfModule k Q X) (quiverRepOfModule k Q N)) := by
   refine (LinearEquiv.trans_apply _).trans ((LinearEquiv.trans_apply _).trans ?_)
-  refine congrArg (standardVertexTermHomEquiv k Q X N) (LinearMap.ext fun y ↦ ?_)
-  rw [ModuleCat.homLinearEquiv_apply, LinearEquiv.congrLeft_apply]
-  simp
+  exact congrArg (standardVertexTermHomEquiv k Q X N)
+    (congrLeft_homLinearEquiv (S := k) (A := (shrinkAugmentation k Q X).shortComplexKer.X₂)
+      (vertexTermShrinkEquiv k Q X) g)
 
 private theorem kerHomEquiv_comp (X N : ModuleCat.{t} 𝒜)
     (g : (shrinkAugmentation k Q X).shortComplexKer.X₂ ⟶ N) :
@@ -558,34 +579,112 @@ variable {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q] [Finite Q] [Small.{t
 local notation "𝒜" => pathAlgebra k Q
 
 variable (k Q) in
+/-- The vertex term `⨁ᵥ kQ eᵥ ⊗_k eᵥ X` of the standard resolution of a module `X` over the path
+algebra `kQ`, as a module in the universe of `X`: a small model, which exists because the path
+algebra is `t`-small. Its construction is not part of the interface. -/
+noncomputable def smallStandardVertexTerm (X : ModuleCat.{t} 𝒜) : ModuleCat.{t} 𝒜 :=
+  let := Fintype.ofFinite Q
+  vertexTermShrink k Q X
+
+variable (k Q) in
+/-- The augmentation `x ⊗ m ↦ x m` of the standard resolution, on the small model of its vertex
+term. -/
+noncomputable def smallStandardAugmentation (X : ModuleCat.{t} 𝒜) :
+    smallStandardVertexTerm k Q X ⟶ X :=
+  let := Fintype.ofFinite Q
+  ModuleCat.ofHom (shrinkAugmentation k Q X)
+
+variable (k Q) in
+/-- **The standard presentation** of a module `X` over the path algebra `kQ`, in
+`ModuleCat.{t} kQ`: the short exact sequence `0 → K → P → X → 0` of the augmentation of the small
+vertex term `P` of the standard resolution and its kernel `K`, which is the arrow term through the
+differential. Its middle term is projective, so it computes `Ext¹(X, -)`; maps out of `K` are
+arrow-map families (`TauCeti.PathAlgebra.standardPresentationHomEquiv`). -/
+noncomputable abbrev standardPresentation (X : ModuleCat.{t} 𝒜) : ShortComplex (ModuleCat.{t} 𝒜) :=
+  (smallStandardAugmentation k Q X).hom.shortComplexKer
+
+variable (k Q) in
+/-- The standard presentation is short exact. -/
+theorem shortExact_standardPresentation (X : ModuleCat.{t} 𝒜) :
+    (standardPresentation k Q X).ShortExact :=
+  let := Fintype.ofFinite Q
+  LinearMap.shortExact_shortComplexKer (shrinkAugmentation_surjective X)
+
+/-- The middle term of the standard presentation is projective. -/
+instance (X : ModuleCat.{t} 𝒜) : Projective (standardPresentation k Q X).X₂ :=
+  let := Fintype.ofFinite Q
+  inferInstanceAs (Projective (shrinkAugmentation k Q X).shortComplexKer.X₂)
+
+variable (k Q) in
+/-- **Maps out of the kernel term of the standard presentation are arrow-map families**: through
+the identification of the kernel with the arrow term of the standard resolution, a map corresponds
+to the family `m ↦ g (eⱼ ⊗ m)` at each arrow `b : i ⟶ j`
+(`TauCeti.PathAlgebra.standardArrowTermHomEquiv`). -/
+noncomputable def standardPresentationHomEquiv (X N : ModuleCat.{t} 𝒜) :
+    ((standardPresentation k Q X).X₁ ⟶ N) ≃ₗ[k]
+      QuiverRep.HomArrow (quiverRepOfModule k Q X) (quiverRepOfModule k Q N) :=
+  let := Fintype.ofFinite Q
+  kerHomEquiv X N
+
+/-- **Postcomposition acts on the arrow maps** of a map out of the kernel term of the standard
+presentation through the morphism of representations it carries. -/
+theorem standardPresentationHomEquiv_comp (X : ModuleCat.{t} 𝒜) {N N' : ModuleCat.{t} 𝒜}
+    (h : N ⟶ N') (g : (standardPresentation k Q X).X₁ ⟶ N) :
+    standardPresentationHomEquiv k Q X N' (g ≫ h) =
+      QuiverRep.homArrowMap (𝟙 _) (quiverRepHomOfModule k Q h.hom)
+        (standardPresentationHomEquiv k Q X N g) :=
+  let := Fintype.ofFinite Q
+  kerHomEquiv_comp_right X h g
+
+/-- The arrow-map families of the maps out of the kernel term of the standard presentation that
+extend to its middle term are the image of the Hom differential. -/
+private theorem map_range_standardPresentationHomEquiv (X N : ModuleCat.{t} 𝒜) :
+    (Linear.leftComp k N (standardPresentation k Q X).f).range.map
+        (standardPresentationHomEquiv k Q X N : _ →ₗ[k] _) =
+      (QuiverRep.homDifferential (quiverRepOfModule k Q X) (quiverRepOfModule k Q N)).range :=
+  let := Fintype.ofFinite Q
+  map_range_leftComp X N
+
+variable (k Q) in
 /-- **The cokernel of the Hom differential is `Ext¹`.** For modules `X` and `N` over the path
 algebra `kQ` of a quiver with finitely many vertices over a field, the cokernel of the Hom
 differential `(fᵥ) ↦ (N(b) fᵢ - fⱼ X(b))` between the representations they carry is `k`-linearly
 `Ext¹(X, N)`. There is no finiteness or acyclicity hypothesis on the quiver beyond the finite
 vertex set, and the modules may be infinite-dimensional; the path algebra is assumed `t`-small,
-so that `Ext` is defined in `ModuleCat.{t} kQ`. No enumeration of the vertices occurs in the type,
-so `Fintype.ofFinite` supplies one in the body. -/
+so that `Ext` is defined in `ModuleCat.{t} kQ`. It is the Hom-cokernel computation of `Ext¹`
+(`TauCeti.homCokernelEquivExt`) on the standard presentation, whose Hom differential is the Hom
+differential of the representations. -/
 noncomputable def homDifferentialCokerEquivExt (X N : ModuleCat.{t} 𝒜) :
     (QuiverRep.HomArrow (quiverRepOfModule k Q X) (quiverRepOfModule k Q N) ⧸
       (QuiverRep.homDifferential (quiverRepOfModule k Q X) (quiverRepOfModule k Q N)).range) ≃ₗ[k]
       Ext X N 1 :=
-  let := Fintype.ofFinite Q
-  (Submodule.Quotient.equiv _ _ (kerHomEquiv X N) (map_range_leftComp X N)).symm.trans
-    (homCokernelEquivExt k
-      (LinearMap.shortExact_shortComplexKer (shrinkAugmentation_surjective X)) N)
+  (Submodule.Quotient.equiv _ _ (standardPresentationHomEquiv k Q X N)
+    (map_range_standardPresentationHomEquiv X N)).symm.trans
+    (homCokernelEquivExt k (shortExact_standardPresentation k Q X) N)
 
-/-- The comparison on the class of the arrow maps of a map out of the kernel of the shrunk
-augmentation is the class of that map in the Hom cokernel of the shrunk standard resolution. -/
-private theorem homDifferentialCokerEquivExt_mk_kerHomEquiv [Fintype Q] (X N : ModuleCat.{t} 𝒜)
-    (g : (shrinkAugmentation k Q X).shortComplexKer.X₁ ⟶ N) :
-    homDifferentialCokerEquivExt k Q X N (Submodule.Quotient.mk (kerHomEquiv X N g)) =
-      homCokernelEquivExt k
-        (LinearMap.shortExact_shortComplexKer (shrinkAugmentation_surjective X)) N
+/-- The comparison on the class of the arrow maps of a map out of the kernel term of the standard
+presentation is the class of that map in the Hom cokernel of the presentation. -/
+private theorem homDifferentialCokerEquivExt_mk_standardPresentationHomEquiv
+    (X N : ModuleCat.{t} 𝒜) (g : (standardPresentation k Q X).X₁ ⟶ N) :
+    homDifferentialCokerEquivExt k Q X N
+        (Submodule.Quotient.mk (standardPresentationHomEquiv k Q X N g)) =
+      homCokernelEquivExt k (shortExact_standardPresentation k Q X) N
         (Submodule.Quotient.mk g) := by
-  -- the enumeration chosen in the body and the ambient one agree, `Fintype Q` being a subsingleton
-  obtain rfl : ‹Fintype Q› = Fintype.ofFinite Q := Subsingleton.elim _ _
   rw [homDifferentialCokerEquivExt, LinearEquiv.trans_apply, Submodule.Quotient.equiv_symm,
     Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe,
+    LinearEquiv.symm_apply_apply]
+
+/-- **The comparison with `Ext¹` on representatives**: the class of an arrow-map family is the
+extension class of the standard presentation pushed forward along the map out of its kernel term
+with that family of arrow maps. -/
+@[simp]
+theorem homDifferentialCokerEquivExt_mk (X N : ModuleCat.{t} 𝒜)
+    (φ : QuiverRep.HomArrow (quiverRepOfModule k Q X) (quiverRepOfModule k Q N)) :
+    homDifferentialCokerEquivExt k Q X N (Submodule.Quotient.mk φ) =
+      (shortExact_standardPresentation k Q X).extClass.comp
+        (Ext.mk₀ ((standardPresentationHomEquiv k Q X N).symm φ)) (add_zero 1) := by
+  obtain ⟨g, rfl⟩ := (standardPresentationHomEquiv k Q X N).surjective φ
+  rw [homDifferentialCokerEquivExt_mk_standardPresentationHomEquiv, homCokernelEquivExt_mk,
     LinearEquiv.symm_apply_apply]
 
 /-- **The comparison with `Ext¹` is natural in the target module**: postcomposing arrow maps with
@@ -599,12 +698,12 @@ theorem homDifferentialCokerEquivExt_homDifferentialCokerMap (X : ModuleCat.{t} 
     homDifferentialCokerEquivExt k Q X N'
         (QuiverRep.homDifferentialCokerMap (𝟙 _) (quiverRepHomOfModule k Q h.hom) x) =
       (homDifferentialCokerEquivExt k Q X N x).comp (Ext.mk₀ h) (add_zero 1) := by
-  let := Fintype.ofFinite Q
   induction x using Submodule.Quotient.induction_on with
   | _ φ =>
-    obtain ⟨g, rfl⟩ := (kerHomEquiv X N).surjective φ
-    rw [QuiverRep.homDifferentialCokerMap_mk, ← kerHomEquiv_comp_right,
-      homDifferentialCokerEquivExt_mk_kerHomEquiv, homDifferentialCokerEquivExt_mk_kerHomEquiv,
+    obtain ⟨g, rfl⟩ := (standardPresentationHomEquiv k Q X N).surjective φ
+    rw [QuiverRep.homDifferentialCokerMap_mk, ← standardPresentationHomEquiv_comp,
+      homDifferentialCokerEquivExt_mk_standardPresentationHomEquiv,
+      homDifferentialCokerEquivExt_mk_standardPresentationHomEquiv,
       ← homCokernelEquivExt_naturality, HomCokernel.map_mk]
 
 end PathAlgebra
@@ -617,21 +716,14 @@ open scoped ModuleCat
 variable {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q] [Finite Q]
   [Small.{t} (pathAlgebra k Q)]
 
-/-- The unit of an equivalence, followed by the identification of its inverse with an equal
-functor `G`, is natural. -/
-private theorem unitIso_eqToHom_naturality {C D : Type*} [Category C] [Category D] (e : C ≌ D)
-    {G : D ⥤ C} (hG : e.inverse = G) {X Y : C} (h : X ⟶ Y) :
-    h ≫ e.unitIso.hom.app Y ≫ eqToHom (Functor.congr_obj hG _) =
-      (e.unitIso.hom.app X ≫ eqToHom (Functor.congr_obj hG _)) ≫ G.map (e.functor.map h) := by
-  subst hG
-  simp
-
 omit [Small.{t} (pathAlgebra k Q)] in
-/-- A representation is the representation carried by the module it corresponds to. -/
-private noncomputable def isoQuiverRepOfModule (P : QuiverRep.{u, v, w, t} k Q) :
+/-- A representation is isomorphic to the representation carried by the module it corresponds to:
+the unit of the equivalence of representations with modules, whose inverse is
+`TauCeti.quiverRepFunctor`. -/
+noncomputable def isoQuiverRepOfModule (P : QuiverRep.{u, v, w, t} k Q) :
     P ≅ quiverRepOfModule k Q ((quiverRepEquivalence k Q).functor.obj P) :=
-  (quiverRepEquivalence k Q).unitIso.app P ≪≫
-    eqToIso (Functor.congr_obj (quiverRepEquivalence_inverse k Q) _)
+  ((quiverRepEquivalence k Q).changeInverse
+    (eqToIso (quiverRepEquivalence_inverse k Q))).unitIso.app P
 
 omit [Small.{t} (pathAlgebra k Q)] in
 /-- The isomorphisms of representations with the representations carried by the corresponding
@@ -641,7 +733,8 @@ private theorem isoQuiverRepOfModule_hom_naturality {N N' : QuiverRep.{u, v, w, 
     h ≫ (isoQuiverRepOfModule N').hom =
       (isoQuiverRepOfModule N).hom ≫
         quiverRepHomOfModule k Q ((quiverRepEquivalence k Q).functor.map h).hom :=
-  unitIso_eqToHom_naturality (quiverRepEquivalence k Q) (quiverRepEquivalence_inverse k Q) h
+  ((quiverRepEquivalence k Q).changeInverse
+    (eqToIso (quiverRepEquivalence_inverse k Q))).unitIso.hom.naturality h
 
 /-- **The cokernel of the Hom differential of two representations is `Ext¹`** of the
 corresponding modules over the path algebra. For representations `M` and `N` of a quiver with
@@ -657,6 +750,20 @@ noncomputable def homDifferentialCokerEquivModuleExt (M N : QuiverRep.{u, v, w, 
         ((quiverRepEquivalence k Q).functor.obj N) 1 :=
   (homDifferentialCokerCongr (isoQuiverRepOfModule M) (isoQuiverRepOfModule N)).trans
     (PathAlgebra.homDifferentialCokerEquivExt k Q _ _)
+
+/-- **The comparison with `Ext¹` on representatives**: the class of an arrow-map family is the
+extension class of the standard presentation of the module corresponding to `M`, pushed forward
+along the map out of its kernel term whose arrow maps are the family transported to the
+representations carried by the modules. -/
+@[simp]
+theorem homDifferentialCokerEquivModuleExt_mk (M N : QuiverRep.{u, v, w, t} k Q)
+    (φ : HomArrow M N) :
+    homDifferentialCokerEquivModuleExt M N (Submodule.Quotient.mk φ) =
+      (PathAlgebra.shortExact_standardPresentation k Q _).extClass.comp
+        (Ext.mk₀ ((PathAlgebra.standardPresentationHomEquiv k Q _ _).symm
+          (homArrowCongr (isoQuiverRepOfModule M) (isoQuiverRepOfModule N) φ))) (add_zero 1) := by
+  rw [homDifferentialCokerEquivModuleExt, LinearEquiv.trans_apply, homDifferentialCokerCongr_mk,
+    PathAlgebra.homDifferentialCokerEquivExt_mk]
 
 /-- **The comparison with `Ext¹` is natural in the target representation**: postcomposing arrow
 maps with `h : N ⟶ N'` corresponds to pushing extension classes forward along the morphism of

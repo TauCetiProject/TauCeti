@@ -57,7 +57,8 @@ object-and-morphism half.
 * `TauCeti.vertexProjection k M v`: the projection `x ↦ eᵥ • x` of `M` onto its component at `v`,
   the decomposition `M = ⨁ᵥ eᵥ M` read one vertex at a time.
 * `TauCeti.glueVertex f`: the `k`-linear map `M → N` glued from maps `eᵥ M → eᵥ N` along the
-  vertex projections.
+  vertex projections. It is the unique map restricting to the family on each
+  component (`TauCeti.eq_glueVertex`).
 
 ## Main results
 
@@ -277,6 +278,16 @@ theorem glueVertex_apply_of_mem (f : ∀ v : Q, vertexComponent k M v →ₗ[k] 
   · intro u _ hu
     rw [vertexProjection_apply_eq_zero_of_ne hu x.property, map_zero, ZeroMemClass.coe_zero]
   · simp
+
+/-- **Uniqueness of the glued map**: a `k`-linear map `M → N` that restricts to the map of the
+family on every vertex component is the glued map, `M` being the sum of its vertex components. -/
+theorem eq_glueVertex {f : ∀ v : Q, vertexComponent k M v →ₗ[k] vertexComponent k N v}
+    {g : M →ₗ[k] N} (hg : ∀ (v : Q) (x : vertexComponent k M v), g x = f v x) :
+    g = glueVertex f := by
+  let := Fintype.ofFinite Q
+  refine LinearMap.ext fun x ↦ ?_
+  calc g x = ∑ v : Q, g (vertexProjection k M v x) := by rw [← map_sum, sum_coe_vertexProjection]
+    _ = glueVertex f x := by simp only [hg, glueVertex_apply]
 
 end Glue
 

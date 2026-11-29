@@ -50,6 +50,8 @@ It is written out directly, so that no tensor product over the noncommutative ri
   `⨁_v A eᵥ ⊗_k eᵥ M` and `⨁_{b : i ⟶ j} A eⱼ ⊗_k eᵢ M`.
 * `TauCeti.PathAlgebra.standardDifferential`: the map `x ⊗ m ↦ x b ⊗ m - x ⊗ b m` between them.
 * `TauCeti.PathAlgebra.standardAugmentation`: the action map `x ⊗ m ↦ x m` onto `M`.
+* `TauCeti.PathAlgebra.standardArrowTermEquivKer`: the arrow term is the kernel of the
+  augmentation, through the differential.
 
 ## Main results
 
@@ -481,6 +483,23 @@ theorem standardAugmentation_surjective : Function.Surjective (standardAugmentat
   fun m ↦ ⟨⟨_, standardVertexProjection_mem_standardVertexTerm (1 ⊗ₜ m)⟩, by
     rw [standardAugmentation_apply, tensorSMul_standardVertexProjection, tensorSMul_tmul, one_smul]⟩
 
+variable (k Q M) in
+/-- **The arrow term is the kernel of the augmentation**, through the injective differential of
+the standard resolution and its exactness in the middle. -/
+noncomputable def standardArrowTermEquivKer :
+    standardArrowTerm k Q M ≃ₗ[𝒜] LinearMap.ker (standardAugmentation k Q M) :=
+  (LinearEquiv.ofInjective _ standardDifferential_injective).trans
+    (LinearEquiv.ofEq _ _ exact_standardDifferential_standardAugmentation.linearMap_ker_eq.symm)
+
+/-- The identification of the arrow term with the kernel of the augmentation is the
+differential. -/
+@[simp]
+theorem coe_standardArrowTermEquivKer_apply (y : standardArrowTerm k Q M) :
+    (standardArrowTermEquivKer k Q M y : standardVertexTerm k Q M) =
+      standardDifferential k Q M y := by
+  rw [standardArrowTermEquivKer, LinearEquiv.trans_apply]
+  exact (LinearEquiv.coe_ofEq_apply _ _).trans (LinearEquiv.ofInjective_apply _ _)
+
 end Exactness
 
 end Resolution
@@ -503,12 +522,9 @@ private theorem hasProjectiveDimensionLT_two_of_isScalarTower (N : Type max u v 
   refine (LinearMap.hasProjectiveDimensionLE_succ_iff_ker
     (P := PathAlgebra.standardVertexTerm k Q N) (M := N)
     PathAlgebra.standardAugmentation_surjective 0).2 ?_
-  let K := LinearMap.ker (PathAlgebra.standardAugmentation k Q N)
-  let e : K ≃ₗ[pathAlgebra k Q] PathAlgebra.standardArrowTerm k Q N :=
-    (LinearEquiv.ofEq _ _
-      PathAlgebra.exact_standardDifferential_standardAugmentation.linearMap_ker_eq).trans
-      (LinearEquiv.ofInjective _ PathAlgebra.standardDifferential_injective).symm
-  have : Module.Projective (pathAlgebra k Q) K := Module.Projective.of_equiv e.symm
+  have : Module.Projective (pathAlgebra k Q)
+      (LinearMap.ker (PathAlgebra.standardAugmentation k Q N)) :=
+    Module.Projective.of_equiv (PathAlgebra.standardArrowTermEquivKer k Q N)
   exact projective_iff_hasProjectiveDimensionLT_one.1 inferInstance
 
 /-- **Path algebras are hereditary.** Every module over the path algebra of a quiver with finitely
