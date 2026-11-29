@@ -39,6 +39,7 @@ maps of coordinate Hopf algebras and on points:
 * `TauCeti.DeligneTorus.S`: the coordinate Hopf algebra of the Deligne torus.
 * `TauCeti.DeligneTorus.pointsMulEquiv`: `S(R) ≃* (ℂ ⊗[ℝ] R)ˣ`.
 * `TauCeti.DeligneTorus.realPointsMulEquiv`: `S(ℝ) ≃* ℂˣ`.
+* `TauCeti.DeligneTorus.imaginaryUnitPoint`: the real point corresponding to `i` in `ℂˣ`.
 * `TauCeti.DeligneTorus.weightBialgHom`: the weight as a bialgebra homomorphism of coordinate Hopf
   algebras (alongside `TauCeti.Algebra.WeilRestriction.multiplicativeGroupDiagonal ℝ ℂ` and
   `TauCeti.NormTorus.normBialgHom ℝ ℂ`).
@@ -49,6 +50,8 @@ maps of coordinate Hopf algebras and on points:
 
 * `TauCeti.DeligneTorus.realPointsMulEquiv_apply`: the complex number attached to a real point is
   its value on the coordinate `T` of `𝔾ₘ`, read in `ℂ ⊗[ℝ] ℝ ≃ ℂ`.
+* `TauCeti.DeligneTorus.realPointsMulEquiv_imaginaryUnitPoint`: the coordinate of the
+  imaginary-unit point is `i`.
 * `TauCeti.DeligneTorus.isHomeomorph_realPointsMulEquiv`: `S(ℝ) ≃ ℂˣ` is a homeomorphism.
 * `TauCeti.DeligneTorus.mapDomain_multiplicativeGroupDiagonal` and
   `TauCeti.DeligneTorus.mapDomain_weightBialgHom`: precomposition by the diagonal and weight
@@ -122,6 +125,17 @@ theorem pointsMulEquiv_mapValue {R' : Type*} [CommRing R'] [Algebra ℝ R'] (h :
 noncomputable def realPointsMulEquiv : WithConv (S →ₐ[ℝ] ℝ) ≃* ℂˣ :=
   (pointsMulEquiv ℝ).trans (Units.mapEquiv (Algebra.TensorProduct.rid ℝ ℝ ℂ).toMulEquiv)
 
+/-- The real point of the Deligne torus corresponding to the imaginary unit in `ℂˣ`.
+Its coordinate under this identification is given by `realPointsMulEquiv_imaginaryUnitPoint`. -/
+noncomputable def imaginaryUnitPoint : WithConv (S →ₐ[ℝ] ℝ) :=
+  realPointsMulEquiv.symm (Units.mk0 Complex.I Complex.I_ne_zero)
+
+/-- Under `S(ℝ) ≃ ℂˣ`, the imaginary-unit point is sent to the unit `i`. -/
+@[simp]
+theorem realPointsMulEquiv_imaginaryUnitPoint :
+    realPointsMulEquiv imaginaryUnitPoint = Units.mk0 Complex.I Complex.I_ne_zero :=
+  realPointsMulEquiv.apply_symm_apply _
+
 /-- The complex number attached to a real point of `S` is its unit in `ℂ ⊗[ℝ] ℝ`, read in
 `ℂ ⊗[ℝ] ℝ ≃ ℂ`. -/
 theorem coe_realPointsMulEquiv (f : WithConv (S →ₐ[ℝ] ℝ)) :
@@ -149,7 +163,7 @@ the points of `𝔾ₘ` over `ℂ` with `ℂˣ`. -/
 theorem isHomeomorph_realPointsMulEquiv : IsHomeomorph realPointsMulEquiv := by
   have := isModuleTopologyOfFiniteDimensional (𝕜 := ℝ) (E := ℂ)
   let h := (PointTopology.isHomeomorph_ofConv.homeomorph _).trans
-    ((WeilRestriction.pointsHomeomorph ℝ ℂ ℂ[T;T⁻¹]).trans
+    ((WeilRestriction.basePointsHomeomorph ℝ ℂ ℂ[T;T⁻¹]).trans
       ((PointTopology.isHomeomorph_ofConv.homeomorph _).symm.trans
         (MultiplicativeGroup.pointsContinuousMulEquiv ℂ ℂ).toHomeomorph))
   have heq : ⇑realPointsMulEquiv = ⇑h := funext fun f => Units.ext <| by
