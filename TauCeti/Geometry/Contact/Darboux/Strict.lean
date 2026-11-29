@@ -297,20 +297,20 @@ private theorem mextDeriv_pullback_add_eq_zero {K F : Type*} [NormedAddCommGroup
     (hdθ : ∀ y (u w : TangentSpace 𝓘(ℝ, F) y),
       mextDeriv θ.val y ![u, w] =
         -ω₀ (NormedSpace.fromTangentSpace y u) (NormedSpace.fromTangentSpace y w)) :
-    mextDeriv (SmoothForm.mpullback ψ.toDiffeomorphSourceTarget.symm
-        ψ.toDiffeomorphSourceTarget.symm.contMDiff
+    mextDeriv (SmoothForm.mpullback ψ.symm.toDiffeomorphSourceTarget
+        ψ.symm.toDiffeomorphSourceTarget.contMDiff
         (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β) +
-      SmoothForm.mpullback (Subtype.val : (⟨ψ.target, ψ.open_target⟩ : Opens F) → F)
+      SmoothForm.mpullback (Subtype.val : (⟨ψ.symm.source, ψ.symm.open_source⟩ : Opens F) → F)
         contMDiff_subtypeVal θ).val = 0 := by
   funext x
   refine ContinuousAlternatingMap.ext_fin_two fun u w ↦ ?_
-  have hdβ : mextDeriv (SmoothForm.mpullback ψ.toDiffeomorphSourceTarget.symm
-        ψ.toDiffeomorphSourceTarget.symm.contMDiff
+  have hdβ : mextDeriv (SmoothForm.mpullback ψ.symm.toDiffeomorphSourceTarget
+        ψ.symm.toDiffeomorphSourceTarget.contMDiff
         (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β)).val x ![u, w] =
       ω₀ (NormedSpace.fromTangentSpace x.val (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, F)) x u))
         (NormedSpace.fromTangentSpace x.val
           (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, F)) x w)) := by
-    rw [ψ.mextDeriv_mpullback_toDiffeomorphSourceTarget_symm_apply β x ![u, w]]
+    rw [ψ.symm.mextDeriv_mpullback_toDiffeomorphSourceTarget_apply β x ![u, w]]
     have hv : (fun i ↦ mfderiv 𝓘(ℝ, F) 𝓘(ℝ, K) ψ.symm x.val
         (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, F)) x (![u, w] i))) =
         ![mfderiv 𝓘(ℝ, F) 𝓘(ℝ, K) ψ.symm x.val
@@ -321,7 +321,7 @@ private theorem mextDeriv_pullback_add_eq_zero {K F : Type*} [NormedAddCommGroup
     rw [hv, ← mextDerivₗ_apply, ← SmoothBundleForm.eval₂_apply]
     exact hψ_symp x.val x.property _ _
   have hdθ' : mextDeriv
-        (SmoothForm.mpullback (Subtype.val : (⟨ψ.target, ψ.open_target⟩ : Opens F) → F)
+        (SmoothForm.mpullback (Subtype.val : (⟨ψ.symm.source, ψ.symm.open_source⟩ : Opens F) → F)
           contMDiff_subtypeVal θ).val x ![u, w] =
       -ω₀ (NormedSpace.fromTangentSpace x.val (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, F)) x u))
         (NormedSpace.fromTangentSpace x.val
@@ -352,18 +352,19 @@ private theorem exists_primitive_on_symplecticSlice {K F : Type*} [NormedAddComm
     (hdθ : ∀ y (u w : TangentSpace 𝓘(ℝ, F) y),
       mextDeriv θ.val y ![u, w] =
         -ω₀ (NormedSpace.fromTangentSpace y u) (NormedSpace.fromTangentSpace y w)) :
-    ∃ (B : Opens F) (hBU : B ≤ ⟨ψ.target, ψ.open_target⟩) (h0B : (0 : F) ∈ B) (g : B → ℝ),
+    ∃ (B : Opens F) (hBU : B ≤ ⟨ψ.symm.source, ψ.symm.open_source⟩) (h0B : (0 : F) ∈ B)
+      (g : B → ℝ),
       ContMDiff 𝓘(ℝ, F) 𝓘(ℝ) ∞ g ∧ g ⟨0, h0B⟩ = 0 ∧
       (-SmoothForm.mpullback (Opens.inclusion hBU) (contMDiff_inclusion hBU)
-        (SmoothForm.mpullback ψ.toDiffeomorphSourceTarget.symm
-          ψ.toDiffeomorphSourceTarget.symm.contMDiff
+        (SmoothForm.mpullback ψ.symm.toDiffeomorphSourceTarget
+          ψ.symm.toDiffeomorphSourceTarget.contMDiff
           (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β))).val =
         (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val +
           mextDeriv (RoughForm.ofFunction 𝓘(ℝ, F) g) := by
-  let U_t : Opens F := ⟨ψ.target, ψ.open_target⟩
+  let U_t : Opens F := ⟨ψ.symm.source, ψ.symm.open_source⟩
   let β_t : SmoothForm 𝓘(ℝ, F) U_t ℝ 1 :=
-    SmoothForm.mpullback ψ.toDiffeomorphSourceTarget.symm
-      ψ.toDiffeomorphSourceTarget.symm.contMDiff
+    SmoothForm.mpullback ψ.symm.toDiffeomorphSourceTarget
+      ψ.symm.toDiffeomorphSourceTarget.contMDiff
       (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β)
   let θ_t : SmoothForm 𝓘(ℝ, F) U_t ℝ 1 :=
     SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ
@@ -413,32 +414,132 @@ private theorem mpullback_symplecticSlice_neg {K V : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ K] [NormedAddCommGroup V] [NormedSpace ℝ V]
     {S_K : Opens K} {β : SmoothForm 𝓘(ℝ, K) S_K ℝ 1}
     {ψ : PartialDiffeomorph 𝓘(ℝ, K) 𝓘(ℝ, V × V) S_K (V × V) ∞}
-    {B : Opens (V × V)} (hBU : B ≤ ⟨ψ.target, ψ.open_target⟩)
+    {B : Opens (V × V)} (hBU : B ≤ ⟨ψ.symm.source, ψ.symm.open_source⟩)
     {W_ψ : Opens S_K} {e_B : W_ψ → B} (he_B : ContMDiff 𝓘(ℝ, K) 𝓘(ℝ, V × V) ∞ e_B)
     (hx_src : ∀ x : W_ψ, x.val ∈ ψ.source) (hx_coe : ∀ x : W_ψ, (e_B x : V × V) = ψ x.val) :
     SmoothForm.mpullback e_B he_B
       (-SmoothForm.mpullback (Opens.inclusion hBU) (contMDiff_inclusion hBU)
-        (SmoothForm.mpullback ψ.toDiffeomorphSourceTarget.symm
-          ψ.toDiffeomorphSourceTarget.symm.contMDiff
+        (SmoothForm.mpullback ψ.symm.toDiffeomorphSourceTarget
+          ψ.symm.toDiffeomorphSourceTarget.contMDiff
           (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β))) =
       SmoothForm.mpullback (Subtype.val : W_ψ → S_K) contMDiff_subtypeVal (-β) := by
-  have he_inv : (Subtype.val : (⟨ψ.source, ψ.open_source⟩ : Opens S_K) → S_K) ∘
-      ψ.toDiffeomorphSourceTarget.symm ∘ Opens.inclusion hBU ∘ e_B =
+  have he_inv : (Subtype.val : (⟨ψ.symm.target, ψ.symm.open_target⟩ : Opens S_K) → S_K) ∘
+      ψ.symm.toDiffeomorphSourceTarget ∘ Opens.inclusion hBU ∘ e_B =
       (Subtype.val : W_ψ → S_K) := funext fun x ↦ by
     rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
-      ψ.toDiffeomorphSourceTarget_symm_apply_coe,
+      ψ.symm.toDiffeomorphSourceTarget_apply_coe,
       Set.coe_inclusion (SetLike.coe_subset_coe.2 hBU), hx_coe x]
     exact ψ.left_inv (hx_src x)
   have hne : (∞ : WithTop ℕ∞) ≠ 0 := by simp
   have he := he_B.mdifferentiable hne
   have hinc : MDifferentiable 𝓘(ℝ, V × V) 𝓘(ℝ, V × V) (Opens.inclusion hBU) :=
     (contMDiff_inclusion hBU).mdifferentiable hne
-  have hsym := ψ.toDiffeomorphSourceTarget.symm.contMDiff.mdifferentiable hne
+  have hsym := ψ.symm.toDiffeomorphSourceTarget.contMDiff.mdifferentiable hne
   rw [map_neg, map_neg]; congr 1; apply Subtype.ext
   simp only [SmoothForm.coe_mpullback]
   rw [← mpullback_comp he hinc, ← mpullback_comp (hinc.comp he) hsym,
     ← mpullback_comp (hsym.comp (hinc.comp he))
       ((contMDiff_subtypeVal (n := ∞)).mdifferentiable hne), he_inv]
+
+/-- Pulling back a one-form along the four-step composition
+`assoc ∘ Prod.map inc id ∘ contactizationShift g ∘ Prod.map e id` reduces to the contactization of
+`e^* β` whenever `assoc^* α = θ.contactization` and `β = inc^* θ + dg`. -/
+private theorem mpullback_comp_contactizationShift_eq_contactization
+    {E₁ H₁ M₁ E₂ H₂ M₂ E₃ H₃ M₃ E₄ H₄ M₄ : Type*}
+    [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
+    {I₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace M₁] [ChartedSpace H₁ M₁] [IsManifold I₁ ∞ M₁]
+    [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
+    {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
+    [NormedAddCommGroup E₃] [NormedSpace ℝ E₃] [TopologicalSpace H₃]
+    {I₃ : ModelWithCorners ℝ E₃ H₃} [TopologicalSpace M₃] [ChartedSpace H₃ M₃] [IsManifold I₃ ∞ M₃]
+    [NormedAddCommGroup E₄] [NormedSpace ℝ E₄] [TopologicalSpace H₄]
+    {I₄ : ModelWithCorners ℝ E₄ H₄} [TopologicalSpace M₄] [ChartedSpace H₄ M₄] [IsManifold I₄ ∞ M₄]
+    {e : M₁ → M₂} (he : ContMDiff I₁ I₂ ∞ e)
+    {g : M₂ → ℝ} (hg : ContMDiff I₂ 𝓘(ℝ) ∞ g)
+    {inc : M₂ → M₃} (hinc : ContMDiff I₂ I₃ ∞ inc)
+    {assoc : M₃ × ℝ → M₄} (hassoc : ContMDiff (I₃.prod 𝓘(ℝ)) I₄ ∞ assoc)
+    {α : SmoothForm I₄ M₄ ℝ 1} {θ : SmoothForm I₃ M₃ ℝ 1} {β : SmoothForm I₂ M₂ ℝ 1}
+    (hassoc_pull : SmoothForm.mpullback assoc hassoc α = θ.contactization)
+    (hshift_eq : β.val =
+      (SmoothForm.mpullback inc hinc θ).val + mextDeriv (RoughForm.ofFunction I₂ g)) :
+    SmoothForm.mpullback
+      (assoc ∘ Prod.map inc id ∘ contactizationShift I₂ hg ∘ Prod.map e id)
+      (hassoc.comp ((hinc.prodMap contMDiff_id).comp
+        ((contactizationShift I₂ hg).contMDiff.comp (he.prodMap contMDiff_id)))) α =
+      (SmoothForm.mpullback e he β).contactization := by
+  rw [SmoothForm.mpullback_comp _ _
+      ((hinc.prodMap contMDiff_id).comp
+        ((contactizationShift I₂ hg).contMDiff.comp (he.prodMap contMDiff_id))) hassoc,
+    LinearMap.comp_apply, hassoc_pull,
+    SmoothForm.mpullback_comp _ _
+      ((contactizationShift I₂ hg).contMDiff.comp (he.prodMap contMDiff_id))
+      (hinc.prodMap contMDiff_id),
+    LinearMap.comp_apply, SmoothForm.mpullback_prodMap_id_contactization θ hinc,
+    SmoothForm.mpullback_comp _ _ (he.prodMap contMDiff_id) (contactizationShift I₂ hg).contMDiff,
+    LinearMap.comp_apply, mpullback_contactizationShift_contactization hg hshift_eq,
+    SmoothForm.mpullback_prodMap_id_contactization β he]
+
+/-- Compose a partial diffeomorphism `ψ : M → M'` with `contactizationShift` for a smooth
+function `g : B → ℝ` on a nonempty open subset `B : Opens M'` to obtain a partial
+diffeomorphism `Ω : M × ℝ → M' × ℝ` together with the restricted map `e_B : W_ψ → B`. -/
+private theorem exists_prod_contactizationShift {E H M E' H' M' : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    (ψ : PartialDiffeomorph I I' M M' ∞) {B : TopologicalSpace.Opens M'} (hB : Nonempty B)
+    {g : B → ℝ} (hg : ContMDiff I' 𝓘(ℝ) ∞ g) :
+    ∃ (W_ψ : TopologicalSpace.Opens M) (e_B : W_ψ → B)
+      (Ω : PartialDiffeomorph (I.prod 𝓘(ℝ)) (I'.prod 𝓘(ℝ)) (M × ℝ) (M' × ℝ) ∞),
+      ContMDiff I I' ∞ e_B ∧
+      (∀ x : W_ψ, x.val ∈ ψ.source) ∧
+      (∀ x : W_ψ, (e_B x : M') = ψ x.val) ∧
+      (∀ q : M × ℝ, q ∈ Ω.source ↔ q.1 ∈ (W_ψ : Set M)) ∧
+      (∀ q : M × ℝ, q ∈ Ω.source ↔ q.1 ∈ ψ.source ∧ ψ q.1 ∈ (B : Set M')) ∧
+      (∀ (q : M × ℝ) (hqB : ψ q.1 ∈ (B : Set M')), Ω q = (ψ q.1, q.2 - g ⟨ψ q.1, hqB⟩)) ∧
+      ⇑Ω ∘ (Prod.map (Subtype.val : W_ψ → M) (id : ℝ → ℝ)) =
+        Prod.map Subtype.val id ∘ contactizationShift I' hg ∘ Prod.map e_B id := by
+  let sv_B := PartialDiffeomorph.subtypeVal I' ∞ B hB
+  let ψ_B := ψ.trans sv_B.symm
+  let id_ℝ := (Diffeomorph.refl 𝓘(ℝ) ℝ ∞).toPartialDiffeomorph
+  let shift := (contactizationShift I' hg).toPartialDiffeomorph
+  let inc_B := sv_B.prod id_ℝ
+  let Ω := (ψ_B.prod id_ℝ).trans (shift.trans inc_B)
+  have hψB_src : ψ_B.source = ψ.source ∩ ψ ⁻¹' (B : Set M') := by
+    rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.symm_toPartialEquiv,
+      PartialEquiv.symm_source, PartialDiffeomorph.subtypeVal_target]
+  have hψB_coe (x : M) : ψ_B x = sv_B.symm (ψ x) := by
+    rw [PartialDiffeomorph.coe_trans, Function.comp_apply]
+  have hψB_val (x : M) (hx : ψ x ∈ (B : Set M')) : (ψ_B x : M') = ψ x := by
+    rw [hψB_coe, PartialDiffeomorph.symm_toPartialEquiv,
+      PartialDiffeomorph.subtypeVal_symm_apply B hB hx]
+  have hsrc (q : M × ℝ) : q ∈ Ω.source ↔ q.1 ∈ ψ_B.source := by
+    simp only [Ω, inc_B, id_ℝ, shift, sv_B, PartialDiffeomorph.trans_source,
+      PartialDiffeomorph.prod_source, PartialDiffeomorph.subtypeVal_source,
+      Diffeomorph.toPartialDiffeomorph_toPartialEquiv, Equiv.toPartialEquiv_source,
+      Set.univ_prod_univ, Set.preimage_univ, Set.inter_univ, Set.mem_prod, Set.mem_univ, and_true]
+  have hΩ_coe (q : M × ℝ) :
+      Ω q = ((contactizationShift I' hg (ψ_B q.1, q.2)).1.val,
+        (contactizationShift I' hg (ψ_B q.1, q.2)).2) := by
+    simp only [Ω, inc_B, id_ℝ, shift, sv_B, PartialDiffeomorph.coe_trans,
+      Function.comp_apply, PartialDiffeomorph.prod_apply, Diffeomorph.coe_toPartialDiffeomorph,
+      Diffeomorph.coe_refl, id_eq, PartialDiffeomorph.coe_subtypeVal]
+  let W_ψ : TopologicalSpace.Opens M := ⟨ψ_B.source, ψ_B.open_source⟩
+  let e_B : W_ψ → B := fun x ↦ ψ_B x.val
+  have he_B : ContMDiff I I' ∞ e_B :=
+    ψ_B.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property
+  have hx_mem (x : W_ψ) : x.val ∈ ψ.source ∩ ψ ⁻¹' (B : Set M') := by
+    have hx_src : x.val ∈ ψ_B.source := by
+      simpa only [W_ψ, TopologicalSpace.Opens.mem_mk] using x.property
+    exact hψB_src ▸ hx_src
+  refine ⟨W_ψ, e_B, Ω, he_B, fun x ↦ (hx_mem x).1, fun x ↦ hψB_val x.val (hx_mem x).2,
+    hsrc, fun q ↦ by rw [hsrc, hψB_src, Set.mem_inter_iff, Set.mem_preimage],
+    fun q hqB ↦ ?_, funext fun ⟨x, t⟩ ↦ ?_⟩
+  · rw [hΩ_coe, contactizationShift_apply, hψB_val q.1 hqB]
+    congr 2
+    rw [hψB_coe, PartialDiffeomorph.symm_toPartialEquiv,
+      PartialDiffeomorph.subtypeVal_symm_apply B hB hqB]
+  · simp only [Function.comp_apply, Prod.map, id_eq, e_B, hΩ_coe]
 
 /-- Given slice Darboux coordinates `ψ : S_K → ℝⁿ × ℝⁿ` around `s₀` whose inverse `ψ.symm` pulls
 `dβ` back to `stdSymplecticForm`, there exists a smooth partial diffeomorphism
@@ -469,7 +570,7 @@ private theorem exists_contactizationToInnerProductChart {K : Type*} [NormedAddC
     exists_primitive_on_symplecticSlice (ω₀ := fun v w ↦ stdSymplecticForm v w) hs₀ψ hψs₀ hψ_symp
       (innerProductLiouvilleForm V) mextDeriv_innerProductLiouvilleForm_apply
   obtain ⟨W_ψ, e_B, Ω₀, he_B, hx_src, hxB, hsrc_W, hsrc_mem, hΩ₀_val, hΩ₀_comp⟩ :=
-    ψ.exists_prod_contactizationShift ⟨⟨0, h0B⟩⟩ hg
+    exists_prod_contactizationShift ψ ⟨⟨0, h0B⟩⟩ hg
   let assoc := (Diffeomorph.prodAssocSymmSelf ℝ V V ℝ ∞).symm
   let Ω := Ω₀.trans assoc.toPartialDiffeomorph
   have hs₀Ω : (s₀, (0 : ℝ)) ∈ Ω.source := by
@@ -485,7 +586,7 @@ private theorem exists_contactizationToInnerProductChart {K : Type*} [NormedAddC
       ⇑assoc ∘ Prod.map Subtype.val id ∘ contactizationShift 𝓘(ℝ, V × V) hg ∘ Prod.map e_B id := by
     rw [PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph, Function.comp_assoc,
       hΩ₀_comp]
-  have hF_pull := TauCeti.mpullback_comp_contactizationShift_eq_contactization he_B hg
+  have hF_pull := mpullback_comp_contactizationShift_eq_contactization he_B hg
     contMDiff_subtypeVal assoc.contMDiff
     (mpullback_prodAssocSymmSelf_symm_innerProductContactForm V) hshift_eq
   rw [mpullback_symplecticSlice_neg hBU he_B hx_src hxB,

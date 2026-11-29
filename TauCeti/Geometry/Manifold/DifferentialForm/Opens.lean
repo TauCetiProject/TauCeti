@@ -54,9 +54,8 @@ some partial diffeomorphism of the ambient manifold fixing `K` pulls forms back 
 also when `U` is empty (`TauCeti.exists_partialDiffeomorph_mpullback_apply_eq_of_opens`). A partial
 diffeomorphism, viewed as a diffeomorphism between its source and target, pulls back the restriction
 of a form to its target as it pulls back the form itself
-(`TauCeti.mpullback_toDiffeomorphSourceTarget_apply`), its inverse does the same for the
-restriction to its source (`PartialDiffeomorph.mpullback_toDiffeomorphSourceTarget_symm_apply`),
-and the restriction to open subsets of a diffeomorphism pulls back restricted forms as the
+(`TauCeti.mpullback_toDiffeomorphSourceTarget_apply`), and the restriction to open subsets of a
+diffeomorphism pulls back restricted forms as the
 diffeomorphism pulls back the forms themselves (`TauCeti.mpullback_subtype_mpullback_subtype_val`).
 So a construction carried out on an open submanifold, such as a flow defined only where some
 condition on the forms holds, transfers to the ambient manifold. In particular, a partial
@@ -594,26 +593,6 @@ theorem mpullback_toDiffeomorphSourceTarget_apply {E' H' M' : Type*} [NormedAddC
     (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero), hcomp,
     mpullback_comp_at (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
       (Ψ.mdifferentiableAt hn x.property), mpullback_subtype_val_apply]
-
-omit [IsManifold I 1 M] in
-/-- **Pullback along the inverse of a partial diffeomorphism, as a diffeomorphism of open
-subsets.** Pulling the restriction of a form on `M` to the source of `Ψ` back along
-`Ψ.toDiffeomorphSourceTarget.symm` is, at each point of the target, pulling the form back along
-`Ψ.symm`. -/
-theorem _root_.PartialDiffeomorph.mpullback_toDiffeomorphSourceTarget_symm_apply {E' H' M' : Type*}
-    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-    [TopologicalSpace M'] [ChartedSpace H' M'] {n : WithTop ℕ∞}
-    (Ψ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0)
-    (ω : RoughForm I M F k) (x : (⟨Ψ.target, Ψ.open_target⟩ : Opens M')) :
-    mpullback I' I Ψ.toDiffeomorphSourceTarget.symm (mpullback I I Subtype.val ω) x =
-      mpullback I' I Ψ.symm ω x := by
-  -- Through the inclusions, `Ψ.toDiffeomorphSourceTarget.symm` is `Ψ.symm`.
-  have hcomp : Subtype.val ∘ Ψ.toDiffeomorphSourceTarget.symm = Ψ.symm ∘ Subtype.val :=
-    funext Ψ.toDiffeomorphSourceTarget_symm_apply_coe
-  rw [← mpullback_comp_at (Ψ.toDiffeomorphSourceTarget.symm.mdifferentiable hn _)
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero), hcomp,
-    mpullback_comp_at (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
-      (Ψ.symm.mdifferentiableAt hn x.property), mpullback_subtype_val_apply]
 
 omit [IsManifold I 1 M] in
 /-- **Correcting a partial diffeomorphism on its source.** Let `Ψ` be a partial diffeomorphism from
