@@ -39,7 +39,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits TopologicalSpace Opposite TopCat.Presheaf
 
-universe u
+universe u w
 
 noncomputable section
 
@@ -203,7 +203,7 @@ theorem GeneratingSections.span_germ_eq_top {U : Opens X} (G : (M.over U).Genera
 /-- A morphism of module sheaves over a sheaf of rings is an isomorphism exactly when
 all its underlying additive stalk maps are bijective. -/
 theorem isIso_iff_forall_bijective_stalkMap
-    {R : Sheaf (Opens.grothendieckTopology X) RingCat.{u}}
+    {R : Sheaf (Opens.grothendieckTopology X) RingCat.{w}}
     {M N : SheafOfModules.{u} R} (g : M ⟶ N) :
     IsIso g ↔ ∀ x : X, Function.Bijective
       ((stalkFunctor AddCommGrpCat x).map ((PresheafOfModules.toPresheaf R.obj).map g.val)) := by

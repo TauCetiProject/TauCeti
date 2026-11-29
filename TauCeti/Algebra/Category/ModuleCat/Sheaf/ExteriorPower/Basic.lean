@@ -25,6 +25,9 @@ exterior powers of `𝒪ₓ`-modules from which determinants of vector bundles a
   sheaves of `R`-modules;
 * `SheafOfModules.exteriorPowerIso` and `SheafOfModules.exteriorPower_map` are its
   defining identification with the sheafification of the sectionwise exterior power;
+* `SheafOfModules.exteriorPowerAlternatingMap` bundles local wedges as alternating maps;
+* `TauCeti.SheafOfModules.exteriorPowerDesc` descends restriction-compatible alternating maps,
+  with evaluation on local wedges given by `exteriorPowerDesc_mk`;
 * `SheafOfModules.exteriorPower_map_val_app_mk` computes the exterior power of a morphism on
   sheafified wedges of sections;
 * `TauCeti.SheafOfModules.exteriorPower_hom_ext` checks equality of maps out of an exterior
@@ -106,6 +109,23 @@ theorem exteriorPowerMk_def (M : SheafOfModules.{u} (ringCatSheaf R)) {n : ℕ} 
           ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app U
             (ModuleCat.exteriorPower.mk
               (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val U) m)) :=
+  (rfl)
+
+/-- The local wedge, bundled as an alternating map over the ring of sections. -/
+def exteriorPowerAlternatingMap (M : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ)
+    (U : Cᵒᵖ) :
+    (M.val.obj U) [⋀^Fin n]→ₗ[R.obj.obj U] ((exteriorPower R n).obj M).val.obj U :=
+  (((exteriorPowerIso n M).inv.val.app U).hom.comp
+    (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+      ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app U).hom).compAlternatingMap
+        (ModuleCat.exteriorPower.mk (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val U))
+
+/-- The alternating local wedge evaluates to `exteriorPowerMk`. -/
+@[simp]
+theorem exteriorPowerAlternatingMap_apply (M : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ)
+    (U : Cᵒᵖ) (m : Fin n → M.val.obj U) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+    (M.exteriorPowerAlternatingMap (R := R) n U m = M.exteriorPowerMk (R := R) U m) :=
   (rfl)
 
 /-- Restriction of a local wedge restricts each of its factors. -/
@@ -427,6 +447,46 @@ theorem exteriorPower_hom_ext (n : ℕ) (M : _root_.SheafOfModules.{u} (ringCatS
   apply ModuleCat.exteriorPower.hom_ext
   ext m
   exact h U m
+
+/-- Restriction-compatible alternating maps on local sections descend uniquely to a morphism
+from the sheaf exterior power. Uniqueness follows from
+`TauCeti.SheafOfModules.exteriorPower_hom_ext`. -/
+def exteriorPowerDesc {M N : SheafOfModules.{u} (ringCatSheaf R)} {n : ℕ}
+    (a : ∀ U : Cᵒᵖ, (M.val.obj U) [⋀^Fin n]→ₗ[R.obj.obj U] N.val.obj U)
+    (ha : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (m : Fin n → M.val.obj U),
+      N.val.map f (a U m) = a V (fun i ↦ M.val.map f (m i))) :
+    (exteriorPower R n).obj M ⟶ N :=
+  (exteriorPowerIso n M).hom ≫
+    (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map
+      (PresheafOfModulesOfCommRing.homMk
+        (fun U ↦ ModuleCat.exteriorPower.desc (a U)) (fun {U V} f ↦ by
+          apply ModuleCat.exteriorPower.hom_ext
+          ext m
+          exact ((congrArg (ModuleCat.exteriorPower.desc (a V))
+            (PresheafOfModulesOfCommRing.exteriorPower_obj_map_mk n M.val f m)).trans
+              (ModuleCat.exteriorPower.desc_mk (a V) _)).trans
+            ((ha f m).symm.trans (congrArg (N.val.map f)
+              (ModuleCat.exteriorPower.desc_mk (a U) m).symm)))) ≫
+      (TauCeti.SheafOfModules.sheafificationIso _ N).hom
+
+/-- The descended morphism evaluates on a local wedge by the given alternating map. -/
+@[simp]
+theorem exteriorPowerDesc_mk {M N : SheafOfModules.{u} (ringCatSheaf R)} {n : ℕ}
+    (a : ∀ U : Cᵒᵖ, (M.val.obj U) [⋀^Fin n]→ₗ[R.obj.obj U] N.val.obj U)
+    (ha : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (m : Fin n → M.val.obj U),
+      N.val.map f (a U m) = a V (fun i ↦ M.val.map f (m i)))
+    (U : Cᵒᵖ) (m : Fin n → M.val.obj U) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+    ((exteriorPowerDesc a ha).val.app U (M.exteriorPowerMk (R := R) U m) = a U m) := by
+  unfold exteriorPowerDesc
+  rw [exteriorPowerMk_def]
+  -- The defining isomorphism is the identity; this exposes the sheafification unit image.
+  change (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+    ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)) ≫ _).app U
+      (ModuleCat.exteriorPower.mk
+        (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val U) m) = _
+  rw [TauCeti.SheafOfModules.unit_comp_val_sheafification_map_comp_sheafificationIso_hom]
+  exact ModuleCat.exteriorPower.desc_mk (a U) m
 
 end TauCeti.SheafOfModules
 
