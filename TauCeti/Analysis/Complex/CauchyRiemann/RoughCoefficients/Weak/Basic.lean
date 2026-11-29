@@ -47,9 +47,7 @@ for the statements here.
 
 * `TauCeti.IsSobolevCRCoefficients.integral_inner_crFormalAdjoint`: Green's formula. If `ξ` has
   a weak derivative `Dξ`, with `ξ` and `Dξ` locally `L^q`, then
-  `∫ ⟪D* φ, ξ⟫ = ∫ ⟪φ, Dξ 1 + J (Dξ I) + S ξ⟫`. The proof uses the weak Leibniz rule for `J ξ`
-  at the Hölder triple `(p, q, r)` via the parameterized helper
-  `TauCeti.IsSobolevCRCoefficients.integral_inner_crFormalAdjoint_of_hasWeakLineDerivOn`.
+  `∫ ⟪D* φ, ξ⟫ = ∫ ⟪φ, Dξ 1 + J (Dξ I) + S ξ⟫`.
 * `TauCeti.IsSobolevCRCoefficients.isWeakCRSolution_iff_ae`: for such `ξ`, the weak equation
   holds exactly when `Dξ 1 + J (Dξ I) + S ξ = η` almost everywhere on `Ω` (parameterized version:
   `TauCeti.IsSobolevCRCoefficients.isWeakCRSolution_iff_ae_of_hasWeakLineDerivOn`).
@@ -68,9 +66,10 @@ for the statements here.
 * `TauCeti.IsSobolevCRCoefficients.memLpLoc_deriv_apply`: the directional weak derivatives
   `DJ · e` of the coefficient are locally `Lᵖ`; `TauCeti.IsSobolevCRCoefficients.of_memWkpLoc`
   packages `W^{1,p}_loc` / `Lᵖ_loc` coefficients, `TauCeti.IsSobolevCRCoefficients.memWkpLoc_coeff`
-  recovers `J ∈ W^{1,p}_loc`, and `TauCeti.IsSobolevCRCoefficients.add_zeroth`
-  changes the zeroth-order coefficient by a locally `Lᵖ` field, which adds its adjoint to the
-  formal adjoint (`TauCeti.crFormalAdjoint_add_zeroth`).
+  recovers `J ∈ W^{1,p}_loc`, `TauCeti.isSobolevCRCoefficients_iff` characterizes
+  `IsSobolevCRCoefficients` by these three conditions, and
+  `TauCeti.IsSobolevCRCoefficients.add_zeroth` changes the zeroth-order coefficient by a locally
+  `Lᵖ` field, which adds its adjoint to the formal adjoint (`TauCeti.crFormalAdjoint_add_zeroth`).
 * Linearity in `(ξ, η)` (`TauCeti.IsWeakCRSolution.add`, `.const_smul`, `.neg`, `.sub`), and
   moving a locally `Lᵖ` term `A ξ` into the zeroth-order coefficient
   (`TauCeti.IsWeakCRSolution.add_zeroth`),
@@ -305,6 +304,15 @@ theorem IsSobolevCRCoefficients.memWkpLoc_coeff (hc : IsSobolevCRCoefficients p 
   memWkpLoc_succ_iff_of_isOpen.2
     ⟨hc.memLpLoc_coeff, DJ, hc.hasWeakFDerivOn, memWkpLoc_zero_iff.2 hc.memLpLoc_deriv⟩
 
+omit [CompleteSpace V] in
+/-- Coefficients are Sobolev Cauchy–Riemann coefficients at exponent `p` if and only if
+`J ∈ W^{1,p}_loc(Ω)` with weak derivative `DJ` and `S ∈ Lᵖ_loc(Ω)`. -/
+theorem isSobolevCRCoefficients_iff :
+    IsSobolevCRCoefficients p Ω J DJ S ↔
+      MemWkpLoc p Ω 1 J ∧ HasWeakFDerivOn volume Ω J DJ ∧ MemLpLoc p Ω S :=
+  ⟨fun hc => ⟨hc.memWkpLoc_coeff, hc.hasWeakFDerivOn, hc.memLpLoc_zeroth⟩,
+    fun ⟨hJ, hDJ, hS⟩ => .of_memWkpLoc hJ hDJ hS⟩
+
 section Holder
 
 omit [CompleteSpace V] in
@@ -393,7 +401,7 @@ private theorem IsSobolevCRCoefficients.locallyIntegrableOn_apply_I_of_hasWeakLi
 /-- **Green's formula from a weak Leibniz rule for `J ξ`.** Parameterized by the weak
 directional derivative of `J ξ` along `I`, so both finite-exponent (`1/p + 1/q ≤ 1`) and endpoint
 (`p = ∞` or `q = ∞` with continuous `J`) callers share the same integration-by-parts identity. -/
-theorem IsSobolevCRCoefficients.integral_inner_crFormalAdjoint_of_hasWeakLineDerivOn
+private theorem IsSobolevCRCoefficients.integral_inner_crFormalAdjoint_of_hasWeakLineDerivOn
     [FiniteDimensional ℝ V]
     (hc : IsSobolevCRCoefficients p Ω J DJ S) (hpq : p⁻¹ + q⁻¹ ≤ 1)
     {Dξ : ℂ → ℂ →L[ℝ] V} (hξ : HasWeakFDerivOn volume Ω ξ Dξ) (hξq : MemLpLoc q Ω ξ)

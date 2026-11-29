@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak.Basic
 public import TauCeti.Analysis.Sobolev.Local.Morrey.Higher
-import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HigherOrder.Regularity
+import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HigherOrder.Normed
 import TauCeti.Analysis.Sobolev.Local.ChainRule.Higher
 
 /-!

@@ -159,6 +159,7 @@ theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
   exact ENNReal.add_lt_add (ENNReal.inv_lt_inv.2 hp) (ENNReal.inv_lt_inv.2 hp)
 
 /-- In `ℝ≥0∞`, `p⁻¹ + 2⁻¹ < 1` holds if and only if `2 < p`. -/
+@[simp]
 theorem inv_add_inv_two_lt_one_iff {p : ℝ≥0∞} : p⁻¹ + 2⁻¹ < 1 ↔ 2 < p :=
   ⟨fun h => ENNReal.inv_lt_inv.1 ((ENNReal.add_lt_add_iff_right (ENNReal.inv_ne_top.2
       two_ne_zero)).1 (h.trans_eq ENNReal.inv_two_add_inv_two.symm)),

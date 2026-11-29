@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Exponent
-import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HigherOrder.Regularity
+import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HigherOrder.Normed
 import TauCeti.Analysis.Fredholm.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Basic
