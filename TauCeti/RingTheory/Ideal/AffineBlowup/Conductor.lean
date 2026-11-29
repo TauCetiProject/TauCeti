@@ -41,10 +41,11 @@ theorem conductor_affineBlowup_le_colon (ha₀ : a ∈ nonZeroDivisors A) :
   obtain ⟨c, hc⟩ := TauCeti.Algebra.mem_conductor_iff.mp hr z
   have hcz : algebraMap A S c = algebraMap A S r * divBy b a := by
     simpa only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap] using congrArg Subtype.val hc
+  rw [← divBy_mul, divBy_def] at hcz
   refine mem_span_singleton'.mpr ⟨c, IsLocalization.injective S
     (Submonoid.powers_le.mpr ha₀) ?_⟩
-  simp only [smul_eq_mul, map_mul, hcz]
-  rw [mul_right_comm, mul_assoc, algebraMap_mul_divBy]
+  simpa only [smul_eq_mul, map_mul, Subtype.coe_mk] using
+    IsLocalization.eq_mk'_iff_mul_eq.mp hcz
 
 /-- For a nonzerodivisor `a` with `I² ⊆ (a)(I + (a))`, the conductor of `A → A[I/a]`
 is the colon ideal `((a) : I)`. -/
@@ -52,21 +53,19 @@ theorem conductor_affineBlowup_eq_colon (ha₀ : a ∈ nonZeroDivisors A)
     (hI : I ^ 2 ≤ span {a} * (I ⊔ span {a})) :
     TauCeti.Algebra.conductor A (I.affineBlowup a S) = (span {a}).colon (I : Set A) := by
   refine le_antisymm (conductor_affineBlowup_le_colon ha₀) ?_
+  have hprod : (span {a}).colon (I : Set A) * (I ⊔ span {a}) ≤ span {a} := by
+    rw [Ideal.mul_sup]
+    exact sup_le (Ideal.le_colon_iff.mp le_rfl) Ideal.mul_le_right
   intro r hr
-  have hrI := Submodule.mem_colon.mp hr
   refine TauCeti.Algebra.mem_conductor_iff.mpr fun z ↦ ?_
   obtain ⟨b, hb, hz⟩ := (mem_affineBlowup_iff_exists_mul_eq hI).mp z.property
-  have hb' : r * b ∈ span {a} := by
-    obtain ⟨i, hi, j, hj, rfl⟩ := Submodule.mem_sup.mp hb
-    have hri : r * i ∈ span {a} := by simpa only [smul_eq_mul] using hrI i hi
-    rw [mul_add]
-    exact Ideal.add_mem _ hri (Ideal.mul_mem_left _ _ hj)
-  obtain ⟨c, hc⟩ := mem_span_singleton'.mp hb'
-  have hu := IsLocalization.Away.algebraMap_isUnit (S := S) a
-  refine ⟨c, Subtype.ext (hu.mul_left_cancel ?_)⟩
-  have hmul : a * c = r * b := (mul_comm a c).trans hc
+  have hz' : (z : S) = divBy b a := by
+    rw [divBy_def, IsLocalization.eq_mk'_iff_mul_eq, Subtype.coe_mk, mul_comm]
+    exact hz
+  obtain ⟨c, hc⟩ := mem_span_singleton'.mp (hprod (Ideal.mul_mem_mul hr hb))
+  refine ⟨c, Subtype.ext ?_⟩
   simp only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap]
-  rw [← map_mul, hmul, map_mul, ← hz, mul_left_comm]
+  rw [hz', ← divBy_mul, ← hc, divBy_mul_cancel_right]
 
 /-- A maximal ideal `I` with `I² ⊆ (a)(I + (a))` not contained in `(a)` is the conductor of
 `A[I/a]` for a nonzerodivisor `a`. At a node, `I` is nonprincipal and `a ∈ I`,
