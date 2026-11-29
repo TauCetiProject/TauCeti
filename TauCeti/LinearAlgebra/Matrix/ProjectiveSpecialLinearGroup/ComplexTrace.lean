@@ -30,7 +30,7 @@ namespace Matrix.ProjectiveSpecialLinearGroup
 
 /-- The trace of either lift of a nonidentity torsion element of `PSL(2, ℂ)` lies in the
 open real interval `(-2, 2)`. -/
-theorem trace_mem_ofReal_image_Ioo_of_isOfFinOrder_mk {A : SL(2, ℂ)}
+theorem trace_mem_image_ofReal_Ioo_of_isOfFinOrder_mk {A : SL(2, ℂ)}
     (hfin : IsOfFinOrder (A : PSL(2, ℂ))) (hne : (A : PSL(2, ℂ)) ≠ 1) :
     A.val.trace ∈ Complex.ofReal '' Set.Ioo (-2) 2 := by
   obtain ⟨n, hn, hpow⟩ := hfin.exists_pow_eq_one

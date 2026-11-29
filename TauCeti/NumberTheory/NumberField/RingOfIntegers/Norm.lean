@@ -38,6 +38,7 @@ nonzero algebraic integer with bounded conjugates bounds such a sum of prime log
   whenever `(m : 𝓞 K) ^ e ∣ a`.
 * `NumberField.abs_norm_le_prod`, `NumberField.abs_norm_le_pow` and their `RingOfIntegers`
   versions: bounds on the norm from bounds on the conjugates.
+* `NumberField.RingOfIntegers.abs_norm_mem_Ioo_pow`: a strict bound for nonzero conjugates.
 * `NumberField.RingOfIntegers.absNorm_le_pow_of_mem`: an integral ideal containing a nonzero
   element all of whose conjugates have absolute value at most `C` has norm at most
   `C ^ [K:ℚ]`.
@@ -130,6 +131,17 @@ of `a` has absolute value at most `C ^ finrank ℚ K`. -/
 theorem abs_norm_le_pow (a : 𝓞 K) {C : ℝ} (hC : ∀ σ : K →+* ℂ, ‖σ a‖ ≤ C) :
     |(Algebra.norm ℤ a : ℝ)| ≤ C ^ finrank ℚ K := by
   simpa [Embeddings.card] using abs_norm_le_prod a hC
+
+/-- If every complex conjugate of an algebraic integer has absolute value in `(0, C)`, then
+its absolute integral norm lies in `(0, C ^ [K : ℚ])`. -/
+theorem abs_norm_mem_Ioo_pow (a : 𝓞 K) {C : ℝ} (hC : ∀ σ : K →+* ℂ, ‖σ a‖ ∈ Set.Ioo 0 C) :
+    |(Algebra.norm ℤ a : ℝ)| ∈ Set.Ioo 0 (C ^ finrank ℚ K) := by
+  rw [← Rat.cast_intCast, Algebra.coe_norm_int, ← prod_norm_embedding_eq_abs_norm]
+  refine ⟨Finset.prod_pos (fun σ _ ↦ (hC σ).1), ?_⟩
+  have hprod : ∏ σ : K →+* ℂ, ‖σ a‖ < ∏ _σ : K →+* ℂ, C :=
+    Finset.prod_lt_prod_of_nonempty₀ (fun σ _ ↦ (hC σ).1) (fun σ _ ↦ (hC σ).2)
+      Finset.univ_nonempty
+  simpa only [Finset.prod_const, Finset.card_univ, Embeddings.card] using hprod
 
 /-- If an integral ideal `I` of a number field `K` contains a nonzero element `t` all of whose
 complex conjugates have absolute value at most `C`, then `N(I) ≤ C ^ [K:ℚ]`, since `N(I)`
