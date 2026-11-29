@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Monic.GenericDepressed
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.WeightedHomogeneous
 

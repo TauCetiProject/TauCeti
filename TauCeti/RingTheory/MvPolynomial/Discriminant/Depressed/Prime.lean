@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Discriminant.Depressed.Basic
+public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Coprime.Lemmas

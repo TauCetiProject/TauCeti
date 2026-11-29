@@ -5,23 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
-public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
-# Universal specialization and Tschirnhaus equivalence for `TauCeti.genericDepressed`
+# The Tschirnhaus algebra equivalence for `TauCeti.genericDepressed`
 
-This file complements `TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic` with the
-characteristic universal specialization property of `TauCeti.genericDepressed R m` over arbitrary
-`R`-algebras (`Polynomial.Monic.map_genericDepressed_eq_iff`,
-`Polynomial.Monic.map_aeval_genericDepressed`, `TauCeti.map_algHom_genericDepressed_eq_iff`),
-explicit formulas in degrees `0` through `4`, and the Tschirnhaus `R`-algebra equivalence
-`TauCeti.tschirnhausAlgEquiv : MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`
-when `(m : R)` is invertible.
+When `(m : R)` is invertible, translating `Polynomial.freeMonic R m` by its root barycenter
+`- m⁻¹ * X (m - 1)` produces a monic depressed polynomial of degree `m`, yielding an `R`-algebra
+equivalence
+`TauCeti.tschirnhausAlgEquiv : MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`.
 
 ## Main definitions
 
@@ -30,14 +25,6 @@ when `(m : R)` is invertible.
 
 ## Main results
 
-* `TauCeti.coeff_genericDepressed_self`: the degree-`m` coefficient of `genericDepressed R m` is
-  `1`.
-* `Polynomial.Monic.map_genericDepressed_eq_iff`, `TauCeti.map_algHom_genericDepressed_eq_iff`,
-  `Polynomial.Monic.map_aeval_genericDepressed`: base change and universal specialization property
-  for monic depressed polynomials of degree `m`.
-* `TauCeti.genericDepressed_zero`, `TauCeti.genericDepressed_one`,
-  `TauCeti.genericDepressed_two`, `TauCeti.genericDepressed_three`,
-  `TauCeti.genericDepressed_four`: explicit formulas in degrees `0` through `4`.
 * `TauCeti.map_tschirnhausAlgEquiv_freeMonic`, `TauCeti.tschirnhausAlgEquiv_X`,
   `TauCeti.tschirnhausAlgEquiv_X_mk_sub_one`, `TauCeti.tschirnhausAlgEquiv_symm_X`,
   `TauCeti.map_tschirnhausAlgEquiv_symm_comp_C_genericDepressed`,
@@ -50,126 +37,6 @@ public section
 open Polynomial
 
 namespace TauCeti
-
-section Semiring
-
-/-- The coefficient of `X ^ m` in `TauCeti.genericDepressed R m` is `1`. -/
-@[simp]
-theorem coeff_genericDepressed_self (R : Type*) [CommSemiring R] (m : ℕ) :
-    (genericDepressed R m).coeff m = 1 := by
-  rw [coeff_genericDepressed, ite_eq_left rfl]
-
-end Semiring
-
-end TauCeti
-
-namespace Polynomial.Monic
-
-/-- **Characteristic specialization property of `TauCeti.genericDepressed`.** For any monic
-depressed polynomial `f : S[X]` of `natDegree` `m`, a ring homomorphism
-`φ : MvPolynomial (Fin (m - 1)) R →+* S` realizes `f` from `TauCeti.genericDepressed R m` if and
-only if it sends each variable `X i` to the coefficient `f.coeff (m - 2 - i)`. -/
-theorem map_genericDepressed_eq_iff {R S : Type*} [CommSemiring R] [CommSemiring S]
-    {f : S[X]} {m : ℕ} (hf : f.Monic) (hdeg : f.natDegree = m) (hnext : f.nextCoeff = 0)
-    (φ : MvPolynomial (Fin (m - 1)) R →+* S) :
-    (TauCeti.genericDepressed R m).map φ = f ↔
-      ∀ i : Fin (m - 1), φ (MvPolynomial.X i) = f.coeff (m - 2 - (i : ℕ)) := by
-  constructor
-  · intro h i
-    have hc := congrArg (fun p : S[X] ↦ p.coeff (m - 2 - (i : ℕ))) h
-    simpa [Polynomial.coeff_map, TauCeti.coeff_genericDepressed_sub_two_sub] using hc
-  · intro hφ
-    ext k : 2
-    rw [Polynomial.coeff_map, TauCeti.coeff_genericDepressed]
-    split_ifs with hkm hk
-    · rw [hkm, map_one, ← hdeg]
-      exact hf.leadingCoeff.symm
-    · have hk_eq : m - 2 - (m - 2 - k) = k := by omega
-      simpa [hk_eq] using hφ ⟨m - 2 - k, by omega⟩
-    · simp only [map_zero]
-      rcases eq_or_ne k (m - 1) with rfl | hkne
-      · have hm1 : 1 ≤ m := by omega
-        have hpos : 0 < f.natDegree := by omega
-        have hsub : m - 1 = f.natDegree - 1 := by omega
-        rw [hsub, ← nextCoeff_of_natDegree_pos hpos, hnext]
-      · exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
-
-/-- **Universal property of the generic depressed polynomial.** A monic polynomial `p` of degree
-`m` with vanishing subleading coefficient over an `R`-algebra `S` is the specialization of
-`TauCeti.genericDepressed R m` at `aⱼ₊₂ = p.coeff (m - 2 - j)`. -/
-theorem map_aeval_genericDepressed {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-    {p : S[X]} {m : ℕ} (hp : p.Monic) (hdeg : p.natDegree = m) (hnext : p.nextCoeff = 0) :
-    (TauCeti.genericDepressed R m).map
-        (MvPolynomial.aeval (R := R) fun j : Fin (m - 1) ↦ p.coeff (m - 2 - j)).toRingHom =
-      p :=
-  (hp.map_genericDepressed_eq_iff hdeg hnext _).mpr fun j ↦ by simp
-
-end Polynomial.Monic
-
-namespace TauCeti
-
-section Semiring
-
-/-- **Unique `R`-algebra specialization of `TauCeti.genericDepressed`.** For any monic depressed
-polynomial `f : S[X]` of `natDegree` `m` over an `R`-algebra `S`, an `R`-algebra homomorphism
-`φ : MvPolynomial (Fin (m - 1)) R →ₐ[R] S` maps `genericDepressed R m` to `f` if and only if
-`φ = MvPolynomial.aeval fun i : Fin (m - 1) ↦ f.coeff (m - 2 - i)`. -/
-theorem map_algHom_genericDepressed_eq_iff (R : Type*) [CommSemiring R] {S : Type*}
-    [CommSemiring S] [Algebra R S] {f : S[X]} {m : ℕ} (hf : f.Monic) (hdeg : f.natDegree = m)
-    (hnext : f.nextCoeff = 0) (φ : MvPolynomial (Fin (m - 1)) R →ₐ[R] S) :
-    (genericDepressed R m).map φ.toRingHom = f ↔
-      φ = MvPolynomial.aeval (R := R) fun i : Fin (m - 1) ↦ f.coeff (m - 2 - (i : ℕ)) := by
-  rw [hf.map_genericDepressed_eq_iff hdeg hnext]
-  exact ⟨fun h ↦ MvPolynomial.algHom_ext fun i ↦ by simpa using h i,
-    fun h i ↦ by simp [h]⟩
-
-/-- For `m = 0`, `TauCeti.genericDepressed R 0` is the constant polynomial `1`. -/
-@[simp]
-theorem genericDepressed_zero (R : Type*) [CommSemiring R] :
-    genericDepressed R 0 = 1 := by
-  ext k : 2
-  rw [coeff_genericDepressed, Polynomial.coeff_one]
-  split_ifs
-  · simp
-  · omega
-  · simp
-
-/-- For `m = 1`, `TauCeti.genericDepressed R 1` is `X`. -/
-@[simp]
-theorem genericDepressed_one (R : Type*) [CommSemiring R] :
-    genericDepressed R 1 = Polynomial.X := by
-  ext k : 2
-  rw [coeff_genericDepressed, Polynomial.coeff_X]
-  split_ifs <;> first | omega | rfl
-
-/-- For `m = 2`, `TauCeti.genericDepressed R 2` is `X ^ 2 + C (X 0)`. -/
-theorem genericDepressed_two (R : Type*) [CommSemiring R] :
-    genericDepressed R 2 = Polynomial.X ^ 2 + Polynomial.C (MvPolynomial.X 0) := by
-  ext k : 2
-  rw [coeff_genericDepressed]
-  rcases k with _ | _ | _ | k <;> simp [Fin.eq_zero]
-
-/-- For `m = 3`, `TauCeti.genericDepressed R 3` is `X ^ 3 + C (X 0) * X + C (X 1)`. -/
-theorem genericDepressed_three (R : Type*) [CommSemiring R] :
-    genericDepressed R 3 =
-      Polynomial.X ^ 3 + Polynomial.C (MvPolynomial.X 0) * Polynomial.X +
-        Polynomial.C (MvPolynomial.X 1) := by
-  ext k : 2
-  rw [coeff_genericDepressed]
-  rcases k with _ | _ | _ | _ | k <;> simp [Polynomial.coeff_X]
-
-/-- For `m = 4`, `TauCeti.genericDepressed R 4` is
-`X ^ 4 + C (X 0) * X ^ 2 + C (X 1) * X + C (X 2)`. -/
-theorem genericDepressed_four (R : Type*) [CommSemiring R] :
-    genericDepressed R 4 =
-      Polynomial.X ^ 4 + Polynomial.C (MvPolynomial.X 0) * Polynomial.X ^ 2 +
-        Polynomial.C (MvPolynomial.X 1) * Polynomial.X +
-        Polynomial.C (MvPolynomial.X 2) := by
-  ext k : 2
-  rw [coeff_genericDepressed]
-  rcases k with _ | _ | _ | _ | _ | k <;> simp [Polynomial.coeff_X]
-
-end Semiring
 
 section Tschirnhaus
 
