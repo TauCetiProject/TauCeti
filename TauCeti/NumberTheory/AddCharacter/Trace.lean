@@ -50,8 +50,7 @@ theorem compAddMonoidHom_trace_compAddMonoidHom_trace {F K L M : Type*} [CommRin
   simp [TauCeti.Algebra.trace_trace_of_free]
 
 /-- If an additive character `ψ` of a finite field `F` of characteristic `p` is `ψ(x) = ζ ^ Tr(x)`,
-with `Tr` the trace to `𝔽_p`, then `ζ ^ p = 1`, since `ψ` takes the value `ζ` where the trace is
-`1`. -/
+with `Tr` the trace to `𝔽_p`, then `ζ ^ p = 1`. -/
 theorem pow_eq_one_of_apply_eq_pow_trace {p : ℕ} [Fact p.Prime] {F M : Type*} [Field F]
     [Finite F] [Algebra (ZMod p) F] [Monoid M] {ψ : AddChar F M} {ζ : M}
     (hψ : ∀ x, ψ x = ζ ^ (Algebra.trace (ZMod p) F x).val) : ζ ^ p = 1 := by

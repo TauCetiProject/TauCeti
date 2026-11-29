@@ -104,7 +104,7 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_prime {A : Type*} [CommRing A] [I
   simpa [Nat.totient_prime hp.out] using hζ'.associated_sub_one_pow_totient_prime_pow
 
 /-- For a prime `p`, an element `ζ` of a commutative ring with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0`
-for a valuation `v` is not `1`, so it is a primitive `p`-th root of unity. -/
+for a valuation `v` is a primitive `p`-th root of unity. -/
 theorem IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero {A Γ₀ : Type*} [CommRing A]
     [LinearOrderedCommMonoidWithZero Γ₀] {p : ℕ} [Fact p.Prime] {ζ : A} (v : Valuation A Γ₀)
     (h : ζ ^ p = 1) (hv : v (ζ - 1) ≠ 0) : IsPrimitiveRoot ζ p :=
@@ -113,7 +113,7 @@ theorem IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero {A Γ₀ : Ty
 /-- If `ζ` is a primitive `p`-th root of unity in a domain `A` and `p` is prime, then every
 valuation `v` of `A` bounded by `1` satisfies `v(p) = v(ζ - 1) ^ (p - 1)`. -/
 theorem IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow {A : Type*} [CommRing A]
-    [IsDomain A] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {p : ℕ} [Fact p.Prime] {ζ : A}
+    [IsDomain A] {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀] {p : ℕ} [Fact p.Prime] {ζ : A}
     (hζ : IsPrimitiveRoot ζ p) (v : Valuation A Γ₀) (hv : ∀ a, v a ≤ 1) :
     v (p : A) = v (ζ - 1) ^ (p - 1) := by
   obtain ⟨u, hu⟩ := hζ.associated_sub_one_pow_prime
@@ -126,9 +126,7 @@ theorem IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow {A : Type*} [
 namespace Valuation
 
 /-- For a prime `p`, if `ζ ^ p = 1` in a commutative ring `A` and a valuation `v` does not vanish
-at `ζ - 1`, then `v(p) = v(ζ - 1) ^ (p - 1)`. Neither a domain nor a bound `v ≤ 1` is needed: `v`
-factors through the domain `A ⧸ supp v`, and the image of `ζ` is a primitive `p`-th root of unity
-in the subring that it generates, on which the valuation is at most `1`. -/
+at `ζ - 1`, then `v(p) = v(ζ - 1) ^ (p - 1)`. -/
 theorem map_natCast_eq_map_sub_one_pow_of_pow_eq_one {A Γ₀ : Type*} [CommRing A]
     [LinearOrderedCommMonoidWithZero Γ₀] {p : ℕ} [hp : Fact p.Prime] {ζ : A}
     (v : Valuation A Γ₀) (h : ζ ^ p = 1) (hv : v (ζ - 1) ≠ 0) :
@@ -160,13 +158,8 @@ theorem map_natCast_eq_map_sub_one_pow_of_pow_eq_one {A Γ₀ : Type*} [CommRing
   have hηp : IsPrimitiveRoot η p :=
     IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero u
       (Subtype.ext (by simp [η, ← _root_.map_pow, h])) (hu1 ▸ hv)
-  -- In the domain `O`, `p` is `(η - 1) ^ (p - 1)` times a unit, which has valuation `1`.
-  obtain ⟨c, hc⟩ := hηp.associated_sub_one_pow_prime
-  have hc1 : u (c : O) = 1 := by
-    refine le_antisymm (hu _ ▸ hle _ (c : O).property) ?_
-    calc (1 : Γ₀) = u (c : O) * u (c⁻¹ : Oˣ) := by rw [← map_mul, Units.mul_inv, map_one]
-      _ ≤ u (c : O) := mul_le_of_le_one_right' (hu _ ▸ hle _ (c⁻¹ : Oˣ).val.property)
-  rw [← hup, ← hu1, ← hc, map_mul, hc1, mul_one, map_pow]
+  rw [← hup, ← hu1, hηp.valuation_natCast_eq_valuation_sub_one_pow u
+    fun x ↦ hu x ▸ hle _ x.property]
 
 open scoped WithZero in
 /-- For a prime `p`, if `ζ ^ p = 1` in a commutative ring `A` and a valuation `v` with values in
