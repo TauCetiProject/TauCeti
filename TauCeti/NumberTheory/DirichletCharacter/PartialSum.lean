@@ -117,10 +117,10 @@ theorem exists_norm_sum_mul_log_div_le (χ : DirichletCharacter ℂ N) (hχ : χ
       exact Real.exp_one_lt_three.le.trans (by exact_mod_cast hn')
     exact Real.log_div_self_antitoneOn (hmem a ha) (hmem b hb) (by exact_mod_cast hab)
   have htail (m : ℕ) := TauCeti.norm_sum_Ioc_smul_le (M := m) (a := fun n ↦ χ n)
-    (hanti.mono fun _ hn ↦ hn.1) (by
+    (hanti.mono Set.Ioc_subset_Ioi_self) (by
       have hn : 1 ≤ max 3 m := by omega
       exact div_nonneg (Real.log_nonneg (by exact_mod_cast hn)) (Nat.cast_nonneg _))
-    (fun n _ ↦ χ.norm_sum_Icc_le_level hχ n)
+    (fun n _ _ ↦ χ.norm_sum_Icc_le_level hχ n)
   have hw (n : ℕ) : w n • χ n = χ n * (Real.log n : ℂ) / (n : ℂ) := by
     simp only [w, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_natCast]
     ring

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.AbelLimit
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
@@ -37,7 +38,7 @@ The angular sums use `Real.sum_range_exp_mul_I_pow_div` to write the terms over 
   `∑_{n=1}^N sin (n θ) / n → (π - θ) / 2` for `0 < θ < 2π`, using the argument
   `Complex.arg_one_sub_exp_mul_I` of `1 - exp (θ i)`.
 * `Real.tendsto_sum_Icc_cos_mul_div`: the cosine series `∑ cos (n θ) / n → -log (2 sin (θ / 2))`
-  on the same interval, using `Real.re_log_one_sub_exp_ofReal_mul_I`.
+  for every angle with `exp (θ i) ≠ 1`, using `Real.re_log_one_sub_exp_ofReal_mul_I`.
 * `Complex.norm_sum_range_pow_div_natCast_add_le`: a bound on finite blocks of the logarithmic
   series, giving the truncation bound `Complex.norm_neg_log_one_sub_sub_sum_range_le` on the
   closed unit disc away from `1`.
@@ -159,24 +160,27 @@ private theorem tendsto_sum_Icc_exp_mul_I_div {θ : ℝ}
   simpa only [Function.comp_def, θ.sum_range_exp_mul_I_pow_div] using
     h.comp (tendsto_add_atTop_nat 1)
 
+/-- For `0 < θ < 2π`, the imaginary part of `-log (1 - exp (θ i))` is the sawtooth value. -/
+private theorem neg_log_one_sub_exp_mul_I_im {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
+    (-Complex.log (1 - Complex.exp (θ * Complex.I))).im = (π - θ) / 2 := by
+  rw [Complex.neg_im, Complex.log_im, Complex.arg_one_sub_exp_mul_I hθ, neg_div', neg_sub]
+
 /-- **The sawtooth series.** For `0 < θ < 2π`, the ordered partial sums of `∑ sin (n θ) / n`
 tend to `(π - θ) / 2`. -/
 theorem tendsto_sum_Icc_sin_mul_div {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
     Tendsto (fun N : ℕ ↦ ∑ n ∈ Icc 1 N, sin (n * θ) / n) atTop (𝓝 ((π - θ) / 2)) := by
-  simpa only [Function.comp_def, im_sum_Icc_exp_mul_I_div, Complex.neg_im, Complex.log_im,
-    Complex.arg_one_sub_exp_mul_I hθ, neg_div', neg_sub] using
+  simpa only [Function.comp_def, im_sum_Icc_exp_mul_I_div, neg_log_one_sub_exp_mul_I_im hθ] using
     (Complex.continuous_im.tendsto _).comp
       (tendsto_sum_Icc_exp_mul_I_div (TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo hθ))
 
-/-- **The logarithmic cosine series.** For `0 < θ < 2π`, the ordered partial sums of
+/-- **The logarithmic cosine series.** For `exp (θ i) ≠ 1`, the ordered partial sums of
 `∑ cos (n θ) / n` tend to `-log (2 sin (θ / 2))`. -/
-theorem tendsto_sum_Icc_cos_mul_div (θ : ℝ) (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
+theorem tendsto_sum_Icc_cos_mul_div (θ : ℝ) (hθ : Complex.exp (θ * Complex.I) ≠ 1) :
     Tendsto (fun N : ℕ ↦ ∑ n ∈ Icc 1 N, cos (n * θ) / n) atTop
       (𝓝 (-log (2 * sin (θ / 2)))) := by
   simpa only [Function.comp_def, re_sum_Icc_exp_mul_I_div, Complex.neg_re,
     θ.re_log_one_sub_exp_ofReal_mul_I] using
-    (Complex.continuous_re.tendsto _).comp
-      (tendsto_sum_Icc_exp_mul_I_div (TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo hθ))
+    (Complex.continuous_re.tendsto _).comp (tendsto_sum_Icc_exp_mul_I_div hθ)
 
 private theorem norm_neg_log_one_sub_exp_sub_sum_Icc_le {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π))
     (N : ℕ) :
@@ -197,8 +201,7 @@ Pólya–Vinogradov inequality*, Lemma 4. -/
 theorem abs_sub_sum_Icc_sin_mul_div_le (θ : ℝ) (hθ : θ ∈ Set.Ioo 0 (2 * π)) (N : ℕ) :
     |(π - θ) / 2 - ∑ n ∈ Icc 1 N, sin (n * θ) / n| ≤
       1 / ((N + 1) * sin (θ / 2)) := by
-  simpa only [Complex.sub_im, Complex.neg_im, Complex.log_im, im_sum_Icc_exp_mul_I_div,
-    Complex.arg_one_sub_exp_mul_I hθ, neg_div', neg_sub] using
+  simpa only [Complex.sub_im, im_sum_Icc_exp_mul_I_div, neg_log_one_sub_exp_mul_I_im hθ] using
     (Complex.abs_im_le_norm _).trans (norm_neg_log_one_sub_exp_sub_sum_Icc_le hθ N)
 
 /-- The error after the first `N` terms of the logarithmic cosine series is at most

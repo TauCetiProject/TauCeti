@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Module.Basic
 
 /-!
@@ -193,7 +194,7 @@ theorem norm_sum_range_smul_le_of_antitoneOn {E : Type*} [SeminormedAddCommGroup
   simpa only [htotal] using norm_sum_range_smul_le_of_bounded_prefix (w := w) ha
 
 /-- **Abel's inequality** for a block of a series. If the partial sums `∑ k ∈ Icc 1 n, a k`
-through `max K M` have norm at most `B`, and the real weights are antitone on `(K, M]` with
+for `K ≤ n ≤ max K M` have norm at most `B`, and the real weights are antitone on `(K, M]` with
 nonnegative last weight, then `‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1)`.
 For an empty block the weight condition is `0 ≤ w (K + 1)`. Mathlib's
 `Finset.abs_sum_mul_le_mul_of_abs_sum_range_le` is the corresponding inequality in a linearly
@@ -201,27 +202,23 @@ ordered ring. -/
 theorem norm_sum_Ioc_smul_le {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
     [IsBoundedSMul ℝ E] {a : ℕ → E} {w : ℕ → ℝ} {B : ℝ} {K M : ℕ}
     (hw : AntitoneOn w (Set.Ioc K M)) (hw₀ : 0 ≤ w (max (K + 1) M))
-    (ha : ∀ n ≤ max K M, ‖∑ k ∈ Icc 1 n, a k‖ ≤ B) :
+    (ha : ∀ n, K ≤ n → n ≤ max K M → ‖∑ k ∈ Icc 1 n, a k‖ ≤ B) :
     ‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1) := by
-  have reindex (f : ℕ → E) (m : ℕ) :
-      ∑ i ∈ Ioc K m, f i = ∑ i ∈ range (m - K), f (K + 1 + i) := by
-    rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
+  have hshift (n : ℕ) : ∑ i ∈ Icc 1 n, a i = ∑ i ∈ range n, a (1 + i) := by
+    rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
   have hprefix (k : ℕ) (hk : k ≤ M - K) : ‖∑ i ∈ range k, a (K + 1 + i)‖ ≤ 2 * B := by
-    have hreindex := reindex a (k + K)
-    rw [Nat.add_sub_cancel] at hreindex
-    have hIcc (n : ℕ) : Icc 1 n = Ioc 0 n := Icc_add_one_left_eq_Ioc 0 n
-    have hsplit : ∑ i ∈ Icc 1 (k + K), a i =
-        (∑ i ∈ Icc 1 K, a i) + ∑ i ∈ Ioc K (k + K), a i := by
-      rw [hIcc, hIcc, sum_Ioc_consecutive _ (Nat.zero_le K) (Nat.le_add_left K k)]
-    rw [← hreindex, eq_sub_iff_add_eq'.2 hsplit.symm, two_mul]
-    exact norm_sub_le_of_le (ha _ (by omega)) (ha K (le_max_left _ _))
+    have hsub := sum_range_add_sub_sum_range (fun i ↦ a (1 + i)) K k
+    simp only [← hshift, ← Nat.add_assoc, Nat.add_comm 1 K] at hsub
+    rw [← hsub, two_mul]
+    exact norm_sub_le_of_le (ha _ (by omega) (by omega)) (ha K le_rfl (le_max_left _ _))
   have hanti : AntitoneOn (fun i ↦ w (K + 1 + i)) (Set.Iio (M - K)) := by
     intro i hi j hj hij
     have hi' := Set.mem_Iio.mp hi
     have hj' := Set.mem_Iio.mp hj
-    exact hw ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega)
+    exact hw (Set.mem_Ioc.mpr ⟨by omega, by omega⟩)
+      (Set.mem_Ioc.mpr ⟨by omega, by omega⟩) (by omega)
   have hlast : K + 1 + (M - K - 1) = max (K + 1) M := by omega
-  rw [reindex (fun i ↦ w i • a i) M]
+  rw [sum_Ioc_eq_sum_range]
   have h := norm_sum_range_smul_le_of_antitoneOn (n := M - K)
     hprefix hanti (by simpa only [hlast] using hw₀)
   simpa only [Nat.add_zero] using h
