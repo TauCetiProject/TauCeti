@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 /-!
 # Norm estimates for local Sobolev multiplication and division
 
-A common bound on the derivatives of a scalar coefficient through order `k) controls
+A common bound on the derivatives of a scalar coefficient through order `k` controls
 multiplication on `W^{k,p}`. If the coefficient is bounded away from zero, a bound on the
 derivatives of its reciprocal controls division. The assumptions apply on the open domain,
 including when it is unbounded.
