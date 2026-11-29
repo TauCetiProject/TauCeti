@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.Category
+public import Mathlib.CategoryTheory.NatIso
 
 /-!
 # Extending natural transformations along object presentations
+
+Given a family of functors that covers the objects of a category up to isomorphism,
+natural transformations specified on the family extend to a single transformation
+if their components are natural for morphisms between objects from different stages.
+When each such morphism lifts to a common stage, ordinary naturality there verifies
+this condition. In particular, this extends compatible component maps in stage recovery.
 -/
 
 public noncomputable section
@@ -19,6 +25,45 @@ open CategoryTheory
 
 variable {I C A : Type*} [Category* C] [Category* A]
 variable {D : I → Type*} [∀ i, Category (D i)]
+
+section CommonPresentations
+
+variable [Category* I]
+variable (u : ∀ i, D i ⥤ C)
+variable (T : ∀ ⦃i j : I⦄, (i ⟶ j) → D i ⥤ D j)
+variable (e : ∀ ⦃i j : I⦄ (a : i ⟶ j), T a ⋙ u j ≅ u i)
+
+/-- Compatible components on stage presentations satisfy mixed naturality if each arrow
+between presented objects can be expressed at a common later stage. -/
+lemma stageNaturalOfCommonPresentations {P Q : C ⥤ A}
+    (σ : ∀ i, u i ⋙ P ⟶ u i ⋙ Q)
+    (compat : ∀ ⦃i j : I⦄ (a : i ⟶ j) (V : D i),
+      (σ i).app V = P.map ((e a).inv.app V) ≫ (σ j).app ((T a).obj V) ≫
+        Q.map ((e a).hom.app V))
+    (hMor : ∀ ⦃i j : I⦄ (V : D i) (W : D j) (f : (u i).obj V ⟶ (u j).obj W),
+      ∃ (k : I) (a : i ⟶ k) (b : j ⟶ k) (g : (T a).obj V ⟶ (T b).obj W),
+        (u k).map g ≫ (e b).hom.app W = (e a).hom.app V ≫ f)
+    {i j : I} (V : D i) (W : D j) (f : (u i).obj V ⟶ (u j).obj W) :
+    P.map f ≫ (σ j).app W = (σ i).app V ≫ Q.map f := by
+  obtain ⟨k, a, b, g, hg⟩ := hMor V W f
+  have hf : f = (e a).inv.app V ≫ (u k).map g ≫ (e b).hom.app W := by
+    rw [hg, ← Category.assoc, Iso.inv_hom_id_app, Category.id_comp]
+  have hn := (σ k).naturality g
+  simp only [Functor.comp_map] at hn
+  have hb : P.map ((e b).hom.app W) ≫ P.map ((e b).inv.app W) = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
+  have ha : Q.map ((e a).hom.app V) ≫ Q.map ((e a).inv.app V) = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
+  rw [hf, compat b W, compat a V]
+  simp only [Functor.map_comp, Category.assoc]
+  rw [← Category.assoc (P.map ((e b).hom.app W)), hb,
+    ← Category.assoc (Q.map ((e a).hom.app V)), ha]
+  simp only [Category.id_comp]
+  exact congrArg (fun l ↦ P.map ((e a).inv.app V) ≫ l) <|
+    (Category.assoc _ _ _).symm.trans <|
+      (congrArg (· ≫ Q.map ((e b).hom.app W)) hn).trans (Category.assoc _ _ _)
+
+end CommonPresentations
 
 /-- Extend transformations on an essentially covering family of functors. The mixed
 naturality equations for all arrows between presented objects ensure that the extension

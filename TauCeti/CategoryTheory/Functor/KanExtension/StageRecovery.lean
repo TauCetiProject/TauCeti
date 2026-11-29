@@ -30,34 +30,6 @@ variable (u : ∀ i, D i ⥤ C)
 variable (T : ∀ ⦃i j : I⦄, (i ⟶ j) → D i ⥤ D j)
 variable (e : ∀ ⦃i j : I⦄ (a : i ⟶ j), T a ⋙ u j ≅ u i)
 
-private lemma stageNaturalOfCommonPresentations {P Q : C ⥤ A}
-    (σ : ∀ i, u i ⋙ P ⟶ u i ⋙ Q)
-    (compat : ∀ ⦃i j : I⦄ (a : i ⟶ j) (V : D i),
-      (σ i).app V = P.map ((e a).inv.app V) ≫ (σ j).app ((T a).obj V) ≫
-        Q.map ((e a).hom.app V))
-    (hMor : ∀ ⦃i j : I⦄ (V : D i) (W : D j) (f : (u i).obj V ⟶ (u j).obj W),
-      ∃ (k : I) (a : i ⟶ k) (b : j ⟶ k) (g : (T a).obj V ⟶ (T b).obj W),
-        (u k).map g ≫ (e b).hom.app W = (e a).hom.app V ≫ f)
-    {i j : I} (V : D i) (W : D j) (f : (u i).obj V ⟶ (u j).obj W) :
-    P.map f ≫ (σ j).app W = (σ i).app V ≫ Q.map f := by
-  obtain ⟨k, a, b, g, hg⟩ := hMor V W f
-  have hf : f = (e a).inv.app V ≫ (u k).map g ≫ (e b).hom.app W := by
-    rw [hg, ← Category.assoc, Iso.inv_hom_id_app, Category.id_comp]
-  have hn := (σ k).naturality g
-  simp only [Functor.comp_map] at hn
-  have hb : P.map ((e b).hom.app W) ≫ P.map ((e b).inv.app W) = 𝟙 _ := by
-    rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
-  have ha : Q.map ((e a).hom.app V) ≫ Q.map ((e a).inv.app V) = 𝟙 _ := by
-    rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
-  rw [hf, compat b W, compat a V]
-  simp only [Functor.map_comp, Category.assoc]
-  rw [← Category.assoc (P.map ((e b).hom.app W)), hb,
-    ← Category.assoc (Q.map ((e a).hom.app V)), ha]
-  simp only [Category.id_comp]
-  exact congrArg (fun l ↦ P.map ((e a).inv.app V) ≫ l) <|
-    (Category.assoc _ _ _).symm.trans <|
-      (congrArg (· ≫ Q.map ((e b).hom.app W)) hn).trans (Category.assoc _ _ _)
-
 /-- A cocone from the left Kan extensions of a presheaf's stage restrictions is colimiting
 when its legs are the counits, its transition maps respect the units, and every object
 and morphism can be represented at a stage. -/
