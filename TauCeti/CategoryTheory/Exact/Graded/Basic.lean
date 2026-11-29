@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Equivalence
+public import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -319,8 +320,6 @@ theorem toGradedConflationExact_commShift (h : GradedExactEquiv E E') :
 
 /-- The identity equivalence is a graded exact equivalence. -/
 protected def refl (E : GradedExactStructure C) : GradedExactEquiv E E :=
-  haveI : (CategoryTheory.Equivalence.refl (C := C)).functor.Additive :=
-    inferInstanceAs (𝟭 C).Additive
   { equiv := CategoryTheory.Equivalence.refl
     isConflationExact := ExactStructure.IsConflationExact.id
     inverse_isConflationExact := ExactStructure.IsConflationExact.id
@@ -394,8 +393,6 @@ theorem symm_commShift_hom_app (h : GradedExactEquiv E E') (X : D) :
 commutation isomorphism. -/
 protected def trans (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
     GradedExactEquiv E E'' :=
-  haveI : (h.equiv.trans h'.equiv).functor.Additive :=
-    inferInstanceAs (h.equiv.functor ⋙ h'.equiv.functor).Additive
   { equiv := h.equiv.trans h'.equiv
     isConflationExact := h.isConflationExact.comp h'.isConflationExact
     inverse_isConflationExact := h'.inverse_isConflationExact.comp h.inverse_isConflationExact

@@ -54,7 +54,7 @@ theorem isFiniteRepType_iff_isRepresentationFinite_pathAlgebra :
   have : P.IsClosedUnderIsomorphisms :=
     ⟨fun e (h : Module.Finite _ _) ↦ Module.Finite.equiv e.toLinearEquiv⟩
   have hfin (M : QuiverRep.{u, v, w, t} k Q) : P (E.functor.obj M) ↔ IsFinDim k Q M := by
-    change Module.Finite (pathAlgebra k Q) (E.functor.obj M) ↔ _
+    dsimp only [P]
     rw [← isFinDim_quiverRepFunctor_obj_iff, ← quiverRepEquivalence_inverse]
     exact ⟨fun hF ↦ hF.of_iso (E.unitIso.app M).symm, fun hM ↦ hM.of_iso (E.unitIso.app M)⟩
   rw [isFiniteRepType_iff, isRepresentationFinite_iff]

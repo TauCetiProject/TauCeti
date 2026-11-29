@@ -378,10 +378,11 @@ theorem indecomposable_functor_obj_iff (e : C ≌ D) (X : C) :
 
 variable {P : ObjectProperty C} {P' : ObjectProperty D} [P'.IsClosedUnderIsomorphisms]
 
-/-- **An equivalence restricts to indecomposable objects.** If an equivalence `e : C ≌ D`
-identifies the object properties `P` and `P'`, in that `e M` satisfies `P'` exactly when `M`
-satisfies `P`, then it restricts to an equivalence between the full subcategory of indecomposable
-objects of `C` satisfying `P` and that of indecomposable objects of `D` satisfying `P'`. -/
+/-- **An equivalence restricts to indecomposable objects.** Let `P'` be closed under
+isomorphisms. If an equivalence `e : C ≌ D` identifies the object properties `P` and `P'`, in
+that `e M` satisfies `P'` exactly when `M` satisfies `P`, then it restricts to an equivalence
+between the full subcategory of indecomposable objects of `C` satisfying `P` and that of
+indecomposable objects of `D` satisfying `P'`. -/
 @[expose] def indecomposableEquivalence (e : C ≌ D) (h : ∀ M : C, P' (e.functor.obj M) ↔ P M) :
     ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M) ≌
       ObjectProperty.FullSubcategory (fun N : D ↦ P' N ∧ Indecomposable N) :=
