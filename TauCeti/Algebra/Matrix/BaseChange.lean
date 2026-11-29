@@ -158,7 +158,7 @@ variable (A B R S : Type*) [CommSemiring A] [CommSemiring B] [Algebra A B]
   (ρ : R →ₐ[A] Matrix n n A)
 
 /-- Tensor cancellation commutes with scalar extension of matrix representations. -/
-theorem matrixBaseChangeAlgEquiv_comp_tower :
+theorem matrixBaseChangeAlgEquiv_comp_map_comp_baseChangeTowerAlgEquiv :
       (Algebra.matrixBaseChangeAlgEquiv A S n).toAlgHom.comp
         ((Algebra.TensorProduct.map (AlgHom.id S S) ρ).comp
           (baseChangeTowerAlgEquiv A B R S).toAlgHom) =

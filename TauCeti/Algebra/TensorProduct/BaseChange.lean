@@ -17,7 +17,8 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- Public: `Algebra.TensorProduct.congr` supplies the scalar-automorphism action exported below,
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
-public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Base change is compatible with `⊗`, with `ᵐᵒᵖ`, and with itself
@@ -637,11 +638,13 @@ end AutHom
 
 end TauCeti.Algebra.TensorProduct
 
-namespace Algebra.TensorProduct
+namespace TauCeti
 
-open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv baseChangeTowerAlgEquiv)
+open TauCeti.Algebra.TensorProduct
 
 section ScalarRestriction
+
+open _root_.TensorProduct
 
 variable {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R]
   (B : Type*) [CommSemiring B] [Algebra A B]
@@ -658,7 +661,7 @@ theorem scalarRestrictionInput_apply (S : Type*) [CommSemiring S] [Algebra A S]
     (x : S ⊗[A] R) :
     scalarRestrictionInput B S x = (baseChangeTowerAlgEquiv A B R (B ⊗[A] S)).symm
       (Algebra.TensorProduct.map Algebra.TensorProduct.includeRight (AlgHom.id A R) x) := by
-  have h : scalarRestrictionInput (R := R) B S =
+  have h : scalarRestrictionInput (A := A) (R := R) B S =
       ((baseChangeTowerAlgEquiv A B R (B ⊗[A] S)).symm.toAlgHom.restrictScalars A).comp
         (Algebra.TensorProduct.map Algebra.TensorProduct.includeRight (AlgHom.id A R)) := by
     apply AlgHom.toLinearMap_injective
@@ -692,9 +695,80 @@ theorem scalarRestrictionOutput_tmul {S : Type*} [Semiring S] [Algebra A S]
     scalarRestrictionOutput B S ((b ⊗ₜ[A] s) ⊗ₜ[B] c) = s ⊗ₜ[A] (c * b) := by
   simp [scalarRestrictionOutput, _root_.TensorProduct.smul_tmul', smul_eq_mul]
 
+/-- The algebra input transport has the same underlying linear map as module insertion. -/
+@[simp]
+theorem scalarRestrictionInput_toLinearMap {S : Type*} [Semiring S] [Algebra A S] :
+    (scalarRestrictionInput (A := A) (R := R) B S).toLinearMap =
+      scalarRestrictionInputLinearMap B S := by
+  ext
+  simp
+
+/-- Output cancellation and swapping commute with maps of test algebras. -/
+theorem scalarRestrictionOutput_natural {S T : Type*} [Semiring S] [Algebra A S]
+    [Semiring T] [Algebra A T] (φ : S →ₐ[A] T) (y : (B ⊗[A] S) ⊗[B] B) :
+    φ.toLinearMap.rTensor B (scalarRestrictionOutput B S y) =
+      scalarRestrictionOutput B T
+        ((Algebra.TensorProduct.map (R := A) (AlgHom.id B B) φ).toLinearMap.rTensor B y) := by
+  rw [scalarRestrictionOutput_apply, scalarRestrictionOutput_apply,
+    Algebra.TensorProduct.coe_rid, Algebra.TensorProduct.coe_rid, LinearMap.rid_rTensor_apply]
+  rw [AlgHom.rTensor_toLinearMap_apply]
+  exact (Algebra.TensorProduct.comm_comp_map_apply (AlgHom.id A B) φ _).symm
+
+/-- Output cancellation transports `includeRight` scalars to test-algebra scalars. -/
+theorem scalarRestrictionOutput_smul {S : Type*} [Semiring S] [Algebra A S]
+    (s : S) (y : (B ⊗[A] S) ⊗[B] B) :
+    scalarRestrictionOutput B S ((Algebra.TensorProduct.includeRight s : B ⊗[A] S) • y) =
+      s • scalarRestrictionOutput B S y := by
+  induction y using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [smul_add, map_add, hy, hz]
+  | tmul z c =>
+    induction z using TensorProduct.inductionOn with
+    | tmul b t => simp [smul_tmul', Algebra.TensorProduct.tmul_mul_tmul]
+    | add z w hz hw => simp only [smul_add, add_tmul, map_add, hz, hw]
+
+/-- Multiplication after swapping cancels the inclusion of the test algebra. -/
+theorem comm_mulRight_rTensor_includeRight {S : Type*} [Semiring S] [Algebra A S]
+    (y : S ⊗[A] B) :
+    Algebra.TensorProduct.comm A B S
+        (Algebra.TensorProduct.mulRight
+          ((Algebra.TensorProduct.includeRight : S →ₐ[A] B ⊗[A] S).toLinearMap.rTensor B y)) =
+      y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul s b =>
+    simp [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul]
+  | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- Contracting the restricted output agrees with mapping the test algebra by multiplication
+and then applying its right unitor. -/
+theorem mulRight_scalarRestrictionOutput (S : Type*) [CommSemiring S] [Algebra A S]
+    [Algebra B S] [IsScalarTower A B S] (y : (B ⊗[A] S) ⊗[B] B) :
+    Algebra.TensorProduct.mulRight (scalarRestrictionOutput B S y) =
+      Algebra.TensorProduct.rid B S S
+        ((Algebra.TensorProduct.mulLeft : B ⊗[A] S →ₐ[B] S).toLinearMap.rTensor B y) := by
+  rw [scalarRestrictionOutput_apply, Algebra.TensorProduct.coe_rid,
+    Algebra.TensorProduct.coe_rid, LinearMap.rid_rTensor_apply]
+  have h :
+      ((Algebra.TensorProduct.mulRight : S ⊗[A] B →ₐ[B] S).restrictScalars A).comp
+          (Algebra.TensorProduct.comm A B S).toAlgHom =
+        (Algebra.TensorProduct.mulLeft : B ⊗[A] S →ₐ[B] S).restrictScalars A := by
+    ext <;> simp
+  exact AlgHom.congr_fun h _
+
+/-- Contraction of the extended output, after inverse cancellation, is multiplication
+against the structural map of the coefficient algebra. -/
+theorem rid_lTensor_mulLeft_cancelBaseChange_symm (S : Type*) [CommSemiring S]
+    [Algebra A S] [Algebra B S] [IsScalarTower A B S] (y : S ⊗[A] B) :
+    Algebra.TensorProduct.rid B S S
+        ((Algebra.TensorProduct.mulLeft : B ⊗[A] B →ₐ[B] B).toLinearMap.lTensor S
+          ((_root_.TensorProduct.AlgebraTensorModule.cancelBaseChange A B B S B).symm y)) =
+      Algebra.TensorProduct.mulRight y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul s b => simp [Algebra.smul_def, mul_comm]
+  | add y z hy hz => simp only [map_add, hy, hz]
+
 end ScalarRestriction
 
-end Algebra.TensorProduct
+end TauCeti
 
 namespace TauCeti.Algebra.TensorProduct
 

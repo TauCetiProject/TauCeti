@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.RingTheory.TensorProduct.Maps
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
@@ -178,21 +179,25 @@ theorem cancelBaseChangeTensor_tmul_distribBaseChange (n : N) (b : B) (z : P ⊗
 
 end CancelBaseChangeTensor
 
-/-- The action of tensor cancellation is independent of the chosen scalar semiring. -/
-theorem cancelBaseChange_apply_eq (S : Type*) [Semiring S] [Algebra B S]
-    [Algebra R S] [IsScalarTower R B S] (x : S ⊗[B] (B ⊗[R] P)) :
-    cancelBaseChange R B B S P x = cancelBaseChange R B S S P x := by
-  have h : cancelBaseChange R B B S P = (cancelBaseChange R B S S P).restrictScalars B := by
+/-- The `B`-linear and `K`-linear cancellation maps agree pointwise on the same tensors;
+the tensor base rings remain `R` and `B`. -/
+theorem cancelBaseChange_apply_eq (K : Type*) [Semiring K] [Algebra R K] [Algebra B K]
+    [Module K N] [IsScalarTower R K N] [IsScalarTower B K N]
+    (x : N ⊗[B] (B ⊗[R] P)) :
+    cancelBaseChange R B B N P x = cancelBaseChange R B K N P x := by
+  have h : cancelBaseChange R B B N P = (cancelBaseChange R B K N P).restrictScalars B := by
     apply LinearEquiv.toLinearMap_injective
     ext
     simp
   exact DFunLike.congr_fun h x
 
-/-- Inverse tensor cancellation is independent of the chosen scalar semiring. -/
-theorem cancelBaseChange_symm_apply_eq (S : Type*) [Semiring S] [Algebra B S]
-    [Algebra R S] [IsScalarTower R B S] (x : S ⊗[R] P) :
-    (cancelBaseChange R B B S P).symm x = (cancelBaseChange R B S S P).symm x := by
-  apply (cancelBaseChange R B S S P).injective
+/-- The inverses of `B`-linear and `K`-linear cancellation agree pointwise on the same tensors;
+the tensor base rings remain `R` and `B`. -/
+theorem cancelBaseChange_symm_apply_eq (K : Type*) [Semiring K] [Algebra R K] [Algebra B K]
+    [Module K N] [IsScalarTower R K N] [IsScalarTower B K N]
+    (x : N ⊗[R] P) :
+    (cancelBaseChange R B B N P).symm x = (cancelBaseChange R B K N P).symm x := by
+  apply (cancelBaseChange R B K N P).injective
   rw [← cancelBaseChange_apply_eq, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 /-- Tensor cancellation commutes with tensoring the underlying linear map on the right. -/
@@ -209,6 +214,70 @@ theorem cancelBaseChange_rTensor (f : N →ₗ[B] N') (z : N ⊗[B] (B ⊗[R] P)
 end AlgebraTensorModule
 
 end TensorProduct
+
+namespace TauCeti
+
+open _root_.TensorProduct _root_.TensorProduct.AlgebraTensorModule
+
+section ScalarRestriction
+
+variable {R B P : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B]
+  [AddCommMonoid P] [Module R P]
+
+variable (B) (S : Type*) [Semiring S] [Algebra R S]
+
+/-- Insert coefficient units in a tensor product of a test algebra with an arbitrary module. -/
+def scalarRestrictionInputLinearMap : S ⊗[R] P →ₗ[R] (B ⊗[R] S) ⊗[B] (B ⊗[R] P) :=
+  ((cancelBaseChange R B B (B ⊗[R] S) P).symm.restrictScalars R).toLinearMap ∘ₗ
+    (Algebra.TensorProduct.includeRight : S →ₐ[R] B ⊗[R] S).toLinearMap.rTensor P
+
+/-- The input map inserts one coefficient unit in each tensor factor. -/
+@[simp]
+theorem scalarRestrictionInputLinearMap_tmul (s : S) (p : P) :
+    scalarRestrictionInputLinearMap (R := R) (P := P) B S (s ⊗ₜ[R] p) =
+      (1 ⊗ₜ[R] s) ⊗ₜ[B] (1 ⊗ₜ[R] p) := by
+  simp [scalarRestrictionInputLinearMap]
+
+/-- Cancelling the inserted tensors gives extension by the test-algebra inclusion. -/
+theorem cancelBaseChange_scalarRestrictionInputLinearMap (x : S ⊗[R] P) :
+    cancelBaseChange R B B (B ⊗[R] S) P (scalarRestrictionInputLinearMap B S x) =
+      (Algebra.TensorProduct.includeRight : S →ₐ[R] B ⊗[R] S).toLinearMap.rTensor P x := by
+  simp [scalarRestrictionInputLinearMap]
+
+variable {S}
+
+/-- Inserting coefficient units commutes with a map of test algebras. -/
+theorem scalarRestrictionInputLinearMap_natural {T : Type*} [Semiring T] [Algebra R T]
+    (φ : S →ₐ[R] T) (x : S ⊗[R] P) :
+    (Algebra.TensorProduct.map (R := R) (AlgHom.id B B) φ).toLinearMap.rTensor (B ⊗[R] P)
+        (scalarRestrictionInputLinearMap B S x) =
+      scalarRestrictionInputLinearMap B T (φ.toLinearMap.rTensor P x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s p => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Insertion transports the test-algebra action through `includeRight`. -/
+theorem scalarRestrictionInputLinearMap_smul (s : S) (x : S ⊗[R] P) :
+    scalarRestrictionInputLinearMap B S (s • x) =
+      (Algebra.TensorProduct.includeRight s : B ⊗[R] S) •
+        scalarRestrictionInputLinearMap B S x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul t p => simp [smul_tmul', Algebra.TensorProduct.tmul_mul_tmul]
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+variable (S) [Algebra B S] [IsScalarTower R B S]
+
+/-- Multiplication of the inserted coefficient algebra gives inverse tower cancellation. -/
+theorem rTensor_mulLeft_scalarRestrictionInputLinearMap (x : S ⊗[R] P) :
+    (Algebra.TensorProduct.mulLeft : B ⊗[R] S →ₐ[B] S).toLinearMap.rTensor (B ⊗[R] P)
+        (scalarRestrictionInputLinearMap B S x) = (cancelBaseChange R B B S P).symm x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s p => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end ScalarRestriction
+
+end TauCeti
 
 namespace LinearMap
 

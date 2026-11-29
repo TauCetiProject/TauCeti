@@ -389,6 +389,24 @@ theorem mulRight_tmul (b : B) (t : S) :
     (mulRight (b ⊗ₜ[R] t) : B) = b * algebraMap S B t := by
   simp [mulRight]
 
+/-- Contraction over a coefficient algebra commutes with a map to another coefficient
+algebra whose structural map to the target agrees with the original one. -/
+theorem mulRight_map {C : Type*} [CommSemiring C] [Algebra R C] [Algebra C B]
+    [IsScalarTower R C B] (φ : S →ₐ[R] C)
+    (hφ : ∀ s, algebraMap C B (φ s) = algebraMap S B s) (x : B ⊗[R] S) :
+    (mulRight : B ⊗[R] C →ₐ[C] B) (map (AlgHom.id R B) φ x) = mulRight x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b s => simp [hφ]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Contraction along the base-ring map is the right unitor. -/
+theorem mulRight_map_ofId (x : B ⊗[R] R) :
+    (mulRight : B ⊗[R] S →ₐ[S] B) (map (AlgHom.id R B) (Algebra.ofId R S) x) =
+      Algebra.TensorProduct.rid R R B x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b r => simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R S B, Algebra.commutes]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- Multiplication on a self-tensor product is surjective. -/
 theorem lmul'_surjective (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
     Function.Surjective (lmul' R : A ⊗[R] A →ₐ[R] A) :=

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
+import TauCeti.RingTheory.PolynomialLaw.Determinant.Twist
 import Mathlib.Algebra.Polynomial.AlgebraMap
 
 /-!
