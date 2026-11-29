@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import TauCeti.Geometry.Sphere.LinearIsometry
 public import TauCeti.Analysis.Matrix.EuclideanLin
+public import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 
@@ -25,12 +26,14 @@ linear isometry group is the orthogonal group `O(n + 1)`, this is the reference 
 `O(n + 1) → Diff(Sⁿ)`.
 
 The inclusion is continuous for the subspace topology on `O(n + 1)` and the weak Whitney `C^m`
-topology on the diffeomorphism group, from `TauCeti.Geometry.Diffeomorphism.Topology`. More
-generally, restricting a continuous family of linear isometry equivalences to the unit sphere
-gives a continuous family of `C^m` maps. This is the map whose source and target the Smale
-conjecture `Diff(S³) ≃ O(4)` (`[Kir97, Problem 4.34]`, Hatcher) compares: the conjecture asserts
-that `TauCeti.orthogonalToDiffSphere 3 ω` is a homotopy equivalence, a statement that needs the
-continuity proved here.
+topology on the diffeomorphism group, from `TauCeti.Geometry.Diffeomorphism.Topology`. This is
+the map whose source and target the Smale conjecture `Diff(S³) ≃ O(4)` (`[Kir97, Problem 4.34]`,
+Hatcher) compares: the conjecture asserts that `TauCeti.orthogonalToDiffSphere 3 ω` is a homotopy
+equivalence, a statement that needs the continuity proved here.
+
+More generally, a continuous linear equivalence `e` acts on the unit spheres by its radial
+projection `x ↦ ‖e x‖⁻¹ • e x`, a diffeomorphism, and a continuous family of such equivalences
+gives a continuous family of `C^m` maps; for linear isometries no renormalisation is needed.
 
 ## Main definitions
 
@@ -42,6 +45,9 @@ continuity proved here.
   `(E ≃ₗᵢ[ℝ] E) →* Diff (𝓡 n) (sphere (0 : E) 1) m`.
 * `TauCeti.orthogonalToDiffSphere`: the reference inclusion `O(n + 1) → Diff(Sⁿ)`, the case
   `E = EuclideanSpace ℝ (Fin (n + 1))` of `unitSphereDiffHom`.
+* `ContinuousLinearEquiv.unitSphereNormalizeDiffeomorph`: the radial projection
+  `x ↦ ‖e x‖⁻¹ • e x` of a continuous linear equivalence `e`, a `C^m` diffeomorphism between the
+  unit spheres; for a linear isometry it is the restriction `unitSphereDiffeomorph`.
 
 ## Main results
 
@@ -61,8 +67,10 @@ continuity proved here.
   `LinearIsometryEquiv.unitSphereDiffHom_injective` and
   `TauCeti.orthogonalToDiffSphere_injective`: the inclusion is injective, so `O(n + 1)` is
   realised as a subgroup of `Diff(Sⁿ)`.
-* `Continuous.toContMDiffMap_unitSphereDiffeomorph`: the restriction to the unit sphere of a
-  continuous family of linear isometry equivalences is continuous in the weak Whitney topology.
+* `Continuous.toContMDiffMap_unitSphereNormalizeDiffeomorph`: the radial projection of a
+  continuous family of continuous linear equivalences is continuous in the weak Whitney topology,
+  and so (`Continuous.toContMDiffMap_unitSphereDiffeomorph`) is the restriction to the unit sphere
+  of a continuous family of linear isometry equivalences.
 * `TauCeti.continuous_orthogonalToDiffSphere`: the reference inclusion `O(n + 1) → Diff(Sⁿ)` is
   continuous.
 * `TauCeti.continuousOrthogonalToDiffSphere`: the reference inclusion packaged as a continuous
@@ -263,24 +271,101 @@ private theorem contMDiff_normalizedApply :
   -- `normalizedApply` is by definition the corestriction of its underlying `F`-valued map.
   exact hval.codRestrict_sphere fun z ↦ (normalizedApply z).property
 
+/-- A continuous linear equivalence, as a point of `invertibleOpens`. -/
+private def toInvertibleOpens (e : E ≃L[ℝ] F) : invertibleOpens n (E := E) (F := F) :=
+  ⟨e, mem_invertibleOpens_iff.mpr ⟨e, rfl⟩⟩
+
+/-- Renormalising the image of a unit vector under a continuous linear equivalence `e`, then
+applying `e.symm` and renormalising again, returns the unit vector. -/
+private theorem normalize_symm_normalize (e : E ≃L[ℝ] F) (x : sphere (0 : E) 1) :
+    NormedSpace.normalize (e.symm (NormedSpace.normalize (e x))) = x := by
+  have hne : e x ≠ 0 := (map_ne_zero_iff e e.injective).mpr (ne_zero_of_mem_unit_sphere x)
+  have hx : e.symm (NormedSpace.normalize (e x)) = ‖e x‖⁻¹ • (x : E) := by
+    rw [NormedSpace.normalize, e.symm.map_smul, ContinuousLinearEquiv.symm_apply_apply]
+  rw [hx, NormedSpace.normalize_smul_of_pos (inv_pos.mpr (norm_pos_iff.mpr hne)),
+    NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere x)]
+
+/-- **The radial projection of a continuous linear equivalence** `e : E ≃L[ℝ] F` to the unit
+spheres: the `C^m` diffeomorphism `x ↦ ‖e x‖⁻¹ • e x` of the unit sphere of `E` onto that of `F`
+(`ContinuousLinearEquiv.coe_unitSphereNormalizeDiffeomorph_apply`), with inverse the radial
+projection of `e.symm` (`ContinuousLinearEquiv.unitSphereNormalizeDiffeomorph_symm`). For a linear
+isometry it is the restriction `LinearIsometryEquiv.unitSphereDiffeomorph`
+(`LinearIsometryEquiv.unitSphereNormalizeDiffeomorph_toContinuousLinearEquiv`). -/
+noncomputable def _root_.ContinuousLinearEquiv.unitSphereNormalizeDiffeomorph (e : E ≃L[ℝ] F)
+    (m : ℕ∞ω) :
+    sphere (0 : E) 1 ≃ₘ^m⟮𝓡 n, 𝓡 k⟯ sphere (0 : F) 1 where
+  toFun x := normalizedApply (toInvertibleOpens (n := n) e, x)
+  invFun y := normalizedApply (toInvertibleOpens (n := k) e.symm, y)
+  left_inv x := Subtype.ext (normalize_symm_normalize e x)
+  right_inv y := Subtype.ext <| by
+    have h := normalize_symm_normalize e.symm y
+    rw [ContinuousLinearEquiv.symm_symm] at h
+    exact h
+  contMDiff_toFun := contMDiff_normalizedApply.comp (contMDiff_const.prodMk contMDiff_id)
+  contMDiff_invFun := contMDiff_normalizedApply.comp (contMDiff_const.prodMk contMDiff_id)
+
+/-- The radial projection of `e` sends a unit vector `x` to the normalisation of `e x`. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.coe_unitSphereNormalizeDiffeomorph_apply (e : E ≃L[ℝ] F)
+    (x : sphere (0 : E) 1) :
+    (e.unitSphereNormalizeDiffeomorph (n := n) (k := k) m x : F) =
+      NormedSpace.normalize (e x) :=
+  (rfl)
+
+/-- The inverse of the radial projection of `e` is the radial projection of `e.symm`. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.unitSphereNormalizeDiffeomorph_symm (e : E ≃L[ℝ] F) :
+    (e.unitSphereNormalizeDiffeomorph (n := n) (k := k) m).symm =
+      e.symm.unitSphereNormalizeDiffeomorph m :=
+  (rfl)
+
+/-- The radial projection of the identity is the identity. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.unitSphereNormalizeDiffeomorph_refl :
+    (ContinuousLinearEquiv.refl ℝ E).unitSphereNormalizeDiffeomorph (n := n) (k := n) m =
+      _root_.Diffeomorph.refl (𝓡 n) (sphere (0 : E) 1) m :=
+  _root_.Diffeomorph.ext fun x ↦ Subtype.ext <| by
+    rw [ContinuousLinearEquiv.coe_unitSphereNormalizeDiffeomorph_apply,
+      ContinuousLinearEquiv.coe_refl', id, _root_.Diffeomorph.coe_refl, id,
+      NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere x)]
+
+/-- The radial projection of a linear isometry is its restriction to the unit spheres. -/
+@[simp]
+theorem unitSphereNormalizeDiffeomorph_toContinuousLinearEquiv (e : E ≃ₗᵢ[ℝ] F) :
+    e.toContinuousLinearEquiv.unitSphereNormalizeDiffeomorph m =
+      unitSphereDiffeomorph (n := n) (k := k) e m :=
+  _root_.Diffeomorph.ext fun x ↦ Subtype.ext <| by
+    rw [ContinuousLinearEquiv.coe_unitSphereNormalizeDiffeomorph_apply, coe_unitSphereDiffeomorph,
+      coe_unitSphereEquiv_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      NormedSpace.normalize_eq_self_of_norm_eq_one (by simp [norm_eq_of_mem_sphere x])]
+
+/-- The radial projection to the unit spheres of a continuous family of continuous linear
+equivalences is a continuous family of `C^m` maps between the spheres, for the weak Whitney
+topology. Continuity of the family is asked for in the operator-norm topology. -/
+theorem _root_.Continuous.toContMDiffMap_unitSphereNormalizeDiffeomorph {X : Type*}
+    [TopologicalSpace X] {e : X → E ≃L[ℝ] F} (he : Continuous fun x ↦ (e x : E →L[ℝ] F)) :
+    Continuous fun x ↦
+      ((e x).unitSphereNormalizeDiffeomorph (n := n) (k := k) m).toContMDiffMap := by
+  let f : C^m⟮𝓘(ℝ, E →L[ℝ] F).prod (𝓡 n), invertibleOpens n (E := E) (F := F) ×
+      sphere (0 : E) 1; 𝓡 k, sphere (0 : F) 1⟯ :=
+    ⟨normalizedApply, contMDiff_normalizedApply⟩
+  have hlift : Continuous fun x ↦ toInvertibleOpens (n := n) (e x) :=
+    he.subtype_mk _
+  convert (ContMDiffMap.manifoldWeakWhitneyCurry f).continuous.comp hlift using 1
+  funext x
+  ext y : 2
+  rw [Function.comp_apply, ContMDiffMap.manifoldWeakWhitneyCurry_apply]
+  -- Both sides are `normalizedApply` at `(toInvertibleOpens (e x), y)`, by definition.
+  rfl
+
 /-- The restriction to the unit sphere of a continuous family of linear isometry equivalences is
 a continuous family of `C^m` maps between the spheres, for the weak Whitney topology. Continuity of
 the family is asked for in the operator-norm topology. -/
 theorem _root_.Continuous.toContMDiffMap_unitSphereDiffeomorph {X : Type*} [TopologicalSpace X]
     {e : X → E ≃ₗᵢ[ℝ] F} (he : Continuous fun x ↦ ((e x).toContinuousLinearEquiv : E →L[ℝ] F)) :
     Continuous fun x ↦ (unitSphereDiffeomorph (n := n) (k := k) (e x) m).toContMDiffMap := by
-  let f : C^m⟮𝓘(ℝ, E →L[ℝ] F).prod (𝓡 n), invertibleOpens n (E := E) (F := F) ×
-      sphere (0 : E) 1; 𝓡 k, sphere (0 : F) 1⟯ :=
-    ⟨normalizedApply, contMDiff_normalizedApply⟩
-  have hlift : Continuous fun x ↦
-      (⟨_, mem_invertibleOpens_iff.mpr ⟨(e x).toContinuousLinearEquiv, rfl⟩⟩ :
-        invertibleOpens n (E := E) (F := F)) :=
-    he.subtype_mk _
-  convert (ContMDiffMap.manifoldWeakWhitneyCurry f).continuous.comp hlift using 1
-  funext x
-  ext y : 2
-  rw [Function.comp_apply, ContMDiffMap.manifoldWeakWhitneyCurry_apply]
-  simp [f, normalizedApply]
+  simpa only [unitSphereNormalizeDiffeomorph_toContinuousLinearEquiv] using
+    he.toContMDiffMap_unitSphereNormalizeDiffeomorph (n := n) (k := k) (m := m)
 
 end Continuity
 

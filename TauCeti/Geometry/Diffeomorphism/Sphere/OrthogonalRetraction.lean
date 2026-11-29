@@ -57,6 +57,17 @@ applies to Smale's theorem `Diff(S²) ≃ O(3)`. This is the first step of the a
 Hatcher, which identify the fibre, up to homotopy, with the diffeomorphisms of the disc `Dⁿ`
 fixing a neighbourhood of its boundary.
 
+The second step makes the derivative at `p` the identity. The frame of `f` in the fibre is the
+frame of the identity times an upper triangular matrix `b` with positive diagonal. Postcomposing
+`f` with the radial projection `x ↦ ‖A x‖⁻¹ • A x` of the linear automorphism `A` of `ℝⁿ⁺¹` sending
+the frame of `f` to `(1 - t)` times it plus `t` times the frame of the identity replaces `b` by
+`(1 - t) • b + t • 1`, which is again upper triangular with positive diagonal. As `t` runs from `0`
+to `1` this deforms the fibre onto the diffeomorphisms whose frame at `p` is the frame of the
+identity, that is, which fix `p` with derivative the identity there, fixing those throughout
+(`TauCeti.diffSphereFrameDeformation`). So the fibre is homotopy equivalent to that subspace
+(`TauCeti.diffSphereFrameHomotopyEquiv`), and contractible exactly when it is
+(`TauCeti.contractibleSpace_diffSphereToOrthogonal_eq_one_iff`).
+
 ## Main definitions
 
 * `TauCeti.diffSphereToOrthogonal p hm`: the orthogonal retraction `Diff(Sⁿ) → O(n + 1)`.
@@ -64,6 +75,12 @@ fixing a neighbourhood of its boundary.
   the fibre of the retraction over `1`.
 * `TauCeti.orthogonalToDiffSphereHomotopyEquiv p hm`: for a contractible fibre, the reference
   inclusion as a homotopy equivalence.
+* `TauCeti.diffSphereFrameInclusion p hm`, `TauCeti.diffSphereFrameRetraction p hm`: the inclusion
+  into the fibre of the diffeomorphisms with the frame of the identity at `p`, and the retraction
+  of the fibre onto them.
+* `TauCeti.diffSphereFrameDeformation p hm`: the deformation of the fibre onto them, relative to
+  them.
+* `TauCeti.diffSphereFrameHomotopyEquiv p hm`: the inclusion as a homotopy equivalence.
 
 ## Main results
 
@@ -78,7 +95,12 @@ fixing a neighbourhood of its boundary.
   frame is the frame of the identity times an upper triangular matrix with positive diagonal; in
   particular it fixes `p` (`TauCeti.apply_eq_self_of_diffSphereToOrthogonal_eq_one`), and every
   diffeomorphism equal to the identity near `p` lies in it
-  (`TauCeti.diffSphereToOrthogonal_eq_one_of_eventuallyEq_id`).
+  (`TauCeti.diffSphereToOrthogonal_eq_one_of_eventuallyEq_id`), as does every diffeomorphism with
+  the frame of the identity (`TauCeti.diffSphereToOrthogonal_eq_one_of_sphereFrame_eq`).
+* `TauCeti.sphereFrame_diffSphereFrameDeformation_apply`: the frame of the deformation at time `t`
+  is `1 - t` times the frame of `f` plus `t` times the frame of the identity.
+* `TauCeti.contractibleSpace_diffSphereToOrthogonal_eq_one_iff`: the fibre is contractible exactly
+  when the diffeomorphisms with the frame of the identity at `p` form a contractible space.
 
 ## References
 
@@ -90,7 +112,7 @@ fixing a neighbourhood of its boundary.
 public section
 
 open Metric Matrix Function Filter
-open scoped Manifold ContDiff EuclideanSpace Topology TauCeti.ManifoldWeakWhitney
+open scoped Manifold ContDiff EuclideanSpace Topology InnerProductSpace TauCeti.ManifoldWeakWhitney
   TauCeti.DiffeomorphWeakWhitney
 
 namespace TauCeti
@@ -310,13 +332,21 @@ theorem diffSphereToOrthogonal_eq_one_iff
           ∑ i, (b : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j • sphereFrame p id i := by
   rw [diffSphereToOrthogonal_eq_iff, map_one, Diffeomorph.coe_one]
 
+/-- A diffeomorphism whose frame at `p` is the frame of the identity lies in the fibre of the
+orthogonal retraction over `1`. -/
+theorem diffSphereToOrthogonal_eq_one_of_sphereFrame_eq
+    {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m}
+    (hf : sphereFrame p f = sphereFrame p id) :
+    diffSphereToOrthogonal p hm f = 1 :=
+  (diffSphereToOrthogonal_eq_one_iff p hm f).mpr
+    ⟨1, one_mem _, fun j ↦ by simp [hf, Matrix.one_apply]⟩
+
 /-- A diffeomorphism equal to the identity near `p` lies in the fibre of the orthogonal retraction
 over `1`: its frame at `p` is the frame of the identity. -/
 theorem diffSphereToOrthogonal_eq_one_of_eventuallyEq_id
     {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m} (hf : ⇑f =ᶠ[𝓝 p] id) :
     diffSphereToOrthogonal p hm f = 1 :=
-  (diffSphereToOrthogonal_eq_one_iff p hm f).mpr
-    ⟨1, one_mem _, fun j ↦ by simp [hf.sphereFrame_eq, Matrix.one_apply]⟩
+  diffSphereToOrthogonal_eq_one_of_sphereFrame_eq p hm hf.sphereFrame_eq
 
 end Retraction
 
@@ -418,5 +448,377 @@ theorem coe_orthogonalToDiffSphereHomotopyEquiv_symm
   funext fun f ↦ by simp [orthogonalToDiffSphereHomotopyEquiv]
 
 end Product
+
+section FrameNormalization
+
+/-! ### Normalising the frame inside the fibre
+
+A diffeomorphism `f` in the fibre over `1` has the frame of the identity times an upper triangular
+matrix `b` with positive diagonal (`TauCeti.diffSphereToOrthogonal_eq_one_iff`). Postcomposing `f`
+with the radial projection of the linear map sending the frame of `f` to the frame
+`(1 - t) • (frame of f) + t • (frame of the identity)` replaces `b` by `(1 - t) • b + t • 1`, which
+is again upper triangular with positive diagonal; at `t = 1` the frame becomes that of the
+identity. -/
+
+variable (p : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (hm : 1 ≤ m)
+
+/-- The triangular factor of the frame of `f` against the frame of the identity. -/
+private noncomputable def frameFactor
+    (f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m) : GL (Fin (n + 1)) ℝ :=
+  (frameGL p hm 1)⁻¹ * frameGL p hm f
+
+private theorem frameFactor_mem
+    {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m}
+    (hf : diffSphereToOrthogonal p hm f = 1) :
+    frameFactor p hm f ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ := by
+  rw [frameFactor, ← GeneralLinearGroup.iwasawaUnitaryFactor_eq_iwasawaUnitaryFactor_iff]
+  rwa [diffSphereToOrthogonal, mul_inv_eq_one] at hf
+
+private theorem coe_frameGL_one :
+    (frameGL p hm 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = frameMatrix p id := by
+  rw [coe_frameGL, Diffeomorph.coe_one]
+
+private theorem frameGL_eq_mul_frameFactor
+    (f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m) :
+    (frameGL p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
+      frameMatrix p id * (frameFactor p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
+  rw [← coe_frameGL_one p hm, ← Units.val_mul, frameFactor, mul_inv_cancel_left]
+
+/-- The frame of `f` in terms of the frame of the identity and the triangular factor. -/
+private theorem sphereFrame_eq_sum_frameFactor
+    (f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m) (j : Fin (n + 1)) :
+    sphereFrame p f j = ∑ i, (frameFactor p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j •
+      sphereFrame p id i :=
+  (frameMatrix_eq_mul_iff p f id _).mp ((coe_frameGL p hm f).symm.trans
+    (frameGL_eq_mul_frameFactor p hm f)) j
+
+/-- The inner product of `p` with a combination of the frame of the identity at `p` is the
+coefficient of its first vector `p`. -/
+private theorem inner_sum_smul_sphereFrame_id (c : Fin (n + 1) → ℝ) :
+    ⟪(p : EuclideanSpace ℝ (Fin (n + 1))), ∑ i, c i • sphereFrame p id i⟫_ℝ = c 0 := by
+  have h (k : Fin n) : ⟪(p : EuclideanSpace ℝ (Fin (n + 1))), sphereFrame p id k.succ⟫_ℝ = 0 := by
+    simpa using inner_sphereFrame_zero_succ p mdifferentiableAt_id k
+  rw [Fin.sum_univ_succ, inner_add_right, inner_sum]
+  simp only [real_inner_smul_right, h, mul_zero, Finset.sum_const_zero, add_zero, sphereFrame_zero,
+    id, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow, mul_one]
+
+/-- In the fibre, the first row of the triangular factor is that of the identity matrix: the first
+frame vector `f p = p` and the derivative vectors are orthogonal to `p`. -/
+private theorem frameFactor_zero_apply
+    {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m}
+    (hf : diffSphereToOrthogonal p hm f = 1) (j : Fin (n + 1)) :
+    (frameFactor p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 0 j = if j = 0 then 1 else 0 := by
+  have hfp := apply_eq_self_of_diffSphereToOrthogonal_eq_one p hm hf
+  have h := inner_sum_smul_sphereFrame_id p
+    fun i ↦ (frameFactor p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j
+  rw [← sphereFrame_eq_sum_frameFactor] at h
+  rw [← h]
+  refine Fin.cases ?_ (fun k ↦ ?_) j
+  · simp [hfp, norm_eq_of_mem_sphere]
+  · simp only [Fin.succ_ne_zero, ↓reduceIte]
+    simpa [hfp] using inner_sphereFrame_zero_succ p
+      (f.contMDiff.mdifferentiableAt (zero_lt_one.trans_le hm).ne') k
+
+/-- The segment `(1 - t) • b + t • 1` from an upper triangular matrix `b` to `1`. -/
+private noncomputable def segmentMatrix (b : GL (Fin (n + 1)) ℝ) (t : unitInterval) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
+  (1 - (t : ℝ)) • (b : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) + (t : ℝ) • 1
+
+private theorem isUpperTriangular_segmentMatrix {b : GL (Fin (n + 1)) ℝ}
+    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) :
+    (segmentMatrix b t).IsUpperTriangular := fun i j hij ↦ by
+  have hne : i ≠ j := (ne_of_lt hij).symm
+  simp [segmentMatrix, (PosUpperTriangularGroup.mem_iff.mp hb).1 hij, Matrix.one_apply_ne hne]
+
+private theorem segmentMatrix_apply_self_pos {b : GL (Fin (n + 1)) ℝ}
+    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) (i : Fin (n + 1)) :
+    0 < segmentMatrix b t i i := by
+  have hbi := (PosUpperTriangularGroup.mem_iff.mp hb).2 i
+  simp only [segmentMatrix, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul,
+    mul_one]
+  rcases (unitInterval.le_one t).lt_or_eq with ht | ht
+  · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr ht) hbi) (unitInterval.nonneg t)
+  · rw [ht, sub_self, zero_mul, zero_add]
+    exact one_pos
+
+private theorem det_segmentMatrix_ne_zero {b : GL (Fin (n + 1)) ℝ}
+    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) :
+    (segmentMatrix b t).det ≠ 0 :=
+  (isUpperTriangular_segmentMatrix hb t).det_ne_zero_iff.mpr fun i ↦
+    (segmentMatrix_apply_self_pos hb t i).ne'
+
+/-- The segment from a positive upper triangular matrix to `1` stays positive upper triangular. -/
+private theorem unit_segmentMatrix_mem {b : GL (Fin (n + 1)) ℝ}
+    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) :
+    ((Matrix.isUnit_iff_isUnit_det _).mpr (det_segmentMatrix_ne_zero hb t).isUnit).unit ∈
+      posUpperTriangularGroup (Fin (n + 1)) ℝ :=
+  PosUpperTriangularGroup.mem_iff.mpr
+    ⟨isUpperTriangular_segmentMatrix hb t, segmentMatrix_apply_self_pos hb t⟩
+
+/-- The matrix of the linear map moving the frame of `f` along the segment to the frame of the
+identity: `frame(id) * ((1 - t) • b + t • 1) * frame(f)⁻¹`. -/
+private noncomputable def deformMatrix
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
+  frameMatrix p id * segmentMatrix (frameFactor p hm x.snd) x.fst *
+    ((frameGL p hm x.snd)⁻¹ : GL (Fin (n + 1)) ℝ)
+
+private theorem det_deformMatrix_ne_zero
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    (deformMatrix p hm x).det ≠ 0 := by
+  rw [deformMatrix, Matrix.det_mul, Matrix.det_mul, ← coe_frameGL_one p hm]
+  exact mul_ne_zero (mul_ne_zero (frameGL p hm 1).det_ne_zero
+    (det_segmentMatrix_ne_zero (frameFactor_mem p hm x.snd.property) x.fst))
+    (frameGL p hm x.snd)⁻¹.det_ne_zero
+
+/-- The linear automorphism of `ℝⁿ⁺¹` of `TauCeti.deformMatrix`. -/
+private noncomputable def deformCLE
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    EuclideanSpace ℝ (Fin (n + 1)) ≃L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) :=
+  (deformMatrix p hm x).toEuclideanCLE (det_deformMatrix_ne_zero p hm x)
+
+private theorem ofLp_deformCLE_apply
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) (v : EuclideanSpace ℝ (Fin (n + 1))) :
+    (deformCLE p hm x v).ofLp = deformMatrix p hm x *ᵥ v.ofLp := by
+  rw [deformCLE, Matrix.toEuclideanCLE_apply, Matrix.toLpLin_apply, WithLp.ofLp_toLp]
+
+/-- The linear automorphism sends the frame of `f` to the frame of the identity times the
+segment matrix. -/
+private theorem deformCLE_sphereFrame
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) (j : Fin (n + 1)) :
+    deformCLE p hm x (sphereFrame p x.snd j) =
+      ∑ i, segmentMatrix (frameFactor p hm x.snd) x.fst i j • sphereFrame p id i := by
+  apply WithLp.ofLp_injective
+  rw [ofLp_deformCLE_apply, ← col_frameMatrix, ← coe_frameGL p hm, ← mulVec_single_one,
+    mulVec_mulVec, deformMatrix, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one,
+    ← mulVec_mulVec, mulVec_single_one, frameMatrix_mulVec]
+  simp only [Matrix.col_apply]
+
+/-- The deformation of the fibre at a time `t` and a diffeomorphism `f`: `f` followed by the
+radial projection of `TauCeti.deformCLE`. -/
+private noncomputable def deform
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m :=
+  (deformCLE p hm x).unitSphereNormalizeDiffeomorph (n := n) (k := n) m *
+    (x.snd : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m)
+
+private theorem continuous_deform : Continuous (deform (n := n) (m := m) p hm) := by
+  have hf : Continuous fun x : unitInterval ×
+      {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        diffSphereToOrthogonal p hm f = 1} ↦ frameGL p hm x.snd :=
+    (continuous_frameGL p hm).comp (continuous_subtypeVal.comp continuous_snd)
+  have hseg : Continuous fun x : unitInterval ×
+      {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        diffSphereToOrthogonal p hm f = 1} ↦ segmentMatrix (frameFactor p hm x.snd) x.fst :=
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (Units.continuous_val.comp (continuous_const.mul hf))).add
+      ((continuous_subtypeVal.comp continuous_fst).smul continuous_const))
+  have hmat : Continuous (deformMatrix (n := n) (m := m) p hm) :=
+    (continuous_const.mul hseg).mul (Units.continuous_coe_inv.comp hf)
+  have hcle : Continuous fun x ↦ (deformCLE (n := n) (m := m) p hm x :
+      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) := by
+    simp only [deformCLE, Matrix.coe_toEuclideanCLE]
+    exact Matrix.continuous_toEuclideanCLM.comp hmat
+  exact (Diffeomorph.continuous_weakWhitney_iff.mpr
+    hcle.toContMDiffMap_unitSphereNormalizeDiffeomorph).mul
+    (continuous_subtypeVal.comp continuous_snd)
+
+/-- The frame of the deformed diffeomorphism is the frame of the identity times the segment
+matrix. -/
+private theorem sphereFrame_deform
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) (j : Fin (n + 1)) :
+    sphereFrame p (deform p hm x) j =
+      ∑ i, segmentMatrix (frameFactor p hm x.snd) x.fst i j • sphereFrame p id i := by
+  have hS := isUpperTriangular_segmentMatrix (frameFactor_mem p hm x.snd.property) x.fst
+  -- The first row of the segment matrix is that of the identity matrix.
+  have hrow (j : Fin (n + 1)) :
+      segmentMatrix (frameFactor p hm x.snd) x.fst 0 j = if j = 0 then 1 else 0 := by
+    simp only [segmentMatrix, Matrix.add_apply, Matrix.smul_apply, frameFactor_zero_apply p hm
+      x.snd.property, Matrix.one_apply, eq_comm (a := (0 : Fin (n + 1))), smul_eq_mul]
+    split_ifs <;> ring
+  -- The automorphism fixes `p`, the first vector of the frame of `x.snd`.
+  have hp : deformCLE p hm x (x.snd.val p) = p := by
+    have hcol (i : Fin n) : segmentMatrix (frameFactor p hm x.snd) x.fst i.succ 0 = 0 :=
+      hS (Fin.succ_pos i)
+    rw [← sphereFrame_zero p x.snd.val, deformCLE_sphereFrame, Fin.sum_univ_succ]
+    simp [hrow, hcol]
+  have hframe := sphereFrame_unitSphereNormalizeDiffeomorph_comp p (m := m) (deformCLE p hm x)
+    ((x.snd : Diff (𝓡 n) _ m).contMDiff.mdifferentiableAt (zero_lt_one.trans_le hm).ne')
+    (by rw [hp, norm_eq_of_mem_sphere]) fun k ↦ by
+      rw [hp, deformCLE_sphereFrame, inner_sum_smul_sphereFrame_id, hrow]
+      simp only [Fin.succ_ne_zero, ↓reduceIte]
+  rw [deform, Diffeomorph.coe_mul, hframe, Function.comp_apply, deformCLE_sphereFrame]
+
+private theorem deform_mem
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    diffSphereToOrthogonal p hm (deform p hm x) = 1 :=
+  (diffSphereToOrthogonal_eq_one_iff p hm _).mpr
+    ⟨_, unit_segmentMatrix_mem (frameFactor_mem p hm x.snd.property) x.fst,
+      sphereFrame_deform p hm x⟩
+
+/-- The deformation does not move `f` when the segment matrix is the triangular factor of `f`. -/
+private theorem deform_eq_self
+    {x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}}
+    (hx : segmentMatrix (frameFactor p hm x.snd) x.fst = frameFactor p hm x.snd) :
+    deform p hm x = x.snd := by
+  have hmat : deformMatrix p hm x = 1 := by
+    rw [deformMatrix, hx, ← frameGL_eq_mul_frameFactor, Units.mul_inv]
+  refine Diffeomorph.ext fun y ↦ Subtype.ext ?_
+  have hy : deformCLE p hm x (x.snd.val y) = x.snd.val y :=
+    WithLp.ofLp_injective 2 (by rw [ofLp_deformCLE_apply, hmat, Matrix.one_mulVec])
+  rw [deform, Diffeomorph.mul_apply, ContinuousLinearEquiv.coe_unitSphereNormalizeDiffeomorph_apply,
+    hy, NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere _)]
+
+/-- The inclusion into the fibre of the orthogonal retraction over `1` of the diffeomorphisms
+whose frame at `p` is the frame of the identity. -/
+noncomputable def diffSphereFrameInclusion :
+    C({f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        sphereFrame p f = sphereFrame p id},
+      {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        diffSphereToOrthogonal p hm f = 1}) :=
+  ⟨fun f ↦ ⟨f.val, diffSphereToOrthogonal_eq_one_of_sphereFrame_eq p hm f.property⟩,
+    continuous_subtypeVal.subtype_mk _⟩
+
+@[simp]
+theorem coe_diffSphereFrameInclusion_apply
+    (f : {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      sphereFrame p f = sphereFrame p id}) :
+    (diffSphereFrameInclusion p hm f : Diff (𝓡 n) _ m) = f.val :=
+  (rfl)
+
+private theorem segmentMatrix_zero (b : GL (Fin (n + 1)) ℝ) : segmentMatrix b 0 = b := by
+  simp [segmentMatrix]
+
+private theorem segmentMatrix_one (b : GL (Fin (n + 1)) ℝ) : segmentMatrix b 1 = 1 := by
+  simp [segmentMatrix]
+
+private theorem segmentMatrix_one_left (t : unitInterval) :
+    segmentMatrix (1 : GL (Fin (n + 1)) ℝ) t = 1 := by
+  simp [segmentMatrix, ← add_smul]
+
+/-- A diffeomorphism with the frame of the identity has triangular factor `1`. -/
+private theorem frameFactor_eq_one
+    {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m}
+    (hf : sphereFrame p f = sphereFrame p id) : frameFactor p hm f = 1 := by
+  have h : frameGL p hm f = frameGL p hm 1 := Units.ext <| by
+    rw [coe_frameGL, coe_frameGL, Diffeomorph.coe_one]
+    exact Matrix.ext fun i j ↦ by rw [frameMatrix_apply, frameMatrix_apply, hf]
+  rw [frameFactor, h, inv_mul_cancel]
+
+/-- The deformation does not move a diffeomorphism with the frame of the identity. -/
+private theorem deform_eq_self_of_sphereFrame_eq (t : unitInterval)
+    {f : {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}}
+    (hf : sphereFrame p f = sphereFrame p id) : deform p hm (t, f) = f :=
+  deform_eq_self p hm (by rw [frameFactor_eq_one p hm hf, segmentMatrix_one_left, Units.val_one])
+
+/-- The retraction of the fibre of the orthogonal retraction over `1` onto the diffeomorphisms
+whose frame at `p` is the frame of the identity: the end of the deformation
+`TauCeti.diffSphereFrameDeformation`. It is a left inverse of the inclusion
+(`TauCeti.diffSphereFrameRetraction_diffSphereFrameInclusion`). -/
+noncomputable def diffSphereFrameRetraction :
+    C({f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        diffSphereToOrthogonal p hm f = 1},
+      {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        sphereFrame p f = sphereFrame p id}) where
+  toFun f := ⟨deform p hm (1, f), funext fun j ↦ by
+    simp [sphereFrame_deform, segmentMatrix_one, Matrix.one_apply]⟩
+  continuous_toFun :=
+    ((continuous_deform p hm).comp (continuous_const.prodMk continuous_id)).subtype_mk _
+
+/-- The retraction is a left inverse of the inclusion. -/
+@[simp]
+theorem diffSphereFrameRetraction_diffSphereFrameInclusion
+    (f : {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      sphereFrame p f = sphereFrame p id}) :
+    diffSphereFrameRetraction p hm (diffSphereFrameInclusion p hm f) = f :=
+  Subtype.ext (deform_eq_self_of_sphereFrame_eq p hm 1 f.property)
+
+/-- **Normalising the frame in the fibre of the orthogonal retraction.** A deformation of the fibre
+over `1` of `TauCeti.diffSphereToOrthogonal p hm` onto the diffeomorphisms whose frame at `p` is
+the frame of the identity, fixing those throughout: a homotopy from the identity of the fibre to
+the retraction `TauCeti.diffSphereFrameRetraction`, relative to the diffeomorphisms with the frame
+of the identity. At time `t` it postcomposes `f` with the radial projection of a linear
+automorphism of `ℝⁿ⁺¹` fixing `p`, chosen so that the frame of the result is `1 - t` times the
+frame of `f` plus `t` times the frame of the identity
+(`TauCeti.sphereFrame_diffSphereFrameDeformation_apply`). -/
+noncomputable def diffSphereFrameDeformation :
+    ContinuousMap.HomotopyRel (ContinuousMap.id _)
+      ((diffSphereFrameInclusion p hm).comp (diffSphereFrameRetraction p hm))
+      {f | sphereFrame p f.val = sphereFrame p id} where
+  toFun x := ⟨deform p hm x, deform_mem p hm x⟩
+  continuous_toFun := (continuous_deform p hm).subtype_mk _
+  map_zero_left _ := Subtype.ext (deform_eq_self p hm (segmentMatrix_zero _))
+  map_one_left _ := (rfl)
+  prop' t _ hf := Subtype.ext (deform_eq_self_of_sphereFrame_eq p hm t hf)
+
+/-- The deformation is `TauCeti.deform`. -/
+private theorem coe_diffSphereFrameDeformation_apply (t : unitInterval)
+    (f : {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    (diffSphereFrameDeformation p hm (t, f) : Diff (𝓡 n) _ m) = deform p hm (t, f) :=
+  (rfl)
+
+/-- The frame at `p` of the deformation `TauCeti.diffSphereFrameDeformation` at time `t` is
+`1 - t` times the frame of `f` plus `t` times the frame of the identity. -/
+theorem sphereFrame_diffSphereFrameDeformation_apply (t : unitInterval)
+    (f : {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    sphereFrame p (diffSphereFrameDeformation p hm (t, f) : Diff (𝓡 n) _ m) =
+      (1 - (t : ℝ)) • sphereFrame p f + (t : ℝ) • sphereFrame p id := by
+  funext j
+  rw [coe_diffSphereFrameDeformation_apply, sphereFrame_deform, Pi.add_apply, Pi.smul_apply,
+    Pi.smul_apply, sphereFrame_eq_sum_frameFactor p hm f j, Finset.smul_sum]
+  simp [segmentMatrix, add_smul, Finset.sum_add_distrib, mul_smul, Matrix.one_apply]
+
+/-- **The fibre of the orthogonal retraction is homotopy equivalent to the diffeomorphisms with the
+frame of the identity.** The inclusion of the diffeomorphisms whose frame at `p` is that of the
+identity, that is, which fix `p` with derivative the identity there, into the fibre of the
+orthogonal retraction over `1` is a homotopy equivalence, with homotopy inverse the retraction
+`TauCeti.diffSphereFrameRetraction`. -/
+noncomputable def diffSphereFrameHomotopyEquiv :
+    ContinuousMap.HomotopyEquiv
+      {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        sphereFrame p f = sphereFrame p id}
+      {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        diffSphereToOrthogonal p hm f = 1} where
+  toFun := diffSphereFrameInclusion p hm
+  invFun := diffSphereFrameRetraction p hm
+  left_inv := by
+    have h : (diffSphereFrameRetraction p hm).comp (diffSphereFrameInclusion p hm) =
+        ContinuousMap.id _ :=
+      ContinuousMap.ext (diffSphereFrameRetraction_diffSphereFrameInclusion p hm)
+    rw [h]
+  right_inv := ⟨(diffSphereFrameDeformation p hm).toHomotopy.symm⟩
+
+@[simp]
+theorem coe_diffSphereFrameHomotopyEquiv :
+    ⇑(diffSphereFrameHomotopyEquiv p hm) = diffSphereFrameInclusion p hm :=
+  (rfl)
+
+@[simp]
+theorem coe_diffSphereFrameHomotopyEquiv_symm :
+    ⇑(diffSphereFrameHomotopyEquiv p hm).symm = diffSphereFrameRetraction p hm :=
+  (rfl)
+
+/-- The fibre of the orthogonal retraction over `1` is contractible exactly when the
+diffeomorphisms whose frame at `p` is the frame of the identity form a contractible space. -/
+theorem contractibleSpace_diffSphereToOrthogonal_eq_one_iff :
+    ContractibleSpace {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        diffSphereToOrthogonal p hm f = 1} ↔
+      ContractibleSpace {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+        sphereFrame p f = sphereFrame p id} :=
+  (diffSphereFrameHomotopyEquiv p hm).contractibleSpace_iff.symm
+
+end FrameNormalization
 
 end TauCeti
