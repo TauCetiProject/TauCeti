@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.Order.Northcott.Basic
 import Mathlib.Algebra.Order.Group.Indicator
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 
 /-!
 # A Dirichlet series supported on powers of two
@@ -48,6 +49,17 @@ theorem dyadicWeight_apply (n : ℕ) :
 theorem dyadicWeight_two_pow (j : ℕ) : dyadicWeight (2 ^ j) = (2 : ℝ) ^ j := by
   simp [dyadicWeight_apply]
 
+/-- The dyadic weight vanishes exactly at indices that are not powers of two. -/
+@[simp]
+theorem dyadicWeight_eq_zero_iff (n : ℕ) :
+    dyadicWeight n = 0 ↔ ¬ (∃ j : ℕ, 2 ^ j = n) := by
+  constructor
+  · rintro h ⟨j, rfl⟩
+    rw [dyadicWeight_two_pow] at h
+    exact pow_ne_zero j two_ne_zero h
+  · intro hn
+    simp [dyadicWeight_apply, hn]
+
 /-- The index zero contributes no weight. -/
 @[simp]
 theorem dyadicWeight_zero : dyadicWeight 0 = 0 := by simp [dyadicWeight_apply]
@@ -65,11 +77,11 @@ theorem LSeriesHasSum_dyadicWeight {s : ℂ} (hs : 1 < s.re) :
     LSeriesHasSum (fun n ↦ (dyadicWeight n : ℂ)) s
       (1 - Complex.exp ((1 - s) * Real.log 2))⁻¹ := by
   have hratio : ‖Complex.exp ((1 - s) * Real.log 2)‖ < 1 := by
-    rw [Complex.norm_exp, Complex.re_mul_ofReal]
-    simpa using mul_neg_of_neg_of_pos (sub_neg.mpr hs) (Real.log_pos one_lt_two)
+    simpa only [neg_mul_comm, neg_sub, mul_comm (Real.log 2 : ℂ) (1 - s)] using
+      norm_cexp_neg_mul_lt_one (Real.log_pos one_lt_two) (z := s - 1)
+        (by simpa using sub_pos.mpr hs)
   refine ((Nat.pow_right_injective (le_refl 2)).hasSum_iff fun n hn ↦ ?_).mp ?_
-  · have hzero := Set.indicator_of_notMem hn (Nat.cast : ℕ → ℝ)
-    simp [LSeries.term, dyadicWeight, hzero]
+  · simp [LSeries.term, (dyadicWeight_eq_zero_iff n).mpr hn]
   · refine (hasSum_geometric_of_norm_lt_one hratio).congr_fun fun j ↦ ?_
     rw [Function.comp_apply, LSeries.term_of_ne_zero (pow_ne_zero _ two_ne_zero)]
     simp only [dyadicWeight_two_pow, Complex.ofReal_pow, Complex.ofReal_ofNat, Nat.cast_pow,
@@ -96,19 +108,13 @@ theorem summatory_dyadicWeight_of_mem_Ico {j : ℕ} {x : ℝ}
     constructor
     · exact fun hi ↦ (pow_lt_pow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).mp (hi.trans_lt hx.2)
     · exact fun hi ↦ (pow_le_pow_right₀ (by norm_num) (Nat.le_of_lt_succ hi)).trans hx.1
-  rw [summatory_apply]
-  calc
-    _ = ∑ n ∈ (range (j + 1)).image p, dyadicWeight n := by
-      apply (sum_subset _ _).symm
-      · exact image_subset_iff.mpr fun i hi ↦ (hmem i).mpr (mem_range.mp hi)
-      · intro n hn hn'
-        rw [dyadicWeight_apply, ite_eq_right]
-        rintro ⟨i, rfl⟩
-        exact hn' (mem_image_of_mem p (mem_range.mpr ((hmem i).mp hn)))
-    _ = ∑ i ∈ range (j + 1), (2 : ℝ) ^ i := by
-      rw [sum_image (Nat.pow_right_injective (le_refl 2)).injOn]
-      simp
-    _ = _ := by norm_num [geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1)]
+  have hp : Function.Injective p := Nat.pow_right_injective (le_refl 2)
+  have hpreimage : (normLE (fun n : ℕ ↦ n) x).preimage p hp.injOn = range (j + 1) := by
+    ext i
+    simp only [mem_preimage, hmem, mem_range]
+  rw [summatory_apply, ← sum_preimage p _ hp.injOn dyadicWeight
+    (fun n _ hn ↦ (dyadicWeight_eq_zero_iff n).mpr hn), hpreimage]
+  norm_num [p, geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1)]
 
 /-- For a fixed multiplier `c ∈ [2^m, 2^(m+1))`, the count divided by its cutoff along
 `c * 2^j` tends to `2^(m+1) / c`. -/
@@ -123,9 +129,10 @@ theorem tendsto_summatory_dyadicWeight_div_mul_two_pow {m : ℕ} {c : ℝ}
   rw [sub_zero] at hsub
   refine hsub.congr fun j ↦ ?_
   have hmem : c * 2 ^ j ∈ Set.Ico ((2 : ℝ) ^ (m + j)) (2 ^ (m + j + 1)) := by
-    have hj : 0 < (2 : ℝ) ^ j := by positivity
-    simpa [Set.mem_Ico, pow_add, pow_succ, mul_right_comm] using
-      And.intro (mul_le_mul_of_nonneg_right hc.1 hj.le) (mul_lt_mul_of_pos_right hc.2 hj)
+    have himage : c * 2 ^ j ∈ (fun x : ℝ ↦ x * 2 ^ j) '' Set.Ico (2 ^ m) (2 ^ (m + 1)) :=
+      ⟨c, hc, rfl⟩
+    rw [Set.image_mul_right_Ico _ _ (by positivity)] at himage
+    simpa only [Nat.add_right_comm m j 1, pow_add _ m j, pow_add _ (m + 1) j] using himage
   rw [summatory_dyadicWeight_of_mem_Ico hmem, Nat.add_right_comm m j 1, pow_add 2 (m + 1) j]
   dsimp
   field_simp
