@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import Mathlib.Combinatorics.SimpleGraph.Maps
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Fintype.Card
 
 /-!
 # Kneser graphs
@@ -16,8 +13,10 @@ import Mathlib.Data.Fintype.Card
 For a family `𝓕` of finite subsets of `α`, the Kneser graph `TauCeti.kneserGraphOf 𝓕` has the
 members of `𝓕` as vertices, two of them adjacent when they are distinct and disjoint. The Kneser
 graph `TauCeti.kneserGraph α k`, written `KG(α, k)`, is the case of the `k`-element subsets
-of `α`. The clause "distinct" matters only for the empty set, which is disjoint from itself:
-with it, `∅` is adjacent to every other member of the family and the graph has no loop.
+of `α`; the theorem `TauCeti.kneserGraph_eq_kneserGraphOf` turns results stated for
+`kneserGraphOf` into results for `kneserGraph`. The clause "distinct" matters only for the empty
+set, which is disjoint from itself: with it, `∅` is adjacent to every other member of the family
+and the graph has no loop.
 
 Kneser graphs are the subject of Lovász's theorem on their chromatic number and of Dol'nikov's
 bound by the colourability defect. This file sets up the graphs and their basic facts.
@@ -27,15 +26,17 @@ bound by the colourability defect. This file sets up the graphs and their basic 
 * `TauCeti.kneserGraphOf 𝓕`: the Kneser graph of a family `𝓕 : Set (Finset α)`.
 * `TauCeti.kneserGraph α k`: the Kneser graph of the `k`-element subsets of `α`.
 * `TauCeti.kneserGraphOneIso α`: `KG(α, 1)` is isomorphic to the complete graph on `α`.
-* `TauCeti.kneserGraphOfEmbedding`, `TauCeti.kneserGraphEmbedding`: an injection `α ↪ β`
-  induces embeddings of Kneser graphs.
+* `Function.Embedding.kneserGraphOfEmbedding`: an injection `f : α ↪ β` that sends each member
+  of `𝓕` into `𝓖` induces an embedding of `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`.
+* `Function.Embedding.kneserGraphEmbedding`: an injection `f : α ↪ β` induces an embedding of
+  `KG(α, k)` into `KG(β, k)`.
 
 ## Main results
 
-* `TauCeti.kneserGraph_eq_bot_iff`: `KG(α, k)` has no edge exactly when `k = 0` or
-  `|α| < 2k`.
-* `TauCeti.kneserGraph_degree`, `TauCeti.kneserGraph_isRegularOfDegree`: for `k ≥ 1`, every
-  vertex of `KG(α, k)` has degree `binom(|α| - k, k)`.
+* `TauCeti.kneserGraph_eq_bot_iff`: for finite `α`, `KG(α, k)` has no edge exactly when `k = 0`
+  or `|α| < 2k`.
+* `TauCeti.kneserGraph_degree`, `TauCeti.isRegularOfDegree_kneserGraph`: for finite `α` and
+  `k ≥ 1`, every vertex of `KG(α, k)` has degree `binom(|α| - k, k)`.
 
 ## References
 
@@ -50,7 +51,7 @@ open Finset SimpleGraph
 
 namespace TauCeti
 
-variable {α β : Type*}
+variable {α : Type*}
 
 /-- The Kneser graph of a family `𝓕` of finite sets: its vertices are the members of `𝓕`, two of
 them adjacent when they are distinct and disjoint. -/
@@ -85,24 +86,6 @@ theorem kneserGraphOf_adj_iff_disjoint {A B : 𝓕} (hA : (A : Finset α).Nonemp
 instance [DecidableEq α] (𝓕 : Set (Finset α)) : DecidableRel (kneserGraphOf 𝓕).Adj :=
   fun _ _ => decidable_of_iff' _ kneserGraphOf_adj
 
-/-- An injection `f : α ↪ β` that maps every member of `𝓕` into `𝓖` induces an embedding of
-`kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`, given by `A ↦ A.map f`. -/
-def kneserGraphOfEmbedding (f : α ↪ β) {𝓖 : Set (Finset β)} (h : ∀ A ∈ 𝓕, A.map f ∈ 𝓖) :
-    kneserGraphOf 𝓕 ↪g kneserGraphOf 𝓖 where
-  toFun A := ⟨(A : Finset α).map f, h A A.property⟩
-  inj' _ _ hAB := Subtype.ext (map_inj.1 (congrArg Subtype.val hAB))
-  map_rel_iff' {A B} := by
-    rw [kneserGraphOf_adj, kneserGraphOf_adj]
-    exact and_congr (not_congr (Subtype.ext_iff.trans (map_inj.trans Subtype.ext_iff.symm)))
-      (disjoint_map f)
-
-/-- The embedding `kneserGraphOfEmbedding f h` sends `A` to `A.map f`. -/
-@[simp]
-theorem coe_kneserGraphOfEmbedding_apply (f : α ↪ β) {𝓖 : Set (Finset β)}
-    (h : ∀ A ∈ 𝓕, A.map f ∈ 𝓖) (A : 𝓕) :
-    (kneserGraphOfEmbedding f h A : Finset β) = (A : Finset α).map f :=
-  (rfl)
-
 end Of
 
 section KneserGraph
@@ -127,7 +110,7 @@ theorem kneserGraph_adj_iff_disjoint (hk : 0 < k) {A B : {s : Finset α | s.card
 
 /-- Adjacency in `KG(α, k)` is decidable when equality on `α` is. -/
 instance [DecidableEq α] (k : ℕ) : DecidableRel (kneserGraph α k).Adj :=
-  fun _ _ => decidable_of_iff' _ kneserGraph_adj
+  inferInstanceAs (DecidableRel (kneserGraphOf {s : Finset α | s.card = k}).Adj)
 
 /-- `KG(α, 0)` has no edge: its one vertex is `∅`, and the clause `A ≠ B` removes the loop. -/
 @[simp]
@@ -137,7 +120,7 @@ theorem kneserGraph_zero (α : Type*) : kneserGraph α 0 = ⊥ := by
   have hB : (B : Finset α) = ∅ := card_eq_zero.1 B.property
   simp [Subtype.ext_iff, hA, hB]
 
-/-- `KG(α, k)` has no edge exactly when `k = 0` or `|α| < 2k`. -/
+/-- For finite `α`, `KG(α, k)` has no edge exactly when `k = 0` or `|α| < 2k`. -/
 theorem kneserGraph_eq_bot_iff [Fintype α] :
     kneserGraph α k = ⊥ ↔ k = 0 ∨ Fintype.card α < 2 * k := by
   classical
@@ -149,26 +132,24 @@ theorem kneserGraph_eq_bot_iff [Fintype α] :
       (by rw [card_compl, hA]; omega)
     have hadj : (kneserGraph α k).Adj ⟨A, hA⟩ ⟨B, hB⟩ :=
       (kneserGraph_adj_iff_disjoint (Nat.pos_of_ne_zero hk)).2
-        (disjoint_left.2 fun a haA haB => mem_compl.1 (hBA haB) haA)
-    rw [h] at hadj
-    exact hadj
+        (subset_compl_iff_disjoint_left.1 hBA)
+    simp only [h, bot_adj] at hadj
   · rintro (rfl | hlt)
     · exact kneserGraph_zero α
     · ext A B
       simp only [kneserGraph_adj, bot_adj, iff_false, not_and]
       intro _ hAB
-      have := card_union_of_disjoint hAB
-      have := card_le_univ ((A : Finset α) ∪ B)
-      have hA : (A : Finset α).card = k := A.property
-      have hB : (B : Finset α).card = k := B.property
-      omega
+      refine not_disjoint_iff_nonempty_inter.2
+        (inter_nonempty_of_card_lt_card_add_card (subset_univ _) (subset_univ _) ?_) hAB
+      rwa [card_univ, A.property, B.property, ← two_mul]
 
-/-- If `|α| < 2k`, then `KG(α, k)` has no edge: two disjoint `k`-subsets need `2k` points. -/
+/-- For finite `α` with `|α| < 2k`, `KG(α, k)` has no edge: two disjoint `k`-subsets need `2k`
+points. -/
 theorem kneserGraph_eq_bot [Fintype α] (h : Fintype.card α < 2 * k) : kneserGraph α k = ⊥ :=
   kneserGraph_eq_bot_iff.2 (Or.inr h)
 
-/-- For `k ≥ 1`, every vertex of `KG(α, k)` has degree `binom(|α| - k, k)`: its neighbours are
-the `k`-subsets of its complement. -/
+/-- For finite `α` and `k ≥ 1`, every vertex of `KG(α, k)` has degree `binom(|α| - k, k)`: its
+neighbours are the `k`-subsets of its complement. -/
 theorem kneserGraph_degree [Fintype α] (hk : 0 < k) (A : {s : Finset α | s.card = k})
     [Fintype ((kneserGraph α k).neighborSet A)] :
     (kneserGraph α k).degree A = (Fintype.card α - k).choose k := by
@@ -183,8 +164,8 @@ theorem kneserGraph_degree [Fintype α] (hk : 0 < k) (A : {s : Finset α | s.car
     rw [mem_coe, mem_neighborFinset, kneserGraph_adj_iff_disjoint hk]
     exact subset_compl_iff_disjoint_left.1 hsA
 
-/-- For `k ≥ 1`, `KG(α, k)` is regular of degree `binom(|α| - k, k)`. -/
-theorem kneserGraph_isRegularOfDegree [Fintype α] (hk : 0 < k)
+/-- For finite `α` and `k ≥ 1`, `KG(α, k)` is regular of degree `binom(|α| - k, k)`. -/
+theorem isRegularOfDegree_kneserGraph [Fintype α] (hk : 0 < k)
     [(kneserGraph α k).LocallyFinite] :
     (kneserGraph α k).IsRegularOfDegree ((Fintype.card α - k).choose k) :=
   fun A => kneserGraph_degree hk A
@@ -200,7 +181,7 @@ noncomputable def kneserGraphOneIso (α : Type*) : kneserGraph α 1 ≃g complet
 
 /-- The inverse of `kneserGraphOneIso α` sends `a` to `{a}`. -/
 @[simp]
-theorem coe_kneserGraphOneIso_symm_apply (a : α) :
+theorem val_kneserGraphOneIso_symm_apply (a : α) :
     ((kneserGraphOneIso α).symm a : Finset α) = {a} :=
   (rfl)
 
@@ -208,26 +189,54 @@ theorem coe_kneserGraphOneIso_symm_apply (a : α) :
 @[simp]
 theorem kneserGraphOneIso_apply_singleton (a : α) :
     kneserGraphOneIso α ⟨{a}, card_singleton a⟩ = a :=
-  (kneserGraphOneIso α).apply_symm_apply a
+  ((kneserGraphOneIso α).eq_symm_apply).1
+    (Subtype.ext (val_kneserGraphOneIso_symm_apply a).symm)
 
 /-- The isomorphism `kneserGraphOneIso α` sends a vertex `A` to the element `a` with
 `A = {a}`. -/
 @[simp]
 theorem singleton_kneserGraphOneIso_apply (A : {s : Finset α | s.card = 1}) :
-    ({kneserGraphOneIso α A} : Finset α) = A :=
-  congrArg Subtype.val ((kneserGraphOneIso α).symm_apply_apply A)
-
-/-- An injection `f : α ↪ β` induces an embedding of `KG(α, k)` into `KG(β, k)`, given by
-`A ↦ A.map f`. -/
-def kneserGraphEmbedding (f : α ↪ β) (k : ℕ) : kneserGraph α k ↪g kneserGraph β k :=
-  kneserGraphOfEmbedding f fun _ hA => (card_map f).trans hA
-
-/-- The embedding `kneserGraphEmbedding f k` sends `A` to `A.map f`. -/
-@[simp]
-theorem coe_kneserGraphEmbedding_apply (f : α ↪ β) (k : ℕ) (A : {s : Finset α | s.card = k}) :
-    (kneserGraphEmbedding f k A : Finset β) = (A : Finset α).map f :=
-  (rfl)
+    ({kneserGraphOneIso α A} : Finset α) = A := by
+  simpa only [val_kneserGraphOneIso_symm_apply] using
+    congrArg Subtype.val ((kneserGraphOneIso α).symm_apply_apply A)
 
 end KneserGraph
 
 end TauCeti
+
+namespace Function.Embedding
+
+open TauCeti
+
+variable {α β : Type*}
+
+/-- An injection `f : α ↪ β` that maps every member of `𝓕` into `𝓖` induces an embedding of
+`kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`, given by `A ↦ A.map f`. -/
+def kneserGraphOfEmbedding (f : α ↪ β) {𝓕 : Set (Finset α)} {𝓖 : Set (Finset β)}
+    (h : ∀ A ∈ 𝓕, A.map f ∈ 𝓖) : kneserGraphOf 𝓕 ↪g kneserGraphOf 𝓖 where
+  toFun A := ⟨(A : Finset α).map f, h A A.property⟩
+  inj' _ _ hAB := Subtype.ext (map_inj.1 (congrArg Subtype.val hAB))
+  map_rel_iff' {A B} := by
+    rw [kneserGraphOf_adj, kneserGraphOf_adj]
+    exact and_congr (not_congr (Subtype.ext_iff.trans (map_inj.trans Subtype.ext_iff.symm)))
+      (disjoint_map f)
+
+/-- The embedding `f.kneserGraphOfEmbedding h` sends `A` to `A.map f`. -/
+@[simp]
+theorem val_kneserGraphOfEmbedding_apply (f : α ↪ β) {𝓕 : Set (Finset α)}
+    {𝓖 : Set (Finset β)} (h : ∀ A ∈ 𝓕, A.map f ∈ 𝓖) (A : 𝓕) :
+    (f.kneserGraphOfEmbedding h A : Finset β) = (A : Finset α).map f :=
+  (rfl)
+
+/-- An injection `f : α ↪ β` induces an embedding of `KG(α, k)` into `KG(β, k)`, given by
+`A ↦ A.map f`. -/
+def kneserGraphEmbedding (f : α ↪ β) (k : ℕ) : kneserGraph α k ↪g kneserGraph β k :=
+  f.kneserGraphOfEmbedding fun _ hA => (card_map f).trans hA
+
+/-- The embedding `f.kneserGraphEmbedding k` sends `A` to `A.map f`. -/
+@[simp]
+theorem val_kneserGraphEmbedding_apply (f : α ↪ β) (k : ℕ) (A : {s : Finset α | s.card = k}) :
+    (f.kneserGraphEmbedding k A : Finset β) = (A : Finset α).map f :=
+  (rfl)
+
+end Function.Embedding
