@@ -32,7 +32,7 @@ generalizing, which is going down for `R → S`. The codimension of a point of `
 fibre over `Spec R` is its height in `S ⧸ q S` by
 `TauCeti.AlgebraicGeometry.coheight_fiber_eq_height_map`, and the chart identifies that fibre
 with an open part of the fibre of `f`, along which coheights agree by
-`Topology.IsOpenEmbedding.coheight_subtype_eq`.
+`Topology.IsInducing.coheight_subtype_eq`.
 
 ## Main declarations
 
@@ -105,6 +105,7 @@ theorem Scheme.Hom.coheight_eq_coheight_add_coheight_preimage [IsLocallyNoetheri
     rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, ← hx', ← hcomm_apply,
       ← hcomm_apply, hU.fromSpec.isOpenEmbedding.injective.eq_iff]
   subst hx'
-  exact hV.fromSpec.isOpenEmbedding.coheight_subtype_eq hTF rfl
+  exact hV.fromSpec.isOpenEmbedding.isInducing.coheight_subtype_eq
+    hV.fromSpec.isOpenEmbedding.generalizingMap hTF rfl
 
 end AlgebraicGeometry
