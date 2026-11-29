@@ -39,15 +39,6 @@ public section
 
 namespace Matrix
 
-/-- The quadratic form of a rank-one positive matrix is the squared norm of the pairing
-with its defining vector. -/
-theorem re_star_dotProduct_vecMulVec_mulVec_self {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
-    (u v : ι → 𝕜) :
-    RCLike.re (star u ⬝ᵥ (vecMulVec v (star v) *ᵥ u)) = ‖star u ⬝ᵥ v‖ ^ 2 := by
-  rw [vecMulVec_mulVec, op_smul_eq_smul, dotProduct_smul, star_dotProduct v u]
-  simp only [RCLike.star_def, smul_eq_mul, RCLike.conj_mul, RCLike.re_ofReal_pow]
-
-
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n]
 
 variable [RCLike 𝕜]
