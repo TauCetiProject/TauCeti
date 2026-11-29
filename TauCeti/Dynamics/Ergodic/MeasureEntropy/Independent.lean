@@ -102,8 +102,10 @@ theorem partitionEntropyRate_of_iIndepFun (hT : MeasurePreserving T μ μ) (ha :
   partitionEntropyRate_eq_of_forall
     (countablePartitionEntropy_iteratedPartitionLabel_of_iIndepFun hT ha hind)
 
-/-- The entropy of a countable measurable label with independent iterates is at most the system
-entropy, even when the label has infinite entropy. -/
+omit [Countable ι] in
+/-- The entropy obtained from the singleton fibers of a measurable label with independent
+iterates is at most the system entropy, even when the label space is uncountable or the singleton
+entropies have infinite sum. -/
 theorem countablePartitionEntropy_le_measureEntropy_of_iIndepFun
     (hT : MeasurePreserving T μ μ) (ha : Measurable a)
     (hind : iIndepFun (fun k x ↦ a (T^[k] x)) μ) :
@@ -113,13 +115,25 @@ theorem countablePartitionEntropy_le_measureEntropy_of_iIndepFun
   refine iSup_le fun s ↦ ?_
   let g (i : ι) : (↑s : Type _) ⊕ (PUnit : Type) :=
     if h : i ∈ s then Sum.inl ⟨i, h⟩ else Sum.inr PUnit.unit
-  have hg : Measurable g := measurable_of_countable _
-  have hpre (i : s) : (g ∘ a) ⁻¹' {Sum.inl i} = a ⁻¹' {i.val} := by
+  have hkeep (i : s) : g ⁻¹' {Sum.inl i} = {i.val} := by
     ext x
-    by_cases hx : a x ∈ s
+    by_cases hx : x ∈ s
     · simp [g, hx, Subtype.ext_iff]
-    · have hne : a x ≠ i.val := fun h ↦ hx (h.symm ▸ i.property)
+    · have hne : x ≠ i.val := fun h ↦ hx (h.symm ▸ i.property)
       simp [g, hx, hne]
+  have hg : Measurable g := by
+    refine measurable_to_countable' (f := g) fun j ↦ ?_
+    cases j with
+    | inl i => rw [hkeep]; exact measurableSet_singleton _
+    | inr u =>
+      cases u
+      have hrest : g ⁻¹' {Sum.inr PUnit.unit} = (↑s : Set ι)ᶜ := by
+        ext x
+        by_cases hx : x ∈ s <;> simp [g, hx]
+      rw [hrest]
+      exact s.finite_toSet.measurableSet.compl
+  have hpre (i : s) : (g ∘ a) ⁻¹' {Sum.inl i} = a ⁻¹' {i.val} := by
+    rw [Set.preimage_comp, hkeep]
   have hcoarse : (∑ i ∈ s, ENNReal.ofReal (Real.negMulLog (μ.real (a ⁻¹' {i})))) ≤
       countablePartitionEntropy μ (g ∘ a) := by
     rw [← Finset.sum_coe_sort s, countablePartitionEntropy_def]
@@ -132,6 +146,19 @@ theorem countablePartitionEntropy_le_measureEntropy_of_iIndepFun
     (partitionEntropyRate_of_iIndepFun hT (hg.comp ha)
       (hind.comp (fun _ ↦ g) fun _ ↦ hg)).ge.trans
       (partitionEntropyRate_le_measureEntropy_of_finite T (hg.comp ha))
+
+/-- An independent-iterate label computes system entropy if its entropy rate does so in the
+finite-entropy case. Infinite label entropy forces infinite system entropy. -/
+theorem measureEntropy_eq_of_iIndepFun_of_entropy_ne_top
+    (hT : MeasurePreserving T μ μ) (ha : Measurable a)
+    (hind : iIndepFun (fun k x ↦ a (T^[k] x)) μ)
+    (hfin : countablePartitionEntropy μ a ≠ ∞ →
+      measureEntropy μ T = partitionEntropyRate μ T a) :
+    measureEntropy μ T = countablePartitionEntropy μ a := by
+  rcases eq_or_ne (countablePartitionEntropy μ a) ∞ with htop | hne
+  · rw [htop]
+    exact top_le_iff.1 (htop ▸ countablePartitionEntropy_le_measureEntropy_of_iIndepFun hT ha hind)
+  · exact (hfin hne).trans (partitionEntropyRate_of_iIndepFun hT ha hind)
 
 /-- For labels with independent past and present, intersections of preimages over an initial
 segment `{0, ..., N - 1}` have product measure. -/
