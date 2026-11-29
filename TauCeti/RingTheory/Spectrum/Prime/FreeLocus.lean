@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import Mathlib.RingTheory.Flat.Localization
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
-public import TauCeti.RingTheory.Idempotents.Quotient.Principal
 
 import Mathlib.RingTheory.Flat.Rank
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -444,15 +443,3 @@ theorem subsingleton_of_subsingleton_fiber {R M : Type*} [CommRing R]
   exact (Module.rankAtStalk_eq_zero_iff_subsingleton (R := R) (M := M)).mp hrank
 
 end Ideal
-
-namespace IsIdempotentElem
-
-open scoped Classical in
-/-- The principal ideal `Re` of an idempotent `e` has stalk rank `1` on `D(e)` and `0` off it. -/
-theorem rankAtStalk_span_singleton {R : Type*} [CommRing R] {e : R} (he : IsIdempotentElem e)
-    (p : PrimeSpectrum R) :
-    Module.rankAtStalk (R := R) (Ideal.span {e} : Ideal R) p = if e ∈ p.asIdeal then 0 else 1 :=
-  (congrFun (Module.rankAtStalk_eq_of_equiv he.spanSingletonEquivQuotientOneSub) p).trans
-    (Module.rankAtStalk_quotient_span_one_sub he p)
-
-end IsIdempotentElem

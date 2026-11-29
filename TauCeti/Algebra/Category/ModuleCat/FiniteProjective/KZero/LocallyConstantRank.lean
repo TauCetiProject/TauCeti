@@ -318,10 +318,14 @@ theorem rankEquivIntOfFiniteMaximalSpectrum_of
 theorem rankEquivIntOfIsPrincipalIdealRing_apply [IsDomain R] [IsPrincipalIdealRing R]
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
     rankEquivIntOfIsPrincipalIdealRing R x = rank R x p := by
-  obtain ⟨P, Q, rfl⟩ := SplitK0.exists_eq_sub x
-  have : Module.Free R P.obj := Module.free_of_finite_type_torsion_free'
-  have : Module.Free R Q.obj := Module.free_of_finite_type_torsion_free'
-  simp [rank_of_free, LocallyConstant.sub_apply]
+  -- `rankEquivIntOfIsPrincipalIdealRing` is not `@[expose]`d from `KZero.Ring`.
+  have h : rankEquivIntOfIsPrincipalIdealRing R x =
+      rankEquivIntOfForallIsStablyFree R (forall_isStablyFree_of_isPrincipalIdealRing R) x := by
+    obtain ⟨z, rfl⟩ := exists_zsmul_of_finiteProjectiveModulesRegular_eq R
+      (forall_isStablyFree_of_isPrincipalIdealRing R) x
+    simp [splitK0_of_finiteProjectiveModulesRegular R]
+  exact h.trans
+    (rankEquivIntOfForallIsStablyFree_apply R (forall_isStablyFree_of_isPrincipalIdealRing R) x p)
 
 end Classification
 
