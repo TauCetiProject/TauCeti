@@ -54,6 +54,14 @@ lowest terms is at most `n`. -/
 def fareySeq (n : ℕ) : Finset ℚ :=
   (Icc 1 n).biUnion fun k : ℕ ↦ (range (k + 1)).image fun h : ℕ ↦ (h : ℚ) / k
 
+/-- A rational number `x` in `[0, 1]` is the fraction `|x.num| / x.den`, and `|x.num| ≤ x.den`. -/
+private theorem natAbs_num_le_den_and_div_eq (h0 : 0 ≤ x) (h1 : x ≤ 1) :
+    x.num.natAbs ≤ x.den ∧ ((x.num.natAbs : ℕ) : ℚ) / x.den = x := by
+  have hnum0 : 0 ≤ x.num := Rat.num_nonneg.2 h0
+  have hle := Rat.num_le_denom_iff.2 h1
+  refine ⟨by omega, ?_⟩
+  rw [Nat.cast_natAbs, abs_of_nonneg hnum0, Rat.num_div_den]
+
 /-- A rational number belongs to `F_n` exactly when it lies in `[0, 1]` and its denominator is at
 most `n`. -/
 @[simp]
@@ -70,18 +78,8 @@ theorem mem_fareySeq : x ∈ fareySeq n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n 
       exact Int.natCast_dvd_natCast.1 h1
     exact (Nat.le_of_dvd hk1 hdvd).trans hkn
   · rintro ⟨h0, h1, hden⟩
-    have hd0 : (0 : ℚ) < x.den := Nat.cast_pos.2 x.den_pos
-    have hnum0 : 0 ≤ x.num := Rat.num_nonneg.2 h0
-    have hnum : (x.num : ℚ) ≤ x.den := by
-      have h := (Rat.mul_den_eq_num x).symm
-      rw [h]
-      exact mul_le_of_le_one_left hd0.le h1
-    refine ⟨x.den, ⟨x.den_pos, hden⟩, x.num.toNat, ?_, ?_⟩
-    · have h2 : x.num ≤ x.den := by exact_mod_cast hnum
-      omega
-    · have hcast : ((x.num.toNat : ℕ) : ℚ) = x.num := by
-        exact_mod_cast congrArg (Int.cast : ℤ → ℚ) (Int.toNat_of_nonneg hnum0)
-      rw [hcast, Rat.num_div_den]
+    obtain ⟨hle, hdiv⟩ := natAbs_num_le_den_and_div_eq h0 h1
+    exact ⟨x.den, ⟨x.den_pos, hden⟩, x.num.natAbs, Nat.lt_succ_iff.2 hle, hdiv⟩
 
 /-- `F_0` is empty. -/
 @[simp]
@@ -106,10 +104,7 @@ theorem fareySeq_mono : Monotone fareySeq := fun _ _ hmn _ hx ↦ by
 
 /-- The Farey sequence is symmetric under `x ↦ 1 - x`. -/
 theorem one_sub_mem_fareySeq_iff : 1 - x ∈ fareySeq n ↔ x ∈ fareySeq n := by
-  have hden : (1 - x).den = x.den := by
-    have h := Rat.add_intCast_den (-x) 1
-    rwa [Int.cast_one, neg_add_eq_sub, Rat.neg_den] at h
-  rw [mem_fareySeq, mem_fareySeq, hden, sub_nonneg, sub_le_self_iff]
+  rw [mem_fareySeq, mem_fareySeq, Rat.ofNat_sub_den, sub_nonneg, sub_le_self_iff]
   tauto
 
 /-- `F_1 = {0, 1}`. -/
@@ -141,22 +136,12 @@ theorem exists_mem_filter_coprime_div_eq_iff {k : ℕ} (hk : 2 ≤ k) :
     rw [Int.cast_natCast, Int.cast_natCast] at hden
     exact_mod_cast hden
   · rintro ⟨h0, h1, rfl⟩
-    have hd0 : (0 : ℚ) < x.den := Nat.cast_pos.2 x.den_pos
-    have hnum0 : 0 ≤ x.num := Rat.num_nonneg.2 h0
-    have hcast : ((x.num.natAbs : ℕ) : ℚ) = x.num := by
-      rw [← Int.cast_natCast (R := ℚ) x.num.natAbs, Int.natAbs_of_nonneg hnum0]
-    have hle : x.num.natAbs ≤ x.den := by
-      have h2 : (x.num : ℚ) ≤ x.den := by
-        rw [← Rat.mul_den_eq_num x]
-        exact mul_le_of_le_one_left hd0.le h1
-      rw [← hcast] at h2
-      exact_mod_cast h2
+    obtain ⟨hle, hdiv⟩ := natAbs_num_le_den_and_div_eq h0 h1
     have hne : x.num.natAbs ≠ x.den := fun he ↦ by
       have hred := x.reduced
       rw [he, Nat.coprime_self] at hred
       omega
-    refine ⟨x.num.natAbs, mem_filter.2 ⟨mem_range.2 (lt_of_le_of_ne hle hne), x.reduced.symm⟩, ?_⟩
-    rw [hcast, Rat.num_div_den]
+    exact ⟨x.num.natAbs, mem_filter.2 ⟨mem_range.2 (lt_of_le_of_ne hle hne), x.reduced.symm⟩, hdiv⟩
 
 /-- **The passage from `F_n` to `F_{n + 1}`.** For `n ≠ 0`, the terms of `F_{n + 1}` that are not
 in `F_n` are the fractions `h / (n + 1)` with `0 ≤ h < n + 1` prime to `n + 1`. -/
