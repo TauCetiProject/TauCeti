@@ -22,7 +22,7 @@ the ambient measure by a positive finite scalar preserves and reflects local `L�
 `TauCeti.MeasureTheory.Function.MemLpLoc.Basic`) as well as weak differentiability
 (`TauCeti.hasWeakFDerivOn_smul_measure_iff`), `TauCeti.MemWkpLoc` is independent of the choice of
 additive Haar measure (`TauCeti.memWkpLoc_iff_of_isAddHaarMeasure`,
-`TauCeti.memWkpLoc_congr_measureSpace`).
+`MeasureTheory.MeasureSpace.memWkpLoc_congr_measureSpace`).
 
 Consequently, any continuous linear equivalence `e : E ≃L[ℝ] E₁` between finite-dimensional real
 normed spaces carrying arbitrary Borel additive Haar measures preserves and reflects `MemWkpLoc` at
@@ -37,7 +37,8 @@ normalizations.
 
 * `TauCeti.memWkpLoc_smul_measure_iff`: invariance under positive finite scaling of the ambient
   measure.
-* `TauCeti.memWkpLoc_iff_of_isAddHaarMeasure`, `TauCeti.memWkpLoc_congr_measureSpace`:
+* `TauCeti.memWkpLoc_iff_of_isAddHaarMeasure`,
+  `MeasureTheory.MeasureSpace.memWkpLoc_congr_measureSpace`:
   independence of the choice of additive Haar measure and `MeasureSpace` instance.
 * `TauCeti.MemWkpLoc.comp_add_right`, `TauCeti.memWkpLoc_comp_add_right_iff`: translation
   invariance.
@@ -116,7 +117,7 @@ theorem memWkpLoc_iff_of_isAddHaarMeasure {E : Type u} {F : Type v}
 
 /-- Local Sobolev membership at every order is independent of the `MeasureSpace` instance among
 Borel additive Haar measures. -/
-theorem memWkpLoc_congr_measureSpace {E : Type u} {F : Type v}
+theorem _root_.MeasureTheory.MeasureSpace.memWkpLoc_congr_measureSpace {E : Type u} {F : Type v}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E] [SecondCountableTopology E]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     (m₁ m₂ : MeasureSpace E)

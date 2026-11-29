@@ -483,7 +483,7 @@ theorem memW1pLoc_iff_of_isAddHaarMeasure {E F : Type*} [NormedAddCommGroup E] [
     (μ ν : Measure E) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure]
     {p : ℝ≥0∞} {Ω : Opens E} {u : E → F} :
     MemW1pLoc p Ω u μ ↔ MemW1pLoc p Ω u ν := by
-  simp only [memW1pLoc_iff, memLpLoc_iff_of_isAddHaarMeasure μ ν,
+  simp only [memW1pLoc_iff, μ.memLpLoc_iff_of_isAddHaarMeasure ν,
     hasWeakFDerivOn_iff_of_isAddHaarMeasure μ ν]
 
 /-- Multiplying the measure by a finite nonzero constant leaves `MemW1pLoc` unchanged. -/

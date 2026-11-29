@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Group.Measure
 # Haar independence, translation, and affine invariance of local `Lᵖ` classes
 
 Two additive Haar measures on a locally compact group are proportional on every compact set, so
-they define the same local `Lᵖ` classes (`TauCeti.memLpLoc_iff_of_isAddHaarMeasure`). Combined
-with right-translation invariance (`TauCeti.MemLpLoc.comp_add_right`,
+they define the same local `Lᵖ` classes (`MeasureTheory.Measure.memLpLoc_iff_of_isAddHaarMeasure`).
+Combined with right-translation invariance (`TauCeti.MemLpLoc.comp_add_right`,
 `TauCeti.memLpLoc_comp_add_right_iff`), this yields linear invariance under continuous linear
 equivalences (`ContinuousLinearEquiv.memLpLoc_comp_right_iff`,
 `TauCeti.MemLpLoc.comp_continuousLinearEquiv`) and real-affine invariance
@@ -36,8 +36,8 @@ variable {G F : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup 
 
 /-- **Independence of the Haar measure.** Two additive Haar measures on a locally compact group
 are proportional on every compact set, so they define the same local `Lᵖ` classes. -/
-theorem memLpLoc_iff_of_isAddHaarMeasure (μ ν : Measure G) [μ.IsAddHaarMeasure]
-    [ν.IsAddHaarMeasure] : MemLpLoc p U f μ ↔ MemLpLoc p U f ν := by
+theorem _root_.MeasureTheory.Measure.memLpLoc_iff_of_isAddHaarMeasure (μ ν : Measure G)
+    [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] : MemLpLoc p U f μ ↔ MemLpLoc p U f ν := by
   have key : ∀ (μ ν : Measure G) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure],
       MemLpLoc p U f μ → MemLpLoc p U f ν := fun μ ν _ _ h =>
     memLpLoc_iff.2 fun K hKU hK =>
@@ -88,7 +88,7 @@ theorem _root_.ContinuousLinearEquiv.memLpLoc_comp_right_iff {p : ℝ≥0∞} {U
     (e : E ≃L[ℝ] E₁) (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure E₁)
     [ν.IsAddHaarMeasure] :
     MemLpLoc p (e ⁻¹' U) (f ∘ e) μ ↔ MemLpLoc p U f ν := by
-  rw [← memLpLoc_iff_of_isAddHaarMeasure (μ.map e) ν]
+  rw [← (μ.map e).memLpLoc_iff_of_isAddHaarMeasure ν]
   exact e.toHomeomorph.memLpLoc_comp_iff
 
 /-- Precomposition with a continuous linear equivalence onto a finite-dimensional real normed space
