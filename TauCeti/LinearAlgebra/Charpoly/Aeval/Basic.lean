@@ -92,4 +92,17 @@ theorem aroots_charpoly_pow (f : Module.End R M) (hf : (f.charpoly.map (algebraM
     (r : ℕ) : (f ^ r).charpoly.aroots S = (f.charpoly.aroots S).map (· ^ r) := by
   simpa using aroots_charpoly_aeval f hf (X ^ r)
 
+/-- An annihilating polynomial vanishes at every characteristic root over a splitting domain. -/
+theorem aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (g : End R M)
+    (hg : (g.charpoly.map (algebraMap R S)).Splits) {p : R[X]} (hp : aeval g p = 0)
+    {z : S} (hz : z ∈ g.charpoly.aroots S) :
+    aeval z p = 0 := by
+  have h : aeval z p ∈ (aeval g p).charpoly.aroots S := by
+    rw [aroots_charpoly_aeval g hg p]
+    exact Multiset.mem_map.2 ⟨z, hz, rfl⟩
+  rw [hp, ← charpoly_toMatrix (0 : End R M) (Module.Free.chooseBasis R M),
+    map_zero, Matrix.charpoly_zero, aroots_X_pow, Multiset.nsmul_singleton,
+    Multiset.mem_replicate] at h
+  exact h.2
+
 end LinearMap
