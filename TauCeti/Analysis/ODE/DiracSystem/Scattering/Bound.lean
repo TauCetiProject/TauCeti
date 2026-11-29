@@ -10,6 +10,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.ODE.Gronwall.CoshSinh
 import TauCeti.Analysis.ODE.Propagator
 import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
@@ -371,12 +372,6 @@ theorem exists_isOpen_differentiableOn_diracScatteringB_div_diracScatteringA
 
 /-! ### Quantitative estimates between truncation times -/
 
-private theorem intervalIntegrable_conj_potential {a b : ℝ}
-    (hq : IntervalIntegrable q volume a b) :
-    IntervalIntegrable (fun s ↦ conj (q s)) volume a b :=
-  ⟨conjCLE.toContinuousLinearMap.integrable_comp hq.1,
-    conjCLE.toContinuousLinearMap.integrable_comp hq.2⟩
-
 private theorem bm_bn_eq_from_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
     {s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (htT : t ≤ T) :
     bm q z T s = bm q z T t + ∫ r in s..t, conj (q r) * bn q z T r ∧
@@ -392,7 +387,7 @@ private theorem bm_bn_eq_from_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
     (hq.mono_set (uIcc_subset_Icc ha hb)).intervalIntegrable
   have hm {a b : ℝ} (ha : a ∈ Icc 0 T) (hb : b ∈ Icc 0 T) :
       IntervalIntegrable (fun r ↦ conj (q r) * bn q z T r) volume a b :=
-    (intervalIntegrable_conj_potential (hi ha hb)).mul_continuousOn
+    (hi ha hb).conj.mul_continuousOn
       (hnc.mono (uIcc_subset_Icc ha hb))
   have hn {a b : ℝ} (ha : a ∈ Icc 0 T) (hb : b ∈ Icc 0 T) :
       IntervalIntegrable (fun r : ℝ ↦ exp (2 * I * ((r - s) * z)) * q r * bm q z T r)
@@ -422,7 +417,8 @@ private theorem norm_bm_sub_le_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
     ‖bm q z T s - bm q z t s‖ ≤
       ‖bm q z T t - 1‖ + ∫ r in s..t, ‖q r‖ * ‖bn q z T r - bn q z t r‖ := by
   have hqt := hq.mono_set (Icc_subset_Icc_right htT)
-  have hsub := uIcc_subset_Icc hs (show t ∈ Icc 0 t from ⟨ht, le_rfl⟩)
+  have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
+  have hsub := uIcc_subset_Icc hs htt
   have hncT := (continuousOn_bm_bn (z := z) hq (ht.trans htT)).2.mono
     (hsub.trans (Icc_subset_Icc_right htT))
   have hnct := (continuousOn_bm_bn (z := z) hqt ht).2.mono hsub
@@ -431,7 +427,7 @@ private theorem norm_bm_sub_le_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
       (bm q z T t - 1) + ∫ r in s..t, conj (q r) * (bn q z T r - bn q z t r) := by
     rw [(bm_bn_eq_from_cutoff hq hs.1 hs.2 htT).1, (bm_bn_eq hqt ht hs).1]
     simp_rw [mul_sub]
-    have hic := intervalIntegrable_conj_potential hi
+    have hic := hi.conj
     rw [integral_sub (hic.mul_continuousOn hncT) (hic.mul_continuousOn hnct)]
     abel
   rw [heq]
@@ -445,7 +441,8 @@ private theorem norm_bn_sub_le_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
     ‖bn q z T s - bn q z t s‖ ≤ ‖bn q z T t‖ +
       ∫ r in s..t, ‖q r‖ * ‖bm q z T r - bm q z t r‖ := by
   have hqt := hq.mono_set (Icc_subset_Icc_right htT)
-  have hsub := uIcc_subset_Icc hs (show t ∈ Icc 0 t from ⟨ht, le_rfl⟩)
+  have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
+  have hsub := uIcc_subset_Icc hs htt
   have hmcT := (continuousOn_bm_bn (z := z) hq (ht.trans htT)).1.mono
     (hsub.trans (Icc_subset_Icc_right htT))
   have hmct := (continuousOn_bm_bn (z := z) hqt ht).1.mono hsub
@@ -493,7 +490,8 @@ theorem norm_diracScatteringA_sub_add_norm_diracScatteringB_sub_le {T : ℝ}
   let c := ‖bm q z T t - 1‖ + ‖bn q z T t‖
   have hineq (s : ℝ) (hs : s ∈ Icc 0 t) :
       M s + N s ≤ c + ∫ r in s..t, ‖q r‖ * (M r + N r) := by
-    have hsub := uIcc_subset_Icc hs (show t ∈ Icc 0 t from ⟨ht, le_rfl⟩)
+    have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
+    have hsub := uIcc_subset_Icc hs htt
     have hi : IntervalIntegrable (fun r ↦ ‖q r‖) volume s t :=
       (hqn.mono_set hsub).intervalIntegrable
     simp_rw [mul_add]

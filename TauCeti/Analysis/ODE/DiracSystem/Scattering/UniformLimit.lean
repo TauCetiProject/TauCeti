@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.Topology.MetricSpace.Cauchy
+import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 
 /-!
 # Uniform convergence of Dirac scattering truncations
@@ -49,7 +49,8 @@ private theorem uniformCauchySeqOn_diracScattering {q : ℝ → ℂ}
   refine Metric.uniformCauchySeqOn_iff.mpr fun ε hε ↦ ?_
   let C := Real.exp (∫ r in Ioi (0 : ℝ), ‖q r‖)
   have hlim := (tendsto_exp_potentialMass hq).const_sub C
-  have he := hlim.eventually (eventually_lt_nhds (show C - C < ε by simpa only [sub_self]))
+  have hε' : C - C < ε := by simpa only [sub_self] using hε
+  have he := hlim.eventually (eventually_lt_nhds hε')
   obtain ⟨N, hN⟩ := eventually_atTop.mp he
   have hordered (s t : ℝ) (hs : max N 0 ≤ s) (hst : s ≤ t) (z : ℂ) (hz : 0 ≤ z.im) :
       dist (diracScatteringA q t z, diracScatteringB q t z)
@@ -81,18 +82,9 @@ theorem exists_tendstoUniformlyOn_diracScattering {q : ℝ → ℂ}
         ‖diracScatteringA q t z - (F z).1‖ + ‖diracScatteringB q t z - (F z).2‖ ≤
           Real.exp (∫ r in Ioi (0 : ℝ), ‖q r‖) - Real.exp (∫ r in (0 : ℝ)..t, ‖q r‖) := by
   have hc := uniformCauchySeqOn_diracScattering hq
-  have hpoint (z : ℂ) (hz : 0 ≤ z.im) :
-      ∃ f : ℂ × ℂ,
-        Tendsto (fun t : ℝ ↦ (diracScatteringA q t z, diracScatteringB q t z)) atTop (𝓝 f) :=
-    cauchy_map_iff_exists_tendsto.mp (hc.cauchy_map (x := z) hz)
-  classical
-  let F (z : ℂ) : ℂ × ℂ := if hz : 0 ≤ z.im then (hpoint z hz).choose else (0, 0)
-  have hF (z : ℂ) (hz : z ∈ {w : ℂ | 0 ≤ w.im}) :
-      Tendsto (fun t : ℝ ↦ (diracScatteringA q t z, diracScatteringB q t z)) atTop (𝓝 (F z)) := by
-    have hz' : 0 ≤ z.im := hz
-    simpa only [F, dite_eq_left hz'] using (hpoint z hz').choose_spec
-  refine ⟨F, hc.tendstoUniformlyOn_of_tendsto hF, fun t z ht hz ↦ ?_⟩
-  have hp := hF z hz
+  obtain ⟨F, hF⟩ := hc.exists_tendstoUniformlyOn
+  refine ⟨F, hF, fun t z ht hz ↦ ?_⟩
+  have hp := hF.tendsto_at hz
   have ha := (hp.fst_nhds.sub (tendsto_const_nhds (x := diracScatteringA q t z))).norm
   have hb := (hp.snd_nhds.sub (tendsto_const_nhds (x := diracScatteringB q t z))).norm
   simp only [norm_sub_rev (diracScatteringA q t z), norm_sub_rev (diracScatteringB q t z)]
