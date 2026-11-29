@@ -46,6 +46,9 @@ series only; here the substituted series may have any number of variables.
   `f` vanishes and `n ≤ (pderiv i f).order` for every `i`.
 * `MvPowerSeries.eq_zero_of_pderiv_eq_zero_of_subst_eq_zero`: over a ring without additive
   torsion, a series vanishes if its partial derivative in `X i` and its value at `X i = 0` do.
+* `MvPowerSeries.eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero`: over a ring without additive
+  torsion, a series vanishes if its partial derivatives in `X i` and `X j ≠ X i` agree and its
+  value at `X i = 0` vanishes.
 * `MvPowerSeries.WithPiTopology.continuous_pderiv`: a partial derivative is continuous for the
   coefficientwise topology.
 * `MvPowerSeries.pderiv_subst`: the chain rule for substitution into a multivariate power series.
@@ -123,26 +126,54 @@ open Finsupp
 
 variable {σ R : Type*} [CommRing R] [IsAddTorsionFree R]
 
+omit [IsAddTorsionFree R] in
+/-- If a power series vanishes at `X i = 0`, so does each of its coefficients at an exponent
+without `X i`. -/
+theorem coeff_eq_zero_of_subst_update_eq_zero [DecidableEq σ] {i : σ} {f : MvPowerSeries σ R}
+    (h : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0) {n : σ →₀ ℕ}
+    (hn : n i = 0) : coeff n f = 0 := by
+  -- the coefficients of `f` without `X i` are those of `f` at `X i = 0`
+  have hr : rescale (Function.update (1 : σ → R) i 0) f = 0 := by
+    rw [rescale_eq_subst, ← h]
+    congr 1
+    funext s
+    by_cases hs : s = i <;> simp [Function.update, hs]
+  have := congrArg (coeff n) hr
+  rw [coeff_rescale, Finsupp.prod, Finset.prod_eq_one fun s hs ↦ ?_, one_mul] at this
+  · simpa using this
+  · rw [Function.update_of_ne (by rintro rfl; simp_all), Pi.one_apply, one_pow]
+
 /-- Over a ring without additive torsion, a power series vanishes if its partial derivative in
 `X i` vanishes and it vanishes at `X i = 0`. -/
 theorem eq_zero_of_pderiv_eq_zero_of_subst_eq_zero [DecidableEq σ] {i : σ}
     {f : MvPowerSeries σ R} (h₀ : pderiv i f = 0)
     (h₁ : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0) : f = 0 := by
-  -- the coefficients of `f` without `X i` are those of `f` at `X i = 0`
-  have hr : rescale (Function.update (1 : σ → R) i 0) f = 0 := by
-    rw [rescale_eq_subst, ← h₁]
-    congr 1
-    funext s
-    by_cases hs : s = i <;> simp [Function.update, hs]
   ext n
   by_cases hn : n i = 0
-  · have := congrArg (coeff n) hr
-    rw [coeff_rescale, Finsupp.prod, Finset.prod_eq_one fun s hs ↦ ?_, one_mul] at this
-    · simpa using this
-    · rw [Function.update_of_ne (by rintro rfl; simp_all), Pi.one_apply, one_pow]
+  · simpa using coeff_eq_zero_of_subst_update_eq_zero h₁ hn
   -- the others are read off the vanishing derivative, since `n i` is nonzero
   · have := congrArg (coeff (n - single i 1)) h₀
     rwa [map_zero, coeff_pderiv_eq_zero_iff, sub_add_single_one_cancel hn] at this
+
+/-- Over a ring without additive torsion, a solution of the transport equation
+`∂ᵢ f = ∂ⱼ f`, for `i ≠ j`, that vanishes at `X i = 0` vanishes. -/
+theorem eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero [DecidableEq σ] {i j : σ} (hij : i ≠ j)
+    {f : MvPowerSeries σ R} (h₀ : pderiv i f = pderiv j f)
+    (h₁ : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0) : f = 0 := by
+  ext n
+  -- induction on the exponent of `X i`, which the transport equation lowers by one
+  induction hk : n i generalizing n with
+  | zero => simpa using coeff_eq_zero_of_subst_update_eq_zero h₁ hk
+  | succ k ih =>
+    have hn : n i ≠ 0 := by lia
+    set d := n - single i 1
+    have hd : d + single i 1 = n := sub_add_single_one_cancel hn
+    have hj : coeff (d + single j 1) f = 0 :=
+      ih _ (by simp [d, hij.symm, hk])
+    have := congrArg (coeff d) h₀
+    rw [coeff_pderiv, coeff_pderiv, hd, hj, zero_mul, mul_comm, ← Nat.cast_succ,
+      ← nsmul_eq_mul, nsmul_eq_zero_iff, or_iff_left (Nat.succ_ne_zero _)] at this
+    simpa using this
 
 end MvPowerSeries
 
