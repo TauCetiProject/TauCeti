@@ -218,6 +218,14 @@ lemma mappingSpaceFreeIso_hom_app_naturality (n : ℕ) {K K' : PointedSSet.{0}}
         (mappingSpaceFreeIso n K).hom.app E =
       (mappingSpaceFreeIso n K').hom.app E ≫ (MonoidalClosed.pre f).app ((evaluation n).obj E) := by
   rw [← levelSmashMappingSpaceAdjunction₂.homEquiv_map_app_counit_app ((free n).map f) E]
+  -- Definitional identifications: `levelSmashMappingSpaceAdjunction₂.homEquiv` / `.adj X` unfold
+  -- to `(levelSmashMappingSpaceAdjunction X).homEquiv`, `levelSmashBifunctor.obj X` to
+  -- `levelSmash X`, `(levelSmashBifunctor.map _).app L` to `(levelSmashRight L).map _`, and
+  -- `mappingSpaceBifunctor.obj (op X)` to `mappingSpace X`. Rewriting
+  -- `levelSmashMappingSpaceAdjunction₂_adj` alone leaves `levelSmashBifunctor.obj _` and
+  -- `mappingSpaceBifunctor.obj (op _)` in the dependent implicit functor arguments of
+  -- `Adjunction.homEquiv` and `Adjunction.counit`, making the term ill-typed at `implicit`
+  -- transparency so `rw [homEquiv_comp_mappingSpaceFreeIso_hom_app]` cannot match.
   change ((free n).obj K).levelSmashMappingSpaceAdjunction.homEquiv
         (((free n).obj K').mappingSpace.obj E) E
         ((levelSmashRight (((free n).obj K').mappingSpace.obj E)).map ((free n).map f) ≫

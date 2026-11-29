@@ -199,6 +199,13 @@ theorem mappingSpace_freeStabilizationMap_eq (n : ℕ) (K : PointedSSet.{0})
       (freeStabilizationMap n K) E]
   simp only [ParametrizedAdjunction.homEquiv_eq, levelSmashMappingSpaceAdjunction₂_adj,
     levelSmashBifunctor_map_app]
+  -- Definitional identifications: `levelSmashBifunctor.obj X ≡ levelSmash X` and
+  -- `mappingSpaceBifunctor.obj (op X) ≡ mappingSpace X`. The preceding `simp only` rewrites
+  -- `ParametrizedAdjunction.homEquiv`, `levelSmashMappingSpaceAdjunction₂.adj`, and
+  -- `levelSmashBifunctor.map`, but leaves the bifunctor wrappers in the dependent implicit functor
+  -- arguments of `Adjunction.homEquiv` and `Adjunction.counit` (ill-typed at `implicit`
+  -- transparency), so `rw [homEquiv_comp_mappingSpaceFreeIso_hom_app]` and
+  -- `freeStabilizationMap_levelSmash_comp` cannot match without `change`.
   change ((free (1 + n)).obj (PointedSSet.circle ⊗ K)).levelSmashMappingSpaceAdjunction.homEquiv
         (((free n).obj K).mappingSpace.obj E) E
         ((levelSmashRight (((free n).obj K).mappingSpace.obj E)).map
