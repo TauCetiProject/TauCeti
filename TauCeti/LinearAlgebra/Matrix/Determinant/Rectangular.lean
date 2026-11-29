@@ -46,9 +46,10 @@ theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fin
   simp only [AlternatingMap.coe_multilinearMap, MultilinearMap.map_smul_univ] at hsum
   rw [det, hrows, hsum]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
-  rw [smul_eq_mul, det]
-  -- `B.submatrix f id` is the matrix whose rows are the `B (f i)`
-  congr 2
+  have hsub : (fun i ↦ B (f i)) = B.submatrix f id := by
+    funext i j
+    simp only [Matrix.submatrix_apply, id_eq]
+  simp only [smul_eq_mul, det, hsub, RingHom.id_apply]
 
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/
@@ -58,14 +59,13 @@ theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
   rw [det_mul_eq_sum_prod_mul_det_submatrix]
   apply Finset.sum_eq_zero
   intro f _
+  have hsub : (N.submatrix f id : ι → ι → R) = (N : m → ι → R) ∘ f := by
+    funext i j
+    rw [Function.comp_apply (f := (N : m → ι → R)), Matrix.submatrix_apply, id_eq]
   have hdet : (N.submatrix f id).det = 0 := by
-    have hnot : ¬ Function.Injective f := Fintype.not_injective_of_card_lt f h
-    rw [Function.Injective] at hnot
-    push Not at hnot
-    obtain ⟨i, j, hfi, hij⟩ := hnot
-    refine Matrix.det_zero_of_row_eq hij ?_
-    ext k
-    simp only [Matrix.submatrix_apply, id_eq, hfi]
+    rw [det, hsub]
+    exact detRowAlternating.map_eq_zero_of_not_injective ((N : m → ι → R) ∘ f) fun hinj ↦
+      Fintype.not_injective_of_card_lt f h (Function.Injective.of_comp hinj)
   rw [hdet, mul_zero]
 
 end Matrix
