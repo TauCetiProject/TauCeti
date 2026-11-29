@@ -12,13 +12,15 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 # `L²(P)` time continuity and zero expectation of the continuous Brownian Itô integral
 
 Extending `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry`, this module establishes
-`L²(P)` continuity in time and zero expectation for any continuous Itô integral of a
-`BrownianIntegrable` integrand, without assuming path continuity of the integrator `W`.
+`L²(P)` continuity in time for any continuous Itô integral of a `BrownianIntegrable` integrand
+and zero expectation at any horizon through which the integrand is square integrable, without
+assuming path continuity of the integrator `W`.
 
 ## Main results
 
 * `TauCeti.Probability.IsItoIntegral.continuous_toLp`: `L²(P)` continuity in time.
-* `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
+* `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every square-integrable
+  horizon.
 
 ## References
 
@@ -38,12 +40,13 @@ namespace TauCeti.Probability.IsItoIntegral
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {P : Measure Ω} {W H : ℝ≥0 → Ω → ℝ} {I : ℝ≥0 → Ω → ℝ}
 
-/-- **`L²(P)` time continuity**: the `L²(P)` class `t ↦ (hI.memLp hW hH t).toLp (I t)` of a
-continuous Itô integral of a `BrownianIntegrable` integrand varies continuously in `t`, without
-assuming path continuity of `W`. -/
+/-- **`L²(P)` time continuity**: the `L²(P)` class
+`t ↦ (hI.memLp hW (hH.memLp_timeMeasure t)).toLp (I t)` of a continuous Itô integral of a
+`BrownianIntegrable` integrand varies continuously in `t`, without assuming path continuity of
+`W`. -/
 theorem continuous_toLp (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) :
-    Continuous fun t : ℝ≥0 ↦ (hI.memLp hW hH t).toLp (I t) := by
+    Continuous fun t : ℝ≥0 ↦ (hI.memLp hW (hH.memLp_timeMeasure t)).toLp (I t) := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
   refine continuous_iff_continuousAt.2 fun t₀ ↦ tendsto_iff_edist_tendsto_0.2 ?_
   have hne_fst : ∀ᵐ t ∂timeMeasure (t₀ + 1), t ≠ t₀ := by
@@ -76,16 +79,17 @@ theorem continuous_toLp (hW : IsFilteredPreBrownianReal ℱ W P)
   rw [Lp.edist_toLp_toLp]
   simp only [sub_zero]
   rcases le_total t₀ t with hle | hle
-  · rw [hI.eLpNorm_sub_eq hW hH hle, uIoc_of_le hle]
+  · rw [hI.eLpNorm_sub_eq hW hle (hH.memLp_timeMeasure _), uIoc_of_le hle]
     exact eLpNorm_mono_measure _ (Measure.prod_mono (timeMeasure_mono ht.le) le_rfl)
-  · rw [← eLpNorm_neg, neg_sub, hI.eLpNorm_sub_eq hW hH hle, uIoc_of_ge hle]
+  · rw [← eLpNorm_neg, neg_sub, hI.eLpNorm_sub_eq hW hle (hH.memLp_timeMeasure _), uIoc_of_ge hle]
     exact eLpNorm_mono_measure _ (Measure.prod_mono (timeMeasure_mono le_self_add) le_rfl)
 
-/-- Every continuous Itô integral of a `BrownianIntegrable` integrand has expectation zero at every
-horizon, without assuming path continuity of `W` or adaptation of `I`. -/
+/-- Every continuous Itô integral has expectation zero at every horizon `T` through which the
+integrand is square integrable, without assuming path continuity of `W` or adaptation of `I`. -/
 theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
+    (hI : IsItoIntegral ℱ P W H I) {T : ℝ≥0}
+    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P)) :
     ∫ ω, I T ω ∂P = 0 :=
-  (integral_congr_ae (hI.ae_eq_l2Integral hW hH T)).trans (hW.integral_l2Integral T _)
+  (integral_congr_ae (hI.ae_eq_l2Integral hW hH)).trans (hW.integral_l2Integral T _)
 
 end TauCeti.Probability.IsItoIntegral

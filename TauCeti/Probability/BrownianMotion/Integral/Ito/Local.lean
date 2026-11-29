@@ -147,8 +147,8 @@ private theorem isItoIntegral_of_stopped_stages
     have hl2_gain : Tendsto (fun k ↦ eLpNorm
         ((Finance.simpleGains (γ k) (n k) (a k) W T - U k T) - 0) 2 P) atTop (𝓝 0) :=
       hl2_hold.congr fun k ↦ by
-        rw [sub_zero, ← (hU k).eLpNorm_simpleGains_sub_eq hW (hHs k)
-          (hγ k).monotoneOn (ha k) (ha₂ k) T]
+        rw [sub_zero, ← (hU k).eLpNorm_simpleGains_sub_eq hW
+          (hγ k).monotoneOn (ha k) (ha₂ k) ((hHs k).memLp_timeMeasure T)]
     refine ⟨n, γ, a, fun k ↦ (hγ k).monotoneOn, ha,
       tendsto_measure_lintegral_of_ae_eventually_eqOn
         (fun k ↦ Finance.isStronglyPredictable_simpleHolding (ha k))
@@ -159,7 +159,8 @@ private theorem isItoIntegral_of_stopped_stages
         (heq.mono fun _ hω ↦ hω T),
       ((tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) hl2_gain).add
         (MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq hτ_top
-          (fun k ↦ ((hU k).memLp hW (hHs k) T).aestronglyMeasurable) (fun k ↦ hI_stop k T))).congr
+          (fun k ↦ ((hU k).memLp hW ((hHs k).memLp_timeMeasure T)).aestronglyMeasurable)
+          (fun k ↦ hI_stop k T))).congr
         (fun _ ↦ .of_forall fun _ ↦ sub_add_cancel _ _) (.of_forall fun _ ↦ zero_add _)⟩
 
 /-- **Existence of the localized continuous Brownian Itô integral**: every
