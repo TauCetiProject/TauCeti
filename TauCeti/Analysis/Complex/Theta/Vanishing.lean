@@ -109,8 +109,9 @@ theorem thetaSections_eq_bot_of_im_nonpos (k : ℕ) (hk : 0 < k) (τ : ℂ) (hτ
   have hj0 : thetaFourierCoeff α s (m + j * k) = 0 := hzero_ge _ hge
   exact (thetaFourierCoeff_add_int_mul_eq_zero_iff hs m j).mp hj0
 
-private lemma thetaFourierCoeff_zero_level_eq_zero_of_ne {τ : ℂ} (hτ : τ.im ≠ 0) {α β : ℝ}
-    {s : ℂ → ℂ} (hs : s ∈ thetaSections 0 τ α β) {m : ℤ} (hm : thetaFourierCoeff α s m ≠ 0) :
+private lemma add_eq_zero_and_exists_intCast_eq_of_thetaFourierCoeff_ne_zero
+    {τ : ℂ} (hτ : τ.im ≠ 0) {α β : ℝ} {s : ℂ → ℂ} (hs : s ∈ thetaSections 0 τ α β)
+    {m : ℤ} (hm : thetaFourierCoeff α s m ≠ 0) :
     (m : ℝ) + α = 0 ∧ ∃ b : ℤ, (b : ℝ) = β := by
   have hrec := thetaFourierCoeff_add_natCast_of_mem_thetaSections hs m
   simp only [Nat.cast_zero, add_zero, mul_zero, zero_mul] at hrec
@@ -155,7 +156,8 @@ theorem mem_thetaSections_zero_iff_const {τ : ℂ} (hτ : τ.im ≠ 0) {α β :
       · rw [ite_eq_right hm]
         by_contra hne
         have hcne : thetaFourierCoeff a s m ≠ 0 := left_ne_zero_of_mul hne
-        have hma := (thetaFourierCoeff_zero_level_eq_zero_of_ne hτ hs hcne).left
+        have hma :=
+          (add_eq_zero_and_exists_intCast_eq_of_thetaFourierCoeff_ne_zero hτ hs hcne).left
         have hmaZ : m + a = 0 := by exact_mod_cast hma
         exact hm (eq_neg_of_add_eq_zero_left hmaZ)
     exact hsum.unique hsingle
@@ -178,7 +180,7 @@ theorem thetaSections_zero_eq_bot_of_not_int {τ : ℂ} (hτ : τ.im ≠ 0) {α 
   refine eq_zero_of_thetaFourierCoeff_eq_zero (α := α) (mem_thetaSections_iff.mp hs).left
     fun m => ?_
   by_contra hm
-  obtain ⟨hma, hb⟩ := thetaFourierCoeff_zero_level_eq_zero_of_ne hτ hs hm
+  obtain ⟨hma, hb⟩ := add_eq_zero_and_exists_intCast_eq_of_thetaFourierCoeff_ne_zero hτ hs hm
   exact h ⟨⟨-m, by push_cast; linarith⟩, hb⟩
 
 /-- For positive level `k > 0` and `τ.im ≤ 0`, `thetaSections k τ α β` has dimension `0`. -/
