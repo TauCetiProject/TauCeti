@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.Morse.CircleContinuation.Rotation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Basic
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
-import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Calculus.Morse.CircleContinuation.FlatPath
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 

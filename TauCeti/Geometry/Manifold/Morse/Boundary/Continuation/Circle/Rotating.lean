@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.Morse.CircleContinuation.FlatPath
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Signed
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.RotatingField
-import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Endpoints
 
