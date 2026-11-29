@@ -31,8 +31,8 @@ and fibre vectors.
   covariant derivative of a function multiple of a section at a tangent vector and along a
   vector field.
 * `IsCovariantDerivativeOn.congr_of_eventuallyEq_of_mem`: a covariant derivative over `u` takes
-  the same value at a point of `u` on two sections that agree near that point, even when `u` is
-  not a neighbourhood of it.
+  the same value at a point of `u` on two sections that agree near that point, one of them
+  differentiable there, even when `u` is not a neighbourhood of it.
 * `IsCovariantDerivativeOn.apply_eq_zero_of_notMem_closure` and
   `CovariantDerivative.apply_eq_zero_of_notMem_closure`: a covariant derivative over `u` of a
   section vanishes at the points of `u` off the closure of the nonzero locus of the section
