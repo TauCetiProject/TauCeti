@@ -53,4 +53,20 @@ theorem injective_comp_mackeyToK_of_isMulTorsionFree_ker
   intro s t h
   exact hf (hr ⟨s, rfl⟩ ⟨t, rfl⟩ h)
 
+/-- If a reduction `r` of `K` is injective on the level-side stabilizer `K ∩ g⁻¹Γg`,
+then any sublevel `J ≤ K` in its kernel has trivial stabilizer `Γ ∩ gJg⁻¹`. -/
+theorem mackeySubgroup_eq_bot_of_le_ker {J : Subgroup G} (hle : J ≤ K) {r : K →* A}
+    (hinj : Function.Injective (r.comp (mackeyToK g⁻¹ Γ K)))
+    (hred : J.subgroupOf K ≤ r.ker) : mackeySubgroup g J Γ = ⊥ := by
+  refine le_bot_iff.mp fun s hs ↦ Subgroup.mem_bot.mpr ?_
+  obtain ⟨hsΓ, hsJ⟩ := mem_mackeySubgroup_iff.mp hs
+  have hs' : g⁻¹ * s * g ∈ mackeySubgroup g⁻¹ Γ K :=
+    mem_mackeySubgroup_iff.mpr ⟨hle hsJ, by simpa [mul_assoc] using hsΓ⟩
+  let t : mackeySubgroup g⁻¹ Γ K := ⟨g⁻¹ * s * g, hs'⟩
+  have ht : mackeyToK g⁻¹ Γ K t ∈ J.subgroupOf K := by
+    simpa only [Subgroup.mem_subgroupOf, coe_mackeyToK_apply, t] using hsJ
+  have he : t = 1 := hinj (by
+    simpa only [MonoidHom.comp_apply, map_one] using MonoidHom.mem_ker.mp (hred ht))
+  exact (MulAut.conj g⁻¹).injective (by simpa [t] using congrArg Subtype.val he)
+
 end TauCeti

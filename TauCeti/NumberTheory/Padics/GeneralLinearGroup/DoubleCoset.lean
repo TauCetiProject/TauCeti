@@ -65,16 +65,6 @@ theorem mackeySubgroup_eq_bot_of_padic_reduction (hp : Odd p)
     mackeySubgroup g J Γ = ⊥ := by
   have := isMulTorsionFree_ker_map_toZMod (n := n) hp
   have hinj := injective_comp_mackeyToK_of_isMulTorsionFree_ker hπ hρ (map PadicInt.toZMod) hS
-  refine le_bot_iff.mp fun s hs ↦ Subgroup.mem_bot.mpr ?_
-  obtain ⟨hsΓ, hsJ⟩ := mem_mackeySubgroup_iff.mp hs
-  have hs' : g⁻¹ * s * g ∈ mackeySubgroup g⁻¹ Γ K :=
-    mem_mackeySubgroup_iff.mpr ⟨hle hsJ, by simpa [mul_assoc] using hsΓ⟩
-  let t : mackeySubgroup g⁻¹ Γ K := ⟨g⁻¹ * s * g, hs'⟩
-  have ht : mackeyToK g⁻¹ Γ K t ∈ J.subgroupOf K := by
-    simpa only [Subgroup.mem_subgroupOf, coe_mackeyToK_apply, t] using hsJ
-  have he : t = 1 := hinj (by
-    rw [map_one]
-    exact MonoidHom.mem_ker.mp (hred ht))
-  exact (MulAut.conj g⁻¹).injective (by simpa [t] using congrArg Subtype.val he)
+  exact mackeySubgroup_eq_bot_of_le_ker hle (by simpa only [MonoidHom.comp_assoc] using hinj) hred
 
 end TauCeti
