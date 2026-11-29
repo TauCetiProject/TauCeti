@@ -38,19 +38,14 @@ theorem Complex.norm_exp_neg_mul_ofReal (a : ℂ) (r : ℝ) :
     ‖Complex.exp (-(a * r))‖ = Real.exp (-(a.re * r)) := by
   simp only [Complex.norm_exp, Complex.neg_re, Complex.re_mul_ofReal]
 
-/-- On `Re z ≤ C`, the complex exponential is Lipschitz with constant `exp C`. -/
-theorem Complex.lipschitzOnWith_exp_setOf_re_le (C : ℝ) :
-    LipschitzOnWith (Real.exp C).toNNReal Complex.exp {z : ℂ | z.re ≤ C} := by
-  apply (convex_halfSpace_re_le C).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-    (fun z _ ↦ (Complex.hasDerivAt_exp z).hasDerivWithinAt)
-  intro z hz
-  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (Real.exp_pos C).le, Complex.norm_exp]
-  exact Real.exp_le_exp.mpr hz
-
-/-- On the closed left half-plane `Re z ≤ 0` the exponential is `1`-Lipschitz. -/
+/-- On the closed left half-plane `Re z ≤ 0` the exponential is `1`-Lipschitz: its derivative
+`exp z` has norm `exp (Re z) ≤ 1` there. -/
 theorem Complex.lipschitzOnWith_exp_setOf_re_nonpos :
-    LipschitzOnWith 1 Complex.exp {z : ℂ | z.re ≤ 0} := by
-  simpa using Complex.lipschitzOnWith_exp_setOf_re_le 0
+    LipschitzOnWith 1 Complex.exp {z : ℂ | z.re ≤ 0} :=
+  (convex_halfSpace_re_le 0).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+    (fun z _ => (Complex.hasDerivAt_exp z).hasDerivWithinAt) fun z hz => by
+      simpa only [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one, Complex.norm_exp,
+        Real.exp_le_one_iff, Set.mem_ofPred_eq] using hz
 
 /-- On the closed right half-plane, `‖1 - exp (-ζ)‖ ≤ ‖ζ‖`: the case `0`, `-ζ` of
 `Complex.lipschitzOnWith_exp_setOf_re_nonpos`. -/

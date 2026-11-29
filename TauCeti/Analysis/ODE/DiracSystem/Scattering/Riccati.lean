@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.Convolution.CausalExponential
+import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Exp
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
@@ -18,6 +21,12 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationTh
 
 The phased reflection of the upper-right scattering entry, divided by transmission, satisfies a
 Riccati equation. Absolute continuity gives the time law for locally integrable coefficients.
+
+For `Im z > 0`, the forward exponential envelope bounds the Riccati variable in `L²` by the
+potential. This bounds the logarithm of the finite transmission coefficient by the squared `L²`
+norm of the potential divided by `Im z`. For a potential square-integrable on the positive
+half-line, it also makes the potential times the Riccati variable absolutely integrable there,
+with a common integrable majorant above each positive imaginary height.
 -/
 
 public section
@@ -412,5 +421,152 @@ theorem norm_diracScatteringRiccati_le_integral
       (uIcc_of_le ht ▸ hq : IntegrableOn q (uIcc 0 t)).intervalIntegrable
     have he : Continuous (fun s : ℝ ↦ Real.exp (-2 * z.im * (t - s))) := by fun_prop
     exact (hi.norm.continuousOn_mul he.continuousOn).const_mul _
+
+private theorem continuousOn_diracScatteringRiccati_Icc (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ContinuousOn (fun s ↦ diracScatteringRiccati q s z) (Icc 0 t) := by
+  rw [← uIcc_of_le ht]
+  exact (absolutelyContinuousOnInterval_diracScatteringRiccati hq ht hz).continuousOn
+
+/-- For `t ≥ 0` and `Im z > 0`, the logarithm of the norm of the finite transmission coefficient
+is at most the squared `L²` norm of the potential on `[0, t]` divided by `Im z`. -/
+theorem log_norm_diracScatteringA_le_lpNorm_sq_div (hq : MemLp q 2 (volume.restrict (Icc 0 t)))
+    (ht : 0 ≤ t) (hz : 0 < z.im) :
+    Real.log ‖diracScatteringA q t z‖ ≤ lpNorm q 2 (volume.restrict (Icc 0 t)) ^ 2 / z.im := by
+  have hi : IntegrableOn q (Icc 0 t) := hq.integrable (by norm_num)
+  have hp := integral_mul_norm_le_of_causalExpVolterra_bound (rate := 2 * z.im) (c := 2)
+    (by positivity) (by norm_num) hq
+    ((continuousOn_diracScatteringRiccati_Icc hi ht hz.le).aestronglyMeasurable measurableSet_Icc)
+    (by
+      filter_upwards [ae_restrict_mem (μ := volume) (s := Icc 0 t) measurableSet_Icc] with s hs
+      simpa only [neg_mul] using norm_diracScatteringRiccati_le_integral
+        (hi.mono_set (Icc_subset_Icc_right (mem_Icc.mp hs).2)) (mem_Icc.mp hs).1 hz.le)
+  rw [diracScatteringA_eq_exp_integral_mul_riccati hi ht hz.le, Complex.norm_exp, Real.log_exp]
+  refine (Complex.re_le_norm _).trans
+    ((intervalIntegral.norm_integral_le_integral_norm ht).trans ?_)
+  simp only [norm_mul]
+  rw [intervalIntegral.integral_of_le ht, ← integral_Icc_eq_integral_Ioc]
+  have hz' := hz.ne'
+  exact hp.trans_eq (by field_simp)
+
+/-- Above height `η ≥ 0`, the Riccati variable is dominated by twice the forward exponential
+integral of rate `2η` of the potential's norm on the positive half-line. -/
+private theorem norm_diracScatteringRiccati_le_causalExpVolterra (hq : IntegrableOn q (Icc 0 t))
+    {η : ℝ} (hη : 0 ≤ η) (hz : η ≤ z.im) (ht : 0 ≤ t) :
+    ‖diracScatteringRiccati q t z‖ ≤
+      2 * causalExpVolterra (2 * η) ((Ici 0).indicator (fun s ↦ ‖q s‖)) t := by
+  rw [causalExpVolterra_indicator_Ici ht]
+  simp only [smul_eq_mul, neg_mul]
+  refine (norm_diracScatteringRiccati_le_integral hq ht (hη.trans hz)).trans ?_
+  apply mul_le_mul_of_nonneg_left _ (by norm_num)
+  have hi := (intervalIntegrable_iff_integrableOn_Icc_of_le ht).mpr hq
+  have he (u : ℝ) : Continuous (fun s : ℝ ↦ Real.exp (-2 * u * (t - s))) := by fun_prop
+  have hcmp := intervalIntegral.integral_mono_on ht
+    (hi.norm.continuousOn_mul (he z.im).continuousOn)
+    (hi.norm.continuousOn_mul (he η).continuousOn) (by
+      intro s hs
+      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+      apply Real.exp_le_exp.mpr
+      apply mul_le_mul_of_nonneg_right _ (sub_nonneg.mpr (mem_Icc.mp hs).2)
+      linarith)
+  simpa only [← neg_mul] using hcmp
+
+private theorem integrableOn_Icc_of_memLp_Ici (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (t : ℝ) : IntegrableOn q (Icc 0 t) :=
+  (hq.mono_measure (Measure.restrict_mono Icc_subset_Ici_self le_rfl)).integrable (by norm_num)
+
+private theorem continuousOn_diracScatteringRiccati_Ici
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) (hz : 0 ≤ z.im) :
+    ContinuousOn (fun s ↦ diracScatteringRiccati q s z) (Ici 0) :=
+  continuousOn_Ici_of_forall_Icc fun T hT ↦
+    continuousOn_diracScatteringRiccati_Icc (integrableOn_Icc_of_memLp_Ici hq T) hT hz
+
+private theorem eLpNorm_diracScatteringRiccati_le (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (hz : 0 < z.im) :
+    eLpNorm (fun s ↦ diracScatteringRiccati q s z) 2 (volume.restrict (Ici 0)) ≤
+      ENNReal.ofReal z.im⁻¹ * eLpNorm q 2 (volume.restrict (Ici 0)) := by
+  let u := (Ici (0 : ℝ)).indicator (fun s ↦ ‖q s‖)
+  have hu : MemLp u 2 volume :=
+    (memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet).2 hq.norm
+  have hdom : ∀ᵐ s ∂volume.restrict (Ici 0),
+      ‖diracScatteringRiccati q s z‖ ≤ ((2 : ℝ) • causalExpVolterra (2 * z.im) u) s := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with s hs
+    simpa only [Pi.smul_apply, smul_eq_mul] using norm_diracScatteringRiccati_le_causalExpVolterra
+      (integrableOn_Icc_of_memLp_Ici hq s) hz.le le_rfl (mem_Ici.mp hs)
+  calc
+    _ ≤ eLpNorm ((2 : ℝ) • causalExpVolterra (2 * z.im) u) 2 volume :=
+      (eLpNorm_mono_ae_real ((continuousOn_diracScatteringRiccati_Ici hq hz.le).aestronglyMeasurable
+        measurableSet_Ici) hdom).trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
+    _ ≤ ENNReal.ofReal 2 * (ENNReal.ofReal (2 * z.im)⁻¹ * eLpNorm u 2 volume) := by
+      rw [eLpNorm_const_smul, ← ofReal_norm, Real.norm_two]
+      gcongr
+      exact eLpNorm_causalExpVolterra_le (by positivity) (by norm_num) hu.aestronglyMeasurable
+    _ = _ := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul (by norm_num),
+        eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ici.nullMeasurableSet,
+        eLpNorm_norm _ hq.aestronglyMeasurable, mul_inv, ← mul_assoc,
+        mul_inv_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0), one_mul]
+
+/-- For a potential square-integrable on the positive half-line and `Im z > 0`, the Riccati
+variable is square-integrable on the positive half-line. -/
+theorem memLp_diracScatteringRiccati (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (hz : 0 < z.im) :
+    MemLp (fun s ↦ diracScatteringRiccati q s z) 2 (volume.restrict (Ici 0)) :=
+  memLp_iff.mpr ((eLpNorm_diracScatteringRiccati_le hq hz).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hq.eLpNorm_lt_top))
+
+/-- For a potential square-integrable on the positive half-line and `Im z > 0`, the `L²` norm of
+the Riccati variable on the positive half-line is at most `‖q‖₂ / Im z`. -/
+theorem lpNorm_diracScatteringRiccati_le (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (hz : 0 < z.im) :
+    lpNorm (fun s ↦ diracScatteringRiccati q s z) 2 (volume.restrict (Ici 0)) ≤
+      lpNorm q 2 (volume.restrict (Ici 0)) / z.im := by
+  rw [← toReal_eLpNorm, ← toReal_eLpNorm, div_eq_inv_mul,
+    ← ENNReal.toReal_ofReal (inv_nonneg.mpr hz.le), ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hq.eLpNorm_ne_top)
+    (eLpNorm_diracScatteringRiccati_le hq hz)
+
+/-- For a potential square-integrable on the positive half-line and a height `η > 0`, one
+integrable function on the positive half-line dominates the potential times the Riccati variable
+for every `z` with `Im z ≥ η`; each such product is integrable there. -/
+theorem exists_integrableOn_majorant_mul_diracScatteringRiccati
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) {η : ℝ} (hη : 0 < η) :
+    ∃ H : ℝ → ℝ, IntegrableOn H (Ioi 0) ∧
+      ∀ z : ℂ, η ≤ z.im →
+        IntegrableOn (fun s ↦ q s * diracScatteringRiccati q s z) (Ioi 0) ∧
+        ∀ s ∈ Ioi (0 : ℝ), ‖q s * diracScatteringRiccati q s z‖ ≤ H s := by
+  let u := (Ici (0 : ℝ)).indicator (fun s ↦ ‖q s‖)
+  let v := (2 : ℝ) • causalExpVolterra (2 * η) u
+  have hu : MemLp u 2 volume :=
+    (memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet).2 hq.norm
+  have hv : MemLp v 2 volume :=
+    (memLp_causalExpVolterra (by positivity : 0 < 2 * η) (by norm_num) hu).const_smul (2 : ℝ)
+  have hH : IntegrableOn (fun s ↦ u s * v s) (Ioi 0) :=
+    (hu.integrable_mul hv).integrableOn.congr_fun (fun s _ ↦ Pi.mul_apply _ _ s) measurableSet_Ioi
+  refine ⟨fun s ↦ u s * v s, hH, fun z hz ↦ ?_⟩
+  have hpoint (s : ℝ) (hs : s ∈ Ioi (0 : ℝ)) :
+      ‖q s * diracScatteringRiccati q s z‖ ≤ u s * v s := by
+    have hs' : s ∈ Ici (0 : ℝ) := Ioi_subset_Ici_self hs
+    rw [norm_mul]
+    simp only [u, v, indicator_of_mem hs', Pi.smul_apply, smul_eq_mul]
+    exact mul_le_mul_of_nonneg_left (norm_diracScatteringRiccati_le_causalExpVolterra
+      (integrableOn_Icc_of_memLp_Ici hq s) hη.le hz (mem_Ici.mp hs')) (norm_nonneg _)
+  refine ⟨hH.mono' ?_ ?_, hpoint⟩
+  · have hq' := (hq.mono_measure
+      (Measure.restrict_mono Ioi_subset_Ici_self le_rfl)).aestronglyMeasurable
+    have hr := ((continuousOn_diracScatteringRiccati_Ici hq (hη.le.trans hz)).mono
+      Ioi_subset_Ici_self).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+    exact (hq'.mul hr).congr (Filter.Eventually.of_forall fun s ↦ Pi.mul_apply _ _ s)
+  · filter_upwards [ae_restrict_mem (μ := volume) (s := Ioi (0 : ℝ)) measurableSet_Ioi]
+      with s hs
+    exact hpoint s hs
+
+/-- For a potential square-integrable on the positive half-line and `Im z > 0`, the potential
+times the Riccati variable is absolutely integrable on the positive half-line. -/
+theorem integrableOn_mul_diracScatteringRiccati (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (hz : 0 < z.im) :
+    IntegrableOn (fun s ↦ q s * diracScatteringRiccati q s z) (Ioi 0) := by
+  obtain ⟨_, _, h⟩ := exists_integrableOn_majorant_mul_diracScatteringRiccati hq hz
+  exact (h z le_rfl).1
 
 end TauCeti
