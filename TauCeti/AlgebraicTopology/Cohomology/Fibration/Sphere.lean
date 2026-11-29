@@ -186,10 +186,11 @@ theorem sphereSerreCohomologySpectralSequencePageXIsoFirstPageX_hom (r : ℤ) (h
           hs)).hom :=
   (rfl)
 
-/-- **The page `n + 1` of the cohomological Serre spectral sequence of a map to `Sⁿ` is its
-limit.** The filtration of `E` has the two stages `p⁻¹(x₀) ⊆ E`, so from the page `n + 1` on the
-object at `(s, t)` is a graded piece of the filtration of `H^{s+t}(E; M)`. In particular it
-vanishes when the cohomology `Hᵐ(E; M)` of its total degree does. -/
+/-- **The page `n + 1` of the cohomological Serre spectral sequence of a map to `Sⁿ` vanishes
+where the total space has no cohomology:** its object at `(s, t)` is zero when the cohomology
+`Hᵐ(E; M)` of its total degree `m = s + t` is. The reason is that the filtration of `E` has the two
+stages `p⁻¹(x₀) ⊆ E`, so from the page `n + 1` on the object at `(s, t)` is a graded piece of the
+filtration of `H^{s+t}(E; M)`. -/
 theorem isZero_sphereSerreCohomologySpectralSequence_page_X_of_isZero (s t : ℤ) {m : ℕ}
     (hm : s + t = m) (hE : IsZero (E.singularCohomology (ModuleCat.of R R) k M m)) :
     IsZero (((sphereSerreCohomologySpectralSequence h p R k M).page (n + 1)).X (s, t)) := by

@@ -19,16 +19,17 @@ For every commutative ring `k` and every `k`-module `M`, evaluation on the nativ
 homology generator identifies `Hⁿ⁺¹(Sⁿ⁺¹; M)` with `M`. Positive-degree cohomology vanishes
 outside the sphere dimension, including for the zero-sphere. No hereditary-ring or
 injectivity assumption is needed: the singular homology of a sphere with coefficients in
-`k` is free, so the Kronecker map is an isomorphism over any commutative ring.
-
-The equivalence is natural in the coefficient module. Its evaluation formula uses exactly
-`TauCeti.reducedSingularHomologyTopCatSphereIso` and the canonical reduced-to-ordinary
-inclusion; it does not choose another orientation or generator. In particular its inverse
-applied to a nonzero coefficient gives a nonzero top cohomology class. Both facts transfer to any
+`k` is free, so the Kronecker map is an isomorphism over any commutative ring. The identification
+of the top cohomology with `M` and the vanishing in the other positive degrees transfer to any
 space homotopy equivalent to the unit sphere of a real normed space of the right dimension, such
 as the circle in `ℂ` or the three-sphere in `ℂ²`
 (`ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv`,
 `ContinuousMap.HomotopyEquiv.isZero_singularCohomology_of_sphere_of_ne`).
+
+The equivalence is natural in the coefficient module. Its evaluation formula uses exactly
+`TauCeti.reducedSingularHomologyTopCatSphereIso` and the canonical reduced-to-ordinary
+inclusion; it does not choose another orientation or generator. In particular its inverse
+applied to a nonzero coefficient gives a nonzero top cohomology class.
 
 Dually to the standard generator `TauCeti.singularHomologyTopCatSphereGenerator` of
 `Hₙ₊₁(Sⁿ⁺¹; k)`, the class `TauCeti.singularCohomologyTopCatSphereGenerator` of `Hⁿ⁺¹(Sⁿ⁺¹; k)`
@@ -234,8 +235,14 @@ lemma singularCohomologySphereEquiv_apply (e : X ≃ₕ Metric.sphere (0 : F) 1)
         (TopCat.singularCohomologyMap
           (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).hom (n + 1)
           (TopCat.singularCohomologyMap (TopCat.ofHom e.invFun) (n + 1) α)) := by
-  rw [← singularCohomologyIso_inv]
-  rfl
+  -- The middle object of the composite is `(singularCohomologyFunctor _ _ _ _).obj _`, which is
+  -- not reducibly the cohomology of `TopCat.sphere`, so `rw [LinearEquiv.trans_apply]` cannot match
+  -- the composite; the two evaluations are applied with `refine` instead.
+  rw [singularCohomologySphereEquiv]
+  refine (LinearEquiv.trans_apply α).trans (congrArg _ ((LinearEquiv.trans_apply α).trans ?_))
+  rw [Iso.toLinearEquiv_apply, Iso.symm_hom, singularCohomologyIso_inv]
+  exact (Iso.toLinearEquiv_apply _ _).trans (ConcreteCategory.congr_hom
+    ((Functor.mapIso_hom _ _).trans (singularCohomologyFunctor_map _ _ _ _ _)) _)
 
 end ContinuousMap.HomotopyEquiv
 
