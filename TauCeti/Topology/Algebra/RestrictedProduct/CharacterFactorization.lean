@@ -161,4 +161,17 @@ theorem restrictedProductMulEquiv_symm_apply_apply
     (ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) (x : Πʳ i, [G i, B i]) :
     (restrictedProductMulEquiv B).symm ψ x = ∏ᶠ i, ψ i (x i) := (rfl)
 
+/-- If every coordinate of `x` lies in `B i` outside a finite set `S` and every local character
+`ψ i` is trivial on `B i` outside `S`, the assembled character takes at `x` the finite product of
+the local values over `S`. -/
+theorem restrictedProductMulEquiv_symm_apply_eq_prod {S : Finset ι}
+    {ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]}
+    (hψ : ∀ i ∉ S, ψ i ∈ (B i).pontryaginAnnihilator) {x : Πʳ i, [G i, B i]}
+    (hx : ∀ i ∉ S, x i ∈ B i) :
+    (restrictedProductMulEquiv B).symm ψ x = ∏ i ∈ S, ψ i (x i) := by
+  rw [restrictedProductMulEquiv_symm_apply_apply]
+  refine finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_
+  by_contra hiS
+  exact hi (Subgroup.mem_pontryaginAnnihilator.mp (hψ i hiS) _ (hx i hiS))
+
 end PontryaginDual

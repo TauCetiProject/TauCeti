@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.RestrictedProduct.CharacterFactorization
 public import TauCeti.Topology.Algebra.RestrictedProduct.Box
 import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
+import TauCeti.Topology.Circle.Arc
 
 /-!
 # Duality of restricted products
@@ -22,9 +23,6 @@ underlying group isomorphism is `PontryaginDual.restrictedProductMulEquiv`.
 
 ## Main results
 
-* `PontryaginDual.isOpen_setOfPred_mapsTo`: the characters mapping a compact set into an open
-  subset of the circle form an open set of the dual.
-* `Subgroup.isOpen_pontryaginAnnihilator`: the annihilator of a compact subgroup is open.
 * `PontryaginDual.continuous_restrictedProductMulEquiv`: restriction to the factors is
   continuous when cofinitely many `B i` are compact; openness of the `B i` is not needed.
 * `PontryaginDual.continuous_restrictedProductMulEquiv_symm`: the inverse, assembling local
@@ -47,7 +45,6 @@ factor by factor.
 ## References
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, thesis (1950), §3.2.
-* AnalyticNumberTheoryPartII roadmap, §5.3h.
 -/
 
 public section
@@ -57,81 +54,13 @@ open scoped RestrictedProduct
 
 namespace PontryaginDual
 
-variable {G : Type*} [Monoid G] [TopologicalSpace G]
-
-/-- The characters mapping a compact set into an open subset of the circle form an open subset
-of the Pontryagin dual. This is a subbasic open set of the compact-open topology. -/
-theorem isOpen_setOfPred_mapsTo {K : Set G} (hK : IsCompact K) {U : Set Circle}
-    (hU : IsOpen U) : IsOpen {χ : PontryaginDual G | MapsTo χ K U} :=
-  (ContinuousMap.isOpen_setOfPred_mapsTo hK hU).preimage
-    (ContinuousMonoidHom.isInducing_toContinuousMap G Circle).continuous
-
-/-- Characters close enough to the trivial character map a given compact set into a given
-neighbourhood of `1` in the circle. -/
-theorem eventually_mapsTo_one {K : Set G} (hK : IsCompact K) {V : Set Circle}
-    (hV : V ∈ 𝓝 1) : ∀ᶠ χ : PontryaginDual G in 𝓝 1, MapsTo χ K V := by
-  obtain ⟨W, hWV, hWo, hW1⟩ := mem_nhds_iff.mp hV
-  filter_upwards [(isOpen_setOfPred_mapsTo hK hWo).mem_nhds fun _ _ ↦ hW1] with χ hχ
-  exact hχ.mono_right hWV
-
-end PontryaginDual
-
-namespace Circle
-
-/-- The half circle `Circle.centeredArc (π / 2)` contains `1`. -/
-theorem one_mem_centeredArc_pi_div_two : (1 : Circle) ∈ centeredArc (Real.pi / 2) :=
-  ⟨0, by simp [Real.pi_pos], Circle.exp_zero⟩
-
-end Circle
-
-namespace Subgroup
-
-variable {G : Type*} [Group G] [TopologicalSpace G]
-
-/-- A character is trivial on a subgroup exactly when it maps the subgroup into the half
-circle, since that arc contains no nontrivial subgroup of the circle. -/
-theorem coe_pontryaginAnnihilator_eq_setOf_mapsTo (H : Subgroup G) :
-    (H.pontryaginAnnihilator : Set (PontryaginDual G)) =
-      {χ : PontryaginDual G | MapsTo χ (H : Set G) (Circle.centeredArc (Real.pi / 2))} := by
-  ext χ
-  simp only [SetLike.mem_coe, mem_pontryaginAnnihilator, mem_ofPred_eq]
-  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
-  · rw [h x hx]
-    exact Circle.one_mem_centeredArc_pi_div_two
-  · refine Circle.eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun n _ ↦ ?_
-    rw [← map_pow]
-    exact h (H.pow_mem hx n)
-
-/-- The annihilator of a compact subgroup is open in the Pontryagin dual. -/
-theorem isOpen_pontryaginAnnihilator {H : Subgroup G} (hH : IsCompact (H : Set G)) :
-    IsOpen (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-  rw [coe_pontryaginAnnihilator_eq_setOf_mapsTo]
-  exact PontryaginDual.isOpen_setOfPred_mapsTo hH (Circle.isOpen_centeredArc _)
-
-end Subgroup
-
-namespace PontryaginDual
-
 variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)]
   (B : ∀ i, Subgroup (G i))
-
-/-- If every coordinate of `x` lies in `B i` outside a finite set `S` and every local character
-`ψ i` is trivial on `B i` outside `S`, the assembled character takes at `x` the finite product of
-the local values over `S`. -/
-theorem restrictedProductMulEquiv_symm_apply_eq_prod {S : Finset ι}
-    {ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]}
-    (hψ : ∀ i ∉ S, ψ i ∈ (B i).pontryaginAnnihilator) {x : Πʳ i, [G i, B i]}
-    (hx : ∀ i ∉ S, x i ∈ B i) :
-    (restrictedProductMulEquiv B).symm ψ x = ∏ i ∈ S, ψ i (x i) := by
-  rw [restrictedProductMulEquiv_symm_apply_apply]
-  refine finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_
-  by_contra hiS
-  exact hi (Subgroup.mem_pontryaginAnnihilator.mp (hψ i hiS) _ (hx i hiS))
 
 /-- For any set `T` of indices, the characters of the restricted product whose restriction to
 `G i` is trivial on `B i` for every `i ∈ T` are exactly those mapping the box
 `∏_(i∈T) B i × ∏_(i∉T) {1}` into the half circle. -/
-theorem setOf_forall_restrictMulSingle_mem_eq_setOf_mapsTo (T : Set ι)
+private theorem setOf_forall_restrictMulSingle_mem_eq_setOf_mapsTo (T : Set ι)
     [DecidablePred (· ∈ T)] :
     {χ : PontryaginDual (Πʳ i, [G i, B i]) |
         ∀ i ∈ T, restrictMulSingle B i χ ∈ (B i).pontryaginAnnihilator} =
@@ -146,7 +75,7 @@ theorem setOf_forall_restrictMulSingle_mem_eq_setOf_mapsTo (T : Set ι)
     rw [← (restrictedProductMulEquiv B).symm_apply_apply χ,
       restrictedProductMulEquiv_symm_apply_apply,
       finprod_eq_one_of_forall_eq_one fun i ↦ ?_]
-    · exact Circle.one_mem_centeredArc_pi_div_two
+    · exact Circle.one_mem_centeredArc (by positivity)
     have hxi := RestrictedProduct.mem_box.mp hx i
     rw [restrictedProductMulEquiv_apply]
     by_cases hi : i ∈ T
@@ -164,7 +93,7 @@ theorem setOf_forall_restrictMulSingle_mem_eq_setOf_mapsTo (T : Set ι)
 
 /-- For a set `T` of indices on which every `B i` is compact, the characters of the restricted
 product whose restriction to `G i` is trivial on `B i` for every `i ∈ T` form an open set. -/
-theorem isOpen_setOf_forall_restrictMulSingle_mem {T : Set ι}
+private theorem isOpen_setOf_forall_restrictMulSingle_mem {T : Set ι}
     (hT : ∀ i ∈ T, IsCompact (B i : Set (G i))) :
     IsOpen {χ : PontryaginDual (Πʳ i, [G i, B i]) |
       ∀ i ∈ T, restrictMulSingle B i χ ∈ (B i).pontryaginAnnihilator} := by
@@ -200,7 +129,7 @@ theorem continuous_restrictedProductMulEquiv
 
 /-- Uniformly on a compact set `K`, the quotient of a local character `φ i` by `ψ i`, evaluated
 at the `i`-th coordinate, tends to `1` as `φ` tends to `ψ` in the restricted product. -/
-theorem tendsto_restrictedProduct_div_apply_nhds_one
+private theorem tendsto_restrictedProduct_div_apply_nhds_one
     (ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) {K : Set (Πʳ i, [G i, B i])}
     (hK : IsCompact K) (i : ι) :
     Tendsto (fun p : (Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) ×
@@ -234,24 +163,9 @@ theorem continuous_restrictedProductMulEquiv_symm
       ψ i ∈ (B i).pontryaginAnnihilator := by
     simpa [S] using hi
   -- Near `ψ`, every local character outside `S` is trivial on `B i`.
-  have hbox : ∀ᶠ φ in 𝓝 ψ, ∀ i ∉ S, φ i ∈ (B i).pontryaginAnnihilator := by
-    let C : ∀ i, Set (PontryaginDual (G i)) :=
-      fun i ↦ if i ∈ S then univ else ((B i).pontryaginAnnihilator : Set _)
-    have hopen : IsOpen (RestrictedProduct.box C :
-        Set (Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator])) := by
-      refine RestrictedProduct.isOpen_box (fun i ↦ ?_) (.of_forall fun i ↦ ?_)
-      · by_cases hi : i ∈ S
-        · simp only [C, hi, ite_true, isOpen_univ]
-        · simpa only [C, hi, ite_false] using Subgroup.isOpen_pontryaginAnnihilator (hS i hi).2.1
-      · by_cases hi : i ∈ S
-        · simp only [C, hi, ite_true, subset_univ]
-        · simp only [C, hi, ite_false, subset_rfl]
-    have hψC : ψ ∈ RestrictedProduct.box C := RestrictedProduct.mem_box.mpr fun i ↦ by
-      by_cases hi : i ∈ S
-      · simp only [C, hi, ite_true, mem_univ]
-      · simpa only [C, hi, ite_false, SetLike.mem_coe] using (hS i hi).2.2
-    filter_upwards [hopen.mem_nhds hψC] with φ hφ i hi
-    simpa only [C, hi, ite_false, SetLike.mem_coe] using RestrictedProduct.mem_box.mp hφ i
+  have hbox : ∀ᶠ φ in 𝓝 ψ, ∀ i ∉ S, φ i ∈ (B i).pontryaginAnnihilator :=
+    RestrictedProduct.eventually_forall_notMem_mem_of_isOpen
+      (fun i hi ↦ Subgroup.isOpen_pontryaginAnnihilator (hS i hi).2.1) fun i hi ↦ (hS i hi).2.2
   -- Separate the compact image of `K` from the complement of `U`.
   obtain ⟨V, hV, hVU⟩ := compact_open_separated_mul_right
     (hK.image (map_continuous ((restrictedProductMulEquiv B).symm ψ))) hU hKU.image_subset
@@ -266,6 +180,9 @@ theorem continuous_restrictedProductMulEquiv_symm
     simp only [restrictedProductMulEquiv_symm_apply_eq_prod B hφ hxS,
       restrictedProductMulEquiv_symm_apply_eq_prod B hψS hxS, div_eq_mul_inv, mul_apply,
       inv_apply, Finset.prod_mul_distrib, Finset.prod_inv_distrib, mul_inv_cancel_comm_assoc]
+  -- `PontryaginDual _` is a non-reducible `def` for `_ →ₜ* Circle`, so rewriting through
+  -- `ContinuousMonoidHom.toContinuousMap` produces an ill-typed motive; restate the
+  -- compact-open goal as plain evaluation of the character instead.
   change (restrictedProductMulEquiv B).symm φ x ∈ U
   rw [heq]
   exact hVU (mul_mem_mul (mem_image_of_mem _ hx) (hφV x hx))
