@@ -51,11 +51,8 @@ theorem mem_iff_dvd_of_isCyclotomicExtension_even {L : Type*} [Field L] [CharZer
     exact h.dvd_of_isCyclotomicExtension_even (NeZero.ne n) hm
   · intro hnm
     have hζm : ζ ^ m = 1 := (hζ.pow_eq_one_iff_dvd _).mpr hnm
-    have hgen : IsPrimitiveRoot (IsCyclotomicExtension.zeta m ℚ F : L) m := by
-      simpa only [IntermediateField.coe_val] using
-        (IsCyclotomicExtension.zeta_spec m ℚ F).map_of_injective (f := F.val) F.val.injective
-    obtain ⟨k, -, rfl⟩ := hgen.eq_pow_of_pow_eq_one hζm
-    exact pow_mem (IsCyclotomicExtension.zeta m ℚ F).property k
+    exact IsCyclotomicExtension.mem_of_pow_eq_one {m} F.toSubalgebra (Set.mem_singleton m)
+      (NeZero.ne m) hζm
 
 /-- Let `p` be prime with `np` even. If a field embeds in the `np`-th rational cyclotomic
 extension but has degree less than `φ(np)`, then every root of unity in it has order dividing `n`,
