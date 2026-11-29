@@ -94,6 +94,7 @@ example (X : HomCategory bF bG) (T : Over V)
             ((Over.map f).obj T).hom.op.toLoc).hom.toNatTrans.app x) := by
   rw [fiberHomBaseChangeIso_transport, Iso.trans_hom, Iso.trans_hom,
     fiberHomTransportIsoEquiv_apply_hom]
-  rfl
+  simp only [Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom, Iso.app_hom, Cat.Hom.toNatIso_hom,
+    Cat.Hom.toNatIso_inv]
 
 end TauCeti.Examples.FiberHomBaseChange

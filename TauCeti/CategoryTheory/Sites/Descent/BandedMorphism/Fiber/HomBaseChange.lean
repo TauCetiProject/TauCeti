@@ -237,20 +237,6 @@ theorem fiberHomBaseChangeNatIso_inv_app (X : HomCategory bF bG) :
 
 section Transport
 
-/-- The restriction comparison along `t ≫ f` followed by `X_T` of the composition isomorphism of
-`F` is the composition isomorphism of `G`, then `G(t)` of the comparison along `f`, then the
-comparison along `t`. -/
-private theorem restrictionIso_comp_hom_map_mapComp' {W : C} (t : W ⟶ V) (X : F ⟶ G) :
-    (restrictionIso (t ≫ f) X x).hom ≫ (X.app (.mk (op W))).toFunctor.map
-        ((F.mapComp' f.op.toLoc t.op.toLoc (t ≫ f).op.toLoc).hom.toNatTrans.app x) =
-      (G.mapComp' f.op.toLoc t.op.toLoc (t ≫ f).op.toLoc).hom.toNatTrans.app
-          ((X.app (.mk (op U))).toFunctor.obj x) ≫
-        (G.map t.op.toLoc).toFunctor.map (restrictionIso f X x).hom ≫
-          (restrictionIso t X ((F.map f.op.toLoc).toFunctor.obj x)).hom := by
-  rw [restrictionIso_comp f t X x]
-  simp only [Category.assoc, ← Functor.map_comp, Cat.Hom.comp_toFunctor]
-  simp
-
 variable [∀ U : C, IsGroupoid (G.obj (.mk (op U)))]
 
 /-- **Base change of transported isomorphisms**: over `t : T ⟶ V`, the isomorphism of the image
@@ -272,7 +258,7 @@ theorem fiberHomBaseChangeIso_transport (X : HomCategory bF bG) (T : Over V)
     fiberHomTransportIsoEquiv_apply_hom, fiberHomBaseChangeIso_hom_app]
   simp only [Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom, Iso.app_hom, Cat.Hom.toNatIso_hom,
     Cat.Hom.toNatIso_inv]
-  have h := restrictionIso_comp_hom_map_mapComp' f x T.hom X.obj
+  have h := restrictionIso_comp_hom_comp_map_mapComp'_hom f T.hom X.obj x
   -- Term mode: `p` is a morphism only after unfolding `presheafHom`, so `rw` cannot reassociate
   -- around it.
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
