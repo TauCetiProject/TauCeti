@@ -29,7 +29,8 @@ current state and the proposed new state), the scale of component `i` is
 * `TauCeti.toleranceScale_pos`: each scale is positive.
 * `TauCeti.scaledError_le_iff`, `TauCeti.scaledError_le_one_iff`: `w ≤ c` if and only if
   `|Δ i| ≤ c * s i` for every component; in particular `w ≤ 1` if and only if `|Δ i| ≤ s i`.
-* `TauCeti.scaledError_of_isEmpty`: without components, `w = 0`.
+* `TauCeti.scaledError_zero`, `TauCeti.scaledError_of_isEmpty`: the zero indicator, and the
+  case without components, give `w = 0`.
 * `TauCeti.scaledError_mul_left`: `w` does not change when `u i`, `v i`, `Δ i` and `atol i` are
   multiplied by the same `λ i > 0` (a change of the unit of component `i`), with `rtol` unchanged.
 
@@ -84,6 +85,12 @@ theorem scaledError_def (atol rtol u v Δ : ι → ℝ) :
 /-- The normalised indicator is nonnegative. -/
 theorem scaledError_nonneg (atol rtol u v Δ : ι → ℝ) : 0 ≤ scaledError atol rtol u v Δ :=
   norm_nonneg _
+
+/-- The zero indicator has normalised indicator zero, for all tolerances and states. -/
+@[simp]
+theorem scaledError_zero (atol rtol u v : ι → ℝ) : scaledError atol rtol u v 0 = 0 := by
+  simp only [scaledError_def, Pi.zero_apply, zero_div]
+  exact norm_zero
 
 /-- Without components, the normalised indicator is zero. -/
 @[simp]
