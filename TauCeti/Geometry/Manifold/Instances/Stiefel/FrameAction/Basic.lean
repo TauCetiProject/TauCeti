@@ -130,4 +130,25 @@ theorem span_range_specialOrthogonalGroup_smul (A : specialOrthogonalGroup (Fin 
     (v : stiefel E k) : span ℝ (range (A • v).val) = span ℝ (range v.val) :=
   span_range_orthogonalGroup_smul (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A) v
 
+/-- Orthogonal changes of basis relate precisely the frames with the same span. -/
+theorem span_range_eq_iff_mem_orbit_orthogonalGroup {v w : stiefel E k} :
+    span ℝ (range v.val) = span ℝ (range w.val) ↔
+      w ∈ MulAction.orbit (orthogonalGroup (Fin k) ℝ) v := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · let P := span ℝ (range v.val)
+    let b := orthonormalBasisOfSpanEq v (P := P) rfl
+    let c := orthonormalBasisOfSpanEq w h.symm
+    let A := (b.toBasis.toMatrix c.toBasis)ᵀ
+    have hAv (j : Fin k) : ∑ i, A j i • v.val i = w.val j := by
+      have hj := congrArg P.subtype (b.toBasis.sum_toMatrix_smul_self c.toBasis j)
+      simpa only [A, Matrix.transpose_apply, map_sum, map_smul, Submodule.subtype_apply,
+        OrthonormalBasis.coe_toBasis, b, c, coe_orthonormalBasisOfSpanEq_apply] using hj
+    have hu : A ∈ unitaryGroup (Fin k) ℝ :=
+      ((mem_stiefel_iff.1 v.property).orthonormal_sum_smul_iff_mem_unitaryGroup A).1
+        ((funext hAv).symm ▸ mem_stiefel_iff.1 w.property)
+    exact ⟨⟨A, hu⟩,
+      Subtype.ext (funext fun j ↦ (coe_orthogonalGroup_smul_apply _ _ _).trans (hAv j))⟩
+  · rintro ⟨A, rfl⟩
+    exact (span_range_orthogonalGroup_smul A v).symm
+
 end TauCeti.stiefel

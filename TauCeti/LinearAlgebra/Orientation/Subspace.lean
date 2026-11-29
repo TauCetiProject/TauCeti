@@ -32,6 +32,35 @@ abbrev OrientedSubspace (E : Type*) [AddCommGroup E] [Module R E] (k : ℕ) :=
 
 variable {R} {E : Type*} [AddCommGroup E] [Module R E]
 
+namespace OrientedSubspace
+
+/-- Reverse the orientation of a subspace, keeping its underlying plane. -/
+def reverseOrientation {k : ℕ} (P : OrientedSubspace R E k) : OrientedSubspace R E k :=
+  ⟨P.1, -P.2⟩
+
+/-- Orientation reversal keeps the underlying plane. -/
+@[simp]
+theorem fst_reverseOrientation {k : ℕ} (P : OrientedSubspace R E k) :
+    P.reverseOrientation.1 = P.1 :=
+  (rfl)
+
+/-- Reversing an explicitly oriented plane negates its orientation. -/
+@[simp]
+theorem reverseOrientation_mk {k : ℕ}
+    (P : {P : Submodule R E // Module.rank R P = (k : Cardinal)})
+    (o : Orientation R P.val (Fin k)) :
+    reverseOrientation (⟨P, o⟩ : OrientedSubspace R E k) = ⟨P, -o⟩ :=
+  (rfl)
+
+/-- Reversing an orientation twice gives the original oriented plane. -/
+@[simp]
+theorem reverseOrientation_reverseOrientation {k : ℕ} (P : OrientedSubspace R E k) :
+    P.reverseOrientation.reverseOrientation = P := by
+  rcases P with ⟨P, o⟩
+  exact Sigma.ext rfl (heq_of_eq (neg_neg o))
+
+end OrientedSubspace
+
 /-- The two oriented zero planes are classified by their signs.
 The value `true` stands for the positive orientation and `false` for its opposite. -/
 def orientedSubspaceZeroEquiv : OrientedSubspace R E 0 ≃ Bool := by

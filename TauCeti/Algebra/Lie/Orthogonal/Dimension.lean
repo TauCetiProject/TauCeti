@@ -34,6 +34,22 @@ def soStrictUpperLinearEquiv {n R : Type*} [Fintype n] [DecidableEq n] [LinearOr
     map_add' := by intro A B; ext p; simp [e]
     map_smul' := by intro a A; ext p; simp [e] }
 
+/-- The linear coordinates read the strictly upper-triangular matrix entries. -/
+@[simp]
+theorem soStrictUpperLinearEquiv_apply {n R : Type*} [Fintype n] [DecidableEq n]
+    [LinearOrder n] [CommRing R] (h₂ : ∀ x : R, x + x = 0 → x = 0)
+    (A : so n R) (p : {p : n × n // p.1 < p.2}) :
+    soStrictUpperLinearEquiv h₂ A p = A.val p.val.1 p.val.2 := by
+  simp [soStrictUpperLinearEquiv]
+
+/-- The inverse linear coordinates complete the strict-upper entries to a skew matrix. -/
+@[simp]
+theorem coe_soStrictUpperLinearEquiv_symm {n R : Type*} [Fintype n] [DecidableEq n]
+    [LinearOrder n] [CommRing R] (h₂ : ∀ x : R, x + x = 0 → x = 0)
+    (b : {p : n × n // p.1 < p.2} → R) :
+    ((soStrictUpperLinearEquiv h₂).symm b : Matrix n n R) = Matrix.ofStrictUpper b := by
+  simp [soStrictUpperLinearEquiv]
+
 /-- The dimension of `so(n)` over a field of characteristic other than two is `n.choose 2`. -/
 theorem finrank_so {n R : Type*} [Fintype n] [dec : DecidableEq n] [Field R] [NeZero (2 : R)] :
     Module.finrank R (so n R) = (Fintype.card n).choose 2 := by

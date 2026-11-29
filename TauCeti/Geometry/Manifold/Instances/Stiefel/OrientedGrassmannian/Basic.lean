@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Stiefel.OrientedSpan
-import Mathlib.Order.Setoid.Basic
+public import TauCeti.Geometry.Manifold.Instances.Stiefel.FrameAction.Basic
 
 /-!
 # The oriented Grassmannian as a Stiefel quotient
@@ -74,27 +73,6 @@ theorem surjective_ofFrame :
 @[fun_prop]
 theorem continuous_ofFrame : Continuous (ofFrame : stiefel E r → orientedGrassmannian E r) :=
   isOpenQuotientMap_ofFrame.continuous
-
-/-- The Stiefel quotient identifies intrinsically with the rank-`r` subspaces equipped with
-an orientation. -/
-def orientedSubspaceEquiv : orientedGrassmannian E r ≃ OrientedSubspace ℝ E r :=
-  have : NeZero (r : ℕ) := ⟨r.ne_zero⟩
-  (Quotient.congrRight fun _ _ ↦
-    MulAction.orbitRel_apply.trans <| MulAction.mem_orbit_symm.trans
-      stiefel.orientedSpan_eq_iff.symm).trans
-    (Setoid.quotientKerEquivOfSurjective stiefel.orientedSpan stiefel.surjective_orientedSpan)
-
-/-- The oriented subspace represented by a frame is its span with the frame's orientation. -/
-@[simp]
-theorem orientedSubspaceEquiv_ofFrame (v : stiefel E r) :
-    orientedSubspaceEquiv (ofFrame v) = stiefel.orientedSpan v :=
-  (rfl)
-
-/-- An oriented span corresponds to the quotient class of its frame. -/
-@[simp]
-theorem orientedSubspaceEquiv_symm_orientedSpan (v : stiefel E r) :
-    orientedSubspaceEquiv.symm (stiefel.orientedSpan v) = ofFrame v :=
-  orientedSubspaceEquiv.symm_apply_eq.2 (orientedSubspaceEquiv_ofFrame v).symm
 
 end orientedGrassmannian
 

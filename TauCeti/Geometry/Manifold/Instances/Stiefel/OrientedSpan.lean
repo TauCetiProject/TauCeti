@@ -84,27 +84,6 @@ theorem surjective_orientedSpan [NeZero k] :
   rw [orientedSpan_eq_mk v ⟨P, hdim⟩ hP, hb,
     OrthonormalBasis.orientation_adjustToOrientation]
 
-/-- Orthogonal changes of basis relate precisely the frames with the same span. -/
-theorem span_range_eq_iff_mem_orbit_orthogonalGroup {v w : stiefel E k} :
-    span ℝ (range v.val) = span ℝ (range w.val) ↔
-      w ∈ MulAction.orbit (orthogonalGroup (Fin k) ℝ) v := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · let P := span ℝ (range v.val)
-    let b := orthonormalBasisOfSpanEq v (P := P) rfl
-    let c := orthonormalBasisOfSpanEq w h.symm
-    let A := (b.toBasis.toMatrix c.toBasis)ᵀ
-    have hAv (j : Fin k) : ∑ i, A j i • v.val i = w.val j := by
-      have hj := congrArg P.subtype (b.toBasis.sum_toMatrix_smul_self c.toBasis j)
-      simpa only [A, Matrix.transpose_apply, map_sum, map_smul, Submodule.subtype_apply,
-        OrthonormalBasis.coe_toBasis, b, c, coe_orthonormalBasisOfSpanEq_apply] using hj
-    have hu : A ∈ unitaryGroup (Fin k) ℝ :=
-      ((mem_stiefel_iff.1 v.property).orthonormal_sum_smul_iff_mem_unitaryGroup A).1
-        ((funext hAv).symm ▸ mem_stiefel_iff.1 w.property)
-    exact ⟨⟨A, hu⟩,
-      Subtype.ext (funext fun j ↦ (coe_orthogonalGroup_smul_apply _ _ _).trans (hAv j))⟩
-  · rintro ⟨A, rfl⟩
-    exact (span_range_orthogonalGroup_smul A v).symm
-
 /-- In their common span, an orthogonal change of basis preserves orientation when its determinant
 is one and reverses orientation when its determinant is minus one. -/
 theorem orientation_orthonormalBasisOfSpanEq_orthogonalGroup_smul
@@ -143,6 +122,18 @@ theorem orientedSpan_specialOrthogonalGroup_smul (A : specialOrthogonalGroup (Fi
   rw [orientedSpan_eq_mk v P rfl,
     orientedSpan_eq_mk (B • v) P (span_range_orthogonalGroup_smul B v),
     orientation_orthonormalBasisOfSpanEq_orthogonalGroup_smul, ite_eq_left hB]
+
+/-- A determinant-minus-one change of frame reverses the orientation of its span. -/
+@[simp]
+theorem orientedSpan_orthogonalGroup_smul_of_det_eq_neg_one
+    (A : orthogonalGroup (Fin k) ℝ) (v : stiefel E k) (hA : A.val.det = -1) :
+    orientedSpan (A • v) = (orientedSpan v).reverseOrientation := by
+  let P : {P : Submodule ℝ E // Module.rank ℝ P = (k : Cardinal)} :=
+    ⟨span ℝ (range v.val), (orientedSpan v).1.property⟩
+  rw [orientedSpan_eq_mk v P rfl,
+    orientedSpan_eq_mk (A • v) P (span_range_orthogonalGroup_smul A v),
+    orientation_orthonormalBasisOfSpanEq_orthogonalGroup_smul,
+    ite_eq_right (hA.trans_ne (by norm_num)), OrientedSubspace.reverseOrientation_mk]
 
 /-- Two orthonormal frames have equal oriented spans exactly when they are related by a
 special orthogonal change of basis. -/
