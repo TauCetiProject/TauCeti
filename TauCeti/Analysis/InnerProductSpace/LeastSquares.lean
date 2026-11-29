@@ -18,10 +18,11 @@ rank condition is imposed on `X`.
 
 The least-squares solutions are the vectors whose residual `y - X b` is orthogonal to the range
 of `X`. Equivalently, the fitted value `X b` is the orthogonal projection of `y` onto the range,
-and, in finite dimension, `b` solves the normal equations `X† (X b) = X† y`. A solution exists
-when the range has an orthogonal projection, all solutions differ by elements of the kernel of
-`X`, and exactly one of them lies in the orthogonal complement of the kernel. That one is the
-unique least-squares solution of least norm.
+and, in finite dimension, `b` solves the normal equations `X† (X b) = X† y`. All solutions
+differ by elements of the kernel of `X`. A solution exists when the range has an orthogonal
+projection. When the kernel also has an orthogonal projection, exactly one solution lies in the
+orthogonal complement of the kernel, and that one is the unique least-squares solution of least
+norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist.
 
 ## Main definitions
 
@@ -34,16 +35,18 @@ unique least-squares solution of least norm.
 * `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: `b` is a least-squares solution if and
   only if `X b` is the orthogonal projection of `y` onto the range of `X`.
 * `LinearMap.isLeastSquares_iff_adjoint_apply`: the normal equations `X† (X b) = X† y`.
-* `LinearMap.exists_isLeastSquares`: a least-squares solution exists.
+* `LinearMap.exists_isLeastSquares`: a least-squares solution exists when `range X` has an
+  orthogonal projection.
 * `LinearMap.IsLeastSquares.isLeastSquares_iff_sub_mem_ker`: the least-squares solutions form
   the coset `b + ker X` of any one of them.
-* `LinearMap.existsUnique_isLeastSquares_iff_injective`: the solution is unique if and only if
-  `X` is injective.
-* `LinearMap.existsUnique_isLeastSquares_mem_orthogonal_ker`: exactly one least-squares solution
-  lies in `(ker X)ᗮ`.
+* `LinearMap.existsUnique_isLeastSquares_iff_injective`: when `range X` has an orthogonal
+  projection, the solution is unique if and only if `X` is injective.
+* `LinearMap.existsUnique_isLeastSquares_mem_orthogonal_ker`: when `range X` and `ker X` have
+  orthogonal projections, exactly one least-squares solution lies in `(ker X)ᗮ`.
 * `LinearMap.IsLeastSquares.norm_le_of_mem_orthogonal_ker`,
-  `LinearMap.IsLeastSquares.eq_of_norm_le`: that solution has the least norm, and every
-  least-squares solution of at most its norm is equal to it.
+  `LinearMap.IsLeastSquares.eq_of_norm_le`: a least-squares solution in `(ker X)ᗮ` has the least
+  norm, and every least-squares solution of at most its norm is equal to it. These two
+  statements need no orthogonal projection.
 
 The value of the least-squares objective itself is in
 `TauCeti.Analysis.Optimization.LeastSquares`.
