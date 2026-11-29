@@ -97,18 +97,6 @@ theorem iterate_divX_succ_mul_X_add_C (m : ℕ) (p : R[X]) :
   have h := divX_mul_X_add (divX^[m] p)
   rwa [coeff_iterate_divX, zero_add, ← Function.iterate_succ_apply' divX] at h
 
-/-- Splitting a polynomial `p` into `X ^ m * divX^[m] p` and the sum of its terms of degree
-less than `m`. -/
-theorem X_pow_mul_iterate_divX_add_sum (m : ℕ) (p : R[X]) :
-    X ^ m * divX^[m] p + ∑ i ∈ Finset.range m, C (p.coeff i) * X ^ i = p := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have h := X_mul_divX_add (divX^[m] p)
-    rw [coeff_iterate_divX, zero_add, ← Function.iterate_succ_apply' divX] at h
-    rw [Finset.sum_range_succ, ← add_assoc, pow_succ, mul_assoc,
-      ← ((commute_X (C (p.coeff m))).pow_left m).eq, add_right_comm, ← mul_add, h, ih]
-
 /-- The `m`-th iterate of `divX` keeps only the constant coefficient of a polynomial of degree at
 most `m` from its reflection `Xᵐ q(X⁻¹)`. -/
 theorem iterate_divX_reflect {m : ℕ} {q : R[X]} (hq : q.natDegree ≤ m) :

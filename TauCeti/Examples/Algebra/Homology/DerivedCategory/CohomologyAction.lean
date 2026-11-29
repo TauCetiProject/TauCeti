@@ -14,7 +14,6 @@ import Mathlib.Algebra.Polynomial.Inductions
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle
-import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.CategoryTheory.Preadditive.NSMul
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.GroupTheory.GroupExtension.ZModFour
@@ -208,16 +207,11 @@ private abbrev zmod2ShortComplex : ShortComplex (ModuleCat.{0} ℤ) :=
       ext (x : ZMod 2)
       exact ZMod.castHom_mulCastHom 2 (rfl : 2 * 2 = 4) x)
 
-private theorem zmod2ShortComplex_shortExact : zmod2ShortComplex.ShortExact where
-  exact := by
-    rw [ShortComplex.moduleCat_exact_iff]
-    intro (x : ZMod 4) hx
-    exact (ZMod.exact_mulCastHom_castHom 2 (rfl : 2 * 2 = 4) x).mp hx
-  mono_f :=
-    (ModuleCat.mono_iff_injective _).mpr (ZMod.mulCastHom_injective 2 (rfl : 2 * 2 = 4) two_ne_zero)
-  epi_g :=
-    (ModuleCat.epi_iff_surjective _).mpr
-      (ZMod.castHom_surjective (n := 4) (m := 2) (Dvd.intro_left 2 rfl))
+private theorem zmod2ShortComplex_shortExact : zmod2ShortComplex.ShortExact :=
+  ModuleCat.shortComplex_shortExact zmod2ShortComplex
+    (ZMod.exact_mulCastHom_castHom 2 (rfl : 2 * 2 = 4))
+    (ZMod.mulCastHom_injective 2 (rfl : 2 * 2 = 4) two_ne_zero)
+    (ZMod.castHom_surjective (n := 4) (m := 2) (Dvd.intro_left 2 rfl))
 
 private theorem zmod2ShortComplex_not_isSplitEpi : ¬ IsSplitEpi zmod2ShortComplex.g := by
   rintro ⟨⟨s, hs⟩⟩
@@ -322,8 +316,16 @@ private theorem zmod2_two_dvd_of_zsmul_id_eq_zero {m : ℤ}
 
 private theorem zmod2Action_apply (p : Polynomial ℤ) :
     zmod2Action p = (p.coeff 0 : ℤ) • 1 + (p.coeff 1 : ℤ) • zmod2Ghost := by
-  conv_lhs => rw [← Polynomial.X_pow_mul_iterate_divX_add_sum 2 p]
-  simp [zmod2Action, zmod2_ghost_sq, Finset.sum_range_succ, Int.cast_comm]
+  obtain ⟨q, hq⟩ : Polynomial.X ^ 2 ∣
+      p - (Polynomial.C (p.coeff 0) + Polynomial.C (p.coeff 1) * Polynomial.X) :=
+    Polynomial.X_pow_dvd_iff.mpr fun d hd ↦ by
+      match d with
+      | 0 => simp
+      | 1 => simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul_X,
+          Polynomial.coeff_C_of_ne_zero Nat.one_ne_zero, zero_add, ite_true, sub_self]
+      | _ + 2 => omega
+  conv_lhs => rw [eq_add_of_sub_eq hq]
+  simp [zmod2Action, zmod2_ghost_sq, Int.cast_comm]
 
 private theorem zmod2_ghost_ker :
     RingHom.ker zmod2Action = Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} := by
@@ -347,19 +349,25 @@ private theorem zmod2_ghost_ker :
         simpa [End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
           Category.assoc] using hcomp
       simpa [hordδ] using (addOrderOf_dvd_iff_zsmul_eq_zero).mpr h1
-    have hp_eq : p = Polynomial.X ^ 2 * Polynomial.divX^[2] p +
-        (Polynomial.C (2 * k₀) + Polynomial.C (2 * k₁) * Polynomial.X) := by
-      rw [← hk₀, ← hk₁]
-      simpa [Finset.sum_range_succ] using (Polynomial.X_pow_mul_iterate_divX_add_sum 2 p).symm
+    have hX2dvd : Polynomial.X ^ 2 ∣
+        p - (Polynomial.C (2 * k₀) + Polynomial.C (2 * k₁) * Polynomial.X) :=
+      Polynomial.X_pow_dvd_iff.mpr fun d hd ↦ by
+        match d with
+        | 0 => simp [hk₀]
+        | 1 => simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul_X,
+            Polynomial.coeff_C_of_ne_zero Nat.one_ne_zero, zero_add, hk₁, ite_true, sub_self]
+        | _ + 2 => omega
+    have hsub : p - (Polynomial.C (2 * k₀) + Polynomial.C (2 * k₁) * Polynomial.X) ∈
+        Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
+      Ideal.span_mono (by simp) (Ideal.mem_span_singleton.mpr hX2dvd)
     have h2mem : (2 : Polynomial ℤ) ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
       Ideal.subset_span (by simp)
-    have hX2mem : Polynomial.X ^ 2 ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
-      Ideal.subset_span (by simp)
-    rw [hp_eq]
-    exact Ideal.add_mem _ (Ideal.mul_mem_right _ _ hX2mem)
-      (Ideal.add_mem _ (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₀) h2mem)
+    have hrem : Polynomial.C (2 * k₀) + Polynomial.C (2 * k₁) * Polynomial.X ∈
+        Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
+      Ideal.add_mem _ (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₀) h2mem)
         (Ideal.mul_mem_right _ _
-          (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₁) h2mem)))
+          (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₁) h2mem))
+    simpa using Ideal.add_mem _ hsub hrem
   · intro p hp
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
     rcases hp with rfl | rfl

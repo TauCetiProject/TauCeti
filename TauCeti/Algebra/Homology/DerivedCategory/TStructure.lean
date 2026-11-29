@@ -22,11 +22,9 @@ heart with the objects of `C`, and provides morphism-factorization results for t
 objects.
 
 * The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
-  (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), the map `τ_{≤n} X ⟶ X` induces an
-  isomorphism on `Hᵠ` for `q ≤ n`
-  (`DerivedCategory.isIso_homologyFunctor_map_truncLEι_app`), and the map `X ⟶ τ_{≥n} X` induces
+  (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces
   an isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`).
-  All follow from the long exact cohomology sequence of the truncation triangle.
+  Both follow from the long exact cohomology sequence of the truncation triangle.
 * An object `Y` that is both `≥ q` and `≤ q` is isomorphic to its cohomology `Hᵠ(Y)` placed in
   degree `q` (`DerivedCategory.isoSingleFunctorHomology`), by an isomorphism which induces the
   canonical one on `Hᵠ` (`DerivedCategory.homologyFunctor_map_isoSingleFunctorHomology_hom`).
@@ -263,12 +261,6 @@ lemma truncGETruncLTIsoSingleFunctor_hom_naturality {X X' : DerivedCategory C} (
 
 end
 
-/-- For `q ≤ n`, the canonical truncation morphism `(τ_{≤ n} X) ⟶ X` induces an isomorphism on
-`q`-th cohomology. -/
-theorem isIso_homologyFunctor_map_truncLEι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q ≤ n) :
-    IsIso ((homologyFunctor C q).map ((TStructure.t.truncLEι n).app X)) :=
-  isIso_homologyFunctor_map_truncLTι_app X (Int.lt_add_one_iff.mpr hqn)
-
 /-- If `X` is concentrated in degrees `≤ n` and `Y` in degrees `≥ n`, then a morphism `f : X ⟶ Y`
 is zero if and only if it induces zero on `H^n`. -/
 theorem homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE {X Y : DerivedCategory C}
@@ -276,7 +268,7 @@ theorem homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE {X Y : DerivedCategory C
     (homologyFunctor C n).map f = 0 ↔ f = 0 := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ by simp [hf]⟩
   have : IsIso ((homologyFunctor C n).map ((TStructure.t.truncLEι n).app Y)) :=
-    isIso_homologyFunctor_map_truncLEι_app Y le_rfl
+    isIso_homologyFunctor_map_truncLTι_app Y (Int.lt_add_one_iff.mpr le_rfl)
   let g : X ⟶ (TStructure.t.truncLE n).obj Y := TStructure.t.liftTruncLE f n
   have hg : (homologyFunctor C n).map g = 0 := by
     rw [← cancel_mono ((homologyFunctor C n).map ((TStructure.t.truncLEι n).app Y)),
