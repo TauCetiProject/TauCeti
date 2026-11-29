@@ -10,6 +10,9 @@ import TauCeti.Topology.VectorBundle.Riemannian.Comparison
 
 /-!
 # Ambient Ricci bounds on compact sets
+
+Compact uniform bounds on the Ricci tensor control its contribution to the stability form
+for tests supported in a compact part of the ambient manifold.
 -/
 
 public noncomputable section

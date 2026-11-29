@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Ricci
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Ricci.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Bounds
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Integrability of the normal Ricci term with ambient compact support
+
+This controls the signed Ricci contribution to stability for ambient tests whose restriction
+to the regular hypersurface can reach its singular set.
 -/
 
 public noncomputable section
@@ -19,7 +22,9 @@ public noncomputable section
 open Bundle Filter Function MeasureTheory Module Set
 open scoped ContDiff Manifold
 
-namespace TauCeti
+namespace CovariantDerivative
+
+open TauCeti
 
 variable {E H M V G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -63,4 +68,4 @@ theorem integrable_normalRicciTrace_mul_sq_comp_of_hasCompactSupport
   exact mul_le_mul (hRic (f x) hx ν hν) ((hB (f x) hx).trans (le_max_left _ _))
     (abs_nonneg _) hC
 
-end TauCeti
+end CovariantDerivative

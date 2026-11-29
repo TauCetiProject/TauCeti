@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.RicciIntegral
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Ricci.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Pullback
 public import Mathlib.Data.EReal.Operations
-import TauCeti.Geometry.Manifold.Riemannian.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Stability tested by compactly supported ambient functions
@@ -18,14 +18,82 @@ Tests restrict to the regular hypersurface and may be nonzero arbitrarily close 
 singular set. Local finiteness of area over compact ambient sets suffices for the finite
 Dirichlet and signed Ricci terms. The second fundamental form and inverse-square weight
 contributions are nonnegative extended integrals, so they may be infinite.
+
+## References
+
+* Leon Simon, *Stable minimal hypersurfaces in ℝ^(N+1+ℓ) with singular set an arbitrary closed
+  K ⊂ {0} × ℝ^ℓ*, Annals of Mathematics 197 (2023), §1, inequality (1.2),
+  [doi:10.4007/annals.2023.197.3.4](https://doi.org/10.4007/annals.2023.197.3.4).
+* Leon Simon, *A Liouville-type theorem for stable minimal hypersurfaces*, Ars Inveniendi
+  Analytica (2021), Paper No. 5, §1, formula (1.4),
+  [arXiv:2101.06404v2](https://arxiv.org/abs/2101.06404v2).
 -/
 
 public noncomputable section
 
-open Bundle Function MeasureTheory Module Set TauCeti.Manifold
+open Bundle Function MeasureTheory Module Set TauCeti TauCeti.Manifold
 open scoped ContDiff Manifold ENNReal NNReal
 
 namespace TauCeti
+
+variable {E H M V G N : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+  [MeasurableSpace M]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [TopologicalSpace G]
+  {J : ModelWithCorners ℝ V G} [TopologicalSpace N] [ChartedSpace G N]
+  [T2Space N] [IsManifold J ∞ N]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  (cov : CovariantDerivative J V (TangentSpace J : N → Type _))
+  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+
+variable (I) in
+/-- The strict stability energy is Dirichlet energy plus the inverse-square weight term.
+The weight is allowed to vanish, and its inverse there is infinite. -/
+def ambientTestWeightedEnergy (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0))
+    (ζ : N → ℝ) : ℝ≥0∞ :=
+  ∫⁻ x, ENNReal.ofReal (‖mgradient I (ζ ∘ f) x‖ ^ 2) +
+    ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (f x) ^ 2) ∂μ
+
+omit [T2Space N] in
+/-- Evaluation of the weighted Dirichlet and mass term. -/
+theorem ambientTestWeightedEnergy_def (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0)) (ζ : N → ℝ) :
+    ambientTestWeightedEnergy I f μ w ζ =
+      ∫⁻ x, ENNReal.ofReal (‖mgradient I (ζ ∘ f) x‖ ^ 2) +
+        ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (f x) ^ 2) ∂μ := by
+  unfold ambientTestWeightedEnergy
+  rfl
+
+variable {f : M → N} {ζ : N → ℝ}
+
+local notation "G" => (fun x : M ↦ ‖mgradient I (ζ ∘ f) x‖ ^ 2)
+
+omit [T2Space N] in
+/-- Under integrability and positivity of the weight along the immersion, the weighted energy
+is the sum of the real gradient and weighted mass integrals. -/
+theorem ambientTestWeightedEnergy_eq_ofReal_integral_add {μ : Measure M} {w : C(N, ℝ≥0)}
+    (hw : ∀ x, 0 < w (f x))
+    (hG : Integrable G μ)
+    (hW : Integrable (fun x ↦ ((w (f x) : ℝ) ^ 2)⁻¹ * ζ (f x) ^ 2) μ) :
+    ambientTestWeightedEnergy I f μ w ζ =
+      ENNReal.ofReal ((∫ x, G x ∂μ) + ∫ x, ((w (f x) : ℝ) ^ 2)⁻¹ * ζ (f x) ^ 2 ∂μ) := by
+  have hnn : 0 ≤ᵐ[μ] (fun x ↦ G x + ((w (f x) : ℝ) ^ 2)⁻¹ * ζ (f x) ^ 2) :=
+    .of_forall fun x ↦ add_nonneg (sq_nonneg _) (by positivity)
+  have hfinite := ofReal_integral_eq_lintegral_ofReal (hG.add hW) hnn
+  simp only [Pi.add_apply] at hfinite
+  rw [ambientTestWeightedEnergy_def, ← integral_add hG hW, hfinite]
+  apply lintegral_congr
+  intro x
+  have hp : 0 < (w (f x) : ℝ) := hw x
+  rw [ENNReal.ofReal_add (sq_nonneg _) (by positivity),
+    ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_inv_of_pos (pow_pos hp 2), ENNReal.ofReal_pow hp.le]
+  simp only [ENNReal.ofReal_coe_nnreal, ENNReal.inv_pow]
+
+end TauCeti
+
+namespace CovariantDerivative
 
 variable {E H M V G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
@@ -49,14 +117,6 @@ def ambientTestDirichletSubRicci (f : M → N) (μ : Measure M) (ζ : N → ℝ)
   (∫ x, ‖mgradient I (ζ ∘ f) x‖ ^ 2 ∂μ) -
     ∫ x, cov.normalRicciTrace (I := I) f x * ζ (f x) ^ 2 ∂μ
 
-variable (I) in
-/-- The strict stability energy is Dirichlet energy plus the inverse-square weight term.
-The weight is allowed to vanish, and its inverse there is infinite. -/
-def ambientTestWeightedEnergy (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0))
-    (ζ : N → ℝ) : ℝ≥0∞ :=
-  ∫⁻ x, ENNReal.ofReal (‖mgradient I (ζ ∘ f) x‖ ^ 2) +
-    ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (f x) ^ 2) ∂μ
-
 omit [T2Space N] [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
 /-- Evaluation of the ambient curvature term as a nonnegative integral. -/
 theorem ambientTestSecondFundamentalEnergy_def (f : M → N) (μ : Measure M) (ζ : N → ℝ) :
@@ -72,14 +132,21 @@ theorem ambientTestDirichletSubRicci_def (f : M → N) (μ : Measure M) (ζ : N 
   unfold ambientTestDirichletSubRicci
   rfl
 
-omit [T2Space N] in
-/-- Evaluation of the weighted Dirichlet and mass term. -/
-theorem ambientTestWeightedEnergy_def (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0)) (ζ : N → ℝ) :
-    ambientTestWeightedEnergy I f μ w ζ =
-      ∫⁻ x, ENNReal.ofReal (‖mgradient I (ζ ∘ f) x‖ ^ 2) +
-        ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (f x) ^ 2) ∂μ := by
-  unfold ambientTestWeightedEnergy
-  rfl
+omit [T2Space N] [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
+/-- An integrable second-fundamental-form contribution has its ordinary real integral as energy. -/
+theorem coe_ambientTestSecondFundamentalEnergy_eq_integral {f : M → N}
+    {μ : Measure M} {ζ : N → ℝ}
+    (hK : Integrable (fun x ↦ immersionSecondFundamentalFormNormSq (I := I) cov f x *
+      ζ (f x) ^ 2) μ) :
+    (ambientTestSecondFundamentalEnergy (I := I) cov f μ ζ : EReal) =
+      (↑(∫ x, immersionSecondFundamentalFormNormSq (I := I) cov f x * ζ (f x) ^ 2 ∂μ) : EReal) := by
+  have hnn : 0 ≤ᵐ[μ] fun x ↦ immersionSecondFundamentalFormNormSq (I := I) cov f x *
+      ζ (f x) ^ 2 :=
+    .of_forall fun x ↦ mul_nonneg
+      (immersionSecondFundamentalFormNormSq_nonneg (I := I) (cov := cov) (f := f) (x := x))
+      (sq_nonneg _)
+  rw [ambientTestSecondFundamentalEnergy_def, ← ofReal_integral_eq_lintegral_ofReal hK hnn,
+    EReal.coe_ennreal_ofReal, max_eq_left (integral_nonneg_of_ae hnn)]
 
 /-- Ambient stability of the regular hypersurface, with smooth compactly supported tests in
 the ambient manifold. Here μ is the measure of the induced metric on the regular part. -/
@@ -110,14 +177,22 @@ theorem isAmbientStable_def (f : M → N) (μ : Measure M) :
   unfold IsAmbientStable
   rfl
 
-/-- Unfold strict ambient stability with a given weight. -/
-theorem isAmbientStrictlyStable_def (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0)) :
-    IsAmbientStrictlyStable (I := I) cov f μ w ↔
-      ∃ κ : ℝ≥0, 0 < κ ∧ ∀ ζ : C^∞⟮J, N; ℝ⟯, HasCompactSupport ζ →
+/-- Strict stability with a specified positive constant amounts to the weighted test inequality. -/
+theorem isAmbientStrictlyStableWith_def (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0))
+    (κ : ℝ≥0) :
+    IsAmbientStrictlyStableWith (I := I) cov f μ w κ ↔
+      0 < κ ∧ ∀ ζ : C^∞⟮J, N; ℝ⟯, HasCompactSupport ζ →
         ((ambientTestSecondFundamentalEnergy (I := I) cov f μ ζ +
           (κ : ℝ≥0∞) * ambientTestWeightedEnergy I f μ w ζ : ℝ≥0∞) : EReal) ≤
           (ambientTestDirichletSubRicci (I := I) cov f μ ζ : EReal) := by
-  unfold IsAmbientStrictlyStable IsAmbientStrictlyStableWith
+  unfold IsAmbientStrictlyStableWith
+  rfl
+
+/-- Strict stability gives a witness for the weighted inequality and conversely. -/
+theorem isAmbientStrictlyStable_def (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0)) :
+    IsAmbientStrictlyStable (I := I) cov f μ w ↔
+      ∃ κ, IsAmbientStrictlyStableWith (I := I) cov f μ w κ := by
+  unfold IsAmbientStrictlyStable
   rfl
 
 /-- Strict ambient stability implies ambient stability. -/
@@ -162,23 +237,4 @@ theorem isAmbientStrictlyStableWith_iff_add_ricci {f : M → N} {μ : Measure M}
   refine and_congr_right fun _ ↦ forall_congr' fun ζ ↦ imp_congr_right fun _ ↦ ?_
   exact EReal.le_sub_iff_add_le (Or.inl (by simp)) (Or.inl (by simp))
 
-/-- Both real terms are integrable for a hypersurface with locally finite ambient area.
-The gradient estimate uses the nonexpansion of the induced differential. -/
-theorem ambientTest_integrable_dirichlet_and_ricci [OpensMeasurableSpace M]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle J 0 V (fun y : N ↦ TangentSpace J y)]
-    {f : M → N} (hf : ContMDiff I J 1 f)
-    (hinj : ∀ x, Function.Injective (mfderiv I J f x))
-    (hr : finrank ℝ V = finrank ℝ E + 1) (hdf : ∀ x, ‖mfderiv I J f x‖ ≤ 1)
-    {μ : Measure M} (hμ : ∀ K : Set N, IsCompact K → μ (f ⁻¹' K) < ⊤)
-    (ζ : C^∞⟮J, N; ℝ⟯) (hζc : HasCompactSupport ζ) :
-    Integrable (fun x ↦ ‖mgradient I (ζ ∘ f) x‖ ^ 2) μ ∧
-      Integrable (fun x ↦ cov.normalRicciTrace (I := I) f x * ζ (f x) ^ 2) μ := by
-  have : IsContinuousRiemannianBundle V (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 0)
-  exact ⟨integrable_norm_sq_mgradient_comp_of_hasCompactSupport hf hdf
-    (ζ.contMDiff.of_le (by simp)) hζc hμ,
-    integrable_normalRicciTrace_mul_sq_comp_of_hasCompactSupport cov hf hinj hr hμ
-      ζ.contMDiff.continuous hζc⟩
-
-end TauCeti
+end CovariantDerivative
