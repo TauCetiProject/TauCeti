@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -95,6 +96,8 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   before each element.
 * `Finset.prod_range_mul_eq_prod_prod`, `Finset.sum_range_mul_eq_sum_sum`: split a product or
   sum over `range (n * q)` into `q` consecutive blocks of `n` terms.
+* `Finset.sum_range_succ_eq_sum_mod`: split `∑ i ∈ range (n + 1), f i` into residue classes modulo
+  `q > 0`.
 * `Finset.sum_range_two_mul_succ`: the sum `∑_{i=1}^{m} 2i` of the first `m` positive even
   numbers is `m (m + 1)`.
 * `Finset.sum_range_add_two_mul`: the sum `∑_{j<J} (D + 2j + 1)` of an arithmetic progression
@@ -286,6 +289,36 @@ theorem prod_range_mul_eq_prod_prod {M : Type*} [CommMonoid M] (f : ℕ → M) (
   induction q with
   | zero => simp
   | succ q ih => rw [Nat.mul_succ, prod_range_add, ih, prod_range_succ]
+
+/-- Splitting `∑ i ∈ range (n + 1), f i` into residue classes modulo `q > 0`. -/
+theorem sum_range_succ_eq_sum_mod {M : Type*} [AddCommMonoid M]
+    (f : ℕ → M) {q : ℕ} (hq : 0 < q) (n : ℕ) :
+    ∑ i ∈ range (n + 1), f i =
+      ∑ r ∈ range q, ∑ m ∈ range ((n + q - r) / q), f (q * m + r) := by
+  have : NeZero q := ⟨hq.ne'⟩
+  let e := Nat.divModEquiv q
+  rw [sum_sigma' (f := fun r m ↦ f (q * m + r))]
+  refine sum_nbij' (fun i ↦ ⟨(e i).2.val, (e i).1⟩) (fun p ↦ q * p.2 + p.1) ?_ ?_ ?_ ?_
+    (fun i _ ↦ ?_)
+  · intro i hi
+    simp only [e, Nat.divModEquiv_apply, Fin.val_ofNat, mem_sigma, mem_range] at hi ⊢
+    refine ⟨Nat.mod_lt i hq, (Nat.le_div_iff_mul_le hq).mpr ?_⟩
+    have hdiv := e.symm_apply_apply i
+    simp only [e, Nat.divModEquiv_apply, Nat.divModEquiv_symm_apply, Fin.val_ofNat] at hdiv
+    rw [Nat.succ_mul]; omega
+  · rintro ⟨r, m⟩ h
+    simp only [mem_sigma, mem_range] at h ⊢
+    have hmul := (Nat.le_div_iff_mul_le hq).mp (Nat.succ_le_of_lt h.2)
+    rw [Nat.succ_mul, Nat.mul_comm m q] at hmul; omega
+  · intro i _
+    simpa [e, mul_comm] using e.symm_apply_apply i
+  · rintro ⟨r, m⟩ h
+    simp only [mem_sigma, mem_range] at h
+    have hinv : e (q * m + r) = (m, ⟨r, h.1⟩) := by
+      simpa [e, mul_comm] using e.apply_symm_apply (m, ⟨r, h.1⟩)
+    rw [hinv]
+  · dsimp only
+    rw [show q * (e i).1 + ((e i).2 : ℕ) = i from by simpa [e, mul_comm] using e.symm_apply_apply i]
 
 /-- The sum `∑_{i=1}^{m} 2i` of the first `m` positive even numbers is `m (m + 1)`. It is, for
 instance, the exponent of the leading power of `q` in `∏_{i=1}^{m} (q^{2i} - 1)`. -/

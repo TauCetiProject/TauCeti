@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.TFAE
 public import TauCeti.NumberTheory.Equidistribution.Weyl
 public import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
@@ -14,9 +13,9 @@ import TauCeti.Analysis.SpecificLimits.Normed
 /-!
 # Equidistribution of linear orbits on `UnitAddTorus d`
 
-Equidistribution and total equidistribution (over `ℕ` and `ℤ`) of `n ↦ n • α + β` on
-`UnitAddTorus d`, characterized by `TorusIrrational α`: `UnitAddTorus.linear_equidistribution_tfae`
-and `UnitAddTorus.linear_equidistributionInt_tfae`.
+Equidistribution and total equidistribution for Haar probability (over `ℕ` and `ℤ`) of
+`n ↦ n • α + β` on `UnitAddTorus d`, characterized by `TorusIrrational α`:
+`UnitAddTorus.linear_equidistribution_tfae` and `UnitAddTorus.linear_equidistributionInt_tfae`.
 
 ## References
 
@@ -58,8 +57,9 @@ open TauCeti (AsympEquidistributed AsympEquidistributedInt TotallyAsympEquidistr
 
 variable {d : Type*} [Fintype d]
 
-/-- **Equidistribution of linear orbits on `UnitAddTorus d`**: equivalence of equidistribution,
-total equidistribution, and `TorusIrrational α` for `n ↦ n • α + β` (`n : ℕ`). -/
+/-- **Equidistribution of linear orbits on `UnitAddTorus d`**: equivalence of equidistribution
+and total equidistribution for Haar probability on `UnitAddTorus d`, and `TorusIrrational α`, for
+`n ↦ n • α + β` (`n : ℕ`). -/
 theorem linear_equidistribution_tfae (α β : UnitAddTorus d) :
     List.TFAE [
       AsympEquidistributed (fun n : ℕ ↦ n • α + β)
@@ -81,7 +81,8 @@ theorem linear_equidistribution_tfae (α β : UnitAddTorus d) :
   tfae_finish
 
 /-- **Equidistribution of doubly infinite linear orbits on `UnitAddTorus d`**: equivalence of
-two-sided equidistribution, total two-sided equidistribution, and `TorusIrrational α`. -/
+two-sided equidistribution and total two-sided equidistribution for Haar probability on
+`UnitAddTorus d`, and `TorusIrrational α`. -/
 theorem linear_equidistributionInt_tfae (α β : UnitAddTorus d) :
     List.TFAE [
       AsympEquidistributedInt (fun n : ℤ ↦ n • α + β)

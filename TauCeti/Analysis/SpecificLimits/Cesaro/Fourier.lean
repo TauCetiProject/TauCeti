@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import Mathlib.Data.ZMod.Defs
 import TauCeti.Analysis.Fourier.ZMod
 
 /-!
@@ -47,7 +46,7 @@ theorem tendsto_cesaro_ite_mod_of_fourier {b : ℕ → ℂ} {q r : ℕ} [NeZero 
         (b i * fourier (a.val : ℤ) (((i : ℝ) / q : ℝ) : UnitAddCircle)) := by
     rw [(by split_ifs <;> simp :
         (if i % q = r then b i else 0) = (if i % q = r then (1 : ℂ) else 0) * b i),
-      ZMod.ite_mod_eq_sum_fourier hr i, mul_assoc, sum_mul]
+      ite_mod_eq_sum_fourier hr i, mul_assoc, sum_mul]
     exact congrArg ((q : ℂ)⁻¹ * ·) (sum_congr rfl fun _ _ ↦ by ring)
   simp_rw [hterm, Complex.real_smul, ← mul_sum]
   rw [sum_comm (s := range (n + 1)) (t := univ), mul_left_comm _ (q : ℂ)⁻¹]

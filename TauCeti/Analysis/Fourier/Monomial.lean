@@ -13,6 +13,7 @@ public import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -330,10 +331,8 @@ theorem norm_mFourier_apply (n : d → ℤ) (z : UnitAddTorus d) : ‖mFourier n
 character on the integer pairing `∑ i, k i • x i`. -/
 theorem mFourier_eq_fourier_sum (k : d → ℤ) (x : UnitAddTorus d) :
     mFourier k x = fourier 1 (∑ i, k i • x i) := by
-  have h : ∏ i, AddCircle.toCircle (k i • x i) = AddCircle.toCircle (∑ i, k i • x i) := by
-    have h' := (map_prod (AddCircle.toCircle_addChar (T := (1 : ℝ))).toMonoidHom
-      (fun i ↦ Multiplicative.ofAdd (k i • x i)) Finset.univ).symm
-    simp only [AddChar.toMonoidHom_apply, toAdd_ofAdd, ← ofAdd_sum] at h'; exact h'
+  have h : ∏ i, AddCircle.toCircle (k i • x i) = AddCircle.toCircle (∑ i, k i • x i) :=
+    ((AddCircle.toCircle_addChar (T := 1)).map_sum_eq_prod Finset.univ (fun i ↦ k i • x i)).symm
   rw [mFourier, ContinuousMap.coe_mk, fourier_one]; simp only [fourier_apply]
   have hcoe (c : Circle) : (c : ℂ) = Circle.coeHom c := (Circle.coeHom_apply c).symm
   simp_rw [hcoe, ← map_prod Circle.coeHom, h]
@@ -341,25 +340,22 @@ theorem mFourier_eq_fourier_sum (k : d → ℤ) (x : UnitAddTorus d) :
 /-- Negating the argument conjugates a multivariate Fourier monomial. -/
 theorem mFourier_apply_neg (k : d → ℤ) (x : UnitAddTorus d) :
     mFourier k (-x) = starRingEnd ℂ (mFourier k x) := by
-  rw [mFourier_eq_fourier_sum, ← TauCeti.UnitAddTorus.pairing_apply, map_neg,
-    ← AddMonoidHom.neg_apply, ← map_neg TauCeti.UnitAddTorus.pairing,
-    TauCeti.UnitAddTorus.pairing_apply, ← mFourier_eq_fourier_sum, mFourier_neg]
+  rw [mFourier_eq_fourier_sum, ← pairing_apply, map_neg, ← AddMonoidHom.neg_apply,
+    ← map_neg pairing, pairing_apply, ← mFourier_eq_fourier_sum, mFourier_neg]
 
 /-- Evaluating a multivariate Fourier monomial at a natural-number multiple raises its value to that
 power. -/
 theorem mFourier_apply_nsmul (k : d → ℤ) (n : ℕ) (x : UnitAddTorus d) :
     mFourier k (n • x) = mFourier k x ^ n := by
-  rw [mFourier_eq_fourier_sum, mFourier_eq_fourier_sum, ← TauCeti.UnitAddTorus.pairing_apply,
-    map_nsmul, TauCeti.UnitAddTorus.pairing_apply]
+  rw [mFourier_eq_fourier_sum, mFourier_eq_fourier_sum, ← pairing_apply, map_nsmul, pairing_apply]
   simp [fourier_apply, AddCircle.toCircle_nsmul]
 
 /-- Scaling the frequency vector by an integer `m` corresponds to evaluating `fourier m` on the
 integer pairing `∑ i, k i • x i`. -/
 theorem mFourier_zsmul (m : ℤ) (k : d → ℤ) (x : UnitAddTorus d) :
     mFourier (m • k) x = fourier m (∑ i, k i • x i) := by
-  rw [mFourier_eq_fourier_sum, ← TauCeti.UnitAddTorus.pairing_apply, map_zsmul,
-    AddMonoidHom.zsmul_apply, TauCeti.UnitAddTorus.pairing_apply, fourier_apply, fourier_apply,
-    one_zsmul]
+  rw [mFourier_eq_fourier_sum, ← pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply,
+    pairing_apply, fourier_apply, fourier_apply, one_zsmul]
 
 end UnitAddTorus
 

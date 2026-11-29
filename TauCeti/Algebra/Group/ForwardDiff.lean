@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Combinatorics.Enumerative.Stirling
-public import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Abel
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!

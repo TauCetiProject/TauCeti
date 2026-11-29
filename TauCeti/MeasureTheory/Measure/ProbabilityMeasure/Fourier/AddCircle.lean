@@ -38,8 +38,8 @@ theorem tendsto_iff_forall_integral_fourier_tendsto :
   rw [tendsto_iff_forall_integral_tendsto_of_span_closure_eq_top ℂ (span_fourier_closure_eq_top)]
   simp
 
-/-- Circle probability measures tend weakly to Haar probability iff every nonzero Fourier moment
-tends to zero. -/
+/-- Circle probability measures tend weakly to Haar probability iff the Fourier moment at each
+nonzero integer frequency tends to zero. -/
 theorem tendsto_haarAddCircle_iff :
     Tendsto μs L (𝓝 AddCircle.haarAddCircle.toProbabilityMeasure) ↔ ∀ n : ℤ, n ≠ 0 →
       Tendsto (fun i ↦ ∫ x, fourier n x ∂(μs i : Measure (AddCircle T))) L (𝓝 0) := by

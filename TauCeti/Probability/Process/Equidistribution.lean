@@ -75,7 +75,8 @@ theorem AsympEquidistributed.unique [T2Space (ProbabilityMeasure X)] {x : ℕ �
     {μ ν : ProbabilityMeasure X} (hμ : AsympEquidistributed x μ) (hν : AsympEquidistributed x ν) :
     μ = ν := tendsto_nhds_unique hμ hν
 
-/-- A constant sequence at `p` is equidistributed for `μ` iff `μ = diracProba p`. -/
+/-- When `ProbabilityMeasure X` is Hausdorff, a constant sequence at `p` is equidistributed for
+`μ` iff `μ = diracProba p`. -/
 @[simp] theorem asympEquidistributed_const_iff [T2Space (ProbabilityMeasure X)] (p : X)
     (μ : ProbabilityMeasure X) : AsympEquidistributed (fun _ : ℕ ↦ p) μ ↔ μ = diracProba p :=
   ⟨fun h ↦ h.unique (asympEquidistributed_const p), fun h ↦ h ▸ asympEquidistributed_const p⟩
@@ -109,7 +110,7 @@ theorem AsympEquidistributed.congr_of_eventuallyEq {x y : ℕ → X} {μ : Proba
 
 /-- Equidistribution for `μr r` along every residue class `r : Fin q` (`q > 0`) implies
 equidistribution for the uniform mixture `ν` of the `μr`. -/
-theorem asympEquidistributed_of_forall_mod_average {x : ℕ → X} {q : ℕ} (hq : 0 < q)
+theorem asympEquidistributed_average_of_forall_mod {x : ℕ → X} {q : ℕ} (hq : 0 < q)
     {μr : Fin q → ProbabilityMeasure X} {ν : ProbabilityMeasure X}
     (hν : (ν : Measure X) = (q : ℝ≥0∞)⁻¹ • ∑ r : Fin q, (μr r : Measure X))
     (h : ∀ r : Fin q, AsympEquidistributed (fun n ↦ x (q * n + r)) (μr r)) :
@@ -128,11 +129,12 @@ theorem asympEquidistributed_of_forall_mod_average {x : ℕ → X} {q : ℕ} (hq
 /-- Equidistribution for `μ` along every residue class modulo `q > 0` implies equidistribution. -/
 theorem asympEquidistributed_of_forall_mod {x : ℕ → X} {μ : ProbabilityMeasure X} {q : ℕ}
     (hq : 0 < q) (h : ∀ r < q, AsympEquidistributed (fun n ↦ x (q * n + r)) μ) :
-    AsympEquidistributed x μ := asympEquidistributed_of_forall_mod_average hq (μr := fun _ ↦ μ)
+    AsympEquidistributed x μ := asympEquidistributed_average_of_forall_mod hq (μr := fun _ ↦ μ)
   (by ext s _; simp [← mul_assoc, ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr hq.ne')
     (ENNReal.natCast_ne_top q)]) fun r ↦ h r.val r.isLt
 
-/-- For a measurable set with `μ`-null frontier, the visit frequency converges to `μ.real E`. -/
+/-- Under `HasOuterApproxClosed X`, the visit frequency of a measurable set with `μ`-null frontier
+converges to `μ.real E`. -/
 theorem AsympEquidistributed.tendsto_frequency [HasOuterApproxClosed X]
     {x : ℕ → X} {μ : ProbabilityMeasure X} (hx : AsympEquidistributed x μ)
     {E : Set X} [DecidablePred (· ∈ E)] (hE : MeasurableSet E)
@@ -143,8 +145,8 @@ theorem AsympEquidistributed.tendsto_frequency [HasOuterApproxClosed X]
     (ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto' hx hfront)).congr
     (TauCeti.Probability.empiricalMeasure_real_eq_frequency hE)
 
-/-- An equidistributed sequence visits every positive-`μ`-measure open set with positive lower
-frequency. -/
+/-- Under `HasOuterApproxClosed X`, an equidistributed sequence visits every positive-`μ`-measure
+open set with positive lower frequency. -/
 theorem AsympEquidistributed.eventually_frequency_ge [HasOuterApproxClosed X]
     {x : ℕ → X} {μ : ProbabilityMeasure X} (hx : AsympEquidistributed x μ)
     {U : Set X} [DecidablePred (· ∈ U)] (hU : IsOpen U) (hpos : 0 < (μ : Measure X) U) :
@@ -159,7 +161,8 @@ theorem AsympEquidistributed.eventually_frequency_ge [HasOuterApproxClosed X]
   rw [← TauCeti.Probability.empiricalMeasure_real_eq_frequency hU.measurableSet n]
   exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mp hn.le
 
-/-- An equidistributed sequence for an open-positive probability measure has dense range. -/
+/-- Under `HasOuterApproxClosed X`, an equidistributed sequence for an open-positive probability
+measure has dense range. -/
 theorem AsympEquidistributed.denseRange [HasOuterApproxClosed X] {x : ℕ → X}
     {μ : ProbabilityMeasure X} [Measure.IsOpenPosMeasure (μ : Measure X)]
     (hx : AsympEquidistributed x μ) : DenseRange x := by

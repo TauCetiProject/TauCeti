@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Tactic.Ring
-import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Polynomial sequences in additive abelian groups
@@ -43,9 +40,9 @@ theorem sum_range_mul_add_pow_zsmul (s : ℕ) (c : ℕ → G) (Q R n : ℤ) :
   rw [(sum_Ico_Ico_comm 0 (s + 1) _).symm]; simp_rw [Nat.Ico_zero_eq_range]
   exact sum_congr rfl fun t _ ↦ smul_sum.symm
 
-/-- Passing to a step `q : ℤ` annihilating all higher coefficients `c j` (`j₀ < j ≤ s`) gives
-an expansion of the affine reparametrization `q * n + r` (`n : ℤ`) of degree at most `j₀`, with
-coefficient `q ^ j₀ • c j₀` at index `j₀`. -/
+/-- For `1 ≤ j₀ ≤ s`, passing to a step `q : ℤ` annihilating all higher coefficients `c j`
+(`j₀ < j ≤ s`) gives an expansion of the affine reparametrization `q * n + r` (`n : ℤ`) of
+degree at most `j₀`, with coefficient `q ^ j₀ • c j₀` at index `j₀`. -/
 theorem exists_sum_range_mul_add_pow_zsmul_eq_of_forall_zsmul_eq_zero {s j₀ : ℕ} (hj₀_ge : 1 ≤ j₀)
     (hj₀_le : j₀ ≤ s) (c : ℕ → G) {q : ℤ} (hqkill : ∀ j ∈ Ioc j₀ s, q • c j = 0) (r : ℤ) :
     ∃ γ : ℕ → G, γ j₀ = q ^ j₀ • c j₀ ∧ ∀ n : ℤ,

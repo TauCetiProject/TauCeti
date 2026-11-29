@@ -38,7 +38,8 @@ theorem tendsto_iff_forall_integral_mFourier_tendsto :
   rw [tendsto_iff_forall_integral_tendsto_of_span_closure_eq_top ℂ
     UnitAddTorus.span_mFourier_closure_eq_top]; simp
 
-/-- Measures on `UnitAddTorus d` tend weakly to Haar (`volume`) iff nonzero Fourier moments → 0. -/
+/-- Probability measures on `UnitAddTorus d` tend weakly to Haar probability (`volume`) iff the
+Fourier moment at each nonzero integer frequency vector tends to zero. -/
 theorem tendsto_volume_unitAddTorus_iff :
     Tendsto μs L (𝓝 (volume : Measure (UnitAddTorus d)).toProbabilityMeasure) ↔ ∀ k : d → ℤ,
       k ≠ 0 → Tendsto (fun i ↦ ∫ x, UnitAddTorus.mFourier k x ∂(μs i : Measure (UnitAddTorus d)))

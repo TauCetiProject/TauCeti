@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.AddCircle.Real
+import TauCeti.Topology.Frontier
 
 /-!
 # Functions on the additive circle lifted from a fundamental interval
@@ -59,21 +60,21 @@ theorem frontier_preimage_equivIco_Ico_subset {T c a b : ℝ} [Fact (0 < T)] (hc
   have hE : E = ((↑) : ℝ → AddCircle T) '' Ico a b := by
     ext x; refine ⟨fun hx ↦ ⟨equivIco T c x, hx, by simp⟩, ?_⟩
     rintro ⟨y, hy, rfl⟩; simpa [E, equivIco_coe_of_mem ⟨hc.trans hy.1, hy.2.trans_le hb⟩] using hy
-  have hcl : closure E ⊆ ((↑) : ℝ → AddCircle T) '' Icc a b := by
-    -- `AddCircle T` is `ℝ ⧸ AddSubgroup.zmultiples T`; `zmultiples T` is discrete hence closed,
-    -- which gives `T3Space (AddCircle T)` (and thus `T2Space`) via `QuotientAddGroup.instT3Space`.
-    have : IsClosed ((AddSubgroup.zmultiples T : AddSubgroup ℝ) : Set ℝ) :=
-      (AddSubgroup.zmultiples T).isClosed_of_discreteTopology
-    have : T3Space (AddCircle T) := inferInstanceAs (T3Space (ℝ ⧸ AddSubgroup.zmultiples T))
-    rw [hE]; exact closure_minimal (image_mono Ico_subset_Icc_self)
+  rw [hE]
+  rcases le_or_gt b a with hba | hab
+  · simp [Ico_eq_empty_of_le hba]
+  -- `AddCircle T` is `ℝ ⧸ AddSubgroup.zmultiples T`; `zmultiples T` is discrete hence closed,
+  -- which gives `T3Space (AddCircle T)` (and thus `T2Space`) via `QuotientAddGroup.instT3Space`.
+  have : IsClosed ((AddSubgroup.zmultiples T : AddSubgroup ℝ) : Set ℝ) :=
+    (AddSubgroup.zmultiples T).isClosed_of_discreteTopology
+  have : T3Space (AddCircle T) := inferInstanceAs (T3Space (ℝ ⧸ AddSubgroup.zmultiples T))
+  have hcl : closure (((↑) : ℝ → AddCircle T) '' Ico a b) ⊆
+      ((↑) : ℝ → AddCircle T) '' closure (Ico a b) ∪ ∅ := by
+    rw [closure_Ico hab.ne, union_empty]
+    exact closure_minimal (image_mono Ico_subset_Icc_self)
       (isCompact_Icc.image continuous_quotient_mk').isClosed
-  have hint : ((↑) : ℝ → AddCircle T) '' Ioo a b ⊆ interior E := by
-    rw [hE]; exact interior_maximal (image_mono Ioo_subset_Ico_self)
-      (QuotientAddGroup.isOpenMap_coe _ isOpen_Ioo)
-  intro x hx; obtain ⟨y, hy, rfl⟩ := hcl hx.1
-  have hy_not : y ∉ Ioo a b := fun hyo ↦ hx.2 (hint ⟨y, hyo, rfl⟩)
-  have hy_mem : y ∈ Icc a b \ Ioo a b := ⟨hy, hy_not⟩
-  rw [Set.Icc_sdiff_Ioo_same (hy.1.trans hy.2)] at hy_mem
-  simpa using Set.mem_image_of_mem ((↑) : ℝ → AddCircle T) hy_mem
+  refine (TauCeti.frontier_image_subset_of_closure_subset
+    (fun _ hs ↦ QuotientAddGroup.isOpenMap_coe _ hs) hcl).trans ?_
+  simp [frontier_Ico hab]
 
 end AddCircle

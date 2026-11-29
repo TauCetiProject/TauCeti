@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecificLimits.Basic
 
@@ -41,11 +40,9 @@ private theorem vanDerCorput_sum_shift {M : Type*} [AddCommMonoid M] (N H : ℕ)
   rw [sum_comm]; refine (sum_congr rfl (g := fun _ ↦ ∑ n ∈ range N, b n) fun h hh ↦ ?_).trans
     (by rw [sum_const, card_range]); have hhH : h < H := mem_range.mp hh
   rw [← sum_range_add_sum_Ico _ (by omega : h ≤ N + H - 1),
-    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge], zero_add, sum_Ico_eq_sum_range,
-    ← sum_range_add_sum_Ico _ (by omega : N ≤ N + H - 1 - h),
-    sum_eq_zero (s := Ico N (N + H - 1 - h)) fun n hn ↦ by simp [not_lt.mpr (mem_Ico.mp hn).1],
-    add_zero]
-  exact sum_congr rfl fun n hn ↦ by simp [mem_range.mp hn]
+    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge], zero_add, sum_Ico_eq_sum_range]
+  simp only [Nat.le_add_right, ↓reduceIte, Nat.add_sub_cancel_left]
+  exact sum_range_ite_lt b (by omega)
 
 /-- Inner correlation identity for shifts `h₁ ≤ h₂ < H` and a zero-preserving pairing `P`. -/
 private theorem vanDerCorput_inner_corr {A M : Type*} [Zero A] [AddCommMonoid M]
@@ -56,15 +53,21 @@ private theorem vanDerCorput_inner_corr {A M : Type*} [Zero A] [AddCommMonoid M]
           (if h₂ ≤ m then (if m - h₂ < N then b (m - h₂) else 0) else 0) =
       ∑ n ∈ range (N - (h₂ - h₁)), P (b (n + (h₂ - h₁))) (b n) := by
   rw [← sum_range_add_sum_Ico _ (by omega : h₂ ≤ N + H - 1),
-    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge, hP₁], zero_add, sum_Ico_eq_sum_range,
-    ← sum_range_add_sum_Ico _ (by omega : N - (h₂ - h₁) ≤ N + H - 1 - h₂),
-    sum_eq_zero (s := Ico (N - (h₂ - h₁)) (N + H - 1 - h₂)) fun n hn ↦ by
-      have hge := (mem_Ico.mp hn).1
-      rw [ite_eq_right_iff.mpr fun _ ↦ ite_eq_right_iff.mpr fun _ ↦ False.elim (by omega), hP₀],
-    add_zero]
-  refine sum_congr rfl fun n hn ↦ ?_; have hlt := mem_range.mp hn
-  simp [(by omega : h₂ + n - h₁ = n + (h₂ - h₁)), (by omega : n + (h₂ - h₁) < N),
-    (by omega : n < N), (by omega : h₁ ≤ h₂ + n)]
+    sum_eq_zero fun m hm ↦ by simp [(mem_range.mp hm).not_ge, hP₁], zero_add, sum_Ico_eq_sum_range]
+  have hite :
+      ∑ x ∈ range (N + H - 1 - h₂),
+          P (if h₁ ≤ h₂ + x then if h₂ + x - h₁ < N then b (h₂ + x - h₁) else 0 else 0)
+            (if h₂ ≤ h₂ + x then if h₂ + x - h₂ < N then b (h₂ + x - h₂) else 0 else 0) =
+        ∑ n ∈ range (N + H - 1 - h₂),
+          if n < N - (h₂ - h₁) then P (b (n + (h₂ - h₁))) (b n) else 0 := by
+    refine sum_congr rfl fun n _ ↦ ?_
+    by_cases hn : n < N - (h₂ - h₁)
+    · simp [hn, (by omega : h₁ ≤ h₂ + n), (by omega : h₂ + n - h₁ = n + (h₂ - h₁)),
+        (by omega : n + (h₂ - h₁) < N), (by omega : n < N)]
+    · rw [ite_eq_right_iff.mpr fun _ ↦ ite_eq_right_iff.mpr fun hlt ↦ False.elim (by omega),
+        hP₀, ite_eq_right hn]
+  rw [hite]
+  exact sum_range_ite_lt (fun n ↦ P (b (n + (h₂ - h₁))) (b n)) (by omega)
 
 /-- Exact square-expansion identity for the shifted window sums in van der Corput's inequality. -/
 private theorem vanDerCorput_expand_sq (N H : ℕ) (b : ℕ → ℂ) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import TauCeti.Probability.Process.Equidistribution
-import Mathlib.Data.List.TFAE
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.SpecificLimits.Cesaro.ResidueClass
@@ -102,7 +101,7 @@ theorem not_asympEquidistributed_volume_of_mFourier_const {x : ℕ → UnitAddTo
 
 /-- **Equidistribution via 1D projections**: `x` is Haar-equidistributed on `UnitAddTorus d` iff
 for every nonzero integer frequency `k ≠ 0`, the pairing `n ↦ ∑ i, k i • x n i` is
-equidistributed on `UnitAddCircle`. -/
+equidistributed for Haar probability on `UnitAddCircle`. -/
 theorem asympEquidistributed_volume_iff_forall_pairing {x : ℕ → UnitAddTorus d} :
     AsympEquidistributed x (volume : Measure (UnitAddTorus d)).toProbabilityMeasure ↔
       ∀ k : d → ℤ, k ≠ 0 → AsympEquidistributed (fun n ↦ ∑ i, k i • x n i)
@@ -130,7 +129,7 @@ theorem totallyAsympEquidistributed_volume_iff_rational_twist {x : ℕ → UnitA
       have hlim := ((weyl_criterion.mp (hx b r hb)) k hk).mul_const
         (ZMod.stdAddChar ((r : ZMod b) * (a : ZMod b)))
       rw [zero_mul] at hlim; refine hlim.congr fun n ↦ ?_
-      simp_rw [ZMod.fourier_natCast_div_eq_stdAddChar, Nat.cast_add, Nat.cast_mul,
+      simp_rw [fourier_natCast_div_eq_stdAddChar, Nat.cast_add, Nat.cast_mul,
         ZMod.natCast_self, zero_mul, zero_add, ← sum_mul, Complex.real_smul, Nat.cast_one]
       push_cast; ring
     simpa [Complex.real_smul] using tendsto_cesaro_of_forall_mod (f := fun i ↦
@@ -146,7 +145,7 @@ theorem totallyAsympEquidistributed_volume_iff_rational_twist {x : ℕ → UnitA
 
 end UnitAddTorus
 
-/-/-- Haar equidistribution implies that the fractional-part visit frequency in `[a, b) ⊆ [0, 1]`
+/-- Haar equidistribution implies that the fractional-part visit frequency in `[a, b) ⊆ [0, 1]`
 tends to `b - a`. -/
 private theorem tendsto_fract_Ico_of_asympEquidistributed {u : ℕ → ℝ}
     (hu : AsympEquidistributed (fun n ↦ (u n : UnitAddCircle))
