@@ -235,3 +235,11 @@ theorem IsOpen.quotientComapHomeomorphImage_symm_mk {r : Setoid X} {W : Set X} (
     (hW.quotientComapHomeomorphImage hq).symm ⟨Quotient.mk r w.val, hw⟩ =
       Quotient.mk (r.comap (Subtype.val : W → X)) w :=
   Setoid.comapValQuotientEquiv_symm_mk r W w hw
+
+/-- `IsOpen.quotientComapHomeomorphImage_symm_mk` stated with `Set.imageFactorization`. -/
+@[simp]
+theorem IsOpen.quotientComapHomeomorphImage_symm_imageFactorization {r : Setoid X} {W : Set X}
+    (hW : IsOpen W) (hq : IsOpenMap (Quotient.mk r)) (w : W) :
+    (hW.quotientComapHomeomorphImage hq).symm (Set.imageFactorization (Quotient.mk r) W w) =
+      Quotient.mk (r.comap (Subtype.val : W → X)) w :=
+  Setoid.comapValQuotientEquiv_symm_imageFactorization r W w
