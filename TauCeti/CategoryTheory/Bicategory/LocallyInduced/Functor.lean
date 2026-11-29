@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 public import TauCeti.CategoryTheory.Bicategory.LocallyInduced.Basic
 
 /-!
@@ -194,39 +195,24 @@ theorem pushforward_id : I.pushforward (Pseudofunctor.id B) = I := by
   dsimp +instances only [pushforward, Pseudofunctor.id]
   congr 1
   · funext a
-    apply Iso.ext
-    dsimp +instances only [PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      PrelaxFunctor.comp, PrelaxFunctorStruct.comp, PrelaxFunctor.id, PrelaxFunctorStruct.id,
-      Functor.mapIso, Iso.trans]
-    simp only [Iso.refl_hom]
-    exact Category.comp_id _
+    erw [PrelaxFunctor.id_map₂Iso, Iso.trans_refl]
   · funext a b c f g
-    apply Iso.ext
-    dsimp +instances only [PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      PrelaxFunctor.comp, PrelaxFunctorStruct.comp, PrelaxFunctor.id, PrelaxFunctorStruct.id,
-      Functor.mapIso, Iso.trans]
-    simp only [Iso.refl_hom]
-    exact Category.comp_id _
+    erw [PrelaxFunctor.id_map₂Iso, Iso.trans_refl]
 
 /-- Pushing induction data twice agrees with pushing along the composite pseudofunctor. -/
 @[simp]
 theorem pushforward_comp {E : Type*} [Bicategory E] (G : C ⥤ᵖ E) :
     (I.pushforward F).pushforward G = I.pushforward (F.comp G) := by
   dsimp +instances only [pushforward, Pseudofunctor.comp]
+  -- Use mapIso_trans through the map₂Iso abbreviation; erw identifies composite endpoints.
   congr 1
   · funext a
-    apply Iso.ext
-    dsimp +instances only [PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      PrelaxFunctor.comp, PrelaxFunctorStruct.comp, PrelaxFunctor.id, PrelaxFunctorStruct.id,
-      Functor.mapIso, Iso.trans]
-    simp [Category.assoc]
+    erw [PrelaxFunctor.comp_map₂Iso, PrelaxFunctor.map₂Iso, Functor.mapIso_trans,
+      Iso.trans_assoc]
     rfl
   · funext a b c f g
-    apply Iso.ext
-    dsimp +instances only [PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      PrelaxFunctor.comp, PrelaxFunctorStruct.comp, PrelaxFunctor.id, PrelaxFunctorStruct.id,
-      Functor.mapIso, Iso.trans]
-    simp [Category.assoc]
+    erw [PrelaxFunctor.comp_map₂Iso, PrelaxFunctor.map₂Iso, Functor.mapIso_trans,
+      Iso.trans_assoc]
     rfl
 
 end TauCeti.BicategoryInductionData
