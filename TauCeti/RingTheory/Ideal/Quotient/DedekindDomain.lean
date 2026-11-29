@@ -95,7 +95,9 @@ theorem _root_.IsCoprime.exists_quotientMk_lifts {I : Ideal R} {a c : R ⧸ I}
   refine ⟨x + i, y, by rw [map_add, eq_zero_iff_mem.mpr hi, add_zero], rfl, ?_⟩
   have hcop : IsCoprime y x' :=
     Ideal.Quotient.isUnit_mk_span_singleton_iff.mp (hx' ▸ w.isUnit)
-  rw [show x + i = x' + y * -t by linear_combination hti]
+  -- The lift `x + i` is `x'` shifted by a multiple of `y`, so it is coprime to `y` as `x'` is.
+  have hxi : x + i = x' + y * -t := by linear_combination hti
+  rw [hxi]
   exact (IsCoprime.add_mul_left_right_iff.mpr hcop).symm
 
 end TauCeti

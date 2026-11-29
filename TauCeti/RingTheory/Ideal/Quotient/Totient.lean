@@ -29,8 +29,8 @@ field is `R ⧸ P` (`Ideal.card_residueField_quotient_pow`). This file counts it
 `#(R ⧸ P ^ e)ˣ · #(R ⧸ P) = #(R ⧸ P ^ e) · (#(R ⧸ P) - 1)`, where `#` is `Nat.card`. This is the
 local step of Euler's totient for ideals. When `R ⧸ P ^ e` is finite it is the unit count
 `TauCeti.IsLocalRing.card_residueField_mul_card_units` of a finite local ring with residue field
-`R ⧸ P`; when it is infinite both sides vanish. In the same way, when `R ⧸ P ^ e` is finite, the
-unimodular vectors `v : ι → R ⧸ P ^ e` with `n` coordinates satisfy
+`R ⧸ P`; when it is infinite both sides vanish. In the same way the unimodular vectors
+`v : ι → R ⧸ P ^ e` with `n` coordinates satisfy
 `#{v unimodular} · #(R ⧸ P)ⁿ = #(R ⧸ P ^ e)ⁿ · (#(R ⧸ P)ⁿ - 1)`; for `n = 2` these are the bottom
 rows of `GL₂(R ⧸ P ^ e)`, which count the cosets of the congruence level `K₁(P ^ e)`.
 
@@ -42,7 +42,7 @@ rows of `GL₂(R ⧸ P ^ e)`, which count the cosets of the congruence level `K�
   #(R ⧸ P ^ e) · (#(R ⧸ P) - 1)` for a maximal ideal `P` and `e ≠ 0`, with no finiteness
   hypothesis.
 * `Ideal.card_isUnimodular_quotient_pow_mul_card_quotient_pow`: the count of unimodular vectors
-  over a finite quotient `R ⧸ P ^ e`.
+  over `R ⧸ P ^ e`, again with no finiteness hypothesis.
 -/
 
 public section
@@ -116,17 +116,42 @@ theorem card_units_quotient_pow_mul_card_quotient (P : Ideal R) [P.IsMaximal] {e
     fun x y hxy ↦ by simpa using congrArg Units.val hxy
   exact .inl Nat.card_eq_zero_of_infinite
 
-/-- **Unimodular vectors modulo a prime power.** For a maximal ideal `P` with `R ⧸ P ^ e` finite,
-`e ≠ 0`, and a finite index type `ι` with `n` elements,
-`#{v : ι → R ⧸ P ^ e | v unimodular} · #(R ⧸ P)ⁿ = #(R ⧸ P ^ e)ⁿ · (#(R ⧸ P)ⁿ - 1)`. A vector is
-unimodular exactly when one of its coordinates lies outside `P`. -/
+/-- **Unimodular vectors modulo a prime power.** For a maximal ideal `P`, `e ≠ 0`, and a finite
+index type `ι` with `n` elements,
+`#{v : ι → R ⧸ P ^ e | v unimodular} · #(R ⧸ P)ⁿ = #(R ⧸ P ^ e)ⁿ · (#(R ⧸ P)ⁿ - 1)`, where `#` is
+`Nat.card`, which is `0` on infinite types. A vector is unimodular exactly when one of its
+coordinates lies outside `P`. When `R ⧸ P ^ e` is infinite both sides are `0`. -/
 theorem card_isUnimodular_quotient_pow_mul_card_quotient_pow (P : Ideal R) [P.IsMaximal]
-    {e : ℕ} (he : e ≠ 0) [Finite (R ⧸ P ^ e)] (ι : Type*) [Fintype ι] :
+    {e : ℕ} (he : e ≠ 0) (ι : Type*) [Fintype ι] :
     Nat.card {v : ι → R ⧸ P ^ e // Module.IsUnimodular (R ⧸ P ^ e) v} *
         Nat.card (R ⧸ P) ^ Fintype.card ι =
       Nat.card (R ⧸ P ^ e) ^ Fintype.card ι * (Nat.card (R ⧸ P) ^ Fintype.card ι - 1) := by
+  classical
   have := isLocalRing_quotient_pow P he
-  rw [mul_comm, ← card_residueField_quotient_pow P (e := e)]
-  exact TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular _ ι
+  obtain hfin | hinf := finite_or_infinite (R ⧸ P ^ e)
+  · rw [mul_comm, ← card_residueField_quotient_pow P (e := e)]
+    exact TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular _ ι
+  obtain hι | hι := isEmpty_or_nonempty ι
+  · -- With no coordinates, no vector is unimodular, and both sides are `0`.
+    have : IsEmpty {v : ι → R ⧸ P ^ e // Module.IsUnimodular (R ⧸ P ^ e) v} :=
+      ⟨fun v ↦ by simpa using TauCeti.Module.isUnimodular_iff_exists_isUnit.mp v.property⟩
+    simp
+  -- Otherwise the right side is `0`, and the left side vanishes by the unit count: either
+  -- `R ⧸ P` is infinite, or the units are, and then so are the vectors with a unit coordinate.
+  obtain ⟨i⟩ := id hι
+  rw [Nat.card_eq_zero_of_infinite (α := R ⧸ P ^ e), zero_pow Fintype.card_ne_zero, zero_mul,
+    mul_eq_zero]
+  have h := card_units_quotient_pow_mul_card_quotient P he
+  rw [Nat.card_eq_zero_of_infinite (α := R ⧸ P ^ e), zero_mul, mul_eq_zero] at h
+  obtain h | h := h
+  · have : Infinite (R ⧸ P ^ e)ˣ :=
+      (Nat.card_eq_zero.mp h).resolve_left (not_isEmpty_of_nonempty _)
+    have : Infinite {v : ι → R ⧸ P ^ e // Module.IsUnimodular (R ⧸ P ^ e) v} :=
+      Infinite.of_injective
+        (fun u : (R ⧸ P ^ e)ˣ ↦ ⟨Pi.single i (u : R ⧸ P ^ e),
+          IsUnit.isUnimodular_pi (i := i) (by simp)⟩)
+        fun u w huw ↦ Units.ext (by simpa using congrFun (congrArg Subtype.val huw) i)
+    exact .inl Nat.card_eq_zero_of_infinite
+  · exact .inr (by rw [h, zero_pow Fintype.card_ne_zero])
 
 end Ideal

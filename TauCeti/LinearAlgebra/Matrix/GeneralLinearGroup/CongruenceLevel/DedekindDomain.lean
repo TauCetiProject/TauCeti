@@ -26,8 +26,9 @@ determinant one. So the bottom row modulo `I` identifies the right cosets of `K�
 unimodular rows of `(A ⧸ I)²` and those of `K₀(I)` with the projective line `ℙ¹(A ⧸ I)`
 (`TauCeti.GL2K1.index_eq_card`, `TauCeti.GL2K0.index_eq_card`), as over a local ring.
 
-When `A ⧸ I` is finite, with `N = Ideal.absNorm` and the products running over the height-one
-primes `𝔭 ∣ I`, counting unimodular rows and units through the Chinese remainder theorem gives
+When `A` is infinite and `A ⧸ I` is finite, with `N = Ideal.absNorm` and the products running over
+the height-one primes `𝔭 ∣ I`, counting unimodular rows and units through the Chinese remainder
+theorem gives
 
 * `[GL₂(A) : K₁(I)] = N I ^ 2 · ∏_{𝔭 ∣ I} (1 - N 𝔭 ^ (-2))`, Jordan's totient `J₂(I)`, and
 * `[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∣ I} (1 + (N 𝔭)⁻¹) = #ℙ¹(A ⧸ I)`,
@@ -84,8 +85,8 @@ theorem exists_bottomRowMod_eq_of_isDedekindDomain {v : Fin 2 → A ⧸ I}
 
 variable [Infinite A] [Finite (A ⧸ I)] {S : Finset (HeightOneSpectrum A)}
 
-/-- **The index of `K₁(I)`** over a Dedekind domain with finite quotient `A ⧸ I`: if `S` is the
-set of height-one primes dividing `I`, then
+/-- **The index of `K₁(I)`** over an infinite Dedekind domain with finite quotient `A ⧸ I`: if `S`
+is the set of height-one primes dividing `I`, then
 `[GL₂(A) : K₁(I)] · ∏_{𝔭 ∈ S} N 𝔭 ^ 2 = N I ^ 2 · ∏_{𝔭 ∈ S} (N 𝔭 ^ 2 - 1)`, where
 `N = Ideal.absNorm`. The index is the number of unimodular rows of `(A ⧸ I)²`. -/
 theorem GL2K1.index_mul_prod_absNorm_sq (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
@@ -97,8 +98,8 @@ theorem GL2K1.index_mul_prod_absNorm_sq (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I
   simpa only [Fintype.card_fin] using
     Ideal.card_isUnimodular_quotient_mul_prod_absNorm_pow I hS (Fin 2)
 
-/-- **The index of `K₀(I)`** over a Dedekind domain with finite quotient `A ⧸ I`: if `S` is the
-set of height-one primes dividing `I`, then
+/-- **The index of `K₀(I)`** over an infinite Dedekind domain with finite quotient `A ⧸ I`: if `S`
+is the set of height-one primes dividing `I`, then
 `[GL₂(A) : K₀(I)] · ∏_{𝔭 ∈ S} N 𝔭 = N I · ∏_{𝔭 ∈ S} (N 𝔭 + 1)`, where `N = Ideal.absNorm`. This
 is the number of points of `ℙ¹(A ⧸ I)`; for the form with the factors `1 + (N 𝔭)⁻¹` in a field,
 see `TauCeti.GL2K0.index_eq_absNorm_mul_prod`. -/
@@ -128,9 +129,10 @@ theorem GL2K0.index_mul_prod_absNorm (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
         rw [h1, Finset.prod_congr rfl fun v _ ↦ hsq (absNorm v.asIdeal), Finset.prod_mul_distrib]
         ring
 
-/-- **The index of `K₀(I)`** over a Dedekind domain with finite quotient `A ⧸ I`: if `S` is the
-set of height-one primes dividing `I`, then `[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∈ S} (1 + (N 𝔭)⁻¹)` in
-any field of characteristic zero, where `N = Ideal.absNorm`. For `A = ℤ` this is the index
+/-- **The index of `K₀(I)`** over an infinite Dedekind domain with finite quotient `A ⧸ I`: if `S`
+is the set of height-one primes dividing `I`, then
+`[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∈ S} (1 + (N 𝔭)⁻¹)` in any field of characteristic zero, where
+`N = Ideal.absNorm`. For `A = ℤ` this is the index
 `N ∏_{p ∣ N} (1 + 1/p)` of `Γ₀(N)`; the identity in `ℕ`, free of inverses, is
 `TauCeti.GL2K0.index_mul_prod_absNorm`. -/
 theorem GL2K0.index_eq_absNorm_mul_prod {F : Type*} [Field F] [CharZero F]
