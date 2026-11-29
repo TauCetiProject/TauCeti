@@ -81,6 +81,10 @@ example {J : Type*} [Category J] [HasColimitsOfShape J AddCommGrpCat.{w}] :
 
 namespace ModCat
 
+/-- Finite products in the abelian category of additive modules are biproducts. -/
+instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
+  HasFiniteBiproducts.of_hasFiniteProducts
+
 /-- Precomposition with `unopUnop` identifies modules over `C` and `Cᵒᵖᵒᵖ`, by applying
 `Equivalence.additiveCongrLeft` to the double-opposite equivalence. The reindexed module at
 `op (op X)` has the same underlying group as the original module at `X : Cᵒᵖ`. -/
