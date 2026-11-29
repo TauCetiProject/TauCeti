@@ -43,6 +43,8 @@ roots of unity of absolute value `√2`.
 * `Complex.im_three_add_four_I_div_five_zpow_ne_zero`: no nonzero integer power of `(3 + 4i) / 5`
   is real (in particular, `(3 + 4i) / 5` is not a root of unity).
 * `Complex.two_add_I_div_two_sub_I`: in `ℂ`, `(2 + i) / (2 - i) = (3 + 4i) / 5`.
+* `Complex.eq_zero_of_five_cpow_eq_conj_zpow`: `5 ^ (-m / 2) = (conj (2 ± i)) ^ (-m)` forces
+  `m = 0`.
 
 ## References
 
@@ -204,5 +206,48 @@ theorem two_add_I_div_two_sub_I :
   have hne : (2 : ℂ) - I ≠ 0 := fun h ↦ by simpa using congrArg im h
   rw [div_eq_div_iff hne (by norm_num)]
   linear_combination 4 * I_sq
+
+/-- If `z = 2 ± i` and `5 ^ (-m / 2) = (conj z) ^ (-m)` in `ℂ`, then `m = 0`: squaring forces
+`((conj z) ^ 2 / 5) ^ m = 1`, whereas `(conj z) ^ 2 / 5 = ((3 + 4i) / 5) ^ (±1)` has no nonzero
+real integer power (`im_three_add_four_I_div_five_zpow_ne_zero`). -/
+theorem eq_zero_of_five_cpow_eq_conj_zpow {z : ℂ} (hz : z = 2 + I ∨ z = 2 - I) {m : ℤ}
+    (heq : (5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ) = (starRingEnd ℂ z) ^ (-m)) : m = 0 := by
+  have h5sq : ((5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ)) ^ 2 = (5 : ℂ) ^ (-m) := by
+    rw [← ofReal_ofNat, ← ofReal_cpow (by norm_num), sq, ← ofReal_mul,
+      ← Real.rpow_add (by norm_num)]
+    have hexp : -((m : ℝ) / 2) + -((m : ℝ) / 2) = ((-m : ℤ) : ℝ) := by push_cast; ring
+    rw [hexp, Real.rpow_intCast]
+    push_cast
+    rfl
+  have hcsq : ((starRingEnd ℂ z) ^ (-m)) ^ 2 = (starRingEnd ℂ z) ^ (-(2 * m)) := by
+    rw [← zpow_natCast, ← zpow_mul]
+    congr 1
+    push_cast
+    ring
+  have hsq : (5 : ℂ) ^ (-m) = (starRingEnd ℂ z) ^ (-(2 * m)) := by rw [← h5sq, ← hcsq, heq]
+  by_contra hm
+  have hpow : (starRingEnd ℂ z) ^ (2 * m) = (5 : ℂ) ^ m := by
+    have := congrArg Inv.inv hsq
+    simpa only [← zpow_neg, neg_neg] using this.symm
+  have hratio : ((starRingEnd ℂ z) ^ 2 / 5) ^ m = 1 := by
+    rw [div_zpow, ← zpow_natCast, ← zpow_mul, Nat.cast_ofNat, hpow,
+      div_self (zpow_ne_zero _ (by norm_num))]
+  have h34_inv : (((3 : ℂ) - 4 * I) / 5) = (((3 : ℂ) + 4 * I) / 5)⁻¹ := by
+    rw [inv_div, div_eq_div_iff (by norm_num) (fun h0 ↦ by simpa using congrArg re h0)]
+    linear_combination -16 * I_sq
+  rcases hz with rfl | rfl
+  · have hbase : (starRingEnd ℂ (2 + I)) ^ 2 / 5 = (((3 : ℂ) + 4 * I) / 5)⁻¹ := by
+      rw [map_add, map_ofNat, conj_I, ← h34_inv]
+      have : ((2 : ℂ) + -I) ^ 2 = 3 - 4 * I := by linear_combination I_sq
+      rw [this]
+    rw [hbase, inv_zpow, ← zpow_neg] at hratio
+    exact im_three_add_four_I_div_five_zpow_ne_zero (neg_ne_zero.mpr hm)
+      (by rw [hratio, one_im])
+  · have hbase : (starRingEnd ℂ (2 - I)) ^ 2 / 5 = ((3 : ℂ) + 4 * I) / 5 := by
+      rw [map_sub, map_ofNat, conj_I, sub_neg_eq_add]
+      have : ((2 : ℂ) + I) ^ 2 = 3 + 4 * I := by linear_combination I_sq
+      rw [this]
+    rw [hbase] at hratio
+    exact im_three_add_four_I_div_five_zpow_ne_zero hm (by rw [hratio, one_im])
 
 end Complex

@@ -42,6 +42,8 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
   quadratic-field API;
 * `IsPrimitiveRoot.apply_intCast_add_intCast_mul_toInteger_of_four`: any ring-homomorphism-like
   map `σ` of `ℤ[i]` cubing the fourth roots of unity sends `a + b i` to `a - b i`;
+* `IsPrimitiveRoot.map_coe_intCast_add_intCast_mul_toInteger_of_four`: any ring homomorphism
+  `τ : K →+* L` sends `(a + b i : 𝓞 K)` to `a + b * τ ζ`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_four`: the norm of `a + b i` is
   `a² + b²`;
 * `IsPrimitiveRoot.odd_norm_intCast_add_intCast_mul_toInteger_iff_of_four`: the norm of `a + b i`
@@ -141,6 +143,13 @@ theorem apply_intCast_add_intCast_mul_toInteger_of_four
   have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
   rw [map_add, map_mul, map_intCast, map_intCast, hσ _ hζ.toInteger_isPrimitiveRoot.pow_eq_one]
   linear_combination ((b : 𝓞 K) * hζ.toInteger) * hsq
+
+omit [NumberField K] in
+/-- Any ring homomorphism `τ : K →+* L` maps `(a + b * i : 𝓞 K)` to `a + b * τ ζ`. -/
+theorem map_coe_intCast_add_intCast_mul_toInteger_of_four {L : Type*} [Ring L]
+    (τ : K →+* L) (a b : ℤ) :
+    τ (((a : 𝓞 K) + b * hζ.toInteger : 𝓞 K) : K) = a + b * τ ζ := by
+  simp [RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger]
 
 variable [IsCyclotomicExtension {4} ℚ K]
 

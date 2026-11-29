@@ -33,10 +33,10 @@ The coordinate maps `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord` and
 `NumberField.InfinitePlace.continuous_ideleInfiniteCoord` records continuity of the infinite
 coordinate maps, and `NumberField.InfinitePlace.ideleComplexCoord` bundles the continuous
 projection to `ℂˣ` at any complex infinite place together with its coercion, principal-idele,
-archimedean-local, and finite-local evaluation rules. `NumberField.IdeleGroup.ext` determines an
-idele by equality of all these coordinates. The constructor
-`TauCeti.GlobalNumberFields.ideleOfUnits` assembles local units that are integral units at almost
-every finite place; `TauCeti.GlobalNumberFields.ideleFiniteCoord_ideleOfUnits` and
+archimedean-local, finite-local, and finite-idele evaluation rules.
+`NumberField.IdeleGroup.ext` determines an idele by equality of all these coordinates. The
+constructor `TauCeti.GlobalNumberFields.ideleOfUnits` assembles local units that are integral
+units at almost every finite place; `TauCeti.GlobalNumberFields.ideleFiniteCoord_ideleOfUnits` and
 `TauCeti.GlobalNumberFields.ideleInfiniteCoord_ideleOfUnits` recover those units.
 
 The embeddings of the units of the completions, at the infinite and at the finite places, into
@@ -256,6 +256,15 @@ theorem NumberField.InfinitePlace.ideleInfiniteCoord_ofAdicCompletion
     rw [InfinitePlace.coe_ideleInfiniteCoord]
     rfl
 
+/-- The infinite coordinates of an idele with trivial infinite components are trivial. -/
+@[simp]
+theorem NumberField.InfinitePlace.ideleInfiniteCoord_ofFiniteIdele
+    (w : InfinitePlace K) (a : (FiniteAdeleRing R K)ˣ) :
+    w.ideleInfiniteCoord (IdeleGroup.ofFiniteIdele R K a) = 1 :=
+  Units.ext <| by
+    rw [coe_ideleInfiniteCoord, IdeleGroup.coe_ofFiniteIdele]
+    rfl
+
 /-- At its own place, the infinite coordinate of an idele concentrated at an infinite place `w`
 is the given unit of `K_w`. -/
 @[simp]
@@ -469,6 +478,15 @@ theorem NumberField.InfinitePlace.ideleComplexCoord_ofAdicCompletion {w : Infini
     w.ideleComplexCoord (R := R) hw (IdeleGroup.ofAdicCompletion R K v u) = 1 := by
   apply Units.ext
   rw [coe_ideleComplexCoord, ideleInfiniteCoord_ofAdicCompletion, Units.val_one, Units.val_one,
+    map_one]
+
+/-- On an idele with trivial infinite components, the complex coordinate at `w` is `1`. -/
+@[simp]
+theorem NumberField.InfinitePlace.ideleComplexCoord_ofFiniteIdele {w : InfinitePlace K}
+    (hw : w.IsComplex) (a : (FiniteAdeleRing R K)ˣ) :
+    w.ideleComplexCoord (R := R) hw (IdeleGroup.ofFiniteIdele R K a) = 1 := by
+  apply Units.ext
+  rw [coe_ideleComplexCoord, ideleInfiniteCoord_ofFiniteIdele, Units.val_one, Units.val_one,
     map_one]
 
 end ComplexCoord

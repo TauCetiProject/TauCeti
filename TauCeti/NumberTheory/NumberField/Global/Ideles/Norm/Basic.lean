@@ -152,15 +152,6 @@ theorem IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_prod_ofAdicCompletio
   · exact Finset.prod_eq_one fun v hv ↦
       v'.ideleFiniteCoord_ofAdicCompletion_of_ne (ne_of_mem_of_not_mem hv hv').symm (u v)
 
-/-- The infinite coordinates of an idele with trivial infinite components are trivial. -/
-@[simp]
-theorem NumberField.InfinitePlace.ideleInfiniteCoord_ofFiniteIdele
-    (w : InfinitePlace K) (a : (FiniteAdeleRing R K)ˣ) :
-    w.ideleInfiniteCoord (IdeleGroup.ofFiniteIdele R K a) = 1 :=
-  Units.ext <| by
-    rw [coe_ideleInfiniteCoord, IdeleGroup.coe_ofFiniteIdele]
-    rfl
-
 /-- The finite coordinate of an idele built from a finite idele is its original coordinate. -/
 @[simp]
 theorem IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele

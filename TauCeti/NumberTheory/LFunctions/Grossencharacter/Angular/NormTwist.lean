@@ -41,9 +41,11 @@ This explicit nonreal value has two consequences:
 * `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_two_add_toInteger_eq_inv_prod`,
   `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_two_add_toInteger_ne_prod`: positive and
   negative halves of Hecke's unit-relation sign check at `2 + ζ`.
-* `TauCeti.LFunctions.angularGrossencharacter_not_isNormTwist`: for `k ≠ 0`, the unitary ideal
-  weight of any unramified presentation satisfying `χ.infinityType τ = -(2 * k)` and the
-  principal-ideal angular formula is not an imaginary norm twist on good ideals.
+* `TauCeti.LFunctions.not_isNormTwist_angularGrossencharacter`,
+  `TauCeti.LFunctions.angularGrossencharacter_not_isNormTwist`: for `k ≠ 0`, the unitary ideal
+  weight of `angularGrossencharacter F k` (and of any unramified presentation satisfying
+  `χ.infinityType τ = -(2 * k)` and the principal-ideal angular formula) is not an imaginary norm
+  twist on good ideals.
 
 ## References
 
@@ -83,7 +85,7 @@ theorem unitaryWeight_angularGrossencharacter_two_add_toInteger_of_embedding_eq_
   rw [unitaryWeight_angularGrossencharacter_span_singleton k w
     (GaussianRationals.two_add_ne_zero hζ.minpoly_toInteger_eq_X_sq_add_one)]
   have hτα : w.val.embedding (((2 : 𝓞 F) + hζ.toInteger : 𝓞 F) : F) = 2 + Complex.I := by
-    simp [RingOfIntegers.coe_eq_algebraMap, map_ofNat, hζ.coe_toInteger, hτ]
+    simpa [hτ] using hζ.map_coe_intCast_add_intCast_mul_toInteger_of_four w.val.embedding 2 1
   have hconj : starRingEnd ℂ (2 + Complex.I) = 2 - Complex.I := by
     simp [map_ofNat, sub_eq_add_neg]
   rw [hτα, hconj, Complex.two_add_I_div_two_sub_I]
@@ -100,7 +102,8 @@ theorem unitaryWeight_angularGrossencharacter_two_add_toInteger_of_embedding_eq_
   rw [unitaryWeight_angularGrossencharacter_span_singleton k w
     (GaussianRationals.two_add_ne_zero hζ.minpoly_toInteger_eq_X_sq_add_one)]
   have hτα : w.val.embedding (((2 : 𝓞 F) + hζ.toInteger : 𝓞 F) : F) = 2 - Complex.I := by
-    simp [RingOfIntegers.coe_eq_algebraMap, map_ofNat, hζ.coe_toInteger, hτ, sub_eq_add_neg]
+    simpa [hτ, ← sub_eq_add_neg] using
+      hζ.map_coe_intCast_add_intCast_mul_toInteger_of_four w.val.embedding 2 1
   have hconj : starRingEnd ℂ (2 - Complex.I) = 2 + Complex.I := by
     simp [map_ofNat]
   have h2I_inv : (2 - Complex.I) / (2 + Complex.I) = (((3 : ℂ) + 4 * Complex.I) / 5)⁻¹ := by
@@ -182,7 +185,11 @@ theorem unitaryWeight_angularGrossencharacter_two_add_toInteger_ne_prod {F : Typ
     exact congrArg (wval * ·) (hinv.trans (congrArg Inv.inv heq.symm))
   exact unitaryWeight_angularGrossencharacter_two_add_toInteger_sq_ne_one hζ hk hsq1
 
-private theorem not_isNormTwist_angularGrossencharacter
+/-- **For `k ≠ 0`, `angularGrossencharacter F k` is not an imaginary norm twist on good ideals.**
+The conjugate Gaussian primes `(2 + i)` and `(2 - i)` both have absolute norm `5` and multiply to
+`(5)`, on which the angular weight is `1`, whereas the square of the weight at `(2 + i)` is
+nonreal. -/
+theorem not_isNormTwist_angularGrossencharacter
     (F : Type*) [Field F] [NumberField F] [IsCyclotomicExtension {4} ℚ F] {k : ℤ} (hk : k ≠ 0)
     (u : ℝ) :
     ¬ TauCeti.MultiplicativeIdealWeight.IsNormTwistOnGood

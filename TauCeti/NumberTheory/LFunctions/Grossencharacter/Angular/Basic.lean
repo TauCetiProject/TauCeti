@@ -11,6 +11,7 @@ import TauCeti.NumberTheory.LFunctions.Grossencharacter.Compatibility
 import TauCeti.NumberTheory.LFunctions.Grossencharacter.Conductor
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
+import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Splitting
 import TauCeti.RingTheory.RootsOfUnity.Complex
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
@@ -366,8 +367,11 @@ theorem unitaryWeight_angularGrossencharacter_span_singleton_eq_inv_prod {F : Ty
     (angularGrossencharacter F k).unitaryWeight.val (Ideal.span {α}) =
       (∏ τ : F →+* ℂ, τ (α : F) ^ (angularGrossencharacter F k).infinityType τ)⁻¹ := by
   let x : Fˣ := Units.mk0 (algebraMap (𝓞 F) F α) (RingOfIntegers.coe_ne_zero_iff.mpr hα)
-  exact (angularGrossencharacter F k).compatibility_inv_of_idealShift_eq_zero
-    (idealShift_angularGrossencharacter F k) x (isCongrOne_one x) α rfl
+  have hx : (x : F) = algebraMap (𝓞 F) F α := Units.val_mk0 _
+  have hcomp := (angularGrossencharacter F k).compatibility_inv_of_idealShift_eq_zero
+    (idealShift_angularGrossencharacter F k) x (isCongrOne_one x) α hx.symm
+  rw [hx, ← RingOfIntegers.coe_eq_algebraMap] at hcomp
+  exact hcomp
 
 open Classical in
 /-- **Ideal-side value on principal ideals**: for any nonzero `α ∈ 𝓞 F` and the complex place `w`
@@ -418,69 +422,6 @@ theorem eq_angularGrossencharacter_iff {F : Type*} [Field F] [NumberField F]
         (h2.trans (infinityType_angularGrossencharacter_conjugate k w).symm))
 
 open Classical in
-private theorem idealShift_eq_neg_half_add_infinityType {F : Type*} [Field F] [NumberField F]
-    [IsCyclotomicExtension {4} ℚ F] (χ : Grossencharacter F (Modulus.one F)) (τ : F →+* ℂ) :
-    χ.idealShift =
-      -(((χ.infinityType τ + χ.infinityType (ComplexEmbedding.conjugate τ) : ℤ) : ℝ) / 2) := by
-  let w := complexPlaceFour F
-  have hsum : χ.infinityType w.val.embedding +
-      χ.infinityType (ComplexEmbedding.conjugate w.val.embedding) =
-      χ.infinityType τ + χ.infinityType (ComplexEmbedding.conjugate τ) := by
-    rcases w.val.embedding_eq_or_eq_conjugate (Subsingleton.elim (InfinitePlace.mk τ) w.val) with
-      rfl | rfl
-    · rfl
-    · simp [add_comm]
-  have hce := ((ContinuousInfinityType.agreesOnIdentityComponent_iff _ _).mp
-    χ.agreesOnIdentityComponent).2.1
-  have hre := congrArg Complex.re (congrFun hce w)
-  rw [HeckeCharacter.re_complexExponent_infinityType,
-    AlgebraicInfinityType.toContinuous_complexExponent, ← Int.cast_add, hsum,
-    Complex.intCast_re] at hre
-  rw [Grossencharacter.idealShift_def]
-  linarith
-
-private theorem eq_zero_of_five_cpow_eq_conj_zpow {z : ℂ}
-    (hz : z = 2 + Complex.I ∨ z = 2 - Complex.I) {m : ℤ}
-    (heq : (5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ) = (starRingEnd ℂ z) ^ (-m)) : m = 0 := by
-  have h5sq : ((5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ)) ^ 2 = (5 : ℂ) ^ (-m) := by
-    rw [← Complex.ofReal_ofNat, ← Complex.ofReal_cpow (by norm_num), sq, ← Complex.ofReal_mul,
-      ← Real.rpow_add (by norm_num)]
-    have hexp : -((m : ℝ) / 2) + -((m : ℝ) / 2) = ((-m : ℤ) : ℝ) := by push_cast; ring
-    rw [hexp, Real.rpow_intCast]
-    push_cast
-    rfl
-  have hcsq : ((starRingEnd ℂ z) ^ (-m)) ^ 2 = (starRingEnd ℂ z) ^ (-(2 * m)) := by
-    rw [← zpow_natCast, ← zpow_mul]
-    congr 1
-    push_cast
-    ring
-  have hsq : (5 : ℂ) ^ (-m) = (starRingEnd ℂ z) ^ (-(2 * m)) := by rw [← h5sq, ← hcsq, heq]
-  by_contra hm
-  have hpow : (starRingEnd ℂ z) ^ (2 * m) = (5 : ℂ) ^ m := by
-    have := congrArg Inv.inv hsq
-    simpa only [← zpow_neg, neg_neg] using this.symm
-  have hratio : ((starRingEnd ℂ z) ^ 2 / 5) ^ m = 1 := by
-    rw [div_zpow, ← zpow_natCast, ← zpow_mul, Nat.cast_ofNat, hpow,
-      div_self (zpow_ne_zero _ (by norm_num))]
-  have h34_inv : (((3 : ℂ) - 4 * Complex.I) / 5) = (((3 : ℂ) + 4 * Complex.I) / 5)⁻¹ := by
-    rw [inv_div, div_eq_div_iff (by norm_num) (fun h0 ↦ by simpa using congrArg Complex.re h0)]
-    linear_combination -16 * Complex.I_sq
-  rcases hz with rfl | rfl
-  · have hbase : (starRingEnd ℂ (2 + Complex.I)) ^ 2 / 5 = (((3 : ℂ) + 4 * Complex.I) / 5)⁻¹ := by
-      rw [map_add, map_ofNat, Complex.conj_I, ← h34_inv]
-      have : ((2 : ℂ) + -Complex.I) ^ 2 = 3 - 4 * Complex.I := by linear_combination Complex.I_sq
-      rw [this]
-    rw [hbase, inv_zpow, ← zpow_neg] at hratio
-    exact Complex.im_three_add_four_I_div_five_zpow_ne_zero (neg_ne_zero.mpr hm)
-      (by rw [hratio, Complex.one_im])
-  · have hbase : (starRingEnd ℂ (2 - Complex.I)) ^ 2 / 5 = ((3 : ℂ) + 4 * Complex.I) / 5 := by
-      rw [map_sub, map_ofNat, Complex.conj_I, sub_neg_eq_add]
-      have : ((2 : ℂ) + Complex.I) ^ 2 = 3 + 4 * Complex.I := by linear_combination Complex.I_sq
-      rw [this]
-    rw [hbase] at hratio
-    exact Complex.im_three_add_four_I_div_five_zpow_ne_zero hm (by rw [hratio, Complex.one_im])
-
-open Classical in
 private theorem infinityType_conjugate_eq_of_infinityType_of_unitaryWeight {F : Type*} [Field F]
     [NumberField F] [IsCyclotomicExtension {4} ℚ F] {χ : Grossencharacter F (Modulus.one F)}
     {τ : F →+* ℂ} {k : ℤ} (hτ : χ.infinityType τ = -(2 * k))
@@ -497,17 +438,20 @@ private theorem infinityType_conjugate_eq_of_infinityType_of_unitaryWeight {F : 
     · simpa [τ', ComplexEmbedding.involutive_conjugate F] using
         w.property.embedding_ne_conjugate.symm
   let m : ℤ := χ.infinityType τ + χ.infinityType τ'
-  have hshift : χ.idealShift = -((m : ℝ) / 2) := idealShift_eq_neg_half_add_infinityType χ τ
+  have hshift : χ.idealShift = -((m : ℝ) / 2) := by
+    rw [χ.idealShift_eq_neg_half_add_infinityType w]
+    rcases hτ_cases with rfl | rfl
+    · rfl
+    · simp [m, τ', add_comm]
   have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ F
   let α : 𝓞 F := (2 : 𝓞 F) + hζ.toInteger
-  have hnormZ : Algebra.norm ℤ α = 5 := by
-    simpa [α] using hζ.norm_intCast_add_intCast_mul_toInteger_of_four 2 1
-  have hα0 : α ≠ 0 := fun h ↦ by simp [h] at hnormZ
-  have hNα : Ideal.absNorm (Ideal.span {α}) = 5 := by
-    rw [Ideal.absNorm_span_singleton, hnormZ]
-    decide
+  have hα0 : α ≠ 0 := GaussianRationals.two_add_ne_zero hζ.minpoly_toInteger_eq_X_sq_add_one
+  have hNα : Ideal.absNorm (Ideal.span {α}) = 5 :=
+    GaussianRationals.absNorm_span_two_add hζ.minpoly_toInteger_eq_X_sq_add_one
+      (IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ)
   let x : Fˣ := Units.mk0 (algebraMap (𝓞 F) F α) (RingOfIntegers.coe_ne_zero_iff.mpr hα0)
-  have hcomp := χ.compatibility_inv x (isCongrOne_one x) α rfl
+  have hx : (x : F) = algebraMap (𝓞 F) F α := Units.val_mk0 _
+  have hcomp := χ.compatibility_inv x (isCongrOne_one x) α hx.symm
   rw [hχ α hα0, hNα, Nat.cast_ofNat] at hcomp
   have huniv : (Finset.univ : Finset (F →+* ℂ)) = {τ, τ'} := by
     rcases hτ_cases with rfl | rfl
@@ -517,16 +461,17 @@ private theorem infinityType_conjugate_eq_of_infinityType_of_unitaryWeight {F : 
       simp [τ', or_comm]
   have hprod : (∏ σ : F →+* ℂ, σ (x : F) ^ χ.infinityType σ) =
       τ (α : F) ^ (-(2 * k)) * (starRingEnd ℂ (τ (α : F))) ^ (2 * k + m) := by
-    rw [huniv, Finset.prod_pair hne, ComplexEmbedding.conjugate_coe_eq]
+    rw [huniv, Finset.prod_pair hne, ComplexEmbedding.conjugate_coe_eq, hx,
+      ← RingOfIntegers.coe_eq_algebraMap]
     have hτ' : χ.infinityType τ' = 2 * k + m := by omega
     rw [hτ, hτ']
-    rfl
   rw [hprod] at hcomp
   have hτα_cases : τ (α : F) = 2 + Complex.I ∨ τ (α : F) = 2 - Complex.I := by
     rcases Complex.isPrimitiveRoot_four_iff.mp (hζ.map_of_injective τ.injective) with hI | hnegI
-    · exact Or.inl (by simp [α, RingOfIntegers.coe_eq_algebraMap, map_ofNat, hζ.coe_toInteger, hI])
-    · exact Or.inr (by simp [α, RingOfIntegers.coe_eq_algebraMap, map_ofNat, hζ.coe_toInteger,
-        hnegI, sub_eq_add_neg])
+    · exact Or.inl (by simpa [α, hI] using
+        hζ.map_coe_intCast_add_intCast_mul_toInteger_of_four τ 2 1)
+    · exact Or.inr (by simpa [α, hnegI, ← sub_eq_add_neg] using
+        hζ.map_coe_intCast_add_intCast_mul_toInteger_of_four τ 2 1)
   have hτα_ne : τ (α : F) ≠ 0 := fun h ↦ by
     rcases hτα_cases with h' | h' <;> rw [h'] at h <;> simpa using congrArg Complex.re h
   have hconj_ne : starRingEnd ℂ (τ (α : F)) ≠ 0 := star_ne_zero.mpr hτα_ne
@@ -540,7 +485,7 @@ private theorem infinityType_conjugate_eq_of_infinityType_of_unitaryWeight {F : 
     rw [hrhs] at hcomp
     exact mul_left_cancel₀ (zpow_ne_zero _ (div_ne_zero hτα_ne hconj_ne)) hcomp
   rw [hshift] at hcancel
-  have hm0 : m = 0 := eq_zero_of_five_cpow_eq_conj_zpow hτα_cases (by simpa using hcancel)
+  have hm0 : m = 0 := Complex.eq_zero_of_five_cpow_eq_conj_zpow hτα_cases (by simpa using hcancel)
   dsimp [m, τ'] at hm0
   omega
 

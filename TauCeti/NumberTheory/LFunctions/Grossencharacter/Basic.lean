@@ -86,6 +86,8 @@ L-function `Grossencharacter.lFunctionC` is the canonical meromorphic continuati
   `TauCeti.LFunctions.Grossencharacter.mk_finiteConductor_dvd`: the finite conductor of the
   presented character divides the finite part of the modulus.
 * `TauCeti.LFunctions.Grossencharacter.toHeckeCharacter_primeIdele`: the value at a prime idele.
+* `TauCeti.LFunctions.Grossencharacter.idealShift_eq_neg_half_add_infinityType`: the ideal-side
+  shift equals minus half the sum of the two conjugate algebraic exponents at any complex place.
 * `TauCeti.LFunctions.Grossencharacter.infinityType_unitaryPart`: the infinity type of the unitary
   part has vanishing real and complex modulus exponents.
 * `TauCeti.LFunctions.Grossencharacter.lFunctionC_ofRayClassCharacter`: the presented L-function
@@ -444,6 +446,21 @@ theorem idealShift_congr {𝔫 : Modulus K} {χ : Grossencharacter K 𝔪} {ψ :
 theorem idealShift_eq_zero_of_isFiniteOrder (χ : Grossencharacter K 𝔪)
     (h : χ.toHeckeCharacter.IsFiniteOrder) : χ.idealShift = 0 := by
   rw [idealShift_def, HeckeCharacter.shift_eq_zero_of_isOfFinOrder h, neg_zero]
+
+/-- At any complex place `w` of `K`, the ideal-side shift of a presentation `χ` equals
+`-((χ.infinityType w.val.embedding + χ.infinityType (conj w.val.embedding)) / 2)`. -/
+theorem idealShift_eq_neg_half_add_infinityType (χ : Grossencharacter K 𝔪)
+    (w : {w : InfinitePlace K // w.IsComplex}) :
+    χ.idealShift =
+      -(((χ.infinityType w.val.embedding +
+        χ.infinityType (ComplexEmbedding.conjugate w.val.embedding) : ℤ) : ℝ) / 2) := by
+  have hce := ((ContinuousInfinityType.agreesOnIdentityComponent_iff _ _).mp
+    χ.agreesOnIdentityComponent).2.1
+  have hre := congrArg Complex.re (congrFun hce w)
+  rw [HeckeCharacter.re_complexExponent_infinityType,
+    AlgebraicInfinityType.toContinuous_complexExponent, ← Int.cast_add, Complex.intCast_re] at hre
+  rw [idealShift_def]
+  linarith
 
 /-- **The value at a prime idele.** At a uniformizer `π_v` of `K_v`, `v ∤ 𝔪`, the presented Hecke
 character is the unitary weight times the norm to the ideal-side shift:
