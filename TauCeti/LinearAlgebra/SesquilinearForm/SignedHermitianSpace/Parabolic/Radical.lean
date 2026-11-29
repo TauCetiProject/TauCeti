@@ -162,29 +162,6 @@ theorem hyperbolicRadical_injective :
 
 variable {σ : R →+* R} {ε : ℤˣ}
 
-omit [Fintype ι] in
-/-- For an involution `σ`, the `σ`-transpose `N ↦ (σ N)ᵀ` is an involution. -/
-private theorem transpose_map_transpose_map [RingHomInvPair σ σ] (N : Matrix ι ι R) :
-    (((N.map σ)ᵀ).map σ)ᵀ = N := by
-  ext i j
-  simp
-
-/-- The matrix of the inverse `σ`-transpose of `a` is `(σ(a⁻¹))ᵀ`. -/
-private theorem coe_inverseTranspose_map [DecidableEq ι] (a : GL ι R) :
-    ((GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a) : GL ι R) :
-      Matrix ι ι R) = (((a⁻¹ : GL ι R) : Matrix ι ι R).map σ)ᵀ := by
-  rw [GeneralLinearGroup.coe_inverseTranspose, ← map_inv]
-  rfl
-
-/-- For an involution `σ`, the inverse `σ`-transpose `a ↦ (σ(a⁻¹))ᵀ` is an involution. -/
-private theorem inverseTranspose_map_inverseTranspose_map [DecidableEq ι] [RingHomInvPair σ σ]
-    (a : GL ι R) :
-    GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ
-      (GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a))) = a := by
-  apply Units.ext
-  rw [coe_inverseTranspose_map, ← map_inv, ← map_inv, coe_inverseTranspose_map, inv_inv,
-    transpose_map_transpose_map]
-
 /-- Congruence by any matrix `N` preserves the `(-ε)`-hermitian matrices:
 `(σ N)ᵀ β N` is `(-ε)`-hermitian with `β`. -/
 theorem transpose_map_mul_mul_mem_hyperbolicRadicalParams [RingHomInvPair σ σ]
@@ -323,7 +300,8 @@ theorem exists_eq_hyperbolicRadical_mul_hyperbolicLevi_iff [DecidableEq ι]
     obtain ⟨a, ha₁, ha₂⟩ := exists_hyperbolicLevi_apply_inl_eq g hg hfirst
     have hinv : (((a : Matrix ι ι R)⁻¹).map σ)ᵀ * ((a : Matrix ι ι R).map σ)ᵀ = 1 := by
       rw [← coe_units_inv]
-      simpa only [Units.val_mul, ← map_inv, coe_inverseTranspose_map, inv_inv, Units.val_one]
+      simpa only [Units.val_mul, ← map_inv, GeneralLinearGroup.coe_inverseTranspose_map,
+        inv_inv, Units.val_one]
         using congrArg Units.val
           (mul_inv_cancel (GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a)))
     -- `g m(a)⁻¹` fixes the first coordinate subspace and acts trivially modulo it.
@@ -460,8 +438,8 @@ theorem exists_eq_radical_mul_levi_of_apply_inl
     simpa [mul_apply_eq_comp] using
       congrArg (fun v ↦ (e.symm v).1) hx
   have hba : b = GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a) := by
-    rw [← inverseTranspose_map_inverseTranspose_map (σ := σ) b,
-      Units.ext ((coe_inverseTranspose_map (σ := σ) b).trans hab)]
+    rw [← GeneralLinearGroup.inverseTranspose_map_inverseTranspose_map (σ := σ) b,
+      Units.ext ((GeneralLinearGroup.coe_inverseTranspose_map (σ := σ) b).trans hab)]
   exact ⟨β, hb.trans (congrArg (fun c ↦ e.radical β * e.levi c) hba)⟩
 
 /-- The Levi decomposition in a complete hyperbolic splitting is unique. -/

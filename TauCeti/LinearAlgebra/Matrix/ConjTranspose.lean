@@ -29,6 +29,13 @@ public section
 
 namespace Matrix
 
+/-- For an involution `σ`, taking the transpose after applying `σ` entrywise is an involution. -/
+@[simp]
+theorem transpose_map_transpose_map {R m n : Type*} [Semiring R] {σ : R →+* R}
+    [RingHomInvPair σ σ] (N : Matrix m n R) : (((N.map σ)ᵀ).map σ)ᵀ = N := by
+  ext i j
+  simp
+
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
 /-- Conjugating the entries of a matrix is mapping it through the ring homomorphism

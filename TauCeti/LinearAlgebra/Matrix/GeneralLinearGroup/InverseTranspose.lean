@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import Mathlib.Algebra.Group.Units.Opposite
@@ -94,6 +95,23 @@ theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
       inverseTranspose (Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g) := by
   apply Units.ext
   simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
+
+/-- The matrix of the inverse transpose after applying `σ` entrywise is `(σ(a⁻¹))ᵀ`. -/
+theorem coe_inverseTranspose_map {R : Type*} [CommRing R] {σ : R →+* R} (a : GL n R) :
+    ((inverseTranspose (GeneralLinearGroup.map σ a) : GL n R) : Matrix n n R) =
+      (((a⁻¹ : GL n R) : Matrix n n R).map σ)ᵀ := by
+  rw [coe_inverseTranspose, ← map_inv]
+  rfl
+
+/-- For an involution `σ`, inverse transpose after applying `σ` entrywise is an involution. -/
+@[simp]
+theorem inverseTranspose_map_inverseTranspose_map {R : Type*} [CommRing R] {σ : R →+* R}
+    [RingHomInvPair σ σ] (a : GL n R) :
+    inverseTranspose (GeneralLinearGroup.map σ
+      (inverseTranspose (GeneralLinearGroup.map σ a))) = a := by
+  apply Units.ext
+  rw [coe_inverseTranspose_map, ← map_inv, ← map_inv, coe_inverseTranspose_map, inv_inv,
+    transpose_map_transpose_map]
 
 end Matrix.GeneralLinearGroup
 
