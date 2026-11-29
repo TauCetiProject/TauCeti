@@ -55,8 +55,6 @@ example (`TauCeti.Analysis.PDE.MaximumPrinciple.HalfDisk`); in non-divergence fo
 of the coefficients is needed
 (`TauCeti.PDE.exists_pos_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`).
 
-The proof follows Rosales's Theorem 4.1 with an explicit Gaussian barrier, so `a` may be asymmetric.
-
 ## References
 
 * L. Rosales, *Generalizing Hopf's boundary point lemma*, Canad. Math. Bull. **62** (2019),
