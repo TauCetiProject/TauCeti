@@ -1058,17 +1058,18 @@ theorem pow_sum_smul_ιMulti_two_powersetCard {n r : ℕ} (μ : Fin n → R) (v 
   simp only [exteriorPower.coe_pow, Submodule.coe_sum, SetLike.val_smul, ιMulti_apply_coe,
     TauCeti.ExteriorAlgebra.pow_sum_smul_ιMulti_two_powersetCard, AddSubmonoidClass.coe_nsmul]
 
-/-- Over a field of characteristic zero, the divided `r`-th exterior power of a sum of `n`
-weighted decomposable two-vectors in `⋀² V` is the sum over `r`-element subsets `s` of `Fin n` of
-`(∏ k ∈ s, μ k)` times the `2r`-fold wedge product of the selected pairs. -/
+/-- Over a field `K` in which `(r.factorial : K) ≠ 0`, the divided `r`-th exterior power of a sum
+of `n` weighted decomposable two-vectors in `⋀² V` is the sum over `r`-element subsets `s` of
+`Fin n` of `(∏ k ∈ s, μ k)` times the `2r`-fold wedge product of the selected pairs. -/
 theorem inv_factorial_smul_pow_sum_smul_ιMulti_two_powersetCard {K V : Type*} [Field K]
-    [CharZero K] [AddCommGroup V] [Module K V] {n r : ℕ} (μ : Fin n → K) (v : Fin (2 * n) → V) :
+    [AddCommGroup V] [Module K V] {n r : ℕ} (hr : (r.factorial : K) ≠ 0) (μ : Fin n → K)
+    (v : Fin (2 * n) → V) :
     (r.factorial : K)⁻¹ • exteriorPower.pow (∑ k : Fin n, μ k • ιMulti K 2
         ![v ⟨2 * (k : ℕ), by omega⟩, v ⟨2 * (k : ℕ) + 1, by omega⟩]) r =
       ∑ s : Set.powersetCard (Fin n) r, (∏ k ∈ (s : Finset (Fin n)), μ k) •
         ιMulti K (2 * r) (v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb) := by
   rw [pow_sum_smul_ιMulti_two_powersetCard, ← Nat.cast_smul_eq_nsmul K, smul_smul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r)), one_smul]
+    inv_mul_cancel₀ hr, one_smul]
 
 /-- The `r`-th exterior power of a sum of `r` weighted decomposable two-vectors in `⋀² M` is `r!`
 times the product of the weights times the `2r`-fold wedge product of the frame. -/
@@ -1080,15 +1081,15 @@ theorem pow_sum_smul_ιMulti_two {r : ℕ} (μ : Fin r → R) (v : Fin (2 * r) �
   simp only [exteriorPower.coe_pow, Submodule.coe_sum, SetLike.val_smul, ιMulti_apply_coe,
     TauCeti.ExteriorAlgebra.pow_sum_smul_ιMulti_two, AddSubmonoidClass.coe_nsmul]
 
-/-- Over a field of characteristic zero, the divided `r`-th exterior power of a sum of `r`
-weighted decomposable two-vectors in `⋀² V` is `(∏ j, μ j) • (v₀ ∧ ⋯ ∧ v_{2r-1})`. -/
-theorem inv_factorial_smul_pow_sum_smul_ιMulti_two {K V : Type*} [Field K] [CharZero K]
-    [AddCommGroup V] [Module K V] {r : ℕ} (μ : Fin r → K) (v : Fin (2 * r) → V) :
+/-- Over a field `K` in which `(r.factorial : K) ≠ 0`, the divided `r`-th exterior power of a sum
+of `r` weighted decomposable two-vectors in `⋀² V` is `(∏ j, μ j) • (v₀ ∧ ⋯ ∧ v_{2r-1})`. -/
+theorem inv_factorial_smul_pow_sum_smul_ιMulti_two {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] {r : ℕ} (hr : (r.factorial : K) ≠ 0) (μ : Fin r → K)
+    (v : Fin (2 * r) → V) :
     (r.factorial : K)⁻¹ • exteriorPower.pow (∑ j : Fin r, μ j • ιMulti K 2
         ![v ⟨2 * (j : ℕ), by omega⟩, v ⟨2 * (j : ℕ) + 1, by omega⟩]) r =
       (∏ j : Fin r, μ j) • ιMulti K (2 * r) v := by
-  rw [pow_sum_smul_ιMulti_two, ← Nat.cast_smul_eq_nsmul K, smul_smul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r)), one_smul]
+  rw [pow_sum_smul_ιMulti_two, ← Nat.cast_smul_eq_nsmul K, smul_smul, inv_mul_cancel₀ hr, one_smul]
 
 end Pow
 

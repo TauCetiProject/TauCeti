@@ -13,19 +13,22 @@ import TauCeti.Geometry.Symplectic.Finrank
 /-!
 # The Wirtinger inequality and Kähler calibrations on Hermitian vector spaces
 
-On any finite-dimensional Hermitian vector space `E`, specializing the normalized Kähler power
-`AlmostComplexStructure.kahlerPowerForm` (from
+On any complex inner product space `E` (without finite-dimensionality), `TauCeti.kahlerPowerForm`
+has comass at most one (`TauCeti.norm_kahlerPowerForm_le`), proved directly from the comass bound
+for wedge powers of `TauCeti.kahlerTwoForm E`. On a finite-dimensional Hermitian vector space `E`,
+specializing the normalized Kähler power `AlmostComplexStructure.kahlerPowerForm` (from
 `TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Power`) to multiplication by `i`
-(`AlmostComplexStructure.ofComplexModule E`) yields the all-degree Wirtinger inequality
-(`TauCeti.norm_kahlerPowerForm_le`, `TauCeti.norm_kahlerPowerForm`) and the calibrated-frame
-classification (`TauCeti.isCalibratedFrame_kahlerPowerForm_iff`) in terms of
-`TauCeti.complexToRealFamily`.
+(`AlmostComplexStructure.ofComplexModule E`) yields the exact comass `1`
+(`TauCeti.norm_kahlerPowerForm`) and the calibrated-frame classification
+(`TauCeti.isCalibratedFrame_kahlerPowerForm_iff`) in terms of `TauCeti.complexToRealFamily`.
 
 ## Main results
 
+* `TauCeti.norm_kahlerPowerForm_le`: `‖kahlerPowerForm E r‖ ≤ 1` for every power index `r` on any
+  normed complex inner product space (no finite-dimensionality required).
+
 On finite-dimensional Hermitian vector spaces:
 
-* `TauCeti.norm_kahlerPowerForm_le`: `‖kahlerPowerForm E r‖ ≤ 1` for every power index `r`.
 * `TauCeti.norm_kahlerPowerForm`: `‖kahlerPowerForm E r‖ = 1` whenever `r ≤ finrank ℂ E`.
 * `TauCeti.isCalibratedFrame_kahlerPowerForm_iff`: a `2r`-frame `v` is calibrated by
   `kahlerPowerForm E r` precisely when `v` is real-orthonormal and shares its exterior product
@@ -49,17 +52,53 @@ open scoped InnerProductSpace RealInnerProductSpace
 
 namespace TauCeti
 
+section ComassBound
+
+private theorem norm_kahlerPowerForm_le_of_innerProductSpace {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [InnerProductSpace ℂ E] [IsScalarTower ℝ ℂ E] (r : ℕ) :
+    ‖kahlerPowerForm E r‖ ≤ 1 := by
+  have hr : (0 : ℝ) < r.factorial := by positivity
+  rw [kahlerPowerForm_eq_wedgePow, norm_smul, norm_inv, Real.norm_natCast, inv_mul_le_iff₀ hr,
+    mul_one]
+  refine (ContinuousAlternatingMap.norm_wedgePow_le (kahlerTwoForm E) r).trans ?_
+  calc (r.factorial : ℝ) * ‖kahlerTwoForm E‖ ^ r ≤ r.factorial * 1 ^ r := by
+        gcongr
+        exact norm_kahlerTwoForm_le
+    _ = r.factorial := by simp
+
+/-- **The Wirtinger comass upper bound**: on every normed complex inner product space (without
+finite-dimensionality or an explicit real inner product), the normalized `r`-th Kähler power
+`ωʳ / r!` has comass at most one. -/
+theorem norm_kahlerPowerForm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [InnerProductSpace ℂ E] [IsScalarTower ℝ ℂ E] (r : ℕ) : ‖kahlerPowerForm E r‖ ≤ 1 := by
+  refine ContinuousAlternatingMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
+  let S : Submodule ℂ E := Submodule.span ℂ (Set.range v)
+  have : FiniteDimensional ℂ S := Module.Finite.span_of_finite ℂ (Set.finite_range v)
+  let b := stdOrthonormalBasis ℂ S
+  let f : EuclideanSpace ℂ (Fin (finrank ℂ S)) →ₗᵢ[ℂ] E :=
+    S.subtypeₗᵢ.comp b.repr.symm.toLinearIsometry
+  let u : Fin (2 * r) → EuclideanSpace ℂ (Fin (finrank ℂ S)) :=
+    fun i ↦ b.repr ⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩
+  have hfu (i : Fin (2 * r)) : f (u i) = v i := by
+    simp [f, u]
+  have hval : kahlerPowerForm E r v =
+      kahlerPowerForm (EuclideanSpace ℂ (Fin (finrank ℂ S))) r u := by
+    rw [← kahlerPowerForm_comp_linearIsometry f r]
+    simp [ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def, hfu]
+  have hu (i : Fin (2 * r)) : ‖u i‖ = ‖v i‖ := by
+    rw [← hfu i, f.norm_map]
+  rw [hval, one_mul]
+  refine ((kahlerPowerForm (EuclideanSpace ℂ (Fin (finrank ℂ S))) r).le_opNorm u).trans ?_
+  calc ‖kahlerPowerForm (EuclideanSpace ℂ (Fin (finrank ℂ S))) r‖ * ∏ i, ‖u i‖
+      ≤ 1 * ∏ i, ‖u i‖ := by gcongr; exact norm_kahlerPowerForm_le_of_innerProductSpace r
+    _ = ∏ i, ‖v i‖ := by simp [hu]
+
+end ComassBound
+
 section HermitianWirtinger
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [InnerProductSpace ℂ E]
   [IsScalarTower ℝ ℂ E] [FiniteDimensional ℝ E]
-
-/-- The normalized `r`-th Kähler power `ωʳ / r!` (power index `r`, form degree `2 * r`) has comass
-at most one for every power index `r`. -/
-theorem norm_kahlerPowerForm_le (r : ℕ) : ‖kahlerPowerForm E r‖ ≤ 1 := by
-  rw [kahlerPowerForm_eq_ofComplexModule]
-  exact AlmostComplexStructure.norm_kahlerPowerForm_le
-    AlmostComplexStructure.real_inner_ofComplexModule_ofComplexModule r
 
 /-- **The Wirtinger inequality in every degree**: on a finite-dimensional Hermitian vector space
 `E`, for every power index `r ≤ finrank ℂ E`, the normalized Kähler power `ωʳ / r!` (form degree

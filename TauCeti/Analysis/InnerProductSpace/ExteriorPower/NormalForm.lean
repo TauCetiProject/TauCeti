@@ -74,6 +74,6 @@ theorem exists_orthonormalBasis_twoVector_normalForm {r : ℕ}
   refine ⟨b, μ, hμ, fun j ↦ by simpa only [hb0, hb1] using h0 j,
     fun j ↦ by simpa only [hb0, hb1] using h1 j, hF, ?_⟩
   rw [hF]
-  exact exteriorPower.inv_factorial_smul_pow_sum_smul_ιMulti_two μ b
+  exact exteriorPower.inv_factorial_smul_pow_sum_smul_ιMulti_two (by positivity) μ b
 
 end TauCeti

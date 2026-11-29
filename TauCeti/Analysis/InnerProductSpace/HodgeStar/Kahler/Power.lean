@@ -28,10 +28,11 @@ reduces to `ω(u, w) = ⟪J u, w⟫` when `J` is orthogonal. The **normalized K�
 `TauCeti.AlmostComplexStructure.kahlerPowerForm J r` is the real `2r`-form `ω ^ r / r!`, for the
 wedge powers `ContinuousAlternatingMap.wedgePow` in the determinant normalization; via
 `TauCeti.alternatingFormEquiv_pow`, it equals `(r!)⁻¹ • alternatingFormEquiv V (2 * r)
-(exteriorPower.pow J.kahlerForm r)`. Specializing `J` to multiplication by `i`
-(`AlmostComplexStructure.ofComplexModule E`) defines `TauCeti.kahlerPowerForm E r` on any
-finite-dimensional Hermitian vector space `E`, where `ω = TauCeti.kahlerTwoForm E` evaluates as
-`Im ⟪u, w⟫_ℂ = ⟪i • u, w⟫_ℝ` (`TauCeti.kahlerPowerForm_eq_wedgePow`).
+(exteriorPower.pow J.kahlerForm r)`. On any complex inner product space `E` (without
+finite-dimensionality), `TauCeti.kahlerPowerForm E r` is defined directly as the normalized wedge
+power `(r!)⁻¹ • (kahlerTwoForm E).wedgePow r` of `TauCeti.kahlerTwoForm E`, agreeing with
+`(AlmostComplexStructure.ofComplexModule E).kahlerPowerForm r` in finite dimension
+(`TauCeti.kahlerPowerForm_eq_ofComplexModule`).
 
 For a family `u` of `r` vectors, `TauCeti.AlmostComplexStructure.complexRealFrame J u` is the real
 frame `(u₀, J u₀, u₁, J u₁, …)`. When `J` is orthogonal, it is orthonormal exactly when `u` is
@@ -66,7 +67,7 @@ line `span {x, J x}`.
   where `ω := alternatingFormEquiv V 2 J.kahlerForm` evaluates as `(⟪J u, w⟫ - ⟪J w, u⟫) / 2`.
 * `TauCeti.AlmostComplexStructure.complexRealFrame J u`: the real frame `(u₀, J u₀, u₁, J u₁, …)`.
 * `TauCeti.kahlerPowerForm E r`: the normalized `r`-th Kähler power `(kahlerTwoForm E) ^ r / r!`
-  on a finite-dimensional Hermitian vector space (`TauCeti.kahlerPowerForm_eq_wedgePow`).
+  on an arbitrary complex inner product space (`TauCeti.kahlerPowerForm_eq_wedgePow`).
 
 ## Main results
 
@@ -700,7 +701,7 @@ theorem alternatingFormEquiv_symm_kahlerPowerForm_eq_sum_of_adapted
     OrthonormalBasis.toBasis_exteriorPower, exteriorPower.basis_apply,
     exteriorPower.ιMulti_family, Equiv.symm_apply_apply] using
     exteriorPower.inv_factorial_smul_pow_sum_smul_ιMulti_two_powersetCard (K := ℝ)
-      (n := n) (r := r) (fun _ ↦ 1) b
+      (n := n) (r := r) (by positivity) (fun _ ↦ 1) b
 
 /-- **Hilbert norm of the normalized Kähler power**: for an orthogonal almost complex structure `J`
 on a `2n`-dimensional real inner product space, the Hilbert norm `√⟨ωʳ / r!, ωʳ / r!⟩` equals
@@ -738,34 +739,54 @@ namespace TauCeti
 
 section HermitianPower
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [InnerProductSpace ℂ E]
-  [IsScalarTower ℝ ℂ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [InnerProductSpace ℂ F]
-  [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
+variable {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [InnerProductSpace ℂ E]
+  [IsScalarTower ℝ ℂ E]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F] [InnerProductSpace ℂ F]
+  [IsScalarTower ℝ ℂ F]
 
 variable (E) in
 /-- The normalized `r`-th Kähler power `(kahlerTwoForm E) ^ r / r!` (power index `r`, form
-degree `2 * r`) on a finite-dimensional Hermitian vector space `E`, as a real continuous
-alternating `2r`-form (`TauCeti.kahlerPowerForm_eq_wedgePow`). -/
+degree `2 * r`) on any complex inner product space `E` (without finite-dimensionality), as a real
+continuous alternating `2r`-form. -/
 def kahlerPowerForm (r : ℕ) : E [⋀^Fin (2 * r)]→L[ℝ] ℝ :=
-  (AlmostComplexStructure.ofComplexModule E).kahlerPowerForm r
+  (r.factorial : ℝ)⁻¹ • (kahlerTwoForm E).wedgePow r
 
-/-- Specialization of `AlmostComplexStructure.kahlerPowerForm` to `ofComplexModule E`. -/
-theorem kahlerPowerForm_eq_ofComplexModule (r : ℕ) :
-    kahlerPowerForm E r = (AlmostComplexStructure.ofComplexModule E).kahlerPowerForm r :=
-  (rfl)
-
-/-- The normalized Kähler power on a Hermitian vector space is the normalized wedge power of
+/-- The normalized Kähler power on a complex inner product space is the normalized wedge power of
 `TauCeti.kahlerTwoForm E`. -/
 theorem kahlerPowerForm_eq_wedgePow (r : ℕ) :
-    kahlerPowerForm E r = (r.factorial : ℝ)⁻¹ • (kahlerTwoForm E).wedgePow r := by
-  rw [kahlerPowerForm_eq_ofComplexModule, AlmostComplexStructure.kahlerPowerForm_def,
-    alternatingFormEquiv_ofComplexModule_kahlerForm]
+    kahlerPowerForm E r = (r.factorial : ℝ)⁻¹ • (kahlerTwoForm E).wedgePow r :=
+  (rfl)
 
 /-- For power index `r = 1` (form degree `2`), `ω¹ / 1!` is `TauCeti.kahlerTwoForm E`. -/
 @[simp]
 theorem kahlerPowerForm_one : kahlerPowerForm E 1 = kahlerTwoForm E := by
-  rw [kahlerPowerForm_eq_ofComplexModule, AlmostComplexStructure.kahlerPowerForm_one,
+  ext v
+  rw [kahlerPowerForm_eq_wedgePow, ContinuousAlternatingMap.smul_apply,
+    ContinuousAlternatingMap.wedgePow_one_apply]
+  simp
+
+/-- Naturality of `TauCeti.kahlerPowerForm` under every complex linear isometry `f : E →ₗᵢ[ℂ] F`
+(in particular, unitary invariance when `f : E ≃ₗᵢ[ℂ] E`), without finite-dimensionality. -/
+theorem kahlerPowerForm_comp_linearIsometry (f : E →ₗᵢ[ℂ] F) (r : ℕ) :
+    (kahlerPowerForm F r).compContinuousLinearMap (f.toContinuousLinearMap.restrictScalars ℝ) =
+      kahlerPowerForm E r := by
+  rw [kahlerPowerForm_eq_wedgePow, kahlerPowerForm_eq_wedgePow,
+    ← ContinuousAlternatingMap.compContinuousLinearMapₗ_apply, map_smul,
+    ContinuousAlternatingMap.compContinuousLinearMapₗ_apply,
+    ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
+    kahlerTwoForm_comp_linearIsometry]
+
+end HermitianPower
+
+section HermitianPowerFiniteDimensional
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [InnerProductSpace ℂ E]
+  [IsScalarTower ℝ ℂ E] [FiniteDimensional ℝ E]
+
+/-- Specialization of `AlmostComplexStructure.kahlerPowerForm` to `ofComplexModule E`. -/
+theorem kahlerPowerForm_eq_ofComplexModule (r : ℕ) :
+    kahlerPowerForm E r = (AlmostComplexStructure.ofComplexModule E).kahlerPowerForm r := by
+  rw [kahlerPowerForm_eq_wedgePow, AlmostComplexStructure.kahlerPowerForm_def,
     alternatingFormEquiv_ofComplexModule_kahlerForm]
 
 /-- Normalized Kähler powers vanish whenever the power index exceeds the complex dimension
@@ -778,21 +799,6 @@ theorem kahlerPowerForm_eq_zero_of_finrank_lt {r : ℕ} (hr : finrank ℂ E < r)
   rw [finrank_real_eq_two_mul_finrank_complex]
   omega
 
-/-- Naturality of `TauCeti.kahlerPowerForm` under every complex linear isometry `f : E →ₗᵢ[ℂ] F`
-(in particular, unitary invariance when `f : E ≃ₗᵢ[ℂ] E`). -/
-theorem kahlerPowerForm_comp_linearIsometry (f : E →ₗᵢ[ℂ] F) (r : ℕ) :
-    (kahlerPowerForm F r).compContinuousLinearMap (f.toContinuousLinearMap.restrictScalars ℝ) =
-      kahlerPowerForm E r := by
-  let fR : E →ₗᵢ[ℝ] F :=
-    { toLinearMap := f.toLinearMap.restrictScalars ℝ
-      norm_map' := f.norm_map }
-  rw [kahlerPowerForm_eq_ofComplexModule, kahlerPowerForm_eq_ofComplexModule]
-  exact AlmostComplexStructure.kahlerPowerForm_comp_linearIsometry fR
-    ((isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ by
-      rw [AlmostComplexStructure.ofComplexModule_apply,
-        AlmostComplexStructure.ofComplexModule_apply]
-      exact f.map_smul Complex.I v) r
-
 /-- **Hilbert norm of the normalized Kähler power**:
 `√⟨ωʳ / r!, ωʳ / r!⟩ = √((finrank ℂ E).choose r)`. -/
 theorem sqrt_alternatingFormInner_kahlerPowerForm (r : ℕ) :
@@ -804,6 +810,6 @@ theorem sqrt_alternatingFormInner_kahlerPowerForm (r : ℕ) :
       AlmostComplexStructure.real_inner_ofComplexModule_ofComplexModule r,
     finrank_real_eq_two_mul_finrank_complex, Nat.mul_div_right _ (by decide : 0 < 2)]
 
-end HermitianPower
+end HermitianPowerFiniteDimensional
 
 end TauCeti

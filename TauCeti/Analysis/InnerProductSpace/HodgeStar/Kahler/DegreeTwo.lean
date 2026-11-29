@@ -27,10 +27,11 @@ complex structures and complex inner product spaces:
   (`TauCeti.AlmostComplexStructure.alternatingFormEquiv_kahlerForm_apply_eq_norm_ιMulti_iff`).
 * On any normed complex inner product space with a compatible real inner product (without
   finite-dimensionality), `TauCeti.kahlerTwoForm E` calibrates precisely the ordered pairs
-  `(v₀, i • v₀)` with `‖v₀‖ = 1` (`TauCeti.isCalibratedFrame_kahlerTwoForm_iff`).
-* On finite-dimensional Hermitian vector spaces, `TauCeti.kahlerTwoForm E` attains `‖v ∧ w‖` for
-  `v ≠ 0` precisely when `w = c • v` with `0 ≤ Im c`
-  (`TauCeti.kahlerTwoForm_apply_eq_norm_ιMulti_iff_of_ne_zero`).
+  `(v₀, i • v₀)` with `‖v₀‖ = 1` (`TauCeti.isCalibratedFrame_kahlerTwoForm_iff`), and for `v ≠ 0`
+  attains the parallelogram area `√(det (Matrix.gram ℝ ![v, w]))` precisely when `w = c • v` with
+  `0 ≤ Im c` (`TauCeti.kahlerTwoForm_apply_eq_sqrt_det_gram_iff_of_ne_zero`).
+* On finite-dimensional Hermitian vector spaces, this parallelogram area equals `‖v ∧ w‖`, giving
+  `TauCeti.kahlerTwoForm_apply_eq_norm_ιMulti_iff_of_ne_zero`.
 
 ## Main results
 
@@ -44,6 +45,8 @@ complex structures and complex inner product spaces:
   non-orthonormal area equality criterion for `alternatingFormEquiv V 2 J.kahlerForm`.
 * `TauCeti.isCalibratedFrame_kahlerTwoForm_iff`: calibrated-pair classification on any normed
   complex inner product space with a compatible real inner product.
+* `TauCeti.kahlerTwoForm_apply_eq_sqrt_det_gram_iff_of_ne_zero`: non-orthonormal area equality
+  criterion against `√(det (Matrix.gram ℝ ![v, w]))` without finite-dimensionality.
 * `TauCeti.kahlerTwoForm_apply_eq_norm_ιMulti_iff_of_ne_zero`: non-orthonormal area equality
   criterion on finite-dimensional Hermitian vector spaces.
 
@@ -164,6 +167,58 @@ theorem isCalibratedFrame_kahlerTwoForm_iff (v : Fin 2 → E) :
           inner_self_eq_norm_sq_to_K, norm_smul, hv0]
     · simp [kahlerTwoForm_apply, hv1, inner_smul_right, hv0]
 
+/-- **Non-orthonormal degree-two Wirtinger equality** on any normed complex inner product space
+with a compatible real inner product (no finite-dimensionality required): for `v ≠ 0`,
+`kahlerTwoForm E` attains the parallelogram area `√(det (Matrix.gram ℝ ![v, w]))` exactly when
+`w` is a complex multiple `c • v` with `0 ≤ Im c`. -/
+theorem kahlerTwoForm_apply_eq_sqrt_det_gram_iff_of_ne_zero {v w : E} (hv : v ≠ 0) :
+    kahlerTwoForm E ![v, w] = √(Matrix.gram ℝ ![v, w]).det ↔
+      ∃ c : ℂ, 0 ≤ c.im ∧ w = c • v := by
+  have hvpos : (0 : ℝ) < ‖v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.2 hv)
+  have hgram (y : E) : (Matrix.gram ℝ ![v, y]).det = ‖v‖ ^ 2 * ‖y‖ ^ 2 - ⟪v, y⟫_ℝ ^ 2 := by
+    simp only [Matrix.det_fin_two, Matrix.gram_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      real_inner_self_eq_norm_sq, real_inner_comm y v]
+    ring
+  have hcs_real : 0 ≤ (Matrix.gram ℝ ![v, w]).det := by
+    rw [hgram, sub_nonneg, ← mul_pow]
+    have hle := abs_real_inner_le_norm v w
+    exact sq_le_sq' (by nlinarith [abs_le.1 hle]) ((le_abs_self _).trans hle)
+  have hnorm_inner : ‖⟪v, w⟫_ℂ‖ ^ 2 = ⟪v, w⟫_ℝ ^ 2 + (kahlerTwoForm E ![v, w]) ^ 2 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+    simp [kahlerTwoForm_apply, TauCeti.inner_real_eq_re_inner ℂ, sq]
+  constructor
+  · intro heq
+    rcases eq_or_ne w 0 with rfl | hw₀
+    · exact ⟨0, le_rfl, (zero_smul ℂ v).symm⟩
+    have hsq : (kahlerTwoForm E ![v, w]) ^ 2 = (Matrix.gram ℝ ![v, w]).det := by
+      rw [heq, Real.sq_sqrt hcs_real]
+    have hcs_sq : ‖⟪v, w⟫_ℂ‖ ^ 2 = (‖v‖ * ‖w‖) ^ 2 := by linarith [hgram w]
+    have hcs : ‖⟪v, w⟫_ℂ‖ = ‖v‖ * ‖w‖ :=
+      (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 hcs_sq
+    obtain ⟨c, -, rfl⟩ := (norm_inner_eq_norm_iff hv hw₀).1 hcs
+    have him : 0 ≤ c.im * ‖v‖ ^ 2 := by
+      have h0 : 0 ≤ kahlerTwoForm E ![v, c • v] := heq ▸ Real.sqrt_nonneg _
+      simpa [kahlerTwoForm_apply, inner_smul_right, inner_self_eq_norm_sq_to_K,
+        ← Complex.ofReal_pow] using h0
+    exact ⟨c, nonneg_of_mul_nonneg_left him hvpos, rfl⟩
+  · rintro ⟨c, hc, rfl⟩
+    have hval : kahlerTwoForm E ![v, c • v] = c.im * ‖v‖ ^ 2 := by
+      simp [kahlerTwoForm_apply, inner_smul_right, inner_self_eq_norm_sq_to_K,
+        ← Complex.ofReal_pow]
+    have hdet : (Matrix.gram ℝ ![v, c • v]).det = (c.im * ‖v‖ ^ 2) ^ 2 := by
+      have hre : ⟪v, c • v⟫_ℝ = c.re * ‖v‖ ^ 2 := by
+        simp [TauCeti.inner_real_eq_re_inner ℂ, inner_smul_right, inner_self_eq_norm_sq_to_K,
+          ← Complex.ofReal_pow]
+      have hcs : c.re ^ 2 + c.im ^ 2 = ‖c‖ ^ 2 := by
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, sq, sq]
+      calc
+        (Matrix.gram ℝ ![v, c • v]).det = ‖v‖ ^ 2 * (‖c‖ * ‖v‖) ^ 2 - (c.re * ‖v‖ ^ 2) ^ 2 := by
+          rw [hgram, norm_smul, hre]
+        _ = (‖c‖ ^ 2 - c.re ^ 2) * (‖v‖ ^ 2) ^ 2 := by ring
+        _ = c.im ^ 2 * (‖v‖ ^ 2) ^ 2 := by rw [← hcs]; ring
+        _ = (c.im * ‖v‖ ^ 2) ^ 2 := by ring
+    rw [hval, hdet, Real.sqrt_sq (mul_nonneg hc hvpos.le)]
+
 end DegreeTwoEquality
 
 section FiniteDimensional
@@ -176,12 +231,10 @@ Hermitian vector space, `kahlerTwoForm E` attains the area `‖v ∧ w‖` exact
 multiple `c • v` with `0 ≤ Im c`. -/
 theorem kahlerTwoForm_apply_eq_norm_ιMulti_iff_of_ne_zero {v w : E} (hv : v ≠ 0) :
     kahlerTwoForm E ![v, w] = ‖ιMulti ℝ 2 ![v, w]‖ ↔ ∃ c : ℂ, 0 ≤ c.im ∧ w = c • v := by
-  rw [← alternatingFormEquiv_ofComplexModule_kahlerForm,
-    AlmostComplexStructure.alternatingFormEquiv_kahlerForm_apply_eq_norm_ιMulti_iff
-      AlmostComplexStructure.real_inner_ofComplexModule_ofComplexModule hv]
-  simp only [AlmostComplexStructure.ofComplexModule_apply]
-  exact ⟨fun ⟨a, b, hb, hw⟩ ↦ ⟨⟨a, b⟩, hb, hw.trans (Complex.re_smul_add_im_smul ⟨a, b⟩ v)⟩,
-    fun ⟨c, hc, hw⟩ ↦ ⟨c.re, c.im, hc, hw.trans (Complex.re_smul_add_im_smul c v).symm⟩⟩
+  have hnorm : ‖ιMulti ℝ 2 ![v, w]‖ = √(Matrix.gram ℝ ![v, w]).det := by
+    rw [← exteriorPower.norm_ιMulti_sq ![v, w], Real.sqrt_sq (norm_nonneg _)]
+  rw [hnorm]
+  exact kahlerTwoForm_apply_eq_sqrt_det_gram_iff_of_ne_zero hv
 
 end FiniteDimensional
 
