@@ -309,7 +309,8 @@ theorem exists_simpleHoldingApprox
       exact hτ m (Fin.is_le i |>.trans_eq (ElementaryIntegrand.n_ofTotal ..))
         (Fin.is_le j |>.trans_eq (ElementaryIntegrand.n_ofTotal ..)) hij,
     fun m ↦ (K m).martingale_integral hW.martingale,
-    fun m T ↦ (hK_int m) ▸ hW.memLp_simpleGains (hτ m).monotoneOn (ha m) (ha₂ m) T,
+    fun m T ↦
+      (K m).memLp_integral (fun t ↦ hW.toIsPreBrownianReal.memLp_eval t ENNReal.ofNat_ne_top) T,
     fun T ↦ by simp_rw [hK_proc]; exact herr T, fun T ↦ ?_⟩⟩
   have hu : Tendsto (fun m ↦ (Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T).toLp
       (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m)))) atTop

@@ -788,26 +788,6 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
     (ENNReal.mul_lt_mul_right (by norm_num) (by norm_num)
       (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
 
-/-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
-eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and
-`μ {x | rate k ≤ F k x} → 0`, then `μ {x | δ k ≤ E k x} → 0`. No measurability of the functions
-or exceptional sets, nor finiteness of `μ`, is required. -/
-theorem tendsto_measure_le_of_eventually_le {α β ι : Type*} {mα : MeasurableSpace α}
-    {μ : Measure α} [Preorder β] {l : Filter ι}
-    {E F : ι → α → β} {rate δ : ι → β} {B : ι → Set α}
-    (hδ : ∀ᶠ k in l, rate k ≤ δ k)
-    (hB : Tendsto (fun k ↦ μ (B k)) l (𝓝 0))
-    (hF : Tendsto (fun k ↦ μ {x | rate k ≤ F k x}) l (𝓝 0))
-    (hdom : ∀ᶠ k in l, ∀ x, x ∉ B k → E k x ≤ F k x) :
-    Tendsto (fun k ↦ μ {x | δ k ≤ E k x}) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (by simpa only [add_zero] using hB.add hF) (.of_forall fun _ ↦ zero_le)
-    ((hδ.and hdom).mono fun k ⟨hk, hdomk⟩ ↦ (measure_mono fun x hx ↦ ?_).trans
-      (measure_union_le _ _))
-  by_cases hxB : x ∈ B k
-  · exact Or.inl hxB
-  · exact Or.inr (hk.trans (hx.trans (hdomk x hxB)))
-
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
 tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.
 The sample spaces and measures may vary with the index, and no measurability is needed because
@@ -822,6 +802,25 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
     (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [hB] with i hi
   exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+
+/-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
+eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and
+`μ {x | rate k ≤ F k x} → 0`, then `μ {x | δ k ≤ E k x} → 0`. No measurability of the functions
+or exceptional sets, nor finiteness of `μ`, is required. -/
+theorem tendsto_measure_le_of_eventually_le {α β ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [Preorder β] {l : Filter ι}
+    {E F : ι → α → β} {rate δ : ι → β} {B : ι → Set α}
+    (hδ : ∀ᶠ k in l, rate k ≤ δ k)
+    (hB : Tendsto (fun k ↦ μ (B k)) l (𝓝 0))
+    (hF : Tendsto (fun k ↦ μ {x | rate k ≤ F k x}) l (𝓝 0))
+    (hdom : ∀ᶠ k in l, ∀ x, x ∉ B k → E k x ≤ F k x) :
+    Tendsto (fun k ↦ μ {x | δ k ≤ E k x}) l (𝓝 0) := by
+  refine tendsto_measure_of_subset_biUnion_finset (Finset.univ : Finset Bool)
+    (A := fun b k ↦ if b then B k else {x | rate k ≤ F k x})
+    (fun b _ ↦ Bool.rec hF hB b) ((hδ.and hdom).mono fun k ⟨hk, hdomk⟩ x hx ↦ ?_)
+  by_cases hxB : x ∈ B k
+  · exact Set.mem_biUnion (Finset.mem_univ true) hxB
+  · exact Set.mem_biUnion (Finset.mem_univ false) (hk.trans (hx.trans (hdomk x hxB)))
 
 end MeasureTheory
 

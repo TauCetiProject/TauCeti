@@ -359,18 +359,25 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
     exact (lintegral_congr_ae (hHeq_ae.mono fun _ hs ↦ by dsimp only at hs ⊢; rw [hs])).le
   · let N : Set Ω := {ω | ¬ ∀ j, MeasureTheory.stoppedProcess I (τ j) t ω = U j t ω}
     have hN : P N = 0 := ae_iff.mp ((ae_all_iff.mpr fun j ↦ hstop j t).mono fun ω hω j ↦ hω j)
-    have hBN : Tendsto (fun k ↦ P (N ∪ (goodEvent τ Hseq H t (m k))ᶜ)) atTop (𝓝 0) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa only [hN, zero_add] using hGm') (fun _ ↦ zero_le) fun _ ↦ measure_union_le _ _
     refine TauCeti.tendstoInMeasure_of_tendsto_measure_rate_lt_edist hinv ?_
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (MeasureTheory.tendsto_measure_le_of_eventually_le (.of_forall fun _ ↦ le_rfl) hBN hMk'
-        (.of_forall fun k ω hω ↦ ?_))
-      (fun _ ↦ zero_le) fun k ↦ measure_mono fun ω (hω : rate k < _) ↦ le_of_lt hω
-    simp only [Set.mem_union, not_or, mem_compl_iff, not_not] at hω
-    have h1 : MeasureTheory.stoppedProcess I (τ (m k)) t ω = U (m k) t ω :=
-      (not_not.mp fun h ↦ hω.1 h) (m k)
-    rw [MeasureTheory.stoppedProcess_eq_of_le hω.2.1.le] at h1
-    rw [h1]
+    refine MeasureTheory.tendsto_measure_of_subset_biUnion_finset (Finset.univ : Finset (Fin 3))
+      (A := fun j k ↦ match j with
+        | 0 => N
+        | 1 => (goodEvent τ Hseq H t (m k))ᶜ
+        | 2 => {ω | rate k ≤ edist (Finance.simpleGains (σ k) (n k) (a k) W t ω) (U (m k) t ω)})
+      (fun j _ ↦ match j with
+        | 0 => by simp [hN]
+        | 1 => hGm'
+        | 2 => hMk')
+      (.of_forall fun k ω (hω : rate k < _) ↦ ?_)
+    by_cases hωN : ω ∈ N
+    · exact Set.mem_biUnion (Finset.mem_univ (0 : Fin 3)) hωN
+    · by_cases hωG : ω ∈ goodEvent τ Hseq H t (m k)
+      · refine Set.mem_biUnion (Finset.mem_univ (2 : Fin 3)) ?_
+        have h1 : MeasureTheory.stoppedProcess I (τ (m k)) t ω = U (m k) t ω :=
+          (not_not.mp hωN) (m k)
+        rw [MeasureTheory.stoppedProcess_eq_of_le hωG.1.le] at h1
+        exact hω.le.trans_eq (by rw [h1])
+      · exact Set.mem_biUnion (Finset.mem_univ (1 : Fin 3)) hωG
 
 end TauCeti.Probability
