@@ -178,6 +178,7 @@ moved by less than `1` by every element gives an invariant vector within distanc
 of it, which therefore cannot vanish. -/
 theorem isKazhdanPair_top_univ_one [Fintype Γ] :
     (⊤ : Subgroup Γ).IsKazhdanPair.{u} Finset.univ 1 := by
+  refine (isKazhdanPair_def (⊤ : Subgroup Γ) Finset.univ 1).mpr ?_
   rintro H _ _ _ ρ - ⟨ξ, hξ, hF⟩
   obtain ⟨w, hw, hclose⟩ := ρ.exists_invariant_norm_sub_lt fun g ↦ hF g (Finset.mem_univ g)
   refine ⟨w, fun hw0 ↦ ?_, fun g ↦ hw g⟩
@@ -316,7 +317,8 @@ theorem IsKazhdanPair.exists_mem_invariants_norm_sub_lt {Λ : Subgroup Γ} [Λ.N
       (mul_le_mul_of_nonneg_left hle hδ)
   -- So `ζ / ‖ζ‖` is an `(F, δ)`-invariant unit vector of the representation on `Wᗮ`, which has
   -- no nonzero `Λ`-invariant vector.
-  obtain ⟨v, hv0, hv⟩ := hΛ Wᗮ (ρ.subrepresentation Wᗮ hWo) (hρ.subrepresentation hWo)
+  obtain ⟨v, hv0, hv⟩ := (isKazhdanPair_def Λ F δ).mp hΛ Wᗮ
+    (ρ.subrepresentation Wᗮ hWo) (hρ.subrepresentation hWo)
     ⟨(‖ζ‖⁻¹ : ℂ) • ⟨ζ, Wᗮ.starProjection_apply_mem ξ⟩, by simp [norm_smul, hζ], fun g hg ↦ by
       rw [← Submodule.norm_coe]
       simp only [AddSubgroupClass.coe_sub, coe_subrepresentation_apply, Submodule.coe_smul,
