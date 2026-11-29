@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic.Cohomologous
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.Algebra.CrossedProduct.Cohomology
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 
@@ -51,7 +51,7 @@ namespace TwoCocycle
 
 section Finite
 
-variable {K L : Type} [Field K] [Field L] [Algebra K L] [Finite (L ≃ₐ[K] L)]
+variable {K L : Type} [CommSemiring K] [CommRing L] [Algebra K L] [Finite (L ≃ₐ[K] L)]
   {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
 
 /-- **The cyclic cocycle is the carry cocycle.** Its cohomology class in `H²(Aut_K(L), Lˣ)` is
@@ -61,7 +61,7 @@ theorem cohomologyClass_cyclic (a : Kˣ) :
   rw [cohomologyClass_def]
   exact H2π_eq_cyclicClass hg _ a fun i j hi hj ↦ by
     simp only [coe_toCocycles₂, cyclic_toFun_pow hg a hi hj]
-    rfl
+    exact toMul_ofMul _
 
 end Finite
 

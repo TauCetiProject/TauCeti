@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.Subgroup.ZPowers
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -123,6 +124,8 @@ the closure of `H`.
 * `TauCeti.apply_fixedField_stabilizer_smul` and
   `TauCeti.apply_fixedField_stabilizer_out_of_injective`: every `K`-algebra isomorphism invariant
   of intermediate fields is constant along orbits and along equivariant injections
+* `TauCeti.exists_unitsMap_eq_of_forall_apply_eq` and `TauCeti.exists_unitsMap_eq_of_smul_eq`:
+  a Galois-fixed unit (or one fixed by a generator) comes from the base field
 -/
 
 public section
@@ -883,5 +886,28 @@ theorem finrank_fixedField_stabilizer_out (K : Type*) [Field K] {M X : Type*}
         Module.finrank K (IntermediateField.fixedField
           (MulAction.stabilizer (M ≃ₐ[K] M) x)) :=
   apply_fixedField_stabilizer_out K (fun e ↦ e.toLinearEquiv.finrank_eq) hx
+
+section FixedUnits
+
+/-- **A Galois-fixed unit comes from the base field**: a unit of a Galois extension `E/F`, not
+necessarily finite, that is fixed by `Gal(E/F)` is the image of a unit of `F`. -/
+theorem exists_unitsMap_eq_of_forall_apply_eq {F E : Type*} [Field F] [Field E] [Algebra F E]
+    [IsGalois F E] {x : Eˣ} (hx : ∀ σ : Gal(E/F), σ (x : E) = x) :
+    ∃ a : Fˣ, Units.map (algebraMap F E : F →* E) a = x :=
+  (mem_range_iff_exists_units_map_eq (algebraMap F E) x).1
+    ((InfiniteGalois.mem_range_algebraMap_iff_fixed (x : E)).2 hx)
+
+/-- **A unit fixed by a generator comes from the base field**: if `g` generates `Gal(L/K)`, a unit
+of `L` fixed by `g` is the image of a unit of `K`. -/
+theorem exists_unitsMap_eq_of_smul_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsGalois K L] {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g) {x : Lˣ}
+    (hx : g • x = x) :
+    ∃ a : Kˣ, Units.map (algebraMap K L : K →* L) a = x :=
+  exists_unitsMap_eq_of_forall_apply_eq fun σ ↦
+    congrArg Units.val
+      ((Subgroup.zpowers_le (H := MulAction.stabilizer _ x)).mpr
+        (MulAction.mem_stabilizer_iff.mpr hx) (hg σ))
+
+end FixedUnits
 
 end TauCeti

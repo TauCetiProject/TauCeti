@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Crossed-product algebras of Galois `2`-cocycles
@@ -485,30 +486,42 @@ def powBasisCoeff (σ : L ≃ₐ[K] L) : ℕ → Lˣ
   | 0 => (c.toFun 1 1)⁻¹
   | k + 1 => powBasisCoeff σ k * c.toFun (σ ^ k) σ
 
+/-- At zero, `CrossedProduct.powBasisCoeff` is `c(1, 1)⁻¹`. -/
+@[simp]
+theorem powBasisCoeff_zero (σ : L ≃ₐ[K] L) : powBasisCoeff c σ 0 = (c.toFun 1 1)⁻¹ := by
+  rw [powBasisCoeff]
+
+/-- Successor step for `CrossedProduct.powBasisCoeff`. -/
+@[simp]
+theorem powBasisCoeff_succ (σ : L ≃ₐ[K] L) (k : ℕ) :
+    powBasisCoeff c σ (k + 1) = powBasisCoeff c σ k * c.toFun (σ ^ k) σ := by
+  rw [powBasisCoeff]
+
 /-- Every natural power of a basis vector `u_σ` is a unit multiple of `u_{σ ^ k}`. -/
 theorem pow_basis_eq_smul_basis (σ : L ≃ₐ[K] L) (k : ℕ) :
     basis c σ ^ k = (powBasisCoeff c σ k : L) • basis c (σ ^ k) := by
   induction k with
-  | zero => rw [pow_zero, pow_zero, powBasisCoeff, one_def]
+  | zero => rw [pow_zero, pow_zero, powBasisCoeff_zero, one_def]
   | succ k ih =>
     rw [pow_succ, ih, ← one_smul L (basis c σ), smul_basis_mul_smul_basis]
-    simp [powBasisCoeff, pow_succ]
+    simp [pow_succ]
+
+/-- The `(σ ^ k)`-th coordinate of `CrossedProduct.basis c σ ^ k` is `powBasisCoeff c σ k`. -/
+@[simp]
+theorem repr_pow_basis (σ : L ≃ₐ[K] L) (k : ℕ) :
+    (basis c).repr (basis c σ ^ k) (σ ^ k) = (powBasisCoeff c σ k : L) := by
+  rw [pow_basis_eq_smul_basis, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
+    Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 variable (c) in
 /-- **Every basis vector `u_σ` is a unit in the crossed product.** -/
 @[simp]
 theorem isUnit_basis (σ : L ≃ₐ[K] L) : IsUnit (basis c σ) := by
-  let r : CrossedProduct c := basis c σ⁻¹ * inc c (((c.toFun σ σ⁻¹ * c.toFun 1 1)⁻¹ : Lˣ) : L)
-  let l : CrossedProduct c := inc c (((c.toFun σ⁻¹ σ * c.toFun 1 1)⁻¹ : Lˣ) : L) * basis c σ⁻¹
-  have hr : basis c σ * r = 1 := by
-    have hcoeff := congrArg (inc c) (Units.mul_inv (c.toFun σ σ⁻¹ * c.toFun 1 1))
-    simpa only [r, ← mul_assoc, basis_mul_basis, mul_inv_cancel, basis_one,
-      Units.val_mul, map_mul, map_one] using hcoeff
-  have hl : l * basis c σ = 1 := by
-    have hcoeff := congrArg (inc c) (Units.inv_mul (c.toFun σ⁻¹ σ * c.toFun 1 1))
-    simpa only [l, mul_assoc, basis_mul_basis, inv_mul_cancel, basis_one,
-      Units.val_mul, map_mul, map_one] using hcoeff
-  exact isUnit_iff_exists_and_exists.mpr ⟨⟨r, hr⟩, ⟨l, hl⟩⟩
+  refine isUnit_of_isUnit_mul_of_isUnit_mul (y := basis c σ⁻¹) ?_ ?_
+  · rw [basis_mul_basis, inv_mul_cancel, basis_one, ← map_mul]
+    exact (c.toFun σ⁻¹ σ * c.toFun 1 1).isUnit.map (inc c)
+  · rw [basis_mul_basis, mul_inv_cancel, basis_one, ← map_mul]
+    exact (c.toFun σ σ⁻¹ * c.toFun 1 1).isUnit.map (inc c)
 
 /-- Right multiplication by `inc c x` twists the `σ`-th coordinate by `σ`:
 `(∑ a_σ · u_σ) · x = ∑ (a_σ · σ(x)) · u_σ`. -/

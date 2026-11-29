@@ -329,13 +329,13 @@ private lemma zpowFV_mul_map {g : 𝕎 k →+* R} {f v : R}
     zpowFV f v m * g ξ = g (((frobeniusEquiv p k : RingAut (𝕎 k)) ^ m) ξ) * zpowFV f v m := by
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
   · rw [zpowFV_natCast, zpow_natCast, RingAut.coe_pow]
-    exact (SemiconjBy.pow_left_iterate
+    exact (TauCeti.semiconjBy_pow_left_iterate
       (fun η ↦ by simpa [SemiconjBy, WittVector.frobeniusEquiv_apply] using hF η) n ξ).eq
   · have hV' (η : 𝕎 k) : SemiconjBy v (g η) (g ((frobeniusEquiv p k : RingAut (𝕎 k))⁻¹ η)) := by
       rw [SemiconjBy, ← hV, RingAut.inv_apply, frobenius_frobeniusEquiv_symm]
     rw [zpowFV_neg_natCast, zpow_neg, zpow_natCast,
       ← inv_pow (frobeniusEquiv p k : RingAut (𝕎 k)), RingAut.coe_pow]
-    exact (SemiconjBy.pow_left_iterate hV' n ξ).eq
+    exact (TauCeti.semiconjBy_pow_left_iterate hV' n ξ).eq
 
 private lemma zpowFV_mul_map_mul_zpowFV {g : 𝕎 k →+* R} {f v : R}
     (hF : ∀ ξ : 𝕎 k, f * g ξ = g (frobenius ξ) * f)

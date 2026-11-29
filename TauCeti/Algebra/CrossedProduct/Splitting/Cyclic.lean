@@ -27,9 +27,10 @@ split by a cyclic Galois extension of degree `deg K A` is isomorphic as a `K`-al
 `CrossedProduct (TwoCocycle.cyclic hg a)` for some `a ∈ Kˣ`
 (`TauCeti.CrossedProduct.exists_algEquiv_cyclic_of_isSplittingField`).
 
-Transporting `CrossedProduct.inc` and the unit generator `CrossedProduct.basis _ g`
-(`TauCeti.CrossedProduct.isUnit_basis`) across that isomorphism gives a cyclic maximal subfield
-embedding `ι : L →ₐ[K] A` (`ι.range = Subalgebra.centralizer K (ι.range : Set A)` by
+Transporting `CrossedProduct.inc` and the distinguished unit generator
+`CrossedProduct.cyclicGen hg a` (`TauCeti.CrossedProduct.isUnit_cyclicGen`) across that
+isomorphism gives a cyclic maximal subfield embedding `ι : L →ₐ[K] A`
+(`ι.range = Subalgebra.centralizer K (ι.range : Set A)` by
 `AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq`), a unit `u ∈ Aˣ`, and `a ∈ Kˣ` such that
 `u · ι x = ι (g x) · u`, `u ^ [L : K] = a`, and `A = ⨁_{i < [L : K]} uⁱ · ι(L)`
 (`TauCeti.Algebra.IsSplittingField.exists_cyclicPresentation`).
@@ -127,37 +128,34 @@ theorem exists_cyclicPresentation {A : Type u} [Ring A] [Algebra K A] [Algebra.I
   obtain ⟨a, ⟨e⟩⟩ := CrossedProduct.exists_algEquiv_cyclic_of_isSplittingField hg hsplit hdeg
   let c := TwoCocycle.cyclic hg a
   let ι : L →ₐ[K] A := e.toAlgHom.comp (CrossedProduct.inc c)
-  let u : Aˣ := Units.map (e : CrossedProduct c →* A) (CrossedProduct.isUnit_basis c g).unit
-  have hu : (u : A) = e (CrossedProduct.basis c g) := by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, (CrossedProduct.isUnit_basis c g).unit_spec]
-  refine ⟨ι, u, if orderOf g = 1 then 1 else a, ?_, ?_, ?_, ?_⟩
+  let u : Aˣ := Units.map (e : CrossedProduct c →* A) (CrossedProduct.isUnit_cyclicGen hg a).unit
+  have hu : (u : A) = e (CrossedProduct.cyclicGen hg a) := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, (CrossedProduct.isUnit_cyclicGen hg a).unit_spec]
+  refine ⟨ι, u, a, ?_, ?_, ?_, ?_⟩
   · have hcomp : ι.comp (IsScalarTower.toAlgHom K L L) = ι :=
       AlgHom.ext fun x ↦ by simp
     simpa [hcomp] using (AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq L ι).2
       (by rw [hdeg, ← sq, deg_sq K A])
   · intro x
     simpa only [map_mul, ι, hu, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using
-      congrArg e (CrossedProduct.basis_mul_inc (c := c) g x)
-  · rcases Nat.lt_trichotomy 1 (orderOf g) with hgt | h1 | hlt
-    · simp only [hgt.ne', ↓reduceIte]
-      have hpow := congrArg e (CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap hg hgt a)
-      simpa only [map_pow, AlgEquiv.commutes, hu, hord] using hpow
-    · have hg1 : g = 1 := orderOf_eq_one_iff.1 h1.symm
-      simp [c, ← hord, hu, hg1]
-    · exact absurd hlt (not_lt_of_ge (orderOf_pos g))
+      congrArg e (CrossedProduct.cyclicGen_mul_inc hg a x)
+  · have hpow : CrossedProduct.cyclicGen hg a ^ Module.finrank K L =
+        algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
+      rw [← hord, CrossedProduct.pow_cyclicGen_orderOf]
+    rw [hu, ← map_pow, hpow, AlgEquiv.commutes]
   · let reindex : (Fin (Module.finrank K L) → L) ≃ (Fin (orderOf g) → L) :=
       Equiv.arrowCongr (finCongr hord.symm) (Equiv.refl L)
     have heq : (fun f : Fin (Module.finrank K L) → L ↦
         ∑ i : Fin (Module.finrank K L), (u : A) ^ (i : ℕ) * ι (f i)) =
         e ∘ (fun f : Fin (orderOf g) → L ↦
           ∑ i : Fin (orderOf g),
-            CrossedProduct.basis c g ^ (i : ℕ) * CrossedProduct.inc c (f i)) ∘ reindex := by
+            CrossedProduct.cyclicGen hg a ^ (i : ℕ) * CrossedProduct.inc c (f i)) ∘ reindex := by
       funext f
       simp only [Function.comp_apply, map_sum, map_mul, map_pow, hu, ι, AlgHom.comp_apply,
         AlgEquiv.coe_toAlgHom, reindex, Equiv.arrowCongr_apply, Equiv.refl_apply]
       exact Finset.sum_equiv (finCongr hord.symm) (fun _ ↦ by simp) fun i _ ↦ by simp
     rw [heq]
-    exact e.bijective.comp ((CrossedProduct.sum_pow_basis_cyclic_mul_inc_bijective hg a).comp
+    exact e.bijective.comp ((CrossedProduct.sum_pow_cyclicGen_mul_inc_bijective hg a).comp
       reindex.bijective)
 
 end Algebra.IsSplittingField

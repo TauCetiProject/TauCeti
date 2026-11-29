@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Carry
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry
 
 /-!
 # Cohomology of finite cyclic groups with topological coefficients
@@ -184,48 +183,6 @@ private theorem cyclicH2Map_mk (f : Z2 G M) :
         (sumCocycle g f) :=
   QuotientAddGroup.lift_mk _ _ _
 
-private noncomputable def cyclicPrimitive (f : Z2 G M) (b : M) (x : G) : M :=
-  (f : G × G → M) (1, 1) +
-    ∑ i ∈ Finset.range (cyclicLog g hg x),
-      (g ^ i • b - (f : G × G → M) (g ^ i, g))
-
-omit [DiscreteTopology G] [ContinuousSMul G M] in
-private theorem cyclicPrimitive_mul (f : Z2 G M) (b : M)
-    (hb : groupNorm G M b = (sumCocycle g f : M)) (x : G) :
-    cyclicPrimitive g hg f b (x * g) =
-      x • b + cyclicPrimitive g hg f b x - (f : G × G → M) (x, g) := by
-  let k := cyclicLog g hg x
-  have hk : k < orderOf g := cyclicLog_lt g hg x
-  have hx : g ^ k = x := pow_cyclicLog g hg x
-  have hxg : x * g = g ^ (k + 1) := by rw [← hx, pow_succ]
-  rw [cyclicPrimitive, cyclicPrimitive, hxg, cyclicLog_pow]
-  by_cases hnext : k + 1 < orderOf g
-  · rw [Nat.mod_eq_of_lt hnext, Finset.sum_range_succ]
-    rw [hx]
-    abel
-  · have hkn : k + 1 = orderOf g := by omega
-    rw [hkn, Nat.mod_self, Finset.sum_range_zero, add_zero]
-    have htotal :
-        ∑ i ∈ Finset.range (orderOf g),
-            (g ^ i • b - (f : G × G → M) (g ^ i, g)) = 0 := by
-      rw [Finset.sum_sub_distrib, ← groupNorm_eq_sum_range g hg, hb, sumCocycle_val,
-        sum_range_orderOf_eq_sum g hg (fun x ↦ (f : G × G → M) (x, g)), sub_self]
-    rw [← hkn] at htotal
-    rw [Finset.sum_range_succ] at htotal
-    dsimp only [k] at htotal ⊢
-    rw [hx] at htotal
-    calc
-      (f : G × G → M) (1, 1) = 0 + (f : G × G → M) (1, 1) :=
-        (zero_add _).symm
-      _ = ((∑ i ∈ Finset.range k,
-          (g ^ i • b - (f : G × G → M) (g ^ i, g))) +
-            (x • b - (f : G × G → M) (x, g))) +
-          (f : G × G → M) (1, 1) := congrArg (fun z ↦ z + _) htotal.symm
-      _ = x • b + ((f : G × G → M) (1, 1) +
-          ∑ i ∈ Finset.range k,
-            (g ^ i • b - (f : G × G → M) (g ^ i, g))) -
-          (f : G × G → M) (x, g) := by abel
-
 include hg in
 omit [ContinuousSMul G M] in
 private theorem mem_B2_of_cyclicZ2Map_eq_zero (f : Z2 G M)
@@ -235,45 +192,17 @@ private theorem mem_B2_of_cyclicZ2Map_eq_zero (f : Z2 G M)
     exact hfzero
   rw [AddSubgroup.mem_addSubgroupOf] at hsum
   obtain ⟨b, hb⟩ := hsum
-  let c : G → M := cyclicPrimitive g hg f b
-  have hrec (x : G) :
-      c (x * g) = x • b + c x - (f : G × G → M) (x, g) :=
-    cyclicPrimitive_mul g hg f b hb x
-  have hfg := (mem_Z2_iff.mp f.property).2
-  have hcg : c g = b := by
-    have h := hrec 1
-    rw [one_mul, one_smul] at h
-    have hone := map_one_fst_of_isCocycle₂ hfg g
-    have hc1 : c 1 = (f : G × G → M) (1, 1) := by
-      dsimp only [c, cyclicPrimitive]
-      rw [cyclicLog_one, Finset.sum_range_zero, add_zero]
-    rw [hc1, hone] at h
-    simpa using h
-  rw [mem_B2_iff]
-  refine ⟨c, continuous_of_discreteTopology, ?_⟩
-  apply isCocycle₂_ext_of_forall_mem_zpowers g hg
-    (d2_apply_eq_zero_iff.mp (d2_comp_d1_apply c)) hfg
-  intro x
-  rw [d1_apply, hcg, hrec]
-  abel
+  have hb' : ∑ x : G, (f : G × G → M) (x, g) = ∑ x : G, x • b := by
+    rw [← sumCocycle_val g f, ← hb, groupNorm_apply]
+  obtain ⟨c, hc⟩ := isCoboundary₂_of_sum_eq_sum_smul g hg (mem_Z2_iff.mp f.property).2 hb'
+  exact mem_B2_iff'.2 ⟨c, continuous_of_discreteTopology, hc⟩
 
 omit [ContinuousSMul G M] in
 private theorem sumCocycle_carryCocycle (a : H0 G M) (hn : 1 < orderOf g) :
-    sumCocycle g (carryCocycle g hg a) = a := by
-  apply Subtype.ext
-  rw [sumCocycle_val, Fintype.sum_eq_single (g ^ (orderOf g - 1))]
-  · rw [carryCocycle_apply, cyclicLog_self g hg hn, cyclicLog_pow, Nat.mod_eq_of_lt (by omega),
-      ite_eq_left (by omega)]
-  · intro x hx
-    rw [carryCocycle_apply, cyclicLog_self g hg hn]
-    split_ifs with hcarry
-    · exfalso
-      apply hx
-      have hlogx : cyclicLog g hg x = orderOf g - 1 := by
-        have := cyclicLog_lt g hg x
-        omega
-      rw [← pow_cyclicLog g hg x, hlogx]
-    · rfl
+    sumCocycle g (carryCocycle g hg a) = a :=
+  Subtype.ext <| by
+    rw [sumCocycle_val, coe_carryCocycle]
+    exact sum_cyclicAddCarry hg hn (a : M)
 
 include hg in
 private theorem cyclicH2Map_surjective : Function.Surjective (cyclicH2Map g :

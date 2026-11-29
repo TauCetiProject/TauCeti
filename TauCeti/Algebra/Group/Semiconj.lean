@@ -21,8 +21,8 @@ element and a tame inertia generator.
 
 * `SemiconjBy.pow_left_pow_pow`: if `F` semiconjugates `T ^ q` to `T`, then `F ^ k`
   semiconjugates `T ^ q ^ k` to `T`.
-* `SemiconjBy.pow_left_iterate`: if `u` semiconjugates `f x` to `f (σ x)` for every `x`, then
-  `u ^ k` semiconjugates `f x` to `f (σ^[k] x)`.
+* `TauCeti.semiconjBy_pow_left_iterate`: if `u` semiconjugates `f x` to `f (σ x)` for every `x`,
+  then `u ^ k` semiconjugates `f x` to `f (σ^[k] x)`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
 -/
@@ -41,8 +41,8 @@ theorem SemiconjBy.pow_left_pow_pow {M : Type*} [Monoid M] {T F : M} {q : ℕ}
 
 /-- **Iterated semiconjugation along an endomap.** If `u` semiconjugates `f x` to `f (σ x)` for
 every `x`, that is `u * f x = f (σ x) * u`, then `u ^ k` semiconjugates `f x` to `f (σ^[k] x)`. -/
-theorem SemiconjBy.pow_left_iterate {α M : Type*} [Monoid M] {u : M} {f : α → M} {σ : α → α}
-    (h : ∀ x, SemiconjBy u (f x) (f (σ x))) (k : ℕ) (x : α) :
+theorem TauCeti.semiconjBy_pow_left_iterate {α M : Type*} [Monoid M] {u : M} {f : α → M}
+    {σ : α → α} (h : ∀ x, SemiconjBy u (f x) (f (σ x))) (k : ℕ) (x : α) :
     SemiconjBy (u ^ k) (f x) (f (σ^[k] x)) := by
   induction k with
   | zero => simp

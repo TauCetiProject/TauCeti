@@ -15,7 +15,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Carry
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Carry
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry
 import TauCeti.RepresentationTheory.Cyclic.Norm
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
@@ -483,7 +483,9 @@ private theorem carryCochain_mem_cocycles₂ (a : A) (ha : A.ρ g a = a) :
   have hfix : ∀ x : G, x • a = a := fun x =>
     (Representation.mem_invariants_iff_of_forall_mem_zpowers A.ρ g hg a).2 ha x
   rw [mem_cocycles₂_iff]
-  exact TauCeti.isCocycle₂_cyclicAddCarry hg hfix
+  intro x y z
+  dsimp only [carryCochain, LinearMap.coe_mk, AddHom.coe_mk]
+  exact TauCeti.isCocycle₂_cyclicAddCarry hg hfix x y z
 
 /-- **The carry cocycle** of an element `a` fixed by the generator `g` of a finite cyclic group of
 order `n`: the `2`-cocycle `(gⁱ, gʲ) ↦ a` if `i + j ≥ n` and `0` otherwise, for `0 ≤ i, j < n`
