@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.FDeriv.Linear
@@ -28,9 +30,12 @@ the tangent cone of `s` at `x` into `S`. A variant asks only for the increments 
 Dually, a map vanishing on a subspace near one of its points has derivative vanishing on that
 subspace.
 
-In the normed setting, `IsClosed.differentiableAt_submodule_iff` shows that a map into a closed
-submodule is differentiable at a point if and only if its composition with the subtype inclusion is
-differentiable there, and `IsClosed.fderiv_coe_apply` commutes `fderiv` with the subtype coercion.
+In the normed setting, `hasFDerivAt_submodule_iff` and `hasDerivAt_submodule_iff` characterize the
+Fréchet and scalar derivatives of a map into any submodule (possibly over a scalar extension) via
+its coercion to the ambient space. `IsClosed.differentiableAt_submodule_iff` shows that a map into
+a closed submodule is differentiable at a point if and only if its composition with the subtype
+inclusion is differentiable there, and `IsClosed.fderiv_coe_apply` commutes `fderiv` with the
+subtype coercion.
 
 Between complete inner product spaces, if `f` maps a neighbourhood of `x` into a subspace `V`,
 then the adjoint of its derivative at `x` vanishes on `Vᗮ`
@@ -110,6 +115,33 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {S : Submodule 𝕜 F} {f : E → S} {a : E}
+
+/-- A map `g : E → S` into a submodule `S` (possibly over a scalar extension `𝕜'` of `𝕜`) has
+Fréchet derivative `g' : E →L[𝕜] S` at `a` if and only if its coercion into the ambient space has
+Fréchet derivative `(S.subtypeL.restrictScalars 𝕜).comp g'` at `a`. -/
+theorem _root_.hasFDerivAt_submodule_iff {𝕜' : Type*} [NontriviallyNormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {S : Submodule 𝕜' F}
+    {g : E → S} {g' : E →L[𝕜] S} :
+    HasFDerivAt g g' a ↔
+      HasFDerivAt (fun x ↦ (g x : F)) ((S.subtypeL.restrictScalars 𝕜).comp g') a := by
+  let incl : S →L[𝕜] F := S.subtypeL.restrictScalars 𝕜
+  refine ⟨fun hg ↦ incl.hasFDerivAt.comp a hg, fun hcomp ↦ ?_⟩
+  exact HasFDerivAt.of_comp_of_isEmbedding (f := incl) (f' := incl) (g := g) (g' := g')
+    (Topology.IsEmbedding.subtypeVal.continuousAt_iff.2 hcomp.continuousAt)
+    incl.hasFDerivAt Topology.IsEmbedding.subtypeVal hcomp Filter.EventuallyEq.rfl
+
+/-- A curve `g : 𝕜 → S` into a submodule `S` (possibly over a scalar extension `𝕜'` of `𝕜`) has
+derivative `d : S` at `t₀` if and only if its coercion into the ambient space has derivative
+`(d : F)` at `t₀`. -/
+theorem _root_.hasDerivAt_submodule_iff {𝕜' : Type*} [NontriviallyNormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {S : Submodule 𝕜' F}
+    {g : 𝕜 → S} {d : S} {t₀ : 𝕜} :
+    HasDerivAt g d t₀ ↔ HasDerivAt (fun t ↦ (g t : F)) (d : F) t₀ := by
+  rw [hasDerivAt_iff_hasFDerivAt, hasDerivAt_iff_hasFDerivAt, hasFDerivAt_submodule_iff]
+  have hcomp : (S.subtypeL.restrictScalars 𝕜).comp (ContinuousLinearMap.toSpanSingleton 𝕜 d) =
+      ContinuousLinearMap.toSpanSingleton 𝕜 (d : F) := by
+    ext; simp
+  rw [hcomp]
 
 /-- A map into a closed submodule `S` is differentiable at `a` if and only if its composition with
 the subtype inclusion is differentiable at `a`. -/

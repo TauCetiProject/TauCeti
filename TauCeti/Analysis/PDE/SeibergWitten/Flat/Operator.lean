@@ -29,7 +29,7 @@ half-spinor fields producing negative half-spinor fields, evaluated at `p`), the
 gauge-fixing, curvature, and Dirac rows `flatDeformationGauge`, `flatDeformationCurvature`, and
 `flatDeformationDirac` of the linearized equations (`hasDerivAt_flatCurvatureDefect`,
 `hasDerivAt_flatChiralDirac`, `mul_flatDeformationGauge_eq`), and the combined
-eight-real-component linearized gauge-fixed operator `gaugeFixedFlatOperator`, together with
+linearized gauge-fixed operator `gaugeFixedFlatOperator`, together with
 orthonormal-frame independence and linearity properties.
 
 ## References
@@ -331,6 +331,7 @@ theorem flatDeformationCurvature_def (hkl : 2 + 2 = finrank ℝ V)
   (rfl)
 
 /-- The curvature row is self-dual. -/
+@[simp]
 theorem hodgeStar_flatDeformationCurvature (hkl : 2 + 2 = finrank ℝ V)
     (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
     o.hodgeStar hkl (flatDeformationCurvature o ρ hkl b' ψ ζ y) =
@@ -412,21 +413,6 @@ theorem hasDerivAt_flatCurvature_add_smul (hkl : 2 + 2 = finrank ℝ V)
   simp_rw [flatCurvature_add_smul hkl hb hb']
   exact hasDerivAt_add_smul_add_sq_smul _ _ _
 
-private theorem hasDerivAt_submodule {𝕜' F : Type*} [NontriviallyNormedField 𝕜']
-    [NormedAlgebra ℝ 𝕜'] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜' F]
-    [IsScalarTower ℝ 𝕜' F] {S : Submodule 𝕜' F} {g : ℝ → S} {d : S} {t₀ : ℝ}
-    (hg : HasDerivAt (fun t ↦ (g t : F)) (d : F) t₀) :
-    HasDerivAt g d t₀ := by
-  let incl : S →L[ℝ] F := S.subtypeL.restrictScalars ℝ
-  have hcomp : incl.comp (ContinuousLinearMap.toSpanSingleton ℝ d) =
-      ContinuousLinearMap.toSpanSingleton ℝ (d : F) := by
-    ext; simp [incl]
-  simpa using (HasFDerivAt.of_comp_of_isEmbedding (f := incl) (f' := incl) (g := g)
-    (g' := ContinuousLinearMap.toSpanSingleton ℝ d)
-    (Topology.IsEmbedding.subtypeVal.continuousAt_iff.2 hg.continuousAt)
-    incl.hasFDerivAt Topology.IsEmbedding.subtypeVal
-    (by rw [hcomp]; exact hg.hasFDerivAt) Filter.EventuallyEq.rfl).hasDerivAt
-
 /-- `(√2 / 2) • flatDeformationCurvature` is the directional derivative of `flatCurvatureDefect`
 along `(b + t • δb, χ + t • ζ)` at `t = 0`. -/
 theorem hasDerivAt_flatCurvatureDefect (hkl : 2 + 2 = finrank ℝ V)
@@ -438,7 +424,7 @@ theorem hasDerivAt_flatCurvatureDefect (hkl : 2 + 2 = finrank ℝ V)
         Submodule.smul_mem _ _ (by
           rw [Module.End.mem_eigenspace_iff, one_smul]
           exact hodgeStar_flatDeformationCurvature hkl δb χ ζ p)⟩ 0 :=
-  hasDerivAt_submodule <| by
+  hasDerivAt_submodule_iff.2 <| by
     simpa only [coe_flatCurvatureDefect, Pi.smul_def] using
       ((hasDerivAt_flatCurvature_add_smul hkl hb hδb).sub_const
         ((8⁻¹ : ℝ) • J.kahlerForm)).const_smul (√2 / 2 : ℝ)
@@ -624,14 +610,14 @@ theorem hasDerivAt_flatChiralDirac (b δb : V → V [⋀^Fin 1]→L[ℝ] ℝ)
     HasDerivAt (fun t : ℝ ↦ flatChiralDirac o ρ (b + t • δb) (χ + t • ζ) p)
       ⟨flatDeformationDirac e b δb χ ζ p,
         mem_eigenspace_flatDeformationDirac b δb χ ζ p⟩ 0 :=
-  hasDerivAt_submodule <| hasDerivAt_flatDirac_add_smul e
+  hasDerivAt_submodule_iff.2 <| hasDerivAt_flatDirac_add_smul e
     (((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p hχ)
     (((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp p hζ)
 
 end Deformation
 
 variable (o ρ e) in
-/-- **The eight-real-component linearized gauge-fixed flat Seiberg–Witten operator** at `(b, χ)`,
+/-- **The linearized gauge-fixed flat Seiberg–Witten operator** at `(b, χ)`,
 sending `(δb, ζ)` to `(flatDeformationGauge e δb χ ζ,
 (√2 / 2) • flatDeformationCurvature o ρ hkl δb χ ζ, flatDeformationDirac e b δb χ ζ)`. -/
 def gaugeFixedFlatOperator (hkl : 2 + 2 = finrank ℝ V) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)

@@ -22,6 +22,11 @@ which sends `f` to its components `s ↦ (f s).fst` and `s ↦ (f s).snd`, and a
 the isometry `MeasureTheory.Lp.piLpEquiv` for finite `PiLp` products; here the exponents `p` and `q`
 may differ, and the equivalence is only continuous. It splits operators on `L²` paths in a direct
 sum `WithLp 2 (H₁ × H₂)` of Hilbert spaces into their two blocks.
+
+For a submodule `K` of product-valued functions `α → E × F` whose components lie in `Lᵖ(μ)`,
+`Submodule.withLpProdToLp` embeds `K` linearly into `WithLp q (Lp E p μ × Lp F p μ)`, and is
+injective (`Submodule.withLpProdToLp_injective`) when elements of `K` are continuous and `μ`
+assigns positive measure to nonempty open sets.
 -/
 
 public section
@@ -130,3 +135,74 @@ theorem coeFn_withLpProdEquiv_symm (g : Lp E p μ × Lp F p μ) :
   exact coeFn_withLpProdMk 𝕜 q g
 
 end MeasureTheory.Lp
+
+namespace Submodule
+
+open Function MeasureTheory
+open scoped ENNReal
+
+variable {α 𝕜 E F : Type*} {m : MeasurableSpace α} (p q : ℝ≥0∞) (μ : Measure α)
+  [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+
+/-- Given a `𝕜`-submodule `K` of functions `α → E × F` whose components lie in `Lᵖ(μ)`, the
+`𝕜`-linear map sending `w ∈ K` to the `ℓ^q` pair of `Lᵖ` classes `(w₁, w₂)`. -/
+def withLpProdToLp (K : Submodule 𝕜 (α → E × F))
+    (h₁ : ∀ w ∈ K, MemLp (Prod.fst ∘ w) p μ) (h₂ : ∀ w ∈ K, MemLp (Prod.snd ∘ w) p μ) :
+    K →ₗ[𝕜] WithLp q (Lp E p μ × Lp F p μ) where
+  toFun w := WithLp.toLp q ((h₁ w.val w.property).toLp (Prod.fst ∘ w.val),
+    (h₂ w.val w.property).toLp (Prod.snd ∘ w.val))
+  map_add' u v := by
+    apply WithLp.ofLp_injective q
+    simp only [WithLp.ofLp_add]
+    exact Prod.ext (MemLp.toLp_add (h₁ u.val u.property) (h₁ v.val v.property))
+      (MemLp.toLp_add (h₂ u.val u.property) (h₂ v.val v.property))
+  map_smul' r w := by
+    apply WithLp.ofLp_injective q
+    simp only [RingHom.id_apply, WithLp.ofLp_smul]
+    exact Prod.ext (MemLp.toLp_const_smul r (h₁ w.val w.property))
+      (MemLp.toLp_const_smul r (h₂ w.val w.property))
+
+variable {p q μ}
+
+/-- First component of `Submodule.withLpProdToLp`. -/
+@[simp]
+theorem fst_withLpProdToLp {K : Submodule 𝕜 (α → E × F)}
+    {h₁ : ∀ w ∈ K, MemLp (Prod.fst ∘ w) p μ} {h₂ : ∀ w ∈ K, MemLp (Prod.snd ∘ w) p μ}
+    (w : K) :
+    (K.withLpProdToLp p q μ h₁ h₂ w).fst = (h₁ w.val w.property).toLp (Prod.fst ∘ w.val) :=
+  (rfl)
+
+/-- Second component of `Submodule.withLpProdToLp`. -/
+@[simp]
+theorem snd_withLpProdToLp {K : Submodule 𝕜 (α → E × F)}
+    {h₁ : ∀ w ∈ K, MemLp (Prod.fst ∘ w) p μ} {h₂ : ∀ w ∈ K, MemLp (Prod.snd ∘ w) p μ}
+    (w : K) :
+    (K.withLpProdToLp p q μ h₁ h₂ w).snd = (h₂ w.val w.property).toLp (Prod.snd ∘ w.val) :=
+  (rfl)
+
+/-- If every element of `K` is continuous and `μ` assigns positive measure to every nonempty open
+set, then `Submodule.withLpProdToLp` is injective. -/
+theorem withLpProdToLp_injective [TopologicalSpace α] [μ.IsOpenPosMeasure]
+    {K : Submodule 𝕜 (α → E × F)}
+    {h₁ : ∀ w ∈ K, MemLp (Prod.fst ∘ w) p μ} {h₂ : ∀ w ∈ K, MemLp (Prod.snd ∘ w) p μ}
+    (hcont : ∀ w ∈ K, Continuous w) :
+    Function.Injective (K.withLpProdToLp p q μ h₁ h₂) := by
+  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ Subtype.ext ?_
+  have hfst_eq : (h₁ w.val w.property).toLp (Prod.fst ∘ w.val) = 0 := by
+    simpa [fst_withLpProdToLp] using congrArg WithLp.fst hw
+  have hsnd_eq : (h₂ w.val w.property).toLp (Prod.snd ∘ w.val) = 0 := by
+    simpa [snd_withLpProdToLp] using congrArg WithLp.snd hw
+  have hfst_ae : (Prod.fst ∘ w.val) =ᵐ[μ] 0 :=
+    (h₁ w.val w.property).coeFn_toLp.symm.trans ((Lp.eq_zero_iff_ae_eq_zero).1 hfst_eq)
+  have hsnd_ae : (Prod.snd ∘ w.val) =ᵐ[μ] 0 :=
+    (h₂ w.val w.property).coeFn_toLp.symm.trans ((Lp.eq_zero_iff_ae_eq_zero).1 hsnd_eq)
+  have hc := hcont w.val w.property
+  have hfst : Prod.fst ∘ w.val = 0 :=
+    (hc.fst.ae_eq_iff_eq μ continuous_const).1 hfst_ae
+  have hsnd : Prod.snd ∘ w.val = 0 :=
+    (hc.snd.ae_eq_iff_eq μ continuous_const).1 hsnd_ae
+  funext z
+  exact Prod.ext (congrFun hfst z) (congrFun hsnd z)
+
+end Submodule

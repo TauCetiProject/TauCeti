@@ -145,10 +145,8 @@ theorem normalDomainEquiv_apply_normalCoord (y η : ℂ → EuclideanSpace ℝ (
     normalDomainEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
         (y (normalCoord e p), η (normalCoord e p)) =
       (normalModelConnection e y (-η) p, normalModelSpinor e u₀ y (-η) p) := by
-  rw [normalDomainEquiv_apply]
-  refine Prod.ext (normalFrameForm_eq_of_apply (by simp) (by simp) (by simp) (by simp)) ?_
-  simp [normalFrameSpinor_def, normalModelSpinor_apply, Vortex.sectionValue_apply, sub_eq_add_neg]
-  module
+  simp only [normalDomainEquiv_apply, normalModelConnection_def, normalModelSpinor_def,
+    Pi.neg_apply, neg_neg]
 
 omit h₂ in
 private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
@@ -181,14 +179,12 @@ private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
       inner_flatDeformationCurvature_normalModel_zero_one hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη']
   have hc1 : ⟪AlmostComplexStructure.antiInvariantSelfDual₁ o e hkl, c⟫ =
       Vortex.gaugeFixedAdjoint x η z 0 := by
-    unfold AlmostComplexStructure.antiInvariantSelfDual₁
-    rw [hinner rfl,
+    rw [hinner AlmostComplexStructure.antiInvariantSelfDual₁_eq_selfDualWedge,
       inner_flatDeformationCurvature_normalModel_zero_two hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
       hadj, PiLp.neg_apply, neg_neg]
   have hc2 : ⟪AlmostComplexStructure.antiInvariantSelfDual₂ o e hkl, c⟫ =
       Vortex.gaugeFixedAdjoint x η z 1 := by
-    unfold AlmostComplexStructure.antiInvariantSelfDual₂
-    rw [hinner rfl,
+    rw [hinner AlmostComplexStructure.antiInvariantSelfDual₂_eq_selfDualWedge,
       inner_flatDeformationCurvature_normalModel_zero_three hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
       hadj, PiLp.neg_apply, neg_neg]
   rw [AlmostComplexStructure.eq_inner_kahlerSelfDual_add_antiInvariantSelfDual

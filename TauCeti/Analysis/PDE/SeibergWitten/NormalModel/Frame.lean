@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 public import TauCeti.LinearAlgebra.CliffordAlgebra.HalfSpinor
+import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 
 /-!
@@ -20,7 +21,9 @@ canonical spinor `u₀ ∈ W⁺` compare the four-dimensional gauge-fixed linear
 operator between `Ω¹(V) × W⁺` and `ℝ × Λ⁺ V × W⁻` with the planar vortex operators `(L_x, L_x*)`
 on pairs `(y, η) ∈ ℝ⁴ × ℝ⁴`.
 
-Using the self-dual orthonormal basis `(ω_u, ρ₁, ρ₂)` of `Λ⁺ V` from
+Under the rank and Clifford hypotheses (`finrank ℂ W⁺ = 2`, `Q v = -‖v‖²`, skew-adjoint Clifford
+multiplication `c(v)† = -c(v)`) together with a unit canonical spinor `u₀ ∈ W⁺` (`P_α u₀ = u₀`,
+`‖u₀‖ = 1`), using the self-dual orthonormal basis `(ω_u, ρ₁, ρ₂)` of `Λ⁺ V` from
 `TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic` and the half-spinor frames `(u₀, -β₀)`
 of `W⁺` (where `β₀ = pairedSpinor e u₀`) and `(c(e₂) u₀, c(e₀) u₀)` of `W⁻` from
 `TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line`,
@@ -240,8 +243,9 @@ private abbrev positiveHalfSpinorsEquiv :
   LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
-/-- The negative half-spinor `2(L₂ + i L₃) c(e₂) u₀ - 2(A₂ + i A₃) c(e₀) u₀` in the frame
-`(c(e₂) u₀, c(e₀) u₀)` of `W⁻`. -/
+/-- The negative half-spinor linear combination `2(L₂ + i L₃) c(e₂) u₀ - 2(A₂ + i A₃) c(e₀) u₀`
+(which expresses coordinates in the orthonormal frame `(c(e₂) u₀, c(e₀) u₀)` of `W⁻` when
+`finrank ℂ W⁺ = 2`, `Q v = -‖v‖²`, `c(v)† = -c(v)`, and `u₀` is a unit canonical spinor). -/
 def normalFrameNegSpinor (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : positiveHalfSpinors o ρ)
     (L A : EuclideanSpace ℝ (Fin 4)) : Module.End.eigenspace (ρ (chirality Q o)) (-1) :=
   ((2 : ℂ) * ((L 2 : ℂ) + (L 3 : ℂ) * I)) •
@@ -389,17 +393,18 @@ theorem alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_f
   have hβ₀₁ : ‖pairedSpinor e u₀‖ = 1 := norm_pairedSpinor_eq_one hQ hρ hu₀₁
   have hform : alternatingFormInner V 1 (normalFrameForm e y η) (normalFrameForm e y η) =
       η 0 ^ 2 + η 1 ^ 2 + y 0 ^ 2 + y 1 ^ 2 := by
-    set u : V := (-η 0) • e 0 + η 1 • e 1 + y 0 • e 2 + y 1 • e 3
-    have hnf : normalFrameForm e y η = alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
-      ext v
-      have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
-      rw [hv, alternatingFormEquiv_ιMulti_apply, Matrix.det_fin_one]
-      simp [normalFrameForm, u, inner_add_left, real_inner_smul_left]
-    rw [hnf, alternatingFormInner_alternatingFormEquiv, ← alternatingFormEquiv_apply,
-      alternatingFormEquiv_ιMulti_apply, Matrix.det_fin_one]
-    simp only [Matrix.of_apply, Matrix.cons_val_zero, u, inner_add_left, inner_add_right,
-      real_inner_smul_left, real_inner_smul_right, orthonormal_iff_ite.1 e.orthonormal]
-    norm_num; ring
+    let u : V := e.repr.symm !₂[-η 0, η 1, y 0, y 1]
+    have hnf : normalFrameForm e y η =
+        ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (innerSL ℝ u) := by
+      dsimp only [u]
+      rw [← e.sum_repr_symm !₂[-η 0, η 1, y 0, y 1], Fin.sum_univ_four]
+      simp [normalFrameForm, map_add, map_smul]
+    rw [← Real.sq_sqrt (alternatingFormInner_self_nonneg _),
+      ContinuousAlternatingMap.sqrt_alternatingFormInner_self_one, hnf,
+      (ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)).norm_map,
+      innerSL_apply_norm, e.repr.symm.norm_map, EuclideanSpace.real_norm_sq_eq,
+      Fin.sum_univ_four]
+    simp
   rw [hform, normalFrameSpinor, sub_eq_add_neg, ← neg_smul,
     norm_smul_add_smul_sq_of_inner_eq_zero hu₀₁ hβ₀₁ horth,
     ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, EuclideanSpace.real_norm_sq_eq y,
@@ -546,11 +551,11 @@ theorem sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv
   have hq0 : q.fst = L 0 := by simp only [q, normalTargetEquiv_apply]
   have hq1 : ‖q.snd.fst‖ ^ 2 = L 1 ^ 2 + A 0 ^ 2 + A 1 ^ 2 := by
     let b := J.selfDualOrthonormalBasis o e hkl he h₀ h₂₃
-    have hqsd : q.snd.fst = ∑ i : Fin 3, ![L 1, A 0, A 1] i • b i :=
-      normalFrameSelfDual_eq_sum o hkl he h₀ h₂₃ L A
-    rw [← real_inner_self_eq_norm_sq, hqsd,
-      b.orthonormal.inner_sum ![L 1, A 0, A 1] ![L 1, A 0, A 1] Finset.univ, Fin.sum_univ_three]
-    simp [sq]
+    have hqsd : q.snd.fst = b.repr.symm !₂[L 1, A 0, A 1] := by
+      rw [← b.sum_repr_symm !₂[L 1, A 0, A 1]]
+      exact normalFrameSelfDual_eq_sum o hkl he h₀ h₂₃ L A
+    rw [hqsd, b.repr.symm.norm_map, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
+    simp
   have hq2 : q.snd.snd =
       ((2 : ℂ) * (L 2 + L 3 * I)) •
           halfSpinCliffordMul o ρ 1 (e 2) (positiveHalfSpinorsEquiv o ρ u₀) +

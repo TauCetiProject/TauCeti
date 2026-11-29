@@ -652,14 +652,14 @@ theorem smul_quadraticTwoFormPolar_smul_pairedSpinor
     simp
   have hρ₁ : ⟪AlmostComplexStructure.antiInvariantSelfDual₁ o e hkl, q⟫ =
       √2 * ((α * conj β).im / 2) := by
-    unfold AlmostComplexStructure.antiInvariantSelfDual₁
-    rw [o.inner_selfDualWedge_left hkl q]
+    rw [AlmostComplexStructure.antiInvariantSelfDual₁_eq_selfDualWedge,
+      o.inner_selfDualWedge_left hkl q]
     dsimp only [q]
     rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_two hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
   have hρ₂ : ⟪AlmostComplexStructure.antiInvariantSelfDual₂ o e hkl, q⟫ =
       √2 * ((α * conj β).re / 2) := by
-    unfold AlmostComplexStructure.antiInvariantSelfDual₂
-    rw [o.inner_selfDualWedge_left hkl q]
+    rw [AlmostComplexStructure.antiInvariantSelfDual₂_eq_selfDualWedge,
+      o.inner_selfDualWedge_left hkl q]
     dsimp only [q]
     rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_three hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
   have him : (α * conj β).im = -(conj α * β).im := by simp [mul_comm]

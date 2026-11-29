@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Limit
 public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Operator
+public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Frame
 public import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure
 import TauCeti.Analysis.Calculus.DifferentialForm.Curl
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
-import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Frame
 
 /-!
 # The gauge-fixed normal model at a plane vortex
@@ -68,9 +68,10 @@ These are the normalizations of `TauCeti.Vortex.gaugeFixedOperator`: the plane v
 with `α_ξ = 2 (ξ₂ + i ξ₃)`. The normal block `ξ` carries a connection along the normal factor and a
 section of the canonical line, as for the vortex itself; the paired block `η` carries a
 connection along the base and a section of the complementary line. At the pullback
-`(b_x, α_x u₀)` of a plane field `x` (the case `(ξ, η) = (x, 0)`, see
-`normalModelConnection_zero_right` and `normalModelSpinor_zero_right`), the operator applied to the
-normal model of `(ξ, η)` is, at every point `y` and with `L_x`, `L_x*` evaluated at `z(y)`:
+`(b_x, α_x u₀)` of an arbitrary plane field `x` (the case `(ξ, η) = (x, 0)`, see
+`normalModelConnection_zero_right` and `normalModelSpinor_zero_right`), whenever `ξ` and `η` are
+differentiable at the normal coordinate `z(y)`, the operator applied to the normal model of `(ξ, η)`
+at `y` has, with `L_x` and `L_x*` evaluated at `z(y)`:
 
 * gauge row: `(L_x ξ)₀` (`flatDeformationGauge_normalModel`);
 * curvature row: `(L_x ξ)₁` along `e₀ ∧ e₁`, and `-(L_x* η)₀`, `-(L_x* η)₁` along `e₀ ∧ e₂`,
@@ -78,18 +79,19 @@ normal model of `(ξ, η)` is, at every point `y` and with `L_x`, `L_x*` evaluat
 * Dirac row: `2 ((L_x* η)₂ + i (L_x* η)₃) c(e₀) u₀ + 2 ((L_x ξ)₂ + i (L_x ξ)₃) c(e₂) u₀`
   (`flatDeformationDirac_normalModel`).
 
-So on base-independent variations the eight-component operator is `L_x ⊕ L_x*`, up to the frame
-identifications and the scalar factors `1, 1, -1, -1, 2, 2` displayed above, and its kernel at a
-point is `ker L_x ⊕ ker L_x*` (`flatDeformation_normalModel_eq_zero_iff`). No regularity of `x`
-beyond its values is used, and `x` need not solve the vortex equations.
+So on base-independent variations differentiable at `z(y)` the eight-component operator is
+`L_x ⊕ L_x*`, up to the frame identifications and the scalar factors `1, 1, -1, -1, 2, 2` displayed
+above, and its kernel at `y` is `ker L_x ⊕ ker L_x*` (`flatDeformation_normalModel_eq_zero_iff`).
+No regularity of `x` beyond its values is used, and `x` need not solve the vortex equations.
 
 **Variations depending on the base.** With the base coordinate `w = ⟪e₀, ·⟫ + i ⟪e₁, ·⟫`
 (`baseCoord`), a family `(Ξ, Η)` of pairs of plane fields over the base, `Ξ, Η : ℂ × ℂ → ℝ⁴`,
 gives the variation whose value at `y` is that of the normal model of the plane fields
 `Ξ (w(y), ·)` and `Η (w(y), ·)` (`familyNormalModelConnection`, `familyNormalModelSpinor`). Its
 derivatives along `e₀` and `e₁` are the derivatives of the family along the base
-(`fderiv_comp_baseCoord_normalCoord_apply`). The operator applied to it is computed by the same
-rows (`flatDeformationGauge_familyNormalModel`,
+(`fderiv_comp_baseCoord_normalCoord_apply`). When `Ξ` and `Η` are differentiable at
+`(w(y), z(y))` (still with no regularity or PDE hypothesis on `x`), the operator applied to it at
+`y` is computed by the same rows (`flatDeformationGauge_familyNormalModel`,
 `inner_flatDeformationCurvature_familyNormalModel_zero_one` and its companions,
 `flatDeformationDirac_familyNormalModel`), with `L_x` and `L_x*` replaced by
 
@@ -192,6 +194,12 @@ def normalModelConnection (ξ η : ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
     V [⋀^Fin 1]→L[ℝ] ℝ :=
   normalFrameForm e (ξ (normalCoord e y)) (-η (normalCoord e y))
 
+/-- Definitional unfolding of `normalModelConnection`. -/
+theorem normalModelConnection_def (ξ η : ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
+    normalModelConnection e ξ η y =
+      normalFrameForm e (ξ (normalCoord e y)) (-η (normalCoord e y)) :=
+  (rfl)
+
 /-- The connection of the normal model on a vector:
 `b(v) = η₀(z) ⟪e₀, v⟫ - η₁(z) ⟪e₁, v⟫ + ξ₀(z) ⟪e₂, v⟫ + ξ₁(z) ⟪e₃, v⟫`. -/
 @[simp]
@@ -245,6 +253,13 @@ paired spinor `β₀ = c(e₂) c(e₀) u₀` (`pairedSpinor`), pulled back along
 def normalModelSpinor (u₀ : positiveHalfSpinors o ρ) (ξ η : ℂ → EuclideanSpace ℝ (Fin 4))
     (y : V) : positiveHalfSpinors o ρ :=
   normalFrameSpinor o ρ e u₀ (ξ (normalCoord e y)) (-η (normalCoord e y))
+
+/-- Definitional unfolding of `normalModelSpinor`. -/
+theorem normalModelSpinor_def (u₀ : positiveHalfSpinors o ρ)
+    (ξ η : ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
+    normalModelSpinor e u₀ ξ η y =
+      normalFrameSpinor o ρ e u₀ (ξ (normalCoord e y)) (-η (normalCoord e y)) :=
+  (rfl)
 
 theorem normalModelSpinor_apply (u₀ : positiveHalfSpinors o ρ)
     (ξ η : ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :

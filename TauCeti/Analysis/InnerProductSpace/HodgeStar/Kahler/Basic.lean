@@ -56,9 +56,10 @@ computations at `e₀` hold at every unit vector.
 * `TauCeti.AlmostComplexStructure.kahlerSelfDual`: the Kähler self-dual two-vector
   `ω_u = (√2 / 2) ω ∈ Λ⁺ V` (unit when `J` is orthogonal, `norm_kahlerSelfDual`).
 * `TauCeti.AlmostComplexStructure.antiInvariantSelfDual₁` and `antiInvariantSelfDual₂`: the
-  self-dual two-vectors `(e₀ ∧ e₂)⁺` and `(e₀ ∧ e₃)⁺` associated to an orthonormal frame `e`
-  (equal to `ρ₁ = (√2 / 2) (e₀ ∧ e₂ - e₁ ∧ e₃)` and `ρ₂ = (√2 / 2) (e₀ ∧ e₃ + e₁ ∧ e₂)` when `e`
-  is positively oriented).
+  self-dual two-vectors `√2 (e₀ ∧ e₂)⁺` and `√2 (e₀ ∧ e₃)⁺` associated to an orthonormal frame
+  `e` (equal to `ρ₁ = (√2 / 2) (e₀ ∧ e₂ - e₁ ∧ e₃)` and `ρ₂ = (√2 / 2) (e₀ ∧ e₃ + e₁ ∧ e₂)` when
+  `e` is positively oriented, and anti-`J`-invariant when `e` is also `J`-adapted with
+  `J e₀ = e₁` and `J e₂ = e₃`).
 * `TauCeti.AlmostComplexStructure.selfDualOrthonormalBasis`: the real orthonormal basis
   `(ω_u, ρ₁, ρ₂)` of `Λ⁺ V`.
 
@@ -694,11 +695,10 @@ theorem norm_kahlerSelfDual {J : AlmostComplexStructure V} {o : Orientation ℝ 
       norm_kahlerForm_sq_eq_two hJ, div_pow, Real.sq_sqrt zero_le_two]
     ring
 
-/-- The first anti-`J`-invariant unit self-dual two-vector `ρ₁ = (e₀ ∧ e₂)⁺ ∈ Λ⁺ V` associated
-to an orthonormal frame `e`. When `e` is positively oriented (`he : e.toBasis.orientation = o`), it
-equals `(√2 / 2) (e₀ ∧ e₂ - e₁ ∧ e₃)` (`coe_antiInvariantSelfDual₁`), and for any `J` with
-`J e₀ = e₁` and `J e₂ = e₃`, `ρ₁` is orthogonal to `J.kahlerSelfDual`. -/
-@[expose]
+/-- The unit self-dual two-vector `ρ₁ = √2 (e₀ ∧ e₂)⁺ ∈ Λ⁺ V` associated to an orthonormal frame
+`e`. When `e` is positively oriented (`he : e.toBasis.orientation = o`), it equals
+`(√2 / 2) (e₀ ∧ e₂ - e₁ ∧ e₃)` (`coe_antiInvariantSelfDual₁`), and for any `J` with `J e₀ = e₁`
+and `J e₂ = e₃`, `ρ₁` is anti-`J`-invariant and orthogonal to `J.kahlerSelfDual`. -/
 def antiInvariantSelfDual₁ (o : Orientation ℝ V (Fin 4)) (e : OrthonormalBasis (Fin 4) ℝ V)
     (hkl : 2 + 2 = finrank ℝ V) :
     Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1 :=
@@ -714,11 +714,10 @@ theorem coe_antiInvariantSelfDual₁ {o : Orientation ℝ V (Fin 4)} {e : Orthon
   rw [antiInvariantSelfDual₁, Orientation.coe_selfDualWedge_apply,
     o.hodgeStar_ιMulti_zero_two hkl he, sub_eq_add_neg]
 
-/-- The second anti-`J`-invariant unit self-dual two-vector `ρ₂ = (e₀ ∧ e₃)⁺ ∈ Λ⁺ V` associated
-to an orthonormal frame `e`. When `e` is positively oriented (`he : e.toBasis.orientation = o`), it
-equals `(√2 / 2) (e₀ ∧ e₃ + e₁ ∧ e₂)` (`coe_antiInvariantSelfDual₂`), and for any `J` with
-`J e₀ = e₁` and `J e₂ = e₃`, `ρ₂` is orthogonal to `J.kahlerSelfDual` and `ρ₁`. -/
-@[expose]
+/-- The unit self-dual two-vector `ρ₂ = √2 (e₀ ∧ e₃)⁺ ∈ Λ⁺ V` associated to an orthonormal frame
+`e`. When `e` is positively oriented (`he : e.toBasis.orientation = o`), it equals
+`(√2 / 2) (e₀ ∧ e₃ + e₁ ∧ e₂)` (`coe_antiInvariantSelfDual₂`), and for any `J` with `J e₀ = e₁`
+and `J e₂ = e₃`, `ρ₂` is anti-`J`-invariant and orthogonal to `J.kahlerSelfDual` and `ρ₁`. -/
 def antiInvariantSelfDual₂ (o : Orientation ℝ V (Fin 4)) (e : OrthonormalBasis (Fin 4) ℝ V)
     (hkl : 2 + 2 = finrank ℝ V) :
     Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1 :=
@@ -747,6 +746,16 @@ theorem kahlerSelfDual_eq_selfDualWedge (he : e.toBasis.orientation = o) (h₀ :
   rw [coe_kahlerSelfDual, Orientation.coe_selfDualWedge_apply,
     kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂, o.hodgeStar_ιMulti_zero_one hkl he]
 
+/-- `antiInvariantSelfDual₁ o e hkl` equals `o.selfDualWedge hkl (e 0) (e 2)`. -/
+theorem antiInvariantSelfDual₁_eq_selfDualWedge :
+    antiInvariantSelfDual₁ o e hkl = o.selfDualWedge hkl (e 0) (e 2) :=
+  (rfl)
+
+/-- `antiInvariantSelfDual₂ o e hkl` equals `o.selfDualWedge hkl (e 0) (e 3)`. -/
+theorem antiInvariantSelfDual₂_eq_selfDualWedge :
+    antiInvariantSelfDual₂ o e hkl = o.selfDualWedge hkl (e 0) (e 3) :=
+  (rfl)
+
 end InnerAndNorm
 
 private theorem orthonormal_selfDualTuple (J : AlmostComplexStructure V)
@@ -760,8 +769,8 @@ private theorem orthonormal_selfDualTuple (J : AlmostComplexStructure V)
       fun i : Fin 3 ↦ o.selfDualWedge hkl (e 0) (e i.succ) := funext fun i ↦ by
     fin_cases i
     · exact kahlerSelfDual_eq_selfDualWedge he h₀ h₂ (hodgeStar_kahlerForm h₀ h₂ hkl he)
-    · rfl
-    · rfl
+    · exact antiInvariantSelfDual₁_eq_selfDualWedge
+    · exact antiInvariantSelfDual₂_eq_selfDualWedge
   rw [hmap]
   refine ⟨fun i ↦ o.norm_selfDualWedge_of_orthonormal hkl e.orthonormal (Fin.succ_ne_zero i).symm,
     fun {i j} hij ↦ by
