@@ -50,6 +50,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `TauCeti.HasRNPWith.of_measurePreserving_of_ae_eq_preimage`: transport along a
   measure-preserving map whose preimages exhaust the measurable sets of its source up to null
   sets.
+* `TauCeti.HasRNPWith.of_measurePreserving_of_comap_eq`: the special case of a map along which
+  the σ-algebra of the target pulls back to that of the source.
 * `TauCeti.hasRNP_iff_volume_unitInterval`: the Radon–Nikodým property is the property with
   respect to Lebesgue measure on the unit interval regarded as a measure space in its own right.
 * `TauCeti.HasRNPWith.mono_ac`: passage to an absolutely continuous σ-finite measure with a
@@ -236,6 +238,16 @@ theorem HasRNPWith.of_measurePreserving_of_ae_eq_preimage {T : Type*} [Measurabl
     _ = μ.withDensityᵥ (g ∘ F) A := by
         rw [withDensityᵥ_apply hgF hA, setIntegral_congr_set hAB, Function.comp_def]
 
+/-- **Transport of the Radon–Nikodým property along a measure-preserving map** `F` along which
+the σ-algebra of the target pulls back to the σ-algebra of the source, so that every measurable
+set of the source is the preimage of a measurable set of the target. -/
+theorem HasRNPWith.of_measurePreserving_of_comap_eq {T : Type*} [mT : MeasurableSpace T]
+    {ν : Measure T} {F : S → T} (h : HasRNPWith X ν) (hF : MeasurePreserving F μ ν)
+    (hc : mT.comap F = ‹MeasurableSpace S›) : HasRNPWith X μ :=
+  h.of_measurePreserving_of_ae_eq_preimage hF fun A hA => by
+    obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hc.symm ▸ hA)
+    exact ⟨B, hB, .rfl⟩
+
 /-- The Radon–Nikodým property is the Radon–Nikodým property with respect to Lebesgue measure on
 the unit interval regarded as a measure space in its own right. The inclusion of the unit interval
 into `ℝ` and the projection of `ℝ` onto it transport the property in either direction. -/
@@ -252,14 +264,12 @@ theorem hasRNP_iff_volume_unitInterval :
     refine ⟨fun hx => ⟨projIcc 0 1 zero_le_one x, hx.1, by simp [projIcc_of_mem _ hx.2]⟩, ?_⟩
     rintro ⟨y, hy, rfl⟩
     exact ⟨by simpa [mem_preimage, projIcc_val] using hy, y.property⟩
-  refine ⟨fun h => (hasRNP_def.1 h).of_measurePreserving_of_ae_eq_preimage
-    unitInterval.measurePreserving_subtypeVal fun A hA => ?_, fun h => hasRNP_def.2 <|
+  refine ⟨fun h => (hasRNP_def.1 h).of_measurePreserving_of_comap_eq
+    unitInterval.measurePreserving_subtypeVal rfl, fun h => hasRNP_def.2 <|
     h.of_measurePreserving_of_ae_eq_preimage hproj fun A hA =>
       ⟨Subtype.val ⁻¹' A, measurable_subtypeVal hA, ?_⟩⟩
-  · obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp hA
-    exact ⟨B, hB, .rfl⟩
-  · refine Filter.eventuallyEqSet_iff.2 <| (ae_restrict_mem measurableSet_Icc).mono fun x hx => ?_
-    simp [projIcc_of_mem _ hx]
+  refine Filter.eventuallyEqSet_iff.2 <| (ae_restrict_mem measurableSet_Icc).mono fun x hx => ?_
+  simp [projIcc_of_mem _ hx]
 
 /-- The Radon–Nikodým property with respect to `μ` passes to every σ-finite measure `ν ≪ μ` that
 has a Lebesgue decomposition with respect to `μ`, for instance when `μ` is σ-finite as well. A

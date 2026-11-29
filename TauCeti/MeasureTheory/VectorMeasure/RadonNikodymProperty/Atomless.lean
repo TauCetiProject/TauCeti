@@ -94,16 +94,11 @@ theorem HasRNP.hasRNPWith_of_noAtoms {S : Type*} [MeasurableSpace S]
   -- The image of `μ` has no atoms, so null singletons, and so does the image of the finite
   -- measure `μ.toFinite ≪ μ`.
   have : NoAtoms (μ.map q) := Measure.noAtoms_map_of_comap_eq hqS
-  have : NullSingletonClass (μ.map q) := ⟨fun y => by
-    by_contra hy
-    exact NoAtoms.not_isAtom _ (Measure.isAtom_singleton_iff.2 (pos_iff_ne_zero.2 hy))⟩
   have : NullSingletonClass (μ.toFinite.map q) :=
-    ⟨fun y => ((toFinite_absolutelyContinuous μ).map hq) (measure_singleton y)⟩
-  have hq₁ : HasRNPWith X (μ.toFinite.map q) := h.hasRNPWith_of_nullSingletonClass
+    NullSingletonClass.of_absolutelyContinuous ((toFinite_absolutelyContinuous μ).map hq)
   have hfin : HasRNPWith X μ.toFinite :=
-    hq₁.of_measurePreserving_of_ae_eq_preimage ⟨hq, rfl⟩ fun A hA => by
-        obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hqS.symm ▸ hA)
-        exact ⟨B, hB, .rfl⟩
+    (h.hasRNPWith_of_nullSingletonClass (ν := μ.toFinite.map q)).of_measurePreserving_of_comap_eq
+      ⟨hq, rfl⟩ hqS
   exact (hasRNPWith_congr_ac (absolutelyContinuous_toFinite μ)
     (toFinite_absolutelyContinuous μ)).2 hfin
 
