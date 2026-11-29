@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TangentialLinearization
 public import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Complex.CauchyRiemann.HolomorphicGauge.Kernel
 import TauCeti.Analysis.Complex.CauchyRiemann.StandardFrame
 import TauCeti.Analysis.RCLike.OperatorNorm
@@ -45,16 +46,6 @@ private theorem normalizedLinearization_apply_one
     ContinuousLinearMap.comp_apply, flip_apply]
   abel_nf
 
-private theorem contDiffOn_ring_inverse_of_isUnit {S : ℂ → E →L[ℝ] E} {U : Set ℂ}
-    (hU : IsOpen U) (hS : ContDiffOn ℝ ∞ S U) (hSu : ∀ z ∈ U, IsUnit (S z)) :
-    ContDiffOn ℝ ∞ (fun z ↦ Ring.inverse (S z)) U := by
-  have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
-  intro z hz
-  have hinv : ContDiffAt ℝ ∞ Ring.inverse (S z) :=
-    (hSu z hz).unit_spec ▸ contDiffAt_ringInverse ℝ (hSu z hz).unit
-  exact (hinv.comp z (hS.contDiffAt (hU.mem_nhds hz))).contDiffWithinAt
-
 omit [FiniteDimensional ℂ E] in
 private theorem derivativeColumn_frameEquation {Ω : Opens ℂ} {W : Set E} {u : ℂ → E}
     {J : E → E →L[ℝ] E}
@@ -78,29 +69,6 @@ private theorem derivativeColumn_frameEquation {Ω : Opens ℂ} {W : Set E} {u :
   rw [hc, zero_apply, map_zero, normalizedLinearization_apply_one (hJ₂ z hz)] at h
   exact (smul_eq_zero.mp h).resolve_left (by norm_num)
 
-omit [FiniteDimensional ℂ E] in
-private theorem frameEquation_conjWirtingerDeriv {Ω : Opens ℂ} {z : ℂ} {ξ α : ℂ → E}
-    {S J C : ℂ → E →L[ℝ] E}
-    (hS : ContDiffOn ℝ ∞ S Ω) (hSu : IsUnit (S z))
-    (hSJ : J z ∘L S z = S z ∘L (I • ContinuousLinearMap.id ℝ E))
-    (hα : ContDiffOn ℝ ∞ α Ω) (hrep : ∀ w ∈ Ω, ξ w = S w (α w))
-    (hz : z ∈ Ω)
-    (hξ : fderiv ℝ ξ z 1 + J z (fderiv ℝ ξ z I) + C z (ξ z) = 0) :
-    conjWirtingerDeriv α z 1 + (2⁻¹ : ℝ) • frameCoeff J C S (fderiv ℝ S) z (α z) = 0 := by
-  have hEq : ξ =ᶠ[𝓝 z] fun w ↦ S w (α w) := by
-    filter_upwards [Ω.isOpen.mem_nhds hz] with w hw using hrep w hw
-  have hQ := fderiv_add_apply_fderiv_add_apply_eq_apply_frameCoeff (J := J) hEq
-    ((hS.differentiableOn (by simp) z hz).differentiableAt (Ω.isOpen.mem_nhds hz))
-    ((hα.differentiableOn (by simp) z hz).differentiableAt (Ω.isOpen.mem_nhds hz))
-    hSu hSJ (C := C)
-  have hQ' : fderiv ℝ α z 1 + I • fderiv ℝ α z I +
-      frameCoeff J C S (fderiv ℝ S) z (α z) = 0 := by
-    apply (ContinuousLinearEquiv.unitsEquiv ℝ E hSu.unit).injective
-    simpa only [ContinuousLinearEquiv.unitsEquiv_apply, IsUnit.unit_spec, map_zero]
-      using hQ.symm.trans hξ
-  simp only [conjWirtingerDeriv_apply, smul_eq_mul, mul_one]
-  rw [← Complex.ofReal_ofNat, ← Complex.ofReal_inv, Complex.coe_smul, ← smul_add, hQ', smul_zero]
-
 /-- Inverting a local complex frame and then applying an integrating factor gives a
 holomorphic coordinate expression for the first derivative of a pseudoholomorphic curve.
 The statement includes critical points, where the derivative can vanish. -/
@@ -122,7 +90,8 @@ theorem exists_holomorphicCoordinates_fderiv_of_cauchyRiemann
   let Z := frameCoeff (J ∘ u) C S (fderiv ℝ S)
   have hdu := hu.fderiv_of_isOpen Ω.isOpen (by simp : (∞ : WithTop ℕ∞) + 1 ≤ ∞)
   have hξ (v : ℂ) : ContDiffOn ℝ ∞ (ξ v) Ω := hdu.clm_apply contDiffOn_const
-  have hSinv := contDiffOn_ring_inverse_of_isUnit Ω.isOpen hS hSu
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
+  have hSinv := hS.inverse hSu
   have hη : ContDiffOn ℝ ∞ η Ω := hSinv.clm_apply (hξ 1)
   have hηI : ContDiffOn ℝ ∞ (I • η) Ω := contDiffOn_const.smul hη
   have hj' : ContDiffOn ℝ ∞ (J ∘ u) Ω := hJ.comp hu huW
@@ -136,13 +105,9 @@ theorem exists_holomorphicCoordinates_fderiv_of_cauchyRiemann
     have h := hSinv.clm_comp (((hdS.clm_apply (contDiffOn_const (c := (1 : ℂ)))).add
       (hj'.clm_comp (hdS.clm_apply (contDiffOn_const (c := I))))).add (hC.clm_comp hS))
     refine h.congr fun z _ ↦ ?_
-    change frameCoeff (J ∘ u) C S (fderiv ℝ S) z = _
-    rw [frameCoeff_def]
-  have hframe (z : ℂ) (hz : z ∈ Ω) (v : E) : S z (Ring.inverse (S z) v) = v := by
-    simpa only [mul_def, ContinuousLinearMap.comp_apply, one_apply_eq_self] using
-      congrArg (fun f : E →L[ℝ] E ↦ f v) (Ring.mul_inverse_cancel _ (hSu z hz))
+    simp only [Z, frameCoeff_def]
   have hrep (z : ℂ) (hz : z ∈ Ω) : ξ 1 z = S z (η z) :=
-    (hframe z hz _).symm
+    (apply_ringInverse_apply (hSu z hz) _).symm
   have hrepI (z : ℂ) (hz : z ∈ Ω) : ξ I z = S z ((I • η) z) := by
     have hfirst := fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero (hhol z hz) 1
     have hcomm := congrArg (fun f : E →L[ℝ] E ↦ f (η z)) (hSJ z hz)
@@ -152,7 +117,11 @@ theorem exists_holomorphicCoordinates_fderiv_of_cauchyRiemann
   have hbar (z : ℂ) (hz : z ∈ Ω) (v : ℂ) {α : ℂ → E}
       (hα : ContDiffOn ℝ ∞ α Ω) (hrep' : ∀ w ∈ Ω, ξ v w = S w (α w)) :
       conjWirtingerDeriv α z 1 + (2⁻¹ : ℝ) • Z z (α z) = 0 :=
-    frameEquation_conjWirtingerDeriv hS (hSu z hz) (hSJ z hz) hα hrep' hz
+    frameEquation_conjWirtingerDeriv
+      (Filter.mem_of_superset (Ω.isOpen.mem_nhds hz) fun w hw ↦ hrep' w hw)
+      ((hS.differentiableOn (by simp) z hz).differentiableAt (Ω.isOpen.mem_nhds hz))
+      ((hα.differentiableOn (by simp) z hz).differentiableAt (Ω.isOpen.mem_nhds hz))
+      (hSu z hz) (hSJ z hz)
       (derivativeColumn_frameEquation hu hW huW hJ hJ₂ hhol v z hz)
   let P : (E →L[ℝ] E) →L[ℝ] E →L[ℂ] E :=
     { toLinearMap :=
@@ -204,11 +173,8 @@ theorem exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann
   let P (z : ℂ) := (Ring.inverse (ψ z)).restrictScalars ℝ
   let T (z : ℂ) := S z ∘L P z
   have hP : ContDiffOn ℝ ∞ P (ball a r) := by
-    have h_inv : ContDiffOn ℝ ∞ (fun z ↦ Ring.inverse (ψ z)) (ball a r) := by
-      intro z hz
-      have h := (hψu z hz).unit_spec ▸ contDiffAt_ringInverse ℝ (n := ∞) (hψu z hz).unit
-      exact (h.comp z (hψ.contDiffAt (isOpen_ball.mem_nhds hz))).contDiffWithinAt
-    exact ((restrictScalarsL ℂ E E ℝ ℂ).restrictScalars ℝ).contDiff.comp_contDiffOn h_inv
+    exact ((restrictScalarsL ℂ E E ℝ ℂ).restrictScalars ℝ).contDiff.comp_contDiffOn
+      (hψ.inverse hψu)
   refine ⟨r, hr, hrU.trans hRΩ, T, σ, (hS.mono hrU).clm_comp hP, ?_, ?_, hσ, ?_⟩
   · intro z hz
     exact (hSu z (hrU hz)).mul
@@ -220,11 +186,8 @@ theorem exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann
     simpa only [T, ContinuousLinearMap.comp_apply, smul_apply, id_apply, P,
       coe_restrictScalars', map_smul] using hv
   · intro z hz
-    have hrψ := congrArg (fun f : E →L[ℂ] E ↦ f (Ring.inverse (S z) (fderiv ℝ u z 1)))
-      (Ring.inverse_mul_cancel _ (hψu z hz))
-    have hrS := congrArg (fun f : E →L[ℝ] E ↦ f (fderiv ℝ u z 1))
-      (Ring.mul_inverse_cancel _ (hSu z (hrU hz)))
-    simp only [mul_def, ContinuousLinearMap.comp_apply, one_apply_eq_self] at hrψ hrS
+    have hrψ := ringInverse_apply_apply (hψu z hz) (Ring.inverse (S z) (fderiv ℝ u z 1))
+    have hrS := apply_ringInverse_apply (hSu z (hrU hz)) (fderiv ℝ u z 1)
     simp only [T, ContinuousLinearMap.comp_apply, P, σ, coe_restrictScalars', hrψ]
     exact hrS.symm
 

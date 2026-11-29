@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.HolomorphicGauge
-import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 
 /-!
 # Kernel sections in an integrating frame
@@ -25,22 +24,6 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- The conjugate Wirtinger derivative obeys the Leibniz rule for evaluation of
-a varying complex-linear map on a varying vector. -/
-theorem conjWirtingerDeriv_clm_apply {T : ℂ → E →L[ℂ] F} {u : ℂ → E} {z w : ℂ}
-    (hT : DifferentiableAt ℝ T z) (hu : DifferentiableAt ℝ u z) :
-    conjWirtingerDeriv (fun y ↦ T y (u y)) z w =
-      T z (conjWirtingerDeriv u z w) + conjWirtingerDeriv T z w (u z) := by
-  let R := (restrictScalarsL ℂ E F ℝ ℂ).restrictScalars ℝ
-  have hR (L : E →L[ℂ] F) (v : E) : R L v = L v := rfl
-  have hRT : DifferentiableAt ℝ (R ∘ T) z := R.differentiableAt.comp z hT
-  have hEq : (fun y ↦ T y (u y)) = fun y ↦ (R ∘ T) y (u y) := rfl
-  rw [hEq, conjWirtingerDeriv_apply, fderiv_clm_apply hRT hu,
-    fderiv_comp z R.differentiableAt hT, R.fderiv]
-  simp only [conjWirtingerDeriv_apply, add_apply, comp_apply, flip_apply, Function.comp_apply,
-    hR, smul_apply, map_add, map_smul, smul_add]
-  abel
 
 /-- If a section and its imaginary multiple solve a real-linear Cauchy–Riemann equation,
 the real-linear coefficient acts on that section through its complex-linear part. -/

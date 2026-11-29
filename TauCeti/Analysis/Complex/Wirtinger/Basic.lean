@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -622,6 +623,25 @@ theorem _root_.ContinuousLinearEquiv.conjWirtingerDeriv_comp_left_apply {X : Typ
   rw [conjWirtingerDeriv_apply, h, ContinuousLinearMap.complexAntilinearPartL_apply_apply,
     RCLike.real_smul_eq_coe_smul (K := ℂ) (E := X), e.map_smul, e.map_add, e.map_smul]
   simp
+
+open ContinuousLinearMap in
+/-- The conjugate Wirtinger derivative obeys the Leibniz rule for evaluation of
+a varying complex-linear map on a varying vector. -/
+theorem conjWirtingerDeriv_clm_apply {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {T : ℂ → E →L[ℂ] F} {u : ℂ → E} {z w : ℂ}
+    (hT : DifferentiableAt ℝ T z) (hu : DifferentiableAt ℝ u z) :
+    conjWirtingerDeriv (fun y ↦ T y (u y)) z w =
+      T z (conjWirtingerDeriv u z w) + conjWirtingerDeriv T z w (u z) := by
+  let R := (restrictScalarsL ℂ E F ℝ ℂ).restrictScalars ℝ
+  have hR (L : E →L[ℂ] F) (v : E) : R L v = L v := rfl
+  have hRT : DifferentiableAt ℝ (R ∘ T) z := R.differentiableAt.comp z hT
+  have hEq : (fun y ↦ T y (u y)) = fun y ↦ (R ∘ T) y (u y) := rfl
+  rw [hEq, conjWirtingerDeriv_apply, fderiv_clm_apply hRT hu,
+    fderiv_comp z R.differentiableAt hT, R.fderiv]
+  simp only [conjWirtingerDeriv_apply, add_apply, comp_apply, flip_apply, Function.comp_apply,
+    hR, smul_apply, map_add, map_smul, smul_add]
+  abel
 
 section Mul
 
