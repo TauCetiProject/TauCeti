@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Localization.Away.FiniteType
 
 /-!
@@ -34,14 +35,6 @@ universe u
 namespace AlgebraicGeometry
 
 namespace Scheme.Hom
-
-private lemma isUnit_res_of_le_basicOpen {X : Scheme.{u}} {U V : X.Opens}
-    (r : Γ(X, U)) (h : V ≤ X.basicOpen r) :
-    IsUnit (X.presheaf.map (homOfLE (h.trans (X.basicOpen_le r))).op r) := by
-  have hu : IsUnit (X.presheaf.map (homOfLE h).op
-      (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r)) :=
-    (X.toRingedSpace.isUnit_res_basicOpen r).map (X.presheaf.map (homOfLE h).op).hom
-  simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using hu
 
 private lemma exists_finset_coords_isImmersion_on_basicOpen
     {X S : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
@@ -78,13 +71,12 @@ private lemma exists_finset_coords_isImmersion_on_basicOpen
     apply hs γ
     · intro a
       refine ⟨p.appLE V W inf_le_left a, ?_⟩
-      change (p.appLE V W inf_le_left ≫ g.appLE W _ hgW) a = _
-      simp only [Scheme.Hom.appLE_comp_appLE, g, p, Y,
+      simp only [γ, ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE, g, p, Y,
         AffineSpace.homOfVector_over]
     · intro a ha
       obtain ⟨i, rfl⟩ := hvs a ha
       exact ⟨_, hcoord i⟩
-    · obtain ⟨u, hu⟩ := isUnit_res_of_le_basicOpen (AffineSpace.coord S j)
+    · obtain ⟨u, hu⟩ := Y.isUnit_res_of_le_basicOpen (AffineSpace.coord S j)
         (inf_le_right : W ≤ Y.basicOpen (AffineSpace.coord S j))
       have hunit : γ (u : Γ(Y, W)) = algebraMap Γ(X, ⊤) Γ(X, X.basicOpen r) r := by
         rw [hu]

@@ -28,7 +28,7 @@ namespace AlgebraicGeometry
 namespace AffineSpace
 
 /-- The projection from finite-dimensional affine space over any scheme is compactifiable. -/
-theorem nonempty_compactification_over (ι : Type u) [Finite ι] (S : Scheme.{u}) :
+theorem nonempty_compactification (ι : Type u) [Finite ι] (S : Scheme.{u}) :
     Nonempty (TauCeti.Compactification (𝔸(ι; S) ↘ S)) := by
   let S₀ := Spec (.of (ULift.{u} ℤ))
   let g : S ⟶ S₀ := specULiftZIsTerminal.from S

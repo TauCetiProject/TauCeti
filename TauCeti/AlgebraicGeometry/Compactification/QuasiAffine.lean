@@ -40,6 +40,6 @@ theorem Scheme.Hom.nonempty_denseCompactification_of_isQuasiAffine
   have : QuasiCompact (i ≫ 𝔸(ι; S) ↘ S) := fac ▸ ‹QuasiCompact f›
   have : QuasiCompact i := QuasiCompact.of_comp i (𝔸(ι; S) ↘ S)
   exact TauCeti.nonempty_denseCompactification_of_isImmersion i fac
-    (AffineSpace.nonempty_compactification_over ι S)
+    (AffineSpace.nonempty_compactification ι S)
 
 end AlgebraicGeometry

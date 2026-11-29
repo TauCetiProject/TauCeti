@@ -42,8 +42,12 @@ lemma exists_finset_surjective_of_finiteType
     obtain ⟨a, ha⟩ := hs _ (Finset.mem_image.mpr ⟨b, hb, rfl⟩)
     let n := (IsLocalization.Away.sec r b).2
     refine ⟨a * c ^ n, ?_⟩
-    rw [map_mul, map_pow, ha, hc, ← IsLocalization.Away.sec_spec r b, map_pow,
-      mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, mul_one]
+    calc
+      g (a * c ^ n) = algebraMap A B (IsLocalization.Away.sec r b).1 *
+          IsLocalization.Away.invSelf r ^ n := by rw [map_mul, map_pow, ha, hc]
+      _ = b * (algebraMap A B r * IsLocalization.Away.invSelf r) ^ n := by
+        rw [← IsLocalization.Away.sec_spec r b, map_pow, mul_assoc, mul_pow]
+      _ = b := by simp only [IsLocalization.Away.mul_invSelf, one_pow, mul_one]
   exact Algebra.eq_top_iff.mp (top_unique (ht ▸ htD))
 
 end IsLocalization.Away
