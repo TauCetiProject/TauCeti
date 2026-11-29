@@ -7,9 +7,8 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Combinatorics.Additive.NoRelation
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
-import TauCeti.Analysis.SpecialFunctions.Log.PowerDecay
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
