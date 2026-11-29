@@ -36,10 +36,10 @@ absolute convergence (`TauCeti.summable_norm_tateTheta`) and quasi-periodicity
 
 * `TauCeti.hasSum_qTheta_mul_tprod_one_sub_pow`: Jacobi's triple product identity,
   `θ_q(w) ∏_{n ≥ 1} (1 - qⁿ) = ∑_{k ∈ ℤ} (-1)ᵏ q^{k(k-1)/2} wᵏ` for `‖q‖ < 1` and `w ≠ 0`.
-* `TauCeti.hasSum_neg_one_pow_mul_zpow_sq`, `TauCeti.tsum_neg_one_pow_mul_zpow_sq`,
-  `TauCeti.hasSum_neg_one_pow_mul_zpow_sq_tprod_div`,
-  `TauCeti.tsum_neg_one_pow_mul_zpow_sq_eq_tprod_div`,
-  `TauCeti.tsum_neg_one_pow_mul_zpow_sq_ne_zero`: Gauss's and Jacobi's product identities and
+* `TauCeti.hasSum_neg_one_zpow_mul_zpow_sq`, `TauCeti.tsum_neg_one_zpow_mul_zpow_sq`,
+  `TauCeti.hasSum_neg_one_zpow_mul_zpow_sq_tprod_div`,
+  `TauCeti.tsum_neg_one_zpow_mul_zpow_sq_eq_tprod_div`,
+  `TauCeti.tsum_neg_one_zpow_mul_zpow_sq_ne_zero`: Gauss's and Jacobi's product identities and
   nonvanishing for `∑_{k ∈ ℤ} (-1)ᵏ q^{k²}` when `‖q‖ < 1`.
 * `TauCeti.hasSum_zpow_sq`, `TauCeti.tsum_zpow_sq`, `TauCeti.tsum_zpow_sq_ne_zero`: Gauss's
   product identity and nonvanishing for `∑_{k ∈ ℤ} q^{k²}` when `‖q‖ < 1`.
@@ -218,7 +218,7 @@ theorem hasSum_qTheta_mul_tprod_one_sub_pow {q w : 𝕜} (hq : ‖q‖ < 1) (hw 
 /-- **Gauss's product identity** for the alternating theta series over any complete normed field:
 for `‖q‖ < 1`,
 `∑_{k ∈ ℤ} (-1)ᵏ q^{k²} = (∏_{n ≥ 0} (1 - q^{2n+1}))² ∏_{n ≥ 1} (1 - q^{2n})`. -/
-theorem hasSum_neg_one_pow_mul_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
+theorem hasSum_neg_one_zpow_mul_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
     HasSum (fun k : ℤ ↦ (-1) ^ k * q ^ (k ^ 2))
       ((∏' n : ℕ, (1 - q ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) := by
   rcases eq_or_ne q 0 with rfl | hq₀
@@ -246,30 +246,30 @@ theorem hasSum_neg_one_pow_mul_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
 /-- **Gauss's product identity** for the alternating theta series in `tsum` form: for `‖q‖ < 1`,
 `∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) =`
 `(∏' n : ℕ, (1 - q ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))`. -/
-theorem tsum_neg_one_pow_mul_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
+theorem tsum_neg_one_zpow_mul_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
     ∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) =
       (∏' n : ℕ, (1 - q ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1)) :=
-  (hasSum_neg_one_pow_mul_zpow_sq hq).tsum_eq
+  (hasSum_neg_one_zpow_mul_zpow_sq hq).tsum_eq
 
 /-- **Jacobi's product formula** in `HasSum` form: for `‖q‖ < 1`, the series
 `∑_{k ∈ ℤ} (-1)ᵏ q^{k²}` has sum `∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))`. -/
-theorem hasSum_neg_one_pow_mul_zpow_sq_tprod_div {q : 𝕜} (hq : ‖q‖ < 1) :
+theorem hasSum_neg_one_zpow_mul_zpow_sq_tprod_div {q : 𝕜} (hq : ‖q‖ < 1) :
     HasSum (fun k : ℤ ↦ (-1) ^ k * q ^ (k ^ 2))
       (∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1))) := by
   rw [tprod_one_sub_div_one_add_pow_eq_tprod_one_sub_pow_odd_sq_mul hq]
-  exact hasSum_neg_one_pow_mul_zpow_sq hq
+  exact hasSum_neg_one_zpow_mul_zpow_sq hq
 
 /-- **Jacobi's product formula**: for `‖q‖ < 1` in a complete normed field,
 `∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) = ∏' n : ℕ, ((1 - q ^ (n + 1)) / (1 + q ^ (n + 1)))`. -/
-theorem tsum_neg_one_pow_mul_zpow_sq_eq_tprod_div {q : 𝕜} (hq : ‖q‖ < 1) :
+theorem tsum_neg_one_zpow_mul_zpow_sq_eq_tprod_div {q : 𝕜} (hq : ‖q‖ < 1) :
     ∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) = ∏' n : ℕ, (1 - q ^ (n + 1)) / (1 + q ^ (n + 1)) :=
-  (hasSum_neg_one_pow_mul_zpow_sq_tprod_div hq).tsum_eq
+  (hasSum_neg_one_zpow_mul_zpow_sq_tprod_div hq).tsum_eq
 
 /-- For `‖q‖ < 1`, the alternating quadratic theta series `∑_{k ∈ ℤ} (-1)ᵏ q^{k²}`
 does not vanish. -/
-theorem tsum_neg_one_pow_mul_zpow_sq_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
+theorem tsum_neg_one_zpow_mul_zpow_sq_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
     ∑' k : ℤ, (-1) ^ k * q ^ (k ^ 2) ≠ 0 := by
-  rw [tsum_neg_one_pow_mul_zpow_sq hq]
+  rw [tsum_neg_one_zpow_mul_zpow_sq hq]
   exact mul_ne_zero (pow_ne_zero 2 (tprod_one_sub_pow_odd_ne_zero hq))
     (tprod_one_sub_pow_ne_zero (norm_pow_lt_one hq two_ne_zero))
 
@@ -278,7 +278,7 @@ theorem tsum_neg_one_pow_mul_zpow_sq_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
 theorem hasSum_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
     HasSum (fun k : ℤ ↦ q ^ (k ^ 2))
       ((∏' n : ℕ, (1 + q ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) := by
-  have h := hasSum_neg_one_pow_mul_zpow_sq (q := -q) (by rwa [norm_neg])
+  have h := hasSum_neg_one_zpow_mul_zpow_sq (q := -q) (by rwa [norm_neg])
   simp only [one_sub_neg_pow_odd, neg_sq] at h
   refine h.congr_fun fun k ↦ ?_
   have heven : Even (k + k ^ 2) := by
@@ -306,10 +306,7 @@ theorem tsum_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
 theorem tsum_zpow_sq_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
     ∑' k : ℤ, q ^ (k ^ 2) ≠ 0 := by
   rw [tsum_zpow_sq hq]
-  have hodd : ∏' n : ℕ, (1 + q ^ (2 * n + 1)) ≠ 0 := by
-    simpa only [one_sub_neg_pow_odd] using
-      tprod_one_sub_pow_odd_ne_zero (q := -q) (by rwa [norm_neg])
-  exact mul_ne_zero (pow_ne_zero 2 hodd)
+  exact mul_ne_zero (pow_ne_zero 2 (tprod_one_add_pow_odd_ne_zero hq))
     (tprod_one_sub_pow_ne_zero (norm_pow_lt_one hq two_ne_zero))
 
 end TauCeti

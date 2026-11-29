@@ -82,7 +82,9 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
 * `TauCeti.tprod_one_add_pow_mul_tprod_one_sub_pow_odd`: **Euler's identity**
   `∏_{n ≥ 1} (1 + qⁿ) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1` for `‖q‖ < 1`, the analytic form of the
   equinumerosity of partitions into distinct parts and into odd parts.
-* `TauCeti.tprod_one_sub_pow_odd_ne_zero`: `∏_{n ≥ 0} (1 - q^{2n+1}) ≠ 0` for `‖q‖ < 1`.
+* `TauCeti.tprod_one_sub_pow_odd_ne_zero`, `TauCeti.tprod_one_add_pow_ne_zero`,
+  `TauCeti.tprod_one_add_pow_odd_ne_zero`: `∏_{n ≥ 0} (1 ∓ q^{2n+1}) ≠ 0` and
+  `∏_{n ≥ 1} (1 + qⁿ) ≠ 0` for `‖q‖ < 1`.
 * `TauCeti.tprod_one_sub_div_one_add_pow_eq_tprod_one_sub_pow_odd_sq_mul`,
   `TauCeti.tprod_one_sub_div_one_add_pow_eq_div`: the ratio product
   `∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))` splits as `(∏_{n ≥ 1} (1 - qⁿ)) / (∏_{n ≥ 1} (1 + qⁿ))`
@@ -430,6 +432,19 @@ theorem tprod_one_sub_pow_odd_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
     ∏' n : ℕ, (1 - q ^ (2 * n + 1)) ≠ 0 :=
   right_ne_zero_of_mul_eq_one (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)
 
+/-- For `‖q‖ < 1` the product `∏_{n ≥ 1} (1 + qⁿ)` does not vanish: by Euler's identity it is the
+inverse of `∏_{n ≥ 0} (1 - q^{2n+1})`. -/
+theorem tprod_one_add_pow_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 + q ^ (n + 1)) ≠ 0 :=
+  left_ne_zero_of_mul_eq_one (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)
+
+/-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + q^{2n+1})` over the odd powers of `q` does not
+vanish. -/
+theorem tprod_one_add_pow_odd_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 + q ^ (2 * n + 1)) ≠ 0 := by
+  simpa only [one_sub_neg_pow_odd] using
+    tprod_one_sub_pow_odd_ne_zero (q := -q) (by rwa [norm_neg])
+
 /-- For `‖q‖ < 1` in a complete normed field,
 `∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ)) = (∏_{n ≥ 1} (1 - qⁿ)) / (∏_{n ≥ 1} (1 + qⁿ))`. -/
 theorem tprod_one_sub_div_one_add_pow_eq_div {q : 𝕜} (hq : ‖q‖ < 1) :
@@ -437,9 +452,7 @@ theorem tprod_one_sub_div_one_add_pow_eq_div {q : 𝕜} (hq : ‖q‖ < 1) :
       (∏' n : ℕ, (1 - q ^ (n + 1))) / ∏' n : ℕ, (1 + q ^ (n + 1)) := by
   have hm₁ : Multipliable fun n : ℕ ↦ 1 - q ^ (n + 1) := by
     simpa using multipliable_one_sub_pow_mul hq 1
-  have hP0 : ∏' n : ℕ, (1 + q ^ (n + 1)) ≠ 0 :=
-    left_ne_zero_of_mul_eq_one (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)
-  exact hm₁.tprod_div₀ (multipliable_one_add_pow hq) hP0
+  exact hm₁.tprod_div₀ (multipliable_one_add_pow hq) (tprod_one_add_pow_ne_zero hq)
 
 /-- For `‖q‖ < 1` in a complete normed field, the ratio product
 `∏_{n ≥ 1} ((1 - qⁿ) / (1 + qⁿ))` equals

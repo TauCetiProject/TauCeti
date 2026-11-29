@@ -41,8 +41,9 @@ results go up only.
 
 * `TauCeti.scaleGL d`: the diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`, a value of
   `TauCeti.diagGL` (from `TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale`).
-* `TauCeti.conjScale`: its conjugation action on an integral matrix whose lower-left entry is
-  divisible by `d`, `(a, b; d c, e) ↦ (a, d b; c, e)` (from `Degeneracy.ConjScale`).
+* `TauCeti.conjScale`: the entry rearrangement `(a, b; d c, e) ↦ (a, d b; c, e)` on an integral
+  matrix whose lower-left entry is `d * c`, realizing conjugation by `diag(d, 1)` when `d ≠ 0`
+  (from `Degeneracy.ConjScale`).
 * `TauCeti.conjInvScale`: the inverse rearrangement, on an integral matrix whose upper-right entry
   is divisible by `d`, `(a, d b; c, e) ↦ (a, b; d c, e)` (from `Degeneracy.ConjScale`).
 * `TauCeti.conjScaleGamma0 hδ`: for `δ ∣ N`, the homomorphism `Γ₀(N) →* SL(2, ℤ)` sending
@@ -459,17 +460,10 @@ end LevelRaise
 
 section Transport
 
-/-- Reading off the lower-left entry: if `diag(d, 1) X = Y diag(d, 1)`, then the lower-left entry
-of `X` is `d` times that of `Y`. -/
-lemma apply_one_zero_eq_of_scaleGL_mul_eq [NeZero d] {X Y : SL(2, ℤ)}
-    (h : scaleGL d * mapGL ℝ X = mapGL ℝ Y * scaleGL d) : X 1 0 = d * Y 1 0 := by
-  have := congrArg (fun g : GL (Fin 2) ℝ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 1 0) h
-  exact_mod_cast (by simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_comm] using this :
-    ((X 1 0 : ℤ) : ℝ) = d * Y 1 0)
-
-/-- The `diag(d, 1)`-conjugate of a matrix `γ ∈ Γ₀(N)` lies in `Γ₀(M)` whenever `d * M ∣ N`, and
-the conjugation leaves the lower-right entry alone: the diamond label of `γ` is read along the
-reduction `(ZMod N)ˣ → (ZMod M)ˣ`. -/
+/-- Whenever `d * M ∣ N`, the `conjScale` rearrangement of a matrix `γ ∈ Γ₀(N)` lies in
+`Γ₀(M)` (and is realized by `diag(d, 1)`-conjugation when `d ≠ 0`), while preserving the
+lower-right entry: the diamond label of `γ` is read along the reduction
+`(ZMod N)ˣ → (ZMod M)ˣ`. -/
 lemma exists_conjScale_mem_Gamma0_of_dvd (d M N : ℕ) (hdvd : d * M ∣ N) (γ : ↥(Gamma0 N)) :
     ∃ (c : ℤ) (hc : (γ : SL(2, ℤ)) 1 0 = d * c) (hm : conjScale d γ c hc ∈ Gamma0 M),
       (Gamma0Map M).toHomUnits ⟨conjScale d γ c hc, hm⟩ =

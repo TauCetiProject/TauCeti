@@ -13,12 +13,16 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 /-!
 # Scaling and `diag(d, 1)` conjugation for `SL(2, ℤ)` and `Γ₀(N)`
 
-This module defines the real scaling matrix `TauCeti.scaleGL d = !![d, 0; 0, 1]` and its integral
-conjugation operations on `SL(2, ℤ)` and `Γ₀(N)`:
+This module defines the real scaling matrix `TauCeti.scaleGL d = !![d, 0; 0, 1]` (for `d ≠ 0`) and
+the integral entry rearrangements on `SL(2, ℤ)` and `Γ₀(N)` that realize conjugation by
+`diag(d, 1)` when `d ≠ 0`:
 
-* `TauCeti.scaleGL d`: the diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`.
-* `TauCeti.conjScale d γ c hc`: `(a, b; d c, e) ↦ (a, d b; c, e)` in `SL(2, ℤ)`.
-* `TauCeti.conjInvScale d γ b hb`: the inverse rearrangement `(a, d b; c, e) ↦ (a, b; d c, e)`.
+* `TauCeti.scaleGL d`: the diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)` (for `[NeZero d]`).
+* `TauCeti.conjScale d γ c hc`: the entry rearrangement `(a, b; d c, e) ↦ (a, d b; c, e)` in
+  `SL(2, ℤ)`, which is conjugation by `diag(d, 1)` when `d ≠ 0` (`TauCeti.mapGL_conjScale`,
+  along with the entry relation `TauCeti.apply_one_zero_eq_of_scaleGL_mul_eq`).
+* `TauCeti.conjInvScale d γ b hb`: the inverse entry rearrangement
+  `(a, d b; c, e) ↦ (a, b; d c, e)`, which is conjugation by `diag(d, 1)⁻¹` when `d ≠ 0`.
 * `TauCeti.conjScaleGamma0 hδ`: for `δ ∣ N`, the homomorphism `Γ₀(N) →* SL(2, ℤ)` sending
   `(a, b; c, e)` to `(a, δ b; c / δ, e)` (conjugation by `diag(δ, 1)` when `δ ≠ 0`, and the
   diagonal part when `δ = 0`), together with its explicit entry formula
@@ -111,10 +115,12 @@ lemma scaleGL_mul (d e : ℕ) [NeZero d] [NeZero e] :
   ext i
   fin_cases i <;> simp
 
-/-! ### Conjugation on `SL(2, ℤ)` and `Γ₀(N)` -/
+/-! ### Entry rearrangements and conjugation on `SL(2, ℤ)` and `Γ₀(N)` -/
 
-/-- The `diag(d, 1)`-conjugate of an integral matrix whose lower-left entry is `d * c`: the entries
-are rearranged as `(a, b; d c, e) ↦ (a, d b; c, e)`, which is again integral of determinant one. -/
+/-- Rearrange the entries of an integral matrix whose lower-left entry is `d * c` via
+`(a, b; d c, e) ↦ (a, d b; c, e)`, which is again integral of determinant one. When `d ≠ 0` this
+is conjugation by `diag(d, 1)` (`TauCeti.mapGL_conjScale`); when `d = 0` it sends an
+upper-triangular matrix `(a, b; 0, e)` to `(a, 0; c, e)`. -/
 def conjScale (d : ℕ) (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0 = d * c) : SL(2, ℤ) :=
   .mk !![γ 0 0, (d : ℤ) * γ 0 1; c, γ 1 1] (by
     have hdet : (γ 0 0) * (γ 1 1) - (γ 0 1) * (γ 1 0) = 1 :=
@@ -134,9 +140,10 @@ lemma conjScale_apply_one_one (d : ℕ) (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0
     conjScale d γ c hc 1 1 = γ 1 1 := by
   simp
 
-/-- The `diag(d, 1)⁻¹`-conjugate of an integral matrix whose upper-right entry is `d * b`, the
-inverse rearrangement to `conjScale`: `(a, d b; c, e) ↦ (a, b; d c, e)`, which is again integral
-of determinant one. -/
+/-- Rearrange the entries of an integral matrix whose upper-right entry is `d * b` via
+`(a, d b; c, e) ↦ (a, b; d c, e)`, which is again integral of determinant one and inverse to
+`conjScale` (`TauCeti.conjScale_conjInvScale`). When `d ≠ 0` this is conjugation by
+`diag(d, 1)⁻¹`. -/
 def conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) : SL(2, ℤ) :=
   .mk !![γ 0 0, b; d * γ 1 0, γ 1 1] (by
     rw [Matrix.det_fin_two_of]
@@ -167,6 +174,14 @@ lemma mapGL_conjScale [NeZero d] (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0 = d * 
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, hc', mul_comm]
+
+/-- Reading off the lower-left entry: if `diag(d, 1) X = Y diag(d, 1)`, then the lower-left entry
+of `X` is `d` times that of `Y`. -/
+lemma apply_one_zero_eq_of_scaleGL_mul_eq [NeZero d] {X Y : SL(2, ℤ)}
+    (h : scaleGL d * mapGL ℝ X = mapGL ℝ Y * scaleGL d) : X 1 0 = d * Y 1 0 := by
+  have := congrArg (fun g : GL (Fin 2) ℝ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 1 0) h
+  exact_mod_cast (by simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_comm] using this :
+    ((X 1 0 : ℤ) : ℝ) = d * Y 1 0)
 
 /-- `conjScale` is multiplicative, since it is conjugation by `diag(d, 1)`. -/
 lemma conjScale_mul [NeZero d] (γ γ' : SL(2, ℤ)) {c c' c'' : ℤ} (hc : γ 1 0 = d * c)
@@ -230,14 +245,14 @@ lemma coe_conjScaleGamma0 {N δ : ℕ} (hδ : δ ∣ N) (γ : Gamma0 N) :
         (γ : SL(2, ℤ)) 1 1] := by
   rw [conjScaleGamma0_apply, coe_conjScale]
 
-/-- Every conjugate of `-1 ∈ Γ₀(N)` is `-1`. -/
+/-- `conjScaleGamma0 hδ` sends `-1 ∈ Γ₀(N)` to `-1`. -/
 @[simp]
 lemma conjScaleGamma0_negOne {N δ : ℕ} (hδ : δ ∣ N) :
     conjScaleGamma0 hδ (Gamma0.negOne N) = -1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Gamma0.coe_negOne]
 
-/-- The conjugate of a translation `Tⁿ ∈ Γ₀(N)` by `diag(δ, 1)` is the translation `T^{δ n}`. -/
+/-- `conjScaleGamma0 hδ` sends a translation `Tⁿ ∈ Γ₀(N)` to `T^{δ n}`. -/
 @[simp]
 lemma conjScaleGamma0_T_zpow {N δ : ℕ} (hδ : δ ∣ N) (n : ℤ)
     (h : ModularGroup.T ^ n ∈ Gamma0 N) :

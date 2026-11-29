@@ -7,22 +7,22 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.RCLike.Sqrt
-public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Kronecker
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.EtaQuotient
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
 /-!
 # The theta multiplier on `Γ₀(4)`
 
 For `θ(z) = jacobiTheta (2 * z)` on the upper half-plane `ℍ` and `γ = (a b; c d) ∈ Γ₀(4)`,
-this file defines Shimura's phase `thetaEpsilon d` (`ε_d = 1` for `d ≡ 1 (mod 4)`, `i`
+this file defines Shimura's phase `thetaMultiplierPhase d` (`ε_d = 1` for `d ≡ 1 (mod 4)`, `i`
 for `d ≡ 3 (mod 4)`, and `0` for even `d`), defines the theta automorphy factor
 `thetaAutomorphy γ z = θ(γ • z) / θ(z)`, and proves its explicit formula and square law:
-* `thetaAutomorphy γ z = (thetaEpsilon d)⁻¹ * (c / d) * √(c z + d)` for every
+* `thetaAutomorphy γ z = (thetaMultiplierPhase d)⁻¹ * (c / d) * √(c z + d)` for every
   `γ ∈ Γ₀(4)` (with the principal square root and `TauCeti.kroneckerSym`);
 * `thetaAutomorphy γ z ^ 2 = χ₄(d) * (c z + d)` for every `γ ∈ Γ₀(4)`.
 
@@ -34,17 +34,17 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 
 ## Main definitions
 
-* `TauCeti.thetaEpsilon`: the phase `ε_d` (`1` for `d ≡ 1 (mod 4)`, `i` for
+* `TauCeti.thetaMultiplierPhase`: the phase `ε_d` (`1` for `d ≡ 1 (mod 4)`, `i` for
   `d ≡ 3 (mod 4)`, and `0` for even `d`).
 * `TauCeti.thetaAutomorphy`: the ratio `jacobiTheta (2 * (γ • z)) / jacobiTheta (2 * z)`.
 
 ## Main results
 
-* `TauCeti.thetaEpsilon_sq`, `TauCeti.inv_thetaEpsilon_sq`:
+* `TauCeti.thetaMultiplierPhase_sq`, `TauCeti.inv_thetaMultiplierPhase_sq`:
   `ε_d² = ε_d⁻² = χ₄(d)`.
 * `TauCeti.jacobiTheta_two_mul_smul`, `TauCeti.thetaAutomorphy_ne_zero`,
-  `TauCeti.mdifferentiable_thetaAutomorphy`: ratio elimination, nonvanishing, and holomorphy of
-  `thetaAutomorphy γ` for all `γ : SL(2, ℤ)`.
+  `TauCeti.mdifferentiable_thetaAutomorphy`, `TauCeti.thetaAutomorphy_T`: ratio elimination,
+  nonvanishing, holomorphy, and `T`-invariance of `thetaAutomorphy γ` for `γ : SL(2, ℤ)`.
 * `TauCeti.thetaAutomorphy_eq_of_mem_Gamma0`, `TauCeti.jacobiTheta_two_mul_smul_of_mem_Gamma0`:
   Shimura's formula for `j(γ, z)` and `θ(γ • z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
@@ -68,81 +68,81 @@ namespace TauCeti
 
 /-- **Shimura's theta multiplier phase** `ε_d`: `1` when `d ≡ 1 (mod 4)`, `i` when
 `d ≡ 3 (mod 4)`, and `0` when `d` is even. -/
-noncomputable def thetaEpsilon (d : ℤ) : ℂ :=
+noncomputable def thetaMultiplierPhase (d : ℤ) : ℂ :=
   if d % 4 = 1 then 1 else if d % 4 = 3 then I else 0
 
-/-- The defining formula of `TauCeti.thetaEpsilon`. -/
-theorem thetaEpsilon_def (d : ℤ) :
-    thetaEpsilon d = if d % 4 = 1 then 1 else if d % 4 = 3 then I else 0 :=
+/-- The defining formula of `TauCeti.thetaMultiplierPhase`. -/
+theorem thetaMultiplierPhase_def (d : ℤ) :
+    thetaMultiplierPhase d = if d % 4 = 1 then 1 else if d % 4 = 3 then I else 0 :=
   (rfl)
 
 /-- `ε_d = 1` when `d ≡ 1 (mod 4)`. -/
-theorem thetaEpsilon_of_emod_eq_one {d : ℤ} (hd : d % 4 = 1) :
-    thetaEpsilon d = 1 := by
-  simp [thetaEpsilon_def, hd]
+theorem thetaMultiplierPhase_of_emod_eq_one {d : ℤ} (hd : d % 4 = 1) :
+    thetaMultiplierPhase d = 1 := by
+  simp [thetaMultiplierPhase_def, hd]
 
 /-- `ε_d = i` when `d ≡ 3 (mod 4)`. -/
-theorem thetaEpsilon_of_emod_eq_three {d : ℤ} (hd : d % 4 = 3) :
-    thetaEpsilon d = I := by
-  simp [thetaEpsilon_def, hd]
+theorem thetaMultiplierPhase_of_emod_eq_three {d : ℤ} (hd : d % 4 = 3) :
+    thetaMultiplierPhase d = I := by
+  simp [thetaMultiplierPhase_def, hd]
 
 /-- `ε_d = 0` when `d` is even. -/
-theorem thetaEpsilon_eq_zero_of_even {d : ℤ} (hd : Even d) :
-    thetaEpsilon d = 0 := by
+theorem thetaMultiplierPhase_eq_zero_of_even {d : ℤ} (hd : Even d) :
+    thetaMultiplierPhase d = 0 := by
   obtain ⟨k, rfl⟩ := hd
-  rw [thetaEpsilon_def]
+  rw [thetaMultiplierPhase_def]
   have h1 : (k + k) % 4 ≠ 1 := by omega
   have h3 : (k + k) % 4 ≠ 3 := by omega
   simp [h1, h3]
 
 /-- `ε_0 = 0`. -/
 @[simp]
-theorem thetaEpsilon_zero : thetaEpsilon 0 = 0 :=
-  thetaEpsilon_eq_zero_of_even Even.zero
+theorem thetaMultiplierPhase_zero : thetaMultiplierPhase 0 = 0 :=
+  thetaMultiplierPhase_eq_zero_of_even Even.zero
 
 /-- `ε_1 = 1`. -/
 @[simp]
-theorem thetaEpsilon_one : thetaEpsilon 1 = 1 :=
-  thetaEpsilon_of_emod_eq_one (by norm_num)
+theorem thetaMultiplierPhase_one : thetaMultiplierPhase 1 = 1 :=
+  thetaMultiplierPhase_of_emod_eq_one (by norm_num)
 
 /-- `ε_{-1} = i`. -/
 @[simp]
-theorem thetaEpsilon_neg_one : thetaEpsilon (-1) = I :=
-  thetaEpsilon_of_emod_eq_three (by norm_num)
+theorem thetaMultiplierPhase_neg_one : thetaMultiplierPhase (-1) = I :=
+  thetaMultiplierPhase_of_emod_eq_three (by norm_num)
 
-/-- `thetaEpsilon` depends only on `d` modulo `4`. -/
-theorem thetaEpsilon_congr {d d' : ℤ} (h : d ≡ d' [ZMOD 4]) :
-    thetaEpsilon d = thetaEpsilon d' := by
-  simp only [thetaEpsilon_def, h.eq]
+/-- `thetaMultiplierPhase` depends only on `d` modulo `4`. -/
+theorem thetaMultiplierPhase_congr {d d' : ℤ} (h : d ≡ d' [ZMOD 4]) :
+    thetaMultiplierPhase d = thetaMultiplierPhase d' := by
+  simp only [thetaMultiplierPhase_def, h.eq]
 
 /-- `ε_d` vanishes exactly when `d` is even. -/
 @[simp]
-theorem thetaEpsilon_eq_zero_iff {d : ℤ} :
-    thetaEpsilon d = 0 ↔ Even d := by
-  refine ⟨fun h ↦ ?_, thetaEpsilon_eq_zero_of_even⟩
+theorem thetaMultiplierPhase_eq_zero_iff {d : ℤ} :
+    thetaMultiplierPhase d = 0 ↔ Even d := by
+  refine ⟨fun h ↦ ?_, thetaMultiplierPhase_eq_zero_of_even⟩
   by_contra hodd
   rw [Int.not_even_iff_odd] at hodd
   have hmod := Int.odd_iff.mp hodd
-  rw [thetaEpsilon_def] at h
+  rw [thetaMultiplierPhase_def] at h
   split_ifs at h with h₁ h₃
   · exact one_ne_zero h
   · exact I_ne_zero h
   · omega
 
 /-- `ε_d ≠ 0` exactly when `d` is odd. -/
-theorem thetaEpsilon_ne_zero_iff {d : ℤ} :
-    thetaEpsilon d ≠ 0 ↔ Odd d := by
+theorem thetaMultiplierPhase_ne_zero_iff {d : ℤ} :
+    thetaMultiplierPhase d ≠ 0 ↔ Odd d := by
   simp [ne_eq, ← Int.not_even_iff_odd]
 
 /-- For odd `d`, `ε_d ≠ 0`. -/
-theorem thetaEpsilon_ne_zero {d : ℤ} (hd : Odd d) :
-    thetaEpsilon d ≠ 0 :=
-  thetaEpsilon_ne_zero_iff.mpr hd
+theorem thetaMultiplierPhase_ne_zero {d : ℤ} (hd : Odd d) :
+    thetaMultiplierPhase d ≠ 0 :=
+  thetaMultiplierPhase_ne_zero_iff.mpr hd
 
 /-- For every integer `d`, `ε_d² = χ₄(d)`. -/
-theorem thetaEpsilon_sq (d : ℤ) :
-    thetaEpsilon d ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
-  rw [thetaEpsilon_def, ZMod.χ₄_int_eq_if_mod_four]
+theorem thetaMultiplierPhase_sq (d : ℤ) :
+    thetaMultiplierPhase d ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
+  rw [thetaMultiplierPhase_def, ZMod.χ₄_int_eq_if_mod_four]
   have hd : d % 4 = 0 ∨ d % 4 = 1 ∨ d % 4 = 2 ∨ d % 4 = 3 := by omega
   rcases hd with h | h | h | h
   · have h2 : d % 2 = 0 := by omega
@@ -160,62 +160,62 @@ theorem thetaEpsilon_sq (d : ℤ) :
 
 /-- For odd `d`, `‖ε_d‖ = 1`. -/
 @[simp]
-theorem norm_thetaEpsilon {d : ℤ} (hd : Odd d) : ‖thetaEpsilon d‖ = 1 := by
+theorem norm_thetaMultiplierPhase {d : ℤ} (hd : Odd d) : ‖thetaMultiplierPhase d‖ = 1 := by
   have hmod := Int.odd_iff.mp hd
-  rw [thetaEpsilon_def]
+  rw [thetaMultiplierPhase_def]
   split_ifs with h₁ h₃
   · simp
   · simp
   · omega
 
 /-- For odd `d`, `ε_d⁻¹` is `1` when `d ≡ 1 (mod 4)` and `-i` when `d ≡ 3 (mod 4)`. -/
-theorem inv_thetaEpsilon {d : ℤ} (hd : Odd d) :
-    (thetaEpsilon d)⁻¹ = if d % 4 = 1 then 1 else -I := by
+theorem inv_thetaMultiplierPhase {d : ℤ} (hd : Odd d) :
+    (thetaMultiplierPhase d)⁻¹ = if d % 4 = 1 then 1 else -I := by
   have hmod := Int.odd_iff.mp hd
-  rw [thetaEpsilon_def]
+  rw [thetaMultiplierPhase_def]
   split_ifs with h₁ h₃ <;> simp [inv_I]
   omega
 
 /-- For every integer `d`, `(ε_d⁻¹)² = χ₄(d)`. -/
-theorem inv_thetaEpsilon_sq (d : ℤ) :
-    (thetaEpsilon d)⁻¹ ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
+theorem inv_thetaMultiplierPhase_sq (d : ℤ) :
+    (thetaMultiplierPhase d)⁻¹ ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
   rcases Int.even_or_odd d with hd | hd
-  · rw [thetaEpsilon_eq_zero_of_even hd, inv_zero, zero_pow two_ne_zero,
+  · rw [thetaMultiplierPhase_eq_zero_of_even hd, inv_zero, zero_pow two_ne_zero,
       ZMod.χ₄_int_eq_if_mod_four]
     simp [Int.dvd_iff_emod_eq_zero.mp (even_iff_two_dvd.mp hd)]
-  · rw [inv_pow, thetaEpsilon_sq]
+  · rw [inv_pow, thetaMultiplierPhase_sq]
     have hsq : (ZMod.χ₄ (d : ZMod 4) : ℂ) ^ 2 = 1 := by
       rw [← kroneckerSym_neg_one_left_of_odd hd, sq_intCast_kroneckerSym_eq_one (by simp)]
     exact inv_eq_of_mul_eq_one_right (by simpa [sq] using hsq)
 
 /-- For every integer `d`, `ε_{-d} = i ε_d⁻¹`. -/
-theorem thetaEpsilon_neg (d : ℤ) :
-    thetaEpsilon (-d) = I * (thetaEpsilon d)⁻¹ := by
+theorem thetaMultiplierPhase_neg (d : ℤ) :
+    thetaMultiplierPhase (-d) = I * (thetaMultiplierPhase d)⁻¹ := by
   rcases Int.even_or_odd d with hd | hd
-  · rw [thetaEpsilon_eq_zero_of_even hd.neg, thetaEpsilon_eq_zero_of_even hd,
+  · rw [thetaMultiplierPhase_eq_zero_of_even hd.neg, thetaMultiplierPhase_eq_zero_of_even hd,
       inv_zero, mul_zero]
   · have hmod := Int.odd_iff.mp hd
-    rw [inv_thetaEpsilon hd, thetaEpsilon_def]
+    rw [inv_thetaMultiplierPhase hd, thetaMultiplierPhase_def]
     split_ifs with h₁ h₃ h₄ <;> simp <;> omega
 
 /-- For odd `d`, `ε_d ε_{-d} = i`. -/
-theorem thetaEpsilon_mul_neg {d : ℤ} (hd : Odd d) :
-    thetaEpsilon d * thetaEpsilon (-d) = I := by
-  rw [thetaEpsilon_neg, ← mul_assoc, mul_comm (thetaEpsilon d) I, mul_assoc,
-    mul_inv_cancel₀ (thetaEpsilon_ne_zero hd), mul_one]
+theorem thetaMultiplierPhase_mul_neg {d : ℤ} (hd : Odd d) :
+    thetaMultiplierPhase d * thetaMultiplierPhase (-d) = I := by
+  rw [thetaMultiplierPhase_neg, ← mul_assoc, mul_comm (thetaMultiplierPhase d) I, mul_assoc,
+    mul_inv_cancel₀ (thetaMultiplierPhase_ne_zero hd), mul_one]
 
 /-- For every integer `d`, `(ε_{-d})⁻¹ = -i (-1 / d) ε_d⁻¹`. -/
-theorem inv_thetaEpsilon_neg (d : ℤ) :
-    (thetaEpsilon (-d))⁻¹ =
-      -I * (kroneckerSym (-1) d : ℂ) * (thetaEpsilon d)⁻¹ := by
+theorem inv_thetaMultiplierPhase_neg (d : ℤ) :
+    (thetaMultiplierPhase (-d))⁻¹ =
+      -I * (kroneckerSym (-1) d : ℂ) * (thetaMultiplierPhase d)⁻¹ := by
   rcases Int.even_or_odd d with hd | hd
-  · rw [thetaEpsilon_eq_zero_of_even hd.neg, thetaEpsilon_eq_zero_of_even hd,
+  · rw [thetaMultiplierPhase_eq_zero_of_even hd.neg, thetaMultiplierPhase_eq_zero_of_even hd,
       inv_zero, mul_zero]
-  · rw [thetaEpsilon_neg, mul_inv, inv_I, inv_inv, kroneckerSym_neg_one_left_of_odd hd,
+  · rw [thetaMultiplierPhase_neg, mul_inv, inv_I, inv_inv, kroneckerSym_neg_one_left_of_odd hd,
       mul_assoc]
     congr 1
-    exact (eq_mul_inv_iff_mul_eq₀ (thetaEpsilon_ne_zero hd)).mpr
-      (by rw [← sq, thetaEpsilon_sq])
+    exact (eq_mul_inv_iff_mul_eq₀ (thetaMultiplierPhase_ne_zero hd)).mpr
+      (by rw [← sq, thetaMultiplierPhase_sq])
 
 /-! ### The theta automorphy factor on `Γ₀(4)` -/
 
@@ -256,6 +256,13 @@ theorem thetaAutomorphy_one (z : ℍ) : thetaAutomorphy 1 z = 1 := by
   rw [thetaAutomorphy_def, one_smul]
   exact div_self (jacobiTheta_two_mul_ne_zero z)
 
+/-- At the translation matrix `T`, `j(T, z) = 1`. -/
+@[simp]
+theorem thetaAutomorphy_T (z : ℍ) : thetaAutomorphy ModularGroup.T z = 1 := by
+  rw [thetaAutomorphy_def, UpperHalfPlane.modular_T_smul, UpperHalfPlane.coe_vadd,
+    Complex.ofReal_one, mul_add, mul_one, jacobiTheta_two_add]
+  exact div_self (jacobiTheta_two_mul_ne_zero z)
+
 /-- Negating the matrix does not change the theta automorphy factor: `j(-γ, z) = j(γ, z)`. -/
 @[simp]
 theorem thetaAutomorphy_neg (γ : SL(2, ℤ)) (z : ℍ) :
@@ -277,8 +284,8 @@ theorem thetaAutomorphy_inv_smul (γ : SL(2, ℤ)) (z : ℍ) :
   rw [thetaAutomorphy_def, thetaAutomorphy_def, inv_smul_smul, inv_div]
 
 private theorem kroneckerSym_two_mul_e24 {d : ℤ} (hd : Odd d) :
-    (kroneckerSym 2 d : ℂ) * ModularForm.e24 (3 * d - 3) = (thetaEpsilon d)⁻¹ := by
-  rw [kroneckerSym_two_left d, ZMod.χ₈_int_eq_if_mod_eight, inv_thetaEpsilon hd]
+    (kroneckerSym 2 d : ℂ) * ModularForm.e24 (3 * d - 3) = (thetaMultiplierPhase d)⁻¹ := by
+  rw [kroneckerSym_two_left d, ZMod.χ₈_int_eq_if_mod_eight, inv_thetaMultiplierPhase hd]
   have h2 : d % 2 ≠ 0 := by
     obtain ⟨k, rfl⟩ := hd
     omega
@@ -354,7 +361,7 @@ private theorem prod_kroneckerSym_thetaEtaExp (t d : ℤ) :
 private theorem etaQuotientMultiplier_thetaEtaExp_of_nonneg {γ : SL(2, ℤ)}
     (hγ : γ ∈ Gamma0 4) (hc : 0 ≤ γ 1 0) :
     ModularForm.etaQuotientMultiplier 4 thetaEtaExp ⟨γ, hγ⟩ =
-      (thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) := by
+      (thetaMultiplierPhase (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) := by
   obtain ⟨t, ht⟩ := mem_Gamma0_iff_dvd.mp hγ
   have ht' : γ 1 0 = 4 * t := by simpa using ht
   have hdo : Odd (γ 1 1) := CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ
@@ -379,7 +386,7 @@ private theorem etaQuotientMultiplier_thetaEtaExp_of_nonneg {γ : SL(2, ℤ)}
 private theorem thetaAutomorphy_eq_of_mem_Gamma0_of_nonneg {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4)
     (hc : 0 ≤ γ 1 0) (z : ℍ) :
     thetaAutomorphy γ z =
-      (thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
+      (thetaMultiplierPhase (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
         Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1) := by
   have hsmul := ModularForm.etaQuotient_smul 4 thetaEtaExp ⟨γ, hγ⟩ z
   simp only [sum_thetaEtaExp, zpow_one,
@@ -394,7 +401,7 @@ private theorem thetaAutomorphy_eq_of_mem_Gamma0_of_nonneg {γ : SL(2, ℤ)} (h�
 and the Kronecker symbol `TauCeti.kroneckerSym`. Holds for every sign of `c` and `d`. -/
 theorem thetaAutomorphy_eq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
     thetaAutomorphy γ z =
-      (thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
+      (thetaMultiplierPhase (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
         Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1) := by
   rcases le_or_gt 0 (γ 1 0) with hc | hc
   · exact thetaAutomorphy_eq_of_mem_Gamma0_of_nonneg hγ hc z
@@ -416,14 +423,15 @@ theorem thetaAutomorphy_eq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 
       rw [hneg, Complex.sqrt_neg, ite_eq_right (by rintro (h | ⟨h, _⟩) <;> linarith)]
     have hsym_sq : (kroneckerSym (-1) (γ 1 1) : ℂ) ^ 2 = 1 :=
       sq_intCast_kroneckerSym_eq_one (by simp)
-    rw [hmain, inv_thetaEpsilon_neg, kroneckerSym_neg_neg_of_left_neg hc, Int.cast_mul, hsqrt]
-    calc -I * (kroneckerSym (-1) (γ 1 1) : ℂ) * (thetaEpsilon (γ 1 1))⁻¹ *
+    rw [hmain, inv_thetaMultiplierPhase_neg, kroneckerSym_neg_neg_of_left_neg hc, Int.cast_mul,
+      hsqrt]
+    calc -I * (kroneckerSym (-1) (γ 1 1) : ℂ) * (thetaMultiplierPhase (γ 1 1))⁻¹ *
           ((kroneckerSym (-1) (γ 1 1) : ℂ) * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ)) *
           (I * Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1))
         = -(I * I) * (kroneckerSym (-1) (γ 1 1) : ℂ) ^ 2 *
-            ((thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
+            ((thetaMultiplierPhase (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
               Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1)) := by ring
-      _ = (thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
+      _ = (thetaMultiplierPhase (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
             Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1) := by
           rw [I_mul_I, neg_neg, hsym_sq, one_mul, one_mul]
 
@@ -431,7 +439,7 @@ theorem thetaAutomorphy_eq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 
 of `jacobiTheta (2 * z)`. -/
 theorem jacobiTheta_two_mul_smul_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
     jacobiTheta (2 * ((γ • z : ℍ) : ℂ)) =
-      (thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
+      (thetaMultiplierPhase (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
         Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1) * jacobiTheta (2 * (z : ℂ)) := by
   rw [jacobiTheta_two_mul_smul, thetaAutomorphy_eq_of_mem_Gamma0 hγ z]
 
@@ -443,7 +451,7 @@ theorem thetaAutomorphy_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 
   have hsym : (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) ^ 2 = 1 :=
     sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.mp (γ.isCoprime_row 1))
   rw [thetaAutomorphy_eq_of_mem_Gamma0 hγ z, mul_pow, mul_pow,
-    inv_thetaEpsilon_sq, hsym, mul_one, Complex.sq_sqrt]
+    inv_thetaMultiplierPhase_sq, hsym, mul_one, Complex.sq_sqrt]
 
 /-- The theta multiplier square law written with the Kronecker symbol `(-1 / d)`. -/
 theorem thetaAutomorphy_sq_eq_kroneckerSym_mul {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
