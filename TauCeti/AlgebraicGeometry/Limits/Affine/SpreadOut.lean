@@ -14,8 +14,9 @@ public import Mathlib.CategoryTheory.MorphismProperty.Ind
 
 A ring-homomorphism property that spreads out of filtered colimits gives a corresponding
 scheme-morphism property that spreads out along cofiltered limits of affine schemes.
-The proof takes global sections of the limiting cone and transports the algebraic
-pushout back to a pullback of schemes.
+In particular, the ring-level spreading-out theorems for finite presentation and étaleness
+yield finite-presentation and étale descent for morphisms of affine schemes. The latter supplies
+the descent of objects needed for continuity of the affine étale site.
 -/
 
 public section

@@ -6,8 +6,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.Algebra.Category.Ring.FinitePresentation
-public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
-public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.Limits.Affine.SpreadOut
 
 /-!
