@@ -32,6 +32,8 @@ the cycles of `σinf` are in bijection with the cusp orbits.
   a power of `T` carries one to the other.
 * `TauCeti.ModularGroup.cuspOrbitOfCoset_eq_iff`: two cosets have the same cusp orbit exactly
   when a power of `T` carries one to the other.
+* `TauCeti.ModularGroup.orbitRelQuotientEquivCuspOrbit`: canonical bijection between the
+  `⟨T⟩`-orbits on cosets and the cusp orbits of the effective image of `±Γ'` in `PSL(2, ℝ)`.
 * `TauCeti.ModularGroup.cuspCount_eq_card_cuspOrbit`: the number of cusps is the number of cusp
   orbits of the image of `±Γ'` in `PSL(2, ℝ)`.
 * `TauCeti.ModularGroup.cuspCount_eq_card_cuspOrbits`: the number of cusps is the number of
@@ -132,6 +134,36 @@ theorem cuspOrbitOfCoset_surjective : Function.Surjective (cuspOrbitOfCoset Γ')
   (Γ'.liftSL.cuspOrbitOfSL2Z_surjective C).elim fun γ hγ ↦
     ⟨((γ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)), by rw [cuspOrbitOfCoset_mk, inv_inv, hγ]⟩
 
+/-- **The `⟨T⟩`-orbits on cosets biject onto the cusp orbits.** For a finite-index subgroup
+`Γ' ≤ PSL(2, ℤ)`, the orbits of `Subgroup.zpowers (T : PSL(2, ℤ))` on `PSL(2, ℤ) ⧸ Γ'` are in
+canonical bijection with the cusp orbits of the effective image of `±Γ'` in `PSL(2, ℝ)`, sending
+the orbit of `g Γ'` to `cuspOrbitOfCoset Γ' (g Γ')`. -/
+noncomputable def orbitRelQuotientEquivCuspOrbit :
+    MulAction.orbitRel.Quotient (Subgroup.zpowers (T : PSL(2, ℤ))) (PSL(2, ℤ) ⧸ Γ') ≃
+      (Γ'.liftSL.map sl2zToPSL2R).CuspOrbit :=
+  (Quotient.congrRight fun q₁ q₂ ↦ by
+    rw [Setoid.ker_def, cuspOrbitOfCoset_eq_iff, MulAction.orbitRel_apply,
+      MulAction.mem_orbit_iff]
+    constructor
+    · rintro ⟨⟨a, ha⟩, rfl⟩
+      obtain ⟨j, rfl⟩ := Subgroup.mem_zpowers_iff.mp ha
+      exact ⟨-j, by simp [Subgroup.smul_def]⟩
+    · rintro ⟨j, hj⟩
+      exact ⟨⟨_, Subgroup.mem_zpowers_iff.mpr ⟨-j, rfl⟩⟩,
+        by simp [Subgroup.smul_def, ← hj]⟩).trans
+    (Setoid.quotientKerEquivOfSurjective (cuspOrbitOfCoset Γ') (cuspOrbitOfCoset_surjective Γ'))
+
+/-- Evaluating `orbitRelQuotientEquivCuspOrbit` on the `⟨T⟩`-orbit of `(γ : PSL(2, ℤ)) Γ'`
+gives the cusp orbit of `γ⁻¹ • ∞`. -/
+@[simp]
+theorem orbitRelQuotientEquivCuspOrbit_mk (γ : SL(2, ℤ)) :
+    orbitRelQuotientEquivCuspOrbit Γ'
+        (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers (T : PSL(2, ℤ))) (PSL(2, ℤ) ⧸ Γ'))
+          ((γ : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) =
+      Γ'.liftSL.cuspOrbitOfSL2Z γ⁻¹ := by
+  rw [orbitRelQuotientEquivCuspOrbit, Equiv.trans_apply]
+  exact cuspOrbitOfCoset_mk Γ' γ
+
 omit [Γ'.FiniteIndex]
 
 /-- **The cusps are the cusp orbits.** The number of cusps of `Γ'`, the number of cycles of
@@ -140,13 +172,10 @@ theorem cuspCount_eq_card_cuspOrbit (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     cuspCount Γ' e = Nat.card (Γ'.liftSL.map sl2zToPSL2R).CuspOrbit := by
   have : Finite (PSL(2, ℤ) ⧸ Γ') := .of_equiv _ e.symm
   have : Γ'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  rw [cuspCount_def, orbitCount_def, ← Nat.card_congr (Setoid.quotientKerEquivOfSurjective _
-    ((cuspOrbitOfCoset_surjective Γ').comp e.symm.surjective))]
-  refine Nat.card_congr (Quotient.congrRight fun i i' ↦ ?_)
-  rw [Setoid.ker_def, Function.comp_apply, Function.comp_apply, cuspOrbitOfCoset_eq_iff,
-    ← sameCycle_permT_iff, e.apply_symm_apply, e.apply_symm_apply]
-  -- the relation of `Equiv.Perm.SameCycle.setoid` is `Equiv.Perm.SameCycle` by definition
-  exact Iff.rfl
+  rw [cuspCount_def, orbitCount_def, permT, modularTriple_σinf]
+  exact Nat.card_congr
+    ((e.sameCycleQuotientEquivOrbitQuotient (T : PSL(2, ℤ))).trans
+      (orbitRelQuotientEquivCuspOrbit Γ'))
 
 /-- **The cusps are Mathlib's cusp orbits.** The number of cusps of `Γ'`, the number of cycles of
 `σinf`, is the number of cusp orbits `CuspOrbits` of the image of `±Γ'` in `GL(2, ℝ)`. -/

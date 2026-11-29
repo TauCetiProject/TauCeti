@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.ModularForms.Cusps.TranslationOrbit
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.NumberTheory.Modular.CuspOrbits
 
 /-!
 # Geometric comparison of modular-triple invariants
@@ -484,8 +485,7 @@ theorem eulerChar_compactifiedQuotient_eq_eulerChar (Γ' : Subgroup PSL(2, ℤ))
   have hR := TauCeti.Fuchsian.ramificationDegree_eq_index_mul_cusps_add_elliptic_sub hle
     isCofinite_psl2zToPSL2RRange
   have hcusp : cuspCount Γ' e = Nat.card (Γ'.map psl2zToPSL2R).CuspOrbit :=
-    (cuspCount_def Γ' e).trans <|
-      (orbitCount_def (permT Γ' e)).trans (Nat.card_congr (permTCycleEquivFuchsianCuspOrbit Γ' e))
+    (cuspCount_eq_card_cuspOrbit Γ' e).trans (by rw [Γ'.map_liftSL_sl2zToPSL2R])
   rw [hidx, Nat.card_unique, finsum_mem_ellipticOrbits_psl2zToPSL2RRange, ← hcusp,
     finsum_mem_ellipticOrbits_map_psl2zToPSL2R Γ' e] at hR
   have hcomb := congrArg (Int.cast (R := ℝ)) (six_mul_eulerChar_modularTriple Γ' e)

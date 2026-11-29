@@ -135,15 +135,6 @@ theorem ellipticThree_eq_count_fullCycleType :
     ellipticThree Γ' e = (modularTriple Γ' e).σ0.fullCycleType.count 1 := by
   rw [ellipticThree, Perm.count_one_fullCycleType_eq_card_filter]
 
-/-- `ellipticThree Γ' e` equally counts the fixed points of `permR Γ' e`, since `permR` is
-conjugate to `σ0⁻¹`. -/
-theorem ellipticThree_eq_card_fixed_permR :
-    ellipticThree Γ' e = Fintype.card {x : Fin n // permR Γ' e x = x} := by
-  have hconj : permR Γ' e = (permS Γ' e)⁻¹ * (modularTriple Γ' e).σ0⁻¹ * ((permS Γ' e)⁻¹)⁻¹ := by
-    simpa only [inv_inv] using permR_eq_permS_inv_mul_σ0_inv_mul_permS Γ' e
-  rw [ellipticThree_eq_count_fullCycleType, Fintype.card_subtype,
-    ← count_one_fullCycleType_eq_card_filter, hconj, fullCycleType_conj, fullCycleType_inv]
-
 /-- Transporting fixed points between `(modularTriple Γ' e).σ0` and `permR Γ' e` via conjugation
 by the involution `permS Γ' e`. -/
 noncomputable def fixedσ0EquivFixedPermR :
@@ -167,6 +158,13 @@ noncomputable def fixedσ0EquivFixedPermR :
     (fixedσ0EquivFixedPermR Γ' e ⟨e (g : PSL(2, ℤ) ⧸ Γ'), hg⟩).val =
       e ((((S : PSL(2, ℤ)) * g : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) := by
   simp [fixedσ0EquivFixedPermR, permS, MulAction.Quotient.smul_mk]
+
+/-- `ellipticThree Γ' e` equally counts the fixed points of `permR Γ' e`, via
+`fixedσ0EquivFixedPermR`. -/
+theorem ellipticThree_eq_card_fixed_permR :
+    ellipticThree Γ' e = Fintype.card {x : Fin n // permR Γ' e x = x} := by
+  rw [ellipticThree_def, ← Fintype.card_subtype]
+  exact Fintype.card_congr (fixedσ0EquivFixedPermR Γ' e)
 
 /-- `ellipticTwo Γ' e ≤ n`. -/
 theorem ellipticTwo_le : ellipticTwo Γ' e ≤ n := by
