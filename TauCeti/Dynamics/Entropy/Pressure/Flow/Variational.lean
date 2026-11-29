@@ -16,35 +16,35 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Variational
 
 On a compact metric space the pressure of a continuous real flow is the supremum of time-one
 measure entropy plus the integral of the potential over all flow-invariant probabilities.
-Averaging a time-one invariant probability keeps its entropy and converts the integral of the
-time-one potential into the integral of the original potential. This is the averaging
-argument from ClassicalErgodicTheory §7.3.
+
+The proof starts from the variational principle for the time-one map,
+`TauCeti.topologicalPressure_eq_iSup_measureEntropy_add_integral`, applied to the time-one
+potential. By `Flow.image_flowAverage_invariantProbabilities`, flow averaging maps the time-one
+invariant probabilities onto the flow-invariant probabilities. Averaging keeps the time-one
+entropy by `Flow.measureEntropy_flowAverage`, and converts the integral of the time-one
+potential into the integral of the original potential by
+`Flow.integral_flowAverage_eq_integral_intervalIntegral`.
 -/
 
 public section
 
-open Flow MeasureTheory
+open MeasureTheory TauCeti
 
-namespace TauCeti
+namespace Flow
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
 /-- The variational principle for continuous real flows. The free energies and pressure are
 extended real, so the equality includes infinite entropy. -/
-theorem flowTopologicalPressure_eq_iSup (ϕ : Flow ℝ X) (F : C(X, ℝ)) :
+theorem flowTopologicalPressure_eq_iSup_measureEntropy_add_integral (ϕ : Flow ℝ X)
+    (F : C(X, ℝ)) :
     flowTopologicalPressure ϕ F = ⨆ ν ∈ flowInvariantProbabilities ϕ,
       (measureEntropy (ν : Measure X) (ϕ 1) : EReal) + (∫ x, F x ∂(ν : Measure X)) := by
   rw [flowTopologicalPressure_def, topologicalPressure_eq_iSup_measureEntropy_add_integral
-    (ϕ.continuous_toFun 1) (continuous_flowTimeOnePotential ϕ F)]
-  have hF := funext (flowTimeOnePotential_def ϕ F)
-  refine le_antisymm (iSup₂_le fun ν hν ↦ ?_) (iSup₂_le fun ν hν ↦ ?_)
-  · have h_av := flowAverage_mem_flowInvariantProbabilities ϕ hν
-    refine le_iSup₂_of_le (flowAverage ϕ ν) h_av ?_
-    rw [measureEntropy_flowAverage ϕ ν hν, hF,
-      Flow.integral_flowAverage_eq_integral_intervalIntegral]
-  · have h_one := flowInvariantProbabilities_subset_invariantProbabilities ϕ 1 hν
-    refine le_iSup₂_of_le ν h_one ?_
-    rw [hF, ← Flow.integral_flowAverage_eq_integral_intervalIntegral,
-      flowAverage_eq_self_of_mem ϕ hν]
+    (ϕ.continuous_toFun 1) (continuous_flowTimeOnePotential ϕ F),
+    ← image_flowAverage_invariantProbabilities ϕ, iSup_image]
+  refine iSup_congr fun ν ↦ iSup_congr fun hν ↦ ?_
+  rw [measureEntropy_flowAverage ϕ ν hν, integral_flowAverage_eq_integral_intervalIntegral]
+  simp only [flowTimeOnePotential_def]
 
-end TauCeti
+end Flow
