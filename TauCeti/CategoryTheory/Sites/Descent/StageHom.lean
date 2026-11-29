@@ -147,23 +147,45 @@ private def stageFiberDiagramIso {C₁ J : Type*} [Category* C₁] [Category* J]
     Functor.isoWhiskerRight (oppositeElementsEquivCompπIso e).symm P ≪≫
     Functor.associator _ _ _
 
+private theorem whiskerInclusionComparison_hom_app {C₁ J : Type*}
+    [Category* C₁] [Category* J] {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J)
+    (P : C₁ᵒᵖ ⥤ A) (d : (D₁.obj a).Elementsᵒᵖ) :
+    (Functor.isoWhiskerRight (ιCompOppositeGrothendieckComparison t a)
+      ((π t.pt).op ⋙ P)).hom.app d = 𝟙 (P.obj (op d.unop.obj)) := by
+  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.comp_map]
+  erw [ιCompOppositeGrothendieckComparison_hom_app_proj, Functor.map_id]
+  rfl
+
+private theorem whiskerWeightProjection_inv_app {C₁ : Type*} [Category* C₁]
+    {V W : C₁ ⥤ Type w} (α : V ⟶ W) (P : C₁ᵒᵖ ⥤ A) (d : V.Elementsᵒᵖ) :
+    (Functor.isoWhiskerRight (NatIso.op α.mapElementsCompπIso).symm P).hom.app d =
+      𝟙 (P.obj (op d.unop.obj)) := by
+  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Iso.symm_hom]
+  have hπ : (NatIso.op α.mapElementsCompπIso).inv.app d = 𝟙 (op d.unop.obj) := rfl
+  erw [hπ, Functor.map_id]
+  rfl
+
+private theorem whiskerOppositeElementsEquiv_inv_app {C₁ : Type*} [Category* C₁]
+    {V W : C₁ ⥤ Type w} (e : V ≅ W) (P : C₁ᵒᵖ ⥤ A) (d : V.Elementsᵒᵖ) :
+    (Functor.isoWhiskerRight (oppositeElementsEquivCompπIso e).symm P).hom.app d =
+      𝟙 (P.obj (op d.unop.obj)) := by
+  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Iso.symm_hom,
+    oppositeElementsEquivCompπIso_inv_app, Functor.map_id]
+  rfl
+
 private theorem stageFiberDiagramIso_hom_app {C₁ J : Type*} [Category* C₁] [Category* J]
     {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
     (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) (d : (D₁.obj a).Elementsᵒᵖ) :
     (stageFiberDiagramIso t a e P).hom.app d = 𝟙 (P.obj (op d.unop.obj)) := by
   unfold stageFiberDiagramIso
-  simp only [Iso.trans_hom, Iso.symm_hom]
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app]
-  erw [Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app, NatTrans.comp_app]
-  erw [Functor.associator_inv_app]
-  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app]
-  erw [Functor.comp_map, ιCompOppositeGrothendieckComparison_hom_app_proj,
-    Iso.symm_hom, Iso.symm_hom, oppositeElementsEquivCompπIso_inv_app]
-  have hπ : (NatIso.op (t.ι.app a).mapElementsCompπIso).inv.app d = 𝟙 (op d.unop.obj) := rfl
-  erw [hπ, Functor.map_id]
-  -- The displayed objects are the same source object, with its element forgotten.
+  -- The inclusion and the two changes of weight all lie over the same source object.
+  -- Evaluate the composite before simplifying the three projection comparisons.
+  erw [Iso.trans_hom, NatTrans.comp_app, Iso.trans_hom, NatTrans.comp_app,
+    Iso.trans_hom, NatTrans.comp_app, Iso.trans_hom, NatTrans.comp_app,
+    Iso.trans_hom, NatTrans.comp_app]
+  erw [Iso.symm_hom, Iso.symm_hom, Functor.associator_inv_app,
+    whiskerInclusionComparison_hom_app,
+    whiskerWeightProjection_inv_app, whiskerOppositeElementsEquiv_inv_app]
   let X := P.obj (op d.unop.obj)
   change (𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X) = 𝟙 X
   simp
