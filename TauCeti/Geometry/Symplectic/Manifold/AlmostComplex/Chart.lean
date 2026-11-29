@@ -39,7 +39,8 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
 
 * `ContMDiffAlmostComplexStructure.inChart`, `contDiffOn_inChart`: the full finite coordinate field.
 * `ContMDiffAlmostComplexStructure.chartEquiv`: chart-source reconstruction and both round trips.
-* `ContMDiffAlmostComplexStructure.inChart_extChartAt_eq_conj`: derivative conjugation on overlaps.
+* `ContMDiffAlmostComplexStructure.inChart_extChartAt_eq_conj`: derivative conjugation on overlaps,
+  with the intertwining form `ContMDiffAlmostComplexStructure.tangentCoordChange_comp_inChart`.
 * `ContMDiffAlmostComplexStructure.inChart_modelWithCornersSelf`: on a model space the chart
   expression is the structure's own endomorphism field.
 * `ContMDiffAlmostComplexStructure.chartPushforward`: the structure read in the coordinates of a
@@ -420,6 +421,18 @@ theorem inChart_extChartAt_eq_conj {y : M} (hy : y ∈ (chartAt H x).source)
   rw [hchange hy hy', hchange hy' hy] at h
   exact h
 
+/-- The tangent coordinate change between two charts intertwines the chart-coordinate fields. This
+is `inChart_extChartAt_eq_conj` with one transition moved to the other side. -/
+theorem tangentCoordChange_comp_inChart {p q y : M}
+    (hp : y ∈ (extChartAt I p).source) (hq : y ∈ (extChartAt I q).source) :
+    tangentCoordChange I p q y ∘L J.inChart p (extChartAt I p y) =
+      J.inChart q (extChartAt I q y) ∘L tangentCoordChange I p q y := by
+  rw [J.inChart_extChartAt_eq_conj p (x' := q) (by rwa [← extChartAt_source I])
+    (by rwa [← extChartAt_source I])]
+  ext v
+  simp only [ContinuousLinearMap.comp_apply]
+  rw [tangentCoordChange_comp (I := I) ⟨⟨hp, hq⟩, hp⟩, tangentCoordChange_self (I := I) hp]
+
 /-- Exact reconstruction on an intrinsic open chart source from finite-regularity endomorphism
 fields on its open target in H. For models with corners the target need not be open in E. -/
 def chartEquiv (x : M) :
@@ -720,26 +733,6 @@ theorem fderivWithin_inChart_apply_apply (v w : E) :
   simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
     zero_apply] at hvw
   exact eq_neg_of_add_eq_zero_right hvw
-
-/-- The derivative of a change of target charts intertwines the chart complex structures. -/
-theorem inChart_comp_tangentCoordChange {p q y : M}
-    (hp : y ∈ (extChartAt I p).source) (hq : y ∈ (extChartAt I q).source) :
-    tangentCoordChange I p q y ∘L J.inChart p (extChartAt I p y) =
-      J.inChart q (extChartAt I q y) ∘L tangentCoordChange I p q y := by
-  have hsrc (a : M) (h : y ∈ (extChartAt I a).source) :
-      y ∈ (chartAt H a).source := by rwa [← extChartAt_source I]
-  let Jy : E →L[ℝ] E := J.toEndomorphism y
-  have hJ (a : M) (ha : y ∈ (extChartAt I a).source) :
-      J.inChart a (extChartAt I a y) =
-        tangentCoordChange I y a y ∘L Jy ∘L tangentCoordChange I a y y := by
-    rw [inChart_def, (extChartAt I a).left_inv ha, ContinuousLinearMap.inCoordinates,
-      TangentBundle.continuousLinearMapAt_trivializationAt_eq_core (hsrc a ha),
-      TangentBundle.symmL_trivializationAt_eq_core (hsrc a ha)]
-    rfl
-  ext v
-  simp only [hJ p hp, hJ q hq, ContinuousLinearMap.comp_apply]
-  rw [tangentCoordChange_comp (I := I) ⟨⟨mem_extChartAt_source y, hp⟩, hq⟩,
-    tangentCoordChange_comp (I := I) ⟨⟨hp, hq⟩, mem_extChartAt_source y⟩]
 
 end SmoothAlmostComplexStructure
 

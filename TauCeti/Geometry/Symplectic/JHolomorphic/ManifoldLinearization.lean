@@ -16,6 +16,11 @@ section along the curve to a one-form with values in its pullback tangent bundle
 chart formula at a point `x` agrees with the formula in the preferred charts at a fixed point
 `b` and at its image `f b`, whenever `x` and `f x` lie in their domains.
 Consequently smooth sections have smooth images, including through critical points.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Section 3.1 (linearization of the Cauchy–Riemann operator).
 -/
 
 public noncomputable section
@@ -36,9 +41,11 @@ local notation "V" => ((f : S → N) *ᵖ (TangentSpace I))
 local notation "TS" => (TangentSpace 𝓘(ℝ, ℂ) : S → Type _)
 local notation "j" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
 
-/-- The normalized ambient linearization as a one-form in the pullback tangent fibre. The
-formula is total; its ordinary chart derivatives are intrinsic only away from the boundary of the
-target, so the results about it assume `I.Boundaryless`. -/
+/-- The normalized ambient linearization as a one-form in the pullback tangent fibre, computed in
+the preferred charts at the evaluation point. The formula is total. It is independent of the
+charts, and smooth in the evaluation point, only along a pseudoholomorphic curve; its ordinary
+chart derivatives are intrinsic only away from the boundary of the target, so the results about
+it assume `I.Boundaryless`. -/
 def manifoldCauchyRiemannLinearization (J : SmoothAlmostComplexStructure I N)
     (ξ : ∀ y : S, V y) (x : S) : ℂ →L[ℝ] V x :=
   (trivializationAt E V x).symmL ℝ x ∘L
@@ -63,11 +70,41 @@ theorem manifoldCauchyRiemannLinearization_apply (J : SmoothAlmostComplexStructu
     (congrArg (e.symmL ℝ x) (he w)).symm.trans (e.symmL_continuousLinearMapAt hx w)
   exact hs _
 
-variable [IsManifold 𝓘(ℂ) ∞ S]
-  [I.Boundaryless]
+/-- The linearization respects real scaling of the ambient section. -/
+@[simp]
+theorem manifoldCauchyRiemannLinearization_smul (J : SmoothAlmostComplexStructure I N)
+    (c : ℝ) (ξ : ∀ y : S, V y) (x : S) :
+    manifoldCauchyRiemannLinearization f J (c • ξ) x =
+      c • manifoldCauchyRiemannLinearization f J ξ x := by
+  rw [manifoldCauchyRiemannLinearization, manifoldCauchyRiemannLinearization,
+    ambientSectionInExtChartAt_smul, normalizedCauchyRiemannLinearization_smul, comp_smul]
 
-/-- The coordinates of the native ambient operator at a point of a fixed chart equal the
-normalized first-order expression in that fixed chart. -/
+variable [IsManifold 𝓘(ℂ) ∞ S]
+
+/-- The linearization is additive on smooth ambient sections. -/
+@[simp]
+theorem manifoldCauchyRiemannLinearization_add (J : SmoothAlmostComplexStructure I N)
+    {ξ η : ∀ y : S, V y}
+    (hξ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)))
+    (hη : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+      (fun y ↦ TotalSpace.mk' E (E := V) y (η y))) (x : S) :
+    manifoldCauchyRiemannLinearization f J (ξ + η) x =
+      manifoldCauchyRiemannLinearization f J ξ x + manifoldCauchyRiemannLinearization f J η x := by
+  obtain ⟨hU, hxU, -, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff x
+  have hd {ζ : ∀ y : S, V y} (hζ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+      (fun y ↦ TotalSpace.mk' E (E := V) y (ζ y))) :
+      DifferentiableAt ℝ (ambientSectionInExtChartAt f ζ x) (extChartAt 𝓘(ℝ, ℂ) x x) :=
+    ((contDiffOn_ambientSectionInExtChartAt f hζ x).contDiffAt
+      (hU.mem_nhds hxU)).differentiableAt (by simp)
+  rw [manifoldCauchyRiemannLinearization, manifoldCauchyRiemannLinearization,
+    manifoldCauchyRiemannLinearization, ambientSectionInExtChartAt_add,
+    normalizedCauchyRiemannLinearization_add _ _ _ _ _ _ (hd hξ) (hd hη), comp_add]
+
+variable [I.Boundaryless]
+
+/-- Along a pseudoholomorphic curve, the coordinates of the native ambient operator at a point of
+a fixed chart equal the normalized first-order expression in that fixed chart. -/
 theorem inCoordinates_manifoldCauchyRiemannLinearization
     (J : SmoothAlmostComplexStructure I N)
     (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
@@ -90,8 +127,9 @@ theorem inCoordinates_manifoldCauchyRiemannLinearization
   have hSource : (trivializationAt ℂ TS b).symmL ℝ x =
       (tangentCoordChange (E := ℂ) 𝓘(ℝ, ℂ) b x x : ℂ →L[ℝ] TS x) :=
     TangentBundle.symmL_trivializationAt_eq_core hb'
-  have hcov := normalizedCauchyRiemannLinearization_writtenInExtChartAt_covariance
-    f J hJu hξ hb hfb
+  have hcov :=
+    normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp
+      f J hJu hξ hb hfb
   let A := normalizedCauchyRiemannLinearization j (J.inChart (f x))
     (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f) (ambientSectionInExtChartAt f ξ x)
       (extChartAt 𝓘(ℝ, ℂ) x x)
@@ -114,7 +152,8 @@ theorem inCoordinates_manifoldCauchyRiemannLinearization
     tangentCoordChange_comp (I := 𝓘(ℝ, ℂ)) ⟨⟨hb, mem_extChartAt_source x⟩, hb⟩,
     tangentCoordChange_self (I := 𝓘(ℝ, ℂ)) hb]
 
-/-- Applying the native ambient linearization to a smooth section produces a smooth one-form. -/
+/-- Along a pseudoholomorphic curve, the linearization of a smooth ambient section is a smooth
+one-form. -/
 theorem contMDiff_manifoldCauchyRiemannLinearization
     (J : SmoothAlmostComplexStructure I N)
     (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)

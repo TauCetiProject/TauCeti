@@ -18,6 +18,9 @@ vector at `x` whose coordinates in the chart at `x₀` are `u` is `tangentCoordC
 read in the chart at `x`. These tangent vectors converge to `u` at `x₀` in the tangent bundle
 (`TangentBundle.tendsto_mk_tangentCoordChange`): in the canonical trivialization at `x₀` their
 fibre coordinates are eventually constant, equal to `u`.
+
+On a boundaryless manifold, the tangent coordinate change is the ordinary Fréchet derivative of the
+change of extended charts (`TauCeti.fderiv_extChartAt_comp_extChartAt_symm`).
 -/
 
 public section
@@ -69,3 +72,19 @@ theorem continuousOn_mk_tangentCoordChange (x₀ : M) (u : E) :
   exact congrArg (Bundle.TotalSpace.mk' E x) heq
 
 end TangentBundle
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+/-- On a boundaryless manifold, the Fréchet derivative of the change of extended charts from `x`
+to `y`, at the image of `z` under the chart at `x`, is the tangent coordinate change. -/
+theorem fderiv_extChartAt_comp_extChartAt_symm [I.Boundaryless] (x y z : M) :
+    fderiv 𝕜 (extChartAt I y ∘ (extChartAt I x).symm) (extChartAt I x z) =
+      tangentCoordChange I x y z := by
+  rw [tangentCoordChange_def, I.range_eq_univ, fderivWithin_univ]
+
+end TauCeti

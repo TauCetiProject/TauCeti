@@ -213,7 +213,6 @@ theorem contDiffOn_normalizedCauchyRiemannLinearization {n : WithTop ℕ∞}
   simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
     smul_apply, sub_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
 
-
 /-- The normalized linearization is additive on differentiable directions. -/
 @[simp]
 theorem normalizedCauchyRiemannLinearization_add (j : U →L[ℝ] U) (J : V → V →L[ℝ] V)

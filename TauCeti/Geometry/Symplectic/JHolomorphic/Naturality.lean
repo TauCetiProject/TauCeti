@@ -223,8 +223,8 @@ theorem normalizedCauchyRiemannLinearization_comp_right
     normalizedCauchyRiemannLinearization j' J (u ∘ ψ) (ξ ∘ ψ) y =
       (normalizedCauchyRiemannLinearization j J u ξ (ψ y)).comp (fderiv ℝ ψ y) := by
   rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
-    cauchyRiemannLinearization_comp_right j' j J u ξ ψ y hu hξ hψ hj, smul_comp, comp_assoc]
-  rfl
+    cauchyRiemannLinearization_comp_right j' j J u ξ ψ y hu hξ hψ hj, smul_comp, comp_assoc,
+    Function.comp_apply]
 
 end Source
 

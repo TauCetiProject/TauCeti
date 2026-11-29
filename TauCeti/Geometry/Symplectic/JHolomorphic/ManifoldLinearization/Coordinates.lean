@@ -7,17 +7,26 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
+import TauCeti.Geometry.Manifold.ExtChartAt.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Coordinate expressions of the linearization along a pseudoholomorphic map
 
 An ambient section along a curve is read in the chart of the pullback tangent bundle.
-The differential of each chart transition transports the normalized linearization. This
-allows its smoothness to be checked in fixed charts as the evaluation point varies.
+Along a pseudoholomorphic curve, the differential of each chart transition transports the
+normalized linearization: the term from differentiating the target transition vanishes because
+the curve solves the Cauchy–Riemann equation. This allows its smoothness to be checked in fixed
+charts as the evaluation point varies.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Section 3.1 (linearization and its independence of coordinates at a holomorphic map).
 -/
 
 public noncomputable section
@@ -49,27 +58,30 @@ theorem ambientSectionInExtChartAt_def
       (trivializationAt E (TangentSpace I) (f x) ⟨f y, ξ y⟩).2 :=
   (rfl)
 
-omit [IsManifold I ∞ N] in
-/-- Chart representations of a smooth map agree on the germ after changing both charts. -/
-theorem writtenInExtChartAt_eventuallyEq_coordChange {b x : S}
-    (hb : x ∈ (extChartAt 𝓘(ℝ, ℂ) b).source) (hfb : f x ∈ (extChartAt I (f b)).source) :
-    let Ψ := extChartAt 𝓘(ℝ, ℂ) b ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm
-    let Φ := extChartAt I (f x) ∘ (extChartAt I (f b)).symm
-    writtenInExtChartAt 𝓘(ℝ, ℂ) I x f =ᶠ[𝓝 (extChartAt 𝓘(ℝ, ℂ) x x)]
-      Φ ∘ writtenInExtChartAt 𝓘(ℝ, ℂ) I b f ∘ Ψ := by
-  intro Ψ Φ
-  let χ := extChartAt 𝓘(ℝ, ℂ) x
-  have hc : ContinuousAt χ.symm (χ x) :=
-    (continuousOn_extChartAt_symm x (χ x) (mem_extChartAt_target x)).continuousAt
-      ((isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x))
-  have hc' : χ.symm (χ x) = x := χ.left_inv (mem_extChartAt_source x)
-  have hb' := hc.preimage_mem_nhds ((isOpen_extChartAt_source b).mem_nhds (hc' ▸ hb))
-  have hfb' := (f.contMDiff.continuous.continuousAt.comp hc).preimage_mem_nhds
-    ((isOpen_extChartAt_source (f b)).mem_nhds (hc' ▸ hfb))
-  filter_upwards [hb', hfb'] with z hz hzf
-  simp only [writtenInExtChartAt, Function.comp_apply, Ψ, Φ]
-  have hzf' : f (χ.symm z) ∈ (extChartAt I (f b)).source := hzf
-  rw [(extChartAt 𝓘(ℝ, ℂ) b).left_inv hz, (extChartAt I (f b)).left_inv hzf']
+/-- The coordinate section at `z` is the tangent coordinate change into the chart at `f x`,
+applied to the value of the section at the point `y` with chart coordinate `z`. -/
+theorem ambientSectionInExtChartAt_eq_tangentCoordChange (ξ : ∀ y : S, V y) (x : S) (z : ℂ) :
+    ambientSectionInExtChartAt f ξ x z =
+      tangentCoordChange I (f ((extChartAt 𝓘(ℝ, ℂ) x).symm z)) (f x)
+        (f ((extChartAt 𝓘(ℝ, ℂ) x).symm z)) (ξ ((extChartAt 𝓘(ℝ, ℂ) x).symm z) : E) :=
+  TangentBundle.trivializationAt_snd_eq_tangentCoordChange (I := I) _
+
+/-- The coordinate section of a sum of ambient sections is the sum of their coordinate
+sections. -/
+theorem ambientSectionInExtChartAt_add (ξ η : ∀ y : S, V y) (x : S) :
+    ambientSectionInExtChartAt f (ξ + η) x =
+      ambientSectionInExtChartAt f ξ x + ambientSectionInExtChartAt f η x := by
+  ext z
+  simp only [ambientSectionInExtChartAt_eq_tangentCoordChange, Pi.add_apply]
+  exact map_add _ _ _
+
+/-- The coordinate section of a real multiple of an ambient section is that multiple of its
+coordinate section. -/
+theorem ambientSectionInExtChartAt_smul (c : ℝ) (ξ : ∀ y : S, V y) (x : S) :
+    ambientSectionInExtChartAt f (c • ξ) x = c • ambientSectionInExtChartAt f ξ x := by
+  ext z
+  simp only [ambientSectionInExtChartAt_eq_tangentCoordChange, Pi.smul_apply]
+  exact map_smul _ _ _
 
 section Tangent
 variable [I.Boundaryless]
@@ -85,50 +97,25 @@ theorem ambientSectionInExtChartAt_eventuallyEq_coordChange {b x : S}
       fun z ↦ fderiv ℝ Φ (writtenInExtChartAt 𝓘(ℝ, ℂ) I b f (Ψ z))
         (ambientSectionInExtChartAt f ξ b (Ψ z)) := by
   intro Ψ Φ
-  let χ := extChartAt 𝓘(ℝ, ℂ) x
-  have hc : ContinuousAt χ.symm (χ x) :=
-    (continuousOn_extChartAt_symm x (χ x) (mem_extChartAt_target x)).continuousAt
-      ((isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x))
-  have hx : χ.symm (χ x) = x := χ.left_inv (mem_extChartAt_source x)
-  have hb' := hc.preimage_mem_nhds ((isOpen_extChartAt_source b).mem_nhds (hx ▸ hb))
-  have hf := f.contMDiff.continuous.continuousAt.comp hc
-  have hfb' := hf.preimage_mem_nhds ((isOpen_extChartAt_source (f b)).mem_nhds (hx ▸ hfb))
-  have hfx0 : (f ∘ χ.symm) (χ x) ∈ (extChartAt I (f x)).source := by
-    rw [Function.comp_apply, hx]
-    exact mem_extChartAt_source (f x)
-  have hfx' := hf.preimage_mem_nhds ((isOpen_extChartAt_source (f x)).mem_nhds hfx0)
-  filter_upwards [hb', hfb', hfx'] with z hz hzf hzx
-  let y := χ.symm z
-  have hleft : (extChartAt 𝓘(ℝ, ℂ) b).symm (Ψ z) = y :=
-    (extChartAt 𝓘(ℝ, ℂ) b).left_inv hz
-  have huv : writtenInExtChartAt 𝓘(ℝ, ℂ) I b f (Ψ z) = extChartAt I (f b) (f y) := by
-    simp only [writtenInExtChartAt, Function.comp_apply, hleft]
-  have hΦ : fderiv ℝ Φ (extChartAt I (f b) (f y)) =
-      tangentCoordChange I (f b) (f x) (f y) := by
-    rw [tangentCoordChange_def, I.range_eq_univ, fderivWithin_univ]
-  have htriv (a : N) (w : S) :
-      (trivializationAt E (TangentSpace I) a ⟨f w, ξ w⟩).2 =
-        tangentCoordChange I (f w) a (f w) (ξ w : E) := by
-    rw [TangentBundle.trivializationAt_apply]
-    rfl
-  have hcoord₁ : ambientSectionInExtChartAt f ξ x z =
-      tangentCoordChange I (f y) (f x) (f y) (ξ y : E) := htriv (f x) y
-  have hcoord₂ : ambientSectionInExtChartAt f ξ b (Ψ z) =
-      tangentCoordChange I (f y) (f b) (f y) (ξ y : E) :=
-    (htriv (f b) _).trans (congrArg
-      (fun w ↦ tangentCoordChange I (f w) (f b) (f w) (ξ w : E)) hleft)
-  have hzf' : f y ∈ (extChartAt I (f b)).source := hzf
-  have hzx' : f y ∈ (extChartAt I (f x)).source := hzx
-  rw [hcoord₁, huv, hcoord₂, hΦ]
+  have hf := f.contMDiff.continuous.continuousAt (x := x)
+  filter_upwards [hf.eventually_extChartAt_symm_mem_source hb hfb,
+    hf.eventually_extChartAt_symm_mem_source hb (mem_extChartAt_source (I := I) (f x))]
+    with z hz hzx
+  -- Both coordinate sections read the same tangent vector `ξ y` at the point `y` of `S`.
+  simp only [ambientSectionInExtChartAt_eq_tangentCoordChange, writtenInExtChartAt,
+    Function.comp_apply, Ψ, Φ, (extChartAt 𝓘(ℝ, ℂ) b).left_inv hz.1,
+    fderiv_extChartAt_comp_extChartAt_symm (I := I)]
+  rw [(extChartAt 𝓘(ℝ, ℂ) b).left_inv hz.1]
   exact (tangentCoordChange_comp (I := I)
-    ⟨⟨mem_extChartAt_source (f y), hzf'⟩, hzx'⟩).symm
+    ⟨⟨mem_extChartAt_source _, hz.2⟩, hzx.2⟩).symm
 
 end Tangent
 
 section Regularity
 variable [IsManifold 𝓘(ℂ) ∞ S]
 
-/-- Read a smooth ambient section in fixed preferred charts over their common domain. -/
+/-- The coordinate expression of a smooth ambient section in the preferred charts at `x` and
+`f x` is smooth on their common domain. -/
 theorem contDiffOn_ambientSectionInExtChartAt
     {ξ : ∀ y : S, V y}
     (hξ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
@@ -176,10 +163,11 @@ variable [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless]
 
 local notation "j" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
 
-/-- The linearization in the preferred charts at `x` and `f x` agrees with the linearization in
-the preferred charts at a fixed point `b` and at its image `f b`, after transporting the source
-and target tangent coordinates. -/
-theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_covariance
+/-- Along a pseudoholomorphic curve, the linearization in the preferred charts at `x` and `f x`
+agrees with the linearization in the preferred charts at a fixed point `b` and at its image `f b`,
+after transporting the source and target tangent coordinates. The term from differentiating the
+target transition vanishes because the curve solves the Cauchy–Riemann equation. -/
+theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp
     (J : SmoothAlmostComplexStructure I N)
     (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
     {ξ : ∀ y : S, V y}
@@ -202,25 +190,11 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_covariance
   let η := ambientSectionInExtChartAt f ξ b
   let Z := J.inChart (f b)
   let W := J.inChart (f x)
-  have hc : Ψ a = c := congrArg (extChartAt 𝓘(ℝ, ℂ) b)
-    ((extChartAt 𝓘(ℝ, ℂ) x).left_inv (mem_extChartAt_source x))
+  have hc : Ψ a = c := congrArg (extChartAt 𝓘(ℝ, ℂ) b) (extChartAt_to_inv x)
   have hwb : w c = extChartAt I (f b) (f x) := writtenInExtChartAt_apply_extChartAt hb
   have hwx : Φ (w c) = extChartAt I (f x) (f x) := by
     simp only [hwb, Φ, Function.comp_apply, (extChartAt I (f b)).left_inv hfb]
-  have hcdΨ : ContDiffAt ℝ 1 Ψ a := contDiffAt_ext_coord_change_extChartAt
-    (by simpa only [extChartAt_source] using hb)
-    (by simpa only [extChartAt_source] using mem_extChartAt_source (I := 𝓘(ℝ, ℂ)) x)
-  have hdΨ : fderiv ℝ Ψ a = tangentCoordChange 𝓘(ℝ, ℂ) x b x := by
-    rw [tangentCoordChange_def, (modelWithCornersSelf ℝ ℂ).range_eq_univ, fderivWithin_univ]
-  have hΨ : fderiv ℝ Ψ a ∘L j = j ∘L fderiv ℝ Ψ a := by
-    rw [hdΨ]
-    ext v
-    simp only [ContinuousLinearMap.comp_apply, lsmul_apply]
-    have hs : x ∈ (chartAt ℂ x).source ∩ (chartAt ℂ b).source := by
-      simp only [← extChartAt_source (I := 𝓘(ℝ, ℂ))]
-      exact ⟨mem_extChartAt_source x, hb⟩
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      𝓘(ℂ).tangentCoordChange_smul ℝ hs Complex.I v
+  -- Regularity of the data in the fixed charts at `c`, and of the target transition at `w c`.
   obtain ⟨hU, -, hw, _⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff b
   have hUmem : c ∈ (extChartAt 𝓘(ℝ, ℂ) b).target ∩
       (extChartAt 𝓘(ℝ, ℂ) b).symm ⁻¹' (f ⁻¹' (extChartAt I (f b)).source) :=
@@ -246,22 +220,21 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_covariance
     exact ((J.contDiffOn_inChart (f x)).contDiffAt
       ((isOpen_extChartAt_target (f x)).mem_nhds (mem_extChartAt_target (f x)))
       ).differentiableAt (by simp)
+  -- Target chain rule: near `w c` the target transition intertwines the chart fields, and the
+  -- Cauchy–Riemann defect of `w` vanishes at `c`, so `Φ` transports the linearization.
   have hcompat : ∀ᶠ z in 𝓝 (w c), fderiv ℝ Φ z ∘L Z z = W (Φ z) ∘L fderiv ℝ Φ z := by
     rw [hwb]
-    let χ := extChartAt I (f b)
-    have hzc : χ.symm (χ (f x)) = f x := χ.left_inv hfb
-    have ht : χ (f x) ∈ χ.target := χ.map_source hfb
-    have hcont := continuousAt_extChartAt_symm'' ht
-    have hp : χ.symm ⁻¹' (extChartAt I (f x)).source ∈ 𝓝 (χ (f x)) :=
-      hcont.preimage_mem_nhds ((isOpen_extChartAt_source (f x)).mem_nhds
-        (by rw [hzc]; exact mem_extChartAt_source (f x)))
-    filter_upwards [(isOpen_extChartAt_target (f b)).mem_nhds ht, hp] with z hz hpz
-    have hD : fderiv ℝ Φ z = tangentCoordChange I (f b) (f x) (χ.symm z) := by
-      rw [tangentCoordChange_def, χ.right_inv hz, I.range_eq_univ, fderivWithin_univ]
-    rw [hD]
-    have hzEq : extChartAt I (f b) (χ.symm z) = z := χ.right_inv hz
-    simpa only [hzEq, Z, W, Φ, Function.comp_apply] using
-      J.inChart_comp_tangentCoordChange (χ.map_target hz) hpz
+    have ht : extChartAt I (f b) (f x) ∈ (extChartAt I (f b)).target :=
+      (extChartAt I (f b)).map_source hfb
+    filter_upwards [(isOpen_extChartAt_target (f b)).mem_nhds ht,
+      (continuousAt_extChartAt_symm'' ht).preimage_mem_nhds (extChartAt_source_mem_nhds'
+        (by rw [(extChartAt I (f b)).left_inv hfb]; exact mem_extChartAt_source (I := I) (f x)))]
+      with z hz hpz
+    have h := (J.toContMDiff ⊤).tangentCoordChange_comp_inChart
+      ((extChartAt I (f b)).map_target hz) hpz
+    rw [← fderiv_extChartAt_comp_extChartAt_symm (I := I), (extChartAt I (f b)).right_inv hz] at h
+    simpa only [SmoothAlmostComplexStructure.toContMDiff_inChart, Z, W, Φ,
+      Function.comp_apply] using h
   have hhol : cauchyRiemannOperator j Z w c = 0 := by
     have h := (hJu.isPseudoholomorphicAt ((extChartAt 𝓘(ℝ, ℂ) b).symm c)
       ).cauchyRiemannOperator_writtenInExtChartAt_eq_zero_of_mem hUmem.1 hUmem.2
@@ -269,6 +242,22 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_covariance
     exact h
   have ht := normalizedCauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
     j Z W w η Φ c hdw hdη hdΦ hDZ hDW hcompat hhol
+  have hfD : fderiv ℝ Φ (w c) = tangentCoordChange I (f b) (f x) (f x) := by
+    rw [hwb]
+    exact fderiv_extChartAt_comp_extChartAt_symm _ _ _
+  -- Source chain rule: the source transition is complex linear, so it acts by precomposition.
+  have hdΨ : fderiv ℝ Ψ a = tangentCoordChange 𝓘(ℝ, ℂ) x b x :=
+    fderiv_extChartAt_comp_extChartAt_symm x b x
+  have hΨ : fderiv ℝ Ψ a ∘L j = j ∘L fderiv ℝ Ψ a := by
+    have hs : x ∈ (chartAt ℂ x).source ∩ (chartAt ℂ b).source := by
+      simp only [← extChartAt_source (I := 𝓘(ℝ, ℂ))]
+      exact ⟨mem_extChartAt_source x, hb⟩
+    ext v
+    simpa only [hdΨ, ContinuousLinearMap.comp_apply, lsmul_apply,
+      modelWithCornersSelf_restrictScalars] using 𝓘(ℂ).tangentCoordChange_smul ℝ hs Complex.I v
+  have hcdΨ : ContDiffAt ℝ 1 Ψ a := contDiffAt_ext_coord_change_extChartAt
+    (by simpa only [extChartAt_source] using hb)
+    (by simpa only [extChartAt_source] using mem_extChartAt_source (I := 𝓘(ℝ, ℂ)) x)
   have hwd : DifferentiableAt ℝ (Φ ∘ w) c := hdΦ.differentiableAt (by norm_num) |>.comp c hdw
   have hηd : DifferentiableAt ℝ (fun z ↦ fderiv ℝ Φ (w z) (η z)) c :=
     ((hdΦ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
@@ -276,15 +265,18 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_covariance
   have hs := normalizedCauchyRiemannLinearization_comp_right j j W
     (Φ ∘ w) (fun z ↦ fderiv ℝ Φ (w z) (η z)) Ψ a
     (hc.symm ▸ hwd) (hc.symm ▸ hηd) (hcdΨ.differentiableAt one_ne_zero) hΨ
-  have hfD : fderiv ℝ Φ (w c) = tangentCoordChange I (f b) (f x) (f x) := by
-    rw [hwb, tangentCoordChange_def, I.range_eq_univ, fderivWithin_univ]
   rw [hc, ht, hfD, hdΨ] at hs
-  have hew := writtenInExtChartAt_eventuallyEq_coordChange f hb hfb
+  -- Matching the germs: near `a` the coordinate expressions at `x` are those at `b`, transported
+  -- by the two chart transitions.
+  have hew := f.contMDiff.continuous.continuousAt.writtenInExtChartAt_eventuallyEq_coordChange
+    hb hfb
   have heη := ambientSectionInExtChartAt_eventuallyEq_coordChange f ξ hb hfb
   refine Eq.trans ?_ (hs.trans (ContinuousLinearMap.comp_assoc _ _ _))
   ext v
   simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
     hew.self_of_nhds, hew.fderiv_eq, heη.self_of_nhds, heη.fderiv_eq, Function.comp_apply]
+  -- The sides differ only by the local abbreviations `a`, `Ψ`, `Φ`, `w`, `η`, `W` and by the
+  -- association of function composition, so they agree definitionally.
   rfl
 
 end Covariance
