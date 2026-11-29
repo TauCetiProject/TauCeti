@@ -18,10 +18,12 @@ element of `L` is fixed by the `q`-power map exactly when it comes from `K`:
 `a ^ q = a ↔ a ∈ Set.range (algebraMap K L)`.
 
 So an element outside `K` is moved by the map, and for any such domain `L` it stays outside `K`.
-In a quadratic extension, and more generally in any reduced `K`-algebra of dimension at most two,
-the map is moreover an involution, and in a quadratic extension it therefore exchanges the two
-roots of the minimal polynomial of an element outside `K`. Those
-statements are what the elliptic conjugacy classes of `GL₂(𝔽_q)` are read off from.
+For higher powers, an element of a reduced `K`-algebra is fixed by the `q ^ n`-power map exactly
+when the irreducible factors of its minimal polynomial have degrees dividing `n`. So in a
+quadratic extension, and more generally in any reduced `K`-algebra of dimension at most two, the
+`q`-power map is an involution, and in a quadratic extension it therefore exchanges the two roots
+of the minimal polynomial of an element outside `K`. Those statements are what the elliptic
+conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 ## Main results
 
@@ -32,8 +34,11 @@ statements are what the elliptic conjugacy classes of `GL₂(𝔽_q)` are read o
 * `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: its case `K = 𝔽_p` read modulo a prime
   ideal `I` with `R ⧸ I` of characteristic `p`: if `x ^ p - x ∈ I`, then `x` is congruent modulo
   `I` to a natural number.
-* `TauCeti.FiniteField.pow_natCard_pow_natCard`: in a reduced `K`-algebra of dimension at most
-  two, such as a quadratic extension, the `q`-power map is an involution.
+* `TauCeti.FiniteField.pow_natCard_pow_eq_self_iff_natDegree_dvd`: an element of a reduced
+  `K`-algebra is fixed by the `q ^ n`-power map exactly when every irreducible factor of its
+  minimal polynomial has degree dividing `n`.
+* `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
+  of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
   `TauCeti.FiniteField.pow_natCard_ne` and
   `TauCeti.FiniteField.pow_natCard_notMem_range_algebraMap` say that an element outside `K` is
   moved by the map and stays outside `K`; neither needs a dimension hypothesis.
@@ -158,56 +163,85 @@ theorem units_map_algebraMap_pow_natCard {K L : Type*} [Semifield K] [Finite K] 
   rw [Units.val_pow_eq_pow_val]
   simp only [Units.coe_map, MonoidHom.coe_ofClass, ← map_pow, TauCeti.pow_natCard]
 
-/-! ### Algebras of dimension at most two -/
+/-! ### Reduced algebras -/
 
-section RankTwo
+section Reduced
 
 variable {K L : Type*} [Field K] [Finite K]
 
 section Ring
 
-variable [Ring L] [IsReduced L] [Algebra K L] [Module.Finite K L]
+variable [Ring L] [IsReduced L] [Algebra K L]
+
+/-- **An element of a reduced algebra over a field with `q` elements is fixed by the
+`q ^ n`-power map exactly when every irreducible factor of its minimal polynomial has degree
+dividing `n`.** For `n ≠ 0` this forces the element to be integral; a non-integral element has
+minimal polynomial `0`, divisible by irreducible polynomials of every degree.
+
+This is deliberately not a simp lemma: in a context with a `Fintype K` instance, `Nat.card K`
+is not in simp normal form. -/
+theorem pow_natCard_pow_eq_self_iff_natDegree_dvd (a : L) (n : ℕ) :
+    a ^ Nat.card K ^ n = a ↔
+      ∀ f : K[X], Irreducible f → f ∣ minpoly K a → f.natDegree ∣ n := by
+  refine ⟨fun h f hf hdvd ↦ hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mpr <|
+    hdvd.trans <| minpoly.dvd K a (by simp [h]), fun H ↦ ?_⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [pow_zero, pow_one]
+  -- Every irreducible factor of the minimal polynomial divides `g = X ^ (q ^ n) - X`.
+  have hq : 1 < Nat.card K ^ n := Nat.one_lt_pow hn Finite.one_lt_card
+  have hg : (X ^ Nat.card K ^ n - X : K[X]) ≠ 0 := X_pow_sub_X_ne_zero hq
+  have hfac : ∀ f : K[X], Irreducible f → f ∣ minpoly K a → f ∣ X ^ Nat.card K ^ n - X :=
+    fun f hf hdvd ↦ hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp (H f hf hdvd)
+  have hdvd : minpoly K a ∣ X ^ Nat.card K ^ n - X := by
+    by_cases h0 : minpoly K a = 0
+    · -- Then every irreducible polynomial divides `g`, in particular an irreducible factor of
+      -- `g + 1`, which therefore divides `1`.
+      have hpos : 0 < (X ^ Nat.card K ^ n - X + C 1 : K[X]).natDegree := by
+        rw [natDegree_add_C, natDegree_X_pow_sub_X hq]
+        omega
+      obtain ⟨f, hf, hfg⟩ := exists_irreducible_of_natDegree_pos hpos
+      have := (dvd_add_right (hfac f hf (h0 ▸ dvd_zero f))).mp hfg
+      exact (hf.not_isUnit (isUnit_of_dvd_one (by simpa using this))).elim
+    -- The minimal polynomial is radical because `L` is reduced (`minpoly.isRadical`), so it
+    -- divides `g` once each of its prime factors does.
+    classical
+    obtain ⟨m, hm⟩ := (UniqueFactorizationMonoid.exists_dvd_pow_iff_radical_dvd h0).mpr <|
+      (UniqueFactorizationMonoid.radical_dvd_iff_primeFactors_subset hg).mpr fun f hf ↦ by
+        rw [UniqueFactorizationMonoid.mem_primeFactors,
+          UniqueFactorizationMonoid.mem_normalizedFactors_iff' h0] at hf
+        rw [UniqueFactorizationMonoid.mem_primeFactors,
+          UniqueFactorizationMonoid.mem_normalizedFactors_iff' hg]
+        exact ⟨hf.1, hf.2.1, hfac f hf.1 hf.2.2⟩
+    exact minpoly.isRadical K a m _ hm
+  have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
+  rwa [map_sub, map_pow, aeval_X, sub_eq_zero] at this
+
+end Ring
+
+section Semiring
+
+variable [Semiring L] [IsReduced L] [Algebra K L] [Module.Finite K L]
 
 /-- **In a reduced algebra of dimension at most two over a field with `q` elements the `q`-power
 map is an involution**: `a ^ (q²) = a`. This covers a quadratic extension, which has `q²`
-elements, and also the split algebra `K × K`.
-
-The minimal polynomial of `a` over `K` has degree at most two, and it is squarefree because `L` is
-reduced (`minpoly.isRadical`). Each irreducible polynomial of degree one or two divides
-`X ^ (q²) - X`, so the minimal polynomial does too.
+elements, and also the split algebra `K × K`. It is the case `n = 2` of
+`TauCeti.FiniteField.pow_natCard_pow_eq_self_iff_natDegree_dvd`.
 
 This is deliberately not a simp lemma: in a context with a `Fintype K` instance, `Nat.card K`
 is not in simp normal form. -/
 theorem pow_natCard_pow_natCard (h : Module.finrank K L ≤ 2) (a : L) :
     (a ^ Nat.card K) ^ Nat.card K = a := by
-  nontriviality L
-  have hirr : ∀ f : K[X], Irreducible f → f.natDegree ≤ 2 →
-      f ∣ X ^ Nat.card K ^ 2 - X := fun f hf hdeg ↦ by
-    refine hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp ?_
-    have := hf.natDegree_pos
-    interval_cases f.natDegree <;> norm_num
-  have hdeg : (minpoly K a).natDegree ≤ 2 := (minpoly.natDegree_le a).trans h
-  have hdvd : minpoly K a ∣ X ^ Nat.card K ^ 2 - X := by
-    by_cases hi : Irreducible (minpoly K a)
-    · exact hirr _ hi hdeg
-    -- A reducible minimal polynomial of degree at most two is a product of two linear factors,
-    -- and it divides the square of `X ^ (q²) - X`, hence `X ^ (q²) - X` itself.
-    have hmon := minpoly.monic (IsIntegral.of_finite K a)
-    obtain ⟨f, g, hfg, hf, hg⟩ : ∃ f g : K[X], minpoly K a = f * g ∧ ¬IsUnit f ∧ ¬IsUnit g := by
-      simp only [irreducible_iff, not_and, not_forall, not_or, exists_prop] at hi
-      simpa [and_assoc] using hi (minpoly.not_isUnit K a)
-    have hf1 := natDegree_pos_of_not_isUnit_of_dvd_monic hmon hf (hfg ▸ dvd_mul_right f g)
-    have hg1 := natDegree_pos_of_not_isUnit_of_dvd_monic hmon hg (hfg ▸ dvd_mul_left g f)
-    rw [hfg, natDegree_mul (left_ne_zero_of_mul (hfg ▸ hmon.ne_zero))
-      (right_ne_zero_of_mul (hfg ▸ hmon.ne_zero))] at hdeg
-    have hlin : ∀ e : K[X], e.natDegree = 1 → e ∣ X ^ Nat.card K ^ 2 - X := fun e he ↦
-      hirr e (irreducible_of_degree_eq_one (degree_eq_iff_natDegree_eq_of_pos one_pos |>.mpr he))
-        (by omega)
-    refine minpoly.isRadical K a 2 _ ?_
-    rw [hfg, pow_two]
-    exact mul_dvd_mul (hlin f (by omega)) (hlin g (by omega))
-  have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
-  rwa [map_sub, map_pow, aeval_X, sub_eq_zero, pow_two, pow_mul] at this
+  -- A semiring algebra over a field is a ring, which `minpoly` needs.
+  let := Algebra.semiringToRing K (A := L)
+  rw [← pow_mul, ← pow_two]
+  -- Each irreducible factor of the minimal polynomial has degree one or two, since the minimal
+  -- polynomial has degree at most `finrank K L ≤ 2`.
+  refine (pow_natCard_pow_eq_self_iff_natDegree_dvd a 2).mpr fun f hf hdvd ↦ ?_
+  have hint := IsIntegral.of_finite K a
+  have hle : f.natDegree ≤ 2 := (natDegree_le_of_dvd hdvd (minpoly.ne_zero hint)).trans <|
+    (minpoly.natDegree_le a).trans h
+  have := hf.natDegree_pos
+  interval_cases f.natDegree <;> norm_num
 
 /-- **In a reduced algebra of dimension at most two the `q`-power map is an involution on units**,
 the units-level form of `TauCeti.FiniteField.pow_natCard_pow_natCard`. -/
@@ -217,9 +251,9 @@ theorem units_pow_natCard_pow_natCard (h : Module.finrank K L ≤ 2) (a : Lˣ) :
     rw [Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val]
     exact pow_natCard_pow_natCard h (a : L))
 
-end Ring
+end Semiring
 
-variable [CommRing L] [IsReduced L] [Algebra K L] [Module.Finite K L]
+variable [CommSemiring L] [IsReduced L] [Algebra K L] [Module.Finite K L]
 
 /-- **In a reduced commutative algebra of dimension at most two the `q`-power map on units is an
 involution**, as an equality of monoid homomorphisms `Lˣ →* Lˣ`.  This is
@@ -233,7 +267,7 @@ theorem units_powMonoidHom_comp_powMonoidHom (h : Module.finrank K L ≤ 2) :
     (powMonoidHom (Nat.card K) : Lˣ →* Lˣ).comp (powMonoidHom (Nat.card K)) = MonoidHom.id Lˣ :=
   MonoidHom.ext fun a => units_pow_natCard_pow_natCard h a
 
-end RankTwo
+end Reduced
 
 /-- **A `K`-algebra homomorphism commutes with the finite-base-field Frobenius.** Applying the
 homomorphism and raising to the `#K`-th power can be done in either order, a ring homomorphism
