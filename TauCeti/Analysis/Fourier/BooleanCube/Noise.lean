@@ -143,7 +143,8 @@ noncomputable def noise (ρ : ℝ) : ((ι → ZMod 2) → ℝ) →ₗ[ℝ] (ι �
 
 /-- The noise operator is the product with the matrix of the noise kernel. -/
 lemma noise_eq_mulVec (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
-    noise ρ f = Matrix.of (noiseKernel ρ) *ᵥ f := (rfl)
+    noise ρ f = Matrix.of (noiseKernel ρ) *ᵥ f := by
+  rw [noise, Matrix.mulVecLin_apply]
 
 /-- The defining formula of the noise operator. -/
 lemma noise_def (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) :
