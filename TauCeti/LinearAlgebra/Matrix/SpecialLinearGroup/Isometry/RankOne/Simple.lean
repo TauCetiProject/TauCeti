@@ -181,6 +181,30 @@ theorem torusHom_mul_upperRootHom_mul_inv (hσ : Function.Involutive σ) (t : R�
   · ring
   · linear_combination map_mul_eq_one σ t.mul_inv
 
+private theorem map_val_inv_add_map_map_val_inv (hσ : Function.Involutive σ) {x : R} {z : Rˣ}
+    (hz : (z : R) + σ (z : R) = x * σ x) :
+    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
+      (x * σ x) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) := by
+  rw [hσ ((z⁻¹ : Rˣ) : R), add_comm, val_inv_add_map_val_inv σ z, hz]
+
+/-- Admissibility identity for the left unipotent factor `(x * σ z⁻¹, σ z⁻¹)` of
+`weyl * torusHom z`. -/
+theorem map_val_inv_add_map_eq_mul_map_val_inv (hσ : Function.Involutive σ) {x : R}
+    {z : Rˣ} (hz : (z : R) + σ (z : R) = x * σ x) :
+    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
+      (x * σ ((z⁻¹ : Rˣ) : R)) * σ (x * σ ((z⁻¹ : Rˣ) : R)) := by
+  rw [map_val_inv_add_map_map_val_inv hσ hz, map_mul, hσ ((z⁻¹ : Rˣ) : R)]
+  ring
+
+/-- Admissibility identity for the right unipotent factor `(x * z⁻¹, σ z⁻¹)` of
+`weyl * torusHom z`. -/
+theorem map_val_inv_add_map_eq_mul_val_inv (hσ : Function.Involutive σ) {x : R}
+    {z : Rˣ} (hz : (z : R) + σ (z : R) = x * σ x) :
+    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
+      (x * ((z⁻¹ : Rˣ) : R)) * σ (x * ((z⁻¹ : Rˣ) : R)) := by
+  rw [map_val_inv_add_map_map_val_inv hσ hz, map_mul]
+  ring
+
 /-- Every product `weyl * torusHom z` for root parameters `(x, z)` with `z : Rˣ` and
 `z + σ z = x * σ x` factors as a product of two upper-unitriangular root elements and one
 `weyl`-conjugated root element. -/
@@ -188,15 +212,10 @@ theorem weyl_mul_torusHom_eq (hσ : Function.Involutive σ) {x : R} {z : Rˣ}
     (hz : (z : R) + σ (z : R) = x * σ x) :
     weyl R σ * torusHom R σ hσ z =
       upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (x * σ ((z⁻¹ : Rˣ) : R))
-          (σ ((z⁻¹ : Rˣ) : R)) (by
-            rw [hσ ((z⁻¹ : Rˣ) : R), add_comm, val_inv_add_map_val_inv σ z, hz, map_mul,
-              hσ ((z⁻¹ : Rˣ) : R)]
-            ring)) *
+          (σ ((z⁻¹ : Rˣ) : R)) (map_val_inv_add_map_eq_mul_map_val_inv hσ hz)) *
         (weyl R σ * upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ x (z : R) hz) * weyl R σ) *
         upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (x * ((z⁻¹ : Rˣ) : R))
-          (σ ((z⁻¹ : Rˣ) : R)) (by
-            rw [hσ ((z⁻¹ : Rˣ) : R), add_comm, val_inv_add_map_val_inv σ z, hz, map_mul]
-            ring)) := by
+          (σ ((z⁻¹ : Rˣ) : R)) (map_val_inv_add_map_eq_mul_val_inv hσ hz)) := by
   symm
   set L := weyl R σ * upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ x (z : R) hz) * weyl R σ
   have hL : ((L : Matrix.SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R) =
@@ -516,25 +535,29 @@ theorem isSimpleGroup_derivedCentralQuotient (hσ : Function.Involutive σ)
 
 /-! ### Finite-field specialization for fields of order `q ^ 2` -/
 
+private theorem hypotheses_of_natCard_eq_sq_of_eq_pow {q : ℕ} (hq : 3 ≤ q)
+    (hK : Nat.card K = q ^ 2) (hσ : ∀ a, σ a = a ^ q) :
+    Function.Involutive σ ∧ (∃ d : K, d ≠ 0 ∧ d + σ d = 0) ∧
+      (∃ a : K, a ≠ 0 ∧ a ^ 2 ≠ σ a) :=
+  ⟨FiniteField.involutive_of_natCard_eq_sq_of_eq_pow hK hσ,
+    FiniteField.exists_ne_zero_add_eq_zero_of_natCard_eq_sq_of_eq_pow hK hσ,
+    FiniteField.exists_ne_zero_sq_ne_of_natCard_eq_sq_of_eq_pow hq hK hσ⟩
+
 /-- **Over a field of order `q ^ 2` with `3 ≤ q` and `σ a = a ^ q`, the three-dimensional special
 unitary group `SU₃(q)` is perfect.** -/
 theorem commutator_eq_top_of_natCard_eq_sq_of_eq_pow {q : ℕ} (hq : 3 ≤ q)
     (hK : Nat.card K = q ^ 2) (hσ : ∀ a, σ a = a ^ q) :
-    commutator (UnitaryRankOne.Group K σ) = ⊤ :=
-  commutator_eq_top
-    (FiniteField.involutive_of_natCard_eq_sq_of_eq_pow hK hσ)
-    (FiniteField.exists_ne_zero_add_eq_zero_of_natCard_eq_sq_of_eq_pow hK hσ)
-    (FiniteField.exists_ne_zero_sq_ne_of_natCard_eq_sq_of_eq_pow hq hK hσ)
+    commutator (UnitaryRankOne.Group K σ) = ⊤ := by
+  obtain ⟨hinv, hadm, hunit⟩ := hypotheses_of_natCard_eq_sq_of_eq_pow hq hK hσ
+  exact commutator_eq_top hinv hadm hunit
 
 /-- **Over a field of order `q ^ 2` with `3 ≤ q` and `σ a = a ^ q`, the projective special unitary
 group `PSU₃(q)` is simple.** -/
 theorem isSimpleGroup_quotient_center_of_natCard_eq_sq_of_eq_pow {q : ℕ} (hq : 3 ≤ q)
     (hK : Nat.card K = q ^ 2) (hσ : ∀ a, σ a = a ^ q) :
-    IsSimpleGroup (UnitaryRankOne.Group K σ ⧸ Subgroup.center (UnitaryRankOne.Group K σ)) :=
-  isSimpleGroup_quotient_center
-    (FiniteField.involutive_of_natCard_eq_sq_of_eq_pow hK hσ)
-    (FiniteField.exists_ne_zero_add_eq_zero_of_natCard_eq_sq_of_eq_pow hK hσ)
-    (FiniteField.exists_ne_zero_sq_ne_of_natCard_eq_sq_of_eq_pow hq hK hσ)
+    IsSimpleGroup (UnitaryRankOne.Group K σ ⧸ Subgroup.center (UnitaryRankOne.Group K σ)) := by
+  obtain ⟨hinv, hadm, hunit⟩ := hypotheses_of_natCard_eq_sq_of_eq_pow hq hK hσ
+  exact isSimpleGroup_quotient_center hinv hadm hunit
 
 end Field
 

@@ -103,9 +103,19 @@ theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
     [RingHomClass F R R] (σ : F) (z : Rˣ) :
     ((z⁻¹ : Rˣ) : R) + σ ((z⁻¹ : Rˣ) : R) =
       ((z : R) + σ (z : R)) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) := by
+  have h1 : (z : R) * ((z⁻¹ : Rˣ) : R) = 1 := z.mul_inv
+  have h2 : σ (z : R) * σ ((z⁻¹ : Rˣ) : R) = 1 := map_mul_eq_one σ z.mul_inv
+  have hs1 : (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) = σ ((z⁻¹ : Rˣ) : R) := by
+    calc (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R))
+        = (z : R) * ((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R) := by ac_rfl
+      _ = σ ((z⁻¹ : Rˣ) : R) := by simp [h1]
+  have hs2 : σ (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) = ((z⁻¹ : Rˣ) : R) := by
+    calc σ (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R))
+        = (σ (z : R) * σ ((z⁻¹ : Rˣ) : R)) * ((z⁻¹ : Rˣ) : R) := by ac_rfl
+      _ = ((z⁻¹ : Rˣ) : R) := by simp [h2]
   symm
-  rw [add_mul, ← mul_assoc, Units.mul_inv, one_mul, mul_left_comm, ← map_mul, Units.mul_inv,
-    map_one, mul_one, add_comm]
+  rw [add_mul, hs1, hs2]
+  ac_rfl
 
 end TauCeti
 
