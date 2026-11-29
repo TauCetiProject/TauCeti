@@ -127,12 +127,6 @@ noncomputable def localClosedPointFiber :
     (localClosedPointEtalePoint R).fiber.obj (Etale.mk (𝟙 (Spec R))) :=
   localClosedPointCompFiber R (𝟙 _) (Category.comp_id _)
 
-/-- The identity-neighbourhood fibre element is the `j = 𝟙` case of the étale-neighbourhood
-one. -/
-theorem localClosedPointFiber_eq :
-    localClosedPointFiber R = localClosedPointCompFiber R (𝟙 _) (Category.comp_id _) :=
-  (rfl)
-
 /-- Over a strictly henselian local ring, the geometric closed-point stalk of a small étale
 presheaf is its value on the entire spectrum. The comparison sends a section to its germ. -/
 @[stacks 03QO]
