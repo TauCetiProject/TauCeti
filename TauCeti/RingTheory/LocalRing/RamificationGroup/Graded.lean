@@ -9,10 +9,9 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
-import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.RingTheory.LocalRing.Monogenic
+import TauCeti.RingTheory.LocalRing.Inertia
 
 /-!
 # The successive quotients of the ramification filtration of a local ring
@@ -43,10 +42,8 @@ transfers the congruence from `π` to the class. Without separability this fails
 The positive-depth homomorphism `ramificationGroupToMaximalIdealGraded` and its kernel/injectivity
 generalize the uniformizer-dependent residue map of
 `TauCeti/FieldTheory/FunctionField/Place/Extension/RamificationGroup.lean`; maximal-ideal
-propagation (`mem_inertia_of_forall_mem_maximalIdeal`) is adapted from
-`TauCeti/FieldTheory/FunctionField/Place/Extension/TameInertia.lean` using the separable
-polynomial lift `TauCeti.IsLocalRing.exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative` from
-`TauCeti/RingTheory/LocalRing/Monogenic.lean`; and the Sylow API
+propagation uses `TauCeti.IsLocalRing.mem_inertia_of_forall_mem_maximalIdeal` from
+`TauCeti/RingTheory/LocalRing/Inertia.lean`; and the Sylow API
 (`ramificationGroupOneSylow`, `natCard_ramificationGroup_one`,
 `ramificationGroup_one_eq_bot_iff_not_dvd_natCard`) generalizes
 `TauCeti/NumberTheory/LocalField/UnitFiltration/RamificationGroup.lean`.
@@ -88,10 +85,6 @@ polynomial lift `TauCeti.IsLocalRing.exists_aeval_mem_maximalIdeal_isUnit_aeval_
   characteristic does not divide `#G_0`.
 * `TauCeti.IsLocalRing.smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer`: propagation of
   `σ • x - x ∈ 𝔪 ^ m` to `𝔪 ^ (m + 1)` on `𝔪` from a generator of `𝔪`.
-* `TauCeti.IsLocalRing.mem_inertia_of_forall_mem_of_pow_mem` and
-  `TauCeti.IsLocalRing.mem_inertia_of_forall_mem_maximalIdeal`: congruence modulo an ideal `I`
-  propagates from an ideal `J` to `S` when `σ ∈ J.inertia G` and `σ ^ m ∈ I.inertia G` with `m`
-  nonzero in `k`, or from `𝔪(S)` for any `σ ∈ G_0` under a separable residue extension over `R`.
 * `TauCeti.IsLocalRing.mem_ramificationGroup_natCast_iff_smul_sub_mem`: for a separable residue
   extension, membership of `σ ∈ G_0` in `G_n` is decided at a generator of the maximal ideal, and
   `TauCeti.IsLocalRing.lowerIndex_eq_addVal_smul_sub` computes the lower index there.
@@ -126,7 +119,7 @@ polynomial lift `TauCeti.IsLocalRing.exists_aeval_mem_maximalIdeal_isUnit_aeval_
 
 public section
 
-open IsLocalRing Polynomial
+open IsLocalRing
 
 namespace TauCeti
 
@@ -187,23 +180,6 @@ theorem pow_mem_ramificationGroup_of_charP (p : ℕ) [CharP (ResidueField S) p] 
         (smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup hσ hy))
       p x
   simpa using add_mem hrem hpd
-
-/-- **Propagation from an ideal `J` when a coprime power acts trivially modulo `I`.** Let `G` act
-on a commutative local ring `S`, and let `I J : Ideal S`. If `σ ∈ J.inertia G` moves every element
-of `J` into `I`, and some power `σ ^ m` with `m` nonzero in `ResidueField S` lies in
-`I.inertia G`, then `σ` lies in `I.inertia G`. -/
-theorem mem_inertia_of_forall_mem_of_pow_mem {I J : Ideal S} {σ : G}
-    (hσ : σ ∈ J.inertia G) (hJ : ∀ w ∈ J, σ • w - w ∈ I)
-    {m : ℕ} (hm : (m : ResidueField S) ≠ 0) (hpow : σ ^ m ∈ I.inertia G) :
-    σ ∈ I.inertia G := by
-  rw [Ideal.mem_inertia] at hpow ⊢
-  intro x
-  have hrem := TauCeti.Ideal.smul_pow_sub_sub_nsmul_mem_of_inertia hσ hJ m x
-  have hu : IsUnit (m : S) := by
-    rwa [← residue_ne_zero_iff_isUnit, map_natCast]
-  refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_
-  rw [← nsmul_eq_mul]
-  simpa using sub_mem (hpow x) hrem
 
 /-- At positive depth, `σ ∈ G_i` lies in `G_{i+1}` as soon as some power `σ ^ m` does, for an
 exponent `m` that is nonzero in the residue field. -/
@@ -432,39 +408,17 @@ variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (alg
   [SMulCommClass G R S] [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
 include R
 
-/-- **Propagation from the maximal ideal under a separable residue extension.** Let `G` act on a
-local ring `S` by `R`-algebra automorphisms over a local ring `R` such that
-`ResidueField S / ResidueField R` is separable, and let `I : Ideal S`. If an inertia element
-`σ ∈ G_0` moves every element of `𝔪(S)` by an element of `I`, then `σ` lies in `I.inertia G`.
-The residue class of `x` is a simple root of the reduction of some `g : R[X]`, and Taylor
-expansion of `g` at `x` reads `σ (g x) - g x ≡ g' x (σ x - x)` modulo `𝔪(S) · (σ x - x)`. -/
-theorem mem_inertia_of_forall_mem_maximalIdeal {I : Ideal S} {σ : G}
-    (hσ : σ ∈ ramificationGroup G S 0) (hmax : ∀ w ∈ maximalIdeal S, σ • w - w ∈ I) :
-    σ ∈ I.inertia G := by
-  rw [Ideal.mem_inertia]
-  intro x
-  obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) x
-  obtain ⟨c, hc⟩ := binomExpansion (g.map (algebraMap R S)) x (σ • x - x)
-  rw [add_sub_cancel, derivative_map] at hc
-  simp only [eval_map, ← aeval_def, aeval_smul] at hc
-  set u : S := aeval x (derivative g) + c * (σ • x - x)
-  have hu : IsUnit u := by
-    refine notMem_maximalIdeal.mp fun hu_mem ↦ notMem_maximalIdeal.mpr hder ?_
-    simpa [u] using sub_mem hu_mem (Ideal.mul_mem_left _ c (mem_ramificationGroup_zero_iff.mp hσ x))
-  refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_
-  rw [(by rw [hc]; ring : u * (σ • x - x) = σ • aeval x g - aeval x g)]
-  exact hmax _ hval
-
 /-- The inductive step of the uniformizer criterion: an element of `G_n` that moves a generator of
 the maximal ideal by an element of `𝔪 ^ (n + 2)` lies in `G_{n+1}`. -/
 private theorem mem_ramificationGroup_succ_of_smul_sub_mem {π : S}
     (hπ : maximalIdeal S = Ideal.span {π}) {n : ℕ} {σ : G} (hσ : σ ∈ ramificationGroup G S n)
     (hσπ : σ • π - π ∈ maximalIdeal S ^ (n + 2)) : σ ∈ ramificationGroup G S (n + 1 : ℕ) := by
   rw [ramificationGroup_natCast, Ideal.ramificationGroup_def]
-  exact mem_inertia_of_forall_mem_maximalIdeal R
-    (ramificationGroup_antitone G S (Int.natCast_nonneg n) hσ) fun _ hw ↦
-      smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer hπ hσπ
-        (mem_ramificationGroup_natCast_iff.mp hσ) hw
+  refine mem_inertia_of_forall_mem_maximalIdeal R ?_ fun _ hw ↦
+    smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer hπ hσπ
+      (mem_ramificationGroup_natCast_iff.mp hσ) hw
+  rw [← ramificationGroup_zero_eq_inertia]
+  exact ramificationGroup_antitone G S (Int.natCast_nonneg n) hσ
 
 /-- **The uniformizer criterion.** If the residue extension of `S` over a local ring `R` fixed by
 `G` is separable and `π` generates the maximal ideal of `S`, then an element `σ` of `G_0` lies in
