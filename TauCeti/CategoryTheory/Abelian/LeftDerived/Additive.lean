@@ -29,9 +29,7 @@ instance additive_projectiveResolutions : (projectiveResolutions A).Additive whe
     have h := ProjectiveResolution.liftHomotopy (f + g)
       (ProjectiveResolution.lift (f + g) P Q)
       (ProjectiveResolution.lift f P Q + ProjectiveResolution.lift g P Q)
-      (ProjectiveResolution.lift_commutes _ _ _)
-      (by rw [Preadditive.add_comp, ProjectiveResolution.lift_commutes,
-        ProjectiveResolution.lift_commutes, Functor.map_add, Preadditive.comp_add])
+      (by simp) (by simp [Preadditive.comp_add, Preadditive.add_comp])
     exact (HomotopyCategory.eq_of_homotopy _ _ h).trans
       (Functor.map_add (HomotopyCategory.quotient A (ComplexShape.down ℕ)))
 

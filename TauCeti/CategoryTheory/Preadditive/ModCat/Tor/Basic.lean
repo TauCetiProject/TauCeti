@@ -18,8 +18,15 @@ import TauCeti.CategoryTheory.Abelian.LeftDerived
 
 For an essentially small preadditive category `C`, `ModCat.tor n` sends a right module `G`
 and a left module `F` to the degree-`n` left derived functor of `G ⊗_C -` at `F`. Thus
-any projective resolution of `F` computes Tor as the homology of its tensor with `G`.
-The resolution formula is natural in `G` and in maps of resolutions of `F`.
+any projective resolution `P` of `F` computes Tor as the homology of its tensor with `G`, through
+Mathlib's `P.isoLeftDerivedObj (tensor.obj G) n`; this is natural in `G`
+(`TauCeti.ModCat.tor_map_app_comp_isoLeftDerivedObj_hom`) and, by Mathlib's
+`ProjectiveResolution.isoLeftDerivedObj_hom_naturality`, in maps of resolutions of `F`.
+
+The comparison `TauCeti.ModCat.fromTorZero` from degree-zero Tor to the coend tensor product is an
+isomorphism at projective left modules (`TauCeti.ModCat.isIso_fromTorZero_app_app`). Positive-degree
+Tor vanishes when the left module is projective (`TauCeti.ModCat.isZero_tor_succ_of_projective`)
+and when the right module is representable (`TauCeti.ModCat.isZero_tor_succ_obj_yoneda_obj`).
 
 ## References
 
@@ -62,6 +69,8 @@ instance (n : ℕ) : (tor (C := C) n).Additive where
   map_add := by
     intro X Y f g
     rw [tor_map, Functor.map_add, NatTrans.leftDerived_add]
+    -- Both sides are now the same sum; they differ only in how the slices of `tor` unfold to
+    -- left derived functors.
     rfl
 
 instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((tor n).obj G).Additive :=
@@ -77,7 +86,9 @@ theorem fromTorZero_app (G : ModCat.{w} Cᵒᵖ) :
     fromTorZero.app G = (tensor.obj G).fromLeftDerivedZero :=
   (rfl)
 
-instance (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) [Projective F] :
+/-- At a projective left module, the comparison from degree-zero Tor to the coend tensor product
+is an isomorphism. -/
+instance isIso_fromTorZero_app_app (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) [Projective F] :
     IsIso ((fromTorZero.app G).app F) :=
   inferInstanceAs (IsIso ((tensor.obj G).fromLeftDerivedZero.app F))
 
@@ -87,38 +98,18 @@ theorem isZero_tor_succ_of_projective (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C
   rw [tor_obj]
   exact (tensor.obj G).isZero_leftDerived_obj_projective_succ n F
 
-/-- Compute Tor by tensoring a projective resolution of the left module and taking homology. -/
-def torIsoHomology (G : ModCat.{w} Cᵒᵖ) {F : ModCat.{w} C}
-    (P : ProjectiveResolution F) (n : ℕ) :
-    ((tor n).obj G).obj F ≅
-      (HomologicalComplex.homologyFunctor _ (ComplexShape.down ℕ) n).obj
-        (((tensor.obj G).mapHomologicalComplex _).obj P.complex) :=
-  P.isoLeftDerivedObj (tensor.obj G) n
-
 /-- A morphism of right modules acts on Tor by the induced map on the homology of the
 tensor complexes of a fixed projective resolution. -/
 @[reassoc]
-theorem tor_map_app_comp_torIsoHomology_hom {G G' : ModCat.{w} Cᵒᵖ}
+theorem tor_map_app_comp_isoLeftDerivedObj_hom {G G' : ModCat.{w} Cᵒᵖ}
     (f : G ⟶ G') {F : ModCat.{w} C} (P : ProjectiveResolution F) (n : ℕ) :
-    ((tor n).map f).app F ≫ (torIsoHomology G' P n).hom =
-      (torIsoHomology G P n).hom ≫
+    ((tor n).map f).app F ≫ (P.isoLeftDerivedObj (tensor.obj G') n).hom =
+      (P.isoLeftDerivedObj (tensor.obj G) n).hom ≫
         (HomologicalComplex.homologyFunctor _ (ComplexShape.down ℕ) n).map
           ((NatTrans.mapHomologicalComplex (tensor.map f) _).app P.complex) := by
-  dsimp only [tor, torIsoHomology]
+  dsimp only [tor]
   simp only [P.leftDerived_app_eq (tensor.map f) n, Category.assoc, Iso.inv_hom_id,
     Category.comp_id]
-
-/-- A chain map lifting a morphism of left modules computes its action on Tor
-by applying the tensor functor to the chain map and taking homology. -/
-@[reassoc]
-theorem tor_obj_map_comp_torIsoHomology_hom (G : ModCat.{w} Cᵒᵖ) {F F' : ModCat.{w} C}
-    (f : F ⟶ F') (P : ProjectiveResolution F) (Q : ProjectiveResolution F')
-    (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) (n : ℕ) :
-    ((tor n).obj G).map f ≫ (torIsoHomology G Q n).hom =
-      (torIsoHomology G P n).hom ≫
-        ((tensor.obj G).mapHomologicalComplex _ ⋙
-          HomologicalComplex.homologyFunctor _ (ComplexShape.down ℕ) n).map φ :=
-  P.isoLeftDerivedObj_hom_naturality f Q φ comm (tensor.obj G) n
 
 section Representable
 
@@ -127,10 +118,8 @@ variable [EssentiallySmall.{v} C]
 omit [EssentiallySmall.{w} C] in
 /-- Positive-degree Tor vanishes when the right module is representable, since tensoring with
 it is naturally isomorphic to the exact evaluation functor. -/
-theorem isZero_tor_succ_yoneda_left (X : C) (F : ModCat.{v} C) (n : ℕ) :
+theorem isZero_tor_succ_obj_yoneda_obj (X : C) (F : ModCat.{v} C) (n : ℕ) :
     IsZero (((tor (n + 1)).obj ((yoneda Cᵒᵖ).obj (op X))).obj F) := by
-  let : (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).IsClosedUnderFiniteLimits := {}
-  let : (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).IsClosedUnderFiniteColimits := {}
   let T := tensor.obj ((yoneda Cᵒᵖ).obj (op X))
   have : PreservesFiniteLimits T := preservesFiniteLimits_of_natIso (yonedaTensorIso X).symm
   have : PreservesFiniteColimits T := preservesFiniteColimits_of_natIso (yonedaTensorIso X).symm
