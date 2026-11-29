@@ -14,14 +14,20 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 public import Mathlib.Algebra.Homology.ShortComplex.Preadditive
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Abelian.Images
+
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.CategoryTheory.Abelian.Images
 
 /-!
 # Additional API for homological complexes
 
-This file records additivity of the cycles functor, degreewise recursion for powers of a
-complex endomorphism, and the existence of coproducts of complexes, computed degreewise. It also
-records the basic properties of the maps
+This file records additivity of the cycles functor, that components and homology maps of a
+finite sum of morphisms of complexes are the sums of those of the summands
+(`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), degreewise recursion for
+powers of a complex endomorphism, vanishing of the abelian image of a differential between
+unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
+coproducts of complexes, computed degreewise. It also records the basic properties of the maps
 `K.toCycles i j : K.X i ⟶ K.cycles j` induced by the differentials: they kill the cycles in degree
 `i`, commute with morphisms of complexes, vanish after a morphism from a complex concentrated in
 degree `i`, and are epimorphisms in degrees where the complex is exact; consequently, a morphism of
@@ -376,6 +382,12 @@ lemma homologyMap_eq_of_iCycles_comp {f g : K ⟶ L} {i : ι} [K.HasHomology i] 
     rw [← cancel_mono (L.iCycles i), cyclesMap_i, cyclesMap_i, h]
   rw [← cancel_epi (K.homologyπ i), homologyπ_naturality, homologyπ_naturality, hc]
 
+/-- The abelian image of a differential between unrelated degrees is a zero object. -/
+lemma isZero_abelianImage_d_of_not_rel (K : HomologicalComplex C c) {i j : ι}
+    [HasCokernel (K.d i j)] [HasKernel (cokernel.π (K.d i j))]
+    (h : ¬ c.Rel i j) : IsZero (Abelian.image (K.d i j)) :=
+  TauCeti.Abelian.isZero_abelianImage_of_eq_zero (K.shape _ _ h)
+
 end HomologicalComplex
 
 namespace HomologicalComplex
@@ -416,6 +428,20 @@ instance cyclesFunctor_additive [CategoryWithHomology C] (i : ι) :
     -- `cyclesFunctor` is opaque, so expose its defining map before applying the map-level API.
     change cyclesMap (f + g) i = cyclesMap f i + cyclesMap g i
     exact cyclesMap_add f g i
+
+/-- The components of a finite sum of morphisms of complexes are the sums of the components. -/
+@[simp]
+lemma sum_f {κ : Type*} (s : Finset κ) (φ : κ → (K ⟶ L)) (i : ι) :
+    (∑ a ∈ s, φ a).f i = ∑ a ∈ s, (φ a).f i :=
+  map_sum (Hom.fAddMonoidHom i) φ s
+
+/-- Taking homology commutes with finite sums of morphisms of complexes. -/
+@[simp]
+lemma homologyMap_sum {κ : Type*} (s : Finset κ) (φ : κ → (K ⟶ L)) (i : ι) [K.HasHomology i]
+    [L.HasHomology i] :
+    homologyMap (∑ a ∈ s, φ a) i = ∑ a ∈ s, homologyMap (φ a) i :=
+  map_sum (AddMonoidHom.mk' (fun ψ : K ⟶ L ↦ homologyMap ψ i) fun ψ ψ' ↦ homologyMap_add ψ ψ' i)
+    φ s
 
 section HomologyIsoSc'
 
@@ -532,10 +558,45 @@ end HomologyTransport
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι}
 
+/-- The differential `dFrom i` vanishes if and only if every differential leaving `i` vanishes. -/
+lemma dFrom_eq_zero_iff (K : HomologicalComplex C c) (i : ι) :
+    K.dFrom i = 0 ↔ ∀ j : ι, K.d i j = 0 :=
+  ⟨fun h j ↦ by
+      by_cases hrel : c.Rel i j
+      · obtain rfl := c.next_eq' hrel; exact h
+      · exact K.shape i j hrel,
+   fun h ↦ h (c.next i)⟩
+
+/-- The differential `dTo i` vanishes if and only if every differential entering `i` vanishes. -/
+lemma dTo_eq_zero_iff (K : HomologicalComplex C c) (i : ι) :
+    K.dTo i = 0 ↔ ∀ j : ι, K.d j i = 0 :=
+  ⟨fun h j ↦ by
+      by_cases hrel : c.Rel j i
+      · obtain rfl := c.prev_eq' hrel; exact h
+      · exact K.shape j i hrel,
+   fun h ↦ h (c.prev i)⟩
+
 /-- A morphism between acyclic homological complexes is a quasi-isomorphism. -/
 lemma quasiIso_of_acyclic {K L : HomologicalComplex C c} (f : K ⟶ L) [∀ i, K.HasHomology i]
     [∀ i, L.HasHomology i] (hK : K.Acyclic) (hL : L.Acyclic) : QuasiIso f :=
   (quasiIso_iff f).2 fun i ↦ (quasiIsoAt_iff_exactAt f i (hK i)).2 (hL i)
+
+/-- A functor preserving zero morphisms and homology preserves exactness of a homological complex
+at each degree. -/
+theorem ExactAt.map {D : Type*} [Category* D] [HasZeroMorphisms D]
+    {K : HomologicalComplex C c} {i : ι} (hK : K.ExactAt i)
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesHomology] :
+    ((F.mapHomologicalComplex c).obj K).ExactAt i := by
+  rw [exactAt_iff] at hK ⊢
+  exact hK.map F
+
+/-- A functor preserving zero morphisms and homology preserves acyclicity of a homological
+complex. -/
+theorem Acyclic.map {D : Type*} [Category* D] [HasZeroMorphisms D]
+    {K : HomologicalComplex C c} (hK : K.Acyclic)
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesHomology] :
+    ((F.mapHomologicalComplex c).obj K).Acyclic :=
+  fun i ↦ (hK i).map F
 
 end HomologicalComplex
 
