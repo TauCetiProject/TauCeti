@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.CyclicPermutation
-public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Knot
+public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation
 public import TauCeti.KnotTheory.Grid.Homology.Commutation.Invariance
 public import TauCeti.KnotTheory.Grid.Homology.Transpose
 public import TauCeti.KnotTheory.Grid.Move.Components
@@ -34,10 +34,9 @@ knot grids connected by grid moves have isomorphic `GH⁻` as bigraded `K[U]`-mo
 (`GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_of_movesTo`), over every commutative ring
 `K` of characteristic two. As an immediate consequence, connected knot grids have equal ground-ring
 `finrank` in every Maslov--Alexander bidegree
-(`GridDiagram.IsKnot.finrank_bigradedUnblockedHomologyGrading_piece_eq_of_movesTo`), yielding the
-`GridLink` piece-`finrank` invariant and unknot evaluations in
-`TauCeti.KnotTheory.Grid.Move.Bigraded` for the graded dimension counts of §1.3 and the unknot
-`U`-tower check of §3.6. It concerns the isomorphism class of the bigraded module: the maps
+(`GridDiagram.IsKnot.finrank_bigradedUnblockedHomologyGrading_piece_eq_of_movesTo`), letting
+readers compute the invariant on any presenting diagram, as `TauCeti.KnotTheory.Grid.Move.Bigraded`
+does for the unknot. It concerns the isomorphism class of the bigraded module: the maps
 attached to different move sequences are not compared.
 
 Forgetting the Maslov grading gives the Alexander-graded relation

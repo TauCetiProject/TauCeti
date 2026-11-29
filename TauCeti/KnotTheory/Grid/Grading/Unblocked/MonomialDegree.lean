@@ -5,34 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.Algebra.DirectSum.Module
-public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.KnotTheory.Grid.Unblocked
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Gradings of `GC⁻` by the degrees of its monomials
 
 The unblocked grid chain module `GC⁻` is free over the coefficient ring `R` on the monomial
-generators `V^e · x`, one for each grid state `x` and exponent vector `e`. So any function
-`deg : GridState n → (Fin n →₀ ℕ) → ι` assigning a degree to each monomial generator grades `GC⁻`
-over `R`: the piece of degree `a` consists of the chains all of whose monomials have degree `a`.
-The bigrading `OddComponentGridDiagram.bigradedChainMinusGrading`, the Alexander grading
+generators `V^e · x` (`GridChainMinus.monomialChainBasis` in `Unblocked.lean`), one for each grid
+state `x` and exponent vector `e`. So any function `deg : GridState n → (Fin n →₀ ℕ) → ι`
+assigning a degree to each monomial generator grades `GC⁻` over `R`: the piece of degree `a`
+consists of the chains all of whose monomials have degree `a`. The bigrading
+`OddComponentGridDiagram.bigradedChainMinusGrading`, the Alexander grading
 `OddComponentGridDiagram.alexanderChainMinusGrading` and the Alexander multigrading
 `GridDiagram.componentAlexanderChainMinusGrading` are all of this form.
 
 This file proves once, for an arbitrary degree function, that these pieces make `GC⁻` an internal
 direct sum, and gives the two closure criteria every such grading uses: the unblocked differential
 and multiplication by a monomial send homogeneous chains to homogeneous chains as soon as they move
-the degree of every monomial generator by the same map of degrees. It also records the monomial
-ground-ring basis of `GC⁻` and finite generation of pieces supported on finitely many monomials.
+the degree of every monomial generator by the same map of degrees. It also records finite
+generation and bases of pieces supported on prescribed degree sets.
 
 ## Main definitions
 
-* `TauCeti.GridChainMinus.monomialChainBasis`: the ground-semiring basis of `GC⁻` given by the
-  monomial generators `V^e · x`.
 * `TauCeti.GridChainMinus.monomialDegreeSupported`: the chains of `GC⁻` all of whose monomials
   have degree in a prescribed set.
 * `TauCeti.GridChainMinus.monomialDegreeSupportedBasis`: the ground-semiring basis of
@@ -68,26 +65,6 @@ namespace GridChainMinus
 section Semiring
 
 variable {n : ℕ} (R : Type*) [CommSemiring R] {ι : Type*}
-
-/-- The ground-semiring basis of `GC⁻` given by the monomial generators `V^e · x`. -/
-noncomputable def monomialChainBasis :
-    Module.Basis (Σ _ : GridState n, Fin n →₀ ℕ) R (GridChainMinus R n) :=
-  Finsupp.basis fun _ : GridState n ↦ MvPolynomial.basisMonomials (Fin n) R
-
-/-- Evaluating `monomialChainBasis` at `(x, d)` gives `Finsupp.single x (monomial d 1)`. -/
-@[simp]
-theorem monomialChainBasis_apply (ix : Σ _ : GridState n, Fin n →₀ ℕ) :
-    monomialChainBasis (n := n) R ix = Finsupp.single ix.fst (monomial ix.snd 1) := by
-  simp [monomialChainBasis, Finsupp.coe_basis]
-
-/-- The coordinate of a chain `c` in `monomialChainBasis` at `(x, e)` is the polynomial
-coefficient `(c x).coeff e`. -/
-@[simp]
-theorem monomialChainBasis_repr {R : Type*} [CommSemiring R] (c : GridChainMinus R n)
-    (ix : Σ _ : GridState n, Fin n →₀ ℕ) :
-    (monomialChainBasis (n := n) R).repr c ix = (c ix.fst).coeff ix.snd := by
-  simp only [monomialChainBasis, Finsupp.basis_repr]
-  rfl
 
 /-- The chains of `GC⁻` all of whose monomials `V^e · x` have degree `deg x e` in an arbitrary set
 `S`. For example, taking `S` to be a singleton gives the homogeneous piece `monomialDegreePiece`,
@@ -143,10 +120,9 @@ noncomputable def monomialDegreeSupportedBasis (R : Type*) [CommSemiring R]
     Module.Basis
       {ix : Σ _ : GridState n, Fin n →₀ ℕ // deg ix.fst ix.snd ∈ S}
       R (monomialDegreeSupported R deg S) :=
-  (Module.Basis.span
-    ((monomialChainBasis (n := n) R).linearIndependent.comp
-      Subtype.val Subtype.val_injective)).map
-    (LinearEquiv.ofEq _ _ <| by
+  Module.Basis.ofSpanEq
+    ((monomialChainBasis (n := n) R).linearIndependent.comp Subtype.val Subtype.val_injective)
+    (by
       rw [monomialDegreeSupported_eq_span R deg S, Set.image_eq_range]
       rfl)
 
@@ -158,8 +134,8 @@ theorem coe_monomialDegreeSupportedBasis_apply (R : Type*) [CommSemiring R]
     (i : {ix : Σ _ : GridState n, Fin n →₀ ℕ // deg ix.fst ix.snd ∈ S}) :
     ((monomialDegreeSupportedBasis R deg S i :
         monomialDegreeSupported R deg S) : GridChainMinus R n) =
-      monomialChainBasis (n := n) R i.val := by
-  simp [monomialDegreeSupportedBasis]
+      monomialChainBasis (n := n) R i.val :=
+  Module.Basis.coe_ofSpanEq _ _ i
 
 /-- The coordinate of a supported chain `c` in `monomialDegreeSupportedBasis` at `i = (x, e)` is
 the polynomial coefficient `((c : GridChainMinus R n) x).coeff e`. -/
@@ -198,7 +174,6 @@ degree `deg x e = a`.
 
 The variables move the degree, so this is a submodule over the coefficient ring `R` only, not over
 `R[V₀, …, V_{n-1}]`. -/
-@[expose]
 noncomputable def monomialDegreePiece (a : ι) : Submodule R (GridChainMinus R n) :=
   monomialDegreeSupported R deg {a}
 
@@ -224,8 +199,9 @@ generated over `R`. -/
 theorem finite_monomialDegreePiece (R : Type*) [CommSemiring R]
     {deg : GridState n → (Fin n →₀ ℕ) → ι} {a : ι}
     (hfin : {ix : Σ _ : GridState n, Fin n →₀ ℕ | deg ix.fst ix.snd = a}.Finite) :
-    Module.Finite R (monomialDegreePiece R deg a) :=
-  finite_monomialDegreeSupported R (by simpa only [Set.mem_singleton_iff] using hfin)
+    Module.Finite R (monomialDegreePiece R deg a) := by
+  rw [← monomialDegreeSupported_singleton]
+  exact finite_monomialDegreeSupported R (by simpa only [Set.mem_singleton_iff] using hfin)
 
 /-- A chain is homogeneous of degree `a` exactly when every monomial occurring in it has degree
 `a`. -/

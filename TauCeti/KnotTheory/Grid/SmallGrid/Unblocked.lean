@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.SmallGrid.Gradings
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The bigrading of `GC⁻` on the `2 × 2` unknot grid diagram
@@ -105,10 +106,6 @@ theorem eq_smul_single_twoByTwoSwap_of_mem_bigradedChainMinusPiece_zero
       have he0 : e = 0 := (Finsupp.degree_eq_zero_iff e).mp (by omega)
       subst he0
       exact Finset.mem_singleton_self _
-  have hrepr : b.repr c = Finsupp.single ⟨GridState.twoByTwoSwap, 0⟩
-      ((c GridState.twoByTwoSwap).coeff 0) := by
-    simpa [b] using Finsupp.support_subset_singleton.mp hsupp
-  have hc' := congrArg b.repr.symm hrepr
-  simpa [b] using hc'
+  simpa [b] using b.eq_smul_of_repr_support_subset_singleton hsupp
 
 end TauCeti.OddComponentGridDiagram

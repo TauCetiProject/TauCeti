@@ -11,6 +11,7 @@ public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.Submodule.Independent
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Gradings of homogeneous submodules and of their quotients
@@ -124,8 +125,7 @@ instance finite_submodule_piece (p : ι) [IsNoetherian R (G.piece p)] :
     Module.Finite R ((G.submodule U hU).piece p) := by
   rw [submodule_piece]
   exact Module.Finite.of_injective ((U.subtype.restrictScalars R).restrict fun _ hx ↦ hx)
-    fun _ _ h ↦ Subtype.ext (Subtype.ext
-      (by simpa [_root_.LinearMap.restrict_apply] using congrArg (fun z : G.piece p ↦ (z : M)) h))
+    (_root_.LinearMap.injective_restrict (f := U.subtype.restrictScalars R) U.injective_subtype _)
 
 theorem mem_submodule_piece {p : ι} {x : U} :
     x ∈ (G.submodule U hU).piece p ↔ (x : M) ∈ G.piece p :=
@@ -196,18 +196,15 @@ theorem coe_decompose_ker (p : ι) (z : _root_.LinearMap.ker f) :
 of the map restricted to the degree-`p` piece of the source. -/
 noncomputable def kerPieceEquivKerRestrict [IsScalarTower R S N] (p : ι) :
     (G.ker hf).piece p ≃ₗ[R]
-      _root_.LinearMap.ker ((f.restrictScalars R).comp (G.piece p).subtype) :=
-  (LinearEquiv.ofEq _ _ (by
-    rw [ker, submodule_piece]
-    rfl)).trans <|
-    (Submodule.submoduleOfEquivInf (G.piece p)
-        ((_root_.LinearMap.ker f).restrictScalars R)).trans <|
-      (LinearEquiv.ofEq _ _ (inf_comm _ _)).trans <|
-        (Submodule.submoduleOfEquivInf ((_root_.LinearMap.ker f).restrictScalars R)
-          (G.piece p)).symm.trans <|
-          LinearEquiv.ofEq _ _ (by
-            rw [_root_.LinearMap.ker_comp, _root_.LinearMap.ker_restrictScalars]
-            rfl)
+      _root_.LinearMap.ker ((f.restrictScalars R).comp (G.piece p).subtype) where
+  toFun z := ⟨⟨z.val.val, (G.mem_ker_piece hf).1 z.property⟩,
+    _root_.LinearMap.mem_ker.2 (_root_.LinearMap.mem_ker.1 z.val.property)⟩
+  invFun w := ⟨⟨w.val.val, _root_.LinearMap.mem_ker.2 (_root_.LinearMap.mem_ker.1 w.property)⟩,
+    (G.mem_ker_piece hf).2 w.val.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
 /-- The forward map of `kerPieceEquivKerRestrict` preserves the underlying element of `M`. -/
 @[simp]

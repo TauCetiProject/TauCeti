@@ -5,12 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Basic
-public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation
-public import TauCeti.KnotTheory.Grid.Homology.KnotAlexander
-public import TauCeti.KnotTheory.Grid.Homology.Tau
-import Mathlib.LinearAlgebra.Dimension.Finite
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+public import TauCeti.KnotTheory.Grid.Homology.Bigraded.NonTorsion
 import TauCeti.KnotTheory.Grid.Homology.Bigraded.Finite
 
 /-!
@@ -27,19 +22,10 @@ their second coordinate recovers `GridDiagram.IsKnot.alexanderUnblockedHomologyG
 On any grid diagram with an odd number of components whose `X`-marking state receives an even
 number of counted rectangles from every grid state, each monomial multiple `V^e • λ⁻` witnesses
 positive ground-ring `finrank` in bidegree `bidegree X - (2 |e|, |e|)` over a commutative ring of
-characteristic two (`OddComponentGridDiagram.finrank_bigradedUnblockedHomologyPiece_pos`), giving a
-positive-`finrank` `U`-tower on knot grids
+characteristic two (`OddComponentGridDiagram.finrank_bigradedUnblockedHomologyPiece_pos` in
+`TauCeti.KnotTheory.Grid.Homology.Bigraded.NonTorsion`), giving a positive-`finrank` `U`-tower on
+knot grids satisfying the same even-rectangle condition
 (`GridDiagram.IsKnot.finrank_bigradedUnblockedHomologyGrading_piece_pos`).
-
-Over any commutative ring `R` of characteristic two, two knot grids, possibly of different sizes,
-have isomorphic `GH⁻` as Maslov--Alexander bigraded `R[U]`-modules
-(`GridDiagram.IsKnot.BigradedUnblockedHomologyIsomorphic`, in
-`TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation`) when some `R[U]`-linear equivalence between
-their homologies preserves bidegrees. Coarsening along `Prod.snd` shows that every bigraded
-`R[U]`-isomorphism preserves `τ` (`BigradedUnblockedHomologyIsomorphic.tau_eq`), and restricting to
-each bidegree gives `R`-linear equivalences on all homogeneous pieces
-(`BigradedUnblockedHomologyIsomorphic.nonempty_piece_linearEquiv`), hence equal piece `finrank`s
-(`BigradedUnblockedHomologyIsomorphic.finrank_piece_eq`).
 
 ## References
 
@@ -52,40 +38,6 @@ public section
 open MvPolynomial
 
 namespace TauCeti
-
-namespace OddComponentGridDiagram
-
-/-- On a grid diagram with an odd number of link components, the class of the `X`-marking state is
-homogeneous of bidegree `(M_O(G.val.X), A(G.val.X))`. -/
-theorem XMarkingClass_mem_bigradedUnblockedHomologyPiece {n : ℕ}
-    (G : OddComponentGridDiagram n) (R : Type*) [CommRing R] [CharP R 2] :
-    G.val.XMarkingClass R ∈ G.bigradedUnblockedHomologyPiece R (G.bidegree G.val.X) := by
-  rw [G.val.XMarkingClass_def]
-  refine G.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R ?_
-  rw [G.val.coe_XMarkingCycle]
-  exact G.single_one_mem_bigradedChainMinusPiece R G.val.X
-
-/-- On an odd-component grid diagram whose `X`-marking state receives an even number of counted
-rectangles from every grid state, every monomial multiple `V^e • λ⁻` witnesses positive `finrank`
-in bidegree `bidegree X - (2 |e|, |e|)` over any commutative ring of characteristic two. -/
-theorem finrank_bigradedUnblockedHomologyPiece_pos {n : ℕ} (G : OddComponentGridDiagram n)
-    (K : Type*) [CommRing K] [CharP K 2]
-    (hX : ∀ x : GridState n, Even (G.val.unblockedRectangles x G.val.X).card) (e : Fin n →₀ ℕ) :
-    0 < Module.finrank K
-      (G.bigradedUnblockedHomologyPiece K
-        (G.bidegree G.val.X - (2 * (e.degree : ℤ), (e.degree : ℤ)))) := by
-  have : Nontrivial K := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
-  have hmem : (monomial e (1 : K)) • G.val.XMarkingClass K ∈
-      G.bigradedUnblockedHomologyPiece K
-        (G.bidegree G.val.X - (2 * (e.degree : ℤ), (e.degree : ℤ))) :=
-    G.monomial_smul_mem_bigradedUnblockedHomologyPiece K e 1
-      (G.XMarkingClass_mem_bigradedUnblockedHomologyPiece K)
-  have hinj := G.val.injective_toSpanSingleton_monomial_smul_XMarkingClass K hX e hmem
-  have hle := LinearMap.finrank_le_finrank_of_injective hinj
-  rw [Module.finrank_self] at hle
-  exact Nat.lt_of_lt_of_le Nat.zero_lt_one hle
-
-end OddComponentGridDiagram
 
 namespace GridDiagram.IsKnot
 
@@ -147,15 +99,12 @@ theorem X_pow_smul_mem_bigradedUnblockedHomologyGrading_piece (k : ℕ) {g : ℤ
     (Polynomial.X ^ k : Polynomial R) • y ∈
       (hG.bigradedUnblockedHomologyGrading R).piece (g - (2 * (k : ℤ), (k : ℤ))) := by
   let _ := hG.unblockedHomologyModule R
-  induction k with
-  | zero => simpa [Prod.mk_zero_zero] using hy
-  | succ k ih =>
-    rw [pow_succ', mul_smul]
-    have h := hG.X_smul_mem_bigradedUnblockedHomologyGrading_piece R ih
-    have heq : g - (2 * (k : ℤ), (k : ℤ)) - (2, 1) =
-        g - (2 * ((k + 1 : ℕ) : ℤ), ((k + 1 : ℕ) : ℤ)) := by
-      apply Prod.ext <;> simp <;> omega
-    rwa [heq] at h
+  let i : Fin n := ⟨0, Nat.pos_of_ne_zero hG.ne_zero⟩
+  rw [bigradedUnblockedHomologyGrading_piece] at hy ⊢
+  have h := hG.toOddComponentGridDiagram.monomial_smul_mem_bigradedUnblockedHomologyPiece R
+    (Finsupp.single i k) (1 : R) hy
+  rwa [← X_pow_eq_monomial, ← hG.aeval_smul_unblockedHomology (R := R) (MvPolynomial.X i ^ k) y,
+    map_pow, aeval_X, Finsupp.degree_single] at h
 
 /-- Multiplication by a monomial `r * U ^ k` lowers the `(O-Maslov, Alexander)` bidegree of knot
 grid homology by `(2 * k, k)`. -/
@@ -192,45 +141,6 @@ theorem finrank_bigradedUnblockedHomologyGrading_piece_pos
   have h := hG.toOddComponentGridDiagram.finrank_bigradedUnblockedHomologyPiece_pos R hX
     (Finsupp.single i k)
   rwa [Finsupp.degree_single] at h
-
-end GridDiagram.IsKnot
-
-/-! ### Consequences of bigraded isomorphism -/
-
-namespace GridDiagram.IsKnot
-
-variable {n m : ℕ} {G : GridDiagram n} {G' : GridDiagram m}
-  {hG : G.IsKnot} {hG' : G'.IsKnot} {R : Type*} [CommRing R] [CharP R 2]
-
-/-- Knot grids with isomorphic bigraded `GH⁻` have the same invariant `τ`. -/
-theorem BigradedUnblockedHomologyIsomorphic.tau_eq
-    (h : hG.BigradedUnblockedHomologyIsomorphic hG' R) :
-    hG.tau R = hG'.tau R :=
-  h.unblockedHomologyIsomorphic.tau_eq
-
-/-- A bigraded `R[U]`-isomorphism restricts in every bidegree `g` to an `R`-linear equivalence
-between the homogeneous pieces. -/
-theorem BigradedUnblockedHomologyIsomorphic.nonempty_piece_linearEquiv
-    (h : hG.BigradedUnblockedHomologyIsomorphic hG' R) (g : ℤ × ℤ) :
-    Nonempty (((hG.bigradedUnblockedHomologyGrading R).piece g) ≃ₗ[R]
-      ((hG'.bigradedUnblockedHomologyGrading R).piece g)) := by
-  let _ := hG.unblockedHomologyModule R
-  let _ := hG'.unblockedHomologyModule R
-  have := hG.isScalarTower_unblockedHomology (R := R)
-  have := hG'.isScalarTower_unblockedHomology (R := R)
-  rw [bigradedUnblockedHomologyIsomorphic_def] at h
-  obtain ⟨e, he⟩ := h
-  exact ⟨LinearMap.IsHomogeneous.pieceEquiv (e := e.restrictScalars R)
-    (he.restrictScalars R) g⟩
-
-/-- Knot grids with isomorphic bigraded `GH⁻` have equal ground-ring `finrank` in every
-Maslov--Alexander bidegree. -/
-theorem BigradedUnblockedHomologyIsomorphic.finrank_piece_eq
-    (h : hG.BigradedUnblockedHomologyIsomorphic hG' R) (g : ℤ × ℤ) :
-    Module.finrank R ((hG.bigradedUnblockedHomologyGrading R).piece g) =
-      Module.finrank R ((hG'.bigradedUnblockedHomologyGrading R).piece g) :=
-  let ⟨e⟩ := h.nonempty_piece_linearEquiv g
-  e.finrank_eq
 
 end GridDiagram.IsKnot
 

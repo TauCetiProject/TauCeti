@@ -8,8 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Invariance
 public import TauCeti.KnotTheory.Grid.Move.Unknot
 public import TauCeti.KnotTheory.Grid.SmallGrid.Unblocked
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import TauCeti.KnotTheory.Grid.TorusLink.Rectangle
+import TauCeti.KnotTheory.Grid.Unknot.Rectangle
 
 /-!
 # The bigraded `GH⁻` piece-`finrank` invariant of grid knots
@@ -30,7 +29,7 @@ that the `(0, 0)` piece has `finrank` `1` (`bigradedUnblockedHomologyPieceFinran
 that the `U`-tower `U^k • λ⁻` gives positive `finrank` in every bidegree `(-2k, -k)`
 (`bigradedUnblockedHomologyPieceFinrank_unknot_neg_two_mul_neg_pos`). These piece-`finrank`
 invariants and unknot evaluations prepare the graded dimension counts used in the bigraded
-structure theorem (§1.3) and the unknot `U`-tower verification (§3.6).
+structure theorem and the unknot `U`-tower verification.
 
 ## References
 
@@ -95,7 +94,8 @@ private theorem bigradedUnblockedHomologyPieceFinrank_unknot_eq_twoByTwo
     isKnot_unknot.bigradedUnblockedHomologyPieceFinrank K g =
       Module.finrank K (OddComponentGridDiagram.twoByTwo.bigradedUnblockedHomologyPiece K g) := by
   rw [isKnot_unknot.bigradedUnblockedHomologyPieceFinrank_eq_of_toGridLink_eq K
-    GridDiagram.twoByTwo.isKnot_of_two GridDiagram.toGridLink_twoByTwo g,
+    GridDiagram.twoByTwo.isKnot_of_two
+    (by simpa only [GridDiagram.unknot_zero] using GridDiagram.toGridLink_unknot 0) g,
     GridDiagram.twoByTwo.isKnot_of_two.bigradedUnblockedHomologyGrading_piece K g]
 
 section CommRing
@@ -110,13 +110,13 @@ theorem bigradedUnblockedHomologyPieceFinrank_unknot_eq_zero {g : ℤ × ℤ}
   have : Nontrivial K := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
   rw [bigradedUnblockedHomologyPieceFinrank_unknot_eq_twoByTwo]
   have hbot : OddComponentGridDiagram.twoByTwo.bigradedUnblockedHomologyPiece K g = ⊥ := by
-    rw [OddComponentGridDiagram.bigradedUnblockedHomologyPiece,
-      OddComponentGridDiagram.bigradedUnblockedHomologyGrading,
-      InternalGrading.map_piece, InternalGrading.homology,
-      InternalGrading.quotient_piece_eq_bot, Submodule.map_bot]
-    rw [InternalGrading.ker_piece_eq_bot]
-    rw [OddComponentGridDiagram.bigradedChainMinusGrading_piece]
-    exact OddComponentGridDiagram.bigradedChainMinusPiece_twoByTwo_eq_bot K hg
+    rw [Submodule.eq_bot_iff]
+    intro v hv
+    obtain ⟨z, hz, rfl⟩ :=
+      (OddComponentGridDiagram.twoByTwo.mem_bigradedUnblockedHomologyPiece_iff K).mp hv
+    have hz0 : z = 0 := Subtype.ext <| (Submodule.mem_bot K).mp <|
+      (OddComponentGridDiagram.bigradedChainMinusPiece_twoByTwo_eq_bot K hg).le hz
+    rw [hz0, map_zero]
   rw [hbot, finrank_bot]
 
 /-- Over any commutative ring of characteristic two, the `(0, 0)` piece of `GH⁻` of the unknot has

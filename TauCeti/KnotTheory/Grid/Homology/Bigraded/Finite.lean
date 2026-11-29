@@ -23,10 +23,9 @@ any commutative ring `R` (without a Noetherian hypothesis), base change from `ZM
 generation of the homogeneous cycle pieces, and hence of the homogeneous homology pieces
 `bigradedUnblockedHomologyPiece R g` (and the bundled pieces
 `(bigradedUnblockedHomologyGrading R).piece g`) as images of those cycles under
-`unblockedHomologyClass`. In particular, over any field of characteristic two, every homogeneous
-piece of `GH⁻` is finite-dimensional, supplying the ground-ring finiteness required to apply the
-bigraded structure theorem (§1.3) to `GH⁻` and to compare homogeneous piece `finrank`s in
-`TauCeti.KnotTheory.Grid.Move.Bigraded`.
+`unblockedHomologyClass`. Over a field of characteristic two, finite-dimensional pieces let readers
+compare graded dimensions in tower and torsion decompositions, and compare homogeneous piece
+`finrank`s in `TauCeti.KnotTheory.Grid.Move.Bigraded`.
 
 ## References
 
@@ -76,18 +75,24 @@ instance finite_bigradedUnblockedCyclesPiece_of_charP_two (g : ℤ × ℤ) :
   rw [← G.ker_bigradedChainMinusGrading_piece R g]
   infer_instance
 
-/-- Over any commutative ring of characteristic two, each bundled piece of
-`bigradedUnblockedHomologyGrading` is finitely generated over the ground ring. -/
-instance finite_bigradedUnblockedHomologyGrading_piece (g : ℤ × ℤ) :
-    Module.Finite R ((G.bigradedUnblockedHomologyGrading R).piece g) := by
-  rw [bigradedUnblockedHomologyGrading]
-  infer_instance
-
 /-- Over any commutative ring of characteristic two, each Maslov--Alexander piece of `GH⁻` is
 finitely generated over the ground ring. -/
 instance finite_bigradedUnblockedHomologyPiece (g : ℤ × ℤ) :
     Module.Finite R (G.bigradedUnblockedHomologyPiece R g) := by
-  rw [← G.bigradedUnblockedHomologyGrading_piece R g]
+  refine Module.Finite.of_surjective
+    (((G.val.unblockedHomologyClass R).restrictScalars R).restrict
+      (p := G.bigradedUnblockedCyclesPiece R g) (q := G.bigradedUnblockedHomologyPiece R g)
+      fun _ hz ↦ G.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R
+        ((G.mem_bigradedUnblockedCyclesPiece R).mp hz))
+    fun y ↦ ?_
+  obtain ⟨z, hz, hzy⟩ := (G.mem_bigradedUnblockedHomologyPiece_iff R).mp y.property
+  exact ⟨⟨z, (G.mem_bigradedUnblockedCyclesPiece R).mpr hz⟩, Subtype.ext hzy⟩
+
+/-- Over any commutative ring of characteristic two, each bundled piece of
+`bigradedUnblockedHomologyGrading` is finitely generated over the ground ring. -/
+instance finite_bigradedUnblockedHomologyGrading_piece (g : ℤ × ℤ) :
+    Module.Finite R ((G.bigradedUnblockedHomologyGrading R).piece g) := by
+  rw [bigradedUnblockedHomologyGrading_piece]
   infer_instance
 
 end Homology

@@ -181,6 +181,12 @@ theorem eq_zero_of_monomial_smul_XMarkingClass_eq_zero
   have hev := G.eval_one_eq_zero_of_smul_single_mem_range R hX hr
   simpa [eval_monomial] using hev
 
+private theorem smul_monomial_one_smul_XMarkingClass (r : R) (e : Fin n →₀ ℕ) :
+    r • ((monomial e (1 : R)) • G.XMarkingClass R) =
+      (monomial e r : MvPolynomial (Fin n) R) • G.XMarkingClass R := by
+  rw [← algebraMap_smul (MvPolynomial (Fin n) R), smul_smul, algebraMap_eq,
+    C_mul_monomial, mul_one]
+
 /-- If every grid state has an even number of counted rectangles into the `X`-marking state, then
 the `R`-linear map `R →ₗ[R] P` sending `r` to `r • (monomial e 1 • G.XMarkingClass R)` is
 injective whenever `P` is an `R`-submodule of `GH⁻` containing that class. -/
@@ -195,10 +201,8 @@ theorem injective_toSpanSingleton_monomial_smul_XMarkingClass
     have hcoe := congrArg Subtype.val hr
     simp only [LinearMap.toSpanSingleton_apply, Submodule.coe_smul] at hcoe
     rwa [sub_smul, sub_eq_zero]
-  have hmon : (monomial e (r₁ - r₂) : MvPolynomial (Fin n) R) • G.XMarkingClass R = 0 := by
-    rwa [← algebraMap_smul (MvPolynomial (Fin n) R), smul_smul, algebraMap_eq,
-      C_mul_monomial, mul_one] at hval
-  exact sub_eq_zero.mp (G.eq_zero_of_monomial_smul_XMarkingClass_eq_zero R hX hmon)
+  rw [G.smul_monomial_one_smul_XMarkingClass R] at hval
+  exact sub_eq_zero.mp (G.eq_zero_of_monomial_smul_XMarkingClass_eq_zero R hX hval)
 
 /-- If every grid state has an even number of counted rectangles into the `X`-marking state, then
 no monomial in the grid variables kills its class in `GH⁻`. -/
@@ -233,9 +237,8 @@ theorem eq_zero_of_smul_X_pow_smul_XMarkingClass_eq_zero
   let _ := hG.unblockedHomologyModule R
   let i : Fin n := ⟨0, Nat.pos_of_ne_zero hG.ne_zero⟩
   have hU := hG.aeval_smul_unblockedHomology (R := R) (MvPolynomial.X i ^ k) (G.XMarkingClass R)
-  rw [map_pow, aeval_X] at hU
-  rw [hU, ← algebraMap_smul (MvPolynomial (Fin n) R) r, smul_smul, algebraMap_eq,
-    X_pow_eq_monomial, C_mul_monomial, mul_one] at hr
+  rw [map_pow, aeval_X, X_pow_eq_monomial] at hU
+  rw [hU, G.smul_monomial_one_smul_XMarkingClass R] at hr
   exact G.eq_zero_of_monomial_smul_XMarkingClass_eq_zero R hX hr
 
 /-- On a knot grid whose `X`-marking state receives an even number of counted rectangles from
@@ -245,11 +248,9 @@ theorem X_pow_smul_XMarkingClass_ne_zero
     letI := hG.unblockedHomologyModule R
     (Polynomial.X ^ k : Polynomial R) • G.XMarkingClass R ≠ 0 := by
   let _ := hG.unblockedHomologyModule R
-  let i : Fin n := ⟨0, Nat.pos_of_ne_zero hG.ne_zero⟩
-  have h := hG.aeval_smul_unblockedHomology (R := R) (MvPolynomial.X i ^ k) (G.XMarkingClass R)
-  rw [map_pow, aeval_X] at h
-  rw [h]
-  exact G.X_pow_smul_XMarkingClass_ne_zero R hX i k
+  have := CharP.nontrivial_of_char_ne_one (R := R) (v := 2) (by decide)
+  exact fun h ↦ one_ne_zero (hG.eq_zero_of_smul_X_pow_smul_XMarkingClass_eq_zero hX k
+    (by rw [one_smul]; exact h))
 
 /-- On a knot grid the class of the `X`-marking state is homogeneous of Alexander degree
 `A(G.X)`. -/
@@ -336,13 +337,7 @@ theorem alexanderℤ_X_mem_nonTorsionDegrees
     (fun p y hy => by simpa using hG.X_smul_mem_alexanderUnblockedHomologyGrading_piece R hy)
     hG.XMarkingClass_mem_alexanderUnblockedHomologyGrading_piece a k
   rw [hax, DirectSum.decompose_zero, DirectSum.zero_apply, ZeroMemClass.coe_zero] at hcomp
-  let i : Fin n := ⟨0, Nat.pos_of_ne_zero hG.ne_zero⟩
-  have hsmul : (C (a.coeff k) * MvPolynomial.X i ^ k) • G.XMarkingClass R = 0 := by
-    rw [← hG.aeval_smul_unblockedHomology (R := R), map_mul, aeval_C, map_pow, aeval_X,
-      mul_smul, algebraMap_smul, ← hcomp]
-  rw [XMarkingClass_def, ← map_smul, unblockedHomologyClass_eq_zero_iff, Submodule.coe_smul,
-    coe_XMarkingCycle] at hsmul
-  simpa using G.eval_one_eq_zero_of_smul_single_mem_range R hX hsmul
+  simpa using hG.eq_zero_of_smul_X_pow_smul_XMarkingClass_eq_zero hX k hcomp.symm
 
 /-- On a knot grid whose `X`-marking state receives an even number of counted rectangles from
 every grid state, `GH⁻` is not a torsion `R[U]`-module. -/

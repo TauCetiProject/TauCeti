@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Tactic.Linarith
 public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.KnotTheory.Grid.Grading.Parity
@@ -344,10 +342,14 @@ of whose monomials `V^e · x` have bidegree `g`.
 
 The variables move the bidegree, so this is a submodule over the coefficient ring `R` only, not
 over `R[V₀, …, V_{n-1}]`. -/
-@[expose]
 noncomputable def bigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
     Submodule R (GridChainMinus R n) :=
   GridChainMinus.monomialDegreePiece R G.monomialBidegree g
+
+/-- The Maslov--Alexander chain piece is the monomial-degree piece for `monomialBidegree`. -/
+theorem bigradedChainMinusPiece_eq_monomialDegreePiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
+    G.bigradedChainMinusPiece R g = GridChainMinus.monomialDegreePiece R G.monomialBidegree g := by
+  rw [bigradedChainMinusPiece]
 
 /-- Each Maslov--Alexander homogeneous piece of `GC⁻` is finitely generated over the ground
 semiring. -/
@@ -542,10 +544,15 @@ theorem isHomogeneous_unblockedDifferential_bigradedChainMinusGrading
 chains all of whose monomials `V^e · x` have Alexander grading `A(x) - |e| = a`, whatever their
 `O`-Maslov grading. Like the bigraded pieces, it is a submodule over the coefficient ring `R`
 only. -/
-@[expose]
 noncomputable def alexanderChainMinusPiece (R : Type*) [CommSemiring R] (a : ℤ) :
     Submodule R (GridChainMinus R n) :=
   GridChainMinus.monomialDegreePiece R (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) a
+
+/-- The Alexander chain piece is the monomial-degree piece for `A(x) - |e|`. -/
+theorem alexanderChainMinusPiece_eq_monomialDegreePiece (R : Type*) [CommSemiring R] (a : ℤ) :
+    G.alexanderChainMinusPiece R a =
+      GridChainMinus.monomialDegreePiece R (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) a := by
+  rw [alexanderChainMinusPiece]
 
 /-- Each Alexander-homogeneous piece of `GC⁻` is finitely generated over the ground semiring. -/
 instance finite_alexanderChainMinusPiece (R : Type*) [CommSemiring R] (a : ℤ) :

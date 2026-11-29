@@ -9,7 +9,7 @@ public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.KnotTheory.Grid.Grading.Unblocked.BaseChange
-import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
@@ -70,9 +70,21 @@ private theorem baseChange_unblockedDifferential_comm_supported
         ((G.unblockedDifferentialSupported F deg S).baseChange R) =
       (G.unblockedDifferentialSupported R deg S).comp
         (baseChangeSupportedEquiv F R deg S).toLinearMap := by
-  rw [unblockedDifferentialSupported, unblockedDifferentialSupported, LinearMap.baseChange_comp,
-    ← LinearMap.comp_assoc, G.val.baseChangeChainEquiv_comp_baseChange_unblockedDifferential,
-    LinearMap.comp_assoc, ← coe_baseChangeSupportedEquiv_comp_eq, ← LinearMap.comp_assoc]
+  calc
+    (baseChangeChainEquiv n F R).toLinearMap.comp
+        ((G.unblockedDifferentialSupported F deg S).baseChange R)
+      = ((baseChangeChainEquiv n F R).toLinearMap.comp
+          (((G.val.unblockedDifferential F).restrictScalars F).baseChange R)).comp
+          ((monomialDegreeSupported F deg S).subtype.baseChange R) := by
+        rw [unblockedDifferentialSupported, LinearMap.baseChange_comp, LinearMap.comp_assoc]
+    _ = (((G.val.unblockedDifferential R).restrictScalars R).comp
+          (baseChangeChainEquiv n F R).toLinearMap).comp
+          ((monomialDegreeSupported F deg S).subtype.baseChange R) := by
+        rw [G.val.baseChangeChainEquiv_comp_baseChange_unblockedDifferential]
+    _ = (G.unblockedDifferentialSupported R deg S).comp
+          (baseChangeSupportedEquiv F R deg S).toLinearMap := by
+        rw [LinearMap.comp_assoc, ← coe_baseChangeSupportedEquiv_comp_eq,
+          ← LinearMap.comp_assoc, unblockedDifferentialSupported]
 
 private theorem finite_ker_unblockedDifferential_monomialDegreeSupported
     (R : Type*) [CommRing R] [CharP R 2]
@@ -91,13 +103,15 @@ private theorem finite_ker_unblockedDifferential_monomialDegreeSupported
     convert LinearMap.finite_ker_baseChange (F := ZMod 2) (A := R)
       (M := ↥(monomialDegreeSupported (ZMod 2) deg S)) (N := GridChainMinus (ZMod 2) n)
       (G.unblockedDifferentialSupported (ZMod 2) deg S)
-  have hker := LinearMap.map_ker_eq_ker_of_comp_eq
-    ((G.unblockedDifferentialSupported (ZMod 2) deg S).baseChange R)
-    (baseChangeSupportedEquiv (ZMod 2) R deg S).surjective
-    (baseChangeChainEquiv n (ZMod 2) R).injective
-    (G.baseChange_unblockedDifferential_comm_supported (ZMod 2) R deg S).symm
-  exact Module.Finite.equiv
-    (((baseChangeSupportedEquiv (ZMod 2) R deg S).submoduleMap _).trans (LinearEquiv.ofEq _ _ hker))
+  rw [← unblockedDifferentialSupported]
+  exact Module.Finite.equiv <|
+    LinearMap.kerEquivOfComp
+      (M := R ⊗[ZMod 2] monomialDegreeSupported (ZMod 2) deg S)
+      (N := R ⊗[ZMod 2] GridChainMinus (ZMod 2) n)
+      (M' := monomialDegreeSupported R deg S) (N' := GridChainMinus R n)
+      (baseChangeSupportedEquiv (ZMod 2) R deg S)
+      (baseChangeChainEquiv n (ZMod 2) R)
+      (G.baseChange_unblockedDifferential_comm_supported (ZMod 2) R deg S)
 
 /-- Over any commutative ring of characteristic two, the kernel of the unblocked differential
 restricted to a Maslov--Alexander chain piece is finitely generated over the ground ring. -/
@@ -106,9 +120,7 @@ theorem finite_ker_unblockedDifferential_bigradedChainMinusPiece (R : Type*) [Co
     Module.Finite R
       (LinearMap.ker (((G.val.unblockedDifferential R).restrictScalars R).comp
         (G.bigradedChainMinusPiece R g).subtype)) := by
-  change Module.Finite R
-    (LinearMap.ker (((G.val.unblockedDifferential R).restrictScalars R).comp
-      (monomialDegreeSupported R G.monomialBidegree {g}).subtype))
+  rw [G.bigradedChainMinusPiece_eq_monomialDegreePiece, ← monomialDegreeSupported_singleton]
   exact G.finite_ker_unblockedDifferential_monomialDegreeSupported R G.monomialBidegree {g} <|
     by simpa only [Set.mem_singleton_iff] using G.finite_state_exponent_of_monomialBidegree_eq g
 
@@ -119,9 +131,7 @@ theorem finite_ker_unblockedDifferential_alexanderChainMinusPiece (R : Type*) [C
     Module.Finite R
       (LinearMap.ker (((G.val.unblockedDifferential R).restrictScalars R).comp
         (G.alexanderChainMinusPiece R a).subtype)) := by
-  change Module.Finite R
-    (LinearMap.ker (((G.val.unblockedDifferential R).restrictScalars R).comp
-      (monomialDegreeSupported R (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) {a}).subtype))
+  rw [G.alexanderChainMinusPiece_eq_monomialDegreePiece, ← monomialDegreeSupported_singleton]
   exact G.finite_ker_unblockedDifferential_monomialDegreeSupported R
     (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) {a} <|
       by simpa only [Set.mem_singleton_iff] using G.finite_state_exponent_of_alexander_eq a

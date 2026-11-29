@@ -93,7 +93,6 @@ theorem isInternal_bigradedUnblockedCyclesPiece :
 variable [CharP R 2]
 
 /-- The internal `(O-Maslov, Alexander)` grading of unblocked grid homology. -/
-@[expose]
 noncomputable def bigradedUnblockedHomologyGrading :
     InternalGrading R (G.val.unblockedHomology R) (ℤ × ℤ) :=
   ((G.bigradedChainMinusGrading R).homology
@@ -102,7 +101,6 @@ noncomputable def bigradedUnblockedHomologyGrading :
       ((G.val.unblockedHomologyIso R).symm.toLinearEquiv.restrictScalars R)
 
 /-- The bidegree-`g` piece of `GH⁻`: classes of cycles homogeneous of bidegree `g`. -/
-@[expose]
 noncomputable def bigradedUnblockedHomologyPiece (g : ℤ × ℤ) :
     Submodule R (G.val.unblockedHomology R) :=
   (G.bigradedUnblockedHomologyGrading R).piece g
