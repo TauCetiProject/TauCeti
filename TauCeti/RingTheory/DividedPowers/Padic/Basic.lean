@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.DividedPowers.Padic
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 import TauCeti.Data.ZMod.Nilpotent
-import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.DividedPowers.SubDPIdeal
 
 /-!
@@ -39,8 +38,8 @@ PD-nilpotence classification of `PadicInt.dividedPowers p` and `ZMod.dividedPowe
 
 ## Main results
 
-* `PadicInt.algebraMap_dpow_p`: in a `ℤ_[p]`-algebra in which `p` is a unit, the image of
-  `(dividedPowers p).dpow n p` is `p ^ n / n!`.
+* `PadicInt.algebraMap_dpow_eq`: in a `ℤ_[p]`-algebra in which `n!` is a unit, the image of
+  `(dividedPowers p).dpow n x` is `x ^ n / n!` for every `x ∈ (p)`.
 * `PadicInt.valuation_dpow_p`: `((dividedPowers p).dpow n p).valuation = n - multiplicity p n!`.
 * `PadicInt.sub_one_mul_valuation_dpow_p`: Legendre identity
   `(p - 1) * ((dividedPowers p).dpow n p).valuation = (p - 2) * n + (p.digits n).sum`.
@@ -79,15 +78,15 @@ theorem coe_dpow_p (n : ℕ) :
   rw [coe_dpow_eq p n (p : ℤ_[p])]
   simp [hp_mem, Ring.inverse_eq_inv']
 
-/-- In a `ℤ_[p]`-algebra in which `p` is a unit, the image of
-`(PadicInt.dividedPowers p).dpow n p` is `p ^ n / n!`. -/
-theorem algebraMap_dpow_p {R : Type*} [CommSemiring R] [Algebra ℤ_[p] R] (hpR : IsUnit (p : R))
-    (n : ℕ) : algebraMap ℤ_[p] R ((dividedPowers p).dpow n (p : ℤ_[p])) =
-      Ring.inverse (n.factorial : R) * (p : R) ^ n := by
-  have h := congrArg (algebraMap ℤ_[p] R)
-    ((dividedPowers p).factorial_mul_dpow_eq_pow (n := n) (Ideal.mem_span_singleton_self _))
+/-- In a `ℤ_[p]`-algebra in which `n!` is a unit, the image of `(PadicInt.dividedPowers p).dpow n x`
+is `x ^ n / n!` for every `x ∈ (p)`. -/
+theorem algebraMap_dpow_eq {R : Type*} [Semiring R] [Algebra ℤ_[p] R] {n : ℕ}
+    (hn : IsUnit (n.factorial : R)) {x : ℤ_[p]} (hx : x ∈ Ideal.span {(p : ℤ_[p])}) :
+    algebraMap ℤ_[p] R ((dividedPowers p).dpow n x) =
+      Ring.inverse (n.factorial : R) * algebraMap ℤ_[p] R x ^ n := by
+  have h := congrArg (algebraMap ℤ_[p] R) ((dividedPowers p).factorial_mul_dpow_eq_pow (n := n) hx)
   simp only [map_mul, map_natCast, map_pow] at h
-  rw [eq_comm, Ring.inverse_mul_eq_iff_eq_mul _ _ _ (isUnit_factorial_of_isUnit hpR n), h]
+  rw [eq_comm, Ring.inverse_mul_eq_iff_eq_mul _ _ _ hn, h]
 
 /-- The divided power `(PadicInt.dividedPowers p).dpow n p` is nonzero for every `n : ℕ`. -/
 @[simp]
