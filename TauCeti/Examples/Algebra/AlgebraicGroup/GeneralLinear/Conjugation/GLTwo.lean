@@ -45,12 +45,12 @@ noncomputable def chi (g : GL (Fin 2) K) :
 polynomial of `g`. -/
 theorem chi_charpolyCoeffInvariant_zero (g : GL (Fin 2) K) :
     chi g (charpolyCoeffInvariant K 2 0) = det (g : Matrix (Fin 2) (Fin 2) K) := by
-  simp [chi, ofConv_charpoly_coeff_genericMatrix, charpoly_fin_two]
+  simp [chi, charpoly_fin_two]
 
 /-- `χ(g)` sends the invariant `c₁` to `-tr g`. -/
 theorem chi_charpolyCoeffInvariant_one (g : GL (Fin 2) K) :
     chi g (charpolyCoeffInvariant K 2 1) = -trace (g : Matrix (Fin 2) (Fin 2) K) := by
-  simp [chi, ofConv_charpoly_coeff_genericMatrix, charpoly_fin_two]
+  simp [chi, charpoly_fin_two]
 
 /-- **`χ = (tr, det)` on `GL₂`**: two matrices have the same image in `Conj_{GL₂}(K)` exactly when
 they have the same trace and determinant. -/
