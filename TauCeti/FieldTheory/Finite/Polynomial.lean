@@ -60,6 +60,7 @@ theorem hasseDeriv_pow_natCard_eq_zero {k : ℕ} (hk : ¬Nat.card K ∣ k) (f : 
 
 /-- Over a finite field with `q = Nat.card K` elements, a Hasse derivative of order `k < q`
 commutes with multiplication by a `q`-th power. -/
+@[simp]
 theorem hasseDeriv_mul_pow_natCard {k : ℕ} (hk : k < Nat.card K) (f g : K[X]) :
     hasseDeriv k (f * g ^ Nat.card K) = hasseDeriv k f * g ^ Nat.card K := by
   have : Finite K := Nat.finite_of_card_ne_zero (by omega)

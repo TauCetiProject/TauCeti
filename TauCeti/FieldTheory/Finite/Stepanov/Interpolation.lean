@@ -8,11 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.SetTheory.Cardinal.Finite
 
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.Algebra.Polynomial.OfFn
-import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Polynomial.LinearFactor
 import TauCeti.Algebra.Polynomial.OfFn
@@ -39,9 +34,10 @@ algebra.
 
 Let `B_{ij} ∈ F[X]` be the coefficient of `Y^j` in `A_i`. For `ℓ < q` the Hasse derivative `D^ℓ`
 commutes with multiplication by a `q`-th power, so `D^ℓ R = ∑_{i,j} D^ℓ(f^(i c) B_{ij}) X^(q j)`.
-Since `f^(N - ℓ)` divides `D^ℓ(f^N B)`, the polynomial `G_{N,ℓ}(B) = f^ℓ D^ℓ(f^N B) / f^N` has
-degree at most `ℓ m + deg B`, and it is linear in `B`. At `x ∈ S` we have `x^q = x` and
-`f(x)^(i c) = 1`, so `f(x)^ℓ (D^ℓ R)(x) = T_ℓ(x)` for `T_ℓ = ∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j`.
+Since `f^(N - ℓ)` divides `D^ℓ(f^N B)`, the polynomial `G_{N,ℓ}(B) = f^ℓ D^ℓ(f^N B) / f^N`
+(`Polynomial.hasseDerivCofactor`) has degree at most `ℓ m + deg B`, and it is linear in `B`.
+At `x ∈ S` we have `x^q = x` and `f(x)^(i c) = 1`, so `f(x)^ℓ (D^ℓ R)(x) = T_ℓ(x)` for
+`T_ℓ = ∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j`.
 The conditions `T_ℓ = 0` for `ℓ < M` are `∑_{ℓ<M} (ℓ m + D + J)` linear equations in the
 `e J (D + 1)` coefficients of the `B_{ij}`, so they have a nonzero solution
 (`TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank`). This argument needs `c > 0`,
@@ -69,52 +65,17 @@ namespace Polynomial
 
 variable {F : Type*} [Field F]
 
-/-- The polynomial `f^ℓ D^ℓ(f^N B) / f^N`, as an `F`-linear map of `B`. Mathlib's
-`Polynomial.div_def` writes the division by `f^N` through `divByMonicHom`. -/
-private noncomputable def stepanovMap (f : F[X]) (N ℓ : ℕ) : F[X] →ₗ[F] F[X] :=
-  LinearMap.mulLeft F (C (f ^ N).leadingCoeff⁻¹) ∘ₗ
-    divByMonicHom (f ^ N * C (f ^ N).leadingCoeff⁻¹) ∘ₗ LinearMap.mulLeft F (f ^ ℓ) ∘ₗ
-      hasseDeriv ℓ ∘ₗ LinearMap.mulLeft F (f ^ N)
-
-private theorem stepanovMap_apply (f : F[X]) (N ℓ : ℕ) (B : F[X]) :
-    stepanovMap f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N := by
-  simp [stepanovMap, div_def]
-
-private theorem pow_mul_stepanovMap (f : F[X]) (N ℓ : ℕ) (B : F[X]) :
-    f ^ N * stepanovMap f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
-  rcases eq_or_ne (f ^ N) 0 with hN | hN
-  · simp [hN]
-  have hdvd : f ^ N ∣ f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
-    refine (pow_dvd_pow f (by omega : N ≤ ℓ + (N - ℓ))).trans ?_
-    rw [pow_add]
-    exact mul_dvd_mul_left _ (pow_sub_dvd_hasseDeriv_of_pow_dvd ℓ (dvd_mul_right _ _))
-  rw [stepanovMap_apply]
-  exact EuclideanDomain.mul_div_cancel' hN hdvd
-
-private theorem natDegree_stepanovMap_le (f : F[X]) (N ℓ : ℕ) (B : F[X]) :
-    (stepanovMap f N ℓ B).natDegree ≤ ℓ * f.natDegree + B.natDegree := by
-  rcases eq_or_ne (f ^ N) 0 with hN | hN
-  · simp [stepanovMap_apply, hN]
-  by_cases hG : stepanovMap f N ℓ B = 0
-  · simp [hG]
-  have h := congrArg natDegree (pow_mul_stepanovMap f N ℓ B)
-  rw [natDegree_mul hN hG, natDegree_pow] at h
-  have h₁ := natDegree_mul_le (p := f ^ ℓ) (q := hasseDeriv ℓ (f ^ N * B))
-  have h₂ := natDegree_hasseDeriv_le (f ^ N * B) ℓ
-  have h₃ := natDegree_mul_le (p := f ^ N) (q := B)
-  rw [natDegree_pow] at h₁ h₃
-  omega
-
 /-- The polynomial `∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j` has degree less than `ℓ m + D + J` when each
 `B_{ij}` has degree at most `D`. -/
-private theorem natDegree_sum_stepanovMap_mul_X_pow_lt {e J D ℓ c : ℕ} (hJ : 0 < J) (f : F[X])
-    (B : Fin e → Fin J → F[X]) (hB : ∀ i j, (B i j).natDegree ≤ D) :
-    (∑ i : Fin e, ∑ j : Fin J, stepanovMap f ((i : ℕ) * c) ℓ (B i j) * X ^ (j : ℕ)).natDegree <
-      ℓ * f.natDegree + D + J := by
+private theorem natDegree_sum_hasseDerivCofactor_mul_X_pow_lt {e J D ℓ c : ℕ} (hJ : 0 < J)
+    (f : F[X]) (B : Fin e → Fin J → F[X]) (hB : ∀ i j, (B i j).natDegree ≤ D) :
+    (∑ i : Fin e, ∑ j : Fin J,
+      hasseDerivCofactor f ((i : ℕ) * c) ℓ (B i j) * X ^ (j : ℕ)).natDegree <
+        ℓ * f.natDegree + D + J := by
   refine lt_of_le_of_lt (b := ℓ * f.natDegree + D + (J - 1))
     (natDegree_sum_le_of_forall_le _ _ fun i _ =>
       natDegree_sum_le_of_forall_le _ _ fun j _ => natDegree_mul_le.trans ?_) (by omega)
-  have := natDegree_stepanovMap_le f ((i : ℕ) * c) ℓ (B i j)
+  have := natDegree_hasseDerivCofactor_le f ((i : ℕ) * c) ℓ (B i j)
   have := hB i j
   have := natDegree_X_pow_le (R := F) (j : ℕ)
   have := j.isLt
@@ -127,7 +88,8 @@ private theorem pow_mul_eval_hasseDeriv_eq {e J ℓ c : ℕ} (hℓ : ℓ < Nat.c
     {x : F} (hx : f.eval x ^ c = 1) (B : Fin e → Fin J → F[X]) :
     f.eval x ^ ℓ * (hasseDeriv ℓ (∑ i : Fin e, f ^ ((i : ℕ) * c) *
       (ofFn J (B i)).eval (X ^ Nat.card F))).eval x =
-      (∑ i : Fin e, ∑ j : Fin J, stepanovMap f ((i : ℕ) * c) ℓ (B i j) * X ^ (j : ℕ)).eval x := by
+      (∑ i : Fin e, ∑ j : Fin J,
+        hasseDerivCofactor f ((i : ℕ) * c) ℓ (B i j) * X ^ (j : ℕ)).eval x := by
   have : Finite F := Nat.finite_of_card_ne_zero (by omega)
   have := Fintype.ofFinite F
   have hq (y : F) : y ^ Nat.card F = y := by
@@ -140,7 +102,7 @@ private theorem pow_mul_eval_hasseDeriv_eq {e J ℓ c : ℕ} (hℓ : ℓ < Nat.c
   have hXj : ((X : F[X]) ^ Nat.card F) ^ (j : ℕ) = (X ^ (j : ℕ)) ^ Nat.card F := by
     rw [← pow_mul, ← pow_mul, mul_comm]
   simp only [hXj, ← mul_assoc, hasseDeriv_mul_pow_natCard hℓ]
-  have h := congrArg (eval x) (pow_mul_stepanovMap f ((i : ℕ) * c) ℓ (B i j))
+  have h := congrArg (eval x) (pow_mul_hasseDerivCofactor f ((i : ℕ) * c) ℓ (B i j))
   have hxi : f.eval x ^ ((i : ℕ) * c) = 1 := by rw [pow_mul', hx, one_pow]
   simp only [eval_mul, eval_pow, hxi, one_mul] at h
   simp only [eval_mul, eval_pow, eval_X, hq, h, mul_assoc]
@@ -164,9 +126,10 @@ private theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_pos {c 
     exact congrArg _ (_root_.funext fun r => LinearMap.funLeft_apply _ _ _ _ _)
   let T (ℓ : ℕ) : (Fin e × Fin J × Fin (D + 1) → F) →ₗ[F] F[X] :=
     ∑ i : Fin e, ∑ j : Fin J,
-      LinearMap.mulRight F (X ^ (j : ℕ)) ∘ₗ stepanovMap f ((i : ℕ) * c) ℓ ∘ₗ B i j
+      LinearMap.mulRight F (X ^ (j : ℕ)) ∘ₗ hasseDerivCofactor f ((i : ℕ) * c) ℓ ∘ₗ B i j
   have hT (ℓ : ℕ) (a) : T ℓ a =
-      ∑ i : Fin e, ∑ j : Fin J, stepanovMap f ((i : ℕ) * c) ℓ (B i j a) * X ^ (j : ℕ) := by
+      ∑ i : Fin e, ∑ j : Fin J,
+        hasseDerivCofactor f ((i : ℕ) * c) ℓ (B i j a) * X ^ (j : ℕ) := by
     simp [T]
   -- One condition for each coefficient of index `r < K ℓ` of `T ℓ`, for each `ℓ < M`.
   obtain ⟨a, ha, hTa⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
@@ -191,7 +154,7 @@ private theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_pos {c 
   have hfx : f.eval x ≠ 0 := fun h => by simp [h, hc.ne'] at hx
   have hdeg : (T ℓ a).natDegree < K ℓ := by
     rw [hT, hK]
-    exact natDegree_sum_stepanovMap_mul_X_pow_lt hJ f _ hB
+    exact natDegree_sum_hasseDerivCofactor_mul_X_pow_lt hJ f _ hB
   have hzero : T ℓ a = 0 := by
     have h₀ : toFn (K ℓ) (T ℓ a) = 0 := by
       funext r
