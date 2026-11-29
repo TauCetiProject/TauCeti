@@ -112,10 +112,19 @@ theorem isGaloisGroup_decompositionSubgroup_of_eq_top (B : ValuationSubring L) [
   have hfix (g : L ≃ₐ[K] L) : g (b : L) = b := by
     have hg : g ∈ B.decompositionSubgroup K := hB ▸ Subgroup.mem_top g
     simpa only [coe_decompositionSubgroup_smul] using congrArg Subtype.val (hb ⟨g, hg⟩)
+  -- Both domains are the same subtype by `coe_comap`; compare the maps on underlying elements.
+  have hmap : (B : Set L).restrictPreimage (algebraMap K L) =
+      (algebraMap (B.comap (algebraMap K L)) B : B.comap (algebraMap K L) → B) := by
+    funext x
+    rcases x with ⟨a, ha⟩
+    apply Subtype.ext
+    rw [Set.restrictPreimage_mk]
+    exact (coe_algebraMap_comap B ⟨a, mem_comap.mpr (Set.mem_preimage.mp ha)⟩).symm
   have hb_range : b ∈ Set.range ((B : Set L).restrictPreimage (algebraMap K L)) := by
     rw [Set.range_restrictPreimage]
     exact (InfiniteGalois.mem_range_algebraMap_iff_fixed (b : L)).mpr hfix
-  exact hb_range
+  rw [hmap] at hb_range
+  exact Set.mem_range.mp hb_range
 
 variable [IsGalois K L]
 
