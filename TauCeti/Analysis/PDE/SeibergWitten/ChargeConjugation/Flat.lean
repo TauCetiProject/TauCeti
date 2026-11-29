@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.ChargeConjugation
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
-import Mathlib.Topology.Instances.RealVectorSpace
+import Mathlib.Analysis.Normed.Affine.MazurUlam
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 /-!
 # Charge conjugation of the flat Seiberg–Witten equations
@@ -157,26 +158,15 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
 attribute [local instance] finiteDimensional_of_finrank_four
 
-/-- The real-linear continuous equivalence underlying the conjugate-linear isometry `j`. -/
-private def realEquiv : W ≃L[ℝ] W' :=
-  j.toLinearEquiv.toAddEquiv.toRealLinearEquiv j.continuous j.symm.continuous
-
--- `AddEquiv.toRealLinearEquiv` keeps the underlying function, and Mathlib has no lemma saying so.
-private theorem realEquiv_apply (w : W) : realEquiv j w = j w :=
-  (rfl)
-
-/-- A conjugate-linear map conjugates the scalar `i`. -/
-private theorem map_I_smul (w : W) : j (I • w) = -(I • j w) := by
-  rw [LinearIsometryEquiv.map_smulₛₗ, conj_I, neg_smul]
-
 /-- **Charge conjugation preserves the Dirac equation**: for a half-spinor field `ψ`, the flat
 Dirac operator of the conjugate connection on the conjugate field is `D_{-b} (j ψ) = j (D_b ψ)`. -/
 theorem flatDirac_neg_positiveHalfSpinorsConjEquiv :
     flatDirac ρ' (-b) (fun y ↦ (positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ψ y) : W')) x =
       j (flatDirac ρ b (fun y ↦ (ψ y : W)) x) := by
-  simpa [realEquiv_apply] using flatDirac_neg_continuousLinearEquiv_comp ρ ρ' (realEquiv j)
-    (by simpa [realEquiv_apply] using map_I_smul j) (by simpa [realEquiv_apply] using hj)
-    (ψ := fun y ↦ (ψ y : W)) (b := b) (x := x)
+  simpa using flatDirac_neg_continuousLinearEquiv_comp ρ ρ'
+    (j.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero (by simp)).toContinuousLinearEquiv
+    (by simp [LinearIsometryEquiv.map_smulₛₗ]) (by simpa using hj) (ψ := fun y ↦ (ψ y : W))
+    (b := b) (x := x)
 
 /-- A half-spinor field solves the flat Dirac equation for the connection `d + i b` exactly when
 its charge conjugate solves it for the conjugate connection `d - i b`. -/
@@ -195,7 +185,7 @@ theorem flatDeformationGauge_neg_positiveHalfSpinorsConjEquiv (e : OrthonormalBa
       -flatDeformationGauge e b' ψ ζ y := by
   have hinner : ⟪I • j (ψ y : W), j (ζ y : W)⟫_ℂ = conj ⟪-(I • (ψ y : W)), (ζ y : W)⟫_ℂ := by
     rw [← j.toLinearIsometry.inner_map_map_eq_conj]
-    simp [map_I_smul j]
+    simp [LinearIsometryEquiv.map_smulₛₗ]
   simp only [flatDeformationGauge_def, coe_positiveHalfSpinorsConjEquiv_apply, Pi.neg_apply,
     ContinuousAlternatingMap.neg_apply, fderiv_fun_neg, neg_apply, Finset.sum_neg_distrib, hinner,
     conj_re, inner_neg_left, neg_re]
@@ -211,14 +201,18 @@ theorem flatDeformationDirac_neg_positiveHalfSpinorsConjEquiv
         (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ζ y)) y =
       j (flatDeformationDirac e b b' ψ ζ y) := by
   have H : fderiv ℝ (fun y ↦ j (ζ y : W)) y =
-      (realEquiv j : W →L[ℝ] W').comp (fderiv ℝ (fun y ↦ (ζ y : W)) y) :=
-    (realEquiv j).comp_fderiv
+      ((j.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero (by simp)).toContinuousLinearEquiv :
+        W →L[ℝ] W').comp (fderiv ℝ (fun y ↦ (ζ y : W)) y) :=
+    (j.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+      (by simp)).toContinuousLinearEquiv.comp_fderiv
   have hsmul (r : ℝ) (w : W) : j ((I * r) • w) = (I * (-r : ℝ)) • j w := by
     rw [LinearIsometryEquiv.map_smulₛₗ, map_mul, conj_I, conj_ofReal, ofReal_neg]
     ring_nf
   simp only [flatDeformationDirac_def, coe_positiveHalfSpinorsConjEquiv_apply, H,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, realEquiv_apply, map_sum,
-    map_add, hj, hsmul, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    IsometryEquiv.coe_toRealLinearIsometryEquivOfMapZero, LinearIsometryEquiv.coe_toIsometryEquiv,
+    map_sum, map_add, hj, hsmul, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
 
 variable [FiniteDimensional ℂ W] [FiniteDimensional ℂ W'] (hkl : 2 + 2 = finrank ℝ V)
 
@@ -233,9 +227,9 @@ theorem add_hodgeStar_neg_eq_smul_quadraticTwoForm_sub_iff (c : ℝ) (η : ⋀[�
     (alternatingFormEquiv V 2).symm (-extDeriv b x) +
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b x)) =
       c • (quadraticTwoForm o ρ hkl (ψ x) : ⋀[ℝ]^2 V) + η := by
-  have hd : extDeriv (-b) x = -extDeriv b x := by simpa using extDeriv_smul (x := x) (-1 : ℝ) b
-  rw [hd, quadraticTwoForm_positiveHalfSpinorsConjEquiv, Submodule.coe_neg, smul_neg,
-    neg_neg, map_neg, map_neg, ← neg_add, ← neg_add', neg_eq_iff_eq_neg]
+  rw [extDeriv_neg, quadraticTwoForm_positiveHalfSpinorsConjEquiv]
+  simp only [neg_neg, map_neg, Submodule.coe_neg, smul_neg, ← neg_add, ← neg_add',
+    neg_eq_iff_eq_neg]
 
 /-- **Charge conjugation of the curvature row**: conjugating the base spinor and the variation
 `(b', ζ)` to `(-b', j ζ)` negates `F' + ⋆F' + q'(ψ, ζ) / 2`, `F' = -db'`. -/
@@ -245,11 +239,9 @@ theorem flatDeformationCurvature_neg_positiveHalfSpinorsConjEquiv
         (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ψ y))
         (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ζ y)) y =
       -flatDeformationCurvature o ρ hkl b' ψ ζ y := by
-  have hd : extDeriv (-b') y = -extDeriv b' y := by
-    simpa using extDeriv_smul (x := y) (-1 : ℝ) b'
-  rw [flatDeformationCurvature_def, flatDeformationCurvature_def, hd,
-    quadraticTwoFormPolar_positiveHalfSpinorsConjEquiv, Submodule.coe_neg, smul_neg, neg_neg,
-    map_neg, map_neg, neg_add, neg_add, neg_neg, neg_neg]
+  rw [flatDeformationCurvature_def, flatDeformationCurvature_def, extDeriv_neg,
+    quadraticTwoFormPolar_positiveHalfSpinorsConjEquiv]
+  simp only [neg_neg, map_neg, Submodule.coe_neg, smul_neg, neg_add]
 
 end SeibergWitten
 
