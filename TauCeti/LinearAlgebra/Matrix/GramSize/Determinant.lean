@@ -22,10 +22,12 @@ minor of that matrix. In particular, pairings of vectors of size one have minors
 `k` of size `6 * k`. These are the determinants used to recover dual vectors by Cramer's
 rule when comparing two frames in a hermitian space.
 
-The application to pairs of frames follows the determinant step of
-`New.Floors.Size.leadingMinor_mem_ofSize` in `src/New/Spanning/Frames/TwoGauges.lean`
-of [ShortProof], https://github.com/lsernau/grh-lean at commit
-72fead102f663d5c7a407964a13dc0cf9d977207. The proof here uses Mathlib's Laplace expansion.
+The row-by-row determinant induction follows `New.Floors.Size.det_mem_ofSize` in
+`src/New/Spanning/Frames/Lengths.lean`, and the application to pairs of frames follows the
+determinant step of `New.Floors.Size.leadingMinor_mem_ofSize` in
+`src/New/Spanning/Frames/TwoGauges.lean`, both of [ShortProof],
+https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
+The proof here uses Mathlib's Laplace expansion.
 -/
 
 public section
@@ -38,8 +40,9 @@ variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A] [StarRing A]
   {J : Matrix ι ι A} (S : GramSize J)
 
 /-- A determinant of order `k` with entries of size `i` has size `k * (i + 1)`.
-The order may be at most one more than the rank used in the size's sum axiom. -/
-theorem det_fin_mem {k i : ℕ} (hk : k ≤ Fintype.card ι + 1)
+The order may be at most one more than the rank used in the size's sum axiom.
+This is the `Fin`-indexed induction behind `det_mem`. -/
+private theorem det_fin_mem {k i : ℕ} (hk : k ≤ Fintype.card ι + 1)
     {M : Matrix (Fin k) (Fin k) A} (hM : M ∈ S.matsOfSize i) :
     M.det ∈ S.ofSize (k * (i + 1)) := by
   induction k with
@@ -69,10 +72,14 @@ theorem det_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i : ℕ}
     (hκ : Fintype.card κ ≤ Fintype.card ι + 1) {M : Matrix κ κ A}
     (hM : M ∈ S.matsOfSize i) : M.det ∈ S.ofSize (Fintype.card κ * (i + 1)) := by
   rw [← det_submatrix_equiv_self (Fintype.equivFin κ).symm M]
-  exact S.det_fin_mem hκ (S.mem_matsOfSize.mpr fun a b ↦ (S.mem_matsOfSize.mp hM) _ _)
+  refine S.det_fin_mem hκ (S.mem_matsOfSize.mpr fun a b ↦ ?_)
+  simpa only [submatrix_apply] using
+    (S.mem_matsOfSize.mp hM) ((Fintype.equivFin κ).symm a) ((Fintype.equivFin κ).symm b)
 
-/-- Minors of a pairing matrix of families of vectors of sizes `i` and `j` have size
-`#κ * (i + j + 4)`. Oversized minors vanish.
+/-- The pairing determinant of two `κ`-indexed families of vectors, of sizes `i` and `j`, has
+size `#κ * (i + j + 4)`. A square minor of the pairing matrix of two larger families is the
+pairing determinant of its selected row and column families, indexed by a common `κ`. Such a
+determinant vanishes whenever `#κ > #ι`, which covers the orders beyond the bound for `det_mem`.
 No independence of either family is required. -/
 theorem det_pairing_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i j : ℕ}
     {v w : κ → ι → A}
@@ -87,9 +94,8 @@ theorem det_pairing_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i j : ℕ}
     let W : Matrix ι κ A := Matrix.of fun t d ↦ w d t
     have hfactor : (Matrix.of fun c d ↦ star (v c) ⬝ᵥ J *ᵥ w d) = V * (J * W) := by
       ext c d
-      rw [of_apply, mul_apply_eq_vecMul, vecMul_apply, col_mul_eq_mulVec_col]
-      -- The rows of V are the conjugated vectors, and the columns of W are the vectors.
-      rfl
+      simp only [of_apply, Matrix.mul_apply, dotProduct, mulVec, Pi.star_apply, V, W,
+        Finset.mul_sum]
     rw [hfactor, det_mul_eq_zero_of_card_lt V (J * W) (by omega)]
     exact S.zero_mem _
 
