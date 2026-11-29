@@ -425,6 +425,14 @@ theorem objEquiv_eq {n : ℕ} (s : (nerve C) _⦋n⦌) : objEquiv s = (s : Compo
 theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
     objEquiv.symm s = (s : (nerve C) _⦋n⦌) := (rfl)
 
+theorem objEquiv_obj {n : ℕ} (s : (nerve C) _⦋n⦌) (i : Fin (n + 1)) :
+    (objEquiv s).obj i = s.obj i :=
+  (rfl)
+
+theorem objEquiv_symm_obj {n : ℕ} (s : ComposableArrows C n) (i : Fin (n + 1)) :
+    (objEquiv.symm s).obj i = s.obj i :=
+  (rfl)
+
 @[simp] theorem objEquiv_nerveMap_app {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
     (s : (nerve C) _⦋n⦌) :
     objEquiv ((nerveMap F).app (op ⦋n⦌) s) = (F.mapComposableArrows n).obj (objEquiv s) := (rfl)
@@ -457,6 +465,9 @@ theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
 @[simp] theorem σ_objEquiv_symm {n : ℕ} (i : Fin (n + 1)) (s : ComposableArrows C n) :
     (nerve C).σ i (objEquiv.symm s) =
       objEquiv.symm (s.whiskerLeft (Fin.predAbove_right_monotone i).functor) := (rfl)
+
+@[simp] theorem _root_.CategoryTheory.nerveEquiv_objEquiv_symm (s : ComposableArrows C 0) :
+    nerveEquiv (objEquiv.symm s) = nerveEquiv s := (rfl)
 
 theorem _root_.CategoryTheory.nerveEquiv_symm_eq_mk₀ (X : C) :
     nerveEquiv.symm X = ComposableArrows.mk₀ X := (rfl)

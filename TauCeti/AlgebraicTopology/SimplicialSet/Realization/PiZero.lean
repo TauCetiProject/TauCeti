@@ -71,6 +71,17 @@ lemma toTopPoint_eq_toTopObjMk {X : SSet.{u}} (x : X _⦋0⦌)
     (w : Convexity.StdSimplex ℝ (Fin 1)) : toTopPoint x = toTopObjMk x w := by
   rw [Subsingleton.elim w default, toTopPoint, toTopObjMk_def, TopCat.toSSetObj₀Equiv_apply]
 
+/-- Evaluating `descToTop` at a canonical vertex `toTopPoint x` gives the value of the `0`-simplex
+family at `x` and `StdSimplex.single 0`. -/
+@[simp] lemma descToTop_toTopPoint {X : SSet.{u}} {T : TopCat.{u}}
+    (f : ∀ n : ℕ, X _⦋n⦌ → Convexity.StdSimplex ℝ (Fin (n + 1)) → T)
+    (hf_cont : ∀ n (x : X _⦋n⦌), Continuous (f n x))
+    (hf : ∀ (m n : ℕ) (θ : ⦋m⦌ ⟶ ⦋n⦌) (x : X _⦋n⦌) (w : Convexity.StdSimplex ℝ (Fin (m + 1))),
+      f m (X.map θ.op x) w = f n x (Convexity.StdSimplex.map θ w))
+    (x : X _⦋0⦌) :
+    descToTop f hf_cont hf (toTopPoint x) = f 0 x (Convexity.StdSimplex.single 0) := by
+  rw [toTopPoint_eq_toTopObjMk x (Convexity.StdSimplex.single 0), descToTop_toTopObjMk]
+
 /-- The realization of a map sends the point of a vertex to the point of its image. -/
 @[simp]
 lemma toTop_map_toTopPoint {X Y : SSet.{u}} (f : X ⟶ Y) (x : X _⦋0⦌) :

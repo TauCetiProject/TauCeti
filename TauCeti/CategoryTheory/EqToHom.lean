@@ -160,6 +160,13 @@ theorem eqToIso_conjugate_trans {C : Type*} [Category* C] {U V W X Y Z : C}
   subst h₁ h₂ h₃ h₄
   simp
 
+/-- Morphisms in `Cᵒᵖ` that are heterogeneously equal up to equalities of their endpoints have
+heterogeneously equal `unop` morphisms in `C`. -/
+theorem unop_map_heq {C : Type*} [Category* C] {a₁ b₁ a₂ b₂ : Cᵒᵖ}
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (ha : a₁ = a₂) (hb : b₁ = b₂) (hf : HEq f₁ f₂) :
+    HEq f₁.unop f₂.unop := by
+  subst ha hb hf; exact .rfl
+
 end TauCeti
 
 namespace CategoryTheory.Functor

@@ -178,6 +178,12 @@ theorem ext_succ_of_totalArrow {F G : ComposableArrows C (n + 1)} (h : F.δ₀ =
   obtain ⟨h₀, h₁, hw⟩ := Quiver.Total.mk.inj w
   exact ext_succ h₀ h ((conj_eqToHom_iff_heq _ _ h₀ h₁).2 hw)
 
+/-- Equal strings of composable arrows have heterogeneously equal morphisms between the same
+positions. -/
+theorem map_heq {i j : Fin (n + 1)} (g : i ⟶ j) {x y : ComposableArrows C n}
+    (h : x = y) : HEq (x.map g) (y.map g) := by
+  subst h; exact .rfl
+
 /-- Applying `Φ.mapComposableArrows n` to a string `F` postcomposes `F` with `Φ`. -/
 theorem _root_.CategoryTheory.Functor.mapComposableArrows_obj {D : Type*} [Category D]
     (Φ : C ⥤ D) (n : ℕ) (F : ComposableArrows C n) :

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
+public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
@@ -76,7 +77,13 @@ lemma vertex_eq_toTopObjMk (X : C) (w : StdSimplex ℝ (Fin 1)) :
     vertex X = SSet.toTopObjMk (nerve.objEquiv.symm (nerveEquiv.symm X)) w :=
   (vertex_eq_toTopPoint X).trans (SSet.toTopPoint_eq_toTopObjMk _ w)
 
-@[simp] lemma toTopPoint_objEquiv_symm_nerveEquiv_symm (X : C) :
+/-- Every realized `0`-simplex of `nerve C` is the classifying-space vertex of the corresponding
+object `nerveEquiv σ`. -/
+@[simp] lemma toTopPoint_eq_vertex (σ : (nerve C) _⦋0⦌) :
+    SSet.toTopPoint (X := nerve C) σ = vertex (nerveEquiv σ) :=
+  congrArg SSet.toTopPoint (nerveEquiv.symm_apply_apply σ).symm
+
+lemma toTopPoint_objEquiv_symm_nerveEquiv_symm (X : C) :
     SSet.toTopPoint (nerve.objEquiv.symm (nerveEquiv.symm X)) = vertex X :=
   (vertex_eq_toTopPoint X).symm
 
@@ -177,14 +184,14 @@ continuous map at `vertex Y`. -/
     mapOfFunctor ((Functor.const C).obj Y) =
       ContinuousMap.const (classifyingSpace C) (vertex Y) := by
   ext p
-  have hconst : (AsSmall.down (C := C) ⋙ (Functor.const C).obj Y ⋙ AsSmall.up :
-      AsSmall.{max u₂ v₂} C ⥤ AsSmall.{max u₁ v₁} D) =
-      (Functor.const _).obj (AsSmall.up.obj Y) :=
-    CategoryTheory.Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ by
-      simp only [Functor.comp_map, Functor.const_obj_map, eqToHom_refl, Category.id_comp,
-        Category.comp_id]
-      exact CategoryTheory.Functor.map_id _ _
-  simp [mapOfFunctor, hconst]
+  obtain ⟨n, s, w, rfl⟩ := SSet.exists_toTopObjMk p
+  have hx : nerve.objEquiv.symm ((((Functor.const C).obj Y).mapComposableArrows n).obj
+      (nerve.objEquiv s)) =
+      (nerve D).map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op (nerveEquiv.symm Y) := by
+    rw [nerve.objEquiv_symm_eq, nerve.objEquiv_eq]
+    exact CategoryTheory.Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ (by simp : 𝟙 Y = 𝟙 Y ≫ 𝟙 Y ≫ 𝟙 Y)
+  rw [mapOfFunctor_toTopObjMk, hx, SSet.toTopObjMk_map (X := nerve D) _ (nerveEquiv.symm Y) w]
+  exact (SSet.toTopPoint_eq_toTopObjMk _ _).symm
 
 /-- `mapOfFunctor` is injective on functors across arbitrary object and morphism universes. -/
 theorem mapOfFunctor_injective {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] :
