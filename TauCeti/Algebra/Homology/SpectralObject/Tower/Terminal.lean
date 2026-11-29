@@ -56,10 +56,20 @@ private noncomputable def terminalPageComplexIso (pq : ℤ × ℤ) :
 noncomputable def terminalCycles (pq : ℤ × ℤ) : Subobject (((X.spectralSequence E₂).page 2).X pq) :=
   kernelSubobject ((X.terminalMiddleIso pq).hom ≫ (X.terminalShortComplex pq).g)
 
+/-- The terminal cycle subobject is the endpoint kernel on the initial page. -/
+theorem terminalCycles_eq_kernelSubobject (pq : ℤ × ℤ) :
+    X.terminalCycles pq =
+      kernelSubobject ((X.terminalMiddleIso pq).hom ≫ (X.terminalShortComplex pq).g) := (rfl)
+
 /-- Terminal boundaries are the image of the connecting map from the top endpoint. -/
 noncomputable def terminalBoundaries (pq : ℤ × ℤ) :
     Subobject (((X.spectralSequence E₂).page 2).X pq) :=
   imageSubobject ((X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv)
+
+/-- The terminal boundary subobject is the endpoint image on the initial page. -/
+theorem terminalBoundaries_eq_imageSubobject (pq : ℤ × ℤ) :
+    X.terminalBoundaries pq =
+      imageSubobject ((X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv) := (rfl)
 
 /-- The terminal cycles and boundaries present the spectral object's endpoint term. -/
 noncomputable def terminalPresentation (pq : ℤ × ℤ) :
@@ -92,7 +102,7 @@ theorem terminalCycles_le_cyclesSubobject (pq : ℤ × ℤ) (r : ℤ) (hr : 2 �
 theorem boundariesSubobject_le_terminalBoundaries (pq : ℤ × ℤ) (r : ℤ) (hr : 2 ≤ r) :
     (X.spectralSequence E₂).boundariesSubobject pq r hr ≤ X.terminalBoundaries pq := by
   rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ E₂ pq r hr _ _ _
-    rfl rfl rfl _ rfl, terminalBoundaries]
+    rfl rfl rfl _ rfl, terminalBoundaries_eq_imageSubobject]
   dsimp only [terminalShortComplex, shortComplex_f, coreE₂Cohomological_deg]
   unfold terminalMiddleIso
   let α : mk₁ (homOfLE (coreE₂Cohomological.le₂₃ r pq)) ⟶
@@ -190,9 +200,17 @@ private theorem terminal_Z_le_limit_Z : (Q).Z ≤ (P).Z := by
 noncomputable def terminalCyclesInLimitPage : Subobject L :=
   (P).image (Q).Z
 
+/-- The terminal cycle subobject on the limit page is the image of the endpoint cycles. -/
+theorem terminalCyclesInLimitPage_eq_image :
+    X.terminalCyclesInLimitPage pq = (P).image (Q).Z := (rfl)
+
 /-- Terminal boundaries, modulo the infinite boundaries, as a subobject of the limit page. -/
 noncomputable def terminalBoundariesInLimitPage : Subobject L :=
   (P).image (Q).B
+
+/-- The terminal boundary subobject on the limit page is the image of the endpoint boundaries. -/
+theorem terminalBoundariesInLimitPage_eq_image :
+    X.terminalBoundariesInLimitPage pq = (P).image (Q).B := (rfl)
 
 /-- The terminal boundary subobject lies in the terminal cycle subobject of the limit page. -/
 theorem terminalBoundariesInLimitPage_le_terminalCyclesInLimitPage :
@@ -244,8 +262,7 @@ theorem isIso_terminalCyclesInLimitPage_arrow_iff :
   rw [Subobject.isIso_arrow_iff_eq_top]
   have hpre := (P).preimage_image ((X.limit_B_le_terminal_B pq).trans (Q).le)
     (X.terminal_Z_le_limit_Z pq)
-  unfold terminalCyclesInLimitPage
-  rw [← (P).preimage_eq_Z_iff, hpre, terminalPresentation_Z,
+  rw [terminalCyclesInLimitPage_eq_image, ← (P).preimage_eq_Z_iff, hpre, terminalPresentation_Z,
     SpectralSequence.limitPagePresentation_Z]
 
 /-- The terminal projection is an isomorphism exactly when all terminal boundaries are
@@ -271,8 +288,7 @@ theorem isIso_terminalCyclesToEInfty_iff :
     rw [← (Subobject.map_obj_injective m).eq_iff]
     simp [m, i, Subobject.map_mk, Subobject.ofLE_arrow, Subobject.map_bot]
   rw [hb]
-  unfold terminalBoundariesInLimitPage
-  rw [← (P).preimage_eq_B_iff, hpre, terminalPresentation_B,
+  rw [terminalBoundariesInLimitPage_eq_image, ← (P).preimage_eq_B_iff, hpre, terminalPresentation_B,
     SpectralSequence.limitPagePresentation_B]
 
 /-- If both endpoint subobjects coincide with the corresponding infinite subobjects, the
