@@ -203,7 +203,10 @@ in its elementary-symmetric coordinates. -/
     (p : symmetricSubalgebra (Fin a) R) :
     (grassmannianEquiv R N a ha).symm (Ideal.Quotient.mk _ p) =
       aeval (Specialization.c a (fun _ : Fin N ↦ (0 : R)))
-        ((esymmAlgEquiv (n := a) (Fin a) R (by simp)).symm p) := (rfl)
+        ((esymmAlgEquiv (n := a) (Fin a) R (by simp)).symm p) := by
+  simp only [grassmannianEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.ofAlgHom_apply,
+    toNonequivariant_mk, symmetricToNonequivariant, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom]
 
 /-- The presentation comparison identifies the prescribed Chern determinant with the
 classical Schur class. Only the diagram's width bound is needed. -/
