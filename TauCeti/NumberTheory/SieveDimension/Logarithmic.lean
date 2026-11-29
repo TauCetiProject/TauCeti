@@ -155,6 +155,32 @@ theorem hasLogSieveDimension_empty_iff (g : ℕ → ℝ) :
     simpa using hC.trans (add_le_add_left (mul_le_mul_of_nonneg_left hlog hκ) C)
 
 open Classical in
+/-- A sum of `g(p) w(p)` over the primes `p ≤ N` in `P` is the sum over `2 ≤ k ≤ N` of the
+sequence equal to `g(k) log k` at the primes of `P` and to `0` elsewhere, weighted by
+`w(k) / log k`. -/
+private theorem sum_primesLE_filter_mem_mul_eq (P : Set ℕ) (g w : ℕ → ℝ) (N : ℕ) :
+    ∑ p ∈ (Nat.primesLE N).filter (· ∈ P), g p * w p =
+      ∑ k ∈ Icc 2 N,
+        (if k.Prime ∧ k ∈ P then g k * Real.log k else 0) * (w k / Real.log k) := by
+  rw [Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hk1 : 1 < k := Nat.lt_of_lt_of_le one_lt_two (mem_Icc.1 hk).1
+  have hk0 : Real.log k ≠ 0 := (Real.log_pos (Nat.one_lt_cast.2 hk1)).ne'
+  split_ifs
+  · field_simp
+  · rw [zero_mul]
+
+open Classical in
+/-- Under a logarithmic sieve dimension, the partial sums from `2` of the sequence equal to
+`g(k) log k` at the primes of `P` and to `0` elsewhere are at most `κ log t + C`. -/
+private theorem HasLogSieveDimension.sum_Icc_ite_le (h : HasLogSieveDimension P g κ C) {t : ℝ}
+    (ht : 2 ≤ t) :
+    ∑ k ∈ Icc 2 ⌊t⌋₊, (if k.Prime ∧ k ∈ P then g k * Real.log k else 0) ≤
+      κ * Real.log t + C := by
+  have ht' := h.sum_le ht
+  rwa [Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter] at ht'
+
+open Classical in
 /-- **The density sum under a logarithmic sieve dimension.** If `g` has logarithmic sieve dimension
 `κ` with constant `C` on `P`, then
 `∑_{p ∈ P prime, p ≤ z} g(p) ≤ κ log log z + (κ - κ log log 2 + C / log 2)` for every real
@@ -163,22 +189,10 @@ theorem HasLogSieveDimension.sum_le_mul_log_log_add (h : HasLogSieveDimension P 
     (hz : 2 ≤ z) :
     ∑ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), g p ≤
       κ * Real.log (Real.log z) + (κ - κ * Real.log (Real.log 2) + C / Real.log 2) := by
-  set c : ℕ → ℝ := fun k ↦ if k.Prime ∧ k ∈ P then g k * Real.log k else 0 with hc
-  have hsum (t : ℝ) (ht : 2 ≤ t) : ∑ k ∈ Icc 2 ⌊t⌋₊, c k ≤ κ * Real.log t + C := by
-    have ht' := h.sum_le ht
-    rwa [Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter] at ht'
-  have hdiv : ∑ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), g p =
-      ∑ k ∈ Icc 2 ⌊z⌋₊, c k / Real.log k := by
-    rw [Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk1 : 1 < k := Nat.lt_of_lt_of_le one_lt_two (mem_Icc.1 hk).1
-    have hk0 : Real.log k ≠ 0 := (Real.log_pos (Nat.one_lt_cast.2 hk1)).ne'
-    simp only [hc]
-    split_ifs
-    · rw [mul_div_cancel_right₀ _ hk0]
-    · rw [zero_div]
+  have hdiv := sum_primesLE_filter_mem_mul_eq P g (fun _ ↦ 1) ⌊z⌋₊
+  simp only [mul_one, mul_one_div] at hdiv
   rw [hdiv]
-  exact sum_Icc_div_log_le_of_forall_sum_Icc_le hz fun t ht _ ↦ hsum t ht
+  exact sum_Icc_div_log_le_of_forall_sum_Icc_le hz fun t ht _ ↦ h.sum_Icc_ite_le ht
 
 open Classical in
 /-- **The tilted density sum under a logarithmic sieve dimension.** If `g` has logarithmic sieve
@@ -191,22 +205,10 @@ theorem HasLogSieveDimension.sum_mul_rpow_le (h : HasLogSieveDimension P g κ C)
       κ * Real.log (Real.log z) +
         (κ - κ * Real.log (Real.log 2) + C / Real.log 2 +
           2 * (|κ| + max C 0 / Real.log 2)) := by
-  set c : ℕ → ℝ := fun k ↦ if k.Prime ∧ k ∈ P then g k * Real.log k else 0 with hc
-  have hsum (n : ℕ) (hn : 2 ≤ n) : ∑ k ∈ Icc 2 n, c k ≤ κ * Real.log n + C := by
-    have hn' := h.sum_le (z := n) (by exact_mod_cast hn)
-    rwa [Nat.floor_natCast, Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter] at hn'
-  have hdiv : ∑ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), g p * (p : ℝ) ^ (1 / Real.log z) =
-      ∑ k ∈ Icc 2 ⌊z⌋₊, c k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k) := by
-    rw [Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk1 : 1 < k := Nat.lt_of_lt_of_le one_lt_two (mem_Icc.1 hk).1
-    have hk0 : Real.log k ≠ 0 := (Real.log_pos (Nat.one_lt_cast.2 hk1)).ne'
-    simp only [hc]
-    split_ifs
-    · field_simp
-    · rw [zero_mul]
+  have hdiv := sum_primesLE_filter_mem_mul_eq P g (fun k ↦ (k : ℝ) ^ (1 / Real.log z)) ⌊z⌋₊
   rw [hdiv]
-  exact sum_Icc_mul_rpow_div_log_le_of_forall_sum_Icc_le hz fun n hn _ ↦ hsum n hn
+  refine sum_Icc_mul_rpow_div_log_le_of_forall_sum_Icc_le hz fun n hn _ ↦ ?_
+  simpa only [Nat.floor_natCast] using h.sum_Icc_ite_le (t := n) (by exact_mod_cast hn)
 
 open Classical in
 /-- **The tilted Euler product under a logarithmic sieve dimension.** If `g` has logarithmic sieve

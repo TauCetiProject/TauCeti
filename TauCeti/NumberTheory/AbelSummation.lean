@@ -24,8 +24,8 @@ Mathlib's `Mathlib/NumberTheory/AbelSummation.lean` proves the summation-by-part
 `∑_{k ≤ x} f k c k = f x ∑_{k ≤ x} c k - ∫ f' (t) ∑_{k ≤ t} c k dt` and derives convergence
 criteria from it. This file records the elementary properties of the partial-sum step function
 `t ↦ ∑_{1 ≤ k ≤ t} c k` that such arguments need, and draws further consequences from growth
-hypotheses on partial sums; the last of them, for the weight `1 / log t`, starts its partial sums
-at `k = 2`, where `log k > 0`.
+hypotheses on partial sums; those at the end of the file, for the weight `1 / log t` and for the
+tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, where `log k > 0`.
 
 * **The step function.** It vanishes for `t < 1`, hence is `O(g)` near `0` for every `g`, and it
   is locally integrable on `[0, ∞)`. Together with a bound `O(t ^ r)` at infinity (see
@@ -57,6 +57,13 @@ at `k = 2`, where `log k > 0`.
   This estimate is stated for an arbitrary measurable `S`, so that the same argument serves the
   partial sums over `ℕ` here and those over the prime ideals of a number field in
   `TauCeti.NumberTheory.LFunctions.Mertens`.
+* **One-sided bounds for the weight `1 / log t`.** If the partial sums `∑_{2 ≤ k ≤ t} c k` are
+  only bounded above, by `κ log t + C`, then `∑_{2 ≤ k ≤ x} c k / log k ≤ κ log log x + O(1)`, with
+  an explicit constant and no sign condition on `c`, `κ` or `C`. The same holds for the tilted
+  weight `t ^ (1 / log z) / log t` on `2 ≤ t ≤ z`, which is the weight of Rankin's trick at the
+  exponent `1 / log z`: it is nonnegative and antitone, so Abel's inequality compares the sum with
+  that of a model sequence whose partial sums are exactly `κ log n + C`, and it exceeds `1 / log t`
+  by at most `2 / log z`.
 
 ## Main declarations
 
@@ -741,8 +748,9 @@ private theorem logModel_le_logModel_max (a b : ℝ) (k : ℕ) :
       add_le_add (mul_le_mul_of_nonneg_right (le_max_left a 0) hl2) (le_max_left b 0)⟩
   · exact ⟨mul_nonneg (le_max_right a 0) hΔ, mul_le_mul_of_nonneg_right (le_max_left a 0) hΔ⟩
 
-/-- The model weighted by `1 / log`: for `κ ≥ 0` its partial sums at real cutoffs are at most
-`κ log t + C`, and for `κ < 0` they exceed this by at most `-κ log (3 / 2)`. -/
+/-- The model sequence weighted by `1 / log`: for `z ≥ 2`,
+`∑_{2 ≤ k ≤ z} logModel κ C k / log k ≤ κ log log z + B` with
+`B = κ - κ log log 2 + (C + max (-κ) 0 * log (3 / 2)) / log 2`. -/
 private theorem sum_Icc_logModel_div_log_le {κ C z : ℝ} (hz : 2 ≤ z) :
     ∑ k ∈ Finset.Icc 2 ⌊z⌋₊, logModel κ C k / Real.log k ≤
       κ * Real.log (Real.log z) + (κ - κ * Real.log (Real.log 2) +
@@ -761,7 +769,9 @@ private theorem sum_Icc_logModel_div_log_le {κ C z : ℝ} (hz : 2 ≤ z) :
   nlinarith [mul_le_mul_of_nonneg_right (le_max_left (-κ) 0) hδ0,
     mul_le_mul_of_nonneg_left hδ (le_max_right (-κ) 0)]
 
-/-- The model weighted by the excess of the tilted weight over `1 / log`. -/
+/-- The model sequence weighted by the excess of the tilted weight over `1 / log`:
+`∑_{2 ≤ k ≤ z} logModel κ C k (k ^ (1 / log z) / log k - 1 / log k) ≤
+2 (max κ 0 + max C 0 / log 2)`. -/
 private theorem sum_Icc_logModel_mul_sub_le (κ C z : ℝ) :
     ∑ k ∈ Finset.Icc 2 ⌊z⌋₊, logModel κ C k *
         ((k : ℝ) ^ (1 / Real.log z) / Real.log k - 1 / Real.log k) ≤
@@ -810,8 +820,8 @@ private theorem sum_Icc_mul_rpow_div_log_le_sum_Icc_mul {c d : ℕ → ℝ} {z :
       ∑ k ∈ Finset.Icc 2 N, d k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k) := by
   have hshift (a : ℕ → ℝ) (m : ℕ) :
       ∑ k ∈ Finset.Icc 2 (m + 1), a k = ∑ i ∈ Finset.range m, a (2 + i) := by
-    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
-    rfl
+    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range,
+      show m + 1 + 1 - 2 = m by omega]
   rcases Nat.lt_or_ge N 2 with hN2 | hN2
   · rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty, Finset.sum_empty]
   obtain ⟨m, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
