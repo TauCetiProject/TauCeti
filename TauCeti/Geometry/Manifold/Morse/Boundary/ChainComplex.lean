@@ -162,8 +162,7 @@ theorem morseBoundaryAt_subtypeDomain {n : ℕ} (c : criticalPoints 𝓘(ℝ, E)
         manifoldMorseIndex 𝓘(ℝ, E) f q = n := by
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add c c' hc hc' => rw [Finsupp.subtypeDomain_add, map_add, hc, hc', map_add,
-      Finsupp.subtypeDomain_add]
+  | add c c' hc hc' => simp [hc, hc']
   | single p a =>
     ext q
     rw [Finsupp.subtypeDomain_apply, morseBoundary_single_apply]
@@ -172,10 +171,10 @@ theorem morseBoundaryAt_subtypeDomain {n : ℕ} (c : criticalPoints 𝓘(ℝ, E)
     · rw [Finsupp.subtypeDomain_single_of_pos (p := P) hp, morseBoundaryAt_single_apply]
     · -- Off index `n + 1` both sides vanish: the restriction of `a • p` is zero, and so is the
       -- boundary coefficient from `p` to a critical point of index `n`.
-      rw [Finsupp.subtypeDomain_single_of_neg (p := P) hp, map_zero, Finsupp.coe_zero,
-        Pi.zero_apply,
-        h.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf (by rw [q.property]; exact hp),
-        mul_zero]
+      have hpq : manifoldMorseIndex 𝓘(ℝ, E) f p ≠ manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
+        rw [q.property]; exact hp
+      rw [Finsupp.subtypeDomain_single_of_neg (p := P) hp]
+      simp [h.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf hpq]
 
 /-- **Chains of index zero are cycles.** The total mod-two Morse boundary vanishes on chains of
 critical points of index zero, since a critical point of index zero bounds no trajectories to a

@@ -205,21 +205,20 @@ theorem morseCochainExtension_apply (i : ℕ) (a : (h.morseCochainComplex hf).X 
 the value of `a` at `q`. -/
 theorem morseCochainExtension_single_of_eq (i : ℕ) (a : (h.morseCochainComplex hf).X i)
     {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = i) :
-    h.morseCochainExtension hf i a (Finsupp.single q 1) = (a.hom (Finsupp.single ⟨q, hq⟩ 1)).down :=
-  (h.morseCochainExtension_apply hf i a _).trans <| congrArg (fun c ↦ (a.hom c).down) <|
-    Finsupp.subtypeDomain_single_of_pos (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq 1
+    h.morseCochainExtension hf i a (Finsupp.single q 1) =
+      (a.hom (Finsupp.single ⟨q, hq⟩ 1)).down := by
+  rw [morseCochainExtension_apply, Finsupp.subtypeDomain_single_of_pos
+    (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq]
 
 /-- The extension by zero of a cochain of degree `i` vanishes at the critical points of index other
 than `i`. -/
 @[simp]
 theorem morseCochainExtension_single_of_ne (i : ℕ) (a : (h.morseCochainComplex hf).X i)
     {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q ≠ i) :
-    h.morseCochainExtension hf i a (Finsupp.single q 1) = 0 :=
-  (h.morseCochainExtension_apply hf i a _).trans <|
-    (congrArg (fun c ↦ (a.hom c).down) <|
-      Finsupp.subtypeDomain_single_of_neg (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦
-        manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq 1).trans <| congrArg ULift.down (map_zero a.hom)
+    h.morseCochainExtension hf i a (Finsupp.single q 1) = 0 := by
+  rw [morseCochainExtension_apply, Finsupp.subtypeDomain_single_of_neg
+    (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq]
+  exact congrArg ULift.down (map_zero a.hom)
 
 /-- A linear form on all mod-two Morse chains restricted to the chains of index `n`, as a Morse
 cochain of degree `n`. -/
