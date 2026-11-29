@@ -44,12 +44,13 @@ def dirac (x : M) : Current I M 0 :=
 /-- The point current reads the scalar value of the test at its point. -/
 @[simp]
 theorem dirac_apply (x : M) (s : TestForm I M 0) : dirac x s = TestForm.formEquiv s x ![] := by
+  -- Cancelling the fibrewise equivalence needs the topology on the double dual.
   let := ContinuousLinearMap.topologicalSpace (σ := RingHom.id ℝ)
     (E := (TangentSpace I x [⋀^Fin 0]→L[ℝ] ℝ) →L[ℝ] DensityBundle I M x)
     (F := DensityBundle I M x)
-  rw [dirac, BundleTest.delta_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousAlternatingMap.apply_apply,
-    ← TestForm.formDensityDoubleDualEquiv_formEquiv_apply s x,
+  simp only [dirac, BundleTest.delta_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousAlternatingMap.apply_apply]
+  rw [← TestForm.formDensityDoubleDualEquiv_formEquiv_apply s x,
     ContinuousLinearEquiv.symm_apply_apply]
 
 /-- On a Hausdorff manifold, the distributional support of the unit point current is its point. -/
@@ -110,7 +111,7 @@ theorem localMass_dirac_of_mem_interior [T2Space M] (hx : x ∈ interior U) :
     simp only [s, ContinuousLinearEquiv.apply_symm_apply, α, BundleTest.coe_ofCompactlySupported,
       ContMDiffSection.smul_apply, η, SmoothForm.toContMDiffSection_apply,
       SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty]
-    rfl
+    simp only [χ, ContMDiffMap.coeFn_mk, ContMDiffMap.coe_one, Pi.one_apply]
   have hs : closure {y | s y ≠ 0} ⊆ U := by
     refine (closure_minimal (t := tsupport ρ) (fun y hy ↦ ?_) (isClosed_tsupport _)).trans
       (hsupp.trans interior_subset)

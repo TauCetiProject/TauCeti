@@ -358,8 +358,8 @@ theorem localMass_eq_mass_of_dsupport_subset_interior (hU : BundleTest.dsupport 
     refine eventually_nhdsSet_iff_forall.2 fun x hx ↦ ?_
     by_cases hxs : x ∈ K
     · filter_upwards [eventually_nhdsSet_iff_forall.1 hone x ⟨hxs, hx⟩] with y hy
-      have hχ : χ y = 1 := hy
-      rw [BundleTest.smulLeftCLM_apply, hχ, one_smul]
+      rw [BundleTest.smulLeftCLM_apply]
+      simp only [χ, ContMDiffMap.coeFn_mk, hy, one_smul]
     · filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hxs] with y hy
       rw [BundleTest.smulLeftCLM_apply, Bundle.apply_eq_zero_of_notMem_closure hy, smul_zero]
   rw [hts]
@@ -367,13 +367,14 @@ theorem localMass_eq_mass_of_dsupport_subset_interior (hU : BundleTest.dsupport 
     ((BundleTest.tsupport_smulLeftCLM_subset χ s).trans
       (inter_subset_left.trans (hsupp.trans interior_subset))) fun x ↦ ?_
   have hx : TestForm.formEquiv t x = ρ x • TestForm.formEquiv s x := by
+    -- Injectivity of the fibrewise equivalence needs the topology on the double dual.
     let := ContinuousLinearMap.topologicalSpace (σ := RingHom.id ℝ)
       (E := (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] DensityBundle I M x)
       (F := DensityBundle I M x)
     apply (I.formDensityDoubleDualEquiv k x).injective
-    rw [TestForm.formDensityDoubleDualEquiv_formEquiv_apply, ContinuousLinearEquiv.map_smul,
+    rw [TestForm.formDensityDoubleDualEquiv_formEquiv_apply, map_smul,
       TestForm.formDensityDoubleDualEquiv_formEquiv_apply, BundleTest.smulLeftCLM_apply]
-    rfl
+    simp only [χ, ContMDiffMap.coeFn_mk]
   rw [hx, norm_smul_of_nonneg (hρ₁ x).1 (TestForm.formEquiv s x)]
   exact (mul_le_of_le_one_left (norm_nonneg (TestForm.formEquiv s x)) (hρ₁ x).2).trans (h₁ x)
 
