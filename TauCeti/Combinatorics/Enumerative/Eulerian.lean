@@ -106,7 +106,9 @@ theorem descentCount_eq_card_fin {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   | zero => simp
   | succ n =>
     rw [descentCount_succ, Finset.card_filter, Finset.card_filter, Fin.sum_univ_castSucc]
-    simp [Fin.succ]
+    have hsucc (i : Fin n) (h : i.val + 1 < n + 1) : (⟨i.val + 1, h⟩ : Fin (n + 1)) = i.succ :=
+      Fin.ext (Fin.val_succ i).symm
+    simp [hsucc]
 
 
 @[simp]
@@ -258,9 +260,8 @@ theorem descentCount_insertLastEquiv_zero {n : ℕ} (σ : Equiv.Perm (Fin (n + 1
   rw [Nat.add_comm 1]
   refine congrArg (· + 1) (Finset.sum_congr rfl fun i _ => ?_)
   rw [Fin.castSucc_succ, ← Fin.succAbove_zero_apply i.succ,
-    ← Fin.succAbove_zero_apply i.castSucc, insertLastEquiv_apply_succAbove,
-    insertLastEquiv_apply_succAbove]
-  simp [Fin.castSucc_lt_castSucc_iff]
+    ← Fin.succAbove_zero_apply i.castSucc]
+  simp only [insertLastEquiv_apply_succAbove_lt_iff]
 
 /-- Inserting `Fin.last n` at the last position `Fin.last n` into `σ : Equiv.Perm (Fin n)`
 preserves its descent count. -/
@@ -280,9 +281,8 @@ theorem descentCount_insertLastEquiv_last {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     simp only [hlast, ↓reduceIte, add_zero]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [← Fin.castSucc_succ, ← Fin.succAbove_last_apply i.succ,
-      ← Fin.succAbove_last_apply i.castSucc, insertLastEquiv_apply_succAbove,
-      insertLastEquiv_apply_succAbove]
-    simp [Fin.castSucc_lt_castSucc_iff]
+      ← Fin.succAbove_last_apply i.castSucc]
+    simp only [insertLastEquiv_apply_succAbove_lt_iff]
 
 private theorem insertLastEquiv_mid_sum_term {n : ℕ} (k j : Fin n) (hjk : j ≠ k)
     (σ : Equiv.Perm (Fin (n + 1))) :
@@ -297,18 +297,16 @@ private theorem insertLastEquiv_mid_sum_term {n : ℕ} (k j : Fin n) (hjk : j �
       Fin.succAbove_castSucc_of_lt k.succ j.castSucc (Fin.castSucc_lt_succ_iff.2 hlt.le)
     have h2 : k.succ.castSucc.succAbove j.succ = j.succ.castSucc :=
       Fin.succAbove_castSucc_of_lt k.succ j.succ (Fin.succ_lt_succ_iff.2 hlt)
-    rw [hk, ← Fin.castSucc_succ j, ← h1, ← h2, insertLastEquiv_apply_succAbove,
-      insertLastEquiv_apply_succAbove]
-    simp [Fin.castSucc_lt_castSucc_iff]
+    rw [hk, ← Fin.castSucc_succ j, ← h1, ← h2]
+    simp only [insertLastEquiv_apply_succAbove_lt_iff]
   · have hk : k.castSucc.succAbove j = j.succ :=
       Fin.succAbove_castSucc_of_le k j hgt.le
     have h1 : k.succ.castSucc.succAbove j.castSucc = j.castSucc.succ :=
       Fin.succAbove_castSucc_of_le k.succ j.castSucc (by simp [Fin.le_def]; omega)
     have h2 : k.succ.castSucc.succAbove j.succ = j.succ.succ :=
       Fin.succAbove_castSucc_of_le k.succ j.succ (Fin.succ_le_succ_iff.2 hgt.le)
-    rw [hk, Fin.castSucc_succ j, ← h1, ← h2, insertLastEquiv_apply_succAbove,
-      insertLastEquiv_apply_succAbove]
-    simp [Fin.castSucc_lt_castSucc_iff]
+    rw [hk, Fin.castSucc_succ j, ← h1, ← h2]
+    simp only [insertLastEquiv_apply_succAbove_lt_iff]
 
 private theorem insertLastEquiv_mid_sum_erase {n : ℕ} (k : Fin n)
     (σ : Equiv.Perm (Fin (n + 1))) :

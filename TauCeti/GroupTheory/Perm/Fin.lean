@@ -396,6 +396,13 @@ lemma insertLastEquiv_apply_succAbove {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fi
   rw [insertLastEquiv_apply, Perm.inv_def]
   simpa using snocFin_symm_succAbove p σ⁻¹ (σ j)
 
+/-- Away from the inserted position `p`, `insertLastEquiv` preserves strict order of values. -/
+lemma insertLastEquiv_apply_succAbove_lt_iff {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n))
+    (a b : Fin n) :
+    insertLastEquiv n (p, σ) (p.succAbove a) < insertLastEquiv n (p, σ) (p.succAbove b) ↔
+      σ a < σ b := by
+  simp [Fin.castSucc_lt_castSucc_iff]
+
 /-- In the inverse decomposition `(insertLastEquiv n).symm τ`, the inserted position of `Fin.last n`
 is `τ.symm (Fin.last n)`. -/
 @[simp]
