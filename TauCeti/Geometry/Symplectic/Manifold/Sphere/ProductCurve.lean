@@ -326,8 +326,9 @@ variable {F H' M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Topologica
 theorem contMDiff_smul_prodMk_const (g : GL (Fin 2) ℂ) (t : M) :
     ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod I') ∞ (fun z : OnePoint ℂ ↦ (g • z, t)) :=
   -- The Möbius action is holomorphic, hence smooth for the underlying real structure.
-  haveI := ContMDiffConstSMul.restrictScalars ℝ
-    (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
+  haveI := modelWithCornersSelf_restrictScalars (𝕜 := ℝ) (𝕜' := ℂ) (E := ℂ) ▸
+    ContMDiffConstSMul.restrictScalars ℝ
+      (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
   (contMDiff_const_smul g).prodMk contMDiff_const
 
 /-- The maps `z ↦ (g • z, t)` from the Riemann sphere to `S² × M` are pseudoholomorphic for the
@@ -346,8 +347,9 @@ theorem isPseudoholomorphic_smul_prodMk_const [FiniteDimensional ℝ F] [IsManif
 theorem contMDiff_const_prodMk_smul (w : M) (g : GL (Fin 2) ℂ) :
     ContMDiff 𝓘(ℝ, ℂ) (I'.prod 𝓘(ℝ, ℂ)) ∞ (fun z : OnePoint ℂ ↦ (w, g • z)) :=
   -- The Möbius action is holomorphic, hence smooth for the underlying real structure.
-  haveI := ContMDiffConstSMul.restrictScalars ℝ
-    (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
+  haveI := modelWithCornersSelf_restrictScalars (𝕜 := ℝ) (𝕜' := ℂ) (E := ℂ) ▸
+    ContMDiffConstSMul.restrictScalars ℝ
+      (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
   contMDiff_const.prodMk (contMDiff_const_smul g)
 
 /-- The maps `z ↦ (w, g • z)` from the Riemann sphere to `M × S²` are pseudoholomorphic for the

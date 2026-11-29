@@ -342,6 +342,7 @@ theorem pi_mul_sq_le_integralTopForm_mpullback [FiniteDimensional ℂ E] [T2Spac
     -- The Möbius action is holomorphic, hence smooth for the underlying real structure.
     have := ContMDiffConstSMul.restrictScalars ℝ
       (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
+    rw [modelWithCornersSelf_restrictScalars] at this
     exact contMDiff_const_smul g
   have hgd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : OnePoint ℂ ↦ g • z) :=
     (contMDiff_const_smul (I := 𝓘(ℂ)) (n := ∞) g).mdifferentiable (by simp)
