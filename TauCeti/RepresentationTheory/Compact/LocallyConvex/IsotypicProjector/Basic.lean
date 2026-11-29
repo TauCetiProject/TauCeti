@@ -212,6 +212,7 @@ theorem isGFinite_locallyConvexIsotypicProjector_apply (σ : ContRepresentation 
     ((ContinuousLinearMap.applyₗ E (RingHom.id k) v).toLinearMap ∘ₗ
       locallyConvexIntegratedOperatorₗ π hπ)
     (u := fun h : G ↦ (isotypicKernel σ hσ).comp (ContinuousMap.mulLeft h⁻¹)) fun h ↦ ?_
+  rw [locallyConvexIsotypicProjector_apply]
   simp only [LinearMap.coe_comp, Function.comp_apply, locallyConvexIntegratedOperatorₗ_apply,
     ContinuousLinearMap.coe_coe, ContinuousLinearMap.applyₗ_apply_apply]
   exact apply_locallyConvexIntegratedOperator π hπ _ h v
