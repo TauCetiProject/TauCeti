@@ -18,8 +18,9 @@ componentwise (`Bundle.Trivialization.coordChange_prod`).
 The projections detect smoothness of maps into the charted total space
 (`TauCeti.ManifoldTotalSpace.contMDiff_prod_iff`), using the preferred-chart criterion
 `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_iff`. Pairs with equal base projections lift uniquely
-to a smooth map (`TauCeti.ManifoldTotalSpace.existsUnique_contMDiff_of_proj_eq`), using the range
-and injectivity of the fibrewise-product diagonal.
+to a smooth map (`TauCeti.ManifoldTotalSpace.existsUnique_contMDiff_of_proj_eq`), by factoring
+through the fibrewise-product diagonal with `Set.range_subset_range_iff_exists_comp` and
+cancelling the diagonal with `Function.Injective.comp_left`.
 -/
 
 public section
@@ -112,10 +113,11 @@ theorem existsUnique_contMDiff_of_proj_eq {p : M → TotalSpace F₁ E₁} {q : 
   let diag (z : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)) : TotalSpace F₁ E₁ × TotalSpace F₂ E₂ :=
     (⟨z.proj, z.snd.fst⟩, ⟨z.proj, z.snd.snd⟩)
   have hrange : range diag = {z | z.1.proj = z.2.proj} := FiberBundle.Prod.range_diag
-  have hexists (x : M) : (p x, q x) ∈ range diag := by
-    rw [hrange]
-    exact hproj x
-  choose lift hlift using hexists
+  have hsubset : range (Function.prod p q) ⊆ range diag := by
+    rw [hrange, range_subset_iff]
+    exact hproj
+  obtain ⟨lift, hfactor⟩ := range_subset_range_iff_exists_comp.mp hsubset
+  have hlift (x : M) : diag (lift x) = (p x, q x) := congrFun hfactor.symm x
   have hsmooth : ContMDiff IM (IB.prod (I₁.prod I₂)) n
       (fun x ↦ homeomorph (F₁ × F₂) (E₁ ×ᵇ E₂) (lift x)) := by
     refine contMDiff_prod_iff.2 ⟨hp.congr ?_, hq.congr ?_⟩
@@ -123,7 +125,8 @@ theorem existsUnique_contMDiff_of_proj_eq {p : M → TotalSpace F₁ E₁} {q : 
     · exact fun x ↦ congrArg (homeomorph F₂ E₂) (congrArg Prod.snd (hlift x))
   refine ⟨lift, ⟨hsmooth, hlift⟩, fun g hg ↦ ?_⟩
   have hinj : Function.Injective diag := FiberBundle.Prod.isEmbedding_diag.injective
-  exact funext fun x ↦ hinj ((hg.2 x).trans (hlift x).symm)
+  have hg' : diag ∘ g = Function.prod p q := funext hg.2
+  exact hinj.comp_left (hg'.trans hfactor)
 
 end ManifoldTotalSpace
 
