@@ -26,6 +26,9 @@ For a randomized stationary policy `π : S → PMF A`, the **Bellman evaluation 
 `γ`-contraction, by Blackwell's sufficient conditions. The **value** `M.value γ π` and the
 **optimal value** `M.optimalValue γ` are the limits of the iterates of these operators from `0`.
 
+The monotonicity, contraction and fixed-point results assume a countable state space whose
+singletons are measurable.
+
 ## Main results
 
 * `MDP.contractingWith_bellmanEval`, `MDP.contractingWith_bellman`: for `γ < 1` both operators
