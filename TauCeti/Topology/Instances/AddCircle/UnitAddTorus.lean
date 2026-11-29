@@ -158,10 +158,6 @@ theorem torusIrrational_unique_iff [Unique d] {α : UnitAddTorus d} :
   refine ⟨fun h n hn ↦ h (fun _ ↦ n) (fun hk ↦ hn (congrFun hk default)),
     fun h k hk ↦ h (k default) (fun h0 ↦ hk (funext fun i ↦ Unique.eq_default i ▸ h0))⟩
 
-/-- On an empty coordinate type, every torus point is vacuously irrational. -/
-theorem torusIrrational_of_isEmpty [IsEmpty d] (α : UnitAddTorus d) : TorusIrrational α :=
-  fun k hk ↦ (hk (Subsingleton.elim k 0)).elim
-
 /-- Scaling a torus point by a nonzero integer preserves and reflects irrationality. -/
 @[simp] theorem torusIrrational_zsmul_iff {α : UnitAddTorus d} {m : ℤ} (hm : m ≠ 0) :
     TorusIrrational (m • α) ↔ TorusIrrational α := by
@@ -206,3 +202,12 @@ theorem exists_addOrderOf_eq_zero_of_forall_pairing {d ι : Type*} [Fintype d] (
   exact congrFun hM ⟨j, hj⟩
 
 end Finset
+
+namespace UnitAddTorus
+
+/-- On an empty coordinate type, every torus point is vacuously irrational. -/
+theorem torusIrrational_of_isEmpty {d : Type*} [Fintype d] [IsEmpty d] (α : UnitAddTorus d) :
+    TauCeti.TorusIrrational α :=
+  fun k hk ↦ (hk (Subsingleton.elim k 0)).elim
+
+end UnitAddTorus

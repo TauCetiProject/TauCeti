@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.ResidueClass
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 
 /-!

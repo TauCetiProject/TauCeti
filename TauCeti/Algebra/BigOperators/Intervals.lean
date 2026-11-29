@@ -484,16 +484,14 @@ theorem sum_Ioc_dist_le {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing
 /-- Counting pairs `0 ≤ h₁ < h₂ < H` by their lag `h = h₂ - h₁` gives multiplicity `H - h`. -/
 theorem sum_range_sum_Ico_sub {M : Type*} [AddCommMonoid M] (H : ℕ) (φ : ℕ → M) :
     ∑ h₁ ∈ range H, ∑ h₂ ∈ Ico (h₁ + 1) H, φ (h₂ - h₁) = ∑ h ∈ Ico 1 H, (H - h) • φ h := by
-  cases H with
-  | zero => simp
-  | succ n =>
-    simp_rw [← Nat.Ico_zero_eq_range]; rw [sum_Ico_Ico_comm']
-    simp_rw [Nat.Ico_zero_eq_range]; rw [sum_range_succ', range_zero, sum_empty, add_zero]
-    have hrefl (m : ℕ) : ∑ h₁ ∈ range (m + 1), φ (m + 1 - h₁) = ∑ k ∈ range (m + 1), φ (k + 1) := by
-      rw [← sum_range_reflect (fun k ↦ φ (k + 1)) (m + 1)]
-      exact sum_congr rfl fun k hk ↦ by have hk' := mem_range.mp hk; congr 1; omega
-    simp_rw [hrefl]; rw [sum_range_diag_flip n (fun i _ ↦ φ (i + 1)), sum_Ico_eq_sum_range,
-      add_tsub_cancel_right]
-    exact sum_congr rfl fun m _ ↦ by rw [sum_const, card_range, add_comm 1 m, Nat.succ_sub_succ]
+  calc ∑ h₁ ∈ range H, ∑ h₂ ∈ Ico (h₁ + 1) H, φ (h₂ - h₁)
+      = ∑ h₁ ∈ range H, ∑ h ∈ Ico 1 (H - h₁), φ h :=
+        sum_congr rfl fun h₁ _ ↦ by
+          rw [sum_Ico_eq_sum_range, sum_Ico_eq_sum_range, Nat.sub_sub]
+          exact sum_congr rfl fun k _ ↦ by congr 1; omega
+    _ = ∑ h ∈ Ico 1 H, ∑ _ ∈ range (H - h), φ h :=
+        sum_comm' fun h₁ h ↦ by simp only [mem_range, mem_Ico]; omega
+    _ = ∑ h ∈ Ico 1 H, (H - h) • φ h :=
+        sum_congr rfl fun h _ ↦ by rw [sum_const, card_range]
 
 end Finset

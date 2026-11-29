@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.WrappedNormal.Basic
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier.AddCircle
 
 /-!
 # The Haar limit of wrapped normal laws

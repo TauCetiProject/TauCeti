@@ -45,7 +45,7 @@ theorem weyl_polynomial {d : Type*} [Fintype d] (s : ℕ) (hs : 1 ≤ s) (α : �
   | zero =>
     rw [(funext fun n ↦ by simp [sum_range_succ, add_comm] :
       (fun n : ℕ ↦ ∑ j ∈ range 2, n ^ j • α j) = fun n : ℕ ↦ n • α 1 + α 0)]
-    exact ((linear_equidistribution_tfae (α 1) (α 0)).out 3 1).mp hα
+    exact (((α 1).linear_equidistribution_tfae (α 0)).out 3 1).mp hα
   | succ m ih =>
     refine vanDerCorput_difference fun h hh ↦ ?_
     let β := fun r ↦ ∑ j ∈ Ico (r + 1) (m + 3), (h ^ (j - r) * j.choose r) • α j

@@ -10,10 +10,11 @@ public import TauCeti.Probability.Process.Equidistribution
 import Mathlib.Data.List.TFAE
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.ZMod
-import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.ResidueClass
 import TauCeti.Analysis.SpecificLimits.Cesaro.Fourier
 import TauCeti.MeasureTheory.Measure.AddCircle
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier.AddCircle
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.LiftIco
 
 /-!
@@ -145,7 +146,8 @@ theorem totallyAsympEquidistributed_volume_iff_rational_twist {x : ℕ → UnitA
 
 end UnitAddTorus
 
-/-- Haar equidistribution implies convergence of fractional-part visit frequencies in `[a, b)`. -/
+/-/-- Haar equidistribution implies that the fractional-part visit frequency in `[a, b) ⊆ [0, 1]`
+tends to `b - a`. -/
 private theorem tendsto_fract_Ico_of_asympEquidistributed {u : ℕ → ℝ}
     (hu : AsympEquidistributed (fun n ↦ (u n : UnitAddCircle))
       AddCircle.haarAddCircle.toProbabilityMeasure)
@@ -171,8 +173,8 @@ private theorem tendsto_fract_Ico_of_asympEquidistributed {u : ℕ → ℝ}
   exact hfreq.congr fun n ↦ congrArg (fun s : Finset ℕ ↦ (s.card : ℝ) / ((n + 1 : ℕ) : ℝ))
     (filter_congr fun i _ ↦ by simp [E, AddCircle.coe_equivIco_mk_apply])
 
-/-- Convergence of fractional-part frequencies on `[a, b) ⊆ [0, 1]` implies asymptotic
-equidistribution of `Int.fract ∘ u` for `volume.restrict (Ico 0 1)`. -/
+/-- Convergence of the fractional-part visit frequency on every `[a, b) ⊆ [0, 1]` to `b - a`
+implies asymptotic equidistribution of `Int.fract ∘ u` for `volume.restrict (Ico 0 1)`. -/
 private theorem asympEquidistributed_fract_of_forall_Ico {u : ℕ → ℝ}
     (hfreq : ∀ a b : ℝ, 0 ≤ a → a ≤ b → b ≤ 1 → Tendsto (fun n : ℕ ↦
       (((range (n + 1)).filter (fun i ↦ Int.fract (u i) ∈ Ico a b)).card : ℝ) /
@@ -208,7 +210,8 @@ private theorem asympEquidistributed_fract_of_forall_Ico {u : ℕ → ℝ}
       Finset.card_empty, Nat.cast_zero, zero_div] at hμ hν
     simpa only [μ, hμ, hν] using tendsto_const_nhds
 
-/-- Convergence of fractional-part frequencies on `[a, b) ⊆ [0, 1]` gives Haar equidist. -/
+/-- Convergence of the fractional-part visit frequency on every `[a, b) ⊆ [0, 1]` to `b - a`
+gives Haar equidistribution on `UnitAddCircle`. -/
 private theorem asympEquidistributed_of_forall_fract_Ico {u : ℕ → ℝ}
     (hfreq : ∀ a b : ℝ, 0 ≤ a → a ≤ b → b ≤ 1 → Tendsto (fun n : ℕ ↦
       (((range (n + 1)).filter (fun i ↦ Int.fract (u i) ∈ Ico a b)).card : ℝ) /
@@ -229,8 +232,8 @@ private theorem asympEquidistributed_of_forall_fract_Ico {u : ℕ → ℝ}
       (f := ((↑) : ℝ → UnitAddCircle)) continuous_quotient_mk' AddCircle.measurable_mk'
 
 /-- **Uniform distribution modulo `1`**: equivalence of Haar equidistribution on `UnitAddCircle`,
-fractional-part frequencies in `[a, b) ⊆ [0, 1]`, and normalized Fourier averages tending to `0`
-for every nonzero circle frequency `k ≠ 0`. -/
+fractional-part visit frequencies in every `[a, b) ⊆ [0, 1]` tending to `b - a`, and normalized
+Fourier averages tending to `0` for every nonzero circle frequency `k ≠ 0`. -/
 theorem uniformDistribution_mod_one_tfae (u : ℕ → ℝ) :
     List.TFAE [
       AsympEquidistributed (fun n ↦ (u n : UnitAddCircle))
