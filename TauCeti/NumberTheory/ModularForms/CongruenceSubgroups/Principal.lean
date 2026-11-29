@@ -13,15 +13,18 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
 /-!
 # Principal congruence quotients, index formulas, and order obstructions
 
-This file develops the finite-quotient arithmetic, index formulas, and order obstructions for
-`Γ(N) ≤ Γ₁(N) ≤ SL₂(ℤ)`:
+This file develops the quotient arithmetic, index formulas, and order obstructions for
+`Γ(N) ≤ Γ₁(N) ≤ SL₂(ℤ)` (finite quotients for `N ≠ 0`, and infinite quotients at `N = 0` where
+`ZMod 0 = ℤ`, `Γ(0) = ⊥`, and `Subgroup.index`, `Subgroup.relIndex`, and `Nat.card` return `0`
+by Lean/Mathlib's infinite-cardinality convention):
 * `CongruenceSubgroup.gamma1UpperRightHom` and `gamma1QuotientGammaEquiv`:
-  `(Γ₁(N) ⧸ Γ(N)) ≃* Multiplicative (ZMod N)`, `[Γ₁(N) : Γ(N)] = N`, and
-  `[SL₂(ℤ) : Γ(N)] = |ZMod N| · [SL₂(ℤ) : Γ₁(N)]`.
-* Prime, prime-power, prime-factorization, and cleared Euler-product formulas for `[SL₂(ℤ) : Γ(N)]`.
-* Order obstructions in `SL₂(ℤ)`: if `Γ(N) ≤ Δ`, then `[SL₂(ℤ) : Δ] ∣ |SL₂(ℤ/Nℤ)|` and
-  `|SL₂(ℤ) ⧸ Δ.normalCore| ∣ |SL₂(ℤ/Nℤ)|`, via the canonical surjective reduction
-  `CongruenceSubgroup.slZModToQuotientNormalCore`.
+  `(Γ₁(N) ⧸ Γ(N)) ≃* Multiplicative (ZMod N)`, `(Gamma N).relIndex (Gamma1 N) = N` (`0` for
+  infinite index at `N = 0`), and `(Gamma N).index = Nat.card (ZMod N) * (Gamma1 N).index`.
+* Prime, prime-power, prime-factorization, and cleared Euler-product formulas for `(Gamma N).index`.
+* Order obstructions in `SL₂(ℤ)`: if `Γ(N) ≤ Δ`, then `Δ.index ∣ Nat.card SL(2, ZMod N)` and
+  `Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N)`, via the canonical surjective
+  reduction `CongruenceSubgroup.slZModToQuotientNormalCore` (finite-order divisibility for
+  `N ≠ 0`, and trivial `ℕ`-divisibility `∣ 0` at `N = 0`).
 
 ## References
 
@@ -99,14 +102,19 @@ theorem gamma1QuotientGammaEquiv_mk (N : ℕ) (g : Gamma1 N) :
 
 /-! ### Relative and global index formulas for `Γ(N)` -/
 
-/-- At every level `N : ℕ`, `[Γ₁(N) : Γ(N)] = N` (including `0` at `N = 0`). -/
+/-- At every level `N : ℕ`, `(Gamma N).relIndex (Gamma1 N) = N`. For `N ≠ 0` this is the finite
+relative index `[Γ₁(N) : Γ(N)]`; at `N = 0` (`Γ₁(0) ⧸ Γ(0) ≃* Multiplicative ℤ` is infinite), the
+value `0` reflects Lean/Mathlib's `Subgroup.relIndex` / `Nat.card` convention for infinite
+index. -/
 theorem Gamma_relIndex_Gamma1 (N : ℕ) :
     (Gamma N).relIndex (Gamma1 N) = N := by
   rw [Subgroup.relIndex, Subgroup.index_eq_card,
     Nat.card_congr (gamma1QuotientGammaEquiv N).toEquiv,
     Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
 
-/-- Tower relation `[SL₂(ℤ) : Γ(N)] = |ZMod N| · [SL₂(ℤ) : Γ₁(N)]`, valid at every level `N : ℕ`. -/
+/-- Tower relation `(Gamma N).index = Nat.card (ZMod N) * (Gamma1 N).index`, valid at every level
+`N : ℕ` (for `N ≠ 0` this relates finite indices; at `N = 0` both sides are `0` by the infinite
+index/cardinality convention). -/
 theorem index_Gamma_eq_card_zmod_mul_Gamma1_index (N : ℕ) :
     (Gamma N).index = Nat.card (ZMod N) * (Gamma1 N).index := by
   rw [← Subgroup.relIndex_mul_index (Gamma_le_Gamma1 N), Gamma_relIndex_Gamma1, Nat.card_zmod]
@@ -132,8 +140,10 @@ theorem index_Gamma_eq_prod_factorization {N : ℕ} (hN : N ≠ 0) :
   rw [← Matrix.natCard_SL_zmod_pow (by omega),
     TauCeti.natCard_SL_fin_two_zmod_prime_pow hp' hk]
 
-/-- **Cleared Euler product for `[SL₂(ℤ) : Γ(N)]`** (valid for every `N : ℕ`):
-`[SL₂(ℤ) : Γ(N)] · ∏_{p ∣ N} p² = N³ · ∏_{p ∣ N} (p² - 1)`. -/
+/-- **Cleared Euler product for `(Gamma N).index`** (valid for every `N : ℕ`):
+`(Gamma N).index * ∏ p ∈ N.primeFactors, p ^ 2 = N ^ 3 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1)`
+(for `N ≠ 0` this gives the finite index `[SL₂(ℤ) : Γ(N)]`; at `N = 0` both sides are `0` since
+`Γ(0) = ⊥` has infinite index). -/
 theorem index_Gamma_mul_prod_primeFactors_sq (N : ℕ) :
     (Gamma N).index * ∏ p ∈ N.primeFactors, p ^ 2 =
       N ^ 3 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
@@ -141,14 +151,17 @@ theorem index_Gamma_mul_prod_primeFactors_sq (N : ℕ) :
 
 /-! ### Order obstructions in `SL₂(ℤ)` -/
 
-/-- If `Γ(N) ≤ Δ`, then `[SL₂(ℤ) : Δ] ∣ |SL₂(ℤ/Nℤ)|`. -/
+/-- If `Γ(N) ≤ Δ`, then `Δ.index ∣ Nat.card SL(2, ZMod N)`. For `N ≠ 0`, `SL(2, ZMod N)` is
+finite and this is finite-order divisibility `[SL₂(ℤ) : Δ] ∣ |SL₂(ℤ/Nℤ)|`; at `N = 0`
+(`ZMod 0 = ℤ`), `Nat.card SL(2, ZMod 0) = 0` because `SL₂(ℤ)` is infinite, so the `ℕ`-divisibility
+holds trivially. -/
 theorem index_dvd_card_sl_zmod_of_Gamma_le {N : ℕ} {Δ : Subgroup SL(2, ℤ)} (h : Gamma N ≤ Δ) :
     Δ.index ∣ Nat.card SL(2, ZMod N) := by
   rw [← index_Gamma]; exact Subgroup.index_dvd_of_le h
 
 /-- When `Γ(N) ≤ Δ`, the canonical surjective homomorphism `SL₂(ℤ/Nℤ) →* SL₂(ℤ) ⧸ Δ.normalCore`
-obtained by composing `(quotientGammaEquiv N).symm` with the quotient map from `Γ(N)` to
-`Δ.normalCore`. -/
+obtained by composing `(quotientGammaEquiv N).symm` with the canonical projection
+`SL₂(ℤ) ⧸ Γ(N) →* SL₂(ℤ) ⧸ Δ.normalCore` induced by `Γ(N) ≤ Δ.normalCore`. -/
 noncomputable def slZModToQuotientNormalCore {N : ℕ} {Δ : Subgroup SL(2, ℤ)} (h : Gamma N ≤ Δ) :
     SL(2, ZMod N) →* SL(2, ℤ) ⧸ Δ.normalCore :=
   (TauCeti.QuotientGroup.mapOfLE (Subgroup.normal_le_normalCore.mpr h)).comp
@@ -169,7 +182,10 @@ theorem slZModToQuotientNormalCore_surjective {N : ℕ} {Δ : Subgroup SL(2, ℤ
   (TauCeti.QuotientGroup.mapOfLE_surjective _).comp (quotientGammaEquiv N).symm.surjective
 
 /-- **Order obstruction in `SL₂(ℤ)`:** if `Γ(N) ≤ Δ`, then
-`|SL₂(ℤ) ⧸ Δ.normalCore| ∣ |SL₂(ℤ/Nℤ)|`. -/
+`Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N)`. For `N ≠ 0`, `SL(2, ZMod N)` is
+finite and this is divisibility of finite group orders; at `N = 0` (`ZMod 0 = ℤ`),
+`Nat.card SL(2, ZMod 0) = 0` because `SL₂(ℤ)` is infinite, so the `ℕ`-divisibility holds
+trivially. -/
 theorem card_quotient_normalCore_dvd_of_Gamma_le {N : ℕ} {Δ : Subgroup SL(2, ℤ)}
     (h : Gamma N ≤ Δ) :
     Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N) :=

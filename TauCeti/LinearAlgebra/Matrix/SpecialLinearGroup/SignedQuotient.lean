@@ -118,20 +118,21 @@ theorem map_surjective {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] 
 @[simp]
 theorem map_id (n R : Type*) [Fintype n] [DecidableEq n] [CommRing R]
     [Fact (Even (Fintype.card n))] :
-    map (n := n) (RingHom.id R) = MonoidHom.id (SignedQuotient n R) :=
-  QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun g ↦ by
-    simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, map_mk,
-      _root_.Matrix.SpecialLinearGroup.map_id, MonoidHom.id_apply])
+    map (n := n) (RingHom.id R) = MonoidHom.id (SignedQuotient n R) := by
+  unfold map
+  simp_rw [_root_.Matrix.SpecialLinearGroup.map_id]
+  exact QuotientGroup.map_id _ _
 
 /-- Extension of scalars on signed quotients respects composition of ring homomorphisms. -/
 @[simp]
 theorem map_comp {n R S T : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
     [CommRing T] [Fact (Even (Fintype.card n))] (f : R →+* S) (g : S →+* T) :
-    (map (n := n) g).comp (map (n := n) f) = map (n := n) (g.comp f) :=
-  QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun h ↦ by
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-      QuotientGroup.mk'_apply, map_mk, map_mk, map_mk,
-      ← MonoidHom.comp_apply, _root_.Matrix.SpecialLinearGroup.map_comp_map])
+    (map (n := n) g).comp (map (n := n) f) = map (n := n) (g.comp f) := by
+  unfold map
+  simpa only [_root_.Matrix.SpecialLinearGroup.map_comp_map] using
+    QuotientGroup.map_comp_map _ _ _ (_root_.Matrix.SpecialLinearGroup.map f)
+      (_root_.Matrix.SpecialLinearGroup.map g) (map_zpowers_neg_one_le f)
+      (map_zpowers_neg_one_le g) (map_zpowers_neg_one_le (g.comp f))
 
 end SignedQuotient
 

@@ -11,12 +11,14 @@ import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
 
 /-!
-# Orders of `{±I}` and the signed quotient `SL₂(ℤ/Nℤ) ⧸ {±I}`
+# Orders and `Nat.card` formulas for `{±I}` and `SL₂(ℤ/Nℤ) ⧸ {±I}`
 
 When `N ∣ 2` (`N = 1` or `N = 2`), `-I = I` modulo `N`, so `{±I}` is trivial and the signed
-quotient `Q_N = TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)` has order `|SL₂(ℤ/Nℤ)|` (`6` at
-`N = 2`). For `¬ N ∣ 2` — in particular for all `N ≥ 3` — `{±I}` has order `2`, giving
-`2 · |Q_N| = |SL₂(ℤ/Nℤ)|`.
+quotient `Q_N = TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)` has finite order `|SL₂(ℤ/Nℤ)|`
+(`6` at `N = 2`). For `¬ N ∣ 2` (`N ≥ 3` or `N = 0`), `{±I}` has order `2`, giving the equality of
+`Nat.card` values `2 * Nat.card Q_N = Nat.card SL(2, ZMod N)`. For `N ≥ 3`, both groups are
+finite and this relates their finite orders; at `N = 0` (`ZMod 0 = ℤ`), both `Nat.card` values
+are `0` because both `Q_0 = PSL₂(ℤ)` and `SL₂(ℤ)` are infinite.
 
 ## References
 
@@ -57,7 +59,10 @@ theorem card_fin_two_zmod_of_dvd_two {N : ℕ} (h : N ∣ 2) :
     Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers (-1 : SL(2, ZMod N)))
   rw [card_zpowers_neg_one_zmod_eq_one_of_dvd_two h, mul_one] at hlag; exact hlag.symm
 
-/-- When `¬ (N ∣ 2)` (in particular for all `N ≥ 3`, and at `N = 0`), `2 · |Q_N| = |SL₂(ℤ/Nℤ)|`. -/
+/-- Equality of `Nat.card` values when `¬ (N ∣ 2)` (`N ≥ 3` or `N = 0`):
+`2 * Nat.card (SignedQuotient (Fin 2) (ZMod N)) = Nat.card SL(2, ZMod N)`. For `N ≥ 3` both
+groups are finite and this relates their finite orders; at `N = 0` (`ZMod 0 = ℤ`), both
+`Nat.card` values are `0` because both `Q_0 = PSL₂(ℤ)` and `SL₂(ℤ)` are infinite. -/
 theorem two_mul_card_fin_two_zmod_of_not_dvd_two {N : ℕ} (h : ¬ N ∣ 2) :
     2 * Nat.card (SignedQuotient (Fin 2) (ZMod N)) = Nat.card SL(2, ZMod N) := by
   have hlag :=

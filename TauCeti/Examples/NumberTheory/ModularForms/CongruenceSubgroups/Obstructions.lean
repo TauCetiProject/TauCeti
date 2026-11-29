@@ -81,9 +81,9 @@ private theorem gammaProjective_index_eleven : (GammaProjective 11).index = 660 
   rw [TauCeti.natCard_SL_fin_two_zmod] at h
   omega
 
-/-- Projective indices `(GammaProjective N).index` at `N ∈ {6, 8, 10, 11, 12}` and
-non-divisibility by `7` at `N ∈ {6, 10, 12}`. -/
-theorem gammaProjective_index_checks :
+-- Projective indices `(GammaProjective N).index` at `N ∈ {6, 8, 10, 11, 12}` and
+-- non-divisibility by `7` at `N ∈ {6, 10, 12}`.
+example :
     ((GammaProjective 6).index = 72 ∧ ¬ 7 ∣ (GammaProjective 6).index) ∧
       (GammaProjective 8).index = 192 ∧
       ((GammaProjective 10).index = 360 ∧ ¬ 7 ∣ (GammaProjective 10).index) ∧

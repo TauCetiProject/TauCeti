@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IsSubnormal
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Solvable
 import Mathlib.GroupTheory.QuotientGroup.Simple
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
 /-!
@@ -183,28 +184,27 @@ private theorem of_normal_map_eq_bot {H K N : Subgroup G} [N.Normal] (hH : H.IsS
     (hbot : (N.subgroupOf H).map (QuotientGroup.mk' (K.subgroupOf H)) = ⊥) :
     HasSubnormalSection (G ⧸ N) S := by
   let πN := QuotientGroup.mk' N
-  let ψ : H →* H.map πN := πN.subgroupMap H
-  have hψ_surj : Function.Surjective ψ := πN.subgroupMap_surjective H
-  have hker_le : ψ.ker ≤ K.subgroupOf H := by
-    rw [H.ker_subgroupMap πN, QuotientGroup.ker_mk']
+  let eψ := Subgroup.quotientSubgroupOfMulEquivMap N H
+  have hker_le : N.subgroupOf H ≤ K.subgroupOf H := by
     rwa [Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk'] at hbot
-  have hmap : (K.subgroupOf H).map ψ = (K.map πN).subgroupOf (H.map πN) := by
-    have hmem : K.map πN = ((K.subgroupOf H).map ψ).map (H.map πN).subtype := by
-      conv_lhs => rw [← Subgroup.map_subgroupOf_eq_of_le hKH]
-      have hcomp : (H.map πN).subtype.comp ψ = πN.comp H.subtype := by
-        ext x; simp [ψ]
-      rw [Subgroup.map_map, Subgroup.map_map, hcomp]
-    rw [hmem, Subgroup.subgroupOf]
-    exact (Subgroup.comap_map_eq_self_of_injective (H.map πN).subtype_injective _).symm
-  have hK'N : ((K.map πN).subgroupOf (H.map πN)).Normal := hmap ▸ hKN.map ψ hψ_surj
-  let eψ := QuotientGroup.quotientKerEquivOfSurjective ψ hψ_surj
-  have heψ_map : ((K.subgroupOf H).map (QuotientGroup.mk' ψ.ker)).map eψ.toMonoidHom =
+  have heψ_map : ((K.subgroupOf H).map (QuotientGroup.mk' (N.subgroupOf H))).map eψ.toMonoidHom =
       (K.map πN).subgroupOf (H.map πN) := by
-    rw [Subgroup.map_map]
-    exact hmap
+    ext x
+    simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, QuotientGroup.mk'_apply,
+      Subgroup.mem_subgroupOf]
+    constructor
+    · rintro ⟨q, ⟨⟨k, hkH⟩, hkK, rfl⟩, rfl⟩
+      exact ⟨k, hkK, by simp [πN, eψ]⟩
+    · rintro ⟨k, hkK, hkx⟩
+      refine ⟨QuotientGroup.mk ⟨k, hKH hkK⟩, ⟨⟨k, hKH hkK⟩, hkK, rfl⟩, Subtype.ext ?_⟩
+      simp only [eψ, Subgroup.coe_quotientSubgroupOfMulEquivMap_mk]
+      exact hkx
+  have hK'N : ((K.map πN).subgroupOf (H.map πN)).Normal :=
+    heψ_map ▸ (hKN.map _ (QuotientGroup.mk'_surjective _)).map eψ.toMonoidHom eψ.surjective
   exact ⟨H.map πN, K.map πN, hH.quotient, map_mono hKH, hK'N,
     ⟨(QuotientGroup.congr _ _ eψ heψ_map).symm.trans
-      ((QuotientGroup.quotientQuotientEquivQuotient ψ.ker (K.subgroupOf H) hker_le).trans e)⟩⟩
+      ((QuotientGroup.quotientQuotientEquivQuotient
+        (N.subgroupOf H) (K.subgroupOf H) hker_le).trans e)⟩⟩
 
 /-- When `(N ∩ H)` surjects onto `H ⧸ K.subgroupOf H`, the section is realized inside `N` via
 `H.subgroupOf N` and `K.subgroupOf N`. -/
