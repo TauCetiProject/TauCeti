@@ -74,6 +74,14 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
+/-- `v ∈ W^{1,p}(ℝ^{n+1})` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼv) + κ v = f - div G`:
+`∫ ⟨∇φ, a ∇v⟩ + κ v φ = ∫ f φ + ∫ ⟪G, ∇φ⟫` for every test function `φ`. -/
+private def IsWeakSolution {p : ℝ≥0∞} [Fact (1 ≤ p)] (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
+    (κ : ℝ) (f : E → ℝ) (G : E → E) (v : W1p volume (⊤ : Opens E) p) : Prop :=
+  ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
+      (W1p.gradient v x) + κ * W1p.value v x * φ x) ∂volume =
+    ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume
+
 section Cutoff
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -196,9 +204,7 @@ supported `ψ`. Then `w` solves the same equation with the data `ψ f + ⟪G, �
 private theorem energyFormH1_cutoff_eq (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {κ : ℝ} (hG : MemLp G p volume)
     (hf : MemLp f p volume)
-    (hu : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-        (W1p.gradient u x) + κ * W1p.value u x * φ x) ∂volume =
-      ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
+    (hu : IsWeakSolution a κ f G u)
     (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) {w : W1p volume (⊤ : Opens E) 2}
     (hw1 : W1p.value w =ᵐ[volume] (fun x => ψ x * W1p.value u x))
     (hw2 : W1p.gradient w =ᵐ[volume] fun x => ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x)
@@ -358,9 +364,7 @@ private theorem eLpNorm_cutoff_le (hp : 2 ≤ p) (ha : AEStronglyMeasurable a vo
           ENNReal.ofReal √κ * eLpNorm (W1p.value w : E → ℝ) p volume ≤
         C * (eLpNorm G' p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f' p volume))
     (hG : MemLp G p volume) (hf : MemLp f p volume)
-    (hu : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-        (W1p.gradient u x) + κ * W1p.value u x * φ x) ∂volume =
-      ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
+    (hu : IsWeakSolution a κ f G u)
     (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ1 : ∀ x, |ψ x| ≤ 1) {L : ℝ}
     (hL : ∀ x, ‖∇ ψ x‖ ≤ L) :
     eLpNorm (fun x => ψ x • W1p.gradient u x) p volume ≤
@@ -475,16 +479,9 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {v₁ v₂ : W1p volume (⊤ : Opens E) p}
     {G₁ G₂ : E → E} {f₁ f₂ : E → ℝ} (hG₁ : MemLp G₁ p volume) (hf₁ : MemLp f₁ p volume)
     (hG₂ : MemLp G₂ p volume) (hf₂ : MemLp f₂ p volume)
-    (h₁ : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-        (W1p.gradient v₁ x) + κ * W1p.value v₁ x * φ x) ∂volume =
-      ∫ x, f₁ x * φ x ∂volume + ∫ x, ⟪G₁ x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
-    (h₂ : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-        (W1p.gradient v₂ x) + κ * W1p.value v₂ x * φ x) ∂volume =
-      ∫ x, f₂ x * φ x ∂volume + ∫ x, ⟪G₂ x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v₁ - v₂) x) +
-        κ * W1p.value (v₁ - v₂) x * φ x) ∂volume =
-      ∫ x, (f₁ x - f₂ x) * φ x ∂volume + ∫ x, ⟪G₁ x - G₂ x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
+    (h₁ : IsWeakSolution a κ f₁ G₁ v₁) (h₂ : IsWeakSolution a κ f₂ G₂ v₂) :
+    IsWeakSolution a κ (f₁ - f₂) (G₁ - G₂) (v₁ - v₂) := by
+  intro φ
   obtain ⟨hA₁, hB₁, hF₁, hH₁⟩ := integrable_weak_terms (κ := κ) ha hbd v₁ hG₁ hf₁ φ
   obtain ⟨hA₂, hB₂, hF₂, hH₂⟩ := integrable_weak_terms (κ := κ) ha hbd v₂ hG₂ hf₂ φ
   have eL : ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v₁ - v₂) x) +
@@ -500,7 +497,7 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     simp only [hx1, hx2, Pi.sub_apply, map_sub]
     ring
   rw [eL, integral_sub (hA₁.fun_add hB₁) (hA₂.fun_add hB₂), h₁, h₂]
-  simp only [sub_mul, inner_sub_left]
+  simp only [Pi.sub_apply, sub_mul, inner_sub_left]
   rw [integral_sub hF₁ hF₂, integral_sub hH₁ hH₂]
   ring
 
@@ -565,13 +562,8 @@ private theorem forall_integral_eq_of_tendsto (ha : AEStronglyMeasurable a volum
     (hfk : ∀ k, MemLp (fk k) p volume) (hG : MemLp G p volume) (hf : MemLp f p volume)
     (hGl : Tendsto (fun k => eLpNorm (Gk k - G) p volume) atTop (𝓝 0))
     (hfl : Tendsto (fun k => eLpNorm (fk k - f) p volume) atTop (𝓝 0))
-    (h : ∀ k, ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-        (W1p.gradient (v k) x) + κ * W1p.value (v k) x * φ x) ∂volume =
-      ∫ x, fk k x * φ x ∂volume + ∫ x, ⟪Gk k x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v₀ x) +
-        κ * W1p.value v₀ x * φ x) ∂volume =
-      ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
+    (h : ∀ k, IsWeakSolution a κ (fk k) (Gk k) (v k)) : IsWeakSolution a κ f G v₀ := by
+  intro φ
   obtain ⟨P, hP, hφP, hgφP⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
   obtain ⟨-, -, hF₀, hH₀⟩ := integrable_weak_terms (κ := κ) ha hbd v₀ hG hf φ
@@ -603,10 +595,7 @@ private theorem exists_w1p_forall_integral_eq {u : W1p volume (⊤ : Opens E) 2}
     (hu : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
       energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
         ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) :
-    ∃ v : W1p volume (⊤ : Opens E) p, ∀ φ : 𝓓((⊤ : Opens E), ℝ),
-      ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x) +
-        κ * W1p.value v x * φ x) ∂volume =
-        ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
+    ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
   obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp u
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hvp)
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hgp)
@@ -624,23 +613,14 @@ two solutions with data `(f₁, G₁)` and `(f₂, G₂)` are at distance at mos
 private theorem dist_le_of_forall_integral_eq (hκ : 0 < κ) (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {C : ℝ≥0}
     (hest : ∀ (u : W1p volume (⊤ : Opens E) p) (G : E → E) (f : E → ℝ),
-      MemLp G p volume → MemLp f p volume →
-      (∀ φ : 𝓓((⊤ : Opens E), ℝ),
-        ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) +
-          κ * W1p.value u x * φ x) ∂volume =
-          ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) →
+      MemLp G p volume → MemLp f p volume → IsWeakSolution a κ f G u →
       eLpNorm (W1p.gradient u : E → E) p volume +
           ENNReal.ofReal √κ * eLpNorm (W1p.value u : E → ℝ) p volume ≤
         C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume))
     {v₁ v₂ : W1p volume (⊤ : Opens E) p} {G₁ G₂ : E → E} {f₁ f₂ : E → ℝ}
     (hG₁ : MemLp G₁ p volume) (hf₁ : MemLp f₁ p volume) (hG₂ : MemLp G₂ p volume)
     (hf₂ : MemLp f₂ p volume)
-    (h₁ : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-        (W1p.gradient v₁ x) + κ * W1p.value v₁ x * φ x) ∂volume =
-      ∫ x, f₁ x * φ x ∂volume + ∫ x, ⟪G₁ x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
-    (h₂ : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-        (W1p.gradient v₂ x) + κ * W1p.value v₂ x * φ x) ∂volume =
-      ∫ x, f₂ x * φ x ∂volume + ∫ x, ⟪G₂ x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) :
+    (h₁ : IsWeakSolution a κ f₁ G₁ v₁) (h₂ : IsWeakSolution a κ f₂ G₂ v₂) :
     dist v₁ v₂ ≤ ((1 + (ENNReal.ofReal √κ)⁻¹) * (C * (eLpNorm (G₁ - G₂) p volume +
       ENNReal.ofReal (√κ)⁻¹ * eLpNorm (f₁ - f₂) p volume))).toReal := by
   have h := hest (v₁ - v₂) (G₁ - G₂) (f₁ - f₂) (hG₁.sub hG₂) (hf₁.sub hf₂)
@@ -696,25 +676,15 @@ private theorem exists_forall_integral_eq_of_memLp_two (hp : 2 ≤ p) (hp_top : 
     (hκ : 0 < κ) (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {C : ℝ≥0}
     (hest : ∀ (u : W1p volume (⊤ : Opens E) p) (G : E → E) (f : E → ℝ),
-      MemLp G p volume → MemLp f p volume →
-      (∀ φ : 𝓓((⊤ : Opens E), ℝ),
-        ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) +
-          κ * W1p.value u x * φ x) ∂volume =
-          ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) →
+      MemLp G p volume → MemLp f p volume → IsWeakSolution a κ f G u →
       eLpNorm (W1p.gradient u : E → E) p volume +
           ENNReal.ofReal √κ * eLpNorm (W1p.value u : E → ℝ) p volume ≤
         C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume))
     (hsolve : ∀ (G : E → E) (f : E → ℝ), MemLp G 2 volume → MemLp f 2 volume →
-      MemLp G p volume → MemLp f p volume → ∃ v : W1p volume (⊤ : Opens E) p,
-        ∀ φ : 𝓓((⊤ : Opens E), ℝ),
-          ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x) +
-            κ * W1p.value v x * φ x) ∂volume =
-            ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
+      MemLp G p volume → MemLp f p volume →
+      ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v)
     {G : E → E} {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) :
-    ∃ v : W1p volume (⊤ : Opens E) p, ∀ φ : 𝓓((⊤ : Opens E), ℝ),
-      ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x) +
-        κ * W1p.value v x * φ x) ∂volume =
-        ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
+    ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
   -- The data cut off to the balls `B(0, k)`, in `L² ∩ Lᵖ`.
   set Gk : ℕ → E → E := fun k => (closedBall (0 : E) k).indicator G
   set fk : ℕ → E → ℝ := fun k => (closedBall (0 : E) k).indicator f
@@ -800,7 +770,7 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   obtain ⟨C, δ, hδ, hest⟩ :=
     exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le (n := n) hp hp_top
       lam Lam
-  obtain ⟨c, ψ, hψ, hψc, hψ01, hψg, hev⟩ := @exists_seq_contDiff_cutoff_eventually_eq_one E _ _ _
+  obtain ⟨c, ψ, hψ, hψc, hψ01, hψg, hev⟩ := exists_seq_contDiff_cutoff_eventually_eq_one («E» := E)
   refine ⟨2 * C, δ, hδ, fun {a r₀ κ} hr₀ hκ ham hell hsa u G f hG hf hu => ?_⟩
   have hbd (x : E) : ‖matrixBilinearForm (a x)‖ ≤ Lam :=
     hell.opNorm_matrixBilinearForm_le (mem_univ x)
@@ -808,21 +778,19 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
     (hψ k) (hψc k) (fun x => abs_le.2 ⟨by linarith [(hψ01 k x).1], (hψ01 k x).2⟩) (hψg k)
   have hum := W1p.memLp_value u
   have hgm := W1p.memLp_gradient u
-  have hK : C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
+  -- The error term of the cutoff estimates, independent of the cutoff.
+  set K := C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
       ENNReal.ofReal (√κ)⁻¹ * (eLpNorm G p volume +
         ENNReal.ofReal Lam * eLpNorm (W1p.gradient u : E → E) p volume)) +
-      eLpNorm (W1p.value u : E → ℝ) p volume ≠ ⊤ :=
+      eLpNorm (W1p.value u : E → ℝ) p volume
+  have hK : K ≠ ⊤ :=
     ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.add_ne_top.2
       ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top hum.eLpNorm_ne_top,
         ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.add_ne_top.2 ⟨hG.eLpNorm_ne_top,
           ENNReal.mul_ne_top ENNReal.ofReal_ne_top hgm.eLpNorm_ne_top⟩)⟩),
       hum.eLpNorm_ne_top⟩
   -- Letting the cutoffs exhaust the space, by Fatou's lemma.
-  have hε : Tendsto (fun k : ℕ => ENNReal.ofReal (c / (k + 1)) * (C *
-      (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
-        ENNReal.ofReal (√κ)⁻¹ * (eLpNorm G p volume +
-          ENNReal.ofReal Lam * eLpNorm (W1p.gradient u : E → E) p volume)) +
-      eLpNorm (W1p.value u : E → ℝ) p volume)) atTop (𝓝 0) := by
+  have hε : Tendsto (fun k : ℕ => ENNReal.ofReal (c / (k + 1)) * K) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal
       (tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1
         tendsto_natCast_atTop_atTop))) (Or.inr hK)
@@ -898,10 +866,7 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le {p : ℝ
   -- Data in `L² ∩ Lᵖ`: the `H¹` solution lies in `W^{1,p}`.
   have hsolve (G : E → E) (f : E → ℝ) (hG2 : MemLp G 2 volume) (hf2 : MemLp f 2 volume)
       (hGp : MemLp G p volume) (hfp : MemLp f p volume) :
-      ∃ v : W1p volume (⊤ : Opens E) p, ∀ φ : 𝓓((⊤ : Opens E), ℝ),
-        ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x) +
-          κ * W1p.value v x * φ x) ∂volume =
-          ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
+      ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
     obtain ⟨u, hu, -⟩ := hell.existsUnique_forall_energyFormH1_eq_of_pos ham hκ0 hG2 hf2
     obtain ⟨hgp, hvp, -⟩ := hreg hr₀ hκ ham hell
       (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) u G f hG2 hf2 hGp hfp hu

@@ -24,11 +24,11 @@ these arguments share, for `1 ≤ p < ∞` where needed.
   for some `g ∈ Lᵖ`, `1 ≤ p`, is integrable
   (`MeasureTheory.MemLp.integrable_of_norm_le_mul_of_isCompact`).
 * If `F k` differs from `F₀` only on a compact set, and there by at most `M ‖g k‖` with
-  `g k → 0` in `Lᵖ`, then `∫ F k → ∫ F₀`
+  `g k → 0` in `Lᵖ` along a filter, then `∫ F k → ∫ F₀`
   (`TauCeti.tendsto_integral_of_norm_sub_le_of_isCompact`). This passes an integral identity
   against a test function to an `Lᵖ` limit.
-* If functions `Φ k` converge to `g` almost everywhere and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with
-  `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma
+* If functions `Φ k` converge to `g` almost everywhere along a countably generated filter and
+  `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma
   (`TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add`). This turns estimates for the cutoffs
   of a function into an estimate for the function.
 * For `g ∈ Lᵖ`, `p < ∞`, the restrictions of `g` to the closed balls `B(x₀, k)` converge to `g`
@@ -68,20 +68,20 @@ open MeasureTheory
 
 section Compact
 
-variable {X V : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable {ι X V G : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [T2Space X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup V]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Passing an integral to an `Lᵖ` limit on a compact set.** If `F k` differs from `F₀` only on a
-compact set `K`, and there by at most `M ‖g k‖`, and `g k → 0` in `Lᵖ`, `1 ≤ p`, then
-`∫ F k → ∫ F₀`. -/
-theorem tendsto_integral_of_norm_sub_le_of_isCompact {F : ℕ → X → ℝ} {F₀ : X → ℝ}
-    (hF : ∀ k, Integrable (F k) μ) (hF₀ : AEStronglyMeasurable F₀ μ) {g : ℕ → X → V}
-    (hg : ∀ k, AEStronglyMeasurable (g k) μ) {K : Set X} (hK : IsCompact K) {M : ℝ}
-    (hM : 0 ≤ M) (hb : ∀ k, ∀ x ∈ K, ‖F k x - F₀ x‖ ≤ M * ‖g k x‖)
+compact set `K`, and there by at most `M ‖g k‖`, and `g k → 0` in `Lᵖ` along a filter `l`,
+`1 ≤ p`, then `∫ F k → ∫ F₀` along `l`. -/
+theorem tendsto_integral_of_norm_sub_le_of_isCompact {l : Filter ι} {F : ι → X → G}
+    {F₀ : X → G} (hF : ∀ k, Integrable (F k) μ) (hF₀ : AEStronglyMeasurable F₀ μ)
+    {g : ι → X → V} (hg : ∀ k, AEStronglyMeasurable (g k) μ) {K : Set X} (hK : IsCompact K)
+    {M : ℝ} (hM : 0 ≤ M) (hb : ∀ k, ∀ x ∈ K, ‖F k x - F₀ x‖ ≤ M * ‖g k x‖)
     (h0 : ∀ k, ∀ x ∉ K, F k x = F₀ x)
-    (hlim : Tendsto (fun k => eLpNorm (g k) p μ) atTop (𝓝 0)) :
-    Tendsto (fun k => ∫ x, F k x ∂μ) atTop (𝓝 (∫ x, F₀ x ∂μ)) := by
+    (hlim : Tendsto (fun k => eLpNorm (g k) p μ) l (𝓝 0)) :
+    Tendsto (fun k => ∫ x, F k x ∂μ) l (𝓝 (∫ x, F₀ x ∂μ)) := by
   refine tendsto_integral_of_L1 F₀ hF₀ (Eventually.of_forall hF) ?_
   have hp1 : 0 ≤ 1 - 1 / p.toReal := by
     rcases eq_or_ne p ⊤ with rfl | hp
@@ -90,7 +90,7 @@ theorem tendsto_integral_of_norm_sub_le_of_isCompact {F : ℕ → X → ℝ} {F�
         simpa using ENNReal.toReal_mono hp (Fact.out (p := 1 ≤ p))
       exact sub_nonneg.2 ((div_le_one (by linarith)).2 h1p)
   have hT : Tendsto (fun k => ENNReal.ofReal M *
-      (eLpNorm (g k) p μ * μ K ^ (1 - 1 / p.toReal))) atTop (𝓝 0) := by
+      (eLpNorm (g k) p μ * μ K ^ (1 - 1 / p.toReal))) l (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.mul_const hlim
       (Or.inr (ENNReal.rpow_ne_top_of_nonneg hp1 hK.measure_lt_top.ne)))
       (Or.inr ENNReal.ofReal_ne_top)
@@ -119,17 +119,18 @@ end Compact
 
 section Exhaustion
 
-variable {α F : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup F] {p : ℝ≥0∞}
+variable {ι α F : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup F] {p : ℝ≥0∞}
 
 /-- **An `Lᵖ` bound through approximants.** If functions `Φ k` converge to `g` almost everywhere
-as `k → ∞` and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. -/
-theorem eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add {g : α → F}
-    (hg : AEStronglyMeasurable g μ) {Φ : ℕ → α → F} (hΦm : ∀ k, AEStronglyMeasurable (Φ k) μ)
-    (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) atTop (𝓝 (g x))) {Y : ℝ≥0∞} {ε : ℕ → ℝ≥0∞}
-    (hε : Tendsto ε atTop (𝓝 0)) (hb : ∀ k, eLpNorm (Φ k) p μ ≤ Y + ε k) :
+along a countably generated filter `u ≠ ⊥` and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0` along `u`,
+then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. -/
+theorem eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add {u : Filter ι} [NeBot u]
+    [IsCountablyGenerated u] {g : α → F} (hg : AEStronglyMeasurable g μ) {Φ : ι → α → F}
+    (hΦm : ∀ k, AEStronglyMeasurable (Φ k) μ) (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) u (𝓝 (g x)))
+    {Y : ℝ≥0∞} {ε : ι → ℝ≥0∞} (hε : Tendsto ε u (𝓝 0)) (hb : ∀ k, eLpNorm (Φ k) p μ ≤ Y + ε k) :
     eLpNorm g p μ ≤ Y := by
   refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-  refine Lp.eLpNorm_le_of_ae_tendsto (u := atTop) (f := Φ) ?_ hΦm hg hΦ
+  refine Lp.eLpNorm_le_of_ae_tendsto (u := u) (f := Φ) ?_ hΦm hg hΦ
   filter_upwards [hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη))] with k hk
   exact (hb k).trans (add_le_add_right hk _)
 
