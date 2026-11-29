@@ -12,7 +12,6 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Homeomorph.Quotient
@@ -55,9 +54,6 @@ field theory for coprime rank and degree*, §3).
   as its coerced fiber, the relation set is compact, the simultaneous `SU(r)` conjugation map and
   induced `PSU(r)` action are continuous (with the `PSU(r)` action proper), and the quotient
   `relationModuli r ζ g` is compact Hausdorff.
-* `TauCeti.GaugeModuli.eq_zero_of_commute_relationSet_of_trace_eq_zero`: vanishing of the
-  trace-free commuting matrices (the infinitesimal stabilizer) at every solution when `ζ` is a
-  primitive `r`-th root of unity (via `TauCeti.exists_eq_smul_one_of_commute_relationSet`).
 * `TauCeti.GaugeModuli.conjAct_smul_relationSet_eq_self_iff`,
   `TauCeti.GaugeModuli.psu_smul_relationSet_eq_self_iff`,
   `TauCeti.GaugeModuli.stabilizer_psu_relationSet_eq_bot`, and
@@ -325,25 +321,6 @@ end ActionsAndTopology
 
 section IrreducibilityAndStabilizers
 
-/-- **Vanishing of the trace-free infinitesimal stabilizer.** For a primitive `r`-th root of unity
-`ζ`, every trace-free complex matrix commuting with all entries of a solution
-`x ∈ relationSet r ζ g` vanishes. -/
-theorem eq_zero_of_commute_relationSet_of_trace_eq_zero {r : ℕ} {ζ : ℂ}
-    (hζ : IsPrimitiveRoot ζ r) {g : ℕ}
-    {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
-    (hx : x ∈ relationSet r ζ g) (M : Matrix (Fin r) (Fin r) ℂ)
-    (hM : ∀ j, Commute M ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
-      Commute M ((x j).2 : Matrix (Fin r) (Fin r) ℂ))
-    (htr : M.trace = 0) : M = 0 := by
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · exact Subsingleton.elim _ _
-  obtain ⟨c, rfl⟩ := exists_eq_smul_one_of_commute_relationSet hζ hx M hM
-  have hc : (r : ℂ) * c = 0 := by
-    simpa [Matrix.trace_smul, Matrix.trace_one, smul_eq_mul, mul_comm] using htr
-  have hr0 : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hc0 : c = 0 := (mul_eq_zero.mp hc).resolve_left hr0
-  simp [hc0]
-
 /-- When `ζ` is a primitive `r`-th root of unity, an element `u ∈ SU(r)` stabilizes
 `x : relationSet r ζ g` under simultaneous conjugation if and only if `u` lies in the center of
 `SU(r)`. -/
@@ -400,13 +377,6 @@ end IrreducibilityAndStabilizers
 
 section BoundaryCases
 
-/-- For `r ≥ 2` and a primitive `r`-th root of unity `ζ`, the genus-zero relation set is empty. -/
-theorem isEmpty_relationSet_zero {r : ℕ} (hr : 2 ≤ r) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) :
-    IsEmpty (relationSet r ζ 0) := by
-  have hne : ζ ≠ 1 := hζ.ne_one (by omega)
-  rw [TauCeti.relationSet_zero_eq_empty (by omega) hne]
-  infer_instance
-
 /-- For `r ≥ 2` and a primitive `r`-th root of unity `ζ`, the genus-zero (sphere) moduli is
 empty. -/
 theorem isEmpty_relationModuli_zero {r : ℕ} (hr : 2 ≤ r) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) :
@@ -414,20 +384,8 @@ theorem isEmpty_relationModuli_zero {r : ℕ} (hr : 2 ≤ r) {ζ : ℂ} (hζ : I
   have : IsEmpty (relationSet r ζ 0) := isEmpty_relationSet_zero hr hζ
   infer_instance
 
-/-- When `Fin r` is a subsingleton (`r ≤ 1`), `SU(r)` and `relationSet r ζ g` are subsingletons. -/
-instance instSubsingletonRelationSet {r : ℕ} [Subsingleton (Fin r)] (ζ : ℂ) (g : ℕ) :
-    Subsingleton (relationSet r ζ g) := by
-  have : Subsingleton (Matrix.specialUnitaryGroup (Fin r) ℂ) :=
-    Matrix.specialUnitaryGroup.toSL_injective.subsingleton
-  infer_instance
-
-/-- At rank one with `ζ = 1`, the relation set is nonempty in every genus. -/
-theorem nonempty_relationSet_rank_one {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 1) (g : ℕ) :
-    Nonempty (relationSet 1 ζ g) :=
-  ⟨⟨1, by rw [IsPrimitiveRoot.one_right_iff.mp hζ]; exact one_mem_relationSet 1 g⟩⟩
-
 /-- At rank one with a primitive `1`-st root of unity (`ζ = 1`), the moduli space is nonempty in
-every genus (and a subsingleton by `instSubsingletonRelationSet`). -/
+every genus (and a subsingleton by `TauCeti.instSubsingletonRelationSet`). -/
 theorem nonempty_relationModuli_rank_one {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 1) (g : ℕ) :
     Nonempty (relationModuli 1 ζ g) := by
   obtain ⟨x⟩ := nonempty_relationSet_rank_one hζ g
