@@ -206,7 +206,7 @@ private theorem isLagrangian_comap_primaryComponent_two_evenSublattice [L.IsNond
             L.evenSublattice_carrier_le))
         2 Nat.prime_two
   exact FiniteBilinearModule.IsIsotropic.isLagrangian_of_card_sq_eq _ hH₂_iso
-    ((evenSublatticeQuadratic L).isNondegenerate_restrict_primaryComponent
+    ((evenSublatticeQuadratic L).isNondegenerate_primaryComponent
       (L.evenSublattice.isNondegenerate_discriminantQuadraticModule L.isEven_evenSublattice)
       Nat.prime_two) hsq
 

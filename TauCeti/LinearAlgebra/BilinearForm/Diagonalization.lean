@@ -55,6 +55,8 @@ bilinear forms, which is the input to the normal forms of one-relator pro-`2` gr
   is the diagonal matrix of its self-pairings.
 * `LinearMap.BilinForm.iIsOrtho.toMatrix_span_of_smul_eq`: the Gram matrix of a scaled
   restriction to the span of a subfamily of an orthogonal basis is diagonal.
+* `LinearMap.BilinForm.iIsOrtho.det_toMatrix_span_of_smul_eq`: its Gram determinant is the product
+  of the scaled diagonal entries.
 * `LinearMap.BilinForm.iIsOrtho.equivalent_weightedSumSquares`: an orthogonal basis
   identifies the associated quadratic form with a weighted sum of squares.
 * `LinearMap.BilinForm.iIsOrtho.dvd_apply`: divisibility from diagonal values.
@@ -147,6 +149,18 @@ theorem iIsOrtho.toMatrix_span_of_smul_eq {R M ι κ : Type*} [CommSemiring R] [
     rw [Matrix.diagonal_apply_eq, Function.comp_apply, hbd j]
   · rw [Matrix.diagonal_apply_ne _ hjj', mul_zero, Function.comp_apply, Function.comp_apply,
       iIsOrtho_def.mp hb _ _ (hf.ne hjj')]
+
+/-- If `c • U` restricts `B` to the span of an injective sub-family `b ∘ f` of an orthogonal basis
+`b`, with `c` left-regular and `B (b (f j)) (b (f j)) = c * d j`, then the Gram determinant of `U`
+in the spanned basis is `∏ j, d j`. -/
+theorem iIsOrtho.det_toMatrix_span_of_smul_eq {R M ι κ : Type*} [CommRing R] [AddCommMonoid M]
+    [Module R M] [Fintype κ] [DecidableEq κ] {B : LinearMap.BilinForm R M} {b : Module.Basis ι R M}
+    (hb : B.iIsOrtho b) {f : κ → ι} (hf : Function.Injective f) {c : R} (hc : IsLeftRegular c)
+    {d : κ → R} (hbd : ∀ j, B (b (f j)) (b (f j)) = c * d j)
+    {U : LinearMap.BilinForm R (Submodule.span R (Set.range fun j ↦ b (f j)))}
+    (hU : c • U = B.restrict _) :
+    (U.toMatrix (Module.Basis.span (b.linearIndependent.comp f hf))).det = ∏ j, d j := by
+  rw [hb.toMatrix_span_of_smul_eq hf hc hbd hU, Matrix.det_diagonal]
 
 /-- The quadratic form of a bilinear form in an orthogonal basis is isometric to the diagonal
 form of its self-pairings. -/
