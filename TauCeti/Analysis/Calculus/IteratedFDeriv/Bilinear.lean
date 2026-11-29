@@ -113,6 +113,29 @@ theorem ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear_rpow
   B.isBigO_iteratedFDeriv_of_bilinear_of_contDiffAt (ρ₁ := fun i y ↦ ‖y‖ ^ (ℓ - i))
     (ρ₂ := fun i y ↦ ‖y‖ ^ (m - i)) hf hg hn hfn hgn fun _ hi ↦ isBigO_rpow_mul_rpow l ℓ m hi
 
+/-- The Leibniz bound for the top derivative of a bilinear product within a domain, when the
+norms of the derivatives of both factors up to that order have constant bounds. -/
+theorem ContinuousLinearMap.norm_iteratedFDerivWithin_le_of_bilinear_of_forall_le
+    (B : X →L[𝕜] Y →L[𝕜] Z)
+    {D : Set E} (hD : UniqueDiffOn 𝕜 D) {x : E} (hx : x ∈ D)
+    {f : E → X} {g : E → Y} {n : ℕ} (hf : ContDiffOn 𝕜 n f D) (hg : ContDiffOn 𝕜 n g D)
+    {M N : ℝ} (hM : ∀ j ≤ n, ‖iteratedFDerivWithin 𝕜 j f D x‖ ≤ M)
+    (hN : ∀ j ≤ n, ‖iteratedFDerivWithin 𝕜 j g D x‖ ≤ N) :
+    ‖iteratedFDerivWithin 𝕜 n (fun y => B (f y) (g y)) D x‖ ≤ ‖B‖ * 2 ^ n * M * N := by
+  have hM₀ := (norm_nonneg _).trans (hM 0 (Nat.zero_le _))
+  calc
+    _ ≤ ‖B‖ * ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) *
+      ‖iteratedFDerivWithin 𝕜 i f D x‖ * ‖iteratedFDerivWithin 𝕜 (n - i) g D x‖ :=
+      B.norm_iteratedFDerivWithin_le_of_bilinear hf hg hD hx le_rfl
+    _ ≤ ‖B‖ * ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * M * N := by
+      gcongr with i hi
+      · exact hM _ (Finset.mem_range_succ_iff.1 hi)
+      · exact hN _ (Nat.sub_le _ _)
+    _ = ‖B‖ * 2 ^ n * M * N := by
+      simp only [← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow,
+        Nat.cast_ofNat]
+      ring
+
 /-- The Leibniz rule at a point where `f` and `g` are `C^k`, with all derivatives of order at most
 `k` of `f` and `g` there bounded by constants. -/
 theorem ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
@@ -120,18 +143,58 @@ theorem ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
     (hf : ContDiffAt 𝕜 k f x) (hg : ContDiffAt 𝕜 k g x) {M₁ M₂ : ℝ}
     (h₁ : ∀ i ≤ k, ‖iteratedFDeriv 𝕜 i f x‖ ≤ M₁) (h₂ : ∀ i ≤ k, ‖iteratedFDeriv 𝕜 i g x‖ ≤ M₂) :
     ‖iteratedFDeriv 𝕜 k (fun y => B (f y) (g y)) x‖ ≤ ‖B‖ * 2 ^ k * M₁ * M₂ := by
-  refine (B.norm_iteratedFDeriv_le_of_bilinear_of_contDiffAt hf hg le_rfl).trans ?_
-  have hM₁ : 0 ≤ M₁ := (norm_nonneg _).trans (h₁ 0 (Nat.zero_le _))
-  calc ‖B‖ * ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * ‖iteratedFDeriv 𝕜 i f x‖ *
-        ‖iteratedFDeriv 𝕜 (k - i) g x‖
-      ≤ ‖B‖ * ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * M₁ * M₂ := by
-        gcongr with i hi
-        · exact h₁ i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
-        · exact h₂ (k - i) (Nat.sub_le k i)
-    _ = ‖B‖ * 2 ^ k * M₁ * M₂ := by
-        rw [← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose]
-        push_cast
-        ring
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn (m := k) le_rfl (by simp)
+  obtain ⟨v, hv, hgv⟩ := hg.contDiffOn (m := k) le_rfl (by simp)
+  obtain ⟨t, htuv, ht, hxt⟩ := mem_nhds_iff.mp (Filter.inter_mem hu hv)
+  simpa only [iteratedFDerivWithin_of_isOpen _ ht hxt] using
+    B.norm_iteratedFDerivWithin_le_of_bilinear_of_forall_le ht.uniqueDiffOn hxt
+      (hfu.mono (htuv.trans Set.inter_subset_left)) (hgv.mono (htuv.trans Set.inter_subset_right))
+      (fun i hi ↦ by simpa only [iteratedFDerivWithin_of_isOpen _ ht hxt] using h₁ i hi)
+      (fun i hi ↦ by simpa only [iteratedFDerivWithin_of_isOpen _ ht hxt] using h₂ i hi)
+
+/-- The difference of the order-`n` Leibniz derivatives within a domain is bounded by
+`‖B‖ 2ⁿ (δ₁ N + M δ₂)` when the two families of derivative differences have bounds `δ₁` and
+`δ₂`, and the derivatives of `g₁` and `f₂` have bounds `N` and `M` through order `n`. -/
+theorem ContinuousLinearMap.norm_iteratedFDerivWithin_sub_le_of_bilinear
+    (B : X →L[𝕜] Y →L[𝕜] Z) {D : Set E} (hD : UniqueDiffOn 𝕜 D) {x : E} (hx : x ∈ D)
+    {f₁ f₂ : E → X} {g₁ g₂ : E → Y} {n : ℕ}
+    (hf₁ : ContDiffOn 𝕜 n f₁ D) (hf₂ : ContDiffOn 𝕜 n f₂ D)
+    (hg₁ : ContDiffOn 𝕜 n g₁ D) (hg₂ : ContDiffOn 𝕜 n g₂ D) {M N δ₁ δ₂ : ℝ}
+    (hδ₁ : ∀ i ≤ n, ‖iteratedFDerivWithin 𝕜 i f₁ D x - iteratedFDerivWithin 𝕜 i f₂ D x‖ ≤ δ₁)
+    (hN : ∀ i ≤ n, ‖iteratedFDerivWithin 𝕜 i g₁ D x‖ ≤ N)
+    (hM : ∀ i ≤ n, ‖iteratedFDerivWithin 𝕜 i f₂ D x‖ ≤ M)
+    (hδ₂ : ∀ i ≤ n, ‖iteratedFDerivWithin 𝕜 i g₁ D x - iteratedFDerivWithin 𝕜 i g₂ D x‖ ≤ δ₂) :
+    ‖iteratedFDerivWithin 𝕜 n (fun y ↦ B (f₁ y) (g₁ y)) D x -
+      iteratedFDerivWithin 𝕜 n (fun y ↦ B (f₂ y) (g₂ y)) D x‖ ≤
+      ‖B‖ * 2 ^ n * (δ₁ * N + M * δ₂) := by
+  have smooth {v : E → X} {w : E → Y} (hv : ContDiffOn 𝕜 n v D) (hw : ContDiffOn 𝕜 n w D) :
+      ContDiffOn 𝕜 n (fun y ↦ B (v y) (w y)) D :=
+    (B.contDiff.comp_contDiffOn hv).clm_apply hw
+  have hsplit : ((fun y ↦ B (f₁ y) (g₁ y)) - fun y ↦ B (f₂ y) (g₂ y)) =
+      (fun y ↦ B ((f₁ - f₂) y) (g₁ y)) + fun y ↦ B (f₂ y) ((g₁ - g₂) y) := by
+    funext y
+    simp only [Pi.sub_apply, Pi.add_apply, map_sub, sub_apply]
+    abel
+  rw [← iteratedFDerivWithin_sub_apply (smooth hf₁ hg₁ x hx) (smooth hf₂ hg₂ x hx) hD hx,
+    hsplit, iteratedFDerivWithin_add_apply
+      (f := fun y ↦ B ((f₁ - f₂) y) (g₁ y)) (g := fun y ↦ B (f₂ y) ((g₁ - g₂) y))
+      (smooth (hf₁.sub hf₂) hg₁ x hx) (smooth hf₂ (hg₁.sub hg₂) x hx) hD hx]
+  have h₁ := B.norm_iteratedFDerivWithin_le_of_bilinear_of_forall_le (f := f₁ - f₂)
+    hD hx (hf₁.sub hf₂) hg₁
+    (fun i hi ↦ by
+      rw [iteratedFDerivWithin_sub_apply ((hf₁.of_le (by exact_mod_cast hi)) x hx)
+        ((hf₂.of_le (by exact_mod_cast hi)) x hx) hD hx]
+      exact hδ₁ i hi) hN
+  have h₂ := B.norm_iteratedFDerivWithin_le_of_bilinear_of_forall_le (g := g₁ - g₂)
+    hD hx hf₂ (hg₁.sub hg₂)
+    hM (fun i hi ↦ by
+      rw [iteratedFDerivWithin_sub_apply ((hg₁.of_le (by exact_mod_cast hi)) x hx)
+        ((hg₂.of_le (by exact_mod_cast hi)) x hx) hD hx]
+      exact hδ₂ i hi)
+  calc
+    _ ≤ _ := norm_add_le _ _
+    _ ≤ ‖B‖ * 2 ^ n * δ₁ * N + ‖B‖ * 2 ^ n * M * δ₂ := add_le_add h₁ h₂
+    _ = _ := by ring
 
 /-- **The Leibniz rule for differences.** At a point `x`, the `n`-th derivatives of
 `y ↦ B (f₁ y) (g₁ y)` and `y ↦ B (f₂ y) (g₂ y)` differ by at most `‖B‖ 2ⁿ (δ₁ N + M δ₂)` when the
@@ -145,31 +208,13 @@ theorem ContinuousLinearMap.norm_iteratedFDeriv_sub_le_of_bilinear (B : X →L[�
     (hδ₂ : ∀ i ≤ n, ‖iteratedFDeriv 𝕜 i g₁ x - iteratedFDeriv 𝕜 i g₂ x‖ ≤ δ₂) :
     ‖iteratedFDeriv 𝕜 n (fun y ↦ B (f₁ y) (g₁ y)) x -
         iteratedFDeriv 𝕜 n (fun y ↦ B (f₂ y) (g₂ y)) x‖ ≤ ‖B‖ * 2 ^ n * (δ₁ * N + M * δ₂) := by
-  -- `B f₁ g₁ - B f₂ g₂ = B (f₁ - f₂) g₁ + B f₂ (g₁ - g₂)`, and each term obeys the Leibniz bound.
-  have hsplit : ((fun y ↦ B (f₁ y) (g₁ y)) - fun y ↦ B (f₂ y) (g₂ y)) =
-      (fun y ↦ B ((f₁ - f₂) y) (g₁ y)) + fun y ↦ B (f₂ y) ((g₁ - g₂) y) := by
-    funext y
-    simp only [Pi.sub_apply, Pi.add_apply, map_sub, sub_apply]
-    abel
-  have hf : ContDiff 𝕜 n (f₁ - f₂) := hf₁.sub hf₂
-  have hg : ContDiff 𝕜 n (g₁ - g₂) := hg₁.sub hg₂
-  rw [← iteratedFDeriv_sub_apply ((hf₁.continuousLinearMap_comp B).clm_apply hg₁).contDiffAt
-      ((hf₂.continuousLinearMap_comp B).clm_apply hg₂).contDiffAt, hsplit,
-    iteratedFDeriv_add_apply ((hf.continuousLinearMap_comp B).clm_apply hg₁).contDiffAt
-      ((hf₂.continuousLinearMap_comp B).clm_apply hg).contDiffAt]
-  have h₁ := B.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
-    hf.contDiffAt hg₁.contDiffAt (fun i hi ↦ by
-      rw [iteratedFDeriv_sub_apply (hf₁.of_le (by exact_mod_cast hi)).contDiffAt
-        (hf₂.of_le (by exact_mod_cast hi)).contDiffAt]
-      exact hδ₁ i hi) hN
-  have h₂ := B.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
-    hf₂.contDiffAt hg.contDiffAt hM (fun i hi ↦ by
-      rw [iteratedFDeriv_sub_apply (hg₁.of_le (by exact_mod_cast hi)).contDiffAt
-        (hg₂.of_le (by exact_mod_cast hi)).contDiffAt]
-      exact hδ₂ i hi)
-  calc _ ≤ _ := norm_add_le _ _
-    _ ≤ ‖B‖ * 2 ^ n * δ₁ * N + ‖B‖ * 2 ^ n * M * δ₂ := add_le_add h₁ h₂
-    _ = _ := by ring
+  simpa only [iteratedFDerivWithin_univ] using
+    B.norm_iteratedFDerivWithin_sub_le_of_bilinear uniqueDiffOn_univ (Set.mem_univ x)
+      hf₁.contDiffOn hf₂.contDiffOn hg₁.contDiffOn hg₂.contDiffOn
+      (fun i hi ↦ by simpa only [iteratedFDerivWithin_univ] using hδ₁ i hi)
+      (fun i hi ↦ by simpa only [iteratedFDerivWithin_univ] using hN i hi)
+      (fun i hi ↦ by simpa only [iteratedFDerivWithin_univ] using hM i hi)
+      (fun i hi ↦ by simpa only [iteratedFDerivWithin_univ] using hδ₂ i hi)
 
 /-- A first-order Taylor remainder `h τ - h t - (τ - t) h'` of `Cⁿ` maps is `Cⁿ`. -/
 private theorem contDiff_taylor_remainder {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
