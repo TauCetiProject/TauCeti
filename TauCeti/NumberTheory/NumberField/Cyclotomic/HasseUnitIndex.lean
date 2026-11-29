@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Units.HasseUnitIndex
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 
@@ -84,16 +85,11 @@ theorem indexRealUnits_eq_one_of_prime_pow (p a : ℕ) [hp : Fact p.Prime] (K : 
       rintro rfl
       simp at h
     have hζ := IsCyclotomicExtension.zeta_spec (p ^ a) ℚ K
-    let ζ : torsion K := ⟨(hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne _)).unit,
-      (CommGroup.mem_torsion _).mpr
-        ((hζ.toInteger_isPrimitiveRoot.isUnit_unit (NeZero.ne _)).isOfFinOrder (NeZero.ne _))⟩
-    refine TauCeti.NumberField.IsCMField.indexRealUnits_eq_one_of_not_isSquare_abs_norm K ζ ?_
+    refine TauCeti.NumberField.IsCMField.indexRealUnits_eq_one_of_not_isSquare_abs_norm K
+      hζ.toIntegerTorsion ?_
     have hnorm := hζ.sub_one_norm_isPrimePow (hp.out.isPrimePow.pow ha)
       (Polynomial.cyclotomic.irreducible_rat (NeZero.pos _)) h.ne'
-    have hζ' : algebraMap (𝓞 K) K (ζ : (𝓞 K)ˣ) = IsCyclotomicExtension.zeta (p ^ a) ℚ K := by
-      rw [← RingOfIntegers.coe_eq_algebraMap, IsUnit.unit_spec]
-      exact hζ.coe_toInteger
-    rw [hζ', hnorm]
+    rw [hζ.val_toIntegerTorsion, hnorm]
     simpa [Nat.pow_minFac ha, hp.out.minFac_eq, Rat.isSquare_natCast_iff] using
       hp.out.prime.not_isSquare
 
