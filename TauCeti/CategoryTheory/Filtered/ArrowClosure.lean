@@ -196,10 +196,7 @@ theorem mem_cofilteredArrowClosure_iff {a : Arrow C} : a ∈ s.cofilteredArrowCl
 @[simp]
 theorem cofilteredArrowClosure_idem (s : Set (Arrow C)) :
     s.cofilteredArrowClosure.cofilteredArrowClosure = s.cofilteredArrowClosure := by
-  open FirstOrder.Language.Substructure in
-  have h : closure arrowLanguage (closure arrowLanguage s : Set (Arrow C)) =
-      closure arrowLanguage s := closure_eq_of_le Subset.rfl subset_closure
-  exact congrArg SetLike.coe h
+  simp only [cofilteredArrowClosure, FirstOrder.Language.Substructure.closure_eq]
 
 /-- The closure of the empty set of arrows is empty. -/
 @[simp]
