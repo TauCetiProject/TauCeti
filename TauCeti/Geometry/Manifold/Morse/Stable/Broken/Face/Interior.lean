@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
+import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 import TauCeti.Geometry.Manifold.Instances.Sigma
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # The once-broken trajectories form a manifold of codimension one
@@ -21,27 +23,27 @@ trajectories form a manifold of dimension `ind x - ind y - 1`
 boundary `∂L(x, y)` (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary`) is the
 union of the faces, the images of the composition maps `L(x, z) × L(z, y) → L(x, y)`.
 
-This file describes the part of the boundary made of the trajectories broken exactly once, the
-union over the critical points `z` of the interiors of the faces: the concatenations at `z` of an
-unbroken trajectory from `x` to `z` and an unbroken trajectory from `z` to `y`. In every index
-difference:
+This file describes the part of the boundary made of the trajectories broken exactly once
+(`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceFaceInterior`), the union over the
+critical points `z` of the interiors of the faces: the concatenations at `z` of an unbroken
+trajectory from `x` to `z` and an unbroken trajectory from `z` to `y`. In every index difference:
 
 * it is open in the boundary
-  (`IsMorseSmale.isOpen_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`), as a finite union
+  (`IsMorseSmale.isOpen_morseBrokenTrajectorySpaceFaceInterior`), as a finite union
   of the open interiors of the faces
   (`IsMorseSmale.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl`);
 * it is the disjoint union over `z` of the products of the spaces of unbroken trajectories from
   `x` to `z` and from `z` to `y`
-  (`IsMorseSmale.exists_homeomorph_sigma_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`),
+  (`IsMorseSmale.exists_homeomorph_sigma_morseBrokenTrajectorySpaceFaceInterior`),
   since the interior of each face misses every other face
   (`TauCeti.IsAdaptedPseudoGradient.disjoint_range_morseBrokenTrajectorySpaceComp_image`);
 * it is therefore a topological manifold of dimension
   `(ind x - ind z - 1) + (ind z - ind y - 1) = ind x - ind y - 2`
-  (`IsMorseSmale.nonempty_chartedSpace_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`).
+  (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceFaceInterior`).
 
 Its complement in the boundary consists of the trajectories broken at least twice, the corners of
 `L(x, y)`. When `ind x ≤ ind y + 3` there are only finitely many of them
-(`IsMorseSmale.finite_compl_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`): a trajectory
+(`IsMorseSmale.finite_compl_morseBrokenTrajectorySpaceFaceInterior`): a trajectory
 broken twice runs through a chain of critical points whose indices drop by one at each step, and
 each step is one of the finitely many rigid trajectories. So in index difference three the boundary
 of the two-dimensional space `L(x, y)` is a one-dimensional manifold away from finitely many
@@ -56,13 +58,13 @@ the corners; the charts at a corner need the gluing of trajectories broken sever
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `isOpen_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`: the once-broken trajectories are
+* `isOpen_morseBrokenTrajectorySpaceFaceInterior`: the once-broken trajectories are
   open in the boundary.
-* `exists_homeomorph_sigma_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`: they form the
+* `exists_homeomorph_sigma_morseBrokenTrajectorySpaceFaceInterior`: they form the
   disjoint union of the products of the spaces of unbroken trajectories of their two components.
-* `nonempty_chartedSpace_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`: they form a
+* `nonempty_chartedSpace_morseBrokenTrajectorySpaceFaceInterior`: they form a
   manifold of dimension `ind x - ind y - 2`.
-* `finite_compl_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp`: in index difference at most
+* `finite_compl_morseBrokenTrajectorySpaceFaceInterior`: in index difference at most
   three, only finitely many trajectories are broken more than once.
 
 ## References
@@ -101,35 +103,30 @@ variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 
 
 include h hf hc hdense in
 /-- **The once-broken trajectories are open in the boundary.** The concatenations at some critical
-point `z` of two unbroken trajectories form an open subset of the boundary of `L(x, y)`: the
-interior of each face is open, and there are finitely many critical points. -/
-theorem isOpen_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp [Countable ι]
+point `z` of two unbroken trajectories form an open subset of the boundary of `L(x, y)`: they are
+the union of the interiors of the faces, each of which is open. -/
+theorem isOpen_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
     (x y : criticalPoints 𝓘(ℝ, E) f) :
-    IsOpen {w : hX.morseBrokenTrajectorySpaceBoundary c x y | ∃ z,
-      (w : hX.morseBrokenTrajectorySpace c x y) ∈ hX.morseBrokenTrajectorySpaceComp hc x z y ''
-        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ
-          (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)} := by
-  rw [ofPred_exists]
-  refine isOpen_iUnion fun z ↦ ?_
-  convert (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense x z y)
-    |>.isOpen_range using 1
-  ext w
-  rw [mem_ofPred_eq, ← hX.range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc]
-  exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, Subtype.ext hr⟩, fun ⟨r, hr⟩ ↦ ⟨r, congrArg Subtype.val hr⟩⟩
+    IsOpen (hX.morseBrokenTrajectorySpaceFaceInterior hc x y) := by
+  refine isOpen_iff_forall_mem_open.2 fun w hw ↦ ?_
+  obtain ⟨z, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
+  -- `w` lies in the open interior of the face at `z`.
+  have hopen := h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense x z y
+  refine ⟨_, ?_, hopen.isOpen_range, ⟨(⟨a, ha⟩, ⟨b, hb⟩), Subtype.ext hab⟩⟩
+  rintro _ ⟨r, rfl⟩
+  exact (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).2
+    ⟨z, r.1, r.2, r.1.property, r.2.property, rfl⟩
 
 include h hf hc hdense in
 /-- **The once-broken trajectories form a disjoint union of products.** The concatenations at
 some critical point `z` of two unbroken trajectories, a subspace of the boundary of `L(x, y)`, are
 homeomorphic to the disjoint union over `z` of the products of the spaces of unbroken trajectories
 from `x` to `z` and from `z` to `y`, through concatenation at `z`. -/
-theorem exists_homeomorph_sigma_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp
+theorem exists_homeomorph_sigma_morseBrokenTrajectorySpaceFaceInterior
     [Countable ι] (x y : criticalPoints 𝓘(ℝ, E) f) :
     ∃ Φ : (Σ z : criticalPoints 𝓘(ℝ, E) f, ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
         ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ) ≃ₜ
-      {w : hX.morseBrokenTrajectorySpaceBoundary c x y | ∃ z,
-        (w : hX.morseBrokenTrajectorySpace c x y) ∈ hX.morseBrokenTrajectorySpaceComp hc x z y ''
-          ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ
-            (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)},
+      hX.morseBrokenTrajectorySpaceFaceInterior hc x y,
       ∀ r, (((Φ r : hX.morseBrokenTrajectorySpaceBoundary c x y) :
           hX.morseBrokenTrajectorySpace c x y)) =
         hX.morseBrokenTrajectorySpaceComp hc x r.1 y (r.2.1, r.2.2) := by
@@ -157,16 +154,14 @@ theorem exists_homeomorph_sigma_setOf_exists_mem_image_morseBrokenTrajectorySpac
   have hF : IsOpenEmbedding F :=
     .of_continuous_injective_isOpenMap (continuous_sigma fun z ↦ (hopen z).continuous) hinj
       (isOpenMap_sigma.2 fun z ↦ (hopen z).isOpenMap)
-  have hrange : range F = {w : hX.morseBrokenTrajectorySpaceBoundary c x y | ∃ z,
-      (w : hX.morseBrokenTrajectorySpace c x y) ∈ hX.morseBrokenTrajectorySpaceComp hc x z y ''
-        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ
-          (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)} := by
+  have hrange : range F = hX.morseBrokenTrajectorySpaceFaceInterior hc x y := by
     ext w
+    rw [mem_morseBrokenTrajectorySpaceFaceInterior]
     refine ⟨?_, ?_⟩
     · rintro ⟨⟨z, r⟩, rfl⟩
-      exact ⟨z, (r.1, r.2), ⟨r.1.property, r.2.property⟩, rfl⟩
-    · rintro ⟨z, p, ⟨h₁, h₂⟩, hp⟩
-      exact ⟨⟨z, ⟨p.1, h₁⟩, ⟨p.2, h₂⟩⟩, Subtype.ext hp⟩
+      exact ⟨z, r.1, r.2, r.1.property, r.2.property, rfl⟩
+    · rintro ⟨z, a, b, ha, hb, hab⟩
+      exact ⟨⟨z, ⟨a, ha⟩, ⟨b, hb⟩⟩, Subtype.ext hab⟩
   exact ⟨hF.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange), fun r ↦ rfl⟩
 
 /-! ### Charts -/
@@ -194,19 +189,14 @@ private theorem nonempty_chartedSpace_compl_prod_compl [Countable ι]
     (x := x) (y := z) (d := d₁) fun _ ↦ by omega
   obtain ⟨C₂⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
     (x := z) (y := y) (d := d₂) fun _ ↦ by omega
-  -- The product is charted on `ℝ^d₁ × ℝ^d₂`, which is a copy of `ℝ^d`.
-  have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) =
-      Module.finrank ℝ (EuclideanSpace ℝ (Fin d₁) × EuclideanSpace ℝ (Fin d₂)) := by
-    rw [Module.finrank_prod, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin,
-      finrank_euclideanSpace_fin]
-    omega
+  -- The product is charted on `ℝ^(d₁ + d₂)`, which is a copy of `ℝ^d`.
   let := C₁
   let := C₂
-  let : ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (ModelProd (EuclideanSpace ℝ (Fin d₁)) (EuclideanSpace ℝ (Fin d₂))) :=
-    (ContinuousLinearEquiv.ofFinrankEq hdim).toHomeomorph.chartedSpace
-  exact ⟨ChartedSpace.comp (EuclideanSpace ℝ (Fin d))
-    (ModelProd (EuclideanSpace ℝ (Fin d₁)) (EuclideanSpace ℝ (Fin d₂))) _⟩
+  let := prodEuclideanChartedSpace (𝕜 := ℝ) (n := d₁) (m := d₂)
+    (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ)
+    (N := ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)
+  exact ⟨ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin (d₁ + d₂))) _
+    (by simp only [finrank_euclideanSpace_fin]; omega)⟩
 
 include h hf hc hdense in
 /-- **The once-broken trajectories form a manifold of dimension `ind x - ind y - 2`.** For countably
@@ -215,20 +205,20 @@ concatenations at some critical point `z` of two unbroken trajectories, a subspa
 of `L(x, y)`, form a topological manifold modelled on `ℝᵈ`, `d + ind y + 2 = ind x`. It is the
 disjoint union over `z` of products of manifolds of dimensions `ind x - ind z - 1` and
 `ind z - ind y - 1`. When `ind x ≤ ind y + 1` it is empty, and every `d` serves. -/
-theorem nonempty_chartedSpace_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp [Countable ι]
+theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
     {x y : criticalPoints 𝓘(ℝ, E) f} {d : ℕ}
     (hd : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
       d + manifoldMorseIndex 𝓘(ℝ, E) f y + 2 = manifoldMorseIndex 𝓘(ℝ, E) f x) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
-      {w : hX.morseBrokenTrajectorySpaceBoundary c x y | ∃ z,
-        (w : hX.morseBrokenTrajectorySpace c x y) ∈ hX.morseBrokenTrajectorySpaceComp hc x z y ''
-          ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ
-            (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)}) := by
+      (hX.morseBrokenTrajectorySpaceFaceInterior hc x y)) := by
   obtain ⟨Φ, -⟩ :=
-    h.exists_homeomorph_sigma_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp hf hc hdense
-      x y
-  let C (z : criticalPoints 𝓘(ℝ, E) f) := (h.nonempty_chartedSpace_compl_prod_compl hf hc hdense
-    (x := x) (z := z) (y := y) hd).some
+    h.exists_homeomorph_sigma_morseBrokenTrajectorySpaceFaceInterior hf hc hdense x y
+  -- Chart each summand on `ℝ^d`; these instances give the disjoint union its charts
+  -- (`ChartedSpace.sigma`), which `Φ` transports to the once-broken trajectories.
+  let : ∀ z : criticalPoints 𝓘(ℝ, E) f, ChartedSpace (EuclideanSpace ℝ (Fin d))
+      (↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
+        ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ) := fun z ↦
+    (h.nonempty_chartedSpace_compl_prod_compl hf hc hdense hd).some
   exact ⟨Φ.chartedSpace⟩
 
 /-! ### The corners in index difference three -/
@@ -239,13 +229,10 @@ countably many levels, dense between the critical values and none of which is a 
 if `ind x ≤ ind y + 3` then only finitely many points of the boundary of `L(x, y)` are not the
 concatenation of two unbroken trajectories: these corners are concatenations of rigid trajectories
 along chains of critical points whose index drops by one at each step. -/
-theorem finite_compl_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp [Countable ι]
+theorem finite_compl_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
     {x y : criticalPoints 𝓘(ℝ, E) f}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 3) :
-    {w : hX.morseBrokenTrajectorySpaceBoundary c x y | ∃ z,
-      (w : hX.morseBrokenTrajectorySpace c x y) ∈ hX.morseBrokenTrajectorySpaceComp hc x z y ''
-        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ
-          (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)}ᶜ.Finite := by
+    (hX.morseBrokenTrajectorySpaceFaceInterior hc x y)ᶜ.Finite := by
   have := hf.finite_criticalPoints.to_subtype
   have hcrit (z : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 :=
     mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property
@@ -274,13 +261,13 @@ theorem finite_compl_setOf_exists_mem_image_morseBrokenTrajectorySpaceComp [Coun
     exact Set.finite_univ.image _
   -- A point that is not broken exactly once breaks first at `z` and again after `z`.
   intro w hw
-  rw [mem_compl_iff, mem_ofPred_eq, not_exists] at hw
+  rw [mem_compl_iff, mem_morseBrokenTrajectorySpaceFaceInterior] at hw
   obtain ⟨z, a, b, ha, hab⟩ :=
     hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc
       w.property
   have hb : b ∈ hX.morseBrokenTrajectorySpaceBoundary c z y := by
     by_contra hb
-    exact hw z ⟨(a, b), ⟨ha, hb⟩, hab⟩
+    exact hw ⟨z, a, b, ha, hb, hab⟩
   have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   -- A nonempty boundary needs an index drop of at least two.
   have hzy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f z := by
