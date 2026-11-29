@@ -274,6 +274,7 @@ noncomputable def hasseDerivCofactor (f : K[X]) (N ℓ : ℕ) : K[X] →ₗ[K] K
       hasseDeriv ℓ ∘ₗ LinearMap.mulLeft K (f ^ N)
 
 /-- `Polynomial.hasseDerivCofactor f N ℓ B` is `f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N`. -/
+@[simp]
 theorem hasseDerivCofactor_apply (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N := by
   simp [hasseDerivCofactor, div_def]
@@ -297,7 +298,7 @@ theorem pow_mul_hasseDerivCofactor (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
 theorem natDegree_hasseDerivCofactor_le (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     (hasseDerivCofactor f N ℓ B).natDegree ≤ ℓ * f.natDegree + B.natDegree := by
   rcases eq_or_ne (f ^ N) 0 with hN | hN
-  · simp [hasseDerivCofactor_apply, hN]
+  · simp [hN]
   by_cases hG : hasseDerivCofactor f N ℓ B = 0
   · simp [hG]
   have h := congrArg natDegree (pow_mul_hasseDerivCofactor f N ℓ B)

@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.HasseDeriv
-public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.FieldTheory.Finite.Polynomial
 
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Polynomial.LinearFactor
 import TauCeti.Algebra.Polynomial.OfFn
-import TauCeti.FieldTheory.Finite.Polynomial
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
