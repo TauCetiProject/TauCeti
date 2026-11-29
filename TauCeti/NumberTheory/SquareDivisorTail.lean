@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 public import Mathlib.Data.Set.Card
 public import Mathlib.NumberTheory.Divisors
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 
 /-!
 # Square-divisor tails and their multiplicities
@@ -187,11 +188,9 @@ theorem ncard_inter_squareDivisorTail_le_sum (s : Finset A) (Δ : A → ℤ) (M 
       = #{a ∈ s | a ∈ squareDivisorTail Δ M} := by
         rw [← Set.ncard_coe_finset, Finset.coe_filter, Set.inter_def]
         simp only [Finset.mem_coe]
-    _ = ∑ a ∈ s, if a ∈ squareDivisorTail Δ M then 1 else 0 := Finset.card_filter _ _
     _ ≤ ∑ a ∈ s, squareDivisorMultiplicity Δ M a := by
-        refine Finset.sum_le_sum fun a _ ↦ ?_
-        split_ifs with h
-        · exact squareDivisorMultiplicity_pos_iff.mpr h
-        · exact Nat.zero_le _
+        rw [sum_eq_sum_ite_add_card_filter s _ (· ∈ squareDivisorTail Δ M)
+          fun _ _ h ↦ squareDivisorMultiplicity_pos_iff.mpr h]
+        exact Nat.le_add_left _ _
 
 end Finset

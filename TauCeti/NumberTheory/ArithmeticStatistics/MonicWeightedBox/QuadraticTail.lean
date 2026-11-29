@@ -26,11 +26,14 @@ quadratics in the box have a nonzero discriminant divisible by `m^2` for some sq
 (`TauCeti.ncard_monicWeightedBox_two_inter_squareDivisorTail_le`).
 
 Both moduli whose square divides the discriminant strongly or only weakly at every prime factor
-are counted. The second theorem therefore bounds the weak union tail on the nonzero-discriminant
-locus in degree two, for which Bhargava, Shankar and Wang, *Squarefree values of polynomial
-discriminants I*, Invent. Math. 228 (2022), Theorem 1.5(b), give `X^(3 + ε) / M + X^(14/5 + ε)`.
-The first theorem is the degree-two case of the summed tail of their Theorem 4.4, which saves only
-`1 / √M` in general. Here the exponents `3` and `2` and the saving `1 / M` are better.
+are counted. These are elementary degree-two analogues of the tail estimates of Bhargava, Shankar
+and Wang, *Squarefree values of polynomial discriminants I*, Invent. Math. 228 (2022). The second
+theorem bounds the weak union tail on the nonzero-discriminant locus, the quadratic case of their
+Theorem 1.5(b), which in degree two has the shape `X^(3 + ε) / M + X^(14/5 + ε)`. The first theorem
+is the quadratic case of the summed tail of their Theorem 4.4: the bound displayed in (39) saves
+`1 / √M`, while the union bounds of their Theorem 1.5 save `1 / M`. In degree two the elementary
+count gives a saving of `1 / M` for the summed multiplicity itself, with the explicit constants
+`72` and `12`, no `ε`-loss, and an `O(X^2)` remainder.
 
 The argument is elementary. A discriminant in the box has absolute value below `5 X^2`
 (`TauCeti.abs_discr_lt_of_mem_monicWeightedBox_two`), so every counted `m` is at most `⌈3 X⌉`.
@@ -63,22 +66,16 @@ private theorem card_filter_sq_dvd_discrim_le (hX : 1 ≤ X) (a : ℤ) {m : ℕ}
   have hB : (#B : ℝ) ≤ 3 * X ^ 2 := by
     rw [← Set.ncard_coe_finset, ← setOf_abs_intCast_lt_eq_Ioo]
     exact ncard_setOf_abs_intCast_lt_le hX2
-  have hc : -⌈X ^ 2⌉ + 1 ≤ ⌈X ^ 2⌉ := by
-    linarith [Int.one_le_ceil_iff.mpr (by linarith : (0 : ℝ) < X ^ 2)]
   have hq : (0 : ℤ) < (m : ℤ) ^ 2 := by positivity
-  have h := Int.card_Ico_filter_dvd_sub_mul_le (a ^ 2) 4 hq hc
+  have h := Int.card_Ico_filter_dvd_sub_mul_le (a ^ 2) 4 hq (-⌈X ^ 2⌉ + 1) ⌈X ^ 2⌉
   rw [Ico_add_one_left_eq_Ioo] at h
   have h' : (#{b ∈ B | ((m : ℤ) ^ 2) ∣ discrim 1 a b} : ℝ) ≤
-      Int.gcd ((m : ℤ) ^ 2) 4 * (⌈X ^ 2⌉ - (-⌈X ^ 2⌉ + 1)) / (m : ℝ) ^ 2 + 1 := by
-    simp only [discrim, mul_one]
-    exact_mod_cast h
-  have hlen : ⌈X ^ 2⌉ - (-⌈X ^ 2⌉ + 1) = (#B : ℤ) := by
-    rw [show #B = (⌈X ^ 2⌉ - (-⌈X ^ 2⌉ + 1)).toNat by
-      rw [← Int.card_Ico, Ico_add_one_left_eq_Ioo], Int.toNat_of_nonneg (by omega)]
-  replace hlen : ((⌈X ^ 2⌉ : ℝ) - (-⌈X ^ 2⌉ + 1)) = #B := by exact_mod_cast hlen
+      Int.gcd ((m : ℤ) ^ 2) 4 * #B / (m : ℝ) ^ 2 + 1 := by
+    have h'' := (Rat.cast_le (K := ℝ)).mpr h
+    push_cast at h''
+    simpa only [discrim, mul_one] using h''
   have hg : Int.gcd ((m : ℤ) ^ 2) 4 ≤ 4 := Nat.le_of_dvd four_pos (Int.gcd_dvd_natAbs_right ..)
   have hg' : (Int.gcd ((m : ℤ) ^ 2) 4 : ℝ) ≤ 4 := by exact_mod_cast hg
-  rw [hlen] at h'
   refine h'.trans ?_
   rw [div_eq_mul_inv]
   gcongr ?_ * _ + _
@@ -140,29 +137,27 @@ theorem sum_squareDivisorMultiplicity_monicWeightedBox_two_le (M : ℕ) (hX : 1 
   calc ∑ f ∈ S, (squareDivisorMultiplicity discr M f : ℝ)
       ≤ ∑ f ∈ S, (#{m ∈ Ioc M N | ((m : ℕ) : ℤ) ^ 2 ∣ f.discr} : ℝ) :=
         sum_le_sum fun f hf ↦ Nat.cast_le.mpr (squareDivisorMultiplicity_le_card_Ioc (hN f hf))
-    _ = ∑ p ∈ S.image fun f : ℤ[X] ↦ (f.coeff 1, f.coeff 0),
-          (#{m ∈ Ioc M N | ((m : ℕ) : ℤ) ^ 2 ∣ discrim 1 p.1 p.2} : ℝ) := by
-        rw [sum_image]
-        · refine sum_congr rfl fun f hf ↦ ?_
-          obtain ⟨hm, hd, -⟩ := mem_monicWeightedBox.mp (hS f hf)
-          rw [hm.discr_eq_discrim_of_natDegree_eq_two hd]
-        -- A monic quadratic is determined by its two lower coefficients.
-        intro f hf g hg h
-        obtain ⟨hfm, hfd, -⟩ := mem_monicWeightedBox.mp (hS f hf)
-        obtain ⟨hgm, hgd, -⟩ := mem_monicWeightedBox.mp (hS g hg)
-        rw [Prod.mk.injEq] at h
-        rw [← Polynomial.monicOfCoeff_coeff hfm hfd, ← Polynomial.monicOfCoeff_coeff hgm hgd,
-          Polynomial.monicOfCoeff_inj, funext_iff, Fin.forall_fin_two]
-        exact ⟨h.2, h.1⟩
     _ ≤ ∑ p ∈ Ioo (-⌈X⌉) ⌈X⌉ ×ˢ Ioo (-⌈X ^ 2⌉) ⌈X ^ 2⌉,
           (#{m ∈ Ioc M N | ((m : ℕ) : ℤ) ^ 2 ∣ discrim 1 p.1 p.2} : ℝ) := by
-        refine sum_le_sum_of_subset_of_nonneg (fun p hp ↦ ?_) fun _ _ _ ↦ by positivity
-        obtain ⟨f, hf, rfl⟩ := mem_image.mp hp
-        obtain ⟨-, -, hc⟩ := mem_monicWeightedBox.mp (hS f hf)
-        have h₁ := hc 1 one_lt_two
-        have h₀ := hc 0 two_pos
-        rw [mem_product, mem_Ioo_neg_ceil_ceil_iff, mem_Ioo_neg_ceil_ceil_iff]
-        exact ⟨by simpa using h₁, by simpa using h₀⟩
+        refine sum_le_sum_of_injOn (fun f : ℤ[X] ↦ (f.coeff 1, f.coeff 0)) ?_ ?_ ?_
+          fun _ _ _ ↦ by positivity
+        -- A monic quadratic is determined by its two lower coefficients.
+        · intro f hf g hg h
+          obtain ⟨hfm, hfd, -⟩ := mem_monicWeightedBox.mp (hS f hf)
+          obtain ⟨hgm, hgd, -⟩ := mem_monicWeightedBox.mp (hS g hg)
+          rw [Prod.mk.injEq] at h
+          rw [← Polynomial.monicOfCoeff_coeff hfm hfd, ← Polynomial.monicOfCoeff_coeff hgm hgd,
+            Polynomial.monicOfCoeff_inj, funext_iff, Fin.forall_fin_two]
+          exact ⟨h.2, h.1⟩
+        · refine image_subset_iff.mpr fun f hf ↦ ?_
+          obtain ⟨-, -, hc⟩ := mem_monicWeightedBox.mp (hS f hf)
+          have h₁ := hc 1 one_lt_two
+          have h₀ := hc 0 two_pos
+          rw [mem_product, mem_Ioo_neg_ceil_ceil_iff, mem_Ioo_neg_ceil_ceil_iff]
+          exact ⟨by simpa using h₁, by simpa using h₀⟩
+        · intro f hf
+          obtain ⟨hm, hd, -⟩ := mem_monicWeightedBox.mp (hS f hf)
+          rw [hm.discr_eq_discrim_of_natDegree_eq_two hd]
     _ ≤ 72 * X ^ 3 / (M + 1) + 12 * X ^ 2 := sum_card_filter_sq_dvd_discrim_le M hX
 
 /-- At most `72 X^3 / (M + 1) + 12 X^2` monic quadratics `x^2 + a x + b` with `|a| < X` and
