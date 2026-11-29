@@ -340,6 +340,19 @@ theorem derivative_ofStage_eq_zero {h : ℕ} {c : AnalyticStage p h E}
     simp [hc]
   rw [derivative_ofStage, hc', map_zero]
 
+/-- Differentiation vanishes on the inclusion of locally constant functions. -/
+@[simp]
+theorem derivative_ofLocallyConstant (hpE : IsSMulRegular E (p : ℤ_[p]))
+    (f : LocallyConstant ℤ_[p] E) :
+    derivative 𝕜 (ofLocallyConstant 𝕜 hpE f) = 0 := by
+  obtain ⟨h, c, hc⟩ := exists_eval_ofStage_polynomial_zero 𝕜 f
+  have hf : ofLocallyConstant 𝕜 hpE f = ofStage 𝕜 h c.val := by
+    apply eval_injective 𝕜 hpE
+    simpa only [eval_ofLocallyConstant] using hc.symm
+  rw [hf]
+  exact derivative_ofStage_eq_zero 𝕜 fun a n ↦
+    (mem_polynomialSubmodule 𝕜 c.val).mp c.property a (n + 1) (Nat.zero_lt_succ n)
+
 section Kernel
 
 variable {K : Type*} [Field K] [Module K E] [ContinuousConstSMul K E]
@@ -367,6 +380,20 @@ theorem derivative_eq_zero_iff_isLocallyConstant [CharZero K] (f : LocallyAnalyt
     obtain ⟨h, c, rfl⟩ := exists_ofStage_polynomial_zero_of_isLocallyConstant K hpE hf
     rw [derivative_ofStage, (AnalyticStage.derivative_eq_zero_iff K c.val).mpr c.property,
       map_zero]
+
+/-- The locally constant inclusion followed by differentiation is exact. -/
+theorem exact_ofLocallyConstant_derivative [CharZero K] (hpE : IsSMulRegular E (p : ℤ_[p])) :
+    Function.Exact (ofLocallyConstant K hpE) (derivative (p := p) (E := E) K) := by
+  intro f
+  rw [derivative_eq_zero_iff_isLocallyConstant]
+  constructor
+  · intro hf
+    refine ⟨⟨eval K f, hf⟩, ?_⟩
+    apply eval_injective K hpE
+    ext x
+    simp
+  · rintro ⟨g, rfl⟩
+    simpa using g.isLocallyConstant
 
 end Kernel
 

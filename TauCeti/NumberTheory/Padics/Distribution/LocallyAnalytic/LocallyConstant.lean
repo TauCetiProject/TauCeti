@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic
-public import Mathlib.Topology.LocallyConstant.Algebra
+public import Mathlib.Topology.ContinuousMap.LocallyConstant
 
 import TauCeti.NumberTheory.Padics.QuotientTower
 
@@ -64,12 +64,9 @@ p-regular coefficients. -/
 noncomputable def ofLocallyConstant (hpE : IsSMulRegular E (p : ℤ_[p])) :
     LocallyConstant ℤ_[p] E →ₗ[S] LocallyAnalytic p S E :=
   let e := LinearEquiv.ofInjective (eval S) (eval_injective S hpE)
-  let L : LocallyConstant ℤ_[p] E →ₗ[S] (eval (p := p) (E := E) S).range :=
-    { toFun f := ⟨f.toContinuousMap, by
-        obtain ⟨h, c, hc⟩ := exists_eval_ofStage_polynomial_zero S f
-        exact ⟨ofStage S h c.val, hc⟩⟩
-      map_add' f g := by ext; rfl
-      map_smul' a f := by ext; rfl }
+  let L := (LocallyConstant.toContinuousMapLinearMap S).codRestrict (eval S).range fun f ↦ by
+    obtain ⟨h, c, hc⟩ := exists_eval_ofStage_polynomial_zero S f
+    exact ⟨ofStage S h c.val, hc⟩
   e.symm.toLinearMap.comp L
 
 /-- The locally analytic inclusion evaluates to the original locally constant function. -/
@@ -77,8 +74,7 @@ noncomputable def ofLocallyConstant (hpE : IsSMulRegular E (p : ℤ_[p])) :
 theorem eval_ofLocallyConstant (hpE : IsSMulRegular E (p : ℤ_[p]))
     (f : LocallyConstant ℤ_[p] E) :
     eval S (ofLocallyConstant S hpE f) = f.toContinuousMap := by
-  exact congrArg Subtype.val
-    ((LinearEquiv.ofInjective (eval S) (eval_injective S hpE)).apply_symm_apply _)
+  simp [ofLocallyConstant, LinearEquiv.ofInjective_symm_apply]
 
 /-- The linear inclusion of locally constant functions is injective. -/
 theorem ofLocallyConstant_injective (hpE : IsSMulRegular E (p : ℤ_[p])) :
