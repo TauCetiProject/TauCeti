@@ -328,6 +328,17 @@ theorem continuous_archWeight (χ : Grossencharacter K 𝔪) : Continuous χ.arc
   simpa only [funext χ.archWeight_eq_infinityType] using
     χ.toHeckeCharacter.infinityType.continuous_archWeight
 
+/-- On any bounded surface set, `χ.archWeight` is uniformly bounded in norm. -/
+theorem exists_archWeight_le_on_surface (χ : Grossencharacter K 𝔪)
+    {D : Set (realSpace K)} (hD : Bornology.IsBounded D) :
+    ∃ W : ℝ, 0 ≤ W ∧ ∀ x : normOneSurface K, (x : realSpace K) ∈ D →
+      ‖(χ.archWeight (x : realSpace K) : ℂ)‖ ≤ W := by
+  obtain ⟨S, hS, hsub⟩ := exists_isCompact_superset_preimage hD
+  obtain ⟨W, hW⟩ := hS.exists_bound_of_continuousOn
+    (Complex.continuous_ofReal.comp
+      (χ.continuous_archWeight.comp continuous_subtypeVal)).continuousOn
+  exact ⟨max W 0, le_max_right _ _, fun x hx ↦ (hW x (hsub hx)).trans (le_max_left _ _)⟩
+
 /-- **Radial scaling of `archWeight`** (Neukirch VII (8.3)): for `0 ≤ t`, scaling by
 `surfaceScale x t` multiplies `archWeight x` by `t ^ (Tr(p) / (2 [K : ℚ]))`. -/
 theorem archWeight_surfaceScale (χ : Grossencharacter K 𝔪) (x : realSpace K) {t : ℝ}

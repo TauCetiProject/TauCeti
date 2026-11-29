@@ -82,6 +82,13 @@ theorem heckeScale_primitive (χ : Grossencharacter K 𝔪) :
     χ.primitive.heckeScale = χ.heckeScale :=
   heckeScale_congr χ.toHeckeCharacter_primitive
 
+/-- Inverting the underlying Hecke character preserves `heckeScale`. -/
+theorem heckeScale_of_toHeckeCharacter_eq_inv {χ : Grossencharacter K 𝔪}
+    {ψ : Grossencharacter K 𝔫} (h : ψ.toHeckeCharacter = χ.toHeckeCharacter⁻¹) :
+    ψ.heckeScale = χ.heckeScale := by
+  funext J
+  rw [heckeScale_def, heckeScale_def, h, HeckeCharacter.finiteConductor_inv]
+
 open scoped Classical in
 /-- The scale-independent normalization prefactor in `Grossencharacter.heckeMellinKernel`,
 combining `2 ^ r₂ / w` with the complex-place harmonic factor `2 ^ (-∑_{w complex} P_w / 2)`. -/
@@ -110,6 +117,20 @@ theorem mellinPrefactor_primitive (χ : Grossencharacter K 𝔪) :
     χ.primitive.mellinPrefactor = χ.mellinPrefactor :=
   mellinPrefactor_congr χ.toHeckeCharacter_primitive
 
+/-- Inverting the underlying Hecke character preserves `mellinPrefactor`. -/
+theorem mellinPrefactor_of_toHeckeCharacter_eq_inv {χ : Grossencharacter K 𝔪}
+    {ψ : Grossencharacter K 𝔫} (h : ψ.toHeckeCharacter = χ.toHeckeCharacter⁻¹) :
+    ψ.mellinPrefactor = χ.mellinPrefactor := by
+  simp only [mellinPrefactor_def, harmonicExponent_of_toHeckeCharacter_eq_inv h]
+
+open scoped Classical in
+/-- When `harmonicDegree` vanishes, `χ.mellinPrefactor` reduces to `2 ^ r₂ / w`. -/
+@[simp]
+theorem mellinPrefactor_of_harmonicDegree_eq_zero {χ : Grossencharacter K 𝔪}
+    (h : χ.harmonicDegree = 0) :
+    χ.mellinPrefactor = (2 : ℂ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℂ) := by
+  simp [mellinPrefactor_def, χ.harmonicExponent_eq_zero_of_harmonicDegree_eq_zero h]
+
 open scoped Classical in
 /-- The full normalization factor in `Grossencharacter.heckeMellinKernel`, multiplying
 `χ.mellinPrefactor` by `χ.heckeScale J ^ (-Tr(p) / (2 [K : ℚ]))`. -/
@@ -136,6 +157,22 @@ theorem mellinFactor_congr {χ : Grossencharacter K 𝔪} {ψ : Grossencharacter
 theorem mellinFactor_primitive (χ : Grossencharacter K 𝔪) :
     χ.primitive.mellinFactor = χ.mellinFactor :=
   mellinFactor_congr χ.toHeckeCharacter_primitive
+
+/-- Inverting the underlying Hecke character preserves `mellinFactor`. -/
+theorem mellinFactor_of_toHeckeCharacter_eq_inv {χ : Grossencharacter K 𝔪}
+    {ψ : Grossencharacter K 𝔫} (h : ψ.toHeckeCharacter = χ.toHeckeCharacter⁻¹) :
+    ψ.mellinFactor = χ.mellinFactor := by
+  funext J
+  simp only [mellinFactor_def, mellinPrefactor_of_toHeckeCharacter_eq_inv h,
+    heckeScale_of_toHeckeCharacter_eq_inv h, harmonicDegree_of_toHeckeCharacter_eq_inv h]
+
+open scoped Classical in
+/-- When `harmonicDegree` vanishes, `χ.mellinFactor J` reduces to `χ.mellinPrefactor`. -/
+@[simp]
+theorem mellinFactor_of_harmonicDegree_eq_zero {χ : Grossencharacter K 𝔪}
+    (h : χ.harmonicDegree = 0) (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    χ.mellinFactor J = χ.mellinPrefactor := by
+  simp [mellinFactor_def, h]
 
 /-- Hecke's Mellin kernel for a fractional ideal, obtained by averaging its twisted theta series
 over the surface parameter and retaining the radial parameter. -/
@@ -210,16 +247,6 @@ private theorem archWeight_mul_heckeTheta_sub_surfaceScale (χ : Grossencharacte
   rw [χ.archWeight_surfaceScale (x : realSpace K) ht, Complex.ofReal_mul, mul_left_comm]
   ring
 
-private theorem exists_archWeight_le_on_surface (χ : Grossencharacter K 𝔪)
-    {D : Set (realSpace K)} (hD : Bornology.IsBounded D) :
-    ∃ W : ℝ, 0 ≤ W ∧ ∀ x : normOneSurface K, (x : realSpace K) ∈ D →
-      ‖(χ.archWeight (x : realSpace K) : ℂ)‖ ≤ W := by
-  obtain ⟨S, hS, hsub⟩ := exists_isCompact_superset_preimage hD
-  obtain ⟨W, hW⟩ := hS.exists_bound_of_continuousOn
-    (Complex.continuous_ofReal.comp
-      (χ.continuous_archWeight.comp continuous_subtypeVal)).continuousOn
-  exact ⟨max W 0, le_max_right _ _, fun x hx ↦ (hW x (hsub hx)).trans (le_max_left _ _)⟩
-
 /-- For a bounded surface set `D` and `0 < t`, `(χ.archWeight x : ℂ) * χ.heckeTheta J
 (surfaceScale x t)` is integrable over `Subtype.val ⁻¹' D` with respect to `surfaceHaar K`. -/
 theorem integrableOn_archWeight_mul_heckeTheta_surfaceScale (χ : Grossencharacter K 𝔪)
@@ -252,6 +279,42 @@ theorem continuousOn_heckeMellinKernel (χ : Grossencharacter K 𝔪)
     (χ.continuousAt_heckeTheta J) hD (χ.heckeScale_pos J)
 
 open scoped Classical in
+private theorem rpow_mul_mellinFactor_mul_integral_archWeight (χ : Grossencharacter K 𝔪)
+    (D : Set (realSpace K)) (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (g : normOneSurface K → ℂ) {u : ℝ} (hu : 0 ≤ u) :
+    (u : ℂ) ^ ((χ.harmonicDegree : ℂ) / (2 * Module.finrank ℚ K)) *
+        (χ.mellinFactor J * ∫ x in Subtype.val ⁻¹' D,
+          (χ.archWeight (x : realSpace K) : ℂ) * g x ∂surfaceHaar K) =
+      χ.mellinPrefactor *
+        ∫ x in Subtype.val ⁻¹' D,
+          (χ.archWeight (surfaceScale (x : realSpace K) (u / χ.heckeScale J)) : ℂ) *
+            g x ∂surfaceHaar K := by
+  set lam := χ.heckeScale J
+  have hlam : 0 < lam := χ.heckeScale_pos J
+  set e : ℝ := (χ.harmonicDegree : ℝ) / (2 * Module.finrank ℚ K)
+  have he_cast : ((χ.harmonicDegree : ℂ) / (2 * Module.finrank ℚ K)) = (e : ℂ) := by
+    simp [e]
+  have hpow : (u : ℂ) ^ (e : ℂ) * ((lam ^ (-e) : ℝ) : ℂ) =
+      ((u / lam : ℝ) : ℂ) ^ (e : ℂ) := by
+    rw [← Complex.ofReal_cpow hu, ← Complex.ofReal_cpow (div_nonneg hu hlam.le),
+      ← Complex.ofReal_mul, Real.rpow_neg hlam.le, ← div_eq_mul_inv, Real.div_rpow hu hlam.le]
+  have hscale (x : normOneSurface K) :
+      (χ.archWeight (surfaceScale (x : realSpace K) (u / lam)) : ℂ) * g x =
+        (((u / lam : ℝ) : ℂ) ^ (e : ℂ)) * ((χ.archWeight (x : realSpace K) : ℂ) * g x) := by
+    rw [χ.archWeight_surfaceScale (x : realSpace K) (div_nonneg hu hlam.le), Complex.ofReal_mul,
+      ← Complex.ofReal_cpow (div_nonneg hu hlam.le), mul_comm ((χ.archWeight _ : ℂ)), mul_assoc]
+  rw [mellinFactor_def, he_cast, show -(χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ)) =
+    -e by simp [e, neg_div]]
+  simp_rw [hscale]
+  rw [integral_const_mul]
+  calc (u : ℂ) ^ (e : ℂ) * (χ.mellinPrefactor * ((lam ^ (-e) : ℝ) : ℂ) *
+        ∫ x in Subtype.val ⁻¹' D, (χ.archWeight (x : realSpace K) : ℂ) * g x ∂surfaceHaar K)
+      = χ.mellinPrefactor * (((u : ℂ) ^ (e : ℂ) * ((lam ^ (-e) : ℝ) : ℂ)) *
+          ∫ x in Subtype.val ⁻¹' D, (χ.archWeight (x : realSpace K) : ℂ) * g x ∂surfaceHaar K) := by
+        ring
+    _ = _ := by rw [hpow]
+
+open scoped Classical in
 /-- Multiplying `χ.heckeMellinKernel D J u` by `u ^ (Tr(p) / (2n))` absorbs the `heckeScale`
 factor into `χ.archWeight (surfaceScale x (u / χ.heckeScale J))`. -/
 theorem heckeMellinKernel_eq_integral_archWeight_surfaceScale (χ : Grossencharacter K 𝔪)
@@ -263,40 +326,9 @@ theorem heckeMellinKernel_eq_integral_archWeight_surfaceScale (χ : Grossenchara
           (χ.archWeight (surfaceScale (x : realSpace K) (u / χ.heckeScale J)) : ℂ) *
             χ.heckeTheta J (surfaceScale (x : realSpace K) (u / χ.heckeScale J))
               ∂surfaceHaar K := by
-  set lam := χ.heckeScale J
-  have hlam : 0 < lam := χ.heckeScale_pos J
-  set e : ℝ := (χ.harmonicDegree : ℝ) / (2 * Module.finrank ℚ K)
-  have he_cast : ((χ.harmonicDegree : ℂ) / (2 * Module.finrank ℚ K)) = (e : ℂ) := by
-    simp [e]
-  have hpow : (u : ℂ) ^ (e : ℂ) * ((lam ^ (-e) : ℝ) : ℂ) =
-      ((u / lam : ℝ) : ℂ) ^ (e : ℂ) := by
-    rw [← Complex.ofReal_cpow hu, ← Complex.ofReal_cpow (div_nonneg hu hlam.le),
-      ← Complex.ofReal_mul, Real.rpow_neg hlam.le, ← div_eq_mul_inv, Real.div_rpow hu hlam.le]
-  have hscale (x : normOneSurface K) :
-      (χ.archWeight (surfaceScale (x : realSpace K) (u / lam)) : ℂ) =
-        (((u / lam : ℝ) : ℂ) ^ (e : ℂ)) * (χ.archWeight (x : realSpace K) : ℂ) := by
-    rw [χ.archWeight_surfaceScale (x : realSpace K) (div_nonneg hu hlam.le), Complex.ofReal_mul,
-      ← Complex.ofReal_cpow (div_nonneg hu hlam.le), mul_comm]
-  have hRHS :
-      ∫ x in Subtype.val ⁻¹' D,
-          (χ.archWeight (surfaceScale (x : realSpace K) (u / lam)) : ℂ) *
-            χ.heckeTheta J (surfaceScale (x : realSpace K) (u / lam)) ∂surfaceHaar K =
-        ((u / lam : ℝ) : ℂ) ^ (e : ℂ) * ∫ x in Subtype.val ⁻¹' D,
-          (χ.archWeight (x : realSpace K) : ℂ) *
-            χ.heckeTheta J (surfaceScale (x : realSpace K) (u / lam)) ∂surfaceHaar K := by
-    simp_rw [hscale, mul_assoc]
-    exact integral_const_mul _ _
-  have hneg : -(χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ)) = -e := by
-    simp [e, neg_div]
-  rw [heckeMellinKernel_def, mellinFactor_def, he_cast, hRHS, hneg]
-  calc (u : ℂ) ^ (e : ℂ) * (χ.mellinPrefactor * ((lam ^ (-e) : ℝ) : ℂ) *
-        ∫ x in Subtype.val ⁻¹' D, (χ.archWeight (x : realSpace K) : ℂ) *
-          χ.heckeTheta J (surfaceScale (x : realSpace K) (u / lam)) ∂surfaceHaar K)
-      = χ.mellinPrefactor * (((u : ℂ) ^ (e : ℂ) * ((lam ^ (-e) : ℝ) : ℂ)) *
-          ∫ x in Subtype.val ⁻¹' D, (χ.archWeight (x : realSpace K) : ℂ) *
-            χ.heckeTheta J (surfaceScale (x : realSpace K) (u / lam)) ∂surfaceHaar K) := by
-        ring
-    _ = _ := by rw [hpow]
+  rw [heckeMellinKernel_def]
+  exact rpow_mul_mellinFactor_mul_integral_archWeight χ D J
+    (fun x ↦ χ.heckeTheta J (surfaceScale (x : realSpace K) (u / χ.heckeScale J))) hu
 
 open scoped Classical in
 /-- Subtracting the constant term from `χ.heckeMellinKernel D J` shifts `χ.heckeTheta J`
@@ -319,10 +351,8 @@ theorem heckeMellinKernel_sub_eq_integral (χ : Grossencharacter K 𝔪)
     rcases χ.heckeEpsilon_eq_zero_or_eq_one with h | h
     · simp [h]
     have hdeg := (χ.heckeEpsilon_eq_one_iff.mp h).2
-    simp only [mellinFactor_def, mellinPrefactor_def, hdeg,
-      χ.harmonicExponent_eq_zero_of_harmonicDegree_eq_zero hdeg, Nat.cast_zero,
-      Finset.sum_const_zero, neg_zero, zero_div, Real.rpow_zero, Complex.ofReal_one,
-      mul_one, h, one_mul]
+    simp only [mellinFactor_of_harmonicDegree_eq_zero hdeg,
+      mellinPrefactor_of_harmonicDegree_eq_zero hdeg, h, one_mul, mul_one]
   have hfin := surfaceHaar_preimage_lt_top hD
   have hInt := χ.integrableOn_archWeight_mul_heckeTheta_surfaceScale hD
     J (div_pos hu (χ.heckeScale_pos J))
@@ -338,26 +368,27 @@ theorem heckeMellinKernel_sub_eq_integral_scaled (χ : Grossencharacter K 𝔪)
     (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {D : Set (realSpace K)} (hD : IsUnitFundamentalDomain K D)
     {u : ℝ} (hu : 0 < u) :
     χ.heckeMellinKernel D J u - χ.heckeEpsilon * mellinConstant K =
-      ((2 : ℂ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℂ) *
-        ((2 : ℝ) ^ (-(∑ w : {w : InfinitePlace K // w.IsComplex},
-          (χ.harmonicExponent w : ℝ)) / 2) : ℝ) *
-        (u ^ (-(χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ))) : ℝ)) *
+      χ.mellinPrefactor *
+        ((u ^ (-(χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ))) : ℝ) : ℂ) *
         ∫ x in Subtype.val ⁻¹' D,
           (χ.archWeight (surfaceScale (x : realSpace K) (u / χ.heckeScale J)) : ℂ) *
           (χ.heckeTheta J (surfaceScale (x : realSpace K) (u / χ.heckeScale J)) - χ.heckeEpsilon)
           ∂surfaceHaar K := by
   let q : ℝ := (χ.harmonicDegree : ℝ) / (2 * (Module.finrank ℚ K : ℝ))
-  have hscale := χ.heckeScale_pos J
+  have hnorm := rpow_mul_mellinFactor_mul_integral_archWeight χ D J
+    (fun x ↦ χ.heckeTheta J (surfaceScale (x : realSpace K) (u / χ.heckeScale J)) - χ.heckeEpsilon)
+    hu.le
+  have hinv : ((u ^ (-q) : ℝ) : ℂ) * (u : ℂ) ^ ((χ.harmonicDegree : ℂ) / (2 * Module.finrank ℚ K)) =
+      1 := by
+    have hq : ((χ.harmonicDegree : ℂ) / (2 * Module.finrank ℚ K)) = (q : ℂ) := by simp [q]
+    rw [hq, Complex.ofReal_cpow hu.le, Complex.ofReal_neg,
+      ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hu.ne'), neg_add_cancel, Complex.cpow_zero]
+  have hmul := congrArg (((u ^ (-q) : ℝ) : ℂ) * ·) hnorm
+  rw [← mul_assoc, hinv, one_mul] at hmul
   rw [coe_mellinConstant_eq_mul_surfaceHaar_real hD,
-    heckeMellinKernel_sub_eq_integral χ J hD.isBounded hu]
-  simp_rw [archWeight_mul_heckeTheta_sub_surfaceScale χ J _ (div_nonneg hu.le hscale.le)]
-  rw [integral_const_mul, ← mul_assoc]
-  congr 1
-  have hpow : u ^ (-q) * (u / χ.heckeScale J) ^ q = χ.heckeScale J ^ (-q) := by
-    rw [Real.div_rpow hu.le hscale.le, Real.rpow_neg hu.le, Real.rpow_neg hscale.le,
-      ← mul_div_assoc, inv_mul_cancel₀ (Real.rpow_pos_of_pos hu q).ne', one_div]
-  simp only [mellinFactor_def, mellinPrefactor_def, q, neg_div, mul_assoc, ← Complex.ofReal_mul,
-    hpow]
+    heckeMellinKernel_sub_eq_integral χ J hD.isBounded hu, hmul]
+  simp only [q, neg_div]
+  ring
 
 open scoped Classical in
 /-- Over a bounded surface set `D`, `χ.heckeMellinKernel D J` tends to

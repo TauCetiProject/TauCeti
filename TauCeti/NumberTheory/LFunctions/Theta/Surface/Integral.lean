@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Theta.Surface.Haar
 import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
+import Mathlib.MeasureTheory.Integral.Asymptotics
 
 /-!
 # Integrability, continuity, and decay of surface integrals
@@ -118,24 +119,20 @@ theorem exists_norm_mul_integral_surfaceScale_sub_le
   obtain ⟨c, hc, C, _, h⟩ := hg
   let F : ℝ → ℂ := fun t ↦ A * ∫ x in S,
     w x * (g (surfaceScale (x : realSpace K) t) - ε) ∂surfaceHaar K
-  have hO : F =O[atTop] fun t ↦ Real.exp (-c * t ^ n) := by
-    refine Asymptotics.IsBigO.of_bound (‖A‖ * (W * C * (surfaceHaar K).real S)) ?_
-    filter_upwards [h] with t ht
-    have hnorm (x : normOneSurface K) (hx : x ∈ S) :
-        ‖w x * (g (surfaceScale (x : realSpace K) t) - ε)‖ ≤ W * C * Real.exp (-c * t ^ n) := by
-      rw [norm_mul]
-      calc ‖w x‖ * ‖g (surfaceScale (x : realSpace K) t) - ε‖
-          ≤ W * (C * Real.exp (-c * t ^ n)) :=
-            mul_le_mul (hWx x hx) (ht x ⟨hx, x.property⟩) (norm_nonneg _) hW
-        _ = W * C * Real.exp (-c * t ^ n) := by ring
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    dsimp only [F]
-    rw [norm_mul]
-    calc ‖A‖ * ‖∫ x in S, w x * (g (surfaceScale (x : realSpace K) t) - ε) ∂surfaceHaar K‖
-        ≤ ‖A‖ * (W * C * Real.exp (-c * t ^ n) * (surfaceHaar K).real S) :=
-          mul_le_mul_of_nonneg_left (norm_setIntegral_le_of_norm_le_const hfin hnorm)
-            (norm_nonneg _)
-      _ = ‖A‖ * (W * C * (surfaceHaar K).real S) * Real.exp (-c * t ^ n) := by ring
+  have hOIntegrand :
+      (fun p : normOneSurface K × ℝ ↦
+        w p.1 * (g (surfaceScale (p.1 : realSpace K) p.2) - ε)) =O[𝓟 S ×ˢ atTop]
+        ((fun t ↦ Real.exp (-c * t ^ n)) ∘ Prod.snd) := by
+    refine Asymptotics.IsBigO.of_bound (W * C) ?_
+    filter_upwards [Filter.mem_prod_iff.mpr
+      ⟨S, Filter.mem_principal_self S, _, h, fun _ hp ↦ hp⟩] with p ⟨hx, ht⟩
+    rw [Function.comp_apply, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    calc ‖w p.1‖ * ‖g (surfaceScale (p.1 : realSpace K) p.2) - ε‖
+        ≤ W * (C * Real.exp (-c * p.2 ^ n)) :=
+          mul_le_mul (hWx p.1 hx) (ht p.1 ⟨hx, p.1.property⟩) (norm_nonneg _) hW
+      _ = W * C * Real.exp (-c * p.2 ^ n) := by ring
+  have hO : F =O[atTop] fun t ↦ Real.exp (-c * t ^ n) :=
+    (hOIntegrand.set_integral_isBigO hfin).const_mul_left A
   obtain ⟨C', hC', hbound⟩ := (isBigO_comp_div_exp_neg_mul_rpow hlam hO).exists_nonneg
   refine ⟨c / lam ^ n, by positivity, C', hC', ?_⟩
   filter_upwards [hbound.bound] with u hu
