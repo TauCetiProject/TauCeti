@@ -37,9 +37,10 @@ The file develops the general weak set integral: uniqueness through scalar tests
 restriction of the measure, change of the tests along a bounded linear map, functoriality along a
 bounded linear map `T : X → W` through the restricted adjoint, its value at an indicator vector, and
 agreement with the Bochner set integral for Bochner-integrable `f`. The Dunford and weak-star set
-integrals inherit linearity, invariance under almost-everywhere equality, finite and countable
-additivity in the set, invariance under null changes of the set and restriction of the measure from
-it, and both are functorial along bounded linear maps (`TauCeti.dunfordSetIntegral_comp_left`,
+integrals inherit uniqueness through scalar tests, linearity, invariance under almost-everywhere
+equality, vanishing on the empty set, finite and countable additivity in the set, invariance under
+null changes of the set and restriction of the measure from it, and both are functorial along
+bounded linear maps (`TauCeti.dunfordSetIntegral_comp_left`,
 `TauCeti.weakStarSetIntegral_comp_left`).
 
 ## References
@@ -114,16 +115,9 @@ theorem eq_weakSetIntegral_iff {φ : StrongDual 𝕜 Y} :
 `T_f : Y → L¹(μ)`. -/
 theorem norm_weakSetIntegral_le :
     ‖weakSetIntegral f ι hf A‖ ≤
-      ‖scalarEvalLp f ι fun y ↦ memLp_one_iff_integrable.2 (hf y)‖ := by
-  set T := scalarEvalLp f ι fun y ↦ memLp_one_iff_integrable.2 (hf y)
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_
-  calc ‖weakSetIntegral f ι hf A y‖ = ‖∫ s in A, T y s ∂μ‖ := by
-        rw [weakSetIntegral_apply_eq_setIntegral_scalarEvalLp]
-    _ ≤ ∫ s in A, ‖T y s‖ ∂μ := norm_integral_le_integral_norm _
-    _ ≤ ∫ s, ‖T y s‖ ∂μ :=
-        setIntegral_le_integral (L1.integrable_coeFn _).norm (.of_forall fun _ ↦ norm_nonneg _)
-    _ = ‖T y‖ := (L1.norm_eq_integral_norm _).symm
-    _ ≤ ‖T‖ * ‖y‖ := T.le_opNorm y
+      ‖scalarEvalLp f ι fun y ↦ memLp_one_iff_integrable.2 (hf y)‖ :=
+  (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
+    (mul_le_of_le_one_left (norm_nonneg _) (L1.norm_setIntegralCLM_le A))
 
 /-- The weak set integral over `A` only depends on the scalar tests up to almost-everywhere
 equality on `A`. -/
@@ -144,6 +138,12 @@ theorem weakSetIntegral_congr_set (hAB : A =ᵐ[μ] B) :
     weakSetIntegral f ι hf A = weakSetIntegral f ι hf B := by
   ext y
   simpa using setIntegral_congr_set hAB
+
+/-- The weak set integral over the empty set vanishes. -/
+@[simp]
+theorem weakSetIntegral_empty : weakSetIntegral f ι hf ∅ = 0 := by
+  ext y
+  simp
 
 /-- The weak set integral of the zero function vanishes. -/
 @[simp]
@@ -218,6 +218,17 @@ theorem weakSetIntegral_indicator_const_apply (hB : MeasurableSet B) (x : X)
     by_cases hs : s ∈ B <;> simp [hs]
   rw [weakSetIntegral_apply, h, integral_indicator_const _ hB, measureReal_restrict_apply hB,
     inter_comm, RCLike.real_smul_eq_coe_mul]
+
+/-- The weak set integral of the indicator vector `𝟙_B x` of a measurable set `B` of finite measure
+takes the value `μ(A ∩ B) ι y (x)` at the test `y`; here the integrability of the scalar tests is
+derived from `μ B < ∞`. -/
+theorem weakSetIntegral_indicator_const_apply_of_measure_lt_top (hB : MeasurableSet B)
+    (hμB : μ B < ∞) (x : X) (y : Y) :
+    weakSetIntegral (μ := μ) (B.indicator fun _ ↦ x) ι
+        (fun y ↦ ((integrableOn_const (C := ι y x) hμB.ne).integrable_indicator hB).congr
+          (.of_forall fun s ↦ by by_cases hs : s ∈ B <;> simp [hs])) A y =
+      μ.real (A ∩ B) * ι y x :=
+  weakSetIntegral_indicator_const_apply hB x _ y
 
 /-- For a function that is Bochner integrable on `A`, the weak set integral at the test `y` is the
 value of `ι y` at the Bochner set integral over `A`. -/
@@ -304,6 +315,19 @@ theorem dunfordSetIntegral_eq_weakSetIntegral (hf : WeaklyIntegrable 𝕜 f μ) 
 @[simp]
 theorem dunfordSetIntegral_apply (hf : WeaklyIntegrable 𝕜 f μ) (A : Set S)
     (x' : StrongDual 𝕜 X) : dunfordSetIntegral f hf A x' = ∫ s in A, x' (f s) ∂μ := by
+  simp [dunfordSetIntegral_eq_weakSetIntegral]
+
+/-- **Uniqueness.** The Dunford set integral is the only element of the bidual whose value at every
+functional `x'` is the set integral of `s ↦ x' (f s)`. -/
+theorem eq_dunfordSetIntegral_iff (hf : WeaklyIntegrable 𝕜 f μ) {A : Set S}
+    {φ : StrongDual 𝕜 (StrongDual 𝕜 X)} :
+    φ = dunfordSetIntegral f hf A ↔ ∀ x', φ x' = ∫ s in A, x' (f s) ∂μ := by
+  simp [ContinuousLinearMap.ext_iff]
+
+/-- The Dunford set integral over the empty set vanishes. -/
+@[simp]
+theorem dunfordSetIntegral_empty (hf : WeaklyIntegrable 𝕜 f μ) :
+    dunfordSetIntegral f hf ∅ = 0 := by
   simp [dunfordSetIntegral_eq_weakSetIntegral]
 
 /-- The Dunford set integral over `A` of a function that is Bochner integrable on `A` is the image
@@ -411,6 +435,19 @@ theorem weakStarSetIntegral_eq_weakSetIntegral (hf : ∀ x, Integrable (fun s �
 @[simp]
 theorem weakStarSetIntegral_apply (hf : ∀ x, Integrable (fun s ↦ f s x) μ) (A : Set S) (x : X) :
     weakStarSetIntegral f hf A x = ∫ s in A, f s x ∂μ := by
+  simp [weakStarSetIntegral_eq_weakSetIntegral]
+
+/-- **Uniqueness.** The weak-star set integral is the only functional on `X` whose value at every
+point `x` is the set integral of `s ↦ f s x`. -/
+theorem eq_weakStarSetIntegral_iff (hf : ∀ x, Integrable (fun s ↦ f s x) μ) {A : Set S}
+    {φ : StrongDual 𝕜 X} :
+    φ = weakStarSetIntegral f hf A ↔ ∀ x, φ x = ∫ s in A, f s x ∂μ := by
+  simp [ContinuousLinearMap.ext_iff]
+
+/-- The weak-star set integral over the empty set vanishes. -/
+@[simp]
+theorem weakStarSetIntegral_empty (hf : ∀ x, Integrable (fun s ↦ f s x) μ) :
+    weakStarSetIntegral f hf ∅ = 0 := by
   simp [weakStarSetIntegral_eq_weakSetIntegral]
 
 /-- The weak-star set integral is the restriction to `X ⊆ X**` of the Dunford set integral of a

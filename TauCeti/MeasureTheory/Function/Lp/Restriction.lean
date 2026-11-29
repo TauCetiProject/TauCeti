@@ -39,7 +39,8 @@ finite-measure sets.
   `Lᵖ`.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
 * `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
-  `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply`.
+  `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply` and the contraction
+  bound `MeasureTheory.L1.norm_setIntegralCLM_le`.
 * `MeasureTheory.Lp.integralPositiveLinearMap`: integration against a finite measure as a
   positive linear functional on real `Lᵖ`.
 * `TauCeti.totallyBounded_restrict_of_forall_eqOn`: restricting a totally bounded family of `Lᵖ`
@@ -136,6 +137,36 @@ theorem setIntegralCLM_apply (s : Set α) (f : Lp E 1 μ) :
     setIntegralCLM 𝕜 s f = ∫ x in s, f x ∂μ := by
   rw [setIntegralCLM, ContinuousLinearMap.comp_apply, ← integral_eq', integral_eq_integral]
   exact integral_congr_ae (LpToLpRestrictCLM_coeFn 𝕜 s f)
+
+/-- Integration over the empty set is the zero map on `L¹`. -/
+@[simp]
+theorem setIntegralCLM_empty : setIntegralCLM 𝕜 (∅ : Set α) = (0 : Lp E 1 μ →L[𝕜] E) := by
+  ext f
+  simp
+
+/-- Integration over the whole space is the `L¹` integral `MeasureTheory.L1.integralCLM'`. -/
+@[simp]
+theorem setIntegralCLM_univ : setIntegralCLM 𝕜 (Set.univ : Set α) =
+      integralCLM' (α := α) (E := E) (μ := μ) 𝕜 := by
+  ext f
+  rw [setIntegralCLM_apply, Measure.restrict_univ, ← integral_eq', integral_eq_integral]
+
+end MeasureTheory.L1
+
+namespace MeasureTheory.L1
+
+variable {α E 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+
+/-- Integration over a set is a contraction on `L¹`. -/
+theorem norm_setIntegralCLM_le (s : Set α) : ‖setIntegralCLM (μ := μ) (E := E) 𝕜 s‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
+  calc ‖setIntegralCLM 𝕜 s f‖ = ‖∫ x in s, f x ∂μ‖ := by rw [setIntegralCLM_apply]
+    _ ≤ ∫ x in s, ‖f x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x, ‖f x‖ ∂μ :=
+        setIntegral_le_integral (integrable_coeFn f).norm (.of_forall fun _ ↦ norm_nonneg _)
+    _ = 1 * ‖f‖ := by rw [one_mul, norm_eq_integral_norm]
 
 end MeasureTheory.L1
 
