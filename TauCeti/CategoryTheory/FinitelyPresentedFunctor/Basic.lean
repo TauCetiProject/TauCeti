@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
-public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
 
 /-!
