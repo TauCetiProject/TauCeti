@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Ker
+public import Mathlib.LinearAlgebra.Pi
 
 /-!
 # Kernels in commuting squares
@@ -78,5 +79,16 @@ theorem ker_smulRight_of_apply_eq_one {φ : M →ₗ[R] R} {w : M} (hw : φ w = 
   simp only [mem_ker, smulRight_apply]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zero_smul]⟩
   simpa [hw] using congrArg φ h
+
+/-- An endomorphism commuting with a family of endomorphisms preserves their common kernel. -/
+theorem map_ker_pi_le_of_commute {ι : Type*}
+    (A : ι → Module.End R M) (U : Module.End R M)
+    (hcomm : ∀ i x, U (A i x) = A i (U x)) :
+    (ker (pi A)).map U ≤ ker (pi A) := by
+  rintro _ ⟨x, hx, rfl⟩
+  change x ∈ ker (pi A) at hx
+  simp only [ker_pi, Submodule.mem_iInf, mem_ker] at hx ⊢
+  intro i
+  rw [← hcomm i x, hx i, map_zero]
 
 end LinearMap
