@@ -36,6 +36,8 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 ## Main results
 
 * `Ideal.algebraMap_mem_iff_dvd_of_liesOver`: `algebraMap R S m ∈ Q ↔ a ∣ m`.
+* `Ideal.natCast_mem_iff_dvd_of_liesOver`: natural-number membership in an ideal over `(p)` in `ℤ`
+  is divisibility by `p` in `ℕ`.
 * `Ideal.finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p`, so is `R ⧸ p`.
 * `Ideal.ne_bot_of_finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p` and `R` is
   infinite, then `p ≠ ⊥`.
@@ -71,6 +73,12 @@ theorem algebraMap_mem_iff_dvd_of_liesOver {R S : Type*} [CommSemiring R] [Semir
     [Algebra R S] {a : R} (Q : Ideal S) [Q.LiesOver (span {a})] (m : R) :
     algebraMap R S m ∈ Q ↔ a ∣ m :=
   (mem_of_liesOver Q (span {a}) m).symm.trans mem_span_singleton
+
+/-- A natural number belongs to an ideal lying over `(p)` in `ℤ` exactly when it is divisible
+by `p`. -/
+theorem natCast_mem_iff_dvd_of_liesOver {S : Type*} [Ring S] {p m : ℕ}
+    (Q : Ideal S) [Q.LiesOver (span {(p : ℤ)})] : (m : S) ∈ Q ↔ p ∣ m := by
+  rw [← Int.natCast_dvd_natCast, ← algebraMap_mem_iff_dvd_of_liesOver Q, map_natCast]
 
 /-- If an ideal `P` of `B` lies over `p` and `B ⧸ P` is finite, then `R ⧸ p` is finite: the induced
 map `R ⧸ p → B ⧸ P` is injective. -/

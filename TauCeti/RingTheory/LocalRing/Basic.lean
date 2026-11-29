@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Two
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.Int.GCD
+import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
 # Basic facts about local rings
@@ -35,6 +37,8 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   when `t = 0` or `t = 1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
   number is a unit.
+* `Nat.Prime.exists_natCast_mul_eq_prime_pow`: a nonzero natural number divides a power of a
+  nonunit prime when the exponent bounds its prime multiplicity.
 * `IsCoprime.isUnit_or_isUnit`: of two coprime elements of a commutative local semiring, one is a
   unit.
 * `IsLocalRing.sub_one_mem_maximalIdeal_of_card_residueField_eq_two`: when the residue field has
@@ -133,6 +137,25 @@ theorem Nat.Coprime.isUnit_natCast {R : Type*} [Ring R] [IsLocalRing R] {m n : �
     exact_mod_cast congrArg (Int.cast : ℤ → R) hab.symm
   exact ((IsLocalRing.isUnit_or_isUnit_of_add_one hab').imp isUnit_of_mul_isUnit_left
     isUnit_of_mul_isUnit_left).resolve_right hn
+
+/-- In a local ring where the prime `p` is not a unit, a nonzero natural number `n` divides
+`p ^ e` if `e` is at least the multiplicity of `p` in `n`. -/
+theorem Nat.Prime.exists_natCast_mul_eq_prime_pow {R : Type*} [Ring R] [IsLocalRing R]
+    {n p e : ℕ} (hp : p.Prime) (hpR : ¬IsUnit (p : R)) (hn : n ≠ 0)
+    (he : n.factorization p ≤ e) : ∃ c : R, (n : R) * c = (p : R) ^ e := by
+  have hu : IsUnit ((n / p ^ n.factorization p : ℕ) : R) :=
+    (Nat.coprime_ordCompl hp hn).symm.isUnit_natCast hpR
+  obtain ⟨u, hu⟩ := hu
+  have hsplit : (n : R) = (p : R) ^ n.factorization p * ↑u := by
+    rw [hu]
+    simpa only [Nat.cast_mul, Nat.cast_pow] using
+      congrArg (Nat.cast : ℕ → R) (Nat.ordProj_mul_ordCompl_eq_self n p).symm
+  refine ⟨↑u⁻¹ * (p : R) ^ (e - n.factorization p), ?_⟩
+  calc
+    (n : R) * (↑u⁻¹ * (p : R) ^ (e - n.factorization p)) =
+        (p : R) ^ n.factorization p * (p : R) ^ (e - n.factorization p) := by
+      rw [hsplit, mul_assoc, ← mul_assoc (↑u : R), Units.mul_inv, one_mul]
+    _ = (p : R) ^ e := by rw [← pow_add, Nat.add_sub_of_le he]
 
 /-- When the residue field of a commutative local ring has two elements, every unit is congruent
 to `1` modulo the maximal ideal: its residue is a nonzero element of `𝔽₂`. -/
