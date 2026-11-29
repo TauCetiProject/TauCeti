@@ -324,6 +324,146 @@ def equalityBox : Raw 3 8 :=
 def equalityInitial : Raw 3 8 :=
   sourceInitial equalityRows equalityCaps equalityLower equalityUpper
 
+/-- The lower variable endpoints are copied from the native four-row box. -/
+theorem equalityLower_def :
+    equalityLower = fun j => Examples.fourRowBox.1 (.inl j) :=
+  (rfl)
+
+/-- Each lower variable endpoint is the corresponding native endpoint. -/
+@[simp]
+theorem equalityLower_apply (j : Fin 3) :
+    equalityLower j = Examples.fourRowBox.1 (.inl j) :=
+  (rfl)
+
+/-- The upper variable endpoints are copied from the native four-row box. -/
+theorem equalityUpper_def :
+    equalityUpper = fun j => Examples.fourRowBox.2 (.inl j) :=
+  (rfl)
+
+/-- Each upper variable endpoint is the corresponding native endpoint. -/
+@[simp]
+theorem equalityUpper_apply (j : Fin 3) :
+    equalityUpper j = Examples.fourRowBox.2 (.inl j) :=
+  (rfl)
+
+/-- The eight rows are the native rows followed by their negatives. -/
+theorem equalityRows_def :
+    equalityRows = fun k =>
+      Fin.addCases (m := 4) (n := 4) (motive := fun _ => Fin 3 → ℝ)
+        (fun i => Examples.fourRowMatrix i) (fun i j => -Examples.fourRowMatrix i j) k :=
+  (rfl)
+
+/-- The first four inequality rows retain the native coefficients. -/
+@[simp]
+theorem equalityRows_castAdd (i : Fin 4) (j : Fin 3) :
+    equalityRows (i.castAdd 4) j = Examples.fourRowMatrix i j := by
+  simp only [equalityRows_def, Fin.addCases_left]
+
+/-- The last four inequality rows negate the native coefficients. -/
+@[simp]
+theorem equalityRows_natAdd (i : Fin 4) (j : Fin 3) :
+    equalityRows (Fin.natAdd 4 i) j = -Examples.fourRowMatrix i j := by
+  simp only [equalityRows_def, Fin.addCases_right]
+
+/-- The caps are the native upper row endpoints followed by negated lower endpoints. -/
+theorem equalityCaps_def :
+    equalityCaps = fun k => Fin.addCases (m := 4) (n := 4) (motive := fun _ => ℝ)
+      (fun i => Examples.fourRowBox.2 (.inr i))
+      (fun i => -Examples.fourRowBox.1 (.inr i)) k :=
+  (rfl)
+
+/-- The first four row caps retain the native upper endpoints. -/
+@[simp]
+theorem equalityCaps_castAdd (i : Fin 4) :
+    equalityCaps (i.castAdd 4) = Examples.fourRowBox.2 (.inr i) := by
+  simp only [equalityCaps_def, Fin.addCases_left]
+
+/-- The last four row caps negate the native lower endpoints. -/
+@[simp]
+theorem equalityCaps_natAdd (i : Fin 4) :
+    equalityCaps (Fin.natAdd 4 i) = -Examples.fourRowBox.1 (.inr i) := by
+  simp only [equalityCaps_def, Fin.addCases_right]
+
+/-- The comparison box copies the native intervals and reflects the negative-row intervals. -/
+theorem equalityBox_def :
+    equalityBox =
+      (Sum.elim equalityLower (fun k =>
+        Fin.addCases (m := 4) (n := 4) (motive := fun _ => ℝ)
+          (fun i => Examples.fourRowBox.1 (.inr i))
+          (fun i => -Examples.fourRowBox.2 (.inr i)) k),
+       Sum.elim equalityUpper (fun k =>
+        Fin.addCases (m := 4) (n := 4) (motive := fun _ => ℝ)
+          (fun i => Examples.fourRowBox.2 (.inr i))
+          (fun i => -Examples.fourRowBox.1 (.inr i)) k)) :=
+  (rfl)
+
+/-- The comparison box retains each native lower variable endpoint. -/
+@[simp]
+theorem equalityBox_fst_inl (j : Fin 3) :
+    equalityBox.1 (.inl j) = Examples.fourRowBox.1 (.inl j) :=
+  (rfl)
+
+/-- The comparison box retains each native upper variable endpoint. -/
+@[simp]
+theorem equalityBox_snd_inl (j : Fin 3) :
+    equalityBox.2 (.inl j) = Examples.fourRowBox.2 (.inl j) :=
+  (rfl)
+
+/-- Positive rows of the comparison box retain the native lower row endpoints. -/
+@[simp]
+theorem equalityBox_fst_inr_castAdd (i : Fin 4) :
+    equalityBox.1 (.inr (i.castAdd 4)) = Examples.fourRowBox.1 (.inr i) := by
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_left]
+
+/-- Positive rows of the comparison box retain the native upper row endpoints. -/
+@[simp]
+theorem equalityBox_snd_inr_castAdd (i : Fin 4) :
+    equalityBox.2 (.inr (i.castAdd 4)) = Examples.fourRowBox.2 (.inr i) := by
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_left]
+
+/-- Negative-row lower endpoints negate the native upper row endpoints. -/
+@[simp]
+theorem equalityBox_fst_inr_natAdd (i : Fin 4) :
+    equalityBox.1 (.inr (Fin.natAdd 4 i)) = -Examples.fourRowBox.2 (.inr i) := by
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_right]
+
+/-- Negative-row upper endpoints negate the native lower row endpoints. -/
+@[simp]
+theorem equalityBox_snd_inr_natAdd (i : Fin 4) :
+    equalityBox.2 (.inr (Fin.natAdd 4 i)) = -Examples.fourRowBox.1 (.inr i) := by
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_right]
+
+/-- The eight-row initial box is the actual source initialization of its public data. -/
+theorem equalityInitial_def :
+    equalityInitial = sourceInitial equalityRows equalityCaps equalityLower equalityUpper :=
+  (rfl)
+
+/-- Initialization retains the native lower variable endpoints. -/
+@[simp]
+theorem equalityInitial_fst_inl (j : Fin 3) :
+    equalityInitial.1 (.inl j) = Examples.fourRowBox.1 (.inl j) := by
+  rw [equalityInitial_def, sourceInitial_fst_inl, equalityLower_apply]
+
+/-- Initialization retains the native upper variable endpoints. -/
+@[simp]
+theorem equalityInitial_snd_inl (j : Fin 3) :
+    equalityInitial.2 (.inl j) = Examples.fourRowBox.2 (.inl j) := by
+  rw [equalityInitial_def, sourceInitial_snd_inl, equalityUpper_apply]
+
+/-- An initial row lower endpoint is the minimum of its variable-box image and row cap. -/
+@[simp]
+theorem equalityInitial_fst_inr (i : Fin 8) :
+    equalityInitial.1 (.inr i) =
+      min (imageLo equalityRows (Sum.elim equalityLower (fun _ => 0),
+        Sum.elim equalityUpper (fun _ => 0)) i) (equalityCaps i) := by
+  rw [equalityInitial_def, sourceInitial_fst_inr]
+
+/-- Each initial row upper endpoint is its public row cap. -/
+@[simp]
+theorem equalityInitial_snd_inr (i : Fin 8) :
+    equalityInitial.2 (.inr i) = equalityCaps i := by
+  rw [equalityInitial_def, sourceInitial_snd_inr]
+
 private theorem positive_products (q : Raw 3 8)
     (hl : ∀ j, q.1 (.inl j) = equalityLower j)
     (hu : ∀ j, q.2 (.inl j) = equalityUpper j) (i : Fin 4) (j : Fin 3) :
