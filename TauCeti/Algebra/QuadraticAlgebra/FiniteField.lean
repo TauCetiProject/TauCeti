@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.EulerCriterion
 
@@ -244,21 +245,24 @@ theorem forall_pow_card_eq_self_iff :
 
 /-! ### Iterated Frobenius -/
 
+omit [Finite F] in
 /-- When `r` is a square in `F`, the `Q`-th power map on `QuadraticAlgebra F r 0` is idempotent:
 it is the identity when `Q` is odd and `r ≠ 0`, and lands in `F` (which it fixes) when `r = 0` or
-`Q` is even. -/
+`Q` is even. For infinite `F`, `Nat.card F = 0` and both sides are `1`. -/
 @[simp] theorem pow_card_pow_card_eq_pow_card (hr : IsSquare r) (z : QuadraticAlgebra F r 0) :
     (z ^ Nat.card F) ^ Nat.card F = z ^ Nat.card F := by
-  have := Fintype.ofFinite F
+  rcases (finite_or_infinite F).symm with _ | _
+  · simp [Nat.card_eq_zero_of_infinite]
   have hfix (x : F) :
       (algebraMap F (QuadraticAlgebra F r 0) x) ^ Nat.card F = algebraMap F _ x := by
-    rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card]
+    rw [← map_pow, TauCeti.pow_natCard]
   rcases eq_or_ne r 0 with rfl | hr0
   · rw [pow_card_eq_algebraMap_re z, hfix]
   rcases Nat.even_or_odd (Nat.card F) with heven | hodd
   · rw [pow_card_eq_algebraMap_of_even_card heven z, hfix]
   · rw [pow_card_eq_self_of_square hodd hr hr0]
 
+omit [Finite F] in
 /-- When `r` is a square in `F`, every positive iterate of the `Q`-th power map equals the first:
 `z ^ (Q ^ n) = z ^ Q` for `n ≠ 0`. -/
 theorem pow_card_pow_eq_pow_card (hr : IsSquare r) {n : ℕ} (hn : n ≠ 0)
