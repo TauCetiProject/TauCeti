@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Homotopy.Affine
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 
 /-!
@@ -86,21 +86,20 @@ variable {Z F : Type*} [PseudoEMetricSpace Z] [NormedAddCommGroup F] [NormedSpac
 theorem locallyLipschitz_affine {f g : C(Z, F)}
     (hf : LocallyLipschitz f) (hg : LocallyLipschitz g) :
     LocallyLipschitz (affine f g) := by
-  let m (p : ℝ × (F × F)) := (1 - p.1) • p.2.1 + p.1 • p.2.2
-  have hm : ContDiff ℝ 1 m := by
-    dsimp [m]
-    fun_prop
   have ht : LocallyLipschitz (fun p : I × Z ↦ (p.1 : ℝ)) :=
     isometry_subtypeVal.lipschitzWith.locallyLipschitz.comp LipschitzWith.prod_fst.locallyLipschitz
-  have hfg : LocallyLipschitz (fun p : I × Z ↦ (f p.2, g p.2)) :=
-    (hf.comp LipschitzWith.prod_snd.locallyLipschitz).prodMk
-      (hg.comp LipschitzWith.prod_snd.locallyLipschitz)
+  have hx : LocallyLipschitz (Prod.snd : I × Z → Z) := LipschitzWith.prod_snd.locallyLipschitz
+  have hf' := hf.comp hx
+  have hg' := hg.comp hx
+  have hm : ContDiff ℝ 1
+      (fun p : F × F × ℝ ↦ AffineMap.lineMap p.1 p.2.1 p.2.2) :=
+    AffineMap.contDiff_lineMap_uncurry
   have heq : (affine f g : I × Z → F) =
-      m ∘ (fun p : I × Z ↦ ((p.1 : ℝ), f p.2, g p.2)) := by
-    funext p
-    simp only [affine_apply, AffineMap.lineMap_apply_module, Function.comp_apply, m]
+      (fun p : F × F × ℝ ↦ AffineMap.lineMap p.1 p.2.1 p.2.2) ∘
+        (fun p : I × Z ↦ (f p.2, g p.2, (p.1 : ℝ))) :=
+    funext (affine_apply f g)
   rw [heq]
-  exact hm.locallyLipschitz.comp (ht.prodMk hfg)
+  exact hm.locallyLipschitz.comp (hf'.prodMk (hg'.prodMk ht))
 
 /-- The straight-line homotopy preserves local Lipschitz bounds in a convex subtype. -/
 theorem locallyLipschitz_affineOfConvex {s : Set F} (hs : Convex ℝ s)
@@ -119,7 +118,8 @@ theorem locallyLipschitz_affineOfConvex {s : Set F} (hs : Convex ℝ s)
   rw [← heq] at h
   intro p
   obtain ⟨K, t, ht, hK⟩ := h p
-  exact ⟨K, t, ht, fun x hx y hy ↦ hK hx hy⟩
+  refine ⟨K, t, ht, lipschitzOnWith_iff_restrict.2 ?_⟩
+  exact (isometry_subtypeVal.lipschitzWith_iff K).1 hK.to_restrict
 
 end NormedSpace
 
