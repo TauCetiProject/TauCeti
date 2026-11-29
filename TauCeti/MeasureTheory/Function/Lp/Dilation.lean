@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -65,12 +66,14 @@ needs a continuous extended norm.
   on `e ⁻¹' s`.
 * `MeasureTheory.Lp.compContinuousLinearEquivAddRestrict`,
   `MeasureTheory.Lp.coeFn_compContinuousLinearEquivAddRestrict`,
+  `MeasureTheory.Lp.compContinuousLinearEquivAddRestrict_eq_iff`,
   `MeasureTheory.Lp.compContinuousLinearEquivAddRestrict_refl_zero`,
   `MeasureTheory.Lp.compContinuousLinearEquivAddRestrict_comp`,
   `MeasureTheory.Lp.norm_compContinuousLinearEquivAddRestrict_le`,
   `MeasureTheory.Lp.norm_compContinuousLinearEquivAddRestrict`: restricted additive Haar `Lᵖ`
-  precomposition along an invertible affine map `x ↦ B x + b`, its identity and functoriality
-  laws, its `MapsTo` norm bound, and its exact norm identity on preimages.
+  precomposition (for `1 ≤ p ≤ ∞`) along an invertible affine map `x ↦ B x + b`, its a.e.
+  characterization, its identity and functoriality laws, its `MapsTo` norm bound, and its exact
+  norm identity on preimages.
 * `MeasureTheory.Lp.norm_le_mul_addHaarScalarFactor_rpow_of_ae_le`,
   `MeasureTheory.Lp.norm_le_mul_abs_det_inv_rpow_of_ae_le`: affine `Lᵖ` norm comparison for
   `MapsTo` pairs `(s, t)`.
@@ -472,9 +475,9 @@ variable {E' F G : Type*}
   [SecondCountableTopology F] [MeasurableSpace F] [BorelSpace F]
   [NormedAddCommGroup G] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Affine precomposition on restricted `Lᵖ` spaces.** For an invertible continuous linear map
-`B : E' ≃L[ℝ] F`, translation `b : F`, target set `t`, and `s` mapped into `t` by
-`x ↦ B x + b`, precomposition `f ↦ f (B · + b)` is a bounded `𝕜`-linear operator
+/-- **Affine precomposition on restricted `Lᵖ` spaces.** For `1 ≤ p ≤ ∞`, an invertible
+continuous linear map `B : E' ≃L[ℝ] F`, translation `b : F`, target set `t`, and `s` mapped into
+`t` by `x ↦ B x + b`, precomposition `f ↦ f (B · + b)` is a bounded `𝕜`-linear operator
 `Lᵖ(ν.restrict t) →L[𝕜] Lᵖ(μ.restrict s)` for any additive Haar measures `μ` and `ν`, with no
 measurability assumption on `s` or `t`. -/
 noncomputable def compContinuousLinearEquivAddRestrict (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 G]
@@ -495,6 +498,18 @@ theorem coeFn_compContinuousLinearEquivAddRestrict {𝕜 : Type*} [NormedField �
     compContinuousLinearEquivAddRestrict 𝕜 μ ν B b hst f =ᵐ[μ.restrict s]
       fun x ↦ f (B x + b) :=
   coeFn_compOfMapLeSmul _ _ _ f
+
+/-- An element `g ∈ Lᵖ(μ.restrict s)` equals `compContinuousLinearEquivAddRestrict 𝕜 μ ν B b hst f`
+if and only if `g` agrees almost everywhere on `μ.restrict s` with `x ↦ f (B x + b)`. -/
+theorem compContinuousLinearEquivAddRestrict_eq_iff {𝕜 : Type*} [NormedField 𝕜]
+    [NormedSpace 𝕜 G] {μ : Measure E'} [μ.IsAddHaarMeasure] {ν : Measure F}
+    [ν.IsAddHaarMeasure] {s : Set E'} {t : Set F} (f : Lp G p (ν.restrict t))
+    (B : E' ≃L[ℝ] F) (b : F) (hst : Set.MapsTo (fun x ↦ B x + b) s t)
+    (g : Lp G p (μ.restrict s)) :
+    compContinuousLinearEquivAddRestrict 𝕜 μ ν B b hst f = g ↔
+      (g : E' → G) =ᵐ[μ.restrict s] fun x ↦ f (B x + b) :=
+  ⟨fun h ↦ h ▸ coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f B b hst,
+    fun h ↦ Lp.ext ((coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f B b hst).trans h.symm)⟩
 
 /-- **Norm bound for restricted affine `Lᵖ` precomposition under `MapsTo`.** When
 `x ↦ B x + b` maps `s` into `t`, `‖compContinuousLinearEquivAddRestrict 𝕜 μ ν B b hst f‖` is
@@ -547,10 +562,10 @@ theorem compContinuousLinearEquivAddRestrict_refl_zero (𝕜 : Type*) [NormedFie
         (ContinuousLinearEquiv.refl ℝ F) 0 ht =
       ContinuousLinearMap.id 𝕜 (Lp G p (ν.restrict t)) := by
   ext1 f
-  refine Lp.ext ?_
-  filter_upwards [coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f
-    (ContinuousLinearEquiv.refl ℝ F) 0 ht] with x hx
-  simp [hx]
+  refine (compContinuousLinearEquivAddRestrict_eq_iff (𝕜 := 𝕜) f
+    (ContinuousLinearEquiv.refl ℝ F) 0 ht f).2 ?_
+  filter_upwards with x
+  simp
 
 /-- **Contravariant functoriality.** Precomposing with `y ↦ B₂ y + b₂` and then with
 `x ↦ B₁ x + b₁` equals precomposing with `x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)`. -/
@@ -564,21 +579,18 @@ theorem compContinuousLinearEquivAddRestrict_comp {H : Type*} [NormedAddCommGrou
     (compContinuousLinearEquivAddRestrict (G := G) (p := p) 𝕜 μ ν B₁ b₁ hst).comp
         (compContinuousLinearEquivAddRestrict (G := G) (p := p) 𝕜 ν ρ B₂ b₂ htu) =
       compContinuousLinearEquivAddRestrict (G := G) (p := p) 𝕜 μ ρ (B₁.trans B₂) (B₂ b₁ + b₂)
-        (fun x hx ↦ by
-          simpa [ContinuousLinearEquiv.trans_apply, map_add, add_assoc] using htu (hst hx)) := by
+        (by exact B₁.toLinearEquiv.mapsTo_trans_add b₁ hst B₂.toLinearEquiv b₂ htu) := by
   ext1 f
-  refine Lp.ext ?_
+  symm
+  refine (compContinuousLinearEquivAddRestrict_eq_iff (𝕜 := 𝕜) f (B₁.trans B₂) (B₂ b₁ + b₂)
+    _ _).2 ?_
   have hqmp := Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict μ ν B₁ b₁ hst
   filter_upwards
     [coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜)
       (compContinuousLinearEquivAddRestrict 𝕜 ν ρ B₂ b₂ htu f) B₁ b₁ hst,
-    hqmp.ae (coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f B₂ b₂ htu),
-    coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f (B₁.trans B₂) (B₂ b₁ + b₂)
-      (fun x hx ↦ by
-        simpa [ContinuousLinearEquiv.trans_apply, map_add, add_assoc] using htu (hst hx))]
-    with x h1 h2 h3
-  rw [ContinuousLinearMap.comp_apply, h1, h2, h3]
-  simp [add_assoc]
+    hqmp.ae (coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f B₂ b₂ htu)] with x h1 h2
+  rw [ContinuousLinearMap.comp_apply, h1, h2]
+  exact congrArg f (B₁.toLinearEquiv.trans_add_apply b₁ B₂.toLinearEquiv b₂ x).symm
 
 end Affine
 

@@ -364,9 +364,8 @@ theorem addHaarScalarFactor_map_continuousLinearEquiv_symm [LocallyCompactSpace 
     have hcomp : (B.symm ∘ B : E → E) = id := funext B.symm_apply_apply
     have h1' := congrArg (Measure.map B.symm) h1
     rw [map_map B.symm.continuous.measurable B.continuous.measurable, hcomp, map_id,
-      Measure.map_smul, h2, smul_smul, ← ENNReal.coe_mul] at h1'
-    · ext s
-      simpa [nnreal_smul_coe_apply] using congrArg (· s) h1'
+      Measure.map_smul, h2, smul_smul, ← ENNReal.coe_mul, Measure.coe_nnreal_smul] at h1'
+    · exact h1'
     · exact B.symm.continuous.measurable.aemeasurable
   have hfac : addHaarScalarFactor μ μ =
       addHaarScalarFactor
@@ -385,13 +384,11 @@ theorem addHaarScalarFactor_map_continuousLinearEquiv [FiniteDimensional ℝ E]
   have hdet : LinearMap.det (B : E →ₗ[ℝ] E) ≠ 0 :=
     (LinearEquiv.isUnit_det' B.toLinearEquiv).ne_zero
   let c : NNReal := ⟨|(LinearMap.det (B : E →ₗ[ℝ] E))⁻¹|, abs_nonneg _⟩
-  have hmap : μ.map B = (c : ℝ≥0∞) • μ := by
-    rw [show (c : ℝ≥0∞) = ENNReal.ofReal |(LinearMap.det (B : E →ₗ[ℝ] E))⁻¹| from
-      (ENNReal.ofReal_eq_coe_nnreal (abs_nonneg _)).symm]
+  have hc : (c : ℝ≥0∞) = ENNReal.ofReal |(LinearMap.det (B : E →ₗ[ℝ] E))⁻¹| :=
+    (ENNReal.ofReal_eq_coe_nnreal (abs_nonneg _)).symm
+  have hmap : μ.map B = c • μ := by
+    rw [← Measure.coe_nnreal_smul, hc]
     exact map_linearMap_addHaar_eq_smul_addHaar μ hdet
-  have h2 : μ.map B = c • μ := by
-    ext s
-    simp only [hmap, smul_apply, nnreal_smul_coe_apply, smul_eq_mul]
   have hfac : addHaarScalarFactor (μ.map B) μ = addHaarScalarFactor (c • μ) μ := by
     congr 1
   rw [addHaarScalarFactor_smul, addHaarScalarFactor_self, smul_eq_mul, mul_one] at hfac

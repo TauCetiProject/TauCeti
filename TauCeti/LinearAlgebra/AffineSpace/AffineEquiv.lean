@@ -43,6 +43,9 @@ infinite-order elements, such as those used for Euclidean triangle groups.
   homotheties about two points is a translation.
 * `LinearEquiv.eq_preimage_symm_add_neg`, `LinearEquiv.mapsTo_symm_add_neg`: inverse-domain
   preimage and `MapsTo` identities for the affine equivalence `x ↦ B x + b`.
+* `LinearEquiv.trans_add_apply`, `LinearEquiv.mapsTo_trans_add`,
+  `LinearEquiv.eq_preimage_trans_add`: pointwise evaluation, `MapsTo`, and preimage identities for
+  composing two affine maps `x ↦ B₁ x + b₁` and `y ↦ B₂ y + b₂`.
 -/
 
 public section
@@ -242,5 +245,38 @@ theorem mapsTo_symm_add_neg (B : V₁ ≃ₗ[k] V₂) (b : V₂) {s : Set V₁} 
     (hst : s = (fun x ↦ B x + b) ⁻¹' t) :
     Set.MapsTo (fun y ↦ B.symm y + -B.symm b) t s :=
   (B.eq_preimage_symm_add_neg b hst).symm ▸ Set.mapsTo_preimage _ _
+
+/-- Evaluating the composite affine map `x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)` equals
+`B₂ (B₁ x + b₁) + b₂`. -/
+theorem trans_add_apply {V₃ : Type*} [AddCommGroup V₃] [Module k V₃]
+    (B₁ : V₁ ≃ₗ[k] V₂) (b₁ : V₂) (B₂ : V₂ ≃ₗ[k] V₃) (b₂ : V₃) (x : V₁) :
+    (B₁.trans B₂) x + (B₂ b₁ + b₂) = B₂ (B₁ x + b₁) + b₂ := by
+  rw [trans_apply, map_add, add_assoc]
+
+/-- If `x ↦ B₁ x + b₁` maps `s` into `t` and `y ↦ B₂ y + b₂` maps `t` into `u`, then
+`x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)` maps `s` into `u`. -/
+theorem mapsTo_trans_add {V₃ : Type*} [AddCommGroup V₃] [Module k V₃]
+    (B₁ : V₁ ≃ₗ[k] V₂) (b₁ : V₂) {s : Set V₁} {t : Set V₂}
+    (hst : Set.MapsTo (fun x ↦ B₁ x + b₁) s t)
+    (B₂ : V₂ ≃ₗ[k] V₃) (b₂ : V₃) {u : Set V₃}
+    (htu : Set.MapsTo (fun y ↦ B₂ y + b₂) t u) :
+    Set.MapsTo (fun x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)) s u := by
+  intro x hx
+  dsimp only
+  rw [B₁.trans_add_apply]
+  exact htu (hst hx)
+
+/-- If `s` is the preimage of `t` under `x ↦ B₁ x + b₁` and `t` is the preimage of `u` under
+`y ↦ B₂ y + b₂`, then `s` is the preimage of `u` under
+`x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)`. -/
+theorem eq_preimage_trans_add {V₃ : Type*} [AddCommGroup V₃] [Module k V₃]
+    (B₁ : V₁ ≃ₗ[k] V₂) (b₁ : V₂) {s : Set V₁} {t : Set V₂}
+    (hst : s = (fun x ↦ B₁ x + b₁) ⁻¹' t)
+    (B₂ : V₂ ≃ₗ[k] V₃) (b₂ : V₃) {u : Set V₃}
+    (htu : t = (fun y ↦ B₂ y + b₂) ⁻¹' u) :
+    s = (fun x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)) ⁻¹' u := by
+  ext x
+  simp only [Set.mem_preimage, B₁.trans_add_apply]
+  rw [hst, htu, Set.mem_preimage, Set.mem_preimage]
 
 end LinearEquiv

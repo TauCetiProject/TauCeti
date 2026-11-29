@@ -45,7 +45,8 @@ product spaces carrying additive Haar measures `μ` and `ν`, let `b : E'`, and 
    (`norm_compAffineL_le_of_isAddHaarMeasure`, `opNorm_compAffineL_le_of_isAddHaarMeasure`), exact
    order-zero value scaling on full preimages (`norm_value_compAffineEquiv_of_isAddHaarMeasure`),
    and Ciarlet ball-to-diameter geometric estimates. Specializing to `(E, μ)` turns the Haar
-   pushforward factor into `|det B|⁻¹ ^ (1 / p).toReal` (`norm_compAffineL_le`,
+   pushforward factor `Measure.addHaarScalarFactor (μ.map B) μ` into `|det B|⁻¹`, so the `Lᵖ`
+   multiplier becomes `|det B|⁻¹ ^ (1 / p).toReal` (`norm_compAffineL_le`,
    `opNorm_compAffineL_le`, `norm_value_compAffineEquiv`), and homotheties `B = r • id` yield exact
    scaling identities at every order and exponent (with `(1 / ⊤ : ℝ≥0∞).toReal = 0`).
 
@@ -61,8 +62,8 @@ product spaces carrying additive Haar measures `μ` and `ν`, let `b : E'`, and 
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_ae`,
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_zero_ae`: bundled and a.e. value and
   weak-derivative formulas.
-* `TauCeti.Wkp.toOrderL_compAffineL`, `TauCeti.Wkp.restrictL_compAffineL`: order truncation and
-  restriction compatibility.
+* `TauCeti.Wkp.toOrderL_compAffineL`, `TauCeti.Wkp.restrictL_compAffineL`,
+  `TauCeti.Wkp.restrictL_compAffineEquiv`: order truncation and restriction compatibility.
 * `TauCeti.Wkp.compAffineL_ofTestFunctionₗ`, `TauCeti.Wkp.compAffineEquiv_ofTestFunctionₗ`,
   `TauCeti.Wkp.compAffineEquiv_mem_wkp0Submodule_iff`,
   `TauCeti.Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule`, `TauCeti.Wkp0.compAffineEquiv`: test
@@ -387,7 +388,7 @@ theorem compAffineL_comp {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpa
     (compAffineL (ν := ν) (p := p) μ B₁ b₁ hUW k).comp
         (compAffineL (ν := ρ) (p := p) ν B₂ b₂ hWO k) =
       compAffineL (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂)
-        (fun x hx ↦ by simpa [add_assoc] using hWO (hUW hx)) k := by
+        (by exact B₁.toLinearEquiv.mapsTo_trans_add b₁ hUW B₂.toLinearEquiv b₂ hWO) k := by
   ext1 u
   symm
   refine (compAffineL_eq_iff μ _ _ _ k u _).2 ?_
@@ -395,7 +396,7 @@ theorem compAffineL_comp {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpa
   filter_upwards [value_compAffineL_ae μ B₁ b₁ hUW k (compAffineL ν B₂ b₂ hWO k u),
     hqmp.ae (value_compAffineL_ae ν B₂ b₂ hWO k u)] with x h1 h2
   rw [ContinuousLinearMap.comp_apply, h1, h2]
-  simp [add_assoc]
+  exact congrArg (value k u) (B₁.toLinearEquiv.trans_add_apply b₁ B₂.toLinearEquiv b₂ x).symm
 
 /-! ### Preimage Banach-space isomorphism and `W^{k,p}_0` invariance -/
 
@@ -543,6 +544,18 @@ theorem firstOrder_compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E
     (congrArg (fun x : Wkp μ U p 1 ↦ (x : W1p μ U p))
       (compAffineEquiv_apply μ B b hUW 1 (firstOrder k u)).symm)
 
+/-- `compAffineEquiv` commutes with restriction to open subdomains. -/
+theorem restrictL_compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
+    {U' : Opens E} {W' : Opens E'} (hU : U' ≤ U) (hW : W' ≤ W)
+    (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W)
+    (hUW' : (U' : Set E) = (fun x ↦ B x + b) ⁻¹' W')
+    (k : ℕ) (u : Wkp ν W p k) :
+    restrictL hU k (compAffineEquiv μ B b hUW k u) =
+      compAffineEquiv μ B b hUW' k (restrictL hW k u) := by
+  rw [compAffineEquiv_apply, compAffineEquiv_apply]
+  exact restrictL_compAffineL μ B b hU hW (hUW ▸ mapsTo_preimage _ _)
+    (hUW' ▸ mapsTo_preimage _ _) k u
+
 /-- Precomposing with the identity affine map `x ↦ x + 0` is the identity equivalence on
 `W^{k,p}(U)`. -/
 @[simp]
@@ -562,7 +575,7 @@ theorem compAffineEquiv_trans {E'' : Type*} [NormedAddCommGroup E''] [InnerProdu
     (compAffineEquiv (ν := ρ) (p := p) ν B₂ b₂ hWO k).trans
         (compAffineEquiv (ν := ν) (p := p) μ B₁ b₁ hUW k) =
       compAffineEquiv (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂)
-        (by ext x; simp [hUW, hWO, add_assoc]) k :=
+        (by exact B₁.toLinearEquiv.eq_preimage_trans_add b₁ hUW B₂.toLinearEquiv b₂ hWO) k :=
   ContinuousLinearEquiv.ext <| funext fun u ↦ by
     simp only [ContinuousLinearEquiv.trans_apply, compAffineEquiv_apply,
       ← ContinuousLinearMap.comp_apply,
@@ -724,7 +737,7 @@ theorem Wkp0.compAffineEquiv_trans {E'' : Type*} [NormedAddCommGroup E''] [Inner
     (Wkp0.compAffineEquiv (ν := ρ) (p := p) ν B₂ b₂ hWO k).trans
         (Wkp0.compAffineEquiv (ν := ν) (p := p) μ B₁ b₁ hUW k) =
       Wkp0.compAffineEquiv (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂)
-        (by ext x; simp [hUW, hWO, add_assoc]) k :=
+        (by exact B₁.toLinearEquiv.eq_preimage_trans_add b₁ hUW B₂.toLinearEquiv b₂ hWO) k :=
   ContinuousLinearEquiv.ext <| funext fun u ↦ Subtype.ext <| by
     simpa using congrArg (fun e ↦ e (u : Wkp ρ O p k))
       (Wkp.compAffineEquiv_trans μ B₁ b₁ hUW B₂ b₂ hWO k)
