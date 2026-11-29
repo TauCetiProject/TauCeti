@@ -12,10 +12,11 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 /-!
 # Atomic renewal measure for two-point increments
 
-The increment law gives weight `q > 0` to `a` in a measurable additive monoid and weight
-`1 - q` to zero. The renewal measure is a sum of masses `1 / q` at `n • a`. A measurable
-singleton with a unique index has mass `1 / q`. For a positive real step, the mass at zero includes
-the initial arrival and the cluster of zero-time arrivals.
+In an additive monoid with jointly measurable addition, take the increment law to be the sum
+of `q` times the Dirac measure at `a` and `1 - q` times the Dirac measure at zero, with `q > 0`.
+The renewal measure sums Dirac measures at `n • a`, each with weight `1 / q`. The mass of a
+measurable set counts the indices whose multiples lie in it, scaled by `1 / q`. For a positive
+real step, the mass at zero includes the initial arrival and the cluster of zero-time arrivals.
 
 This is the measure form of the two-point renewal computation in Vincent Tassion,
 *Applied Stochastic Processes*, §5.3, and uses `renewalMeasure_bernoulliMeasure_real_Iic`.
@@ -78,9 +79,10 @@ private theorem renewalMeasure_bernoulliMeasure_eq_smul_map_count (hq : 0 < (q :
     Measure.map_smul _ hf.aemeasurable] at h
   simpa using h
 
-/-- For an increment law with weight `q > 0` at `a` and weight `1 - q` at zero, the renewal
-measure is a sum of masses `1 / q` at the multiples `n • a` for `n : ℕ`. If `a = 0`, all
-the terms are at the origin and their sum has infinite mass there. -/
+/-- With jointly measurable addition, the increment law given by `q` times the Dirac measure
+at `a` plus `1 - q` times the Dirac measure at zero, with `q > 0`, has renewal measure given by
+the sum of Dirac measures at `n • a` for `n : ℕ`, each with weight `1 / q`. If `a = 0`, all
+terms are at the origin and their sum has infinite mass there. -/
 theorem renewalMeasure_bernoulliMeasure (hq : 0 < (q : ℝ)) :
     (bernoulliMeasure a 0 q).renewalMeasure =
       (ENNReal.ofReal (q : ℝ))⁻¹ • Measure.sum (fun n : ℕ ↦ Measure.dirac (n • a)) := by
@@ -88,6 +90,16 @@ theorem renewalMeasure_bernoulliMeasure (hq : 0 < (q : ℝ)) :
   rw [renewalMeasure_bernoulliMeasure_eq_smul_map_count hq, Measure.count,
     Measure.map_sum hf.aemeasurable]
   simp only [Measure.map_dirac' hf, multiplesHom_apply]
+
+/-- The renewal mass of a measurable set is `1 / q` times the number of indices `n` for
+which `n • a` lies in the set, with infinite mass when there are infinitely many such indices. -/
+theorem renewalMeasure_bernoulliMeasure_apply (hq : 0 < (q : ℝ)) {s : Set α}
+    (hs : MeasurableSet s) :
+    (bernoulliMeasure a 0 q).renewalMeasure s =
+      (ENNReal.ofReal (q : ℝ))⁻¹ * ((multiplesHom α a ⁻¹' s).encard : ℝ≥0∞) := by
+  have hf : Measurable (multiplesHom α a) := measurable_of_countable _
+  rw [renewalMeasure_bernoulliMeasure_eq_smul_map_count hq, smul_apply, smul_eq_mul,
+    Measure.map_apply hf hs, Measure.count_apply (hf hs)]
 
 /-- With positive success probability `q`, a measurable singleton `{n • a}` has renewal mass
 `1 / q` if `n` is the unique index of that multiple. This includes the origin when it is
@@ -100,9 +112,7 @@ theorem renewalMeasure_bernoulliMeasure_apply_singleton_nsmul
   have hpre : multiplesHom α a ⁻¹' {n • a} = {n} := by
     refine Set.eq_singleton_iff_unique_mem.mpr ⟨by simp, ?_⟩
     simpa only [mem_preimage, mem_singleton_iff, multiplesHom_apply] using hn
-  rw [renewalMeasure_bernoulliMeasure_eq_smul_map_count hq, smul_apply,
-    Measure.map_apply (measurable_of_countable _) hs, hpre]
-  simp
+  simp [renewalMeasure_bernoulliMeasure_apply hq hs, hpre]
 
 end AddMonoid
 
