@@ -42,7 +42,7 @@ Its action on idempotent matrices (`TauCeti.KZero.map_kZeroEquiv_of_mk`) is prov
 * `TauCeti.KZero.map_of_linearEquiv`: `K₀(f)` sends `[P]` to the class of any module isomorphic to
   `P ⊗_R S`.
 * `TauCeti.KZero.map_id`, `TauCeti.KZero.map_comp`: functoriality.
-* `TauCeti.KZero.map_of_finiteProjectiveModulesRegular`, `TauCeti.KZero.map_regular`: `[R] ↦ [S]`.
+* `TauCeti.KZero.map_regular`: `[R] ↦ [S]`.
 
 ## References
 
@@ -109,18 +109,10 @@ theorem map_map (f : R →+* S) (g : S →+* T) (x : KZero R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, AddMonoidHom.comp_apply]
 
--- Not `@[simp]`: `simp` proves it from `TauCeti.KZero.map_of` and
--- `TauCeti.SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular`.
-/-- `K₀(f)` sends the class `[R]` of the free right module of rank one to `[S]`. -/
-theorem map_of_finiteProjectiveModulesRegular (f : R →+* S) :
-    map f (SplitK0.of (finiteProjectiveModulesRegular Rᵐᵒᵖ)) =
-      SplitK0.of.{u} (finiteProjectiveModulesRegular Sᵐᵒᵖ) :=
-  (map_of f _).trans (SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular _)
-
 /-- Extension of scalars along `f : R →+* S` sends the rank-one free right-module class `[R]`
 (`TauCeti.KZero.regular R`) to `[S]` (`TauCeti.KZero.regular S`). -/
 @[simp] theorem map_regular (f : R →+* S) : map f (regular R) = regular S := by
-  simp [regular_def]
+  rw [regular_def, regular_def, map_of, SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular]
 
 end KZero
 

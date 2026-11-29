@@ -184,8 +184,8 @@ theorem exists_kZeroEquiv_sub_kZeroEquiv_eq {x : KZero (Unitization R A)}
         (GrothendieckAddGroup.of (IdempotentMonoid.mk e he)) -
           m • SplitK0.of.{u} (finiteProjectiveModulesRegular (Unitization R A)ᵐᵒᵖ)) = 0 := by
     rw [← KZero.map_map, mem_relativeKZero_iff.1 hx, map_zero]
-  rw [map_sub, map_nsmul, KZero.map_kZeroEquiv_of_mk, KZero.map_of_finiteProjectiveModulesRegular,
-    sub_eq_zero] at h
+  rw [map_sub, map_nsmul, KZero.map_kZeroEquiv_of_mk, ← KZero.regular_def, KZero.map_regular,
+    KZero.regular_def, sub_eq_zero] at h
   rw [h]
 
 variable (R A) in

@@ -128,12 +128,9 @@ private theorem mk_prod_mk_mem_range_of_idempotentEquivalent
 
 /-- The pair `([A₁], [A₂])` of classes of the free modules of rank one is the image of `[D]`. -/
 private theorem regular_prod_regular_mem_range :
-    (SplitK0.of.{u} (finiteProjectiveModulesRegular A₁ᵐᵒᵖ),
-        SplitK0.of.{u} (finiteProjectiveModulesRegular A₂ᵐᵒᵖ)) ∈
+    (regular A₁, regular A₂) ∈
       ((map (π₁.pullbackFst π₂)).prod (map (π₁.pullbackSnd π₂))).range :=
-  ⟨SplitK0.of.{u} (finiteProjectiveModulesRegular (π₁.pullback π₂)ᵐᵒᵖ), by
-    rw [AddMonoidHom.prod_apply, map_of_finiteProjectiveModulesRegular,
-      map_of_finiteProjectiveModulesRegular]⟩
+  ⟨regular (π₁.pullback π₂), by rw [AddMonoidHom.prod_apply, map_regular, map_regular]⟩
 
 /-- **Removing identity blocks.** If the pair of classes of `e₁ ⊕ 1ₘ` and `e₂ ⊕ 1ₙ` comes from
 `K₀(A₁ ×_Q A₂)`, then so does every pair `(x, y)` with `x + c[A₁] = [e₁] + m[A₁]` and
@@ -157,7 +154,7 @@ private theorem mem_range_of_mk_fromBlocks_one_mem_range {ι κ : Type*} [Fintyp
       ((map (π₁.pullbackFst π₂)).prod (map (π₁.pullbackSnd π₂))).range) :
     (x, y) ∈ ((map (π₁.pullbackFst π₂)).prod (map (π₁.pullbackSnd π₂))).range := by
   rw [kZeroEquiv_of_mk_fromBlocks_one he₁, kZeroEquiv_of_mk_fromBlocks_one he₂, ← hx, ← hy,
-    ← Prod.mk_add_mk, ← Prod.smul_mk] at hmem
+    ← Prod.mk_add_mk, ← Prod.smul_mk, ← regular_def, ← regular_def] at hmem
   exact (add_mem_cancel_right (nsmul_mem (regular_prod_regular_mem_range π₁ π₂) c)).1 hmem
 
 /-- If idempotent matrices `e₁` over `A₁` and `e₂` over `A₂` have images with the same class in
@@ -197,7 +194,7 @@ theorem mayerVietoris_exact (h : Function.Surjective π₁ ∨ Function.Surjecti
     obtain ⟨n₁, e₁, he₁, m₁, rfl⟩ := exists_kZeroEquiv_sub_nsmul_eq x
     obtain ⟨n₂, e₂, he₂, m₂, rfl⟩ := exists_kZeroEquiv_sub_nsmul_eq y
     rw [map_sub, map_sub, map_nsmul, map_nsmul, map_kZeroEquiv_of_mk, map_kZeroEquiv_of_mk,
-      map_of_finiteProjectiveModulesRegular, map_of_finiteProjectiveModulesRegular,
+      ← regular_def, ← regular_def, map_regular, map_regular, regular_def,
       sub_eq_sub_iff_add_eq_add, ← kZeroEquiv_of_mk_fromBlocks_one,
       ← kZeroEquiv_of_mk_fromBlocks_one] at hxy
     -- So `[π₁(e₁ ⊕ 1_{m₂})] = [π₂(e₂ ⊕ 1_{m₁})]` in `K₀(Q)`, and `(e₁ ⊕ 1_{m₂}, e₂ ⊕ 1_{m₁})`

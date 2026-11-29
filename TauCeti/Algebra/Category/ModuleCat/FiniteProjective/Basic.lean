@@ -17,7 +17,7 @@ import TauCeti.Algebra.Module.Projective.FreeComplement
 For a ring `R`, this file defines the object property `TauCeti.finiteProjectiveModules R` on
 `ModuleCat R` (finitely generated projective `R`-modules), its regular object
 `TauCeti.finiteProjectiveModulesRegular R`, the standard finite free objects
-`TauCeti.FiniteProjectiveModules.finFreeObj R n`, inclusions into `ModuleCat.isFG` and
+`TauCeti.FiniteProjectiveModules.freeProjective R n`, inclusions into `ModuleCat.isFG` and
 `CategoryTheory.isProjective`, closure under retracts, zero objects, binary biproducts, and
 essential smallness, as well as the categorical free-complement theorem
 `TauCeti.FiniteProjectiveModules.exists_biprod_iso_fin` (`P ⊞ Q ≅ Rⁿ`).
@@ -135,11 +135,10 @@ section FreeObjects
 
 variable (R)
 
-/-- The finite free module `Fin n → R` in `(finiteProjectiveModules R).FullSubcategory`. -/
-@[expose] def finFreeObj (n : ℕ) : (finiteProjectiveModules R).FullSubcategory :=
-  ⟨ModuleCat.of R (Fin n → R), finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
-
-@[simp] theorem finFreeObj_obj (n : ℕ) : (finFreeObj R n).obj = ModuleCat.of R (Fin n → R) := (rfl)
+/-- The finite free module `Rⁿ`, including `R⁰ = 0`, as a finitely generated projective
+`R`-module. -/
+abbrev freeProjective (n : ℕ) : (finiteProjectiveModules R).FullSubcategory :=
+  of R (Fin n → R)
 
 end FreeObjects
 
@@ -147,7 +146,7 @@ end FreeObjects
 `Q` and `n : ℕ` with `P ⊞ Q ≅ Rⁿ`. -/
 theorem exists_biprod_iso_fin (P : (finiteProjectiveModules R).FullSubcategory) :
     ∃ (Q : (finiteProjectiveModules R).FullSubcategory) (n : ℕ),
-      Nonempty (P ⊞ Q ≅ finFreeObj R n) := by
+      Nonempty (P ⊞ Q ≅ freeProjective R n) := by
   obtain ⟨N, _, _, hfin, hproj, n, ⟨e⟩⟩ := Module.Projective.exists_prod_linearEquiv_fin R P.obj
   exact ⟨⟨ModuleCat.of R N, finiteProjectiveModules_iff.mpr ⟨hfin, hproj⟩⟩, n,
     ⟨(finiteProjectiveModules R).fullyFaithfulι.preimageIso

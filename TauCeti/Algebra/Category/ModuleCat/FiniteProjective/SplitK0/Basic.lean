@@ -16,7 +16,8 @@ For a possibly noncommutative ring `R`, this file develops the basic theory of `
 
 * additivity on products (`TauCeti.SplitK0.of_eq_add_of_linearEquiv_prod`), finite products
   (`TauCeti.SplitK0.of_eq_sum_of_linearEquiv_pi`), and finite-free classes
-  (`TauCeti.SplitK0.of_eq_nsmul_of_linearEquiv_fin`, `TauCeti.SplitK0.of_finFreeObj`),
+  (`TauCeti.SplitK0.of_eq_nsmul_of_linearEquiv_fin`,
+  `TauCeti.FiniteProjectiveModules.of_freeProjective`),
 * normal form `[P] - n • [R]`
   (`TauCeti.FiniteProjectiveModules.exists_of_sub_nsmul_of_finiteProjectiveModulesRegular_eq`),
 * Morita invariance (`CategoryTheory.Equivalence.finiteProjectiveModulesSplitK0Equiv`),
@@ -68,16 +69,15 @@ theorem of_eq_nsmul_of_linearEquiv_fin {X R' : (finiteProjectiveModules R).FullS
       (e.trans (LinearEquiv.piCongrRight fun _ ↦ e'.symm)),
     Finset.sum_const, Finset.card_univ, Fintype.card_fin]
 
-/-- The class of `Fin n → R` in `SplitK0` is `n` times `[R]`. -/
-@[simp] theorem of_finFreeObj (n : ℕ) :
-    SplitK0.of.{u} (FiniteProjectiveModules.finFreeObj R n) =
-      n • SplitK0.of.{u} (finiteProjectiveModulesRegular R) :=
-  of_eq_nsmul_of_linearEquiv_fin (X := FiniteProjectiveModules.finFreeObj R n)
-    (R' := finiteProjectiveModulesRegular R) (.refl _ _) (.refl _ _)
-
 end TauCeti.SplitK0
 
 namespace TauCeti.FiniteProjectiveModules
+
+/-- The class of `Rⁿ` is `n[R]`. -/
+@[simp]
+theorem of_freeProjective (R : Type u) [Ring R] (n : ℕ) :
+    SplitK0.of.{u} (freeProjective R n) = n • SplitK0.of.{u} (finiteProjectiveModulesRegular R) :=
+  SplitK0.of_eq_nsmul_of_linearEquiv_fin (.refl _ _) (.refl _ _)
 
 /-- **Normal form in projective `K₀`.** Every class in the split `K₀` of finitely generated
 projective `A`-modules is `[P] - n[A]` for a finitely generated projective `A`-module `P` and a
@@ -89,7 +89,7 @@ theorem exists_of_sub_nsmul_of_finiteProjectiveModulesRegular_eq (A : Type u) [R
   obtain ⟨P₁, P₂, rfl⟩ := SplitK0.exists_eq_sub.{u} x
   obtain ⟨Q, n, ⟨e⟩⟩ := exists_biprod_iso_fin P₂
   refine ⟨P₁ ⊞ Q, n, ?_⟩
-  rw [SplitK0.of_biprod.{u}, ← SplitK0.of_finFreeObj, ← SplitK0.of_congr.{u} e,
+  rw [SplitK0.of_biprod.{u}, ← of_freeProjective A n, ← SplitK0.of_congr.{u} e,
     SplitK0.of_biprod.{u}]
   abel
 

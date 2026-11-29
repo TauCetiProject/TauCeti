@@ -35,9 +35,6 @@ PIDs), see `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank`.
 
 ## Main definitions
 
-* `TauCeti.FiniteProjectiveModules.freeProjective A n`: the finite free module `Aⁿ` as a finitely
-  generated projective `A`-module, with class `n[A]`
-  (`TauCeti.FiniteProjectiveModules.of_freeProjective`).
 * `TauCeti.FiniteProjectiveModules.rankEquiv A h`: the isomorphism of the split `K₀` of finitely
   generated projective `A`-modules with `ℤ`, when `A` has invariant basis number and every such
   module is stably free.
@@ -81,17 +78,6 @@ universe u
 namespace FiniteProjectiveModules
 
 variable (A : Type u) [Ring A]
-
-/-- The finite free module `Aⁿ`, including `A⁰ = 0`, as a finitely generated projective
-`A`-module. -/
-abbrev freeProjective (n : ℕ) : (finiteProjectiveModules A).FullSubcategory :=
-  of A (Fin n → A)
-
-/-- The class of `Aⁿ` is `n[A]`. -/
-@[simp]
-theorem of_freeProjective (n : ℕ) :
-    SplitK0.of.{u} (freeProjective A n) = n • SplitK0.of.{u} (finiteProjectiveModulesRegular A) :=
-  SplitK0.of_eq_nsmul_of_linearEquiv_fin (.refl _ _) (.refl _ _)
 
 /-- **Invariant basis number in `K₀`.** If `A` has the invariant basis number property, then the
 multiples `n[A]`, `n : ℤ`, of the class of the regular module are pairwise distinct. -/

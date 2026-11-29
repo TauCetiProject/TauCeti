@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Adjunction.Unique
 
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Ring.Prod
 
 /-!
@@ -556,15 +557,19 @@ theorem subsingleton_extendScalars_restrictScalars_of_map_eq_one_of_map_eq_zero 
       (by rw [ModuleCat.restrictScalarsAddEquiv_symm_smul, hp', zero_smul, _root_.map_zero])
 
 private noncomputable def splitInclude (p : E →+* A) (P : ModuleCat.{v} E) :
-    P →ₗ[E] (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P)) where
-  toFun x := ModuleCat.restrictScalarsAddEquiv p _ (tmul p 1 x)
-  map_add' _ _ := by rw [tmul_add, _root_.map_add]
-  map_smul' e x := by
-    rw [RingHom.id_apply, ModuleCat.smul_restrictScalarsAddEquiv, tmul_smul, smul_tmul, mul_one,
-      one_mul]
+    P →ₗ[E] (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P)) :=
+  letI : Module E (BalancedExtension p P) := Module.compHom _ p
+  (includeRight p P).toLinearMapOfCompHom (fun _ _ ↦ rfl)
 
 private theorem splitInclude_apply (p : E →+* A) (P : ModuleCat.{v} E) (x : P) :
-    splitInclude p P x = ModuleCat.restrictScalarsAddEquiv p _ (tmul p 1 x) := (rfl)
+    splitInclude p P x = ModuleCat.restrictScalarsAddEquiv p _ (tmul p 1 x) :=
+  -- `ModuleCat.restrictScalars` keeps the carrier `BalancedExtension p P` with action
+  -- `Module.compHom _ p`.
+  letI : Module E (BalancedExtension p P) := Module.compHom _ p
+  (congrFun (LinearMap.coe_toLinearMapOfCompHom (includeRight p P) fun _ _ ↦ rfl) x).trans <|
+    (includeRight_apply (f := p) (P := P) x).trans
+      (ModuleCat.restrictScalarsAddEquiv_apply p (ModuleCat.of A (BalancedExtension p P))
+        (tmul p 1 x)).symm
 
 section SplitLift
 
@@ -667,7 +672,7 @@ noncomputable def prodModuleLinearEquiv (P : ModuleCat.{v} (R × S)) :
           (ModuleCat.of R (BalancedExtension (RingHom.fst R S) P)) (tmul (RingHom.fst R S) 1 p),
         ModuleCat.restrictScalarsAddEquiv (RingHom.snd R S)
           (ModuleCat.of S (BalancedExtension (RingHom.snd R S) P)) (tmul (RingHom.snd R S) 1 p)) :=
-  (rfl)
+  Prod.ext (splitInclude_apply _ P p) (splitInclude_apply _ P p)
 
 @[simp] theorem prodModuleLinearEquiv_symm_tmul (P : ModuleCat.{v} (R × S)) (r : R) (p₁ : P)
     (s : S) (p₂ : P) :

@@ -85,8 +85,7 @@ theorem of_eq_of_iff_stableEquivalent {P Q : (finiteProjectiveModules R).FullSub
     obtain ⟨N, n, ⟨iso⟩⟩ := FiniteProjectiveModules.exists_biprod_iso_fin T
     let c : (T.obj × N.obj) ≃ₗ[R] (Fin n → R) :=
       (FiniteProjectiveModules.biprodLinearEquiv T N).symm.trans
-        (((finiteProjectiveModules R).ι.mapIso iso ≪≫
-          eqToIso (FiniteProjectiveModules.finFreeObj_obj R n)).toLinearEquiv)
+        ((finiteProjectiveModules R).ι.mapIso iso).toLinearEquiv
     -- Enlarge the common summand `T` to the finite free module `T × N ≃ₗ[R] Rⁿ`.
     exact ⟨n, ⟨((LinearEquiv.refl R P.obj).prodCongr c.symm).trans <|
       (LinearEquiv.prodAssoc R P.obj T.obj N.obj).symm.trans <|
