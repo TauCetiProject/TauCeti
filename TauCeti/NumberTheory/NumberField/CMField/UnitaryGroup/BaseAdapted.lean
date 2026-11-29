@@ -41,7 +41,11 @@ orthonormal at the infinite places and integral at the finite places
 
 In the statements involving `H_p`, its frame is the one of
 `TauCeti.FramedHermitianSpace.hyperbolic`, for integral finite adeles `c` with `conj c · c = −1`
-and `ε` with `ε + conj ε = 1`.
+and `ε` with `ε + conj ε = 1`. Base-adaptedness is defined only for splittings of the Gram matrix
+of `V` over that of `V₀`; the splittings `TauCeti.IsotropicSplitting.hyperbolic`,
+`TauCeti.IsotropicSplitting.removePlanes` and `TauCeti.IsotropicSplitting.splitOff`, built for
+explicit Gram matrices, are transported to the Gram matrices of the framed spaces by
+`TauCeti.IsotropicSplitting.copy`, which keeps the frames and the core embedding.
 
 ## Attribution
 
@@ -63,7 +67,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ n₁ p q : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n₁]
   [DecidableEq n₁] [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q]
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s₁ : n₁ → ℤˣ}
-  {A : Matrix n n E} {A₀ : Matrix n₀ n₀ E} {A₁ : Matrix n₁ n₁ E}
+  {A : Matrix n n E} {A₀ : Matrix n₀ n₀ E}
 
 /-- The **adelic frames** `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` of a splitting `D = (k, l, ι)` of a space
 `V = (J, x)` over a space `V₀ = (J₀, x₀)`, side by side, by their archimedean and finite
@@ -112,15 +116,15 @@ theorem adelicFrames_snd :
 
 end adelicFrames
 
-/-- A splitting `D` of `V` over `V₀` is **base-adapted** if its adelic frames
-`(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` are orthonormal at the infinite places and integral at the finite
+/-- A splitting `D` of the Gram matrix of `V` over that of `V₀` is **base-adapted** if its adelic
+frames `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` are orthonormal at the infinite places and integral at the finite
 places. -/
 def IsBaseAdapted (V : FramedHermitianSpace E s) (V₀ : FramedHermitianSpace E s₀)
-    (D : IsotropicSplitting A A₀ p) : Prop :=
+    (D : IsotropicSplitting V.gram V₀.gram p) : Prop :=
   IsOrthoIntegral (adelicFrames V V₀ D)
 
 theorem isBaseAdapted_iff {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
-    {D : IsotropicSplitting A A₀ p} :
+    {D : IsotropicSplitting V.gram V₀.gram p} :
     IsBaseAdapted V V₀ D ↔ IsOrthoIntegral (adelicFrames V V₀ D) :=
   Iff.rfl
 
@@ -136,7 +140,7 @@ theorem adelicFrames_swap (V : FramedHermitianSpace E s) (V₀ : FramedHermitian
 
 /-- **Exchanging the frames keeps a splitting base-adapted.** -/
 theorem IsBaseAdapted.swap {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
-    {D : IsotropicSplitting A A₀ p} (hD : IsBaseAdapted V V₀ D) :
+    {D : IsotropicSplitting V.gram V₀.gram p} (hD : IsBaseAdapted V V₀ D) :
     IsBaseAdapted V V₀ D.swap := by
   have h := hD.submatrix (Equiv.refl n)
     (Sum.map_injective.2 ⟨Sum.swap_leftInverse.injective, Function.injective_id⟩)
@@ -148,7 +152,7 @@ theorem IsBaseAdapted.swap {V : FramedHermitianSpace E s} {V₀ : FramedHermitia
 /-- **Reindexing the frames keeps a splitting base-adapted.** -/
 theorem IsBaseAdapted.reindex {p' : Type*} [Fintype p'] [DecidableEq p']
     {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
-    {D : IsotropicSplitting A A₀ p} (hD : IsBaseAdapted V V₀ D) (e : p ≃ p') :
+    {D : IsotropicSplitting V.gram V₀.gram p} (hD : IsBaseAdapted V V₀ D) (e : p ≃ p') :
     IsBaseAdapted V V₀ (D.reindex e) := by
   have h := hD.submatrix (Equiv.refl n)
     (Equiv.sumCongr (Equiv.sumCongr e.symm e.symm) (Equiv.refl n₀)).injective
@@ -163,8 +167,9 @@ splitting of `V` over `V₁` along `p` and `D₂` one of `V₁` over `V₀` alon
 a base-adapted splitting of `V` over `V₀` along `p ⊕ q`. Its adelic frames are, up to the order of
 the columns, the product of those of `D₁` with the block sum of `1` and those of `D₂`. -/
 theorem IsBaseAdapted.comp {V : FramedHermitianSpace E s} {V₁ : FramedHermitianSpace E s₁}
-    {V₀ : FramedHermitianSpace E s₀} {D₁ : IsotropicSplitting A A₁ p}
-    {D₂ : IsotropicSplitting A₁ A₀ q} (h₁ : IsBaseAdapted V V₁ D₁) (h₂ : IsBaseAdapted V₁ V₀ D₂) :
+    {V₀ : FramedHermitianSpace E s₀} {D₁ : IsotropicSplitting V.gram V₁.gram p}
+    {D₂ : IsotropicSplitting V₁.gram V₀.gram q} (h₁ : IsBaseAdapted V V₁ D₁)
+    (h₂ : IsBaseAdapted V₁ V₀ D₂) :
     IsBaseAdapted V V₀ (D₁.comp D₂) := by
   have h := (IsOrthoIntegral.mul h₁ ((IsOrthoIntegral.one (n := p ⊕ p)).fromBlocks h₂)).submatrix
     (Equiv.refl n)
@@ -193,7 +198,8 @@ space of rank zero, with `l` the first and `k` the second copy of `p`, for integ
 theorem isBaseAdapted_hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpty n₀]
     (V₀ : FramedHermitianSpace E s₀) :
     IsBaseAdapted (FramedHermitianSpace.hyperbolic p hc hε) V₀
-      (IsotropicSplitting.hyperbolic p V₀.gram) := by
+      ((IsotropicSplitting.hyperbolic p V₀.gram).copy
+        (FramedHermitianSpace.gram_hyperbolic p hc hε) rfl) := by
   have h := (FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic p hc hε hcO hεO).submatrix
     (Equiv.refl _) (Equiv.sumEmpty (p ⊕ p) n₀).injective
   rw [isBaseAdapted_iff]
@@ -208,7 +214,8 @@ along `q`, with `l` the first and `k` the second copy of `q` in `H_q`, for integ
 theorem isBaseAdapted_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     IsBaseAdapted ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
-      (removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram) := by
+      ((removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram).copy
+        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) := by
   have h := (FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic q hc hε hcO hεO).fromBlocks
     (IsOrthoIntegral.one (n := n₀))
   rw [isBaseAdapted_iff]
@@ -216,10 +223,10 @@ theorem isBaseAdapted_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
   -- The frame of `H_q ⊕ V` is block diagonal, so `x⁻¹ ι x_V = (0, 1)`.
   refine Prod.ext ?_ ?_ <;>
     simp only [adelicFrames_fst, adelicFrames_snd, FramedHermitianSpace.frame_sum, ← map_inv,
-      Prod.inv_mk, coe_fromBlocksGL, removePlanes_l, removePlanes_k, removePlanes_ι, fromRows_map,
-      fromBlocks_mul_fromRows, fromRows_mul, Matrix.map_zero _ (map_zero _),
-      Matrix.map_one _ (map_zero _) (map_one _), Matrix.zero_mul, Matrix.mul_zero, add_zero,
-      zero_add, Matrix.mul_one, Units.inv_mul] <;>
+      Prod.inv_mk, coe_fromBlocksGL, copy_l, copy_k, copy_ι, removePlanes_l, removePlanes_k,
+      removePlanes_ι, fromRows_map, fromBlocks_mul_fromRows, fromRows_mul,
+      Matrix.map_zero _ (map_zero _), Matrix.map_one _ (map_zero _) (map_one _), Matrix.zero_mul,
+      Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one, Units.inv_mul] <;>
     ext ((i | i) | i) ((j | j) | j) <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
@@ -230,8 +237,10 @@ planes is `D` (`TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`); togethe
 `TauCeti.IsotropicSplitting.IsBaseAdapted.reindex` this factors every base-adapted splitting along
 `p ≃ n₁ ⊕ q` through a base-adapted splitting over `H_q ⊕ V₀`. -/
 theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
-    {D : IsotropicSplitting A A₀ (p ⊕ q)} (hD : IsBaseAdapted V V₀ D) :
-    IsBaseAdapted V ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀) D.splitOff := by
+    {D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)} (hD : IsBaseAdapted V V₀ D) :
+    IsBaseAdapted V ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀)
+      (D.splitOff.copy rfl
+        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])) := by
   have h := (hD.submatrix (Equiv.refl n)
     ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
       (Equiv.sumAssoc _ _ _)).symm.injective).mul
