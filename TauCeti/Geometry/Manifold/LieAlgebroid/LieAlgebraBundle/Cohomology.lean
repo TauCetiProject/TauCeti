@@ -88,18 +88,15 @@ def trivialLieAlgebraConstCochain (k : ℕ) :
       Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
         fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯ where
   toFun η :=
-    { toFun := fun _ ↦ AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)
+    let c : 𝔤 [⋀^Fin k]→L[ℝ] ℝ := AlternatingMap.toContinuousAlternatingMap
+      ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)
+    let s : ∀ y : M, Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ := fun _ ↦ c
+    { toFun := s
       contMDiff_toFun := fun x₀ ↦ by
         rw [contMDiffAt_section_iff]
-        let c : 𝔤 [⋀^Fin k]→L[ℝ] ℝ := AlternatingMap.toContinuousAlternatingMap
-          ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)
-        change ContMDiffAt I 𝓘(ℝ, (TrivialModel ℝ 𝔤) [⋀^Fin k]→L[ℝ] ℝ) ∞
-          (fun y : M ↦ (trivializationAt ((TrivialModel ℝ 𝔤) [⋀^Fin k]→L[ℝ] ℝ)
-            (fun z ↦ Bundle.Trivial M 𝔤 z [⋀^Fin k]→L[ℝ] ℝ) x₀ ⟨y, c⟩).2) x₀
         have hconst : ∀ y : M,
             (trivializationAt ((TrivialModel ℝ 𝔤) [⋀^Fin k]→L[ℝ] ℝ)
-              (fun z ↦ Bundle.Trivial M 𝔤 z [⋀^Fin k]→L[ℝ] ℝ) x₀ ⟨y, c⟩).2 =
+              (fun z ↦ Bundle.Trivial M 𝔤 z [⋀^Fin k]→L[ℝ] ℝ) x₀ ⟨y, s y⟩).2 =
               c.compContinuousLinearMap
                 (TrivialModel.equiv ℝ 𝔤).symm.toContinuousLinearMap := by
           intro y
@@ -108,38 +105,26 @@ def trivialLieAlgebraConstCochain (k : ℕ) :
             ContinuousAlternatingMap.compContinuousLinearMap_apply,
             ContinuousAlternatingMap.compContinuousLinearMap_apply]
           refine congrArg c (funext fun i ↦ ?_)
-          dsimp only [Function.comp_apply]
-          simp only [TrivialModel.trivializationAt_eq]
-          rw [(TrivialModel.trivialization ℝ M 𝔤).symmL_apply (by simp),
-            TrivialModel.trivialization_symm_apply]
-          rfl
+          simp only [Function.comp_apply, TrivialModel.trivializationAt_eq,
+            (TrivialModel.trivialization ℝ M 𝔤).symmL_apply (by simp),
+            TrivialModel.trivialization_symm_apply, ContinuousLinearEquiv.coe_coe]
         simp_rw [hconst]
         exact contMDiffAt_const }
-  map_add' η₁ η₂ := by
-    ext x v
-    change (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight (η₁ + η₂))) v =
-      (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η₁)) v +
-      (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η₂)) v
-    simp [AlternatingMap.coe_toContinuousAlternatingMap]
-  map_smul' c η := by
-    ext x v
-    change (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight (c • η))) v =
-      c • (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)) v
-    simp [AlternatingMap.coe_toContinuousAlternatingMap]
+  map_add' η₁ η₂ := ContMDiffSection.ext fun _ ↦ by
+    rw [ContMDiffSection.coe_add, Pi.add_apply]
+    exact (congrArg AlternatingMap.toContinuousAlternatingMap (map_add _ η₁ η₂)).trans
+      (map_add AlternatingMap.toContinuousAlternatingMap _ _)
+  map_smul' c η := ContMDiffSection.ext fun _ ↦ by
+    rw [ContMDiffSection.coe_smul, Pi.smul_apply]
+    exact (congrArg AlternatingMap.toContinuousAlternatingMap (map_smul _ c η)).trans
+      (map_smul AlternatingMap.toContinuousAlternatingMap c _)
 
 @[simp]
 theorem trivialLieAlgebraConstCochain_apply (k : ℕ)
     (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) (x : M) (v : Fin k → 𝔤) :
-    trivialLieAlgebraConstCochain I M 𝔤 k η x v = TrivialLieModule.equiv ℝ 𝔤 ℝ (η v) := by
-  change (AlternatingMap.toContinuousAlternatingMap
-    ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)) v = _
-  rw [AlternatingMap.coe_toContinuousAlternatingMap,
-    LinearEquiv.alternatingMapCongrRight_apply_apply]
+    trivialLieAlgebraConstCochain I M 𝔤 k η x v = TrivialLieModule.equiv ℝ 𝔤 ℝ (η v) :=
+  (congrFun (AlternatingMap.coe_toContinuousAlternatingMap _) v).trans
+    (LinearEquiv.alternatingMapCongrRight_apply_apply _ _ _)
 
 @[simp]
 theorem trivialLieAlgebraEvalCochain_constCochain (x : M) (k : ℕ)
