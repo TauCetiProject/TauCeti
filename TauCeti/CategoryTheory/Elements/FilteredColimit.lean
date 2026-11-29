@@ -86,6 +86,20 @@ private lemma oppositeGrothendieckComparison_map_unop_hom (t : Cocone P)
   change 𝟙 (op X.fiber.unop.obj) ≫ f.fiber.unop.hom.op = _
   exact Category.id_comp _
 
+/-- The comparison on a fixed stage is the functor on opposite elements induced by its
+cocone leg. -/
+def ιCompOppositeGrothendieckComparison (t : Cocone P) (j : J) :
+    Grothendieck.ι (oppositeDiagram P) j ⋙ oppositeGrothendieckComparison t ≅
+      (t.ι.app j).mapElements.op := by
+  unfold oppositeGrothendieckComparison
+  let α := Functor.whiskerRight t.ι (Functor.elementsFunctor ⋙ Cat.opFunctor)
+  let A := Cat.of.{v, max u w} t.pt.Elementsᵒᵖ
+  have h : Grothendieck.ι ((Functor.const J).obj A) j ⋙ fromConstantGrothendieck A ≅ 𝟭 A :=
+    NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
+      simp [Grothendieck.ι, fromConstantGrothendieck])
+  exact (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight (Grothendieck.ιCompMap α j) _ ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ h ≪≫ Functor.rightUnitor _
+
 /-- The comparison from the opposite stage element categories to the opposite elements of
 the colimit is final. -/
 theorem final_oppositeGrothendieckComparison [IsFiltered J] {t : Cocone P}
