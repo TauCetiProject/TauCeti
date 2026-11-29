@@ -19,8 +19,8 @@ Let `T` be the rotation `x ↦ 1/3 + x` of `UnitAddCircle` and `A` the image of 
   lemma fails: for a tower of height `4` with base `B`, the levels `B` and `T^[3] '' B = B` must
   be disjoint, which forces `B = ∅`.
 
-The identity-map Check of ClassicalErgodicTheory §0.4 is `TauCeti.inducedMap_id`, with the return
-time `TauCeti.Examples.ReturnTime.positiveReturnTime_id`.
+For the identity map, the induced map is `TauCeti.inducedMap_id` and the return time is
+`TauCeti.Examples.ReturnTime.positiveReturnTime_id`.
 -/
 
 public section
@@ -46,21 +46,19 @@ theorem arcThird_def : arcThird = ((↑) : ℝ → UnitAddCircle) '' Ico 0 (1 / 
 /-- Iterates of the rotation on a lift: `rotThird^[n] t = t + n / 3`. -/
 theorem iterate_rotThird_coe (n : ℕ) (t : ℝ) :
     rotThird^[n] (t : UnitAddCircle) = ((t + n / 3 : ℝ) : UnitAddCircle) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, rotThird_def, ← AddCircle.coe_add]
-    congr 1
-    push_cast
-    ring
+  rw [show rotThird = (((1 / 3 : ℝ) : UnitAddCircle) + ·) from rfl, add_left_iterate_apply,
+    ← AddCircle.coe_nsmul, ← AddCircle.coe_add, nsmul_eq_mul, add_comm]
+  congr 2
+  ring
 
 /-- **Check.** The third iterate of the rotation by `1/3` is the identity. -/
 theorem iterate_three_rotThird : rotThird^[3] = id := by
+  have h := AddCircle.addOrderOf_period_div (p := (1 : ℝ)) (n := 3) three_pos
+  rw [Nat.cast_ofNat] at h
+  rw [show rotThird = (((1 / 3 : ℝ) : UnitAddCircle) + ·) from rfl, add_left_iterate, ← h,
+    addOrderOf_nsmul_eq_zero]
   funext x
-  induction x using QuotientAddGroup.induction_on with
-  | H t =>
-    rw [iterate_rotThird_coe]
-    norm_num
+  exact zero_add x
 
 /-- For `t ∈ [0, 1/3)`, the points `t + 1/3` and `t + 2/3` are not in the arc. -/
 theorem coe_add_notMem_arcThird {t : ℝ} (ht : t ∈ Ico (0 : ℝ) (1 / 3)) {i : ℕ} (hi1 : 1 ≤ i)
