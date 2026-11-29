@@ -49,6 +49,16 @@ theorem translateComp_def (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G
 @[simp] theorem translateComp_apply (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V)
     (g : G) (u : U) : f.translateComp P g u = f (ρ g (P u)) := (rfl)
 
+/-- Translating the zero source map gives the zero linear map. -/
+@[simp] theorem translateComp_zero (f : IntertwiningMap ρ σ) (g : G) :
+    f.translateComp (0 : U →ₗ[A] V) g = 0 := by
+  simp only [translateComp_def, LinearMap.comp_zero]
+
+/-- Applying the zero intertwiner after translating gives the zero linear map. -/
+@[simp] theorem zero_translateComp (P : U →ₗ[A] V) (g : G) :
+    (0 : IntertwiningMap ρ σ).translateComp P g = 0 := by
+  simp only [translateComp_def, zero_toLinearMap, LinearMap.zero_comp]
+
 /-- Translating after precomposing `P` is the same as precomposing its translated composite. -/
 theorem translateComp_comp {U' : Type*} [AddCommMonoid U'] [Module A U']
     (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) (i : U' →ₗ[A] U) :
