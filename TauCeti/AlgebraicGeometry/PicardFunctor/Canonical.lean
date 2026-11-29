@@ -73,10 +73,10 @@ end picardSheafPoints
 /-- **The period divides `2g - 2`**: a smooth proper geometrically connected curve of genus `g`
 over `k` has the `k`-rational canonical class, of degree `2g - 2`. -/
 theorem curvePeriod_dvd_two_mul_genus_sub_two :
-    (curvePeriod (X ↘ Spec (.of k)) : ℤ) ∣ 2 * X.genus k - 2 :=
-  (curvePeriod_dvd_iff _).2 ⟨_,
-    picardSheafPoints.ofLineBundleClass_relativeDifferentials_mem_relativePicardDegreeFppfSubfunctor
-      X⟩
+    (curvePeriod (X ↘ Spec (.of k)) : ℤ) ∣ 2 * X.genus k - 2 := by
+  simpa only [LineBundleClass.eulerDegree_mk, eulerDegree_relativeDifferentials_of_smooth] using
+    curvePeriod_dvd_eulerDegree (k := k)
+      (LineBundleClass.mk (InvertibleSheaf.relativeDifferentials k X))
 
 variable [HasPicardComponent (X ↘ Spec (.of k)) (2 * X.genus k - 2)]
 
@@ -90,9 +90,13 @@ def picardComponentCanonicalPoint :
     picardSheafPoints.ofLineBundleClass_relativeDifferentials_mem_relativePicardDegreeFppfSubfunctor
       X⟩
 
+-- Not `@[simp]`, like the other `(picardComponentRepresentableBy f d).homEquiv` lemmas in
+-- `ComponentTorsor.lean`: `simp` rewrites the type of the sections of `Picᵈ_{X/S}` by
+-- `Subfunctor.toFunctor_obj` and `Functor.comp_obj`, after which the left-hand side no longer
+-- matches.
 /-- The canonical point of `Pic^{2g-2}_{X/k}` represents the class of `Ω_{X/k}` in
 `Pic_{X/k}(k)`. -/
-theorem picardComponentRepresentableBy_homEquiv_picardComponentCanonicalPoint :
+theorem picardComponentRepresentableBy_homEquiv_picardComponentCanonicalPoint_val :
     ((picardComponentRepresentableBy _ _).homEquiv (picardComponentCanonicalPoint X)).val =
       picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
         (Additive.ofMul (LineBundleClass.mk (InvertibleSheaf.relativeDifferentials k X))) := by
