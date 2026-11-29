@@ -21,6 +21,8 @@ along the Chinese remainder isomorphism `ZMod.chineseRemainder`.
 of the two factor conductors, using `DirichletCharacter.conductor_mul_of_coprime` and Mathlib's
 `DirichletCharacter.conductor_changeLevel`. Consequently,
 `DirichletCharacter.isPrimitive_iff_coprimeLevelEquiv_symm` tests primitivity on the two factors.
+Cancelling the right-hand character by a twist also determines the corresponding factor
+of the original conductor.
 -/
 
 public section
@@ -106,6 +108,25 @@ theorem conductor_eq_mul_coprimeLevelEquiv_symm (χ : DirichletCharacter R (m * 
       congrArg conductor hχ
     _ = ψ.1.conductor * ψ.2.conductor := by
       simp only [conductor_mul_of_coprime hlift, conductor_changeLevel]
+
+/-- If twisting `χ` by a character of the right-hand level makes it factor through the
+left-hand level, the conductor of `χ` is its part dividing the left-hand level times the
+conductor of the twisting character. -/
+theorem conductor_eq_gcd_mul_of_mul_changeLevel_factorsThrough
+    (χ : DirichletCharacter R (m * n)) (ψ : DirichletCharacter R n) (h : m.Coprime n)
+    (hχ : (χ * ψ.changeLevel (dvd_mul_left n m)).FactorsThrough m) :
+    χ.conductor = χ.conductor.gcd m * ψ.conductor := by
+  obtain ⟨_, θ, hθ⟩ := hχ
+  have hsplit : coprimeLevelEquiv h (θ, ψ⁻¹) = χ := by
+    rw [coprimeLevelEquiv_apply, map_inv, ← hθ, mul_inv_cancel_right]
+  have hcoords := (coprimeLevelEquiv h).symm_apply_eq.mpr hsplit.symm
+  have hcond : χ.conductor = θ.conductor * ψ.conductor := by
+    rw [χ.conductor_eq_mul_coprimeLevelEquiv_symm h, hcoords, conductor_inv]
+  have hgcd : χ.conductor.gcd m = θ.conductor := by
+    rw [hcond, mul_comm θ.conductor]
+    exact Nat.gcd_mul_of_coprime_of_dvd (h.symm.of_dvd_left ψ.conductor_dvd_level)
+      θ.conductor_dvd_level
+  rw [hgcd, ← hcond]
 
 /-- A Dirichlet character modulo a product of coprime levels is primitive if and only if both
 of its Chinese remainder factors are primitive. -/
