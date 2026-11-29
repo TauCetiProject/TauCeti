@@ -107,12 +107,20 @@ theorem evaluation_comp_inclusion :
     apply HorizontalGlobular.hom_ext
     exact (cellEquiv B f.edge g.edge).symm_apply_apply α.cell
 
-variable {B} {C : Type u'} [Bicategory.{w', v'} C] [Bicategory.Strict C]
+end TauCeti.StrictDoubleCategory.GlobularDouble
+
+namespace CategoryTheory.StrictPseudofunctor
+
+open TauCeti TauCeti.StrictDoubleCategory TauCeti.StrictDoubleCategory.GlobularDouble
+open scoped Bicategory
+
+variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B]
+  {C : Type u'} [Bicategory.{w', v'} C] [Bicategory.Strict C]
 
 /-- Evaluation is natural in strict 2-functors, as an equality of strict 2-functors. -/
-theorem evaluation_naturality (F : StrictPseudofunctor B C) :
-    F.globularDoubleFunctor.mapHorizontalBicategory.comp (evaluation C) =
-      (evaluation B).comp F := by
+theorem globularDoubleFunctor_evaluation_naturality (F : StrictPseudofunctor B C) :
+    F.globularDoubleFunctor.mapHorizontalBicategory.comp (GlobularDouble.evaluation C) =
+      (GlobularDouble.evaluation B).comp F := by
   apply StrictPseudofunctor.hext
   · intro a; rfl
   · intro a b f; rfl
@@ -125,7 +133,7 @@ theorem evaluation_naturality (F : StrictPseudofunctor B C) :
 
 /-- Inclusion is natural in strict 2-functors. Together with evaluation naturality and
 the strict inverse laws, this identifies both presentations functorially. -/
-theorem inclusion_naturality (F : StrictPseudofunctor B C) :
+theorem globularDoubleFunctor_inclusion_naturality (F : StrictPseudofunctor B C) :
     (inclusion B).comp F.globularDoubleFunctor.mapHorizontalBicategory =
       F.comp (inclusion C) := by
   apply StrictPseudofunctor.hext
@@ -140,4 +148,4 @@ theorem inclusion_naturality (F : StrictPseudofunctor B C) :
       inclusion_map₂, inclusion_map₂]
     rfl
 
-end TauCeti.StrictDoubleCategory.GlobularDouble
+end CategoryTheory.StrictPseudofunctor
