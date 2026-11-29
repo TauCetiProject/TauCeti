@@ -18,7 +18,7 @@ import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.Topology.Algebra.Group.Profinite.Basic
+import TauCeti.Topology.Algebra.Group.Profinite.Limit
 
 /-!
 # The profinite group `GL₂(ℤ̂)`
@@ -138,21 +138,6 @@ theorem red_ext {g₁ g₂ : GL2Zhat} (h : ∀ n : ℕ+, red n g₁ = red n g₂
 /-- Two elements of `GL₂(ℤ̂)` are equal iff all their finite-level reductions agree. -/
 theorem red_ext_iff {g₁ g₂ : GL2Zhat} : g₁ = g₂ ↔ ∀ n : ℕ+, red n g₁ = red n g₂ :=
   ⟨fun h _ ↦ h ▸ rfl, red_ext⟩
-
-/-- Continuity into `GL₂(ℤ̂)` is detected by the finite-level reductions. -/
-theorem continuous_iff_forall_continuous_red {X : Type*} [TopologicalSpace X] {f : X → GL2Zhat} :
-    Continuous f ↔ ∀ n : ℕ+, Continuous fun x ↦ red n (f x) := by
-  refine ⟨fun hf n ↦ (continuous_red n).comp hf, fun h ↦ ?_⟩
-  rw [Units.continuous_iff]
-  refine ⟨continuous_matrix fun i j ↦ zHat.continuous_iff_forall_continuous_toZMod.mpr fun n ↦ ?_,
-    continuous_matrix fun i j ↦ zHat.continuous_iff_forall_continuous_toZMod.mpr fun n ↦ ?_⟩
-  · exact (Units.continuous_val.comp (h n)).matrix_elem i j
-  · have hinv : (fun x ↦ zHat.toZMod n (((f x)⁻¹ : GL2Zhat).val i j)) =
-        fun x ↦ (((red n (f x))⁻¹ : GL (Fin 2) (ZMod n)).val i j) := by
-      ext x
-      rw [← map_inv (red n), ← red_apply]
-    rw [hinv]
-    exact (Units.continuous_val.comp (h n).inv).matrix_elem i j
 
 /-- **Inverse limit property of `GL₂(ℤ̂)`.** A compatible family of elements in `GL₂(ℤ / n)`
 lifts uniquely to `GL₂(ℤ̂)`. -/
@@ -283,20 +268,37 @@ theorem iInf_Gamma_eq_bot : (⨅ n : ℕ+, (Gamma n).toSubgroup) = ⊥ := by
   ext g
   simp [Subgroup.mem_iInf, red_ext_iff]
 
+/-- Continuity into `GL₂(ℤ̂)` is detected by the finite-level reductions. -/
+theorem continuous_iff_forall_continuous_red {X : Type*} [TopologicalSpace X] {f : X → GL2Zhat} :
+    Continuous f ↔ ∀ n : ℕ+, Continuous fun x ↦ red n (f x) := by
+  rw [TauCeti.continuous_iff_forall_continuous_mk_of_iInf_eq_bot
+    (fun n ↦ (Gamma n).isClosed) iInf_Gamma_eq_bot]
+  refine forall_congr' fun n ↦ ?_
+  let e : GL2Zhat ⧸ (Gamma n).toSubgroup ≃* GL (Fin 2) (ZMod n) :=
+    QuotientGroup.quotientKerEquivOfSurjective (red n) (red_surjective n)
+  have : DiscreteTopology (GL2Zhat ⧸ (Gamma n).toSubgroup) :=
+    QuotientGroup.discreteTopology (Gamma n).isOpen
+  refine ⟨fun hc ↦ (continuous_of_discreteTopology (f := ⇑e)).comp hc, fun hc ↦ ?_⟩
+  exact ((continuous_of_discreteTopology (f := ⇑e.symm)).comp hc).congr fun x ↦
+    e.symm_apply_apply (f x : GL2Zhat ⧸ (Gamma n).toSubgroup)
+
 /-- The principal congruence subgroups `Gamma n` form a neighborhood basis of `1` in
 `GL₂(ℤ̂)`. -/
 theorem nhds_one_hasBasis_Gamma :
     (𝓝 (1 : GL2Zhat)).HasBasis (fun _ : ℕ+ ↦ True) fun n ↦ (Gamma n : Set GL2Zhat) := by
   refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨n, _, hn⟩ ↦ ?_⟩⟩
-  · obtain ⟨U, hUs, hUopen, h1U⟩ := mem_nhds_iff.mp hs
-    obtain ⟨H, hHU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hUopen h1U
-    have hdir : Directed (· ≥ ·) fun n : ℕ+ ↦ (Gamma n).toSubgroup := fun m n ↦
+  · have hdir : Directed (· ⊇ ·) fun n : ℕ+ ↦ (Gamma n : Set GL2Zhat) := fun m n ↦
       ⟨m * n,
-        Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_right (m : ℕ) n),
-        Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_left (n : ℕ) m)⟩
-    obtain ⟨n, hn⟩ := Subgroup.exists_le_of_iInf_le_of_directed (fun n ↦ (Gamma n).isClosed)
-      hdir H.isOpen (iInf_Gamma_eq_bot ▸ bot_le)
-    exact ⟨n, trivial, (SetLike.coe_subset_coe.mpr hn).trans (hHU.trans hUs)⟩
+        SetLike.coe_subset_coe.mpr
+          (Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_right (m : ℕ) n)),
+        SetLike.coe_subset_coe.mpr
+          (Gamma_le_Gamma_of_dvd (PNat.mul_coe m n ▸ dvd_mul_left (n : ℕ) m))⟩
+    have hbot : (⋂ n : ℕ+, (Gamma n : Set GL2Zhat)) = {1} := by
+      ext g
+      simp [red_ext_iff]
+    obtain ⟨n, hn⟩ := exists_subset_nhds_of_compactSpace hdir (fun n ↦ (Gamma n).isClosed)
+      (by rwa [hbot, nhdsSet_singleton])
+    exact ⟨n, trivial, hn⟩
   · exact Filter.mem_of_superset (Gamma n).mem_nhds_one hn
 
 /-- **Every open subgroup of `GL₂(ℤ̂)` contains a principal congruence subgroup `Gamma n`.** -/
@@ -422,32 +424,20 @@ theorem mem_Gamma_iff_forall_proj {n : ℕ+} {g : GL2Zhat} :
 `Gamma (PNat.gcd m n) = Gamma m ⊔ Gamma n`. -/
 theorem Gamma_gcd_eq_sup (m n : ℕ+) :
     Gamma (PNat.gcd m n) = Gamma m ⊔ Gamma n := by
-  let K (k : ℕ+) (ℓ : Nat.Primes) : Subgroup (GL (Fin 2) ℤ_[ℓ]) :=
-    (redPadicPow (ℓ : ℕ) ((k : ℕ).factorization ℓ)).ker
-  have hmap (k : ℕ+) : (Gamma k).toSubgroup =
-      (Subgroup.pi Set.univ (K k)).map piPadicEquiv.toMulEquiv.symm.toMonoidHom := by
-    refine Eq.trans ?_
-      (Subgroup.comap_equiv_eq_map_symm piPadicEquiv.toMulEquiv (Subgroup.pi Set.univ (K k)))
-    ext g
-    simpa [K, Subgroup.mem_pi] using mem_Gamma_iff_forall_proj (n := k) (g := g)
-  have hcomp (ℓ : Nat.Primes) : K m ℓ ≤ K n ℓ ∨ K n ℓ ≤ K m ℓ := by
-    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
-    · exact Or.inr (ker_redPadicPow_le_of_le hle)
-    · exact Or.inl (ker_redPadicPow_le_of_le hle)
-  have hpi_gcd : (fun ℓ ↦ K m ℓ ⊔ K n ℓ) = K (PNat.gcd m n) := by
-    funext ℓ
-    have hgcd : (PNat.gcd m n : ℕ).factorization ℓ =
-        min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
-      rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
-      rfl
-    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
-    · rw [sup_of_le_left (ker_redPadicPow_le_of_le hle)]
-      exact congrArg (fun e ↦ (redPadicPow (ℓ : ℕ) e).ker) (hgcd.trans (min_eq_left hle)).symm
-    · rw [sup_of_le_right (ker_redPadicPow_le_of_le hle)]
-      exact congrArg (fun e ↦ (redPadicPow (ℓ : ℕ) e).ker) (hgcd.trans (min_eq_right hle)).symm
   apply OpenSubgroup.toSubgroup_injective
-  rw [OpenSubgroup.toSubgroup_sup, hmap, hmap, hmap, ← Subgroup.map_sup,
-    Subgroup.sup_pi_eq_pi _ _ hcomp, hpi_gcd]
+  rw [OpenSubgroup.toSubgroup_sup]
+  refine Subgroup.eq_sup_of_mulEquiv_pi_antitone piPadicEquiv.toMulEquiv
+    (fun ℓ e ↦ (redPadicPow (ℓ : ℕ) e).ker) (fun _ _ _ h ↦ ker_redPadicPow_le_of_le h)
+    (a := fun ℓ ↦ (m : ℕ).factorization ℓ) (b := fun ℓ ↦ (n : ℕ).factorization ℓ)
+    (fun g ↦ by simpa using mem_Gamma_iff_forall_proj (n := m) (g := g))
+    (fun g ↦ by simpa using mem_Gamma_iff_forall_proj (n := n) (g := g)) fun g ↦ ?_
+  refine (mem_Gamma_iff_forall_proj (n := PNat.gcd m n) (g := g)).trans
+    (forall_congr' fun ℓ ↦ ?_)
+  have he : (PNat.gcd m n : ℕ).factorization ℓ =
+      min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
+    rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
+    rfl
+  simpa using (congrArg (fun e ↦ redPadicPow (ℓ : ℕ) e (proj ℓ g) = 1) he).to_iff
 
 /-- Two principal congruence subgroups of coprime moduli generate `GL₂(ℤ̂)`. -/
 theorem Gamma_sup_Gamma_eq_top_of_coprime {m n : ℕ+} (h : Nat.Coprime m n) :

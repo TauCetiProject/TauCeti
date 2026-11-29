@@ -283,12 +283,16 @@ theorem unitsCongruenceSubgroup_one : unitsCongruenceSubgroup.{u} 1 = ⊤ :=
 /-- `unitsCongruenceSubgroup n ≤ unitsCongruenceSubgroup m` whenever `m ∣ n`. -/
 theorem unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd {m n : ℕ+} (h : (m : ℕ) ∣ n) :
     unitsCongruenceSubgroup.{u} n ≤ unitsCongruenceSubgroup.{u} m := by
-  intro a ha
-  rw [mem_unitsCongruenceSubgroup_iff] at ha ⊢
-  apply Units.ext
-  have hval := congrArg (ZMod.castHom h (ZMod m)) (congrArg Units.val ha)
-  rw [Units.val_one, map_one] at hval
-  simpa [Units.coe_map, cast_toZMod h] using hval
+  have hcomp : Units.map (toZMod.{u} m).toMonoidHom =
+      (Units.map (ZMod.castHom h (ZMod m)).toMonoidHom).comp
+        (Units.map (toZMod.{u} n).toMonoidHom) := by
+    rw [← Units.map_comp]
+    congr 1
+    exact MonoidHom.ext fun x ↦ (cast_toZMod h x).symm
+  change (Units.map (toZMod.{u} n).toMonoidHom).ker ≤
+    (Units.map (toZMod.{u} m).toMonoidHom).ker
+  rw [hcomp, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap _ _
 
 /-- Membership in `unitsCongruenceSubgroup n` is checked prime-power by prime-power on the
 `ℓ`-adic components. -/
@@ -329,48 +333,37 @@ theorem mem_unitsCongruenceSubgroup_iff_forall_component {n : ℕ+} {a : (Additi
 private theorem ker_unitsMap_toZModPow_le_of_le {p : ℕ} [Fact p.Prime] {e₁ e₂ : ℕ} (h : e₁ ≤ e₂) :
     (Units.map (PadicInt.toZModPow e₂ : ℤ_[p] →+* ZMod (p ^ e₂)).toMonoidHom).ker ≤
       (Units.map (PadicInt.toZModPow e₁ : ℤ_[p] →+* ZMod (p ^ e₁)).toMonoidHom).ker := by
-  intro x hx
-  rw [MonoidHom.mem_ker] at hx ⊢
-  apply Units.ext
-  have hcast := congrArg (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ e₁))) (congrArg Units.val hx)
-  rw [Units.val_one, map_one] at hcast
-  simpa [Units.coe_map, PadicInt.cast_toZModPow e₁ e₂ h] using hcast
+  have hcomp : Units.map (PadicInt.toZModPow e₁ : ℤ_[p] →+* ZMod (p ^ e₁)).toMonoidHom =
+      (Units.map (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ e₁))).toMonoidHom).comp
+        (Units.map (PadicInt.toZModPow e₂ : ℤ_[p] →+* ZMod (p ^ e₂)).toMonoidHom) := by
+    rw [← Units.map_comp]
+    congr 1
+    exact MonoidHom.ext fun x ↦ (PadicInt.cast_toZModPow e₁ e₂ h x).symm
+  rw [hcomp, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap _ _
 
 /-- **Join law for principal congruence subgroups of `ℤ̂ˣ`:**
 `unitsCongruenceSubgroup (PNat.gcd m n) = unitsCongruenceSubgroup m ⊔ unitsCongruenceSubgroup n`. -/
 theorem unitsCongruenceSubgroup_gcd_eq_sup (m n : ℕ+) :
     unitsCongruenceSubgroup.{u} (PNat.gcd m n) =
       unitsCongruenceSubgroup.{u} m ⊔ unitsCongruenceSubgroup.{u} n := by
-  let K (k : ℕ+) (ℓ : Nat.Primes) : Subgroup ℤ_[ℓ]ˣ :=
-    (Units.map (PadicInt.toZModPow ((k : ℕ).factorization ℓ)).toMonoidHom).ker
-  have hmap (k : ℕ+) : (unitsCongruenceSubgroup.{u} k).toSubgroup =
-      (Subgroup.pi Set.univ (K k)).map unitsEquivPiPadicInt.toMulEquiv.symm.toMonoidHom := by
-    refine Eq.trans ?_
-      (Subgroup.comap_equiv_eq_map_symm unitsEquivPiPadicInt.toMulEquiv
-        (Subgroup.pi Set.univ (K k)))
-    ext a
-    simpa [K, Subgroup.mem_pi] using
-      mem_unitsCongruenceSubgroup_iff_forall_component.{u} (n := k) (a := a)
-  have hcomp (ℓ : Nat.Primes) : K m ℓ ≤ K n ℓ ∨ K n ℓ ≤ K m ℓ := by
-    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
-    · exact Or.inr (ker_unitsMap_toZModPow_le_of_le hle)
-    · exact Or.inl (ker_unitsMap_toZModPow_le_of_le hle)
-  have hpi_gcd : (fun ℓ ↦ K m ℓ ⊔ K n ℓ) = K (PNat.gcd m n) := by
-    funext ℓ
-    have hgcd : (PNat.gcd m n : ℕ).factorization ℓ =
-        min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
-      rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
-      rfl
-    rcases le_total ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) with hle | hle
-    · rw [sup_of_le_left (ker_unitsMap_toZModPow_le_of_le hle)]
-      exact congrArg (fun e ↦ (Units.map (PadicInt.toZModPow e).toMonoidHom).ker)
-        (hgcd.trans (min_eq_left hle)).symm
-    · rw [sup_of_le_right (ker_unitsMap_toZModPow_le_of_le hle)]
-      exact congrArg (fun e ↦ (Units.map (PadicInt.toZModPow e).toMonoidHom).ker)
-        (hgcd.trans (min_eq_right hle)).symm
   apply OpenSubgroup.toSubgroup_injective
-  rw [OpenSubgroup.toSubgroup_sup, hmap, hmap, hmap, ← Subgroup.map_sup,
-    Subgroup.sup_pi_eq_pi _ _ hcomp, hpi_gcd]
+  rw [OpenSubgroup.toSubgroup_sup]
+  refine Subgroup.eq_sup_of_mulEquiv_pi_antitone unitsEquivPiPadicInt.toMulEquiv
+    (fun ℓ e ↦ (Units.map (PadicInt.toZModPow e : ℤ_[ℓ] →+* ZMod (ℓ ^ e)).toMonoidHom).ker)
+    (fun _ _ _ h ↦ ker_unitsMap_toZModPow_le_of_le h)
+    (a := fun ℓ ↦ (m : ℕ).factorization ℓ) (b := fun ℓ ↦ (n : ℕ).factorization ℓ)
+    (fun _ ↦ by simpa using mem_unitsCongruenceSubgroup_iff_forall_component.{u})
+    (fun _ ↦ by simpa using mem_unitsCongruenceSubgroup_iff_forall_component.{u}) fun a ↦ ?_
+  refine (mem_unitsCongruenceSubgroup_iff_forall_component.{u}
+    (n := PNat.gcd m n) (a := a)).trans (forall_congr' fun ℓ ↦ ?_)
+  have he : (PNat.gcd m n : ℕ).factorization ℓ =
+      min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
+    rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
+    rfl
+  simpa using (congrArg (fun e ↦
+    Units.map (PadicInt.toZModPow e : ℤ_[ℓ] →+* ZMod ((ℓ : ℕ) ^ e)).toMonoidHom
+      (unitsEquivPiPadicInt a ℓ) = 1) he).to_iff
 
 end Congruence
 

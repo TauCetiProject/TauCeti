@@ -10,9 +10,11 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Instances.ZMod
+import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.Profinite.Limit
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Congruence subgroups of `GLₙ(ℤ_p)`
@@ -79,54 +81,14 @@ theorem isOpen_ker_redPadicPow {n : Type*} [Fintype n] [DecidableEq n] (p : ℕ)
 theorem ker_redPadicPow_le_of_le {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ}
     [Fact p.Prime] {m k : ℕ} (h : m ≤ k) :
     (redPadicPow (n := n) p k).ker ≤ (redPadicPow p m).ker := by
-  intro A hA
-  rw [MonoidHom.mem_ker] at hA ⊢
-  have hcast : GeneralLinearGroup.map
-      (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))) (redPadicPow p k A) =
-        redPadicPow p m A := by
-    ext i j
-    simp [PadicInt.cast_toZModPow m k h]
-  rw [← hcast, hA, map_one]
-
-private theorem exists_ker_redPadicPow_subset_matrix_nhds {n : Type*} [Fintype n] [DecidableEq n]
-    {p : ℕ} [Fact p.Prime] {t : Set (Matrix n n ℤ_[p])} (ht : t ∈ 𝓝 (1 : Matrix n n ℤ_[p])) :
-    ∃ k : ℕ, ∀ B ∈ (redPadicPow (n := n) p k).ker, (B : Matrix n n ℤ_[p]) ∈ t := by
-  let I₁ : n → n → ℤ_[p] := Matrix.of.symm (1 : Matrix n n ℤ_[p])
-  have hI₁ (i j : n) : I₁ i j = (1 : Matrix n n ℤ_[p]) i j := rfl
-  have htt : t ∈ 𝓝 (Matrix.of I₁) := by
-    rw [Matrix.of.apply_symm_apply]
-    exact ht
-  have h1 : Matrix.of ⁻¹' t ∈ 𝓝 I₁ :=
-    continuous_id.matrixOf.continuousAt.preimage_mem_nhds htt
-  rw [nhds_pi, Filter.mem_pi] at h1
-  obtain ⟨_, _, U, hU, hUsub⟩ := h1
-  have hrow : ∀ i : n, ∃ r : n → ℝ, (∀ j, 0 < r j) ∧
-      {v : n → ℤ_[p] | ∀ j, dist (v j) (I₁ i j) < r j} ⊆ U i := fun i ↦ by
-    have hiU := hU i
-    rw [nhds_pi, Filter.mem_pi] at hiU
-    obtain ⟨_, _, V, hV, hVsub⟩ := hiU
-    choose r hrpos hrball using fun j ↦ Metric.mem_nhds_iff.mp (hV j)
-    exact ⟨r, hrpos, fun v hv ↦ hVsub fun j _ ↦ hrball j (hv j)⟩
-  choose r hrpos hrsub using hrow
-  choose k₀ hk₀ using fun ij : n × n ↦ PadicInt.exists_pow_neg_lt p (hrpos ij.1 ij.2)
-  refine ⟨Finset.univ.sup k₀, fun B hB ↦ hUsub fun i _ ↦ hrsub i fun j ↦ ?_⟩
-  have hBij := congrArg
-    (fun M : GL n (ZMod (p ^ Finset.univ.sup k₀)) ↦
-      (M : Matrix n n (ZMod (p ^ Finset.univ.sup k₀))) i j)
-    (MonoidHom.mem_ker.mp hB)
-  simp only [redPadicPow_apply, Units.val_one] at hBij
-  have h1ij : PadicInt.toZModPow (Finset.univ.sup k₀) (I₁ i j) =
-      (1 : Matrix n n (ZMod (p ^ Finset.univ.sup k₀))) i j := by
-    rw [hI₁, Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  have hker : ((B : Matrix n n ℤ_[p]) i j - I₁ i j) ∈
-      Ideal.span {(p : ℤ_[p]) ^ Finset.univ.sup k₀} := by
-    rw [← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub, hBij, h1ij, sub_self]
-  rw [dist_eq_norm]
-  exact ((PadicInt.norm_le_pow_iff_mem_span_pow _ _).mpr hker).trans_lt
-    ((zpow_le_zpow_right₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt.le)
-      (Int.neg_le_neg (Int.ofNat_le.mpr (Finset.le_sup (Finset.mem_univ (i, j)))))).trans_lt
-      (hk₀ (i, j)))
+  have hcomp : redPadicPow (n := n) p m =
+      (GeneralLinearGroup.map (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)))).comp
+        (redPadicPow p k) := by
+    rw [redPadicPow, redPadicPow, ← GeneralLinearGroup.map_comp]
+    congr 1
+    exact RingHom.ext fun x ↦ (PadicInt.cast_toZModPow m k h x).symm
+  rw [hcomp, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap _ _
 
 /-- The principal congruence kernels `(redPadicPow p k).ker` form a neighborhood basis of `1` in
 `GL n ℤ_[p]`. -/
@@ -134,12 +96,21 @@ theorem nhds_one_hasBasis_ker_redPadicPow {n : Type*} [Fintype n] [DecidableEq n
     [Fact p.Prime] :
     (𝓝 (1 : GL n ℤ_[p])).HasBasis (fun _ : ℕ ↦ True)
       fun k ↦ ((redPadicPow (n := n) p k).ker : Set (GL n ℤ_[p])) := by
-  refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨k, _, hk⟩ ↦ ?_⟩⟩
-  · obtain ⟨t, ht, t', ht', hsub⟩ := Units.mem_nhds_iff.mp hs
-    obtain ⟨k, hk⟩ := exists_ker_redPadicPow_subset_matrix_nhds (n := n) (p := p)
-      (Filter.inter_mem ht (by simpa using ht'))
-    exact ⟨k, trivial, fun A hA ↦ hsub A (hk A hA).1 (hk A⁻¹ (inv_mem hA)).2⟩
-  · exact Filter.mem_of_superset ((isOpen_ker_redPadicPow p k).mem_nhds (one_mem _)) hk
+  have : CompactSpace (GL n ℤ_[p]) := Units.isClosedEmbedding_embedProduct.compactSpace
+  refine (TauCeti.hasAntitoneBasis_nhds_one_of_iInf_eq_bot
+    (N := fun k ↦ (redPadicPow (n := n) p k).ker)
+    (fun _ _ h ↦ ker_redPadicPow_le_of_le h)
+    (fun k ↦ isOpen_ker_redPadicPow p k) ?_).toHasBasis
+  refine le_antisymm (fun A hA ↦ ?_) bot_le
+  rw [Subgroup.mem_bot]
+  apply Units.ext
+  apply Matrix.ext
+  intro i j
+  exact PadicInt.ext_of_toZModPow.mp fun k ↦ by
+    have hk := congrArg
+      (fun M : GL n (ZMod (p ^ k)) ↦ (M : Matrix n n (ZMod (p ^ k))) i j)
+      (MonoidHom.mem_ker.mp (Subgroup.mem_iInf.mp hA k))
+    simpa [redPadicPow_apply, Matrix.one_apply, apply_ite] using hk
 
 end TauCeti
 

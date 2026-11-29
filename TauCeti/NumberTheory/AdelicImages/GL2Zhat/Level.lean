@@ -20,7 +20,7 @@ Every open subgroup `H` of `GL₂(ℤ̂)` contains some principal congruence sub
 **level** of `H` (`H.level`) is the least positive integer `N` with `Gamma N ≤ H`, and it divides
 every other modulus `M` with `Gamma M ≤ H`. For every `N : ℕ+`, open subgroups containing `Gamma N`
 correspond order-isomorphically to subgroups of `GL₂(ℤ / N)` (`GL2Zhat.orderIsoLevelSubgroup N`);
-when `Gamma N ≤ H` the index of `H` equals that of its image (`GL2Zhat.index_eq_index_map_red`),
+when `Gamma N ≤ H` the index of `H` equals that of its image (by Mathlib's `Subgroup.index_map_eq`),
 and when `Gamma N ≤ H.adjoinNegOne` so does the projective index
 (`GL2Zhat.projectiveIndex_eq_projectiveIndex_map_red`).
 
@@ -49,10 +49,8 @@ and equals `GL₂(ℤ_ℓ)` whenever `ℓ ∤ H.level`.
 
 * `TauCeti.GL2Zhat.Gamma_le_iff`: `Gamma N ≤ H ↔ H.level ∣ N`.
 * `OpenSubgroup.level_inf`: `(H₁ ⊓ H₂).level = Nat.lcm H₁.level H₂.level`.
-* `TauCeti.GL2Zhat.index_eq_index_map_red`,
-  `TauCeti.GL2Zhat.projectiveIndex_eq_projectiveIndex_map_red`: index and projective index agree
-  with those of the image in `GL₂(ℤ / N)` whenever `Gamma N ≤ H` (respectively
-  `Gamma N ≤ H.adjoinNegOne`).
+* `TauCeti.GL2Zhat.projectiveIndex_eq_projectiveIndex_map_red`: the projective index agrees
+  with that of the image in `GL₂(ℤ / N)` whenever `Gamma N ≤ H.adjoinNegOne`.
 * `TauCeti.GL2Zhat.index_inf_of_coprime_level`:
   `[GL₂(ℤ̂) : H₁ ⊓ H₂] = [GL₂(ℤ̂) : H₁] · [GL₂(ℤ̂) : H₂]` when `H₁.level` and `H₂.level` are
   coprime.
@@ -209,12 +207,6 @@ theorem toSubgroup_orderIsoLevelSubgroup_symm (N : ℕ+)
     ← Subgroup.comap_equiv_eq_map_symm, Subgroup.comap_comap]
   congr 1
 
-/-- When `Gamma N ≤ H`, the index of `H` in `GL₂(ℤ̂)` equals the index of its image in
-`GL₂(ℤ / N)`. -/
-theorem index_eq_index_map_red {H : OpenSubgroup GL2Zhat} {N : ℕ+} (hN : Gamma N ≤ H) :
-    H.toSubgroup.index = (H.toSubgroup.map (red N)).index :=
-  (Subgroup.index_map_eq H.toSubgroup (red_surjective N) (toSubgroup_Gamma N ▸ hN)).symm
-
 /-- When `Gamma N ≤ H`, the index of `H` divides `|GL₂(ℤ / N)|`. -/
 theorem index_dvd_natCard_GL_of_Gamma_le {H : OpenSubgroup GL2Zhat} {N : ℕ+}
     (hN : Gamma N ≤ H) :
@@ -269,8 +261,8 @@ theorem projectiveIndex_eq_projectiveIndex_map_red {H : OpenSubgroup GL2Zhat} {N
     (hN : Gamma N ≤ H.adjoinNegOne) :
     H.toSubgroup.projectiveIndex = (H.toSubgroup.map (red N)).projectiveIndex := by
   rw [Subgroup.projectiveIndex_def, Subgroup.projectiveIndex_def, ← H.toSubgroup_adjoinNegOne,
-    index_eq_index_map_red hN, H.toSubgroup_adjoinNegOne,
-    Subgroup.map_adjoinNegOne _ (red N) (red_neg N)]
+    ← Subgroup.index_map_eq _ (red_surjective N) (toSubgroup_Gamma N ▸ hN),
+    H.toSubgroup_adjoinNegOne, Subgroup.map_adjoinNegOne _ (red N) (red_neg N)]
 
 /-- The level of `±H` divides the level of `H`. -/
 theorem _root_.OpenSubgroup.level_adjoinNegOne_dvd (H : OpenSubgroup GL2Zhat) :

@@ -29,6 +29,8 @@ a family of subgroups of a single group).
   `Nat.card (Subgroup.pi Set.univ H) = ∏ i, Nat.card (H i)`.
 * `Subgroup.sup_pi_eq_pi`, `AddSubgroup.sup_pi_eq_pi`: the join of two product subgroups with
   coordinatewise comparable factors is the product of their coordinatewise joins.
+* `Subgroup.eq_sup_of_mulEquiv_pi_antitone`, `AddSubgroup.eq_sup_of_addEquiv_pi_antitone`:
+  join law for subgroups identified through a product equivalence with antitone coordinate kernels.
 -/
 
 public section
@@ -111,6 +113,37 @@ theorem sup_pi_eq_pi (H K : ∀ i, Subgroup (G i)) (hHK : ∀ i, H i ≤ K i ∨
     split_ifs <;> simp
   rw [← hmul]
   exact Subgroup.mul_mem_sup hx hy
+
+/-- If a group isomorphism `e : G' ≃* ∀ i, G i` identifies subgroups `A`, `B`, `C` with products of
+coordinatewise antitone subgroups `K i` at parameters `a i`, `b i`, and `min (a i) (b i)`, then
+`C = A ⊔ B`. -/
+@[to_additive
+/-- If an additive group isomorphism `e : G' ≃+ ∀ i, G i` identifies additive subgroups `A`, `B`,
+`C` with products of coordinatewise antitone additive subgroups `K i` at parameters `a i`, `b i`,
+and `min (a i) (b i)`, then `C = A ⊔ B`. -/]
+theorem eq_sup_of_mulEquiv_pi_antitone {G' : Type*} [Group G']
+    {α : ι → Type*} [∀ i, LinearOrder (α i)]
+    (e : G' ≃* ∀ i, G i) (K : ∀ i, α i → Subgroup (G i)) (hK : ∀ i, Antitone (K i))
+    {A B C : Subgroup G'} {a b : ∀ i, α i}
+    (hA : ∀ x, x ∈ A ↔ ∀ i, e x i ∈ K i (a i))
+    (hB : ∀ x, x ∈ B ↔ ∀ i, e x i ∈ K i (b i))
+    (hC : ∀ x, x ∈ C ↔ ∀ i, e x i ∈ K i (min (a i) (b i))) :
+    C = A ⊔ B := by
+  have hmap (S : Subgroup G') (c : ∀ i, α i) (hS : ∀ x, x ∈ S ↔ ∀ i, e x i ∈ K i (c i)) :
+      S = (Subgroup.pi Set.univ fun i ↦ K i (c i)).map e.symm.toMonoidHom := by
+    refine Eq.trans ?_
+      (Subgroup.comap_equiv_eq_map_symm e (Subgroup.pi Set.univ fun i ↦ K i (c i)))
+    ext x
+    simpa [Subgroup.mem_pi] using hS x
+  have hcomp : ∀ i, K i (a i) ≤ K i (b i) ∨ K i (b i) ≤ K i (a i) := fun i ↦
+    (le_total (a i) (b i)).elim (fun h ↦ Or.inr (hK i h)) (fun h ↦ Or.inl (hK i h))
+  have hmin : (fun i ↦ K i (a i) ⊔ K i (b i)) = fun i ↦ K i (min (a i) (b i)) := by
+    funext i
+    rcases le_total (a i) (b i) with h | h
+    · rw [sup_of_le_left (hK i h), min_eq_left h]
+    · rw [sup_of_le_right (hK i h), min_eq_right h]
+  rw [hmap C _ hC, hmap A _ hA, hmap B _ hB, ← Subgroup.map_sup,
+    Subgroup.sup_pi_eq_pi _ _ hcomp, hmin]
 
 end Sup
 

@@ -205,23 +205,14 @@ section ChangeOfLevel
 
 variable {m n : ℕ} (h : n ∣ m)
 
-/-- **Lifting with a prescribed determinant.** An element `g` of `GL₂(ℤ / n)` lifts to an element
-of `GL₂(ℤ / m)` with any prescribed determinant `u` reducing to `det g`. Write `g` as an element of
-`SL₂(ℤ / n)` times `!![det g, 0; 0, 1]`; the first factor lifts through `SL(2, ℤ)` by strong
-approximation, and the second lifts to `!![u, 0; 0, 1]`. -/
-theorem exists_map_castHom_eq_and_det_eq (g : GL (Fin 2) (ZMod n)) {u : (ZMod m)ˣ}
-    (hu : ZMod.unitsMap h u = GeneralLinearGroup.det g) :
-    ∃ g' : GL (Fin 2) (ZMod m),
-      GeneralLinearGroup.map (ZMod.castHom h (ZMod n)) g' = g ∧ GeneralLinearGroup.det g' = u :=
-  exists_map_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g (by simpa [ZMod.unitsMap_def] using hu)
-
 /-- **The reduction `GL₂(ℤ / m) → GL₂(ℤ / n)` is surjective** for `n ∣ m` and `m ≠ 0`. For
 `m = 0` it is the reduction from `GL₂(ℤ)`, whose determinants are only `±1`. -/
 theorem map_castHom_surjective [NeZero m] :
     Function.Surjective (GeneralLinearGroup.map (n := Fin 2) (ZMod.castHom h (ZMod n))) := by
   intro g
   obtain ⟨u, hu⟩ := ZMod.unitsMap_surjective h (GeneralLinearGroup.det g)
-  obtain ⟨g', hg', -⟩ := exists_map_castHom_eq_and_det_eq h g hu
+  obtain ⟨g', hg', -⟩ :=
+    exists_map_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g (by simpa [ZMod.unitsMap_def] using hu)
   exact ⟨g', hg'⟩
 
 /-- **Change of level preserves the projective index**: the preimage in `GL₂(ℤ / m)` of a level
@@ -244,7 +235,8 @@ theorem map_det_comap_map_castHom (H : Subgroup (GL (Fin 2) (ZMod n))) :
   · rintro ⟨g, hg, rfl⟩
     exact ⟨_, hg, by rw [GeneralLinearGroup.map_det, ZMod.unitsMap_def]⟩
   · rintro ⟨g, hg, hgu⟩
-    obtain ⟨g', hg', hdet⟩ := exists_map_castHom_eq_and_det_eq h g hgu.symm
+    obtain ⟨g', hg', hdet⟩ := exists_map_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g
+      (by simpa [ZMod.unitsMap_def] using hgu.symm)
     exact ⟨g', hg' ▸ hg, hdet⟩
 
 end ChangeOfLevel
