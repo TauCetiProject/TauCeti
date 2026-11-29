@@ -59,8 +59,9 @@ defined as the Euclidean combination of two component norms, each subadditive, s
 of a higher-order Sobolev space.
 
 The quadratic-over-linear function `(x, u) ↦ x ^ 2 / u` is jointly convex on `u > 0`. In the
-two-point form `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`, it shows that a
-square divided by a positive concave function is convex, as in the concavity of Hessian quotients.
+two-point form `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`, it shows that the
+square of an affine function divided by a positive concave function is convex, as in the concavity
+of Hessian quotients.
 
 Maclaurin's inequalities `S_l^k ≤ S_k^l` between the elementary symmetric means
 `S_j = σ_j(s) / binom(card s, j)` of a multiset `s` (`Multiset.esymm_div_choose_pow_le_pow`) take

@@ -51,6 +51,18 @@ theorem hessianAdjacentRatio_def (k : ℕ) (μ : Fin n → ℝ) :
     hessianAdjacentRatio k μ =
       eval μ (esymm (Fin n) ℝ (k + 1)) / eval μ (esymm (Fin n) ℝ k) := (rfl)
 
+/-- The adjacent quotient `σ_{k+1}/σ_k` is positive on `Γ_{k+1}`. -/
+theorem hessianAdjacentRatio_pos {μ : Fin n → ℝ} (hμ : μ ∈ hessianCone n (k + 1)) :
+    0 < hessianAdjacentRatio k μ :=
+  div_pos (eval_esymm_pos_of_mem_hessianCone hμ)
+    (eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone (Nat.le_succ k) hμ))
+
+private theorem eval_update_zero_esymm_pos_of_mem_succ_succ {μ : Fin n → ℝ}
+    (hμ : μ ∈ hessianCone n (k + 2)) (i : Fin n) :
+    0 < eval (update μ i 0) (esymm (Fin n) ℝ k) :=
+  eval_update_zero_esymm_pos_of_mem_hessianCone
+    (hessianCone_subset_hessianCone (Nat.le_succ _) hμ) i
+
 private def adjacentDenominator (k : ℕ) (i : Fin n) (μ : Fin n → ℝ) : ℝ :=
   μ i + hessianAdjacentRatio k (update μ i 0)
 
@@ -58,19 +70,15 @@ private theorem adjacentDenominator_eq {μ : Fin n → ℝ}
     (hμ : μ ∈ hessianCone n (k + 2)) (i : Fin n) :
     adjacentDenominator k i μ =
       eval μ (esymm (Fin n) ℝ (k + 1)) / eval (update μ i 0) (esymm (Fin n) ℝ k) := by
-  have hμ' : μ ∈ hessianCone n (k + 1) := hessianCone_subset_hessianCone (Nat.le_succ _) hμ
-  have hr := eval_add_smul_single_esymm_succ μ i k (0 : ℝ)
-  simp only [zero_smul, add_zero] at hr
-  rw [adjacentDenominator, hessianAdjacentRatio, hr]
-  field_simp [(eval_update_zero_esymm_pos_of_mem_hessianCone hμ' i).ne']
+  rw [adjacentDenominator, hessianAdjacentRatio, eval_esymm_succ_eq_mul_add μ i k]
+  field_simp [(eval_update_zero_esymm_pos_of_mem_succ_succ hμ i).ne']
 
 private theorem adjacentDenominator_pos {μ : Fin n → ℝ}
     (hμ : μ ∈ hessianCone n (k + 2)) (i : Fin n) :
     0 < adjacentDenominator k i μ := by
   rw [adjacentDenominator_eq hμ]
-  refine div_pos (mem_hessianCone.mp hμ _ (mem_Icc.mpr ⟨by omega, by omega⟩)) ?_
-  exact eval_esymm_pos_of_mem_hessianCone
-    (hessianCone_subset_hessianCone (Nat.le_succ k) (update_zero_mem_hessianCone hμ i))
+  exact div_pos (mem_hessianCone.mp hμ _ (mem_Icc.mpr ⟨by omega, by omega⟩))
+    (eval_update_zero_esymm_pos_of_mem_succ_succ hμ i)
 
 private theorem adjacentRatio_succ_eq {μ : Fin n → ℝ} (hμ : μ ∈ hessianCone n (k + 2)) :
     (k + 2 : ℝ) * hessianAdjacentRatio (k + 1) μ =
@@ -80,13 +88,9 @@ private theorem adjacentRatio_succ_eq {μ : Fin n → ℝ} (hμ : μ ∈ hessian
   have hterm (i : Fin n) : μ i - μ i ^ 2 / adjacentDenominator k i μ =
       (μ i * eval (update μ i 0) (esymm (Fin n) ℝ (k + 1))) /
         eval μ (esymm (Fin n) ℝ (k + 1)) := by
-    have hq := eval_esymm_pos_of_mem_hessianCone
-      (hessianCone_subset_hessianCone (Nat.le_succ k) (update_zero_mem_hessianCone hμ i))
-    have hr := eval_add_smul_single_esymm_succ μ i k (0 : ℝ)
-    simp only [zero_smul, add_zero] at hr
     rw [adjacentDenominator_eq hμ]
-    field_simp [hpos.ne', hq.ne']
-    linear_combination μ i * hr
+    field_simp [hpos.ne', (eval_update_zero_esymm_pos_of_mem_succ_succ hμ i).ne']
+    linear_combination μ i * eval_esymm_succ_eq_mul_add μ i k
   simp_rw [hterm]
   rw [← sum_div, sum_mul_eval_update_zero_esymm, hessianAdjacentRatio, mul_div_assoc]
   push_cast
@@ -157,6 +161,15 @@ theorem hessianQuotient_of_le {l : ℕ} (hkl : k ≤ l) (μ : Fin n → ℝ) :
     hessianQuotient k l μ = 1 := by
   simp [hessianQuotient_def, Nat.sub_eq_zero_of_le hkl]
 
+/-- The normalized Hessian quotient is positive on `Γ_k`. -/
+theorem hessianQuotient_pos {l : ℕ} {μ : Fin n → ℝ} (hμ : μ ∈ hessianCone n k) :
+    0 < hessianQuotient k l μ := by
+  by_cases hkl : k ≤ l
+  · simp [hessianQuotient_of_le hkl]
+  rw [hessianQuotient_def]
+  exact Real.rpow_pos_of_pos (div_pos (eval_esymm_pos_of_mem_hessianCone hμ)
+    (eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone (by omega) hμ))) _
+
 /-- The product of the adjacent quotients from degree `l` to degree `k` telescopes to
 `σ_k/σ_l` on `Γ_k`. -/
 theorem prod_hessianAdjacentRatio_eq {l : ℕ} (hlk : l ≤ k) {μ : Fin n → ℝ}
@@ -190,10 +203,8 @@ theorem concaveOn_hessianQuotient (n k l : ℕ) :
     rw [hcard, hessianQuotient, ← prod_hessianAdjacentRatio_eq hlk.le hμ]
     congr 1
     exact s.prod_attach (hessianAdjacentRatio · μ)
-  have hpos {μ : Fin n → ℝ} (hμ : μ ∈ hessianCone n k) (j : s) : 0 ≤ ratios μ j := by
-    have hj := (mem_Ico.mp j.property).2
-    exact (div_pos (eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone hj hμ))
-      (eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone hj.le hμ))).le
+  have hpos {μ : Fin n → ℝ} (hμ : μ ∈ hessianCone n k) (j : s) : 0 ≤ ratios μ j :=
+    (hessianAdjacentRatio_pos (hessianCone_subset_hessianCone (mem_Ico.mp j.property).2 hμ)).le
   refine ⟨convex_hessianCone n k, fun μ hμ ν hν a b ha hb hab ↦ ?_⟩
   have hw := (convex_hessianCone n k) hμ hν ha hb hab
   have hJ := Real.concaveOn_prod_rpow.2 (x := ratios μ) (y := ratios ν) (hpos hμ) (hpos hν)
@@ -202,10 +213,10 @@ theorem concaveOn_hessianQuotient (n k l : ℕ) :
   rw [hgeom hμ, hgeom hν] at hJ
   refine hJ.trans ?_
   rw [← hgeom hw]
-  apply Real.rpow_le_rpow (prod_nonneg fun j _ ↦ add_nonneg (mul_nonneg ha (hpos hμ j))
-    (mul_nonneg hb (hpos hν j))) _ (inv_nonneg.mpr (Nat.cast_nonneg _))
-  refine prod_le_prod₀ (fun j _ ↦ add_nonneg (mul_nonneg ha (hpos hμ j))
-    (mul_nonneg hb (hpos hν j))) fun j _ ↦ ?_
+  have hmix (j : s) : 0 ≤ a * ratios μ j + b * ratios ν j :=
+    add_nonneg (mul_nonneg ha (hpos hμ j)) (mul_nonneg hb (hpos hν j))
+  apply Real.rpow_le_rpow (prod_nonneg fun j _ ↦ hmix j) _ (inv_nonneg.mpr (Nat.cast_nonneg _))
+  refine prod_le_prod₀ (fun j _ ↦ hmix j) fun j _ ↦ ?_
   have hj := (mem_Ico.mp j.property).2
   exact (concaveOn_hessianAdjacentRatio n j).2 (hessianCone_subset_hessianCone hj hμ)
     (hessianCone_subset_hessianCone hj hν) ha hb hab
