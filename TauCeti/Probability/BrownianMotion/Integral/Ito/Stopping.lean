@@ -26,8 +26,7 @@ filtration, stopping `I` at a stopping time `σ` gives a continuous Itô integra
 integral of `H · 1_{[0, σ]}` (`TauCeti.Probability.IsItoIntegral.stoppedProcess_indist`), and for
 stopping times `σ ≤ τ`, `stoppedProcess I τ - stoppedProcess I σ` is an Itô integral of
 `H · 1_{(σ, τ]}` (`TauCeti.Probability.IsItoIntegral.ite_Ioc`). Adjacent stochastic intervals
-`(σ, τ]` and `(τ, ρ]` concatenate to `(σ, ρ]` (`TauCeti.Probability.IsItoIntegral.ite_Ioc_add`,
-`TauCeti.Probability.IsFilteredPreBrownianReal.indist_ite_Ioc_add_stoppedProcess_sub`).
+`(σ, τ]` and `(τ, ρ]` concatenate to `(σ, ρ]` (`TauCeti.Probability.IsItoIntegral.ite_Ioc_add`).
 Stopping along any sequence of measurable random times tending almost surely to `⊤` characterizes
 the Itô integral without requiring monotonicity or the stopping-time property
 (`TauCeti.Probability.IsItoIntegral.of_stoppedProcess`).
@@ -39,9 +38,8 @@ the Itô integral without requiring monotonicity or the stopping-time property
   stopping time `σ` integrates `H · 1_{[0, σ]}`.
 * `TauCeti.Probability.IsItoIntegral.ite_Ioc`: restricting an integrand to `(σ, τ]` for stopping
   times `σ ≤ τ` integrates to `stoppedProcess I τ - stoppedProcess I σ`.
-* `TauCeti.Probability.IsItoIntegral.ite_Ioc_add` and
-  `TauCeti.Probability.IsFilteredPreBrownianReal.indist_ite_Ioc_add_stoppedProcess_sub`:
-  adjacent stochastic-interval concatenation for Itô integrals and stopped integrals.
+* `TauCeti.Probability.IsItoIntegral.ite_Ioc_add`: adjacent stochastic-interval concatenation for
+  Itô integrals.
 * `TauCeti.Probability.IsItoIntegral.of_stoppedProcess`: stability of `IsItoIntegral` under
   localization by measurable random times tending almost surely to `⊤`.
 
@@ -393,22 +391,5 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
           dsimp only [A, Set.mem_ofPred_eq] at hω ⊢
           exact hk.le.trans (hIU ▸ hω)
         · exact mem_biUnion (mem_univ (1 : Fin 3)) hGω
-
-/-- **Adjacent stochastic-interval concatenation for stopped Itô integrals.** For ordered random
-times `σ ≤ τ ≤ ρ` where `σ` and `ρ` are stopping times, summing Itô integrals of `1_{(σ, τ]} H` and
-`1_{(τ, ρ]} H` is indistinguishable from `stoppedProcess I ρ - stoppedProcess I σ`. -/
-theorem IsFilteredPreBrownianReal.indist_ite_Ioc_add_stoppedProcess_sub
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) {σ τ ρ : Ω → WithTop ℝ≥0}
-    (hσ : IsStoppingTime ℱ σ) (hρ : IsStoppingTime ℱ ρ)
-    (hστ : σ ≤ τ) (hτρ : τ ≤ ρ) {J₁ J₂ : ℝ≥0 → Ω → ℝ}
-    (hJ₁ : IsItoIntegral ℱ P W
-      (fun t ω ↦ if σ ω < (t : WithTop ℝ≥0) ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) J₁)
-    (hJ₂ : IsItoIntegral ℱ P W
-      (fun t ω ↦ if τ ω < (t : WithTop ℝ≥0) ∧ (t : WithTop ℝ≥0) ≤ ρ ω then H t ω else 0) J₂) :
-    (fun t ω ↦ J₁ t ω + J₂ t ω) ≡ᵐ[P]
-      fun t ω ↦ MeasureTheory.stoppedProcess I ρ t ω - MeasureTheory.stoppedProcess I σ t ω :=
-  isItoIntegral_unique hW (hJ₁.ite_Ioc_add hστ hτρ hJ₂)
-    (hI.ite_Ioc hW hσ hρ (hστ.trans hτρ))
 
 end TauCeti.Probability
