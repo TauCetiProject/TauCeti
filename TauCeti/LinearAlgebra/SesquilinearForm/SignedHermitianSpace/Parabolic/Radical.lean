@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Parabolic.Levi
 
 /-!
@@ -133,9 +134,7 @@ hyperbolic form exactly for the `(-ε)`-hermitian `β`
 (`TauCeti.SignedHermitianSpace.hyperbolicRadical_mem_isometryGroup_iff`). -/
 def hyperbolicRadical :
     Multiplicative (Matrix ι ι R) →* ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)) where
-  toFun β := (LinearEquiv.prodComm R _ _).trans
-    (((LinearEquiv.refl R _).skewProd (.refl R _) (mulVecLin (toAdd β))).trans
-      (LinearEquiv.prodComm R _ _))
+  toFun β := LinearMap.shear (mulVecLin (toAdd β))
   map_one' := by ext <;> simp
   map_mul' β β' := by
     ext x <;> simp [add_assoc, add_comm (toAdd β' *ᵥ x.2)]
@@ -144,13 +143,13 @@ def hyperbolicRadical :
 @[simp]
 theorem hyperbolicRadical_apply (β : Multiplicative (Matrix ι ι R))
     (x : (ι → R) × (ι → R)) : hyperbolicRadical β x = (x.1 + toAdd β *ᵥ x.2, x.2) :=
-  (rfl)
+  LinearMap.shear_apply _ x
 
 /-- The inverse of the radical element `n(β)` is the shear by `-β`. -/
 @[simp]
 theorem hyperbolicRadical_symm_apply (β : Multiplicative (Matrix ι ι R))
     (x : (ι → R) × (ι → R)) : (hyperbolicRadical β).symm x = (x.1 - toAdd β *ᵥ x.2, x.2) :=
-  (rfl)
+  LinearMap.shear_symm_apply _ x
 
 /-- The shear `n(β)` determines `β`. -/
 theorem hyperbolicRadical_injective :
