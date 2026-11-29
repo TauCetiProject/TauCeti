@@ -98,6 +98,16 @@ theorem coe_groupCohomologyTwoInvEquivTorsionBy_groupCohomologyπEven (d : ℕ)
   rw [groupCohomologyEvenEquivTorsionBy_groupCohomologyπEven]
   simp [AddEquiv.additiveMultiplicative_apply, -Rep.toAdditive_apply]
 
+/-- An element of `ZMod d` killed by `2` is fixed by `Multiplicative.ofAdd 1` under the
+inversion action. -/
+private theorem ofAdd_one_smul_ofAdd_of_mem_torsionBy {d : ℕ} {x : ZMod d}
+    (hx : x ∈ AddSubgroup.torsionBy (ZMod d) 2) :
+    Multiplicative.ofAdd (1 : ZMod 2) • Multiplicative.ofAdd x = Multiplicative.ofAdd x := by
+  rw [invMulDistribMulAction_ofAdd_one_smul, ← ofAdd_neg]
+  congr 1
+  rw [neg_eq_iff_add_eq_zero, ← two_nsmul]
+  exact AddSubgroup.torsionBy.nsmul_iff.1 hx
+
 /-- Under `(groupCohomologyTwoInvEquivTorsionBy d).symm`, a `2`-torsion element `x` of `ZMod d`
 maps to the periodic-resolution class of `x`. -/
 @[simp]
@@ -109,11 +119,8 @@ theorem groupCohomologyTwoInvEquivTorsionBy_symm_apply (d : ℕ)
         (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one 2 even_two
         ⟨(Rep.toAdditive (M := Multiplicative (ZMod 2)) (G := Multiplicative (ZMod d))).symm
             (Additive.ofMul (Multiplicative.ofAdd (x : ZMod d))),
-          Rep.mem_ker_applyAsHom_sub_of_smul_eq_self (by
-            rw [invMulDistribMulAction_ofAdd_one_smul, ← ofAdd_neg]
-            congr 1
-            rw [neg_eq_iff_add_eq_zero, ← two_nsmul]
-            exact AddSubgroup.torsionBy.nsmul_iff.1 x.property)⟩ := by
+          Rep.mem_ker_applyAsHom_sub_of_smul_eq_self
+            (by exact ofAdd_one_smul_ofAdd_of_mem_torsionBy x.property)⟩ := by
   rw [AddEquiv.symm_apply_eq, Subtype.ext_iff,
     coe_groupCohomologyTwoInvEquivTorsionBy_groupCohomologyπEven]
   simp
@@ -177,20 +184,14 @@ theorem groupCohomologyTwoInvEquivZModTwo_symm_apply (n : ℕ) [NeZero n] (x : Z
         ⟨(Rep.toAdditive (M := Multiplicative (ZMod 2))
               (G := Multiplicative (ZMod (2 * n)))).symm
             (Additive.ofMul (Multiplicative.ofAdd ((x.val * n : ℕ) : ZMod (2 * n)))),
-          Rep.mem_ker_applyAsHom_sub_of_smul_eq_self (by
-            rw [invMulDistribMulAction_ofAdd_one_smul, ← ofAdd_neg]
-            congr 1
-            rw [neg_eq_iff_add_eq_zero, ← two_nsmul, ← zmodTorsionByEquiv_apply_coe 2 n x]
-            exact AddSubgroup.torsionBy.nsmul_iff.1 (zmodTorsionByEquiv 2 n x).property)⟩ := by
+          Rep.mem_ker_applyAsHom_sub_of_smul_eq_self
+            (by
+              exact ofAdd_one_smul_ofAdd_of_mem_torsionBy
+                (zmodTorsionByEquiv_apply_coe 2 n x ▸
+                  (zmodTorsionByEquiv 2 n x).property))⟩ := by
   rw [groupCohomologyTwoInvEquivZModTwo, AddEquiv.symm_trans_apply, AddEquiv.symm_symm,
     groupCohomologyTwoInvEquivTorsionBy_symm_apply]
-  exact congrArg (groupCohomologyπEven
-      (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod (2 * n))))
-      (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one 2 even_two)
-    (Subtype.ext (congrArg
-      (fun r ↦ (Rep.toAdditive (M := Multiplicative (ZMod 2))
-        (G := Multiplicative (ZMod (2 * n)))).symm (Additive.ofMul (Multiplicative.ofAdd r)))
-      (zmodTorsionByEquiv_apply_coe 2 n x)))
+  refine congrArg _ (Subtype.ext (by dsimp only; rw [zmodTorsionByEquiv_apply_coe]))
 
 end Inversion
 
