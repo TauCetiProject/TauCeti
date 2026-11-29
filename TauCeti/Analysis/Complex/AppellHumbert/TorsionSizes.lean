@@ -49,6 +49,8 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
   at all torsion points of a full lattice is zero.
 * `TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes`: every size of a full lattice is bounded
   above.
+* `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.thetaNorm_mul`: under a multiplicative
+  theta norm, the theta norm of a product of theta functions is the product of their theta norms.
 * `TauCeti.AppellHumbertData.IsAmple.thetaNorm_pos`: a nonzero theta function of an ample datum has
   positive theta norm.
 * `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_pow`: good reduction passes from `D` to
@@ -315,7 +317,11 @@ def thetaSize (f : V → ℂ) (x : torsionPoints L) : ℝ≥0 :=
   v (exp (-(B x x / 2)) * f x)
 
 /-- The **theta norm** of `f : V → ℂ` in degree `B` at `v`: the supremum of `thetaSize L v B f`
-over all torsion points of `V ⧸ L`. -/
+over all torsion points of `V ⧸ L`.
+
+This is meaningful when `thetaSize L v B f` is bounded above; following the `ℝ≥0` convention for
+`iSup`, it is `0` otherwise. For theta functions of ample data on a full lattice the size is always
+bounded (`bddAbove_of_mem_thetaSizes`). -/
 def thetaNorm (f : V → ℂ) : ℝ≥0 :=
   ⨆ x : torsionPoints L, thetaSize L v B f x
 
@@ -326,16 +332,18 @@ def thetaSizes : Set (torsionPoints L → ℝ≥0) :=
     ∃ f ∈ D.thetaSpace, φ = thetaSize L v B f}
 
 /-- The analytic form of good reduction of `V ⧸ L` at `v`: the supremum norm is multiplicative on
-products of sizes of arbitrary degrees. -/
+products of bounded sizes of arbitrary degrees. (On a full lattice every size is bounded,
+`bddAbove_of_mem_thetaSizes`.) -/
 def HasMultiplicativeThetaNorm : Prop :=
   ∀ ⦃B C : V →L[ℝ] V →L[ℂ] ℂ⦄ ⦃φ ψ : torsionPoints L → ℝ≥0⦄,
-    φ ∈ thetaSizes L v B → ψ ∈ thetaSizes L v C → iSup (φ * ψ) = iSup φ * iSup ψ
+    φ ∈ thetaSizes L v B → ψ ∈ thetaSizes L v C → BddAbove (range φ) → BddAbove (range ψ) →
+      iSup (φ * ψ) = iSup φ * iSup ψ
 
 /-- The **shift bound** for a torsion point `w` with constant `C` in degree `B`:
-`φ y ^ 2 ≤ C * ⨆ x, φ x * φ (x + w)` for every size `φ` of degree `B` and every torsion point `y`.
--/
+`φ y ^ 2 ≤ C * ⨆ x, φ x * φ (x + w)` for every bounded size `φ` of degree `B` and every torsion
+point `y`. (On a full lattice every size is bounded, `bddAbove_of_mem_thetaSizes`.) -/
 def HasShiftBound (w : torsionPoints L) (C : ℝ≥0) : Prop :=
-  ∀ φ ∈ thetaSizes L v B, ∀ y : torsionPoints L,
+  ∀ φ ∈ thetaSizes L v B, BddAbove (range φ) → ∀ y : torsionPoints L,
     φ y ^ 2 ≤ C * ⨆ x : torsionPoints L, φ x * φ (x + w)
 
 variable {L v B B'}
@@ -511,12 +519,16 @@ theorem HasShiftBound.of_doubling {ι : Sort*} (B : ι → V →L[ℝ] V →L[�
   let P (D : ℝ≥0) : Prop := ∀ i : ι, HasShiftBound L v (B i) (w i) D
   have h_ne : Nonempty (Subtype P) := nonempty_subtype.mpr h_nonempty
   set D : ℝ≥0 := ⨅ D' : Subtype P, D'.val
-  have hD : P D := fun i φ hφ y ↦ NNReal.le_iInf_mul fun D' : Subtype P ↦ D'.property i φ hφ y
+  have hD : P D := fun i φ hφ hb y ↦
+    NNReal.le_iInf_mul fun D' : Subtype P ↦ D'.property i φ hφ hb y
   have hsqrt : P (NNReal.sqrt (D * C)) := by
-    intro i φ hφ y
+    intro i φ hφ hb y
     have h_sq_mem : (fun x ↦ φ x * φ (x + 0)) ∈ thetaSizes L v (B i + B i) :=
       mul_shift_mem_thetaSizes hφ hφ 0
-    have hstep := h_double D hD i _ h_sq_mem y
+    obtain ⟨M, hM⟩ := hb
+    have h_sq_bdd : BddAbove (range fun x ↦ φ x * φ (x + 0)) :=
+      ⟨M * M, forall_mem_range.mpr fun x ↦ mul_le_mul' (hM ⟨x, rfl⟩) (hM ⟨x + 0, rfl⟩)⟩
+    have hstep := h_double D hD i _ h_sq_mem h_sq_bdd y
     have h1 : (φ y ^ 2) ^ 2 ≤ (D * C) * (⨆ x : torsionPoints L, φ x * φ (x + w i)) ^ 2 := by
       simpa only [add_zero, ← sq, mul_pow, NNReal.iSup_pow] using hstep
     rw [← NNReal.le_sqrt_iff_sq_le, NNReal.sqrt_mul, NNReal.sqrt_sq] at h1
@@ -528,8 +540,8 @@ theorem HasShiftBound.of_doubling {ι : Sort*} (B : ι → V →L[ℝ] V →L[�
     · rw [hD0]
       exact zero_le
     · exact le_of_mul_le_mul_left (by simpa only [sq] using hsq) (pos_iff_ne_zero.mpr hD0)
-  intro i φ hφ y
-  calc φ y ^ 2 ≤ D * ⨆ x, φ x * φ (x + w i) := hD i φ hφ y
+  intro i φ hφ hb y
+  calc φ y ^ 2 ≤ D * ⨆ x, φ x * φ (x + w i) := hD i φ hφ hb y
     _ ≤ C * ⨆ x, φ x * φ (x + w i) := by gcongr
 
 /-- A function on `torsionPoints L` that factors through `V ⧸ L` takes finitely many values on the
@@ -794,6 +806,18 @@ theorem le_iSup_of_mem_thetaSizes {φ : torsionPoints L → ℝ≥0} (hφ : φ �
     (x : torsionPoints L) : φ x ≤ iSup φ :=
   le_ciSup (bddAbove_of_mem_thetaSizes hφ) x
 
+/-- Under `HasMultiplicativeThetaNorm`, the theta norm of a product of theta functions of ample
+data `D`, `D'` in the sum of degrees is the product of their theta norms. -/
+theorem HasMultiplicativeThetaNorm.thetaNorm_mul (h : HasMultiplicativeThetaNorm L v)
+    {D D' : AppellHumbertData L} (hD : D.IsAmple) (hD' : D'.IsAmple) {f g : V → ℂ}
+    (hf : f ∈ D.thetaSpace) (hg : g ∈ D'.thetaSpace) :
+    thetaNorm L v (D.form + D'.form) (f * g) =
+      thetaNorm L v D.form f * thetaNorm L v D'.form g := by
+  have hφ := thetaSize_mem_thetaSizes (v := v) hD hf
+  have hψ := thetaSize_mem_thetaSizes (v := v) hD' hg
+  rw [thetaNorm_def, thetaNorm_def, thetaNorm_def, thetaSize_add_mul]
+  exact h hφ hψ (bddAbove_of_mem_thetaSizes hφ) (bddAbove_of_mem_thetaSizes hψ)
+
 /-- The theta norm of a nonzero theta function of an ample datum is positive. -/
 theorem IsAmple.thetaNorm_pos {D : AppellHumbertData L} (hD : D.IsAmple) {f : V → ℂ}
     (hf : f ∈ D.thetaSpace) (h_ne : f ≠ 0) : 0 < thetaNorm L v D.form f := by
@@ -827,7 +851,8 @@ theorem mul_le_iSup_of_hasShiftBound {φ ψ : torsionPoints L → ℝ≥0}
   have h_convex (k : ℕ) : ρ (k + 1) * ρ (k + 1) ≤ ρ k * ρ (k + 1 + 1) := by
     let F (z : torsionPoints L) : ℝ≥0 := φ z * ψ (z + (w + (k + 1) • d))
     calc ρ (k + 1) * ρ (k + 1) = ⨆ z, F z ^ 2 := by rw [← sq, NNReal.iSup_pow]
-      _ ≤ 1 * ⨆ z, F z * F (z + d) := ciSup_le' (h_shift _ (mul_shift_mem_thetaSizes hφ hψ _))
+      _ ≤ 1 * ⨆ z, F z * F (z + d) := ciSup_le' (h_shift _ (mul_shift_mem_thetaSizes hφ hψ _)
+          (bddAbove_of_mem_thetaSizes (mul_shift_mem_thetaSizes hφ hψ _)))
       _ = ⨆ z, φ (z + d) * ψ (z + d + (w + k • d)) *
             (φ z * ψ (z + (w + (k + 1 + 1) • d))) := by
           rw [one_mul]
@@ -866,7 +891,7 @@ theorem HasShiftBound.of_isPositiveForm_sub {D : AppellHumbertData L} (hD : D.Is
       thetaSize L v D.form f y ^ 2 ≤
         C * ⨆ x : torsionPoints L, thetaSize L v D.form f x * thetaSize L v D.form f (x + w)) :
     HasShiftBound L v B' w C := by
-  intro φ₀ hφ₀ x
+  intro φ₀ hφ₀ _ x
   obtain ⟨D', rfl, hD', f, hf, rfl⟩ := hφ₀
   have hφ : thetaSize L v D'.form f ∈ thetaSizes L v D'.form := thetaSize_mem_thetaSizes hD' hf
   have h_ample' : (D - D').IsAmple :=
