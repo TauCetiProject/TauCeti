@@ -169,7 +169,7 @@ lemma mappingConeTriangle_distinguished {K L : _root_.CochainComplex.Plus C} (f 
     (Functor.mapTriangleCompIso (_root_.CochainComplex.Plus.ι C)
       _root_.DerivedCategory.Q).app _ ≪≫
     _root_.DerivedCategory.Q.mapTriangle.mapIso
-      (_root_.CochainComplex.Plus.mappingConeTriangleιIso f)
+      (_root_.CochainComplex.Plus.ιMapTriangleMappingConeTriangleIso f)
 
 /-- Homotopic morphisms of bounded-below cochain complexes induce the same morphism in
 `DerivedCategory.Plus C`. -/

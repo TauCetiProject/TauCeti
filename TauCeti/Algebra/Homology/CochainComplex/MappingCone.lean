@@ -151,24 +151,10 @@ def ιMapTriangleMappingConeTriangleIso (P : ObjectProperty (CochainComplex C �
     (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
     P.ι.mapTriangle.obj (P.mappingConeTriangle f hcone) ≅
       _root_.CochainComplex.mappingCone.triangle f.hom :=
-  Triangle.isoMk _ _
-    (eqToIso (congrArg ObjectProperty.FullSubcategory.obj (P.mappingConeTriangle_obj₁ f hcone)))
-    (eqToIso (congrArg ObjectProperty.FullSubcategory.obj (P.mappingConeTriangle_obj₂ f hcone)))
-    (eqToIso (congrArg ObjectProperty.FullSubcategory.obj (P.mappingConeTriangle_obj₃ f hcone)))
-    (by
-      dsimp only [Functor.mapTriangle_obj, Triangle.mk_mor₁, eqToIso.hom, ObjectProperty.ι_map]
-      erw [eqToHom_refl, eqToHom_refl]
-      simp [mappingConeTriangle])
-    (by
-      dsimp only [Functor.mapTriangle_obj, Triangle.mk_mor₂, eqToIso.hom, ObjectProperty.ι_map]
-      erw [eqToHom_refl, eqToHom_refl]
-      simp [mappingConeTriangle])
-    (by
-      dsimp only [Functor.mapTriangle_obj, Triangle.mk_mor₃, eqToIso.hom, ObjectProperty.ι_map]
-      erw [eqToHom_refl, eqToHom_refl, Functor.map_id, Category.comp_id, Category.id_comp]
-      rw [mappingConeTriangle_mor₃_hom]
-      erw [eqToHom_refl, eqToHom_refl]
-      simp [mappingConeTriangle])
+  Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (by simp [mappingConeTriangle])
+    (by simp [mappingConeTriangle])
+    (by simp [mappingConeTriangle])
 
 /-- First forward component of `P.ιMapTriangleMappingConeTriangleIso f hcone`. -/
 @[simp]

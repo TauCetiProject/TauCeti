@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
+import Mathlib.CategoryTheory.Functor.Derived.RightDerivedCommShift
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 
 /-!
@@ -31,6 +33,10 @@ with cohomology functors.
   composition of exact functors, compatible with shifts.
 * `CategoryTheory.Functor.mapDerivedCategoryPlusFactors`: `Q ⋙ F.mapDerivedCategoryPlus ≅
   F.mapCochainComplexPlus ⋙ Q`, compatible with shifts and registered as `Localization.Lifting`.
+* `CategoryTheory.Functor.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus`: for an exact
+  functor `F` on a category with enough injectives,
+  `F.rightDerivedFunctorPlus ≅ F.mapDerivedCategoryPlus`, compatibly with shifts and the derived
+  unit / `F.mapDerivedCategoryPlusFactors`.
 * `CategoryTheory.Functor.mapDerivedCategoryPlusSingleFunctor`: compatibility with single-object
   embeddings in every degree.
 * `CategoryTheory.Functor.mapDerivedCategoryPlusCompHomologyFunctorIso`: compatibility with
@@ -384,6 +390,65 @@ lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app_Q_obj
     ← Functor.mapHomologicalComplexCompHomologyFunctorIso_hom_app F (ComplexShape.up ℤ) n K.obj,
     hQ₁]
   rfl
+
+section RightDerived
+
+variable [EnoughInjectives C₁]
+
+/-- For an exact functor `F`, `F.mapDerivedCategoryPlus` is a right derived functor of
+`F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q` via `F.mapDerivedCategoryPlusFactors.inv`. -/
+instance mapDerivedCategoryPlus_isRightDerivedFunctor :
+    F.mapDerivedCategoryPlus.IsRightDerivedFunctor
+      F.mapDerivedCategoryPlusFactors.inv (CochainComplex.Plus.quasiIso C₁) :=
+  (CochainComplex.Plus.localizerMorphism_derives_mapCochainComplexPlus
+    F).isRightDerivedFunctor_of_isIso F.mapDerivedCategoryPlusFactors.inv fun _ ↦ inferInstance
+
+/-- Canonical comparison isomorphism `F.rightDerivedFunctorPlus ≅ F.mapDerivedCategoryPlus` for
+an exact functor `F` when `C₁` has enough injectives. -/
+def rightDerivedFunctorPlusIsoMapDerivedCategoryPlus :
+    F.rightDerivedFunctorPlus ≅ F.mapDerivedCategoryPlus :=
+  Functor.rightDerivedUnique F.rightDerivedFunctorPlus F.mapDerivedCategoryPlus
+    F.rightDerivedFunctorPlusUnit F.mapDerivedCategoryPlusFactors.inv
+    (CochainComplex.Plus.quasiIso C₁)
+
+/-- Factorization characterizing `F.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus.hom` via the
+derived unit and `F.mapDerivedCategoryPlusFactors.inv`. -/
+@[reassoc (attr := simp)]
+lemma rightDerivedFunctorPlusIsoMapDerivedCategoryPlus_hom_fac :
+    F.rightDerivedFunctorPlusUnit ≫
+        Functor.whiskerLeft DerivedCategory.Plus.Q
+          F.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus.hom =
+      F.mapDerivedCategoryPlusFactors.inv := by
+  dsimp [rightDerivedFunctorPlusIsoMapDerivedCategoryPlus]
+  simp
+
+/-- Componentwise factorization characterizing
+`F.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus.hom` at `Q.obj K`. -/
+@[reassoc (attr := simp)]
+lemma rightDerivedFunctorPlusIsoMapDerivedCategoryPlus_hom_fac_app
+    (K : CochainComplex.Plus C₁) :
+    F.rightDerivedFunctorPlusUnit.app K ≫
+        F.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus.hom.app (DerivedCategory.Plus.Q.obj K) =
+      F.mapDerivedCategoryPlusFactors.inv.app K := by
+  dsimp [rightDerivedFunctorPlusIsoMapDerivedCategoryPlus]
+  simp
+
+/-- Componentwise factorization characterizing
+`F.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus.inv` at `Q.obj K`. -/
+@[simp, reassoc]
+lemma rightDerivedFunctorPlusIsoMapDerivedCategoryPlus_inv_app_Q_obj
+    (K : CochainComplex.Plus C₁) :
+    F.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus.inv.app (DerivedCategory.Plus.Q.obj K) =
+      F.mapDerivedCategoryPlusFactors.hom.app K ≫ F.rightDerivedFunctorPlusUnit.app K := by
+  rw [← cancel_epi (F.mapDerivedCategoryPlusFactors.inv.app K), Iso.inv_hom_id_app_assoc]
+  simp [rightDerivedFunctorPlusIsoMapDerivedCategoryPlus]
+
+instance : NatTrans.CommShift F.rightDerivedFunctorPlusIsoMapDerivedCategoryPlus.hom ℤ := by
+  dsimp [rightDerivedFunctorPlusIsoMapDerivedCategoryPlus, Functor.rightDerivedUnique,
+    Functor.rightDerivedNatIso]
+  infer_instance
+
+end RightDerived
 
 end CategoryTheory.Functor
 

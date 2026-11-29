@@ -189,7 +189,7 @@ end CategoryTheory.NatTrans
 namespace CochainComplex.Plus
 
 /-- Shifting a quasi-isomorphism in `CochainComplex.Plus C` yields a quasi-isomorphism. -/
-instance isIso_quasiIso_shift {C : Type u₁} [Category.{v₁} C] [Preadditive C]
+instance quasiIso_shift {C : Type u₁} [Category.{v₁} C] [Preadditive C]
     [CategoryWithHomology C] {K L : CochainComplex.Plus C} (f : K ⟶ L) (a : ℤ)
     [QuasiIso f.hom] :
     QuasiIso (f⟦a⟧').hom := by

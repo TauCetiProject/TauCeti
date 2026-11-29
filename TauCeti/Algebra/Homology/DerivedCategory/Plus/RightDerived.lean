@@ -36,7 +36,9 @@ derived-unit invertibility theorem `CategoryTheory.Functor.isIso_rightDerivedFun
   `NatTrans.CommShift`.
 * **Left t-exactness and truncation:** `F.rightDerivedFunctorPlus` preserves
   `DerivedCategory.Plus.IsGE b` for every `b : ℤ`
-  (`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj`), and applying
+  (`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj`), the truncation inclusion induces a
+  natural isomorphism `τ≤n RF⁺ τ≤n ≅ τ≤n RF⁺`
+  (`CategoryTheory.Functor.truncLECompRightDerivedFunctorPlusCompTruncLEIso`), and applying
   `F.rightDerivedFunctorPlus` to `τ≤n X ⟶ X` induces an isomorphism on `Hᵐ` for `m ≤ n`
   (`CategoryTheory.Functor.isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app`).
 
@@ -232,10 +234,19 @@ def rightDerivedFunctorPlusIsoOfResolution
     [∀ K, IsIso (F.rightDerivedFunctorPlusUnit.app (R.obj K))] :
     DerivedCategory.Plus.Q ⋙ F.rightDerivedFunctorPlus ≅
       R ⋙ F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q :=
-  NatIso.ofComponents
-    (fun K ↦ F.rightDerivedFunctorPlusObjIsoOfResolution (ι.app K))
-    (fun f ↦ F.rightDerivedFunctorPlusObjIsoOfResolution_hom_naturality
-      (ι.app _) (ι.app _) f (R.map f) (congrArg DerivedCategory.Plus.Q.map (ι.naturality f).symm))
+  have : IsIso (Functor.whiskerRight ι
+      (DerivedCategory.Plus.Q ⋙ F.rightDerivedFunctorPlus)) :=
+    (NatTrans.isIso_iff_isIso_app _).2 fun K ↦ by
+      dsimp
+      infer_instance
+  have : IsIso (Functor.whiskerLeft R F.rightDerivedFunctorPlusUnit) :=
+    (NatTrans.isIso_iff_isIso_app _).2 fun K ↦ by
+      dsimp
+      infer_instance
+  (Functor.leftUnitor (DerivedCategory.Plus.Q ⋙ F.rightDerivedFunctorPlus)).symm ≪≫
+    asIso (Functor.whiskerRight ι
+      (DerivedCategory.Plus.Q ⋙ F.rightDerivedFunctorPlus)) ≪≫
+    (asIso (Functor.whiskerLeft R F.rightDerivedFunctorPlusUnit)).symm
 
 /-- Each component of `rightDerivedFunctorPlusIsoOfResolution` is the objectwise resolution
 isomorphism. -/
@@ -246,57 +257,23 @@ lemma rightDerivedFunctorPlusIsoOfResolution_app
     [∀ K, IsIso (F.rightDerivedFunctorPlusUnit.app (R.obj K))] (K : CochainComplex.Plus C) :
     (F.rightDerivedFunctorPlusIsoOfResolution R ι).app K =
       F.rightDerivedFunctorPlusObjIsoOfResolution (ι.app K) := by
-  simp [rightDerivedFunctorPlusIsoOfResolution]
-
-@[simp]
-lemma rightDerivedFunctorPlusIsoOfResolution_hom_app
-    (R : CochainComplex.Plus C ⥤ CochainComplex.Plus C)
-    (ι : 𝟭 (CochainComplex.Plus C) ⟶ R) [∀ K, QuasiIso (ι.app K).hom]
-    [∀ K, IsIso (F.rightDerivedFunctorPlusUnit.app (R.obj K))] (K : CochainComplex.Plus C) :
-    (F.rightDerivedFunctorPlusIsoOfResolution R ι).hom.app K =
-      (F.rightDerivedFunctorPlusObjIsoOfResolution (ι.app K)).hom :=
-  (rfl)
-
-@[simp]
-lemma rightDerivedFunctorPlusIsoOfResolution_inv_app
-    (R : CochainComplex.Plus C ⥤ CochainComplex.Plus C)
-    (ι : 𝟭 (CochainComplex.Plus C) ⟶ R) [∀ K, QuasiIso (ι.app K).hom]
-    [∀ K, IsIso (F.rightDerivedFunctorPlusUnit.app (R.obj K))] (K : CochainComplex.Plus C) :
-    (F.rightDerivedFunctorPlusIsoOfResolution R ι).inv.app K =
-      (F.rightDerivedFunctorPlusObjIsoOfResolution (ι.app K)).inv :=
-  (rfl)
+  ext
+  simp [rightDerivedFunctorPlusIsoOfResolution, rightDerivedFunctorPlusObjIsoOfResolution]
 
 instance
     (R : CochainComplex.Plus C ⥤ CochainComplex.Plus C)
     (ι : 𝟭 (CochainComplex.Plus C) ⟶ R) [∀ K, QuasiIso (ι.app K).hom]
     [∀ K, IsIso (F.rightDerivedFunctorPlusUnit.app (R.obj K))]
     [R.CommShift ℤ] [NatTrans.CommShift ι ℤ] :
-    NatTrans.CommShift (F.rightDerivedFunctorPlusIsoOfResolution R ι).hom ℤ where
-  shift_comm a := by
-    apply NatTrans.ext
-    funext K
-    dsimp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-      Functor.id_obj]
-    rw [rightDerivedFunctorPlusIsoOfResolution_hom_app,
-      rightDerivedFunctorPlusIsoOfResolution_hom_app]
-    have hshift := F.rightDerivedFunctorPlusObjIsoOfResolution_hom_commShift (ι.app K) a
-    dsimp only [Functor.id_obj] at hshift
-    rw [hshift]
-    have hnat :
-        DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map ((R.commShiftIso a).hom.app K)) ≫
-          ((F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).commShiftIso a).hom.app (R.obj K) =
-          ((R ⋙ F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).commShiftIso a).hom.app
-            K := by
-      simp [Functor.commShiftIso_comp_hom_app]
-    have hcomp := F.rightDerivedFunctorPlusObjIsoOfResolution_hom_naturality
-      (ι.app (K⟦a⟧)) ((ι.app K)⟦a⟧') (𝟙 (K⟦a⟧)) ((R.commShiftIso a).hom.app K) (by
-        have h := NatTrans.shift_app_comm ι a K
-        simp only [Functor.id_obj, Functor.commShiftIso_id_hom_app] at h
-        exact congrArg DerivedCategory.Plus.Q.map h.symm)
-    dsimp only [Functor.id_obj] at hcomp
-    rw [DerivedCategory.Plus.Q.map_id, F.rightDerivedFunctorPlus.map_id,
-      Category.id_comp] at hcomp
-    rw [hcomp, Category.assoc, hnat]
+    NatTrans.CommShift (F.rightDerivedFunctorPlusIsoOfResolution R ι).hom ℤ := by
+  have : IsIso (Functor.whiskerLeft R F.rightDerivedFunctorPlusUnit) :=
+    (NatTrans.isIso_iff_isIso_app _).2 fun K ↦ by
+      dsimp
+      infer_instance
+  have := NatTrans.CommShift.of_isIso (A := ℤ)
+    (Functor.whiskerLeft R F.rightDerivedFunctorPlusUnit)
+  dsimp [rightDerivedFunctorPlusIsoOfResolution]
+  infer_instance
 
 /-- `F.rightDerivedFunctorPlus` is left t-exact: if `X` is cohomologically concentrated in degrees
 `≥ b`, then so is `F.rightDerivedFunctorPlus.obj X`. -/
@@ -321,23 +298,65 @@ instance isGE_rightDerivedFunctorPlus_obj (X : DerivedCategory.Plus C) (b : ℤ)
   exact DerivedCategory.Plus.TStructure.t.isGE_of_iso
     (asIso (F.rightDerivedFunctorPlusUnit.app K) ≪≫ F.rightDerivedFunctorPlus.mapIso e) b
 
-/-- For every `m ≤ n`, applying `F.rightDerivedFunctorPlus` to the truncation map `τ≤n X ⟶ X`
-induces an isomorphism on cohomology in degree `m`. -/
-theorem isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app
-    (X : DerivedCategory.Plus C) (n m : ℤ) (hm : m ≤ n) :
-    IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
+/-- Because `F.rightDerivedFunctorPlus` is left t-exact, applying `τ≤n` to
+`F.rightDerivedFunctorPlus.map ((τ≤n).app X)` yields an isomorphism. -/
+instance isIso_truncLE_map_rightDerivedFunctorPlus_map_truncLEι_app
+    (X : DerivedCategory.Plus C) (n : ℤ) :
+    IsIso ((DerivedCategory.Plus.TStructure.t.truncLE n).map
       (F.rightDerivedFunctorPlus.map
         ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X))) := by
+  let T := F.rightDerivedFunctorPlus.mapTriangle.obj
+    ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj X)
+  have hT := F.rightDerivedFunctorPlus.map_distinguished _
+    (DerivedCategory.Plus.TStructure.t.triangleLEGT_distinguished n X)
+  have h₃ : DerivedCategory.Plus.TStructure.t.IsGE T.obj₃ (n + 1) := by
+    simp only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₃,
+      Triangulated.TStructure.triangleLEGT_obj_obj₃]
+    infer_instance
+  simpa only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₁,
+    Pretriangulated.Triangle.mk_obj₂, Pretriangulated.Triangle.mk_mor₁,
+    Triangulated.TStructure.triangleLEGT_obj_obj₁,
+    Triangulated.TStructure.triangleLEGT_obj_obj₂,
+    Triangulated.TStructure.triangleLEGT_obj_mor₁] using
+    DerivedCategory.Plus.TStructure.t.isIso₁_truncLE_map_of_isGE T hT n (n + 1) rfl h₃
+
+/-- For any `n : ℤ`, `τ≤n ⋙ F.rightDerivedFunctorPlus ⋙ τ≤n` is naturally isomorphic to
+`F.rightDerivedFunctorPlus ⋙ τ≤n` via the truncation inclusion `τ≤n ⟶ 𝟭`. -/
+def truncLECompRightDerivedFunctorPlusCompTruncLEIso (n : ℤ) :
+    DerivedCategory.Plus.TStructure.t.truncLE n ⋙
+        F.rightDerivedFunctorPlus ⋙ DerivedCategory.Plus.TStructure.t.truncLE n ≅
+      F.rightDerivedFunctorPlus ⋙ DerivedCategory.Plus.TStructure.t.truncLE n :=
+  have : IsIso (Functor.whiskerRight (DerivedCategory.Plus.TStructure.t.truncLEι n)
+      (F.rightDerivedFunctorPlus ⋙ DerivedCategory.Plus.TStructure.t.truncLE n)) :=
+    (NatTrans.isIso_iff_isIso_app _).2 fun X ↦ by
+      dsimp
+      infer_instance
+  asIso (Functor.whiskerRight (DerivedCategory.Plus.TStructure.t.truncLEι n)
+      (F.rightDerivedFunctorPlus ⋙ DerivedCategory.Plus.TStructure.t.truncLE n)) ≪≫
+    Functor.leftUnitor _
+
+/-- Component formula for `truncLECompRightDerivedFunctorPlusCompTruncLEIso`. -/
+@[simp]
+lemma truncLECompRightDerivedFunctorPlusCompTruncLEIso_hom_app
+    (n : ℤ) (X : DerivedCategory.Plus C) :
+    (F.truncLECompRightDerivedFunctorPlusCompTruncLEIso n).hom.app X =
+      (DerivedCategory.Plus.TStructure.t.truncLE n).map
+        (F.rightDerivedFunctorPlus.map
+          ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X)) := by
+  dsimp [truncLECompRightDerivedFunctorPlusCompTruncLEIso]
+  simp
+
+private lemma isIso_homologyFunctor_map_truncLEι_app
+    (Y : DerivedCategory.Plus D) {n m : ℤ} (hm : m ≤ n) :
+    IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
+      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app Y)) := by
   let T := DerivedCategory.Plus.ι.mapTriangle.obj
-    (F.rightDerivedFunctorPlus.mapTriangle.obj
-      ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj X))
+    ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj Y)
   have hT := DerivedCategory.Plus.ι.map_distinguished _
-    (F.rightDerivedFunctorPlus.map_distinguished _
-      (DerivedCategory.Plus.TStructure.t.triangleLEGT_distinguished n X))
+    (DerivedCategory.Plus.TStructure.t.triangleLEGT_distinguished n Y)
   have h₃ : DerivedCategory.TStructure.t.IsGE T.obj₃ (n + 1) := by
-    change DerivedCategory.IsGE (DerivedCategory.Plus.ι.obj
-      (F.rightDerivedFunctorPlus.obj ((DerivedCategory.Plus.TStructure.t.truncGT n).obj X)))
-      (n + 1)
+    simp only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₃,
+      Triangulated.TStructure.triangleLEGT_obj_obj₃]
     infer_instance
   have : IsIso ((DerivedCategory.TStructure.t.truncLT (n + 1)).map T.mor₁) :=
     DerivedCategory.TStructure.t.isIso₁_truncLT_map_of_isGE T hT (n + 1) h₃
@@ -359,7 +378,49 @@ theorem isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app
     IsIso.of_isIso_comp_left
       ((DerivedCategory.homologyFunctor D m).map
         ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₁)) _
-  exact hiso
+  simpa only [T, DerivedCategory.Plus.homologyFunctor, Functor.comp_obj, Functor.comp_map,
+    Functor.id_obj, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₁,
+    Pretriangulated.Triangle.mk_obj₂, Pretriangulated.Triangle.mk_mor₁,
+    Triangulated.TStructure.triangleLEGT_obj_obj₁,
+    Triangulated.TStructure.triangleLEGT_obj_obj₂,
+    Triangulated.TStructure.triangleLEGT_obj_mor₁] using hiso
+
+/-- For every `m ≤ n`, applying `F.rightDerivedFunctorPlus` to the truncation map `τ≤n X ⟶ X`
+induces an isomorphism on cohomology in degree `m`. -/
+theorem isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app
+    (X : DerivedCategory.Plus C) (n m : ℤ) (hm : m ≤ n) :
+    IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
+      (F.rightDerivedFunctorPlus.map
+        ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X))) := by
+  have hnat := congrArg (DerivedCategory.Plus.homologyFunctor D m).map
+    ((DerivedCategory.Plus.TStructure.t.truncLEι n).naturality
+      (F.rightDerivedFunctorPlus.map
+        ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X)))
+  simp only [Functor.map_comp, Functor.id_map, Functor.id_obj] at hnat
+  rw [← F.truncLECompRightDerivedFunctorPlusCompTruncLEIso_hom_app n X] at hnat
+  have : IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
+      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app
+        (F.rightDerivedFunctorPlus.obj
+          ((DerivedCategory.Plus.TStructure.t.truncLE n).obj X)))) :=
+    isIso_homologyFunctor_map_truncLEι_app _ hm
+  have : IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
+      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app
+        (F.rightDerivedFunctorPlus.obj X))) :=
+    isIso_homologyFunctor_map_truncLEι_app _ hm
+  have : IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
+      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app
+        (F.rightDerivedFunctorPlus.obj
+          ((DerivedCategory.Plus.TStructure.t.truncLE n).obj X))) ≫
+      (DerivedCategory.Plus.homologyFunctor D m).map
+        (F.rightDerivedFunctorPlus.map
+          ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X))) := by
+    rw [← hnat]
+    infer_instance
+  exact IsIso.of_isIso_comp_left
+    ((DerivedCategory.Plus.homologyFunctor D m).map
+      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app
+        (F.rightDerivedFunctorPlus.obj
+          ((DerivedCategory.Plus.TStructure.t.truncLE n).obj X)))) _
 
 end Resolution
 

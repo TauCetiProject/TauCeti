@@ -39,6 +39,13 @@ namespace TauCeti.PeriodicComplex
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
   [HasFiniteCoproducts C] (n : ℕ)
 
+omit [HasBinaryBiproducts C] [HasFiniteCoproducts C] in
+private lemma compressionMap_eqToHom {K L : CochainComplex C ℤ}
+    [HasCompression n K] [HasCompression n L] (h : K = L) :
+    compressionMap n (eqToHom h) = eqToHom (by subst h; rfl) := by
+  subst h
+  simp
+
 /-- Compression of bounded complexes carries the mapping-cone triangle of `φ`, with the shift
 datum `compressionFunctorShiftIso`, to the compression of the mapping-cone triangle of the
 underlying morphism of cochain complexes. -/
@@ -78,24 +85,51 @@ noncomputable def compressionFunctorMapTriangleMappingConeTriangleIso
         compressionMappingConeTriangle_obj₃, compressionMappingConeTriangle_obj₁,
         compressionMappingConeTriangle_mor₃]
       have hnat := ((compressionFunctor n).commShiftIso (1 : ℤ)).hom.naturality
-        (eqToHom (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ).symm)
+        (eqToHom (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ))
       dsimp only [Functor.comp_map] at hnat
-      simp only [eqToHom_map] at hnat
-      rw [CochainComplex.Bounded.mappingConeTriangle_mor₃, Functor.map_comp, Functor.map_comp]
-      simp only [eqToHom_map, Category.assoc]
-      rw [reassoc_of% hnat]
-      simp only [compressionFunctor_commShiftIso, compressionFunctorShiftIso_hom_app,
-        compressionFunctor_map]
-      have hpre := (CochainComplex.Bounded.fullyFaithfulι C).map_preimage
-        (X := CochainComplex.Bounded.mappingCone φ) (Y := K⟦(1 : ℤ)⟧)
-        ((CochainComplex.mappingCone.triangle φ.hom).mor₃ ≫
+      rw [← eqToHom_trans (congrArg (compressionFunctor n).obj
+        (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ)) (compressionFunctor_obj n K),
+        Functor.map_comp, ← eqToHom_map (compressionFunctor n)
+          (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ),
+        Category.assoc, reassoc_of% hnat.symm, ← Functor.map_comp_assoc]
+      have hhom : ((CochainComplex.Bounded.mappingConeTriangle φ).mor₃ ≫
+          (eqToHom (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ))⟦(1 : ℤ)⟧').hom =
+          eqToHom (congrArg ObjectProperty.FullSubcategory.obj
+            (CochainComplex.Bounded.mappingConeTriangle_obj₃ φ)) ≫
+            (_root_.CochainComplex.mappingCone.triangle φ.hom).mor₃ ≫
+            ((CochainComplex.Bounded.ι C).commShiftIso (1 : ℤ)).inv.app K := by
+        rw [ObjectProperty.FullSubcategory.comp_hom,
+          CochainComplex.Bounded.mappingConeTriangle_mor₃_hom,
+          eqToHom_map, ObjectProperty.eqToHom_hom]
+        simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+      have h1 := compressionMap_comp
+        (K := ((CochainComplex.Bounded.mappingConeTriangle φ).obj₃).obj)
+        (L := _root_.CochainComplex.mappingCone φ.hom)
+        (M := (K⟦(1 : ℤ)⟧).obj) n
+        (eqToHom (congrArg ObjectProperty.FullSubcategory.obj
+          (CochainComplex.Bounded.mappingConeTriangle_obj₃ φ)))
+        ((_root_.CochainComplex.mappingCone.triangle φ.hom).mor₃ ≫
           ((CochainComplex.Bounded.ι C).commShiftIso (1 : ℤ)).inv.app K)
-      dsimp only [ObjectProperty.ι_map] at hpre
-      rw [hpre]
-      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-        eqToHom_trans, ← compressionMap_comp_assoc, Iso.inv_hom_id_app]
-      erw [Category.comp_id]
-      simp only [Category.comp_id]
+      have h1' := compressionMap_comp
+        (K := _root_.CochainComplex.mappingCone φ.hom)
+        (L := K.obj⟦(1 : ℤ)⟧)
+        (M := (K⟦(1 : ℤ)⟧).obj) n
+        (_root_.CochainComplex.mappingCone.triangle φ.hom).mor₃
+        (((CochainComplex.Bounded.ι C).commShiftIso (1 : ℤ)).inv.app K)
+      have h2 := compressionFunctorShiftIso_hom_app (C := C) n (k := (1 : ℤ)) K
+      have h3 : compressionMap (K := K.obj⟦(1 : ℤ)⟧) (L := (K⟦(1 : ℤ)⟧).obj) n
+            (((CochainComplex.Bounded.ι C).commShiftIso (1 : ℤ)).inv.app K) ≫
+          compressionMap (K := (K⟦(1 : ℤ)⟧).obj) (L := K.obj⟦(1 : ℤ)⟧) n
+            (((CochainComplex.Bounded.ι C).commShiftIso (1 : ℤ)).hom.app K) = 𝟙 _ := by
+        rw [← compressionMap_comp, Iso.inv_hom_id_app]
+        dsimp only [Functor.comp_obj, ObjectProperty.ι_obj]
+        rw [compressionMap_id]
+      rw [compressionFunctor_map n
+        ((CochainComplex.Bounded.mappingConeTriangle φ).mor₃ ≫
+          (eqToHom (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ))⟦(1 : ℤ)⟧')]
+      rw [hhom, h1, h1', compressionMap_eqToHom, compressionFunctor_commShiftIso, h2, eqToHom_map]
+      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      rw [reassoc_of% h3, eqToHom_trans, eqToHom_refl, Category.comp_id]
       rfl)
 
 /-- The compression functor `K^b(C) ⥤ K_n(C)` sends the image of the mapping-cone triangle of a
