@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorField.FrameDeriv
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.BasisChange
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
-import TauCeti.Geometry.Manifold.VectorField.FrameBound
+import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Closed
+import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Orbit
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
@@ -85,28 +85,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {ι : Type*}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-! ### The left-invariant frame -/
-
-/-- **Frame derivatives of orbit maps.** The iterated derivatives of the orbit map
-`g ↦ π g v` of a smooth vector along the left-invariant vector fields of a family `X` of
-left-invariant derivations are the orbit maps of the derived actions `dπ(X_w) v` of words. -/
-theorem frameDerivWord_orbit [BoundarylessManifold I G]
-    (X : ι → LeftInvariantDerivation I G) (w : List ι)
-    (v : lieSmoothVectors I π) :
-    frameDerivWord I (fun j ↦ mulInvariantVectorField
-        (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint (X j))) w (fun g ↦ π g (v : V)) =
-      fun g ↦ π g (wordAction I π X w v : V) := by
-  induction w with
-  | nil =>
-    rw [frameDerivWord_nil, wordAction_nil, one_apply_eq_self]
-  | cons j w ih =>
-    rw [frameDerivWord_cons, ih]
-    funext g
-    rw [frameDeriv_apply,
-      ← ((mem_lieSmoothVectors I π).1 (wordAction I π X w v).property).apply_lieDerivative,
-      wordAction_cons, mul_apply_eq_comp, coe_lieSmoothVectorsDerivative_apply]
 
 /-! ### Completeness -/
 
