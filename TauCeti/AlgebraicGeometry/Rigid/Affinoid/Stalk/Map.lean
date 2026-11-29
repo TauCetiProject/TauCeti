@@ -42,7 +42,7 @@ The stalk maps are what the locally closed and open immersions of affinoid space
 * `AlgHom.stalkMap_toStalk`: the stalk map is compatible with the germ maps of `A` and `B`.
 * `AlgHom.isLocalHom_stalkMap`: the stalk map is a local homomorphism.
 * `AlgHom.stalkMap_id`, `AlgHom.stalkMap_comp`: identity and composition, up to the transport
-  `TauCeti.AffinoidSubdomain.stalkCongr` of stalks along equalities of points; on germs,
+  `RingEquiv.cast` of stalks along equalities of points; on germs,
   `AlgHom.stalkMap_id_germ` and `AlgHom.stalkMap_comp_germ`.
 * `AlgHom.surjective_stalkMap_comp`, `AlgHom.injective_stalkMap_comp`: surjective and injective
   stalk maps compose.
@@ -112,7 +112,9 @@ instance isLocalHom_stalkMap (φ : A →ₐ[K] B) (y : MaximalSpectrum B) :
     (IsAffinoidAlgebra.maximalSpectrumComap_asIdeal _ _ _).le)
 
 /-- **The stalk map of the identity is the identity**, evaluated on germs; the points `id(x)` and
-`x` of `Sp A` are equal, although not syntactically. -/
+`x` of `Sp A` are equal, although not syntactically. It takes priority over `stalkMap_germ`, which
+would leave the pullback along the identity. -/
+@[simp high]
 theorem stalkMap_id_germ {x : MaximalSpectrum A} (U : AffinoidSubdomain K A)
     (hx : hA.out.maximalSpectrumComap (AlgHom.id K A) x ∈ U) (f : U.sections) :
     (AlgHom.id K A).stalkMap x (germ U hx f) =
@@ -137,20 +139,22 @@ theorem stalkMap_comp_germ (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C) {z : Maxima
 equality `id(x) = x` of points of `Sp A`. -/
 theorem stalkMap_id (x : MaximalSpectrum A) :
     (AlgHom.id K A).stalkMap x =
-      (stalkCongr K (congrFun (IsAffinoidAlgebra.maximalSpectrumComap_id hA.out) x)).toRingHom := by
+      (RingEquiv.cast (R := fun z ↦ stalk K z)
+        (congrFun (IsAffinoidAlgebra.maximalSpectrumComap_id hA.out) x)).toRingHom := by
   ext U hx f
-  rw [stalkMap_id_germ, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, stalkCongr_germ]
+  rw [stalkMap_id_germ, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, ringEquivCast_germ]
 
 /-- **Stalk maps compose.** The stalk map of `ψ ∘ φ` at `z` is the stalk map of `φ` at `ψ(z)`
 followed by that of `ψ` at `z`, up to the transport of stalks along the equality
 `(ψ ∘ φ)(z) = φ(ψ(z))` of points of `Sp A`. -/
 theorem stalkMap_comp (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C) (z : MaximalSpectrum C) :
     (ψ.comp φ).stalkMap z = (ψ.stalkMap z).comp ((φ.stalkMap _).comp
-      (stalkCongr K (congrFun (IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out φ ψ)
-        z)).toRingHom) := by
+      (RingEquiv.cast (R := fun z ↦ stalk K z)
+        (congrFun (IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out φ ψ)
+          z)).toRingHom) := by
   ext U hz f
   rw [stalkMap_comp_germ, RingHom.comp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, stalkCongr_germ]
+    RingEquiv.coe_toRingHom, ringEquivCast_germ]
 
 /-- A composite of surjective stalk maps is surjective. -/
 theorem surjective_stalkMap_comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C} {z : MaximalSpectrum C}

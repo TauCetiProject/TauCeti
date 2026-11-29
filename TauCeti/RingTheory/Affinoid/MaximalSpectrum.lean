@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Nullstellensatz
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Affinoid.FiniteQuotient
 import TauCeti.RingTheory.Spectrum.Maximal.Topology
 
 /-!
@@ -26,7 +27,10 @@ algebra are finite over the ground field as well. Every affinoid
 algebra is moreover a Jacobson ring, so its maximal ideals, the classical points, determine every
 radical ideal: each prime ideal is the intersection of the maximal ideals containing it. In
 particular, `Sp A` is Zariski connected if and only if `A` is nontrivial and has only trivial
-idempotents (`TauCeti.IsAffinoidAlgebra.connectedSpace_maximalSpectrum_iff_idempotent`).
+idempotents (`TauCeti.IsAffinoidAlgebra.connectedSpace_maximalSpectrum_iff_idempotent`), and if
+`Sp B → Sp A` is injective, a power of the maximal ideal of each classical point `y` of `Sp B`
+lies in the extension of the maximal ideal of its image
+(`TauCeti.IsAffinoidAlgebra.exists_pow_le_map_of_injective`).
 
 The residue-field finiteness is the affinoid form of the Tate-algebra Nullstellensatz proved in
 `TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Nullstellensatz`, and the Jacobson property descends
@@ -106,6 +110,21 @@ theorem maximalSpectrumComap_eq_of_map_le (hB : IsAffinoidAlgebra K B) (f : A �
     hB.maximalSpectrumComap f P = m :=
   MaximalSpectrum.ext (m.isMaximal.eq_of_le (Ideal.IsPrime.comap _).ne_top
     (Ideal.map_le_iff_le_comap.mp hle)).symm
+
+/-- If `f : A → B` is injective on classical points, then a power of the maximal ideal of every
+classical point `y` of `Sp B` lies in the extension `𝔪_{f(y)} B`: the ideal `𝔪_{f(y)} B` is
+contained in no other maximal ideal of `B`, and `B` is a Noetherian Jacobson ring. -/
+theorem exists_pow_le_map_of_injective (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
+    (hinj : Function.Injective (hB.maximalSpectrumComap f)) (y : MaximalSpectrum B) :
+    ∃ n : ℕ, y.asIdeal ^ n ≤ (hB.maximalSpectrumComap f y).asIdeal.map f := by
+  have := hB.isNoetherianRing
+  have := hB.isJacobsonRing
+  refine Ideal.exists_pow_le_of_le_jacobson_of_fg (le_sInf fun P ⟨hle, hP⟩ ↦ ?_)
+    (IsNoetherian.noetherian _)
+  -- A maximal ideal `P ⊇ 𝔪_{f(y)} B` lies over `𝔪_{f(y)}`, so it is the point `y` by injectivity.
+  have hPy : (⟨P, hP⟩ : MaximalSpectrum B) = y :=
+    hinj (hB.maximalSpectrumComap_eq_of_map_le f (P := ⟨P, hP⟩) hle)
+  exact (congrArg MaximalSpectrum.asIdeal hPy).ge
 
 /-- A surjective algebra map into an affinoid algebra induces an injective map on maximal
 spectra. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Stalk.Map
 
 import TauCeti.RingTheory.Finiteness.Nakayama
-import TauCeti.RingTheory.Jacobson.Ring
 
 /-!
 # Locally closed and open immersions of affinoid spaces
@@ -148,22 +147,6 @@ theorem IsAffinoidOpenImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
 
 section Finite
 
-omit hA in
-/-- If `φ : A → B` is injective on classical points, then a power of the maximal ideal of every
-classical point `y` of `Sp B` lies in the extension `𝔪_{φ(y)} B`: the ideal `𝔪_{φ(y)} B` is
-contained in no other maximal ideal of `B`, and `B` is a Jacobson ring. -/
-private theorem exists_pow_le_map_of_injective {φ : A →ₐ[K] B}
-    (hinj : Function.Injective (hB.out.maximalSpectrumComap φ)) (y : MaximalSpectrum B) :
-    ∃ n : ℕ, y.asIdeal ^ n ≤ (hB.out.maximalSpectrumComap φ y).asIdeal.map φ := by
-  have := hB.out.isNoetherianRing
-  have := hB.out.isJacobsonRing
-  refine Ideal.exists_pow_le_of_le_jacobson_of_fg (le_sInf fun P ⟨hle, hP⟩ ↦ ?_)
-    (IsNoetherian.noetherian _)
-  -- A maximal ideal `P ⊇ 𝔪_{φ(y)} B` lies over `𝔪_{φ(y)}`, so it is the point `y` by injectivity.
-  have hPy : (⟨P, hP⟩ : MaximalSpectrum B) = y :=
-    hinj (hB.out.maximalSpectrumComap_eq_of_map_le φ (P := ⟨P, hP⟩) hle)
-  exact (congrArg MaximalSpectrum.asIdeal hPy).ge
-
 /-- For a locally closed immersion `φ : A → B` and a classical point `x` of `Sp A`, every
 `b ∈ B` is congruent to some `φ a` modulo `𝔪ₓ B`. -/
 private theorem IsAffinoidLocallyClosedImmersion.exists_sub_mem_map {φ : A →ₐ[K] B}
@@ -175,7 +158,8 @@ private theorem IsAffinoidLocallyClosedImmersion.exists_sub_mem_map {φ : A →�
   obtain ⟨P, hP, hle⟩ := Ideal.exists_le_maximal _ htop
   have hy : hB.out.maximalSpectrumComap φ ⟨P, hP⟩ = x :=
     hB.out.maximalSpectrumComap_eq_of_map_le φ hle
-  obtain ⟨n, hn⟩ := exists_pow_le_map_of_injective h.maximalSpectrumComap_injective ⟨P, hP⟩
+  obtain ⟨n, hn⟩ :=
+    hB.out.exists_pow_le_map_of_injective φ h.maximalSpectrumComap_injective ⟨P, hP⟩
   obtain ⟨a, ha⟩ := AlgHom.exists_sub_mem_pow_of_surjective_stalkMap (h.surjective_stalkMap _) n b
   exact ⟨a, hy ▸ hn ha⟩
 

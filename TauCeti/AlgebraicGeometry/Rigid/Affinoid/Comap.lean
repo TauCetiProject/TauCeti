@@ -17,7 +17,8 @@ points, and preserve finite affinoid covers. The universal property of subdomain
 pullback of functions, natural under restriction and compatible with identities and composition.
 The restriction compatibility is the naturality square for the coordinate presheaves.
 For a map `φ` representing an affinoid subdomain, the image of an affinoid subdomain `W` of `Sp B`
-lies in `V` exactly when `W ≤ φ⁻¹(V)`, its inverse image is `W` again, and restricting to it is
+lies in `V` exactly when `W ≤ φ⁻¹(V)`, its inverse image is `W` again, the image of `φ⁻¹(V)` is
+`V ∩ U` for the set `U` represented by `φ`, and restricting to the image of `W` is
 pullback along `φ` followed by restriction to `W`.
 
 Only algebraic affinoidness is assumed: no norms on `A` or `B` are selected. The coordinate
@@ -187,6 +188,15 @@ theorem comap_imageSubdomain (hU : IsAffinoidSubdomainMap φ U) (W : AffinoidSub
   SetLike.coe_injective <| by
     rw [coe_comap, coe_imageSubdomain]
     exact (hU.maximalSpectrumComap_injective hA.out).preimage_image _
+
+/-- The image of the inverse image `φ⁻¹(V)` under the affinoid subdomain map `φ` is the
+intersection of `V` with the set `U` represented by `φ`. -/
+@[simp]
+theorem imageSubdomain_comap (hU : IsAffinoidSubdomainMap φ U) (V : AffinoidSubdomain K A) :
+    hU.imageSubdomain hA.out (V.comap φ) = V ⊓ ofMap hU :=
+  SetLike.coe_injective <| by
+    rw [coe_imageSubdomain, coe_comap, coe_inf, coe_ofMap, Set.image_preimage_eq_inter_range,
+      hU.range_maximalSpectrumComap hA.out]
 
 /-- Under the identification `hU.imageSectionsAlgEquiv` of coordinate algebras, restriction from
 `V` to the image of `W ≤ φ⁻¹(V)` is pullback along `φ` followed by restriction to `W`. -/

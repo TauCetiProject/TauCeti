@@ -56,7 +56,6 @@ local description of immersions, are built on.
 * `TauCeti.AffinoidSubdomain.toStalk`: the germ map `A → 𝒪_{Sp A,x}`.
 * `TauCeti.AffinoidSubdomain.stalkLift`: the ring homomorphism out of the stalk induced by
   compatible ring homomorphisms out of the coordinate algebras of affinoid neighbourhoods.
-* `TauCeti.AffinoidSubdomain.stalkCongr`: transport of stalks along an equality of points.
 * `TauCeti.AffinoidSubdomain.localizationToStalk`: the factorisation `A_𝔪 → 𝒪_{Sp A,x}`.
 * `TauCeti.AffinoidSubdomain.quotientPowEquiv`: `A ⧸ 𝔪ₓⁿ ≃ 𝒪_{Sp A,x} ⧸ 𝔪ⁿ`.
 * `TauCeti.AffinoidSubdomain.completionRingEquiv`: the `𝔪ₓ`-adic completion of `A` is the
@@ -209,16 +208,13 @@ theorem stalk_ringHom_ext {S : Type*} [Semiring S] {φ ψ : stalk K x →+* S}
   obtain ⟨U, hx, f, rfl⟩ := exists_germ_eq s
   exact h U hx f
 
-variable (K) in
-/-- Transport of analytic stalks along an equality `x = x'` of classical points. -/
-noncomputable def stalkCongr {x x' : MaximalSpectrum A} (h : x = x') :
-    stalk K x ≃+* stalk K x' :=
-  h ▸ RingEquiv.refl _
-
-/-- Transport of stalks sends the germ of `f` at `x` to the germ of `f` at `x'`. -/
-@[simp]
-theorem stalkCongr_germ {x' : MaximalSpectrum A} (h : x = x') {U : AffinoidSubdomain K A}
-    (hx : x ∈ U) (f : U.sections) : stalkCongr K h (germ U hx f) = germ U (h ▸ hx) f := by
+/-- Transport `RingEquiv.cast` of analytic stalks along an equality `x = x'` of classical points
+sends the germ of `f` at `x` to the germ of `f` at `x'`. It takes priority over
+`RingEquiv.cast_apply`, which would leave a cast of the germ. -/
+@[simp high]
+theorem ringEquivCast_germ {x' : MaximalSpectrum A} (h : x = x') {U : AffinoidSubdomain K A}
+    (hx : x ∈ U) (f : U.sections) :
+    RingEquiv.cast (R := fun z ↦ stalk K z) h (germ U hx f) = germ U (h ▸ hx) f := by
   subst h
   rfl
 

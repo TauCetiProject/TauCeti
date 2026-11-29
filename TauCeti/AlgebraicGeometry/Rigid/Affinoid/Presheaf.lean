@@ -132,6 +132,16 @@ theorem _root_.TauCeti.IsAffinoidSubdomainMap.mem_imageSubdomain_of_mem {B : Typ
     (hy : y ∈ W) : hU.isAffinoidAlgebra.maximalSpectrumComap φ y ∈ hU.imageSubdomain hA W :=
   ⟨y, hy, rfl⟩
 
+/-- The image of a point lies in the image subdomain exactly when the point lies in `W`, as `φ` is
+injective on classical points. -/
+@[simp high]
+theorem _root_.TauCeti.IsAffinoidSubdomainMap.mem_imageSubdomain_iff_mem {B : Type u}
+    [CommRing B] [Algebra K B] {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)}
+    (hU : IsAffinoidSubdomainMap φ U) (hA : IsAffinoidAlgebra K A) {W : AffinoidSubdomain K B}
+    {y : MaximalSpectrum B} :
+    hU.isAffinoidAlgebra.maximalSpectrumComap φ y ∈ hU.imageSubdomain hA W ↔ y ∈ W :=
+  (hU.maximalSpectrumComap_injective hA).mem_set_image
+
 /-- The image subdomain lies in the set `U` represented by `φ`. -/
 theorem _root_.TauCeti.IsAffinoidSubdomainMap.coe_imageSubdomain_subset {B : Type u}
     [CommRing B] [Algebra K B] {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)}
