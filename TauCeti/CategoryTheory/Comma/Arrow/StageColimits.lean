@@ -48,6 +48,7 @@ theorem identityArrow_map_left {i j : I} (f : i ⟶ j) :
       ((identityArrow : I ⥤ Arrow I).map f).left ≫
       eqToHom (congrArg Arrow.left (identityArrow_obj j)) = f := by
   unfold identityArrow
+  -- Both endpoint equalities are reflexive on the defining identity arrows.
   change 𝟙 _ ≫ f ≫ 𝟙 _ = f
   simp only [Category.id_comp, Category.comp_id]
 
@@ -58,6 +59,7 @@ theorem identityArrow_map_right {i j : I} (f : i ⟶ j) :
       ((identityArrow : I ⥤ Arrow I).map f).right ≫
       eqToHom (congrArg Arrow.right (identityArrow_obj j)) = f := by
   unfold identityArrow
+  -- Both endpoint equalities are reflexive on the defining identity arrows.
   change 𝟙 _ ≫ f ≫ 𝟙 _ = f
   simp only [Category.id_comp, Category.comp_id]
 
@@ -105,6 +107,7 @@ theorem sourceRow_map_left {i : I} {a b : Under i} (f : a ⟶ b) :
       ((sourceRow i).map f).left ≫
       eqToHom (congrArg Arrow.left (sourceRow_obj i b)) = 𝟙 i := by
   unfold sourceRow
+  -- The public row-object equalities give identity transports on the defining arrows.
   change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _
   simp only [Category.id_comp]
 
@@ -115,6 +118,7 @@ theorem sourceRow_map_right {i : I} {a b : Under i} (f : a ⟶ b) :
       ((sourceRow i).map f).right ≫
       eqToHom (congrArg Arrow.right (sourceRow_obj i b)) = f.right := by
   unfold sourceRow
+  -- The public row-object equalities give identity transports on the defining arrows.
   change 𝟙 _ ≫ f.right ≫ 𝟙 _ = f.right
   simp only [Category.id_comp, Category.comp_id]
 
