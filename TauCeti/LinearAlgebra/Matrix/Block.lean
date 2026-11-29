@@ -29,6 +29,8 @@ of its blocks on both sides by the corresponding diagonal blocks.
 On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of a product of two
 block triangular matrices is the product of their square blocks, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
+Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
+outside `s`.
 
 On a set of indices that is down-closed for a ranking `b`, the square block of a product with a
 block lower triangular left factor, or a block upper triangular right factor, is the product of
@@ -64,6 +66,8 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
   the block diagonal matrix with the blocks `M a` on the fibres of `b` is block triangular with
   diagonal blocks `M a`.
+* `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
+  from columns in a subset `s` to rows outside `s`.
 * `Matrix.BlockTriangular.toSquareBlockProp_mul_of_toDual` and
   `Matrix.BlockTriangular.toSquareBlockProp_mul`: square blocks of products on down-closed sets.
 * `Matrix.submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular`: rectangular leading
@@ -251,6 +255,22 @@ public theorem toSquareBlock_reindex_blockDiagonal' [DecidableEq α] [Zero R] {b
     Sigma.subtype_ext ((Equiv.sigmaFiberEquiv_symm_apply_fst b j).trans hj)
       (Equiv.sigmaFiberEquiv_symm_apply_snd_coe b j)
   simp [toSquareBlock_def, h_i, h_j]
+
+/-- If `M` has zero entries from columns in a subset `s` to rows outside `s`, then Mathlib's
+nonsingular inverse `M⁻¹` has the same property. When `M.det` is not a unit, `M⁻¹ = 0` by
+definition of Mathlib's nonsingular inverse, so the conclusion holds trivially. -/
+public theorem inv_apply_eq_zero_of_notMem_of_mem [Fintype m] [DecidableEq m] [CommRing R]
+    (M : Matrix m m R) {s : Set m} (hM : ∀ k l, k ∉ s → l ∈ s → M k l = 0) {i j : m}
+    (hi : i ∉ s) (hj : j ∈ s) : M⁻¹ i j = 0 := by
+  classical
+  by_cases h : IsUnit M.det
+  · have := M.invertibleOfIsUnitDet h
+    let b (k : m) : Bool := decide (k ∉ s)
+    have hb : M.BlockTriangular b := fun k l hlk ↦ by
+      simp only [b, Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not] at hlk
+      exact hM k l hlk.2 hlk.1
+    exact blockTriangular_inv_of_blockTriangular hb (by simp [b, Bool.lt_iff, hi, hj])
+  · rw [nonsing_inv_apply_not_isUnit M h, Matrix.zero_apply]
 
 end DiagonalBlocks
 
