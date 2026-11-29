@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Operator.Conformal
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
@@ -617,3 +618,49 @@ theorem normDet_eq_norm_mul_normDet_orthogonal (f : E →ₗ[𝕜] F) {u : E} (h
 end Orthogonal
 
 end LinearMap
+
+namespace ContinuousLinearMap
+
+/-- The determinant of compression to the range of a map, multiplied by the square of its
+volume dilation, equals the determinant of the compression along the map itself. The ambient
+Hilbert space may be infinite-dimensional. For a singular map both sides are zero. -/
+theorem normDet_sq_mul_det_compression_range
+    {𝕜 U V : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [Module.Finite 𝕜 U]
+    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+    (T : V →L[𝕜] V) (u : U →L[𝕜] V) :
+    letI : CompleteSpace U := FiniteDimensional.completeSpace 𝕜 U
+    letI : CompleteSpace u.range := FiniteDimensional.completeSpace 𝕜 u.range
+    ((u.normDet ^ 2 : ℝ) : 𝕜) * (T.compression u.range.subtypeL).det =
+      (T.compression u).det := by
+  let : CompleteSpace U := FiniteDimensional.completeSpace 𝕜 U
+  let : CompleteSpace u.range := FiniteDimensional.completeSpace 𝕜 u.range
+  by_cases hu : Function.Injective u
+  · let e : U ≃ₗ[𝕜] u.range := .ofInjective u.toLinearMap hu
+    let S := T.compression u.range.subtypeL
+    have h_apply (z : u.range) : u (e.symm z) = z :=
+      congrArg Subtype.val (e.apply_symm_apply z)
+    have h_comp : (T.compression u).toLinearMap =
+        (u.adjoint ∘L u).toLinearMap ∘ₗ
+          (e.symm.toLinearMap ∘ₗ S.toLinearMap ∘ₗ e.symm.symm.toLinearMap) := by
+      refine LinearMap.ext fun y ↦ ext_inner_left 𝕜 fun x ↦ ?_
+      have h_proj : inner 𝕜 (u x) (u.range.starProjection (T (u y))) = inner 𝕜 (u x) (T (u y)) :=
+        u.range.inner_orthogonalProjectionOnto_eq_of_mem_left ⟨u x, x, rfl⟩ (T (u y))
+      simpa [S, e, h_apply, adjoint_inner_right, Submodule.adjoint_subtypeL] using h_proj.symm
+    change _ * S.det = (T.compression u).toLinearMap.det
+    rw [h_comp, LinearMap.det_comp, LinearMap.det_conj]
+    exact congrArg (· * S.det) u.normDet_sq
+  · have hker : u.toLinearMap.ker ≠ ⊥ := fun h ↦ hu (LinearMap.ker_eq_bot.mp h)
+    have hker_le : u.toLinearMap.ker ≤ (T.compression u).toLinearMap.ker := by
+      intro x hx
+      rw [LinearMap.mem_ker] at hx ⊢
+      change u x = 0 at hx
+      simp [hx]
+    have hdet : (T.compression u).det = 0 := by
+      change (T.compression u).toLinearMap.det = 0
+      exact LinearMap.det_eq_zero_iff_ker_ne_bot.mpr fun h ↦
+        hker (le_antisymm (h ▸ hker_le) bot_le)
+    have hnorm : u.normDet = 0 := LinearMap.normDet_eq_zero_iff_ker_ne_bot.mpr hker
+    simp [hdet, hnorm]
+
+end ContinuousLinearMap
