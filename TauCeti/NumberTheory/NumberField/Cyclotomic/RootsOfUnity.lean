@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Roots of unity in the ring of integers of a cyclotomic field
@@ -84,15 +85,20 @@ theorem torsion_eq_zpowers_sup_zpowers_neg_one [CharZero K] [IsCyclotomicExtensi
     · refine ⟨hζ.toIntegerTorsion, ?_, Subgroup.mem_sup_left (Subgroup.mem_zpowers _)⟩
       rw [hζ.orderOf_toIntegerTorsion, IsCyclotomicExtension.Rat.torsionOrder_eq (n := n),
         ite_eq_left hn]
-    · let negOne : NumberField.Units.torsion K := ⟨-1, neg_one_mem_torsion⟩
-      have hneg_ord : orderOf negOne = 2 := by
-        simp [negOne, ← Subgroup.orderOf_coe, ringChar.eq_zero]
-      refine ⟨negOne * hζ.toIntegerTorsion, ?_, ?_⟩
-      · rw [(Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime
-            (by simpa [hneg_ord] using hn),
-          hneg_ord, hζ.orderOf_toIntegerTorsion, IsCyclotomicExtension.Rat.torsionOrder_eq (n := n),
+    · have : NeZero (2 * n) := ⟨mul_ne_zero two_ne_zero (NeZero.ne n)⟩
+      have hneg : IsPrimitiveRoot (-ζ) (2 * n) := hζ.neg_of_odd hn two_ne_zero
+      refine ⟨hneg.toIntegerTorsion, ?_, ?_⟩
+      · rw [hneg.orderOf_toIntegerTorsion, IsCyclotomicExtension.Rat.torsionOrder_eq (n := n),
           ite_eq_right (Nat.not_even_iff_odd.mpr hn)]
-      · rw [Subgroup.coe_mul]
+      · have hcoe :
+            (hneg.toIntegerTorsion : (𝓞 K)ˣ) = (-1 : (𝓞 K)ˣ) * hζ.toIntegerTorsion := by
+          apply Units.ext
+          apply RingOfIntegers.coe_injective
+          rw [Units.val_mul, map_mul, Units.val_neg, Units.val_one, map_neg, map_one,
+            ← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
+            NumberField.Units.coe_coe, NumberField.Units.coe_coe,
+            hneg.val_toIntegerTorsion, hζ.val_toIntegerTorsion, neg_one_mul]
+        rw [hcoe]
         exact mul_mem (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
           (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
   exact (Subgroup.zpowers_coe_eq_of_zpowers_eq_top
