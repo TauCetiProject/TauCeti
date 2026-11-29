@@ -81,20 +81,8 @@ theorem W1p.forall_norm_value_le_mul_norm_gradient_of_preimage_smul (hc : c ≠ 
     (Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff mu B 0 hUV').2 hu
   have hpre : (fun x ↦ B x + 0) ⁻¹' Γ = (c • ·) ⁻¹' Γ := by ext x; simp [B]
   have h' := h _ (hpre ▸ hu')
-  have hval : ‖W1p.value (Wkp.compAffineEquiv mu B 0 hUV' 1 u : W1p mu U p)‖ =
-      |c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal) * ‖W1p.value u‖ := by
-    have hv1 := congrArg norm (Wkp.value_one (Wkp.compAffineEquiv mu B 0 hUV' 1 u))
-    have hv2 := congrArg norm (Wkp.value_one (u : Wkp mu V p 1))
-    rw [← hv1, ← hv2]
-    exact Wkp.norm_value_compAffineEquiv_smulLeft hc 0 hUV' 1 u
-  have hgrad : ‖W1p.gradient (Wkp.compAffineEquiv mu B 0 hUV' 1 u : W1p mu U p)‖ =
-      |c| * |c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal) * ‖W1p.gradient u‖ := by
-    have hg1 := congrArg norm (Wkp.iteratedGradient_zero (Wkp.compAffineEquiv mu B 0 hUV' 1 u))
-    have hg2 := congrArg norm (Wkp.iteratedGradient_zero (u : Wkp mu V p 1))
-    have hnorm := Wkp.norm_iteratedGradient_compAffineEquiv_smulLeft hc 0 hUV' 0 u
-    rw [pow_one] at hnorm
-    rwa [← hg1, ← hg2]
-  rw [hval, hgrad] at h'
+  rw [W1p.norm_value_compAffineEquiv_smulLeft hc 0 hUV' u,
+    W1p.norm_gradient_compAffineEquiv_smulLeft hc 0 hUV' u] at h'
   refine le_of_mul_le_mul_left ?_ (by positivity : 0 < |c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal))
   linarith
 
@@ -140,15 +128,8 @@ theorem W1p.forall_eLpNorm_value_sub_setAverage_le_of_preimage_smul (hc : c ≠ 
   have hgrad : ‖W1p.gradient (Wkp.compAffineEquiv mu B 0 hUV' 1 u : W1p mu U p)‖ₑ =
       ENNReal.ofReal |c| * ENNReal.ofReal (|c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal)) *
         ‖W1p.gradient u‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm]
-    have hnorm : ‖W1p.gradient (Wkp.compAffineEquiv mu B 0 hUV' 1 u : W1p mu U p)‖ =
-        |c| * |c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal) * ‖W1p.gradient u‖ := by
-      have hg1 := congrArg norm (Wkp.iteratedGradient_zero (Wkp.compAffineEquiv mu B 0 hUV' 1 u))
-      have hg2 := congrArg norm (Wkp.iteratedGradient_zero (u : Wkp mu V p 1))
-      have h0 := Wkp.norm_iteratedGradient_compAffineEquiv_smulLeft hc 0 hUV' 0 u
-      rw [pow_one] at h0
-      rwa [← hg1, ← hg2]
-    rw [hnorm, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (abs_nonneg c)]
+    rw [← ofReal_norm, ← ofReal_norm, W1p.norm_gradient_compAffineEquiv_smulLeft hc 0 hUV' u,
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (abs_nonneg c)]
   rw [havg, W1p.eLpNorm_value_compAffineEquiv_smulLeft_sub hc 0 hUV' u, hgrad] at h'
   have hk : ENNReal.ofReal (|c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal)) ≠ 0 := by
     simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le]

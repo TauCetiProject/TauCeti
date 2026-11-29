@@ -21,8 +21,11 @@ whose value, gradient, and `W^{1,p}_Γ` invariance are established in
 `TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine` and
 `TauCeti.Analysis.Sobolev.W1p.BoundaryPart.ChangeOfVariables`.
 
-This module provides the remaining `W^{1,p}` average and deviation identities for affine
+This module provides the remaining `W^{1,p}` norm, average, and deviation identities for affine
 dilations:
+* `TauCeti.W1p.norm_value_compAffineEquiv_smulLeft` and
+  `TauCeti.W1p.norm_gradient_compAffineEquiv_smulLeft`: exact `Lᵖ` scaling of the `W^{1,p}` value
+  and gradient norms.
 * `TauCeti.W1p.eLpNorm_value_compAffineEquiv_smulLeft_sub`: the `Lᵖ` seminorm of the deviation of
   the affine dilate from a constant.
 * `TauCeti.W1p.setAverage_value_compAffineEquiv_smulLeft`: means over a set are unchanged by the
@@ -41,6 +44,42 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure] {U V : Opens E}
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {c : ℝ}
+
+/-- **Order-one `W1p` value norm scaling under affine dilation.** For `c ≠ 0`, `1 ≤ p ≤ ∞`, and
+`U = (c • · + b)⁻¹(V)`,
+`‖W1p.value (u (c • · + b))‖ = |c|⁻¹ ^ (n / p) * ‖W1p.value u‖`, where `n = finrank ℝ E`. -/
+theorem W1p.norm_value_compAffineEquiv_smulLeft (hc : c ≠ 0) (b : E)
+    (hUV : (U : Set E) = (fun x ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) x + b) ⁻¹' V)
+    (u : W1p mu V p) :
+    ‖W1p.value (Wkp.compAffineEquiv mu (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
+        b hUV 1 u : W1p mu U p)‖ =
+      |c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal) * ‖W1p.value u‖ := by
+  -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
+  have hv1 := congrArg norm
+    (Wkp.value_one (Wkp.compAffineEquiv mu (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
+      b hUV 1 u))
+  have hv2 := congrArg norm (Wkp.value_one (u : Wkp mu V p 1))
+  rw [← hv1, ← hv2]
+  exact Wkp.norm_value_compAffineEquiv_smulLeft hc b hUV 1 u
+
+/-- **Order-one `W1p` gradient norm scaling under affine dilation.** For `c ≠ 0`, `1 ≤ p ≤ ∞`, and
+`U = (c • · + b)⁻¹(V)`,
+`‖W1p.gradient (u (c • · + b))‖ = |c| * |c|⁻¹ ^ (n / p) * ‖W1p.gradient u‖`, where
+`n = finrank ℝ E`. -/
+theorem W1p.norm_gradient_compAffineEquiv_smulLeft (hc : c ≠ 0) (b : E)
+    (hUV : (U : Set E) = (fun x ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) x + b) ⁻¹' V)
+    (u : W1p mu V p) :
+    ‖W1p.gradient (Wkp.compAffineEquiv mu (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
+        b hUV 1 u : W1p mu U p)‖ =
+      |c| * |c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal) * ‖W1p.gradient u‖ := by
+  -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
+  have hg1 := congrArg norm
+    (Wkp.iteratedGradient_zero (Wkp.compAffineEquiv mu
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)) b hUV 1 u))
+  have hg2 := congrArg norm (Wkp.iteratedGradient_zero (u : Wkp mu V p 1))
+  have hnorm := Wkp.norm_iteratedGradient_compAffineEquiv_smulLeft hc b hUV 0 u
+  rw [pow_one] at hnorm
+  rwa [← hg1, ← hg2]
 
 /-- **Affine dilation scaling of the deviation from a constant.** For `c ≠ 0`, `1 ≤ p ≤ ∞`,
 `U = (c • · + b)⁻¹(V)`, and every `a`,
@@ -61,14 +100,8 @@ theorem W1p.eLpNorm_value_compAffineEquiv_smulLeft_sub (hc : c ≠ 0) (b : E)
       ContinuousLinearEquiv.abs_det_smulLeft_inv_rpow E hc p]
   have hae : (fun x ↦
       W1p.value (Wkp.compAffineEquiv mu B b hUV 1 u : W1p mu U p) x - a) =ᵐ[mu.restrict U]
-      fun x ↦ W1p.value u (B x + b) - a := by
-    have hv1 := congrArg (fun f : Lp ℝ p (mu.restrict U) ↦ (f : E → ℝ))
-      (Wkp.value_one (Wkp.compAffineEquiv mu B b hUV 1 u))
-    have hv2 := congrArg (fun f : Lp ℝ p (mu.restrict V) ↦ (f : E → ℝ))
-      (Wkp.value_one (u : Wkp mu V p 1))
-    filter_upwards [Wkp.value_compAffineEquiv_ae mu B b hUV 1 u] with x hx
-    rw [← hv1, ← hv2]
-    exact congrArg (· - a) hx
+      fun x ↦ W1p.value u (B x + b) - a :=
+    (W1p.value_compAffineEquiv_ae mu B b hUV u).mono fun _ hx ↦ congrArg (· - a) hx
   rw [eLpNorm_congr_ae hae, hUV, ← hfac]
   exact Measure.eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage mu
     (fun x ↦ W1p.value u x - a) B b p
@@ -87,16 +120,8 @@ theorem W1p.setAverage_value_compAffineEquiv_smulLeft (hc : c ≠ 0) (b : E)
   have hpre : (fun x ↦ c • x + b) ⁻¹' S = (fun x ↦ B x + b) ⁻¹' S := by
     ext x; simp [B]
   have hSU : (fun x ↦ B x + b) ⁻¹' S ⊆ (U : Set E) := (preimage_mono hS).trans hUV.symm.subset
-  have hvae : W1p.value (Wkp.compAffineEquiv mu B b hUV 1 u) =ᵐ[mu.restrict U]
-      fun x ↦ W1p.value u (B x + b) := by
-    have hv1 := congrArg (fun f : Lp ℝ p (mu.restrict U) ↦ (f : E → ℝ))
-      (Wkp.value_one (Wkp.compAffineEquiv mu B b hUV 1 u))
-    have hv2 := congrArg (fun f : Lp ℝ p (mu.restrict V) ↦ (f : E → ℝ))
-      (Wkp.value_one (u : Wkp mu V p 1))
-    filter_upwards [Wkp.value_compAffineEquiv_ae mu B b hUV 1 u] with x hx
-    rw [← hv1, ← hv2]
-    exact hx
-  rw [hpre, average_congr (ae_restrict_of_ae_restrict_of_subset hSU hvae)]
+  rw [hpre, average_congr (ae_restrict_of_ae_restrict_of_subset hSU
+    (W1p.value_compAffineEquiv_ae mu B b hUV u))]
   have : (mu.map B).IsAddHaarMeasure := B.isAddHaarMeasure_map mu
   have hmap : mu.map ((B.toHomeomorph.trans (Homeomorph.addRight b)).toMeasurableEquiv) =
       (Measure.addHaarScalarFactor (mu.map B) mu : ℝ≥0∞) • mu :=

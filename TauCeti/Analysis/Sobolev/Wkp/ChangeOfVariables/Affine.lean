@@ -55,7 +55,7 @@ product spaces carrying additive Haar measures `μ` and `ν`, let `b : E'`, and 
   isomorphism on `W^{k,p}` for `1 ≤ p ≤ ∞`.
 * `TauCeti.Wkp.value_compAffineL_eq`, `TauCeti.Wkp.iteratedGradient_compAffineL_eq`,
   `TauCeti.Wkp.value_compAffineL_ae`, `TauCeti.Wkp.value_compAffineEquiv_ae`,
-  `TauCeti.Wkp.value_compAffineEquiv_symm_ae_of_ae_eq`,
+  `TauCeti.W1p.value_compAffineEquiv_ae`, `TauCeti.Wkp.value_compAffineEquiv_symm_ae_of_ae_eq`,
   `TauCeti.Wkp.iteratedGradient_compAffineL_ae`,
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_ae`,
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_zero_ae`: bundled and a.e. value and
@@ -638,6 +638,22 @@ theorem firstOrder_compAffineEquiv_mem_w1p0Submodule (μ : Measure E) [μ.IsAddH
 
 end Wkp
 
+/-- Order-one specialization of `TauCeti.Wkp.value_compAffineEquiv_ae` to `W1p`: since
+`Wkp ν W p 1` is definitionally `W1p ν W p`, the `Lᵖ` value of `Wkp.compAffineEquiv μ B b hUW 1 u`
+equals `x ↦ W1p.value u (B x + b)` almost everywhere on `U`. -/
+theorem W1p.value_compAffineEquiv_ae (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
+    (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (u : W1p ν W p) :
+    (W1p.value (Wkp.compAffineEquiv μ B b hUW 1 u : W1p μ U p) : E → ℝ) =ᵐ[μ.restrict U]
+      fun x ↦ W1p.value u (B x + b) := by
+  -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
+  have hv1 := congrArg (fun f : Lp ℝ p (μ.restrict U) ↦ (f : E → ℝ))
+    (Wkp.value_one (Wkp.compAffineEquiv μ B b hUW 1 u))
+  have hv2 := congrArg (fun f : Lp ℝ p (ν.restrict W) ↦ (f : E' → ℝ))
+    (Wkp.value_one (u : Wkp ν W p 1))
+  filter_upwards [Wkp.value_compAffineEquiv_ae μ B b hUW 1 u] with x hx
+  rw [← hv1, ← hv2]
+  exact hx
+
 /-- **Affine Banach-space isomorphism of `W^{k,p}_0` for all `1 ≤ p ≤ ∞`.** -/
 def Wkp0.compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) :
@@ -816,7 +832,10 @@ theorem norm_value_compAffineEquiv_of_isAddHaarMeasure (μ : Measure E) [μ.IsAd
     Lp.norm_eq_mul_addHaarScalarFactor_rpow_of_ae_eq (value k (compAffineEquiv μ B b hUW k u))
       B b hUW (1 : ℝ) hae
 
-/-- **Two-space reverse exact order-zero scaling on preimages.** -/
+/-- **Two-space reverse exact order-zero scaling on preimages.** When
+`U = (fun x ↦ B x + b) ⁻¹' W`, the `Lᵖ` value norm of `u` equals
+`(Measure.addHaarScalarFactor (μ.map B) ν : ℝ)⁻¹ ^ (1 / p).toReal *`
+`‖value k (compAffineEquiv μ B b hUW k u)‖`. -/
 theorem norm_value_eq_mul_norm_value_compAffineEquiv_of_isAddHaarMeasure (μ : Measure E)
     [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) (u : Wkp ν W p k) :
@@ -829,7 +848,10 @@ theorem norm_value_eq_mul_norm_value_compAffineEquiv_of_isAddHaarMeasure (μ : M
   rw [norm_value_compAffineEquiv_of_isAddHaarMeasure, ← mul_assoc, Real.inv_rpow hd.le,
     inv_mul_cancel₀ (Real.rpow_pos_of_pos hd _).ne', one_mul]
 
-/-- **Two-space forward order-by-order seminorm scaling (`1 ≤ p ≤ ∞`).** -/
+/-- **Two-space forward order-by-order seminorm scaling (`1 ≤ p ≤ ∞`).** For `F x = B x + b` with
+`U = F ⁻¹' W`,
+`|u ∘ F|_{k+1,p,U} ≤ ‖B‖ ^ (k + 1) * (Measure.addHaarScalarFactor (μ.map B) ν : ℝ) ^ (1 / p).toReal`
+`* |u|_{k+1,p,W}`. -/
 theorem norm_iteratedGradient_compAffineEquiv_le_of_isAddHaarMeasure (μ : Measure E)
     [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) (u : Wkp ν W p (k + 1)) :
@@ -841,7 +863,10 @@ theorem norm_iteratedGradient_compAffineEquiv_le_of_isAddHaarMeasure (μ : Measu
   exact norm_iteratedGradient_compAffineL_le_of_isAddHaarMeasure μ B b (hUW ▸ mapsTo_preimage _ _)
     k u
 
-/-- **Two-space forward `Wkp.seminorm` scaling on preimages (`1 ≤ p ≤ ∞`).** -/
+/-- **Two-space forward `Wkp.seminorm` scaling on preimages (`1 ≤ p ≤ ∞`).** For `F x = B x + b`
+with `U = F ⁻¹' W` and any derivative order `j ≤ k`,
+`|u ∘ F|_{j,p,U} ≤ ‖B‖ ^ j * (Measure.addHaarScalarFactor (μ.map B) ν : ℝ) ^ (1 / p).toReal`
+`* |u|_{j,p,W}`. -/
 theorem seminorm_compAffineEquiv_le_of_isAddHaarMeasure (μ : Measure E) [μ.IsAddHaarMeasure]
     (B : E ≃L[ℝ] E') (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {j k : ℕ}
     (hj : j ≤ k) (u : Wkp ν W p k) :
@@ -851,7 +876,10 @@ theorem seminorm_compAffineEquiv_le_of_isAddHaarMeasure (μ : Measure E) [μ.IsA
   rw [compAffineEquiv_apply]
   exact seminorm_compAffineL_le_of_isAddHaarMeasure μ B b (hUW ▸ mapsTo_preimage _ _) hj u
 
-/-- **Two-space reverse `Wkp.seminorm` scaling on preimages (`1 ≤ p ≤ ∞`).** -/
+/-- **Two-space reverse `Wkp.seminorm` scaling on preimages (`1 ≤ p ≤ ∞`).** For `F x = B x + b`
+with `U = F ⁻¹' W` and any derivative order `j ≤ k`,
+`|u|_{j,p,W} ≤ ‖B.symm‖ ^ j * (Measure.addHaarScalarFactor (μ.map B) ν : ℝ)⁻¹ ^ (1 / p).toReal`
+`* |u ∘ F|_{j,p,U}`. -/
 theorem seminorm_le_mul_seminorm_compAffineEquiv_of_isAddHaarMeasure (μ : Measure E)
     [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {j k : ℕ} (hj : j ≤ k) (u : Wkp ν W p k) :
@@ -864,7 +892,10 @@ theorem seminorm_le_mul_seminorm_compAffineEquiv_of_isAddHaarMeasure (μ : Measu
   rwa [← compAffineEquiv_symm μ B b hUW k, ContinuousLinearEquiv.symm_apply_apply,
     Measure.addHaarScalarFactor_map_continuousLinearEquiv_symm μ ν B, NNReal.coe_inv] at h
 
-/-- **Two-space reverse order-by-order seminorm scaling (`1 ≤ p ≤ ∞`).** -/
+/-- **Two-space reverse order-by-order seminorm scaling (`1 ≤ p ≤ ∞`).** For `F x = B x + b` with
+`U = F ⁻¹' W`,
+`|u|_{k+1,p,W} ≤ ‖B.symm‖ ^ (k + 1) * (Measure.addHaarScalarFactor (μ.map B) ν : ℝ)⁻¹ ^`
+`(1 / p).toReal * |u ∘ F|_{k+1,p,U}`. -/
 theorem norm_iteratedGradient_le_mul_norm_iteratedGradient_compAffineEquiv_of_isAddHaarMeasure
     (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) (u : Wkp ν W p (k + 1)) :
@@ -876,7 +907,11 @@ theorem norm_iteratedGradient_le_mul_norm_iteratedGradient_compAffineEquiv_of_is
     (le_refl (k + 1)) u
   rwa [seminorm_succ_self_apply, seminorm_succ_self_apply] at h
 
-/-- **Two-space Ciarlet forward geometric `Wkp.seminorm` bound.** -/
+/-- **Two-space Ciarlet forward geometric `Wkp.seminorm` bound.** For any derivative order
+`j ≤ k`, if `U = (fun x ↦ B x + b) ⁻¹' W`, `W` is bounded, and `U` contains a ball of positive
+radius `ρ'`, then `seminorm k j hj (compAffineEquiv μ B b hUW k u)` is bounded by
+`(diam W / (2 * ρ')) ^ j * (Measure.addHaarScalarFactor (μ.map B) ν : ℝ) ^ (1 / p).toReal *`
+`seminorm k j hj u`. -/
 theorem seminorm_compAffineEquiv_le_of_ball_subset_of_isAddHaarMeasure (μ : Measure E)
     [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {y : E} {ρ' : ℝ} (hρ' : 0 < ρ')
@@ -889,7 +924,11 @@ theorem seminorm_compAffineEquiv_le_of_ball_subset_of_isAddHaarMeasure (μ : Mea
     gcongr; exact (B : E →L[ℝ] E').opNorm_le_diam_div_two_mul_of_mapsTo_add_ball hρ' hbdd
       (fun x hx ↦ hUW ▸ hball hx)
 
-/-- **Two-space Ciarlet reverse geometric `Wkp.seminorm` bound.** -/
+/-- **Two-space Ciarlet reverse geometric `Wkp.seminorm` bound.** For any derivative order
+`j ≤ k`, if `U = (fun x ↦ B x + b) ⁻¹' W`, `U` is bounded, and `W` contains a ball of positive
+radius `ρ`, then `seminorm k j hj u` is bounded by
+`(diam U / (2 * ρ)) ^ j * (Measure.addHaarScalarFactor (μ.map B) ν : ℝ)⁻¹ ^ (1 / p).toReal *`
+`seminorm k j hj (compAffineEquiv μ B b hUW k u)`. -/
 theorem seminorm_le_mul_seminorm_compAffineEquiv_of_ball_subset_of_isAddHaarMeasure (μ : Measure E)
     [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {z : E'} {ρ : ℝ} (hρ : 0 < ρ)
@@ -976,7 +1015,9 @@ theorem norm_value_compAffineEquiv (B : E ≃L[ℝ] E) (b : E)
   simpa only [Measure.addHaarScalarFactor_map_continuousLinearEquiv μ B] using
     norm_value_compAffineEquiv_of_isAddHaarMeasure μ B b hUW k u
 
-/-- **Reverse exact order-zero scaling on preimages.** -/
+/-- **Reverse exact order-zero scaling on preimages.** When `U = (fun x ↦ B x + b) ⁻¹' W`, the
+`Lᵖ` value norm of `u` equals
+`|det B| ^ (1 / p).toReal * ‖value k (compAffineEquiv μ B b hUW k u)‖`. -/
 theorem norm_value_eq_mul_norm_value_compAffineEquiv (B : E ≃L[ℝ] E) (b : E)
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) (u : Wkp μ W p k) :
     ‖value k u‖ =
@@ -1089,7 +1130,8 @@ theorem norm_iteratedGradient_le_mul_norm_iteratedGradient_compAffineEquiv_of_ba
 
 /-! ### Exact scaling for homotheties `x ↦ r • x + b` -/
 
-/-- **Exact order-zero dilation identity** along `x ↦ r • x + b` (`r ≠ 0`). -/
+/-- **Exact order-zero dilation identity** along `x ↦ r • x + b` (`r ≠ 0`):
+`‖value k (compAffineEquiv ...)‖ = |r|⁻¹ ^ (finrank ℝ E / p.toReal) * ‖value k u‖`. -/
 theorem norm_value_compAffineEquiv_smulLeft {r : ℝ} (hr : r ≠ 0) (b : E)
     (hUW : (U : Set E) = (fun x ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) x + b) ⁻¹' W)
     (k : ℕ) (u : Wkp μ W p k) :
@@ -1098,7 +1140,8 @@ theorem norm_value_compAffineEquiv_smulLeft {r : ℝ} (hr : r ≠ 0) (b : E)
   rw [norm_value_compAffineEquiv, ContinuousLinearEquiv.abs_det_smulLeft_inv_rpow E hr p]
 
 /-- **Exact order-`k + 1` dilation identity** along `x ↦ r • x + b` (`r ≠ 0`), valid for every
-order `k` and every exponent `1 ≤ p ≤ ∞`. -/
+order `k` and every exponent `1 ≤ p ≤ ∞`: the highest weak-derivative norm scales by
+`|r| ^ (k + 1) * |r|⁻¹ ^ (finrank ℝ E / p.toReal)`. -/
 theorem norm_iteratedGradient_compAffineEquiv_smulLeft {r : ℝ} (hr : r ≠ 0) (b : E)
     (hUW : (U : Set E) = (fun x ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) x + b) ⁻¹' W)
     (k : ℕ) (u : Wkp μ W p (k + 1)) :
@@ -1120,7 +1163,8 @@ theorem norm_iteratedGradient_compAffineEquiv_smulLeft {r : ℝ} (hr : r ≠ 0) 
     ContinuousLinearEquiv.abs_det_smulLeft_inv_rpow E hr p, Real.norm_eq_abs, abs_pow]
 
 /-- **Exact `Wkp.seminorm` dilation identity** along `x ↦ r • x + b` (`r ≠ 0`), valid for every
-derivative order `j ≤ k` and every exponent `1 ≤ p ≤ ∞`. -/
+derivative order `j ≤ k` and every exponent `1 ≤ p ≤ ∞`:
+`|u (r • · + b)|_{j,p,U} = |r| ^ j * |r|⁻¹ ^ (finrank ℝ E / p.toReal) * |u|_{j,p,W}`. -/
 theorem seminorm_compAffineEquiv_smulLeft {r : ℝ} (hr : r ≠ 0) (b : E)
     (hUW : (U : Set E) = (fun x ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) x + b) ⁻¹' W)
     {j k : ℕ} (hj : j ≤ k) (u : Wkp μ W p k) :

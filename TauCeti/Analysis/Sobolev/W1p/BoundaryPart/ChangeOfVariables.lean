@@ -32,10 +32,10 @@ With an inverse change of variables this is an equivalence. For an invertible af
 variables `x ↦ B x + b` between finite-dimensional inner product spaces, it gives the invariance
 of `W^{1,p}_Γ` under rigid motions, dilations, and general affine automorphisms of `(Ω, Γ)` for
 every exponent `1 ≤ p ≤ ∞` (`TauCeti.Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff`). For
-smooth proper measure-preserving changes of variables, in particular rigid motions, the transport
-also holds at `p = ∞` (`TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule`), and for
-rigid motions it is an equivalence
-(`TauCeti.W1p.compAffineIsometryEquivL_mem_w1pVanishingOnSubmodule_iff`).
+non-affine smooth proper measure-preserving changes of variables, the transport also holds for
+every exponent `1 ≤ p ≤ ∞` (`TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule`), and
+for rigid motions `TauCeti.W1p.compAffineIsometryEquivL_mem_w1pVanishingOnSubmodule_iff` gives the
+equivalence for `W1p.compAffineIsometryEquivL`.
 
 For finite `p`, smoothness of a proper measure-preserving `Φ` can be replaced by a local Lipschitz
 bound (`TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule_of_locallyLipschitz`). The
@@ -182,8 +182,6 @@ end ChangeOfVariables
 
 /-! ### Affine changes of variables: rigid motions and dilations -/
 
-/-! ### Poincaré–Friedrichs constants under linear changes of variables -/
-
 /-- **Affine changes of variables preserve vanishing on a boundary part**, for every exponent
 `1 ≤ p ≤ ∞`: for a continuous linear equivalence `B : E ≃L[ℝ] E'`, `b : E'`, and
 `U = (fun x => B x + b) ⁻¹' V`, precomposition along `x => B x + b` maps `W^{1,p}_Γ(V)` into
@@ -199,24 +197,21 @@ theorem Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule {E' : Type*}
   have hΦc : ContDiff ℝ ∞ (fun x => B x + b) := (B : E →L[ℝ] E').contDiff.add contDiff_const
   have hΦp : IsProperMap (fun x => B x + b) :=
     ((B.toHomeomorph).trans (Homeomorph.addRight b)).isProperMap
+  -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
   let T : W1p nu V p →L[ℝ] W1p mu U p :=
     (Wkp.compAffineEquiv (ν := nu) (p := p) mu B b hUV 1).toContinuousLinearMap
   refine map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap hΦc hΦp T (fun φ => ?_) hu
   refine W1p.ext_value (Lp.ext ?_)
-  let φV : Wkp nu V p 1 := W1p.restrictL (le_top : V ≤ ⊤) (W1p.ofTestFunctionₗ nu ⊤ p φ)
-  have h1 := Wkp.value_compAffineEquiv_ae (ν := nu) mu B b hUV 1 φV
+  let φV : W1p nu V p := W1p.restrictL (le_top : V ≤ ⊤) (W1p.ofTestFunctionₗ nu ⊤ p φ)
+  have h1 : (W1p.value (T φV) : E → ℝ) =ᵐ[mu.restrict U] fun x => W1p.value φV (B x + b) :=
+    W1p.value_compAffineEquiv_ae mu B b hUV φV
   have hqmp := Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict mu nu B b
     (hUV ▸ mapsTo_preimage _ _)
-  -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`, so `rw`
-  -- cannot match `Wkp.value_one` across `T` without bridging `T` and `coe_coe` explicitly.
-  have hT : W1p.value (T φV) =
-      Wkp.value 1 (Wkp.compAffineEquiv (ν := nu) (p := p) mu B b hUV 1 φV) :=
-    (Wkp.value_one _).symm
   filter_upwards [h1,
     hqmp.ae (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := nu) (p := p) (le_top : V ≤ ⊤) φ),
     W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
     with x hx1 hx2 hx3
-  rw [hT, hx1, Wkp.value_one, hx2, hx3, TestFunction.compOfIsProperMap_apply]
+  rw [hx1, hx2, hx3, TestFunction.compOfIsProperMap_apply]
 
 /-- **Invariance of `W^{1,p}_Γ` under affine changes of variables**, for every exponent
 `1 ≤ p ≤ ∞`: for a continuous linear equivalence `B : E ≃L[ℝ] E'`, `b : E'`, and
@@ -245,6 +240,8 @@ theorem Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff {E' : Type*}
     (Wkp.compAffineEquiv (ν := nu) (p := p) mu B b hUV 1).symm_apply_apply u
   exact hu' ▸ h'
 
+/-! ### Poincaré–Friedrichs constants under linear changes of variables -/
+
 /-- A bound `‖u‖_p ≤ b` with `b ≤ 0` forces `u = 0`, so `u` satisfies every bound of
 Poincaré type. -/
 private theorem W1p.norm_value_le_mul_norm_gradient_of_norm_value_le_of_nonpos {u : W1p mu V p}
@@ -265,6 +262,7 @@ theorem W1p.norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_co
     {u : W1p mu V p} (hu : u ∈ w1pVanishingOnSubmodule mu V p Γ) :
     ‖W1p.value u‖ ≤ ‖(e : E →L[ℝ] E)‖ * C * ‖W1p.gradient u‖ := by
   -- With `w = u ∘ e` and `K = |det e| ^ (-1/p)`: `‖w‖ = K ‖u‖` and `‖∇w‖ ≤ ‖e‖ K ‖∇u‖`.
+  -- Note that `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
   set w : W1p mu U p := Wkp.compAffineEquiv mu e 0 (by simpa using hUV) 1 u
   have hval : ‖W1p.value w‖ =
       |LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ ^ (1 / p).toReal * ‖W1p.value u‖ := by
