@@ -122,31 +122,16 @@ variable {σ R : Type*} [CommRing R]
 private def defect (f g : R⟦X⟧) (H : MvPowerSeries σ R) : MvPowerSeries σ R :=
   f.subst H - H.subst fun i ↦ g.subst (MvPowerSeries.X i)
 
-/-- **The variation of the defect.** If `H` and `H'` have zero constant coefficient, then in each
-degree `m` at most the order of `H' - H`, the defect changes by `(c - dᵐ)` times the change of `H`,
-where `c` and `d` are the linear coefficients of `f` and `g`. -/
-private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : constantCoeff g = 0)
-    {H H' : MvPowerSeries σ R} (hH : MvPowerSeries.constantCoeff H = 0)
-    (hH' : MvPowerSeries.constantCoeff H' = 0) {e : σ →₀ ℕ}
-    (he : (e.degree : ℕ∞) ≤ (H' - H).order) :
-    MvPowerSeries.coeff e (defect f g H' - defect f g H) =
-      (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
-  have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
-    (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
-  have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
-  rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
-    RingHom.id_apply] at hg
-  rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, ← subst_def, ← subst_def] at hf
-  rw [defect, defect, sub_sub_sub_comm, map_sub, hf, hg, sub_mul]
-
 /-- Modulo the maximal ideal the defect vanishes: there both `f(H)` and `H(g(X))` reduce to the
 `q`-th power of the reduction of `H`, the second because the residue field has `q` elements. -/
 private theorem map_residue_defect {O : Type*} [CommRing O] [IsLocalRing O]
-    [Finite (ResidueField O)] {f g : O⟦X⟧}
+    {f g : O⟦X⟧}
     (hf : map (residue O) f = X ^ Nat.card (ResidueField O)) (hg₀ : constantCoeff g = 0)
     (hg : map (residue O) g = X ^ Nat.card (ResidueField O)) {H : MvPowerSeries σ O}
     (hH : MvPowerSeries.constantCoeff H = 0) :
     MvPowerSeries.map (residue O) (defect f g H) = 0 := by
+  have hg' : IsLubinTateSeries (coeff 1 g) (Nat.card (ResidueField O)) g := ⟨hg₀, rfl, hg⟩
+  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero hg'.exponent_ne_zero
   have := Fintype.ofFinite (ResidueField O)
   rw [Nat.card_eq_fintype_card] at hf hg
   have hHs : HasSubst H := .of_constantCoeff_zero hH
@@ -189,25 +174,30 @@ theorem eq_of_lubinTate_functional_equation {π : R}
           rw [map_sub, hlin, sub_self]
       · have hle : (d.degree : ℕ∞) ≤ (H' - H).order :=
           MvPowerSeries.le_order fun e he ↦ ih e (by exact_mod_cast he)
-        have h := coeff_defect_sub_defect f hg₀ hH₀ hH'₀ hle
-        rw [hd, map_zero, hf, hg] at h
+        have h := PowerSeries.coeff_sub_subst_subst_X_of_le_order f hg₀ hH₀ hH'₀ hle
+        rw [← defect, ← defect, hd, map_zero, hf, hg] at h
         exact (hπ _ h2).mul_left_eq_zero_iff.mp h.symm
   ext d
   exact (sub_eq_zero.mp (key _ d d.degree.lt_succ_self)).symm
 
-/-- The linear series `∑ aᵢ Xᵢ` solves the functional equation below degree two, when `f` and
-`g` have zero constant coefficient and the same linear coefficient. -/
-private theorem exists_two_le_order_defect [Finite σ] {f g : R⟦X⟧} (hf₀ : constantCoeff f = 0)
+/-- The series with coefficient `aᵢ` at `Xᵢ` and zero elsewhere solves the functional equation below
+degree two when `f` and `g` have zero constant coefficient and the same linear coefficient. -/
+private theorem exists_two_le_order_defect {f g : R⟦X⟧} (hf₀ : constantCoeff f = 0)
     (hg₀ : constantCoeff g = 0) (hfg : coeff 1 f = coeff 1 g) (a : σ → R) :
     ∃ L : MvPowerSeries σ R, MvPowerSeries.constantCoeff L = 0 ∧
       (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) L = a i) ∧
       2 ≤ (defect f g L).order := by
-  classical
-  have := Fintype.ofFinite σ
-  let L : MvPowerSeries σ R := ∑ i, MvPowerSeries.C (a i) * MvPowerSeries.X i
-  have hL₀ : MvPowerSeries.constantCoeff L = 0 := by simp [L]
-  refine ⟨L, hL₀, fun i ↦ by simp [L, MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff],
-    MvPowerSeries.nat_le_order (n := 2) fun e he ↦ ?_⟩
+  let L : MvPowerSeries σ R := Function.extend (fun i ↦ Finsupp.single i (1 : ℕ)) a 0
+  have hL (e : σ →₀ ℕ) : MvPowerSeries.coeff e L =
+      Function.extend (fun i ↦ Finsupp.single i (1 : ℕ)) a 0 e :=
+    MvPowerSeries.coeff_apply L e
+  have hL₀ : MvPowerSeries.constantCoeff L = 0 := by
+    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, hL,
+      Function.extend_apply' _ _ _ (by simp)]
+    rfl
+  have hL₁ (i : σ) : MvPowerSeries.coeff (Finsupp.single i 1) L = a i := by
+    rw [hL, (Finsupp.single_left_injective one_ne_zero).extend_apply]
+  refine ⟨L, hL₀, hL₁, MvPowerSeries.nat_le_order (n := 2) fun e he ↦ ?_⟩
   -- compare with the zero series, whose defect vanishes
   have hdef0 : defect f g (0 : MvPowerSeries σ R) = 0 := by
     rw [defect, subst_def, ← Pi.zero_def, MvPowerSeries.subst_zero_of_constantCoeff_zero hf₀,
@@ -216,8 +206,8 @@ private theorem exists_two_le_order_defect [Finite σ] {f g : R⟦X⟧} (hf₀ :
     rw [sub_zero]
     exact (MvPowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr hL₀).trans'
       (by exact_mod_cast (by omega : e.degree ≤ 1))
-  have h := coeff_defect_sub_defect f hg₀ (map_zero _) hL₀ hle
-  rw [hdef0, sub_zero, sub_zero, hfg] at h
+  have h := PowerSeries.coeff_sub_subst_subst_X_of_le_order f hg₀ (map_zero _) hL₀ hle
+  rw [← defect, ← defect, hdef0, sub_zero, sub_zero, hfg] at h
   rw [h]
   rcases (by omega : e.degree = 0 ∨ e.degree = 1) with h0 | h1
   · rw [(Finsupp.degree_eq_zero_iff e).mp h0, MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
@@ -245,16 +235,16 @@ private theorem exists_defect_eq_zero_of_stages {f g : R⟦X⟧} (hg₀ : consta
       MvPowerSeries.coeff_zero_eq_constantCoeff_apply, h₀]
   refine ⟨H, hH₀, fun i ↦ by rw [hagree 1 (by simp), h₁], ?_⟩
   ext e
-  have h := coeff_defect_sub_defect f hg₀ (h₀ (e.degree + 1)) hH₀
+  have h := PowerSeries.coeff_sub_subst_subst_X_of_le_order f hg₀ (h₀ (e.degree + 1)) hH₀
     ((hH (e.degree + 1)).trans' (by exact_mod_cast e.degree.le_succ))
-  rw [map_sub, sub_eq_iff_eq_add, MvPowerSeries.coeff_of_lt_order
+  rw [← defect, ← defect, map_sub, sub_eq_iff_eq_add, MvPowerSeries.coeff_of_lt_order
     ((hd _).trans_lt' (by exact_mod_cast by omega)), add_zero, map_sub,
     hagree e.degree le_rfl, sub_self, mul_zero] at h
   rw [h, map_zero]
 
 section Existence
 
-variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
+variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O}
   {f g : O⟦X⟧}
 
 /-- One step of the construction: a series `H` solving the functional equation below degree
@@ -287,9 +277,10 @@ private theorem exists_le_order_defect_add (hπ : maximalIdeal O = Ideal.span {�
   have hle : (e.degree : ℕ∞) ≤ (H + Δ - H).order := by
     rw [add_sub_cancel_left]
     exact hΔo.trans' (by exact_mod_cast (by omega : e.degree ≤ n + 2))
-  have hv := coeff_defect_sub_defect f hg.constantCoeff_eq_zero hH
+  have hv := PowerSeries.coeff_sub_subst_subst_X_of_le_order f hg.constantCoeff_eq_zero hH
     (by rw [map_add, hH, hΔ₀, add_zero]) hle
-  rw [map_sub, sub_eq_iff_eq_add, add_sub_cancel_left, hf.coeff_one, hg.coeff_one] at hv
+  rw [← defect, ← defect, map_sub, sub_eq_iff_eq_add, add_sub_cancel_left, hf.coeff_one,
+    hg.coeff_one] at hv
   rw [hv, hΔ]
   rcases (Nat.lt_succ_iff.mp he).lt_or_eq with hlt | heq
   · rw [ite_eq_right hlt.ne, mul_zero, zero_add]
@@ -299,7 +290,7 @@ private theorem exists_le_order_defect_add (hπ : maximalIdeal O = Ideal.span {�
 
 /-- **Existence of the interpolating series** over a local ring whose maximal ideal is generated
 by `π` and whose residue field has `q` elements. -/
-private theorem exists_defect_eq_zero [Finite σ] (hπ : maximalIdeal O = Ideal.span {π})
+private theorem exists_defect_eq_zero (hπ : maximalIdeal O = Ideal.span {π})
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (a : σ → O) :
     ∃ H : MvPowerSeries σ O, MvPowerSeries.constantCoeff H = 0 ∧
@@ -339,13 +330,13 @@ end Existence
 
 /-- **Lubin–Tate interpolation** (LT65, Lemma 1 and the remarks after it). Let `O` be a discrete
 valuation ring with finite residue field of cardinality `q`, `π` a uniformizer, `f` and `g`
-Lubin–Tate series for `π` and `q`, and `K` a fraction field of `O`. For every finite family
-`(aᵢ)` in `O` there is a unique `H ∈ O⟦Xᵢ⟧` with zero constant term and linear part `∑ aᵢ Xᵢ`
+Lubin–Tate series for `π` and `q`, and `K` a fraction field of `O`. For any family `(aᵢ)`
+in `O` there is a unique `H ∈ O⟦Xᵢ⟧` with zero constant coefficient and coefficient `aᵢ` at `Xᵢ`
 such that `f(H) = H(g(X₁), g(X₂), …)`, and every series over `K` with zero constant term, the same
 linear part and the same functional equation for the images of `f` and `g` is the image of `H`.
 -/
-theorem exists_lubinTate_interpolation [Finite σ] {O : Type*} [CommRing O] [IsDomain O]
-    [IsDiscreteValuationRing O] [Finite (ResidueField O)] {π : O} (hπ : Irreducible π)
+theorem exists_lubinTate_interpolation {O : Type*} [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] {π : O} (hπ : Irreducible π)
     {f g : O⟦X⟧} (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)
     (K : Type*) [Field K] [Algebra O K] [IsFractionRing O K] (a : σ → O) :

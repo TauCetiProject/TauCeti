@@ -102,6 +102,8 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.hasSubst_subst_X` and `PowerSeries.coeff_subst_subst_X_of_le_order`: the family
   `i ↦ g(Xᵢ)` can be substituted, and for `g = c X + ⋯` the coefficient of `D(g(X₁), g(X₂), …)` in
   a degree `m` at most the order of `D` is `cᵐ` times that of `D`.
+* `PowerSeries.coeff_sub_subst_subst_X_of_le_order`: how the coefficients of
+  `f(H) - H(g(X₁), g(X₂), …)` change when `H` is perturbed.
 * `PowerSeries.coeff_subst_eq_sum_range_degree`: the coefficient of `X^d` in `f (a)`, for `a` of
   zero constant coefficient, is the finite sum `∑_{n ≤ |d|} fₙ [X^d] aⁿ`.
 * `PowerSeries.coeff_subst_mem`: if `f` and `a` have coefficients in a subring, so does `f (a)`.
@@ -502,6 +504,27 @@ theorem coeff_subst_subst_X_of_le_order {σ : Type*} {g : R⟦X⟧}
     MvPowerSeries.coeff_homogeneousComponent, ite_eq_left rfl] at h
   simp only [h, Finsupp.prod, Function.const_apply, Finset.prod_pow_eq_pow_sum,
     Finsupp.degree_apply]
+
+/-- If `g`, `H`, and `H'` have zero constant coefficient, replacing `H` by `H'` in
+`f(H) - H(g(X₁), g(X₂), …)` changes its coefficients of degree `m ≤ order (H' - H)` by
+`(c - dᵐ)` times those of `H' - H`, where `c` and `d` are the linear coefficients of `f` and `g`.
+-/
+theorem coeff_sub_subst_subst_X_of_le_order {σ : Type*} (f : R⟦X⟧) {g : R⟦X⟧}
+    (hg₀ : constantCoeff g = 0)
+    {H H' : MvPowerSeries σ R} (hH : MvPowerSeries.constantCoeff H = 0)
+    (hH' : MvPowerSeries.constantCoeff H' = 0) {e : σ →₀ ℕ}
+    (he : (e.degree : ℕ∞) ≤ (H' - H).order) :
+    MvPowerSeries.coeff e
+        ((f.subst H' - H'.subst (fun i ↦ g.subst (MvPowerSeries.X i))) -
+          (f.subst H - H.subst (fun i ↦ g.subst (MvPowerSeries.X i)))) =
+      (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
+  have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
+    (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
+  have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
+  rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
+    RingHom.id_apply] at hg
+  rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, ← subst_def, ← subst_def] at hf
+  rw [sub_sub_sub_comm, map_sub, hf, hg, sub_mul]
 
 /-- The coefficient of `X^d` in `f (a)`, for `a` of zero constant coefficient, is the finite sum
 `∑_{n ≤ |d|} fₙ [X^d] aⁿ`: the powers `aⁿ` with `n > |d|` have order greater than `|d|`. This is the

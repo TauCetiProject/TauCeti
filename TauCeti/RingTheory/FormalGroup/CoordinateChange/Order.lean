@@ -21,8 +21,9 @@ strict changes of coordinate.
 
 `FormalGroup.le_order_nsmulSeries_iff_exists_strict_le_order_smul_sub_𝔾ₐ` specializes the
 criterion to the additive law in characteristic `p`.
-In characteristic `p`, a law of finite height `h` therefore admits a normalization below
-`p ^ h` by `FormalGroup.height_eq_natCast_iff`, as used in Lubin–Tate's deformation theorem
+A commutative formal group law of finite height `h` over a field of characteristic `p` therefore
+admits a normalization below degree `p ^ h` by `FormalGroup.height_eq_natCast_iff`, as used in
+Lubin–Tate's deformation theorem
 (Theorem 3.1).
 
 ## References

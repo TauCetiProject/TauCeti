@@ -15,9 +15,7 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 
 `TauCeti.FormalCoordinate.order_subst` shows that applying the same invertible change of
 coordinate to each variable of a multivariate power series preserves total order. Thus one can
-check an order bound in either coordinate system. This uses
-`MvPowerSeries.order_le_order_subst` in both directions and Mathlib's substitution composition
-identity.
+check an order bound in either coordinate system.
 -/
 
 public section

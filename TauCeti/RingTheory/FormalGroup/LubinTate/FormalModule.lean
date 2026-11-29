@@ -91,21 +91,20 @@ variable (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f) (hπ : Irredu
 
 include hf hπ
 
-private theorem existsUnique_solution [Finite σ] (a : σ → O) :
+private theorem existsUnique_solution (a : σ → O) :
     ∃! H, Solution f a H := by
-  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero hf.exponent_ne_zero
   obtain ⟨H, h, hu, _⟩ := exists_lubinTate_interpolation hπ hf hf (FractionRing O) a
   simp only [← PowerSeries.toMvPowerSeries_eq_subst] at h hu
   exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦ hu G hG.const hG.linear hG.intertwine⟩
 
-private def interpolant [Finite σ] (a : σ → O) : MvPowerSeries σ O :=
+private def interpolant (a : σ → O) : MvPowerSeries σ O :=
   (existsUnique_solution hf hπ a).choose
 
-private theorem solution_interpolant [Finite σ] (a : σ → O) :
+private theorem solution_interpolant (a : σ → O) :
     Solution f a (interpolant hf hπ a) :=
   (existsUnique_solution hf hπ a).choose_spec.1
 
-private theorem Solution.eq [Finite σ] {a : σ → O} {H G : MvPowerSeries σ O}
+private theorem Solution.eq {a : σ → O} {H G : MvPowerSeries σ O}
     (hH : Solution f a H) (hG : Solution f a G) : H = G :=
   (existsUnique_solution hf hπ a).unique hH hG
 
