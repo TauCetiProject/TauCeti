@@ -11,33 +11,33 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Half-line Gaussian–Laplace integrals
 
-This file develops integrability, vertical-strip norm bounds, positive scaling, and complex
-differentiation with respect to the Mellin exponent (see
-`TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi` in
-`TauCeti.MeasureTheory.Integral.Exp.PowerDecay` for differentiation in the Laplace parameter,
-specialized with `n := 2`, exponent `s - 1`, and precomposed with negation `z ↦ -z`) for
-half-line integrals of the form
+This file develops vertical-strip norm bounds, positive scaling, and complex differentiation with
+respect to the Mellin exponent for half-line integrals of the form
 
   `∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u)`
 
 with complex quadratic rate `b : ℂ` (`0 < b.re`), Mellin exponent `s : ℂ`, and linear Laplace
-parameter `z : ℂ`, alongside real majorants for `b ≥ 0`. Completing the square on
-`-b.re u² - z.re u` absorbs the linear term into half the Gaussian weight, so the integral
-converges on `(0, ∞)` whenever `0 < b.re` and `0 < s.re` for every `z : ℂ`, and defines a
-holomorphic function of `s` on the open right half-plane `{s : ℂ | 0 < s.re}` whose derivative
-inserts `Complex.log u` into the integrand.
+parameter `z : ℂ`. Completing the square on `-b.re u² - z.re u` absorbs the linear term into half
+the Gaussian weight, so the integral converges on `(0, ∞)` whenever `0 < b.re` and `0 < s.re` for
+every `z : ℂ`, and defines a holomorphic function of `s` on the open right half-plane
+`{s : ℂ | 0 < s.re}` whose derivative inserts `Complex.log u` into the integrand. See
+`TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi` and
+`TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi_of_pos` in
+`TauCeti.MeasureTheory.Integral.Exp.Decay` for `(0, ∞)` and `(a, ∞)` integrability (and
+`TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_pos` / `_of_nonneg` for real majorants),
+and `TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi` in
+`TauCeti.MeasureTheory.Integral.Exp.PowerDecay` for differentiation in the Laplace parameter, all
+specialized with degree `2`, exponent `s - 1`, and linear parameter `-z` (precomposed with negation
+`z ↦ -z` for differentiation).
 
 At `b = 1 / 2` and `s = a + 1 / 2`, this integral is the half-line Laplace kernel of Weber's
 parabolic cylinder function `U(a, z)` (DLMF 12.5.1), providing the termwise shifted integrals,
@@ -45,12 +45,6 @@ vertical-strip bounds, and Mellin-parameter holomorphy of the Laplace–Hermite 
 
 ## Main results
 
-* `TauCeti.integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_pos`,
-  `TauCeti.integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_nonneg`: tail integrability on
-  `(a, ∞)` (`0 < a`) for `0 < b` with arbitrary `(s, c)` and for `0 ≤ b` when `0 < c` or
-  `0 ≤ c ∧ s < -1`.
-* `TauCeti.integrableOn_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_of_pos`: complex integrability on
-  `(a, ∞)` (`0 < a`) for `0 < b.re` and any `s`.
 * `TauCeti.norm_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_le_add`: vertical-strip norm bound
   on `σ₁ ≤ s.re ≤ σ₂` (`0 < σ₁`) by the sum of the two real endpoint integrals.
 * `TauCeti.integral_cpow_mul_cexp_neg_mul_sq_mul_sq_sub_mul_Ioi_eq_cpow_mul_integral`: positive
@@ -80,43 +74,9 @@ private theorem integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi {b s : ℝ} (hb
   dsimp only
   ring_nf
 
-/-- For `0 < a` and `0 < b`, `u ↦ u ^ s * exp (-b u² - c u)` is integrable on `(a, ∞)` for every
-real exponent `s` and linear parameter `c`. -/
-theorem integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_pos {a b : ℝ} (ha : 0 < a)
-    (hb : 0 < b) (s c : ℝ) :
-    IntegrableOn (fun u : ℝ => u ^ s * rexp (-b * u ^ 2 - c * u)) (Ioi a) := by
-  set m := max s 0
-  have hm : -1 < m := lt_of_lt_of_le neg_one_lt_zero (le_max_right s 0)
-  have hmaj : IntegrableOn
-      (fun u : ℝ => a ^ (s - m) * (u ^ m * rexp (-b * u ^ 2 - c * u))) (Ioi a) :=
-    ((integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi hb hm c).mono_set
-      (Ioi_subset_Ioi ha.le)).const_mul _
-  refine hmaj.mono'
-    (by fun_prop : Measurable fun u : ℝ => u ^ s * rexp (-b * u ^ 2 - c * u)).aestronglyMeasurable
-    ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : a < u)
-  have hu0 : 0 < u := ha.trans hu
-  rw [Real.norm_of_nonneg (by positivity)]
-  calc u ^ s * rexp (-b * u ^ 2 - c * u)
-      ≤ (a ^ (s - m) * u ^ m) * rexp (-b * u ^ 2 - c * u) :=
-        mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow_sub_mul_rpow hu0
-            (Real.rpow_le_rpow_of_nonpos ha hu.le (sub_nonpos.2 (le_max_left s 0))))
-          (Real.exp_pos _).le
-    _ = a ^ (s - m) * (u ^ m * rexp (-b * u ^ 2 - c * u)) := by ring
-
-/-- For `0 < a` and `0 ≤ b`, `u ↦ u ^ s * exp (-b u² - c u)` is integrable on `(a, ∞)` whenever
-`0 < c`, or `0 ≤ c` and `s < -1`. -/
-theorem integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_nonneg {a b s c : ℝ} (ha : 0 < a)
-    (hb : 0 ≤ b) (hc : 0 < c ∨ (0 ≤ c ∧ s < -1)) :
-    IntegrableOn (fun u : ℝ => u ^ s * rexp (-b * u ^ 2 - c * u)) (Ioi a) := by
-  refine (integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos ha hc).mono'
-    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : a < u)
-  have hu0 : 0 < u := ha.trans hu
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact mul_le_mul_of_nonneg_left
-    (Real.exp_le_exp.mpr (by nlinarith [sq_nonneg u])) (by positivity)
+private theorem re_neg_mul_sq_sub_mul (b z : ℂ) (u : ℝ) :
+    (-b * (u : ℂ) ^ 2 - z * u).re = -b.re * u ^ 2 - z.re * u := by
+  simp [sq]
 
 /-- For `0 < u` and any `b s z : ℂ`, the norm of
 `(u : ℂ) ^ s * cexp (-b * (u : ℂ) ^ 2 - z * u)` is
@@ -124,23 +84,7 @@ theorem integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_nonneg {a b s c : �
 private theorem norm_cpow_mul_cexp_neg_mul_sq_sub_mul (b s z : ℂ) {u : ℝ} (hu : 0 < u) :
     ‖(u : ℂ) ^ s * cexp (-b * (u : ℂ) ^ 2 - z * u)‖ =
       u ^ s.re * rexp (-b.re * u ^ 2 - z.re * u) := by
-  have hnorm := Nat.norm_cpow_mul_cexp_mul_sub_mul_pow 2 b s (-z) hu
-  have h1 : -b * (u : ℂ) ^ 2 - z * u = -z * u - b * (u : ℂ) ^ 2 := by ring
-  have h2 : (-z).re * u - b.re * u ^ 2 = -b.re * u ^ 2 - z.re * u := by
-    rw [Complex.neg_re]; ring
-  rw [h1, hnorm, h2]
-
-/-- For `0 < a` and `0 < b.re`, `u ↦ (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u)` is
-integrable on `(a, ∞)` for every `s z : ℂ`. -/
-theorem integrableOn_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_of_pos {a : ℝ} {b : ℂ} (ha : 0 < a)
-    (hb : 0 < b.re) (s z : ℂ) :
-    IntegrableOn (fun u : ℝ => (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u))
-      (Ioi a) := by
-  have hmaj := integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_pos ha hb (s.re - 1) z.re
-  refine hmaj.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : a < u)
-  rw [norm_cpow_mul_cexp_neg_mul_sq_sub_mul b (s - 1) z (ha.trans hu)]
-  simp
+  rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hu, Complex.norm_exp, re_neg_mul_sq_sub_mul]
 
 /-- On any vertical strip `σ₁ ≤ s.re ≤ σ₂` (`0 < σ₁`, `0 < b.re`), the norm of the complex
 Gaussian–Laplace integral is bounded by the sum of the two real endpoint integrals at `σ₁` and
@@ -199,10 +143,8 @@ theorem hasDerivAt_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_left {b s₀ : 
     refine ⟨rexp (z.re ^ 2 / (2 * b.re)), ?_⟩
     filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with u (hu : 1 ≤ u)
     have hu_sq : u ≤ u ^ 2 := by nlinarith
-    have hnorm := norm_cpow_mul_cexp_neg_mul_sq_sub_mul b 0 z (zero_lt_one.trans_le hu)
-    simp only [Complex.cpow_zero, one_mul, Complex.zero_re, Real.rpow_zero] at hnorm
     dsimp only [f]
-    rw [hnorm, Real.norm_of_nonneg (Real.exp_pos _).le]
+    rw [Complex.norm_exp, Real.norm_of_nonneg (Real.exp_pos _).le, re_neg_mul_sq_sub_mul]
     refine (exp_neg_mul_sq_sub_mul_le hb z.re u).trans ?_
     exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith)) (Real.exp_pos _).le
   have hf_rpow : f =O[atTop] fun u : ℝ => u ^ (-(s₀.re + 1)) :=

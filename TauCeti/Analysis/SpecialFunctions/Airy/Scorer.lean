@@ -123,8 +123,8 @@ theorem _root_.Real.scorerHi_ofReal (x : ℝ) : TauCeti.scorerHi x = Real.scorer
 
 /-! ### Moment integrals -/
 
-/-- The moment integrand of `Hi` is the power-decay kernel with `n = 3`, `s = k` and
-`b = 1/3`. -/
+/-- The moment integrand of `Hi` is the power-decay kernel with decay degree `3`, power exponent
+`n`, and `b = 1 / 3`. -/
 private theorem pow_mul_cexp_neg_cube_div_three_add_mul_eq (n : ℕ) (z : ℂ) (t : ℝ) :
     (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t) =
       (t : ℂ) ^ (n : ℂ) * cexp (z * t - (1 / 3 : ℂ) * (t : ℂ) ^ 3) := by

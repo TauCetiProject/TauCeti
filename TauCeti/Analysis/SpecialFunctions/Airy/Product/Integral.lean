@@ -120,8 +120,8 @@ private theorem sub_cube_div_twelve_eq (z : ℂ) (t : ℝ) :
     z * t - (t : ℂ) ^ 3 / 12 = z * t - (1 / 12 : ℂ) * (t : ℂ) ^ 3 := by
   ring
 
-/-- On `(0, ∞)` the moment integrand of DLMF 9.11.4 is the power-decay kernel with `n = 3`,
-`s = k - 1/2` and `b = 1/12`. -/
+/-- On `(0, ∞)` the moment integrand of DLMF 9.11.4 is the power-decay kernel with decay degree
+`3`, power exponent `n - 1 / 2`, and `b = 1 / 12`. -/
 private theorem pow_mul_cexp_sub_cube_div_twelve_mul_cpow_eq {t : ℝ} (ht : 0 < t) (n : ℕ)
     (z : ℂ) :
     (t : ℂ) ^ n * cexp (z * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ) =

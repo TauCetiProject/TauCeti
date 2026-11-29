@@ -130,6 +130,14 @@ private theorem pow_div_factorial_mul_cexp_ofReal (n : ℕ) (x t : ℝ) :
   push_cast [Complex.ofReal_exp]
   ring_nf
 
+/-- Rewrite the Gaussian–Laplace kernel `(t : ℂ) ^ n * cexp (-t² / 2 - z t)` in `PowerDecay`
+form. -/
+private theorem pow_mul_cexp_neg_half_sq_sub_mul_eq (n : ℕ) (z : ℂ) (t : ℝ) :
+    (t : ℂ) ^ n * cexp (-(1 / 2) * (t : ℂ) ^ 2 - z * t) =
+      (t : ℂ) ^ (n : ℂ) * cexp (-z * t - (1 / 2 : ℂ) * (t : ℂ) ^ 2) := by
+  rw [cpow_natCast]
+  ring_nf
+
 /-- The defining integral of `Hh_n(z)` converges absolutely, for every `n` and `z`. -/
 theorem integrableOn_repeatedGaussianIntegral_integrand (n : ℕ) (z : ℂ) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ n / n ! * cexp (-((z + t) ^ 2) / 2)) (Ioi 0) := by
@@ -137,8 +145,7 @@ theorem integrableOn_repeatedGaussianIntegral_integrand (n : ℕ) (z : ℂ) :
     (by norm_num) (by norm_num) (by rw [natCast_re]; linarith [n.cast_nonneg (α := ℝ)])
     (-z)).const_mul (cexp (-z ^ 2 / 2) / n !)
   refine IntegrableOn.congr_fun h (fun t _ => ?_) measurableSet_Ioi
-  rw [pow_div_factorial_mul_cexp_eq, cpow_natCast]
-  ring_nf
+  rw [pow_div_factorial_mul_cexp_eq, pow_mul_cexp_neg_half_sq_sub_mul_eq]
 
 /-- On the real line, the real integrand `t ↦ tⁿ/n! e^{-(x+t)²/2}` of `Hh_n(x)` is integrable on
 `(0, ∞)`. -/
@@ -171,18 +178,15 @@ theorem hasDerivAt_repeatedGaussianIntegral (n : ℕ) (z : ℂ) :
   have hL0 := (hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi (n := 2) (b := 1 / 2)
     (s := n) (by norm_num) (by norm_num)
     (by rw [natCast_re]; linarith [n.cast_nonneg (α := ℝ)]) (-z)).comp z (hasDerivAt_neg z)
-  have hkernel (k : ℕ) (w : ℂ) (t : ℝ) :
-      (t : ℂ) ^ k * cexp (-(1 / 2) * (t : ℂ) ^ 2 - w * t) =
-        (t : ℂ) ^ (k : ℂ) * cexp (-w * t - (1 / 2 : ℂ) * (t : ℂ) ^ 2) := by
-    rw [cpow_natCast]
-    ring_nf
   have hL : HasDerivAt
       (fun w : ℂ => ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * cexp (-(1 / 2) * (t : ℂ) ^ 2 - w * t))
       (-∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (n + 1) * cexp (-(1 / 2) * (t : ℂ) ^ 2 - z * t)) z := by
     refine (hL0.congr_of_eventuallyEq (.of_forall fun w => ?_)).congr_deriv ?_
-    · exact setIntegral_congr_fun measurableSet_Ioi fun t _ => hkernel n w t
+    · exact setIntegral_congr_fun measurableSet_Ioi fun t _ =>
+        pow_mul_cexp_neg_half_sq_sub_mul_eq n w t
     · rw [mul_neg_one, neg_inj, ← Nat.cast_add_one]
-      exact setIntegral_congr_fun measurableSet_Ioi fun t _ => (hkernel (n + 1) z t).symm
+      exact setIntegral_congr_fun measurableSet_Ioi fun t _ =>
+        (pow_mul_cexp_neg_half_sq_sub_mul_eq (n + 1) z t).symm
   have hE : HasDerivAt (fun w : ℂ => cexp (-w ^ 2 / 2)) (cexp (-z ^ 2 / 2) * -z) z := by
     convert Complex.hasDerivAt_cexp_mul_sub_sq (-(1 / 2)) 0 z using 1
     · exact funext fun w => by ring_nf
