@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
 # Incidence and equality loci of closed subschemes
@@ -150,17 +149,9 @@ theorem comap_incidenceLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'
     letI : LocallyOfFinitePresentation ((J.comap g).subschemeι ≫ f') :=
       MorphismProperty.of_isPullback (J.isPullback_subschemeMap_comap f H) inferInstance
     (incidenceLocus f I J).comap t = incidenceLocus f' (I.comap g) (J.comap g) := by
-  let _ : IsFinite ((J.comap g).subschemeι ≫ f') :=
-    MorphismProperty.of_isPullback (J.isPullback_subschemeMap_comap f H) inferInstance
-  let _ : Flat ((J.comap g).subschemeι ≫ f') :=
-    MorphismProperty.of_isPullback (J.isPullback_subschemeMap_comap f H) inferInstance
-  let _ : LocallyOfFinitePresentation ((J.comap g).subschemeι ≫ f') :=
-    MorphismProperty.of_isPullback (J.isPullback_subschemeMap_comap f H) inferInstance
-  -- both sides have the same morphisms factoring through their closed subschemes
-  refine eq_of_forall_le_ker_iff fun s ↦ ?_
-  rw [← le_map_iff_comap_le, map_ker, incidenceLocus_le_ker_iff_of_isPullback I J
-    ((IsPullback.of_hasPullback s f').flip.paste_horiz H), incidenceLocus_le_ker_iff,
-    comap_comp, comap_comp]
+  simpa only [incidenceLocus_eq_weilRestriction, ← comap_comp, subschemeMap_subschemeι] using
+    ((I.comap J.subschemeι).weilRestriction_comap_of_isPullback
+      (J.isPullback_subschemeMap_comap f H).flip).symm
 
 end Incidence
 

@@ -19,8 +19,10 @@ by a closed subscheme of `S`.
 The ideal `Scheme.Hom.agreementLocus` is obtained by pulling back the kernel ideal of Mathlib's
 relative diagonal `pullback.diagonal` along the pair of maps and applying Tau Ceti's
 `Scheme.IdealSheafData.weilRestriction`. The criterion
-`Scheme.Hom.agreementLocus_le_ker_iff` uses `Scheme.Hom.ker_diagonal_le_ker_iff` to test equality of
-morphisms after pulling back the family, not just equality on points. The theorem
+`Scheme.Hom.agreementLocus_le_ker_iff` says that the agreement ideal lies in the kernel of a test
+map exactly when the two morphisms agree on the pulled-back family, not just on its points.
+Without separatedness, `CategoryTheory.IsPullback.agreementLocus_le_ker_iff_diagonal_ker_le`
+instead tests whether the relative diagonal ideal vanishes on the pulled-back pair. The theorem
 `Scheme.Hom.existsUnique_comp_subschemeι_agreementLocus_iff` gives the unique factorization
 through the closed locus, and `Scheme.Hom.pullback_snd_subschemeι_agreementLocus_comp_eq`
 gives agreement on the family over the locus itself. Its defining ideal commutes with arbitrary
@@ -51,6 +53,17 @@ noncomputable def agreementLocus : S.IdealSheafData :=
   ((pullback.diagonal p).ker.comap (pullback.lift a b h)).weilRestriction g
 
 variable {g} in
+/-- In any pullback square for the finite locally free family, the agreement ideal vanishes on
+the base map exactly when the relative diagonal ideal vanishes on the pulled-back pair.
+This does not require `p` to be separated. -/
+theorem _root_.CategoryTheory.IsPullback.agreementLocus_le_ker_iff_diagonal_ker_le
+    {T X' : Scheme.{u}} {t : T ⟶ S} {g' : X' ⟶ T} {i : X' ⟶ X}
+    (H : IsPullback g' i t g) {h : a ≫ p = b ≫ p} :
+    g.agreementLocus h ≤ t.ker ↔ (pullback.diagonal p).ker ≤ (i ≫ pullback.lift a b h).ker := by
+  rw [agreementLocus, IdealSheafData.weilRestriction_le_ker_iff_of_isPullback _ H,
+    IdealSheafData.comap_le_ker_iff]
+
+variable {g} in
 /-- In any pullback square for the finite locally free family, the base map factors through the
 agreement locus exactly when the two maps over `B` agree on the pulled-back family, provided
 `p : Y ⟶ B` is separated.
@@ -61,8 +74,7 @@ theorem _root_.CategoryTheory.IsPullback.agreementLocus_le_ker_iff [IsSeparated 
     {T X' : Scheme.{u}} {t : T ⟶ S} {g' : X' ⟶ T} {i : X' ⟶ X}
     (H : IsPullback g' i t g) (h : a ≫ p = b ≫ p) :
     g.agreementLocus h ≤ t.ker ↔ i ≫ a = i ≫ b := by
-  rw [agreementLocus, IdealSheafData.weilRestriction_le_ker_iff_of_isPullback _ H,
-    IdealSheafData.comap_le_ker_iff, p.ker_diagonal_le_ker_iff]
+  rw [H.agreementLocus_le_ker_iff_diagonal_ker_le, p.ker_diagonal_le_ker_iff]
   simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
 
 variable {g} in
@@ -76,7 +88,9 @@ theorem agreementLocus_le_ker_iff [IsSeparated p] {T : Scheme.{u}} {t : T ⟶ S}
 
 variable {g} in
 /-- If `p : Y ⟶ B` is separated, a map `t : T ⟶ S` factors uniquely through the closed subscheme
-of `g.agreementLocus h` if and only if `a` and `b` agree on the family pulled back to `T`. -/
+of `g.agreementLocus h` if and only if `a` and `b` agree on the family pulled back to `T`.
+This is not a separate `@[simp]` lemma: the general closed-immersion criterion and the
+agreement kernel criterion already simplify the factorization. -/
 theorem existsUnique_comp_subschemeι_agreementLocus_iff [IsSeparated p]
     {T : Scheme.{u}} {t : T ⟶ S} :
     (∃! u : T ⟶ (g.agreementLocus h).subscheme, u ≫ (g.agreementLocus h).subschemeι = t) ↔

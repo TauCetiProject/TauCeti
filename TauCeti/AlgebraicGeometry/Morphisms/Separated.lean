@@ -57,8 +57,7 @@ pointwise with members of a finite group on a dense set of rational points.
 
 * `AlgebraicGeometry.Scheme.Hom.ker_diagonal_le_ker_iff`: the ideal of the relative diagonal of a
   separated morphism vanishes on a map to the relative product exactly when its two projections
-  agree. This uses the closed-immersion factorization criterion
-  `Scheme.Hom.existsUnique_comp_eq_iff_ker_le`.
+  agree, or equivalently when the map factors uniquely through the relative diagonal.
 * `AlgebraicGeometry.IsSeparated.of_openCover`: `f` is separated if each piece of an open cover of
   its source is separated over the target and the pieces meet in closed subschemes of their
   products over the target.
