@@ -29,12 +29,15 @@ This file extends `AbelianScheme.baseChange` and `AbelianScheme.baseChangeFuncto
   `TauCeti.AlgebraicGeometry.AbelianScheme.commGrpMk_baseChange_toOver`: the base change of a
   commutative abelian scheme is commutative, and its commutative group object is the image of
   that of `A` under the pullback functor;
-* `TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`: base change is a ring homomorphism
-  `End A →+* End (A.baseChange f)` of endomorphism rings, so an action `ρ : O →+* End A` induces
-  the action `(A.endBaseChange f).comp ρ` on the base change;
-* `TauCeti.AlgebraicGeometry.AbelianScheme.appTop_eq_of_comp_snd_eq`: a regular function on the
-  base change `A ×_K T` of an abelian scheme `A` over a field `K` takes equal values at any two
-  points of `A ×_K T` with the same image in `T`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`: for a commutative abelian scheme `A`
+  over `S`, base change is a ring homomorphism
+  `End (CommGrp.mk A.toOver) →+* End (CommGrp.mk (A.baseChange f).toOver)` of endomorphism rings, so
+  an action `ρ : O →+* End (CommGrp.mk A.toOver)` induces the action `(A.endBaseChange f).comp ρ`
+  on the base change;
+* `TauCeti.AlgebraicGeometry.AbelianScheme.appTop_eq_of_comp_snd_eq`: for an abelian scheme `A`
+  over a field `K` and a scheme `T` over `K`, two maps from the same test scheme over `T` pull
+  back every global section on `pullback A.toOver.hom g` to the same global section on that test
+  scheme.
 
 ## References
 
@@ -171,9 +174,10 @@ lemma endBaseChange_apply_asHom_hom_hom_hom (A : AbelianScheme S) [IsCommMonObj 
   exact congrArg (fun h ↦ h.hom.hom.hom)
     (Functor.mapEndRingHom_apply_asHom (Over.pullback f).mapCommGrp _ e)
 
-/-- **Regular functions on the base change of an abelian scheme over a field are constant along
-the fibres.** For an abelian scheme `A` over a field `K` and a scheme `T` over `K`, a regular
-function on `A ×_K T` takes equal values at any two points with the same image in `T`. -/
+/-- **Global sections on the base change of an abelian scheme over a field are constant along the
+fibres.** For an abelian scheme `A` over a field `K` and a scheme `T` over `K`, two maps from the
+same test scheme `Y` over `T` pull back every global section on `pullback A.toOver.hom g` to the
+same global section on `Y`. -/
 theorem appTop_eq_of_comp_snd_eq {K : Type u} [Field K] (A : AbelianScheme (Spec (.of K)))
     {T Y : Scheme.{u}} (g : T ⟶ Spec (.of K)) {u v : Y ⟶ pullback A.toOver.hom g}
     (h : u ≫ pullback.snd A.toOver.hom g = v ≫ pullback.snd A.toOver.hom g)

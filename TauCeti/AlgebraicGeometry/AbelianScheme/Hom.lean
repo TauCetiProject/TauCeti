@@ -16,7 +16,8 @@ This file extends `TauCeti.AlgebraicGeometry.AbelianScheme.Basic` with:
   to `Scheme` and the underlying scheme morphism of a homomorphism;
 * `AbelianScheme.instCommGroup`, `AbelianScheme.homMulEquiv`, and `AbelianScheme.toOverHom_one`,
   `toOverHom_mul`, `toOverHom_inv`, `toOverHom_div`: when the target has a commutative group law
-  (`[IsCommMonObj B.toOver]`), `A ⟶ B` is a commutative group under the pointwise operations;
+  (`[IsCommMonObj B.toOver]`), `A ⟶ B` is a commutative group under the pointwise operations
+  (enabled by `open scoped TauCeti.AlgebraicGeometry.AbelianScheme`);
 * `AbelianScheme.isZeroIdentity`: `AbelianScheme.identity S` is a zero object of
   `AbelianScheme S`.
 -/
@@ -95,7 +96,8 @@ lemma toSchemeHom_comp_hom {A B : AbelianScheme S} (f : A ⟶ B) :
 /-! ### Pointwise commutative group structure on homomorphisms -/
 
 /-- When the target is commutative, homomorphisms of abelian schemes over `S` form a commutative
-group under the pointwise group law, transported from morphisms of group objects in `Over S`. -/
+group under the pointwise group law, transported from morphisms of group objects in `Over S`.
+Enable this scoped instance with `open scoped TauCeti.AlgebraicGeometry.AbelianScheme`. -/
 scoped instance instCommGroup (A B : AbelianScheme S) [IsCommMonObj B.toOver] :
     CommGroup (A ⟶ B) :=
   (InducedCategory.homEquiv (F := fun X : AbelianScheme S ↦ Grp.mk X.toOver)).commGroup

@@ -70,58 +70,66 @@ theorem zpowMap_eq_zpow (G : C) [GrpObj G] (n : ℤ) : zpowMap G n = 𝟙 G ^ n 
   (rfl)
 
 /-- Postcomposing a point `x : X ⟶ G` with `zpowMap G n` raises `x` to the `n`-th power. -/
-@[to_additive (attr := reassoc (attr := simp))]
+@[to_additive (attr := reassoc (attr := simp))
+/-- Postcomposing a point `x : X ⟶ G` with `zsmulMap G n` gives the scalar multiple `n • x`. -/]
 theorem comp_zpowMap {X G : C} [GrpObj G] (x : X ⟶ G) (n : ℤ) :
     x ≫ zpowMap G n = x ^ n := by
   rw [zpowMap_eq_zpow, GrpObj.comp_zpow, Category.comp_id]
 
 /-- `zpowMap G 0` is the constant unit morphism `1 : G ⟶ G`. -/
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) /-- `zsmulMap G 0` is the constant zero morphism `0 : G ⟶ G`. -/]
 theorem zpowMap_zero (G : C) [GrpObj G] : zpowMap G 0 = 1 :=
   zpow_zero (𝟙 G)
 
 /-- `zpowMap G 1` is the identity morphism on `G`. -/
-@[to_additive (attr := simp) zsmulMap_one]
+@[to_additive (attr := simp) zsmulMap_one /-- `zsmulMap G 1` is the identity morphism on `G`. -/]
 theorem zpowMap_one (G : C) [GrpObj G] : zpowMap G 1 = 𝟙 G :=
   zpow_one (𝟙 G)
 
 /-- `zpowMap G (-1)` is the inversion morphism `ι[G]`. -/
-@[to_additive (attr := simp) zsmulMap_neg_one]
+@[to_additive (attr := simp) zsmulMap_neg_one
+/-- `zsmulMap G (-1)` is the negation morphism `AddGrpObj.neg (X := G)`. -/]
 theorem zpowMap_neg_one (G : C) [GrpObj G] : zpowMap G (-1) = ι[G] := by
   rw [zpowMap_eq_zpow, zpow_neg_one, Hom.inv_def, Category.id_comp]
 
 /-- `zpowMap G (m + n)` is the pointwise product `zpowMap G m * zpowMap G n`. -/
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp)
+/-- `zsmulMap G (m + n)` is the pointwise sum `zsmulMap G m + zsmulMap G n`. -/]
 theorem zpowMap_add (G : C) [GrpObj G] (m n : ℤ) :
     zpowMap G (m + n) = zpowMap G m * zpowMap G n :=
   zpow_add (𝟙 G) m n
 
 /-- `zpowMap G (-n)` is the pointwise inverse `(zpowMap G n)⁻¹`. -/
-@[to_additive]
+@[to_additive /-- `zsmulMap G (-n)` is the pointwise negation `-zsmulMap G n`. -/]
 theorem zpowMap_neg (G : C) [GrpObj G] (n : ℤ) :
     zpowMap G (-n) = (zpowMap G n)⁻¹ :=
   zpow_neg (𝟙 G) n
 
 /-- `zpowMap G (m - n)` is the pointwise quotient `zpowMap G m / zpowMap G n`. -/
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp)
+/-- `zsmulMap G (m - n)` is the pointwise difference `zsmulMap G m - zsmulMap G n`. -/]
 theorem zpowMap_sub (G : C) [GrpObj G] (m n : ℤ) :
     zpowMap G (m - n) = zpowMap G m / zpowMap G n :=
   zpow_sub (𝟙 G) m n
 
 /-- `zpowMap G (m * n)` is the composite `zpowMap G n ≫ zpowMap G m`. -/
-@[to_additive zsmulMap_mul]
+@[to_additive zsmulMap_mul
+/-- `zsmulMap G (m * n)` is the composite `zsmulMap G n ≫ zsmulMap G m`. -/]
 theorem zpowMap_mul (G : C) [GrpObj G] (m n : ℤ) :
     zpowMap G (m * n) = zpowMap G n ≫ zpowMap G m := by
   rw [comp_zpowMap, zpowMap_eq_zpow, zpowMap_eq_zpow, zpow_mul']
 
 /-- Every homomorphism of group objects commutes with `zpowMap _ n`. -/
-@[to_additive (attr := reassoc)]
+@[to_additive (attr := reassoc)
+/-- Every homomorphism of additive group objects commutes with `zsmulMap _ n`. -/]
 theorem zpowMap_comp {G H : C} [GrpObj G] [GrpObj H] (n : ℤ) (f : G ⟶ H) [IsMonHom f] :
     zpowMap G n ≫ f = f ≫ zpowMap H n := by
   rw [zpowMap_eq_zpow, GrpObj.zpow_comp, comp_zpowMap, Category.id_comp]
 
 /-- On a commutative group object, `zpowMap G n` is a monoid-object homomorphism. -/
-@[to_additive]
+@[to_additive
+/-- On a commutative additive group object, `zsmulMap G n` is an additive monoid-object
+homomorphism. -/]
 instance isMonHom_zpowMap [BraidedCategory C] (G : C) [GrpObj G] [IsCommMonObj G] (n : ℤ) :
     IsMonHom (zpowMap G n) := by
   rw [isMonHom_iff_forall_mul_comp]
@@ -129,7 +137,7 @@ instance isMonHom_zpowMap [BraidedCategory C] (G : C) [GrpObj G] [IsCommMonObj G
   simp [mul_zpow]
 
 /-- On a terminal group object, every `zpowMap` is the identity. -/
-@[to_additive]
+@[to_additive /-- On a terminal additive group object, every `zsmulMap` is the identity. -/]
 theorem zpowMap_eq_id_of_isTerminal {G : C} [GrpObj G] (hG : Limits.IsTerminal G) (n : ℤ) :
     zpowMap G n = 𝟙 G :=
   hG.hom_ext _ _
@@ -142,7 +150,9 @@ open scoped CategoryTheory.Obj
 
 /-- A monoidal functor between cartesian monoidal categories sends `zpowMap G n` to
 `zpowMap (F.obj G) n`. -/
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp)
+/-- A monoidal functor between cartesian monoidal categories sends `zsmulMap G n` to
+`zsmulMap (F.obj G) n`. -/]
 theorem map_zpowMap {D : Type*} [Category* D] [CartesianMonoidalCategory D] (F : C ⥤ D)
     [F.Monoidal] (G : C) [GrpObj G] (n : ℤ) :
     F.map (GrpObj.zpowMap G n) = GrpObj.zpowMap (F.obj G) n := by

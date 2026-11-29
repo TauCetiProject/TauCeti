@@ -26,8 +26,9 @@ equalities `f ≫ 𝟙 Y = f`, `𝟙 X ≫ f = f` and `f ≫ g ≫ h = (f ≫ g)
 * `CategoryTheory.Over.pullbackCompIsoOfEq_hom_app_eq`: the two identifications of base
   change along `f ≫ g ≫ h` with the composite of the three base changes agree;
 * `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_left` and
-  `CategoryTheory.Over.mapPullbackAdj_homEquiv_left`: underlying morphisms of the forward and
-  inverse pullback-adjunction equivalences;
+  `CategoryTheory.Over.mapPullbackAdj_homEquiv_left`: underlying morphisms of the inverse
+  pullback-adjunction equivalence (postcomposition with the first projection) and the forward
+  pullback-adjunction equivalence (given by the pullback lift);
 * `CategoryTheory.Over.mapPullbackAdj_id_homEquiv_symm` and
   `CategoryTheory.Over.mapPullbackAdj_comp_homEquiv_symm`: compatibility of the inverse pullback
   adjunction equivalence with `pullbackId`/`mapId` and `pullbackComp`/`mapComp`;

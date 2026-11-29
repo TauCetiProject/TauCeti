@@ -26,7 +26,8 @@ This file supplies the additional structure and compatibility results over a fie
 * `AbelianScheme.homEquivPointed`: over a field, homomorphisms of abelian schemes are equivalent
   to zero-preserving morphisms over `Spec K`;
 * `AbelianScheme.toAbelianVarietyMulEquiv`: the pointwise commutative group equivalence on
-  homomorphisms over a field, specializing `AbelianScheme.instCommGroup`;
+  homomorphisms over a field, specializing `AbelianScheme.instCommGroup` (enabled by the scopes
+  `TauCeti.AlgebraicGeometry.AbelianScheme` and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom`);
 * `AbelianScheme.toAbelianVarietyIdentityIso`, `AbelianScheme.ofAbelianVarietyTrivialIso`,
   `AbelianScheme.toAbelianVarietyProdIso`, `AbelianScheme.ofAbelianVarietyProdIso`, and
   `AbelianScheme.toAbelianVarietyBaseChangeNatIso`: compatibility of the adapters with the zero
@@ -63,7 +64,8 @@ section
 open scoped TauCeti.AlgebraicGeometry.AbelianScheme AbelianVariety.Hom
 
 /-- Over a field, `toAbelianVarietyFunctor.map` is a group isomorphism for the pointwise group
-laws. -/
+laws (enabled by `open scoped TauCeti.AlgebraicGeometry.AbelianScheme` and
+`open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom`, i.e., `AbelianVariety.Hom`). -/
 def toAbelianVarietyMulEquiv (A B : AbelianScheme (Spec (.of K))) :
     (A ⟶ B) ≃* (toAbelianVariety A ⟶ toAbelianVariety B) where
   toFun f := toAbelianVarietyFunctor.map f
