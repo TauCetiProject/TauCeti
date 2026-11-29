@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Distant vertical integrals in Perron inversion
 
 In the subtracted Perron contour for an interval `(a, b]`, the distant left edge vanishes
-when both endpoints are at least one and the multiplier is at most logarithmic on the edge.
+when both endpoints are at least one and the multiplier is sublinear on the edge.
+In particular, logarithmic growth suffices.
 The left abscissae can approach `−∞` through a sequence avoiding poles; the bound need
 not hold in the whole left half-plane. The contour method is from Koukoulopoulos,
 *The Distribution of Prime Numbers*, Chapter 8, proof of Theorem 5.1.
@@ -20,34 +20,32 @@ not hold in the whole left half-plane. The contour method is from Koukoulopoulos
 
 public section
 
-open Complex Filter Set
+open Complex Filter MeasureTheory Set
 open scoped Interval NNReal Topology
 
 namespace TauCeti
 
-/-- Linear growth in `‖s‖` of the multiplier cancels the divisor `s` on a vertical
-segment. The bound is the length of the segment times the sum of the two endpoint
-powers, scaled by the growth constant. -/
+/-- An almost-everywhere linear growth bound in `‖s‖` for the multiplier cancels the divisor `s`
+on a vertical segment. The bound is the segment length times the sum of the two endpoint powers,
+scaled by the growth constant. -/
 theorem norm_integral_mul_sub_perronIntegrand_le {F : ℂ → ℂ} {a b c u v : ℝ} {C : ℝ≥0}
     (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hF : ∀ t ∈ uIoc u v, ‖F ((c : ℂ) + t * I)‖ ≤ C * ‖(c : ℂ) + t * I‖) :
+    (hF : ∀ᵐ t : ℝ ∂volume.restrict (uIoc u v),
+      ‖F ((c : ℂ) + t * I)‖ ≤ C * ‖(c : ℂ) + t * I‖) :
     ‖∫ t in u..v, F ((c : ℂ) + t * I) *
         (perronIntegrand b c t - perronIntegrand a c t)‖ ≤
       C * (b ^ c + a ^ c) * |v - u| := by
-  refine intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦ ?_
+  refine intervalIntegral.norm_integral_le_of_norm_le_const_ae
+    ((ae_restrict_iff' measurableSet_uIoc).mp ?_)
+  filter_upwards [hF] with t ht
   let s : ℂ := (c : ℂ) + t * I
   have hs : s.re = c := by simp [s]
   have hpow (x : ℝ) (hx : 0 ≤ x) : ‖(x : ℂ) ^ s‖ ≤ x ^ c := by
-    rcases hx.eq_or_lt with rfl | hx
-    · by_cases h : s = 0
-      · have hc : c = 0 := by simpa [h] using hs.symm
-        simp [h, hc]
-      · simpa [Complex.zero_cpow h] using Real.rpow_nonneg (x := 0) le_rfl c
-    · rw [norm_cpow_eq_rpow_re_of_pos hx, hs]
+    simpa [norm_real, abs_of_nonneg hx, arg_ofReal_of_nonneg hx, hs] using norm_cpow_le (x : ℂ) s
   rw [perronIntegrand_def, perronIntegrand_def, ← sub_div, norm_mul, norm_div]
   calc
     _ ≤ ((C : ℝ) * ‖s‖) * (‖(b : ℂ) ^ s - (a : ℂ) ^ s‖ / ‖s‖) :=
-      mul_le_mul_of_nonneg_right (hF t ht) (by positivity)
+      mul_le_mul_of_nonneg_right ht (by positivity)
     _ ≤ C * ‖(b : ℂ) ^ s - (a : ℂ) ^ s‖ := by
       by_cases h : ‖s‖ = 0
       · rw [h, mul_zero, zero_mul]
@@ -58,11 +56,11 @@ theorem norm_integral_mul_sub_perronIntegrand_le {F : ℂ → ℂ} {a b c u v : 
         ((norm_sub_le _ _).trans (add_le_add (hpow b hb) (hpow a ha))) C.coe_nonneg
 
 /-- Along any family of vertical segments whose abscissae tend to `−∞`, the subtracted
-Perron integral tends to zero if the multiplier grows at most linearly in `‖s‖` there.
-The endpoints of the counting interval must exceed one, and the ordinate interval is fixed. -/
+Perron integral tends to zero if the multiplier grows at most linearly in `‖s‖` almost everywhere
+on each segment. The counting endpoints exceed one, and the ordinate interval is fixed. -/
 theorem tendsto_integral_mul_sub_perronIntegrand {ι : Type*} {l : Filter ι} {c : ι → ℝ}
     {F : ℂ → ℂ} {a b u v : ℝ} {C : ℝ≥0} (ha : 1 < a) (hb : 1 < b) (hc : Tendsto c l atBot)
-    (hF : ∀ᶠ j in l, ∀ t ∈ uIoc u v,
+    (hF : ∀ᶠ j in l, ∀ᵐ t : ℝ ∂volume.restrict (uIoc u v),
       ‖F ((c j : ℂ) + t * I)‖ ≤ C * ‖(c j : ℂ) + t * I‖) :
     Tendsto (fun j ↦ ∫ t in u..v, F ((c j : ℂ) + t * I) *
       (perronIntegrand b (c j) t - perronIntegrand a (c j) t)) l (𝓝 0) := by
@@ -75,54 +73,73 @@ theorem tendsto_integral_mul_sub_perronIntegrand {ι : Type*} {l : Filter ι} {c
   exact norm_integral_mul_sub_perronIntegrand_le (zero_le_one.trans ha.le)
     (zero_le_one.trans hb.le) hj
 
+/-- On a family of vertical segments with eventually nonpositive abscissae, the subtracted
+Perron integral tends to zero under uniform sublinear growth: for every `ε > 0`, eventually
+`‖F s‖ ≤ ε * ‖s‖` almost everywhere on the segment. The counting endpoints can equal one. -/
+theorem tendsto_integral_mul_sub_perronIntegrand_of_sublinear_bound
+    {ι : Type*} {l : Filter ι} {c : ι → ℝ} {F : ℂ → ℂ} {a b u v : ℝ}
+    (ha : 1 ≤ a) (hb : 1 ≤ b) (hc : ∀ᶠ j in l, c j ≤ 0)
+    (hF : ∀ ε : ℝ, 0 < ε → ∀ᶠ j in l, ∀ᵐ t : ℝ ∂volume.restrict (uIoc u v),
+      ‖F ((c j : ℂ) + t * I)‖ ≤ ε * ‖(c j : ℂ) + t * I‖) :
+    Tendsto (fun j ↦ ∫ t in u..v, F ((c j : ℂ) + t * I) *
+      (perronIntegrand b (c j) t - perronIntegrand a (c j) t)) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.mpr fun δ hδ ↦ ?_
+  have hε : 0 < δ / (2 * |v - u| + 1) := div_pos hδ (by positivity)
+  let ε : ℝ≥0 := ⟨_, hε.le⟩
+  have hε_def : (ε : ℝ) = δ / (2 * |v - u| + 1) := rfl
+  filter_upwards [hc, hF ε hε] with j hj hFj
+  rw [dist_zero_right]
+  calc
+    _ ≤ ε * (b ^ c j + a ^ c j) * |v - u| :=
+      norm_integral_mul_sub_perronIntegrand_le (zero_le_one.trans ha) (zero_le_one.trans hb) hFj
+    _ ≤ ε * 2 * |v - u| := by
+      gcongr
+      exact (add_le_add (Real.rpow_le_one_of_one_le_of_nonpos hb hj)
+        (Real.rpow_le_one_of_one_le_of_nonpos ha hj)).trans_eq (by norm_num)
+    _ < δ := by
+      rw [hε_def, mul_assoc, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+      linarith
+
 /-- The distant vertical side of the subtracted Perron contour tends to zero under the
-logarithmic growth bound for a Dirichlet logarithmic derivative. The abscissae may
-be restricted to negative half-integers. The divisor `s` gives decay even with a
-counting endpoint equal to one. -/
+logarithmic growth bound for a Dirichlet logarithmic derivative, imposed almost everywhere on
+successive segments. The abscissae may be restricted to negative half-integers, and the counting
+endpoints may equal one. -/
 theorem tendsto_integral_mul_sub_perronIntegrand_of_log_bound
     {ι : Type*} {l : Filter ι} {c : ι → ℝ} {F : ℂ → ℂ} {a b u v : ℝ} {q : ℕ} {C : ℝ≥0}
     (ha : 1 ≤ a) (hb : 1 ≤ b) (hc : Tendsto c l atBot)
-    (hF : ∀ᶠ j in l, ∀ t ∈ uIoc u v,
+    (hF : ∀ᶠ j in l, ∀ᵐ t : ℝ ∂volume.restrict (uIoc u v),
       ‖F ((c j : ℂ) + t * I)‖ ≤ C * Real.log (q * (‖(c j : ℂ) + t * I‖ + 2))) :
     Tendsto (fun j ↦ ∫ t in u..v, F ((c j : ℂ) + t * I) *
       (perronIntegrand b (c j) t - perronIntegrand a (c j) t)) l (𝓝 0) := by
-  let B : ℝ := 2 * C * √(3 * q)
-  have hlim := (Real.tendsto_sqrt_atTop.comp (tendsto_neg_atBot_atTop.comp hc)).inv_tendsto_atTop
-  have hbound : Tendsto (fun j ↦ (B / √(-c j)) * 2 * |v - u|) l (𝓝 0) := by
-    simpa [div_eq_mul_inv] using (((hlim.const_mul B).mul_const 2).mul_const |v - u|)
-  refine squeeze_zero_norm' ?_ hbound
-  filter_upwards [hF, hc.eventually (eventually_le_atBot (-1 : ℝ))] with j hj hj₁
-  let D : ℝ≥0 := ⟨B / √(-c j), by dsimp [B]; positivity⟩
-  have hD_def : (D : ℝ) = B / √(-c j) := rfl
-  have hD : ∀ t ∈ uIoc u v, ‖F ((c j : ℂ) + t * I)‖ ≤ D * ‖(c j : ℂ) + t * I‖ := by
-    intro t ht
-    let s : ℂ := (c j : ℂ) + t * I
-    have hc_le : -c j ≤ ‖s‖ := by
-      simpa [s, abs_of_nonpos (by linarith : c j ≤ 0)] using abs_re_le_norm s
-    have hnorm : 1 ≤ ‖s‖ := by linarith
-    have hlog : Real.log (q * (‖s‖ + 2)) ≤ 2 * √(3 * q) * √‖s‖ := calc
-      _ ≤ √((q : ℝ) * (‖s‖ + 2)) / (1 / 2) := by
-        rw [Real.sqrt_eq_rpow]
-        exact Real.log_le_rpow_div (by positivity) (by norm_num)
-      _ ≤ √((3 * q : ℝ) * ‖s‖) / (1 / 2) := by
-        refine div_le_div_of_nonneg_right (Real.sqrt_le_sqrt ?_) (by norm_num)
-        nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) q) (sub_nonneg.mpr hnorm)]
-      _ = _ := by rw [Real.sqrt_mul (by positivity)]; ring
-    refine (hj t ht).trans ((mul_le_mul_of_nonneg_left hlog C.coe_nonneg).trans ?_)
-    have hsqrt : 0 < √(-c j) := Real.sqrt_pos_of_pos (by linarith)
-    have hsq := Real.sq_sqrt (norm_nonneg s)
-    -- Compare the two square roots, then cancel one against the divisor bound.
-    rw [hD_def, div_mul_eq_mul_div, le_div_iff₀ hsqrt]
-    calc
-      _ = B * (√‖s‖ * √(-c j)) := by dsimp [B]; ring
-      _ ≤ B * (√‖s‖ * √‖s‖) := by gcongr
-      _ = B * ‖s‖ := by rw [← sq, hsq]
-  refine (norm_integral_mul_sub_perronIntegrand_le (zero_le_one.trans ha)
-    (zero_le_one.trans hb) hD).trans ?_
-  have hexp : c j ≤ 0 := by linarith
-  have hpa := Real.rpow_le_one_of_one_le_of_nonpos ha hexp
-  have hpb := Real.rpow_le_one_of_one_le_of_nonpos hb hexp
-  have hsum : b ^ c j + a ^ c j ≤ 2 := by linarith
-  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hsum D.coe_nonneg) (abs_nonneg _)
+  -- Apply the scalar logarithm-over-affine limit before bounding it uniformly on each segment.
+  have hlog : Tendsto (fun r : ℝ ↦ Real.log (q * (r + 2)) / r) atTop (𝓝 0) := by
+    by_cases hq : q = 0
+    · simp [hq]
+    have hq' : (0 : ℝ) < q := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hq)
+    have harg : Tendsto (fun r : ℝ ↦ (q : ℝ) * (r + 2)) atTop atTop :=
+      (tendsto_atTop_add_const_right _ _ tendsto_id).const_mul_atTop hq'
+    convert (Real.tendsto_pow_log_div_mul_add_atTop (1 / (q : ℝ)) (-2) 1 (by positivity)).comp
+      harg using 1
+    ext r
+    dsimp
+    rw [pow_one]
+    congr 1
+    field_simp
+    ring
+  refine tendsto_integral_mul_sub_perronIntegrand_of_sublinear_bound ha hb
+    (hc.eventually (eventually_le_atBot 0)) fun ε hε ↦ ?_
+  have hlim : Tendsto (fun r : ℝ ↦ (C : ℝ) * (Real.log (q * (r + 2)) / r)) atTop (𝓝 0) := by
+    simpa using hlog.const_mul (C : ℝ)
+  obtain ⟨R, hR⟩ := eventually_atTop.mp ((tendsto_order.mp hlim).2 ε hε)
+  filter_upwards [hF, hc.eventually (eventually_le_atBot (-max R 1))] with j hFj hj
+  filter_upwards [hFj] with t ht
+  let s : ℂ := (c j : ℂ) + t * I
+  have hs : -c j ≤ ‖s‖ := by
+    simpa [s] using (neg_le_abs s.re).trans (abs_re_le_norm s)
+  have hnorm : max R 1 ≤ ‖s‖ := (le_neg.mpr hj).trans hs
+  have hsmall := hR ‖s‖ ((le_max_left R 1).trans hnorm)
+  rw [← mul_div_assoc, div_lt_iff₀ (zero_lt_one.trans_le ((le_max_right R 1).trans hnorm))]
+    at hsmall
+  exact ht.trans hsmall.le
 
 end TauCeti
