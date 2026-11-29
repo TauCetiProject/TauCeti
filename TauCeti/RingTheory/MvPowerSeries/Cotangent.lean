@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.MvPowerSeries.Basic
+import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.RingTheory.MvPowerSeries.Ideal
 import TauCeti.RingTheory.MvPowerSeries.Order
 
@@ -115,20 +116,11 @@ theorem cotangentCoeffEquiv_toLinearMap [Finite σ] :
   rw [cotangentCoeffEquiv, LinearEquiv.coe_toLinearMap]
   exact LinearEquiv.ofBijective_apply _ _
 
-/-- The equivalence sends a cotangent class to the degree-one coefficients of any representative. -/
+/-- As a function, the coordinate equivalence is the linear coefficient map. -/
 @[simp]
-theorem cotangentCoeffEquiv_toCotangent [Finite σ] (f : I) (i : σ) :
-    cotangentCoeffEquiv ((I).toCotangent f) i =
-      coeff (single i 1) (f : MvPowerSeries σ R) := by
-  rw [← LinearEquiv.coe_toLinearMap, cotangentCoeffEquiv_toLinearMap, cotangentCoeff_toCotangent]
-
-/-- In finitely many variables, the coordinate equivalence sends the class of `X i` to the
-coordinate vector at `i`. -/
-@[simp]
-theorem cotangentCoeffEquiv_toCotangent_X [Finite σ] [DecidableEq σ] (i : σ) :
-    cotangentCoeffEquiv ((I).toCotangent ⟨X i, RingHom.mem_ker.mpr (constantCoeff_X i)⟩) =
-      Pi.single i (1 : R) := by
-  rw [← LinearEquiv.coe_toLinearMap, cotangentCoeffEquiv_toLinearMap, cotangentCoeff_toCotangent_X]
+theorem coe_cotangentCoeffEquiv [Finite σ] :
+    ⇑(cotangentCoeffEquiv (σ := σ) (R := R)) = ⇑(cotangentCoeff (σ := σ) (R := R)) := by
+  rw [← LinearEquiv.coe_toLinearMap, cotangentCoeffEquiv_toLinearMap]
 
 /-- The coordinate unit vector at `i` corresponds to the class of `X i`. -/
 @[simp]
@@ -136,7 +128,7 @@ theorem cotangentCoeffEquiv_symm_single [Finite σ] [DecidableEq σ] (i : σ) :
     (cotangentCoeffEquiv (R := R)).symm (Pi.single i 1) =
       (I).toCotangent ⟨X i, RingHom.mem_ker.mpr (constantCoeff_X i)⟩ := by
   apply (cotangentCoeffEquiv (σ := σ) (R := R)).injective
-  rw [LinearEquiv.apply_symm_apply, cotangentCoeffEquiv_toCotangent_X]
+  rw [LinearEquiv.apply_symm_apply, coe_cotangentCoeffEquiv, cotangentCoeff_toCotangent_X]
 
 /-- In finitely many variables over a nontrivial commutative ring, the cotangent module
 at the origin has rank equal to the number of variables. In infinitely many variables,
@@ -155,7 +147,7 @@ theorem finrank_cotangent_ker_constantCoeff [Nontrivial R] :
       apply LinearIndependent.of_comp (cotangentCoeff (σ := σ) (R := R))
       simpa only [Function.comp_def, cotangentCoeff_toCotangent_X] using
         Pi.linearIndependent_single_one σ R
-    rw [Nat.card_eq_zero_of_infinite, Module.finrank]
-    exact Cardinal.toNat_eq_zero.mpr (Or.inr hX.aleph0_le_rank)
+    rw [Nat.card_eq_zero_of_infinite]
+    exact hX.finrank_eq_zero_of_infinite
 
 end TauCeti
