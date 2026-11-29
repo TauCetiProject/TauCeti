@@ -78,6 +78,11 @@ variable [SeparatelyContinuousMul A]
 theorem conjSqrt_nonneg (c : A) (hb : 0 ≤ b := by cfc_tac) : 0 ≤ conjSqrt c b := by
   simpa using conjSqrt_monotone (c := c) hb
 
+/-- Conjugation by a square root preserves self-adjointness. -/
+theorem isSelfAdjoint_conjSqrt (c : A) (hb : IsSelfAdjoint b) : IsSelfAdjoint (conjSqrt c b) := by
+  rw [conjSqrt_apply]
+  exact hb.conjugate_self (sqrt_nonneg c).isSelfAdjoint
+
 /-- A factor between two square-root conjugations by `c` moves inside a single conjugation by
 `c`, where it is itself conjugated by `c`. -/
 theorem conjSqrt_mul_mul_conjSqrt (c y w z : A) :
