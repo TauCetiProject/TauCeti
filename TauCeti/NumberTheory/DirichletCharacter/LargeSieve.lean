@@ -101,14 +101,14 @@ theorem sum_norm_sum_units_inv_mul_sq (F : (ZMod q)ˣ → ℂ) :
     exact key
   exact_mod_cast hcast
 
-open Classical in
 /-- **Primitive character energy at one modulus.** For every finite set `s` of indices,
 coefficients `a i` and integer frequencies `n i`,
 `(q / φ(q)) ∑_χ |∑_{i ∈ s} a_i χ(n_i)| ^ 2 ≤ ∑_u |S(u.val / q)| ^ 2`, where `χ` runs over the
 primitive Dirichlet characters modulo `q`, `u` over the units of `ZMod q`, and
 `S(t) = ∑_{i ∈ s} a_i e(n_i t)`. -/
-theorem div_totient_mul_sum_isPrimitive_norm_sum_sq_le {ι : Type*} (s : Finset ι) (a : ι → ℂ)
-    (n : ι → ℤ) :
+theorem div_totient_mul_sum_isPrimitive_norm_sum_sq_le
+    [DecidablePred fun χ : DirichletCharacter ℂ q ↦ χ.IsPrimitive] {ι : Type*} (s : Finset ι)
+    (a : ι → ℂ) (n : ι → ℤ) :
     (q : ℝ) / q.totient * ∑ χ ∈ (univ : Finset (DirichletCharacter ℂ q)).filter (·.IsPrimitive),
         ‖∑ i ∈ s, a i * χ (n i : ZMod q)‖ ^ 2 ≤
       ∑ u : (ZMod q)ˣ, ‖∑ i ∈ s, a i *
