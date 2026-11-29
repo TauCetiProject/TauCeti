@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Hypergraph.Colored.Density
 public import TauCeti.Combinatorics.Hypergraph.Polyad.Basic
-public import TauCeti.Combinatorics.Hypergraph.Polyad.Coarsening
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -36,8 +35,6 @@ an empty support, and the sum to one over colors on a nonempty support.
   `π : Polyad3 T → Polyad3 S`, count-scaled deviations on `W ⊆ P.support` and of
   `H.relativeDensity c P` from `a ∈ [0, 1]` are controlled by the fiber `π Q = P` and moved
   triples.
-* `TauCeti.Colored3Graph.abs_relDensityOn_sub_mul_card_le_sum_coarsen`: exact-coarsening bound
-  along `Polyad3.coarsen`, where no triples move and `a : ℝ` is unrestricted.
 -/
 
 public section
@@ -69,15 +66,6 @@ theorem relativeDensity_nonneg (H : Colored3Graph κ V) (c : κ) (P : Polyad3 S)
 theorem relativeDensity_le_one (H : Colored3Graph κ V) (c : κ) (P : Polyad3 S) :
     H.relativeDensity c P ≤ 1 :=
   H.relDensityOn_le_one c P.support
-
-/-- The relative density of `H` on any set of triples and the relative density of `H'` over a
-polyad differ by at most one, since both lie in `[0, 1]`. -/
-theorem abs_relDensityOn_sub_relativeDensity_le_one (H H' : Colored3Graph κ V) (c : κ)
-    (s : Finset {x : Fin 3 → V // Function.Injective x}) (P : Polyad3 S) :
-    |(H.relDensityOn c s : ℝ) - H'.relativeDensity c P| ≤ 1 :=
-  abs_sub_le_of_nonneg_of_le (mod_cast H.relDensityOn_nonneg c s)
-    (mod_cast H.relDensityOn_le_one c s) (mod_cast H'.relativeDensity_nonneg c P)
-    (mod_cast H'.relativeDensity_le_one c P)
 
 /-- Every relative density over a polyad with empty support is `0`. -/
 theorem relativeDensity_of_support_eq_empty (H : Colored3Graph κ V) (c : κ) {P : Polyad3 S}
@@ -120,8 +108,7 @@ private theorem sum_abs_relDensityOn_inter_ne_polyadMap_le {κ₂' : Type*} [Fin
       |((H.relDensityOn c (W ∩ Q.support) : ℝ) - a) * #(W ∩ Q.support)| ≤
         #((M ∩ P.support) ∩ Q.support) := by
     have hd : |(H.relDensityOn c (W ∩ Q.support) : ℝ) - a| ≤ 1 :=
-      abs_sub_le_of_nonneg_of_le (mod_cast H.relDensityOn_nonneg _ _)
-        (mod_cast H.relDensityOn_le_one _ _) ha₀ ha₁
+      H.abs_relDensityOn_sub_le_one c (W ∩ Q.support) ha₀ ha₁
     have hsub : W ∩ Q.support ⊆ (M ∩ P.support) ∩ Q.support :=
       (inter_subset_inter hWP Subset.rfl).trans
         (subset_inter (subset_inter (Polyad3.inter_support_subset_filter_ofTriple_ne hπ)
@@ -161,31 +148,6 @@ theorem abs_relDensityOn_sub_mul_card_le_sum_polyadMap {κ₂' : Type*} [Fintype
         (sum_filter_add_sum_filter_not _ (fun Q : Polyad3 T ↦ π Q = P) _).symm
     _ ≤ _ := add_le_add le_rfl
         (sum_abs_relDensityOn_inter_ne_polyadMap_le H π hWP c ha₀ ha₁)
-
-open Classical in
-/-- For any subset `W ⊆ P.support`, vertex refinement `hV : T.vertexPart ≤ S.vertexPart`,
-pair-color projection `f` recovering `S.pairColors.color`, and `a : ℝ`, the count-scaled deviation
-of `H.relDensityOn c W` from `a` is bounded by the sum of count-scaled deviations on
-`W ∩ Q.support` over fine children `Q.coarsen hV f = P`. -/
-theorem abs_relDensityOn_sub_mul_card_le_sum_coarsen {κ₂' : Type*} [Fintype κ₂']
-    {T : PairSkeleton3 κ₂' V} (H : Colored3Graph κ V)
-    (hV : T.vertexPart ≤ S.vertexPart) (f : κ₂' → κ₂)
-    (hf : ∀ p, S.pairColors.color p = f (T.pairColors.color p))
-    {P : Polyad3 S} {W : Finset {x : Fin 3 → V // Function.Injective x}} (hWP : W ⊆ P.support)
-    (c : κ) (a : ℝ) :
-    |((H.relDensityOn c W : ℝ) - a) * #W| ≤
-      ∑ Q : Polyad3 T with Q.coarsen hV f = P,
-          |((H.relDensityOn c (W ∩ Q.support) : ℝ) - a) * #(W ∩ Q.support)| := by
-  have hzero : ∑ Q : Polyad3 T with ¬Q.coarsen hV f = P,
-      ((H.relDensityOn c (W ∩ Q.support) : ℝ) - a) * #(W ∩ Q.support) = 0 := by
-    refine sum_eq_zero fun Q hQ ↦ ?_
-    have hdisj : Disjoint W Q.support :=
-      (Polyad3.pairwise_disjoint_support (mem_filter.1 hQ).2).symm.mono hWP
-        (Polyad3.support_subset_coarsen hV f hf Q)
-    simp [disjoint_iff_inter_eq_empty.1 hdisj]
-  rw [H.relDensityOn_sub_mul_card_eq_sum_inter_support T c W a,
-    ← sum_filter_add_sum_filter_not _ (fun Q : Polyad3 T ↦ Q.coarsen hV f = P), hzero, add_zero]
-  exact abs_sum_le_sum_abs _ _
 
 open Classical in
 /-- On a fine child `Q` with `π Q = P`, replacing `P.support ∩ Q.support` by `Q.support` in the

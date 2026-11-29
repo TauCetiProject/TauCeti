@@ -422,6 +422,7 @@ theorem sum_card_inter_support [Fintype κ] (s : Finset {x : Fin 3 → V // Func
 
 /-- The supports of all polyads over a lower skeleton contain `|V|.descFactorial 3` injective
 triples in total. -/
+@[simp]
 theorem sum_card_support_eq_descFactorial [Fintype κ] (S : PairSkeleton3 κ V) :
     ∑ P : Polyad3 S, #P.support = (Fintype.card V).descFactorial 3 := by
   simpa only [univ_inter, card_univ, Fintype.card_subtype_injective, Fintype.card_fin] using

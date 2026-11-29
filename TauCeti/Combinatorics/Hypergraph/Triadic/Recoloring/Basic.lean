@@ -14,6 +14,7 @@ import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Combinatorics.Enumerative.RandomColoring
 import TauCeti.Combinatorics.Hypergraph.Polyad.Perm
 import TauCeti.Combinatorics.Hypergraph.Triadic.Coarsening
@@ -724,8 +725,6 @@ theorem TopRegularOverMostPolyads.exists_approximates3_of_polyadEnergy_sub_le [F
     have := h.nonneg; positivity
   refine topRegularOverMostPolyads_of_good_children hC hV f hf (fun _ ↦ True) Good
     (fun P c ↦ (H.relativeDensity c P : ℝ))
-    (fun _ _ ↦ mod_cast H.relativeDensity_nonneg _ _)
-    (fun _ _ ↦ mod_cast H.relativeDensity_le_one _ _)
     (τ := Fintype.card κ * (η + β)) (repMass := 0)
     (badMass := μ * (Fintype.card V).descFactorial 3 + Fintype.card (Polyad3 D.skeleton) * N₀)
     hδ (by positivity) hθ hε' htol ?_ (by simp)

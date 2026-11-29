@@ -156,7 +156,8 @@ variable (H P r) in
 /-- Every coloring is top-regular once `1 ≤ δ`, since relative densities lie in `[0, 1]`. -/
 theorem isTopRegularOverPolyad_of_one_le (hδ : 1 ≤ δ) : H.IsTopRegularOverPolyad P δ r := by
   intro c Q _
-  exact (H.abs_relDensityOn_sub_relativeDensity_le_one H c _ P).trans hδ
+  exact (H.abs_relDensityOn_sub_le_one c _ (mod_cast H.relativeDensity_nonneg c P)
+    (mod_cast H.relativeDensity_le_one c P)).trans hδ
 
 /-- Top regularity over a polyad forces a nonnegative parameter when the top palette is
 nonempty: for a negative parameter, every family passes the size threshold. -/
@@ -166,6 +167,25 @@ theorem IsTopRegularOverPolyad.nonneg [Nonempty κ] (h : H.IsTopRegularOverPolya
   have hQ : δ * #P.support ≤ #(unionSupport fun _ : Fin r ↦ ofSubcells P ∅ ∅ ∅) :=
     (mul_nonpos_of_nonpos_of_nonneg hδ.le (Nat.cast_nonneg _)).trans (Nat.cast_nonneg _)
   exact (abs_nonneg _).not_gt ((h (Classical.arbitrary κ) _ hQ).trans_lt hδ)
+
+variable (H P r) in
+/-- Every coloring is `(δ, r)`-top-regular over any polyad whose support has cardinality at most
+`1`, for every positive parameter `δ` and every rank `r`: any nonempty subpolyad union equals the
+whole support. -/
+theorem isTopRegularOverPolyad_of_card_support_le_one (hP : #P.support ≤ 1) (hδ : 0 < δ) :
+    H.IsTopRegularOverPolyad P δ r := by
+  intro c Q hQ
+  obtain hP0 | hPne := P.support.eq_empty_or_nonempty
+  · have hU : unionSupport Q = ∅ := subset_empty.1 (hP0 ▸ unionSupport_subset Q)
+    rw [relativeDensity_of_support_eq_empty _ _ hP0, hU]
+    simpa using hδ.le
+  · have hUpos : 0 < #(unionSupport Q) := by
+      rw [← Nat.cast_pos (α := ℝ)]
+      exact (mul_pos hδ (Nat.cast_pos.2 hPne.card_pos)).trans_le hQ
+    have hUeq : unionSupport Q = P.support :=
+      eq_of_subset_of_card_le (unionSupport_subset Q) (hP.trans hUpos)
+    rw [relativeDensity_def, hUeq, sub_self, abs_zero]
+    exact hδ.le
 
 variable (H) in
 /-- **Count-to-density reduction for top regularity.** If `0 < δ`, `ε ≤ δ²`, and whenever `δ < 1`
@@ -181,19 +201,14 @@ theorem isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le {ε : ℝ}
     H.IsTopRegularOverPolyad P δ r := by
   obtain hδ₁ | hδ₁ := le_or_gt 1 δ
   · exact isTopRegularOverPolyad_of_one_le (H := H) (P := P) (r := r) hδ₁
+  obtain hP0 | hPne := P.support.eq_empty_or_nonempty
+  · exact isTopRegularOverPolyad_of_card_support_le_one (H := H) (P := P) (r := r)
+      (by simp [hP0]) hδ
   rw [isTopRegularOverPolyad_iff]
   intro c U hU
   set W := unionSupport U
-  obtain hW | hW := (Nat.cast_nonneg (α := ℝ) #W).eq_or_lt
-  · have hW' : W = ∅ := card_eq_zero.1 (by exact_mod_cast hW.symm)
-    have hP' : P.support = ∅ := by
-      have := nonpos_of_mul_nonpos_right (hU.trans hW.symm.le) hδ
-      exact card_eq_zero.1 (by exact_mod_cast this.antisymm (Nat.cast_nonneg _))
-    rw [hW', relDensityOn_empty, H.relativeDensity_of_support_eq_empty c hP']
-    simpa using hδ.le
-  have hPne : P.support.Nonempty :=
-    card_pos.1 (Nat.cast_pos.1 (hW.trans_le (Nat.cast_le.2 (card_le_card (unionSupport_subset U)))))
   have hPpos : (0 : ℝ) < #P.support := Nat.cast_pos.2 hPne.card_pos
+  have hW : (0 : ℝ) < #W := (mul_pos hδ hPpos).trans_le hU
   refine le_of_mul_le_mul_right ?_ hW
   calc |(H.relDensityOn c W : ℝ) - H.relativeDensity c P| * #W
       ≤ ε * #P.support := hcount hδ₁ hPne c U hU
@@ -217,7 +232,9 @@ theorem IsTopRegularOverPolyad.abs_relDensityOn_unionSupport_sub_mul_card_le_of_
           exact h.abs_relDensityOn_sub_le c hι Q hQ
       _ ≤ _ := by gcongr; exact unionSupport_subset Q
   · calc _ ≤ 1 * (#(unionSupport Q) : ℝ) := by
-          gcongr; exact H.abs_relDensityOn_sub_relativeDensity_le_one H c _ P
+          gcongr
+          exact H.abs_relDensityOn_sub_le_one c _ (mod_cast H.relativeDensity_nonneg c P)
+            (mod_cast H.relativeDensity_le_one c P)
       _ ≤ _ := by simpa using (lt_of_not_ge hQ).le
 
 section inclusion
@@ -286,25 +303,6 @@ theorem isTopRegularOverPolyad_const (c₀ : κ) (hδ : 0 < δ) :
     · subst hc
       simpa [relDensityOn_const_self hU, relDensityOn_const_self hP] using hδ.le
     · simpa [relDensityOn_const_of_ne hc] using hδ.le
-
-variable (H P r) in
-/-- Every coloring is `(δ, r)`-top-regular over any polyad whose support has cardinality at most
-`1`, for every positive parameter `δ` and every rank `r`: any nonempty subpolyad union equals the
-whole support. -/
-theorem isTopRegularOverPolyad_of_card_support_le_one (hP : #P.support ≤ 1) (hδ : 0 < δ) :
-    H.IsTopRegularOverPolyad P δ r := by
-  intro c Q hQ
-  obtain hP0 | hPne := P.support.eq_empty_or_nonempty
-  · have hU : unionSupport Q = ∅ := subset_empty.1 (hP0 ▸ unionSupport_subset Q)
-    rw [relativeDensity_of_support_eq_empty _ _ hP0, hU]
-    simpa using hδ.le
-  · have hUpos : 0 < #(unionSupport Q) := by
-      rw [← Nat.cast_pos (α := ℝ)]
-      exact (mul_pos hδ (Nat.cast_pos.2 hPne.card_pos)).trans_le hQ
-    have hUeq : unionSupport Q = P.support :=
-      eq_of_subset_of_card_le (unionSupport_subset Q) (hP.trans hUpos)
-    rw [relativeDensity_def, hUeq, sub_self, abs_zero]
-    exact hδ.le
 
 variable (H P) in
 /-- `H` is `ε`-vertex-box-regular over the polyad `P` when, for every top color `c` and all

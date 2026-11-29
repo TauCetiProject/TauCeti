@@ -74,10 +74,8 @@ exceptional mass instead.
 * `TauCeti.TriadicComplex3.VertexCellsControlled.card_le`: controlled cells are small.
 * `TauCeti.TriadicComplex3.VertexCellsControlled.le_card`: control at `t₀` needs at least `t₀`
   vertices.
-* `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_le` and
-  `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_univ_le`: the support of
-  the irregular polyads is at most an `ε`-proportion of the selected support (and, over a polyad
-  decomposition, of all `|V| (|V| - 1) (|V| - 2)` injective triples).
+* `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_le`: the support of
+  the irregular polyads is at most an `ε`-proportion of the selected support.
 * `TauCeti.Colored3Graph.TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le`: over
   a polyad decomposition, for `0 ≤ N₀`, polyads that either have support cardinality smaller than
   `N₀` or are irregular carry total support at most
@@ -454,18 +452,6 @@ theorem topRegularOverMostPolyads_iff_sum_card_support_le (hε : 0 ≤ ε) :
     exact iff_of_true hε (h₀ ▸ hsub)
   · rw [div_le_iff₀ h₀, mul_comm]
 
-open Classical in
-/-- Over a polyad decomposition, for `0 ≤ ε`, top regularity over most polyads says that the
-support of the irregular polyads among all polyads of the skeleton is at most `ε` times
-`|V| (|V| - 1) (|V| - 2)`. -/
-theorem topRegularOverMostPolyads_iff_sum_card_support_univ_le
-    (hC : C.IsPolyadDecomposition) (hε : 0 ≤ ε) :
-    H.TopRegularOverMostPolyads C η ε r ↔
-      ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ) ≤
-        ε * (Fintype.card V).descFactorial 3 := by
-  simp only [topRegularOverMostPolyads_iff_sum_card_support_le hε, ← Nat.cast_sum,
-    hC.sum_filter_card_support, hC.sum_card_support]
-
 /-- Top regularity over most polyads forces a nonnegative exceptional proportion. -/
 theorem TopRegularOverMostPolyads.nonneg (h : H.TopRegularOverMostPolyads C η ε r) : 0 ≤ ε :=
   exceptionalPolyadMass_nonneg.trans h
@@ -501,7 +487,9 @@ theorem TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le
       rw [nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ s₁)) hN₀
   have hirr : ∑ P ∈ s₂, (#P.support : ℝ) ≤ ε * (Fintype.card V).descFactorial 3 := by
-    simpa only [s₂] using (topRegularOverMostPolyads_iff_sum_card_support_univ_le hC h.nonneg).mp h
+    have hle := h.sum_card_support_le
+    rw [← Nat.cast_sum, hC.sum_filter_card_support, Nat.cast_sum] at hle
+    simpa only [s₂] using hle
   rw [hunion]
   exact (Finset.sum_union_le (fun _ _ ↦ Nat.cast_nonneg _)).trans
     ((add_le_add hsmall hirr).trans_eq (add_comm _ _))
