@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Derivative
-public import Mathlib.RingTheory.PowerSeries.PiTopology
-public import Mathlib.RingTheory.PowerSeries.Substitution
-public import Mathlib.RingTheory.PowerSeries.Trunc
 -- Proof-only: lowest homogeneous components of powers.
 import TauCeti.RingTheory.MvPowerSeries.Order
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
@@ -468,6 +464,20 @@ theorem homogeneousComponent_subst_of_le_order {σ : Type*} {φ : MvPowerSeries 
   rw [subst_mul hφ', subst_pow hφ', subst_X hφ', hmul, hpow]
   simp [mul_comm, constantCoeff_subst_of_constantCoeff_zero hφ, coeff_mul_X_pow']
 
+/-- Substituting a zero-constant series into each variable gives a substitutable family
+over any coefficient algebra. -/
+theorem hasSubst_subst_X {σ : Type*} {g : R⟦X⟧} (hg : constantCoeff g = 0) :
+    MvPowerSeries.HasSubst (fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S)) := by
+  have hgMap : constantCoeff (g.map (algebraMap R S)) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
+      hg, map_zero]
+  have hfamily (i : σ) : (g.map (algebraMap R S)).toMvPowerSeries i =
+      g.subst (MvPowerSeries.X i : MvPowerSeries σ S) := by
+    rw [toMvPowerSeries_eq_subst, map_algebraMap_eq_subst_X,
+      subst_comp_subst_apply (a := (X : S⟦X⟧)) (HasSubst.X ()) (HasSubst.X i),
+      subst_X (HasSubst.X i)]
+  simpa only [hfamily] using MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hgMap
+
 /-- **Low-degree coefficients of `D(g(X₁), g(X₂), …)`.** Let `g = c X + ⋯` have zero constant
 coefficient. In every degree `m` at most the order of `D`, the coefficient of
 `D(g(X₁), g(X₂), …)` is `cᵐ` times that of `D`. This generalizes the diagonal-substitution
@@ -488,19 +498,8 @@ theorem coeff_subst_subst_X_of_le_order {σ : Type*} {g : R⟦X⟧}
       (order_ne_zero_iff_constCoeff_eq_zero.mpr hg |> Order.one_le_iff_ne_zero.mpr),
       MvPowerSeries.homogeneousComponent_one_X, pow_one, Pi.smul_apply', Function.const_apply,
       MvPowerSeries.smul_eq_C_mul]
-  have hgMap : constantCoeff (g.map (algebraMap R S)) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
-      hg, map_zero]
-  have hfamily (i : σ) : (g.map (algebraMap R S)).toMvPowerSeries i =
-      g.subst (MvPowerSeries.X i : MvPowerSeries σ S) := by
-    rw [toMvPowerSeries_eq_subst, map_algebraMap_eq_subst_X,
-      subst_comp_subst_apply (a := (X : S⟦X⟧)) (HasSubst.X ()) (HasSubst.X i),
-      subst_X (HasSubst.X i)]
-  have hsubst : MvPowerSeries.HasSubst (fun i : σ ↦ g.subst (MvPowerSeries.X i :
-      MvPowerSeries σ S)) := by
-    simpa only [hfamily] using MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hgMap
   have h := congrArg (MvPowerSeries.coeff e)
-    (MvPowerSeries.homogeneousComponent_subst_of_le_order he hsubst
+    (MvPowerSeries.homogeneousComponent_subst_of_le_order he (hasSubst_subst_X hg)
       fun i ↦ constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X (R := S) i) g hg)
   rw [MvPowerSeries.coeff_homogeneousComponent, ite_eq_left rfl, hlin,
     ← MvPowerSeries.rescale_eq_subst, MvPowerSeries.coeff_rescale,
@@ -516,23 +515,26 @@ This generalizes the degree-by-degree correction formula in Lubin and Tate,
 -/
 theorem coeff_subst_sub_subst_subst_X_sub_of_le_order {σ : Type*} (f : R⟦X⟧) {g : R⟦X⟧}
     (hg₀ : constantCoeff g = 0)
-    {H H' : MvPowerSeries σ R} (hH : MvPowerSeries.constantCoeff H = 0)
+    {H H' : MvPowerSeries σ S} (hH : MvPowerSeries.constantCoeff H = 0)
     (hH' : MvPowerSeries.constantCoeff H' = 0) {e : σ →₀ ℕ}
     (he : (e.degree : ℕ∞) ≤ (H' - H).order) :
     MvPowerSeries.coeff e
         ((f.subst H' - H'.subst (fun i ↦ g.subst (MvPowerSeries.X i))) -
           (f.subst H - H.subst (fun i ↦ g.subst (MvPowerSeries.X i)))) =
-      (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
-  have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
+      algebraMap R S (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
+  have hmap {a : MvPowerSeries σ S} (ha : MvPowerSeries.constantCoeff a = 0) :
+      (f.map (algebraMap R S)).subst a = f.subst a := by
+    rw [map_algebraMap_eq_subst_X,
+      subst_comp_subst_apply (a := (X : S⟦X⟧)) (HasSubst.X ()) (.of_constantCoeff_zero ha),
+      subst_X (.of_constantCoeff_zero ha)]
+  have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) (f.map (algebraMap R S))
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
-  have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
-  have hsubst : MvPowerSeries.HasSubst
-      (fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ R)) := by
-    simpa only [toMvPowerSeries_eq_subst] using MvPowerSeries.HasSubst.toMvPowerSeries hg₀
-  rw [MvPowerSeries.subst_sub hsubst, Algebra.algebraMap_self, RingHom.id_apply] at hg
+  have hg := coeff_subst_subst_X_of_le_order (S := S) hg₀ he
+  rw [MvPowerSeries.subst_sub (hasSubst_subst_X hg₀)] at hg
   simp only [Fintype.sum_unique, ← subst_def] at hf
-  rw [← coeff_def Finsupp.single_eq_same] at hf
-  rw [sub_sub_sub_comm, map_sub, hf, hg, sub_mul]
+  rw [← coeff_def Finsupp.single_eq_same, coeff_map, hmap hH', hmap hH] at hf
+  rw [sub_sub_sub_comm, map_sub, hf, hg]
+  simp only [map_sub, map_pow, sub_mul]
 
 /-- The coefficient of `X^d` in `f (a)`, for `a` of zero constant coefficient, is the finite sum
 `∑_{n ≤ |d|} fₙ [X^d] aⁿ`: the powers `aⁿ` with `n > |d|` have order greater than `|d|`. This is the

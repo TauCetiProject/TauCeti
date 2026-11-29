@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Data.PNat.Defs
+public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Basic
-import Mathlib.RingTheory.MvPowerSeries.Equiv
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -227,10 +227,9 @@ end Points
 /-- Substituting `X i ↦ φ(X i)` in every variable of `f` preserves total order. -/
 @[simp]
 theorem order_subst {σ : Type*} (φ : FormalCoordinate R) (f : MvPowerSeries σ R) :
-    (f.subst (fun i ↦ PowerSeries.subst (MvPowerSeries.X i : MvPowerSeries σ R)
-      φ.toPowerSeries)).order = f.order := by
-  simp only [← toMvPowerSeries_eq_subst]
-  let a (ψ : FormalCoordinate R) (i : σ) := ψ.toPowerSeries.toMvPowerSeries i
+    (f.subst (fun i : σ ↦ PowerSeries.toMvPowerSeries i φ.toPowerSeries)).order =
+      f.order := by
+  let a (ψ : FormalCoordinate R) (i : σ) := PowerSeries.toMvPowerSeries i ψ.toPowerSeries
   have hsubst (ψ : FormalCoordinate R) : MvPowerSeries.HasSubst (a ψ) :=
     .toMvPowerSeries ψ.constantCoeff_toPowerSeries
   have hzero (ψ : FormalCoordinate R) (i : σ) : MvPowerSeries.constantCoeff (a ψ i) = 0 := by
@@ -261,6 +260,13 @@ noncomputable def linearCoeff : FormalCoordinate R →* Rˣ where
 @[simp]
 theorem val_linearCoeff (φ : FormalCoordinate R) :
     (linearCoeff φ : R) = coeff 1 φ.toPowerSeries := (rfl)
+
+/-- The unit `linearCoeff φ` is `1` exactly when the underlying series has coefficient `1`
+in degree one. -/
+@[simp]
+theorem linearCoeff_eq_one_iff {φ : FormalCoordinate R} :
+    linearCoeff φ = 1 ↔ coeff 1 φ.toPowerSeries = 1 := by
+  rw [← Units.val_eq_one, val_linearCoeff]
 
 /-- The substitution automorphism `σ_φ : f ↦ f (φ)` of `R⟦X⟧`, with inverse the substitution of
 the compositional inverse of `φ`. -/

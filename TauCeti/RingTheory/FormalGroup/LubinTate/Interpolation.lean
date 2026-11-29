@@ -28,13 +28,14 @@ from which Lubin and Tate build the formal groups of local class field theory.
 
 The basic tool is **Lubin–Tate interpolation** (`TauCeti.exists_lubinTate_interpolation`): if
 `π` is a regular generator of the maximal ideal of `O`, then for Lubin–Tate series `f` and `g`
-for `π` and any family `a : σ → O`, there is a unique series `H : MvPowerSeries σ O` with zero
-constant coefficient and coefficient `a i` at each `X i` such that
+for `π` and `q = Nat.card (ResidueField O)` and any family `a : σ → O`, there is a unique series
+`H : MvPowerSeries σ O` with zero constant coefficient and coefficient `a i` at each `X i` such that
 
   `f(H) = H(g(X i) : i ∈ σ)`.
 
-Over a DVR the image of `H` is also the unique solution with those linear coefficients over
-the fraction field (`TauCeti.eq_map_of_lubinTate_functional_equation`). In arity one this gives
+Over a DVR the image of `H` is also the unique zero-constant solution with those linear
+coefficients over the fraction field (`RingHom.eq_map_of_lubinTate_functional_equation`).
+In arity one this gives
 the homomorphisms `[a]_(f, g)` between Lubin–Tate formal groups. In arity two, with linear part
 `X + Y` and `f = g`, it gives the Lubin–Tate formal group law itself.
 
@@ -44,7 +45,8 @@ modifying `H` by a homogeneous `Δ` of degree `r` changes the degree-`r` part of
 divisible by `π`: modulo the maximal ideal `f(H) - H(g(X))` reduces to `h ^ q - h(X ^ q)`, where
 `h` is the reduction of `H`, and this vanishes since the residue field has `q` elements. As
 `π - πʳ` is `π` times a unit, the error can be cancelled. Uniqueness, over any coefficient ring
-in which every `coeff 1 f - (coeff 1 g) ^ r` with `r ≥ 2` is regular, is the same computation
+in which every `coeff 1 f - (coeff 1 g) ^ r` with `r ≥ 2` is left-regular, is the same
+computation for zero-constant solutions and zero-constant `g`
 (`TauCeti.eq_of_lubinTate_functional_equation`).
 
 ## Main definitions
@@ -55,11 +57,12 @@ in which every `coeff 1 f - (coeff 1 g) ^ r` with `r ≥ 2` is regular, is the s
 
 * `TauCeti.isLubinTateSeries_C_mul_X_add_X_pow`: `π X + X ^ q` is a Lubin–Tate series when `π` is
   in the maximal ideal and `q ≥ 2`.
-* `TauCeti.eq_of_lubinTate_functional_equation`: two solutions of `f(H) = H(g(X))` with the same
-  linear part are equal when every `coeff 1 f - (coeff 1 g) ^ r`, `r ≥ 2`, is left-regular.
+* `TauCeti.eq_of_lubinTate_functional_equation`: two zero-constant solutions of
+  `f(H) = H(g(X))` with the same linear part are equal when `g` has zero constant coefficient
+  and every `coeff 1 f - (coeff 1 g) ^ r`, `r ≥ 2`, is left-regular.
 * `TauCeti.exists_lubinTate_interpolation`: existence and uniqueness over the base ring.
-* `TauCeti.eq_map_of_lubinTate_functional_equation`: uniqueness over a field containing the
-  base ring, in particular over its fraction field.
+* `RingHom.eq_map_of_lubinTate_functional_equation`: uniqueness after coefficient base change
+  when the mapped coefficient differences are left-regular.
 
 ## References
 
@@ -126,6 +129,15 @@ private def defect (f g : R⟦X⟧) (H : MvPowerSeries σ R) : MvPowerSeries σ 
 private theorem defect_eq (f g : R⟦X⟧) (H : MvPowerSeries σ R) :
     defect f g H = f.subst H - H.subst (fun i ↦ g.subst (MvPowerSeries.X i)) := rfl
 
+/-- Mapping coefficients commutes with the functional-equation defect. -/
+private theorem map_defect {K : Type*} [CommRing K] (φ : R →+* K) {f g : R⟦X⟧}
+    (hg : constantCoeff g = 0) {H : MvPowerSeries σ R} (hH : MvPowerSeries.constantCoeff H = 0) :
+    MvPowerSeries.map φ (defect f g H) =
+      defect (f.map φ) (g.map φ) (MvPowerSeries.map φ H) := by
+  rw [defect_eq, map_sub, PowerSeries.map_subst (.of_constantCoeff_zero hH),
+    MvPowerSeries.map_subst (PowerSeries.hasSubst_subst_X hg), defect_eq]
+  simp only [PowerSeries.map_subst (.X _), MvPowerSeries.map_X]
+
 /-- Modulo the maximal ideal the defect vanishes: there both `f(H)` and `H(g(X))` reduce to the
 `q`-th power of the reduction of `H`, the second because the residue field has `q` elements. -/
 private theorem map_residue_defect {O : Type*} [CommRing O] [IsLocalRing O]
@@ -138,17 +150,9 @@ private theorem map_residue_defect {O : Type*} [CommRing O] [IsLocalRing O]
   have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero hg'.exponent_ne_zero
   have := Fintype.ofFinite (ResidueField O)
   rw [Nat.card_eq_fintype_card] at hf hg
-  have hHs : HasSubst H := .of_constantCoeff_zero hH
   have hHs' : HasSubst (MvPowerSeries.map (residue O) H) := .of_constantCoeff_zero (by simp [hH])
-  have hG (i : σ) : MvPowerSeries.map (residue O) (g.subst (MvPowerSeries.X i)) =
-      MvPowerSeries.X i ^ Fintype.card (ResidueField O) := by
-    rw [PowerSeries.map_subst (.X i), hg, MvPowerSeries.map_X, subst_pow (.X i), subst_X (.X i)]
-  have hsubst : MvPowerSeries.HasSubst (fun i : σ ↦ g.subst (MvPowerSeries.X i :
-      MvPowerSeries σ O)) := by
-    simpa only [toMvPowerSeries_eq_subst] using MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hg₀
-  rw [defect, map_sub, PowerSeries.map_subst hHs, hf, subst_pow hHs', subst_X hHs',
-    MvPowerSeries.map_subst hsubst]
-  simp_rw [hG]
+  rw [map_defect (residue O) hg₀ hH, defect_eq, hf, hg, subst_pow hHs', subst_X hHs']
+  simp_rw [subst_pow (.X _), subst_X (.X _)]
   rw [← FiniteField.MvPowerSeries.expand_card, MvPowerSeries.expand,
     MvPowerSeries.coe_substAlgHom, sub_self]
 
@@ -182,7 +186,7 @@ theorem eq_of_lubinTate_functional_equation {f g : R⟦X⟧}
       · have hle : (d.degree : ℕ∞) ≤ (H' - H).order :=
           MvPowerSeries.le_order fun e he ↦ ih e (by exact_mod_cast he)
         have h := PowerSeries.coeff_subst_sub_subst_subst_X_sub_of_le_order f hg₀ hH₀ hH'₀ hle
-        simp only [← defect_eq, hd, map_zero] at h
+        simp only [← defect_eq, hd, map_zero, Algebra.algebraMap_self_apply] at h
         exact (hreg _ h2).mul_left_eq_zero_iff.mp h.symm
   ext d
   exact (sub_eq_zero.mp (key _ d d.degree.lt_succ_self)).symm
@@ -216,7 +220,7 @@ private theorem exists_two_le_order_defect {f g : R⟦X⟧} (hf₀ : constantCoe
     exact (MvPowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr hL₀).trans'
       (by exact_mod_cast (by omega : e.degree ≤ 1))
   have h := PowerSeries.coeff_subst_sub_subst_subst_X_sub_of_le_order f hg₀ (map_zero _) hL₀ hle
-  simp only [← defect_eq, hdef0, sub_zero, hfg] at h
+  simp only [← defect_eq, hdef0, sub_zero, Algebra.algebraMap_self_apply, hfg] at h
   rw [h]
   rcases (by omega : e.degree = 0 ∨ e.degree = 1) with h0 | h1
   · rw [(Finsupp.degree_eq_zero_iff e).mp h0, MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
@@ -246,7 +250,7 @@ private theorem exists_defect_eq_zero_of_stages {f g : R⟦X⟧} (hg₀ : consta
   ext e
   have h := PowerSeries.coeff_subst_sub_subst_subst_X_sub_of_le_order f hg₀ (h₀ (e.degree + 1)) hH₀
     ((hH (e.degree + 1)).trans' (by exact_mod_cast e.degree.le_succ))
-  simp only [← defect_eq] at h
+  simp only [← defect_eq, Algebra.algebraMap_self_apply] at h
   rw [map_sub, sub_eq_iff_eq_add, MvPowerSeries.coeff_of_lt_order
     ((hd _).trans_lt' (by exact_mod_cast by omega)), add_zero, map_sub,
     hagree e.degree le_rfl, sub_self, mul_zero] at h
@@ -289,7 +293,7 @@ private theorem exists_le_order_defect_add (hπ : maximalIdeal O = Ideal.span {�
     exact hΔo.trans' (by exact_mod_cast (by omega : e.degree ≤ n + 2))
   have hv := PowerSeries.coeff_subst_sub_subst_subst_X_sub_of_le_order f hg.constantCoeff_eq_zero hH
     (by rw [map_add, hH, hΔ₀, add_zero]) hle
-  simp only [← defect_eq] at hv
+  simp only [← defect_eq, Algebra.algebraMap_self_apply] at hv
   rw [map_sub, sub_eq_iff_eq_add, add_sub_cancel_left, hf.coeff_one,
     hg.coeff_one] at hv
   rw [hv, hΔ]
@@ -362,13 +366,17 @@ theorem exists_lubinTate_interpolation {O : Type*} [CommRing O] [IsLocalRing O] 
   exact hπreg.mul (IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal
     (hπ ▸ Ideal.mem_span_singleton_self π) s.add_one_ne_zero).isRegular.left
 
-/-- **Uniqueness over the fraction field** (LT65, §1, remarks after Lemma 1). More generally, for
-an embedding `φ : R →+* K` into a field, a solution `H'` over `K` is the image of a solution
-`H` over `R` if both have zero constant coefficient and matching linear terms, `g` has zero
-constant coefficient, and `coeff 1 f - (coeff 1 g) ^ r` is left-regular over `R` for all `r ≥ 2`. -/
-theorem eq_map_of_lubinTate_functional_equation {K : Type*} [Field K]
-    (φ : R →+* K) (hφ : Function.Injective φ) {f g : R⟦X⟧}
-    (hreg : ∀ r, 2 ≤ r → IsLeftRegular (coeff 1 f - (coeff 1 g) ^ r))
+end Interpolation
+
+end TauCeti
+
+/-- **Uniqueness after mapping coefficients.** A solution `H'` over `K` is the image of a
+solution `H` over `R` if both have zero constant coefficient and matching linear terms, `g`
+has zero constant coefficient, and the images of `coeff 1 f - (coeff 1 g) ^ r` are left-regular
+for all `r ≥ 2`. This includes fraction-field uniqueness (LT65, §1, remarks after Lemma 1). -/
+theorem RingHom.eq_map_of_lubinTate_functional_equation {σ R K : Type*} [CommRing R] [CommRing K]
+    (φ : R →+* K) {f g : R⟦X⟧}
+    (hreg : ∀ r, 2 ≤ r → IsLeftRegular (φ (coeff 1 f - (coeff 1 g) ^ r)))
     (hg₀ : constantCoeff g = 0) {H : MvPowerSeries σ R} {H' : MvPowerSeries σ K}
     (hH₀ : MvPowerSeries.constantCoeff H = 0) (hH'₀ : MvPowerSeries.constantCoeff H' = 0)
     (hlin : ∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H' =
@@ -376,20 +384,11 @@ theorem eq_map_of_lubinTate_functional_equation {K : Type*} [Field K]
     (hH : f.subst H = H.subst fun i ↦ g.subst (MvPowerSeries.X i))
     (hH' : (f.map φ).subst H' = H'.subst fun i ↦ (g.map φ).subst (MvPowerSeries.X i)) :
     H' = MvPowerSeries.map φ H := by
-  have hsubst : MvPowerSeries.HasSubst (fun i : σ ↦ g.subst (MvPowerSeries.X i :
-      MvPowerSeries σ R)) := by
-    simpa only [toMvPowerSeries_eq_subst] using MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hg₀
-  have hmap := congrArg (MvPowerSeries.map φ) hH
-  rw [PowerSeries.map_subst (.of_constantCoeff_zero hH₀), MvPowerSeries.map_subst hsubst] at hmap
-  simp only [PowerSeries.map_subst (.X _), MvPowerSeries.map_X] at hmap
-  refine eq_of_lubinTate_functional_equation (fun r hr ↦ ?_)
+  have h : TauCeti.defect f g H = 0 := sub_eq_zero.mpr hH
+  have hmap := congrArg (MvPowerSeries.map φ) h
+  rw [TauCeti.map_defect φ hg₀ hH₀, map_zero, TauCeti.defect_eq, sub_eq_zero] at hmap
+  refine TauCeti.eq_of_lubinTate_functional_equation (fun r hr ↦ ?_)
     (by rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
       hg₀, map_zero]) hH'₀ (by simp [hH₀]) (fun i ↦ by rw [MvPowerSeries.coeff_map, hlin]) hH' hmap
-  have : Nontrivial R := φ.domain_nontrivial
   rw [coeff_map, coeff_map, ← map_pow, ← map_sub]
-  exact IsLeftCancelMulZero.mul_left_cancel_of_ne_zero
-    ((map_ne_zero_iff _ hφ).mpr (hreg r hr).ne_zero)
-
-end Interpolation
-
-end TauCeti
+  exact hreg r hr

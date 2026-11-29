@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.FormalGroup.Basic
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
-import Mathlib.RingTheory.MvPowerSeries.Equiv
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.FormalGroup.AddInv
@@ -221,13 +220,12 @@ theorem order_homDefect_eq_order_smul_sub (F G : FormalGroup R)
     (F.homDefect G φ.toPowerSeries).order =
       ((φ • F).toPowerSeries - G.toPowerSeries).order := by
   let a (i : Fin 2) := PowerSeries.subst (X i : MvPowerSeries (Fin 2) R) φ.toPowerSeries
-  have ha : HasSubst a := by
-    simpa only [a, PowerSeries.toMvPowerSeries_eq_subst] using
-      HasSubst.toMvPowerSeries (σ := Fin 2) φ.constantCoeff_toPowerSeries
+  have ha : HasSubst a := PowerSeries.hasSubst_subst_X φ.constantCoeff_toPowerSeries
   have hpair : ![a 0, a 1] = a := FinVec.etaExpand_eq a
   rw [F.homDefect_eq_sub_subst_pair,
     subst_toPowerSeries_eq_subst_smul_toPowerSeries, hpair, ← subst_sub ha]
-  exact φ.order_subst _
+  simpa only [a, ← PowerSeries.toMvPowerSeries_eq_subst] using
+    φ.order_subst ((φ • F).toPowerSeries - G.toPowerSeries)
 
 /-- Formal coordinates act on formal group laws: `1 • F = F` and `(φ * ψ) • F = φ • (ψ • F)`. -/
 noncomputable instance instMulActionFormalCoordinate :
@@ -428,6 +426,13 @@ theorem isStrict_smulIso_iff (φ : FormalCoordinate R) (F : FormalGroup R) :
 theorem nsmulSeries_smul_eq_zero_iff (φ : FormalCoordinate R) (F : FormalGroup R) {n : ℕ} :
     (φ • F).nsmulSeries n = 0 ↔ F.nsmulSeries n = 0 :=
   ((smulIso φ F).nsmulSeries_eq_zero_iff n).symm
+
+/-- The order of `[n]_F` is unchanged by a change of coordinate `φ • F`. -/
+@[simp]
+theorem order_nsmulSeries_smul (φ : FormalCoordinate R)
+    (F : FormalGroup R) (n : ℕ) :
+    ((φ • F).nsmulSeries n).order = (F.nsmulSeries n).order :=
+  ((smulIso φ F).order_nsmulSeries_eq n).symm
 
 /-- **Transporting the additive formal group law kills `n` when `n = 0`**: if `n = 0` in `R`, then
 `[n](X) = 0` for the formal group law `φ • 𝔾ₐ = φ(φ⁻¹(X) + φ⁻¹(Y))`. This is a converse of

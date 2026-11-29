@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
-import TauCeti.RingTheory.FormalGroup.Height.Basic
 import TauCeti.RingTheory.FormalGroup.Hom.Defect
 
 /-!
@@ -53,7 +52,7 @@ theorem le_order_nsmulSeries_iff_exists_strict_le_order_smul_sub
       F.exists_le_order_homDefect_of_le_order_nsmulSeries hp hF hG
     let φ : FormalCoordinate R := ⟨g, hg, hg₁.symm ▸ isUnit_one⟩
     have hφ : φ ∈ (FormalCoordinate.linearCoeff (R := R)).ker :=
-      MonoidHom.mem_ker.mpr (Units.ext (by rw [φ.val_linearCoeff]; exact hg₁))
+      MonoidHom.mem_ker.mpr (FormalCoordinate.linearCoeff_eq_one_iff.mpr hg₁)
     have horder : (N : ℕ∞) ≤ (F.homDefect G φ.toPowerSeries).order := hord
     exact ⟨⟨φ, hφ⟩, (F.order_homDefect_eq_order_smul_sub G φ) ▸ horder⟩
   · rintro ⟨φ, hφ⟩

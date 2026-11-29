@@ -499,3 +499,29 @@ theorem coeff_nsmulSeries_mul_coeff_one_pow_of_le_order (f : FormalGroupHom F G)
   simpa using h.symm
 
 end TauCeti.FormalGroupHom
+
+namespace TauCeti
+
+/-- **An isomorphism preserves the order of multiplication by `n`.** Over any commutative ring, if
+`e` is an isomorphism of formal group laws from `F` to `G`, then `[n]_F` and `[n]_G` have the same
+order, since `[n]_G = e ∘ [n]_F ∘ e⁻¹` and substitution into or of a series without constant term
+does not lower the order. -/
+theorem FormalGroupIso.order_nsmulSeries_eq {R : Type*} [CommRing R] {F G : FormalGroup R}
+    (e : FormalGroupIso F G) (n : ℕ) : (F.nsmulSeries n).order = (G.nsmulSeries n).order := by
+  suffices h : ∀ {F G : FormalGroup R}, FormalGroupIso F G →
+      (F.nsmulSeries n).order ≤ (G.nsmulSeries n).order from le_antisymm (h e) (h e.symm)
+  intro F G e
+  have hn₀ := F.constantCoeff_nsmulSeries n
+  have hg₀ := e.invHom.zero_constantCoeff
+  -- `[n]_G(X) = e([n]_F(e⁻¹(X)))`
+  have he : G.nsmulSeries n = PowerSeries.subst
+      (PowerSeries.subst e.invHom.toPowerSeries (F.nsmulSeries n)) e.toHom.toPowerSeries := by
+    rw [← PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero' hn₀) e.invHom.hasSubst,
+      e.toHom.subst_nsmulSeries,
+      PowerSeries.subst_comp_subst_apply e.toHom.hasSubst e.invHom.hasSubst,
+      e.subst_invHom_toHom, PowerSeries.X_subst]
+  rw [he]
+  exact (PowerSeries.le_order_subst_left' hg₀).trans (PowerSeries.le_order_subst_right'
+    (PowerSeries.constantCoeff_subst_eq_zero hg₀ _ hn₀) e.toHom.zero_constantCoeff)
+
+end TauCeti
