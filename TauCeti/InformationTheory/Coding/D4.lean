@@ -184,10 +184,9 @@ theorem typeD4QuaternaryQuadraticModule_pairing [Algebra (ZMod 2) F] (hF : Nat.c
         exact mul_ne_zero (mul_ne_zero hx hy) hxy' this.symm
       have hcases : ∀ c : ZMod 2, c = 0 ∨ c = 1 := by decide
       exact (hcases _).resolve_left hne
-    have hone : ZMod.toRatAddCircle 2 1 = (((1 : ℚ) / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-      simpa using ZMod.toRatAddCircle_natCast 2 1
     simp only [hxy', ↓reduceIte]
-    rw [htr, hone, sub_self, zero_sub, neg_eq_iff_add_eq_zero, half_add_half]
+    rw [htr, ZMod.toRatAddCircle_one, Nat.cast_ofNat]
+    rw [sub_self, zero_sub, neg_eq_iff_add_eq_zero, half_add_half]
 
 /-! ## Identification with the discriminant module of `D₄` -/
 

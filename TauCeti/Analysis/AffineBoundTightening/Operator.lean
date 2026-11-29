@@ -185,6 +185,55 @@ theorem inverseHi_of_zero {A : Matrix (Fin m) (Fin n) ℝ} {q : Raw n m} {i : Fi
     (h : A i j = 0) : inverseHi A q i j = q.2 (.inl j) := by
   simp [inverseHi, h]
 
+/-- Copying the cell and row operands preserves both inverse candidates, including at zero. -/
+theorem inverseCandidates_congr
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j))
+    (hrowL : r.1 (.inr k) = q.1 (.inr i)) (hrowU : r.2 (.inr k) = q.2 (.inr i))
+    (hrestL : restLo B r k j = restLo A q i j)
+    (hrestU : restHi B r k j = restHi A q i j) :
+    inverseLo B r k j = inverseLo A q i j ∧
+      inverseHi B r k j = inverseHi A q i j := by
+  constructor
+  · simp only [inverseLo, hA, hl, hrowL, hrowU, hrestL, hrestU]
+  · simp only [inverseHi, hA, hu, hrowL, hrowU, hrestL, hrestU]
+
+/-- Reflecting the row, its omitted sums and its coefficient preserves inverse candidates. -/
+theorem inverseCandidates_neg
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = -A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j))
+    (hrowL : r.1 (.inr k) = -q.2 (.inr i))
+    (hrowU : r.2 (.inr k) = -q.1 (.inr i))
+    (hrestL : restLo B r k j = -restHi A q i j)
+    (hrestU : restHi B r k j = -restLo A q i j) :
+    inverseLo B r k j = inverseLo A q i j ∧
+      inverseHi B r k j = inverseHi A q i j := by
+  rcases lt_trichotomy (A i j) 0 with ha | ha | ha
+  · have hb : 0 < B k j := by
+      rw [hA]
+      exact neg_pos.mpr ha
+    constructor
+    · rw [inverseLo_of_pos hb, inverseLo_of_neg ha, hrowL, hrestU, hA,
+        neg_sub_neg, ← neg_sub (q.2 (.inr i)) (restLo A q i j), neg_div_neg_eq]
+    · rw [inverseHi_of_pos hb, inverseHi_of_neg ha, hrowU, hrestL, hA,
+        neg_sub_neg, ← neg_sub (q.1 (.inr i)) (restHi A q i j), neg_div_neg_eq]
+  · have hb : B k j = 0 := by simpa only [ha, neg_zero] using hA
+    constructor
+    · rw [inverseLo_of_zero hb, inverseLo_of_zero ha, hl]
+    · rw [inverseHi_of_zero hb, inverseHi_of_zero ha, hu]
+  · have hb : B k j < 0 := by
+      rw [hA]
+      exact neg_lt_zero.mpr ha
+    constructor
+    · rw [inverseLo_of_neg hb, inverseLo_of_pos ha, hrowU, hrestL, hA,
+        neg_sub_neg, ← neg_sub (q.1 (.inr i)) (restHi A q i j), neg_div_neg_eq]
+    · rw [inverseHi_of_neg hb, inverseHi_of_pos ha, hrowL, hrestU, hA,
+        neg_sub_neg, ← neg_sub (q.2 (.inr i)) (restLo A q i j), neg_div_neg_eq]
+
 /-- A variable lower endpoint dominates its lower inverse candidate exactly when it dominates the
 positive-coefficient and negative-coefficient formulas, each imposed only in its own sign branch. -/
 theorem inverseLo_le_fst_inl_iff {A : Matrix (Fin m) (Fin n) ℝ} {q : Raw n m} {i : Fin m}
