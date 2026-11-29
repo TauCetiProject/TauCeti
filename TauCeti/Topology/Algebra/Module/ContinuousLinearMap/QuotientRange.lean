@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+import Mathlib.Topology.Algebra.Module.Equiv.Prod
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 
 /-!
 # Quotient coordinates from a complementary parametrization
@@ -20,10 +24,18 @@ between fixed spaces. Ambient maps carrying one range into another induce coordi
 changes satisfying the cocycle law; ambient equivalences preserving the ranges give
 invertible changes. This is useful for local coordinates on normal bundles.
 
+When `A = T ∘L V.subtypeL` and `B = W.subtypeL` for submodules `V ≤ E` and `W ≤ F`,
+invertibility of `(T ∘L V.subtypeL).coprod W.subtypeL` yields pointwise transversality
+(`ContinuousLinearMap.disjoint_ker_of_isInvertible_comp_subtypeL_coprod`), a topological
+splitting `(V.map T).IsTopCompl W`
+(`ContinuousLinearMap.isTopCompl_map_of_isInvertible_comp_subtypeL_coprod`), and the canonical
+continuous linear equivalence `ContinuousLinearMap.restrictMapEquiv : V ≃L[R] V.map T`.
+
 The construction uses Mathlib's total continuous-linear inverse and continuous
 quotient lift. No norm, completeness, or choice of an inner product is required. The
-coordinates and their coordinate changes only need a semiring; the identification with
-the quotient needs a ring.
+coordinates, their coordinate changes, `disjoint_ker_of_isInvertible_comp_subtypeL_coprod`, and
+`restrictMapEquiv` only need a semiring; the identification with the quotient and
+`isTopCompl_map_of_isInvertible_comp_subtypeL_coprod` need a ring.
 
 Reference: J. M. Lee, *Introduction to Smooth Manifolds*, second edition,
 the normal-bundle construction preceding Theorem 6.24.
@@ -210,5 +222,107 @@ theorem isInvertible_quotientRangeCoordinate_comp
     (.refl R F) (Submodule.map_id _)
 
 end CoordinateChange
+
+section SubmoduleCoprod
+
+section Semiring
+
+variable {R E F : Type*} [Semiring R]
+  [TopologicalSpace E] [AddCommMonoid E] [Module R E]
+  [TopologicalSpace F] [AddCommMonoid F] [Module R F] [ContinuousAdd F]
+
+private theorem isInvertible_subtypeL_coprod_comp {T : E →L[R] F} {V : Submodule R E}
+    {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
+    (W.subtypeL.coprod (T ∘L V.subtypeL)).IsInvertible := by
+  rwa [← coprod_comp_prodComm _ _ _ (T ∘L V.subtypeL) W.subtypeL, isInvertible_comp_equiv]
+
+private theorem quotientRangeCoordinate_apply_comp_subtypeL {T : E →L[R] F}
+    {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (v : V) :
+    W.subtypeL.quotientRangeCoordinate (T ∘L V.subtypeL) (T v) = v :=
+  quotientRangeCoordinate_apply_right (isInvertible_subtypeL_coprod_comp hΦ) v
+
+/-- If `(T ∘L V.subtypeL).coprod W.subtypeL` is invertible, then `V` meets `ker T` trivially. -/
+theorem disjoint_ker_of_isInvertible_comp_subtypeL_coprod {T : E →L[R] F} {V : Submodule R E}
+    {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
+    Disjoint V T.ker := by
+  rw [Submodule.disjoint_def]
+  intro v hv hTv
+  have hv0 : T v = 0 := hTv
+  have h := quotientRangeCoordinate_apply_comp_subtypeL hΦ ⟨v, hv⟩
+  rw [hv0, map_zero] at h
+  exact congrArg Subtype.val h.symm
+
+/-- If `(T ∘L V.subtypeL).coprod W.subtypeL` is invertible, `T` restricts to a continuous linear
+equivalence `V ≃L[R] V.map T`. -/
+noncomputable def restrictMapEquiv {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
+    V ≃L[R] V.map (T : E →ₗ[R] F) :=
+  ({ __ := LinearEquiv.ofLeftInverse
+        (f := ((T ∘L V.subtypeL : V →L[R] F) : V →ₗ[R] F))
+        (quotientRangeCoordinate_apply_comp_subtypeL hΦ)
+     continuous_toFun := (T ∘L V.subtypeL).continuous.subtype_mk _
+     continuous_invFun :=
+       (W.subtypeL.quotientRangeCoordinate (T ∘L V.subtypeL)).continuous.comp
+         continuous_subtypeVal } :
+    V ≃L[R] LinearMap.range ((T ∘L V.subtypeL : V →L[R] F) : V →ₗ[R] F)).trans
+    (ContinuousLinearEquiv.ofEq _ _ (by simp [LinearMap.range_comp]))
+
+/-- As a continuous linear map, `restrictMapEquiv` is the restriction of `T` to `V`. -/
+theorem toContinuousLinearMap_restrictMapEquiv {T : E →L[R] F} {V : Submodule R E}
+    {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
+    (restrictMapEquiv hΦ : V →L[R] V.map (T : E →ₗ[R] F)) =
+      T.restrict (q := V.map (T : E →ₗ[R] F)) fun _ ↦ Submodule.mem_map_of_mem :=
+  (rfl)
+
+/-- `restrictMapEquiv` acts on `V` by `T`. -/
+@[simp]
+theorem coe_restrictMapEquiv_apply {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (u : V) :
+    (restrictMapEquiv hΦ u : F) = T u :=
+  (rfl)
+
+/-- Explicit formula for the inverse of `restrictMapEquiv`. -/
+theorem restrictMapEquiv_symm_apply {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (y : V.map (T : E →ₗ[R] F)) :
+    (restrictMapEquiv hΦ).symm y =
+      (((T ∘L V.subtypeL).coprod W.subtypeL).inverse (y : F)).1 := by
+  obtain ⟨v, hv, hvT⟩ := y.property
+  have hy : y = restrictMapEquiv hΦ ⟨v, hv⟩ := Subtype.ext hvT.symm
+  rw [hy, ContinuousLinearEquiv.symm_apply_apply, coe_restrictMapEquiv_apply]
+  simpa using congrArg Prod.fst (hΦ.inverse_apply_self (⟨v, hv⟩, 0)).symm
+
+/-- Applying `T` to `(restrictMapEquiv hΦ).symm y` recovers `y`. -/
+@[simp]
+theorem apply_restrictMapEquiv_symm {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (y : V.map (T : E →ₗ[R] F)) :
+    T ((restrictMapEquiv hΦ).symm y) = (y : F) := by
+  rw [← coe_restrictMapEquiv_apply hΦ, (restrictMapEquiv hΦ).apply_symm_apply]
+
+end Semiring
+
+section Ring
+
+variable {R E F : Type*} [Ring R]
+  [TopologicalSpace E] [AddCommGroup E] [Module R E]
+  [TopologicalSpace F] [AddCommGroup F] [Module R F] [ContinuousAdd F]
+
+/-- If `(T ∘L V.subtypeL).coprod W.subtypeL` is invertible, then `W` is a topological complement
+of `V.map T` in `F`. -/
+theorem isTopCompl_map_of_isInvertible_comp_subtypeL_coprod {T : E →L[R] F} {V : Submodule R E}
+    {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
+    (V.map (T : E →ₗ[R] F)).IsTopCompl W := by
+  have hBA := isInvertible_subtypeL_coprod_comp hΦ
+  have hrange : (T ∘L V.subtypeL).range = V.map (T : E →ₗ[R] F) := by
+    simp [LinearMap.range_comp]
+  have hker : (W.subtypeL.quotientRangeCoordinate (T ∘L V.subtypeL)).ker = W := by
+    simp [ker_quotientRangeCoordinate hBA]
+  exact hrange ▸ hker ▸ (T ∘L V.subtypeL).isTopCompl_range_ker_of_leftInverse
+    (W.subtypeL.quotientRangeCoordinate (T ∘L V.subtypeL))
+    (quotientRangeCoordinate_apply_comp_subtypeL hΦ)
+
+end Ring
+
+end SubmoduleCoprod
 
 end ContinuousLinearMap

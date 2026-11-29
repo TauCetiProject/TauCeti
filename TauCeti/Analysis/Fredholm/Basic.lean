@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalar
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Fredholm operators
@@ -314,24 +315,18 @@ theorem FredholmPackage.ker_quasiInverse {T : E →L[𝕜] F} (pkg : T.FredholmP
 domain projection followed by inclusion. -/
 theorem FredholmPackage.quasiInverse_comp_self {T : E →L[𝕜] F} (pkg : T.FredholmPackage) :
     pkg.quasiInverse ∘L T = pkg.decDom.X₁.subtypeL ∘L pkg.decDom.proj := by
+  rw [FredholmPackage.quasiInverse]
+  conv_lhs => rhs; rw [pkg.eq_equiv]
   ext x
-  have hT : T x = (pkg.equiv (pkg.decDom.proj x) : F) := by
-    simpa using DFunLike.congr_fun pkg.eq_equiv x
-  change ((pkg.equiv.symm (pkg.decCodom.proj (T x)) : pkg.decDom.X₁) : E) =
-    (pkg.decDom.proj x : pkg.decDom.X₁)
-  rw [hT]
   simp
 
 /-- Composing a Fredholm operator on the right with its package quasi-inverse gives the essential
 codomain projection followed by inclusion. -/
 theorem FredholmPackage.self_comp_quasiInverse {T : E →L[𝕜] F} (pkg : T.FredholmPackage) :
     T ∘L pkg.quasiInverse = pkg.decCodom.X₁.subtypeL ∘L pkg.decCodom.proj := by
+  conv_lhs => lhs; rw [pkg.eq_equiv]
+  rw [FredholmPackage.quasiInverse]
   ext y
-  have hT (x : E) : T x = (pkg.equiv (pkg.decDom.proj x) : F) := by
-    simpa using DFunLike.congr_fun pkg.eq_equiv x
-  change T ((pkg.equiv.symm (pkg.decCodom.proj y) : pkg.decDom.X₁) : E) =
-    (pkg.decCodom.proj y : pkg.decCodom.X₁)
-  rw [hT]
   simp
 
 /-- The canonical quasi-inverse of a Fredholm package has opposite Fredholm index. -/
@@ -345,17 +340,6 @@ theorem FredholmPackage.index_quasiInverse {T : E →L[𝕜] F} (pkg : T.Fredhol
     LinearEquiv.finrank_eq
       (pkg.decCodom.X₁.quotientEquivOfIsCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl.isCompl)]
   omega
-
-private theorem isStrictMap_subtypeL_comp_equiv_comp_of_isQuotientMap
-    {X Y : Type*} [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-    [AddCommGroup Y] [TopologicalSpace Y] [Module 𝕜 Y]
-    {S : Submodule 𝕜 E} (e : X ≃L[𝕜] S) {P : Y →L[𝕜] X}
-    (hP : Topology.IsQuotientMap P) :
-    Topology.IsStrictMap (S.subtypeL ∘L (e : X →L[𝕜] S) ∘L P) := by
-  simpa only [coe_comp, Submodule.coe_subtypeL, Submodule.coe_subtype,
-    ContinuousLinearEquiv.coe_coe, Function.comp_assoc] using
-    (Topology.IsEmbedding.subtypeVal.comp e.isHomeomorph.isEmbedding).isStrictMap_iff.mp
-      hP.isStrictMap
 
 /-- The canonical quasi-inverse of a Fredholm package is itself Fredholm. -/
 theorem FredholmPackage.isFredholm_quasiInverse [ContinuousSub E] [ContinuousSub F]

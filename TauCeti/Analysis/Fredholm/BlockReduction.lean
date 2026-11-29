@@ -531,7 +531,10 @@ private theorem codomTriangularEquiv_snd_mem_range_iff {T : E →L[𝕜] F}
   obtain ⟨A, hAe⟩ := hA
   let eDom := pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl
   let eCodom := pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl
-  have hM := pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T
+  have hM : (eCodom.symm : F →L[𝕜] _) ∘L T ∘L (eDom : _ →L[𝕜] E) =
+      ((pkg.topLeftBlock T).coprod (pkg.topRightBlock T)).prod
+        ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T)) :=
+    pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T
   rw [← hAe] at hM
   have hrange : eCodom.symm y ∈
       (((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).coprod (pkg.topRightBlock T)).prod
@@ -542,8 +545,8 @@ private theorem codomTriangularEquiv_snd_mem_range_iff {T : E →L[𝕜] F}
       exact ⟨eDom p, eCodom.symm.injective hp⟩
     · rintro ⟨x, rfl⟩
       refine ⟨eDom.symm x, ?_⟩
-      change eCodom.symm (T (eDom (eDom.symm x))) = eCodom.symm (T x)
-      rw [eDom.apply_symm_apply]
+      simp only [ContinuousLinearMap.coe_coe, comp_apply, ContinuousLinearEquiv.coe_coe,
+        eDom.apply_symm_apply]
   rw [← hrange, ContinuousLinearEquiv.mem_range_coprod_prod_coprod_iff]
   simp [schurComplement, ← hAe, eCodom, Submodule.prodEquivOfIsTopCompl_symm_apply]
 
@@ -735,8 +738,7 @@ theorem continuousAt_schurComplement {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) :
     ContinuousAt pkg.schurComplement T := by
   have := pkg.continuousAt_inverse_topLeftBlock hA
-  change ContinuousAt (fun S ↦ pkg.schurComplement S) T
-  simp_rw [pkg.schurComplement_def]
+  rw [funext pkg.schurComplement_def]
   fun_prop
 
 /-- The forward column-elimination equivalence `pkg.domTriangularEquiv S` depends continuously on
