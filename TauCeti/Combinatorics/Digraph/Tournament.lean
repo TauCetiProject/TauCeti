@@ -35,7 +35,8 @@ direction, so it holds for every digraph with this property.
   vertices are joined by an arc in at least one direction has a spanning path.
 * `Digraph.IsTournament.exists_isSpanningPath`: every tournament on a finite vertex type has a
   spanning path.
-* `Digraph.isTournament_lt`: an asymmetric and trichotomous relation `<` is a tournament.
+* `Digraph.isTournament_of_asymm_of_trichotomous`: a digraph with an asymmetric and trichotomous
+  adjacency relation is a tournament.
 * `Digraph.IsSpanningPath.finite`, `Digraph.not_isSpanningPath_of_infinite`: a digraph with a
   spanning path has a finite vertex type.
 * `Digraph.IsSpanningPath.length_eq`: a spanning path has one entry for each vertex.
@@ -102,10 +103,10 @@ theorem adj_iff_not_adj (hT : T.IsTournament) {u v : W} (h : u ≠ v) :
 
 end IsTournament
 
-/-- The relation `<` is a tournament when it is asymmetric and trichotomous, for example the strict
-order of a linear order. -/
-theorem isTournament_lt [LT W] [Std.Asymm (α := W) (· < ·)] [Std.Trichotomous (α := W) (· < ·)] :
-    ({ Adj := (· < ·) } : Digraph W).IsTournament where
+/-- A digraph whose adjacency relation is asymmetric and trichotomous is a tournament, for example
+the digraph of the strict order `<` of a linear order. -/
+theorem isTournament_of_asymm_of_trichotomous {T : Digraph W} [Std.Asymm T.Adj]
+    [Std.Trichotomous T.Adj] : T.IsTournament where
   asymm u v := Std.Asymm.asymm u v
   adj_or_adj u v huv :=
     or_iff_not_and_not.2 fun h => huv (Std.Trichotomous.trichotomous u v h.1 h.2)
