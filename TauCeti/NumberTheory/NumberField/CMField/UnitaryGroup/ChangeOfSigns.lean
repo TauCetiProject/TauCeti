@@ -84,7 +84,7 @@ theorem IsEllipticSimilitude.exists_sign_dvd (h : y.IsEllipticSimilitude β ν)
   have : Fact (Irreducible P) := ⟨h.irreducible_charpoly⟩
   have : IsCMField (AdjoinRoot P) := AdjoinRoot.isCMField h.star_mul_self_of_mem_roots
   set r : InfinitePlace E → n → ℂ := fun w ↦ (P.map (Φ.embedding w)).rootEnumeration ℂ n
-  have hr (w : InfinitePlace E) (i : n) : P.eval₂ (Φ.embedding w) (r w i) = 0 :=
+  have hr (w i) : P.eval₂ (Φ.embedding w) (r w i) = 0 :=
     eval₂_charpoly_rootEnumeration_charpoly_map (IsAlgClosed.splits _) i
   -- The embeddings `ψ w i` of `L = E[X]/(P)` over `Φ_w` sending `X` to the `i`-th root.
   let ψ (w : InfinitePlace E) (i : n) : AdjoinRoot P →+* ℂ := AdjoinRoot.lift _ _ (hr w i)
@@ -107,22 +107,20 @@ theorem IsEllipticSimilitude.exists_sign_dvd (h : y.IsEllipticSimilitude β ν)
     TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one s hs
   obtain ⟨δ, hδ⟩ := AdjoinRoot.mk_surjective (a : AdjoinRoot P)
   obtain ⟨c, hc⟩ := AdjoinRoot.mk_surjective (star (AdjoinRoot.root P))
-  obtain ⟨g, hg⟩ := AdjoinRoot.aeval_finiteAdele_surjective (P := P)
-    ((z⁻¹ : (𝔸ᶠ[AdjoinRoot P])ˣ) : 𝔸ᶠ[AdjoinRoot P])
+  obtain ⟨g, hg⟩ := AdjoinRoot.aeval_finiteAdele_surjective (P := P) (↑z⁻¹ : 𝔸ᶠ[AdjoinRoot P])
   refine ⟨δ, c, g, fun w i ↦ ?_, fun ν' hν' ↦ ?_, ?_⟩
   · -- `δ^{Φ_w}(r_{w,i}) = ψ w i a`, which is real of sign `η w i`.
     have hval : (δ.map (Φ.embedding w)).eval (r w i) = ψ w i a := by
       rw [← hδ, AdjoinRoot.lift_mk, eval_map]
     obtain ⟨him, hsign⟩ := ha (ψ w i)
-    rw [hs_eq] at hsign
     set x := ψ w i a
     have hx : x = (x.re : ℂ) := Complex.ext rfl (by simp [him])
-    have hx0 : x ≠ 0 := (_root_.map_ne_zero (ψ w i)).2 a.ne_zero
-    have hre : x.re ≠ 0 := fun h0 ↦ hx0 (by rw [hx, h0, Complex.ofReal_zero])
+    have hre : x.re ≠ 0 := fun h0 ↦ (_root_.map_ne_zero (ψ w i)).2 a.ne_zero
+      (hx.trans (by rw [h0, Complex.ofReal_zero]))
     have hcast : ((SignType.sign x.re : SignType) : ℂ) = ((SignType.sign x.re : ℝ) : ℂ) := by
       cases SignType.sign x.re <;> simp
-    rw [hval, hx, ← hsign, hcast, ← Complex.ofReal_mul, sign_mul_self, Complex.zero_lt_real]
-    exact abs_pos.2 hre
+    rw [hval, hx, ← hs_eq, ← hsign, hcast, ← Complex.ofReal_mul, sign_mul_self]
+    exact Complex.zero_lt_real.2 (abs_pos.2 hre)
   · -- `X * conj X = ν'` in `L`.
     rw [← AdjoinRoot.mk_eq_zero, map_sub, map_mul, AdjoinRoot.mk_X, hc, AdjoinRoot.mk_C,
       map_ratCast, mul_comm, AdjoinRoot.star_root_mul_root hν', sub_self]
