@@ -141,7 +141,7 @@ def productRightCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
       (fun _ hp _ ht ↦ smul_mem_tensorCone hcone₁ hcone₂ hp ht)
       (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
       (fun x hx _ hη ↦ adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone (hopp x hx) hη) ∘L
-    tensorProductRightCLM (coe_prodOpens Ω) (mapsTo_prodL2Opens Ω) hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂
+    tensorProductRightCLM (Opens.coe_prod Ω Ω) (mapsTo_prodL2Opens Ω) hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂
       hΓ₂0 v
 
 @[simp]
@@ -156,7 +156,7 @@ theorem toDistribution_productRightCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}�
         (noOppositeCovectorsOn_toDistribution hopp u v) := by
   simp only [productRightCLM, ContinuousLinearMap.comp_apply, toDistribution_inclusionCLM,
     toDistribution_pullbackCLM, toDistribution_tensorProductRightCLM]
-  exact Distribution.pullback_diagonal_transportCLM_tensorProduct_eq_product (coe_prodOpens Ω)
+  exact Distribution.pullback_diagonal_transportCLM_tensorProduct_eq_product (Opens.coe_prod Ω Ω)
     (mapsTo_prodL2Opens Ω) _ (mapsTo_diagonal_prodL2Opens Ω)
 
 /-- **Continuity of the product in the second factor.** Under the hypotheses of

@@ -34,6 +34,8 @@ along an ultrafilter. Since `Γ₁` and `Γ₂` are closed cones, `a` and `b` ar
 * `TauCeti.productCone`: the cone `Γ₁ + Γ₂`, with `mem_productCone`, `productCone_mono`,
   `productCone_comm`, the cone properties `ne_zero_of_mem_productCone` and
   `smul_mem_productCone`, and its closedness `isOpen_diff_productCone`.
+* `TauCeti.add_ne_zero_of_eq_zero_or_mem`: a sum of two frequencies, each `0` or in its cone and
+  not both `0`, is nonzero when the cones have no opposite covectors.
 * `Distribution.waveFrontSet_product_subset_productCone`: Hörmander's bound for the wave front set
   of the product, with the fixed cone `Γ₁ + Γ₂`.
 
@@ -100,6 +102,18 @@ theorem smul_mem_productCone [Module ℝ E]
   exact ⟨smul_ne_zero ht.ne' h0, t • ξ, t • η, smul_eq_zero_or_mem hcone₁ hξ ht,
     smul_eq_zero_or_mem hcone₂ hη ht, by rw [← smul_add, hξη]⟩
 
+/-- If no covector of `Γ₁` is opposite to a covector of `Γ₂` at `x`, and `a` and `b` are `0` or
+frequencies of `Γ₁` and `Γ₂` at `x`, not both `0`, then `a + b ≠ 0`. -/
+theorem add_ne_zero_of_eq_zero_or_mem {G : Type*} [AddGroup G] {Γ₁ Γ₂ : Set (G × G)} {x a b : G}
+    (hopp : ∀ ξ, (x, ξ) ∈ Γ₁ → (x, -ξ) ∉ Γ₂) (ha : a = 0 ∨ (x, a) ∈ Γ₁)
+    (hb : b = 0 ∨ (x, b) ∈ Γ₂) (hab : (a, b) ≠ 0) : a + b ≠ 0 := by
+  intro h
+  obtain rfl : b = -a := eq_neg_of_add_eq_zero_right h
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact hab (by simp)
+  exact hopp a (ha.resolve_left ha0) (hb.resolve_left (neg_ne_zero.2 ha0))
+
 /-- If `a i` is `0` or a frequency of `Γ` at `x i`, and `(x i, a i)` tends to `(x₀, a₀)` with
 `x₀ ∈ Ω`, then `a₀` is `0` or a frequency of `Γ` at `x₀`, when `Γ` is closed in
 `Ω × (E \ {0})`. -/
@@ -134,25 +148,21 @@ private theorem mem_productCone_of_tendsto [NormedSpace ℝ E] {Ω : Set E}
     (hmem.mono fun _ h ↦ h.2)
   have hσ : Tendsto (fun i ↦ (w i).1 + (w i).2) l (𝓝 (c.1 + c.2)) :=
     ((continuous_fst.add continuous_snd).tendsto c).comp hw
-  by_cases hsum : c.1 + c.2 = 0
-  · -- Opposite components of `c` are excluded by the hypothesis on `Γ₁` and `Γ₂`.
-    exfalso
-    have h₂ : c.2 = -c.1 := eq_neg_of_add_eq_zero_right hsum
-    have h₁ : c.1 ≠ 0 := fun h ↦ hc (Prod.ext h (by rw [h₂, h, neg_zero, Prod.snd_zero]))
-    exact hopp x₀ hx₀ c.1 (hc₁.resolve_left h₁) (h₂ ▸ hc₂.resolve_left (h₂ ▸ neg_ne_zero.2 h₁))
-  · -- Otherwise `s i = ‖s i • σ i‖ / ‖σ i‖` converges to `s₀ = ‖ζ₀‖ / ‖c.1 + c.2‖ > 0`.
-    have heq : ∀ᶠ i in l, (‖s i • ((w i).1 + (w i).2)‖ / ‖(w i).1 + (w i).2‖) •
-        ((w i).1 + (w i).2) = s i • ((w i).1 + (w i).2) :=
-      (hs.and (hσ.eventually_ne hsum)).mono fun i ⟨hsi, hσi⟩ ↦ by
-        rw [norm_smul, Real.norm_of_nonneg hsi.le, mul_div_cancel_right₀ _ (norm_ne_zero_iff.2 hσi)]
-    have hζ : ζ₀ = (‖ζ₀‖ / ‖c.1 + c.2‖) • (c.1 + c.2) :=
-      tendsto_nhds_unique hsw
-        (((hsw.norm.div hσ.norm (norm_ne_zero_iff.2 hsum)).smul hσ).congr' heq)
-    have hs₀ : 0 < ‖ζ₀‖ / ‖c.1 + c.2‖ := div_pos (norm_pos_iff.2 hζ₀) (norm_pos_iff.2 hsum)
-    refine ⟨hζ₀, (‖ζ₀‖ / ‖c.1 + c.2‖) • c.1, (‖ζ₀‖ / ‖c.1 + c.2‖) • c.2, ?_, ?_,
-      by rw [← smul_add, ← hζ]⟩
-    · exact smul_eq_zero_or_mem hcone₁ hc₁ hs₀
-    · exact smul_eq_zero_or_mem hcone₂ hc₂ hs₀
+  -- Opposite components of `c` are excluded, so `s i = ‖s i • σ i‖ / ‖σ i‖` converges to
+  -- `s₀ = ‖ζ₀‖ / ‖c.1 + c.2‖ > 0`.
+  have hsum : c.1 + c.2 ≠ 0 := add_ne_zero_of_eq_zero_or_mem (hopp x₀ hx₀) hc₁ hc₂ hc
+  have heq : ∀ᶠ i in l, (‖s i • ((w i).1 + (w i).2)‖ / ‖(w i).1 + (w i).2‖) •
+      ((w i).1 + (w i).2) = s i • ((w i).1 + (w i).2) :=
+    (hs.and (hσ.eventually_ne hsum)).mono fun i ⟨hsi, hσi⟩ ↦ by
+      rw [norm_smul, Real.norm_of_nonneg hsi.le, mul_div_cancel_right₀ _ (norm_ne_zero_iff.2 hσi)]
+  have hζ : ζ₀ = (‖ζ₀‖ / ‖c.1 + c.2‖) • (c.1 + c.2) :=
+    tendsto_nhds_unique hsw
+      (((hsw.norm.div hσ.norm (norm_ne_zero_iff.2 hsum)).smul hσ).congr' heq)
+  have hs₀ : 0 < ‖ζ₀‖ / ‖c.1 + c.2‖ := div_pos (norm_pos_iff.2 hζ₀) (norm_pos_iff.2 hsum)
+  refine ⟨hζ₀, (‖ζ₀‖ / ‖c.1 + c.2‖) • c.1, (‖ζ₀‖ / ‖c.1 + c.2‖) • c.2, ?_, ?_,
+    by rw [← smul_add, ← hζ]⟩
+  · exact smul_eq_zero_or_mem hcone₁ hc₁ hs₀
+  · exact smul_eq_zero_or_mem hcone₂ hc₂ hs₀
 
 /-- **The product cone is closed.** If `Γ₁` and `Γ₂` are cones closed in `Ω × (E \ {0})` without
 opposite covectors at any point of the open set `Ω`, then `productCone Γ₁ Γ₂` is closed in

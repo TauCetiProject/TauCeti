@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.SmoothMap
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product
+public import TauCeti.Analysis.Distribution.WaveFrontSet.Product.Cone
 public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
+public import TauCeti.Topology.Sets.Opens.Prod
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
@@ -63,8 +65,9 @@ inversion again, hence the product integral above.
 
 ## Main declarations
 
-* `TauCeti.prodOpens`, `TauCeti.prodL2Opens`: the open set `Ω ×ˢ Ω`, in `E × E` and in
-  `WithLp 2 (E × E)`, with `TauCeti.mapsTo_prodL2Opens` and `TauCeti.mapsTo_diagonal_prodL2Opens`.
+* `TauCeti.prodL2Opens`: the open set `Ω ×ˢ Ω` in `WithLp 2 (E × E)`, with
+  `TauCeti.mapsTo_prodL2Opens` (to `TopologicalSpace.Opens.prod Ω Ω` in `E × E`) and
+  `TauCeti.mapsTo_diagonal_prodL2Opens`.
 * `TauCeti.adjoint_fderiv_diagonal_apply`: the transpose of the derivative of the diagonal is
   `(ξ, η) ↦ ξ + η`.
 * `TauCeti.adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone`: if no covector of `Γ₁` is
@@ -96,19 +99,6 @@ open scoped Distributions Topology FourierTransform RealInnerProductSpace ContDi
 
 namespace TauCeti
 
-section Opens
-
-variable {X : Type*} [TopologicalSpace X]
-
-/-- The open set `Ω ×ˢ Ω` of `X × X`, on which the tensor product of distributions on `Ω` lives. -/
-abbrev prodOpens (Ω : Opens X) : Opens (X × X) :=
-  ⟨(Ω : Set X) ×ˢ (Ω : Set X), Ω.isOpen.prod Ω.isOpen⟩
-
-theorem coe_prodOpens (Ω : Opens X) : (prodOpens Ω : Set (X × X)) = (Ω : Set X) ×ˢ (Ω : Set X) :=
-  rfl
-
-end Opens
-
 variable {E : Type*} [NormedAddCommGroup E]
 
 section L2
@@ -125,9 +115,9 @@ theorem coe_prodL2Opens (Ω : Opens E) :
       prodContinuousLinearEquiv 2 ℝ E E ⁻¹' ((Ω : Set E) ×ˢ (Ω : Set E)) :=
   rfl
 
-/-- `WithLp 2 (E × E) ≃ E × E` maps `prodL2Opens Ω` to `prodOpens Ω`. -/
+/-- `WithLp 2 (E × E) ≃ E × E` maps `prodL2Opens Ω` to `Ω.prod Ω`. -/
 theorem mapsTo_prodL2Opens (Ω : Opens E) :
-    MapsTo (prodContinuousLinearEquiv 2 ℝ E E) (prodL2Opens Ω) (prodOpens Ω) :=
+    MapsTo (prodContinuousLinearEquiv 2 ℝ E E) (prodL2Opens Ω) (Ω.prod Ω) :=
   fun _ hq ↦ hq
 
 /-- The diagonal `x ↦ (x, x)` maps `Ω` to `prodL2Opens Ω`. -/
@@ -151,14 +141,11 @@ theorem adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone {Γ₁ Γ₂ : S
     (hopp : ∀ ξ, (x, ξ) ∈ Γ₁ → (x, -ξ) ∉ Γ₂) {η : WithLp 2 (E × E)}
     (hη : (toLp 2 (x, x), η) ∈ tensorCone Γ₁ Γ₂) :
     (fderiv ℝ (fun x : E ↦ toLp 2 (x, x)) x).adjoint η ≠ 0 := by
-  intro h0
   obtain ⟨hη0, h₁, h₂⟩ := mem_tensorCone.1 hη
-  rw [adjoint_fderiv_diagonal_apply] at h0
-  have hsnd : η.snd = -η.fst := eq_neg_of_add_eq_zero_right h0
-  have hfst : η.fst ≠ 0 := fun hf ↦ hη0 (ofLp_injective 2 (by ext <;> simp [hf, hsnd]))
   simp only [toLp_fst, toLp_snd] at h₁ h₂
-  exact hopp η.fst (h₁.resolve_left hfst)
-    (hsnd ▸ h₂.resolve_left (by rw [hsnd]; exact neg_ne_zero.2 hfst))
+  rw [adjoint_fderiv_diagonal_apply]
+  exact add_ne_zero_of_eq_zero_or_mem hopp h₁ h₂
+    fun h ↦ hη0 (ofLp_injective 2 (h.trans (ofLp_zero 2).symm))
 
 end TauCeti
 
