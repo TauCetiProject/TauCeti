@@ -126,6 +126,21 @@ noncomputable abbrev smallEtalePushforward (f : X ⟶ Y) (A : Type*) [Category* 
     Sheaf (smallEtaleTopology X) A ⥤ Sheaf (smallEtaleTopology Y) A :=
   f.smallEtaleBaseChange.sheafPushforwardContinuous A (smallEtaleTopology Y) (smallEtaleTopology X)
 
+/-- Sections of small étale direct image on an étale neighbourhood are
+sections on the base-changed neighbourhood. -/
+noncomputable def smallEtalePushforwardCompSectionsIso (f : X ⟶ Y)
+    (A : Type*) [Category* A] (V : Y.Etale) :
+    f.smallEtalePushforward A ⋙ (sheafSections (smallEtaleTopology Y) A).obj (Opposite.op V) ≅
+      (sheafSections (smallEtaleTopology X) A).obj (Opposite.op (f.smallEtaleBaseChange.obj V)) :=
+  Functor.isoWhiskerLeft _ (sheafSectionsNatIsoEvaluation (smallEtaleTopology Y) A) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (f.smallEtaleBaseChange.sheafPushforwardContinuousCompSheafToPresheafIso
+      A (smallEtaleTopology Y) (smallEtaleTopology X)) _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (whiskeringLeftCompEvaluation
+      f.smallEtaleBaseChange.op (Opposite.op V)) ≪≫
+    (sheafSectionsNatIsoEvaluation (smallEtaleTopology X) A).symm
+
 /-- Direct image of small étale sheaves along `𝟙 X` identifies with the identity functor. -/
 noncomputable abbrev smallEtalePushforwardId (X : Scheme.{u}) (A : Type*) [Category* A] :
     smallEtalePushforward (𝟙 X) A ≅ 𝟭 (Sheaf (smallEtaleTopology X) A) :=

@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Henselian
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.CategoryTheory.Abelian.RightDerived
 public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.RingTheory.Henselian.Strict
 
 import Mathlib.CategoryTheory.Sites.Point.Skyscraper
+import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 
 /-!
 # Étale stalks over a strictly henselian local ring
@@ -28,6 +30,7 @@ derived degrees.
 * CommRingCat.existsUnique_lift_localClosedPoint gives the section through a
   residue-field point, already over a henselian local base.
 * CommRingCat.localClosedPointSheafFiberIso identifies sections with the stalk.
+* CommRingCat.smallEtalePushforwardLocalClosedPointStalkIso computes direct-image stalks.
 * CommRingCat.isZero_rightDerived_sheafSections_localClosedPoint_succ gives vanishing.
 
 ## References
@@ -85,7 +88,7 @@ private theorem isIso_toPresheafFiber_localClosedPoint (P : (Spec R).Etaleᵒᵖ
       ⟨(existsUnique_map_localClosedPointFiber R e.obj e.val).exists.choose,
         (existsUnique_map_localClosedPointFiber R e.obj e.val).exists.choose_spec⟩)
     (fun e f ↦ by
-      ext
+      apply Functor.Elements.hom_ext
       exact (existsUnique_map_localClosedPointFiber R e.obj e.val).unique f.map_val
         (existsUnique_map_localClosedPointFiber R e.obj e.val).exists.choose_spec)
   exact (colimit.isColimit _).isIso_ι_app_of_isTerminal _ h.op
@@ -132,6 +135,22 @@ theorem localClosedPointSheafFiberIso_hom_app
     Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
     localClosedPointPresheafFiberIso_hom_app]
   rfl
+
+/-- At the geometric closed point of a strictly henselian local base, the stalk of
+small étale direct image is naturally isomorphic to global sections on the source. -/
+noncomputable def smallEtalePushforwardLocalClosedPointStalkIso {X : Scheme.{u}} (f : X ⟶ Spec R) :
+    f.smallEtalePushforward A ⋙ (R.localClosedPointEtalePoint).sheafFiber ≅
+      (sheafSections (smallEtaleTopology X) A).obj (op (Etale.mk (𝟙 X))) := by
+  let V := Etale.mk (𝟙 (Spec R))
+  have : IsIso V.hom := (inferInstance : IsIso (𝟙 (Spec R)))
+  have hIso : IsIso (f.smallEtaleBaseChange.obj V).hom :=
+    (f.isPullback_smallEtaleBaseChange_obj V).isIso_snd_of_isIso
+  let e : f.smallEtaleBaseChange.obj V ≅ Etale.mk (𝟙 X) :=
+    MorphismProperty.Over.isoMk (@asIso _ _ _ _ (f.smallEtaleBaseChange.obj V).hom hIso)
+      (Category.comp_id _)
+  exact Functor.isoWhiskerLeft _ (R.localClosedPointSheafFiberIso A).symm ≪≫
+    f.smallEtalePushforwardCompSectionsIso A V ≪≫
+      (sheafSections (smallEtaleTopology X) A).mapIso e.symm.op
 
 /-- Global sections on the small étale site of a strictly henselian local spectrum are exact
 for abelian sheaves. The section functor already preserves limits. -/

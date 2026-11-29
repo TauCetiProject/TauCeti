@@ -8,12 +8,10 @@ module
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Sites.Etale.DisjointCover
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.StrictlyHenselian
 public import TauCeti.RingTheory.Henselian.FiniteDecomposition
 import Mathlib.CategoryTheory.Abelian.Exact
-import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
+import TauCeti.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
 # Exact sections over a strictly henselian local base
@@ -29,30 +27,22 @@ See [Stacks Project, Proposition 59.55.2](https://stacks.math.columbia.edu/tag/0
 
 public noncomputable section
 
-open AlgebraicGeometry CategoryTheory Limits Opposite
+open AlgebraicGeometry Scheme CategoryTheory Limits Opposite
 
-namespace AlgebraicGeometry.Scheme.Etale
+namespace CommRingCat
 
 universe u v
 
 private abbrev terminalSections (S : Scheme.{u}) (A : Type*) [Category* A] :=
   (sheafSections (smallEtaleTopology S) A).obj (op (Etale.mk (𝟙 S)))
 
-private theorem preservesFiniteColimitsOfLimit {B D I : Type*}
-    [Category* B] [Category* D] [Category* I]
-    [HasLimitsOfShape I D] [HasExactLimitsOfShape I D]
-    {K : I ⥤ B ⥤ D} {t : Cone K} (ht : IsLimit t)
-    (h : ∀ i, PreservesFiniteColimits (K.obj i)) : PreservesFiniteColimits t.pt := by
-  have : PreservesFiniteColimits K.flip := preservesFiniteColimits_of_evaluation _ h
-  let e := ht.conePointUniqueUpToIso (limit.isLimit K) ≪≫ limitIsoFlipCompLim K
-  exact preservesFiniteColimits_of_natIso e.symm
-
 private theorem preservesFiniteColimits_terminalSections_of_iso {S T : Scheme.{u}}
     (j : T ⟶ S) [IsIso j] (A : Type*) [Category* A]
     [PreservesFiniteColimits (terminalSections T A)] :
     PreservesFiniteColimits (terminalSections S A) := by
+  let eScheme : T ≅ S := asIso j
   let e : Etale.mk j ≅ Etale.mk (𝟙 S) :=
-    MorphismProperty.Over.isoMk (show T ≅ S from asIso j) (Category.comp_id j)
+    MorphismProperty.Over.isoMk eScheme (Category.comp_id j)
   exact preservesFiniteColimits_of_natIso
     (j.smallEtalePullbackCompSectionsIso A ≪≫ (sheafSections _ A).mapIso e.symm.op)
 
@@ -60,7 +50,7 @@ private theorem preservesFiniteColimits_terminalSections_specPi
     {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
     [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)] :
     PreservesFiniteColimits (terminalSections (Spec (.of (∀ i, R i))) AddCommGrpCat.{max u v}) := by
-  refine preservesFiniteColimitsOfLimit (isLimitSheafSectionsSpecPi R) ?_
+  refine (Scheme.Etale.isLimitSheafSectionsSpecPi R).preservesFiniteColimits ?_
   intro i
   let j := Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i.as))
   have : Etale j := (Etale.mk (Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i.as)))).prop
@@ -104,40 +94,19 @@ theorem preservesFiniteColimits_terminalSections_of_finite_toSpec
     preservesFiniteColimits_terminalSections_of_finite R Γ(X, ⊤)
   exact preservesFiniteColimits_terminalSections_of_iso X.isoSpec.inv _
 
-end AlgebraicGeometry.Scheme.Etale
+end CommRingCat
 
 namespace AlgebraicGeometry.Scheme.Hom
-
-/-- At the geometric closed point of a strictly henselian local base, the stalk of
-small étale direct image is naturally isomorphic to global sections on the source. -/
-def smallEtalePushforwardLocalClosedPointStalkIso (R : CommRingCat.{u})
-    [TauCeti.IsStrictlyHenselianLocalRing R] {X : Scheme.{u}} (f : X ⟶ Spec R)
-    (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A] :
-    f.smallEtalePushforward A ⋙ (R.localClosedPointEtalePoint).sheafFiber ≅
-      (sheafSections (smallEtaleTopology X) A).obj (op (Etale.mk (𝟙 X))) := by
-  let V := Etale.mk (𝟙 (Spec R))
-  have : IsIso V.hom := (inferInstance : IsIso (𝟙 (Spec R)))
-  have hIso : IsIso (f.smallEtaleBaseChange.obj V).hom :=
-    (f.isPullback_smallEtaleBaseChange_obj V).isIso_snd_of_isIso
-  let e : f.smallEtaleBaseChange.obj V ≅ Etale.mk (𝟙 X) :=
-    MorphismProperty.Over.isoMk (@asIso _ _ _ _ (f.smallEtaleBaseChange.obj V).hom hIso)
-      (Category.comp_id _)
-  let h : f.smallEtalePushforward A ⋙
-      (sheafSections (smallEtaleTopology (Spec R)) A).obj (op (Etale.mk (𝟙 (Spec R)))) ≅
-      (sheafSections (smallEtaleTopology X) A).obj
-        (op (f.smallEtaleBaseChange.obj (Etale.mk (𝟙 (Spec R))))) := Iso.refl _
-  exact Functor.isoWhiskerLeft _ (R.localClosedPointSheafFiberIso A).symm ≪≫
-    h ≪≫ (sheafSections (smallEtaleTopology X) A).mapIso e.symm.op
 
 /-- For a finite map to a strictly henselian local spectrum, the closed geometric stalk
 of small étale direct image preserves finite colimits of abelian sheaves. -/
 theorem preservesFiniteColimits_smallEtalePushforwardLocalClosedPointStalk
-    (R : CommRingCat.{u}) [TauCeti.IsStrictlyHenselianLocalRing R]
+    {R : CommRingCat.{u}} [TauCeti.IsStrictlyHenselianLocalRing R]
     {X : Scheme.{u}} (f : X ⟶ Spec R) [IsFinite f] :
     PreservesFiniteColimits (f.smallEtalePushforward AddCommGrpCat.{max u v} ⋙
       (R.localClosedPointEtalePoint).sheafFiber) := by
-  let := Etale.preservesFiniteColimits_terminalSections_of_finite_toSpec.{u, v} R f
+  let := CommRingCat.preservesFiniteColimits_terminalSections_of_finite_toSpec.{u, v} R f
   exact preservesFiniteColimits_of_natIso
-    (smallEtalePushforwardLocalClosedPointStalkIso R f AddCommGrpCat.{max u v}).symm
+    (R.smallEtalePushforwardLocalClosedPointStalkIso AddCommGrpCat.{max u v} f).symm
 
 end AlgebraicGeometry.Scheme.Hom
