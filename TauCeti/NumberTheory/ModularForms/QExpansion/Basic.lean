@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
-public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Topology.LimUnder
 
@@ -129,14 +128,6 @@ lemma UpperHalfPlane.hasFPowerSeriesAt_cuspFunction {f : ℍ → ℂ}
     HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ fun m ↦ (qExpansion h f).coeff m) 0 := by
   simpa [_root_.UpperHalfPlane.qExpansion_coeff, div_eq_mul_inv, mul_comm]
     using hfanalytic.hasFPowerSeriesAt
-
-/-- When a cusp function is analytic at zero, its Taylor series is the `q`-expansion. -/
-theorem UpperHalfPlane.qExpansion_eq_taylorSeries {f : ℍ → ℂ}
-    (hf : AnalyticAt ℂ (cuspFunction h f) 0) :
-    qExpansion h f = taylorSeries (cuspFunction h f) 0 := by
-  ext n
-  rw [(hasFPowerSeriesAt_cuspFunction hf).coeff_taylorSeries]
-  simp
 
 /-- **Uniqueness of `q`-expansion coefficients, for a raw function on `ℍ`.** If `f` is given by
 a convergent expansion `f τ = ∑' m, c m * 𝕢 h τ ^ m` and its cusp function is analytic at `0`,

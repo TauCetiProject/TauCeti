@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.Analysis.Analytic.Order
+public import TauCeti.Analysis.Analytic.TaylorSeries
 
 /-!
 # Analytic order and q-expansion order
@@ -39,6 +40,14 @@ open scoped Manifold
 namespace TauCeti
 
 variable {h : ℝ}
+
+/-- When a cusp function is analytic at zero, its Taylor series is the `q`-expansion. -/
+theorem UpperHalfPlane.qExpansion_eq_taylorSeries {f : ℍ → ℂ}
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) :
+    qExpansion h f = taylorSeries (cuspFunction h f) 0 := by
+  ext n
+  rw [_root_.UpperHalfPlane.qExpansion_coeff, ← hf.factorial_smul_coeff_taylorSeries, nsmul_eq_mul,
+    inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
 
 /-- The order of the `q`-expansion equals the analytic order of the `cuspFunction` at `0`. -/
 lemma qExpansion_order_eq_analyticOrderAt_cuspFunction {f : ℍ → ℂ}

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
+import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.Analysis.Meromorphic.LaurentSeries
 
 /-!
@@ -53,9 +53,9 @@ theorem meromorphicOrderAt_cuspExtension_eq_orderTop_laurentQExpansion
     rw [coordinate_zpow_eq_mk, ← mk_mul, mk_eq_mk_iff]
     exact hshift.mono fun q hq ↦ by simpa only [Pi.mul_apply, sub_zero] using hq
   have hTaylor : twistedQExpansion D k f = taylorSeries (twistedExtension D k f) 0 := by
-    ext n
-    rw [twistedQExpansion_coeff, ← han.factorial_smul_coeff_taylorSeries, nsmul_eq_mul,
-      inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
+    rw [twistedQExpansion_def, twistedExtension_def, cuspExtension_def]
+    exact TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries
+      (by simpa only [twistedExtension_def, cuspExtension_def] using han)
   have hexp : laurentSeries 0 (mk (cuspExtension D f) hf) = laurentQExpansion D k f := by
     rw [hrep, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
       laurentSeries_mk_of_analyticAt han, laurentQExpansion_def, hTaylor]

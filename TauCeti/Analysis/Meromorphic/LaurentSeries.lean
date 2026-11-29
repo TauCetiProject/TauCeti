@@ -318,17 +318,15 @@ theorem coeff_laurentSeries_neg (φ : meromorphicGerms 𝕜 a) {k : ℕ} (hk : k
   simp only [Nat.castOrderEmbedding_apply] at hm
   omega
 
-/-- The coefficient of degree `k + 1` in the principal part of a product is a finite convolution.
-The summation limits use the first nonzero exponents of the two germs, with default exponent
-zero for a zero germ. -/
-theorem coeff_principalPart_mul (φ ψ : meromorphicGerms 𝕜 a) (k : ℕ) :
+/-- The coefficient of degree `k + 1` in the principal part of a product is the finite
+convolution in Laurent degree `-(k + 1)` over the interval given by bounds on the germ orders. -/
+theorem coeff_principalPart_mul {φ ψ : meromorphicGerms 𝕜 a} {l r : ℤ}
+    (hl : (l : WithTop ℤ) ≤ order φ) (hr : (r : WithTop ℤ) ≤ order ψ) (k : ℕ) :
     (principalPart (φ * ψ)).coeff (k + 1) =
-      ∑ i ∈ Finset.Icc (order φ).untop₀ (-(↑(k + 1) : ℤ) - (order ψ).untop₀),
+      ∑ i ∈ Finset.Icc l (-(↑(k + 1) : ℤ) - r),
         (laurentSeries a φ).coeff i * (laurentSeries a ψ).coeff (-(↑(k + 1) : ℤ) - i) := by
-  have hbound (x : WithTop ℤ) : (x.untop₀ : WithTop ℤ) ≤ x := by
-    simpa only [WithTop.untop₀] using WithTop.coe_untopD_le x 0
   rw [← coeff_laurentSeries_neg _ (Nat.succ_ne_zero k)]
-  exact coeff_laurentSeries_mul_eq_sum (hbound (order φ)) (hbound (order ψ)) _
+  exact coeff_laurentSeries_mul_eq_sum hl hr _
 
 /-- **Nonnegative Laurent coefficients.** If `g` is analytic at `a` and represents the regular
 part `φ - P((z - a)⁻¹)` of a meromorphic germ `φ` with principal part `P`, then the coefficient of

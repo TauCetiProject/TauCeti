@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.LaurentSeries.Ramified
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Meromorphic.LaurentSeries
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
-import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Laurent `q`-expansions of functions meromorphic at `i∞`
@@ -312,16 +311,13 @@ theorem orderTop_laurentQExpansion (hf : MeromorphicAt (cuspFunction h f) 0) :
   have hrep : cuspFunction h f =ᶠ[𝓝[≠] 0] fun q ↦ (q ^ k)⁻¹ * cuspFunction h g q := by
     filter_upwards [cuspFunction_qParam_pow_mul_eventuallyEq hh k f, self_mem_nhdsWithin]
       with q hq (hq0 : q ≠ 0)
-    rw [show cuspFunction h g q = q ^ k * cuspFunction h f q from hq,
-      inv_mul_cancel_left₀ (pow_ne_zero k hq0)]
-  have hTaylor : qExpansion h g = taylorSeries (cuspFunction h g) 0 := by
-    ext n
-    rw [qExpansion_coeff, ← han.factorial_smul_coeff_taylorSeries, nsmul_eq_mul,
-      inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
+    dsimp only [g]
+    rw [hq, inv_mul_cancel_left₀ (pow_ne_zero k hq0)]
   have hexp : laurentSeries 0 (mk (cuspFunction h f) hf) = laurentQExpansion h f := by
     rw [laurentSeries_eq han (N := k) (by
       rw [meromorphicGerms.coe_mk, Germ.coe_eq]
-      simpa only [sub_zero] using hrep), laurentQExpansion, hTaylor]
+      simpa only [sub_zero] using hrep), laurentQExpansion,
+      TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries han]
   rw [← hexp, orderTop_laurentSeries, order_mk]
 
 /-- **Uniqueness of the Laurent `q`-expansion.** The Laurent `q`-expansion vanishes exactly when
