@@ -251,7 +251,7 @@ theorem uOperator_apply_mem_subrepresentation (W : Subrepresentation ρ) (t : G)
     (hv : v ∈ W) :
     ρ.uOperator C hC t v ∈ W := by
   rw [uOperator_apply]
-  exact smoothAverage_apply_mem (ρ.comp C.subtype) hC
-    ⟨W.toSubmodule, fun k _ h ↦ W.apply_mem_toSubmodule k h⟩ (W.apply_mem_toSubmodule t hv)
+  exact smoothAverage_apply_mem (ρ.comp C.subtype) hC (W.res C.subtype)
+    (W.apply_mem_toSubmodule t hv)
 
 end Representation
