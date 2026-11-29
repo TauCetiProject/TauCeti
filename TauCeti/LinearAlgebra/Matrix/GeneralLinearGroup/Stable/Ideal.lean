@@ -262,19 +262,6 @@ theorem relativeElementarySubgroup_eq_map_normalClosure :
 
 /-! ### The relative Whitehead lemma -/
 
-/-- A map from matrices to a group carrying sums to products sends a matrix into a subgroup `H`
-when it sends each single-entry part `single a b (X a b)` of the matrix into `H`. -/
-private theorem mem_of_forall_single_mem {G : Type*} [Group G] {H : Subgroup G} {m k : Type*}
-    [Finite m] [DecidableEq m] [Finite k] [DecidableEq k] {φ : Matrix m k R → G}
-    (hadd : ∀ X Y, φ (X + Y) = φ X * φ Y) {X : Matrix m k R}
-    (hX : ∀ a b, φ (single a b (X a b)) ∈ H) : φ X ∈ H := by
-  have h0 : φ 0 = 1 := mul_eq_left.1 (by rw [← hadd 0 0, add_zero])
-  cases nonempty_fintype m
-  cases nonempty_fintype k
-  rw [matrix_eq_sum_single X, ← Fintype.sum_prod_type']
-  exact Finset.sum_induction _ (φ · ∈ H) (fun _ _ hY hZ ↦ hadd _ _ ▸ mul_mem hY hZ)
-    (h0 ▸ one_mem H) fun p _ ↦ hX p.1 p.2
-
 /-- A reindexed elementary matrix with parameter in `I` lies in `E_∞(R, I)`. -/
 private theorem ofEquiv_transvectionUnit_mem_relativeElementarySubgroup {m : Type*} [Fintype m]
     [DecidableEq m] {n : ℕ} (e : m ≃ Fin n) {a b : m} (hab : a ≠ b) {c : R} (hc : c ∈ I) :

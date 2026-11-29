@@ -86,6 +86,8 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
   corner embeddings into `GL (m ⊕ k) A` preserve elementary matrices.
 * `Equiv.reindexGL_sumAssoc_fromBlocksGL`, `Equiv.reindexGL_sumCongr_fromBlocksGL`: reindexing
   block diagonal matrices along `Equiv.sumAssoc` and `Equiv.sumCongr`.
+* `Matrix.mem_of_forall_single_mem`: a map from matrices to a group carrying sums to products
+  sends a matrix into a subgroup as soon as it sends each single-entry part into it.
 * `Matrix.upperBlockGL_single`, `Matrix.lowerBlockGL_single`: a block unipotent matrix with a
   single nonzero entry is an elementary matrix.
 * `Matrix.upperBlockGL_mem_elementarySubgroup`, `Matrix.lowerBlockGL_mem_elementarySubgroup`:
@@ -548,6 +550,19 @@ end Function.Embedding
 namespace Matrix
 
 open TauCeti
+
+/-- A map from matrices to a group carrying sums to products sends a matrix into a subgroup `H`
+when it sends each single-entry part `single a b (X a b)` of the matrix into `H`. -/
+theorem mem_of_forall_single_mem {α G : Type*} [AddCommMonoid α] [Group G] {H : Subgroup G}
+    {m k : Type*} [Finite m] [DecidableEq m] [Finite k] [DecidableEq k] {φ : Matrix m k α → G}
+    (hadd : ∀ X Y, φ (X + Y) = φ X * φ Y) {X : Matrix m k α}
+    (hX : ∀ a b, φ (single a b (X a b)) ∈ H) : φ X ∈ H := by
+  have h0 : φ 0 = 1 := mul_eq_left.1 (by rw [← hadd 0 0, add_zero])
+  cases nonempty_fintype m
+  cases nonempty_fintype k
+  rw [matrix_eq_sum_single X, ← Fintype.sum_prod_type']
+  exact Finset.sum_induction _ (φ · ∈ H) (fun _ _ hY hZ ↦ hadd _ _ ▸ mul_mem hY hZ)
+    (h0 ▸ one_mem H) fun p _ ↦ hX p.1 p.2
 
 variable {A : Type*} [Ring A] {m k : Type*} [DecidableEq m] [Fintype m] [DecidableEq k]
   [Fintype k]
