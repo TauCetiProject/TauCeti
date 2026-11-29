@@ -28,17 +28,3 @@ theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g�
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
 
 end CategoryTheory.CommSq
-
-namespace CategoryTheory
-
-/-- Transport a conjugation equality to the commutative square obtained by composing
-the endpoint isomorphisms. -/
-theorem comp_eq_of_conjugation {C : Type*} [Category* C]
-    {X X' Y Y' W Z : C} (a : X ≅ X') (b : Y ≅ Y') (eX : X' ≅ W) (eY : Y' ≅ Z)
-    (g : X ⟶ Y) (f : W ⟶ Z)
-    (h : a.inv ≫ g ≫ b.hom = eX.hom ≫ f ≫ eY.inv) :
-    g ≫ (b ≪≫ eY).hom = (a ≪≫ eX).hom ≫ f := by
-  simpa only [Iso.trans_hom, Category.assoc, Iso.hom_inv_id_assoc, Iso.inv_hom_id,
-    Category.comp_id] using congrArg (fun m ↦ a.hom ≫ m ≫ eY.hom) h
-
-end CategoryTheory

@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.HomLimit
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Limit
 
-import TauCeti.CategoryTheory.CommSq
-
 /-!
 # Common stage presentations of affine étale objects
 
@@ -157,7 +155,17 @@ theorem exists_affineEtaleStageFamily (hc : IsLimit c) (i : I)
   -- Cone-leg coherence expresses the comparison by conjugation with the base-change isomorphism.
   change (iso.inv.app (V (some l))) ≫ (affineEtaleConeStage D c b.unop.left).map (g l) ≫
     iso.hom.app (V none) = h l at hh
-  exact CategoryTheory.comp_eq_of_conjugation (iso.app (V (some l))) (iso.app (V none))
-    (ej (some l)) (ej none) ((affineEtaleConeStage D c b.unop.left).map (g l)) (f l) hh
+  let a₀ := iso.app (V (some l))
+  let b₀ := iso.app (V none)
+  let v := (affineEtaleConeStage D c b.unop.left).map (g l)
+  have hleft : a₀.inv ≫ v ≫ b₀.hom = (ej (some l)).hom ≫ f l ≫ (ej none).inv := hh
+  have hright : v ≫ b₀.hom =
+      ((a₀.hom ≫ (ej (some l)).hom) ≫ f l) ≫ (ej none).inv := by
+    exact (a₀.inv_comp_eq.mp hleft).trans
+      ((Category.assoc a₀.hom (ej (some l)).hom (f l ≫ (ej none).inv)).symm.trans
+        (Category.assoc (a₀.hom ≫ (ej (some l)).hom) (f l) (ej none).inv).symm)
+  change v ≫ (b₀ ≪≫ ej none).hom = (a₀ ≪≫ ej (some l)).hom ≫ f l
+  rw [Iso.trans_hom, Iso.trans_hom, ← Category.assoc v]
+  exact (ej none).eq_comp_inv.mp hright
 
 end TauCeti.AlgebraicGeometry.Scheme
