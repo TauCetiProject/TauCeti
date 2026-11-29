@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Logic.Function.Iterate
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 
 /-!
 # The exceptional pairs of Lawrence and Sawin
@@ -17,6 +17,8 @@ The sequence starts at `(1, 5)` and replaces `(a, b)` by `(b, 4 * b + 1 - a)`.
 Its terms are precisely the ordered positive solutions to
 `a ^ 2 - 4 * a * b + b ^ 2 = a + b`. Replacing the larger entry by the other root
 of the same quadratic gives a descent on the smaller entry.
+In the exceptional threefold exterior-weight pattern, the two entries give the exterior
+exponent and its complement in the dimension of the defining representation.
 `exceptionalPair_succ_snd_add_fst` gives the additive form of the recurrence on `ℕ`.
 
 ## References
@@ -30,16 +32,22 @@ public section
 namespace TauCeti
 
 /-- Consecutive terms of the exceptional Pell sequence, indexed from the pair `(1, 5)`. -/
-def exceptionalPair : ℕ → ℕ × ℕ
-  | 0 => (1, 5)
-  | j + 1 =>
-    let p := exceptionalPair j
-    (p.2, 4 * p.2 + 1 - p.1)
+def exceptionalPair (j : ℕ) : ℕ × ℕ :=
+  (fun p : ℕ × ℕ => (p.2, 4 * p.2 + 1 - p.1))^[j] (1, 5)
 
+/-- The sequence starts at the pair of exponents `(1, 5)`. -/
 @[simp] theorem exceptionalPair_zero : exceptionalPair 0 = (1, 5) := (rfl)
 
+/-- The next pair shifts the second entry to the first and uses the natural-number
+recurrence `4 * b + 1 - a` for the new second entry. -/
 theorem exceptionalPair_succ (j : ℕ) : exceptionalPair (j + 1) =
-    ((exceptionalPair j).2, 4 * (exceptionalPair j).2 + 1 - (exceptionalPair j).1) := (rfl)
+    ((exceptionalPair j).2, 4 * (exceptionalPair j).2 + 1 - (exceptionalPair j).1) := by
+  simp only [exceptionalPair, Function.iterate_succ_apply']
+
+/-- The first entry in the next pair is the second entry in the current pair. -/
+@[simp] theorem exceptionalPair_succ_fst (j : ℕ) :
+    (exceptionalPair (j + 1)).1 = (exceptionalPair j).2 := by
+  rw [exceptionalPair_succ]
 
 /-- The first successor of the seed is the pair `(5, 20)`. -/
 @[simp] theorem exceptionalPair_one : exceptionalPair 1 = (5, 20) := by
@@ -81,11 +89,13 @@ theorem exceptionalPair_succ_snd_add_fst (j : ℕ) :
 
 /-- The smaller entry increases strictly with the sequence index. -/
 theorem exceptionalPair_fst_strictMono : StrictMono fun j => (exceptionalPair j).1 :=
-  strictMono_nat_of_lt_succ exceptionalPair_fst_lt_snd
+  strictMono_nat_of_lt_succ fun j => by
+    simpa only [exceptionalPair_succ_fst] using exceptionalPair_fst_lt_snd j
 
 /-- The larger entry increases strictly with the sequence index. -/
 theorem exceptionalPair_snd_strictMono : StrictMono fun j => (exceptionalPair j).2 :=
-  strictMono_nat_of_lt_succ fun j => exceptionalPair_fst_lt_snd (j + 1)
+  strictMono_nat_of_lt_succ fun j => by
+    simpa only [exceptionalPair_succ_fst] using exceptionalPair_fst_lt_snd (j + 1)
 
 /-- The quadratic equation preserved by the exceptional-pair recurrence. -/
 theorem exceptionalPair_invariant (j : ℕ) :
@@ -148,8 +158,9 @@ theorem exceptionalPair_classification (a b : ℕ) (ha : 0 < a) (hab : a ≤ b) 
   constructor
   · intro heq
     obtain ⟨j, hj⟩ := exists_exceptionalPair ha hab heq
-    refine ⟨j, hj.symm, fun k hk => exceptionalPair_fst_strictMono.injective ?_⟩
-    exact congrArg Prod.fst (hk.trans hj)
+    have hinj : Function.Injective exceptionalPair := fun _ _ h =>
+      exceptionalPair_fst_strictMono.injective (congrArg Prod.fst h)
+    exact hinj.existsUnique_iff_exists.mpr ⟨j, hj.symm⟩
   · rintro ⟨j, hj, _⟩
     have h := exceptionalPair_invariant j
     rwa [hj] at h

@@ -15,8 +15,10 @@ import TauCeti.Data.Nat.Choose.Basic
 
 For a positive pair `(a, b)`, the binomial coefficient `(a+b).choose a` is six times
 `(a+b-2).choose (a-1)` exactly when the Lawrence–Sawin Pell equation holds. Thus
-each exceptional pair has a positive normalized degree and representation dimension
-six times that degree. See Lawrence and Sawin, *The Shafarevich conjecture for
+the binomial ratio computes the normalized degree for the exceptional threefold
+exterior-weight pattern. The representation has dimension `(a+b).choose a`, six times
+the candidate degree. Here `a` is the exterior exponent and `b` its complement.
+See Lawrence and Sawin, *The Shafarevich conjecture for
 hypersurfaces in abelian varieties*, Theorem 3.5 and Appendix B.
 -/
 
@@ -50,9 +52,13 @@ theorem choose_eq_six_mul_iff_pell {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     ac_rfl
 
 /-- The normalized threefold degree of the `j`th Lawrence–Sawin pair.
-The geometric exception set starts at index one. -/
+Interior exterior exponents first occur at index one. -/
 def exceptionalDegree (j : ℕ) : ℕ :=
   Nat.choose ((exceptionalPair j).1 + (exceptionalPair j).2) (exceptionalPair j).1 / 6
+
+/-- The normalized degree is the representation dimension divided by six. -/
+theorem exceptionalDegree_def (j : ℕ) : exceptionalDegree j =
+    ((exceptionalPair j).1 + (exceptionalPair j).2).choose (exceptionalPair j).1 / 6 := (rfl)
 
 /-- For each exceptional pair, the two binomial coefficients have ratio six. -/
 theorem exceptionalPair_choose_eq_six_mul (j : ℕ) :
@@ -66,7 +72,7 @@ theorem exceptionalPair_choose_eq_six_mul (j : ℕ) :
 theorem exceptionalDegree_eq_choose (j : ℕ) :
     exceptionalDegree j =
       ((exceptionalPair j).1 + (exceptionalPair j).2 - 2).choose ((exceptionalPair j).1 - 1) := by
-  rw [exceptionalDegree, exceptionalPair_choose_eq_six_mul]
+  rw [exceptionalDegree_def, exceptionalPair_choose_eq_six_mul]
   exact Nat.mul_div_cancel_left _ (by decide)
 
 /-- The representation dimension is six times the normalized degree. -/
@@ -87,12 +93,13 @@ theorem exceptionalDegree_pos (j : ℕ) : 0 < exceptionalDegree j := by
   have hb := exceptionalPair_snd_pos j
   exact Nat.choose_pos (by omega)
 
-/-- The seed contributes degree one at exponent one. -/
+/-- The formal seed evaluates to one. Its exponent one is excluded by the
+interior-exponent condition. -/
 @[simp] theorem exceptionalDegree_zero : exceptionalDegree 0 = 1 := by
   rw [exceptionalDegree_eq_choose, exceptionalPair_zero]
   decide
 
-/-- The first geometric exception has normalized degree 8855. -/
+/-- The first non-seed pair gives the candidate degree 8855. -/
 @[simp] theorem exceptionalDegree_one : exceptionalDegree 1 = 8855 := by
   rw [exceptionalDegree_eq_choose, exceptionalPair_one]
   rw [Nat.choose_eq_factorial_div_factorial (by decide)]
