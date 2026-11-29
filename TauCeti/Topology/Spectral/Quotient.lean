@@ -443,7 +443,7 @@ theorem isLocallySpectralMap_quotientMk_of_isOpenMap (hX : IsLocallySpectralSpac
   have hmaps : MapsTo (Quotient.mk r) W (Quotient.mk r '' W) := mapsTo_image _ _
   refine ⟨W, Quotient.mk r '' W, hmaps, hWo, hq_open W hWo, hxW, inferInstance, ?_⟩
   have hfac : hmaps.restrict (Quotient.mk r) W (Quotient.mk r '' W) = e ∘ Quotient.mk rW :=
-    funext fun w ↦ Subtype.ext (hWo.coe_quotientComapHomeomorphImage_mk hq_open w).symm
+    funext fun w ↦ (hWo.quotientComapHomeomorphImage_mk hq_open w).symm
   rw [hfac]
   exact e.isProperMap.isSpectralMap.comp
     (hRW.isSpectralMap_fst.isSpectralMap_quotientMk_of_isOpenMap hsW)

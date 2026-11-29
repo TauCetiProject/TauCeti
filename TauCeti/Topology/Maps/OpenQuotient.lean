@@ -201,16 +201,14 @@ noncomputable def IsOpen.quotientComapHomeomorphImage {r : Setoid X} {W : Set X}
   have he : (e : Quotient (r.comap (Subtype.val : W → X)) → Quotient.mk r '' W) ∘
       @Quotient.mk' _ (r.comap (Subtype.val : W → X)) = g :=
     funext fun w ↦ Setoid.comapValQuotientEquiv_mk r W w
-  { toEquiv := e
-    continuous_toFun :=
-      (isQuotientMap_quotient_mk' (s := r.comap (Subtype.val : W → X))).continuous_iff.mpr <| by
-        rw [Equiv.toFun_as_coe, he]
-        exact (continuous_quot_mk.comp continuous_subtypeVal).subtype_mk _
-    continuous_invFun := e.continuous_symm_iff.mpr <|
-      IsOpenMap.of_comp (continuous_quotient_mk' (s := r.comap (Subtype.val : W → X)))
-        (Quotient.mk_surjective (s := r.comap (Subtype.val : W → X))) <| by
-        rw [he]
-        exact (hq.comp hW.isOpenMap_subtypeVal).subtype_mk _ }
+  e.toHomeomorphOfContinuousOpen
+    ((isQuotientMap_quotient_mk' (s := r.comap (Subtype.val : W → X))).continuous_iff.mpr <| by
+      rw [he]
+      exact (continuous_quot_mk.comp continuous_subtypeVal).subtype_mk _)
+    (IsOpenMap.of_comp (continuous_quotient_mk' (s := r.comap (Subtype.val : W → X)))
+      (Quotient.mk_surjective (s := r.comap (Subtype.val : W → X))) <| by
+      rw [he]
+      exact (hq.comp hW.isOpenMap_subtypeVal).subtype_mk _)
 
 /-- The underlying equivalence of `IsOpen.quotientComapHomeomorphImage` is
 `Setoid.comapValQuotientEquiv`. -/
@@ -237,10 +235,3 @@ theorem IsOpen.quotientComapHomeomorphImage_symm_mk {r : Setoid X} {W : Set X} (
     (hW.quotientComapHomeomorphImage hq).symm ⟨Quotient.mk r w.val, hw⟩ =
       Quotient.mk (r.comap (Subtype.val : W → X)) w :=
   Setoid.comapValQuotientEquiv_symm_mk r W w hw
-
-/-- `IsOpen.quotientComapHomeomorphImage` maps the class of `w : W` to `Quotient.mk r w.val`. -/
-theorem IsOpen.coe_quotientComapHomeomorphImage_mk {r : Setoid X} {W : Set X} (hW : IsOpen W)
-    (hq : IsOpenMap (Quotient.mk r)) (w : W) :
-    ((hW.quotientComapHomeomorphImage hq
-      (Quotient.mk (r.comap (Subtype.val : W → X)) w)) : Quotient r) = Quotient.mk r w.val := by
-  simp
