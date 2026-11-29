@@ -430,6 +430,13 @@ theorem UnitaryGroup.det_toLinearIsometryEquiv (A : unitaryGroup ι 𝕜) :
     simp [toLpLin_apply]
   rw [this, LinearMap.det_toLpLin]
 
+/-- The linear isometry of a unitary matrix has the determinant of the matrix, stated for the
+linear map underlying its linear equivalence. -/
+theorem UnitaryGroup.det_toLinearEquiv_toLinearIsometryEquiv (A : unitaryGroup ι 𝕜) :
+    LinearMap.det ((UnitaryGroup.toLinearIsometryEquiv A).toLinearEquiv :
+      EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι) = (A : Matrix ι ι 𝕜).det :=
+  det_toLinearIsometryEquiv A
+
 /-- The linear isometry of a unitary matrix depends continuously on the matrix, for the subspace
 topology on the unitary group and the operator-norm topology. -/
 theorem UnitaryGroup.continuous_toLinearIsometryEquiv :

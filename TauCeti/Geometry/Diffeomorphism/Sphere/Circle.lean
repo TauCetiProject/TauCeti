@@ -99,8 +99,8 @@ theorem natCard_zerothHomotopy_diff_circle (hm : m ≠ 0) :
 
 /-- **The orientation-preserving diffeomorphisms of the circle form a path-connected subgroup**,
 for the weak Whitney `C^m` topology, `m ≠ 0`, and every orientation `o` of `S¹`: `π₀ Diff⁺(S¹) = 0`.
-Since `Diff⁺(S¹)` is open and closed in `Diff(S¹)`
-(`TauCeti.isClopen_orientationPreservingSubgroup_sphere`), it is the path component of the
+Diffeomorphisms joined by a path lie in `Diff⁺(S¹)` together
+(`TauCeti.mem_orientationPreservingSubgroup_iff_of_joined`), so it is the path component of the
 identity. -/
 theorem pathConnectedSpace_orientationPreservingSubgroup_circle (hm : m ≠ 0) {ι : Type*}
     [Fintype ι] (o : Manifold.Orientation (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) ι) :

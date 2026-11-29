@@ -45,6 +45,8 @@ classical statement `π₀ Diff⁺(Sⁿ) = 0`: the two are equivalent for every 
 
 * `TauCeti.isClopen_orientationPreservingSubgroup_sphere`: `Diff⁺(Sⁿ)` is open and closed in
   `Diff(Sⁿ)`.
+* `TauCeti.mem_orientationPreservingSubgroup_iff_of_joined`: so diffeomorphisms joined by a path
+  lie in `Diff⁺(Sⁿ)` together.
 * `TauCeti.unitSphereDiffeomorph_mem_orientationPreservingSubgroup_iff`: for `n ≥ 1`, the
   restriction of a linear isometry `e` of `E` to the sphere preserves an orientation exactly when
   `det e > 0`.
@@ -91,6 +93,21 @@ theorem isClopen_orientationPreservingSubgroup_sphere [FiniteDimensional ℝ E] 
         hΦ ▸ Φ.isOrientationPreservingAt_final hk₁ o x
   exact (⟨_, Subgroup.isOpen_of_mem_nhds _ hmem⟩ : OpenSubgroup _).isClopen
 
+/-- **Joined diffeomorphisms of `Sⁿ` lie in `Diff⁺(Sⁿ)` together.** For `k ≠ 0` and every
+orientation `o` of the unit sphere, two `C^k` diffeomorphisms joined by a path in the weak Whitney
+topology differ by the final diffeomorphism of a diffeotopy
+(`TauCeti.joined_iff_exists_diffeotopy_mul_final_eq`), which preserves `o`; so one preserves `o`
+exactly when the other does. -/
+theorem mem_orientationPreservingSubgroup_iff_of_joined [FiniteDimensional ℝ E] (hk : k ≠ 0)
+    (o : Manifold.Orientation (𝓡 n) (sphere (0 : E) 1) ι)
+    {f g : Diff (𝓡 n) (sphere (0 : E) 1) k} (h : Joined f g) :
+    f ∈ Diffeomorph.orientationPreservingSubgroup hk o ↔
+      g ∈ Diffeomorph.orientationPreservingSubgroup hk o := by
+  have hk₁ : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.2 hk
+  obtain ⟨Φ, rfl⟩ := (joined_iff_exists_diffeotopy_mul_final_eq hk₁).1 h
+  exact (Subgroup.mul_mem_cancel_right _ (Diffeomorph.mem_orientationPreservingSubgroup_iff.2
+    (Φ.isOrientationPreservingAt_final hk₁ o))).symm
+
 /-- **Linear isometries and the orientations of a sphere.** For `n ≥ 1` and every orientation `o`
 of the unit sphere `Sⁿ`, the restriction to `Sⁿ` of a linear isometry `e` of `E` preserves `o`
 exactly when `det e > 0`. The sphere is connected, so `o` is the outward-normal orientation or its
@@ -134,17 +151,10 @@ theorem orthogonalToDiffSphere_mem_orientationPreservingSubgroup_iff [NeZero n] 
     (A : Matrix.orthogonalGroup (Fin (n + 1)) ℝ) :
     orthogonalToDiffSphere n k A ∈ Diffeomorph.orientationPreservingSubgroup hk o ↔
       (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).det = 1 := by
-  rw [orthogonalToDiffSphere_apply, LinearIsometryEquiv.unitSphereDiffHom_apply,
-    unitSphereDiffeomorph_mem_orientationPreservingSubgroup_iff]
   -- The linear map of the isometry has the determinant of the matrix, which is `1` or `-1`.
-  -- `Matrix.UnitaryGroup.det_toLinearIsometryEquiv` is stated for the linear map
-  -- `toLinearIsometry.toLinearMap`, while the goal carries the coercion of `toLinearEquiv`; the
-  -- two are equal by definition but not syntactically, so a plain `rw` does not match and the
-  -- lemma is restated for the coercion in the goal.
-  rw [show LinearMap.det ((Matrix.UnitaryGroup.toLinearIsometryEquiv A).toLinearEquiv :
-      EuclideanSpace ℝ (Fin (n + 1)) →ₗ[ℝ] EuclideanSpace ℝ (Fin (n + 1))) =
-        (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).det from
-      Matrix.UnitaryGroup.det_toLinearIsometryEquiv A]
+  rw [orthogonalToDiffSphere_apply, LinearIsometryEquiv.unitSphereDiffHom_apply,
+    unitSphereDiffeomorph_mem_orientationPreservingSubgroup_iff,
+    Matrix.UnitaryGroup.det_toLinearEquiv_toLinearIsometryEquiv]
   rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup A.property with h | h <;> norm_num [h]
 
 /-- **Cerf's form against the classical form.** For `n ≥ 1`, `k ≠ 0` and every orientation `o` of
@@ -159,17 +169,11 @@ theorem forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace [NeZe
         ∃ A : Matrix.orthogonalGroup (Fin (n + 1)) ℝ, Joined (orthogonalToDiffSphere n k A) f) ↔
       PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup hk o) := by
   set G := Diffeomorph.orientationPreservingSubgroup hk o
-  have hk₁ : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.2 hk
-  -- Joined diffeomorphisms differ by the final diffeomorphism of a diffeotopy, which lies in `G`.
-  have hmem {f g} (h : Joined f g) (hg : g ∈ G) : f ∈ G := by
-    obtain ⟨Φ, rfl⟩ := (joined_iff_exists_diffeotopy_mul_final_eq hk₁).1 h
-    simpa only [mul_inv_cancel_right] using G.mul_mem hg (G.inv_mem
-      (Diffeomorph.mem_orientationPreservingSubgroup_iff.2
-        (Φ.isOrientationPreservingAt_final hk₁ o)))
   -- The path component of the identity lies in `G`.
   have hsub : pathComponent 1 ⊆ (G : Set (Diff (𝓡 n)
       (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) k)) := fun f hf ↦
-    hmem (mem_pathComponent_iff.1 hf).symm G.one_mem
+    (mem_orientationPreservingSubgroup_iff_of_joined hk o (mem_pathComponent_iff.1 hf)).1
+      G.one_mem
   have hG' : IsPathConnected (G : Set (Diff (𝓡 n)
       (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) k)) ↔ PathConnectedSpace G :=
     isPathConnected_iff_pathConnectedSpace
@@ -181,7 +185,7 @@ theorem forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace [NeZe
       (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) k))
     refine Set.Subset.antisymm (fun f hf ↦ ?_) hsub
     obtain ⟨A, hA⟩ := h f
-    have hAG := hmem hA hf
+    have hAG := (mem_orientationPreservingSubgroup_iff_of_joined hk o hA).2 hf
     rw [orthogonalToDiffSphere_mem_orientationPreservingSubgroup_iff] at hAG
     have h1 : Joined 1 (orthogonalToDiffSphere n k A) := by
       rw [← map_one (orthogonalToDiffSphere n k), joined_orthogonalToDiffSphere_iff, hAG,
