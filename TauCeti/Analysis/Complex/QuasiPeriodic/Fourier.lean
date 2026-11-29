@@ -29,7 +29,7 @@ expansion of periodic cusp functions on `ℂ \ {0}`
 * `TauCeti.twistedFourierCoeff_eq_integral`: the explicit integral formula
   `∫ t in 0..1, exp (-2πi(m + α)t) * s t`.
 * `TauCeti.twistedFourierCoeff_zero`, `TauCeti.twistedFourierCoeff_smul`,
-  `TauCeti.twistedFourierCoeff_add`, and `TauCeti.twistedFourierCoeff_add_int`: linearity and
+  `TauCeti.twistedFourierCoeff_add`, and `TauCeti.twistedFourierCoeff_add_intCast`: linearity and
   integer twist-shift reindexing of `twistedFourierCoeff`.
 * `TauCeti.hasSum_twistedFourierCoeff`: twisted Fourier expansion of quasi-periodic entire
   functions.
@@ -81,7 +81,7 @@ theorem twistedFourierCoeff_eq_integral (α : ℝ) (s : ℂ → ℂ) (m : ℤ) :
 
 /-- Shifting the twist parameter `α` by an integer `a` shifts the Fourier mode index by `a`. -/
 @[simp]
-theorem twistedFourierCoeff_add_int (α : ℝ) (a : ℤ) (s : ℂ → ℂ) (m : ℤ) :
+theorem twistedFourierCoeff_add_intCast (α : ℝ) (a : ℤ) (s : ℂ → ℂ) (m : ℤ) :
     twistedFourierCoeff (α + a) s m = twistedFourierCoeff α s (m + a) := by
   simp only [twistedFourierCoeff_eq_integral]
   refine intervalIntegral.integral_congr fun t _ => ?_

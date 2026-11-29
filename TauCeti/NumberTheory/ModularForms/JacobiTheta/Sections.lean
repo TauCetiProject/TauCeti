@@ -41,6 +41,9 @@ uniqueness from `TauCeti.Analysis.Complex.QuasiPeriodic.Fourier`,
 ## Main results
 
 * `TauCeti.characteristicTheta_mem_thetaSections`: each `θ_r` belongs to `thetaSections k τ α β`.
+* `TauCeti.characteristicTheta_add_intCast_left`,
+  `TauCeti.characteristicTheta_add_intCast_right`, and `TauCeti.characteristicTheta_add_intCast`:
+  integer characteristic shifts of `characteristicTheta`.
 * `TauCeti.hasSum_characteristicTheta`, `TauCeti.twistedFourierCoeff_characteristicTheta_add_mul`,
   `TauCeti.twistedFourierCoeff_characteristicTheta_eq_zero`, and
   `TauCeti.twistedFourierCoeff_characteristicTheta_fin`: explicit Fourier series and twisted Fourier
@@ -82,6 +85,40 @@ theorem characteristicTheta_apply (r : ℤ) (z : ℂ) :
     characteristicTheta k τ α β r z =
       cexp (2 * π * I * (r + α) * z) * jacobiTheta₂ (k * z + (r + α) * τ - β) (k * τ) :=
   (rfl)
+
+/-- Shifting the first characteristic `α` by an integer `a` shifts the index `r` of
+`characteristicTheta` by `a`. -/
+@[simp]
+theorem characteristicTheta_add_intCast_left (k : ℕ) (τ : ℂ) (α β : ℝ) (a r : ℤ) :
+    characteristicTheta k τ (α + a) β r = characteristicTheta k τ α β (r + a) := by
+  funext z
+  simp only [characteristicTheta_apply]
+  have h : (r : ℂ) + ((α + a : ℝ) : ℂ) = ((r + a : ℤ) : ℂ) + (α : ℂ) := by
+    push_cast
+    ring
+  rw [h]
+
+/-- Shifting the second characteristic `β` by an integer `b` leaves `characteristicTheta`
+unchanged. -/
+@[simp]
+theorem characteristicTheta_add_intCast_right (k : ℕ) (τ : ℂ) (α β : ℝ) (b r : ℤ) :
+    characteristicTheta k τ α (β + b) r = characteristicTheta k τ α β r := by
+  funext z
+  simp only [characteristicTheta_apply]
+  have hper : Function.Periodic (jacobiTheta₂ · (k * τ)) 1 :=
+    fun w ↦ jacobiTheta₂_add_left w (k * τ)
+  have harg : k * z + (r + α) * τ - ((β + b : ℝ) : ℂ) =
+      (k * z + (r + α) * τ - β) + (-b : ℤ) * (1 : ℂ) := by
+    push_cast
+    ring
+  rw [harg]
+  exact congrArg _ (hper.int_mul (-b) (k * z + (r + α) * τ - β))
+
+/-- Shifting the characteristics `(α, β)` by integers `(a, b)` shifts the index `r` of
+`characteristicTheta` by `a`. -/
+theorem characteristicTheta_add_intCast (k : ℕ) (τ : ℂ) (α β : ℝ) (a b r : ℤ) :
+    characteristicTheta k τ (α + a) (β + b) r = characteristicTheta k τ α β (r + a) := by
+  rw [characteristicTheta_add_intCast_left, characteristicTheta_add_intCast_right]
 
 /-- For all `k : ℕ`, `τ : ℂ`, and real characteristics `(α, β)`, `characteristicTheta k τ α β r`
 belongs to `thetaSections k τ α β` (and when `τ.im ≠ 0`, defines a holomorphic section of the
