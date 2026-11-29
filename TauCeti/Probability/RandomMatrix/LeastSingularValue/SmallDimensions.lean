@@ -31,6 +31,41 @@ open scoped Matrix.Norms.L2Operator NNReal
 
 namespace TauCeti.Probability
 
+private theorem exists_measureReal_l2_opNorm_gt_le_of_card_le (K : ℝ≥0) (N : ℕ)
+    {p : ℝ} (hp : 0 < p) :
+    ∃ R : ℝ, 1 ≤ R ∧
+      ∀ {Ω n : Type*} [MeasurableSpace Ω] [Fintype n] [DecidableEq n] {P : Measure Ω}
+        {A : Ω → Matrix n n ℝ},
+        iIndepFun (fun ij : n × n ↦ fun ω ↦ A ω ij.1 ij.2) P →
+        (∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) K P) →
+        Fintype.card n ≤ N → P.real {ω | R < ‖A ω‖} ≤ p := by
+  let q := min p 1
+  have hq : 0 < q := lt_min hp zero_lt_one
+  let t := √(log (2 / q))
+  have ht₂ : t ^ 2 = log (2 / q) := by
+    apply sq_sqrt (log_nonneg ((le_div_iff₀ hq).2 ?_))
+    rw [one_mul]
+    exact (min_le_right p 1).trans (by norm_num)
+  have htail : 2 * exp (-(t ^ 2)) = q := by
+    rw [ht₂, exp_neg, exp_log (by positivity)]
+    field_simp
+  let R := max 1 (8 * ((K : ℝ) + 1) * (√N + √N + t))
+  refine ⟨R, le_max_left _ _, ?_⟩
+  intro Ω n _ _ _ P A hind hA hN
+  have := hind.isProbabilityMeasure
+  have hKReal : (K : ℝ) ≤ ((K : ℝ) + 1) ^ 2 := by nlinarith [K.coe_nonneg]
+  have hK : K ≤ (K + 1) ^ 2 := by exact_mod_cast hKReal
+  have hdN : √(Fintype.card n : ℝ) ≤ √N := sqrt_le_sqrt (by exact_mod_cast hN)
+  have hR : 8 * ((K : ℝ) + 1) * (√(Fintype.card n) + √(Fintype.card n) + t) ≤ R := by
+    calc
+      _ ≤ 8 * ((K : ℝ) + 1) * (√N + √N + t) := by gcongr
+      _ ≤ R := le_max_right _ _
+  have hnorm := hind.measureReal_matrix_l2_opNorm_gt_le (fun i j ↦ (hA i j).mono hK)
+    (t := t) (sqrt_nonneg _)
+  rw [NNReal.coe_add, NNReal.coe_one, htail] at hnorm
+  exact ((measureReal_mono (fun _ hω ↦ hR.trans_lt hω) (measure_ne_top _ _)).trans
+    hnorm).trans (min_le_left _ _)
+
 /-- For independent real sub-Gaussian entries of second moments at least one, square matrices
 of positive size at most `N` have a uniformly positive probability of a least singular value
 bounded below by a positive constant. No equality of entry laws is required. -/
@@ -52,37 +87,17 @@ theorem exists_le_measureReal_singularValues_card_sub_one_ge_of_card_le (K : ℝ
     have h := pow_le_one₀ hb.le hb₁ (n := N)
     dsimp [p]
     linarith
-  let t := √(log (2 / p))
-  have ht₂ : t ^ 2 = log (2 / p) :=
-    sq_sqrt (log_nonneg ((le_div_iff₀ hp).2 (by linarith)))
-  have htail : 2 * exp (-(t ^ 2)) = p := by
-    rw [ht₂, exp_neg, exp_log (by positivity)]
-    field_simp
-  let R := max 1 (8 * ((K : ℝ) + 1) * (√N + √N + t))
-  have hR : 1 ≤ R := le_max_left _ _
+  obtain ⟨R, hR, htail⟩ := exists_measureReal_l2_opNorm_gt_le_of_card_le K N hp
   let u := (1 / 2 : ℝ) ^ N / R ^ (N - 1)
   refine ⟨u, p, by dsimp [u]; positivity, hp, hp', ?_⟩
   intro Ω n _ _ _ P A hind hA hvar hn hN
   have := hind.isProbabilityMeasure
   let d := Fintype.card n
-  have hKReal : (K : ℝ) ≤ ((K : ℝ) + 1) ^ 2 := by nlinarith [K.coe_nonneg]
-  have hK : K ≤ (K + 1) ^ 2 := by
-    exact_mod_cast hKReal
   let G : Set Ω := {ω | (1 / 2 : ℝ) ^ d ≤ |(A ω).det|}
   let E : Set Ω := {ω | R < ‖A ω‖}
   -- The operator-norm tail costs at most half the guaranteed determinant probability.
   have hG : b ^ d ≤ P.real G := hind.pow_le_measureReal_abs_det_ge_of_subgaussian hA hvar
-  have hE : P.real E ≤ p := by
-    refine (measureReal_mono (s₂ := {ω | 8 * ((K : ℝ) + 1) * (√d + √d + t) < ‖A ω‖})
-      ?_ (measure_ne_top _ _)).trans ?_
-    · intro ω hω
-      have hdN : √(d : ℝ) ≤ √N := sqrt_le_sqrt (by exact_mod_cast hN)
-      have h : 8 * ((K : ℝ) + 1) * (√d + √d + t) ≤
-          8 * ((K : ℝ) + 1) * (√N + √N + t) := by gcongr
-      exact (h.trans (le_max_right _ _)).trans_lt hω
-    · simpa only [NNReal.coe_add, NNReal.coe_one, htail] using
-        hind.measureReal_matrix_l2_opNorm_gt_le (fun i j ↦ (hA i j).mono hK)
-          (t := t) (sqrt_nonneg _)
+  have hE : P.real E ≤ p := htail hind hA hN
   -- On the remaining event, replace the dimension in both power bounds by the cutoff.
   have hsmall : G \ E ⊆ {ω | u ≤ (toEuclideanLin (A ω)).singularValues (d - 1)} := by
     rintro ω ⟨hω, hωE⟩
