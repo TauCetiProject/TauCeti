@@ -63,9 +63,12 @@ self-embedding arises in this way (`CongruentEmbedding.exists_eq_ofPerm`).
 * `TauCeti.finrank_simplexTangent`: the tangent space has dimension `m - 1`.
 * `TauCeti.CongruentEmbedding.injective_toLinearMap`: the map of a congruent embedding is
   injective.
-* `TauCeti.CongruentEmbedding.toLinearMap_mem_openStdSimplex`,
-  `TauCeti.CongruentEmbedding.toLinearMap_mem_simplexTangent`: congruent embeddings preserve the
-  open simplex and its tangent space.
+* `TauCeti.CongruentEmbedding.ext`: a congruent embedding is determined by its linear map.
+* `TauCeti.CongruentEmbedding.toLinearMap_mem_openStdSimplex_iff`,
+  `TauCeti.CongruentEmbedding.toLinearMap_mem_simplexTangent_iff`: congruent embeddings preserve
+  and reflect the open simplex and its tangent space;
+  `TauCeti.CongruentEmbedding.comap_toLinearMap_simplexTangent` states the second as a comap
+  equality.
 * `TauCeti.fisherRao_congruentEmbedding`, `TauCeti.amariChentsov_congruentEmbedding`: the
   Fisher–Rao metric and the Amari–Chentsov tensor are invariant under congruent embeddings, at
   every `p` and for all vectors `u`, `v`, `w`; both are `@[simp]` (Chentsov, proof of Thm 11.1,
@@ -344,7 +347,9 @@ def toLinearMap : (Fin m → ℝ) →ₗ[ℝ] (Fin n → ℝ) where
 theorem toLinearMap_apply (p : Fin m → ℝ) (j : Fin n) :
     e.toLinearMap p j = p (e.block j) * e.q j := (rfl)
 
-/-- A congruent embedding preserves coordinate sums. -/
+/-- A congruent embedding preserves coordinate sums. Tagged `simp↓` so that it fires before
+`toLinearMap_apply` expands the coordinates. -/
+@[simp↓]
 theorem sum_toLinearMap_apply (p : Fin m → ℝ) : ∑ j, e.toLinearMap p j = ∑ i, p i := by
   simpa using e.sum_comp_block_mul_q p
 
@@ -356,32 +361,67 @@ theorem injective_toLinearMap : Function.Injective e.toLinearMap := by
   obtain ⟨j, rfl⟩ := e.surjective i
   exact mul_right_cancel₀ (e.q_pos j).ne' (congrFun h j)
 
+/-- **Extensionality**: a congruent embedding is determined by its linear map. Evaluating at
+the all-ones vector recovers the weights, and evaluating at an injective vector then recovers the
+blocks. -/
+@[ext]
+theorem ext {e e' : CongruentEmbedding m n} (h : e.toLinearMap = e'.toLinearMap) : e = e' := by
+  have hq : e.q = e'.q := funext fun j ↦ by
+    simpa using congrFun (LinearMap.congr_fun h fun _ ↦ 1) j
+  have hb : e.block = e'.block := funext fun j ↦ by
+    have hj := congrFun (LinearMap.congr_fun h fun i ↦ (i : ℝ)) j
+    simp only [toLinearMap_apply, hq] at hj
+    exact Fin.ext (by exact_mod_cast mul_right_cancel₀ (e'.q_pos j).ne' hj)
+  cases e
+  cases e'
+  cases hq
+  cases hb
+  rfl
+
 /-- The map of a congruent embedding is linear, so it is its own derivative. -/
 theorem hasFDerivAt_toLinearMap (p : Fin m → ℝ) :
     HasFDerivAt e.toLinearMap (LinearMap.toContinuousLinearMap e.toLinearMap) p :=
   (LinearMap.toContinuousLinearMap e.toLinearMap).hasFDerivAt
 
+/-- A vector lies in the open simplex on `Fin m` if and only if its image under a congruent
+embedding lies in the open simplex on `Fin n`. Tagged `simp↓` so that it fires before
+`mem_openStdSimplex_iff` unfolds the membership. -/
+@[simp↓]
+theorem toLinearMap_mem_openStdSimplex_iff {p : Fin m → ℝ} :
+    e.toLinearMap p ∈ openStdSimplex ℝ (Fin n) ↔ p ∈ openStdSimplex ℝ (Fin m) := by
+  rw [mem_openStdSimplex_iff_sum_eq_one, mem_openStdSimplex_iff_sum_eq_one,
+    e.sum_toLinearMap_apply]
+  refine and_congr_left' ⟨fun h i ↦ ?_, fun h j ↦ mul_pos (h _) (e.q_pos j)⟩
+  obtain ⟨j, rfl⟩ := e.surjective i
+  exact pos_of_mul_pos_left (h j) (e.q_pos j).le
+
 /-- A congruent embedding maps the open simplex on `Fin m` into the open simplex on `Fin n`. -/
 theorem toLinearMap_mem_openStdSimplex {p : Fin m → ℝ} (hp : p ∈ openStdSimplex ℝ (Fin m)) :
-    e.toLinearMap p ∈ openStdSimplex ℝ (Fin n) := by
-  rw [mem_openStdSimplex_iff_sum_eq_one] at hp ⊢
-  exact ⟨fun j ↦ mul_pos (hp.1 _) (e.q_pos j), (e.sum_toLinearMap_apply p).trans hp.2⟩
+    e.toLinearMap p ∈ openStdSimplex ℝ (Fin n) :=
+  e.toLinearMap_mem_openStdSimplex_iff.2 hp
+
+/-- A vector is tangent to `S_m` if and only if its image under a congruent embedding is tangent
+to `S_n`. Not `@[simp]`: `simp` already proves it from `mem_simplexTangent` and
+`sum_toLinearMap_apply`. -/
+theorem toLinearMap_mem_simplexTangent_iff {u : Fin m → ℝ} :
+    e.toLinearMap u ∈ simplexTangent n ↔ u ∈ simplexTangent m := by
+  rw [mem_simplexTangent, mem_simplexTangent, e.sum_toLinearMap_apply]
 
 /-- A congruent embedding maps tangent vectors of `S_m` to tangent vectors of `S_n`. -/
 theorem toLinearMap_mem_simplexTangent {u : Fin m → ℝ} (hu : u ∈ simplexTangent m) :
-    e.toLinearMap u ∈ simplexTangent n := by
-  rw [mem_simplexTangent] at hu ⊢
-  rw [e.sum_toLinearMap_apply, hu]
+    e.toLinearMap u ∈ simplexTangent n :=
+  e.toLinearMap_mem_simplexTangent_iff.2 hu
 
 /-- `CongruentEmbedding.toLinearMap_mem_openStdSimplex` as a `Set.MapsTo` statement. -/
 theorem mapsTo_toLinearMap_openStdSimplex :
     Set.MapsTo e.toLinearMap (openStdSimplex ℝ (Fin m)) (openStdSimplex ℝ (Fin n)) :=
   fun _ ↦ e.toLinearMap_mem_openStdSimplex
 
-/-- `CongruentEmbedding.toLinearMap_mem_simplexTangent` as a submodule inclusion. -/
-theorem simplexTangent_le_comap_toLinearMap :
-    simplexTangent m ≤ (simplexTangent n).comap e.toLinearMap :=
-  fun _ ↦ e.toLinearMap_mem_simplexTangent
+/-- The tangent space of `S_m` is the preimage of the tangent space of `S_n` under a congruent
+embedding. -/
+theorem comap_toLinearMap_simplexTangent :
+    (simplexTangent n).comap e.toLinearMap = simplexTangent m :=
+  Submodule.ext fun _ ↦ e.toLinearMap_mem_simplexTangent_iff
 
 /-- The congruent embedding of a permutation `σ` of `Fin m`, with unit weights. -/
 def ofPerm (σ : Equiv.Perm (Fin m)) : CongruentEmbedding m m where
