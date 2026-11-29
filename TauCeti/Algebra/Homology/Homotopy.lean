@@ -21,6 +21,9 @@ transport and iteration of homotopies, and assembly of null-homotopies from comp
 `Homotopy.compSquare` composes specified square homotopies by postcomposing the first
 and precomposing the second, retaining their sum rather than choosing a new outer homotopy.
 
+`Homotopy.compLeftRightOfEq` transports a chain homotopy by precomposition and postcomposition
+along given factorizations of the endpoints.
+
 `HomotopyEquiv.invNaturality` turns a strictly commutative square whose horizontal sides are the
 forward maps of chain homotopy equivalences, `e₁.hom ≫ b = a ≫ e₂.hom`, into a square of homotopy
 inverses commuting up to chain homotopy: `e₁.inv ≫ a` is homotopic to `b ≫ e₂.inv`. This is how a
@@ -93,6 +96,10 @@ where the differential out of the source and the differential into the target va
 
 `Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
 that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
+
+`HomotopyEquiv.ofKernel` splits off a contractible direct summand: the kernel of an idempotent
+endomorphism `p` of a complex that is homotopic to zero is a deformation retract of the complex,
+with retraction `𝟙 - p`. Cancelling a contractible disk from a complex is an instance.
 -/
 
 @[expose] public section
@@ -144,6 +151,29 @@ def _root_.HomotopyEquiv.invNaturality (e₁ : HomotopyEquiv K₁ L₁) (e₂ : 
           Homotopy.ofEq (Category.id_comp (b ≫ e₂.inv))
 
 end Squares
+
+/-- Transport a chain homotopy `H : Homotopy f' g'` by precomposition with `u : K ⟶ K'` and
+postcomposition with `v : L' ⟶ L`, rewriting the endpoints along `hf : f = u ≫ f' ≫ v` and
+`hg : g = u ≫ g' ≫ v`. -/
+@[no_expose]
+def compLeftRightOfEq {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι}
+    {K L K' L' : HomologicalComplex C c} {f g : K ⟶ L} {f' g' : K' ⟶ L'}
+    (H : Homotopy f' g') (u : K ⟶ K') (v : L' ⟶ L)
+    (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) :
+    Homotopy f g :=
+  (Homotopy.ofEq hf).trans (((H.compRight v).compLeft u).trans (Homotopy.ofEq hg.symm))
+
+/-- The components of `Homotopy.compLeftRightOfEq` are obtained by precomposing with `u` and
+postcomposing with `v`. -/
+@[simp]
+lemma compLeftRightOfEq_hom {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι}
+    {K L K' L' : HomologicalComplex C c} {f g : K ⟶ L} {f' g' : K' ⟶ L'}
+    (H : Homotopy f' g') (u : K ⟶ K') (v : L' ⟶ L)
+    (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) (p q : ι) :
+    (H.compLeftRightOfEq u v hf hg).hom p q = u.f p ≫ H.hom p q ≫ v.f q := by
+  simp [compLeftRightOfEq]
 
 section HomologyMap
 
@@ -559,3 +589,43 @@ lemma nonempty_homotopy_zero_iff_of_single (K : CochainComplex C ℤ) {X : C} {p
     fun ⟨z, hz⟩ ↦ ⟨(Cochain.equivHomotopy _ _).symm ⟨z, by simpa using hz.symm⟩⟩⟩
 
 end CochainComplex
+
+namespace HomotopyEquiv
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {K : HomologicalComplex C c} (p : K ⟶ K) [HasKernel p]
+
+/-- **The kernel of a null-homotopic idempotent is a deformation retract.** If an idempotent
+endomorphism `p` of a complex `K` is homotopic to zero, the inclusion of its kernel is a homotopy
+equivalence. Its homotopy inverse is the projection `𝟙 - p`
+(`HomotopyEquiv.ofKernel_inv_comp_kernel_ι`), which retracts the inclusion on the nose
+(`HomotopyEquiv.kernel_ι_comp_ofKernel_inv`). -/
+@[no_expose]
+def ofKernel (hp : p ≫ p = p) (h : Homotopy p 0) : HomotopyEquiv (kernel p) K where
+  hom := kernel.ι p
+  inv := kernel.lift p (𝟙 K - p) (by rw [Preadditive.sub_comp, Category.id_comp, hp, sub_self])
+  homotopyHomInvId := Homotopy.ofEq ((cancel_mono (kernel.ι p)).1 (by simp))
+  homotopyInvHomId := (Homotopy.ofEq (kernel.lift_ι _ _ _)).trans <| Homotopy.equivSubZero.symm <|
+    (Homotopy.ofEq (by abel)).trans (Homotopy.equivSubZero h.symm)
+
+variable {p}
+
+@[simp]
+lemma ofKernel_hom (hp : p ≫ p = p) (h : Homotopy p 0) : (ofKernel p hp h).hom = kernel.ι p :=
+  (rfl)
+
+/-- The inclusion of the kernel of a null-homotopic idempotent `p` followed by the projection
+`𝟙 - p` is the identity of the kernel. -/
+@[reassoc (attr := simp)]
+lemma kernel_ι_comp_ofKernel_inv (hp : p ≫ p = p) (h : Homotopy p 0) :
+    kernel.ι p ≫ (ofKernel p hp h).inv = 𝟙 _ :=
+  (cancel_mono (kernel.ι p)).1 (by simp [ofKernel])
+
+/-- The projection onto the kernel of a null-homotopic idempotent `p`, followed by the inclusion,
+is the complementary idempotent `𝟙 - p`. -/
+@[reassoc (attr := simp)]
+lemma ofKernel_inv_comp_kernel_ι (hp : p ≫ p = p) (h : Homotopy p 0) :
+    (ofKernel p hp h).inv ≫ kernel.ι p = 𝟙 K - p :=
+  kernel.lift_ι _ _ _
+
+end HomotopyEquiv

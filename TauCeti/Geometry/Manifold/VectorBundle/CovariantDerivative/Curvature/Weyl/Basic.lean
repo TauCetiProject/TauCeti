@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.KulkarniNomizu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Schouten
-import TauCeti.LinearAlgebra.Multilinear.CurvatureDimThree
+import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Decomposition
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Basic
 
 /-!
 # The Weyl curvature tensor of a smooth connection
@@ -33,6 +34,8 @@ particular a space of constant curvature has vanishing Weyl tensor.
 ## Main declarations
 
 * `CovariantDerivative.weylTensor`: the Weyl curvature tensor.
+* `CovariantDerivative.weyl_curvatureFourTensor_apply`: away from dimension `2`, the algebraic
+  Weyl tensor of `curvatureFourTensor` agrees with `weylTensor` with the last two slots swapped.
 * `CovariantDerivative.IsMetricCompatible.weylTensor_swap_pairs` and
   `CovariantDerivative.IsMetricCompatible.weylTensor_cyclic_eq_zero`: pair interchange and the
   first Bianchi identity.
@@ -100,6 +103,16 @@ theorem weylTensor_apply (x : M) (u v w z : TangentSpace I x) :
       cov.riemannCurvatureTensor x u v w z -
         kulkarniNomizu (cov.schoutenTensor x) (innerₗ _) u v w z :=
   (rfl)
+
+/-- The algebraic Weyl tensor of `curvatureFourTensor x` agrees with `weylTensor x` with the last
+two slots swapped, away from dimension `2`. -/
+theorem weyl_curvatureFourTensor_apply (x : M) (hn : Module.finrank ℝ (TangentSpace I x) ≠ 2)
+    (u v z w : TangentSpace I x) :
+    TauCeti.FourTensor.weyl (cov.curvatureFourTensor x) ![u, v, z, w] =
+      cov.weylTensor x u v w z := by
+  rw [TauCeti.FourTensor.weyl_eq_sub_kulkarniNomizu_schouten hn, _root_.sub_apply,
+    cov.curvatureFourTensor_eq_riemannCurvatureTensor, TauCeti.FourTensor.kulkarniNomizu_apply_eq,
+    cov.schouten_curvatureFourTensor, cov.weylTensor_apply]
 
 /-- The Weyl tensor is antisymmetric in its first pair of arguments. -/
 theorem weylTensor_antisymm_first (x : M) (u v w z : TangentSpace I x) :
@@ -187,7 +200,7 @@ theorem IsMetricCompatible.weylTensor_cyclic_eq_zero
     (x : M) (u v w z : TangentSpace I x) :
     cov.weylTensor x u v w z + cov.weylTensor x v w u z + cov.weylTensor x w u v z = 0 := by
   have hP := isSymm_iff.mpr (IsMetricCompatible.schoutenTensor_isSymm (cov := cov) hcov ht x)
-  have hg := isSymm_iff.mpr (isSymm_inner (E := TangentSpace I x))
+  have hg := TauCeti.isSymm_innerₗ (E := TangentSpace I x)
   have hR := cov.riemannCurvatureTensor_cyclic_eq_zero ht x u v w z
   have hK := hP.kulkarniNomizu_cyclic_eq_zero hg u v w z
   simp only [weylTensor_apply]
@@ -203,22 +216,21 @@ theorem IsMetricCompatible.weylTensor_swap_pairs
   have hP := isSymm_iff.mpr (IsMetricCompatible.schoutenTensor_isSymm (cov := cov) hcov ht x)
   rw [weylTensor_apply, weylTensor_apply,
     IsMetricCompatible.riemannCurvatureTensor_swap_pairs (cov := cov) hcov ht x u v w z,
-    hP.kulkarniNomizu_swap_pairs (isSymm_iff.mpr isSymm_inner)]
+    hP.kulkarniNomizu_swap_pairs TauCeti.isSymm_innerₗ]
 
 /-- In dimension `3`, the Weyl tensor of a metric-compatible connection vanishes. -/
 theorem IsMetricCompatible.weylTensor_eq_zero_of_finrank_eq_three
     (hcov : CovariantDerivative.IsMetricCompatible
       (V := fun y : M ↦ TangentSpace I y) cov)
     (x : M) (hn : Module.finrank ℝ (TangentSpace I x) = 3) :
-    cov.weylTensor x = 0 :=
-  LinearMap.eq_zero_of_sum_basis_eq_zero_of_card_eq_three
-    ((two_ne_zero (α := ℝ)).isUnit.isSMulRegular ℝ)
-    (stdOrthonormalBasis ℝ (TangentSpace I x)).toBasis (by simpa using hn)
-    (cov.weylTensor_antisymm_first x)
-    (IsMetricCompatible.weylTensor_antisymm_last (cov := cov) hcov x)
-    fun u v ↦ by
-      simpa only [OrthonormalBasis.coe_toBasis] using
-        cov.sum_weylTensor_eq_zero x (by omega) (stdOrthonormalBasis ℝ _) u v
+    cov.weylTensor x = 0 := by
+  have hw := TauCeti.FourTensor.weyl_eq_zero_of_finrank_le_three_of_antisymm
+    (r := cov.curvatureFourTensor x) (by omega)
+    (cov.curvatureFourTensor_antisymm_first x)
+    (hcov.curvatureFourTensor_antisymm_last cov x)
+  ext u v w z
+  rw [← cov.weyl_curvatureFourTensor_apply x (by omega), hw]
+  simp only [_root_.zero_apply, LinearMap.zero_apply]
 
 /-- In dimension `3`, the curvature tensor of a metric-compatible connection is the
 Kulkarni–Nomizu product `Rm = P ⊙ g` of its Schouten tensor with the metric, so it is determined
@@ -229,8 +241,8 @@ theorem IsMetricCompatible.riemannCurvatureTensor_eq_kulkarniNomizu_of_finrank_e
     (x : M) (hn : Module.finrank ℝ (TangentSpace I x) = 3) (u v w z : TangentSpace I x) :
     cov.riemannCurvatureTensor x u v w z =
       kulkarniNomizu (cov.schoutenTensor x) (innerₗ _) u v w z := by
-  have h := IsMetricCompatible.weylTensor_eq_zero_of_finrank_eq_three (cov := cov) hcov x hn
-  rw [← sub_eq_zero, ← weylTensor_apply, h]
-  simp only [LinearMap.zero_apply]
+  have h := congr($(hcov.weylTensor_eq_zero_of_finrank_eq_three cov x hn) u v w z)
+  simp only [weylTensor_apply, LinearMap.zero_apply, sub_eq_zero] at h
+  exact h
 
 end CovariantDerivative

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Exact.ExactStructure
+public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 
@@ -45,9 +45,13 @@ structure.
 * `TauCeti.ExactStructure.conflation_zero_id` and
   `TauCeti.ExactStructure.conflation_id_zero`: the two trivial conflations, split by the identity,
   are conflations of every exact structure.
+* `TauCeti.ExactStructure.isDeflation_zero` and `TauCeti.ExactStructure.isInflation_zero`:
+  morphisms to and from the zero object are deflations and inflations respectively.
 * `TauCeti.ExactStructure.split_isInflation_iff` and
   `TauCeti.ExactStructure.split_isDeflation_iff`: the characteristic API of
   `TauCeti.ExactStructure.split`.
+* `TauCeti.ExactStructure.op_split`: the opposite of the split structure is split, by
+  `TauCeti.ExactStructure.op_conflation` and Mathlib's short-complex splitting duality.
 * `TauCeti.ExactStructure.split_isInflation_iff_isDeflation_unop`: split inflations of `Cᵒᵖ`
   are the opposites of split deflations of `C`.
 * `TauCeti.ExactStructure.split_isInflation_biprod_lift_id_left` and
@@ -340,6 +344,15 @@ theorem split_conflation (S : ShortComplex C) :
     (ExactStructure.split C).Conflation S ↔ Nonempty S.Splitting :=
   ConflationClass.split_conflation_iff S
 
+variable (C) in
+/-- The opposite of the split exact structure is split (Bühler, *Exact categories*, §13.1). -/
+@[simp]
+theorem op_split : (split C).op = split Cᵒᵖ := by
+  apply ExactStructure.ext
+  intro S
+  rw [op_conflation, split_conflation, split_conflation]
+  exact ⟨fun ⟨s⟩ ↦ ⟨s.op.ofIso S.unopOp⟩, fun ⟨s⟩ ↦ ⟨s.unop⟩⟩
+
 /-- **The inflations of the split exact structure are the biproduct inclusions.** -/
 @[simp]
 theorem split_isInflation_iff {X Y : C} (i : X ⟶ Y) :
@@ -473,6 +486,14 @@ theorem conflation_zero_id (E : ExactStructure C) (X : C) :
 theorem conflation_id_zero (E : ExactStructure C) (X : C) :
     E.Conflation (ShortComplex.mk (𝟙 X) (0 : X ⟶ (0 : C)) (by simp)) :=
   E.conflation_of_splitting { r := 𝟙 X, s := 0 }
+
+/-- A morphism to the zero object is a deflation, with kernel the identity. -/
+theorem isDeflation_zero (E : ExactStructure C) (X : C) : E.IsDeflation (0 : X ⟶ (0 : C)) :=
+  E.isDeflation_g (E.conflation_id_zero X)
+
+/-- A morphism from the zero object is an inflation, with cokernel the identity. -/
+theorem isInflation_zero (E : ExactStructure C) (X : C) : E.IsInflation (0 : (0 : C) ⟶ X) :=
+  E.isInflation_f (E.conflation_zero_id X)
 
 /-- A conflation of the split exact structure is a conflation of every exact structure. -/
 theorem conflation_of_split_conflation (E : ExactStructure C) {S : ShortComplex C}

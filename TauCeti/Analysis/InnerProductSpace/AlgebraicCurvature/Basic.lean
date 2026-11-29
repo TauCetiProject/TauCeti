@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Topology.Algebra.Module.Multilinear.Topology
+public import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 public import TauCeti.Analysis.InnerProductSpace.KulkarniNomizu
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Algebraic curvature tensors
@@ -43,12 +46,18 @@ of the inner product with itself is the constant-curvature tensor
 `r(u, v, z, w) = ⟪u, z⟫ ⟪v, w⟫ - ⟪u, w⟫ ⟪v, z⟫`, the curvature four-tensor of the unit sphere.
 It is positive on `(u, v, u, v)`, where it is the Gram determinant, exactly for linearly
 independent `u, v`, and it is invariant under linear isometries.
-Its Ricci contraction is `(n - 1) g`, its scalar contraction is `n (n - 1)`, contracting an
-algebraic curvature tensor against it in an orthonormal basis recovers the tensor and its Ricci
-contraction (`TauCeti.FourTensor.sum_mul_constantCurvature_last`,
-`TauCeti.FourTensor.sum_mul_constantCurvature_second_fourth`), and `κ` times it is the four-tensor
-of every curvature operator satisfying `R(w, u)v = κ (⟪u, v⟫ w - ⟪w, v⟫ u)`, the identity recorded
-by `Bundle.RiemannianMetric.IsConstantCurvatureTensor`.
+Its Ricci contraction is `(n - 1) g`, its scalar contraction is `n (n - 1)`, and `κ` times it is
+the four-tensor of every curvature operator satisfying `R(w, u)v = κ (⟪u, v⟫ w - ⟪w, v⟫ u)`, the
+identity recorded by `Bundle.RiemannianMetric.IsConstantCurvatureTensor`.
+
+A four-tensor `r` acts on bilinear forms by contracting its first and third slots,
+`TauCeti.FourTensor.curvatureAction`: `r(h)(u, v) = ∑_pq h(eₚ, e_q) r(eₚ, u, e_q, v)` in any
+orthonormal basis, with `r(g) = Ric(r)`. Contracting an algebraic curvature tensor against a
+Kulkarni–Nomizu product `h ⊙ g` with the inner product in an orthonormal basis evaluates `r`, its
+Ricci contraction and `r(h)` at arguments moved by `h♯ = bilinFormToEnd h`
+(`TauCeti.FourTensor.sum_mul_kulkarniNomizu_innerₗ_last`,
+`TauCeti.FourTensor.sum_mul_kulkarniNomizu_innerₗ_second_fourth`), and
+`(h ⊙ g)(k) = tr(h♯ k♯) g + (tr k) h - ⟪h♯ k♯ ·, ·⟫ - ⟪k♯ h♯ ·, ·⟫` for symmetric `h` and `k`.
 
 Given a family `b : ι → V` in a real inner product space, the rank-one coordinate four-tensors
 `TauCeti.FourTensor.coordFourTensor b i j k l` evaluate `(u, v, z, w)` to
@@ -65,6 +74,9 @@ the curvature four-tensor of `S² × ℝⁿ⁻²` when `u, v` are orthonormal.
 * `TauCeti.FourTensor.IsAlgebraicCurvature`: the pair antisymmetries, pair interchange and the
   first Bianchi identity.
 * `TauCeti.FourTensor.algebraicCurvatureSubmodule`: the submodule of algebraic curvature tensors.
+* `TauCeti.FourTensor.IsBivectorSymmetric` and
+  `TauCeti.FourTensor.bivectorSymmetricSubmodule`: pair-antisymmetric, pair-interchange-symmetric
+  four-tensors and their submodule.
 * `TauCeti.FourTensor.ofLinearMap₄`, `TauCeti.FourTensor.toLinearMap₄`, and
   `TauCeti.FourTensor.toLinearMap₄Equiv`: currying four-tensors into four-fold linear forms and the
   finite-dimensional linear equivalence between them.
@@ -78,6 +90,7 @@ the curvature four-tensor of `S² × ℝⁿ⁻²` when `u, v` are orthonormal.
 * `TauCeti.FourTensor.kulkarniNomizu`: the Kulkarni–Nomizu product of two bilinear forms, as a
   four-tensor.
 * `TauCeti.FourTensor.constantCurvature`: the constant-curvature tensor of curvature `1`.
+* `TauCeti.FourTensor.curvatureAction`: the action of a four-tensor on bilinear forms.
 * `TauCeti.FourTensor.coordFourTensor`: the rank-one coordinate four-tensor
   `(u, v, z, w) ↦ ⟪b i, u⟫ ⟪b j, v⟫ ⟪b k, z⟫ ⟪b l, w⟫`.
 * `TauCeti.FourTensor.planeCurvature`: the rank-one algebraic curvature four-tensor of a pair of
@@ -96,6 +109,10 @@ the curvature four-tensor of `S² × ℝⁿ⁻²` when `u, v` are orthonormal.
   `TauCeti.FourTensor.comap_compContinuousLinearMapL_algebraicCurvatureSubmodule`, and
   `TauCeti.FourTensor.coe_algebraicCurvatureLinearIsometryEquiv`: linear/isometric equivalences
   identify algebraic curvature tensors.
+* `TauCeti.FourTensor.IsBivectorSymmetric.self_first`,
+  `TauCeti.FourTensor.IsBivectorSymmetric.self_last`, and
+  `TauCeti.FourTensor.IsBivectorSymmetric.isSymm_ricci`: diagonal vanishing and symmetry of the
+  Ricci contraction for a bivector-symmetric four-tensor.
 * `TauCeti.FourTensor.ricci_apply`: the Ricci contraction `ricci r u v` is the metric trace of
   `ricciSlice r u v`.
 * `TauCeti.FourTensor.ricci_apply_orthonormalBasis` and
@@ -109,9 +126,13 @@ the curvature four-tensor of `S² × ℝⁿ⁻²` when `u, v` are orthonormal.
   and positivity of `r(u, v, u, v)` on linearly independent pairs.
 * `TauCeti.FourTensor.constantCurvature_compContinuousLinearMap_linearIsometry`: linear isometries
   pull the constant-curvature tensor back to the constant-curvature tensor.
-* `TauCeti.FourTensor.ricci_constantCurvature`, `TauCeti.FourTensor.scalar_constantCurvature`,
-  `TauCeti.FourTensor.sum_mul_constantCurvature_last`, and
-  `TauCeti.FourTensor.sum_mul_constantCurvature_second_fourth`.
+* `TauCeti.FourTensor.ricci_constantCurvature`, `TauCeti.FourTensor.scalar_constantCurvature`, and
+  `TauCeti.FourTensor.constantCurvature_ne_zero_of_two_le_finrank`.
+* `TauCeti.FourTensor.curvatureAction_apply_orthonormalBasis` and
+  `TauCeti.FourTensor.curvatureAction_innerₗ`: basis independence of the action and `r(g) = Ric(r)`.
+* `TauCeti.FourTensor.sum_mul_kulkarniNomizu_innerₗ_last`,
+  `TauCeti.FourTensor.sum_mul_kulkarniNomizu_innerₗ_second_fourth`, and
+  `TauCeti.FourTensor.curvatureAction_kulkarniNomizu_innerₗ`: contractions against `h ⊙ g`.
 * `TauCeti.FourTensor.inner_eq_mul_constantCurvature`: a curvature operator of constant curvature
   `κ` has four-tensor `κ` times the constant-curvature tensor.
 * `TauCeti.FourTensor.norm_coordFourTensor` and `TauCeti.FourTensor.sum_coordFourTensor_eq`:
@@ -143,28 +164,6 @@ namespace FourTensor
 
 section NormedSpace
 
-section Update
-
-variable {V : Type*}
-
-private theorem update_zero (a b c d x : V) :
-    Function.update ![a, b, c, d] 0 x = ![x, b, c, d] := by
-  funext i; fin_cases i <;> rfl
-
-private theorem update_one (a b c d x : V) :
-    Function.update ![a, b, c, d] 1 x = ![a, x, c, d] := by
-  funext i; fin_cases i <;> rfl
-
-private theorem update_two (a b c d x : V) :
-    Function.update ![a, b, c, d] 2 x = ![a, b, x, d] := by
-  funext i; fin_cases i <;> rfl
-
-private theorem update_three (a b c d x : V) :
-    Function.update ![a, b, c, d] 3 x = ![a, b, c, x] := by
-  funext i; fin_cases i <;> rfl
-
-end Update
-
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W]
 
@@ -174,35 +173,35 @@ variable (r : FourTensor V) (a b c d x y : V) (t : ℝ)
 
 /-- A four-tensor is additive in its first argument. -/
 theorem apply_add_first : r ![x + y, b, c, d] = r ![x, b, c, d] + r ![y, b, c, d] := by
-  simpa only [update_zero] using r.map_update_add ![x, b, c, d] 0 x y
+  simpa only [Matrix.update_vec4_zero] using r.map_update_add ![x, b, c, d] 0 x y
 
 /-- A four-tensor is additive in its second argument. -/
 theorem apply_add_second : r ![a, x + y, c, d] = r ![a, x, c, d] + r ![a, y, c, d] := by
-  simpa only [update_one] using r.map_update_add ![a, x, c, d] 1 x y
+  simpa only [Matrix.update_vec4_one] using r.map_update_add ![a, x, c, d] 1 x y
 
 /-- A four-tensor is additive in its third argument. -/
 theorem apply_add_third : r ![a, b, x + y, d] = r ![a, b, x, d] + r ![a, b, y, d] := by
-  simpa only [update_two] using r.map_update_add ![a, b, x, d] 2 x y
+  simpa only [Matrix.update_vec4_two] using r.map_update_add ![a, b, x, d] 2 x y
 
 /-- A four-tensor is additive in its fourth argument. -/
 theorem apply_add_fourth : r ![a, b, c, x + y] = r ![a, b, c, x] + r ![a, b, c, y] := by
-  simpa only [update_three] using r.map_update_add ![a, b, c, x] 3 x y
+  simpa only [Matrix.update_vec4_three] using r.map_update_add ![a, b, c, x] 3 x y
 
 /-- A four-tensor is homogeneous in its first argument. -/
 theorem apply_smul_first : r ![t • x, b, c, d] = t * r ![x, b, c, d] := by
-  simpa only [update_zero, smul_eq_mul] using r.map_update_smul ![x, b, c, d] 0 t x
+  simpa only [Matrix.update_vec4_zero, smul_eq_mul] using r.map_update_smul ![x, b, c, d] 0 t x
 
 /-- A four-tensor is homogeneous in its second argument. -/
 theorem apply_smul_second : r ![a, t • x, c, d] = t * r ![a, x, c, d] := by
-  simpa only [update_one, smul_eq_mul] using r.map_update_smul ![a, x, c, d] 1 t x
+  simpa only [Matrix.update_vec4_one, smul_eq_mul] using r.map_update_smul ![a, x, c, d] 1 t x
 
 /-- A four-tensor is homogeneous in its third argument. -/
 theorem apply_smul_third : r ![a, b, t • x, d] = t * r ![a, b, x, d] := by
-  simpa only [update_two, smul_eq_mul] using r.map_update_smul ![a, b, x, d] 2 t x
+  simpa only [Matrix.update_vec4_two, smul_eq_mul] using r.map_update_smul ![a, b, x, d] 2 t x
 
 /-- A four-tensor is homogeneous in its fourth argument. -/
 theorem apply_smul_fourth : r ![a, b, c, t • x] = t * r ![a, b, c, x] := by
-  simpa only [update_three, smul_eq_mul] using r.map_update_smul ![a, b, c, x] 3 t x
+  simpa only [Matrix.update_vec4_three, smul_eq_mul] using r.map_update_smul ![a, b, c, x] 3 t x
 
 end Linearity
 
@@ -262,6 +261,45 @@ def algebraicCurvatureSubmodule : Submodule ℝ (FourTensor V) where
 theorem mem_algebraicCurvatureSubmodule {r : FourTensor V} :
     r ∈ algebraicCurvatureSubmodule V ↔ IsAlgebraicCurvature r :=
   Iff.rfl
+
+/-- Pair-antisymmetric, pair-interchange-symmetric four-tensors (symmetric forms on `⋀[ℝ]^2 V`). -/
+structure IsBivectorSymmetric (r : FourTensor V) : Prop where
+  /-- Antisymmetry in the first pair of arguments. -/
+  antisymm_first : ∀ u v z w, r ![u, v, z, w] = -r ![v, u, z, w]
+  /-- Antisymmetry in the last pair of arguments. -/
+  antisymm_last : ∀ u v z w, r ![u, v, z, w] = -r ![u, v, w, z]
+  /-- Symmetry under interchanging the two pairs of arguments. -/
+  swap_pairs : ∀ u v z w, r ![u, v, z, w] = r ![z, w, u, v]
+
+/-- Every algebraic curvature tensor is bivector-symmetric. -/
+theorem IsAlgebraicCurvature.isBivectorSymmetric {r : FourTensor V} (hr : IsAlgebraicCurvature r) :
+    IsBivectorSymmetric r := ⟨hr.antisymm_first, hr.antisymm_last, hr.swap_pairs⟩
+
+/-- A bivector-symmetric four-tensor vanishes when its first two arguments coincide. -/
+@[simp] theorem IsBivectorSymmetric.self_first {r : FourTensor V} (hr : IsBivectorSymmetric r)
+    (x z w : V) : r ![x, x, z, w] = 0 := CharZero.eq_neg_self_iff.mp (hr.antisymm_first x x z w)
+
+/-- A bivector-symmetric four-tensor vanishes when its last two arguments coincide. -/
+@[simp] theorem IsBivectorSymmetric.self_last {r : FourTensor V} (hr : IsBivectorSymmetric r)
+    (u v z : V) : r ![u, v, z, z] = 0 := CharZero.eq_neg_self_iff.mp (hr.antisymm_last u v z z)
+
+variable (V) in
+/-- The submodule of bivector-symmetric four-tensors on `V`. -/
+def bivectorSymmetricSubmodule : Submodule ℝ (FourTensor V) where
+  carrier := {r | IsBivectorSymmetric r}
+  zero_mem' := ⟨by simp, by simp, by simp⟩
+  add_mem' hr hq := ⟨fun _ _ _ _ ↦ by simp only [add_apply]; rw [hr.antisymm_first,
+      hq.antisymm_first, neg_add],
+    fun _ _ _ _ ↦ by simp only [add_apply]; rw [hr.antisymm_last, hq.antisymm_last, neg_add],
+    fun _ _ _ _ ↦ by simp only [add_apply]; rw [hr.swap_pairs, hq.swap_pairs]⟩
+  smul_mem' _ _ hr := ⟨fun _ _ _ _ ↦ by simp only [smul_apply, smul_eq_mul]; rw [hr.antisymm_first,
+      mul_neg],
+    fun _ _ _ _ ↦ by simp only [smul_apply, smul_eq_mul]; rw [hr.antisymm_last, mul_neg],
+    fun _ _ _ _ ↦ by simp only [smul_apply, smul_eq_mul]; rw [hr.swap_pairs]⟩
+
+/-- Membership in `bivectorSymmetricSubmodule V` is `IsBivectorSymmetric`. -/
+@[simp] theorem mem_bivectorSymmetricSubmodule {r : FourTensor V} :
+    r ∈ bivectorSymmetricSubmodule V ↔ IsBivectorSymmetric r := (Iff.rfl)
 
 /-- The algebraic curvature tensors form a closed subspace: each of their defining identities is
 the vanishing of a continuous linear functional of the tensor. -/
@@ -599,6 +637,16 @@ theorem ricci_apply_orthonormalBasis {ι : Type*} [Fintype ι] (b : OrthonormalB
   rw [ricci_apply, LinearMap.BilinMap.metricTrace_eq_sum (ricciSlice r u v) b]
   simp only [ricciSlice_apply]
 
+/-- The Ricci curvature of a vector `u` is `‖u‖²` times that of `‖u‖⁻¹ • u`, which is a unit
+vector when `u ≠ 0`; for `u = 0` both sides vanish. -/
+theorem ricci_apply_self_eq_norm_sq_mul (r : FourTensor V) (u : V) :
+    ricci r u u = ‖u‖ ^ 2 * ricci r (‖u‖⁻¹ • u) (‖u‖⁻¹ • u) := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  have hu' : ‖u‖ ≠ 0 := norm_ne_zero_iff.mpr hu
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  field_simp
+
 /-- The Ricci contraction of a four-tensor symmetric under pair interchange is symmetric. -/
 theorem isSymm_ricci_of_swap_pairs {r : FourTensor V}
     (h : ∀ u v z w, r ![u, v, z, w] = r ![z, w, u, v]) : (ricci r).IsSymm := by
@@ -608,6 +656,10 @@ theorem isSymm_ricci_of_swap_pairs {r : FourTensor V}
 
 /-- The Ricci contraction of an algebraic curvature tensor is symmetric. -/
 theorem IsAlgebraicCurvature.isSymm_ricci {r : FourTensor V} (hr : IsAlgebraicCurvature r) :
+    (ricci r).IsSymm := isSymm_ricci_of_swap_pairs hr.swap_pairs
+
+/-- The Ricci contraction of a bivector-symmetric four-tensor is symmetric. -/
+theorem IsBivectorSymmetric.isSymm_ricci {r : FourTensor V} (hr : IsBivectorSymmetric r) :
     (ricci r).IsSymm := isSymm_ricci_of_swap_pairs hr.swap_pairs
 
 /-- The Ricci contraction is equivariant under linear isometric equivalences: the Ricci contraction
@@ -696,9 +748,8 @@ theorem constantCurvature_apply (u v z w : V) :
 
 /-- The constant-curvature tensor is an algebraic curvature tensor. -/
 theorem isAlgebraicCurvature_constantCurvature : IsAlgebraicCurvature (constantCurvature V) :=
-  have hg : LinearMap.BilinForm.IsSymm (innerₗ V) := ⟨fun v w ↦ real_inner_comm w v⟩
   Submodule.smul_mem (algebraicCurvatureSubmodule V) _
-    (isAlgebraicCurvature_kulkarniNomizu hg hg)
+    (isAlgebraicCurvature_kulkarniNomizu isSymm_innerₗ isSymm_innerₗ)
 
 /-- On a pair `(u, v)`, the constant-curvature tensor is the Gram determinant
 `‖u‖² ‖v‖² - ⟪u, v⟫²`. -/
@@ -750,6 +801,15 @@ theorem scalar_constantCurvature :
     LinearMap.BilinMap.metricTrace_inner, smul_eq_mul]
   ring
 
+/-- In dimension at least `2`, the constant-curvature tensor is nonzero. -/
+theorem constantCurvature_ne_zero_of_two_le_finrank (hdim : 2 ≤ Module.finrank ℝ V) :
+    constantCurvature V ≠ 0 := by
+  intro h
+  have hs := congrArg scalar h
+  rw [scalar_constantCurvature, map_zero] at hs
+  have hdim' : (2 : ℝ) ≤ Module.finrank ℝ V := by exact_mod_cast hdim
+  nlinarith
+
 /-- A curvature operator of constant curvature `κ`, `R(w, u)v = κ (⟪u, v⟫ w - ⟪w, v⟫ u)` as in
 `Bundle.RiemannianMetric.IsConstantCurvatureTensor`, has four-tensor
 `⟪R(u, v)w, z⟫ = κ r(u, v, z, w)`, with `r` the constant-curvature tensor: the sign of the
@@ -761,69 +821,178 @@ theorem inner_eq_mul_constantCurvature {R : V → V → V → V} {κ : ℝ}
     real_inner_smul_left]
   ring
 
-/-- Contracting the last two slots of an algebraic curvature tensor `r` against
-`constantCurvature V` in an orthonormal basis `b` evaluates `2 * r ![a, c, x, y]`. -/
-theorem sum_mul_constantCurvature_last {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
-    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (a c x y : V) :
-    (∑ p, ∑ q, r ![a, c, b p, b q] * constantCurvature V ![x, y, b p, b q]) =
-      2 * r ![a, c, x, y] := by
-  have heval (u v : V) :
-      (∑ p, ∑ q, r ![a, c, b p, b q] * (⟪u, b p⟫_ℝ * ⟪v, b q⟫_ℝ)) = r ![a, c, u, v] := by
-    calc (∑ p, ∑ q, r ![a, c, b p, b q] * (⟪u, b p⟫_ℝ * ⟪v, b q⟫_ℝ))
-        = ∑ p, ∑ q, toLinearMap₄ r a c (b p) (b q) * ⟪b p, u⟫_ℝ * ⟪b q, v⟫_ℝ :=
-          Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by
-            rw [toLinearMap₄_apply, real_inner_comm u, real_inner_comm v]
-            ring
-      _ = r ![a, c, u, v] := by
-          rw [b.sum_apply_mul_inner_mul_inner b, toLinearMap₄_apply]
-  have hsub : (∑ p, ∑ q, r ![a, c, b p, b q] * constantCurvature V ![x, y, b p, b q]) =
-      (∑ p, ∑ q, r ![a, c, b p, b q] * (⟪x, b p⟫_ℝ * ⟪y, b q⟫_ℝ)) -
-        ∑ p, ∑ q, r ![a, c, b p, b q] * (⟪x, b q⟫_ℝ * ⟪y, b p⟫_ℝ) := by
-    simp_rw [constantCurvature_apply, mul_sub, Finset.sum_sub_distrib]
-  have h2 : (∑ p, ∑ q, r ![a, c, b p, b q] * (⟪x, b q⟫_ℝ * ⟪y, b p⟫_ℝ)) = r ![a, c, y, x] := by
-    rw [← heval y x]
-    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
-  rw [hsub, heval, h2, hr.antisymm_last a c y x]
+/-! ### The action of a four-tensor on bilinear forms -/
+
+private def curvatureActionFun (r : FourTensor V) (h : BilinForm ℝ V) : BilinForm ℝ V :=
+  LinearMap.mk₂ ℝ (fun u v ↦ ∑ p, ∑ q, h (stdOrthonormalBasis ℝ V p)
+      (stdOrthonormalBasis ℝ V q) *
+        r ![stdOrthonormalBasis ℝ V p, u, stdOrthonormalBasis ℝ V q, v])
+    (fun _ _ _ ↦ by simp only [apply_add_second, mul_add, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      simp only [apply_smul_second, smul_eq_mul, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring)
+    (fun _ _ _ ↦ by simp only [apply_add_fourth, mul_add, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      simp only [apply_smul_fourth, smul_eq_mul, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring)
+
+/-- The action `h ↦ r(h)` of a four-tensor `r` on bilinear forms, contracting the first and
+third slots of `r` against `h`: in an orthonormal basis `(eₚ)`,
+`r(h)(u, v) = ∑_pq h(eₚ, e_q) r(eₚ, u, e_q, v)`
+(`TauCeti.FourTensor.curvatureAction_apply_orthonormalBasis`). Contracting against the inner
+product gives the Ricci contraction, `r(g) = Ric(r)`. -/
+def curvatureAction : FourTensor V →ₗ[ℝ] BilinForm ℝ V →ₗ[ℝ] BilinForm ℝ V :=
+  LinearMap.mk₂ ℝ curvatureActionFun
+    (fun _ _ _ ↦ by
+      ext; simp [curvatureActionFun, mul_add, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      ext; simp only [curvatureActionFun, LinearMap.mk₂_apply, smul_apply, smul_eq_mul,
+        LinearMap.smul_apply, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring)
+    (fun _ _ _ ↦ by
+      ext; simp [curvatureActionFun, add_mul, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      ext; simp only [curvatureActionFun, LinearMap.mk₂_apply, smul_eq_mul,
+        LinearMap.smul_apply, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring)
+
+/-- **Basis independence** of `curvatureAction`: in every orthonormal basis `b`,
+`r(h)(u, v) = ∑_pq h(b p, b q) r(b p, u, b q, v)`. -/
+theorem curvatureAction_apply_orthonormalBasis {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (r : FourTensor V) (h : BilinForm ℝ V) (u v : V) :
+    curvatureAction r h u v = ∑ p, ∑ q, h (b p) (b q) * r ![b p, u, b q, v] := by
+  have hid : ∀ x y : V, ⟪(id : V → V) x, y⟫_ℝ = ⟪x, (id : V → V) y⟫_ℝ := fun _ _ ↦ rfl
+  have key := (stdOrthonormalBasis ℝ V).sum_sum_inner_comp_eq_of_inner_eq b hid hid h
+    (ricciSlice r u v)
+  simp only [Real.inner_apply, ricciSlice_apply, id_eq] at key
+  simp only [curvatureAction, curvatureActionFun, LinearMap.mk₂_apply]
+  simpa only [mul_comm] using key
+
+/-- Contracting a four-tensor against the inner product gives its Ricci contraction:
+`r(g) = Ric(r)`. -/
+@[simp]
+theorem curvatureAction_innerₗ (r : FourTensor V) :
+    curvatureAction r (innerₗ V) = ricci r := by
+  classical
+  let b := stdOrthonormalBasis ℝ V
+  ext u v
+  simp only [curvatureAction_apply_orthonormalBasis b, ricci_apply_orthonormalBasis b,
+    innerₗ_apply_apply, orthonormal_iff_ite.mp b.orthonormal, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+
+/-! ### Contractions against Kulkarni–Nomizu products with the inner product -/
+
+/-- Contracting the last two slots of an algebraic curvature tensor `r` against the
+Kulkarni–Nomizu product `h ⊙ g` in an orthonormal basis `b`, where `h♯ = bilinFormToEnd h`:
+`∑_pq r(a, c, b p, b q) (h ⊙ g)(x, y, b p, b q) = 2 (r(a, c, h♯ x, y) + r(a, c, x, h♯ y))`. -/
+theorem sum_mul_kulkarniNomizu_innerₗ_last {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
+    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (h : BilinForm ℝ V) (a c x y : V) :
+    (∑ p, ∑ q, r ![a, c, b p, b q] * kulkarniNomizu h (innerₗ V) ![x, y, b p, b q]) =
+      2 * (r ![a, c, bilinFormToEnd h x, y] + r ![a, c, x, bilinFormToEnd h y]) := by
+  set H := bilinFormToEnd h
+  set B := toLinearMap₄ r a c
+  have hexp : (∑ p, ∑ q, r ![a, c, b p, b q] * kulkarniNomizu h (innerₗ V) ![x, y, b p, b q]) =
+      (∑ p, ∑ q, B (b p) (b q) * ⟪b p, H x⟫_ℝ * ⟪b q, y⟫_ℝ) +
+        (∑ p, ∑ q, B (b p) (b q) * ⟪b p, x⟫_ℝ * ⟪b q, H y⟫_ℝ) -
+        (∑ p, ∑ q, B (b p) (b q) * ⟪b p, y⟫_ℝ * ⟪b q, H x⟫_ℝ) -
+        (∑ p, ∑ q, B (b p) (b q) * ⟪b p, H y⟫_ℝ * ⟪b q, x⟫_ℝ) := by
+    simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
+    simp only [B, H, toLinearMap₄_apply, kulkarniNomizu_apply, innerₗ_apply_apply,
+      LinearMap.BilinForm.inner_bilinFormToEnd_right, real_inner_comm (b p) x,
+      real_inner_comm (b p) y, real_inner_comm (b q) x, real_inner_comm (b q) y]
+    ring
+  simp only [hexp, b.sum_apply_mul_inner_mul_inner b]
+  simp only [B, toLinearMap₄_apply]
+  rw [hr.antisymm_last a c y, hr.antisymm_last a c (H y) x]
   ring
 
-/-- Contracting the second and fourth slots of an algebraic curvature tensor `r` against
-`constantCurvature V` in an orthonormal basis `b` yields
-`ricci r a c * ⟪x, y⟫ - r ![a, y, c, x]`. -/
-theorem sum_mul_constantCurvature_second_fourth {ι : Type*} [Fintype ι]
+/-- Contracting the second and fourth slots of an algebraic curvature tensor `r` against the
+Kulkarni–Nomizu product `h ⊙ g` of a symmetric form `h` in an orthonormal basis `b`:
+`∑_pq r(a, b p, c, b q) (h ⊙ g)(x, b p, y, b q) =
+  h(x, y) Ric(a, c) + ⟪x, y⟫ r(h)(a, c) - r(a, y, c, h♯ x) - r(a, h♯ y, c, x)`. -/
+theorem sum_mul_kulkarniNomizu_innerₗ_second_fourth {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ V) {r : FourTensor V} (hr : IsAlgebraicCurvature r)
-    (a c x y : V) :
-    (∑ p, ∑ q, r ![a, b p, c, b q] * constantCurvature V ![x, b p, y, b q]) =
-      ricci r a c * ⟪x, y⟫_ℝ - r ![a, y, c, x] := by
-  have hslot (u v : V) : r ![a, u, c, v] = ricciSlice r a c u v := by
-    rw [ricciSlice_apply, hr.swap_first_last]
-  have heval (u v : V) :
-      (∑ p, ∑ q, r ![a, b p, c, b q] * (⟪u, b p⟫_ℝ * ⟪v, b q⟫_ℝ)) = r ![a, u, c, v] := by
-    calc (∑ p, ∑ q, r ![a, b p, c, b q] * (⟪u, b p⟫_ℝ * ⟪v, b q⟫_ℝ))
-        = ∑ p, ∑ q, ricciSlice r a c (b p) (b q) * ⟪b p, u⟫_ℝ * ⟪b q, v⟫_ℝ :=
-          Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by
-            rw [hslot, real_inner_comm u, real_inner_comm v]
-            ring
-      _ = r ![a, u, c, v] := by
-          rw [b.sum_apply_mul_inner_mul_inner b, ← hslot]
-  have hsub : (∑ p, ∑ q, r ![a, b p, c, b q] * constantCurvature V ![x, b p, y, b q]) =
-      (∑ p, ∑ q, r ![a, b p, c, b q] * (⟪x, y⟫_ℝ * ⟪b p, b q⟫_ℝ)) -
-        ∑ p, ∑ q, r ![a, b p, c, b q] * (⟪x, b q⟫_ℝ * ⟪b p, y⟫_ℝ) := by
-    simp_rw [constantCurvature_apply, mul_sub, Finset.sum_sub_distrib]
-  have h1 : (∑ p, ∑ q, r ![a, b p, c, b q] * (⟪x, y⟫_ℝ * ⟪b p, b q⟫_ℝ)) =
-      ricci r a c * ⟪x, y⟫_ℝ := by
-    calc (∑ p, ∑ q, r ![a, b p, c, b q] * (⟪x, y⟫_ℝ * ⟪b p, b q⟫_ℝ))
-        = ∑ p, ∑ q, (r ![a, b p, c, b q] * ⟪x, y⟫_ℝ) • ⟪b q, b p⟫_ℝ :=
-          Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by
-            rw [smul_eq_mul, real_inner_comm (b q) (b p), mul_assoc]
-      _ = ∑ p, r ![a, b p, c, b p] * ⟪x, y⟫_ℝ := b.orthonormal.inner_left_right_finset
-      _ = ricci r a c * ⟪x, y⟫_ℝ := by
-          simp_rw [hslot, ricciSlice_apply, ← Finset.sum_mul, ricci_apply_orthonormalBasis b]
-  have h2 : (∑ p, ∑ q, r ![a, b p, c, b q] * (⟪x, b q⟫_ℝ * ⟪b p, y⟫_ℝ)) = r ![a, y, c, x] := by
-    rw [← heval y x]
-    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by
-      rw [real_inner_comm y (b p)]
-      ring
-  rw [hsub, h1, h2]
+    {h : BilinForm ℝ V} (hh : h.IsSymm) (a c x y : V) :
+    (∑ p, ∑ q, r ![a, b p, c, b q] * kulkarniNomizu h (innerₗ V) ![x, b p, y, b q]) =
+      h x y * ricci r a c + ⟪x, y⟫_ℝ * curvatureAction r h a c -
+        r ![a, y, c, bilinFormToEnd h x] - r ![a, bilinFormToEnd h y, c, x] := by
+  classical
+  set H := bilinFormToEnd h
+  set B := (toLinearMap₄ r a).flip c
+  have hB (p q : V) : B p q = r ![a, p, c, q] := by simp [B]
+  have hexp : (∑ p, ∑ q, r ![a, b p, c, b q] * kulkarniNomizu h (innerₗ V) ![x, b p, y, b q]) =
+      h x y * (∑ p, ∑ q, B (b p) (b q) * ⟪b p, b q⟫_ℝ) +
+        ⟪x, y⟫_ℝ * (∑ p, ∑ q, h (b p) (b q) * r ![b p, a, b q, c]) -
+        (∑ p, ∑ q, B (b p) (b q) * ⟪b p, y⟫_ℝ * ⟪b q, H x⟫_ℝ) -
+        (∑ p, ∑ q, B (b p) (b q) * ⟪b p, H y⟫_ℝ * ⟪b q, x⟫_ℝ) := by
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
+    simp only [hB, H, kulkarniNomizu_apply, innerₗ_apply_apply,
+      LinearMap.BilinForm.inner_bilinFormToEnd_right, real_inner_comm (b q) x]
+    rw [hr.swap_first_last (b p), hh.eq (b p) y]
+    ring
+  have hdiag : (∑ p, ∑ q, B (b p) (b q) * ⟪b p, b q⟫_ℝ) = ricci r a c := by
+    simp only [orthonormal_iff_ite.mp b.orthonormal, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, hB, ricci_apply_orthonormalBasis b]
+    exact Finset.sum_congr rfl fun p _ ↦ hr.swap_first_last _ _ _ _
+  rw [hexp, hdiag, ← curvatureAction_apply_orthonormalBasis, b.sum_apply_mul_inner_mul_inner b,
+    b.sum_apply_mul_inner_mul_inner b, hB, hB]
+
+/-- The action of a Kulkarni–Nomizu product with the inner product on a symmetric form: for
+symmetric `h` and `k`, with `h♯ = bilinFormToEnd h` and `k♯ = bilinFormToEnd k`,
+`(h ⊙ g)(k) = tr(h♯ k♯) g + (tr k) h - ⟪h♯ k♯ ·, ·⟫ - ⟪k♯ h♯ ·, ·⟫`. -/
+theorem curvatureAction_kulkarniNomizu_innerₗ {h k : BilinForm ℝ V} (hh : h.IsSymm)
+    (hk : k.IsSymm) :
+    curvatureAction (kulkarniNomizu h (innerₗ V)) k =
+      LinearMap.trace ℝ V (bilinFormToEnd h ∘ₗ bilinFormToEnd k) • innerₗ V +
+        LinearMap.BilinMap.metricTrace k • h -
+        (innerₗ V).comp (bilinFormToEnd h ∘ₗ bilinFormToEnd k) -
+        (innerₗ V).comp (bilinFormToEnd k ∘ₗ bilinFormToEnd h) := by
+  classical
+  set b := stdOrthonormalBasis ℝ V
+  set H := bilinFormToEnd h
+  set K := bilinFormToEnd k
+  ext u v
+  have hexp : curvatureAction (kulkarniNomizu h (innerₗ V)) k u v =
+      ⟪u, v⟫_ℝ * (∑ p, ∑ q, h (b p) (b q) * k (b p) (b q)) +
+        h u v * (∑ p, ∑ q, k (b p) (b q) * ⟪b p, b q⟫_ℝ) -
+        (∑ p, h (b p) v * ∑ q, k (b p) (b q) * ⟪b q, u⟫_ℝ) -
+        (∑ p, ∑ q, h u (b q) * (k (b p) (b q) * ⟪b p, v⟫_ℝ)) := by
+    rw [curvatureAction_apply_orthonormalBasis b]
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
+    simp only [kulkarniNomizu_apply, innerₗ_apply_apply]
+    rw [real_inner_comm u (b q)]
+    ring
+  have h3 : (∑ p, h (b p) v * ∑ q, k (b p) (b q) * ⟪b q, u⟫_ℝ) = ⟪H (K u), v⟫_ℝ := by
+    calc (∑ p, h (b p) v * ∑ q, k (b p) (b q) * ⟪b q, u⟫_ℝ)
+        = ∑ p, h.flip v (b p) * ⟪b p, K u⟫_ℝ := Finset.sum_congr rfl fun p _ ↦ by
+          rw [b.sum_apply_mul_inner, LinearMap.BilinForm.flip_apply, hk.eq (b p) u,
+            LinearMap.BilinForm.inner_bilinFormToEnd_right]
+      _ = ⟪H (K u), v⟫_ℝ := by
+          rw [b.sum_apply_mul_inner, LinearMap.BilinForm.flip_apply,
+            LinearMap.BilinForm.inner_bilinFormToEnd_left]
+  have h4 : (∑ p, ∑ q, h u (b q) * (k (b p) (b q) * ⟪b p, v⟫_ℝ)) = ⟪K (H u), v⟫_ℝ := by
+    have hq (q : Fin (Module.finrank ℝ V)) :
+        (∑ p, k (b p) (b q) * ⟪b p, v⟫_ℝ) = ⟪b q, K v⟫_ℝ := by
+      calc (∑ p, k (b p) (b q) * ⟪b p, v⟫_ℝ) = ∑ p, k.flip (b q) (b p) * ⟪b p, v⟫_ℝ :=
+            Finset.sum_congr rfl fun p _ ↦ by rw [LinearMap.BilinForm.flip_apply]
+        _ = ⟪b q, K v⟫_ℝ := by
+            rw [b.sum_apply_mul_inner, LinearMap.BilinForm.flip_apply,
+              LinearMap.BilinForm.inner_bilinFormToEnd_right]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.mul_sum, hq, b.sum_apply_mul_inner]
+    rw [LinearMap.BilinForm.inner_bilinFormToEnd_left, hk.eq _ v,
+      ← LinearMap.BilinForm.inner_bilinFormToEnd_right k v,
+      LinearMap.BilinForm.inner_bilinFormToEnd_left]
+  have h2 : (∑ p, ∑ q, k (b p) (b q) * ⟪b p, b q⟫_ℝ) = LinearMap.BilinMap.metricTrace k := by
+    simp only [orthonormal_iff_ite.mp b.orthonormal, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, LinearMap.BilinMap.metricTrace_eq_sum k b]
+  rw [hexp, h2, h3, h4, ← LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd b hh]
+  simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    innerₗ_apply_apply, smul_eq_mul, H, K]
+  ring
 
 end InnerProductSpace
 

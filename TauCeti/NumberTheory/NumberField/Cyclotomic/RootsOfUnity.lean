@@ -42,9 +42,9 @@ variable {K : Type*} [Field K] {ζ : K} {n : ℕ} [NeZero n]
 /-- View a primitive `n`-th root of unity in `K` as a torsion unit in
 `NumberField.Units.torsion K`. -/
 noncomputable def toIntegerTorsion (hζ : IsPrimitiveRoot ζ n) : NumberField.Units.torsion K :=
-  ⟨(hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne n)).unit,
-    show _ ∈ NumberField.Units.torsion K from (CommGroup.mem_torsion _).mpr
-      ((hζ.toInteger_isPrimitiveRoot.isUnit_unit (NeZero.ne n)).isOfFinOrder (NeZero.ne n))⟩
+  ⟨(hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne n)).unit, by
+    rw [NumberField.Units.torsion, CommGroup.mem_torsion]
+    exact (hζ.toInteger_isPrimitiveRoot.isUnit_unit (NeZero.ne n)).isOfFinOrder (NeZero.ne n)⟩
 
 /-- The underlying ring-of-integers element of `hζ.toIntegerTorsion` is `hζ.toInteger`. -/
 @[simp]

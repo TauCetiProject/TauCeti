@@ -25,6 +25,7 @@ We use Mathlib's quotient projection and coercion into `PSL(2, ℤ)` directly.
 The center is already described by
 `Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one`, and the
 projective relations for `S` come from `TauCeti.NumberTheory.Modular.Relations`.
+Projectively, `S * T = R` and `S * R = T`, and `S` and `R` have finite order.
 
 ## References
 
@@ -115,6 +116,22 @@ theorem R_mul_U_inv : R * U⁻¹ = S * T ^ 2 * S⁻¹ := by
 theorem T_mul_S_mul_U : T * S * U = (-1 : SL(2, ℤ)) := by
   decide
 
+/-- The negative `-U = [[0, 1], [-1, 1]]` of `U` has order six: its cube is `-1`. -/
+@[simp]
+theorem neg_U_pow_three : (-U) ^ 3 = (-1 : SL(2, ℤ)) := by
+  rw [Odd.neg_pow (by decide), U_pow_three]
+
+/-- Recovering the translation from `-U` and `S`. -/
+theorem neg_U_inv_mul_S_inv : (-U)⁻¹ * S⁻¹ = T := by
+  decide
+
+/-- `-U` is the product `T (S T S⁻¹)` of the unipotent generators `[[1, 1], [0, 1]]` and
+`[[1, 0], [-1, 1]]`. -/
+theorem T_mul_S_mul_T_mul_S_inv : T * (S * T * S⁻¹) = -U := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
+    Matrix.mul_apply, Fin.sum_univ_two]
+
 /-- The projective class of `R` has cube one. -/
 @[simp]
 theorem coe_R_pow_three : (R : PSL(2, ℤ)) ^ 3 = 1 := by
@@ -166,6 +183,23 @@ theorem orderOf_coe_U : orderOf (U : PSL(2, ℤ)) = 3 := by
   rw [ne_eq, QuotientGroup.eq_one_iff,
     SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one]
   decide
+
+/-- Projective decomposition `S * T = R`. -/
+theorem coe_S_mul_coe_T : (S : PSL(2, ℤ)) * T = R := by
+  rw [R_def, QuotientGroup.mk_mul]
+
+/-- Projective recovery `S * R = T`. -/
+@[simp]
+theorem coe_S_mul_coe_R : (S : PSL(2, ℤ)) * R = T := by
+  rw [← coe_S_mul_coe_T, ← mul_assoc, ← sq, coe_S_sq, one_mul]
+
+/-- `S` has finite order in `PSL(2, ℤ)`. -/
+theorem isOfFinOrder_coe_S : IsOfFinOrder (S : PSL(2, ℤ)) :=
+  orderOf_pos_iff.mp (by simp)
+
+/-- `R` has finite order in `PSL(2, ℤ)`. -/
+theorem isOfFinOrder_coe_R : IsOfFinOrder (R : PSL(2, ℤ)) :=
+  orderOf_pos_iff.mp (by simp)
 
 /-- The modular triangle homomorphism with `x ↦ U`, `y ↦ S` and `z ↦ T`. -/
 def modularHom : TriangleGroup 3 2 0 →* PSL(2, ℤ) :=
