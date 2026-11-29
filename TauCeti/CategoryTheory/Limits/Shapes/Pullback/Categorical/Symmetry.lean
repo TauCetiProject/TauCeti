@@ -23,21 +23,37 @@ variable {A B C : Type*} [Category* A] [Category* B] [Category* C]
 
 /-- Swap the objects and morphisms in a categorical pullback, reversing the structure
 isomorphism. -/
--- Exposed to identify this functor with the component of the pseudofunctor-level swap.
-@[expose, simps]
 def swap : CategoricalPullback F G ⥤ CategoricalPullback G F where
   obj x := ⟨x.snd, x.fst, x.iso.symm⟩
   map f := ⟨f.snd, f.fst, f.w'⟩
+
+/-- The swapped object exchanges its two components and inverts its structure isomorphism. -/
+@[simp]
+theorem swap_obj (x : CategoricalPullback F G) :
+    (swap F G).obj x = ⟨x.snd, x.fst, x.iso.symm⟩ :=
+  (rfl)
+
+/-- The swapped morphism exchanges its two components. The heterogeneous equality
+allows the endpoints to be identified by `swap_obj` while keeping `swap` opaque. -/
+theorem swap_map_heq {x y : CategoricalPullback F G} (f : x ⟶ y) :
+    HEq ((swap F G).map f)
+      (show CategoricalPullback.Hom (F := G) (G := F)
+        ⟨x.snd, x.fst, x.iso.symm⟩ ⟨y.snd, y.fst, y.iso.symm⟩ from ⟨f.snd, f.fst, f.w'⟩) :=
+  HEq.rfl
 
 /-- Categorical pullbacks are symmetric in the two legs. -/
 def swapEquiv : CategoricalPullback F G ≌ CategoricalPullback G F where
   functor := swap F G
   inverse := swap G F
   unitIso := NatIso.ofComponents (fun x ↦ mkIso (Iso.refl _) (Iso.refl _) (by
+    -- The first and second projections of the double swap recover those of `x`,
+    -- and its structural isomorphism is the double inverse.
     change F.map (𝟙 x.fst) ≫ x.iso.hom = x.iso.hom ≫ G.map (𝟙 x.snd)
     simp)) (fun f ↦ hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
       ((Category.comp_id _).trans (Category.id_comp _).symm))
   counitIso := NatIso.ofComponents (fun x ↦ mkIso (Iso.refl _) (Iso.refl _) (by
+    -- The target double swap has the same projections and structural isomorphism
+    -- as `x`, so the compatibility equation is the identity square.
     change G.map (𝟙 x.fst) ≫ x.iso.hom = x.iso.hom ≫ F.map (𝟙 x.snd)
     simp)) (fun f ↦ hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
       ((Category.comp_id _).trans (Category.id_comp _).symm))

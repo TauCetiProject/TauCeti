@@ -951,7 +951,9 @@ def swapCompSnd : swap α β ≫ snd β α ≅ fst α β :=
 lemma swap_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
     ((swap α β).app X).toFunctor =
       CategoricalPullback.swap (α.app X).toFunctor (β.app X).toFunctor := by
-  rfl
+  refine Functor.hext (fun x ↦ ?_) (fun x y f ↦ ?_)
+  · exact (CategoricalPullback.swap_obj (α.app X).toFunctor (β.app X).toFunctor x).symm
+  · exact (CategoricalPullback.swap_map_heq (α.app X).toFunctor (β.app X).toFunctor f).symm
 
 instance isEquivalence_swap_app (X : LocallyDiscrete Cᵒᵖ) :
     ((swap α β).app X).toFunctor.IsEquivalence := by
