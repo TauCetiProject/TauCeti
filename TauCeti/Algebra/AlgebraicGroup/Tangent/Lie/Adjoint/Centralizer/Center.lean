@@ -22,9 +22,9 @@ scheme-theoretically inside `C_G(x)` for every Lie algebra element `x ∈ 𝔤`.
 Consequently, when both `H` and `K` have finite-dimensional cotangent spaces and a homomorphism
 `f : H ⟶ K` has central kernel, the scheme-theoretic kernel of the induced centralizer morphism
 `C_K(x) → C_H(df(x))` is canonically isomorphic to `ker(f)`
-(see `CommHopfAlgCat.Hom.kernelCentralizerMapIso` and
-`CommHopfAlgCat.Hom.kernelCentralizerMapIsoOfLe` in
-`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map.Kernel`).
+(see `TauCeti.CommHopfAlgCat.kernelQuotientMapIso` and
+`TauCeti.CommHopfAlgCat.kernelQuotientMapIsoOfLe` in
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic`).
 
 ## Main declarations
 

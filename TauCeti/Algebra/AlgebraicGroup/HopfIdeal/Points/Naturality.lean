@@ -277,7 +277,7 @@ lemma quotientPointsSubgroupIso_inv_apply (H : _root_.CommHopfAlgCat.{v} R)
 
 /-- Pulling back a quotient point along `quotientMap` agrees with pulling back the restricted
 ambient point along `mapDomainQuotientPointsSubgroup` under `quotientPointsSubgroupIso`. -/
-theorem mapDomainQuotientPointsSubgroup_comp_quotientPointsSubgroupIso_hom
+theorem _root_.CommHopfAlgCat.Hom.mapDomainQuotientPointsSubgroup_comp_quotientPointsSubgroupIso_hom
     {H K : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H} {J : HopfIdeal R K}
     (φ : H ⟶ K) (hIJ : I.map φ.hom ≤ J) (A : CommAlgCat.{w} R) :
     (φ.mapDomainQuotientPointsSubgroup hIJ A).comp
@@ -295,16 +295,14 @@ theorem mapDomainQuotientPointsSubgroup_comp_quotientPointsSubgroupIso_hom
       HopfAlgebra.points (R := R) (H := H) A) =
       quotientPointsHom H I A (BialgHom.mapDomain (A := A) (quotientMap I J φ hIJ).hom p) :=
     congrArg Subtype.val (quotientPointsSubgroupIso_hom_apply H I A _)
-  rw [hK, hH, quotientPointsHom_apply, quotientPointsHom_apply, BialgHom.mapDomain_apply,
-    BialgHom.mapDomain_apply]
-  apply WithConv.ofConv_injective
-  ext a
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
-  have hmk : (quotientMap I J φ hIJ).hom ((mkQuotient H I).hom a) =
-      (mkQuotient K J).hom (φ.hom a) := by
-    rw [← _root_.CommHopfAlgCat.comp_apply, mkQuotient_comp_quotientMap,
-      _root_.CommHopfAlgCat.comp_apply]
-  rw [hmk]
+  rw [hK, hH]
+  change (CommHopfAlgCat.Hom.mapPointsFunctor φ).app A
+      ((CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient K J)).app A p) =
+    quotientPointsHom H I A
+      ((CommHopfAlgCat.Hom.mapPointsFunctor (quotientMap I J φ hIJ)).app A p)
+  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
+    ← mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp I (quotientMap I J φ hIJ)
+      (φ ≫ mkQuotient K J) (mkQuotient_comp_quotientMap I J φ hIJ)]
 
 private lemma quotientPointsSubgroupFunctor_map_quotientPointsHom_aux
     (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) {A B : CommAlgCat.{w} R}

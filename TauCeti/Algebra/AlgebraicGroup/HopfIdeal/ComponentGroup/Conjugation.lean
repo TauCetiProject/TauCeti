@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.ComponentGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 
 /-!
 # Component groups of conjugate closed subgroups

@@ -144,15 +144,15 @@ theorem mulExact_mapComponentGroup_kernel (f : Q ⟶ G)
 /-- If a pair of component-group homomorphisms is exact after precomposing its first map by the
 isomorphism induced by `iso`, then the original pair is exact. -/
 theorem mulExact_mapComponentGroup_of_comp_iso_hom {A B C : FiniteTypeCommHopfAlgCat.{u, u} k}
-    {D : Type*} [MulOneClass D] (p : A ⟶ B) (q : A ⟶ C) (iso : B ≅ C) (hcomp : p ≫ iso.hom = q)
-    (r : ConnectedComponents (PrimeSpectrum A) →* D)
+    {D : Type*} [One D] (p : A ⟶ B) (q : A ⟶ C) (iso : B ≅ C) (hcomp : p ≫ iso.hom = q)
+    (r : ConnectedComponents (PrimeSpectrum A) → D)
     (hex : Function.MulExact (mapComponentGroup q) r) :
     Function.MulExact (mapComponentGroup p) r := by
   have hsurj : Function.Surjective (mapComponentGroup iso.hom) := by
     intro y
     obtain ⟨E, rfl⟩ := (mapComponentGroupMulEquiv iso).surjective y
     exact ⟨E, (mapComponentGroupMulEquiv_apply iso E).symm⟩
-  rw [← hcomp, mapComponentGroup_comp, MonoidHom.coe_comp] at hex
+  rw [← hcomp, mapComponentGroup_comp] at hex
   exact hsurj.mulExact_comp_iff.mp hex
 
 end TauCeti.FiniteTypeCommHopfAlgCat

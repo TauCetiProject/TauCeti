@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.Bialgebra.Quotient
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.BaseChange
 
 /-!
 # Maps between centralizers of Lie algebra elements
@@ -24,10 +23,11 @@ equality of defining Hopf ideals, not only an equality on rational points.
 
 The coordinate arrow `φ : H →ₐc[k] K` represents `Spec K → Spec H`. The induced map on
 centralizer coordinate rings has the same contravariant direction. Its computation rule
-records compatibility with the ambient group homomorphism. Moreover, if `φ` is faithfully flat
-with injective differential, the restricted map `BialgHom.centralizerMap` is itself faithfully
-flat by base change. For the scheme-theoretic kernel of `BialgHom.centralizerMap`, see
-`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map.Kernel`.
+records compatibility with the ambient group homomorphism. For base-change properties such as
+faithful flatness of `BialgHom.centralizerMap`, see
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map.BaseChange`; for the
+scheme-theoretic kernel of quotient maps such as `CommHopfAlgCat.ofHom (φ.centralizerMap x)`, see
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic`.
 
 ## References
 
@@ -142,29 +142,6 @@ theorem centralizerMap_comp_mkBialgHom (φ : H →ₐc[k] K)
   ext a
   exact φ.centralizerMap_mk x a
 
-/-- If the target centralizer pulls back to the source centralizer along `Spec K → Spec H` and
-`φ` is faithfully flat, then `φ.centralizerMap x` is faithfully flat by base change. -/
-theorem faithfullyFlat_centralizerMap_of_map_eq (φ : H →ₐc[k] K)
-    (hff : φ.toAlgHom.toRingHom.FaithfullyFlat)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K))
-    (hideal : (centralizerHopfIdeal H (dualCotangentMap φ x)).map φ =
-      centralizerHopfIdeal K x) :
-    (φ.centralizerMap x).toAlgHom.toRingHom.FaithfullyFlat :=
-  CommHopfAlgCat.quotientMap_property (H := _root_.CommHopfAlgCat.of k H)
-    (K := _root_.CommHopfAlgCat.of k K)
-    RingHom.FaithfullyFlat.isStableUnderBaseChange RingHom.FaithfullyFlat.respectsIso
-    _ _ (_root_.CommHopfAlgCat.ofHom φ) hideal hff
-
-/-- If `φ` is faithfully flat with injective differential, then `φ.centralizerMap x` is
-faithfully flat. -/
-theorem faithfullyFlat_centralizerMap_of_injective_differential (φ : H →ₐc[k] K)
-    (hff : φ.toAlgHom.toRingHom.FaithfullyFlat)
-    (hinj : Function.Injective (dualCotangentMap φ))
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
-    (φ.centralizerMap x).toAlgHom.toRingHom.FaithfullyFlat :=
-  φ.faithfullyFlat_centralizerMap_of_map_eq hff x
-    (φ.map_centralizerHopfIdeal_eq_of_injective hinj x)
-
 end BialgHom
 
 namespace TauCeti.FiniteTypeCommHopfAlgCat
@@ -177,10 +154,8 @@ theorem ofHom_centralizerMap {k : Type u} [Field k]
     ofHom ((toBialgHom f).centralizerMap x) =
       quotientMap (centralizerHopfIdeal H (dualCotangentMap (toBialgHom f) x))
         (centralizerHopfIdeal K x) f ((toBialgHom f).map_centralizerHopfIdeal_le x) := by
-  apply mkQuotient_hom_ext
-  rw [mkQuotient_comp_quotientMap]
-  apply hom_ext
-  rw [toBialgHom_comp, toBialgHom_comp, toBialgHom_ofHom, toBialgHom_mkQuotient,
-    toBialgHom_mkQuotient, BialgHom.centralizerMap_comp_mkBialgHom]
+  apply CategoryTheory.ObjectProperty.hom_ext
+  rw [hom_quotientMap]
+  exact _root_.CommHopfAlgCat.ofHom_centralizerMap (toBialgHom f) x
 
 end TauCeti.FiniteTypeCommHopfAlgCat

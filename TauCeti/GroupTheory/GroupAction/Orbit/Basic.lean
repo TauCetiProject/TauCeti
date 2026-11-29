@@ -52,8 +52,8 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
 * `MulAction.mem_orbit_zpowers_iff`: membership in the orbit under `Subgroup.zpowers g`.
-* `Function.Surjective.orbit_eq` (and `Function.Surjective.addOrbit_eq`): orbits agree along a
-  surjection preserving the action.
+* `Function.Surjective.orbit_eq` (and `Function.Surjective.addOrbit_eq`): orbits of two actions on
+  the same space agree along a surjection between the acting types.
 -/
 
 public section

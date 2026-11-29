@@ -46,10 +46,13 @@ isogeny specializations in `TauCeti.Algebra.AlgebraicGroup.Isogeny.Centralizer.C
     inclusions (`componentGroupInclusion_centralizerComponentGroupMap`), and equal to
     `mapComponentGroup (ofHom ((toBialgHom f).centralizerMap x))`
     (`centralizerComponentGroupMap_eq_mapComponentGroup`).
-  - Surjectivity (`TauCeti.centralizerComponentGroupMap_surjective`): holds when `toBialgHom f`
-    is injective and `C_G'(x)` is the scheme-theoretic inverse image of `C_G(dφ x)`, in
-    particular when `toBialgHom f` and `dualCotangentMap (toBialgHom f)` are both injective:
-    `centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_injective_differential`.
+  - Surjectivity (`TauCeti.centralizerComponentGroupMap_surjective`): holds whenever `f` is
+    surjective on centralizer rational points `C_K(x)(k) → C_H(df(x))(k)`, in particular when
+    `toBialgHom f` is injective and `C_K(x)` is the scheme-theoretic inverse image of `C_H(df(x))`
+    (`TauCeti.centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_map_eq`), or
+    when `toBialgHom f` and `dualCotangentMap (toBialgHom f)` are both injective
+    (`centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_injective_differential`
+    is a specialization of this).
 
 ## References
 
@@ -328,16 +331,26 @@ theorem centralizerComponentGroupMap_conjugationEquiv (f : H ⟶ K)
       (centralizerHopfIdeal_basePointsRepresentation x g) _ C)
 
 /-- **Surjectivity of centralizer component group maps.** Let `φ : G' → G` be a homomorphism of
-affine groups whose coordinate map is injective, so that `φ` is surjective on rational points,
-and suppose `C_G'(x)` is the scheme-theoretic inverse image of `C_G(dφ x)`. Then
-`π₀(C_G'(x)) →* π₀(C_G(dφ x))` is surjective. -/
+affine groups with coordinate arrow `f : H ⟶ K`. If the induced map on rational points
+`C_G'(x)(k) → C_G(dφ x)(k)` is surjective, then `π₀(C_G'(x)) →* π₀(C_G(dφ x))` is surjective. -/
 theorem centralizerComponentGroupMap_surjective (f : H ⟶ K)
+    (x : Module.Dual k (Bialgebra.CotangentSpace k K))
+    (hf : Function.Surjective (f.hom.mapDomainQuotientPointsSubgroup
+      ((toBialgHom f).map_centralizerHopfIdeal_le x) (CommAlgCat.of k k))) :
+    Function.Surjective (centralizerComponentGroupMap f x) :=
+  HopfIdeal.componentGroupMap_surjective _ _ f ((toBialgHom f).map_centralizerHopfIdeal_le x) hf
+
+/-- **Surjectivity of centralizer component group maps from an ambient pullback.** Let
+`φ : G' → G` be a homomorphism of affine groups whose coordinate map is injective, so that `φ` is
+surjective on rational points, and suppose `C_G'(x)` is the scheme-theoretic inverse image of
+`C_G(dφ x)`. Then `π₀(C_G'(x)) →* π₀(C_G(dφ x))` is surjective. -/
+theorem centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_map_eq (f : H ⟶ K)
     (hf : Function.Injective (toBialgHom f))
     (x : Module.Dual k (Bialgebra.CotangentSpace k K))
     (hx : (centralizerHopfIdeal H (dualCotangentMap (toBialgHom f) x)).map (toBialgHom f) =
       centralizerHopfIdeal K x) :
     Function.Surjective (centralizerComponentGroupMap f x) :=
-  HopfIdeal.componentGroupMap_surjective _ _ f hf hx
+  HopfIdeal.componentGroupMap_surjective_of_injective_of_map_eq _ _ f hf hx
 
 /-- A homomorphism with injective coordinate map and injective differential induces a surjection
 `A_K(x) ↠ A_H(df(x))`. -/
@@ -346,7 +359,7 @@ theorem centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_in
     (hinj : Function.Injective (dualCotangentMap (toBialgHom f)))
     (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
     Function.Surjective (centralizerComponentGroupMap f x) :=
-  centralizerComponentGroupMap_surjective f hf x
+  centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_map_eq f hf x
     ((toBialgHom f).map_centralizerHopfIdeal_eq_of_injective hinj x)
 
 end Map

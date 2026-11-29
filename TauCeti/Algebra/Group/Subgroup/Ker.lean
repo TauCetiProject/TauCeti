@@ -47,7 +47,7 @@ namespace Function.Surjective
 /-- If `ψ.comp p = φ` and `p` is surjective, then `ker ψ` is the image of `ker φ` under `p`. -/
 @[to_additive addKer_eq_map_of_comp_eq
   /-- If `ψ.comp p = φ` and `p` is surjective, then `ker ψ` is the image of `ker φ` under `p`. -/]
-theorem ker_eq_map_of_comp_eq {G M Q : Type*} [Group G] [Monoid M] [Group Q] {p : G →* Q}
+theorem ker_eq_map_of_comp_eq {G M Q : Type*} [Group G] [MulOneClass M] [Group Q] {p : G →* Q}
     (hp : Function.Surjective p) {φ : G →* M} {ψ : Q →* M} (hcomp : ψ.comp p = φ) :
     ψ.ker = φ.ker.map p := by
   rw [← Subgroup.map_comap_eq_self_of_surjective hp ψ.ker, MonoidHom.comap_ker, hcomp]

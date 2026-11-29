@@ -886,13 +886,6 @@ lemma forget₂_commHopfAlgCat_map_mkQuotient (H : FiniteTypeCommHopfAlgCat.{u, 
       (mkQuotient H I) = CommHopfAlgCat.mkQuotient H.obj I :=
   rfl
 
-/-- The finite-type quotient morphism has underlying bialgebra morphism `mkBialgHom`. -/
-lemma toBialgHom_mkQuotient (H : FiniteTypeCommHopfAlgCat.{u, v} R)
-    (I : HopfIdeal R H) :
-    toBialgHom (mkQuotient H I) = Bialgebra.Quotient.mkBialgHom I.toIdeal := by
-  rw [toBialgHom, ← forget₂_commHopfAlgCat_map, forget₂_commHopfAlgCat_map_mkQuotient,
-    CommHopfAlgCat.hom_mkQuotient]
-
 /-- Morphisms out of a finite-type Hopf-algebra quotient are determined by their composites
 with the quotient morphism. -/
 @[ext]

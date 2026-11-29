@@ -32,8 +32,10 @@ the rational points of `N`, viewed inside `G(k)`:
 * `TauCeti.HopfIdeal.componentGroupMap I J f h : π₀(N') →* π₀(N)` is induced by a homomorphism
   `φ : G' → G` mapping the closed subgroup `N'` cut out by `J` into `N`. It commutes with the
   ambient inclusions (`TauCeti.HopfIdeal.componentGroupInclusion_comp_componentGroupMap`) and is
-  surjective when the coordinate map of `φ` is injective and `N'` is the inverse image of `N`
-  (`TauCeti.HopfIdeal.componentGroupMap_surjective`).
+  surjective whenever `φ` is surjective on rational points `N'(k) → N(k)`
+  (`TauCeti.HopfIdeal.componentGroupMap_surjective`), in particular when the coordinate map of `φ`
+  is injective and `N'` is the inverse image of `N`
+  (`TauCeti.HopfIdeal.componentGroupMap_surjective_of_injective_of_map_eq`).
 
 These are the maps by which component groups of particular closed subgroups, such as
 centralizers, are compared under inclusion and homomorphisms. (Conjugation of closed-subgroup
@@ -219,6 +221,7 @@ theorem componentGroupInclusion_rationalComponentMap (I : HopfIdeal k H)
 
 /-- If `G` is connected, the homomorphism `π₀(N) →* π₀(G)` induced by the inclusion `N ⊆ G` of
 any closed subgroup is trivial (even though `π₀(N)` itself may be nontrivial). -/
+@[simp]
 theorem componentGroupInclusion_eq_one (I : HopfIdeal k H)
     [PreconnectedSpace (PrimeSpectrum H)] (C : I.ComponentGroup) :
     I.componentGroupInclusion C = 1 :=
@@ -358,31 +361,39 @@ theorem componentGroupInclusion_comp_componentGroupMap (I : HopfIdeal k H) (J : 
     ← mapComponentGroup_comp, ← mapComponentGroup_comp, mkQuotient_comp_quotientMap]
 
 /-- **Surjectivity of component group maps.** Let `φ : G' → G` be a homomorphism of affine groups
-whose coordinate map is injective, so that `φ` is surjective on rational points, and suppose the
-closed subgroup `N'` cut out by `J` is the scheme-theoretic inverse image of the closed subgroup
-`N` cut out by `I` (that is, `I.map f = J`). Then `π₀(N') →* π₀(N)` is surjective. -/
+with coordinate arrow `f : H ⟶ K`, mapping the closed subgroup `N'` cut out by `J` into the
+closed subgroup `N` cut out by `I` (`h : I.map (toBialgHom f) ≤ J`). If the induced map on
+rational points `N'(k) → N(k)` is surjective, then `π₀(N') →* π₀(N)` is surjective. -/
 theorem componentGroupMap_surjective (I : HopfIdeal k H) (J : HopfIdeal k K) (f : H ⟶ K)
-    (hf : Function.Injective (toBialgHom f)) (h : I.map (toBialgHom f) = J) :
-    Function.Surjective (componentGroupMap I J f h.le) := by
+    (h : I.map (toBialgHom f) ≤ J)
+    (hf : Function.Surjective (f.hom.mapDomainQuotientPointsSubgroup h (CommAlgCat.of k k))) :
+    Function.Surjective (componentGroupMap I J f h) := by
   intro a
   obtain ⟨n, rfl⟩ := I.rationalComponentMap_surjective a
+  obtain ⟨c, rfl⟩ := hf n
+  exact ⟨J.rationalComponentMap c, componentGroupMap_rationalComponentMap I J f h c⟩
+
+/-- **Surjectivity of component group maps from an ambient pullback.** Let `φ : G' → G` be a
+homomorphism of affine groups whose coordinate map is injective, so that `φ` is surjective on
+rational points, and suppose the closed subgroup `N'` cut out by `J` is the scheme-theoretic
+inverse image of the closed subgroup `N` cut out by `I` (`I.map (toBialgHom f) = J`). Then
+`π₀(N') →* π₀(N)` is surjective. -/
+theorem componentGroupMap_surjective_of_injective_of_map_eq (I : HopfIdeal k H)
+    (J : HopfIdeal k K) (f : H ⟶ K)
+    (hf : Function.Injective (toBialgHom f)) (h : I.map (toBialgHom f) = J) :
+    Function.Surjective (componentGroupMap I J f h.le) := by
+  refine componentGroupMap_surjective I J f h.le fun n ↦ ?_
   obtain ⟨(c : HopfAlgebra.points (R := k) (H := K) (CommAlgCat.of k k)), hc⟩ :=
     CommHopfAlgCat.mapPointsFunctor_app_surjective_of_injective k f.hom hf
       (n : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k))
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hc
-  have hmap : BialgHom.mapDomain (A := k) (toBialgHom f) c = n := by
-    rw [BialgHom.mapDomain_apply]
-    exact hc
-  -- The lift `c` lies in `N'`, since `N'` is the inverse image of `N`.
   have hcJ : c ∈ CommHopfAlgCat.quotientPointsSubgroup K.obj J (CommAlgCat.of k k) := by
     rw [← h, CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff f.hom,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, hc]
     exact n.property
-  refine ⟨J.rationalComponentMap ⟨c, hcJ⟩, ?_⟩
-  rw [componentGroupMap_rationalComponentMap]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [CommHopfAlgCat.Hom.coe_mapDomainQuotientPointsSubgroup_apply]
-  exact hmap
+  refine ⟨⟨c, hcJ⟩, Subtype.ext ?_⟩
+  rw [CommHopfAlgCat.Hom.coe_mapDomainQuotientPointsSubgroup_apply, BialgHom.mapDomain_apply]
+  exact hc
 
 end Map
 

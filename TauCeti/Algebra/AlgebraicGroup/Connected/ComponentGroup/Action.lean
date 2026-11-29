@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Functor
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Descent of homomorphisms and actions to the component group
@@ -109,8 +110,7 @@ theorem ker_descComponentGroupHom {M : Type*} [Monoid M]
         (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) (CommAlgCat.of k k) ≤
       φ.ker) :
     (descComponentGroupHom H φ hφ).ker = φ.ker.map (rationalComponentMap H) :=
-  (rationalComponentMap_surjective H).ker_eq_map_of_comp_eq
-    (descComponentGroupHom_comp_rationalComponentMap H φ hφ)
+  MonoidHom.ker_liftOfSurjectiveToMonoid _ _ _ _
 
 /-- The descended homomorphism is injective exactly when `ker φ` is contained in `G°(k)`. -/
 theorem injective_descComponentGroupHom_iff {M : Type*} [Monoid M]
@@ -234,6 +234,20 @@ theorem componentGroupMulAction_smul (X : Type*)
     C • x = componentGroupActionHom H X htriv C x := by
   unfold componentGroupMulAction
   exact MulAction.compHom_smul_def _ _ _
+
+/-- The permutation homomorphism of `componentGroupMulAction` is `componentGroupActionHom`. -/
+@[simp]
+theorem toPermHom_componentGroupMulAction (X : Type*)
+    [MulAction (HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) X]
+    (htriv : ∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj
+        (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) (CommAlgCat.of k k),
+      ∀ x : X, g • x = x) :
+    @MulAction.toPermHom (ConnectedComponents (PrimeSpectrum H)) X _
+        (componentGroupMulAction H X htriv) =
+      componentGroupActionHom H X htriv := by
+  let _ := componentGroupMulAction H X htriv
+  ext C x
+  exact componentGroupMulAction_smul H X htriv C x
 
 /-- The scalar action of a rational-point component under `componentGroupMulAction` agrees with
 the rational-point action. -/

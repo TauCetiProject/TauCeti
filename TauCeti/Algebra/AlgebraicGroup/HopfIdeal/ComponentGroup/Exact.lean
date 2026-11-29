@@ -5,20 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.ComponentGroup.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
-import TauCeti.Algebra.Exact.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Exactness of closed-subgroup component-group maps
 
 Over an algebraically closed field `k`, let `f : H ⟶ K` be a morphism of finite-type commutative
-Hopf algebras and let `I`, `J` be Hopf ideals with `I.map (toBialgHom f) ≤ J`, so that `f`
-restricts to a closed-subgroup homomorphism `quotientMap I J f h : V(J) → V(I)`. Whenever the
-underlying ring homomorphism of `quotientMap I J f h` is faithfully flat:
+Hopf algebras and let `I`, `J` be Hopf ideals with `I.map (toBialgHom f) ≤ J`, so that the
+coordinate arrow `quotientMap I J f h : H ⧸ I ⟶ K ⧸ J` induces a closed-subgroup homomorphism
+`V(J) → V(I)`. Whenever the underlying ring homomorphism of `quotientMap I J f h` is faithfully
+flat:
 
 * `TauCeti.HopfIdeal.mulExact_componentGroupMap_of_faithfullyFlat`: the sequence
   `π₀(ker f ∩ V(J)) → π₀(V(J)) → π₀(V(I))` is exact at `π₀(V(J))`, where `ker f ∩ V(J)` is cut

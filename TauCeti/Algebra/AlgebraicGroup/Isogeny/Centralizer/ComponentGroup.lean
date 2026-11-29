@@ -55,7 +55,7 @@ of semisimple groups, for which the map need not be injective. -/
 theorem centralizerComponentGroupMap_surjective_of_charZero [CharZero k] (hg : IsIsogeny g.hom)
     (x : Module.Dual k (Bialgebra.CotangentSpace k K')) :
     Function.Surjective (centralizerComponentGroupMap g x) :=
-  centralizerComponentGroupMap_surjective g hg.injective x
+  centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_map_eq g hg.injective x
     (hg.map_centralizerHopfIdeal_of_charZero x)
 
 /-- For an isogeny `g` with injective differential, the sequence

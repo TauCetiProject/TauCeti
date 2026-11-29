@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.ComponentGroup.Basic
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Descent of homomorphisms and actions for closed-subgroup component groups
@@ -240,6 +241,21 @@ theorem subgroupComponentGroupMulAction_smul (I : HopfIdeal k H) (X : Type*)
     C • x = subgroupComponentGroupActionHom H I X htriv C x := by
   unfold subgroupComponentGroupMulAction
   exact MulAction.compHom_smul_def _ _ _
+
+/-- The permutation homomorphism of `subgroupComponentGroupMulAction` is
+`subgroupComponentGroupActionHom`. -/
+@[simp]
+theorem toPermHom_subgroupComponentGroupMulAction (I : HopfIdeal k H) (X : Type*)
+    [MulAction (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) X]
+    (htriv : ∀ g : CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k),
+      (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup H.obj I.identityComponent (CommAlgCat.of k k) →
+      ∀ x : X, g • x = x) :
+    @MulAction.toPermHom I.ComponentGroup X _ (subgroupComponentGroupMulAction H I X htriv) =
+      subgroupComponentGroupActionHom H I X htriv := by
+  let _ := subgroupComponentGroupMulAction H I X htriv
+  ext C x
+  exact subgroupComponentGroupMulAction_smul H I X htriv C x
 
 /-- The scalar action of a rational-point component under `subgroupComponentGroupMulAction` agrees
 with the `N(k)`-action. -/
