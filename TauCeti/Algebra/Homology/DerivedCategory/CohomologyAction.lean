@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Linear
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Cohomology actions, ghost ideals, ghost nilpotence, and derived endomorphism images
@@ -26,20 +27,26 @@ different cohomology degrees; such endomorphisms are called ghosts. For an objec
 cohomology concentrated in a bounded interval `[a, b]`, any product of more than `b - a` ghosts
 vanishes. Consequently, for such `X`, the image of an algebra action `α : H →ₐ[R] End X` differs
 from its image on cohomology by a nilpotent two-sided ideal of exponent at most `(b - a).toNat + 1`
-(the quotient identification itself requires no cohomological bounds).
+(when `R` is a commutative ring, the quotient identification itself requires no cohomological
+bounds).
 
-When `R` is a ring and `C` is `R`-linear, this module's public import of
+Over a commutative semiring `R`, `DerivedCategory.cohomologyAction` assumes `[Linear R C]`,
+`[Linear R (DerivedCategory C)]`, and `[∀ i : ℤ, (homologyFunctor C i).Linear R]`. When `R` is a
+commutative ring and `C` is `R`-linear, this module's public import of
 `TauCeti.Algebra.Homology.DerivedCategory.Linear` (which publicly imports
-`Mathlib.Algebra.Homology.DerivedCategory.Linear`) automatically supplies the
-`Linear R (DerivedCategory C)` and `(homologyFunctor C i).Linear R` instances needed by the
-`R`-algebra API below.
+`Mathlib.Algebra.Homology.DerivedCategory.Linear`) automatically supplies those `Linear`
+instances, as well as the commutative-ring assumption required by
+`AlgHom.imageGhostIdealQuotientEquivCohomologyImage`.
 
 Main declarations:
 
 * **Cohomology action and ghost ideal**:
   * `DerivedCategory.cohomologyActionRingHom` and `DerivedCategory.cohomologyAction`: for an
-    object `X : DerivedCategory C`, the ring homomorphism (and, in a linear setting, `R`-algebra
-    homomorphism) `End X → ∀ i : ℤ, End ((homologyFunctor C i).obj X)` sending `f` to `(H^i(f))_i`.
+    object `X : DerivedCategory C`, the ring homomorphism
+    `End X →+* ∀ i : ℤ, End ((homologyFunctor C i).obj X)` and (over a commutative semiring `R`
+    with `[Linear R C]`, `[Linear R (DerivedCategory C)]`, and
+    `[∀ i : ℤ, (homologyFunctor C i).Linear R]`) the `R`-algebra homomorphism
+    `End X →ₐ[R] ∀ i : ℤ, End ((homologyFunctor C i).obj X)` sending `f` to `(H^i(f))_i`.
   * `CategoryTheory.End.IsGhost`: predicate asserting that an endomorphism `f : End X` induces
     zero on every `H^i(X)`.
   * `DerivedCategory.ghostIdeal`: the two-sided ideal of ghosts in `End X`, defined via
@@ -70,9 +77,10 @@ Main declarations:
     in `[a, b]` (`X.IsGE a`, `X.IsLE b`) and `b < a + n`, both `X.ghostIdeal.asIdeal ^ n` and
     `α.imageGhostIdeal ^ n` vanish (in particular, both are nilpotent of exponent at most
     `(b - a).toNat + 1`).
-  * `AlgHom.imageGhostIdealQuotientEquivCohomologyImage`: without cohomological boundedness
-    assumptions on `X`, the quotient `α.range ⧸ α.imageGhostIdeal` is isomorphic as an
-    `R`-algebra to `((X.cohomologyAction R).comp α).range`.
+  * `AlgHom.imageGhostIdealQuotientEquivCohomologyImage`: over a commutative ring `R` (with the
+    same linearity instances) and without cohomological boundedness assumptions on `X`, the
+    quotient `α.range ⧸ α.imageGhostIdeal` is isomorphic as an `R`-algebra to
+    `((X.cohomologyAction R).comp α).range`.
 
 ## References
 
@@ -234,6 +242,38 @@ theorem exists_comp_truncLEι_eq_mul_asHom_of_homologyFunctor_map_eq_zero
   refine ⟨g ≫ u, ?_⟩
   rw [Category.assoc, hu, ← Category.assoc, hg, End.mul_asHom]
 
+/-- If `X` is concentrated in degrees `≤ b`, `I` acts by zero on `H^i(X)` for `a < i ≤ b`, and
+`a + n = b`, then every `x ∈ I ^ n` acts via a morphism factoring through `τ_{≤ a} X ⟶ X`. -/
+private theorem exists_comp_truncLEι_of_isLE_of_mem_pow {H : Type t} [Semiring H]
+    {X : DerivedCategory C} {F : Type*} [FunLike F H (End X)] [RingHomClass F H (End X)]
+    (α : F) (I : Ideal H) (a b : ℤ) [X.IsLE b]
+    (hI : ∀ r ∈ I, ∀ i : ℤ, a < i → i ≤ b → (homologyFunctor C i).map (α r).asHom = 0)
+    (n : ℕ) {x : H} (hx : x ∈ I ^ n) (hab : a + n = b := by lia) :
+    ∃ g : X ⟶ (TStructure.t.truncLE a).obj X,
+      g ≫ (TStructure.t.truncLEι a).app X = (α x).asHom := by
+  induction n generalizing a x with
+  | zero =>
+    obtain rfl : a = b := by lia
+    exact ⟨TStructure.t.liftTruncLE (α x).asHom a, TStructure.t.liftTruncLE_ι (α x).asHom a⟩
+  | succ n ih =>
+    cases n with
+    | zero =>
+      rw [Submodule.pow_one] at hx
+      exact exists_comp_truncLEι_of_isLE_of_homologyFunctor_map_eq_zero (α x).asHom a b
+        (hI x hx b (by lia) le_rfl) (by lia)
+    | succ n =>
+      rw [Submodule.pow_succ' _ (Nat.succ_ne_zero n)] at hx
+      refine Submodule.mul_induction_on hx (fun r hr y hy ↦ ?_) (fun y z hy hz ↦ ?_)
+      · have hr' : (homologyFunctor C (a + 1)).map (α r).asHom = 0 :=
+          hI r hr (a + 1) (by lia) (by lia)
+        rw [map_mul]
+        exact exists_comp_truncLEι_eq_mul_asHom_of_homologyFunctor_map_eq_zero a (a + 1) hr'
+          (ih (a + 1) (fun s hs i hi₁ hi₂ ↦ hI s hs i (by lia) hi₂) hy (by lia))
+      · obtain ⟨g₁, hg₁⟩ := hy
+        obtain ⟨g₂, hg₂⟩ := hz
+        refine ⟨g₁ + g₂, ?_⟩
+        rw [Preadditive.add_comp, hg₁, hg₂, map_add, End.add_asHom]
+
 /-- If `X` is concentrated in degrees `≤ b` and every `f ∈ l` induces zero on `H^i(X)` for
 `a < i ≤ b` (where `a + l.length = b`), then the ordered product `l.prod` factors through
 `τ_{≤ a} X ⟶ X`. -/
@@ -243,53 +283,16 @@ theorem exists_comp_truncLEι_eq_list_prod_asHom_of_isLE_of_homologyFunctor_map_
     (hab : a + l.length = b := by lia) :
     ∃ g : X ⟶ (TStructure.t.truncLE a).obj X,
       g ≫ (TStructure.t.truncLEι a).app X = l.prod.asHom := by
-  induction l generalizing a with
-  | nil =>
-    obtain rfl : a = b := by simp at hab; lia
-    rw [List.prod_nil, End.one_asHom]
-    exact ⟨TStructure.t.liftTruncLE (𝟙 X) a, TStructure.t.liftTruncLE_ι (𝟙 X) a⟩
-  | cons f l ih =>
-    have hab' : (a + 1) + l.length = b := by simp at hab; lia
-    have hl' : ∀ f' ∈ l, ∀ i : ℤ, a + 1 < i → i ≤ b →
-        (homologyFunctor C i).map f'.asHom = 0 :=
-      fun f' hf' i hi₁ hi₂ ↦ hl f' (List.mem_cons_of_mem f hf') i (by lia) hi₂
-    have hf : (homologyFunctor C (a + 1)).map f.asHom = 0 :=
-      hl f List.mem_cons_self (a + 1) (by lia) (by lia)
-    rw [List.prod_cons]
-    exact exists_comp_truncLEι_eq_mul_asHom_of_homologyFunctor_map_eq_zero
-      a (a + 1) hf (ih (a + 1) hl' hab')
-
-/-- Ghost nilpotence for arbitrary ordered lists: if `X` is concentrated in `[a, b]` and every
-`f ∈ l` acts by zero on `H^i(X)` for `a ≤ i ≤ b`, then `l.prod = 0` whenever `b < a + l.length`. -/
-theorem list_prod_eq_zero_of_isGE_of_isLE_of_homologyFunctor_map_eq_zero
-    {X : DerivedCategory C} (a b : ℤ) [X.IsGE a] [X.IsLE b] (l : List (End X))
-    (hl : ∀ f ∈ l, ∀ i : ℤ, a ≤ i → i ≤ b → (homologyFunctor C i).map f.asHom = 0)
-    (hlen : b < a + l.length) :
-    l.prod = 0 := by
-  have hl' : ∀ f ∈ l, ∀ i : ℤ, b - l.length < i → i ≤ b →
-      (homologyFunctor C i).map f.asHom = 0 := by
-    intro f hf i _ hib
-    by_cases hia : a ≤ i
-    · exact hl f hf i hia hib
-    · exact (isZero_of_isGE X a i (by omega)).eq_of_src _ _
-  obtain ⟨g, hg⟩ :=
-    exists_comp_truncLEι_eq_list_prod_asHom_of_isLE_of_homologyFunctor_map_eq_zero
-      (b - l.length) b l hl'
-  have hz : IsZero ((TStructure.t.truncLE (b - l.length)).obj X) :=
-    TStructure.t.isZero ((TStructure.t.truncLE (b - l.length)).obj X) (b - l.length) a (by omega)
-  apply End.ext
-  rw [← hg, hz.eq_of_tgt g 0, zero_comp, End.zero_asHom]
-
-/-- Ghost nilpotence (Allen et al., Lemma 2.2.4): if `X` is concentrated in `[a, b]`, then every
-ordered product of `(b - a).toNat + 1` ghost endomorphisms of `X` vanishes. -/
-theorem list_prod_ofFn_eq_zero_of_isGE_of_isLE_of_isGhost {X : DerivedCategory C}
-    (a b : ℤ) [X.IsGE a] [X.IsLE b] (fs : Fin ((b - a).toNat + 1) → End X)
-    (hfs : ∀ j, (fs j).IsGhost) :
-    (List.ofFn fs).prod = 0 := by
-  refine list_prod_eq_zero_of_isGE_of_isLE_of_homologyFunctor_map_eq_zero a b (List.ofFn fs)
-    (fun f hf i _ _ ↦ ?_) (by simp; omega)
-  obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hf
-  exact hfs j i
+  let φ : End X →+* ∀ i : {i : ℤ // a < i ∧ i ≤ b}, End ((homologyFunctor C i.val).obj X) :=
+    RingHom.pi fun i ↦ (homologyFunctor C i.val).mapEndRingHom X
+  have hlker : ∀ f ∈ l, f ∈ RingHom.ker φ := fun f hf ↦ by
+    rw [RingHom.mem_ker]
+    ext i
+    simpa [φ] using hl f hf i.val i.property.1 i.property.2
+  exact exists_comp_truncLEι_of_isLE_of_mem_pow (RingHom.id (End X)) (RingHom.ker φ) a b
+    (fun r hr i hi₁ hi₂ ↦ by
+      simpa [φ] using congrArg (fun g ↦ (g ⟨i, hi₁, hi₂⟩).asHom) (RingHom.mem_ker.mp hr))
+    l.length (Ideal.list_prod_mem_pow hlker) hab
 
 /-- The action ghost kernel of a ring homomorphism `α : F` (`[RingHomClass F H (End X)]`),
 consisting of all `h : H` whose image `α h` acts by zero on every cohomology object `H^i(X)`. -/
@@ -318,30 +321,9 @@ theorem exists_comp_truncLEι_of_isLE_of_le_actionGhostKer_of_mem_pow {H : Type 
     (α : F) (I : Ideal H) (a b : ℤ) [X.IsLE b] (hI : I ≤ actionGhostKer α) (n : ℕ) {x : H}
     (hx : x ∈ I ^ n) (hab : a + n = b := by lia) :
     ∃ g : X ⟶ (TStructure.t.truncLE a).obj X,
-      g ≫ (TStructure.t.truncLEι a).app X = (α x).asHom := by
-  induction n generalizing a x with
-  | zero =>
-    obtain rfl : a = b := by lia
-    exact ⟨TStructure.t.liftTruncLE (α x).asHom a, TStructure.t.liftTruncLE_ι (α x).asHom a⟩
-  | succ n ih =>
-    cases n with
-    | zero =>
-      rw [Submodule.pow_one] at hx
-      have hghost : (α x).IsGhost := mem_actionGhostKer_iff.mp (hI hx)
-      exact exists_comp_truncLEι_of_isLE_of_homologyFunctor_map_eq_zero (α x).asHom a b
-        (hghost b) (by lia)
-    | succ n =>
-      rw [Submodule.pow_succ' _ (Nat.succ_ne_zero n)] at hx
-      refine Submodule.mul_induction_on hx (fun r hr y hy ↦ ?_) (fun y z hy hz ↦ ?_)
-      · have hr' : (homologyFunctor C (a + 1)).map (α r).asHom = 0 :=
-          mem_actionGhostKer_iff.mp (hI hr) (a + 1)
-        rw [map_mul]
-        exact exists_comp_truncLEι_eq_mul_asHom_of_homologyFunctor_map_eq_zero a (a + 1) hr'
-          (ih (a + 1) hy (by lia))
-      · obtain ⟨g₁, hg₁⟩ := hy
-        obtain ⟨g₂, hg₂⟩ := hz
-        refine ⟨g₁ + g₂, ?_⟩
-        rw [Preadditive.add_comp, hg₁, hg₂, map_add, End.add_asHom]
+      g ≫ (TStructure.t.truncLEι a).app X = (α x).asHom :=
+  exists_comp_truncLEι_of_isLE_of_mem_pow α I a b
+    (fun _ hr i _ _ ↦ mem_actionGhostKer_iff.mp (hI hr) i) n hx hab
 
 /-- Action-annihilator bound (Allen et al., Lemma 2.2.4): if `X` is concentrated in `[a, b]` and
 `I ≤ actionGhostKer α`, then `I ^ n ≤ RingHom.ker α` whenever `b < a + n`. -/
@@ -368,6 +350,36 @@ theorem ghostIdeal_asIdeal_pow_eq_bot {X : DerivedCategory C} (a b : ℤ) [X.IsG
   intro x hx
   rw [mem_actionGhostKer_iff, RingHom.id_apply, ← mem_ghostIdeal_iff]
   exact TwoSidedIdeal.mem_asIdeal.mp hx
+
+/-- Ghost nilpotence for arbitrary ordered lists: if `X` is concentrated in `[a, b]` and every
+`f ∈ l` acts by zero on `H^i(X)` for `a ≤ i ≤ b`, then `l.prod = 0` whenever `b < a + l.length`. -/
+theorem list_prod_eq_zero_of_isGE_of_isLE_of_homologyFunctor_map_eq_zero
+    {X : DerivedCategory C} (a b : ℤ) [X.IsGE a] [X.IsLE b] (l : List (End X))
+    (hl : ∀ f ∈ l, ∀ i : ℤ, a ≤ i → i ≤ b → (homologyFunctor C i).map f.asHom = 0)
+    (hlen : b < a + l.length) :
+    l.prod = 0 := by
+  have hlmem : ∀ f ∈ l, f ∈ X.ghostIdeal.asIdeal := fun f hf ↦ by
+    rw [TwoSidedIdeal.mem_asIdeal, mem_ghostIdeal_iff]
+    intro i
+    rcases lt_or_ge i a with hlt | hia
+    · exact (isZero_of_isGE X a i hlt).eq_of_src _ _
+    · rcases le_or_gt i b with hib | hgt
+      · exact hl f hf i hia hib
+      · exact (isZero_of_isLE X b i hgt).eq_of_src _ _
+  have hmem : l.prod ∈ X.ghostIdeal.asIdeal ^ l.length := Ideal.list_prod_mem_pow hlmem
+  rw [ghostIdeal_asIdeal_pow_eq_bot a b l.length hlen, Ideal.mem_bot] at hmem
+  exact hmem
+
+/-- Ghost nilpotence (Allen et al., Lemma 2.2.4): if `X` is concentrated in `[a, b]`, then every
+ordered product of `(b - a).toNat + 1` ghost endomorphisms of `X` vanishes. -/
+theorem list_prod_ofFn_eq_zero_of_isGE_of_isLE_of_isGhost {X : DerivedCategory C}
+    (a b : ℤ) [X.IsGE a] [X.IsLE b] (fs : Fin ((b - a).toNat + 1) → End X)
+    (hfs : ∀ j, (fs j).IsGhost) :
+    (List.ofFn fs).prod = 0 := by
+  refine list_prod_eq_zero_of_isGE_of_isLE_of_homologyFunctor_map_eq_zero a b (List.ofFn fs)
+    (fun f hf i _ _ ↦ ?_) (by simp; omega)
+  obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hf
+  exact hfs j i
 
 end GhostNilpotence
 

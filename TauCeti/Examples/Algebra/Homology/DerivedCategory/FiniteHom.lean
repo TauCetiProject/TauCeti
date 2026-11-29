@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-import Mathlib.RingTheory.Finiteness.Cardinality
+import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Algebra.Homology.DerivedCategory.FiniteHom
 
 /-!
@@ -92,9 +91,9 @@ example :
         ModuleCat.of ℤ (ℕ →₀ ℤ) :=
       (singleFunctorCompHomologyFunctorIso (ModuleCat.{0} ℤ) 0).app (ModuleCat.of ℤ (ℕ →₀ ℤ))
     have h0 : Module.Finite ℤ (ℕ →₀ ℤ) := Module.Finite.equiv e.toLinearEquiv
-    have : Finite ℕ :=
-      Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ℕ ℤ (ℕ →₀ ℤ))
-    exact not_finite ℕ
+    rcases Module.finite_finsupp_self_iff.mp h0 with hsub | _
+    · exact not_subsingleton ℤ hsub
+    · exact not_finite ℕ
 
 example {A : Type u} [CommRing A] [IsNoetherianRing A] {H : Type t} [Semiring H] [Algebra A H] :
     let X := (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A)

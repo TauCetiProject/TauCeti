@@ -21,8 +21,9 @@ This file descends that linearity across localization via Mathlib's
 `CategoryTheory.Localization.functor_linear_iff`, showing that
 `DerivedCategory.homologyFunctor C n : DerivedCategory C ⥤ C` is `R`-linear for every integer `n`.
 
-This allows endomorphisms in `DerivedCategory C` to induce `R`-algebra homomorphisms on
-cohomology endomorphism algebras via `CategoryTheory.Functor.mapEndAlgHom` (used in
+When `R` is a commutative ring, this allows endomorphisms in `DerivedCategory C` to induce
+`R`-algebra homomorphisms on cohomology endomorphism algebras via
+`CategoryTheory.Functor.mapEndAlgHom` (used in
 `TauCeti.Algebra.Homology.DerivedCategory.CohomologyAction`).
 -/
 

@@ -21,12 +21,16 @@ chain map. This is the chain-level form of Mathlib's
 `CochainComplex.IsKProjective.Qh_map_bijective`, and lets one form mapping cones of derived
 morphisms using specified projective models.
 
-In an `R`-linear setting, for a K-projective cochain complex `K`, the localization functor `Qh`
-induces `R`-algebra equivalences from the homotopy endomorphism algebra of `K` to
-`End (Qh.obj (quotient.obj K))` (`CochainComplex.IsKProjective.homotopyToDerivedEndEquiv`)
-and, via `quotientCompQhIso`, to `End (Q.obj K)`
-(`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ`), while `Q` induces a surjective
-`R`-algebra homomorphism from chain endomorphisms `End K` onto `End (Q.obj K)`
+Over a commutative semiring `R`, the endomorphism and action-range APIs below take explicit
+`[Linear R C]`, `[Linear R (DerivedCategory C)]`, and `[(Qh (C := C)).Linear R]` or
+`[(Q (C := C)).Linear R]` instances (when `R` is a commutative ring, importing
+`Mathlib.Algebra.Homology.DerivedCategory.Linear` supplies these standard derived-category and
+localization linearity instances). Given these instances and a K-projective cochain complex `K`,
+the localization functor `Qh` induces `R`-algebra equivalences from the homotopy endomorphism
+algebra of `K` to `End (Qh.obj (quotient.obj K))`
+(`CochainComplex.IsKProjective.homotopyToDerivedEndEquiv`) and, via `quotientCompQhIso`, to
+`End (Q.obj K)` (`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ`), while `Q` induces a
+surjective `R`-algebra homomorphism from chain endomorphisms `End K` onto `End (Q.obj K)`
 (`CochainComplex.IsKProjective.Q_mapEndAlgHom_surjective`). For any chain-level `R`-algebra action
 `α : H →ₐ[R] End K` and K-projective `K`, the homotopy-to-derived equivalences restrict via
 `AlgEquiv.subalgebraMap` to `R`-algebra equivalences on the descended action ranges
