@@ -43,7 +43,7 @@ stacks in groupoids (`StackInGroupoids.Hom`) are a special case.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.baseChange`: representability by
   algebraic spaces is stable under base change.
 
-* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.ofSchemeHom`: morphisms of schemes are
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.ofScheme`: morphisms of schemes are
   representable by algebraic spaces, with scheme pullbacks computing their 2-fibre products.
 
 ## References
@@ -167,51 +167,9 @@ section Schemes
 
 open Opposite Limits StackInGroupoids
 
-/-- An invertible modification into a discrete-valued pseudofunctor is an equality. -/
-private theorem eq_of_iso_of_isDiscrete {C : Type*} [Category C]
-    {P Q : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat} [∀ T, IsDiscrete (Q.obj T)]
-    {f g : P ⟶ Q} (e : f ≅ g) : f = g := by
-  have happ : f.app = g.app := by
-    funext T
-    apply Cat.Hom.ext
-    exact CategoryTheory.Functor.ext
-      (fun x ↦ IsDiscrete.eq_of_hom ((e.hom.as.app T).toNatTrans.app x))
-      (fun _ _ _ ↦ Subsingleton.elim _ _)
-  -- After identifying the component functors, the naturality constraints are unique.
-  cases f
-  cases g
-  cases happ
-  congr
-  funext T U h
-  apply Iso.ext
-  apply Cat.Hom₂.ext
-  ext
-  apply Subsingleton.elim
-
-/-- Every strong transformation between represented stacks comes from a scheme morphism. -/
-private theorem exists_ofSheafMap_yoneda_map_eq {T Y : Scheme.{u}}
-    (y : (ofScheme T).toSchPseudofunctor ⟶ (ofScheme Y).toSchPseudofunctor) :
-    ∃ t : T ⟶ Y, y = ofSheafMap (Scheme.fppfTopology.yoneda.map t) := by
-  let e := yonedaEquiv T (ofScheme Y)
-  let t := Pseudofunctor.ofPresheaf.objEquiv (P := yoneda.obj Y) (op T) (e.functor.obj y)
-  have : ∀ U, IsDiscrete ((ofScheme Y).toSchPseudofunctor.obj U) :=
-    StackInGroupoids.isDiscrete_ofSheaf_obj _
-  refine ⟨t, eq_of_iso_of_isDiscrete (e.fullyFaithfulFunctor.preimageIso (eqToIso ?_))⟩
-  apply (Pseudofunctor.ofPresheaf.objEquiv (P := yoneda.obj Y) (op T)).injective
-  change t = _
-  symm
-  simp only [e, StackInGroupoids.yonedaEquiv_functor]
-  rw [show (Pseudofunctor.yonedaEvaluation (ofScheme Y).toSchPseudofunctor T).obj
-        (ofSheafMap (Scheme.fppfTopology.yoneda.map t)) = _ from
-    Pseudofunctor.yonedaEvaluation_obj _ _ _]
-  rw [ofSheafMap_def]
-  exact (Pseudofunctor.ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj
-    (yoneda.map t) _).trans (congrArg (fun k ↦ k ≫ t) (Equiv.apply_symm_apply _ _)) |>.trans
-      (Category.id_comp t)
-
 /-- A morphism of schemes induces a morphism representable by algebraic spaces. Over a
 scheme mapping to the target, the representing space is the usual scheme pullback. -/
-theorem IsRepresentableBySpaces.ofSchemeHom {X Y : Scheme.{u}}
+theorem IsRepresentableBySpaces.ofScheme {X Y : Scheme.{u}}
     (f : (ofScheme X).toSchPseudofunctor ⟶ (ofScheme Y).toSchPseudofunctor) :
     IsRepresentableBySpaces f := by
   obtain ⟨f, rfl⟩ := exists_ofSheafMap_yoneda_map_eq f
