@@ -51,11 +51,10 @@ This file tests `TauCeti.MemWkpLoc` across finite-dimensional real normed domain
   (`TauCeti.ae_norm_le_one_of_hasWeakFDerivOn_norm`).
 * **Haar scaling and non-inner-product model norm (`ℝ × ℝ` vs `EuclideanSpace ℝ (Fin 2)`):**
   `example` checks confirm scaling invariance under `(2 : ℝ≥0∞) • μ` for `MemLpLoc` and
-  `MemWkpLoc`. The equivalence `TauCeti.prodEquivEuclideanSpaceFin2` carries `MemLpLoc` and
+  `MemWkpLoc`, and verify that `TauCeti.prodEquivEuclideanSpaceFin2` carries `MemLpLoc` and
   `MemWkpLoc` between `ℝ × ℝ` (with the supremum norm `max |x₁| |x₂|`) and
-  `EuclideanSpace ℝ (Fin 2)` (`TauCeti.memLpLoc_prod_iff_euclideanSpaceFin2`,
-  `TauCeti.memWkpLoc_prod_iff_euclideanSpaceFin2`), while their norm derivatives differ at
-  `(1, 1/2)` in direction `(0, 1)`.
+  `EuclideanSpace ℝ (Fin 2)`, while their norm derivatives differ at `(1, 1/2)` in direction
+  `(0, 1)`.
 * **Infinite-dimensional Banach targets without a basis and strong measurability counterexample:**
   `example` checks verify `x ↦ a x • v` via `MemWkpLoc.smul_const` and
   `HasWeakFDerivOn.smul_const`. Composing `t ↦ lp.single 2 t 1` with any continuous linear
@@ -64,9 +63,9 @@ This file tests `TauCeti.MemWkpLoc` across finite-dimensional real normed domain
   (`TauCeti.not_memWkpLoc_lpSingle`).
 * **Unit radial field and radial power maps:** on a real inner product space `E` of dimension at
   least `2`, `x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc p U 1 μ` near `0` exactly when
-  `p < Module.finrank ℝ E` (`TauCeti.memWkpLoc_one_unitRadial_iff`). For `α > -1`,
+  `p < Module.finrank ℝ E` (`TauCeti.memWkpLoc_one_norm_inv_smul_iff`). For `α > -1`,
   `x ↦ ‖x‖ ^ α • x` lies in `MemWkpLoc p U 1 μ` whenever `x ↦ ‖x‖ ^ α` lies in `MemLpLoc p U μ`
-  (`TauCeti.memWkpLoc_one_norm_rpow_smul_id`).
+  (`TauCeti.memWkpLoc_one_norm_rpow_smul_self`).
 * **Polynomials:** polynomials are in every local Sobolev class on every set in `ℂ`, as holomorphic
   maps (`Differentiable.memWkpLoc`).
 * **The norm `z ↦ ‖z‖` at order two:** `z ↦ ‖z‖` is in the local class `W^{2,p}` on `ℂ` exactly
@@ -601,9 +600,9 @@ end HaarScaling
 
 section NonInnerProductModel
 
-/-- Local `Lᵖ` membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure) matches
-`EuclideanSpace ℝ (Fin 2)` under `TauCeti.prodEquivEuclideanSpaceFin2`. -/
-theorem memLpLoc_prod_iff_euclideanSpaceFin2 {G : Type*} [NormedAddCommGroup G]
+-- Local `Lᵖ` membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure) matches
+-- `EuclideanSpace ℝ (Fin 2)` under `TauCeti.prodEquivEuclideanSpaceFin2`.
+example {G : Type*} [NormedAddCommGroup G]
     {q : ENNReal} {V : Set (EuclideanSpace ℝ (Fin 2))} {u : EuclideanSpace ℝ (Fin 2) → G} :
     MemLpLoc q (prodEquivEuclideanSpaceFin2 ⁻¹' V) (u ∘ prodEquivEuclideanSpaceFin2) volume ↔
       MemLpLoc q V u volume := by
@@ -611,21 +610,22 @@ theorem memLpLoc_prod_iff_euclideanSpaceFin2 {G : Type*} [NormedAddCommGroup G]
     Measure.prod.instIsAddHaarMeasure _ _
   exact prodEquivEuclideanSpaceFin2.memLpLoc_comp_right_iff volume volume
 
-/-- Local Sobolev membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure)
-matches `EuclideanSpace ℝ (Fin 2)` under `TauCeti.prodEquivEuclideanSpaceFin2`. -/
-theorem memWkpLoc_prod_iff_euclideanSpaceFin2 {G : Type*} [NormedAddCommGroup G]
+-- Local Sobolev membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure)
+-- matches `EuclideanSpace ℝ (Fin 2)` under `TauCeti.prodEquivEuclideanSpaceFin2`.
+example {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] {q : ENNReal} {V : Set (EuclideanSpace ℝ (Fin 2))} {k : ℕ}
     {u : EuclideanSpace ℝ (Fin 2) → G} :
     MemWkpLoc q (prodEquivEuclideanSpaceFin2 ⁻¹' V) k (u ∘ prodEquivEuclideanSpaceFin2) volume ↔
       MemWkpLoc q V k u volume := by
   have : Measure.IsAddHaarMeasure (volume : Measure (ℝ × ℝ)) :=
     Measure.prod.instIsAddHaarMeasure _ _
-  exact prodEquivEuclideanSpaceFin2.memWkpLoc_comp_preimage_iff
+  exact prodEquivEuclideanSpaceFin2.memWkpLoc_comp_right_iff
 
 -- At `(1, 1/2)`, the derivative of the supremum norm on `ℝ × ℝ` in direction `(0, 1)` vanishes,
 -- whereas the Euclidean gradient does not.
 example : fderiv ℝ (fun y : ℝ × ℝ => ‖y‖) (1, (1 / 2 : ℝ)) (0, 1) = 0 := by
-  have h := hasFDerivAt_norm_prod_of_abs_snd_lt_abs_fst (y := (1, (1 / 2 : ℝ))) (by norm_num)
+  have h := hasFDerivAt_norm_prod_of_norm_snd_lt_norm_fst (y := ((1 : ℝ), (1 / 2 : ℝ)))
+    (by norm_num) (by simpa [Real.norm_eq_abs] using (hasDerivAt_abs_pos zero_lt_one).hasFDerivAt)
   rw [h.fderiv]
   simp
 
@@ -721,7 +721,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- On a real inner product space `E` of dimension at least `2`, the unit radial field
 `x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc q S 1 μ` for every `q < Module.finrank ℝ E`. -/
-theorem memWkpLoc_one_unitRadial (hd : 1 < Module.finrank ℝ E) (hq : q < Module.finrank ℝ E) :
+theorem memWkpLoc_one_norm_inv_smul (hd : 1 < Module.finrank ℝ E) (hq : q < Module.finrank ℝ E) :
     MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ := by
   have hd2 : 2 ≤ Module.finrank ℝ E := hd
   have h1 := memWkpLoc_one_iff_memW1pLoc.2
@@ -731,7 +731,7 @@ theorem memWkpLoc_one_unitRadial (hd : 1 < Module.finrank ℝ E) (hq : q < Modul
 /-- On a real inner product space `E` of dimension at least `2`, the unit radial field
 `x ↦ ‖x‖⁻¹ • x` does not belong to `MemWkpLoc q S 1 μ` when `Module.finrank ℝ E ≤ q` and
 `(0 : E) ∈ interior S`. -/
-theorem not_memWkpLoc_one_unitRadial (hd : 1 < Module.finrank ℝ E)
+theorem not_memWkpLoc_one_norm_inv_smul (hd : 1 < Module.finrank ℝ E)
     (hq : Module.finrank ℝ E ≤ q) (h0 : (0 : E) ∈ interior S) :
     ¬ MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ := by
   intro h
@@ -743,10 +743,10 @@ theorem not_memWkpLoc_one_unitRadial (hd : 1 < Module.finrank ℝ E)
 /-- On a real inner product space `E` of dimension at least `2`, the unit radial field
 `x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc q S 1 μ` on any set whose interior contains `0` exactly when
 `q < Module.finrank ℝ E`. -/
-theorem memWkpLoc_one_unitRadial_iff (hd : 1 < Module.finrank ℝ E) (h0 : (0 : E) ∈ interior S) :
+theorem memWkpLoc_one_norm_inv_smul_iff (hd : 1 < Module.finrank ℝ E) (h0 : (0 : E) ∈ interior S) :
     MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ ↔ q < Module.finrank ℝ E :=
-  ⟨fun h => not_le.1 fun hq => not_memWkpLoc_one_unitRadial hd hq h0 h,
-    memWkpLoc_one_unitRadial hd⟩
+  ⟨fun h => not_le.1 fun hq => not_memWkpLoc_one_norm_inv_smul hd hq h0 h,
+    memWkpLoc_one_norm_inv_smul hd⟩
 
 end UnitRadial
 
@@ -760,7 +760,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- For `α > -1`, the radial power map `x ↦ ‖x‖ ^ α • x` lies in `MemWkpLoc q S 1 μ` whenever
 `x ↦ ‖x‖ ^ α` belongs to `MemLpLoc q S μ`. -/
-theorem memWkpLoc_one_norm_rpow_smul_id {α : ℝ} (hα : -1 < α)
+theorem memWkpLoc_one_norm_rpow_smul_self {α : ℝ} (hα : -1 < α)
     (hp : MemLpLoc q S (fun x : E => ‖x‖ ^ α) μ) :
     MemWkpLoc q S 1 (fun x : E => ‖x‖ ^ α • x) μ := by
   have hα' : -max 1 (Module.finrank ℝ E : ℝ) < α :=

@@ -470,23 +470,6 @@ end UniformModule
 
 section IdentityBase
 
-/-- Elements of the weak-derivative graph over `Lᵖ(Omega, F)` converge when representatives of
-their fields and of their weak derivatives converge in `Lᵖ`. -/
-theorem tendsto_of_tendsto_eLpNorm {I : Type*} {l : Filter I}
-    {w : I → WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
-    {u : WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
-    {g : I → E → F} {G : I → E → E →L[ℝ] F} {g₀ : E → F} {D₀ : E → E →L[ℝ] F}
-    (hw : ∀ i, ⇑(prev _ (w i)) =ᵐ[mu.restrict Omega] g i)
-    (hdw : ∀ i, ⇑(weakFDeriv _ (w i)) =ᵐ[mu.restrict Omega] G i)
-    (hu : ⇑(prev _ u) =ᵐ[mu.restrict Omega] g₀)
-    (hD : ⇑(weakFDeriv _ u) =ᵐ[mu.restrict Omega] D₀)
-    (hconv : Filter.Tendsto (fun i => eLpNorm (g i - g₀) p (mu.restrict Omega)) l (nhds 0))
-    (hdconv : Filter.Tendsto (fun i => eLpNorm (G i - D₀) p (mu.restrict Omega)) l (nhds 0)) :
-    Filter.Tendsto w l (nhds u) := by
-  refine tendsto_iff_prev_weakFDeriv.2 ⟨?_, ?_⟩ <;> rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  · exact hconv.congr fun i => eLpNorm_congr_ae ((hw i).sub hu).symm
-  · exact hdconv.congr fun i => eLpNorm_congr_ae ((hdw i).sub hD).symm
-
 /-- **Convergence in `WeakDerivStep` through arbitrary representatives.** A net in the complete
 graph space `WeakDerivStep mu Omega p (id : Lp F p →L Lp F p)` converges exactly when any choice
 of almost-everywhere representatives of the functions and their weak derivatives converge in their
@@ -513,6 +496,21 @@ theorem tendsto_iff_eLpNorm_of_ae_eq {I : Type*} {l : Filter I}
     rw [Lp.edist_def]
     exact eLpNorm_congr_ae ((hD i).sub hD₀)
   simp only [heu, heD]
+
+/-- Elements of the weak-derivative graph over `Lᵖ(Omega, F)` converge when representatives of
+their fields and of their weak derivatives converge in `Lᵖ`. -/
+theorem tendsto_of_tendsto_eLpNorm {I : Type*} {l : Filter I}
+    {w : I → WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
+    {u : WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
+    {g : I → E → F} {G : I → E → E →L[ℝ] F} {g₀ : E → F} {D₀ : E → E →L[ℝ] F}
+    (hw : ∀ i, ⇑(prev _ (w i)) =ᵐ[mu.restrict Omega] g i)
+    (hdw : ∀ i, ⇑(weakFDeriv _ (w i)) =ᵐ[mu.restrict Omega] G i)
+    (hu : ⇑(prev _ u) =ᵐ[mu.restrict Omega] g₀)
+    (hD : ⇑(weakFDeriv _ u) =ᵐ[mu.restrict Omega] D₀)
+    (hconv : Filter.Tendsto (fun i => eLpNorm (g i - g₀) p (mu.restrict Omega)) l (nhds 0))
+    (hdconv : Filter.Tendsto (fun i => eLpNorm (G i - D₀) p (mu.restrict Omega)) l (nhds 0)) :
+    Filter.Tendsto w l (nhds u) :=
+  (tendsto_iff_eLpNorm_of_ae_eq hw hu hdw hD).2 ⟨hconv, hdconv⟩
 
 end IdentityBase
 

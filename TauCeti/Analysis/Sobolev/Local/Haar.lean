@@ -35,7 +35,7 @@ This file establishes two invariance properties of the local Sobolev classes `Ta
    `TauCeti.MemLpLoc.comp_continuousLinearEquiv` carries `MemWkpLoc` of every order `k` across `e`
    for arbitrary additive Haar measures `μ` on `E` and `ν` on `E'`
    (`TauCeti.MemWkpLoc.comp_continuousLinearEquiv`,
-   `ContinuousLinearEquiv.memWkpLoc_comp_preimage_iff`).
+   `ContinuousLinearEquiv.memWkpLoc_comp_right_iff`).
    In particular, replacing a norm on `E` by an equivalent norm (not necessarily an inner product
    norm) leaves the local Lebesgue and Sobolev classes unchanged.
 
@@ -195,7 +195,7 @@ theorem MemWkpLoc.comp_continuousLinearEquiv {F : Type v} [NormedAddCommGroup F]
 /-- **Equivalence of local Sobolev classes under a continuous linear equivalence.** For arbitrary
 additive Haar measures `μ` on `E` and `ν` on `E'` and every order `k`, `u ∘ e` lies in
 `W^{k,p}_loc(e ⁻¹' V; μ)` exactly when `u` lies in `W^{k,p}_loc(V; ν)`. -/
-theorem _root_.ContinuousLinearEquiv.memWkpLoc_comp_preimage_iff {F : Type v}
+theorem _root_.ContinuousLinearEquiv.memWkpLoc_comp_right_iff {F : Type v}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {V : Set E'} {k : ℕ} {u : E' → F}
     (e : E ≃L[ℝ] E') :
     MemWkpLoc p (e ⁻¹' V) k (u ∘ e) μ ↔ MemWkpLoc p V k u ν := by
