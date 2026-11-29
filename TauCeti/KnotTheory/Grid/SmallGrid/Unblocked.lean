@@ -21,7 +21,11 @@ Consequently, every bidegree outside the monomial cone
 `{(2a, a) | a ≤ 0} ∪ {(2a + 1, a) | a < 0}` has trivial chain piece
 (`bigradedChainMinusPiece_twoByTwo_eq_bot`), and every chain in bidegree `(0, 0)` is a ground-ring
 multiple of the `X`-marking generator `twoByTwoSwap`
-(`eq_smul_single_twoByTwoSwap_of_mem_bigradedChainMinusPiece_zero`).
+(`eq_smul_single_twoByTwoSwap_of_mem_bigradedChainMinusPiece_zero`). These chain-level bounds
+constrain homogeneous cycle representatives in `GH⁻(twoByTwo)`—forcing cycle representatives
+outside the cone to vanish and degree-`(0, 0)` cycle representatives to be scalar multiples of the
+`X`-marking cycle—and thereby feed the unknot `bigradedUnblockedHomologyPieceFinrank` computations
+in `TauCeti.KnotTheory.Grid.Move.Bigraded`.
 
 ## References
 

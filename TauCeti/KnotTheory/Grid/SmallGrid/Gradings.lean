@@ -234,7 +234,7 @@ namespace OddComponentGridDiagram
 /-- The standard `2 × 2` unknot grid diagram, as an odd-component grid diagram: it presents a
 knot, so its component count is one. -/
 abbrev twoByTwo : OddComponentGridDiagram 2 :=
-  GridDiagram.isKnot_twoByTwo.toOddComponentGridDiagram
+  GridDiagram.twoByTwo.isKnot_of_two.toOddComponentGridDiagram
 
 /-- The identity generator in the standard two-by-two diagram has bidegree `(-1, -1)`. -/
 @[simp]

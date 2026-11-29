@@ -95,8 +95,8 @@ private theorem bigradedUnblockedHomologyPieceFinrank_unknot_eq_twoByTwo
     isKnot_unknot.bigradedUnblockedHomologyPieceFinrank K g =
       Module.finrank K (OddComponentGridDiagram.twoByTwo.bigradedUnblockedHomologyPiece K g) := by
   rw [isKnot_unknot.bigradedUnblockedHomologyPieceFinrank_eq_of_toGridLink_eq K
-    GridDiagram.isKnot_twoByTwo GridDiagram.toGridLink_twoByTwo g,
-    GridDiagram.isKnot_twoByTwo.bigradedUnblockedHomologyGrading_piece K g]
+    GridDiagram.twoByTwo.isKnot_of_two GridDiagram.toGridLink_twoByTwo g,
+    GridDiagram.twoByTwo.isKnot_of_two.bigradedUnblockedHomologyGrading_piece K g]
 
 section CommRing
 

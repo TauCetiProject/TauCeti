@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.MvPolynomial.AevalConstX
 public import TauCeti.KnotTheory.Grid.XHomotopy.Complex
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Unblocked grid homology as a module over `R[U]`
@@ -289,7 +290,9 @@ theorem map_mem_ker_unblockedDifferential_of_intertwining {c : GridChainMinus R 
 unblocked differentials. -/
 private noncomputable def unblockedCyclesEquivOfIntertwining :
     LinearMap.ker (G.unblockedDifferential R) ≃ₛₗ[σ] LinearMap.ker (G'.unblockedDifferential R) :=
-  e.ofSubmodules _ _ (e.map_ker_of_intertwine e _ _ he)
+  e.ofSubmodules _ _
+    (LinearMap.map_ker_eq_ker_of_comp_eq (G.unblockedDifferential R) e.surjective e.injective
+      (LinearMap.ext he))
 
 omit [CharP R 2] in
 /-- The cycle equivalence acts on underlying chains by `e`. -/

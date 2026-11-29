@@ -332,11 +332,19 @@ theorem finite_state_exponent_of_alexander_eq (a : ℤ) :
   rintro ⟨x, e⟩ (h : G.alexanderℤ x - (e.degree : ℤ) = a)
   exact Set.mem_iUnion.mpr ⟨x, e, by dsimp; omega, rfl⟩
 
+/-- Only finitely many monomial generators `V^e · x` have a given Maslov--Alexander bidegree `g`. -/
+theorem finite_state_exponent_of_monomialBidegree_eq (g : ℤ × ℤ) :
+    {ix : Σ _ : GridState n, Fin n →₀ ℕ | G.monomialBidegree ix.fst ix.snd = g}.Finite :=
+  (G.finite_state_exponent_of_alexander_eq g.snd).subset
+    fun ix (hix : G.monomialBidegree _ _ = g) ↦
+      (G.monomialBidegree_snd ix.fst ix.snd).symm.trans (congrArg Prod.snd hix)
+
 /-- The homogeneous piece of the unblocked grid chain module `GC⁻` in bidegree `g`: the chains all
 of whose monomials `V^e · x` have bidegree `g`.
 
 The variables move the bidegree, so this is a submodule over the coefficient ring `R` only, not
 over `R[V₀, …, V_{n-1}]`. -/
+@[expose]
 noncomputable def bigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
     Submodule R (GridChainMinus R n) :=
   GridChainMinus.monomialDegreePiece R G.monomialBidegree g
@@ -345,10 +353,7 @@ noncomputable def bigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ 
 semiring. -/
 instance finite_bigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
     Module.Finite R (G.bigradedChainMinusPiece R g) :=
-  GridChainMinus.finite_monomialDegreePiece R <|
-    (G.finite_state_exponent_of_alexander_eq g.snd).subset
-      fun ix (hix : G.monomialBidegree _ _ = g) ↦
-        (G.monomialBidegree_snd ix.fst ix.snd).symm.trans (congrArg Prod.snd hix)
+  GridChainMinus.finite_monomialDegreePiece R (G.finite_state_exponent_of_monomialBidegree_eq g)
 
 /-- A chain of `GC⁻` is homogeneous of bidegree `g` exactly when every monomial occurring in it
 has bidegree `g`. -/
@@ -537,6 +542,7 @@ theorem isHomogeneous_unblockedDifferential_bigradedChainMinusGrading
 chains all of whose monomials `V^e · x` have Alexander grading `A(x) - |e| = a`, whatever their
 `O`-Maslov grading. Like the bigraded pieces, it is a submodule over the coefficient ring `R`
 only. -/
+@[expose]
 noncomputable def alexanderChainMinusPiece (R : Type*) [CommSemiring R] (a : ℤ) :
     Submodule R (GridChainMinus R n) :=
   GridChainMinus.monomialDegreePiece R (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) a

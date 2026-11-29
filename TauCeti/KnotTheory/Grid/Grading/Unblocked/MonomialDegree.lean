@@ -197,6 +197,7 @@ degree `deg x e = a`.
 
 The variables move the degree, so this is a submodule over the coefficient ring `R` only, not over
 `R[V₀, …, V_{n-1}]`. -/
+@[expose]
 noncomputable def monomialDegreePiece (a : ι) : Submodule R (GridChainMinus R n) :=
   monomialDegreeSupported R deg {a}
 

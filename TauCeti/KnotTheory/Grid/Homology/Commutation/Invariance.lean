@@ -71,7 +71,7 @@ variable [CommRing R] [CharP R 2]
 
 /-- Applying the commutation map to the class of `Ψ z` recovers the class of `z`, since
 `Φ Ψ z - z = ∂' H' z`. -/
-theorem unblockedHomologyCommutationMap_unblockedHomologyClass_commutationMap_reverse
+private theorem unblockedHomologyCommutationMap_unblockedHomologyClass_commutationMap_reverse
     (z : LinearMap.ker ((G').unblockedDifferential R))
     (hz : (G').commutationMap R C.reverse z ∈ LinearMap.ker (G.unblockedDifferential R)) :
     G.unblockedHomologyCommutationMap R C

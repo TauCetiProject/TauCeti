@@ -56,11 +56,13 @@ theorem apply_eq_zero_of_apply_eq {N'' : Type*} [AddCommMonoid N''] [Module R N'
   apply hinj
   rw [map_zero, ← comp_apply, hf, comp_apply, ← hc, ← comp_apply, he, LinearMap.zero_apply]
 
-/-- In a commuting square `g ∘ e₁ = e₂ ∘ f` of linear maps with `e₁` surjective and `e₂`
-injective, `e₁` carries the kernel of `f` onto that of `g`. -/
-theorem map_ker_eq_ker_of_comp_eq (f : M →ₗ[R] N) {g : M' →ₗ[R] N'} {e₁ : M →ₗ[R] M'}
-    {e₂ : N →ₗ[R] N'} (he₁ : Function.Surjective e₁) (he₂ : Function.Injective e₂)
-    (h : g ∘ₗ e₁ = e₂ ∘ₗ f) :
+/-- In a commuting square `g ∘ e₁ = e₂ ∘ f` with semilinear vertical maps (`e₁` surjective and
+`e₂` injective), `e₁` carries the kernel of `f` onto that of `g`. -/
+theorem map_ker_eq_ker_of_comp_eq {S : Type*} [Semiring S] {P Q : Type*}
+    [AddCommMonoid P] [Module S P] [AddCommMonoid Q] [Module S Q] {σ : R →+* S}
+    [RingHomSurjective σ] (f : M →ₗ[R] N) {g : P →ₗ[S] Q} {e₁ : M →ₛₗ[σ] P} {e₂ : N →ₛₗ[σ] Q}
+    (he₁ : Function.Surjective e₁) (he₂ : Function.Injective e₂)
+    (h : g ∘ₛₗ e₁ = e₂ ∘ₛₗ f) :
     (ker f).map e₁ = ker g := by
   rw [← ker_comp_of_ker_eq_bot f (ker_eq_bot_of_injective he₂), ← h, ker_comp,
     Submodule.map_comap_eq_of_surjective he₁]

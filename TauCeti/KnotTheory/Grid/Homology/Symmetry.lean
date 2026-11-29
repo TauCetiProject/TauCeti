@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.KnotTheory.Grid.Differential.CyclicPermutation
 public import TauCeti.KnotTheory.Grid.Homology.Basic
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Cyclic symmetries of fully blocked grid homology
@@ -67,8 +68,8 @@ noncomputable def fullyBlockedCyclesEquivOfIntertwining :
     G.fullyBlockedCycles ≃ₗ[ZMod 2] G'.fullyBlockedCycles := by
   apply e.ofSubmodules
   rw [G.fullyBlockedCycles_eq_ker, G'.fullyBlockedCycles_eq_ker]
-  exact e.map_ker_of_intertwine e G.fullyBlockedDifferential
-    G'.fullyBlockedDifferential he
+  exact LinearMap.map_ker_eq_ker_of_comp_eq G.fullyBlockedDifferential e.surjective e.injective
+    (LinearMap.ext he)
 
 /-- The induced cycle equivalence acts on underlying chains by the intertwining map. -/
 @[simp]

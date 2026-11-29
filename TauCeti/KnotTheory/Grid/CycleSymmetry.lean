@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.KnotTheory.Grid.BasicCycles
 public import TauCeti.KnotTheory.Grid.Differential.Symmetry
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Symmetries of the fully blocked grid complex act on cycles and boundaries
@@ -31,8 +32,6 @@ marking-swapped counterpart. These chain-level symmetry equivalences need no squ
 * `TauCeti.GridDiagram.fullyBlockedCycles_swapMarkings`,
   `TauCeti.GridDiagram.fullyBlockedBoundaries_swapMarkings`: swapping the `O` and `X` markings
   leaves the cycle and boundary submodules unchanged.
-* `LinearEquiv.map_ker_of_intertwine`: the reusable kernel transport lemma used by the
-  cycle-symmetry equivalences.
 * `TauCeti.GridDiagram.fullyBlockedCyclesTransposeEquiv`,
   `TauCeti.GridDiagram.fullyBlockedBoundariesTransposeEquiv`: the same statements packaged as
   linear equivalences of submodules, each characterized on elements by an `_apply` lemma
@@ -66,7 +65,9 @@ theorem fullyBlockedCycles_transpose :
     Submodule.map (GridChain.transposeEquiv (ZMod 2) n : _ →ₗ[ZMod 2] _) G.fullyBlockedCycles =
       G.transpose.fullyBlockedCycles := by
   rw [G.fullyBlockedCycles_eq_ker, G.transpose.fullyBlockedCycles_eq_ker]
-  exact LinearEquiv.map_ker_of_intertwine _ _ _ _ G.fullyBlockedDifferential_transpose_apply
+  exact LinearMap.map_ker_eq_ker_of_comp_eq _ (GridChain.transposeEquiv (ZMod 2) n).surjective
+    (GridChain.transposeEquiv (ZMod 2) n).injective
+    (LinearMap.ext G.fullyBlockedDifferential_transpose_apply)
 
 /-- The transpose chain relabeling carries the fully blocked boundaries of `G` onto those of
 `G.transpose`. -/
