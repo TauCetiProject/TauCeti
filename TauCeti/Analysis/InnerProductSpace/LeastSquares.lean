@@ -21,10 +21,11 @@ of `X`. When the range has an orthogonal projection, they are equivalently the v
 fitted value `X b` is the orthogonal projection of `y` onto the range. When `E` and `F` are
 finite-dimensional inner product spaces, they are the solutions of the normal equations
 `X† (X b) = X† y`. All solutions differ by elements of the kernel of `X`. A solution exists when
-the range has an orthogonal projection. When `E` is also an inner product space and the kernel
-has an orthogonal projection, exactly one solution lies in the orthogonal complement of the
-kernel, and that one is the unique least-squares solution of least norm. When `E` and `F` are
-finite-dimensional inner product spaces, both orthogonal projections exist.
+the range has an orthogonal projection. When `E` is also an inner product space and both the
+range and the kernel of `X` have orthogonal projections, exactly one solution lies in the
+orthogonal complement of the kernel, and that one is the unique least-squares solution of least
+norm. When `E` and `F` are finite-dimensional inner product spaces, both orthogonal
+projections exist.
 
 ## Main definitions
 
@@ -47,6 +48,7 @@ finite-dimensional inner product spaces, both orthogonal projections exist.
   the coset `b + ker X` of any one of them.
 * `LinearMap.existsUnique_isLeastSquares_iff_injective`: when `range X` has an orthogonal
   projection, the solution is unique if and only if `X` is injective.
+
 The remaining statements take `E` to be an inner product space as well.
 
 * `LinearMap.IsLeastSquares.eq_of_mem_orthogonal_ker`: at most one least-squares solution lies
