@@ -842,8 +842,7 @@ theorem pullbackComp_hom_comp_pullbackCongr_hom_comp_pullbackId_hom_app_app
 /-- At level `n`, the inverse unit of `pullbackEquiv e` is `Scheme.Modules.pullbackCompIsoId`. -/
 theorem pullbackEquiv_unitIso_inv_app_app (e : 𝔛 ≅ 𝔜) (M : CoherentFormalModule 𝔜) (n : ℕ) :
     ((pullbackEquiv e).unitIso.inv.app M).app n =
-      (Scheme.Modules.pullbackCompIsoId (by rw [← AdicThickeningSystem.comp_app, e.inv_hom_id,
-        AdicThickeningSystem.id_app] : e.inv.app n ≫ e.hom.app n = 𝟙 (𝔜.X n))).hom.app
+      (Scheme.Modules.pullbackCompIsoId (AdicThickeningSystem.inv_hom_id_app e n)).hom.app
         (M.obj n) := by
   have hcongr : (pullbackCongr e.inv_hom_id.symm).inv = (pullbackCongr e.inv_hom_id).hom := by
     simp only [pullbackCongr, eqToIso.inv, eqToIso.hom]
@@ -853,8 +852,7 @@ theorem pullbackEquiv_unitIso_inv_app_app (e : 𝔛 ≅ 𝔜) (M : CoherentForma
 /-- At level `n`, the counit of `pullbackEquiv e` is `Scheme.Modules.pullbackCompIsoId`. -/
 theorem pullbackEquiv_counitIso_hom_app_app (e : 𝔛 ≅ 𝔜) (M : CoherentFormalModule 𝔛) (n : ℕ) :
     ((pullbackEquiv e).counitIso.hom.app M).app n =
-      (Scheme.Modules.pullbackCompIsoId (by rw [← AdicThickeningSystem.comp_app, e.hom_inv_id,
-        AdicThickeningSystem.id_app] : e.hom.app n ≫ e.inv.app n = 𝟙 (𝔛.X n))).hom.app
+      (Scheme.Modules.pullbackCompIsoId (AdicThickeningSystem.hom_inv_id_app e n)).hom.app
         (M.obj n) :=
   pullbackComp_hom_comp_pullbackCongr_hom_comp_pullbackId_hom_app_app e.hom_inv_id M n
 

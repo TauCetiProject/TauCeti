@@ -474,12 +474,6 @@ private lemma pullbackCompletionIso_comp_eq (J : Ideal R) (fg : J.FG)
   rw [← htrans, htrans2, ← Category.assoc _ ((CoherentFormalModule.pullbackCongr _).hom.app _),
     ← hcongr, Category.assoc, hid]
 
-private lemma completionIso_inv_hom_id_app (J : Ideal R) (fg : J.FG) (n : ℕ) :
-    (Spf.completionIso J fg).inv.app n ≫ (Spf.completionIso J fg).hom.app n =
-      𝟙 ((spf J).X n) := by
-  rw [← AdicThickeningSystem.comp_app, (Spf.completionIso J fg).inv_hom_id,
-    AdicThickeningSystem.id_app]
-
 private lemma pullbackCompletionIso_comp_eq_app (J : Ideal R) (fg : J.FG)
     (M : CoherentFormalModule ((Spec (CommRingCat.of R)).formalCompletion
       (IdealSheafData.ofIdealTop (J.map (ΓSpecIso (CommRingCat.of R)).inv.hom))))
@@ -490,7 +484,8 @@ private lemma pullbackCompletionIso_comp_eq_app (J : Ideal R) (fg : J.FG)
       ((CoherentFormalModule.pullbackComp (Spf.completionIso J fg).inv
         (specIsoSpfCompletion J fg).inv).hom.app M).app n ≫
         ((CoherentFormalModule.pullbackCongr h_eq).hom.app M).app n =
-      (Scheme.Modules.pullbackCompIsoId (completionIso_inv_hom_id_app J fg n)).hom.app
+      (Scheme.Modules.pullbackCompIsoId
+          (AdicThickeningSystem.inv_hom_id_app (Spf.completionIso J fg) n)).hom.app
         (((CoherentFormalModule.pullback (specIso J).inv).obj M).obj n) := by
   have hn := congrArg (·.app n) (pullbackCompletionIso_comp_eq J fg M h_eq)
   simp only [CoherentFormalModule.comp_app, CoherentFormalModule.pullback_map_app] at hn
@@ -532,7 +527,8 @@ theorem coherentFormalModuleEquivSpecOfFGInverseCompRestrictScalarsIso_hom_app_l
       ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).obj M)).limπ n) hx
   have hπ' := coherentFormalModuleEquivSpecOfFGInverseCompRestrictScalarsIso_inv_app_limπ J fg M n
     ((coherentFormalModuleEquivSpecOfFGInverseCompRestrictScalarsIso J fg).hom.app M x)
-  exact moduleSpecΓFunctor_map_inv_hom_cancel (completionIso_inv_hom_id_app J fg n)
+  exact moduleSpecΓFunctor_map_inv_hom_cancel
+    (AdicThickeningSystem.inv_hom_id_app (Spf.completionIso J fg) n)
     (((pullbackCompletionIso J fg).hom.app M).app n)
     (((CoherentFormalModule.pullbackComp (Spf.completionIso J fg).inv
         (specIsoSpfCompletion J fg).inv).hom.app M).app n ≫
