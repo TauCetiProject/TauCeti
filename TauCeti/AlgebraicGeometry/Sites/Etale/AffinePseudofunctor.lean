@@ -13,11 +13,11 @@ import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
 /-!
-# Affine étale base change over affine schemes
+# Affine étale base change
 
 Étale objects with affine source form a full subpseudofunctor of the small étale
 pseudofunctor over affine schemes. The fibrewise equivalence with the concrete affine
-étale site gives its continuous base-change functors.
+étale site gives continuous base change along affine morphisms of arbitrary schemes.
 
 ## References
 
@@ -56,10 +56,86 @@ instance (S : Scheme.{u}) : (affineEtaleSourceSpec S).IsEquivalence where
     exact MorphismProperty.Over.isoMk U.obj.left.isoSpec.symm rfl⟩
 
 /-- Forgetting the affine-source witness recovers the usual affine étale inclusion. -/
+@[simp]
 theorem affineEtaleSourceSpec_comp_ι (S : Scheme.{u}) :
     affineEtaleSourceSpec S ⋙ (affineEtaleSource S).ι = AffineEtale.Spec S := by
   unfold affineEtaleSourceSpec
   rfl
+
+namespace Hom
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffineHom f]
+
+/-- The pullback of an affine-source étale object along an affine morphism again has
+affine source. -/
+theorem isAffine_smallEtaleBaseChange_obj (U : Y.AffineEtaleSource) :
+    IsAffine ((f.smallEtaleBaseChange.obj U.obj).left) := by
+  have : IsAffine ((𝟭 Scheme).obj U.obj.left) := U.property
+  exact IsAffine.of_isPullback (f.isPullback_smallEtaleBaseChange_obj U.obj)
+
+/-- Base change along an affine morphism on the affine-source subcategories. -/
+noncomputable def affineEtaleSourceBaseChange : Y.AffineEtaleSource ⥤ X.AffineEtaleSource :=
+  X.affineEtaleSource.lift (Y.affineEtaleSource.ι ⋙ f.smallEtaleBaseChange)
+    f.isAffine_smallEtaleBaseChange_obj
+
+/-- The inclusion of the affine-source subcategory commutes with affine base change. -/
+noncomputable def affineEtaleSourceBaseChangeCompιIso :
+    f.affineEtaleSourceBaseChange ⋙ X.affineEtaleSource.ι ≅
+      Y.affineEtaleSource.ι ⋙ f.smallEtaleBaseChange :=
+  X.affineEtaleSource.liftCompιIso _ _
+
+/-- Base change along an affine morphism on the concrete affine étale categories. -/
+noncomputable def affineEtaleBaseChange : Y.AffineEtale ⥤ X.AffineEtale :=
+  (Y.affineEtaleSourceSpec ⋙ f.affineEtaleSourceBaseChange) ⋙
+    X.affineEtaleSourceSpec.asEquivalence.inverse
+
+/-- After applying `Spec`, affine étale base change agrees with small étale base change. -/
+noncomputable def affineEtaleBaseChangeSpecIso :
+    f.affineEtaleBaseChange ⋙ AffineEtale.Spec X ≅
+      AffineEtale.Spec Y ⋙ f.smallEtaleBaseChange :=
+  let S := Y.affineEtaleSourceSpec
+  let T := X.affineEtaleSourceSpec
+  let B := f.affineEtaleSourceBaseChange
+  let L := X.affineEtaleSource.ι
+  Functor.isoWhiskerLeft f.affineEtaleBaseChange
+      (eqToIso (affineEtaleSourceSpec_comp_ι X).symm) ≪≫
+    Functor.associator (S ⋙ B) T.asEquivalence.inverse (T ⋙ L) ≪≫
+    Functor.isoWhiskerLeft (S ⋙ B) (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerLeft (S ⋙ B)
+      (Functor.isoWhiskerRight T.asEquivalence.counitIso L ≪≫ Functor.leftUnitor L) ≪≫
+    Functor.associator S B L ≪≫
+    Functor.isoWhiskerLeft S f.affineEtaleSourceBaseChangeCompιIso ≪≫
+    (Functor.associator S Y.affineEtaleSource.ι f.smallEtaleBaseChange).symm ≪≫
+    Functor.isoWhiskerRight (eqToIso (affineEtaleSourceSpec_comp_ι Y)) f.smallEtaleBaseChange
+
+/-- Base change along an affine morphism is continuous for the affine étale topologies. -/
+instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffineHom f] :
+    f.affineEtaleBaseChange.IsContinuous (Scheme.AffineEtale.topology Y)
+      (Scheme.AffineEtale.topology X) where
+  op_comp_isSheaf_of_types G := by
+    let SX := Scheme.AffineEtale.Spec X
+    let SY := Scheme.AffineEtale.Spec Y
+    let L := SX.sheafPushforwardContinuous (Type (u + 1))
+      (Scheme.AffineEtale.topology X) X.smallEtaleTopology
+    have : L.IsEquivalence := Functor.isEquivalence_of_isOneHypercoverDense.{u} _ _ _ _
+    -- Extend the affine sheaf along the dense affine inclusion.
+    let F := L.asEquivalence.inverse.obj G
+    let E := Functor.isoWhiskerRight (NatIso.op f.affineEtaleBaseChangeSpecIso) F.obj
+    have : f.smallEtaleBaseChange.IsContinuous Y.smallEtaleTopology X.smallEtaleTopology :=
+      Scheme.Hom.isContinuous_smallEtaleBaseChange f
+    have := Functor.isContinuous_comp SY f.smallEtaleBaseChange
+      (Scheme.AffineEtale.topology Y) Y.smallEtaleTopology X.smallEtaleTopology
+    have h := (SY ⋙ f.smallEtaleBaseChange).op_comp_isSheaf
+      (Scheme.AffineEtale.topology Y) X.smallEtaleTopology F
+    -- Restrict its full étale base-change presheaf using the comparison square.
+    have h' := (Presheaf.isSheaf_of_iso_iff E).mp h
+    let φ := (sheafToPresheaf (Scheme.AffineEtale.topology X) _).mapIso
+      (L.asEquivalence.counitIso.app G)
+    have h'' := (Presheaf.isSheaf_of_iso_iff
+      (Functor.isoWhiskerLeft f.affineEtaleBaseChange.op φ)).mp h'
+    exact (isSheaf_iff_isSheaf_of_type _ _).mp h''
+
+end Hom
 
 end AlgebraicGeometry.Scheme
 
@@ -81,7 +157,6 @@ noncomputable abbrev affineEtaleSourceProperty :
 
 instance : (@affineEtaleSourceProperty.{u}).IsClosedUnderMapObj where
   map_obj := fun {X Y U} hU f ↦ by
-    have : IsAffine ((𝟭 Scheme).obj U.left) := hU
     let g := AffineScheme.forgetToScheme.map f.as.unop
     have : IsAffine (AffineScheme.forgetToScheme.obj X.as.unop) :=
       inferInstanceAs (IsAffine X.as.unop.obj)
@@ -90,7 +165,7 @@ instance : (@affineEtaleSourceProperty.{u}).IsClosedUnderMapObj where
     -- The map of the restricted small étale pseudofunctor is ordinary étale base change.
     change IsAffine ((g.smallEtaleBaseChange.obj U).left)
     have : IsAffineHom g := isAffineHom_of_isAffine g
-    exact IsAffine.of_isPullback (g.isPullback_smallEtaleBaseChange_obj U)
+    exact g.isAffine_smallEtaleBaseChange_obj ⟨U, hU⟩
 
 /-- The contravariant pseudofunctor of étale objects with affine source over affine schemes. -/
 noncomputable abbrev affineEtalePseudofunctor :
@@ -102,47 +177,18 @@ noncomputable abbrev affineEtalePseudofunctorInclusion :
     Pseudofunctor.StrongTrans affineEtalePseudofunctor.{u} smallEtaleOnAffinePseudofunctor.{u} :=
   affineEtaleSourceProperty.ι
 
-/-- Base change on the concrete affine étale categories of two affine schemes. -/
-noncomputable def affineEtaleBaseChange {X Y : AffineScheme.{u}} (f : X ⟶ Y) :
-    Y.obj.AffineEtale ⥤ X.obj.AffineEtale :=
-  Y.obj.affineEtaleSourceSpec ⋙
-    affineEtaleSourceProperty.map f.op.toLoc ⋙ X.obj.affineEtaleSourceSpec.asEquivalence.inverse
-
-/-- After applying `Spec`, affine étale base change agrees with small étale base change. -/
-noncomputable def affineEtaleBaseChangeSpecIso {X Y : AffineScheme.{u}} (f : X ⟶ Y) :
-    affineEtaleBaseChange f ⋙ _root_.AlgebraicGeometry.Scheme.AffineEtale.Spec X.obj ≅
-      _root_.AlgebraicGeometry.Scheme.AffineEtale.Spec Y.obj ⋙
-        (AffineScheme.forgetToScheme.map f).smallEtaleBaseChange :=
-  Functor.isoWhiskerLeft (Y.obj.affineEtaleSourceSpec ⋙ affineEtaleSourceProperty.map f.op.toLoc)
-    (Functor.isoWhiskerRight X.obj.affineEtaleSourceSpec.asEquivalence.counitIso
-      X.obj.affineEtaleSource.ι)
-
-/-- Base change between affine schemes is continuous for the affine étale topologies. -/
-instance {X Y : AffineScheme.{u}} (f : X ⟶ Y) :
-    (affineEtaleBaseChange f).IsContinuous (Scheme.AffineEtale.topology Y.obj)
-      (Scheme.AffineEtale.topology X.obj) where
-  op_comp_isSheaf_of_types G := by
-    let SX := _root_.AlgebraicGeometry.Scheme.AffineEtale.Spec X.obj
-    let SY := _root_.AlgebraicGeometry.Scheme.AffineEtale.Spec Y.obj
-    let L := SX.sheafPushforwardContinuous (Type (u + 1))
-      (Scheme.AffineEtale.topology X.obj) X.obj.smallEtaleTopology
-    have : L.IsEquivalence := Functor.isEquivalence_of_isOneHypercoverDense.{u} _ _ _ _
-    -- Extend the affine sheaf along the dense affine inclusion.
-    let F := L.asEquivalence.inverse.obj G
-    let E := Functor.isoWhiskerRight (NatIso.op (affineEtaleBaseChangeSpecIso f)) F.obj
-    let g : X.obj ⟶ Y.obj := AffineScheme.forgetToScheme.map f
-    have : g.smallEtaleBaseChange.IsContinuous Y.obj.smallEtaleTopology X.obj.smallEtaleTopology :=
-      Scheme.Hom.isContinuous_smallEtaleBaseChange g
-    have := Functor.isContinuous_comp SY g.smallEtaleBaseChange
-      (Scheme.AffineEtale.topology Y.obj) Y.obj.smallEtaleTopology X.obj.smallEtaleTopology
-    have h := (SY ⋙ g.smallEtaleBaseChange).op_comp_isSheaf
-      (Scheme.AffineEtale.topology Y.obj) X.obj.smallEtaleTopology F
-    -- Restrict its full étale base-change presheaf using the comparison square.
-    have h' := (Presheaf.isSheaf_of_iso_iff E).mp h
-    let φ := (sheafToPresheaf (Scheme.AffineEtale.topology X.obj) _).mapIso
-      (L.asEquivalence.counitIso.app G)
-    have h'' := (Presheaf.isSheaf_of_iso_iff
-      (Functor.isoWhiskerLeft (affineEtaleBaseChange f).op φ)).mp h'
-    exact (isSheaf_iff_isSheaf_of_type _ _).mp h''
+/-- Along an arrow of affine schemes, the restricted pseudofunctor uses the affine-source
+base-change functor. The restriction and the lift use the same underlying small étale functor,
+and their object-property witnesses agree by proof irrelevance. -/
+theorem affineEtalePseudofunctor_map_toFunctor {X Y : AffineScheme.{u}} (f : X ⟶ Y) :
+    (affineEtalePseudofunctor.map f.op.toLoc).toFunctor =
+      @Scheme.Hom.affineEtaleSourceBaseChange _ _ (AffineScheme.forgetToScheme.map f)
+        (by
+          let : IsAffine (AffineScheme.forgetToScheme.obj X) :=
+            inferInstanceAs (IsAffine X.obj)
+          let : IsAffine (AffineScheme.forgetToScheme.obj Y) :=
+            inferInstanceAs (IsAffine Y.obj)
+          exact isAffineHom_of_isAffine (AffineScheme.forgetToScheme.map f)) := by
+  rfl
 
 end TauCeti.AlgebraicGeometry.Scheme
