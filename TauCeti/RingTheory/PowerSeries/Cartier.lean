@@ -342,21 +342,6 @@ theorem X_pow_eq_sum_one_add_X_pow {q r : ℕ} (hr : r < q) :
   simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
   ring
 
-/-- **Existence of expanded coordinates.** Over any commutative ring, every power series is
-`∑ i < q, (1 + X) ^ i * b i (X ^ q)` for some series `b i`. -/
-theorem exists_sum_one_add_X_pow_mul_expand (q : ℕ) (hq : q ≠ 0) (g : R⟦X⟧) :
-    ∃ b : Fin q → R⟦X⟧, ∑ i : Fin q, (1 + X) ^ (i : ℕ) * expand q hq (b i) = g := by
-  refine ⟨fun i ↦ ∑ r ∈ Finset.range q,
-    C ((-1) ^ (r - i) * (r.choose i : R)) * cartier R q r g, ?_⟩
-  conv_rhs => rw [sum_X_pow_mul_expand_cartier q hq g]
-  simp_rw [map_sum, Finset.mul_sum, map_mul, expand_C]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun r hr ↦ ?_
-  rw [X_pow_eq_sum_one_add_X_pow (Finset.mem_range.mp hr), Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [map_mul]
-  ring
-
 /-- The Cartier components of an expanded combination: the component of index `j < q` of
 `∑ i < q, (1 + X) ^ i * b i (X ^ q)` is `∑ i, choose i j * b i`. -/
 theorem cartier_sum_one_add_X_pow_mul_expand {q j : ℕ} (hq : q ≠ 0) (hj : j < q)
@@ -425,25 +410,12 @@ private theorem expandOneAddX_rightInverse {q : ℕ} (hq : q ≠ 0) (f : R⟦X�
   rw [Finset.sum_comm]
   trans ∑ k : Fin q, X ^ (k : ℕ) * expand q hq (cartier R q k f)
   · refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hfilter : (Finset.range q).filter (· ≤ (k : ℕ)) = Finset.range ((k : ℕ) + 1) := by
-      ext j
-      simp only [Finset.mem_filter, Finset.mem_range]
-      have hk := k.isLt
-      omega
-    have hXpow : (X : R⟦X⟧) ^ (k : ℕ) = ((1 + X) + (-1)) ^ (k : ℕ) := by ring
-    have hbinom : (∑ j : Fin q, if (j : ℕ) ≤ k then
-        C ((-1 : R) ^ ((k : ℕ) - j) * ((k : ℕ).choose j : R)) * (1 + X) ^ (j : ℕ) else 0) =
-        X ^ (k : ℕ) := by
-      rw [Fin.sum_univ_eq_sum_range (fun j ↦ if j ≤ (k : ℕ) then
-        C ((-1 : R) ^ ((k : ℕ) - j) * ((k : ℕ).choose j : R)) * (1 + X) ^ j else 0),
-        ← Finset.sum_filter, hfilter, hXpow, add_pow]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp; ring
-    rw [← hbinom, mul_comm, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by
-      split_ifs
-      · rw [map_smul, smul_eq_C_mul]
-        ring
-      · simp
+    rw [X_pow_eq_sum_one_add_X_pow k.isLt, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    split_ifs with h
+    · rw [map_smul, smul_eq_C_mul]
+      ring
+    · simp [Nat.choose_eq_zero_of_lt (not_le.mp h)]
   · exact (Fin.sum_univ_eq_sum_range _ q).trans (sum_X_pow_mul_expand_cartier q hq f).symm
 
 private theorem expandOneAddX_injective {q : ℕ} (hq : q ≠ 0) :
@@ -467,6 +439,14 @@ theorem expandOneAddXEquiv_apply (q : ℕ) (hq : q ≠ 0) (R : Type*) [CommRing 
     (a : Fin q → R⟦X⟧) :
     expandOneAddXEquiv q hq R a = ∑ i : Fin q, expand q hq (a i) * (1 + X) ^ (i : ℕ) :=
   expandOneAddXLinearMap_apply q hq R a
+
+/-- **Existence of expanded coordinates.** Over any commutative ring, every power series is
+`∑ i < q, (1 + X) ^ i * b i (X ^ q)` for some series `b i`. -/
+theorem exists_sum_one_add_X_pow_mul_expand (q : ℕ) (hq : q ≠ 0) (g : R⟦X⟧) :
+    ∃ b : Fin q → R⟦X⟧, ∑ i : Fin q, (1 + X) ^ (i : ℕ) * expand q hq (b i) = g :=
+  ⟨(expandOneAddXEquiv q hq R).symm g, by
+    simpa only [expandOneAddXEquiv_apply, mul_comm] using
+      (expandOneAddXEquiv q hq R).apply_symm_apply g⟩
 
 /-- Explicit formula for the inverse of `PowerSeries.expandOneAddXEquiv`. -/
 theorem expandOneAddXEquiv_symm_apply (q : ℕ) (hq : q ≠ 0) (R : Type*) [CommRing R]

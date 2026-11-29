@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.Padics.Coleman.Norm
+public import TauCeti.RingTheory.Norm.Units
 
 import Mathlib.Topology.Algebra.Constructions
 import Mathlib.Topology.Algebra.Group.Units
@@ -17,8 +18,9 @@ import Mathlib.Topology.Algebra.Group.Units
 
 For a prime `p` and `(p)`-adically complete ring `O` equipped with its `(p)`-adic topology, this
 file proves continuity of Coleman's multiplication matrix `leftMulMatrix`, trace `trace`, norm
-`norm`, and unit norm `normUnits` in the coefficientwise topology `PowerSeries.WithPiTopology` on
-`O⟦X⟧`. (Continuity of `PowerSeries.frobeniusSubst` and `PowerSeries.frobeniusCoord` sits in
+`norm`, and unit norm `@TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p)` in the
+coefficientwise topology `PowerSeries.WithPiTopology` on `O⟦X⟧`. (Continuity of
+`PowerSeries.frobeniusSubst` and `PowerSeries.frobeniusCoord` sits in
 `TauCeti.RingTheory.PowerSeries.FrobeniusBasis`.)
 
 ## Main results
@@ -29,8 +31,8 @@ file proves continuity of Coleman's multiplication matrix `leftMulMatrix`, trace
   on `O⟦X⟧` when `O` has its `(p)`-adic topology.
 * `TauCeti.Coleman.continuous_norm`: `norm p O` is continuous for the coefficientwise topology on
   `O⟦X⟧` when `O` has its `(p)`-adic topology.
-* `TauCeti.Coleman.continuous_normUnits`: `normUnits p O` is continuous for the coefficientwise
-  topology on `O⟦X⟧` when `O` has its `(p)`-adic topology.
+* `TauCeti.Coleman.continuous_normUnits`: `TauCeti.Algebra.normUnits` for `frobeniusAlgebra O p`
+  is continuous for the coefficientwise topology on `O⟦X⟧` when `O` has its `(p)`-adic topology.
 
 ## References
 
@@ -70,10 +72,13 @@ its `(p)`-adic topology. -/
 theorem continuous_norm (hAdic : IsAdic (Ideal.span {(p : O)})) : Continuous (norm p O) :=
   (continuous_leftMulMatrix hAdic).matrix_det.congr fun f ↦ (norm_eq_det_leftMulMatrix f).symm
 
-/-- Coleman's norm on units is continuous for the coefficientwise topology on `O⟦X⟧` when `O` has
-its `(p)`-adic topology. -/
+/-- Coleman's norm on units `@TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p)`
+is continuous for the coefficientwise topology on `O⟦X⟧` when `O` has its `(p)`-adic
+topology. -/
 theorem continuous_normUnits (hAdic : IsAdic (Ideal.span {(p : O)})) :
-    Continuous (normUnits p O) :=
-  (Units.continuous_map (continuous_norm hAdic)).congr fun f ↦ Units.ext (coe_normUnits f).symm
+    Continuous (@TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p)) :=
+  (Units.continuous_map (continuous_norm hAdic)).congr fun f ↦ Units.ext <| by
+    rw [Units.coe_map, @TauCeti.Algebra.coe_normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p),
+      norm_eq_algebraNorm]
 
 end TauCeti.Coleman

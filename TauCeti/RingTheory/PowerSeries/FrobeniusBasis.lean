@@ -64,8 +64,9 @@ alone when `p` is a nonzerodivisor.)
 * `PowerSeries.continuous_frobeniusSubst`, `PowerSeries.eval₂_frobeniusSubst`: continuity
   of `φ` in `PowerSeries.WithPiTopology` and invariance under root-of-unity translations
   `ζ ^ i * (1 + X) - 1`.
-* `PowerSeries.map_frobeniusAssembly`, `PowerSeries.map_frobeniusCoord`: compatibility with
-  change of coefficients.
+* `PowerSeries.map_frobeniusAssembly`, `PowerSeries.map_frobeniusCoord`,
+  `PowerSeries.frobeniusCoord_eq_expandOneAddXEquiv_symm`: compatibility with change of
+  coefficients and agreement with `(expandOneAddXEquiv p _ R).symm` when `(p : R) = 0`.
 * `PowerSeries.exists_frobeniusAssembly_add_pow_mul`: every series is a Frobenius assembly up to a
   multiple of `p ^ r`.
 * `PowerSeries.natCast_pow_dvd_frobeniusAssembly_iff`: if `p` is a nonzerodivisor, `p ^ r` divides
@@ -611,6 +612,18 @@ theorem map_frobeniusCoord {S : Type*} [CommRing S] [IsAdicComplete (Ideal.span 
   (frobeniusCoord_unique p (a := fun j ↦ map φ (frobeniusCoord R p j f)) (by
     simpa only [map_frobeniusAssembly] using
       congrArg (map φ) (frobeniusAssembly_frobeniusCoord p f)) i).symm
+
+/-- When `(p : R) = 0`, Frobenius coordinates coincide with the inverse shifted-basis Cartier
+equivalence `(expandOneAddXEquiv p _ R).symm`. -/
+theorem frobeniusCoord_eq_expandOneAddXEquiv_symm (hpR : (p : R) = 0) (f : R⟦X⟧)
+    (i : Fin p) :
+    frobeniusCoord R p i f =
+      (expandOneAddXEquiv p (Fact.out : p.Prime).ne_zero R).symm f i := by
+  refine frobeniusCoord_unique p ?_ i
+  rw [frobeniusAssembly_apply]
+  simp_rw [frobeniusSubst_eq_expand p hpR, mul_comm ((1 + X : R⟦X⟧) ^ _),
+    ← expandOneAddXEquiv_apply]
+  exact (expandOneAddXEquiv p (Fact.out : p.Prime).ne_zero R).apply_symm_apply f
 
 /-- **Explicit `(p)`-adic modulus of continuity for Frobenius coordinates.** If the first
 `p ^ k * (n + 1)` coefficients of `f` lie in `(p) ^ k`, then so does

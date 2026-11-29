@@ -10,11 +10,12 @@ public import TauCeti.RingTheory.AdicCompletion.Principal
 
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Algebra.CharP.Frobenius
-import Mathlib.Algebra.CharP.Reduced
 import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.MvPolynomial.Basic
-import TauCeti.RingTheory.PowerSeries.Expand
+import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import TauCeti.RingTheory.Norm.CharP
+import TauCeti.RingTheory.Norm.Quotient
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -60,20 +61,22 @@ namespace TauCeti.Coleman
 
 variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O]
 
-private theorem norm_eq_map_frobenius_of_isReduced {R : Type*} [CommRing R] [IsReduced R]
+private theorem norm_eq_map_frobenius_of_isDomain {R : Type*} [CommRing R] [IsDomain R]
     [CharP R p] (f : R⟦X⟧) : norm p R f = PowerSeries.map (frobenius R p) f := by
-  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
-  have hpow : (norm p R f) ^ p = (PowerSeries.map (frobenius R p) f) ^ p := by
-    rw [← map_pow (norm p R), ← PowerSeries.map_frobenius_expand p hp, PowerSeries.map_expand,
-      ← frobeniusSubst_eq_expand p (CharP.cast_eq_zero R p), norm_frobeniusSubst]
-  rw [← PowerSeries.map_frobenius_expand p hp, ← PowerSeries.map_frobenius_expand p hp] at hpow
-  exact PowerSeries.expand_injective p hp (PowerSeries.map_injective _ (frobenius_inj R p) hpow)
+  let : Algebra R⟦X⟧ R⟦X⟧ := frobeniusAlgebra R p
+  let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
+  have : Module.Free R⟦X⟧ R⟦X⟧ := module_free_frobeniusAlgebra p
+  have : ExpChar R⟦X⟧ p := .prime Fact.out
+  rw [norm_eq_algebraNorm]
+  refine TauCeti.Algebra.norm_eq_of_pow_eq_algebraMap p (finrank_frobeniusAlgebra p) ?_
+  rw [algebraMap_frobeniusAlgebra_apply, frobeniusSubst_eq_expand p (CharP.cast_eq_zero R p),
+    ← PowerSeries.map_expand, PowerSeries.map_frobenius_expand p (Fact.out : p.Prime).ne_zero]
 
 /-- Over any commutative ring of characteristic `p`, `norm` is coefficientwise Frobenius. -/
 theorem norm_eq_map_frobenius {R : Type*} [CommRing R] [CharP R p] (f : R⟦X⟧) :
     norm p R f = PowerSeries.map (frobenius R p) f := by
-  -- The identity holds over the reduced universal ring `MvPolynomial ℕ (ZMod p)`, where
-  -- Frobenius is injective, and transfers to any `R` along `eval₂Hom` by `map_norm`.
+  -- The identity holds over the domain universal ring `MvPolynomial ℕ (ZMod p)` and transfers to
+  -- any `R` along `eval₂Hom` by `map_norm`.
   let F : (MvPolynomial ℕ (ZMod p))⟦X⟧ := PowerSeries.mk MvPolynomial.X
   let φ : MvPolynomial ℕ (ZMod p) →+* R :=
     MvPolynomial.eval₂Hom (ZMod.castHom dvd_rfl R) (fun n ↦ coeff n f)
@@ -81,7 +84,7 @@ theorem norm_eq_map_frobenius {R : Type*} [CommRing R] [CharP R p] (f : R⟦X⟧
     rw [coeff_map, coeff_mk, MvPolynomial.eval₂Hom_X']
   have hc : φ.comp (frobenius _ p) = (frobenius R p).comp φ :=
     RingHom.ext fun x ↦ by simp only [RingHom.comp_apply, frobenius_def, map_pow]
-  have h := congrArg (PowerSeries.map φ) (norm_eq_map_frobenius_of_isReduced (p := p) F)
+  have h := congrArg (PowerSeries.map φ) (norm_eq_map_frobenius_of_isDomain (p := p) F)
   rwa [map_norm φ F, hF, ← RingHom.comp_apply, ← PowerSeries.map_comp, hc,
     PowerSeries.map_comp, RingHom.comp_apply, hF] at h
 
@@ -91,19 +94,20 @@ variable [IsAdicComplete (Ideal.span {(p : O)}) O]
 theorem norm_sub_norm_mem_span_pow {k : ℕ} {f g : O⟦X⟧}
     (hfg : f - g ∈ Ideal.span {(p : O⟦X⟧)} ^ k) :
     norm p O f - norm p O g ∈ Ideal.span {(p : O⟦X⟧)} ^ k := by
-  rw [← Ideal.Quotient.eq_zero_iff_mem]
-  set q : O⟦X⟧ →+* O⟦X⟧ ⧸ Ideal.span {(p : O⟦X⟧)} ^ k := Ideal.Quotient.mk _
-  rw [map_sub, sub_eq_zero, norm_eq_det_leftMulMatrix, norm_eq_det_leftMulMatrix,
-    RingHom.map_det, RingHom.map_det]
-  obtain ⟨h, hh⟩ := Ideal.mem_span_singleton.mp (by rwa [Ideal.span_singleton_pow] at hfg)
-  have hpk : q (C ((p : O) ^ k)) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr <| by
-    rw [map_pow, map_natCast]; exact Ideal.pow_mem_pow (Ideal.subset_span rfl) k
-  have hf : f = g + C ((p : O) ^ k) * h := by rw [map_pow, map_natCast, ← hh]; ring
-  have hcoord (r : Fin p) : q (frobeniusCoord O p r f) = q (frobeniusCoord O p r g) := by
-    rw [hf, map_add, frobeniusCoord_C_mul, map_add, map_mul, hpk, zero_mul, add_zero]
-  congr 1; refine Matrix.ext fun i j ↦ ?_
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, leftMulMatrix_apply]
-  split_ifs <;> simp [hcoord]
+  let : Algebra O⟦X⟧ O⟦X⟧ := frobeniusAlgebra O p
+  let : Module O⟦X⟧ O⟦X⟧ := (frobeniusAlgebra O p).toModule
+  have : Module.Free O⟦X⟧ O⟦X⟧ := module_free_frobeniusAlgebra p
+  set I : Ideal O⟦X⟧ := Ideal.span {(p : O⟦X⟧)} ^ k
+  have hmap : I.map (algebraMap O⟦X⟧ O⟦X⟧) = I := by
+    dsimp only [I]
+    rw [Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton,
+      algebraMap_frobeniusAlgebra_apply, map_pow, map_natCast]
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, norm_eq_algebraNorm]
+  change Ideal.Quotient.mk I (Algebra.norm O⟦X⟧ f) =
+    Ideal.Quotient.mk I (Algebra.norm O⟦X⟧ g)
+  rw [← TauCeti.Algebra.norm_quotient_mk I f, ← TauCeti.Algebra.norm_quotient_mk I g]
+  congr 1
+  exact Ideal.Quotient.eq.mpr (hmap.symm ▸ hfg)
 
 /-- **Contraction near `1`.** For `k ≥ 1` and `h ∈ O⟦X⟧`, `N(1 + p ^ k * h) ≡ 1 (mod p ^ (k + 1))`
 for all primes `p` including `p = 2` (Coleman Lemma 13; Sharifi Prop. 5.4.6; RJW Lemma 10.11). -/

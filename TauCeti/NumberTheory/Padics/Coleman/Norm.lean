@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
-public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.RingTheory.PowerSeries.FrobeniusBasis
 
 import Mathlib.RingTheory.Norm.Basic
@@ -31,8 +30,8 @@ Coleman's norm `N` and trace `τ`, with matrix, first-order, Kummer, and functor
 
 * `TauCeti.Coleman.adjoinRootEquiv`: for `[Nontrivial O]`,
   `AdjoinRoot (X ^ p - C (1 + X)) ≃ₐ[O⟦X⟧] O⟦X⟧` over `PowerSeries.frobeniusAlgebra O p`.
-* `TauCeti.Coleman.norm`, `TauCeti.Coleman.normUnits`, `TauCeti.Coleman.trace`,
-  `TauCeti.Coleman.leftMulMatrix`: Coleman's norm, unit norm, trace, and multiplication matrix.
+* `TauCeti.Coleman.norm`, `TauCeti.Coleman.trace`,
+  `TauCeti.Coleman.leftMulMatrix`: Coleman's norm, trace, and multiplication matrix.
 * `TauCeti.Coleman.norm_eq_det_leftMulMatrix`, `TauCeti.Coleman.trace_eq_trace_leftMulMatrix`,
   `TauCeti.Coleman.trace_eq_p_mul_frobeniusCoord_zero`,
   `TauCeti.Coleman.norm_one_add_frobeniusSubst_mul`,
@@ -190,11 +189,6 @@ defined as the determinant of `leftMulMatrix p O`; agrees with `Algebra.norm` fo
 def norm : O⟦X⟧ →* O⟦X⟧ :=
   Matrix.detMonoidHom.comp (leftMulMatrix p O).toMonoidHom
 
-/-- Coleman's multiplicative norm restricted to units, `Units.map (norm p O) : O⟦X⟧ˣ →* O⟦X⟧ˣ`,
-for prime `p` and `(p)`-adically complete `O`. -/
-def normUnits : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
-  Units.map (norm p O)
-
 /-- Coleman's trace `τ : O⟦X⟧ →ₗ[O] O⟦X⟧` for prime `p` and `(p)`-adically complete `O`, defined
 as the trace of `leftMulMatrix p O`; agrees with `Algebra.trace` for `frobeniusAlgebra O p`
 (`trace_eq_algebraTrace`). -/
@@ -233,20 +227,7 @@ theorem norm_eq_algebraNorm : norm p O = @Algebra.norm O⟦X⟧ O⟦X⟧ _ _ (fr
       ((overFrobeniusRingEquiv p O).symm f)), ← overFrobeniusRingEquiv_eq_toScalarAlgEquiv,
       RingEquiv.apply_symm_apply]
 
-/-- `Coleman.normUnits p O` equals `TauCeti.Algebra.normUnits` for `frobeniusAlgebra O p`. -/
-theorem normUnits_eq_algebraNormUnits :
-    normUnits p O = @TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p) :=
-  MonoidHom.ext fun f ↦ Units.ext <| by
-    rw [normUnits, Units.coe_map, norm_eq_algebraNorm]
-    exact (@TauCeti.Algebra.coe_normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p) f).symm
-
 variable {p O}
-
-/-- The underlying series of `normUnits p O f` is `norm p O f`. -/
-@[simp]
-theorem coe_normUnits (f : O⟦X⟧ˣ) :
-    (normUnits p O f : O⟦X⟧) = norm p O (f : O⟦X⟧) :=
-  Units.coe_map (norm p O) f
 
 /-- Pointwise, `Coleman.trace p O` agrees with Mathlib's `Algebra.trace` for
 `frobeniusAlgebra O p`. -/

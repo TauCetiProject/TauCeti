@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.Padics.Coleman.Congruences
 public import TauCeti.NumberTheory.Padics.Coleman.Topology
 
+import Mathlib.RingTheory.AdicCompletion.Algebra
+import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.Topology.Algebra.Constructions
 import Mathlib.Topology.Algebra.Group.Neighborhood
 import Mathlib.Topology.Algebra.Group.Units
@@ -52,7 +54,7 @@ For a prime `p` and `(p)`-adically complete commutative ring `O`, this file esta
 
 ## References
 
-* R. F. Coleman, *Division Values in Local Fields*, Invent. Math. 53 (1979), §IV (Prop. 14).
+* R. F. Coleman, *Division Values in Local Fields*, Invent. Math. 53 (1979), §§II, IV (Prop. 14).
 * J. Coates and R. Sujatha, *Cyclotomic Fields and Zeta Values*, Springer (2006), §2.3.
 * R. Sharifi, *Iwasawa Theory*, §5.4 (Cor. 5.4.8, Thm. 5.4.9).
 * J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions* (2025), Ch. 10
@@ -74,7 +76,8 @@ variable (p : ℕ) [Fact p.Prime] (O : Type*) [CommRing O] [IsAdicComplete (Idea
 /-- The corrected Coleman norm `N_σ : O⟦X⟧ˣ →* O⟦X⟧ˣ` sending `f` to `σ⁻¹(N(f))`, for prime
 `p`, `(p)`-adically complete `O`, and `σ : O ≃+* O`. -/
 def correctedNorm (σ : O ≃+* O) : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
-  (Units.map (PowerSeries.map σ.symm.toRingHom).toMonoidHom).comp (normUnits p O)
+  (Units.map (PowerSeries.map σ.symm.toRingHom).toMonoidHom).comp
+    (@TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p))
 
 /-- The subgroup of units of `O⟦X⟧` fixed by `correctedNorm p O σ`, for prime `p`, `(p)`-adically
 complete `O`, and `σ : O ≃+* O`. -/
@@ -87,8 +90,10 @@ variable {p O}
 @[simp]
 theorem coe_correctedNorm (σ : O ≃+* O) (f : O⟦X⟧ˣ) :
     (correctedNorm p O σ f : O⟦X⟧) = PowerSeries.map σ.symm.toRingHom (norm p O (f : O⟦X⟧)) := by
-  simp [correctedNorm]
+  simp [correctedNorm, @TauCeti.Algebra.coe_normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p),
+    norm_eq_algebraNorm]
 
+omit [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 /-- Membership in `fixedUnits p O σ` is equality `correctedNorm p O σ f = f`. -/
 @[simp]
 theorem mem_fixedUnits_iff (σ : O ≃+* O) (f : O⟦X⟧ˣ) :
@@ -155,79 +160,61 @@ theorem iterate_correctedNorm_sub_mem_span_pow (σ : O ≃+* O)
       (Ideal.pow_le_pow_right (Nat.succ_le_succ hmn)
         (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)) ih
 
-private theorem exists_normProjector_series (σ : O ≃+* O)
-    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) :
-    ∃ g : O⟦X⟧, ∀ n : ℕ,
-      g - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈ Ideal.span {(p : O⟦X⟧)} ^ (n + 1) := by
-  obtain ⟨g, hg⟩ := TauCeti.exists_forall_sub_mem_pow (Ideal.span {(p : O⟦X⟧)})
-      (fun n (_ : Unit) ↦ (((correctedNorm p O σ)^[n]) f : O⟦X⟧)) fun n _ ↦
-    Ideal.pow_le_pow_right (Nat.le_succ n)
-      (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)
-  exact ⟨g (), fun n ↦ by
-    simpa only [sub_add_sub_cancel] using
-      add_mem (hg (n + 1) ()) (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)⟩
+private def correctedNormCauchy (σ : O ≃+* O)
+    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) :
+    O⟦X⟧ˣ →* AdicCompletion.AdicCauchySequence (Ideal.span {(p : O⟦X⟧)}) O⟦X⟧ where
+  toFun f :=
+    AdicCompletion.AdicCauchySequence.mk (Ideal.span {(p : O⟦X⟧)}) O⟦X⟧
+      (fun n ↦ (((correctedNorm p O σ)^[n]) f : O⟦X⟧)) fun n ↦ by
+        rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, ← neg_mem_iff, neg_sub]
+        exact Ideal.pow_le_pow_right (Nat.le_succ n)
+          (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)
+  map_one' := AdicCompletion.AdicCauchySequence.ext fun n ↦ by simp
+  map_mul' f g := AdicCompletion.AdicCauchySequence.ext fun n ↦ by simp [iterate_map_mul]
 
-private def normProjectorSeries (p : ℕ) [Fact p.Prime] (O : Type*) [CommRing O]
-    [IsAdicComplete (Ideal.span {(p : O)}) O]
-    (σ : O ≃+* O) (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) : O⟦X⟧ :=
-  (exists_normProjector_series σ hσ f).choose
+private def normProjectorHom (σ : O ≃+* O)
+    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) : O⟦X⟧ˣ →* O⟦X⟧ :=
+  let I : Ideal O⟦X⟧ := Ideal.span {(p : O⟦X⟧)}
+  ((AdicCompletion.ofAlgEquiv I).symm.toAlgHom.toMonoidHom.comp
+    (AdicCompletion.mkₐ I).toMonoidHom).comp (correctedNormCauchy σ hσ)
 
-private theorem normProjectorSeries_sub_iterate (σ : O ≃+* O)
+private def normProjectorUnit (σ : O ≃+* O)
+    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
+  (normProjectorHom σ hσ).toHomUnits
+
+private theorem normProjectorUnit_sub_iterate (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) (n : ℕ) :
-    normProjectorSeries p O σ hσ f - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
-      Ideal.span {(p : O⟦X⟧)} ^ (n + 1) :=
-  (exists_normProjector_series σ hσ f).choose_spec n
+    (normProjectorUnit σ hσ f : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
+      Ideal.span {(p : O⟦X⟧)} ^ (n + 1) := by
+  let I : Ideal O⟦X⟧ := Ideal.span {(p : O⟦X⟧)}
+  have hmod : (normProjectorUnit σ hσ f : O⟦X⟧) - (((correctedNorm p O σ)^[n + 1]) f : O⟦X⟧) ∈
+      I ^ (n + 1) := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
+    change Ideal.Quotient.mk (I ^ (n + 1))
+        ((AdicCompletion.ofAlgEquiv I).symm (AdicCompletion.mkₐ I (correctedNormCauchy σ hσ f))) =
+      Ideal.Quotient.mk (I ^ (n + 1)) ((correctedNormCauchy σ hσ f).val (n + 1))
+    rw [AdicCompletion.mk_ofAlgEquiv_symm, AdicCompletion.evalₐ_mkₐ]
+  simpa only [sub_add_sub_cancel] using
+    add_mem hmod (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)
 
-private theorem eq_normProjectorSeries_of_sub_iterate (σ : O ≃+* O)
-    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) {f : O⟦X⟧ˣ} {g : O⟦X⟧}
-    (hg : ∀ n : ℕ, g - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
+private theorem eq_normProjectorUnit_of_sub_iterate (σ : O ≃+* O)
+    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) {f g : O⟦X⟧ˣ}
+    (hg : ∀ n : ℕ, (g : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
       Ideal.span {(p : O⟦X⟧)} ^ (n + 1)) :
-    g = normProjectorSeries p O σ hσ f :=
-  (IsHausdorff.eq_iff_smodEq (I := Ideal.span {(p : O⟦X⟧)})).mpr fun n ↦
+    g = normProjectorUnit σ hσ f :=
+  Units.ext <| (IsHausdorff.eq_iff_smodEq (I := Ideal.span {(p : O⟦X⟧)})).mpr fun n ↦
     (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr <|
       Ideal.pow_le_pow_right (Nat.le_succ n) <| by
         simpa only [sub_sub_sub_cancel_right] using
-          sub_mem (hg n) (normProjectorSeries_sub_iterate σ hσ f n)
-
-private theorem normProjectorSeries_mul (σ : O ≃+* O)
-    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f g : O⟦X⟧ˣ) :
-    normProjectorSeries p O σ hσ (f * g) =
-      normProjectorSeries p O σ hσ f * normProjectorSeries p O σ hσ g :=
-  (eq_normProjectorSeries_of_sub_iterate σ hσ fun n ↦ by
-    rw [iterate_map_mul, Units.val_mul]
-    have hsplit : normProjectorSeries p O σ hσ f * normProjectorSeries p O σ hσ g -
-        (((correctedNorm p O σ)^[n]) f : O⟦X⟧) * (((correctedNorm p O σ)^[n]) g : O⟦X⟧) =
-        (normProjectorSeries p O σ hσ f - (((correctedNorm p O σ)^[n]) f : O⟦X⟧)) *
-          normProjectorSeries p O σ hσ g +
-        (((correctedNorm p O σ)^[n]) f : O⟦X⟧) *
-          (normProjectorSeries p O σ hσ g - (((correctedNorm p O σ)^[n]) g : O⟦X⟧)) := by ring
-    exact hsplit ▸ add_mem
-      (Ideal.mul_mem_right _ _ (normProjectorSeries_sub_iterate σ hσ f n))
-      (Ideal.mul_mem_left _ _ (normProjectorSeries_sub_iterate σ hσ g n))).symm
-
-private theorem normProjectorSeries_one (σ : O ≃+* O)
-    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) :
-    normProjectorSeries p O σ hσ 1 = 1 :=
-  (eq_normProjectorSeries_of_sub_iterate σ hσ fun n ↦ by
-    simp only [iterate_map_one, Units.val_one, sub_self, zero_mem]).symm
-
-private def normProjectorUnit (σ : O ≃+* O)
-    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) : O⟦X⟧ˣ →* O⟦X⟧ˣ where
-  toFun f :=
-    { val := normProjectorSeries p O σ hσ f
-      inv := normProjectorSeries p O σ hσ f⁻¹
-      val_inv := by rw [← normProjectorSeries_mul, mul_inv_cancel, normProjectorSeries_one]
-      inv_val := by rw [← normProjectorSeries_mul, inv_mul_cancel, normProjectorSeries_one] }
-  map_one' := Units.ext (normProjectorSeries_one σ hσ)
-  map_mul' f g := Units.ext (normProjectorSeries_mul σ hσ f g)
+          sub_mem (hg n) (normProjectorUnit_sub_iterate σ hσ f n)
 
 private theorem correctedNorm_normProjectorUnit (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) :
     correctedNorm p O σ (normProjectorUnit σ hσ f) = normProjectorUnit σ hσ f := by
-  refine Units.ext (eq_normProjectorSeries_of_sub_iterate σ hσ fun n ↦ ?_)
-  have h0 : (normProjectorUnit σ hσ f : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
-      Ideal.span {(p : O⟦X⟧)} ^ (n + 1) := normProjectorSeries_sub_iterate σ hσ f n
-  have h1 := correctedNorm_sub_correctedNorm_mem_span_pow_succ σ (Nat.succ_pos n) h0
+  refine eq_normProjectorUnit_of_sub_iterate σ hσ (f := f)
+    (g := correctedNorm p O σ (normProjectorUnit σ hσ f)) fun n ↦ ?_
+  have h1 := correctedNorm_sub_correctedNorm_mem_span_pow_succ σ (Nat.succ_pos n)
+    (normProjectorUnit_sub_iterate σ hσ f n)
   rw [← Function.iterate_succ_apply' (correctedNorm p O σ) n f] at h1
   simpa only [sub_add_sub_cancel] using add_mem
     (Ideal.pow_le_pow_right (Nat.le_succ (n + 1)) h1)
@@ -266,7 +253,7 @@ theorem normProjector_sub_iterate_mem_span_pow (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) (n : ℕ) :
     (normProjector p O σ hσ f : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
       Ideal.span {(p : O⟦X⟧)} ^ (n + 1) :=
-  normProjectorSeries_sub_iterate σ hσ f n
+  normProjectorUnit_sub_iterate σ hσ f n
 
 /-- **Uniqueness:** `g = normProjector f` iff `g ≡ N_σ^[n](f) (mod p ^ (n + 1))` for all `n`. -/
 theorem eq_normProjector_iff (σ : O ≃+* O)
@@ -275,7 +262,7 @@ theorem eq_normProjector_iff (σ : O ≃+* O)
       ∀ n : ℕ, (g : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
         Ideal.span {(p : O⟦X⟧)} ^ (n + 1) :=
   ⟨fun h n ↦ h ▸ normProjector_sub_iterate_mem_span_pow σ hσ f n,
-    fun h ↦ Units.ext (eq_normProjectorSeries_of_sub_iterate σ hσ h)⟩
+    fun h ↦ eq_normProjectorUnit_of_sub_iterate σ hσ h⟩
 
 /-- **Uniqueness via fixed point and mod-`p` congruence:** `g = normProjector p O σ hσ f` iff `g`
 is fixed by `correctedNorm p O σ` and congruent to `f` modulo `(p)`. -/
