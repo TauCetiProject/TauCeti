@@ -32,7 +32,7 @@ variable {Y ι : Type*} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] [Fin
 
 /-- A finite affine covering by embedded pieces preserves the total simplex volume whenever
 pairwise overlaps have Hausdorff-null image. -/
-theorem sum_lipschitzSimplexVolume_compAffine_eq
+theorem sum_lipschitzSimplexVolume_lipschitzSimplexCompAffine
     (σ : (lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌))
     (v : ι → Fin (n + 1) → StdSimplex ℝ (Fin (n + 1)))
     (hinj : ∀ i, Function.Injective (StdSimplex.continuousAffineMapMk (v i)))
