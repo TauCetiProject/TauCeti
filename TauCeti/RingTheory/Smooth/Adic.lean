@@ -8,13 +8,17 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.AdicCompletion.RingHom
+import TauCeti.Algebra.MvPolynomial.Lift
 import TauCeti.RingTheory.AdicCompletion.Pow
 
 /-!
 # Adic formal smoothness
 
 `Algebra.AdicFormallySmooth` tests square-zero lifting against discrete rings, expressing
-continuity by vanishing on an ideal power. Its `lift_adic` theorem uses
+continuity by vanishing on an ideal power. Its `exists_lift` theorem uses
+`AlgHom.kerSquareLift` and `MvPolynomial.exists_comp_eq_of_surjective` to allow test rings in
+any universe, adapting the polynomial presentation in `Algebra.FormallySmooth.comp_surjective`.
+Its `exists_lift_adic` theorem uses
 `IsAdicComplete.liftAlgHom` to extend lifting to complete adic test rings
 (Stacks Project, Definition 15.38.3 and Lemma 15.38.5).
 -/
@@ -26,15 +30,16 @@ universe u v
 namespace Algebra
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
-variable {C D : Type max u v} [CommRing C] [Semiring D] [Algebra R C] [Algebra R D]
+variable {C D : Type*} [CommRing C] [Semiring D] [Algebra R C] [Algebra R D]
 
 /-- Formal smoothness of `S` over `R` in the `K`-adic topology, tested against discrete rings.
 In a square-zero lifting problem, continuity of a lift follows from continuity modulo the
 square-zero ideal. See the Stacks Project, Definition 15.38.3 (07NI). -/
 @[stacks 07NI, mk_iff]
 structure AdicFormallySmooth (K : Ideal S) : Prop where
-  /-- A map to a discrete square-zero quotient that kills a power of `K` admits a lift. -/
-  exists_lift {C : Type max u v} [CommRing C] [Algebra R C] (J : Ideal C) (hJ : J ^ 2 = ⊥)
+  /-- The discrete square-zero lifting property in the universe of the base and source. -/
+  exists_lift_same_universe {C : Type max u v} [CommRing C] [Algebra R C]
+    (J : Ideal C) (hJ : J ^ 2 = ⊥)
     (f : S →ₐ[R] C ⧸ J) (hf : ∃ m : ℕ, K ^ m ≤ RingHom.ker f.toRingHom) :
     ∃ g : S →ₐ[R] C, (Ideal.Quotient.mkₐ R J).comp g = f
 
@@ -43,6 +48,60 @@ namespace AdicFormallySmooth
 open Ideal
 
 variable {K : Ideal S}
+
+/-- A map to a discrete square-zero quotient that kills a power of `K` admits a lift,
+with no universe restriction on the test ring. -/
+theorem exists_lift (h : AdicFormallySmooth (R := R) K) (J : Ideal C) (hJ : J ^ 2 = ⊥)
+    (f : S →ₐ[R] C ⧸ J) (hf : ∃ m : ℕ, K ^ m ≤ RingHom.ker f.toRingHom) :
+    ∃ g : S →ₐ[R] C, (Quotient.mkₐ R J).comp g = f := by
+  obtain ⟨m, hm⟩ := hf
+  let r := Quotient.mkₐ R (K ^ m)
+  let f₀ := Quotient.liftₐ (K ^ m) f (fun _ hx ↦ hm hx)
+  have hf₀ : f₀.comp r = f := Quotient.liftₐ_comp _ _ _
+  -- Lift to the square-zero thickening of the polynomial presentation of `S ⧸ K ^ m`.
+  let p : MvPolynomial S R →ₐ[R] S ⧸ K ^ m := MvPolynomial.aeval r
+  let N := RingHom.ker p.toRingHom
+  have hp : Function.Surjective p.kerSquareLift := by
+    intro y
+    obtain ⟨x, rfl⟩ := Quotient.mkₐ_surjective R (K ^ m) y
+    exact ⟨Quotient.mkₐ R (N ^ 2) (MvPolynomial.X x),
+      (AlgHom.kerSquareLift_mk p _).trans (MvPolynomial.aeval_X r x)⟩
+  let L := RingHom.ker p.kerSquareLift.toRingHom
+  let e : ((MvPolynomial S R ⧸ N ^ 2) ⧸ L) ≃ₐ[R] S ⧸ K ^ m :=
+    Ideal.quotientKerAlgEquivOfSurjective hp
+  have hL : L ^ 2 = ⊥ := by
+    simp only [L, AlgHom.ker_kerSquareLift, Ideal.cotangentIdeal_square]
+  have hr : K ^ m ≤ RingHom.ker (e.symm.toAlgHom.comp r).toRingHom := fun x hx ↦ by
+    have hx₀ : r x = 0 := Quotient.eq_zero_iff_mem.mpr hx
+    exact (congrArg e.symm hx₀).trans (map_zero _)
+  obtain ⟨g, hg⟩ := h.exists_lift_same_universe L hL (e.symm.toAlgHom.comp r) ⟨m, hr⟩
+  have he : e.toAlgHom.comp (Quotient.mkₐ R L) = p.kerSquareLift :=
+    AlgHom.ext (Ideal.quotientKerAlgEquivOfSurjective_mk hp)
+  have hpg : p.kerSquareLift.comp g = r := by
+    -- Postcompose the lifted equation with `e` to cancel `e.symm`.
+    rw [← he, AlgHom.comp_assoc, hg, ← AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.id_comp]
+  -- Lift the polynomial map to `C`. Its kernel relation lands in `J`, so it kills `N ^ 2`.
+  obtain ⟨a, ha⟩ := MvPolynomial.exists_comp_eq_of_surjective
+    (Quotient.mkₐ_surjective R J) (f₀.comp p)
+  have hN : N ≤ J.comap a.toRingHom := fun x hx ↦ by
+    have hx₀ : p x = 0 := RingHom.mem_ker.mp hx
+    have hzero : Ideal.Quotient.mk J (a x) = 0 := by
+      simpa only [AlgHom.comp_apply, hx₀, map_zero, Quotient.mkₐ_eq_mk] using AlgHom.congr_fun ha x
+    rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    exact Quotient.eq_zero_iff_mem.mp hzero
+  have hN₂ : N ^ 2 ≤ RingHom.ker a.toRingHom := by
+    calc
+      N ^ 2 ≤ (J ^ 2).comap a.toRingHom := (pow_right_mono hN 2).trans (le_comap_pow _ _)
+      _ = RingHom.ker a.toRingHom := by rw [hJ, RingHom.ker_eq_comap_bot]
+  let l := Quotient.liftₐ (N ^ 2) a (fun _ hx ↦ hN₂ hx)
+  have hlcomp : l.comp (Quotient.mkₐ R (N ^ 2)) = a := Quotient.liftₐ_comp _ _ _
+  have hpcomp : p.kerSquareLift.comp (Quotient.mkₐ R (N ^ 2)) = p :=
+    Quotient.liftₐ_comp _ _ _
+  have hl : (Quotient.mkₐ R J).comp l = f₀.comp p.kerSquareLift := by
+    apply Quotient.algHom_ext
+    rw [AlgHom.comp_assoc, hlcomp, AlgHom.comp_assoc, hpcomp]
+    exact ha
+  exact ⟨l.comp g, by rw [← AlgHom.comp_assoc, hl, AlgHom.comp_assoc, hpg, hf₀]⟩
 
 /-- A map that kills a power of `K` lifts along a surjection with square-zero kernel and the lift
 also kills a power of `K`. This is the surjection form of Stacks Project, Definition 15.38.3. -/
@@ -168,7 +227,7 @@ theorem exists_compatible_lifts (h : AdicFormallySmooth (R := R) K)
 `J` lifts continuously if a power of `J` lies in `I`. The infimum equality expresses closedness.
 See the Stacks Project, Lemma 15.38.5 (07NJ). -/
 @[stacks 07NJ]
-theorem lift_adic (h : AdicFormallySmooth (R := R) K)
+theorem exists_lift_adic (h : AdicFormallySmooth (R := R) K)
     (I J : Ideal C) [IsAdicComplete I C] (hJ : (⨅ n : ℕ, I ^ n ⊔ J) = J)
     (hJI : ∃ t : ℕ, J ^ t ≤ I) (f : S →ₐ[R] C ⧸ J)
     (hf : ∀ n : ℕ, ∃ m : ℕ, K ^ m ≤ RingHom.ker
