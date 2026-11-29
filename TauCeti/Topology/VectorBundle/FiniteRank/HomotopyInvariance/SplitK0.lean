@@ -57,6 +57,18 @@ section HomotopyEquiv
 
 variable [R1Space Y] [ParacompactSpace Y]
 
+private theorem splitK0_map_eq_of_eq {C₁ : Type*} {C₂ : Type*} [Category C₁] [Category C₂]
+    [Limits.HasZeroMorphisms C₁] [Limits.HasZeroMorphisms C₂]
+    [Limits.HasBinaryBiproducts C₁] [Limits.HasBinaryBiproducts C₂]
+    [EssentiallySmall C₁] [EssentiallySmall C₂]
+    {F G : C₁ ⥤ C₂} [F.PreservesZeroMorphisms]
+    [Limits.PreservesBiproductsOfShape Limits.WalkingPair F]
+    [G.PreservesZeroMorphisms]
+    [Limits.PreservesBiproductsOfShape Limits.WalkingPair G] (h : F = G) :
+    SplitK0.map F = SplitK0.map G := by
+  cases h
+  congr!
+
 /-- A homotopy equivalence `e : X ≃ₕ Y` between paracompact R₁ spaces induces an additive
 isomorphism `SplitK0 (FiniteRankBundleCore 𝕜 Y) ≃+ SplitK0 (FiniteRankBundleCore 𝕜 X)` by
 pullback. -/
@@ -65,16 +77,18 @@ noncomputable def splitK0PullbackEquiv (𝕜 : Type v) [NontriviallyNormedField 
     SplitK0 (FiniteRankBundleCore 𝕜 Y) ≃+ SplitK0 (FiniteRankBundleCore 𝕜 X) :=
   (SplitK0.map (pullbackFunctor (𝕜 := 𝕜) e.toFun)).toAddEquiv
     (SplitK0.map (pullbackFunctor (𝕜 := 𝕜) e.symm.toFun))
-    (SplitK0.hom_ext fun A ↦ by
+    (by
       have hsymm : e.symm.toFun = e.invFun := ContinuousMap.ext (congrFun e.coe_invFun.symm)
-      obtain ⟨iso⟩ := A.nonempty_pullback_iso_pullback_of_homotopic e.right_inv
-      simp only [AddMonoidHom.comp_apply, SplitK0.map_of, pullback_comp, hsymm,
-        SplitK0.of_congr iso, pullback_id, AddMonoidHom.id_apply])
-    (SplitK0.hom_ext fun A ↦ by
+      rw [← SplitK0.map_comp,
+        splitK0_map_eq_of_eq (pullbackFunctor_comp (𝕜 := 𝕜) e.symm.toFun e.toFun),
+        hsymm, e.right_inv.splitK0_map_pullbackFunctor_eq 𝕜,
+        splitK0_map_eq_of_eq (pullbackFunctor_id (𝕜 := 𝕜)), SplitK0.map_id])
+    (by
       have hsymm : e.symm.toFun = e.invFun := ContinuousMap.ext (congrFun e.coe_invFun.symm)
-      obtain ⟨iso⟩ := A.nonempty_pullback_iso_pullback_of_homotopic e.left_inv
-      simp only [AddMonoidHom.comp_apply, SplitK0.map_of, pullback_comp, hsymm,
-        SplitK0.of_congr iso, pullback_id, AddMonoidHom.id_apply])
+      rw [← SplitK0.map_comp,
+        splitK0_map_eq_of_eq (pullbackFunctor_comp (𝕜 := 𝕜) e.toFun e.symm.toFun),
+        hsymm, e.left_inv.splitK0_map_pullbackFunctor_eq 𝕜,
+        splitK0_map_eq_of_eq (pullbackFunctor_id (𝕜 := 𝕜)), SplitK0.map_id])
 
 @[simp]
 theorem splitK0PullbackEquiv_of (𝕜 : Type v) [NontriviallyNormedField 𝕜]
@@ -103,11 +117,13 @@ theorem splitK0PullbackEquiv_refl (𝕜 : Type v) [NontriviallyNormedField 𝕜]
     [R1Space X] [ParacompactSpace X] :
     splitK0PullbackEquiv 𝕜 (ContinuousMap.HomotopyEquiv.refl X) =
       AddEquiv.refl (SplitK0 (FiniteRankBundleCore 𝕜 X)) :=
-  AddEquiv.toAddMonoidHom_injective <| SplitK0.hom_ext fun A ↦ by
+  AddEquiv.toAddMonoidHom_injective <| by
     have hrefl : (ContinuousMap.HomotopyEquiv.refl X).toFun = .id X := by
       ext a
       simp
-    simp [hrefl]
+    simp only [AddEquiv.toAddMonoidHom_eq_coe]
+    rw [AddEquiv.toAddMonoidHom_refl, splitK0PullbackEquiv_toAddMonoidHom, hrefl,
+      splitK0_map_eq_of_eq (pullbackFunctor_id (𝕜 := 𝕜)), SplitK0.map_id]
 
 @[simp]
 theorem splitK0PullbackEquiv_trans {Z : Type z} [TopologicalSpace Z] [R1Space Z]
@@ -115,11 +131,15 @@ theorem splitK0PullbackEquiv_trans {Z : Type z} [TopologicalSpace Z] [R1Space Z]
     [CompleteSpace 𝕜] (e₁ : X ≃ₕ Y) (e₂ : Y ≃ₕ Z) :
     splitK0PullbackEquiv 𝕜 (e₁.trans e₂) =
       (splitK0PullbackEquiv 𝕜 e₂).trans (splitK0PullbackEquiv 𝕜 e₁) :=
-  AddEquiv.toAddMonoidHom_injective <| SplitK0.hom_ext fun A ↦ by
+  AddEquiv.toAddMonoidHom_injective <| by
     have htrans : (e₁.trans e₂).toFun = e₂.toFun.comp e₁.toFun := by
       ext a
       simp
-    simp [htrans]
+    simp only [AddEquiv.toAddMonoidHom_eq_coe]
+    rw [AddEquiv.toAddMonoidHom_trans, splitK0PullbackEquiv_toAddMonoidHom,
+      splitK0PullbackEquiv_toAddMonoidHom, splitK0PullbackEquiv_toAddMonoidHom, htrans,
+      ← splitK0_map_eq_of_eq (pullbackFunctor_comp (𝕜 := 𝕜) e₁.toFun e₂.toFun),
+      SplitK0.map_comp]
 
 end HomotopyEquiv
 

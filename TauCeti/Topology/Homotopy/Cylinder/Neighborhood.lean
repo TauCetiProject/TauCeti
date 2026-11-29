@@ -34,12 +34,9 @@ theorem exists_continuousMap_cylinder_compression {X : Type*} [TopologicalSpace 
     (hsW : s ×ˢ (univ : Set I) ⊆ W) (h0W : (univ : Set X) ×ˢ {(0 : I)} ⊆ W) :
     ∃ r : C(X × I, X × I), (∀ q, (r q).1 = q.1) ∧ (∀ q, r q ∈ W) ∧
       (∀ x, r (x, 0) = (x, 0)) ∧ ∀ x ∈ s, ∀ t : I, r (x, t) = (x, t) := by
-  let U : Set X := {x | ({x} : Set X) ×ˢ (univ : Set I) ⊆ W}
-  have hU : IsOpen U := isOpen_iff_forall_mem_open.2 fun x hx ↦ by
-    obtain ⟨u, v, huo, _, hxu, htv, huv⟩ :=
-      generalized_tube_lemma isCompact_singleton isCompact_univ hW hx
-    exact ⟨u, fun y hy _ ⟨rfl, _⟩ ↦ huv ⟨hy, htv (mem_univ _)⟩, huo, hxu (mem_singleton x)⟩
-  have hsU : s ⊆ U := fun x hx _ ⟨hy, ht⟩ ↦ hsW ⟨hy.symm ▸ hx, ht⟩
+  let U : Set X := Set.kernImage Prod.fst W
+  have hU : IsOpen U := isClosedMap_iff_kernImage.1 isClosedMap_fst_of_compactSpace hW
+  have hsU : s ⊆ U := fun x hx _ hq ↦ hsW ⟨hq ▸ hx, mem_univ _⟩
   obtain ⟨ρ, hρ₀, hρ₁, hρI⟩ := exists_continuous_zero_one_of_isClosed hU.isClosed_compl hs
     (disjoint_compl_left_iff_subset.2 hsU)
   refine ⟨⟨fun q ↦ (q.1, ⟨ρ q.1 * q.2.val, unitInterval.mul_mem (hρI q.1) q.2.property⟩),
@@ -49,7 +46,7 @@ theorem exists_continuousMap_cylinder_compression {X : Type*} [TopologicalSpace 
     fun _ ↦ rfl, fun q ↦ ?_, fun x ↦ Prod.ext rfl (Subtype.ext (mul_zero _)),
     fun x hx t ↦ Prod.ext rfl (Subtype.ext (by simp [hρ₁ hx]))⟩
   by_cases hq : q.1 ∈ U
-  · exact hq ⟨mem_singleton _, mem_univ _⟩
+  · exact hq rfl
   · have h0 : ρ q.1 = 0 := hρ₀ hq
     have hq0 :
         (q.1, (⟨ρ q.1 * q.2.val, unitInterval.mul_mem (hρI q.1) q.2.property⟩ : I)) = (q.1, 0) :=

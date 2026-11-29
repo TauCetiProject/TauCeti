@@ -16,9 +16,7 @@ import TauCeti.Topology.VectorBundle.Coordinates
 This module characterizes continuity of families of continuous linear maps between pulled-back
 vector bundles as sections of Mathlib's Hom bundle (`TauCeti.continuousAt_hom_bundle_pullback_iff`,
 `TauCeti.continuous_hom_bundle_pullback_iff`), compares continuity in ambient and pulled-back Hom
-bundles (`TauCeti.continuousAt_hom_bundle_comp_iff`, `TauCeti.continuous_hom_bundle_comp_iff`,
-`TauCeti.continuous_hom_bundle_pullback_comp_iff`,
-`TauCeti.continuous_hom_bundle_pullback_left_comp_iff`,
+bundles (`TauCeti.continuous_hom_bundle_pullback_left_comp_iff`,
 `TauCeti.continuous_hom_bundle_pullback_pullback_iff`), establishes continuity of the canonical
 fibre identification for pointwise equal base maps
 (`TauCeti.continuous_hom_bundle_pullback_refl_of_eq`), and proves continuity under base-preserving
@@ -57,8 +55,8 @@ theorem continuousAt_hom_bundle_pullback_iff
         (E := fun y ↦ ((f : M → B) *ᵖ V) y →L[𝕜] ((g : M → C) *ᵖ W) y) m (ϕ m)) m₀ ↔
       ContinuousAt (fun m ↦ inCoordinates F V G W (f m₀) (f m) (g m₀) (g m) (ϕ m)) m₀ := by
   rw [continuousAt_hom_bundle]
-  exact (and_iff_right continuousAt_id).trans
-    (continuousAt_inCoordinates_pullback_iff f g id id ϕ)
+  simp only [inCoordinates_pullback]
+  exact and_iff_right continuousAt_id
 
 /-- A family of Hom maps between pullbacks by `f` and `g` is continuous as a Hom-bundle section
 exactly when its coordinate expression in the original bundles is continuous at every point. -/
@@ -70,69 +68,6 @@ theorem continuous_hom_bundle_pullback_iff
         (E := fun y ↦ ((f : M → B) *ᵖ V) y →L[𝕜] ((g : M → C) *ᵖ W) y) m (ϕ m)) ↔
       ∀ m₀, ContinuousAt (fun m ↦ inCoordinates F V G W (f m₀) (f m) (g m₀) (g m) (ϕ m)) m₀ := by
   simp only [continuous_iff_continuousAt, continuousAt_hom_bundle_pullback_iff]
-
-/-- A Hom family over a continuous base map `b` is continuous at `m₀` into the ambient Hom bundle
-exactly when it is continuous at `m₀` as a section of the pulled-back Hom bundle. -/
-theorem continuousAt_hom_bundle_comp_iff
-    {V' W' : X → Type*}
-    [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)] [∀ x, TopologicalSpace (V' x)]
-    [∀ x, AddCommGroup (W' x)] [∀ x, Module 𝕜 (W' x)] [∀ x, TopologicalSpace (W' x)]
-    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul 𝕜 (W' x)]
-    [TopologicalSpace (TotalSpace F V')] [FiberBundle F V'] [VectorBundle 𝕜 F V']
-    [TopologicalSpace (TotalSpace G W')] [FiberBundle G W'] [VectorBundle 𝕜 G W']
-    [FunLike H M X] [ContinuousMapClass H M X]
-    (b : H) (ϕ : ∀ m, V' (b m) →L[𝕜] W' (b m)) {m₀ : M} :
-    ContinuousAt (fun m ↦ TotalSpace.mk' (F →L[𝕜] G)
-        (E := fun x ↦ V' x →L[𝕜] W' x) (b m) (ϕ m)) m₀ ↔
-      ContinuousAt (fun m ↦ TotalSpace.mk' (F →L[𝕜] G)
-        (E := fun y ↦ ((b : M → X) *ᵖ V') y →L[𝕜] ((b : M → X) *ᵖ W') y) m (ϕ m)) m₀ := by
-  rw [continuousAt_hom_bundle, continuousAt_hom_bundle_pullback_iff]
-  exact and_iff_right (map_continuous b).continuousAt
-
-/-- A Hom family over a continuous base map `b` is continuous into the ambient Hom bundle exactly
-when it is continuous as a section of the pulled-back Hom bundle. -/
-theorem continuous_hom_bundle_comp_iff
-    {V' W' : X → Type*}
-    [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)] [∀ x, TopologicalSpace (V' x)]
-    [∀ x, AddCommGroup (W' x)] [∀ x, Module 𝕜 (W' x)] [∀ x, TopologicalSpace (W' x)]
-    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul 𝕜 (W' x)]
-    [TopologicalSpace (TotalSpace F V')] [FiberBundle F V'] [VectorBundle 𝕜 F V']
-    [TopologicalSpace (TotalSpace G W')] [FiberBundle G W'] [VectorBundle 𝕜 G W']
-    [FunLike H M X] [ContinuousMapClass H M X]
-    (b : H) (ϕ : ∀ m, V' (b m) →L[𝕜] W' (b m)) :
-    Continuous (fun m ↦ TotalSpace.mk' (F →L[𝕜] G)
-        (E := fun x ↦ V' x →L[𝕜] W' x) (b m) (ϕ m)) ↔
-      Continuous (fun m ↦ TotalSpace.mk' (F →L[𝕜] G)
-        (E := fun y ↦ ((b : M → X) *ᵖ V') y →L[𝕜] ((b : M → X) *ᵖ W') y) m (ϕ m)) := by
-  simp only [continuous_iff_continuousAt, continuousAt_hom_bundle_comp_iff]
-
-/-- A Hom family over a continuous map `b` into the Hom bundle between pullbacks `f *ᵖ V` and
-`g *ᵖ W` is continuous at `m₀` exactly when its coordinate expression in `V` and `W` is continuous
-at `m₀`. -/
-theorem continuousAt_hom_bundle_over_pullback_iff
-    [FunLike H M X] [ContinuousMapClass H M X]
-    (f : K) (g : L) (b : H) (ϕ : ∀ m, V (f (b m)) →L[𝕜] W (g (b m))) {m₀ : M} :
-    ContinuousAt (fun m ↦ TotalSpace.mk' (F →L[𝕜] G)
-        (E := fun x ↦ ((f : X → B) *ᵖ V) x →L[𝕜] ((g : X → C) *ᵖ W) x) (b m) (ϕ m)) m₀ ↔
-      ContinuousAt (fun m ↦ inCoordinates F V G W
-        (f (b m₀)) (f (b m)) (g (b m₀)) (g (b m)) (ϕ m)) m₀ := by
-  rw [continuousAt_hom_bundle]
-  exact (and_iff_right (map_continuous b).continuousAt).trans
-    (continuousAt_inCoordinates_pullback_iff f g b b ϕ)
-
-/-- A Hom family over a continuous map `b` into the Hom bundle between pullbacks `f *ᵖ V` and
-`g *ᵖ W` is continuous exactly when it is continuous as a section of the composite pullback Hom
-bundle `(f.comp b) *ᵖ V →L (g.comp b) *ᵖ W`. -/
-theorem continuous_hom_bundle_pullback_comp_iff
-    (f : C(X, B)) (g : C(X, C)) (b : C(M, X)) (ϕ : ∀ m, V (f (b m)) →L[𝕜] W (g (b m))) :
-    Continuous (fun m ↦ TotalSpace.mk' (F →L[𝕜] G)
-        (E := fun x ↦ ((f : X → B) *ᵖ V) x →L[𝕜] ((g : X → C) *ᵖ W) x) (b m) (ϕ m)) ↔
-      Continuous (fun m ↦ TotalSpace.mk' (F →L[𝕜] G)
-        (E := fun y ↦ ((f.comp b : M → B) *ᵖ V) y →L[𝕜] ((g.comp b : M → C) *ᵖ W) y)
-        m (ϕ m)) := by
-  simp only [continuous_iff_continuousAt]
-  refine forall_congr' fun m₀ ↦ (continuousAt_hom_bundle_over_pullback_iff f g b ϕ).trans ?_
-  exact (continuousAt_hom_bundle_pullback_iff (f.comp b) (g.comp b) ϕ).symm
 
 /-- A Hom family over a continuous map `b` into the Hom bundle from `f *ᵖ V` to `W'` is
 continuous at `m₀` exactly when its coordinate expression in `V` and `W'` is continuous at `m₀`.
@@ -149,8 +84,10 @@ theorem continuousAt_hom_bundle_over_pullback_left_iff
       ContinuousAt (fun m ↦ inCoordinates F V G W'
         (f (b m₀)) (f (b m)) (b m₀) (b m) (ϕ m)) m₀ := by
   rw [continuousAt_hom_bundle]
-  exact (and_iff_right (map_continuous b).continuousAt).trans
-    (continuousAt_inCoordinates_pullback_iff f (ContinuousMap.id X) b b ϕ)
+  refine (and_iff_right (map_continuous b).continuousAt).trans ?_
+  simp only [inCoordinates, trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.symmL_pullback]
+  rfl
 
 /-- A Hom family over `b : C(M, X)` into `(f *ᵖ V) →L W'` is continuous exactly when it is
 continuous as a section of `(f.comp b) *ᵖ V →L b *ᵖ W'`. -/
@@ -181,7 +118,7 @@ theorem continuousAt_hom_bundle_pullback_pullback_iff
         m (ϕ m)) m₀ := by
   refine (continuousAt_hom_bundle_pullback_iff
     (V := (f : X → B) *ᵖ V) (W := (g : X → C) *ᵖ W) b₀ b₁ ϕ).trans ?_
-  refine (continuousAt_inCoordinates_pullback_iff f g b₀ b₁ ϕ).trans ?_
+  simp only [inCoordinates_pullback]
   exact (continuousAt_hom_bundle_pullback_iff (f.comp b₀) (g.comp b₁) ϕ).symm
 
 /-- A Hom family into `(b₀ *ᵖ (f *ᵖ V)) →L (b₁ *ᵖ (g *ᵖ W))` is continuous exactly when it is

@@ -21,7 +21,7 @@ normed `ℝ`-algebra, such as `ℝ` or `ℂ`.
 
 The isomorphism is the native-bundle cylinder transport
 `ContinuousMap.Homotopic.exists_continuousLinearEquiv_pullback`, read in the preferred coordinates
-of the pulled-back cores through `TauCeti.FiniteRankBundleCore.pullbackHomeomorph`.
+of the pulled-back cores through `TauCeti.FiniteRankBundleCore.pullbackIsoOfTotalSpaceContinuous`.
 
 ## References
 
@@ -30,7 +30,7 @@ of the pulled-back cores through `TauCeti.FiniteRankBundleCore.pullbackHomeomorp
 
 public section
 
-open Bundle CategoryTheory
+open CategoryTheory
 
 namespace TauCeti.FiniteRankBundleCore
 
@@ -44,14 +44,7 @@ theorem nonempty_pullback_iso_pullback_of_homotopic (A : FiniteRankBundleCore �
     {f₀ f₁ : C(X, Y)} (h : f₀.Homotopic f₁) : Nonempty (A.pullback f₀ ≅ A.pullback f₁) := by
   obtain ⟨Φ, hΦ, -⟩ := h.exists_continuousLinearEquiv_pullback (𝕜 := 𝕜)
     (F := Fin A.rank → 𝕜) (E := A.core.Fiber)
-  refine ⟨isoOfContinuousEquiv Φ <| ((A.pullbackHomeomorph f₁).symm.continuous.comp <|
-    hΦ.comp (A.pullbackHomeomorph f₀).continuous).congr fun p ↦ ?_⟩
-  rw [Function.comp_apply, Function.comp_apply, pullbackHomeomorph_apply,
-    pullbackHomeomorph_symm_apply]
-  -- Both sides are `⟨p.proj, Φ p.proj p.snd⟩`: the fibre `(A.pullback f).core.Fiber x` of the
-  -- pulled-back core and the fibre `((⇑f) *ᵖ A.core.Fiber) x` of Mathlib's pullback bundle both
-  -- unfold to `Fin A.rank → 𝕜`, so the two total-space points agree by definition.
-  rfl
+  exact ⟨pullbackIsoOfTotalSpaceContinuous A A f₀ f₁ Φ hΦ⟩
 
 /-- Pullback of rank-`n` isomorphism classes of finite-rank cores along a map out of a paracompact
 R₁ base depends only on the homotopy class of the map. -/

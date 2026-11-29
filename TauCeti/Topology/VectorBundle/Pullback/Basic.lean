@@ -35,8 +35,7 @@ trivialization pulled back along the inclusion
 trivializations along the two projections of a product have the product of their base sets as
 the intersection of their base sets (`Bundle.Trivialization.prod_baseSet_eq_inter_pullback`).
 Hom coordinates between pullbacks by two different base maps agree with the original source and
-target coordinates (`ContinuousLinearMap.inCoordinates_pullback`), yielding continuity comparisons
-in coordinates (`TauCeti.continuousAt_inCoordinates_pullback_iff`), and so do the coordinates of a
+target coordinates (`ContinuousLinearMap.inCoordinates_pullback`), and so do the coordinates of a
 bilinear form on the fibres of two pullbacks along the same map
 (`ContinuousLinearMap.inCoordinates_pullback_of_mem₂`); Hom-bundle continuity statements live in
 `TauCeti.Topology.VectorBundle.Pullback.Hom`.
@@ -323,31 +322,3 @@ theorem inCoordinates_pullback_of_mem₂ (f : K) (x₀ x : X) (A : V (f x) →L[
   rfl
 
 end ContinuousLinearMap
-
-namespace TauCeti
-
-open ContinuousLinearMap
-
-variable {𝕜 B C M X F G K L : Type*} [NontriviallyNormedField 𝕜]
-  [TopologicalSpace B] [TopologicalSpace C] [TopologicalSpace M] [TopologicalSpace X]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  {V : B → Type*} {W : C → Type*}
-  [∀ b, AddCommGroup (V b)] [∀ b, Module 𝕜 (V b)] [∀ b, TopologicalSpace (V b)]
-  [∀ c, AddCommGroup (W c)] [∀ c, Module 𝕜 (W c)] [∀ c, TopologicalSpace (W c)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
-  [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle 𝕜 G W]
-  [FunLike K X B] [ContinuousMapClass K X B]
-  [FunLike L X C] [ContinuousMapClass L X C]
-
-/-- At `m₀`, coordinate continuity of a Hom family between pulled-back bundles agrees with
-coordinate continuity in the original bundles along the composed base maps. -/
-theorem continuousAt_inCoordinates_pullback_iff {m₀ : M}
-    (f : K) (g : L) (a b : M → X)
-    (ϕ : ∀ m, V (f (a m)) →L[𝕜] W (g (b m))) :
-    ContinuousAt (fun m ↦ inCoordinates F ((f : X → B) *ᵖ V) G ((g : X → C) *ᵖ W)
-        (a m₀) (a m) (b m₀) (b m) (ϕ m)) m₀ ↔
-      ContinuousAt (fun m ↦ inCoordinates F V G W
-        (f (a m₀)) (f (a m)) (g (b m₀)) (g (b m)) (ϕ m)) m₀ := by
-  simp only [inCoordinates_pullback]
-
-end TauCeti

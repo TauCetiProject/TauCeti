@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 public import TauCeti.Topology.VectorBundle.HomotopyInvariance.Relative
+import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance.Basic
 
 /-!
@@ -91,7 +92,8 @@ theorem exists_iso_cylinder_of_isClosed [R1Space X] [ParacompactSpace X] {s : Se
         rw [pullbackHomeomorph_apply]
         exact congrArg (TotalSpace.mk' _ _) (isoFiberEquiv_apply e₀' x w).symm
   have heZ (q : X × I) (w : Fin A.rank → 𝕜) : eZ.inv.fiberMap q w = w :=
-    (DFunLike.congr_fun (fiberMap_eqToHom_comp_pullback
+    (DFunLike.congr_fun (fiberMap_eqToHom_pullback
+      (f := cylinderZero X) (g := (cylinderSlice X 0).comp ContinuousMap.fst)
       (by rw [pullback_comp, cylinderSlice_zero_comp_fst] :
         A.pullback (cylinderZero X) =
           (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst) q) w).trans
@@ -111,19 +113,28 @@ theorem exists_iso_cylinder_of_isClosed [R1Space X] [ParacompactSpace X] {s : Se
   obtain ⟨Φ, hfwd, -, h0, hs'⟩ := exists_continuousLinearEquiv_cylinder_of_isClosed_of_continuous
     (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber) hs Φ₀ hΦ₀ hΦ₀0
   let Ψ : X × I → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ
-  refine ⟨isoOfCylinderZeroEquiv A Ψ hfwd,
-    fun x ↦ ?_,
-    Iso.ext (hom_ext fun ⟨x, t⟩ ↦ ?_)⟩
-  · rw [fiberMap_isoOfCylinderZeroEquiv_hom]
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.id_apply]
-    exact congrArg (fun e : A.core.Fiber (x, 0) ≃L[𝕜] A.core.Fiber (x, 0) ↦ e v) (h0 x)
-  · rw [Functor.mapIso_hom, fiberMap_pullbackMap, cylinderSetIncl_apply,
-      fiberMap_isoOfCylinderZeroEquiv_hom]
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    rw [ContinuousLinearEquiv.coe_coe]
+  let e := eZ.trans
+    ((pullbackIsoOfTotalSpaceContinuous A A (cylinderZero X) (.id _) Ψ
+      (Bundle.Pullback.continuous_iff.2 ⟨Pullback.continuous_proj _ _ _, hfwd⟩)).trans
+      (eqToIso (pullback_id A)))
+  have he (q : X × I) (v : Fin A.rank → 𝕜) : e.hom.fiberMap q v = Ψ q v := by
+    dsimp only [e, eZ]
+    rw [Iso.trans_hom, Iso.trans_hom, fiberMap_comp, fiberMap_comp,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, eqToIso.hom, eqToIso.hom,
+      fiberMap_pullbackIsoOfTotalSpaceContinuous_hom, ContinuousLinearEquiv.coe_coe,
+      fiberMap_eqToHom_pullback (f := (cylinderSlice X 0).comp ContinuousMap.fst)
+        (g := cylinderZero X)]
+    ext i
+    simp only [fiberMap_eqToHom_apply, Fin.cast_eq_self]
+    rfl
+  refine ⟨e,
+    fun x ↦ ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ?_,
+    Iso.ext (hom_ext fun ⟨x, t⟩ ↦ ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ?_)⟩
+  · rw [he]
+    exact congrArg (fun f : A.core.Fiber (x, 0) ≃L[𝕜] A.core.Fiber (x, 0) ↦ f v) (h0 x)
+  · rw [Functor.mapIso_hom, fiberMap_pullbackMap, cylinderSetIncl_apply, he]
     have h1 : Φ (x.val, t) v = Φ₀ (x, t) v :=
-      congrArg (fun e : A.core.Fiber (x.val, 0) ≃L[𝕜] A.core.Fiber (x.val, t) ↦ e v) (hs' x t)
+      congrArg (fun f : A.core.Fiber (x.val, 0) ≃L[𝕜] A.core.Fiber (x.val, t) ↦ f v) (hs' x t)
     refine h1.trans ((isoFiberEquiv_apply e₀' (x, t) v).trans ?_)
     dsimp only [e₀']
     rw [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, fiberMap_comp,
