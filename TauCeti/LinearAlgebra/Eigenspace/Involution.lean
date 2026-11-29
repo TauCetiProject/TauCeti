@@ -32,8 +32,9 @@ identity.
   `-μ` add up to the identity.
 * `Module.End.hasEigenvalue_or_neg_of_involutive`: one of these eigenspaces is nonzero if
   `Y` is nontrivial.
-* `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field, a nonzero
-  functional `φ` with `φ ∘ g = -φ` takes the value `1` on the `-1`-eigenspace of `g`.
+* `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
+  invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
+  `-1`-eigenspace of `g`.
 -/
 
 public section
@@ -103,9 +104,9 @@ theorem hasEigenvalue_or_neg_of_involutive [Nontrivial Y] (hg : Function.Involut
       ⟨(eigenProjOfInvolutive hg hμ' y).property, hsum.trans_ne hy⟩
   · exact Or.inl <| hasEigenvalue_of_hasEigenvector ⟨(eigenProjOfInvolutive hg hμ y).property, hp⟩
 
-/-- Over a field, a nonzero functional `φ` that an involution `g` negates (`φ ∘ g = -φ`) takes the
-value `1` at a vector `c` with `g c = -c`: project a vector on which `φ` is `1` onto the
-`-1`-eigenspace of `g`. -/
+/-- Over a field in which `2` is invertible, a nonzero functional `φ` that an involution `g`
+negates (`φ ∘ g = -φ`) takes the value `1` at a vector `c` with `g c = -c`: project a vector on
+which `φ` is `1` onto the `-1`-eigenspace of `g`. -/
 theorem exists_apply_eq_one_and_apply_eq_neg_of_involutive {K : Type*} [Field K]
     [Invertible (2 : K)] [Module K Y] {g : Module.End K Y} (hg : Function.Involutive g)
     {φ : Y →ₗ[K] K} (hφg : ∀ y, φ (g y) = -φ y) (hφ0 : φ ≠ 0) :

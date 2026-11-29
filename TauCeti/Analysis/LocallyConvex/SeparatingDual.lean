@@ -18,9 +18,9 @@ continuous linear operator on `E` if and only if it is a scalar multiple of the 
 `ℝ` or `ℂ`.
 
 Moreover, any evaluation-like map recovering continuous linear functionals is injective
-(`TauCeti.injective_of_forall_apply_eq`), and a vector that a continuous linear involution
-negates is normalized by a continuous functional that the involution also negates
-(`SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive`).
+(`TauCeti.injective_of_forall_apply_eq`). When `2` is invertible in `𝕜`, a vector that a
+continuous linear involution negates is normalized by a continuous functional that the involution
+also negates (`SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive`).
 -/
 
 public section
@@ -52,9 +52,9 @@ namespace SeparatingDual
 variable {𝕜 E : Type*} [Field 𝕜] [Invertible (2 : 𝕜)] [AddCommGroup E] [TopologicalSpace 𝕜]
   [TopologicalSpace E] [IsTopologicalRing 𝕜] [Module 𝕜 E] [SeparatingDual 𝕜 E]
 
-/-- A vector `v ≠ 0` that a continuous linear involution `σ` negates is normalized by a continuous
-functional `ℓ` that `σ` also negates: `ℓ v = 1` and `ℓ ∘ σ = -ℓ`. The functional is the average
-`½ (ℓ₀ - ℓ₀ ∘ σ)` of any `ℓ₀` with `ℓ₀ v = 1`. -/
+/-- When `2` is invertible in `𝕜`, a vector `v ≠ 0` that a continuous linear involution `σ`
+negates is normalized by a continuous functional `ℓ` that `σ` also negates: `ℓ v = 1` and
+`ℓ ∘ σ = -ℓ`. The functional is the average `½ (ℓ₀ - ℓ₀ ∘ σ)` of any `ℓ₀` with `ℓ₀ v = 1`. -/
 theorem exists_eq_one_and_apply_eq_neg_of_involutive {σ : E →L[𝕜] E}
     (hσ : Function.Involutive σ) {v : E} (hv0 : v ≠ 0) (hσv : σ v = -v) :
     ∃ ℓ : StrongDual 𝕜 E, ℓ v = 1 ∧ ∀ x, ℓ (σ x) = -ℓ x := by
