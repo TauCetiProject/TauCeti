@@ -143,18 +143,8 @@ instance (X : Scheme.{u}) : (X.affineEtaleSource).IsClosedUnderLimitsOfShape Wal
   limitsOfShape_le U := by
     rintro ⟨L⟩
     let F := Scheme.Etale.forget X ⋙ Over.forget X
-    let t := F.mapCone L.cone
-    have ht := isLimitOfPreserves F L.isLimit
-    have hc := IsLimit.equivOfNatIsoOfIso (diagramIsoCospan _) _ _ (PullbackCone.isoMk t) ht
-    have hleft : IsAffine ((L.diag ⋙ F).obj WalkingCospan.left) :=
-      L.prop_diag_obj WalkingCospan.left
-    have hright : IsAffine ((L.diag ⋙ F).obj WalkingCospan.right) :=
-      L.prop_diag_obj WalkingCospan.right
-    have hone : IsAffine ((L.diag ⋙ F).obj WalkingCospan.one) :=
-      L.prop_diag_obj WalkingCospan.one
-    have : IsAffineHom ((L.diag ⋙ F).map WalkingCospan.Hom.inr) :=
-      isAffineHom_of_isAffine _
-    exact IsAffine.of_isPullback (IsPullback.of_isLimit hc)
+    have (i : WalkingCospan) : IsAffine ((L.diag ⋙ F).obj i) := L.prop_diag_obj i
+    exact Scheme.isAffine_of_isLimit _ (isLimitOfPreserves F L.isLimit)
 
 /-- Base change along an affine morphism preserves pairwise pullbacks of affine sources. -/
 instance Hom.preservesPullbacks_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -163,7 +153,6 @@ instance Hom.preservesPullbacks_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (
       (f.affineEtaleSourceBaseChange ⋙ X.affineEtaleSource.ι) :=
     preservesLimitsOfShape_of_natIso f.affineEtaleSourceBaseChangeCompιIso.symm
   exact preservesLimitsOfShape_of_reflects_of_preserves _ X.affineEtaleSource.ι
-
 
 end AlgebraicGeometry.Scheme
 
