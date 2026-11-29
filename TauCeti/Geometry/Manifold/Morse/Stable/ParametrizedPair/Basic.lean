@@ -66,6 +66,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `parametrizedPairSlice`: the parametrized intersection of `W^u_{X₀}(a)` with the preimages of
   `W^s_{X₁}(b)` under `Φ λ`, `λ ∈ [0, 1]`.
 * `IsParametrizedMorseSmalePair`: the Morse–Smale condition for the family.
+* `IsParametrizedMorseSmalePair.surjective_mkQ_comp_mfderiv_comp_subtype`: the transversality of
+  the family, read in the quotient by the tangent space of the stable manifold.
 * `IsParametrizedMorseSmalePair.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmalePair.parametrizedPairSlice_eq_empty`: the index rises by at most one.
 * `IsParametrizedMorseSmalePair.isDiscrete_parametrizedPairSlice`: rigid parametrized intersections
@@ -216,9 +218,10 @@ private theorem finrank_quotient_span_mtangentConeAt_stableSet {y : M}
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y))
   omega
 
-/-- Transversality makes the derivative of `(λ, y) ↦ Φ λ y` on `ℝ × T W^u(a)`, followed by the
-quotient by `T W^s(b)`, onto. -/
-private theorem surjective_mkQ_comp_mfderiv_comp_subtype
+/-- **Transversality of a family, read in a quotient.** For a Morse–Smale family, at a point of
+the parametrized intersection from `a` to `b`, the derivative of `(λ, y) ↦ Φ λ y` on
+`ℝ × T W^u(a)`, followed by the quotient by `T W^s(b)`, is onto. -/
+theorem surjective_mkQ_comp_mfderiv_comp_subtype
     (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
     Surjective
