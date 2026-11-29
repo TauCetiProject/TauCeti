@@ -151,13 +151,6 @@ theorem evalPrefix_succ (A : MLPSpec K L) (θ : A.Parameters) (x : Fin (A.width 
       fun j => A.layerActivation i (((θ i).1 *ᵥ A.evalPrefix θ x i.castSucc) j + (θ i).2 j) :=
   Fin.induction_succ ..
 
-/-- Coordinatewise prefix recursion of an MLP. -/
-theorem evalPrefix_succ_apply (A : MLPSpec K L) (θ : A.Parameters) (x : Fin (A.width 0) → K)
-    (i : Fin L) (j : Fin (A.width i.succ)) :
-    A.evalPrefix θ x i.succ j =
-      A.layerActivation i (((θ i).1 *ᵥ A.evalPrefix θ x i.castSucc) j + (θ i).2 j) :=
-  congrFun (A.evalPrefix_succ θ x i) j
-
 /-- Transporting a prefix evaluation function along an equality of layer indices. -/
 theorem evalPrefix_cast_eq_comp (A : MLPSpec K L) (θ : A.Parameters) (x : Fin (A.width 0) → K)
     {i j : Fin (L + 1)} (hij : i = j) :

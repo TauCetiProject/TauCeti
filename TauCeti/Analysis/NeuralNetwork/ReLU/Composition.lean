@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.NeuralNetwork.ReLU.Basic
+import TauCeti.Geometry.Neuromanifold.MLP.Append
 import TauCeti.Geometry.Neuromanifold.MLP.Composition
 import TauCeti.Geometry.Neuromanifold.MLP.Congr
 
@@ -183,52 +184,77 @@ private theorem reluNetRealizes_comp_one {n m p L₂ : ℕ}
   exact congrArg ((reluSpec d₂).layerActivation 0)
     (congrArg (Neuromanifold.dense (θ₂ 0) fun u => g x (Fin.cast hm₂' u)) (Fin.ext rfl))
 
+private theorem compWidths_eq_append {L₁ L₂ : ℕ}
+    (d₁ : Fin ((L₁ + 1) + 2) → ℕ) (d₂ : Fin (L₂ + 2) → ℕ) :
+    let C : MLPSpec ℝ (L₁ + 1 + (0 + 1)) := reluSpec d₁
+    let B : MLPSpec ℝ (L₂ + 1) :=
+      reluSpec (fun i : Fin (L₂ + 2) => if i = 0 then C.upperLayers.width 0 else d₂ i)
+    let D := C.lowerLayers.append B (max 0 ·)
+    D = reluSpec D.width ∧
+      ∀ i : Fin (L₁ + 1 + (L₂ + 1) + 1),
+        D.width i = compWidths d₁ d₂ (Fin.cast (by omega) i) := by
+  intro C B D
+  constructor
+  · refine MLPSpec.ext rfl (funext fun j =>
+      Fin.addCases (m := L₁ + 1) (n := L₂) (fun j => ?_) (fun j => ?_) j)
+    · induction j using Fin.lastCases <;> simp [D, C]
+    · simp [D, B]
+  · intro i
+    refine Fin.addCases (m := L₁ + 1) (n := L₂ + 2) (fun i => ?_) (fun i => ?_) i
+    · rw [MLPSpec.append_width_castAdd, MLPSpec.lowerLayers_width, compWidths_of_le _ _ (by simp)]
+      exact congrArg d₁ (Fin.ext (by simp))
+    · rw [MLPSpec.append_width_natAdd]
+      rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨k, rfl⟩
+      · simp [B, compWidths_of_le]; rfl
+      · simp only [B, reluSpec_width, Fin.succ_ne_zero, ↓reduceIte]
+        rw [compWidths_of_lt _ _ (by simp)]
+        exact congrArg d₂ (Fin.ext (by simp))
+
 private theorem reluNetRealizes_comp_succ {n m p L₁ L₂ : ℕ}
     {d₁ : Fin ((L₁ + 1) + 2) → ℕ} {d₂ : Fin (L₂ + 2) → ℕ}
     {g : (Fin n → ℝ) → (Fin m → ℝ)} {h : (Fin m → ℝ) → (Fin p → ℝ)}
-    (ih : ∀ {g' : (Fin (d₁ 1) → ℝ) → (Fin m → ℝ)},
-      ReLUNetRealizes (Fin.tail d₁) g' → ReLUNetRealizes (compWidths (Fin.tail d₁) d₂) (h ∘ g'))
-    (hg : ReLUNetRealizes d₁ g) :
-    ReLUNetRealizes (Fin.cons (d₁ 0) (compWidths (Fin.tail d₁) d₂)) (h ∘ g) := by
+    (hg : ReLUNetRealizes d₁ g) (hh : ReLUNetRealizes d₂ h) :
+    ReLUNetRealizes (compWidths d₁ d₂) (h ∘ g) := by
+  let C : MLPSpec ℝ (L₁ + 1 + (0 + 1)) := reluSpec d₁
   obtain ⟨h0₁, hm₁, θ₁, hθ₁⟩ := reluNetRealizes_iff.mp hg
-  let θ₁_tail : (reluSpec (Fin.tail d₁)).Parameters :=
-    cast (congrArg MLPSpec.Parameters (tail_reluSpec d₁)) (Fin.tail θ₁)
-  let g_tail : (Fin (d₁ 1) → ℝ) → (Fin m → ℝ) :=
-    fun v j => (reluSpec (Fin.tail d₁)).realize θ₁_tail v (Fin.cast hm₁.symm j)
-  obtain ⟨hd1, hp, θ', hθ'⟩ := reluNetRealizes_iff.mp
-    (ih (reluNetRealizes_iff.mpr ⟨rfl, hm₁, θ₁_tail, fun _ _ => rfl⟩))
-  let d : Fin (L₁ + L₂ + 3) → ℕ := Fin.cons (d₁ 0) (compWidths (Fin.tail d₁) d₂)
-  have hd0_w : (reluSpec d).width 0 = n := h0₁
-  have hd1' : (reluSpec d).width 1 = (reluSpec d₁).width (0 : Fin (L₁ + 2)).succ := hd1
-  have hd0' : (reluSpec d).width 0 = (reluSpec d₁).width (0 : Fin (L₁ + 2)).castSucc := rfl
-  let θ₀ : Matrix (Fin ((reluSpec d).width 1)) (Fin ((reluSpec d).width 0)) ℝ ×
-      (Fin ((reluSpec d).width 1) → ℝ) :=
-    ((θ₁ 0).1.submatrix (finCongr hd1') (finCongr hd0'), (θ₁ 0).2 ∘ finCongr hd1')
-  refine reluNetRealizes_iff.mpr ⟨h0₁, hp, reluConsParams d rfl θ₀ θ', fun x j => ?_⟩
-  let u₁ := Neuromanifold.activation ((reluSpec d₁).layerActivation 0) ()
-    (Neuromanifold.dense (θ₁ 0) (fun i => x (Fin.cast h0₁ i)))
-  have hu : Neuromanifold.activation ((reluSpec d).layerActivation 0) ()
-      (Neuromanifold.dense θ₀ (fun i => x (Fin.cast hd0_w i))) = u₁ ∘ finCongr hd1' := by
-    funext k
-    simp only [u₁, Neuromanifold.activation_apply, Neuromanifold.dense_apply,
-      layerActivation_reluSpec_eq d d₁ (i₁ := 0) (i₂ := 0) (by simp), θ₀]
-    rw [Matrix.submatrix_mulVec_equiv (θ₁ 0).1 _ (finCongr hd1') (finCongr hd0')]
-    have hx : (fun i => x (Fin.cast hd0_w i)) ∘ (finCongr hd0').symm =
-        fun i => x (Fin.cast h0₁ i) := rfl
-    rw [hx]
-    simp only [Function.comp_apply, Neuromanifold.activation_apply, Pi.add_apply]; rfl
-  have hg_eq : g_tail u₁ = g x := funext fun k => by
-    have h1 := congrFun (congrFun (MLPSpec.realize_eq_tail_comp (reluSpec d₁) θ₁)
+  let θ_low := (C.splitParameters θ₁).1
+  let θ_up := (C.splitParameters θ₁).2
+  have hup : C.upperLayers = reluSpec C.upperLayers.width :=
+    MLPSpec.ext rfl (funext fun j => Fin.elim0 j)
+  let g_up : (Fin (C.upperLayers.width 0) → ℝ) → (Fin m → ℝ) :=
+    fun v j => C.upperLayers.realize θ_up v (Fin.cast hm₁.symm j)
+  have hg_up : ReLUNetRealizes C.upperLayers.width g_up :=
+    reluNetRealizes_iff.mpr ⟨rfl, hm₁, cast (congrArg MLPSpec.Parameters hup) θ_up,
+      fun v j => by rw [MLPSpec.realize_cast hup]; rfl⟩
+  obtain ⟨h0', hp', θ_up', hθ_up'⟩ := reluNetRealizes_iff.mp (reluNetRealizes_comp_one hg_up hh)
+  let B : MLPSpec ℝ (L₂ + 1) :=
+    reluSpec (fun i : Fin (L₂ + 2) => if i = 0 then C.upperLayers.width 0 else d₂ i)
+  have hmatch : C.lowerLayers.width (Fin.last (L₁ + 1)) = B.width 0 := rfl
+  let D := C.lowerLayers.append B (max 0 ·)
+  obtain ⟨hD, hDw⟩ := compWidths_eq_append d₁ d₂
+  let θ := cast (congrArg MLPSpec.Parameters hD)
+    ((C.lowerLayers.appendParameterEquiv B (max 0 ·) hmatch).symm (θ_low, θ_up'))
+  have hD0 : D.width 0 = n := (MLPSpec.append_width_zero C.lowerLayers B _).trans h0₁
+  have hDL : D.width (Fin.last (L₁ + 1 + (L₂ + 1))) = p :=
+    (MLPSpec.append_width_last C.lowerLayers B _).trans hp'
+  refine (reluNetRealizes_iff.mpr ⟨hD0, hDL, θ, fun x j => ?_⟩).congr_depth (by omega) hDw
+  rw [MLPSpec.realize_cast hD, MLPSpec.realize_appendParameterEquiv_symm]
+  let u : Fin (B.width 0) → ℝ := fun i =>
+    max 0 (C.lowerLayers.realize θ_low (fun k => x (Fin.cast h0₁ k)) (Fin.cast hmatch.symm i))
+  have hg_eq : g_up u = g x := funext fun k => by
+    have hsplit := congrFun (congrFun (C.realize_splitParameters_symm θ_low θ_up)
       (fun i => x (Fin.cast h0₁ i))) (Fin.cast hm₁.symm k)
-    have h2 := MLPSpec.realize_cast (tail_reluSpec d₁) (Fin.tail θ₁) u₁ (Fin.cast hm₁.symm k)
-    exact ((h2.trans (congrArg₂ ((reluSpec d₁).tail.realize (Fin.tail θ₁))
-      (funext fun _ => congrArg u₁ (Fin.ext rfl)) (Fin.ext rfl))).trans h1.symm).trans
-      (hθ₁ x k)
-  have hreal := reluSpec_cons_realize d (ht := rfl) θ₀ θ' (fun i => x (Fin.cast hd0_w i))
-    (Fin.cast (hp : d (Fin.last (L₁ + L₂ + 2)) = p).symm j)
-  refine hreal.trans (Eq.trans ?_ ((hθ' u₁ j).trans (congrFun (congrArg h hg_eq) j)))
-  exact congrArg₂ ((reluSpec (compWidths (Fin.tail d₁) d₂)).realize θ')
-    (funext fun i => by rw [hu]; rfl) (Fin.ext rfl)
+    rw [C.splitParameters.symm_apply_apply θ₁] at hsplit
+    refine (congrArg₂ (C.upperLayers.realize θ_up) (funext fun i => ?_) rfl).trans
+      (hsplit.symm.trans (hθ₁ x k))
+    dsimp only [u, Function.comp_apply, Pi.map]
+    rw [C.junctionActivation_def]
+    exact congrArg (max 0) (congrArg (C.lowerLayers.realize θ_low _) (Fin.ext rfl))
+  dsimp only [Function.comp_apply]
+  rw [← hg_eq]
+  refine (congrArg₂ (B.realize θ_up') (funext fun i => ?_) (Fin.ext rfl)).trans (hθ_up' u j)
+  exact congrArg (max 0) (congrArg₂ (C.lowerLayers.realize θ_low)
+    (funext fun k => congrArg x (Fin.ext rfl)) (Fin.ext rfl))
 
 /-- Merging the affine output layer of a depth-`(L₁ + 1)` network realizing `g` with the affine
 input layer of a depth-`(L₂ + 1)` network realizing `h` gives a depth-`(L₁ + L₂ + 1)` network
@@ -238,7 +264,7 @@ theorem ReLUNetRealizes.comp {n m p L₁ L₂ : ℕ}
     {g : (Fin n → ℝ) → (Fin m → ℝ)} {h : (Fin m → ℝ) → (Fin p → ℝ)}
     (hg : ReLUNetRealizes d₁ g) (hh : ReLUNetRealizes d₂ h) :
     ReLUNetRealizes (compWidths d₁ d₂) (h ∘ g) := by
-  induction L₁ generalizing n with
+  cases L₁ with
   | zero =>
     refine (reluNetRealizes_comp_one hg hh).congr_depth (by omega) fun i => ?_
     rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨k, rfl⟩
@@ -246,17 +272,7 @@ theorem ReLUNetRealizes.comp {n m p L₁ L₂ : ℕ}
     · simp only [Fin.succ_ne_zero, ↓reduceIte]
       rw [compWidths_of_lt _ _ (by simp)]
       exact congrArg d₂ (Fin.ext (by simp))
-  | succ L₁ ih =>
-    refine (reluNetRealizes_comp_succ (fun hg' => ih hg') hg).congr_depth (by omega) fun i => ?_
-    rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨k, rfl⟩
-    · simp only [Fin.cons_zero, Fin.cast_zero, compWidths_zero]
-    · simp only [Fin.cons_succ]
-      by_cases hk : k.val ≤ L₁
-      · rw [compWidths_of_le _ _ hk, compWidths_of_le _ _ (by simp; omega)]
-        rfl
-      · have hlt : L₁ < k.val := Nat.lt_of_not_le hk
-        rw [compWidths_of_lt _ _ hlt, compWidths_of_lt _ _ (by simp; omega)]
-        exact congrArg d₂ (Fin.ext (by simp))
+  | succ L₁ => exact reluNetRealizes_comp_succ hg hh
 
 /-- Merging a depth-`(L₁ + 1)` network realizing `g : ℝⁿ → ℝᵐ` with a depth-`(L₂ + 1)`
 network computing `h : ℝᵐ → ℝ` yields a depth-`(L₁ + L₂ + 1)` network computing

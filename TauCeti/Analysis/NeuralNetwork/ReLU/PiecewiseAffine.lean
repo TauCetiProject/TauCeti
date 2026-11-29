@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.NeuralNetwork.ReLU.Basic
 public import TauCeti.Topology.PL.PiecewiseAffine
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # ReLU networks compute piecewise-affine maps
@@ -56,13 +56,11 @@ theorem isPiecewiseAffineOn_reluSpec_evalPrefix {L : ℕ} (d : Fin (L + 1) → �
       (ContinuousAffineMap.id ℝ (Fin ((reluSpec d).width 0) → ℝ)) univ).congr fun x _ =>
       MLPSpec.evalPrefix_zero (reluSpec d) θ x
   | succ i ih =>
-    let Lmap := LinearMap.toContinuousLinearMap (Matrix.toLin' (θ i).1)
     have haff : IsPiecewiseAffineOn
         (fun v : Fin ((reluSpec d).width i.castSucc) → ℝ => (θ i).1 *ᵥ v + (θ i).2) univ :=
       (isPiecewiseAffineOn_continuousAffineMap
-        (Lmap.toContinuousAffineMap + ContinuousAffineMap.const ℝ _ (θ i).2)
-        univ).congr fun _ _ => by
-          simp [Lmap]
+        ((θ i).1.mulVecCLM.toContinuousAffineMap + ContinuousAffineMap.const ℝ _ (θ i).2)
+        univ).congr fun _ _ => by simp
     have hstep := haff.comp ih (mapsTo_univ _ _)
     by_cases hlt : i.val + 1 < L
     · have hact : ∀ x, (reluSpec d).evalPrefix θ x i.succ =

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Neuromanifold.Basic
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
@@ -13,6 +14,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Geometry.Neuromanifold.MLP.Composition
 
 /-!
@@ -111,6 +113,19 @@ theorem reluNetRealizes_iff {n m L : ℕ} {d : Fin (L + 1) → ℕ}
       ∃ (h0 : d 0 = n) (hL : d (Fin.last L) = m) (θ : (reluSpec d).Parameters),
         ∀ x j, (reluSpec d).realize θ (fun i => x (Fin.cast h0 i)) (Fin.cast hL.symm j) = f x j :=
   Iff.rfl
+
+/-- A ReLU network with widths `d` realizes `f` if and only if `f` lies in the realized-function
+set of `reluSpec d`. -/
+theorem reluNetRealizes_iff_mem_realizedFunctions {L : ℕ} (d : Fin (L + 1) → ℕ)
+    {f : (Fin ((reluSpec d).width 0) → ℝ) → (Fin ((reluSpec d).width (Fin.last L)) → ℝ)} :
+    ReLUNetRealizes d f ↔ f ∈ realizedFunctions (reluSpec d).realize := by
+  rw [Neuromanifold.mem_realizedFunctions]
+  constructor
+  · intro hf
+    obtain ⟨h0, hL, θ, hθ⟩ := reluNetRealizes_iff.mp hf
+    exact ⟨θ, funext fun x => funext fun j => hθ x j⟩
+  · rintro ⟨θ, rfl⟩
+    exact reluNetRealizes_iff.mpr ⟨rfl, rfl, θ, fun _ _ => rfl⟩
 
 /-- Scalar computation by a ReLU network is realization of the one-coordinate vector map. -/
 theorem reluNetComputes_iff_reluNetRealizes {n L : ℕ} {d : Fin (L + 1) → ℕ}
@@ -237,17 +252,6 @@ theorem card_hiddenLayers (L : ℕ) : (hiddenLayers L).card = L - 1 := by
 
 /-! ### Affine layers -/
 
-private theorem reluNetRealizes_iff_mem_realizedFunctions {L : ℕ} (d : Fin (L + 1) → ℕ)
-    {f : (Fin ((reluSpec d).width 0) → ℝ) → (Fin ((reluSpec d).width (Fin.last L)) → ℝ)} :
-    ReLUNetRealizes d f ↔ f ∈ realizedFunctions (reluSpec d).realize := by
-  rw [Neuromanifold.mem_realizedFunctions]
-  constructor
-  · intro hf
-    obtain ⟨h0, hL, θ, hθ⟩ := reluNetRealizes_iff.mp hf
-    exact ⟨θ, funext fun x => funext fun j => hθ x j⟩
-  · rintro ⟨θ, rfl⟩
-    exact reluNetRealizes_iff.mpr ⟨rfl, rfl, θ, fun _ _ => rfl⟩
-
 /-- Every continuous affine map `(Fin n → ℝ) →ᴬ[ℝ] (Fin m → ℝ)` is realized by a ReLU
 network of depth `1` with widths `![n, m]`. -/
 theorem ReLUNetRealizes.of_continuousAffineMap {n m : ℕ}
@@ -368,6 +372,7 @@ theorem ReLUNetRealizes.id_depth_two (m : ℕ) :
   simpa [max_comm, sub_eq_add_neg] using (max_zero_sub_max_neg_zero_eq_self (x j)).symm
 
 /-- A depth-zero ReLU network with widths `![n]` realizes only the identity on `Fin n → ℝ`. -/
+@[simp]
 theorem reluNetRealizes_depth_zero_iff {n : ℕ} {f : (Fin n → ℝ) → (Fin n → ℝ)} :
     ReLUNetRealizes ![n] f ↔ f = id := by
   have hmem : ReLUNetRealizes ![n] f ↔ f ∈ realizedFunctions (reluSpec ![n]).realize :=
@@ -376,6 +381,7 @@ theorem reluNetRealizes_depth_zero_iff {n : ℕ} {f : (Fin n → ℝ) → (Fin n
   exact hmem
 
 /-- A depth-zero ReLU network on `ℝ` computes only the identity `x ↦ x 0`. -/
+@[simp]
 theorem reluNetComputes_depth_zero_iff {f : (Fin 1 → ℝ) → ℝ} :
     ReLUNetComputes ![1] f ↔ f = fun x => x 0 := by
   rw [reluNetComputes_iff_reluNetRealizes, reluNetRealizes_depth_zero_iff]
@@ -400,13 +406,11 @@ theorem reluNetRealizes_depth_one_iff {n m : ℕ} {f : (Fin n → ℝ) → (Fin 
     obtain ⟨⟨W, b⟩, hgf⟩ := (Neuromanifold.mem_realizedFunctions _ _).mp (hmem.mp hf)
     let W' : Matrix (Fin m) (Fin n) ℝ := W
     let b' : Fin m → ℝ := b
-    let Lmap : (Fin n → ℝ) →L[ℝ] (Fin m → ℝ) :=
-      LinearMap.toContinuousLinearMap (Matrix.toLin' W')
-    refine ⟨Lmap.toContinuousAffineMap + ContinuousAffineMap.const ℝ (Fin n → ℝ) b', ?_⟩
+    refine ⟨W'.mulVecCLM.toContinuousAffineMap + ContinuousAffineMap.const ℝ (Fin n → ℝ) b', ?_⟩
     ext x j
     have hx : Neuromanifold.dense (W', b') x j = f x j := congrFun (congrFun hgf x) j
     rw [Neuromanifold.dense_apply] at hx
-    simpa [Lmap] using hx.symm
+    simpa using hx.symm
   · rintro ⟨A, rfl⟩
     exact ReLUNetRealizes.of_continuousAffineMap A
 

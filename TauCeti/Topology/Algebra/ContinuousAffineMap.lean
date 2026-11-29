@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
-import Mathlib.Algebra.Module.Torsion.Field
+import TauCeti.Topology.Algebra.Affine.Subspace
 
 /-!
 # Homogenization of continuous affine maps
@@ -123,27 +123,14 @@ theorem dense_setOf_ne_zero {𝕜 E F : Type*} [DivisionRing 𝕜] [TopologicalS
     [Filter.NeBot (𝓝[≠] (0 : 𝕜))] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
     [ContinuousAdd E] [ContinuousSMul 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
     {g : E →ᴬ[𝕜] F} (hg : g ≠ 0) : Dense {x : E | g x ≠ 0} := by
-  have hex : ∃ y : E, g y ≠ 0 := by
-    by_contra! h
-    exact hg (ContinuousAffineMap.ext h)
-  obtain ⟨y, hy⟩ := hex
-  rw [dense_iff_closure_eq]
-  refine Set.eq_univ_of_forall fun x => ?_
-  by_cases hx : g x ≠ 0
-  · exact subset_closure hx
-  · rw [not_not] at hx
-    let γ : 𝕜 →ᴬ[𝕜] E := ContinuousAffineMap.lineMap x y
-    have hγ0 : γ 0 = x := by simp [γ, coe_lineMap_eq]
-    have hmem : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), γ t ∈ {z : E | g z ≠ 0} := by
-      filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
-      have hval : g (γ t) = t • g y := by
-        dsimp only [γ]
-        rw [coe_lineMap_eq, apply_lineMap, AffineMap.lineMap_apply_module', hx, sub_zero, add_zero]
-      rw [hval]
-      exact smul_ne_zero ht hy
-    have htend : Filter.Tendsto γ (𝓝[≠] (0 : 𝕜)) (𝓝 x) := by
-      rw [← hγ0]
-      exact γ.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    exact mem_closure_of_tendsto htend hmem
+  have : Filter.NeBot (𝓝[{ x : 𝕜 | IsUnit x }] (0 : 𝕜)) := by
+    convert ‹Filter.NeBot (𝓝[≠] (0 : 𝕜))› using 2
+    ext x
+    exact isUnit_iff_ne_zero
+  let S : AffineSubspace 𝕜 E := (affineSpan 𝕜 {(0 : F)}).comap g.toAffineMap
+  have hmem (x : E) : x ∈ S ↔ g x = 0 := AffineSubspace.mem_affineSpan_singleton 𝕜 F
+  have hS : S ≠ ⊤ := fun h => hg <| ext fun x => (hmem x).mp (h ▸ trivial)
+  have hset : (S : Set E)ᶜ = {x : E | g x ≠ 0} := Set.ext fun x => (hmem x).not
+  simpa only [hset] using S.dense_compl_of_ne_top hS
 
 end ContinuousAffineMap

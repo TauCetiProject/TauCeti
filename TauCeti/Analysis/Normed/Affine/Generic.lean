@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Topology.Algebra.Affine.Subspace
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 public import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 public import TauCeti.LinearAlgebra.AffineSpace.AffineMap
@@ -52,22 +53,6 @@ section Topology
 
 variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [MetricSpace P] [NormedAddTorsor V P]
-
-/-- A proper real affine subspace has empty interior, even without a
-finite-dimensionality assumption. -/
-theorem interior_eq_empty_of_ne_top (S : AffineSubspace ℝ P) (hS : S ≠ ⊤) :
-    interior (S : Set P) = ∅ := by
-  apply Set.eq_empty_iff_forall_notMem.mpr
-  intro x hx
-  have hspan := isOpen_interior.affineSpan_eq_top ⟨x, hx⟩
-  have hle : affineSpan ℝ (interior (S : Set P)) ≤ S :=
-    affineSpan_le.mpr interior_subset
-  exact hS (top_le_iff.mp (hspan ▸ hle))
-
-/-- The complement of a proper affine subspace is dense. -/
-theorem dense_compl_of_ne_top (S : AffineSubspace ℝ P) (hS : S ≠ ⊤) :
-    Dense (S : Set P)ᶜ :=
-  interior_eq_empty_iff_dense_compl.mp (S.interior_eq_empty_of_ne_top hS)
 
 /-- If finitely many affine subspaces cover all points of `A` near a point of `A`, then
 the direction of one of them contains the direction of `A`. In particular, finitely many

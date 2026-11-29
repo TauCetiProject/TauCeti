@@ -117,24 +117,12 @@ theorem IsPiecewiseAffineOn.finset_sup' {ι : Type*} (s : Finset ι) (hs : s.Non
   Finset.sup'_induction (p := fun g => IsPiecewiseAffineOn g V) hs φ
     (fun _ ha _ hb => ha.sup hb) hφ
 
-/-- A finite pointwise maximum of real-valued piecewise-affine maps is piecewise affine. -/
-theorem IsPiecewiseAffineOn.finset_sup'_apply {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
-    {φ : ι → E → ℝ} (hφ : ∀ i ∈ s, IsPiecewiseAffineOn (φ i) V) :
-    IsPiecewiseAffineOn (fun x => s.sup' hs (fun i => φ i x)) V := by
-  simpa only [← Finset.sup'_apply] using IsPiecewiseAffineOn.finset_sup' s hs hφ
-
 /-- A finite minimum of real-valued piecewise-affine maps is piecewise affine. -/
 theorem IsPiecewiseAffineOn.finset_inf' {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
     {φ : ι → E → ℝ} (hφ : ∀ i ∈ s, IsPiecewiseAffineOn (φ i) V) :
     IsPiecewiseAffineOn (s.inf' hs φ) V :=
   Finset.inf'_induction (p := fun g => IsPiecewiseAffineOn g V) hs φ
     (fun _ ha _ hb => ha.inf hb) hφ
-
-/-- A finite pointwise minimum of real-valued piecewise-affine maps is piecewise affine. -/
-theorem IsPiecewiseAffineOn.finset_inf'_apply {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
-    {φ : ι → E → ℝ} (hφ : ∀ i ∈ s, IsPiecewiseAffineOn (φ i) V) :
-    IsPiecewiseAffineOn (fun x => s.inf' hs (fun i => φ i x)) V := by
-  simpa only [← Finset.inf'_apply] using IsPiecewiseAffineOn.finset_inf' s hs hφ
 
 end TauCeti
 
@@ -145,9 +133,10 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 /-- A finite maximum of continuous affine functionals is piecewise affine on the whole space. -/
 theorem isPiecewiseAffineOn_supAffine {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
     (f : ι → (E →ᴬ[ℝ] ℝ)) :
-    TauCeti.IsPiecewiseAffineOn (fun x => s.sup' hs (fun i => f i x)) (Set.univ : Set E) :=
-  TauCeti.IsPiecewiseAffineOn.finset_sup'_apply s hs fun i _ =>
-    TauCeti.isPiecewiseAffineOn_continuousAffineMap (f i) Set.univ
+    TauCeti.IsPiecewiseAffineOn (fun x => s.sup' hs (fun i => f i x)) (Set.univ : Set E) := by
+  simpa only [← Finset.sup'_apply] using
+    TauCeti.IsPiecewiseAffineOn.finset_sup' s hs fun i _ =>
+      TauCeti.isPiecewiseAffineOn_continuousAffineMap (f i) Set.univ
 
 /-- A finite maximum of continuous affine functionals is piecewise linear on the whole source. -/
 theorem isPLOn_supAffine {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
