@@ -32,6 +32,9 @@ multiplicative, and it agrees with Mathlib's `ArithmeticFunction.sigma k` at nat
 ## Main results
 
 * `TauCeti.ArithmeticFunction.cpow_apply_mul`: `n ↦ n ^ ν` is completely multiplicative.
+* `TauCeti.ArithmeticFunction.pmul_cpow_apply`,
+  `TauCeti.ArithmeticFunction.pmul_cpow_pmul_cpow_neg`: the twist `n ↦ f(n) n ^ ν` of an
+  arithmetic function, and its inverse, the twist by `n ^ (-ν)`.
 * `TauCeti.ArithmeticFunction.sigmaC_natCast`: `σ_k` is the cast of
   `ArithmeticFunction.sigma k`.
 * `TauCeti.ArithmeticFunction.sigmaC_eq_zeta_mul_cpow`: `σ_ν = ζ * (n ↦ n ^ ν)`.
@@ -131,6 +134,25 @@ theorem cpow_add (ν μ : ℂ) : cpow (ν + μ) = (cpow ν).pmul (cpow μ) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   simp [hn, Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr hn)]
+
+/-- The twist of an arithmetic function `f` by `n ^ ν` has the value `f n * n ^ ν` at every `n`,
+including `n = 0`, where `f` vanishes. -/
+theorem pmul_cpow_apply (f : ArithmeticFunction ℂ) (ν : ℂ) (n : ℕ) :
+    f.pmul (cpow ν) n = f n * (n : ℂ) ^ ν := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [pmul_apply, cpow_apply ν hn]
+
+/-- The twist of an arithmetic function `f` by `n ^ ν`, as a function. -/
+theorem coe_pmul_cpow (f : ArithmeticFunction ℂ) (ν : ℂ) :
+    ⇑(f.pmul (cpow ν)) = fun n : ℕ ↦ f n * (n : ℂ) ^ ν :=
+  funext (pmul_cpow_apply f ν)
+
+/-- Twisting by `n ^ ν` and then by `n ^ (-ν)` returns the original arithmetic function. -/
+@[simp]
+theorem pmul_cpow_pmul_cpow_neg (f : ArithmeticFunction ℂ) (ν : ℂ) :
+    (f.pmul (cpow ν)).pmul (cpow (-ν)) = f := by
+  rw [pmul_assoc, ← cpow_add, add_neg_cancel, cpow_zero, pmul_zeta]
 
 /-- Each value `n ^ ν` of the power function is entire in the exponent `ν`. -/
 @[fun_prop]
