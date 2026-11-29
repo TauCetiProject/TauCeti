@@ -8,16 +8,15 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.Analysis.Polynomial.L1Norm
 
-import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Polynomial.CoeffBound
 
 /-!
 # Coefficient length of cyclotomic polynomials
 
-`TauCeti.l1Norm_cyclotomic_le_two_pow_totient` bounds the coefficient length by
-`2 ^ φ(n)`. It uses Mathlib's `Polynomial.cyclotomic_eq_prod_X_sub_primitiveRoots`
-and Tau Ceti's `Polynomial.l1Norm_prod_X_sub_C_le` over `ℂ`, then compares coefficients
-via `Polynomial.map_cyclotomic_int`.
+For seminormed coefficient rings with `‖1‖ ≤ 1`,
+`TauCeti.l1Norm_cyclotomic_le_two_pow_totient` lets `Polynomial.norm_coeff_le_l1Norm` and
+`Polynomial.norm_coeff_divByMonic_X_sub_C_le_l1Norm` use `2 ^ φ(n)` in place of the
+cyclotomic coefficient length, including for division by `X - C z` with `‖z‖ ≤ 1`.
 -/
 
 public section

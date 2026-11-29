@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Polynomial.Homogenize
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Algebra.Polynomial.Homogenize
-import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
+import TauCeti.Algebra.Polynomial.Expand
 
 /-!
 # The coefficient l¹-norm of a polynomial
