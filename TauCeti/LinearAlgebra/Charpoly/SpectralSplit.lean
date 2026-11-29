@@ -24,8 +24,10 @@ multiplicity and conjugate pairs lie on the same side of the cut.
 The complementary spaces are the kernels supplied by the coprime-kernel results
 `Polynomial.disjoint_ker_aeval_of_isCoprime` and
 `Polynomial.sup_ker_aeval_eq_ker_aeval_mul_of_coprime`.
-The spectral mapping theorem `LinearMap.aroots_charpoly_aeval` identifies the allowed roots of the
-restrictions through `LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero`.
+The annihilating-polynomial lemma `LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero`
+puts the roots of each restriction on the corresponding side of the cut. The identity
+`LinearMap.charpoly_eq_mul_restrict_of_isCompl` then recovers the multiplicities from the
+characteristic polynomial of the original endomorphism.
 -/
 
 public section
