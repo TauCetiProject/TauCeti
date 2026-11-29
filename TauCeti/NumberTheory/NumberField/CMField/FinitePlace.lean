@@ -31,6 +31,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   place with this property.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
   involution.
+* `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff`: a place and its
+  conjugate lie over the same rational prime.
 -/
 
 public section
@@ -46,6 +48,20 @@ conjugation, the unique finite place with `|conj x|_{conj w} = |x|_w` for `x ∈
 (`valuation_conjPlace`, `eq_conjPlace_iff`). -/
 noncomputable def conjPlace (w : HeightOneSpectrum (𝓞 E)) : HeightOneSpectrum (𝓞 E) :=
   equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w
+
+/-- The conjugate place is the transport of `w` along the conjugation of the integers. -/
+theorem conjPlace_def (w : HeightOneSpectrum (𝓞 E)) :
+    w.conjPlace = equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w :=
+  (rfl)
+
+/-- A place and its conjugate lie over the same rational prime: a natural number lies in the ideal
+of `conj w` exactly when it lies in that of `w`. -/
+@[simp]
+theorem natCast_mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
+    (n : 𝓞 E) ∈ w.conjPlace.asIdeal ↔ (n : 𝓞 E) ∈ w.asIdeal := by
+  rw [conjPlace_def, asIdeal_equivOfRingEquiv]
+  simpa using Ideal.apply_mem_of_equiv_iff (I := w.asIdeal)
+    (f := RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) (x := (n : 𝓞 E))
 
 /-- The conjugate place carries the valuation of `w` along conjugation:
 `|conj x|_{conj w} = |x|_w`. -/

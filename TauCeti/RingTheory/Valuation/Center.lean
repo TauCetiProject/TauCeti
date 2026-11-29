@@ -22,7 +22,9 @@ value group may be any linearly ordered commutative group with zero.
 
 For a valuation subring `A` of a field `L` containing the image of `B`, the centre is the ideal of
 the elements of `B` that are nonunits of `A`; write `A.IsCenteredAt P` when `A` contains `B` with
-centre `P`. For a group acting compatibly on `B` and `L`, the centre of `g • A` is `g • P`.
+centre `P`. For a group acting compatibly on `B` and `L`, the centre of `g • A` is `g • P`; for a
+ring automorphism `c` of `L` restricting to an automorphism `τ` of `B`, which need not fix `B`, the
+centre of `c • A` is `τ(P)`.
 
 ## Main definitions and results
 
@@ -38,6 +40,8 @@ centre `P`. For a group acting compatibly on `B` and `L`, the centre of `g • A
 * `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
   subring is proper.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
+* `ValuationSubring.IsCenteredAt.ringEquiv_smul`: for a ring automorphism `c` of `L` restricting
+  to `τ` on `B`, the centre of `c • A` is `τ(P)`.
 
 The comparison of a valuation subring with the localization at its centre is in
 `TauCeti/RingTheory/Valuation/LocalizationAtCenter.lean`.
@@ -208,6 +212,19 @@ theorem ne_top_of_ne_bot (h : A.IsCenteredAt P) (hB : Function.Injective (algebr
   have hb := (h.algebraMap_mem_nonunits_iff b).mpr hbP
   rw [mem_nonunits_iff_or, or_iff_left (not_not.mpr (mem_top _)), map_eq_zero_iff _ hB] at hb
   exact hb0 hb
+
+/-- **The centre along a semilinear ring automorphism**: if `A` is centred at `P` and a ring
+automorphism `c` of `L` restricts on `B` to a ring automorphism `τ`, then the translate `c • A` is
+centred at the image `τ(P)`. Here `c` need not fix `B`. -/
+theorem ringEquiv_smul (h : A.IsCenteredAt P) {c : L ≃+* L} {τ : B ≃+* B}
+    (hc : ∀ b, c (algebraMap B L b) = algebraMap B L (τ b)) :
+    (c • A).IsCenteredAt (P.map τ) where
+  algebraMap_mem b := by
+    rw [← τ.apply_symm_apply b, ← hc, ← RingAut.smul_def, smul_mem_pointwise_smul_iff]
+    exact h.algebraMap_mem _
+  algebraMap_mem_nonunits_iff b := by
+    rw [← τ.apply_symm_apply b, ← hc, ← RingAut.smul_def, smul_mem_nonunits_pointwise_smul_iff,
+      h.algebraMap_mem_nonunits_iff, Ideal.apply_mem_of_equiv_iff]
 
 section Action
 

@@ -46,6 +46,13 @@ conditions. Classes and cocycles meet in the vanishing conditions: where `ρ` is
 subgroup `I`, a cocycle vanishing on `I` is the cocycle form of the unramified local condition at
 `I` (`TauCeti/RepresentationTheory/Homological/ContCohomology/Unramified.lean`).
 
+Conditions of parity are relations too. For a map `σ : G → G` and a scalar `a ∈ A`, the
+*eigen-relations* `single (σ g) 1 - single g a` (`TauCeti.eigenRelations σ a`) are obeyed exactly by
+the maps with `c (σ g) = a • c g`. If `σ` is a continuous multiplicative involution preserving `ρ`
+and `X`, as conjugation by a complex conjugation is on a Galois group, every member `c` of the
+Selmer module without relations splits into its even part `c + c ∘ σ`, which obeys the
+eigen-relations for `1`, and its odd part `c - c ∘ σ`, which obeys those for `-1`.
+
 Every defining condition is a condition on the values of `c`, so an injective `A`-linear map
 `f : V → W` of coefficients preserves and reflects membership
 (`TauCeti.comp_mem_cocycleSelmerModule_iff`). If moreover `f` maps onto the `a`-torsion of `W`,
@@ -60,16 +67,28 @@ length*.
 * `TauCeti.cocycleSelmerModule O V ρ X L`: the Selmer module of cocycles.
 * `TauCeti.cocycleSelmerModuleMap O ρ X L f`: composition with an `A`-linear map `f : V → W` of
   coefficients.
+* `TauCeti.eigenRelations σ a`: the relations `single (σ g) 1 - single g a` expressing
+  `c (σ g) = a • c g`.
 
 ## Main results
 
 * `TauCeti.mem_cocycleSelmerModule_iff`: the defining conditions.
 * `TauCeti.cocycleSelmerModule_anti`: fewer vanishing conditions and fewer relations give a larger
   module.
+* `TauCeti.sub_mem_cocycleSelmerModule`: the Selmer module is closed under subtraction, also over
+  a semiring `O`.
 * `TauCeti.smul_sub_mem_cocycleSelmerModule`: for multiplicative `ρ`, the coboundaries
   `g ↦ ρ g • v - v` are cocycles.
 * `TauCeti.comp_mem_cocycleSelmerModule_iff`, `TauCeti.cocycleSelmerModule_eq_comap`: an injective
   map of coefficients preserves and reflects membership.
+* `TauCeti.mem_cocycleSelmerModule_eigenRelations_iff`: membership with the eigen-relations of `σ`
+  for `a` means membership without relations and `c (σ g) = a • c g`.
+* `TauCeti.comp_mem_cocycleSelmerModule_of_map_mul`: precomposition with a continuous
+  multiplicative map preserving `ρ` and `X`.
+* `TauCeti.add_comp_mem_cocycleSelmerModule_eigenRelations_one`,
+  `TauCeti.sub_comp_mem_cocycleSelmerModule_eigenRelations_neg_one`: for a continuous
+  multiplicative involution `σ` preserving `ρ` and `X`, the even part `c + c ∘ σ` and the odd part
+  `c - c ∘ σ` of a member `c`.
 * `TauCeti.range_cocycleSelmerModuleMap`: for `f` injective onto the `a`-torsion of `W`,
   composition with `f` maps `Sel(ρ, X, L; V)` onto the `a`-torsion of `Sel(ρ, X, L; W)`.
 * `TauCeti.length_cocycleSelmerModule_eq_length_torsionBy` and
@@ -182,6 +201,16 @@ theorem cocycleSelmerModule_anti {X' : Set G} {L' : Set (G →₀ A)} (hX : X' �
     cocycleSelmerModule O V ρ X L ≤ cocycleSelmerModule O V ρ X' L' :=
   fun _ ⟨hc, hcoc, hX₀, hL₀⟩ ↦ ⟨hc, hcoc, fun g hg ↦ hX₀ g (hX hg), fun R hR ↦ hL₀ R (hL hR)⟩
 
+/-- **Precomposition with a multiplicative map.** If `σ : G → G` is continuous and multiplicative,
+preserves `ρ` and maps `X` into itself, then precomposition with `σ` maps the Selmer module without
+relations to itself. -/
+theorem comp_mem_cocycleSelmerModule_of_map_mul {σ : G → G} (hmul : ∀ g h, σ (g * h) = σ g * σ h)
+    (hσ : Continuous σ) (hρ : ∀ g, ρ (σ g) = ρ g) (hX : Set.MapsTo σ X X)
+    (hc : c ∈ cocycleSelmerModule O V ρ X ∅) : c ∘ σ ∈ cocycleSelmerModule O V ρ X ∅ := by
+  obtain ⟨hlc, hcoc, hX₀, -⟩ := hc
+  refine ⟨hlc.comp_continuous hσ, fun g h ↦ ?_, fun g hg ↦ hX₀ _ (hX hg), by simp⟩
+  simp [hmul, hcoc, hρ]
+
 end Definition
 
 section Coboundary
@@ -200,7 +229,79 @@ theorem smul_sub_mem_cocycleSelmerModule (hmul : ∀ g h, ρ (g * h) = ρ g * ρ
   simp only [hmul, mul_smul, smul_sub]
   abel
 
+/-- **The Selmer module is closed under subtraction**, over any commutative semiring `O`: the
+difference of two members is a member. -/
+theorem sub_mem_cocycleSelmerModule {X : Set G} {L : Set (G →₀ A)} {c c' : G → V}
+    (hc : c ∈ cocycleSelmerModule O V ρ X L) (hc' : c' ∈ cocycleSelmerModule O V ρ X L) :
+    c - c' ∈ cocycleSelmerModule O V ρ X L := by
+  obtain ⟨hlc, hcoc, hX, hL⟩ := hc
+  obtain ⟨hlc', hcoc', hX', hL'⟩ := hc'
+  refine ⟨hlc.sub hlc', fun g h ↦ ?_, fun g hg ↦ by simp [hX g hg, hX' g hg], fun R hR ↦ ?_⟩
+  · simp only [Pi.sub_apply, hcoc, hcoc', smul_sub]
+    abel
+  · have h₁ := hL R hR
+    have h₂ := hL' R hR
+    rw [Finsupp.linearCombination_apply] at h₁ h₂ ⊢
+    simp only [Pi.sub_apply, smul_sub, Finsupp.sum_sub, h₁, h₂, sub_zero]
+
 end Coboundary
+
+section Eigen
+
+variable {G : Type*} {A : Type*} [Ring A] {V : Type*} [AddCommGroup V] [Module A V]
+  {σ : G → G} {a : A} {c : G → V}
+
+/-- **The eigen-relations of a map `σ : G → G` for a scalar `a`**: the relations
+`single (σ g) 1 - single g a`, for `g ∈ G`. A map `c` obeys all of them exactly when
+`c (σ g) = a • c g` for every `g`, that is when `c` is an eigenvector of precomposition with `σ`
+for the eigenvalue `a` (`TauCeti.forall_linearCombination_eigenRelations_eq_zero_iff`). For `σ`
+the conjugation by a complex conjugation, the eigenvalues `1` and `-1` cut out the even and the odd
+cocycles. -/
+noncomputable def eigenRelations (σ : G → G) (a : A) : Set (G →₀ A) :=
+  Set.range fun g ↦ Finsupp.single (σ g) 1 - Finsupp.single g a
+
+/-- A map obeys the eigen-relations of `σ` for `a` exactly when `c (σ g) = a • c g` for all `g`. -/
+theorem forall_linearCombination_eigenRelations_eq_zero_iff :
+    (∀ R ∈ eigenRelations σ a, Finsupp.linearCombination A c R = 0) ↔ ∀ g, c (σ g) = a • c g := by
+  simp [eigenRelations, sub_eq_zero]
+
+variable [Mul G] [TopologicalSpace G] {O : Type*} [CommSemiring O] [Algebra O A] [Module O V]
+  [IsScalarTower O A V] {ρ : G → A} {X : Set G}
+
+/-- **Membership with eigen-relations**: `c` lies in the Selmer module with the eigen-relations of
+`σ` for `a` exactly when it lies in the Selmer module without relations and
+`c (σ g) = a • c g` for all `g`. -/
+theorem mem_cocycleSelmerModule_eigenRelations_iff :
+    c ∈ cocycleSelmerModule O V ρ X (eigenRelations σ a) ↔
+      c ∈ cocycleSelmerModule O V ρ X ∅ ∧ ∀ g, c (σ g) = a • c g := by
+  rw [← forall_linearCombination_eigenRelations_eq_zero_iff]
+  simp only [mem_cocycleSelmerModule_iff, Set.mem_empty_iff_false, IsEmpty.forall_iff,
+    implies_true, and_true, and_assoc]
+
+/-- **The even part of a cocycle.** If `σ : G → G` is a continuous multiplicative involution
+preserving `ρ` and mapping `X` into itself, then for `c` in the Selmer module without relations,
+`c + c ∘ σ` obeys the eigen-relations of `σ` for `1`: it is invariant under `σ`. -/
+theorem add_comp_mem_cocycleSelmerModule_eigenRelations_one (hmul : ∀ g h, σ (g * h) = σ g * σ h)
+    (hσ : Continuous σ) (hinv : ∀ g, σ (σ g) = g) (hρ : ∀ g, ρ (σ g) = ρ g)
+    (hX : Set.MapsTo σ X X) (hc : c ∈ cocycleSelmerModule O V ρ X ∅) :
+    c + c ∘ σ ∈ cocycleSelmerModule O V ρ X (eigenRelations σ 1) := by
+  refine mem_cocycleSelmerModule_eigenRelations_iff.mpr
+    ⟨add_mem hc (comp_mem_cocycleSelmerModule_of_map_mul hmul hσ hρ hX hc), fun g ↦ ?_⟩
+  simp [hinv, add_comm]
+
+/-- **The odd part of a cocycle.** If `σ : G → G` is a continuous multiplicative involution
+preserving `ρ` and mapping `X` into itself, then for `c` in the Selmer module without relations,
+`c - c ∘ σ` obeys the eigen-relations of `σ` for `-1`: it is negated by `σ`. -/
+theorem sub_comp_mem_cocycleSelmerModule_eigenRelations_neg_one
+    (hmul : ∀ g h, σ (g * h) = σ g * σ h) (hσ : Continuous σ) (hinv : ∀ g, σ (σ g) = g)
+    (hρ : ∀ g, ρ (σ g) = ρ g) (hX : Set.MapsTo σ X X) (hc : c ∈ cocycleSelmerModule O V ρ X ∅) :
+    c - c ∘ σ ∈ cocycleSelmerModule O V ρ X (eigenRelations σ (-1)) := by
+  refine mem_cocycleSelmerModule_eigenRelations_iff.mpr
+    ⟨sub_mem_cocycleSelmerModule hc (comp_mem_cocycleSelmerModule_of_map_mul hmul hσ hρ hX hc),
+      fun g ↦ ?_⟩
+  simp [hinv]
+
+end Eigen
 
 section Map
 
