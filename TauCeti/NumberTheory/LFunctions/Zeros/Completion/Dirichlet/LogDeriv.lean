@@ -70,19 +70,9 @@ theorem logDeriv_dirichletData_entireCompletion (hne : χ ≠ 1) {s : ℂ}
     logDeriv (dirichletData χ hχ).entireCompletion s =
       (Real.log N : ℂ) / 2 + logDeriv χ.gammaFactor s + logDeriv χ.LFunction s := by
   have hN : N ≠ 1 := fun h ↦ hne (χ.level_one' h)
-  have hquot : χ.LFunction = χ.completedLFunction / χ.gammaFactor :=
-    funext fun z ↦ χ.LFunction_eq_completed_div_gammaFactor z (.inr hN)
-  have hq : χ.completedLFunction s / χ.gammaFactor s ≠ 0 := by
-    simpa only [hquot, Pi.div_apply] using hL
-  obtain ⟨hΛ, hΓ⟩ := div_ne_zero_iff.mp hq
-  have hdΓ : DifferentiableAt ℂ χ.gammaFactor s := by
-    simpa only [Pi.inv_def, inv_inv] using
-      (χ.differentiable_inv_gammaFactor s).inv (inv_ne_zero hΓ)
-  have hlog : logDeriv χ.LFunction s =
-      logDeriv χ.completedLFunction s - logDeriv χ.gammaFactor s := by
-    rw [hquot, logDeriv_div s hΛ hΓ (χ.differentiable_completedLFunction hne s) hdΓ]
-  rw [logDeriv_dirichletData_entireCompletion_eq_completed χ hχ hne hΛ, hlog]
-  ring
+  have hΛ := (χ.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hL).1
+  rw [logDeriv_dirichletData_entireCompletion_eq_completed χ hχ hne hΛ,
+    χ.logDeriv_completedLFunction (.inr hN) (.inr hne) hL, add_assoc]
 
 /-- Away from the zeros of `L(χ, ·)`, the real part of the
 entire completion's logarithmic derivative is the sum of the conductor, gamma and `L'/L`
@@ -103,9 +93,7 @@ theorem logDeriv_dirichletData_entireCompletion_eq_digamma (hne : χ ≠ 1) {s :
       (Real.log N : ℂ) / 2 + (digamma ((s + if χ.Even then 0 else 1) / 2) / 2 -
         (Real.log Real.pi : ℂ) / 2) + logDeriv χ.LFunction s := by
   have hN : N ≠ 1 := fun h ↦ hne (χ.level_one' h)
-  have hΓ : χ.gammaFactor s ≠ 0 := by
-    intro h
-    exact hL (by rw [χ.LFunction_eq_completed_div_gammaFactor s (.inr hN), h, div_zero])
+  have hΓ := (χ.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hL).2
   rw [logDeriv_dirichletData_entireCompletion χ hχ hne hL, χ.logDeriv_gammaFactor_eq_digamma hΓ]
 
 /-- Away from the zeros of a primitive nonprincipal Dirichlet L-function, the logarithmic
@@ -117,9 +105,7 @@ theorem _root_.DirichletCharacter.logDeriv_dirichletData_entireCompletion_eq_log
       (Real.log N : ℂ) / 2 + (logDeriv Gammaℝ (s + χ.gammaPoleOffset) -
         ((χ.gammaPoleOffset : ℂ) - 1) / s) + logDeriv χ.LFunction s := by
   have hN : N ≠ 1 := fun h ↦ hne (χ.level_one' h)
-  have hΓ : χ.gammaFactor s ≠ 0 := by
-    intro h
-    exact hL (by rw [χ.LFunction_eq_completed_div_gammaFactor s (.inr hN), h, div_zero])
+  have hΓ := (χ.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hL).2
   rw [logDeriv_dirichletData_entireCompletion χ hχ hne hL,
     χ.logDeriv_gammaFactor_eq_logDeriv_Gammaℝ_add_sub_div hΓ]
 

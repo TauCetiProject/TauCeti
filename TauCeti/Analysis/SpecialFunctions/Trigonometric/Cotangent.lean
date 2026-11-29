@@ -212,8 +212,8 @@ theorem norm_pi_mul_cot_pi_mul_le {u : ℂ} {t : ℝ} (ht : 0 < t) (hu : t ≤ u
           Complex.norm_I, mul_one] at h ⊢
         linarith
 
-/-- The normalized complex cotangent is uniformly bounded away from its integer poles,
-with no restriction on the real part or height. -/
+/-- For each fixed `δ > 0`, the normalized complex cotangent is bounded uniformly over
+all points at distance at least `δ` from every integer. The bound may depend on `δ`. -/
 theorem exists_norm_pi_mul_cot_pi_mul_le_of_forall_le_norm_sub_intCast {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, 0 < C ∧ ∀ u : ℂ, (∀ n : ℤ, δ ≤ ‖u - n‖) → ‖π * cot (π * u)‖ ≤ C := by
   let K : Set ℂ := Metric.closedBall 0 2 ∩ ⋂ n : ℤ, {u | δ ≤ ‖u - n‖}
@@ -222,13 +222,10 @@ theorem exists_norm_pi_mul_cot_pi_mul_le_of_forall_le_norm_sub_intCast {δ : ℝ
       (continuous_id.sub continuous_const).norm)
   have hcont : ContinuousOn (fun u : ℂ ↦ π * cot (π * u)) K := by
     intro u hu
-    have hsin : sin (π * u) ≠ 0 := by
-      intro h
-      obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp h
-      have he : u = (n : ℂ) := (mul_right_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero))
-        ((mul_comm u (π : ℂ)).trans hn)
+    have hsin : sin (π * u) ≠ 0 := sin_pi_mul_ne_zero <| mem_integerComplement_iff.mpr <| by
+      rintro ⟨n, rfl⟩
       have hd := Set.mem_iInter.mp hu.2 n
-      simp [he, not_le.mpr hδ] at hd
+      simp [not_le.mpr hδ] at hd
     have hmul : Continuous fun z : ℂ ↦ (π : ℂ) * z := continuous_const.mul continuous_id
     have hc := (continuous_cos.comp hmul).continuousAt (x := u)
     have hs := (continuous_sin.comp hmul).continuousAt (x := u)

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.LogDeriv
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
+public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 
 /-!
 # Logarithmic derivatives on left-hand Dirichlet contours
@@ -31,10 +34,26 @@ open scoped Real
 namespace DirichletCharacter
 
 open scoped Classical in
+private theorem digamma_reflected_parity_add {N : ℕ} (χ : DirichletCharacter ℂ N) (s : ℂ) :
+    let a : ℂ := if χ.Even then 0 else 1
+    digamma (1 - (s + a) / 2) + digamma ((1 - s + a) / 2) =
+      digamma ((1 - s) / 2) + digamma ((1 - s) / 2 + 1 / 2) := by
+  dsimp only
+  have h₁ : 1 - s / 2 = (1 - s) / 2 + 1 / 2 := by ring
+  have h₂ : 1 - (s + 1) / 2 = (1 - s) / 2 := by ring
+  have h₃ : (1 - s + 1) / 2 = (1 - s) / 2 + 1 / 2 := by ring
+  by_cases he : χ.Even
+  · simp only [ite_eq_left he, add_zero, h₁]
+    ac_rfl
+  · simp only [ite_eq_right he, h₂, h₃]
+
+open scoped Classical in
 /-- On `Re s ≤ 0`, away from the poles of the parity-shifted cotangent, a primitive nonprincipal
 `L(s, χ)` is nonzero. Its logarithmic derivative is expressed in terms of digamma and the
-logarithmic derivative of the inverse character, both evaluated at `1 - s`. -/
-theorem IsPrimitive.logDeriv_LFunction_eq_of_re_nonpos {N : ℕ} [NeZero N]
+logarithmic derivative of the inverse character, both evaluated at `1 - s`. Mathlib's reflection
+formula `Complex.digamma_one_sub` introduces the cotangent, and its duplication formula
+`Complex.digamma_two_mul` combines the two digamma terms. -/
+theorem IsPrimitive.LFunction_ne_zero_and_logDeriv_eq_of_re_nonpos {N : ℕ} [NeZero N]
     {χ : DirichletCharacter ℂ N} (hχ : χ.IsPrimitive) (hne : χ ≠ 1) {s : ℂ}
     (hs : s.re ≤ 0) (hu : ∀ n : ℤ, (s + (if χ.Even then 0 else 1 : ℂ)) / 2 ≠ n) :
     χ.LFunction s ≠ 0 ∧
@@ -54,10 +73,25 @@ theorem IsPrimitive.logDeriv_LFunction_eq_of_re_nonpos {N : ℕ} [NeZero N]
   have ht : 1 ≤ (1 - s).re := by simpa
   have hinv : χ⁻¹ ≠ 1 := by simpa using hne
   have hLt := (χ⁻¹).LFunction_ne_zero_of_one_le_re (.inl hinv) ht
-  have hf := TauCeti.LFunctions.logDeriv_dirichletData_entireCompletion_one_sub χ hχ (1 - s)
-  rw [sub_sub_cancel,
-    TauCeti.LFunctions.logDeriv_dirichletData_entireCompletion_eq_digamma χ hχ hne hL,
-    TauCeti.LFunctions.logDeriv_dirichletData_entireCompletion_eq_digamma χ⁻¹ hχ.inv hinv hLt,
+  have hN : N ≠ 1 := fun h ↦ hne (χ.level_one' h)
+  have hN₀ : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  obtain ⟨_, hΓs⟩ := χ.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hL
+  obtain ⟨hΛt, hΓt⟩ := χ⁻¹.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hLt
+  have heq : (fun z : ℂ ↦ χ.completedLFunction (1 - z)) =
+      fun z ↦ χ.rootNumber * ((N : ℂ) ^ (z - 1 / 2) * χ⁻¹.completedLFunction z) := by
+    funext z
+    simpa only [mul_assoc, mul_left_comm] using hχ.completedLFunction_one_sub z
+  have hf := congrArg (fun f : ℂ → ℂ ↦ logDeriv f (1 - s)) heq
+  rw [TauCeti.logDeriv_comp_const_sub, sub_sub_cancel,
+    logDeriv_const_mul _ _ (rootNumber_ne_zero hχ),
+    logDeriv_fun_mul _ (by simp [hN₀]) hΛt (by fun_prop (disch := exact Or.inl hN₀))
+      (differentiable_completedLFunction hinv _),
+    logDeriv_fun_comp (f := fun z : ℂ ↦ (N : ℂ) ^ z) (g := fun z : ℂ ↦ z - 1 / 2)
+      (by fun_prop (disch := exact Or.inl hN₀)) (by fun_prop),
+    logDeriv_const_cpow hN₀, deriv_sub_const, deriv_id'', mul_one, ← natCast_log,
+    χ.logDeriv_completedLFunction (.inr hN) (.inr hne) hL,
+    χ⁻¹.logDeriv_completedLFunction (.inr hN) (.inr hinv) hLt,
+    χ.logDeriv_gammaFactor_eq_digamma hΓs, χ⁻¹.logDeriv_gammaFactor_eq_digamma hΓt,
     even_inv_iff] at hf
   have htwo : 2 * ((1 - s) / 2) = 1 - s := by ring
   have hd := digamma_two_mul (s := (1 - s) / 2) (fun n hn ↦ by
@@ -66,25 +100,21 @@ theorem IsPrimitive.logDeriv_LFunction_eq_of_re_nonpos {N : ℕ} [NeZero N]
     simp at hn'
     linarith [Nat.cast_nonneg (α := ℝ) n])
   rw [htwo] at hd
-  have hadd : digamma (1 - (s + a) / 2) + digamma ((1 - s + a) / 2) =
-      digamma ((1 - s) / 2) + digamma ((1 - s) / 2 + 1 / 2) := by
-    have h₁ : 1 - s / 2 = (1 - s) / 2 + 1 / 2 := by ring
-    have h₂ : 1 - (s + 1) / 2 = (1 - s) / 2 := by ring
-    have h₃ : (1 - s + 1) / 2 = (1 - s) / 2 + 1 / 2 := by ring
-    by_cases he : χ.Even
-    · simp only [a, ite_eq_left he, add_zero, h₁]
-      ac_rfl
-    · simp only [a, ite_eq_right he, h₂, h₃]
   refine ⟨hL, ?_⟩
   have hr := digamma_one_sub hu
-  -- Duplication combines the two reflected gamma terms, independently of the parity.
-  dsimp only [a] at hadd
-  linear_combination hf + hd + (hr - hadd) / 2
+  have hadd := digamma_reflected_parity_add χ s
+  dsimp only at hadd
+  linear_combination -hf + hd + (hr - hadd) / 2
+
+end DirichletCharacter
+
+namespace TauCeti
 
 open scoped Classical in
 /-- On `Re s ≤ -1`, if `(s + a) / 2` is at least `δ` from every integer (where `a` is the
-parity), a primitive nonprincipal `L(s, χ)` is nonzero and its logarithmic derivative is
-bounded by `C log(N(‖s‖ + 2))`, uniformly in the conductor and character. -/
+parity), a primitive nonprincipal `L(s, χ)` is nonzero and the norm of its logarithmic derivative
+is bounded by `C log(N(‖s‖ + 2))`. The constant may depend on `δ`, but not on the conductor or
+character. -/
 theorem exists_norm_logDeriv_LFunction_le_of_re_le_neg_one {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N},
       χ.IsPrimitive → χ ≠ 1 → ∀ s : ℂ, s.re ≤ -1 →
@@ -102,11 +132,11 @@ theorem exists_norm_logDeriv_LFunction_le_of_re_le_neg_one {δ : ℝ} (hδ : 0 <
   have hu (n : ℤ) : u ≠ n := by
     intro h
     have hsep' : δ ≤ ‖u - n‖ := hsep n
-    simp only [h, sub_self, norm_zero] at hsep'
-    exact hδ.not_ge hsep'
-  obtain ⟨hL, he⟩ := hχ.logDeriv_LFunction_eq_of_re_nonpos hne (by linarith : s.re ≤ 0) hu
+    exact hδ.not_ge (by simpa only [h, sub_self, norm_zero] using hsep')
+  obtain ⟨hL, he⟩ := hχ.LFunction_ne_zero_and_logDeriv_eq_of_re_nonpos hne (by linarith) hu
   have ht : 2 ≤ (1 - s).re := by simp only [sub_re, one_re]; linarith
-  have hψ := norm_digamma_le_log_norm_add_const (by linarith : 1 ≤ (1 - s).re)
+  have hψ := norm_digamma_le_log_norm_add_const (by linarith : 0 ≤ (1 - s).re)
+    (by linarith [re_le_norm (1 - s)])
   have hlogψ : Real.log ‖(1 : ℂ) - s‖ ≤ Real.log (‖s‖ + 2) :=
     Real.log_le_log (by linarith [re_le_norm ((1 : ℂ) - s)])
       (by simpa using (norm_sub_le (1 : ℂ) s).trans (by simp; linarith))
@@ -141,9 +171,10 @@ theorem exists_norm_logDeriv_LFunction_le_of_re_le_neg_one {δ : ℝ} (hδ : 0 <
   rw [add_mul, one_mul, add_le_add_iff_left, div_mul_eq_mul_div, le_div_iff₀ hlog2]
   exact mul_le_mul_of_nonneg_left hlog hD
 
-/-- One absolute constant bounds `L′/L` on both types of left edge in a Dirichlet Perron
-contour: vertical edges with half-integer real part and horizontal edges with absolute
-height at least `1/2`, in the region `Re s ≤ -1`. These edges contain no zeros. -/
+/-- For every primitive nonprincipal Dirichlet character, the norm of `L′/L` is bounded
+by `C log(N(‖s‖ + 2))`, with the same absolute `C` on both types of left Perron edge:
+vertical edges with half-integer real part and horizontal edges with absolute height at least
+`1/2`, in the region `Re s ≤ -1`. The L-function has no zeros on these edges. -/
 theorem exists_norm_logDeriv_LFunction_le_on_left_edges :
     ∃ C : ℝ, 0 < C ∧ ∀ {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N},
       χ.IsPrimitive → χ ≠ 1 → ∀ s : ℂ, s.re ≤ -1 →
@@ -177,4 +208,4 @@ theorem exists_norm_logDeriv_LFunction_le_on_left_edges :
       abs_of_pos (by norm_num : (0 : ℝ) < 2)]
     linarith
 
-end DirichletCharacter
+end TauCeti
