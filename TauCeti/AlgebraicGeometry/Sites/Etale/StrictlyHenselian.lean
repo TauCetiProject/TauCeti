@@ -120,6 +120,7 @@ noncomputable def localClosedPointSheafFiberIso :
       (localClosedPointEtalePoint R).sheafToPresheafCompPresheafFiberIso
 
 /-- The sheaf comparison sends a global section to its germ at the closed point. -/
+@[simp]
 theorem localClosedPointSheafFiberIso_hom_app
     (F : Sheaf (smallEtaleTopology (Spec R)) A) :
     (localClosedPointSheafFiberIso R A).hom.app F =
