@@ -36,16 +36,17 @@ Let `V` be a module over a commutative ring `E` with a commuting action of a sem
 
 ## Base change
 
-Let `V` be a module over `E` with a commuting action of a field `C`, and `k` an extension of `C`.
-Then `E` acts on `k ⊗_C V` through `V` (`TauCeti.baseChangeToModuleEnd`, the module structure
-`TauCeti.baseChangeModule`), commuting with `k`, and for `a ∈ k` and `V` free over `E`
+Let `V` be a module over `E` with a commuting action of a commutative ring `C`, and `k` a
+commutative `C`-algebra. Then `E` acts on `k ⊗_C V` through `V` (`TauCeti.baseChangeToModuleEnd`,
+the module structure `TauCeti.baseChangeModule`), commuting with `k`, and for `a ∈ k`, `k` free
+over `C` and `V` free over `E`
 
 `det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)`
 
 (`TauCeti.smulDet_baseChange`). In the basis `κ_i ⊗ β_j` of `k ⊗_C V` over `E`
 (`TauCeti.baseChangeBasis`) the matrix of `a` is the block matrix whose blocks are the matrices of
 the entries of the matrix of multiplication by `a` on `k`; these commute, so Silvester's theorem
-(Mathlib's `Matrix.det_det`) computes its determinant. If `k` has infinite degree over `C` or `V`
+(Mathlib's `Matrix.det_det`) computes its determinant. If `k` has infinite rank over `C` or `V`
 has infinite rank over `E`, both sides are the junk value `1`.
 -/
 
@@ -145,7 +146,7 @@ theorem smulDet_eq_symm_apply_of_map_smul {V' : Type*} [AddCommGroup V'] [Module
 
 section BaseChange
 
-variable (C k E V : Type*) [Field C] [Field k] [Algebra C k] [CommRing E]
+variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [CommRing E]
   [AddCommGroup V] [Module E V] [Module C V] [SMulCommClass E C V]
 
 /-- `E` acts on `k ⊗_C V` through `V`: `c (x ⊗ v) = x ⊗ c v`. This is the action of `E` on `V`
@@ -234,8 +235,8 @@ theorem baseChangeBasis_repr_tmul {ι n : Type*} (κ : Module.Basis ι C k)
   classical
   simp [baseChangeBasis]
 
-private theorem smulDet_baseChange_of_finite [Module.Finite C k] [Module.Free E V]
-    [Module.Finite E V] (a : k) :
+private theorem smulDet_baseChange_of_finite [Module.Free C k] [Module.Finite C k]
+    [Module.Free E V] [Module.Finite E V] (a : k) :
     smulDet E k (k ⊗[C] V) a = smulDet E C V (Algebra.norm C a) := by
   classical
   have : SMulCommClass k E (k ⊗[C] V) := .symm E k _
@@ -258,14 +259,17 @@ private theorem smulDet_baseChange_of_finite [Module.Finite C k] [Module.Free E 
   simp [← hf, LinearMap.toMatrix_apply, Algebra.leftMulMatrix_eq_repr_mul]
 
 /-- **Base change of the determinant of a scalar action.** For `a ∈ k`,
-`det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)`. If `k` has infinite degree over `C` or `V` has
-infinite rank over `E`, both sides are the junk value `1`. -/
-theorem smulDet_baseChange [Module.Free E V] (a : k) :
+`det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)` for `k` free over `C` and `V` free over `E`. If `k`
+has infinite rank over `C` or `V` has infinite rank over `E`, both sides are the junk value `1`. -/
+theorem smulDet_baseChange [Module.Free C k] [Module.Free E V] (a : k) :
     smulDet E k (k ⊗[C] V) a = smulDet E C V (Algebra.norm C a) := by
   by_cases h : Module.Finite C k ∧ Module.Finite E V
   · obtain ⟨_, _⟩ := h
     exact smulDet_baseChange_of_finite a
   nontriviality E
+  rcases subsingleton_or_nontrivial k with _ | _
+  · -- If `k = 0`, then `a = 1`.
+    rw [Subsingleton.elim a 1, map_one, map_one, map_one]
   have : SMulCommClass k E (k ⊗[C] V) := .symm E k _
   have : SMulCommClass C E V := .symm E C V
   let κ := Module.Free.chooseBasis C k
