@@ -77,6 +77,22 @@ theorem mem_formEigenspace_energy_of_isMinOn_orthogonal_span (hs : s.Finite)
     (mem_unitConstraint.1 hu).1 heig hw
   simp only [map_add, inner_add_right, mul_add, hspan, hsub]
 
+private theorem mem_formEigenspace_energy_of_successive_minima {u : ℕ → V}
+    (hon : Orthonormal 𝕜 (P.inclusion ∘ u))
+    (hmin : ∀ n, IsMinOn P.energy (P.unitConstraint (span 𝕜 ((P.inclusion ∘ u) '' Iio n))ᗮ) (u n))
+    (n : ℕ) : u n ∈ P.formEigenspace (P.energy (u n)) := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    refine P.mem_formEigenspace_energy_of_isMinOn_orthogonal_span ((finite_Iio n).image u)
+      ?_ ?_ ?_
+    · rintro _ ⟨i, hi, rfl⟩
+      exact ⟨_, ih i hi⟩
+    · refine mem_unitConstraint.2 ⟨?_, hon.1 n⟩
+      refine (mem_orthogonalBilin_span (B := innerₛₗ 𝕜)).2 ?_
+      rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
+      exact hon.inner_eq_zero (ne_of_lt hi)
+    · simpa only [image_comp] using hmin n
+
 end FiniteSpan
 
 section Construction
@@ -207,9 +223,9 @@ variable [CompleteSpace V]
 /-- A sequence of successive variational eigenvectors with unit orthonormal images spans
 a dense subspace of the form domain. -/
 theorem dense_span_of_successive_minima {u : ℕ → V} (hon : Orthonormal 𝕜 (P.inclusion ∘ u))
-    (heig : ∀ n, u n ∈ P.formEigenspace (P.energy (u n)))
     (hmin : ∀ n, IsMinOn P.energy (P.unitConstraint (span 𝕜 ((P.inclusion ∘ u) '' Iio n))ᗮ) (u n)) :
     Dense (span 𝕜 (range u) : Set V) := by
+  have heig := P.mem_formEigenspace_energy_of_successive_minima hon hmin
   obtain ⟨c, hc, ω, hcoer⟩ := P.exists_mul_norm_sq_le_energy_add
   let a := CoerciveHermitianForm.ofSemibounded P.form P.inclusion P.hermitian hc
     (fun v ↦ by simpa only [← P.energy_def v] using hcoer v) ω le_rfl
@@ -262,7 +278,7 @@ theorem exists_ordered_eigenbasis [CompleteSpace H] (hH : ¬ FiniteDimensional �
       ∀ n, u n ∈ P.unitConstraint (span 𝕜 ((P.inclusion ∘ u) '' Iio n))ᗮ ∧
         IsMinOn P.energy (P.unitConstraint (span 𝕜 ((P.inclusion ∘ u) '' Iio n))ᗮ) (u n) := by
   obtain ⟨u, hon, hmono, heig, hmin⟩ := P.exists_successive_minimizers hH
-  have hd := P.dense_span_of_successive_minima hon heig (fun n ↦ (hmin n).2)
+  have hd := P.dense_span_of_successive_minima hon (fun n ↦ (hmin n).2)
   have hJ := P.denseRange.dense_span_range_comp (f := P.inclusion.toLinearMap)
     P.inclusion.continuous hd
   have htop : ⊤ ≤ (span 𝕜 (range (P.inclusion ∘ u))).topologicalClosure := by
