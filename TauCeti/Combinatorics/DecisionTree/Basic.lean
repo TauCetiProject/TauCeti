@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Piecewise
 import Mathlib.Order.Lattice.Nat
 
 /-!
@@ -25,10 +26,14 @@ exactly when `f` is constant. A variable may be queried twice on a path.
 * `TauCeti.DecisionTree n`: decision trees on `n` Boolean variables.
 * `TauCeti.DecisionTree.eval`: the output of a tree on an input.
 * `TauCeti.DecisionTree.depth`: the largest number of queries on a path from the root to a leaf.
+* `TauCeti.DecisionTree.queryList l x₀ k`: the tree that queries the variables of the list `l`
+  and then continues with a tree `k y` chosen from the answers.
 * `TauCeti.decisionTreeDepth f`: the least depth `D(f)` of a tree that computes `f`.
 
 ## Main results
 
+* `TauCeti.DecisionTree.eval_queryList`, `TauCeti.DecisionTree.depth_queryList_le`: the output
+  and the depth of `queryList l x₀ k`.
 * `TauCeti.DecisionTree.exists_eval_eq_and_depth_eq`: every Boolean function on `n` variables is
   computed by a tree of depth `n`.
 * `TauCeti.decisionTreeDepth_le_iff`: `D(f) ≤ d` exactly when a tree of depth at most `d`
@@ -69,7 +74,7 @@ def eval : DecisionTree n → (Fin n → Bool) → Bool
   | leaf b, _ => b
   | node i t₀ t₁, x => if x i then t₁.eval x else t₀.eval x
 
-/-- The depth of a decision tree: the largest number of nodes on a path from the root to a
+/-- The depth of a decision tree: the largest number of query nodes on a path from the root to a
 leaf, including paths that no input follows. -/
 def depth : DecisionTree n → ℕ
   | leaf _ => 0
@@ -102,43 +107,76 @@ theorem depth_node (i : Fin n) (t₀ t₁ : DecisionTree n) :
 theorem depth_eq_zero_iff {T : DecisionTree n} : T.depth = 0 ↔ ∃ b, T = leaf b := by
   cases T <;> simp
 
-/-- The tree that queries the variables of `l` in order, starting from the partial input `x₀`,
-and puts at each leaf the value of `f` at `x₀` updated by the answers on the path. -/
-private def queryList (f : (Fin n → Bool) → Bool) :
-    List (Fin n) → (Fin n → Bool) → DecisionTree n
-  | [], x₀ => leaf (f x₀)
-  | i :: l, x₀ =>
-    node i (queryList f l (Function.update x₀ i false)) (queryList f l (Function.update x₀ i true))
+/-- The tree that queries the variables of `l` in order, starting from the input `x₀`, and then
+continues with the tree `k y`, where `y` is `x₀` updated by the answers on the path. -/
+def queryList : List (Fin n) → (Fin n → Bool) → ((Fin n → Bool) → DecisionTree n) →
+    DecisionTree n
+  | [], x₀, k => k x₀
+  | i :: l, x₀, k =>
+    node i (queryList l (Function.update x₀ i false) k)
+      (queryList l (Function.update x₀ i true) k)
 
-private theorem eval_queryList (f : (Fin n → Bool) → Bool) (l : List (Fin n))
-    (x₀ x : Fin n → Bool) :
-    (queryList f l x₀).eval x = f fun j => if j ∈ l then x j else x₀ j := by
+/-- With no variables left to query, `queryList` is the continuation at the current input. -/
+@[simp]
+theorem queryList_nil (x₀ : Fin n → Bool) (k : (Fin n → Bool) → DecisionTree n) :
+    queryList [] x₀ k = k x₀ := by
+  rw [queryList]
+
+/-- `queryList (i :: l) x₀ k` queries `i`, records the answer in `x₀`, and continues with the
+queries of `l`. -/
+@[simp]
+theorem queryList_cons (i : Fin n) (l : List (Fin n)) (x₀ : Fin n → Bool)
+    (k : (Fin n → Bool) → DecisionTree n) :
+    queryList (i :: l) x₀ k =
+      node i (queryList l (Function.update x₀ i false) k)
+        (queryList l (Function.update x₀ i true) k) := by
+  rw [queryList]
+
+/-- On the input `x`, the tree `queryList l x₀ k` gives the output of `k y` at `x`, where `y`
+agrees with `x` on `l` and with `x₀` elsewhere. -/
+@[simp]
+theorem eval_queryList (l : List (Fin n)) (x₀ : Fin n → Bool)
+    (k : (Fin n → Bool) → DecisionTree n) (x : Fin n → Bool) :
+    (queryList l x₀ k).eval x = (k (l.toFinset.piecewise x x₀)).eval x := by
   induction l generalizing x₀ with
-  | nil => simp [queryList]
+  | nil => rw [queryList_nil, List.toFinset_nil, Finset.piecewise_empty]
   | cons i l ih =>
-    have key : (fun j => if j ∈ l then x j else Function.update x₀ i (x i) j) =
-        fun j => if j ∈ i :: l then x j else x₀ j := by
-      ext j
-      by_cases hj : j = i
-      · subst hj
-        simp
-      · simp [hj]
-    rw [← key]
-    cases hx : x i <;> simp [queryList, ih, hx]
+    rw [List.toFinset_cons, Finset.piecewise_insert, Finset.update_piecewise,
+      Function.update_eq_self, ← ih]
+    cases hx : x i <;> simp [hx]
 
-private theorem depth_queryList (f : (Fin n → Bool) → Bool) (l : List (Fin n))
-    (x₀ : Fin n → Bool) : (queryList f l x₀).depth = l.length := by
+/-- If every continuation `k y` has depth at most `d`, then `queryList l x₀ k` has depth at most
+the length of `l` plus `d`. -/
+theorem depth_queryList_le (l : List (Fin n)) (x₀ : Fin n → Bool)
+    {k : (Fin n → Bool) → DecisionTree n} {d : ℕ} (hk : ∀ y, (k y).depth ≤ d) :
+    (queryList l x₀ k).depth ≤ l.length + d := by
   induction l generalizing x₀ with
-  | nil => simp [queryList]
-  | cons i l ih => simp [queryList, ih]
+  | nil => simpa using hk x₀
+  | cons i l ih =>
+    rw [queryList_cons, depth_node, List.length_cons, Nat.add_right_comm]
+    exact Nat.add_le_add_right (max_le (ih _) (ih _)) 1
+
+/-- If every continuation `k y` has depth `d`, then `queryList l x₀ k` has depth the length of
+`l` plus `d`. -/
+theorem depth_queryList (l : List (Fin n)) (x₀ : Fin n → Bool)
+    {k : (Fin n → Bool) → DecisionTree n} {d : ℕ} (hk : ∀ y, (k y).depth = d) :
+    (queryList l x₀ k).depth = l.length + d := by
+  induction l generalizing x₀ with
+  | nil => simpa using hk x₀
+  | cons i l ih =>
+    rw [queryList_cons, depth_node, ih, ih, max_self, List.length_cons, Nat.add_right_comm]
 
 /-- Every Boolean function on `n` variables is computed by a decision tree of depth `n`: the tree
 that queries all variables in order. -/
 theorem exists_eval_eq_and_depth_eq (f : (Fin n → Bool) → Bool) :
     ∃ T : DecisionTree n, T.eval = f ∧ T.depth = n := by
-  refine ⟨queryList f (List.finRange n) fun _ => false, ?_, by simp [depth_queryList]⟩
-  ext x
-  simp [eval_queryList]
+  refine ⟨queryList (List.finRange n) (fun _ => false) fun y => leaf (f y), ?_, ?_⟩
+  · ext x
+    rw [eval_queryList, eval_leaf]
+    congr 1
+    ext j
+    exact Finset.piecewise_eq_of_mem _ _ _ (List.mem_toFinset.2 (List.mem_finRange j))
+  · simpa using depth_queryList (List.finRange n) (fun _ => false) fun y => depth_leaf (f y)
 
 end DecisionTree
 
@@ -157,9 +195,10 @@ theorem decisionTreeDepth_le_iff {f : (Fin n → Bool) → Bool} {d : ℕ} :
   have hne : {d | ∃ T : DecisionTree n, T.eval = f ∧ T.depth ≤ d}.Nonempty :=
     let ⟨T, hT, hd⟩ := exists_eval_eq_and_depth_eq f
     ⟨n, T, hT, hd.le⟩
-  refine ⟨fun h => ?_, fun h => Nat.sInf_le h⟩
-  obtain ⟨T, hT, hd⟩ := Nat.sInf_mem hne
-  exact ⟨T, hT, hd.trans h⟩
+  have hIci := Nat.eq_Ici_of_nonempty_of_upward_closed hne
+    fun _ _ h ⟨T, hT, hd⟩ => ⟨T, hT, hd.trans h⟩
+  rw [decisionTreeDepth, ← Set.mem_Ici, ← hIci]
+  exact Iff.rfl
 
 /-- The decision-tree complexity of the function that a tree computes is at most the depth of
 the tree. -/
