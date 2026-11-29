@@ -19,6 +19,8 @@ are the bounds that keep the eigenvalues `1` and `-1` away from the exponential 
 
 * `Complex.eq_zero_of_exp_eq_one_of_norm_lt`: `exp ν = 1` and `‖ν‖ < 2π` imply `ν = 0`.
 * `Complex.pi_le_norm_of_exp_eq_neg_one`: `exp ν = -1` implies `π ≤ ‖ν‖`.
+* `TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo`: the small-norm result excludes `1` for positive
+  angles less than `2π`.
 -/
 
 public section
@@ -53,3 +55,21 @@ theorem pi_le_norm_of_exp_eq_neg_one {ν : ℂ} (hν : exp ν = -1) : Real.pi �
   nlinarith [Real.pi_pos]
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+open scoped Real
+
+/-- For `0 < θ < 2π`, the point `exp (θ i)` is not `1`. -/
+theorem exp_ofReal_mul_I_ne_one_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
+    exp (θ * I) ≠ 1 := by
+  obtain ⟨hθ₀, hθ₂π⟩ := Set.mem_Ioo.mp hθ
+  intro hexp
+  have hnorm : ‖(θ : ℂ) * I‖ < 2 * π := by
+    simpa only [norm_mul, norm_real, Real.norm_of_nonneg hθ₀.le, norm_I, mul_one] using hθ₂π
+  have him := congrArg im (eq_zero_of_exp_eq_one_of_norm_lt hexp hnorm)
+  simp only [mul_I_im, ofReal_re, zero_im] at him
+  exact hθ₀.ne' him
+
+end TauCeti
