@@ -59,6 +59,10 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.det_blockDiagonal'`: `(blockDiagonal' M).det = ∏ i, (M i).det`.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
+* `Matrix.submatrix_blockDiagonal_same`: extracting a diagonal block of `blockDiagonal M` as a
+  principal submatrix recovers `M k`.
+* `Matrix.blockDiagonal_finsupp_sum`: blockwise decomposition of the finitely supported quadratic
+  form of `blockDiagonal M`.
 * `Matrix.BlockTriangular.toSquareBlock_mul`: on a diagonal block, the product of block
   triangular matrices is the product of their blocks.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
@@ -164,6 +168,72 @@ public theorem submatrix_blockDiagonal_mul_mul_blockDiagonal {n ι R : Type*} [F
   ext a b
   simp [Matrix.mul_apply, blockDiagonal_apply, Fintype.sum_prod_type, Finset.sum_mul, ite_mul,
     mul_ite]
+
+/-- Extracting the `k`-th diagonal block of `Matrix.blockDiagonal M` as a principal submatrix
+recovers `M k`. -/
+@[simp]
+public theorem submatrix_blockDiagonal_same {n o R : Type*} [Zero R] [DecidableEq o]
+    (M : o → Matrix n n R) (k : o) :
+    (blockDiagonal M).submatrix (·, k) (·, k) = M k := by
+  ext i j
+  simp [blockDiagonal_apply]
+
+/-- Blockwise decomposition of the finitely supported quadratic form of `Matrix.blockDiagonal M`:
+a quadratic form in `Matrix.blockDiagonal M` splits as the sum over active block indices `k` of
+the quadratic form of `M k` on the `k`-th fiber `x.comapDomain (·, k)`. -/
+public theorem blockDiagonal_finsupp_sum {n o R : Type*} [NonUnitalNonAssocSemiring R]
+    [Star R] [DecidableEq o] (M : o → Matrix n n R) (x : n × o →₀ R) :
+    (x.sum fun ⟨i, k⟩ xi ↦ x.sum fun ⟨j, k'⟩ xj ↦
+        star xi * blockDiagonal M (i, k) (j, k') * xj) =
+      ∑ k ∈ x.support.image Prod.snd,
+        let xk : n →₀ R :=
+          x.comapDomain (·, k) (Function.Injective.injOn fun _ _ h ↦ (Prod.ext_iff.1 h).1)
+        xk.sum fun i xi ↦ xk.sum fun j xj ↦ star xi * M k i j * xj := by
+  classical
+  let xk (k : o) : n →₀ R :=
+    x.comapDomain (·, k) (Function.Injective.injOn fun _ _ h ↦ (Prod.ext_iff.1 h).1)
+  have hxk_term (k : o) :
+      ((xk k).sum fun i xi ↦ (xk k).sum fun j xj ↦ star xi * M k i j * xj) =
+        ∑ p ∈ x.support with p.2 = k, ∑ q ∈ x.support with q.2 = k,
+          star (x p) * M k p.1 q.1 * x q := by
+    have hinner (i : n) :
+        ((xk k).sum fun j xj ↦ star (xk k i) * M k i j * xj) =
+          ∑ q ∈ x.support with q.2 = k, star (x (i, k)) * M k i q.1 * x q := by
+      rw [Finsupp.sum]
+      refine Finset.sum_bij (fun j _ ↦ (j, k)) (fun j hj ↦ ?_)
+        (fun _ _ _ _ h' ↦ (Prod.ext_iff.1 h').1) (fun q hq ↦ ?_) (fun j _ ↦ rfl)
+      · simpa [xk] using hj
+      · simp only [Finset.mem_filter, Finsupp.mem_support_iff, ne_eq] at hq
+        have hqk : (q.1, k) = q := Prod.ext rfl hq.2.symm
+        exact ⟨q.1, by simpa [xk, hqk] using hq.1, hqk⟩
+    rw [Finsupp.sum]
+    refine Finset.sum_bij (fun i _ ↦ (i, k)) (fun i hi ↦ ?_)
+      (fun _ _ _ _ h' ↦ (Prod.ext_iff.1 h').1) (fun p hp ↦ ?_) (fun i _ ↦ hinner i)
+    · simpa [xk] using hi
+    · simp only [Finset.mem_filter, Finsupp.mem_support_iff, ne_eq] at hp
+      have hpk : (p.1, k) = p := Prod.ext rfl hp.2.symm
+      exact ⟨p.1, by simpa [xk, hpk] using hp.1, hpk⟩
+  conv_lhs => rw [Finsupp.sum]
+  rw [← Finset.sum_fiberwise_of_maps_to (t := x.support.image Prod.snd)
+    (g := Prod.snd) (fun _ hp ↦ Finset.mem_image_of_mem _ hp)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  dsimp only
+  rw [hxk_term k]
+  refine Finset.sum_congr rfl fun ⟨i, k'⟩ hp ↦ ?_
+  have hpk : k' = k := (Finset.mem_filter.1 hp).2
+  subst hpk
+  dsimp only [Finsupp.sum]
+  rw [← Finset.sum_filter_add_sum_filter_not x.support (fun q ↦ q.2 = k')]
+  have hzero : (∑ q ∈ x.support with ¬q.2 = k',
+      star (x (i, k')) * blockDiagonal M (i, k') (q.1, q.2) * x q) = 0 :=
+    Finset.sum_eq_zero fun ⟨j, k''⟩ hq ↦ by
+      have hqk : k' ≠ k'' := Ne.symm (Finset.mem_filter.1 hq).2
+      simp [blockDiagonal_apply, hqk]
+  rw [hzero, add_zero]
+  refine Finset.sum_congr rfl fun ⟨j, k''⟩ hq ↦ ?_
+  have hqk : k'' = k' := (Finset.mem_filter.1 hq).2
+  subst hqk
+  simp [blockDiagonal_apply]
 
 /-- Restricting to a square block commutes with any entrywise map. -/
 @[simp]

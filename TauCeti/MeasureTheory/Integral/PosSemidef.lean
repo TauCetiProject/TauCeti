@@ -40,6 +40,26 @@ namespace TauCeti
 open Matrix MeasureTheory
 open scoped ComplexOrder MatrixOrder
 
+private theorem integrable_dotProduct_mulVec {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Fintype ι] [RCLike 𝕜] {M : α → Matrix ι ι 𝕜}
+    (hint : ∀ i j, Integrable (fun x => M x i j) μ) (c : ι → 𝕜) :
+    Integrable (fun x => star c ⬝ᵥ (M x *ᵥ c)) μ := by
+  simp only [dotProduct, Matrix.mulVec]
+  exact integrable_finsetSum _ fun i _ =>
+    (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)).const_mul _
+
+private theorem dotProduct_of_integral_mulVec {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Fintype ι] [RCLike 𝕜] {M : α → Matrix ι ι 𝕜}
+    (hint : ∀ i j, Integrable (fun x => M x i j) μ) (c : ι → 𝕜) :
+    star c ⬝ᵥ ((Matrix.of fun i j => ∫ x, M x i j ∂μ) *ᵥ c) =
+      ∫ x, star c ⬝ᵥ (M x *ᵥ c) ∂μ := by
+  simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
+  rw [integral_finsetSum _ fun i _ =>
+    (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)).const_mul _]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_const_mul, integral_finsetSum _ fun j _ => (hint i j).mul_const (c j)]
+  simp only [integral_mul_const]
+
 /-- The **entrywise integral of positive-semidefinite matrices** is positive semidefinite: if
 `M x` is positive semidefinite for almost every `x` and every entry of `M` is integrable, then the
 matrix of entrywise integrals is positive semidefinite. -/
@@ -52,15 +72,7 @@ theorem posSemidef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Meas
   · refine Matrix.IsHermitian.ext fun i j => ?_
     rw [Matrix.of_apply, Matrix.of_apply, RCLike.star_def, ← integral_conj]
     exact integral_congr_ae (hM.mono fun x hx => hx.isHermitian.apply i j)
-  · have hquad : star c ⬝ᵥ ((Matrix.of fun i j => ∫ x, M x i j ∂μ) *ᵥ c) =
-        ∫ x, star c ⬝ᵥ (M x *ᵥ c) ∂μ := by
-      simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
-      rw [integral_finsetSum _ fun i _ =>
-        (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)).const_mul _]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [integral_const_mul, integral_finsetSum _ fun j _ => (hint i j).mul_const (c j)]
-      simp only [integral_mul_const]
-    rw [hquad]
+  · rw [dotProduct_of_integral_mulVec hint c]
     exact integral_nonneg_of_ae (hM.mono fun x hx => hx.dotProduct_mulVec_nonneg c)
 
 /-- The **entrywise integral of positive-definite matrices** under a nonzero measure is positive
@@ -73,18 +85,7 @@ theorem posDef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure 
   have := Fintype.ofFinite ι
   refine Matrix.PosDef.of_dotProduct_mulVec_pos
     (posSemidef_integral (hM.mono fun _ h ↦ h.posSemidef) hint).isHermitian fun c hc ↦ ?_
-  have hquad : star c ⬝ᵥ ((Matrix.of fun i j => ∫ x, M x i j ∂μ) *ᵥ c) =
-      ∫ x, star c ⬝ᵥ (M x *ᵥ c) ∂μ := by
-    simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
-    rw [integral_finsetSum _ fun i _ =>
-      (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)).const_mul _]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_const_mul, integral_finsetSum _ fun j _ => (hint i j).mul_const (c j)]
-    simp only [integral_mul_const]
-  have hquad_int : Integrable (fun x => star c ⬝ᵥ (M x *ᵥ c)) μ := by
-    simp only [dotProduct, Matrix.mulVec]
-    exact integrable_finsetSum _ fun i _ =>
-      (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)).const_mul _
+  have hquad_int := integrable_dotProduct_mulVec hint c
   have hpos_ae : ∀ᵐ x ∂μ, 0 < RCLike.re (star c ⬝ᵥ (M x *ᵥ c)) :=
     hM.mono fun _ hx ↦ (RCLike.pos_iff.1 (hx.dotProduct_mulVec_pos hc)).1
   have him_ae : ∀ᵐ x ∂μ, RCLike.im (star c ⬝ᵥ (M x *ᵥ c)) = 0 :=
@@ -109,7 +110,7 @@ theorem posDef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure 
   have him_zero : RCLike.im (∫ x, star c ⬝ᵥ (M x *ᵥ c) ∂μ) = 0 := by
     rw [← RCLike.imCLM_apply, ← RCLike.imCLM.integral_comp_comm hquad_int]
     exact integral_eq_zero_of_ae him_ae
-  rw [hquad]
+  rw [dotProduct_of_integral_mulVec hint c]
   exact RCLike.pos_iff.2 ⟨hre_pos, him_zero⟩
 
 /-- Entrywise expectation preserves the Hermitian property. -/

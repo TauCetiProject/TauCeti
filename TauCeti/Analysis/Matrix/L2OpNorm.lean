@@ -64,11 +64,10 @@ rather than restricting scalars, so that no algebra diamond arises.
   its `ℓ²` operator norm.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁`: the `ℓ²` operator norm of a block-diagonal matrix
   `fromBlocks A 0 0 B` is `max ‖A‖ ‖B‖`.
-* `Matrix.toEuclideanLin_fromBlocks_zero_diagonal`, `Matrix.toEuclideanLin_hermitianDilation`:
-  conjugation of the Euclidean operator of `fromBlocks 0 A Aᴴ 0` / `A.hermitianDilation` to
-  `LinearMap.hermitianDilation A.toEuclideanLin`.
-* `Matrix.l2_opNorm_fromBlocks_zero_diagonal`, `Matrix.l2_opNorm_hermitianDilation`: the
-  Hermitian dilation `fromBlocks 0 A Aᴴ 0` has the same `ℓ²` operator norm as `A`.
+* `Matrix.toEuclideanLin_hermitianDilation`: conjugation of the Euclidean operator of
+  `A.hermitianDilation` to `LinearMap.hermitianDilation A.toEuclideanLin`.
+* `Matrix.l2_opNorm_hermitianDilation`: the Hermitian dilation `A.hermitianDilation` has the
+  same `ℓ²` operator norm as `A`.
 * `Matrix.l2_opNorm_map_ofReal`: a real, possibly rectangular, matrix has the same `ℓ²` operator
   norm as a complex matrix.
 * `Matrix.sum_norm_sq_mulVec_le` and `Matrix.l2_opNorm_sq_le_iff`: the operator norm through
@@ -497,59 +496,6 @@ variable {n 𝕜 : Type*} [RCLike 𝕜]
 
 open scoped Matrix.Norms.L2Operator
 
-/-- Under `TauCeti.euclideanSumProdEquiv`, the Euclidean linear map of `fromBlocks 0 A Aᴴ 0`
-is conjugate to `LinearMap.hermitianDilation A.toEuclideanLin`. -/
-theorem toEuclideanLin_fromBlocks_zero_diagonal {m p : Type*} [Fintype m] [Fintype p]
-    [DecidableEq m] [DecidableEq p] (A : Matrix m p 𝕜) :
-    (fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0).toEuclideanLin =
-      (TauCeti.euclideanSumProdEquiv m p 𝕜).symm.toLinearEquiv.toLinearMap ∘ₗ
-        A.toEuclideanLin.hermitianDilation ∘ₗ
-        (TauCeti.euclideanSumProdEquiv m p 𝕜).toLinearEquiv.toLinearMap := by
-  refine LinearMap.ext fun v ↦ ?_
-  have hv : v.ofLp = Sum.elim (v.ofLp ∘ Sum.inl) (v.ofLp ∘ Sum.inr) := by
-    ext k; cases k <;> rfl
-  apply WithLp.ofLp_injective 2
-  ext k
-  cases k with
-  | inl i =>
-    simp only [toLpLin_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv, LinearMap.hermitianDilation_apply,
-      TauCeti.euclideanSumProdEquiv_apply, TauCeti.euclideanSumProdEquiv_symm_apply]
-    conv_lhs => rw [hv, fromBlocks_mulVec]
-    simp
-  | inr j =>
-    have hadj : (A.toEuclideanLin.adjoint (WithLp.toLp 2 (v.ofLp ∘ Sum.inl))).ofLp j =
-        (Aᴴ *ᵥ (v.ofLp ∘ Sum.inl)) j := by
-      simp [← toEuclideanLin_conjTranspose_eq_adjoint, toLpLin_apply]
-    simp only [toLpLin_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv, LinearMap.hermitianDilation_apply,
-      TauCeti.euclideanSumProdEquiv_apply, TauCeti.euclideanSumProdEquiv_symm_apply]
-    conv_lhs => rw [hv, fromBlocks_mulVec]
-    simpa using hadj.symm
-
-/-- The Hermitian dilation `fromBlocks 0 A Aᴴ 0` of a rectangular matrix `A` has the same `ℓ²`
-operator norm as `A`. -/
-@[simp]
-theorem l2_opNorm_fromBlocks_zero_diagonal {m p : Type*} [Fintype m] [Fintype p]
-    [DecidableEq m] [DecidableEq p] (A : Matrix m p 𝕜) :
-    ‖fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0‖ = ‖A‖ := by
-  let e := TauCeti.euclideanSumProdEquiv m p 𝕜
-  have hD_eq : (fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0).toEuclideanLin.toContinuousLinearMap =
-      ((e.symm : _ →L[𝕜] _).comp
-        A.toEuclideanLin.hermitianDilation.toContinuousLinearMap).comp (e : _ →L[𝕜] _) :=
-    ContinuousLinearMap.ext fun v ↦
-      congrFun (congrArg DFunLike.coe (toEuclideanLin_fromBlocks_zero_diagonal A)) v
-  calc
-    ‖fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0‖
-        = ‖(fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0).toEuclideanLin.toContinuousLinearMap‖ := by
-      rw [l2_opNorm_def (fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0), LinearEquiv.trans_apply]
-    _ = ‖A.toEuclideanLin.hermitianDilation.toContinuousLinearMap‖ := by
-      rw [hD_eq, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
-        ContinuousLinearMap.opNorm_linearIsometryEquiv_comp]
-    _ = ‖A.toEuclideanLin.toContinuousLinearMap‖ :=
-      LinearMap.norm_toContinuousLinearMap_hermitianDilation _
-    _ = ‖A‖ := by rw [l2_opNorm_def A, LinearEquiv.trans_apply]
-
 /-- The Hermitian dilation `fromBlocks 0 A Aᴴ 0` of a rectangular matrix `A : Matrix m p 𝕜`. -/
 noncomputable def hermitianDilation {m p : Type*} (A : Matrix m p 𝕜) :
     Matrix (m ⊕ p) (m ⊕ p) 𝕜 :=
@@ -625,15 +571,50 @@ theorem toEuclideanLin_hermitianDilation {m p : Type*} [Fintype m] [Fintype p]
     A.hermitianDilation.toEuclideanLin =
       (TauCeti.euclideanSumProdEquiv m p 𝕜).symm.toLinearEquiv.toLinearMap ∘ₗ
         A.toEuclideanLin.hermitianDilation ∘ₗ
-        (TauCeti.euclideanSumProdEquiv m p 𝕜).toLinearEquiv.toLinearMap :=
-  A.toEuclideanLin_fromBlocks_zero_diagonal
+        (TauCeti.euclideanSumProdEquiv m p 𝕜).toLinearEquiv.toLinearMap := by
+  refine LinearMap.ext fun v ↦ ?_
+  have hv : v.ofLp = Sum.elim (v.ofLp ∘ Sum.inl) (v.ofLp ∘ Sum.inr) := by
+    ext k; cases k <;> rfl
+  apply WithLp.ofLp_injective 2
+  ext k
+  cases k with
+  | inl i =>
+    simp only [toLpLin_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv, LinearMap.hermitianDilation_apply,
+      TauCeti.euclideanSumProdEquiv_apply, TauCeti.euclideanSumProdEquiv_symm_apply]
+    conv_lhs => rw [hv, hermitianDilation_def, fromBlocks_mulVec]
+    simp
+  | inr j =>
+    have hadj : (A.toEuclideanLin.adjoint (WithLp.toLp 2 (v.ofLp ∘ Sum.inl))).ofLp j =
+        (Aᴴ *ᵥ (v.ofLp ∘ Sum.inl)) j := by
+      simp [← toEuclideanLin_conjTranspose_eq_adjoint, toLpLin_apply]
+    simp only [toLpLin_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv, LinearMap.hermitianDilation_apply,
+      TauCeti.euclideanSumProdEquiv_apply, TauCeti.euclideanSumProdEquiv_symm_apply]
+    conv_lhs => rw [hv, hermitianDilation_def, fromBlocks_mulVec]
+    simpa using hadj.symm
 
 /-- The `ℓ²` operator norm of `A.hermitianDilation` equals `‖A‖`. -/
 @[simp]
 theorem l2_opNorm_hermitianDilation {m p : Type*} [Fintype m] [Fintype p]
     [DecidableEq m] [DecidableEq p] (A : Matrix m p 𝕜) :
-    ‖A.hermitianDilation‖ = ‖A‖ :=
-  A.l2_opNorm_fromBlocks_zero_diagonal
+    ‖A.hermitianDilation‖ = ‖A‖ := by
+  let e := TauCeti.euclideanSumProdEquiv m p 𝕜
+  have hD_eq : A.hermitianDilation.toEuclideanLin.toContinuousLinearMap =
+      ((e.symm : _ →L[𝕜] _).comp
+        A.toEuclideanLin.hermitianDilation.toContinuousLinearMap).comp (e : _ →L[𝕜] _) :=
+    ContinuousLinearMap.ext fun v ↦
+      congrFun (congrArg DFunLike.coe (toEuclideanLin_hermitianDilation A)) v
+  calc
+    ‖A.hermitianDilation‖
+        = ‖A.hermitianDilation.toEuclideanLin.toContinuousLinearMap‖ := by
+      rw [l2_opNorm_def A.hermitianDilation, LinearEquiv.trans_apply]
+    _ = ‖A.toEuclideanLin.hermitianDilation.toContinuousLinearMap‖ := by
+      rw [hD_eq, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
+        ContinuousLinearMap.opNorm_linearIsometryEquiv_comp]
+    _ = ‖A.toEuclideanLin.toContinuousLinearMap‖ :=
+      LinearMap.norm_toContinuousLinearMap_hermitianDilation _
+    _ = ‖A‖ := by rw [l2_opNorm_def A, LinearEquiv.trans_apply]
 
 section OfReal
 
