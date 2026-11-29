@@ -76,6 +76,10 @@ target is different.
 * `CategoryTheory.Functor.additive_of_epi` and `CategoryTheory.Functor.additive_of_mono`:
   quotients of abelian-group-valued additive functors and subfunctors of additive functors are
   additive.
+* `CategoryTheory.Functor.preservesMonomorphisms_of_preservesKernels`: a functor to a
+  preadditive category that preserves zero morphisms and kernels preserves monomorphisms. So a
+  monomorphism of functors to a preadditive category with equalizers is a monomorphism at each
+  object (`CategoryTheory.NatTrans.mono_app_of_hasEqualizers`).
 * `CategoryTheory.AdditiveFunctor.simple_obj_iff`: simplicity can be checked in the ambient
   functor category.
 * `TauCeti.additiveFunctor_isClosedUnderLimitsOfShape`,
@@ -151,6 +155,23 @@ theorem additive_of_mono {F G : C ⥤ D} [G.Additive]
     simp only [Preadditive.add_comp, i.naturality, Functor.map_add, Preadditive.comp_add]
 
 end Functor
+
+/-- A functor to a preadditive category that preserves zero morphisms and kernels preserves
+monomorphisms: it sends the zero kernel of a monomorphism to a zero kernel. -/
+theorem Functor.preservesMonomorphisms_of_preservesKernels {E : Type*} [Category* E]
+    [HasZeroMorphisms E] [HasKernels E] (F : E ⥤ D) [F.PreservesZeroMorphisms]
+    [∀ {X Y : E} (f : X ⟶ Y), PreservesLimit (parallelPair f 0) F] :
+    F.PreservesMonomorphisms where
+  preserves f _ :=
+    Preadditive.mono_of_isZero_kernel' _ (KernelFork.mapIsLimit _ (kernelIsKernel f) F)
+      (F.map_isZero (isZero_kernel_of_mono f))
+
+/-- A monomorphism of functors to a preadditive category with equalizers is a monomorphism at
+each object: evaluation preserves kernels. -/
+theorem NatTrans.mono_app_of_hasEqualizers [HasEqualizers D] {F G : C ⥤ D} (i : F ⟶ G)
+    [Mono i] (Y : C) : Mono (i.app Y) :=
+  have := Functor.preservesMonomorphisms_of_preservesKernels ((evaluation C D).obj Y)
+  inferInstanceAs (Mono (((evaluation C D).obj Y).map i))
 
 end CategoryTheory
 
@@ -248,7 +269,13 @@ namespace CategoryTheory.AdditiveFunctor
 section Simple
 
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
-  [HasPullbacks D]
+  [HasEqualizers D]
+
+/-- The inclusion of additive functors into all functors preserves monomorphisms, because it
+preserves kernels. -/
+instance preservesMonomorphisms_forget : (forget C D).PreservesMonomorphisms :=
+  have := (additiveFunctor C D).preservesKernels_ι
+  Functor.preservesMonomorphisms_of_preservesKernels _
 
 /-- Simplicity of an additive functor is equivalent to simplicity in the ambient functor category.
 Every subfunctor of an additive functor is additive. -/
@@ -259,6 +286,7 @@ theorem simple_obj_iff (F : C ⥤+ D) : Simple F.obj ↔ Simple F := by
     exact (forget C D).simple_of_simple_obj F
   · intro hF
     refine ⟨fun {G} i _ ↦ ?_⟩
+    have (Y : C) : Mono (i.app Y) := NatTrans.mono_app_of_hasEqualizers i Y
     let G' : C ⥤+ D := ⟨G, (additiveFunctor_iff G).mpr (Functor.additive_of_mono i)⟩
     let j : G' ⟶ F := ObjectProperty.homMk i
     have hmap : (forget C D).map j = i := by

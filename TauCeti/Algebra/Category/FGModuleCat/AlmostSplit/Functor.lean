@@ -54,8 +54,6 @@ theorem isFinitelyPresentedFunctor_covariant_of_simple
     (F : ModCat.{w} (FGModuleCat.{w} A)ᵒᵖ) [Simple F] :
     IsFinitelyPresentedFunctor F.obj := by
   let : IsArtinianRing A := IsArtinianRing.of_finite R A
-  let : HasFiniteBiproducts (FGModuleCat.{w} A)ᵒᵖ :=
-    HasFiniteBiproducts.of_hasFiniteCoproducts
   refine forall_isFinitelyPresentedFunctor_of_simple_iff.mpr (fun Z hZ ↦ ?_) F inferInstance
   obtain ⟨Y, f, hf, -⟩ := exists_left_minimal_isLeftAlmostSplit R (indecomposable_op_iff.mp hZ)
   exact ⟨op Y, f.op, isRightAlmostSplit_op_iff.mpr hf⟩

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
 import TauCeti.CategoryTheory.Idempotents.Split
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -197,7 +198,6 @@ class IsKrullSchmidt [HasFiniteBiproducts C] : Prop where
 
 variable {C} [HasFiniteBiproducts C]
 
-attribute [local instance] HasFiniteBiproducts.of_hasFiniteCoproducts in
 /-- The opposite of a Krull-Schmidt category is Krull-Schmidt. -/
 instance isKrullSchmidt_op [IsKrullSchmidt C] : IsKrullSchmidt Cᵒᵖ where
   exists_iso_biproduct X := by
