@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.ZLattice.Covolume
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.Algebra.Module.ZLattice.Dual
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+public import TauCeti.Analysis.Fourier.Poisson.Remainder
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Fourier.Poisson.Remainder
 
 /-!
 # Gaussian mass of a translated dual lattice
@@ -41,20 +37,35 @@ theorem abs_tsum_gaussian_dual_sub_covolume_le {E : Type*} [NormedAddCommGroup E
     (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] (v : E) :
     |(∑' y : dual L, Real.exp (-(Real.pi * ‖v + (y : E)‖ ^ 2))) - covolume L volume| ≤
       covolume L volume * ∑' x : {x : L // x ≠ 0}, Real.exp (-(Real.pi * ‖(x.val : E)‖ ^ 2)) := by
+  let ρ (x : E) := Real.exp (-(Real.pi * ‖x‖ ^ 2))
   have hπ : 0 < (Real.pi : ℂ).re := by simpa using Real.pi_pos
-  have hFourier (x : E) : 𝓕 (SchwartzMap.gaussian hπ : E → ℂ) x =
-      (Real.exp (-(Real.pi * ‖x‖ ^ 2)) : ℂ) := by
-    rw [SchwartzMap.coe_gaussian, fourier_gaussian_innerProductSpace hπ x, Complex.ofReal_exp]
+  let f : SchwartzMap E ℂ := SchwartzMap.gaussian hπ
+  have hFourier (x : E) : 𝓕 (f : E → ℂ) x = (ρ x : ℂ) := by
+    simp only [f, ρ, SchwartzMap.coe_gaussian, fourier_gaussian_innerProductSpace hπ x,
+      Complex.ofReal_exp]
     have hπ₀ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
     rw [div_self hπ₀, one_cpow, one_mul]
     congr 1
     push_cast
     field_simp
-  have h := (SchwartzMap.gaussian hπ).norm_tsum_lattice_sub_le (dual L) v
-  simp only [hFourier] at h
-  rw [covolume_dual, dual_dual, ← ofReal_inv, inv_inv, SchwartzMap.coe_gaussian_ofReal hπ,
-    ← ofReal_tsum] at h
-  simpa only [norm_zero, zero_pow two_ne_zero, mul_zero, neg_zero, Real.exp_zero, ofReal_one,
-    mul_one, ← ofReal_sub, norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using h
+  have hmodeZero : 𝓕 (f : E → ℂ) 0 = 1 := by
+    rw [hFourier]
+    simp [ρ]
+  have hmodeNorm (x : E) : ‖𝓕 (f : E → ℂ) x‖ = ρ x := by
+    rw [hFourier, Complex.norm_real]
+    exact Real.norm_of_nonneg (Real.exp_pos _).le
+  have hmass : (∑' y : dual L, f (v + (y : E))) = (↑(∑' y : dual L, ρ (v + (y : E))) : ℂ) := by
+    rw [ofReal_tsum]
+    exact tsum_congr fun y ↦ congrFun (SchwartzMap.coe_gaussian_ofReal hπ) (v + (y : E))
+  have hcovolume : (covolume (dual L) volume)⁻¹ = covolume L volume := by
+    rw [covolume_dual, inv_inv]
+  calc
+    |(∑' y : dual L, ρ (v + (y : E))) - covolume L volume| =
+        ‖(∑' y : dual L, f (v + (y : E))) - (covolume L volume : ℂ)‖ := by
+      rw [hmass, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+    _ ≤ _ := by
+      have h := f.norm_tsum_lattice_sub_le (dual L) v
+      rw [dual_dual] at h
+      simpa only [← ofReal_inv, hcovolume, hmodeZero, mul_one, hmodeNorm] using h
 
 end Submodule
