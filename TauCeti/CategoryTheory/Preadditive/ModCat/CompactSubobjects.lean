@@ -130,23 +130,10 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
   constructor
   · intro hS
     obtain ⟨n, Y, x, hx⟩ := S.isCompactElement_iff_exists_fin_iSup_eq.1 hS
-    let y (i : Fin n) : S.toModCat.obj.obj (Y i) := x i
-    let α (i : Fin n) : preadditiveYoneda.obj (Y i).unop ⟶ S.toModCat.obj := by
-      let a : CategoryTheory.yoneda.obj (Y i).unop ⟶ S.toModCat.obj ⋙ forget AddCommGrpCat :=
-        yonedaEquiv.symm (y i)
-      exact
-        { app Z := AddCommGrpCat.ofHom
-            (AddMonoidHom.mk' (a.app Z) (fun f g ↦ by
-              -- The Yoneda component evaluates the additive action of the arrow on the generator.
-              change S.toModCat.obj.map (f + g).op (y i) =
-                S.toModCat.obj.map f.op (y i) + S.toModCat.obj.map g.op (y i)
-              simp only [op_add, Functor.map_add, AddCommGrpCat.hom_add_apply]) :
-              (Z.unop ⟶ (Y i).unop) →+ S.toModCat.obj.obj Z)
-          naturality Z W f := AddCommGrpCat.ext fun (g : Z.unop ⟶ (Y i).unop) ↦
-            a.naturality_apply f g }
-    have hα (i : Fin n) : (α i).app (Y i) (𝟙 (Y i).unop) = y i :=
-      (yonedaEquiv (X := (Y i).unop) (F := S.toFunctor ⋙ forget AddCommGrpCat)).apply_symm_apply
-        (y i)
+    let α (i : Fin n) : preadditiveYoneda.obj (Y i).unop ⟶ S.toModCat.obj :=
+      (preadditiveYonedaHomEquiv (F := S.toFunctor) (X := (Y i).unop)).symm (x i)
+    have hα (i : Fin n) : (α i).app (Y i) (𝟙 (Y i).unop) = x i :=
+      preadditiveYonedaHomEquiv_symm_app_id (F := S.toFunctor) (X := (Y i).unop) (x i)
     let p := Sigma.desc α
     let A : ModCat.{v} C := ⟨_, (additiveFunctor_iff _).2
       (inferInstance : (∐ fun i ↦ preadditiveYoneda.obj (Y i).unop).Additive)⟩
