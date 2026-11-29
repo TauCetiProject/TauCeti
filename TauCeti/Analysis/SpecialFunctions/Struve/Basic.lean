@@ -39,6 +39,8 @@ where the power is `z/2`.
 * `Complex.hasSum_struveH_zero`, `Complex.hasSum_struveL_zero` — the order-zero series
   `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²`, and the same without `(−1)ᵏ` for `𝐋₀`, for
   every `z` (DLMF 11.2.3–11.2.4).
+* `Complex.struveH_zero`, `Complex.struveL_zero` — `𝐇_ν(0) = 𝐋_ν(0)` is `2/π` for `ν = -1` and
+  `0` otherwise.
 * `Complex.differentiableAt_struveH`, `Complex.differentiableOn_struveH`,
   `Complex.analyticOnNhd_struveH` and their `struveL` versions — holomorphy on the slit plane.
 * `Complex.differentiable_struveH_intCast`, `Complex.differentiable_struveL_intCast` — for an
@@ -98,6 +100,14 @@ theorem struveL_def (ν z : ℂ) :
 
 /-! ### The series -/
 
+/-- With the upper parameter `1` and two lower parameters, the coefficients of the regularized
+series are `1 / (Γ(k + b₁) Γ(k + b₂))`. -/
+private theorem regularizedHGFunCoeff_one_pair (b₁ b₂ : ℂ) (k : ℕ) :
+    regularizedHGFunCoeff {1} {b₁, b₂} k = (Gamma (k + b₁) * Gamma (k + b₂))⁻¹ := by
+  rw [regularizedHGFunCoeff_one, Multiset.insert_eq_cons, Multiset.map_cons,
+    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, add_comm b₁,
+    add_comm b₂]
+
 /-- The common series of `𝐇_ν` (`c = -1`) and `𝐋_ν` (`c = 1`). -/
 private theorem hasSum_cpow_mul_regularizedHGFun (ν c : ℂ) {z : ℂ} (hz : z ≠ 0) :
     HasSum (fun k : ℕ => c ^ k * (z / 2) ^ (2 * k + ν + 1) /
@@ -112,12 +122,7 @@ private theorem hasSum_cpow_mul_regularizedHGFun (ν c : ℂ) {z : ℂ} (hz : z 
   have hpow : (z / 2) ^ (2 * (k : ℂ) + ν + 1) = ((z / 2) ^ 2) ^ k * (z / 2) ^ (ν + 1) := by
     rw [he, cpow_add _ _ h2, cpow_natCast, pow_mul]
   have hx : c * z ^ 2 / 4 = c * (z / 2) ^ 2 := by ring
-  have hΓ : Gamma (3 / 2 + k) * Gamma (ν + 3 / 2 + k) =
-      Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2) := by
-    rw [add_comm (3 / 2 : ℂ), add_comm (ν + 3 / 2), ← add_assoc]
-  simp only [Multiset.insert_eq_cons, regularizedHGFunCoeff_one, Multiset.map_cons,
-    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton]
-  rw [hΓ, hpow, hx, mul_pow]
+  rw [regularizedHGFunCoeff_one_pair, ← add_assoc (k : ℂ) ν, hpow, hx, mul_pow c ((z / 2) ^ 2) k]
   ring
 
 /-- **The Struve series** (DLMF 11.2.1): for `z ≠ 0`,
@@ -134,6 +139,16 @@ theorem hasSum_struveL (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveL ν z) := by
   simpa [struveL_def] using hasSum_cpow_mul_regularizedHGFun ν 1 hz
 
+/-- Mathlib's real `Γ(k + 1 + 1/2) = (2k + 1)!! √π / 2^{k+1}`, cast to `ℂ`. -/
+private theorem Gamma_natCast_add_three_halves (k : ℕ) :
+    Gamma (k + 3 / 2) = ((2 * k + 1)‼ : ℂ) * (√π : ℝ) / 2 ^ (k + 1) := by
+  -- the complex argument is first written as the cast of the real argument, so that
+  -- `Gamma_ofReal` applies
+  have hk : (k : ℂ) + 3 / 2 = ((k + 1 + 1 / 2 : ℝ) : ℂ) := by push_cast; ring
+  rw [hk, Gamma_ofReal, Real.Gamma_nat_add_one_add_half]
+  push_cast
+  ring
+
 /-- The common series of `𝐇₀` (`c = -1`) and `𝐋₀` (`c = 1`). -/
 private theorem hasSum_mul_regularizedHGFun_three_halves (c z : ℂ) :
     HasSum (fun k : ℕ => 2 / π * (c ^ k * z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2))
@@ -141,27 +156,23 @@ private theorem hasSum_mul_regularizedHGFun_three_halves (c z : ℂ) :
   refine ((hasSum_regularizedHGFun (by simp) _).mul_left (z / 2)).congr_fun fun k => ?_
   have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
   have hd : ((2 * k + 1)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
-  -- Mathlib's real `Γ(k + 1 + 1/2) = (2k + 1)!! √π / 2^{k+1}`, cast to `ℂ`: the complex argument
-  -- is first written as the cast of that real argument, so that `Gamma_ofReal` applies.
-  have hk : 3 / 2 + (k : ℂ) = ((k + 1 + 1 / 2 : ℝ) : ℂ) := by push_cast; ring
-  have hΓ : Gamma (3 / 2 + k) = ((2 * k + 1)‼ : ℂ) * (√π : ℝ) / 2 ^ (k + 1) := by
-    rw [hk, Gamma_ofReal, Real.Gamma_nat_add_one_add_half]
-    push_cast
-    ring
-  have hΓsq : Gamma (3 / 2 + k) * Gamma (3 / 2 + k) =
+  have hΓsq : Gamma (k + 3 / 2) * Gamma (k + 3 / 2) =
       ((2 * k + 1)‼ : ℂ) ^ 2 * π / (2 ^ (k + 1)) ^ 2 := by
-    rw [hΓ, ← hπ]
+    rw [Gamma_natCast_add_three_halves, ← hπ]
     ring
   -- The scaled power `(z/2) (c z²/4)^k = 2 c^k z^{2k+1} / (2^{k+1})²`, through `(z/2)²` so that
   -- only powers of `2` appear in the denominators.
   have hx : c * z ^ 2 / 4 = c * (z / 2) ^ 2 := by ring
   have hp : z / 2 * (c * z ^ 2 / 4) ^ k = 2 * (c ^ k * z ^ (2 * k + 1)) / (2 ^ (k + 1)) ^ 2 := by
-    rw [hx, mul_pow, ← pow_mul, div_pow]
+    rw [hx, mul_pow c ((z / 2) ^ 2) k, ← pow_mul (z / 2) 2 k, div_pow z 2 (2 * k)]
     ring
-  simp only [Multiset.insert_eq_cons, regularizedHGFunCoeff_one, Multiset.map_cons,
-    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton]
-  rw [hΓsq, mul_left_comm, hp]
-  field_simp
+  calc 2 / π * (c ^ k * z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2)
+      = 2 * (c ^ k * z ^ (2 * k + 1)) / (2 ^ (k + 1)) ^ 2 /
+          (((2 * k + 1)‼ : ℂ) ^ 2 * π / (2 ^ (k + 1)) ^ 2) := by
+        field_simp
+    _ = z / 2 * (regularizedHGFunCoeff {1} {3 / 2, 3 / 2} k * (c * z ^ 2 / 4) ^ k) := by
+        rw [← hp, ← hΓsq, regularizedHGFunCoeff_one_pair]
+        ring
 
 /-- DLMF 11.2.3: `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²`, for every `z`. -/
 theorem hasSum_struveH_zero (z : ℂ) :
@@ -173,6 +184,40 @@ theorem hasSum_struveH_zero (z : ℂ) :
 theorem hasSum_struveL_zero (z : ℂ) :
     HasSum (fun k : ℕ => 2 / π * (z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2)) (struveL 0 z) := by
   simpa [struveL_def] using hasSum_mul_regularizedHGFun_three_halves 1 z
+
+/-! ### The value at zero -/
+
+/-- The common value at `z = 0` of `𝐇_ν` and `𝐋_ν`: the power `0 ^ (ν + 1)` vanishes unless
+`ν = -1`, where the core is `(Γ(3/2) Γ(1/2))⁻¹ = 2/π`. -/
+private theorem zero_cpow_mul_regularizedHGFun_zero (ν : ℂ) :
+    (0 : ℂ) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} 0 =
+      if ν = -1 then (2 / π : ℂ) else 0 := by
+  split_ifs with h
+  · subst h
+    have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
+    have h12 : Gamma (1 / 2) = (√π : ℝ) := by
+      have := Gamma_ofReal (1 / 2)
+      push_cast at this
+      rw [this, Real.Gamma_one_half_eq]
+    have h32 := Gamma_natCast_add_three_halves 0
+    norm_num at h32
+    rw [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair]
+    have hs : ((√π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 Real.pi_pos).ne'
+    norm_num [h32, h12]
+    rw [← hπ]
+    field_simp
+  · rw [zero_cpow fun h' => h (by linear_combination h'), zero_mul]
+
+/-- `𝐇_ν(0)` is `2/π` for `ν = -1` and `0` otherwise. -/
+@[simp]
+theorem struveH_zero (ν : ℂ) : struveH ν 0 = if ν = -1 then (2 / π : ℂ) else 0 := by
+  rw [struveH_def, zero_div, zero_pow two_ne_zero, neg_zero, zero_div,
+    zero_cpow_mul_regularizedHGFun_zero]
+
+/-- `𝐋_ν(0)` is `2/π` for `ν = -1` and `0` otherwise. -/
+@[simp]
+theorem struveL_zero (ν : ℂ) : struveL ν 0 = if ν = -1 then (2 / π : ℂ) else 0 := by
+  rw [struveL_def, zero_div, zero_pow two_ne_zero, zero_div, zero_cpow_mul_regularizedHGFun_zero]
 
 /-! ### Holomorphy in the argument -/
 
@@ -243,13 +288,15 @@ an entire even function of `z`. -/
 theorem cpow_neg_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     (z / 2) ^ (-(ν + 1)) * struveH ν z =
       regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z ^ 2) / 4) := by
-  rw [struveH_def, TauCeti.cpow_neg_mul_cpow_mul (div_ne_zero hz two_ne_zero)]
+  have h2 : (z / 2) ^ (ν + 1) ≠ 0 := cpow_ne_zero_iff.2 (.inl (div_ne_zero hz two_ne_zero))
+  rw [struveH_def, cpow_neg, inv_mul_cancel_left₀ h2]
 
 /-- For `z ≠ 0`, `(z/2)^{−ν−1} 𝐋_ν(z) = 𝐅₁₂(3/2, ν + 3/2; z²/4)`, the core of `𝐋_ν`, which is
 an entire even function of `z`. -/
 theorem cpow_neg_mul_struveL (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     (z / 2) ^ (-(ν + 1)) * struveL ν z = regularizedHGFun {1} {3 / 2, ν + 3 / 2} (z ^ 2 / 4) := by
-  rw [struveL_def, TauCeti.cpow_neg_mul_cpow_mul (div_ne_zero hz two_ne_zero)]
+  have h2 : (z / 2) ^ (ν + 1) ≠ 0 := cpow_ne_zero_iff.2 (.inl (div_ne_zero hz two_ne_zero))
+  rw [struveL_def, cpow_neg, inv_mul_cancel_left₀ h2]
 
 /-- The core `𝐅₁₂(3/2, ν + 3/2; c z²/4)` of `𝐇_ν` (`c = -1`) and `𝐋_ν` (`c = 1`) is entire. -/
 private theorem differentiable_regularizedHGFun_mul_sq (ν c : ℂ) :
