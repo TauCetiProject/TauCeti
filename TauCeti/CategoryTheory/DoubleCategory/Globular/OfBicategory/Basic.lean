@@ -262,6 +262,16 @@ theorem homEquivalence_functor_obj (a b : B)
     (p : (doubleCategory B).HorizontalGlobular a b) :
     (homEquivalence a b).functor.obj p = p.edge := (rfl)
 
+/-- Recovery of a globular morphism is the original cell equivalence. -/
+@[simp]
+theorem homEquivalence_functor_map (a b : B)
+    {p q : (doubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) :
+    (homEquivalence a b).functor.map α =
+      eqToHom (homEquivalence_functor_obj a b p) ≫ cellEquiv B p.edge q.edge α.cell ≫
+        eqToHom (homEquivalence_functor_obj a b q).symm := by
+  dsimp only [homEquivalence]
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+
 @[simp]
 theorem homEquivalence_inverse_obj (a b : B) (p : a ⟶ b) :
     (homEquivalence a b).inverse.obj p = ⟨p⟩ := (rfl)
