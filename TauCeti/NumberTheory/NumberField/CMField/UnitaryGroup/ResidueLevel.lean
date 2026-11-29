@@ -47,12 +47,11 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
 
 ## Main results
 
-* `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`: for any family of
-  places pairwise distinct and pairwise non-conjugate, every family of local integral matrices
-  `kᵢ ∈ GL_n(𝒪_{wᵢ})` lifts to `g ∈ K₀` supported on the places and their conjugates.
 * `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq`,
-  `TauCeti.integralAdelicUnitaryGroup.residuePi_surjective`: under the same hypotheses, the
-  reduction is surjective, already on the elements supported on the places and their conjugates.
+  `TauCeti.integralAdelicUnitaryGroup.residuePi_surjective`: for any family of places pairwise
+  distinct and pairwise non-conjugate, the reduction is surjective, already on the elements
+  supported on the places and their conjugates. This follows from the lifting of local integral
+  components (`TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`).
 * `TauCeti.relIndex_residueLevel`: under the same hypotheses, `[K₀ : K_H] = [∏ᵢ GL_n(k_{wᵢ}) : H]`.
 * `TauCeti.principalUnitaryLevel_le_residueLevel`: `K(N) ⊆ K_H` when `N ⊆ wᵢ` for every `i`.
 * `TauCeti.isUnitaryLevel_residueLevel`: for a family with finite range, `K_H` is a level.
@@ -153,58 +152,6 @@ theorem residueProj_ofSplitPlace_of_ne {w u : HeightOneSpectrum (𝓞 E)} (hw : 
     residueProj E ι u ⟨_, ofSplitPlace_map_subtype_mem_integralAdelicUnitaryGroup hw k⟩ = 1 := by
   rw [residueProj_apply, integralProj_eq_iff.2 ((proj_ofSplitPlace_of_ne hw hu hu' _).trans
     (map_one _).symm), map_one]
-
-/-- **Prescribing integral components at places pairwise distinct and non-conjugate.** For any
-family `w` of finite places with `wᵢ ≠ wⱼ` for `i ≠ j` and `conj wᵢ ≠ wⱼ` for all `i, j` (so
-every `wᵢ` is split), every family of local integral matrices `kᵢ ∈ GL_n(𝒪_{wᵢ})` lifts to an
-element `g ∈ K₀` supported on the places `wᵢ` and their conjugates with `g_{wᵢ} = kᵢ`. -/
-theorem exists_mem_supportedOn_integralProj_eq {σ : Type*}
-    {w : σ → HeightOneSpectrum (𝓞 E)} (hw : Function.Injective w)
-    (hconj : ∀ i j, (w i).conjPlace ≠ w j)
-    (k : ∀ i, GL ι ((w i).adicCompletionIntegers E)) :
-    ∃ g : integralAdelicUnitaryGroup E ι,
-      (g : finiteAdelicUnitaryGroup E ι) ∈
-          supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) ∧
-        ∀ i, integralProj E ι (w i) g = k i := by
-  classical
-  let f (u : HeightOneSpectrum (𝓞 E)) : GL ι (u.adicCompletionIntegers E) :=
-    if h : ∃ i, w i = u then h.choose_spec ▸ k h.choose else 1
-  have hf_w (i : σ) : f (w i) = k i := by
-    have h1 : ∃ j, w j = w i := ⟨i, rfl⟩
-    simp only [f, h1, ↓reduceDIte]
-    have htr {j : σ} (h : w j = w i) : h ▸ k j = k i := by
-      obtain rfl : j = i := hw h
-      rfl
-    exact htr h1.choose_spec
-  have hf_ne {u : HeightOneSpectrum (𝓞 E)} (hu : ∀ i, w i ≠ u) : f u = 1 := by
-    have h1 : ¬ ∃ i, w i = u := fun ⟨i, hi⟩ ↦ hu i hi
-    simp only [f, h1, ↓reduceDIte]
-  let y : GL ι 𝔸ᶠ[E] := FiniteAdeleRing.ofLocalIntegralGL E ι f
-  have hstar_proj {u : HeightOneSpectrum (𝓞 E)} (hu : ∀ i, (w i).conjPlace ≠ u) :
-      GeneralLinearGroup.map (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E)
-        (star y) = 1 := by
-    obtain ⟨v, rfl⟩ : ∃ v, u = v.conjPlace := ⟨u.conjPlace, (conjPlace_conjPlace u).symm⟩
-    have hv : ∀ i, w i ≠ v := fun i h ↦ hu i (h ▸ rfl)
-    rw [← _root_.inv_inj, ← map_inv, FiniteAdeleRing.map_proj_conjPlace_star_inv,
-      FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_ne hv, map_one, map_one, map_one, inv_one]
-  have hcomm : Commute y (star y) :=
-    FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or fun u ↦ by
-      by_cases h : ∃ i, w i = u
-      · obtain ⟨i, rfl⟩ := h
-        exact Or.inr (hstar_proj fun j ↦ hconj j i)
-      · exact Or.inl (by
-          rw [FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_ne fun i hi ↦ h ⟨i, hi⟩, map_one])
-  refine ⟨ofMulStarInv (FiniteAdeleRing.ofLocalIntegralGL_mem_range_integralGL f) hcomm, ?_,
-    fun i ↦ ?_⟩
-  · refine mem_supportedOn_iff.2 fun u hu ↦ ?_
-    have hw_ne : ∀ i, w i ≠ u := fun i h ↦ hu (Set.mem_iUnion.2 ⟨i, by simp [h]⟩)
-    have hwc_ne : ∀ i, (w i).conjPlace ≠ u := fun i h ↦ hu (Set.mem_iUnion.2 ⟨i, by simp [h]⟩)
-    rw [proj_eq_map, coe_ofMulStarInv, map_mul, map_inv,
-      FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_ne hw_ne, map_one, hstar_proj hwc_ne,
-      inv_one, mul_one]
-  · rw [integralProj_eq_iff, proj_eq_map, coe_ofMulStarInv, map_mul, map_inv,
-      FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_w i, hstar_proj fun j ↦ hconj j i,
-      inv_one, mul_one]
 
 /-- **The reduction at places pairwise distinct and non-conjugate is surjective**, already on the
 elements of `K₀` supported on the places `wᵢ` and their conjugates. Here `w` is an arbitrary family
