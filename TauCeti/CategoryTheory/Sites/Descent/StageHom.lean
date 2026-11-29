@@ -307,9 +307,12 @@ theorem ι_stageWeightedPresheafObjIso_hom_app
   unfold stageWeightedPresheafObjIso
   simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
     Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-    Functor.associator_hom_app,
-    Category.id_comp, ι_colimitWithWeight_map_assoc]
-  exact E.ι_weightedPresheafIso_hom_app hE _ _
+    Functor.associator_hom_app, Category.id_comp]
+  let w := (F.stageHomInSourceObjIso D a).hom.app (op M)
+  let z := (F.map (D.map a.unop.hom).op.toLoc).toFunctor.obj M
+  -- The first map transports the stage weight and the second is the weighted Kan map.
+  exact (ι_colimitWithWeight_map_assoc P w x ((E.weightedPresheafIso hE).hom.app (op z))).trans
+    (E.ι_weightedPresheafIso_hom_app hE z (w.mapElements.op.obj x))
 
 /-- The weight at the vertex is the Hom weight of the cone leg. -/
 theorem stageWeightedPresheafCocone_pt_obj (c : Cone D)
