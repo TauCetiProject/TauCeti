@@ -18,7 +18,7 @@ For `z ≤ y ≤ x` in a linearly ordered commutative ring and weights `a`, `b`,
 `a (x - y) (x - z) + b (y - z) (y - x) + c (z - x) (z - y)`
 
 is nonnegative. This is the Vornicu–Schur form of Schur's inequality (V. Vornicu, *Olimpiada de
-Matematică... de la provocare la experiență*, GIL, Zalău, 2003); Schur's inequality itself, with
+Matematica... de la provocare la experienta*, GIL, Zalau, 2003); Schur's inequality itself, with
 weights `x ^ t`, `y ^ t`, `z ^ t` and its equality case, is in Mitrinović, *Analytic Inequalities*,
 §2.17, Thm 1, p. 119. When `b ≤ a` the sum equals
 `a (x - y)² + (a - b) (x - y) (y - z) + c (x - z) (y - z)`, and when `b ≤ c` it equals
