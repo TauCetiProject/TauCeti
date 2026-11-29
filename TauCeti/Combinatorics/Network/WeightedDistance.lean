@@ -25,7 +25,8 @@ values in `WithTop R` and is a relation, not a function: `TauCeti.IsDist w s t x
 the least element of the set made of `⊤` and the weights of the walks from `s` to `t`. Thus the
 distance is `⊤` exactly when there is no walk, it is the weight of a shortest walk when there is
 one, and no `x` satisfies the relation when the weights of the walks from `s` to `t` have no least
-element, as for a closed walk of negative weight that can be repeated. No infimum is taken, so no
+element. For integer weights, this is the case when some walk from `s` to `t` passes through a
+closed walk of negative weight, since that closed walk can be repeated. No infimum is taken, so no
 junk value appears in that case.
 
 ## Main definitions
@@ -129,6 +130,7 @@ theorem isDist_def {w : Assignment Q R} {s t : V} {x : WithTop R} :
 variable {w : Assignment Q R} {s t u : V}
 
 /-- The distance is `⊤` exactly when there is no walk. -/
+@[simp]
 theorem isDist_top_iff : IsDist w s t ⊤ ↔ IsEmpty (ArrowWalk Q s t) := by
   refine ⟨fun h ↦ ⟨fun p ↦ WithTop.not_top_le_coe _ (h.2 (Set.mem_insert_of_mem _ ⟨p, rfl⟩))⟩,
     fun h ↦ ⟨Set.mem_insert _ _, ?_⟩⟩
