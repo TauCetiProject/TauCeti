@@ -20,8 +20,9 @@ Monsky–Washnitzer algebra `K°⟨X⟩†` of overconvergent series with coeffi
 
 * `TauCeti.Dagger.intWashnitzerAlgebra.range_toWashnitzerAlgebra`: `W^int = K°⟨X⟩†` inside `W`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.equivIntSubring`: the induced ring isomorphism
-  `K°⟨X⟩† ≃+* W^int`, with `TauCeti.Dagger.intWashnitzerAlgebra.coe_equivIntSubring` describing
-  it on series.
+  `K°⟨X⟩† ≃+* W^int`, with `TauCeti.Dagger.intWashnitzerAlgebra.coe_equivIntSubring` and
+  `TauCeti.Dagger.intWashnitzerAlgebra.coe_equivIntSubring_symm` describing it and its inverse on
+  series.
 
 ## References
 
@@ -40,10 +41,14 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 integral Monsky–Washnitzer algebra of overconvergent series with coefficients in `K°`. -/
 theorem range_toWashnitzerAlgebra :
     (toWashnitzerAlgebra σ K).range = intSubring K (washnitzerAlgebra σ K) := by
+  have hle : (intWashnitzerAlgebra σ K : Set (MvPowerSeries σ K)) ⊆ washnitzerAlgebra σ K :=
+    intWashnitzerAlgebra_le
+  have h : ⇑(toWashnitzerAlgebra σ K) = Set.inclusion hle :=
+    funext fun f ↦ Subtype.ext <| (coe_toWashnitzerAlgebra f).trans (Set.coe_inclusion hle f).symm
+  rw [← SetLike.coe_set_eq, RingHom.coe_range, h, Set.range_inclusion hle]
   ext f
-  rw [RingHom.mem_range, washnitzerAlgebra.mem_intSubring_iff_norm_le_one,
-    ← mem_intWashnitzerAlgebra_iff_norm_le_one]
-  exact ⟨by rintro ⟨g, rfl⟩; simp, fun hf ↦ ⟨⟨f, hf⟩, toWashnitzerAlgebra_mk f hf⟩⟩
+  exact mem_intWashnitzerAlgebra_iff_norm_le_one.trans
+    washnitzerAlgebra.mem_intSubring_iff_norm_le_one.symm
 
 /-- The ring isomorphism `K°⟨X⟩† ≃+* W^int` between the integral Monsky–Washnitzer algebra and the
 integral subring of `W = K⟨X⟩†`: the injective inclusion `toWashnitzerAlgebra` is an isomorphism
@@ -64,5 +69,12 @@ theorem coe_equivIntSubring (f : intWashnitzerAlgebra σ K) :
   -- `RingEquiv.ofBijective_apply`; applying the lemma as a term unifies it.
   exact (congrArg Subtype.val (RingEquiv.ofBijective_apply _ _ f)).trans
     (RingHom.coe_rangeRestrict _ f)
+
+/-- The inverse isomorphism `W^int ≃+* K°⟨X⟩†` does not change the underlying series. -/
+@[simp]
+theorem coe_equivIntSubring_symm (f : intSubring K (washnitzerAlgebra σ K)) :
+    (((equivIntSubring σ).symm f : intWashnitzerAlgebra σ K) : MvPowerSeries σ K) =
+      ((f : washnitzerAlgebra σ K) : MvPowerSeries σ K) := by
+  rw [← coe_toWashnitzerAlgebra, ← coe_equivIntSubring, RingEquiv.apply_symm_apply]
 
 end TauCeti.Dagger.intWashnitzerAlgebra

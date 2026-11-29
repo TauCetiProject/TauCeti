@@ -640,6 +640,13 @@ theorem isTopologicallyNilpotent_toCompletion_iff (a : A) :
   rw [hfun, ← map_zero (toCompletion K A),
     (isometry_toCompletion K A).isEmbedding.isInducing.tendsto_nhds_iff]
 
+/-- **The integral subring is the ring of power-bounded elements**: in the canonical residue-norm
+topology on a dagger algebra `A`, the power-bounded elements are exactly those of `A^int`. -/
+theorem mem_intSubring_iff_isPowerBounded {a : A} :
+    letI := residueNormedCommRing K A
+    a ∈ intSubring K A ↔ Huber.IsPowerBounded a :=
+  mem_intSubring_iff_isPowerBounded_toCompletion.trans (isPowerBounded_toCompletion_iff a)
+
 namespace IsDaggerAlgebra
 
 /-- **The supremum seminorm is bounded by the residue norm** on a dagger algebra:
@@ -655,12 +662,8 @@ theorem supSeminorm_le_norm (a : A) :
 an element is power-bounded if and only if its supremum seminorm is at most one. -/
 theorem isPowerBounded_iff_supSeminorm_le_one {a : A} :
     letI := residueNormedCommRing K A
-    Huber.IsPowerBounded a ↔ supSeminorm K a ≤ 1 := by
-  let := residueNormedCommRing K A
-  exact (isPowerBounded_toCompletion_iff (K := K) a).symm.trans <|
-    (IsAffinoidAlgebra.isPowerBounded_iff_supSeminorm_le_one (K := K) (A := completion K A)
-      isAffinoidAlgebra_completion (f := toCompletion K A a)).trans
-      (by rw [supSeminorm_toCompletion])
+    Huber.IsPowerBounded a ↔ supSeminorm K a ≤ 1 :=
+  mem_intSubring_iff_isPowerBounded.symm.trans mem_intSubring_iff_supSeminorm_le_one
 
 /-- **Topologically nilpotent elements of a dagger algebra.** In the canonical residue-norm topology
 on `A`, an element is topologically nilpotent if and only if its supremum seminorm is strictly less
@@ -969,15 +972,6 @@ theorem intSubring_eq_powerBoundedSubring_of_isInducing [TopologicalSpace A]
   ext a
   rw [Huber.mem_powerBoundedSubring]
   exact mem_intSubring_iff_isPowerBounded_of_isInducing hA
-
-/-- **The integral subring is the ring of power-bounded elements**: in the canonical residue-norm
-topology on a dagger algebra `A`, the power-bounded elements are exactly those of `A^int`. -/
-theorem mem_intSubring_iff_isPowerBounded {a : A} :
-    letI := residueNormedCommRing K A
-    a ∈ intSubring K A ↔ Huber.IsPowerBounded a := by
-  let := residueNormedCommRing K A
-  exact mem_intSubring_iff_isPowerBounded_of_isInducing
-    (isometry_toCompletion K A).isEmbedding.isInducing
 
 /-- **The integral subring is the power-bounded subring**: for the canonical residue norm on a
 dagger algebra `A`, which is ultrametric, `A^int = A°`. -/

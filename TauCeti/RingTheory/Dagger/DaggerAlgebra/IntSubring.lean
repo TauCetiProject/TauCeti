@@ -40,8 +40,7 @@ unit of `A` whose inverse again has supremum seminorm at most one.
 ## Main results
 
 * `TauCeti.Dagger.mem_intSubring_iff_supSeminorm_le_one`, `TauCeti.Dagger.coe_intSubring`:
-  `A^int = {a | |a|sup ≤ 1}`, and `TauCeti.Dagger.mem_intSubring_iff_isPowerBounded_toCompletion`,
-  `TauCeti.Dagger.coe_intSubring_eq_preimage`, `TauCeti.Dagger.intSubring_eq_comap`:
+  `A^int = {a | |a|sup ≤ 1}`, and `TauCeti.Dagger.mem_intSubring_iff_isPowerBounded_toCompletion`:
   `A^int = τ⁻¹(Â°)`.
 * `TauCeti.Dagger.algebraMap_mem_intSubring`, `TauCeti.Dagger.algebraMap_mem_intSubring_iff`: a
   scalar lies in `A^int` iff it lies in `K°` (the converse for `A ≠ 0`), and
@@ -96,20 +95,6 @@ theorem mem_intSubring_iff_isPowerBounded_toCompletion {a : A} :
     a ∈ intSubring K A ↔ Huber.IsPowerBounded (toCompletion K A a) := by
   rw [intSubring, Subring.mem_comap, Huber.mem_powerBoundedSubring, AlgHom.coe_toRingHom]
 
-variable (K A) in
-/-- **`A^int = τ⁻¹(Â°)` as subrings**: the integral subring is the preimage of the power-bounded
-subring of the affinoid completion under the completion map. -/
-theorem intSubring_eq_comap :
-    intSubring K A = (Huber.powerBoundedSubring (completion K A)).comap
-      (toCompletion K A : A →+* completion K A) := by
-  rw [intSubring]
-
-/-- As a set, the integral subring is the preimage `τ⁻¹(Â°)` of the power-bounded elements of the
-affinoid completion. -/
-theorem coe_intSubring_eq_preimage :
-    (intSubring K A : Set A) = toCompletion K A ⁻¹' {b | Huber.IsPowerBounded b} :=
-  Set.ext fun _ ↦ mem_intSubring_iff_isPowerBounded_toCompletion
-
 /-- A scalar of norm at most one lies in the integral subring: its image in the Tate algebra has
 Gauss norm at most one, so it is power-bounded there and hence in the quotient `Â`. -/
 theorem algebraMap_mem_intSubring {c : K} (hc : ‖c‖ ≤ 1) : algebraMap K A c ∈ intSubring K A := by
@@ -156,15 +141,17 @@ theorem intSubring.isUnit_one_sub_of_supSeminorm_lt_one {a : intSubring K A}
     (ha : supSeminorm K (a : A) < 1) : IsUnit (1 - a) := by
   have hA := isAffinoidAlgebra_completion (K := K) (A := A)
   obtain ⟨u, hu⟩ := IsDaggerAlgebra.isUnit_one_sub_of_supSeminorm_lt_one ha
-  -- `τ(u⁻¹) = τ(u)⁻¹` is power-bounded since `|τ(1 - a)(x)| ≥ 1` at every classical point.
+  -- `τ(u⁻¹) = τ(u)⁻¹` is power-bounded since `|τ(1 - a)(x)| = 1` at every classical point.
   have hinv : ((u⁻¹ : Aˣ) : A) ∈ intSubring K A := by
     rw [mem_intSubring_iff_isPowerBounded_toCompletion, ← Ring.inverse_unit u,
       u.isUnit.map_ringInverse (toCompletion K A)]
     refine ((IsAffinoidAlgebra.isUnit_and_isPowerBounded_inverse_iff (K := K)
       (A := completion K A) hA).mpr fun x ↦ ?_).2
-    rw [hu, map_sub, map_one]
-    exact hA.one_le_pointNorm_one_sub_of_pointNorm_lt_one <|
-      (hA.pointNorm_le_supSeminorm x _).trans_lt (by rwa [supSeminorm_toCompletion])
+    have hlt : pointNorm K x (-toCompletion K A a) < pointNorm K x 1 := by
+      rw [MaximalSpectrum.pointNorm_neg, pointNorm_one]
+      exact (hA.pointNorm_le_supSeminorm x _).trans_lt (by rwa [supSeminorm_toCompletion])
+    rw [hu, map_sub, map_one, sub_eq_add_neg, IsNonarchimedean.add_eq_left_of_lt
+      (MaximalSpectrum.pointNorm_neg x) hlt (hA.pointNorm_add_le x), pointNorm_one]
   refine isUnit_iff_exists_inv.mpr ⟨⟨_, hinv⟩, Subtype.ext ?_⟩
   simp [← hu]
 
