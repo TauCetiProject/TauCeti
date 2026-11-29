@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Projection
@@ -107,6 +108,9 @@ regular case.
   `QuadraticMap.ker_polarBilin_lift`, `QuadraticMap.nondegenerate_polarBilin_lift_ker_polarBilin`,
   `QuadraticMap.nondegenerate_of_nondegenerate_polarBilin`: characteristic-free descent of `Q` to
   `M ⧸ Q.polarBilin.ker` with nondegenerate polar map when `Q` vanishes on `Q.polarBilin.ker`.
+* `QuadraticMap.polarQuotientBilin`, `QuadraticMap.separatingLeft_polarQuotientBilin`: the polar
+  form always descends to `M ⧸ Q.polarBilin.ker`, where it has trivial left kernel, even when `Q`
+  itself does not descend.
 -/
 
 public section
@@ -328,6 +332,27 @@ converse fails in characteristic two on odd-dimensional spaces. -/
 theorem nondegenerate_of_nondegenerate_polarBilin {Q : QuadraticMap R M P}
     (hQ : Q.polarBilin.Nondegenerate) : Q.Nondegenerate :=
   nondegenerate_of_ker_polarBilin_eq_bot (LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.1)
+
+/-- The polar form of `Q` on the quotient of `M` by the kernel of `polarBilin Q`: the class of `x`
+pairs with the class of `y` to `polar Q x y`. -/
+noncomputable def polarQuotientBilin (Q : QuadraticMap R M P) :
+    (M ⧸ LinearMap.ker (polarBilin Q)) →ₗ[R] (M ⧸ LinearMap.ker (polarBilin Q)) →ₗ[R] P :=
+  LinearMap.IsRefl.liftQ₂ (polarBilin Q) _ (isRefl_polarBilin Q) le_rfl
+
+/-- The induced polar form on classes. -/
+@[simp]
+theorem polarQuotientBilin_mk (Q : QuadraticMap R M P) (x y : M) :
+    polarQuotientBilin Q (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = polar Q x y :=
+  (rfl)
+
+/-- The polar form on the quotient by the polar kernel has trivial left kernel. -/
+theorem separatingLeft_polarQuotientBilin (Q : QuadraticMap R M P) :
+    (polarQuotientBilin Q).SeparatingLeft := by
+  intro x hx
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
+  rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker]
+  ext y
+  simpa using hx (Submodule.Quotient.mk y)
 
 /-- **An isometry out of a quadratic map with trivial radical is injective.** Its kernel lies in the
 radical: an element `x` killed by `f` has `Q₁ x = Q₂ 0 = 0` and `Q₁ (x + n) = Q₂ (f n) = Q₁ n`. -/

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import TauCeti.GroupTheory.Coxeter.Reye.ModTwo
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.PolarQuotient
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Quotient
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.Projective
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # The isometries of the Reye quadratic form fixing its polar radical
@@ -185,12 +187,11 @@ noncomputable def reyeShear :
     reyeShearEquiv_mem_reyeRadicalFixingSubgroup ℓ.toAdd⟩
   map_one' := Subtype.ext <| Subtype.ext <| LinearEquiv.ext fun x ↦ by
     simp [reyeShearEquiv_apply]
-  map_mul' ℓ ℓ' := Subtype.ext <| Subtype.ext <| LinearEquiv.ext fun x ↦ by
-    simp only [Subgroup.coe_mul, mul_apply_eq_comp, toAdd_mul, LinearMap.add_apply,
-      reyeShearEquiv_apply, map_add, map_smul,
-      (Submodule.Quotient.mk_eq_zero _).mpr reyeRadicalU_mem_ker_polarBilin, map_zero, zero_smul,
-      add_zero, add_smul]
-    abel
+  map_mul' ℓ ℓ' := Subtype.ext <| Subtype.ext <| by
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, LinearEquiv.mul_eq_trans]
+    unfold reyeShearEquiv
+    rw [LinearEquiv.transvection.trans_of_right_eq (dual_mkQ_reyeRadicalU _)
+      (dual_mkQ_reyeRadicalU _) (dual_mkQ_reyeRadicalU (ℓ.toAdd + ℓ'.toAdd))]
 
 /-- The shear `T_ℓ` acts by `x ↦ x + ℓ([x]) u`. -/
 @[simp]
@@ -258,10 +259,7 @@ theorem mul_reyeShear_mul_inv (g : reyeRadicalFixingSubgroup)
   refine Subtype.ext <| Subtype.ext <| LinearEquiv.ext fun x ↦ ?_
   rw [← map_inv, reyeShear_apply, toAdd_ofAdd, LinearMap.comp_apply, LinearEquiv.coe_coe,
     reyeSymplecticReduction_apply_mk]
-  simp only [Subgroup.coe_mul, mul_apply_eq_comp, reyeShear_apply, toAdd_ofAdd, map_add, map_smul,
-    hGu]
-  rw [← mul_apply_eq_comp, ← Subgroup.coe_mul, ← Subgroup.coe_mul, mul_inv_cancel,
-    OneMemClass.coe_one, OneMemClass.coe_one, one_apply_eq_self]
+  simp [mul_apply_eq_comp, hGu]
 
 /-! ### The splitting determined by a section of the quotient map -/
 
@@ -286,12 +284,6 @@ private theorem polar_section_section (y y' : ReyeSymplecticQuotient) :
     polar reyeQuadratic (σ y) (σ y') = polarQuotientBilin reyeQuadratic y y' := by
   rw [← polarQuotientBilin_mk, mk_section hσ, mk_section hσ]
 
-omit hσ in
-/-- Every element of `F₂` is idempotent. -/
-private theorem zmod_two_mul_self (a : ZMod 2) : a * a = a := by
-  revert a
-  decide
-
 /-- The correction coefficient `y ↦ q(σ(g y)) + q(σ(y))` of the section: it is linear because `g`
 preserves the alternating form and `q` is additive up to that form in characteristic two. -/
 private noncomputable def sectionCorrection (g : (polarQuotientBilin reyeQuadratic).isometryGroup) :
@@ -305,7 +297,7 @@ private noncomputable def sectionCorrection (g : (polarQuotientBilin reyeQuadrat
       CharTwo.add_self_eq_zero _
     linear_combination h2
   map_smul' a y := by
-    simp only [map_smul, QuadraticMap.map_smul, smul_eq_mul, zmod_two_mul_self,
+    simp only [map_smul, QuadraticMap.map_smul, smul_eq_mul, ← pow_two, ZMod.pow_card,
       RingHom.id_apply]
     ring
 
@@ -379,8 +371,8 @@ private theorem sectionEquiv_mem_orthogonalGroup
     rw [sectionEquiv_apply, sectionMap_apply, add_assoc,
       map_add_of_mem_ker_polarBilin reyeQuadratic _ (add_mem hr hz),
       map_add_of_mem_ker_polarBilin reyeQuadratic _ hz, QuadraticMap.map_smul,
-      reyeQuadratic_reyeRadicalZ, sectionCorrection_apply, smul_eq_mul, mul_one,
-      zmod_two_mul_self]
+      reyeQuadratic_reyeRadicalZ, sectionCorrection_apply, smul_eq_mul, mul_one, ← pow_two,
+      ZMod.pow_card]
     conv_rhs => rw [← add_sub_cancel (σ (Submodule.Quotient.mk x)) x,
       map_add_of_mem_ker_polarBilin reyeQuadratic _ hr]
     linear_combination CharTwo.add_self_eq_zero
