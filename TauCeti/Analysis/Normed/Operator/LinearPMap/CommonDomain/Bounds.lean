@@ -21,7 +21,7 @@ kind for shifted differences, compact-interval extensions of continuous paths, r
 * `ContinuousLinearMap.norm_sub_smul_sub_sub_smul_apply_le` and
   `ContinuousLinearMap.exists_norm_sub_smul_sub_sub_smul_apply_le`: shifted differences
   `(A₁ - c₁ • ι) - (A₂ - c₂ • ι)` are bounded through `ι`.
-* `ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae`: almost everywhere bounds on
+* `Continuous.exists_forall_mem_Icc_norm_sub_apply_le_of_ae`: almost everywhere bounds on
   bounded windows pass to every time of every compact interval for a continuous path.
 * `ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le`,
   `ContinuousLinearMap.exists_ae_norm_IccExtend_sub_apply_le`, and
@@ -76,18 +76,15 @@ variable {𝕜 D H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup D
 
 /-- For a continuous path, an almost everywhere bound of `A s - B` through `ι` on bounded windows
 holds at every time of every compact interval. -/
-theorem exists_forall_mem_Icc_norm_sub_apply_le_of_ae {μ : Measure ℝ} [μ.IsOpenPosMeasure]
-    {B : D →L[𝕜] H} (hA : Continuous A)
+theorem _root_.Continuous.exists_forall_mem_Icc_norm_sub_apply_le_of_ae {μ : Measure ℝ}
+    [μ.IsOpenPosMeasure] {B : D →L[𝕜] H} (hA : Continuous A)
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂μ, s ∈ Ioo (-T) T → ∀ x, ‖(A s - B) x‖ ≤ c * ‖ι x‖) (R : ℝ) :
     ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖ := by
   obtain ⟨c, hc⟩ := hc (R + 1)
-  refine ⟨c, fun r hr ↦ ?_⟩
-  have hP : IsClosed {s | ∀ x, ‖(A s - B) x‖ ≤ c * ‖ι x‖} := by
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun x ↦ isClosed_le
-      (((hA.sub continuous_const).clm_apply continuous_const).norm) continuous_const
-  have hr' : r ∈ Ioo (-(R + 1)) (R + 1) := ⟨by linarith [hr.1], by linarith [hr.2]⟩
-  exact hP.closure_subset (isOpen_Ioo.subset_closure_of_ae_le (t := {s | ∀ x, _}) hc hr')
+  refine ⟨c, fun r hr x ↦ ContinuousOn.le_of_ae_le isOpen_Ioo
+    (((hA.sub continuous_const).clm_apply continuous_const).norm.continuousOn) continuousOn_const
+    ((ae_restrict_iff' isOpen_Ioo.measurableSet).2 <| hc.mono fun s hs hs' ↦ hs hs' x)
+    r ⟨by linarith [hr.1], by linarith [hr.2]⟩⟩
 
 /-- If `A r - B` is bounded through `ι` for `r` in compact intervals, then so is `A (φ s) - B'` for
 `s` in bounded windows, for a continuous reparametrization `φ` and any `B'` with `B' - B`
@@ -102,10 +99,8 @@ theorem exists_ae_norm_comp_sub_apply_le {μ : Measure ℝ} {B B' : D →L[𝕜]
   refine ⟨c + c', Eventually.of_forall fun s hs x ↦ ?_⟩
   have hφs : φ s ∈ Icc (-R) R :=
     abs_le.1 (by simpa only [Real.norm_eq_abs] using hR s (Ioo_subset_Icc_self hs))
-  simpa only [sub_apply, add_mul] using
-    (norm_sub_le_norm_sub_add_norm_sub (A (φ s) x) (B x) (B' x)).trans
-      (add_le_add (by simpa only [sub_apply] using hc _ hφs x)
-        (by simpa only [sub_apply, norm_sub_rev] using hc' x))
+  simpa only [zero_smul, sub_zero, sub_self, norm_zero, add_zero] using
+    norm_sub_smul_sub_sub_smul_apply_le (hc _ hφs) hc' (0 : 𝕜) 0 x
 
 /-- If `A r - B` is bounded through `ι` for `r` in compact intervals, then `Set.IccExtend` of `A`
 on `[a, b]` satisfies the bounded-window bound through `ι` against any `B'` with `B' - B`
@@ -136,11 +131,12 @@ variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddComm
 theorem norm_smoothSegmentPath_sub_apply_le {ι B₀ B : D →L[ℝ] H} {c : ℝ}
     (hc : ∀ x, ‖(B - B₀) x‖ ≤ c * ‖ι x‖) (s : ℝ) (x : D) :
     ‖(smoothSegmentPath B₀ B s - B) x‖ ≤ c * ‖ι x‖ := by
+  have hpt := (ContinuousLinearMap.apply ℝ H x).toAffineMap.apply_smoothSegmentPath B₀ B s
+  simp only [LinearMap.coe_toAffineMap, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.apply_apply] at hpt
   have heval : (smoothSegmentPath B₀ B s - B) x =
       smoothSegmentPath (B₀ x) (B x) s - smoothSegmentPath (B x) (B x) s := by
-    simp only [sub_apply, smoothSegmentPath_self]
-    exact congrArg (· - B x)
-      ((ContinuousLinearMap.apply ℝ H x).toAffineMap.apply_smoothSegmentPath B₀ B s)
+    simp only [sub_apply, smoothSegmentPath_self, hpt]
   rw [heval]
   refine (norm_smoothSegmentPath_sub_smoothSegmentPath_le (B₀ x) (B x) (B x) (B x) s).trans ?_
   simpa only [sub_self, norm_zero, max_eq_left (norm_nonneg _), sub_apply, norm_sub_rev] using hc x

@@ -81,7 +81,7 @@ open Metric Set Topology
 
 namespace TauCeti
 
-variable {𝕜 D H : Type*} [RCLike 𝕜] [NormedAddCommGroup D] [NormedSpace 𝕜 D] [CompleteSpace D]
+variable {𝕜 D H : Type*} [RCLike 𝕜] [NormedAddCommGroup D] [NormedSpace 𝕜 D]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
   [NormedAlgebra ℝ (H →L[𝕜] H)] [IsometricContinuousFunctionalCalculus ℝ (H →L[𝕜] H) IsSelfAdjoint]
   [IsScalarTower ℝ 𝕜 (H →L[𝕜] H)] {ι : D →L[𝕜] H} {G : ℝ → ℝ → D →L[𝕜] H} {u v a b : ℝ}
@@ -90,6 +90,10 @@ local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 
 variable (hι : IsCompactOperator ι)
 include hι
+
+section
+
+variable [CompleteSpace D]
 
 /-- The spectral flow around a box `[u, v] × [a, b]` along which a single shift `c ≠ 0` is
 admissible vanishes: every side is the bounded spectral flow of the shifted resolvent transforms
@@ -241,6 +245,8 @@ theorem domainSpectralFlow_eq_of_homotopy_of_isInvertible (hab : a ≤ b) (huv :
       (fun s hs ↦ hsymm s hs b hb') hb] at this
   linarith
 
+end
+
 section ShiftSegments
 
 /-- **Reparametrizing a smooth shift segment.** Along the smooth segment `s ↦ B - ψ(s) ι`
@@ -252,8 +258,9 @@ theorem domainSpectralFlow_sub_smul_smoothSegmentPath {B : D →L[𝕜] H}
     (hc₁ : (B - (c₁ : 𝕜) • ι).IsInvertible) (ha : a ≤ 0) (hb : 1 ≤ b) :
     domainSpectralFlow ι (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) a b =
       domainSpectralFlow ι (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) 0 1 := by
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hc₁
   have h0 {lam : ℝ} : ∃ c₀ : 𝕜, (c₀ • ι - (B - (lam : 𝕜) • ι)).IsInvertible :=
-    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul hc₁ _⟩
+    ⟨_, hc₁.sub_smul_sub_sub_smul _⟩
   have heq : (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) =
       (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) ∘ Real.smoothTransition :=
     funext fun s ↦ by
@@ -281,9 +288,10 @@ theorem domainSpectralFlow_sub_smul_add_domainSpectralFlow_sub_smul_eq {B : D �
     domainSpectralFlow ι (fun σ ↦ B - ((σ * c₁ : ℝ) : 𝕜) • ι) 0 1 +
         domainSpectralFlow ι (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) 0 1 =
       domainSpectralFlow ι (fun σ ↦ B - ((σ * c₂ : ℝ) : 𝕜) • ι) 0 1 := by
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hc₁
   let K : ℝ → ℝ → D →L[𝕜] H := fun τ σ ↦ B - (((1 - σ) * (τ * c₁) + σ * c₂ : ℝ) : 𝕜) • ι
   have hK₀ (τ σ : ℝ) : ∃ c₀ : 𝕜, (c₀ • ι - K τ σ).IsInvertible :=
-    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul hc₁ _⟩
+    ⟨_, hc₁.sub_smul_sub_sub_smul _⟩
   have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add (G := K) hι zero_le_one zero_le_one
     (by fun_prop)
     (fun τ _ σ _ _ _ ↦
@@ -310,6 +318,7 @@ theorem domainSpectralFlow_add_domainSpectralFlow_sub_smul_eq {A : ℝ → D →
     {c : ℝ} (hinv : ∀ t ∈ Icc u v, (A t - (c : 𝕜) • ι).IsInvertible) :
     domainSpectralFlow ι A u v + domainSpectralFlow ι (fun σ ↦ A v - ((σ * c : ℝ) : 𝕜) • ι) 0 1 =
       domainSpectralFlow ι (fun σ ↦ A u - ((σ * c : ℝ) : 𝕜) • ι) 0 1 := by
+  let := ContinuousLinearMap.completeSpace_of_isInvertible (hinv u (left_mem_Icc.2 huv))
   let G : ℝ → ℝ → D →L[𝕜] H := fun σ t ↦ A t - ((σ * c : ℝ) : 𝕜) • ι
   have hA₂ : ContinuousOn (fun p : ℝ × ℝ ↦ A p.2) (Icc 0 1 ×ˢ Icc u v) :=
     hA.comp continuousOn_snd fun _ hp ↦ hp.2
@@ -319,7 +328,7 @@ theorem domainSpectralFlow_add_domainSpectralFlow_sub_smul_eq {A : ℝ → D →
     (fun σ _ t ht _ _ ↦
       ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
         (hSymm t ht _ _) _)
-    fun σ _ t ht ↦ ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul (hinv t ht) _⟩
+    fun σ _ t ht ↦ ⟨_, (hinv t ht).sub_smul_sub_sub_smul _⟩
   have hG1 : G 1 = fun t ↦ A t - (c : 𝕜) • ι := funext fun t ↦ by simp [G]
   have htop : domainSpectralFlow ι (G 1) u v = 0 := by
     rw [hG1]
@@ -336,6 +345,8 @@ theorem domainSpectralFlow_add_domainSpectralFlow_sub_smul_eq {A : ℝ → D →
 end ShiftSegments
 
 /-! ### Deformations bounded through `ι` -/
+
+variable [CompleteSpace D]
 
 omit [NormedAlgebra ℝ (H →L[𝕜] H)]
   [IsometricContinuousFunctionalCalculus ℝ (H →L[𝕜] H) IsSelfAdjoint]

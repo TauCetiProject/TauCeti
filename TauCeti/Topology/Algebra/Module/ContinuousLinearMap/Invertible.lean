@@ -45,7 +45,7 @@ unit (`ContinuousLinearMap.IsInvertible.transitionUnit`). A map is invertible ex
 negation is (`ContinuousLinearMap.isInvertible_neg_iff`), so a difference `f - g` is invertible
 exactly when `g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`), and shifting both terms of
 `B - c • ι` by `lam • ι` preserves invertibility
-(`ContinuousLinearMap.isInvertible_sub_smul_sub_sub_smul`).
+(`ContinuousLinearMap.IsInvertible.sub_smul_sub_sub_smul`).
 
 A map agreeing pointwise with an equality cast is invertible
 (`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero modules.
@@ -170,7 +170,7 @@ variable {R S E F : Type*} [Ring R] [Ring S]
   [Module S F] [SMulCommClass R S F] [ContinuousConstSMul S F]
 
 /-- Transporting an invertible shift `B - c • ι` to `((c - lam) • ι - (B - lam • ι))`. -/
-theorem isInvertible_sub_smul_sub_sub_smul {B ι : E →L[R] F} {c : S}
+theorem IsInvertible.sub_smul_sub_sub_smul {B ι : E →L[R] F} {c : S}
     (hc : (B - c • ι).IsInvertible) (lam : S) :
     ((c - lam) • ι - (B - lam • ι)).IsInvertible :=
   isInvertible_sub_comm.2 <| by

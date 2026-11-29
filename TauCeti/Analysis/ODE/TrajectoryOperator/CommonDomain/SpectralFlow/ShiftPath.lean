@@ -344,7 +344,11 @@ end Blocks
 
 section IndexFormula
 
-variable [CompleteSpace D] [CompleteSpace H]
+variable [CompleteSpace H]
+
+section CompleteDomain
+
+variable [CompleteSpace D]
 
 /-- The index formula for a path of shifts `B - λ(s) ι`, given a finite-dimensional subspace `V`
 on which `ι` is injective, which `B` maps into `ι V`, and which contains every solution of
@@ -430,6 +434,8 @@ theorem eventually_index_familyDomainTrajectoryOperator_sub_smul_eq_domainSpectr
   · refine ker_le_eigenSum (hS.mem_toFinset.2 ⟨mem_Icc.2 (abs_le.1 ?_), hs⟩) hx
     simpa using hM s
 
+end CompleteDomain
+
 /-- **The index of `TauCeti.smoothSegmentPathL` between two shifts on `[0, 1]`.** For `B`
 symmetric through a compact `ι` and invertible shifts `B - c₁ • ι` and `B - c₂ • ι`, the
 trajectory operator along `TauCeti.smoothSegmentPathL (B - c₁ • ι) (B - c₂ • ι)` has index equal
@@ -441,9 +447,10 @@ theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_sub_smul_eq_doma
     (familyDomainTrajectoryOperator (p := 2) ι
         (smoothSegmentPathL (μ := μ₀) (B - c₁ • ι) (B - c₂ • ι))).index =
       domainSpectralFlow ι (fun σ ↦ B - ((1 - σ) * c₁ + σ * c₂) • ι) 0 1 := by
-  let f : ℝ →ᵃ[ℝ] D →L[ℝ] H :=
-    AffineMap.const ℝ ℝ B - ((LinearMap.lsmul ℝ (D →L[ℝ] H)).flip ι).toAffineMap
-  have hf (r : ℝ) : f r = B - r • ι := by simp [f]
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hc₁
+  let f : ℝ →ᵃ[ℝ] D →L[ℝ] H := AffineMap.lineMap B (-ι +ᵥ B)
+  have hf (r : ℝ) : f r = B - r • ι := by
+    simpa [f, vadd_eq_add, add_comm, sub_eq_add_neg] using AffineMap.lineMap_vadd_apply B (-ι) r
   have hseg : smoothSegmentPath (B - c₁ • ι) (B - c₂ • ι) =
       fun s ↦ B - smoothSegmentPath c₁ c₂ s • ι := funext fun s ↦ by
     rw [← hf c₁, ← hf c₂, ← hf (smoothSegmentPath c₁ c₂ s)]

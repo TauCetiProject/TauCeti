@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.RegularCrossings
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.SpectralFlow.ShiftPath
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Homotopy
 import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Bounds
@@ -96,23 +96,11 @@ variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
 
 variable [CompleteSpace D] [CompleteSpace H]
 
-/-- A path symmetric through `ι` and bounded through `ι` relative to an invertible `Btop` on
-compact intervals admits an invertible real shift at every time. -/
-private theorem exists_isInvertible_smul_sub_of_forall_mem_Icc (hι : IsCompactOperator ι)
-    {A : ℝ → D →L[ℝ] H} {Btop : D →L[ℝ] H}
-    (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ) (hBtop : Btop.IsInvertible)
-    (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - Btop) x‖ ≤ c * ‖ι x‖) (t : ℝ) :
-    ∃ c₀ : ℝ, (c₀ • ι - A t).IsInvertible := by
-  obtain ⟨C, hC⟩ := ContinuousLinearMap.exists_norm_sub_apply_le hb t
-  obtain ⟨c₀, hc₀⟩ := ι.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le (c₀ := 0) hι
-    (by simpa only [zero_smul, zero_sub, ContinuousLinearMap.isInvertible_neg_iff] using hBtop)
-    (hSymm t) hC
-  exact ⟨c₀, by simpa only [RCLike.ofReal_real_eq_id, id_eq] using hc₀⟩
-
 /-- The index of the trajectory operator along `TauCeti.smoothSegmentPath B₀ B`. -/
 private def modelIndex (ι B₀ B : D →L[ℝ] H) : ℤ :=
   (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₀ B)).index
 
+omit [CompleteSpace D] in
 private theorem modelIndex_eq_add_sub_smul (hι : IsCompactOperator ι) {A : ℝ → D →L[ℝ] H}
     {Btop : D →L[ℝ] H} (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ)
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - Btop) x‖ ≤ c * ‖ι x‖)
@@ -153,6 +141,7 @@ private theorem staircaseDefect_zero (hι : IsCompactOperator ι) {A : ℝ → D
   rw [staircaseDefect, hsf0]
   simp only [zero_smul, sub_zero]
 
+omit [CompleteSpace D] in
 private theorem staircaseDefect_eq_of_isInvertible (hι : IsCompactOperator ι)
     {A : ℝ → D →L[ℝ] H} {Btop : D →L[ℝ] H} (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ)
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - Btop) x‖ ≤ c * ‖ι x‖) {a t c₁ c₂ : ℝ}
@@ -200,7 +189,10 @@ private theorem modelIndex_eq_domainSpectralFlow (hι : IsCompactOperator ι) {A
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - Btop) x‖ ≤ c * ‖ι x‖)
     {a b : ℝ} (hab : a ≤ b) (ha : (A a).IsInvertible) (hbInv : (A b).IsInvertible) :
     modelIndex ι (A a) (A b) = domainSpectralFlow ι A a b := by
-  have h₀ := exists_isInvertible_smul_sub_of_forall_mem_Icc hι hSymm hBtop hb
+  have h₀ (t : ℝ) : ∃ c₀ : ℝ, (c₀ • ι - A t).IsInvertible := by
+    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+      hBtop.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le hι (hSymm t)
+        (ContinuousLinearMap.exists_norm_sub_apply_le hb t)
   have h₀' (t : ℝ) : ∃ c : ℝ, (A t - c • ι).IsInvertible :=
     ⟨_, ContinuousLinearMap.isInvertible_sub_comm.1 (h₀ t).choose_spec⟩
   obtain ⟨δ, hδ, hloc⟩ := ι.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hι
@@ -234,7 +226,7 @@ end Helpers
 
 section Main
 
-variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace D]
+variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ι : D →L[ℝ] H}
   {A : ℝ → D →L[ℝ] H} {Bbot Btop : D →L[ℝ] H} {AL : Lp (D →L[ℝ] H) ∞ μ₀}
 
@@ -246,8 +238,9 @@ private theorem index_familyDomainTrajectoryOperator_eq_modelIndex (hι : IsComp
     (htop : Tendsto A atTop (𝓝 Btop))
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = modelIndex ι (A a) (A b) := by
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hBtop
   obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
-  have hb := ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hA hc
+  have hb := hA.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hc
   have hm : MemLp (IccExtend hab ((Icc a b).domRestrict A)) ∞ μ₀ :=
     memLp_top_of_bound hA.continuousOn.domRestrict.Icc_extend'.aestronglyMeasurable C
       (.of_forall fun s ↦ hC _)
@@ -261,7 +254,10 @@ private theorem index_familyDomainTrajectoryOperator_eq_modelIndex (hι : IsComp
   rw [hloc, modelIndex]
   exact index_familyDomainTrajectoryOperator_eq_smoothSegmentPathL hι (hSymm a)
     (hInv a left_notMem_Ioo) (hSymm b) (hInv b right_notMem_Ioo) hm.coeFn_toLp
-    (TauCeti.tendsto_IccExtend_atBot hab _) (TauCeti.tendsto_IccExtend_atTop hab _)
+    (by simpa only [Set.domRestrict_apply] using
+      TauCeti.tendsto_IccExtend_atBot hab ((Icc a b).domRestrict A))
+    (by simpa only [Set.domRestrict_apply] using
+      TauCeti.tendsto_IccExtend_atTop hab ((Icc a b).domRestrict A))
     (ContinuousLinearMap.exists_ae_norm_IccExtend_sub_apply_le hb
       (ContinuousLinearMap.exists_norm_sub_apply_le hb b) hab) hba
 
@@ -279,10 +275,11 @@ theorem index_familyDomainTrajectoryOperator_eq_domainSpectralFlow (hι : IsComp
     (htop : Tendsto A atTop (𝓝 Btop))
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = domainSpectralFlow ι A a b := by
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hBtop
   rw [index_familyDomainTrajectoryOperator_eq_modelIndex hι hA hSymm hab hInv hBbot hBtop hAL hbot
       htop hc,
     modelIndex_eq_domainSpectralFlow hι hA hSymm hBtop
-      (ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hA hc) hab
+      (hA.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hc) hab
       (hInv a left_notMem_Ioo) (hInv b right_notMem_Ioo)]
 
 /-- **The Robbin–Salamon index formula for large intervals.** Under the hypotheses of
@@ -298,8 +295,9 @@ theorem eventually_index_familyDomainTrajectoryOperator_eq_domainSpectralFlow
     ∀ᶠ ab in atBot ×ˢ atTop,
       (familyDomainTrajectoryOperator (p := 2) ι AL).index =
         domainSpectralFlow ι A ab.1 ab.2 := by
-  filter_upwards [ContinuousLinearMap.eventually_le_and_forall_notMem_Ioo_isInvertible
-      hBbot hBtop hbot htop] with ⟨a, b⟩ ⟨hab, hinv⟩
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hBtop
+  filter_upwards [hBbot.eventually_le_and_forall_notMem_Ioo_isInvertible hBtop hbot htop]
+    with ⟨a, b⟩ ⟨hab, hinv⟩
   exact index_familyDomainTrajectoryOperator_eq_domainSpectralFlow hι hA hSymm hab hinv hBbot hBtop
     hAL hbot htop hc
 
@@ -317,7 +315,8 @@ theorem index_familyDomainTrajectoryOperator_eq_neg_domainSpectralFlow_of_ae_eq_
     (hbot : Tendsto A atBot (𝓝 Bbot)) (htop : Tendsto A atTop (𝓝 Btop))
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = -domainSpectralFlow ι A a b := by
-  have hb := ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hA hc
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hBtop
+  have hb := hA.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hc
   have hind := index_familyDomainTrajectoryOperator_eq_domainSpectralFlow (A := fun s ↦ -A s)
     hι hA.neg (fun s x y ↦ by simp [hSymm s x y]) hab
     (fun s hs ↦ ContinuousLinearMap.isInvertible_neg_iff.2 (hInv s hs))
@@ -327,7 +326,10 @@ theorem index_familyDomainTrajectoryOperator_eq_neg_domainSpectralFlow_of_ae_eq_
       exact ⟨c, hcT.mono fun s hs hsT x ↦ by
         simpa only [sub_apply, neg_apply, neg_sub_neg, norm_sub_rev] using hs hsT x⟩
   rw [hind, domainSpectralFlow_neg_of_ker_eq_bot hι hab hA.continuousOn (fun t _ ↦ hSymm t)
-    (fun t _ ↦ exists_isInvertible_smul_sub_of_forall_mem_Icc hι hSymm hBtop hb t)
+    (fun t _ ↦ by
+      simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+        hBtop.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le hι (hSymm t)
+          (ContinuousLinearMap.exists_norm_sub_apply_le hb t))
     (LinearMap.ker_eq_bot.2 (hInv a left_notMem_Ioo).injective)
     (LinearMap.ker_eq_bot.2 (hInv b right_notMem_Ioo).injective)]
 
@@ -346,8 +348,9 @@ theorem eventually_index_familyDomainTrajectoryOperator_eq_neg_domainSpectralFlo
     ∀ᶠ ab in atBot ×ˢ atTop,
       (familyDomainTrajectoryOperator (p := 2) ι AL).index =
         -domainSpectralFlow ι A ab.1 ab.2 := by
-  filter_upwards [ContinuousLinearMap.eventually_le_and_forall_notMem_Ioo_isInvertible
-      hBbot hBtop hbot htop] with ⟨a, b⟩ ⟨hab, hinv⟩
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hBtop
+  filter_upwards [hBbot.eventually_le_and_forall_notMem_Ioo_isInvertible hBtop hbot htop]
+    with ⟨a, b⟩ ⟨hab, hinv⟩
   exact index_familyDomainTrajectoryOperator_eq_neg_domainSpectralFlow_of_ae_eq_neg hι hA hSymm hab
     hinv hBbot hBtop hAL hbot htop hc
 
@@ -367,17 +370,20 @@ theorem index_familyDomainTrajectoryOperator_eq_finsum_sigPos_sub_sigNeg_domainC
     (familyDomainTrajectoryOperator (p := 2) ι AL).index =
       ∑ᶠ t, ((sigPos (ι.domainCrossingForm (A t) (A' t)) : ℤ) -
         sigNeg (ι.domainCrossingForm (A t) (A' t))) := by
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hBtop
   obtain ⟨⟨a, b⟩, hab, hinv⟩ :=
-    (ContinuousLinearMap.eventually_le_and_forall_notMem_Ioo_isInvertible
-      hBbot hBtop hbot htop).exists
-  have hb := ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hA hc
+    (hBbot.eventually_le_and_forall_notMem_Ioo_isInvertible hBtop hbot htop).exists
+  have hb := hA.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hc
   have hker {s : ℝ} (hs : s ∉ Ioo a b) : (A s).ker = ⊥ :=
     LinearMap.ker_eq_bot.2 (hinv s hs).injective
   rw [index_familyDomainTrajectoryOperator_eq_domainSpectralFlow hι hA hSymm hab hinv hBbot hBtop
       hAL hbot htop hc,
     domainSpectralFlow_eq_finsum_sigPos_sub_sigNeg_domainCrossingForm hι hab hA.continuousOn
       (fun t _ ↦ hSymm t)
-      (fun t _ ↦ exists_isInvertible_smul_sub_of_forall_mem_Icc hι hSymm hBtop hb t)
+      (fun t _ ↦ by
+        simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+          hBtop.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le hι (hSymm t)
+            (ContinuousLinearMap.exists_norm_sub_apply_le hb t))
       (hker left_notMem_Ioo) (hker right_notMem_Ioo)
       (fun t _ hne ↦ hderiv t hne) (fun t _ hne ↦ hreg t hne)]
   refine (finsum_mem_inter_support_eq' _ (Ioo a b) univ fun t ht ↦

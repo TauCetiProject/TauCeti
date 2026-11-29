@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Relatively compact symmetric perturbations over a compactly embedded domain
@@ -24,8 +25,10 @@ the asymptotic operator `J₀ ∂ₜ + S` of the Floer equation with `D = H¹` a
 shows that this property survives perturbations which are *bounded through `ι`* and keep the
 operator symmetric: if `B : D →L H` is symmetric through `ι`, `⟪B x, ι y⟫ = ⟪ι x, B y⟫`, and
 `‖(B - A) x‖ ≤ C ‖ι x‖` for all `x`, then some real shift `c • ι - B` is invertible
-(`ContinuousLinearMap.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le`). In the Floer
-setting, changing the zeroth-order term `S` is such a perturbation. By
+(`ContinuousLinearMap.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le`, and
+`ContinuousLinearMap.IsInvertible.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le` when
+`A` itself is invertible and the bound is existential). In the Floer setting, changing the
+zeroth-order term `S` is such a perturbation. By
 `ContinuousLinearMap.eventually_isInvertible_ofReal_smul_sub` the admissible real shifts of `B`
 are then dense.
 
@@ -55,6 +58,9 @@ killed by `c₀ • ι - A`, so `A x ≠ 0`, and `(B - A) x = 0`, so `B x ≠ 0`
 * `ContinuousLinearMap.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le`: a symmetric
   perturbation bounded through `ι` of an operator with an invertible shift has an invertible real
   shift.
+* `ContinuousLinearMap.IsInvertible.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le`:
+  the corollary when `A` itself is invertible and the relative bound is existential, inferring
+  completeness of `D` from `A`.
 
 ## References
 
@@ -118,6 +124,8 @@ theorem countable_setOf_exists_ne_zero_apply_eq_ofReal_smul (hι : IsCompactOper
     exact h.separableSpace
   exact Set.countable_coe_iff.1 ((hw.codRestrict _ hmem).countable_of_separableSpace)
 
+section CompleteDomain
+
 variable [CompleteSpace D] [CompleteSpace H] {c₀ : 𝕜}
 
 /-- **Relatively compact symmetric perturbations keep an invertible real shift.** Let `ι` be
@@ -162,5 +170,21 @@ theorem exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le (hι : IsCompac
   refine hc ⟨x, hx0, ?_⟩
   rw [sub_apply, sub_eq_zero, smul_apply] at hx
   exact hx.symm
+
+end CompleteDomain
+
+/-- **Relatively compact symmetric perturbations of an invertible operator keep an invertible
+real shift.** This specializes
+`ContinuousLinearMap.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le` to an invertible
+reference operator `A` and an existential bound through `ι`, inferring completeness of `D` from
+`hA`. -/
+theorem IsInvertible.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le [CompleteSpace H]
+    (hA : A.IsInvertible) (hι : IsCompactOperator ι) (hsymm : ∀ x y, ⟪B x, ι y⟫ = ⟪ι x, B y⟫)
+    (hBA : ∃ C : ℝ, ∀ x, ‖(B - A) x‖ ≤ C * ‖ι x‖) :
+    ∃ c : ℝ, ((c : 𝕜) • ι - B).IsInvertible := by
+  let := completeSpace_of_isInvertible hA
+  obtain ⟨C, hC⟩ := hBA
+  exact ContinuousLinearMap.exists_isInvertible_ofReal_smul_sub_of_norm_sub_apply_le (c₀ := 0) hι
+    (by simpa only [zero_smul, zero_sub, isInvertible_neg_iff] using hA) hsymm hC
 
 end ContinuousLinearMap

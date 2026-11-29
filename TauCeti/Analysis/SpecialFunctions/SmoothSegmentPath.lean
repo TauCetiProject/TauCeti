@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
 # The smooth path along a segment
@@ -87,11 +86,8 @@ endpoint differences. -/
 theorem norm_smoothSegmentPath_sub_smoothSegmentPath_le (x₁ y₁ x₂ y₂ : E) (s : ℝ) :
     ‖smoothSegmentPath x₁ y₁ s - smoothSegmentPath x₂ y₂ s‖ ≤ max ‖x₁ - x₂‖ ‖y₁ - y₂‖ := by
   rw [smoothSegmentPath_sub_smoothSegmentPath]
-  exact mem_closedBall_zero_iff.mp <|
-    (convex_closedBall (0 : E) (max ‖x₁ - x₂‖ ‖y₁ - y₂‖)).segment_subset
-      (mem_closedBall_zero_iff.mpr (le_max_left ‖x₁ - x₂‖ ‖y₁ - y₂‖))
-      (mem_closedBall_zero_iff.mpr (le_max_right ‖x₁ - x₂‖ ‖y₁ - y₂‖))
-      (smoothSegmentPath_mem_segment (x₁ - x₂) (y₁ - y₂) s)
+  exact convexOn_univ_norm.le_max_of_mem_segment (mem_univ _) (mem_univ _)
+    (smoothSegmentPath_mem_segment (x₁ - x₂) (y₁ - y₂) s)
 
 /-- The smooth path along a segment equals its starting point for `s ≤ 0`. -/
 theorem smoothSegmentPath_of_nonpos {s : ℝ} (hs : s ≤ 0) : smoothSegmentPath x y s = x := by
@@ -117,5 +113,4 @@ images of its endpoints. -/
 theorem AffineMap.apply_smoothSegmentPath {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E →ᵃ[ℝ] F) (x y : E) (s : ℝ) :
     f (TauCeti.smoothSegmentPath x y s) = TauCeti.smoothSegmentPath (f x) (f y) s := by
-  simpa only [TauCeti.smoothSegmentPath_def, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add,
-    add_comm _ x, add_comm _ (f x)] using f.apply_lineMap x y (Real.smoothTransition s)
+  simp only [TauCeti.smoothSegmentPath_eq_lineMap, AffineMap.apply_lineMap]

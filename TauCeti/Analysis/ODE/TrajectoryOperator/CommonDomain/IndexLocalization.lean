@@ -92,7 +92,7 @@ theorem index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = 0 := by
   obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
-  have hb := ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hA hc
+  have hb := hA.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hc
   have hSymmbot (x y : D) : ⟪Bbot x, ι y⟫_ℝ = ⟪ι x, Bbot y⟫_ℝ :=
     ContinuousLinearMap.inner_apply_eq_inner_apply_of_tendsto hbot (.of_forall fun s ↦ hSymm s x y)
   -- The class in `L∞` of the path stopped at `t`.
@@ -140,9 +140,8 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
     (familyDomainTrajectoryOperator (p := 2) ι AL).index =
       (familyDomainTrajectoryOperator (p := 2) ι AL').index := by
   obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
-  have hb := ContinuousLinearMap.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hA hc
+  have hb := hA.exists_forall_mem_Icc_norm_sub_apply_le_of_ae hc
   have hpt := ContinuousLinearMap.exists_norm_sub_apply_le hb
-  have hb₀ : ∃ c, ∀ x, ‖(Btop - Btop) x‖ ≤ c * ‖ι x‖ := ⟨0, fun x ↦ by simp⟩
   have hSymmbot (x y : D) : ⟪Bbot x, ι y⟫_ℝ = ⟪ι x, Bbot y⟫_ℝ :=
     ContinuousLinearMap.inner_apply_eq_inner_apply_of_tendsto hbot (.of_forall fun s ↦ hSymm s x y)
   have hSymmtop (x y : D) : ⟪Btop x, ι y⟫_ℝ = ⟪ι x, Btop y⟫_ℝ :=
@@ -153,10 +152,8 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
   have hL := hm (φ := fun s ↦ min s a) (by fun_prop)
   have hM := hm (φ := fun s ↦ max s a) (by fun_prop)
   have hR := hm (φ := fun s ↦ max s b) (by fun_prop)
-  have hMbdd := ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le (μ := volume) hb hb₀
-    (by fun_prop : Continuous fun s : ℝ ↦ max s a)
-  have hRbdd := ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le (μ := volume) hb hb₀
-    (by fun_prop : Continuous fun s : ℝ ↦ max s b)
+  have hmax (t : ℝ) := ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le (μ := volume)
+    (B' := Btop) hb ⟨0, fun x ↦ by simp⟩ (by fun_prop : Continuous fun s : ℝ ↦ max s t)
   -- The outer pieces have no crossings.
   have hL₀ : (familyDomainTrajectoryOperator (p := 2) ι (hL.toLp _)).index = 0 :=
     index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι (by fun_prop)
@@ -167,7 +164,7 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
     index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι (by fun_prop)
       (fun s ↦ hSymm _) (fun s ↦ hInv _ fun h ↦ (le_max_right s b).not_gt h.2)
       (hInv b right_notMem_Ioo) hBtop hR.coeFn_toLp (tendsto_comp_max_atBot b)
-      (htop.comp_max_atTop b) hRbdd
+      (htop.comp_max_atTop b) (hmax b)
   -- Cut at `a`, then at `b`.
   have hcutA : (familyDomainTrajectoryOperator (p := 2) ι AL).index =
       (familyDomainTrajectoryOperator (p := 2) ι (hL.toLp _)).index +
@@ -176,16 +173,19 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
       (hInv a left_notMem_Ioo) hSymmtop hBtop (hpt a) hL.coeFn_toLp (hbot.comp_min_atBot a)
       (tendsto_comp_min_atTop a)
       (ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le hb (hpt a) (by fun_prop))
-      hM.coeFn_toLp (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) hMbdd hAL hbot htop hc
+      hM.coeFn_toLp (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) (hmax a) hAL hbot htop hc
   have hcutB : (familyDomainTrajectoryOperator (p := 2) ι (hM.toLp _)).index =
       (familyDomainTrajectoryOperator (p := 2) ι AL').index +
         (familyDomainTrajectoryOperator (p := 2) ι (hR.toLp _)).index :=
     index_familyDomainTrajectoryOperator_eq_add hι (hSymm a) (hInv a left_notMem_Ioo) (hSymm b)
       (hInv b right_notMem_Ioo) hSymmtop hBtop (hpt b) hAL'
-      (TauCeti.tendsto_IccExtend_atBot hab _) (TauCeti.tendsto_IccExtend_atTop hab _)
+      (by simpa only [Set.domRestrict_apply] using
+        TauCeti.tendsto_IccExtend_atBot hab ((Icc a b).domRestrict A))
+      (by simpa only [Set.domRestrict_apply] using
+        TauCeti.tendsto_IccExtend_atTop hab ((Icc a b).domRestrict A))
       (ContinuousLinearMap.exists_ae_norm_IccExtend_sub_apply_le hb (hpt b) hab) hR.coeFn_toLp
-      (tendsto_comp_max_atBot b) (htop.comp_max_atTop b) hRbdd hM.coeFn_toLp
-      (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) hMbdd
+      (tendsto_comp_max_atBot b) (htop.comp_max_atTop b) (hmax b) hM.coeFn_toLp
+      (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) (hmax a)
   rw [hcutA, hL₀, zero_add, hcutB, hR₀, add_zero]
 
 end TauCeti.WeakDerivStep

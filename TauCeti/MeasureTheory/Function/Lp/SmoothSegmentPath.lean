@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The smooth path along a segment in `L∞`
@@ -72,11 +73,10 @@ theorem smoothSegmentPathL_self (x : E) :
 theorem lipschitzWith_smoothSegmentPathL (x : E) :
     LipschitzWith 1 (smoothSegmentPathL (μ := μ) x) :=
   LipschitzWith.of_dist_le_mul fun y y' ↦ by
-    rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
-    refine Lp.norm_le_of_ae_bound_top (norm_nonneg _) ?_
-    filter_upwards [Lp.coeFn_sub (smoothSegmentPathL x y) (smoothSegmentPathL x y'),
-      coeFn_smoothSegmentPathL x y, coeFn_smoothSegmentPathL x y'] with s hs h h'
-    rw [hs, Pi.sub_apply, h, h']
+    rw [NNReal.coe_one, one_mul]
+    refine Lp.dist_le_of_ae_dist_le_top dist_nonneg ?_
+    filter_upwards [coeFn_smoothSegmentPathL x y, coeFn_smoothSegmentPathL x y'] with s h h'
+    rw [h, h', dist_eq_norm, dist_eq_norm]
     simpa only [sub_self, norm_zero, max_eq_right (norm_nonneg _)] using
       norm_smoothSegmentPath_sub_smoothSegmentPath_le x y x y' s
 
