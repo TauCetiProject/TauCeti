@@ -22,8 +22,8 @@ map on `N ⊔ 𝔞 ^ m • ⊤`.
 
 ## Main results
 
-* `Ideal.exists_pow_smul_sup_linearMap_of_mem_primaryComponent`: extension by zero on `𝔞 ^ m • ⊤`
-  for linear maps from submodules of finite modules into `𝔞`-primary components.
+* `Ideal.exists_linearMap_extendByZero_pow_smul_of_mem_primaryComponent`: extension by zero on
+  `𝔞 ^ m • ⊤` for linear maps from submodules of finite modules into `𝔞`-primary components.
 
 ## References
 
@@ -38,8 +38,8 @@ namespace Ideal
 /-- Over a Noetherian commutative ring, any linear map `g : N →ₗ[R] M` from a submodule of a finite
 module `P` whose values lie in `𝔞.primaryComponent M` extends to `N ⊔ 𝔞 ^ m • ⊤` (for some `m`)
 vanishing on `𝔞 ^ m • ⊤`. -/
-theorem exists_pow_smul_sup_linearMap_of_mem_primaryComponent {R P M : Type*} [CommRing R]
-    [IsNoetherianRing R] [AddCommGroup P] [Module R P] [Module.Finite R P]
+theorem exists_linearMap_extendByZero_pow_smul_of_mem_primaryComponent {R P M : Type*}
+    [CommRing R] [IsNoetherianRing R] [AddCommGroup P] [Module R P] [Module.Finite R P]
     [AddCommGroup M] [Module R M] (𝔞 : Ideal R) (N : Submodule R P) (g : N →ₗ[R] M)
     (hg : ∀ x, g x ∈ 𝔞.primaryComponent M) :
     ∃ (m : ℕ) (g' : ↥(N ⊔ 𝔞 ^ m • (⊤ : Submodule R P)) →ₗ[R] M),

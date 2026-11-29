@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
 # Equivalences of full subcategories
@@ -122,51 +123,57 @@ variable {C D : Type*} [Category* C] [Category* D]
 
 /-- The underlying object of `(antiEquivalence ...).functor.obj M` is `F.obj (op M.unop.obj)`. -/
 theorem antiEquivalence_functor_obj_obj (M : P.FullSubcategoryᵒᵖ) :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).functor.obj M).obj =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).functor.obj M).obj =
       F.obj (op M.unop.obj) :=
   rfl
 
 /-- The underlying morphism of `(antiEquivalence ...).functor.map g` is `F.map g.unop.hom.op`. -/
 theorem antiEquivalence_functor_map_hom {M M' : P.FullSubcategoryᵒᵖ} (g : M ⟶ M') :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).functor.map g).hom =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).functor.map g).hom =
       F.map g.unop.hom.op :=
   rfl
 
 /-- The underlying object of `(antiEquivalence ...).inverse.obj N` is `G.obj (op N.obj)`. -/
 theorem antiEquivalence_inverse_obj_unop_obj (N : Q.FullSubcategory) :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).inverse.obj N).unop.obj =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).inverse.obj N).unop.obj =
       G.obj (op N.obj) :=
   rfl
 
 /-- The underlying morphism of `(antiEquivalence ...).inverse.map g` is `G.map g.hom.op`. -/
 theorem antiEquivalence_inverse_map_unop_hom {N N' : Q.FullSubcategory} (g : N ⟶ N') :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).inverse.map g).unop.hom =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).inverse.map g).unop.hom =
       G.map g.hom.op :=
   rfl
 
 /-- The inverse unit component of `antiEquivalence` has underlying morphism `(η _ _).hom`. -/
 theorem antiEquivalence_unitIso_inv_app_unop_hom (M : P.FullSubcategoryᵒᵖ) :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).unitIso.inv.app M).unop.hom =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).unitIso.inv.app M).unop.hom =
       (η M.unop.obj M.unop.property).hom :=
   rfl
 
 /-- The forward unit component of `antiEquivalence` has underlying morphism `(η _ _).inv`. -/
 theorem antiEquivalence_unitIso_hom_app_unop_hom (M : P.FullSubcategoryᵒᵖ) :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).unitIso.hom.app M).unop.hom =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).unitIso.hom.app M).unop.hom =
       (η M.unop.obj M.unop.property).inv :=
   rfl
 
 /-- The inverse counit component of `antiEquivalence` has underlying morphism `(ε _ _).hom`. -/
 theorem antiEquivalence_counitIso_inv_app_hom (N : Q.FullSubcategory) :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).counitIso.inv.app N).hom =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).counitIso.inv.app N).hom =
       (ε N.obj N.property).hom :=
   rfl
 
 /-- The forward counit component of `antiEquivalence` has underlying morphism `(ε _ _).inv`. -/
 theorem antiEquivalence_counitIso_hom_app_hom (N : Q.FullSubcategory) :
-    ((antiEquivalence P Q F G hPQ hQP η hη ε hε hTri).counitIso.hom.app N).hom =
+    ((antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).counitIso.hom.app N).hom =
       (ε N.obj N.property).inv :=
   rfl
+
+/-- If `F` is additive, then the forward functor of `antiEquivalence` is additive. -/
+instance antiEquivalence_functor_additive [Preadditive C] [Preadditive D] [F.Additive] :
+    (antiEquivalence P Q F G hPQ hQP η @hη ε @hε hTri).functor.Additive := by
+  dsimp only [antiEquivalence]
+  infer_instance
 
 end AntiEquivalenceProjections
 

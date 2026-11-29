@@ -386,6 +386,18 @@ theorem torsionLiftEquiv_symm_apply
          AdicCompletion I N →ₗ[AdicCompletion I R] M) (x : N) :
     (torsionLiftEquiv hM).symm g x = g (of I N x) := (rfl)
 
+/-- Naturality of `torsionLiftEquiv` under precomposition: lifting `g.comp f` agrees with
+composing the lift of `g` with `AdicCompletion.map I f`. -/
+@[simp]
+theorem torsionLiftEquiv_comp {N' : Type*} [AddCommGroup N'] [Module R N'] [Module.Finite R N']
+    (f : N →ₗ[R] N') (g : N' →ₗ[R] M) :
+    letI := torsionModule hM
+    torsionLiftEquiv hM (g.comp f) =
+      (torsionLiftEquiv hM g).comp (_root_.AdicCompletion.map I f) := by
+  let := torsionModule hM
+  refine linearMap_ext_of_finite I fun x ↦ ?_
+  simp [_root_.AdicCompletion.map_of]
+
 end TauCeti.AdicCompletion
 
 namespace AdicCompletion

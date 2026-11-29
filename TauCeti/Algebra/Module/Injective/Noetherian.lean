@@ -62,7 +62,7 @@ instance injective_primaryComponent (𝔞 : Ideal R) :
     Module.Injective R (𝔞.primaryComponent M) := by
   refine Module.Baer.injective fun 𝔟 g ↦ ?_
   obtain ⟨m, g', hg'𝔟, hg'𝔞⟩ :=
-    𝔞.exists_pow_smul_sup_linearMap_of_mem_primaryComponent (𝔟 : Submodule R R)
+    𝔞.exists_linearMap_extendByZero_pow_smul_of_mem_primaryComponent (𝔟 : Submodule R R)
       ((𝔞.primaryComponent M).subtype ∘ₗ g) fun x ↦ (g x).property
   obtain ⟨h, hh⟩ := Module.Baer.of_injective (R := R) (Q := M) inferInstance
     (𝔟 ⊔ 𝔞 ^ m • (⊤ : Submodule R R)) g'

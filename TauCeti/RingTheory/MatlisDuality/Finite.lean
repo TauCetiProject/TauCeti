@@ -13,11 +13,10 @@ import TauCeti.Algebra.Module.Dual.Bidual
 /-!
 # Matlis duality for finitely generated modules
 
-Let `R` be a Noetherian local ring and `E` an injective hull of its residue field.
-The hull and the Matlis dual `Hom_R(M, E)` of every finitely generated `R`-module `M`
-are Artinian. If `R` is complete, evaluation identifies `M` with its double Matlis dual,
-and `Hom_R(-, E)` is bijective on morphisms into `M`.
-The residue field may be infinite.
+Let `R` be a Noetherian local ring and `E : Type v` an injective hull of its residue field,
+assuming `[Small.{v} R]`. The hull and the Matlis dual `Hom_R(M, E)` of every finitely generated
+`R`-module `M` are Artinian. If `R` is complete, evaluation identifies `M` with its double Matlis
+dual, and `Hom_R(-, E)` is bijective on morphisms into `M`. The residue field may be infinite.
 
 Completeness identifies the existing endomorphism algebra `End_R(E) ≅ R̂` with `R`.
 Surjectivity of evaluation then follows from finite free covers and injectivity of `E`;
@@ -96,8 +95,8 @@ theorem evalEquivOfFinite_symm_apply_apply (φ : (M →ₗ[R] E) →ₗ[R] E) (f
 
 end Eval
 
-/-- Over a complete Noetherian local ring, Matlis duality is bijective on morphisms into any
-finitely generated module. -/
+/-- Over a complete Noetherian local ring (assuming `[Small.{v} R]` for `E : Type v`), Matlis
+duality is bijective on morphisms into any finitely generated module. -/
 theorem bijective_lcomp_of_finite (M : Type w) [AddCommGroup M] [Module R M]
     (N : Type z) [AddCommGroup N] [Module R N] [Module.Finite R N] :
     Function.Bijective (fun f : M →ₗ[R] N ↦ f.lcomp R E) :=

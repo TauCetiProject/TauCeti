@@ -91,8 +91,9 @@ theorem isArtinian_adicCompletion_linearMap_of_finite (N : Type w) [AddCommGroup
     ((maximalIdeal R).mem_primaryComponent_linearMap_of_finite hι.mem_primaryComponent)).mp
     inferInstance
 
-/-- Over any Noetherian local ring `R`, the Matlis dual `Hom_{R̂}(N, E)` of an `R̂`-module `N` is
-Artinian over `R` iff `N` is finitely generated over `R̂`. -/
+/-- Over any Noetherian local ring `R` (assuming `[Small.{v} R]` for `E : Type v`), the Matlis
+dual `Hom_{R̂}(N, E)` of an `R̂`-module `N` is Artinian over `R` iff `N` is finitely generated over
+`R̂`. -/
 theorem isArtinian_adicCompletion_linearMap_iff_finite (N : Type w) [AddCommGroup N]
     [Module (_root_.AdicCompletion (maximalIdeal R) R) N] :
     letI := AdicCompletion.torsionModule hι.mem_primaryComponent
@@ -186,8 +187,9 @@ theorem evalEquivOfFiniteAdicCompletion_symm_apply_apply (N : Type w) [AddCommGr
     congrArg (fun ψ : (N →ₗ[_root_.AdicCompletion (maximalIdeal R) R] E) →ₗ[R] E ↦ ψ f)
       ((hι.evalEquivOfFiniteAdicCompletion N).apply_symm_apply φ)
 
-/-- Over any Noetherian local ring, `Hom_R(-, E)` is bijective on morphisms into an Artinian
-`R`-module, valued in `R̂`-linear maps between Matlis duals. -/
+/-- Over any Noetherian local ring (assuming `[Small.{v} R]` for `E : Type v`), `Hom_R(-, E)` is
+bijective on morphisms into an Artinian `R`-module, valued in `R̂`-linear maps between Matlis
+duals. -/
 theorem bijective_lcomp_adicCompletion_of_isArtinian (M : Type w) [AddCommGroup M] [Module R M]
     (N : Type z) [AddCommGroup N] [Module R N] [IsArtinian R N] :
     letI := AdicCompletion.torsionModule hι.mem_primaryComponent
@@ -198,8 +200,9 @@ theorem bijective_lcomp_adicCompletion_of_isArtinian (M : Type w) [AddCommGroup 
     (hι.evalEquivAdicCompletionOfIsArtinian N)
     (hι.evalEquivAdicCompletionOfIsArtinian_apply_apply N)
 
-/-- Over any Noetherian local ring, `Hom_{R̂}(-, E)` is bijective on morphisms into a finite
-`R̂`-module, valued in `R`-linear maps between Matlis duals. -/
+/-- Over any Noetherian local ring (assuming `[Small.{v} R]` for `E : Type v`), `Hom_{R̂}(-, E)`
+is bijective on morphisms into a finite `R̂`-module, valued in `R`-linear maps between Matlis
+duals. -/
 theorem bijective_lcomp_of_finite_adicCompletion (M : Type w) [AddCommGroup M]
     [Module (_root_.AdicCompletion (maximalIdeal R) R) M]
     (N : Type z) [AddCommGroup N] [Module (_root_.AdicCompletion (maximalIdeal R) R) N]
@@ -279,16 +282,8 @@ theorem adicCompletionEquivBidualOfFinite_map {M : Type w} [AddCommGroup M] [Mod
   let := AdicCompletion.torsionModule hι.mem_primaryComponent
   ext g
   simp only [adicCompletionEquivBidualOfFinite_apply_apply, LinearMap.lcomp_apply]
-  let lhs : _root_.AdicCompletion (maximalIdeal R) M →ₗ[_root_.AdicCompletion (maximalIdeal R) R]
-      E :=
-    (AdicCompletion.torsionLiftEquiv hι.mem_primaryComponent g).comp
-      (_root_.AdicCompletion.map (maximalIdeal R) f)
-  let rhs : _root_.AdicCompletion (maximalIdeal R) M →ₗ[_root_.AdicCompletion (maximalIdeal R) R]
-      E :=
-    AdicCompletion.torsionLiftEquiv hι.mem_primaryComponent (g.comp f)
   exact LinearMap.congr_fun
-    (AdicCompletion.linearMap_ext_of_finite (maximalIdeal R) (g₁ := lhs) (g₂ := rhs) fun x ↦ by
-      simp [lhs, rhs, _root_.AdicCompletion.map_of]) y
+    (AdicCompletion.torsionLiftEquiv_comp hι.mem_primaryComponent f g).symm y
 
 end CompletionDuality
 

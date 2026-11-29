@@ -34,13 +34,15 @@ colimits and homology (`CategoryTheory.Functor.PreservesHomology`).
 
 The object and morphism abbreviations `ModuleCat.lcompObj` and `ModuleCat.lcompMap` come with
 the `B`-linear identification `ModuleCat.lcompObjEquiv : lcompObj A B E M ≃ₗ[B] (M →ₗ[A] E)` and
-the pointwise precomposition rule `ModuleCat.lcompObjEquiv_map_apply`.
+the precomposition rules `ModuleCat.lcompObjEquiv_map_apply` and
+`ModuleCat.lcompObjEquiv_functor_map_apply`.
 
 When `E` is also equipped with `[SMulCommClass B A E]` and `M` is identified with its double dual
 `Hom_B(Hom_A(M, E), E)` via an arbitrary linear equivalence,
 `ModuleCat.lcompBidualIsoOfLinearEquiv` packages that equivalence as a categorical isomorphism
-`M ≅ lcompObj B A E (lcompObj A B E M)`, together with evaluation, naturality, and the triangle
-identity when the equivalence is evaluation.
+`M ≅ lcompObj B A E (lcompObj A B E M)`, together with the general computation rule
+`ModuleCat.lcompBidualIsoOfLinearEquiv_hom_apply` and the evaluation, naturality, and triangle
+identities when the equivalence is evaluation.
 -/
 
 public section
@@ -61,19 +63,12 @@ variable (A : Type u) [Ring A] (B : Type u') [Ring B] (E : Type v)
 /-- Left multiplication by `B` on `ULift E` as a ring homomorphism into the endomorphism ring of
 `(ModuleCat.uliftFunctor.{w, v} A).obj (ModuleCat.of A E)`. -/
 private def lcompActionHom :
-    B →+* End ((ModuleCat.uliftFunctor.{w, v} A).obj (ModuleCat.of A E)) where
-  toFun b := End.of <| ModuleCat.ofHom
-    { toFun x := ⟨b • x.down⟩
-      map_add' _ _ := by ext; simp [smul_add]
-      map_smul' a _ := by ext; simp [smul_comm a b] }
-  map_one' := by apply End.ext; apply ModuleCat.hom_ext; apply LinearMap.ext; intro ⟨x⟩; simp; rfl
-  map_mul' b₁ b₂ := by
-    apply End.ext; apply ModuleCat.hom_ext; apply LinearMap.ext; intro ⟨x⟩
-    simp [End.mul_asHom, mul_smul]; rfl
-  map_zero' := by apply End.ext; apply ModuleCat.hom_ext; apply LinearMap.ext; intro ⟨x⟩; simp; rfl
-  map_add' b₁ b₂ := by
-    apply End.ext; apply ModuleCat.hom_ext; apply LinearMap.ext; intro ⟨x⟩
-    simp [End.add_asHom, add_smul]; rfl
+    B →+* End ((ModuleCat.uliftFunctor.{w, v} A).obj (ModuleCat.of A E)) :=
+  have := SMulCommClass.symm A B E
+  let toEnd := (ModuleCat.endRingEquiv
+    ((ModuleCat.uliftFunctor.{w, v} A).obj (ModuleCat.of A E))).symm.toRingHom
+  (toEnd.comp (ULift.moduleEquiv (R := A) (M := E)).symm.conjRingEquiv.toRingHom).comp
+    (Module.toModuleEnd A E)
 
 /-- The contravariant Hom functor `Hom_A(-, E) : (ModuleCat A)ᵒᵖ ⥤ ModuleCat B` for commuting
 left `A`- and left `B`-module structures on `E`, built from `ModuleCat.uliftFunctor`,
@@ -97,16 +92,15 @@ abbrev lcompMap {M M' : ModuleCat.{w} A} (g : M ⟶ M') :
 
 /-- The underlying `B`-module of `lcompObj A B E M` is `M →ₗ[A] E`. -/
 def lcompObjEquiv (M : ModuleCat.{w} A) : lcompObj A B E M ≃ₗ[B] (M →ₗ[A] E) where
-  toFun φ := ULift.moduleEquiv.toLinearMap ∘ₗ φ.hom ∘ₗ ULift.moduleEquiv.symm.toLinearMap
-  invFun f := ModuleCat.ofHom
-    (ULift.moduleEquiv.symm.toLinearMap ∘ₗ f ∘ₗ ULift.moduleEquiv.toLinearMap)
-  left_inv φ := by apply ModuleCat.hom_ext; ext ⟨x⟩; rfl
-  right_inv f := by ext x; rfl
-  map_add' φ ψ := by ext x; rfl
+  __ := ModuleCat.homAddEquiv.trans
+    (LinearEquiv.arrowCongrAddEquiv
+      (ULift.moduleEquiv (R := A) (M := M)) (ULift.moduleEquiv (R := A) (M := E)))
   map_smul' b φ := by
     ext x
     rfl
 
+/-- Applying `lcompMap` turns precomposition of bundled morphisms into precomposition of `A`-linear
+maps. -/
 @[simp]
 theorem lcompObjEquiv_map_apply {M M' : ModuleCat.{w} A} (g : M ⟶ M')
     (φ : lcompObj A B E M') (x : M) :
@@ -114,6 +108,8 @@ theorem lcompObjEquiv_map_apply {M M' : ModuleCat.{w} A} (g : M ⟶ M')
       lcompObjEquiv A B E M' φ (g x) := by
   rfl
 
+/-- Applying `lcompFunctor.map` to an opposite-category morphism `g : M ⟶ N` turns it into
+precomposition along `g.unop`. -/
 @[simp]
 theorem lcompObjEquiv_functor_map_apply {M N : (ModuleCat.{w} A)ᵒᵖ} (g : M ⟶ N)
     (φ : (lcompFunctor A B E).obj M) (x : N.unop) :
@@ -161,13 +157,25 @@ def lcompBidualIsoOfLinearEquiv (M : ModuleCat.{max v w} A)
   let eArrow := LinearEquiv.congrLeft E A (lcompObjEquiv A B E M).symm
   (e.trans (eArrow.trans (lcompObjEquiv B A E _).symm)).toModuleIso
 
+/-- Under `lcompObjEquiv`, the forward morphism of `lcompBidualIsoOfLinearEquiv A B E M e` acts by
+the underlying equivalence `e`. -/
+@[simp]
 theorem lcompBidualIsoOfLinearEquiv_hom_apply (M : ModuleCat.{max v w} A)
+    (e : M ≃ₗ[A] ((M →ₗ[A] E) →ₗ[B] E))
+    (m : M) (f : lcompObj A B E M) :
+    lcompObjEquiv B A E _ ((lcompBidualIsoOfLinearEquiv A B E M e).hom m) f =
+      e m (lcompObjEquiv A B E M f) := by
+  simp [lcompBidualIsoOfLinearEquiv, LinearEquiv.congrLeft_apply]
+
+/-- When `e` is evaluation on `M`, the forward morphism of `lcompBidualIsoOfLinearEquiv` acts by
+evaluation. -/
+theorem lcompBidualIsoOfLinearEquiv_hom_apply_of_eval (M : ModuleCat.{max v w} A)
     (e : M ≃ₗ[A] ((M →ₗ[A] E) →ₗ[B] E))
     (he : ∀ (m : M) (f : M →ₗ[A] E), e m f = f m)
     (m : M) (f : lcompObj A B E M) :
     lcompObjEquiv B A E _ ((lcompBidualIsoOfLinearEquiv A B E M e).hom m) f =
       lcompObjEquiv A B E M f m := by
-  simp [lcompBidualIsoOfLinearEquiv, LinearEquiv.congrLeft_apply, he]
+  simp [he]
 
 /-- Naturality of `lcompBidualIsoOfLinearEquiv` with respect to `A`-linear morphisms when `e` and
 `e'` are evaluation. -/
@@ -181,7 +189,7 @@ theorem lcompBidualIsoOfLinearEquiv_hom_naturality {M M' : ModuleCat.{max v w} A
   ext x
   apply (lcompObjEquiv B A E _).injective
   ext φ
-  simp [lcompBidualIsoOfLinearEquiv_hom_apply, he, he']
+  simp [he, he']
 
 /-- Triangle identity for `lcompBidualIsoOfLinearEquiv`: evaluation on `Hom_A(M, E)` is
 precomposition with the inverse of evaluation on `M`. -/
@@ -198,7 +206,7 @@ theorem lcompBidualIsoOfLinearEquiv_lcompObj_hom (M : ModuleCat.{max v w} A)
   obtain ⟨x, rfl⟩ : ∃ x, (lcompBidualIsoOfLinearEquiv A B E M e).hom x = Ψ :=
     ⟨(lcompBidualIsoOfLinearEquiv A B E M e).inv Ψ,
       (lcompBidualIsoOfLinearEquiv A B E M e).inv_hom_id_apply Ψ⟩
-  simp [lcompBidualIsoOfLinearEquiv_hom_apply, he, he']
+  simp [he, he']
 
 end Bidual
 

@@ -11,10 +11,11 @@ import TauCeti.Algebra.Module.Dual.Bidual
 /-!
 # Matlis duality for Artinian modules over a complete local ring
 
-Let `R` be a Noetherian local ring, complete for its maximal ideal, and let `E` be an injective
-hull of its residue field, with Matlis dual `D(M) = Hom_R(M, E)`. For an Artinian module `M`, this
-file proves that `D(M)` is finitely generated, that evaluation `M → D(D(M))` is bijective, and
-that `Hom_R(-, E)` is bijective on morphisms into `M`. With the finitely generated case of
+Let `R` be a Noetherian local ring, complete for its maximal ideal, and let `E : Type v` be an
+injective hull of its residue field assuming `[Small.{v} R]`, with Matlis dual
+`D(M) = Hom_R(M, E)`. For an Artinian module `M`, this file proves that `D(M)` is finitely
+generated, that evaluation `M → D(D(M))` is bijective, and that `Hom_R(-, E)` is bijective on
+morphisms into `M`. With the finitely generated case of
 `TauCeti/RingTheory/MatlisDuality/Finite.lean`, the dual exchanges the two classes: `M` is Artinian
 exactly when `D(M)` is finitely generated, and finitely generated exactly when `D(M)` is Artinian.
 The residue field may be infinite.
@@ -121,8 +122,8 @@ theorem finite_iff_isArtinian_linearMap : Module.Finite R M ↔ IsArtinian R (M 
   have := hι.finite_linearMap_of_isArtinian (M →ₗ[R] E)
   exact Module.Finite.of_injective _ (injective_applyₗ_of_injective (M := M) hι.injective)
 
-/-- Over a complete Noetherian local ring, Matlis duality is bijective on morphisms into any
-Artinian module. -/
+/-- Over a complete Noetherian local ring (assuming `[Small.{v} R]` for `E : Type v`), Matlis
+duality is bijective on morphisms into any Artinian module. -/
 theorem bijective_lcomp_of_isArtinian
     (N : Type z) [AddCommGroup N] [Module R N] [IsArtinian R N] :
     Function.Bijective (fun f : M →ₗ[R] N ↦ f.lcomp R E) :=

@@ -58,7 +58,7 @@ theorem moduleInjective_of_primaryComponent {R : Type u} [CommRing R] {I : Ideal
   refine Module.Baer.injective fun J g ↦ ?_
   -- Extend `g` by zero on some `Î^m`, then to an `R`-linear map `h : R̂ → E` by `R`-injectivity.
   obtain ⟨m, g₁, hg₁J, hg₁I⟩ :=
-    Ihat.exists_pow_smul_sup_linearMap_of_mem_primaryComponent (J : Submodule Rhat Rhat) g
+    Ihat.exists_linearMap_extendByZero_pow_smul_of_mem_primaryComponent (J : Submodule Rhat Rhat) g
       fun _ ↦ (I.mem_primaryComponent_map_iff (S := Rhat)).mpr (hE _)
   obtain ⟨h, hh⟩ := Module.Injective.extension_property R E _ Rhat
     ((J ⊔ Ihat ^ m • (⊤ : Submodule Rhat Rhat) : Submodule Rhat Rhat).restrictScalars R).subtype
