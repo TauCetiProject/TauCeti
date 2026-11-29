@@ -59,10 +59,11 @@ theorem generalLinearSplitPoints_apply
   apply Units.ext
   ext i j
   -- The general linear group equivalences apply the scalar splitting entrywise.
-  have h := evalAlgHom_comp_tensorProductEquivPiBaseChange_comm (T := Ω) τ
-  rw [TauCeti.IsScalarTower.toAlgHom_self, AlgHom.id_comp] at h
-  exact AlgHom.congr_fun h
-    (generalLinearPoints K B n Ω x i j)
+  calc
+    _ = Algebra.TensorProduct.productMap ((IsScalarTower.toAlgHom K Ω Ω).comp τ)
+        (AlgHom.id K Ω) (generalLinearPoints K B n Ω x i j) :=
+      AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (T := Ω) τ) _
+    _ = _ := by simp
 
 /-- In matrix coordinates, the inverse splitting assembles the tuple over the product ring
 and transports it back along the étale splitting. -/

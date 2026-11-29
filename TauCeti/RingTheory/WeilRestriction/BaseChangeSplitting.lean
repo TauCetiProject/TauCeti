@@ -24,7 +24,7 @@ Publ. Math. IHÉS 60 (1984), §1.5.14–1.5.16.
 The opaque factors can be used with the standard scalar-extension API through
 `conjugateTensorProductAlgEquiv`. The semilinear equivalence `conjugateMapRingEquiv`
 transports the entire factor along a scalar automorphism. Its compatibility with the
-splitting is `map_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom`.
+splitting is `map_comp_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom`.
 -/
 
 public section
@@ -133,7 +133,9 @@ theorem conjugateInclude_algebraMap (τ : B →ₐ[K] Ω) (b : B) :
   simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, conjugateHomEquiv_apply, AlgHom.id_apply]
     using RingHom.congr_fun (conjugateHomEquiv C τ (AlgHom.id Ω (Conjugate C τ))).property b
 
-private theorem conjugateRingHom_ext {S : Type*} [Semiring S] (τ : B →ₐ[K] Ω)
+/-- Two ring maps out of a conjugate agree if they agree on the scalar coefficients
+and on the included copy of `C`. No algebra structure on the target is required. -/
+theorem Conjugate.ringHom_ext {S : Type*} [Semiring S] (τ : B →ₐ[K] Ω)
     {f g : Conjugate C τ →+* S}
     (hΩ : ∀ ω, f (algebraMap Ω (Conjugate C τ) ω) =
       g (algebraMap Ω (Conjugate C τ) ω))
@@ -144,18 +146,20 @@ private theorem conjugateRingHom_ext {S : Type*} [Semiring S] (τ : B →ₐ[K] 
 private noncomputable def conjugateMap (σ : Ω →ₐ[K] Ω) (τ τ' : B →ₐ[K] Ω)
     (h : σ.comp τ = τ') : Conjugate C τ →+* Conjugate C τ' := by
   letI : Algebra B Ω := τ.toRingHom.toAlgebra
-  exact liftRingHom ((algebraMap Ω (Conjugate C τ')).comp σ.toRingHom)
+  exact (liftRingHom ((algebraMap Ω (Conjugate C τ')).comp σ.toRingHom)
     (conjugateInclude C τ') (RingHom.ext fun b ↦ by
       simp only [RingHom.comp_apply, RingHom.algebraMap_toAlgebra,
         conjugateInclude_algebraMap]
-      exact congrArg (algebraMap Ω (Conjugate C τ')) (AlgHom.congr_fun h b))
+      exact congrArg (algebraMap Ω (Conjugate C τ')) (AlgHom.congr_fun h b))).comp
+    (conjugateTensorProductAlgEquiv C τ).toRingHom
 
 private theorem conjugateMap_include (σ : Ω →ₐ[K] Ω) (τ τ' : B →ₐ[K] Ω)
     (h : σ.comp τ = τ') (c : C) :
     conjugateMap C σ τ τ' h (conjugateInclude C τ c) = conjugateInclude C τ' c := by
   let : Algebra B Ω := τ.toRingHom.toAlgebra
-  dsimp only [conjugateMap]
-  change liftRingHom _ _ _ ((1 : Ω) ⊗ₜ[B] c) = _
+  rw [conjugateMap, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+    conjugateTensorProductAlgEquiv_conjugateInclude, liftRingHom_tmul]
   simp
 
 private theorem conjugateMap_algebraMap (σ : Ω →ₐ[K] Ω) (τ τ' : B →ₐ[K] Ω)
@@ -163,8 +167,9 @@ private theorem conjugateMap_algebraMap (σ : Ω →ₐ[K] Ω) (τ τ' : B →�
     conjugateMap C σ τ τ' h (algebraMap Ω (Conjugate C τ) ω) =
       algebraMap Ω (Conjugate C τ') (σ ω) := by
   let : Algebra B Ω := τ.toRingHom.toAlgebra
-  dsimp only [conjugateMap]
-  change liftRingHom _ _ _ (ω ⊗ₜ[B] (1 : C)) = _
+  rw [conjugateMap, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes,
+    Algebra.TensorProduct.algebraMap_apply, liftRingHom_tmul]
   simp
 
 /-- Acting by `σ` on the scalar factor gives the semilinear ring equivalence from the
@@ -175,12 +180,12 @@ noncomputable def conjugateMapRingEquiv (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K]
   let f := conjugateMap C σ.toAlgHom τ (σ.toAlgHom.comp τ) rfl
   let g := conjugateMap C σ.symm.toAlgHom (σ.toAlgHom.comp τ) τ h
   apply RingEquiv.ofRingHom f g
-  · apply conjugateRingHom_ext C
+  · apply Conjugate.ringHom_ext C
     · intro ω
       simp [f, g, conjugateMap_algebraMap]
     · intro c
       simp [f, g, conjugateMap_include]
-  · apply conjugateRingHom_ext C
+  · apply Conjugate.ringHom_ext C
     · intro ω
       simp [f, g, conjugateMap_algebraMap]
     · intro c
@@ -309,16 +314,18 @@ theorem baseChangeSplittingAlgEquiv_symm_singleAlgHom_conjugateInclude
     baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom,
     baseChangeSplittingHomEquiv_apply, homEquiv_apply]
   rw [AlgHom.comp_apply]
-  -- The universal property uses a `B`-algebra map. Composition here uses its `K`-algebra form.
-  erw [← AlgHom.comp_apply
-    (productMap ((IsScalarTower.toAlgHom K Ω (Ω ⊗[K] WeilRestriction K B C)).comp τ)
-      (AlgHom.id K _))
-    (lTensor (S := K) B
-      (((AlgHom.id Ω (Ω ⊗[K] WeilRestriction K B C)).restrictScalars K).comp includeRight))]
+  let g := ((AlgHom.id Ω (Ω ⊗[K] WeilRestriction K B C)).restrictScalars K).comp
+    (includeRight : WeilRestriction K B C →ₐ[K] Ω ⊗[K] WeilRestriction K B C)
+  have hlTensor : (lTensor (S := B) B g).restrictScalars K = lTensor (S := K) B g := by
+    apply Algebra.TensorProduct.ext'
+    intro b r
+    simp only [AlgHom.restrictScalars_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
+  rw [← AlgHom.restrictScalars_apply K (lTensor (S := B) B g), hlTensor, ← AlgHom.comp_apply,
+    AlgHom.productMap_comp_lTensor, AlgHom.id_comp]
   have hid :
       (AlgHom.id Ω (Ω ⊗[K] WeilRestriction K B C)).restrictScalars K = AlgHom.id K _ :=
     AlgHom.ext fun _ ↦ rfl
-  rw [AlgHom.productMap_comp_lTensor, AlgHom.id_comp, hid, AlgHom.id_comp]
+  simp only [g, hid, AlgHom.id_comp]
 
 omit [Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)] in
 private theorem map_comp_productMap (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K] Ω) :
@@ -334,7 +341,7 @@ private theorem map_comp_productMap (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K] Ω)
 
 /-- The scalar action commutes with the complete inclusion of each conjugate factor,
 using the semilinear equivalence between the factors at `τ` and `σ ∘ τ`. -/
-theorem map_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom
+theorem map_comp_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom
     [DecidableEq (B →ₐ[K] Ω)] (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K] Ω) :
     (Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id K (WeilRestriction K B C))).toRingHom.comp
         ((baseChangeSplittingAlgEquiv K B Ω C).symm.toRingHom.comp
@@ -342,7 +349,7 @@ theorem map_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom
       ((baseChangeSplittingAlgEquiv K B Ω C).symm.toRingHom.comp
         (PiTensorProduct.singleAlgHom (σ.toAlgHom.comp τ)).toRingHom).comp
           (conjugateMapRingEquiv C σ τ).toRingHom := by
-  apply conjugateRingHom_ext C τ
+  apply Conjugate.ringHom_ext C τ
   · intro ω
     simp [RingHom.comp_apply, conjugateMapRingEquiv_algebraMap]
   · intro c
@@ -365,7 +372,7 @@ theorem map_baseChangeSplittingAlgEquiv_symm_singleAlgHom_conjugateInclude
   simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
     RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
     conjugateMapRingEquiv_conjugateInclude] using
-    RingHom.congr_fun (map_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom σ τ)
+    RingHom.congr_fun (map_comp_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom σ τ)
       (conjugateInclude C τ c)
 
 end TauCeti.Algebra.WeilRestriction

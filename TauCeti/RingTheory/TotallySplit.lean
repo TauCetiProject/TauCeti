@@ -149,7 +149,7 @@ variable {K Ω A T}
 
 /-- On `A ⊗[K] T`, the `φ`-coordinate of the splitting is the tensor product map
 induced by `A → Ω → T` and the identity of `T`. -/
-theorem evalAlgHom_comp_tensorProductEquivPiBaseChange_comm (φ : A →ₐ[K] Ω) :
+theorem evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (φ : A →ₐ[K] Ω) :
     (Pi.evalAlgHom K _ φ).comp
       (((tensorProductEquivPiBaseChange K Ω A T).restrictScalars K).toAlgHom.comp
         (Algebra.TensorProduct.comm K A T).toAlgHom) =
@@ -176,17 +176,15 @@ theorem tensorProductEquivPi_map (σ : Ω ≃ₐ[K] Ω)
   have h (x : Ω ⊗[K] A) (ψ : A →ₐ[K] Ω) :
       tensorProductEquivPi K Ω A x ψ =
         productMap ψ (AlgHom.id K Ω) (Algebra.TensorProduct.comm K Ω A x) := by
-    simpa [← Algebra.TensorProduct.comm_symm K Ω A, TauCeti.IsScalarTower.toAlgHom_self]
+    simpa [← Algebra.TensorProduct.comm_symm K Ω A]
       using AlgHom.congr_fun
-        (evalAlgHom_comp_tensorProductEquivPiBaseChange_comm (T := Ω) ψ)
+        (evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (T := Ω) ψ)
         (Algebra.TensorProduct.comm K Ω A x)
-  have hmap : _root_.TensorProduct.map σ.toLinearMap (LinearMap.id : A →ₗ[K] A) =
-      (Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id K A)).toLinearMap := by
-    rw [Algebra.TensorProduct.toLinearMap_map,
-      _root_.TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id,
-      AlgEquiv.toAlgHom_toLinearMap]
-  rw [h, h, hmap]
-  rw [AlgHom.toLinearMap_apply, Algebra.TensorProduct.comm_comp_map_apply]
+  have hmap : _root_.TensorProduct.map σ.toLinearMap LinearMap.id t =
+      Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id K A) t := by
+    simpa only [LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap] using
+      AlgHom.rTensor_toLinearMap_apply A σ.toAlgHom t
+  rw [h, h, hmap, Algebra.TensorProduct.comm_comp_map_apply]
   exact AlgHom.congr_fun (productMap_comp_lTensor_aut σ φ)
     (Algebra.TensorProduct.comm K Ω A t)
 
@@ -204,7 +202,7 @@ noncomputable def algHomTensorProductEquivPi :
       e t φ = productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T) t := by
     simpa only [e, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Pi.evalAlgHom_apply,
       AlgEquiv.coe_restrictScalars, AlgEquiv.trans_apply] using
-      AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange_comm (T := T) φ) t
+      AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (T := T) φ) t
   { toFun g φ :=
       ⟨(productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T)).toRingHom.comp
         g.toRingHom, RingHom.ext fun a ↦ by simp⟩

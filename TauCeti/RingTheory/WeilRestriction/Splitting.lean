@@ -89,9 +89,7 @@ variable {K B C Ω}
 theorem splittingEquiv_apply (x : WeilRestriction K B C →ₐ[K] Ω) (τ : B →ₐ[K] Ω) (c : C) :
     (splittingEquiv K B C Ω x τ : C →+* Ω) c =
       Algebra.TensorProduct.productMap τ (AlgHom.id K Ω) (homEquiv K B C Ω x c) := by
-  simp only [splittingEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
-    Equiv.subtypeEquivRight_apply, algHomTensorProductEquivPi_apply,
-    TauCeti.IsScalarTower.toAlgHom_self, AlgHom.id_comp]
+  simp [splittingEquiv]
 
 /-- The point of `Res_{B/K} C` attached to a family `f` of points has `τ`-component `f τ`:
 following `homEquiv` of it by `b ⊗ ω ↦ τ b * ω` gives `f τ`. This is not a `simp` lemma, since

@@ -52,6 +52,7 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 public section
 
 /-- The structure map of an algebra to itself is the identity as a homomorphism over the base. -/
+@[simp]
 theorem TauCeti.IsScalarTower.toAlgHom_self (R S : Type*) [CommSemiring R] [CommSemiring S]
     [Algebra R S] : IsScalarTower.toAlgHom R S S = AlgHom.id R S :=
   AlgHom.ext fun s ↦ Algebra.algebraMap_self_apply s
