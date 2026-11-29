@@ -339,9 +339,9 @@ theorem isAppellHumbertMultiplier_sigmaSign : IsAppellHumbertMultiplier Λ (sigm
   grind [Int.even_add, Int.even_sub]
 
 variable (Λ) in
-/-- The **Appell–Humbert datum `(H, ε)`** of a lattice `Λ` in `ℂ`. Its intended use is the reduced
-sigma function `σ (z) exp (-s₂ z² / 2)` of `Λ`, expected to be a theta function of degree one for
-this datum; that is not proved here. -/
+/-- The **Appell–Humbert datum `(H, ε)`** of a lattice `Λ` in `ℂ`: the datum of the reduced sigma
+function `σ (z) exp (-s₂ z² / 2)` of `Λ`, which is a theta function of degree one for it
+(`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`). -/
 noncomputable def sigmaSignData : TauCeti.AppellHumbertData Λ :=
   appellHumbertData Λ (sigmaSign Λ) (isAppellHumbertMultiplier_sigmaSign Λ)
 
