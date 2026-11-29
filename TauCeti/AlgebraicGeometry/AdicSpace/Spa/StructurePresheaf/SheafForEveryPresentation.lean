@@ -8,7 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Homeomorph
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.SheafCriterion
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Basic
+public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.OpenImmersion
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
 import TauCeti.RingTheory.Huber.RingOfDefinition
 
@@ -45,6 +47,8 @@ along it.
 * `TauCeti.Huber.isSheafyForEveryPresentation_completionPlus_iff` : for a ring of integral elements
   `A⁺`, the condition holds for `A⁺` exactly when it holds for the closure `Â⁺` of its image in the
   completion `Â`.
+* `TauCeti.Huber.isSheafyForEveryPresentation_rationalLocalizationPair` : rational localisation
+  preserves `IsSheafyForEveryPresentation`.
 
 The sheaf-level comparisons behind these are in
 `TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport`.
@@ -173,6 +177,26 @@ theorem isSheafyForEveryPresentation_completionPlus_iff
   exact ⟨fun h ↦ ⟨hA, h.2⟩, fun h ↦ ⟨hA', h.2⟩⟩
 
 end Completion
+
+/-- Rational localisation preserves `TauCeti.Huber.IsSheafyForEveryPresentation`. -/
+theorem isSheafyForEveryPresentation_rationalLocalizationPair {A : Type v} [CommRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] (P : PairOfDefinition A)
+    (S : Pair A) (hP : P.ringOfDefinition ≤ S.plus) (T : Finset A) (s : A) (L : Type v)
+    [CommRing L] [Algebra A L] [IsLocalization.Away s L] (hden : P.HasDenominatorPower T s L)
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (hS : IsSheafyForEveryPresentation S.plus) :
+    letI := P.locUniformSpace T s L hden
+    haveI := P.isUniformAddGroup_locUniformSpace T s L hden
+    haveI := P.isTopologicalRing_locUniformSpace T s L hden
+    haveI := P.isHuberRing_completion_locTopology T s L hden
+    IsSheafyForEveryPresentation (P.rationalLocalizationPair S hP T s L hden).plus :=
+  letI := P.locUniformSpace T s L hden
+  haveI := P.isUniformAddGroup_locUniformSpace T s L hden
+  haveI := P.isTopologicalRing_locUniformSpace T s L hden
+  haveI := P.isHuberRing_completion_locTopology T s L hden
+  (isSheafyForEveryPresentation_iff_isRingOfIntegralElements_and_isSheaf _).mpr
+    ⟨(P.rationalLocalizationPair S hP T s L hden).isRingOfIntegralElements,
+      isSheaf_presentationLimitPresheaf_rationalLocalizationPair P S hP T s L hden hT
+        (hS.isSheaf P hP)⟩
 
 end
 

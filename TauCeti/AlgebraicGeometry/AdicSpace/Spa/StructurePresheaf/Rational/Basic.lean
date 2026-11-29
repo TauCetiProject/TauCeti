@@ -390,12 +390,15 @@ theorem presentationLimitRationalIso_hom_presentationLimitMap_apply
     (eqToHom (completionLocObj_obj P q.num q.den _ q.hasDenominatorPower)).val (f.hom.val z))
     H).trans hRing
 
-/-- Existence of an admissible presentation `p : Presentation P` and an isomorphism
-`presentationLimit Aplus U ≅ A⟨p⟩` in `TopCommRingCat` for `U ∈ spaRationalOpens Aplus`. -/
+/-- Existence of an admissible presentation `p : Presentation P` cutting out `U` (with open
+numerator span) and an isomorphism `presentationLimit Aplus U ≅ A⟨p⟩` in `TopCommRingCat` for
+`U ∈ spaRationalOpens Aplus`. -/
 theorem exists_presentationLimit_iso_completionLoc (P : PairOfDefinition A)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
     {U : Opens ↥(spa Aplus)} (hU : U ∈ spaRationalOpens Aplus) :
     ∃ (p : Presentation P),
+      IsOpen (Ideal.span (p.num : Set A) : Set A) ∧
+      U = spaBasicOpen Aplus p.num p.den ∧
       letI := locUniformSpace P p.num p.den (Localization.Away p.den) p.hasDenominatorPower
       letI := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
       letI := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
@@ -408,7 +411,7 @@ theorem exists_presentationLimit_iso_completionLoc (P : PairOfDefinition A)
   let _ := locUniformSpace P p.num p.den _ p.hasDenominatorPower
   let _ := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
   let _ := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
-  refine ⟨p, ⟨?_⟩⟩
+  refine ⟨p, hT, hUeq, ⟨?_⟩⟩
   exact TopCommRingCat.isCompleteSeparated.ι.mapIso
     (eqToIso (congrArg (presentationLimit (P := P) Aplus) hUeq) ≪≫
       presentationLimitRationalIso Aplus hAplus p hT) ≪≫

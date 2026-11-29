@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.OpenEmbedding
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PlusComparison
+import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
 # Rational localizations of complete Huber pairs
@@ -706,27 +707,6 @@ theorem comp_of_spaComap_image {X Y Z : CAff.{u}} {φ : X ⟶ Y} {ψ : Y ⟶ Z}
       rw [← Category.assoc, hf, hψ.fac, hφ.fac]
 
 open scoped Classical in
-/-- Pulling back an open numerator ideal along a `CAff` isomorphism preserves openness of the
-spanning ideal. -/
-private theorem isOpen_span_image_inv {A B : CAff.{u}} (e : A ≅ B) {T : Finset B.ring}
-    (hT : IsOpen (Ideal.span (T : Set B.ring) : Set B.ring)) :
-    IsOpen (Ideal.span ((T.image e.inv.toRingHom : Finset A.ring) : Set A.ring) : Set A.ring) := by
-  have heq : (Ideal.span ((T.image e.inv.toRingHom : Finset A.ring) : Set A.ring) : Set A.ring) =
-      e.hom.toRingHom ⁻¹' (Ideal.span (T : Set B.ring) : Set B.ring) := by
-    ext x
-    simp only [SetLike.mem_coe, Set.mem_preimage, Finset.coe_image, ← Ideal.map_span]
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · refine Ideal.mem_comap.mp ((Ideal.map_le_iff_le_comap.mpr fun y hy ↦ ?_) hx)
-      have h := RingHom.congr_fun (comp_toRingHom e.inv e.hom) y
-      rw [e.inv_hom_id, id_toRingHom, RingHom.id_apply, RingHom.comp_apply] at h
-      simpa [Ideal.mem_comap, ← h] using hy
-    · have hx' := Ideal.mem_map_of_mem e.inv.toRingHom hx
-      rwa [← RingHom.comp_apply, ← comp_toRingHom, e.hom_inv_id, id_toRingHom,
-        RingHom.id_apply] at hx'
-  rw [heq]
-  exact hT.preimage e.hom.continuous_toRingHom
-
-open scoped Classical in
 /-- Transport membership in a rational subset of `Y` across `hφ.isoCanonical` to the corresponding
 rational subset of `completedPlusSubring`. -/
 private theorem mem_rationalSubset_isoCanonical_iff {X Y : CAff.{u}} {φ : X ⟶ Y}
@@ -788,7 +768,13 @@ theorem exists_comp {X Y Z : CAff.{u}} {φ : X ⟶ Y} {ψ : Y ⟶ Z}
   let eIso := hφ.isoCanonical
   let T₂' := T₂.image eIso.inv.toRingHom
   let s₂' := eIso.inv.toRingHom s₂
-  have hT₂' := isOpen_span_image_inv eIso hψ.isOpen_span
+  have hT₂' : IsOpen (Ideal.span (T₂' : Set (X.rationalLocalization T₁ s₁ hφ.isOpen_span).ring) :
+      Set (X.rationalLocalization T₁ s₁ hφ.isOpen_span).ring) := by
+    rw [show (T₂' : Set (X.rationalLocalization T₁ s₁ hφ.isOpen_span).ring) =
+        (ringEquivOfIso eIso).symm.toRingHom '' (T₂ : Set Y.ring) by simp [T₂'],
+      ← Ideal.map_span]
+    exact (ringEquivOfIso eIso).symm.isOpen_map_ideal
+      (by simpa using continuous_ringEquivOfIso eIso) _ hψ.isOpen_span
   let W : Opens ↥(ValuationSpectrum.spa
       (completedPlusSubring P X.pair.plus T₁ s₁ (Localization.Away s₁) hden)) :=
     spaBasicOpen (completedPlusSubring P X.pair.plus T₁ s₁ (Localization.Away s₁) hden) T₂' s₂'

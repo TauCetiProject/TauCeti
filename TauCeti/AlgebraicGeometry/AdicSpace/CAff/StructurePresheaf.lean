@@ -23,10 +23,11 @@ presentation-limit structure presheaf on `Spa(X)` (`presentationLimitPresheaf`).
 
 ## Main results
 
-* `TauCeti.CAff.isSheafFor_globalSections_ofArrows_iff`: `CAff.globalSections` satisfies
-  `IsSheafFor` on a family of rational localizations `(φ i : Y ⟶ Z i)` if and only if the
-  underlying presheaf of sets of `presentationLimitPresheaf` on `Spa(Y)` satisfies `IsSheafFor` on
-  the corresponding open cover.
+* `TauCeti.CAff.isSheafFor_globalSections_rationalCoverPresieve_iff` and
+  `TauCeti.CAff.isSheafFor_globalSections_ofArrows_iff`: `CAff.globalSections` satisfies
+  `IsSheafFor` on a rational-cover presieve or a family of rational localizations
+  `(φ i : Y ⟶ Z i)` if and only if the underlying presheaf of sets of
+  `presentationLimitPresheaf` on `Spa(Y)` satisfies `IsSheafFor` on the corresponding open cover.
 * `TauCeti.CAff.IsRationalLocalization.isSheafyForEveryPresentation`: `IsSheafyForEveryPresentation`
   passes along any rational localization `φ : X ⟶ Y` in `CAff`.
 * `TauCeti.CAff.IsRationalSheafy.of_isSheafyForEveryPresentation`: every topologically sheafy
@@ -252,7 +253,13 @@ private theorem rationalLocalization_compatible_iff (Y : CAff.{u})
   rw [hcomp₁, hcomp₂]
   exact ((presentationLimitRationalEquiv Y p₁₂ h₁₂).injective.eq_iff).trans heq_map.eq_iff
 
-private theorem isSheafFor_globalSections_rationalCoverPresieve_iff (Y : CAff.{u}) {ι : Type*}
+/-- **Gluing of `CAff.globalSections` on rational-cover presieves vs. `presentationLimitPresheaf`.**
+For *any* complete Hausdorff Huber pair `Y : CAff.{u}` (Tate or not) and any rational-cover data
+`(T, s)`, `CAff.globalSections` satisfies `Presieve.IsSheafFor` on
+`Y.rationalCoverPresieve T s hT` if and only if the underlying presheaf of sets of
+`presentationLimitPresheaf Y.pairOfDefinition Y.pair.plus` satisfies `Presieve.IsSheafFor` on the
+family of rational opens `spaBasicOpen Y.pair.plus (T i) (s i) ≤ ⊤`. -/
+theorem isSheafFor_globalSections_rationalCoverPresieve_iff (Y : CAff.{u}) {ι : Type*}
     (T : ι → Finset Y.ring) (s : ι → Y.ring)
     (hT : ∀ i, IsOpen (Ideal.span (T i : Set Y.ring) : Set Y.ring)) :
     Presieve.IsSheafFor globalSections (Y.rationalCoverPresieve T s hT) ↔
@@ -363,52 +370,20 @@ theorem IsRationalLocalization.isSheafyForEveryPresentation {X Y : CAff.{u}} {φ
   let _ := isUniformAddGroup_locUniformSpace P T₀ s₀ (Localization.Away s₀) hden
   let _ := isTopologicalRing_locUniformSpace P T₀ s₀ (Localization.Away s₀) hden
   let _ := isHuberRing_completion_locTopology P T₀ s₀ (Localization.Away s₀) hden
-  let Bplus := completedPlusSubring P X.pair.plus T₀ s₀ (Localization.Away s₀) hden
-  have hBplus : IsSheafyForEveryPresentation Bplus := by
-    rw [isSheafyForEveryPresentation_iff_isRingOfIntegralElements_and_isSheaf
-      (completionLocalization P T₀ s₀ (Localization.Away s₀) hden)]
-    exact ⟨isRingOfIntegralElements_completedPlusSubring P X.pair.plus
-        (fun j _ ↦ X.ringOfDefinition_le_plus j.property)
-        X.pair.isRingOfIntegralElements.isPowerBounded_of_mem T₀ s₀ (Localization.Away s₀) hden,
-      isSheaf_presentationLimitPresheaf_completionLocalization P X.pair.plus
-        X.pair.isRingOfIntegralElements.isPowerBounded_of_mem X.ringOfDefinition_le_plus
-        T₀ s₀ (Localization.Away s₀) hden hφ.isOpen_span
-        (hX.isSheaf P X.ringOfDefinition_le_plus)⟩
+  have hloc :
+      IsSheafyForEveryPresentation (X.rationalLocalization T₀ s₀ hφ.isOpen_span).pair.plus :=
+    isSheafyForEveryPresentation_rationalLocalizationPair P X.pair X.ringOfDefinition_le_plus
+      T₀ s₀ (Localization.Away s₀) hden hφ.isOpen_span hX
   let eIso := hφ.isoCanonical
-  let eCan : (X.rationalLocalization T₀ s₀ hφ.isOpen_span).ring ≃+* Y.ring :=
-    { toFun := eIso.hom.toRingHom
-      invFun := eIso.inv.toRingHom
-      map_mul' := eIso.hom.toRingHom.map_mul
-      map_add' := eIso.hom.toRingHom.map_add
-      left_inv := fun z ↦ by
-        rw [← RingHom.comp_apply, ← comp_toRingHom, eIso.hom_inv_id, id_toRingHom,
-          RingHom.id_apply]
-      right_inv := fun y ↦ by
-        rw [← RingHom.comp_apply, ← comp_toRingHom, eIso.inv_hom_id, id_toRingHom,
-          RingHom.id_apply] }
-  let eRing : UniformSpace.Completion (Localization.Away s₀) ≃+* Y.ring :=
-    (rationalLocalizationRingEquiv X T₀ s₀ hφ.isOpen_span).symm.trans eCan
-  have heRing_cont : Continuous eRing :=
-    eIso.hom.continuous_toRingHom.comp
-      (continuous_rationalLocalizationRingEquiv_symm X T₀ s₀ hφ.isOpen_span)
-  have heRing_symm_cont : Continuous eRing.symm :=
-    (continuous_rationalLocalizationRingEquiv X T₀ s₀ hφ.isOpen_span).comp
-      eIso.inv.continuous_toRingHom
-  have hplus : Bplus.map (eRing : _ →+* Y.ring) = Y.pair.plus := by
+  let eRing := ringEquivOfIso eIso
+  have hplus : (X.rationalLocalization T₀ s₀ hφ.isOpen_span).pair.plus.map (eRing : _ →+* Y.ring) =
+      Y.pair.plus := by
     ext y
-    refine ⟨?_, fun hy ↦ ?_⟩
-    · rintro ⟨a, ha, rfl⟩
-      dsimp only [eRing]
-      rw [RingEquiv.coe_toRingHom, RingEquiv.trans_apply]
-      refine eIso.hom.map_mem_plus _ ((mem_rationalLocalization_plus_iff X T₀ s₀ _ _).mpr ?_)
-      rwa [RingEquiv.apply_symm_apply]
-    · refine ⟨(rationalLocalizationRingEquiv X T₀ s₀ hφ.isOpen_span) (eIso.inv.toRingHom y),
-        (mem_rationalLocalization_plus_iff X T₀ s₀ _ _).mp (eIso.inv.map_mem_plus y hy), ?_⟩
-      dsimp only [eRing]
-      rw [RingEquiv.coe_toRingHom, RingEquiv.trans_apply, RingEquiv.symm_apply_apply]
-      exact eCan.right_inv y
-  exact (isSheafyForEveryPresentation_iff_of_ringEquiv eRing heRing_cont heRing_symm_cont
-    hplus).mp hBplus
+    refine ⟨?_, fun hy ↦ ⟨eRing.symm y, (ringEquivOfIso_symm_mem_plus_iff eIso y).mpr hy, by simp⟩⟩
+    rintro ⟨a, ha, rfl⟩
+    exact (ringEquivOfIso_mem_plus_iff eIso a).mpr ha
+  exact (isSheafyForEveryPresentation_iff_of_ringEquiv eRing (continuous_ringEquivOfIso eIso)
+    (continuous_ringEquivOfIso_symm eIso) hplus).mp hloc
 
 /-- Every topologically sheafy complete Hausdorff Huber pair `X : CAff.{u}` is rational-sheafy
 (without any Tate hypothesis). -/
@@ -421,11 +396,7 @@ theorem IsRationalSheafy.of_isSheafyForEveryPresentation {X : CAff.{u}}
   have hsheaf_set := Presheaf.isSheaf_comp_of_isSheaf _ _
     (TopCommRingCat.isCompleteSeparated.ι ⋙ forget _root_.TopCommRingCat)
     ((hφ.isSheafyForEveryPresentation hX).isSheaf Y.pairOfDefinition Y.ringOfDefinition_le_plus)
-  rw [rationalCoverPresieve_eq_ofArrows,
-    isSheafFor_globalSections_ofArrows_iff
-      (fun i ↦ Y.rationalLocalizationHom (T i) (s i) (hcov.isOpen_span i))
-      (fun i ↦ isRationalLocalization_rationalLocalizationHom Y (T i) (s i) (hcov.isOpen_span i)),
-    Presieve.isSheafFor_iff_generate]
+  rw [isSheafFor_globalSections_rationalCoverPresieve_iff, Presieve.isSheafFor_iff_generate]
   refine hsheaf_set.isSheafFor _ ?_
   refine sieve_ofArrows_mem_grothendieckTopology (fun i ↦ le_top) fun x _ ↦ ?_
   obtain ⟨i, hxi⟩ := Set.mem_iUnion.mp (hcov.iUnion_eq_univ ▸ Set.mem_univ x)

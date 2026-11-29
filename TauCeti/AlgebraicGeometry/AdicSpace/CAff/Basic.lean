@@ -30,6 +30,8 @@ rational-covering site `CAff.ratTopology` (in `CAff/RationalSite.lean`).
   discrete uniformity.
 * `TauCeti.CAff.pairOfDefinition`: a chosen pair of definition of `X.ring` whose ring of definition
   is contained in `X.pair.plus`.
+* `TauCeti.CAff.isoMk` and `TauCeti.CAff.ringEquivOfIso`: pass between `CAff` isomorphisms and
+  homeomorphic ring equivalences preserving `plus`.
 * `TauCeti.CAff.spa`: the adic spectrum functor `CAff.{u}ᵒᵖ ⥤ TopCat.{u}` sending `op (A, A⁺)` to
   `Spa(A, A⁺)` and `op φ` to `φ.spaComap`.
 * `TauCeti.CAff.globalSections` and `TauCeti.CAff.ringPresheaf`: the global-ring presheaf
@@ -163,6 +165,75 @@ theorem isoMk_inv_toRingHom {X Y : CAff.{u}} (e : X.ring ≃+* Y.ring) (he : Con
     (isoMk e he he' hplus).inv.toRingHom = e.symm.toRingHom :=
   (rfl)
 
+/-- Extract the underlying ring equivalence from an isomorphism `e : X ≅ Y` in `CAff`. -/
+def ringEquivOfIso {X Y : CAff.{u}} (e : X ≅ Y) : X.ring ≃+* Y.ring where
+  toFun := e.hom.toRingHom
+  invFun := e.inv.toRingHom
+  map_mul' := e.hom.toRingHom.map_mul
+  map_add' := e.hom.toRingHom.map_add
+  left_inv x := by
+    rw [← RingHom.comp_apply, ← comp_toRingHom, e.hom_inv_id, id_toRingHom, RingHom.id_apply]
+  right_inv y := by
+    rw [← RingHom.comp_apply, ← comp_toRingHom, e.inv_hom_id, id_toRingHom, RingHom.id_apply]
+
+@[simp]
+theorem ringEquivOfIso_toRingHom {X Y : CAff.{u}} (e : X ≅ Y) :
+    (ringEquivOfIso e : X.ring →+* Y.ring) = e.hom.toRingHom :=
+  (rfl)
+
+@[simp]
+theorem ringEquivOfIso_symm_toRingHom {X Y : CAff.{u}} (e : X ≅ Y) :
+    ((ringEquivOfIso e).symm : Y.ring →+* X.ring) = e.inv.toRingHom :=
+  (rfl)
+
+@[simp]
+theorem ringEquivOfIso_apply {X Y : CAff.{u}} (e : X ≅ Y) (x : X.ring) :
+    ringEquivOfIso e x = e.hom.toRingHom x :=
+  (rfl)
+
+@[simp]
+theorem ringEquivOfIso_symm_apply {X Y : CAff.{u}} (e : X ≅ Y) (y : Y.ring) :
+    (ringEquivOfIso e).symm y = e.inv.toRingHom y :=
+  (rfl)
+
+/-- The underlying ring equivalence of a `CAff` isomorphism is continuous. -/
+theorem continuous_ringEquivOfIso {X Y : CAff.{u}} (e : X ≅ Y) :
+    Continuous (ringEquivOfIso e) :=
+  e.hom.continuous_toRingHom
+
+/-- The inverse of the underlying ring equivalence of a `CAff` isomorphism is continuous. -/
+theorem continuous_ringEquivOfIso_symm {X Y : CAff.{u}} (e : X ≅ Y) :
+    Continuous (ringEquivOfIso e).symm :=
+  e.inv.continuous_toRingHom
+
+/-- The forward map of a `CAff` isomorphism preserves and reflects `plus`-subring membership. -/
+@[simp]
+theorem iso_hom_mem_plus_iff {X Y : CAff.{u}} (e : X ≅ Y) (a : X.ring) :
+    e.hom.toRingHom a ∈ Y.pair.plus ↔ a ∈ X.pair.plus := by
+  refine ⟨fun ha ↦ ?_, fun ha ↦ e.hom.map_mem_plus a ha⟩
+  simpa only [← ringEquivOfIso_apply e, ← ringEquivOfIso_symm_apply e,
+    RingEquiv.symm_apply_apply] using e.inv.map_mem_plus (e.hom.toRingHom a) ha
+
+/-- The inverse map of a `CAff` isomorphism preserves and reflects `plus`-subring membership. -/
+@[simp]
+theorem iso_inv_mem_plus_iff {X Y : CAff.{u}} (e : X ≅ Y) (b : Y.ring) :
+    e.inv.toRingHom b ∈ X.pair.plus ↔ b ∈ Y.pair.plus := by
+  refine ⟨fun hb ↦ ?_, fun hb ↦ e.inv.map_mem_plus b hb⟩
+  simpa only [← ringEquivOfIso_apply e, ← ringEquivOfIso_symm_apply e,
+    RingEquiv.apply_symm_apply] using e.hom.map_mem_plus (e.inv.toRingHom b) hb
+
+/-- The underlying ring equivalence of a `CAff` isomorphism preserves and reflects `plus`-subring
+membership. -/
+theorem ringEquivOfIso_mem_plus_iff {X Y : CAff.{u}} (e : X ≅ Y) (a : X.ring) :
+    ringEquivOfIso e a ∈ Y.pair.plus ↔ a ∈ X.pair.plus :=
+  iso_hom_mem_plus_iff e a
+
+/-- The inverse of the underlying ring equivalence of a `CAff` isomorphism preserves and reflects
+`plus`-subring membership. -/
+theorem ringEquivOfIso_symm_mem_plus_iff {X Y : CAff.{u}} (e : X ≅ Y) (b : Y.ring) :
+    (ringEquivOfIso e).symm b ∈ X.pair.plus ↔ b ∈ Y.pair.plus :=
+  iso_inv_mem_plus_iff e b
+
 /-! ### The adic spectrum functor `CAffᵒᵖ ⥤ TopCat` -/
 
 /-- The functor sending `op (A, A⁺)` to the topological space `Spa(A, A⁺)` and `op φ` to the
@@ -195,20 +266,36 @@ theorem isEmpty_spa_iff (X : CAff.{u}) :
 
 /-- The presheaf of commutative rings on `CAff.{u}ᵒᵖ` sending `op (A, A⁺)` to `A` and `op φ`
 (for `φ : X ⟶ Y`) to `φ.toRingHom : X.ring →+* Y.ring`. -/
--- exposed so that its objects are definitionally `CommRingCat.of X.ring`
-@[expose]
 def ringPresheaf : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ CommRingCat.{u} where
   obj X := CommRingCat.of (unop (unop X)).ring
   map f := CommRingCat.ofHom f.unop.unop.toRingHom
   map_id _ := by ext x; simp
   map_comp _ _ := by ext x; simp
 
+/-- Evaluating `ringPresheaf` at an object gives `CommRingCat.of` of its underlying ring. -/
+@[simp]
+theorem ringPresheaf_obj (X : (CAff.{u}ᵒᵖ)ᵒᵖ) :
+    ringPresheaf.obj X = CommRingCat.of (unop (unop X)).ring :=
+  (rfl)
+
+/-- Restriction in `ringPresheaf` is `CommRingCat.ofHom` of the underlying ring homomorphism. -/
+@[simp]
+theorem ringPresheaf_map {X Y : (CAff.{u}ᵒᵖ)ᵒᵖ} (f : X ⟶ Y) :
+    ringPresheaf.map f =
+      eqToHom (ringPresheaf_obj X) ≫
+        CommRingCat.ofHom f.unop.unop.toRingHom ≫
+          eqToHom (ringPresheaf_obj Y).symm :=
+  (rfl)
+
 /-- The presheaf of sets on `CAff.{u}ᵒᵖ` sending `op (A, A⁺)` to the underlying ring `A` and a
 morphism `op Y ⟶ op X` (given by `φ : X ⟶ Y`) to `φ.toRingHom : X.ring → Y.ring`. -/
 -- exposed so that `globalSections.obj (op (op X))` is definitionally `X.ring`
 @[expose]
-def globalSections : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ Type u :=
-  ringPresheaf ⋙ forget CommRingCat
+def globalSections : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ Type u where
+  obj X := (unop (unop X)).ring
+  map f := TypeCat.ofHom ⇑f.unop.unop.toRingHom
+  map_id _ := by ext x; simp
+  map_comp _ _ := by ext x; simp
 
 @[simp]
 theorem globalSections_obj (X : CAff.{u}) : globalSections.obj (op (op X)) = X.ring :=
@@ -221,8 +308,10 @@ theorem globalSections_map_apply {X Y : CAff.{u}} (f : X ⟶ Y) (a : X.ring) :
 
 @[simp]
 theorem ringPresheaf_comp_forget :
-    ringPresheaf.{u} ⋙ forget CommRingCat.{u} = globalSections.{u} :=
-  (rfl)
+    ringPresheaf.{u} ⋙ forget CommRingCat.{u} = globalSections.{u} := by
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ ?_
+  ext x
+  rfl
 
 end CAff
 
