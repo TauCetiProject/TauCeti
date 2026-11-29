@@ -13,8 +13,8 @@ public import Mathlib.Data.ZMod.Basic
 A homomorphism `ℤ/Nℤ →* G` to a monoid `G` is determined by the image of `1`, which is an element
 of `G` killed by `N` (and a unit when `N = 0`), and every such element arises: `ZMod.lift` descends
 its powers to `ℤ/Nℤ` (`TauCeti.zmodLift`, valid for all `N : ℕ` including `N = 0`). For `N ≠ 0`
-and a group `G`, this gives an equivalence `TauCeti.zmodMonoidHomEquiv G`. Likewise, for `N ≠ 0`
-and a commutative group `G`, a homomorphism `(ℤ/Nℤ)² →* G` is determined by the pair of images of
+and a monoid `G`, this gives an equivalence `TauCeti.zmodMonoidHomEquiv G`. Likewise, for `N ≠ 0`
+and a commutative monoid `G`, a homomorphism `(ℤ/Nℤ)² →* G` is determined by the pair of images of
 `(1, 0)` and `(0, 1)`, both killed by `N`. The groups `ℤ/Nℤ` and `(ℤ/Nℤ)²` are written
 multiplicatively, as `Multiplicative (ZMod N)` and `Multiplicative (ZMod N × ZMod N)`.
 
@@ -90,9 +90,7 @@ namespace TauCeti
 monoid `G` killed by `N` and invertible when `N = 0` (valid for all `N : ℕ`, including `N = 0`). -/
 noncomputable def zmodLift {G : Type*} [Monoid G] (g : G) (hg : g ^ N = 1)
     (hu : N = 0 → IsUnit g) : Multiplicative (ZMod N) →* G :=
-  let hunit : IsUnit g := match N, hg, hu with
-    | 0, _, hu => hu rfl
-    | n + 1, hg, _ => ⟨⟨g, g ^ n, by rw [← pow_succ', hg], by rw [← pow_succ, hg]⟩, rfl⟩
+  let hunit : IsUnit g := (eq_or_ne N 0).elim hu (IsUnit.of_pow_eq_one hg)
   (Units.coeHom G).comp
     (ZMod.lift N ⟨zmultiplesHom _ (.ofMul hunit.unit), by
       have huN : hunit.unit ^ N = 1 := Units.ext (by simp [hg])
@@ -102,8 +100,7 @@ noncomputable def zmodLift {G : Type*} [Monoid G] (g : G) (hg : g ^ N = 1)
 @[simp]
 theorem zmodLift_ofAdd_one {G : Type*} [Monoid G] (g : G) (hg : g ^ N = 1)
     (hu : N = 0 → IsUnit g) : zmodLift g hg hu (.ofAdd 1) = g := by
-  rw [zmodLift, MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
-    AddMonoidHom.coe_toMultiplicativeLeft, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
+  rw [zmodLift, MonoidHom.comp_apply, AddMonoidHom.toMultiplicativeLeft_apply_apply, toAdd_ofAdd,
     ← Int.cast_one, ZMod.lift_coe]
   simp
 
@@ -124,32 +121,28 @@ variable [NeZero N]
 variable (N) in
 /-- **Homomorphisms `ℤ/Nℤ →* G` are the elements of `G` killed by `N`**, through the image of
 `1`. -/
-noncomputable def zmodMonoidHomEquiv (G : Type*) [Group G] :
+noncomputable def zmodMonoidHomEquiv (G : Type*) [Monoid G] :
     (Multiplicative (ZMod N) →* G) ≃ {g : G // g ^ N = 1} where
   toFun φ := ⟨φ (.ofAdd 1), by rw [← map_pow, Multiplicative.ofAdd_one_pow, map_one]⟩
-  invFun g := zmodLift g.val g.property (fun _ ↦ Group.isUnit _)
-  left_inv φ := by
-    -- Retain `[NeZero N]` on this pre-existing equivalence so downstream callers keep their
-    -- signatures without out-of-scope edits.
-    have _ := ‹NeZero N›
-    exact MonoidHom.ext_mzmod (by simp)
+  invFun g := zmodLift g.val g.property (absurd · (NeZero.ne N))
+  left_inv φ := MonoidHom.ext_mzmod (by simp)
   right_inv g := Subtype.ext (zmodLift_ofAdd_one g.val g.property _)
 
 /-- The element of `G` of a homomorphism `φ : ℤ/Nℤ →* G` is `φ 1`. -/
 @[simp]
-theorem coe_zmodMonoidHomEquiv_apply {G : Type*} [Group G] (φ : Multiplicative (ZMod N) →* G) :
+theorem coe_zmodMonoidHomEquiv_apply {G : Type*} [Monoid G] (φ : Multiplicative (ZMod N) →* G) :
     (zmodMonoidHomEquiv N G φ : G) = φ (.ofAdd 1) :=
   (rfl)
 
 /-- The homomorphism associated to an element killed by `N` sends `1` to that element,
 including when `N = 1`. -/
-theorem zmodMonoidHomEquiv_symm_apply_ofAdd_one {G : Type*} [Group G]
+theorem zmodMonoidHomEquiv_symm_apply_ofAdd_one {G : Type*} [Monoid G]
     (g : {g : G // g ^ N = 1}) : (zmodMonoidHomEquiv N G).symm g (.ofAdd 1) = g.val := by
   rw [← coe_zmodMonoidHomEquiv_apply, Equiv.apply_symm_apply]
 
 /-- The homomorphism `ℤ/Nℤ →* G` of an element `g` killed by `N` sends `a` to `g ^ a.val`. -/
 @[simp]
-theorem zmodMonoidHomEquiv_symm_apply {G : Type*} [Group G] (g : {g : G // g ^ N = 1})
+theorem zmodMonoidHomEquiv_symm_apply {G : Type*} [Monoid G] (g : {g : G // g ^ N = 1})
     (a : ZMod N) : (zmodMonoidHomEquiv N G).symm g (.ofAdd a) = g.val ^ a.val := by
   nth_rw 1 [← ZMod.natCast_zmod_val a]
   rw [Multiplicative.ofAdd_natCast, map_pow, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
@@ -157,15 +150,15 @@ theorem zmodMonoidHomEquiv_symm_apply {G : Type*} [Group G] (g : {g : G // g ^ N
 variable (N) in
 /-- **Homomorphisms `(ℤ/Nℤ)² →* G` are the pairs of elements of `G` killed by `N`**, through the
 images of `(1, 0)` and `(0, 1)`. -/
-noncomputable def zmodProdMonoidHomEquiv (G : Type*) [CommGroup G] :
+noncomputable def zmodProdMonoidHomEquiv (G : Type*) [CommMonoid G] :
     (Multiplicative (ZMod N × ZMod N) →* G) ≃ {g : G // g ^ N = 1} × {g : G // g ^ N = 1} where
   toFun φ := (zmodMonoidHomEquiv N G (φ.comp (AddMonoidHom.inl _ _).toMultiplicative),
     zmodMonoidHomEquiv N G (φ.comp (AddMonoidHom.inr _ _).toMultiplicative))
   invFun g :=
     ((AddMonoidHom.toMultiplicativeLeft.symm
-        (zmodLift g.1.val g.1.property (fun _ ↦ Group.isUnit _))).coprod
+        (zmodLift g.1.val g.1.property (absurd · (NeZero.ne N)))).coprod
       (AddMonoidHom.toMultiplicativeLeft.symm
-        (zmodLift g.2.val g.2.property (fun _ ↦ Group.isUnit _)))).toMultiplicativeLeft
+        (zmodLift g.2.val g.2.property (absurd · (NeZero.ne N))))).toMultiplicativeLeft
   left_inv φ := by
     refine MonoidHom.ext fun z ↦ ?_
     obtain ⟨a, b, rfl⟩ : ∃ a b : ℕ, z = .ofAdd ((a : ZMod N), (b : ZMod N)) :=
@@ -178,14 +171,14 @@ noncomputable def zmodProdMonoidHomEquiv (G : Type*) [CommGroup G] :
 
 /-- The first element of `G` of a homomorphism `φ : (ℤ/Nℤ)² →* G` is `φ (1, 0)`. -/
 @[simp]
-theorem coe_zmodProdMonoidHomEquiv_apply_fst {G : Type*} [CommGroup G]
+theorem coe_zmodProdMonoidHomEquiv_apply_fst {G : Type*} [CommMonoid G]
     (φ : Multiplicative (ZMod N × ZMod N) →* G) :
     ((zmodProdMonoidHomEquiv N G φ).1 : G) = φ (.ofAdd (1, 0)) :=
   (rfl)
 
 /-- The second element of `G` of a homomorphism `φ : (ℤ/Nℤ)² →* G` is `φ (0, 1)`. -/
 @[simp]
-theorem coe_zmodProdMonoidHomEquiv_apply_snd {G : Type*} [CommGroup G]
+theorem coe_zmodProdMonoidHomEquiv_apply_snd {G : Type*} [CommMonoid G]
     (φ : Multiplicative (ZMod N × ZMod N) →* G) :
     ((zmodProdMonoidHomEquiv N G φ).2 : G) = φ (.ofAdd (0, 1)) :=
   (rfl)
@@ -193,7 +186,7 @@ theorem coe_zmodProdMonoidHomEquiv_apply_snd {G : Type*} [CommGroup G]
 /-- The homomorphism `(ℤ/Nℤ)² →* G` of a pair `(g, h)` of elements killed by `N` sends `(a, b)`
 to `g ^ a.val * h ^ b.val`. -/
 @[simp]
-theorem zmodProdMonoidHomEquiv_symm_apply {G : Type*} [CommGroup G]
+theorem zmodProdMonoidHomEquiv_symm_apply {G : Type*} [CommMonoid G]
     (g : {g : G // g ^ N = 1} × {g : G // g ^ N = 1}) (a b : ZMod N) :
     (zmodProdMonoidHomEquiv N G).symm g (.ofAdd (a, b)) = g.1.val ^ a.val * g.2.val ^ b.val := by
   have h1 : (zmodProdMonoidHomEquiv N G).symm g (.ofAdd (1, 0)) = g.1.val := by
@@ -206,7 +199,7 @@ theorem zmodProdMonoidHomEquiv_symm_apply {G : Type*} [CommGroup G]
 /-- **Injectivity on `(ℤ/3ℤ)²`.** A homomorphism `ψ : (ℤ/3ℤ)² →* G` is injective exactly when
 `(1, 0)`, `(0, 1)`, `(1, 1)` and `(-1, 1)` are not in its kernel: every nonzero element of
 `(ℤ/3ℤ)²` is one of these four or its negative. -/
-theorem injective_zmod_three_prod_iff {G : Type*} [Group G]
+theorem injective_zmod_three_prod_iff {G : Type*} [MulOneClass G]
     (ψ : Multiplicative (ZMod 3 × ZMod 3) →* G) :
     Function.Injective ψ ↔ ψ (.ofAdd (1, 0)) ≠ 1 ∧ ψ (.ofAdd (0, 1)) ≠ 1 ∧
       ψ (.ofAdd (1, 1)) ≠ 1 ∧ ψ (.ofAdd (-1, 1)) ≠ 1 := by
@@ -217,9 +210,12 @@ theorem injective_zmod_three_prod_iff {G : Type*} [Group G]
   have hp : ∀ p : ZMod 3 × ZMod 3, p = 0 ∨ p = (1, 0) ∨ p = -(1, 0) ∨ p = (0, 1) ∨
       p = -(0, 1) ∨ p = (1, 1) ∨ p = -(1, 1) ∨ p = (-1, 1) ∨ p = -(-1, 1) := by
     decide
+  have hneg (p : ZMod 3 × ZMod 3) (h : ψ (.ofAdd (-p)) = 1) : ψ (.ofAdd p) = 1 := by
+    have hmul := map_mul ψ (.ofAdd p) (.ofAdd (-p))
+    rwa [← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one, h, mul_one, eq_comm] at hmul
   obtain ⟨p, rfl⟩ : ∃ p, Multiplicative.ofAdd p = z := ⟨z.toAdd, rfl⟩
   rcases hp p with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact ofAdd_zero
-  all_goals first | contradiction | rw [ofAdd_neg, map_inv, inv_eq_one] at hz; contradiction
+  all_goals first | contradiction | exact absurd (hneg _ hz) ‹_›
 
 end TauCeti
