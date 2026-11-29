@@ -91,19 +91,26 @@ theorem richertWeight_eq_zero_of_lt (hpα : (p : ℝ) < N ^ α) : richertWeight 
 theorem richertWeight_eq_zero_of_le (hpβ : N ^ β ≤ (p : ℝ)) : richertWeight N α β r p = 0 :=
   ite_eq_right fun h ↦ hpβ.not_gt h.2.2
 
-/-- Richert's weights are nonnegative when `N > 1` and `(r + 1) β > 1`. -/
-theorem richertWeight_nonneg (hN : 1 < N) (hr : 1 < (r + 1) * β) (p : ℕ) :
+/-- Richert's weights are nonnegative when `(r + 1) β > 1`, for every real `N`. -/
+theorem richertWeight_nonneg (hr : 1 < (r + 1) * β) (p : ℕ) :
     0 ≤ richertWeight N α β r p := by
   have hβ : 0 < β := pos_of_mul_pos_right (zero_lt_one.trans hr) (by positivity)
   rw [richertWeight]
   split_ifs with h
   · obtain ⟨hp, -, hpβ⟩ := h
-    have hlog : 0 < Real.log N := Real.log_pos hN
-    have hp0 : (0 : ℝ) < p := Nat.cast_pos.2 hp.pos
-    have hlt : Real.log p < β * Real.log N :=
-      (Real.lt_rpow_iff_log_lt hp0 (zero_lt_one.trans hN)).1 hpβ
+    have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
+    -- `p < N ^ β ≤ |N| ^ β` gives `0 < log p < β log N`, with no condition on `N`.
+    have hN0 : N ≠ 0 := by
+      rintro rfl
+      rw [Real.zero_rpow hβ.ne'] at hpβ
+      linarith
+    have habs : (p : ℝ) < |N| ^ β :=
+      hpβ.trans_le ((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow N β))
+    have hlt : Real.log p < β * Real.log N := by
+      rw [← Real.log_abs N]
+      exact (Real.lt_rpow_iff_log_lt (by linarith) (abs_pos.2 hN0)).1 habs
     refine mul_nonneg (div_nonneg hβ.le (by linarith)) (sub_nonneg.2 ?_)
-    exact (div_le_one (mul_pos hβ hlog)).2 hlt.le
+    exact (div_le_one ((Real.log_pos hp1).trans hlt)).2 hlt.le
   · exact le_rfl
 
 /-- At a prime `p ≥ N ^ α`, Richert's weight is at least the unrestricted expression
@@ -145,10 +152,17 @@ private theorem one_le_mul_sub_log_div (hN : 1 < N) (hr : 1 < (r + 1) * β)
 /-- **Richert's weights exceed one on numbers with many distinct prime factors.** If
 `n ≤ N`, every prime factor of `n` is at least `N ^ α`, and `n` has at least `r + 1` distinct
 prime factors, then `∑_{p ∣ n} w_p ≥ 1`. -/
-theorem one_le_sum_primeFactors_richertWeight (hN : 1 < N)
+theorem one_le_sum_primeFactors_richertWeight
     (hr : 1 < (r + 1) * β) (hnN : (n : ℝ) ≤ N)
     (hrough : ∀ p ∈ n.primeFactors, N ^ α ≤ (p : ℝ)) (hω : r + 1 ≤ #n.primeFactors) :
     1 ≤ ∑ p ∈ n.primeFactors, richertWeight N α β r p := by
+  -- `n` has a prime factor, so `2 ≤ n ≤ N`.
+  have hN : 1 < N := by
+    obtain ⟨p, hp⟩ := card_pos.1 ((Nat.succ_pos r).trans_le hω)
+    have h2 : (2 : ℝ) ≤ n := by
+      exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le.trans
+        (Nat.le_of_mem_primeFactors hp)
+    linarith
   have hn0 : n ≠ 0 := by
     rintro rfl
     simp at hω
@@ -170,7 +184,7 @@ theorem one_le_sum_primeFactors_richertWeight (hN : 1 < N)
 has at least `r + 1` prime factors counted with multiplicity, and every prime whose square divides
 `n` is at least `N ^ β`, then `∑_{p ∣ n} w_p ≥ 1`. Hence a number with `Ω(n) > r` can have a
 positive Richert summand only if the square of some prime in `[N ^ α, N ^ β)` divides it. -/
-theorem one_le_sum_primeFactors_richertWeight_of_forall_sq_dvd (hN : 1 < N)
+theorem one_le_sum_primeFactors_richertWeight_of_forall_sq_dvd
     (hr : 1 < (r + 1) * β) (hnN : (n : ℝ) ≤ N)
     (hrough : ∀ p ∈ n.primeFactors, N ^ α ≤ (p : ℝ)) (hΩ : r + 1 ≤ Ω n)
     (hsq : ∀ p ∈ n.primeFactors, p ^ 2 ∣ n → N ^ β ≤ (p : ℝ)) :
@@ -178,6 +192,11 @@ theorem one_le_sum_primeFactors_richertWeight_of_forall_sq_dvd (hN : 1 < N)
   have hn0 : n ≠ 0 := by
     rintro rfl
     simp at hΩ
+  -- `Ω n ≥ 1`, so `1 < n ≤ N`.
+  have hN : 1 < N := by
+    have h1 : (1 : ℝ) < n := by
+      exact_mod_cast cardFactors_pos_iff_one_lt.1 ((Nat.succ_pos r).trans_le hΩ)
+    linarith
   have hlog : 0 < Real.log N := Real.log_pos hN
   have hN0 : 0 < N := zero_lt_one.trans hN
   have hβ : 0 < β := pos_of_mul_pos_right (zero_lt_one.trans hr) (by positivity)
@@ -208,7 +227,7 @@ theorem one_le_sum_primeFactors_richertWeight_of_forall_sq_dvd (hN : 1 < N)
       rw [hfac]
       exact (mul_nonpos_of_nonneg_of_nonpos hc (mul_nonpos_of_nonneg_of_nonpos
         (Nat.cast_nonneg _) (sub_nonpos.2 ((one_le_div (mul_pos hβ hlog)).2 hle)))).trans
-        (richertWeight_nonneg hN hr p)
+        (richertWeight_nonneg hr p)
   calc (1 : ℝ) ≤ β / ((r + 1) * β - 1) * ((Ω n : ℝ) - Real.log n / (β * Real.log N)) :=
         one_le_mul_sub_log_div hN hr hK hlogn
     _ = ∑ p ∈ n.primeFactors, β / ((r + 1) * β - 1) * ((n.factorization p : ℝ) -
@@ -264,11 +283,11 @@ theorem richertSum_eq_sum_sub_sum_mul {A : Finset ℕ} (a : ℕ → ℝ) (N α �
   exact (sum_filter _ _).symm
 
 open Classical in
-/-- **Richert's weighted sum detects almost-primes.** Let `N > 1` and `(r + 1) β > 1`, and let
+/-- **Richert's weighted sum detects almost-primes.** Let `(r + 1) β > 1`, and let
 `A` be a finite set of natural numbers at most `N` with nonnegative weights `a`. Then Richert's
 weighted sum is at most the weight of the `n ∈ A` with `Ω(n) ≤ r` plus the weight of the `n ∈ A`
 divisible by the square of a prime in `[N ^ α, N ^ β)`. -/
-theorem richertSum_le_sum_add_sum (hN : 1 < N) (hr : 1 < (r + 1) * β)
+theorem richertSum_le_sum_add_sum (hr : 1 < (r + 1) * β)
     {A : Finset ℕ} {a : ℕ → ℝ} (ha : ∀ n ∈ A, 0 ≤ a n) (hA : ∀ n ∈ A, (n : ℝ) ≤ N) :
     richertSum A a N α β r ≤ ∑ n ∈ A.filter (fun n : ℕ ↦ Ω n ≤ r), a n +
       ∑ n ∈ A.filter (fun n : ℕ ↦ ∃ p : ℕ, p.Prime ∧ N ^ α ≤ (p : ℝ) ∧ (p : ℝ) < N ^ β ∧
@@ -278,7 +297,7 @@ theorem richertSum_le_sum_add_sum (hN : 1 < N) (hr : 1 < (r + 1) * β)
   have han := ha n hn
   have hnN := hA n hn
   have hw : 0 ≤ ∑ p ∈ n.primeFactors, richertWeight N α β r p :=
-    sum_nonneg fun p _ ↦ richertWeight_nonneg hN hr p
+    sum_nonneg fun p _ ↦ richertWeight_nonneg hr p
   have hle : a n * (1 - ∑ p ∈ n.primeFactors, richertWeight N α β r p) ≤ a n :=
     mul_le_of_le_one_right han (by linarith)
   have h1 : 0 ≤ (if Ω n ≤ r then a n else 0) := by split_ifs <;> first | exact han | exact le_rfl
@@ -297,7 +316,7 @@ theorem richertSum_le_sum_add_sum (hN : 1 < N) (hr : 1 < (r + 1) * β)
     exact hle.trans (le_add_of_nonneg_left h1)
   · rw [ite_eq_right hΩ, ite_eq_right hsq, add_zero]
     refine mul_nonpos_of_nonneg_of_nonpos han (sub_nonpos.2 ?_)
-    refine one_le_sum_primeFactors_richertWeight_of_forall_sq_dvd hN hr hnN hrough
+    refine one_le_sum_primeFactors_richertWeight_of_forall_sq_dvd hr hnN hrough
       (by omega) fun p hp hp2 ↦ ?_
     by_contra hlt
     exact hsq ⟨p, Nat.prime_of_mem_primeFactors hp, hrough p hp, not_le.1 hlt, hp2⟩
