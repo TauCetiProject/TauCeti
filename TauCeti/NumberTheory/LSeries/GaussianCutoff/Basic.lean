@@ -29,6 +29,9 @@ application it also supplies absolute convergence of the restricted series.
   `exp ((U + gaussianShift X z) * z.re - 2)`.
 * `TauCeti.LSeries.exists_hasSum_term_gaussian_bound`: majorizes a Gaussian-weighted restricted
   Dirichlet series by its absolute sum at `1 + v` times the Gaussian at the shifted cutoff.
+* `TauCeti.LSeries.norm_gaussian_mul_tsum_term_le`: on the scaled unit circle, with `X² ≤ U`
+  and the shifted cutoff condition, the absolutely convergent restricted sum at `1 + 1/U`
+  bounds the Gaussian-weighted sum.
 
 ## References
 
@@ -60,6 +63,16 @@ theorem gaussianShift_mem_Icc {X : ℝ} {z : ℂ} (hz : ‖(X : ℂ) * z‖ ≤ 
     simpa using (((X : ℂ) * z).abs_re_le_norm.trans hz)
   obtain ⟨hl, hu⟩ := abs_le.mp hre
   exact ⟨mul_nonneg (by positivity) (by linarith), by rw [gaussianShift_def]; nlinarith⟩
+
+/-- When `X² ≤ U`, the Gaussian factor at the reference point `1 + 1/U` is at most one
+on the scaled unit disc. -/
+theorem exp_gaussian_reference_le_one {X U : ℝ} {z : ℂ}
+    (hz : ‖(X : ℂ) * z‖ ≤ 1) (hU : X ^ 2 ≤ U) :
+    Real.exp ((U + gaussianShift X z) * U⁻¹ - 2) ≤ 1 := by
+  obtain rfl | hUpos := ((sq_nonneg X).trans hU).eq_or_lt
+  · norm_num [Real.exp_le_one_iff]
+  rw [Real.exp_le_one_iff, ← div_eq_mul_inv, sub_nonpos, div_le_iff₀ hUpos]
+  linarith [(gaussianShift_mem_Icc hz).2]
 
 /-- On the scaled unit circle the norm of the Gaussian is its exponential at the shifted cutoff. -/
 theorem norm_exp_gaussian_eq {X : ℝ} {z : ℂ} (hz : ‖(X : ℂ) * z‖ = 1) (U : ℝ) :
@@ -120,5 +133,19 @@ theorem exists_hasSum_term_gaussian_bound (a : ℕ → ℂ) (S : Set ℕ) {X U v
   have h := hsum.hasSum
   rw [tsum_mul_left] at h
   exact ⟨_, (hasSum_mul_left_iff hG).mp h, h.norm_le_of_bounded hmajor hb⟩
+
+/-- If the restricted series converges absolutely at `1 + 1/U` with absolute sum `B`, then
+`B` bounds the Gaussian-weighted sum on the scaled unit circle, provided `X² ≤ U` and the
+shifted cutoff condition holds. -/
+theorem norm_gaussian_mul_tsum_term_le (a : ℕ → ℂ) (S : Set ℕ) {X U B : ℝ} {z : ℂ}
+    (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U)
+    (hcut : ∀ n ∈ S, (Real.log n - (U + gaussianShift X z)) * (U⁻¹ - z.re) ≤ 0)
+    (hB : HasSum (fun n : S ↦ ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖) B) :
+    ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) *
+        ∑' n : S, _root_.LSeries.term a (1 + z) n‖ ≤ B := by
+  obtain ⟨L, hL, hle⟩ := exists_hasSum_term_gaussian_bound a S hz hcut hB
+  have hB₀ : 0 ≤ B := by rw [← hB.tsum_eq]; exact tsum_nonneg fun _ ↦ norm_nonneg _
+  rw [hL.tsum_eq]
+  exact hle.trans (mul_le_of_le_one_left hB₀ (exp_gaussian_reference_le_one hz.le hU))
 
 end TauCeti.LSeries
