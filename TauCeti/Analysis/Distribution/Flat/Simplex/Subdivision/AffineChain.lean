@@ -78,6 +78,21 @@ private theorem coordinateAffineMap_face (v : V[k + 1, m]) (i : Fin (k + 2)) :
 def vertexCurrent (v : V[k, m]) : Cur[k, m] :=
   lipschitzPushforward (simplexCurrent k ⊤) (coordinateAffineMap v)
 
+/-- Pushing an affine simplex current along a globally Lipschitz map composes its
+coordinate parametrization. -/
+theorem lipschitzPushforward_vertexCurrent {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {Ω : Opens F} {f : D[m] → F} {K : ℝ≥0}
+    (v : V[k, m]) (hf : LipschitzWith K f) :
+    (lipschitzPushforward (vertexCurrent v) f : 𝓓(Ω, F [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      lipschitzPushforward (simplexCurrent k ⊤) (f ∘ coordinateAffineMap v) := by
+  unfold vertexCurrent
+  obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
+    (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
+  exact lipschitzPushforward_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
+    (isCompact_dsupport_simplexCurrent k) (by simp)
+    hL.lipschitzOnWith univ_mem (by simp) hf.lipschitzOnWith univ_mem
+
 /-- Evaluation of an affine chain of barycentric vertices in the ambient coordinate space. -/
 def coordinateCurrent (k m : ℕ) : C[k, m] →+ Cur[k, m] :=
   Finsupp.liftAddHom fun v ↦ zmultiplesHom _ (vertexCurrent v)

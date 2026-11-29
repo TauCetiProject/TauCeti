@@ -46,7 +46,10 @@ private theorem coordinateCurrent_subdivision_simplex_succ {k : ℕ}
     dsimp only [T]
     rw [sub_eq_add_neg]
     refine (dsupport_add_subset _ _).trans (union_subset (dsupport_coordinateCurrent_subset s) ?_)
-    simpa only [FunLike.coe_neg, dsupport_neg] using dsupport_coordinateCurrent_subset c
+    -- Distribution support is computed on the underlying function. Negating the current
+    -- negates that function pointwise, so its support is unchanged.
+    change dsupport (-⇑(coordinateCurrent (k + 1) (k + 1) c)) ⊆ _
+    simpa only [dsupport_neg] using dsupport_coordinateCurrent_subset c
   have hc : IsCompact (dsupport T) :=
     (isCompact_fullSimplex (k + 1)).of_isClosed_subset isClosed_dsupport hS
   have hbd : boundary B[k + 1] k s = subdivision B[k + 1] k (boundary B[k + 1] k c) :=
@@ -119,13 +122,7 @@ private theorem lipschitzPushforward_simplexCurrent_subdivision_of_lipschitzWith
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   rw [lipschitzPushforward_smul]
   congr 1
-  unfold vertexCurrent
-  let v := BarycentricSubdivision.vertex π
-  obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
-    (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
-  exact lipschitzPushforward_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
-    (isCompact_dsupport_simplexCurrent k) (by simp)
-    hL.lipschitzOnWith univ_mem (by simp) hf.lipschitzOnWith univ_mem
+  exact lipschitzPushforward_vertexCurrent (BarycentricSubdivision.vertex π) hf
 
 /-- Pushing an oriented simplex forward along a map Lipschitz on the closed simplex agrees with
 the signed sum of the pushed-forward barycentric pieces. -/
