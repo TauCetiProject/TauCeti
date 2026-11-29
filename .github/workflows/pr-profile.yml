@@ -301,17 +301,29 @@ jobs:
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           PINS_CHANGED: ${{ steps.config.outputs.pins-changed }}
         # This and the later steps that read candidate files or run candidate code print through
-        # without-workflow-commands.sh, so none of that output is read as a workflow command.
+        # without-workflow-commands.sh, so none of that output is read as a workflow command. The
+        # helper's own annotations are suppressed with it, so a failure gets a fixed one here.
         run: |
+          status=0
           bash gate/scripts/without-workflow-commands.sh bash gate/scripts/attest-pr-config.sh \
-            base head "$HEAD_SHA" "$GITHUB_EVENT_NAME" 1 "$PINS_CHANGED"
+            base head "$HEAD_SHA" "$GITHUB_EVENT_NAME" 1 "$PINS_CHANGED" || status=$?
+          if [ "$status" != 0 ]; then
+            echo "::error::exact-head Lake configuration attestation failed; the step log has the reason"
+          fi
+          exit "$status"
 
       - name: Validate an optional forward Lake-pin bump
         id: bump
         if: ${{ steps.config.outputs.pins-changed == '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash gate/scripts/without-workflow-commands.sh bash gate/scripts/check-bump.sh policy base head
+        run: |
+          status=0
+          bash gate/scripts/without-workflow-commands.sh bash gate/scripts/check-bump.sh policy base head || status=$?
+          if [ "$status" != 0 ]; then
+            echo "::error::Lake pin change failed forward-bump validation; the step log has the reason"
+          fi
+          exit "$status"
 
       - name: Prepare safe performance manifest (trusted)
         id: manifest
