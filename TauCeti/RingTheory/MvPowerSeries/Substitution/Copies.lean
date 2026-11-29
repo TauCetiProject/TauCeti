@@ -21,7 +21,7 @@ For a finite type `K` and coefficients `a : K → R`, the substitution
 `copySubst a : F ↦ F (∑ k, a k • z_k)` replaces each variable `z_x` of a power series `F` by the
 same linear combination `∑ k, a k • z_(x, k)` of `K` copies of it. The copy `k` of the variable
 `x` is the variable `(x, k)` of `MvPowerSeries (σ × K) R`. The set `σ` of variables may be
-infinite; the chain rule and the coefficient formula take it finite.
+infinite; the chain rule, the coefficient formula and the norm bound take it finite.
 
 The coefficient formula is the multinomial theorem: the coefficient of `z ^ γ` in
 `F (∑ a_k z_k)` is `a ^ γ` times a product of multinomial coefficients times the coefficient of `F`
