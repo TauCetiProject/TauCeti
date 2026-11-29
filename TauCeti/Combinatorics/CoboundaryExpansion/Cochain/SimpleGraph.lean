@@ -38,6 +38,15 @@ an involution `c : Γ` (`c * c = 1`) define a `1`-cochain `G.toCochain hc` on
   `G.toCochain hc` is a coboundary iff `G` is a complete-graph cut.
 * `TauCeti.Cochain.exists_map_zpowers_subtype_eq_toCochain`: every `Subgroup.zpowers c`-valued
   `1`-cochain on `TwoComplex.complete V` embeds as `G.toCochain hc`.
+
+## References
+
+* D. N. Kozlov, *The first Cheeger constant of a simplex*, arXiv:1610.07136v2, Section 2
+  (binary cochains as graphs and cut switching).
+* Jeromie Beasley, `coboundary-k3-lean` (MIT), https://github.com/dicipler-pixel/coboundary-k3-lean,
+  commit `7f5f2c6`: the graph cochain `SimpleGraph.toCochain`, `TauCeti.Cochain.supportGraph`,
+  holonomy parity, and cut-gauge switching adapt `CoboundaryK3/Basic.lean` and
+  `CoboundaryK3/Staircase.lean`.
 -/
 
 public section

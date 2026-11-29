@@ -21,6 +21,15 @@ Any cut-minimal simple graph `G` with at least one edge yields an upper bound on
 * `SimpleGraph.h1_complete_movedNorm_le_of_isCutMinimal`:
   `TauCeti.h1 (TauCeti.TwoComplex.complete V) (Equiv.Perm.movedNorm α) ≤`
   `#G.oddTripleFinset / #G.edgeFinset`.
+
+## References
+
+* D. N. Kozlov, *The first Cheeger constant of a simplex*, arXiv:1610.07136v2, Section 2.
+* Jeromie Beasley, *The Permutation Coboundary Constant of the Complete Complex Is k/3 for Every
+  k≥4*, version 7, doi:10.5281/zenodo.23245792, Corollary 7 and Theorem 8.
+* Jeromie Beasley, `coboundary-k3-lean` (MIT), https://github.com/dicipler-pixel/coboundary-k3-lean,
+  commit `7f5f2c6`: `SimpleGraph.h1_complete_movedNorm_le_of_isCutMinimal` adapts the cut-minimal
+  graph Cheeger-constant bound from `CoboundaryK3/Basic.lean` and `CoboundaryK3/Staircase.lean`.
 -/
 
 public section

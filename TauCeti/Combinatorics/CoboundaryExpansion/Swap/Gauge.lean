@@ -9,8 +9,8 @@ public import TauCeti.Combinatorics.CoboundaryExpansion.Cochain.Binary
 public import TauCeti.Combinatorics.SimpleGraph.CutMinimal.Basic
 public import TauCeti.GroupTheory.Perm.MovedNorm
 public import TauCeti.GroupTheory.Perm.ParityRetract
+import TauCeti.Combinatorics.CoboundaryExpansion.Swap.Graph
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.Data.Fin.Basic
 
 /-!
 # Parity-retracted gauges and cut-minimality
@@ -38,6 +38,10 @@ permutation gauges to cut-minimality and binary cochains via `Equiv.Perm.parityR
 * D. N. Kozlov, *The first Cheeger constant of a simplex*, arXiv:1610.07136v2, Section 2.
 * Jeromie Beasley, *The Permutation Coboundary Constant of the Complete Complex Is k/3 for Every
   k≥4*, version 7, doi:10.5281/zenodo.23245792, Section 2, Corollary 7, and Theorem 8.
+* Jeromie Beasley, `coboundary-k3-lean` (MIT), https://github.com/dicipler-pixel/coboundary-k3-lean,
+  commit `7f5f2c6`: the parity-retracted lower bound, cut-minimality gauge-distance
+  characterization, and binary gauge-cost bridge adapt `CoboundaryK3/Basic.lean` and
+  `CoboundaryK3/Staircase.lean`.
 -/
 
 public section
@@ -46,6 +50,17 @@ open Finset
 open scoped symmDiff
 
 namespace SimpleGraph
+
+/-- The gauge cost of `G.toCochain hc` as a sum over increasing vertex pairs. -/
+private theorem cost_toCochain_eq_sum {V Γ : Type*} [Fintype V] [LinearOrder V] [Group Γ]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (ℓ : GroupNorm Γ) {c : Γ} (hc : c * c = 1)
+    (β : V → Γ) :
+    (G.toCochain hc).cost ℓ β =
+      ∑ e ∈ ({p : V × V | p.1 < p.2} : Finset (V × V)),
+        ℓ ((β e.1)⁻¹ * (if G.Adj e.1 e.2 then c else 1) * β e.2) := by
+  rw [TauCeti.Cochain.cost_complete]
+  refine sum_congr (by ext p; simp) fun e _ ↦ ?_
+  rw [G.toCochain_apply hc]
 
 section SwapGauge
 
@@ -95,47 +110,10 @@ theorem two_mul_card_symmDiff_le_cost_movedNorm_toCochain [Fintype V] [LinearOrd
     2 * (#(G ∆ (⊤ : SimpleGraph V).between {w | Equiv.Perm.sign (β w) = -1}
       {w | Equiv.Perm.sign (β w) = -1}ᶜ).edgeFinset : ℝ) ≤
       (G.toCochain ht.mul_self_eq_one).cost (Equiv.Perm.movedNorm α) β := by
-  have hcomp : Equiv.Perm.parityRetract ht ∘ β =
-      fun w ↦ if w ∈ {x | Equiv.Perm.sign (β x) = -1} then t else 1 :=
-    funext fun w ↦ Equiv.Perm.parityRetract_eq_ite_sign_eq_neg_one ht (β w)
-  have hle :=
-    (G.toCochain ht.mul_self_eq_one).cost_map_le (Equiv.Perm.movedNorm_parityRetract_le ht) β
-  simp only [SimpleGraph.map_toCochain, Equiv.Perm.parityRetract_self] at hle
-  rwa [hcomp, G.cost_movedNorm_toCochain_ite_mem ht {w | Equiv.Perm.sign (β w) = -1}] at hle
-
-/-- Whenever `G ∆ (⊤ : SimpleGraph V).between S Sᶜ` is cut-minimal, the `Equiv.Perm α` gauge
-distance of `G.toCochain ht.mul_self_eq_one` equals
-`2 * #(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset`. -/
-theorem gaugeDist_movedNorm_toCochain_eq_of_isCutMinimal_symmDiff [Fintype V] [LinearOrder V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {t : Equiv.Perm α} (ht : t.IsSwap)
-    {S : Set V} [DecidablePred (· ∈ S)]
-    (hS : (G ∆ (⊤ : SimpleGraph V).between S Sᶜ).IsCutMinimal) :
-    (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) =
-      2 * #(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset := by
-  refine le_antisymm ?_ (((G.toCochain ht.mul_self_eq_one).le_gaugeDist_iff _).mpr fun β ↦ ?_)
-  · exact ((G.toCochain ht.mul_self_eq_one).gaugeDist_le_cost _
-      (fun v ↦ if v ∈ S then t else 1)).trans_eq (G.cost_movedNorm_toCochain_ite_mem ht S)
-  · let T : Set V := {w | Equiv.Perm.sign (β w) = -1}
-    have hcard : #(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset ≤
-        #(G ∆ (⊤ : SimpleGraph V).between T Tᶜ).edgeFinset := by
-      classical
-      exact (hS.card_edgeFinset_le_symmDiff_top_between (S ∆ T)).trans_eq
-        (card_edgeFinset_congr_of_eq <| by
-          rw [symmDiff_top_between_symmDiff, symmDiff_symmDiff_cancel_left])
-    have hcardR : (2 : ℝ) * #(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset ≤
-        2 * #(G ∆ (⊤ : SimpleGraph V).between T Tᶜ).edgeFinset := by
-      exact_mod_cast Nat.mul_le_mul_left 2 hcard
-    exact hcardR.trans (G.two_mul_card_symmDiff_le_cost_movedNorm_toCochain ht β)
-
-/-- Every finite ordered graph admits a finset cut switching it to a cut-minimal graph whose
-doubled edge count equals the `Equiv.Perm α` gauge distance of `G.toCochain ht.mul_self_eq_one`. -/
-theorem exists_finset_isCutMinimal_and_gaugeDist_movedNorm_toCochain_eq [Fintype V] [LinearOrder V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {t : Equiv.Perm α} (ht : t.IsSwap) :
-    ∃ s : Finset V, (G ∆ (⊤ : SimpleGraph V).between (s : Set V) (s : Set V)ᶜ).IsCutMinimal ∧
-      (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) =
-        2 * #(G ∆ (⊤ : SimpleGraph V).between (s : Set V) (s : Set V)ᶜ).edgeFinset := by
-  obtain ⟨s, hs⟩ := G.exists_finset_isCutMinimal_symmDiff_top_between
-  exact ⟨s, hs, G.gaugeDist_movedNorm_toCochain_eq_of_isCutMinimal_symmDiff ht hs⟩
+  classical
+  rw [G.cost_toCochain_eq_sum (Equiv.Perm.movedNorm α) ht.mul_self_eq_one β,
+    card_edgeFinset_congr_of_eq (G := G ∆ _) rfl, edgeFinset_symmDiff]
+  exact G.two_mul_card_symmDiff_le_sum_filter_lt_movedNorm_ite_isSwap ht β
 
 /-- **Cut-minimality via transposition gauge distance**: a finite ordered graph `G` is cut-minimal
 if and only if the `Equiv.Perm α` gauge distance of `G.toCochain ht.mul_self_eq_one` equals
@@ -146,22 +124,34 @@ theorem isCutMinimal_iff_gaugeDist_movedNorm_toCochain_eq [Fintype V] [LinearOrd
     G.IsCutMinimal ↔
       (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) = 2 * #G.edgeFinset := by
   classical
-  constructor
-  · intro hG
-    have hG' : (G ∆ (⊤ : SimpleGraph V).between (∅ : Set V) (∅ : Set V)ᶜ).IsCutMinimal := by
-      simpa using hG
-    rw [G.gaugeDist_movedNorm_toCochain_eq_of_isCutMinimal_symmDiff ht hG']
-    exact congrArg (fun n : ℕ ↦ (2 : ℝ) * n) (card_edgeFinset_congr_of_eq (by simp))
-  · intro h
-    rw [isCutMinimal_iff_forall_finset_card_edgeFinset_le_symmDiff_top_between]
-    intro s
-    have hle := ((G.toCochain ht.mul_self_eq_one).gaugeDist_le_cost (Equiv.Perm.movedNorm α)
-      (fun v ↦ if v ∈ (s : Set V) then t else 1)).trans_eq
-      (G.cost_movedNorm_toCochain_ite_mem ht (s : Set V))
-    rw [h] at hle
-    norm_cast at hle
-    exact (card_edgeFinset_congr_of_eq rfl).trans_le
-      ((Nat.le_of_mul_le_mul_left hle two_pos).trans_eq (card_edgeFinset_congr_of_eq rfl))
+  rw [TauCeti.Cochain.gaugeDist_def, G.card_edgeFinset_congr _ (SimpleGraph.fintypeEdgeSet G)]
+  simp_rw [G.cost_toCochain_eq_sum (Equiv.Perm.movedNorm α) ht.mul_self_eq_one]
+  exact (G.ciInf_sum_filter_lt_movedNorm_ite_isSwap_eq_two_mul_card_iff ht).symm
+
+/-- Whenever `G ∆ (⊤ : SimpleGraph V).between S Sᶜ` is cut-minimal, the `Equiv.Perm α` gauge
+distance of `G.toCochain ht.mul_self_eq_one` equals
+`2 * #(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset`. -/
+theorem gaugeDist_movedNorm_toCochain_eq_of_isCutMinimal_symmDiff [Fintype V] [LinearOrder V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {t : Equiv.Perm α} (ht : t.IsSwap)
+    {S : Set V} [DecidablePred (· ∈ S)]
+    (hS : (G ∆ (⊤ : SimpleGraph V).between S Sᶜ).IsCutMinimal) :
+    (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) =
+      2 * #(G ∆ (⊤ : SimpleGraph V).between S Sᶜ).edgeFinset := by
+  rw [← (G.toCochain ht.mul_self_eq_one).gaugeDist_smul (Equiv.Perm.movedNorm α)
+      (fun v ↦ if v ∈ S then t else 1),
+    G.smul_ite_mem_toCochain ht.mul_self_eq_one S]
+  exact ((G ∆ (⊤ : SimpleGraph V).between S Sᶜ).isCutMinimal_iff_gaugeDist_movedNorm_toCochain_eq
+    ht).mp hS
+
+/-- Every finite ordered graph admits a finset cut switching it to a cut-minimal graph whose
+doubled edge count equals the `Equiv.Perm α` gauge distance of `G.toCochain ht.mul_self_eq_one`. -/
+theorem exists_finset_isCutMinimal_and_gaugeDist_movedNorm_toCochain_eq [Fintype V] [LinearOrder V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {t : Equiv.Perm α} (ht : t.IsSwap) :
+    ∃ s : Finset V, (G ∆ (⊤ : SimpleGraph V).between (s : Set V) (s : Set V)ᶜ).IsCutMinimal ∧
+      (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) =
+        2 * #(G ∆ (⊤ : SimpleGraph V).between (s : Set V) (s : Set V)ᶜ).edgeFinset := by
+  obtain ⟨s, hs⟩ := G.exists_finset_isCutMinimal_symmDiff_top_between
+  exact ⟨s, hs, G.gaugeDist_movedNorm_toCochain_eq_of_isCutMinimal_symmDiff ht hs⟩
 
 /-- The `Equiv.Perm α` gauge distance of `G.toCochain ht.mul_self_eq_one` vanishes if and only if
 `G` is a complete-graph cut. -/
@@ -189,11 +179,9 @@ theorem _root_.SimpleGraph.gaugeDist_movedNorm_toCochain_eq_fin_two
     (G.toCochain ht.mul_self_eq_one).gaugeDist (Equiv.Perm.movedNorm α) =
       (simpleGraphEquivPermFinTwo V G).gaugeDist (Equiv.Perm.movedNorm (Fin 2)) := by
   classical
-  obtain ⟨s, hs⟩ := G.exists_finset_isCutMinimal_symmDiff_top_between
-  rw [simpleGraphEquivPermFinTwo_eq_toCochain,
-    G.gaugeDist_movedNorm_toCochain_eq_of_isCutMinimal_symmDiff ht hs,
-    G.gaugeDist_movedNorm_toCochain_eq_of_isCutMinimal_symmDiff
-      Equiv.Perm.isSwap_swap_zero_one_fin_two hs]
+  rw [simpleGraphEquivPermFinTwo_eq_toCochain, Cochain.gaugeDist_def, Cochain.gaugeDist_def]
+  simp_rw [G.cost_toCochain_eq_sum]
+  exact G.ciInf_sum_filter_lt_movedNorm_ite_isSwap_eq ht Equiv.Perm.isSwap_swap_zero_one_fin_two
 
 /-- **Cut-minimality via binary gauge distance**: a finite ordered graph `G` is cut-minimal if and
 only if the `Equiv.Perm (Fin 2)` gauge distance of `simpleGraphEquivPermFinTwo V G` equals
@@ -214,11 +202,11 @@ theorem Cochain.cost_movedNorm_fin_two {V : Type*} [Fintype V] [LinearOrder V]
     α.cost (Equiv.Perm.movedNorm (Fin 2)) β =
       2 * #(α.supportGraph ∆
         (⊤ : SimpleGraph V).between {w | β w ≠ 1} {w | β w ≠ 1}ᶜ).edgeFinset := by
-  have hβ : β = fun v ↦ if v ∈ {w | β w ≠ 1} then Equiv.swap 0 1 else 1 :=
-    funext fun v ↦ Equiv.Perm.eq_ite_ne_one_fin_two (β v)
-  conv_lhs => rw [← α.toCochain_supportGraph, hβ]
-  exact α.supportGraph.cost_movedNorm_toCochain_ite_mem
-    Equiv.Perm.isSwap_swap_zero_one_fin_two {w | β w ≠ 1}
+  classical
+  conv_lhs => rw [← α.toCochain_supportGraph]
+  rw [α.supportGraph.cost_toCochain_eq_sum,
+    α.supportGraph.sum_filter_lt_movedNorm_fin_two_ite_swap β,
+    ← SimpleGraph.edgeFinset_symmDiff]
 
 /-- **Binary cut-minimality characterization**: the support graph of
 `α : Cochain (TwoComplex.complete V) (Equiv.Perm (Fin 2))` is cut-minimal if and only if

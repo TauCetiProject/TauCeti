@@ -15,6 +15,13 @@ Evaluating the defect of a graph cochain `G.toCochain hc` on `TwoComplex.complet
 odd triples `#G.oddTripleFinset` weighted by `ℓ c`:
 
 * `SimpleGraph.defect_toCochain`: `(G.toCochain hc).defect ℓ = #G.oddTripleFinset * ℓ c`.
+
+## References
+
+* D. N. Kozlov, *The first Cheeger constant of a simplex*, arXiv:1610.07136v2, Section 2.
+* Jeromie Beasley, `coboundary-k3-lean` (MIT), https://github.com/dicipler-pixel/coboundary-k3-lean,
+  commit `7f5f2c6`: `SimpleGraph.defect_toCochain` adapts the graph-cochain defect calculation from
+  `CoboundaryK3/Basic.lean` and `CoboundaryK3/Staircase.lean`.
 -/
 
 public section
