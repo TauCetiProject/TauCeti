@@ -233,7 +233,7 @@ theorem isUnit_seidelMatrix_apply_of_ne [Ring R] {u v : V} (h : u ≠ v) :
 
 /-- The Seidel matrix of a graph is `A(Gᶜ) - A(G)`, the difference of the adjacency matrices of
 the complement and of the graph. -/
-theorem seidelMatrix_eq_adjMatrix_compl_sub_adjMatrix [AddGroup R] [One R] :
+theorem seidelMatrix_eq_adjMatrix_compl_sub_adjMatrix [SubtractionMonoid R] [One R] :
     G.seidelMatrix R = Gᶜ.adjMatrix R - G.adjMatrix R := by
   ext u v
   by_cases huv : u = v
