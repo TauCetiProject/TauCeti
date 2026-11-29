@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
+public import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
 # The kernel action of a group-scheme homomorphism
@@ -31,7 +33,9 @@ open scoped MonObj
 
 universe u
 
-namespace TauCeti.GroupScheme
+namespace CategoryTheory.Grp
+
+open TauCeti.GroupScheme
 
 noncomputable section
 
@@ -39,25 +43,31 @@ variable {S : Scheme.{u}} {G H : Grp (Over S)} (f : G ⟶ H)
 
 private abbrev sourcePoint {T : Over H.X.left} (x : T ⟶ Over.mk f.hom.hom.left) :
     (Over.map H.X.hom).obj T ⟶ G.X :=
-  Over.homMk x.left (by
-    rw [← Over.w f.hom.hom, ← Category.assoc]
-    exact congrArg (· ≫ H.X.hom) (Over.w x))
+  (Over.map H.X.hom).map x ≫ (Over.mapMkIso f.hom.hom.left (Over.w f.hom.hom)).hom
+
+@[local simp]
+private theorem sourcePoint_left {T : Over H.X.left} (x : T ⟶ Over.mk f.hom.hom.left) :
+    (sourcePoint f x).left = x.left := by
+  simp [sourcePoint]
 
 @[local simp]
 private theorem sourcePoint_comp {T U : Over H.X.left} (t : U ⟶ T)
     (x : T ⟶ Over.mk f.hom.hom.left) :
-    sourcePoint f (t ≫ x) = (Over.map H.X.hom).map t ≫ sourcePoint f x :=
-  Over.OverMorphism.ext rfl
+    sourcePoint f (t ≫ x) = (Over.map H.X.hom).map t ≫ sourcePoint f x := by
+  simp only [sourcePoint, Functor.map_comp, Category.assoc]
 
 private theorem sourcePoint_injective (T : Over H.X.left) :
-    Function.Injective (sourcePoint f (T := T)) :=
-  fun _ _ h ↦ Over.OverMorphism.ext
-    (congrArg (fun z : (Over.map H.X.hom).obj T ⟶ G.X ↦ z.left) h)
+    Function.Injective (sourcePoint f (T := T)) := by
+  intro x y h
+  apply Over.OverMorphism.ext
+  simpa only [sourcePoint_left] using congrArg Over.Hom.left h
 
 @[local simp]
 private theorem sourcePoint_comp_hom {T : Over H.X.left} (x : T ⟶ Over.mk f.hom.hom.left) :
-    sourcePoint f x ≫ f.hom.hom = Over.homMk T.hom rfl :=
-  Over.OverMorphism.ext (Over.w x)
+    sourcePoint f x ≫ f.hom.hom = Over.homMk T.hom rfl := by
+  apply Over.OverMorphism.ext
+  rw [Over.comp_left, sourcePoint_left]
+  simpa only [Over.homMk_left, Over.mk_hom] using Over.w x
 
 private def kernelPointMonoidHom (T : Over H.X.left) :
     (T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X) →*
@@ -87,22 +97,17 @@ private theorem kernelPointMonoidHom_comp_hom {T : Over H.X.left}
 @[instance_reducible]
 private def kernelMulAction (T : Over H.X.left) :
     MulAction (T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
-      ((yoneda.obj (Over.mk f.hom.hom.left)).obj (Opposite.op T)) where
-  smul m x := Over.homMk (kernelPointMonoidHom f T m * sourcePoint f x).left (by
-    have h : (kernelPointMonoidHom f T m * sourcePoint f x) ≫ f.hom.hom =
-        Over.homMk T.hom rfl := by simp [MonObj.mul_comp]
-    exact congrArg (fun z : (Over.map H.X.hom).obj T ⟶ H.X ↦ z.left) h)
-  one_smul x := by
-    refine Over.OverMorphism.ext (congrArg
-      (fun z : (Over.map H.X.hom).obj T ⟶ G.X ↦ z.left)
-      (?_ : kernelPointMonoidHom f T 1 * sourcePoint f x = sourcePoint f x))
-    rw [map_one, one_mul]
-  mul_smul m n x := by
-    refine Over.OverMorphism.ext (congrArg
-      (fun z : (Over.map H.X.hom).obj T ⟶ G.X ↦ z.left)
-      (?_ : kernelPointMonoidHom f T (m * n) * sourcePoint f x =
-        kernelPointMonoidHom f T m * (kernelPointMonoidHom f T n * sourcePoint f x)))
-    rw [map_mul, mul_assoc]
+      ((yoneda.obj (Over.mk f.hom.hom.left)).obj (Opposite.op T)) := by
+  letI := MulAction.compHom ((Over.map H.X.hom).obj T ⟶ G.X) (kernelPointMonoidHom f T)
+  letI : SMul (T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
+      (T ⟶ Over.mk f.hom.hom.left) := ⟨fun m x ↦
+    Over.homMk (kernelPointMonoidHom f T m * sourcePoint f x).left (by
+      have h : (kernelPointMonoidHom f T m * sourcePoint f x) ≫ f.hom.hom =
+          Over.homMk T.hom rfl := by
+        simp only [MonObj.mul_comp, kernelPointMonoidHom_comp_hom, sourcePoint_comp_hom, one_mul]
+      exact congrArg Over.Hom.left h)⟩
+  exact (sourcePoint_injective f T).mulAction (sourcePoint f) fun m x ↦
+    Over.OverMorphism.ext (by rw [sourcePoint_left]; rfl)
 
 attribute [local instance] kernelMulAction
 
@@ -110,7 +115,7 @@ private theorem sourcePoint_kernel_smul {T : Over H.X.left}
     (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
     (x : (yoneda.obj (Over.mk f.hom.hom.left)).obj (Opposite.op T)) :
     sourcePoint f (m • x) = kernelPointMonoidHom f T m * sourcePoint f x :=
-  Over.OverMorphism.ext rfl
+  Over.OverMorphism.ext (by rw [sourcePoint_left]; rfl)
 
 private theorem kernelMulAction_natural {T U : Over H.X.left} (t : U ⟶ T)
     (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
@@ -145,20 +150,22 @@ private theorem sourcePoint_kernelAction_smul {T : Over H.X.left}
 
 /-- On test points the kernel action takes `(m, x)` to `m * x`, with the kernel point
 viewed in the source group over the original base. -/
+@[simp]
 theorem kernelAction_smul_left {T : Over H.X.left}
     (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
     (x : T ⟶ Over.mk f.hom.hom.left) :
     let := kernelAction f
     (m • x).left =
       ((baseChangePointMulEquiv H.X.hom (kernel f) T m ≫ (kernel.ι f).hom.hom) *
-        (Over.homMk x.left (by
-          rw [← Over.w f.hom.hom, ← Category.assoc]
-          exact congrArg (· ≫ H.X.hom) (Over.w x)) :
-          (Over.map H.X.hom).obj T ⟶ G.X)).left :=
-  congrArg Over.Hom.left (sourcePoint_kernelAction_smul f m x)
+        ((Over.map H.X.hom).map x ≫
+          (Over.mapMkIso f.hom.hom.left (Over.w f.hom.hom)).hom)).left := by
+  simpa only [sourcePoint_left, kernelPointMonoidHom_apply, sourcePoint] using
+    congrArg Over.Hom.left (sourcePoint_kernelAction_smul f m x)
 
 /-- For the kernel action, the map `(m, x) ↦ (m • x, x)` from the product of the
-base-changed kernel and the source to the fibre square of `f` is an isomorphism. -/
+base-changed kernel and the source to the fibre square of `f` is an isomorphism.
+On test schemes over the target, this is `TauCeti.isPullback_mul_of_isPullback_one`
+applied to the kernel square over the base. -/
 theorem isIso_leftSMul_kernelAction :
     let := kernelAction f
     IsIso (ModObj.leftSMul ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X
@@ -166,18 +173,28 @@ theorem isIso_leftSMul_kernelAction :
   let := kernelAction f
   rw [ModObj.isIso_leftSMul_iff]
   intro T x y
-  have hz : (sourcePoint f y * (sourcePoint f x)⁻¹) ≫ f.hom.hom = 1 := by
-    simp [MonObj.mul_comp, GrpObj.inv_comp]
+  let i := (kernel.ι f).hom.hom
   let e := baseChangePointMulEquiv H.X.hom (kernel f) T
-  let m := e.symm (kernelLift _ hz)
-  have hm : kernelPointMonoidHom f T m = sourcePoint f y * (sourcePoint f x)⁻¹ := by
-    rw [kernelPointMonoidHom_apply]
-    exact (congrArg (· ≫ (kernel.ι f).hom.hom) (e.apply_symm_apply _)).trans (kernelLift_ι _ _)
-  refine ⟨m, sourcePoint_injective f T ?_, fun n hn ↦ e.injective (kernel_hom_ext ?_)⟩
-  · rw [sourcePoint_kernelAction_smul, hm, inv_mul_cancel_right]
-  · have h := congrArg (sourcePoint f) hn
-    rw [sourcePoint_kernelAction_smul] at h
-    exact (eq_mul_inv_iff_mul_eq.mpr h).trans hm.symm
+  have h := TauCeti.isPullback_mul_of_isPullback_one f.hom.hom i (isPullback_kernel_hom f)
+  have hxy : sourcePoint f y ≫ f.hom.hom = sourcePoint f x ≫ f.hom.hom := by
+    simp only [sourcePoint_comp_hom]
+  let p := h.lift (sourcePoint f y) (sourcePoint f x) hxy
+  let m := e.symm (p ≫ fst (kernel f).X G.X)
+  have hp : p ≫ snd (kernel f).X G.X = sourcePoint f x := h.lift_snd ..
+  have hm : e m = p ≫ fst (kernel f).X G.X := e.apply_symm_apply _
+  refine ⟨m, sourcePoint_injective f T ?_, fun n hn ↦ e.injective ?_⟩
+  · rw [sourcePoint_kernelAction_smul, kernelPointMonoidHom_apply, hm]
+    have hp' : p ≫ ((fst (kernel f).X G.X ≫ i) * snd (kernel f).X G.X) =
+        sourcePoint f y := h.lift_fst ..
+    simpa only [MonObj.comp_mul, Category.assoc, hp] using hp'
+  · have hn' := congrArg (sourcePoint f) hn
+    rw [sourcePoint_kernelAction_smul, kernelPointMonoidHom_apply] at hn'
+    have hnp : lift (e n) (sourcePoint f x) = p := by
+      apply h.hom_ext
+      · rw [h.lift_fst]
+        simpa only [MonObj.comp_mul, ← Category.assoc, lift_fst, lift_snd] using hn'
+      · rw [h.lift_snd, lift_snd]
+    simpa only [hm, lift_fst] using congrArg (· ≫ fst (kernel f).X G.X) hnp
 
 /-- A flat surjective homomorphism locally of finite presentation is an fppf torsor over
 its target under its base-changed scheme-theoretic kernel. -/
@@ -187,12 +204,14 @@ theorem isTorsor_kernel [Flat f.hom.hom.left] [Surjective f.hom.hom.left]
     (Scheme.fppfTopology.over H.X.left).IsTorsor
       ((Over.pullback H.X.hom).mapGrp.obj (kernel f)) (Over.mk f.hom.hom.left) := by
   let := kernelAction f
-  have : Flat (Over.mk f.hom.hom.left).hom := ‹Flat f.hom.hom.left›
-  have : Surjective (Over.mk f.hom.hom.left).hom := ‹Surjective f.hom.hom.left›
+  have : Flat (Over.mk f.hom.hom.left).hom := by
+    simpa only [Over.mk_hom] using ‹Flat f.hom.hom.left›
+  have : Surjective (Over.mk f.hom.hom.left).hom := by
+    simpa only [Over.mk_hom] using ‹Surjective f.hom.hom.left›
   have : LocallyOfFinitePresentation (Over.mk f.hom.hom.left).hom :=
-    ‹LocallyOfFinitePresentation f.hom.hom.left›
+    by simpa only [Over.mk_hom] using ‹LocallyOfFinitePresentation f.hom.hom.left›
   exact isTorsor_of_isIso_leftSMul (isIso_leftSMul_kernelAction f)
 
 end
 
-end TauCeti.GroupScheme
+end CategoryTheory.Grp
