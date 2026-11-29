@@ -22,6 +22,9 @@ edges: it is the vertex-edge matrix `U` with `U_{x e} = 1` when `x ∈ e` and `0
 ## Main results
 
 * `SimpleGraph.unsignedIncMatrix_apply`: `U_{x e} = 1` when `x ∈ e` and `0` otherwise.
+* `SimpleGraph.unsignedIncMatrix_apply_eq_zero_iff`,
+  `SimpleGraph.unsignedIncMatrix_apply_eq_one_iff`: when `1 ≠ 0`, `U_{x e} = 0` exactly when
+  `x ∉ e`, and `U_{x e} = 1` exactly when `x ∈ e`.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose`: `U Uᵀ` is the
   product of `incMatrix` with its transpose.
 -/
