@@ -83,6 +83,12 @@ theorem equivPSL_mk (R : Type*) [CommRing R] [NoZeroDivisors R] (g : SL(2, R)) :
     equivPSL R (QuotientGroup.mk g) = QuotientGroup.mk g := by
   rw [equivPSL, QuotientGroup.quotientMulEquivOfEq_mk]
 
+/-- `(equivPSL R).symm` maps the class of `g` in `PSL₂(R)` to the class of `g` modulo `{±I}`. -/
+@[simp]
+theorem equivPSL_symm_mk (R : Type*) [CommRing R] [NoZeroDivisors R] (g : SL(2, R)) :
+    (equivPSL R).symm (QuotientGroup.mk g) = QuotientGroup.mk g :=
+  (equivPSL R).symm_apply_eq.mpr (equivPSL_mk R g).symm
+
 private theorem map_zpowers_neg_one_le {n R S : Type*} [Fintype n] [DecidableEq n]
     [CommRing R] [CommRing S] [Fact (Even (Fintype.card n))] (f : R →+* S) :
     (Subgroup.zpowers (-1 : _root_.Matrix.SpecialLinearGroup n R)) ≤

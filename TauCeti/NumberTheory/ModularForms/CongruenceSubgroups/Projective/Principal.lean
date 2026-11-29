@@ -58,12 +58,8 @@ noncomputable def psl2zToSignedQuotient (N : ℕ) :
 theorem psl2zToSignedQuotient_mk (N : ℕ) (g : SL(2, ℤ)) :
     psl2zToSignedQuotient N (QuotientGroup.mk g) =
       QuotientGroup.mk (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) g) := by
-  have hsymm : (TauCeti.Matrix.SignedQuotient.equivPSL ℤ).symm (QuotientGroup.mk g) =
-      QuotientGroup.mk g :=
-    (TauCeti.Matrix.SignedQuotient.equivPSL ℤ).symm_apply_eq.mpr
-      (TauCeti.Matrix.SignedQuotient.equivPSL_mk ℤ g).symm
-  rw [psl2zToSignedQuotient, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hsymm,
-    TauCeti.Matrix.SignedQuotient.map_mk]
+  rw [psl2zToSignedQuotient, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    TauCeti.Matrix.SignedQuotient.equivPSL_symm_mk, TauCeti.Matrix.SignedQuotient.map_mk]
 
 /-- By strong approximation for `SL₂(ℤ)`, `psl2zToSignedQuotient N` is surjective at every level. -/
 theorem psl2zToSignedQuotient_surjective (N : ℕ) :
