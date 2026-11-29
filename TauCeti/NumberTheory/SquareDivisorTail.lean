@@ -63,6 +63,11 @@ theorem mem_squareDivisorTail :
       Δ a ≠ 0 ∧ ∃ m : ℕ, M < m ∧ Squarefree m ∧ (m : ℤ) ^ 2 ∣ Δ a :=
   Iff.rfl
 
+/-- The tail as a set comprehension, for rewriting the whole set at once. -/
+theorem squareDivisorTail_def :
+    squareDivisorTail Δ M = {a | Δ a ≠ 0 ∧ ∃ m : ℕ, M < m ∧ Squarefree m ∧ (m : ℤ) ^ 2 ∣ Δ a} :=
+  Set.ext fun _ ↦ mem_squareDivisorTail
+
 /-- The multiplicity is the number of squarefree divisors `m > M` of `|Δ a|` whose square divides
 `Δ a`, for any decision procedure for squarefreeness. -/
 theorem squareDivisorMultiplicity_eq_card [DecidablePred fun m : ℕ ↦ Squarefree m] :
