@@ -293,13 +293,14 @@ noncomputable def _root_.AlgEquiv.mapValueMulAut :
     (A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A)) where
   toFun e := e.mapValueMulEquiv
   map_one' := MulEquiv.ext fun x => by
-    change mapValue (1 : A ≃ₐ[R] A).toAlgHom x = x
-    simp [show (1 : A ≃ₐ[R] A).toAlgHom = AlgHom.id R A from rfl]
+    have hone : ((1 : A ≃ₐ[R] A) : A →ₐ[R] A) = AlgHom.id R A := by ext; simp
+    rw [MulAut.one_apply, AlgEquiv.mapValueMulEquiv_apply, hone, mapValue_id, MonoidHom.id_apply]
   map_mul' e₁ e₂ := MulEquiv.ext fun x => by
-    change mapValue (e₁ * e₂ : A ≃ₐ[R] A).toAlgHom x =
-      mapValue e₁.toAlgHom (mapValue e₂.toAlgHom x)
-    simp [show (e₁ * e₂ : A ≃ₐ[R] A).toAlgHom = e₁.toAlgHom.comp e₂.toAlgHom from rfl,
-      mapValue_comp]
+    have hmul : ((e₁ * e₂ : A ≃ₐ[R] A) : A →ₐ[R] A) =
+        (e₁ : A →ₐ[R] A).comp (e₂ : A →ₐ[R] A) := by
+      ext; simp
+    rw [MulAut.mul_apply, AlgEquiv.mapValueMulEquiv_apply, AlgEquiv.mapValueMulEquiv_apply,
+      AlgEquiv.mapValueMulEquiv_apply, hmul, mapValue_comp, MonoidHom.comp_apply]
 
 /-- The automorphism `AlgEquiv.mapValueMulAut e` acts on points by post-composition with `e`. -/
 @[simp]

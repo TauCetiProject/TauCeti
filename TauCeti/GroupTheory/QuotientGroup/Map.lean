@@ -167,7 +167,7 @@ theorem quotientMap_mk {G H : Type*} [Group G] [Group H] (f : G →* H) {I : Sub
 theorem quotientMap_id {G : Type*} [Group G] {I : Subgroup G}
     (hI : I ≤ I.comap (MonoidHom.id G)) :
     (MonoidHom.id G).quotientMap hI = _root_.id :=
-  funext <| Quotient.ind fun _ => rfl
+  funext <| Quotient.ind fun g => by rw [quotientMap_mk, MonoidHom.id_apply, _root_.id]
 
 /-- Composition of `MonoidHom.quotientMap` along composable group homomorphisms. -/
 @[simp]
@@ -176,7 +176,8 @@ theorem quotientMap_comp {G H K : Type*} [Group G] [Group H] [Group K]
     (hg : J ≤ L.comap g) (hf : I ≤ J.comap f) :
     g.quotientMap hg ∘ f.quotientMap hf =
       (g.comp f).quotientMap (hf.trans (Subgroup.comap_mono hg)) :=
-  funext <| Quotient.ind fun _ => rfl
+  funext <| Quotient.ind fun x => by
+    rw [Function.comp_apply, quotientMap_mk, quotientMap_mk, quotientMap_mk, MonoidHom.comp_apply]
 
 /-- Applied form of `MonoidHom.quotientMap_comp`. -/
 @[simp]
@@ -185,6 +186,6 @@ theorem quotientMap_comp_apply {G H K : Type*} [Group G] [Group H] [Group K]
     (hg : J ≤ L.comap g) (hf : I ≤ J.comap f) (x : G ⧸ I) :
     g.quotientMap hg (f.quotientMap hf x) =
       (g.comp f).quotientMap (hf.trans (Subgroup.comap_mono hg)) x :=
-  Quotient.inductionOn x fun _ => rfl
+  congrFun (quotientMap_comp g f hg hf) x
 
 end MonoidHom

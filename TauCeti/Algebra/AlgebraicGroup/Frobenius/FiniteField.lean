@@ -241,11 +241,14 @@ points. -/
 theorem range_mapValue_val_frobeniusFixedSubalgebra (n : ℕ) :
     (AlgHom.mapValue (H := H) (frobeniusFixedSubalgebra K A n).val).range =
       fixedSubgroup (frobeniusPoints K n) := by
+  have hτ : {a : A | (_root_.FiniteField.frobeniusAlgHom K A ^ n) a = a} =
+      Set.range (frobeniusFixedSubalgebra K A n).val := by
+    ext a
+    simp [frobeniusAlgHom_pow_apply, mem_frobeniusFixedSubalgebra]
   ext f
   rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    AlgHom.mem_mrange_mapValue_iff Subtype.val_injective, mem_fixedSubgroup,
-    frobeniusPoints_eq_self_iff, Subalgebra.range_val]
-  exact forall_congr' fun h => mem_frobeniusFixedSubalgebra
+    AlgHom.mem_mrange_mapValue_iff_mapValue_eq Subtype.val_injective hτ, mem_fixedSubgroup,
+    frobeniusPoints]
 
 variable (K H A) in
 /-- **The Frobenius-fixed points are the points over the Frobenius-fixed subalgebra.** For
@@ -289,13 +292,16 @@ theorem range_mapValue_eq_fixedSubgroup_frobeniusPoints [IsDomain A] {L : Type*}
   have hcard : Nat.card L = Nat.card K ^ Module.finrank K L := by
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
     exact Module.card_eq_pow_finrank (K := K) (V := L)
+  have hτ : {a : A | (_root_.FiniteField.frobeniusAlgHom K A ^ Module.finrank K L) a = a} =
+      Set.range ι := by
+    ext a
+    simp only [Set.mem_ofPred_eq, frobeniusAlgHom_pow_apply, ← hcard,
+      pow_natCard_eq_self_iff_mem_range_algebraMap]
+    simp [RingHom.algebraMap_toAlgebra]
   ext f
   rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    AlgHom.mem_mrange_mapValue_iff ι.toRingHom.injective, mem_fixedSubgroup,
-    frobeniusPoints_eq_self_iff]
-  refine forall_congr' fun h => ?_
-  rw [← hcard, pow_natCard_eq_self_iff_mem_range_algebraMap]
-  simp [RingHom.algebraMap_toAlgebra]
+    AlgHom.mem_mrange_mapValue_iff_mapValue_eq ι.toRingHom.injective hτ, mem_fixedSubgroup,
+    frobeniusPoints]
 
 section Domain
 
@@ -419,6 +425,18 @@ theorem baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom 
   exact (BialgHom.baseChangePointsMulEquiv_symm_mapDomain (frobeniusBialgHom K H) f).trans
     (DFunLike.congr_fun mapDomain_frobeniusBialgHom _)
 
+private theorem mapDomain_pow {k H R : Type*} [CommSemiring k] [CommSemiring H]
+    [_root_.Bialgebra k H] [CommSemiring R] [Algebra k R] (φ : H →ₐc[k] H) (n : ℕ) :
+    ⇑(BialgHom.mapDomain (A := R) (φ ^ n)) = (⇑(BialgHom.mapDomain (A := R) φ))^[n] := by
+  induction n with
+  | zero =>
+    funext f
+    simp [BialgHom.End_toOne_one]
+  | succ n ih =>
+    funext f
+    rw [pow_succ', BialgHom.End_toMul_mul, BialgHom.mapDomain_comp, MonoidHom.comp_apply, ih,
+      Function.iterate_succ_apply]
+
 /-- **Base change identifies powers of the geometric Frobenius with `frobeniusPoints`.** Under
 `G(R) ≃ Hom_K(H, R)`, the map on points induced by `(geometricFrobeniusBialgHom K k H) ^ n` is
 `frobeniusPoints K n`. -/
@@ -429,20 +447,17 @@ theorem baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom_
     (frobeniusPoints K n).comp
       ((AlgHom.baseChangePointsMulEquiv (k := K) (K := k) (A := H) (R := R)).symm :
         WithConv (k ⊗[K] H →ₐ[k] R) →* WithConv (H →ₐ[K] R)) := by
-  induction n with
-  | zero =>
-    ext f : 1
-    simp [BialgHom.End_toOne_one]
-  | succ n ih =>
-    ext f : 1
-    simp only [MonoidHom.comp_apply, pow_succ', BialgHom.End_toMul_mul, BialgHom.mapDomain_comp]
-    have hn := DFunLike.congr_fun ih
-      (BialgHom.mapDomain (A := R) (geometricFrobeniusBialgHom K k H) f)
-    have h1 := DFunLike.congr_fun
+  have hsemi : Function.Semiconj
+      ((AlgHom.baseChangePointsMulEquiv (k := K) (K := k) (A := H) (R := R)).symm :
+        WithConv (k ⊗[K] H →ₐ[k] R) →* WithConv (H →ₐ[K] R))
+      (BialgHom.mapDomain (A := R) (geometricFrobeniusBialgHom K k H))
+      (frobeniusPoints K 1) := fun f =>
+    DFunLike.congr_fun
       (baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom
         (K := K) (k := k) (H := H) (R := R)) f
-    simp only [MonoidHom.comp_apply] at hn h1
-    rw [hn, h1, ← MonoidHom.comp_apply, ← frobeniusPoints_add]
+  ext f : 1
+  simpa only [MonoidHom.comp_apply, mapDomain_pow, iterate_frobeniusPoints_one] using
+    hsemi.iterate_right n f
 
 end Geometric
 

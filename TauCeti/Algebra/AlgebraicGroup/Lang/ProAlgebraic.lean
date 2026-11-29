@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Filtered.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Lang.Basic
 import Mathlib.CategoryTheory.CofilteredSystem
+import Mathlib.CategoryTheory.Subfunctor.Basic
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 
 /-!
@@ -60,8 +61,61 @@ universe u v w r
 
 namespace TauCeti.Lang
 
+section
+variable {F : Type u} [Field F] {K : Type w} [Field K] [Algebra F K]
+
+private lemma pointsDiagram_map_apply
+    {ι : Type r} [Category* ι]
+    (D : ι ⥤ FiniteTypeCommHopfAlgCat.{u, v} F) {i j : ιᵒᵖ} (f : i ⟶ j)
+    (g : WithConv (D.obj i.unop →ₐ[F] K)) :
+    (show WithConv (D.obj j.unop →ₐ[F] K) from
+      (D.op ⋙ FiniteTypeCommHopfAlgCat.pointsFunctor (R := F) ⋙
+        (evaluation (CommAlgCat.{w} F) GrpCat.{max v w}).obj (CommAlgCat.of F K) ⋙
+        forget GrpCat).map f g) =
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map f.unop)) g := by
+  apply WithConv.ext
+  apply AlgHom.ext
+  intro h
+  refine (FiniteTypeCommHopfAlgCat.pointsFunctor_map_app_apply_apply (D.map f.unop).op
+    (CommAlgCat.of F K) g h).trans ?_
+  symm
+  rw [BialgHom.mapDomain_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom, Quiver.Hom.unop_op]
+
+end
+
 variable {F : Type u} [Field F] [Fintype F]
 variable {K : Type w} [Field K] [Algebra F K]
+
+/-- The `Subfunctor` of the `K`-points diagram cutting out the Lang fibers
+`{g_i | g_i⁻¹ * F^n(g_i) = a_i}` associated to a compatible family `a` on a diagram `D`. -/
+private noncomputable def langFiberSubfunctor
+    {ι : Type r} [Category* ι]
+    (D : ι ⥤ FiniteTypeCommHopfAlgCat.{u, v} F) (n : ℕ)
+    (a : ∀ i, WithConv (D.obj i →ₐ[F] K))
+    (ha : ∀ ⦃i j : ι⦄ (u : i ⟶ j),
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map u)) (a j) = a i) :
+    Subfunctor (D.op ⋙ FiniteTypeCommHopfAlgCat.pointsFunctor (R := F) ⋙
+      (evaluation (CommAlgCat.{w} F) GrpCat.{max v w}).obj (CommAlgCat.of F K) ⋙
+      forget GrpCat) where
+  obj i := {g : WithConv (D.obj i.unop →ₐ[F] K) |
+    g⁻¹ * FiniteField.frobeniusPoints F n g = a i.unop}
+  map {i j} f g hg := by
+    let φ := FiniteTypeCommHopfAlgCat.toBialgHom (D.map f.unop)
+    let g' : WithConv (D.obj i.unop →ₐ[F] K) := g
+    have hg' : g'⁻¹ * FiniteField.frobeniusPoints F n g' = a i.unop := hg
+    have hcomm : FiniteField.frobeniusPoints F n (BialgHom.mapDomain φ g') =
+        BialgHom.mapDomain φ (FiniteField.frobeniusPoints F n g') :=
+      (DFunLike.congr_fun (FiniteField.mapDomain_comp_frobeniusPoints φ n) g').symm
+    have hmem : (BialgHom.mapDomain φ g')⁻¹ *
+        FiniteField.frobeniusPoints F n (BialgHom.mapDomain φ g') = a j.unop := by
+      rw [hcomm, ← map_inv, ← map_mul, hg']
+      exact ha f.unop
+    have hmap := pointsDiagram_map_apply D f g'
+    dsimp only at hmap
+    rw [Set.mem_preimage]
+    exact Eq.mpr (congrArg (fun x : WithConv (D.obj j.unop →ₐ[F] K) =>
+      x ∈ {g : WithConv (D.obj j.unop →ₐ[F] K) |
+        g⁻¹ * FiniteField.frobeniusPoints F n g = a j.unop}) hmap) hmem
 
 /-- The cofiltered diagram of Lang fibers `{g_i | g_i⁻¹ * F^n(g_i) = a_i}` associated to a
 compatible family `a` on a diagram `D` of finite-type commutative Hopf algebras. -/
@@ -71,27 +125,20 @@ private noncomputable abbrev langFiberFunctor
     (a : ∀ i, WithConv (D.obj i →ₐ[F] K))
     (ha : ∀ ⦃i j : ι⦄ (u : i ⟶ j),
       BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map u)) (a j) = a i) :
-    ιᵒᵖ ⥤ Type (max v w) where
-  obj i :=
-    {g : WithConv (D.obj i.unop →ₐ[F] K) //
-      g⁻¹ * FiniteField.frobeniusPoints F n g = a i.unop}
-  map {i j} f := TypeCat.ofHom fun g =>
-    ⟨BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map f.unop)) g.val, by
-      let φ := FiniteTypeCommHopfAlgCat.toBialgHom (D.map f.unop)
-      have hcomm : FiniteField.frobeniusPoints F n (BialgHom.mapDomain φ g.val) =
-          BialgHom.mapDomain φ (FiniteField.frobeniusPoints F n g.val) :=
-        (DFunLike.congr_fun (FiniteField.mapDomain_comp_frobeniusPoints φ n) g.val).symm
-      rw [hcomm, ← map_inv, ← map_mul, g.property]
-      exact ha f.unop⟩
-  map_id i := by
-    refine ConcreteCategory.hom_ext _ _ fun g => Subtype.ext ?_
-    simp only [TypeCat.ofHom_apply, unop_id, D.map_id, FiniteTypeCommHopfAlgCat.toBialgHom_id,
-      BialgHom.mapDomain_id, MonoidHom.id_apply, types_id_apply]
-  map_comp {i j k} f₁ f₂ := by
-    refine ConcreteCategory.hom_ext _ _ fun g => Subtype.ext ?_
-    simp only [TypeCat.ofHom_apply, unop_comp, D.map_comp,
-      FiniteTypeCommHopfAlgCat.toBialgHom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      types_comp_apply]
+    ιᵒᵖ ⥤ Type (max v w) :=
+  (langFiberSubfunctor D n a ha).toFunctor
+
+private lemma langFiberFunctor_map_val
+    {ι : Type r} [Category* ι]
+    (D : ι ⥤ FiniteTypeCommHopfAlgCat.{u, v} F) (n : ℕ)
+    (a : ∀ i, WithConv (D.obj i →ₐ[F] K))
+    (ha : ∀ ⦃i j : ι⦄ (u : i ⟶ j),
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map u)) (a j) = a i)
+    {i j : ι} (u : i ⟶ j)
+    (g : (langFiberFunctor D n a ha).obj (Opposite.op j)) :
+    ((langFiberFunctor D n a ha).map u.op g).val =
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map u)) g.val :=
+  pointsDiagram_map_apply D u.op g.val
 
 variable [IsAlgClosed K]
 
@@ -124,10 +171,8 @@ theorem lang_proAlgebraic_functor_surjective
   obtain ⟨s, hs⟩ := nonempty_sections_of_finite_cofiltered_system S
   refine ⟨fun i => (s (Opposite.op i)).val, ?_, fun i => (s (Opposite.op i)).property⟩
   intro i j u
-  have hval := congrArg Subtype.val (hs u.op)
-  dsimp only [S, langFiberFunctor] at hval
-  rw [TypeCat.ofHom_apply, Subtype.coe_mk, Quiver.Hom.unop_op] at hval
-  exact hval
+  exact (langFiberFunctor_map_val D n a ha u (s (Opposite.op j))).symm.trans
+    (congrArg Subtype.val (hs u.op))
 
 /-- **Lang's theorem for pro-algebraic groups**: for a directed inverse system of geometrically
 connected finite-type affine group schemes over a finite field `F` (represented contravariantly by

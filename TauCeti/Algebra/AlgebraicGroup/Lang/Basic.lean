@@ -19,8 +19,8 @@ import TauCeti.Algebra.AlgebraicGroup.Frobenius.Differential
 import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Convolution
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Map
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Reduction
 import TauCeti.AlgebraicGeometry.AugmentationPoint.Dense
 import TauCeti.GroupTheory.CrossedCocycle.Basic
@@ -45,10 +45,11 @@ In the integral-domain case, the proof avoids explicit comultiplication coordina
 the convolution group of algebra-valued points:
 
 1. For each `a ∈ G(K)`, the twisted Lang morphism `x ↦ x * a * F(x)⁻¹` is represented by the
-   coordinate endomorphism `TauCeti.Lang.twistedLangAlgHom φ a`. Precomposing with left translation
-   by `a⁻¹` produces an identity-preserving endomorphism whose differential at the identity agrees
-   with that of conjugation by `a⁻¹`, hence is an isomorphism on the cotangent space at the
-   identity.
+   coordinate endomorphism `TauCeti.Lang.twistedLangAlgHom φ a`. Precomposing on coordinate
+   algebras with left translation by `a⁻¹` (that is, postcomposing on points with left
+   translation by `a⁻¹`) produces an identity-preserving endomorphism whose differential at the
+   identity agrees with that of conjugation by `a⁻¹`, hence is an isomorphism on the cotangent
+   space at the identity.
 2. Since `H` is a Noetherian integral domain, surjectivity on the residue field and cotangent space
    implies injectivity of the twisted Lang comorphism (`TauCeti.Lang.twistedLangAlgHom_injective`)
    via Krull's intersection theorem and the Hopfian property of Noetherian quotients
@@ -65,8 +66,9 @@ theorem to the base change of a geometrically connected finite-type affine group
 yields Lang's theorem for every positive iterate `n ≠ 0`
 (`TauCeti.Lang.surjective_inv_mul_frobeniusPoints`,
 `TauCeti.Lang.surjective_commutatorMap_frobeniusPoints`, and `TauCeti.Lang.lang_surjective`),
-vanishing of non-abelian Galois `H¹` for finite extensions `L / F`
-(`TauCeti.Lang.exists_eq_inv_mul_mapValue_of_mul_eq_mul_mapValue`), and surjectivity on
+triviality of non-abelian Galois `H¹(Gal(L / F), G(L))` for extensions `L / F` of finite fields —
+every 1-cocycle is a coboundary
+(`TauCeti.Lang.exists_eq_inv_mul_mapValue_of_mul_eq_mul_mapValue`) — and surjectivity on
 `F`-rational points for exact sequences with geometrically connected finite-type kernel
 (`TauCeti.Lang.mapDomain_surjective_of_surjective_of_range_eq_ker`).
 
@@ -86,8 +88,9 @@ vanishing of non-abelian Galois `H¹` for finite extensions `L / F`
   `TauCeti.Lang.surjective_commutatorMap_frobeniusPoints`, and `TauCeti.Lang.lang_surjective`:
   Lang's theorem for geometrically connected finite-type affine group schemes over finite fields
   and positive iterates of the Frobenius.
-* `TauCeti.Lang.exists_eq_inv_mul_mapValue_of_mul_eq_mul_mapValue`: vanishing of non-abelian
-  Galois 1-cocycles `H¹(F, H) = 1` over finite extensions of a finite field.
+* `TauCeti.Lang.exists_eq_inv_mul_mapValue_of_mul_eq_mul_mapValue`: triviality of non-abelian
+  Galois `H¹(Gal(L / F), G(L))` for extensions `L / F` of finite fields (every 1-cocycle is a
+  coboundary, not necessarily the trivial cocycle).
 * `TauCeti.Lang.mapDomain_surjective_of_surjective_of_range_eq_ker`: an exact sequence on geometric
   points whose kernel is geometrically connected of finite type over a finite field `F` is
   surjective on `F`-points.
@@ -186,31 +189,6 @@ private theorem counit_comp_twistedLangAtId (φ : H →ₐc[K] H) (a : WithConv 
   rw [hcomp, ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, BialgHom.counitAlgHom_comp,
     hone, map_one, inv_one, mul_one]
 
-private theorem toConv_comp_twistedLangAtId_of_mapDomain_eq_one {A : Type w} [CommSemiring A]
-    [Algebra K A] (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K))
-    (x : WithConv (H →ₐ[K] A)) (hx : BialgHom.mapDomain φ x = 1) :
-    toConv (x.ofConv.comp (twistedLangAtId φ a)) =
-      toConv (x.ofConv.comp (HopfAlgebra.pointConjugationAlgHom a⁻¹)) := by
-  rw [toConv_comp_twistedLangAtId, hx, inv_one, mul_one]
-
-private theorem derivation_comp_twistedLangAtId (φ : H →ₐc[K] H)
-    (hφ : TauCeti.derivationComp (B := K) φ = 0) (a : WithConv (H →ₐ[K] K))
-    (d : Derivation K H (Bialgebra.CounitAlgebra K H K)) (x : H) :
-    d (twistedLangAtId φ a x) = d (HopfAlgebra.pointConjugationAlgHom a⁻¹ x) := by
-  let ψ : tangentKer K H K := derivationMulEquivTangentKer K H K (Multiplicative.ofAdd d)
-  have hφψ : BialgHom.mapDomain
-      (A := DualNumber (Bialgebra.CounitAlgebra K H K)) φ ψ.val = 1 := by
-    rw [← tangentKerMap_apply_val]
-    have hker : tangentKerMap (B := K) φ ψ = 1 := by
-      dsimp only [ψ]
-      rw [tangentKerMap_derivationMulEquivTangentKer, toAdd_ofAdd, hφ, LinearMap.zero_apply,
-        ofAdd_zero]
-      exact map_one (derivationMulEquivTangentKer K H K)
-    rw [hker, Subgroup.coe_one]
-  have hcomp := toConv_comp_twistedLangAtId_of_mapDomain_eq_one φ a ψ.val hφψ
-  have hval := congrArg TrivSqZeroExt.snd (AlgHom.congr_fun (toConv_injective hcomp) x)
-  simpa only [AlgHom.comp_apply, ψ, derivationMulEquivTangentKer_apply_snd, toAdd_ofAdd] using hval
-
 end TwistedLangAtId
 
 section Injectivity
@@ -227,16 +205,27 @@ private theorem mapCotangent_twistedLangAtId (φ : H →ₐc[K] H)
     Ideal.mapCotangent (Bialgebra.AugmentationIdeal K H) (Bialgebra.AugmentationIdeal K H)
         (twistedLangAtId φ a) hfI =
       Bialgebra.cotangentSpaceMap (HopfAlgebra.pointConjugationBialgEquiv a⁻¹).toBialgHom := by
+  have hconv : toConv (twistedLangAtId φ a) * toConv (φ : H →ₐ[K] H) =
+      toConv (HopfAlgebra.pointConjugationAlgHom a⁻¹) := by
+    rw [toConv_twistedLangAtId, mul_assoc, inv_mul_cancel, mul_one]
+  have hcounit₁ : ∀ x, Coalgebra.counit (R := K) (twistedLangAtId φ a x) =
+      Coalgebra.counit (R := K) x := fun x =>
+    AlgHom.congr_fun (counit_comp_twistedLangAtId φ a) x
+  have hφcot (x : H) : Bialgebra.cotangentMap K H ((φ : H →ₐ[K] H) x) = 0 := by
+    rw [← Module.forall_dual_apply_eq_zero_iff K]
+    intro f
+    rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply,
+      ← algEquivSelf_derivationComp_apply, hφ, LinearMap.zero_apply, zero_apply, map_zero]
   ext c
   obtain ⟨x, rfl⟩ := (Bialgebra.AugmentationIdeal K H).toCotangent_surjective c
-  rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff K]
-  intro f
-  rw [map_sub, sub_eq_zero, Derivation.apply_mapCotangent_toCotangent,
-    Derivation.apply_cotangentSpaceMap_toCotangent, BialgEquiv.toBialgHom_eq_coe,
-    HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-  exact congrArg (Bialgebra.CounitAlgebra.algEquivSelf K H K)
-    (derivation_comp_twistedLangAtId φ hφ a
-      (Derivation.cotangentLinearEquiv (R := K) (A := H) (B := K) f) x.val)
+  have hsum := Bialgebra.cotangentMap_convMul (toConv (twistedLangAtId φ a))
+    (toConv (φ : H →ₐ[K] H)) hcounit₁ (CoalgHomClass.counit_comp_apply φ) x.val
+  rw [hconv, ofConv_toConv, ofConv_toConv, ofConv_toConv, hφcot, add_zero] at hsum
+  rw [Ideal.mapCotangent_toCotangent, BialgEquiv.toBialgHom_eq_coe,
+    ← Bialgebra.cotangentMap_augmentation K H x, Bialgebra.cotangentSpaceMap_cotangentMap,
+    ← BialgHom.coe_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
+    ← Bialgebra.cotangentMap_augmentation K H ⟨twistedLangAtId φ a x.val, hfI x.prop⟩]
+  exact hsum.symm
 
 /-- If `φ : H →ₐc[K] H` is a bialgebra endomorphism with zero differential on a Noetherian
 integral-domain Hopf algebra over a field, then every twisted Lang comorphism
@@ -482,10 +471,11 @@ private theorem exists_eq_inv_mul_mapValue_of_frobenius_coboundary
   rw [map_mul, map_inv, hιφ n.val, hb]
   exact (hiter n.val).symm
 
-/-- **Vanishing of non-abelian Galois `H¹` over a finite field** (`H¹(F, H) = 1`, Lang's theorem):
-for a geometrically connected finite-type affine group scheme `Spec H` over a field `F` and a finite
-field extension `L / F`, every Galois 1-cocycle `c : (L ≃ₐ[F] L) → WithConv (H →ₐ[F] L)` is a
-coboundary `γ ↦ b⁻¹ * γ(b)`. -/
+/-- **Triviality of non-abelian Galois `H¹` for finite fields** (`H¹(Gal(L / F), G(L)) = 1`,
+Lang's theorem): for a geometrically connected finite-type affine group scheme `Spec H` over a
+finite field `F` and a finite extension `L / F` (expressed by `[Finite L]`), every Galois
+1-cocycle `c : (L ≃ₐ[F] L) → WithConv (H →ₐ[F] L)` is a coboundary `γ ↦ b⁻¹ * γ(b)` (not
+necessarily the trivial cocycle). -/
 theorem exists_eq_inv_mul_mapValue_of_mul_eq_mul_mapValue
     {F : Type u} [Field F]
     {L : Type w} [Field L] [Finite L] [Algebra F L]

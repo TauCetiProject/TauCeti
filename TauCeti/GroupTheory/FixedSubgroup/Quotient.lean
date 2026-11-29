@@ -31,7 +31,7 @@ on `J` upgrades it to a bijection `G^F ⧸ J^F ≃ (G ⧸ J)^F`
 
 ## Main statements
 
-* `MonoidHom.quotientMap_mk_eq_self_iff` and `MonoidHom.mem_fixedPoints_quotientMap_mk_iff`: a
+* `MonoidHom.quotientMap_mk_eq_self_iff` and `MonoidHom.isFixedPt_quotientMap_mk_iff`: a
   left coset `gJ` is fixed by `F.quotientMap hJF` if and only if `g⁻¹ * F g ∈ J`.
 * `MonoidHom.coe_fixedSubgroupQuotientEmbedding_mk`,
   `MonoidHom.fixedSubgroupQuotientEmbedding_surjective`, and
@@ -51,11 +51,11 @@ theorem quotientMap_mk_eq_self_iff (F : G →* G) {J : Subgroup G} (hJF : J ≤ 
     F.quotientMap hJF (QuotientGroup.mk g) = QuotientGroup.mk g ↔ g⁻¹ * F g ∈ J := by
   rw [quotientMap_mk, eq_comm, QuotientGroup.eq]
 
-/-- Membership of a left coset `gJ` in the fixed points of `F.quotientMap hJF` is equivalent to
-`g⁻¹ * F g ∈ J`. -/
-theorem mem_fixedPoints_quotientMap_mk_iff (F : G →* G) {J : Subgroup G} (hJF : J ≤ J.comap F)
+/-- A left coset `gJ` is a fixed point of `F.quotientMap hJF` if and only if `g⁻¹ * F g ∈ J`. -/
+@[simp]
+theorem isFixedPt_quotientMap_mk_iff (F : G →* G) {J : Subgroup G} (hJF : J ≤ J.comap F)
     (g : G) :
-    QuotientGroup.mk g ∈ Function.fixedPoints (F.quotientMap hJF) ↔ g⁻¹ * F g ∈ J :=
+    Function.IsFixedPt (F.quotientMap hJF) (QuotientGroup.mk g) ↔ g⁻¹ * F g ∈ J :=
   F.quotientMap_mk_eq_self_iff hJF g
 
 /-- The canonical injection `G^F ⧸ J^F ↪ (G ⧸ J)^F` sending the coset of a fixed element `g ∈ G^F`
@@ -92,7 +92,7 @@ theorem fixedSubgroupQuotientEmbedding_surjective (F : G →* G) {J : Subgroup G
     Function.Surjective (F.fixedSubgroupQuotientEmbedding hJF) := by
   rintro ⟨q, hq⟩
   obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
-  have hh : h⁻¹ * F h ∈ J := (F.mem_fixedPoints_quotientMap_mk_iff hJF h).mp hq
+  have hh : h⁻¹ * F h ∈ J := (F.isFixedPt_quotientMap_mk_iff hJF h).mp hq
   obtain ⟨z, hzJ, hfix⟩ := F.exists_fixed_mul_of_surjective_inv_mul J hJ hh
   refine ⟨QuotientGroup.mk ⟨h * z, TauCeti.mem_fixedSubgroup.mpr hfix⟩, Subtype.ext ?_⟩
   rw [coe_fixedSubgroupQuotientEmbedding_mk, QuotientGroup.eq]
