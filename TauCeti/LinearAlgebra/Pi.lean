@@ -456,9 +456,9 @@ public theorem funOptionEquivFinTwo_apply_zero {R M σ : Type*} [Semiring R] [Ad
 public theorem funOptionEquivFinTwo_apply_one {R M σ : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [Unique σ] (f : Option σ → M) :
     funOptionEquivFinTwo R M σ f 1 = f (some default) := by
+  rw [← Fin.succ_zero_eq_one']
   simp only [funOptionEquivFinTwo, funCongrLeft_apply, LinearMap.funLeft_apply,
-    Equiv.trans_apply, show (finSuccEquiv 1) 1 = some 0 from rfl, Equiv.optionCongr_apply,
-    Option.map_some]
+    Equiv.trans_apply, finSuccEquiv_succ, Equiv.optionCongr_apply, Option.map_some]
   rw [Unique.eq_default ((Equiv.ofUnique (Fin 1) σ) 0)]
 
 @[simp]

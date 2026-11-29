@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.Polynomial.Taylor
+public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
@@ -34,6 +34,8 @@ total and partial degrees.
 * `MvPolynomial.pderiv_taylor`: partial differentiation commutes with `taylor a`.
 * `MvPolynomial.totalDegree_taylor_le`, `MvPolynomial.degreeOf_taylor_le`: `taylor a` does not
   increase total or partial degree (with equality over a commutative ring).
+* `MvPolynomial.finSuccEquiv_taylor`: singling out `X₀` turns `taylor a` into the univariate
+  Taylor shift at `a 0` followed by `taylor (Fin.tail a)` on the coefficients.
 * `MvPolynomial.taylor_eq_zero`: Taylor shifts reflect zero over commutative semirings.
 -/
 
@@ -158,6 +160,23 @@ theorem degreeOf_taylor_le (a : σ → R) (i : σ) (p : MvPolynomial σ R) :
     _ ≤ m i := by rw [Finset.sum_ite_eq]; split_ifs <;> simp
     _ ≤ p.degreeOf i := monomial_le_degreeOf i hm
 
+/-- Singling out the variable `X₀` commutes with the Taylor shift: shifting `X₀` by `a₀` is the
+Taylor shift of the resulting univariate polynomial at `a₀`, and the remaining variables are
+shifted coefficientwise. -/
+theorem finSuccEquiv_taylor {n : ℕ} (a : Fin (n + 1) → R) (p : MvPolynomial (Fin (n + 1)) R) :
+    finSuccEquiv R n (taylor a p) =
+      (Polynomial.taylor (C (a 0)) (finSuccEquiv R n p)).map
+        (taylor (Fin.tail a) : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R) := by
+  have hC (r : R) : finSuccEquiv R n (C r) = Polynomial.C (C r) := by simp [finSuccEquiv_apply]
+  induction p using MvPolynomial.induction_on with
+  | C r => simp [hC]
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp =>
+    cases i using Fin.cases with
+    | zero => simp [hp, hC, finSuccEquiv_X_zero, Polynomial.taylor_mul, Polynomial.map_mul]
+    | succ j =>
+      simp [hp, hC, finSuccEquiv_X_succ, Polynomial.taylor_mul, Polynomial.map_mul, Fin.tail]
+
 /-- A Taylor shift over a commutative semiring is zero exactly when the original polynomial
 is zero. -/
 @[simp]
@@ -173,20 +192,6 @@ theorem taylor_eq_zero {a : σ → R} {p : MvPolynomial σ R} : taylor a p = 0 �
       simpa only [taylor_C] using hq
     | succ n ih =>
       intro q b hq
-      have h_succ (q' : MvPolynomial (Fin (n + 1)) R) : finSuccEquiv R n (taylor b q') =
-          (Polynomial.taylor (C (b 0)) (finSuccEquiv R n q')).map
-            (taylor (Fin.tail b) : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R) := by
-        have hC (r : R) : finSuccEquiv R n (C r) = Polynomial.C (C r) := by
-          simp [finSuccEquiv_apply]
-        induction q' using MvPolynomial.induction_on with
-        | C r => simp [hC]
-        | add p₁ p₂ hp₁ hp₂ => simp [hp₁, hp₂]
-        | mul_X p₁ i hp₁ =>
-          cases i using Fin.cases with
-          | zero => simp [hp₁, hC, finSuccEquiv_X_zero, Polynomial.taylor_mul, Polynomial.map_mul]
-          | succ j =>
-            simp [hp₁, hC, finSuccEquiv_X_succ, Polynomial.taylor_mul, Polynomial.map_mul,
-              Fin.tail]
       apply (finSuccEquiv R n).injective
       rw [map_zero, ← Polynomial.taylor_eq_zero (C (b 0))]
       apply AddMonoidAlgebra.ext
@@ -195,7 +200,7 @@ theorem taylor_eq_zero {a : σ → R} {p : MvPolynomial σ R} : taylor a p = 0 �
       rw [Polynomial.coeff_zero]
       apply ih _ (Fin.tail b)
       have h := congrArg (fun f ↦ (finSuccEquiv R n f).coeff k) hq
-      simpa only [h_succ q, Polynomial.coeff_map, map_zero,
+      simpa only [finSuccEquiv_taylor, Polynomial.coeff_map, map_zero,
         Polynomial.coeff_zero, AlgHom.coe_toRingHom] using h
   constructor
   · intro hp

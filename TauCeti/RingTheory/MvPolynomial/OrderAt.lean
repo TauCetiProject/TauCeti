@@ -71,9 +71,9 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
   differential `∑ᵢ (∂p/∂Xᵢ)(a) Yᵢ`.
 * `MvPolynomial.order_coe_rename`, `MvPolynomial.orderAt_rename`: renaming along an injective map
   preserves the order, as a power series and at a point.
-* `MvPolynomial.finSuccEquiv_taylor`, `MvPolynomial.coeff_taylor_cons`: singling out the
-  variable `X₀` turns the Taylor shift at `a` into the univariate Taylor shift at `a₀` followed by
-  the Taylor shift at the remaining coordinates.
+* `MvPolynomial.coeff_taylor_cons`: singling out the variable `X₀` turns the Taylor shift at
+  `a` into the univariate Taylor shift at `a₀` followed by the Taylor shift at the remaining
+  coordinates.
 * `MvPolynomial.optionEquivRight_rename_finSuccEquivLast_taylor`,
   `MvPolynomial.coeff_taylor_snoc`: moving the last variable `Xₙ` into the coefficients turns the
   Taylor shift at `Fin.snoc α β` into the Taylor shift at the first coordinates `α`, followed by
@@ -103,23 +103,6 @@ degree-one component of `p(a + Y)` is `∑ᵢ (∂p/∂Xᵢ)(a) Yᵢ`. -/
 theorem homogeneousComponent_one_taylor [Fintype σ] (a : σ → R) (p : MvPolynomial σ R) :
     homogeneousComponent 1 (taylor a p) = ∑ i, eval a (pderiv i p) • X i := by
   simp [homogeneousComponent_one_eq_sum]
-
-/-- Singling out the variable `X₀` commutes with the Taylor shift: shifting `X₀` by `a₀` is the
-Taylor shift of the resulting univariate polynomial at `a₀`, and the remaining variables are
-shifted coefficientwise. -/
-theorem finSuccEquiv_taylor {n : ℕ} (a : Fin (n + 1) → R) (p : MvPolynomial (Fin (n + 1)) R) :
-    finSuccEquiv R n (taylor a p) =
-      (Polynomial.taylor (C (a 0)) (finSuccEquiv R n p)).map
-        (taylor (Fin.tail a) : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R) := by
-  have hC (r : R) : finSuccEquiv R n (C r) = Polynomial.C (C r) := by simp [finSuccEquiv_apply]
-  induction p using MvPolynomial.induction_on with
-  | C r => simp [hC]
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp =>
-    cases i using Fin.cases with
-    | zero => simp [hp, hC, finSuccEquiv_X_zero, Polynomial.taylor_mul, Polynomial.map_mul]
-    | succ j =>
-      simp [hp, hC, finSuccEquiv_X_succ, Polynomial.taylor_mul, Polynomial.map_mul, Fin.tail]
 
 /-- The Taylor coefficients of `p` at `a`, read off after singling out the variable `X₀`: the
 coefficient of `X₀ ^ i * Xᵘ` is the coefficient of `Xᵘ` in the Taylor shift at `Fin.tail a` of
