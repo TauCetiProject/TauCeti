@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.OrderOfElement.Basic
 import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Continuity of homomorphisms and maps involving subgroups and quotients
@@ -139,10 +140,9 @@ theorem exists_finset_iInter_ker_subset [CompactSpace G] {H : Type*}
     [Monoid H] [TopologicalSpace H] [T1Space H] {ι : Type*} (φ : ι → G →ₜ* H)
     {U : Set G} (hU : IsOpen U) (h : ⋂ j, ((φ j).ker : Set G) ⊆ U) :
     ∃ F : Finset ι, ⋂ j ∈ F, ((φ j).ker : Set G) ⊆ U := by
-  obtain ⟨F, hF⟩ := hU.isClosed_compl.isCompact.elim_finite_subfamily_closed
-    (fun j ↦ (((φ j).ker : Subgroup G) : Set G)) (fun j ↦ (φ j).isClosed_ker)
-    (Set.disjoint_left.mpr fun x hx hmem ↦ hx (h hmem))
-  exact ⟨F, fun x hx ↦ not_not.mp fun hxU ↦ Set.disjoint_left.mp hF hxU hx⟩
+  simpa only [Set.univ_inter] using isCompact_univ.exists_finset_inter_iInter_subset hU
+    (fun j ↦ ((φ j).ker : Set G)) (fun j ↦ (φ j).isClosed_ker)
+    (by simpa only [Set.univ_inter] using h)
 
 /-- The range of a continuous homomorphism out of a compact group into a Hausdorff group is a
 closed subgroup. -/

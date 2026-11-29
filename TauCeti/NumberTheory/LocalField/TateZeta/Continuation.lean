@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.NumberTheory.LocalField.HaarCharacter
+import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
