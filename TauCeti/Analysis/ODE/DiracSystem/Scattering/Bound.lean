@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering
-import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.ODE.Gronwall.CoshSinh
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.FirstOrderDecay
-import TauCeti.Analysis.ODE.Propagator
+public import TauCeti.Analysis.ODE.Propagator
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
@@ -71,17 +71,47 @@ private theorem norm_exp_two_I_mul_le_one (hz : 0 ≤ z.im) {u : ℝ} (hu : 0 �
   nlinarith
 
 /-- The bottom-right entry `m(s) = N(t, s)₂₂` of the propagator from `s` to `t`. -/
-private noncomputable def bm (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) : ℂ :=
+noncomputable def diracScatteringBackwardA (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) : ℂ :=
   euclideanEntryCLM ℂ 1 1 (propagator (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)
     (diracScatteringCoeff q z r)) t s)
 
 /-- The rescaled bottom-left entry `n(s) = e^{-2isz} N(t, s)₂₁`. -/
-private noncomputable def bn (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) : ℂ :=
+noncomputable def diracScatteringBackwardB (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) : ℂ :=
   exp (-2 * I * (s * z)) * euclideanEntryCLM ℂ 1 0
     (propagator (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracScatteringCoeff q z r)) t s)
 
+/-- Evaluate the backward transmission entry as the bottom-right propagator entry. -/
+theorem diracScatteringBackwardA_def (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) :
+    diracScatteringBackwardA q z t s =
+      euclideanEntryCLM ℂ 1 1 (propagator (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)
+        (diracScatteringCoeff q z r)) t s) := by
+  unfold diracScatteringBackwardA
+  rfl
+
+/-- Evaluate the backward reflection entry as the phase-rescaled bottom-left propagator entry. -/
+theorem diracScatteringBackwardB_def (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) :
+    diracScatteringBackwardB q z t s = exp (-2 * I * (s * z)) *
+      euclideanEntryCLM ℂ 1 0
+        (propagator (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracScatteringCoeff q z r))
+          t s) := by
+  unfold diracScatteringBackwardB
+  rfl
+
+/-- The terminal value of the backward transmission entry is one. -/
+@[simp] theorem diracScatteringBackwardA_self (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringBackwardA q z t t = 1 := by
+  simp [diracScatteringBackwardA_def, propagator_self]
+
+/-- The terminal value of the backward reflection entry is zero. -/
+@[simp] theorem diracScatteringBackwardB_self (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringBackwardB q z t t = 0 := by
+  simp [diracScatteringBackwardB_def, propagator_self]
+
+local notation "bm" => diracScatteringBackwardA
+local notation "bn" => diracScatteringBackwardB
+
 /-- `m` and `n` are continuous on `[0, t]`. -/
-private theorem continuousOn_bm_bn (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+theorem continuousOn_diracScatteringBackward (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
     ContinuousOn (bm q z t) (Icc 0 t) ∧ ContinuousOn (bn q z t) (Icc 0 t) := by
   have hNc := continuousOn_propagator_right
     (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z) (⟨ht, le_rfl⟩ : t ∈ Icc 0 t)
@@ -91,7 +121,7 @@ private theorem continuousOn_bm_bn (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t
 
 /-- **The backward equations of the bottom row.** For `s ∈ [0, t]`,
 `m(s) = 1 + ∫ₛᵗ conj q(r) n(r) dr` and `n(s) = ∫ₛᵗ e^{2i(r - s)z} q(r) m(r) dr`. -/
-private theorem bm_bn_eq (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) {s : ℝ}
+theorem diracScatteringBackward_eq (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) {s : ℝ}
     (hs : s ∈ Icc 0 t) :
     bm q z t s = 1 + ∫ r in s..t, conj (q r) * bn q z t r ∧
       bn q z t s = ∫ r in s..t, exp (2 * I * ((r - s) * z)) * q r * bm q z t r := by
@@ -107,7 +137,7 @@ private theorem bm_bn_eq (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) {s : ℝ
     rw [propagator_eq_one_add_integral_right hP hs htt, map_add,
       ← (euclideanEntryCLM ℂ i j).intervalIntegral_comp_comm hNP]
     simp only [P, euclideanEntryCLM_comp_toEuclideanCLM]
-  simp only [bm, bn, ← hPdef]
+  simp only [diracScatteringBackwardA, diracScatteringBackwardB, ← hPdef]
   constructor
   · rw [hback 1 1]
     congr 1
@@ -128,8 +158,8 @@ private theorem norm_bm_sub_one_le_integral (hq : IntegrableOn q (Icc 0 t)) (ht 
     {s : ℝ} (hs : s ∈ Icc 0 t) : ‖bm q z t s - 1‖ ≤ ∫ r in s..t, ‖q r‖ * ‖bn q z t r‖ := by
   have hsub : uIcc s t ⊆ Icc 0 t := uIcc_subset_Icc hs ⟨ht, le_rfl⟩
   have hqn : IntegrableOn (fun r ↦ ‖q r‖) (Icc 0 t) := hq.norm
-  have hnc := (continuousOn_bm_bn (z := z) hq ht).2
-  rw [(bm_bn_eq hq ht hs).1, add_sub_cancel_left]
+  have hnc := (continuousOn_diracScatteringBackward (z := z) hq ht).2
+  rw [(diracScatteringBackward_eq hq ht hs).1, add_sub_cancel_left]
   refine norm_integral_le_of_norm_le hs.2 (ae_of_all _ fun r _ ↦ ?_)
     ((hqn.mono_set hsub).intervalIntegrable.mul_continuousOn (hnc.norm.mono hsub))
   rw [norm_mul, RCLike.norm_conj]
@@ -140,13 +170,13 @@ private theorem bounds_aux (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 
     (hs : s ∈ Icc 0 t) :
     ‖bm q z t s‖ ≤ Real.cosh (∫ r in s..t, ‖q r‖) ∧ ‖bn q z t s‖ ≤ Real.sinh (∫ r in s..t, ‖q r‖) ∧
       ‖bm q z t s - 1‖ ≤ Real.cosh (∫ r in s..t, ‖q r‖) - 1 := by
-  obtain ⟨hmc, hnc⟩ := continuousOn_bm_bn (z := z) hq ht
+  obtain ⟨hmc, hnc⟩ := continuousOn_diracScatteringBackward (z := z) hq ht
   have hqn : IntegrableOn (fun r ↦ ‖q r‖) (Icc 0 t) := hq.norm
   have hsub {s : ℝ} (hs : s ∈ Icc 0 t) : uIcc s t ⊆ Icc 0 t := uIcc_subset_Icc hs ⟨ht, le_rfl⟩
   have hqi {s : ℝ} (hs : s ∈ Icc 0 t) : IntervalIntegrable (fun r ↦ ‖q r‖) volume s t :=
     (hqn.mono_set (hsub hs)).intervalIntegrable
   have hnle (s : ℝ) (hs : s ∈ Icc 0 t) : ‖bn q z t s‖ ≤ ∫ r in s..t, ‖q r‖ * ‖bm q z t r‖ := by
-    rw [(bm_bn_eq hq ht hs).2]
+    rw [(diracScatteringBackward_eq hq ht hs).2]
     refine norm_integral_le_of_norm_le hs.2 (ae_of_all _ fun r hr ↦ ?_)
       ((hqi hs).mul_continuousOn (hmc.norm.mono (hsub hs)))
     rw [norm_mul, norm_mul]
@@ -169,17 +199,32 @@ private theorem bounds_aux (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 
     fun r hr ↦ mul_le_mul_of_nonneg_left (hcmp r ⟨hs.1.trans hr.1, hr.2⟩).2 (norm_nonneg _)
 
 /-- At `s = 0` the bottom row of `N(t, s)` is `(b(t, z), a(t, z))`. -/
-private theorem bm_bn_zero (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
+theorem diracScatteringBackward_zero (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
     bm q z t 0 = diracScatteringA q t z ∧ bn q z t 0 = diracScatteringB q t z := by
-  rw [bm, bn, ← toEuclideanCLM_diracScatteringMatrix, euclideanEntryCLM_toEuclideanCLM,
+  rw [diracScatteringBackwardA, diracScatteringBackwardB, ← toEuclideanCLM_diracScatteringMatrix,
+    euclideanEntryCLM_toEuclideanCLM,
     euclideanEntryCLM_toEuclideanCLM]
   simp [diracScatteringA_def, diracScatteringB_def]
+
+/-- The backward transmission coefficient is uniformly bounded on the time interval. -/
+theorem norm_diracScatteringBackwardA_le (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) (hz : 0 ≤ z.im) {s : ℝ} (hs : s ∈ Icc 0 t) :
+    ‖bm q z t s‖ ≤ Real.cosh (∫ r in (0 : ℝ)..t, ‖q r‖) := by
+  have hpos := intervalIntegral.integral_nonneg (μ := volume) (f := fun r ↦ ‖q r‖) hs.2
+    (fun _ _ ↦ norm_nonneg _)
+  have hi : IntegrableOn (fun r ↦ ‖q r‖) (uIcc 0 t) := by
+    rw [uIcc_of_le ht]
+    exact hq.norm
+  have hle := intervalIntegral.integral_mono_interval hs.1 hs.2 le_rfl
+    (.of_forall fun _ ↦ norm_nonneg _) hi.intervalIntegrable
+  exact (bounds_aux hq ht hz hs).1.trans (Real.cosh_le_cosh.mpr <|
+    (abs_of_nonneg hpos).trans_le (hle.trans (le_abs_self _)))
 
 /-- **The Dyson bound for `a`.** For `q` integrable on `[0, t]` with `t ≥ 0` and `Im z ≥ 0`,
 `|a(t, z)| ≤ cosh ∫₀ᵗ |q|`. -/
 theorem norm_diracScatteringA_le (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ‖diracScatteringA q t z‖ ≤ Real.cosh (∫ s in (0 : ℝ)..t, ‖q s‖) := by
-  rw [← (bm_bn_zero q t z).1]
+  rw [← (diracScatteringBackward_zero q t z).1]
   exact (bounds_aux hq ht hz ⟨le_rfl, ht⟩).1
 
 /-- **The Dyson bound for `a - 1`.** For `q` integrable on `[0, t]` with `t ≥ 0` and `Im z ≥ 0`,
@@ -187,14 +232,14 @@ theorem norm_diracScatteringA_le (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) 
 theorem norm_diracScatteringA_sub_one_le (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     (hz : 0 ≤ z.im) :
     ‖diracScatteringA q t z - 1‖ ≤ Real.cosh (∫ s in (0 : ℝ)..t, ‖q s‖) - 1 := by
-  rw [← (bm_bn_zero q t z).1]
+  rw [← (diracScatteringBackward_zero q t z).1]
   exact (bounds_aux hq ht hz ⟨le_rfl, ht⟩).2.2
 
 /-- **The Dyson bound for `b`.** For `q` integrable on `[0, t]` with `t ≥ 0` and `Im z ≥ 0`,
 `|b(t, z)| ≤ sinh ∫₀ᵗ |q|`. -/
 theorem norm_diracScatteringB_le (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ‖diracScatteringB q t z‖ ≤ Real.sinh (∫ s in (0 : ℝ)..t, ‖q s‖) := by
-  rw [← (bm_bn_zero q t z).2]
+  rw [← (diracScatteringBackward_zero q t z).2]
   exact (bounds_aux hq ht hz ⟨le_rfl, ht⟩).2.1
 
 private noncomputable def backwardFree (q : ℝ → ℂ) (t s : ℝ) (z : ℂ) : ℂ :=
@@ -204,7 +249,7 @@ private theorem norm_bn_sub_backwardFree_le (hq : IntegrableOn q (Icc 0 t))
     (ht : 0 ≤ t) (hz : 0 ≤ z.im) {r : ℝ} (hr : r ∈ Icc 0 t) :
     ‖bn q z t r - backwardFree q t r z‖ ≤ ∫ u in r..t, ‖q u‖ * ‖bm q z t u - 1‖ := by
   have hsub : uIcc r t ⊆ Icc 0 t := uIcc_subset_Icc hr ⟨ht, le_rfl⟩
-  have hmc := (continuousOn_bm_bn (z := z) hq ht).1.mono hsub
+  have hmc := (continuousOn_diracScatteringBackward (z := z) hq ht).1.mono hsub
   have hqi : IntervalIntegrable q volume r t := (hq.mono_set hsub).intervalIntegrable
   let k : ℝ → ℂ := fun u ↦ exp (2 * I * ((u - r) * z)) * q u
   have he : Continuous (fun u : ℝ ↦ exp (2 * I * ((u - r) * z))) := by fun_prop
@@ -212,7 +257,7 @@ private theorem norm_bn_sub_backwardFree_le (hq : IntegrableOn q (Icc 0 t))
   have hmid : IntervalIntegrable (fun u ↦ k u * (bm q z t u - 1)) volume r t :=
     hki.mul_continuousOn (hmc.sub continuousOn_const)
   have hn : bn q z t r = backwardFree q t r z + ∫ u in r..t, k u * (bm q z t u - 1) := by
-    rw [(bm_bn_eq hq ht hr).2, backwardFree]
+    rw [(diracScatteringBackward_eq hq ht hr).2, backwardFree]
     have hbase : (∫ u in r..t, q u * exp (2 * I * ((u - r) * z))) = ∫ u in r..t, k u :=
       integral_congr fun _ _ ↦ mul_comm _ _
     rw [hbase, ← integral_add hki hmid]
@@ -238,11 +283,11 @@ theorem norm_diracScatteringB_sub_integral_le (hq : IntegrableOn q (Icc 0 t)) (h
   have hqni : IntervalIntegrable (fun r ↦ ‖q r‖) volume 0 t :=
     (hqn.mono_set (uIcc_subset_Icc h0 ⟨ht, le_rfl⟩)).intervalIntegrable
   have hmc : ContinuousOn (bm q z t) (uIcc 0 t) :=
-    (continuousOn_bm_bn hq ht).1.mono (uIcc_subset_Icc h0 ⟨ht, le_rfl⟩)
+    (continuousOn_diracScatteringBackward hq ht).1.mono (uIcc_subset_Icc h0 ⟨ht, le_rfl⟩)
   have hLc := hqn.continuousOn_intervalIntegral_left.mono (uIcc_subset_Icc h0 ⟨ht, le_rfl⟩)
   have hfree : backwardFree q t 0 z = ∫ s in (0 : ℝ)..t, q s * exp (2 * I * (s * z)) := by
     simp only [backwardFree, ofReal_zero, sub_zero]
-  rw [← hfree, ← (bm_bn_zero q t z).2, sinh_integral_eq_integral hqn h0]
+  rw [← hfree, ← (diracScatteringBackward_zero q t z).2, sinh_integral_eq_integral hqn h0]
   refine (norm_bn_sub_backwardFree_le hq ht hz h0).trans ?_
   calc
     _ ≤ ∫ r in (0 : ℝ)..t, ‖q r‖ * (Real.cosh (∫ u in r..t, ‖q u‖) - 1) := by
@@ -365,7 +410,7 @@ private theorem backwardRow_norm_le_of_free_bound (hq : IntegrableOn q (Icc 0 t)
     (hfree : ∀ s ∈ Icc 0 t, ‖backwardFree q t s z‖ ≤ ε) {s : ℝ} (hs : s ∈ Icc 0 t) :
     ‖bn q z t s‖ ≤ ε * Real.cosh (∫ r in s..t, ‖q r‖) ∧
       ‖bm q z t s - 1‖ ≤ ε * Real.sinh (∫ r in s..t, ‖q r‖) := by
-  obtain ⟨hmc, hnc⟩ := continuousOn_bm_bn (z := z) hq ht
+  obtain ⟨hmc, hnc⟩ := continuousOn_diracScatteringBackward (z := z) hq ht
   let A (r : ℝ) := ‖bn q z t r‖ / ε
   let B (r : ℝ) := ‖bm q z t r - 1‖ / ε
   have hqn : IntegrableOn (fun r ↦ ‖q r‖) (Icc 0 t) := hq.norm
@@ -404,7 +449,7 @@ theorem tendsto_diracScatteringA_diracScatteringB_cocompact (hq : IntegrableOn q
     mem_inf_of_right (by simp)
   filter_upwards [backwardFree_eventually_norm_le hq ht hδ, hhalfPlane] with z hfree hz
   have h := backwardRow_norm_le_of_free_bound hq ht hz hδ hfree ⟨le_rfl, ht⟩
-  have hzero := bm_bn_zero q t z
+  have hzero := diracScatteringBackward_zero q t z
   rw [hzero.1, hzero.2] at h
   rw [Prod.dist_eq]
   simp only [max_lt_iff, dist_eq_norm, sub_zero]
@@ -433,7 +478,7 @@ private theorem ae_hasDerivAt_bm_bn (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ 
   constructor
   · refine (hentry 1 1).congr_deriv ?_
     simp only [Fin.sum_univ_two, diracScatteringCoeff_apply_zero_one,
-      diracScatteringCoeff_apply_one_one, mul_zero, add_zero, bn, P]
+      diracScatteringCoeff_apply_one_one, mul_zero, add_zero, diracScatteringBackwardB, P]
     ring
   · have he : HasDerivAt (fun r : ℝ ↦ exp (-2 * I * (r * z)))
         (-2 * I * z * exp (-2 * I * (s * z))) s := by
@@ -441,7 +486,8 @@ private theorem ae_hasDerivAt_bm_bn (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ 
       simpa [mul_comm, mul_left_comm, mul_assoc] using h
     refine (he.mul (hentry 1 0)).congr_deriv ?_
     simp only [Fin.sum_univ_two, diracScatteringCoeff_apply_zero_zero,
-      diracScatteringCoeff_apply_one_zero, mul_zero, zero_add, bm, bn, P]
+      diracScatteringCoeff_apply_one_zero, mul_zero, zero_add, diracScatteringBackwardA,
+      diracScatteringBackwardB, P]
     have heq : exp (-2 * I * (s * z)) * exp (2 * I * (s * z)) = 1 := by
       rw [← exp_add, show -2 * I * ((s : ℂ) * z) + 2 * I * (s * z) = 0 by ring, exp_zero]
     calc
@@ -500,9 +546,10 @@ theorem one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq
   have hFTC := hac.integral_eq_sub_of_ae_hasDerivAt (ae_hasDerivAt_rowEnergy hq ht)
   have hi : 0 ≤ ∫ s in (0 : ℝ)..t, 4 * z.im * ‖bn q z t s‖ ^ 2 :=
     intervalIntegral.integral_nonneg ht fun _ _ ↦ by positivity
-  rw [intervalIntegral.integral_neg, (bm_bn_zero q t z).1, (bm_bn_zero q t z).2] at hFTC
-  have hm : bm q z t t = 1 := by simp [bm, propagator_self]
-  have hn : bn q z t t = 0 := by simp [bn, propagator_self]
+  rw [intervalIntegral.integral_neg, (diracScatteringBackward_zero q t z).1,
+    (diracScatteringBackward_zero q t z).2] at hFTC
+  have hm := diracScatteringBackwardA_self q z t
+  have hn := diracScatteringBackwardB_self q z t
   rw [hm, hn, norm_one, norm_zero] at hFTC
   linarith
 
