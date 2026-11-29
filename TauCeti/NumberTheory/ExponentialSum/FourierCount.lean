@@ -12,12 +12,9 @@ import TauCeti.Analysis.Fourier.Fejer
 /-!
 # Fourier bounds for near-integer counts
 
-`Finset.card_filter_norm_lt_le_sum_norm_fourier` bounds the number of points of a finite sample
-near zero on the unit circle. It combines the lower bound for `TauCeti.fejerKernel` near zero
-with the upper bound for its finite sum in terms of Mathlib's `AddCircle.fourier`.
-
-`TauCeti.nearIntegerCount_le_sum_norm_intervalExpSum` specializes the bound to an interval of
-integers with its exact zero-frequency mass.
+`TauCeti.nearIntegerCount_le_sum_norm_intervalExpSum` specializes the finite-sample bound
+`Finset.card_filter_norm_lt_le_sum_norm_fourier` to an interval of integers with its exact
+zero-frequency mass.
 `TauCeti.nearIntegerCount_le_sum_norm_intervalExpSum_of_le_floor` gives the length-based bound
 with the natural-floor frequency cutoff.
 -/
@@ -25,42 +22,6 @@ with the natural-floor frequency cutoff.
 public section
 
 open Finset AddCircle
-
-/-- For a finite sample on the unit circle, the number of points at distance less than `δ`
-from zero is bounded by `2 / H` times the sample size plus `4 / H` times the sum of the
-norms of the Fourier modes from `1` to `H`, provided `H > 0` and `(H - 1) * δ ≤ 1 / 8`. -/
-theorem Finset.card_filter_norm_lt_le_sum_norm_fourier {ι : Type*} (s : Finset ι)
-    (x : ι → UnitAddCircle) (δ : ℝ) {H : ℕ} (hH : 0 < H)
-    (hδ : ((H : ℝ) - 1) * δ ≤ 1 / 8) :
-    ((s.filter fun i ↦ ‖x i‖ < δ).card : ℝ) ≤
-      2 / (H : ℝ) * s.card + 4 / (H : ℝ) * ∑ k ∈ Icc (1 : ℤ) H, ‖∑ i ∈ s, fourier k (x i)‖ := by
-  have hH' : 0 < (H : ℝ) := Nat.cast_pos'.mpr hH
-  have hkernel (i : ι) (hi : ‖x i‖ < δ) : (H : ℝ) / 2 ≤ TauCeti.fejerKernel H (x i) := by
-    by_cases hOne : H = 1
-    · subst H
-      norm_num only [Nat.cast_one, TauCeti.fejerKernel_one, Pi.one_apply, one_div,
-        inv_le_one₀, one_le_two]
-    have hTwo : (2 : ℝ) ≤ H := by
-      norm_cast
-      omega
-    apply TauCeti.half_natCast_le_fejerKernel_of_mul_norm_le
-    have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans hi.le
-    rw [abs_one]
-    calc
-      _ ≤ (H : ℝ) * δ := by gcongr
-      _ ≤ (2 * ((H : ℝ) - 1)) * δ :=
-        mul_le_mul_of_nonneg_right (by linarith) hδ₀
-      _ ≤ _ := by linarith
-  have hcount : ((s.filter fun i ↦ ‖x i‖ < δ).card : ℝ) * ((H : ℝ) / 2) ≤
-      ∑ i ∈ s, TauCeti.fejerKernel H (x i) := by
-    rw [← nsmul_eq_mul]
-    exact (card_nsmul_le_sum _ _ _ fun i hi ↦ hkernel i (mem_filter.mp hi).2).trans
-      (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ ↦
-        TauCeti.fejerKernel_nonneg H (x i))
-  have hbound := hcount.trans (s.sum_fejerKernel_le_card_add x H)
-  apply (mul_le_mul_iff_of_pos_right hH').mp
-  field_simp
-  linarith
 
 namespace TauCeti
 

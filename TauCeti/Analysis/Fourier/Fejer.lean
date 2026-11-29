@@ -26,6 +26,8 @@ For finite samples, `half_natCast_le_fejerKernel_of_mul_norm_le` bounds the kern
 zero using a minimal representative and `Real.sqrt_two_div_two_mul_abs_mul_abs_sin_le`.
 The lemma `Finset.sum_fejerKernel_le_card_add` bounds its sum by the zero mode and the norms
 of the positive modes of Mathlib's Fourier monomials.
+Together these estimates give `Finset.card_filter_norm_lt_le_sum_norm_fourier`, which bounds
+the number of sample points near zero on the unit circle.
 
 The normalization uses `AddCircle.haarAddCircle`, of total mass one, and the Fourier
 monomials of Mathlib. This is the positive kernel underlying Cesàro means of Fourier sums.
@@ -283,6 +285,43 @@ theorem _root_.Finset.sum_fejerKernel_le_card_add {ι : Type*} (s : Finset ι)
     ring
   rw [← hsplit]
   exact (mul_le_mul_iff_of_pos_left hN').mp htriangle
+
+/-- For a finite sample on the unit circle, the number of points at distance less than `δ`
+from zero is bounded by `2 / H` times the sample size plus `4 / H` times the sum of the
+norms of the Fourier modes from `1` to `H`, provided `H > 0` and `(H - 1) * δ ≤ 1 / 8`. -/
+theorem _root_.Finset.card_filter_norm_lt_le_sum_norm_fourier {ι : Type*} (s : Finset ι)
+    (x : ι → UnitAddCircle) (δ : ℝ) {H : ℕ} (hH : 0 < H)
+    (hδ : ((H : ℝ) - 1) * δ ≤ 1 / 8) :
+    ((s.filter fun i ↦ ‖x i‖ < δ).card : ℝ) ≤
+      2 / (H : ℝ) * s.card + 4 / (H : ℝ) *
+        ∑ k ∈ Finset.Icc (1 : ℤ) H, ‖∑ i ∈ s, fourier k (x i)‖ := by
+  have hH' : 0 < (H : ℝ) := Nat.cast_pos'.mpr hH
+  have hkernel (i : ι) (hi : ‖x i‖ < δ) : (H : ℝ) / 2 ≤ fejerKernel H (x i) := by
+    by_cases hOne : H = 1
+    · subst H
+      norm_num only [Nat.cast_one, fejerKernel_one, Pi.one_apply, one_div,
+        inv_le_one₀, one_le_two]
+    have hTwo : (2 : ℝ) ≤ H := by
+      norm_cast
+      omega
+    apply half_natCast_le_fejerKernel_of_mul_norm_le
+    have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans hi.le
+    rw [abs_one]
+    calc
+      _ ≤ (H : ℝ) * δ := by gcongr
+      _ ≤ (2 * ((H : ℝ) - 1)) * δ :=
+        mul_le_mul_of_nonneg_right (by linarith) hδ₀
+      _ ≤ _ := by linarith
+  have hcount : ((s.filter fun i ↦ ‖x i‖ < δ).card : ℝ) * ((H : ℝ) / 2) ≤
+      ∑ i ∈ s, fejerKernel H (x i) := by
+    rw [← nsmul_eq_mul]
+    exact (Finset.card_nsmul_le_sum _ _ _ fun i hi ↦ hkernel i (Finset.mem_filter.mp hi).2).trans
+      (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun i _ _ ↦
+        fejerKernel_nonneg H (x i))
+  have hbound := hcount.trans (s.sum_fejerKernel_le_card_add x H)
+  apply (mul_le_mul_iff_of_pos_right hH').mp
+  field_simp
+  linarith
 
 variable [Fact (0 < T)]
 
