@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BottPeriodicity
 import TauCeti.LinearAlgebra.CliffordAlgebra.QuaternionPlane
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
 # The negative-plane recurrence for real Clifford algebras
@@ -189,11 +190,6 @@ private def negativePlaneSwapIsometry :
       ((CliffordAlgebraQuaternion.Q (↑(-1 : ℝˣ) : ℝ) ↑(-1 : ℝˣ)).prod Q) :=
   (IsometryEquiv.prodComm Q _).trans (realCliffordZeroTwoIsometry.prod (IsometryEquiv.refl Q))
 
-/-- At `a = b = -1` the rescaled form `-a⁻¹b⁻¹ • Q` of `quaternionPlaneEquivTensor` is `-Q`. -/
-private def negOneScaleIsometry :
-    ((-(↑(-1 : ℝˣ)⁻¹ * ↑(-1 : ℝˣ)⁻¹) : ℝ) • Q).IsometryEquiv (-Q) :=
-  ⟨LinearEquiv.refl ℝ M, fun m => by simp⟩
-
 /-- **The negative-plane recurrence, quaternionic form**: adjoining a negative definite plane
 tensors the Clifford algebra with the quaternions and negates the form. This is the splitting
 `CliffordAlgebra.quaternionPlaneEquivTensor` of the quaternion plane `⟨-1, -1⟩`, with the plane
@@ -205,7 +201,9 @@ noncomputable def negativePlaneEquivQuaternion :
   (equivOfIsometry (negativePlaneSwapIsometry Q)).trans <|
     (quaternionPlaneEquivTensor Q (-1) (-1)).trans <|
       (Algebra.TensorProduct.comm ℝ _ _).trans <|
-        Algebra.TensorProduct.congr (equivOfIsometry (negOneScaleIsometry Q)) AlgEquiv.refl
+        -- At `a = b = -1` the rescaled form `-a⁻¹b⁻¹ • Q` of the splitting is `-Q`.
+        Algebra.TensorProduct.congr (equivOfIsometry (IsometryEquiv.ofEq (by ext; simp)))
+          AlgEquiv.refl
 
 /-- `negativePlaneEquivQuaternion` sends an old generator to `ι m ⊗ ω` and a new one to the
 imaginary quaternion `v 0 · i + v 1 · j`, both read through `Cliff(0,2) ≅ ℍ`. -/
@@ -220,8 +218,7 @@ theorem negativePlaneEquivQuaternion_ι (x : M × (Fin (0 + 2) → ℝ)) :
   -- Apply the quaternion-plane splitting before `simp` rewrites the unit coefficients `↑(-1)`.
   simp only [negativePlaneEquivQuaternion, AlgEquiv.trans_apply, equivOfIsometry_apply,
     map_apply_ι, quaternionPlaneEquivTensor_ι]
-  simp [negativePlaneSwapIsometry, negOneScaleIsometry, ← IsometryEquiv.coe_toLinearEquiv,
-    add_comm]
+  simp [negativePlaneSwapIsometry, add_comm]
 
 /-- The inverse of `negativePlaneEquivQuaternion` on the tensor representing an old generator:
 the quaternion factor is the unit `k`, the image of the plane's volume element. -/
