@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.RowCol
 
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -16,7 +18,9 @@ import TauCeti.MeasureTheory.Constructions.Pi
 Matrices over a measure space inherit the product measure on their entries via
 `Matrix.ofMeasurableEquiv`. It is sigma-finite when the entry measure is and inherits additive
 Haar volume from its entries. The volume of the matrices with entries in a set is the volume
-of that set raised to the number of entries.
+of that set raised to the number of entries. Reindexing rows and columns along equivalences,
+placing the columns of two matrices side by side, and reading a vector as a one-column matrix
+only regroup the entries, so they preserve volume.
 
 Column-stacking vectorization preserves product Lebesgue measure, also when either index type
 is empty. Thus a density on Euclidean vector coordinates transfers to a matrix density without
@@ -72,6 +76,46 @@ instance instIsAddHaarMeasureVolume [AddGroup A] [TopologicalSpace A] [Measurabl
   -- On arrays the map underlying `Matrix.ofMeasurableEquiv` is the identity.
   change ((volume : Measure (r → s → A)).map id).IsAddHaarMeasure
   rwa [Measure.map_id]
+
+/-- Reindexing the rows and the columns of matrices along equivalences preserves product
+volume. -/
+theorem volume_preserving_submatrix {r' s' : Type*} [Fintype r'] [Fintype s'] (e₁ : r' ≃ r)
+    (e₂ : s' ≃ s) : MeasurePreserving (fun M : Matrix r s A ↦ M.submatrix e₁ e₂) := by
+  have h := volume_preserving_arrowCongr' e₁.symm (MeasurableEquiv.arrowCongr' e₂.symm (.refl A))
+    (volume_preserving_arrowCongr' e₂.symm (.refl A) (.id _))
+  have h_of := (volume_preserving_ofMeasurableEquiv r s A).symm (Matrix.ofMeasurableEquiv r s A)
+  convert (volume_preserving_ofMeasurableEquiv r' s' A).comp (h.comp h_of) using 1
+  funext M
+  ext i j
+  rfl
+
+/-- Placing the columns of two matrices side by side preserves product volume. -/
+theorem volume_preserving_fromCols {s₁ s₂ : Type*} [Fintype s₁] [Fintype s₂] :
+    MeasurePreserving (fun M : Matrix r s₁ A × Matrix r s₂ A ↦ fromCols M.1 M.2) := by
+  have h₀ := ((volume_preserving_ofMeasurableEquiv r s₁ A).symm
+    (Matrix.ofMeasurableEquiv r s₁ A)).prod
+      ((volume_preserving_ofMeasurableEquiv r s₂ A).symm (Matrix.ofMeasurableEquiv r s₂ A))
+  have h₁ := (volume_measurePreserving_arrowProdEquivProdArrow (s₁ → A) (s₂ → A) r).symm
+    (MeasurableEquiv.arrowProdEquivProdArrow _ _ _)
+  have h₂ := volume_preserving_pi fun _ : r ↦
+    volume_measurePreserving_sumPiEquivProdPi_symm fun _ : s₁ ⊕ s₂ ↦ A
+  convert (volume_preserving_ofMeasurableEquiv r (s₁ ⊕ s₂) A).comp (h₂.comp (h₁.comp h₀))
+    using 1
+  funext M
+  ext i (j | j) <;> rfl
+
+/-- Reading a vector as a matrix with a single column preserves product volume. -/
+theorem volume_preserving_replicateCol (ι : Type*) [Fintype ι] [Unique ι] :
+    MeasurePreserving (replicateCol ι : (r → A) → Matrix r ι A) := by
+  -- `volume_preserving_funUnique` uses the `Fintype` instance of `Unique ι`.
+  have h₁ : MeasurePreserving (MeasurableEquiv.funUnique ι A).symm (volume : Measure A)
+      (volume : Measure (ι → A)) := by
+    convert (volume_preserving_funUnique ι A).symm (MeasurableEquiv.funUnique ι A)
+  have h := volume_preserving_pi fun _ : r ↦ h₁
+  convert (volume_preserving_ofMeasurableEquiv r ι A).comp h using 1
+  funext w
+  ext i j
+  rfl
 
 end Matrix
 
