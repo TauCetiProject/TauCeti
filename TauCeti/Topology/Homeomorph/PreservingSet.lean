@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homeomorph.Lemmas
-public import Mathlib.Algebra.Group.Subgroup.Defs
-public import Mathlib.GroupTheory.Perm.Basic
+public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 
 /-!
 # Homeomorphisms preserving a marked set
@@ -19,34 +18,27 @@ homeomorphisms of their complement.
 public section
 
 open Set
+open scoped Pointwise
 
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X] {P : Set X}
 
+/-- Self-homeomorphisms act on the ambient space by evaluation. -/
+local instance homeomorphEvalMulAction : MulAction (X ≃ₜ X) X where
+  smul f x := f x
+  one_smul := Homeomorph.one_apply
+  mul_smul := Homeomorph.mul_apply
+
 /-- The subgroup of ambient homeomorphisms preserving the marked set. -/
-def homeomorphPreservingSet (P : Set X) : Subgroup (X ≃ₜ X) where
-  carrier := {f | f '' P = P}
-  one_mem' := image_id P
-  mul_mem' := by
-    intro f g hf hg
-    have himage : (f * g) '' P = f '' (g '' P) := by
-      rw [image_image]
-      rfl
-    have hf' : f '' P = P := hf
-    have hg' : g '' P = P := hg
-    exact himage.trans ((congrArg (image f) hg').trans hf')
-  inv_mem' := by
-    intro f hf
-    have hinv : ((f⁻¹ : X ≃ₜ X) '' P) = f.symm '' P := rfl
-    calc
-      (f⁻¹ : X ≃ₜ X) '' P = f.symm '' P := hinv
-      _ = f.symm '' (f '' P) := congrArg (image f.symm) hf.symm
-      _ = _ := by rw [f.image_symm, f.preimage_image]
+def homeomorphPreservingSet (P : Set X) : Subgroup (X ≃ₜ X) :=
+  MulAction.stabilizer (X ≃ₜ X) P
 
 @[simp]
 theorem mem_homeomorphPreservingSet {f : X ≃ₜ X} :
-    f ∈ homeomorphPreservingSet P ↔ f '' P = P := Iff.rfl
+    f ∈ homeomorphPreservingSet P ↔ f '' P = P := by
+  rw [homeomorphPreservingSet, MulAction.mem_stabilizer_iff, ← Set.image_smul]
+  rfl
 
 private theorem preimage_eq_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) :
     (f.val : X → X) ⁻¹' P = P := by
@@ -68,16 +60,20 @@ theorem coe_restrictComplHomeomorph_apply (f : homeomorphPreservingSet P) (x : (
   unfold restrictComplHomeomorph
   rfl
 
+private theorem homeomorphPreservingSet_eq_stabilizer (P : Set X) :
+    homeomorphPreservingSet P = MulAction.stabilizer (X ≃ₜ X) P := by
+  rw [homeomorphPreservingSet]
+
 /-- Restrict the marked-set stabilizer to its action on the marked set. -/
-def markedSetPerm (P : Set X) : homeomorphPreservingSet P →* Equiv.Perm P where
-  toFun f := (f.val.sets (preimage_eq_of_mem_homeomorphPreservingSet f).symm).toEquiv
-  map_one' := by ext; rfl
-  map_mul' _ _ := by ext; rfl
+def markedSetPerm (P : Set X) : homeomorphPreservingSet P →* Equiv.Perm P :=
+  (MulAction.toPermHom (MulAction.stabilizer (X ≃ₜ X) P) P).comp
+    (MulEquiv.subgroupCongr (homeomorphPreservingSet_eq_stabilizer P)).toMonoidHom
 
 @[simp]
 theorem coe_markedSetPerm_apply (f : homeomorphPreservingSet P) (x : P) :
     (markedSetPerm P f x : X) = (f.val : X → X) x := by
-  unfold markedSetPerm
+  rw [markedSetPerm, MonoidHom.comp_apply, MulAction.toPermHom_apply, MulAction.toPerm_apply,
+    SMul.smul_stabilizer_def, MulEquiv.coe_toMonoidHom, MulEquiv.subgroupCongr_apply]
   rfl
 
 end TauCeti
