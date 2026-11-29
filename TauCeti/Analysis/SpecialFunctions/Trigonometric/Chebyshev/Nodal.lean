@@ -50,8 +50,7 @@ open Polynomial Polynomial.Chebyshev
 theorem nodal_range_chebyshevRoot (n : ℕ) :
     Lagrange.nodal (Finset.range n) (chebyshevRoot n) = C ((2 : ℝ) ^ (n - 1))⁻¹ * T ℝ n := by
   have hcard : Multiset.card (T ℝ n).roots = (T ℝ n).natDegree := by
-    rw [roots_T_real_eq_map_chebyshevRoot, natDegree_T, Int.natAbs_natCast, Multiset.card_map,
-      Multiset.card_range]
+    simp [roots_T_real_eq_map_chebyshevRoot, natDegree_T]
   calc Lagrange.nodal (Finset.range n) (chebyshevRoot n)
       = ((T ℝ n).roots.map fun a ↦ X - C a).prod := by
         simp [Lagrange.nodal_eq, Finset.prod_eq_multiset_prod, roots_T_real_eq_map_chebyshevRoot]
