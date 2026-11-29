@@ -8,10 +8,9 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GNS
 import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.ExceptionalPositivity
-import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.MarkovTrace
 import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Star
 import TauCeti.Algebra.TypeAHeckeAlgebra.RepeatedRoot
-import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Order
 
 /-!
 # Exceptional-parameter positivity of the infinite type-A Hecke algebra

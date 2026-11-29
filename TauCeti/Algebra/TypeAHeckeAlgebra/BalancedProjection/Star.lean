@@ -186,16 +186,18 @@ theorem toAlgEquiv_complementStarAlgEquiv :
     (complementStarAlgEquiv (R := R) τ).toAlgEquiv = complementEquiv τ := (rfl)
 
 @[simp]
+theorem complementStarAlgEquiv_apply (x : BalancedProjectionAlgebra R τ) :
+    complementStarAlgEquiv (R := R) τ x = complementEquiv τ x := (rfl)
+
+@[simp]
 theorem complementStarAlgEquiv_symm :
     (complementStarAlgEquiv (R := R) τ).symm = complementStarAlgEquiv τ :=
   StarAlgEquiv.toAlgEquiv_injective (complementEquiv_symm τ)
 
-@[simp]
 theorem complementStarAlgEquiv_complementStarAlgEquiv (x : BalancedProjectionAlgebra R τ) :
     complementStarAlgEquiv (R := R) τ (complementStarAlgEquiv τ x) = x :=
   complementEquiv_complementEquiv τ x
 
-@[simp]
 theorem complementStarAlgEquiv_e (i : ℕ) :
     complementStarAlgEquiv (R := R) τ (e τ i) = 1 - e τ i := complementEquiv_e τ i
 

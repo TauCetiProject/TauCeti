@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Star
-public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Wenzl
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Wenzl
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 public import TauCeti.Algebra.TypeAHeckeAlgebra.UnitaryStar
 import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Complement
@@ -98,11 +98,19 @@ theorem toAlgEquiv_heckeStarAlgEquiv (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) 
     (heckeStarAlgEquiv q hτ).toAlgEquiv = heckeEquiv q hτ := (rfl)
 
 @[simp]
+theorem heckeStarAlgEquiv_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : BalancedProjectionAlgebra R τ) :
+    heckeStarAlgEquiv q hτ x = heckeEquiv q hτ x := (rfl)
+
+@[simp]
+theorem heckeStarAlgEquiv_symm_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : InfiniteTypeAHeckeAlgebra R q) :
+    (heckeStarAlgEquiv q hτ).symm x = (heckeEquiv q hτ).symm x := (rfl)
+
 theorem heckeStarAlgEquiv_e (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ) :
     heckeStarAlgEquiv q hτ (e τ i) =
       (τ * ((q : R) + ↑q⁻¹)) • (T q i + algebraMap R _ ↑q⁻¹) := heckeEquiv_e hτ i
 
-@[simp]
 theorem heckeStarAlgEquiv_symm_T (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ) :
     (heckeStarAlgEquiv q hτ).symm (T q i) =
       ((q : R) + ↑q⁻¹) • e τ i - algebraMap R _ ↑q⁻¹ := heckeEquiv_symm_T hτ i
@@ -178,11 +186,19 @@ theorem toAlgEquiv_heckeStarAlgEquiv (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) 
     (heckeStarAlgEquiv q hτ).toAlgEquiv = heckeEquiv q hτ := (rfl)
 
 @[simp]
+theorem heckeStarAlgEquiv_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : BalancedProjectionAlgebra R τ) :
+    heckeStarAlgEquiv q hτ x = heckeEquiv q hτ x := (rfl)
+
+@[simp]
+theorem heckeStarAlgEquiv_symm_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : InfiniteTypeAHeckeAlgebra R q) :
+    (heckeStarAlgEquiv q hτ).symm x = (heckeEquiv q hτ).symm x := (rfl)
+
 theorem heckeStarAlgEquiv_e (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ) :
     heckeStarAlgEquiv q hτ (e τ i) =
       (τ * ((q : R) + ↑q⁻¹)) • (T q i + algebraMap R _ ↑q⁻¹) := heckeEquiv_e hτ i
 
-@[simp]
 theorem heckeStarAlgEquiv_symm_T (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ) :
     (heckeStarAlgEquiv q hτ).symm (T q i) =
       ((q : R) + ↑q⁻¹) • e τ i - algebraMap R _ ↑q⁻¹ := heckeEquiv_symm_T hτ i

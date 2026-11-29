@@ -108,11 +108,7 @@ theorem wenzlHeckeEquiv_e (i : ℕ) :
 to `1` minus its image under the native eigenprojection isomorphism `heckeEquiv`. -/
 theorem wenzlHeckeEquiv_e_eq_one_sub_heckeEquiv_e (i : ℕ) :
     wenzlHeckeEquiv q hτ (e τ i) = 1 - heckeEquiv q hτ (e τ i) := by
-  rw [wenzlHeckeEquiv_e, heckeEquiv_e]
-  simp only [Algebra.algebraMap_eq_smul_one]
-  match_scalars
-  · linear_combination hτ
-  · ring
+  rw [wenzlHeckeEquiv_apply, ← heckeEquiv_complementEquiv, complementEquiv_e, map_sub, map_one]
 
 /-- **Wenzl's formula `e_i^W = (1 + Q)⁻¹ • (Q - g_i)`.** When `u = 1 + q ^ 2` is a unit, Wenzl's
 isomorphism sends `e i` to `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T i)`. -/

@@ -63,18 +63,20 @@ theorem continuous_leftMul_of_isStarProjection {p : A} (hp : IsStarProjection p)
 /-- Left multiplication by a star projection on `φ.GNS` has operator norm at most `1`. -/
 theorem norm_leftMulCLM_le_one_of_isStarProjection {p : A} (hp : IsStarProjection p) :
     ‖φ.leftMulCLM (φ.continuous_leftMul_of_isStarProjection hp)‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by
-    simpa only [leftMulCLM_apply, one_mul] using φ.norm_leftMul_le_of_isStarProjection hp x
+  (φ.norm_leftMulCLM_le_iff (φ.continuous_leftMul_of_isStarProjection hp) (R := 1)
+    zero_le_one).mpr fun b => by
+      simpa only [Complex.ofReal_one, one_pow, one_mul] using
+        φ.apply_star_mul_self_le_of_isStarProjection hp b
 
 /-- Extended left multiplication by a star projection is a star projection on `φ.HilbertGNS`. -/
 theorem isStarProjection_hilbertLeftMul {p : A} (hp : IsStarProjection p) :
     IsStarProjection (φ.hilbertLeftMul (φ.continuous_leftMul_of_isStarProjection hp)) where
   isIdempotentElem := by
     rw [IsIdempotentElem, ← φ.hilbertLeftMul_mul]
-    exact φ.hilbertClassMap_clm_ext fun b => by simp [hp.isIdempotentElem.eq]
+    simp only [hp.isIdempotentElem.eq]
   isSelfAdjoint := by
     rw [IsSelfAdjoint, φ.star_hilbertLeftMul]
-    exact φ.hilbertClassMap_clm_ext fun b => by simp [hp.isSelfAdjoint.star_eq]
+    simp only [hp.isSelfAdjoint.star_eq]
 
 end NonUnital
 

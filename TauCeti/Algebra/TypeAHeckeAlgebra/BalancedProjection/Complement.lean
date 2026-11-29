@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Ring.Idempotent.Pair
 
 /-!
 # The complement automorphism of the balanced projection algebra
@@ -18,9 +19,6 @@ parameter `τ`. It preserves every finite stage and exchanges scalar characters 
 
 ## Main definitions and results
 
-* `IsIdempotentElem.one_sub_mul_mul_sub_smul_sub`,
-  `IsIdempotentElem.one_sub_mul_mul_sub_smul_eq`: replacing balanced idempotents `p, q` by
-  `1 - p, 1 - q` negates the balanced defect and preserves the balanced relation.
 * `TauCeti.BalancedProjectionAlgebra.complementEquiv`, `stageComplementEquiv`: the involutive
   complement automorphism `e i ↦ 1 - e i` and its restriction to finite stages.
 * `TauCeti.BalancedProjectionAlgebra.character_complementEquiv`: precomposing a scalar character
@@ -34,31 +32,6 @@ parameter `τ`. It preserves every finite stage and exchanges scalar characters 
 -/
 
 public section
-
-namespace IsIdempotentElem
-
-section Balanced
-
-variable {S A : Type*} [Ring A] [DistribSMul S A] {t : S} {p q : A}
-
-/-- Replacing idempotents `p` and `q` by `1 - p` and `1 - q` negates their balanced defect. -/
-theorem one_sub_mul_mul_sub_smul_sub (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
-    ((1 - p) * (1 - q) * (1 - p) - t • (1 - p)) -
-        ((1 - q) * (1 - p) * (1 - q) - t • (1 - q)) =
-      -((p * q * p - t • p) - (q * p * q - t • q)) := by
-  simp only [sub_mul, mul_sub, one_mul, mul_one, mul_assoc, hp.eq, hq.eq, smul_sub]
-  abel
-
-/-- If idempotents `p` and `q` satisfy the balanced relation with parameter `t`, so do `1 - p` and
-`1 - q`. -/
-theorem one_sub_mul_mul_sub_smul_eq (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
-    (h : p * q * p - t • p = q * p * q - t • q) :
-    (1 - p) * (1 - q) * (1 - p) - t • (1 - p) = (1 - q) * (1 - p) * (1 - q) - t • (1 - q) :=
-  sub_eq_zero.mp <| by rw [hp.one_sub_mul_mul_sub_smul_sub hq, sub_eq_zero.mpr h, neg_zero]
-
-end Balanced
-
-end IsIdempotentElem
 
 namespace TauCeti.BalancedProjectionAlgebra
 

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Ring.Idempotent
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -16,6 +18,8 @@ difference commutes with both `p` and `q`, and their intertwiner
 `TauCeti.intertwiner p q = q * p + (1 - q) * (1 - p)` carries `p` to `q`:
 `intertwiner p q * p = q * intertwiner p q`. For star projections the polar decomposition of the
 intertwiner conjugates `p` to `q` when `‖p - q‖ < 1`; see `TauCeti.Algebra.Star.Projection.Pair`.
+For an arbitrary scalar action, replacing `p` and `q` by `1 - p` and `1 - q` negates the balanced
+defect `(p * q * p - t • p) - (q * p * q - t • q)`.
 
 ## Main definitions
 
@@ -93,5 +97,26 @@ theorem intertwiner_mul (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
     intertwiner p q * p = q * intertwiner p q := by
   rw [intertwiner_def, add_mul, mul_add, mul_assoc, hp.eq, mul_assoc, hp.one_sub_mul_self,
     ← mul_assoc, hq.eq, ← mul_assoc, hq.mul_one_sub_self, mul_zero, zero_mul]
+
+section Balanced
+
+variable {S : Type*} [DistribSMul S R] {t : S}
+
+/-- Replacing idempotents `p` and `q` by `1 - p` and `1 - q` negates their balanced defect. -/
+theorem one_sub_mul_mul_sub_smul_sub (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    ((1 - p) * (1 - q) * (1 - p) - t • (1 - p)) -
+        ((1 - q) * (1 - p) * (1 - q) - t • (1 - q)) =
+      -((p * q * p - t • p) - (q * p * q - t • q)) := by
+  simp only [sub_mul, mul_sub, one_mul, mul_one, mul_assoc, hp.eq, hq.eq, smul_sub]
+  abel
+
+/-- If idempotents `p` and `q` satisfy the balanced relation with parameter `t`, so do `1 - p` and
+`1 - q`. -/
+theorem one_sub_mul_mul_sub_smul_eq (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
+    (h : p * q * p - t • p = q * p * q - t • q) :
+    (1 - p) * (1 - q) * (1 - p) - t • (1 - p) = (1 - q) * (1 - p) * (1 - q) - t • (1 - q) :=
+  sub_eq_zero.mp <| by rw [hp.one_sub_mul_mul_sub_smul_sub hq, sub_eq_zero.mpr h, neg_zero]
+
+end Balanced
 
 end IsIdempotentElem
