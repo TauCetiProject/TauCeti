@@ -136,11 +136,7 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
       g.fiberMap x ∘ₗ (E.fiberContinuousLinearEquiv x).toLinearMap := (rfl)
 
 @[simp] theorem toAtlasMap_id : toAtlasMap E (𝟙 E) = 𝟙 E.toAtlas :=
-  FiniteRankAtlas.hom_ext fun x ↦ by
-    simp
-    -- The identities of `E.toAtlas.Fiber x` and `Fin (E.rank x) → 𝕜` agree by the `rfl` lemma
-    -- `FiniteRankAtlas.rank_ofBundles`, which `simp` does not see through.
-    rfl
+  FiniteRankAtlas.hom_ext fun _ ↦ by simp
 
 @[simp] theorem toAtlasMap_comp (f : E ⟶ F) (g : F ⟶ G) :
     toAtlasMap E (f ≫ g) = toAtlasMap E f ≫ toAtlasMap F g :=
@@ -157,9 +153,6 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
   FiniteRankAtlas.hom_ext fun x ↦ by
     rw [FiniteRankAtlas.fiberMap_add, fiberMap_toAtlasMap, fiberMap_toAtlasMap,
       fiberMap_toAtlasMap, fiberMap_add, LinearMap.add_comp, LinearMap.comp_add]
-    -- The two sides differ only in the additive structures of `F.toAtlas.Fiber x` and
-    -- `Fin (F.rank x) → 𝕜`, which agree by the `rfl` lemma `FiniteRankAtlas.rank_ofBundles`.
-    rfl
 
 @[simp] theorem toAtlasMap_ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) :
     toAtlasMap E (ofAtlasMap E g) = g :=
@@ -177,8 +170,10 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
 variable (𝕜 X) in
 /-- The comparison functor from genuine variable-rank bundles, with fibres in any universe, to
 their small coordinate atlases. -/
--- Expose the object assignment so mapped morphisms are maps between the atlases `E.toAtlas`.
-@[expose] noncomputable def toAtlasFunctor : FiniteRankBundle.{w} 𝕜 X ⥤ FiniteRankAtlas 𝕜 X where
+-- Expose the object assignment so mapped morphisms are maps between the atlases `E.toAtlas`,
+-- also during implicit-argument matching.
+@[expose, implicit_reducible] noncomputable def toAtlasFunctor :
+    FiniteRankBundle.{w} 𝕜 X ⥤ FiniteRankAtlas 𝕜 X where
   obj E := E.toAtlas
   map f := toAtlasMap _ f
   map_id E := toAtlasMap_id E

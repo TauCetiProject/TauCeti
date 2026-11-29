@@ -118,7 +118,7 @@ variable (𝕜 X) in
           (fun p ↦ by
             simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
               ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.ulift_symm_apply]
-            rfl)
+            rw [ContinuousLinearEquiv.ulift_apply])
           f.continuous_totalSpaceMap }
   map_id _ := hom_ext fun _ ↦ LinearMap.ext fun v ↦ ULift.ext (by
     simp only [fiberMap_id, LinearMap.comp_apply, LinearEquiv.coe_coe,

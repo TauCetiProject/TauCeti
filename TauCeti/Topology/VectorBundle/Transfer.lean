@@ -158,7 +158,7 @@ section Transfer
 
 /-- Transfer a `FiberBundle F E` structure to `E'` along `e : ∀ b, E' b ≃L[𝕜] E b` inducing the
 total-space topology on `TotalSpace F E'`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def FiberBundle.ofContinuousLinearEquiv {B : Type*} [TopologicalSpace B] {𝕜 : Type*} [Semiring 𝕜]
     (F : Type*) [TopologicalSpace F] {E : B → Type*} [∀ b, AddCommMonoid (E b)]
     [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
@@ -168,6 +168,18 @@ def FiberBundle.ofContinuousLinearEquiv {B : Type*} [TopologicalSpace B] {𝕜 :
     (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E))) :
     FiberBundle F E' :=
   FiberBundle.ofHomeomorph F (fun b ↦ (e b).toHomeomorph) h_ind
+
+/-- `FiberBundle.ofContinuousLinearEquiv` agrees with `FiberBundle.ofHomeomorph` on the
+underlying continuous linear equivalences' homeomorphisms. -/
+theorem FiberBundle.ofContinuousLinearEquiv_eq_ofHomeomorph {B : Type*} [TopologicalSpace B]
+    {𝕜 : Type*} [Semiring 𝕜] (F : Type*) [TopologicalSpace F] {E : B → Type*}
+    [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
+    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] {E' : B → Type*}
+    [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)] [∀ b, TopologicalSpace (E' b)]
+    [TopologicalSpace (TotalSpace F E')] (e : ∀ b : B, E' b ≃L[𝕜] E b)
+    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E))) :
+    FiberBundle.ofContinuousLinearEquiv F e h_ind =
+      FiberBundle.ofHomeomorph F (fun b ↦ (e b).toHomeomorph) h_ind := (rfl)
 
 /-- Under `FiberBundle.ofContinuousLinearEquiv`, the preferred trivialization at `b` is pulled back
 from `trivializationAt F E b` along `e`. -/
@@ -250,7 +262,8 @@ theorem VectorBundle.ofHomeomorph_of_eq {B : Type*} [TopologicalSpace B]
   have he' : e_homeo = fun b ↦ (e b).toHomeomorph :=
     funext fun b ↦ Homeomorph.ext (he b)
   subst he'
-  exact VectorBundle.ofContinuousLinearEquiv F e h_ind
+  have hvb := VectorBundle.ofContinuousLinearEquiv F e h_ind
+  rwa [FiberBundle.ofContinuousLinearEquiv_eq_ofHomeomorph F e h_ind] at hvb
 
 end Transfer
 

@@ -641,7 +641,8 @@ variable (𝕜) (r : LocallyConstant X ℕ) (V : X → Type w')
 
 /-- Assemble a `FiniteRankBundle` with fibres `V` and rank `r` by transporting stratumwise
 `VectorBundle`s `E n` along fibrewise continuous linear equivalences `e n`. -/
-@[expose] noncomputable def ofBundles : FiniteRankBundle.{w'} 𝕜 X where
+-- Expose the rank and fibre projections so `toBundle` reduces at implicit transparency too.
+@[expose, implicit_reducible] noncomputable def ofBundles : FiniteRankBundle.{w'} 𝕜 X where
   rank := r
   Fiber := V
   topologicalSpaceStratum n := totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x
@@ -697,7 +698,6 @@ noncomputable def ofBundlesHomeomorph :
         (isInducing_totalSpaceInduced (Fin n → 𝕜) (E := E n) fun x ↦ e n x)).symm ⟨n, p⟩ = _
     rw [Homeomorph.sigmaCongrRight_symm, Homeomorph.sigmaCongrRight_apply,
       totalSpaceHomeomorphOfContinuousLinearEquiv_symm_apply]
-    rfl
   rw [ofBundlesHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm, h,
     (ofBundles 𝕜 r V E e).totalSpaceHomeomorph_apply]
 

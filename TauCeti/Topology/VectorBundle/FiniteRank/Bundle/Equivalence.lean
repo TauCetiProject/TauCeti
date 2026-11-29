@@ -51,45 +51,35 @@ noncomputable def toAtlasToBundleIso :
       A.toBundleHomeomorph.continuous (f := fun q ↦ q.snd)
       (FiniteRankBundle.toAtlasHomeomorph_symm_apply _) A.toBundleHomeomorph_apply
       (fun p ↦ by
-        -- `erw` unifies `A.toBundle.toAtlas.Fiber p.proj` with `A.Fiber p.proj` across
-        -- `rank_toBundle` and `rank_ofBundles`, and `A.toBundle.Fiber p.proj` with
-        -- `Shrink (A.Fiber p.proj)` across `fiber_toBundle`.
-        erw [FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A p.proj]
+        rw [FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A p.proj]
         exact ((Shrink.continuousLinearEquiv 𝕜 (A.Fiber p.proj)).apply_symm_apply _).symm)
       continuous_id)
     (continuous_totalSpace_conj A.toBundleHomeomorph.symm.continuous
       A.toBundle.toAtlasHomeomorph.continuous (f := fun q ↦ q.snd)
       A.toBundleHomeomorph_symm_apply (FiniteRankBundle.toAtlasHomeomorph_apply _)
       (fun p ↦ by
-        -- Same `rfl` wrapper alignment as in the forward continuity proof above.
-        erw [FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A p.proj]
+        rw [FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A p.proj]
         exact ((Shrink.continuousLinearEquiv 𝕜 (A.Fiber p.proj)).apply_symm_apply _).symm)
       continuous_id)
 
 /-- The forward morphism of `toAtlasToBundleIso A` is the identity on every coordinate fibre. -/
 @[simp] theorem fiberMap_toAtlasToBundleIso_hom (x : X) :
-    (toAtlasToBundleIso.{w} A).hom.fiberMap x = LinearMap.id :=
-  LinearMap.ext fun _ ↦ by
-    dsimp only [toAtlasToBundleIso]
-    erw [fiberMap_isoMk_hom]
-    rfl
+    (toAtlasToBundleIso.{w} A).hom.fiberMap x = LinearMap.id := by
+  dsimp only [toAtlasToBundleIso]
+  exact fiberMap_isoMk_refl_hom _ _ x
 
 /-- The inverse morphism of `toAtlasToBundleIso A` is the identity on every coordinate fibre. -/
 @[simp] theorem fiberMap_toAtlasToBundleIso_inv (x : X) :
-    (toAtlasToBundleIso.{w} A).inv.fiberMap x = LinearMap.id :=
-  LinearMap.ext fun _ ↦ by
-    dsimp only [toAtlasToBundleIso]
-    erw [fiberMap_isoMk_inv]
-    rfl
+    (toAtlasToBundleIso.{w} A).inv.fiberMap x = LinearMap.id := by
+  dsimp only [toAtlasToBundleIso]
+  exact fiberMap_isoMk_refl_inv _ _ x
 
 private theorem fiberMap_toAtlasMap_toBundle_apply {B : FiniteRankAtlas 𝕜 X} (g : A ⟶ B)
     (x : X) (v : A.Fiber x) :
     (FiniteRankBundle.toAtlasMap A.toBundle ((toBundleFunctor.{w} 𝕜 X).map g)).fiberMap x v =
       g.fiberMap x v := by
-  -- `erw` bridges `A.toBundle.toAtlas.Fiber x = A.Fiber x` and
-  -- `A.toBundle.Fiber x = Shrink (A.Fiber x)` across `rank_toBundle`, `rank_ofBundles`,
-  -- and `fiber_toBundle`.
-  erw [FiniteRankBundle.fiberMap_toAtlasMap_apply, fiberMap_toBundleFunctor_map_apply,
+  rw [FiniteRankBundle.fiberMap_toAtlasMap_apply (E := A.toBundle) (F := B.toBundle),
+    fiberMap_toBundleFunctor_map_apply,
     FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A x,
     FiniteRankBundle.fiberContinuousLinearEquiv_toBundle B x]
   exact ((Shrink.continuousLinearEquiv 𝕜 (B.Fiber x)).apply_symm_apply _).trans
@@ -102,11 +92,8 @@ theorem toAtlasToBundleIso_hom_naturality {B : FiniteRankAtlas 𝕜 X} (g : A �
       (toAtlasToBundleIso.{w} A).hom ≫ g :=
   hom_ext fun x ↦ LinearMap.ext fun v ↦ by
     rw [fiberMap_comp, fiberMap_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      FiniteRankBundle.toAtlasFunctor_map]
-    -- `erw` bridges `A.toBundle.toAtlas.Fiber x = A.Fiber x` across `rank_toBundle` and
-    -- `rank_ofBundles`.
-    erw [fiberMap_toAtlasToBundleIso_hom B x, fiberMap_toAtlasToBundleIso_hom A x,
-      LinearMap.id_apply (R := 𝕜), LinearMap.id_apply (R := 𝕜)]
+      FiniteRankBundle.toAtlasFunctor_map, fiberMap_toAtlasToBundleIso_hom B x,
+      fiberMap_toAtlasToBundleIso_hom A x, LinearMap.id_apply, LinearMap.id_apply]
     exact fiberMap_toAtlasMap_toBundle_apply A g x v
 
 variable (𝕜 X) in
@@ -217,15 +204,11 @@ of `E` with `(Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm`. -/
     (x : X) :
     ((atlasEquivalence.{w} 𝕜 X).unitIso.hom.app E).fiberMap x =
       (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm.toLinearMap ∘ₗ
-        (E.fiberContinuousLinearEquiv x).toLinearMap :=
-  LinearMap.ext fun _ ↦ by
-    rw [atlasEquivalence_unitIso, Iso.symm_hom,
-      toAtlasFunctorCompToBundleFunctorIso_inv_app]
-    erw [fiberMap_ofAtlasMap, FiniteRankAtlas.fiberMap_toAtlasToBundleIso_inv]
-    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_toLinearEquiv]
-    erw [LinearMap.id_apply (R := 𝕜), fiberContinuousLinearEquiv_toBundle]
-    rfl
+        (E.fiberContinuousLinearEquiv x).toLinearMap := by
+  rw [atlasEquivalence_unitIso, Iso.symm_hom,
+    toAtlasFunctorCompToBundleFunctorIso_inv_app, fiberMap_ofAtlasMap,
+    FiniteRankAtlas.fiberMap_toAtlasToBundleIso_inv, LinearMap.id_comp,
+    fiberContinuousLinearEquiv_toBundle]
 
 /-- On every fibre, the inverse unit component of `atlasEquivalence` composes
 `Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)` with the inverse preferred chart of `E`. -/
@@ -233,15 +216,11 @@ of `E` with `(Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm`. -/
     (x : X) :
     ((atlasEquivalence.{w} 𝕜 X).unitIso.inv.app E).fiberMap x =
       (E.fiberContinuousLinearEquiv x).symm.toLinearMap ∘ₗ
-        (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).toLinearMap :=
-  LinearMap.ext fun _ ↦ by
-    rw [atlasEquivalence_unitIso, Iso.symm_inv,
-      toAtlasFunctorCompToBundleFunctorIso_hom_app]
-    erw [fiberMap_ofAtlasMap, FiniteRankAtlas.fiberMap_toAtlasToBundleIso_hom]
-    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_toLinearEquiv]
-    erw [LinearMap.id_apply (R := 𝕜), fiberContinuousLinearEquiv_toBundle]
-    rfl
+        (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).toLinearMap := by
+  rw [atlasEquivalence_unitIso, Iso.symm_inv,
+    toAtlasFunctorCompToBundleFunctorIso_hom_app, fiberMap_ofAtlasMap,
+    FiniteRankAtlas.fiberMap_toAtlasToBundleIso_hom, LinearMap.id_comp,
+    fiberContinuousLinearEquiv_toBundle]
 
 /-- On every coordinate fibre, the forward counit component of `atlasEquivalence` is the
 identity. -/
