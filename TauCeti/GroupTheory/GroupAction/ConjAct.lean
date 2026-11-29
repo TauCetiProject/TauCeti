@@ -181,6 +181,17 @@ theorem smul_conjugacyClass (φ : MulAut G) (ρ : G →* K) :
     φ • ρ.conjugacyClass = (ρ.comp φ.symm.toMonoidHom).conjugacyClass :=
   pullback_conjugacyClass _ _
 
+/-- The conjugacy orbit of the trivial homomorphism is a singleton. -/
+@[simp]
+theorem orbit_conjugacyClass_one (H : Subgroup (MulAut G)) :
+    MulAction.orbit H (1 : G →* K).conjugacyClass = {(1 : G →* K).conjugacyClass} := by
+  ext c
+  constructor
+  · rintro ⟨φ, rfl⟩
+    simp [Subgroup.smul_def]
+  · rintro rfl
+    exact MulAction.mem_orbit_self _
+
 /-- An inner automorphism acts trivially on conjugacy classes. -/
 @[simp]
 theorem conj_smul {G : Type*} [Group G] (g : G) (c : ConjugacyClass G K) :

@@ -154,21 +154,10 @@ theorem hasFiniteConjugacyOrbitUnder_comp_normalizer_iff {φ : MulAut G}
   simpa only [hm, hn, MulEquiv.symm_symm] using
     (hasFiniteConjugacyOrbitUnder_transport_iff (H := H) (ρ := ρ) φ.symm)
 
-/-- The conjugacy orbit of the trivial homomorphism is a singleton. -/
-@[simp]
-theorem orbit_conjugacyClass_one (H : Subgroup (MulAut G)) :
-    orbit H (1 : G →* K).conjugacyClass = {(1 : G →* K).conjugacyClass} := by
-  ext c
-  constructor
-  · rintro ⟨φ, rfl⟩
-    simp [Subgroup.smul_def]
-  · rintro rfl
-    exact mem_orbit_self _
-
 /-- The trivial homomorphism has finite conjugacy orbit under any subgroup. -/
 theorem hasFiniteConjugacyOrbitUnder_one (H : Subgroup (MulAut G)) :
     HasFiniteConjugacyOrbitUnder H (1 : G →* K) := by
-  rw [HasFiniteConjugacyOrbitUnder, orbit_conjugacyClass_one]
+  rw [HasFiniteConjugacyOrbitUnder, ConjugacyClass.orbit_conjugacyClass_one]
   exact Set.finite_singleton _
 
 /-- A homomorphism from a finitely generated monoid with finite image has finite conjugacy orbit. -/
