@@ -242,14 +242,6 @@ noncomputable abbrev smallEtalePullbackIsoMapPushforward (j : X ⟶ Y) [Etale j]
       j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X) (smallEtaleTopology Y) :=
   j.smallEtaleMapBaseChangeAdj.sheafPullbackIso A (smallEtaleTopology X) (smallEtaleTopology Y)
 
-/-- Postcomposition along an étale morphism sends the identity neighbourhood of its
-source to the object represented by that morphism in the target's small étale site. -/
-noncomputable def smallEtaleMapObjIdIso (j : X ⟶ Y) [Etale j] :
-    j.smallEtaleMap.obj (Etale.mk (𝟙 X)) ≅ Etale.mk j :=
-  MorphismProperty.Over.isoMk (Iso.refl X) (by
-    simp only [Iso.refl_hom, smallEtaleMap_obj_hom]
-    rfl)
-
 /-- Sections at the terminal object after inverse image along an étale morphism are
 sections on the corresponding object of the original small étale site. -/
 noncomputable def smallEtalePullbackCompSectionsIso (j : X ⟶ Y) [Etale j]
@@ -262,6 +254,7 @@ noncomputable def smallEtalePullbackCompSectionsIso (j : X ⟶ Y) [Etale j]
 
 /-- The section isomorphism evaluates the inverse-image restriction comparison and
 then identifies the image of the identity neighbourhood with the given étale object. -/
+@[simp]
 theorem smallEtalePullbackCompSectionsIso_hom_app (j : X ⟶ Y) [Etale j]
     (A : Type*) [Category* A] (F : Sheaf (smallEtaleTopology Y) A) :
     (j.smallEtalePullbackCompSectionsIso A).hom.app F =
