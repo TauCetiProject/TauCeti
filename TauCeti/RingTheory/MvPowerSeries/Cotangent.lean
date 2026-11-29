@@ -7,29 +7,31 @@ module
 
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.MvPowerSeries.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.RingTheory.MvPowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!
 # The cotangent module at the origin of a formal power series ring
 
-The degree-one coefficients give the coordinates on the cotangent module of a formal
-power series ring at the origin. In finitely many variables `cotangentCoeffEquiv`
-identifies that module with the corresponding finite product of the coefficient ring.
-Consequently `finrank_cotangent_ker_constantCoeff` recovers the number of variables
-over any nontrivial commutative ring.
+The degree-one coefficient map `TauCeti.cotangentCoeff` from the cotangent module at the
+origin is surjective for any variable set. In finitely many variables
+`TauCeti.cotangentCoeffEquiv` gives coordinates on the cotangent module, and
+`TauCeti.finrank_cotangent_ker_constantCoeff` recovers the number of variables
+over any nontrivial commutative ring. For infinitely many variables, both natural-valued
+sides of the latter equality are zero.
 
 This is the cotangent dimension calculation for a formal Lie group in coordinates
 (Stix, *A course on finite flat group schemes and p-divisible groups*, §10.2.2).
-The construction uses `Ideal.Cotangent.lift` and the injectivity calculation uses
+The construction uses `Ideal.Cotangent.lift` and
+`MvPowerSeries.coeff_mul_eq_coeff_mul_constantCoeff_of_le_order`. The injectivity calculation uses
 `MvPowerSeries.mem_pow_span_range_X_iff_le_order`.
 -/
 
 public section
 
-namespace MvPowerSeries
+namespace TauCeti
 
-open Finsupp
+open Finsupp MvPowerSeries
 
 variable {σ R : Type*} [CommRing R]
 
@@ -42,25 +44,30 @@ noncomputable def cotangentCoeff : (I).Cotangent →ₗ[R] (σ → R) :=
       ((I).subtype.restrictScalars R))
     (by
       intro f g
-      have hf : 1 ≤ (f : MvPowerSeries σ R).order :=
+      have hf : ((1 : ℕ) : ℕ∞) ≤ (f : MvPowerSeries σ R).order :=
         one_le_order_iff_constCoeff_eq_zero.mpr (RingHom.mem_ker.mp f.prop)
-      have hg : 1 ≤ (g : MvPowerSeries σ R).order :=
-        one_le_order_iff_constCoeff_eq_zero.mpr (RingHom.mem_ker.mp g.prop)
-      have hfg : 1 + 1 ≤ ((f * g : I) : MvPowerSeries σ R).order :=
-        (add_le_add hf hg).trans le_order_mul
       funext i
       simp only [LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        Submodule.subtype_apply, Pi.zero_apply]
-      apply coeff_of_lt_order
-      have hsmall : (1 : ℕ∞) < 1 + 1 := (by decide)
-      simpa only [degree_single, Nat.cast_one] using lt_of_lt_of_le hsmall hfg)
+        Submodule.subtype_apply, Pi.zero_apply, MulMemClass.coe_mul]
+      rw [coeff_mul_eq_coeff_mul_constantCoeff_of_le_order hf _
+        (by simp only [degree_single, le_refl]), RingHom.mem_ker.mp g.prop, mul_zero])
 
 /-- On a representative of a cotangent class, the coordinates are the degree-one coefficients. -/
 @[simp]
 theorem cotangentCoeff_toCotangent (f : I) (i : σ) :
     cotangentCoeff ((I).toCotangent f) i =
-      coeff (single i 1) (f : MvPowerSeries σ R) :=
-  congrFun (Ideal.Cotangent.lift_toCotangent _ _ f) i
+      coeff (single i 1) (f : MvPowerSeries σ R) := by
+  rw [cotangentCoeff, Ideal.Cotangent.lift_toCotangent]
+  simp only [LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    Submodule.subtype_apply]
+
+/-- The linear coefficients of the cotangent class of `X i` form the coordinate vector at `i`. -/
+@[simp]
+theorem cotangentCoeff_toCotangent_X [DecidableEq σ] (i : σ) :
+    cotangentCoeff ((I).toCotangent ⟨X i, RingHom.mem_ker.mpr (constantCoeff_X i)⟩) =
+      Pi.single i (1 : R) := by
+  funext j
+  simp only [cotangentCoeff_toCotangent, coeff_index_single_X, Pi.single_apply, eq_comm]
 
 /-- Every tuple occurs as the linear coefficients of a series vanishing at the origin. -/
 theorem cotangentCoeff_surjective : Function.Surjective (cotangentCoeff (σ := σ) (R := R)) := by
@@ -99,12 +106,29 @@ coordinatized by the degree-one coefficients. -/
 noncomputable def cotangentCoeffEquiv [Finite σ] : (I).Cotangent ≃ₗ[R] (σ → R) :=
   LinearEquiv.ofBijective cotangentCoeff ⟨cotangentCoeff_injective, cotangentCoeff_surjective⟩
 
+/-- The forward linear map of the coordinate equivalence is the linear coefficient map. -/
+@[simp]
+theorem cotangentCoeffEquiv_toLinearMap [Finite σ] :
+    (cotangentCoeffEquiv (σ := σ) (R := R)).toLinearMap = cotangentCoeff := by
+  apply LinearMap.ext
+  intro z
+  rw [cotangentCoeffEquiv, LinearEquiv.coe_toLinearMap]
+  exact LinearEquiv.ofBijective_apply _ _
+
 /-- The equivalence sends a cotangent class to the degree-one coefficients of any representative. -/
 @[simp]
 theorem cotangentCoeffEquiv_toCotangent [Finite σ] (f : I) (i : σ) :
     cotangentCoeffEquiv ((I).toCotangent f) i =
-      coeff (single i 1) (f : MvPowerSeries σ R) :=
-  (congrFun (LinearEquiv.ofBijective_apply _ _) i).trans (cotangentCoeff_toCotangent f i)
+      coeff (single i 1) (f : MvPowerSeries σ R) := by
+  rw [← LinearEquiv.coe_toLinearMap, cotangentCoeffEquiv_toLinearMap, cotangentCoeff_toCotangent]
+
+/-- In finitely many variables, the coordinate equivalence sends the class of `X i` to the
+coordinate vector at `i`. -/
+@[simp]
+theorem cotangentCoeffEquiv_toCotangent_X [Finite σ] [DecidableEq σ] (i : σ) :
+    cotangentCoeffEquiv ((I).toCotangent ⟨X i, RingHom.mem_ker.mpr (constantCoeff_X i)⟩) =
+      Pi.single i (1 : R) := by
+  rw [← LinearEquiv.coe_toLinearMap, cotangentCoeffEquiv_toLinearMap, cotangentCoeff_toCotangent_X]
 
 /-- The coordinate unit vector at `i` corresponds to the class of `X i`. -/
 @[simp]
@@ -112,17 +136,26 @@ theorem cotangentCoeffEquiv_symm_single [Finite σ] [DecidableEq σ] (i : σ) :
     (cotangentCoeffEquiv (R := R)).symm (Pi.single i 1) =
       (I).toCotangent ⟨X i, RingHom.mem_ker.mpr (constantCoeff_X i)⟩ := by
   apply (cotangentCoeffEquiv (σ := σ) (R := R)).injective
-  rw [LinearEquiv.apply_symm_apply]
-  funext j
-  simp only [cotangentCoeffEquiv_toCotangent, coeff_index_single_X, Pi.single_apply,
-    eq_comm]
+  rw [LinearEquiv.apply_symm_apply, cotangentCoeffEquiv_toCotangent_X]
 
-/-- Over a nontrivial commutative ring, the rank of the cotangent module at the origin is the
-number of variables. -/
-theorem finrank_cotangent_ker_constantCoeff [Finite σ] [Nontrivial R] :
+/-- In finitely many variables over a nontrivial commutative ring, the cotangent module
+at the origin has rank equal to the number of variables. In infinitely many variables,
+`Module.finrank` and `Nat.card` both return zero. -/
+theorem finrank_cotangent_ker_constantCoeff [Nontrivial R] :
     Module.finrank R (I).Cotangent = Nat.card σ := by
-  let := Fintype.ofFinite σ
-  rw [(cotangentCoeffEquiv (σ := σ) (R := R)).finrank_eq, Module.finrank_pi,
-    Nat.card_eq_fintype_card]
+  cases finite_or_infinite σ with
+  | inl h =>
+    let := Fintype.ofFinite σ
+    rw [(cotangentCoeffEquiv (σ := σ) (R := R)).finrank_eq, Module.finrank_pi,
+      Nat.card_eq_fintype_card]
+  | inr h =>
+    classical
+    have hX : LinearIndependent R fun i : σ ↦
+        (I).toCotangent ⟨X i, RingHom.mem_ker.mpr (constantCoeff_X i)⟩ := by
+      apply LinearIndependent.of_comp (cotangentCoeff (σ := σ) (R := R))
+      simpa only [Function.comp_def, cotangentCoeff_toCotangent_X] using
+        Pi.linearIndependent_single_one σ R
+    rw [Nat.card_eq_zero_of_infinite, Module.finrank]
+    exact Cardinal.toNat_eq_zero.mpr (Or.inr hX.aleph0_le_rank)
 
-end MvPowerSeries
+end TauCeti
