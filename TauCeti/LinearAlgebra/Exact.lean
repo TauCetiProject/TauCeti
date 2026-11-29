@@ -122,12 +122,8 @@ coordinate and the chosen section `s` on the second coordinate. -/
 @[simp]
 lemma splitSurjectiveEquiv_symm_apply (h : Exact f g) (hf : Function.Injective f)
     (s : { l : P →ₗ[R] N // g ∘ₗ l = LinearMap.id }) (m : M) (p : P) :
-    (h.splitSurjectiveEquiv hf s).val.symm (m, p) = f m + s.val p := by
-  have hm : (h.splitSurjectiveEquiv hf s).val.symm (m, 0) = f m :=
-    (LinearMap.congr_fun (h.splitSurjectiveEquiv hf s).property.left m).symm
-  have hp : (h.splitSurjectiveEquiv hf s).val.symm (0, p) = s.val p :=
-    LinearMap.congr_fun (congrArg Subtype.val ((h.splitSurjectiveEquiv hf).left_inv s)) p
-  simpa only [← map_add, Prod.mk_add_mk, add_zero, zero_add] using congrArg₂ (· + ·) hm hp
+    (h.splitSurjectiveEquiv hf s).val.symm (m, p) = f m + s.val p :=
+  rfl
 
 /-- The second coordinate of `Function.Exact.splitSurjectiveEquiv` is the surjection `g`. -/
 @[simp]

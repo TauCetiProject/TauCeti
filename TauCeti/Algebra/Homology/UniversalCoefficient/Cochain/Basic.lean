@@ -232,6 +232,17 @@ theorem linearHomComplexSingleKronecker_surjective (i : ℤ) [IsSplitMono (K.iCy
 
 variable {K Y}
 
+private lemma ofHom_linearHomComplexSingleKronecker (i : ℤ) :
+    ModuleCat.ofHom (linearHomComplexSingleKronecker k K Y i) =
+      (linearHomComplexSingleHomologyIso k K Y i).hom ≫
+        ModuleCat.ofHom (TauCeti.ChainComplex.kronecker k
+          (K.restriction ComplexShape.embeddingDownIntUpInt) Y i) ≫
+        ModuleCat.ofHom
+          (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y)).toLinearMap := by
+  simp only [linearHomComplexSingleKronecker, ModuleCat.ofHom_comp,
+    Iso.toLinearMap_toLinearEquiv, ModuleCat.ofHom_hom, Category.assoc]
+  rfl
+
 private lemma linearHomComplexSingleKronecker_naturality_hom {K₁ K₂ : CochainComplex C ℤ}
     (φ : K₁ ⟶ K₂) (i : ℤ) :
     homologyMap (linearHomComplexPrecomp k φ ((singleFunctor C 0).obj Y)) i ≫
@@ -252,7 +263,7 @@ private lemma linearHomComplexSingleKronecker_naturality_hom {K₁ K₂ : Cochai
       (linearHomComplexSingleHomologyIso k K₁ Y i).hom :=
     ⟨(homologyMap_precomp_linearHomComplexSingleHomologyIso_hom (k := k) φ Y i).symm⟩
   have sq2 : CommSq
-      (ModuleCat.homEquiv.symm (TauCeti.ChainComplex.kronecker k
+      (ModuleCat.ofHom (TauCeti.ChainComplex.kronecker k
         (K₂.restriction ComplexShape.embeddingDownIntUpInt) Y i))
       (homologyMap
         (K := _root_.ChainComplex.linearYonedaObj
@@ -263,7 +274,7 @@ private lemma linearHomComplexSingleKronecker_naturality_hom {K₁ K₂ : Cochai
           (HomologicalComplex.restrictionMap φ ComplexShape.embeddingDownIntUpInt).op) i)
       (ModuleCat.ofHom (Linear.leftComp k Y (homologyMap
         (HomologicalComplex.restrictionMap φ ComplexShape.embeddingDownIntUpInt) i)))
-      (ModuleCat.homEquiv.symm (TauCeti.ChainComplex.kronecker k
+      (ModuleCat.ofHom (TauCeti.ChainComplex.kronecker k
         (K₁.restriction ComplexShape.embeddingDownIntUpInt) Y i)) :=
     ⟨by ext x; exact (TauCeti.ChainComplex.kronecker_naturality _ i x).symm⟩
   have sq3 : CommSq
@@ -288,18 +299,9 @@ private lemma linearHomComplexSingleKronecker_naturality_hom {K₁ K₂ : Cochai
           homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom,
           Iso.inv_hom_id_assoc]
       rw [← Category.assoc, hinv, Category.assoc]⟩
-  refine ModuleCat.hom_ext ?_
-  have hcomp :
-      (homologyMap (linearHomComplexPrecomp k φ ((singleFunctor C 0).obj Y)) i ≫
-          ModuleCat.ofHom (linearHomComplexSingleKronecker k K₁ Y i)).hom =
-        linearHomComplexSingleKronecker k K₁ Y i ∘ₗ
-          (homologyMap (linearHomComplexPrecomp k φ ((singleFunctor C 0).obj Y)) i).hom := rfl
-  rw [hcomp]
-  simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, linearHomComplexSingleKronecker,
-    Iso.toLinearMap_toLinearEquiv]
-  have hw := congrArg ModuleCat.Hom.hom ((sq1.horiz_comp sq2).horiz_comp sq3).w.symm
-  simpa only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.homEquiv, Equiv.coe_fn_symm_mk,
-    LinearMap.comp_assoc] using hw
+  refine (congrArg (_ ≫ ·) (ofHom_linearHomComplexSingleKronecker i)).trans ?_
+  rw [ofHom_linearHomComplexSingleKronecker]
+  exact (sq1.horiz_comp (sq2.horiz_comp sq3)).w.symm
 
 /-- **Naturality of `linearHomComplexSingleKronecker` in the complex**: pulling back along
 `φ : K₁ ⟶ K₂` and evaluating on cohomology is pushing cohomology forward along `φ` and
@@ -326,13 +328,13 @@ private lemma linearHomComplexSingleKronecker_coefficient_naturality_hom {Y₁ Y
       (linearHomComplexSingleHomologyIso k K Y₂ i).hom :=
     ⟨(homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom (k := k) K g i).symm⟩
   have sq2 : CommSq
-      (ModuleCat.homEquiv.symm (TauCeti.ChainComplex.kronecker k
+      (ModuleCat.ofHom (TauCeti.ChainComplex.kronecker k
         (K.restriction ComplexShape.embeddingDownIntUpInt) Y₁ i))
       (homologyMap (_root_.ChainComplex.linearYonedaObjMap k
         (K.restriction ComplexShape.embeddingDownIntUpInt) g) i)
       (ModuleCat.ofHom (Linear.rightComp k
         ((K.restriction ComplexShape.embeddingDownIntUpInt).homology i) g))
-      (ModuleCat.homEquiv.symm (TauCeti.ChainComplex.kronecker k
+      (ModuleCat.ofHom (TauCeti.ChainComplex.kronecker k
         (K.restriction ComplexShape.embeddingDownIntUpInt) Y₂ i)) :=
     ⟨by ext x; exact (TauCeti.ChainComplex.kronecker_coefficient_naturality g i x).symm⟩
   have sq3 : CommSq
@@ -344,18 +346,9 @@ private lemma linearHomComplexSingleKronecker_coefficient_naturality_hom {Y₁ Y
       (ModuleCat.ofHom
         (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y₂)).toLinearMap) :=
     ⟨by ext f; simp [Linear.homCongr_apply, Linear.rightComp_apply, Category.assoc]⟩
-  refine ModuleCat.hom_ext ?_
-  have hcomp :
-      (homologyMap (linearHomComplexPostcomp k K ((singleFunctor C 0).map g)) i ≫
-          ModuleCat.ofHom (linearHomComplexSingleKronecker k K Y₂ i)).hom =
-        linearHomComplexSingleKronecker k K Y₂ i ∘ₗ
-          (homologyMap (linearHomComplexPostcomp k K ((singleFunctor C 0).map g)) i).hom := rfl
-  rw [hcomp]
-  simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, linearHomComplexSingleKronecker,
-    Iso.toLinearMap_toLinearEquiv]
-  have hw := congrArg ModuleCat.Hom.hom ((sq1.horiz_comp sq2).horiz_comp sq3).w.symm
-  simpa only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.homEquiv, Equiv.coe_fn_symm_mk,
-    LinearMap.comp_assoc] using hw
+  refine (congrArg (_ ≫ ·) (ofHom_linearHomComplexSingleKronecker i)).trans ?_
+  rw [ofHom_linearHomComplexSingleKronecker]
+  exact (sq1.horiz_comp (sq2.horiz_comp sq3)).w.symm
 
 /-- **Naturality of `linearHomComplexSingleKronecker` in the coefficient object**: postcomposing
 with `g : Y₁ ⟶ Y₂` commutes with `linearHomComplexSingleKronecker`. -/
@@ -487,6 +480,19 @@ lemma linearHomComplexSingleKronecker_linearHomComplexSingleKroneckerSection (i 
     ← ModuleCat.comp_apply, Iso.inv_hom_id, ModuleCat.id_apply,
     TauCeti.ChainComplex.kronecker_kroneckerSectionOfRetraction, LinearEquiv.apply_symm_apply]
 
+private lemma ofHom_linearHomComplexSingleKroneckerSection (i : ℤ)
+    [IsSplitMono (K.iCycles (-i))] :
+    ModuleCat.ofHom (linearHomComplexSingleKroneckerSection k K Y i) =
+      ModuleCat.ofHom
+          (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y)).symm.toLinearMap ≫
+        ModuleCat.ofHom (TauCeti.ChainComplex.kroneckerSectionOfRetraction k
+          (K.restriction ComplexShape.embeddingDownIntUpInt) Y i
+          (restrictionDownICyclesRetraction K i)
+          (iCycles_restrictionDownICyclesRetraction K i)) ≫
+        (linearHomComplexSingleHomologyIso k K Y i).inv := by
+  simp only [linearHomComplexSingleKroneckerSection, ModuleCat.ofHom_comp,
+    Iso.toLinearMap_toLinearEquiv, Iso.symm_hom, ModuleCat.ofHom_hom, Category.assoc]
+
 private lemma linearHomComplexSingleKroneckerSection_coefficient_naturality_hom {Y₁ Y₂ : C}
     (h : Y₁ ⟶ Y₂) (i : ℤ) [IsSplitMono (K.iCycles (-i))] :
     ModuleCat.ofHom (linearHomComplexSingleKroneckerSection k K Y₁ i) ≫
@@ -504,7 +510,7 @@ private lemma linearHomComplexSingleKroneckerSection_coefficient_naturality_hom 
         (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y₂)).symm.toLinearMap) :=
     ⟨by ext g; simp [Linear.homCongr_symm_apply, Linear.rightComp_apply, Category.assoc]⟩
   have sq2 : CommSq
-      (ModuleCat.homEquiv.symm (TauCeti.ChainComplex.kroneckerSectionOfRetraction k
+      (ModuleCat.ofHom (TauCeti.ChainComplex.kroneckerSectionOfRetraction k
         (K.restriction ComplexShape.embeddingDownIntUpInt) Y₁ i
         (restrictionDownICyclesRetraction K i)
         (iCycles_restrictionDownICyclesRetraction K i)))
@@ -512,7 +518,7 @@ private lemma linearHomComplexSingleKroneckerSection_coefficient_naturality_hom 
         ((K.restriction ComplexShape.embeddingDownIntUpInt).homology i) h))
       (homologyMap (_root_.ChainComplex.linearYonedaObjMap k
         (K.restriction ComplexShape.embeddingDownIntUpInt) h) i)
-      (ModuleCat.homEquiv.symm (TauCeti.ChainComplex.kroneckerSectionOfRetraction k
+      (ModuleCat.ofHom (TauCeti.ChainComplex.kroneckerSectionOfRetraction k
         (K.restriction ComplexShape.embeddingDownIntUpInt) Y₂ i
         (restrictionDownICyclesRetraction K i)
         (iCycles_restrictionDownICyclesRetraction K i))) :=
@@ -527,12 +533,8 @@ private lemma linearHomComplexSingleKroneckerSection_coefficient_naturality_hom 
       (homologyMap (linearHomComplexPostcomp k K ((singleFunctor C 0).map h)) i)
       (linearHomComplexSingleHomologyIso k K Y₂ i).inv :=
     ⟨homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv (k := k) K h i⟩
-  refine ModuleCat.hom_ext ?_
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp]
-  have hw := congrArg ModuleCat.Hom.hom ((sq1.horiz_comp sq2).horiz_comp sq3).w
-  simpa only [linearHomComplexSingleKroneckerSection, Iso.toLinearMap_toLinearEquiv, Iso.symm_hom,
-    ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.homEquiv, Equiv.coe_fn_symm_mk,
-    LinearMap.comp_assoc] using hw
+  rw [ofHom_linearHomComplexSingleKroneckerSection, ofHom_linearHomComplexSingleKroneckerSection]
+  exact (sq1.horiz_comp (sq2.horiz_comp sq3)).w
 
 /-- **Coefficient naturality of `linearHomComplexSingleKroneckerSection`**:
 `linearHomComplexSingleKroneckerSection` commutes with postcomposition by any morphism

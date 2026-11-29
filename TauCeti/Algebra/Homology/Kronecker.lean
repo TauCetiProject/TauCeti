@@ -343,7 +343,7 @@ theorem kronecker_injective_of_isIso (i : α) [IsIso (X.iCycles i)] :
 map `Hⁱ(Hom(X, Y)) →ₗ[k] (Hᵢ(X) ⟶ Y)` is bijective, for every object `Y`. -/
 theorem kronecker_bijective_of_isIso (i : α) [IsIso (X.iCycles i)] :
     Function.Bijective (kronecker k X Y i) :=
-  have : IsSplitMono (X.iCycles i) := .mk' ⟨inv (X.iCycles i), IsIso.hom_inv_id _⟩
+  have : IsSplitMono (X.iCycles i) := IsSplitMono.of_iso (X.iCycles i)
   ⟨kronecker_injective_of_isIso i, kronecker_surjective_of_isSplitMono i⟩
 
 end TauCeti.ChainComplex
