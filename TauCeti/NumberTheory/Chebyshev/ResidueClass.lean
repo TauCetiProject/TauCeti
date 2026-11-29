@@ -125,6 +125,20 @@ theorem thetaAP_mono (q : ℕ) (a : ZMod q) : Monotone (thetaAP q a) := fun _ _ 
   sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ <| Nat.primesLE_mono <| Nat.floor_mono hxy)
     fun p _ _ ↦ Real.log_natCast_nonneg p
 
+/-- A strict increase of the Chebyshev prime sum detects a prime in the half-open interval. -/
+theorem exists_prime_of_thetaAP_lt {q : ℕ} {a : ZMod q} {x y : ℝ}
+    (h : thetaAP q a x < thetaAP q a y) :
+    ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ (p : ℝ) ∈ Set.Ioc x y := by
+  classical
+  by_contra! hnone
+  apply h.not_ge
+  rw [thetaAP_def, thetaAP_def]
+  refine sum_le_sum_of_subset_of_nonneg (fun p hp ↦ ?_) fun p _ _ ↦ Real.log_natCast_nonneg p
+  obtain ⟨⟨hpy, hpP⟩, hpa⟩ := mem_filter.mp hp |>.imp_left Nat.mem_primesLE.mp
+  have hy := (Nat.le_floor_iff' hpP.ne_zero).mp hpy
+  have hx := le_of_not_gt fun hpx ↦ hnone p hpP hpa ⟨hpx, hy⟩
+  exact mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨(Nat.le_floor_iff' hpP.ne_zero).mpr hx, hpP⟩, hpa⟩
+
 theorem primeCountAP_mono (q : ℕ) (a : ZMod q) : Monotone (primeCountAP q a) := fun _ _ hxy ↦
   card_le_card <| filter_subset_filter _ <| Nat.primesLE_mono <| Nat.floor_mono hxy
 
@@ -149,6 +163,22 @@ theorem thetaAP_le_psiAP (q : ℕ) (a : ZMod q) (x : ℝ) : thetaAP q a x ≤ ps
     (filter_subset_filter _ fun p hp ↦ ?_) fun _ _ _ ↦ vonMangoldt_nonneg
   · rw [vonMangoldt_apply_prime (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1)]
   · exact mem_Ioc.2 ⟨(Nat.prime_of_mem_primesLE hp).pos, Nat.le_of_mem_primesLE hp⟩
+
+/-- The mass of higher prime powers in any class is at most their total mass. -/
+theorem psiAP_sub_thetaAP_le (q : ℕ) (a : ZMod q) (x : ℝ) :
+    psiAP q a x - thetaAP q a x ≤ ψ x - θ x := by
+  classical
+  let s := (Ioc 0 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ZMod q) = a)
+  have htheta : thetaAP q a x = ∑ p ∈ s.filter Nat.Prime, Λ p := by
+    simp only [thetaAP_def, Nat.primesLE_eq_filter_Ioc_zero, s, filter_comm Nat.Prime]
+    exact sum_congr rfl fun p hp ↦ (vonMangoldt_apply_prime (mem_filter.mp hp).2).symm
+  have hAP : psiAP q a x - thetaAP q a x = ∑ n ∈ s.filter (fun n ↦ ¬n.Prime), Λ n := by
+    rw [htheta]
+    change (∑ n ∈ s, Λ n) - _ = _
+    exact sub_eq_iff_eq_add'.mpr (sum_filter_add_sum_filter_not s Nat.Prime (fun n ↦ Λ n)).symm
+  rw [hAP, psi_sub_theta_eq_sum_not_prime]
+  exact sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ (filter_subset _ _))
+    (fun _ _ _ ↦ vonMangoldt_nonneg)
 
 theorem psiAP_eq_zero_of_lt_two (hx : x < 2) : psiAP q a x = 0 :=
   le_antisymm ((psiAP_le_psi q a x).trans_eq (psi_eq_zero_of_lt_two hx)) (psiAP_nonneg q a x)

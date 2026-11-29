@@ -23,39 +23,10 @@ error bound, with one more logarithmic power of saving than the modulus exponent
 
 public section
 
-open Filter Finset Real Set
-open scoped Topology Chebyshev ArithmeticFunction.vonMangoldt
+open Filter Real Set
+open scoped Topology Chebyshev
 
 namespace Chebyshev
-
-/-- The mass of higher prime powers in any class is at most their total mass. -/
-theorem psiAP_sub_thetaAP_le (q : ℕ) (a : ZMod q) (x : ℝ) :
-    psiAP q a x - thetaAP q a x ≤ ψ x - θ x := by
-  classical
-  have hprime (s : Finset ℕ) :
-      ∑ p ∈ s.filter Nat.Prime, Λ p = ∑ p ∈ s.filter Nat.Prime, Real.log p :=
-    sum_congr rfl fun p hp ↦ ArithmeticFunction.vonMangoldt_apply_prime (mem_filter.mp hp).2
-  rw [psiAP_def, thetaAP_def, theta_eq_sum_primesLE, Nat.primesLE_eq_filter_Ioc_zero,
-    Finset.filter_comm Nat.Prime (fun n : ℕ ↦ (n : ZMod q) = a), ← hprime, ← hprime]
-  rw [← sum_filter_add_sum_filter_not _ Nat.Prime (fun n ↦ Λ n),
-    Chebyshev.psi, ← sum_filter_add_sum_filter_not (Ioc 0 ⌊x⌋₊) Nat.Prime (fun n ↦ Λ n)]
-  simp only [add_sub_cancel_left]
-  exact sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ (filter_subset _ _))
-    (fun _ _ _ ↦ ArithmeticFunction.vonMangoldt_nonneg)
-
-/-- A strict increase of the Chebyshev prime sum detects a prime in the half-open interval. -/
-theorem exists_prime_of_thetaAP_lt {q : ℕ} {a : ZMod q} {x y : ℝ}
-    (h : thetaAP q a x < thetaAP q a y) :
-    ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ (p : ℝ) ∈ Ioc x y := by
-  classical
-  by_contra! hnone
-  apply h.not_ge
-  rw [thetaAP_def, thetaAP_def]
-  refine sum_le_sum_of_subset_of_nonneg (fun p hp ↦ ?_) fun p _ _ ↦ log_natCast_nonneg p
-  obtain ⟨⟨hpy, hpP⟩, hpa⟩ := mem_filter.mp hp |>.imp_left Nat.mem_primesLE.mp
-  have hy := (Nat.le_floor_iff' hpP.ne_zero).mp hpy
-  have hx := le_of_not_gt fun hpx ↦ hnone p hpP hpa ⟨hpx, hy⟩
-  exact mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨(Nat.le_floor_iff' hpP.ne_zero).mpr hx, hpP⟩, hpa⟩
 
 /-- Higher prime powers cost at most `exp u / u^k` in each progression up to `exp u`, for all
 large `u`. The threshold depends only on `k`, not on the progression. -/
@@ -79,7 +50,7 @@ theorem eventually_exists_prime_log_mem_Ioc_of_psiAP_error (A : ℕ) {w C : ℝ}
       |psiAP q a x - x / q.totient| ≤ C * x / log x ^ (A + 1)) :
     ∀ᶠ U : ℝ in atTop, ∀ (q : ℕ) (a : (ZMod q)ˣ), q ≠ 0 → (q : ℝ) ≤ U ^ A →
       ∀ W ≥ w, ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ log (p : ℝ) ∈ Ioc U (U + W) := by
-  have hgap : 0 < 1 - exp (-w) := sub_pos.mpr (by simpa using exp_lt_exp.mpr (neg_neg_of_pos hw))
+  have hgap : 0 < 1 - exp (-w) := sub_pos.mpr (exp_lt_one_iff.mpr (neg_neg_of_pos hw))
   have hshift : Tendsto (fun U : ℝ ↦ U + w) atTop atTop :=
     tendsto_atTop_add_const_right _ _ tendsto_id
   have hleft := tendsto_exp_atTop.eventually hψ
@@ -89,6 +60,9 @@ theorem eventually_exists_prime_log_mem_Ioc_of_psiAP_error (A : ℕ) {w C : ℝ}
     eventually_gt_atTop ((2 * |C| + 1) / (1 - exp (-w)))] with U hL hR hP hU hlarge
   intro q a hq hsmall W hW
   simp only [Function.comp_apply, log_exp] at hL hR
+  -- On the common scale `exp (U + w) / U ^ (A + 1)`, the two endpoint errors cost `|C|`
+  -- each, and higher prime powers at the right endpoint cost `1`. The main-term gap covers
+  -- all three since `q.totient ≤ U ^ A` and `U * (1 - exp (-w)) > 2 * |C| + 1`.
   have hpow : U ^ (A + 1) ≤ (U + w) ^ (A + 1) := by gcongr; linarith
   have hsmall' : (q : ℝ) ≤ (U + w) ^ A := hsmall.trans (by gcongr; linarith)
   have hx : exp U ≤ exp (U + w) := exp_le_exp.mpr (by linarith)
