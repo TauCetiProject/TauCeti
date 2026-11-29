@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.TangentSpace.SplitSquareZero
 /-!
 # Integer powers on first-order points of group schemes
 
-For a group scheme over a field `K`, a point over the split square-zero extension `K ⊕ M`
+For a group scheme over a commutative ring `K`, a point over the split square-zero extension `K ⊕ M`
 reducing to the identity is a first-order point. Rescaling its square-zero coordinates by
 scalars gives an additive family for the group law. In particular, raising it to the
 `n`th power rescales its square-zero coordinates by `(n : K)`.
@@ -31,50 +31,51 @@ universe u
 
 noncomputable section
 
-variable {K M : Type u} [Field K]
+variable {K M : Type u} [CommRing K]
   [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M]
 
 variable {G : Over (Spec (.of K))} [GrpObj G]
 
-private lemma tangentTest_rescale_mul (x : tangentTest K M ⟶ G)
-    (hx : tangentTestReduction K M ≫ x = 1) (a b : K) :
-    (tangentTestMap (a • (LinearMap.id : M →ₗ[K] M)) ≫ x) *
-      (tangentTestMap (b • (LinearMap.id : M →ₗ[K] M)) ≫ x) =
-      tangentTestMap ((a + b) • (LinearMap.id : M →ₗ[K] M)) ≫ x := by
-  have hzero : tangentTestMap (0 : M →ₗ[K] M) ≫ x = 1 := by
-    rw [tangentTestMap_zero, Category.assoc, hx, MonObj.comp_one]
+/-- Adding two linear maps on square-zero coordinates corresponds to multiplying the induced
+first-order points at the identity. -/
+lemma tangentTestMap_comp_mul {N : Type u} [AddCommGroup N] [Module K N] [Module Kᵐᵒᵖ N]
+    [IsCentralScalar K N] (x : tangentTest K M ⟶ G)
+    (hx : tangentTestReduction K M ≫ x = 1) (a b : M →ₗ[K] N) :
+    (tangentTestMap a ≫ x) * (tangentTestMap b ≫ x) = tangentTestMap (a + b) ≫ x := by
   have hdiag :
       (tangentTestMap (LinearMap.inl K M M) ≫ x) *
         (tangentTestMap (LinearMap.inr K M M) ≫ x) =
       tangentTestMap ((LinearMap.id : M →ₗ[K] M).prod LinearMap.id) ≫ x := by
     apply tangentTest_hom_ext
-    · simp [MonObj.comp_mul, hzero]
-    · simp [MonObj.comp_mul, hzero]
-  let p := (a • (LinearMap.id : M →ₗ[K] M)).coprod (b • LinearMap.id)
-  have hp : p.comp ((LinearMap.id : M →ₗ[K] M).prod LinearMap.id) = (a + b) • LinearMap.id := by
+    · simp [MonObj.comp_mul, hx, MonObj.comp_one]
+    · simp [MonObj.comp_mul, hx, MonObj.comp_one]
+  let p := a.coprod b
+  have hp : p.comp ((LinearMap.id : M →ₗ[K] M).prod LinearMap.id) = a + b := by
     ext m
-    simp [p, add_smul]
+    simp [p]
   have h := congrArg (fun y ↦ tangentTestMap p ≫ y) hdiag
-  have hinl : p ∘ₗ LinearMap.inl K M M = a • LinearMap.id := LinearMap.coprod_inl _ _
-  have hinr : p ∘ₗ LinearMap.inr K M M = b • LinearMap.id := LinearMap.coprod_inr _ _
+  have hinl : p ∘ₗ LinearMap.inl K M M = a := LinearMap.coprod_inl _ _
+  have hinr : p ∘ₗ LinearMap.inr K M M = b := LinearMap.coprod_inr _ _
   simpa [MonObj.comp_mul, hp, hinl, hinr] using h
 
 /-- Raising a first-order point of a group scheme to an integer power rescales its square-zero
-coordinates by the image of that integer in the base field. -/
+coordinates by the image of that integer in the base ring. -/
 theorem zpow_tangentTest (x : tangentTest K M ⟶ G)
     (hx : tangentTestReduction K M ≫ x = 1) (n : ℤ) :
     x ^ n = tangentTestMap ((n : K) • (LinearMap.id : M →ₗ[K] M)) ≫ x := by
   let scale : Multiplicative K →* (tangentTest K M ⟶ G) :=
     { toFun := fun a ↦ tangentTestMap (a.toAdd • (LinearMap.id : M →ₗ[K] M)) ≫ x
-      map_one' := by simp [tangentTestMap_zero, Category.assoc, hx, MonObj.comp_one]
-      map_mul' := fun a b ↦ (tangentTest_rescale_mul x hx a.toAdd b.toAdd).symm }
+      map_one' := by simp [hx, MonObj.comp_one]
+      map_mul' := fun a b ↦ by
+        simpa [add_smul] using (tangentTestMap_comp_mul x hx
+          (a.toAdd • LinearMap.id) (b.toAdd • LinearMap.id)).symm }
   have hscale : scale (Multiplicative.ofAdd (1 : K)) = x := by
     dsimp [scale]
     simp
   rw [← hscale, ← map_zpow]
   simp [scale]
 
-/-- An integer that vanishes in the field kills every first-order point at the identity. -/
+/-- An integer that vanishes in the base ring kills every first-order point at the identity. -/
 theorem zpow_eq_one_of_tangentTestReduction_comp_eq_one (x : tangentTest K M ⟶ G)
     (hx : tangentTestReduction K M ≫ x = 1) {n : ℤ} (hn : (n : K) = 0) :
     x ^ n = 1 := by

@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 /-!
 # Nonconstant first-order lifts of rational points
 
-A rational point on a smooth scheme of positive relative dimension over a field has a
+A point on a smooth scheme of positive relative dimension over a local ring has a
 nonconstant lift over the dual numbers. Étale coordinates give such a lift by lifting an
 infinitesimal displacement in affine space through the chart. In particular, the first-order
 points at the identity of a positive-dimensional smooth group scheme detect more than its
@@ -34,9 +34,9 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- A rational point of a smooth scheme of positive relative dimension over `K` lifts to a
+/-- A `K`-point of a smooth scheme of positive relative dimension over a local ring `K` lifts to a
 `K`-point over the dual numbers distinct from its constant lift. -/
-theorem exists_ne_trivial_dualNumber_lift {K : Type u} [Field K] {X : Scheme.{u}}
+theorem exists_ne_trivial_dualNumber_lift {K : Type u} [CommRing K] [IsLocalRing K] {X : Scheme.{u}}
     (f : X ⟶ Spec (.of K)) {d : ℕ} [SmoothOfRelativeDimension d f] (hd : 0 < d)
     (e : Spec (.of K) ⟶ X) (he : e ≫ f = 𝟙 _) :
     ∃ x : Spec (.of (TrivSqZeroExt K K)) ⟶ X,
@@ -44,10 +44,12 @@ theorem exists_ne_trivial_dualNumber_lift {K : Type u} [Field K] {X : Scheme.{u}
       x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap K (TrivSqZeroExt K K))) ∧
       x ≠ Spec.map (CommRingCat.ofHom (algebraMap K (TrivSqZeroExt K K))) ≫ e := by
   obtain ⟨V, -, hV, g, hg, hgf⟩ := SmoothOfRelativeDimension.exists_etale_affineSpace d
-    (f := f) (e default)
+    (f := f) (e (IsLocalRing.closedPoint K))
+  have hpre : e ⁻¹ᵁ V = ⊤ := (IsLocalRing.closedPoint_mem_iff (e ⁻¹ᵁ V)).mp hV
   let eV := IsOpenImmersion.lift V.ι e (by
     rintro _ ⟨s, rfl⟩
-    rwa [Scheme.Opens.range_ι, Subsingleton.elim s default])
+    rw [Scheme.Opens.range_ι]
+    exact (e.mem_preimage).mp (hpre.symm ▸ trivial))
   have heV : eV ≫ V.ι = e := IsOpenImmersion.lift_fac _ _ _
   let coordinates (j : ULift.{u} (Fin d)) := (Scheme.ΓSpecIso (.of K)).hom
     ((eV ≫ g).appTop (AffineSpace.coord (Spec (.of K)) j))

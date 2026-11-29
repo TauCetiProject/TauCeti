@@ -7,18 +7,20 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Spectra of split square-zero extensions
 
-Linear maps act contravariantly on the spectra of split square-zero extensions. Over a field,
-maps out of the spectrum associated to a direct sum are determined by their restrictions to the
-two summands. This lets one compute the effect of group operations on first-order points.
+Linear maps act contravariantly on the spectra of split square-zero extensions. Maps out of the
+spectrum associated to a direct sum are determined by their restrictions to the two summands.
+This lets one compute the effect of group operations on first-order points.
 -/
 
 public section
 
-open AlgebraicGeometry CategoryTheory CartesianMonoidalCategory
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits CartesianMonoidalCategory
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -98,6 +100,7 @@ lemma tangentTestReduction_comp (f : M →ₗ[K] N) :
     DFunLike.congr_fun (TrivSqZeroExt.fstHom_comp_map f) a)
 
 /-- The zero linear map factors through the base of the split thickening. -/
+@[simp, reassoc]
 lemma tangentTestMap_zero :
     tangentTestMap (0 : M →ₗ[K] N) = toUnit (tangentTest K N) ≫ tangentTestReduction K M := by
   ext : 1
@@ -110,9 +113,9 @@ lemma tangentTestMap_zero :
   exact TrivSqZeroExt.ext (by simp [TrivSqZeroExt.algebraMap_eq_inl'])
     (by simp [TrivSqZeroExt.algebraMap_eq_inl'])
 
-section Field
+section Summands
 
-variable {k : Type u} [Field k] {L N : Type u}
+variable {k : Type u} [CommRing k] {L N : Type u}
   [AddCommGroup L] [Module k L] [Module kᵐᵒᵖ L] [IsCentralScalar k L]
   [AddCommGroup N] [Module k N] [Module kᵐᵒᵖ N] [IsCentralScalar k N]
 
@@ -125,54 +128,43 @@ lemma tangentTest_hom_ext {X : Over (Spec (.of k))}
     (hsnd : tangentTestMap (LinearMap.snd k L N) ≫ f =
       tangentTestMap (LinearMap.snd k L N) ≫ g) :
     f = g := by
-  let i : Spec (.of k) ⟶ (tangentTest k (L × N)).left :=
-    (tangentTestReduction k (L × N)).left
-  have hi : Function.Surjective i := (tangentTestReduction k (L × N)).left.surjective
-  have h₀ : i ≫ f.left = i ≫ g.left := by
-    have h := congrArg (fun h ↦ tangentTestReduction k L ≫ h) hfst
-    simp only [tangentTestReduction_comp_assoc] at h
-    exact congrArg Over.Hom.left h
-  let x := f.left (i (IsLocalRing.closedPoint k))
-  have hrange (a : (tangentTest k (L × N)).left) : f.left a = x ∧ g.left a = x := by
-    obtain ⟨b, rfl⟩ := hi a
-    rw [Subsingleton.elim b (IsLocalRing.closedPoint k)]
-    exact ⟨rfl, (congrArg (fun h : Spec (.of k) ⟶ X.left ↦ h (IsLocalRing.closedPoint k)) h₀).symm⟩
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    X.left.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
-  have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
-  let fU := IsOpenImmersion.lift hU.fromSpec f.left (by
-    rintro _ ⟨a, rfl⟩
-    simpa only [(hrange a).1, hU.range_fromSpec] using hxU)
-  let gU := IsOpenImmersion.lift hU.fromSpec g.left (by
-    rintro _ ⟨a, rfl⟩
-    simpa only [(hrange a).2, hU.range_fromSpec] using hxU)
-  have hf : fU ≫ hU.fromSpec = f.left := IsOpenImmersion.lift_fac ..
-  have hg : gU ≫ hU.fromSpec = g.left := IsOpenImmersion.lift_fac ..
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective fU
-  obtain ⟨ψ, hψ⟩ := Spec.map_surjective gU
-  have compare {Q : Type u} [AddCommGroup Q] [Module k Q] [Module kᵐᵒᵖ Q]
-      [IsCentralScalar k Q] (p : L × N →ₗ[k] Q)
-      (hp : tangentTestMap p ≫ f = tangentTestMap p ≫ g) :
-      φ ≫ CommRingCat.ofHom (TrivSqZeroExt.map p).toRingHom =
-        ψ ≫ CommRingCat.ofHom (TrivSqZeroExt.map p).toRingHom := by
-    apply Spec.map_injective
-    rw [Spec.map_comp, Spec.map_comp, hφ, hψ, ← cancel_mono hU.fromSpec, Category.assoc,
-      Category.assoc, hf, hg]
-    exact congrArg Over.Hom.left hp
-  have h₁ := compare _ hfst
-  have h₂ := compare _ hsnd
-  have he : φ = ψ := by
-    refine CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)
-    have h₁a := DFunLike.congr_fun (congrArg CommRingCat.Hom.hom h₁) a
-    have h₂a := DFunLike.congr_fun (congrArg CommRingCat.Hom.hom h₂) a
+  -- The disjoint union of the two summands maps epimorphically to the split thickening.
+  let p := (TrivSqZeroExt.map (LinearMap.fst k L N)).toRingHom
+  let q := (TrivSqZeroExt.map (LinearMap.snd k L N)).toRingHom
+  let π := Spec.map (CommRingCat.ofHom (p.prod q))
+  have hpq : Function.Injective (p.prod q) := by
+    intro a b h
     apply TrivSqZeroExt.ext
-    · simpa using congrArg TrivSqZeroExt.fst h₁a
-    · apply Prod.ext
-      · simpa using congrArg TrivSqZeroExt.snd h₁a
-      · simpa using congrArg TrivSqZeroExt.snd h₂a
-  exact Over.OverMorphism.ext (by rw [← hf, ← hg, ← hφ, ← hψ, he])
+    · simpa [p] using congrArg (fun z : TrivSqZeroExt k L × TrivSqZeroExt k N ↦ z.1.fst) h
+    · exact Prod.ext
+        (by simpa [p] using congrArg (fun z : TrivSqZeroExt k L × TrivSqZeroExt k N ↦ z.1.snd) h)
+        (by simpa [q] using congrArg (fun z : TrivSqZeroExt k L × TrivSqZeroExt k N ↦ z.2.snd) h)
+  have hleft : Spec.map (CommRingCat.ofHom (RingHom.fst _ _)) ≫ π =
+      (tangentTestMap (LinearMap.fst k L N)).left := by
+    rw [← Spec.map_comp, tangentTestMap_left]
+    rfl
+  have hright : Spec.map (CommRingCat.ofHom (RingHom.snd _ _)) ≫ π =
+      (tangentTestMap (LinearMap.snd k L N)).left := by
+    rw [← Spec.map_comp, tangentTestMap_left]
+    rfl
+  let i := (tangentTestReduction k L).left ≫
+    Spec.map (CommRingCat.ofHom (RingHom.fst (TrivSqZeroExt k L) (TrivSqZeroExt k N)))
+  have : Surjective (i ≫ π) := by
+    dsimp only [i]
+    rw [Category.assoc, hleft, ← Over.comp_left, tangentTestReduction_comp]
+    infer_instance
+  have : Surjective π := Surjective.of_comp i π
+  have : IsSchemeTheoreticallyDominant π := (isSchemeTheoreticallyDominant_SpecMap_iff _).2 hpq
+  have : Epi π := π.epi_of_surjective_of_app_injective π.app_injective
+  apply Over.OverMorphism.ext
+  rw [← cancel_epi π, ← cancel_epi (coprodSpec (TrivSqZeroExt k L) (TrivSqZeroExt k N))]
+  apply coprod.hom_ext
+  · simpa only [← Category.assoc, coprodSpec_inl, hleft, Over.comp_left] using
+      congrArg Over.Hom.left hfst
+  · simpa only [← Category.assoc, coprodSpec_inr, hright, Over.comp_left] using
+      congrArg Over.Hom.left hsnd
 
-end Field
+end Summands
 
 end
 
