@@ -87,30 +87,23 @@ theorem differential_pureCochain (n : ℕ) (a : Fin (n + 1) → S) (m : M) :
     simp [pureCochain, Fin.insertNth_zero', hslot, pow_succ, sub_eq_add_neg,
       tmul_sum, Finset.sum_neg_distrib]
 
+/-- With the base ring as coefficients, the Amitsur cochain is an indexed tensor power. -/
+def tensorPowerEquiv (n : ℕ) : cochain (R := R) S R n ≃ₗ[R] (⨂[R] _ : Fin (n + 1), S) :=
+  (indexedTensorEquiv (R := R) S R n).trans (TensorProduct.rid R _)
+
+/-- A scalar pure Amitsur cochain corresponds to the scalar multiple of its indexed tensor. -/
+@[simp]
+theorem tensorPowerEquiv_pureCochain (n : ℕ) (a : Fin (n + 1) → S) (r : R) :
+    tensorPowerEquiv (R := R) S n (pureCochain (R := R) S R n a r) =
+      r • PiTensorProduct.tprod R a := by
+  simp [tensorPowerEquiv]
+
 end Iterated
 
 section Commutative
 
 variable {R : Type u} [CommRing R] (S : Type v) (M : Type w) [CommRing S] [Algebra R S]
   [AddCommGroup M] [Module R M]
-
-private theorem insertUnit_tprod {n : ℕ} (j : Fin (n + 2)) (a : Fin (n + 1) → S) :
-    (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ S) j.succAbove)
-        (PiTensorProduct.tprod R a) =
-      PiTensorProduct.tprod R (j.insertNth 1 a) := by
-  rw [PiTensorProduct.fiberwiseMul_tprod_eq_tprod_prod]
-  congr 1
-  funext i
-  refine Fin.succAboveCases j ?_ (fun k ↦ ?_) i
-  · have he : (Finset.univ.filter fun k : Fin (n + 1) ↦ j.succAbove k = j) = ∅ :=
-      Finset.filter_eq_empty_iff.mpr fun k _ ↦ Fin.succAbove_ne _ _
-    rw [he, Finset.prod_empty, Fin.insertNth_apply_same]
-  · have he : (Finset.univ.filter fun l : Fin (n + 1) ↦ j.succAbove l = j.succAbove k) =
-        {k} := by
-      ext l
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      exact Fin.succAbove_right_injective.eq_iff
-    rw [he, Finset.prod_singleton, Fin.insertNth_apply_succAbove]
 
 /-- The alternating insertion differential on the indexed tensor powers with coefficients. -/
 def indexedDifferential (n : ℕ) :
@@ -152,14 +145,10 @@ theorem indexedTensorEquiv_differential (n : ℕ) (x : cochain (R := R) S M n) :
       exact congrArg (c • ·) <|
         (indexedTensorEquiv_pureCochain (R := R) S M (n + 1) (j.insertNth 1 a) m).trans
           ((LinearMap.rTensor_tmul M f.toLinearMap m (PiTensorProduct.tprod R a)).trans
-            (congrArg (fun y ↦ y ⊗ₜ[R] m) (insertUnit_tprod (R := R) S j a))).symm
+            (congrArg (fun y ↦ y ⊗ₜ[R] m) (PiTensorProduct.insertUnit_tprod (R := R) j a))).symm
     exact DFunLike.congr_fun ht z
   simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
     DFunLike.congr_fun h (e x)
-
-/-- With the base ring as coefficients, the Amitsur cochain is an indexed tensor power. -/
-def tensorPowerEquiv (n : ℕ) : cochain (R := R) S R n ≃ₗ[R] (⨂[R] _ : Fin (n + 1), S) :=
-  (indexedTensorEquiv (R := R) S R n).trans (TensorProduct.rid R _)
 
 /-- The unadorned power differential inserts a unit in each slot with alternating signs. -/
 def tensorPowerDifferential (n : ℕ) :
