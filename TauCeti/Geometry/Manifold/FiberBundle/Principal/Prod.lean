@@ -14,9 +14,12 @@ public import TauCeti.Topology.FiberBundle.Principal.Prod
 `TauCeti.PrincipalBundle.FiberProd.instContMDiffFiberBundle` gives the smooth bundle structure
 on the fibrewise product of two principal bundles. It uses `TauCeti.ContMDiffFiberBundle.prod`
 with the same distinguished fibre points as the principal product atlas. The product action
-is supplied by `TauCeti.PrincipalBundle.FiberProd.instPrincipalBundle`. With these fibre points
-as local `Zero` instances, `TauCeti.ManifoldTotalSpace.contMDiff_prod_iff` and
-`TauCeti.ManifoldTotalSpace.existsUnique_contMDiff_of_proj_eq` apply to the principal product.
+is supplied by `TauCeti.PrincipalBundle.FiberProd.instPrincipalBundle`.
+
+`TauCeti.PrincipalBundle.FiberProd.contMDiff_iff` detects smoothness by the two projections, and
+`TauCeti.PrincipalBundle.FiberProd.existsUnique_contMDiff_of_proj_eq` gives the unique smooth lift
+of two smooth maps with equal base projections. They use the corresponding results for general
+fibrewise products in `TauCeti.ManifoldTotalSpace`.
 -/
 
 public section
@@ -46,5 +49,38 @@ instance instContMDiffFiberBundle
   let : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
   let : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
   ContMDiffFiberBundle.prod
+
+variable {M EM HM : Type*} [TopologicalSpace M]
+  [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners 𝕜 EM HM} [ChartedSpace HM M]
+
+/-- A map into the charted total space of a principal fibre product is `C^n` if and only if
+both of its projections are `C^n`. No smoothness of the bundle transitions is required. -/
+theorem contMDiff_iff {f : M → TotalSpace (G × H) (FiberProd P Q)} :
+    ContMDiff IM (IB.prod (IG.prod IH)) n
+      (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) (f x)) ↔
+      ContMDiff IM (IB.prod IG) n
+        (fun x ↦ ManifoldTotalSpace.homeomorph G P ⟨(f x).proj, (f x).snd.fst⟩) ∧
+      ContMDiff IM (IB.prod IH) n
+        (fun x ↦ ManifoldTotalSpace.homeomorph H Q ⟨(f x).proj, (f x).snd.snd⟩) := by
+  let : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  let : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
+  exact ManifoldTotalSpace.contMDiff_prod_iff (E₁ := P) (E₂ := Q)
+
+/-- Two `C^n` maps to the charted total spaces of the factors with equal base projections have
+a unique `C^n` lift to the principal fibre product (Husemoller, *Fibre Bundles*, 3rd ed.,
+Chapter 4, §4). -/
+theorem existsUnique_contMDiff_of_proj_eq {p : M → TotalSpace G P} {q : M → TotalSpace H Q}
+    (hp : ContMDiff IM (IB.prod IG) n (fun x ↦ ManifoldTotalSpace.homeomorph G P (p x)))
+    (hq : ContMDiff IM (IB.prod IH) n (fun x ↦ ManifoldTotalSpace.homeomorph H Q (q x)))
+    (hproj : ∀ x, (p x).proj = (q x).proj) :
+    ∃! f : M → TotalSpace (G × H) (FiberProd P Q),
+      ContMDiff IM (IB.prod (IG.prod IH)) n
+        (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) (f x)) ∧
+      ∀ x, ((⟨(f x).proj, (f x).snd.fst⟩ : TotalSpace G P),
+        (⟨(f x).proj, (f x).snd.snd⟩ : TotalSpace H Q)) = (p x, q x) := by
+  let : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  let : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
+  exact ManifoldTotalSpace.existsUnique_contMDiff_of_proj_eq hp hq hproj
 
 end TauCeti.PrincipalBundle.FiberProd
