@@ -7,17 +7,19 @@ module
 
 public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Basic
 public import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Contractibility of the strong-coordinate Milnor join
 
-`TauCeti.MilnorTotalSpace.contractionToVertex` contracts the strong-coordinate join to
-the vertex at index zero. Move each coordinate to its successor in its own time interval,
-vacating the destination before the move begins. The resulting map is continuous by
-`TauCeti.MilnorTotalSpace.continuous_iff`. At the end of the shift the zeroth coordinate is
-empty, so `TauCeti.MilnorTotalSpace.coneAtFreshIndexHomotopy` gives the second half of the
-contraction. This applies to the universal bundle of Milnor (*Construction of universal bundles,
-II*, §§2–3).
+`TauCeti.MilnorTotalSpace.contractionToVertex` contracts the strong-coordinate join to the
+zeroth vertex at any chosen label. Thus for any nonempty label space, the join is contractible.
+For group labels this supplies contractibility of the total space of Milnor's universal bundle
+(*Construction of universal bundles, II*, §§2–3).
+
+The construction uses `unitInterval.dyadicArcParam`, the join's coordinate continuity criterion
+`TauCeti.MilnorTotalSpace.continuous_iff`, and
+`TauCeti.MilnorTotalSpace.coneAtFreshIndexHomotopy`.
 -/
 
 public section
@@ -30,48 +32,28 @@ namespace TauCeti.MilnorTotalSpace
 
 variable {G : Type*}
 
-private def moved (i : ℕ) (t : I) : I := Set.projIcc 0 1 zero_le_one
-  ((2 : ℝ) ^ (i + 1) * (t : ℝ) - 1)
-
-private theorem continuous_moved (i : ℕ) : Continuous (fun t ↦ (moved i t : ℝ)) :=
-  continuous_subtypeVal.comp (continuous_projIcc.comp (by fun_prop))
-
-private theorem moved_succ_eq_one {i : ℕ} {t : I} (h : 0 < (moved i t : ℝ)) :
-    moved (i + 1) t = 1 := by
-  simp only [moved, Set.coe_projIcc, lt_max_iff, lt_irrefl, false_or, lt_min_iff, sub_pos] at h
-  rw [moved, projIcc_eq_one, pow_succ, mul_right_comm]
-  linarith [h.2]
-
-private theorem moved_zero (i : ℕ) : moved i 0 = 0 := by
-  simp only [moved, projIcc_eq_zero, Set.Icc.coe_zero, mul_zero, sub_nonpos, zero_le_one]
-
-private theorem moved_one (i : ℕ) : moved i 1 = 1 := by
-  rw [moved, projIcc_eq_one, Set.Icc.coe_one, mul_one, pow_succ]
-  have h : 1 ≤ (2 : ℝ) ^ i := one_le_pow₀ (by norm_num)
-  linarith
-
 private def kept (z : I × MilnorTotalSpace G) (i : ℕ) : ℝ :=
-  (1 - (moved i z.1 : ℝ)) * weight i z.2
+  (1 - (dyadicArcParam i z.1 : ℝ)) * weight i z.2
 
 private def incoming (z : I × MilnorTotalSpace G) : ℕ → ℝ
   | 0 => 0
-  | i + 1 => (moved i z.1 : ℝ) * weight i z.2
+  | i + 1 => (dyadicArcParam i z.1 : ℝ) * weight i z.2
 
 private theorem kept_nonneg (z : I × MilnorTotalSpace G) (i : ℕ) : 0 ≤ kept z i :=
-  mul_nonneg (one_sub_nonneg (moved i z.1)) (weight_nonneg i z.2)
+  mul_nonneg (one_sub_nonneg (dyadicArcParam i z.1)) (weight_nonneg i z.2)
 
 private theorem incoming_nonneg (z : I × MilnorTotalSpace G) (i : ℕ) : 0 ≤ incoming z i := by
   cases i with
   | zero => exact le_rfl
-  | succ i => exact mul_nonneg (unitInterval.nonneg (moved i z.1)) (weight_nonneg i z.2)
+  | succ i => exact mul_nonneg (unitInterval.nonneg (dyadicArcParam i z.1)) (weight_nonneg i z.2)
 
 private theorem kept_eq_zero_of_incoming_pos {z : I × MilnorTotalSpace G} {i : ℕ}
     (h : 0 < incoming z i) : kept z i = 0 := by
   cases i with
   | zero => exact (lt_irrefl 0 h).elim
   | succ i =>
-    simp only [kept, moved_succ_eq_one (pos_of_mul_pos_left h (weight_nonneg i z.2)),
-      Set.Icc.coe_one, sub_self, zero_mul]
+    have hi := dyadicArcParam_succ_eq_one_of_pos (pos_of_mul_pos_left h (weight_nonneg i z.2))
+    simp only [kept, hi, Set.Icc.coe_one, sub_self, zero_mul]
 
 private theorem sum_range_kept_add_incoming (z : I × MilnorTotalSpace G) {N : ℕ}
     (hN : ∀ i, N ≤ i → weight i z.2 = 0) :
@@ -120,15 +102,15 @@ private theorem label_shiftPoint {z : I × MilnorTotalSpace G} {i : ℕ}
 variable [TopologicalSpace G]
 
 private theorem continuous_shiftPoint : Continuous (shiftPoint : I × MilnorTotalSpace G → _) := by
+  have ht (i : ℕ) : Continuous (fun z : I × MilnorTotalSpace G ↦ (dyadicArcParam i z.1 : ℝ)) :=
+    continuous_subtypeVal.comp ((continuous_dyadicArcParam i).comp continuous_fst)
   have hc (i : ℕ) : Continuous (fun z : I × MilnorTotalSpace G ↦ kept z i) := by
-    exact (continuous_const.sub ((continuous_moved i).comp continuous_fst)).mul
-      ((continuous_weight i).comp continuous_snd)
+    exact (continuous_const.sub (ht i)).mul ((continuous_weight i).comp continuous_snd)
   have hd (i : ℕ) : Continuous (fun z : I × MilnorTotalSpace G ↦ incoming z i) := by
     cases i with
     | zero => exact continuous_const
     | succ i =>
-      exact ((continuous_moved i).comp continuous_fst).mul
-        ((continuous_weight i (G := G)).comp continuous_snd)
+      exact (ht i).mul ((continuous_weight i).comp continuous_snd)
   refine continuous_iff.mpr ⟨fun i ↦ ?_, fun i ↦ ?_⟩
   · simp only [weight_shiftPoint]
     exact (hc i).add (hd i)
@@ -136,7 +118,7 @@ private theorem continuous_shiftPoint : Continuous (shiftPoint : I × MilnorTota
       {z | 0 < kept z i} := by
     refine ((continuousOn_label i).comp continuous_snd.continuousOn
       (fun z hz ↦ mem_coordSet_iff.mpr (pos_of_mul_pos_right hz
-        (one_sub_nonneg (moved i z.1))))).congr fun z hz ↦ ?_
+        (one_sub_nonneg (dyadicArcParam i z.1))))).congr fun z hz ↦ ?_
     have hz' : 0 < kept z i := hz
     have hn : ¬ 0 < incoming z i := fun h ↦ hz'.ne' (kept_eq_zero_of_incoming_pos h)
     have hp : 0 < weight i (shiftPoint z) :=
@@ -151,7 +133,7 @@ private theorem continuous_shiftPoint : Continuous (shiftPoint : I × MilnorTota
     | succ i =>
       refine ((continuousOn_label i).comp continuous_snd.continuousOn
         (fun z hz ↦ mem_coordSet_iff.mpr (pos_of_mul_pos_right hz
-          (unitInterval.nonneg (moved i z.1))))).congr fun z hz ↦ ?_
+          (unitInterval.nonneg (dyadicArcParam i z.1))))).congr fun z hz ↦ ?_
       have hz' : 0 < incoming z (i + 1) := hz
       have hp : 0 < weight (i + 1) (shiftPoint z) :=
         (weight_shiftPoint z _).symm ▸ add_pos_of_nonneg_of_pos (kept_nonneg z _) hz'
@@ -177,17 +159,19 @@ def contractionToVertex (a : G) :
       (continuous_const.prodMk continuous_id)⟩
   have hf (p : MilnorTotalSpace G) : weight 0 (f p) = 0 := by
     have h : weight 0 (shiftPoint (1, p)) = 0 := by
-      simp only [weight_shiftPoint, kept, moved_one, Set.Icc.coe_one, sub_self, zero_mul,
+      simp only [weight_shiftPoint, kept, dyadicArcParam_one, Set.Icc.coe_one, sub_self, zero_mul,
         incoming, add_zero]
     exact h
   have hzero (p : MilnorTotalSpace G) : shiftPoint (0, p) = p := by
     have hw (i : ℕ) : weight i (shiftPoint (0, p)) = weight i p := by
-      cases i <;> simp only [weight_shiftPoint, kept, moved_zero, Set.Icc.coe_zero, sub_zero,
-        one_mul, incoming, zero_mul, add_zero]
+      cases i <;>
+        simp only [weight_shiftPoint, kept, dyadicArcParam_zero, Set.Icc.coe_zero, sub_zero,
+          one_mul, incoming, zero_mul, add_zero]
     exact ext_coord hw fun i hi ↦ by
       rw [label_shiftPoint (mem_coordSet_iff.mp hi), shiftLabel]
-      cases i <;> simp only [incoming, moved_zero, Set.Icc.coe_zero, zero_mul, lt_self_iff_false,
-        ite_false]
+      cases i <;>
+        simp only [incoming, dyadicArcParam_zero, Set.Icc.coe_zero, zero_mul, lt_self_iff_false,
+          ite_false]
   ContinuousMap.Homotopy.trans ⟨⟨shiftPoint, continuous_shiftPoint⟩, hzero, fun _ ↦ rfl⟩
     (coneAtFreshIndexHomotopy 0 a f hf)
 
