@@ -54,8 +54,8 @@ variable (R : CommRingCat.{u}) [IsDomain R] [IsDiscreteValuationRing R]
 theorem subsingleton_supportedModuleH_zero_of_isDiscreteValuationRing :
     Subsingleton ((modulesSpecToSheaf.obj (tilde (.of R R))).supportedModuleH
       (Spec.zeroLocusClosed (R := R) (IsLocalRing.maximalIdeal R : Set R)) ⊤ 0) := by
-  have := ModuleCat.subsingleton_of_isZero
-    (localCohomology.isZero_obj_maximalIdeal_zero_of_isDiscreteValuationRing R)
+  have := ModuleCat.subsingleton_of_isZero (localCohomology.isZero_obj_zero_of_ne_bot
+    (IsLocalRing.maximalIdeal R) (.of R R) (IsDiscreteValuationRing.not_a_field R))
   exact (supportedModuleHTopTildeLinearEquivLocalCohomology (R := R)
     (IsLocalRing.maximalIdeal R) (.of R R) 0).subsingleton
 
@@ -67,6 +67,19 @@ def supportedModuleHOneLinearEquivQuotientFractionRing :
       K ⧸ LinearMap.range (Algebra.linearMap R K) :=
   (supportedModuleHTopTildeLinearEquivLocalCohomology (R := R) (IsLocalRing.maximalIdeal R)
     (.of R R) 1).trans (localCohomology.maximalIdealOneObjLinearEquivQuotientFractionRing R K)
+
+/-- `supportedModuleHOneLinearEquivQuotientFractionRing` sends a class `x` to its image under
+`supportedModuleHTopTildeLinearEquivLocalCohomology` followed by
+`localCohomology.maximalIdealOneObjLinearEquivQuotientFractionRing`. -/
+@[simp]
+lemma supportedModuleHOneLinearEquivQuotientFractionRing_apply
+    (x : (modulesSpecToSheaf.obj (tilde (.of R R))).supportedModuleH
+      (Spec.zeroLocusClosed (R := R) (IsLocalRing.maximalIdeal R : Set R)) ⊤ 1) :
+    supportedModuleHOneLinearEquivQuotientFractionRing R K x =
+      localCohomology.maximalIdealOneObjLinearEquivQuotientFractionRing R K
+        (supportedModuleHTopTildeLinearEquivLocalCohomology (R := R) (IsLocalRing.maximalIdeal R)
+          (.of R R) 1 x) :=
+  (rfl)
 
 /-- Over a discrete valuation ring `(R, 𝔪)`, `H^{n+2}_{V(𝔪)}(Spec R, 𝒪_{Spec R}) = 0`. -/
 theorem subsingleton_supportedModuleH_add_two_of_isDiscreteValuationRing (n : ℕ) :

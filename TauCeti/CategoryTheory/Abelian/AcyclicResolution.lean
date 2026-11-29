@@ -504,8 +504,7 @@ lemma toRightDerivedZero_app_comp_compRightDerivedIsoOfResolution_hom (W : C₀)
   rw [← cancel_mono (HomologicalComplex.iCycles _ 0)]
   simp only [liftCycles_comp_cyclesMap, liftCycles_i, Category.assoc,
     InjectiveResolution.toRightDerivedZero'_comp_iCycles]
-  rw [show (fromSingle₀Equiv ((H.mapHomologicalComplex _).obj I.cocomplex) (H.obj W)
-    (I.mapι H)).val = H.map (I.ι.f 0) by simp [fromSingle₀Equiv]]
+  rw [CochainComplex.fromSingle₀Equiv_apply_coe, InjectiveResolution.mapι_f_zero]
   exact e.hom.naturality (I.ι.f 0)
 
 end CategoryTheory.Functor

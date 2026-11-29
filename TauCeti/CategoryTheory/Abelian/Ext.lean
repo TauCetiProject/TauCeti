@@ -24,6 +24,7 @@ itself (`CategoryTheory.Functor.leftDerivedZeroIsoSelf`).
 * `CategoryTheory.extZeroIso`: the isomorphism `Ext⁰(X, Y) ≅ Hom(X, Y)`, whose inverse is the
   canonical comparison `CategoryTheory.Functor.fromLeftDerivedZero`
   (`CategoryTheory.extZeroIso_inv`).
+* `CategoryTheory.extZeroNatIso`: the bifunctor isomorphism `Ext k C 0 ≅ linearCoyoneda k C`.
 * `CategoryTheory.extZeroIso_hom_naturality_left` and
   `CategoryTheory.extZeroIso_hom_naturality_right`: it is natural in both variables.
 -/
@@ -87,5 +88,29 @@ theorem extZeroIso_hom_naturality_right (X : C) {Y Y' : C} (g : Y ⟶ Y') :
     congrArg Quiver.Hom.unop (NatTrans.congr_app
       (NatTrans.leftDerived_zero_comp_fromLeftDerivedZero ((linearYoneda k C).map g).rightOp) X)
   exact (Iso.eq_comp_inv _).mp (((Iso.inv_comp_eq _).mp h).trans (Category.assoc _ _ _).symm)
+
+/-- The bifunctorial identification `Ext k C 0 ≅ linearCoyoneda k C` in degree zero. -/
+noncomputable def extZeroNatIso (k : Type w) (C : Type u) [Category.{v} C] [Abelian C]
+    [EnoughProjectives C] [Ring k] [Linear k C] :
+    Ext k C 0 ≅ linearCoyoneda k C :=
+  NatIso.ofComponents
+    (fun X ↦ NatIso.ofComponents (fun Y ↦ extZeroIso X.unop Y)
+      fun g ↦ extZeroIso_hom_naturality_right X.unop g)
+    fun f ↦ by
+      ext Y x
+      exact ConcreteCategory.congr_hom (extZeroIso_hom_naturality_left f.unop Y) x
+
+/-- On each object pair `(op X, Y)`, the forward map of `extZeroNatIso` is
+`(extZeroIso X Y).hom`. -/
+@[simp]
+lemma extZeroNatIso_hom_app_app (X : Cᵒᵖ) (Y : C) :
+    ((extZeroNatIso k C).hom.app X).app Y = (extZeroIso X.unop Y).hom :=
+  (rfl)
+
+/-- On each object pair `(op X, Y)`, the inverse of `extZeroNatIso` is `(extZeroIso X Y).inv`. -/
+@[simp]
+lemma extZeroNatIso_inv_app_app (X : Cᵒᵖ) (Y : C) :
+    ((extZeroNatIso k C).inv.app X).app Y = (extZeroIso X.unop Y).inv :=
+  (rfl)
 
 end CategoryTheory

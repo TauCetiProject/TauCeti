@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Abelian.Injective.Ext
 public import Mathlib.CategoryTheory.Linear.Yoneda
 public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Computing Ext from injective resolutions
@@ -64,62 +63,29 @@ abbrev linearCoyonedaComplex (k : Type*) [Ring k] [Linear k C] (X : C) :=
 
 variable {k : Type*} [Ring k] [Linear k C]
 
-/-- The Ext class of a cocycle in the covariant Hom complex of an injective resolution. -/
-private noncomputable def linearCoyonedaCycleExt (n : ℕ) :
-    LinearMap.ker ((R.linearCoyonedaComplex k X).d n (n + 1)).hom →ₗ[k] Ext.{w} X Y n where
-  toFun z := R.extMk z.val (n + 1) rfl z.property
-  map_add' z z' := (R.add_extMk z.val z'.val (n + 1) rfl z.property z'.property).symm
-  map_smul' c z := (R.smul_extMk c z.val (n + 1) rfl z.property).symm
-
-private lemma linearCoyonedaCycleExt_apply (n : ℕ)
-    (z : LinearMap.ker ((R.linearCoyonedaComplex k X).d n (n + 1)).hom) :
-    R.linearCoyonedaCycleExt n z = R.extMk z.val (n + 1) rfl z.property :=
+omit [HasExt C] in
+/-- The differential of `Hom(X, I)` is postcomposition with the differential of `I`. -/
+lemma linearCoyonedaComplex_d_apply (i j : ℕ) (f : (R.linearCoyonedaComplex k X).X i) :
+    (R.linearCoyonedaComplex k X).d i j f = f ≫ R.cocomplex.d i j :=
   (rfl)
-
-/-- Every Ext class is represented by a cocycle of the linear covariant Hom complex. -/
-private lemma linearCoyonedaCycleExt_surjective (n : ℕ) :
-    Function.Surjective (R.linearCoyonedaCycleExt (k := k) (X := X) n) := by
-  intro α
-  obtain ⟨f, hf, hα⟩ := R.extMk_surjective α (n + 1) rfl
-  exact ⟨⟨f, hf⟩, hα⟩
-
-/-- The Ext class and the native homology class of a Hom cocycle vanish together. -/
-private lemma linearCoyonedaCycleExt_eq_zero_iff (n : ℕ)
-    (z : LinearMap.ker ((R.linearCoyonedaComplex k X).d n (n + 1)).hom) :
-    R.linearCoyonedaCycleExt n z = 0 ↔
-      (R.linearCoyonedaComplex k X).moduleCatKerHomologyClass
-        (n := n) (m := n + 1) (by simp) z = 0 := by
-  rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass,
-    linearCoyonedaCycleExt_apply,
-    (R.linearCoyonedaComplex k X).moduleCatHomologyClass_eq_zero_iff
-      (by simp) (Submodule.subtype _) (fun z ↦ z.property) rfl z]
-  cases n with
-  | zero =>
-    have h := R.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
-    rw [CochainComplex.prev_nat_zero]
-    rw [(R.linearCoyonedaComplex k X).shape 0 0 (by simp)]
-    refine h.trans ?_
-    simp only [ModuleCat.hom_zero, LinearMap.zero_apply, exists_const, Submodule.subtype_apply]
-    exact eq_comm
-  | succ n =>
-    rw [CochainComplex.prev_nat_succ]
-    exact R.extMk_eq_zero_iff z.val (n + 1 + 1) rfl z.property n rfl
 
 /-- The cohomology of `Hom(X, I)` for an injective resolution `I` of `Y` is `Extⁿ(X,Y)`,
 linearly over any ring making the category linear. -/
 noncomputable def homologyLinearCoyonedaEquiv (n : ℕ) :
     (R.linearCoyonedaComplex k X).homology n ≃ₗ[k] Ext.{w} X Y n :=
-  LinearMap.equivOfSurjectiveOfKerEq
-    ((R.linearCoyonedaComplex k X).moduleCatKerHomologyClass (n := n) (m := n + 1) (by simp))
-    (R.linearCoyonedaCycleExt (k := k) (X := X) n)
-    (by
-      rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass]
-      exact (R.linearCoyonedaComplex k X).moduleCatHomologyClass_surjective
-        (by simp) (Submodule.subtype _) (fun z ↦ z.property) (fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩))
-    (R.linearCoyonedaCycleExt_surjective n)
-    (by
-      ext z
-      exact (R.linearCoyonedaCycleExt_eq_zero_iff n z).symm)
+  (R.linearCoyonedaComplex k X).homologyLinearEquivOfSurjective (n := n) (m := n + 1) (by simp)
+    (p := (ComplexShape.up ℕ).prev n) rfl
+    { toFun := fun z ↦ R.extMk z.val (n + 1) rfl z.property
+      map_add' := fun z z' ↦ (R.add_extMk z.val z'.val (n + 1) rfl z.property z'.property).symm
+      map_smul' := fun c z ↦ (R.smul_extMk c z.val (n + 1) rfl z.property).symm }
+    (fun α ↦ let ⟨f, hf, hα⟩ := R.extMk_surjective α (n + 1) rfl; ⟨⟨f, hf⟩, hα⟩)
+    (fun z ↦ by
+      rcases n with _ | n
+      · rw [CochainComplex.prev_nat_zero, (R.linearCoyonedaComplex k X).shape 0 0 (by simp),
+          ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
+        exact R.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
+      · rw [CochainComplex.prev_nat_succ]
+        exact R.extMk_eq_zero_iff z.val (n + 1 + 1) rfl z.property n rfl)
 
 /-- The equivalence is characterized by sending a cocycle's homology class to `extMk`. -/
 -- Rewrite before mapping a complex simplifies the type of the cocycle.
@@ -129,9 +95,10 @@ lemma homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass (n : ℕ)
     R.homologyLinearCoyonedaEquiv n
         ((R.linearCoyonedaComplex k X).moduleCatKerHomologyClass
           (n := n) (m := n + 1) (by simp) z) =
-      R.extMk z.val (n + 1) rfl z.property :=
-  (LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ z).trans
-    (linearCoyonedaCycleExt_apply R n z)
+      R.extMk z.val (n + 1) rfl z.property := by
+  -- `erw` identifies `(R.linearCoyonedaComplex k X).X n` with `X ⟶ R.cocomplex.X n`.
+  erw [homologyLinearCoyonedaEquiv,
+    HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass]; rfl
 
 /-- Computing Ext by injective resolutions commutes with a morphism of resolutions. -/
 lemma homologyLinearCoyonedaEquiv_naturality {Y' : C} (R' : InjectiveResolution Y')
@@ -141,10 +108,8 @@ lemma homologyLinearCoyonedaEquiv_naturality {Y' : C} (R' : InjectiveResolution 
         (HomologicalComplex.homologyMap
           ((((linearCoyoneda k C).obj (Opposite.op X)).mapHomologicalComplex _).map φ.hom) n x) =
       (R.homologyLinearCoyonedaEquiv n x).comp (Ext.mk₀ g) (add_zero n) := by
-  obtain ⟨y, rfl⟩ := (R.linearCoyonedaComplex k X).moduleCat_homologyπ_surjective n x
-  rw [← (R.linearCoyonedaComplex k X).moduleCatKerHomologyClass_moduleCatCyclesToKer
-    (m := n + 1) (by simp) y]
-  let z := (R.linearCoyonedaComplex k X).moduleCatCyclesToKer n (n + 1) y
+  obtain ⟨z, rfl⟩ := (R.linearCoyonedaComplex k X).moduleCatKerHomologyClass_surjective
+    (n := n) (m := n + 1) (by simp) x
   rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
     homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass,
     homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass]
@@ -159,10 +124,8 @@ lemma homologyLinearCoyonedaEquiv_naturality_left {X' : C} (g : X' ⟶ X) (n : �
           ((NatTrans.mapHomologicalComplex ((linearCoyoneda k C).map g.op) _).app
             R.cocomplex) n x) =
       (Ext.mk₀ g).comp (R.homologyLinearCoyonedaEquiv n x) (zero_add n) := by
-  obtain ⟨y, rfl⟩ := (R.linearCoyonedaComplex k X).moduleCat_homologyπ_surjective n x
-  rw [← (R.linearCoyonedaComplex k X).moduleCatKerHomologyClass_moduleCatCyclesToKer
-    (m := n + 1) (by simp) y]
-  let z := (R.linearCoyonedaComplex k X).moduleCatCyclesToKer n (n + 1) y
+  obtain ⟨z, rfl⟩ := (R.linearCoyonedaComplex k X).moduleCatKerHomologyClass_surjective
+    (n := n) (m := n + 1) (by simp) x
   rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
     homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass,
     homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass]
@@ -259,25 +222,22 @@ lemma toRightDerivedZero_app_comp_rightDerivedLinearCoyonedaIsoExt_hom_app (Y : 
   let R := injectiveResolution Y; let F := (linearCoyoneda k C).obj (Opposite.op X)
   let K := R.linearCoyonedaComplex k X
   rw [rightDerivedLinearCoyonedaIsoExt_hom_app, R.toRightDerivedZero_eq F]
+  -- `erw` identifies `homologyFunctor.obj` with `ModuleCat.of` in `ModuleCat.ofHom`.
+  erw [Category.assoc, Category.assoc, Iso.inv_hom_id_assoc,
+    ← Category.assoc (R.toRightDerivedZero' F)]
   ext f
   let f₀ : X ⟶ Y := f
-  let e := R.isoRightDerivedObj F 0
-  -- `erw` identifies `homologyFunctor.obj` with native homology in the domain of `e.hom`.
-  change R.homologyLinearCoyonedaEquiv (k := k) (X := X) 0
-      (e.hom (e.inv ((R.toRightDerivedZero' F ≫ (CochainComplex.isoHomologyπ₀ _).hom) f))) = _
-  erw [Iso.inv_hom_id_apply]
   have hcyc : (K.moduleCatCyclesToKer 0 1 (R.toRightDerivedZero' F f)).val = f₀ ≫ R.ι.f 0 := by
     rw [HomologicalComplex.coe_moduleCatCyclesToKer]
     erw [← ModuleCat.comp_apply, InjectiveResolution.toRightDerivedZero'_comp_iCycles]; rfl
   have hker : (K.d 0 1).hom (f₀ ≫ R.ι.f 0) = 0 := by
-    change (f₀ ≫ R.ι.f 0) ≫ R.cocomplex.d 0 1 = 0
-    rw [Category.assoc, R.ι.comm 0 1]; simp
+    erw [R.linearCoyonedaComplex_d_apply, Category.assoc, R.ι.comm 0 1]; simp; rfl
   have hz : (R.toRightDerivedZero' F ≫ (CochainComplex.isoHomologyπ₀ _).hom) f =
       K.moduleCatKerHomologyClass (n := 0) (m := 1) (by simp) ⟨f₀ ≫ R.ι.f 0, hker⟩ := by
     erw [ModuleCat.comp_apply,
       ← K.moduleCatKerHomologyClass_moduleCatCyclesToKer (m := 1) (by simp)]
     exact congrArg _ (Subtype.ext hcyc)
-  erw [hz, R.homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass]
+  erw [ModuleCat.comp_apply, hz, R.homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass]
   exact R.extMk_comp_ι_f_zero f₀
 
 /-- The derived Hom-to-Ext comparison is natural in the contravariant Hom argument. -/
@@ -290,16 +250,9 @@ lemma rightDerivedLinearCoyonedaIsoExt_hom_naturality_left {X' : C} (g : X' ⟶ 
   refine NatTrans.ext (funext fun Y ↦ ?_)
   rw [NatTrans.comp_app, NatTrans.comp_app, (injectiveResolution Y).rightDerived_app_eq,
     rightDerivedLinearCoyonedaIsoExt_hom_app, rightDerivedLinearCoyonedaIsoExt_hom_app]
+  -- `erw` identifies `homologyFunctor.obj` with `ModuleCat.of` in the domain of `ModuleCat.ofHom`.
+  erw [Category.assoc, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
   ext x
-  let e := (injectiveResolution Y).isoRightDerivedObj ((linearCoyoneda k C).obj (.op X')) n
-  change (injectiveResolution Y).homologyLinearCoyonedaEquiv n
-      (e.hom (e.inv (HomologicalComplex.homologyMap
-        ((NatTrans.mapHomologicalComplex ((linearCoyoneda k C).map g.op) _).app
-          (injectiveResolution Y).cocomplex) n
-        (((injectiveResolution Y).isoRightDerivedObj
-          ((linearCoyoneda k C).obj (Opposite.op X)) n).hom x)))) = _
-  -- `erw` identifies `homologyFunctor.obj` with native homology in the argument of `homologyMap`.
-  erw [Iso.inv_hom_id_apply]
   exact (injectiveResolution Y).homologyLinearCoyonedaEquiv_naturality_left g n _
 
 end CategoryTheory

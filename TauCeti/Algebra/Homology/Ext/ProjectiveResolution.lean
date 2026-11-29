@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Ext
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Opposite
-import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Computing `Ext` from projective resolutions
@@ -227,50 +226,23 @@ lemma extMk_eq_zero_iff_eq_zero (f : P.complex.X 0 ⟶ Y) (m : ℕ) (hm : 0 + 1 
 
 variable {k : Type t} [Ring k] [Linear k C]
 
-/-- The `Ext` class of a cocycle in the contravariant `Hom` complex of a projective resolution. -/
-private noncomputable def linearYonedaCycleExt (n : ℕ) :
-    LinearMap.ker ((P.complex.linearYonedaObj k Y).d n (n + 1)).hom →ₗ[k] Ext.{w} X Y n where
-  toFun z := P.extMk z.val (n + 1) rfl z.property
-  map_add' z z' := (P.add_extMk z.val z'.val (n + 1) rfl z.property z'.property).symm
-  map_smul' c z := (P.smul_extMk c z.val (n + 1) rfl z.property).symm
-
-/-- Every `Ext` class is represented by a cocycle of the contravariant `Hom` complex. -/
-private lemma linearYonedaCycleExt_surjective (n : ℕ) :
-    Function.Surjective (P.linearYonedaCycleExt (k := k) (Y := Y) n) := fun α ↦
-  let ⟨f, hf, hα⟩ := P.extMk_surjective α (n + 1) rfl; ⟨⟨f, hf⟩, hα⟩
-
-/-- The `Ext` class and the native homology class of a contravariant `Hom` cocycle vanish
-together. -/
-private lemma linearYonedaCycleExt_eq_zero_iff (n : ℕ)
-    (z : LinearMap.ker ((P.complex.linearYonedaObj k Y).d n (n + 1)).hom) :
-    P.linearYonedaCycleExt n z = 0 ↔
-      (P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass
-        (n := n) (m := n + 1) (by simp) z = 0 := by
-  rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass,
-    (P.complex.linearYonedaObj k Y).moduleCatHomologyClass_eq_zero_iff
-      (by simp) (Submodule.subtype _) (fun z ↦ z.property) rfl z]
-  rcases n with _ | n
-  · have h := P.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
-    rw [CochainComplex.prev_nat_zero, (P.complex.linearYonedaObj k Y).shape 0 0 (by simp)]
-    refine h.trans ?_
-    simp only [ModuleCat.hom_zero, LinearMap.zero_apply, exists_const, Submodule.subtype_apply]
-    exact eq_comm
-  · rw [CochainComplex.prev_nat_succ]
-    exact P.extMk_eq_zero_iff z.val (n + 1 + 1) rfl z.property n rfl
-
 /-- The cohomology of `Hom(P, Y)` for a projective resolution `P` of `X` is `Abelian.Ext X Y n`,
 `k`-linearly over any ring `k` making `C` linear. -/
 noncomputable def homologyLinearYonedaEquiv (n : ℕ) :
     (P.complex.linearYonedaObj k Y).homology n ≃ₗ[k] Ext.{w} X Y n :=
-  LinearMap.equivOfSurjectiveOfKerEq
-    ((P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass (n := n) (m := n + 1) (by simp))
-    (P.linearYonedaCycleExt (k := k) (Y := Y) n)
-    (by
-      rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass]
-      exact (P.complex.linearYonedaObj k Y).moduleCatHomologyClass_surjective
-        (by simp) (Submodule.subtype _) (fun z ↦ z.property) (fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩))
-    (P.linearYonedaCycleExt_surjective n)
-    (by ext z; exact (P.linearYonedaCycleExt_eq_zero_iff n z).symm)
+  (P.complex.linearYonedaObj k Y).homologyLinearEquivOfSurjective (n := n) (m := n + 1) (by simp)
+    (p := (ComplexShape.up ℕ).prev n) rfl
+    { toFun := fun z ↦ P.extMk z.val (n + 1) rfl z.property
+      map_add' := fun z z' ↦ (P.add_extMk z.val z'.val (n + 1) rfl z.property z'.property).symm
+      map_smul' := fun c z ↦ (P.smul_extMk c z.val (n + 1) rfl z.property).symm }
+    (fun α ↦ let ⟨f, hf, hα⟩ := P.extMk_surjective α (n + 1) rfl; ⟨⟨f, hf⟩, hα⟩)
+    (fun z ↦ by
+      rcases n with _ | n
+      · rw [CochainComplex.prev_nat_zero, (P.complex.linearYonedaObj k Y).shape 0 0 (by simp),
+          ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
+        exact P.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
+      · rw [CochainComplex.prev_nat_succ]
+        exact P.extMk_eq_zero_iff z.val (n + 1 + 1) rfl z.property n rfl)
 
 /-- `homologyLinearYonedaEquiv` sends the homology class of a cocycle to `extMk`. -/
 @[simp↓]
@@ -279,8 +251,10 @@ lemma homologyLinearYonedaEquiv_moduleCatKerHomologyClass (n : ℕ)
     P.homologyLinearYonedaEquiv n
         ((P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass
           (n := n) (m := n + 1) (by simp) z) =
-      P.extMk z.val (n + 1) rfl z.property :=
-  LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ z
+      P.extMk z.val (n + 1) rfl z.property := by
+  -- `erw` identifies `(P.complex.linearYonedaObj k Y).X n` with `P.complex.X n ⟶ Y`.
+  erw [homologyLinearYonedaEquiv,
+    HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass]; rfl
 
 /-- `ProjectiveResolution.extMk` depends only on the underlying cocycle morphism. -/
 private lemma extMk_congr {n : ℕ} {f f' : P.complex.X n ⟶ Y} (h : f = f') (m : ℕ)
@@ -297,15 +271,12 @@ lemma homologyLinearYonedaEquiv_naturality {X' : C} (P' : ProjectiveResolution X
           (K := P.complex.linearYonedaObj k Y) (L := P'.complex.linearYonedaObj k Y)
           ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map φ.hom.op) n x) =
       (Ext.mk₀ g).comp (P.homologyLinearYonedaEquiv n x) (zero_add n) := by
-  obtain ⟨y, rfl⟩ := (P.complex.linearYonedaObj k Y).moduleCat_homologyπ_surjective n x
-  let z := (P.complex.linearYonedaObj k Y).moduleCatCyclesToKer n (n + 1) y
-  have hz := ((P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass_moduleCatCyclesToKer
-    (m := n + 1) (by simp) y).symm
-  have hmap := HomologicalComplex.homologyMap_moduleCatKerHomologyClass (m := n + 1) (by simp)
-    ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map φ.hom.op) z
-  refine (congrArg (P'.homologyLinearYonedaEquiv n) ((congrArg _ hz).trans hmap)).trans
-    ((P'.homologyLinearYonedaEquiv_moduleCatKerHomologyClass n _).trans ?_)
-  rw [hz, homologyLinearYonedaEquiv_moduleCatKerHomologyClass]
+  obtain ⟨z, rfl⟩ := (P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass_surjective
+    (n := n) (m := n + 1) (by simp) x
+  -- `erw` identifies `(linearYonedaFunctor k Y).obj` with `linearYonedaObj k Y`.
+  erw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass]
+  rw [homologyLinearYonedaEquiv_moduleCatKerHomologyClass,
+    homologyLinearYonedaEquiv_moduleCatKerHomologyClass]
   exact (mk₀_comp_extMk z.val (n + 1) rfl z.property φ).symm
 
 /-- Computing `Ext` from a projective resolution commutes with postcomposition in its second
@@ -315,10 +286,9 @@ lemma homologyLinearYonedaEquiv_naturality_right {Y' : C} (g : Y ⟶ Y') (n : �
     P.homologyLinearYonedaEquiv n
         (HomologicalComplex.homologyMap (P.complex.linearYonedaObjMap k g) n x) =
       (P.homologyLinearYonedaEquiv n x).comp (Ext.mk₀ g) (add_zero n) := by
-  obtain ⟨y, rfl⟩ := (P.complex.linearYonedaObj k Y).moduleCat_homologyπ_surjective n x
-  let z := (P.complex.linearYonedaObj k Y).moduleCatCyclesToKer n (n + 1) y
-  rw [← (P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass_moduleCatCyclesToKer
-    (m := n + 1) (by simp) y, HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+  obtain ⟨z, rfl⟩ := (P.complex.linearYonedaObj k Y).moduleCatKerHomologyClass_surjective
+    (n := n) (m := n + 1) (by simp) x
+  rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
     homologyLinearYonedaEquiv_moduleCatKerHomologyClass,
     homologyLinearYonedaEquiv_moduleCatKerHomologyClass]
   exact (P.extMk_congr (P.complex.linearYonedaObjMap_f_hom_apply k g n z.val) (n + 1) rfl _).trans

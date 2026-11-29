@@ -15,9 +15,10 @@ complex `S.op` with the opposite of the homology of `S` (`ShortComplex.homologyO
 cycles of `S.op` with the opposite of the opcycles of `S` (`ShortComplex.cyclesOpIso`). This file
 records that, under these identifications, the projection `S.op.homologyπ` of the cycles of `S.op`
 onto its homology is the opposite of the inclusion `S.homologyι` of the homology of `S` into its
-opcycles (`CategoryTheory.ShortComplex.op_homologyπ_homologyOpIso_hom`). It also records the
-`hom` form `CategoryTheory.ShortComplex.cyclesOpIso_hom_pOpcycles_op` of Mathlib's
-`CategoryTheory.ShortComplex.cyclesOpIso_inv_op_iCycles`.
+opcycles (`CategoryTheory.ShortComplex.op_homologyπ_homologyOpIso_hom`), and dually `S.op.homologyι`
+corresponds to `S.homologyπ` (`CategoryTheory.ShortComplex.op_homologyι_comp_homologyOpIso_inv`).
+It also records the `hom` form `CategoryTheory.ShortComplex.cyclesOpIso_hom_pOpcycles_op` of
+Mathlib's `CategoryTheory.ShortComplex.cyclesOpIso_inv_op_iCycles`.
 -/
 
 public section
@@ -45,5 +46,19 @@ lemma op_homologyπ_homologyOpIso_hom :
       S.cyclesOpIso.hom ≫ S.rightHomologyι.op :=
     S.rightHomologyData.op.leftHomologyπ_comp_leftHomologyIso_hom
   simp [homologyOpIso, homologyπ, homologyι, reassoc_of% h]
+
+/-- Under the identifications `homologyOpIso` and `opcyclesOpIso`, the homology inclusion of the
+opposite short complex corresponds to the homology projection of the original short complex. -/
+@[reassoc]
+lemma op_homologyι_comp_homologyOpIso_inv :
+    S.op.homologyι.unop ≫ S.homologyOpIso.inv.unop = S.opcyclesOpIso.inv.unop ≫ S.homologyπ := by
+  refine Quiver.Hom.op_inj ?_
+  rw [op_comp, op_comp, Quiver.Hom.op_unop, Quiver.Hom.op_unop, Quiver.Hom.op_unop,
+    Iso.eq_comp_inv, Category.assoc]
+  rw [← cancel_epi (S.op.homologyπ ≫ S.homologyOpIso.hom), Category.assoc, Category.assoc,
+    Iso.hom_inv_id_assoc, ShortComplex.homology_π_ι_assoc, ← Category.assoc S.op.homologyπ,
+    S.op_homologyπ_homologyOpIso_hom, Category.assoc, ShortComplex.op_pOpcycles_opcyclesOpIso_hom,
+    ← op_comp, ShortComplex.homology_π_ι, op_comp, ← ShortComplex.cyclesOpIso_inv_op_iCycles_assoc,
+    Iso.hom_inv_id_assoc]
 
 end CategoryTheory.ShortComplex

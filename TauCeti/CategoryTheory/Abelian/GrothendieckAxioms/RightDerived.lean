@@ -78,17 +78,6 @@ lemma ι_app_colimitRightDerivedComparison_app (G : T ⥤ C ⥤ D) [∀ t, (G.ob
       ((colimit.ι G t).rightDerived q).app X :=
   NatTrans.congr_app (ι_colimitRightDerivedComparison G q t) X
 
-/-- For an injective resolution `I` of `X`, the objectwise identifications
-`I.isoRightDerivedObj (G.obj t) q` assemble into a natural isomorphism of `T`-diagrams in `D`. -/
-@[simps!]
-private def rightDerivedEvaluationIso (G : T ⥤ C ⥤ D) [∀ t, (G.obj t).Additive] (q : ℕ)
-    {X : C} (I : InjectiveResolution X) :
-    rightDerivedDiagram G q ⋙ (evaluation C D).obj X ≅
-      I.cocomplex.mapDiagram G ⋙ HomologicalComplex.homologyFunctor D _ q :=
-  NatIso.ofComponents (fun t ↦ I.isoRightDerivedObj (G.obj t) q) fun {t t'} w ↦ by
-    dsimp; rw [I.rightDerived_app_eq (G.map w) q, Category.assoc, Category.assoc, Iso.inv_hom_id,
-      Category.comp_id]; simp only [HomologicalComplex.homologyFunctor_map]
-
 variable [HasExactColimitsOfShape T D]
 
 /-- When `D` has exact colimits of shape `T`, the canonical comparison

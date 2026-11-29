@@ -60,38 +60,6 @@ section Comparison
 
 variable {R : CommRingCat.{u}}
 
-/-- Injective sheaves of `R`-modules on `Spec R` are flasque. -/
-lemma isFlasque_injective (F : Sheaf (Opens.grothendieckTopology (Spec R)) (ModuleCat.{u} R))
-    [Injective F] : isFlasque (Spec R) (ModuleCat.{u} R) F :=
-  isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)
-
-/-- In a short exact sequence of sheaves of `R`-modules on `Spec R`, if the first two terms are
-flasque, then so is the third. -/
-lemma isFlasque_X₃_of_shortExact
-    (T : ShortComplex (Sheaf (Opens.grothendieckTopology (Spec R)) (ModuleCat.{u} R)))
-    (hT : T.ShortExact) (h₁ : isFlasque (Spec R) (ModuleCat.{u} R) T.X₁)
-    (h₂ : isFlasque (Spec R) (ModuleCat.{u} R) T.X₂) :
-    isFlasque (Spec R) (ModuleCat.{u} R) T.X₃ :=
-  have := isFlasque_iff.mp h₁; have := isFlasque_iff.mp h₂
-  isFlasque_iff.mpr hT.isFlasque_X₃_of_isFlasque
-
-/-- Taking global sections supported in `V(I)` preserves short exact sequences whose first term
-is flasque. -/
-lemma shortExact_map_supportedSubmodule_of_isFlasque (I : Ideal R)
-    (T : ShortComplex (Sheaf (Opens.grothendieckTopology (Spec R)) (ModuleCat.{u} R)))
-    (hT : T.ShortExact) (h₁ : isFlasque (Spec R) (ModuleCat.{u} R) T.X₁)
-    (_ : isFlasque (Spec R) (ModuleCat.{u} R) T.X₂) :
-    (T.map (supportedSubmoduleSectionsFunctor (R := R)
-      (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)).ShortExact :=
-  have := isFlasque_iff.mp h₁
-  shortExact_map_supportedSubmoduleSectionsFunctor_of_isFlasque _ ⊤ hT
-
-/-- Over a Noetherian ring `R`, the quasi-coherent sheaf `M~` associated with an injective
-`R`-module `M` is flasque. -/
-lemma isFlasque_tilde_injective [IsNoetherianRing R] (M : ModuleCat.{u} R) (_ : Injective M) :
-    isFlasque (Spec R) (ModuleCat.{u} R) ((tildeSheafFunctor R).obj M) :=
-  isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf_tilde_of_injective M)
-
 /-- **Derived supported global sections agree with derived `I`-power torsion (Stacks 0955).**
 Over a Noetherian ring `R`, composing `M ↦ M~` with the `q`-th right derived functor of
 `Γ_{V(I)}(Spec R, -)` is naturally isomorphic to `(R^q Γ_I)`. -/
@@ -103,11 +71,13 @@ def tildeCompRightDerivedSupportedSectionsIso [IsNoetherianRing R] (I : Ideal R)
       I.primaryComponentFunctor.{u}.rightDerived q :=
   Functor.compRightDerivedIsoOfResolution
     (supportedSubmoduleSectionsFunctor (R := R) (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
-    (isFlasque (Spec R) (ModuleCat.{u} R)) (fun _ _ ↦ isFlasque_injective _)
-    isFlasque_X₃_of_shortExact (shortExact_map_supportedSubmodule_of_isFlasque I)
+    (isFlasque (Spec R) (ModuleCat.{u} R))
+    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
+    flasque_cokernel
+    (supported_sections_exact_on_flasque (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
     (tildeSheafFunctor R) I.primaryComponentFunctor.{u}
     (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I))
-    isFlasque_tilde_injective q
+    (fun M _ ↦ isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf_tilde_of_injective M)) q
 
 /-- At each module `M`, `tildeCompRightDerivedSupportedSectionsIso` is computed by
 `Functor.compRightDerivedIsoOfResolution_hom_app` from the chosen injective resolution of `M`. -/
@@ -116,10 +86,12 @@ lemma tildeCompRightDerivedSupportedSectionsIso_hom_app [IsNoetherianRing R]
     (tildeCompRightDerivedSupportedSectionsIso I q).hom.app M =
       ((supportedSubmoduleSectionsFunctor (R := R)
           (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤).rightDerivedObjIsoOfResolution
-          (isFlasque (Spec R) (ModuleCat.{u} R)) (fun _ _ ↦ isFlasque_injective _)
-          isFlasque_X₃_of_shortExact (shortExact_map_supportedSubmodule_of_isFlasque I)
+          (isFlasque (Spec R) (ModuleCat.{u} R))
+          (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
+          flasque_cokernel
+          (supported_sections_exact_on_flasque (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
           ((injectiveResolution M).mapι (tildeSheafFunctor R))
-          (fun m ↦ isFlasque_tilde_injective _ ((injectiveResolution M).injective m)) q).hom ≫
+          (fun _ ↦ isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf_tilde_of_injective _)) q).hom ≫
         (HomologicalComplex.homologyFunctor (ModuleCat.{u} R) _ q).map
           ((Functor.mapHomologicalComplexCompIso
             (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I))
@@ -137,10 +109,12 @@ lemma tildeCompRightDerivedSupportedSectionsIso_hom_app_comp_isoRightDerivedObj
         (J.isoRightDerivedObj I.primaryComponentFunctor.{u} q).hom =
       ((supportedSubmoduleSectionsFunctor (R := R)
           (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤).rightDerivedObjIsoOfResolution
-          (isFlasque (Spec R) (ModuleCat.{u} R)) (fun _ _ ↦ isFlasque_injective _)
-          isFlasque_X₃_of_shortExact (shortExact_map_supportedSubmodule_of_isFlasque I)
+          (isFlasque (Spec R) (ModuleCat.{u} R))
+          (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
+          flasque_cokernel
+          (supported_sections_exact_on_flasque (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤)
           (J.mapι (tildeSheafFunctor R))
-          (fun m ↦ isFlasque_tilde_injective _ (J.injective m)) q).hom ≫
+          (fun _ ↦ isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf_tilde_of_injective _)) q).hom ≫
         (HomologicalComplex.homologyFunctor (ModuleCat.{u} R) _ q).map
           ((Functor.mapHomologicalComplexCompIso
             (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I))
@@ -159,51 +133,6 @@ lemma toRightDerivedZero_app_comp_tildeCompRightDerivedSupportedSectionsIso_hom
     (tildeCompSupportedSubmoduleSectionsTopIso (IsNoetherian.noetherian I)).hom.app M ≫
       I.primaryComponentFunctor.{u}.toRightDerivedZero.app M :=
   Functor.toRightDerivedZero_app_comp_compRightDerivedIsoOfResolution_hom _ _ _ _ _ _ _ _ _ M
-
-private lemma toRightDerivedZero_app_comp_rightDerivedSupportedSubmoduleSectionsIso_hom
-    (S : Closeds (Spec R)) (W : Opens (Spec R))
-    (F : Sheaf (Opens.grothendieckTopology (Spec R)) (ModuleCat.{u} R)) :
-    (supportedSubmoduleSectionsFunctor (R := R) S W).toRightDerivedZero.app F ≫
-        (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).hom.app F =
-      (F.supportedModuleHPresheafZeroIso S).inv.app (op W) := by
-  refine (cancel_epi ((supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom.app F)).1 ?_
-  have hnat := NatTrans.congr_app (NatTrans.toRightDerivedZero_comp_rightDerived_zero
-    (supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom) F
-  have hr := NatTrans.congr_app
-    (rightDerivedSupportedSubmoduleSectionsIso_hom_comp (R := R) S W 0) F
-  simp only [NatTrans.comp_app] at hnat hr
-  -- `supportedModuleHPresheafFunctor` is unexposed, so the domain/codomain equality between
-  -- `ModuleCat.ofHom Abelian.Ext.linearEquiv₀.symm` and the RHS only holds definitionally.
-  have hL : (supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom.app F ≫
-      (supportedSubmoduleSectionsFunctor (R := R) S W).toRightDerivedZero.app F ≫
-        (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).hom.app F =
-      ((linearCoyoneda R _).obj
-          (op ((S.supportedFreeModuleSheafFunctor R).obj W))).toRightDerivedZero.app F ≫
-        (rightDerivedLinearCoyonedaIsoExt R
-          ((S.supportedFreeModuleSheafFunctor R).obj W) 0).hom.app F := by
-    rw [← Category.assoc, ← hnat, Category.assoc]; erw [hr]; rfl
-  erw [hL, toRightDerivedZero_app_comp_rightDerivedLinearCoyonedaIsoExt_hom_app]
-  ext g; apply (F.supportedModuleHZeroEquiv S W).injective
-  erw [supportedModuleHPresheafZeroIso_inv_app_apply, LinearEquiv.apply_symm_apply,
-    supportedSubmoduleSectionsRepresentableIso_hom_app_apply]
-  change (F.supportedModuleHZeroEquiv S W) (Abelian.Ext.mk₀ g) = _
-  apply Subtype.ext
-  erw [coe_supportedModuleHZeroEquiv_apply,
-    TauCeti.CategoryTheory.coe_relativeFreeModuleYonedaExtZeroEquiv_apply,
-    ← Abelian.Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply,
-    Closeds.coe_supportedFreeModuleSheafHomEquiv_apply,
-    TauCeti.CategoryTheory.coe_relativeFreeModuleYonedaSheafHomEquiv_apply]
-
-private lemma rightDerivedSupportedSubmoduleSectionsIso_inv_app_zero
-    (S : Closeds (Spec R)) (W : Opens (Spec R))
-    (F : Sheaf (Opens.grothendieckTopology (Spec R)) (ModuleCat.{u} R)) :
-    (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).inv.app F =
-      (F.supportedModuleHPresheafZeroIso S).hom.app (op W) ≫
-        (supportedSubmoduleSectionsFunctor (R := R) S W).toRightDerivedZero.app F := by
-  refine (cancel_mono ((rightDerivedSupportedSubmoduleSectionsIso (R := R) S W 0).hom.app F)).1 ?_
-  rw [Iso.inv_hom_id_app]
-  erw [Category.assoc, toRightDerivedZero_app_comp_rightDerivedSupportedSubmoduleSectionsIso_hom,
-    Iso.hom_inv_id_app]; rfl
 
 /-- **Algebraic local cohomology agrees with sheaf cohomology with supports (Stacks 0A6T).**
 Over a Noetherian ring `R`, the functor `M ↦ H^q_{V(I)}(Spec R, M~)` is naturally isomorphic to
@@ -303,10 +232,9 @@ lemma degreeZeroEquivPrimaryComponent_supportedModuleHTopTildeLinearEquivLocalCo
       (primaryComponentEquivSupportedSubmoduleTop (IsNoetherian.noetherian I) M).symm
         ((modulesSpecToSheaf.obj (tilde M)).supportedModuleHZeroEquiv
           (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤ x) := by
-  let hI : I.FG := IsNoetherian.noetherian I
-  refine (primaryComponentEquivSupportedSubmoduleTop hI M).injective ?_
+  refine (primaryComponentEquivSupportedSubmoduleTop (IsNoetherian.noetherian I) M).injective ?_
   rw [LinearEquiv.apply_symm_apply]; apply Subtype.ext
-  rw [coe_primaryComponentEquivSupportedSubmoduleTop_apply,
+  rw [coe_primaryComponentEquivSupportedSubmoduleTop_apply (IsNoetherian.noetherian I) M,
     localCohomology.coe_degreeZeroEquivPrimaryComponent_apply,
     supportedModuleHTopTildeLinearEquivLocalCohomology_apply]
   have h1 := ConcreteCategory.congr_hom
@@ -317,18 +245,11 @@ lemma degreeZeroEquivPrimaryComponent_supportedModuleHTopTildeLinearEquivLocalCo
   simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
     tildeSheafFunctor_obj] at h1 h2
   rw [← h1]
-  -- Expose `(tildeSheafFunctor R).obj M` as `modulesSpecToSheaf.obj (tilde M)`.
-  change tilde.toOpen M ⊤ (I.primaryComponentFunctorι.app M
-      ((localCohomology.degreeZeroIsoPrimaryComponentFunctor I).hom.app M
-        ((tildeCompSupportedModuleHTopIsoLocalCohomology I 0).hom.app M x))) = _
-  erw [← ModuleCat.comp_apply, h2, ModuleCat.comp_apply]
-  let s := (((tildeSheafFunctor R).obj M).supportedModuleHPresheafZeroIso
-    (Spec.zeroLocusClosed (R := R) (I : Set R))).hom.app (op ⊤) x
-  change ((tildeCompSupportedSubmoduleSectionsTopIso hI).hom.app M ≫
-      I.primaryComponentFunctorι.app M ≫ tilde.toOpen M ⊤) s = _
-  erw [← tildeCompSupportedSubmoduleSectionsTopIso_inv_app_comp_supportedSubmoduleι hI M,
-    ← Category.assoc, Iso.hom_inv_id_app, Category.id_comp]
-  exact (supportedSubmoduleι_hom_app_apply _ _ (op ⊤) s).trans
+  erw [← ModuleCat.comp_apply, h2, ← ModuleCat.comp_apply,
+    ← tildeCompSupportedSubmoduleSectionsTopIso_inv_app_comp_supportedSubmoduleι
+      (IsNoetherian.noetherian I) M,
+    Category.assoc, Iso.hom_inv_id_app_assoc]
+  exact (supportedSubmoduleι_hom_app_apply _ _ (op ⊤) _).trans
     (coe_supportedModuleHPresheafZeroIso_hom_app_apply _ _ (op ⊤) x)
 
 /-- `supportedModuleHTopTildeLinearEquivLocalCohomology` commutes with morphisms `f : M ⟶ N` of

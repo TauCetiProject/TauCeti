@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.RightDerived
+public import TauCeti.Algebra.Homology.HomologicalComplex.Colimit
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.Algebra.Homology.HomotopyCategory.Linear
 public import TauCeti.Algebra.Homology.HomotopyCategory.PreservesHomology
@@ -51,7 +52,8 @@ such as Leray's acyclicity theorem.
 
 A diagram `G : T ⥤ C ⥤ D` of additive functors induces a diagram
 `CategoryTheory.Limits.rightDerivedDiagram G q : T ⥤ C ⥤ D` of their degree-`q` right derived
-functors.
+functors, which evaluates on a chosen injective resolution via
+`CategoryTheory.Limits.rightDerivedEvaluationIso`.
 
 The composition comparison is computed on arbitrary chosen resolutions by
 `Functor.rightDerivedCompIso_app_injectiveResolution`. Its special case with the identity as the
@@ -206,6 +208,41 @@ noncomputable abbrev rightDerivedDiagram {T : Type*} [Category* T]
   map w := (G.map w).rightDerived q
   map_id t := by simp
   map_comp f g := by simp
+
+/-- For an injective resolution `I` of `X`, the objectwise identifications
+`I.isoRightDerivedObj (G.obj t) q` assemble into a natural isomorphism of `T`-diagrams in `D`. -/
+noncomputable def rightDerivedEvaluationIso {T : Type*} [Category* T]
+    {C : Type u} [Category.{v} C] [Abelian C] [HasInjectiveResolutions C]
+    {D : Type*} [Category* D] [Abelian D]
+    (G : T ⥤ C ⥤ D) [∀ t, (G.obj t).Additive] (q : ℕ)
+    {X : C} (I : InjectiveResolution X) :
+    rightDerivedDiagram G q ⋙ (evaluation C D).obj X ≅
+      I.cocomplex.mapDiagram G ⋙ HomologicalComplex.homologyFunctor D _ q :=
+  NatIso.ofComponents (fun t ↦ I.isoRightDerivedObj (G.obj t) q) fun {t t'} w ↦ by
+    dsimp; rw [I.rightDerived_app_eq (G.map w) q, Category.assoc, Category.assoc, Iso.inv_hom_id,
+      Category.comp_id]; simp only [HomologicalComplex.homologyFunctor_map]
+
+/-- On each object `t : T`, the forward map of `rightDerivedEvaluationIso` is
+`(I.isoRightDerivedObj (G.obj t) q).hom`. -/
+@[simp]
+lemma rightDerivedEvaluationIso_hom_app {T : Type*} [Category* T]
+    {C : Type u} [Category.{v} C] [Abelian C] [HasInjectiveResolutions C]
+    {D : Type*} [Category* D] [Abelian D]
+    (G : T ⥤ C ⥤ D) [∀ t, (G.obj t).Additive] (q : ℕ)
+    {X : C} (I : InjectiveResolution X) (t : T) :
+    (rightDerivedEvaluationIso G q I).hom.app t = (I.isoRightDerivedObj (G.obj t) q).hom :=
+  (rfl)
+
+/-- On each object `t : T`, the inverse of `rightDerivedEvaluationIso` is
+`(I.isoRightDerivedObj (G.obj t) q).inv`. -/
+@[simp]
+lemma rightDerivedEvaluationIso_inv_app {T : Type*} [Category* T]
+    {C : Type u} [Category.{v} C] [Abelian C] [HasInjectiveResolutions C]
+    {D : Type*} [Category* D] [Abelian D]
+    (G : T ⥤ C ⥤ D) [∀ t, (G.obj t).Additive] (q : ℕ)
+    {X : C} (I : InjectiveResolution X) (t : T) :
+    (rightDerivedEvaluationIso G q I).inv.app t = (I.isoRightDerivedObj (G.obj t) q).inv :=
+  (rfl)
 
 end Limits
 

@@ -97,10 +97,10 @@ theorem tilde_toOpen_top_mem_supportedSubmodule_iff_mem_primaryComponent
         (modulesSpecToSheaf.obj (tilde M)).supportedSubmodule
           (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤ ↔
       m ∈ I.primaryComponent M := by
-  obtain ⟨G, hG⟩ := hI
-  rw [show Spec.zeroLocusClosed (R := R) (I : Set R) = Spec.zeroLocusClosed (G : Set R) by
-    rw [← hG, Spec.zeroLocusClosed_span], tilde_toOpen_top_mem_supportedSubmodule_iff,
-    ← hG, Ideal.mem_primaryComponent_span_iff]; rfl
+  obtain ⟨G, rfl⟩ := hI
+  rw [Spec.zeroLocusClosed_span, tilde_toOpen_top_mem_supportedSubmodule_iff,
+    Ideal.mem_primaryComponent_span_iff]
+  rfl
 
 /-- For a finitely generated ideal `I`, the `I`-primary component `Γ_I(M)` is `R`-linearly
 equivalent to the global sections of `M~` supported in `V(I)`. -/

@@ -63,22 +63,11 @@ theorem nontrivial_supportedModuleH_zero_truncatedRing :
       (Spec.zeroLocusClosed (R := CommRingCat.of (TruncatedRing k))
         (ideal k : Set (TruncatedRing k))) ⊤ 0) := by
   let A := CommRingCat.of (TruncatedRing k); let F := modulesSpecToSheaf.obj (tilde (.of A A))
-  let Z : Closeds (Spec A) := Spec.zeroLocusClosed (ideal k : Set A)
   have : Nontrivial A := Ideal.Quotient.nontrivial_iff.mpr fun htop ↦
     one_notMem_relations (htop ▸ Submodule.mem_top)
-  have h1 : tilde.toOpen (.of A A) ⊤ (1 : A) ∈ F.supportedSubmodule Z ⊤ := by
-    rw [F.mem_supportedSubmodule_iff]
-    have hZ : Z = ⊤ := zeroLocusClosed_truncatedRing_ideal k
-    have hU : (⊤ ⊓ Z.compl : Opens (Spec A)) = ⊥ := by rw [hZ]; ext x; simp
-    rw [(TopCat.Sheaf.isTerminalOfEqEmpty F hU).isZero.eq_of_tgt
-      (F.obj.map (Z.complInclusion ⊤).op) 0]; rfl
-  have hne : (⟨tilde.toOpen (.of A A) ⊤ (1 : A), h1⟩ : F.supportedSubmodule Z ⊤) ≠ 0 :=
-    fun h0 ↦ one_ne_zero (α := A) <| by
-      have hval : tilde.toOpen (.of A A) ⊤ (1 : A) = 0 := congr(Subtype.val $h0)
-      have hinv := ConcreteCategory.congr_hom (tilde.isoTop (.of A A)).hom_inv_id (1 : A)
-      simpa [hval] using hinv.symm
-  have : Nontrivial (F.supportedSubmodule Z ⊤) := ⟨⟨_, h1⟩, 0, hne⟩
-  exact (F.supportedModuleHZeroEquiv Z ⊤).toEquiv.nontrivial
+  rw [zeroLocusClosed_truncatedRing_ideal]
+  exact ((tilde.isoTop (.of A A)).toLinearEquiv.trans
+    (F.supportedModuleHTopZeroEquiv ⊤).symm).toEquiv.symm.nontrivial
 
 /-- `LocalCohomologyDegreeZeroExample.ideal k` is not finitely generated; otherwise degree-zero
 geometric and algebraic local cohomology would agree. -/

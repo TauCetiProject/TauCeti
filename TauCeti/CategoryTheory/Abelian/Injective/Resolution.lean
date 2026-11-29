@@ -47,6 +47,50 @@ open CategoryTheory Limits
 
 universe v v' u u'
 
+namespace CategoryTheory.InjectiveResolution
+
+section Mapι
+
+variable {C : Type u} [Category.{v} C] [HasZeroObject C] [Preadditive C]
+  {D : Type u'} [Category.{v'} D] [HasZeroObject D] [Preadditive D]
+
+/-- Applying an additive functor `H : C ⥤ D` to an injective resolution `I` of `W` produces the
+augmented cochain complex `H(W)[0] ⟶ H(I.cocomplex)`. When `H` is exact (`H.PreservesHomology`),
+this augmentation is a quasi-isomorphism. -/
+@[expose]
+noncomputable def mapι {W : C} (I : InjectiveResolution W) (H : C ⥤ D) [H.Additive] :
+    (CochainComplex.single₀ D).obj (H.obj W) ⟶ (H.mapHomologicalComplex _).obj I.cocomplex :=
+  (HomologicalComplex.singleMapHomologicalComplex H (ComplexShape.up ℕ) 0).inv.app W ≫
+    (H.mapHomologicalComplex _).map I.ι
+
+instance [CategoryWithHomology D] {W : C} (I : InjectiveResolution W) (H : C ⥤ D)
+    [H.Additive] [H.PreservesHomology] :
+    QuasiIso (I.mapι H) := by
+  dsimp only [mapι]
+  infer_instance
+
+/-- In degree zero, `I.mapι H` is `H` applied to the augmentation `I.ι.f 0`. -/
+@[simp]
+lemma mapι_f_zero {W : C} (I : InjectiveResolution W) (H : C ⥤ D) [H.Additive] :
+    (I.mapι H).f 0 = H.map (I.ι.f 0) := by
+  simp [mapι]
+
+/-- `InjectiveResolution.mapι` commutes with chain maps lifting a morphism `f : W ⟶ W'`. -/
+@[reassoc]
+lemma mapι_naturality {W W' : C} (f : W ⟶ W') (I : InjectiveResolution W)
+    (J : InjectiveResolution W') (φ : I.cocomplex ⟶ J.cocomplex)
+    (hφ : I.ι ≫ φ = (CochainComplex.single₀ C).map f ≫ J.ι) (H : C ⥤ D) [H.Additive] :
+    I.mapι H ≫ (H.mapHomologicalComplex _).map φ =
+      (CochainComplex.single₀ D).map (H.map f) ≫ J.mapι H := by
+  dsimp only [mapι]
+  rw [Category.assoc, ← Functor.map_comp, hφ, Functor.map_comp]
+  exact ((HomologicalComplex.singleMapHomologicalComplex H
+    (ComplexShape.up ℕ) 0).inv.naturality_assoc f _).symm
+
+end Mapι
+
+end CategoryTheory.InjectiveResolution
+
 namespace CategoryTheory.Functor
 
 section
@@ -65,8 +109,7 @@ noncomputable def mapInjectiveResolution (F : C ⥤ D) [F.Additive]
     InjectiveResolution (F.obj Z) where
   cocomplex := (F.mapHomologicalComplex _).obj I.cocomplex
   injective n := PreservesInjectiveObjects.injective_obj (I.injective n)
-  ι := (HomologicalComplex.singleMapHomologicalComplex F _ _).inv.app _ ≫
-    (F.mapHomologicalComplex _).map I.ι
+  ι := I.mapι F
   quasiIso := inferInstance
 
 /-- In degree zero, the coaugmentation of `F.mapInjectiveResolution I` is `F` applied to that
@@ -74,8 +117,8 @@ of `I`. -/
 @[simp]
 lemma mapInjectiveResolution_ι_f_zero (F : C ⥤ D) [F.Additive]
     [F.PreservesInjectiveObjects] [F.PreservesHomology] {Z : C} (I : InjectiveResolution Z) :
-    (F.mapInjectiveResolution I).ι.f 0 = F.map (I.ι.f 0) := by
-  simp [mapInjectiveResolution]
+    (F.mapInjectiveResolution I).ι.f 0 = F.map (I.ι.f 0) :=
+  I.mapι_f_zero F
 
 end
 
@@ -329,43 +372,6 @@ def homotopyOfQuasiIso (g h : K ⟶ I.cocomplex) (hgh : ι ≫ g = ι ≫ h) : H
     (homotopyZeroOfQuasiIso ι (g - h) (by rw [Preadditive.comp_sub, hgh, sub_self]))
 
 end Homotopy
-
-section Mapι
-
-variable {D : Type u'} [Category.{v'} D] [Abelian D]
-
-/-- Applying an additive functor `H : C ⥤ D` to an injective resolution `I` of `W` produces the
-augmented cochain complex `H(W)[0] ⟶ H(I.cocomplex)`. When `H` is exact (`H.PreservesHomology`),
-this augmentation is a quasi-isomorphism. -/
-def mapι {W : C} (I : InjectiveResolution W) (H : C ⥤ D) [H.Additive] :
-    (single₀ D).obj (H.obj W) ⟶ (H.mapHomologicalComplex _).obj I.cocomplex :=
-  (HomologicalComplex.singleMapHomologicalComplex H (ComplexShape.up ℕ) 0).inv.app W ≫
-    (H.mapHomologicalComplex _).map I.ι
-
-instance {W : C} (I : InjectiveResolution W) (H : C ⥤ D) [H.Additive] [H.PreservesHomology] :
-    QuasiIso (I.mapι H) := by
-  dsimp only [mapι]
-  infer_instance
-
-/-- In degree zero, `I.mapι H` is `H` applied to the augmentation `I.ι.f 0`. -/
-@[simp]
-lemma mapι_f_zero {W : C} (I : InjectiveResolution W) (H : C ⥤ D) [H.Additive] :
-    (I.mapι H).f 0 = H.map (I.ι.f 0) := by
-  simp [mapι]
-
-/-- `InjectiveResolution.mapι` commutes with chain maps lifting a morphism `f : W ⟶ W'`. -/
-@[reassoc]
-lemma mapι_naturality {W W' : C} (f : W ⟶ W') (I : InjectiveResolution W)
-    (J : InjectiveResolution W') (φ : I.cocomplex ⟶ J.cocomplex)
-    (hφ : I.ι ≫ φ = (single₀ C).map f ≫ J.ι) (H : C ⥤ D) [H.Additive] :
-    I.mapι H ≫ (H.mapHomologicalComplex _).map φ =
-      (single₀ D).map (H.map f) ≫ J.mapι H := by
-  dsimp only [mapι]
-  rw [Category.assoc, ← Functor.map_comp, hφ, Functor.map_comp]
-  exact ((HomologicalComplex.singleMapHomologicalComplex H
-    (ComplexShape.up ℕ) 0).inv.naturality_assoc f _).symm
-
-end Mapι
 
 end CategoryTheory.InjectiveResolution
 

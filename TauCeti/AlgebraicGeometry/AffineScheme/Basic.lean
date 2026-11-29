@@ -680,6 +680,42 @@ theorem zeroLocusClosed_span (s : Set R) :
     zeroLocusClosed (R := R) (Ideal.span s : Set R) = zeroLocusClosed s :=
   PrimeSpectrum.zeroLocusClosed_span s
 
+/-- The bundled zero locus of the empty set in `Spec R` is the whole spectrum. -/
+@[simp]
+theorem zeroLocusClosed_empty : zeroLocusClosed (R := R) (∅ : Set R) = ⊤ :=
+  PrimeSpectrum.zeroLocusClosed_empty
+
+/-- The bundled zero locus of `{0}` in `Spec R` is the whole spectrum. -/
+@[simp]
+theorem zeroLocusClosed_singleton_zero : zeroLocusClosed (R := R) ({0} : Set R) = ⊤ :=
+  PrimeSpectrum.zeroLocusClosed_singleton_zero
+
+/-- The bundled zero locus of `⊥ : Ideal R` in `Spec R` is the whole spectrum. -/
+theorem zeroLocusClosed_bot : zeroLocusClosed (R := R) ((⊥ : Ideal R) : Set R) = ⊤ :=
+  PrimeSpectrum.zeroLocusClosed_bot
+
+/-- The bundled zero locus of `Set.univ` in `Spec R` is empty. -/
+@[simp]
+theorem zeroLocusClosed_univ : zeroLocusClosed (R := R) (Set.univ : Set R) = ⊥ :=
+  PrimeSpectrum.zeroLocusClosed_univ
+
+/-- The bundled zero locus of `⊤ : Ideal R` in `Spec R` is empty. -/
+theorem zeroLocusClosed_top : zeroLocusClosed (R := R) ((⊤ : Ideal R) : Set R) = ⊥ :=
+  PrimeSpectrum.zeroLocusClosed_top
+
+/-- The bundled zero locus of a union in `Spec R` is the intersection of the bundled zero
+loci. -/
+@[simp]
+theorem zeroLocusClosed_union (s s' : Set R) :
+    zeroLocusClosed (R := R) (s ∪ s') = zeroLocusClosed s ⊓ zeroLocusClosed s' :=
+  PrimeSpectrum.zeroLocusClosed_union s s'
+
+/-- The bundled zero locus of a supremum of ideals in `Spec R` is the intersection of their
+bundled zero loci. -/
+theorem zeroLocusClosed_sup (I J : Ideal R) :
+    zeroLocusClosed (R := R) ((I ⊔ J : Ideal R) : Set R) = zeroLocusClosed I ⊓ zeroLocusClosed J :=
+  PrimeSpectrum.zeroLocusClosed_sup I J
+
 /-- The open complement of `V(s)` in `Spec R` is the union of the basic opens `D(r)` for
 `r ∈ s`. -/
 theorem compl_zeroLocusClosed_eq_iSup_basicOpen (s : Set R) :

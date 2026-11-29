@@ -324,25 +324,14 @@ lemma degreeZeroIsoPrimaryComponentFunctor_hom_comp_ι :
         naturality _ _ f := degreeZeroToModule_naturality J f } := by
   ext M x; simp [degreeZeroIsoPrimaryComponentFunctor]
 
-/-- In degree zero, the diagram `t ↦ Ext⁰_R(R ⧸ J^t, -)` is naturally isomorphic to
-`t ↦ Hom_R(R ⧸ J^t, -)` via `CategoryTheory.extZeroIso`. -/
-private noncomputable def diagramZeroIsoLinearCoyoneda :
-    diagram (idealPowersDiagram J) 0 ≅
-      (ringModIdeals (idealPowersDiagram J)).op ⋙ linearCoyoneda R (ModuleCat.{u} R) :=
-  NatIso.ofComponents
-    (fun _ ↦ NatIso.ofComponents (fun M ↦ extZeroIso _ M)
-      fun g ↦ extZeroIso_hom_naturality_right _ g)
-    fun w ↦ by
-      ext M x
-      exact ConcreteCategory.congr_hom (extZeroIso_hom_naturality_left
-        ((ringModIdeals (idealPowersDiagram J)).map w.unop) M) x
-
 /-- The filtered colimit of `Hom_R(R ⧸ J^n, -)` is naturally isomorphic to the `J`-power torsion
 functor `Γ_J`. -/
 noncomputable def colimitLinearCoyonedaIsoPrimaryComponentFunctor :
     colimit ((ringModIdeals (idealPowersDiagram J)).op ⋙ linearCoyoneda R (ModuleCat.{u} R)) ≅
       J.primaryComponentFunctor :=
-  (HasColimit.isoOfNatIso (diagramZeroIsoLinearCoyoneda J)).symm ≪≫
+  (HasColimit.isoOfNatIso
+      (Functor.isoWhiskerLeft (ringModIdeals (idealPowersDiagram J)).op
+        (extZeroNatIso R (ModuleCat.{u} R)))).symm ≪≫
     degreeZeroIsoPrimaryComponentFunctor J
 
 /-- On the term of index `t` of the colimit, `colimitLinearCoyonedaIsoPrimaryComponentFunctor`
@@ -357,13 +346,16 @@ lemma ι_app_colimitLinearCoyonedaIsoPrimaryComponentFunctor_hom (t : ℕᵒᵖ�
       (extZeroIso ((ringModIdeals (idealPowersDiagram J)).obj t.unop) M).inv ≫
         (colimit.ι (diagram (idealPowersDiagram J) 0) t).app M ≫
         (degreeZeroIsoPrimaryComponentFunctor J).hom.app M := by
+  let e := Functor.isoWhiskerLeft (ringModIdeals (idealPowersDiagram J)).op
+    (extZeroNatIso R (ModuleCat.{u} R))
+  have hι := congrArg (·.app M) (HasColimit.ι_isoOfNatIso_inv e t)
+  simp only [e, NatTrans.comp_app, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
+    extZeroNatIso_inv_app_app] at hι
   -- `congrArg`/`trans` bridge the semireducible `localCohomology` definition.
-  have e : (colimitLinearCoyonedaIsoPrimaryComponentFunctor J).hom.app M =
-      (HasColimit.isoOfNatIso (diagramZeroIsoLinearCoyoneda J)).inv.app M ≫
+  have he : (colimitLinearCoyonedaIsoPrimaryComponentFunctor J).hom.app M =
+      (HasColimit.isoOfNatIso e).inv.app M ≫
         (degreeZeroIsoPrimaryComponentFunctor J).hom.app M := rfl
-  have hι := congrArg (·.app M) (HasColimit.ι_isoOfNatIso_inv (diagramZeroIsoLinearCoyoneda J) t)
-  simp only [NatTrans.comp_app] at hι
-  exact (congrArg (_ ≫ ·) e).trans ((Category.assoc _ _ _).symm.trans
+  exact (congrArg (_ ≫ ·) he).trans ((Category.assoc _ _ _).symm.trans
     ((congrArg (· ≫ (degreeZeroIsoPrimaryComponentFunctor J).hom.app M) hι).trans
       (Category.assoc _ _ _)))
 

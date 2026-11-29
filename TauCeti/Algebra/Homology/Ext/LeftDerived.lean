@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
 public import TauCeti.CategoryTheory.Abelian.Ext
+import TauCeti.Algebra.Homology.ShortComplex.Opposite
 
 /-!
 # Comparing the left derived and derived-category `Ext` functors
@@ -244,25 +245,6 @@ lemma extIsoLinearExtFunctor_inv_app (n : ℕ) (X : Cᵒᵖ) :
     (extIsoLinearExtFunctor k n).inv.app X = (extObjIsoLinearExtFunctor k X.unop n).inv :=
   (rfl)
 
-private lemma shortComplex_op_homologyι_comp_homologyOpIso_inv {V : Type*} [Category* V]
-    [HasZeroMorphisms V] (S : ShortComplex V) [S.HasHomology] :
-    S.op.homologyι.unop ≫ S.homologyOpIso.inv.unop = S.opcyclesOpIso.inv.unop ≫ S.homologyπ := by
-  refine Quiver.Hom.op_inj ?_
-  rw [op_comp, op_comp, Quiver.Hom.op_unop, Quiver.Hom.op_unop, Quiver.Hom.op_unop,
-    Iso.eq_comp_inv, Category.assoc]
-  have hop : S.op.homologyπ ≫ S.homologyOpIso.hom = S.cyclesOpIso.hom ≫ S.homologyι.op := by
-    dsimp only [ShortComplex.homologyOpIso, Iso.trans_hom, Iso.symm_hom, Iso.op]
-    rw [ShortComplex.homologyπ_comp_leftHomologyIso_inv_assoc]
-    erw [ShortComplex.LeftHomologyData.leftHomologyπ_comp_leftHomologyIso_hom_assoc
-      S.rightHomologyData.op]
-    change S.cyclesOpIso.hom ≫ S.rightHomologyι.op ≫ S.rightHomologyIso.inv.op = _
-    rw [← op_comp]; rfl
-  rw [← cancel_epi (S.op.homologyπ ≫ S.homologyOpIso.hom), Category.assoc, Category.assoc,
-    Iso.hom_inv_id_assoc, ShortComplex.homology_π_ι_assoc, ← Category.assoc S.op.homologyπ, hop,
-    Category.assoc, ShortComplex.op_pOpcycles_opcyclesOpIso_hom, ← op_comp,
-    ShortComplex.homology_π_ι, op_comp, ← ShortComplex.cyclesOpIso_inv_op_iCycles_assoc,
-    Iso.hom_inv_id_assoc]
-
 /-- In degree zero, `extObjIsoLinearExtFunctor` identifies `extZeroIso.inv : Hom(X, Y) ⟶ Ext⁰(X, Y)`
 with the inverse of `Abelian.Ext.linearEquiv₀`. -/
 @[reassoc]
@@ -284,8 +266,7 @@ lemma extZeroIso_inv_comp_extObjIsoLinearExtFunctor_hom_app (X Y : C) :
     rw [extZeroIso_inv]; dsimp only [ProjectiveResolution.isoExt, Iso.trans_hom, Iso.symm_hom]
     -- `erw` identifies `unop` of `fromLeftDerivedZero` with the first factor of `isoExt`.
     erw [h1, Category.assoc, Category.assoc, reassoc_of% hcancel]
-    exact congrArg ((P.fromLeftDerivedZero' F).unop ≫ ·)
-      (shortComplex_op_homologyι_comp_homologyOpIso_inv S)
+    exact congrArg ((P.fromLeftDerivedZero' F).unop ≫ ·) S.op_homologyι_comp_homologyOpIso_inv
   rw [extObjIsoLinearExtFunctor_hom_app, ← Category.assoc, hL]
   ext f
   let y : K.cycles 0 := (S.opcyclesOpIso.inv).unop ((P.fromLeftDerivedZero' F).unop f)
@@ -300,7 +281,9 @@ lemma extZeroIso_inv_comp_extObjIsoLinearExtFunctor_hom_app (X Y : C) :
     change ((P.fromLeftDerivedZero' F).unop ≫ (S.opcyclesOpIso.inv).unop ≫ K.iCycles 0) f = _
     erw [h1, h2]; rfl
   have hz : K.homologyπ 0 y = K.moduleCatKerHomologyClass (n := 0) (m := 1) (by simp)
-      ⟨P.π.f 0 ≫ (f : X ⟶ Y), by change P.complex.d 1 0 ≫ P.π.f 0 ≫ (f : X ⟶ Y) = 0; simp⟩ := by
+      ⟨P.π.f 0 ≫ (f : X ⟶ Y), by
+        erw [LinearMap.mem_ker, TauCeti.ChainComplex.linearYonedaObj_d_apply,
+          P.complex_d_comp_π_f_zero_assoc, zero_comp]; rfl⟩ := by
     rw [← K.moduleCatKerHomologyClass_moduleCatCyclesToKer (m := 1) (by simp) y]
     exact congrArg _ (Subtype.ext hy_val)
   erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply,

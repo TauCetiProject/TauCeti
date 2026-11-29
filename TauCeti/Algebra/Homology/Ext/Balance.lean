@@ -71,10 +71,8 @@ lemma extObjIsoRightDerivedLinearCoyoneda_hom_naturality_left {X X' : C} (f : X'
       (extObjIsoRightDerivedLinearCoyoneda k X n).hom ≫
         ((linearCoyoneda k C).map f.op).rightDerived n := by
   rw [← cancel_mono (rightDerivedLinearCoyonedaIsoExt k X' n).hom]
-  dsimp only [extObjIsoRightDerivedLinearCoyoneda, Iso.trans_hom, Iso.symm_hom]
-  rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    extObjIsoLinearExtFunctor_hom_naturality_left, Category.assoc,
-    rightDerivedLinearCoyonedaIsoExt_hom_naturality_left, Category.assoc, Iso.inv_hom_id_assoc]
+  simp [extObjIsoLinearExtFunctor_hom_naturality_left_assoc,
+    rightDerivedLinearCoyonedaIsoExt_hom_naturality_left]
 
 /-- In degree zero, `extObjIsoRightDerivedLinearCoyoneda` identifies the canonical comparison
 `extZeroIso.inv : Hom(X, Y) ⟶ Ext⁰(X, Y)` with `Functor.toRightDerivedZero`. -/
@@ -83,9 +81,9 @@ lemma extZeroIso_inv_comp_extObjIsoRightDerivedLinearCoyoneda_hom_app (X Y : C) 
     (extZeroIso (k := k) X Y).inv ≫ (extObjIsoRightDerivedLinearCoyoneda k X 0).hom.app Y =
       ((linearCoyoneda k C).obj (op X)).toRightDerivedZero.app Y := by
   refine (cancel_mono ((rightDerivedLinearCoyonedaIsoExt k X 0).hom.app Y)).1 ?_
-  dsimp only [extObjIsoRightDerivedLinearCoyoneda, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app]
-  erw [Category.assoc, Category.assoc, (rightDerivedLinearCoyonedaIsoExt k X 0).inv_hom_id_app Y,
-    Category.comp_id, extZeroIso_inv_comp_extObjIsoLinearExtFunctor_hom_app,
+  simp only [extObjIsoRightDerivedLinearCoyoneda_hom, NatTrans.comp_app, Category.assoc,
+    Iso.inv_hom_id_app, Category.comp_id]
+  erw [extZeroIso_inv_comp_extObjIsoLinearExtFunctor_hom_app,
     toRightDerivedZero_app_comp_rightDerivedLinearCoyonedaIsoExt_hom_app]
 
 /-- In degree zero, the inverse of `extObjIsoRightDerivedLinearCoyoneda` sends

@@ -130,6 +130,15 @@ def linearEquivRightDerivedPrimaryComponent (M : ModuleCat.{u} R) (q : ℕ) :
     (localCohomology J q).obj M ≃ₗ[R] (J.primaryComponentFunctor.{u}.rightDerived q).obj M :=
   ((isoRightDerivedPrimaryComponent J q).app M).toLinearEquiv
 
+/-- `linearEquivRightDerivedPrimaryComponent` acts by the component of
+`isoRightDerivedPrimaryComponent`. -/
+@[simp]
+lemma linearEquivRightDerivedPrimaryComponent_apply (M : ModuleCat.{u} R) (q : ℕ)
+    (x : (localCohomology J q).obj M) :
+    linearEquivRightDerivedPrimaryComponent J M q x =
+      (isoRightDerivedPrimaryComponent J q).hom.app M x :=
+  (rfl)
+
 /-- `linearEquivRightDerivedPrimaryComponent` commutes with induced maps of `R`-modules. -/
 lemma linearEquivRightDerivedPrimaryComponent_naturality {M N : ModuleCat.{u} R} (f : M ⟶ N)
     (q : ℕ) (x : (localCohomology J q).obj M) :
