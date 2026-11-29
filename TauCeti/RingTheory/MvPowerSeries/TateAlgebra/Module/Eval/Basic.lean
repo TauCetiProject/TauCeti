@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Basic
-public import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Strassmann
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.InfiniteSum
@@ -43,9 +42,7 @@ remaining variables, evaluated at fixed points, form a one-variable restricted f
 
 The functionals are a hypothesis: a general Banach space over `ℚ_p` need not admit such a family
 into fields. The family exists, for instance, when `E` is itself a complete normed field extension
-of `K`. Over `ℚ_p`, given such functionals, a restricted family at the unit polyradius is
-determined by its values on `ℤ_pⁿ`
-(`TauCeti.MvPowerSeries.IsRestrictedFamily.eq_zero_of_familyEval_padicInt_eq_zero`).
+of `K`.
 The sets `Sᵢ` must be infinite: over `𝔽_p((t))`, the nonzero polynomial `X ^ p - X` vanishes on
 the finite set `𝔽_p`.
 
@@ -66,8 +63,6 @@ the finite set `𝔽_p`.
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.eq_zero_of_familyEval_eq_zero`: a restricted family
   vanishing on a product of infinite subsets of the closed polydisc is zero, given a jointly
   injective family of functionals into field extensions.
-* `TauCeti.MvPowerSeries.IsRestrictedFamily.eq_zero_of_familyEval_padicInt_eq_zero`: coefficient
-  recovery from the image of `ℤ_pⁿ` in a normed extension of `ℚ_p`.
 
 ## References
 
@@ -296,28 +291,6 @@ theorem IsRestrictedFamily.eq_zero_of_familyEval_eq_zero [Finite σ] (φ : ∀ j
   Finite.induction_empty_option (P := VanishingPrinciple (K := K) E)
     vanishingPrinciple_of_equiv vanishingPrinciple_pempty
     (vanishingPrinciple_option φ hφ) σ c a S ha hS hSc h
-
-/-- **Coefficient recovery on `ℤ_pⁿ`.** Let `E` be an ultrametric Banach space over a normed
-extension `K` of `ℚ_p`, with a jointly injective family of continuous `ℚ_p`-linear maps into
-normed field extensions of `ℚ_p`. A unit-radius restricted family in finitely many variables
-with values in `E` that vanishes on the image of `ℤ_pⁿ` in `K` is zero. -/
-theorem IsRestrictedFamily.eq_zero_of_familyEval_padicInt_eq_zero {p : ℕ} [Fact p.Prime]
-    [Finite σ] {K E : Type*} [NormedField K] [Algebra ℚ_[p] K] [NormedAddCommGroup E]
-    [NormedSpace K E] [NormedSpace ℚ_[p] E] [IsScalarTower ℚ_[p] K E] [IsUltrametricDist E]
-    [CompleteSpace E] {ι : Type*} {L : ι → Type*} [∀ j, NormedField (L j)]
-    [∀ j, NormedAlgebra ℚ_[p] (L j)] (φ : ∀ j, E →L[ℚ_[p]] L j)
-    (hφ : ∀ e, (∀ j, φ j e = 0) → e = 0) {a : (σ →₀ ℕ) → E}
-    (ha : IsRestrictedFamily (fun _ ↦ 1) a)
-    (h : ∀ x : σ → ℤ_[p], familyEval (fun i ↦ algebraMap ℚ_[p] K (x i : ℚ_[p])) a = 0) :
-    a = 0 := by
-  have : Infinite ℤ_[p] := .of_injective (fun n : ℕ ↦ (n : ℤ_[p])) Nat.cast_injective
-  refine ha.eq_zero_of_familyEval_eq_zero φ hφ (S := fun _ ↦ Set.range ((↑) : ℤ_[p] → ℚ_[p]))
-    (fun _ ↦ Set.infinite_range_of_injective (α := ℤ_[p]) fun _ _ ↦ PadicInt.ext) ?_ fun x hx ↦ ?_
-  · rintro - - ⟨z, rfl⟩
-    exact PadicInt.norm_le_one z
-  · choose z hz using fun i ↦ hx i (Set.mem_univ i)
-    convert h z using 1
-    simp only [familyEval_def, ← hz, ← map_pow, ← map_finsuppProd, algebraMap_smul]
 
 end Injective
 

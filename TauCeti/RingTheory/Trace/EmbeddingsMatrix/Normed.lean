@@ -14,9 +14,10 @@ public import TauCeti.RingTheory.Trace.EmbeddingsMatrix.Basic
 For a full family of distinct algebra homomorphisms from a finite-dimensional seminormed
 commutative algebra over a nontrivially normed field to an extension field,
 `TauCeti.exists_basis_norm_lt_and_isUnit_embeddingsMatrix` gives a basis of arbitrarily
-small vectors whose matrix of homomorphism values is invertible. The strengthened
-`TauCeti.exists_bounded_embeddingsMatrix` also provides bounds for its entries after mapping
-to a normed algebra, using a bound on a ball in the source.
+small vectors whose matrix of homomorphism values is invertible, using the norm-free theorem
+`Module.Basis.isUnit_embeddingsMatrix`. The strengthened
+`TauCeti.exists_basis_isUnit_embeddingsMatrix_and_norm_algebraMap_mul_le` also provides bounds
+for its entries after mapping to a normed algebra, using a bound on a ball in the source.
 -/
 
 public section
@@ -39,24 +40,14 @@ theorem exists_basis_norm_lt_and_isUnit_embeddingsMatrix {F K Ω : Type*} [Nontr
     exact (mul_le_mul_of_nonneg_left (by simp) hc.le).trans_lt ((lt_div_iff₀ hpos).mp hc')
   choose c hc hc' using h
   let e := b.unitsSMul (fun j ↦ Units.mk0 (c j) (norm_pos_iff.mp (hc j)))
-  refine ⟨e, fun j ↦ ?_, ?_⟩
-  · simpa [e, Module.Basis.unitsSMul_apply, Units.smul_def, norm_smul] using hc' j
-  · rw [← Matrix.linearIndependent_col_iff_isUnit]
-    have h := (linearIndependent_algHom_toLinearMap F K Ω).comp σ hσ
-    have hcoord : ((Algebra.embeddingsMatrix F Ω (e : Fin k → K)).submatrix id σ).col =
-        (e.constr Ω).symm.toLinearMap ∘ (fun i ↦ (σ i).toLinearMap) := by
-      funext i j
-      simp only [Matrix.col_apply, Matrix.submatrix_apply, id_eq,
-        Algebra.embeddingsMatrix_apply, Function.comp_apply, LinearEquiv.coe_coe,
-        Module.Basis.constr_symm_apply, AlgHom.coe_toLinearMap]
-    rw [hcoord]
-    exact h.map' (e.constr Ω).symm.toLinearMap
-      (LinearMap.ker_eq_bot.mpr (e.constr Ω).symm.injective)
+  refine ⟨e, fun j ↦ ?_, e.isUnit_embeddingsMatrix σ hσ⟩
+  simpa [e, Module.Basis.unitsSMul_apply, Units.smul_def, norm_smul] using hc' j
 
 /-- A basis can be chosen so that its embedding matrix remains invertible and its mapped
 entries satisfy a prescribed extra scalar bound, provided evaluation on a ball satisfies the
 original bounds. -/
-theorem exists_bounded_embeddingsMatrix {𝕜 F K R : Type*} [NontriviallyNormedField 𝕜]
+theorem exists_basis_isUnit_embeddingsMatrix_and_norm_algebraMap_mul_le
+    {𝕜 F K R : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedCommRing F] [NormedAlgebra 𝕜 F] [FiniteDimensional 𝕜 F]
     [Field K] [Algebra 𝕜 K] [SeminormedCommRing R] [Algebra K R]
     [NormedSpace 𝕜 R] [IsScalarTower 𝕜 K R] {k : ℕ} {r : Fin k → ℝ}

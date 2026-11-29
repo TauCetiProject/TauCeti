@@ -69,6 +69,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   `MvPowerSeries.hasSubst_of_constantCoeff_zero`.
 * `Matrix.hasSubst_toMvPolynomial`: matrix rows give a valid linear substitution when there
   are finitely many rows and columns, by `Matrix.toMvPolynomial_constantCoeff`.
+* `Matrix.subst_toMvPolynomial_leftInverse_of_mul_eq_one`: a right inverse of a matrix gives
+  a left inverse of formal substitution by its rows.
 * `MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero` : substituting a family of series
   without constant term preserves the constant coefficient.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
@@ -772,3 +774,28 @@ theorem eval₂_id_toMvPowerSeries {σ : Type*} {a : σ → R} (ha : MvPowerSeri
 end SelfEval
 
 end PowerSeries
+
+namespace Matrix
+
+/-- A right inverse of a matrix gives a left inverse of formal substitution by its linear
+forms. No topology or bounds on either matrix are required. -/
+theorem subst_toMvPolynomial_leftInverse_of_mul_eq_one {σ τ R : Type*}
+    [CommRing R] [Fintype σ] [Fintype τ] [DecidableEq σ]
+    (A : Matrix σ τ R) (B : Matrix τ σ R) (hAB : A * B = 1) :
+    Function.LeftInverse
+      (MvPowerSeries.subst fun j ↦ (B.toMvPolynomial j : MvPowerSeries σ R))
+      (MvPowerSeries.subst fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ R)) := by
+  have hcomp : (fun i ↦ MvPowerSeries.subst
+      (fun j ↦ (B.toMvPolynomial j : MvPowerSeries σ R))
+      (A.toMvPolynomial i : MvPowerSeries τ R)) = MvPowerSeries.X := by
+    funext i
+    have h := congrArg (fun p : MvPolynomial σ R ↦ (p : MvPowerSeries σ R))
+      (A.toMvPolynomial_mul B i)
+    rw [hAB, Matrix.toMvPolynomial_one] at h
+    simp only [← MvPowerSeries.subst_coe_eq_coe_aeval, MvPolynomial.coe_X] at h
+    exact h.symm
+  intro f
+  rw [MvPowerSeries.subst_comp_subst_apply A.hasSubst_toMvPolynomial B.hasSubst_toMvPolynomial,
+    hcomp, MvPowerSeries.subst_self, id_eq]
+
+end Matrix

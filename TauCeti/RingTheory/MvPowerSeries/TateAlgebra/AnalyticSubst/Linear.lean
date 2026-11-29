@@ -31,6 +31,12 @@ variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] {k : ℕ} {τ : Ty
 
 variable [∀ j, Fact (0 < s j)]
 
+private theorem norm_polynomialToRestricted_toMvPolynomial_le (A : Matrix (Fin k) τ R)
+    (i : Fin k) (hri : 0 ≤ r i) (hrow : ∀ j, ‖A i j‖ * s j ≤ r i) :
+    ‖polynomialToRestricted s (A.toMvPolynomial i)‖ ≤ r i := by
+  simpa only [Matrix.toMvPolynomial, ← MvPolynomial.C_mul_X_eq_monomial] using
+    norm_polynomialToRestricted_sum_C_mul_X_le hri hrow
+
 variable [CompleteSpace R] [∀ i, Fact (0 ≤ r i)]
 
 /-- Pullback along the linear map `z ↦ A *ᵥ z` between closed polydiscs. -/
@@ -39,9 +45,13 @@ noncomputable def restrictedLinearSubst (A : Matrix (Fin k) τ R)
     IsRestricted.subring (R := R) r →ₐ[R] IsRestricted.subring (R := R) s :=
   restrictedAnalyticSubst
     (fun i ↦ polynomialToRestricted s (A.toMvPolynomial i))
-    (fun i ↦ by
-      simpa only [Matrix.toMvPolynomial, ← MvPolynomial.C_mul_X_eq_monomial] using
-        norm_polynomialToRestricted_sum_C_mul_X_le (Fact.out : 0 ≤ r i) (hA i))
+    (fun i ↦ norm_polynomialToRestricted_toMvPolynomial_le A i Fact.out (hA i))
+
+private theorem restrictedLinearSubst_def (A : Matrix (Fin k) τ R)
+    (hA : ∀ i j, ‖A i j‖ * s j ≤ r i) :
+    restrictedLinearSubst A hA = restrictedAnalyticSubst
+      (fun i ↦ polynomialToRestricted s (A.toMvPolynomial i))
+      (fun i ↦ norm_polynomialToRestricted_toMvPolynomial_le A i Fact.out (hA i)) := rfl
 
 /-- Linear pullback sends each variable to the linear form in the corresponding matrix row. -/
 @[simp]
@@ -66,9 +76,11 @@ theorem coe_restrictedLinearSubst (A : Matrix (Fin k) τ R)
     (hA : ∀ i j, ‖A i j‖ * s j ≤ r i) (f : IsRestricted.subring (R := R) r) :
     (restrictedLinearSubst A hA f : MvPowerSeries τ R) =
       subst (fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ R)) (f : MvPowerSeries (Fin k) R) := by
-  rw [restrictedLinearSubst, coe_restrictedAnalyticSubst_eq_subst _ _
-    (hasSubst_of_constantCoeff_zero (fun i ↦ by simp))]
-  simp
+  have hsub : HasSubst fun i ↦
+      (polynomialToRestricted s (A.toMvPolynomial i) : MvPowerSeries τ R) := by
+    simpa only [coe_polynomialToRestricted] using A.hasSubst_toMvPolynomial
+  rw [restrictedLinearSubst_def, coe_restrictedAnalyticSubst_eq_subst _ _ hsub]
+  simp only [coe_polynomialToRestricted]
 
 /-- Evaluating a linear pullback in a complete ultrametric ring is evaluating the original
 series at the image under the coefficient-mapped matrix. -/
@@ -85,44 +97,27 @@ theorem restrictedEval₂_restrictedLinearSubst {m : ℕ} {s : Fin m → ℝ}
             (hA i j)) x hx) f := by
   let g : Fin k → IsRestricted.subring (R := R) s := fun i ↦
     polynomialToRestricted s (A.toMvPolynomial i)
-  have hg : ∀ i, ‖g i‖ ≤ r i := fun i ↦ by
-    simpa only [g, Matrix.toMvPolynomial, ← MvPolynomial.C_mul_X_eq_monomial] using
-      norm_polynomialToRestricted_sum_C_mul_X_le (Fact.out : 0 ≤ r i) (hA i)
+  have hg : ∀ i, ‖g i‖ ≤ r i := fun i ↦
+    norm_polynomialToRestricted_toMvPolynomial_le A i Fact.out (hA i)
   have h : (fun i ↦ restrictedEval₂ φ x hφ hx (g i)) = A.map φ *ᵥ x := by
     funext i
     dsimp only [g]
     rw [polynomialToRestricted_apply, restrictedEval₂_polynomial]
     rw [MvPolynomial.eval₂_eq_eval_map, ← Matrix.toMvPolynomial_map,
       Matrix.toMvPolynomial_eval_eq_apply]
-  unfold restrictedLinearSubst
-  rw [restrictedEval₂_restrictedAnalyticSubst φ hφ x hx g hg]
+  rw [restrictedLinearSubst_def, restrictedEval₂_restrictedAnalyticSubst φ hφ x hx g hg]
   simp only [h]
 
 /-- A linear map with a right inverse gives an injective pullback. Only the forward
 matrix needs to satisfy the radius bounds. -/
-theorem restrictedLinearSubst_injective (A : Matrix (Fin k) τ R)
+theorem restrictedLinearSubst_injective_of_mul_eq_one (A : Matrix (Fin k) τ R)
     (hA : ∀ i j, ‖A i j‖ * s j ≤ r i) (B : Matrix τ (Fin k) R) (hAB : A * B = 1) :
     Function.Injective (restrictedLinearSubst A hA) := by
-  let a : Fin k → MvPowerSeries τ R := fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ R)
-  let b : τ → MvPowerSeries (Fin k) R := fun i ↦ (B.toMvPolynomial i : MvPowerSeries (Fin k) R)
-  have ha : HasSubst a := hasSubst_of_constantCoeff_zero fun i ↦ by simp [a]
-  have hb : HasSubst b := hasSubst_of_constantCoeff_zero fun i ↦ by simp [b]
-  have hcomp : (fun i ↦ subst b (a i)) = X := by
-    funext i
-    have h := congrArg (fun p : MvPolynomial (Fin k) R ↦ (p : MvPowerSeries (Fin k) R))
-      (A.toMvPolynomial_mul B i)
-    rw [hAB, Matrix.toMvPolynomial_one] at h
-    simp only [← MvPowerSeries.subst_coe_eq_coe_aeval, MvPolynomial.coe_X] at h
-    exact h.symm
   intro f g hfg
   apply Subtype.ext
-  have e := congrArg (fun f : IsRestricted.subring (R := R) s ↦
-    subst b (f : MvPowerSeries τ R)) hfg
-  have h' : subst b (subst a (f : MvPowerSeries (Fin k) R)) =
-      subst b (subst a (g : MvPowerSeries (Fin k) R)) := by
-    simpa only [coe_restrictedLinearSubst, a] using e
-  rw [subst_comp_subst_apply ha hb, subst_comp_subst_apply ha hb, hcomp] at h'
-  simpa only [subst_self, id_eq] using h'
+  apply (A.subst_toMvPolynomial_leftInverse_of_mul_eq_one B hAB).injective
+  simpa only [coe_restrictedLinearSubst] using
+    congrArg (fun f : IsRestricted.subring (R := R) s ↦ (f : MvPowerSeries τ R)) hfg
 
 /-- An invertible linear change of variables gives an injective pullback, with radius bounds
 only on the forward matrix. -/
@@ -130,7 +125,7 @@ theorem restrictedLinearSubst_injective_of_isUnit {s : Fin k → ℝ} [∀ i, Fa
     (A : Matrix (Fin k) (Fin k) R) (hA : ∀ i j, ‖A i j‖ * s j ≤ r i) (h : IsUnit A) :
     Function.Injective (restrictedLinearSubst A hA) := by
   obtain ⟨u, rfl⟩ := h
-  exact restrictedLinearSubst_injective (r := r) (s := s)
+  exact restrictedLinearSubst_injective_of_mul_eq_one (r := r) (s := s)
     (↑u : Matrix (Fin k) (Fin k) R) hA (↑(u⁻¹) : Matrix (Fin k) (Fin k) R) u.mul_inv
 
 end Matrix

@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst.Linear
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Eval.Algebra
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Eval.Padic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius.Eval
 import TauCeti.RingTheory.Trace.EmbeddingsMatrix.Normed
 
@@ -59,7 +59,7 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
   let C : ℝ := max 1 ‖(1 : R)‖
   have hC : 0 < C := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   obtain ⟨b, hb, hu₀, hA'⟩ :=
-    exists_bounded_embeddingsMatrix (C := C) σ hσ hk hε hbound
+    exists_basis_isUnit_embeddingsMatrix_and_norm_algebraMap_mul_le (C := C) σ hσ hk hε hbound
   have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
   let : ∀ i, Fact (0 ≤ r i) := fun i ↦
     ⟨(norm_nonneg _).trans (hbound 0 (by simpa using hε.le) i)⟩
@@ -79,8 +79,7 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
     exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans
       (le_max_right _ _)
   have hg : g = 0 := by
-    refine eq_zero_of_restrictedEval₂_padicInt_eq_zero φ hφ g
-      (fun _ ↦ le_max_left _ _) hzR fun x ↦ ?_
+    refine eq_zero_of_restrictedEval₂_padicInt_eq_zero φ hφ g hzR fun x ↦ ?_
     let y := ∑ j, (x j : ℚ_[p]) • b j
     have hy : ‖y‖ ≤ ε :=
       IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hε.le fun j _ ↦ by
