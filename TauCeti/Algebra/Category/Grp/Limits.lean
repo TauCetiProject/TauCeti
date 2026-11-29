@@ -11,8 +11,7 @@ public import Mathlib.Algebra.Category.Grp.Limits
 # Limits of groups and additive groups
 
 Mathlib's `GrpCat.sectionsGroup` makes the sections of a functor `F : J ⥤ GrpCat` a group, with
-the pointwise operations. This file records these operations and their additive analogues. It also
-identifies the elements of a limiting fan in abelian groups with their families of projections.
+the pointwise operations. This file records these operations and their additive analogues.
 
 ## Main results
 
@@ -55,24 +54,3 @@ lemma sections_div_val (s t : (F ⋙ forget GrpCat).sections) (j : J) :
   (rfl)
 
 end GrpCat
-
-namespace AddCommGrpCat
-
-open CategoryTheory.Limits
-
-/-- A limiting fan of abelian groups identifies elements of its vertex with families of
-elements in its factors. -/
-theorem bijective_fan_projections {ι : Type w} {X : ι → AddCommGrpCat.{u}}
-    {c : Fan X} (hc : IsLimit c) : Function.Bijective (fun x : c.pt ↦ fun i ↦ c.proj i x) := by
-  constructor
-  · intro x y hxy
-    exact Concrete.isLimit_ext _ hc x y (fun i ↦ congrFun hxy i.as)
-  · intro y
-    let h := (Fan.isLimitMapConeEquiv (forget AddCommGrpCat.{u}) X c)
-      (isLimitOfPreserves (forget AddCommGrpCat.{u}) hc)
-    let q : Fan (fun i ↦ (forget AddCommGrpCat.{u}).obj (X i)) :=
-      Fan.mk PUnit.{u + 1} fun i ↦ ↾fun _ ↦ y i
-    exact ⟨h.lift q PUnit.unit, funext fun i ↦
-      congrArg (fun f ↦ f PUnit.unit) (h.fac q (Discrete.mk i))⟩
-
-end AddCommGrpCat

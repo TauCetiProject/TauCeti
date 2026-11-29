@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 
-import TauCeti.Algebra.Category.Grp.Limits
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 
 /-!
 # Detection of cohomology by disjoint restrictions
@@ -77,7 +77,7 @@ theorem cohomologyPresheaf_eq_zero_of_isLimit_restrictions
     (x : (F.cohomologyPresheaf (n + 1)).obj (op U))
     (hx : ∀ i, (F.cohomologyPresheaf (n + 1)).map (f i).op x = 0) : x = 0 :=
   R.cohomologyPresheaf_eq_zero_of_restrict_eq_zero n f
-    (AddCommGrpCat.bijective_fan_projections (t (R.cocomplex.X n))).surjective
-    (AddCommGrpCat.bijective_fan_projections (t (R.cocomplex.X (n + 1)))).injective x hx
+    (Concrete.bijective_fan_projections (t (R.cocomplex.X n))).surjective
+    (Concrete.bijective_fan_projections (t (R.cocomplex.X (n + 1)))).injective x hx
 
 end CategoryTheory.InjectiveResolution
