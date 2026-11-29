@@ -717,46 +717,21 @@ omit A in
 def restrictCochain (U : TopologicalSpace.Opens M) (k : ℕ) :
     Ω[k] →ₗ[ℝ]
       Cₛ^∞⟮I; F [⋀^Fin k]→L[ℝ] ℝ,
-        fun x : U ↦ ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x [⋀^Fin k]→L[ℝ] ℝ⟯
-    where
-  toFun φ :=
-    { toFun := fun x ↦ φ (x : M)
-      contMDiff_toFun := fun x₀ ↦ by
-        let ιU : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
-        -- Type `f` in the pullback fibre `(ιU *ᵖ V) x` so that `contMDiffAt_section_iff` and
-        -- `trivializationAt_continuousAlternatingMap_apply_snd` match without `change`.
-        let f : ∀ x : U, (ιU *ᵖ V) x [⋀^Fin k]→L[ℝ] ℝ := fun x ↦ φ (x : M)
-        refine (contMDiffAt_section_iff (s := f) x₀).2 ?_
-        let e := trivializationAt F V (x₀ : M)
-        have hcomp : ContMDiffAt I 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ) ∞
-            (fun y : U ↦ (trivializationAt (F [⋀^Fin k]→L[ℝ] ℝ)
-              (fun z ↦ V z [⋀^Fin k]→L[ℝ] ℝ) (x₀ : M) ⟨(y : M), φ (y : M)⟩).2) x₀ :=
-          ((contMDiffAt_section_iff (x₀ : M)).1 (φ.contMDiff (x₀ : M))).comp x₀
-            contMDiff_subtypeVal.contMDiffAt
-        refine hcomp.congr_of_eventuallyEq ?_
-        filter_upwards [continuousAt_subtypeVal.preimage_mem_nhds
-          (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V (x₀ : M)))] with y hy
-        rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd (F₁ := F),
-          FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd (F₁ := F)]
-        ext v
-        rw [ContinuousAlternatingMap.compContinuousLinearMap_apply,
-          ContinuousAlternatingMap.compContinuousLinearMap_apply]
-        dsimp only [f]
-        refine congrArg (φ (y : M)) (funext fun i ↦ ?_)
-        dsimp only [Function.comp_apply]
-        have hyU : y ∈ (trivializationAt F (ιU *ᵖ V) x₀).baseSet := hy
-        rw [(trivializationAt F (ιU *ᵖ V) x₀).symmL_apply hyU,
-          (trivializationAt F V (x₀ : M)).symmL_apply hy]
-        simp only [trivializationAt, FiberBundle.pullback_trivializationAt']
-        exact (trivializationAt F V (x₀ : M)).symm_pullback ιU hy (v i) }
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+        fun x : U ↦ ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x [⋀^Fin k]→L[ℝ] ℝ⟯ :=
+  ((ContMDiffSection.pullbackContinuousAlternatingEquiv I I ∞ V ℝ
+      (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, M⟯) (Fin k)).toLinearMap.restrictScalars
+      ℝ).comp
+    (ContMDiffSection.restrictLinearMap I (F [⋀^Fin k]→L[ℝ] ℝ) ∞
+      (fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ) U)
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V I] A in
 @[simp]
 theorem restrictCochain_apply (U : TopologicalSpace.Opens M) (k : ℕ) (φ : Ω[k]) (x : U) :
-    restrictCochain (I := I) (F := F) (V := V) U k φ x = φ (x : M) := (rfl)
+    restrictCochain (I := I) (F := F) (V := V) U k φ x = φ (x : M) :=
+  (ContMDiffSection.pullbackContinuousAlternatingEquiv_apply
+    (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, M⟯) _ x).trans <| by
+    simp; rfl
 
 section
 
@@ -765,6 +740,24 @@ local instance (U : TopologicalSpace.Opens M) :
       ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) I :=
   Bundle.Pullback.contMDiffVectorBundle (n := ∞) (F := F) (E := V)
     (f := (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M))) (contMDiff_subtypeVal (I := I))
+
+private theorem anchorDeriv_apply_eq_restrict_anchorDeriv_apply
+    (U : TopologicalSpace.Opens M) {x : U}
+    {a : Cₛ^∞⟮I; F, V⟯}
+    {b : Cₛ^∞⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯}
+    (hab : a (x : M) = b x)
+    {f : C^∞⟮I, M; ℝ⟯} {g : C^∞⟮I, U; ℝ⟯}
+    (hfg : (g : U → ℝ) =ᶠ[𝓝 x] (f : M → ℝ) ∘ (Subtype.val : U → M)) :
+    A.anchorDeriv a f (x : M) = (A.restrict U).anchorDeriv b g x := by
+  have hanc : (A.restrict U).anchor x (b x) = A.anchor (x : M) (a (x : M)) :=
+    (A.restrict_anchor_apply U x (b x)).trans <|
+      (Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans <|
+        congrArg (A.anchor (x : M)) hab.symm
+  rw [anchorDeriv_apply, anchorDeriv_apply, hfg.mvfderiv_eq, hanc]
+  let v : TangentSpace I x := A.anchor (x : M) (a (x : M))
+  exact (mvfderiv_apply_eq_mfderiv_apply (I := I) (f : M → ℝ) (x : M) v).trans <|
+    (Manifold.mfderiv_comp_subtype_val_apply v).symm.trans
+      (mvfderiv_apply_eq_mfderiv_apply (I := I) ((f : M → ℝ) ∘ Subtype.val) x v).symm
 
 /-- Restricting cochains to an open subset `U` commutes with the Chevalley–Eilenberg differential
 `extDeriv`. -/
@@ -785,8 +778,8 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
   have hs_eq : (s · x) = v := hs
   have hlhs : restrictCochain (I := I) (F := F) (V := V) U (k + 1) (A.extDeriv k φ) x v =
       (A.extDeriv k φ).evalAlternating t (x : M) := by
-    rw [ContMDiffSection.evalAlternating_apply, ht_eq]
-    rfl
+    rw [restrictCochain_apply, ContMDiffSection.evalAlternating_apply]
+    exact congrArg ((A.extDeriv k φ) (x : M)) ht_eq.symm
   have hrhs : (A.restrict U).extDeriv k (restrictCochain (I := I) (F := F) (V := V) U k φ) x v =
       ((A.restrict U).extDeriv k (restrictCochain (I := I) (F := F) (V := V) U k φ)).evalAlternating
         s x := by
@@ -794,24 +787,11 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
   rw [hlhs, hrhs]
   cases k with
   | zero =>
-    rw [A.evalAlternating_extDeriv_zero, (A.restrict U).evalAlternating_extDeriv_zero,
-      anchorDeriv_apply, anchorDeriv_apply]
-    have hfn : ⇑((restrictCochain (I := I) (F := F) (V := V) U 0 φ).evalAlternating ![]) =
-        (fun z : M ↦ φ z 0) ∘ (Subtype.val : U → M) :=
-      funext fun y ↦ (ContMDiffSection.evalAlternating_apply _ _ y).trans
-        (congrArg (φ (y : M)) (Subsingleton.elim _ _))
-    have hfn0 : ⇑(φ.evalAlternating ![]) = fun z : M ↦ φ z 0 :=
-      funext fun y ↦ (ContMDiffSection.evalAlternating_apply _ _ y).trans
-        (congrArg (φ y) (Subsingleton.elim _ _))
-    have hanc : (A.restrict U).anchor x (s 0 x) = A.anchor (x : M) (t 0 (x : M)) :=
-      (A.restrict_anchor_apply U x (s 0 x)).trans <|
-        (Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans <|
-          congrArg (A.anchor (x : M)) (ht 0).self_of_nhds.symm
-    rw [hfn, hfn0, hanc]
-    exact ((mvfderiv_apply_eq_mfderiv_apply (I := I) (fun z : M ↦ φ z 0) (x : M) _).trans
-      ((Manifold.mfderiv_comp_subtype_val_apply (f := fun z : M ↦ φ z 0) (x := x) _).symm.trans
-        (mvfderiv_apply_eq_mfderiv_apply (I := I)
-          ((fun z : M ↦ φ z 0) ∘ (Subtype.val : U → M)) x _).symm))
+    rw [A.evalAlternating_extDeriv_zero, (A.restrict U).evalAlternating_extDeriv_zero]
+    refine A.anchorDeriv_apply_eq_restrict_anchorDeriv_apply U (ht 0).self_of_nhds
+      (.of_forall fun y ↦ ?_)
+    simp only [ContMDiffSection.evalAlternating_apply, restrictCochain_apply, Function.comp_apply]
+    exact congrArg (φ (y : M)) (Subsingleton.elim _ _)
   | succ m =>
     rw [A.evalAlternating_extDeriv_succ, (A.restrict U).evalAlternating_extDeriv_succ,
       ← ContMDiffMap.evalAlgHom_apply ℝ (x : M), ← ContMDiffMap.evalAlgHom_apply ℝ x,
@@ -821,26 +801,12 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [map_zsmul, map_zsmul]
       congr 1
-      simp only [ContMDiffMap.evalAlgHom_apply, anchorDeriv_apply]
-      have hev : ⇑((restrictCochain (I := I) (F := F) (V := V) U (m + 1) φ).evalAlternating
-          (i.removeNth s)) =ᶠ[𝓝 x]
-          ⇑(φ.evalAlternating (i.removeNth t)) ∘ (Subtype.val : U → M) := by
-        filter_upwards [Filter.eventually_all.2 ht] with y hy
-        simp only [ContMDiffSection.evalAlternating_apply, restrictCochain_apply,
-          Function.comp_apply]
-        refine congrArg (φ (y : M)) (funext fun j ↦ ?_)
-        exact (hy (i.succAbove j)).symm
-      have hanc : (A.restrict U).anchor x (s i x) = A.anchor (x : M) (t i (x : M)) :=
-        (A.restrict_anchor_apply U x (s i x)).trans <|
-          (Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans <|
-            congrArg (A.anchor (x : M)) (ht i).self_of_nhds.symm
-      rw [hev.mvfderiv_eq, hanc]
-      exact ((mvfderiv_apply_eq_mfderiv_apply (I := I)
-          (⇑(φ.evalAlternating (i.removeNth t))) (x : M) _).trans
-        ((Manifold.mfderiv_comp_subtype_val_apply
-          (f := ⇑(φ.evalAlternating (i.removeNth t))) (x := x) _).symm.trans
-          (mvfderiv_apply_eq_mfderiv_apply (I := I)
-            (⇑(φ.evalAlternating (i.removeNth t)) ∘ (Subtype.val : U → M)) x _).symm))
+      simp only [ContMDiffMap.evalAlgHom_apply]
+      refine A.anchorDeriv_apply_eq_restrict_anchorDeriv_apply U (ht i).self_of_nhds ?_
+      filter_upwards [Filter.eventually_all.2 ht] with y hy
+      simp only [ContMDiffSection.evalAlternating_apply, restrictCochain_apply,
+        Function.comp_apply]
+      exact congrArg (φ (y : M)) (funext fun j ↦ (hy (i.succAbove j)).symm)
     · rw [map_sum, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [map_sum, map_sum]

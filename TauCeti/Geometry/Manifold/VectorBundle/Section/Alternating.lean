@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.Topology.Algebra.Module.Alternating.Curry
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Assoc
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # Sections of bundles of continuous alternating maps
@@ -47,7 +48,10 @@ bundle `Bundle.Trivial M 𝕜`). This file provides the algebraic and calculus o
 * the tensoriality equivalence `ContMDiffSection.evalAlternatingEquiv` identifying `C^n` sections
   of `fun x ↦ V x [⋀^ι]→L[ℝ] ℝ` on a finite-rank `C^n` real vector bundle over a
   finite-dimensional Hausdorff `C^n` manifold (`n ≤ ∞`) with `C^n(M)`-multilinear alternating maps
-  `Cₛ^n⟮I; F, V⟯ [⋀^ι]→ₗ[C^n⟮I, M; ℝ⟯] C^n⟮I, M; ℝ⟯`.
+  `Cₛ^n⟮I; F, V⟯ [⋀^ι]→ₗ[C^n⟮I, M; ℝ⟯] C^n⟮I, M; ℝ⟯`;
+* the pullback identification `ContMDiffSection.pullbackContinuousAlternatingEquiv` identifying
+  `C^n` sections of the pullback of `fun m ↦ V m [⋀^ι]→L[𝕜] G` along `g : C^n⟮I', N; I, M⟯` with
+  `C^n` sections of `fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G`.
 
 The coordinate-smoothness proof for `ContMDiffSection.wedgeWith` delegates directly to
 `ContMDiffAt.pairedWedge_bundle` from
@@ -977,5 +981,110 @@ theorem interior_ofAlternating {k : ℕ} (Φ : Alt[Fin (k + 1)]) (a : Cₛ^n⟮I
   eq_of_evalAlternating_eq (by simp)
 
 end Tensoriality
+
+section Pullback
+
+variable {𝕜 E H M E' H' N : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {n : ℕ∞ω} {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+private theorem contMDiffAt_pullbackContinuousAlternating_iff
+    (g : C^n⟮I', N; I, M⟯) {ι : Type*} [Fintype ι]
+    (φ : ∀ x : N, ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G) (x₀ : N) :
+    ContMDiffAt I' (I'.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G)) n
+        (fun x ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+          (E := (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)) x (φ x)) x₀ ↔
+      ContMDiffAt I' (I'.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G)) n
+        (fun x ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+          (E := fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x (φ x)) x₀ := by
+  have hlhs :
+      ContMDiffAt I' (I'.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G)) n
+          (fun x ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+            (E := (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)) x (φ x)) x₀ ↔
+        ContMDiffAt I' 𝓘(𝕜, F [⋀^ι]→L[𝕜] G) n
+          (fun x ↦ (trivializationAt (F [⋀^ι]→L[𝕜] G) (fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x₀)
+            (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+              (E := fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x) (φ x))).2) x₀ := by
+    rw [Bundle.Pullback.contMDiffAt_iff (g : C(N, M)) g.contMDiff.contMDiffAt]
+    refine ⟨fun h ↦ (contMDiffAt_totalSpace_iff.1 h.2).2,
+      fun h ↦ ⟨contMDiffAt_id, contMDiffAt_totalSpace_iff.2 ⟨g.contMDiff.contMDiffAt, h⟩⟩⟩
+  have htriv :
+      (fun x ↦ (trivializationAt (F [⋀^ι]→L[𝕜] G) (fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x₀)
+          (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+            (E := fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x) (φ x))).2) =
+        (fun x ↦ (trivializationAt (F [⋀^ι]→L[𝕜] G)
+          (fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x₀
+          (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+            (E := fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x (φ x))).2) := by
+    funext x
+    have h₁ :
+        (trivializationAt (F [⋀^ι]→L[𝕜] G) (fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x₀)
+            (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+              (E := fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x) (φ x))).2 =
+          (φ x : V (g x) [⋀^ι]→L[𝕜] G).compContinuousLinearMap
+            ((trivializationAt F V (g x₀)).symmL 𝕜 (g x)) :=
+      FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd (g x₀) (φ x)
+    have h₂ :
+        (trivializationAt (F [⋀^ι]→L[𝕜] G)
+            (fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x₀
+            (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
+              (E := fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x (φ x))).2 =
+          (φ x).compContinuousLinearMap
+            ((trivializationAt F ((g : C(N, M)) *ᵖ V) x₀).symmL 𝕜 x) :=
+      FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd x₀ (φ x)
+    rw [h₁, h₂]
+    ext v
+    change (φ x : V (g x) [⋀^ι]→L[𝕜] G)
+        (fun i ↦ (trivializationAt F V (g x₀)).symmL 𝕜 (g x) (v i)) =
+      (φ x) (fun i ↦ (trivializationAt F ((g : C(N, M)) *ᵖ V) x₀).symmL 𝕜 x (v i))
+    refine congrArg (φ x) (funext fun i ↦ ?_)
+    exact ((trivializationAt F V (g x₀)).pullback_symmL_apply (g : C(N, M)) x (v i)).symm
+  rw [hlhs, contMDiffAt_section_iff x₀, htriv]
+
+variable (I I' n V G) in
+/-- Smooth sections of the pullback of `fun m ↦ V m [⋀^ι]→L[𝕜] G` along `g : C^n⟮I', N; I, M⟯`
+identify `C^n(N)`-linearly with smooth sections of the alternating-map bundle on the pullback
+bundle `fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G`. -/
+def pullbackContinuousAlternatingEquiv (g : C^n⟮I', N; I, M⟯) (ι : Type*) [Fintype ι] :
+    Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)⟯ ≃ₗ[C^n⟮I', N; 𝕜⟯]
+      Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G⟯ where
+  toFun φ :=
+    { toFun := fun x ↦ φ x
+      contMDiff_toFun := fun x₀ ↦
+        (contMDiffAt_pullbackContinuousAlternating_iff g φ x₀).1 (φ.contMDiff x₀) }
+  invFun ψ :=
+    { toFun := fun x ↦ ψ x
+      contMDiff_toFun := fun x₀ ↦
+        (contMDiffAt_pullbackContinuousAlternating_iff g ψ x₀).2 (ψ.contMDiff x₀) }
+  map_add' _ _ := rfl
+  map_smul' _ _ := by ext x v; simp; rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Applying `pullbackContinuousAlternatingEquiv` leaves the underlying fibre maps unchanged. -/
+@[simp]
+theorem pullbackContinuousAlternatingEquiv_apply (g : C^n⟮I', N; I, M⟯)
+    {ι : Type*} [Fintype ι]
+    (φ : Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)⟯) (x : N) :
+    dsimp% only [ContinuousMap.coe_ofClass]
+      (pullbackContinuousAlternatingEquiv I I' n V G g ι φ x = φ x) := (rfl)
+
+/-- Applying the inverse of `pullbackContinuousAlternatingEquiv` leaves the underlying fibre maps
+unchanged. -/
+@[simp]
+theorem pullbackContinuousAlternatingEquiv_symm_apply (g : C^n⟮I', N; I, M⟯)
+    {ι : Type*} [Fintype ι]
+    (ψ : Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G⟯) (x : N) :
+    dsimp% only [ContinuousMap.coe_ofClass]
+      ((pullbackContinuousAlternatingEquiv I I' n V G g ι).symm ψ x = ψ x) := (rfl)
+
+end Pullback
 
 end ContMDiffSection
