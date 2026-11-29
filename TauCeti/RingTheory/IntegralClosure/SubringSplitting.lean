@@ -14,7 +14,9 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 
 import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Spectrum.Prime.Basic
+import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -32,42 +34,56 @@ integral closures `B₁ = integralClosureAdjoin B t` and `B₂ = integralClosure
 subring of `K` containing `B` contains `B₁` or `B₂`. Consequently:
 
 * `B₁ ⊓ B₂ = B` (`TauCeti.aicSubrings.IsSplitting.inf_eq`);
+* the overlap `B₃ = B₁ ⊔ B₂` is a localization of either chart away from `t` or `t⁻¹`, hence
+  absolutely integrally closed (`TauCeti.aicSubrings.overlapChart`,
+  `TauCeti.aicSubrings.isSplitting_adjoinChart`);
 * the spectra `Spec (B₁ / J B₁)` and `Spec (B₂ / J B₂)` cover `Spec (B / J B)`
   (`TauCeti.aicSubrings.IsSplitting.mem_range_comap_or`);
 * any locally constant function on `Spec (B / J B)` pulling back to `0` on both charts is `0`
-  (`TauCeti.aicSubrings.IsSplitting.eq_zero_of_map_eq_zero`), and compatible locally constant
-  functions on the two charts glue whenever compatible clopens descend
-  (`TauCeti.aicSubrings.IsSplitting.exists_map_eq_and_map_eq`).
+  (`TauCeti.aicSubrings.IsSplitting.eq_zero_of_map_eq_zero`), and when `b * (1 - t) = 1` open sets
+  and compatible locally constant functions descend from the two charts to `Spec (B / J B)`
+  (`TauCeti.aicSubrings.exists_isOpen_preimage_eq_of_mul_one_sub_eq_one`,
+  `TauCeti.aicSubrings.exists_map_eq_and_map_eq_of_mul_one_sub_eq_one`), giving a Mayer–Vietoris
+  exact sequence for `TauCeti.aicSubrings.locallyConstantFunctor` when `b * (b - 1) ∈ J B`
+  (`TauCeti.aicSubrings.isMayerVietorisExact_locallyConstantFunctor_of_mul_sub_one_mem`).
 
 ## Main definitions
 
 * `TauCeti.aicSubrings`: the set of absolutely integrally closed subrings of `K` containing
   `γ.range`.
 * `TauCeti.aicSubrings.quotientFunctor`: the functor `B ↦ B / J B` on `aicSubrings γ`.
+* `TauCeti.aicSubrings.locallyConstantFunctor`: the functor
+  `B ↦ LocallyConstant (Spec (B / J B)) Λ` on `aicSubrings γ`.
 * `TauCeti.integralClosureAdjoin`: the integral closure of `S[s]` in `K`.
 * `TauCeti.IsMayerVietorisExact`: exactness of `0 → F a → F b₁ × F b₂ → F c → 0` for a functor
   `F : P ⥤ AddCommGrpCat` from a preorder.
 * `TauCeti.aicSubrings.IsSplitting`: a splitting of `B` into strictly larger `B₁, B₂` generating
   `B₃` such that every valuation subring over `B` contains `B₁` or `B₂`.
+* `TauCeti.aicSubrings.adjoinChart`, `TauCeti.aicSubrings.overlapChart`: the constructed
+  reciprocal-adjunction charts and their absolutely integrally closed overlap.
 
 ## Main results
 
 * `TauCeti.IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn`: every absolutely integrally closed
   subring of a field `K` is integrally closed in `K`.
-* `TauCeti.IsAbsolutelyIntegrallyClosed.isLocalization_away` and
-  `TauCeti.IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin`: recognizing
-  `integralClosureAdjoin S t` as `Localization.Away b` when `b * (1 - t) = 1`.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.isLocalization_away`,
+  `TauCeti.IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin`,
+  `TauCeti.isLocalization_away_sup_integralClosureAdjoin_left`,
+  `TauCeti.isAbsolutelyIntegrallyClosed_sup_integralClosureAdjoin`: recognizing the reciprocal
+  adjunction charts and their join as localizations.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.exists_notMem_and_inv_notMem`: dichotomy for a
   non-valuation absolutely integrally closed subring `S ⊆ K` and an ideal `I` of `S`.
 * `TauCeti.exists_locallyConstant_of_fibers`: gluing locally constant functions along a two-chart
   cover from open fiber descent.
 * `TauCeti.aicSubrings.exists_valuationSubring_mem_range_comap`: every prime of `B / J B` lifts to
   every intermediate `B' ≤ V` for a dominating valuation subring `V`.
-* `TauCeti.aicSubrings.isSplitting_of_integralClosureAdjoin`,
+* `TauCeti.aicSubrings.isSplitting_adjoinChart`,
   `TauCeti.aicSubrings.IsSplitting.inf_eq`, `TauCeti.aicSubrings.IsSplitting.mem_range_comap_or`,
   `TauCeti.aicSubrings.IsSplitting.eq_zero_of_map_eq_zero`,
-  `TauCeti.aicSubrings.IsSplitting.exists_map_eq_and_map_eq`: splitting properties and spectral
-  gluing.
+  `TauCeti.aicSubrings.exists_isOpen_preimage_eq_of_mul_one_sub_eq_one`,
+  `TauCeti.aicSubrings.exists_map_eq_and_map_eq_of_mul_one_sub_eq_one`,
+  `TauCeti.aicSubrings.isMayerVietorisExact_locallyConstantFunctor_of_mul_sub_one_mem`:
+  constructed splitting, open descent, spectral gluing, and Mayer–Vietoris exactness.
 
 ## Provenance
 
@@ -219,18 +235,17 @@ instance isAbsolutelyIntegrallyClosed_integralClosureAdjoin [IsAlgClosed K] (S :
     (IsAbsolutelyIntegrallyClosed (integralClosure ↥(S ⊔ Subring.closure {s}) K))
 
 /-- `S` is contained in `integralClosureAdjoin S s`. -/
-theorem le_integralClosureAdjoin [IsAlgClosed K] (S : Subring K) (s : K) :
-    S ≤ integralClosureAdjoin S s := by
-  have : IsIntegrallyClosedIn (integralClosureAdjoin S s) K :=
-    IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn _
-  exact (integralClosureAdjoin_le_iff.mp le_rfl).1
+theorem le_integralClosureAdjoin (S : Subring K) (s : K) :
+    S ≤ integralClosureAdjoin S s :=
+  fun x hx ↦ (integralClosure ↥(S ⊔ Subring.closure {s}) K).algebraMap_mem
+    ⟨x, (le_sup_left : S ≤ S ⊔ Subring.closure {s}) hx⟩
 
 /-- `s` belongs to `integralClosureAdjoin S s`. -/
-theorem mem_integralClosureAdjoin [IsAlgClosed K] (S : Subring K) (s : K) :
-    s ∈ integralClosureAdjoin S s := by
-  have : IsIntegrallyClosedIn (integralClosureAdjoin S s) K :=
-    IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn _
-  exact (integralClosureAdjoin_le_iff.mp le_rfl).2
+theorem mem_integralClosureAdjoin (S : Subring K) (s : K) :
+    s ∈ integralClosureAdjoin S s :=
+  (integralClosure ↥(S ⊔ Subring.closure {s}) K).algebraMap_mem
+    ⟨s, (le_sup_right : Subring.closure {s} ≤ S ⊔ Subring.closure {s})
+      (Subring.subset_closure rfl)⟩
 
 /-- Let `S ≤ T` be subrings of `K` with `S` absolutely integrally closed, and let `y ∈ T` be the
 inverse of `x : S`. If `T` lies in every absolutely integrally closed subring containing `S` and
@@ -262,10 +277,9 @@ theorem IsAbsolutelyIntegrallyClosed.isLocalization_away {hST : S ≤ T}
     exact ⟨n, r, Subtype.ext hclear⟩
   · exact ⟨0, by rw [Subring.inclusion_injective hST hab]⟩
 
-/-- If `S` is an absolutely integrally closed subring of an algebraically closed field `K` and
-`b * (1 - t) = 1` for `b : S` and `t : K`, then `integralClosureAdjoin S t` is the localization of
-`S` away from `b`. -/
-theorem IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin [IsAlgClosed K]
+/-- If `S` is an absolutely integrally closed subring of `K` and `b * (1 - t) = 1` for `b : S` and
+`t : K`, then `integralClosureAdjoin S t` is the localization of `S` away from `b`. -/
+theorem IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin
     [IsAbsolutelyIntegrallyClosed S] {t : K} (b : S) (hb : (b : K) * (1 - t) = 1) :
     @IsLocalization.Away S _ b (integralClosureAdjoin S t) _
       (Subring.inclusion (le_integralClosureAdjoin S t)).toAlgebra := by
@@ -273,6 +287,117 @@ theorem IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin [
     (sub_mem (one_mem _) (mem_integralClosureAdjoin S t)) hb fun {U} hU hSU hmem ↦ ?_
   have : IsIntegrallyClosedIn U K := IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn U
   exact integralClosureAdjoin_le_iff.mpr ⟨hSU, by simpa using sub_mem (one_mem U) hmem⟩
+
+/-- If `S` is an absolutely integrally closed subring of `K` and `b * (1 - t) = 1` for `b : S` and
+`t : K` with `t ≠ 0`, then `integralClosureAdjoin S t⁻¹` is the localization of `S` away from
+`1 - b`. -/
+theorem IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin_inv
+    [IsAbsolutelyIntegrallyClosed S] {t : K} (ht : t ≠ 0) (b : S) (hb : (b : K) * (1 - t) = 1) :
+    @IsLocalization.Away S _ (1 - b) (integralClosureAdjoin S t⁻¹) _
+      (Subring.inclusion (le_integralClosureAdjoin S t⁻¹)).toAlgebra := by
+  have h1b : ((1 - b : S) : K) * (1 - t⁻¹) = 1 := by
+    have ht1 : 1 - t ≠ 0 := fun h ↦ by simp [h] at hb
+    have hbK : (b : K) = (1 - t)⁻¹ := eq_inv_of_mul_eq_one_left hb
+    push_cast
+    rw [hbK]
+    field_simp [ht, ht1]
+    ring
+  exact IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin (1 - b) h1b
+
+/-- For an algebraically closed field `K`, a subring `S ≤ K`, and `t : K` with `t ≠ 0`, the join
+`integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹` is the localization of
+`integralClosureAdjoin S t` away from `t`. -/
+theorem isLocalization_away_sup_integralClosureAdjoin_left [IsAlgClosed K] (S : Subring K) {t : K}
+    (ht : t ≠ 0) :
+    @IsLocalization.Away (integralClosureAdjoin S t) _ ⟨t, mem_integralClosureAdjoin S t⟩
+      ↥(integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) _
+      (Subring.inclusion le_sup_left).toAlgebra := by
+  refine IsAbsolutelyIntegrallyClosed.isLocalization_away (hST := le_sup_left)
+    ⟨t, mem_integralClosureAdjoin S t⟩
+    ((le_sup_right : integralClosureAdjoin S t⁻¹ ≤
+      integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) (mem_integralClosureAdjoin S t⁻¹))
+    (mul_inv_cancel₀ ht) fun {U} hU hS₁U htinv ↦ ?_
+  have : IsIntegrallyClosedIn U K := IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn U
+  exact sup_le hS₁U (integralClosureAdjoin_le_iff.mpr
+    ⟨(le_integralClosureAdjoin S t).trans hS₁U, htinv⟩)
+
+/-- For an algebraically closed field `K`, a subring `S ≤ K`, and `t : K` with `t ≠ 0`, the join
+`integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹` is the localization of
+`integralClosureAdjoin S t⁻¹` away from `t⁻¹`. -/
+theorem isLocalization_away_sup_integralClosureAdjoin_right [IsAlgClosed K] (S : Subring K) {t : K}
+    (ht : t ≠ 0) :
+    @IsLocalization.Away (integralClosureAdjoin S t⁻¹) _ ⟨t⁻¹, mem_integralClosureAdjoin S t⁻¹⟩
+      ↥(integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) _
+      (Subring.inclusion le_sup_right).toAlgebra := by
+  refine IsAbsolutelyIntegrallyClosed.isLocalization_away (hST := le_sup_right)
+    ⟨t⁻¹, mem_integralClosureAdjoin S t⁻¹⟩
+    ((le_sup_left : integralClosureAdjoin S t ≤
+      integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) (mem_integralClosureAdjoin S t))
+    (inv_mul_cancel₀ ht) fun {U} hU hS₂U htmem ↦ ?_
+  have : IsIntegrallyClosedIn U K := IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn U
+  exact sup_le (integralClosureAdjoin_le_iff.mpr
+    ⟨(le_integralClosureAdjoin S t⁻¹).trans hS₂U, htmem⟩) hS₂U
+
+/-- For an algebraically closed field `K`, a subring `S ≤ K`, and `t : K` with `t ≠ 0`, the join
+`integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹` is absolutely integrally closed. -/
+theorem isAbsolutelyIntegrallyClosed_sup_integralClosureAdjoin [IsAlgClosed K] (S : Subring K)
+    {t : K} (ht : t ≠ 0) :
+    IsAbsolutelyIntegrallyClosed ↥(integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) := by
+  let : Algebra (integralClosureAdjoin S t)
+      ↥(integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) :=
+    (Subring.inclusion le_sup_left).toAlgebra
+  have : IsLocalization.Away (⟨t, mem_integralClosureAdjoin S t⟩ : integralClosureAdjoin S t)
+      ↥(integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) :=
+    isLocalization_away_sup_integralClosureAdjoin_left S ht
+  exact IsAbsolutelyIntegrallyClosed.of_isLocalization
+    (Submonoid.powers (⟨t, mem_integralClosureAdjoin S t⟩ : integralClosureAdjoin S t))
+
+/-- If `S` is an absolutely integrally closed subring of `K` and `b * (1 - t) = 1` for `b : S` and
+`t : K` with `t ≠ 0`, then `integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹` is the
+localization of `S` away from `b * (1 - b)`. -/
+theorem IsAbsolutelyIntegrallyClosed.isLocalization_away_sup_integralClosureAdjoin
+    [IsAbsolutelyIntegrallyClosed S] {t : K} (ht : t ≠ 0) (b : S) (hb : (b : K) * (1 - t) = 1) :
+    @IsLocalization.Away S _ (b * (1 - b))
+      ↥(integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹) _
+      (Subring.inclusion ((le_integralClosureAdjoin S t).trans le_sup_left)).toAlgebra := by
+  have h1b : ((1 - b : S) : K) * (1 - t⁻¹) = 1 := by
+    have ht1 : 1 - t ≠ 0 := fun h ↦ by simp [h] at hb
+    have hbK : (b : K) = (1 - t)⁻¹ := eq_inv_of_mul_eq_one_left hb
+    push_cast
+    rw [hbK]
+    field_simp [ht, ht1]
+    ring
+  have hmem : (1 - t) * (1 - t⁻¹) ∈ integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹ :=
+    mul_mem
+      ((le_sup_left : integralClosureAdjoin S t ≤
+        integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹)
+        (sub_mem (one_mem _) (mem_integralClosureAdjoin S t)))
+      ((le_sup_right : integralClosureAdjoin S t⁻¹ ≤
+        integralClosureAdjoin S t ⊔ integralClosureAdjoin S t⁻¹)
+        (sub_mem (one_mem _) (mem_integralClosureAdjoin S t⁻¹)))
+  have hinv : ((b * (1 - b) : S) : K) * ((1 - t) * (1 - t⁻¹)) = 1 := by
+    rw [Subring.coe_mul]
+    calc (b : K) * ((1 - b : S) : K) * ((1 - t) * (1 - t⁻¹))
+        = ((b : K) * (1 - t)) * (((1 - b : S) : K) * (1 - t⁻¹)) := by ring
+      _ = 1 := by rw [hb, h1b, mul_one]
+  refine IsAbsolutelyIntegrallyClosed.isLocalization_away
+    (hST := (le_integralClosureAdjoin S t).trans le_sup_left) (b * (1 - b)) hmem hinv
+    fun {U} hU hSU hprod ↦ ?_
+  have : IsIntegrallyClosedIn U K := IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn U
+  have h1t : 1 - t ∈ U := by
+    have heq : 1 - t = ((1 - b : S) : K) * ((1 - t) * (1 - t⁻¹)) := by
+      calc 1 - t = (1 - t) * (((1 - b : S) : K) * (1 - t⁻¹)) := by rw [h1b, mul_one]
+        _ = ((1 - b : S) : K) * ((1 - t) * (1 - t⁻¹)) := by ring
+    rw [heq]
+    exact U.mul_mem (hSU (1 - b).property) hprod
+  have h1tinv : 1 - t⁻¹ ∈ U := by
+    have heq : 1 - t⁻¹ = (b : K) * ((1 - t) * (1 - t⁻¹)) := by
+      calc 1 - t⁻¹ = ((b : K) * (1 - t)) * (1 - t⁻¹) := by rw [hb, one_mul]
+        _ = (b : K) * ((1 - t) * (1 - t⁻¹)) := by ring
+    rw [heq]
+    exact U.mul_mem (hSU b.property) hprod
+  exact sup_le (integralClosureAdjoin_le_iff.mpr ⟨hSU, by simpa using U.sub_mem U.one_mem h1t⟩)
+    (integralClosureAdjoin_le_iff.mpr ⟨hSU, by simpa using U.sub_mem U.one_mem h1tinv⟩)
 
 /-- If `S ≤ T` are subrings of `K` and `T ≤ integralClosureAdjoin S s ⊔ integralClosureAdjoin S t`
 for `s, t : T`, then every element of `T` is integral over `S[s, t]`. -/
@@ -529,39 +654,12 @@ theorem eq_zero_of_map_eq_zero {Λ : Type*} [Zero Λ] (J : Ideal D) (h : IsSplit
   · exact LocallyConstant.congr_fun hf₁ p₁
   · exact LocallyConstant.congr_fun hf₂ p₂
 
-/-- Compatible locally constant functions on `Spec (B₁ / J B₁)` and `Spec (B₂ / J B₂)` glue to
-`Spec (B / J B)` whenever compatible clopens descend to an open subset of `Spec (B / J B)`. -/
-theorem exists_map_eq_and_map_eq {Λ : Type*} (J : Ideal D) (h : IsSplitting B B₁ B₂ B₃)
-    (hclopen : ∀ (X₁ : Set (PrimeSpectrum (B₁.val ⧸ extendedIdeal J B₁)))
-      (X₂ : Set (PrimeSpectrum (B₂.val ⧸ extendedIdeal J B₂))),
-      IsClopen X₁ → IsClopen X₂ →
-      PrimeSpectrum.comap (quotientMap J h.left_le) ⁻¹' X₁ =
-        PrimeSpectrum.comap (quotientMap J h.right_le) ⁻¹' X₂ →
-      ∃ W : Set (PrimeSpectrum (B.val ⧸ extendedIdeal J B)), IsOpen W ∧
-        X₁ = PrimeSpectrum.comap (quotientMap J h.lt_left.le) ⁻¹' W ∧
-        X₂ = PrimeSpectrum.comap (quotientMap J h.lt_right.le) ⁻¹' W)
-    (x : LocallyConstant (PrimeSpectrum (B₁.val ⧸ extendedIdeal J B₁)) Λ)
-    (y : LocallyConstant (PrimeSpectrum (B₂.val ⧸ extendedIdeal J B₂)) Λ)
-    (hxy : x.comap ⟨PrimeSpectrum.comap (quotientMap J h.left_le),
-        PrimeSpectrum.continuous_comap _⟩ =
-      y.comap ⟨PrimeSpectrum.comap (quotientMap J h.right_le),
-        PrimeSpectrum.continuous_comap _⟩) :
-    ∃ f : LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ,
-      f.comap ⟨PrimeSpectrum.comap (quotientMap J h.lt_left.le),
-          PrimeSpectrum.continuous_comap _⟩ = x ∧
-      f.comap ⟨PrimeSpectrum.comap (quotientMap J h.lt_right.le),
-          PrimeSpectrum.continuous_comap _⟩ = y := by
-  obtain ⟨f, hf₁, hf₂⟩ := exists_locallyConstant_of_fibers (h.mem_range_comap_or J) x y
-    fun c ↦ hclopen _ _ (x.isLocallyConstant.isClopen_fiber c)
-      (y.isLocallyConstant.isClopen_fiber c)
-      (Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
-  exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
-
 end IsSplitting
 
-/-- If `t ∈ K` satisfies `t ∉ B` and `t⁻¹ ∉ B`, then the integral closures `B₁` of `B[t]` and
-`B₂` of `B[t⁻¹]`, together with `B₃ = B₁ ⊔ B₂`, form a splitting of `B`. -/
-theorem isSplitting_of_integralClosureAdjoin [IsAlgClosed K] {B B₁ B₂ B₃ : aicSubrings γ}
+/-- If `t ∈ K` satisfies `t ∉ B` and `t⁻¹ ∉ B`, then any supplied `B₁, B₂, B₃ ∈ aicSubrings γ`
+with `B₁ = integralClosureAdjoin B t`, `B₂ = integralClosureAdjoin B t⁻¹`, and `B₃ = B₁ ⊔ B₂` form
+a splitting of `B`. -/
+theorem isSplitting_of_integralClosureAdjoin {B B₁ B₂ B₃ : aicSubrings γ}
     {t : K} (ht : t ∉ B.val) (ht_inv : t⁻¹ ∉ B.val)
     (hB₁ : B₁.val = integralClosureAdjoin B.val t)
     (hB₂ : B₂.val = integralClosureAdjoin B.val t⁻¹)
@@ -576,6 +674,269 @@ theorem isSplitting_of_integralClosureAdjoin [IsAlgClosed K] {B B₁ B₂ B₃ :
   have : IsIntegrallyClosedIn V.toSubring K := inferInstanceAs (IsIntegrallyClosedIn V K)
   rw [hB₁, hB₂, integralClosureAdjoin_le_iff, integralClosureAdjoin_le_iff]
   exact (V.mem_or_inv_mem t).imp (And.intro hV) (And.intro hV)
+
+/-- The chart `integralClosureAdjoin B s` as an element of `aicSubrings γ`. -/
+def adjoinChart [IsAlgClosed K] (B : aicSubrings γ) (s : K) : aicSubrings γ :=
+  ⟨integralClosureAdjoin B.val s, (range_le B).trans (le_integralClosureAdjoin B.val s),
+    inferInstance⟩
+
+/-- The overlap chart `integralClosureAdjoin B t ⊔ integralClosureAdjoin B t⁻¹` as an element of
+`aicSubrings γ`, for `t ≠ 0`, proved absolutely integrally closed as a localization of either
+chart. -/
+def overlapChart [IsAlgClosed K] (B : aicSubrings γ) {t : K} (ht : t ≠ 0) : aicSubrings γ :=
+  ⟨integralClosureAdjoin B.val t ⊔ integralClosureAdjoin B.val t⁻¹,
+    (range_le B).trans ((le_integralClosureAdjoin B.val t).trans le_sup_left),
+    isAbsolutelyIntegrallyClosed_sup_integralClosureAdjoin B.val ht⟩
+
+/-- Given `B ∈ aicSubrings γ` and `t ∈ K` with `t ∉ B` and `t⁻¹ ∉ B`, the constructed reciprocal
+adjunction charts `adjoinChart B t`, `adjoinChart B t⁻¹`, and `overlapChart B` form a splitting of
+`B`. -/
+theorem isSplitting_adjoinChart [IsAlgClosed K] (B : aicSubrings γ) {t : K}
+    (ht : t ∉ B.val) (ht_inv : t⁻¹ ∉ B.val) :
+    IsSplitting B (adjoinChart B t) (adjoinChart B t⁻¹)
+      (overlapChart B (t := t) fun h0 ↦ ht (by rw [h0]; exact B.val.zero_mem)) :=
+  isSplitting_of_integralClosureAdjoin ht ht_inv rfl rfl rfl
+
+/-- If `B ≤ B'` in `aicSubrings γ` makes `B'` the localization of `B` away from `b : B`, then
+`quotientMap J hle` makes `B' / J B'` the localization of `B / J B` away from the class of `b`. -/
+theorem isLocalization_away_quotientMap (J : Ideal D) {B B' : aicSubrings γ} (hle : B ≤ B')
+    (b : B.val)
+    (hloc : @IsLocalization.Away B.val _ b B'.val _ (Subring.inclusion hle).toAlgebra) :
+    @IsLocalization.Away (B.val ⧸ extendedIdeal J B) _
+      (Ideal.Quotient.mk (extendedIdeal J B) b) (B'.val ⧸ extendedIdeal J B') _
+      (quotientMap J hle).toAlgebra := by
+  let : Algebra B.val B'.val := (Subring.inclusion hle).toAlgebra
+  let : Algebra (B.val ⧸ extendedIdeal J B) (B'.val ⧸ extendedIdeal J B') :=
+    (quotientMap J hle).toAlgebra
+  have hunit : IsUnit (quotientMap J hle (Ideal.Quotient.mk (extendedIdeal J B) b)) := by
+    rw [quotientMap_mk]
+    exact (IsLocalization.Away.algebraMap_isUnit (S := B'.val) b).map
+      (Ideal.Quotient.mk (extendedIdeal J B'))
+  refine IsLocalization.Away.mk (Ideal.Quotient.mk (extendedIdeal J B) b) hunit
+    (fun z ↦ ?_) (fun x y hxy ↦ ?_)
+  · obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective z
+    obtain ⟨n, r, hr⟩ := IsLocalization.Away.surj b s
+    refine ⟨n, Ideal.Quotient.mk (extendedIdeal J B) r, ?_⟩
+    change Ideal.Quotient.mk (extendedIdeal J B') s *
+        quotientMap J hle (Ideal.Quotient.mk (extendedIdeal J B) b) ^ n =
+      quotientMap J hle (Ideal.Quotient.mk (extendedIdeal J B) r)
+    rw [quotientMap_mk, quotientMap_mk, ← map_pow, ← map_mul]
+    exact congrArg (Ideal.Quotient.mk (extendedIdeal J B')) hr
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    have hmem : Subring.inclusion hle (x - y) ∈
+        (extendedIdeal J B).map (Subring.inclusion hle) := by
+      rw [map_extendedIdeal J hle, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_sub, sub_eq_zero]
+      exact hxy
+    obtain ⟨⟨⟨c, hcI⟩, ⟨_, n, rfl⟩⟩, hcx⟩ :=
+      (IsLocalization.mem_map_algebraMap_iff (Submonoid.powers b) B'.val).mp hmem
+    have hcx' : algebraMap B.val B'.val (b ^ n * (x - y)) = algebraMap B.val B'.val c := by
+      rw [map_mul, mul_comm]
+      exact hcx
+    obtain ⟨⟨_, m, rfl⟩, hm⟩ :=
+      IsLocalization.exists_of_eq (M := Submonoid.powers b) (S := B'.val) hcx'
+    refine ⟨m + n, ?_⟩
+    rw [← map_pow, ← map_mul, ← map_mul, Ideal.Quotient.eq, ← mul_sub]
+    have hprod : b ^ (m + n) * (x - y) = b ^ m * c := by
+      have hm' : b ^ m * (b ^ n * (x - y)) = b ^ m * c := hm
+      calc b ^ (m + n) * (x - y) = b ^ m * (b ^ n * (x - y)) := by ring
+        _ = b ^ m * c := hm'
+    rw [hprod]
+    exact (extendedIdeal J B).mul_mem_left (b ^ m) hcI
+
+private theorem exists_isOpen_preimage_eq_of_isLocalization_away_pair {R R₁ R₂ R₃ : Type*}
+    [CommRing R] [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    [Algebra R R₁] [Algebra R R₂] [Algebra R R₃]
+    {g₁ : R₁ →+* R₃} {g₂ : R₂ →+* R₃}
+    (hg₁ : g₁.comp (algebraMap R R₁) = algebraMap R R₃)
+    (hg₂ : g₂.comp (algebraMap R R₂) = algebraMap R R₃)
+    (r₁ r₂ : R) [IsLocalization.Away r₁ R₁] [IsLocalization.Away r₂ R₂]
+    [IsLocalization.Away (r₁ * r₂) R₃]
+    (X₁ : Set (PrimeSpectrum R₁)) (X₂ : Set (PrimeSpectrum R₂))
+    (hX₁ : IsOpen X₁) (hX₂ : IsOpen X₂)
+    (hcompat : PrimeSpectrum.comap g₁ ⁻¹' X₁ = PrimeSpectrum.comap g₂ ⁻¹' X₂) :
+    ∃ W : Set (PrimeSpectrum R), IsOpen W ∧
+      X₁ = PrimeSpectrum.comap (algebraMap R R₁) ⁻¹' W ∧
+      X₂ = PrimeSpectrum.comap (algebraMap R R₂) ⁻¹' W := by
+  have hemb₁ := PrimeSpectrum.localization_away_isOpenEmbedding R₁ r₁
+  have hemb₂ := PrimeSpectrum.localization_away_isOpenEmbedding R₂ r₂
+  have hrange₁ := PrimeSpectrum.localization_away_comap_range R₁ r₁
+  have hrange₂ := PrimeSpectrum.localization_away_comap_range R₂ r₂
+  have hrange₃ := PrimeSpectrum.localization_away_comap_range R₃ (r₁ * r₂)
+  have hcross : ∀ (p₁ : PrimeSpectrum R₁) (p₂ : PrimeSpectrum R₂),
+      PrimeSpectrum.comap (algebraMap R R₁) p₁ = PrimeSpectrum.comap (algebraMap R R₂) p₂ →
+        (p₁ ∈ X₁ ↔ p₂ ∈ X₂) := fun p₁ p₂ hp ↦ by
+    have hmem₁ : PrimeSpectrum.comap (algebraMap R R₁) p₁ ∈ (PrimeSpectrum.basicOpen r₁ : Set _) :=
+      hrange₁ ▸ ⟨p₁, rfl⟩
+    have hmem₂ : PrimeSpectrum.comap (algebraMap R R₁) p₁ ∈ (PrimeSpectrum.basicOpen r₂ : Set _) :=
+      hrange₂ ▸ ⟨p₂, hp.symm⟩
+    have hmem₃ : PrimeSpectrum.comap (algebraMap R R₁) p₁ ∈
+        Set.range (PrimeSpectrum.comap (algebraMap R R₃)) := by
+      rw [hrange₃]
+      exact (PrimeSpectrum.comap (algebraMap R R₁) p₁).isPrime.mul_notMem hmem₁ hmem₂
+    obtain ⟨p₃, hp₃⟩ := hmem₃
+    have h1 : PrimeSpectrum.comap g₁ p₃ = p₁ := hemb₁.injective (by
+      rw [← PrimeSpectrum.comap_comp_apply, hg₁, hp₃])
+    have h2 : PrimeSpectrum.comap g₂ p₃ = p₂ := hemb₂.injective (by
+      rw [← PrimeSpectrum.comap_comp_apply, hg₂, hp₃, hp])
+    rw [← h1, ← h2]
+    exact Set.ext_iff.mp hcompat p₃
+  refine ⟨PrimeSpectrum.comap (algebraMap R R₁) '' X₁ ∪
+      PrimeSpectrum.comap (algebraMap R R₂) '' X₂,
+    (hemb₁.isOpenMap _ hX₁).union (hemb₂.isOpenMap _ hX₂),
+    Set.ext fun p₁ ↦ ?_, Set.ext fun p₂ ↦ ?_⟩
+  · refine ⟨fun hp ↦ Or.inl ⟨p₁, hp, rfl⟩, ?_⟩
+    rintro (⟨q₁, hq₁, heq⟩ | ⟨q₂, hq₂, heq⟩)
+    · exact hemb₁.injective heq ▸ hq₁
+    · exact (hcross p₁ q₂ heq.symm).mpr hq₂
+  · refine ⟨fun hp ↦ Or.inr ⟨p₂, hp, rfl⟩, ?_⟩
+    rintro (⟨q₁, hq₁, heq⟩ | ⟨q₂, hq₂, heq⟩)
+    · exact (hcross q₁ p₂ heq).mp hq₁
+    · exact hemb₂.injective heq ▸ hq₂
+
+/-- Open descent for the reciprocal-adjunction charts when `b * (1 - t) = 1`: open subsets of
+`Spec (B₁ / J B₁)` and `Spec (B₂ / J B₂)` that agree on `Spec (B₃ / J B₃)` descend to an open
+subset of `Spec (B / J B)`. -/
+theorem exists_isOpen_preimage_eq_of_mul_one_sub_eq_one [IsAlgClosed K] (J : Ideal D)
+    (B : aicSubrings γ) {t : K} (ht : t ∉ B.val) (ht_inv : t⁻¹ ∉ B.val) (b : B.val)
+    (hb : (b : K) * (1 - t) = 1)
+    (X₁ : Set (PrimeSpectrum ((adjoinChart B t).val ⧸ extendedIdeal J (adjoinChart B t))))
+    (X₂ : Set (PrimeSpectrum ((adjoinChart B t⁻¹).val ⧸ extendedIdeal J (adjoinChart B t⁻¹))))
+    (hX₁ : IsOpen X₁) (hX₂ : IsOpen X₂)
+    (hcompat :
+      PrimeSpectrum.comap (quotientMap J (isSplitting_adjoinChart B ht ht_inv).left_le) ⁻¹' X₁ =
+        PrimeSpectrum.comap (quotientMap J (isSplitting_adjoinChart B ht ht_inv).right_le) ⁻¹'
+          X₂) :
+    ∃ W : Set (PrimeSpectrum (B.val ⧸ extendedIdeal J B)), IsOpen W ∧
+      X₁ = PrimeSpectrum.comap (quotientMap J (isSplitting_adjoinChart B ht ht_inv).lt_left.le) ⁻¹'
+        W ∧
+      X₂ = PrimeSpectrum.comap (quotientMap J (isSplitting_adjoinChart B ht ht_inv).lt_right.le) ⁻¹'
+        W := by
+  have ht0 : t ≠ 0 := fun h0 ↦ ht (by rw [h0]; exact B.val.zero_mem)
+  let h := isSplitting_adjoinChart B ht ht_inv
+  have h13 : B ≤ overlapChart B ht0 := h.lt_left.le.trans h.left_le
+  let : Algebra (B.val ⧸ extendedIdeal J B)
+      ((adjoinChart B t).val ⧸ extendedIdeal J (adjoinChart B t)) :=
+    (quotientMap J h.lt_left.le).toAlgebra
+  let : Algebra (B.val ⧸ extendedIdeal J B)
+      ((adjoinChart B t⁻¹).val ⧸ extendedIdeal J (adjoinChart B t⁻¹)) :=
+    (quotientMap J h.lt_right.le).toAlgebra
+  let : Algebra (B.val ⧸ extendedIdeal J B)
+      ((overlapChart B ht0).val ⧸ extendedIdeal J (overlapChart B ht0)) :=
+    (quotientMap J h13).toAlgebra
+  have : IsLocalization.Away (Ideal.Quotient.mk (extendedIdeal J B) b)
+      ((adjoinChart B t).val ⧸ extendedIdeal J (adjoinChart B t)) :=
+    isLocalization_away_quotientMap J h.lt_left.le b
+      (IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin b hb)
+  have : IsLocalization.Away (Ideal.Quotient.mk (extendedIdeal J B) (1 - b))
+      ((adjoinChart B t⁻¹).val ⧸ extendedIdeal J (adjoinChart B t⁻¹)) :=
+    isLocalization_away_quotientMap J h.lt_right.le (1 - b)
+      (IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin_inv ht0 b hb)
+  have : IsLocalization.Away
+      (Ideal.Quotient.mk (extendedIdeal J B) b * Ideal.Quotient.mk (extendedIdeal J B) (1 - b))
+      ((overlapChart B ht0).val ⧸ extendedIdeal J (overlapChart B ht0)) := by
+    rw [← map_mul]
+    exact isLocalization_away_quotientMap J h13 (b * (1 - b))
+      (IsAbsolutelyIntegrallyClosed.isLocalization_away_sup_integralClosureAdjoin ht0 b hb)
+  exact exists_isOpen_preimage_eq_of_isLocalization_away_pair
+    (g₁ := quotientMap J h.left_le) (g₂ := quotientMap J h.right_le)
+    (by ext ⟨x⟩; rfl) (by ext ⟨x⟩; rfl)
+    (Ideal.Quotient.mk (extendedIdeal J B) b) (Ideal.Quotient.mk (extendedIdeal J B) (1 - b))
+    X₁ X₂ hX₁ hX₂ hcompat
+
+/-- Gluing locally constant functions along the reciprocal-adjunction charts when
+`b * (1 - t) = 1`: compatible locally constant functions on `Spec (B₁ / J B₁)` and
+`Spec (B₂ / J B₂)` glue to `Spec (B / J B)`. -/
+theorem exists_map_eq_and_map_eq_of_mul_one_sub_eq_one [IsAlgClosed K] {Λ : Type*} (J : Ideal D)
+    (B : aicSubrings γ) {t : K} (ht : t ∉ B.val) (ht_inv : t⁻¹ ∉ B.val) (b : B.val)
+    (hb : (b : K) * (1 - t) = 1)
+    (x : LocallyConstant
+      (PrimeSpectrum ((adjoinChart B t).val ⧸ extendedIdeal J (adjoinChart B t))) Λ)
+    (y : LocallyConstant
+      (PrimeSpectrum ((adjoinChart B t⁻¹).val ⧸ extendedIdeal J (adjoinChart B t⁻¹))) Λ)
+    (hxy : x.comap ⟨PrimeSpectrum.comap (quotientMap J
+          (isSplitting_adjoinChart B ht ht_inv).left_le), PrimeSpectrum.continuous_comap _⟩ =
+      y.comap ⟨PrimeSpectrum.comap (quotientMap J
+          (isSplitting_adjoinChart B ht ht_inv).right_le), PrimeSpectrum.continuous_comap _⟩) :
+    ∃ f : LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ,
+      f.comap ⟨PrimeSpectrum.comap (quotientMap J
+          (isSplitting_adjoinChart B ht ht_inv).lt_left.le),
+        PrimeSpectrum.continuous_comap _⟩ = x ∧
+      f.comap ⟨PrimeSpectrum.comap (quotientMap J
+          (isSplitting_adjoinChart B ht ht_inv).lt_right.le),
+        PrimeSpectrum.continuous_comap _⟩ = y := by
+  obtain ⟨f, hf₁, hf₂⟩ :=
+    exists_locallyConstant_of_fibers ((isSplitting_adjoinChart B ht ht_inv).mem_range_comap_or J)
+      x y fun c ↦ exists_isOpen_preimage_eq_of_mul_one_sub_eq_one J B ht ht_inv b hb _ _
+        (x.isLocallyConstant.isOpen_fiber c) (y.isLocallyConstant.isOpen_fiber c)
+        (Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
+  exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
+
+/-- The functor `B ↦ LocallyConstant (Spec (B / J B)) Λ` on `aicSubrings γ`. -/
+def locallyConstantFunctor (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ] :
+    aicSubrings γ ⥤ AddCommGrpCat where
+  obj B := AddCommGrpCat.of (LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ)
+  map {B B'} l := AddCommGrpCat.ofHom
+    { toFun := fun f ↦ f.comap ⟨PrimeSpectrum.comap (quotientMap J l.le),
+        PrimeSpectrum.continuous_comap _⟩
+      map_zero' := LocallyConstant.ext fun _ ↦ rfl
+      map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl }
+  map_id B := by
+    ext f p
+    simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_id, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+      AddMonoidHom.id_apply, LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_mk]
+    congr 1
+    ext ⟨x⟩
+    rfl
+  map_comp {B B' B''} f g := by
+    ext h p
+    simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_comp, AddMonoidHom.coe_mk,
+      ZeroHom.coe_mk, AddMonoidHom.comp_apply, LocallyConstant.coe_comap, Function.comp_apply,
+      ContinuousMap.coe_mk]
+    congr 1
+    ext ⟨x⟩
+    rfl
+
+/-- When `b * (1 - t) = 1` and `b * (b - 1) ∈ J B`, the locally constant functor on the quotient
+spectra is Mayer–Vietoris exact on the constructed reciprocal-adjunction charts. -/
+theorem isMayerVietorisExact_locallyConstantFunctor_of_mul_sub_one_mem [IsAlgClosed K]
+    (J : Ideal D) (Λ : Type*) [AddCommGroup Λ] (B : aicSubrings γ) {t : K} (ht : t ∉ B.val)
+    (ht_inv : t⁻¹ ∉ B.val) (b : B.val) (hb : (b : K) * (1 - t) = 1)
+    (hmem : b * (b - 1) ∈ extendedIdeal J B) :
+    IsMayerVietorisExact (locallyConstantFunctor J γ Λ)
+      (isSplitting_adjoinChart B ht ht_inv).lt_left.le
+      (isSplitting_adjoinChart B ht ht_inv).lt_right.le
+      (isSplitting_adjoinChart B ht ht_inv).left_le
+      (isSplitting_adjoinChart B ht ht_inv).right_le := by
+  have ht0 : t ≠ 0 := fun h0 ↦ ht (by rw [h0]; exact B.val.zero_mem)
+  let h := isSplitting_adjoinChart B ht ht_inv
+  refine ⟨fun f hf₁ hf₂ ↦ h.eq_zero_of_map_eq_zero J f hf₁ hf₂,
+    fun x y hxy ↦ exists_map_eq_and_map_eq_of_mul_one_sub_eq_one J B ht ht_inv b hb x y hxy,
+    fun z ↦ ⟨0, 0, ?_⟩⟩
+  have h13 : B ≤ overlapChart B ht0 := h.lt_left.le.trans h.left_le
+  let : Algebra (B.val ⧸ extendedIdeal J B)
+      ((overlapChart B ht0).val ⧸ extendedIdeal J (overlapChart B ht0)) :=
+    (quotientMap J h13).toAlgebra
+  have : IsLocalization.Away (Ideal.Quotient.mk (extendedIdeal J B) (b * (1 - b)))
+      ((overlapChart B ht0).val ⧸ extendedIdeal J (overlapChart B ht0)) :=
+    isLocalization_away_quotientMap J h13 (b * (1 - b))
+      (IsAbsolutelyIntegrallyClosed.isLocalization_away_sup_integralClosureAdjoin ht0 b hb)
+  have h0 : Ideal.Quotient.mk (extendedIdeal J B) (b * (1 - b)) = 0 := by
+    rw [Ideal.Quotient.eq_zero_iff_mem]
+    have heq : b * (1 - b) = -(b * (b - 1)) := by ring
+    rw [heq]
+    exact (extendedIdeal J B).neg_mem hmem
+  have hunit0 : IsUnit (0 : (overlapChart B ht0).val ⧸ extendedIdeal J (overlapChart B ht0)) := by
+    have hu := IsLocalization.Away.algebraMap_isUnit
+      (S := (overlapChart B ht0).val ⧸ extendedIdeal J (overlapChart B ht0))
+      (Ideal.Quotient.mk (extendedIdeal J B) (b * (1 - b)))
+    rwa [h0, map_zero] at hu
+  have : Subsingleton ((overlapChart B ht0).val ⧸ extendedIdeal J (overlapChart B ht0)) :=
+    subsingleton_of_zero_eq_one (by
+      obtain ⟨u, hu⟩ := hunit0.exists_right_inv
+      simpa using hu)
+  refine LocallyConstant.ext fun p ↦ ?_
+  exact (p.isPrime.ne_top (Subsingleton.elim _ _)).elim
 
 end aicSubrings
 
