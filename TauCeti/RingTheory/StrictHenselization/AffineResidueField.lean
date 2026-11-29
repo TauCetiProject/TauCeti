@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.StrictHenselization.ResidueField
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # The strict henselization at a point of an affine scheme
@@ -85,18 +82,17 @@ theorem toTarget_surjective_of_residueField (p : Ideal R) [p.IsPrime]
     rw [← eval_map, ← derivative_map, hmap, derivative_map, eval_map]
     exact (Algebra.IsSeparable.isSeparable K a).aeval_derivative_ne_zero (minpoly.aeval K a)
   have hmap' (q : Polynomial B.obj.left) :
-      (q.eval₂ B.obj.hom.hom.toRingHom (ULift.up a)).down = q.eval₂ B.point.toRingHom a := by
+      (ULift.ringEquiv (R := Ω)) (q.eval₂ B.obj.hom.hom.toRingHom (ULift.up a)) =
+        q.eval₂ B.point.toRingHom a := by
     let down : ULift.{u} Ω →+* Ω := ULift.ringEquiv.toRingHom
     have h : down.comp B.obj.hom.hom.toRingHom = B.point.toRingHom :=
       RingHom.ext fun x ↦ (Neighbourhood.point_apply B x).symm
     exact (Polynomial.hom_eval₂ q _ down (ULift.up a)).trans
       (congrArg (fun f ↦ q.eval₂ f a) h)
   obtain ⟨C, _, y, _, hy⟩ := B.exists_refinement_isRoot R Ω g (monic_monicOfCoeff _)
-    (ULift.up a) (ULift.ext (by rw [hmap', hroot]; rfl)) (by
+    (ULift.up a) ((ULift.ringEquiv (R := Ω)).injective (by rw [hmap', hroot, map_zero])) (by
       apply (MulEquiv.isUnit_map (ULift.ringEquiv (R := Ω))).mp
-      change IsUnit ((g.derivative.eval₂ B.obj.hom.hom.toRingHom (ULift.up a)).down)
-      rw [hmap']
-      exact isUnit_iff_ne_zero.mpr hderiv)
+      exact (hmap' g.derivative).symm ▸ isUnit_iff_ne_zero.mpr hderiv)
   refine ⟨stage R Ω C y, ?_⟩
   rw [toTarget_stage_apply, Neighbourhood.point_apply, hy]
 
