@@ -15,6 +15,7 @@ import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.IntervalCases
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Data.Nat.Factorization.NthPrime
 
 /-!
 # Beurling prime systems
@@ -332,30 +333,19 @@ theorem primeCount_ofPrimes (x : ℝ) : ofPrimes.primeCount x = Nat.primeCountin
       Nat.lt_nth_iff_count_lt Nat.infinite_setOfPred_prime, Nat.lt_add_one_iff]
   rw [lt_primeCount_iff, ofPrimes_p, hrank, Nat.le_floor_iff' (Nat.prime_nth_prime j).ne_zero]
 
-/-- Reindexing along the increasing enumeration of the primes identifies the exponent vectors
-`ℕ →₀ ℕ` with the finitely supported functions supported on primes. -/
-private noncomputable def mapDomainNthPrimeEquiv :
-    (ℕ →₀ ℕ) ≃ {f : ℕ →₀ ℕ // ∀ q ∈ f.support, q.Prime} where
-  toFun a := ⟨a.mapDomain (Nat.nth Nat.Prime), fun q hq ↦ by
-    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hq)
-    exact Nat.prime_nth_prime j⟩
-  invFun f := f.val.comapDomain (Nat.nth Nat.Prime)
-    (Nat.nth_injective Nat.infinite_setOfPred_prime).injOn
-  left_inv a := Finsupp.comapDomain_mapDomain _
-    (Nat.nth_injective Nat.infinite_setOfPred_prime) a
-  right_inv f := Subtype.ext <| Finsupp.mapDomain_comapDomain _
-    (Nat.nth_injective Nat.infinite_setOfPred_prime) _ fun q hq ↦
-      ⟨Nat.count Nat.Prime q, Nat.nth_count (f.property q hq)⟩
-
 /-- **Unique factorization for the ordinary primes.** The generalized integers of `ofPrimes`
 correspond to the positive natural numbers: the exponent vector `a` goes to
 `∏ⱼ (j-th prime) ^ a j`. -/
 noncomputable def ofPrimesIntegerEquiv : (ℕ →₀ ℕ) ≃ ℕ+ :=
-  mapDomainNthPrimeEquiv.trans Nat.factorizationEquiv.symm
+  Nat.mapDomainNthPrimeEquiv.trans Nat.factorizationEquiv.symm
 
 /-- The positive natural number of an exponent vector is the product of the prime powers. -/
 theorem coe_ofPrimesIntegerEquiv (a : ℕ →₀ ℕ) :
-    (ofPrimesIntegerEquiv a : ℕ) = (a.mapDomain (Nat.nth Nat.Prime)).prod (· ^ ·) := (rfl)
+    (ofPrimesIntegerEquiv a : ℕ) = (a.mapDomain (Nat.nth Nat.Prime)).prod (· ^ ·) := by
+  -- By definition `Nat.factorizationEquiv.symm` sends a function `f` to the product
+  -- `f.prod (· ^ ·)`.
+  rw [← Nat.coe_mapDomainNthPrimeEquiv]
+  rfl
 
 /-- For the ordinary primes, the norm of an exponent vector is the positive natural number with
 that prime factorization. -/
