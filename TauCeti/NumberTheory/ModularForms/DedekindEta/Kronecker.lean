@@ -379,8 +379,7 @@ private theorem kroneckerEven_neg {a b c d : ℤ} (hc : c < 0) (hdo : Odd d) :
     I * ((kroneckerSym (-c) (-d) : ℂ) * e24 (etaMultiplierExpEvenC (-a) (-b) (-c) (-d))) =
       kroneckerSym c d * e24 (etaMultiplierExpEvenC a b c d) := by
   have hχ : ((ZMod.χ₄ d : ℤ) : ℂ) * (ZMod.χ₄ d : ℤ) = 1 := by
-    rw [← sq]
-    exact_mod_cast ZMod.χ₄_intCast_sq hdo
+    rw [← sq, ZMod.sq_intCast_χ₄_eq_one hdo]
   rw [kroneckerSym_neg_neg_of_odd (.inl hc.ne) hdo, ite_eq_left hc, one_mul, Int.cast_mul,
     ← e24_six]
   obtain ⟨v, hv⟩ := hdo

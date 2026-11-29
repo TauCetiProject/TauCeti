@@ -26,6 +26,8 @@ zeros of `χ₈`, and the formula `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd int
   natural numbers `b`, `b'` with `4 ∣ b + b'`, respectively `8 ∣ b + b'`.
 * `ZMod.χ₈_natAbs`: `χ₈ |b| = χ₈ b` for `b : ℤ`.
 * `ZMod.χ₄_intCast_sq`, `ZMod.χ₄_natCast_mul_self`: `χ₄ a ^ 2 = 1` for odd `a`.
+* `ZMod.sq_intCast_χ₄_eq_one`, `ZMod.inv_intCast_χ₄`: for odd `a : ℤ`, `((χ₄ a : ℤ) : R) ^ 2 = 1`
+  in any ring and `((χ₄ a : ℤ) : R)⁻¹ = (χ₄ a : ℤ)` in any division ring.
 * `ZMod.int_mul_χ₄_modEq_one`: sign-normalizing an odd integer gives `1` modulo `4`.
 * `ZMod.χ₈_intCast_eq_zero_iff`: `χ₈ a = 0` exactly when `a` is even.
 * `ZMod.χ₈_intCast_eq_negOnePow`: `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd `a`.
@@ -72,6 +74,20 @@ theorem χ₄_intCast_sq {a : ℤ} (ha : Odd a) : χ₄ a ^ 2 = 1 := by
 /-- For odd `a`, `χ₄ a * χ₄ a = 1`. -/
 theorem χ₄_natCast_mul_self {a : ℕ} (ha : Odd a) : χ₄ a * χ₄ a = 1 := by
   simpa [pow_two] using χ₄_intCast_sq ha.natCast
+
+/-- For odd `a : ℤ`, the cast `((χ₄ a : ℤ) : R)` in any ring squares to `1`. -/
+theorem sq_intCast_χ₄_eq_one {R : Type*} [Ring R] {a : ℤ} (ha : Odd a) :
+    ((χ₄ a : ℤ) : R) ^ 2 = 1 := by
+  rw [← Int.cast_pow, χ₄_intCast_sq ha, Int.cast_one]
+
+/-- The cast `((χ₄ a : ℤ) : R)` in any division ring equals its own inverse (taking values in
+`{-1, 0, 1}`). -/
+theorem inv_intCast_χ₄ {R : Type*} [DivisionRing R] (a : ℤ) :
+    ((χ₄ a : ℤ) : R)⁻¹ = (χ₄ a : ℤ) := by
+  rcases Int.even_or_odd a with ha | ha
+  · rw [χ₄_int_eq_if_mod_four, ite_eq_left (Int.even_iff.mp ha)]
+    simp
+  · exact inv_eq_of_mul_eq_one_left (by rw [← sq, sq_intCast_χ₄_eq_one ha])
 
 /-- Multiplying an odd integer by its `χ₄` value gives its unique sign choice congruent to
 `1` modulo `4`. -/

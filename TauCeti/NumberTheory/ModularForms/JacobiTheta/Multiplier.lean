@@ -172,24 +172,19 @@ theorem thetaAutomorphyFactor_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamm
 `thetaAutomorphyFactor γ z ^ 2 = χ₄(d) · (c z + d)`. -/
 theorem thetaAutomorphyFactor_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
     thetaAutomorphyFactor γ z ^ 2 = (ZMod.χ₄ (γ 1 1) : ℂ) * ((γ 1 0 : ℂ) * z + γ 1 1) := by
-  have hdo : Odd (γ 1 1) := odd_apply_one_one_of_mem_Gamma0 (by decide : Even 4) hγ
   have hcop : (γ 1 0).gcd (γ 1 1) = 1 :=
     Int.isCoprime_iff_gcd_eq_one.mp (γ.isCoprime_row 1)
-  have hχ_inv : ((ZMod.χ₄ (γ 1 1) : ℤ) : ℂ)⁻¹ = ZMod.χ₄ (γ 1 1) :=
-    inv_eq_of_mul_eq_one_left (by rw [← sq]; exact_mod_cast ZMod.χ₄_intCast_sq hdo)
   rw [thetaAutomorphyFactor_of_mem_Gamma0 hγ z, mul_pow, mul_pow, inv_pow,
-    thetaMultiplierPhase_sq, hχ_inv, sq_intCast_kroneckerSym_eq_one hcop, mul_one,
-    Complex.sq_sqrt]
+    thetaMultiplierPhase_sq, ZMod.inv_intCast_χ₄ (γ 1 1), sq_intCast_kroneckerSym_eq_one hcop,
+    mul_one, Complex.sq_sqrt]
 
 /-- **Weight-`1/2` modulus law** for the theta automorphy factor on `Γ₀(4)`:
 `‖thetaAutomorphyFactor γ z‖ = √‖c z + d‖`. -/
 theorem norm_thetaAutomorphyFactor_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
     ‖thetaAutomorphyFactor γ z‖ = √‖(γ 1 0 : ℂ) * z + γ 1 1‖ := by
   have hdo : Odd (γ 1 1) := odd_apply_one_one_of_mem_Gamma0 (by decide : Even 4) hγ
-  have hχ_sq_eq : (ZMod.χ₄ (γ 1 1) : ℂ) ^ 2 = 1 := by
-    exact_mod_cast ZMod.χ₄_intCast_sq hdo
   have hχ : ‖(ZMod.χ₄ (γ 1 1) : ℂ)‖ = 1 :=
-    Complex.norm_eq_one_of_pow_eq_one hχ_sq_eq two_ne_zero
+    Complex.norm_eq_one_of_pow_eq_one (ZMod.sq_intCast_χ₄_eq_one hdo) two_ne_zero
   rw [← Real.sqrt_sq (norm_nonneg _), ← norm_pow, thetaAutomorphyFactor_sq_of_mem_Gamma0 hγ z,
     norm_mul, hχ, one_mul]
 

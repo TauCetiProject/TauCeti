@@ -158,6 +158,7 @@ the level-`4` eta quotient `etaQuotient 4 thetaExpVec τ`. -/
 theorem jacobiTheta_two_mul_eq_etaQuotient {τ : ℂ} (hτ : 0 < τ.im) :
     jacobiTheta (2 * τ) = etaQuotient 4 thetaExpVec τ := by
   rw [jacobiTheta_two_mul_eq_eta_pow_div hτ, etaQuotient_apply, prod_divisors_four_thetaExpVec]
-  norm_num [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm]
+  simp only [Nat.cast_one, one_mul, Nat.cast_ofNat, zpow_neg, zpow_ofNat, div_eq_mul_inv, mul_inv]
+  ring
 
 end TauCeti

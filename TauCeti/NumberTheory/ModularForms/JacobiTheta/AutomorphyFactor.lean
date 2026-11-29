@@ -65,7 +65,7 @@ theorem mdifferentiable_thetaAutomorphyFactor (γ : SL(2, ℤ)) :
       (by simp) w
     simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using h
   have hθ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun w : ℍ ↦ jacobiTheta (2 * (w : ℂ))) := by
-    simpa using mdifferentiable_jacobiTheta_ofReal_mul zero_le_two
+    simpa using mdifferentiable_jacobiTheta_ofReal_mul 2
   have hne : ∀ w : ℍ, jacobiTheta (2 * (w : ℂ)) ≠ 0 := fun w ↦ by
     simpa using jacobiTheta_ofReal_mul_ne_zero two_pos w
   rw [funext (thetaAutomorphyFactor_def γ)]
@@ -118,9 +118,10 @@ theorem thetaAutomorphyFactor_inv (γ : SL(2, ℤ)) (z : ℍ) :
 @[simp]
 theorem thetaAutomorphyFactor_T_zpow (n : ℤ) (z : ℍ) :
     thetaAutomorphyFactor (ModularGroup.T ^ n) z = 1 := by
-  rw [thetaAutomorphyFactor_def, UpperHalfPlane.modular_T_zpow_smul, UpperHalfPlane.coe_vadd,
-    ofReal_intCast, mul_add, add_comm (2 * (n : ℂ)), mul_comm (2 : ℂ) (n : ℂ),
-    (periodic_jacobiTheta_two.int_mul n) (2 * (z : ℂ)),
+  have hθ : jacobiTheta (2 * (((n : ℝ) +ᵥ z : ℍ) : ℂ)) = jacobiTheta (2 * (z : ℂ)) := by
+    rw [show 2 * (((n : ℝ) +ᵥ z : ℍ) : ℂ) = 2 * (z : ℂ) + n * 2 by simp; ring,
+      periodic_jacobiTheta_two.int_mul]
+  rw [thetaAutomorphyFactor_def, UpperHalfPlane.modular_T_zpow_smul, hθ,
     div_self (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)]
 
 /-- Unit-translation case: `ModularGroup.T` has automorphy factor `1`. -/

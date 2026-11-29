@@ -127,7 +127,7 @@ theorem thetaMultiplierPhase_pow_four {d : ℤ} (hd : Odd d) :
     thetaMultiplierPhase d ^ 4 = 1 := by
   calc thetaMultiplierPhase d ^ 4
       = (thetaMultiplierPhase d ^ 2) ^ 2 := by ring
-    _ = 1 := by rw [thetaMultiplierPhase_sq]; exact_mod_cast ZMod.χ₄_intCast_sq hd
+    _ = 1 := by rw [thetaMultiplierPhase_sq, ZMod.sq_intCast_χ₄_eq_one hd]
 
 /-- For odd `d`, `‖thetaMultiplierPhase d‖ = 1`. -/
 theorem norm_thetaMultiplierPhase {d : ℤ} (hd : Odd d) : ‖thetaMultiplierPhase d‖ = 1 :=
