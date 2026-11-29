@@ -12,9 +12,10 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 /-!
 # Atomic renewal measure for two-point increments
 
-For increments equal to `a > 0` with probability `q > 0` and zero otherwise, the renewal
-measure assigns mass `1 / q` to every nonnegative multiple of `a`. The mass at zero includes
-the artificial arrival as well as the cluster of genuine zero-time arrivals.
+For two-point increments in a measurable additive monoid, with success value `a` and
+success probability `q > 0`, the renewal measure is a sum of masses `1 / q` at `n • a`.
+When the multiples are distinct, this gives the mass of each singleton. For a positive
+real step, the mass at zero includes the initial arrival and the cluster of zero-time arrivals.
 
 This is the measure form of the two-point renewal computation in Vincent Tassion,
 *Applied Stochastic Processes*, §5.3, and uses `renewalMeasure_bernoulliMeasure_real_Iic`.
@@ -27,52 +28,105 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
-variable {a : ℝ≥0} {q : unitInterval}
+variable {q : unitInterval}
+
+/-- The unit-step renewal measure on `ℕ` is a rescaled counting measure. -/
+private theorem renewalMeasure_bernoulliMeasure_one_nat (hq : 0 < (q : ℝ)) :
+    (bernoulliMeasure (1 : ℕ) 0 q).renewalMeasure =
+      (ENNReal.ofReal (q : ℝ))⁻¹ • Measure.count := by
+  let f := Nat.castAddMonoidHom ℝ≥0
+  have hf : Measurable f := measurable_of_countable _
+  have hmap (t : ℕ) : (bernoulliMeasure (1 : ℕ) 0 q).renewalMeasure (Iic t) =
+      (bernoulliMeasure (1 : ℝ≥0) 0 q).renewalMeasure (Iic (t : ℝ≥0)) := by
+    have hpre : f ⁻¹' Iic (t : ℝ≥0) = Iic t := by
+      ext n
+      simp [f]
+    rw [← hpre, ← Measure.map_apply hf measurableSet_Iic,
+      Measure.map_renewalMeasure _ f hf, map_bernoulliMeasure' _ _ hf]
+    simp [f]
+  have hfinite (t : ℝ≥0) : (bernoulliMeasure (1 : ℝ≥0) 0 q).renewalMeasure (Iic t) ≠ ∞ :=
+    (Measure.renewalMeasure_Iic_lt_top _ (bernoulliMeasure_singleton_zero_lt_one one_ne_zero hq)
+      t).ne
+  refine Measure.ext_of_Iic' _ _ (fun t ↦ hmap t ▸ hfinite t) fun t ↦ ?_
+  have hmass := congrArg ENNReal.ofReal
+    (renewalMeasure_bernoulliMeasure_real_Iic (a := 1) one_pos hq (t : ℝ≥0))
+  simp only [measureReal_def, ENNReal.ofReal_toReal (hfinite _), div_one, Nat.floor_natCast,
+    ← Nat.cast_succ, ENNReal.ofReal_div_of_pos hq, ENNReal.ofReal_natCast] at hmass
+  calc
+    _ = (↑(t + 1) : ℝ≥0∞) / ENNReal.ofReal (q : ℝ) := (hmap t).trans hmass
+    _ = _ := by simp [div_eq_mul_inv, mul_comm, smul_apply, ← Finset.coe_Iic, Nat.card_Iic]
+
+section AddMonoid
+
+variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α] {a : α}
+
+/-- The renewal measure is the pushforward of rescaled counting measure along the multiples. -/
+private theorem renewalMeasure_bernoulliMeasure_eq_smul_map_count (hq : 0 < (q : ℝ)) :
+    (bernoulliMeasure a 0 q).renewalMeasure =
+      (ENNReal.ofReal (q : ℝ))⁻¹ • (Measure.count : Measure ℕ).map (multiplesHom α a) := by
+  have hf : Measurable (multiplesHom α a) := measurable_of_countable _
+  have h := congrArg (Measure.map (multiplesHom α a)) (renewalMeasure_bernoulliMeasure_one_nat hq)
+  rw [Measure.map_renewalMeasure _ _ hf, map_bernoulliMeasure' _ _ hf,
+    Measure.map_smul _ hf.aemeasurable] at h
+  simpa using h
 
 /-- For a two-point increment law with positive success probability `q`, the renewal measure
-is a sum of masses `1 / q` at the multiples `n * a` for `n : ℕ`. If `a = 0`, all the
+is a sum of masses `1 / q` at the multiples `n • a` for `n : ℕ`. If `a = 0`, all the
 terms are at the origin and their sum has infinite mass there. -/
 theorem renewalMeasure_bernoulliMeasure (hq : 0 < (q : ℝ)) :
     (bernoulliMeasure a 0 q).renewalMeasure =
-      (ENNReal.ofReal (q : ℝ))⁻¹ • Measure.sum (fun n : ℕ ↦ Measure.dirac ((n : ℝ≥0) * a)) := by
-  classical
-  rcases eq_zero_or_pos a with rfl | ha
-  · simp only [bernoulliMeasure_self_eq_dirac, Measure.renewalMeasure_def, mul_zero]
-    ext s hs
-    simp only [smul_apply, smul_eq_mul, Measure.sum_apply _ hs, Measure.convolutionPower_dirac_zero]
-    by_cases hz : (0 : ℝ≥0) ∈ s
-    · simp [Measure.dirac_apply' _ hs, hz, ENNReal.tsum_const_eq_top_of_ne_zero one_ne_zero,
-        ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top]
-    · simp [Measure.dirac_apply' _ hs, hz]
-  have hfinite (t : ℝ≥0) : (bernoulliMeasure a 0 q).renewalMeasure (Iic t) ≠ ∞ :=
-    (Measure.renewalMeasure_Iic_lt_top _ (bernoulliMeasure_singleton_zero_lt_one ha.ne' hq) t).ne
-  refine Measure.ext_of_Iic' _ _ hfinite fun t ↦ ?_
-  have hle (n : ℕ) : (n : ℝ≥0) * a ∈ Iic t ↔ n ≤ ⌊t / a⌋₊ := by
-    rw [mem_Iic, ← le_div_iff₀ ha, Nat.le_floor_iff (by positivity)]
-  have hsum : (∑' n : ℕ, Measure.dirac ((n : ℝ≥0) * a) (Iic t)) =
-      (↑(⌊t / a⌋₊ + 1) : ℝ≥0∞) := by
-    simp only [Measure.dirac_apply' _ measurableSet_Iic, indicator_apply, Pi.one_apply, hle]
-    rw [tsum_eq_sum (s := Finset.Iic ⌊t / a⌋₊) (fun n hn ↦ ite_eq_right (by simpa using hn))]
-    calc
-      _ = ∑ _n ∈ Finset.Iic ⌊t / a⌋₊, (1 : ℝ≥0∞) :=
-        Finset.sum_congr rfl fun n hn ↦ ite_eq_left (by simpa using hn)
-      _ = _ := by simp [Nat.card_Iic]
-  rw [smul_apply, smul_eq_mul, Measure.sum_apply _ measurableSet_Iic, hsum,
-    ← ENNReal.ofReal_toReal (hfinite t), ← measureReal_def,
-    renewalMeasure_bernoulliMeasure_real_Iic ha hq, ENNReal.ofReal_div_of_pos hq,
-    ← Nat.cast_succ, ENNReal.ofReal_natCast, div_eq_mul_inv, mul_comm]
+      (ENNReal.ofReal (q : ℝ))⁻¹ • Measure.sum (fun n : ℕ ↦ Measure.dirac (n • a)) := by
+  have hf : Measurable (multiplesHom α a) := measurable_of_countable _
+  rw [renewalMeasure_bernoulliMeasure_eq_smul_map_count hq, Measure.count,
+    Measure.map_sum hf.aemeasurable]
+  simp only [Measure.map_dirac' hf, multiplesHom_apply]
 
-/-- Each lattice point, including the origin, has renewal mass `1 / q`. -/
+/-- With positive success probability `q` and distinct multiples of `a`, each singleton
+`{n • a}` has renewal mass `1 / q`, including the origin. -/
+@[simp]
+theorem renewalMeasure_bernoulliMeasure_apply_singleton_nsmul [MeasurableSingletonClass α]
+    (ha : Function.Injective (fun n : ℕ ↦ n • a)) (hq : 0 < (q : ℝ)) (n : ℕ) :
+    (bernoulliMeasure a 0 q).renewalMeasure {n • a} = (ENNReal.ofReal (q : ℝ))⁻¹ := by
+  have hpre : multiplesHom α a ⁻¹' {n • a} = {n} := by
+    ext m
+    simp [ha.eq_iff]
+  rw [renewalMeasure_bernoulliMeasure_eq_smul_map_count hq, smul_apply,
+    Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), hpre]
+  simp
+
+end AddMonoid
+
+variable {a : ℝ≥0}
+
+/-- For a positive step `a` and positive success probability `q`, every lattice point
+`n * a` has renewal mass `1 / q`, including the origin. -/
 @[simp]
 theorem renewalMeasure_bernoulliMeasure_apply_singleton_natCast_mul
     (ha : 0 < a) (hq : 0 < (q : ℝ)) (n : ℕ) :
     (bernoulliMeasure a 0 q).renewalMeasure {(n : ℝ≥0) * a} = (ENNReal.ofReal (q : ℝ))⁻¹ := by
-  rw [renewalMeasure_bernoulliMeasure hq, smul_apply,
-    Measure.sum_apply _ (measurableSet_singleton _), tsum_eq_single n]
-  · simp
-  · intro m hmn
-    have hne : (m : ℝ≥0) * a ≠ (n : ℝ≥0) * a := fun h ↦
-      hmn (Nat.cast_injective (mul_right_cancel₀ ha.ne' h))
-    simp [hne]
+  simpa only [nsmul_eq_mul] using
+    renewalMeasure_bernoulliMeasure_apply_singleton_nsmul
+      (IsAddTorsionFree.nsmul_left_injective ha.ne') hq n
+
+/-- For a positive step and success probability `q > 0`, the origin has renewal mass `1 / q`. -/
+@[simp]
+theorem renewalMeasure_bernoulliMeasure_apply_singleton_zero (ha : 0 < a) (hq : 0 < (q : ℝ)) :
+    (bernoulliMeasure a 0 q).renewalMeasure {0} = (ENNReal.ofReal (q : ℝ))⁻¹ := by
+  simpa using renewalMeasure_bernoulliMeasure_apply_singleton_natCast_mul ha hq 0
+
+/-- For a positive step `a` and success probability `q > 0`, the first positive lattice
+point has renewal mass `1 / q`. -/
+@[simp]
+theorem renewalMeasure_bernoulliMeasure_apply_singleton_step (ha : 0 < a) (hq : 0 < (q : ℝ)) :
+    (bernoulliMeasure a 0 q).renewalMeasure {a} = (ENNReal.ofReal (q : ℝ))⁻¹ := by
+  simpa using renewalMeasure_bernoulliMeasure_apply_singleton_natCast_mul ha hq 1
+
+/-- For unit steps on `ℝ≥0` and success probability `q > 0`, every natural-number point
+has renewal mass `1 / q`. -/
+@[simp]
+theorem renewalMeasure_bernoulliMeasure_one_apply_singleton_natCast (hq : 0 < (q : ℝ)) (n : ℕ) :
+    (bernoulliMeasure (1 : ℝ≥0) 0 q).renewalMeasure {(n : ℝ≥0)} =
+      (ENNReal.ofReal (q : ℝ))⁻¹ := by
+  simpa using renewalMeasure_bernoulliMeasure_apply_singleton_natCast_mul one_pos hq n
 
 end TauCeti.Probability
