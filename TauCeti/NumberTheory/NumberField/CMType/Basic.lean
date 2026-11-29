@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Star.Basic
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.Algebra.Prod
 
 /-!
 # CM types
@@ -41,6 +42,8 @@ complex. In particular `ℚ` has no CM type.
 * The action `σΦ = {σ ∘ φ : φ ∈ Φ}` of `Aut(ℂ)` on the CM types of such an `E`.
 * `TauCeti.CMType.embedding Φ w`: for a field `E`, the embedding `Φ_w` of `Φ` inducing the
   infinite place `w`, so that `Φ` amounts to a choice of complex embedding above each place.
+* `TauCeti.CMType.equivInfinitePlace Φ`: the equivalence between the embeddings of `Φ` and all
+  infinite places, with inverse given by `Φ.embedding`.
 
 ## Main results
 
@@ -68,6 +71,8 @@ complex. In particular `ℚ` has no CM type.
   to `F`.
 * `TauCeti.CMType.instStarCompCommutePi`: a finite product of rings with `StarCompCommute`, such
   as a finite product of CM fields, has it.
+* `TauCeti.CMType.instStarCompCommuteProd`: a binary product of rings with `StarCompCommute` has
+  it, by `RingHom.exists_eq_comp_fst_or_snd`.
 * `TauCeti.CMType.coe_smul`: `σΦ` is the image of `Φ` under `φ ↦ σ ∘ φ`, so an automorphism
   fixing every embedding acts trivially (`TauCeti.CMType.smul_eq_self_of_forall_comp_eq`), and
   `TauCeti.CMType.star_smul`: `ι(σΦ) = σ(ιΦ)`; complex conjugation acts as `Φ ↦ ιΦ`
@@ -384,6 +389,13 @@ class StarCompCommute (E : Type*) [CommRing E] : Prop where
   /-- Complex conjugation commutes with `σ` on embeddings. -/
   star_comp (σ : ℂ →+* ℂ) (φ : E →+* ℂ) : star (σ.comp φ) = σ.comp (star φ)
 
+/-- The commutation of complex conjugation with endomorphisms on embeddings is preserved
+by a ring equivalence. -/
+theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : StarCompCommute E₀ where
+  star_comp σ φ := (RingHom.cancel_right (f := e.toRingHom) e.surjective).mp <| by
+    simp only [RingHom.comp_assoc, ← RingHom.star_comp_right]
+    exact StarCompCommute.star_comp σ (φ.comp e.toRingHom)
+
 /-- On a CM field, complex conjugation commutes with every ring endomorphism of `ℂ` on
 embeddings (`RingHom.star_comp`). -/
 instance instStarCompCommuteOfIsCMField {K : Type*} [Field K] [CharZero K]
@@ -403,6 +415,15 @@ instance instStarCompCommutePi {ι : Type*} [Finite ι] (F : ι → Type*) [∀ 
     ext x
     simpa [RingHom.star_apply, RingHom.comp_apply] using
       RingHom.congr_fun (StarCompCommute.star_comp σ (ψ : F i →+* ℂ)) (x i)
+
+/-- If conjugation commutes with the action on the complex embeddings of both factors, it also
+commutes with the action on the embeddings of their product. -/
+instance instStarCompCommuteProd {E₁ E₂ : Type*} [CommRing E₁] [CommRing E₂]
+    [StarCompCommute E₁] [StarCompCommute E₂] : StarCompCommute (E₁ × E₂) where
+  star_comp σ φ := by
+    rcases φ.exists_eq_comp_fst_or_snd with ⟨ψ, rfl⟩ | ⟨ψ, rfl⟩ <;>
+      rw [← RingHom.comp_assoc, RingHom.star_comp_right (σ.comp ψ),
+        StarCompCommute.star_comp, RingHom.star_comp_right, RingHom.comp_assoc]
 
 section StarCompCommute
 
@@ -567,6 +588,30 @@ theorem embedding_eq_iff {w : InfinitePlace E} {φ : E →+* ℂ} :
 @[simp]
 theorem embedding_mk {φ : E →+* ℂ} (hφ : φ ∈ Φ) : Φ.embedding (InfinitePlace.mk φ) = φ :=
   Φ.embedding_eq_iff.2 ⟨hφ, rfl⟩
+
+/-- Passing to the associated infinite place identifies the embeddings of `Φ` with all
+infinite places. The inverse chooses the representative in `Φ`. -/
+noncomputable def equivInfinitePlace : Φ ≃ InfinitePlace E where
+  toFun φ := InfinitePlace.mk φ.val
+  invFun w := ⟨Φ.embedding w, Φ.embedding_mem w⟩
+  left_inv φ := Subtype.ext (Φ.embedding_mk φ.property)
+  right_inv := Φ.mk_embedding
+
+/-- The forward map forgets the choice of representative. -/
+@[simp]
+theorem equivInfinitePlace_apply (φ : Φ) :
+    Φ.equivInfinitePlace φ = InfinitePlace.mk φ.val := (rfl)
+
+/-- The inverse recovers the member of `Φ` that gives the place. -/
+@[simp]
+theorem equivInfinitePlace_symm_mk (φ : Φ) :
+    Φ.equivInfinitePlace.symm (InfinitePlace.mk φ.val) = φ :=
+  Φ.equivInfinitePlace.symm_apply_apply φ
+
+/-- The inverse is the chosen embedding above the place, viewed as a member of `Φ`. -/
+@[simp]
+theorem coe_equivInfinitePlace_symm_apply (w : InfinitePlace E) :
+    (Φ.equivInfinitePlace.symm w).val = Φ.embedding w := (rfl)
 
 /-- The absolute value of `Φ_w x` is `|x|_w`. -/
 @[simp]
