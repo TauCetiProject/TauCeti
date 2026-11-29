@@ -463,10 +463,18 @@ theorem basepointMap_comp_map (f : C(X, Y)) :
     (basepointMap Y).comp (map f) = f.comp (basepointMap X) :=
   ContinuousMap.ext fun γ ↦ basepoint_map f γ
 
+/-- The free loop map of the identity is the identity. -/
 @[simp]
 theorem map_id : map (.id X) = .id (MooreFreeLoopSpace X) :=
   ContinuousMap.ext fun γ ↦ ext (MoorePath.map_id γ.toMoorePath)
 
+/-- The free loop map of a composite is the composite of the free loop maps, applied to a loop. -/
+@[simp]
+theorem map_map (g : C(Y, Z)) (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
+    map g (map f γ) = map (g.comp f) γ :=
+  ext (MoorePath.map_map g f γ.toMoorePath)
+
+/-- The free loop map of a composite is the composite of the free loop maps. -/
 theorem map_comp (g : C(Y, Z)) (f : C(X, Y)) : map (g.comp f) = (map g).comp (map f) :=
   ContinuousMap.ext fun γ ↦ ext (MoorePath.map_map g f γ.toMoorePath).symm
 

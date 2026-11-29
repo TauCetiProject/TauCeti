@@ -56,15 +56,12 @@ namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- **Images of Moore paths under a continuous family of maps** depend continuously on the
-parameter and the path: if `(t, x) ↦ φ t x` is continuous, so is `(t, γ) ↦ φ t ∘ γ`. -/
-theorem MoorePath.continuous_map_of_continuous_uncurry {T : Type*} [TopologicalSpace T]
-    {φ : T → C(X, Y)} (hφ : Continuous fun p : T × X ↦ φ p.1 p.2) :
-    Continuous fun p : T × MoorePath X ↦ p.2.map (φ p.1) :=
-  MoorePath.continuous_iff.2
-    ⟨(MoorePath.continuous_length.comp continuous_snd).congr fun p ↦ by simp,
-      (hφ.comp <| (continuous_fst.comp continuous_fst).prodMk <|
-        (continuous_snd.comp continuous_fst).moorePath_eval continuous_snd).congr fun p ↦ by simp⟩
+/-- **Images of Moore paths along a homotopy** depend continuously on the time and the path: for a
+homotopy `F` from `f` to `g`, the map `(t, γ) ↦ F_t ∘ γ` is continuous. -/
+theorem MoorePath.continuous_map_homotopy {f g : C(X, Y)} (F : f.Homotopy g) :
+    Continuous fun p : I × MoorePath X ↦ p.2.map (F.curry p.1) :=
+  MoorePath.continuous_map_of_continuous_uncurry
+    (F.continuous.congr fun p ↦ (F.curry_apply p.1 p.2).symm)
 
 namespace MooreLoopSpace
 
@@ -80,9 +77,8 @@ theorem homotopicRel_map {f g : C(X, Y)} (h : f.HomotopicRel g {x}) (hf : f x = 
   have hF (t : I) : F.curry t x = y := (F.eq_fst t rfl).trans hf
   refine ⟨⟨⟨⟨fun p ↦ map (F.curry p.1) (hF p.1) p.2, ?_⟩, ?_, ?_⟩, ?_⟩⟩
   · exact isEmbedding_toMoorePath.continuous_iff.2 <|
-      ((MoorePath.continuous_map_of_continuous_uncurry (φ := F.curry)
-        (F.continuous.congr fun p ↦ (F.curry_apply p.1 p.2).symm)).comp
-          (continuous_fst.prodMk (continuous_toMoorePath.comp continuous_snd))).congr fun p ↦ by
+      ((MoorePath.continuous_map_homotopy F.toHomotopy).comp
+        (continuous_fst.prodMk (continuous_toMoorePath.comp continuous_snd))).congr fun p ↦ by
         simp
   · intro γ
     ext1
@@ -168,9 +164,8 @@ theorem homotopic_map {f g : C(X, Y)} (h : f.Homotopic g) : (map f).Homotopic (m
   obtain ⟨F⟩ := h
   refine ⟨⟨⟨fun p ↦ map (F.curry p.1) p.2, ?_⟩, fun γ ↦ ?_, fun γ ↦ ?_⟩⟩
   · exact isEmbedding_toMoorePath.continuous_iff.2 <|
-      ((MoorePath.continuous_map_of_continuous_uncurry (φ := F.curry)
-        (F.continuous.congr fun p ↦ (F.curry_apply p.1 p.2).symm)).comp
-          (continuous_fst.prodMk (continuous_toMoorePath.comp continuous_snd))).congr fun p ↦ by
+      ((MoorePath.continuous_map_homotopy F).comp
+        (continuous_fst.prodMk (continuous_toMoorePath.comp continuous_snd))).congr fun p ↦ by
         simp
   · ext1
     simp
@@ -194,15 +189,15 @@ def _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr
     exact MooreFreeLoopSpace.homotopic_map e.right_inv
 
 @[simp]
-theorem _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr_toFun
-    (e : ContinuousMap.HomotopyEquiv X Y) :
-    e.mooreFreeLoopSpaceCongr.toFun = MooreFreeLoopSpace.map e.toFun :=
+theorem _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr_apply
+    (e : ContinuousMap.HomotopyEquiv X Y) (γ : MooreFreeLoopSpace X) :
+    e.mooreFreeLoopSpaceCongr γ = MooreFreeLoopSpace.map e.toFun γ :=
   (rfl)
 
 @[simp]
-theorem _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr_invFun
-    (e : ContinuousMap.HomotopyEquiv X Y) :
-    e.mooreFreeLoopSpaceCongr.invFun = MooreFreeLoopSpace.map e.invFun :=
+theorem _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr_symm_apply
+    (e : ContinuousMap.HomotopyEquiv X Y) (γ : MooreFreeLoopSpace Y) :
+    e.mooreFreeLoopSpaceCongr.symm γ = MooreFreeLoopSpace.map e.invFun γ :=
   (rfl)
 
 end TauCeti

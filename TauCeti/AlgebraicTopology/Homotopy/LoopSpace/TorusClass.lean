@@ -712,16 +712,13 @@ theorem freeLoopTorusClassHom_map {P : Type} [TopologicalSpace P] (f : C(P, Q))
         (Additive.ofMul (HomotopyGroup.map ⟨f.comp, ContinuousMap.continuous_postcomp f⟩ hf a)) =
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
         (TopCat.ofHom f)).hom (freeLoopTorusClassHom P γ (Additive.ofMul a)) := by
-  have hcomp :
-      (singularCubicalHomologyIso ℤ (TopCat.of P) 2).inv ≫
-          HomologicalComplex.homologyMap ((singularChains ℤ).map (TopCat.ofHom f)) 2 =
-        HomologicalComplex.homologyMap
-            ((normalizedCubicalChainComplex ℤ).map (TopCat.ofHom f)) 2 ≫
-          (singularCubicalHomologyIso ℤ (TopCat.of Q) 2).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-    exact singularCubicalHomologyIso_hom_naturality (k := ℤ) (TopCat.ofHom f) 2
   rw [freeLoopTorusClassHom_apply, freeLoopTorusClassHom_apply, cubicalFreeLoopTorusClassHom_map]
-  exact (ConcreteCategory.congr_hom hcomp _).symm
+  have h := ConcreteCategory.congr_hom
+    ((singularCubicalHomologyNatIso ℤ 2).inv.naturality (TopCat.ofHom f))
+    (cubicalFreeLoopTorusClassHom P ℤ γ (Additive.ofMul a))
+  simp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map, ← Iso.app_inv,
+    singularCubicalHomologyNatIso_app, ConcreteCategory.comp_apply] at h
+  exact h
 
 /-- **Loops of free loops through a space without second homology have zero torus class**: a loop
 of free loops of `Q` obtained by postcomposing a loop of free loops of `Y` with a map `g : Y → Q`
@@ -819,9 +816,8 @@ theorem torusClassHom_map {P : Type} [TopologicalSpace P] (f : C(P, Q)) {γ : Mo
       (⟨f.comp, ContinuousMap.continuous_postcomp f⟩ : C(C(Circle, P), C(Circle, Q))).comp
         toCircleMap :=
     ContinuousMap.ext (toCircleMap_map f)
-  rw [torusClassHom_apply, torusClassHom_apply, h, MulEquiv.symm_apply_apply,
-    MulEquiv.symm_apply_apply, ← freeLoopTorusClassHom_map f (toCircleMap_map f γ).symm,
-    HomotopyGroup.map_comp_apply, HomotopyGroup.map_comp_apply,
+  simp only [torusClassHom_apply, h, MulEquiv.symm_apply_apply, HomotopyGroup.map_comp_apply]
+  rw [← freeLoopTorusClassHom_map f (toCircleMap_map f γ).symm, HomotopyGroup.map_comp_apply,
     HomotopyGroup.map_congr hc]
 
 /-- **The torus classes of loops of free Moore loops are those of loops of circle maps**: at a free

@@ -145,8 +145,7 @@ theorem toCircleMap_map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (γ : Moo
     toCircleMap (map f γ) = f.comp (toCircleMap γ) := by
   ext z
   obtain ⟨t, rfl⟩ := unitToCircle_surjective z
-  rw [toCircleMap_unitToCircle, ContinuousMap.comp_apply, toCircleMap_unitToCircle, toMoorePath_map,
-    MoorePath.toUnitPath_map, ContinuousMap.comp_apply]
+  simp
 
 /-- Regard a circle map as a free Moore loop of duration one by precomposing with `unitToCircle`. -/
 def ofCircleMap : C(C(Circle, X), MooreFreeLoopSpace X) :=
