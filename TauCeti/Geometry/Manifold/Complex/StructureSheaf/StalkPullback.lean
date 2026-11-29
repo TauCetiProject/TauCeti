@@ -338,13 +338,7 @@ theorem toFilterGermAlgHom_comp_stalkPullbackGerm {x : X} {y : Y}
 theorem stalkPullbackGerm_id (x : X) :
     stalkPullbackGerm (AnalyticMapGerm.id I x) =
       AlgHom.id ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) := by
-  ext s
-  apply toFilterGerm_nhds_injective x
-  rw [toFilterGerm_stalkPullbackGerm, AlgHom.id_apply]
-  refine (Germ.compTendsto'_congr _ (AnalyticMapGerm.val_id I x) _
-    tendsto_id.germ_tendsto).trans ?_
-  rw [Germ.compTendsto'_coe _ tendsto_id]
-  exact (toFilterGerm I X x (𝓝 x) le_rfl s).inductionOn fun _ ↦ rfl
+  rw [AnalyticMapGerm.id_def, stalkPullbackGerm_mk, stalkPullbackAt_rfl, stalkPullbackAlgHom_id]
 
 -- Pre-order so pullback composition splits before `AnalyticMapGerm.comp_mk` merges `mk` germs.
 /-- Stalk pullback is contravariantly functorial under composition of analytic map germs. -/
@@ -443,6 +437,44 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {X : Type} [TopologicalSpace X] [ChartedSpace H X]
   {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
+omit [I.Boundaryless] in
+/-- For a chart `c ∈ maximalAtlas I ω X` at `x` and a continuous linear equivalence
+`e : E ≃L[ℂ] V`, the composition `e ∘ c.extend I` is `C^ω` on a neighbourhood of `x`. -/
+theorem eventually_contMDiffAt_comp_extend (c : OpenPartialHomeomorph X H)
+    (hc : c ∈ IsManifold.maximalAtlas I ω X) {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
+    ∀ᶠ y in 𝓝 x, ContMDiffAt I 𝓘(ℂ, V) ω (e ∘ c.extend I) y :=
+  (c.open_source.eventually_mem hx).mono fun y hy ↦
+    e.contDiff.contMDiff.contMDiffAt.comp y (c.contMDiffAt_extend hc hy)
+
+omit [ChartedSpace H X] in
+private theorem eventually_symm_mem_extend_target (c : OpenPartialHomeomorph X H)
+    {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
+    ∀ᶠ z in 𝓝 (e (c.extend I x)), e.symm z ∈ (c.extend I).target := by
+  have h := e.symm.continuous.tendsto (e (c.extend I x))
+  rw [e.symm_apply_apply] at h
+  exact h.eventually (c.isOpen_extend_target.mem_nhds
+    ((c.extend I).map_source (by simpa only [c.extend_source] using hx)))
+
+/-- For a boundaryless model, a chart `c ∈ maximalAtlas I ω X` at `x`, and a continuous linear
+equivalence `e : E ≃L[ℂ] V`, the inverse map `(c.extend I).symm ∘ e.symm` is `C^ω` on a
+neighbourhood of `e (c.extend I x)`. -/
+theorem eventually_contMDiffAt_extend_symm_comp_symm (c : OpenPartialHomeomorph X H)
+    (hc : c ∈ IsManifold.maximalAtlas I ω X) {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
+    ∀ᶠ z in 𝓝 (e (c.extend I x)), ContMDiffAt 𝓘(ℂ, V) I ω ((c.extend I).symm ∘ e.symm) z := by
+  filter_upwards [c.eventually_symm_mem_extend_target hx e] with z hz
+  exact ((contMDiffOn_extend_symm hc).contMDiffAt (by
+    rw [← c.extend_target']
+    exact c.isOpen_extend_target.mem_nhds hz)).comp z
+      e.symm.contDiff.contMDiff.contMDiffAt
+
+omit [ChartedSpace H X] in
+/-- Near `e (c.extend I x)`, `(c.extend I).symm ∘ e.symm` is a right inverse to `e ∘ c.extend I`. -/
+theorem eventually_comp_extend_symm_comp_symm (c : OpenPartialHomeomorph X H)
+    {x : X} (hx : x ∈ c.source) (e : E ≃L[ℂ] V) :
+    ∀ᶠ z in 𝓝 (e (c.extend I x)), (e ∘ c.extend I) (((c.extend I).symm ∘ e.symm) z) = z := by
+  filter_upwards [c.eventually_symm_mem_extend_target hx e] with z hz
+  simp only [Function.comp_apply, (c.extend I).right_inv hz, e.apply_symm_apply]
+
 /-- For a boundaryless model, an analytic chart identifies a holomorphic stalk with a stalk on a
 continuously linearly equivalent model space `V : Type`. No global manifold instance is required. -/
 def holomorphicStalkEquivModelSpace (c : OpenPartialHomeomorph X H)
@@ -450,27 +482,13 @@ def holomorphicStalkEquivModelSpace (c : OpenPartialHomeomorph X H)
     (e : E ≃L[ℂ] V) :
     (holomorphicStructureSheaf I X).presheaf.stalk x ≃+*
       (holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk (e (c.extend I x)) :=
-  let hf : ∀ᶠ y in 𝓝 x, ContMDiffAt I 𝓘(ℂ, V) ω (e ∘ c.extend I) y :=
-    (c.open_source.eventually_mem hx).mono fun y hy ↦
-      e.contDiff.contMDiff.contMDiffAt.comp y (c.contMDiffAt_extend hc hy)
-  let hmem : ∀ᶠ z in 𝓝 (e (c.extend I x)), e.symm z ∈ (c.extend I).target := by
-    have h := e.symm.continuous.tendsto (e (c.extend I x))
-    rw [e.symm_apply_apply] at h
-    exact h.eventually (c.isOpen_extend_target.mem_nhds
-      ((c.extend I).map_source (by simpa only [c.extend_source] using hx)))
-  (stalkPullbackEquiv hf (g := (c.extend I).symm ∘ e.symm)
-    (by
-      filter_upwards [hmem] with z hz
-      exact ((contMDiffOn_extend_symm hc).contMDiffAt (by
-        rw [← c.extend_target']
-        exact c.isOpen_extend_target.mem_nhds hz)).comp z
-          e.symm.contDiff.contMDiff.contMDiffAt)
+  (stalkPullbackEquiv (c.eventually_contMDiffAt_comp_extend hc hx e)
+    (g := (c.extend I).symm ∘ e.symm)
+    (c.eventually_contMDiffAt_extend_symm_comp_symm hc hx e)
     (by
       filter_upwards [c.open_source.eventually_mem hx] with y hy
       simp only [Function.comp_apply, e.symm_apply_apply, c.extend_left_inv hy])
-    (by
-      filter_upwards [hmem] with z hz
-      simp only [Function.comp_apply, (c.extend I).right_inv hz, e.apply_symm_apply])).symm
+    (c.eventually_comp_extend_symm_comp_symm hx e)).symm
 
 variable (c : OpenPartialHomeomorph X H) (hc : c ∈ IsManifold.maximalAtlas I ω X)
   (x : X) (hx : x ∈ c.source) (e : E ≃L[ℂ] V)
@@ -480,8 +498,7 @@ theorem holomorphicStalkEquivModelSpace_symm_apply
     (s : (holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk (e (c.extend I x))) :
     (c.holomorphicStalkEquivModelSpace hc x hx e).symm s =
       stalkPullback (J := 𝓘(ℂ, V)) (f := e ∘ c.extend I) (a := x)
-        ((c.open_source.eventually_mem hx).mono fun y hy ↦
-          e.contDiff.contMDiff.contMDiffAt.comp y (c.contMDiffAt_extend hc hy)) s := by
+        (c.eventually_contMDiffAt_comp_extend hc hx e) s := by
   -- Rewriting the constructor's extracted proofs requires unfolding neighborhood membership.
   erw [holomorphicStalkEquivModelSpace, RingEquiv.symm_symm, stalkPullbackEquiv_apply]
 

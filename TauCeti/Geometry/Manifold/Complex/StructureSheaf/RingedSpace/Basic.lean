@@ -203,8 +203,8 @@ theorem locallyRingedSpaceMap_comp {f : X → Y} (hf : ContMDiff I J ω f)
       ((locallyRingedSpaceMap_c_app_apply f hf
         ((Opens.map (locallyRingedSpaceMap g hg).base).obj U) _ ⟨x.val, x.property⟩).symm.trans
         (congrArg (fun t ↦ toFun I X _ t x)
-          (LocallyRingedSpace.comp_c_app_apply (locallyRingedSpaceMap f hf)
-            (locallyRingedSpaceMap g hg) (op U) s).symm))
+          (PresheafedSpace.comp_c_app_apply (locallyRingedSpaceMap f hf).toHom
+            (locallyRingedSpaceMap g hg).toHom (op U) s).symm))
 
 /-- `locallyRingedSpaceMap` sends a composite bundled analytic map `g.comp f` to the composite
 morphism, independently of the analyticity proof term. -/
@@ -327,21 +327,16 @@ theorem restrictLocallyRingedSpaceIso_inv_appLE (U : Opens X) (V W : Opens U)
     (PresheafedSpace.Hom.appLE_def ((locallyRingedSpace I X).ofRestrict e).toHom
       (e.isOpenMap.functor.obj V) V he₁).trans <|
       (congrArg (· ≫ ((locallyRingedSpace I X).restrict e).presheaf.map (homOfLE he₁).op)
-        (PresheafedSpace.ofRestrict_c_app (locallyRingedSpace I X).toPresheafedSpace e
-          (op (e.isOpenMap.functor.obj V)))).trans <|
-        (congrArg (· ≫ ((locallyRingedSpace I X).restrict e).presheaf.map (homOfLE he₁).op)
-          (Category.id_comp _).symm).trans <| by
-          change (holomorphicStructureSheaf I X).presheaf.map _ ≫
-              (holomorphicStructureSheaf I X).presheaf.map _ =
-            𝟙 ((holomorphicStructureSheaf I X).presheaf.obj (op (e.isOpenMap.functor.obj V)))
-          exact ((holomorphicStructureSheaf I X).presheaf.map_comp _ _).symm.trans <|
-            (congrArg (holomorphicStructureSheaf I X).presheaf.map
-              (Subsingleton.elim _ (𝟙 (op (e.isOpenMap.functor.obj V))))).trans
-              ((holomorphicStructureSheaf I X).presheaf.map_id _)
+        ((PresheafedSpace.ofRestrict_c_app (locallyRingedSpace I X).toPresheafedSpace e
+          (op (e.isOpenMap.functor.obj V))).trans (Category.id_comp _).symm)).trans <|
+        ((holomorphicStructureSheaf I X).presheaf.map_comp _ _).symm.trans <|
+          (congrArg (holomorphicStructureSheaf I X).presheaf.map
+            (Subsingleton.elim _ (𝟙 (op (e.isOpenMap.functor.obj V))))).trans
+            ((holomorphicStructureSheaf I X).presheaf.map_id _)
   exact (Category.id_comp
       ((restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE V W hWV)).symm.trans <|
-    (congrArg (· ≫ (restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE V W hWV) hof.symm).trans <|
-      hcomp.trans (PresheafedSpace.Hom.congr_appLE hfac _ _)
+    (congrArg (· ≫ (restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE V W hWV) hof.symm).trans
+      (hcomp.trans (PresheafedSpace.Hom.congr_appLE hfac _ _))
 
 /-- On matching opens, `(restrictLocallyRingedSpaceIso I X U).inv` restricts sections on
 `Subtype.val '' V` to `W ⊆ V ⊆ U` pointwise. -/
@@ -393,11 +388,6 @@ theorem restrictLocallyRingedSpaceIso_hom_appLE_apply (U : Opens X) (V W : Opens
         ((holomorphicStructureSheaf I U).presheaf.map (homOfLE hWV').op).hom s := by
     have hfac := PresheafedSpace.Hom.map_appLE (restrictLocallyRingedSpaceIso I X U).hom.toHom
       hWW_hom (homOfLE hWV').op
-    have hsub : (restrictLocallyRingedSpaceIso I X U).hom.toHom.appLE V W
-        (hWW_hom.trans ((Opens.map (restrictLocallyRingedSpaceIso I X U).hom.base).map
-          (homOfLE hWV')).le) =
-        (restrictLocallyRingedSpaceIso I X U).hom.toHom.appLE V W hWV := rfl
-    rw [hsub] at hfac
     have hid : (restrictLocallyRingedSpaceIso I X U).hom.toHom.appLE W W hWW_hom ≫
         (restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE W W hWW_inv =
         𝟙 ((holomorphicStructureSheaf I U).presheaf.obj (op W)) :=
@@ -409,54 +399,6 @@ theorem restrictLocallyRingedSpaceIso_hom_appLE_apply (U : Opens X) (V W : Opens
         (restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE W W hWW_inv).hom s) = _
     rw [← hfac, Category.assoc, hid, Category.comp_id]
   rw [← hinv, hcomp, map_apply]
-
-/-- On stalk germ representatives, `(restrictLocallyRingedSpaceIso I X U).hom.stalkMap x` acts by
-`appLE` on matching opens. -/
-theorem restrictLocallyRingedSpaceIso_hom_stalkMap_germ (U : Opens X) (x : U) (V W : Opens U)
-    (hWV : W ≤ (Opens.map (restrictLocallyRingedSpaceIso I X U).hom.base).obj V)
-    (hxV : (restrictLocallyRingedSpaceIso I X U).hom.base x ∈ V) (hxW : x ∈ W)
-    (s : (holomorphicStructureSheaf I U).obj.obj (op V)) :
-    ((restrictLocallyRingedSpaceIso I X U).hom.stalkMap x).hom
-        ((holomorphicStructureSheaf I U).presheaf.germ V
-          ((restrictLocallyRingedSpaceIso I X U).hom.base x) hxV s) =
-      ((locallyRingedSpace I X).restrict
-          (Opens.isOpenEmbedding (X := TopCat.of X) U)).presheaf.germ W x hxW
-        (((restrictLocallyRingedSpaceIso I X U).hom.toHom.appLE V W hWV).hom s) :=
-  (PresheafedSpace.stalkMap_germ_apply
-      (restrictLocallyRingedSpaceIso I X U).hom.toHom V x hxV s).trans <|
-    (TopCat.Presheaf.germ_res_apply
-      ((locallyRingedSpace I X).restrict (Opens.isOpenEmbedding (X := TopCat.of X) U)).presheaf
-      (homOfLE hWV) x hxW
-      (((restrictLocallyRingedSpaceIso I X U).hom.c.app (op V)).hom s)).symm.trans <|
-      congrArg
-        (((locallyRingedSpace I X).restrict
-          (Opens.isOpenEmbedding (X := TopCat.of X) U)).presheaf.germ W x hxW)
-        (congrArg (fun f ↦ f.hom s)
-          (PresheafedSpace.Hom.appLE_def
-            (restrictLocallyRingedSpaceIso I X U).hom.toHom V W hWV).symm)
-
-/-- On stalk germ representatives, `(restrictLocallyRingedSpaceIso I X U).inv.stalkMap x` acts by
-`appLE` on matching opens. -/
-theorem restrictLocallyRingedSpaceIso_inv_stalkMap_germ (U : Opens X) (x : U) (V W : Opens U)
-    (hWV : W ≤ (Opens.map (restrictLocallyRingedSpaceIso I X U).inv.base).obj V)
-    (hxV : (restrictLocallyRingedSpaceIso I X U).inv.base x ∈ V) (hxW : x ∈ W)
-    (s : (holomorphicStructureSheaf I X).obj.obj
-      (op ((Opens.isOpenEmbedding (X := TopCat.of X) U).isOpenMap.functor.obj V))) :
-    ((restrictLocallyRingedSpaceIso I X U).inv.stalkMap x).hom
-        (((locallyRingedSpace I X).restrict
-            (Opens.isOpenEmbedding (X := TopCat.of X) U)).presheaf.germ V
-          ((restrictLocallyRingedSpaceIso I X U).inv.base x) hxV s) =
-      (holomorphicStructureSheaf I U).presheaf.germ W x hxW
-        (((restrictLocallyRingedSpaceIso I X U).inv.toHom.appLE V W hWV).hom s) :=
-  (PresheafedSpace.stalkMap_germ_apply
-      (restrictLocallyRingedSpaceIso I X U).inv.toHom V x hxV s).trans <|
-    (TopCat.Presheaf.germ_res_apply
-      (holomorphicStructureSheaf I U).presheaf (homOfLE hWV) x hxW
-      (((restrictLocallyRingedSpaceIso I X U).inv.c.app (op V)).hom s)).symm.trans <|
-      congrArg ((holomorphicStructureSheaf I U).presheaf.germ W x hxW)
-        (congrArg (fun f ↦ f.hom s)
-          (PresheafedSpace.Hom.appLE_def
-            (restrictLocallyRingedSpaceIso I X U).inv.toHom V W hWV).symm)
 
 end LocallyRingedSpace
 

@@ -542,13 +542,15 @@ private theorem extend_base_sub_eq_sum_of_c_app_top_algebraMap
       algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.base).obj ⊤))) c)
     (z : E') (w : ↥((Opens.map φ.base).obj ⟨e.source, e.open_source⟩)) :
     ∑ i : ι, toFun I X (op ((Opens.map φ.base).obj ⟨e.source, e.open_source⟩))
-        ((φ.c.app (op ⟨e.source, e.open_source⟩)).hom (e.extendCoordSection he b z i))
+        ((φ.c.app (op ⟨e.source, e.open_source⟩)).hom
+          (e.holomorphicLinearCoordinateSection he (LinearMap.toContinuousLinearMap (b.coord i)) z))
         w • b i =
       e.extend J (φ.base w.val) - z := by
   refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (b.sum_repr (e.extend J (φ.base w.val) - z))
   exact congrArg (· • b i)
     ((c_app_apply_of_c_app_top_algebraMap φ hφ ⟨e.source, e.open_source⟩ _ w).trans
-      (e.extendCoordSection_apply he b z i ⟨φ.base w.val, w.property⟩))
+      (e.holomorphicLinearCoordinateSection_apply he
+        (LinearMap.toContinuousLinearMap (b.coord i)) z ⟨φ.base w.val, w.property⟩))
 
 include he in
 /-- **Chart-independent local coordinate recovery.** In *any* holomorphic chart `e` for a model
@@ -565,7 +567,8 @@ theorem base_eq_symm_sum_of_c_app_top_algebraMap
     (z : E') (w : ↥((Opens.map φ.base).obj ⟨e.source, e.open_source⟩)) :
     φ.base w.val = (e.extend J).symm (z +
       ∑ i : ι, toFun I X (op ((Opens.map φ.base).obj ⟨e.source, e.open_source⟩))
-        ((φ.c.app (op ⟨e.source, e.open_source⟩)).hom (e.extendCoordSection he b z i))
+        ((φ.c.app (op ⟨e.source, e.open_source⟩)).hom
+          (e.holomorphicLinearCoordinateSection he (LinearMap.toContinuousLinearMap (b.coord i)) z))
         w • b i) := by
   rw [extend_base_sub_eq_sum_of_c_app_top_algebraMap e he b φ hφ z w, add_sub_cancel,
     (e.extend J).left_inv (by rw [e.extend_source]; exact w.property)]
@@ -608,7 +611,8 @@ theorem contMDiff_base_of_c_app_top_algebraMap : ContMDiff I J ω φ.base := by
   rw [← contMDiffAt_subtype_iff (U := V) (x := ⟨x₀, hx₀⟩)]
   let b := Module.finBasis ℂ E'
   let t : Fin (Module.finrank ℂ E') → (holomorphicStructureSheaf I X).obj.obj (op V) := fun i ↦
-    (φ.c.app (op U)).hom (e.extendCoordSection he b 0 i)
+    (φ.c.app (op U)).hom
+      (e.holomorphicLinearCoordinateSection he (LinearMap.toContinuousLinearMap (b.coord i)) 0)
   let G : V → E' := fun w ↦ ∑ i, t i w • b i
   have hG_cm : ContMDiff I 𝓘(ℂ, E') ω G := fun w ↦ ContMDiffAt.sum fun i _ ↦
     ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (b i)).contDiff

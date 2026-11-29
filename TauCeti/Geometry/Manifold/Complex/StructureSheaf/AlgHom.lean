@@ -149,18 +149,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {H : Type*} [Top
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'} [J.Boundaryless]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J 1 Y]
 
-private def modelCoordEquiv (E' : Type*) [NormedAddCommGroup E'] [NormedSpace ℂ E']
-    [FiniteDimensional ℂ E'] : E' ≃L[ℂ] (Fin (Module.finrank ℂ E') → ℂ) :=
-  LinearEquiv.toContinuousLinearEquiv (Module.finBasis ℂ E').equivFun
-
 private def modelCoordMap (J : ModelWithCorners ℂ E' H') (y : Y) :
     Y → (Fin (Module.finrank ℂ E') → ℂ) :=
-  modelCoordEquiv E' ∘ extChartAt J y
+  (Module.finBasis ℂ E').equivFunL ∘ extChartAt J y
 
 private theorem eventually_contMDiffAt_modelCoordMap (y : Y) :
     ∀ᶠ v in 𝓝 y, ContMDiffAt J 𝓘(ℂ, Fin (Module.finrank ℂ E') → ℂ) ω (modelCoordMap J y) v :=
   let : IsManifold J ω Y := IsManifold.of_ne_zero ω one_ne_zero inferInstance
-  eventually_contMDiffAt_comp_extChartAt (I := J) (n := ω) y (modelCoordEquiv E').contDiff
+  (chartAt H' y).eventually_contMDiffAt_comp_extend (IsManifold.chart_mem_maximalAtlas y)
+    (mem_chart_source H' y) (Module.finBasis ℂ E').equivFunL
 
 /-- Two locally analytic maps from `(X, x)` into a finite-dimensional boundaryless complex manifold
 `(Y, y)` induce the same `ℂ`-algebra homomorphism on holomorphic stalks if and only if they agree
@@ -187,7 +184,7 @@ theorem stalkPullbackAt_eq_iff_eventuallyEq {x : X} {y : Y} {f₁ f₂ : X → Y
   have hmem₂ := eventually_mem_of_eventually_contMDiffAt hf₂ hfx₂
     (extChartAt_source_mem_nhds (I := J) y)
   filter_upwards [hevV, hmem₁, hmem₂] with w hw hw₁ hw₂
-  exact (extChartAt J y).injOn hw₁ hw₂ ((modelCoordEquiv E').injective hw)
+  exact (extChartAt J y).injOn hw₁ hw₂ ((Module.finBasis ℂ E').equivFunL.injective hw)
 
 /-- Pullback of holomorphic stalks along an analytic map germ `(X, x) → (Y, y)` into a
 finite-dimensional boundaryless complex manifold is injective. No manifold or separatedness
@@ -213,27 +210,27 @@ theorem exists_stalkPullbackAt_eq (x : X) (y : Y)
     ∃ (f : X → Y) (hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I J ω f w) (hfx : f x = y),
       stalkPullbackAt hf hfx = ψ := by
   have : IsManifold J ω Y := IsManifold.of_ne_zero ω one_ne_zero inferInstance
-  let L := modelCoordEquiv E'
+  let L := (Module.finBasis ℂ E').equivFunL
+  let c := chartAt H' y
+  have hc : c ∈ IsManifold.maximalAtlas J ω Y := IsManifold.chart_mem_maximalAtlas y
+  have hy : y ∈ c.source := mem_chart_source H' y
   let Φ := modelCoordMap J y
   have hΦ := eventually_contMDiffAt_modelCoordMap (J := J) y
   obtain ⟨g, hg, hgx, hgψ⟩ := (OpenPartialHomeomorph.refl
       (Fin (Module.finrank ℂ E') → ℂ)).exists_stalkPullbackAt_eq
     (contDiffGroupoid ω 𝓘(ℂ, Fin (Module.finrank ℂ E') → ℂ)).id_mem_maximalAtlas
     (Set.mem_univ (Φ y)) (ψ.comp (stalkPullbackAlgHom hΦ))
-  let Ψ : (Fin (Module.finrank ℂ E') → ℂ) → Y := (extChartAt J y).symm ∘ L.symm
-  have hmemV : ∀ᶠ z in 𝓝 (Φ y), L.symm z ∈ (extChartAt J y).target :=
-    (by simpa [Φ, modelCoordMap, L] using L.symm.continuous.tendsto (Φ y) :
-      Tendsto L.symm (𝓝 (Φ y)) (𝓝 (extChartAt J y y))).eventually (extChartAt_target_mem_nhds y)
-  have hΨ : ∀ᶠ z in 𝓝 (Φ y), ContMDiffAt 𝓘(ℂ, Fin (Module.finrank ℂ E') → ℂ) J ω Ψ z :=
-    hmemV.mono fun z hz ↦ ((contMDiffOn_extChartAt_symm (n := ω) y).contMDiffAt
-      (extChartAt_target_mem_nhds' hz)).comp z L.symm.contDiff.contMDiff.contMDiffAt
+  let Ψ : (Fin (Module.finrank ℂ E') → ℂ) → Y := (c.extend J).symm ∘ L.symm
+  have hΨ := c.eventually_contMDiffAt_extend_symm_comp_symm hc hy L
   have hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I J ω (Ψ ∘ g) w := eventually_contMDiffAt_comp hΨ hg hgx
-  have hfx : (Ψ ∘ g) x = y := (congrArg Ψ hgx).trans (by simp [Ψ, Φ, modelCoordMap, L])
+  have hfx : (Ψ ∘ g) x = y := by
+    simp only [Function.comp_apply, Ψ, hgx, Φ, modelCoordMap]
+    exact (congrArg (c.extend J).symm (L.symm_apply_apply _)).trans (c.extend_left_inv hy)
   refine ⟨Ψ ∘ g, hf, hfx, ?_⟩
   have hΦf_eq : Φ ∘ (Ψ ∘ g) =ᶠ[𝓝 x] g := by
-    filter_upwards [eventually_mem_of_eventually_contMDiffAt hg hgx hmemV] with w hw
-    simp only [Function.comp_apply, Φ, modelCoordMap, Ψ, (extChartAt J y).right_inv hw,
-      L, ContinuousLinearEquiv.apply_symm_apply]
+    have hg_tendsto : Tendsto g (𝓝 x) (𝓝 (Φ y)) := by
+      simpa only [hgx] using hg.self_of_nhds.continuousAt.tendsto
+    exact hg_tendsto.eventually (c.eventually_comp_extend_symm_comp_symm hy L)
   have hcomp : (stalkPullbackAt hf hfx).comp (stalkPullbackAlgHom hΦ) =
       ψ.comp (stalkPullbackAlgHom hΦ) := calc
     (stalkPullbackAt hf hfx).comp (stalkPullbackAlgHom hΦ)

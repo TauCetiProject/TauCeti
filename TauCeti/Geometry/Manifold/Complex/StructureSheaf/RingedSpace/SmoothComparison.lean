@@ -161,15 +161,36 @@ theorem locallyRingedSpaceMap_comp_smoothLocallyRingedSpaceIso_hom
       smoothLocallyRingedSpaceIso_hom_base, smoothLocallyRingedSpaceIso_hom_base,
       ChartedSpace.locallyRingedSpaceMap_base, Category.comp_id, Category.id_comp]
   refine locallyRingedSpace_hom_ext hbase fun U s x ↦ ?_
-  rw [LocallyRingedSpace.comp_c_app_apply, LocallyRingedSpace.comp_c_app_apply]
-  have hL1 := locallyRingedSpaceMap_c_app_apply f hf U
-    (((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U)).hom s) ⟨x.val, x.property⟩
-  have hL2 := smoothLocallyRingedSpaceIso_hom_c_app_apply J Y U s ⟨f x.val, x.property⟩
-  have hR1 := smoothLocallyRingedSpaceIso_hom_c_app_apply I X
+  have h1 :
+      ((locallyRingedSpaceMap f hf ≫ (smoothLocallyRingedSpaceIso J Y).hom).c.app (op U)).hom s =
+        ((locallyRingedSpaceMap f hf).toHom.c.app
+            (op ((Opens.map (smoothLocallyRingedSpaceIso J Y).hom.base).obj U))).hom
+          (((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U)).hom s) :=
+    PresheafedSpace.comp_c_app_apply (locallyRingedSpaceMap f hf).toHom
+      (smoothLocallyRingedSpaceIso J Y).hom.toHom (op U) s
+  have h2 :
+      (((smoothLocallyRingedSpaceIso I X).hom ≫
+          ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U)).hom s =
+        ((smoothLocallyRingedSpaceIso I X).hom.toHom.c.app
+            (op ((Opens.map (ChartedSpace.locallyRingedSpaceMap f
+              (hf.of_le (by simp))).base).obj U))).hom
+          (((ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U)).hom s) :=
+    PresheafedSpace.comp_c_app_apply (smoothLocallyRingedSpaceIso I X).hom.toHom
+      (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).toHom (op U) s
+  refine (congrArg (fun t ↦ toFun I X _ t ⟨x.val, _⟩) h1).trans ?_
+  refine (locallyRingedSpaceMap_c_app_apply f hf
+    ((Opens.map (smoothLocallyRingedSpaceIso J Y).hom.base).obj U)
+    (((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U)).hom s)
+    ⟨x.val, x.property⟩).trans ?_
+  refine (smoothLocallyRingedSpaceIso_hom_c_app_apply J Y U s ⟨f x.val, x.property⟩).trans ?_
+  refine (ChartedSpace.locallyRingedSpace_c_app_apply
+    (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp)))
+    (ChartedSpace.preservesValues_locallyRingedSpaceMap f _) s x.property).symm.trans ?_
+  refine (smoothLocallyRingedSpaceIso_hom_c_app_apply I X
     ((Opens.map (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).base).obj U)
-    (((ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U)).hom s) x
-  have hR2 := ChartedSpace.locallyRingedSpaceMap_c_app_apply f (hf.of_le (by simp)) s x.property
-  exact hL1.trans (hL2.trans (hR1.trans hR2).symm)
+    (((ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U)).hom s)
+    ⟨x.val, x.property⟩).symm.trans ?_
+  exact (congrArg (fun t ↦ toFun I X _ t x) h2).symm
 
 end SmoothComparison
 

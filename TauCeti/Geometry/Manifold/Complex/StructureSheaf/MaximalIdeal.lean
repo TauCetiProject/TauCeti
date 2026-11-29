@@ -53,29 +53,37 @@ namespace OpenPartialHomeomorph
 section
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {X : Type} [TopologicalSpace X] [ChartedSpace E X]
-  (e : OpenPartialHomeomorph X E) (he : e ∈ maximalAtlas 𝓘(ℂ, E) ω X) (x : X)
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+  (e : OpenPartialHomeomorph X H) (he : e ∈ maximalAtlas I ω X)
 
 /-! ### Linear coordinates of a chart -/
 
-/-- The coordinate of the chart `e` along a continuous linear functional `ℓ`, translated by `z`,
-as a holomorphic section on the chart source: `y ↦ ℓ (e y - z)`. -/
+/-- The coordinate of the extended chart `e.extend I` along a continuous linear functional `ℓ`,
+translated by `z`, as a holomorphic section on the chart source: `y ↦ ℓ (e.extend I y - z)`. -/
 def holomorphicLinearCoordinateSection (ℓ : StrongDual ℂ E) (z : E) :
-    (holomorphicStructureSheaf 𝓘(ℂ, E) X).obj.obj (op ⟨e.source, e.open_source⟩) :=
-  ofContMDiff (fun y ↦ ℓ (e y - z)) fun y ↦
-    ℓ.contMDiffAt.comp y ((((contMDiffOn_of_mem_maximalAtlas he).contMDiffAt
-      (e.open_source.mem_nhds y.property)).comp y contMDiff_subtypeVal.contMDiffAt).sub
-        contMDiffAt_const)
+    (holomorphicStructureSheaf I X).obj.obj (op ⟨e.source, e.open_source⟩) :=
+  ofContMDiff (fun y ↦ ℓ (e.extend I y - z)) fun y ↦
+    ℓ.contMDiffAt.comp y (((e.contMDiffAt_extend he y.property).comp y
+      contMDiff_subtypeVal.contMDiffAt).sub contMDiffAt_const)
 
-/-- The translated linear coordinate section evaluates at `y` to `ℓ (e y - z)`. -/
+/-- The translated linear coordinate section evaluates at `y` to `ℓ (e.extend I y - z)`. -/
 -- Index on evaluation rather than the unexposed section carrier and its dependent open set.
 @[simp]
 theorem holomorphicLinearCoordinateSection_apply (ℓ : StrongDual ℂ E) (z : E)
     (y : (⟨e.source, e.open_source⟩ : Opens X)) :
-    toFun 𝓘(ℂ, E) X (no_index (op ⟨e.source, e.open_source⟩))
-      (no_index (holomorphicLinearCoordinateSection e he ℓ z)) y = ℓ (e y - z) := (by
+    toFun I X (no_index (op ⟨e.source, e.open_source⟩))
+      (no_index (holomorphicLinearCoordinateSection e he ℓ z)) y = ℓ (e.extend I y - z) := (by
   rw [holomorphicLinearCoordinateSection]
   exact ofContMDiff_apply (U := ⟨e.source, e.open_source⟩) _ _ y)
+
+end
+
+section
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {X : Type} [TopologicalSpace X] [ChartedSpace E X]
+  (e : OpenPartialHomeomorph X E) (he : e ∈ maximalAtlas 𝓘(ℂ, E) ω X) (x : X)
 
 /-- The germ at `x` of the centered linear coordinate `y ↦ ℓ (e y - e x)` of the chart `e`. -/
 def holomorphicLinearCoordinateGerm (ℓ : StrongDual ℂ E) (hx : x ∈ e.source) :
@@ -95,7 +103,8 @@ theorem toFilterGerm_holomorphicLinearCoordinateGerm (ℓ : StrongDual ℂ E) (h
     {l : Filter X} (hl : l ≤ 𝓝 x) :
     toFilterGerm 𝓘(ℂ, E) X x l hl (holomorphicLinearCoordinateGerm e he x ℓ hx) =
       (fun y ↦ ℓ (e y - e x) : X → ℂ) :=
-  toFilterGerm_germ hl hx _ _ fun y ↦ holomorphicLinearCoordinateSection_apply e he ℓ (e x) y
+  toFilterGerm_germ hl hx _ _ fun y ↦ by
+    simp [holomorphicLinearCoordinateSection_apply]
 
 /-- The zero functional gives the zero coordinate germ. -/
 @[simp]
@@ -113,35 +122,6 @@ theorem eval_holomorphicLinearCoordinateGerm (ℓ : StrongDual ℂ E) (hx : x �
     sub_self, map_zero]
 
 end
-
-section ExtendedChart
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
-  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
-  (e : OpenPartialHomeomorph X H) (he : e ∈ maximalAtlas I ω X)
-
-include he in
-/-- The `i`-th linear coordinate function of an extended holomorphic chart `e.extend I`, centered
-at `z : E`, as a holomorphic section on `⟨e.source, e.open_source⟩`. -/
-def extendCoordSection {ι : Type*} (b : Module.Basis ι ℂ E) (z : E) (i : ι) :
-    (holomorphicStructureSheaf I X).obj.obj (op ⟨e.source, e.open_source⟩) :=
-  ofContMDiff (fun y : (⟨e.source, e.open_source⟩ : Opens X) ↦ b.coord i (e.extend I y.val - z))
-    fun y ↦ ((LinearMap.toContinuousLinearMap (b.coord i)).contDiff
-      (n := ω)).contMDiff.contMDiffAt.comp y
-      (((e.contMDiffAt_extend he y.property).comp y contMDiff_subtypeVal.contMDiffAt).sub
-        contMDiffAt_const)
-
-include he in
-/-- Evaluating `e.extendCoordSection he b z i` at `y` gives `b.coord i (e.extend I y.val - z)`. -/
-@[simp]
-theorem extendCoordSection_apply {ι : Type*} (b : Module.Basis ι ℂ E) (z : E) (i : ι)
-    (y : (⟨e.source, e.open_source⟩ : Opens X)) :
-    toFun I X (op ⟨e.source, e.open_source⟩) (e.extendCoordSection he b z i) y =
-      b.coord i (e.extend I y.val - z) :=
-  ofContMDiff_apply _ _ y
-
-end ExtendedChart
 
 /-! ### Hadamard's lemma for holomorphic germs -/
 
