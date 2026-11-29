@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
+public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+public import TauCeti.Analysis.InnerProductSpace.OrthogonalLeftInverse
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Exact
@@ -19,9 +21,11 @@ combined with orthogonal projection upgrades algebraic injectivity (with closed 
 algebraic surjectivity to canonical continuous linear one-sided inverses:
 
 * `ContinuousLinearMap.orthogonalLeftInverse`: for an injective bounded map `f : E →L[𝕜] H` from a
-  Banach space into a Hilbert space with closed range, the composite
-  `(f.equivRange _ _)⁻¹ ∘ P_{im f}` is the unique continuous linear left inverse of `f` vanishing
-  on `(range f)ᗮ` (`ContinuousLinearMap.eq_orthogonalLeftInverse`).
+  Banach space into a Hilbert space with closed range, it agrees with
+  `(f.equivRange _ _)⁻¹ ∘ P_{im f}`
+  (`ContinuousLinearMap.orthogonalLeftInverse_eq_comp_orthogonalProjectionOnto`), the unique
+  continuous linear left inverse of `f` vanishing on `(range f)ᗮ`
+  (`ContinuousLinearMap.eq_orthogonalLeftInverse`).
 * `ContinuousLinearMap.orthogonalRightInverse (ContinuousLinearMap.id 𝕜 H) g`: for a surjective
   bounded map `g : H →L[𝕜] F` from a Hilbert space onto a Banach space, inverting the bijection
   `g|_{(ker g)ᗮ} : (ker g)ᗮ → F` gives the unique continuous linear right inverse of `g` with range
@@ -54,113 +58,55 @@ variable {𝕜 E H F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
 
 section LeftInverse
-variable (f : E →L[𝕜] H) (hf : Function.Injective f) (hclo : IsClosed (f.range : Set H))
 
-/-- The **orthogonal left inverse** of an injective continuous linear map `f : E →L[𝕜] H` from a
-Banach space into a Hilbert space with closed range: project `H` orthogonally onto `range f` and
-apply the Banach bounded inverse `(f.equivRange _ _)⁻¹`. -/
-noncomputable def orthogonalLeftInverse : H →L[𝕜] E :=
-  have : CompleteSpace f.range := hclo.completeSpace_coe
-  (f.equivRange hf
-    (by simpa only [LinearMap.coe_range, coe_coe] using hclo)).symm.toContinuousLinearMap ∘L
-    f.range.orthogonalProjectionOnto
-
-/-- Defining equation for `f.orthogonalLeftInverse`. -/
-theorem orthogonalLeftInverse_def :
+/-- **Evaluation formula for `f.orthogonalLeftInverse`**: for an injective continuous linear map
+`f : E →L[𝕜] H` from a Banach space into a Hilbert space with closed range, project `H`
+orthogonally onto `range f` and apply the Banach bounded inverse `(f.equivRange _ _)⁻¹`. -/
+theorem orthogonalLeftInverse_eq_comp_orthogonalProjectionOnto
+    (f : E →L[𝕜] H) (hf : Function.Injective f) (hclo : IsClosed (Set.range f)) :
     let : CompleteSpace f.range := hclo.completeSpace_coe
-    f.orthogonalLeftInverse hf hclo =
-      (f.equivRange hf
-        (by simpa only [LinearMap.coe_range, coe_coe] using hclo)).symm.toContinuousLinearMap ∘L
+    f.orthogonalLeftInverse =
+      (f.equivRange hf hclo).symm.toContinuousLinearMap ∘L
         f.range.orthogonalProjectionOnto := by
-  rw [orthogonalLeftInverse]
+  have : CompleteSpace f.range := hclo.completeSpace_coe
+  dsimp only
+  symm
+  refine eq_orthogonalLeftInverse ?_ fun y hy ↦ ?_
+  · ext x
+    have hproj : (f.range.orthogonalProjectionOnto (f x) : H) = f x := by
+      rw [← Submodule.starProjection_apply]
+      exact Submodule.starProjection_eq_self_iff.2 (LinearMap.mem_range_self _ x)
+    have he : ((f.equivRange hf hclo x : f.range) : H) = f x :=
+      congrArg Subtype.val (DFunLike.congr_fun (f.coe_linearMap_equivRange hf hclo) x)
+    simp only [comp_apply, ContinuousLinearEquiv.coe_coe, id_apply,
+      ContinuousLinearEquiv.symm_apply_eq]
+    exact Subtype.ext (hproj.trans he.symm)
+  · have hmem : y ∈ f.rangeᗮ := by
+      rintro _ ⟨x, rfl⟩
+      exact hy x
+    have h0 : f.range.orthogonalProjectionOnto y = 0 :=
+      LinearMap.mem_ker.1 (Submodule.ker_orthogonalProjectionOnto.ge hmem)
+    simp [h0]
 
-/-- Evaluation formula for `f.orthogonalLeftInverse`: project `y` orthogonally onto `range f`
-and apply the inverse of `f.equivRange`. -/
-theorem orthogonalLeftInverse_apply (y : H) :
+/-- Pointwise evaluation formula for `f.orthogonalLeftInverse`: project `y` orthogonally onto
+`range f` and apply the inverse of `f.equivRange`. -/
+theorem orthogonalLeftInverse_apply
+    (f : E →L[𝕜] H) (hf : Function.Injective f) (hclo : IsClosed (Set.range f)) (y : H) :
     let : CompleteSpace f.range := hclo.completeSpace_coe
-    f.orthogonalLeftInverse hf hclo y =
-      (f.equivRange hf (by simpa only [LinearMap.coe_range, coe_coe] using hclo)).symm
-        (f.range.orthogonalProjectionOnto y) := by
-  simp only [orthogonalLeftInverse, comp_apply, ContinuousLinearEquiv.coe_coe]
-
-/-- `f.orthogonalLeftInverse` is a left inverse of `f`. -/
-theorem leftInverse_orthogonalLeftInverse :
-    Function.LeftInverse (f.orthogonalLeftInverse hf hclo) f := fun x ↦ by
-  have : CompleteSpace f.range := hclo.completeSpace_coe
-  have hclo' : IsClosed (Set.range f) := by simpa only [LinearMap.coe_range, coe_coe] using hclo
-  have hproj : (f.range.orthogonalProjectionOnto (f x) : H) = f x := by
-    rw [← Submodule.starProjection_apply]
-    exact Submodule.starProjection_eq_self_iff.2 (LinearMap.mem_range_self _ x)
-  have he : ((f.equivRange hf hclo' x : f.range) : H) = f x :=
-    congrArg Subtype.val (DFunLike.congr_fun (f.coe_linearMap_equivRange hf hclo') x)
-  simp [orthogonalLeftInverse, ContinuousLinearEquiv.symm_apply_eq, Subtype.ext_iff, hproj, he]
-
-@[simp] theorem orthogonalLeftInverse_apply_self (x : E) :
-    f.orthogonalLeftInverse hf hclo (f x) = x :=
-  f.leftInverse_orthogonalLeftInverse hf hclo x
-
-@[simp] theorem orthogonalLeftInverse_comp_self :
-    f.orthogonalLeftInverse hf hclo ∘L f = ContinuousLinearMap.id 𝕜 E :=
-  ContinuousLinearMap.ext (f.leftInverse_orthogonalLeftInverse hf hclo)
-
-/-- Composing `f` on the left of its orthogonal left inverse recovers the orthogonal projection
-onto `range f`. -/
-@[simp] theorem self_comp_orthogonalLeftInverse :
-    let : CompleteSpace f.range := hclo.completeSpace_coe
-    f ∘L f.orthogonalLeftInverse hf hclo = f.range.starProjection := by
-  have hclo' : IsClosed (Set.range f) := by simpa only [LinearMap.coe_range, coe_coe] using hclo
-  ext y
-  set u := (f.equivRange hf hclo').symm (f.range.orthogonalProjectionOnto y)
-  have hu : ((f.equivRange hf hclo' u : f.range) : H) = f u :=
-    congrArg Subtype.val (DFunLike.congr_fun (f.coe_linearMap_equivRange hf hclo') u)
-  have hy : ((f.equivRange hf hclo' u : f.range) : H) = (f.range.orthogonalProjectionOnto y : H) :=
-    congrArg Subtype.val ((f.equivRange hf hclo').apply_symm_apply _)
-  rw [hu] at hy
-  simpa only [orthogonalLeftInverse, comp_apply, ContinuousLinearEquiv.coe_coe,
-    Submodule.starProjection_apply] using hy
-
-/-- The kernel of `f.orthogonalLeftInverse` is `(range f)ᗮ`. -/
-@[simp] theorem ker_orthogonalLeftInverse :
-    (f.orthogonalLeftInverse hf hclo).ker = f.rangeᗮ := by
-  have : CompleteSpace f.range := hclo.completeSpace_coe
-  rw [orthogonalLeftInverse, toLinearMap_comp,
-    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp]
-  exact Submodule.ker_orthogonalProjectionOnto
-
-/-- `f.orthogonalLeftInverse` is surjective, so its range is `⊤`. -/
-@[simp] theorem range_orthogonalLeftInverse : (f.orthogonalLeftInverse hf hclo).range = ⊤ :=
-  LinearMap.range_eq_top.2 (f.leftInverse_orthogonalLeftInverse hf hclo).surjective
-
-/-- **Uniqueness of `orthogonalLeftInverse`.** Any continuous linear left inverse of `f` that
-vanishes on `(range f)ᗮ` equals `f.orthogonalLeftInverse hf hclo`. -/
-theorem eq_orthogonalLeftInverse {L : H →L[𝕜] E}
-    (hL : L ∘L f = ContinuousLinearMap.id 𝕜 E) (hker : f.rangeᗮ ≤ L.ker) :
-    L = f.orthogonalLeftInverse hf hclo := by
-  have : CompleteSpace f.range := hclo.completeSpace_coe
-  ext y
-  have hsub : y - f (f.orthogonalLeftInverse hf hclo y) ∈ f.rangeᗮ := by
-    rw [← comp_apply f, f.self_comp_orthogonalLeftInverse hf hclo]
-    exact f.range.sub_starProjection_mem_orthogonal y
-  have h0 := hker hsub
-  rw [LinearMap.mem_ker, coe_coe, map_sub, sub_eq_zero, ← comp_apply L f, hL, id_apply] at h0
-  exact h0
+    f.orthogonalLeftInverse y =
+      (f.equivRange hf hclo).symm (f.range.orthogonalProjectionOnto y) := by
+  rw [f.orthogonalLeftInverse_eq_comp_orthogonalProjectionOnto hf hclo]
+  rfl
 
 end LeftInverse
-
-/-- An injective continuous linear map from a Banach space into a Hilbert space with closed range
-has a continuous linear left inverse. Unlike
-`ContinuousLinearMap.HasLeftInverse.of_injective_of_isClosed_range_of_closedComplement_range`, no
-closed-complement hypothesis is needed because `H` is a Hilbert space. -/
-theorem HasLeftInverse.of_injective_of_isClosed_range_of_innerProductSpace {f : E →L[𝕜] H}
-    (hf : Function.Injective f) (hclo : IsClosed (f.range : Set H)) : f.HasLeftInverse :=
-  ⟨f.orthogonalLeftInverse hf hclo, f.leftInverse_orthogonalLeftInverse hf hclo⟩
 
 /-- In an exact sequence `0 → E --f--> H` followed by `H --q--> G`, with `E` a Banach space, `H` a
 Hilbert space, and `G` a `T₁` topological module, `f` admits a continuous linear left inverse. -/
 theorem HasLeftInverse.of_injective_of_exact_of_innerProductSpace {G : Type*} [TopologicalSpace G]
     [AddCommMonoid G] [Module 𝕜 G] [T1Space G] {f : E →L[𝕜] H} {q : H →L[𝕜] G}
     (hf : Function.Injective f) (hfq : Function.Exact f q) : f.HasLeftInverse :=
-  .of_injective_of_isClosed_range_of_innerProductSpace hf hfq.isClosed_range
+  .of_injective_of_isClosed_range hf
+    (by simpa only [LinearMap.coe_range, coe_coe] using hfq.isClosed_range)
 
 section RightInverse
 variable (g : H →L[𝕜] F)
@@ -288,33 +234,34 @@ variable {𝕜 E H F : Type*} [RCLike 𝕜]
 spaces and `H` a Hilbert space, the orthogonal left inverse of `f` annihilates the orthogonal
 right inverse of `g`. -/
 @[simp] theorem orthogonalLeftInverse_comp_orthogonalRightInverse
-    (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
-    (hclo : IsClosed (f.range : Set H) := hfg.isClosed_range) :
-    f.orthogonalLeftInverse hf hclo ∘L
+    (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
+    f.orthogonalLeftInverse ∘L
       ContinuousLinearMap.orthogonalRightInverse (ContinuousLinearMap.id 𝕜 H) g = 0 := by
+  have h : f.HasLeftInverse := .of_injective_of_exact_of_innerProductSpace hf hfg
   apply ContinuousLinearMap.coe_injective
   rw [ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_zero,
     ← LinearMap.range_le_ker_iff, g.range_orthogonalRightInverse hg,
-    f.ker_orthogonalLeftInverse hf hclo, (Function.Exact.linearMap_ker_eq hfg).symm]
+    f.ker_orthogonalLeftInverse h, (Function.Exact.linearMap_ker_eq hfg).symm]
 
 @[simp] theorem orthogonalLeftInverse_orthogonalRightInverse_apply
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
-    (z : F) (hclo : IsClosed (f.range : Set H) := hfg.isClosed_range) :
-    f.orthogonalLeftInverse hf hclo
+    (z : F) :
+    f.orthogonalLeftInverse
       (ContinuousLinearMap.orthogonalRightInverse (ContinuousLinearMap.id 𝕜 H) g z) = 0 :=
-  DFunLike.congr_fun (orthogonalLeftInverse_comp_orthogonalRightInverse hf hfg hg hclo) z
+  DFunLike.congr_fun (orthogonalLeftInverse_comp_orthogonalRightInverse hf hfg hg) z
 
 /-- In an algebraically short exact sequence `0 → E --f--> H --g--> F → 0` with `E, F` Banach
 spaces and `H` a Hilbert space, the projections `f ∘ ρ` and `σ ∘ g` built from the orthogonal
 inverses sum to the identity on `H`. -/
 theorem comp_orthogonalLeftInverse_add_orthogonalRightInverse_comp
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
-    f ∘L f.orthogonalLeftInverse hf hfg.isClosed_range +
+    f ∘L f.orthogonalLeftInverse +
       ContinuousLinearMap.orthogonalRightInverse (ContinuousLinearMap.id 𝕜 H) g ∘L g =
         ContinuousLinearMap.id 𝕜 H := by
-  have : CompleteSpace f.range := hfg.isClosed_range.completeSpace_coe
+  have h : f.HasLeftInverse := .of_injective_of_exact_of_innerProductSpace hf hfg
+  have := h.hasOrthogonalProjection_range
   have : CompleteSpace g.ker := g.isClosed_ker.completeSpace_coe
-  rw [f.self_comp_orthogonalLeftInverse hf hfg.isClosed_range,
+  rw [ContinuousLinearMap.comp_orthogonalLeftInverse_eq_starProjection h,
     g.orthogonalRightInverse_comp_self hg]
   have hker : f.range = g.ker := (Function.Exact.linearMap_ker_eq hfg).symm
   ext x
@@ -322,17 +269,11 @@ theorem comp_orthogonalLeftInverse_add_orthogonalRightInverse_comp
   rw [add_apply, hproj, ContinuousLinearMap.id_apply]
   exact Submodule.starProjection_add_starProjection_orthogonal x
 
-private noncomputable def submoduleEquivOfEq {p q : Submodule 𝕜 H} (hpq : p = q) :
-    p ≃L[𝕜] q where
-  __ := LinearEquiv.ofEq p q hpq
-  continuous_toFun := continuous_induced_rng.mpr continuous_subtypeVal
-  continuous_invFun := continuous_induced_rng.mpr continuous_subtypeVal
-
 /-- **Orthogonal topological splitting of a short exact sequence through a Hilbert space.**
 An algebraically short exact sequence `0 → E --f--> H --g--> F → 0` of bounded linear maps, with
 `E, F` Banach spaces and `H` a Hilbert space, induces a canonical continuous linear equivalence
 `E × F ≃L[𝕜] H` sending `(x, z)` to `f x + orthogonalRightInverse (.id 𝕜 H) g z`, with
-inverse `(f.orthogonalLeftInverse _ _).prod g`. -/
+inverse `f.orthogonalLeftInverse.prod g`. -/
 noncomputable def orthogonalShortExactEquiv
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
     (E × F) ≃L[𝕜] H :=
@@ -341,7 +282,7 @@ noncomputable def orthogonalShortExactEquiv
     simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using hfg.isClosed_range
   let e₁ : E ≃L[𝕜] f.range := f.equivRange hf hclo'
   let e₂ : f.rangeᗮ ≃L[𝕜] F :=
-    (submoduleEquivOfEq (p := f.rangeᗮ) (q := g.kerᗮ) (by rw [hfg.linearMap_ker_eq])).trans
+    (ContinuousLinearEquiv.ofEq f.rangeᗮ g.kerᗮ (by rw [hfg.linearMap_ker_eq])).trans
       (ContinuousLinearMap.restrictOrthogonalEquiv g hg)
   (e₁.prodCongr e₂.symm).trans
     (f.range.prodEquivOfIsTopCompl f.rangeᗮ f.range.isTopCompl_orthogonal)
@@ -361,16 +302,18 @@ noncomputable def orthogonalShortExactEquiv
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
     (y : H) :
     (orthogonalShortExactEquiv hf hfg hg).symm y =
-      (f.orthogonalLeftInverse hf hfg.isClosed_range y, g y) := by
+      (f.orthogonalLeftInverse y, g y) := by
   have : CompleteSpace f.range := hfg.isClosed_range.completeSpace_coe
+  have hclo' : IsClosed (Set.range f) := by
+    simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using hfg.isClosed_range
   rw [orthogonalShortExactEquiv, ContinuousLinearEquiv.symm_trans_apply,
     ContinuousLinearEquiv.prodCongr_symm, ContinuousLinearEquiv.prodCongr_apply,
     Submodule.prodEquivOfIsTopCompl_symm_apply]
   ext
-  · exact (f.orthogonalLeftInverse_apply hf hfg.isClosed_range y).symm
+  · exact (f.orthogonalLeftInverse_apply hf hclo' y).symm
   · dsimp only [ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.trans_apply,
       ContinuousLinearMap.restrictOrthogonalEquiv, ContinuousLinearEquiv.coeFn_ofBijective,
-      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, submoduleEquivOfEq]
+      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ContinuousLinearEquiv.ofEq]
     have hsum : (f.range.projectionOntoL f.rangeᗮ f.range.isTopCompl_orthogonal y : H) +
         (f.rangeᗮ.projectionOntoL f.range f.range.isTopCompl_orthogonal.symm y : H) = y :=
       Submodule.projection_add_projection_eq_self f.range.isTopCompl_orthogonal.isCompl y
@@ -397,7 +340,7 @@ noncomputable def orthogonalShortExactEquiv
 @[simp] theorem toContinuousLinearMap_orthogonalShortExactEquiv_symm
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
     ((orthogonalShortExactEquiv hf hfg hg).symm : H →L[𝕜] E × F) =
-      (f.orthogonalLeftInverse hf hfg.isClosed_range).prod g := by
+      f.orthogonalLeftInverse.prod g := by
   ext y <;> simp
 
 end ShortExact

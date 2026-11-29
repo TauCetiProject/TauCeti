@@ -204,18 +204,6 @@ private theorem intLin_comp_eq {M N P Q : Type*}
     (intLin a₁).comp (intLin b₁) = (intLin a₂).comp (intLin b₂) :=
   LinearMap.ext fun x ↦ DFunLike.congr_fun h x
 
-private theorem exact_intLin_subtypeL {M N : Type*}
-    [TopologicalSpace M] [AddCommGroup M] [Module R M]
-    [TopologicalSpace N] [AddCommGroup N] [Module R N] (T : M →L[R] N) :
-    Function.Exact (intLin T.ker.subtypeL) (intLin T) := by
-  simp [Function.Exact, LinearMap.mem_ker]
-
-private theorem exact_intLin_mkQL {M N : Type*}
-    [TopologicalSpace M] [AddCommGroup M] [Module R M]
-    [TopologicalSpace N] [AddCommGroup N] [Module R N] (T : M →L[R] N) :
-    Function.Exact (intLin T) (intLin T.range.mkQL) := fun _ ↦ by
-  simp [Submodule.Quotient.mk_eq_zero]
-
 /-- Continuous connecting linear map `ker T₃ →L[R] F₁ ⧸ range T₁` of a snake diagram whose top
 surjection `f₂` has a continuous linear right inverse `σ` and whose bottom injection `g₁` has a
 continuous linear left inverse `ρ`. -/
@@ -245,16 +233,17 @@ theorem Function.Exact.snakeδL_eq (x₃ : T₃.ker) (x₂ : E₂) (y₁ : F₁)
     hf.snakeδL hg h₁₂ h₂₃ hσ hρ x₃ = Submodule.Quotient.mk y₁ :=
   SnakeLemma.δ_eq (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
     (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) σ (funext hσ) ρ
-    (funext hρ) (intLin T₃.ker.subtypeL) (exact_intLin_subtypeL T₃) (intLin T₁.range.mkQL)
-    (exact_intLin_mkQL T₁) x₃ x₂ hx₂ y₁ hy₁
+    (funext hρ) (intLin T₃.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₃.toLinearMap)
+    (intLin T₁.range.mkQL) (LinearMap.exact_map_mkQ_range T₁.toLinearMap) x₃ x₂ hx₂ y₁ hy₁
 
 /-- Exactness of the continuous snake sequence at `ker T₃`. -/
 theorem Function.Exact.exact_kerMapL_snakeδL :
     Function.Exact (kerMapL h₂₃) (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) :=
   SnakeLemma.exact_δ_right (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
     (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) σ (funext hσ) ρ
-    (funext hρ) (intLin T₂.ker.subtypeL) (exact_intLin_subtypeL T₂) (intLin T₃.ker.subtypeL)
-    (exact_intLin_subtypeL T₃) (intLin T₁.range.mkQL) (exact_intLin_mkQL T₁)
+    (funext hρ) (intLin T₂.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₂.toLinearMap)
+    (intLin T₃.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₃.toLinearMap)
+    (intLin T₁.range.mkQL) (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
     (intLin (kerMapL h₂₃)) rfl Subtype.coe_injective
 
 /-- Exactness of the continuous snake sequence at `F₁ ⧸ range T₁`. -/
@@ -262,8 +251,9 @@ theorem Function.Exact.exact_snakeδL_cokerMapL :
     Function.Exact (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) (cokerMapL h₁₂) :=
   SnakeLemma.exact_δ_left (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
     (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) σ (funext hσ) ρ
-    (funext hρ) (intLin T₃.ker.subtypeL) (exact_intLin_subtypeL T₃) (intLin T₁.range.mkQL)
-    (exact_intLin_mkQL T₁) (intLin T₂.range.mkQL) (exact_intLin_mkQL T₂)
+    (funext hρ) (intLin T₃.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₃.toLinearMap)
+    (intLin T₁.range.mkQL) (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
+    (intLin T₂.range.mkQL) (LinearMap.exact_map_mkQ_range T₂.toLinearMap)
     (intLin (cokerMapL h₁₂)) (LinearMap.ext (cokerMapL_mk h₁₂))
     (Submodule.Quotient.mk_surjective _)
 
@@ -279,17 +269,19 @@ theorem Function.Exact.snakeδL_eq_snakeδL (hf : Function.Exact f₁ f₂) (hg 
   ext x₃
   have haux := SnakeLemma.δ_aux (intLin T₂) (intLin T₃) (intLin f₂) (intLin g₁) (intLin g₂) hg
     (intLin_comp_eq h₂₃) σ (funext hσ) ρ (funext hρ) (intLin T₃.ker.subtypeL)
-    (exact_intLin_subtypeL T₃) x₃
+    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) x₃
   have haux' := SnakeLemma.δ_aux (intLin T₂) (intLin T₃) (intLin f₂) (intLin g₁) (intLin g₂) hg
     (intLin_comp_eq h₂₃) σ' (funext hσ') ρ' (funext hρ') (intLin T₃.ker.subtypeL)
-    (exact_intLin_subtypeL T₃) x₃
+    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) x₃
   have hd := SnakeLemma.δ'_eq (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
     (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) (intLin T₃.ker.subtypeL)
-    (exact_intLin_subtypeL T₃) (intLin T₁.range.mkQL) (exact_intLin_mkQL T₁)
+    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) (intLin T₁.range.mkQL)
+    (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
     hσ.surjective hρ.injective x₃ (σ x₃) (hσ x₃) (ρ (T₂ (σ x₃))) haux
   have hd' := SnakeLemma.δ'_eq (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
     (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) (intLin T₃.ker.subtypeL)
-    (exact_intLin_subtypeL T₃) (intLin T₁.range.mkQL) (exact_intLin_mkQL T₁)
+    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) (intLin T₁.range.mkQL)
+    (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
     hσ.surjective hρ.injective x₃ (σ' x₃) (hσ' x₃) (ρ' (T₂ (σ' x₃))) haux'
   exact hd.symm.trans hd'
 

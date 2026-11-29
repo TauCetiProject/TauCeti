@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.Prod
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.UpperTriangularBlock
-import TauCeti.Analysis.Fredholm.Snake
+import TauCeti.Analysis.Fredholm.Snake.Basic
 
 /-!
 # Fredholmness and index of upper-triangular block operators
@@ -17,7 +17,7 @@ Two-out-of-three Fredholmness for upper-triangular `2 × 2` block continuous lin
 complete `NontriviallyNormedField`, proved via the shear factorization
 `ContinuousLinearMap.upperTriangularBlock_eq_prodMap_comp_shear_comp_prodMap`, together with
 index additivity `(upperTriangularBlock A B D).index = A.index + D.index` via the Fredholm snake
-index theorems (`TauCeti.Analysis.Fredholm.Snake`).
+index theorems (`TauCeti.Analysis.Fredholm.Snake.Basic`).
 
 ## Main results
 

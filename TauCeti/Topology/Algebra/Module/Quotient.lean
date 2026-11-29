@@ -78,24 +78,21 @@ theorem mapQL_mk (x : M) : p.mapQL q f h (Quotient.mk x) = Quotient.mk (f x) := 
 end
 
 @[simp] theorem mapQL_zero (h : p ≤ q.comap (0 : M →SL[σ] M₂).toLinearMap := by simp) :
-    p.mapQL q (0 : M →SL[σ] M₂) h = 0 := by ext; simp
+    p.mapQL q (0 : M →SL[σ] M₂) h = 0 :=
+  ContinuousLinearMap.coe_injective (by simp)
 
 @[simp] theorem mapQL_id (h : p ≤ p.comap (ContinuousLinearMap.id R M).toLinearMap := by simp) :
-    p.mapQL p (ContinuousLinearMap.id R M) h = ContinuousLinearMap.id R (M ⧸ p) := by ext; simp
+    p.mapQL p (ContinuousLinearMap.id R M) h = ContinuousLinearMap.id R (M ⧸ p) :=
+  ContinuousLinearMap.coe_injective (by simp)
 
 theorem mapQL_comp {R₃ M₃ : Type*} [Ring R₃] [TopologicalSpace M₃] [AddCommGroup M₃]
     [Module R₃ M₃] (r : Submodule R₃ M₃) {τ : R₂ →+* R₃} {ρ : R →+* R₃} [RingHomCompTriple σ τ ρ]
     (f : M →SL[σ] M₂) (g : M₂ →SL[τ] M₃)
     (hf : p ≤ q.comap f.toLinearMap) (hg : q ≤ r.comap g.toLinearMap)
     (h : p ≤ r.comap (g.comp f).toLinearMap := hf.trans (comap_mono hg)) :
-    p.mapQL r (g.comp f) h = (q.mapQL r g hg).comp (p.mapQL q f hf) := by
-  have hcomp : (p.mapQL r (g.comp f) h).comp p.mkQL =
-      ((q.mapQL r g hg).comp (p.mapQL q f hf)).comp p.mkQL := by
-    rw [mapQL_comp_mkQL, ContinuousLinearMap.comp_assoc, mapQL_comp_mkQL,
-      ← ContinuousLinearMap.comp_assoc (q.mapQL r g hg), mapQL_comp_mkQL,
-      ContinuousLinearMap.comp_assoc]
-  exact ContinuousLinearMap.coe_injective
-    (Submodule.linearMap_qext p (congrArg ContinuousLinearMap.toLinearMap hcomp))
+    p.mapQL r (g.comp f) h = (q.mapQL r g hg).comp (p.mapQL q f hf) :=
+  ContinuousLinearMap.coe_injective (by
+    simpa using p.mapQ_comp q r f.toLinearMap g.toLinearMap hf hg)
 
 end MapQL
 
