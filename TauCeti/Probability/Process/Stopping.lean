@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Order.WithBot
 public import TauCeti.Topology.Order.Cadlag
 
@@ -41,9 +42,11 @@ process to `{⊥ < τ}` before stopping preserves strong progressivity
 commute with `{⊥ < τ}`-stopped processes (`MeasureTheory.stoppedProcess_indicator_pos_smul`,
 `_add`, `_sub`, `_mul`, `_pow`, `_sq_sub`), deterministic processes vanishing at `⊥` evaluate via
 truncation (`MeasureTheory.stoppedProcess_indicator_pos_of_map_bot`,
-`MeasureTheory.stoppedProcess_indicator_linear`), and under a finite measure, truncating an
-almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic bound `T : ℝ≥0` yields
-an integrable finite approximation (`MeasureTheory.integrable_untopA_const_min`).
+`MeasureTheory.stoppedProcess_indicator_linear`), and under a finite measure, truncating
+almost-everywhere measurable `WithTop ℝ≥0`-valued times at a deterministic bound `T : ℝ≥0` yields
+integrable finite approximations (`MeasureTheory.integrable_untopA_const_min`) whose expectations
+converge to `T * P.real univ` when the times diverge almost surely to `⊤`
+(`MeasureTheory.tendsto_integral_untopA_const_min`).
 -/
 
 public section
@@ -402,5 +405,23 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
       (hτ.ae_eq_mk.symm.fun_comp fun x : WithTop ℝ≥0 ↦ ((min (T : WithTop ℝ≥0) x).untopA : ℝ))) T
     (.of_forall fun ω ↦ by simpa [Real.norm_eq_abs, abs_of_nonneg (NNReal.coe_nonneg _)] using
       WithTop.untopA_coe_min_le T (τ ω))
+
+/-- For any sequence of almost everywhere measurable `WithTop ℝ≥0`-valued functions diverging
+almost surely to `⊤` and any deterministic horizon `T`, the truncated expectations converge to
+`T * P.real univ` under any finite measure. -/
+theorem tendsto_integral_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {τ : ℕ → Ω → WithTop ℝ≥0} (hτm : ∀ n, AEMeasurable (τ n) P)
+    (hτ_top : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤)) (T : ℝ≥0) :
+    Tendsto (fun n ↦ ∫ ω, ((min (T : WithTop ℝ≥0) (τ n ω)).untopA : ℝ) ∂P) atTop
+      (𝓝 ((T : ℝ) * P.real univ)) := by
+  simpa only [integral_const, smul_eq_mul, mul_comm, Measure.real] using
+    tendsto_integral_of_dominated_convergence (f := fun _ ↦ (T : ℝ)) (fun _ ↦ (T : ℝ))
+      (fun n ↦ (integrable_untopA_const_min (hτm n) T).aestronglyMeasurable) (integrable_const _)
+      (fun n ↦ ae_of_all P fun ω ↦ by
+        simpa [Real.norm_eq_abs, abs_of_nonneg (NNReal.coe_nonneg _)] using
+          WithTop.untopA_coe_min_le T (τ n ω))
+      (hτ_top.mono fun ω hω ↦ tendsto_const_nhds.congr' <|
+        ((WithTop.tendsto_nhds_top_iff _).mp hω T).mono fun _ hn ↦ by
+          simp only [min_eq_left hn.le, WithTop.untopA, WithTop.untopD_coe])
 
 end MeasureTheory

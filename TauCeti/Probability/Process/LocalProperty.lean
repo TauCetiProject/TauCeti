@@ -35,7 +35,10 @@ surely at each fixed time to the original process
 `ProbabilityTheory.Locally.ae_tendsto_stoppedProcess_localSeq`). When the property implies strong
 adaptation, fixed-time evaluations and increments are therefore a.e. strongly measurable
 (`ProbabilityTheory.Locally.aestronglyMeasurable_eval`,
-`ProbabilityTheory.Locally.aestronglyMeasurable_sub`).
+`ProbabilityTheory.Locally.aestronglyMeasurable_sub`), and `ℱ t`-a.e. strongly measurable at time
+`t` for completely metrizable codomains
+(`ProbabilityTheory.Locally.aestronglyMeasurable_filtration_eval`,
+`ProbabilityTheory.Locally.aestronglyMeasurable_filtration_sub`).
 
 Cutting localizing times off at the initial time outside increasing, exhausting initial events
 preserves localization (`ProbabilityTheory.IsLocalizingSequence.piecewise_bot`). The corresponding
@@ -242,6 +245,24 @@ theorem aestronglyMeasurable_sub [PseudoMetrizableSpace E] [Sub E] [ContinuousSu
     AEStronglyMeasurable (fun ω ↦ X t ω - X s ω) P :=
   continuous_sub.comp_aestronglyMeasurable
     ((hX.aestronglyMeasurable_eval hp t).prodMk (hX.aestronglyMeasurable_eval hp s))
+
+/-- If a process locally has a property implying strong adaptation into a completely metrizable
+codomain, its value at each fixed time `t` is `ℱ t`-a.e. strongly measurable. -/
+theorem aestronglyMeasurable_filtration_eval [IsCompletelyMetrizableSpace E]
+    (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) (t : ι) :
+    AEStronglyMeasurable[ℱ t] (X t) P :=
+  let ⟨Y, hY, hXY⟩ := hX.exists_stronglyAdapted_ae_eq hp
+  ⟨Y t, hY t, hXY.mono fun _ h ↦ (h t).symm⟩
+
+/-- If a process locally has a property implying strong adaptation into a completely metrizable
+codomain, every increment `X t - X s` with `s ≤ t` is `ℱ t`-a.e. strongly measurable. -/
+theorem aestronglyMeasurable_filtration_sub [IsCompletelyMetrizableSpace E]
+    [Sub E] [ContinuousSub E] (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y)
+    {s t : ι} (hst : s ≤ t) :
+    AEStronglyMeasurable[ℱ t] (fun ω ↦ X t ω - X s ω) P :=
+  continuous_sub.comp_aestronglyMeasurable
+    ((hX.aestronglyMeasurable_filtration_eval hp t).prodMk
+      ((hX.aestronglyMeasurable_filtration_eval hp s).mono (ℱ.mono hst)))
 
 end ProbabilityTheory.Locally
 

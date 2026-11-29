@@ -64,48 +64,33 @@ private lemma stopPos_zero (X : ℝ≥0 → Ω → ℝ) (τ : Ω → WithTop ℝ
 
 variable {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsFiniteMeasure P]
 
-private lemma tendsto_integral_stopPos_linProc (c : ℝ) {τ : ℕ → Ω → WithTop ℝ≥0}
-    (hτ : IsLocalizingSequence ℱ τ P)
-    (hAn_m : ∀ n, AEStronglyMeasurable (stopPos (linProc c) (τ n) 1) P)
-    (hAn_bd : ∀ n ω, ‖stopPos (linProc c) (τ n) 1 ω‖ ≤ |c|) :
-    Tendsto (fun n ↦ ∫ ω, stopPos (linProc c) (τ n) 1 ω ∂P) atTop (𝓝 (c * P.real univ)) := by
-  simpa only [integral_const, smul_eq_mul, mul_comm, Measure.real] using
-    tendsto_integral_of_dominated_convergence (F := fun n ↦ stopPos (linProc c) (τ n) 1)
-      (f := fun _ ↦ c) (fun _ ↦ |c|) hAn_m (integrable_const _) (fun n ↦ ae_of_all P (hAn_bd n))
-      (hτ.tendsto_top.mono fun _ hω ↦ tendsto_const_nhds.congr' <|
-        (eventually_stoppedProcess_indicator_pos_eq_of_tendsto (X := linProc c) (u := 1)
-          hω).mono fun _ h ↦ by
-          simpa only [stopPos, bot_eq_zero, linProc, NNReal.coe_one, mul_one] using h.symm)
-
 private lemma integral_stopPos_linProc_nonneg {N : ℝ≥0 → Ω → ℝ} {c : ℝ}
-    (hN0 : ∀ ω, N 0 ω = 0) (τ : Ω → WithTop ℝ≥0)
-    (hQ : Martingale (fun t ω ↦ stopPos N τ t ω ^ 2 - stopPos (linProc c) τ t ω) ℱ P)
-    (hAm : AEStronglyMeasurable (stopPos (linProc c) τ 1) P)
-    (hAbd : ∀ ω, ‖stopPos (linProc c) τ 1 ω‖ ≤ |c|) : 0 ≤ ∫ ω, stopPos (linProc c) τ 1 ω ∂P := by
+    (hN0 : ∀ ω, N 0 ω = 0) {τ : Ω → WithTop ℝ≥0} (hτ : AEMeasurable τ P)
+    (hQ : Martingale (fun t ω ↦ stopPos N τ t ω ^ 2 - stopPos (linProc c) τ t ω) ℱ P) :
+    0 ≤ ∫ ω, stopPos (linProc c) τ 1 ω ∂P := by
   have h0 := hQ.setIntegral_eq (i := 0) (j := 1) bot_le MeasurableSet.univ
   have h0_eq : (fun ω ↦ stopPos N τ 0 ω ^ 2 - stopPos (linProc c) τ 0 ω) = fun _ ↦ 0 := by
     ext ω; simp [stopPos_zero, Set.indicator_apply, hN0, linProc]
   rw [Measure.restrict_univ, h0_eq, integral_zero] at h0
+  have hAi : Integrable (stopPos (linProc c) τ 1) P := by
+    convert (integrable_untopA_const_min hτ 1).const_mul c using 1
+    ext ω; exact stoppedProcess_indicator_linear c τ 1 ω
   simpa only [Pi.neg_apply, integral_neg, ← h0, neg_zero] using
-    integral_mono (hQ.integrable 1).neg ((integrable_const |c|).mono' hAm (ae_of_all P hAbd))
-      fun ω ↦ by dsimp only [Pi.neg_apply]; linarith [sq_nonneg (stopPos N τ 1 ω)]
+    integral_mono (hQ.integrable 1).neg hAi fun ω ↦ by
+      dsimp only [Pi.neg_apply]; linarith [sq_nonneg (stopPos N τ 1 ω)]
 
 private lemma nonneg_of_stopped_sq_sub_linear (hP : P ≠ 0) {N : ℝ≥0 → Ω → ℝ} {c : ℝ}
     (hN0 : ∀ ω, N 0 ω = 0) {τ : ℕ → Ω → WithTop ℝ≥0} (hτ : IsLocalizingSequence ℱ τ P)
     (hQn : ∀ n, Martingale (fun t ω ↦
       stopPos N (τ n) t ω ^ 2 - stopPos (linProc c) (τ n) t ω) ℱ P) : 0 ≤ c := by
-  have hAn_m n : AEStronglyMeasurable (stopPos (linProc c) (τ n) 1) P := by
-    have h := (ℱ.isStronglyPredictable_const_mul_coe c).isStronglyProgressive
-      |>.stoppedProcess_indicator_pos (hτ.isStoppingTime n)
-    rw [bot_eq_zero] at h; exact ((h.stronglyAdapted 1).mono (ℱ.le 1)).aestronglyMeasurable
-  have hAn_bd n ω : ‖stopPos (linProc c) (τ n) 1 ω‖ ≤ |c| := by
-    simpa [stoppedProcess_indicator_linear, Real.norm_eq_abs, abs_mul,
-      abs_of_nonneg (NNReal.coe_nonneg _)] using
-      mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 (WithTop.untopA_coe_min_le 1 (τ n ω)))
-        (abs_nonneg c)
+  have hτm n : AEMeasurable (τ n) P := (hτ.isStoppingTime n).measurable'.aemeasurable
+  have hlim : Tendsto (fun n ↦ ∫ ω, stopPos (linProc c) (τ n) 1 ω ∂P) atTop
+      (𝓝 (c * P.real univ)) := by
+    simpa only [stopPos, linProc, stoppedProcess_indicator_linear, integral_const_mul,
+      NNReal.coe_one, one_mul] using
+      (tendsto_integral_untopA_const_min hτm hτ.tendsto_top 1).const_mul c
   exact nonneg_of_mul_nonneg_left
-    (ge_of_tendsto' (tendsto_integral_stopPos_linProc c hτ hAn_m hAn_bd) fun n ↦
-      integral_stopPos_linProc_nonneg hN0 (τ n) (hQn n) (hAn_m n) (hAn_bd n))
+    (ge_of_tendsto' hlim fun n ↦ integral_stopPos_linProc_nonneg hN0 (hτm n) (hQn n))
     (ENNReal.toReal_pos (Measure.measure_univ_ne_zero.2 hP) (measure_ne_top P _))
 
 private lemma exists_predictable_centered_linProc {M : ℝ≥0 → Ω → ℝ} {c : ℝ}

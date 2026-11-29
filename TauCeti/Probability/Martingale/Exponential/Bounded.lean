@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 import TauCeti.MeasureTheory.Function.Lp.Bounded
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Martingale.Basic
@@ -58,38 +59,6 @@ private abbrev remBound (X : ℝ≥0 → Ω → ℝ) (c : ℝ) (s t : ℝ≥0) (
   uniformGridMaxAbsSub X s t m ω * quadraticSum X (uniformGridFin s t m) ω +
     c * ((t : ℝ) - s) * uniformGridMaxAbsSub X s t m ω + (c * ((t : ℝ) - s)) ^ 2 / (m + 1 : ℝ)
 
-private lemma exists_norm_expRem_le (α R : ℝ) {L : ℝ} (hL : 0 ≤ L) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ {D x a : ℝ}, |x| ≤ 2 * R → |x| ≤ D → 0 ≤ a → a ≤ L →
-      ‖expRem α x a‖ ≤ K * (D * x ^ 2 + D * a + a ^ 2) := by
-  let Ke := Real.exp (2 * |α| * R + α ^ 2 / 2 * L); let c₃ := |α| ^ 3 / 2; let c₄ := |α| ^ 4 / 8
-  let c₁ := 4 * |α| ^ 3 * Ke; let c₂ := 4 * (α ^ 2 / 2) ^ 3 * L * Ke
-  refine ⟨c₁ + c₂ + c₃ + c₄, by positivity, fun {D x a} hxR hxD ha0 haL ↦ ?_⟩
-  let w : ℂ := I * α * x + ((α ^ 2 / 2 * a : ℝ) : ℂ); let u := |α| * |x|; let v := α ^ 2 / 2 * a
-  have hw : ‖w‖ ≤ u + v := (norm_add_le _ _).trans_eq <| by simp [u, v, ha0]
-  have hrem : ‖exp w - ∑ j ∈ Finset.range 3, w ^ j / j.factorial‖ ≤ 4 * (u ^ 3 + v ^ 3) * Ke :=
-    (Complex.norm_exp_sub_sum_le_norm_mul_exp w 3).trans <| (mul_le_mul
-      (pow_le_pow_left₀ (norm_nonneg _) hw 3) (Real.exp_le_exp.2 (hw.trans (by
-        dsimp only [u, v]; nlinarith [abs_nonneg α, sq_nonneg α]))) (Real.exp_pos _).le
-      (by positivity)).trans <| mul_le_mul_of_nonneg_right
-      (by nlinarith [sq_nonneg (u - v), show 0 ≤ u + v by positivity]) (by positivity)
-  have hmid : ‖I * ((α ^ 3 / 2 * x * a : ℝ) : ℂ) + ((α ^ 4 / 8 * a ^ 2 : ℝ) : ℂ)‖ ≤
-      c₃ * |x| * a + c₄ * a ^ 2 := (norm_add_le _ _).trans_eq <| by simp [c₃, c₄, abs_of_nonneg ha0]
-  have hexp : expRem α x a = (exp w - ∑ j ∈ Finset.range 3, w ^ j / j.factorial) +
-      (I * ((α ^ 3 / 2 * x * a : ℝ) : ℂ) + ((α ^ 4 / 8 * a ^ 2 : ℝ) : ℂ)) := by
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, expRem, w]
-    push_cast; linear_combination ((α * x : ℂ) ^ 2 / 2) * I_sq
-  have hD0 : 0 ≤ D := (abs_nonneg x).trans hxD
-  have hx3 : |x| ^ 3 ≤ D * x ^ 2 := by rw [pow_succ, sq_abs, mul_comm]; gcongr
-  have ha3 : a ^ 3 ≤ L * a ^ 2 := by rw [pow_succ, mul_comm]; gcongr
-  refine hexp ▸ (norm_add_le _ _).trans ((add_le_add hrem hmid).trans <|
-    le_trans (b := c₁ * (D * x ^ 2) + c₂ * a ^ 2 + c₃ * D * a + c₄ * a ^ 2) ?_
-      (sub_nonneg.1 ((by positivity : 0 ≤ (c₂ + c₃ + c₄) * (D * x ^ 2) +
-        (c₁ + c₂ + c₄) * (D * a) + (c₁ + c₃) * a ^ 2).trans_eq <| by ring)))
-  simp only [u, v, mul_pow, c₁, c₂]
-  linarith [show 4 * (|α| ^ 3 * |x| ^ 3 + (α ^ 2 / 2) ^ 3 * a ^ 3) * Ke ≤
-      4 * (|α| ^ 3 * (D * x ^ 2) + (α ^ 2 / 2) ^ 3 * (L * a ^ 2)) * Ke by gcongr,
-    show c₃ * |x| * a ≤ c₃ * D * a by gcongr]
-
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 private lemma ae_norm_expProc_le {X A : ℝ≥0 → Ω → ℝ} {c : ℝ} (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0)
@@ -107,8 +76,8 @@ private lemma exists_ae_norm_sum_expRem_le {X A : ℝ≥0 → Ω → ℝ} {R c :
       Real.exp (α ^ 2 / 2 * (c * (t : ℝ))) * K * remBound X c s t m ω := by
   let L := c * ((t : ℝ) - s); let Mz := Real.exp (α ^ 2 / 2 * (c * (t : ℝ)))
   have hL : 0 ≤ L := mul_nonneg hc (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))
-  obtain ⟨K, hK0, hK⟩ := exists_norm_expRem_le α R hL; refine ⟨K, hK0, fun m ↦ ?_⟩
-  let g := uniformGridFin s t m
+  obtain ⟨K, hK0, hK⟩ := Complex.exists_norm_exp_I_mul_add_sub_le α (2 * R) hL
+  refine ⟨K, hK0, fun m ↦ ?_⟩; let g := uniformGridFin s t m
   filter_upwards [ae_all_iff.2 fun k : Fin (m + 1) ↦
       ae_abs_sub_le_two_mul (hXR (g k.succ)) (hXR (g k.castSucc)),
     ae_all_iff.2 fun k : Fin (m + 1) ↦
@@ -124,9 +93,14 @@ private lemma exists_ae_norm_sum_expRem_le {X A : ℝ≥0 → Ω → ℝ} {R c :
   refine (norm_sum_le _ _).trans <| (Finset.sum_le_sum (g := fun k : Fin (m + 1) ↦ Mz * K *
       (D * (X (g k.succ) ω - X (g k.castSucc) ω) ^ 2 +
         D * (L / (m + 1 : ℝ)) + (L / (m + 1 : ℝ)) ^ 2)) fun k _ ↦ ?_).trans_eq ?_
-  · have hrem := hK (D := D) (hXω k) (abs_sub_le_uniformGridMaxAbsSub X s t m k ω) (hAω k).1
-      ((hAω k).2.trans (div_le_self hL (by linarith [Nat.cast_nonneg (α := ℝ) m])))
-    have ha1 := (hAω k).1; have ha2 : _ ≤ L / (m + 1 : ℝ) := (hAω k).2
+  · let x := X (g k.succ) ω - X (g k.castSucc) ω; let a := A (g k.succ) ω - A (g k.castSucc) ω
+    have hDx : |x| ≤ D := abs_sub_le_uniformGridMaxAbsSub X s t m k ω
+    have ha1 : 0 ≤ a := (hAω k).1; have ha2 : a ≤ L / (m + 1 : ℝ) := (hAω k).2
+    have hrem : ‖expRem α x a‖ ≤ K * (D * x ^ 2 + D * a + a ^ 2) :=
+      (hK (hXω k) ha1 (ha2.trans (div_le_self hL (by linarith [Nat.cast_nonneg (α := ℝ) m])))).trans
+        (mul_le_mul_of_nonneg_left (by
+          have : |x| ^ 3 ≤ D * x ^ 2 := by rw [pow_succ, sq_abs, mul_comm]; gcongr
+          gcongr) hK0)
     exact ((norm_mul _ _).trans_le (mul_le_mul (hZω k) hrem (norm_nonneg _) hMz)).trans
       (by dsimp only [Mz]; rw [mul_assoc]; gcongr)
   · rw [← Finset.mul_sum]; congr 1; simp only [Finset.sum_add_distrib, Finset.sum_const,
