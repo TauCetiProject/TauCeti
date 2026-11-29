@@ -9,8 +9,6 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Valuation.Basic
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import Mathlib.RingTheory.Valuation.ValuationRing
 
 /-!
 # Fontaine's filtered truncation of a valuation ring
@@ -46,22 +44,24 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
 * `Valuation.periodFiltration v p r i`: its image `Filⁱ A` in the truncation.
 * `Valuation.periodFrobenius v p r i`: the divided Frobenius `φᵢ : Filⁱ A → A`, bundled as an
   additive map by `Valuation.periodFrobeniusAddHom`.
-* `Valuation.PeriodTruncation.map`: the ring map of truncations induced by a field map `E → E'`
-  along which the two valuations are equivalent.
+* `Valuation.PeriodTruncation.integerMap`: the ring map `v.integer →+* v'.integer` induced by a
+  field map `E → E'` along which the two valuations are equivalent.
+* `Valuation.PeriodTruncation.map`: the ring map of truncations induced by such a field map.
 
 ## Main results
 
 * `Valuation.mem_periodIdeal`, `Valuation.periodTruncation_mk_eq_mk_iff`: two integral
   representatives have the same class exactly when their difference `d` satisfies
   `v d ^ (p - 1) < v p ^ r`.
-* `Valuation.natCast_mem_periodIdeal`, `Valuation.charP_periodTruncation`,
-  `Valuation.isUnit_of_isUnit_mk_periodTruncation`: `p ∈ 𝔟`, the truncation has characteristic
-  `p`, and `v.integer →+* A` reflects units.
-* `Valuation.mem_periodFiltration`, `Valuation.periodFiltration_zero`,
-  `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`,
-  `Valuation.dvd_pow_of_mem_periodFiltrationIdeal`: `Filⁱ A` is the image of
+* `Valuation.natCast_mem_periodIdeal`, `Valuation.periodIdeal_ne_top`,
+  `Valuation.charP_periodTruncation`: `p ∈ 𝔟`, `𝔟 ≠ ⊤`, and the truncation has characteristic
+  `p`.
+* `Valuation.mem_periodFiltrationIdeal`, `Valuation.mem_periodFiltration`,
+  `Valuation.periodFiltration_zero`, `Valuation.periodFiltration_antitone`,
+  `Valuation.periodFiltration_eq_bot`, `Valuation.dvd_pow_of_mem_periodFiltrationIdeal`,
+  `Valuation.dvd_pow_iff_mem_periodFiltrationIdeal`: `Filⁱ A` is the image of
   `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A`, `Filⁱ A = 0` for `r < i`, and
-  `(-p) ^ i ∣ x ^ p` for `x ∈ periodFiltrationIdeal v p i`.
+  `(-p) ^ i ∣ x ^ p ↔ x ∈ periodFiltrationIdeal v p i` for nonzero `p`.
 * `Valuation.periodFrobenius_eq_mk`: on a representative `x` of valuation condition `i` and an
   element `y` with `(-p) ^ i * y = x ^ p`, the divided Frobenius is `φᵢ [x] = [y]`.
 * `Valuation.periodFrobenius_add`, `Valuation.periodFrobenius_smul`: `φᵢ` is additive and
@@ -69,6 +69,8 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
   `σ`-semilinearity over a ring with a Frobenius lift `σ`, such as `W(k)`.
 * `Valuation.periodFrobenius_eq_zero_of_mem_succ`: `φᵢ` vanishes on `Filⁱ⁺¹ A`, the relation
   `φᵢ = p φᵢ₊₁` of a filtered Frobenius module in a ring killed by `p`.
+* `Valuation.valuation_pow_sub_pow_lt`: strict prime-power perturbation bound
+  `v ((a + δ₁) ^ p - a ^ p) < v p ^ w * v Mval`.
 * `Valuation.PeriodTruncation.map_id`, `Valuation.PeriodTruncation.map_comp`,
   `Valuation.PeriodTruncation.periodFiltration_le_comap_map`,
   `Valuation.PeriodTruncation.map_periodFrobenius`: the induced maps are functorial and respect
@@ -101,7 +103,7 @@ abbrev PeriodTruncation : Type _ :=
 
 /-- The ideal `{x | v x ^ p ≤ v p ^ i}` of the integers of `v`: for the additive valuation `v₀`
 normalised by `v₀ p = 1` it is `{x | v₀ x ≥ i / p}`. It is defined as the ideal spanned by that
-set, which is the set itself once `p` is prime (`Valuation.mem_periodFiltrationIdeal`). -/
+set, which is the set itself once `p ≠ 0` (`Valuation.mem_periodFiltrationIdeal`). -/
 def periodFiltrationIdeal (i : ℕ) : Ideal v.integer :=
   Ideal.span {x | v (x : E) ^ p ≤ v (p : E) ^ i}
 
@@ -154,46 +156,59 @@ theorem natCast_mem_periodIdeal (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
   Ideal.subset_span (by
     simpa using pow_lt_pow_right_of_lt_one₀ (valuation_natCast_pos hp0) hp1 (by omega))
 
-/-- The period ideal is proper: `1` has valuation `1`, which is not below `v p ^ r ≤ 1`. -/
-theorem periodIdeal_ne_top [Fact p.Prime] (hp0 : (p : E) ≠ 0) : v.periodIdeal p r ≠ ⊤ := by
-  rw [Ne, Ideal.eq_top_iff_one, mem_periodIdeal hp0]
-  simpa using pow_le_one₀ zero_le (v.map_natCast_le_one p)
+/-- The period ideal is proper: its generators lie in the maximal ideal of `v.integer` (and the
+generating set is empty when `p ≤ 1`). -/
+theorem periodIdeal_ne_top : v.periodIdeal p r ≠ ⊤ := by
+  rw [Ne, Ideal.eq_top_iff_one]
+  intro h1
+  have hlt : ∀ x ∈ v.periodIdeal p r, v (x : E) < 1 := by
+    intro x hx
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      have hxp : v (x : E) ^ (p - 1) < 1 :=
+        hx.trans_le (pow_le_one₀ zero_le (v.map_natCast_le_one p))
+      rcases le_or_gt p 1 with hp | _
+      · exact absurd hxp (by simp [Nat.sub_eq_zero_of_le hp])
+      · by_contra! hx1
+        exact hxp.not_ge (one_le_pow₀ hx1)
+    | zero => simp
+    | add x y _ _ hx hy => exact (v.map_add _ _).trans_lt (max_lt hx hy)
+    | smul a x _ hx =>
+      rw [smul_eq_mul, Subring.coe_mul, map_mul]
+      exact (mul_le_of_le_one_left zero_le a.property).trans_lt hx
+  simpa using hlt 1 h1
 
 /-- The truncated ring has characteristic `p`. -/
 theorem charP_periodTruncation [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
     (hr : r + 1 < p) : CharP (v.PeriodTruncation p r) p := by
-  have := Ideal.Quotient.nontrivial_iff.2 (periodIdeal_ne_top (v := v) (r := r) hp0)
+  have := Ideal.Quotient.nontrivial_iff.2 (periodIdeal_ne_top (v := v) (p := p) (r := r))
   rw [CharP.charP_iff_prime_eq_zero hp.out, ← map_natCast (Ideal.Quotient.mk (v.periodIdeal p r)),
     Ideal.Quotient.eq_zero_iff_mem]
   exact natCast_mem_periodIdeal hp0 hp1 hr
 
-/-- An element of `v.integer` whose image in `v.PeriodTruncation p r` is a unit is already a unit
-in `v.integer`. -/
-theorem isUnit_of_isUnit_mk_periodTruncation [Fact p.Prime] (hp0 : (p : E) ≠ 0) {x : v.integer}
-    (hx : IsUnit (Ideal.Quotient.mk (v.periodIdeal p r) x)) : IsUnit x := by
-  have : Nontrivial (v.PeriodTruncation p r) :=
-    Ideal.Quotient.nontrivial_iff.2 (v.periodIdeal_ne_top hp0)
-  have : IsLocalHom (Ideal.Quotient.mk (v.periodIdeal p r)) :=
-    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
-  exact isUnit_of_map_unit _ x hx
-
 /-! ### The filtration -/
+
+/-- An integer with `v x ^ p ≤ v p ^ i` lies in `Valuation.periodFiltrationIdeal v p i`
+without requiring `p ≠ 0`. -/
+theorem subset_periodFiltrationIdeal {i : ℕ} {x : v.integer}
+    (hx : v (x : E) ^ p ≤ v (p : E) ^ i) : x ∈ v.periodFiltrationIdeal p i :=
+  Ideal.subset_span hx
 
 /-- Membership in `Valuation.periodFiltrationIdeal v p i` is the valuation condition
 `v x ^ p ≤ v p ^ i`, that is `v₀ x ≥ i / p` for the additive valuation normalised by
 `v₀ p = 1`. -/
-theorem mem_periodFiltrationIdeal [hp : Fact p.Prime] {i : ℕ} {x : v.integer} :
+theorem mem_periodFiltrationIdeal [NeZero p] {i : ℕ} {x : v.integer} :
     x ∈ v.periodFiltrationIdeal p i ↔ v (x : E) ^ p ≤ v (p : E) ^ i := by
   refine ⟨fun hx => ?_, fun hx => Ideal.subset_span hx⟩
   induction hx using Submodule.span_induction with
   | mem _ hx => exact hx
-  | zero => simp [zero_pow hp.out.ne_zero]
+  | zero => simp [zero_pow (NeZero.ne p)]
   | add x y _ _ hx hy => exact (v.map_add_pow_le_max _ _ _).trans (max_le hx hy)
   | smul a x _ hx => exact (valuation_mul_pow_le a x _).trans hx
 
 /-- An element of the truncation lies in `Filⁱ A` exactly when it is the class of an integer `x`
 with `v x ^ p ≤ v p ^ i`. -/
-theorem mem_periodFiltration [Fact p.Prime] {i : ℕ} {a : v.PeriodTruncation p r} :
+theorem mem_periodFiltration [NeZero p] {i : ℕ} {a : v.PeriodTruncation p r} :
     a ∈ v.periodFiltration p r i ↔
       ∃ x : v.integer, v (x : E) ^ p ≤ v (p : E) ^ i ∧ Ideal.Quotient.mk _ x = a := by
   simp [periodFiltration, Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective,
@@ -254,7 +269,7 @@ theorem periodFiltration_eq_bot [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p
 
 /-! ### The divided Frobenius -/
 
-private lemma dvd_of_mem_periodFiltrationIdeal [hp : Fact p.Prime] {i k : ℕ} (hk : k ≤ p)
+private lemma dvd_of_mem_periodFiltrationIdeal [NeZero p] {i k : ℕ} (hk : k ≤ p)
     {x y : v.integer} (hx : x ∈ v.periodFiltrationIdeal p i)
     (hy : y ∈ v.periodFiltrationIdeal p i) :
     (-(p : v.integer)) ^ i ∣ x ^ k * y ^ (p - k) := by
@@ -269,12 +284,19 @@ private lemma dvd_of_mem_periodFiltrationIdeal [hp : Fact p.Prime] {i k : ℕ} (
       _ = (v (p : E) ^ i) ^ p := by rw [← pow_add, Nat.add_sub_cancel' hk]
   refine (integer.integers v).dvd_of_le ?_
   simpa [Algebra.algebraMap_ofSubsemiring_apply] using
-    (pow_le_pow_iff_left₀ zero_le zero_le hp.out.ne_zero).1 key
+    (pow_le_pow_iff_left₀ zero_le zero_le (NeZero.ne p)).1 key
+
+/-- For nonzero `p`, `(-p) ^ i` divides `x ^ p` in `v.integer` iff
+`x ∈ v.periodFiltrationIdeal p i`. -/
+theorem dvd_pow_iff_mem_periodFiltrationIdeal [NeZero p] {i : ℕ} {x : v.integer} :
+    (-(p : v.integer)) ^ i ∣ x ^ p ↔ x ∈ v.periodFiltrationIdeal p i := by
+  rw [(integer.integers v).dvd_iff_le, mem_periodFiltrationIdeal]
+  simp [Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- If `x ∈ v.periodFiltrationIdeal p i`, then `(-p) ^ i` divides `x ^ p` in `v.integer`. -/
-theorem dvd_pow_of_mem_periodFiltrationIdeal [Fact p.Prime] {i : ℕ} {x : v.integer}
-    (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i ∣ x ^ p := by
-  simpa using dvd_of_mem_periodFiltrationIdeal le_rfl hx hx
+theorem dvd_pow_of_mem_periodFiltrationIdeal [NeZero p] {i : ℕ} {x : v.integer}
+    (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i ∣ x ^ p :=
+  dvd_pow_iff_mem_periodFiltrationIdeal.2 hx
 
 open Classical in
 variable (p) in
@@ -282,12 +304,12 @@ variable (p) in
 private noncomputable def frobLift (i : ℕ) (x : v.integer) : v.integer :=
   if h : (-(p : v.integer)) ^ i ∣ x ^ p then h.choose else 0
 
-private lemma frobLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
+private lemma frobLift_spec [NeZero p] {i : ℕ} {x : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i * frobLift p i x = x ^ p := by
   have h : (-(p : v.integer)) ^ i ∣ x ^ p := dvd_pow_of_mem_periodFiltrationIdeal hx
   simp only [frobLift, h, ↓reduceDIte, ← h.choose_spec]
 
-private lemma frobLift_eq [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
+private lemma frobLift_eq [NeZero p] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) (hy : (-(p : v.integer)) ^ i * y = x ^ p) :
     frobLift p i x = y :=
   mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0)))
@@ -455,6 +477,81 @@ theorem periodFrobenius_smul_of_isFrobeniusLift [Fact p.Prime] (hp0 : (p : E) �
   rw [← neg_sub, ← _root_.map_sub, hc, _root_.map_mul, map_natCast]
   exact neg_mem (Ideal.mul_mem_right _ _ (natCast_mem_periodIdeal hp0 hp1 hr))
 
+/-! ### Perturbation estimate at the period cutoff -/
+
+section Perturbation
+
+private theorem map_mul_pow_mul_pow_lt (v : Valuation E Γ₀) {p r w k : ℕ}
+    [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) (hr : r + 1 < p)
+    (hw : w ≤ r) (hk : k ∈ Finset.Ioo 0 p) {a δ₁ Mval : E}
+    (hMpos : 0 < v Mval) (hδM : v δ₁ ≤ v Mval) (ha : v a ^ p ≤ v (p : E) ^ w)
+    (hM : v Mval ^ (p - 1) < v (p : E) ^ r) :
+    v ((p : E) * (a ^ k * δ₁ ^ (p - k) * ((p.choose k / p : ℕ) : E))) <
+      v (p : E) ^ w * v Mval := by
+  obtain ⟨_hk0, hkp⟩ := Finset.mem_Ioo.1 hk
+  have hp_pos : 0 < v (p : E) := valuation_natCast_pos hp0
+  have hpow_le : v Mval ^ (p - 1) ≤ v (p : E) ^ w :=
+    hM.le.trans (pow_le_pow_right_of_le_one' hp1.le hw)
+  have hpk : p - k = (p - 1 - k) + 1 := by omega
+  have hterm : v ((p : E) * (a ^ k * δ₁ ^ (p - k) * ((p.choose k / p : ℕ) : E))) ≤
+      (v (p : E) * v a ^ k * v Mval ^ (p - 1 - k)) * v Mval := by
+    simp only [map_mul, map_pow]
+    rw [hpk, pow_succ]
+    have hcoeff : v ((p.choose k / p : ℕ) : E) ≤ 1 := v.map_natCast_le_one _
+    have h1 : v (p : E) * (v a ^ k * (v δ₁ ^ (p - 1 - k) * v δ₁) *
+        v ((p.choose k / p : ℕ) : E)) ≤
+        v (p : E) * (v a ^ k * (v Mval ^ (p - 1 - k) * v Mval) * 1) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul' (mul_le_mul_of_nonneg_left
+        (mul_le_mul' (pow_le_pow_left₀ zero_le hδM _) hδM) zero_le) hcoeff) zero_le
+    simpa [mul_assoc] using h1
+  refine hterm.trans_lt ((mul_lt_mul_iff_of_pos_right hMpos).2 ?_)
+  have hN : p * (p - 1) > 0 := Nat.mul_pos hp.out.pos (Nat.sub_pos_of_lt hp.out.one_lt)
+  refine (pow_lt_pow_iff_left₀ zero_le zero_le hN.ne').1 ?_
+  have hcalc : (v (p : E) * v a ^ k * v Mval ^ (p - 1 - k)) ^ (p * (p - 1)) ≤
+      v (p : E) ^ (p * (p - 1) + w * k * (p - 1) + w * p * (p - 1 - k)) := by
+    rw [mul_pow, mul_pow, pow_add, pow_add]
+    refine mul_le_mul' (mul_le_mul_of_nonneg_left ?_ zero_le) ?_
+    · rw [← pow_mul, show k * (p * (p - 1)) = p * (k * (p - 1)) by ring, pow_mul]
+      exact (pow_le_pow_left₀ zero_le ha _).trans_eq (by rw [← pow_mul, mul_assoc])
+    · rw [← pow_mul, show (p - 1 - k) * (p * (p - 1)) = (p - 1) * (p * (p - 1 - k)) by ring,
+        pow_mul]
+      exact (pow_le_pow_left₀ zero_le hpow_le _).trans_eq (by rw [← pow_mul, mul_assoc])
+  have hexp : w * (p * (p - 1)) < p * (p - 1) + w * k * (p - 1) + w * p * (p - 1 - k) := by
+    have hk_le : k ≤ p - 1 := Nat.le_pred_of_lt hkp
+    zify [hp.out.one_le, hk_le]
+    nlinarith [show (w : ℤ) + 2 ≤ p by omega, show (k : ℤ) ≤ p - 1 by omega]
+  calc (v (p : E) * v a ^ k * v Mval ^ (p - 1 - k)) ^ (p * (p - 1))
+      ≤ v (p : E) ^ (p * (p - 1) + w * k * (p - 1) + w * p * (p - 1 - k)) := hcalc
+    _ < v (p : E) ^ (w * (p * (p - 1))) := pow_lt_pow_right_of_lt_one₀ hp_pos hp1 hexp
+    _ = (v (p : E) ^ w) ^ (p * (p - 1)) := by rw [← pow_mul]
+
+/-- Strict prime-power perturbation estimate at the period cutoff: if `v a ^ p ≤ v p ^ w`,
+`v δ₁ ≤ v Mval`, and `v Mval ^ (p - 1) < v p ^ r` for `w ≤ r < p - 1`, then
+`v ((a + δ₁) ^ p - a ^ p) < v p ^ w * v Mval`. -/
+theorem valuation_pow_sub_pow_lt (v : Valuation E Γ₀) {p r w : ℕ} [hp : Fact p.Prime]
+    (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) (hr : r + 1 < p) (hw : w ≤ r)
+    {a δ₁ Mval : E} (hMpos : 0 < v Mval) (hδM : v δ₁ ≤ v Mval)
+    (ha : v a ^ p ≤ v (p : E) ^ w) (hM : v Mval ^ (p - 1) < v (p : E) ^ r) :
+    v ((a + δ₁) ^ p - a ^ p) < v (p : E) ^ w * v Mval := by
+  have hp_pos : 0 < v (p : E) := valuation_natCast_pos hp0
+  have htarget : 0 < v (p : E) ^ w * v Mval := mul_pos (pow_pos hp_pos w) hMpos
+  have hexpand : (a + δ₁) ^ p - a ^ p = δ₁ ^ p +
+      ∑ k ∈ Finset.Ioo 0 p,
+        (p : E) * (a ^ k * δ₁ ^ (p - k) * ((p.choose k / p : ℕ) : E)) := by
+    rw [add_pow_prime_eq' hp.out a δ₁, add_assoc, add_sub_cancel_left, Finset.mul_sum]
+  rw [hexpand]
+  refine (v.map_add _ _).trans_lt (max_lt ?_ (v.map_sum_lt' htarget fun k hk =>
+    map_mul_pow_mul_pow_lt v hp0 hp1 hr hw hk hMpos hδM ha hM))
+  have hp1_add : p = (p - 1) + 1 := (Nat.sub_add_cancel hp.out.one_le).symm
+  conv_lhs => rw [map_pow, hp1_add, pow_succ]
+  calc v δ₁ ^ (p - 1) * v δ₁
+      ≤ v Mval ^ (p - 1) * v Mval := mul_le_mul' (pow_le_pow_left₀ zero_le hδM _) hδM
+    _ < v (p : E) ^ r * v Mval := (mul_lt_mul_iff_of_pos_right hMpos).2 hM
+    _ ≤ v (p : E) ^ w * v Mval :=
+        mul_le_mul_of_nonneg_right (pow_le_pow_right_of_le_one' hp1.le hw) zero_le
+
+end Perturbation
+
 /-! ### Functoriality -/
 
 namespace PeriodTruncation
@@ -474,20 +571,39 @@ private lemma pow_le_pow_iff_of_isEquiv {g : E →+* E'} (hg : (v'.comap g).IsEq
     (n m : ℕ) : v' (g x) ^ n ≤ v' (p : E') ^ m ↔ v x ^ n ≤ v (p : E) ^ m := by
   simpa using hg.le_iff_le (x := x ^ n) (y := (p : E) ^ m)
 
+/-- The ring homomorphism `v.integer →+* v'.integer` induced by a field map `g : E →+* E'`
+along which the two valuations are equivalent. -/
+def integerMap (g : E →+* E') (hg : (v'.comap g).IsEquiv v) : v.integer →+* v'.integer :=
+  g.restrict v.integer v'.integer fun _ => map_mem_integer hg
+
+@[simp]
+theorem coe_integerMap_apply (g : E →+* E') (hg : (v'.comap g).IsEquiv v) (x : v.integer) :
+    (integerMap g hg x : E') = g x :=
+  (rfl)
+
+@[simp]
+theorem integerMap_id (hg : (v.comap (RingHom.id E)).IsEquiv v) :
+    integerMap (RingHom.id E) hg = RingHom.id _ :=
+  RingHom.ext fun _ => Subtype.ext rfl
+
+theorem integerMap_comp {g : E →+* E'} {g' : E' →+* E''} (hg : (v'.comap g).IsEquiv v)
+    (hg' : (v''.comap g').IsEquiv v') (hgg' : (v''.comap (g'.comp g)).IsEquiv v) :
+    integerMap (g'.comp g) hgg' = (integerMap g' hg').comp (integerMap g hg) :=
+  RingHom.ext fun _ => Subtype.ext rfl
+
 variable (p r) in
 /-- The ring map of truncations `A(E) → A(E')` induced by a field map `g : E → E'` along which
 the valuations are equivalent, `v' ∘ g ∼ v`; for instance a `K`-embedding of algebraic extensions
 of `K` inside an algebraic closure carrying an extended valuation. -/
 noncomputable def map (g : E →+* E') (hg : (v'.comap g).IsEquiv v) :
     v.PeriodTruncation p r →+* v'.PeriodTruncation p r :=
-  Ideal.quotientMap _ (g.restrict v.integer v'.integer fun _ => map_mem_integer hg) <|
+  Ideal.quotientMap _ (integerMap g hg) <|
     Ideal.span_le.2 fun _ (hx : _ < _) =>
       Ideal.subset_span ((pow_lt_pow_iff_of_isEquiv hg _ _ _).2 hx)
 
 @[simp]
 theorem map_mk {g : E →+* E'} (hg : (v'.comap g).IsEquiv v) (x : v.integer) :
-    map p r g hg (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ ⟨g x, hg.le_one_iff_le_one.2 x.property⟩ :=
+    map p r g hg (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (integerMap g hg x) :=
   Ideal.quotientMap_mk
 
 /-- The identity of `E` induces the identity of the truncation. -/
@@ -500,7 +616,7 @@ theorem map_id (hg : (v.comap (RingHom.id E)).IsEquiv v) :
 theorem map_comp {g : E →+* E'} {g' : E' →+* E''} (hg : (v'.comap g).IsEquiv v)
     (hg' : (v''.comap g').IsEquiv v') (hgg' : (v''.comap (g'.comp g)).IsEquiv v) :
     map p r (g'.comp g) hgg' = (map p r g' hg').comp (map p r g hg) :=
-  Ideal.Quotient.ringHom_ext (RingHom.ext fun _ => by simp)
+  Ideal.Quotient.ringHom_ext (RingHom.ext fun _ => by simp [integerMap_comp hg hg' hgg'])
 
 /-- The truncation map respects the filtrations: it carries `Filⁱ A(E)` into `Filⁱ A(E')`. -/
 theorem periodFiltration_le_comap_map {g : E →+* E'} (hg : (v'.comap g).IsEquiv v) (i : ℕ) :
@@ -521,8 +637,7 @@ theorem map_periodFrobenius [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E
   have hp1' : v' (p : E') < 1 := by simpa using hg.lt_one_iff_lt_one.2 hp1
   rcases le_or_gt i r with hi | hi
   · obtain ⟨x, hx, hxa⟩ := exists_mk_eq a
-    have hx' : (⟨g x, map_mem_integer hg x.property⟩ : v'.integer) ∈
-        v'.periodFiltrationIdeal p i := by
+    have hx' : integerMap g hg x ∈ v'.periodFiltrationIdeal p i := by
       rw [mem_periodFiltrationIdeal] at hx ⊢
       exact (pow_le_pow_iff_of_isEquiv hg _ _ _).2 hx
     rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (frobLift_spec hx), map_mk,

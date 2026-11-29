@@ -54,6 +54,8 @@ with `i > b` vanish, and generation only involves `φ^a, …, φ^b`.
 
 ## Main results
 
+* `TauCeti.FilteredFrobeniusModule.nsmul_hom_eq_zero`: every morphism into a `p`-torsion object is
+  killed by `p`.
 * `TauCeti.FilteredFrobeniusModule.phi_eq_pow_smul`: `φ^i x = ϖ ^ n • φ^(i + n) x` on
   `Fil^(i + n) M`.
 * `TauCeti.FilteredFrobeniusModule.phi_eq_zero_of_mem_succ`: when `ϖ` kills `M`, `φ^i` vanishes on
@@ -340,6 +342,13 @@ instance : SMul ℤ (M ⟶ N) := ⟨fun n f => homOfMem (zsmul_mem f.hom_mem_hom
 instance : AddCommGroup (M ⟶ N) :=
   Function.Injective.addCommGroup Hom.hom hom_injective hom_zero hom_add hom_neg hom_sub
     (fun f n => hom_nsmul n f) (fun f n => hom_zsmul n f)
+
+/-- If `N` is killed by `p : ℕ`, then every morphism `M ⟶ N` is killed by `p`. -/
+theorem nsmul_hom_eq_zero {p : ℕ} {M N : FilteredFrobeniusModule σ ϖ}
+    (hN : ∀ y : N, p • y = 0) (f : M ⟶ N) : p • f = 0 := by
+  ext x
+  rw [hom_nsmul, LinearMap.smul_apply, hom_zero, LinearMap.zero_apply]
+  exact hN (f x)
 
 instance : Preadditive (FilteredFrobeniusModule.{v} σ ϖ) where
   add_comp _ _ _ _ _ _ := hom_ext (by simp [LinearMap.comp_add])

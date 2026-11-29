@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basic
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Module
+import Mathlib.LinearAlgebra.Matrix.Basis
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Basis.Filtration
 
 /-!
@@ -34,11 +35,13 @@ generating (`M.IsGenerating`), the associated Frobenius matrix `(λ_{st})` with
 
 * `TauCeti.FilteredFrobeniusModule.FilteredBasis.isSupportedIn`: a module admitting a filtered
   basis in `[0, r]` is supported in `[0, r]`.
+* `TauCeti.FilteredFrobeniusModule.FilteredBasis.basis_mem_fil_iff`: `b.basis t ∈ M.fil i` iff
+  `i ≤ b.weight t`.
 * `TauCeti.FilteredFrobeniusModule.FilteredBasis.map_phi_nat_eq_sum` and
   `FilteredBasis.phi_nat_eq_sum`: basis expansion of `N.phi n ⟨g x, _⟩` and `M.phi n ⟨x, hx⟩`
   in terms of `b.basis.repr x t ^ p` and `φ^(b.weight t)`.
-* `TauCeti.FilteredFrobeniusModule.FilteredBasis.hom_ext`: morphisms out of `M` into a `p`-torsion
-  module are determined on `b.basis t`.
+* `TauCeti.FilteredFrobeniusModule.FilteredBasis.hom_ext`: morphisms out of `M` are determined on
+  `b.basis t`.
 * `TauCeti.FilteredFrobeniusModule.FilteredBasis.isUnit_det_frobMatrix`: invertibility of the
   Frobenius matrix when `M` is generating.
 * `TauCeti.FilteredFrobeniusModule.exists_filteredBasis`: existence of a filtered basis for any
@@ -96,65 +99,62 @@ theorem isSupportedIn (b : FilteredBasis M hpM r) : M.IsSupportedIn 0 r := by
   exact absurd ((b.mem_fil_iff (r + 1) x).1 hx' t hne)
     (Nat.not_le_of_lt (Nat.lt_succ_of_le (b.weight_le t)))
 
+/-- `e_t ∈ Fil^i M` iff `i ≤ weight t`. -/
+@[simp]
+theorem basis_mem_fil_iff {i : ℕ} {t : Fin b.dim} :
+    b.basis t ∈ M.fil (i : ℤ) ↔ i ≤ b.weight t := by
+  let _ : Module k M := TauCeti.WittVector.residueModule k hpM
+  rw [b.mem_fil_iff]
+  refine ⟨fun h => h t (by simp [b.basis.repr_self]), fun hi s hs => ?_⟩
+  rcases eq_or_ne s t with rfl | hne
+  · exact hi
+  · simp [b.basis.repr_self, hne.symm] at hs
+
 /-- Each basis vector `e_t` lies in `Fil^(weight t) M`. -/
-theorem basis_mem_fil (t : Fin b.dim) : b.basis t ∈ M.fil (b.weight t) := by
-  let _ := TauCeti.WittVector.residueModule k hpM
-  exact (b.mem_fil_iff (b.weight t) (b.basis t)).2 fun s hs => by
-    have : s = t := by
-      by_contra hne
-      simp [b.basis.repr_self, hne] at hs
-    subst this
-    exact le_rfl
+theorem basis_mem_fil (t : Fin b.dim) : b.basis t ∈ M.fil (b.weight t) :=
+  b.basis_mem_fil_iff.2 le_rfl
 
 /-- `e_t ∈ Fil^i M` whenever `i ≤ weight t`. -/
 theorem basis_mem_fil_of_le {i : ℕ} {t : Fin b.dim} (hi : i ≤ b.weight t) :
     b.basis t ∈ M.fil i :=
-  M.fil_antitone (Int.ofNat_le.2 hi) (b.basis_mem_fil t)
+  b.basis_mem_fil_iff.2 hi
 
 /-- The `k`-Frobenius matrix `(λ_{st})` attached to a filtered basis: its `t`-th column records
 `φ^(weight t)(e_t) = ∑_s λ_{st} • e_s`. -/
 noncomputable def frobMatrix : Matrix (Fin b.dim) (Fin b.dim) k :=
   letI := TauCeti.WittVector.residueModule k hpM
-  fun s t => b.basis.repr (M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩) s
+  b.basis.toMatrix fun t => M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩
 
 @[simp]
 theorem frobMatrix_apply (s t : Fin b.dim) :
     let _ := TauCeti.WittVector.residueModule k hpM
-    b.frobMatrix s t = b.basis.repr (M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩) s :=
-  (rfl)
+    b.frobMatrix s t = b.basis.repr (M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩) s := by
+  let _ : Module k M := TauCeti.WittVector.residueModule k hpM
+  exact Module.Basis.toMatrix_apply _ _ s t
 
 /-- Column expansion: `φ^(weight t)(e_t) = ∑_s λ_{st} • e_s`. -/
 theorem phi_basis_eq (t : Fin b.dim) :
     let _ := TauCeti.WittVector.residueModule k hpM
     M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩ =
       ∑ s, b.frobMatrix s t • b.basis s := by
-  let _ := TauCeti.WittVector.residueModule k hpM
+  let _ : Module k M := TauCeti.WittVector.residueModule k hpM
   exact (b.basis.sum_repr _).symm
 
-/-- A `W(k)`-linear map from `M` into a `p`-torsion module `N` is determined by its values on
-`b.basis t`. -/
+/-- A `W(k)`-linear map from `M` is determined by its values on `b.basis t`. -/
 theorem linearMap_ext_basis {N : Type*} [AddCommGroup N] [Module (WittVector p k) N]
-    (hpN : ∀ y : N, p • y = 0) {g₁ g₂ : M →ₗ[WittVector p k] N}
+    {g₁ g₂ : M →ₗ[WittVector p k] N}
     (h : ∀ t, g₁ (b.basis t) = g₂ (b.basis t)) : g₁ = g₂ := by
   let _ := TauCeti.WittVector.residueModule k hpM
-  let _ := TauCeti.WittVector.residueModule k hpN
-  let _ : Algebra (WittVector p k) k :=
-    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
-  let _ : IsScalarTower (WittVector p k) k M :=
-    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
-  let _ : IsScalarTower (WittVector p k) k N :=
-    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpN)
-  have hext := b.basis.ext
-    (f₁ := g₁.extendScalarsOfSurjective (_root_.WittVector.constantCoeff_surjective p))
-    (f₂ := g₂.extendScalarsOfSurjective (_root_.WittVector.constantCoeff_surjective p)) h
-  exact LinearMap.ext fun x => LinearMap.congr_fun hext x
+  ext x
+  conv_lhs => rw [← b.basis.sum_repr x]
+  conv_rhs => rw [← b.basis.sum_repr x]
+  simp only [TauCeti.WittVector.residueModule_smul, map_sum, LinearMap.map_smul, h]
 
-/-- Morphisms out of `M` into a `p`-torsion filtered Frobenius module `N` are determined by their
-values on `b.basis t`. -/
+/-- Morphisms out of `M` in `FilteredFrobeniusModule` are determined by their values on
+`b.basis t`. -/
 theorem hom_ext {N : FilteredFrobeniusModule WittVector.frobenius (p : WittVector p k)}
-    (hpN : ∀ y : N, p • y = 0) {g₁ g₂ : M ⟶ N}
-    (h : ∀ t, g₁ (b.basis t) = g₂ (b.basis t)) : g₁ = g₂ :=
-  FilteredFrobeniusModule.hom_ext (b.linearMap_ext_basis hpN h)
+    {g₁ g₂ : M ⟶ N} (h : ∀ t, g₁ (b.basis t) = g₂ (b.basis t)) : g₁ = g₂ :=
+  FilteredFrobeniusModule.hom_ext (b.linearMap_ext_basis h)
 
 /-- Basis expansion of `N.phi n ⟨g x, _⟩` for a filtration-preserving `W(k)`-linear map
 `g : M →ₗ[W(k)] N` into a `p`-torsion target `N`: only coordinates of weight `n` contribute, with
@@ -231,10 +231,8 @@ theorem span_phi_basis_eq_top (hgen : M.IsGenerating) :
     Submodule.span k
       (Set.range fun t => M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩) = ⊤ := by
   let _ := TauCeti.WittVector.residueModule k hpM
-  let _ : Algebra (WittVector p k) k :=
-    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
-  let _ : IsScalarTower (WittVector p k) k M :=
-    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
+  let _ := TauCeti.WittVector.constantCoeffAlgebra p k
+  let _ := TauCeti.WittVector.isScalarTower_residueModule k hpM
   set S : Submodule k M :=
     Submodule.span k (Set.range fun t => M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩)
   have him : ∀ (i : ℕ) (x : M) (hx : x ∈ M.fil i), M.phi i ⟨x, hx⟩ ∈ S := by
@@ -273,8 +271,7 @@ theorem isUnit_det_frobMatrix (hgen : M.IsGenerating) : IsUnit b.frobMatrix.det 
   have hmul : b.frobMatrix * b'.toMatrix b.basis = 1 := by
     rw [← hmat]
     exact Module.Basis.toMatrix_mul_toMatrix_flip b.basis b'
-  exact isUnit_iff_exists_inv.2 ⟨(b'.toMatrix b.basis).det, by
-    rw [← Matrix.det_mul, hmul, Matrix.det_one]⟩
+  exact Matrix.isUnit_det_of_right_inverse hmul
 
 end FilteredBasis
 
@@ -288,10 +285,8 @@ theorem exists_filteredBasis {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [Cha
     [Module.Finite (WittVector p k) M] : Nonempty (FilteredBasis M hpM r) := by
   let _ := TauCeti.WittVector.residueModule k hpM
   let _ : FiniteDimensional k M := TauCeti.WittVector.finite_residueModule k hpM
-  let _ : Algebra (WittVector p k) k :=
-    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
-  let _ : IsScalarTower (WittVector p k) k M :=
-    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
+  let _ := TauCeti.WittVector.constantCoeffAlgebra p k
+  let _ := TauCeti.WittVector.isScalarTower_residueModule k hpM
   let iso := Submodule.orderIsoOfAlgebraMapSurjective (M := M)
     (_root_.WittVector.constantCoeff_surjective (p := p) (R := k))
   let F : ℕ → Submodule k M := fun i => iso.symm (M.fil i)

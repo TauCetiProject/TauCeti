@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basic
-public import TauCeti.RingTheory.Valuation.PeriodTruncation
-import Mathlib.Algebra.CharP.Defs
+public import TauCeti.RingTheory.Valuation.PeriodTruncation.Basic
 
 /-!
 # Filtered Frobenius module structure on period truncations
@@ -35,6 +34,8 @@ in `g`.
 
 ## Main results
 
+* `Valuation.isSupportedIn_periodTruncationModule`: `v.periodTruncationModule` is supported in
+  `[0, r]`.
 * `Valuation.nsmul_periodTruncationModule_eq_zero`: `v.periodTruncationModule` is killed by `p`.
 * `Valuation.PeriodTruncation.mapHom_id`, `Valuation.PeriodTruncation.mapHom_comp`: functoriality
   laws.
@@ -61,7 +62,6 @@ variable {E Γ₀ Λ : Type*} [Field E] [LinearOrderedCommGroupWithZero Γ₀]
 /-- Fontaine's truncated valuation ring `v.PeriodTruncation p r` packaged as a
 `TauCeti.FilteredFrobeniusModule σ (p : Λ)` via a ring homomorphism `f : Λ →+* v.integer` and a
 Frobenius lift `σ` on `Λ`. -/
-@[expose]
 noncomputable def periodTruncationModule (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
     (hr : r + 1 < p) (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ) (f : Λ →+* v.integer) :
     TauCeti.FilteredFrobeniusModule σ (p : Λ) :=
@@ -118,21 +118,34 @@ theorem periodTruncationModule_smul (w : Λ)
     (x : v.periodTruncationModule p r hp0 hp1 hr hσ f) :
     periodTruncationModuleEquiv hp0 hp1 hr hσ f (w • x) =
       Ideal.Quotient.mk (v.periodIdeal p r) (f w) *
-        periodTruncationModuleEquiv hp0 hp1 hr hσ f x :=
-  (rfl)
+        periodTruncationModuleEquiv hp0 hp1 hr hσ f x := by
+  rfl
 
 @[simp]
 theorem mem_periodTruncationModule_fil (i : ℤ)
     (x : v.periodTruncationModule p r hp0 hp1 hr hσ f) :
     x ∈ (v.periodTruncationModule p r hp0 hp1 hr hσ f).fil i ↔
-      periodTruncationModuleEquiv hp0 hp1 hr hσ f x ∈ v.periodFiltration p r i.toNat :=
-  (Iff.rfl)
+      periodTruncationModuleEquiv hp0 hp1 hr hσ f x ∈ v.periodFiltration p r i.toNat := by
+  exact Iff.rfl
 
 theorem mem_periodTruncationModule_fil_natCast (i : ℕ)
     (x : v.periodTruncationModule p r hp0 hp1 hr hσ f) :
     x ∈ (v.periodTruncationModule p r hp0 hp1 hr hσ f).fil i ↔
-      periodTruncationModuleEquiv hp0 hp1 hr hσ f x ∈ v.periodFiltration p r i :=
-  (Iff.rfl)
+      periodTruncationModuleEquiv hp0 hp1 hr hσ f x ∈ v.periodFiltration p r i := by
+  exact Iff.rfl
+
+/-- `v.periodTruncationModule p r` is supported in `[0, r]`. -/
+theorem isSupportedIn_periodTruncationModule :
+    (v.periodTruncationModule p r hp0 hp1 hr hσ f).IsSupportedIn 0 r := by
+  rw [TauCeti.FilteredFrobeniusModule.isSupportedIn_iff]
+  refine ⟨top_le_iff.1 fun x _ => ?_, le_bot_iff.1 fun x hx => ?_⟩
+  · rw [mem_periodTruncationModule_fil]
+    simp [v.periodFiltration_zero (p := p) (r := r)]
+  · rw [Submodule.mem_bot]
+    apply (periodTruncationModuleEquiv hp0 hp1 hr hσ f).injective
+    rw [map_zero]
+    rw [mem_periodTruncationModule_fil] at hx
+    simpa [v.periodFiltration_eq_bot hp0 hp1 hr (Nat.lt_succ_self r)] using hx
 
 theorem periodTruncationModule_phi_of_nonneg {i : ℤ} (hi : 0 ≤ i)
     (x : (v.periodTruncationModule p r hp0 hp1 hr hσ f).fil i) :
@@ -188,69 +201,84 @@ variable {E E' E'' : Type uE} {Γ₀ Γ₀' Γ₀'' Λ : Type*} [Field E] [Field
 /-- A valuation-compatible field map `g : E →+* E'` intertwining `f : Λ →+* v.integer` and
 `f' : Λ →+* v'.integer` induces a morphism of filtered Frobenius modules `A(E) ⟶ A(E')`. -/
 noncomputable def mapHom (f : Λ →+* v.integer) (f' : Λ →+* v'.integer)
-    (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
     (g : E →+* E') (hg : (v'.comap g).IsEquiv v)
     (hf : ∀ w : Λ, (f' w : E') = g (f w)) :
     v.periodTruncationModule p r hp0 hp1 hr hσ f ⟶
-      v'.periodTruncationModule p r hp0' hp1' hr hσ f' where
-  hom :=
-    let e := periodTruncationModuleEquiv hp0 hp1 hr hσ f
-    let e' := periodTruncationModuleEquiv hp0' hp1' hr hσ f'
+      v'.periodTruncationModule p r
+        (fun h => hp0 (g.injective ((map_natCast g p).trans (h.trans g.map_zero.symm))))
+        (map_natCast g p ▸ hg.lt_one_iff_lt_one.2 hp1) hr hσ f' :=
+  let hp0' : (p : E') ≠ 0 :=
+    fun h => hp0 (g.injective ((map_natCast g p).trans (h.trans g.map_zero.symm)))
+  let hp1' : v' (p : E') < 1 := map_natCast g p ▸ hg.lt_one_iff_lt_one.2 hp1
+  let e := periodTruncationModuleEquiv hp0 hp1 hr hσ f
+  let e' := periodTruncationModuleEquiv hp0' hp1' hr hσ f'
+  let mapLin :
+      v.periodTruncationModule p r hp0 hp1 hr hσ f →ₗ[Λ]
+        v'.periodTruncationModule p r hp0' hp1' hr hσ f' :=
     { toFun x := e'.symm (map p r g hg (e x))
       map_add' x y := by simp
       map_smul' w x := by
-        have hfw : (⟨g (f w), hg.le_one_iff_le_one.2 (f w).property⟩ : v'.integer) = f' w :=
-          Subtype.ext (hf w).symm
+        have hfw : integerMap g hg (f w) = f' w :=
+          Subtype.ext ((coe_integerMap_apply g hg (f w)).trans (hf w).symm)
         apply e'.injective
         dsimp only [e, e']
         simp only [RingHom.id_apply, periodTruncationModule_smul,
           AddEquiv.apply_symm_apply, map_mul, map_mk, hfw] }
-  map_fil i _ hx := periodFiltration_le_comap_map hg i.toNat hx
-  hom_phi i x hx := by
-    by_cases hi : 0 ≤ i
-    · simp only [periodTruncationModule, hi, ↓reduceIte]
-      exact map_periodFrobenius hp0 hp1 hr hg ⟨x, hx⟩
-    · simp only [periodTruncationModule, hi, ↓reduceIte]
-      exact (map_zero (AddMonoidHom.mk' (map p r g hg) (map_add _))).symm ▸ rfl
+  { hom := mapLin
+    map_fil i x hx := by
+      rw [Submodule.mem_comap, mem_periodTruncationModule_fil]
+      rw [mem_periodTruncationModule_fil] at hx
+      have hfx : e' (mapLin x) = map p r g hg (e x) := e'.apply_symm_apply _
+      dsimp only [e'] at hfx
+      rw [hfx]
+      exact periodFiltration_le_comap_map hg i.toNat hx
+    hom_phi i x hx := by
+      apply e'.injective
+      by_cases hi : 0 ≤ i
+      · have hmem_rhs : e x ∈ v.periodFiltration p r i.toNat :=
+          (mem_periodTruncationModule_fil hp0 hp1 hr hσ f i x).1 hx
+        dsimp only [mapLin, LinearMap.coe_mk, AddHom.coe_mk]
+        rw [e'.apply_symm_apply, periodTruncationModule_phi_of_nonneg hp0 hp1 hr hσ f hi ⟨x, hx⟩,
+          periodTruncationModule_phi_of_nonneg hp0' hp1' hr hσ f' hi]
+        refine (map_periodFrobenius hp0 hp1 hr hg ⟨e x, hmem_rhs⟩).trans ?_
+        exact congrArg (v'.periodFrobenius p r i.toNat)
+          (Subtype.ext (e'.apply_symm_apply _).symm)
+      · have hi' : i < 0 := lt_of_not_ge hi
+        rw [periodTruncationModule_phi_of_neg hp0 hp1 hr hσ f hi',
+          periodTruncationModule_phi_of_neg hp0' hp1' hr hσ f' hi', map_zero, map_zero] }
 
 @[simp]
 theorem mapHom_hom (f : Λ →+* v.integer) (f' : Λ →+* v'.integer)
-    (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
     (g : E →+* E') (hg : (v'.comap g).IsEquiv v) (hf : ∀ w : Λ, (f' w : E') = g (f w))
     (x : v.periodTruncationModule p r hp0 hp1 hr hσ f) :
-    (mapHom hp0 hp1 hr hσ f f' hp0' hp1' g hg hf).hom x =
-      (periodTruncationModuleEquiv hp0' hp1' hr hσ f').symm
-        (map p r g hg (periodTruncationModuleEquiv hp0 hp1 hr hσ f x)) :=
-  (rfl)
-
-theorem mapHom_apply (f : Λ →+* v.integer) (f' : Λ →+* v'.integer)
-    (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
-    (g : E →+* E') (hg : (v'.comap g).IsEquiv v) (hf : ∀ w : Λ, (f' w : E') = g (f w))
-    (x : v.periodTruncationModule p r hp0 hp1 hr hσ f) :
-    periodTruncationModuleEquiv hp0' hp1' hr hσ f'
-        (mapHom hp0 hp1 hr hσ f f' hp0' hp1' g hg hf x) =
-      map p r g hg (periodTruncationModuleEquiv hp0 hp1 hr hσ f x) :=
-  (rfl)
+    (mapHom hp0 hp1 hr hσ f f' g hg hf).hom x =
+      (periodTruncationModuleEquiv _ _ hr hσ f').symm
+        (map p r g hg (periodTruncationModuleEquiv hp0 hp1 hr hσ f x)) := by
+  rfl
 
 @[simp]
 theorem mapHom_id (f : Λ →+* v.integer) (hg : (v.comap (RingHom.id E)).IsEquiv v) :
-    mapHom hp0 hp1 hr hσ f f hp0 hp1 (RingHom.id E) hg (fun _ => rfl) = 𝟙 _ := by
+    mapHom hp0 hp1 hr hσ f f (RingHom.id E) hg (fun _ => rfl) = 𝟙 _ := by
   ext x
-  exact DFunLike.congr_fun (map_id hg) x
+  apply (periodTruncationModuleEquiv hp0 hp1 hr hσ f).injective
+  simp only [TauCeti.FilteredFrobeniusModule.hom_id, LinearMap.id_apply, mapHom_hom,
+    AddEquiv.apply_symm_apply]
+  exact DFunLike.congr_fun (map_id hg) _
 
 theorem mapHom_comp (f : Λ →+* v.integer) (f' : Λ →+* v'.integer) (f'' : Λ →+* v''.integer)
-    (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
-    (hp0'' : (p : E'') ≠ 0) (hp1'' : v'' (p : E'') < 1)
     (g : E →+* E') (g' : E' →+* E'')
     (hg : (v'.comap g).IsEquiv v) (hg' : (v''.comap g').IsEquiv v')
     (hgg' : (v''.comap (g'.comp g)).IsEquiv v)
     (hf : ∀ w : Λ, (f' w : E') = g (f w)) (hf' : ∀ w : Λ, (f'' w : E'') = g' (f' w)) :
-    mapHom hp0 hp1 hr hσ f f'' hp0'' hp1'' (g'.comp g) hgg'
+    mapHom hp0 hp1 hr hσ f f'' (g'.comp g) hgg'
         (fun w => (hf' w).trans (congrArg g' (hf w))) =
-      mapHom hp0 hp1 hr hσ f f' hp0' hp1' g hg hf ≫
-        mapHom hp0' hp1' hr hσ f' f'' hp0'' hp1'' g' hg' hf' := by
+      mapHom hp0 hp1 hr hσ f f' g hg hf ≫
+        mapHom _ _ hr hσ f' f'' g' hg' hf' := by
   ext x
-  exact DFunLike.congr_fun (map_comp hg hg' hgg') x
+  apply (periodTruncationModuleEquiv _ _ hr hσ f'').injective
+  simp only [TauCeti.FilteredFrobeniusModule.hom_comp, LinearMap.comp_apply, mapHom_hom,
+    AddEquiv.apply_symm_apply]
+  exact DFunLike.congr_fun (map_comp hg hg' hgg') _
 
 end Functoriality
 

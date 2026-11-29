@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Valuation.LocalSubring
-import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
@@ -171,8 +170,8 @@ theorem mem_integralClosure_iff_mem_integer {O K E Γ₀ : Type*} [CommRing O] [
   have hleA : A ≤ B₁ := by
     intro y hy
     obtain ⟨a, ha⟩ := (ValuationRing.mem_integer_iff O K y).1 hy
-    change v (algebraMap K E y) ≤ 1
-    rw [← ha, ← IsScalarTower.algebraMap_apply O K E]
+    rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff, ← ha,
+      ← IsScalarTower.algebraMap_apply O K E]
     exact hle a
   have hB₁_ne_top : B₁ ≠ ⊤ := by
     intro htop
@@ -185,7 +184,8 @@ theorem mem_integralClosure_iff_mem_integer {O K E Γ₀ : Type*} [CommRing O] [
         (mem_nonZeroDivisors_of_ne_zero hϖK0)
     have hv_pos : 0 < v (algebraMap O E ϖ) :=
       pos_iff_ne_zero.2 (v.ne_zero_iff.2 hϖE0)
-    have hv_inv : v (algebraMap K E (algebraMap O K ϖ)⁻¹) ≤ 1 := hinv_mem
+    have hv_inv : v (algebraMap K E (algebraMap O K ϖ)⁻¹) ≤ 1 :=
+      (Valuation.mem_valuationSubring_iff v _).1 (ValuationSubring.mem_comap.1 hinv_mem)
     rw [map_inv₀, ← IsScalarTower.algebraMap_apply O K E, map_inv₀, inv_le_one₀ hv_pos] at hv_inv
     exact hv_inv.not_gt hϖ1
   have hcomap : B.comap (algebraMap K E) = A :=
@@ -195,8 +195,10 @@ theorem mem_integralClosure_iff_mem_integer {O K E Γ₀ : Type*} [CommRing O] [
   have halg_eq : (algebraMap A E).comp (e : O →+* A) = algebraMap O E := by
     ext a
     rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply A K E,
-      IsScalarTower.algebraMap_apply O K E]
-    rfl
+      RingEquiv.coe_toRingHom]
+    dsimp only [A, e]
+    rw [ValuationSubring.algebraMap_apply, ValuationRing.coe_equivInteger_apply,
+      ← IsScalarTower.algebraMap_apply O K E]
   rw [mem_integralClosure_iff, e.isIntegral_iff halg_eq x, ← hmemB]
 
 end Valuation

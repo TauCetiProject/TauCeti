@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.WittVector.Complete
-public import Mathlib.RingTheory.WittVector.Teichmuller
-import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # `k`-module structure on `p`-torsion modules over `W(k)`
@@ -16,17 +14,22 @@ import Mathlib.RingTheory.Finiteness.Basic
 For a perfect ring `k` of characteristic `p`, the quotient isomorphism
 `WittVector.quotientPEquiv : W(k) ⧸ (p) ≃+* k` induces a `k`-module structure
 `TauCeti.WittVector.residueModule` on any `W(k)`-module `M` killed by `p`. Under this structure,
-the action of `WittVector.constantCoeff w` agrees with the `W(k)`-action of `w`, and any finite
-`W(k)`-module killed by `p` is finite over `k`.
+the action of `WittVector.constantCoeff w` agrees with the `W(k)`-action of `w`
+(`TauCeti.WittVector.isScalarTower_residueModule`), and any finite `W(k)`-module killed by `p` is
+finite over `k`.
 
 ## Main definitions
 
 * `TauCeti.WittVector.residueModule`: the `k`-module structure on a `p`-torsion `W(k)`-module `M`.
+* `TauCeti.WittVector.constantCoeffAlgebra`: the `W(k)`-algebra structure on `k` induced by
+  `WittVector.constantCoeff`.
 
 ## Main results
 
 * `TauCeti.WittVector.smul_residueModule`: `WittVector.constantCoeff w • x = w • x` under
   `residueModule`.
+* `TauCeti.WittVector.isScalarTower_residueModule`: `IsScalarTower (WittVector p k) k M` under
+  `constantCoeffAlgebra` and `residueModule`.
 * `TauCeti.WittVector.smul_eq_smul_of_constantCoeff_eq`: two Witt vectors with the same constant
   coefficient act identically on a `p`-torsion `W(k)`-module.
 * `TauCeti.WittVector.residueModule_smul`: `c • x = WittVector.teichmuller p c • x` under
@@ -41,6 +44,12 @@ public section
 namespace TauCeti.WittVector
 
 variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
+
+/-- View `k` as a `W(k)`-algebra via `WittVector.constantCoeff`. -/
+@[expose, instance_reducible]
+noncomputable def constantCoeffAlgebra (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] :
+    Algebra (WittVector p k) k :=
+  (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
 
 /-- Given a `W(k)`-module `M` killed by `p`, equip it with the induced `k`-module structure
 through `WittVector.quotientPEquiv : W(k) ⧸ (p) ≃+* k`. -/
@@ -75,6 +84,16 @@ theorem smul_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p] [Per
   rw [hcomp, ← hmk, RingEquiv.symm_apply_apply]
   exact Module.IsTorsionBy.mk_smul htor w x
 
+/-- Under `constantCoeffAlgebra` and `residueModule`, `W(k) → k → M` forms a scalar tower. -/
+theorem isScalarTower_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p]
+    [PerfectRing k p] [AddCommGroup M] [Module (WittVector p k) M] (hpM : ∀ x : M, p • x = 0) :
+    let _ : Algebra (WittVector p k) k := constantCoeffAlgebra p k
+    let _ : Module k M := residueModule k hpM
+    IsScalarTower (WittVector p k) k M := by
+  let _ : Algebra (WittVector p k) k := constantCoeffAlgebra p k
+  let _ : Module k M := residueModule k hpM
+  exact IsScalarTower.of_algebraMap_smul (smul_residueModule k hpM)
+
 /-- If `M` is a `W(k)`-module killed by `p`, two Witt vectors with the same constant coefficient
 act identically on `M`. -/
 theorem smul_eq_smul_of_constantCoeff_eq {M : Type*} [AddCommGroup M]
@@ -108,12 +127,9 @@ theorem linearMap_residue_smul (k : Type*) {M N : Type*} [CommRing k] [CharP k p
     g (c • x) = c • g x := by
   let _ := residueModule k hpM
   let _ := residueModule k hpN
-  let _ : Algebra (WittVector p k) k :=
-    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
-  let _ : IsScalarTower (WittVector p k) k M :=
-    IsScalarTower.of_algebraMap_smul (smul_residueModule k hpM)
-  let _ : IsScalarTower (WittVector p k) k N :=
-    IsScalarTower.of_algebraMap_smul (smul_residueModule k hpN)
+  let _ : Algebra (WittVector p k) k := constantCoeffAlgebra p k
+  let _ : IsScalarTower (WittVector p k) k M := isScalarTower_residueModule k hpM
+  let _ : IsScalarTower (WittVector p k) k N := isScalarTower_residueModule k hpN
   exact (g.extendScalarsOfSurjective (_root_.WittVector.constantCoeff_surjective p)).map_smul c x
 
 /-- A finite `W(k)`-module killed by `p` is finite over `k` under `residueModule`. -/
@@ -123,10 +139,8 @@ theorem finite_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p] [P
     let _ := residueModule k hpM
     Module.Finite k M := by
   let _ := residueModule k hpM
-  let _ : Algebra (WittVector p k) k :=
-    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
-  let _ : IsScalarTower (WittVector p k) k M :=
-    IsScalarTower.of_algebraMap_smul (smul_residueModule k hpM)
+  let _ : Algebra (WittVector p k) k := constantCoeffAlgebra p k
+  let _ : IsScalarTower (WittVector p k) k M := isScalarTower_residueModule k hpM
   exact Module.Finite.of_restrictScalars_finite (WittVector p k) k M
 
 end TauCeti.WittVector
