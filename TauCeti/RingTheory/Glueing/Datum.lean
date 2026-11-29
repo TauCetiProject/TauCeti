@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.Projective
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 
@@ -23,7 +24,8 @@ flat `R`-module, `GlueingDatum.equivSectionsOfModule` recovers `N` from `Glueing
 ## Main definitions
 
 * `TauCeti.GlueingDatum`, `TauCeti.GlueingDatum.patchedTransition`,
-  `TauCeti.GlueingDatum.sectionsEquivPatchedModule`, and
+  `TauCeti.GlueingDatum.sectionsEquivPatchedModule`, `TauCeti.GlueingDatum.toPatchingData`,
+  `TauCeti.GlueingDatum.sectionsEquivPatchingData`, and
   `TauCeti.GlueingDatum.sectionsOfModuleEquivPatchedModule`.
 * `TauCeti.GlueingDatum.diff`, `sections`, `sectionsEquivSymm`, `fst`, `snd`, `lift`,
   `baseChangeFst`, `baseChangeSnd`, `ofModule`, `toSectionsOfModule`, and `equivSectionsOfModule`.
@@ -319,6 +321,62 @@ theorem GlueingDatum.baseChangeSnd_sectionsEquivPatchedModule_symm
 end PatchedModuleComparison
 end Sections
 
+section PatchingDataComparison
+universe u
+variable (R : Type u) {R₁ R₂ R₁₂ M₁ M₂ : Type u} {M₁₂ : Type*}
+  [CommRing R] [CommRing R₁] [CommRing R₂] [CommRing R₁₂] [Algebra R R₁] [Algebra R R₂]
+  [Algebra R₁ R₁₂] [Algebra R₂ R₁₂] [AddCommGroup M₁] [Module R₁ M₁] [AddCommGroup M₂]
+  [Module R₂ M₂] [AddCommGroup M₁₂] [Module R₁₂ M₁₂] [Module R M₁] [Module R M₂]
+  [IsScalarTower R R₁ M₁] [IsScalarTower R R₂ M₂]
+/-- Convert a `GlueingDatum` over `R₁, R₂ → R₁₂` (with `R`, `R₁`, `R₂`, `R₁₂`, `M₁`, `M₂` in the
+same universe) into a `TauCeti.PatchingData` with transition `D.ψ₂.symm ∘ D.ψ₁`. -/
+abbrev GlueingDatum.toPatchingData (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) :
+    PatchingData R R₁ R₂ R₁₂ where
+  left := M₁; right := M₂; transition := D.ψ₁.trans D.ψ₂.symm
+/-- The transition map of `D.toPatchingData R` is `D.ψ₁.trans D.ψ₂.symm`. -/
+theorem GlueingDatum.toPatchingData_transition (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) :
+    (D.toPatchingData R).transition = D.ψ₁.trans D.ψ₂.symm := by rfl
+variable [Algebra R R₁₂] [IsScalarTower R R₁ R₁₂] [IsScalarTower R R₂ R₁₂]
+/-- The sections submodule of `D.toPatchingData R` equals `D.sections R`. -/
+theorem GlueingDatum.sections_toPatchingData (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) :
+    (D.toPatchingData R).sections = D.sections R := by
+  ext x; rw [PatchingData.mem_sections_iff]
+  exact (LinearEquiv.symm_apply_eq D.ψ₂).trans (D.mem_sections_iff (R := R)).symm
+/-- Canonical `R`-linear equivalence identifying `D.sections R` with
+`(D.toPatchingData R).sections`. -/
+def GlueingDatum.sectionsEquivPatchingData (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) :
+    D.sections R ≃ₗ[R] (D.toPatchingData R).sections where
+  toFun x := ⟨x.val, (D.sections_toPatchingData R).symm ▸ x.property⟩
+  invFun x := ⟨x.val, (D.sections_toPatchingData R) ▸ x.property⟩
+  map_add' _ _ := rfl; map_smul' _ _ := rfl; left_inv _ := rfl; right_inv _ := rfl
+@[simp] theorem GlueingDatum.coe_sectionsEquivPatchingData_apply
+    (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) (x : D.sections R) :
+    ((D.sectionsEquivPatchingData R x : (D.toPatchingData R).sections) : M₁ × M₂) = x.val := by rfl
+@[simp] theorem GlueingDatum.coe_sectionsEquivPatchingData_symm
+    (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) (x : (D.toPatchingData R).sections) :
+    (((D.sectionsEquivPatchingData R).symm x : D.sections R) : M₁ × M₂) = x.val := by rfl
+/-- `PatchingData.compareLeft` on `D.toPatchingData R` agrees with `D.baseChangeFst R` along
+`sectionsEquivPatchingData`. -/
+theorem GlueingDatum.compareLeft_sectionsEquivPatchingData
+    (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) (x : R₁ ⊗[R] D.sections R) :
+    (D.toPatchingData R).compareLeft (AlgebraTensorModule.congr (LinearEquiv.refl R₁ R₁)
+      (D.sectionsEquivPatchingData R) x) = D.baseChangeFst R x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul _ _ =>
+    rw [AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply, PatchingData.compareLeft_tmul]; rfl
+  | add _ _ hx hy => simp only [map_add, hx, hy]
+/-- `PatchingData.compareRight` on `D.toPatchingData R` agrees with `D.baseChangeSnd R` along
+`sectionsEquivPatchingData`. -/
+theorem GlueingDatum.compareRight_sectionsEquivPatchingData
+    (D : GlueingDatum R₁ R₂ R₁₂ M₁ M₂ M₁₂) (x : R₂ ⊗[R] D.sections R) :
+    (D.toPatchingData R).compareRight (AlgebraTensorModule.congr (LinearEquiv.refl R₂ R₂)
+      (D.sectionsEquivPatchingData R) x) = D.baseChangeSnd R x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul _ _ =>
+    rw [AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply, PatchingData.compareRight_tmul]; rfl
+  | add _ _ hx hy => simp only [map_add, hx, hy]
+end PatchingDataComparison
+
 section OfModule
 
 variable (R₁ R₂ R₁₂) in
@@ -339,6 +397,9 @@ variable {R : Type*} [CommRing R] [Algebra R R₁] [Algebra R R₂] [Algebra R R
 @[simp] theorem GlueingDatum.ofModule_ψ₂_tmul (r₁₂ : R₁₂) (r₂ : R₂) (n : N) :
     (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).ψ₂ (r₁₂ ⊗ₜ (r₂ ⊗ₜ n)) = (r₂ • r₁₂) ⊗ₜ n :=
   AlgebraTensorModule.cancelBaseChange_tmul R R₂ R₁₂ r₁₂ n r₂
+@[simp] theorem GlueingDatum.ofModule_ψ₁_symm_tmul (r₁₂ : R₁₂) (n : N) :
+    (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).ψ₁.symm (r₁₂ ⊗ₜ n) = r₁₂ ⊗ₜ ((1 : R₁) ⊗ₜ n) :=
+  (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).ψ₁.symm_apply_eq.mpr (by simp)
 @[simp] theorem GlueingDatum.ofModule_ψ₂_symm_tmul (r₁₂ : R₁₂) (n : N) :
     (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).ψ₂.symm (r₁₂ ⊗ₜ n) = r₁₂ ⊗ₜ ((1 : R₂) ⊗ₜ n) :=
   (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).ψ₂.symm_apply_eq.mpr (by simp)

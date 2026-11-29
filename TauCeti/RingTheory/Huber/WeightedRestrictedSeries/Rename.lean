@@ -37,6 +37,8 @@ compare the pieces of a two-piece Laurent cover with their overlap in Wedhorn's 
   injective, so equality may be read off after renaming.
 * `TauCeti.Huber.weightedRename_id` and `TauCeti.Huber.weightedRename_comp`: the identity and
   composition laws, which make the construction functorial in the variables.
+* `TauCeti.Huber.apply_eq_apply_weightedRename`: continuous maps out of `A⟨X⟩_T` and `A⟨X⟩_S`
+  intertwining constants and variables commute with `weightedRename`.
 
 ## References
 
@@ -214,5 +216,24 @@ theorem weightedRename_comp {n : ℕ} (e₁ : Fin k ↪ Fin m)
   refine RingHom.ext fun f ↦ Subtype.ext ?_
   rw [coe_weightedRename, RingHom.comp_apply, coe_weightedRename, coe_weightedRename]
   exact (MvPowerSeries.rename_rename (⇑e₁) (⇑e₂) _).symm
+
+/-- Two continuous ring homomorphisms out of `A⟨X⟩_T` and `A⟨X⟩_S`, connected by `ρ : B →+* B'`
+and `weightedRename e hT hS hTS`, agree once they agree on constants `weightedC` and variables
+`weightedX`. -/
+theorem apply_eq_apply_weightedRename {B B' : Type*} [Semiring B] [TopologicalSpace B]
+    [Semiring B'] [TopologicalSpace B'] [T2Space B'] (e : Fin k ↪ Fin m) {T : Fin k → Set A}
+    {S : Fin m → Set A} {hT : IsWeightFamily T} {hS : IsWeightFamily S}
+    (hTS : ∀ i, T i ⊆ S (e i)) {π : weightedRestrictedSubring T hT →+* B}
+    {π' : weightedRestrictedSubring S hS →+* B'} {ρ : B →+* B'} (hρ : Continuous ρ)
+    (hπ : Continuous π) (hπ' : Continuous π')
+    (hC : ∀ a, ρ (π (weightedC T hT a)) = π' (weightedC S hS a))
+    (hX : ∀ i, ρ (π (weightedX T hT i)) = π' (weightedX S hS (e i)))
+    (g : weightedRestrictedSubring T hT) :
+    ρ (π g) = π' (weightedRename e hT hS hTS g) :=
+  have key : ρ.comp π = π'.comp (weightedRename e hT hS hTS) :=
+    weightedRestrictedSubring_ringHom_ext_of_continuous hT (hρ.comp hπ)
+      (hπ'.comp (continuous_weightedRename e hT hS hTS))
+      (fun a ↦ by simp [hC]) (fun i ↦ by simp [hX])
+  DFunLike.congr_fun key g
 
 end TauCeti.Huber

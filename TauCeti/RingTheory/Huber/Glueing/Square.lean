@@ -32,8 +32,8 @@ dense range of `R₂ → R₁₂`, and prime contraction.
 ## Main results
 
 * `TauCeti.Huber.GlueingSquare.comp_algebraMap_eq` and `algebraMap_algebraMap`.
-* `TauCeti.Huber.GlueingSquare.isEmbedding`, `range_algebraMap_prod`, `lift`, `continuous_lift`,
-  `eq_lift`, `isClosed_range_algebraMap_prod`, and `isClosedEmbedding`.
+* `TauCeti.Huber.GlueingSquare.isEmbedding`, `range_algebraMap_prod`, `continuous_lift`,
+  `isClosed_range_algebraMap_prod`, and `isClosedEmbedding`.
 * `TauCeti.Huber.GlueingSquare.isOpenQuotientMap_sub`, `of_exact`, `congr`, `symm`, `id`, and
   `of_subsingleton_right`.
 * `TauCeti.Huber.GlueingSquare.equivSectionsOfModule`: flat module recovery on a glueing square.
@@ -61,19 +61,11 @@ variable (R R₁ R₂ R₁₂ : Type*) [CommRing R] [CommRing R₁] [CommRing R�
 with condition (c) via its prime-ideal contraction consequence): continuous algebra maps making
 `0 → R → R₁ × R₂ → R₁₂ → 0` topologically strict exact, with `algebraMap R₂ R₁₂` of dense range
 and every maximal ideal of `R` contracting from a prime ideal of `R₁ × R₂`. -/
-structure GlueingSquare : Prop where
+structure GlueingSquare : Prop extends ExactSquare R R₁ R₂ R₁₂ where
   /-- Continuity of `R₁ → R₁₂`. -/
   continuous_algebraMap₁₁₂ : Continuous (algebraMap R₁ R₁₂)
   /-- Continuity of `R₂ → R₁₂`. -/
   continuous_algebraMap₂₁₂ : Continuous (algebraMap R₂ R₁₂)
-  /-- Injectivity of `R → R₁ × R₂`. -/
-  injective : Function.Injective fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)
-  /-- Exactness in the middle of `0 → R → R₁ × R₂ → R₁₂`. -/
-  exact_sub : Function.Exact (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
-    fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2
-  /-- Surjectivity of `(r₁, r₂) ↦ r₁ - r₂`. -/
-  surjective_sub :
-    Function.Surjective fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2
   /-- The inclusion `R → R₁ × R₂` induces the topology of `R`. -/
   isInducing : Topology.IsInducing fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)
   /-- The difference map `R₁ × R₂ → R₁₂` is topologically strict. -/
@@ -96,7 +88,7 @@ theorem GlueingSquare.continuous_algebraMap₂ (h : GlueingSquare R R₁ R₂ R�
 /-- The two composite ring homomorphisms `R →+* R₁₂` in a glueing square agree. -/
 theorem GlueingSquare.comp_algebraMap_eq (h : GlueingSquare R R₁ R₂ R₁₂) :
     (algebraMap R₁ R₁₂).comp (algebraMap R R₁) = (algebraMap R₂ R₁₂).comp (algebraMap R R₂) :=
-  RingHom.ext fun r ↦ sub_eq_zero.mp ((h.exact_sub _).mpr ⟨r, rfl⟩)
+  RingHom.ext fun r ↦ sub_eq_zero.mp ((h.exact _).mpr ⟨r, rfl⟩)
 /-- Pointwise commutativity of a glueing square `R → R₁, R₂ → R₁₂`. -/
 theorem GlueingSquare.algebraMap_algebraMap (h : GlueingSquare R R₁ R₂ R₁₂) (r : R) :
     algebraMap R₁ R₁₂ (algebraMap R R₁ r) = algebraMap R₂ R₁₂ (algebraMap R R₂ r) :=
@@ -109,65 +101,16 @@ theorem GlueingSquare.isEmbedding (h : GlueingSquare R R₁ R₂ R₁₂) :
 theorem GlueingSquare.range_algebraMap_prod (h : GlueingSquare R R₁ R₂ R₁₂) :
     Set.range (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)) =
       {x : R₁ × R₂ | algebraMap R₁ R₁₂ x.1 = algebraMap R₂ R₁₂ x.2} :=
-  Set.ext fun x ↦ (h.exact_sub x).symm.trans sub_eq_zero
+  Set.ext fun x ↦ (h.exact x).symm.trans sub_eq_zero
 
-section Lift
-variable {T : Type*} [Semiring T]
-
-/-- Pullback universal property of a glueing square: lift compatible `f₁ : T →+* R₁` and
-`f₂ : T →+* R₂` along `R → R₁ × R₂`. -/
-noncomputable def GlueingSquare.lift (h : GlueingSquare R R₁ R₂ R₁₂) (f₁ : T →+* R₁)
-    (f₂ : T →+* R₂) (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) : T →+* R :=
-  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
-  let e := RingEquiv.ofBijective ι.rangeRestrict
-    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
-  e.symm.toRingHom.comp ((f₁.prod f₂).codRestrict ι.range fun t ↦
-    (h.exact_sub (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t)))
-
-@[simp] theorem GlueingSquare.algebraMap_lift_left (h : GlueingSquare R R₁ R₂ R₁₂) (f₁ : T →+* R₁)
-    (f₂ : T →+* R₂) (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) (t : T) :
-    algebraMap R R₁ (h.lift f₁ f₂ hf t) = f₁ t := by
-  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
-  let e := RingEquiv.ofBijective ι.rangeRestrict
-    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
-  exact congrArg (fun x : ι.range ↦ (x : R₁ × R₂).1) (e.apply_symm_apply
-    ((f₁.prod f₂).codRestrict ι.range (fun t ↦
-      (h.exact_sub (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))) t))
-@[simp] theorem GlueingSquare.algebraMap_lift_right (h : GlueingSquare R R₁ R₂ R₁₂)
-    (f₁ : T →+* R₁) (f₂ : T →+* R₂)
-    (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) (t : T) :
-    algebraMap R R₂ (h.lift f₁ f₂ hf t) = f₂ t := by
-  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
-  let e := RingEquiv.ofBijective ι.rangeRestrict
-    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
-  exact congrArg (fun x : ι.range ↦ (x : R₁ × R₂).2) (e.apply_symm_apply
-    ((f₁.prod f₂).codRestrict ι.range (fun t ↦
-      (h.exact_sub (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))) t))
-@[simp] theorem GlueingSquare.comp_lift_left (h : GlueingSquare R R₁ R₂ R₁₂) (f₁ : T →+* R₁)
-    (f₂ : T →+* R₂) (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) :
-    (algebraMap R R₁).comp (h.lift f₁ f₂ hf) = f₁ := RingHom.ext (h.algebraMap_lift_left f₁ f₂ hf)
-@[simp] theorem GlueingSquare.comp_lift_right (h : GlueingSquare R R₁ R₂ R₁₂) (f₁ : T →+* R₁)
-    (f₂ : T →+* R₂) (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) :
-    (algebraMap R R₂).comp (h.lift f₁ f₂ hf) = f₂ := RingHom.ext (h.algebraMap_lift_right f₁ f₂ hf)
-/-- The universal lift `h.lift f₁ f₂ hf` is continuous whenever `f₁` and `f₂` are. -/
-theorem GlueingSquare.continuous_lift [TopologicalSpace T] (h : GlueingSquare R R₁ R₂ R₁₂)
-    {f₁ : T →+* R₁} {f₂ : T →+* R₂}
+/-- The universal lift `h.toExactSquare.lift f₁ f₂ hf` is continuous whenever `f₁` and `f₂` are. -/
+theorem GlueingSquare.continuous_lift {T : Type*} [Semiring T] [TopologicalSpace T]
+    (h : GlueingSquare R R₁ R₂ R₁₂) {f₁ : T →+* R₁} {f₂ : T →+* R₂}
     (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂)
-    (hc₁ : Continuous f₁) (hc₂ : Continuous f₂) : Continuous (h.lift f₁ f₂ hf) :=
+    (hc₁ : Continuous f₁) (hc₂ : Continuous f₂) : Continuous (h.toExactSquare.lift f₁ f₂ hf) :=
   h.isInducing.continuous_iff.mpr <| by
-    simpa only [Function.comp_def, algebraMap_lift_left, algebraMap_lift_right] using hc₁.prodMk hc₂
-/-- Two ring homomorphisms into `R` agree if their compositions with `R → R₁` and `R → R₂` do. -/
-theorem GlueingSquare.ringHom_ext (h : GlueingSquare R R₁ R₂ R₁₂) {g₁ g₂ : T →+* R}
-    (h₁ : (algebraMap R R₁).comp g₁ = (algebraMap R R₁).comp g₂)
-    (h₂ : (algebraMap R R₂).comp g₁ = (algebraMap R R₂).comp g₂) : g₁ = g₂ :=
-  RingHom.ext fun t ↦ h.injective (Prod.ext (RingHom.congr_fun h₁ t) (RingHom.congr_fun h₂ t))
-/-- Uniqueness of the universal lift `h.lift f₁ f₂ hf`. -/
-theorem GlueingSquare.eq_lift (h : GlueingSquare R R₁ R₂ R₁₂) {f₁ : T →+* R₁} {f₂ : T →+* R₂}
-    (hf : (algebraMap R₁ R₁₂).comp f₁ = (algebraMap R₂ R₁₂).comp f₂) {g : T →+* R}
-    (hg₁ : (algebraMap R R₁).comp g = f₁) (hg₂ : (algebraMap R R₂).comp g = f₂) :
-    g = h.lift f₁ f₂ hf := h.ringHom_ext (hg₁.trans (h.comp_lift_left f₁ f₂ hf).symm)
-  (hg₂.trans (h.comp_lift_right f₁ f₂ hf).symm)
-end Lift
+    simpa only [Function.comp_def, ExactSquare.algebraMap_lift_left,
+      ExactSquare.algebraMap_lift_right] using hc₁.prodMk hc₂
 
 /-- With Hausdorff overlap `R₁₂`, the range of `R → R₁ × R₂` is closed. -/
 theorem GlueingSquare.isClosed_range_algebraMap_prod [T2Space R₁₂]
@@ -182,7 +125,7 @@ theorem GlueingSquare.isClosedEmbedding [T2Space R₁₂] (h : GlueingSquare R R
 /-- In a glueing square, the difference map `R₁ × R₂ → R₁₂` is a quotient map. -/
 theorem GlueingSquare.isQuotientMap_sub (h : GlueingSquare R R₁ R₂ R₁₂) :
     Topology.IsQuotientMap fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2 :=
-  Topology.isQuotientMap_iff_isStrictMap_surjective.mpr ⟨h.isStrictMap_sub, h.surjective_sub⟩
+  Topology.isQuotientMap_iff_isStrictMap_surjective.mpr ⟨h.isStrictMap_sub, h.surjective⟩
 /-- With continuous addition on `R₁` and `R₂`, `R₁ × R₂ → R₁₂` is an open quotient map. -/
 theorem GlueingSquare.isOpenQuotientMap_sub [ContinuousAdd R₁] [ContinuousAdd R₂]
     (h : GlueingSquare R R₁ R₂ R₁₂) :
@@ -199,11 +142,11 @@ theorem GlueingSquare.symm [ContinuousNeg R₁₂] (h : GlueingSquare R R₁ R�
   continuous_algebraMap₁₁₂ := h.continuous_algebraMap₂₁₂
   continuous_algebraMap₂₁₂ := h.continuous_algebraMap₁₁₂
   injective _ _ heq := h.injective (Prod.ext (congrArg Prod.snd heq) (congrArg Prod.fst heq))
-  exact_sub x := by
-    rw [sub_eq_zero, eq_comm, ← sub_eq_zero, h.exact_sub (x.2, x.1)]
+  exact x := by
+    rw [sub_eq_zero, eq_comm, ← sub_eq_zero, h.exact (x.2, x.1)]
     exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩,
       fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩⟩
-  surjective_sub y := let ⟨⟨a, b⟩, hab⟩ := h.surjective_sub (-y)
+  surjective y := let ⟨⟨a, b⟩, hab⟩ := h.surjective (-y)
     ⟨(b, a), by dsimp only at hab ⊢; rw [← neg_sub, hab, neg_neg]⟩
   isInducing := (Homeomorph.prodComm R₁ R₂).isInducing.comp h.isInducing
   isStrictMap_sub := by
@@ -245,7 +188,7 @@ theorem GlueingSquare.congr {L₁ L₂ L₁₂ : Type*} [CommRing L₁] [CommRin
     continuous_algebraMap₁₁₂ := hmap₁ ▸ he₁₂.comp (h.continuous_algebraMap₁₁₂.comp he₁_symm)
     continuous_algebraMap₂₁₂ := hmap₂ ▸ he₁₂.comp (h.continuous_algebraMap₂₁₂.comp he₂_symm)
     injective := hι ▸ (H₁.prodCongr H₂).injective.comp h.injective
-    exact_sub := (Function.Exact.iff_of_ladder_addEquiv (AddEquiv.refl R)
+    exact := (Function.Exact.iff_of_ladder_addEquiv (AddEquiv.refl R)
       (e₁.toAddEquiv.prodCongr e₂.toAddEquiv) e₁₂.toAddEquiv
       (f₁₂ := ((algebraMap R L₁).prod (algebraMap R L₂)).toAddMonoidHom)
       (f₂₃ := (algebraMap L₁ L₁₂).toAddMonoidHom.comp (AddMonoidHom.fst L₁ L₂) -
@@ -255,9 +198,9 @@ theorem GlueingSquare.congr {L₁ L₂ L₁₂ : Type*} [CommRing L₁] [CommRin
         (algebraMap R₂ R₁₂).toAddMonoidHom.comp (AddMonoidHom.snd R₁ R₂))
       (AddMonoidHom.ext fun r ↦ Prod.ext (e₁.commutes r).symm (e₂.commutes r).symm)
       (AddMonoidHom.ext fun ⟨_, _⟩ ↦ by
-        simp [AddMonoidHom.sub_apply, AddEquiv.prodCongr, hcomp₁, hcomp₂])).mpr h.exact_sub
-    surjective_sub :=
-      hδ ▸ H₁₂.surjective.comp (h.surjective_sub.comp (H₁.prodCongr H₂).symm.surjective)
+        simp [AddMonoidHom.sub_apply, AddEquiv.prodCongr, hcomp₁, hcomp₂])).mpr h.exact
+    surjective :=
+      hδ ▸ H₁₂.surjective.comp (h.surjective.comp (H₁.prodCongr H₂).symm.surjective)
     isInducing := hι ▸ (H₁.prodCongr H₂).isInducing.comp h.isInducing
     isStrictMap_sub := by
       rw [hδ, Homeomorph.comp_isStrictMap_iff, Homeomorph.isStrictMap_comp_iff]
@@ -315,17 +258,15 @@ theorem GlueingSquare.of_exact (hc₁ : Continuous (algebraMap R R₁))
     ⟨ι.isStrictMap_of_isClosed_range_of_isTateRing (hc₁.prodMk hc₂).continuousAt hclosed, hinj⟩
   exact {
     continuous_algebraMap₁₁₂ := hc₁₁₂, continuous_algebraMap₂₁₂ := hc₂₁₂, injective := hinj,
-    exact_sub := hexact, surjective_sub := hsurj, isInducing := hι_emb.isInducing,
+    exact := hexact, surjective := hsurj, isInducing := hι_emb.isInducing,
     isStrictMap_sub := (δ.isQuotientMap_of_isTateRing hsurj ((hc₁₁₂.comp continuous_fst).sub
       (hc₂₁₂.comp continuous_snd)).continuousAt).isStrictMap,
     denseRange_algebraMap₂₁₂ := hdense, exists_prime_comap_eq := hprime }
 /-- The identity glueing square `R → R, R → R` on any topological ring with continuous sub. -/
 theorem GlueingSquare.id (R : Type*) [CommRing R] [TopologicalSpace R] [ContinuousSub R] :
     GlueingSquare R R R R where
+  toExactSquare := exactSquare_self R
   continuous_algebraMap₁₁₂ := continuous_id; continuous_algebraMap₂₁₂ := continuous_id
-  injective _ _ h := congrArg Prod.fst h
-  exact_sub := fun ⟨_, _⟩ ↦ by simp [sub_eq_zero, eq_comm]
-  surjective_sub y := ⟨(y, 0), by simp⟩
   isInducing := Topology.IsInducing.of_comp
     (continuous_id.prodMk continuous_id) continuous_fst Topology.IsInducing.id
   isStrictMap_sub := (Topology.IsQuotientMap.of_inverse (continuous_id.prodMk continuous_const)
@@ -341,9 +282,9 @@ theorem GlueingSquare.of_subsingleton_right {R R₂ R₁₂ : Type*} [CommRing R
   continuous_algebraMap₁₁₂ := continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
   continuous_algebraMap₂₁₂ := continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
   injective _ _ h := congrArg Prod.fst h
-  exact_sub := fun ⟨r, _⟩ ↦
+  exact := fun ⟨r, _⟩ ↦
     ⟨fun _ ↦ ⟨r, Prod.ext rfl (Subsingleton.elim _ _)⟩, fun _ ↦ Subsingleton.elim _ _⟩
-  surjective_sub _ := ⟨(0, 0), Subsingleton.elim _ _⟩
+  surjective _ := ⟨(0, 0), Subsingleton.elim _ _⟩
   isInducing := Topology.IsInducing.of_comp
     (continuous_id.prodMk (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _))
     continuous_fst Topology.IsInducing.id
@@ -366,7 +307,7 @@ variable {R R₁ R₂ R₁₂ : Type*} [CommRing R] [CommRing R₁] [CommRing R�
 noncomputable def GlueingSquare.equivSectionsOfModule (h : GlueingSquare R R₁ R₂ R₁₂)
     (N : Type*) [AddCommGroup N] [Module R N] [Module.Flat R N] :
     N ≃ₗ[R] (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).sections R :=
-  GlueingDatum.equivSectionsOfModule h.injective h.exact_sub
+  GlueingDatum.equivSectionsOfModule h.injective h.exact
 @[simp] theorem GlueingSquare.equivSectionsOfModule_apply (h : GlueingSquare R R₁ R₂ R₁₂)
     (N : Type*) [AddCommGroup N] [Module R N] [Module.Flat R N] (n : N) :
     h.equivSectionsOfModule N n = GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N n := by

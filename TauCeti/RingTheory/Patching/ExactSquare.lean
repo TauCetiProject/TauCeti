@@ -42,6 +42,8 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
+* `TauCeti.ExactSquare.lift` and `TauCeti.ExactSquare.eq_lift`: the pullback universal
+  property of an exact square.
 * `TauCeti.ExactSquare.surjective_patchingDifference`: the patching sequence of any module is
   exact on the right.
 * `TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`: the patching sequence of any
@@ -100,6 +102,51 @@ theorem ExactSquare.exists_algebraMap_eq_iff (h : ExactSquare R R₁ R₂ L) (a 
       algebraMap R₁ L a = algebraMap R₂ L b := by
   rw [← sub_eq_zero, h.exact (a, b)]
   simp [Prod.ext_iff]
+
+section Lift
+variable {T : Type*} [Semiring T]
+private noncomputable def ExactSquare.prodRangeEquiv (h : ExactSquare R R₁ R₂ L) :
+    R ≃+* ((algebraMap R R₁).prod (algebraMap R R₂)).range :=
+  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
+  RingEquiv.ofBijective ι.rangeRestrict
+    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
+/-- Pullback universal property of an exact square: lift compatible `f₁ : T →+* R₁` and
+`f₂ : T →+* R₂` along `R → R₁ × R₂`. -/
+noncomputable def ExactSquare.lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) : T →+* R :=
+  h.prodRangeEquiv.symm.toRingHom.comp ((f₁.prod f₂).codRestrict _ fun t ↦
+    (h.exact (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t)))
+private theorem ExactSquare.prod_lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁) (f₂ : T →+* R₂)
+    (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
+    (algebraMap R R₁ (h.lift f₁ f₂ hf t), algebraMap R R₂ (h.lift f₁ f₂ hf t)) =
+      (f₁ t, f₂ t) :=
+  congrArg Subtype.val (h.prodRangeEquiv.apply_symm_apply ((f₁.prod f₂).codRestrict _ (fun t ↦
+    (h.exact (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))) t))
+@[simp] theorem ExactSquare.algebraMap_lift_left (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
+    algebraMap R R₁ (h.lift f₁ f₂ hf t) = f₁ t := congrArg Prod.fst (h.prod_lift f₁ f₂ hf t)
+@[simp] theorem ExactSquare.algebraMap_lift_right (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
+    algebraMap R R₂ (h.lift f₁ f₂ hf t) = f₂ t := congrArg Prod.snd (h.prod_lift f₁ f₂ hf t)
+@[simp] theorem ExactSquare.comp_lift_left (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) :
+    (algebraMap R R₁).comp (h.lift f₁ f₂ hf) = f₁ := RingHom.ext (h.algebraMap_lift_left f₁ f₂ hf)
+@[simp] theorem ExactSquare.comp_lift_right (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) :
+    (algebraMap R R₂).comp (h.lift f₁ f₂ hf) = f₂ := RingHom.ext (h.algebraMap_lift_right f₁ f₂ hf)
+/-- Two ring homomorphisms into `R` agree if their compositions with `R → R₁` and `R → R₂` do. -/
+theorem ExactSquare.ringHom_ext (h : ExactSquare R R₁ R₂ L) {g₁ g₂ : T →+* R}
+    (h₁ : (algebraMap R R₁).comp g₁ = (algebraMap R R₁).comp g₂)
+    (h₂ : (algebraMap R R₂).comp g₁ = (algebraMap R R₂).comp g₂) : g₁ = g₂ :=
+  RingHom.ext fun t ↦ h.injective (Prod.ext (RingHom.congr_fun h₁ t) (RingHom.congr_fun h₂ t))
+/-- Uniqueness of the universal lift `h.lift f₁ f₂ hf`. -/
+theorem ExactSquare.eq_lift (h : ExactSquare R R₁ R₂ L) {f₁ : T →+* R₁} {f₂ : T →+* R₂}
+    (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) {g : T →+* R}
+    (hg₁ : (algebraMap R R₁).comp g = f₁) (hg₂ : (algebraMap R R₂).comp g = f₂) :
+    g = h.lift f₁ f₂ hf :=
+  h.ringHom_ext (hg₁.trans (h.comp_lift_left f₁ f₂ hf).symm)
+    (hg₂.trans (h.comp_lift_right f₁ f₂ hf).symm)
+end Lift
 
 variable (R) in
 /-- The identity square of a commutative ring is exact. -/

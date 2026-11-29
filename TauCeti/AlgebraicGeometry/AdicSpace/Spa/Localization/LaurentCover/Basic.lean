@@ -451,9 +451,9 @@ private theorem restrictionRingHom_laurentHom₁
   have _ := isTopologicalRing_locUniformSpace P ({f, 1} : Finset A) 1 S₁ hden₁
   have _ := isUniformAddGroup_locUniformSpace P ({f * f, f, 1} : Finset A) (1 * f) S₁₂ hden₁₂
   have _ := isTopologicalRing_locUniformSpace P ({f * f, f, 1} : Finset A) (1 * f) S₁₂ hden₁₂
-  refine apply_eq_apply_weightedRename (continuous_restrictionRingHom ..)
-    (continuous_laurentHom₁ P f S₁ hden₁) (continuous_laurentHom₁₂ P f S₁₂ hden₁₂) (fun _ ↦ ?_)
-    (fun i ↦ ?_) g
+  refine apply_eq_apply_weightedRename Fin.castSuccEmb (fun _ ↦ subset_rfl)
+    (continuous_restrictionRingHom ..) (continuous_laurentHom₁ P f S₁ hden₁)
+    (continuous_laurentHom₁₂ P f S₁₂ hden₁₂) (fun _ ↦ ?_) (fun i ↦ ?_) g
   -- on constants, and on `T`, which goes to `f` on both sides
   · rw [laurentHom₁_weightedC, laurentHom₁₂_weightedC, ← RingHom.comp_apply,
       restrictionRingHom_comp_toCompletionLoc]
@@ -484,8 +484,9 @@ private theorem restrictionRingHom_laurentHom₂
         laurentHom₁₂ P f S₁₂ hden₁₂ (weightedC _ _ a) := by
     rw [laurentHom₂_weightedC, laurentHom₁₂_weightedC, ← RingHom.comp_apply,
       restrictionRingHom_comp_toCompletionLoc]
-  refine apply_eq_apply_weightedRename (continuous_restrictionRingHom ..)
-    (continuous_laurentHom₂ P f S₂ hden₂) (continuous_laurentHom₁₂ P f S₁₂ hden₁₂) hC (fun i ↦ ?_) h
+  refine apply_eq_apply_weightedRename (Fin.succEmb 1) (fun _ ↦ subset_rfl)
+    (continuous_restrictionRingHom ..) (continuous_laurentHom₂ P f S₂ hden₂)
+    (continuous_laurentHom₁₂ P f S₁₂ hden₁₂) hC (fun i ↦ ?_) h
   -- on `T`: both sides are inverses of `f`
   rw [Subsingleton.elim i 0, Fin.coe_succEmb, Fin.succ_zero_eq_one]
   exact inv_unique (by rw [← hC, ← map_mul, laurentHom₂_weightedC_mul_weightedX_eq_one, map_one])

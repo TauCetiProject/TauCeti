@@ -56,10 +56,8 @@ through the first.
 * `TauCeti.Huber.isUnit_mk_weightedX_zero`: the class of `X` is a unit in `A⟨ζ, ζ⁻¹⟩`.
 * `TauCeti.Huber.laurentIdeal_ne_top`: `A⟨ζ, ζ⁻¹⟩` is not the zero ring when `A` is not. In
   particular `1 - XY`, which is a unit in `A[[X, Y]]`, is not one in `A⟨X, Y⟩`.
-* `TauCeti.Huber.apply_eq_apply_weightedRename` and
-  `TauCeti.Huber.exists_sub_eq_of_surjective_of_map_laurentRelation_eq_zero`: continuous-square
-  compatibility and diagram-chase surjectivity helpers for transferring `laurentDiff_surjective` to
-  target models.
+* `TauCeti.Huber.exists_sub_eq_of_surjective_of_map_laurentRelation_eq_zero`: diagram-chase
+  surjectivity helper for transferring `laurentDiff_surjective` to target models.
 
 ## References
 
@@ -190,32 +188,6 @@ theorem laurentIdeal_ne_top [Nontrivial A] : laurentIdeal A ≠ ⊤ := by
   exact one_ne_zero ((weightedC_injective _ _ hc₁).trans (weightedC_injective _ _ hc₂).symm)
 
 end Separated
-
-section Square
-
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A]
-
-/-- A continuous ring homomorphism out of `A⟨T⟩` agrees with another out of `A⟨X, Y⟩` composed
-with `weightedRename e` once they agree on constants `weightedC` and variables `weightedX`. -/
-theorem apply_eq_apply_weightedRename {B B' : Type*} [Semiring B] [TopologicalSpace B]
-    [Semiring B'] [TopologicalSpace B'] [T2Space B'] {e : Fin 1 ↪ Fin 2}
-    {π : weightedRestrictedSubring (fun _ : Fin 1 ↦ ({1} : Set A))
-      isWeightFamily_one_weight →+* B}
-    {π' : weightedRestrictedSubring (fun _ : Fin 2 ↦ ({1} : Set A))
-      isWeightFamily_one_weight →+* B'}
-    {ρ : B →+* B'} (hρ : Continuous ρ) (hπ : Continuous π) (hπ' : Continuous π')
-    (hC : ∀ a, ρ (π (weightedC _ isWeightFamily_one_weight a)) =
-      π' (weightedC _ isWeightFamily_one_weight a))
-    (hX : ∀ i, ρ (π (weightedX _ isWeightFamily_one_weight i)) =
-      π' (weightedX _ isWeightFamily_one_weight (e i)))
-    (g : weightedRestrictedSubring (fun _ : Fin 1 ↦ ({1} : Set A)) isWeightFamily_one_weight) :
-    ρ (π g) = π' (weightedRename e _ _ (fun _ ↦ subset_rfl) g) := by
-  have key : ρ.comp π = π'.comp (weightedRename e _ _ (fun _ ↦ subset_rfl)) :=
-    weightedRestrictedSubring_ringHom_ext_of_continuous _ (hρ.comp hπ)
-      (hπ'.comp (continuous_weightedRename _ _ _ _)) (fun a ↦ by simp [hC]) (fun i ↦ by simp [hX])
-  exact DFunLike.congr_fun key g
-
-end Square
 
 section Complete
 

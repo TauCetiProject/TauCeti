@@ -94,13 +94,15 @@ theorem IsRationalCompletion.surjective_sub_laurent
     algebraMap_mul_modelEvalHom_X_of_eq_one P hT₁₂ h₁₂.ratLocEquiv ![f * f, 1] ht₁₂ 1 rfl
   have hπ₁₂_cont := continuous_modelEvalHom P hT₁₂ h₁₂.ratLocEquiv
     ![f * f, 1] ht₁₂ h₁₂.continuous_ratLocEquiv
-  have hρ₁ := apply_eq_apply_weightedRename (ρ := ρ₁.toRingHom) hc₁
+  have hρ₁ := apply_eq_apply_weightedRename Fin.castSuccEmb (fun _ ↦ subset_rfl)
+    (ρ := ρ₁.toRingHom) hc₁
     (continuous_modelEvalHom P hT₁ h₁.ratLocEquiv ![f] ht₁ h₁.continuous_ratLocEquiv)
     hπ₁₂_cont (fun a ↦ by simp [ρ₁.commutes]) fun i ↦ by
       rw [Subsingleton.elim i 0, Fin.castSuccEmb_apply, Fin.castSucc_zero,
         modelEvalHom_X_eq_algebraMap_of_mul P hT₁ h₁.ratLocEquiv ![f] ht₁ 0 (one_mul f).symm,
         AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ρ₁.commutes, ← hX₀]
-  have hρ₂ := apply_eq_apply_weightedRename (ρ := ρ₂.toRingHom) hc₂
+  have hρ₂ := apply_eq_apply_weightedRename (Fin.succEmb 1) (fun _ ↦ subset_rfl)
+    (ρ := ρ₂.toRingHom) hc₂
     (continuous_modelEvalHom P hT₂ h₂.ratLocEquiv ![1] ht₂ h₂.continuous_ratLocEquiv)
     hπ₁₂_cont (fun a ↦ by simp [ρ₂.commutes]) fun i ↦ by
       have hmul₂ : algebraMap A B₁₂ f * ρ₂ (π₂ (weightedX _ isWeightFamily_one_weight 0)) = 1 := by
