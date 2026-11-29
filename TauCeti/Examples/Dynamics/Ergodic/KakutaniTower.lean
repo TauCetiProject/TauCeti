@@ -46,7 +46,7 @@ theorem kakutaniTowerMap_not_heightTwo :
       kakutaniTowerMap not heightTwo (false, 1) = (true, 0) ∧
         kakutaniTowerMap not heightTwo (true, 0) = (true, 1) ∧
           kakutaniTowerMap not heightTwo (true, 1) = (false, 0) := by
-  simp [kakutaniTowerMap_def, heightTwo_apply]
+  simp [heightTwo_apply]
 
 /-- **Check.** Over the swap with height `2`, the fourth iterate of the tower map fixes every
 point of the tower. -/
@@ -54,11 +54,11 @@ theorem iterate_four_kakutaniTowerMap_not_heightTwo {p : Bool × ℕ}
     (hp : p ∈ kakutaniTowerSet heightTwo) : (kakutaniTowerMap not heightTwo)^[4] p = p := by
   obtain ⟨b, k⟩ := p
   have hk : k < 2 := by simpa [heightTwo_apply] using hp
-  interval_cases k <;> cases b <;> simp [kakutaniTowerMap_def, heightTwo_apply]
+  interval_cases k <;> cases b <;> simp [heightTwo_apply]
 
 /-- **Check.** Every point of the tower over the swap with height `2` has tower measure `1` for
 counting measure on the base. -/
-theorem kakutaniTowerMeasure_singleton {b : Bool} {k : ℕ} (hk : k < 2) :
+theorem kakutaniTowerMeasure_count_heightTwo_singleton {b : Bool} {k : ℕ} (hk : k < 2) :
     kakutaniTowerMeasure Measure.count heightTwo {(b, k)} = 1 := by
   rw [kakutaniTowerMeasure_apply measurable_heightTwo (measurableSet_singleton _)]
   rw [tsum_eq_single k fun j hj ↦ by simp [hj]]
@@ -68,8 +68,7 @@ theorem kakutaniTowerMeasure_singleton {b : Bool} {k : ℕ} (hk : k < 2) :
 theorem kakutaniTowerMeasure_univ_heightTwo :
     kakutaniTowerMeasure Measure.count heightTwo univ = 4 := by
   rw [kakutaniTowerMeasure_univ measurable_heightTwo, lintegral_count]
-  simp [heightTwo_apply]
-  norm_num
+  norm_num [heightTwo_apply]
 
 /-- **Check.** The induced map of the tower over the swap on its base is the swap. -/
 theorem inducedMap_not_heightTwo (b : Bool) :
@@ -83,7 +82,6 @@ theorem kakutaniTowerMap_id_heightTwo (b : Bool) :
     kakutaniTowerMap id heightTwo (b, 0) = (b, 1) ∧
       kakutaniTowerMap id heightTwo (b, 1) = (b, 0) ∧
         inducedMap (kakutaniTowerMap id heightTwo) kakutaniTowerBase (b, 0) = (b, 0) :=
-  ⟨by simp [kakutaniTowerMap_def, heightTwo_apply],
-    by simp [kakutaniTowerMap_def, heightTwo_apply], inducedMap_kakutaniTowerMap b⟩
+  ⟨by simp [heightTwo_apply], by simp [heightTwo_apply], inducedMap_kakutaniTowerMap b⟩
 
 end TauCeti.Examples.KakutaniTower
