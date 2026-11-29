@@ -31,7 +31,9 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
 * `TauCeti.SignedHermitianSpace.restrict H W hW`: the signed hermitian space carried by a
   submodule `W` on which the restricted form is left-separating.
 * `TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr f`: the isomorphism of unitary
-  groups `U(H₁) ≃* U(H₂)` given by conjugation by an isometric equivalence `f`.
+  groups `U(H₁) ≃* U(H₂)` given by conjugation by an isometric equivalence `f`; it respects
+  identities, composition and inverses (`isometryGroupCongr_refl`, `isometryGroupCongr_trans`,
+  `isometryGroupCongr_symm`).
 
 ## Main statements
 
@@ -218,6 +220,29 @@ theorem coe_isometryGroupCongr_symm_apply (f : IsometryEquiv H₁ H₂) (g : H�
     ((f.isometryGroupCongr).symm g : V₁ ≃ₗ[K] V₁) x = f.symm ((g : V₂ ≃ₗ[K] V₂) (f x)) := by
   simp only [isometryGroupCongr, Subgroup.coe_congrOfMapEq_symm_apply,
     LinearEquiv.autCongr_symm_apply_apply, coe_toLinearEquiv, coe_symm_toLinearEquiv]
+
+/-- Transporting the unitary group along the identity isometry is the identity equivalence. -/
+@[simp]
+theorem isometryGroupCongr_refl :
+    (refl H).isometryGroupCongr = MulEquiv.refl H.form.isometryGroup := by
+  ext g x
+  simp
+  rfl
+
+/-- Unitary-group transport respects composition of isometric equivalences. -/
+@[simp]
+theorem isometryGroupCongr_trans (f : IsometryEquiv H₁ H₂) (g : IsometryEquiv H₂ H₃) :
+    (f.trans g).isometryGroupCongr = f.isometryGroupCongr.trans g.isometryGroupCongr := by
+  ext u x
+  simp
+  rfl
+
+/-- Inverting unitary-group transport is transport along the inverse isometric equivalence. -/
+theorem isometryGroupCongr_symm (f : IsometryEquiv H₁ H₂) :
+    f.isometryGroupCongr.symm = f.symm.isometryGroupCongr := by
+  ext g x
+  simp
+  rfl
 
 end IsometryEquiv
 

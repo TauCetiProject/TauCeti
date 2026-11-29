@@ -162,16 +162,37 @@ theorem hyperbolicRadical_injective :
 
 variable {σ : R →+* R} {ε : ℤˣ}
 
+omit [Fintype ι] in
+/-- For an involution `σ`, the `σ`-transpose `N ↦ (σ N)ᵀ` is an involution. -/
+private theorem transpose_map_transpose_map [RingHomInvPair σ σ] (N : Matrix ι ι R) :
+    (((N.map σ)ᵀ).map σ)ᵀ = N := by
+  ext i j
+  simp
+
+/-- The matrix of the inverse `σ`-transpose of `a` is `(σ(a⁻¹))ᵀ`. -/
+private theorem coe_inverseTranspose_map [DecidableEq ι] (a : GL ι R) :
+    ((GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a) : GL ι R) :
+      Matrix ι ι R) = (((a⁻¹ : GL ι R) : Matrix ι ι R).map σ)ᵀ := by
+  rw [GeneralLinearGroup.coe_inverseTranspose, ← map_inv]
+  rfl
+
+/-- For an involution `σ`, the inverse `σ`-transpose `a ↦ (σ(a⁻¹))ᵀ` is an involution. -/
+private theorem inverseTranspose_map_inverseTranspose_map [DecidableEq ι] [RingHomInvPair σ σ]
+    (a : GL ι R) :
+    GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ
+      (GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a))) = a := by
+  apply Units.ext
+  rw [coe_inverseTranspose_map, ← map_inv, ← map_inv, coe_inverseTranspose_map, inv_inv,
+    transpose_map_transpose_map]
+
 /-- Congruence by any matrix `N` preserves the `(-ε)`-hermitian matrices:
 `(σ N)ᵀ β N` is `(-ε)`-hermitian with `β`. -/
 theorem transpose_map_mul_mul_mem_hyperbolicRadicalParams [RingHomInvPair σ σ]
     (N : Matrix ι ι R) {β : Matrix ι ι R} (hβ : β ∈ hyperbolicRadicalParams σ ε ι) :
     (N.map σ)ᵀ * β * N ∈ hyperbolicRadicalParams σ ε ι := by
   rw [mem_hyperbolicRadicalParams] at hβ ⊢
-  have hN : (((N.map σ)ᵀ).map σ)ᵀ = N := by
-    ext i j
-    simp
-  rw [Matrix.map_mul (f := σ), Matrix.map_mul (f := σ), transpose_mul, transpose_mul, hN, hβ]
+  rw [Matrix.map_mul (f := σ), Matrix.map_mul (f := σ), transpose_mul, transpose_mul,
+    transpose_map_transpose_map, hβ]
   simp only [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
 /-- The Levi elements normalize the radical: `m(a) n(β) m(a)⁻¹ = n(A β a⁻¹)`, where
@@ -210,7 +231,7 @@ theorem hyperbolic_form_hyperbolicRadical_apply (β : Matrix ι ι R) (x y : (ι
       (hyperbolic R σ ε ι).form x y + (σ ∘ x.2) ⬝ᵥ (((β.map σ)ᵀ + ε • β) *ᵥ y.2) := by
   have hσ : σ ∘ (β *ᵥ x.2) = β.map σ *ᵥ (σ ∘ x.2) := funext (RingHom.map_mulVec σ β x.2)
   have h₁ : (σ ∘ (β *ᵥ x.2)) ⬝ᵥ y.2 = (σ ∘ x.2) ⬝ᵥ ((β.map σ)ᵀ *ᵥ y.2) := by
-    rw [hσ, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, dotProduct_comm]
+    rw [hσ, dotProduct_comm, dotProduct_transpose_mulVec]
   have hadd : σ ∘ (x.1 + β *ᵥ x.2) = σ ∘ x.1 + σ ∘ (β *ᵥ x.2) := funext fun _ ↦ map_add σ _ _
   simp only [hyperbolic_form_apply_eq_dotProduct, hyperbolicRadical_apply, toAdd_ofAdd, hadd,
     add_dotProduct, dotProduct_add, h₁, add_mulVec, smul_mulVec, dotProduct_smul, smul_add]
@@ -282,12 +303,8 @@ theorem exists_hyperbolicLevi_apply_inl_eq [DecidableEq ι]
   let a : GL ι R := ⟨D, (A.map σ)ᵀ, hDA, hAD⟩
   refine ⟨a, fun x ↦ ?_, hD⟩
   -- The action on `L` is the inverse `σ`-transpose of `D`, obtained from `hDA` by applying `σ`.
-  have hAinv : (((a⁻¹ : GL ι R) : Matrix ι ι R).map σ)ᵀ = A := by
-    have hval : ((a⁻¹ : GL ι R) : Matrix ι ι R) = (A.map σ)ᵀ := by
-      simp only [a, Units.inv_mk]
-    ext i j
-    simp [hval]
-  rw [hA, hyperbolicLevi_apply, hAinv, mulVec_zero]
+  rw [hA, hyperbolicLevi_apply, show ((a⁻¹ : GL ι R) : Matrix ι ι R) = (A.map σ)ᵀ from rfl,
+    transpose_map_transpose_map, mulVec_zero]
 
 /-- **Levi decomposition** of the Siegel parabolic subgroup in hyperbolic coordinates: an isometry
 of the hyperbolic space preserves the first coordinate subspace exactly when it is `n(β) m(a)` for
@@ -304,18 +321,16 @@ theorem exists_eq_hyperbolicRadical_mul_hyperbolicLevi_iff [DecidableEq ι]
     simp [mul_apply_eq_comp]
   · rintro ⟨hg, hfirst⟩
     obtain ⟨a, ha₁, ha₂⟩ := exists_hyperbolicLevi_apply_inl_eq g hg hfirst
-    have hinv : (((a⁻¹ : GL ι R) : Matrix ι ι R).map σ)ᵀ * ((a : Matrix ι ι R).map σ)ᵀ = 1 := by
-      rw [← transpose_mul, ← Matrix.map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-        Matrix.map_one _ (map_zero σ) (map_one σ), transpose_one]
+    have hinv : (((a : Matrix ι ι R)⁻¹).map σ)ᵀ * ((a : Matrix ι ι R).map σ)ᵀ = 1 := by
+      rw [← coe_units_inv]
+      simpa only [Units.val_mul, ← map_inv, coe_inverseTranspose_map, inv_inv, Units.val_one]
+        using congrArg Units.val
+          (mul_inv_cancel (GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a)))
     -- `g m(a)⁻¹` fixes the first coordinate subspace and acts trivially modulo it.
     obtain ⟨β, hβ, hn⟩ := (exists_eq_hyperbolicRadical_iff (g * (hyperbolicLevi σ a)⁻¹)).2
       ⟨Subgroup.mul_mem _ hg (Subgroup.inv_mem _ (hyperbolicLevi_mem_isometryGroup a)),
-        fun x ↦ by
-          rw [mul_apply_eq_comp, ← map_inv, hyperbolicLevi_apply, inv_inv, mulVec_zero, ha₁,
-            hyperbolicLevi_apply, mulVec_mulVec, hinv, one_mulVec, mulVec_zero],
-        fun y ↦ by
-          rw [mul_apply_eq_comp, ← map_inv, hyperbolicLevi_apply, mulVec_zero, ha₂, mulVec_mulVec,
-            Units.mul_inv, one_mulVec]⟩
+        fun x ↦ by simp [mul_apply_eq_comp, ← map_inv, ha₁, mulVec_mulVec, hinv],
+        fun y ↦ by simp [mul_apply_eq_comp, ← map_inv, ha₂, mulVec_mulVec]⟩
     exact ⟨β, hβ, a, by rw [← hn, inv_mul_cancel_right]⟩
 
 /-! ### Radical elements in a complete hyperbolic splitting -/
@@ -328,18 +343,11 @@ namespace IsometryEquiv
 `e : H^ι ≅ H`, stabilizing the Lagrangian image of the first coordinate subspace: the conjugates
 by `e` of the shears `n(β)`, for the `(-ε)`-hermitian matrices `β`. -/
 def radical (e : IsometryEquiv (hyperbolic R σ ε ι) H) :
-    Multiplicative (hyperbolicRadicalParams σ ε ι) →* H.form.isometryGroup where
-  toFun β := e.isometryGroupCongr
-    ⟨hyperbolicRadical (ofAdd ((toAdd β : hyperbolicRadicalParams σ ε ι) : Matrix ι ι R)),
-      (hyperbolicRadical_mem_isometryGroup_iff _).2 (toAdd β).property⟩
-  map_one' := by
-    rw [← map_one e.isometryGroupCongr]
-    congr 1
-    exact Subtype.ext (by simp)
-  map_mul' β β' := by
-    rw [← map_mul]
-    congr 1
-    exact Subtype.ext (by simp [← map_mul hyperbolicRadical, ← ofAdd_add])
+    Multiplicative (hyperbolicRadicalParams σ ε ι) →* H.form.isometryGroup :=
+  e.isometryGroupCongr.toMonoidHom.comp
+    ((hyperbolicRadical.comp
+      (AddMonoidHom.toMultiplicative (hyperbolicRadicalParams σ ε ι).subtype)).codRestrict _
+        fun β ↦ (hyperbolicRadical_mem_isometryGroup_iff _).2 (toAdd β).property)
 
 /-- Conjugating a radical element by the splitting gives back the coordinate shear. -/
 @[simp]
@@ -348,7 +356,9 @@ theorem coe_isometryGroupCongr_symm_radical (e : IsometryEquiv (hyperbolic R σ 
     ((e.isometryGroupCongr.symm (e.radical β) : (hyperbolic R σ ε ι).form.isometryGroup) :
       ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R))) =
       hyperbolicRadical (ofAdd ((toAdd β : hyperbolicRadicalParams σ ε ι) : Matrix ι ι R)) := by
-  simp only [radical, MonoidHom.coe_mk, OneHom.coe_mk, MulEquiv.symm_apply_apply]
+  simp only [radical, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, Function.comp_apply,
+    MulEquiv.symm_apply_apply]
+  rfl
 
 /-- The defining conjugation formula for a radical element in a splitting. -/
 theorem radical_apply (e : IsometryEquiv (hyperbolic R σ ε ι) H)
@@ -450,15 +460,8 @@ theorem exists_eq_radical_mul_levi_of_apply_inl
     simpa [mul_apply_eq_comp] using
       congrArg (fun v ↦ (e.symm v).1) hx
   have hba : b = GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a) := by
-    have h := congrArg (fun M : Matrix ι ι R ↦ (M.map σ)ᵀ) hab
-    have hinv : ((b⁻¹ : GL ι R) : Matrix ι ι R) =
-        ((GeneralLinearGroup.map σ a : GL ι R) : Matrix ι ι R)ᵀ := by
-      ext i j
-      simpa using congrArg (fun M : Matrix ι ι R ↦ M i j) h
-    have hu : b⁻¹ = (GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map σ a))⁻¹ := by
-      apply Units.ext
-      simpa [GeneralLinearGroup.coe_inverseTranspose, ← map_inv] using hinv
-    exact inv_injective hu
+    rw [← inverseTranspose_map_inverseTranspose_map (σ := σ) b,
+      Units.ext ((coe_inverseTranspose_map (σ := σ) b).trans hab)]
   exact ⟨β, hb.trans (congrArg (fun c ↦ e.radical β * e.levi c) hba)⟩
 
 /-- The Levi decomposition in a complete hyperbolic splitting is unique. -/
