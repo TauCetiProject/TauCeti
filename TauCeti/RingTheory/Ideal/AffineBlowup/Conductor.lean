@@ -38,8 +38,8 @@ theorem conductor_affineBlowup_le_colon (ha₀ : a ∈ nonZeroDivisors A) :
   refine Submodule.mem_colon.mpr fun b hb ↦ ?_
   let z : I.affineBlowup a S := ⟨divBy b a, divBy_mem_affineBlowup hb⟩
   obtain ⟨c, hc⟩ := TauCeti.Algebra.mem_conductor_iff.mp hr z
-  have hcz : algebraMap A S c = algebraMap A S r * divBy b a :=
-    congrArg Subtype.val hc
+  have hcz : algebraMap A S c = algebraMap A S r * divBy b a := by
+    simpa only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap] using congrArg Subtype.val hc
   refine mem_span_singleton'.mpr ⟨c, IsLocalization.injective S
     (Submonoid.powers_le.mpr ha₀) ?_⟩
   simp only [smul_eq_mul, map_mul, hcz]
