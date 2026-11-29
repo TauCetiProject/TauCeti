@@ -114,6 +114,16 @@ theorem IsItoIntegral.simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
       refine hconv.congr_left fun k ↦ ae_of_all _ fun ω ↦ ?_
       rw [hgain, Finance.simpleGains_def]
 
+/-- **Substitution for canonical elementary processes.** Against a pre-Brownian motion relative to
+the filtration, if `I` is an Itô integral of `H`, then the elementary integral `E.integral I` of a
+canonical `ElementaryProcess` `E` is an Itô integral of `E.toProcess * H`. -/
+theorem IsItoIntegral.elementaryProcess (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) (E : ElementaryProcess ℱ) :
+    IsItoIntegral ℱ P W (fun t ω ↦ E.toProcess t ω * H t ω) (E.integral I) := by
+  obtain ⟨n, τ, a, hτ, ha, -, hhold, hgain⟩ := E.exists_simpleHolding_eq
+  rw [hhold, hgain I]
+  exact hI.simpleGains hW hτ ha
+
 /-- **Multiplier rule.** Against a pre-Brownian motion relative to the filtration, if `I` is an
 Itô integral of `H`, `s ≤ u` and `ξ` is measurable at time `s`, then the process
 `ξ (I_{u ∧ t} - I_{s ∧ t})` is an Itô integral of `1_{(s,u]} ξ H`. The variable `ξ` need not

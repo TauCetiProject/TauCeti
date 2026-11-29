@@ -253,34 +253,6 @@ theorem IsItoIntegral.tendstoInMeasure_elementaryProcess
   simpa only [hgain] using
     hI.tendstoInMeasure_simpleGains hW hτ ha (by simpa only [← hhold] using hKH)
 
-/-- `ElementaryProcess` sequences approximating the integrand on `(0, t]` in square energy in
-probability also approximate it on `(0, s]` for every `s ≤ t`. So, against a pre-Brownian motion
-relative to the filtration, their elementary integrals at `s` converge in probability to the Itô
-integral at `s`. -/
-theorem IsItoIntegral.tendstoInMeasure_elementaryProcess_of_le
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I)
-    {s t : ℝ≥0} (hst : s ≤ t) {K : ℕ → ElementaryProcess ℱ}
-    (hKH : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
-      ∫⁻ u, ‖(K k).toProcess u ω - H u ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) :
-    TendstoInMeasure P (fun k ↦ (K k).integral W s) atTop (I s) := by
-  choose n τ a hτ ha _ hhold hgain using fun k ↦ (K k).exists_simpleHolding_eq
-  simpa only [hgain] using
-    hI.tendstoInMeasure_simpleGains_of_le hW hst hτ ha (by simpa only [← hhold] using hKH)
-
-/-- **Identification of the Itô integral for `ElementaryProcess` sequences.** Against a
-pre-Brownian motion relative to the filtration, if the represented processes of
-`ElementaryProcess`es approximate the integrand on `(0, t]` in square energy in probability,
-then every limit in probability of their elementary integrals at `t` agrees almost surely with
-the Itô integral at `t`. -/
-theorem IsItoIntegral.ae_eq_of_tendstoInMeasure_elementaryProcess
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0}
-    {K : ℕ → ElementaryProcess ℱ} {X : Ω → ℝ}
-    (hKH : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
-      ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0))
-    (hKX : TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop X) :
-    I t =ᵐ[P] X :=
-  tendstoInMeasure_ae_unique (hI.tendstoInMeasure_elementaryProcess hW hKH) hKX
-
 /-- **Constructing an Itô integral from `ElementaryProcess` approximants.** A predictable
 integrand `H` and almost surely path-continuous process `I` form an Itô integral if at each time
 `t` a sequence of canonical `ElementaryProcess`es approximates `H` on `(0, t]` in square energy
