@@ -157,6 +157,10 @@ theorem mem_torusSemidirectZ2Subgroup_iff {U : Matrix.unitaryGroup (Fin 2) ℂ} 
         _ = (U * P) * P := (mul_assoc _ _ _).symm
         _ = unitaryTorusHom (Fin 2) z * Matrix.permutationUnitary (Equiv.swap 0 1) := by rw [hz]
 
+private theorem compactSpace_unitaryGroup_finTwo :
+    CompactSpace (Matrix.unitaryGroup (Fin 2) ℂ) :=
+  inferInstance
+
 section
 open scoped ContDiff Matrix.Norms.Operator
 attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
@@ -166,12 +170,7 @@ private theorem isOpen_unitaryTorus_subgroupOf_normalizer :
     IsOpen ((unitaryTorus (Fin 2)).subgroupOf
       (Subgroup.normalizer (unitaryTorus (Fin 2) : Set (Matrix.unitaryGroup (Fin 2) ℂ))) :
       Set (Subgroup.normalizer (unitaryTorus (Fin 2) : Set (Matrix.unitaryGroup (Fin 2) ℂ)))) := by
-  let _ : CompactSpace (Matrix.unitaryGroup (Fin 2) ℂ) :=
-    ⟨(Topology.IsInducing.subtypeVal :
-      Topology.IsInducing (Subtype.val :
-        Matrix.unitaryGroup (Fin 2) ℂ → Matrix (Fin 2) (Fin 2) ℂ)).isCompact_iff.mpr
-      (by rw [Set.image_univ, Subtype.range_coe]
-          exact TauCeti.Matrix.isCompact_unitaryGroup (n := Fin 2) (𝕜 := ℂ))⟩
+  let _ : CompactSpace (Matrix.unitaryGroup (Fin 2) ℂ) := compactSpace_unitaryGroup_finTwo
   let _ : ChartedSpace _ (Matrix.unitaryGroup (Fin 2) ℂ) :=
     Unitary.instChartedSpace (R := Matrix (Fin 2) (Fin 2) ℂ)
   let _ : IsManifold (Unitary.model (Matrix (Fin 2) (Fin 2) ℂ)) ∞
@@ -260,34 +259,46 @@ def torusE₂ : torusSemidirectZ2Subgroup.matrixLieAlgebra :=
 @[simp] theorem coe_torusE₂ :
     (torusE₂ : Matrix (Fin 2) (Fin 2) ℂ) = !![0, 0; 0, Complex.I] := (rfl)
 
+/-- The imaginary-diagonal coordinate map on `torusSemidirectZ2Subgroup.matrixLieAlgebra`. -/
+private def torusDiagIm : torusSemidirectZ2Subgroup.matrixLieAlgebra →ₗ[ℝ] (Fin 2 → ℝ) :=
+  LinearMap.pi fun i ↦ Complex.imLm.comp
+    ((Matrix.entryLinearMap ℝ ℂ i i).comp
+      torusSemidirectZ2Subgroup.matrixLieAlgebra.incl.toLinearMap)
+
+/-- The weighted quadratic form `v ↦ v₀² + 2 v₁²` on `torusSemidirectZ2Subgroup.matrixLieAlgebra`.
+-/
+private def weightedDiagQuad :
+    QuadraticForm ℝ torusSemidirectZ2Subgroup.matrixLieAlgebra :=
+  (QuadraticMap.weightedSumSquares ℝ ![(1 : ℝ), 2]).comp torusDiagIm
+
 /-- The weighted inner product on the abelian Lie algebra of `T² ⋊ ℤ/2` with
 `⟨e₁, e₁⟩ = 1`, `⟨e₂, e₂⟩ = 2`, and `⟨e₁, e₂⟩ = 0`. -/
 def weightedDiagBilinForm :
     LinearMap.BilinForm ℝ torusSemidirectZ2Subgroup.matrixLieAlgebra :=
-  let f (i : Fin 2) : torusSemidirectZ2Subgroup.matrixLieAlgebra →ₗ[ℝ] ℝ :=
-    Complex.imLm.comp
-      ((Matrix.entryLinearMap ℝ ℂ i i).comp
-        torusSemidirectZ2Subgroup.matrixLieAlgebra.incl.toLinearMap)
-  LinearMap.BilinForm.linMulLin (f 0) (f 0) + (2 : ℝ) • LinearMap.BilinForm.linMulLin (f 1) (f 1)
+  QuadraticMap.associated weightedDiagQuad
 
 /-- Evaluation formula for `weightedDiagBilinForm`. -/
 @[simp]
 theorem weightedDiagBilinForm_apply (X Y : torusSemidirectZ2Subgroup.matrixLieAlgebra) :
     weightedDiagBilinForm X Y =
       (X.val 0 0).im * (Y.val 0 0).im + 2 * (X.val 1 1).im * (Y.val 1 1).im := by
-  simp [weightedDiagBilinForm, mul_assoc]
+  rw [weightedDiagBilinForm, QuadraticMap.associated_apply, invOf_smul_eq_iff,
+    ← one_add_one_eq_two (R := Module.End ℝ ℝ), add_smul, one_smul]
+  simp only [weightedDiagQuad, QuadraticMap.comp_apply, QuadraticMap.weightedSumSquares_apply,
+    torusDiagIm, Fin.sum_univ_two, LinearMap.pi_apply, LinearMap.comp_apply,
+    LieHom.coe_toLinearMap, LieSubalgebra.coe_incl, AddMemClass.coe_add,
+    Matrix.entryLinearMap_apply, Matrix.add_apply, Complex.imLm_coe, Complex.add_im,
+    Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
+  ring
 
 /-- `weightedDiagBilinForm` is symmetric. -/
-theorem weightedDiagBilinForm_isSymm : weightedDiagBilinForm.IsSymm :=
-  LinearMap.BilinForm.isSymm_def.2 fun X Y ↦ by simp only [weightedDiagBilinForm_apply]; ring
+theorem weightedDiagBilinForm_isSymm : weightedDiagBilinForm.IsSymm := by
+  rw [weightedDiagBilinForm, LinearMap.BilinForm.isSymm_iff]
+  exact QuadraticForm.associated_isSymm ℝ weightedDiagQuad
 
 /-- `weightedDiagBilinForm` is positive definite on `torusSemidirectZ2Subgroup.matrixLieAlgebra`. -/
 theorem weightedDiagBilinForm_posDef : weightedDiagBilinForm.toQuadraticMap.PosDef := by
-  let diagIm : torusSemidirectZ2Subgroup.matrixLieAlgebra →ₗ[ℝ] (Fin 2 → ℝ) :=
-    LinearMap.pi fun i ↦ Complex.imLm.comp
-      ((Matrix.entryLinearMap ℝ ℂ i i).comp
-        torusSemidirectZ2Subgroup.matrixLieAlgebra.incl.toLinearMap)
-  have hdiagIm : Function.Injective diagIm := by
+  have hdiagIm : Function.Injective torusDiagIm := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro X hX
     obtain ⟨h01, h10, hre0, hre1⟩ :=
@@ -296,12 +307,10 @@ theorem weightedDiagBilinForm_posDef : weightedDiagBilinForm.toQuadraticMap.PosD
     have him1 : (X.val 1 1).im = 0 := congrFun hX 1
     apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;> simp [Complex.ext_iff, h01, h10, hre0, hre1, him0, him1]
-  have hq : weightedDiagBilinForm.toQuadraticMap =
-      (QuadraticMap.weightedSumSquares ℝ ![(1 : ℝ), 2]).comp diagIm := by
-    ext X; simp [diagIm, Fin.sum_univ_two]; ring
+  rw [weightedDiagBilinForm, QuadraticMap.toQuadraticMap_associated]
   have hws : (QuadraticMap.weightedSumSquares ℝ ![(1 : ℝ), 2]).PosDef :=
     (QuadraticMap.posDef_weightedSumSquares_iff _).mpr fun i ↦ by fin_cases i <;> norm_num
-  exact hq ▸ hws.comp diagIm hdiagIm
+  exact hws.comp torusDiagIm hdiagIm
 
 /-- Normalization of `e₁` under `weightedDiagBilinForm`: `⟨e₁, e₁⟩ = 1`. -/
 theorem weightedDiagBilinForm_e₁_e₁ : weightedDiagBilinForm torusE₁ torusE₁ = 1 := by simp

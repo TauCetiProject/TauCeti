@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
+public import TauCeti.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
@@ -40,9 +41,10 @@ derivative term).
 
 That `𝔤` is closed under addition and the commutator is the closed-subgroup theorem: `G` embeds
 as a closed subgroup `G.toGL` of `(Matrix n n 𝕜)ˣ` (packaged with the topological group isomorphism
-`ClosedSubgroup.equivToGL` and `ClosedSubgroup.embeddedLieSubgroupData`), whose Lie algebra in
-matrix coordinates coincides with `𝔤` through
-`TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`.
+`ClosedSubgroup.equivToGL` and `ClosedSubgroup.embeddedLieSubgroupData`, whose charts pull back
+to give `ClosedSubgroup.instChartedSpace`, `ClosedSubgroup.instIsManifold`, and
+`ClosedSubgroup.instLieGroup` on `G` itself), whose Lie algebra in matrix coordinates coincides
+with `𝔤` through `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`.
 
 We also characterize the Lie algebras of `ClosedSubgroup.unitary` (`Xᴴ = -X`),
 `ClosedSubgroup.specialUnitary` (`Xᴴ = -X ∧ X.trace = 0`), countable closed subgroups (trivial Lie
@@ -60,8 +62,13 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
 * `ClosedSubgroup.toGL`, `ClosedSubgroup.equivToGL`, `ClosedSubgroup.embeddedLieSubgroupData`:
   embedding of `G ≤ U(n)` into `(Matrix n n 𝕜)ˣ` as a topological group isomorphism and its embedded
   Lie subgroup data.
+* `ClosedSubgroup.instChartedSpace`, `ClosedSubgroup.instIsManifold`,
+  `ClosedSubgroup.instLieGroup`: the canonical smooth real Lie-group structure on `G` pulled back
+  along `ClosedSubgroup.equivToGL` under `Matrix.linftyOpTopologicalSpace`.
 * `ClosedSubgroup.matrixLieAlgebra`: the Lie algebra of a closed subgroup of `U(n)`.
-* `ClosedSubgroup.exp`: the group-valued matrix exponential `G.matrixLieAlgebra → G`.
+* `ClosedSubgroup.exp`: the group-valued matrix exponential `G.matrixLieAlgebra → G`, with
+  `ClosedSubgroup.exp_zero`, `ClosedSubgroup.exp_neg`, `ClosedSubgroup.exp_add_of_commute`,
+  `ClosedSubgroup.exp_add_of_lie_eq_zero`, and `ClosedSubgroup.exp_add_smul`.
 * `ClosedSubgroup.matrixAdjointRepresentation`: its adjoint representation `X ↦ g X g⁻¹`.
 * `ClosedSubgroup.matrixTraceForm`: the trace form `⟨X, Y⟩ = -Re tr (X Y)`.
 * `ClosedSubgroup.matrixLieAlgebraFromBlocksProdEquiv`: the Lie algebra of the block-diagonal
@@ -111,7 +118,7 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
 public section
 
 open Filter NormedSpace
-open scoped Manifold Matrix Topology
+open scoped ContDiff Manifold Matrix Topology
 
 noncomputable section
 
@@ -224,6 +231,30 @@ theorem coe_equivToGL_symm (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) (u 
     (((G.equivToGL.symm u : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =
       ((u : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜) := by
   rw [← coe_equivToGL G (G.equivToGL.symm u), ContinuousMulEquiv.apply_symm_apply]
+
+/-- Canonical `ChartedSpace` structure on `G`, pulled back from `G.embeddedLieSubgroupData` along
+`G.equivToGL`. Available where `Matrix.linftyOpTopologicalSpace` is selected as a local instance.
+-/
+instance instChartedSpace (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
+    ChartedSpace (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule G :=
+  let _ := (embeddedLieSubgroupData G).chartedSpace
+  G.equivToGL.toHomeomorph.pullbackChartedSpace
+
+/-- `G` is a smooth real manifold for its pulled-back closed-subgroup atlas. -/
+instance instIsManifold (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
+    IsManifold 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) ∞
+      G :=
+  let _ := (embeddedLieSubgroupData G).chartedSpace
+  let _ := (embeddedLieSubgroupData G).lieGroup
+  G.equivToGL.toHomeomorph.pullback_isManifold _ ∞
+
+/-- `G` is a smooth real Lie group for its pulled-back closed-subgroup atlas. -/
+instance instLieGroup (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
+    LieGroup 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) ∞
+      G :=
+  let _ := (embeddedLieSubgroupData G).chartedSpace
+  let _ := (embeddedLieSubgroupData G).lieGroup
+  G.equivToGL.lieGroup_pullbackChartedSpace
 
 /-- Membership of the exponential line in `G` is membership in the Lie algebra of the units. -/
 private theorem forall_exp_mem_iff (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
@@ -341,6 +372,35 @@ theorem coe_exp (X : G.matrixLieAlgebra) :
 @[simp]
 theorem exp_zero : G.exp 0 = 1 :=
   Subtype.ext (Subtype.ext (by simp))
+
+/-- The exponential of `-X` is the inverse of `G.exp X`. -/
+@[simp]
+theorem exp_neg (X : G.matrixLieAlgebra) : G.exp (-X) = (G.exp X)⁻¹ := by
+  refine eq_inv_iff_mul_eq_one.mpr (Subtype.ext (Subtype.ext ?_))
+  simpa only [MulMemClass.coe_mul, coe_exp, NegMemClass.coe_neg, OneMemClass.coe_one] using
+    Matrix.exp_neg_mul_exp (X : Matrix n n 𝕜)
+
+/-- If two elements of the Lie algebra commute as matrices, the exponential of their sum is the
+product of their exponentials. -/
+theorem exp_add_of_commute {X Y : G.matrixLieAlgebra}
+    (h : Commute (X : Matrix n n 𝕜) (Y : Matrix n n 𝕜)) :
+    G.exp (X + Y) = G.exp X * G.exp Y := by
+  refine Subtype.ext (Subtype.ext ?_)
+  simpa only [MulMemClass.coe_mul, coe_exp, AddMemClass.coe_add] using
+    Matrix.exp_add_of_commute (X : Matrix n n 𝕜) (Y : Matrix n n 𝕜) h
+
+/-- If two elements of the Lie algebra commute in the Lie bracket, the exponential of their sum
+is the product of their exponentials. -/
+theorem exp_add_of_lie_eq_zero {X Y : G.matrixLieAlgebra} (h : ⁅X, Y⁆ = 0) :
+    G.exp (X + Y) = G.exp X * G.exp Y :=
+  exp_add_of_commute (sub_eq_zero.mp (congrArg Subtype.val h))
+
+/-- The one-parameter subgroup law: `t ↦ G.exp (t • X)` satisfies
+`G.exp ((s + t) • X) = G.exp (s • X) * G.exp (t • X)`. -/
+theorem exp_add_smul (s t : ℝ) (X : G.matrixLieAlgebra) :
+    G.exp ((s + t) • X) = G.exp (s • X) * G.exp (t • X) := by
+  rw [add_smul]
+  exact exp_add_of_commute (((Commute.refl _).smul_left s).smul_right t)
 
 /-- The group-valued exponential `G.exp : G.matrixLieAlgebra → G` is continuous. -/
 theorem continuous_exp : Continuous (G.exp) := by

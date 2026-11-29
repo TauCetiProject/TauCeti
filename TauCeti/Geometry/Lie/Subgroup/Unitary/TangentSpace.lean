@@ -49,9 +49,10 @@ cone at `0` of `{Y : exp Y ∈ G}`. That cone lies in `𝔤` by the limit criter
 * `ClosedSubgroup.mem_posTangentConeAt_of_mem_matrixTangentSpace`: `g 𝔤` lies in the positive
   tangent cone of `G` at `g`.
 * `ClosedSubgroup.tangentConeAt_eq_matrixTangentSpace`: the tangent cone of `G` at `g` is `g 𝔤`.
+* `ClosedSubgroup.contMDiff_matrixInclusion`: the matrix inclusion `G → Matrix n n 𝕜` is smooth
+  for the canonical Lie-group structure on `G` under `Matrix.linftyOpTopologicalSpace`.
 * `ClosedSubgroup.range_mvfderiv_matrixInclusion`: the manifold differential of the matrix
-  inclusion `G.toGL → Matrix n n 𝕜` of the embedded Lie subgroup `G.toGL` at `G.equivToGL g`
-  has range `g 𝔤`.
+  inclusion `G → Matrix n n 𝕜` at `g ∈ G` has range `g 𝔤`.
 * `ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace`: the derivative at `x` of a map with values
   in `G` near `x` lies in the tangent space of `G` at its value.
 
@@ -73,7 +74,10 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace ClosedSubgroup
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
-  {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+
+section
+
+variable {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
 
 variable (G) in
 /-- The tangent space `g 𝔤 = {g X : X ∈ 𝔤}` at `g ∈ G` of a closed subgroup `G` of `U(n)`, as a
@@ -260,29 +264,81 @@ theorem fderiv_apply_mem_matrixTangentSpace {E : Type*} [NormedAddCommGroup E] [
 
 end TangentCone
 
+end
+
 section EmbeddedLieSubgroup
 
 open TauCeti TauCeti.Lie
 
-open scoped Manifold Matrix.Norms.Operator
+open scoped ContDiff Manifold Matrix.Norms.Operator
 
 attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
 
 attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContinuousStar
 
-variable (G) in
-/-- For the embedded Lie subgroup manifold `G.toGL`, at any `g ∈ G` the range of the differential
-of the matrix inclusion `G.toGL → Matrix n n 𝕜` at `G.equivToGL g` is the left translate
-`g · 𝔤 = G.matrixTangentSpace g`. -/
-theorem range_mvfderiv_matrixInclusion (g : G) :
-    let E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule
-    let _ : ChartedSpace E (toGL G) := (embeddedLieSubgroupData G).chartedSpace
-    (mvfderiv 𝓘(ℝ, E) (fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜))
-      (G.equivToGL g)).range = G.matrixTangentSpace g := by
+/-- For the canonical Lie-group structure on `G` (with the operator-norm topology selected), the
+matrix inclusion `G → Matrix n n 𝕜` is smooth. -/
+theorem contMDiff_matrixInclusion (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
+    ContMDiff 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+      𝓘(ℝ, Matrix n n 𝕜) ∞ (fun g : G ↦ ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) := by
+  let E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule
+  let _ := (embeddedLieSubgroupData G).chartedSpace
+  let φ := G.equivToGL.toHomeomorph.pullbackDiffeomorph 𝓘(ℝ, E) ∞
+  have hφ (k : G) : φ k = G.equivToGL k :=
+    congrFun (Homeomorph.coe_pullbackDiffeomorph (I := 𝓘(ℝ, E)) (n := ∞)
+      G.equivToGL.toHomeomorph) k
+  have hcomp : (fun g : G ↦ ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =
+      (fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜)) ∘ φ := by
+    funext g
+    rw [Function.comp_apply, hφ g]
+    exact (coe_equivToGL G g).symm
+  exact hcomp ▸ ((Units.contMDiff_val (𝕜 := ℝ)).comp
+    (embeddedLieSubgroupData G).contMDiff_subtypeVal).comp φ.contMDiff
+
+/-- For the canonical Lie-group structure on `G` (with the operator-norm topology selected), at any
+`g ∈ G` the range of the differential of the matrix inclusion `G → Matrix n n 𝕜` at `g` is the
+left translate `g · 𝔤 = G.matrixTangentSpace g`. -/
+theorem range_mvfderiv_matrixInclusion {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)} (g : G) :
+    (mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) g).range =
+      G.matrixTangentSpace g := by
+  let E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule
+  let _ := (embeddedLieSubgroupData G).chartedSpace
+  let φ := G.equivToGL.toHomeomorph.pullbackDiffeomorph 𝓘(ℝ, E) ∞
+  have hφ (k : G) : φ k = G.equivToGL k :=
+    congrFun (Homeomorph.coe_pullbackDiffeomorph (I := 𝓘(ℝ, E)) (n := ∞)
+      G.equivToGL.toHomeomorph) k
+  have hcomp : (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =
+      (fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜)) ∘ φ := by
+    funext k
+    rw [Function.comp_apply, hφ k]
+    exact (coe_equivToGL G k).symm
+  have hincl : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, Matrix n n 𝕜)
+      (fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜)) (φ g) :=
+    ((Units.contMDiff_val (𝕜 := ℝ)).comp
+      (embeddedLieSubgroupData G).contMDiff_subtypeVal).mdifferentiableAt (by simp)
+  have hφ_surj : Function.Surjective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ g) := by
+    have hid : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ g).comp
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.symm (φ g)) = ContinuousLinearMap.id ℝ E := by
+      have hcomp_id : (φ ∘ φ.symm : toGL G → toGL G) = id := funext φ.apply_symm_apply
+      have hcomp_deriv := mfderiv_comp (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) (I'' := 𝓘(ℝ, E))
+        (φ g) (φ.contMDiff.mdifferentiableAt (by simp))
+        (φ.symm.contMDiff.mdifferentiableAt (by simp))
+      rw [Diffeomorph.symm_apply_apply] at hcomp_deriv
+      rw [← hcomp_deriv, hcomp_id, mfderiv_id]
+      rfl
+    exact Function.HasRightInverse.surjective
+      ⟨mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.symm (φ g), DFunLike.congr_fun hid⟩
+  rw [hcomp, mvfderiv_comp (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) (F := Matrix n n 𝕜) g
+      hincl (φ.contMDiff.mdifferentiableAt (by simp)),
+    ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr hφ_surj)]
   have h := (embeddedLieSubgroupData G).range_mvfderiv_unitsVal_subtypeVal (G.equivToGL g)
+  rw [hφ g]
   -- Unfold `matrixTangentSpace` and bridge `G.matrixLieAlgebra` with
   -- `(toGL G).linearLieSubalgebra`.
-  simpa only [coe_equivToGL, ← matrixLieAlgebra_eq_linearLieSubalgebra, matrixTangentSpace] using h
+  simpa only [coe_equivToGL, ← matrixLieAlgebra_eq_linearLieSubalgebra,
+    matrixTangentSpace] using h
 
 end EmbeddedLieSubgroup
 
