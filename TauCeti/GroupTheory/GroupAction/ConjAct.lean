@@ -181,6 +181,16 @@ theorem smul_conjugacyClass (φ : MulAut G) (ρ : G →* K) :
     φ • ρ.conjugacyClass = (ρ.comp φ.symm.toMonoidHom).conjugacyClass :=
   pullback_conjugacyClass _ _
 
+/-- An inner automorphism acts trivially on conjugacy classes. -/
+@[simp]
+theorem conj_smul {G : Type*} [Group G] (g : G) (c : ConjugacyClass G K) :
+    MulAut.conj g • c = c := by
+  refine c.induction_on fun ρ ↦ ?_
+  rw [smul_conjugacyClass, conjugacyClass_eq_iff]
+  refine ⟨(ρ g)⁻¹, ?_⟩
+  ext x
+  simp
+
 end ConjugacyClass
 
 end ConjugacyClass

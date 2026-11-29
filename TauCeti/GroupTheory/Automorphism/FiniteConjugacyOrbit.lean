@@ -42,15 +42,6 @@ namespace ConjugacyClass
 
 variable {G K : Type*} [Group G] [Group K]
 
-/-- An inner automorphism acts trivially on conjugacy classes. -/
-@[simp]
-theorem conj_smul (g : G) (c : ConjugacyClass G K) : MulAut.conj g • c = c := by
-  refine c.induction_on fun ρ ↦ ?_
-  rw [smul_conjugacyClass, conjugacyClass_eq_iff]
-  refine ⟨(ρ g)⁻¹, ?_⟩
-  ext x
-  simp
-
 /-- The pullback action descends to the outer automorphism group. -/
 instance : MulAction (TauCeti.OuterAut G) (ConjugacyClass G K) :=
   MulAction.ofEndHom <| QuotientGroup.lift _
@@ -155,7 +146,7 @@ theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
   obtain ⟨σ, hσ, k, hk⟩ := hcover φ hφ
   refine ⟨σ.comp e.symm.toMonoidHom, ⟨σ, hσ, rfl⟩, k, ?_⟩
   ext x
-  simpa [MulEquiv.mulAutCongr] using DFunLike.congr_fun hk (e.symm x)
+  simpa using DFunLike.congr_fun hk (e.symm x)
 
 end HasFiniteConjugacyOrbitUnder
 
@@ -168,7 +159,7 @@ theorem hasFiniteConjugacyOrbitUnder_transport_iff (e : G ≃* G') :
   have he : (e.symm.mulAutCongr).toMonoidHom.comp (e.mulAutCongr).toMonoidHom =
       MonoidHom.id (MulAut G) := by
     ext φ x
-    simp [MulEquiv.mulAutCongr]
+    simp
   have hf : e.symm.toMonoidHom.comp e.toMonoidHom = MonoidHom.id G := by ext; simp
   simpa only [Subgroup.map_map, he, Subgroup.map_id, MulEquiv.symm_symm, MonoidHom.comp_assoc,
     hf, MonoidHom.comp_id] using h.transport e.symm
@@ -179,6 +170,8 @@ theorem hasFiniteConjugacyOrbitUnder_comp_normalizer_iff {φ : MulAut G}
     HasFiniteConjugacyOrbitUnder H (ρ.comp φ.toMonoidHom) ↔ HasFiniteConjugacyOrbitUnder H ρ := by
   have hm : (φ.symm.mulAutCongr).toMonoidHom = (MulAut.conj φ⁻¹).toMonoidHom := by
     ext ψ x
+    simp only [MulEquiv.coe_toMonoidHom, MulEquiv.mulAutCongr_apply_apply,
+      MulAut.conj_apply, MulAut.mul_apply, MulAut.inv_apply]
     rfl
   have hn : H.map (MulAut.conj φ⁻¹).toMonoidHom = H :=
     Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.inv_mem _ hφ)
