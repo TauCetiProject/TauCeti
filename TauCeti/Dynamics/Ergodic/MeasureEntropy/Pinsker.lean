@@ -159,14 +159,14 @@ theorem pinsker_eq_iSup_comap_zeroRate :
 
 /-- Every factor of entropy zero pulls back to a sub-σ-algebra of the Pinsker σ-algebra. -/
 theorem IsFactorMap.comap_le_pinsker_of_measureEntropy_eq_zero {Y : Type*}
-    [mY : MeasurableSpace Y] [IsProbabilityMeasure μ] {ν : Measure Y} {S : Y → Y} {π : X → Y}
-    (hπ : IsFactorMap π T S μ ν) (hT : MeasurePreserving T μ μ) (hS : Measurable S)
+    [mY : MeasurableSpace Y] {ν : Measure Y} {S : Y → Y} {π : X → Y}
+    (hπ : IsFactorMap π T S μ ν) (hT : QuasiMeasurePreserving T μ μ) (hS : Measurable S)
     (hz : measureEntropy ν S = 0) : MeasurableSpace.comap π mY ≤ pinsker T μ := by
   intro s hs
   obtain ⟨u, hu, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs
-  refine (measurableSet_pinsker_iff hT _).2 ⟨hπ.measurePreserving.measurable hu, ?_⟩
+  refine MeasurableSpace.measurableSet_generateFrom ⟨hπ.measurePreserving.measurable hu, ?_⟩
   rw [boolIndicator_preimage,
-    hπ.partitionEntropyRate_comp hT.quasiMeasurePreserving hS hu.measurable_boolIndicator]
+    hπ.partitionEntropyRate_comp hT hS hu.measurable_boolIndicator]
   exact nonpos_iff_eq_zero.1 <|
     (partitionEntropyRate_le_measureEntropy_of_finite S hu.measurable_boolIndicator).trans_eq hz
 
