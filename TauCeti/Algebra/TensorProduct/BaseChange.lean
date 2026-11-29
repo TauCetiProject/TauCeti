@@ -13,12 +13,12 @@ module
 public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 -- `Tower` supplies the underlying linear scalar-extension equivalences.
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- Public: `Algebra.TensorProduct.congr` supplies the scalar-automorphism action exported below,
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Base change is compatible with `⊗`, with `ᵐᵒᵖ`, and with itself
