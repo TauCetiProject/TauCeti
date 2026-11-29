@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Wentao Li, The Tau Ceti contributors
 -/
 module
-public import TauCeti.NumberTheory.QuadraticOrder.Basic
+public import TauCeti.NumberTheory.QuadraticOrder.Maximal
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Discriminant
 import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger

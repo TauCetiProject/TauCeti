@@ -25,6 +25,7 @@ namespace QuadraticAlgebra
 
 /-- Casting along an equality of indices leaves the two coefficients of a quadratic algebra
 element unchanged. -/
+@[simp↓]
 theorem algEquiv_cast_apply {R ι : Type*} [CommSemiring R] {a b : ι → R} {i j : ι}
     (z : QuadraticAlgebra R (a i) (b i)) (h : i = j) :
     AlgEquiv.cast (R := R) (A := fun k ↦ QuadraticAlgebra R (a k) (b k)) h z =
