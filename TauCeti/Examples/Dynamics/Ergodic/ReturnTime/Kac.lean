@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.ReturnTime
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Basic
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.MeasureTheory.Measure.Count
+import TauCeti.Dynamics.Ergodic.InducedMap.Kac
 import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 import TauCeti.Examples.Dynamics.Ergodic.ReturnTime
 

@@ -20,8 +20,8 @@ the set of points whose forward orbit meets `A`:
 
 For ergodic `T` and `μ A ≠ 0` this set is conull, so the integral is `μ univ`, and `1` for a
 probability measure (`TauCeti.lintegral_positiveReturnTime_eq_one`); the real form with
-finiteness and integrability is `TauCeti.kac_return_time_integral_of_ergodic`. The measurable
-equivalence case is `TauCeti.kac_return_time_integral`.
+finiteness and integrability is Kac's lemma `TauCeti.kac_return_time_integral`. Conullness is
+`TauCeti.measure_iUnion_preimage_iterate_of_ergodic`.
 
 The proof telescopes. Let `G n = firstEntrySet T A univ n` be the set of points avoiding `A` at
 the times `0, …, n - 1`. Splitting `T⁻¹ (G n)` according to `A` gives
@@ -36,12 +36,18 @@ finishes the proof.
 
 ## Main results
 
-* `TauCeti.measure_univ_eq_sum_add_firstEntrySet`: the telescoped identity above.
+* `TauCeti.measure_univ_eq_sum_add_firstEntrySet`: the telescoped identity above, the case
+  `B = univ` of `TauCeti.measure_eq_sum_preimage_firstEntrySet_inter_add`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_iUnion_preimage`.
-* `TauCeti.measure_iUnion_preimage_iterate_of_ergodic`: for ergodic `T` and `μ A ≠ 0`, the
-  forward saturation of `A` is conull.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_univ`,
-  `TauCeti.lintegral_positiveReturnTime_eq_one`, `TauCeti.kac_return_time_integral_of_ergodic`.
+  `TauCeti.lintegral_positiveReturnTime_eq_one`, `TauCeti.kac_return_time_integral`.
+
+## References
+
+* M. Kac, *On the notion of recurrence in discrete stochastic processes*, Bull. Amer. Math. Soc.
+  53 (1947), 1002–1010.
+* O. Sarig, *Lecture Notes on Ergodic Theory* (author notes dated 3 April 2023), the section on
+  induced transformations (Theorem 1.7, p. 28) and Kac's formula, which follows it there.
 -/
 
 public section
@@ -79,17 +85,8 @@ theorem measure_univ_eq_sum_add_firstEntrySet (hT : MeasurePreserving T μ μ)
     (hA : MeasurableSet A) (n : ℕ) :
     μ univ = ∑ k ∈ Finset.range n, μ ({x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A) +
       μ (firstEntrySet T A univ n) := by
-  induction n with
-  | zero =>
-    simp only [Finset.range_zero, Finset.sum_empty, zero_add]
-    congr 1
-    ext x
-    simp
-  | succ n ih =>
-    rw [ih, Finset.sum_range_succ, add_assoc, ← hT.measure_preimage
-      (measurableSet_firstEntrySet hT.measurable hA MeasurableSet.univ n).nullMeasurableSet,
-      ← measure_inter_add_sdiff _ hA, preimage_firstEntrySet_univ_inter,
-      preimage_firstEntrySet_sdiff]
+  simpa only [preimage_firstEntrySet_univ_inter] using
+    measure_eq_sum_preimage_firstEntrySet_inter_add hT hA MeasurableSet.univ n
 
 /-- **Kac's identity for noninvertible maps.** For a measure-preserving map `T` of a finite
 measure space and a measurable set `A`, the extended integral of the return time over `A` is the
@@ -117,21 +114,6 @@ theorem lintegral_positiveReturnTime_eq_measure_iUnion_preimage [IsFiniteMeasure
   rw [lintegral_positiveReturnTime_eq_tsum hT.measurable hA]
   exact (ENNReal.add_left_inj (measure_ne_top _ _)).1 h.symm
 
-/-- For ergodic `T` of a finite measure space and measurable `A` with `μ A ≠ 0`, the forward
-saturation `⋃ n, T^[n] ⁻¹' A` of `A` has full measure. -/
-theorem measure_iUnion_preimage_iterate_of_ergodic [IsFiniteMeasure μ] (hT : Ergodic T μ)
-    (hA : MeasurableSet A) (hμA : μ A ≠ 0) : μ (⋃ n, T^[n] ⁻¹' A) = μ univ := by
-  set B : Set X := ⋃ n, T^[n] ⁻¹' A
-  have hB : MeasurableSet B := MeasurableSet.iUnion fun n ↦ hT.measurable.iterate n hA
-  have hsub : T ⁻¹' B ⊆ B := fun x hx ↦ by
-    obtain ⟨n, hn⟩ := mem_iUnion.1 hx
-    exact mem_iUnion.2 ⟨n + 1, by rwa [mem_preimage, Function.iterate_succ_apply]⟩
-  rcases hT.ae_empty_or_univ_of_preimage_ae_le hB.nullMeasurableSet
-    (LE.le.eventuallySubset hsub) with h | h
-  · have h0 : μ B = 0 := by rw [measure_congr h, measure_empty]
-    exact absurd (measure_mono_null (fun x hx ↦ mem_iUnion.2 ⟨0, hx⟩) h0) hμA
-  · rw [measure_congr h]
-
 /-- **Kac's formula for noninvertible maps.** For an ergodic map `T` of a finite measure space
 and a measurable set `A` with `μ A ≠ 0`, the extended integral of the return time over `A` is
 `μ univ`. -/
@@ -152,7 +134,7 @@ theorem lintegral_positiveReturnTime_eq_one [IsProbabilityMeasure μ] (hT : Ergo
 not necessarily invertible, and `A` a measurable set of positive measure. Then the positive
 return time to `A` is finite almost everywhere on `A`, its value is integrable on `A`, and its
 integral over `A` is `1`. -/
-theorem kac_return_time_integral_of_ergodic [IsProbabilityMeasure μ] (hT : Ergodic T μ)
+theorem kac_return_time_integral [IsProbabilityMeasure μ] (hT : Ergodic T μ)
     (hA : MeasurableSet A) (hμA : 0 < μ A) :
     (∀ᵐ x ∂μ.restrict A, positiveReturnTime T A x ≠ ⊤) ∧
       Integrable (fun x ↦ ((positiveReturnTime T A x).toNat : ℝ)) (μ.restrict A) ∧
