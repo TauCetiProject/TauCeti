@@ -3,8 +3,6 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.CategoryTheory.Abelian.Exact
 
-import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
-
 /-!
 # Anticommutativity of `Ext¹` connecting classes in a 3 × 3 diagram
 
@@ -136,10 +134,8 @@ theorem ShortExact.extClass_anticomm {T : ShortComplex 𝒜} (hT : T.ShortExact)
     { X₁ := S.map ((evaluation 𝒜 ℬ).obj T.X₁)
       X₂ := S.map ((evaluation 𝒜 ℬ).obj T.X₂)
       X₃ := S.map ((evaluation 𝒜 ℬ).obj T.X₃)
-      f := ⟨S.X₁.map T.f, S.X₂.map T.f, S.X₃.map T.f, S.f.naturality T.f,
-        S.g.naturality T.f⟩
-      g := ⟨S.X₁.map T.g, S.X₂.map T.g, S.X₃.map T.g, S.f.naturality T.g,
-        S.g.naturality T.g⟩
+      f := S.mapNatTrans ((evaluation 𝒜 ℬ).map T.f)
+      g := S.mapNatTrans ((evaluation 𝒜 ℬ).map T.g)
       zero := by
         ext <;> simp [← Functor.map_comp] }
   exact D.extClass_anticomm (hS T.X₁) (hS T.X₂) (hS T.X₃)
