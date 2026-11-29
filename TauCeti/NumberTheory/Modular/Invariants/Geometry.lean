@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.ModularForms.Cusps.TranslationOrbit
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.NumberTheory.Modular.CuspOrbits
 
 /-!
 # Geometric comparison of modular-triple invariants
@@ -291,13 +292,6 @@ combinatorial cycle map `cuspCycleMapOfLE` corresponds to the geometric cusp-orb
     rw [cuspCycleMapOfLE_mk, permTCycleEquivFuchsianCuspOrbit_mk,
       permTCycleEquivFuchsianCuspOrbit_mk, Subgroup.cuspOrbitMap_cuspOrbitMk]
 
-/-- The combinatorial cusp count equals the number of Fuchsian cusp orbits of
-`Γ'.map psl2zToPSL2R`. -/
-theorem cuspCount_eq_card_fuchsianCuspOrbit (Γ' : Subgroup PSL(2, ℤ))
-    (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
-    cuspCount Γ' e = Nat.card (Γ'.map psl2zToPSL2R).CuspOrbit := by
-  rw [cuspCount_def, orbitCount_def, Nat.card_congr (permTCycleEquivFuchsianCuspOrbit Γ' e)]
-
 /-- The cycles of `permT Γ' e` are in bijection with Mathlib's `CuspOrbits Γ'.liftSL`. -/
 def permTCycleEquivCuspOrbits (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     Quotient (SameCycle.setoid (permT Γ' e)) ≃
@@ -492,8 +486,9 @@ theorem eulerChar_compactifiedQuotient_eq_eulerChar (Γ' : Subgroup PSL(2, ℤ))
   rw [hidx, eulerChar_compactifiedQuotient] at hRH
   have hR := TauCeti.Fuchsian.ramificationDegree_eq_index_mul_cusps_add_elliptic_sub hle
     isCofinite_psl2zToPSL2RRange
-  rw [hidx, Nat.card_unique, finsum_mem_ellipticOrbits_psl2zToPSL2RRange,
-    ← cuspCount_eq_card_fuchsianCuspOrbit Γ' e,
+  have hcusp : cuspCount Γ' e = Nat.card (Γ'.map psl2zToPSL2R).CuspOrbit := by
+    simpa only [Subgroup.map_liftSL_sl2zToPSL2R] using cuspCount_eq_card_cuspOrbit Γ' e
+  rw [hidx, Nat.card_unique, finsum_mem_ellipticOrbits_psl2zToPSL2RRange, ← hcusp,
     finsum_mem_ellipticOrbits_map_psl2zToPSL2R Γ' e] at hR
   have hcomb := congrArg (Int.cast (R := ℝ)) (six_mul_eulerChar_modularTriple Γ' e)
   push_cast at hRH hcomb

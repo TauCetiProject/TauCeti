@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Totient
 public import TauCeti.NumberTheory.Modular.Invariants.Geometry
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective
+import TauCeti.NumberTheory.Modular.CuspOrbits
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 
 /-!
@@ -45,15 +46,13 @@ variable {n : ℕ}
 theorem cuspCount_Gamma0Projective (N : ℕ) [NeZero N]
     (e : PSL(2, ℤ) ⧸ Gamma0Projective N ≃ Fin n) :
     cuspCount (Gamma0Projective N) e = ∑ g ∈ N.divisors, Nat.totient (Nat.gcd g (N / g)) := by
-  rw [cuspCount_eq_card_fuchsianCuspOrbit, ← Subgroup.map_liftSL_sl2zToPSL2R,
-    liftSL_Gamma0Projective, TauCeti.card_cuspOrbit_Gamma0]
+  rw [cuspCount_eq_card_cuspOrbit, liftSL_Gamma0Projective, TauCeti.card_cuspOrbit_Gamma0]
 
 /-- For prime `p`, `Γ₀(p)` has `2` cusps. -/
 theorem cuspCount_Gamma0Projective_of_prime {p : ℕ} [Fact p.Prime]
     (e : PSL(2, ℤ) ⧸ Gamma0Projective p ≃ Fin n) :
     cuspCount (Gamma0Projective p) e = 2 := by
-  rw [cuspCount_eq_card_fuchsianCuspOrbit, ← Subgroup.map_liftSL_sl2zToPSL2R,
-    liftSL_Gamma0Projective, TauCeti.card_cuspOrbit_Gamma0_of_prime]
+  rw [cuspCount_eq_card_cuspOrbit, liftSL_Gamma0Projective, TauCeti.card_cuspOrbit_Gamma0_of_prime]
 
 /-- For prime `p`, the cusp widths of `Γ₀(p)` are `{1, p}` (at the cusps `∞` of width `1` and
 `0` of width `p`). -/
