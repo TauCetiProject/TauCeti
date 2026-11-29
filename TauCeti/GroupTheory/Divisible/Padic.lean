@@ -35,21 +35,10 @@ namespace TauCeti
 open scoped AddSubgroup DirectSum
 
 private noncomputable def pruferSumEquivPadicQuotientSum {ι : Nat.Primes → Type*} :
-    (⨁ p : Nat.Primes, (ι p →₀ prufer p)) ≃+
+    (⨁ p : Nat.Primes, (ι p →₀ ratCirclePrimaryComponent p)) ≃+
       (⨁ p : Nat.Primes, (ι p →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))) :=
   DFinsupp.mapRange.addEquiv fun p ↦
     Finsupp.mapRange.addEquiv (ratCirclePrimaryEquivPadicQuotient p)
-
-private theorem padicQuotient_toPrufer (p : Nat.Primes) (a : ZMod p) :
-    ratCirclePrimaryEquivPadicQuotient p (ZMod.toPrufer p a) =
-      Submodule.Quotient.mk ((a.val : ℚ_[p]) / p) := by
-  have hq : (((a.val : ℚ) / p : ℚ) : AddCircle (1 : ℚ)) ∈ prufer p := by
-    rw [← ZMod.toRatAddCircle_apply]
-    simpa only [ZMod.toPrufer_coe] using (ZMod.toPrufer p a).property
-  have h : ZMod.toPrufer p a = ⟨_, hq⟩ :=
-    Subtype.ext (by rw [ZMod.toPrufer_coe, ZMod.toRatAddCircle_apply])
-  rw [h, ratCirclePrimaryEquivPadicQuotient_apply]
-  simp only [Rat.cast_div, Rat.cast_natCast]
 
 /-- **Classification of divisible abelian groups in the p-adic quotient model.** Rational
 copies are indexed by a basis of the torsion-free quotient, and copies of `ℚ_p/ℤ_p` by a basis
@@ -70,27 +59,32 @@ theorem _root_.Module.Basis.exists_addEquiv_rat_padicQuotientSum {A ι₀ : Type
   classical
   obtain ⟨e, heQ, heT⟩ := b₀.exists_addEquiv_rat_pruferSum b
   let E := pruferSumEquivPadicQuotientSum (ι := ι)
+  have hprod (x : (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ ratCirclePrimaryComponent p))) :
+      AddEquiv.prodCongr (AddEquiv.refl _) E x = (x.1, E x.2) := rfl
+  have hprod_symm
+      (x : (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])))) :
+      (AddEquiv.prodCongr (AddEquiv.refl _) E).symm x = (x.1, E.symm x.2) := rfl
   have hE (p : Nat.Primes) (i : ι p) (a : ZMod p) :
-      E (DirectSum.of _ p (Finsupp.single i (ZMod.toPrufer p a))) =
+      E (DirectSum.of _ p (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a))) =
         DirectSum.of _ p (Finsupp.single i
           (Submodule.Quotient.mk ((a.val : ℚ_[p]) / p))) := by
+    simp only [E, pruferSumEquivPadicQuotientSum]
     have hmap := DFinsupp.mapRange_single
-      (f := fun (q : Nat.Primes) (x : ι q →₀ prufer q) ↦
+      (f := fun (q : Nat.Primes) (x : ι q →₀ ratCirclePrimaryComponent q) ↦
         Finsupp.mapRange.addEquiv (ratCirclePrimaryEquivPadicQuotient q) x)
       (hf := fun q ↦ map_zero (Finsupp.mapRange.addEquiv
         (ratCirclePrimaryEquivPadicQuotient q)))
-      (i := p) (b := Finsupp.single i (ZMod.toPrufer p a))
+      (i := p) (b := Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a))
     refine hmap.trans ?_
-    change DirectSum.of
-      (fun q : Nat.Primes ↦ ι q →₀ ℚ_[q] ⧸ (1 : Submodule ℤ_[q] ℚ_[q])) p
-      (Finsupp.mapRange (ratCirclePrimaryEquivPadicQuotient p) (map_zero _)
-        (Finsupp.single i (ZMod.toPrufer p a))) = _
-    rw [Finsupp.mapRange_single, padicQuotient_toPrufer]
-  refine ⟨e.trans (AddEquiv.prodCongr (AddEquiv.refl _) E), fun x ↦ heQ x,
-    fun p i a ↦ ?_⟩
-  change e.symm (0, E.symm _) = _
-  rw [← hE, AddEquiv.symm_apply_apply]
-  exact heT p i a
+    exact congrArg (DirectSum.of _ p) (by
+      rw [Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_single,
+        ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent])
+  refine ⟨e.trans (AddEquiv.prodCongr (AddEquiv.refl _) E), ?_, fun p i a ↦ ?_⟩
+  · intro x
+    simpa only [AddEquiv.trans_apply, hprod] using heQ x
+  · simp only [AddEquiv.symm_trans_apply, hprod_symm]
+    rw [← hE, AddEquiv.symm_apply_apply]
+    exact heT p i a
 
 /-- The maximal divisible subgroup of an arbitrary abelian group has a p-adic quotient
 decomposition indexed by the caller's bases of its torsion-free quotient and `p`-torsion.

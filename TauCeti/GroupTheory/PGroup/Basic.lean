@@ -40,8 +40,8 @@ that a homomorphism into a pro-`p` group kills their intersection.
 * `IsPGroup.prod`, `IsAddPGroup.prod`: a product of two (additive) `p`-groups is a `p`-group.
 * `IsAddPGroup.finsupp`: finitely supported functions into an additive `p`-group form an
   additive `p`-group.
-* `IsAddPGroup.injective_of_disjoint_torsionBy_ker`: injectivity out of a `p`-group is detected
-  on its elements killed by `p`.
+* `IsAddPGroup.injective_of_eq_zero_of_nsmul_eq_zero_of_map_eq_zero`: injectivity out of a
+  `p`-group is detected on its elements killed by `p`.
 * `IsPGroup.pi`, `IsAddPGroup.pi`: a finite product of (additive) `p`-groups is a `p`-group.
 * `IsPGroup.of_subgroup_of_quotient`: an extension of a `p`-group by a `p`-group is a
   `p`-group.
@@ -113,7 +113,7 @@ theorem _root_.IsAddPGroup.finsupp {ι M : Type*} [AddGroup M] {p : ℕ}
 
 /-- An additive homomorphism out of an additive `p`-group is injective if its kernel meets
 the elements killed by `p` only in zero. -/
-theorem _root_.IsAddPGroup.injective_of_disjoint_torsionBy_ker {M N : Type*}
+theorem _root_.IsAddPGroup.injective_of_eq_zero_of_nsmul_eq_zero_of_map_eq_zero {M N : Type*}
     [AddGroup M] [AddMonoid N] {p : ℕ} (hM : IsAddPGroup p M) (f : M →+ N)
     (hf : ∀ x : M, p • x = 0 → f x = 0 → x = 0) : Function.Injective f := by
   have killed_eq_zero (n : ℕ) : ∀ x : M, p ^ n • x = 0 → f x = 0 → x = 0 := by

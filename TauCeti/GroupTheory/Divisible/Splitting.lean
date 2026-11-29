@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.Divisible.Basic
 public import TauCeti.GroupTheory.Complement.Retraction
 
 import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.LinearAlgebra.Projection
 
 /-!
 # Splitting divisible subgroups of abelian groups
@@ -63,20 +62,9 @@ theorem exists_addEquiv_prod_quotient {D : AddSubgroup A} (hD : D.IsDivisible) :
       (∀ x : A, (e x).2 = QuotientAddGroup.mk x) ∧
       ∀ x : D, e.symm (x, 0) = (x : A) := by
   obtain ⟨r, hr⟩ := hD.exists_retraction
-  -- As in `isCompl_ker_of_retraction`, `↥D.toIntSubmodule` is `↥D` by definition, so `r` is a
-  -- retraction onto `D.toIntSubmodule` and the `ℤ`-linear splitting lemma applies.
-  have hcompl : IsCompl r.toIntLinearMap.ker D.toIntSubmodule.mkQ.ker := by
-    rw [Submodule.ker_mkQ]
-    exact (toIntSubmodule.isCompl_iff.1 (isCompl_ker_of_retraction r hr)).symm
-  have hrange : r.toIntLinearMap.range = ⊤ :=
-    LinearMap.range_eq_of_proj (p := D.toIntSubmodule) hr
-  let e : A ≃+ D × (A ⧸ D) := (r.toIntLinearMap.equivProdOfSurjectiveOfIsCompl
-    D.toIntSubmodule.mkQ hrange D.toIntSubmodule.range_mkQ hcompl).toAddEquiv
-  have he (x : A) : e x = (r x, QuotientAddGroup.mk x) :=
-    LinearMap.equivProdOfSurjectiveOfIsCompl_apply hrange D.toIntSubmodule.range_mkQ hcompl x
-  refine ⟨e, fun x ↦ congrArg Prod.snd (he x), fun x ↦ ?_⟩
-  apply e.injective
-  rw [e.apply_symm_apply, he, hr, (QuotientAddGroup.eq_zero_iff _).2 x.property]
+  exact ⟨D.addEquivProdQuotientOfRetraction r hr,
+    fun x ↦ congrArg Prod.snd (D.addEquivProdQuotientOfRetraction_apply r hr x),
+    D.addEquivProdQuotientOfRetraction_symm_apply_inl r hr⟩
 
 end IsDivisible
 

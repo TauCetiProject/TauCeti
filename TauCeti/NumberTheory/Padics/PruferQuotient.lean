@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.Padics.RingHoms
 /-!
 # The primary rational circle as a p-adic quotient
 
-Rational inclusion identifies the Prüfer group `prufer p` with `ℚ_p/ℤ_p`.
+Rational inclusion identifies the Prüfer group `ratCirclePrimaryComponent p` with `ℚ_p/ℤ_p`.
 
 ## Main definitions
 
@@ -22,10 +22,13 @@ Rational inclusion identifies the Prüfer group `prufer p` with `ℚ_p/ℤ_p`.
 
 ## Main results
 
+* `TauCeti.ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent`: the image of the
+  canonical cyclic element.
+
 * `TauCeti.ratCirclePrimaryEquivPadicQuotient_apply` and
   `TauCeti.ratCirclePrimaryEquivPadicQuotient_symm_mk`: forward and inverse equations on rational
-  representatives whose classes in `ℚ/ℤ` belong to `prufer p`. For arbitrary rational classes,
-  use `ratCircleToPadicQuotient_coe`.
+  representatives whose classes in `ℚ/ℤ` belong to `ratCirclePrimaryComponent p`. For arbitrary
+  rational classes, use `ratCircleToPadicQuotient_coe`.
 -/
 
 public section
@@ -35,7 +38,7 @@ namespace TauCeti
 variable (p : ℕ) [Fact p.Prime]
 
 private theorem ratCircleToPadicQuotient_eq_zero {q : ℚ}
-    (hq : (q : AddCircle (1 : ℚ)) ∈ prufer p)
+    (hq : (q : AddCircle (1 : ℚ)) ∈ ratCirclePrimaryComponent p)
     (h : ratCircleToPadicQuotient p q = 0) : (q : AddCircle (1 : ℚ)) = 0 := by
   obtain ⟨n, hn⟩ := AddCommGroup.mem_primaryComponent.mp hq
   rw [← AddCircle.coe_nsmul, AddCircle.coe_eq_zero_iff] at hn
@@ -48,7 +51,7 @@ private theorem ratCircleToPadicQuotient_eq_zero {q : ℚ}
     (by simpa using hz.symm)
 
 private theorem exists_rat_primary_representative (x : ℚ_[p]) :
-    ∃ q : ℚ, (q : AddCircle (1 : ℚ)) ∈ prufer p ∧
+    ∃ q : ℚ, (q : AddCircle (1 : ℚ)) ∈ ratCirclePrimaryComponent p ∧
       Submodule.Quotient.mk (q : ℚ_[p]) =
         (Submodule.Quotient.mk x : ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) := by
   obtain ⟨n, hn⟩ := Padic.exists_forall_norm_pow_mul_le_one fun _ : Unit ↦ x
@@ -65,10 +68,10 @@ private theorem exists_rat_primary_representative (x : ℚ_[p]) :
 /-- Rational inclusion identifies the `p`-primary component of the rational circle with
 `ℚ_p/ℤ_p`. -/
 noncomputable def ratCirclePrimaryEquivPadicQuotient :
-    prufer p ≃+
+    ratCirclePrimaryComponent p ≃+
       ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]) :=
   AddEquiv.ofBijective ((ratCircleToPadicQuotient p).comp
-    (prufer p).subtype) <| by
+    (ratCirclePrimaryComponent p).subtype) <| by
     constructor
     · apply (injective_iff_map_eq_zero _).mpr
       intro x hx
@@ -85,23 +88,37 @@ noncomputable def ratCirclePrimaryEquivPadicQuotient :
         ratCircleToPadicQuotient_coe]
       exact heq
 
-/-- On a rational representative whose class belongs to `prufer p`, the equivalence sends
-its class in the primary component of `ℚ/ℤ` to its class in `ℚ_p/ℤ_p`. -/
+/-- On a rational representative whose class belongs to `ratCirclePrimaryComponent p`, the
+equivalence sends its class in the primary component of `ℚ/ℤ` to its class in `ℚ_p/ℤ_p`. -/
 theorem ratCirclePrimaryEquivPadicQuotient_apply (q : ℚ)
-    (hq : (q : AddCircle (1 : ℚ)) ∈ prufer p) :
+    (hq : (q : AddCircle (1 : ℚ)) ∈ ratCirclePrimaryComponent p) :
     ratCirclePrimaryEquivPadicQuotient p ⟨q, hq⟩ =
       Submodule.Quotient.mk (q : ℚ_[p]) := by
   calc
-    _ = ((ratCircleToPadicQuotient p).comp (prufer p).subtype) ⟨q, hq⟩ :=
+    _ = ((ratCircleToPadicQuotient p).comp (ratCirclePrimaryComponent p).subtype) ⟨q, hq⟩ :=
       AddEquiv.ofBijective_apply _ _ _
     _ = _ := by
       rw [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply]
       exact ratCircleToPadicQuotient_coe p q
 
+/-- The comparison sends the canonical cyclic element to its order-`p` p-adic class. -/
+theorem ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent (a : ZMod p) :
+    ratCirclePrimaryEquivPadicQuotient p (ZMod.toRatCirclePrimaryComponent p a) =
+      Submodule.Quotient.mk ((a.val : ℚ_[p]) / p) := by
+  have hq : (((a.val : ℚ) / p : ℚ) : AddCircle (1 : ℚ)) ∈
+      ratCirclePrimaryComponent p := by
+    rw [← ZMod.toRatAddCircle_apply]
+    simpa only [ZMod.toRatCirclePrimaryComponent_coe] using
+      (ZMod.toRatCirclePrimaryComponent p a).property
+  have h : ZMod.toRatCirclePrimaryComponent p a = ⟨_, hq⟩ :=
+    Subtype.ext (by rw [ZMod.toRatCirclePrimaryComponent_coe, ZMod.toRatAddCircle_apply])
+  rw [h, ratCirclePrimaryEquivPadicQuotient_apply]
+  simp only [Rat.cast_div, Rat.cast_natCast]
+
 /-- The inverse equivalence sends a primary rational representative back to its class in
 the primary component of `ℚ/ℤ`. -/
 theorem ratCirclePrimaryEquivPadicQuotient_symm_mk (q : ℚ)
-    (hq : (q : AddCircle (1 : ℚ)) ∈ prufer p) :
+    (hq : (q : AddCircle (1 : ℚ)) ∈ ratCirclePrimaryComponent p) :
     (ratCirclePrimaryEquivPadicQuotient p).symm
       (Submodule.Quotient.mk (q : ℚ_[p])) = ⟨q, hq⟩ := by
   apply (ratCirclePrimaryEquivPadicQuotient p).injective

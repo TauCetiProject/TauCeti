@@ -19,7 +19,8 @@ finitely supported functions have trivial additive units whenever their values d
 commutative `M` this says that zero-sum-freeness passes to `ι →₀ M`; it is the coefficientwise
 form of zero-sum-freeness for monoid algebras and polynomials.
 
-Finitely supported functions also inherit divisibility by any scalar type from their values.
+Finitely supported functions inherit divisibility under the pointwise action when the scalar
+type has zero and scalar multiplication preserves zero in the values.
 -/
 
 public section
@@ -31,7 +32,8 @@ instance instSubsingletonAddUnitsFinsupp {ι M : Type*} [AddMonoid M]
     [Subsingleton (AddUnits M)] : Subsingleton (AddUnits (ι →₀ M)) :=
   (AddUnits.map_injective (f := Finsupp.coeFnAddHom) DFunLike.coe_injective).subsingleton
 
-/-- Finitely supported functions into a divisible additive monoid are divisible. -/
+/-- If the scalar type has zero and the action preserves zero in the values, finitely supported
+functions into a divisible additive monoid are divisible under the pointwise action. -/
 noncomputable instance instDivisibleByFinsupp {ι M R : Type*} [AddMonoid M] [Zero R]
     [SMulZeroClass R M] [DivisibleBy M R] : DivisibleBy (ι →₀ M) R :=
   divisibleByOfSMulRightSurj _ R fun {n} hn x ↦ by
