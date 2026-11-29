@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 
 public import TauCeti.Geometry.Manifold.Cone
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 
 /-!
 # Normal spaces of regular cone parametrizations
@@ -78,7 +78,8 @@ theorem starProjection_orthogonalNormalSpace_parametrization_position
 theorem starProjection_orthogonalNormalSpace_parametrization_link
     (hf : MDifferentiableAt I 𝓘(ℝ, F) f p.2) (w : TangentSpace I p.2) :
     (orthogonalNormalSpace (𝓘(ℝ).prod I) 𝓘(ℝ, F) (parametrization f) p).starProjection
-      ((NormedSpace.fromTangentSpace (parametrization f p)).symm (mvfderiv I f p.2 w)) = 0 := by
+      ((NormedSpace.fromTangentSpace (parametrization f p)).symm
+        (mfderiv I 𝓘(ℝ, F) f p.2 w : F)) = 0 := by
   rw [Submodule.starProjection_apply_eq_zero_iff, Submodule.mem_orthogonal']
   intro u hu
   exact ((mem_orthogonalNormalSpace_parametrization_iff hf).mp hu).2 w

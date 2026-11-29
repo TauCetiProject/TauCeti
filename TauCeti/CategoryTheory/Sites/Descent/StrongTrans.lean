@@ -101,6 +101,25 @@ lemma mapPullHom_def ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M
       (η.app (.mk (op Y))).toFunctor.map φ ≫ (η.naturality f₂.op.toLoc).hom.toNatTrans.app M₂ :=
   (rfl)
 
+/-- A morphism equals `mapPullHom` of `φ` exactly when its conjugate by the naturality
+isomorphisms equals the component functor's image of `φ`. -/
+lemma mapPullHom_eq_map_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄
+    ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
+    (ψ : (G.map f₁.op.toLoc).toFunctor.obj ((η.app (.mk (op X₁))).toFunctor.obj M₁) ⟶
+      (G.map f₂.op.toLoc).toFunctor.obj ((η.app (.mk (op X₂))).toFunctor.obj M₂)) :
+    η.mapPullHom φ = ψ ↔
+      (η.app (.mk (op Y))).toFunctor.map φ =
+        (η.naturality f₁.op.toLoc).hom.toNatTrans.app M₁ ≫ ψ ≫
+          (η.naturality f₂.op.toLoc).inv.toNatTrans.app M₂ := by
+  constructor
+  · intro h
+    rw [← h, mapPullHom_def]
+    simp
+  · intro h
+    rw [mapPullHom_def, h]
+    simp
+
 /-- The image of an identity is an identity. -/
 @[simp]
 lemma mapPullHom_id ⦃X : C⦄ ⦃M : F.obj (.mk (op X))⦄ ⦃Y : C⦄ (f : Y ⟶ X) :
@@ -181,6 +200,31 @@ lemma mapPullHom_mapComp'_inv ⦃X Y Z : C⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (fg : 
   -- As in `mapPullHom_mapComp'_hom`, the identity is over a composite in `Cat`.
   erw [CategoryTheory.Functor.map_id]
   simp
+
+/-- A local lift between iterated pullbacks remains a lift when the pullbacks are
+identified with those along the composite arrows. -/
+lemma mapPullHom_compIso_of_eq {U U' V W : C} (f : V ⟶ U) (f' : V ⟶ U') (g : W ⟶ V)
+    {x : F.obj (.mk (op U))} {x' : F.obj (.mk (op U'))}
+    (a : (F.map g.op.toLoc).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x) ⟶
+      (F.map g.op.toLoc).toFunctor.obj ((F.map f'.op.toLoc).toFunctor.obj x'))
+    (b : (G.map f.op.toLoc).toFunctor.obj ((η.app (.mk (op U))).toFunctor.obj x) ⟶
+      (G.map f'.op.toLoc).toFunctor.obj ((η.app (.mk (op U'))).toFunctor.obj x'))
+    (ha : η.mapPullHom a = (G.map g.op.toLoc).toFunctor.map
+      ((η.naturalityObjIso f.op.toLoc x).hom ≫ b ≫ (η.naturalityObjIso f'.op.toLoc x').inv)) :
+    η.mapPullHom ((F.compIso f.op g.op (g ≫ f).op op_comp.symm x).hom ≫ a ≫
+      (F.compIso f'.op g.op (g ≫ f').op op_comp.symm x').inv) =
+        pullHom b g (g ≫ f) (g ≫ f') rfl rfl := by
+  rw [mapPullHom_comp, mapPullHom_comp, ha, pullHom_eq_compIso]
+  simp only [compIso_hom, compIso_inv, mapPullHom_mapComp'_hom, mapPullHom_mapComp'_inv,
+    Category.assoc]
+  have hcancel : (η.naturality f.op.toLoc).inv.toNatTrans.app x ≫
+      ((η.naturalityObjIso f.op.toLoc x).hom ≫ b ≫
+        (η.naturalityObjIso f'.op.toLoc x').inv) ≫
+          (η.naturality f'.op.toLoc).hom.toNatTrans.app x' = b := by
+    simp [naturalityObjIso_hom, naturalityObjIso_inv]
+  have hmap := congrArg (G.map g.op.toLoc).toFunctor.map hcancel
+  rw [Functor.map_comp, Functor.map_comp] at hmap
+  rw [reassoc_of% hmap]
 
 /-- The pullback `pullHom` along `h` of a morphism `g^* (Φ A) ⟶ g^* (Φ' A)` written through the
 naturality isomorphisms of `Φ` and `Φ'` at `g`. -/

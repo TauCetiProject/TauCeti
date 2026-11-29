@@ -128,8 +128,10 @@ theorem immersionSecondFundamentalForm_parametrization_link
     ((congrArg P (h_change.trans h_project)).trans ?_)
   dsimp only [P]
   simp only [map_add, map_smul]
-  rw [starProjection_orthogonalNormalSpace_parametrization_link
-      (hf.mdifferentiable two_ne_zero p.2) (Y p.2), smul_zero, add_zero]
+  have h_zero : P ((NormedSpace.fromTangentSpace (parametrization f p)).symm (g p.2)) = 0 :=
+    starProjection_orthogonalNormalSpace_parametrization_link
+      (hf.mdifferentiable two_ne_zero p.2) (Y p.2)
+  rw [h_zero, smul_zero, add_zero]
 
 /-- The radial and link lifts have zero mixed second fundamental form. -/
 theorem immersionSecondFundamentalForm_parametrization_radial_link

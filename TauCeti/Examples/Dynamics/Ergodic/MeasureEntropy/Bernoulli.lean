@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 public import TauCeti.Probability.Process.PathLaw.Shift
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Shift
 import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import Mathlib.Probability.Independence.InfinitePi
@@ -57,11 +58,6 @@ theorem coordZero_apply (x : ℕ → Bool) : coordZero x = x 0 :=
 theorem measurable_coordZero : Measurable coordZero :=
   measurable_pi_apply 0
 
-/-- The itinerary of the coordinate label under the shift reads the first coordinates. -/
-theorem iteratedPartitionLabel_shift_coordZero (n : ℕ) :
-    iteratedPartitionLabel (shift Bool) coordZero n = fun x i ↦ x i :=
-  funext fun x ↦ funext fun i ↦ by simp
-
 /-- Every word of length `n` has mass `2⁻¹ ^ n` under `n` independent fair bits. -/
 theorem pi_fairBit_real_singleton {n : ℕ} (w : Fin n → Bool) :
     (Measure.pi fun _ : Fin n ↦ fairBit).real {w} = 2⁻¹ ^ n := by
@@ -100,7 +96,8 @@ has entropy `n log 2`. -/
 theorem countablePartitionEntropy_iteratedPartitionLabel_fairBernoulli (n : ℕ) :
     countablePartitionEntropy fairBernoulli (iteratedPartitionLabel (shift Bool) coordZero n) =
       ENNReal.ofReal (n * log 2) := by
-  rw [iteratedPartitionLabel_shift_coordZero]
+  have hcoord : coordZero = fun x ↦ x 0 := funext coordZero_apply
+  rw [hcoord, iteratedPartitionLabel_shift_eval_zero]
   exact countablePartitionEntropy_block_fairBit Fin.val_injective
 
 /-- **Check.** For the fair Bernoulli shift the coordinate label has entropy rate `log 2`. -/
