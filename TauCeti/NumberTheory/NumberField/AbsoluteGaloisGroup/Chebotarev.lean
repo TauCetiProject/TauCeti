@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius
 
 /-!
 # Density of Frobenius elements in the absolute Galois group of a number field
 
 Let `F` be a number field, `G_F` its absolute Galois group and `O` the integral closure of `𝓞 F` in
-`F^alg`. For a set `Pl` of finite places of `F`, the **Frobenius set** `frobeniusSet Pl ⊆ G_F` is
-the set of arithmetic Frobenius lifts (`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime`) at the
-maximal ideals of `O` above the places in `Pl`. It is stable under conjugation.
+`F^alg`. For a set `Pl` of finite places of `F`, the **Frobenius set** `frobeniusSet Pl ⊆ G_F`
+(`TauCeti.GaloisRep.frobeniusSet`, defined in
+`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius`) is the set of arithmetic
+Frobenius lifts (`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime`) at the maximal ideals of `O`
+above the places in `Pl`.
 
 The main result is that the Frobenius set of a set of places of Dirichlet density one is dense in
 `G_F` (`TauCeti.GaloisRep.dense_frobeniusSet`). It is the Chebotarev density theorem read in the
@@ -38,14 +40,8 @@ maps from `G_F` to a Hausdorff space agreeing on `frobeniusSet Pl` agree everywh
 (`Continuous.ext_on`). This is the input from Chebotarev to the recognition of Galois
 representations by their Frobenius characteristic polynomials.
 
-## Main definitions
-
-* `TauCeti.GaloisRep.frobeniusSet Pl`: the arithmetic Frobenius lifts in `G_F` at the maximal
-  ideals of `O` above the places in `Pl`.
-
 ## Main results
 
-* `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.mem_frobeniusPrimeSet_restrictNormalHom_iff`: a place `v` lies in the
   Chebotarev set of the class of `g|_E` exactly when it is unramified in `E` and all Frobenius
   lifts at some maximal ideal above `v` restrict to `g|_E`.
@@ -72,44 +68,7 @@ namespace TauCeti.GaloisRep
 
 variable {F : Type*} [Field F]
 
-/-! ### Frobenius sets -/
-
-/-- The **Frobenius set** of a set `Pl` of finite places of `F`: the arithmetic Frobenius lifts
-`σ ∈ G_F` at the maximal ideals `Q` of the integral closure `O` of `𝓞 F` in `F^alg` lying over the
-places in `Pl`. -/
-def frobeniusSet (Pl : Set (HeightOneSpectrum (𝓞 F))) : Set (Field.absoluteGaloisGroup F) :=
-  {σ | ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
-    Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q}
-
 variable {Pl Pl' : Set (HeightOneSpectrum (𝓞 F))} {σ : Field.absoluteGaloisGroup F}
-
-@[simp]
-theorem mem_frobeniusSet :
-    σ ∈ frobeniusSet Pl ↔ ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),
-      Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
-  Iff.rfl
-
-/-- A larger set of places has a larger Frobenius set. -/
-theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=
-  fun _ ⟨v, hv, hQ⟩ ↦ ⟨v, h hv, hQ⟩
-
-@[simp]
-theorem frobeniusSet_empty : frobeniusSet (∅ : Set (HeightOneSpectrum (𝓞 F))) = ∅ := by
-  simp [Set.eq_empty_iff_forall_notMem]
-
-/-- The Frobenius set of a union of sets of places is the union of their Frobenius sets. -/
-theorem frobeniusSet_union : frobeniusSet (Pl ∪ Pl') = frobeniusSet Pl ∪ frobeniusSet Pl' := by
-  ext σ
-  simp only [mem_frobeniusSet, Set.mem_union, or_and_right, exists_or]
-
-/-- **The Frobenius set is stable under conjugation.** If `σ` is an arithmetic Frobenius lift at
-`Q`, then `τ σ τ⁻¹` is one at `τ • Q`, which lies over the same place. -/
-theorem conj_mem_frobeniusSet (hσ : σ ∈ frobeniusSet Pl) (τ : Field.absoluteGaloisGroup F) :
-    τ * σ * τ⁻¹ ∈ frobeniusSet Pl := by
-  obtain ⟨v, hv, Q, hQ, hQv, hσQ⟩ := hσ
-  refine ⟨v, hv, τ • Q, ?_, by rw [Ideal.under_smul, hQv], hσQ.conj τ⟩
-  rw [Ideal.pointwise_smul_eq_comap]
-  exact Ideal.comap_isMaximal_of_surjective _ (RingEquiv.surjective _)
 
 /-! ### Frobenius lifts and finite Galois subextensions -/
 
@@ -235,7 +194,7 @@ theorem dense_frobeniusSet (hPl : NumberField.Set.HasDirichletDensity Pl 1) :
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
   obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
     (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
-  refine ⟨σ, ?_, v, hv, Q, hQ, hQv, hσ⟩
+  refine ⟨σ, ?_, mem_frobeniusSet.2 ⟨v, hv, Q, hQ, hQv, hσ⟩⟩
   have hmem : g⁻¹ * σ ∈ E.fixingSubgroup :=
     E.restrictNormalHom_ker ▸ (MonoidHom.eq_iff _).1 (h σ hσ)
   have hσW := Set.mem_preimage.1 (hEW hmem)
