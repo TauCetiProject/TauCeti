@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
+public import Mathlib.Dynamics.BirkhoffSum.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -20,7 +21,7 @@ even when the initial probability law varies with the horizon.
 public section
 
 open Filter Function MeasureTheory Set
-open scoped ENNReal Topology
+open scoped BoundedContinuousFunction ENNReal Topology
 
 namespace TauCeti
 
@@ -29,6 +30,24 @@ variable {X : Type*} [MeasurableSpace X]
 /-- The Cesàro average of the first n pushforwards of a measure. -/
 noncomputable def measureOrbitAverage (T : X → X) (μ : Measure X) (n : ℕ) : Measure X :=
   (n : ℝ≥0∞)⁻¹ • ∑ j ∈ Finset.range n, μ.map (T^[j])
+
+/-- The measure-valued Cesàro formula for an orbit average. -/
+theorem measureOrbitAverage_def (T : X → X) (μ : Measure X) (n : ℕ) :
+    measureOrbitAverage T μ n = (n : ℝ≥0∞)⁻¹ • ∑ j ∈ Finset.range n, μ.map (T^[j]) := by
+  unfold measureOrbitAverage
+  rfl
+
+/-- The empty orbit average is the zero measure. -/
+@[simp]
+theorem measureOrbitAverage_zero (T : X → X) (μ : Measure X) :
+    measureOrbitAverage T μ 0 = 0 := by
+  simp [measureOrbitAverage_def]
+
+/-- The length-one orbit average is the input measure. -/
+@[simp]
+theorem measureOrbitAverage_one (T : X → X) (μ : Measure X) :
+    measureOrbitAverage T μ 1 = μ := by
+  simp [measureOrbitAverage_def]
 
 theorem measureOrbitAverage_apply (T : X → X) (μ : Measure X) (n : ℕ) (s : Set X) :
     measureOrbitAverage T μ n s = (n : ℝ≥0∞)⁻¹ *
@@ -47,14 +66,15 @@ theorem isProbabilityMeasure_measureOrbitAverage {T : X → X} (hT : Measurable 
   simp only [h, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
   exact ENNReal.inv_mul_cancel (by exact_mod_cast hn) (ENNReal.natCast_ne_top _)
 
-section Compact
+section Topological
 
-variable [TopologicalSpace X] [CompactSpace X] [BorelSpace X]
+variable [TopologicalSpace X] [BorelSpace X]
   {T : X → X}
 
-/-- Integration against an orbit average is the ordinary average of integrals along its orbit. -/
-theorem integral_measureOrbitAverage (hT : Measurable T) (μ : ProbabilityMeasure X)
-    (g : C(X, ℝ)) (n : ℕ) :
+/-- The integral of a bounded continuous function against an orbit average is the average
+of its integrals along the orbit. -/
+theorem integral_measureOrbitAverage_bounded (hT : Measurable T) (μ : ProbabilityMeasure X)
+    (g : X →ᵇ ℝ) (n : ℕ) :
     ∫ x, g x ∂(measureOrbitAverage T μ n) =
       (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, ∫ x, g (T^[j] x) ∂(μ : Measure X) := by
   rw [measureOrbitAverage, integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_natCast,
@@ -65,29 +85,34 @@ theorem integral_measureOrbitAverage (hT : Measurable T) (μ : ProbabilityMeasur
   · intro j _
     let _ : IsProbabilityMeasure ((μ : Measure X).map (T^[j])) :=
       (Measure.isProbabilityMeasure_map_iff (hT.iterate j).aemeasurable).2 inferInstance
-    exact g.integrable _
+    exact BoundedContinuousFunction.integrable _ g
 
-private theorem norm_integral_comp_sub_integral_measureOrbitAverage_le
-    (hT : Continuous T) (μ : ProbabilityMeasure X) (g : C(X, ℝ)) (n : ℕ) :
+/-- Applying the time-one map to an orbit average changes a bounded continuous integral
+by at most the two endpoint contributions divided by the horizon. -/
+theorem norm_integral_comp_sub_integral_measureOrbitAverage_le
+    (hT : Continuous T) (μ : ProbabilityMeasure X) (g : X →ᵇ ℝ) (n : ℕ) :
     ‖(∫ x, g (T x) ∂(measureOrbitAverage T μ n)) -
         ∫ x, g x ∂(measureOrbitAverage T μ n)‖ ≤ 2 * ‖g‖ / n := by
-  have hC : (fun x ↦ g (T x)) = ⇑(g.comp ⟨T, hT⟩) := rfl
-  rw [hC, integral_measureOrbitAverage hT.measurable μ (g.comp ⟨T, hT⟩),
-    integral_measureOrbitAverage hT.measurable μ g, ← mul_sub, norm_mul]
+  have hC : (fun x ↦ g (T x)) = ⇑(g.compContinuous ⟨T, hT⟩) := rfl
+  rw [hC, integral_measureOrbitAverage_bounded hT.measurable μ (g.compContinuous ⟨T, hT⟩),
+    integral_measureOrbitAverage_bounded hT.measurable μ g, ← mul_sub, norm_mul]
   let F (j : ℕ) := ∫ x, g (T^[j] x) ∂(μ : Measure X)
   have hF (j : ℕ) : ‖F j‖ ≤ ‖g‖ := by
     simpa only [probReal_univ, mul_one] using (norm_integral_le_of_norm_le_const
       (μ := (μ : Measure X))
       (Eventually.of_forall fun x ↦ g.norm_coe_le_norm (T^[j] x)))
-  have htel : (∑ j ∈ Finset.range n, ∫ x, (g.comp ⟨T, hT⟩) (T^[j] x) ∂(μ : Measure X)) -
-      (∑ j ∈ Finset.range n, F j) = F n - F 0 := by
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ← Function.iterate_succ_apply']
-    change (∑ j ∈ Finset.range n, F (j + 1)) - ∑ j ∈ Finset.range n, F j = F n - F 0
+  have hshift :
+      (∑ j ∈ Finset.range n, ∫ x, (g.compContinuous ⟨T, hT⟩) (T^[j] x) ∂(μ : Measure X)) =
+        ∑ j ∈ Finset.range n, F (j + 1) := by
+    simp only [BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mk,
+      ← Function.iterate_succ_apply', F]
+  have htel : (∑ j ∈ Finset.range n, F (j + 1)) - (∑ j ∈ Finset.range n, F j) = F n - F 0 := by
     rw [← Finset.sum_sub_distrib, Finset.sum_range_sub]
-  change ‖(n : ℝ)⁻¹‖ *
-      ‖(∑ j ∈ Finset.range n, ∫ x, (g.comp ⟨T, hT⟩) (T^[j] x) ∂(μ : Measure X)) -
-        (∑ j ∈ Finset.range n, F j)‖ ≤ _
-  rw [htel, Real.norm_eq_abs, abs_of_nonneg (by positivity), div_eq_mul_inv, mul_comm (2 * ‖g‖)]
+  have hsum :
+      (∑ j ∈ Finset.range n, ∫ x, g (T^[j] x) ∂(μ : Measure X)) = ∑ j ∈ Finset.range n, F j :=
+    rfl
+  rw [hshift, hsum, htel, Real.norm_eq_abs, abs_of_nonneg (by positivity), div_eq_mul_inv,
+    mul_comm (2 * ‖g‖)]
   exact mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (by linarith [hF n, hF 0]))
     (by positivity)
 
@@ -109,6 +134,31 @@ theorem mem_invariantProbabilities_of_mapClusterPt_measureOrbitAverage [HasOuter
     (tendsto_const_div_atTop_nhds_zero_nat (2 * ‖g‖)).comp (tendsto_add_atTop_nat 1)
   exact (squeeze_zero_norm (fun n ↦ norm_integral_comp_sub_integral_measureOrbitAverage_le
     hT (μ n) g (n + 1)) h0).mono_left hF
+
+end Topological
+
+section Compact
+
+variable [TopologicalSpace X] [CompactSpace X] [BorelSpace X] {T : X → X}
+
+/-- Integration against an orbit average is the ordinary average of integrals along its orbit. -/
+theorem integral_measureOrbitAverage (hT : Measurable T) (μ : ProbabilityMeasure X)
+    (g : C(X, ℝ)) (n : ℕ) :
+    ∫ x, g x ∂(measureOrbitAverage T μ n) =
+      (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, ∫ x, g (T^[j] x) ∂(μ : Measure X) :=
+  integral_measureOrbitAverage_bounded hT μ (BoundedContinuousFunction.mkOfCompact g) n
+
+/-- The integral of the length-`n` Birkhoff sum equals `n` times the mean of the potential
+under the length-`n` orbit average. -/
+theorem integral_birkhoffSum_eq_mul_integral_orbitAverage {φ : X → ℝ} (hT : Continuous T)
+    (hφ : Continuous φ) (σ : ProbabilityMeasure X) {n : ℕ} (hn : 0 < n) :
+    (∫ x, birkhoffSum T φ n x ∂(σ : Measure X)) =
+      n * ∫ x, φ x ∂(measureOrbitAverage T (σ : Measure X) n) := by
+  let f : C(X, ℝ) := ⟨φ, hφ⟩
+  have h := integral_measureOrbitAverage hT.measurable σ f n
+  simp only [f, ContinuousMap.coe_mk] at h
+  rw [h, ← mul_assoc, mul_inv_cancel₀ (by exact_mod_cast hn.ne'), one_mul]
+  exact integral_finsetSum _ fun j _ ↦ (hφ.comp (hT.iterate j)).integrable_of_compactSpace
 
 end Compact
 

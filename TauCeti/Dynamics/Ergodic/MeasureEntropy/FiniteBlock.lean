@@ -32,8 +32,7 @@ omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 private theorem monotone_labelEntropy_iteratedPartitionLabel (T : X → X) (a : X → ι) :
     Monotone fun n ↦ labelEntropy μ (iteratedPartitionLabel T a n) := by
   intro n m hnm
-  change labelEntropy μ (iteratedPartitionLabel T a n) ≤
-    labelEntropy μ (iteratedPartitionLabel T a m)
+  dsimp only
   rw [← toReal_countablePartitionEntropy, ← toReal_countablePartitionEntropy]
   apply ENNReal.toReal_mono (countablePartitionEntropy_ne_top _ _)
   rw [iteratedPartitionLabel_eq_comp_of_le T a hnm]
@@ -49,14 +48,12 @@ private theorem labelEntropy_iteratedPartitionLabel_add_le (hT : Measurable T)
   have h₁ := measurable_iteratedPartitionLabel hT ha j
   have h₂ := measurable_iteratedPartitionLabel hT ha q
   have hh := countablePartitionEntropy_pair_le_add (μ := μ) h₁ (h₂.comp (hT.iterate j))
-  change countablePartitionEntropy μ
-    (fun x ↦ (iteratedPartitionLabel T a j x, iteratedPartitionLabel T a q (T^[j] x))) ≤ _ at hh
+  simp only [Function.comp_apply] at hh
   rw [← countablePartitionEntropy_iteratedPartitionLabel_add] at hh
   have hcomp : countablePartitionEntropy μ (iteratedPartitionLabel T a q ∘ T^[j]) =
       countablePartitionEntropy (μ.map (T^[j])) (iteratedPartitionLabel T a q) :=
     (countablePartitionEntropy_comp_of_measurePreserving
       ⟨hT.iterate j, rfl⟩ h₂)
-  change _ ≤ _ + countablePartitionEntropy μ (iteratedPartitionLabel T a q ∘ T^[j]) at hh
   rw [hcomp] at hh
   have hr := ENNReal.toReal_mono (ENNReal.add_ne_top.2
     ⟨countablePartitionEntropy_ne_top _ _, countablePartitionEntropy_ne_top _ _⟩) hh
@@ -77,6 +74,7 @@ theorem mul_labelEntropy_iteratedPartitionLabel_le_sum (hT : Measurable T)
       g (j + q) - g j ≤ labelEntropy (μ.map (T^[j])) (iteratedPartitionLabel T a q) := by
     have hj' := (Finset.mem_range.1 hj).le
     apply sub_le_iff_le_add.2
+    -- Expand the term at the shifted index and retain the term at the original index.
     change labelEntropy μ (iteratedPartitionLabel T a (min (j + q) n)) ≤ _
     have hG : g j = labelEntropy μ (iteratedPartitionLabel T a j) := by
       dsimp only [g]
@@ -140,7 +138,7 @@ theorem sum_labelEntropy_map_iterate_le_mul_labelEntropy_measureOrbitAverage (hT
       exact measure_ne_top _ _
   have hJ (i : ι) := Real.concaveOn_negMulLog.le_map_sum (t := Finset.range n)
     (w := fun _ ↦ (n : ℝ)⁻¹) (p := u i) (fun _ _ ↦ inv_nonneg.2 hn'.le) hw
-    (fun j _ ↦ show u i j ∈ Ici 0 from measureReal_nonneg)
+    (fun _ _ ↦ mem_Ici.2 measureReal_nonneg)
   have hm (i : ι) : (∑ j ∈ Finset.range n, Real.negMulLog (u i j)) ≤
       n * Real.negMulLog ((measureOrbitAverage T μ n).real (a ⁻¹' {i})) := by
     rw [mul_comm (n : ℝ)]

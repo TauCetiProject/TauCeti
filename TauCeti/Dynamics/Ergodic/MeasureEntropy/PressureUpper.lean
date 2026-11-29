@@ -8,14 +8,13 @@ module
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FiniteBlock
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.WeakConvergence
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.InformationTheory.PartitionEntropy.Finite
+import TauCeti.InformationTheory.LabelEntropy.Gibbs
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.SmallPartition
 
 /-!
@@ -34,97 +33,9 @@ and the finite-block entropy estimate control the normalized pressure sums.
 public section
 
 open Dynamics ExpGrowth Filter Function MeasureTheory Set
-open scoped ENNReal NNReal Topology Uniformity
+open scoped ENNReal Topology Uniformity
 
 namespace TauCeti
-
-section Gibbs
-
-variable {X ι : Type*} [MeasurableSpace X] [MeasurableSingletonClass X] [Fintype ι]
-  [MeasurableSpace ι] [MeasurableSingletonClass ι]
-
-omit [MeasurableSingletonClass X] in
-private theorem labelEntropy_sum_smul_dirac_of_injective {J : Type*} [Fintype J]
-    (p : J → ℝ≥0) {y : J → X} {a : X → ι} (ha : Measurable a)
-    (hy : Injective (a ∘ y)) :
-    labelEntropy (∑ j, p j • Measure.dirac (y j)) a =
-      ∑ j, Real.negMulLog (p j : ℝ) := by
-  classical
-  let f := a ∘ y
-  let σ := ∑ j, p j • Measure.dirac (y j)
-  have hmeas (i : ι) : MeasurableSet (a ⁻¹' {i}) := ha (measurableSet_singleton i)
-  have hmass (i : ι) :
-      σ (a ⁻¹' {i}) = ∑ j, if f j = i then (p j : ℝ≥0∞) else 0 := by
-    dsimp only [σ]
-    rw [sum_apply]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [smul_apply, Measure.dirac_apply' _ (hmeas i)]
-    by_cases hj : a (y j) = i <;> simp [f, indicator, hj]
-  have hhit (j : J) : σ.real (a ⁻¹' {f j}) = p j := by
-    rw [measureReal_def, hmass]
-    have he : (∑ k, if f k = f j then (p k : ℝ≥0∞) else 0) = p j := by
-      rw [Finset.sum_eq_single j]
-      · simp
-      · exact fun k _ hk ↦ ite_eq_right (fun h ↦ hk (hy h))
-      · simp
-    rw [he, ENNReal.coe_toReal]
-  have hmiss (i : ι) (hi : i ∉ Finset.univ.image f) :
-      Real.negMulLog (σ.real (a ⁻¹' {i})) = 0 := by
-    have h0 (j : J) : f j ≠ i := fun hj ↦ hi (Finset.mem_image.2 ⟨j, Finset.mem_univ _, hj⟩)
-    simp only [measureReal_def, hmass, h0, ite_false, Finset.sum_const_zero,
-      ENNReal.toReal_zero, Real.negMulLog_zero]
-  rw [labelEntropy_def, ← Finset.sum_subset (Finset.subset_univ (Finset.univ.image f))
-    (fun i _ hi ↦ hmiss i hi), Finset.sum_image (fun x _ y _ hxy ↦ hy hxy)]
-  exact Finset.sum_congr rfl fun j _ ↦ congrArg Real.negMulLog (hhit j)
-
-private noncomputable def gibbsFinsetWeight (s : Finset X) (W : X → ℝ) (x : s) : ℝ≥0 :=
-  ⟨Real.exp (W x) / ∑ y ∈ s, Real.exp (W y), by positivity⟩
-
-omit [MeasurableSpace X] [MeasurableSingletonClass X] in
-private theorem sum_gibbsFinsetWeight {s : Finset X} (hs : s.Nonempty) (W : X → ℝ) :
-    ∑ x, gibbsFinsetWeight s W x = 1 := by
-  have hZ : 0 < ∑ x ∈ s, Real.exp (W x) := Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
-  apply NNReal.coe_injective
-  simp only [NNReal.coe_sum, NNReal.coe_one]
-  change (∑ x : s, Real.exp (W x) / ∑ y ∈ s, Real.exp (W y)) = 1
-  rw [← Finset.sum_div, Finset.sum_coe_sort s (fun x ↦ Real.exp (W x)), div_self hZ.ne']
-
-private noncomputable def gibbsFinsetProbability
-    (s : Finset X) (hs : s.Nonempty) (W : X → ℝ) : ProbabilityMeasure X :=
-  ⟨∑ x : s, gibbsFinsetWeight s W x • Measure.dirac (x : X),
-    isProbabilityMeasure_sum_smul_dirac (sum_gibbsFinsetWeight hs W) Subtype.val⟩
-
-private theorem labelEntropy_add_integral_gibbsFinsetProbability
-    {s : Finset X} (hs : s.Nonempty) {a : X → ι} (ha : Measurable a)
-    (hinj : Set.InjOn a s) (W : X → ℝ) :
-    labelEntropy (gibbsFinsetProbability s hs W : Measure X) a +
-      (∫ x, W x ∂(gibbsFinsetProbability s hs W : Measure X)) =
-        Real.log (∑ x ∈ s, Real.exp (W x)) := by
-  let Z := ∑ x ∈ s, Real.exp (W x)
-  have hZ : 0 < Z := Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
-  let p := gibbsFinsetWeight s W
-  have hp : ∑ x, p x = 1 := sum_gibbsFinsetWeight hs W
-  let σ : Measure X := ∑ x : s, p x • Measure.dirac (x : X)
-  change labelEntropy σ a + (∫ x, W x ∂σ) = Real.log Z
-  have hE : ∫ x, W x ∂σ = ∑ x : s, (p x : ℝ) * W x := by
-    dsimp only [σ]
-    rw [← Measure.sum_fintype]
-    simpa only [tsum_fintype, smul_eq_mul, ENNReal.coe_toReal, ← ENNReal.smul_def] using
-      (integral_sum_dirac (x := fun z : s ↦ (z : X)) (c := fun z : s ↦ (p z : ℝ≥0∞))
-        (f := W) (fun _ ↦ ENNReal.coe_ne_top))
-  have hj : Injective (a ∘ (Subtype.val : s → X)) := fun x y hxy ↦
-    Subtype.ext (hinj x.property y.property hxy)
-  rw [hE, labelEntropy_sum_smul_dirac_of_injective p ha hj, ← Finset.sum_add_distrib]
-  have hid (x : s) : Real.negMulLog (p x : ℝ) + (p x : ℝ) * W x =
-      (p x : ℝ) * Real.log Z := by
-    change -(Real.exp (W x) / Z) * Real.log (Real.exp (W x) / Z) +
-      (Real.exp (W x) / Z) * W x = (Real.exp (W x) / Z) * Real.log Z
-    rw [Real.log_div (Real.exp_ne_zero _) hZ.ne', Real.log_exp]
-    ring
-  simp_rw [hid]
-  rw [← Finset.sum_mul, ← NNReal.coe_sum, hp, NNReal.coe_one, one_mul]
-
-end Gibbs
 
 private theorem le_measureEntropy_add_of_forall_block {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [IsProbabilityMeasure μ] {T : X → X} {m : ℕ} {a : X → Fin m}
@@ -200,20 +111,10 @@ private theorem injOn_iteratedPartitionLabel_of_small
       Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
         (by simp) (by simpa only [mem_preimage, mem_singleton_iff] using he.symm)
     exact hU (hdist.trans_lt (ha _))
-  exact Set.disjoint_left.1 (hs.2 hx hy hne)
-    (show y ∈ (dynEntourage T U n).inv.ball x from hxy')
-    (show y ∈ (dynEntourage T U n).inv.ball y from hyy)
-
-private theorem integral_birkhoffSum_eq_mul_integral_orbitAverage (hT : Continuous T)
-    (hφ : Continuous φ) (σ : ProbabilityMeasure X) {n : ℕ} (hn : 0 < n) :
-    (∫ x, birkhoffSum T φ n x ∂(σ : Measure X)) =
-      n * ∫ x, φ x ∂(measureOrbitAverage T (σ : Measure X) n) := by
-  let f : C(X, ℝ) := ⟨φ, hφ⟩
-  have h := integral_measureOrbitAverage hT.measurable σ f n
-  change (∫ x, φ x ∂(measureOrbitAverage T (σ : Measure X) n)) =
-    (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, ∫ x, φ (T^[j] x) ∂(σ : Measure X) at h
-  rw [h, ← mul_assoc, mul_inv_cancel₀ (by exact_mod_cast hn.ne'), one_mul]
-  exact integral_finsetSum _ fun j _ ↦ (hφ.comp (hT.iterate j)).integrable_of_compactSpace
+  -- In the ball of the inverse relation, membership is the original ordered pair.
+  have hxyBall : y ∈ (dynEntourage T U n).inv.ball x := hxy'
+  have hyyBall : y ∈ (dynEntourage T U n).inv.ball y := hyy
+  exact Set.disjoint_left.1 (hs.2 hx hy hne) hxyBall hyyBall
 
 private theorem normalized_log_weight_le_block (hT : Continuous T) (hφ : Continuous φ)
     {m n q : ℕ} (hn : 0 < n) (hq : 0 < q) {a : X → Fin m} (ha : Measurable a)
@@ -232,11 +133,13 @@ private theorem normalized_log_weight_le_block (hT : Continuous T) (hφ : Contin
   have hB := mul_labelEntropy_iteratedPartitionLabel_le_measureOrbitAverage (μ := (σ : Measure X))
     hT.measurable ha hn q
   rw [Fintype.card_fin] at hB
+  -- Name the orbit-average law in the block estimate and the target.
   change (_ : ℝ) ≤ n * labelEntropy ν (iteratedPartitionLabel T a q) + _ at hB
   have hq' : (0 : ℝ) < q := by exact_mod_cast hq
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hW : r * n ≤ labelEntropy (σ : Measure X) (iteratedPartitionLabel T a n) +
       n * ∫ x, φ x ∂ν := hw.trans_eq (hG.symm.trans (congrArg (_ + ·) hI))
+  -- Use the local law `ν` in both terms of the normalized estimate.
   change r ≤ labelEntropy ν (iteratedPartitionLabel T a q) / q +
     (∫ x, φ x ∂ν) + (q : ℝ) * Real.log m / n
   have h : 0 < (n : ℝ) * q := mul_pos hn' hq'
@@ -271,7 +174,7 @@ private theorem pressure_of_weighted_nets_le_of_weak_limit {r : ℝ}
     (ν : Measure X).exists_partition_diam_lt_null_frontier hε
   let L := comap νs (𝓝 ν) ⊓ F
   have hL : L.NeBot := by
-    change (comap νs (𝓝 ν) ⊓ F).NeBot
+    dsimp only [L]
     rw [← Filter.map_neBot_iff (f := νs), Filter.push_pull']
     exact hν
   have hLF : L ≤ F := inf_le_right
@@ -324,8 +227,8 @@ private theorem exists_invariantProbability_of_lt_netPressureEntourage
   choose s hs h using hex
   let F := atTop ⊓ 𝓟 {n | good n}
   have hF : F.NeBot := frequently_iff_neBot.1 hgood
-  have hgoodF : ∀ᶠ n in F, good n :=
-    (show F ≤ 𝓟 {n | good n} from inf_le_right) (mem_principal_self _)
+  have hFgood : F ≤ 𝓟 {n | good n} := inf_le_right
+  have hgoodF : ∀ᶠ n in F, good n := hFgood (mem_principal_self _)
   let σ n := gibbsFinsetProbability (s n) (hs n) (birkhoffSum T φ (n + 1))
   let νs (n : ℕ) : ProbabilityMeasure X :=
     ⟨measureOrbitAverage T (σ n : Measure X) (n + 1),
