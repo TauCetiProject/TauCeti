@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
@@ -27,6 +27,9 @@ This is the chart-level estimate needed when transferring vector-valued variatio
 interval-integral estimate
 `eNorm_sub_le_lintegral_derivWithin_Icc_of_contDiffOn_Icc` and the chain rule for `mfderivWithin`.
 
+The pairwise bound develops the local metric comparison in
+`eventually_enorm_apply_extChartAt_sub_le`. It uses the ball displacement estimate, which comes
+from the path-length comparison `enorm_sub_le_mul_pathELength`.
 The interval-integral estimate and the local-coordinate differential argument follow the
 corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lean`.
 
@@ -41,6 +44,10 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   estimate for continuous linear maps.
 * `TauCeti.Manifold.edist_le_mul_riemannianEDist`: a `C¹` map whose differential stretches tangent
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
+* `TauCeti.Manifold.norm_sub_le_mul_dist_of_mem_ball`: a uniform differential bound on a ball
+  controls distances from its center.
+* `TauCeti.Manifold.exists_lipschitzOnWith_extChartAt`: any two points in a sufficiently small
+  chart ball have coordinate distance bounded by a constant times their ambient distance.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -256,6 +263,58 @@ theorem eventually_enorm_apply_extChartAt_sub_le [IsRiemannianManifold I M]
 
 end LocalComparison
 
+section Ball
+
+open Metric
+
+variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+
+attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
+  normedSpaceTangentSpaceVectorSpace
+
+/-- **Lipschitz bound from the centre of a ball.** A map `f` into a real normed space which is
+`C¹` on the open ball `B(p, r)` and whose differential at points of the ball stretches tangent
+vectors by at most `K` satisfies `‖f x - f p‖ ≤ K d(p, x)` on the ball.
+
+Adapted from Giada Franz's verified `ForTauCeti` formalization. The path bound uses
+`TauCeti.Manifold.enorm_sub_le_mul_pathELength`. -/
+theorem norm_sub_le_mul_dist_of_mem_ball {f : M → F} {p x : M} {r K : ℝ}
+    (hf : ContMDiffOn I 𝓘(ℝ, F) 1 f (ball p r)) (hK0 : 0 ≤ K)
+    (hK : ∀ y ∈ ball p r, ∀ v : TangentSpace I y, ‖mvfderiv I f y v‖ ≤ K * ‖v‖)
+    (hx : x ∈ ball p r) : ‖f x - f p‖ ≤ K * dist p x := by
+  have key : ∀ s, dist p x < s → s < r → ‖f x - f p‖ ≤ K * s := by
+    intro s hs hsr
+    obtain ⟨γ, hγ0, hγ1, hγ, hlen⟩ :=
+      TauCeti.IsRiemannianManifold.exists_pathELength_lt_of_dist_lt I hs
+    have hball : ∀ t ∈ Icc (0 : ℝ) 1, γ t ∈ ball p r := fun t ht ↦
+      ball_subset_ball hsr.le (mem_ball_of_pathELength_lt hγ hγ0 hlen ht)
+    have hfγ : ∀ t ∈ Icc (0 : ℝ) 1, ContMDiffAt I 𝓘(ℝ, F) 1 f (γ t) := fun t ht ↦
+      hf.contMDiffAt (isOpen_ball.mem_nhds (hball t ht))
+    have h := enorm_sub_le_mul_pathELength zero_le_one (hγ.mdifferentiableOn one_ne_zero)
+      (fun t ht ↦ (hfγ t ht).comp_contMDiffWithinAt t (hγ t ht))
+      (fun t ht ↦ (hfγ t ht).mdifferentiableAt one_ne_zero) (C := NNReal.mk K hK0) (fun t ht ↦ by
+        -- Compare real norms: the canonical identification from the tangent space of `F`
+        -- preserves them, so `mvfderiv` and `mfderiv` give definitionally equal bounds.
+        simpa only [← ofReal_norm, ENNReal.ofReal_mul hK0,
+          ENNReal.ofReal_eq_coe_nnreal hK0] using! ENNReal.ofReal_le_ofReal (hK _ (hball t ht) _))
+    rw [hγ0, hγ1] at h
+    have h' : ‖f x - f p‖ₑ ≤ ENNReal.ofReal (K * s) := by
+      refine h.trans ?_
+      simpa only [ENNReal.ofReal_mul hK0, ENNReal.ofReal_eq_coe_nnreal hK0] using
+        mul_le_mul_right hlen.le (ENNReal.ofReal K)
+    rw [← ofReal_norm] at h'
+    exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hK0 (dist_nonneg.trans hs.le))).1 h'
+  have hlim : Tendsto (fun s : ℝ ↦ K * s) (𝓝[>] (dist p x)) (𝓝 (K * dist p x)) :=
+    ((continuous_const_mul K).tendsto _).mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim ?_
+  have hxr : dist p x < r := by rwa [dist_comm, ← mem_ball]
+  filter_upwards [Ioo_mem_nhdsGT hxr]
+    with s hs
+  exact key s hs.1 hs.2
+
+end Ball
+
 section Centre
 
 variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
@@ -287,6 +346,38 @@ theorem exists_eventually_dist_le_mul_dist_extChartAt (x : M) :
   refine ⟨C, hC.mono fun y hy ↦ ?_⟩
   rw [← IsRiemannianManifold.out (I := I)] at hy
   simpa [edist_dist, ENNReal.toReal_mul] using ENNReal.toReal_mono (by finiteness) hy
+
+/-- An extended chart is Lipschitz on a metric ball around its center. This gives a
+pairwise version of `exists_eventually_dist_extChartAt_le_mul_dist` for comparing the local
+coordinate and Riemannian distances. -/
+theorem exists_lipschitzOnWith_extChartAt (x : M) :
+    ∃ r > 0, ∃ C : ℝ≥0, LipschitzOnWith C (extChartAt I x) (Metric.ball x r) := by
+  obtain ⟨K, hK, hbound⟩ := eventually_norm_mfderiv_extChartAt_lt I x
+  have hchart := (isOpen_extChartAt_source (I := I) x).mem_nhds (mem_extChartAt_source (I := I) x)
+  obtain ⟨c, hc, hsub⟩ := Metric.mem_nhds_iff.1 (inter_mem hchart hbound)
+  refine ⟨c / 4, by positivity, ⟨K, hK.le⟩, LipschitzOnWith.of_dist_le_mul ?_⟩
+  intro y hy z hz
+  have hxy : dist x y < c / 4 := by simpa only [Metric.mem_ball, dist_comm] using hy
+  have hyz : z ∈ Metric.ball y (c / 2) := by
+    have hz' : dist z x < c / 4 := hz
+    exact (dist_triangle z x y).trans_lt (by linarith)
+  have hball : Metric.ball y (c / 2) ⊆ Metric.ball x c := by
+    intro w hw
+    have hw' : dist w y < c / 2 := hw
+    have hxy' : dist y x = dist x y := dist_comm _ _
+    exact (dist_triangle w y x).trans_lt (by linarith)
+  have hd : ContMDiffOn I 𝓘(ℝ, E) 1 (extChartAt I x) (Metric.ball y (c / 2)) :=
+    (contMDiffOn_extChartAt (I := I) (x := x)).mono (fun w hw ↦ by
+      rw [← extChartAt_source I]
+      exact (hsub (hball hw)).1)
+  have hdiff (w : M) (hw : w ∈ Metric.ball y (c / 2)) (v : TangentSpace I w) :
+      ‖mvfderiv I (extChartAt I x) w v‖ ≤ K * ‖v‖ :=
+    (ContinuousLinearMap.le_opNorm _ _).trans
+      (mul_le_mul_of_nonneg_right (hsub (hball hw)).2.le (norm_nonneg _))
+  -- The Lipschitz constant was packaged as a nonnegative real; use its real value here.
+  change dist (extChartAt I x y) (extChartAt I x z) ≤ K * dist y z
+  simpa only [dist_eq_norm, norm_sub_rev] using
+    norm_sub_le_mul_dist_of_mem_ball hd hK.le hdiff hyz
 
 end Centre
 

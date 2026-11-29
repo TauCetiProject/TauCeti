@@ -54,7 +54,7 @@ bound `C` on `log log b`. Ranks are stored by their exponents; the cyclotomic to
   /-- The tower exponent is at most `32 log x`. -/
   tower_le : (22 * e : ℝ) ≤ 32 * log x
   /-- The large cutoff is a multiple of the tower order times the second cutoff. -/
-  level_mul_dvd_b : P.q₁ (22 * e) * x₁ ∣ b
+  q₁_mul_x₁_dvd_b : P.q₁ (22 * e) * x₁ ∣ b
   /-- The lower bound on the iterated logarithm of the large cutoff. -/
   le_log_log : C ≤ log (log b)
   /-- The logarithm of the large cutoff is small relative to the first cutoff. -/
@@ -99,7 +99,7 @@ without any rounding error. -/
 theorem natCast_mul_div (D : AdmissibleScale P C x) :
     ((x * D.b / D.x₁ : ℕ) : ℝ) = (x : ℝ) * D.b / D.x₁ := by
   have hd : D.x₁ ∣ x * D.b :=
-    ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.level_mul_dvd_b).trans (dvd_mul_left _ _)
+    ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.q₁_mul_x₁_dvd_b).trans (dvd_mul_left _ _)
   rw [Nat.cast_div_charZero hd, Nat.cast_mul]
 
 /-- Both cutoff weights lie in `[x^k, b]` for `k < 10^6`, and are divisible by the order of
@@ -108,7 +108,7 @@ theorem dvd_and_cutoffWeight_mem_Icc (D : AdmissibleScale P C x) (large : Prop)
     [Decidable large] {k : ℕ} (hk : k < 10 ^ 6) :
     let κ := if large then D.b else x * D.b / D.x₁
     P.q₁ (22 * D.e) ∣ κ ∧ κ ∈ Set.Icc (x ^ k) D.b := by
-  have h := OneSidedBound.dvd_and_cutoffWeight_mem_Icc large D.x_le_x₁ D.level_mul_dvd_b
+  have h := OneSidedBound.dvd_and_cutoffWeight_mem_Icc large D.x_le_x₁ D.q₁_mul_x₁_dvd_b
   have h₁ := (Nat.pow_le_pow_right D.x_pos hk).trans D.first_pow_le
   have h₂ := (Nat.pow_le_pow_right D.x₁_pos hk).trans D.second_pow_le
   have hlo : x ^ k ≤ x * D.b / D.x₁ := (cutoffWeight_mem_Icc D.x_pos h₁ h₂).1

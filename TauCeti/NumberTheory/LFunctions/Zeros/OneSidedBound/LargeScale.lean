@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleScale
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DigitBox
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Scales
@@ -21,8 +22,12 @@ can be used in the rounding theorem without changing the rank. The digit box for
 sparse places must fit in that tower, with a cardinality budget paid by the same rounded
 cutoff.
 
+`Parameters.eventually_exists_admissible_sparse_labels` supplies the marked labels at
+these cutoffs and ranks using `Parameters.exists_large_sparse_place_labels`.
+
 The choices are those of `New.eventually_exists_data_of_isAdmissibleData` in
-`grh/src/New/Reduction/Data/Existence.lean` in [lsernau/grh-lean][short-proof].
+`grh/src/New/Reduction/Data/Existence.lean` in [lsernau/grh-lean][short-proof]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Reduction/Data/Existence.lean
 -/
@@ -104,11 +109,46 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
       le_two_mul_sqrt := by exact_mod_cast hm'.le
       pow_five_le := hr.1.2, le_three_mul_pow_five := hr'.le
       tower_le := by exact_mod_cast hlog
-      level_mul_dvd_b := hb.1.1
+      q₁_mul_x₁_dvd_b := hb.1.1
       le_log_log := hC, log_pow_le := h100
       first_pow_le := hxx₁, second_pow_le := hx₁b, log_second_pow_le := hlogpow }
   exact ⟨D, H, hm, hr, hm', hr', horder,
     by simpa only [q₂_def] using hq₂, by simpa only [l₀_def] using hsparse,
     hex, hb, hlogx₁, hlogb, hlogb', hH, hfit, hcard⟩
+
+/-- For `0 < ε < 1 / 100`, at each sufficiently large integer `x` the least dyadic and
+ternary ranks and the rounded cutoffs give an admissible scale and a family of units
+modulo its cyclotomic order whose reductions modulo `P.q₀` are `-1`. The family is sparse
+up to the product of the source rank and row step, and its cardinality times `log b`
+covers the tower degree. The search modulus and the cutoffs use the same tower exponent.
+See `New.Parameters.exists_isSparse_of_ranks` in [lsernau/grh-lean][short-proof]
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem eventually_exists_admissible_sparse_labels (P : Parameters) (C : ℝ) {ε : ℝ}
+    (hε : 0 < ε) (hε' : ε < 1 / 100) :
+    ∀ᶠ x : ℕ in atTop, ∃ (D : AdmissibleScale P C x) (S : Finset (ZMod (P.q₁ (22 * D.e)))ˣ),
+      let m : ℕ := 2 ^ D.e
+      let r : ℕ := 3 ^ D.e'
+      let s := 22 * D.e
+      IsLeast {u : ℕ | (∃ i : ℕ, u = 2 ^ i) ∧ √(x : ℝ) ≤ u} m ∧
+        IsLeast {u : ℕ | (∃ i : ℕ, u = 3 ^ i) ∧ x ^ 5 ≤ u} r ∧
+        (2 : ℝ) ^ D.e < 2 * √(x : ℝ) ∧ r < 3 * x ^ 5 ∧ P.q₁ s ≤ x ^ 12 ∧
+        P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) ∧
+        D.x₁ = ⌊exp ((x : ℝ) ^ (ε / 6))⌋₊ ∧
+        IsLeast {j : ℕ | P.q₁ s * D.x₁ ∣ j ∧ exp ((x : ℝ) ^ ε) < (j : ℝ)} D.b ∧
+        (x : ℝ) ^ (ε / 6) - 1 ≤ log D.x₁ ∧
+        (x : ℝ) ^ ε ≤ log D.b ∧ log D.b ≤ (x : ℝ) ^ ε + 1 ∧
+        P.IsSparse s ((r + 1 - m) * (5 * r)) S ∧
+        (∀ σ ∈ S, ZMod.unitsMap (P.q₀_dvd_q₁ s) σ = -1) ∧
+        (towerDeg s : ℝ) ≤ (S.card : ℝ) * log D.b := by
+  obtain ⟨_, _, hscales⟩ := P.eventually_exists_admissible_ranks_and_scales C hε hε'
+  filter_upwards [hscales] with x hx
+  obtain ⟨D, H, hm, hr, hm', hr', hq₁, hq₂, hcutoff, hx₁, hleast, hlogx₁, hlogb, hlogb',
+    _, hfit, hbudget⟩ := hx
+  obtain ⟨S, hcard, hSparse, hclass⟩ := P.exists_large_sparse_place_labels hfit hcutoff
+  have hmcast : (2 : ℝ) ^ D.e < 2 * √(x : ℝ) := by
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using hm'
+  have hsize := hbudget.trans (mul_le_mul_of_nonneg_right hcard (Real.log_natCast_nonneg D.b))
+  exact ⟨D, S, hm, hr, hmcast, hr', hq₁, hq₂, hx₁, hleast, hlogx₁, hlogb, hlogb',
+    hSparse, hclass, hsize⟩
 
 end TauCeti.OneSidedBound.Parameters
