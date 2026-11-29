@@ -11,7 +11,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Invariant probabilities of continuous flows
@@ -25,10 +27,10 @@ this way.
 
 public section
 
-open Filter Function MeasureTheory Set intervalIntegral
+open Filter Function MeasureTheory Set TauCeti intervalIntegral
 open scoped ENNReal
 
-namespace TauCeti
+namespace Flow
 
 section Invariant
 
@@ -79,14 +81,9 @@ theorem measurableVAdd₂_toAddAction_flow :
     @MeasurableVAdd₂ ℝ X ϕ.toAddAction.toVAdd inferInstance inferInstance :=
   @MeasurableVAdd₂.mk ℝ X ϕ.toAddAction.toVAdd _ _ ϕ.cont'.measurable
 
-private theorem isProbabilityMeasure_volume_restrict_Ioc_zero_one :
-    IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) :=
-  ⟨by simp [Real.volume_Ioc]⟩
-
 /-- Average the pushforwards of a probability under the time maps over the unit interval. -/
-noncomputable def flowAverage (ν : ProbabilityMeasure X) : ProbabilityMeasure X := by
-  let _ := isProbabilityMeasure_volume_restrict_Ioc_zero_one
-  exact ⟨((volume.restrict (Ioc (0 : ℝ) 1)).prod (ν : Measure X)).map
+noncomputable def flowAverage (ν : ProbabilityMeasure X) : ProbabilityMeasure X :=
+  ⟨((volume.restrict (Ioc (0 : ℝ) 1)).prod (ν : Measure X)).map
       (Function.uncurry ϕ.toFun),
     (Measure.isProbabilityMeasure_map_iff ϕ.cont'.measurable.aemeasurable).2 inferInstance⟩
 
@@ -103,7 +100,6 @@ variable [CompactSpace X]
 private theorem integrable_comp_flow_prod (F : C(X, ℝ)) (ν : ProbabilityMeasure X) :
     Integrable (fun z : ℝ × X ↦ F (ϕ z.1 z.2))
       ((volume.restrict (Ioc (0 : ℝ) 1)).prod (ν : Measure X)) := by
-  let _ := isProbabilityMeasure_volume_restrict_Ioc_zero_one
   exact (integrable_const ‖F‖).mono' (F.continuous.comp ϕ.cont').aestronglyMeasurable
     (Eventually.of_forall fun z ↦ F.norm_coe_le_norm _)
 
@@ -137,12 +133,6 @@ theorem continuous_flowAverage : Continuous (flowAverage ϕ) := by
   exact ProbabilityMeasure.continuous_integral_continuousMap
     (⟨_, hF⟩ : C(X, ℝ))
 
-omit [CompactSpace X] in
-private theorem integral_comp_flow_eq_of_measurePreserving (F : C(X, ℝ))
-    {ν : ProbabilityMeasure X} {t : ℝ} (h : MeasurePreserving (ϕ t) ν ν) :
-    (∫ x, F (ϕ t x) ∂(ν : Measure X)) = ∫ x, F x ∂(ν : Measure X) := by
-  rw [← integral_map h.measurable.aemeasurable F.continuous.aestronglyMeasurable, h.map_eq]
-
 variable [HasOuterApproxClosed X]
 
 /-- Averaging a time-one invariant probability gives a probability invariant under the whole
@@ -165,26 +155,25 @@ theorem flowAverage_mem_flowInvariantProbabilities {ν : ProbabilityMeasure X}
   have hper : Periodic g 1 := by
     intro s
     simp only [g, ϕ.map_add]
-    exact integral_comp_flow_eq_of_measurePreserving ϕ
-      (F'.comp ⟨ϕ s, ϕ.continuous_toFun s⟩) (mem_invariantProbabilities.1 hν)
+    exact (mem_invariantProbabilities.1 hν).hasLaw.integral_comp
+      (F'.continuous.comp (ϕ.continuous_toFun s)).aestronglyMeasurable
   have hcomp (s : ℝ) : (∫ x, G (ϕ s x) ∂(ν : Measure X)) = g (s + t) := by
     simp only [G, F', g, ContinuousMap.comp_apply, ContinuousMap.coe_mk, add_comm s t, ϕ.map_add]
   simp_rw [hcomp, integral_comp_add_right, zero_add, add_comm (1 : ℝ) t]
   simpa only [zero_add] using hper.intervalIntegral_add_eq t 0
 
+omit [CompactSpace X] [HasOuterApproxClosed X] in
 /-- A probability already invariant under the flow is unchanged by flow averaging. -/
 theorem flowAverage_eq_self_of_mem {ν : ProbabilityMeasure X}
     (hν : ν ∈ flowInvariantProbabilities ϕ) : flowAverage ϕ ν = ν := by
   apply ProbabilityMeasure.toMeasure_injective
-  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun F ↦ ?_
-  let F' : C(X, ℝ) := ⟨F, F.continuous⟩
-  -- Apply the integration identity to the continuous map underlying the test function.
-  change (∫ x, F' x ∂(flowAverage ϕ ν : Measure X)) = ∫ x, F' x ∂(ν : Measure X)
-  rw [integral_flowAverage_eq_intervalIntegral]
-  have hF (t : ℝ) := integral_comp_flow_eq_of_measurePreserving ϕ F'
-    (mem_flowInvariantProbabilities.1 hν t)
-  simp_rw [hF]
-  simp
+  ext s hs
+  rw [coe_flowAverage, Measure.map_apply ϕ.cont'.measurable hs,
+    Measure.prod_apply (ϕ.cont'.measurable hs)]
+  have happly (t : ℝ) :
+      (ν : Measure X) (Prod.mk t ⁻¹' (uncurry ϕ.toFun ⁻¹' s)) = (ν : Measure X) s :=
+    (mem_flowInvariantProbabilities.1 hν t).measure_preimage hs.nullMeasurableSet
+  simp only [happly, lintegral_const, measure_univ, mul_one]
 
 /-- The flow averaging map takes the time-one invariant probabilities onto the flow-invariant
 probabilities. -/
@@ -206,4 +195,4 @@ theorem flowInvariantProbabilities_nonempty [T2Space X] [Nonempty X] :
 
 end RealFlow
 
-end TauCeti
+end Flow

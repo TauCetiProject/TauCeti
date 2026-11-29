@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.FlowInvariantProbabilities
+public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import Mathlib.Algebra.Group.Action.TypeTags
@@ -24,7 +24,7 @@ public section
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace Flow
 
 variable {τ X : Type*} [TopologicalSpace τ] [AddMonoid τ] [TopologicalSpace X]
   [MeasurableSpace X] [BorelSpace X] (ϕ : Flow τ X)
@@ -85,4 +85,4 @@ theorem extremePoints_flowInvariantProbabilities :
   · rintro ⟨ν, h, rfl⟩
     exact (mem_extremePoints_flowInvariantProbabilities_iff ϕ ν).2 h
 
-end TauCeti
+end Flow
