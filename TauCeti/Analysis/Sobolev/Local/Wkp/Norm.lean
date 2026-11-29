@@ -104,8 +104,8 @@ theorem exists_wkp_norm_le_eLpNormWkp {k : ℕ} {u : ℂ → ℝ} (hu : eLpNormW
     -- The first gradient is the first weak derivative read through the inverse Riesz map.
     have hR : eLpNormWkp p Ω n (fun z => InnerProductSpace.toDualSymmL (D z)) ≤
         eLpNormWkp p Ω n D :=
-      eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.opNorm_le_bound _ zero_le_one
-        fun q => by simp)
+      ContinuousLinearMap.eLpNormWkp_comp_le_of_norm_le_one _
+        (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun q => by simp)
     obtain ⟨G, hG0, hG, hGp, hGs⟩ :=
       exists_iteratedGradient_chain_of_eLpNormWkp_ne_top n 0 _ (ne_top_of_le_ne_top hDn hR)
     have h0 : HasWeakFDerivOn volume Ω u (fun z => innerSL ℝ (G 0 z)) := by

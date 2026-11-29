@@ -462,8 +462,8 @@ theorem eLpNormWkp_const_smul [OpensMeasurableSpace E] [CompleteSpace F] (c : �
       rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
 
 /-- A continuous linear map of norm at most one does not increase the `W^{k,p}` norm. -/
-theorem eLpNormWkp_clm_comp_le_of_norm_le_one [OpensMeasurableSpace E] [CompleteSpace G]
-    (A : F →L[ℝ] G) (hA : ‖A‖ ≤ 1) :
+theorem _root_.ContinuousLinearMap.eLpNormWkp_comp_le_of_norm_le_one [OpensMeasurableSpace E]
+    [CompleteSpace G] (A : F →L[ℝ] G) (hA : ‖A‖ ≤ 1) :
     eLpNormWkp p U k (fun z => A (f z)) ≤ eLpNormWkp p U k f :=
   A.eLpNormWkp_comp_le.trans (mul_le_of_le_one_left zero_le (by
     rw [← ofReal_norm]
@@ -480,8 +480,10 @@ theorem eLpNormWkp_prodMk_le [OpensMeasurableSpace E] [CompleteSpace F] [Complet
     simp
   rw [h]
   exact (eLpNormWkp_add_le hp).trans (add_le_add
-    (eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inl_le_one ℝ F G))
-    (eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inr_le_one ℝ F G)))
+    ((ContinuousLinearMap.inl ℝ F G).eLpNormWkp_comp_le_of_norm_le_one
+      (ContinuousLinearMap.norm_inl_le_one ℝ F G))
+    ((ContinuousLinearMap.inr ℝ F G).eLpNormWkp_comp_le_of_norm_le_one
+      (ContinuousLinearMap.norm_inr_le_one ℝ F G)))
 
 /-- Evaluating a field of linear maps at a vector `v` with `‖v‖ ≤ 1` does not increase the
 `W^{k,p}` norm. -/
@@ -489,7 +491,7 @@ theorem eLpNormWkp_apply_le_of_norm_le_one [OpensMeasurableSpace E] {E' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace F]
     (f : E → E' →L[ℝ] F) {v : E'} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p U k (fun z => f z v) ≤ eLpNormWkp p U k f :=
-  eLpNormWkp_clm_comp_le_of_norm_le_one (ContinuousLinearMap.apply ℝ F v)
+  (ContinuousLinearMap.apply ℝ F v).eLpNormWkp_comp_le_of_norm_le_one
     (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A => by
       simpa using (A.le_opNorm v).trans (mul_le_of_le_one_right (norm_nonneg A) hv))
 

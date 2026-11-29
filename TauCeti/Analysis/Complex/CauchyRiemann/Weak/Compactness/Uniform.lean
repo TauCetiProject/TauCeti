@@ -200,8 +200,8 @@ private theorem exists_eLpNormWkp_graph_le [CompleteSpace V] {p : ℝ≥0∞} (h
     funext z; simp
   rw [h, ENNReal.coe_add, ENNReal.coe_add, ENNReal.coe_toNNReal hG₀, add_assoc]
   exact add_le_add le_rfl ((eLpNormWkp_add_le hp).trans (add_le_add le_rfl
-    ((eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inr_le_one ℝ ℂ V)).trans
-      (hR n))))
+    (((ContinuousLinearMap.inr ℝ ℂ V).eLpNormWkp_comp_le_of_norm_le_one
+      (ContinuousLinearMap.norm_inr_le_one ℝ ℂ V)).trans (hR n))))
 
 /-- **The frozen coefficients along a family of graphs.** For `W₁` with compact closure in `W`,
 `B` and `X`, one constant `C` bounds `‖g (z, u z)‖_{W^{m+1,p}(W₁)}` for every `g : ℂ × V → G` of

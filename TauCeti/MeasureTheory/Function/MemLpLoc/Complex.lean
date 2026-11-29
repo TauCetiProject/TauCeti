@@ -14,9 +14,10 @@ import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
 # Planar inverse-norm local `Lᵖ` criteria
 
 On the complex plane `ℂ`, the inverse norm `z ↦ ‖z‖⁻¹` lies in `TauCeti.MemLpLoc p U` on any
-neighbourhood `U` of the origin if and only if `p < 2` (`TauCeti.memLpLoc_norm_inv_iff`), and the
-two components `z ↦ z.re / ‖z‖ ^ 2` and `z ↦ z.im / ‖z‖ ^ 2` of the gradient of `log ‖z‖` lie in
-`TauCeti.MemLpLoc p U` if and only if `p < 2` (`TauCeti.memLpLoc_re_div_and_im_div_iff`).
+neighbourhood `U` of the origin if and only if `p < 2`
+(`TauCeti.memLpLoc_complex_norm_inv_iff_lt_two`), and the two components `z ↦ z.re / ‖z‖ ^ 2` and
+`z ↦ z.im / ‖z‖ ^ 2` of the gradient of `log ‖z‖` lie in `TauCeti.MemLpLoc p U` if and only if
+`p < 2` (`TauCeti.memLpLoc_re_div_and_im_div_iff`).
 -/
 
 public section
@@ -30,7 +31,7 @@ variable {p : ℝ≥0∞} {U : Set ℂ}
 
 /-- Planar specialization of `TauCeti.memLpLoc_norm_inv_iff_lt_finrank`: `‖z‖⁻¹` is locally `Lᵖ`
 near the origin in `ℂ` if and only if `p < 2`. -/
-theorem memLpLoc_norm_inv_iff (hU : U ∈ 𝓝 0) :
+theorem memLpLoc_complex_norm_inv_iff_lt_two (hU : U ∈ 𝓝 0) :
     MemLpLoc p U (fun z : ℂ => ‖z‖⁻¹) ↔ p < 2 := by
   simpa [Complex.finrank_real_complex] using memLpLoc_norm_inv_iff_lt_finrank (p := p) hU
 
@@ -39,7 +40,7 @@ theorem memLpLoc_norm_inv_iff (hU : U ∈ 𝓝 0) :
 theorem memLpLoc_re_div_and_im_div_iff (hU : U ∈ 𝓝 0) :
     (MemLpLoc p U (fun z : ℂ => z.re / ‖z‖ ^ 2) ∧ MemLpLoc p U fun z : ℂ => z.im / ‖z‖ ^ 2) ↔
       p < 2 := by
-  rw [← memLpLoc_norm_inv_iff hU]
+  rw [← memLpLoc_complex_norm_inv_iff_lt_two hU]
   have hdiv (a : ℝ) (z : ℂ) (hz : |a| ≤ ‖z‖) :
       ‖a / ‖z‖ ^ 2‖ ≤ ‖‖z‖⁻¹‖ := by
     rcases eq_or_ne z 0 with rfl | hz0
