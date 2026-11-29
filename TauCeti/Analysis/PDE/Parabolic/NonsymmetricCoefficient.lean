@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.InteriorRegularity
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Antisymmetric
 import TauCeti.Topology.Instances.Matrix
 
@@ -31,8 +30,8 @@ symmetric, when `a - aₛ` is Lipschitz on `Ω`:
   `V` whose closure is compact and contained in `Ω`, `u ∈ L²(t₀, t₁; H²(V))`
   (`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_of_lipschitzOnWith`).
 
-Both hypotheses hold for `a` Lipschitz on `Ω`, the setting of the roadmap, and for `a` symmetric,
-when `a - aₛ = 0`; in the symmetric case these are the statements
+Both hypotheses hold for `a` Lipschitz on `Ω`, and for `a` symmetric, when `a - aₛ = 0`; in the
+symmetric case these are the statements
 `TauCeti.PDE.exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm` and
 `TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_of_isSymm`. As there, no regularity of `∂Ω`, no
 boundedness of `Ω` and no sign condition on `c` is needed.
@@ -45,14 +44,16 @@ The second energy estimate, which gives `∂ₜu ∈ L²(t₀, t₁; L²(Ω))`, 
 for `K` with Lipschitz entries and bounded row divergence `gᵢ = ∑ⱼ ∂ⱼ Kᵢⱼ`,
 `∫ K ∇u · ∇v = ∫ ⟪g, ∇u⟫ v` on `H¹(Ω) × H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg`).
 Rademacher's theorem gives `g` almost everywhere, and the Lipschitz constant `L` of `K` bounds it
-by `n² L`. So `u` is a weak solution of the equation with the symmetric principal coefficient `aₛ`,
-which is uniformly elliptic with the same constants, the bounded drift `b + g` and the same `c`,
-and the theorems for symmetric coefficients apply to it.
+by `n² L`. So `u` is a weak solution of the equation with the symmetric principal coefficient
+`aₛ`, which is uniformly elliptic with the same constants, the bounded drift `b + g` and the same
+`c` (`TauCeti.PDE.exists_energyFormH1_eq_coefficientSymmetricPart`), and the theorems for
+symmetric coefficients apply to it.
 
 ## References
 
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., §7.1.3, Theorem 5, stated there for
-  smooth time-independent coefficients, symmetric or not, and a smooth boundary.
+  smooth, time-independent, symmetric coefficients and a smooth boundary; this file removes the
+  symmetry assumption.
 -/
 
 public section
@@ -72,85 +73,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
   {c : EuclideanSpace ℝ ι → ℝ}
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
-
-omit [mu.IsAddHaarMeasure] in
-/-- The row divergence `gᵢ = ∑ⱼ ∂ⱼ Kᵢⱼ` of a matrix field whose entries are `L`-Lipschitz on `Ω` is
-measurable and bounded on `Ω` by `n² L`. -/
-private theorem exists_rowDivergence {K : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {L : ℝ≥0}
-    (hK : ∀ i j, LipschitzOnWith L (fun x => K x i j) Omega) :
-    ∃ g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι, AEStronglyMeasurable g (mu.restrict Omega) ∧
-      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖g x‖ ≤ Fintype.card ι ^ 2 * L) ∧
-      ∀ x i, g x i = ∑ j, fderiv ℝ (fun y => K y i j) x (EuclideanSpace.single j 1) := by
-  refine ⟨fun x => (EuclideanSpace.equiv ι ℝ).symm fun i =>
-      ∑ j, fderiv ℝ (fun y => K y i j) x (EuclideanSpace.single j 1),
-    ((EuclideanSpace.equiv ι ℝ).symm.continuous.measurable.comp
-      (measurable_pi_iff.2 fun i => Finset.measurable_fun_sum _ fun j _ =>
-        measurable_fderiv_apply_const ℝ _ _)).aestronglyMeasurable, fun x hx => ?_,
-    fun x i => by simp⟩
-  -- Each partial derivative is bounded by the Lipschitz constant.
-  have hentry : ∀ i j, ‖fderiv ℝ (fun y => K y i j) x (EuclideanSpace.single j 1)‖ ≤ L :=
-    fun i j => ((fderiv ℝ (fun y => K y i j) x).le_opNorm _).trans <| by
-      simpa using norm_fderiv_le_of_lipschitzOn ℝ (Omega.isOpen.mem_nhds hx) (hK i j)
-  refine (PiLp.norm_le_sum_norm _).trans ?_
-  calc ∑ i, ‖((EuclideanSpace.equiv ι ℝ).symm fun i =>
-        ∑ j, fderiv ℝ (fun y => K y i j) x (EuclideanSpace.single j 1)) i‖
-      ≤ ∑ _i : ι, ∑ _j : ι, (L : ℝ) := Finset.sum_le_sum fun i _ => by
-        calc _ = ‖∑ j, fderiv ℝ (fun y => K y i j) x (EuclideanSpace.single j 1)‖ := by simp
-          _ ≤ _ := (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => hentry i j)
-    _ = Fintype.card ι ^ 2 * L := by
-        simp [Finset.sum_const, Finset.card_univ, sq, mul_assoc]
-
-/-- **The antisymmetric part of the principal coefficient is a bounded drift.** If the
-antisymmetric part `a - aₛ` of `a` is Lipschitz on `Ω`, there is a measurable field `g`, bounded on
-`Ω`, such that on `H¹(Ω) × H¹₀(Ω)` the energy form of `(a, b, c)` is that of `(aₛ, b + g, c)`, with
-`aₛ = (a + aᵀ) / 2` the symmetric part of `a`. The field `g` is the row divergence of `a - aₛ`. -/
-private theorem exists_energyFormH1_eq_coefficientSymmetricPart
-    (hS : AEStronglyMeasurable (fun x => coefficientSymmetricPart (a x)) (mu.restrict Omega))
-    (hell : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) {L : ℝ≥0}
-    (hL : LipschitzOnWith L (fun x => matrixBilinearForm (a x - coefficientSymmetricPart (a x)))
-      Omega)
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) :
-    ∃ g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι, AEStronglyMeasurable g (mu.restrict Omega) ∧
-      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖g x‖ ≤ Fintype.card ι ^ 2 * L) ∧
-      ∀ (u : W1p mu Omega 2) (v : W1p0 mu Omega 2),
-        energyFormH1 a b c u (v : W1p mu Omega 2) =
-          energyFormH1 (fun x => coefficientSymmetricPart (a x)) (b + g) c u
-            (v : W1p mu Omega 2) := by
-  set S : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x => coefficientSymmetricPart (a x)
-  set K : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x => a x - S x
-  -- The entries of `K = a - aₛ` are `L`-Lipschitz on `Ω`, since an entry of a matrix is bounded by
-  -- the norm of its bilinear form.
-  have hKij : ∀ i j, LipschitzOnWith L (fun x => K x i j) Omega := fun i j => by
-    have hentry : ∀ M : Matrix ι ι ℝ, |M i j| ≤ ‖matrixBilinearForm M‖ := fun M => by
-      have h := (matrixBilinearForm M).le_opNorm₂ (EuclideanSpace.single i 1)
-        (EuclideanSpace.single j 1)
-      rw [matrixBilinearForm_apply] at h
-      simpa [dotProduct, Matrix.mulVec, Pi.single_apply] using h
-    refine LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_
-    have hxy := hL.dist_le_mul x hx y hy
-    rw [dist_eq_norm, ← matrixBilinearForm_sub] at hxy
-    rw [Real.dist_eq, ← Matrix.sub_apply]
-    exact (hentry (K x - K y)).trans hxy
-  obtain ⟨g, hgm, hgb, hgi⟩ := exists_rowDivergence (mu := mu) hKij
-  have hKb : ∀ x ∈ Omega, ‖matrixBilinearForm (K x)‖ ≤ Lam + Lam := fun x hx => by
-    rw [matrixBilinearForm_sub]
-    exact (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm (S x))).trans
-      (add_le_add (hell.opNorm_matrixBilinearForm_le hx)
-        (hell.coefficientSymmetricPart.opNorm_matrixBilinearForm_le hx))
-  have hcoeff : MemLp (fun x => energyIntegrand (S x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
-    memLp_energyIntegrand_of_bounds hell.upper_nonneg hS hb hc
-      (fun x hx => hell.coefficientSymmetricPart.upper_bound hx) hb_bound hc_bound
-  refine ⟨g, hgm, hgb, fun u v => ?_⟩
-  have haSK : a = S + K := funext fun x => by simp [K]
-  rw [haSK]
-  exact energyFormH1_add_eq_of_transpose_eq_neg hcoeff
-    (fun i j _ _ => ⟨L, Omega, self_mem_nhdsWithin, hKij i j⟩)
-    (fun x _ => transpose_sub_coefficientSymmetricPart_eq_neg (a x))
-    (ae_of_all _ fun x i => hgi x i) hKb
-    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hgb) u v
 
 /-- **Time regularity for the parabolic Dirichlet problem with a nonsymmetric principal
 coefficient** (Evans, §7.1.3, Theorem 5). Let the coefficients of
