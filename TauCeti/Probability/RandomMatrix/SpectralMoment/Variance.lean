@@ -291,8 +291,8 @@ theorem tendsto_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix_probab
   have hmean := tendsto_integral_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix
     hindep hξzero (fun n ij hij ↦ (hξp n ij hij).mono_exponent hle)
     (fun n i hi ↦ (hηp n i hi).mono_exponent hle)
-    (fun n ij hij ↦ (hξp n ij hij).integral_norm_pow_le_sqrt (hξ n ij hij))
-    (fun n i hi ↦ (hηp n i hi).integral_norm_pow_le_sqrt (hη n i hi))
+    (fun n ij hij ↦ (hξp n ij hij).integral_norm_pow_le_sqrt (hξ n ij hij) prob_le_one)
+    (fun n i hi ↦ (hηp n i hi).integral_norm_pow_le_sqrt (hη n i hi) prob_le_one)
   have hfluc := tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_mean_probability
     hindep hξzero hξp hηp hξ hη (half_pos hε)
   simpa only [sub_zero] using tendsto_measure_abs_sub_ge_of_tendsto_integral hmean hε hfluc
@@ -328,8 +328,8 @@ theorem tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_semicircleReal_pro
     (s := s) hindep hξzero
     (fun n ij hij ↦ (hξp n ij hij).mono_exponent hle)
     (fun n i hi ↦ (hηp n i hi).mono_exponent hle)
-    (fun n ij hij ↦ (hξp n ij hij).integral_norm_pow_le_sqrt (hξ n ij hij))
-    (fun n i hi ↦ (hηp n i hi).integral_norm_pow_le_sqrt (hη n i hi)) hξsq
+    (fun n ij hij ↦ (hξp n ij hij).integral_norm_pow_le_sqrt (hξ n ij hij) prob_le_one)
+    (fun n i hi ↦ (hηp n i hi).integral_norm_pow_le_sqrt (hη n i hi) prob_le_one) hξsq
   have hfluc := tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_mean_probability
     hindep hξzero hξp hηp hξ hη (half_pos hε)
   exact tendsto_measure_abs_sub_ge_of_tendsto_integral hmean hε hfluc
