@@ -27,13 +27,13 @@ The statements are in terms of `⌈r⁻¹⌉₊`; no separate name is given to t
 
 ## Main results
 
-* `Rat.one_div_ceil_inv_le`: `1 / ⌈r⁻¹⌉₊ ≤ r` for `r > 0`.
-* `Rat.sub_one_div_ceil_inv_eq`: `r - 1 / c = (m c - n) / (n c)`.
-* `Rat.num_mul_ceil_inv_sub_den_eq_emod`: `m c - n = (-n) % m`.
-* `Rat.num_sub_one_div_ceil_inv_lt`: the numerator of `r - 1 / c` is less than the numerator of
+* `Rat.one_div_natCeil_inv_le`: `1 / ⌈r⁻¹⌉₊ ≤ r` for `r > 0`.
+* `Rat.sub_one_div_natCeil_inv_eq`: `r - 1 / c = (m c - n) / (n c)`.
+* `Rat.num_mul_natCeil_inv_sub_den_eq_emod`: `m c - n = (-n) % m`.
+* `Rat.num_sub_one_div_natCeil_inv_lt`: the numerator of `r - 1 / c` is less than the numerator of
   `r`.
-* `Rat.ceil_inv_lt_ceil_inv_sub`: for `r ≤ 1` with nonzero remainder, the next greedy denominator
-  exceeds `c`.
+* `Rat.natCeil_inv_lt_natCeil_inv_sub`: for `r ≤ 1` with nonzero remainder, the next greedy
+  denominator exceeds `c`.
 
 ## References
 
@@ -49,7 +49,7 @@ variable {r : ℚ}
 
 /-- For `r > 0`, the integer `m c - n`, with `r = m / n` in lowest terms and `c = ⌈r⁻¹⌉₊`, lies in
 `[0, m)`. -/
-theorem num_mul_ceil_inv_sub_den_mem_Ico (hr : 0 < r) :
+theorem num_mul_natCeil_inv_sub_den_mem_Ico (hr : 0 < r) :
     r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den ∈ Set.Ico 0 r.num := by
   have hnum : (0 : ℚ) < r.num := by exact_mod_cast Rat.num_pos.2 hr
   have hinv : r⁻¹ = (r.den : ℚ) / r.num := by
@@ -73,14 +73,14 @@ theorem num_mul_ceil_inv_sub_den_mem_Ico (hr : 0 < r) :
     exact_mod_cast this
 
 /-- The greedy unit fraction does not exceed `r`: `1 / ⌈r⁻¹⌉₊ ≤ r` for `r > 0`. -/
-theorem one_div_ceil_inv_le (hr : 0 < r) : 1 / (⌈r⁻¹⌉₊ : ℚ) ≤ r := by
+theorem one_div_natCeil_inv_le (hr : 0 < r) : 1 / (⌈r⁻¹⌉₊ : ℚ) ≤ r := by
   have hc : (0 : ℚ) < ⌈r⁻¹⌉₊ := Nat.cast_pos.2 (Nat.ceil_pos.2 (inv_pos.2 hr))
   rw [one_div_le hc hr, one_div]
   exact Nat.le_ceil r⁻¹
 
 /-- **The greedy remainder.** For `r = m / n > 0` in lowest terms and `c = ⌈r⁻¹⌉₊`,
 `r - 1 / c = (m c - n) / (n c)`. -/
-theorem sub_one_div_ceil_inv_eq (hr : 0 < r) :
+theorem sub_one_div_natCeil_inv_eq (hr : 0 < r) :
     r - 1 / (⌈r⁻¹⌉₊ : ℚ) =
       ((r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den : ℤ) : ℚ) / ((r.den : ℚ) * ⌈r⁻¹⌉₊) := by
   have hd : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.2 r.den_ne_zero
@@ -89,16 +89,16 @@ theorem sub_one_div_ceil_inv_eq (hr : 0 < r) :
   field_simp
 
 /-- The numerator `m c - n` of the greedy remainder is the residue of `-n` modulo `m`. -/
-theorem num_mul_ceil_inv_sub_den_eq_emod (hr : 0 < r) :
+theorem num_mul_natCeil_inv_sub_den_eq_emod (hr : 0 < r) :
     r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den = (-(r.den : ℤ)) % r.num := by
-  obtain ⟨h0, h1⟩ := num_mul_ceil_inv_sub_den_mem_Ico hr
+  obtain ⟨h0, h1⟩ := num_mul_natCeil_inv_sub_den_mem_Ico hr
   rw [← Int.emod_eq_of_lt h0 h1, sub_eq_neg_add, Int.add_mul_emod_self_left]
 
 /-- **The greedy step decreases the numerator.** For `r > 0`, the numerator of
 `r - 1 / ⌈r⁻¹⌉₊` is less than the numerator of `r`. -/
-theorem num_sub_one_div_ceil_inv_lt (hr : 0 < r) :
+theorem num_sub_one_div_natCeil_inv_lt (hr : 0 < r) :
     (r - 1 / (⌈r⁻¹⌉₊ : ℚ)).num < r.num := by
-  obtain ⟨h0, h1⟩ := num_mul_ceil_inv_sub_den_mem_Ico hr
+  obtain ⟨h0, h1⟩ := num_mul_natCeil_inv_sub_den_mem_Ico hr
   have hb : ((r.den : ℤ) * (⌈r⁻¹⌉₊ : ℤ)) ≠ 0 :=
     mul_ne_zero (Int.natCast_ne_zero.2 r.den_ne_zero)
       (Int.natCast_ne_zero.2 (Nat.ceil_pos.2 (inv_pos.2 hr)).ne')
@@ -106,7 +106,7 @@ theorem num_sub_one_div_ceil_inv_lt (hr : 0 < r) :
   rw [Rat.divInt_eq_div] at hdvd
   have hx : r - 1 / (⌈r⁻¹⌉₊ : ℚ) =
       ((r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den : ℤ) : ℚ) / (((r.den : ℤ) * (⌈r⁻¹⌉₊ : ℤ) : ℤ) : ℚ) := by
-    rw [sub_one_div_ceil_inv_eq hr]
+    rw [sub_one_div_natCeil_inv_eq hr]
     push_cast
     rfl
   rcases h0.eq_or_lt with h0 | h0
@@ -116,17 +116,16 @@ theorem num_sub_one_div_ceil_inv_lt (hr : 0 < r) :
     exact (Int.le_of_dvd h0 hdvd).trans_lt h1
 
 /-- The greedy remainder is nonnegative. -/
-theorem sub_one_div_ceil_inv_nonneg (hr : 0 < r) : 0 ≤ r - 1 / (⌈r⁻¹⌉₊ : ℚ) :=
-  sub_nonneg.2 (one_div_ceil_inv_le hr)
+theorem sub_one_div_natCeil_inv_nonneg (hr : 0 < r) : 0 ≤ r - 1 / (⌈r⁻¹⌉₊ : ℚ) :=
+  sub_nonneg.2 (one_div_natCeil_inv_le hr)
 
 /-- For `r > 0`, the greedy denominator `⌈r⁻¹⌉₊` is at least `2` exactly when `r < 1`. -/
-theorem two_le_ceil_inv_iff (hr : 0 < r) : 2 ≤ ⌈r⁻¹⌉₊ ↔ r < 1 := by
+theorem two_le_natCeil_inv_iff (hr : 0 < r) : 2 ≤ ⌈r⁻¹⌉₊ ↔ r < 1 := by
   rw [Nat.succ_le_iff, Nat.lt_ceil, Nat.cast_one, one_lt_inv₀ hr]
 
 /-- **The greedy denominators increase.** If `r ≤ 1` and the greedy remainder
-`r - 1 / ⌈r⁻¹⌉₊` is positive, then its greedy denominator exceeds that of `r`: with
-`c = ⌈r⁻¹⌉₊ ≥ 2`, the remainder is less than `1 / (c (c - 1))`. -/
-theorem ceil_inv_lt_ceil_inv_sub (hr1 : r ≤ 1) (h : 0 < r - 1 / (⌈r⁻¹⌉₊ : ℚ)) :
+`r - 1 / ⌈r⁻¹⌉₊` is positive, then its greedy denominator exceeds that of `r`. -/
+theorem natCeil_inv_lt_natCeil_inv_sub (hr1 : r ≤ 1) (h : 0 < r - 1 / (⌈r⁻¹⌉₊ : ℚ)) :
     ⌈r⁻¹⌉₊ < ⌈(r - 1 / (⌈r⁻¹⌉₊ : ℚ))⁻¹⌉₊ := by
   have hr : 0 < r := by
     by_contra hr0
@@ -137,8 +136,9 @@ theorem ceil_inv_lt_ceil_inv_sub (hr1 : r ≤ 1) (h : 0 < r - 1 / (⌈r⁻¹⌉�
     refine lt_of_le_of_ne hr1 fun h1 ↦ ?_
     rw [h1, inv_one, Nat.ceil_one, Nat.cast_one, div_one, sub_self] at h
     exact lt_irrefl _ h
+  -- With `c = ⌈r⁻¹⌉₊ ≥ 2`, the remainder is less than `1 / (c (c - 1))`, and `c ≤ c (c - 1)`.
   set c := ⌈r⁻¹⌉₊
-  have hc2 : (2 : ℚ) ≤ c := by exact_mod_cast (two_le_ceil_inv_iff hr).2 hlt1
+  have hc2 : (2 : ℚ) ≤ c := by exact_mod_cast (two_le_natCeil_inv_iff hr).2 hlt1
   have hcr : (c : ℚ) - 1 < r⁻¹ := by
     have := Nat.ceil_lt_add_one (inv_nonneg.2 hr.le)
     linarith
@@ -171,10 +171,17 @@ example : ⌈((5 : ℚ) / 31)⁻¹⌉₊ = 7 ∧ (5 : ℚ) / 31 - 1 / 7 = 4 / 21
 
 /-- For `r = 2 / (2 k + 1)` the greedy denominator is `k + 1` and the remainder is the unit
 fraction `1 / ((k + 1) (2 k + 1))`. -/
-example (k : ℕ) : (2 : ℚ) / (2 * k + 1) - 1 / (k + 1) = 1 / ((k + 1) * (2 * k + 1)) := by
+example (k : ℕ) : ⌈((2 : ℚ) / (2 * k + 1))⁻¹⌉₊ = k + 1 ∧
+    (2 : ℚ) / (2 * k + 1) - 1 / (k + 1) = 1 / ((k + 1) * (2 * k + 1)) := by
   have h1 : (2 : ℚ) * k + 1 ≠ 0 := by positivity
   have h2 : (k : ℚ) + 1 ≠ 0 := by positivity
-  field_simp
-  ring
+  refine ⟨?_, by field_simp; ring⟩
+  rw [Nat.ceil_eq_iff (Nat.succ_ne_zero k), inv_div]
+  push_cast
+  constructor
+  · rw [lt_div_iff₀ two_pos]
+    linarith
+  · rw [div_le_iff₀ two_pos]
+    linarith
 
 end Rat
