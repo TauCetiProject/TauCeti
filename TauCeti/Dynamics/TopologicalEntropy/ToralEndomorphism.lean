@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.AddCircle
+public import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.TopologicalEntropy.AdditiveBowen
-import Mathlib.Analysis.Normed.Group.Constructions
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -30,12 +29,6 @@ open Dynamics ExpGrowth Filter MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal Function SetRel
 
 variable {ι : Type*} [Fintype ι]
-
-private theorem norm_coe_unitAddTorus_lt {x : ι → ℝ} {r : ℝ} (h : ‖x‖ < r) :
-    ‖fun i ↦ (x i : UnitAddCircle)‖ < r := by
-  have hr := (norm_nonneg x).trans_lt h
-  refine (pi_norm_lt_iff hr).2 fun i ↦ ?_
-  exact QuotientAddGroup.norm_mk_le_norm.trans_lt ((pi_norm_lt_iff hr).1 h i)
 
 variable (A : Matrix ι ι ℤ)
 
@@ -63,12 +56,12 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
     iterate_map_zero (toralEndomorphism A).toAddMonoidHom k
   have hnorm {x : ι → ℝ} (hx : x ∈ B) (k : ℕ) (hk : k < n) : ‖L^[k] x‖ < r := by
     have h := mem_ball_dynEntourage.1 hx k hk
-    change dist (L^[k] x) (L^[k] 0) < r at h
+    simp only [SetRel.mem_ball, mem_ofPred_eq] at h
     rwa [hL k, dist_zero_right] at h
   have hBC : B ⊆ q ⁻¹' C := by
     intro x hx
     refine mem_ball_dynEntourage.2 fun k hk ↦ ?_
-    change dist ((toralEndomorphism A)^[k] (q x)) ((toralEndomorphism A)^[k] 0) < r
+    simp only [SetRel.mem_ball, mem_ofPred_eq]
     rw [← hsem.iterate_right k x, htor k, dist_zero_right]
     exact norm_coe_unitAddTorus_lt (hnorm hx k hk)
   have hBQ : B ⊆ Q := by
@@ -77,7 +70,7 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
     rw [Function.iterate_zero_apply] at h
     have hi := (pi_norm_lt_iff ((norm_nonneg x).trans_lt h)).1 h i
     rw [Real.norm_eq_abs] at hi
-    change -(1 / 2 : ℝ) < x i ∧ x i ≤ -(1 / 2 : ℝ) + 1
+    simp only [mem_Ioc]
     obtain ⟨hlo, hhi⟩ := abs_lt.1 hi
     exact ⟨by linarith, by linarith⟩
   have hQ : MeasurableSet Q := MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc
@@ -86,9 +79,10 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
       (isOpen_lt continuous_dist continuous_const : IsOpen {p : UnitAddTorus ι × UnitAddTorus ι |
         dist p.1 p.2 < r}) n
     exact (h.preimage (continuous_id.prodMk continuous_const)).measurableSet
-  change volume B ≤ volume C
-  rw [← hq.map_eq, Measure.map_apply hq.measurable hC, Measure.restrict_apply' hQ]
-  exact measure_mono (subset_inter hBC hBQ)
+  have hvol : volume B ≤ volume C := by
+    rw [← hq.map_eq, Measure.map_apply hq.measurable hC, Measure.restrict_apply' hQ]
+    exact measure_mono (subset_inter hBC hBQ)
+  exact hvol
 
 /-- The toral spanning number at twice the radius is bounded by reciprocal Lebesgue volume
 of the corresponding small real Bowen ball. -/
@@ -120,8 +114,7 @@ theorem coverEntropy_toralEndomorphism_le_of_expGrowthInf_volume_bowenBall_mulVe
   let b (n : ℕ) := volume ((dynEntourage
     (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
     {p | dist p.1 p.2 < s} n).ball 0)
-  have he : expGrowthSup (fun n ↦ (b n)⁻¹) ≤ h := by
-    change expGrowthSup b⁻¹ ≤ h
+  have he : expGrowthSup b⁻¹ ≤ h := by
     rw [expGrowthSup_inv]
     simpa only [neg_neg] using EReal.neg_le_neg_iff.2 (hV s hs hs')
   refine (expGrowthSup_eventually_monotone ?_).trans he

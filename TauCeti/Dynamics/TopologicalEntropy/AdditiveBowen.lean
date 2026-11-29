@@ -23,10 +23,10 @@ also bounds the cardinality of a spanning set at twice the radius.
 
 public section
 
-namespace TauCeti
-
 open Dynamics ExpGrowth Filter MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal Function SetRel
+
+namespace AddMonoidHom
 
 variable {G : Type*} [SeminormedAddCommGroup G]
 
@@ -38,18 +38,21 @@ theorem dynEntourage_dist_lt_ball_eq_preimage_add (T : G →+ G) (r : ℝ) (n : 
   simp only [mem_preimage, mem_ball_dynEntourage, iterate_map_zero, iterate_map_add,
     iterate_map_neg]
   refine forall₂_congr fun k _ ↦ ?_
-  change dist (T^[k] y) (T^[k] x) < r ↔ dist (-(T^[k] x) + T^[k] y) 0 < r
+  simp only [SetRel.mem_ball, mem_ofPred_eq]
   rw [dist_zero_right, neg_add_eq_sub, ← dist_eq_norm]
 
-section Measure
+end AddMonoidHom
 
+namespace MeasureTheory.Measure
+
+variable {G : Type*} [SeminormedAddCommGroup G]
 variable [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [IsAddLeftInvariant μ]
 
 /-- All Bowen balls of the same radius and horizon have the same measure. -/
 theorem measure_dynEntourage_dist_lt_ball (T : G →+ G) (r : ℝ) (n : ℕ) (x : G) :
     μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball x) =
       μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) := by
-  rw [dynEntourage_dist_lt_ball_eq_preimage_add, measure_preimage_add]
+  rw [T.dynEntourage_dist_lt_ball_eq_preimage_add, measure_preimage_add]
 
 /-- A finite dynamical net packs disjoint equal-measure Bowen balls. -/
 theorem card_mul_measure_dynEntourage_dist_lt_ball_le (T : G →+ G) (hT : Continuous T)
@@ -58,13 +61,12 @@ theorem card_mul_measure_dynEntourage_dist_lt_ball_le (T : G →+ G) (hT : Conti
     (s.card : ℝ≥0∞) * μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) ≤ μ univ := by
   let U : SetRel G G := {p | dist p.1 p.2 < r}
   have hsymm : U.IsSymm := ⟨fun x y h ↦ by
-    change dist y x < r
-    exact (dist_comm y x).trans_lt h⟩
+    simpa only [U, mem_ofPred_eq, dist_comm] using h⟩
   have hi : (dynEntourage T U n).inv = dynEntourage T U n :=
     SetRel.inv_eq_self _
-  change IsDynNetIn T univ U n s at hs
+  have hsU : IsDynNetIn T univ U n s := hs
   have hd : (s : Set G).PairwiseDisjoint fun x ↦ (dynEntourage T U n).ball x := by
-    simpa only [hi] using hs.2
+    simpa only [hi] using hsU.2
   have hm (x : G) : MeasurableSet ((dynEntourage T U n).ball x) := by
     have hU : IsOpen U := isOpen_lt continuous_dist continuous_const
     exact ((isOpen.dynEntourage hT hU n).preimage
@@ -94,16 +96,13 @@ theorem coverMincard_dist_lt_two_mul_toENNReal_le_inv_measure_dynEntourage_ball
       (μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0))⁻¹ := by
   let U : SetRel G G := {p | dist p.1 p.2 < r}
   have hsymm : U.IsSymm := ⟨fun x y h ↦ by
-    change dist y x < r
-    exact (dist_comm y x).trans_lt h⟩
+    simpa only [U, mem_ofPred_eq, dist_comm] using h⟩
   have hrefl : U.IsRefl := ⟨fun x ↦ by
-    change dist x x < r
-    rwa [dist_self]⟩
+    simpa only [U, mem_ofPred_eq, dist_self] using hr⟩
   have hcomp : U ○ U ⊆ {p | dist p.1 p.2 < 2 * r} := by
     rintro ⟨x, z⟩ h
     obtain ⟨y, hxy, hyz⟩ := SetRel.mem_comp.1 h
-    change dist x y < r at hxy
-    change dist y z < r at hyz
+    simp only [U, mem_ofPred_eq] at hxy hyz ⊢
     exact (dist_triangle x y z).trans_lt (by linarith)
   exact (ENat.toENNReal_mono ((coverMincard_antitone T univ n hcomp).trans
     (coverMincard_le_netMaxcard T univ n))).trans
@@ -119,6 +118,4 @@ theorem coverEntropy_le_iSup_expGrowthSup_inv_measure_dynEntourage_ball
   exact iSup₂_mono fun r _ ↦ expGrowthSup_monotone fun n ↦
     netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball μ T hT r n
 
-end Measure
-
-end TauCeti
+end MeasureTheory.Measure
