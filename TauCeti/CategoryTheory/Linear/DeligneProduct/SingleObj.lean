@@ -33,23 +33,32 @@ variable {R A B : Type*} [CommSemiring R] [Ring A] [Ring B] [Algebra R A] [Algeb
 private theorem singleObj_homEquiv_comp {X Y Z : LinearTensor R (SingleObj A) (SingleObj B)}
     (f : X ⟶ Y) (g : Y ⟶ Z) :
     homEquiv X Z (f ≫ g) = (homEquiv Y Z g : A ⊗[R] B) * homEquiv X Y f := by
-  rcases X with ⟨X₁, X₂⟩
-  rcases Y with ⟨Y₁, Y₂⟩
-  rcases Z with ⟨Z₁, Z₂⟩
-  induction f using hom_induction_on with
-  | tmul a b =>
-    induction g using hom_induction_on with
-    | tmul c d =>
-      rw [tmul_comp_tmul, homEquiv_tmul, homEquiv_tmul, homEquiv_tmul]
-      simp only [SingleObj.comp_as_mul, Algebra.TensorProduct.tmul_mul_tmul]
-    | add g g' h h' => simp only [Preadditive.comp_add, map_add, add_mul, h, h']
-  | add f f' h h' => simp only [Preadditive.add_comp, map_add, mul_add, h, h']
+  have h : (compₗ X Y Z : A ⊗[R] B →ₗ[R] A ⊗[R] B →ₗ[R] A ⊗[R] B) =
+      (Algebra.TensorProduct.mul (R := R) (A := A) (B := B)).flip := by
+    apply TensorProduct.ext'
+    intro a b
+    apply TensorProduct.ext'
+    intro c d
+    simp only [compₗ, TensorProduct.map₂_apply_tmul, TensorProduct.map_tmul,
+      Linear.comp_apply, Linear.leftComp_apply, SingleObj.comp_as_mul, LinearMap.flip_apply,
+      Algebra.TensorProduct.mul_apply]
+  -- The tensor algebra's multiplication is defined by this bilinear map.
+  simp only [comp_def, homEquiv, LinearEquiv.refl_apply, h, LinearMap.flip_apply]
+  rfl
 
 private theorem singleObj_homEquiv_id (X : LinearTensor R (SingleObj A) (SingleObj B)) :
     homEquiv X X (𝟙 X) = (1 : A ⊗[R] B) := by
   rcases X with ⟨X₁, X₂⟩
   rw [← tmul_id_id (k := R) X₁ X₂, homEquiv_tmul, SingleObj.id_as_one A X₁,
     SingleObj.id_as_one B X₂, Algebra.TensorProduct.one_def]
+
+private def singleObjEndMulEquiv (P : LinearTensor R (SingleObj A) (SingleObj B)) :
+    End P ≃* (A ⊗[R] B) where
+  toEquiv := End.homEquiv.trans (homEquiv P P).toEquiv
+  map_mul' f g := by
+    simpa only [Equiv.toFun_as_coe, Equiv.trans_apply, LinearEquiv.coe_toEquiv,
+      End.homEquiv_apply, End.mul_asHom] using
+      singleObj_homEquiv_comp g.asHom f.asHom
 
 variable (R A B) in
 /-- The `R`-linear equivalence between the tensor of the one-object categories of `A` and
@@ -63,16 +72,8 @@ noncomputable def singleObjEquiv :
         rw [singleObj_homEquiv_id, SingleObj.id_as_one]
       map_comp f g := by
         rw [SingleObj.comp_as_mul, singleObj_homEquiv_comp] }
-  inverse :=
-    { obj _ := ⟨SingleObj.star A, SingleObj.star B⟩
-      map f := (homEquiv _ _).symm f
-      map_id X := by
-        apply (homEquiv _ _).injective
-        rw [LinearEquiv.apply_symm_apply, singleObj_homEquiv_id, SingleObj.id_as_one]
-      map_comp f g := by
-        apply (homEquiv _ _).injective
-        rw [singleObj_homEquiv_comp]
-        simp only [LinearEquiv.apply_symm_apply, SingleObj.comp_as_mul] }
+  inverse := SingleObj.functor
+    (singleObjEndMulEquiv (R := R) ⟨SingleObj.star A, SingleObj.star B⟩).symm.toMonoidHom
   unitIso := by
     let P : LinearTensor R (SingleObj A) (SingleObj B) := ⟨SingleObj.star A, SingleObj.star B⟩
     have hP (X : LinearTensor R (SingleObj A) (SingleObj B)) : X = P := by
@@ -104,6 +105,30 @@ theorem singleObjEquiv_functor_obj (X : LinearTensor R (SingleObj A) (SingleObj 
 @[simp]
 theorem singleObjEquiv_inverse_obj (X : SingleObj (A ⊗[R] B)) :
     (singleObjEquiv R A B).inverse.obj X = ⟨SingleObj.star A, SingleObj.star B⟩ := (rfl)
+
+/-- At each object, the unit transports to the pair of the two unique objects. -/
+@[simp]
+theorem singleObjEquiv_unitIso_hom_app (X : LinearTensor R (SingleObj A) (SingleObj B)) :
+    (singleObjEquiv R A B).unitIso.hom.app X =
+      eqToHom ((congrArg₂ (LinearTensor.mk (k := R)) (Subsingleton.elim X.fst _)
+        (Subsingleton.elim X.snd _)).trans (singleObjEquiv_inverse_obj _).symm) := (rfl)
+
+/-- At each object, the inverse of the unit transports back from the pair of unique objects. -/
+@[simp]
+theorem singleObjEquiv_unitIso_inv_app (X : LinearTensor R (SingleObj A) (SingleObj B)) :
+    (singleObjEquiv R A B).unitIso.inv.app X =
+      eqToHom (((congrArg₂ (LinearTensor.mk (k := R)) (Subsingleton.elim X.fst _)
+        (Subsingleton.elim X.snd _)).trans (singleObjEquiv_inverse_obj _).symm).symm) := (rfl)
+
+/-- At each object, the counit is transport along the equality of the target objects. -/
+@[simp]
+theorem singleObjEquiv_counitIso_hom_app (X : SingleObj (A ⊗[R] B)) :
+    (singleObjEquiv R A B).counitIso.hom.app X = eqToHom (Subsingleton.elim _ _) := (rfl)
+
+/-- At each object, the inverse of the counit is transport along the reverse equality. -/
+@[simp]
+theorem singleObjEquiv_counitIso_inv_app (X : SingleObj (A ⊗[R] B)) :
+    (singleObjEquiv R A B).counitIso.inv.app X = eqToHom (Subsingleton.elim _ _) := (rfl)
 
 /-- The forward comparison sends a morphism to the underlying element of the tensor product. -/
 theorem singleObjEquiv_functor_map {X Y : LinearTensor R (SingleObj A) (SingleObj B)} (f : X ⟶ Y) :
