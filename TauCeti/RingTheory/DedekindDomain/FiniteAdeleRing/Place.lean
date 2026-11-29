@@ -120,6 +120,39 @@ theorem integralCompletionProj_apply (v : HeightOneSpectrum R) (a : integralAdel
   rw [integralCompletionProj_eq, RingHom.comp_apply, ValuationSubring.subtype_apply,
     coe_integralProj_apply]
 
+variable (K) in
+/-- Integral finite adeles are the product of the integer rings of their completions. -/
+noncomputable def integralAdelesEquivPi :
+    integralAdeles R K ≃+* ∀ v : HeightOneSpectrum R, v.adicCompletionIntegers K where
+  toFun a v := integralProj K v a
+  invFun x := ⟨integralEmbedding x, by
+    rw [← SetLike.mem_coe, ← range_integralEmbedding]
+    exact ⟨x, rfl⟩⟩
+  left_inv a := Subtype.ext (FiniteAdeleRing.ext K fun v ↦ by simp)
+  right_inv x := funext fun v ↦ Subtype.ext (by simp)
+  map_mul' a b := funext fun v ↦ map_mul (integralProj K v) a b
+  map_add' a b := funext fun v ↦ map_add (integralProj K v) a b
+
+/-- The product equivalence reads off integral projections. -/
+@[simp]
+theorem integralAdelesEquivPi_apply (a : integralAdeles R K) (v : HeightOneSpectrum R) :
+    integralAdelesEquivPi K a v = integralProj K v a := by
+  unfold integralAdelesEquivPi
+  rfl
+
+/-- Assembling a family of local integers recovers each prescribed integral projection. -/
+@[simp]
+theorem integralProj_integralAdelesEquivPi_symm
+    (x : ∀ v : HeightOneSpectrum R, v.adicCompletionIntegers K) (v : HeightOneSpectrum R) :
+    integralProj K v ((integralAdelesEquivPi K).symm x) = x v := by
+  rw [← integralAdelesEquivPi_apply, RingEquiv.apply_symm_apply]
+
+/-- Integral adeles are determined by all their integral projections. -/
+@[ext]
+theorem integralAdeles_ext {a b : integralAdeles R K}
+    (h : ∀ v, integralProj K v a = integralProj K v b) : a = b :=
+  (integralAdelesEquivPi K).injective (funext h)
+
 /-! ### Finite adeles supported at one place -/
 
 variable (K) in

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 import Mathlib.Algebra.Star.Pi
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.RingTheory.LocalRing.Basic
@@ -33,7 +34,8 @@ The proof is Gram–Schmidt. A unimodular form represents a unit by a vector wit
 to `1` (`Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`): a row of `b` contains a unit,
 and if no diagonal entry of the two rows involved is a unit, the trace condition produces a vector
 of unit norm in the plane they span. That unit is a norm, so the vector may be scaled to norm `1`,
-and the orthogonal complement is split off by the Schur complement.
+and the orthogonal complement is split off using
+`Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul` from `Matrix/SchurComplement.lean`.
 
 The integral finite adeles of a CM field are not local, but they are a product of local rings and
 of pairs of rings exchanged by the involution, and the statement here is the local case of the
@@ -42,9 +44,7 @@ existence of orthonormal bases of unimodular hermitian forms over them.
 ## Main results
 
 * `Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`: over a local ring with a unit trace,
-  a unimodular hermitian form represents a unit, by a vector with a coordinate equal to `1`.
-* `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul`: a block-diagonal congruence
-  identity leaving the Schur complement; the multiplier is invertible when `kS` is invertible.
+  a hermitian form with a unit entry represents a unit, by a vector with a coordinate equal to `1`.
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one`: over a local ring with a unit trace
   whose conjugation-fixed units are norms, a unimodular hermitian matrix `b` satisfies
   `kᴴ * b * k = 1` for some `k`, which is then invertible.
@@ -81,7 +81,7 @@ theorem IsHermitian.exists_isUnit_star_dotProduct_mulVec [IsLocalRing R]
   classical
   -- the value at a basis vector is a diagonal entry
   have hsingle (j : n) : star (Pi.single j 1 : n → R) ⬝ᵥ b *ᵥ Pi.single j 1 = b j j := by
-    rw [Pi.star_single, star_one, single_one_dotProduct, mulVec_single_one, col_apply]
+    simp
   obtain ⟨i, j, hij⟩ := hentry
   by_cases hii : IsUnit (b i i)
   · exact ⟨i, Pi.single i 1, Pi.single_eq_same i 1, by rwa [hsingle]⟩
@@ -96,9 +96,8 @@ theorem IsHermitian.exists_isUnit_star_dotProduct_mulVec [IsLocalRing R]
     have hji : b j i = star (b i j) := by rw [← hb.apply i j, star_star]
     have hts' : star t * star (b i j) = star s := by rw [← star_mul', mul_comm, hts]
     -- expanding bilinearly: `b i i + star t * b j i + t * (b i j + star t * b j j)`
-    simp only [star_add, Pi.star_single, star_one, mulVec_add, mulVec_single, MulOpposite.op_one,
-      one_smul, op_smul_eq_smul, dotProduct_add, add_dotProduct, single_dotProduct, col_apply,
-      one_mul, dotProduct_smul, smul_eq_mul, hji]
+    simp [mulVec_add, mulVec_single, dotProduct_add, add_dotProduct,
+      dotProduct_smul, smul_eq_mul, hji]
     linear_combination hts + hts'
   refine ⟨i, Pi.single i 1 + Pi.single j t, by simp [hne.symm], ?_⟩
   -- a unit plus a sum of two nonunits is a unit
@@ -129,10 +128,9 @@ private theorem IsHermitian.exists_isUnit_det_and_conjTranspose_mul_mul_apply_se
     exact (hyu.unit⁻¹).isUnit.mul hvi
   · have hscale : star (z • v) ⬝ᵥ b *ᵥ (z • v) =
         (star z * z) * (star v ⬝ᵥ b *ᵥ v) := by
-      rw [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul]
-      simp only [smul_eq_mul]
-      ac_rfl
-    rw [conjTranspose_mul_mul_updateCol_one_apply_self, hscale, ← hy]
+      simpa only [Pi.star_def, Function.comp_def, starRingEnd_apply] using
+        b.comp_smul_dotProduct_mulVec_smul (starRingEnd R) z v
+    rw [conjTranspose_mul_mul_updateCol_apply_self, hscale, ← hy]
     have hzy' : star z * star y = 1 := by rw [← star_mul', hzy, star_one]
     calc
       (star z * z) * (star y * y) = (star z * star y) * (z * y) := by ac_rfl

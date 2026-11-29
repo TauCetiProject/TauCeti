@@ -20,12 +20,13 @@ public section
 
 namespace Matrix
 
-/-- Replacing column `i` of the identity by `v` makes the `i`-th diagonal entry of the
+/-- Replacing column `i` of `P` by `v` makes the `i`-th diagonal entry of the
 congruence of `b` equal to the value of its form at `v`. -/
 @[simp]
-theorem conjTranspose_mul_mul_updateCol_one_apply_self {n R : Type*} [Fintype n]
-    [DecidableEq n] [Semiring R] [StarRing R] (b : Matrix n n R) (i : n) (v : n → R) :
-    ((updateCol 1 i v)ᴴ * b * updateCol 1 i v) i i = star v ⬝ᵥ b *ᵥ v := by
+theorem conjTranspose_mul_mul_updateCol_apply_self {m n R : Type*} [Fintype m]
+    [DecidableEq n] [NonUnitalSemiring R] [Star R]
+    (P : Matrix m n R) (b : Matrix m m R) (i : n) (v : m → R) :
+    ((updateCol P i v)ᴴ * b * updateCol P i v) i i = star v ⬝ᵥ b *ᵥ v := by
   rw [mul_mul_apply, ← updateRow_conjTranspose, updateRow_self,
     ← updateRow_transpose, updateRow_self]
 

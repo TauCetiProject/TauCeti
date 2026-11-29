@@ -34,6 +34,9 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 
 ## Main results
 
+* `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul`: split an orthonormal block off a
+  hermitian matrix by a congruence leaving its Schur complement.
+
 * `Matrix.PosSemidef.schur_complement₂₂` and `Matrix.PosSemidef.schur_complement₁₁`:
   positivity of generalized Schur complements, without invertibility of the pivot block.
 * `Matrix.inv_inv_apply_self_eq_sub`: the reciprocal of `(A⁻¹) i i` is the scalar Schur
@@ -65,12 +68,9 @@ theorem conjTranspose_mul_fromBlocks_one₂₂_mul {α m p : Type*} [Ring α] [S
     (fromBlocks kS 0 (-(Bᴴ * kS)) (1 : Matrix p p α))ᴴ * fromBlocks A B Bᴴ (1 : Matrix p p α) *
         fromBlocks kS 0 (-(Bᴴ * kS)) (1 : Matrix p p α) =
       fromBlocks (kSᴴ * (A - B * Bᴴ) * kS) 0 0 (1 : Matrix p p α) := by
-  simp only [fromBlocks_conjTranspose, fromBlocks_multiply, conjTranspose_neg,
-    conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero, conjTranspose_one,
-    Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_neg,
-    Matrix.neg_mul, zero_add, Matrix.mul_sub, Matrix.sub_mul, Matrix.add_mul,
-    Matrix.mul_assoc]
-  congr 1 <;> abel
+  simp [fromBlocks_conjTranspose, fromBlocks_multiply, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.add_mul, Matrix.mul_assoc]
+  abel
 
 section Generalized
 
