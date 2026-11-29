@@ -26,16 +26,17 @@ is the middle degree; there `χ≤m` is the integer semicharacteristic `χ½` us
 Venkatesh, whose reduction modulo two is the classical semicharacteristic of Kervaire and of
 Lusztig, Milnor and Peterson. For a local system on a closed three-manifold it is
 `dim H⁰ - dim H¹`. Unlike the full Euler characteristic, it is in general nonzero for
-odd-dimensional Poincaré complexes, and the sign `(-1)^(χ½ / 2)` is the normalization that
-appears when Reidemeister torsion is taken modulo squares.
+odd-dimensional Poincaré complexes. For local systems with symplectic coefficients, the setting of
+Abdurrahman and Venkatesh, it enters the normalization of Reidemeister torsion modulo squares.
 
 Like Mathlib's `HomologicalComplex.homologyEulerChar`, the definition is a total `finsum` of
 finranks over the degrees `q ≤ m`: it returns zero when infinitely many of these summands are
 nonzero (as always happens over the zero ring, where every module has finrank one), and
-`Module.finrank` is zero on modules of infinite rank. The lemmas below identify it
-with an honest finite sum on every complex whose cohomology is bounded below, and record how it
-behaves under the operations it is used with: quasi-isomorphism (where the integer value, not only
-its parity, is preserved), finite direct sums, shifts, and complexes concentrated in one degree.
+`Module.finrank` is zero on modules of infinite rank. Over a nontrivial ring, the lemmas below
+identify it with an honest finite sum on every complex whose cohomology is bounded below. They
+also record how it behaves under the operations it is used with: quasi-isomorphism (where the
+integer value, not only its parity, is preserved), finite direct sums, shifts, and complexes
+concentrated in one degree.
 
 ## Main definitions
 
@@ -43,18 +44,22 @@ its parity, is preserved), finite direct sums, shifts, and complexes concentrate
 
 ## Main results
 
-* `CochainComplex.semicharacteristic_eq_sum_Icc`: if the cohomology of `C` vanishes below `a`,
-  then `χ≤m(C)` is the finite sum over `Finset.Icc a m`, for every such lower bound `a`.
-* `CochainComplex.semicharacteristic_add_one`: `χ≤(m + 1) = χ≤m + (-1)^(m + 1) dim H^(m + 1)`.
+* `CochainComplex.semicharacteristic_eq_sum_Icc`: over a nontrivial ring, if the cohomology of
+  `C` vanishes below `a`, then `χ≤m(C)` is the finite sum over `Finset.Icc a m`, for every such
+  lower bound `a`.
+* `CochainComplex.semicharacteristic_add_one`: over a nontrivial ring, for `C` with cohomology
+  bounded below, `χ≤(m + 1) = χ≤m + (-1)^(m + 1) dim H^(m + 1)`.
 * `CochainComplex.semicharacteristic_eq_homologyEulerChar`: past the top nonzero cohomology the
   semicharacteristic is the homology Euler characteristic.
 * `CochainComplex.semicharacteristic_eq_of_quasiIso`,
   `CochainComplex.semicharacteristic_eq_of_iso_Q`: quasi-isomorphic complexes, and more generally
   complexes isomorphic in the derived category, have the same semicharacteristic at every cutoff.
 * `CochainComplex.semicharacteristic_biprod`, `CochainComplex.semicharacteristic_biproduct`:
-  additivity under finite direct sums of complexes with finitely generated cohomology.
+  over a ring with the strong rank condition and `HasRankNullity`, additivity under finite direct
+  sums of complexes whose cohomology is bounded below and finitely generated up to the cutoff.
 * `CochainComplex.semicharacteristic_shift`: `χ≤m(C⟦n⟧) = (-1)^n χ≤(m + n)(C)`.
-* `CochainComplex.semicharacteristic_single`: the value on a module placed in a single degree.
+* `CochainComplex.semicharacteristic_single`: over a nontrivial ring, the value on a module placed
+  in a single degree.
 * `CochainComplex.semicharacteristic_one`: for a complex with cohomology in degrees `≥ 0`,
   `χ≤1 = dim H⁰ - dim H¹`.
 
@@ -82,7 +87,7 @@ sum `∑_{q ≤ m} (-1)^q dim H^q(C)` of the finranks of its cohomology in degre
 
 As with `HomologicalComplex.homologyEulerChar`, this is a total `finsum`, so it is zero when
 infinitely many summands are nonzero; `CochainComplex.semicharacteristic_eq_sum_Icc` computes it
-as a finite sum whenever the cohomology of `C` is bounded below. -/
+as a finite sum whenever `R` is nontrivial and the cohomology of `C` is bounded below. -/
 noncomputable def semicharacteristic (C : CochainComplex (ModuleCat.{v} R) ℤ) (m : ℤ) : ℤ :=
   ∑ᶠ q ∈ Set.Iic m, (q.negOnePow : ℤ) * Module.finrank R (C.homology q)
 
@@ -209,7 +214,8 @@ theorem semicharacteristic_eq_zero_of_lt {a m : ℤ} [C.IsGE a] (h : m < a) :
     C.semicharacteristic m = 0 :=
   C.semicharacteristic_eq_zero_of_isZero_homology fun q hq ↦ C.isZero_of_isGE a q (by omega)
 
-/-- Raising the cutoff by one adds the signed dimension of the cohomology in the new degree. -/
+/-- Over a nontrivial ring, for a complex whose cohomology vanishes below `a`, raising the cutoff
+by one adds the signed dimension of the cohomology in the new degree. -/
 theorem semicharacteristic_add_one [Nontrivial R] (a m : ℤ) [C.IsGE a] :
     C.semicharacteristic (m + 1) =
       C.semicharacteristic m +
