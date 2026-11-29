@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 
 /-!
 # Norm bounds for weighted class sums
@@ -69,10 +70,7 @@ theorem norm_doubleCosetClassSum_le_natCard_mul {f : G → W} {B : ℝ}
     ∑ q : DoubleCoset.Quotient (Γ : Set G) K,
         (Nat.card (mackeySubgroup q.out K Γ) : ℝ)⁻¹ ≤ ∑ _q :
           DoubleCoset.Quotient (Γ : Set G) K, (1 : ℝ) := by
-      refine Finset.sum_le_sum fun q _ ↦ ?_
-      by_cases h : Nat.card (mackeySubgroup q.out K Γ) = 0
-      · simp only [h, Nat.cast_zero, inv_zero, zero_le_one]
-      · exact inv_le_one_of_one_le₀ (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr h)
+      exact Finset.sum_le_sum fun q _ ↦ Nat.cast_inv_le_one _
     _ = _ := by simp
 
 end TauCeti
