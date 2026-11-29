@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.AddChar.Fourier
+public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 public import TauCeti.NumberTheory.LocalField.TateZeta.Nonarchimedean
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -30,11 +30,11 @@ functions are the locally constant compactly supported `f : K → ℂ` (the Schw
 
 `𝓕f(y) = ∫ ψ(x y) f(x) dμ(x)`,
 
-which is Mathlib's `VectorFourier.fourierIntegral ψ μ (-LinearMap.mul K K)`: Mathlib's transform
-uses `ψ(-L x y)`, so the form `L = -(x y)` gives the positive kernel. For the form `x y` one gets
-the negative kernel, `F⁺f(y) = F⁻f(-y)`. By `TauCeti.NumberTheory.LocalField.AddChar.Fourier`, `𝓕`
-maps `S(K)` to itself. Write `z(s, ω; f) = ∫_{Kˣ} f(x) ω(x) |x| ^ s dν(x)`
-(`TauCeti.TateZeta.localZetaIntegral`), which converges for `re s + r > 0`.
+which is Mathlib's `Fourier.fourierIntegral ψ⁻¹ μ`: Mathlib's transform for `ψ` has the negative
+kernel `ψ(-(x y))`, and `ψ⁻¹(-(x y)) = ψ(x y)`. By
+`TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure`, `𝓕` maps `S(K)` to itself. Write
+`z(s, ω; f) = ∫_{Kˣ} f(x) ω(x) |x| ^ s dν(x)` (`TauCeti.TateZeta.localZetaIntegral`), which
+converges for `re s + r > 0`.
 
 **Tate's local functional equation.** For `f, g ∈ S(K)` and `0 < re s + r < 1`,
 
@@ -46,7 +46,7 @@ The proof is Tate's. Since `ω(u) |u| ^ s · ω⁻¹(u) |u| ^ (1 - s) = |u|`, th
 positive multiple of `μ` on `Kˣ`
 (`TauCeti.exists_pos_forall_integral_eq_smul_integral_units`), so the inner integral is
 a multiple of `∫ f(x) 𝓕g(x t) dμ(x) = ∫∫ f(x) g(y) ψ(x y t) dμ(x) dμ(y)`, which is symmetric
-in `f` and `g` (`VectorFourier.integral_mul_fourierIntegral_mul_comm`).
+in `f` and `g` (`AddChar.integral_mul_fourierIntegral_mul_comm`).
 
 Evaluating at Tate's test vector `f₀ = 1_{U(K, c(ω))}`, the indicator of the unit subgroup on
 which `ω` is trivial (`c(ω)` the conductor exponent), whose zeta integral is the constant
@@ -74,7 +74,7 @@ so `γ(s, ω, ψ) = L(1 - s, ω⁻¹) / L(s, ω)` with `L(s, ω) = (1 - ω(ϖ) q
   `γ` and its independence of `ν`.
 * `TauCeti.TateZeta.differentiableOn_gammaFactor`: `γ` is holomorphic on `re s + r < 1`.
 * `TauCeti.TateZeta.gammaFactor_of_unramified`: the unramified computation, from
-  `VectorFourier.fourierIntegral_neg_mul_indicator_integer`.
+  `AddChar.fourierIntegral_indicator_integer`.
 
 Entire functions agreeing with the zeta integrals and with `γ` on their half-planes, the input to
 the meromorphic continuation, are in `TauCeti.NumberTheory.LocalField.TateZeta.Continuation`.
@@ -110,7 +110,7 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 local notation "𝔷[" ν "]" => localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue _ x : ℝ))
 
 /-- The Fourier transform `f ↦ ∫ ψ(x y) f(x) dμ(x)` with Tate's kernel. -/
-local notation "𝓕[" ψ ", " μ "]" => VectorFourier.fourierIntegral ψ μ (-LinearMap.mul _ _)
+local notation "𝓕[" ψ ", " μ "]" => Fourier.fourierIntegral ψ⁻¹ μ
 
 section FunctionalEquation
 
@@ -130,8 +130,9 @@ private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ 
       ∫ t : Kˣ, ((c : ℂ)⁻¹ * ∫ x, f x * 𝓕[ψ, μ] g (x * t) ∂μ) *
         ((ω⁻¹ t : ℂ) * ((normalizedAbsoluteValue K (t : K) : ℝ) : ℂ) ^ (1 - s)) ∂ν := by
   have := (Units.isEmbedding_val₀ (G₀ := K)).secondCountableTopology
-  obtain ⟨hgl, hgcc⟩ :=
-    VectorFourier.isLocallyConstant_hasCompactSupport_fourierIntegral_neg_mul μ hψ h1 hg hgc
+  have hψ' := AddChar.continuous_inv hψ
+  have hgl := AddChar.isLocallyConstant_fourierIntegral hψ' μ hgc
+  have hgcc := AddChar.hasCompactSupport_fourierIntegral hψ' (inv_ne_one.2 h1) μ hg hgc
   have hA := localZetaIntegral_convergent ν ω hf.continuous hfc hs₀
   have hB := localZetaIntegral_convergent ν ω⁻¹ hgl.continuous hgcc
     (one_sub_re_add_characterExponent_inv_pos hs₁)
@@ -171,7 +172,7 @@ theorem localZetaIntegral_mul_localZetaIntegral_fourierIntegral_comm (hψ : Cont
   obtain ⟨c, hc, hμν⟩ := exists_pos_forall_integral_eq_smul_integral_units μ ν
   rw [localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hc hμν hf hfc hg hgc hs₀ hs₁,
     localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hc hμν hg hgc hf hfc hs₀ hs₁]
-  simp_rw [VectorFourier.integral_mul_fourierIntegral_mul_comm hψ μ
+  simp_rw [AddChar.integral_mul_fourierIntegral_mul_comm (AddChar.continuous_inv hψ) μ
     (hf.continuous.integrable_of_hasCompactSupport hfc)
     (hg.continuous.integrable_of_hasCompactSupport hgc)]
 
@@ -298,8 +299,10 @@ theorem eq_gammaFactor_of_forall {s γ : ℂ} (hγ : ∀ f : K → ℂ, IsLocall
 ratio of the two sides of Tate's functional equation. -/
 theorem differentiableOn_gammaFactor (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
     DifferentiableOn ℂ (gammaFactor ω μ ψ) {s | s.re + characterExponent K ω < 1} := by
-  obtain ⟨hl, hc⟩ := VectorFourier.isLocallyConstant_hasCompactSupport_fourierIntegral_neg_mul μ
-    hψ h1 (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω)
+  have hψ' := AddChar.continuous_inv hψ
+  have hl := AddChar.isLocallyConstant_fourierIntegral hψ' μ (hasCompactSupport_gammaTestFunction ω)
+  have hc := AddChar.hasCompactSupport_fourierIntegral hψ' (inv_ne_one.2 h1) μ
+    (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω)
   have hd := differentiableOn_localZetaIntegral (unitsHaar K) ω⁻¹ hl.continuous hc
   exact (hd.comp (s := {s | s.re + characterExponent K ω < 1})
     ((differentiable_const 1).sub differentiable_id).differentiableOn
@@ -322,7 +325,8 @@ theorem gammaFactor_of_unramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
   have hX := one_sub_apply_mul_natCard_cpow_ne_zero hϖ hs₀
   have hFE := localZetaIntegral_functional_equation ω μ (unitsHaar K) hψ h1
     (isLocallyConstant_indicator_integer K) (hasCompactSupport_indicator_integer K) hs₀ hs₁
-  rw [VectorFourier.fourierIntegral_neg_mul_indicator_integer μ hψ h1 hψ0 hμ,
+  rw [AddChar.fourierIntegral_indicator_integer (AddChar.continuous_inv hψ) (inv_ne_one.2 h1)
+      (by rw [AddChar.conductorExponent_inv, hψ0]) μ hμ,
     localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω' hϖ
       (one_sub_re_add_characterExponent_inv_pos hs₁),
     localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω hϖ hs₀,

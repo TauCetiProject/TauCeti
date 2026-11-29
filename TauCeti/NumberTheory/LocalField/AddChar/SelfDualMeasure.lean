@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.CharacterAnnihilator
 public import TauCeti.NumberTheory.LocalField.AddChar.DualLattice
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -62,6 +63,11 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   when `μ(P ^ m) μ(P ^ (-ν - m)) = 1`, for any single `m`.
 * `AddChar.isLocallyConstant_fourierIntegral`, `AddChar.hasCompactSupport_fourierIntegral`: the
   Fourier transform of a locally constant compactly supported function is again one.
+* `AddChar.continuous_inv`: `ψ⁻¹` is continuous when `ψ` is, so the results below also apply to
+  `Fourier.fourierIntegral ψ⁻¹ μ`, the transform with the positive kernel `ψ (x * y)`.
+* `AddChar.integral_mul_fourierIntegral_mul_comm`: the pairing `∫ f(x) 𝓕g(x t) dμ(x)` is
+  symmetric in `f` and `g`.
+* `AddChar.fourierIntegral_indicator_integer`: `𝓕 1_O = 1_O` when `ν(ψ) = 0` and `μ(O) = 1`.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
 
@@ -92,6 +98,12 @@ theorem IsLocallyConstant.exists_forall_periodic_leAddSubgroup_uniformizer_zpow
   exact ⟨m, fun u hu ↦ mem_addRightTranslationStabilizer.1 (hm hu)⟩
 
 namespace AddChar
+
+/-- The inverse `x ↦ ψ (-x)` of a continuous additive character is continuous. -/
+theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [ContinuousNeg G]
+    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} (hψ : Continuous ψ) :
+    Continuous ⇑ψ⁻¹ :=
+  (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
 
 section Measure
 
@@ -217,6 +229,47 @@ theorem hasCompactSupport_fourierIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1) 
   refine VectorFourier.hasCompactSupport_fourierIntegral ψ μ (LinearMap.mul K K) hm ?_
   rw [characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1]
   exact isCompact_leAddSubgroup K _
+
+/-- **Symmetry of the Fourier pairing.** For a continuous additive character `ψ`, integrable `f`,
+`g` and every `t`, `∫ f(x) 𝓕g(x t) dμ(x) = ∫ g(x) 𝓕f(x t) dμ(x)`: both are
+`∫∫ f(x) g(y) ψ(-(x y t))`. -/
+theorem integral_mul_fourierIntegral_mul_comm (hψ : Continuous ψ) (μ : Measure K) [SFinite μ]
+    {f g : K → ℂ} (hf : Integrable f μ) (hg : Integrable g μ) (t : K) :
+    ∫ x, f x * Fourier.fourierIntegral ψ μ g (x * t) ∂μ =
+      ∫ x, g x * Fourier.fourierIntegral ψ μ f (x * t) ∂μ := by
+  simp_rw [Fourier.fourierIntegral_def, Circle.smul_def, smul_eq_mul, ← integral_const_mul]
+  have hk : Continuous fun z : K × K ↦ (ψ (-(z.2 * (z.1 * t))) : ℂ) :=
+    continuous_subtypeVal.comp
+      (hψ.comp (continuous_snd.mul (continuous_fst.mul continuous_const)).neg)
+  have hm : AEStronglyMeasurable
+      (fun z : K × K ↦ f z.1 * ((ψ (-(z.2 * (z.1 * t))) : ℂ) * g z.2)) (μ.prod μ) :=
+    hf.1.comp_fst.mul (hk.aestronglyMeasurable.mul hg.1.comp_snd)
+  have hint : Integrable (fun z : K × K ↦ f z.1 * ((ψ (-(z.2 * (z.1 * t))) : ℂ) * g z.2))
+      (μ.prod μ) :=
+    (hf.norm.mul_prod hg.norm).mono' hm (ae_of_all _ fun z ↦ by simp)
+  rw [integral_integral_swap hint]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ integral_congr_ae (ae_of_all _ fun x ↦ ?_))
+  simp only
+  rw [show y * (x * t) = x * (y * t) by ring]
+  ring
+
+/-- For `ψ` of conductor exponent `0` and `μ(O) = 1`, the Fourier transform of `1_O` is `1_O`:
+the annihilator of `O` is `O`. -/
+theorem fourierIntegral_indicator_integer (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hψ0 : ψ.conductorExponent = 0) (μ : Measure K) [μ.IsAddRightInvariant] (hμ : μ 𝒪[K] = 1) :
+    Fourier.fourierIntegral ψ μ ((𝒪[K] : Set K).indicator (1 : K → ℂ)) =
+      (𝒪[K] : Set K).indicator 1 := by
+  have hO : ((valuation K).leAddSubgroup (uniformizer K ^ (0 : ℤ)) : Set K) = 𝒪[K] := by
+    ext x
+    simp [Valuation.mem_integer_iff]
+  have hann := characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1 0
+  rw [hψ0, neg_zero, sub_zero] at hann
+  have h := VectorFourier.fourierIntegral_indicator_addSubgroup ψ μ (LinearMap.mul K K)
+    (U := (valuation K).leAddSubgroup (uniformizer K ^ (0 : ℤ)))
+    (isCompact_leAddSubgroup K _).isClosed.measurableSet (1 : ℂ)
+  rw [hann, hO, measureReal_def, hμ] at h
+  rw [Fourier.fourierIntegral_eq_vectorFourierIntegral]
+  simpa [Pi.one_def] using h
 
 variable [CompleteSpace E]
 
