@@ -23,7 +23,9 @@ set of `n` elements into `k` nonempty linearly ordered blocks.
 
 As for Mathlib's Stirling numbers `Nat.stirlingFirst` and `Nat.stirlingSecond`, the Lah numbers
 are defined as natural numbers by their recurrence `L(n + 1, k + 1) = (n + k + 1) L(n, k + 1) +
-L(n, k)`, and the expansions hold in every ring.
+L(n, k)` with the boundary values `L(0, 0) = 1`, `L(0, k + 1) = 0` and `L(n + 1, 0) = 0`. The
+expansions hold as identities of polynomials over every ring, and so after evaluation at every
+point of a ring.
 
 ## Main declarations
 
@@ -31,9 +33,10 @@ L(n, k)`, and the expansions hold in every ring.
 * `Nat.lah_succ_succ_mul_factorial`: the closed form `L(n + 1, k + 1) (k + 1)! = C(n, k) (n + 1)!`.
 * `Nat.cast_lah_eq_choose_mul_factorial_div`: in a division semiring of characteristic zero,
   `L(n, k) = C(n - 1, k - 1) n! / k!` for `n ≠ 0` and `k ≠ 0`.
-* `TauCeti.ascPochhammer_eval_eq_sum_lah`: `(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ` in every ring.
-* `TauCeti.descPochhammer_eval_eq_sum_lah`: `[x]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (x)ₖ` in
-  every ring.
+* `TauCeti.ascPochhammer_eq_sum_lah`, `TauCeti.ascPochhammer_eval_eq_sum_lah`:
+  `(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ` in `R[X]` and in `R`, for every ring `R`.
+* `TauCeti.descPochhammer_eq_sum_lah`, `TauCeti.descPochhammer_eval_eq_sum_lah`:
+  `[x]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (x)ₖ` in `R[X]` and in `R`, for every ring `R`.
 
 ## References
 
@@ -48,7 +51,8 @@ namespace Nat
 
 /-- The Lah number `Nat.lah n k`: the number of partitions of a set of `n` elements into `k`
 nonempty linearly ordered blocks. It is defined by the recurrence
-`lah (n + 1) (k + 1) = (n + k + 1) * lah n (k + 1) + lah n k`, with `lah 0 0 = 1`. -/
+`lah (n + 1) (k + 1) = (n + k + 1) * lah n (k + 1) + lah n k`, with the boundary values
+`lah 0 0 = 1`, `lah 0 (k + 1) = 0` and `lah (n + 1) 0 = 0`. -/
 def lah : ℕ → ℕ → ℕ
   | 0, 0 => 1
   | 0, _ + 1 => 0
@@ -142,48 +146,54 @@ namespace TauCeti
 
 variable {R : Type*} [Ring R]
 
-/-- **The Lah expansion** of the rising factorial in the falling factorials:
-`(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ`, where `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` and
-`[x]ₖ = x (x - 1) ⋯ (x - k + 1)` (DLMF 5.2.9). -/
-theorem ascPochhammer_eval_eq_sum_lah (x : R) (n : ℕ) :
-    (ascPochhammer R n).eval x =
-      ∑ k ∈ range (n + 1), (n.lah k : R) * (descPochhammer R k).eval x := by
+/-- **The Lah expansion** of the rising factorial in the falling factorials, as polynomials:
+`(X)ₙ = ∑_{k ≤ n} L(n, k) [X]ₖ`, where `(X)ₙ = X (X + 1) ⋯ (X + n - 1)` and
+`[X]ₖ = X (X - 1) ⋯ (X - k + 1)` (DLMF 5.2.9). -/
+theorem ascPochhammer_eq_sum_lah (n : ℕ) :
+    ascPochhammer R n = ∑ k ∈ range (n + 1), (n.lah k : R[X]) * descPochhammer R k := by
   induction n with
   | zero => simp
   | succ n ih =>
-    -- `[x]ₖ (x + n) = [x]ₖ₊₁ + (n + k) [x]ₖ`.
-    have hstep (k : ℕ) : (descPochhammer R k).eval x * (x + n) =
-        (descPochhammer R (k + 1)).eval x + ((n + k : ℕ) : R) * (descPochhammer R k).eval x := by
-      rw [descPochhammer_succ_eval, Nat.cast_comm, ← mul_add]
+    -- `[X]ₖ (X + n) = [X]ₖ₊₁ + (n + k) [X]ₖ`.
+    have hstep (k : ℕ) : descPochhammer R k * (X + (n : R[X])) =
+        descPochhammer R (k + 1) + ((n + k : ℕ) : R[X]) * descPochhammer R k := by
+      rw [descPochhammer_succ_right, Nat.cast_comm, ← mul_add]
       congr 1
       push_cast
       abel
     -- The boundary terms: `L(n, 0) n = 0` and `L(n, n + 1) = 0`.
     have h0 : n.lah 0 * (n + 0) = 0 := by cases n <;> simp
-    have hshift : ∑ k ∈ range (n + 1), ((n.lah k * (n + k) : ℕ) : R) *
-          (descPochhammer R k).eval x =
-        ∑ k ∈ range (n + 1), (((n + k + 1) * n.lah (k + 1) : ℕ) : R) *
-          (descPochhammer R (k + 1)).eval x := by
+    have hshift : ∑ k ∈ range (n + 1), ((n.lah k * (n + k) : ℕ) : R[X]) * descPochhammer R k =
+        ∑ k ∈ range (n + 1), (((n + k + 1) * n.lah (k + 1) : ℕ) : R[X]) *
+          descPochhammer R (k + 1) := by
       rw [sum_range_succ', sum_range_succ, h0, Nat.lah_eq_zero_of_lt n.lt_succ_self, mul_zero,
         Nat.cast_zero, zero_mul, zero_mul, add_zero, add_zero]
       refine sum_congr rfl fun k _ => ?_
       rw [mul_comm (n.lah (k + 1)), add_assoc]
-    calc (ascPochhammer R (n + 1)).eval x
-        = ∑ k ∈ range (n + 1), (n.lah k : R) * ((descPochhammer R k).eval x * (x + n)) := by
-          rw [ascPochhammer_succ_eval, ih, sum_mul]
+    calc ascPochhammer R (n + 1)
+        = ∑ k ∈ range (n + 1), (n.lah k : R[X]) * (descPochhammer R k * (X + (n : R[X]))) := by
+          rw [ascPochhammer_succ_right, ih, sum_mul]
           simp_rw [mul_assoc]
-      _ = ∑ k ∈ range (n + 1), (n.lah k : R) * (descPochhammer R (k + 1)).eval x +
-          ∑ k ∈ range (n + 1), ((n.lah k * (n + k) : ℕ) : R) *
-            (descPochhammer R k).eval x := by
+      _ = ∑ k ∈ range (n + 1), (n.lah k : R[X]) * descPochhammer R (k + 1) +
+          ∑ k ∈ range (n + 1), ((n.lah k * (n + k) : ℕ) : R[X]) * descPochhammer R k := by
           rw [← sum_add_distrib]
           refine sum_congr rfl fun k _ => ?_
           rw [hstep, mul_add, Nat.cast_mul, mul_assoc]
-      _ = ∑ k ∈ range (n + 1 + 1), ((n + 1).lah k : R) * (descPochhammer R k).eval x := by
+      _ = ∑ k ∈ range (n + 1 + 1), ((n + 1).lah k : R[X]) * descPochhammer R k := by
           rw [hshift, ← sum_add_distrib, sum_range_succ' _ (n + 1), Nat.lah_succ_zero,
             Nat.cast_zero, zero_mul, add_zero]
           refine sum_congr rfl fun k _ => ?_
-          rw [Nat.lah_succ_succ, Nat.cast_add, add_mul (R := R)]
+          rw [Nat.lah_succ_succ, Nat.cast_add, add_mul (R := R[X])]
           exact add_comm _ _
+
+/-- **The Lah expansion** of the rising factorial in the falling factorials:
+`(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ`, where `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` and
+`[x]ₖ = x (x - 1) ⋯ (x - k + 1)` (DLMF 5.2.9). It is `TauCeti.ascPochhammer_eq_sum_lah`
+evaluated at `x`. -/
+theorem ascPochhammer_eval_eq_sum_lah (x : R) (n : ℕ) :
+    (ascPochhammer R n).eval x =
+      ∑ k ∈ range (n + 1), (n.lah k : R) * (descPochhammer R k).eval x := by
+  simp only [ascPochhammer_eq_sum_lah, eval_finsetSum, eval_natCast_mul]
 
 /-- **The Lah expansion** of the falling factorial in the rising factorials:
 `[x]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (x)ₖ`, where `[x]ₙ = x (x - 1) ⋯ (x - n + 1)` and
@@ -203,5 +213,15 @@ theorem descPochhammer_eval_eq_sum_lah (x : R) (n : ℕ) :
   rw [hdesc, neg_neg, Nat.add_sub_cancel, ← (Nat.cast_commute _ _).left_comm, pow_add,
     mul_assoc, ← mul_assoc ((-1 : R) ^ k), ← pow_add, Even.neg_one_pow ⟨k, rfl⟩, one_mul,
     mul_assoc, (Nat.cast_commute _ _).left_comm]
+
+/-- **The Lah expansion** of the falling factorial in the rising factorials, as polynomials:
+`[X]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (X)ₖ` (DLMF 5.2.9). It is
+`TauCeti.descPochhammer_eval_eq_sum_lah` over the ring `R[X]`, evaluated at `X`. -/
+theorem descPochhammer_eq_sum_lah (n : ℕ) :
+    descPochhammer R n =
+      ∑ k ∈ range (n + 1), (-1) ^ (n - k) * (n.lah k : R[X]) * ascPochhammer R k := by
+  have h := descPochhammer_eval_eq_sum_lah (R := R[X]) X n
+  simp_rw [← descPochhammer_map C, ← ascPochhammer_map C, eval_map, eval₂_C_X] at h
+  exact h
 
 end TauCeti
