@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
+import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 
 /-!
 # Direct and inverse image of sheaves on the small étale site
@@ -126,6 +127,24 @@ noncomputable abbrev smallEtalePushforward (f : X ⟶ Y) (A : Type*) [Category* 
     Sheaf (smallEtaleTopology X) A ⥤ Sheaf (smallEtaleTopology Y) A :=
   f.smallEtaleBaseChange.sheafPushforwardContinuous A (smallEtaleTopology Y) (smallEtaleTopology X)
 
+/-- Base change identifies the identity neighbourhood at the target with the
+identity neighbourhood at the source. -/
+noncomputable def smallEtaleBaseChangeObjIdIso (f : X ⟶ Y) :
+    f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)) ≅ Etale.mk (𝟙 X) := by
+  let V := Etale.mk (𝟙 Y)
+  have : IsIso V.hom := (inferInstance : IsIso (𝟙 Y))
+  have hIso : IsIso (f.smallEtaleBaseChange.obj V).hom :=
+    (f.isPullback_smallEtaleBaseChange_obj V).isIso_snd_of_isIso
+  let e : (f.smallEtaleBaseChange.obj V).left ≅ X :=
+    @asIso _ _ _ _ (f.smallEtaleBaseChange.obj V).hom hIso
+  exact MorphismProperty.Over.isoMk e (Category.comp_id _)
+
+/-- The forward identity-neighbourhood comparison is the second pullback projection. -/
+@[simp]
+theorem smallEtaleBaseChangeObjIdIso_hom_left (f : X ⟶ Y) :
+    (f.smallEtaleBaseChangeObjIdIso.hom).left = pullback.snd (𝟙 Y) f :=
+  (rfl)
+
 /-- Sections of small étale direct image on an étale neighbourhood are
 sections on the base-changed neighbourhood. -/
 noncomputable def smallEtalePushforwardCompSectionsIso (f : X ⟶ Y)
@@ -140,6 +159,40 @@ noncomputable def smallEtalePushforwardCompSectionsIso (f : X ⟶ Y)
     Functor.isoWhiskerLeft _ (whiskeringLeftCompEvaluation
       f.smallEtaleBaseChange.op (Opposite.op V)) ≪≫
     (sheafSectionsNatIsoEvaluation (smallEtaleTopology X) A).symm
+
+/-- The direct-image section comparison is the identity after evaluating
+the direct image as a presheaf on the neighbourhood. -/
+@[simp]
+theorem smallEtalePushforwardCompSectionsIso_hom_app (f : X ⟶ Y)
+    (A : Type*) [Category* A] (V : Y.Etale) (F : Sheaf (smallEtaleTopology X) A) :
+    (f.smallEtalePushforwardCompSectionsIso A V).hom.app F =
+      𝟙 (F.obj.obj (Opposite.op (f.smallEtaleBaseChange.obj V))) := by
+  let W := f.smallEtaleBaseChange.op.obj (Opposite.op V)
+  let E := (CategoryTheory.evaluation Y.Etaleᵒᵖ A).obj (Opposite.op V)
+  let R := f.smallEtaleBaseChange.sheafPushforwardContinuousCompSheafToPresheafIso
+    A (smallEtaleTopology Y) (smallEtaleTopology X)
+  have h : (Functor.isoWhiskerRight R E).hom.app F = 𝟙 (F.obj.obj W) := (rfl)
+  rw [smallEtalePushforwardCompSectionsIso]
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Iso.symm_hom, Functor.associator_inv_app,
+    Functor.associator_hom_app, sheafSectionsNatIsoEvaluation_hom_app,
+    sheafSectionsNatIsoEvaluation_inv_app, whiskeringLeftCompEvaluation_hom_app]
+  change 𝟙 _ ≫ 𝟙 _ ≫ (Functor.isoWhiskerRight R E).hom.app F ≫
+    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
+  rw [h]
+  -- All remaining identities are on the same section object.
+  change (𝟙 (F.obj.obj W) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) = 𝟙 _
+  simp only [Category.id_comp]
+
+/-- The inverse direct-image section comparison is the same identity. -/
+@[simp]
+theorem smallEtalePushforwardCompSectionsIso_inv_app (f : X ⟶ Y)
+    (A : Type*) [Category* A] (V : Y.Etale) (F : Sheaf (smallEtaleTopology X) A) :
+    (f.smallEtalePushforwardCompSectionsIso A V).inv.app F =
+      𝟙 (F.obj.obj (Opposite.op (f.smallEtaleBaseChange.obj V))) := by
+  have h := (f.smallEtalePushforwardCompSectionsIso A V).hom_inv_id_app F
+  rw [smallEtalePushforwardCompSectionsIso_hom_app] at h
+  exact (Category.id_comp _).symm.trans h
 
 /-- Direct image of small étale sheaves along `𝟙 X` identifies with the identity functor. -/
 noncomputable abbrev smallEtalePushforwardId (X : Scheme.{u}) (A : Type*) [Category* A] :
