@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat
+public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 import TauCeti.Algebra.Algebra.NatCast
-import TauCeti.NumberTheory.NumberField.CMField.AddChar
 
 /-!
 # The Schrödinger model above a set of places disjoint from its conjugate
@@ -38,7 +38,7 @@ of the Heisenberg group of `𝔸_f^n` in the polarisation given by the component
   (`TauCeti.WeilData.semichar_smul_schrodingerAct`), so the corrected operators of the vectors
   integral at `S ∪ conj S` fix the indicator of the box `B_S = {x : e_S x ∈ Ô^n}`
   (`TauCeti.WeilData.semichar_smul_schrodingerAct_indicator_integralBox`);
-* for `e = e_S`, on a function `Ψ` that is Schwartz–Bruhat above `S`, a vector `e y` at `S` acts
+* for `e = e_S`, on a function `Ψ` depending only on its projection to `S`, a vector `e y` acts
   by translation, `ρ(e y) Ψ = Ψ(· + y)`, and a vector `conj e · y` at `conj S` by the character
   `x ↦ ψ₀(y* e x)` (`TauCeti.WeilData.schrodingerAct_smul`,
   `TauCeti.WeilData.schrodingerAct_star_smul`);
@@ -76,43 +76,54 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Matrix
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Matrix Multiplicative
+
+attribute [local instance] TauCeti.trivialMulDistribMulAction
 
 namespace TauCeti.WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n]
 
-/-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
-`t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
-theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :
-    W.selfDualAddChar (z + star z) = 1 := by
-  have ht : star (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) = -W.scaleIdele := by
-    rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
-    ring
-  rw [selfDualAddChar_apply]
-  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint ?_
-  rw [skewAdjoint.mem_iff, star_mul, star_add, star_star, ht]
-  ring
+private def schrodingerPairing (e : FiniteAdeleRing (𝓞 E) E) :
+    (n → FiniteAdeleRing (𝓞 E) E) →ₗ[ℤ]
+      (n → FiniteAdeleRing (𝓞 E) E) →ₗ[ℤ] FiniteAdeleRing (𝓞 E) E :=
+  LinearMap.mk₂ ℤ (fun u v ↦ e * (star v ⬝ᵥ u))
+    (by intros; simp [dotProduct_add, mul_add])
+    (by intros; simp only [dotProduct_smul, mul_smul_comm])
+    (by intros; simp [star_add, add_dotProduct, mul_add])
+    (by intros; simp only [star_smul, star_trivial, smul_dotProduct, mul_smul_comm])
 
 /-- The **Schrödinger operator** of `y ∈ 𝔸_f^n` above `e ∈ 𝔸_f`: the linear operator
 `(ρ(y) Ψ)(x) = ψ₀(½ e · y* (2x + y)) · Ψ(x + y)` on functions on `𝔸_f^n`, where `ψ₀` is the
-self-dual character of the Weil data and `y* z = Σ_i conj y_i · z_i`. -/
+self-dual character of the Weil data and `y* z = Σ_i conj y_i · z_i`.
+This specializes `LinearMap.polarizedSchroedinger` over `ℤ` with pairing
+`B(u, v) = e · v* u` at the coordinates `(½ B(y, y), (y, y))`. -/
 def schrodingerAct (e : FiniteAdeleRing (𝓞 E) E) (y : n → FiniteAdeleRing (𝓞 E) E) :
-    Module.End ℂ ((n → FiniteAdeleRing (𝓞 E) E) → ℂ) where
-  toFun Ψ x := W.selfDualAddChar
-    (algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * e * (star y ⬝ᵥ (2 • x + y))) * Ψ (x + y)
-  map_add' Ψ Ψ' := funext fun x ↦ by simp only [Pi.add_apply, mul_add]
-  map_smul' c Ψ := funext fun x ↦ by
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm]
+    Module.End ℂ ((n → FiniteAdeleRing (𝓞 E) E) → ℂ) :=
+  (schrodingerPairing (n := n) e).polarizedSchroedinger
+    (Circle.coeHom.compAddChar W.selfDualAddChar) ℂ
+    ⟨Multiplicative.ofAdd (algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ *
+      (schrodingerPairing (n := n) e) y y), Multiplicative.ofAdd (y, y)⟩
 
 /-- The value of a Schrödinger operator. -/
 @[simp]
 theorem schrodingerAct_apply (e : FiniteAdeleRing (𝓞 E) E) (y : n → FiniteAdeleRing (𝓞 E) E)
     (Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ) (x : n → FiniteAdeleRing (𝓞 E) E) :
     W.schrodingerAct e y Ψ x = W.selfDualAddChar
-      (algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * e * (star y ⬝ᵥ (2 • x + y))) * Ψ (x + y) :=
-  (rfl)
+      (algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * e * (star y ⬝ᵥ (2 • x + y))) * Ψ (x + y) := by
+  rw [schrodingerAct, LinearMap.polarizedSchroedinger_apply]
+  -- Unwrap the composed character and scalar action to compare the two phase arguments.
+  change (W.selfDualAddChar (_ + _) : ℂ) * Ψ (x + y) = _
+  congr 2
+  have h2 : 2 * algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ = 1 :=
+    ofNat_mul_algebraMap_inv two_ne_zero
+  congr 1
+  -- Evaluate the private pairing after removing the character and Circle coercion.
+  change algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * (e * (star y ⬝ᵥ y)) +
+    e * (star y ⬝ᵥ x) = _
+  simp only [two_nsmul, dotProduct_add]
+  linear_combination -(e * (star y ⬝ᵥ x)) * h2
 
 /-- The Schrödinger operator of `0` is the identity. -/
 @[simp]
@@ -146,11 +157,32 @@ theorem schrodingerAct_mul_schrodingerAct (he : IsIdempotentElem e) (hc : e * st
       dotProduct_add, smul_add, two_nsmul, smul_eq_mul]
     linear_combination (-(h * (star y' ⬝ᵥ y))) * he.eq - (2 * h * (star y' ⬝ᵥ y)) * hc -
       (h * (star y' ⬝ᵥ y)) * he.star.eq
-  simp only [mul_apply_eq_comp, LinearMap.smul_apply, schrodingerAct_apply, Pi.smul_apply,
-    smul_eq_mul]
-  rw [add_assoc x y y', ← mul_assoc, ← mul_assoc, ← Circle.coe_mul, ← Circle.coe_mul,
-    ← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul, key, AddChar.map_add_eq_mul (x := _ + _),
-    W.selfDualAddChar_add_star, mul_one]
+  have h2 : 2 * h = 1 := ofNat_mul_algebraMap_inv two_ne_zero
+  have hphase : (h * (e * (star y ⬝ᵥ y)) + h * (e * (star y' ⬝ᵥ y')) +
+      e * (star y' ⬝ᵥ y)) + e * (star (y + y') ⬝ᵥ x) =
+      h * e * (star y ⬝ᵥ (2 • x + y)) +
+        h * e * (star y' ⬝ᵥ (2 • (x + y) + y')) := by
+    simp only [star_add, add_dotProduct, dotProduct_add, two_nsmul]
+    linear_combination -(e * (star y ⬝ᵥ x) + e * (star y' ⬝ᵥ x) +
+      e * (star y' ⬝ᵥ y)) * h2
+  let ρ := (schrodingerPairing (n := n) e).polarizedSchroedinger
+    (Circle.coeHom.compAddChar W.selfDualAddChar) ℂ
+  let p (z : n → FiniteAdeleRing (𝓞 E) E) :
+      (schrodingerPairing (n := n) e).polarizedForm.bilinearFactorSet.Extension :=
+    ⟨Multiplicative.ofAdd (h * (schrodingerPairing (n := n) e) z z), Multiplicative.ofAdd (z, z)⟩
+  -- Identify the specialized operators with their defining representation coordinates.
+  change (ρ (p y) * ρ (p y')) Ψ x = _
+  rw [← map_mul, LinearMap.polarizedSchroedinger_apply]
+  simp only [TauCeti.FactorSet.Extension.mul_left, TauCeti.FactorSet.Extension.mul_right,
+    TauCeti.trivialMulDistribMulAction_smul, LinearMap.BilinMap.bilinearFactorSet_apply,
+    LinearMap.polarizedForm_apply, toAdd_mul, toAdd_ofAdd]
+  -- Evaluate the private pairing and coordinates after the generic extension product.
+  change (W.selfDualAddChar ((h * (e * (star y ⬝ᵥ y)) + h * (e * (star y' ⬝ᵥ y')) +
+    e * (star y' ⬝ᵥ y)) + e * (star (y + y') ⬝ᵥ x)) : ℂ) * Ψ (x + (y + y')) = _
+  rw [hphase, key, AddChar.map_add_eq_mul (x := _ + _),
+    W.selfDualAddChar_add_star, mul_one, AddChar.map_add_eq_mul]
+  simp only [Circle.coe_mul, LinearMap.smul_apply, schrodingerAct_apply, Pi.smul_apply,
+    smul_eq_mul, mul_assoc, hh]
 
 /-- **The Schrödinger operators in the normalisation of the lattice.** For an idempotent `e` with
 `e · conj e = 0`, the operator of `y` corrected by the semicharacter of `e' y`, `e' = e + conj e`,
@@ -243,18 +275,18 @@ theorem semichar_smul_schrodingerAct_indicator_integralBox {S : Set (HeightOneSp
     W.selfDualAddChar _ = 1), Circle.coe_one, mul_one]
 
 /-- Let `e` be the indicator of a set `S` of places with `e · conj e = 0`. On a function
-that is Schwartz–Bruhat above `S`, a vector `e y` at the places of `S` acts by **translation**:
+depending only on its projection to `S`, a vector `e y` acts by **translation**:
 `ρ(e y) Ψ = Ψ(· + y)`. -/
 theorem schrodingerAct_smul {S : Set (HeightOneSpectrum (𝓞 E))}
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
-    {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ)
+    {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : ∀ x, Ψ (projectPlaces S x) = Ψ x)
     (y : n → FiniteAdeleRing (𝓞 E) E) :
     W.schrodingerAct (indicatorOne S) (indicatorOne (K := E) S • y) Ψ =
       fun x ↦ Ψ (x + y) := by
   set e := indicatorOne (K := E) S
   have he : IsIdempotentElem e := isIdempotentElem_indicatorOne S
   have hΨe (x : n → FiniteAdeleRing (𝓞 E) E) : Ψ (e • x) = Ψ x := by
-    rw [← projectPlaces_eq_smul, hΨ.project_eq]
+    rw [← projectPlaces_eq_smul, hΨ]
   refine funext fun x ↦ ?_
   have hphase : algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * e *
       (star (e • y) ⬝ᵥ (2 • x + e • y)) = 0 := by
@@ -264,18 +296,18 @@ theorem schrodingerAct_smul {S : Set (HeightOneSpectrum (𝓞 E))}
     ← hΨe, smul_add, smul_smul, he.eq, ← smul_add, hΨe]
 
 /-- Let `e` be the indicator of a set `S` of places with `e · conj e = 0`. On a function
-that is Schwartz–Bruhat above `S`, a vector `conj e · y` at the conjugate places acts by
+depending only on its projection to `S`, a vector `conj e · y` at the conjugate places acts by
 **multiplication by a character**: `(ρ(conj e · y) Ψ)(x) = ψ₀(y* e x) · Ψ(x)`. -/
 theorem schrodingerAct_star_smul {S : Set (HeightOneSpectrum (𝓞 E))}
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
-    {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ)
+    {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : ∀ x, Ψ (projectPlaces S x) = Ψ x)
     (y : n → FiniteAdeleRing (𝓞 E) E) :
     W.schrodingerAct (indicatorOne S) (star (indicatorOne (K := E) S) • y) Ψ =
       fun x ↦ W.selfDualAddChar (star y ⬝ᵥ (indicatorOne (K := E) S • x)) * Ψ x := by
   set e := indicatorOne (K := E) S
   have he : IsIdempotentElem e := isIdempotentElem_indicatorOne S
   have hΨe (x : n → FiniteAdeleRing (𝓞 E) E) : Ψ (e • x) = Ψ x := by
-    rw [← projectPlaces_eq_smul, hΨ.project_eq]
+    rw [← projectPlaces_eq_smul, hΨ]
   refine funext fun x ↦ ?_
   set h := algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹
   have h2 : 2 * h = 1 := ofNat_mul_algebraMap_inv two_ne_zero
