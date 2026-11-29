@@ -25,22 +25,6 @@ public section
 
 open Flow MeasureTheory
 
-namespace Flow
-
-open TauCeti
-
-/-- Integrating the original potential against the flow average gives the integral of the
-time-one potential against the input. -/
-theorem integral_flowAverage_eq_integral_flowTimeOnePotential {X : Type*}
-    [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
-    (ϕ : Flow ℝ X) (F : C(X, ℝ)) (ν : ProbabilityMeasure X) :
-    (∫ x, F x ∂(flowAverage ϕ ν : Measure X)) =
-      ∫ x, flowTimeOnePotential ϕ F x ∂(ν : Measure X) := by
-  simpa only [flowTimeOnePotential_def] using
-    integral_flowAverage_eq_integral_intervalIntegral ϕ F ν
-
-end Flow
-
 namespace TauCeti
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -52,12 +36,15 @@ theorem flowTopologicalPressure_eq_iSup (ϕ : Flow ℝ X) (F : C(X, ℝ)) :
       (measureEntropy (ν : Measure X) (ϕ 1) : EReal) + (∫ x, F x ∂(ν : Measure X)) := by
   rw [flowTopologicalPressure_def, topologicalPressure_eq_iSup_measureEntropy_add_integral
     (ϕ.continuous_toFun 1) (continuous_flowTimeOnePotential ϕ F)]
+  have hF := funext (flowTimeOnePotential_def ϕ F)
   refine le_antisymm (iSup₂_le fun ν hν ↦ ?_) (iSup₂_le fun ν hν ↦ ?_)
   · have h_av := flowAverage_mem_flowInvariantProbabilities ϕ hν
     refine le_iSup₂_of_le (flowAverage ϕ ν) h_av ?_
-    rw [measureEntropy_flowAverage ϕ ν hν, integral_flowAverage_eq_integral_flowTimeOnePotential]
+    rw [measureEntropy_flowAverage ϕ ν hν, hF,
+      Flow.integral_flowAverage_eq_integral_intervalIntegral]
   · have h_one := flowInvariantProbabilities_subset_invariantProbabilities ϕ 1 hν
     refine le_iSup₂_of_le ν h_one ?_
-    rw [← integral_flowAverage_eq_integral_flowTimeOnePotential, flowAverage_eq_self_of_mem ϕ hν]
+    rw [hF, ← Flow.integral_flowAverage_eq_integral_intervalIntegral,
+      flowAverage_eq_self_of_mem ϕ hν]
 
 end TauCeti
