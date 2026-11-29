@@ -84,6 +84,23 @@ theorem hasWeakFDerivInCompletionOn_iff_hasWeakFDerivOn [OpensMeasurableSpace E]
   simpa only [ContinuousLinearMap.coe_id', Function.id_comp, ContinuousLinearMap.id_comp] using
     h.clm_comp_of_completeSpace (ContinuousLinearMap.id ℝ F)
 
+/-- Adding maps adds their completion-tested derivatives. -/
+theorem HasWeakFDerivInCompletionOn.add [OpensMeasurableSpace E]
+    (h : HasWeakFDerivInCompletionOn μ Ω u D) {w : E → F} {D' : E → E →L[ℝ] F}
+    (h' : HasWeakFDerivInCompletionOn μ Ω w D') :
+    HasWeakFDerivInCompletionOn μ Ω (u + w) (D + D') := by
+  apply hasWeakFDerivInCompletionOn_iff.2
+  simpa only [Function.comp_def, Pi.add_def, map_add, ContinuousLinearMap.comp_add] using
+    (hasWeakFDerivInCompletionOn_iff.1 h).add (hasWeakFDerivInCompletionOn_iff.1 h')
+
+/-- Multiplication by a real constant commutes with completion-tested differentiation. -/
+theorem HasWeakFDerivInCompletionOn.const_smul
+    (h : HasWeakFDerivInCompletionOn μ Ω u D) (c : ℝ) :
+    HasWeakFDerivInCompletionOn μ Ω (c • u) (c • D) := by
+  apply hasWeakFDerivInCompletionOn_iff.2
+  simpa only [Function.comp_def, Pi.smul_def, map_smul, ContinuousLinearMap.comp_smul] using
+    (hasWeakFDerivInCompletionOn_iff.1 h).const_smul c
+
 /-- The zero function into any real normed space has completion-tested weak derivative zero. -/
 @[simp]
 theorem hasWeakFDerivInCompletionOn_zero :
