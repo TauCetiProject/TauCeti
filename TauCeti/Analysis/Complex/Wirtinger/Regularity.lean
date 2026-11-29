@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Local.Norm
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Representation
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Sobolev.Local.Coordinates.Complex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!

@@ -11,7 +11,6 @@ import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Analysis.Complex.OperatorNorm
 
 /-!
 # The `W^{k,p}` size of a function on a subset of a real normed space
@@ -32,11 +31,11 @@ norm of a `W^{k,p}_loc` function on relatively compact subsets, the extraction o
 derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
 zero norm, monotonicity in the set and in the derivative order, invariance under
 almost-everywhere change and linear isometric equivalences of the codomain
-(`LinearIsometryEquiv.eLpNormWkp_comp`), the triangle inequality (also over finite sums and for
-pairs) and the
-operator-norm bound under a continuous linear map of the codomain. An upper bound of the form
-`a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
-checked through each weak derivative of `f` separately. A chain bound
+(`LinearIsometryEquiv.eLpNormWkp_comp`), homogeneity under real scalar multiplication
+(`TauCeti.eLpNormWkp_const_smul`), the triangle inequality (also over finite sums and for pairs),
+and the operator-norm bound under a continuous linear map of the codomain. An upper bound of the
+form `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`)
+may be checked through each weak derivative of `f` separately. A chain bound
 `TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak derivatives of `f` and `g`,
 with a finite nonzero constant `C`, gives the norm bound `‖f‖_{W^{m,p}(S)} ≤ C ‖g‖_{W^{m,p}(T)}`
 when `f` has the iterated weak derivatives, for instance when `MemWkpLoc q S m f`
@@ -48,9 +47,9 @@ As with `MemWkpLocAux` in `TauCeti.Analysis.Sobolev.Local.Basic`, when `E : Type
 `F : Type v` live in separate universes, `E →L[ℝ] F` lives in `Type (max u v)`. The private
 helper `eLpNormWkpAux` fixes the codomain universe to `max u v` so the recursion on `k` is
 well-typed while `TauCeti.eLpNormWkp` accepts any `F : Type v`. Inductive proofs reuse
-`TauCeti.nat_induction_clm_ulift` and `TauCeti.nat_induction_clm_ulift₂` by lifting `F` to
-`ULift.{u} F` via `LinearIsometryEquiv.eLpNormWkp_comp` (packaged by
-`TauCeti.eLpNormWkp_ulift_induction`).
+`TauCeti.nat_induction_clm_max`, `TauCeti.nat_induction_clm_max₂`,
+`TauCeti.nat_induction_clm_ulift₂`, and `TauCeti.nat_induction_fun_clm_ulift` by lifting `F` to
+`ULift.{u} F` via `LinearIsometryEquiv.eLpNormWkp_comp`.
 
 ## References
 
@@ -156,23 +155,25 @@ private theorem eLpNormWkp_comp_le_step {F' : Type v'} {G' : Type w'}
     LinearIsometryEquiv.ofLinearIsometry (e'.toLinearIsometry.postcomp (E := E))
       (e'.symm.toLinearIsometry.postcomp (E := E)).toLinearMap
       (by ext B x; simp [LinearIsometry.postcomp]) (by ext A x; simp [LinearIsometry.postcomp])
+  have hPost : (fun z => ePost (D z)) =
+      fun z => (e'.toContinuousLinearEquiv : F' →L[ℝ] G').comp (D z) := by
+    ext z x
+    simp [ePost, LinearIsometryEquiv.coe_ofLinearIsometry, LinearIsometry.postcomp]
   exact iInf₂_le_of_le (fun z => ePost (D z))
-    (e'.toContinuousLinearEquiv.comp_hasWeakFDerivOn hD) (ih ePost)
+    (hPost ▸ e'.toContinuousLinearEquiv.comp_hasWeakFDerivOn hD) (ih ePost)
 
 private theorem eLpNormWkp_comp_le (e : F ≃ₗᵢ[ℝ] G) :
     eLpNormWkp p U k (fun z => e (f z)) ≤ eLpNormWkp p U k f := by
-  -- Bootstraps the universe transfer used by `nat_induction_clm_ulift` and `_₂`.
-  have aux : ∀ (k : ℕ) {F' : Type (max u v)} {G' : Type (max u w)}
-      [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G'] [NormedSpace ℝ G']
-      {f' : E → F'} (e' : F' ≃ₗᵢ[ℝ] G'),
-      eLpNormWkp p U k (fun z => e' (f' z)) ≤ eLpNormWkp p U k f' := by
-    intro k
-    induction k with
-    | zero => intro _ _ _ _ _ _ f' e'; exact (e'.eLpNorm_comp _ _ _).le
-    | succ k ih => exact fun e' => eLpNormWkp_comp_le_step e' (fun e'' => ih e'')
   cases k with
   | zero => exact (e.eLpNorm_comp _ _ _).le
-  | succ k => exact eLpNormWkp_comp_le_step e (fun e'' => aux k e'')
+  | succ k =>
+    refine eLpNormWkp_comp_le_step e (fun e'' => ?_)
+    exact nat_induction_clm_max₂ ℝ E
+      (fun k F' _ _ G' _ _ => ∀ (f' : E → F') (e' : F' ≃ₗᵢ[ℝ] G'),
+        eLpNormWkp p U k (fun z => e' (f' z)) ≤ eLpNormWkp p U k f')
+      (fun _ _ _ _ _ _ _ e' => (e'.eLpNorm_comp _ _ _).le)
+      (fun _ _ _ _ _ _ _ ih _ e' => eLpNormWkp_comp_le_step e' (fun e''' => ih _ e'''))
+      k (E →L[ℝ] F) (E →L[ℝ] G) _ e''
 
 /-- Postcomposing with a linear isometric equivalence preserves the `W^{k,p}` norm. -/
 @[simp]
@@ -181,23 +182,9 @@ theorem _root_.LinearIsometryEquiv.eLpNormWkp_comp (e : F ≃ₗᵢ[ℝ] G) :
   le_antisymm (eLpNormWkp_comp_le e)
     (by simpa using eLpNormWkp_comp_le e.symm (f := fun z => e (f z)))
 
-omit [MeasureSpace E] in
-/-- Universe-lifting induction for `TauCeti.eLpNormWkp`: proves a universe-uniform predicate
-`P k (ULift.{u} F) ((LinearIsometryEquiv.ulift ℝ F).symm ∘ f)` from a base case at `k = 0` and an
-inductive step from `E →L[ℝ] F` at `k` to `F` at `k + 1`. -/
-private theorem eLpNormWkp_ulift_induction
-    (P : ℕ → ∀ (F : Type (max u v)) [NormedAddCommGroup F] [NormedSpace ℝ F], (E → F) → Prop)
-    (h0 : ∀ (F : Type (max u v)) [NormedAddCommGroup F] [NormedSpace ℝ F] (g : E → F), P 0 F g)
-    (hsucc : ∀ (k : ℕ) (F : Type (max u v)) [NormedAddCommGroup F] [NormedSpace ℝ F],
-      (∀ D : E → E →L[ℝ] F, P k (E →L[ℝ] F) D) → ∀ g : E → F, P (k + 1) F g)
-    (f : E → F) :
-    P k (ULift.{u} F) (fun z => (LinearIsometryEquiv.ulift ℝ F).symm (f z)) :=
-  nat_induction_clm_ulift ℝ E (fun k F _ _ => ∀ g : E → F, P k F g)
-    (fun _ _ _ g => h0 _ g) (fun k F _ _ ih g => hsucc k F ih g) k F _
-
 /-- The `W^{k,p}` norm increases with the set. -/
 theorem eLpNormWkp_mono_set (hVU : V ⊆ U) : eLpNormWkp p V k f ≤ eLpNormWkp p U k f := by
-  simpa using eLpNormWkp_ulift_induction
+  simpa using nat_induction_fun_clm_ulift ℝ E
     (fun k _ _ _ g => eLpNormWkp p V k g ≤ eLpNormWkp p U k g)
     (fun _ _ _ _ => eLpNorm_mono_measure _ (Measure.restrict_mono hVU le_rfl))
     (fun _ _ _ _ ih g => by
@@ -210,7 +197,7 @@ theorem eLpNormWkp_mono_set (hVU : V ⊆ U) : eLpNormWkp p V k f ≤ eLpNormWkp 
 /-- The `W^{k,p}(U)` norm increases with the derivative order. -/
 theorem eLpNormWkp_mono_order {l : ℕ} (hlk : l ≤ k) :
     eLpNormWkp p U l f ≤ eLpNormWkp p U k f := by
-  simpa using eLpNormWkp_ulift_induction
+  simpa using nat_induction_fun_clm_ulift ℝ E
     (fun l _ _ _ g => ∀ (k : ℕ), l ≤ k → eLpNormWkp p U l g ≤ eLpNormWkp p U k g)
     (fun _ _ _ _ _ _ => eLpNorm_le_eLpNormWkp.trans_eq' eLpNormWkp_zero.symm)
     (fun _ _ _ _ ih g k hlk => by
@@ -300,15 +287,18 @@ theorem le_add_mul_eLpNormWkp_succ_of_forall_hasWeakFDerivOn {a b c : ℝ≥0∞
         simp only [ENNReal.add_iInf, ENNReal.mul_iInf_of_ne hc0 hc]
 
 /-- A function of finite `W^{k,p}` norm lies in the local Sobolev class `W^{k,p}_loc`. -/
-theorem memWkpLoc_of_eLpNormWkp_ne_top (hf : eLpNormWkp p U k f ≠ ∞) : MemWkpLoc p U k f :=
-  memWkpLoc_ulift_induction (fun k _ _ _ g => eLpNormWkp p U k g ≠ ∞)
+theorem memWkpLoc_of_eLpNormWkp_ne_top (hf : eLpNormWkp p U k f ≠ ∞) : MemWkpLoc p U k f := by
+  have heq : (fun z => (ContinuousLinearEquiv.ulift : ULift.{u} F ≃L[ℝ] F).symm (f z)) =
+      fun z => (LinearIsometryEquiv.ulift ℝ F).symm (f z) :=
+    rfl
+  refine memWkpLoc_ulift_induction (fun k _ _ _ g => eLpNormWkp p U k g ≠ ∞)
     (fun _ _ _ _ hg => (memLp_of_eLpNormWkp_ne_top hg).memLpLoc)
     (fun _ _ _ _ _ hg => by
       obtain ⟨D, hD, hDk⟩ := exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top hg
       exact ⟨(memLp_of_eLpNormWkp_ne_top hg).memLpLoc, D, hD, hDk⟩)
-    (by
-      change eLpNormWkp p U k (fun z => (LinearIsometryEquiv.ulift ℝ F).symm (f z)) ≠ ∞
-      simpa using hf)
+    ?_
+  rw [heq, (LinearIsometryEquiv.ulift ℝ F).symm.eLpNormWkp_comp]
+  exact hf
 
 /-- On an open set, a finite successor-order norm is realized by a weak derivative of finite norm
 of the previous order. -/
@@ -335,7 +325,7 @@ theorem exists_hasWeakFDerivOn_interior_eLpNormWkp_succ_eq_of_ne_top
 /-- A local Sobolev function has finite `W^{k,p}` norm on every compact subset of its domain. -/
 theorem MemWkpLoc.eLpNormWkp_ne_top_of_isCompact (hf : MemWkpLoc p U k f) {K : Set E}
     (hKU : K ⊆ U) (hK : IsCompact K) : eLpNormWkp p K k f ≠ ∞ := by
-  simpa using eLpNormWkp_ulift_induction
+  simpa using nat_induction_fun_clm_ulift ℝ E
     (fun k _ _ _ g => MemWkpLoc p U k g → eLpNormWkp p K k g ≠ ∞)
     (fun _ _ _ _ hg => (memLpLoc_iff.1 hg.memLpLoc K hKU hK).eLpNorm_ne_top)
     (fun _ _ _ _ ih g hg => by
@@ -370,7 +360,7 @@ theorem MemWkpLoc.memLpLoc_of_forall_exists_eLpNorm_le [LocallyCompactSpace E]
 theorem eLpNormWkp_zero_fun [CompleteSpace F] : eLpNormWkp p U k (0 : E → F) = 0 := by
   have h :
       eLpNormWkp p U k (fun z => (LinearIsometryEquiv.ulift ℝ F).symm ((0 : E → F) z)) = 0 :=
-    eLpNormWkp_ulift_induction (k := k)
+    nat_induction_fun_clm_ulift ℝ E
       (fun k F _ _ g => CompleteSpace F → g = 0 → eLpNormWkp p U k g = 0)
       (fun _ _ _ _ _ hg => by simp [hg])
       (fun _ _ _ _ ih g _ hg => by
@@ -386,7 +376,7 @@ theorem eLpNormWkp_add_le [OpensMeasurableSpace E] (hp : 1 ≤ p) :
   have hadd : (fun z => (LinearIsometryEquiv.ulift ℝ F).symm ((f + g) z)) =
       (fun z => (LinearIsometryEquiv.ulift ℝ F).symm (f z)) +
         (fun z => (LinearIsometryEquiv.ulift ℝ F).symm (g z)) := by ext; simp
-  have h := eLpNormWkp_ulift_induction (k := k)
+  have h := nat_induction_fun_clm_ulift ℝ E
     (fun k F _ _ h => ∀ a b : E → F, h = a + b →
       eLpNormWkp p U k h ≤ eLpNormWkp p U k a + eLpNormWkp p U k b)
     (fun _ _ _ _ a b hab => by simpa [hab] using eLpNorm_add_le hp)
@@ -397,7 +387,7 @@ theorem eLpNormWkp_add_le [OpensMeasurableSpace E] (hp : 1 ≤ p) :
       · exact eLpNorm_add_le hp
       · exact ENNReal.le_iInf_add_iInf fun D D' => ENNReal.le_iInf_add_iInf fun hD hD' =>
           iInf₂_le_of_le (D + D') (hD.add hD') (ih (D + D') D D' rfl))
-    (f + g) _ _ hadd
+    (k := k) (f + g) _ _ hadd
   simpa only [LinearIsometryEquiv.eLpNormWkp_comp] using h
 
 /-- The triangle inequality for the `W^{k,p}` norm over a finite sum. -/
@@ -431,7 +421,10 @@ theorem _root_.ContinuousLinearMap.eLpNormWkp_comp_le [OpensMeasurableSpace E] [
       · rw [ENNReal.mul_iInf_of_ne hA₀ hA_top]
         refine le_iInf fun D => ?_
         rw [ENNReal.mul_iInf_of_ne hA₀ hA_top]
-        refine le_iInf fun hD => iInf₂_le_of_le _ (hD.clm_comp A) ?_
+        refine le_iInf fun hD => ?_
+        have hPost : (fun z => (A.postcomp E) (D z)) = fun z => A.comp (D z) :=
+          funext fun z => A.postcomp_apply E (D z)
+        refine iInf₂_le_of_le _ (hPost ▸ hD.clm_comp A) ?_
         refine (ih inferInstance D (A.postcomp E)).trans ?_
         gcongr
         exact eNorm_le_iff_norm_le.2 (A.norm_postcomp_le (E := E)))
@@ -448,6 +441,25 @@ theorem _root_.ContinuousLinearMap.eLpNormWkp_comp_le [OpensMeasurableSpace E] [
   have heq : (fun z => A' (eF (f z))) = fun z => eG (A (f z)) := by ext; simp [A']
   rw [heq, eG.eLpNormWkp_comp, eF.eLpNormWkp_comp] at hA
   exact hA.trans (mul_le_mul_of_nonneg_right hnorm zero_le)
+
+/-- Scaling a function by a real scalar scales its `W^{k,p}` norm by `‖c‖ₑ`. -/
+@[simp]
+theorem eLpNormWkp_const_smul [OpensMeasurableSpace E] [CompleteSpace F] (c : ℝ) :
+    eLpNormWkp p U k (c • f) = ‖c‖ₑ * eLpNormWkp p U k f := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hle (a : ℝ) (g : E → F) : eLpNormWkp p U k (a • g) ≤ ‖a‖ₑ * eLpNormWkp p U k g := by
+    refine (ContinuousLinearMap.eLpNormWkp_comp_le (a • ContinuousLinearMap.id ℝ F)).trans ?_
+    gcongr
+    exact eNorm_le_iff_norm_le.2 (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a)
+      fun x => by simp [norm_smul])
+  refine le_antisymm (hle c f) ?_
+  have hback := hle c⁻¹ (c • f)
+  rw [inv_smul_smul₀ hc] at hback
+  calc
+    ‖c‖ₑ * eLpNormWkp p U k f ≤ ‖c‖ₑ * (‖c⁻¹‖ₑ * eLpNormWkp p U k (c • f)) := by gcongr
+    _ = eLpNormWkp p U k (c • f) := by
+      rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
 
 /-- A continuous linear map of norm at most one does not increase the `W^{k,p}` norm. -/
 theorem eLpNormWkp_clm_comp_le_of_norm_le_one [OpensMeasurableSpace E] [CompleteSpace G]
@@ -484,46 +496,51 @@ theorem eLpNormWkp_apply_le_of_norm_le_one [OpensMeasurableSpace E] {E' : Type*}
 /-- On an open set, a partial derivative `z ↦ D z v`, `‖v‖ ≤ 1`, of a weak derivative `D` of `f`
 has `W^{k,p}` norm at most the `W^{k+1,p}` norm of `f`. -/
 theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn [FiniteDimensional ℝ E]
-    [BorelSpace E] [CompleteSpace F] {Ω : Opens E} {D : E → E →L[ℝ] F}
+    [BorelSpace E] {Ω : Opens E} {D : E → E →L[ℝ] F}
     (hD : HasWeakFDerivOn volume Ω f D) {v : E} (hv : ‖v‖ ≤ 1) :
-    eLpNormWkp p Ω k (fun z => D z v) ≤ eLpNormWkp p Ω (k + 1) f :=
-  (eLpNormWkp_apply_le_of_norm_le_one D hv).trans
+    eLpNormWkp p Ω k (fun z => D z v) ≤ eLpNormWkp p Ω (k + 1) f := by
+  have := hD.completeSpace
+  exact (eLpNormWkp_apply_le_of_norm_le_one D hv).trans
     (eLpNormWkp_le_eLpNormWkp_succ_of_hasWeakFDerivOn hD)
 
 /-- On a set `U` almost everywhere equal to its interior, a partial derivative `z ↦ D z v`,
 `‖v‖ ≤ 1`, of a weak derivative `D` of `f` on the interior has `W^{k,p}(U)` norm at most the
 `W^{k+1,p}(U)` norm of `f`. -/
 theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior [FiniteDimensional ℝ E]
-    [BorelSpace E] [CompleteSpace F]
-    (hU : U =ᵐ[volume] (Opens.interior U : Set E)) {D : E → E →L[ℝ] F}
+    [BorelSpace E] (hU : U =ᵐ[volume] (Opens.interior U : Set E)) {D : E → E →L[ℝ] F}
     (hD : HasWeakFDerivOn volume (Opens.interior U) f D) {v : E} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p U k (fun z => D z v) ≤ eLpNormWkp p U (k + 1) f := by
+  have := hD.completeSpace
   rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn_interior hU hD]
   exact (eLpNormWkp_apply_le_of_norm_le_one D hv).trans le_add_self
 
 /-- Negation preserves the `W^{k,p}` norm. -/
 @[simp]
 theorem eLpNormWkp_neg : eLpNormWkp p U k (-f) = eLpNormWkp p U k f := by
-  have h := eLpNormWkp_ulift_induction (k := k)
-    (fun k F _ _ g => eLpNormWkp p U k (-g) = eLpNormWkp p U k g)
-    (fun _ _ _ g => by simp [eLpNorm_neg])
-    (fun _ _ _ _ ih g => by
-      rw [eLpNormWkp_succ, eLpNormWkp_succ, eLpNorm_neg]
-      congr 1
-      refine le_antisymm (le_iInf₂ fun D hD => iInf₂_le_of_le (-D) hD.neg ?_)
-        (le_iInf₂ fun D hD => iInf₂_le_of_le (-D) (by simpa using hD.neg) ?_)
-      all_goals exact (ih D).le)
-    f
-  rw [← (LinearIsometryEquiv.ulift ℝ F).symm.eLpNormWkp_comp (f := -f),
-    show (fun z => (LinearIsometryEquiv.ulift ℝ F).symm ((-f) z)) =
-      -fun z => (LinearIsometryEquiv.ulift ℝ F).symm (f z) from by ext; simp]
-  simpa using h
+  have heq : -f = fun z => (LinearIsometryEquiv.neg ℝ (E := F)) (f z) := by
+    ext z
+    simp [LinearIsometryEquiv.coe_neg]
+  rw [heq, (LinearIsometryEquiv.neg ℝ).eLpNormWkp_comp]
 
 /-- The triangle inequality for the `W^{k,p}` norm of a difference. -/
 theorem eLpNormWkp_sub_le [OpensMeasurableSpace E] (hp : 1 ≤ p) :
     eLpNormWkp p U k (f - g) ≤ eLpNormWkp p U k f + eLpNormWkp p U k g := by
   rw [sub_eq_add_neg]
   exact (eLpNormWkp_add_le hp).trans_eq (by rw [eLpNormWkp_neg])
+
+private theorem weakDerivChainLe_eLpNormWkp_le_step {S T : Set E} {C : ℝ≥0∞}
+    (hC : C ≠ ∞) (hC0 : C ≠ 0) {q : ℝ≥0∞} {F' : Type v'} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {f' g' : E → F'} (h : WeakDerivChainLe p S T C (k + 1) f' g')
+    (hf : MemWkpLoc q S (k + 1) f')
+    (ih : ∀ {Df' Dg' : E → E →L[ℝ] F'}, WeakDerivChainLe p S T C k Df' Dg' →
+      MemWkpLoc q S k Df' → eLpNormWkp p S k Df' ≤ C * eLpNormWkp p T k Dg') :
+    eLpNormWkp p S (k + 1) f' ≤ C * eLpNormWkp p T (k + 1) g' := by
+  obtain ⟨-, Df, hDf, hDfm⟩ := memWkpLoc_succ_iff.1 hf
+  simpa using le_add_mul_eLpNormWkp_succ_of_forall_hasWeakFDerivOn (a := 0) hC
+    (fun h0 => absurd h0 hC0) fun Dg hDg _ => by
+      rw [zero_add, mul_add]
+      exact (eLpNormWkp_succ_le hDf).trans
+        (add_le_add h.eLpNorm_le (ih (h.weakFDeriv hDf hDg) hDfm))
 
 /-- **A chain bound bounds the `W^{m,p}` norm.** Let `C` be finite and nonzero. If the iterated
 weak derivatives of `f` on the interior of `S` are bounded in `Lᵖ(S)` by `C` times those of `g` on
@@ -534,48 +551,16 @@ derivatives of `f` must exist, which `MemWkpLoc q S m f` provides for any expone
 theorem WeakDerivChainLe.eLpNormWkp_le {S T : Set E} {C : ℝ≥0∞} (hC : C ≠ ∞) (hC0 : C ≠ 0)
     {m : ℕ} (h : WeakDerivChainLe p S T C m f g) {q : ℝ≥0∞} (hf : MemWkpLoc q S m f) :
     eLpNormWkp p S m f ≤ C * eLpNormWkp p T m g := by
-  have aux : ∀ (m : ℕ) {F' : Type (max u v)} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-      {f' g' : E → F'}, WeakDerivChainLe p S T C m f' g' → MemWkpLoc q S m f' →
-      eLpNormWkp p S m f' ≤ C * eLpNormWkp p T m g' := by
-    intro m
-    induction m with
-    | zero => intro _ _ _ _ _ h' _; simpa using h'.eLpNorm_le
-    | succ m ih =>
-      intro _ _ _ _ _ h' hf'
-      obtain ⟨-, Df, hDf, hDfm⟩ := memWkpLoc_succ_iff.1 hf'
-      simpa using le_add_mul_eLpNormWkp_succ_of_forall_hasWeakFDerivOn (a := 0) hC
-        (fun h0 => absurd h0 hC0) fun Dg hDg _ => by
-          rw [zero_add, mul_add]
-          exact (eLpNormWkp_succ_le hDf).trans
-            (add_le_add h'.eLpNorm_le (ih (h'.weakFDeriv hDf hDg) hDfm))
   cases m with
   | zero => simpa using h.eLpNorm_le
   | succ m =>
-    obtain ⟨-, Df, hDf, hDfm⟩ := memWkpLoc_succ_iff.1 hf
-    simpa using le_add_mul_eLpNormWkp_succ_of_forall_hasWeakFDerivOn (a := 0) hC
-      (fun h0 => absurd h0 hC0) fun Dg hDg _ => by
-        rw [zero_add, mul_add]
-        exact (eLpNormWkp_succ_le hDf).trans
-          (add_le_add h.eLpNorm_le (aux m (h.weakFDeriv hDf hDg) hDfm))
-
-/-- **The `W^{k+1,p}` norm through partial derivatives.** If `D` is a weak derivative of `f` on the
-interior of `U`, the `W^{k+1,p}(U)` norm of `f` is at most its `Lᵖ(U)` norm plus the
-`W^{k,p}(U)` norms of the partial derivatives `z ↦ D z 1` and `z ↦ D z I`, weighted by the norms
-of the maps `L₁`, `L₂` that reassemble `D` from them
-(`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). This is the norm form of
-`TauCeti.memWkpLoc_succ_iff_apply_one_apply_I`. -/
-theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I [CompleteSpace F] (hp : 1 ≤ p)
-    {U : Set ℂ} {f : ℂ → F} {D : ℂ → ℂ →L[ℝ] F}
-    (hD : HasWeakFDerivOn volume (Opens.interior U) f D) :
-    eLpNormWkp p U (k + 1) f ≤ eLpNorm f p (volume.restrict U) +
-      (‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.reCLM‖ₑ *
-          eLpNormWkp p U k (fun z => D z 1) +
-        ‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.imCLM‖ₑ *
-          eLpNormWkp p U k (fun z => D z Complex.I)) := by
-  refine (eLpNormWkp_succ_le hD).trans ?_
-  gcongr
-  conv_lhs => rw [ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM D]
-  exact (eLpNormWkp_add_le hp).trans (add_le_add (ContinuousLinearMap.eLpNormWkp_comp_le _)
-    (ContinuousLinearMap.eLpNormWkp_comp_le _))
+    refine weakDerivChainLe_eLpNormWkp_le_step hC hC0 h hf (fun h' hf' => ?_)
+    exact nat_induction_clm_max ℝ E
+      (fun m F' _ _ => ∀ {f' g' : E → F'}, WeakDerivChainLe p S T C m f' g' →
+        MemWkpLoc q S m f' → eLpNormWkp p S m f' ≤ C * eLpNormWkp p T m g')
+      (fun _ _ _ {f' g'} h'' _ => by simpa using h''.eLpNorm_le)
+      (fun _ _ _ _ ih {f' g'} h'' hf'' =>
+        weakDerivChainLe_eLpNormWkp_le_step hC hC0 h'' hf'' ih)
+      m (E →L[ℝ] F) h' hf'
 
 end TauCeti

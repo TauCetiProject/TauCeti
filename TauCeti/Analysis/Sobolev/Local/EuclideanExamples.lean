@@ -11,9 +11,9 @@ public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples
 import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.Lipschitz
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Examples
 
 /-!
 # Membership and non-membership examples for Euclidean local Sobolev classes
@@ -74,7 +74,7 @@ example : fderiv ℝ (fun y : ℝ × ℝ => ‖y‖) (1, (1 / 2 : ℝ)) (0, 1) =
       (ContinuousLinearMap.fst ℝ ℝ ℝ) (1, (1 / 2 : ℝ)) :=
     (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.congr_of_eventuallyEq heq
   rw [hfd.fderiv]
-  rfl
+  simp
 
 /-! ### Haar-measure independence and model-space comparison checks -/
 

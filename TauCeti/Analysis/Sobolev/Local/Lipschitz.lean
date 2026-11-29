@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.Sobolev.Local.Basic
-import TauCeti.Analysis.Sobolev.Local.W1p
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Comparison
 
 /-!
 # Lipschitz maps and maps with Lipschitz derivative in local Sobolev classes

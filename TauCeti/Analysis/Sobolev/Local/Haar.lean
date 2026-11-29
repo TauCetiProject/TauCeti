@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc.Haar
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Sobolev.WeakDeriv.Haar
+import TauCeti.Analysis.Sobolev.WeakDeriv.AddHaar
+import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
 
 /-!
@@ -17,8 +18,8 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
 On a locally compact second-countable real normed space `E`, any two additive Haar measures differ
 by a positive finite constant (`MeasureTheory.Measure.isAddLeftInvariant_eq_smul`). Because scaling
 the ambient measure by a positive finite scalar preserves and reflects local `Lᵖ` membership
-(`TauCeti.memLpLoc_smul_measure_iff`, re-exported from
-`TauCeti.MeasureTheory.Function.MemLpLoc.Haar`) as well as weak differentiability
+(`TauCeti.memLpLoc_smul_measure_iff`, from
+`TauCeti.MeasureTheory.Function.MemLpLoc.Basic`) as well as weak differentiability
 (`TauCeti.hasWeakFDerivOn_smul_measure_iff`), `TauCeti.MemWkpLoc` is independent of the choice of
 additive Haar measure (`TauCeti.memWkpLoc_iff_of_isAddHaarMeasure`,
 `TauCeti.memWkpLoc_congr_measureSpace`).

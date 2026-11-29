@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.MeasureTheory.Function.MemLpLoc.Basic
+import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 /-!
 # Local `Lᵖ` membership of inner products
@@ -14,7 +15,7 @@ public import TauCeti.MeasureTheory.Function.MemLpLoc
 For a real inner product space `V`, the pairing `⟪ψ, w⟫` of a field `ψ` continuous on `U` with a
 field `w` locally `Lᵖ` on `U` is locally `Lᵖ` on `U` (`TauCeti.MemLpLoc.inner_continuousOn`),
 since `ψ` is bounded on every compact subset of `U`. This is kept apart from
-`TauCeti.MeasureTheory.Function.MemLpLoc`, which does not import inner product spaces.
+`TauCeti.MeasureTheory.Function.MemLpLoc.Basic`, which does not import inner product spaces.
 -/
 
 public section

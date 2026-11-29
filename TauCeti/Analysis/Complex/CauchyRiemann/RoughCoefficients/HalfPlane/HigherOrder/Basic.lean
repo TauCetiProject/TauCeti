@@ -319,8 +319,9 @@ theorem IsWeakCRSolution.memWkpLoc_succ_of_crReflection [FiniteDimensional ℝ V
     obtain ⟨Dξ, hDξ, hDξk⟩ := hξ.exists_weakFDeriv
     obtain ⟨DS, hDS, hDSk⟩ := hS.exists_weakFDeriv
     obtain ⟨Dη, hDη, hDηk⟩ := hη.exists_weakFDeriv
-    have hDJ1 := (hJ.memWkpLoc_of_hasWeakFDerivOn_inter_setOf_im_nonneg hDJ).clm_comp
-      (apply ℝ (V →L[ℝ] V) 1)
+    have hDJ1 :=
+      (hJ.memWkpLoc_of_hasWeakFDerivOn_interior (inter_setOf_im_nonneg_ae_eq_interior Ω)
+        hDJ).clm_comp (apply ℝ (V →L[ℝ] V) 1)
     have hM := hDJ1.bilin_of_memWkpLoc_succ_halfPlane (compL ℝ V V V) hp (hq.trans_le hqp)
       le_rfl hJ
     have hT := h.crReflection_partial_one hΩ hc hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hJ2

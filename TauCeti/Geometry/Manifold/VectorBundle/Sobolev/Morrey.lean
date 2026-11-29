@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
 import TauCeti.Analysis.Sobolev.Local.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Function.MemLpLoc.PreciseRepresentative
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

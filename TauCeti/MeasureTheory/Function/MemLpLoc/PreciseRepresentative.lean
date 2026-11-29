@@ -5,22 +5,42 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.MeasureTheory.Function.MemLpLoc.Basic
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
-# Coordinatewise precise representatives of locally `Lᵖ` functions
+# Precise representatives of locally `Lᵖ` functions
 
-On an open set `Ω` with a locally finite uniformly locally doubling Borel measure `μ`, if the
-coordinates of a locally `Lᵖ` map (`1 ≤ p`) in a finite basis have continuous precise
-representatives on `Ω`, then its precise representative is the basis combination of those
-coordinatewise precise representatives (`Module.Basis.eqOn_preciseRepresentative_sum_repr`).
+On an open set `Ω` with a locally finite uniformly locally doubling Borel measure `μ`, a locally
+`Lᵖ` function (`1 ≤ p`) agrees almost everywhere on `Ω` with its precise representative
+(`TauCeti.MemLpLoc.ae_eq_preciseRepresentative`). If the coordinates of a locally `Lᵖ` map into a
+finite-dimensional normed space in a finite basis have continuous precise representatives on `Ω`,
+then its precise representative is the basis combination of those coordinatewise precise
+representatives (`Module.Basis.eqOn_preciseRepresentative_sum_repr`).
 -/
 
 public noncomputable section
 
 open MeasureTheory TopologicalSpace TauCeti.MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  [SecondCountableTopology X] [LocallyCompactSpace X]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {μ : Measure X} [IsUnifLocDoublingMeasure μ] [IsLocallyFiniteMeasure μ]
+  {p : ℝ≥0∞} {f : X → F}
+
+/-- A locally `Lᵖ` function on an open set `Ω`, with `1 ≤ p`, agrees almost everywhere on `Ω` with
+its precise representative. -/
+theorem MemLpLoc.ae_eq_preciseRepresentative {Ω : Opens X} (hp : 1 ≤ p)
+    (hu : MemLpLoc p Ω f μ) : f =ᵐ[μ.restrict Ω] preciseRepresentative μ f :=
+  ae_eq_restrict_preciseRepresentative Ω.isOpen
+    (hu.locallyIntegrableOn hp Ω.isOpen.isLocallyClosed)
+
+end TauCeti
 
 namespace Module.Basis
 

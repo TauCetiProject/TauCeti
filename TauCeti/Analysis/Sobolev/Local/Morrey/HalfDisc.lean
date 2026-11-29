@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Sobolev.Local.Reflection
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.Sobolev.Local.Morrey.Higher
 import TauCeti.MeasureTheory.Function.LocalRepresentative
+import TauCeti.MeasureTheory.Function.MemLpLoc.PreciseRepresentative
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # Morrey's embedding on half-discs
@@ -223,7 +225,7 @@ theorem MemWkpLoc.exists_dist_halfPlanePreciseRepresentative_le (hp : 2 < p) :
   set H : Set ℂ := {z | 0 ≤ z.im}
   set Dr := planarReflectionFDeriv (higherReflectionCoeff 1) D with hDr_def
   have hconj := imDilation_higherReflectionNode_fin_one_mem fun z hz _ => hΩ z hz
-  have hDp := hu.memLpLoc_of_hasWeakFDerivOn_inter_setOf_im_nonneg hD
+  have hDp := hu.memLpLoc_of_hasWeakFDerivOn_interior (inter_setOf_im_nonneg_ae_eq_interior Ω) hD
   have hext := hu.planarReflection_higherReflectionCoeff hp1 hconj
   have hDr : HasWeakFDerivOn volume Ω (TauCeti.planarReflection (higherReflectionCoeff 1) u)
       (Dr) :=

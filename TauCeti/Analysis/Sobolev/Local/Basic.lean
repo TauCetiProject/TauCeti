@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.Normed.Operator.Induction
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.MeasureTheory.Function.MemLpLoc.Basic
 public import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -17,7 +17,7 @@ public import TauCeti.Topology.Sets.Opens
 `TauCeti.MemWkpLoc p U k f` requires iterated weak derivatives through order `k` on
 `interior U`, with `Lᵖ` bounds on every compact subset of `U` itself, for a real normed measure
 space `E` and function `f : E → F`, building on the local `Lᵖ` predicate `TauCeti.MemLpLoc` from
-`TauCeti.MeasureTheory.Function.MemLpLoc`. On subsets reaching a boundary (such as
+`TauCeti.MeasureTheory.Function.MemLpLoc.Basic`. On subsets reaching a boundary (such as
 half-discs in `ℂ`), the `Lᵖ` bounds reach the boundary while test functions stay in the interior.
 On open sets this is the usual local Sobolev class `W^{k,p}_loc(Ω; F)`. Derivatives take values in
 iterated continuous linear maps rather than scalar jets.
@@ -191,21 +191,18 @@ private theorem comp_memWkpLoc_step {F' : Type v'} {G' : Type w'}
 
 private theorem comp_memWkpLoc_aux (e : F ≃L[ℝ] G) (hf : MemWkpLoc p U k f) :
     MemWkpLoc p U k (fun z => e (f z)) := by
-  -- Bootstraps the universe transfer used by `nat_induction_clm_ulift` and `_₂`.
-  have aux : ∀ (k : ℕ) {F' : Type (max u v)} {G' : Type (max u w)}
-      [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G'] [NormedSpace ℝ G']
-      {f' : E → F'} (e' : F' ≃L[ℝ] G'),
-      MemWkpLoc p U k f' → MemWkpLoc p U k (fun z => e' (f' z)) := by
-    intro k
-    induction k with
-    | zero =>
-      intro F' G' _ _ _ _ f' e' hf'
-      exact memWkpLoc_zero_iff.2 ((memWkpLoc_zero_iff.1 hf').clm_comp e'.toContinuousLinearMap)
-    | succ k ih => exact fun e' hf' => comp_memWkpLoc_step e' (fun e'' => ih e'') hf'
   cases k with
   | zero =>
     exact memWkpLoc_zero_iff.2 ((memWkpLoc_zero_iff.1 hf).clm_comp e.toContinuousLinearMap)
-  | succ k => exact comp_memWkpLoc_step e (fun e'' => aux k e'') hf
+  | succ k =>
+    refine comp_memWkpLoc_step e (fun e'' => ?_) hf
+    exact nat_induction_clm_max₂ ℝ E
+      (fun k F' _ _ G' _ _ => ∀ (f' : E → F') (e' : F' ≃L[ℝ] G'),
+        MemWkpLoc p U k f' → MemWkpLoc p U k (fun z => e' (f' z)))
+      (fun _ _ _ _ _ _ _ e' hf' =>
+        memWkpLoc_zero_iff.2 ((memWkpLoc_zero_iff.1 hf').clm_comp e'.toContinuousLinearMap))
+      (fun _ _ _ _ _ _ _ ih _ e' hf' => comp_memWkpLoc_step e' (fun e''' => ih _ e''') hf')
+      k (E →L[ℝ] F) (E →L[ℝ] G) _ e''
 
 /-- A continuous linear change of codomain preserves and reflects every local weak
 Sobolev order. -/
@@ -280,13 +277,34 @@ theorem MemWkpLoc.congr [OpensMeasurableSpace E] (hf : MemWkpLoc p U k f)
     (hgf : Set.EqOn g f U) : MemWkpLoc p U k g :=
   hf.congr_mono hgf subset_rfl
 
+/-- Every weak derivative on the interior of a member of `MemWkpLoc p U (k + 1)` is in
+`MemWkpLoc p U k` when `U` agrees almost everywhere with its interior (for instance when `U` is
+open or a half-disc `Ω ∩ {0 ≤ im}`): weak derivatives are unique almost everywhere on `interior U`,
+and the boundary `U \ interior U` is null. -/
+theorem MemWkpLoc.memWkpLoc_of_hasWeakFDerivOn_interior [FiniteDimensional ℝ E] [BorelSpace E]
+    (hf : MemWkpLoc p U (k + 1) f) (hU : U =ᵐ[volume] (Opens.interior U : Set E))
+    {D : E → E →L[ℝ] F} (hD : HasWeakFDerivOn volume (Opens.interior U) f D) :
+    MemWkpLoc p U k D := by
+  obtain ⟨D', hD', hD'k⟩ := hf.exists_weakFDeriv
+  refine hD'k.congr_ae ?_
+  rw [Measure.restrict_congr_set hU]
+  exact hD'.ae_eq hD
+
+/-- Every weak derivative on the interior of a member of `MemWkpLoc p U 1` is locally `Lᵖ` on `U`
+when `U` agrees almost everywhere with its interior. -/
+theorem MemWkpLoc.memLpLoc_of_hasWeakFDerivOn_interior [FiniteDimensional ℝ E] [BorelSpace E]
+    (hf : MemWkpLoc p U 1 f) (hU : U =ᵐ[volume] (Opens.interior U : Set E))
+    {D : E → E →L[ℝ] F} (hD : HasWeakFDerivOn volume (Opens.interior U) f D) :
+    MemLpLoc p U D :=
+  memWkpLoc_zero_iff.1 (hf.memWkpLoc_of_hasWeakFDerivOn_interior hU hD)
+
 /-- Every weak derivative of a member of `MemWkpLoc p Ω (k + 1)` is in `MemWkpLoc p Ω k`, not only
 the one supplied by the definition: weak derivatives are unique almost everywhere. -/
 theorem MemWkpLoc.memWkpLoc_of_hasWeakFDerivOn [FiniteDimensional ℝ E] [BorelSpace E]
     (hf : MemWkpLoc p Ω (k + 1) f) {D : E → E →L[ℝ] F} (hD : HasWeakFDerivOn volume Ω f D) :
-    MemWkpLoc p Ω k D := by
-  obtain ⟨D', hD', hD'k⟩ := hf.exists_weakFDeriv_of_isOpen
-  exact hD'k.congr_ae (hD'.ae_eq hD)
+    MemWkpLoc p Ω k D :=
+  hf.memWkpLoc_of_hasWeakFDerivOn_interior (by rw [Opens.interior_coe])
+    (by rwa [Opens.interior_coe])
 
 /-- Every weak derivative of a member of `MemWkpLoc p Ω 1` is locally `Lᵖ` on `Ω`, not only the
 one supplied by the definition: weak derivatives are unique almost everywhere. -/
@@ -345,13 +363,7 @@ theorem MemWkpLoc.add [OpensMeasurableSpace E] (hf : MemWkpLoc p U k f) (hg : Me
 
 /-- Local Sobolev membership is closed under negation. -/
 theorem MemWkpLoc.neg (hf : MemWkpLoc p U k f) : MemWkpLoc p U k (-f) :=
-  memWkpLoc_ulift_induction
-    (fun k _ _ _ h => ∃ a, h = -a ∧ MemWkpLoc p U k a)
-    (fun _ _ _ _ ⟨_, ha, hma⟩ => ha ▸ hma.memLpLoc.neg)
-    (fun _ _ _ _ _ ⟨_, ha, hma⟩ => by
-      obtain ⟨hp, D, hD, hk⟩ := memWkpLoc_succ_iff.1 hma
-      exact ⟨ha ▸ hp.neg, -D, ha ▸ hD.neg, D, rfl, hk⟩)
-    ⟨_, by ext; simp, ContinuousLinearEquiv.ulift.symm.comp_memWkpLoc_iff.2 hf⟩
+  (ContinuousLinearEquiv.neg ℝ).comp_memWkpLoc_iff.2 hf
 
 /-- Local Sobolev membership is closed under subtraction. -/
 theorem MemWkpLoc.sub [OpensMeasurableSpace E] (hf : MemWkpLoc p U k f) (hg : MemWkpLoc p U k g) :
@@ -376,10 +388,12 @@ theorem MemWkpLoc.clm_comp [OpensMeasurableSpace E] [CompleteSpace G] (hf : MemW
     (fun k F _ _ G _ _ => CompleteSpace G → ∀ (f : E → F) (A : F →L[ℝ] G),
       MemWkpLoc p U k f → MemWkpLoc p U k (fun z => A (f z)))
     (fun _ _ _ _ _ _ _ _ A hf => MemLpLoc.clm_comp hf A)
-    (fun _ _ _ _ _ _ _ ih _ f A hf => by
+    (fun k' _ _ _ _ _ _ ih _ f A hf => by
       obtain ⟨hp, D, hD, hk⟩ := memWkpLoc_succ_iff.1 hf
-      exact memWkpLoc_succ_iff.2 ⟨hp.clm_comp A, fun z => A.comp (D z), hD.clm_comp A,
-        ih inferInstance D (ContinuousLinearMap.compL ℝ E _ _ A) hk⟩)
+      have hcomp : MemWkpLoc p U k' fun z => A.comp (D z) := by
+        simpa only [ContinuousLinearMap.compL_apply] using
+          ih inferInstance D (ContinuousLinearMap.compL ℝ E _ _ A) hk
+      exact memWkpLoc_succ_iff.2 ⟨hp.clm_comp A, fun z => A.comp (D z), hD.clm_comp A, hcomp⟩)
     k F G (completeSpace_ulift_iff.2 inferInstance)
   let eF : F ≃L[ℝ] ULift.{u} F := ContinuousLinearEquiv.ulift.symm
   let eG : G ≃L[ℝ] ULift.{u} G := ContinuousLinearEquiv.ulift.symm
@@ -390,8 +404,8 @@ theorem MemWkpLoc.clm_comp [OpensMeasurableSpace E] [CompleteSpace G] (hf : MemW
 /-- Multiplying a scalar local Sobolev function by a fixed vector in a complete real normed space
 preserves local Sobolev membership at every order. -/
 theorem MemWkpLoc.smul_const [OpensMeasurableSpace E] [CompleteSpace F] {a : E → ℝ}
-    (ha : MemWkpLoc p U k a) (v : F) : MemWkpLoc p U k (fun x => a x • v) := by
-  simpa using ha.clm_comp ((ContinuousLinearMap.id ℝ ℝ).smulRight v)
+    (ha : MemWkpLoc p U k a) (v : F) : MemWkpLoc p U k (fun x => a x • v) :=
+  ha.clm_comp (ContinuousLinearMap.toSpanSingleton ℝ v)
 
 /-- **Pairs of local Sobolev maps.** Two maps in the local Sobolev class of order `k` pair to a map
 in the same class, with values in the product. -/
@@ -451,22 +465,6 @@ theorem _root_.DifferentiableOn.memWkpLoc_one_of_memLpLoc_fderiv [FiniteDimensio
       (fun _ hx => hf.differentiableAt (Ω.isOpen.mem_nhds hx)),
     memWkpLoc_zero_iff.2 hD⟩
 
-/-- A map that is `Cᵏ` on an open neighbourhood of `U` has locally `Lᵖ` weak derivatives
-through order `k` on `U`, with bounds reaching its boundary, for every exponent. -/
-theorem _root_.ContDiffOn.memWkpLoc [FiniteDimensional ℝ E] [BorelSpace E]
-    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace F]
-    (hf : ContDiffOn ℝ k f (Ω : Set E)) (hU : U ⊆ Ω) : MemWkpLoc p U k f :=
-  memWkpLoc_ulift_induction
-    (fun k F _ _ g => CompleteSpace F ∧ ContDiffOn ℝ k g (Ω : Set E))
-    (fun _ _ _ _ ⟨_, hg⟩ => (hg.continuousOn.mono hU).memLpLoc)
-    (fun k _ _ _ _ ⟨_, hg⟩ =>
-      ⟨(hg.continuousOn.mono hU).memLpLoc, fderiv ℝ _,
-        (hg.of_le (by simp)).hasWeakFDerivOn_fderiv.mono (interior_subset.trans hU),
-        inferInstance, hg.fderiv_of_isOpen Ω.isOpen (by simp)⟩)
-    ⟨completeSpace_ulift_iff.2 inferInstance,
-      by simpa only [Function.comp_def] using
-        (ContinuousLinearEquiv.ulift : ULift.{u} F ≃L[ℝ] F).symm.contDiff.comp_contDiffOn hf⟩
-
 /-- **`Cᵏ` up to the boundary.** A map that is `Cᵏ` on a set `U` of unique differentiability, such
 as a half-disc `Ω ∩ {0 ≤ im}`, has locally `Lᵖ` weak derivatives through order `k` on `U`, with
 bounds reaching its boundary, for every exponent. The first weak derivative is the derivative
@@ -483,10 +481,17 @@ theorem _root_.ContDiffOn.memWkpLoc_of_uniqueDiffOn [FiniteDimensional ℝ E] [B
           ((ae_restrict_iff' (Opens.interior U).isOpen.measurableSet).2
             (Filter.Eventually.of_forall fun _ hz =>
               (fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hz)).symm)),
-        inferInstance, hg.fderivWithin hU le_rfl⟩)
+        inferInstance, hg.fderivWithin hU (by push_cast; rfl)⟩)
     ⟨completeSpace_ulift_iff.2 inferInstance,
       by simpa only [Function.comp_def] using
         (ContinuousLinearEquiv.ulift : ULift.{u} F ≃L[ℝ] F).symm.contDiff.comp_contDiffOn hf⟩
+
+/-- A map that is `Cᵏ` on an open neighbourhood of `U` has locally `Lᵖ` weak derivatives
+through order `k` on `U`, with bounds reaching its boundary, for every exponent. -/
+theorem _root_.ContDiffOn.memWkpLoc [FiniteDimensional ℝ E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace F]
+    (hf : ContDiffOn ℝ k f (Ω : Set E)) (hU : U ⊆ Ω) : MemWkpLoc p U k f :=
+  (hf.memWkpLoc_of_uniqueDiffOn Ω.isOpen.uniqueDiffOn).mono hU
 
 /-- A `Cᵏ` map on the whole space is in the local class `W^{k,p}` on every set, for every
 exponent. -/
@@ -612,11 +617,9 @@ theorem MemWkpLoc.hasWeakFDerivOn_fderiv_of_contDiffOn [FiniteDimensional ℝ E]
     HasWeakFDerivOn volume (Opens.interior U) u (fderiv ℝ g) ∧ MemWkpLoc p U k (fderiv ℝ g) := by
   have := hu.completeSpace
   rw [Measure.restrict_congr_set hU] at hug
-  have hg' : HasWeakFDerivOn volume (Opens.interior U) g (fderiv ℝ g) := hg.hasWeakFDerivOn_fderiv
-  obtain ⟨D, hD, hDk⟩ := hu.exists_weakFDeriv
-  refine ⟨hg'.congr_ae hug.symm, hDk.congr_ae ?_⟩
-  rw [Measure.restrict_congr_set hU]
-  exact (hD.congr_ae hug).ae_eq hg'
+  have hu' : HasWeakFDerivOn volume (Opens.interior U) u (fderiv ℝ g) :=
+    hg.hasWeakFDerivOn_fderiv.congr_ae hug.symm
+  exact ⟨hu', hu.memWkpLoc_of_hasWeakFDerivOn_interior hU hu'⟩
 
 variable [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure]
 
@@ -642,7 +645,7 @@ theorem MemWkpLoc.iteratedFDeriv_of_contDiffOn (hu : MemWkpLoc p U (k + m) u)
       obtain ⟨-, hDk⟩ := hu.hasWeakFDerivOn_fderiv_of_contDiffOn hU
         (hg.of_le (by exact_mod_cast Nat.le_add_left 1 k)) hug
       have hgk : ContDiffOn ℝ k (fderiv ℝ g) (Opens.interior U) :=
-        hg.fderiv_of_isOpen isOpen_interior (by rfl)
+        hg.fderiv_of_isOpen isOpen_interior (by push_cast; rfl)
       have h := ih _ _ hDk hgk (Filter.EventuallyEq.refl _ _)
       have heq : iteratedFDeriv ℝ (k + 1) g =
           fun z => (continuousMultilinearCurryRightEquiv' ℝ k E F).symm

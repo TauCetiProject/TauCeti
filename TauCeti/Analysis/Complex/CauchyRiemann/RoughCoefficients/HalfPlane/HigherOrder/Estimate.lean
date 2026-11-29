@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.CauchyRiemann.NormalDerivative
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HalfPlane.Estimate
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.Wirtinger.RealBoundary.Reflection
+import TauCeti.Analysis.Sobolev.Local.Coordinates.Complex
 import TauCeti.Analysis.Sobolev.Local.Multiplication.Bound
 import TauCeti.Analysis.Sobolev.Local.Multiplication.HalfDisc.Bound
 import TauCeti.Analysis.Sobolev.Local.Multiplication.HalfDisc.Higher
@@ -217,8 +218,9 @@ private theorem crReflection_tangential_step [FiniteDimensional ℝ V] {p q : �
   have hq : 1 < q := by exact_mod_cast ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
   have hDJ := hasWeakFDerivOn_of_crReflectionCoeff hc
   have hw := memWkpLoc_one_twistedReflection hΩ hp hq hJ2 hpq hqp h hc hη.memLpLoc
-  have hDJ1 := (hJk.memWkpLoc_of_hasWeakFDerivOn_inter_setOf_im_nonneg hDJ).clm_comp
-    (apply ℝ (V →L[ℝ] V) 1)
+  have hDJ1 :=
+    (hJk.memWkpLoc_of_hasWeakFDerivOn_interior (inter_setOf_im_nonneg_ae_eq_interior Ω)
+      hDJ).clm_comp (apply ℝ (V →L[ℝ] V) 1)
   have hMf := hDJ1.bilin_of_memWkpLoc_succ_halfPlane (compL ℝ V V V) hp (hq.trans_le hqp) le_rfl hJk
   refine ⟨h.crReflection_partial_one hΩ hc hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hJ2
     hw hDξ (hDξk.memLpLoc.mono_exponent (by exact_mod_cast hq.le)) hDS hDSk.memLpLoc hDη
@@ -316,6 +318,7 @@ private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp : 2 < p) (hq : 1 < q
       Cb * (↑(1 + Cp * (CM * M * M) * cσ + Cp * M * Ca + Ca) * A) by push_cast; ring]
   exact mul_le_mul_right (ENNReal.add_le_coe_mul hη'W₁ hDξ1) _
 
+omit [CompleteSpace V] in
 /-- **Assembling the two partial derivatives.** If `‖ξ‖_{L^q(U)} ≤ Ca A`, the tangential
 derivative is bounded by `cS A` and `S ξ - η` by `cσ A` in `W^{k+1,q}(W₂)` with `U ⊆ W₂`, and the
 normal derivative is `∂_t ξ = J (∂_s ξ + S ξ - η)` on `U` with `‖J‖_{W^{k+1,p}(W₂)} ≤ M`, then the
@@ -543,7 +546,7 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf_of_hasWeakFDerivOn {Ω
   -- `DJ` and `S` are locally `Lᵖ` up to the axis because their norms are finite.
   have hJ1 := (eLpNormWkp_mono_order (le_max_right k 1)).trans hJM
   have hDJ := (memWkpLoc_of_eLpNormWkp_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top
-    hJ1)).memLpLoc_of_hasWeakFDerivOn_inter_setOf_im_nonneg hJW
+    hJ1)).memLpLoc_of_hasWeakFDerivOn_interior (inter_setOf_im_nonneg_ae_eq_interior Ω) hJW
   have hS0 := (eLpNormWkp_mono_order (Nat.zero_le k)).trans hSM
   rw [eLpNormWkp_zero] at hS0
   obtain ⟨hc, hJM', -⟩ := isSobolevCRCoefficients_crReflection_of_le hΩ hp1 hJW hJc hJR hDJ
