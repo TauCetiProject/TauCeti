@@ -52,8 +52,8 @@ The passage divides the whole native identity by `δ = [±Γ : Γ]`, which is `1
 
 ## Main results
 
-* `TauCeti.ModularForm.weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div`: the native
-  interior weight is `[±Γ : Γ] · ord_P f / e_P`.
+* `TauCeti.ModularForm.weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div` (in
+  `Order/SubgroupOrbits.lean`): the native interior weight is `[±Γ : Γ] · ord_P f / e_P`.
 * `cuspTranslationOrbitWidth_dvd_two_mul_cuspTranslationOrbitWidth_adjoinNegOne` (in
   `TauCeti.ModularForm`): a cusp translation orbit of `Γ` has width dividing twice the width of the
   cusp below it.
@@ -85,30 +85,6 @@ namespace TauCeti
 namespace ModularForm
 
 variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
-
-/-! ### Interior weights -/
-
-/-- **The native interior weight is `[±Γ : Γ] / e_P`**: the weight `2 · ord_P f / |Stab_Γ P|` of
-the general-level valence formula is `[±Γ : Γ] · ord_P f / e_P`. -/
-theorem weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div
-    [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
-    (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
-    weightedOrderOfVanishingOnSubgroupOrbit f o =
-      Γ.relIndex Γ.adjoinNegOne * (orderOfVanishingOnSubgroupOrbit f o : ℚ) /
-        ModularGroup.ellipticOrderOnSubgroupOrbit o := by
-  have he : (ModularGroup.ellipticOrderOnSubgroupOrbit o : ℚ) ≠ 0 := by
-    exact_mod_cast (ModularGroup.ellipticOrderOnSubgroupOrbit_pos o).ne'
-  have hc : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) *
-      Γ.relIndex Γ.adjoinNegOne = 2 := by
-    exact_mod_cast Γ.card_center_subgroupOf_mul_relIndex_adjoinNegOne
-  have hc0 : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) ≠ 0 := by
-    rintro h
-    norm_num [h] at hc
-  rw [weightedOrderOfVanishingOnSubgroupOrbit_def,
-    ModularGroup.cardStabilizerOnOrbit_eq_card_center_mul_ellipticOrderOnSubgroupOrbit,
-    Nat.cast_mul, div_eq_div_iff (mul_ne_zero hc0 he) he]
-  linear_combination -(orderOfVanishingOnSubgroupOrbit f o : ℚ) *
-    (ModularGroup.ellipticOrderOnSubgroupOrbit o : ℚ) * hc
 
 /-! ### Geometric orders at the cusps -/
 

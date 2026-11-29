@@ -121,10 +121,10 @@ theorem orderAtCusp_slash_scaling_inv_eq_orderAtCusp_slash_mapGL (f : F)
     rw [cuspDatum_width_eq_mul_of_smul hs₀ hs hh₀ hg₀_cusp,
       cuspDatum_width_eq_widthInfty hD₀_scal]
   have hs_inv : s⁻¹ = h₀ * s₀⁻¹ * t⁻¹ := by rw [ht_def]; group
+  have hmapGL : mapGL ℝ s⁻¹ = mapGL ℝ γ₀ * mapGL ℝ γ * mapGL ℝ t⁻¹ := by
+    simpa [h₀, s₀, mapGL_map_intCast] using congrArg (mapGL ℝ) hs_inv
   have hslash : ⇑f ∣[k] mapGL ℝ s⁻¹ = (⇑f ∣[k] mapGL ℝ γ) ∣[k] mapGL ℝ t⁻¹ := by
-    rw [hs_inv, map_mul, map_mul,
-      mapGL_map_intCast (R := ℝ) (S := ℝ), map_inv, mapGL_map_intCast (R := ℝ) (S := ℝ), map_inv,
-      inv_inv, SlashAction.slash_mul, SlashAction.slash_mul,
+    simp [hmapGL, SlashAction.slash_mul,
       SlashInvariantFormClass.slash_action_eq f _ (Subgroup.mem_map_of_mem _ hγ₀)]
   let fγ : ModularForm Γγ k := _root_.ModularForm.translate f (mapGL ℝ γ)
   rw [hw, hslash, ← _root_.ModularForm.coe_translate f (mapGL ℝ γ)]
@@ -183,6 +183,13 @@ theorem orderAtCuspDatum_eq_of_cuspOrbit_eq (f : F) {D D' : (Γ.map sl2zToPSL2R)
     ← _root_.ModularForm.coe_translate f (mapGL ℝ γ)]
   exact TauCeti.orderAtCusp_smul (ModularFormClass.analyticAt_cuspFunction_zero fγ
     (mul_pos two_pos Γγ.widthInfty_pos) Γγ.two_mul_widthInfty_mem_strictPeriods) hc
+
+/-- Nonzero complex scalar multiples have the same cusp order at every normalized cusp datum. -/
+@[simp] theorem orderAtCuspDatum_smul [SMul ℂ F] [IsSMulApply ℂ F] {c : ℂ} (hc : c ≠ 0)
+    (D : (Γ.map sl2zToPSL2R).CuspDatum) (f : F) :
+    orderAtCuspDatum D (c • f) = orderAtCuspDatum D f := by
+  rw [← orderAtCuspOrbit_cuspOrbit (c • f) D, orderAtCuspOrbit_smul hc f D.cuspOrbit,
+    orderAtCuspOrbit_cuspOrbit f D]
 
 /-- Nonzero `f` has positive cusp order at `Γ.cuspOrbitOfSL2Z γ` iff `f ∣[k] γ` vanishes at `i∞`. -/
 theorem orderAtCuspOrbit_cuspOrbitOfSL2Z_pos_iff {f : F} (hf : (⇑f : ℍ → ℂ) ≠ 0) (γ : SL(2, ℤ)) :
@@ -318,6 +325,19 @@ theorem orderAtCuspOrbit_eq_add_of_coe_eq_mul [Γ.FiniteIndex]
     (analyticOrderAt_cuspFunction_ne_top h2w hper ?_)
   · rw [_root_.ModularForm.coe_translate]; exact (SlashAction.slash_eq_zero_iff ..).not.mpr hf
   · rw [_root_.ModularForm.coe_translate]; exact (SlashAction.slash_eq_zero_iff ..).not.mpr hg
+
+/-- **Additivity on products of nonzero modular forms at normalized cusp data**. -/
+theorem orderAtCuspDatum_eq_add_of_coe_eq_mul [Γ.FiniteIndex]
+    [ModularFormClass F₁ (Γ : Subgroup (GL (Fin 2) ℝ)) k₁]
+    [ModularFormClass F₂ (Γ : Subgroup (GL (Fin 2) ℝ)) k₂]
+    [ModularFormClass F₃ (Γ : Subgroup (GL (Fin 2) ℝ)) (k₁ + k₂)]
+    (f : F₁) (g : F₂) (fg : F₃) (hfg : ⇑fg = ⇑f * ⇑g)
+    (hf : (⇑f : ℍ → ℂ) ≠ 0) (hg : (⇑g : ℍ → ℂ) ≠ 0)
+    (D : (Γ.map sl2zToPSL2R).CuspDatum) :
+    orderAtCuspDatum D fg = orderAtCuspDatum D f + orderAtCuspDatum D g := by
+  rw [← orderAtCuspOrbit_cuspOrbit fg D, ← orderAtCuspOrbit_cuspOrbit f D,
+    ← orderAtCuspOrbit_cuspOrbit g D]
+  exact orderAtCuspOrbit_eq_add_of_coe_eq_mul f g fg hfg hf hg D.cuspOrbit
 
 /-- Additivity of `orderAtCuspOrbit` on products of nonzero modular forms. -/
 theorem _root_.ModularForm.orderAtCuspOrbit_mul [Γ.FiniteIndex]

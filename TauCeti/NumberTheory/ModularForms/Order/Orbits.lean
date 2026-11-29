@@ -31,7 +31,9 @@ empty. The generic orbit facts it rides live in `TauCeti.NumberTheory.Modular.Or
 * `TauCeti.ModularForm.hasFiniteSupport_orderOfVanishingOnOrbit`: finite support on orbits, the
   zero form having empty support.
 * `TauCeti.ModularForm.weightedOrderOfVanishingOnOrbit`: the elliptic-weighted order
-  `ord_P f / e_P`, together with its values and finite-support properties.
+  `ord_P f / e_P`, together with its values, its matrix-stabiliser form
+  `TauCeti.ModularForm.weightedOrderOfVanishingOnOrbit_eq_two_mul_div`, and finite-support
+  properties.
 * `TauCeti.ModularForm.finsum_weightedOrderOfVanishingOnOrbit_eq_finsum_nonElliptic_add_elliptic`:
   the uniform weighted sum split into its non-elliptic and two elliptic parts.
 * `TauCeti.ModularForm.sum_orderOfVanishingAt_eq_finsum_orbit`: a divisor sum over an arbitrary
@@ -115,6 +117,21 @@ lemma weightedOrderOfVanishingOnOrbit_def [SlashInvariantFormClass F 𝒮ℒ k] 
     weightedOrderOfVanishingOnOrbit f q =
       (orderOfVanishingOnOrbit f q : ℚ) / (ModularGroup.ellipticOrder q : ℚ) :=
   (rfl)
+
+/-- **The level-one weight is the same weight.** `ord_P f / e_P` is `2 · ord_P f` divided by the
+order of the matrix stabiliser, because `-I` lies in `SL(2, ℤ)` and fixes every point. This is
+what makes `weightedOrderOfVanishingOnSubgroupOrbit` the general-level form of
+`weightedOrderOfVanishingOnOrbit` rather than a second convention. -/
+lemma weightedOrderOfVanishingOnOrbit_eq_two_mul_div [SlashInvariantFormClass F 𝒮ℒ k] (f : F)
+    (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
+    weightedOrderOfVanishingOnOrbit f q =
+      2 * (orderOfVanishingOnOrbit f q : ℚ) / (cardStabilizerOnOrbit q : ℚ) := by
+  have he : (ModularGroup.ellipticOrder q : ℚ) ≠ 0 := by
+    exact_mod_cast (ModularGroup.ellipticOrder_pos q).ne'
+  rw [weightedOrderOfVanishingOnOrbit_def,
+    ModularGroup.cardStabilizerOnOrbit_eq_two_mul_ellipticOrder]
+  push_cast
+  field_simp
 
 /-- Evaluating the weighted order on the orbit of `p` recovers the pointwise order divided by
 the elliptic order of that orbit. -/

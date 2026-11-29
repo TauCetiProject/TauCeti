@@ -133,23 +133,12 @@ theorem weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_withCenter_mul (f : 
     weightedOrderOfVanishingOnSubgroupOrbit f o =
       (Γ.relIndex Γ.withCenter : ℚ) *
         weightedOrderOfVanishingOnEffectiveOrbit f (Γ.subgroupOrbitEquivEffectiveOrbit o) := by
-  have he : (cardStabilizerOnOrbit (Γ.subgroupOrbitEquivEffectiveOrbit o) : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (TauCeti.cardStabilizerOnOrbit_ne_zero _)
-  have hstab : (cardStabilizerOnOrbit o : ℚ) =
-      Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) *
-        cardStabilizerOnOrbit (Γ.subgroupOrbitEquivEffectiveOrbit o) := by
-    exact_mod_cast
-      TauCeti.ModularGroup.cardStabilizerOnOrbit_eq_card_center_mul_cardStabilizerOnOrbit_effective
-        o
-  have hprod : (Γ.relIndex Γ.withCenter : ℚ) *
-      Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) = 2 := by
-    exact_mod_cast Γ.relIndex_withCenter_mul_card_center_subgroupOf.trans
-      (Matrix.SpecialLinearGroup.card_center_eq_two
-        Matrix.SpecialLinearGroup.neg_one_ne_one_of_neZero_two)
-  have hcz := right_ne_zero_of_mul (hprod.symm ▸ two_ne_zero)
-  rw [weightedOrderOfVanishingOnSubgroupOrbit_def, weightedOrderOfVanishingOnEffectiveOrbit_def,
-    orderOfVanishingOnEffectiveOrbit_subgroupOrbitEquivEffectiveOrbit, hstab, ← hprod]
-  field_simp
+  open TauCeti.ModularGroup in
+  rw [weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div,
+    ← Subgroup.withCenter_eq_adjoinNegOne, weightedOrderOfVanishingOnEffectiveOrbit_def,
+    orderOfVanishingOnEffectiveOrbit_subgroupOrbitEquivEffectiveOrbit,
+    ← cardStabilizerOnOrbit_subgroupOrbitEquivEffectiveOrbit_eq_ellipticOrderOnSubgroupOrbit,
+    mul_div_assoc]
 
 /-- **Global comparison**: the matrix interior sum is `[±Γ : Γ]` times the projective sum. -/
 theorem finsum_weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_withCenter_mul (f : F) :

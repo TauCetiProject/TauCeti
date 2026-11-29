@@ -128,7 +128,7 @@ section LiftTransition
 variable {D' : Γ.CuspDatum} {s s' h : SL(2, ℝ)} {γ : Γ}
 
 /-- The lift `s' * h * s⁻¹` of `σ' γ σ⁻¹` in `PSL(2, ℝ)`. -/
-theorem coe_scaling_mul_mul_inv (hs : (s : PSL(2, ℝ)) = D.scaling)
+private lemma coe_scaling_mul_mul_inv (hs : (s : PSL(2, ℝ)) = D.scaling)
     (hs' : (s' : PSL(2, ℝ)) = D'.scaling) (hh : (h : PSL(2, ℝ)) = γ) :
     ((s' * h * s⁻¹ : SL(2, ℝ)) : PSL(2, ℝ)) = D'.scaling * γ * D.scaling⁻¹ := by
   rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, hs, hs', hh]

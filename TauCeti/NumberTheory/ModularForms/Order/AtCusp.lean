@@ -336,6 +336,17 @@ open scoped MatrixGroups
 
 variable {k : ℤ} {M : GL (Fin 2) ℝ} {t : SL(2, ℝ)}
 
+private lemma analyticOrderAt_const_mul_comp_const_mul {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 0)
+    {c ζ : ℂ} (hc : c ≠ 0) (hζ : ζ ≠ 0) :
+    analyticOrderAt (fun q : ℂ ↦ c * g (ζ * q)) 0 = analyticOrderAt g 0 := by
+  have hmul : AnalyticAt ℂ (fun q : ℂ ↦ ζ * q) 0 := analyticAt_const.mul analyticAt_id
+  have hderiv : deriv (fun q : ℂ ↦ ζ * q) 0 ≠ 0 := by
+    rw [((hasDerivAt_id' (0 : ℂ)).const_mul ζ).deriv, mul_one]
+    exact hζ
+  change analyticOrderAt (fun q : ℂ ↦ c * (g ∘ fun q : ℂ ↦ ζ * q) q) 0 = analyticOrderAt g 0
+  rw [analyticOrderAt_fun_const_mul (hg.comp_of_eq hmul (mul_zero ζ)) c, ite_eq_right hc,
+    analyticOrderAt_comp_of_deriv_ne_zero hmul hderiv, mul_zero]
+
 /-- **Upper-triangular `GL(2, ℝ)` scaling invariance of `qExpansionOrderAtCusp`**: for `h > 0`,
 `M ∈ GL(2, ℝ)` upper triangular with `det M > 0`, `g ∘ ofComplex` `h`-periodic, and
 `cuspFunction h g` analytic at `0`, slashing by `M` preserves `qExpansionOrderAtCusp` at the
@@ -349,18 +360,13 @@ theorem qExpansionOrderAtCusp_slash_of_apply_one_zero_eq_zero (hh : 0 < h)
   set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (M 0 1 / M 1 1 : ℝ) / h)
   have hc : c ≠ 0 := mul_ne_zero (zpow_ne_zero _ <| Complex.ofReal_ne_zero.mpr <|
     abs_ne_zero.mpr (M.det : ℝˣ).ne_zero) (zpow_ne_zero _ (Complex.ofReal_ne_zero.mpr h11))
-  have hmul : AnalyticAt ℂ (fun q : ℂ ↦ ζ * q) 0 := analyticAt_const.mul analyticAt_id
   have hev : cuspFunction ((M 1 1 / M 0 0) * h) (g ∣[k] M) =ᶠ[𝓝 0]
-      fun q : ℂ ↦ c * (cuspFunction h g ∘ (fun q : ℂ ↦ ζ * q)) q :=
-    (cuspFunction_slash_eventuallyEq_of_apply_one_zero_eq_zero hh hdet hM hg_per
-      hg.continuousAt).mono fun _ hq ↦ by simpa only [c, ζ, Function.comp_apply] using hq
+      fun q : ℂ ↦ c * cuspFunction h g (ζ * q) :=
+    cuspFunction_slash_eventuallyEq_of_apply_one_zero_eq_zero hh hdet hM hg_per hg.continuousAt
   rw [qExpansionOrderAtCusp_eq_analyticOrderAt
       (analyticAt_cuspFunction_slash_of_apply_one_zero_eq_zero hh hdet hM hg_per hg),
     qExpansionOrderAtCusp_eq_analyticOrderAt hg, analyticOrderAt_congr hev,
-    analyticOrderAt_fun_const_mul (hg.comp_of_eq hmul (mul_zero ζ)) c, ite_eq_right hc,
-    analyticOrderAt_comp_of_deriv_ne_zero hmul (by
-      rw [((hasDerivAt_id' (0 : ℂ)).const_mul ζ).deriv, mul_one]; exact Complex.exp_ne_zero _),
-    mul_zero]
+    analyticOrderAt_const_mul_comp_const_mul hg hc (Complex.exp_ne_zero _)]
 
 /-- **Upper-triangular `GL(2, ℝ)` scaling invariance of `orderAtCusp`**: for `h > 0`,
 `M ∈ GL(2, ℝ)` upper triangular with `det M > 0`, `g ∘ ofComplex` `2 * h`-periodic, and

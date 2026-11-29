@@ -9,10 +9,10 @@ public import TauCeti.NumberTheory.ModularForms.Order.OfVanishing
 
 public import TauCeti.GroupTheory.DoubleCoset.Fiber
 public import TauCeti.NumberTheory.Modular.Stabilizer
+public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.Norm.Order
 
 import Mathlib.Algebra.FiniteSupport.Basic
-import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 
 /-!
 # The order divisor at general level, on the orbit space
@@ -58,8 +58,9 @@ image of a subgroup of `SL(2, ℤ)` has determinant `1` throughout.
 * `TauCeti.ModularForm.orderOfVanishingAt_norm_eq_finsum_orbit`: hence the order of the norm at
   `p` is a sum over `Γ \ ℍ`, each orbit weighted by how many cosets translate `p` into it.
 * `TauCeti.ModularForm.weightedOrderOfVanishingOnSubgroupOrbit`: the weighted vanishing order
-  `2 · ord_P f / |Stab_Γ P|` on `Γ \ ℍ`, with `weightedOrderOfVanishingOnSubgroupOrbit_nonneg` and
-  `hasFiniteSupport_weightedOrderOfVanishingOnSubgroupOrbit`.
+  `2 · ord_P f / |Stab_Γ P|` on `Γ \ ℍ`, with `weightedOrderOfVanishingOnSubgroupOrbit_nonneg`,
+  `hasFiniteSupport_weightedOrderOfVanishingOnSubgroupOrbit`, and
+  `weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div`.
 
 ## References
 
@@ -300,7 +301,7 @@ formula double when `-I ∉ Γ`, and dividing by `2` there recovers the projecti
   k · [SL(2, ℤ) : ±Γ] / 12`.
 
 At level one this is the same weight: `weightedOrderOfVanishingOnOrbit_eq_two_mul_div` in
-`TauCeti/NumberTheory/ModularForms/Norm/Valence.lean`. -/
+`TauCeti/NumberTheory/ModularForms/Order/Orbits.lean`. -/
 noncomputable def weightedOrderOfVanishingOnSubgroupOrbit
     [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
     (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) : ℚ :=
@@ -364,6 +365,28 @@ lemma hasFiniteSupport_weightedOrderOfVanishingOnSubgroupOrbit [Γ.FiniteIndex]
     Function.HasFiniteSupport (weightedOrderOfVanishingOnSubgroupOrbit (Γ := Γ) (k := k) f) :=
   (hasFiniteSupport_orderOfVanishingOnSubgroupOrbit f).subset fun o ho h0 ↦
     ho (by simp [weightedOrderOfVanishingOnSubgroupOrbit_def, h0])
+
+/-- **The native interior weight is `[±Γ : Γ] / e_P`**: the weight `2 · ord_P f / |Stab_Γ P|` of
+the general-level valence formula is `[±Γ : Γ] · ord_P f / e_P`. -/
+theorem weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div
+    [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
+    (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
+    weightedOrderOfVanishingOnSubgroupOrbit f o =
+      Γ.relIndex Γ.adjoinNegOne * (orderOfVanishingOnSubgroupOrbit f o : ℚ) /
+        ModularGroup.ellipticOrderOnSubgroupOrbit o := by
+  have he : (ModularGroup.ellipticOrderOnSubgroupOrbit o : ℚ) ≠ 0 := by
+    exact_mod_cast (ModularGroup.ellipticOrderOnSubgroupOrbit_pos o).ne'
+  have hc : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) *
+      Γ.relIndex Γ.adjoinNegOne = 2 := by
+    exact_mod_cast Γ.card_center_subgroupOf_mul_relIndex_adjoinNegOne
+  have hc0 : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) ≠ 0 := by
+    rintro h
+    norm_num [h] at hc
+  rw [weightedOrderOfVanishingOnSubgroupOrbit_def,
+    ModularGroup.cardStabilizerOnOrbit_eq_card_center_mul_ellipticOrderOnSubgroupOrbit,
+    Nat.cast_mul, div_eq_div_iff (mul_ne_zero hc0 he) he]
+  linear_combination -(orderOfVanishingOnSubgroupOrbit f o : ℚ) *
+    (ModularGroup.ellipticOrderOnSubgroupOrbit o : ℚ) * hc
 
 end ModularForm
 

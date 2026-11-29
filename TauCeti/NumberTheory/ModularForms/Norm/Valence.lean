@@ -37,9 +37,6 @@ norm is not even well defined; the projective statement
 
 ## Main declarations
 
-* `TauCeti.ModularForm.weightedOrderOfVanishingOnOrbit_eq_two_mul_div`: identifying the
-  level-one weight `ord_P f / e_P` with the general-level weight
-  `TauCeti.ModularForm.weightedOrderOfVanishingOnSubgroupOrbit` (`Order/SubgroupOrbits.lean`).
 * `TauCeti.ModularForm.weightedOrderOfVanishingOnOrbit_norm_eq_finsum_mem`: the local
   redistribution — the level-one weight of the norm at one `SL(2, ℤ)`-orbit is the sum of the
   general-level weights of `f` over the `Γ`-orbits inside it.
@@ -81,21 +78,6 @@ namespace TauCeti
 namespace ModularForm
 
 variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
-
-/-- **The level-one weight is the same weight.** `ord_P f / e_P` is `2 · ord_P f` divided by the
-order of the matrix stabiliser, because `-I` lies in `SL(2, ℤ)` and fixes every point. This is
-what makes `weightedOrderOfVanishingOnSubgroupOrbit` the general-level form of
-`weightedOrderOfVanishingOnOrbit` rather than a second convention. -/
-lemma weightedOrderOfVanishingOnOrbit_eq_two_mul_div [SlashInvariantFormClass F 𝒮ℒ k] (f : F)
-    (q : orbitRel.Quotient SL(2, ℤ) ℍ) :
-    weightedOrderOfVanishingOnOrbit f q =
-      2 * (orderOfVanishingOnOrbit f q : ℚ) / (cardStabilizerOnOrbit q : ℚ) := by
-  have he : (ModularGroup.ellipticOrder q : ℚ) ≠ 0 := by
-    exact_mod_cast (ModularGroup.ellipticOrder_pos q).ne'
-  rw [weightedOrderOfVanishingOnOrbit_def,
-    ModularGroup.cardStabilizerOnOrbit_eq_two_mul_ellipticOrder]
-  push_cast
-  field_simp
 
 /-- **One `Γ`-orbit's share of the level-one weight.** The summand of the level-one weighted
 order at the `SL(2, ℤ)`-orbit of `p` — the number of cosets translating `p` into the `Γ`-orbit

@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Cusps.TranslationOrbit.Projective
-public import TauCeti.NumberTheory.ModularForms.Norm.Cusps
 public import TauCeti.NumberTheory.ModularForms.Norm.Projective
 public import TauCeti.NumberTheory.ModularForms.Order.CompactifiedQuotient
-import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 
 /-!
 # The projective valence formula on the compactified quotient
@@ -139,11 +137,12 @@ theorem sum_orderAtCuspTranslationOrbit_eq_relIndex_withCenter_mul (f : F) :
         ∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C := by
   classical
   let _ : Fintype (Γ.map sl2zToPSL2R).CuspOrbit := Fintype.ofFinite _
-  rw [finsum_eq_sum_of_fintype, Finset.mul_sum,
-    ← Finset.sum_fiberwise_of_maps_to (g := Γ.cuspOrbitOfTranslationOrbit)
-      (fun _ _ ↦ Finset.mem_univ _)]
-  exact Finset.sum_congr rfl fun C _ ↦
-    sum_orderAtCuspTranslationOrbit_filter_eq_relIndex_withCenter_mul f C
+  have hidx : Γ.relIndex Γ.adjoinNegOne = Γ.relIndex Γ.withCenter := by
+    rw [← Subgroup.withCenter_eq_adjoinNegOne]
+  rw [sum_orderAtCuspTranslationOrbit_eq_relIndex_mul_sum_geometricOrderAtCusp, hidx,
+    ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
+    finsum_eq_sum_of_fintype]
+  simp [orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp]
 
 /-- **The projective valence formula on effective and cusp orbits**: for nonzero modular `f` of
 weight `k` on finite-index `Γ`,

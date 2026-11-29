@@ -390,25 +390,20 @@ lemma cuspFunction_slash_eventuallyEq_of_apply_one_zero_eq_zero (hh : 0 < h)
     cuspFunction ((M 1 1 / M 0 0) * h) (g ∣[k] M) =ᶠ[𝓝 0] fun q : ℂ ↦
       ((|(M.det : ℝ)| : ℝ) : ℂ) ^ (k - 1) * (M 1 1 : ℂ) ^ (-k) * cuspFunction h g
         (Complex.exp (2 * Real.pi * Complex.I * (M 0 1 / M 1 1 : ℝ) / h) * q) := by
-  have hdiv :=
-    Matrix.apply_one_one_div_apply_zero_zero_pos_of_det_pos_of_apply_one_zero_eq_zero hdet hM
-  have hh' := mul_pos hdiv hh
-  refine UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
-    (eventually_nhdsWithin_iff.mpr ?_)
+  have hmul : 0 < M 1 1 * M 0 0 := by simpa [Matrix.det_fin_two, hM, mul_comm] using hdet
+  have hdiv : 0 < M 1 1 / M 0 0 := div_pos_iff.mpr (mul_pos_iff.mp hmul)
+  let ψ : ℂ → ℂ := fun q ↦
+    ((|(M.det : ℝ)| : ℝ) : ℂ) ^ (k - 1) * (M 1 1 : ℂ) ^ (-k) * cuspFunction h g
+      (Complex.exp (2 * Real.pi * Complex.I * (M 0 1 / M 1 1 : ℝ) / h) * q)
+  have hfn : g ∣[k] M = fun τ : ℍ ↦ ψ (Function.Periodic.qParam ((M 1 1 / M 0 0) * h) τ) := by
+    ext τ
+    simp only [ψ]
+    rw [_root_.ModularForm.slash_apply_of_apply_one_zero_eq_zero hdet hM,
+      ← _root_.UpperHalfPlane.eq_cuspFunction (M • τ) hh.ne' hg_per,
+      _root_.UpperHalfPlane.qParam_smul_of_apply_one_zero_eq_zero hdet hM τ]
+  rw [hfn]
+  exact UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (mul_pos hdiv hh)
     (continuousAt_const.mul (hg.comp_of_eq (continuousAt_const.mul continuousAt_id) (mul_zero _)))
-  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with q hq_ball hq_ne
-  obtain ⟨τ, hqτ⟩ := UpperHalfPlane.qParamPuncturedUnitDisc_surjective
-    ((M 1 1 / M 0 0) * h) hh'
-    ⟨Complex.UnitDisc.mk q (mem_ball_zero_iff.mp hq_ball),
-      fun h0 ↦ hq_ne (congrArg ((↑) : Complex.UnitDisc → ℂ) h0)⟩
-  have hqτ' : Function.Periodic.qParam ((M 1 1 / M 0 0) * h) (τ : ℂ) = q := by
-    simpa only [UpperHalfPlane.coe_qParamPuncturedUnitDisc, Complex.UnitDisc.coe_mk] using
-      congrArg (fun x : {q : Complex.UnitDisc // q ≠ 0} ↦ ((x : Complex.UnitDisc) : ℂ)) hqτ
-  rw [← hqτ', _root_.UpperHalfPlane.eq_cuspFunction τ hh'.ne'
-      (periodic_slash_of_apply_one_zero_eq_zero hdet hM hg_per),
-    _root_.ModularForm.slash_apply_of_apply_one_zero_eq_zero hdet hM,
-    ← _root_.UpperHalfPlane.eq_cuspFunction (M • τ) hh.ne' hg_per,
-    _root_.UpperHalfPlane.qParam_smul_of_apply_one_zero_eq_zero hdet hM τ]
 
 /-- Analyticity at `q = 0` of `cuspFunction` is preserved under slashing by an upper-triangular
 matrix `M ∈ GL(2, ℝ)` with positive determinant: for `h > 0` and `h`-periodic `g ∘ ofComplex`,

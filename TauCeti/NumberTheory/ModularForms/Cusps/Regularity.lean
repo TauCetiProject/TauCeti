@@ -54,12 +54,15 @@ private lemma isRegularAtInfty_conj_of_cuspOrbitOfSL2Z_eq {γ γ' : SL(2, ℤ)}
     rcases Int.eq_one_or_neg_one_of_mul_eq_one had with h1 | h1 <;>
       · have hm11 : m 1 1 = m 0 0 := by rw [h1] at had ⊢; omega
         simp [mapGL_coe_matrix, h1, hm11]
-  have hγ' : γ' = g₀⁻¹ * γ * m := by rw [hm_def]; group
+  have hconj_elt : ConjAct.toConjAct (mapGL ℝ γ')⁻¹ =
+      ConjAct.toConjAct (mapGL ℝ m)⁻¹ * ConjAct.toConjAct (mapGL ℝ γ)⁻¹ *
+        ConjAct.toConjAct (mapGL ℝ g₀) := by
+    simp only [hm_def, map_mul, map_inv, _root_.mul_inv_rev, inv_inv, mul_assoc]
+    group
   have hconj : ConjAct.toConjAct (mapGL ℝ γ')⁻¹ • (Γ : Subgroup (GL (Fin 2) ℝ)) =
       ConjAct.toConjAct (mapGL ℝ m)⁻¹ •
         (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • (Γ : Subgroup (GL (Fin 2) ℝ))) := by
-    rw [hγ', map_mul, map_mul, _root_.mul_inv_rev, _root_.mul_inv_rev, ConjAct.toConjAct_mul,
-      ConjAct.toConjAct_mul, mul_smul, mul_smul, map_inv (mapGL ℝ), inv_inv,
+    rw [hconj_elt, mul_smul, mul_smul,
       Subgroup.conjAct_pointwise_smul_eq_self
         (Subgroup.le_normalizer (Subgroup.mem_map_of_mem _ hg₀))]
   have hsp (H : Subgroup (GL (Fin 2) ℝ)) :

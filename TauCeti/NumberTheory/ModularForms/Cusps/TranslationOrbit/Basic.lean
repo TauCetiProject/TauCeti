@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.GroupTheory.GroupAction.Period
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
 /-!
@@ -23,14 +22,15 @@ such that `x⁻¹ T ^ m x ∈ 𝒢` for any representative `x` when such an `m` 
 `[𝒢.IsFiniteRelIndex 𝒮ℒ]`), and `0` when there is no positive return time (an infinite translation
 orbit).
 
-These definitions and basic group-action, finiteness, and width identities live here ahead of
-`Norm/Cusps.lean` so that cusp-projection and congruence-width modules do not need to import the
-norm and valence machinery.
+These definitions and basic group-action, finiteness, coset-translation, and width identities live
+here ahead of `Norm/Cusps.lean` so that cusp-projection, constant-term, and congruence-width modules
+do not need to import the norm and valence machinery.
 
 ## Main definitions
 
 * `TauCeti.ModularForm.TSL`: the translation `T = [1, 1; 0, 1]` as an element of `𝒮ℒ`.
 * `TauCeti.ModularForm.CuspTranslationOrbit`: the `T`-orbits on `𝒮ℒ ⧸ 𝒢 ⊓ 𝒮ℒ`.
+* `TauCeti.ModularForm.CuspTranslationOrbit.mapOfLE`: functoriality under subgroup inclusion.
 * `TauCeti.ModularForm.cuspTranslationOrbitWidth`: the width of a cusp translation orbit.
 
 ## Main results
@@ -48,6 +48,10 @@ norm and valence machinery.
   `Subgroup.integerCuspWidth 𝒢`.
 * `TauCeti.ModularForm.sum_cuspTranslationOrbitWidth`: the widths sum to the index
   `[SL(2, ℤ) : 𝒢 ⊓ SL(2, ℤ)]`.
+* `TauCeti.ModularForm.quotientFunc_TSL_zpow_smul`,
+  `TauCeti.ModularForm.valueAtInfty_quotientFunc_TSL_zpow_smul`,
+  `TauCeti.ModularForm.periodic_quotientFunc`, `TauCeti.ModularForm.periodic_quotientFunc_out`:
+  coset translation and periodicity of the norm factors.
 -/
 
 public noncomputable section
@@ -282,6 +286,83 @@ lemma sum_cuspTranslationOrbitWidth [𝒢.IsFiniteRelIndex 𝒮ℒ] :
       Nat.card (𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) :=
   ((𝒢.subgroupOf 𝒮ℒ).index_eq_card ▸
     Subgroup.index_eq_sum_minimalPeriod (𝒢.subgroupOf 𝒮ℒ) TSL).symm
+
+/-- **Functoriality of cusp translation orbits under subgroup inclusion**: if `𝒢₁ ≤ 𝒢₂`, the
+coset projection `𝒮ℒ ⧸ 𝒢₁ ⊓ 𝒮ℒ → 𝒮ℒ ⧸ 𝒢₂ ⊓ 𝒮ℒ` descends to `CuspTranslationOrbit 𝒢₁ →
+CuspTranslationOrbit 𝒢₂`. -/
+def CuspTranslationOrbit.mapOfLE {𝒢₁ 𝒢₂ : Subgroup (GL (Fin 2) ℝ)} (h : 𝒢₁ ≤ 𝒢₂) :
+    CuspTranslationOrbit 𝒢₁ → CuspTranslationOrbit 𝒢₂ :=
+  Quotient.map' (Subgroup.quotientMapOfLE (Subgroup.subgroupOf_mono 𝒮ℒ h))
+    fun _ _ ⟨⟨_, j, rfl⟩, hj⟩ ↦ ⟨⟨_, j, rfl⟩, by
+      dsimp only at hj ⊢
+      have hπ : ∀ x : 𝒮ℒ, ∀ q : 𝒮ℒ ⧸ 𝒢₁.subgroupOf 𝒮ℒ,
+          Subgroup.quotientMapOfLE (Subgroup.subgroupOf_mono 𝒮ℒ h) (x • q) =
+            x • Subgroup.quotientMapOfLE (Subgroup.subgroupOf_mono 𝒮ℒ h) q := by
+        intro x q
+        induction q using QuotientGroup.induction_on with
+        | H y => simp
+      simpa only [Subgroup.smul_def, hπ] using
+        congrArg (Subgroup.quotientMapOfLE (Subgroup.subgroupOf_mono 𝒮ℒ h)) hj⟩
+
+/-- `CuspTranslationOrbit.mapOfLE` on a coset orbit sends `⟦q⟧` to
+`⟦Subgroup.quotientMapOfLE _ q⟧`. -/
+@[simp] theorem CuspTranslationOrbit.mapOfLE_mk {𝒢₁ 𝒢₂ : Subgroup (GL (Fin 2) ℝ)} (h : 𝒢₁ ≤ 𝒢₂)
+    (q : 𝒮ℒ ⧸ 𝒢₁.subgroupOf 𝒮ℒ) :
+    CuspTranslationOrbit.mapOfLE h (⟦q⟧ : CuspTranslationOrbit 𝒢₁) =
+      ⟦Subgroup.quotientMapOfLE (Subgroup.subgroupOf_mono 𝒮ℒ h) q⟧ :=
+  Quotient.map'_mk'' _ _ q
+
+section Translate
+
+open Filter _root_.SlashInvariantForm
+
+variable {F : Type*} [FunLike F ℍ ℂ] {k : ℤ} [SlashInvariantFormClass F 𝒢 k]
+
+/-- Translating a coset by a power of `T` shifts its factor of the norm. -/
+lemma quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) (τ : ℍ) :
+    quotientFunc f (TSL ^ j • q) τ = quotientFunc f q ((-j : ℝ) +ᵥ τ) := by
+  have hmem : ((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ) ∈ 𝒮ℒ := (TSL ^ (-j) : 𝒮ℒ).property
+  have hsubtype : (⟨((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ), hmem⟩ : 𝒮ℒ) = TSL ^ (-j) :=
+    Subtype.ext rfl
+  have hinv : (⟨((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ), hmem⟩ : 𝒮ℒ)⁻¹ = TSL ^ j := by
+    rw [hsubtype, ← _root_.zpow_neg, neg_neg]
+  rw [← hinv, ← quotientFunc_smul f hmem q, coe_TSL_zpow, ← _root_.ModularForm.SL_slash,
+    slash_T_zpow_apply]
+  norm_num
+
+/-- Integer translation of a coset does not change its constant term. -/
+lemma valueAtInfty_quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) :
+    valueAtInfty (quotientFunc f (TSL ^ j • q)) = valueAtInfty (quotientFunc f q) := by
+  have hshift (r : ℝ) : Tendsto (fun τ : ℍ ↦ r +ᵥ τ) atImInfty atImInfty := by
+    simpa only [TauCeti.Matrix.GeneralLinearGroup.upperRightHom_smul] using
+      (tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom r)
+        (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply]))
+  have hmap : map (fun τ : ℍ ↦ (-j : ℝ) +ᵥ τ) atImInfty = atImInfty := by
+    have hid : (fun τ : ℍ ↦ (-j : ℝ) +ᵥ τ) ∘ (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) = id := by
+      ext τ
+      simp [vadd_vadd]
+    exact Filter.map_eq_of_inverse (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) hid (hshift _) (hshift _)
+  have hfun : quotientFunc f (TSL ^ j • q) = quotientFunc f q ∘ fun τ ↦ (-j : ℝ) +ᵥ τ :=
+    funext (quotientFunc_TSL_zpow_smul f q j)
+  rw [valueAtInfty, valueAtInfty, hfun, limUnder, limUnder, ← Filter.map_map, hmap]
+
+/-- Each factor of the norm is periodic with the period of its coset as a period. -/
+lemma periodic_quotientFunc (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) :
+    Periodic (quotientFunc f q ∘ ofComplex) ((minimalPeriod (TSL • ·) q : ℕ) : ℝ) := by
+  refine TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mpr fun τ ↦ ?_
+  have h := quotientFunc_TSL_zpow_smul f q (-(minimalPeriod (TSL • ·) q : ℤ)) τ
+  rw [MulAction.zpow_smul_eq_iff_minimalPeriod_dvd.mpr (dvd_neg.mpr dvd_rfl)] at h
+  rw [h]
+  norm_num
+
+/-- Each factor of the norm is periodic with the width of its cusp translation orbit as a
+period. -/
+lemma periodic_quotientFunc_out (f : F) (c : CuspTranslationOrbit 𝒢) :
+    Periodic (quotientFunc f c.out ∘ ofComplex) (cuspTranslationOrbitWidth c : ℝ) := by
+  rw [cuspTranslationOrbitWidth_def]
+  exact periodic_quotientFunc f c.out
+
+end Translate
 
 end TauCeti.ModularForm
 
