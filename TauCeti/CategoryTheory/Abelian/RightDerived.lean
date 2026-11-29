@@ -300,31 +300,31 @@ theorem rightDerivedOneIsoCokernel_inv_naturality [PreservesFiniteLimits G] {T :
   let R := injectiveResolution S.X₃
   let Q := injectiveResolution T.X₃
   let ψ := R.ofShortExactMap hS hT φ Q
-  have hψ : (R.ofShortExact hS).ι.f 0 ≫ ψ.f 0 = φ.τ₁ ≫ (Q.ofShortExact hT).ι.f 0 := by
-    rw [(R.ofShortExact hS).ι_f_zero, (Q.ofShortExact hT).ι_f_zero]
-    exact R.ofShortExact_ι₀_comp_ofShortExactMap_f_zero hS hT φ Q
   rw [← cancel_epi (cokernel.π (G.map S.g)), cokernel.map, cokernel.π_desc_assoc,
     Category.assoc, G.π_rightDerivedOneIsoCokernel_inv_assoc hS,
     G.π_rightDerivedOneIsoCokernel_inv hT]
-  -- The degree-one objects of the extended resolutions unfold to degree zero in their tails.
-  erw [(R.ofShortExact hS).isoRightDerivedObj_inv_naturality φ.τ₁ _ ψ hψ G 1]
-  erw [Functor.comp_map, HomologicalComplex.homologyπ_naturality_assoc,
+  -- From here on the goal contains `G.map R.ι₀` and `G.map Q.ι₀`, whose targets `G (R⁰)` and
+  -- `G (Q⁰)` are the degree-one objects of the mapped extended resolutions only up to unfolding
+  -- `augment`. The goal is therefore not type-correct at the transparency `rw` uses to abstract
+  -- patterns, and these rewrites need `erw`.
+  erw [(R.ofShortExact hS).isoRightDerivedObj_inv_naturality φ.τ₁ _ ψ
+      (R.ofShortExact_ι_f_zero_comp_ofShortExactMap_f_zero hS hT φ Q) G 1,
+    Functor.comp_map, HomologicalComplex.homologyπ_naturality_assoc,
     HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
   -- Both maps into the target cycles have the same composite with the cycle inclusion.
   simp only [← Category.assoc]
   apply congrArg (· ≫ _)
   apply congrArg (· ≫ _)
+  -- `erw` for the same reason: `liftCycles_i` must match `G.map Q.ι₀` against a morphism into the
+  -- degree-one object of the mapped extended resolution.
   erw [← cancel_mono (((G.mapHomologicalComplex _).obj (Q.ofShortExact hT).cocomplex).iCycles 1),
     Category.assoc, HomologicalComplex.liftCycles_i, HomologicalComplex.liftCycles_i]
-  have h : G.map φ.τ₃ ≫ G.map Q.ι₀ =
-      G.map R.ι₀ ≫ G.map ((InjectiveResolution.desc φ.τ₃ Q R).f 0) := by
-    rw [← G.map_comp, ← G.map_comp, ← R.ι_f_zero, InjectiveResolution.desc_commutes_zero,
-      Q.ι_f_zero]
   -- The degree-one component of the extended comparison is the degree-zero tail comparison.
   -- The goal composes through the degree-one objects of the extended resolutions, which are
-  -- `R⁰` and `Q⁰` only up to unfolding `augment`, so `h` is applied by unification.
+  -- `R⁰` and `Q⁰` only up to unfolding `augment`, so the equation is applied by unification.
   rw [Functor.mapHomologicalComplex_map_f, InjectiveResolution.ofShortExactMap_f_succ]
-  exact h
+  exact (G.map_comp _ _).symm.trans ((congrArg G.map
+    (InjectiveResolution.ι₀_comp_desc_f_zero φ.τ₃ Q R).symm).trans (G.map_comp _ _))
 
 include hS in
 /-- **Dimension shifting in degree one.** For a left exact functor `G` and a short exact sequence
