@@ -27,12 +27,23 @@ gives `‖ν' A‖ ≤ ∫_A h dμ`. Hence `ν'` is countably additive
 finite and absolutely continuous with respect to `μ`. If `X` is complete, `ν'` agrees with `ν` on
 `m`-measurable sets.
 
+The construction, including the variation bound via `variation_le_of_forall_eNorm_le`, follows the
+conditional-expectation extension built inline in the proof of Mathlib's
+`VectorMeasure.exists_extension_of_isSetSemiring_of_le_measure`
+(`Mathlib/MeasureTheory/VectorMeasure/AddContent.lean`). It is also the key step of the proof of
+HvNVW, Lemma 1.3.17.
+
 ## Main declarations
 
 * `MeasureTheory.VectorMeasure.extendOfTrim`: the extension `ν'` of `ν` to `m0`.
 * `MeasureTheory.VectorMeasure.extendOfTrim_apply`: `ν' A = ∫ μ[𝟙_A | m] dν` for measurable `A`.
 * `MeasureTheory.VectorMeasure.extendOfTrim_measurableSet_eq`: `ν'` agrees with `ν` on `m`.
 * `MeasureTheory.VectorMeasure.variation_extendOfTrim_le`: `|ν'| ≤ μ.withDensity h`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  proof of Lemma 1.3.17.
 -/
 
 public section
