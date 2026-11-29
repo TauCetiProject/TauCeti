@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.Normed.Group.Ultra
 
 import Mathlib.Topology.Algebra.Group.Neighborhood
+import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Normed.Group.BallSphere
 
 /-!
@@ -28,6 +29,11 @@ zero impose no condition. So the projection `M → M ⧸ S` preserves the distan
 whose distance is at most half the seminorm of every element of `S` of positive seminorm
 (`QuotientGroup.dist_mk_eq_dist`); for a lattice in a normed space this says that the projection to
 the torus is an isometry on small sets.
+
+For a closed additive subgroup of a proper normed group, every class has a representative
+attaining its quotient norm. A positive lower bound on the norms of nonzero subgroup elements
+gives a short-lift chart: the projection is a homeomorphism on the centered open ball of half
+the bound, and a metric isometry on the centered open ball of a quarter of the bound.
 
 When `M` is ultrametric, the quotient seminorm on `M ⧸ S` is again ultrametric: each class has
 representatives whose norms approximate its quotient norm, and the ultrametric inequality for a
@@ -427,3 +433,98 @@ theorem isInducing_of_openQuotient_isometry {G G' Q Q' Fq Fq' Fι : Type*}
   rwa [Set.mem_preimage, map_add, map_neg, Set.mem_ofPred_eq.mp hk, neg_zero, zero_add] at hqv
 
 end TauCeti
+
+namespace QuotientAddGroup
+
+open Metric Set
+
+variable {M : Type*} [NormedAddCommGroup M] {S : AddSubgroup M}
+
+/-- In a proper normed group, every coset of a closed subgroup has a least-norm lift. -/
+theorem exists_mk_eq_norm_eq [ProperSpace M] [IsClosed (S : Set M)] (x : M ⧸ S) :
+    ∃ a : M, (a : M ⧸ S) = x ∧ ‖a‖ = ‖x‖ := by
+  have hf : IsClosed {a : M | (a : M ⧸ S) = x} := isClosed_eq continuous_mk continuous_const
+  obtain ⟨a, ha, hdist⟩ := hf.exists_infDist_eq_dist (mk_surjective x) 0
+  exact ⟨a, ha, by rw [norm_eq_infDist, hdist, dist_zero_left]⟩
+
+/-- If the nonzero subgroup elements have norm at least `2 * r`, the quotient map is
+injective on the open ball of radius `r` about zero. -/
+theorem injOn_mk_ball_zero {r : ℝ} (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) :
+    InjOn ((↑) : M → M ⧸ S) (ball 0 r) := by
+  intro a ha b hb h
+  by_contra hab
+  have hm : b - a ∈ S := by
+    simpa only [sub_eq_add_neg, add_comm] using QuotientAddGroup.eq.mp h
+  have hle := hsep (b - a) hm (sub_ne_zero.mpr (Ne.symm hab))
+  rw [mem_ball, dist_zero_right] at ha hb
+  linarith [norm_sub_le b a]
+
+/-- A class of norm strictly less than half the subgroup separation has a unique lift in the
+corresponding open ball. -/
+theorem existsUnique_mk_eq_mem_ball_zero {r : ℝ}
+    (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) (x : M ⧸ S) (hx : ‖x‖ < r) :
+    ∃! a : M, (a : M ⧸ S) = x ∧ a ∈ ball 0 r := by
+  obtain ⟨a, ha, hnorm⟩ := exists_norm_mk_lt x (sub_pos.mpr hx)
+  have har : a ∈ ball 0 r := by
+    rw [mem_ball, dist_zero_right]
+    linarith
+  exact ⟨a, ⟨ha, har⟩, fun b hb ↦ injOn_mk_ball_zero hsep hb.2 har (hb.1.trans ha.symm)⟩
+
+/-- The quotient map preserves the norm on the open ball of half the subgroup separation. -/
+theorem norm_mk_eq_norm_of_mem_ball_zero {r : ℝ}
+    (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) {a : M} (ha : a ∈ ball 0 r) :
+    ‖(a : M ⧸ S)‖ = ‖a‖ := by
+  rw [mem_ball, dist_zero_right] at ha
+  exact norm_mk_eq_norm fun s hs hpos ↦
+    (mul_le_mul_of_nonneg_left ha.le (by norm_num)).trans (hsep s hs (norm_pos_iff.1 hpos))
+
+/-- The short-lift chart of an additive quotient. Its forward map is the quotient projection
+and its inverse chooses the unique representative of norm less than the chart radius. -/
+noncomputable def ballZeroHomeomorph {r : ℝ}
+    (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) :
+    ball (0 : M) r ≃ₜ ball (0 : M ⧸ S) r := by
+  let f (a : ball (0 : M) r) : M ⧸ S := a.val
+  have hf (a : ball (0 : M) r) : f a ∈ ball 0 r := by
+    simpa only [f, mem_ball, dist_zero_right, norm_mk_eq_norm_of_mem_ball_zero hsep a.property]
+      using a.property
+  let e := Equiv.ofBijective (Set.codRestrict f _ hf) ⟨fun a b hab ↦
+    Subtype.ext (injOn_mk_ball_zero hsep a.property b.property (congrArg Subtype.val hab)),
+    fun b ↦ by
+      have hb : ‖b.val‖ < r := by simpa only [mem_ball, dist_zero_right] using b.property
+      obtain ⟨a, ha, _⟩ := existsUnique_mk_eq_mem_ball_zero hsep b.val hb
+      exact ⟨⟨a, ha.2⟩, Subtype.ext ha.1⟩⟩
+  exact e.toHomeomorphOfContinuousOpen
+    ((continuous_mk.comp continuous_subtypeVal).codRestrict hf)
+    ((isOpenMap_coe.comp isOpen_ball.isOpenMap_subtypeVal).codRestrict hf)
+
+/-- The short-lift chart maps each point to its quotient class. -/
+@[simp]
+theorem coe_ballZeroHomeomorph_apply {r : ℝ}
+    (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) (a : ball (0 : M) r) :
+    (ballZeroHomeomorph hsep a).val = (a.val : M ⧸ S) := by
+  unfold ballZeroHomeomorph
+  rfl
+
+/-- The inverse chart is a section of the quotient map on the open ball. -/
+@[simp]
+theorem mk_ballZeroHomeomorph_symm_apply {r : ℝ}
+    (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) (x : ball (0 : M ⧸ S) r) :
+    (((ballZeroHomeomorph hsep).symm x).val : M ⧸ S) = x.val := by
+  rw [← coe_ballZeroHomeomorph_apply hsep, Homeomorph.apply_symm_apply]
+
+/-- On the ball of quarter the subgroup separation, the quotient map preserves pairwise
+distances. The larger short-lift chart only has the local isometry property. -/
+theorem isometry_mk_ball_zero_half {r : ℝ}
+    (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) :
+    Isometry (fun a : ball (0 : M) (r / 2) ↦ (a.val : M ⧸ S)) := by
+  apply Isometry.of_dist_eq
+  intro a b
+  have ha : ‖a.val‖ < r / 2 := by simpa only [mem_ball, dist_zero_right] using a.property
+  have hb : ‖b.val‖ < r / 2 := by simpa only [mem_ball, dist_zero_right] using b.property
+  have hab : dist a.val b.val < r := by
+    rw [dist_eq_norm_sub]
+    linarith [norm_sub_le a.val b.val]
+  exact dist_mk_eq_dist fun s hs hpos ↦
+    (mul_le_mul_of_nonneg_left hab.le (by norm_num)).trans (hsep s hs (norm_pos_iff.1 hpos))
+
+end QuotientAddGroup
