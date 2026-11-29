@@ -47,4 +47,11 @@ theorem not_isZero_unit (X : Scheme.{u}) [Nonempty X] : ¬ IsZero (unit X) := by
   have hne : (1 : X.presheaf.stalk x) ≠ 0 := one_ne_zero
   exact hne (by simpa [map_one, map_zero] using congrArg (X.presheaf.germ ⊤ x trivial) h10)
 
+/-- The restriction maps of `𝒪_X`, viewed as a module over itself, are those of the structure
+sheaf. -/
+@[simp]
+lemma presheaf_unit_map_apply {X : Scheme.{u}} {U U' : X.Opens} (i : U ⟶ U') (s : Γ(X, U')) :
+    (unit X).presheaf.map i.op s = X.presheaf.map i.op s :=
+  rfl
+
 end AlgebraicGeometry.Scheme.Modules

@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
+public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.CategoryTheory.Enriched.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
@@ -272,7 +275,7 @@ private lemma dgCompMap_comp_d (X Y Z : C) (p q n : ℤ) (h : p + q = n) :
           dgCompMap R X Y Z p (q + 1) (n + 1) (by omega)) := by
   rw [dgCompMap, Category.assoc,
     (eComp (CochainComplex (ModuleCat.{v} R) ℤ) X Y Z).comm n (n + 1), ← Category.assoc,
-    ι_tensorObj_d]
+    ιTensorObj_tensor_d]
   simp [dgCompMap]
 
 /-- **The graded Leibniz rule** in a differential graded category: the differential of a
@@ -430,7 +433,7 @@ theorem dgId_dgComp {X Y : C} {q : ℤ} (g : DGHom R q X Y) :
   have h := HomologicalComplex.congr_hom
     (e_id_comp (CochainComplex (ModuleCat.{v} R) ℤ) X Y) q
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, leftUnitor_inv_f,
-    HomologicalComplex.leftUnitor'_inv, Category.assoc, Category.assoc,
+    Category.assoc, Category.assoc,
     ι_whiskerRight_assoc, HomologicalComplex.id_f] at h
   have key := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) g
   simpa only [dgComp, dgCompMap, ModuleCat.hom_comp, dgId, LinearMap.coe_comp,
@@ -445,13 +448,32 @@ theorem dgComp_dgId {X Y : C} {p : ℤ} (f : DGHom R p X Y) :
   have h := HomologicalComplex.congr_hom
     (e_comp_id (CochainComplex (ModuleCat.{v} R) ℤ) X Y) p
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, rightUnitor_inv_f,
-    HomologicalComplex.rightUnitor'_inv, Category.assoc, Category.assoc,
+    Category.assoc, Category.assoc,
     ι_whiskerLeft_assoc, HomologicalComplex.id_f] at h
   have key := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) f
   simpa only [dgComp, dgCompMap, ModuleCat.hom_comp, dgId, LinearMap.coe_comp,
     Function.comp_apply, ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.hom_id, LinearMap.id_coe,
     id_eq] using key
+
+/-- Inverting the degree-zero sides of a homogeneous naturality square preserves commutativity.
+Only the two inverse identities used to cancel those sides are required. -/
+theorem dgComp_inv_naturality {X X' Y Y' : C} {p : ℤ}
+    (f : DGHom R p X Y) (g : DGHom R p X' Y')
+    (α : DGHom R 0 X X') (α' : DGHom R 0 X' X)
+    (β : DGHom R 0 Y Y') (β' : DGHom R 0 Y' Y)
+    (hα : dgComp R α' α (zero_add 0) = dgId R X')
+    (hβ : dgComp R β β' (zero_add 0) = dgId R Y)
+    (h : dgComp R f β (add_zero p) = dgComp R α g (zero_add p)) :
+    dgComp R g β' (add_zero p) = dgComp R α' f (zero_add p) := by
+  have h₁ := congrArg (fun t ↦ dgComp R α' t (zero_add p)) h
+  rw [← dgComp_assoc R α' α g (zero_add 0) (zero_add p) (by omega),
+    hα, dgId_dgComp] at h₁
+  have h₂ := congrArg (fun t ↦ dgComp R t β' (add_zero p)) h₁
+  rw [← dgComp_assoc R α' f β (zero_add p) (add_zero p) (by omega),
+    dgComp_assoc R (dgComp R α' f (zero_add p)) β β' (add_zero p) (zero_add 0)
+      (by omega), hβ, dgComp_dgId] at h₂
+  exact h₂.symm
 
 /-- A degree transport of the identity is a cycle, for the differential between arbitrary
 indices. -/

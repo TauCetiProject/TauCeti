@@ -9,11 +9,15 @@ public import Mathlib.Algebra.Group.End
 import Mathlib.Algebra.Group.AddChar
 
 /-!
-# Automorphisms as permutations, and powers of an additively indexed family of endomorphisms
+# Automorphisms as permutations, inner automorphisms, and powers of endomorphism families
 
 The permutation underlying an automorphism, `MulAut.toPerm`, acts as the automorphism does, and
 it determines the automorphism by `MulEquiv.toEquiv_injective`. This moves `orderOf` and cycle
 arguments from automorphisms to permutations.
+
+For groups, conjugating the inner automorphism `MulAut.conj g` by an automorphism `φ` gives
+`MulAut.conj (φ g)`, and transport of automorphisms along an isomorphism, `MulAut.congr`, is
+functorial and carries `MulAut.conj g` to `MulAut.conj (e g)`.
 
 A permutation representation `ρ : Γ →* Equiv.Perm α` restricts, through Mathlib's
 `Equiv.Perm.subtypePerm`, to every subset that each `ρ g` preserves (`MonoidHom.subtypePerm`).
@@ -36,16 +40,78 @@ for that shape once, so that each Chevalley carrier only supplies its two iterat
 ## Main results
 
 * `MulAut.toPerm_apply`: the permutation underlying an automorphism applies as the automorphism.
+* `MulAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`.
+* `MulAut.congr_conj`: transport along an isomorphism `e` sends `conj g` to `conj (e g)`.
+* `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
+* `Monoid.End.one_eq_id`, `Monoid.End.mul_eq_comp`: identification of the monoid unit and
+  multiplication on `Monoid.End M` with `MonoidHom.id` and `MonoidHom.comp`.
 * `TauCeti.Monoid.End.pow_eq_of_add_eq_comp`: `f k ^ m = f (k * m)` in `Monoid.End M`.
 -/
 
 public section
+
+/-- A multiplicative equivalence transports multiplicative automorphisms by conjugation. -/
+def MulEquiv.mulAutCongr {M N : Type*} [Mul M] [Mul N] (e : M ≃* N) :
+    MulAut M ≃* MulAut N where
+  toFun f := e.symm.trans (f.trans e)
+  invFun f := e.trans (f.trans e.symm)
+  left_inv _ := by ext x; simp
+  right_inv _ := by ext x; simp
+  map_mul' _ _ := by ext x; simp
+
+/-- Transporting an automorphism amounts to conjugating by the equivalence. -/
+@[simp]
+theorem MulEquiv.mulAutCongr_apply_apply {M N : Type*} [Mul M] [Mul N]
+    (e : M ≃* N) (f : MulAut M) (x : N) :
+    e.mulAutCongr f x = e (f (e.symm x)) := by
+  unfold MulEquiv.mulAutCongr
+  rfl
+
+/-- Inverse transport amounts to conjugating by the inverse equivalence. -/
+@[simp]
+theorem MulEquiv.mulAutCongr_symm_apply_apply {M N : Type*} [Mul M] [Mul N]
+    (e : M ≃* N) (f : MulAut N) (x : M) :
+    e.mulAutCongr.symm f x = e.symm (f (e x)) := by
+  unfold MulEquiv.mulAutCongr
+  rfl
 
 namespace MulAut
 
 /-- The permutation underlying an automorphism acts as the automorphism does. -/
 @[simp]
 theorem toPerm_apply {M : Type*} [Mul M] (f : MulAut M) (x : M) : toPerm M f x = f x := rfl
+
+section Group
+
+variable {G H K : Type*} [Group G] [Group H] [Group K]
+
+/-- Conjugating the inner automorphism by `g` by an automorphism `φ` gives the inner automorphism
+by `φ g`. -/
+theorem mul_conj_mul_inv (φ : MulAut G) (g : G) : φ * conj g * φ⁻¹ = conj (φ g) := by
+  ext x
+  simp
+
+/-- Transporting the inner automorphism by `g` along an isomorphism `e` gives the inner
+automorphism by `e g`. -/
+theorem congr_conj (e : G ≃* H) (g : G) : congr e (conj g) = conj (e g) := by
+  ext x
+  simp
+
+@[simp]
+theorem congr_refl : congr (MulEquiv.refl G) = MulEquiv.refl (MulAut G) := by
+  ext φ x
+  simp
+
+@[simp]
+theorem congr_symm (e : G ≃* H) : (congr e).symm = congr e.symm :=
+  (rfl)
+
+@[simp]
+theorem congr_trans (e : G ≃* H) (f : H ≃* K) : congr (e.trans f) = (congr e).trans (congr f) := by
+  ext φ x
+  simp
+
+end Group
 
 end MulAut
 
@@ -72,6 +138,21 @@ theorem subtypePerm_apply_coe (ρ : Γ →* Perm α) (p : α → Prop) (h : ∀ 
   (rfl)
 
 end MonoidHom
+
+namespace Monoid.End
+
+variable {M : Type*} [MulOne M]
+
+/-- The identity element of `Monoid.End M` is `MonoidHom.id M`. -/
+@[to_additive one_eq_id /-- The identity element of `AddMonoid.End M` is `AddMonoidHom.id M`. -/]
+theorem one_eq_id : (1 : Monoid.End M) = MonoidHom.id M := rfl
+
+/-- Multiplication in `Monoid.End M` is composition `MonoidHom.comp`. -/
+@[to_additive mul_eq_comp
+  /-- Multiplication in `AddMonoid.End M` is composition `AddMonoidHom.comp`. -/]
+theorem mul_eq_comp (f g : Monoid.End M) : f * g = f.comp g := rfl
+
+end Monoid.End
 
 namespace TauCeti
 
