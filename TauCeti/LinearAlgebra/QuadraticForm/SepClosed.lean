@@ -48,8 +48,9 @@ proves isotropy in dimension at least two.
   a nondegenerate form of odd rank is the sum of hyperbolic planes and a nonzero square line.
   In characteristic two the symplectic decomposition applies only on the polar-kernel complement.
   The splitting uses `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal` through
-  `QuadraticMap.Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank`, whose
-  polar-kernel dimension calculation is also used by
+  `QuadraticMap.Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank`.
+  The shared polar-kernel dimension calculation
+  `QuadraticMap.finrank_ker_polarBilin_eq_mod_two_of_le_one` is also used by
   `QuadraticMap.nondegenerate_polar_iff_of_even_finrank`.
 
 In characteristic different from two both rank results follow from classification by dimension.
@@ -245,8 +246,8 @@ theorem _root_.QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClos
       (Equivalent.pi fun _ ↦ equivalent_binaryQuadraticForm_zero_of_isSepClosed _ _)
   · let := invertibleOfNonzero h2
     refine QuadraticForm.equivalent_of_finrank_eq_of_isSepClosed Q _ hQ
-      (nondegenerate_of_nondegenerate_polarBilin (nondegenerate_polarBilin_pi_iff.mpr
-        fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm_zero)) ?_
+      (nondegenerate_of_nondegenerate_polarBilin
+        nondegenerate_polarBilin_pi_binaryQuadraticForm_zero) ?_
     simp [hdim, Module.finrank_pi_fintype, mul_comm]
 
 /-- A nondegenerate quadratic form on a space of dimension `2 * m + 1`
@@ -263,8 +264,8 @@ theorem Nondegenerate.exists_equivalent_pi_binaryQuadraticForm_zero_prod_smul_sq
   by_cases h2 : (2 : K) ≠ 0
   · let := invertibleOfNonzero h2
     refine ⟨1, QuadraticForm.equivalent_of_finrank_eq_of_isSepClosed Q _ hQ ?_ ?_⟩
-    · exact (nondegenerate_of_nondegenerate_polarBilin (nondegenerate_polarBilin_pi_iff.mpr
-        fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm_zero)).prod
+    · exact (nondegenerate_of_nondegenerate_polarBilin
+        nondegenerate_polarBilin_pi_binaryQuadraticForm_zero).prod
         (nondegenerate_smul_sq (Units.ne_zero _))
     · simp [hdim, Module.finrank_prod, Module.finrank_pi_fintype, mul_comm]
   let : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero (not_ne_iff.mp h2)

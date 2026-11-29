@@ -32,9 +32,9 @@ bridge from value questions to isotropy questions, following Lam, *Introduction 
 over Fields*, I.2.3 and I.3.5.
 
 An injective isometry identifies its source with the restriction of the target to its image.
-In equal finite dimensions, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq` upgrades
-representation to equivalence via `LinearMap.linearEquivOfInjective`. Over a field in which
-`2` is invertible a finite-dimensional regular form splits off along any
+In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
+upgrades representation to equivalence via `LinearEquiv.ofInjectiveOfFinrankEq`. Over a field
+in which `2` is invertible a finite-dimensional regular form splits off along any
 isometry as an orthogonal summand, with regular complement when the ambient form is regular.
 Representation is compatible with orthogonal sums, a zero orthogonal summand of the ambient form
 does not help to represent a form with trivial radical, and over a domain the line `⟨a⟩` for
@@ -78,10 +78,9 @@ theorem IsRepresentedBy.equivalent_of_finrank_eq
     {Q : QuadraticMap K V P} {Q' : QuadraticMap K W P} (h : Q.IsRepresentedBy Q')
     (hdim : Module.finrank K V = Module.finrank K W) : Q.Equivalent Q' := by
   obtain ⟨f, hf, hmap⟩ := (isRepresentedBy_iff Q Q').mp h
-  have : FiniteDimensional K V := FiniteDimensional.of_injective f hf
-  refine ⟨IsometryEquiv.mk (f.linearEquivOfInjective hf hdim) fun x ↦ ?_⟩
-  simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
-    LinearMap.linearEquivOfInjective_apply] using hmap x
+  refine ⟨IsometryEquiv.mk (LinearEquiv.ofInjectiveOfFinrankEq f hf hdim) fun x ↦ ?_⟩
+  simpa only [LinearMap.toFun_eq_coe, ← LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_ofInjectiveOfFinrankEq] using hmap x
 
 /-- The restriction of a quadratic map to a submodule is represented by the ambient map. -/
 theorem restrict_isRepresentedBy (Q : QuadraticMap R M N)

@@ -52,8 +52,9 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
   alternating form on a compatibly graded space has a homogeneous symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J`: **a nondegenerate alternating form has
   a symplectic basis.**
-* `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: the kernel and the ambient space have the same
-  dimension parity, by applying the symplectic-basis theorem on a complement of the kernel.
+* `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: for an alternating form on a finite-dimensional
+  vector space, the kernel and ambient space have the same dimension parity, by applying the
+  symplectic-basis theorem on a complement of the kernel.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
   `Matrix.J` witnesses `B.Nondegenerate`.
 * `LinearMap.BilinForm.basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J`: two symplectic bases
