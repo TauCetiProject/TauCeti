@@ -202,6 +202,69 @@ private theorem cardQuot_localQuotientEquiv (P : HeightOneSpectrum R) (a : ℕ)
     submoduleEquivOfScalarAction (exists_smul_eq_atPrime (M := M) P a)
   exact cardQuot_quotientSubmoduleEquiv (StalkPower P M a) (e N)
 
+private theorem pairwise_isCoprime_pow {ι : Type*} (P : ι → HeightOneSpectrum R)
+    (hP : Injective P) (a : ι → ℕ) : Pairwise (IsCoprime on fun k ↦ (P k).asIdeal ^ a k) :=
+  fun k l hkl ↦ (P k).isCoprime_pow_of_ne (P l) (fun h ↦ hkl (hP h)) _ _
+
+/-- For `(i) = ∏ k, P k ^ a k`, the Chinese remainder theorem splits `M ⧸ (i) • ⊤` into the
+local quotients by the prime powers. -/
+private noncomputable def crtEquiv {ι : Type*} [Fintype ι]
+    (P : ι → HeightOneSpectrum R) (hP : Injective P) (a : ι → ℕ) {i : ℕ}
+    (ha : ∏ k, (P k).asIdeal ^ a k = span {(i : R)}) :
+    (M ⧸ (span {(i : R)} • ⊤ : Submodule R M)) ≃ₗ[R]
+      (∀ k, Stalk (P k) M ⧸ StalkPower (P k) M (a k)) := by
+  classical
+  have hI := pairwise_isCoprime_pow P hP a
+  have hinf : (⨅ k, (P k).asIdeal ^ a k) = span {(i : R)} := by
+    rw [← ha]
+    simpa only [Finset.mem_univ, iInf_pos] using
+      (Ideal.prod_eq_iInf_of_pairwise_isCoprime
+        (s := Finset.univ) (hI.set_pairwise _)).symm
+  exact (quotEquivOfEq _ _ (congrArg (fun J : Ideal R ↦ J • (⊤ : Submodule R M)) hinf.symm)).trans
+    ((Ideal.quotientSMulTopEquivPiTensorProduct M _ hI).trans
+      (LinearEquiv.piCongrRight fun k ↦ quotientTensorEquivAtPrime (P k) (a k)))
+
+/-- A Chinese remainder lift of a coordinate idempotent acts on the local quotients as the
+projector onto that coordinate. -/
+private theorem exists_smul_eq_ite {ι : Type*} [Finite ι] [DecidableEq ι]
+    (P : ι → HeightOneSpectrum R) (hP : Injective P) (a : ι → ℕ) (k : ι) :
+    ∃ r : R, ∀ l (x : Stalk (P l) M ⧸ StalkPower (P l) M (a l)),
+      r • x = if l = k then x else 0 := by
+  have := Fintype.ofFinite ι
+  obtain ⟨r, hr⟩ := Ideal.exists_forall_sub_mem_ideal (pairwise_isCoprime_pow P hP a)
+    fun l ↦ if l = k then (1 : R) else 0
+  refine ⟨r, fun l x ↦ ?_⟩
+  have hm := Ideal.mem_map_of_mem (algebraMap R (PrimeLocalRing (P l))) (hr l)
+  rw [Ideal.map_pow, IsLocalization.AtPrime.map_eq_maximalIdeal, map_sub] at hm
+  have hz := smul_quotient_eq_zero (X := Stalk (P l) M) _ hm x
+  rw [sub_smul, sub_eq_zero, algebraMap_smul, algebraMap_smul] at hz
+  simpa [ite_smul] using hz
+
+/-- For `(i) = ∏ k, P k ^ a k`, a local submodule whose index divides `i` contains the local
+power `P k ^ a k • ⊤`. -/
+private theorem stalkPower_le_of_cardQuot_dvd {ι : Type*} [Fintype ι]
+    (P : ι → HeightOneSpectrum R) (hP : Injective P) (a : ι → ℕ) {i : ℕ} (hi : i ≠ 0)
+    (ha : ∏ k, (P k).asIdeal ^ a k = span {(i : R)}) (k : ι)
+    {N : Submodule (PrimeLocalRing (P k)) (Stalk (P k) M)} (hd : N.cardQuot ∣ i) :
+    StalkPower (P k) M (a k) ≤ N := by
+  have hm := map_prod_prime_powers P a hP k
+  rw [ha, Ideal.map_span, Set.image_singleton, map_natCast] at hm
+  unfold StalkPower
+  rw [← hm]
+  exact span_natCast_smul_top_le N hi hd
+
+/-- Submodules of index `i ≠ 0` contain `(i) • ⊤`, so they correspond to the submodules of index
+`i` of `M ⧸ (i) • ⊤`. -/
+private noncomputable def quotientIndexEquiv {i : ℕ} (hi : i ≠ 0) :
+    {N : Submodule R M // N.cardQuot = i} ≃
+      {N : Submodule R (M ⧸ (span {(i : R)} • ⊤ : Submodule R M)) // N.cardQuot = i} :=
+  (Equiv.subtypeSubtypeEquivSubtype (p := fun N : Submodule R M ↦ span {(i : R)} • ⊤ ≤ N)
+    (q := fun N ↦ N.cardQuot = i) (fun {N} hN ↦
+      span_natCast_smul_top_le N hi (hN ▸ dvd_refl i))).symm.trans
+    ((quotientSubmoduleEquiv _).subtypeEquiv
+      (p := fun N ↦ N.cardQuot = i) (q := fun N ↦ N.val.cardQuot = i) fun N ↦ by
+      rw [cardQuot_quotientSubmoduleEquiv]).symm
+
 /-- Factorization of `(i)` and the Chinese remainder theorem identify the index-`i` fibre with
 the tuples of local submodules whose indices multiply to `i`. -/
 private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
@@ -211,30 +274,7 @@ private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
       {N : ∀ k, Submodule (PrimeLocalRing (P k)) (Stalk (P k) M) //
         ∏ k, (N k).cardQuot = i} := by
   classical
-  let I : ι → Ideal R := fun k ↦ (P k).asIdeal ^ a k
-  let B : Submodule R M := span {(i : R)} • ⊤
   let X : ι → Type _ := fun k ↦ Stalk (P k) M ⧸ StalkPower (P k) M (a k)
-  have hI : Pairwise (IsCoprime on I) := fun k l hkl ↦
-    (P k).isCoprime_pow_of_ne (P l) (fun h ↦ hkl (hP h)) _ _
-  have hinf : (⨅ k, I k) = span {(i : R)} := by
-    rw [← ha]
-    simpa only [Finset.mem_univ, iInf_pos] using
-      (Ideal.prod_eq_iInf_of_pairwise_isCoprime
-        (s := Finset.univ) (hI.set_pairwise _)).symm
-  let crt : (M ⧸ B) ≃ₗ[R] (∀ k, X k) :=
-    (quotEquivOfEq _ _ (congrArg (fun J : Ideal R ↦ J • (⊤ : Submodule R M)) hinf.symm)).trans
-      ((Ideal.quotientSMulTopEquivPiTensorProduct M I hI).trans
-        (LinearEquiv.piCongrRight fun k ↦ quotientTensorEquivAtPrime (P k) (a k)))
-  -- A Chinese remainder lift of a coordinate idempotent projects onto that coordinate.
-  have hscalar (k : ι) : ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0 := by
-    let v : ι → R := fun l ↦ if l = k then 1 else 0
-    obtain ⟨r, hr⟩ := Ideal.exists_forall_sub_mem_ideal hI v
-    refine ⟨r, fun l x ↦ ?_⟩
-    have hm := Ideal.mem_map_of_mem (algebraMap R (PrimeLocalRing (P l))) (hr l)
-    rw [Ideal.map_pow, IsLocalization.AtPrime.map_eq_maximalIdeal, map_sub] at hm
-    have hz := smul_quotient_eq_zero (X := Stalk (P l) M) _ hm x
-    rw [sub_smul, sub_eq_zero, algebraMap_smul, algebraMap_smul] at hz
-    simpa [v, ite_smul] using hz
   let singlePowers (k : ι) := StalkPower (P k) M (a k)
   let e (k : ι) : Submodule R (X k) ≃
       {N : Submodule (PrimeLocalRing (P k)) (Stalk (P k) M) // singlePowers k ≤ N} :=
@@ -242,32 +282,20 @@ private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
   have hcard (N : ∀ k, Submodule R (X k)) :
       (∏ k, (e k (N k)).val.cardQuot) = ∏ k, (N k).cardQuot :=
     Finset.prod_congr rfl fun k _ ↦ cardQuot_localQuotientEquiv (P k) (a k) (N k)
-  let eGlobal := (Equiv.subtypeSubtypeEquivSubtype (p := fun N : Submodule R M ↦ B ≤ N)
-    (q := fun N ↦ N.cardQuot = i) (fun {N} hN ↦
-      span_natCast_smul_top_le N hi (hN ▸ dvd_refl i))).symm
-  let eQuot := ((quotientSubmoduleEquiv B).subtypeEquiv
-    (p := fun N ↦ N.cardQuot = i) (q := fun N ↦ N.val.cardQuot = i) fun N ↦ by
-    rw [cardQuot_quotientSubmoduleEquiv]).symm
   let eLocal := (Equiv.piCongrRight e).subtypeEquiv
     (p := fun N ↦ ∏ k, (N k).cardQuot = i)
     (q := fun N ↦ ∏ k, (N k).val.cardQuot = i) fun N ↦
       (congrArg (· = i) (hcard N)).symm.to_iff
-  let eSplit := quotientSplitEquiv (X := X) crt hscalar i
-  refine eGlobal.trans (eQuot.trans (eSplit.trans (eLocal.trans ?_)))
+  let eSplit := quotientSplitEquiv (X := X) (crtEquiv P hP a ha) (exists_smul_eq_ite P hP a) i
   let ePi := (Equiv.subtypePiEquivPi (p := fun k N ↦ singlePowers k ≤ N)).symm.subtypeEquiv
     (p := fun N ↦ ∏ k, (N k).val.cardQuot = i)
     (q := fun N ↦ ∏ k, (N.val k).cardQuot = i) (fun _ ↦ Iff.rfl)
-  refine ePi.trans (Equiv.subtypeSubtypeEquivSubtype
-    (p := fun N : ∀ k, Submodule (PrimeLocalRing (P k)) (Stalk (P k) M) ↦
-      ∀ k, singlePowers k ≤ N k) (q := fun N ↦ ∏ k, (N k).cardQuot = i) (fun {N} hN k ↦ ?_))
-  have hd : (N k).cardQuot ∣ i :=
-    hN ▸ Finset.dvd_prod_of_mem (fun l ↦ (N l).cardQuot) (Finset.mem_univ k)
-  have hm := map_prod_prime_powers P a hP k
-  rw [ha, Ideal.map_span, Set.image_singleton, map_natCast] at hm
-  change StalkPower (P k) M (a k) ≤ N k
-  unfold StalkPower
-  rw [← hm]
-  exact span_natCast_smul_top_le (N k) hi hd
+  exact (quotientIndexEquiv hi).trans (eSplit.trans (eLocal.trans (ePi.trans
+    (Equiv.subtypeSubtypeEquivSubtype
+      (p := fun N : ∀ k, Submodule (PrimeLocalRing (P k)) (Stalk (P k) M) ↦
+        ∀ k, singlePowers k ≤ N k) (q := fun N ↦ ∏ k, (N k).cardQuot = i)
+      fun {N} hN k ↦ stalkPower_le_of_cardQuot_dvd P hP a hi ha k (N := N k)
+        (hN ▸ Finset.dvd_prod_of_mem (fun l ↦ (N l).cardQuot) (Finset.mem_univ k))))))
 
 private theorem absNorm_eq_residueCard [Infinite R] [Ring.HasFiniteQuotients R]
     (P : HeightOneSpectrum R) :
@@ -310,6 +338,63 @@ private theorem finite_residueField [Ring.HasFiniteQuotients R] (P : HeightOneSp
   Finite.of_equiv _ (IsLocalization.AtPrime.equivQuotMaximalIdeal P.asIdeal
     (PrimeLocalRing P)).toEquiv
 
+private theorem one_lt_absNorm [Infinite R] [Ring.HasFiniteQuotients R]
+    (P : HeightOneSpectrum R) : 1 < absNorm P.asIdeal := by
+  have := finite_residueField P
+  rw [absNorm_eq_residueCard]
+  exact Finite.one_lt_card
+
+/-- A local submodule of nonzero index has index the residue cardinality raised to the length of
+its quotient. -/
+private theorem cardQuot_eq_absNorm_pow_length [Infinite R] [Ring.HasFiniteQuotients R]
+    {P : HeightOneSpectrum R} {N : Submodule (PrimeLocalRing P) (Stalk P M)}
+    (hN : N.cardQuot ≠ 0) :
+    N.cardQuot = absNorm P.asIdeal ^ (Module.length (PrimeLocalRing P) (Stalk P M ⧸ N)).toNat := by
+  have := finite_quotient_of_cardQuot_ne_zero hN
+  rw [cardQuot_apply, absNorm_eq_residueCard]
+  exact natCard_eq_pow_length_toNat
+
+/-- A product of prime powers over `S` is a nonzero ideal `J` supported on `S` exactly when its
+exponents are the multiplicities of `J`. -/
+private theorem prod_pow_eq_iff {S : Finset (HeightOneSpectrum R)} {J : Ideal R} (hJ : J ≠ 0)
+    (hS : ∀ P ∉ S, multiplicityAt J P = 0) (e : S → ℕ) :
+    ∏ P : S, P.val.asIdeal ^ e P = J ↔ ∀ P, e P = multiplicityAt J P.val := by
+  refine ⟨fun h P ↦ by rw [← h, multiplicityAt_prod], fun h ↦ ?_⟩
+  rw [← prime_power_eq_prod hJ S hS]
+  exact Finset.prod_congr rfl fun P _ ↦ by rw [h P]
+
+/-- The nonzero ideal whose multiplicity at each `P ∈ S` is the length of the `P`-th local
+quotient. -/
+private noncomputable def lengthIdeal {S : Finset (HeightOneSpectrum R)}
+    (N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M)) : (Ideal R)⁰ :=
+  ⟨∏ P : S, P.val.asIdeal ^ (Module.length (PrimeLocalRing P.val) (Stalk P.val M ⧸ N P)).toNat,
+    mem_nonZeroDivisors_of_ne_zero (Finset.prod_ne_zero_iff.mpr fun P _ ↦ pow_ne_zero _
+      P.val.ne_bot)⟩
+
+private theorem absNorm_lengthIdeal [Infinite R] [Ring.HasFiniteQuotients R]
+    {S : Finset (HeightOneSpectrum R)}
+    {N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M)}
+    (hN : ∀ P, (N P).cardQuot ≠ 0) :
+    absNorm (lengthIdeal N : Ideal R) = ∏ P, (N P).cardQuot := by
+  simp only [lengthIdeal, map_prod, map_pow, cardQuot_eq_absNorm_pow_length (hN _)]
+
+/-- Ideal-fibre characterization: for tuples of nonzero index, `lengthIdeal N = J` exactly when
+each local index is the residue cardinality raised to the multiplicity of `J`. -/
+private theorem lengthIdeal_eq_iff [Infinite R] [Ring.HasFiniteQuotients R]
+    {S : Finset (HeightOneSpectrum R)}
+    {N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M)}
+    (hN : ∀ P, (N P).cardQuot ≠ 0) {J : (Ideal R)⁰}
+    (hS : ∀ P ∉ S, multiplicityAt (J : Ideal R) P = 0) :
+    lengthIdeal N = J ↔
+      ∀ P, (N P).cardQuot = absNorm P.val.asIdeal ^ multiplicityAt (J : Ideal R) P.val := by
+  -- `lengthIdeal N` is definitionally the product of prime powers, so `Subtype.ext_iff` exposes
+  -- that product for `prod_pow_eq_iff`.
+  rw [Subtype.ext_iff, lengthIdeal,
+    prod_pow_eq_iff (mem_nonZeroDivisors_iff_ne_zero.mp J.property) hS]
+  exact forall_congr' fun P ↦ by
+    rw [cardQuot_eq_absNorm_pow_length (hN P)]
+    exact (Nat.pow_right_injective (one_lt_absNorm P.val)).eq_iff.symm
+
 /-- Group local tuples by the ideal whose prime multiplicities are their quotient lengths. -/
 private noncomputable def localFiberEquiv
     [Infinite R] [Ring.HasFiniteQuotients R]
@@ -323,50 +408,15 @@ private noncomputable def localFiberEquiv
         N.cardQuot = absNorm P.val.asIdeal ^ multiplicityAt (J.val : Ideal R) P.val} := by
   classical
   let q (P : S) := absNorm P.val.asIdeal
-  let lengthAt (N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M)) (P : S) :=
-    (Module.length (PrimeLocalRing P.val) (Stalk P.val M ⧸ N P)).toNat
   let A := {N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M) //
     ∀ P, (N P).cardQuot ≠ 0}
-  let f (N : A) : (Ideal R)⁰ :=
-    ⟨∏ P : S, P.val.asIdeal ^ lengthAt N.val P,
-      mem_nonZeroDivisors_of_ne_zero (Finset.prod_ne_zero_iff.mpr fun P _ ↦ pow_ne_zero _
-        P.val.ne_bot)⟩
-  have hcard (N : A) (P : S) : (N.val P).cardQuot = q P ^ lengthAt N.val P := by
-    have := finite_quotient_of_cardQuot_ne_zero (N.property P)
-    rw [cardQuot_apply, show q P = absNorm P.val.asIdeal from rfl, absNorm_eq_residueCard]
-    exact natCard_eq_pow_length_toNat
-  have hnorm (N : A) : absNorm (f N : Ideal R) = ∏ P, (N.val P).cardQuot := by
-    change absNorm (∏ P : S, P.val.asIdeal ^ lengthAt N.val P) = _
-    simp only [map_prod, map_pow, hcard, q]
-  -- The nonzero local indices are powers of the respective residue cardinalities.
-  have hfiber (J : {J : (Ideal R)⁰ // absNorm (J : Ideal R) = i}) (N : A) :
-      f N = J.val ↔ ∀ P, (N.val P).cardQuot =
-        q P ^ multiplicityAt (J.val : Ideal R) P.val := by
-    constructor
-    · intro h P
-      have hm := multiplicityAt_prod (lengthAt N.val) P
-      change multiplicityAt (f N : Ideal R) P.val = _ at hm
-      rw [h] at hm
-      rw [hcard, hm]
-    · intro h
-      apply Subtype.ext
-      change (∏ P : S, P.val.asIdeal ^ lengthAt N.val P) = _
-      rw [← prime_power_eq_prod (mem_nonZeroDivisors_iff_ne_zero.mp J.val.property)
-        S (hS J.val J.property)]
-      refine Finset.prod_congr rfl fun P _ ↦ ?_
-      have := finite_residueField P.val
-      have hq : 1 < q P := by
-        dsimp [q]
-        rw [absNorm_eq_residueCard]
-        exact Finite.one_lt_card
-      rw [Nat.pow_right_injective hq ((hcard N P).symm.trans (h P))]
+  let f (N : A) : (Ideal R)⁰ := lengthIdeal N.val
   have hnonzero (J : {J : (Ideal R)⁰ // absNorm (J : Ideal R) = i})
       (N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M))
       (hN : ∀ P, (N P).cardQuot = q P ^ multiplicityAt (J.val : Ideal R) P.val) :
       ∀ P, (N P).cardQuot ≠ 0 := fun P ↦ by
-    have := finite_residueField P.val
-    rw [hN, show q P = Nat.card (ResidueField (PrimeLocalRing P.val)) from absNorm_eq_residueCard _]
-    exact pow_ne_zero _ Nat.card_pos.ne'
+    rw [hN]
+    exact pow_ne_zero _ (zero_lt_one.trans (one_lt_absNorm P.val)).ne'
   have hlocal (N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M))
       (h : ∏ P, (N P).cardQuot = i) :
       ∀ P, (N P).cardQuot ≠ 0 :=
@@ -375,11 +425,11 @@ private noncomputable def localFiberEquiv
     (q := fun N ↦ ∏ P, (N P).cardQuot = i) (fun {N} h ↦ hlocal N h)).symm
   let g := (Equiv.sigmaSubtypeFiberEquivSubtype f
     (p := fun N ↦ ∏ P, (N.val P).cardQuot = i) (q := fun J ↦ absNorm (J : Ideal R) = i)
-    (fun N ↦ by rw [hnorm])).symm
+    (fun N ↦ by rw [absNorm_lengthIdeal N.property])).symm
   refine e.trans (g.trans (Equiv.sigmaCongrRight fun J ↦ ?_))
   let t (P : S) (N : Submodule (PrimeLocalRing P.val) (Stalk P.val M)) :=
     N.cardQuot = q P ^ multiplicityAt (J.val : Ideal R) P.val
-  exact (Equiv.subtypeEquivRight (hfiber J)).trans
+  exact (Equiv.subtypeEquivRight fun N ↦ lengthIdeal_eq_iff N.property (hS J.val J.property)).trans
     ((Equiv.subtypeSubtypeEquivSubtype
       (q := fun N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M) ↦
         ∀ P, t P (N P)) (fun {N} ↦ hnonzero J N)).trans
