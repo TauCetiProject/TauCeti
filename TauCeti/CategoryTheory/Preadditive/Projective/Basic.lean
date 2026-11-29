@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
@@ -26,10 +25,6 @@ The point of any colimit cofan of a family of projective objects is projective. 
 instance for the chosen coproduct `∐ X` requires the index type to live in the universe of the
 morphisms of the category; the version here accepts any colimit cofan with any index type, for
 instance a coproduct of a sequence of modules indexed by `ℕ` in `ModuleCat.{v} R`.
-
-A projective object is a retract of a coproduct of copies of any separator
-(`CategoryTheory.Projective.retractSigmaOfIsSeparator`), since the canonical epimorphism from that
-coproduct splits.
 
 Objects that are both projective and injective are closed under binary biproducts
 (`CategoryTheory.projective_and_injective_biprod`).
@@ -69,15 +64,6 @@ theorem of_isColimit_cofan {ι : Type*} {X : ι → C} [∀ i, Projective (X i)]
     (hc : IsColimit c) : Projective c.pt where
   factors f e _ := ⟨Cofan.IsColimit.desc hc fun i ↦ factorThru (c.inj i ≫ f) e,
     Cofan.IsColimit.hom_ext hc _ _ fun i ↦ by simp⟩
-
-/-- A projective object `P` is a retract of the coproduct of copies of a separator `G` indexed by
-the morphisms `G ⟶ P`: the canonical morphism from this coproduct to `P` is an epimorphism, and
-it splits because `P` is projective. -/
-noncomputable def retractSigmaOfIsSeparator {G : C} (hG : IsSeparator G) (P : C) [Projective P]
-    [HasCoproduct fun _ : G ⟶ P ↦ G] : Retract P (∐ fun _ : G ⟶ P ↦ G) :=
-  have : Epi (Sigma.desc fun f : G ⟶ P ↦ f) :=
-    ⟨fun u v huv ↦ hG.def _ _ fun f ↦ by simpa using Sigma.ι _ f ≫= huv⟩
-  ⟨factorThru (𝟙 P) (Sigma.desc fun f ↦ f), Sigma.desc fun f ↦ f, factorThru_comp _ _⟩
 
 end Projective
 

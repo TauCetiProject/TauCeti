@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 import Mathlib.CategoryTheory.Preadditive.Transfer
+import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 
 /-!
 # Grothendieck structure on modules over a preadditive category
@@ -53,9 +54,7 @@ theorem exists_projective_separator [EssentiallySmall.{w} C] :
   let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulInverse
   have : e.inverse.Additive := e.fullyFaithfulInverse.additive_ofFullyFaithful
   have : e.functor.Additive := e.symm.additive_inverse_of_FullyFaithful
-  have : e.op.functor.Additive := Functor.op_additive e.functor
-  let M : ModCat.{w} (SmallModel.{w} C) ≌ ModCat.{w} C :=
-    (e.op.additiveCongrLeft (E := AddCommGrpCat.{w})).symm
+  let M : ModCat.{w} (SmallModel.{w} C) ≌ ModCat.{w} C := e.restrictModCatLeft
   let G := ∐ (yoneda (SmallModel.{w} C)).obj
   have hsep : IsSeparator G := isSeparating_yoneda.isSeparator_coproduct
   exact ⟨M.functor.obj G, (M.map_projective_iff G).2 inferInstance, hsep.of_equivalence M⟩

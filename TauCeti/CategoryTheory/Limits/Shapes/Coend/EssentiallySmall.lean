@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.End
 
 A coend can be computed after restricting both arguments to a small model. This allows coends
 in a target category with small colimits even when the indexing category has a larger object
-universe. The comparison `CategoryTheory.Limits.coendWhiskerEquivalenceIso` identifies the coend
+universe. The comparison `CategoryTheory.Functor.coendWhiskerEquivalenceIso` identifies the coend
 of the restricted diagram with the coend of the original one.
 -/
 
@@ -160,6 +160,20 @@ theorem hasCoend_of_equivalence (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
     HasCoend F :=
   ⟨⟨_, Cowedge.isColimitOfWhiskerEquivalence (e := e) _ (colimit.isColimit _)⟩⟩
 
+/-- A bifunctor on an essentially small category has a coend in a category with colimits
+in the universe of the small model. -/
+theorem hasCoend_of_essentiallySmall [EssentiallySmall.{w} J] [HasColimitsOfSize.{w, w} D]
+    (F : Jᵒᵖ ⥤ J ⥤ D) : HasCoend F :=
+  hasCoend_of_equivalence F (equivSmallModel.{w} J).symm
+
+end CategoryTheory.Limits
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+variable {J K D : Type*} [Category* J] [Category* K] [Category* D]
+
 /-- The coend of the restriction of a diagram along an equivalence in both arguments is the coend
 of the original diagram. -/
 noncomputable def coendWhiskerEquivalenceIso (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
@@ -175,18 +189,24 @@ of `k`. -/
 lemma ι_coendWhiskerEquivalenceIso_hom (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
     [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F)]
     [HasCoend F] (k : K) :
-    coend.ι _ k ≫ (coendWhiskerEquivalenceIso F e).hom = coend.ι F (e.functor.obj k) := by
+    coend.ι _ k ≫ (F.coendWhiskerEquivalenceIso e).hom = coend.ι F (e.functor.obj k) := by
   -- On the image of `e`, the extended legs of the colimit cowedge are its original legs.
-  refine (congrArg (· ≫ (coendWhiskerEquivalenceIso F e).hom)
+  refine (congrArg (· ≫ (F.coendWhiskerEquivalenceIso e).hom)
     (Cowedge.ofWhiskerEquivalence_π_obj (e := e) (colimit.cocone _) k).symm).trans ?_
   exact (Cowedge.isColimitOfWhiskerEquivalence (e := e) _
     (colimit.isColimit _)).comp_coconePointUniqueUpToIso_hom (colimit.isColimit _)
       (.right (e.functor.obj k))
 
-/-- A bifunctor on an essentially small category has a coend in a category with colimits
-in the universe of the small model. -/
-theorem hasCoend_of_essentiallySmall [EssentiallySmall.{w} J] [HasColimitsOfSize.{w, w} D]
-    (F : Jᵒᵖ ⥤ J ⥤ D) : HasCoend F :=
-  hasCoend_of_equivalence F (equivSmallModel.{w} J).symm
+/-- The comparison of coends along an equivalence is natural in the diagram. -/
+@[reassoc]
+lemma coendWhiskerEquivalenceIso_hom_naturality {F F' : Jᵒᵖ ⥤ J ⥤ D} (α : F ⟶ F') (e : K ≌ J)
+    [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F)]
+    [HasCoend F]
+    [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F')]
+    [HasCoend F'] :
+    coend.map ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).map α) ≫
+        (F'.coendWhiskerEquivalenceIso e).hom =
+      (F.coendWhiskerEquivalenceIso e).hom ≫ coend.map α :=
+  coend.hom_ext fun k ↦ by simp
 
-end CategoryTheory.Limits
+end CategoryTheory.Functor
