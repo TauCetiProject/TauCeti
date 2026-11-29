@@ -8,14 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Chart
 public import TauCeti.Geometry.Manifold.Boundary.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
-public import Mathlib.Topology.PartitionOfUnity
-import Mathlib.Topology.Compactness.LocallyFinite
 
 /-!
 # Topological support of rough differential forms
 
 This file establishes how the topological support of a rough differential form behaves under
-scalar multiplication, pullback, exterior differentiation and finite partition localization.
+scalar multiplication, pullback, exterior differentiation and finite decompositions.
 Pullback along a continuous open map with surjective derivative carries the support to its
 preimage.
 A form supported in the source of an open partial homeomorphism `e` and agreeing there with the
@@ -27,10 +25,14 @@ function whose fibre at `x` is
 `TangentSpace I x [⋀^Fin k]→L[ℝ] F`, so Mathlib's `tsupport` is used with the model-space codomain
 `E [⋀^Fin k]→L[ℝ] F` supplied explicitly.
 
-A locally finite partition of unity has only finitely many terms meeting a compact form support.
-The weights give a finite decomposition; containment in charts requires subordination separately.
+Weights summing to one on the support of a form give a finite form decomposition.
 Extension by zero in a chart preserves compact support when the form is supported inside that
 chart; on its target the extension has the same germ within the model range.
+
+The restriction of a rough form to a set `s`, extended by zero (`TauCeti.RoughForm.indicator`), has
+support in both the support of the form and the closure of `s`, and pulls back along any map to
+the restriction of the pulled back form to the preimage of `s`
+(`TauCeti.RoughForm.mpullback_indicator`).
 -/
 
 public section
@@ -151,6 +153,90 @@ theorem tsupport_mpullback_eq_preimage (φ : RoughForm I' Y F k) {f : X → Y} (
   refine (hfo.preimage_closure_eq_closure_preimage hf _).trans_subset (closure_mono fun x hx ↦ ?_)
   exact mt (mpullback_apply_eq_zero_iff (hd x)).mp hx
 
+section Indicator
+
+/-- The restriction of a rough form to a set `s`, extended by zero: it agrees with `ω` at the
+points of `s` and vanishes at the others. -/
+def indicator (s : Set X) (ω : RoughForm I X F k) : RoughForm I X F k :=
+  (s.indicator (ω : X → E [⋀^Fin k]→L[ℝ] F) : X → E [⋀^Fin k]→L[ℝ] F)
+
+/-- The restriction of `ω` to `s` is the indicator function of `s` applied to the underlying
+function of `ω`. -/
+theorem indicator_def (s : Set X) (ω : RoughForm I X F k) :
+    ω.indicator s = (s.indicator (ω : X → E [⋀^Fin k]→L[ℝ] F) : X → E [⋀^Fin k]→L[ℝ] F) :=
+  (rfl)
+
+/-- The restriction of `ω` to `s` takes the value `ω x` at the points `x` of `s` and `0` at the
+others. -/
+theorem indicator_apply (s : Set X) (ω : RoughForm I X F k) (x : X) [Decidable (x ∈ s)] :
+    ω.indicator s x = if x ∈ s then ω x else 0 :=
+  Set.indicator_apply (M := E [⋀^Fin k]→L[ℝ] F) s ω x
+
+@[simp]
+theorem indicator_apply_of_mem {s : Set X} (ω : RoughForm I X F k) {x : X} (hx : x ∈ s) :
+    ω.indicator s x = ω x :=
+  Set.indicator_of_mem (M := E [⋀^Fin k]→L[ℝ] F) hx ω
+
+@[simp]
+theorem indicator_apply_of_notMem {s : Set X} (ω : RoughForm I X F k) {x : X} (hx : x ∉ s) :
+    ω.indicator s x = 0 :=
+  Set.indicator_of_notMem (M := E [⋀^Fin k]→L[ℝ] F) hx ω
+
+@[simp]
+theorem indicator_univ (ω : RoughForm I X F k) : ω.indicator univ = ω :=
+  Set.indicator_univ (M := E [⋀^Fin k]→L[ℝ] F) ω
+
+@[simp]
+theorem indicator_empty (ω : RoughForm I X F k) : ω.indicator ∅ = 0 :=
+  Set.indicator_empty (M := E [⋀^Fin k]→L[ℝ] F) ω
+
+@[simp]
+theorem indicator_zero (s : Set X) : (0 : RoughForm I X F k).indicator s = 0 :=
+  Set.indicator_zero (E [⋀^Fin k]→L[ℝ] F) s
+
+@[simp]
+theorem indicator_add [ContinuousAdd F] (s : Set X) (ω η : RoughForm I X F k) :
+    (ω + η).indicator s = ω.indicator s + η.indicator s :=
+  Set.indicator_add (M := E [⋀^Fin k]→L[ℝ] F) s ω η
+
+@[simp]
+theorem indicator_smul [ContinuousConstSMul ℝ F] (s : Set X) (c : ℝ) (ω : RoughForm I X F k) :
+    (c • ω).indicator s = c • ω.indicator s :=
+  -- `Set.indicator_const_smul` needs `SMulZeroClass`, which the model fibre only has when `F` has
+  -- continuous addition; scaling by `c` fixes `0`, which is all the indicator needs.
+  Set.indicator_comp_of_zero (M := E [⋀^Fin k]→L[ℝ] F) (g := (c • ·)) (by ext; simp)
+
+/-- The support of the restriction of `ω` to `s` is the part of the support of `ω` in `s`. -/
+@[simp]
+theorem support_indicator (s : Set X) (ω : RoughForm I X F k) :
+    Function.support (M := E [⋀^Fin k]→L[ℝ] F) (ω.indicator s) =
+      s ∩ Function.support (M := E [⋀^Fin k]→L[ℝ] F) ω :=
+  Set.support_indicator (M := E [⋀^Fin k]→L[ℝ] F)
+
+/-- The support of a restriction is contained in the support of the form. -/
+theorem tsupport_indicator_subset (s : Set X) (ω : RoughForm I X F k) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (ω.indicator s) ⊆
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) ω :=
+  closure_mono ((support_indicator s ω).trans_subset inter_subset_right)
+
+/-- The support of a restriction to `s` is contained in the closure of `s`. -/
+theorem tsupport_indicator_subset_closure (s : Set X) (ω : RoughForm I X F k) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (ω.indicator s) ⊆ closure s :=
+  closure_mono (Set.support_indicator_subset (M := E [⋀^Fin k]→L[ℝ] F))
+
+/-- Pulling back the restriction of a form to `s` gives the restriction of the pulled back form to
+the preimage of `s`. -/
+theorem mpullback_indicator (f : X → Y) (s : Set Y) (ω : RoughForm I' Y F k) :
+    mpullback I I' f (ω.indicator s) = (mpullback I I' f ω).indicator (f ⁻¹' s) := by
+  funext x
+  by_cases hx : f x ∈ s
+  · rw [indicator_apply_of_mem _ (mem_preimage.mpr hx)]
+    exact mpullback_apply_congr (indicator_apply_of_mem ω hx)
+  · rw [indicator_apply_of_notMem _ fun h ↦ hx (mem_preimage.mp h)]
+    exact mpullback_apply_eq_zero (indicator_apply_of_notMem ω hx)
+
+end Indicator
+
 end RoughForm
 
 end TauCeti
@@ -251,37 +337,6 @@ theorem isCompact_tsupport_mextDeriv {φ : RoughForm I M F k}
     (φ.tsupport_mextDeriv_subset)
 
 variable {ι : Type*}
-
-/-- A partition of unity localizes any compactly supported rough form into finitely many
-actual terms. All terms outside the chosen finite set vanish identically. -/
-theorem exists_finset_partition_eq (φ : RoughForm I M F k) (hc : IsCompact
-    (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] F) φ))
-    (ρ : PartitionOfUnity ι M univ) :
-    ∃ s : Finset ι,
-      φ = (fun x ↦ ∑ i ∈ s, ρ i x • φ x) ∧
-        ∀ i ∉ s, (fun x ↦ ρ i x • φ x : RoughForm I M F k) = 0 := by
-  classical
-  have hfin := ρ.locallyFinite_tsupport.finite_nonempty_inter_compact hc
-  let s := hfin.toFinset
-  have hmem (i : ι) (x : M) (hρ : ρ i x ≠ 0) (hφ : φ x ≠ 0) : i ∈ s := by
-    exact hfin.mem_toFinset.mpr ⟨x, subset_tsupport (ρ i) hρ,
-    _root_.subset_tsupport (α := E [⋀^Fin _]→L[ℝ] F) φ hφ⟩
-  refine ⟨s, ?_, ?_⟩
-  · funext x
-    by_cases hx : φ x = 0
-    · simp [hx]
-    · have hs : ρ.finsupport x ⊆ s := by
-        intro i hi
-        exact hmem i x (by simpa only [PartitionOfUnity.mem_finsupport, mem_support] using hi) hx
-      rw [← Finset.sum_smul, ρ.sum_finsupport' (mem_univ x) hs, one_smul]
-  · intro i hi
-    funext x
-    by_cases hφ : φ x = 0
-    · simp [hφ]
-    · have hρ : ρ i x = 0 := by
-        by_contra h
-        exact hi (hmem i x h hφ)
-      simp [hρ]
 
 /-- Weights summing to one on the support give an actual finite form decomposition. -/
 theorem eq_sum_fun_smul [Fintype ι] (φ : RoughForm I M F k) (ρ : ι → M → ℝ)

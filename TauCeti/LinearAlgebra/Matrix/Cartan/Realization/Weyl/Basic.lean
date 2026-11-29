@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Group.WordMetric
 public import TauCeti.Algebra.Module.Submodule.GroupAction
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl
-import TauCeti.LinearAlgebra.Dual.Contragredient
+import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
 
 /-!
 # The Weyl group of a Cartan realization: generators, word length, and lattice actions
@@ -204,6 +204,12 @@ noncomputable def weylSimple (i : I) : R.weylGroup hA :=
 @[simp]
 theorem coe_weylSimple (i : I) :
     (R.weylSimple hA i : Dual K H ≃ₗ[K] Dual K H) = R.simpleReflection hA i := (rfl)
+
+/-- The difference between the actions of `v` and `v * sᵢ` on a weight `lam` is the translated
+simple root scaled by the value of `lam` on the simple coroot. -/
+theorem smul_sub_mul_weylSimple_smul (v : R.weylGroup hA) (i : I) (lam : Dual K H) :
+    v • lam - (v * R.weylSimple hA i) • lam = lam (R.coroot i) • (v • R.root i) := by
+  simp [mul_smul, Subgroup.smul_def, coe_weylSimple, simpleReflection_apply]
 
 @[simp]
 theorem weylSimple_mul_self (i : I) :
