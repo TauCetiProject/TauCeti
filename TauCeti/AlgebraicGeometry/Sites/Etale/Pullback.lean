@@ -28,7 +28,7 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
   `yonedaCompSmallEtalePullbackIso`.
 * **Étale morphism case**: for étale `j : X ⟶ Y`, `j.smallEtaleMap ⊣ j.smallEtaleBaseChange`
   yields `isRightAdjoint_smallEtalePushforward_of_etale`, `smallEtalePullbackIsoMapPushforward`,
-  `yonedaCompSmallEtaleMapPushforwardIso`, and
+  `smallEtalePullbackCompSectionsIso`, `yonedaCompSmallEtaleMapPushforwardIso`, and
   `AlgebraicGeometry.Scheme.Etale.smallEtalePullbackIsoOver`; restriction to `Over U` is
   therefore a left adjoint (`AlgebraicGeometry.Scheme.Etale.isLeftAdjoint_overPullback`).
 * **Geometric stalks and exactness**: `smallEtalePullbackCompSheafFiberIso` identifies stalks at
@@ -241,6 +241,26 @@ noncomputable abbrev smallEtalePullbackIsoMapPushforward (j : X ⟶ Y) [Etale j]
     j.smallEtalePullback A ≅
       j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X) (smallEtaleTopology Y) :=
   j.smallEtaleMapBaseChangeAdj.sheafPullbackIso A (smallEtaleTopology X) (smallEtaleTopology Y)
+
+/-- Sections at the terminal object after inverse image along an étale morphism are
+sections on the corresponding object of the original small étale site. -/
+noncomputable def smallEtalePullbackCompSectionsIso (j : X ⟶ Y) [Etale j]
+    (A : Type*) [Category* A] :
+    j.smallEtalePullback A ⋙ (sheafSections (smallEtaleTopology X) A).obj
+      (Opposite.op (Etale.mk (𝟙 X))) ≅
+        (sheafSections (smallEtaleTopology Y) A).obj (Opposite.op (Etale.mk j)) :=
+  Functor.isoWhiskerRight (j.smallEtalePullbackIsoMapPushforward A) _ ≪≫
+    (sheafSections (smallEtaleTopology Y) A).mapIso j.smallEtaleMapObjIdIso.symm.op
+
+/-- The section isomorphism evaluates the inverse-image restriction comparison and
+then identifies the image of the identity neighbourhood with the given étale object. -/
+@[simp]
+theorem smallEtalePullbackCompSectionsIso_hom_app (j : X ⟶ Y) [Etale j]
+    (A : Type*) [Category* A] (F : Sheaf (smallEtaleTopology Y) A) :
+    (j.smallEtalePullbackCompSectionsIso A).hom.app F =
+      ((j.smallEtalePullbackIsoMapPushforward A).hom.app F).hom.app (Opposite.op (Etale.mk (𝟙 X))) ≫
+        F.obj.map j.smallEtaleMapObjIdIso.inv.op :=
+  (rfl)
 
 /-- Pulling back a representable étale sheaf along any morphism of schemes `f : X ⟶ Y` recovers
 the representable sheaf of the base change. -/
