@@ -87,21 +87,16 @@ theorem coe_normalizerConjHomeomorph_symm_apply (H : Subgroup G) (g : normalizer
     (h : H) : ((H.normalizerConjHomeomorph g).symm h : G) = g⁻¹ * h * g :=
   H.normalizerMonoidHom_apply_symm_apply_coe g h
 
-/-- Conjugation by `g` is continuous, as a map `G → G`. -/
-theorem continuous_conj_toMonoidHom (g : G) : Continuous (MulAut.conj g).toMonoidHom :=
-  (IsTopologicalGroup.continuous_conj g).congr fun h ↦ by
-    rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-
 /-- A conjugate `g H g⁻¹` of a closed subgroup is closed. -/
 theorem isClosed_map_conj {H : Subgroup G} (hH : IsClosed (H : Set G)) (g : G) :
     IsClosed (H.map (MulAut.conj g).toMonoidHom : Set G) := by
   rw [map_equiv_eq_comap_symm', coe_comap, ← MulAut.inv_def, ← map_inv]
-  exact hH.preimage (continuous_conj_toMonoidHom g⁻¹)
+  exact hH.preimage (IsTopologicalGroup.continuous_conj g⁻¹)
 
 /-- A conjugate `g H g⁻¹` of a preconnected subgroup is preconnected. -/
 theorem isPreconnected_map_conj {H : Subgroup G} (hH : IsPreconnected (H : Set G)) (g : G) :
     IsPreconnected (H.map (MulAut.conj g).toMonoidHom : Set G) := by
   rw [coe_map]
-  exact hH.image _ (continuous_conj_toMonoidHom g).continuousOn
+  exact hH.image _ (IsTopologicalGroup.continuous_conj g).continuousOn
 
 end Subgroup
