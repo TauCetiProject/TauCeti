@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FreeFinite
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Geometry.Manifold.Instances.Sphere
@@ -22,7 +23,8 @@ A torus here is a compact connected commutative finite-dimensional real Lie grou
 the full subcategory `TauCeti.LieGroupCat.isTorus` of `TauCeti.LieGroupCat`. Sending a torus `T` to
 the kernel of its exponential `exp : 𝔱 → T`, a full lattice in `𝔱`, and a smooth homomorphism to
 the restriction of its Lie map, gives the functor `TauCeti.lieExpKerFunctor` to the finitely
-generated free `ℤ`-modules (`TauCeti.isFreeFiniteIntModule`). It is fully faithful
+generated free `ℤ`-modules (`TauCeti.isFreeFiniteIntModule`, from
+`TauCeti.Algebra.Category.ModuleCat.FreeFinite`). It is fully faithful
 (`TauCeti.lieExpKerFunctorFullyFaithful`): every additive map of exponential kernels is the
 restriction of the Lie map of exactly one continuous homomorphism
 (`TauCeti.existsUnique_continuousMonoidHom_lieMap_ker`), which is smooth by automatic smoothness
@@ -39,7 +41,6 @@ tori `(S¹)ⁿ`, whose models live in the lowest universe, so the equivalence is
 ## Main definitions
 
 * `TauCeti.LieGroupCat.isTorus`: the compact connected commutative Lie groups.
-* `TauCeti.isFreeFiniteIntModule`: the finitely generated free `ℤ`-modules.
 * `TauCeti.lieExpKerFunctor`: the exponential lattice functor.
 * `TauCeti.lieExpKerFunctorFullyFaithful`: its full faithfulness.
 * `TauCeti.standardTorus`: the torus `(S¹)ⁿ`.
@@ -48,8 +49,8 @@ tori `(S¹)ⁿ`, whose models live in the lowest universe, so the equivalence is
 
 ## Main results
 
-* `TauCeti.LieGroupCat.isTorus_iff`, `TauCeti.LieGroupCat.isTorus_of`,
-  `TauCeti.isFreeFiniteIntModule_iff`: membership in the two subcategories.
+* `TauCeti.LieGroupCat.isTorus_iff`, `TauCeti.LieGroupCat.isTorus_of`: membership in the torus
+  subcategory.
 * `TauCeti.lieExpKerFunctor_obj_obj`, `TauCeti.standardTorus_obj`: the objects.
 * `TauCeti.coe_lieExpKerFunctor_map_hom_hom_apply`: the functor acts on morphisms by the Lie map.
 * `TauCeti.finrank_lieExpKerFunctor_obj_standardTorus`: the lattice of `(S¹)ⁿ` has rank `n`.
@@ -94,19 +95,6 @@ instance (G : isTorus.{u, v, w}.FullSubcategory) : IsMulCommutative G.obj :=
   (isTorus_iff.1 G.property).2.2
 
 end LieGroupCat
-
-/-- The finitely generated free `ℤ`-modules. -/
-def isFreeFiniteIntModule : ObjectProperty (ModuleCat.{u} ℤ) :=
-  fun M ↦ Module.Free ℤ M ∧ Module.Finite ℤ M
-
-theorem isFreeFiniteIntModule_iff {M : ModuleCat.{u} ℤ} :
-    isFreeFiniteIntModule M ↔ Module.Free ℤ M ∧ Module.Finite ℤ M :=
-  Iff.rfl
-
-instance (M : isFreeFiniteIntModule.{u}.FullSubcategory) : Module.Free ℤ M.obj :=
-  (isFreeFiniteIntModule_iff.1 M.property).1
-instance (M : isFreeFiniteIntModule.{u}.FullSubcategory) : Module.Finite ℤ M.obj :=
-  (isFreeFiniteIntModule_iff.1 M.property).2
 
 open LieGroupCat ContinuousMonoidHom
 
