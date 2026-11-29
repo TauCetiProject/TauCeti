@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.LaplaceReflection
 public import TauCeti.Analysis.Complex.ReImTopology
 public import TauCeti.Analysis.Complex.Wirtinger.WeakPerturbation
 import TauCeti.Analysis.Sobolev.Local.Reflection.Odd
@@ -220,6 +221,33 @@ private theorem halfDiscEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) {δ C : ℝ≥0
       · exact hfLp.2
       · exact hLp.2
 
+/-- A weak derivative of the twisted reflection gives the perturbation estimate on the upper
+half of a symmetric domain. The reflected derivative is obtained by conjugating its input and
+output below the axis. This formulation accepts weak reflection constructed from trace data. -/
+theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection {p : ℝ≥0∞} (hp : 1 < p)
+    (hp_top : p ≠ ∞) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃U : Opens ℂ⦄ ⦃K : Set ℂ⦄, (∀ z ∈ U, conj z ∈ U) →
+      IsCompact K → K ⊆ U → ∃ C : ℝ≥0,
+      ∀ (R : F ≃ₗᵢ[ℝ] F), Involutive R → (∀ w, R (I • w) = -(I • R w)) →
+        ∀ (u f : ℂ → F) (D : ℂ → ℂ →L[ℝ] F) (A : ℂ → F →L[ℝ] F),
+        (let L := R.toContinuousLinearEquiv.toContinuousLinearMap
+         HasWeakFDerivOn volume U (twistedReflection L u)
+           (twistedReflection ((ContinuousLinearMap.compL ℝ ℂ F F L).comp
+             ((ContinuousLinearMap.compL ℝ ℂ ℂ F).flip (conjCLE : ℂ →L[ℝ] ℂ))) D)) →
+        MemLp u p (volume.restrict U.upperHalf) → MemLp f p (volume.restrict U.upperHalf) →
+        MemLp D p (volume.restrict U.upperHalf) →
+        AEStronglyMeasurable A (volume.restrict U.upperHalf) →
+        (∀ z ∈ U.upperHalf, ∀ w, ‖A z w - I • w‖ ≤ δ * ‖w‖) →
+        (∀ᵐ z ∂volume.restrict U.upperHalf, D z 1 + A z (D z I) = f z) →
+        eLpNorm D p (volume.restrict (K ∩ {z : ℂ | 0 < z.im})) ≤
+          C * (eLpNorm f p (volume.restrict U.upperHalf) +
+            eLpNorm u p (volume.restrict U.upperHalf)) := by
+  obtain ⟨δ, hδ, hEstimate⟩ := exists_eLpNorm_weakFDeriv_le_of_near_I_smul (F := F) hp hp_top
+  refine ⟨δ, hδ, fun U K hU hK hKU ↦ ?_⟩
+  obtain ⟨C, hC⟩ := hEstimate hK hKU
+  exact ⟨2 * C, fun R hR hRI u f D A hD hu hf hDp hA hAδ heq ↦
+    halfDiscEstimate hp.le R hR hRI hU hK.measurableSet hC hu hf hDp hA hAδ heq hD⟩
+
 /-- Estimate on the upper half of a symmetric domain for the strong Sobolev equation
 `∂ₛu + A ∂ₜu = f`. The larger half-domain includes continuous boundary values in the fixed
 real subspace of the target conjugation. The coefficient is specified only on the open half,
@@ -242,11 +270,12 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_near_I_smul {p : ℝ≥0∞} (
         eLpNorm D p (volume.restrict (K ∩ {z : ℂ | 0 < z.im})) ≤
           C * (eLpNorm f p (volume.restrict U.upperHalf) +
             eLpNorm u p (volume.restrict U.upperHalf)) := by
-  obtain ⟨δ, hδ, hEstimate⟩ := exists_eLpNorm_weakFDeriv_le_of_near_I_smul (F := F) hp hp_top
+  obtain ⟨δ, hδ, hEstimate⟩ :=
+    exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection (F := F) hp hp_top
   refine ⟨δ, hδ, fun U K hU hK hKU ↦ ?_⟩
-  obtain ⟨C, hC⟩ := hEstimate hK hKU
-  refine ⟨2 * C, fun R hR hRI u f D A hD hc hfix hu hf hDp hA hAδ heq ↦ ?_⟩
-  refine halfDiscEstimate hp.le R hR hRI hU hK.measurableSet hC hu hf hDp hA hAδ heq ?_
+  obtain ⟨C, hC⟩ := hEstimate hU hK hKU
+  refine ⟨C, fun R hR hRI u f D A hD hc hfix hu hf hDp hA hAδ heq ↦ ?_⟩
+  refine hC R hR hRI u f D A ?_ hu hf hDp hA hAδ heq
   have hμ : volume.restrict ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) =
       volume.restrict U.upperHalf := by
     rw [Measure.restrict_congr_set (inter_setOf_im_nonneg_ae_eq_interior U),
