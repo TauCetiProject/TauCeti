@@ -312,16 +312,14 @@ endomorphism of `H^k(ℳ)`: the action of the class of `ν x y` in `H⁰(A)`, wh
 degree `k`. -/
 noncomputable def indexCohomologyEntry (k : ℤ) {x : P} {y : Q} (hxy : ind x = indQ y) :
     hM.cohomologyGrading k →ₗ[R] hM.cohomologyGrading k :=
-  (hM.cohomologyAction (indexClassicalClass h hν hxy)).unop.restrict fun _ hc ↦ by
-    simpa only [add_zero] using hM.cohomologyAction_apply_mem_cohomologyGrading
-      (indexClassicalClass_mem_cohomologyGrading_zero h hν hxy) hc
+  hM.cohomologyGradingAction (indexClassicalClass_mem_cohomologyGrading_zero h hν hxy) k
 
 @[simp]
 theorem coe_indexCohomologyEntry_apply (k : ℤ) {x : P} {y : Q} (hxy : ind x = indQ y)
     (c : hM.cohomologyGrading k) :
     (indexCohomologyEntry hM hν k hxy c : hM.Cohomology) =
       (hM.cohomologyAction (indexClassicalClass h hν hxy)).unop c :=
-  (rfl)
+  hM.coe_cohomologyGradingAction_apply _ k c
 
 /-- The classical continuation map on families in `H^k(ℳ)` in degree `q`: a family `c` indexed by
 the generators of `P` of index `q` goes to the family whose component at a generator `y` of `Q` of

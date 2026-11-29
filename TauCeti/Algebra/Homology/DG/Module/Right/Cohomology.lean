@@ -42,6 +42,7 @@ This development adapts the left-module construction in
 * `TauCeti.IsDGRightModule.cohomologyGrading`: the classes of homogeneous cycles of a fixed degree.
 * `TauCeti.IsDGRightModule.cohomologyAction`: the action of `H(A)` on `H(M)`, as an algebra map to
   the opposite of the endomorphism algebra.
+* `TauCeti.IsDGRightModule.cohomologyGradingAction`: the action of a class of `H⁰(A)` on `H^p(M)`.
 
 ## Main results
 
@@ -376,6 +377,20 @@ theorem cohomologyAction_apply_mem_cohomologyGrading (hM : IsDGRightModule h ℳ
   obtain ⟨z, hz, rfl⟩ := hM.mem_cohomologyGrading.mp hx
   rw [cohomologyAction_mk, ← Submodule.Quotient.mk_smul]
   exact hM.quotientMk_mem_cohomologyGrading (op_smul_mem_of_mem_graded hw hz)
+
+/-- The action of a class `c` of `H⁰(A)` on `H^p(M)`: the restriction of the action of `c` on
+`H(M)`, which preserves degrees. -/
+noncomputable def cohomologyGradingAction (hM : IsDGRightModule h ℳ dM) {c : h.Cohomology}
+    (hc : c ∈ h.cohomologyGrading 0) (p : ℤ) :
+    hM.cohomologyGrading p →ₗ[R] hM.cohomologyGrading p :=
+  (hM.cohomologyAction c).unop.restrict fun _ hx ↦ by
+    simpa only [add_zero] using hM.cohomologyAction_apply_mem_cohomologyGrading hc hx
+
+@[simp]
+theorem coe_cohomologyGradingAction_apply (hM : IsDGRightModule h ℳ dM) {c : h.Cohomology}
+    (hc : c ∈ h.cohomologyGrading 0) (p : ℤ) (x : hM.cohomologyGrading p) :
+    (hM.cohomologyGradingAction hc p x : hM.Cohomology) = (hM.cohomologyAction c).unop x :=
+  (rfl)
 
 end CohomologyGrading
 
