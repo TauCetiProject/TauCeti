@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Equivalence
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Category.Cat
+public import Mathlib.CategoryTheory.Discrete.Basic
 import Mathlib.CategoryTheory.Equivalence
 
 /-!
@@ -41,7 +42,8 @@ conjugates pullbacks of morphisms by the naturality isomorphisms of a strong tra
 and computes the image of a morphism between pullbacks along an identity transported back along
 `mapId'` (`Pseudofunctor.StrongTrans.map_mapId'_inv_comp_comp_mapId'_hom`). When the values of
 the target pseudofunctor are groupoids, every modification between strong transformations into it
-is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`).
+is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
+into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
 
 A strong transformation into `Cat` is an equivalence whenever its component functors are
 equivalences, for an arbitrary source bicategory. Specializing `StrongTrans.equivalenceMk` to
@@ -328,6 +330,28 @@ instance isGroupoid_of_isGroupoid {B : Type u₁} [Bicategory.{w₁, v₁} B]
   all_isIso Γ := by
     have (a : B) : IsIso (Γ.as.app a) := Cat.Hom₂.isIso_of_isIso_app _
     exact isIso_of_isIso_app Γ
+
+/-- An invertible modification into a discrete-valued pseudofunctor is an equality. -/
+theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {P Q : B ⥤ᵖ Cat.{v, w}} [∀ T, IsDiscrete (Q.obj T)]
+    {f g : P ⟶ Q} (e : f ≅ g) : f = g := by
+  have happ : f.app = g.app := by
+    funext T
+    apply Cat.Hom.ext
+    exact CategoryTheory.Functor.ext
+      (fun x ↦ IsDiscrete.eq_of_hom ((e.hom.as.app T).toNatTrans.app x))
+      (fun _ _ _ ↦ Subsingleton.elim _ _)
+  -- After identifying the component functors, the naturality constraints are unique.
+  cases f
+  cases g
+  cases happ
+  congr
+  funext T U h
+  apply Iso.ext
+  apply Cat.Hom₂.ext
+  ext
+  apply Subsingleton.elim
+
 
 end Pseudofunctor.StrongTrans
 
