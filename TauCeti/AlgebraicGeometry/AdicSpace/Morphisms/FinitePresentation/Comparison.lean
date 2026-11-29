@@ -61,10 +61,9 @@ universe u
 variable {X Y : AdicSpace.{u}}
 
 /-- **Discrete-noetherian criterion comparing `LocallyOfFinitePresentation` and
-`LocallyOfFiniteType`**: if `Y` is locally of Huber's standing class and every discrete complete
-Hausdorff affinoid open of `Y` has a noetherian coordinate ring, then `f : X ⟶ Y` is locally of
-finite presentation if and only if it is locally of finite type (since algebraic finite type over
-a noetherian ring is automatically of finite presentation). -/
+`LocallyOfFiniteType`**: over `Y.IsLocallyHuberStandard`, `f` is locally of finite presentation
+iff it is locally of finite type whenever every discrete complete affinoid open of `Y` is
+noetherian. -/
 theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_forall_discrete_isNoetherianRing
     {f : X ⟶ Y} (hY : Y.IsLocallyHuberStandard)
     (hnoeth : ∀ (A : Type u) [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
@@ -81,18 +80,17 @@ theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_forall_discrete_i
     (isHuberStandardAffinoid_iff _).mp ((mem_propOpens_iff _).mp hV)
   have hsheafA := isSheaf_of_restrict_iso P hP eV
   let CY := ofRestrictIso S P hP hsheafA eV
-  have ha₀ : CY.hom.base (eV.hom.base ⟨f.hom.base x, hfxV⟩) = f.hom.base x :=
-    ofRestrictIso_hom_base S P hP hsheafA eV hfxV
   obtain ⟨TA, sA, hTA, -, CX, β, hβ, c₀, hc₀, hsq⟩ :=
-    hf.exists_openImmersion_over_rationalLocalization CY x ha₀
+    hf.exists_openImmersion_over_rationalLocalization CY x
+      (ofRestrictIso_hom_base S P hP hsheafA eV hfxV)
   let CY₁ := CY.rationalLocalization TA sA hTA
   have : IsHuberStandard CY.Ring := (inferInstance : IsHuberStandard A)
   have : IsHuberStandard CY₁.Ring := .of_isTopologicallyFiniteType
     (CY.isTopologicallyFiniteType_rationalLocalizationHom TA sA
       hTA).isTopologicallyFiniteType_toRingHom
   refine locallyOfFinitePresentationAt_of_openImmersion_sq CY₁ CX β hβ (fun _ ↦ ?_) hc₀ hsq
-  have : IsNoetherianRing CY₁.Ring := hnoeth CY₁.Ring CY₁.pair CY₁.pairOfDefinition CY₁.le_plus
-    CY₁.hom CY₁.isOpenImmersion
+  have : IsNoetherianRing CY₁.Ring :=
+    hnoeth CY₁.Ring CY₁.pair CY₁.pairOfDefinition CY₁.le_plus CY₁.hom CY₁.isOpenImmersion
   have : DiscreteTopology CX.Ring := hβ.isTopologicallyFiniteType_toRingHom.discreteTopology
   exact RingHom.FinitePresentation.of_finiteType.mp
     hβ.isTopologicallyFiniteType_toRingHom.finiteType
@@ -104,16 +102,14 @@ theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_analyticPoints_eq
     {f : X ⟶ Y} (hY : Y.IsLocallyHuberStandard) (ha : Y.obj.analyticPoints = Set.univ) :
     LocallyOfFinitePresentation f ↔ LocallyOfFiniteType f := by
   refine locallyOfFinitePresentation_iff_locallyOfFiniteType_of_forall_discrete_isNoetherianRing hY
-    fun A _ _ _ _ _ _ _ _ S P hP k hk ↦ ?_
-  have := hk
+    fun A _ _ _ _ _ _ _ _ S P hP k _ ↦ ?_
   rcases (spa S.plus).eq_empty_or_nonempty with hemp | ⟨a₁, ha₁⟩
   · have : Subsingleton A :=
       (spa_eq_empty_iff_subsingleton S.plus S.isRingOfIntegralElements).mp hemp
     infer_instance
-  · let a₀ : presentationLimitPreAdicSpace P S.plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem hP := ⟨a₁, ha₁⟩
-    have ha₀ : a₀ ∈ (presentationLimitPreAdicSpace P S.plus
-        S.isRingOfIntegralElements.isPowerBounded_of_mem hP).analyticPoints := by
+  · have ha₀ : (⟨a₁, ha₁⟩ : presentationLimitPreAdicSpace P S.plus
+        S.isRingOfIntegralElements.isPowerBounded_of_mem hP) ∈ (presentationLimitPreAdicSpace P
+          S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem hP).analyticPoints := by
       rw [← preimage_analyticPoints_of_isOpenImmersion k, ha]; exact Set.mem_univ _
     rw [analyticPoints_presentationLimitPreAdicSpace] at ha₀
     exact ((isAnalyticPoint_def _).mp ((mem_spaAnalytic_iff S.plus _).mp ha₀).2
@@ -130,8 +126,7 @@ theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_isAnalytic {f : X
 namespace IsLocallyNoetherian
 
 /-- **Over a locally noetherian target whose points are all analytic, `LocallyOfFinitePresentation`
-and `LocallyOfFiniteType` coincide**: locally noetherian analytic adic spaces automatically lie in
-Huber's standing class. -/
+and `LocallyOfFiniteType` coincide**. -/
 theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_analyticPoints_eq_univ
     {f : X ⟶ Y} (hY : Y.IsLocallyNoetherian) (ha : Y.obj.analyticPoints = Set.univ) :
     LocallyOfFinitePresentation f ↔ LocallyOfFiniteType f :=
@@ -149,8 +144,7 @@ theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_isAnalytic {f : X
 end IsLocallyNoetherian
 
 /-- **Analytic-locus upgrade**: if `f : X ⟶ Y` is locally of finite type and `Y` is locally
-noetherian, then the induced morphism `hf.isAdic.analyticLocusMap` between analytic loci is
-locally of finite presentation. -/
+noetherian, then `hf.isAdic.analyticLocusMap` is locally of finite presentation. -/
 theorem LocallyOfFiniteType.locallyOfFinitePresentation_analyticLocusMap {f : X ⟶ Y}
     (hf : LocallyOfFiniteType f) (hY : Y.IsLocallyNoetherian) :
     LocallyOfFinitePresentation hf.isAdic.analyticLocusMap :=
@@ -161,11 +155,9 @@ theorem LocallyOfFiniteType.locallyOfFinitePresentation_analyticLocusMap {f : X 
 
 section Affinoid
 
-/-- **Affinoid sufficient condition (presentation level)**: if `φ : S → T` is a morphism of Huber
-pairs topologically of finite type between sheafy presentations with `IsHuberStandard A` and
-`DiscreteTopology A → φ.toRingHom.FinitePresentation`, then
-`comapOfPresentation S P hS hsheafS T P' hT hsheafT φ` is locally of finite presentation. No
-completeness or Hausdorffness assumption on `A` or `B` is needed. -/
+/-- **Affinoid sufficient condition (presentation level)**: `comapOfPresentation ... φ` is locally
+of finite presentation under `IsHuberStandard A`, `φ.IsTopologicallyFiniteType`, and
+`DiscreteTopology A → φ.toRingHom.FinitePresentation`. -/
 theorem locallyOfFinitePresentation_comapOfPresentation {A B : Type u} [CommRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] [IsHuberStandard A] [CommRing B]
     [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
@@ -178,24 +170,22 @@ theorem locallyOfFinitePresentation_comapOfPresentation {A B : Type u} [CommRing
     (φ : Pair.Hom S T) (hφ : φ.IsTopologicallyFiniteType)
     (hfp : DiscreteTopology A → φ.toRingHom.FinitePresentation) :
     LocallyOfFinitePresentation (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ) := by
-  let CY := ofCompletion P hS hsheafS
-  let CX := ofCompletion P' hT hsheafT
-  let φ₁ := ofCompletionMap P hS hsheafS P' hT hsheafT φ
+  let CY := ofCompletion P hS hsheafS; let CX := ofCompletion P' hT hsheafT
   have : IsHuberStandard CY.Ring := isHuberStandard_ofCompletion P hS hsheafS
-  have hφ₁ : φ₁.IsTopologicallyFiniteType :=
-    isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ hφ
-  have hfp₁ : DiscreteTopology CY.Ring → φ₁.toRingHom.FinitePresentation := fun _ ↦
-    finitePresentation_ofCompletionMap_of_discreteTopology P hS hsheafS P' hT hsheafT φ hφ hfp
   refine (locallyOfFinitePresentation_iff _).mpr fun x ↦ ?_
   obtain ⟨b₀, hb₀⟩ : x ∈ Set.range CX.hom.base :=
     range_ofCompletion_hom_base P' hT hsheafT ▸ Set.mem_univ _
-  refine locallyOfFinitePresentationAt_of_openImmersion_sq CY CX φ₁ hφ₁ hfp₁ hb₀ ?_
-  rw [comapOfPresentation_hom]; exact pairComap_ofCompletionMap_comp_hom P _ _ P' _ _ φ
+  refine locallyOfFinitePresentationAt_of_openImmersion_sq CY CX
+    (ofCompletionMap P hS hsheafS P' hT hsheafT φ)
+    (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ hφ)
+    (fun _ ↦ finitePresentation_ofCompletionMap_of_discreteTopology P hS hsheafS P' hT hsheafT φ
+      hφ hfp) hb₀ ?_
+  rw [comapOfPresentation_hom]
+  exact pairComap_ofCompletionMap_comp_hom P hS hsheafS P' hT hsheafT φ
 
-/-- **Affinoid sufficient condition**: if `φ : S → T` is a morphism of Huber pairs topologically of
-finite type between sheafy pairs with `IsHuberStandard A` and
-`DiscreteTopology A → φ.toRingHom.FinitePresentation`, then `comapOfPair hS hT φ` is locally of
-finite presentation. No completeness or Hausdorffness assumption on `A` or `B` is needed. -/
+/-- **Affinoid sufficient condition**: `comapOfPair hS hT φ` is locally of finite presentation
+under `IsHuberStandard A`, `φ.IsTopologicallyFiniteType`, and
+`DiscreteTopology A → φ.toRingHom.FinitePresentation`. -/
 theorem locallyOfFinitePresentation_comapOfPair {A B : Type u} [CommRing A] [TopologicalSpace A]
     [IsTopologicalRing A] [IsHuberRing A] [IsHuberStandard A] [CommRing B] [TopologicalSpace B]
     [IsTopologicalRing B] [IsHuberRing B] {S : Pair A} {T : Pair B}
@@ -208,11 +198,9 @@ theorem locallyOfFinitePresentation_comapOfPair {A B : Type u} [CommRing A] [Top
   exact (comapOfPair_iff_comapOfPresentation LocallyOfFinitePresentation hS hT P hP P' hP' φ).mpr
     (locallyOfFinitePresentation_comapOfPresentation _ _ _ _ _ _ _ _ φ hφ hfp)
 
-/-- **Affinoid sufficient condition over a Tate ring in Huber's standing class**: if `A` is a
-Tate ring in Huber's standing class (in particular, any strongly noetherian Tate ring) and
-`φ : S → T` is topologically of finite type between sheafy Huber pairs, then `comapOfPair hS hT φ`
-is automatically locally of finite presentation (no discrete finite-presentation hypothesis or
-completeness/Hausdorffness assumption is required). -/
+/-- **Affinoid sufficient condition over a Tate ring in Huber's standing class**: for `A` Tate in
+Huber's standing class and `φ` topologically of finite type, `comapOfPair hS hT φ` is locally of
+finite presentation. -/
 theorem locallyOfFinitePresentation_comapOfPair_of_isTateRing {A B : Type u} [CommRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [IsHuberStandard A]
     [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
@@ -228,13 +216,10 @@ theorem locallyOfFinitePresentation_comapOfPair_of_isTateRing {A B : Type u} [Co
       (hS.isSheaf P hP))
     (analyticPoints_presentationLimitPreAdicSpace_of_isTateRing P S.plus
       S.isRingOfIntegralElements.isPowerBounded_of_mem hP)).mpr
-    (locallyOfFiniteType_comapOfPresentation S P hP (hS.isSheaf P hP) T P' hP' (hT.isSheaf P' hP')
-      φ hφ)
+    (locallyOfFiniteType_comapOfPresentation S P hP _ T P' hP' _ φ hφ)
 
-/-- **Discrete descent for `LocallyOfFinitePresentation`**: if `φ : S → T` is a morphism of Huber
-pairs with discrete underlying rings and `comapOfPair hS hT φ` is locally of finite presentation,
-then the underlying ring homomorphism `φ.toRingHom` is algebraically of finite presentation
-(`RingHom.FinitePresentation`). -/
+/-- **Discrete descent for `LocallyOfFinitePresentation`**: over discrete rings, if
+`comapOfPair hS hT φ` is locally of finite presentation then `φ.toRingHom.FinitePresentation`. -/
 theorem LocallyOfFinitePresentation.finitePresentation_of_discreteTopology {A B : Type u}
     [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
     [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B] {S : Pair A} {T : Pair B}
@@ -244,8 +229,8 @@ theorem LocallyOfFinitePresentation.finitePresentation_of_discreteTopology {A B 
   obtain ⟨P, hP, _⟩ := hS.exists_compatible_isSheaf
   obtain ⟨P', hP', _⟩ := hT.exists_compatible_isSheaf
   have hsheafA := hS.isSheaf P hP
-  have hq := (comapOfPair_iff_comapOfPresentation LocallyOfFinitePresentation hS hT P hP P' hP'
-    φ).mp hf
+  have hq :=
+    (comapOfPair_iff_comapOfPresentation LocallyOfFinitePresentation hS hT P hP P' hP' φ).mp hf
   let CA := ofDiscrete S P hP hsheafA
   refine PreAdicSpace.ringHom_prop_of_forall_rational_chart_discrete
     RingHom.finitePresentation_stableUnderComposition RingHom.finitePresentation_respectsIso
@@ -257,15 +242,13 @@ theorem LocallyOfFinitePresentation.finitePresentation_of_discreteTopology {A B 
   have hDisc₁ : DiscreteTopology (CA.rationalLocalization TA sA hTA).Ring :=
     (CA.isTopologicallyFiniteType_rationalLocalizationHom TA sA
       hTA).isTopologicallyFiniteType_toRingHom.discreteTopology
-  have hDiscC : DiscreteTopology CX.Ring := hβ.isTopologicallyFiniteType_toRingHom.discreteTopology
   rw [comapOfPresentation_hom] at hsq
-  exact ⟨TA, sA, hTA, CX, hDiscC, β, hβ_fp hDisc₁, c₀, hc₀, hsq⟩
+  exact ⟨TA, sA, hTA, CX, hβ.isTopologicallyFiniteType_toRingHom.discreteTopology, β, hβ_fp hDisc₁,
+    c₀, hc₀, hsq⟩
 
-/-- **Discrete affinoid comparison for `LocallyOfFinitePresentation`**: for discrete rings `A, B`
-with maximal plus subrings `Pair.discrete A` and `Pair.discrete B`, the affinoid morphism
-`Spa(B, B) ⟶ Spa(A, A)` induced by `φ` is locally of finite presentation if and only if the
-underlying ring homomorphism `φ.toRingHom : A →+* B` is algebraically of finite presentation
-(`RingHom.FinitePresentation`). -/
+/-- **Discrete affinoid comparison for `LocallyOfFinitePresentation`**:
+`LocallyOfFinitePresentation (comapOfPair hS hT φ) ↔ φ.toRingHom.FinitePresentation` for
+`Pair.discrete A` and `Pair.discrete B`. -/
 theorem locallyOfFinitePresentation_comapOfPair_discrete_iff {A B : Type u} [CommRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
     [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B]

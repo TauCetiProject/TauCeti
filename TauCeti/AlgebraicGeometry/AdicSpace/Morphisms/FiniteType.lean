@@ -20,21 +20,12 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp
 # Morphisms of adic spaces locally of finite type
 
 A morphism `f : X ⟶ Y` of adic spaces is *locally of finite type* (Huber 1996, Definition
-1.2.1(iii); Huber 1994, §3, p. 535; Wedhorn, Definition 8.42 and Definition 8.48) when its
-underlying morphism of pre-adic spaces is locally of finite type: every point `x` of `X` has an
-open neighbourhood `U`, mapped by `f` into an open `V` of `Y`, together with Huber pairs `(A, A⁺)`
-and `(B, B⁺)` with `B` complete and Hausdorff, a morphism of Huber pairs `φ : (A, A⁺) → (B, B⁺)`
-topologically of finite type (`TauCeti.Huber.Pair.Hom.IsTopologicallyFiniteType`), and isomorphisms
-identifying `X|_U` with `Spa(B, B⁺)` and `Y|_V` with `Spa(A, A⁺)` under which `f` corresponds to
-the morphism induced by `φ`.
-
-Using the `CompleteAffinoidOpen` chart machinery from `PreAdicSpace.Affinoid.Complete.Open`,
-this file develops the chart-refinement API for `LocallyOfFiniteType`, proves Wedhorn's
-Proposition 8.50 (closure under composition, right-cancellation, and restriction along open
-immersions), gives the affinoid criterion for arbitrary (not necessarily complete) Huber pairs, and
-proves the discrete affinoid comparison
-`LocallyOfFiniteType (comapOfPair hS hT φ) ↔ φ.toRingHom.FiniteType` for discrete rings `A, B`
-with `S = Pair.discrete A` and `T = Pair.discrete B`.
+1.2.1(iii); Huber 1994, §3, p. 535; Wedhorn, Definitions 8.42 and 8.48) when its underlying morphism
+of pre-adic spaces is locally of finite type. Using `CompleteAffinoidOpen` from
+`PreAdicSpace.Affinoid.Complete.Open`, this file develops chart refinement for
+`LocallyOfFiniteType`, proves Wedhorn's Proposition 8.50 (composition, right-cancellation, open
+restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves the discrete
+comparison `LocallyOfFiniteType (comapOfPair hS hT φ) ↔ φ.toRingHom.FiniteType`.
 
 ## Main definitions
 
@@ -43,25 +34,15 @@ with `S = Pair.discrete A` and `T = Pair.discrete B`.
 
 ## Main results
 
-* `TauCeti.AdicSpace.LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType`,
-  `TauCeti.AdicSpace.LocallyOfFiniteType.locallyOfWeaklyFiniteType`,
-  `TauCeti.AdicSpace.LocallyOfFiniteType.isAdic`: implications down Huber's hierarchy.
-* `TauCeti.AdicSpace.LocallyOfFiniteType.exists_complete_openImmersion_chart`,
-  `TauCeti.AdicSpace.locallyOfFiniteType_of_forall_openImmersion_sq`,
-  `TauCeti.AdicSpace.LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization`:
-  open-immersion chart extraction, construction, and refinement over rational localisations.
-* `TauCeti.AdicSpace.LocallyOfFiniteType.comp`,
-  `TauCeti.AdicSpace.LocallyOfFiniteType.isMultiplicative`,
-  `TauCeti.AdicSpace.LocallyOfFiniteType.of_comp`,
-  `TauCeti.AdicSpace.LocallyOfFiniteType.restrict`,
-  `TauCeti.AdicSpace.locallyOfFiniteType_iff_of_iSup_eq_top_source`: Wedhorn, Proposition 8.50 and
-  source-open-cover descent.
-* `TauCeti.AdicSpace.locallyOfFiniteType_comapOfPresentation`,
-  `TauCeti.AdicSpace.locallyOfFiniteType_comapOfPair`: affinoid morphisms induced by Huber-pair
-  morphisms topologically of finite type are locally of finite type.
-* `TauCeti.AdicSpace.LocallyOfFiniteType.finiteType_of_discreteTopology`,
-  `TauCeti.AdicSpace.locallyOfFiniteType_comapOfPair_discrete_iff`: discrete affinoid comparison
-  with algebraic `RingHom.FiniteType`.
+* `LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType`, `.locallyOfWeaklyFiniteType`, `.isAdic`.
+* `LocallyOfFiniteType.exists_complete_openImmersion_chart`,
+  `locallyOfFiniteType_of_forall_openImmersion_sq`,
+  `LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization`.
+* `LocallyOfFiniteType.comp`, `.isMultiplicative`, `.of_comp`, `.restrict`,
+  `locallyOfFiniteType_iff_of_iSup_eq_top_source`.
+* `locallyOfFiniteType_comapOfPresentation`, `locallyOfFiniteType_comapOfPair`,
+  `LocallyOfFiniteType.finiteType_of_discreteTopology`,
+  `locallyOfFiniteType_comapOfPair_discrete_iff`.
 
 ## References
 
@@ -88,12 +69,7 @@ namespace AdicSpace
 open PreAdicSpace
 
 /-- **Morphisms locally of finite type** (Huber 1996, Definition 1.2.1(iii); Huber 1994, §3,
-p. 535; Wedhorn, Definition 8.42 and Definition 8.48): a morphism `f : X ⟶ Y` of adic spaces is
-*locally of finite type* when every point `x` of `X` has an open neighbourhood `U`, mapped by `f`
-into an open `V` of `Y`, together with Huber pairs `(A, A⁺)` and `(B, B⁺)` with `B` complete and
-Hausdorff, a morphism `φ : (A, A⁺) → (B, B⁺)` topologically of finite type, and isomorphisms
-`X|_U ≅ Spa(B, B⁺)` and `Y|_V ≅ Spa(A, A⁺)` under which `f` corresponds to the morphism induced by
-`φ`. Equivalently, `f.hom` satisfies `TauCeti.PreAdicSpace.LocallyOfFiniteType`. -/
+p. 535; Wedhorn, Definitions 8.42 and 8.48): `f.hom` is locally of finite type on `PreAdicSpace`. -/
 def LocallyOfFiniteType : MorphismProperty AdicSpace.{u} := fun _ _ f ↦
   PreAdicSpace.LocallyOfFiniteType f.hom
 
@@ -111,13 +87,11 @@ theorem locallyOfFiniteType_iff_chartLocally (f : X ⟶ Y) :
   PreAdicSpace.locallyOfFiniteType_iff f.hom
 
 /-- **A morphism of adic spaces locally of finite type is locally of +weakly finite type**
-(Huber 1996, §1.2): a morphism of Huber pairs topologically of finite type is of +weakly finite
-type. -/
+(Huber 1996, §1.2). -/
 theorem LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType {f : X ⟶ Y}
     (hf : LocallyOfFiniteType f) : LocallyOfPlusWeaklyFiniteType f :=
-  (locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mpr <|
-    chartLocally_mono (fun _ hφ ↦ hφ.isPlusWeaklyFiniteType)
-      ((locallyOfFiniteType_iff_chartLocally f).mp hf)
+  (locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mpr <| chartLocally_mono
+    (fun _ hφ ↦ hφ.isPlusWeaklyFiniteType) ((locallyOfFiniteType_iff_chartLocally f).mp hf)
 
 /-- **A morphism of adic spaces locally of finite type is locally of weakly finite type**
 (Huber 1996, §1.2; Wedhorn, Definition 8.48). -/
@@ -133,12 +107,10 @@ theorem LocallyOfFiniteType.isAdic {f : X ⟶ Y} (hf : LocallyOfFiniteType f) : 
 instance LocallyOfFiniteType.containsIdentities :
     LocallyOfFiniteType.{u}.ContainsIdentities where id_mem X := locallyOfFiniteType_id X.property
 
-/-- **Being locally of finite type is invariant under isomorphisms** of the source and of the
-target. -/
+/-- **Being locally of finite type is invariant under isomorphisms.** -/
 instance LocallyOfFiniteType.respectsIso :
     MorphismProperty.RespectsIso (@LocallyOfFiniteType.{u}) :=
-  MorphismProperty.RespectsIso.inverseImage
-    (@PreAdicSpace.LocallyOfFiniteType.{u}) (ObjectProperty.ι PreAdicSpace.isAdic)
+  .inverseImage (@PreAdicSpace.LocallyOfFiniteType.{u}) (ObjectProperty.ι PreAdicSpace.isAdic)
 
 /-- **Open immersions of adic spaces are locally of finite type.** -/
 theorem LocallyOfFiniteType.of_isOpenImmersion (f : X ⟶ Y)
@@ -153,19 +125,16 @@ section OpenImmersionCharts
 
 open CompleteAffinoidOpen
 
-/-- **Open-immersion chart extraction for `LocallyOfFiniteType`**: if `f : X ⟶ Y` is locally of
-finite type, then every point `x ∈ X` admits complete Hausdorff sheafy affinoid opens `CY` of `Y`
-and `CX` of `X` with `x` in the image of `CX.hom` and a morphism `φ : CY.pair → CX.pair`
-topologically of finite type making the open-immersion square commute. -/
+/-- **Open-immersion chart extraction for `LocallyOfFiniteType`**. -/
 theorem LocallyOfFiniteType.exists_complete_openImmersion_chart {f : X ⟶ Y}
     (hf : LocallyOfFiniteType f) (x : X.obj) :
     ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
       (φ : Pair.Hom CY.pair CX.pair) (_ : φ.IsTopologicallyFiniteType) (b₀ : CX.space),
       CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom := by
   obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP',
-    φ, hφ, hsheafB, eU, eV, hfac⟩ :=
-    exists_complete_chart_of_chartLocally (fun φ ↦ φ.IsTopologicallyFiniteType)
-      (fun _ h ↦ .of_comp h) ((locallyOfFiniteType_iff_chartLocally f).mp hf) x
+    φ, hφ, hsheafB, eU, eV, hfac⟩ := exists_complete_chart_of_chartLocally
+      (fun φ ↦ φ.IsTopologicallyFiniteType) (fun _ h ↦ .of_comp h)
+      ((locallyOfFiniteType_iff_chartLocally f).mp hf) x
   have hsheafA := isSheaf_of_restrict_iso P hP eV
   exact ⟨ofRestrictIso S P hP hsheafA eV, ofRestrictIso T P' hP' hsheafB eU, φ, hφ,
     eU.hom.base ⟨x, hxU⟩, ofRestrictIso_hom_base T P' hP' hsheafB eU hxU,
@@ -184,14 +153,13 @@ theorem locallyOfFiniteType_of_forall_openImmersion_sq {f : X ⟶ Y}
     ⟨Set.range (CX x).hom.base, (CX x).hom.isOpenEmbedding.isOpen_range⟩
   refine PreAdicSpace.LocallyOfFiniteType.of_iSup_eq_top U
     (eq_top_iff.mpr fun x _ ↦ Opens.mem_iSup.mpr ⟨x, b₀ x, hb₀ x⟩) fun x ↦ ?_
-  have heU := PreAdicSpace.IsOpenImmersion.isoOfRangeEq_hom_comp
-    (X.obj.ofRestrict (U x).isOpenEmbedding) (CX x).hom (Opens.set_range_inclusion' (U x))
   have h1 : PreAdicSpace.LocallyOfFiniteType ((CX x).hom ≫ f.hom) := by
     rw [← hsq x, pairComap, presentationLimitPreAdicSpacePairComap_def]
     exact (ValuationSpectrum.locallyOfFiniteType_presentationLimitPreAdicSpaceComap
       (CY x).pairOfDefinition (CX x).pairOfDefinition (CY x).le_plus (CX x).le_plus
       (CX x).isSheaf (φ x) (hφ x)).comp_of_isOpenImmersion (CY x).hom
-  rwa [← heU, Category.assoc,
+  rwa [← PreAdicSpace.IsOpenImmersion.isoOfRangeEq_hom_comp (X.obj.ofRestrict (U x).isOpenEmbedding)
+      (CX x).hom (Opens.set_range_inclusion' (U x)), Category.assoc,
     MorphismProperty.cancel_left_of_respectsIso @PreAdicSpace.LocallyOfFiniteType.{u}]
 
 /-- **Chart refinement over a prescribed target open for `LocallyOfFiniteType`**: given
@@ -209,11 +177,9 @@ theorem LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization {f : 
         (_ : β.IsTopologicallyFiniteType) (c₀ : CX.space),
         CX.hom.base c₀ = x ∧ CY₁.pairComap CX β ≫ CY₁.hom = CX.hom ≫ f.hom := by
   obtain ⟨CY', CX₀, φ', hφ', c₀₀, hc₀₀, hsq'⟩ := hf.exists_complete_openImmersion_chart x
-  have had : (CY.hom ≫ 𝟙 Y.obj).base a₀ = CY'.hom.base ((CY'.pairComap CX₀ φ').base c₀₀) := by
-    rw [Category.comp_id, ha₀, ← hc₀₀, ← CY'.pairComap_comp_hom_base CX₀ φ' hsq' c₀₀]
-  obtain ⟨TA, sA, hTA, ha₀R, a₁, α₁, ha₁, hsq_α⟩ :=
-    exists_ofRationalLocalization_lift CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom
-      CY' (𝟙 Y.obj) had
+  obtain ⟨TA, sA, hTA, ha₀R, a₁, α₁, ha₁, hsq_α⟩ := exists_ofRationalLocalization_lift
+    CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom CY' (𝟙 _)
+    (by rw [Category.comp_id, ha₀, ← hc₀₀, ← CY'.pairComap_comp_hom_base CX₀ φ' hsq' c₀₀])
   obtain ⟨TC, sC, hTC, β, c₁, hc₁, hsq, hβα⟩ :=
     exists_rationalLocalization_lift_sq (f := f.hom) (g := 𝟙 Y.obj) CY'
       (CY.rationalLocalization TA sA hTA) CX₀ α₁ φ' (ha₁.trans ha₀) hc₀₀ hsq_α (by simpa using hsq')
@@ -251,9 +217,9 @@ theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
   classical
   refine locallyOfFiniteType_of_forall_openImmersion_sq fun x ↦ ?_
   obtain ⟨CZ, CX, χ, hχ, c₀, hc₀, hsq_fg⟩ := hfg.exists_complete_openImmersion_chart x
-  let OY : Opens Y.obj := ⟨g.hom.base ⁻¹' Set.range CZ.hom.base,
-    CZ.hom.isOpenEmbedding.isOpen_range.preimage g.hom.base.hom.continuous_toFun⟩
-  have hfxO : f.hom.base x ∈ OY :=
+  have hfxO : f.hom.base x ∈ (⟨g.hom.base ⁻¹' Set.range CZ.hom.base,
+      CZ.hom.isOpenEmbedding.isOpen_range.preimage g.hom.base.hom.continuous_toFun⟩ :
+      Opens Y.obj) :=
     ⟨(CZ.pairComap CX χ).base c₀,
       CZ.pairComap_comp_hom_base_comp CX χ (f := f.hom) (g := g.hom) hsq_fg hc₀⟩
   obtain ⟨W, hW, hfxW, hWO⟩ :=
@@ -261,15 +227,13 @@ theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
   obtain ⟨B, _, _, _, _, _, _, _, T, P', hP', hsheafB, ⟨eW⟩⟩ :=
     Y.property.isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens hW
   let CY := ofRestrictIso T P' hP' hsheafB eW
-  have hb₀ : CY.hom.base (eW.hom.base ⟨f.hom.base x, hfxW⟩) = f.hom.base x :=
-    ofRestrictIso_hom_base T P' hP' hsheafB eW hfxW
   have hrangeY : Set.range (CY.hom ≫ g.hom).base ⊆ Set.range CZ.hom.base := by
     rintro _ ⟨b, rfl⟩
     rw [PreAdicSpace.comp_base_apply, ofRestrictIso_hom_base_apply T P' hP' hsheafB eW b]
     exact hWO (eW.inv.base b).property
   obtain ⟨ψ, hsq_g⟩ := CZ.exists_pairHom_of_range_subset CY g.hom hrangeY
-  obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ⟩ :=
-    exists_rationalLocalization_lift_sq (f := f.hom) (g := g.hom) CZ CY CX ψ χ hb₀ hc₀ hsq_g hsq_fg
+  obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ⟩ := exists_rationalLocalization_lift_sq (f := f.hom)
+    (g := g.hom) CZ CY CX ψ χ (ofRestrictIso_hom_base T P' hP' hsheafB eW hfxW) hc₀ hsq_g hsq_fg
   exact ⟨CY, CX.rationalLocalization TC sC hTC, φ,
     .of_comp (hφψ ▸ (CX.isTopologicallyFiniteType_rationalLocalizationHom TC sC hTC).comp hχ),
     c₁, hc₁, hsq_f⟩
@@ -335,8 +299,7 @@ theorem locallyOfFiniteType_comapOfPair {A B : Type u} [CommRing A] [Topological
   obtain ⟨P, hP, _⟩ := hS.exists_compatible_isSheaf
   obtain ⟨P', hP', _⟩ := hT.exists_compatible_isSheaf
   exact (comapOfPair_iff_comapOfPresentation LocallyOfFiniteType hS hT P hP P' hP' φ).mpr
-    (locallyOfFiniteType_comapOfPresentation S P hP (hS.isSheaf P hP) T P' hP' (hT.isSheaf P' hP')
-      φ hφ)
+    (locallyOfFiniteType_comapOfPresentation S P hP _ T P' hP' _ φ hφ)
 
 /-- **Discrete descent for `LocallyOfFiniteType`**: if `φ : S → T` is a morphism of Huber pairs
 with discrete underlying rings and `comapOfPair hS hT φ` is locally of finite type, then the

@@ -34,10 +34,9 @@ universe u
 
 /-- Relative `p`-adic polydisc projection. -/
 example (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    let S := Pair.powerBounded ℚ_[p]
-    let T := S.polydisc n
-    have hn := (isStrictlyTopologicallyFiniteType_algebraMap (A := ℚ_[p]) n)
-      |>.isTopologicallyFiniteType
+    let S := Pair.powerBounded ℚ_[p]; let T := S.polydisc n
+    have hn :=
+      (isStrictlyTopologicallyFiniteType_algebraMap (A := ℚ_[p]) n).isTopologicallyFiniteType
     have := hn.isTateRing; have := hn.isStronglyNoetherian
     let φ : S.Hom T := S.weightedCompletionHom isWeightFamily_one_weight
     let hS := isSheafyForEveryPresentation_of_isStronglyNoetherian S.isRingOfIntegralElements
@@ -48,27 +47,26 @@ example (p : ℕ) [Fact p.Prime] (n : ℕ) :
   have hlfp := locallyOfFinitePresentation_comapOfPair_of_isTateRing hS hT φ
     (S.isTopologicallyFiniteType_weightedCompletionHom (fun _ ↦ Set.finite_singleton 1)
       isWeightFamily_one_weight)
-  exact ⟨hlfp, IsLocallyHuberStandard.of_locallyOfFinitePresentation hlfp,
-    hlfp.isLocallyNoetherian_source⟩
+  exact ⟨hlfp, .of_locallyOfFinitePresentation hlfp, hlfp.isLocallyNoetherian_source⟩
 
 /-- Right-cancellation on rational sections of the `p`-adic polydisc via `of_comp`. -/
 example (p : ℕ) [Fact p.Prime] (n : ℕ) (t : Fin n → (Pair.powerBounded ℚ_[p]).plus) :
-    let S := Pair.powerBounded ℚ_[p]
-    let T := S.polydisc n
-    have hn := (isStrictlyTopologicallyFiniteType_algebraMap (A := ℚ_[p]) n)
-      |>.isTopologicallyFiniteType
+    let S := Pair.powerBounded ℚ_[p]; let T := S.polydisc n
+    have hn :=
+      (isStrictlyTopologicallyFiniteType_algebraMap (A := ℚ_[p]) n).isTopologicallyFiniteType
     have := hn.isTateRing; have := hn.isStronglyNoetherian
     let ev : T.Hom S := Pair.polydisc.evalHom (Pair.Hom.id S) t
     let hS := isSheafyForEveryPresentation_of_isStronglyNoetherian S.isRingOfIntegralElements
     let hT := isSheafyForEveryPresentation_of_isStronglyNoetherian T.isRingOfIntegralElements
     LocallyOfFinitePresentation (comapOfPair hT hS ev) := by
   intro S T hn _ _ ev hS hT
-  let φ : S.Hom T := S.weightedCompletionHom isWeightFamily_one_weight
-  have hπ := locallyOfFinitePresentation_comapOfPair_of_isTateRing hS hT φ
+  have hπ := locallyOfFinitePresentation_comapOfPair_of_isTateRing hS hT
+    (S.weightedCompletionHom isWeightFamily_one_weight)
     (S.isTopologicallyFiniteType_weightedCompletionHom (fun _ ↦ Set.finite_singleton 1)
       isWeightFamily_one_weight)
-  have hsec : comapOfPair hT hS ev ≫ comapOfPair hS hT φ = 𝟙 (ofPair S hS) := by
-    rw [← comapOfPair_comp hS hT hS φ ev, Pair.polydisc.evalHom_comp_weightedCompletionHom,
+  have hsec : comapOfPair hT hS ev ≫
+      comapOfPair hS hT (S.weightedCompletionHom isWeightFamily_one_weight) = 𝟙 (ofPair S hS) := by
+    rw [← comapOfPair_comp hS hT hS, Pair.polydisc.evalHom_comp_weightedCompletionHom,
       comapOfPair_id]
   obtain ⟨P, hP, _⟩ := hS.exists_compatible_isSheaf
   have hStdS := (IsLocallyHuberStandard.spa P S.plus
@@ -83,19 +81,15 @@ example {X Y : AdicSpace.{u}} {f : X ⟶ Y} (hf : LocallyOfFiniteType f)
   hf.locallyOfFinitePresentation_analyticLocusMap hY
 
 /-- Discrete finite quotient `ℤ →+* ZMod 6`. -/
-example [TopologicalSpace ℤ] [DiscreteTopology ℤ] [TopologicalSpace (ZMod 6)]
-    [DiscreteTopology (ZMod 6)] (hZ : IsSheafyForEveryPresentation (Pair.discrete ℤ).plus)
+example [TopologicalSpace ℤ] [DiscreteTopology ℤ] [IsTopologicalRing ℤ] [TopologicalSpace (ZMod 6)]
+    [DiscreteTopology (ZMod 6)] [IsTopologicalRing (ZMod 6)]
+    (hZ : IsSheafyForEveryPresentation (Pair.discrete ℤ).plus)
     (hQ : IsSheafyForEveryPresentation (Pair.discrete (ZMod 6)).plus) :
-    haveI : IsTopologicalRing ℤ := DiscreteTopology.topologicalRing
-    haveI : IsTopologicalRing (ZMod 6) := DiscreteTopology.topologicalRing
     let φ := Pair.Hom.ofDiscrete (Int.castRingHom (ZMod 6))
     φ.IsTopologicallyFiniteType ∧ LocallyOfFinitePresentation (comapOfPair hZ hQ φ) := by
-  have : IsTopologicalRing ℤ := DiscreteTopology.topologicalRing
-  have : IsTopologicalRing (ZMod 6) := DiscreteTopology.topologicalRing
   intro φ
-  have hft : φ.toRingHom.FiniteType := by
-    rw [Pair.Hom.toRingHom_ofDiscrete]
-    exact RingHom.FiniteType.of_surjective _ ZMod.intCast_surjective
+  have hft : φ.toRingHom.FiniteType := Pair.Hom.toRingHom_ofDiscrete (Int.castRingHom (ZMod 6)) ▸
+    RingHom.FiniteType.of_surjective _ ZMod.intCast_surjective
   exact ⟨Pair.Hom.isTopologicallyFiniteType_iff_finiteType_discrete.mpr hft,
     (locallyOfFinitePresentation_comapOfPair_discrete_iff hZ hQ φ).mpr
       (RingHom.FinitePresentation.of_finiteType.mp hft)⟩
@@ -103,21 +97,18 @@ example [TopologicalSpace ℤ] [DiscreteTopology ℤ] [TopologicalSpace (ZMod 6)
 /-- Separation of `LocallyOfFiniteType` and `LocallyOfFinitePresentation` via `ℤ[X₀, X₁, …] →+* ℤ`.
 -/
 example [TopologicalSpace (MvPolynomial ℕ ℤ)] [DiscreteTopology (MvPolynomial ℕ ℤ)]
-    [TopologicalSpace ℤ] [DiscreteTopology ℤ]
+    [IsTopologicalRing (MvPolynomial ℕ ℤ)] [TopologicalSpace ℤ] [DiscreteTopology ℤ]
+    [IsTopologicalRing ℤ]
     (hR : IsSheafyForEveryPresentation (Pair.discrete (MvPolynomial ℕ ℤ)).plus)
     (hZ : IsSheafyForEveryPresentation (Pair.discrete ℤ).plus) :
-    haveI : IsTopologicalRing (MvPolynomial ℕ ℤ) := DiscreteTopology.topologicalRing
-    haveI : IsTopologicalRing ℤ := DiscreteTopology.topologicalRing
     let aug : MvPolynomial ℕ ℤ →+* ℤ := MvPolynomial.constantCoeff
     let φ := Pair.Hom.ofDiscrete aug
     φ.IsTopologicallyFiniteType ∧ LocallyOfFiniteType (comapOfPair hR hZ φ) ∧
       ¬ LocallyOfFinitePresentation (comapOfPair hR hZ φ) := by
-  have : IsTopologicalRing (MvPolynomial ℕ ℤ) := DiscreteTopology.topologicalRing
-  have : IsTopologicalRing ℤ := DiscreteTopology.topologicalRing
   intro aug φ
   have hsurj : Function.Surjective aug := fun m ↦ ⟨MvPolynomial.C m, by simp [aug]⟩
-  have hft : φ.toRingHom.FiniteType := by
-    rw [Pair.Hom.toRingHom_ofDiscrete]; exact RingHom.FiniteType.of_surjective aug hsurj
+  have hft : φ.toRingHom.FiniteType :=
+    Pair.Hom.toRingHom_ofDiscrete aug ▸ RingHom.FiniteType.of_surjective aug hsurj
   refine ⟨Pair.Hom.isTopologicallyFiniteType_iff_finiteType_discrete.mpr hft,
     (locallyOfFiniteType_comapOfPair_discrete_iff hR hZ φ).mpr hft, fun hlfp ↦ ?_⟩
   have hfp : aug.FinitePresentation := by
@@ -131,10 +122,10 @@ example [TopologicalSpace (MvPolynomial ℕ ℤ)] [DiscreteTopology (MvPolynomia
 /-- Empty source: any morphism out of `Spa(0, 0)` is locally of finite presentation. -/
 example {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
     [Subsingleton A] {S : Pair A} (hS : IsSheafyForEveryPresentation S.plus) {Y : AdicSpace.{u}}
-    (f : ofPair S hS ⟶ Y) : LocallyOfFinitePresentation f := by
+    (f : ofPair S hS ⟶ Y) : LocallyOfFinitePresentation f :=
   have : IsEmpty (ofPair S hS).obj := ⟨fun z ↦ by
-    have hz := (spa_eq_empty_iff_subsingleton S.plus S.isRingOfIntegralElements).mpr inferInstance
-    obtain ⟨_, hm⟩ := ofPairHomeomorph S hS z; rw [hz] at hm; exact hm⟩
-  exact LocallyOfFinitePresentation.of_isEmpty f
+    obtain ⟨_, hm⟩ := ofPairHomeomorph S hS z
+    rwa [(spa_eq_empty_iff_subsingleton S.plus S.isRingOfIntegralElements).mpr inferInstance] at hm⟩
+  LocallyOfFinitePresentation.of_isEmpty f
 
 end FinitePresentationChecks
