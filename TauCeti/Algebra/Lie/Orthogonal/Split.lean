@@ -443,10 +443,10 @@ omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [Decida
 theorem splitCompactMatrix_apply_of_forall_ne_left {f : s ↪ q} (M : Matrix s s ℝ)
     {a : p ⊕ q} (ha : ∀ i, a ≠ .inr (f i)) (b : p ⊕ q) : splitCompactMatrix p f M a b = 0 := by
   rcases a with _ | j
-  · rcases b with _ | _ <;> rfl
+  · rcases b with _ | _ <;> simp [splitCompactMatrix]
   have hj : j ∉ Set.range f := fun ⟨i, hi⟩ ↦ ha i (by rw [hi])
   rcases b with _ | _
-  · rfl
+  · simp [splitCompactMatrix]
   · simp [splitCompactMatrix, Function.extend_apply' _ _ _ hj]
 
 omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
@@ -454,10 +454,10 @@ omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [Decida
 theorem splitCompactMatrix_apply_of_forall_ne_right {f : s ↪ q} (M : Matrix s s ℝ)
     (a : p ⊕ q) {b : p ⊕ q} (hb : ∀ i, b ≠ .inr (f i)) : splitCompactMatrix p f M a b = 0 := by
   rcases b with _ | j
-  · rcases a with _ | _ <;> rfl
+  · rcases a with _ | _ <;> simp [splitCompactMatrix]
   have hj : j ∉ Set.range f := fun ⟨i, hi⟩ ↦ hb i (by rw [hi])
   rcases a with _ | j'
-  · rfl
+  · simp [splitCompactMatrix]
   by_cases hj' : j' ∈ Set.range f
   · obtain ⟨i, rfl⟩ := hj'
     simp [splitCompactMatrix, Function.extend_apply' _ _ _ hj, f.injective.extend_apply]

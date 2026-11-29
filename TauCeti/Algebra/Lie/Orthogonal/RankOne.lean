@@ -146,7 +146,7 @@ theorem coe_rankOneRootVector_apply (c : ℝ) (j : r) (a b : Unit ⊕ Option r) 
   simp only [rankOneRootVector, AddMemClass.coe_add, SetLike.val_smul, Matrix.add_apply,
     Matrix.smul_apply, coe_splitCartanElement_apply, coe_splitCompactElement, Matrix.sub_apply,
     single_apply, smul_eq_mul]
-  congr 3 <;> simp [eq_comm]
+  grind
 
 /-- `[H, P_j + cQ_j] = c(P_j + cQ_j)` when `c² = 1`. -/
 theorem lie_rankOneRootVector {c : ℝ} (hc : c * c = 1) (j : r) :
