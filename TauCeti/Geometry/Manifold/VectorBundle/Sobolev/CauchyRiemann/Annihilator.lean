@@ -179,19 +179,6 @@ variable {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[�
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
 
-include hD hDs in
-/-- The chart data of the realization of a smooth section `ξ` are, in chart `j`, the reading of
-`D ξ`. -/
-private theorem chartValueL_sobolevL_ae (ξ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯) (j : Fin A.n) :
-    A.tangentHom.sectionChartData.chartValueL volume p 0 j
-      ((hD.sobolevL A hDs volume p (SobolevSection.ofContMDiffSection A volume p 1 ξ) :
-        SobolevSection A.tangentHom volume p 0) :
-          A.tangentHom.sectionChartData.SobolevData volume p 0)
-      =ᵐ[volume.restrict (A.tangentHom.sectionChartData.image j)]
-        A.tangentHom.coord j (D ξ) :=
-  (ae_image_tangentHom_iff A volume j).2
-    (IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p ξ j)
-
 include hD in
 omit [T2Space M] in
 /-- On the image of chart `i`, the reading of `D ξ` for a section `ξ` read as `φ` in chart `i` is
@@ -207,6 +194,60 @@ private theorem coord_tangentHom_eq_of_eqOn {i : Fin A.n} {ξ : Π x, V x}
   refine (A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
     ((hξ _).mdifferentiableAt (by simp))).trans ?_
   rw [hev.fderiv_eq, hξi hz]
+
+include hD hq₁ hpq in
+/-- A chart expression for the images of smooth sections identifies the weak equation of an
+annihilator. The expression may include an additional chart-local zeroth-order field `Z`. -/
+theorem exists_memLp_forall_integral_eq_zero_of_chart_perturbed_annihilator
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (W : SobolevSection A volume p 1 → zeroOneSobolevSections A volume p 0)
+    (Λ : zeroOneSobolevSections A volume p 0 →L[ℝ] ℝ) (hΛ : ∀ w, Λ (W w) = 0)
+    {Z : Fin A.n → ℂ → F →L[ℝ] ℂ →L[ℝ] F}
+    (hchart : ∀ (ξ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯) (j : Fin A.n),
+      A.tangentHom.sectionChartData.chartValueL volume p 0 j
+        (W (SobolevSection.ofContMDiffSection A volume p 1 ξ) :
+          SobolevSection A.tangentHom volume p 0)
+      =ᵐ[volume.restrict (A.image j : Set ℂ)]
+        fun z ↦ A.tangentHom.coord j (D ξ) z + Z j z (A.coord j ξ z))
+    (i : Fin A.n) {Q : Opens ℂ} (hQi : closure (Q : Set ℂ) ⊆ A.image i) :
+    ∃ θ : ℂ → F →L[ℝ] ℝ, MemLp θ q (volume.restrict Q) ∧
+      (∀ w : zeroOneSobolevSections A volume p 0, (w : SobolevSection A.tangentHom volume p 0) ∈
+          SobolevSection.aeZeroOff A.tangentHom volume p 0 ((A.chart i).symm '' Q) →
+        Λ w = ∫ z in Q, θ z (A.tangentHom.sectionChartData.chartValueL volume p 0 i
+          (w : SobolevSection A.tangentHom volume p 0) z 1)) ∧
+      ∀ φ : 𝓓(Q, F), ∫ z, θ z ((complexAntilinearPartL (fderiv ℝ (φ : ℂ → F) z) +
+        A.chartZeroOrder D i z (φ z) + Z i z (φ z)) 1) = 0 := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  obtain ⟨θ, hθ, hrep⟩ :=
+    exists_memLp_forall_eq_setIntegral_of_mem_aeZeroOff (q := q) A hp hp_top Λ i hQi
+  refine ⟨θ, hθ, hrep, fun φ ↦ ?_⟩
+  have hQimg : (Q : Set ℂ) ⊆ A.image i := subset_closure.trans hQi
+  obtain ⟨ξ, hξ, hξi, hξK⟩ := A.exists_contMDiff_eqOn_coord (i := i) φ.contDiff
+    φ.hasCompactSupport (φ.tsupport_subset.trans hQimg)
+  let ξ₁ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨ξ, hξ.of_le (by simp)⟩
+  let u := SobolevSection.ofContMDiffSection A volume p 1 ξ₁
+  have hw : (W u : SobolevSection A.tangentHom volume p 0) ∈
+      SobolevSection.aeZeroOff A.tangentHom volume p 0 ((A.chart i).symm '' Q) := by
+    refine SobolevSection.mem_aeZeroOff.2 fun j ↦ ?_
+    rw [A.image_tangentHom j]
+    filter_upwards [hchart ξ₁ j, ae_restrict_mem (A.image j).isOpen.measurableSet]
+      with z hz hzj hnot
+    have hx : (A.chart j).symm z ∉ closure {x | ξ x ≠ 0} := fun h ↦
+      hnot (image_mono φ.tsupport_subset (hξK h))
+    have hξzero : ξ₁ ((A.chart j).symm z) = 0 := not_ne_iff.mp fun h ↦ hx (subset_closure h)
+    rw [hz, A.coord_eq_zero hzj (s := (ξ₁ : ∀ x, V x)) hξzero, map_zero, add_zero]
+    exact A.tangentHom.coord_eq_zero ((A.image_tangentHom j).symm ▸ hzj)
+      (hD.apply_eq_zero_of_notMem_closure (σ := (ξ₁ : ∀ x, V x)) hx)
+  have hw0 := hΛ u
+  rw [hrep _ hw] at hw0
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Q : Set ℂ)) fun z hz ↦ by
+    have hzφ : z ∉ tsupport (φ : ℂ → F) := fun h ↦ hz (φ.tsupport_subset h)
+    simp [fderiv_of_notMem_tsupport ℝ hzφ, image_eq_zero_of_notMem_tsupport hzφ]]
+  refine Eq.trans (integral_congr_ae ?_) hw0
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hQimg (hchart ξ₁ i),
+    ae_restrict_mem Q.isOpen.measurableSet] with z hz hzQ
+  have hφ : A.coord i ξ₁ z = φ z := hξi (hQimg hzQ)
+  rw [hz, coord_tangentHom_eq_of_eqOn A hD (ξ := ξ₁) hξ hξi (hQimg hzQ), hφ]
 
 include hD hDs hq₁ hpq in
 /-- **Annihilators of the range are weak solutions of the adjoint equation, in a chart.** Let
@@ -230,37 +271,11 @@ theorem exists_memLp_forall_integral_eq_zero_of_annihilator (hp : 1 < p) (hp_top
               A.tangentHom.sectionChartData.SobolevData volume p 0) z 1)) ∧
       ∀ φ : 𝓓(Q, F), ∫ z, θ z ((complexAntilinearPartL (fderiv ℝ (φ : ℂ → F) z) +
         A.chartZeroOrder D i z ((φ : ℂ → F) z)) 1) = 0 := by
-  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
-  obtain ⟨θ, hθ, hrep⟩ :=
-    exists_memLp_forall_eq_setIntegral_of_mem_aeZeroOff (q := q) A hp hp_top Λ i hQi
-  refine ⟨θ, hθ, hrep, fun φ ↦ ?_⟩
-  -- The smooth section read as `φ` in chart `i`.
-  have hQimg : (Q : Set ℂ) ⊆ A.image i := fun y hy ↦ hQi (subset_closure hy)
-  have hQs : (Q : Set ℂ) ⊆ A.tangentHom.sectionChartData.image i := by
-    rw [sectionChartData_image_tangentHom]
-    exact hQimg
-  obtain ⟨ξ, hξ, hξi, hξK⟩ := A.exists_contMDiff_eqOn_coord (i := i) φ.contDiff
-    φ.hasCompactSupport (φ.tsupport_subset.trans hQimg)
-  let ξ₁ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨ξ, hξ.of_le (by simp)⟩
-  -- `D ξ` vanishes off the points of `Q`, so `Λ (D ξ)` is the integral of `θ` against its reading.
-  have hmem : (hD.sobolevL A hDs volume p (SobolevSection.ofContMDiffSection A volume p 1 ξ₁) :
-      SobolevSection A.tangentHom volume p 0) ∈
-        SobolevSection.aeZeroOff A.tangentHom volume p 0 ((A.chart i).symm '' Q) :=
-    SobolevSection.mem_aeZeroOff_of_ae_eq_coord (fun j ↦ chartValueL_sobolevL_ae A hD hDs ξ₁ j)
-      fun x hx ↦ hD.apply_eq_zero_of_notMem_closure fun h ↦
-        hx (image_mono φ.tsupport_subset (hξK h))
-  have hw0 := hΛ (SobolevSection.ofContMDiffSection A volume p 1 ξ₁)
-  rw [hrep _ hmem] at hw0
-  -- Off `Q` the test function and its derivative vanish.
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Q : Set ℂ)) fun z hz ↦ by
-    have hzφ : z ∉ tsupport (φ : ℂ → F) := fun h ↦ hz (φ.tsupport_subset h)
-    simp [fderiv_of_notMem_tsupport ℝ hzφ, image_eq_zero_of_notMem_tsupport hzφ]]
-  -- On `Q`, the reading of `D ξ` in chart `i` is `∂bar φ + Zᵢ φ`.
-  refine Eq.trans (integral_congr_ae ?_) hw0
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hQs
-      (chartValueL_sobolevL_ae A (p := p) hD hDs ξ₁ i),
-    ae_restrict_mem Q.isOpen.measurableSet] with z hz hzQ
-  rw [hz, coord_tangentHom_eq_of_eqOn A hD (ξ := ξ₁) hξ hξi (hQimg hzQ)]
+  simpa using exists_memLp_forall_integral_eq_zero_of_chart_perturbed_annihilator
+    A hD hp hp_top (hD.sobolevL A hDs volume p) Λ hΛ (Z := 0)
+    (fun ξ j ↦ by
+      simpa using IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae
+        A hD hDs volume p ξ j) i hQi
 
 /-! ### The `L^q` bound of the representing field -/
 

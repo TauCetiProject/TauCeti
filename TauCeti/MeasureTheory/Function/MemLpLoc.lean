@@ -359,6 +359,15 @@ theorem MemLpLoc.locallyIntegrableOn_clm_apply [LocallyCompactSpace X]
     (hU : IsLocallyClosed U) : LocallyIntegrableOn (fun z => A z (w z)) U μ :=
   (hA.memLpLoc_one_clm_apply hw hpq).locallyIntegrableOn le_rfl hU
 
+/-- The pointwise composition of locally `Lᵖ` and `L^q` operator fields is locally integrable
+on a locally closed set when `1/p + 1/q ≤ 1`. -/
+theorem MemLpLoc.locallyIntegrableOn_clm_comp [LocallyCompactSpace X]
+    [IsFiniteMeasureOnCompacts μ] {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    {A : X → G →L[ℝ] H} {B : X → F →L[ℝ] G}
+    (hA : MemLpLoc p U A μ) (hB : MemLpLoc q U B μ) (hpq : p⁻¹ + q⁻¹ ≤ 1)
+    (hU : IsLocallyClosed U) : LocallyIntegrableOn (fun z ↦ (A z).comp (B z)) U μ :=
+  (hA.clm_comp (ContinuousLinearMap.compL ℝ F G H)).locallyIntegrableOn_clm_apply hB hpq hU
+
 section Continuous
 
 variable [OpensMeasurableSpace X] [T2Space X]

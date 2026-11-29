@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.Local.Morrey.Higher
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 
 /-!
 # Sobolev regularity of the annihilator of a real Cauchy–Riemann operator
@@ -185,6 +186,61 @@ theorem memWkpLoc_succ_of_forall_integral_inner_cauchyRiemann_eq_zero {V : Type*
       (hJ.memWkpLoc (by exact_mod_cast le_rfl)) (hS.memWkpLoc le_rfl) hvP h
   exact hW.mono_exponent hrP
 
+private theorem memWkpLoc_covector_of_euclidean {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {Ω : Opens ℂ}
+    {J S : ℂ → V →L[ℝ] V} {η : ℂ → V →L[ℝ] ℝ} {q r : ℝ≥0∞} {k : ℕ}
+    (hη : MemLpLoc q Ω η)
+    (h : ∀ φ : 𝓓(Ω, V), ∫ z, η z (fderiv ℝ (φ : ℂ → V) z 1 +
+      J z (fderiv ℝ (φ : ℂ → V) z I) + S z (φ z)) = 0)
+    (hreg : let W := EuclideanSpace ℝ (Fin (finrank ℝ V))
+      ∀ (L : V ≃L[ℝ] W) {v : ℂ → W}, MemLpLoc q Ω v →
+        (∀ φ : 𝓓(Ω, W), ∫ z, ⟪fderiv ℝ (φ : ℂ → W) z 1 +
+          L.arrowCongr L (J z) (fderiv ℝ (φ : ℂ → W) z I) +
+          L.arrowCongr L (S z) (φ z), v z⟫_ℝ = 0) → MemWkpLoc r Ω k v) :
+    MemWkpLoc r Ω k η := by
+  let W := EuclideanSpace ℝ (Fin (finrank ℝ V))
+  let L : V ≃L[ℝ] W := toEuclidean
+  let Q := L.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
+  let T : StrongDual ℝ W ≃L[ℝ] W :=
+    (InnerProductSpace.toDual ℝ W).symm.toContinuousLinearEquiv
+  have hT (f : StrongDual ℝ W) (x : W) : ⟪x, T f⟫_ℝ = f x := by
+    rw [real_inner_comm]
+    exact InnerProductSpace.toDual_symm_apply
+  have hv := hreg L ((hη.clm_comp Q.toContinuousLinearMap).clm_comp T.toContinuousLinearMap)
+    (fun φ ↦ ?_)
+  · simpa using (hv.clm_comp T.symm.toContinuousLinearMap).clm_comp Q.symm.toContinuousLinearMap
+  · rw [← h (TestFunction.postcompCLM (L.symm : W →L[ℝ] V) φ)]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
+    simp [hT, Q, L.symm.comp_fderiv]
+
+/-- A local `L^q` field of covectors annihilating a real Cauchy–Riemann operator with Sobolev
+coefficients belongs to `W^{1,r}_loc` for every finite `1 < r ≤ p`, provided `p > 2` and
+`1/p + 1/q < 1`. -/
+theorem memWkpLoc_one_of_forall_integral_apply_cauchyRiemann_eq_zero {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {Ω : Opens ℂ}
+    {J S : ℂ → V →L[ℝ] V} {DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V} {p q r : ℝ≥0∞}
+    (hJ : HasWeakFDerivOn volume Ω J DJ) (hJp : MemLpLoc p Ω J)
+    (hDJp : MemLpLoc p Ω DJ) (hSp : MemLpLoc p Ω S) (hp : 2 < p)
+    (hJ2 : ∀ᵐ z ∂volume.restrict Ω, J z * J z = -1) (hpq : p⁻¹ + q⁻¹ < 1)
+    {η : ℂ → V →L[ℝ] ℝ} (hη : MemLpLoc q Ω η)
+    (h : ∀ φ : 𝓓(Ω, V), ∫ z, η z (fderiv ℝ (φ : ℂ → V) z 1 +
+      J z (fderiv ℝ (φ : ℂ → V) z I) + S z (φ z)) = 0)
+    (hr : 1 < r) (hr_top : r ≠ ⊤) (hrp : r ≤ p) : MemWkpLoc r Ω 1 η := by
+  refine memWkpLoc_covector_of_euclidean hη h fun L _ hv heq ↦ ?_
+  let W := EuclideanSpace ℝ (Fin (finrank ℝ V))
+  let P := L.arrowCongr L
+  let PD := ContinuousLinearMap.compL ℝ ℂ (V →L[ℝ] V) (W →L[ℝ] W) P.toContinuousLinearMap
+  have hPD : MemLpLoc p Ω (fun z ↦ PD (DJ z)) :=
+    hDJp.clm_comp (F := ℂ →L[ℝ] V →L[ℝ] V) (G := ℂ →L[ℝ] W →L[ℝ] W) PD
+  have hc' : IsSobolevCRCoefficients p Ω (fun z ↦ P (J z)) (fun z ↦ PD (DJ z))
+      (fun z ↦ P (S z)) :=
+    ⟨hJ.clm_comp P.toContinuousLinearMap, hJp.clm_comp P.toContinuousLinearMap,
+      hPD, hSp.clm_comp P.toContinuousLinearMap⟩
+  have hP2 : ∀ᵐ z ∂volume.restrict Ω, P (J z) * P (J z) = -1 := hJ2.mono fun z hz ↦ by
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    simpa [P] using congrArg L (congrArg (fun A : V →L[ℝ] V ↦ A (L.symm x)) hz)
+  exact hc'.memWkpLoc_one_of_forall_integral_inner_eq_zero hp hP2 hpq hv heq hr hr_top hrp
+
 /-- **The annihilator of a real Cauchy–Riemann operator, for covector fields.** Let `Ω ⊆ ℂ` be
 open, `V` a finite-dimensional real normed space, `J` a `Cᵏ⁺¹` field of complex structures on `V`
 and `S` a `Cᵏ` field of endomorphisms over `Ω`. If a locally `L^q` covector field `η` (`q > 1`)
@@ -198,29 +254,13 @@ theorem memWkpLoc_succ_of_forall_integral_apply_cauchyRiemann_eq_zero {V : Type*
     (h : ∀ φ : 𝓓(Ω, V), ∫ z, η z (fderiv ℝ (φ : ℂ → V) z 1 + J z (fderiv ℝ (φ : ℂ → V) z I) +
       S z ((φ : ℂ → V) z)) = 0)
     (hr_top : r ≠ ⊤) : MemWkpLoc r Ω (k + 1) η := by
-  -- Transport everything to a Euclidean model `W` of `V`, and covectors to vectors in `W`.
-  let L : V ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ V)) := toEuclidean
+  refine memWkpLoc_covector_of_euclidean hη h fun L _ hv heq ↦ ?_
   let P := L.arrowCongr L
-  let Q := L.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
-  -- Over `ℝ`, the inverse Riesz map `InnerProductSpace.toDual` is a real-linear equivalence.
-  let T : StrongDual ℝ (EuclideanSpace ℝ (Fin (finrank ℝ V))) ≃L[ℝ]
-      EuclideanSpace ℝ (Fin (finrank ℝ V)) :=
-    (InnerProductSpace.toDual ℝ _).symm.toContinuousLinearEquiv
-  have hT (f : StrongDual ℝ (EuclideanSpace ℝ (Fin (finrank ℝ V))))
-      (x : EuclideanSpace ℝ (Fin (finrank ℝ V))) : ⟪x, T f⟫_ℝ = f x := by
-    rw [real_inner_comm]
-    exact InnerProductSpace.toDual_symm_apply
   have hP2 (z : ℂ) (hz : z ∈ Ω) : P (J z) * P (J z) = -1 := by
     refine ContinuousLinearMap.ext fun x ↦ ?_
     simpa [P] using congrArg L (congrArg (fun A : V →L[ℝ] V ↦ A (L.symm x)) (hJ2 z hz))
-  have hv := memWkpLoc_succ_of_forall_integral_inner_cauchyRiemann_eq_zero
-    (S := fun z ↦ P (S z)) (P.contDiff.comp_contDiffOn hJ) (P.contDiff.comp_contDiffOn hS) hP2 hq
-    ((hη.clm_comp Q.toContinuousLinearMap).clm_comp T.toContinuousLinearMap) (fun φ ↦ ?_) hr_top
-  · simpa using (hv.clm_comp T.symm.toContinuousLinearMap).clm_comp Q.symm.toContinuousLinearMap
-  · -- The test function `L⁻¹ ∘ φ` on `V` gives the same integrand.
-    rw [← h (TestFunction.postcompCLM (L.symm : _ →L[ℝ] V) φ)]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
-    simp [hT, P, Q, L.symm.comp_fderiv]
+  exact memWkpLoc_succ_of_forall_integral_inner_cauchyRiemann_eq_zero
+    (P.contDiff.comp_contDiffOn hJ) (P.contDiff.comp_contDiffOn hS) hP2 hq hv heq hr_top
 
 /-- **Regularity of annihilators of a real Cauchy–Riemann operator.** Let `Ω ⊆ ℂ` be open, `V` a
 finite-dimensional real normed space, `ℓ ≤ ∞`, `J` a `C^{ℓ+1}` field of complex structures on `V`
@@ -283,16 +323,17 @@ private theorem integral_apply_cauchyRiemann_transpose_eq_zero {V : Type*}
   have h₁ := (hDu.hasWeakLineDerivOn 1).integral_fderiv_apply_eq_neg hψ ψ.hasCompactSupport
     ψ.tsupport_subset
   have h₂ := (hDu.hasWeakLineDerivOn I).integral_fderiv_apply_eq_neg hΦ hΦc hΦs
-  have hi₁ := hDu.locallyIntegrableOn.integrable_clm_apply_of_hasCompactSupport
-    ((hψ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
-    (ψ.hasCompactSupport.fderiv_apply ℝ 1) ((tsupport_fderiv_apply_subset ℝ 1).trans
-      ψ.tsupport_subset)
+  have hi₁ : Integrable (fun z ↦ fderiv ℝ (ψ : ℂ → V →L[ℝ] ℝ) z 1 (u z)) := by
+    simpa only [TestFunction.coe_lineDerivCLM, TestFunction.lineDeriv_eq_fderiv,
+      ContinuousLinearMap.id_apply] using
+      (TestFunction.lineDerivCLM ℝ (1 : ℂ) ψ : 𝓓(Ω, V →L[ℝ] ℝ)).integrable_bilin
+        (ContinuousLinearMap.id ℝ (V →L[ℝ] ℝ)) hDu.locallyIntegrableOn
   have hi₂ := hDu.locallyIntegrableOn.integrable_clm_apply_of_hasCompactSupport
     ((hΦ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
     (hΦc.fderiv_apply ℝ I) ((tsupport_fderiv_apply_subset ℝ I).trans hΦs)
-  have hj₁ := (hDu.hasWeakLineDerivOn 1).locallyIntegrableOn_deriv
-    |>.integrable_clm_apply_of_hasCompactSupport hψ.continuous.continuousOn ψ.hasCompactSupport
-      ψ.tsupport_subset
+  have hj₁ : Integrable (fun z ↦ ψ z (Du z 1)) :=
+    ψ.integrable_bilin (ContinuousLinearMap.id ℝ (V →L[ℝ] ℝ))
+      (hDu.hasWeakLineDerivOn 1).locallyIntegrableOn_deriv
   have hj₂ := (hDu.hasWeakLineDerivOn I).locallyIntegrableOn_deriv
     |>.integrable_clm_apply_of_hasCompactSupport hΦ.continuous.continuousOn hΦc hΦs
   have hS : (fun z ↦ ψ z (S z (u z))) =ᵐ[volume] fun z ↦ -(ψ z (Du z 1) + Φ z (Du z I)) := by

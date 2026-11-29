@@ -38,6 +38,9 @@ completeness of the coefficient space.
   on `Ω`.
 * `TestFunction.integrable_inner_fderiv`: `x ↦ ⟪∂_v φ x, w x⟫` is integrable for `w` locally
   integrable on `Ω`.
+* `LocallyIntegrableOn.integrable_apply_testFunction` and
+  `LocallyIntegrableOn.integrable_apply_fderiv_testFunction`: local integrability also suffices
+  for evaluation on tests and their directional derivatives.
 * `TauCeti.ae_eq_of_forall_integral_inner_eq`: two locally integrable fields with the same
   pairings against every `φ ∈ 𝓓(Ω, V)` agree almost everywhere on `Ω`. The target `V` need only
   be complete; the proof tests against `ψ • c` for scalar test functions `ψ` and a constant
@@ -53,6 +56,30 @@ public section
 
 open MeasureTheory TopologicalSpace
 open scoped InnerProductSpace ContDiff Distributions
+
+section Evaluation
+
+variable {E V G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {μ : Measure E} {Ω : Opens E}
+  {w : E → V →L[ℝ] G}
+
+/-- Evaluating a locally integrable field of continuous linear maps on a test function gives an
+integrable function. -/
+theorem MeasureTheory.LocallyIntegrableOn.integrable_apply_testFunction
+    (hw : LocallyIntegrableOn w Ω μ) (φ : 𝓓(Ω, V)) :
+    Integrable (fun x ↦ w x (φ x)) μ :=
+  φ.integrable_bilin (ContinuousLinearMap.apply ℝ G) hw
+
+/-- Evaluating a locally integrable field of continuous linear maps on a directional derivative
+of a test function gives an integrable function. -/
+theorem MeasureTheory.LocallyIntegrableOn.integrable_apply_fderiv_testFunction
+    (hw : LocallyIntegrableOn w Ω μ) (φ : 𝓓(Ω, V)) (v : E) :
+    Integrable (fun x ↦ w x (fderiv ℝ (φ : E → V) x v)) μ := by
+  simpa only [TestFunction.coe_lineDerivCLM, TestFunction.lineDeriv_eq_fderiv] using
+    hw.integrable_apply_testFunction (TestFunction.lineDerivCLM ℝ v φ : 𝓓(Ω, V))
+
+end Evaluation
 
 section RealPairings
 
