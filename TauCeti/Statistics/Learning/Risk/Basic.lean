@@ -16,12 +16,13 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
 `labelSign`, which sends `true` to `1` and `false` to `-1`.
 
 * The error mass `classificationError P h = P.real {z | h z.1 ≠ z.2}` of a classifier under a
-  measure `P` on `X × Bool` is a real number, computed with `Measure.real`: an infinite error mass
-  becomes `0`, and for a non-measurable `h` it is an outer measure. When `P` is a probability law
-  it is the misclassification probability `P(h(X) ≠ Y)`. Under a probability measure (or the zero
-  measure) it lies in `[0, 1]`; under a finite measure it vanishes exactly when `h z.1 = z.2` for
-  `P`-almost every `z`; and under a probability measure the errors of a measurable `h` and of the
-  opposite classifier add up to `1`. For a measurable `h` it is the integral of the `0`–`1` loss.
+  measure `P` on `X × Bool` is the real-valued outer mass of the error set, computed with
+  `Measure.real`: an infinite error mass becomes `0`. When `P` is a probability law and `h` is
+  measurable, so that the error set is a measurable event, it is the misclassification
+  probability `P(h(X) ≠ Y)`. Under a probability measure (or the zero measure) it lies in
+  `[0, 1]`; under a finite measure it vanishes exactly when `h z.1 = z.2` for `P`-almost every
+  `z`; and under a probability measure the errors of a measurable `h` and of the opposite
+  classifier add up to `1`. For a measurable `h` it is the integral of the `0`–`1` loss.
 * The empirical error `empiricalError h z` is the fraction of points of a sample
   `z : Fin n → X × Bool` that `h` misclassifies: the Hamming distance between the predicted and
   the observed labels divided by `n`, and the empirical mean of the `0`–`1` loss. It lies in
@@ -29,27 +30,32 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
   a measurable function of the sample, integrable under `Measure.pi fun _ ↦ P` for a finite
   measure `P`, and an unbiased estimator of the misclassification probability under an i.i.d.
   sample of size `n ≠ 0` from a probability law.
-* The ERM inequality: if an approximate minimizer of an empirical criterion is uniformly within
-  `D` of the true criterion, then its true criterion is at most that of every competitor plus
-  `2 * D + ε`. With the risk as criterion and the uniform deviation over a class as `D`, this is
-  the excess-risk bound of empirical risk minimization.
+* The ERM inequality: if `t₀` minimizes an empirical criterion `Rn` up to `ε` and `Rn` is
+  uniformly within `D` of the true criterion `R`, then `R t₀` is at most `R t + 2 * D + ε` for
+  every competitor `t`. With the risk as criterion and the uniform deviation over a class as
+  `D`, this is the excess-risk bound of empirical risk minimization.
 
 ## Main definitions
 
 * `TauCeti.labelSign b`: the sign `±1` of a Boolean label.
-* `TauCeti.classificationError P h`: the real error mass `P.real {z | h z.1 ≠ z.2}` of `h`; the
-  misclassification probability when `P` is a probability law.
+* `TauCeti.classificationError P h`: the real-valued outer mass `P.real {z | h z.1 ≠ z.2}` of the
+  error set of `h`; the misclassification probability when `P` is a probability law and `h` is
+  measurable.
 * `TauCeti.empiricalError h z`: the fraction of the sample `z` that `h` misclassifies.
 
 ## Main results
 
 * `TauCeti.labelSign_mul_self`, `TauCeti.labelSign_not`, `TauCeti.sum_labelSign`: the label
-  sign squares to `1`, flips under negation of the label, and averages to `0`.
+  sign squares to `1`, flips under negation of the label, and averages to `0`;
+  `TauCeti.measurable_labelSign`.
+* `TauCeti.measurable_zeroOneLoss`, `TauCeti.integrable_zeroOneLoss`: the `0`–`1` loss of a
+  measurable classifier is measurable, and integrable under a finite measure.
 * `TauCeti.classificationError_eq_integral`: the error mass of a measurable classifier as the
   integral of the `0`–`1` loss.
 * `TauCeti.classificationError_eq_zero_iff`,
   `TauCeti.classificationError_add_classificationError_not`.
 * `TauCeti.empiricalError_eq_empiricalMean`, `TauCeti.empiricalError_eq_zero_iff`,
+  `TauCeti.empiricalError_comp_perm`, `TauCeti.empiricalError_congr`,
   `TauCeti.measurable_empiricalError`, `TauCeti.integrable_empiricalError`,
   `TauCeti.integral_empiricalError`.
 * `TauCeti.le_add_two_mul_add_of_isApproxMin`: the ERM inequality.
@@ -115,6 +121,11 @@ theorem labelSign_injective : Function.Injective labelSign := by
   intro a b
   cases a <;> cases b <;> norm_num
 
+/-- The label sign is measurable. -/
+@[fun_prop]
+theorem measurable_labelSign : Measurable labelSign :=
+  measurable_of_finite _
+
 /-- The two label signs sum to `0`: a uniform random label has mean sign `0`. -/
 theorem sum_labelSign : ∑ b : Bool, labelSign b = 0 := by
   simp
@@ -125,10 +136,10 @@ section ClassificationError
 
 variable {X : Type*} [MeasurableSpace X]
 
-/-- The error mass `P.real {z | h z.1 ≠ z.2}` of a classifier `h : X → Bool` under a measure `P`
-on `X × Bool`; for a probability law `P` it is the misclassification probability `P(h(X) ≠ Y)`.
-An infinite error mass becomes `0`, and the error mass is an outer measure when `h` is not
-measurable. -/
+/-- The error mass of a classifier `h : X → Bool` under a measure `P` on `X × Bool`: the
+real-valued outer mass `P.real {z | h z.1 ≠ z.2}` of its error set. An infinite error mass
+becomes `0`. For a probability law `P` and a measurable `h` the error set is a measurable event
+and the error mass is the misclassification probability `P(h(X) ≠ Y)`. -/
 def classificationError (P : Measure (X × Bool)) (h : X → Bool) : ℝ :=
   P.real {z | h z.1 ≠ z.2}
 
@@ -161,28 +172,50 @@ theorem classificationError_eq_zero_iff (P : Measure (X × Bool)) [IsFiniteMeasu
   rw [classificationError_def, measureReal_eq_zero_iff, measure_eq_zero_iff_ae_notMem]
   simp
 
+/-- The error set of a measurable classifier is measurable. -/
+private theorem measurableSet_errorSet {h : X → Bool} (hh : Measurable h) :
+    MeasurableSet {z : X × Bool | h z.1 ≠ z.2} :=
+  (measurableSet_eq_fun (hh.comp measurable_fst) measurable_snd).compl
+
+omit [MeasurableSpace X] in
+/-- The `0`–`1` loss is the indicator of the error set. -/
+private theorem zeroOneLoss_eq_indicator (h : X → Bool) :
+    (fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1) =
+      {z : X × Bool | h z.1 ≠ z.2}.indicator 1 := by
+  ext w
+  by_cases hw : h w.1 = w.2 <;> simp [hw]
+
+/-- The `0`–`1` loss of a measurable classifier is measurable. -/
+@[fun_prop]
+theorem measurable_zeroOneLoss {h : X → Bool} (hh : Measurable h) :
+    Measurable fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1 := by
+  rw [zeroOneLoss_eq_indicator]
+  exact measurable_const.indicator (measurableSet_errorSet hh)
+
+/-- The `0`–`1` loss of a measurable classifier is integrable under a finite measure. -/
+theorem integrable_zeroOneLoss (P : Measure (X × Bool)) [IsFiniteMeasure P]
+    {h : X → Bool} (hh : Measurable h) :
+    Integrable (fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1) P := by
+  rw [zeroOneLoss_eq_indicator]
+  exact (integrable_const (1 : ℝ)).indicator (measurableSet_errorSet hh)
+
 /-- The error mass of a measurable classifier is the integral of the `0`–`1` loss. -/
 theorem classificationError_eq_integral (P : Measure (X × Bool)) {h : X → Bool}
     (hh : Measurable h) :
     classificationError P h = ∫ z, (if h z.1 = z.2 then 0 else 1) ∂P := by
-  have hs : MeasurableSet {z : X × Bool | h z.1 ≠ z.2} :=
-    (measurableSet_eq_fun (hh.comp measurable_fst) measurable_snd).compl
-  rw [classificationError_def, ← integral_indicator_one hs]
-  congr 1 with z
-  by_cases hz : h z.1 = z.2 <;> simp [hz]
+  rw [classificationError_def, zeroOneLoss_eq_indicator,
+    integral_indicator_one (measurableSet_errorSet hh)]
 
 /-- Under a probability measure, a measurable classifier and the opposite classifier have
 misclassification probabilities adding up to `1`: exactly one of the two errs at each pair. -/
 theorem classificationError_add_classificationError_not (P : Measure (X × Bool))
     [IsProbabilityMeasure P] {h : X → Bool} (hh : Measurable h) :
     classificationError P h + classificationError P (fun x ↦ !h x) = 1 := by
-  have hs : MeasurableSet {z : X × Bool | h z.1 ≠ z.2} :=
-    (measurableSet_eq_fun (hh.comp measurable_fst) measurable_snd).compl
   have hc : {z : X × Bool | (!h z.1) ≠ z.2} = {z : X × Bool | h z.1 ≠ z.2}ᶜ := by
     ext z
     simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, ne_eq, Bool.not_eq_iff]
   rw [classificationError_def, classificationError_def, hc,
-    measureReal_add_measureReal_compl hs, probReal_univ]
+    measureReal_add_measureReal_compl (measurableSet_errorSet hh), probReal_univ]
 
 end ClassificationError
 
@@ -234,6 +267,19 @@ theorem empiricalError_eq_zero_iff (h : X → Bool) (z : Fin n → X × Bool) :
   · rw [empiricalError, div_eq_zero_iff, Nat.cast_eq_zero, Nat.cast_eq_zero, hammingDist_eq_zero,
       funext_iff, or_iff_left (NeZero.ne n)]
 
+/-- The empirical error is a symmetric function of the sample. -/
+@[simp]
+theorem empiricalError_comp_perm (h : X → Bool) (z : Fin n → X × Bool) (σ : Equiv.Perm (Fin n)) :
+    empiricalError h (z ∘ σ) = empiricalError h z := by
+  simp only [empiricalError_eq_empiricalMean, empiricalMean_eq_expect, Function.comp_apply]
+  exact Fintype.expect_equiv σ _ _ fun _ ↦ rfl
+
+/-- Two classifiers with the same predictions at every sampled feature have the same empirical
+error. -/
+theorem empiricalError_congr {f g : X → Bool} {z : Fin n → X × Bool}
+    (hfg : ∀ i, f (z i).1 = g (z i).1) : empiricalError f z = empiricalError g z := by
+  simp only [empiricalError_def, hfg]
+
 /-- On a nonempty sample, the empirical errors of a classifier and of the opposite classifier add
 up to `1`. -/
 theorem empiricalError_add_empiricalError_not [NeZero n] (h : X → Bool) (z : Fin n → X × Bool) :
@@ -246,19 +292,6 @@ theorem empiricalError_add_empiricalError_not [NeZero n] (h : X → Bool) (z : F
     div_self (Nat.cast_ne_zero.mpr (NeZero.ne n) : (n : ℝ) ≠ 0)]
 
 variable [MeasurableSpace X]
-
-/-- The `0`–`1` loss of a measurable classifier is measurable. -/
-private theorem measurable_zeroOneLoss {h : X → Bool} (hh : Measurable h) :
-    Measurable fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1 :=
-  Measurable.ite (measurableSet_eq_fun (hh.comp measurable_fst) measurable_snd)
-    measurable_const measurable_const
-
-/-- The `0`–`1` loss of a measurable classifier is integrable under a finite measure. -/
-private theorem integrable_zeroOneLoss (P : Measure (X × Bool)) [IsFiniteMeasure P]
-    {h : X → Bool} (hh : Measurable h) :
-    Integrable (fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1) P :=
-  Integrable.of_bound (measurable_zeroOneLoss hh).aestronglyMeasurable 1
-    (ae_of_all _ fun w ↦ by split_ifs <;> simp)
 
 /-- The empirical error of a measurable classifier is a measurable function of the sample. -/
 @[fun_prop]

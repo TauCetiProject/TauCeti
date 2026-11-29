@@ -16,17 +16,18 @@ For a real function `g : Z → ℝ` and a sample `z : Fin n → Z`, the empirica
 `empiricalMean g z = (∑ i, g (z i)) / n` is the average of `g` over the sample points. It is the
 finite average `𝔼 i, g (z i)` and, for strongly measurable `g`, the integral of `g` against the
 empirical measure of `z`; both identities hold for every `n`, the empty sample included. For the
-empty sample (`n = 0`) the empirical mean is `0`, the junk value of division by zero, so the value
-of the empirical mean of a constant, the bounds by a constant, and the unbiasedness identity
-assume `n ≠ 0`.
+empty sample (`n = 0`) the empirical mean is `0`, the junk value of division by zero, so the
+unbiasedness identity assumes `n ≠ 0`.
 
-The empirical mean is linear in the function, monotone in the values at the sample points, and
-symmetric in the sample; replacing one sample point changes it by the change of `g` divided by
-`n`, which is the bounded-differences input of McDiarmid's inequality. For a measurable `g` it is
-a measurable function of the sample. For a finite measure `P` and a `P`-integrable `g` it is
-integrable under the product measure `Measure.pi fun _ ↦ P`. When `P` is a probability measure
-this product is the law of an i.i.d. sample, and for `n ≠ 0` the empirical mean is unbiased: its
-integral is `∫ g ∂P`. The same integral identity holds, with both sides `0`, for `P = 0`.
+Through `empiricalMean_eq_expect`, Mathlib's `Finset.expect` API gives the algebra of the
+empirical mean: its value on the empty sample and on constants, linearity in the function,
+monotonicity in the values at the sample points and symmetry in the sample. Replacing one sample
+point changes it by the change of `g` divided by `n`, which is the bounded-differences input of
+McDiarmid's inequality. For a measurable `g` it is a measurable function of the sample. For a
+finite measure `P` and a `P`-integrable `g` it is integrable under the product measure
+`Measure.pi fun _ ↦ P`. When `P` is a probability measure this product is the law of an i.i.d.
+sample, and for `n ≠ 0` the empirical mean is unbiased: its integral is `∫ g ∂P`. The same
+integral identity holds, with both sides `0`, for `P = 0`.
 
 ## Main definitions
 
@@ -37,12 +38,6 @@ integral is `∫ g ∂P`. The same integral identity holds, with both sides `0`,
 * `TauCeti.empiricalMean_eq_expect`: the empirical mean as the finite average `𝔼 i, g (z i)`.
 * `TauCeti.empiricalMean_eq_integral`: the empirical mean of a strongly measurable function as
   an integral against `TauCeti.Probability.empiricalFiniteMeasure z`.
-* `TauCeti.empiricalMean_const`, `TauCeti.empiricalMean_zero`, `TauCeti.empiricalMean_add`,
-  `TauCeti.empiricalMean_sub`, `TauCeti.empiricalMean_neg`, `TauCeti.empiricalMean_smul`:
-  constants and linearity.
-* `TauCeti.empiricalMean_mono`, `TauCeti.empiricalMean_nonneg`,
-  `TauCeti.empiricalMean_le_of_forall_le`, `TauCeti.le_empiricalMean_of_forall_le`: order.
-* `TauCeti.empiricalMean_comp_perm`: invariance under permutations of the sample.
 * `TauCeti.empiricalMean_update_sub`: the effect of replacing one sample point.
 * `TauCeti.measurable_empiricalMean`: measurability in the sample for a measurable `g`.
 * `TauCeti.integrable_empiricalMean`, `TauCeti.integral_empiricalMean`: integrability under
@@ -76,75 +71,6 @@ theorem empiricalMean_def (g : Z → ℝ) (z : Fin n → Z) :
 theorem empiricalMean_eq_expect (g : Z → ℝ) (z : Fin n → Z) :
     empiricalMean g z = 𝔼 i, g (z i) := by
   rw [empiricalMean_def, Fintype.expect_eq_sum_div_card, Fintype.card_fin]
-
-/-- The empirical mean over the empty sample is `0`. -/
-@[simp]
-theorem empiricalMean_fin_zero (g : Z → ℝ) (z : Fin 0 → Z) : empiricalMean g z = 0 := by
-  simp [empiricalMean_def]
-
-/-- The empirical mean of a constant over a nonempty sample is that constant. -/
-@[simp]
-theorem empiricalMean_const [NeZero n] (c : ℝ) (z : Fin n → Z) :
-    empiricalMean (fun _ ↦ c) z = c := by
-  rw [empiricalMean_eq_expect, Finset.expect_const univ_nonempty]
-
-/-- The empirical mean of the zero function is `0`, on every sample. -/
-@[simp]
-theorem empiricalMean_zero (z : Fin n → Z) : empiricalMean (0 : Z → ℝ) z = 0 := by
-  simp [empiricalMean_def]
-
-/-- The empirical mean is additive in the function. -/
-@[simp]
-theorem empiricalMean_add (f g : Z → ℝ) (z : Fin n → Z) :
-    empiricalMean (f + g) z = empiricalMean f z + empiricalMean g z := by
-  simp only [empiricalMean_eq_expect, Pi.add_apply, expect_add_distrib]
-
-/-- The empirical mean commutes with subtraction of functions. -/
-@[simp]
-theorem empiricalMean_sub (f g : Z → ℝ) (z : Fin n → Z) :
-    empiricalMean (f - g) z = empiricalMean f z - empiricalMean g z := by
-  simp only [empiricalMean_eq_expect, Pi.sub_apply, expect_sub_distrib]
-
-/-- The empirical mean commutes with negation of the function. -/
-@[simp]
-theorem empiricalMean_neg (g : Z → ℝ) (z : Fin n → Z) :
-    empiricalMean (-g) z = -empiricalMean g z := by
-  simp only [empiricalMean_eq_expect, Pi.neg_apply, expect_neg_distrib]
-
-/-- The empirical mean commutes with multiplication of the function by a constant. -/
-@[simp]
-theorem empiricalMean_smul (c : ℝ) (g : Z → ℝ) (z : Fin n → Z) :
-    empiricalMean (c • g) z = c * empiricalMean g z := by
-  simp only [empiricalMean_eq_expect, Pi.smul_apply, smul_eq_mul, ← mul_expect]
-
-/-- The empirical mean is monotone in the values of the function at the sample points. -/
-theorem empiricalMean_mono {f g : Z → ℝ} {z : Fin n → Z} (h : ∀ i, f (z i) ≤ g (z i)) :
-    empiricalMean f z ≤ empiricalMean g z := by
-  simpa only [empiricalMean_eq_expect] using expect_le_expect fun i _ ↦ h i
-
-/-- The empirical mean of a function that is nonnegative at the sample points is nonnegative. -/
-theorem empiricalMean_nonneg {g : Z → ℝ} {z : Fin n → Z} (h : ∀ i, 0 ≤ g (z i)) :
-    0 ≤ empiricalMean g z := by
-  simpa only [empiricalMean_eq_expect] using expect_nonneg fun i _ ↦ h i
-
-/-- On a nonempty sample, an upper bound for `g` at the sample points bounds its empirical
-mean. -/
-theorem empiricalMean_le_of_forall_le [NeZero n] {g : Z → ℝ} {z : Fin n → Z} {c : ℝ}
-    (h : ∀ i, g (z i) ≤ c) : empiricalMean g z ≤ c := by
-  simpa only [empiricalMean_eq_expect] using expect_le univ_nonempty fun i _ ↦ h i
-
-/-- On a nonempty sample, a lower bound for `g` at the sample points bounds its empirical
-mean. -/
-theorem le_empiricalMean_of_forall_le [NeZero n] {g : Z → ℝ} {z : Fin n → Z} {c : ℝ}
-    (h : ∀ i, c ≤ g (z i)) : c ≤ empiricalMean g z := by
-  simpa only [empiricalMean_eq_expect] using le_expect univ_nonempty fun i _ ↦ h i
-
-/-- The empirical mean is a symmetric function of the sample. -/
-@[simp]
-theorem empiricalMean_comp_perm (g : Z → ℝ) (z : Fin n → Z) (σ : Equiv.Perm (Fin n)) :
-    empiricalMean g (z ∘ σ) = empiricalMean g z := by
-  simp only [empiricalMean_eq_expect, Function.comp_apply]
-  exact Fintype.expect_equiv σ _ _ fun _ ↦ rfl
 
 /-- Replacing the `i`-th sample point by `w` changes the empirical mean by
 `(g w - g (z i)) / n`. -/
