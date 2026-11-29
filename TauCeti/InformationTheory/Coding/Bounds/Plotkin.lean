@@ -7,7 +7,7 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.Order.Chebyshev
-import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.InformationTheory.Hamming
 
 /-!

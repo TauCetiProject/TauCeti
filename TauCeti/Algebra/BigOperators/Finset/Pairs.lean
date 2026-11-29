@@ -14,6 +14,7 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Sums and products over pairs
@@ -52,9 +53,6 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   kernel, folded onto the strictly increasing pairs `i < j`.
 * `TauCeti.prod_prod_Ioi_comp_perm`: a product of a symmetric function over the increasing pairs is
   invariant under permuting the indices.
-* `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
-  product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
-  additively).
 * `Finset.prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag`: a product over weakly increasing
   pairs separates into the strictly increasing pairs and the diagonal.
 * `Finset.prod_product_mul_pow` and `Finset.sum_product_nsmul_add`: over `s ×ˢ s`, a product of
@@ -91,22 +89,6 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 public section
 
 namespace Finset
-
-/-- A function equal to `1` on the diagonal of `s` has the same product over the off-diagonal
-pairs of `s` as over `s ×ˢ s`. -/
-@[to_additive /-- A function vanishing on the diagonal of `s` has the same sum over the
-off-diagonal pairs of `s` as over `s ×ˢ s`. -/]
-theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset ι)
-    {f : ι × ι → M} (hf : ∀ a ∈ s, f (a, a) = 1) :
-    ∏ p ∈ s.offDiag, f p = ∏ p ∈ s ×ˢ s, f p := by
-  classical
-  refine prod_subset_one_on_sdiff (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun _ _ ↦ rfl
-  · obtain ⟨h₁, h₂, -⟩ := mem_offDiag.1 hp
-    exact mem_product.2 ⟨h₁, h₂⟩
-  · rw [product_sdiff_offDiag, mem_diag] at hp
-    obtain ⟨a, b⟩ := p
-    obtain ⟨ha, rfl : a = b⟩ := hp
-    exact hf a ha
 
 /-- A product over weakly increasing pairs splits into the strictly increasing pairs and the
 diagonal. -/
