@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.Inversion
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Basic
-import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import TauCeti.Topology.EMetricSpace.BoundedVariation
