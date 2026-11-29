@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Split rank-two representations
@@ -60,18 +62,22 @@ theorem Equiv.not_hasEigenvalue_of_prod_finrank_eq_one_of_det_ne
     (hW₁ : Module.finrank k W₁ = 1) (hW₂ : Module.finrank k W₂ = 1)
     {g : G} {μ : k} (hc₁ : LinearMap.det (ρ₁ g) ≠ μ) (hc₂ : LinearMap.det (ρ₂ g) ≠ μ) :
     ¬ Module.End.HasEigenvalue (ρ g) μ := by
-  intro hev
-  obtain ⟨v, hv, hv0⟩ := hev.exists_hasEigenvector
-  have hv_fix : ρ g v = μ • v := by simpa using Module.End.mem_eigenspace_iff.mp hv
-  have hpair : (LinearMap.det (ρ₁ g) • (e v).1, LinearMap.det (ρ₂ g) • (e v).2) = μ • e v := by
-    calc
-      (LinearMap.det (ρ₁ g) • (e v).1, LinearMap.det (ρ₂ g) • (e v).2)
-        = e (ρ g v) := (e.apply_eq_prod_det_smul_of_finrank_eq_one hW₁ hW₂ g v).symm
-      _ = μ • e v := by rw [hv_fix, map_smul]
-  have h1 : (e v).1 = 0 := by_contra fun hnz ↦
-    hc₁ (smul_left_injective k hnz (by simpa using congrArg Prod.fst hpair))
-  have h2 : (e v).2 = 0 := by_contra fun hnz ↦
-    hc₂ (smul_left_injective k hnz (by simpa using congrArg Prod.snd hpair))
-  exact hv0 (e.injective ((Prod.ext h1 h2).trans (map_zero e).symm))
+  have : FiniteDimensional k W₁ := Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional k W₂ := Module.finite_of_finrank_pos (by omega)
+  have h1 : Module.End.eigenspace (ρ₁ g) μ = ⊥ := (Submodule.eq_bot_iff _).mpr fun x hx ↦ by_contra
+    fun hx0 ↦ hc₁ <| smul_left_injective k hx0 <| by
+      simpa [LinearMap.apply_eq_det_smul_of_finrank_eq_one hW₁] using
+        Module.End.mem_eigenspace_iff.mp hx
+  have h2 : Module.End.eigenspace (ρ₂ g) μ = ⊥ := (Submodule.eq_bot_iff _).mpr fun x hx ↦ by_contra
+    fun hx0 ↦ hc₂ <| smul_left_injective k hx0 <| by
+      simpa [LinearMap.apply_eq_det_smul_of_finrank_eq_one hW₂] using
+        Module.End.mem_eigenspace_iff.mp hx
+  have heig : Module.End.eigenspace (ρ g) μ = ⊥ := by
+    have hinter : ∀ x : W₀, e (ρ g x) = ((ρ₁ g).prodMap (ρ₂ g)) (e x) := fun x ↦
+      LinearMap.congr_fun (e.isIntertwining' g) x
+    rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := e.toLinearEquiv) hinter μ,
+      Module.End.eigenspace_prodMap, h1, h2, Submodule.prod_bot, Submodule.comap_bot,
+      LinearMap.ker_eq_bot.mpr e.injective]
+  exact fun hev ↦ hev heig
 
 end Representation

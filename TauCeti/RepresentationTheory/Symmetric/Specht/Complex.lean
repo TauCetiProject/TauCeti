@@ -24,7 +24,7 @@ The Specht module `S^μ` is defined over `ℚ`, and this file extends its scalar
 nothing is lost and nothing is gained in the passage — the complex Specht modules are again
 **simple**, again pairwise **non-isomorphic**, and again **all** of the simple objects — so the
 partitions of `n` classify the irreducible complex representations of the symmetric group exactly as
-they classify the rational ones (`TauCeti.partitionEquivSimpleFDRepClasses`).
+they classify the rational ones (`TauCeti.partitionEquivSimpleClasses`).
 
 Simplicity is where the rational theory could fail and does not, and the reason is **absolute
 irreducibility**: irreducibility over `ℚ` alone says nothing about `ℂ ⊗_ℚ S^μ`, but
@@ -48,7 +48,7 @@ irreducible complex characters of `Sₙ` are exactly the `χ^μ`.
 
 * `TauCeti.spechtModuleℂ`: the complex Specht module `ℂ ⊗_ℚ S^μ`.
 * `TauCeti.spechtModuleℂFDRepClass`: its isomorphism class as a simple object of `FDRep ℂ Sₙ`.
-* `TauCeti.partitionEquivSimpleFDRepClassesℂ`: **the classification**, `μ ↦ ℂ ⊗_ℚ S^μ` as a
+* `TauCeti.partitionEquivSimpleClassesℂ`: **the classification**, `μ ↦ ℂ ⊗_ℚ S^μ` as a
   bijection from `Nat.Partition n` to the isomorphism classes of simple objects of `FDRep ℂ Sₙ`.
 
 ## Main results
@@ -88,7 +88,7 @@ private noncomputable instance : Invertible ((Nat.card (Equiv.Perm (Fin n)) : �
 /-- **The complex Specht module** `ℂ ⊗_ℚ S^μ`, the scalar extension of the rational Specht module
 `TauCeti.spechtModule` to `ℂ`. It is simple (`TauCeti.instSimpleSpechtModuleℂ`), and as `μ` ranges
 over the partitions of `n` these exhaust the simple objects of `FDRep ℂ Sₙ` without repetition
-(`TauCeti.partitionEquivSimpleFDRepClassesℂ`). -/
+(`TauCeti.partitionEquivSimpleClassesℂ`). -/
 noncomputable def spechtModuleℂ (μ : n.Partition) : FDRep ℂ (Equiv.Perm (Fin n)) :=
   FDRep.of (Representation.baseChange ℂ (spechtModule (R := ℚ) μ).ρ)
 
@@ -232,23 +232,23 @@ theorem spechtModuleℂFDRepClass_bijective :
 /-- **The classification of the irreducible complex representations of the symmetric group**:
 `μ ↦ ℂ ⊗_ℚ S^μ` is a bijection from the partitions of `n` to the isomorphism classes of simple
 objects of `FDRep ℂ Sₙ`. It is the complex counterpart of
-`TauCeti.partitionEquivSimpleFDRepClasses`, indexed by the same partitions. -/
-noncomputable def partitionEquivSimpleFDRepClassesℂ (n : ℕ) :
+`TauCeti.partitionEquivSimpleClasses`, indexed by the same partitions. -/
+noncomputable def partitionEquivSimpleClassesℂ (n : ℕ) :
     n.Partition ≃ SimpleClasses (FDRep ℂ (Equiv.Perm (Fin n))) :=
   Equiv.ofBijective _ spechtModuleℂFDRepClass_bijective
 
 @[simp]
-theorem partitionEquivSimpleFDRepClassesℂ_apply (μ : n.Partition) :
-    partitionEquivSimpleFDRepClassesℂ n μ = spechtModuleℂFDRepClass μ :=
+theorem partitionEquivSimpleClassesℂ_apply (μ : n.Partition) :
+    partitionEquivSimpleClassesℂ n μ = spechtModuleℂFDRepClass μ :=
   (rfl)
 
 /-- The partition a complex Specht module's class names is the partition it was built from: the
-`symm` companion of `TauCeti.partitionEquivSimpleFDRepClassesℂ_apply`. -/
+`symm` companion of `TauCeti.partitionEquivSimpleClassesℂ_apply`. -/
 @[simp]
-theorem partitionEquivSimpleFDRepClassesℂ_symm_classOf_spechtModuleℂ (μ : n.Partition) :
-    (partitionEquivSimpleFDRepClassesℂ n).symm
+theorem partitionEquivSimpleClassesℂ_symm_classOf_spechtModuleℂ (μ : n.Partition) :
+    (partitionEquivSimpleClassesℂ n).symm
       (SimpleClasses.classOf (spechtModuleℂ μ)) = μ := by
-  rw [← spechtModuleℂFDRepClass_def, ← partitionEquivSimpleFDRepClassesℂ_apply,
+  rw [← spechtModuleℂFDRepClass_def, ← partitionEquivSimpleClassesℂ_apply,
     Equiv.symm_apply_apply]
 
 /-- **Every simple object of `FDRep ℂ Sₙ` is a complex Specht module for exactly one

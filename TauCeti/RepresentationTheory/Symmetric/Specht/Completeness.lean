@@ -54,7 +54,7 @@ the readings agree.
   isomorphic to a Specht module for exactly one partition.
 * `TauCeti.existsUnique_nonempty_equiv_spechtModule`: every irreducible rational representation of
   `Sₙ` is equivalent to a Specht module for exactly one partition.
-* `TauCeti.partitionEquivSimpleFDRepClasses`: **the classification in `FDRep ℚ Sₙ`**, `μ ↦ S^μ` as a
+* `TauCeti.partitionEquivSimpleClasses`: **the classification in `FDRep ℚ Sₙ`**, `μ ↦ S^μ` as a
   bijection from `Nat.Partition n` to the isomorphism classes of simple objects, with
   `TauCeti.existsUnique_nonempty_iso_spechtModule` its `∃!` form.
 * `TauCeti.coe_simpleFDRepClassesEquivSimpleModuleClasses`: the two classifications agree.
@@ -206,13 +206,13 @@ theorem spechtModuleFDRepClass_bijective :
 /-- **The categorical classification of the irreducible rational representations of the symmetric
 group**: `μ ↦ S^μ` is a bijection from the partitions of `n` to the isomorphism classes of simple
 objects of `FDRep ℚ Sₙ`. -/
-noncomputable def partitionEquivSimpleFDRepClasses (n : ℕ) :
+noncomputable def partitionEquivSimpleClasses (n : ℕ) :
     n.Partition ≃ SimpleClasses (FDRep ℚ (Equiv.Perm (Fin n))) :=
   Equiv.ofBijective _ spechtModuleFDRepClass_bijective
 
 @[simp]
-theorem partitionEquivSimpleFDRepClasses_apply (μ : n.Partition) :
-    partitionEquivSimpleFDRepClasses n μ = spechtModuleFDRepClass μ :=
+theorem partitionEquivSimpleClasses_apply (μ : n.Partition) :
+    partitionEquivSimpleClasses n μ = spechtModuleFDRepClass μ :=
   (rfl)
 
 /-- **Every simple object of `FDRep ℚ Sₙ` is a Specht module for exactly one partition.** This is
@@ -224,12 +224,12 @@ theorem existsUnique_nonempty_iso_spechtModule (X : FDRep ℚ (Equiv.Perm (Fin n
   exact ⟨μ, nonempty_fdRepIso_iff.mpr hμ, fun ν hν ↦ huniq ν (nonempty_fdRepIso_iff.mp hν)⟩
 
 /-- The partition a Specht module's class names is the partition it was built from: the `symm`
-companion of `TauCeti.partitionEquivSimpleFDRepClasses_apply`. -/
+companion of `TauCeti.partitionEquivSimpleClasses_apply`. -/
 @[simp]
-theorem partitionEquivSimpleFDRepClasses_symm_classOf_spechtModule (μ : n.Partition) :
-    (partitionEquivSimpleFDRepClasses n).symm
+theorem partitionEquivSimpleClasses_symm_classOf_spechtModule (μ : n.Partition) :
+    (partitionEquivSimpleClasses n).symm
       (SimpleClasses.classOf (spechtModule (R := ℚ) μ)) = μ := by
-  rw [← spechtModuleFDRepClass_def, ← partitionEquivSimpleFDRepClasses_apply,
+  rw [← spechtModuleFDRepClass_def, ← partitionEquivSimpleClasses_apply,
     Equiv.symm_apply_apply]
 
 /-- **The categorical classification and the module classification are the same bijection**, read
@@ -237,7 +237,7 @@ across `μ ↦ S^μ`. -/
 noncomputable def simpleFDRepClassesEquivSimpleModuleClasses (n : ℕ) :
     SimpleClasses (FDRep ℚ (Equiv.Perm (Fin n))) ≃
       SimpleSubmoduleClasses ℚ[Equiv.Perm (Fin n)] ℚ[Equiv.Perm (Fin n)] :=
-  (partitionEquivSimpleFDRepClasses n).symm.trans (partitionEquivSimpleModuleClasses n)
+  (partitionEquivSimpleClasses n).symm.trans (partitionEquivSimpleModuleClasses n)
 
 /-- **The abstract comparison of the two classifications is the concrete one**: the bijection
 `TauCeti.simpleFDRepClassesEquivSimpleModuleClasses`, assembled from the two classification

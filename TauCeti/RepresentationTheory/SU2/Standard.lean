@@ -73,14 +73,14 @@ theorem finrank_stdFDRep (H : Subgroup SU2) : Module.finrank ℂ (stdFDRep H) = 
   rw [stdFDRep_def, FDRep.finrank_of]; simp
 
 /-- The action carried by `TauCeti.SU2.stdFDRep H` is faithful. -/
-theorem ρ_stdFDRep_injective (H : Subgroup SU2) : Function.Injective (stdFDRep H).ρ := by
+theorem stdFDRep_ρ_injective (H : Subgroup SU2) : Function.Injective (stdFDRep H).ρ := by
   rw [stdFDRep_def, FDRep.of_ρ']
   exact (TauCeti.stdSLRep_injective ℂ 2).comp
     (Matrix.specialUnitaryGroup.toSL_injective.comp H.subtype_injective)
 
 /-- Every element of `H : Subgroup SU2` acts with determinant `1` on `TauCeti.SU2.stdFDRep H`. -/
 @[simp]
-theorem det_ρ_stdFDRep (H : Subgroup SU2) (h : H) : LinearMap.det ((stdFDRep H).ρ h) = 1 := by
+theorem det_stdFDRep_ρ (H : Subgroup SU2) (h : H) : LinearMap.det ((stdFDRep H).ρ h) = 1 := by
   rw [stdFDRep_def, FDRep.of_ρ']; exact det_stdRep H h
 
 section

@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Algebra.Ring.SquareZero
-import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
 /-!
 # Determinants of finite-order linear maps
@@ -85,7 +85,7 @@ theorem eq_one_or_eq_neg_one_of_mul_self_eq_one_of_det_eq_one (h2 : (2 : R) ≠ 
   have hmat : LinearMap.toMatrix b b f * LinearMap.toMatrix b b f = 1 := by
     rw [← LinearMap.toMatrix_mul, hf, LinearMap.toMatrix_one]
   have hdet' : (LinearMap.toMatrix b b f).det = 1 := by rwa [LinearMap.det_toMatrix]
-  rcases Matrix.eq_one_or_eq_neg_one_of_mul_self_eq_one_of_det_eq_one h2 hmat hdet' with h | h
+  rcases (Matrix.det_eq_one_iff_of_mul_self_eq_one_fin_two hmat h2).mp hdet' with h | h
   · exact Or.inl ((LinearMap.toMatrix b b).injective (h.trans (LinearMap.toMatrix_one b).symm))
   · exact Or.inr ((LinearMap.toMatrix b b).injective
       (h.trans (by rw [map_neg, LinearMap.toMatrix_one])))

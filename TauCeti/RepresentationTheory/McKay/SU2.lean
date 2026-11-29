@@ -26,8 +26,8 @@ namespace TauCeti.SU2
 theorem exists_isMcKayLabelling (H : Subgroup SU2) [Finite H] [Nontrivial H] :
     ∃ (t : AffineDynkinType) (e : SimpleClasses (FDRep ℂ H) ≃ Fin t.nodes),
       t.Valid ∧ IsMcKayLabelling (stdFDRep H) t e :=
-  TauCeti.exists_isMcKayLabelling (stdFDRep H) (finrank_stdFDRep H) (ρ_stdFDRep_injective H)
-    (det_ρ_stdFDRep H)
+  TauCeti.exists_isMcKayLabelling (stdFDRep H) (finrank_stdFDRep H) (stdFDRep_ρ_injective H)
+    (det_stdFDRep_ρ H)
 
 /-- Conjugation by `g : SU2` preserves McKay labellings of the standard representation between
 conjugate subgroups `H` and `K = H.map (MulAut.conj g : SU2 →* SU2)`. -/

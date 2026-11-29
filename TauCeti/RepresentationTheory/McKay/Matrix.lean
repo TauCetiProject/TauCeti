@@ -15,8 +15,10 @@ public import TauCeti.RepresentationTheory.FDRep.Rigid
 public import TauCeti.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Tensor.Power
+import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 import TauCeti.CategoryTheory.Action.Monoidal
-import TauCeti.LinearAlgebra.Matrix.Connected
+import TauCeti.Combinatorics.Quiver.Reachable
+import TauCeti.LinearAlgebra.Matrix.Communication
 import TauCeti.RepresentationTheory.CharacterTable.TensorGeneration
 import TauCeti.RepresentationTheory.FDRep.Semisimple
 import TauCeti.RepresentationTheory.FDRep.TensorHomVanishing
@@ -46,7 +48,7 @@ to the trivial class for finite `G` and faithful complex `V`.
 * `FDRep.mckayMatrix_apply_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one`:
   loop-freeness for faithful `2`-dim determinant-`1` representations of nontrivial finite groups
   over an alg. closed field of char `0`.
-* `FDRep.mckayMatrix_transpose`, `FDRep.isSymm_mckayMatrix_of_equiv_dual`, and
+* `FDRep.transpose_mckayMatrix`, `FDRep.isSymm_mckayMatrix_of_equiv_dual`, and
   `FDRep.isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one`: transpose when `|G|` is invertible in
   `k`, and symmetry when `V` is also self-dual (including the rank-two determinant-`1` case).
 * `FDRep.mckayMatrix_eq_transpose_fusionMatrix` and
@@ -171,7 +173,7 @@ theorem mckayMatrix_tensorUnit [IsAlgClosed k] [Monoid G]
 /-- **Transpose of the McKay matrix.** When `|G|` is invertible in `k`, `(mckayMatrix V)ᵀ` is the
 McKay matrix of the categorical left dual `ᘁV`. -/
 @[simp]
-theorem mckayMatrix_transpose [Group G] [Invertible (Nat.card G : k)] (V : FDRep k G) :
+theorem transpose_mckayMatrix [Group G] [Invertible (Nat.card G : k)] (V : FDRep k G) :
     (mckayMatrix V).transpose = mckayMatrix (ᘁV : FDRep k G) := by
   ext c₁ c₂; induction c₁ using SimpleClasses.ind with | h X =>
   induction c₂ using SimpleClasses.ind with | h Y =>
@@ -210,7 +212,7 @@ theorem mckayMatrix_map_natCast_eq_leftMulMatrix [IsAlgClosed k] [Group G]
 theorem isSymm_mckayMatrix_of_equiv_dual [Group G] [Invertible (Nat.card G : k)] {V : FDRep k G}
     (he : Nonempty (_root_.Representation.Equiv V.ρ (_root_.Representation.dual V.ρ))) :
     (mckayMatrix V).IsSymm := by
-  obtain ⟨e⟩ := he; rw [Matrix.IsSymm, mckayMatrix_transpose]
+  obtain ⟨e⟩ := he; rw [Matrix.IsSymm, transpose_mckayMatrix]
   exact mckayMatrix_congr (isoLeftDualOfEquivDual e).symm
 
 /-- **Symmetry of the McKay matrix** for a two-dimensional representation of determinant `1` when
@@ -265,7 +267,7 @@ theorem sum_mckayMatrix_mul_finrank [Fintype (SimpleClasses (FDRep k G))] (V : F
     (c₁ : SimpleClasses (FDRep k G)) :
     ∑ c₂ : SimpleClasses (FDRep k G), mckayMatrix V c₁ c₂ * c₂.finrank =
       Module.finrank k V * c₁.finrank := by
-  simp_rw [← Matrix.transpose_apply (mckayMatrix V) _ c₁, mckayMatrix_transpose]
+  simp_rw [← Matrix.transpose_apply (mckayMatrix V) _ c₁, transpose_mckayMatrix]
   rw [sum_mckayMatrix_mul_finrank_left (ᘁV : FDRep k G) c₁, FDRep.finrank_leftDual]
 
 /-- **Dimension eigenvector equation `M *ᵥ δ = (dim V) • δ`** on `SimpleClasses.finrank`. -/
@@ -333,7 +335,20 @@ theorem reflTransGen_mckayMatrix_trivial {G : Type u} [Group G] [Finite G] (V : 
       exact FDRep.exists_pos_finrank_hom_tensorPower V X hfaithful
         (FDRep.isIrreducible_of_simple X).finrank_pos
   rw [← mckayMatrix_pow_apply_trivial V n c] at hn
-  exact Matrix.reflTransGen_ne_and_pos_of_pow_pos (mckayMatrix V) hn
+  let A : Matrix (SimpleClasses (FDRep ℂ G)) (SimpleClasses (FDRep ℂ G)) ℤ :=
+    (mckayMatrix V).map (Nat.castRingHom ℤ)
+  have hA_pow : 0 < (A ^ n) c (SimpleClasses.trivial ℂ G) := by
+    dsimp only [A]
+    rw [← Matrix.map_pow, Matrix.map_apply]
+    exact Int.natCast_pos.mpr hn
+  let _ : Quiver (SimpleClasses (FDRep ℂ G)) := Matrix.toQuiver A
+  obtain ⟨⟨p, _⟩⟩ :=
+    (Matrix.pow_apply_pos_iff_nonempty_path (fun i j ↦ Int.natCast_nonneg _) n c
+      (SimpleClasses.trivial ℂ G)).mp hA_pow
+  have hreach : Relation.ReflTransGen (fun x y ↦ Nonempty (x ⟶ y))
+      c (SimpleClasses.trivial ℂ G) := Quiver.reachable_iff_reflTransGen.mp ⟨p⟩
+  exact Matrix.leadsTo_iff.mp <| (Matrix.leadsTo_iff_reflTransGen_pos (B := mckayMatrix V)).mpr <|
+    Relation.ReflTransGen.mono (fun _ _ ⟨hxy⟩ ↦ Int.natCast_pos.mp hxy.down) _ _ hreach
 
 end McKayMatrix
 
