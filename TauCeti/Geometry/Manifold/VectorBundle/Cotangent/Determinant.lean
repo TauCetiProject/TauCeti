@@ -18,14 +18,16 @@ Develops the determinant line `(cotangentCore I b M).det` for a basis `b : Basis
 identifies it smoothly (and biholomorphically on complex manifolds) with `CanonicalBundle I M`:
 
 1. **Rank-generic cotangent determinant:** `coordChange_cotangentCore_det`,
-   `isContMDiff_cotangentCore_det`, `tangentDualDetCotangentDetIso`, and
-   `cotangentDetChangeBasisIso` (scaling coordinates by `b₁.det b₂`).
+   `isContMDiff_cotangentCore_det`, `tangentDualDetCotangentDetIso`,
+   `cotangentDetChangeBasisIso` (scaling coordinates by `b₁.det b₂`), and its `C^k` upgrade
+   `cotangentDetChangeBasisDiffeomorph`.
 2. **Comparison with `CanonicalBundle I M`:** for `b : Basis (Fin (finrank 𝕜 E)) 𝕜 E`,
    `canonicalCore`, `canonicalCoreTotalSpaceDiffeomorph`, `cotangentDetCanonicalCoreIso`,
    `cotangentDetCanonicalCoreDiffeomorph`, `cotangentDetCanonicalFiberEquiv`,
    `cotangentDetCanonicalDiffeomorph`,
-   `cotangentDetCanonicalFiberEquiv_localTriv_symm_one`, and
-   `cotangentDetCanonicalFiberEquiv_changeBasis`.
+   `cotangentDetCanonicalFiberEquiv_localTriv_symm_one`,
+   `cotangentDetCanonicalFiberEquiv_changeBasis`, and
+   `cotangentDetCanonicalDiffeomorph_changeBasis`.
 
 ## References
 
@@ -191,6 +193,93 @@ theorem detScalarEquiv_fiberMap_cotangentDetChangeBasisIso_inv
     b₁.equivFunL.dualCoords b₂.equivFunL.dualCoords
     (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x u).trans
     (congrArg (· * _) (b₂.det_dualCoords_equivFunL_symm_trans b₁))
+
+private theorem contMDiff_totalSpaceMap_cotangentDetChangeBasisIso_hom
+    (b₁ b₂ : Basis (Fin r) 𝕜 E) (k : ℕ∞ω) :
+    ContMDiff (I.prod 𝓘(𝕜, Fin (cotangentCore I b₁ M).det.rank → 𝕜))
+      (I.prod 𝓘(𝕜, Fin (cotangentCore I b₂ M).det.rank → 𝕜)) k
+      (cotangentDetChangeBasisIso I b₁ b₂ M).hom.totalSpaceMap := by
+  let T : (Fin (cotangentCore I b₁ M).det.rank → 𝕜) →L[𝕜]
+      (Fin (cotangentCore I b₂ M).det.rank → 𝕜) :=
+    b₁.det b₂ •
+      ((FiniteRankBundleCore.detScalarEquiv (cotangentCore I b₂ M)).symm.toContinuousLinearMap.comp
+        (FiniteRankBundleCore.detScalarEquiv (cotangentCore I b₁ M)).toContinuousLinearMap)
+  refine FiniteRankBundleCore.contMDiff_totalSpaceMap_of_fiberMap_eq
+    (cotangentDetChangeBasisIso I b₁ b₂ M).hom T ?_ ?_
+  · intro x
+    ext u : 1
+    apply (FiniteRankBundleCore.detScalarEquiv (cotangentCore I b₂ M)).injective
+    rw [detScalarEquiv_fiberMap_cotangentDetChangeBasisIso_hom]
+    simp [T]
+  · intro i j x hi hj
+    rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_det,
+      baseSet_cotangentCore] at hi hj
+    rw [coordChange_cotangentCore_det b₁ hi hj, coordChange_cotangentCore_det b₂ hi hj]
+    simp [ContinuousLinearMap.smul_comp]
+
+/-- `C^k` diffeomorphism of total spaces upgrading `cotangentDetChangeBasisIso I b₁ b₂ M` at
+every regularity `k`, without smoothness assumptions beyond `[IsManifold I 1 M]`. -/
+noncomputable def cotangentDetChangeBasisDiffeomorph
+    (I : ModelWithCorners 𝕜 E H) (b₁ b₂ : Basis (Fin r) 𝕜 E)
+    (M : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] (k : ℕ∞ω) :
+    (cotangentCore I b₁ M).det.core.TotalSpace ≃ₘ^k⟮
+      I.prod 𝓘(𝕜, Fin (cotangentCore I b₁ M).det.rank → 𝕜),
+      I.prod 𝓘(𝕜, Fin (cotangentCore I b₂ M).det.rank → 𝕜)⟯
+        (cotangentCore I b₂ M).det.core.TotalSpace :=
+  FiniteRankBundleCore.isoToDiffeomorph (cotangentDetChangeBasisIso I b₁ b₂ M)
+    (contMDiff_totalSpaceMap_cotangentDetChangeBasisIso_hom b₁ b₂ k)
+    (by
+      rw [← Iso.symm_hom, cotangentDetChangeBasisIso_symm]
+      exact contMDiff_totalSpaceMap_cotangentDetChangeBasisIso_hom b₂ b₁ k)
+
+@[simp] theorem coe_cotangentDetChangeBasisDiffeomorph
+    (b₁ b₂ : Basis (Fin r) 𝕜 E) (k : ℕ∞ω) :
+    ⇑(cotangentDetChangeBasisDiffeomorph I b₁ b₂ M k) =
+      (cotangentDetChangeBasisIso I b₁ b₂ M).hom.totalSpaceMap :=
+  FiniteRankBundleCore.coe_isoToDiffeomorph _ _ _
+
+theorem coe_cotangentDetChangeBasisDiffeomorph_symm
+    (b₁ b₂ : Basis (Fin r) 𝕜 E) (k : ℕ∞ω) :
+    ⇑(cotangentDetChangeBasisDiffeomorph I b₁ b₂ M k).symm =
+      (cotangentDetChangeBasisIso I b₁ b₂ M).inv.totalSpaceMap :=
+  FiniteRankBundleCore.coe_isoToDiffeomorph_symm _ _ _
+
+/-- Changing from a model basis to itself is the identity diffeomorphism on
+`(cotangentCore I b M).det.core.TotalSpace`. -/
+@[simp] theorem cotangentDetChangeBasisDiffeomorph_self
+    (b : Basis (Fin r) 𝕜 E) (k : ℕ∞ω) :
+    cotangentDetChangeBasisDiffeomorph I b b M k =
+      Diffeomorph.refl (I.prod 𝓘(𝕜, Fin (cotangentCore I b M).det.rank → 𝕜))
+        (cotangentCore I b M).det.core.TotalSpace k :=
+  Diffeomorph.ext fun p ↦ by
+    rw [coe_cotangentDetChangeBasisDiffeomorph, cotangentDetChangeBasisIso_self, Iso.refl_hom]
+    exact congrFun (CoordinateHom.totalSpaceMap_id _) p
+
+/-- Inverting the `C^k` change-of-basis diffeomorphism reverses the two bases. -/
+@[simp] theorem cotangentDetChangeBasisDiffeomorph_symm
+    (b₁ b₂ : Basis (Fin r) 𝕜 E) (k : ℕ∞ω) :
+    (cotangentDetChangeBasisDiffeomorph I b₁ b₂ M k).symm =
+      cotangentDetChangeBasisDiffeomorph I b₂ b₁ M k :=
+  Diffeomorph.ext fun p ↦ by
+    rw [coe_cotangentDetChangeBasisDiffeomorph_symm, coe_cotangentDetChangeBasisDiffeomorph,
+      ← Iso.symm_hom, cotangentDetChangeBasisIso_symm]
+
+/-- Composing two `C^k` change-of-basis diffeomorphisms yields the direct change-of-basis
+diffeomorphism. -/
+@[simp] theorem cotangentDetChangeBasisDiffeomorph_trans
+    (b₁ b₂ b₃ : Basis (Fin r) 𝕜 E) (k : ℕ∞ω) :
+    (cotangentDetChangeBasisDiffeomorph I b₁ b₂ M k).trans
+        (cotangentDetChangeBasisDiffeomorph I b₂ b₃ M k) =
+      cotangentDetChangeBasisDiffeomorph I b₁ b₃ M k :=
+  Diffeomorph.ext fun p ↦ by
+    rw [Diffeomorph.coe_trans, Function.comp_apply, coe_cotangentDetChangeBasisDiffeomorph,
+      coe_cotangentDetChangeBasisDiffeomorph, coe_cotangentDetChangeBasisDiffeomorph]
+    exact (congrFun (CoordinateHom.totalSpaceMap_comp
+      (cotangentDetChangeBasisIso I b₂ b₃ M).hom
+      (cotangentDetChangeBasisIso I b₁ b₂ M).hom) p).symm.trans
+      (congrArg (fun f : (cotangentCore I b₁ M).det ⟶ (cotangentCore I b₃ M).det ↦
+          f.totalSpaceMap p)
+        (cotangentDetChangeBasisIso_hom_comp b₁ b₂ b₃))
 
 end CotangentDeterminant
 
@@ -523,6 +612,30 @@ theorem cotangentDetCanonicalFiberEquiv_changeBasis
   rw [cotangentDetCanonicalFiberEquiv_apply, cotangentDetCanonicalFiberEquiv_apply,
     detScalarEquiv_fiberMap_cotangentDetChangeBasisIso_hom,
     CanonicalBundle.coordForm_eq_basis_det_smul_coordForm x b₁ b₂ x, smul_smul, mul_comm]
+
+/-- On total spaces, `cotangentDetCanonicalDiffeomorph` commutes with the `C^k` change-of-basis
+diffeomorphism `cotangentDetChangeBasisDiffeomorph`. -/
+theorem cotangentDetCanonicalDiffeomorph_changeBasis
+    (b₁ b₂ : Basis (Fin (finrank 𝕜 E)) 𝕜 E) (k : ℕ∞ω)
+    (p : (cotangentCore I b₁ M).det.core.TotalSpace) :
+    cotangentDetCanonicalDiffeomorph I b₂ M k
+        (cotangentDetChangeBasisDiffeomorph I b₁ b₂ M k p) =
+      cotangentDetCanonicalDiffeomorph I b₁ M k p := by
+  rcases p with ⟨x, u⟩
+  rw [coe_cotangentDetChangeBasisDiffeomorph, CoordinateHom.totalSpaceMap_mk,
+    cotangentDetCanonicalDiffeomorph_apply, cotangentDetCanonicalDiffeomorph_apply]
+  exact congrArg (TotalSpace.mk' _ x)
+    (cotangentDetCanonicalFiberEquiv_changeBasis b₁ b₂ x
+      (u : Fin (cotangentCore I b₁ M).det.rank → 𝕜))
+
+/-- The `C^k` canonical identification `cotangentDetCanonicalDiffeomorph` factors through
+`cotangentDetChangeBasisDiffeomorph` on total spaces. -/
+@[simp] theorem cotangentDetChangeBasisDiffeomorph_trans_canonical
+    (b₁ b₂ : Basis (Fin (finrank 𝕜 E)) 𝕜 E) (k : ℕ∞ω) :
+    (cotangentDetChangeBasisDiffeomorph I b₁ b₂ M k).trans
+        (cotangentDetCanonicalDiffeomorph I b₂ M k) =
+      cotangentDetCanonicalDiffeomorph I b₁ M k :=
+  Diffeomorph.ext fun p ↦ cotangentDetCanonicalDiffeomorph_changeBasis b₁ b₂ k p
 
 end CanonicalComparison
 

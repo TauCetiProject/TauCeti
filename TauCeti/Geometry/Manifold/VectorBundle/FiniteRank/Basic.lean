@@ -32,8 +32,10 @@ intertwined by a fixed continuous linear map:
   regularity of chart operators when the target or source core is `C^n`;
 * `FiniteRankBundleCore.contMDiff_totalSpaceMap_iff_inChartCoordinates` shows that a bundle map
   between `C^n` cores has a `C^n` total-space map if and only if every chart operator is `C^n`,
-  without completeness of `𝕜`, and `FiniteRankBundleCore.isoToDiffeomorph` turns an isomorphism
-  with `C^n` forward and inverse total-space maps into a `C^n` diffeomorphism;
+  without completeness of `𝕜`, `FiniteRankBundleCore.isoToDiffeomorph` turns an isomorphism
+  with `C^n` forward and inverse total-space maps into a `C^n` diffeomorphism, and
+  `FiniteRankBundleCore.contMDiff_totalSpaceMap_eqToHom` shows equality-induced core morphisms are
+  `C^n`;
 * `FiniteRankBundleCore.isContMDiff_trivial`,
   `FiniteRankBundleCore.contMDiff_totalSpaceMap_constHom`,
   `FiniteRankBundleCore.constIsoDiffeomorph`,
@@ -379,6 +381,14 @@ def isoToDiffeomorph {A D : FiniteRankBundleCore 𝕜 B} (e : A ≅ D)
       e.inv.totalSpaceMap) :
     ⇑(isoToDiffeomorph e he_hom he_inv).symm = e.inv.totalSpaceMap :=
   CoordinateHom.coe_toDiffeomorphOfInv_symm _ _ _ _ _ _
+
+/-- A core equality `h : A = D` induces a `C^n` total-space map at every regularity `n`, without
+smoothness assumptions on the cores. -/
+theorem contMDiff_totalSpaceMap_eqToHom {A D : FiniteRankBundleCore 𝕜 B} (h : A = D) :
+    ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
+      (eqToHom h).totalSpaceMap := by
+  subst h
+  exact CoordinateHom.contMDiff_totalSpaceMap_id _
 
 /-- The forward total-space map of `isoTrivialOfCoordChangeEqId` is `C^n` at every regularity. -/
 theorem contMDiff_totalSpaceMap_isoTrivialOfCoordChangeEqId_hom
