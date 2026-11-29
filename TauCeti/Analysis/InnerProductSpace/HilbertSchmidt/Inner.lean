@@ -210,6 +210,8 @@ end Adjoint
 
 section RCLike
 
+open TauCeti.UnitarilyInvariantSeminorm
+
 variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [InnerProductSpace 𝕜 X]
   [FiniteDimensional 𝕜 X] [CompleteSpace X]
 
@@ -218,24 +220,17 @@ over `𝕜 = ℝ` or `ℂ`, `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²
 theorem sq_hilbertSchmidtNorm_sub_adjoint (A : X →L[𝕜] X) :
     (A - adjoint A).hilbertSchmidtNorm ^ 2 =
       2 * A.hilbertSchmidtNorm ^ 2 - 2 * RCLike.re (LinearMap.trace 𝕜 X (A ∘L A).toLinearMap) := by
-  set b := stdOrthonormalBasis 𝕜 X
-  -- In each basis direction, `⟪A bᵢ, A† bᵢ⟫ = ⟪A (A bᵢ), bᵢ⟫` has the real part of the `i`-th
-  -- diagonal coefficient of `A²`.
-  have hdiag (i) : RCLike.re ⟪A (b i), adjoint A (b i)⟫_𝕜 = RCLike.re ⟪b i, A (A (b i))⟫_𝕜 := by
-    rw [adjoint_inner_right, inner_re_symm]
-  calc (A - adjoint A).hilbertSchmidtNorm ^ 2
-      = ∑ i, (‖A (b i)‖ ^ 2 - 2 * RCLike.re ⟪A (b i), adjoint A (b i)⟫_𝕜 +
-          ‖adjoint A (b i)‖ ^ 2) := by
-        simp only [sq_hilbertSchmidtNorm_eq_sum _ b, sub_apply, norm_sub_sq (𝕜 := 𝕜)]
-    _ = A.hilbertSchmidtNorm ^ 2 - 2 * ∑ i, RCLike.re ⟪b i, A (A (b i))⟫_𝕜 +
-          (adjoint A).hilbertSchmidtNorm ^ 2 := by
-        simp only [sq_hilbertSchmidtNorm_eq_sum _ b, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-          Finset.mul_sum, hdiag]
-    _ = 2 * A.hilbertSchmidtNorm ^ 2 -
-          2 * RCLike.re (LinearMap.trace 𝕜 X (A ∘L A).toLinearMap) := by
-        simp only [hilbertSchmidtNorm_adjoint, LinearMap.trace_eq_sum_inner _ b, map_sum, coe_coe,
-          comp_apply]
-        ring
+  -- On a finite-dimensional space the squared Hilbert–Schmidt norm is the squared Frobenius
+  -- seminorm, which expands along `A - A† = -A† + A`.
+  have hF (T : X →L[𝕜] X) : T.hilbertSchmidtNorm ^ 2 = frobenius 𝕜 X X T.toLinearMap ^ 2 := by
+    rw [sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis 𝕜 X), sq_frobenius_apply
+      (stdOrthonormalBasis 𝕜 X)]
+    simp only [coe_coe]
+  rw [hF, hF, sub_eq_neg_add, toLinearMap_add, toLinearMap_neg, ← adjoint_toLinearMap,
+    sq_frobenius_add]
+  simp only [map_neg_eq_map, frobenius_adjoint, map_neg, LinearMap.adjoint_adjoint,
+    LinearMap.neg_comp, toLinearMap_comp]
+  ring
 
 end RCLike
 

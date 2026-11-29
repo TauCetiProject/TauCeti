@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import TauCeti.Analysis.InnerProductSpace.Trace.Composition
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -140,8 +141,8 @@ theorem HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_ad
         ∫ x, LinearMap.trace ℝ E (U x).toLinearMap ^ 2 ∂μ := by
   -- `x ↦ tr (U x ∘ U x)` is the trace of a product of two `L²` fields, hence integrable.
   have hint : Integrable (fun x ↦ LinearMap.trace ℝ E (U x ∘L U x).toLinearMap) μ := by
-    have h := (traceCLM ℝ E).comp_memLp' ((compL ℝ E E E).memLp_of_bilin 1 hU₂ hU₂)
-    simp only [Function.comp_def, compL_apply, traceCLM_apply] at h
+    have h := (traceCLM ℝ E).comp_memLp' (hU₂.clm_comp 1 hU₂)
+    simp only [Function.comp_def, traceCLM_apply] at h
     exact memLp_one_iff_integrable.1 h
   have hHS : Integrable (fun x ↦ (U x).hilbertSchmidtNorm ^ 2) μ := by
     simp only [sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis ℝ E)]

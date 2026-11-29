@@ -60,8 +60,6 @@ results that identify the operator as the derivative of the gradient and prove s
   function at the point.
 * `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
-* `HasCompactSupport.hessianOperator`: the Hessian operator of a compactly supported function is
-  compactly supported.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
 * `ContDiffAt.hasFDerivAt_neg_gradient`: the derivative of `-∇ f` is the negative Hessian
@@ -119,12 +117,6 @@ def hessianOperator (f : E → ℝ) (x : E) : E →L[ℝ] E :=
 both sides use Mathlib's totalized derivatives. -/
 theorem fderiv_gradient (f : E → ℝ) (x : E) : fderiv ℝ (∇ f) x = hessianOperator f x := by
   rw [hessianOperator, iteratedGradientChain_succ, iteratedGradientChain_zero]
-
-/-- The Hessian operator of a compactly supported function is compactly supported: it is the
-derivative of the compactly supported gradient. -/
-theorem _root_.HasCompactSupport.hessianOperator (hf : HasCompactSupport f) :
-    HasCompactSupport (hessianOperator f) := by
-  simpa only [← funext (fderiv_gradient f)] using hf.gradient.fderiv (𝕜 := ℝ)
 
 /-- The inner-product characterization of the Hessian operator. -/
 @[simp]

@@ -49,10 +49,13 @@ theorem integral_sq_hilbertSchmidtNorm_hessianOperator_eq_integral_laplacian_sq 
   have hgrad : ContDiff ℝ 1 (∇ φ) := hφ.gradient_right (by norm_num)
   have hweak : HasWeakFDerivOn μ ⊤ (∇ φ) (hessianOperator φ) := by
     simpa only [← funext (fderiv_gradient φ)] using hgrad.contDiffOn.hasWeakFDerivOn_fderiv
+  have hH : HasCompactSupport (hessianOperator φ) := by
+    simpa only [iteratedGradientChain_succ, iteratedGradientChain_zero,
+      ← funext (fderiv_gradient φ)] using hasCompactSupport_iteratedGradientChain hc 1
   rw [hweak.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_add_trace_sq
     (hc.memLp_gradient (hφ.of_le (by norm_num)))
     ((hφ.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.memLp_of_hasCompactSupport
-      hc.hessianOperator)]
+      hH)]
   -- The Laplacian is the trace of the Hessian operator, the derivative of the gradient.
   have hΔ (x : E) : Δ φ x = LinearMap.trace ℝ E (hessianOperator φ x).toLinearMap := by
     rw [laplacian_eq_trace_iteratedGradientChain_one, ← fderiv_gradient,
@@ -71,6 +74,9 @@ theorem integral_sq_hilbertSchmidtNorm_hessianOperator_pos [Nontrivial E] [Opens
     0 < ∫ x, (hessianOperator φ x).hilbertSchmidtNorm ^ 2 ∂μ := by
   -- Some second derivative of `φ`, hence some Hessian, is nonzero.
   obtain ⟨x, hx⟩ := hc.exists_iteratedFDeriv_ne_zero (n := 2) hφ hne
+  have hH : HasCompactSupport (hessianOperator φ) := by
+    simpa only [iteratedGradientChain_succ, iteratedGradientChain_zero,
+      ← funext (fderiv_gradient φ)] using hasCompactSupport_iteratedGradientChain hc 1
   have hHx : (hessianOperator φ x).hilbertSchmidtNorm ^ 2 ≠ 0 := by
     rw [← hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, Ne,
       hilbertSchmidtInner_self_eq_zero_iff]
@@ -82,7 +88,7 @@ theorem integral_sq_hilbertSchmidtNorm_hessianOperator_pos [Nontrivial E] [Opens
     simp only [sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis ℝ E)]
     fun_prop
   exact hcont.integral_pos_of_hasCompactSupport_nonneg_ne_zero
-    (hc.hessianOperator.comp_left (g := fun T : E →L[ℝ] E ↦ T.hilbertSchmidtNorm ^ 2) (by simp))
+    (hH.comp_left (g := fun T : E →L[ℝ] E ↦ T.hilbertSchmidtNorm ^ 2) (by simp))
     (fun y ↦ sq_nonneg _) hHx
 
 end TauCeti

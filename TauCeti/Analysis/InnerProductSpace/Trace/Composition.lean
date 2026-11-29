@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
 # The trace of a composition in orthonormal bases
@@ -35,9 +36,11 @@ variable {𝕜 W V : Type*} [RCLike 𝕜] [NormedAddCommGroup W] [InnerProductSp
 theorem trace_comp_eq_sum_sum_inner_mul_inner {ι κ : Type*} [Fintype ι] [Fintype κ]
     (A : W →ₗ[𝕜] V) (B : V →ₗ[𝕜] W) (b : OrthonormalBasis ι 𝕜 W) (c : OrthonormalBasis κ 𝕜 V) :
     trace 𝕜 W (B ∘ₗ A) = ∑ i, ∑ j, ⟪c j, A (b i)⟫_𝕜 * ⟪b i, B (c j)⟫_𝕜 := by
-  rw [trace_eq_sum_inner _ b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  conv_lhs => rw [comp_apply, ← c.sum_repr' (A (b i)), map_sum, inner_sum]
-  simp only [map_smul, inner_smul_right]
+  classical
+  rw [trace_eq_matrix_trace 𝕜 b.toBasis, toMatrix_comp b.toBasis c.toBasis b.toBasis,
+    ← Matrix.transpose_transpose (toMatrix c.toBasis b.toBasis B),
+    Matrix.trace_transpose_mul_eq_sum, Finset.sum_comm]
+  simp only [Matrix.transpose_apply, toMatrix_apply, OrthonormalBasis.coe_toBasis,
+    OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply, mul_comm]
 
 end LinearMap
