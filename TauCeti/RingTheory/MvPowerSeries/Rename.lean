@@ -297,6 +297,13 @@ theorem subst_rename (e : σ → τ) [TendstoCofinite e] (p : MvPowerSeries σ R
   rw [rename_eq_subst, subst_comp_subst_apply (HasSubst.X_comp _) hg]
   simp [subst_X hg, Function.comp_def]
 
+/-- Renaming the result of a substitution is the substitution of the renamed series. -/
+theorem rename_subst (e : τ → υ) [TendstoCofinite e] (p : MvPowerSeries σ R)
+    {g : σ → MvPowerSeries τ R} (hg : HasSubst g) :
+    rename e (p.subst g) = p.subst (fun i ↦ rename e (g i)) := by
+  simpa only [rename_eq_subst, Function.comp_def] using
+    (subst_comp_subst_apply hg (HasSubst.X_comp e) p)
+
 /-- Substituting a pair `![a, b]` into a `Unit ⊕ Unit`-indexed series reindexed to `Fin 2` agrees
 with substituting `pairSubstitution a b` into the original series. -/
 theorem subst_rename_unitSumUnitEquivFinTwo (p : MvPowerSeries (Unit ⊕ Unit) R)

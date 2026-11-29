@@ -456,6 +456,22 @@ theorem changeBottom_eqToIso (h : (⟨q⟩ : D.HorizontalGlobular c d) = ⟨q'�
   cases h
   simp
 
+/-- Changing the top boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeTop_cast (e : D.HorizontalIso p p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeTop e (α.cast rfl hq hl hr) = (D.changeTop e α).cast rfl hq hl hr := by
+  subst hq hl hr
+  rfl
+
+/-- Changing the bottom boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeBottom_cast (e : D.HorizontalIso q q') (hp : p = p') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeBottom e (α.cast hp rfl hl hr) = (D.changeBottom e α).cast hp rfl hl hr := by
+  subst hp hl hr
+  rfl
+
 /-- Changing the left boundary along the globular isomorphism induced by an equality of edges
 transports the cell along that equality. -/
 @[simp]
@@ -522,6 +538,24 @@ theorem hComp_hom_cell_changeLeft {x y : O} {s : Edge H b x} {t : Edge H d y} {n
         rfl :=
   (D.transpose.vComp_hom_cell_changeTop e β).trans
     (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+
+/-- Changing both horizontal boundaries of a vertical identity along the same isomorphism
+produces the identity on the new boundary. -/
+@[simp]
+theorem changeBottom_changeTop_vId {a b : O} {p p' : Edge H a b}
+    (e : D.HorizontalIso p p') :
+    D.changeBottom e (D.changeTop e (D.vId p)) = D.vId p' := by
+  have h := congrArg HorizontalGlobular.Hom.cell e.inv_hom_id
+  simpa only [changeTop_def, changeBottom_def, HorizontalGlobular.comp_cell,
+    HorizontalGlobular.id_cell, vComp_cast_top, vComp_vId, Cell.cast_cast] using h
+
+/-- Changing both vertical boundaries of a horizontal identity along the same isomorphism
+produces the identity on the new boundary. -/
+@[simp]
+theorem changeRight_changeLeft_hId {a b : O} {l l' : Edge V a b}
+    (e : D.VerticalIso l l') :
+    D.changeRight e (D.changeLeft e (D.hId l)) = D.hId l' :=
+  D.transpose.changeBottom_changeTop_vId e
 
 /-- Changing the edge shared by two vertically pasted cells along the same invertible globular
 cell, at the bottom of the upper cell and at the top of the lower cell, does not change their

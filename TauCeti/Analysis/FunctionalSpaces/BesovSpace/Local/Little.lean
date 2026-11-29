@@ -104,7 +104,7 @@ theorem MemLittleBesov.smulLeftCLM_testFunction {Ω : Opens E} {u : 𝓢'(E, F)}
     (hu : u.MemLittleBesov φ s p) (ψ : 𝓓(Ω, ℂ)) :
     (TemperedDistribution.smulLeftCLM F (ψ : E → ℂ) u).MemLittleBesov φ s p := by
   simpa [TestFunction.coe_toSchwartzMapCLM] using
-    hu.smulLeftCLM (g := TestFunction.toSchwartzMapCLM ℂ ψ) (SchwartzMap.hasTemperateGrowth _)
+    hu.smulLeftCLM (g := TestFunction.toSchwartzMapCLM ℂ ψ)
       fun k _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ k⟩
 
 end TemperedDistribution
