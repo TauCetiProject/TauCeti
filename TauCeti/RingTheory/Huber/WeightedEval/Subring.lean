@@ -34,9 +34,11 @@ laws on constants and coordinate variables.
   `weightedRestrictedSubringEquivWeightedSubring`.
 * `TauCeti.Huber.coe_weightedSubringEvalHom`: coercion of `weightedSubringEvalHom` to `K` agrees
   with `weightedEvalHom`.
-* `TauCeti.Huber.weightedSubringEvalHom_weightedC` and
-  `TauCeti.Huber.weightedSubringEvalHom_weightedX`: values on integral constants and coordinate
-  variables.
+* `TauCeti.Huber.continuous_weightedSubringEvalHom`: `weightedSubringEvalHom a` is continuous.
+* `TauCeti.Huber.weightedSubringEvalHom_weightedC`,
+  `TauCeti.Huber.weightedSubringEvalHom_weightedX`, and
+  `TauCeti.Huber.weightedSubringEvalHom_weightedPolynomialHom`: values on integral constants,
+  coordinate variables, and embedded integral polynomials.
 -/
 
 public section
@@ -144,6 +146,40 @@ theorem weightedSubringEvalHom_weightedX (a : Fin n → powerBoundedSubring K) (
         ⟨weightedX (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight i,
           weightedX_mem_weightedSubring_one_weight (powerBoundedSubring K) i⟩ = a i := by
   simp [weightedSubringEvalHom]
+
+/-- Evaluation `weightedSubringEvalHom a` is continuous for the subspace topologies on
+`K°⟨T₁, …, Tₙ⟩` and `K°`. -/
+theorem continuous_weightedSubringEvalHom (a : Fin n → powerBoundedSubring K) :
+    Continuous (weightedSubringEvalHom a) := by
+  refine continuous_induced_rng.mpr ?_
+  have h : (fun f ↦ ((weightedSubringEvalHom a f : powerBoundedSubring K) : K)) =
+      fun f ↦ weightedEvalHom isWeightFamily_one_weight continuousAt_id
+        ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id K) _).mpr fun i ↦
+          mem_powerBoundedSubring.mp (a i).property)
+        f.val :=
+    funext (coe_weightedSubringEvalHom a)
+  rw [Function.comp_def, h]
+  exact (continuous_weightedEvalHom _ _ _).comp continuous_subtypeVal
+
+/-- `weightedSubringEvalHom a` evaluates an embedded integral polynomial `p` to
+`MvPolynomial.eval a p`. -/
+@[simp]
+theorem weightedSubringEvalHom_weightedPolynomialHom (a : Fin n → powerBoundedSubring K)
+    (p : MvPolynomial (Fin n) (powerBoundedSubring K)) :
+    weightedSubringEvalHom a
+        ⟨weightedPolynomialHom (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
+            (MvPolynomial.map (powerBoundedSubring K).subtype p),
+          weightedPolynomialHom_map_mem_weightedSubring_one_weight (powerBoundedSubring K) p⟩ =
+      MvPolynomial.eval a p := by
+  let f : MvPolynomial (Fin n) (powerBoundedSubring K) →+* powerBoundedSubring K :=
+    (weightedSubringEvalHom a).comp
+      ((weightedRestrictedSubringEquivWeightedSubring (powerBoundedSubring K)).toRingHom.comp
+        (weightedPolynomialHom _ isWeightFamily_one_weight))
+  have hf : f = MvPolynomial.eval a := by
+    refine MvPolynomial.ringHom_ext (fun c ↦ ?_) (fun i ↦ ?_)
+    · simp [f]
+    · simp [f]
+  simpa [f] using RingHom.congr_fun hf p
 
 end NormedField
 

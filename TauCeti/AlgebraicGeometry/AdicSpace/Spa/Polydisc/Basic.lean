@@ -76,7 +76,6 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
 * `TauCeti.ValuationSpectrum.classicalPoint_eq_normClassicalPoint`,
   `TauCeti.ValuationSpectrum.normClassicalPoint_mem_basicOpen_iff`,
   `TauCeti.ValuationSpectrum.normClassicalPoint_mem_rationalSubset_iff`,
-  `TauCeti.ValuationSpectrum.normClassicalPoint_mem_rationalPoints`,
   `TauCeti.ValuationSpectrum.range_normClassicalPoint_eq_rationalPoints`, and
   `TauCeti.ValuationSpectrum.range_classicalPoint_eq_rationalPoints`: every `x : Spa (K, K°)`
   yields `normClassicalPoint`, its basic-open and rational-subset membership reduces to norm
@@ -760,25 +759,12 @@ theorem range_normClassicalPoint_eq_rationalPoints {k : ℕ} [CompleteSpace K] :
     Set.range (normClassicalPoint (k := k) (K := K)) = rationalPoints k K :=
   (rfl)
 
-/-- Membership in `rationalPoints k K`: a point lies in the `K`-rational locus iff it equals
-`normClassicalPoint a` for some integral tuple `a : Fin k → K°`. -/
-theorem mem_rationalPoints_iff {k : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K]
-    [CompleteSpace K] {v : closedPolydisc k K} :
-    v ∈ rationalPoints k K ↔ ∃ a : Fin k → powerBoundedSubring K, normClassicalPoint a = v :=
-  Iff.rfl
-
-/-- Every `normClassicalPoint a` lies in `rationalPoints k K`. -/
-@[simp]
-theorem normClassicalPoint_mem_rationalPoints {k : ℕ} [CompleteSpace K]
-    (a : Fin k → powerBoundedSubring K) :
-    normClassicalPoint a ∈ rationalPoints k K :=
-  ⟨a, rfl⟩
-
 /-- Every `classicalPoint x a ha` lies in `rationalPoints k K`. -/
 theorem classicalPoint_mem_rationalPoints {k : ℕ} [CompleteSpace K]
     (x : spa (powerBoundedSubring K)) (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i)) :
     classicalPoint x a ha ∈ rationalPoints k K := by
-  simp [classicalPoint_eq_normClassicalPoint]
+  rw [classicalPoint_eq_normClassicalPoint]
+  exact Set.mem_range_self _
 
 /-- Every `x : Spa (K, K°)` sweeps out the same locus `rationalPoints k K`. -/
 theorem range_classicalPoint_eq_rationalPoints {k : ℕ} [CompleteSpace K]
@@ -786,8 +772,7 @@ theorem range_classicalPoint_eq_rationalPoints {k : ℕ} [CompleteSpace K]
     Set.range (fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
         classicalPoint x a.val a.property) = rationalPoints k K := by
   ext v
-  simp only [Set.mem_range, Subtype.exists, classicalPoint_eq_normClassicalPoint,
-    mem_rationalPoints_iff]
+  simp only [rationalPoints, Set.mem_range, Subtype.exists, classicalPoint_eq_normClassicalPoint]
   exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨_, h⟩, fun ⟨a, h⟩ ↦
     ⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property, h⟩⟩
 

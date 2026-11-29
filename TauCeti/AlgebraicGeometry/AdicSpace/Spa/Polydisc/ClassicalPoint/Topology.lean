@@ -219,8 +219,10 @@ theorem rationalPointHomeomorph_apply (a : Fin k → powerBoundedSubring K) :
 theorem rationalPointHomeomorph_symm_apply_normClassicalPoint
     (a : Fin k → powerBoundedSubring K) :
     rationalPointHomeomorph.symm
-        ⟨normClassicalPoint a, normClassicalPoint_mem_rationalPoints a⟩ = a := by
-  have h : (⟨normClassicalPoint a, normClassicalPoint_mem_rationalPoints a⟩ :
+        ⟨normClassicalPoint a,
+          range_normClassicalPoint_eq_rationalPoints (K := K) ▸ Set.mem_range_self a⟩ = a := by
+  have h : (⟨normClassicalPoint a,
+        range_normClassicalPoint_eq_rationalPoints (K := K) ▸ Set.mem_range_self a⟩ :
         rationalPoints k K) = rationalPointHomeomorph a :=
     Subtype.ext (rationalPointHomeomorph_apply a).symm
   rw [h, rationalPointHomeomorph.symm_apply_apply]

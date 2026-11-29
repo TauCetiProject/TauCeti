@@ -116,37 +116,6 @@ open scoped Valued
 
 variable {n : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K]
 
-open scoped Classical in
-/-- Scaling by the inverse of a coefficient attaining `unitGaussValuation n K g` normalizes any
-basic open `Spv(K⟨T⟩)(T/g)` containing `unitGaussPoint n K` to unit Gauss valuation `1` on the
-denominator and at most `1` on all numerators. -/
-private theorem exists_unit_mul_unitGaussValuation_eq_one
-    (T : Finset (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))
-      isWeightFamily_one_weight))
-    (g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)
-    (hη : (unitGaussPoint n K).val ∈ basicOpenFinset T g) :
-    ∃ u : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight,
-      IsUnit u ∧ unitGaussValuation n K (g * u) = 1 ∧
-        ∀ f ∈ T.image (· * u), unitGaussValuation n K f ≤ 1 := by
-  rw [mem_basicOpenFinset_iff] at hη
-  obtain ⟨hT, hg0⟩ := hη
-  have hgv0 : unitGaussValuation n K g ≠ 0 := fun h0 ↦
-    hg0 ((unitGaussPoint_vle_zero_iff n g).mpr ((unitGaussValuation_eq_zero_iff n K).mp h0))
-  obtain ⟨ν₀, hν₀⟩ := exists_nnNorm_coeff_eq_unitGaussValuation (f := g)
-  set c : K := MvPowerSeries.coeff ν₀ (g : MvPowerSeries (Fin n) K)
-  have hc0 : c ≠ 0 := nnNorm_ne_zero_iff.mp (hν₀.trans_ne hgv0)
-  set u := weightedC (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight c⁻¹
-  have hu_val : unitGaussValuation n K u = (unitGaussValuation n K g)⁻¹ := by
-    rw [← hν₀, unitGaussValuation_weightedC, nnNorm_inv]
-  refine ⟨u, (IsUnit.mk0 c⁻¹ (inv_ne_zero hc0)).map _,
-    by rw [map_mul, hu_val, mul_inv_cancel₀ hgv0], fun f hf ↦ ?_⟩
-  obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hf
-  rw [map_mul, hu_val]
-  have hle : unitGaussValuation n K t ≤ unitGaussValuation n K g := by
-    rw [← NNReal.coe_le_coe, coe_unitGaussValuation, coe_unitGaussValuation]
-    exact (unitGaussPoint_vle_iff n t g).mp (hT t ht)
-  exact (mul_le_mul_of_nonneg_right hle zero_le).trans_eq (mul_inv_cancel₀ hgv0)
-
 variable [CompleteSpace K]
 
 /-- **Normalized rational-neighbourhood criterion at the unit Gauss point.** Over any complete
@@ -192,7 +161,21 @@ theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
     ∃ p ∈ rationalPoints n K,
       p ∈ Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T s := by
   rw [Set.mem_preimage, rationalSubset_def, Set.mem_inter_iff] at hs
-  obtain ⟨u, hu_unit, hg_val, hT_val⟩ := exists_unit_mul_unitGaussValuation_eq_one T s hs.right
+  have hη := hs.right
+  rw [mem_basicOpenFinset_iff] at hη
+  obtain ⟨hT, hs0⟩ := hη
+  have hs_ne : s ≠ 0 := fun h0 ↦ hs0 ((unitGaussPoint_vle_zero_iff n s).mpr h0)
+  obtain ⟨c, hg_val, hdiv⟩ := exists_units_unitGaussValuation_mul_weightedC_eq_one hs_ne
+  set u := weightedC (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight (c : K)
+  have hu_unit : IsUnit u := c.isUnit.map _
+  have hT_val : ∀ f ∈ T.image (· * u), unitGaussValuation n K f ≤ 1 := by
+    intro f hf
+    obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hf
+    rw [hdiv t]
+    have hle : unitGaussValuation n K t ≤ unitGaussValuation n K s := by
+      rw [← NNReal.coe_le_coe, coe_unitGaussValuation, coe_unitGaussValuation]
+      exact (unitGaussPoint_vle_iff n t s).mp (hT t ht)
+    exact div_le_one_of_le₀ hle zero_le
   let g : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
       (powerBoundedSubring K) :=
     ⟨s * u, (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp hg_val.le⟩
@@ -210,7 +193,8 @@ theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
     convert rationalSubset_image_mul_right (powerBoundedSubring _) T s u hu_unit
   dsimp only [g] at hmem
   rw [hrat] at hmem
-  exact ⟨normClassicalPoint a, normClassicalPoint_mem_rationalPoints a, hmem⟩
+  exact ⟨normClassicalPoint a,
+    range_normClassicalPoint_eq_rationalPoints (K := K) ▸ Set.mem_range_self a, hmem⟩
 
 /-- **Gauss-point closure.** Over a complete ultrametric normed field `K` whose residue field `𝓀[K]`
 is infinite, the unit Gauss point of `closedPolydisc n K` lies in the closure of
@@ -307,7 +291,8 @@ theorem unitGaussPoint_notMem_closure_rationalPoints_of_finite
       linarith
   intro hcl
   obtain ⟨p, hpU, hp_cl⟩ := mem_closure_iff.mp hcl U hUopen hηU
-  obtain ⟨a, rfl⟩ := mem_rationalPoints_iff.mp hp_cl
+  rw [← range_normClassicalPoint_eq_rationalPoints, Set.mem_range] at hp_cl
+  obtain ⟨a, rfl⟩ := hp_cl
   rw [Set.mem_preimage, normClassicalPoint_mem_rationalSubset_iff] at hpU
   have h1le := hpU.1 1 (Finset.mem_singleton_self 1)
   rw [map_one, norm_one] at h1le

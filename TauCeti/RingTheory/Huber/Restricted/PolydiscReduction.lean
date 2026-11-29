@@ -188,30 +188,16 @@ theorem polydiscReduction_eq_zero_iff
     (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
       (powerBoundedSubring K)) :
     polydiscReduction n K f = 0 ↔ unitGaussValuation n K f.val < 1 := by
-  rcases NormedField.discreteTopology_or_nontriviallyNormedField K with hdisc | ⟨_, rfl⟩
-  · have hlt_iff (ν : Fin n →₀ ℕ) :
-        ‖MvPowerSeries.coeff ν ((f.val : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))
-            isWeightFamily_one_weight) : MvPowerSeries (Fin n) K)‖ < 1 ↔
-          MvPowerSeries.coeff ν ((f.val : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))
-              isWeightFamily_one_weight) : MvPowerSeries (Fin n) K) = 0 :=
-      ⟨fun h ↦ by_contra fun hne ↦
-          h.ne (NormedDivisionRing.norm_eq_one_iff_ne_zero_of_discrete.mpr hne),
-        fun h ↦ by simp [h]⟩
-    rw [polydiscReduction_def, RingHom.comp_apply, RingHom.comp_apply,
-      (MvPolynomial.map_injective _ canonicalReductionRingEquivResidueField.injective).eq_iff'
-        (map_zero _),
-      Ideal.restrictedReduction_eq_zero_iff, unitGaussValuation_lt_iff]
-    refine forall_congr' fun ν ↦ ?_
-    rw [mem_topologicallyNilpotentIdeal, IsTopologicallyNilpotent,
-      tendsto_pow_atTop_nhds_zero_iff_norm_lt_one]
-    dsimp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
-    rw [coeff_weightedRestrictedSubringEquivWeightedSubring_symm,
-      ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one, hlt_iff]
-  · rw [polydiscReduction_eq_restrictedReduction,
-      TauCeti.MvPowerSeries.restrictedReduction_eq_zero_iff, MvPowerSeries.norm_eq_gaussNorm,
-      coe_weightedSubringEquivUnitClosedBall, coe_restrictedMvPowerSeriesGaussEquiv,
-      ← coe_unitGaussValuation, ← NNReal.coe_one]
-    exact NNReal.coe_lt_coe
+  rw [polydiscReduction_def, RingHom.comp_apply, RingHom.comp_apply,
+    (MvPolynomial.map_injective _ canonicalReductionRingEquivResidueField.injective).eq_iff'
+      (map_zero _),
+    Ideal.restrictedReduction_eq_zero_iff, unitGaussValuation_lt_iff]
+  refine forall_congr' fun ν ↦ ?_
+  rw [mem_topologicallyNilpotentIdeal, IsTopologicallyNilpotent,
+    tendsto_pow_atTop_nhds_zero_iff_norm_lt_one]
+  dsimp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  rw [coeff_weightedRestrictedSubringEquivWeightedSubring_symm,
+    ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
 
 /-- The reduction of a unit-bounded series is nonzero if and only if its unit Gauss valuation
 equals `1`. -/
@@ -275,17 +261,11 @@ theorem norm_weightedSubringEvalHom_eq_one_iff_eval_polydiscReduction_ne_zero
       MvPolynomial.eval
         (fun i ↦ IsLocalRing.residue 𝒪[K] (powerBoundedSubringEquivInteger (a i)))
         (polydiscReduction n K f) ≠ 0 := by
-  let y := weightedSubringEvalHom a f
-  have hle : ‖(y : K)‖ ≤ 1 :=
-    isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp y.property)
-  have hres :
-      IsLocalRing.residue 𝒪[K] (powerBoundedSubringEquivInteger y) =
-        canonicalReductionRingEquivResidueField (Ideal.Quotient.mk _ y) :=
-    (canonicalReductionRingEquivResidueField_mk y).symm
-  rw [← residue_weightedSubringEvalHom a f, Ne, hres,
-    map_eq_zero_iff _ canonicalReductionRingEquivResidueField.injective,
-    Ideal.Quotient.eq_zero_iff_mem, mem_topologicallyNilpotentIdeal,
-    IsTopologicallyNilpotent, tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, not_lt]
+  have hle : ‖(weightedSubringEvalHom a f : K)‖ ≤ 1 :=
+    isPowerBounded_iff_norm_le_one.mp
+      (mem_powerBoundedSubring.mp (weightedSubringEvalHom a f).property)
+  rw [← residue_weightedSubringEvalHom a f, Ne,
+    Valued.integer.residue_eq_zero_iff_norm_lt_one, coe_powerBoundedSubringEquivInteger, not_lt]
   exact ⟨fun h ↦ h.ge, fun h ↦ le_antisymm hle h⟩
 
 end EvalReduction

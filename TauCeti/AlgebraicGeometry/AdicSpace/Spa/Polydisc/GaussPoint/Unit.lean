@@ -184,7 +184,7 @@ theorem unitGaussPoint_ne_classicalPoint [CompleteSpace K] {n : ℕ} [NeZero n]
 @[simp]
 theorem unitGaussPoint_notMem_rationalPoints [CompleteSpace K] {n : ℕ} [NeZero n] :
     unitGaussPoint n K ∉ rationalPoints n K := by
-  rw [mem_rationalPoints_iff]
+  rw [← range_normClassicalPoint_eq_rationalPoints, Set.mem_range]
   rintro ⟨a, h⟩
   rw [normClassicalPoint_def] at h
   exact unitGaussPoint_ne_classicalPoint (normSpaPoint K) _ _ h.symm
