@@ -86,6 +86,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 private def scaledCoord : E →L[ℝ] ι → ℝ :=
   p • ((b.ofZLatticeBasis ℝ L).equivFunL : E →L[ℝ] ι → ℝ)
 
+private theorem scaledCoord_eq :
+    scaledCoord b p = p • ((b.ofZLatticeBasis ℝ L).equivFunL : E →L[ℝ] ι → ℝ) :=
+  rfl
+
 private theorem scaledCoord_apply (x : E) (i : ι) :
     scaledCoord b p x i = p * (b.ofZLatticeBasis ℝ L).repr x i := by
   simp [scaledCoord]
@@ -117,6 +121,13 @@ private theorem circleEquiv_mk (x : E) :
   simp only [circleEquiv, Equiv.trans_apply, he, Equiv.piCongrRight_apply, Pi.map_apply]
   simp [scaledCoord_apply, mul_comm]
 
+/-- The circle coordinates lift, along the orbit projection, to the covering map of the torus
+after `scaledCoord`. -/
+private theorem circleEquiv_comp_mk :
+    circleEquiv b p ∘ Quotient.mk (AddAction.orbitRel L E) =
+      (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle p)) ∘ scaledCoord b p :=
+  funext (circleEquiv_mk b p)
+
 private theorem circleEquiv_symm_coe (t : ι → ℝ) :
     (circleEquiv b p).symm (fun i ↦ (t i : AddCircle p)) =
       Quotient.mk (AddAction.orbitRel L E) (scaledCoordInv b p t) := by
@@ -139,7 +150,7 @@ def orbitRelQuotientLatticeDiffeomorph :
     rw [← (TauCeti.isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℝ, E)) (n := n)).contMDiff_comp_iff
       Quotient.mk_surjective le_rfl]
     convert (AddCircle.contMDiff_coe_pi (ι := ι) p n).comp (scaledCoord b p).contMDiff using 1
-    exact funext (circleEquiv_mk b p)
+    exact circleEquiv_comp_mk b p
   contMDiff_invFun := by
     rw [← (AddCircle.isLocalDiffeomorph_coe_pi (ι := ι) p n).contMDiff_comp_iff
       (Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective) le_rfl]
@@ -181,15 +192,12 @@ theorem hasMFDerivAt_orbitRelQuotientLatticeDiffeomorph_mk (hn : n ≠ 0) (x : E
       (b.orbitRelQuotientLatticeDiffeomorph p n) (Quotient.mk (AddAction.orbitRel L E) x)
       (p • ((b.ofZLatticeBasis ℝ L).equivFunL : E →L[ℝ] ι → ℝ)) := by
   set f := b.orbitRelQuotientLatticeDiffeomorph p n
-  have hcomp : (f ∘ Quotient.mk (AddAction.orbitRel L E)) =
-      (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle p)) ∘ scaledCoord b p := by
-    funext y
-    exact circleEquiv_mk b p y
   -- The composite with the orbit projection, whose derivative is the identity, is the covering
   -- map after the linear map `scaledCoord`, whose derivative is that linear map.
   have hlift : HasMFDerivAt 𝓘(ℝ, E) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       (f ∘ Quotient.mk (AddAction.orbitRel L E)) x (scaledCoord (E := E) b p) := by
-    rw [hcomp]
+    -- As a function, `f` is `circleEquiv b p` by definition.
+    rw [show f ∘ Quotient.mk (AddAction.orbitRel L E) = _ from circleEquiv_comp_mk b p]
     exact ((AddCircle.hasMFDerivAt_coe_pi p (scaledCoord b p x)).comp x
       (scaledCoord b p).hasMFDerivAt).congr_mfderiv (ContinuousLinearMap.id_comp _)
   have hf : MDifferentiableAt 𝓘(ℝ, E) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) f
@@ -200,7 +208,7 @@ theorem hasMFDerivAt_orbitRelQuotientLatticeDiffeomorph_mk (hn : n ≠ 0) (x : E
   have hchain := (hf.hasMFDerivAt.comp x (L.hasMFDerivAt_orbitRelQuotient_mk x)).congr_mfderiv
     (ContinuousLinearMap.comp_id _)
   have hderiv := hf.hasMFDerivAt
-  rw [hchain.mfderiv.symm.trans hlift.mfderiv] at hderiv
+  rw [hchain.mfderiv.symm.trans hlift.mfderiv, scaledCoord_eq] at hderiv
   exact hderiv
 
 /-- The circle coordinates of period `p` have, at every point, the derivative `v ↦ p v_b`, where
@@ -212,7 +220,7 @@ theorem mfderiv_orbitRelQuotientLatticeDiffeomorph_mk (hn : n ≠ 0) (x : E) (v 
       p * (b.ofZLatticeBasis ℝ L).repr v i := by
   have h := DFunLike.congr_fun
     (b.hasMFDerivAt_orbitRelQuotientLatticeDiffeomorph_mk p n hn x).mfderiv v
-  -- The derivative `p • equivFunL` is `scaledCoord b p` by definition.
+  rw [← scaledCoord_eq] at h
   exact (congrFun h i).trans (scaledCoord_apply b p v i)
 
 /-- **Normalization of the angle forms.** The circle coordinates of period `p` pull the coordinate
