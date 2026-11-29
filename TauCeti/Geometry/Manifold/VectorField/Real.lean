@@ -13,8 +13,9 @@ import TauCeti.Geometry.Manifold.VectorField.LieBracket
 /-!
 # Vector fields on the real line
 
-Scalar coordinate functions `ContMDiffSection.realFieldCoord` for `C^n` vector fields on `ℝ` and
-the pointwise Lie bracket formula `ContMDiffSection.mlieBracket_realField_apply`.
+Scalar coordinate functions `ContMDiffSection.realFieldCoord`, the `C^n`-function-linear
+equivalence `ContMDiffSection.realFieldCoordEquiv` for `C^n` vector fields on `ℝ`, and the
+pointwise Lie bracket formula `ContMDiffSection.mlieBracket_realField_apply`.
 -/
 
 public section
@@ -43,6 +44,40 @@ theorem eq_realFieldCoord_smul {n : ℕ∞ω}
     u = u.realFieldCoord • constVectorFieldSection n (1 : ℝ) := by
   ext x; apply (NormedSpace.fromTangentSpace x).injective; simp [ContMDiffSection.smul_apply]
 
+/-- Taking the scalar coordinate of `f • constVectorFieldSection n 1` recovers `f`. -/
+@[simp] theorem realFieldCoord_smul_constVectorFieldSection {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) :
+    (f • constVectorFieldSection n (1 : ℝ)).realFieldCoord = f := by
+  ext x; simp [ContMDiffSection.smul_apply]
+
+/-- `C^n`-function-linear equivalence between `C^n` vector fields on `ℝ` and `C^n` scalar
+functions `ℝ → ℝ`. -/
+noncomputable def realFieldCoordEquiv {n : ℕ∞ω} :
+    Cₛ^n⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _)⟯ ≃ₗ[C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯]
+      C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯ where
+  toFun := realFieldCoord
+  map_add' u v := by ext x; simp [NormedSpace.fromTangentSpace]
+  map_smul' f u := by ext x; simp [ContMDiffSection.smul_apply]
+  invFun f := f • constVectorFieldSection n (1 : ℝ)
+  left_inv u := (eq_realFieldCoord_smul u).symm
+  right_inv f := realFieldCoord_smul_constVectorFieldSection f
+
+@[simp] theorem realFieldCoordEquiv_apply {n : ℕ∞ω}
+    (u : Cₛ^n⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _)⟯) :
+    realFieldCoordEquiv u = u.realFieldCoord := (rfl)
+
+@[simp] theorem realFieldCoordEquiv_symm_apply {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) :
+    realFieldCoordEquiv.symm f = f • constVectorFieldSection n (1 : ℝ) := (rfl)
+
+@[simp] theorem realFieldCoord_add {n : ℕ∞ω}
+    (u v : Cₛ^n⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _)⟯) :
+    (u + v).realFieldCoord = u.realFieldCoord + v.realFieldCoord :=
+  realFieldCoordEquiv.map_add u v
+
+theorem realFieldCoord_smul {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯)
+    (u : Cₛ^n⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _)⟯) :
+    (f • u).realFieldCoord = f * u.realFieldCoord :=
+  realFieldCoordEquiv.map_smul f u
+
 /-- Pointwise Lie bracket formula for `C^n` vector fields on `ℝ`:
 `[f ∂_x, g ∂_x]_x = (f(x) g'(x) - g(x) f'(x)) ∂_x`. -/
 theorem mlieBracket_realField_apply {n : ℕ∞ω}
@@ -70,10 +105,5 @@ theorem mlieBracket_realField_apply {n : ℕ∞ω}
   apply (NormedSpace.fromTangentSpace x).injective
   rw [hmlie, hlin, hlin]
   simp
-
-/-- Taking the scalar coordinate of `f • constVectorFieldSection n 1` recovers `f`. -/
-@[simp] theorem realFieldCoord_smul_constVectorFieldSection {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) :
-    (f • constVectorFieldSection n (1 : ℝ)).realFieldCoord = f := by
-  ext x; simp [ContMDiffSection.smul_apply]
 
 end ContMDiffSection

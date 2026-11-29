@@ -193,7 +193,7 @@ variable {R A L}
     (d R A L n ω).restrictScalars R = LieModule.Cohomology.d R L A n (ω.restrictScalars R) :=
   restrictScalars_ofCurryLeftSMul _ (curryLeft_d_restrictScalars_smul ω)
 /-- Evaluating the Lie–Rinehart differential `d` agrees with `TauCeti.LieModule.Cohomology.d`. -/
-theorem d_apply_eq_lieModule (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) (v : Fin (n + 1) → L) :
+theorem d_apply_eq_lieModule_d_apply (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) (v : Fin (n + 1) → L) :
     d R A L n ω v = LieModule.Cohomology.d R L A n (ω.restrictScalars R) v := by
   rw [← restrictScalars_apply R, restrictScalars_d]
 /-- Cartan's formula in degree zero: the interior product of `d ω` is the Lie derivative. -/
@@ -210,19 +210,19 @@ theorem d_apply_eq_lieModule (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) (v : Fin 
 /-- The differential of a `0`-cochain evaluates to the anchor action on its value `ω ![]`. -/
 @[simp] theorem d_zero_apply (ω : L [⋀^Fin 0]→ₗ[A] A) (v : Fin 1 → L) :
     d R A L 0 ω v = ⁅v 0, ω ![]⁆ := by
-  rw [d_apply_eq_lieModule, LieModule.Cohomology.d_zero_apply, restrictScalars_apply]
+  rw [d_apply_eq_lieModule_d_apply, LieModule.Cohomology.d_zero_apply, restrictScalars_apply]
 /-- **The Chevalley–Eilenberg formula** for a Lie–Rinehart cochain in positive degree. -/
 theorem d_succ_apply {n : ℕ} (ω : L [⋀^Fin (n + 1)]→ₗ[A] A) (v : Fin (n + 2) → L) :
     d R A L (n + 1) ω v = ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • ⁅v i, ω (i.removeNth v)⁆ +
       ∑ i : Fin (n + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i + j + 1 : ℕ) •
         ω (Matrix.vecCons ⁅v i.castSucc, v j.succ⁆ (j.removeNth (i.castSucc.removeNth v))) := by
-  simpa only [d_apply_eq_lieModule, restrictScalars_apply] using
+  simpa only [d_apply_eq_lieModule_d_apply, restrictScalars_apply] using
     LieModule.Cohomology.d_succ_apply (ω.restrictScalars R) v
 /-- Scalar derivation rule for `d` on `A`-multilinear cochains. -/
 theorem d_smul_apply {n : ℕ} (a : A) (ω : L [⋀^Fin n]→ₗ[A] A) (v : Fin (n + 1) → L) :
     d R A L n (a • ω) v = a * d R A L n ω v +
         ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • (⁅v i, a⁆ * ω (i.removeNth v)) := by
-  simpa only [d_apply_eq_lieModule, restrictScalars_smul, restrictScalars_apply] using
+  simpa only [d_apply_eq_lieModule_d_apply, restrictScalars_smul, restrictScalars_apply] using
     lieModule_d_smul_apply (R := R) a (ω.restrictScalars R) v
 /-- The Lie derivative commutes with the Chevalley–Eilenberg differential `d`. -/
 @[simp] theorem lieDeriv_d (n : ℕ) (x : L) (ω : L [⋀^Fin n]→ₗ[A] A) :
@@ -244,17 +244,18 @@ noncomputable def cochainComplex : CochainComplex (ModuleCat R) ℕ :=
 cochains `L [⋀^Fin n]→ₗ[A] A`. -/
 noncomputable def cochainComplexXIso (n : ℕ) :
     (cochainComplex R A L).X n ≅ ModuleCat.of R (L [⋀^Fin n]→ₗ[A] A) := Iso.refl _
-/-- Under the canonical identifications of terms, the differential of `cochainComplex` is `d`. -/
-@[reassoc] theorem cochainComplex_d (n : ℕ) :
+/-- Under the canonical identifications of terms, the successor differential of `cochainComplex`
+is `d`. -/
+@[reassoc] theorem cochainComplex_d_succ (n : ℕ) :
     (cochainComplex R A L).d n (n + 1) ≫ (cochainComplexXIso R A L (n + 1)).hom =
       (cochainComplexXIso R A L n).hom ≫ ModuleCat.ofHom (d R A L n) := by
   simp [cochainComplex, cochainComplexXIso, CochainComplex.of_d]
 variable {R A L} in
-/-- The differential of `cochainComplex`, evaluated on an element. -/
-theorem cochainComplex_d_apply (n : ℕ) (ω : (cochainComplex R A L).X n) :
+/-- The successor differential of `cochainComplex`, evaluated on an element. -/
+theorem cochainComplex_d_succ_apply (n : ℕ) (ω : (cochainComplex R A L).X n) :
     (cochainComplex R A L).d n (n + 1) ω =
       (cochainComplexXIso R A L (n + 1)).inv (d R A L n ((cochainComplexXIso R A L n).hom ω)) := by
-  rw [(Iso.eq_comp_inv _).mpr (cochainComplex_d R A L n)]
+  rw [(Iso.eq_comp_inv _).mpr (cochainComplex_d_succ R A L n)]
   simp
 /-- The degree-`n` Rinehart cohomology `R`-module of `(R, A, L)`. -/
 noncomputable abbrev cohomology (n : ℕ) : ModuleCat R := (cochainComplex R A L).homology n

@@ -224,6 +224,21 @@ theorem restrictScalars_ofCurryLeftSMul {R A M N : Type*} [CommSemiring R] [Semi
     (hf : ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w) :
     (ofCurryLeftSMul A f hf).restrictScalars R = f := ext fun _ ↦ rfl
 
+/-- An `R`-alternating map in `n + 1` variables lifts uniquely along `restrictScalars R` to an
+`A`-alternating map if and only if it is `A`-homogeneous in its first argument (`curryLeft`). -/
+theorem existsUnique_restrictScalars_eq_iff_curryLeft_smul (A : Type*) {R M N : Type*}
+    [CommSemiring R] [Semiring A] [SMul R A] [AddCommMonoid M] [AddCommMonoid N]
+    [Module R M] [Module A M] [IsScalarTower R A M] [Module R N] [Module A N] [IsScalarTower R A N]
+    {n : ℕ} (f : M [⋀^Fin (n + 1)]→ₗ[R] N) :
+    (∃! F : M [⋀^Fin (n + 1)]→ₗ[A] N, F.restrictScalars R = f) ↔
+      ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w := by
+  refine ⟨?_, fun hf ↦ ⟨ofCurryLeftSMul A f hf, restrictScalars_ofCurryLeftSMul f hf,
+    fun F hF ↦ (restrictScalars_injective R)
+      (hF.trans (restrictScalars_ofCurryLeftSMul f hf).symm)⟩⟩
+  rintro ⟨F, rfl, -⟩ a m w
+  simpa only [curryLeft_apply_apply, restrictScalars_apply, Matrix.vecCons,
+    Fin.update_cons_zero] using F.map_update_smul (Fin.cons m w) 0 a m
+
 end OfCurryLeftSMul
 
 end AlternatingMap

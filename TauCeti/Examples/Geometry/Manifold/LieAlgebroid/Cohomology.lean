@@ -32,11 +32,6 @@ namespace TauCeti.LieAlgebroid
 local notation "VFℝ" => Cₛ^∞⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _)⟯
 local notation "C∞ℝ" => C^∞⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯
 
-private theorem tangent_real_bracket_eq (u v : VFℝ) :
-    (tangent 𝓘(ℝ, ℝ) ℝ).bracket u v = (u.realFieldCoord * lineDerivation ℝ 1 v.realFieldCoord -
-      v.realFieldCoord * lineDerivation ℝ 1 u.realFieldCoord) • constVectorFieldSection ∞ 1 := by
-  ext x; simp [ContMDiffSection.mlieBracket_realField_apply, ContMDiffSection.smul_apply]
-
 /-- The Lie algebroid on `Tℝ` with rescaled anchor `ρ(∂_x) = x ∂_x` and bracket
 `[f ∂_x, g ∂_x] = x (f g' - g f') ∂_x`. -/
 def scaledTangentReal : LieAlgebroid 𝓘(ℝ, ℝ) ℝ (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _) where
@@ -46,7 +41,7 @@ def scaledTangentReal : LieAlgebroid 𝓘(ℝ, ℝ) ℝ (TangentSpace 𝓘(ℝ, 
     (fun _ _ _ ↦ by simp [map_add, smul_add]) (fun c _ _ ↦ by simp [smul_comm c])
   bracket_self _ := by simp [(tangent 𝓘(ℝ, ℝ) ℝ).bracket_self]
   bracket_bracket u v w := by
-    simp only [LinearMap.mk₂_apply, tangent_real_bracket_eq, ← mul_smul,
+    simp only [LinearMap.mk₂_apply, tangent_bracket_real, ← mul_smul,
       ContMDiffSection.realFieldCoord_smul_constVectorFieldSection, ← add_smul, Derivation.leibniz,
       map_sub, smul_eq_mul]; congr 1; ring
   bracket_smul_apply u v f x := by
@@ -70,7 +65,7 @@ theorem scaledTangentReal_extDeriv_zero_apply (f : C∞ℝ) (x : ℝ) :
   rw [scaledTangentReal.extDeriv_zero_apply]
   simp [mvfderiv_eq_fderiv]
 /-- `d_A x` on `scaledTangentReal` evaluates on `∂_x` to `x` and vanishes at `0`. -/
-theorem scaledTangentReal_extDeriv_zero_id (x : ℝ) :
+theorem scaledTangentReal_extDeriv_zero_id_apply (x : ℝ) :
     (scaledTangentReal.extDeriv 0
         (ContMDiffSection.constOfIsEmptyEquiv 𝓘(ℝ, ℝ) ℝ ∞ (TangentSpace 𝓘(ℝ, ℝ)) (Fin 0)
           ContMDiffMap.id)) x ![constVectorFieldSection ∞ (1 : ℝ) x] = x := by

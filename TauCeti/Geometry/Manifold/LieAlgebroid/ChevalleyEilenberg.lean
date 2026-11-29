@@ -227,7 +227,6 @@ private theorem toLieCochain_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ 
 
 /-- `cochainEquiv` followed by `AlternatingMap.restrictScalars` intertwines `A.lieDeriv` with
 the Lie-algebra action `⁅·, ·⁆` on `ℝ`-multilinear Lie-algebra cochains. -/
-@[simp]
 theorem restrictScalars_cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
     (A.cochainEquiv k (A.lieDeriv k a φ)).restrictScalars ℝ =
       ⁅A.sectionsEquiv.symm a, (A.cochainEquiv k φ).restrictScalars ℝ⁆ := by
@@ -325,7 +324,6 @@ def extDeriv (k : ℕ) : Ω[k] →ₗ[ℝ] Ω[k + 1] where
 
 /-- `cochainEquiv` followed by `AlternatingMap.restrictScalars` intertwines `A.extDeriv` with
 the Lie-algebra Chevalley–Eilenberg differential `LieModule.Cohomology.d`. -/
-@[simp]
 theorem restrictScalars_cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
     (A.cochainEquiv (k + 1) (A.extDeriv k φ)).restrictScalars ℝ =
       LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k
@@ -336,7 +334,7 @@ theorem restrictScalars_cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
 private theorem toLieCochain_extDeriv (k : ℕ) (φ : Ω[k]) :
     A.toLieCochain (k + 1) (A.extDeriv k φ) =
       LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k (A.toLieCochain k φ) := by
-  simp [toLieCochain_def]
+  simp [toLieCochain_def, restrictScalars_cochainEquiv_extDeriv]
 
 /-- `A.extDeriv` commutes with degree transport. -/
 theorem extDeriv_cast {k l : ℕ} (h : k = l) (φ : Ω[k]) :
@@ -767,6 +765,7 @@ theorem extDeriv_smul_apply {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (φ : Ω[k]) (x
 
 /-- `A.cochainEquiv` intertwines `A.lieDeriv` with `LieRinehartAlgebra.Cohomology.lieDeriv` on the
 Lie–Rinehart algebra `A.Sections`. -/
+@[simp]
 theorem cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
     A.cochainEquiv k (A.lieDeriv k a φ) =
       LieRinehartAlgebra.Cohomology.lieDeriv ℝ (A.sectionsEquiv.symm a) (A.cochainEquiv k φ) :=
@@ -776,6 +775,7 @@ theorem cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k])
 
 /-- `A.cochainEquiv` intertwines `A.extDeriv` with `LieRinehartAlgebra.Cohomology.d` on the
 Lie–Rinehart algebra `A.Sections`. -/
+@[simp]
 theorem cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
     A.cochainEquiv (k + 1) (A.extDeriv k φ) =
       LieRinehartAlgebra.Cohomology.d ℝ C^∞⟮I, M; ℝ⟯ A.Sections k (A.cochainEquiv k φ) :=
@@ -800,8 +800,8 @@ def lieRinehartCochainComplexIso :
             ((A.cochainEquiv (k + 1)).restrictScalars ℝ).toModuleIso.hom := by
       ext φ : 2
       exact (A.cochainEquiv_extDeriv k φ).symm
-    rw [(Iso.eq_comp_inv _).mpr (LieRinehartAlgebra.Cohomology.cochainComplex_d ℝ C^∞⟮I, M; ℝ⟯
-        A.Sections k),
+    rw [(Iso.eq_comp_inv _).mpr (LieRinehartAlgebra.Cohomology.cochainComplex_d_succ ℝ
+        C^∞⟮I, M; ℝ⟯ A.Sections k),
       (Iso.eq_comp_inv _).mpr (A.cochainComplex_d_succ k)]
     simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm]
 
