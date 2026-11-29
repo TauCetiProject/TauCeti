@@ -117,7 +117,7 @@ homeomorphism.
   étale or an open immersion (Bhatt–Scholze 2017, Lemma 3.4 (ix), (xi)).
 * `AlgebraicGeometry.Scheme.Hom.isPullback_perfection_app`: over an affine open with affine
   preimage, the perfection of a morphism is the spectrum of the induced map on colimit perfections.
-  By `RingHom.IterateColimit.map_surjective_iff` and Mathlib's criterion for closed immersions,
+  By `TauCeti.ColimitPerfection.map_surjective` and Mathlib's criterion for closed immersions,
   `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_perfection` makes the perfection of a closed
   immersion a closed immersion (Bhatt–Scholze 2017, Lemma 3.4 (viii)).
 
@@ -850,13 +850,9 @@ instance isClosedImmersion_perfection [IsClosedImmersion f] :
   refine IsZariskiLocalAtTarget.of_openCover (P := @IsClosedImmersion)
     (Y.perfectionCover p hY) fun U ↦ ?_
   have hs := f.isPullback_perfection_app p hY U (U.property.preimage f)
-  have hsurj : Function.Surjective (ColimitPerfection.map (natCast_app_eq_zero hY U.val)
-      (natCast_app_eq_zero (natCast_eq_zero_of_hom f hY) (f ⁻¹ᵁ U.val)) (f.app U.val).hom) := by
-    rw [ColimitPerfection.map_eq_iterateColimit_map]
-    refine (RingHom.IterateColimit.map_surjective_iff _ _).2 ?_
-    intro y
-    obtain ⟨x, hx⟩ := f.app_surjective U.val U.property y
-    exact ⟨0, x, hx.symm⟩
+  have hsurj := ColimitPerfection.map_surjective (natCast_app_eq_zero hY U.val)
+    (natCast_app_eq_zero (natCast_eq_zero_of_hom f hY) (f ⁻¹ᵁ U.val))
+    (f.app_surjective U.val U.property)
   have hc := IsClosedImmersion.spec_of_surjective (CommRingCat.ofHom _) hsurj
   rw [← hs.flip.isoPullback_hom_snd] at hc
   exact (MorphismProperty.cancel_left_of_respectsIso (@IsClosedImmersion : MorphismProperty Scheme)
