@@ -43,10 +43,11 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
   `log_p max(|κ|, 1) + 1`.
-* `TauCeti.norm_factorial_mul_pow_le`: in an ultrametric normed ring with `‖1‖ = 1` and
-  `(p : K) ≠ 0`, if `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` (for instance `c = π⁻¹` with `π ^ (p - 1) = -p`),
-  then `‖s! c ^ s‖ ≤ ‖p‖⁻¹ ^ (⌊log_p s⌋ + 1)`; consequently `‖s! c ^ s‖ η ^ s → 0` for `|η| < 1`
-  (`TauCeti.tendsto_norm_factorial_mul_pow_mul_pow`).
+* `TauCeti.norm_factorial_mul_pow_le`: for a prime `p`, in an ultrametric normed ring with
+  `‖1‖ = 1` and `(p : K) ≠ 0`, if `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` (for instance, in a normed field,
+  `c = π⁻¹` with `π ^ (p - 1) = -p`), then `‖s! c ^ s‖ ≤ ‖p‖⁻¹ ^ (⌊log_p s⌋ + 1)`; consequently
+  `‖s! c ^ s‖ η ^ s → 0` for `|η| < 1` (`TauCeti.tendsto_norm_factorial_mul_pow_mul_pow`), which
+  also holds when `(p : K) = 0`.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
 
@@ -161,11 +162,11 @@ theorem div_sub_log_le_multiplicity_factorial (p : ℕ) [hp : Fact p.Prime] (n :
   linarith
 
 open Nat in
-/-- **Factorials against powers of a constant of norm `‖p‖^{-1/(p-1)}`.** In a normed ring with
-an ultrametric norm, `‖1‖ = 1` and `(p : K) ≠ 0`, let `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`, for instance
-`c = π⁻¹` with `π ^ (p - 1) = -p` in a field. Then `‖s! c ^ s‖ ≤ ‖p‖⁻¹ ^ (⌊log_p s⌋ + 1)`: by
-Legendre's bound with the number of digits, `v_p(s!)` falls short of `s / (p - 1)` by at most the
-number of base-`p` digits of `s`. -/
+/-- **Factorials against powers of a constant of norm `‖p‖^{-1/(p-1)}`.** Let `p` be a prime and
+`K` a normed ring with an ultrametric norm, `‖1‖ = 1` and `(p : K) ≠ 0`, and let
+`‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`, for instance `c = π⁻¹` with `π ^ (p - 1) = -p` in a normed field. Then
+`‖s! c ^ s‖ ≤ ‖p‖⁻¹ ^ (⌊log_p s⌋ + 1)`: by Legendre's bound with the number of digits, `v_p(s!)`
+falls short of `s / (p - 1)` by at most the number of base-`p` digits of `s`. -/
 theorem norm_factorial_mul_pow_le {K : Type*} [NormedRing K] [NormOneClass K]
     [IsUltrametricDist K] (p : ℕ) [hp : Fact p.Prime] {c : K} (hp0 : (p : K) ≠ 0)
     (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹) (s : ℕ) :
@@ -201,9 +202,11 @@ theorem norm_factorial_mul_pow_le {K : Type*} [NormedRing K] [NormOneClass K]
       ring
 
 open Nat in
-/-- **`s! c ^ s` grows more slowly than any exponential.** Under the hypotheses of
-`TauCeti.norm_factorial_mul_pow_le`, `‖s! c ^ s‖ η ^ s → 0` for every `|η| < 1`, since
-`‖p‖⁻¹ ^ ⌊log_p s⌋` grows at most polynomially in `s`. If `p = 0` in `K`, then `c = 0`. -/
+/-- **`s! c ^ s` grows more slowly than any exponential.** Let `p` be a prime and `K` a normed
+ring with an ultrametric norm and `‖1‖ = 1`, and let `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹`. Then
+`‖s! c ^ s‖ η ^ s → 0` for every `|η| < 1`, since `‖p‖⁻¹ ^ ⌊log_p s⌋` grows at most polynomially
+in `s` (`TauCeti.norm_factorial_mul_pow_le`). Unlike that bound, this needs no `(p : K) ≠ 0`: if
+`p = 0` in `K`, then `c = 0` and the sequence vanishes from `s = 1` on. -/
 theorem tendsto_norm_factorial_mul_pow_mul_pow {K : Type*} [NormedRing K] [NormOneClass K]
     [IsUltrametricDist K] (p : ℕ) [hp : Fact p.Prime] {c : K}
     (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹) {η : ℝ} (hη : |η| < 1) :
