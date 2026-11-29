@@ -13,9 +13,11 @@ import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Topology.Separation.CountableSeparatingOn
 import TauCeti.Topology.MetricSpace.PiNat
+import TauCeti.MeasureTheory.Covering.DisjointCover
+import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
 /-!
-# Integrated fiber cardinality
+# Integrated fiber cardinality and weighted fiber sums
 
 For a continuous map `f : X → Y` from a locally compact, second-countable
 `T₀` space to a Hausdorff measurable space with measurable open sets, the function
@@ -30,6 +32,14 @@ For an arbitrary map `f : X → Y` into a measurable space, with no topology on 
 integrated fiber cardinality is additive over a finite family of sets whose pairwise overlaps
 have null image, provided the individual multiplicities are almost-everywhere measurable.
 This gives additivity of volume under subdivision.
+
+For a weight `w : X → ℝ≥0∞` and a set `s`, the weighted fiber sum
+`y ↦ ∑' x : s ∩ f ⁻¹' {y}, w x` vanishes off `f '' s`
+(`MeasureTheory.support_tsum_fiber_subset_image`) and is additive over disjoint unions
+(`MeasureTheory.tsum_fiber_iUnion`). Two-sided comparisons between its integral and the integral
+of a density, known on every null-measurable subset of an open patch around each point of a
+Lindelöf set, glue to the whole set
+(`MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpen`).
 -/
 
 public section
@@ -228,5 +238,71 @@ theorem Measure.lintegral_toENNReal_encard_fiber_iUnion {ι X Y : Type*} [Fintyp
   rw [iUnion_inter, Set.encard_iUnion_of_finite hp, finsum_eq_sum_of_fintype]
   rw [← ENat.toENNRealRingHom_apply]
   exact _root_.map_sum ENat.toENNRealRingHom _ _
+
+section WeightedFiber
+
+open Function
+
+variable {X Y : Type*}
+
+/-- A weighted fiber sum vanishes off the image of the source set. -/
+theorem support_tsum_fiber_subset_image (f : X → Y) (s : Set X) (w : X → ℝ≥0∞) :
+    Function.support (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) ⊆ f '' s := by
+  intro y hy
+  by_contra hn
+  have he : s ∩ f ⁻¹' {y} = ∅ :=
+    eq_empty_iff_forall_notMem.mpr fun x hx ↦ hn ⟨x, hx.1, hx.2⟩
+  exact hy (by simp [he])
+
+/-- The weighted fiber sum over a disjoint union is the sum of the weighted fiber sums. -/
+theorem tsum_fiber_iUnion {ι : Type*} (f : X → Y) (w : X → ℝ≥0∞) (D : ι → Set X)
+    (hD : Pairwise (Disjoint on D)) (y : Y) :
+    ∑' x : ↥((⋃ i, D i) ∩ f ⁻¹' {y}), w x = ∑' i, ∑' x : ↥(D i ∩ f ⁻¹' {y}), w x := by
+  rw [iUnion_inter]
+  exact tsum_iUnion fun _ _ _ _ h ↦ (hD h).mono inter_subset_left inter_subset_left
+
+/-- **Gluing two-sided comparisons of weighted fiber integrals.** If near every point of a
+null-measurable Lindelöf set `s` the weighted fiber integral of `f` and the integral of `J`
+compare with a factor `k` on every null-measurable subset of `s` inside an open patch, then they
+compare with the same factor on `s`. Almost-everywhere measurability of the weighted fiber sums
+also extends to `s`. -/
+theorem tsum_fiber_comparison_of_forall_mem_exists_isOpen [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSpace Y]
+    {μ : Measure X} {ν : Measure Y} {s : Set X} {f : X → Y} {w J : X → ℝ≥0∞} {k : ℝ≥0∞}
+    (hs : NullMeasurableSet s μ) (hsL : IsLindelof s)
+    (hpatch : ∀ x ∈ s, ∃ P : Set X, IsOpen P ∧ x ∈ P ∧
+      ∀ t ⊆ s ∩ P, NullMeasurableSet t μ →
+        AEMeasurable (fun y ↦ ∑' x : ↥(t ∩ f ⁻¹' {y}), w x) ν ∧
+        (∫⁻ y, ∑' x : ↥(t ∩ f ⁻¹' {y}), w x ∂ν) ≤ k * (∫⁻ z in t, J z ∂μ) ∧
+        (∫⁻ z in t, J z ∂μ) ≤ k * (∫⁻ y, ∑' x : ↥(t ∩ f ⁻¹' {y}), w x ∂ν)) :
+    AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) ν ∧
+    (∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂ν) ≤ k * (∫⁻ z in s, J z ∂μ) ∧
+    (∫⁻ z in s, J z ∂μ) ≤ k * (∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂ν) := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  choose! P hPopen hxP hP using hpatch
+  obtain ⟨D, hDm, hDd, hsD, hDP⟩ := TauCeti.exists_disjoint_measurableSet_cover_of_mem_nhds hne
+    hsL P (fun x hx ↦ (hPopen x hx).mem_nhds (hxP x hx)) fun x hx ↦ (hPopen x hx).measurableSet
+  choose c hc hcD using hDP
+  have hC (n : ℕ) : NullMeasurableSet (s ∩ D n) μ := hs.inter (hDm n).nullMeasurableSet
+  have hCd : Pairwise (Disjoint on fun n ↦ s ∩ D n) :=
+    fun _ _ h ↦ (hDd h).mono inter_subset_right inter_subset_right
+  have hCcover : ⋃ n, s ∩ D n = s := by
+    rw [← inter_iUnion]
+    exact inter_eq_self_of_subset_left hsD
+  have hEach (n : ℕ) :=
+    hP (c n) (hc n) (s ∩ D n) (inter_subset_inter_right s (hcD n)) (hC n)
+  have hN : (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =
+      fun y ↦ ∑' n, ∑' x : ↥((s ∩ D n) ∩ f ⁻¹' {y}), w x := by
+    funext y
+    rw [← tsum_fiber_iUnion f w _ hCd y, hCcover]
+  have hJ : (∫⁻ z in s, J z ∂μ) = ∑' n, ∫⁻ z in s ∩ D n, J z ∂μ := by
+    rw [← lintegral_iUnion₀ hC (fun _ _ h ↦ (hCd h).aedisjoint), hCcover]
+  rw [hN, lintegral_tsum fun n ↦ (hEach n).1, hJ, ← ENNReal.tsum_mul_left,
+    ← ENNReal.tsum_mul_left]
+  exact ⟨AEMeasurable.tsum fun n ↦ (hEach n).1, tsum_le_tsum fun n ↦ (hEach n).2.1,
+    tsum_le_tsum fun n ↦ (hEach n).2.2⟩
+
+end WeightedFiber
 
 end MeasureTheory
