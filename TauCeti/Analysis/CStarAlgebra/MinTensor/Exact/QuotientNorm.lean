@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.Basic
 
 /-!
 # The quotient-norm formulation of exactness
