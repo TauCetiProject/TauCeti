@@ -41,6 +41,10 @@ The source of `P` need not carry a monoid action. -/
 def translateComp (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) : U →ₗ[A] W :=
   f.toLinearMap.comp ((ρ g).comp P)
 
+/-- The translated composite as a composition of bundled linear maps on the source side. -/
+theorem translateComp_def (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) :
+    f.translateComp P g = f.toLinearMap.comp ((ρ g).comp P) := (rfl)
+
 /-- Evaluation of the translated composite. -/
 @[simp] theorem translateComp_apply (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V)
     (g : G) (u : U) : f.translateComp P g u = f (ρ g (P u)) := (rfl)
@@ -48,7 +52,7 @@ def translateComp (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) : U �
 /-- A translate indexed by `g * h` is obtained by acting by `g` on the `h`-translate. -/
 theorem translateComp_mul (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g h : G) :
     f.translateComp P (g * h) = (σ g).comp (f.translateComp P h) := by
-  simp only [translateComp, map_mul, Module.End.mul_eq_comp, LinearMap.comp_assoc,
+  simp only [translateComp_def, map_mul, Module.End.mul_eq_comp, LinearMap.comp_assoc,
     f.isIntertwining_assoc]
 
 /-- The identity translate is just the composite of `f` and `P`. -/
@@ -78,7 +82,7 @@ variable {A G U V W : Type*} [CommSemiring A] [Monoid G]
 /-- Scaling the intertwiner scales the translated composite by the same scalar. -/
 @[simp] theorem translateComp_smul (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g : G) :
     (c • f).translateComp P g = c • f.translateComp P g := by
-  rw [translateComp, toLinearMap_smul, LinearMap.smul_comp, translateComp]
+  rw [translateComp_def, toLinearMap_smul, LinearMap.smul_comp, translateComp_def]
 
 /-- The image of the translated composite after scaling the intertwiner by a unit is the
 translate of the unscaled composite's image. -/
