@@ -22,9 +22,10 @@ or trivial), the image is the convex hull of the images of the fixed points
 which are finitely many values (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_fixedPoints`), so
 the image is a convex polygon. This is the convexity half of the theorem of Atiyah and
 Guillemin–Sternberg for two-dimensional tori; the connectedness of the fibres of `μ` is not proved
-here. For a circle, the image and the fibres were already treated in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree`
-(`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints_of_finrank_eq_one`).
+here. For a symplectic form, that is a closed one, the image and the fibres are treated for tori
+of every dimension in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity`
+(`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints`,
+`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_preimage_singleton`).
 For a compact group `G` of any dimension, the file also proves that the projection of the image of
 `μ` to a plane of `𝔤*` is convex
 (`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_finrank_le_two`).
@@ -36,8 +37,9 @@ level set `{x | ⟨μ x, ξ⟩ = c}` of the component `μ^ξ`. These level sets 
 (`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_setOf_apply_eq`), so the image of `μ` meets
 every line in an interval, hence is convex
 (`TauCeti.convex_range_of_isPreconnected_setOf_apply_eq`). Unlike the local-to-global argument of
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree`, this needs no local normal form at
-points whose isotropy algebra is neither `0` nor `𝔤`, which exist for actions of `T²`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity`, this needs no local normal form at
+points whose isotropy algebra is neither `0` nor `𝔤`, which exist for actions of `T²`, and no
+closedness of `σ`.
 
 The same argument applies to the projection of `μ` to a plane of `𝔤*`, for a group of any
 dimension, commutative or not. For a subspace `s ⊆ 𝔤` of dimension at most two, the components of
