@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 public import TauCeti.Geometry.Manifold.DeRham.Circle
 public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Obstruction
 
 /-!
 # The period of the angular form on the standard loop of the circle
@@ -26,6 +27,13 @@ singular homology is not trivial. By compatibility of periods
 inclusion of smooth singular chains into continuous singular chains induces a nonzero map on
 `H₁(S¹; ℤ)` (`TauCeti.homologyMap_smoothSingularSubcomplex_ι_circle_int_ne_zero`).
 
+Together with `TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Obstruction`, this shows that for
+integral singular chains (`ModuleCat.of ℤ ℤ`), the point-retract candidate `r_* ≫ s ≫ j_*`
+factoring through `PUnit` cannot serve as either a left or right homotopy inverse of the
+smooth-chain inclusion on `Circle` without the homotopy `j ∘ r ~ id`
+(`TauCeti.isEmpty_homotopy_pointTransferCandidate_hom_inv_circle`,
+`TauCeti.isEmpty_homotopy_pointTransferCandidate_inv_hom_circle`).
+
 ## Main definitions
 
 * `TauCeti.circleLoopSimplex`, `TauCeti.circleLoopClass`: the standard loop of the circle as a
@@ -38,6 +46,10 @@ inclusion of smooth singular chains into continuous singular chains induces a no
   period of `dθ` on the standard loop of the circle is `2π`.
 * `TauCeti.homologyMap_smoothSingularSubcomplex_ι_circle_int_ne_zero`: the inclusion of smooth
   singular chains into continuous singular chains is nonzero on `H₁(S¹; ℤ)`.
+* `TauCeti.isEmpty_homotopy_pointTransferCandidate_hom_inv_circle`,
+  `TauCeti.isEmpty_homotopy_pointTransferCandidate_inv_hom_circle`: for integral singular chains
+  (`ModuleCat.of ℤ ℤ`), no chain map on `PUnit` makes `pointTransferCandidate` a left or right
+  homotopy inverse of the smooth-chain inclusion on `Circle`.
 -/
 
 public section
@@ -124,5 +136,34 @@ theorem homologyMap_smoothSingularSubcomplex_ι_circle_int_ne_zero :
     ← deRhamCohomology.smoothHomologyPeriod_mk,
     deRhamCohomology.smoothHomologyPeriod_mk_circleAngularClosedForm_circleLoopClass] at hper
   linarith [Real.pi_pos]
+
+/-- **Failure of `r_* ≫ s ≫ j_*` without `j ∘ r ~ id_M` on `Circle` with `ℤ` coefficients (left
+inverse).** For integral singular chains (`ModuleCat.of ℤ ℤ`), on `Circle`, for any point `c` and
+any chain map `s` on `PUnit`, the point-retract candidate `r_* ≫ s ≫ j_*` is not a left chain
+homotopy inverse of the smooth-chain inclusion. -/
+theorem isEmpty_homotopy_pointTransferCandidate_hom_inv_circle (c : Circle)
+    (s : ((TopCat.toSSet.obj (TopCat.of PUnit.{1})).chainComplex (ModuleCat.of ℤ ℤ)) ⟶
+      ((smoothSingularSubcomplex 𝓘(ℝ, PUnit.{1}) PUnit.{1} : SSet).chainComplex
+        (ModuleCat.of ℤ ℤ))) :
+    IsEmpty (Homotopy
+      (SSet.chainComplexMap (smoothSingularSubcomplex (𝓡 1) Circle).ι (ModuleCat.of ℤ ℤ) ≫
+        pointTransferCandidate (I := 𝓡 1) c (ModuleCat.of ℤ ℤ) s) (𝟙 _)) :=
+  isEmpty_homotopy_pointTransferCandidate_hom_inv c (ModuleCat.of ℤ ℤ) s one_ne_zero fun hZ ↦
+    homologyMap_smoothSingularSubcomplex_ι_circle_int_ne_zero (hZ.eq_of_src _ _)
+
+/-- **Failure of `r_* ≫ s ≫ j_*` without `j ∘ r ~ id_M` on `Circle` with `ℤ` coefficients (right
+inverse).** For integral singular chains (`ModuleCat.of ℤ ℤ`), on `Circle`, for any point `c` and
+any chain map `s` on `PUnit`, the point-retract candidate `r_* ≫ s ≫ j_*` is not a right chain
+homotopy inverse of the smooth-chain inclusion. -/
+theorem isEmpty_homotopy_pointTransferCandidate_inv_hom_circle (c : Circle)
+    (s : ((TopCat.toSSet.obj (TopCat.of PUnit.{1})).chainComplex (ModuleCat.of ℤ ℤ)) ⟶
+      ((smoothSingularSubcomplex 𝓘(ℝ, PUnit.{1}) PUnit.{1} : SSet).chainComplex
+        (ModuleCat.of ℤ ℤ))) :
+    IsEmpty (Homotopy
+      (pointTransferCandidate (I := 𝓡 1) c (ModuleCat.of ℤ ℤ) s ≫
+        SSet.chainComplexMap (smoothSingularSubcomplex (𝓡 1) Circle).ι (ModuleCat.of ℤ ℤ))
+      (𝟙 _)) :=
+  isEmpty_homotopy_pointTransferCandidate_inv_hom c (ModuleCat.of ℤ ℤ) s one_ne_zero fun hZ ↦
+    homologyMap_smoothSingularSubcomplex_ι_circle_int_ne_zero (hZ.eq_of_tgt _ _)
 
 end TauCeti

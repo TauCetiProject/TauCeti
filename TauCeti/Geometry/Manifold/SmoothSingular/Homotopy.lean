@@ -14,6 +14,8 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Basic
 public import TauCeti.Topology.Homotopy.RealProd
 
 import Mathlib.CategoryTheory.MorphismProperty.Retract
+import TauCeti.Algebra.Homology.Homotopy
+import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
 
 /-!
 # Homotopy invariance of smooth singular homology
@@ -32,9 +34,11 @@ Thus `H.toSSet` restricts to a simplicial homotopy between the maps of smooth si
 induced by `f` and `g` (`TauCeti.smoothSingularSubcomplexHomotopy`). Mathlib's homotopy invariance
 of simplicial homology (`SSet.Homotopy.chainComplexMap`) turns it into a chain homotopy of smooth
 singular chain complexes, the smooth prism operator (`TauCeti.smoothSingularChainHomotopy`, and
-directly from `F` as `ContMDiff.smoothSingularChainHomotopyOfRealProd`), so smoothly homotopic
-maps induce the same maps on smooth singular homology, with coefficients in any object of a
-preadditive category with coproducts (`TauCeti.homologyMap_smoothSingularSubcomplexMap_eq`,
+directly from `F` as `ContMDiff.smoothSingularChainHomotopyOfRealProd`), requiring only a
+preadditive coefficient category with coproducts (`[Preadditive C]`, `[HasCoproducts.{u} C]`).
+Assuming in addition a coefficient category with homology (`[CategoryWithHomology C]`), smoothly
+homotopic maps induce the same maps on smooth singular homology
+(`TauCeti.homologyMap_smoothSingularSubcomplexMap_eq`,
 `TauCeti.homologyMap_smoothSingularSubcomplexMap_eq_of_contMDiff`). The homotopy of smooth
 subcomplexes is the restriction of the homotopy of singular simplicial sets
 (`TauCeti.smoothSingularSubcomplexHomotopy_h_ι`).
@@ -46,22 +50,24 @@ outside `[0, 1]` off the simplex.
 
 The comparison of smooth with singular chains passes to smooth homotopy retracts. Let
 `f : M → N` and `g : N → M` be smooth maps such that a smooth map `F : ℝ × M → M` joins
-`F (0, ·) = id` to `F (1, ·) = g ∘ f`. Smooth and singular homology are both homotopy invariant, so
-in every degree `f` and `g` exhibit the comparison map of `M` as a retract, in the arrow category,
-of that of `N`. A retract of an isomorphism is an isomorphism, so if the comparison is a
-quasi-isomorphism for `N` then it is one for `M`
+`F (0, ·) = id` to `F (1, ·) = g ∘ f`. Assuming `[CategoryWithHomology C]`, smooth and singular
+homology are both homotopy invariant, so in every degree `f` and `g` exhibit the comparison map of
+`M` as a retract, in the arrow category, of that of `N`. A retract of an isomorphism is an
+isomorphism, so if the comparison is a quasi-isomorphism for `N` then it is one for `M`
 (`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_homotopy`). This needs no
 inverse of `f`, only a smooth homotopy from the identity to `g ∘ f`; for mutually inverse smooth
 maps, take the constant homotopy `Prod.snd`.
 
-On a subsingleton manifold, the inclusion of smooth singular chains is an isomorphism and hence a
-chain homotopy equivalence (`ModelWithCorners.smoothSingularChainHomotopyEquivOfSubsingleton`) and a
-quasi-isomorphism (`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_subsingleton`).
 On a smoothly contractible manifold `M` with a smooth contraction `F : ℝ × M → M` from the identity
-to a constant map `c`, the inclusion is likewise a chain homotopy equivalence with inverse induced
-by collapsing `M` to `c` (`TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`,
-`TauCeti.ι_smoothSingularChainHomotopyEquivOfContMDiff_inv_f_zero`), and hence a
-quasi-isomorphism (`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`).
+to a constant map `c`, the inclusion is likewise a chain homotopy equivalence (requiring only
+`[Preadditive C] [HasCoproducts.{u} C]`) with inverse induced by collapsing `M` to `c`
+(`TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`,
+`TauCeti.ι_smoothSingularChainHomotopyEquivOfContMDiff_inv_f_zero`), and hence a quasi-isomorphism
+under `[CategoryWithHomology C]`
+(`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`). Under
+`[CategoryWithHomology C]`, the inverse homology comparison isomorphism is natural with respect to
+smooth maps for any comparison chain homotopy equivalences whose forward maps are the subcomplex
+inclusions (`ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular`).
 
 Homotopy invariance is an input of the comparison of smooth with continuous singular homology by a
 Mayer–Vietoris induction; positive-degree smooth homology vanishing and the empty and star-convex
@@ -76,19 +82,20 @@ open-set applications are in `TauCeti.Geometry.Manifold.SmoothSingular.Contracti
   directly from a jointly smooth map `F : ℝ × M → N` with prescribed endpoint slices
   `F (0, ·) = f` and `F (1, ·) = g`.
 * `TauCeti.homologyMap_smoothSingularSubcomplexMap_eq`,
-  `TauCeti.homologyMap_smoothSingularSubcomplexMap_eq_of_contMDiff`: smoothly homotopic maps induce
-  the same map on smooth singular homology.
-* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_homotopy`: the inclusion of
-  smooth singular chains into singular chains stays a quasi-isomorphism on smooth homotopy
-  retracts.
+  `TauCeti.homologyMap_smoothSingularSubcomplexMap_eq_of_contMDiff`: under
+  `[CategoryWithHomology C]`, smoothly homotopic maps induce the same map on smooth singular
+  homology.
+* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_homotopy`: under
+  `[CategoryWithHomology C]`, the inclusion of smooth singular chains into singular chains stays a
+  quasi-isomorphism on smooth homotopy retracts.
 * `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`,
   `TauCeti.ι_smoothSingularChainHomotopyEquivOfContMDiff_inv_f_zero`,
   `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`: chain homotopy
-  equivalence, `0`-simplex inverse evaluation, and quasi-isomorphism for a smoothly contractible
-  charted space.
-* `ModelWithCorners.smoothSingularChainHomotopyEquivOfSubsingleton`,
-  `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_subsingleton`: chain homotopy
-  equivalence and quasi-isomorphism on a subsingleton manifold.
+  equivalence, `0`-simplex inverse evaluation, and (under `[CategoryWithHomology C]`)
+  quasi-isomorphism for a smoothly contractible charted space.
+* `ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular`: under
+  `[CategoryWithHomology C]`, naturality of the inverse comparison homology isomorphism along
+  smooth maps.
 
 ## References
 
@@ -311,20 +318,12 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_homotopy {f : M 
 
 end Retract
 
-/-! ### Chain homotopy equivalence for subsingleton and smoothly contractible spaces -/
+/-! ### Chain homotopy equivalence for smoothly contractible spaces -/
 
 section Contractible
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- On a subsingleton charted space, the inclusion of smooth singular chains into singular chains
-is a quasi-isomorphism. -/
-instance quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_subsingleton [Subsingleton M]
-    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C]
-    [CategoryWithHomology C] (R : C) :
-    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) :=
-  inferInstance
 
 private def homotopy_ι_comp_constToSmoothSingularSubcomplex
     {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
@@ -423,42 +422,40 @@ end Contractible
 
 end TauCeti
 
-/-! ### Subsingleton equivalence -/
+/-! ### Naturality of the inverse homology comparison isomorphism -/
 
-section Subsingleton
+section Naturality
 
 open TauCeti
 
-namespace ModelWithCorners
+namespace ContMDiff
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  (I : ModelWithCorners ℝ E H) (P : Type u) [TopologicalSpace P] [ChartedSpace H P]
+  {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} {N : Type u} [TopologicalSpace N] [ChartedSpace H' N]
   {C : Type*} [Category* C] [Preadditive C] [HasCoproducts.{u} C]
 
-/-- On a subsingleton manifold `P`, the inclusion of smooth singular chains into continuous
-singular chains is an isomorphism of chain complexes, hence a chain homotopy equivalence. -/
-def smoothSingularChainHomotopyEquivOfSubsingleton [Subsingleton P] (R : C) :
-    HomotopyEquiv ((smoothSingularSubcomplex I P : SSet).chainComplex R)
-      ((TopCat.toSSet.obj (TopCat.of P)).chainComplex R) :=
-  HomotopyEquiv.ofIso (((SSet.chainComplexFunctor C).obj R).mapIso
-    (asIso (smoothSingularSubcomplex I P).ι))
+/-- **Naturality of the inverse homology comparison isomorphism.** Pushing continuous singular
+homology forward along a smooth map `f : M → N` and then applying the inverse comparison
+isomorphism on `N` agrees with applying the inverse comparison isomorphism on `M` and pushing
+smooth singular homology forward along `f`, for any two chain homotopy equivalences whose forward
+maps are the subcomplex inclusions. -/
+@[reassoc]
+theorem homologyMap_comp_toHomologyIso_inv_smoothSingular [CategoryWithHomology C]
+    {f : M → N} (hf : ContMDiff I J ∞ f) (R : C)
+    (eM : HomotopyEquiv ((smoothSingularSubcomplex I M : SSet).chainComplex R)
+      ((TopCat.toSSet.obj (TopCat.of M)).chainComplex R))
+    (heM : eM.hom = SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R)
+    (eN : HomotopyEquiv ((smoothSingularSubcomplex J N : SSet).chainComplex R)
+      ((TopCat.toSSet.obj (TopCat.of N)).chainComplex R))
+    (heN : eN.hom = SSet.chainComplexMap (smoothSingularSubcomplex J N).ι R) (n : ℕ) :
+    SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom ⟨f, hf.continuous⟩)) R n ≫
+        (eN.toHomologyIso n).inv =
+      (eM.toHomologyIso n).inv ≫ SSet.homologyMap (smoothSingularSubcomplexMap f hf) R n :=
+  eM.homologyMap_comp_toHomologyIso_inv eN
+    (.ofEq (by rw [heM, heN, chainComplexMap_smoothSingularSubcomplexMap_ι hf R])) n
 
-/-- The forward map of `smoothSingularChainHomotopyEquivOfSubsingleton` is the inclusion of smooth
-singular chains into continuous singular chains on `P`. -/
-@[simp]
-theorem smoothSingularChainHomotopyEquivOfSubsingleton_hom [Subsingleton P] (R : C) :
-    (I.smoothSingularChainHomotopyEquivOfSubsingleton P R).hom =
-      SSet.chainComplexMap (smoothSingularSubcomplex I P).ι R := by
-  simp [smoothSingularChainHomotopyEquivOfSubsingleton, HomotopyEquiv.ofIso]
+end ContMDiff
 
-/-- The inverse map of `smoothSingularChainHomotopyEquivOfSubsingleton` is the chain map induced by
-`inv (smoothSingularSubcomplex I P).ι`. -/
-@[simp]
-theorem smoothSingularChainHomotopyEquivOfSubsingleton_inv [Subsingleton P] (R : C) :
-    (I.smoothSingularChainHomotopyEquivOfSubsingleton P R).inv =
-      SSet.chainComplexMap (inv (smoothSingularSubcomplex I P).ι) R := by
-  simp [smoothSingularChainHomotopyEquivOfSubsingleton, HomotopyEquiv.ofIso]
-
-end ModelWithCorners
-
-end Subsingleton
+end Naturality

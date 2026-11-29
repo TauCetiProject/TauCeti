@@ -167,8 +167,9 @@ theorem coe_halfLineInwardTranslation (x : EuclideanHalfSpace 1) :
 theorem contMDiff_halfLineInwardTranslation :
     ContMDiff (𝓡∂ 1) 𝓘(ℝ, ℝ) ∞ halfLineInwardTranslation := by
   rw [← ContMDiff.subtypeVal_comp_iff]
-  exact (contDiff_id.add contDiff_const).contMDiff.comp
-    TauCeti.EuclideanHalfSpace.contMDiff_val_zero
+  exact ((contDiff_id.add contDiff_const).contMDiff.comp
+    TauCeti.EuclideanHalfSpace.contMDiff_val_zero).congr fun x ↦
+      (coe_halfLineInwardTranslation x).symm
 
 end EuclideanHalfSpace
 

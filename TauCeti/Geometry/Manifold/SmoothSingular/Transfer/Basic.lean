@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.SmoothSingular.Homotopy
 
 import TauCeti.Algebra.Homology.Homotopy
+import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
 
 /-!
@@ -24,38 +25,48 @@ When `j ∘ r` is joined to `id_M` by a jointly smooth map `Φ : ℝ × M → M`
 and `Φ (1, x) = x`, the smooth prism operator (`ContMDiff.smoothSingularChainHomotopyOfRealProd`)
 and the topological prism of `TauCeti.homotopyOfRealProd` supply both homotopy witnesses, yielding
 `ContMDiff.smoothSingularChainHomotopyEquivOfRetract`. Subtracting the stationary prism ensures
-that on the identity retract (`j = id`, `r = id`, stationary homotopy) both transferred inverse
-homotopies agree componentwise with `eN`. No homotopy between `r ∘ j` and `id_N` is used: `N` need
-only dominate `M`, as happens when `N` is the boundaryless interior of a manifold with boundary or
-corners deformed inward along an inward semiflow.
+that on the identity retract (`j = id`, `r = id`) both transferred inverse homotopies agree
+componentwise with `eN` once the input homotopies are trivial (`∀ p q, hsm.hom p q = 0` and
+`∀ q, htop q = q.2` for `smoothSingularChainHomotopyEquivOfHomotopyRetract`, or the stationary
+homotopy `Φ (t, x) = x` for `smoothSingularChainHomotopyEquivOfRetract`). No homotopy between
+`r ∘ j` and `id_N` is used: `N` need only dominate `M`, as happens when `N` is the boundaryless
+interior of a manifold with boundary or corners deformed inward along an inward semiflow.
 
 Because any two homotopy inverses of the same chain map are chain homotopic
 (`HomotopyEquiv.homotopyInv`) and induce the same homology isomorphism
 (`HomotopyEquiv.toHomologyIso_eq_of_homotopy`), the transferred homotopy inverse is independent up
 to chain homotopy of the auxiliary manifold `N`, the maps `j` and `r`, the homotopies, and the
 inverse `eN.inv`, and the resulting homology isomorphism is natural with respect to smooth maps
-(`ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular`).
+(`ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular` in
+`TauCeti.Geometry.Manifold.SmoothSingular.Homotopy`).
 
-Dual cochain transfer is in `TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Cochain`, concrete
+Dual cochain transfer is obtained by applying `HomotopyEquiv.linearYonedaFunctorMap`, concrete
 inward-domination transfer on the closed half-line `[0, ∞)` is in
 `TauCeti.Geometry.Manifold.SmoothSingular.Transfer.HalfLine`, and the obstruction showing that
-without `j ∘ r ~ id_M` the transferred-inverse formula `r_* ≫ s ≫ j_*` can fail (witnessed for
-`N = PUnit` on `Circle`) is in `TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Obstruction`.
+without `j ∘ r ~ id_M` the transferred-inverse formula `r_* ≫ s ≫ j_*` can fail is in
+`TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Obstruction`.
 
 ## Main definitions and results
 
 * `ContMDiff.smoothSingularChainHomotopyEquivOfHomotopyRetract`: core transfer of a
   smooth-to-singular chain homotopy equivalence from `N` to `M` along `j : N → M` and `r : M → N`
   from independent smooth-chain and topological domination homotopies.
+* `ContMDiff.smoothSingularChainHomotopyEquivOfHomotopyRetract_homotopyHomInvId_hom`,
+  `ContMDiff.smoothSingularChainHomotopyEquivOfHomotopyRetract_homotopyInvHomId_hom`: component
+  equations for both inverse homotopies of `smoothSingularChainHomotopyEquivOfHomotopyRetract`.
 * `ContMDiff.smoothSingularChainHomotopyEquivOfRetract`: specialization when the domination homotopy
   is given by a jointly smooth map `Φ : ℝ × M → M` from `j ∘ r` to `id_M`.
+* `ContMDiff.smoothSingularChainHomotopyEquivOfRetract_homotopyHomInvId_hom`,
+  `ContMDiff.smoothSingularChainHomotopyEquivOfRetract_homotopyInvHomId_hom`: component
+  equations for both inverse homotopies of `smoothSingularChainHomotopyEquivOfRetract`.
 * `ContMDiff.smoothSingularChainHomotopyEquivOfHomotopyRetract_id_homotopyHomInvId_hom`,
-  `ContMDiff.smoothSingularChainHomotopyEquivOfHomotopyRetract_id_homotopyInvHomId_hom`,
-  `ContMDiff.smoothSingularChainHomotopyEquivOfRetract_id_homotopyHomInvId_hom`,
+  `ContMDiff.smoothSingularChainHomotopyEquivOfHomotopyRetract_id_homotopyInvHomId_hom`: on the
+  identity retract, both transferred inverse homotopies reduce componentwise to those of `eN` under
+  `∀ p q, hsm.hom p q = 0` and `∀ q, htop q = q.2`, respectively.
+* `ContMDiff.smoothSingularChainHomotopyEquivOfRetract_id_homotopyHomInvId_hom`,
   `ContMDiff.smoothSingularChainHomotopyEquivOfRetract_id_homotopyInvHomId_hom`: on the identity
-  retract, both transferred inverse homotopies reduce componentwise to those of `eN`.
-* `ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular`: naturality of the inverse
-  comparison homology isomorphism along smooth maps.
+  retract with the stationary homotopy `Φ (t, x) = x`, both transferred inverse homotopies reduce
+  componentwise to those of `eN`.
 
 ## References
 
@@ -87,25 +98,16 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 private def stationaryTopHomotopy (M : Type u) [TopologicalSpace M] :
     TopCat.Homotopy (𝟙 (TopCat.of M)) (𝟙 (TopCat.of M)) :=
-  ContinuousMap.Homotopy.refl (ContinuousMap.id M)
-
-private theorem topCatHomotopy_toSSet_chainComplexMap_hom_eq (R : C) {X : TopCat.{u}}
-    {f₁ f₂ g : X ⟶ X} (hf : f₁ = f₂) (H₁ : TopCat.Homotopy f₁ g) (H₂ : TopCat.Homotopy f₂ g)
-    (hH : ∀ p, H₁ p = H₂ p) :
-    (H₁.toSSet.chainComplexMap R).hom = (H₂.toSSet.chainComplexMap R).hom := by
-  subst hf
-  have h : H₁ = H₂ := by
-    ext p
-    exact hH p
-  subst h
-  rfl
+  ContinuousMap.Homotopy.refl (TopCat.Hom.hom (𝟙 (TopCat.of M)))
 
 /-- **Core transfer of smooth-chain homotopy equivalences along a domination.** Given smooth maps
 `j : N → M` and `r : M → N`, a smooth-chain homotopy `hsm : r_* ≫ j_* ~ 𝟙`, and a topological
 homotopy `htop : j ∘ r ~ 𝟙`, any chain homotopy equivalence `eN` from smooth to continuous singular
 chains on `N` whose forward map is the subcomplex inclusion transfers to `M` with forward map the
 subcomplex inclusion and inverse `r_* ≫ eN.inv ≫ j_*`. The topological prism witness is normalized
-by subtracting the stationary prism so that the identity retract recovers `eN` componentwise. -/
+by subtracting the stationary prism so that on the identity retract a pointwise stationary `htop`
+(`∀ q, htop q = q.2`) recovers `eN.homotopyInvHomId` componentwise, while vanishing components
+`∀ p q, hsm.hom p q = 0` recover `eN.homotopyHomInvId` componentwise. -/
 def smoothSingularChainHomotopyEquivOfHomotopyRetract {j : N → M} (hj : ContMDiff J I ∞ j)
     {r : M → N} (hr : ContMDiff I J ∞ r) (R : C)
     (hsm : Homotopy
@@ -165,6 +167,52 @@ theorem smoothSingularChainHomotopyEquivOfHomotopyRetract_inv {j : N → M}
         eN.inv ≫ SSet.chainComplexMap (smoothSingularSubcomplexMap j hj) R :=
   HomotopyEquiv.ofHomotopyRetract_inv _ _ _ _ _ _
 
+/-- Components of the `hom ≫ inv ~ 𝟙` homotopy of
+`smoothSingularChainHomotopyEquivOfHomotopyRetract`. -/
+@[simp]
+theorem smoothSingularChainHomotopyEquivOfHomotopyRetract_homotopyHomInvId_hom {j : N → M}
+    (hj : ContMDiff J I ∞ j) {r : M → N} (hr : ContMDiff I J ∞ r) (R : C)
+    (hsm : Homotopy
+      (SSet.chainComplexMap (smoothSingularSubcomplexMap r hr) R ≫
+        SSet.chainComplexMap (smoothSingularSubcomplexMap j hj) R) (𝟙 _))
+    (htop : TopCat.Homotopy
+      (TopCat.ofHom ⟨r, hr.continuous⟩ ≫ TopCat.ofHom ⟨j, hj.continuous⟩) (𝟙 (TopCat.of M)))
+    (eN : HomotopyEquiv ((smoothSingularSubcomplex J N : SSet).chainComplex R)
+      ((TopCat.toSSet.obj (TopCat.of N)).chainComplex R))
+    (heN : eN.hom = SSet.chainComplexMap (smoothSingularSubcomplex J N).ι R) (p q : ℕ) :
+    (hj.smoothSingularChainHomotopyEquivOfHomotopyRetract hr R hsm htop eN heN).homotopyHomInvId.hom
+        p q =
+      (SSet.chainComplexMap (smoothSingularSubcomplexMap r hr) R).f p ≫
+          eN.homotopyHomInvId.hom p q ≫
+          (SSet.chainComplexMap (smoothSingularSubcomplexMap j hj) R).f q +
+        hsm.hom p q := by
+  simp [smoothSingularChainHomotopyEquivOfHomotopyRetract]
+
+/-- Components of the `inv ≫ hom ~ 𝟙` homotopy of
+`smoothSingularChainHomotopyEquivOfHomotopyRetract`, including the subtracted stationary
+topological prism. -/
+@[simp]
+theorem smoothSingularChainHomotopyEquivOfHomotopyRetract_homotopyInvHomId_hom {j : N → M}
+    (hj : ContMDiff J I ∞ j) {r : M → N} (hr : ContMDiff I J ∞ r) (R : C)
+    (hsm : Homotopy
+      (SSet.chainComplexMap (smoothSingularSubcomplexMap r hr) R ≫
+        SSet.chainComplexMap (smoothSingularSubcomplexMap j hj) R) (𝟙 _))
+    (htop : TopCat.Homotopy
+      (TopCat.ofHom ⟨r, hr.continuous⟩ ≫ TopCat.ofHom ⟨j, hj.continuous⟩) (𝟙 (TopCat.of M)))
+    (eN : HomotopyEquiv ((smoothSingularSubcomplex J N : SSet).chainComplex R)
+      ((TopCat.toSSet.obj (TopCat.of N)).chainComplex R))
+    (heN : eN.hom = SSet.chainComplexMap (smoothSingularSubcomplex J N).ι R) (p q : ℕ) :
+    (hj.smoothSingularChainHomotopyEquivOfHomotopyRetract hr R hsm htop eN heN).homotopyInvHomId.hom
+        p q =
+      (SSet.chainComplexMap (TopCat.toSSet.map (TopCat.ofHom ⟨r, hr.continuous⟩)) R).f p ≫
+          eN.homotopyInvHomId.hom p q ≫
+          (SSet.chainComplexMap (TopCat.toSSet.map (TopCat.ofHom ⟨j, hj.continuous⟩)) R).f q +
+        ((htop.toSSet.chainComplexMap R).hom p q -
+          ((TopCat.Homotopy.toSSet
+            (ContinuousMap.Homotopy.refl (TopCat.Hom.hom (𝟙 (TopCat.of M))))).chainComplexMap
+            R).hom p q) := by
+  simp [smoothSingularChainHomotopyEquivOfHomotopyRetract, stationaryTopHomotopy, sub_eq_add_neg]
+
 /-- On the identity retract (`j = id`, `r = id`), if `hsm` has zero homotopy components, the
 `hom ≫ inv ~ 𝟙` homotopy of `smoothSingularChainHomotopyEquivOfHomotopyRetract` agrees
 componentwise with `eN.homotopyHomInvId`. -/
@@ -182,7 +230,7 @@ theorem smoothSingularChainHomotopyEquivOfHomotopyRetract_id_homotopyHomInvId_ho
     (hj.smoothSingularChainHomotopyEquivOfHomotopyRetract hr R hsm htop eN heN).homotopyHomInvId.hom
         p q =
       eN.homotopyHomInvId.hom p q := by
-  simp [smoothSingularChainHomotopyEquivOfHomotopyRetract, smoothSingularSubcomplexMap_id, hhsm]
+  simp [smoothSingularSubcomplexMap_id, hhsm]
 
 /-- On the identity retract (`j = id`, `r = id`), if `htop` is pointwise stationary
 (`htop q = q.2`), the `inv ≫ hom ~ 𝟙` homotopy of
@@ -202,15 +250,13 @@ theorem smoothSingularChainHomotopyEquivOfHomotopyRetract_id_homotopyInvHomId_ho
     (hj.smoothSingularChainHomotopyEquivOfHomotopyRetract hr R hsm htop eN heN).homotopyInvHomId.hom
         p q =
       eN.homotopyInvHomId.hom p q := by
-  have htop_id : TopCat.ofHom ⟨id, hr.continuous⟩ = 𝟙 (TopCat.of M) := by
-    ext
-    rfl
+  have hr_id : TopCat.ofHom ⟨id, hr.continuous⟩ = 𝟙 (TopCat.of M) := rfl
   have hid : TopCat.ofHom ⟨id, hr.continuous⟩ ≫ TopCat.ofHom ⟨id, hj.continuous⟩ =
-      𝟙 (TopCat.of M) := by
-    rw [htop_id, Category.id_comp]
-  have hhom := topCatHomotopy_toSSet_chainComplexMap_hom_eq R hid htop
+      𝟙 (TopCat.of M) :=
+    Category.id_comp _
+  have hhom := TopCat.Homotopy.toSSet_chainComplexMap_hom_eq R hid rfl htop
     (stationaryTopHomotopy M) hhtop
-  simp [smoothSingularChainHomotopyEquivOfHomotopyRetract, htop_id, hhom]
+  simp [hr_id, hhom, stationaryTopHomotopy]
 
 private def homotopySmoothDomination {j : N → M} (hj : ContMDiff J I ∞ j)
     {r : M → N} (hr : ContMDiff I J ∞ r) {Φ : ℝ × M → M}
@@ -288,6 +334,51 @@ theorem smoothSingularChainHomotopyEquivOfRetract_inv {j : N → M} (hj : ContMD
         eN.inv ≫ SSet.chainComplexMap (smoothSingularSubcomplexMap j hj) R :=
   smoothSingularChainHomotopyEquivOfHomotopyRetract_inv hj hr R _ _ eN heN
 
+/-- Components of the `hom ≫ inv ~ 𝟙` homotopy of `smoothSingularChainHomotopyEquivOfRetract`,
+including the subtracted stationary smooth prism. -/
+@[simp]
+theorem smoothSingularChainHomotopyEquivOfRetract_homotopyHomInvId_hom {j : N → M}
+    (hj : ContMDiff J I ∞ j) {r : M → N} (hr : ContMDiff I J ∞ r) {Φ : ℝ × M → M}
+    (hΦ : ContMDiff (𝓘(ℝ).prod I) I ∞ Φ)
+    (hΦ₀ : ∀ x, Φ (0, x) = j (r x)) (hΦ₁ : ∀ x, Φ (1, x) = x) (R : C)
+    (eN : HomotopyEquiv ((smoothSingularSubcomplex J N : SSet).chainComplex R)
+      ((TopCat.toSSet.obj (TopCat.of N)).chainComplex R))
+    (heN : eN.hom = SSet.chainComplexMap (smoothSingularSubcomplex J N).ι R) (p q : ℕ) :
+    (hj.smoothSingularChainHomotopyEquivOfRetract hr hΦ hΦ₀ hΦ₁ R eN heN).homotopyHomInvId.hom p q =
+      (SSet.chainComplexMap (smoothSingularSubcomplexMap r hr) R).f p ≫
+          eN.homotopyHomInvId.hom p q ≫
+          (SSet.chainComplexMap (smoothSingularSubcomplexMap j hj) R).f q +
+        ((hΦ.smoothSingularChainHomotopyOfRealProd (f := j ∘ r) (g := id) hΦ₀ hΦ₁ R).hom p q -
+          ((contMDiff_snd (I := 𝓘(ℝ)) (J := I) (M := ℝ)
+            (N := M)).smoothSingularChainHomotopyOfRealProd
+              (f := id) (g := id) (fun _ ↦ rfl) (fun _ ↦ rfl) R).hom p q) := by
+  simp [smoothSingularChainHomotopyEquivOfRetract, homotopySmoothDomination, sub_eq_add_neg]
+
+/-- Components of the `inv ≫ hom ~ 𝟙` homotopy of `smoothSingularChainHomotopyEquivOfRetract`,
+including the subtracted stationary topological prism. -/
+@[simp]
+theorem smoothSingularChainHomotopyEquivOfRetract_homotopyInvHomId_hom {j : N → M}
+    (hj : ContMDiff J I ∞ j) {r : M → N} (hr : ContMDiff I J ∞ r) {Φ : ℝ × M → M}
+    (hΦ : ContMDiff (𝓘(ℝ).prod I) I ∞ Φ)
+    (hΦ₀ : ∀ x, Φ (0, x) = j (r x)) (hΦ₁ : ∀ x, Φ (1, x) = x) (R : C)
+    (eN : HomotopyEquiv ((smoothSingularSubcomplex J N : SSet).chainComplex R)
+      ((TopCat.toSSet.obj (TopCat.of N)).chainComplex R))
+    (heN : eN.hom = SSet.chainComplexMap (smoothSingularSubcomplex J N).ι R) (p q : ℕ) :
+    (hj.smoothSingularChainHomotopyEquivOfRetract hr hΦ hΦ₀ hΦ₁ R eN heN).homotopyInvHomId.hom p q =
+      (SSet.chainComplexMap (TopCat.toSSet.map (TopCat.ofHom ⟨r, hr.continuous⟩)) R).f p ≫
+          eN.homotopyInvHomId.hom p q ≫
+          (SSet.chainComplexMap (TopCat.toSSet.map (TopCat.ofHom ⟨j, hj.continuous⟩)) R).f q +
+        (((TopCat.Homotopy.toSSet
+            (homotopyOfRealProd
+              (f := TopCat.Hom.hom
+                (TopCat.ofHom ⟨r, hr.continuous⟩ ≫ TopCat.ofHom ⟨j, hj.continuous⟩))
+              (g := TopCat.Hom.hom (𝟙 (TopCat.of M))) hΦ.continuous hΦ₀ hΦ₁)).chainComplexMap
+            R).hom p q -
+          ((TopCat.Homotopy.toSSet
+            (ContinuousMap.Homotopy.refl (TopCat.Hom.hom (𝟙 (TopCat.of M))))).chainComplexMap
+            R).hom p q) := by
+  simp [smoothSingularChainHomotopyEquivOfRetract, sub_eq_add_neg]
+
 /-- On the identity retract (`j = id`, `r = id`) with the stationary homotopy `Φ (t, x) = x`, the
 `hom ≫ inv ~ 𝟙` homotopy of `smoothSingularChainHomotopyEquivOfRetract` agrees componentwise with
 `eN.homotopyHomInvId`. -/
@@ -319,26 +410,6 @@ theorem smoothSingularChainHomotopyEquivOfRetract_id_homotopyInvHomId_hom
       eN.homotopyInvHomId.hom p q :=
   smoothSingularChainHomotopyEquivOfHomotopyRetract_id_homotopyInvHomId_hom hj hr R _ _ eN heN
     (fun q ↦ (homotopyOfRealProd_apply hΦ.continuous hΦ₀ hΦ₁ q).trans (hΦ_stat q.1 q.2)) p q
-
-/-- **Naturality of the inverse homology comparison isomorphism.** Pushing continuous singular
-homology forward along a smooth map `f : M → N` and then applying the inverse comparison
-isomorphism on `N` agrees with applying the inverse comparison isomorphism on `M` and pushing
-smooth singular homology forward along `f`, for any two chain homotopy equivalences whose forward
-maps are the subcomplex inclusions. -/
-@[reassoc]
-theorem homologyMap_comp_toHomologyIso_inv_smoothSingular [CategoryWithHomology C]
-    {f : M → N} (hf : ContMDiff I J ∞ f) (R : C)
-    (eM : HomotopyEquiv ((smoothSingularSubcomplex I M : SSet).chainComplex R)
-      ((TopCat.toSSet.obj (TopCat.of M)).chainComplex R))
-    (heM : eM.hom = SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R)
-    (eN : HomotopyEquiv ((smoothSingularSubcomplex J N : SSet).chainComplex R)
-      ((TopCat.toSSet.obj (TopCat.of N)).chainComplex R))
-    (heN : eN.hom = SSet.chainComplexMap (smoothSingularSubcomplex J N).ι R) (n : ℕ) :
-    SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom ⟨f, hf.continuous⟩)) R n ≫
-        (eN.toHomologyIso n).inv =
-      (eM.toHomologyIso n).inv ≫ SSet.homologyMap (smoothSingularSubcomplexMap f hf) R n :=
-  eM.homologyMap_comp_toHomologyIso_inv eN
-    (.ofEq (by rw [heM, heN, chainComplexMap_smoothSingularSubcomplexMap_ι hf R])) n
 
 end ContMDiff
 

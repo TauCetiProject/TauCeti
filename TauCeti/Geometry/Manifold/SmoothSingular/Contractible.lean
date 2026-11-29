@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.SmoothSingular.Homotopy
 
 import TauCeti.Geometry.Manifold.ContMDiff.Contraction
+import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
 
 /-!
 # Smooth and singular chains of smoothly contractible manifolds

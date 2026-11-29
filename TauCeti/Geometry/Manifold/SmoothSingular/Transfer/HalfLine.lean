@@ -22,8 +22,9 @@ the star-convex chain homotopy equivalence of `(0, ∞)` to `[0, ∞)`
 
 On `0`-simplices, the transferred homotopy inverse sends every singular `0`-simplex (and in
 particular the boundary vertex `[0]`) to the interior smooth `0`-simplex `[1]`
-(`EuclideanHalfSpace.normalRay 1`, `TauCeti.ι_smoothSingularChainHomotopyEquivHalfLine_inv_f_zero`),
-whose difference from `[0]` is the boundary of the smooth curve `t ↦ t²` (`TauCeti.halfLineBridge`,
+(`TauCeti.EuclideanHalfSpace.normalRay 1`,
+`TauCeti.ι_smoothSingularChainHomotopyEquivHalfLine_inv_f_zero`), whose difference from `[0]` is
+the boundary of the smooth curve `t ↦ t²` (`TauCeti.halfLineBridge`,
 `TauCeti.ιChainComplex_halfLineBridge_d`).
 
 ## Main definitions and results
@@ -110,12 +111,16 @@ theorem ι_smoothSingularChainHomotopyEquivHalfLine_inv_f_zero
     rw [← EuclideanHalfSpace.normalRay_normalCoord (openHalfLineInclusion _),
       coe_openHalfLineInclusion_apply]
     simp
-  rw [smoothSingularChainHomotopyEquivHalfLine_inv,
-    smoothSingularChainHomotopyEquivOfStarConvex_inv R starConvex_openHalfLine
-      (by simp),
-    ← Functor.map_comp, ← Functor.map_comp,
-    constToSmoothSingularSubcomplex_comp_map, map_comp_constToSmoothSingularSubcomplex,
-    hy, SSet.ι_chainComplexMap_f, constToSmoothSingularSubcomplex_app_zero]
+  have hinv :
+      (smoothSingularChainHomotopyEquivHalfLine R).inv =
+        SSet.chainComplexMap
+          (constToSmoothSingularSubcomplex (𝓡∂ 1) (TopCat.of (EuclideanHalfSpace 1))
+            (EuclideanHalfSpace.normalRay 1)) R := by
+    simp only [smoothSingularChainHomotopyEquivHalfLine_inv,
+      smoothSingularChainHomotopyEquivOfStarConvex_inv R starConvex_openHalfLine (by simp),
+      ← Functor.map_comp, constToSmoothSingularSubcomplex_comp_map,
+      map_comp_constToSmoothSingularSubcomplex, hy]
+  rw [hinv, SSet.ι_chainComplexMap_f, constToSmoothSingularSubcomplex_app_zero]
 
 /-- The smooth curve `t ↦ t²` in `[0, ∞)`, which stays in `[0, ∞)` for every real `t` because
 `t² ≥ 0`, bundled as a smooth `1`-simplex from `0` to `1`. -/

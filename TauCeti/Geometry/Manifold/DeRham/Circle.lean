@@ -165,6 +165,7 @@ theorem coe_circleAngularClosedForm :
   (rfl)
 
 /-- The angular form on the circle is closed. -/
+@[simp]
 theorem mextDeriv_circleAngularForm : mextDeriv circleAngularForm = 0 := by
   simpa only [coe_circleAngularClosedForm] using
     (mem_closedForms (𝓡 1) _).mp circleAngularClosedForm.property

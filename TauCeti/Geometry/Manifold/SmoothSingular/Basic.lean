@@ -55,9 +55,10 @@ singular cohomology. Only a charted space is required for the definitions.
 * `TauCeti.smoothSingularSubcomplexMap`: the induced map of smooth singular subcomplexes.
 * `TauCeti.coe_smoothSingularSubcomplexMap_app`: it acts on underlying singular simplices as the
   map of singular simplicial sets.
-* `TauCeti.constToSmoothSingularSubcomplex`, `TauCeti.constToSmoothSingularSubcomplex_app_zero`:
-  the map of a singular simplicial set to the smooth singular subcomplex induced by a constant map,
-  and its value on `0`-simplices.
+* `TauCeti.constToSmoothSingularSubcomplex`, `TauCeti.coe_constToSmoothSingularSubcomplex_app`,
+  `TauCeti.constToSmoothSingularSubcomplex_app_zero`: the map of a singular simplicial set to the
+  smooth singular subcomplex induced by a constant map, its action on underlying simplices, and its
+  value on `0`-simplices.
 * `TauCeti.SmoothSimplex`: the smooth singular `p`-simplices, the `p`-simplices of
   `TauCeti.smoothSingularSubcomplex`.
 * `TauCeti.SmoothSimplex.toContinuousMap`, `TauCeti.SmoothSimplex.mk`: a smooth simplex as a
@@ -442,19 +443,31 @@ variable (I) in
 subcomplex of `M` induced by the constant map `X → M` with value `c`. -/
 def constToSmoothSingularSubcomplex (X : TopCat.{u}) (c : M) :
     TopCat.toSSet.obj X ⟶ (smoothSingularSubcomplex I M : SSet) :=
-  SSet.Subcomplex.lift
-    (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.const X c))) (by
-      rintro k _ ⟨σ, rfl⟩
-      rw [mem_smoothSingularSubcomplex_iff]
-      exact contMDiffOnSubset_const I ∞ c)
+  SSet.const ((SmoothSimplex.equiv₀ I M).symm c)
 
 /-- Composing `constToSmoothSingularSubcomplex` with the inclusion into all singular simplices of
 `M` recovers the singular map of the constant map to `c`. -/
 @[reassoc (attr := simp)]
 theorem constToSmoothSingularSubcomplex_ι (X : TopCat.{u}) (c : M) :
     constToSmoothSingularSubcomplex I X c ≫ (smoothSingularSubcomplex I M).ι =
-      TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.const X c)) :=
-  SSet.Subcomplex.lift_ι _ _
+      TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.const X c)) := by
+  have hc : TopCat.const (X := X) (Y := TopCat.of M) c =
+      TopCat.ofHom (ContinuousMap.const X c) := by
+    ext
+    rfl
+  rw [constToSmoothSingularSubcomplex, SSet.const_comp, ← hc, TopCat.toSSet_map_const]
+  exact congrArg SSet.const (SmoothSimplex.coe_equiv₀_symm (I := I) c)
+
+/-- `constToSmoothSingularSubcomplex` acts on underlying simplices as the singular map of the
+constant continuous map. -/
+@[simp]
+theorem coe_constToSmoothSingularSubcomplex_app (X : TopCat.{u}) (c : M) {k : SimplexCategoryᵒᵖ}
+    (σ : (TopCat.toSSet.obj X).obj k) :
+    (dsimp% only [Subfunctor.toFunctor_obj]
+      ((constToSmoothSingularSubcomplex I X c).app k σ).val) =
+      (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.const X c))).app k σ := by
+  rw [← constToSmoothSingularSubcomplex_ι (I := I) X c]
+  rfl
 
 /-- Collapsing `X` to the constant point `c` sends every singular `0`-simplex of `X` to the
 smooth `0`-simplex `(SmoothSimplex.equiv₀ I M).symm c`. -/
@@ -464,23 +477,16 @@ theorem constToSmoothSingularSubcomplex_app_zero (X : TopCat.{u}) (c : M)
     (dsimp% only [Subfunctor.toFunctor_obj]
       ((constToSmoothSingularSubcomplex I X c).app (Opposite.op ⦋0⦌) σ)) =
       (SmoothSimplex.equiv₀ I M).symm c := by
-  refine (SmoothSimplex.equiv₀ I M).eq_symm_apply.2 ?_
-  have h := ConcreteCategory.congr_hom
-    (NatTrans.congr_app (constToSmoothSingularSubcomplex_ι (I := I) X c) (Opposite.op ⦋0⦌)) σ
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Subfunctor.ι_app,
-    TypeCat.ofHom_apply] at h
-  rw [SmoothSimplex.equiv₀_apply, SmoothSimplex.toContinuousMap_apply, h,
-    TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
-  rfl
+  rw [constToSmoothSingularSubcomplex, SSet.const_app, TypeCat.ofHom_apply,
+    Subsingleton.elim (SimplexCategory.const ⦋0⦌ ⦋0⦌ 0) (𝟙 ⦋0⦌), op_id]
+  simp
 
 /-- `constToSmoothSingularSubcomplex` absorbs precomposition with any singular map. -/
 @[reassoc (attr := simp)]
 theorem map_comp_constToSmoothSingularSubcomplex {X Y : TopCat.{u}} (q : X ⟶ Y) (c : M) :
     TopCat.toSSet.map q ≫ constToSmoothSingularSubcomplex I Y c =
-      constToSmoothSingularSubcomplex I X c := by
-  rw [← cancel_mono (smoothSingularSubcomplex I M).ι, Category.assoc,
-    constToSmoothSingularSubcomplex_ι, constToSmoothSingularSubcomplex_ι, ← Functor.map_comp]
-  exact congrArg TopCat.toSSet.map (by ext; simp)
+      constToSmoothSingularSubcomplex I X c :=
+  SSet.comp_const _ _
 
 /-- Restricting `constToSmoothSingularSubcomplex` along `(smoothSingularSubcomplex I M).ι` gives
 `smoothSingularSubcomplexMap` of the constant map to `c`. -/
@@ -500,10 +506,8 @@ theorem constToSmoothSingularSubcomplex_comp_map (X : TopCat.{u}) (c : M)
     (hφ : ContMDiff I J ∞ φ) :
     constToSmoothSingularSubcomplex I X c ≫ smoothSingularSubcomplexMap φ hφ =
       constToSmoothSingularSubcomplex J X (φ c) := by
-  rw [← cancel_mono (smoothSingularSubcomplex J N).ι, Category.assoc, smoothSingularSubcomplexMap_ι,
-    constToSmoothSingularSubcomplex_ι_assoc, constToSmoothSingularSubcomplex_ι,
-    ← Functor.map_comp]
-  exact congrArg TopCat.toSSet.map (by ext; simp)
+  rw [constToSmoothSingularSubcomplex, SSet.const_comp, constToSmoothSingularSubcomplex]
+  exact congrArg SSet.const (Subtype.ext rfl)
 
 /-- An injective smooth map induces a monomorphism of smooth singular subcomplexes. -/
 theorem mono_smoothSingularSubcomplexMap_of_injective
