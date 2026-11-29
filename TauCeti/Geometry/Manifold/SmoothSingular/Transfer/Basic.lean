@@ -37,8 +37,8 @@ Because any two homotopy inverses of the same chain map are chain homotopic
 (`HomotopyEquiv.toHomologyIso_eq_of_homotopy`), the transferred homotopy inverse is independent up
 to chain homotopy of the auxiliary manifold `N`, the maps `j` and `r`, the homotopies, and the
 inverse `eN.inv`, and the resulting homology isomorphism is natural with respect to smooth maps
-(`ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular` in
-`TauCeti.Geometry.Manifold.SmoothSingular.Homotopy`).
+(`HomotopyEquiv.homologyMap_comp_toHomologyIso_inv` and
+`TauCeti.chainComplexMap_smoothSingularSubcomplexMap_ι`).
 
 Dual cochain transfer is obtained by applying `HomotopyEquiv.linearYonedaFunctorMap`, concrete
 inward-domination transfer on the closed half-line `[0, ∞)` is in

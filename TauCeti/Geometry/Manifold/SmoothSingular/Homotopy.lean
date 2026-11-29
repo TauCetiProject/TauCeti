@@ -14,8 +14,6 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Basic
 public import TauCeti.Topology.Homotopy.RealProd
 
 import Mathlib.CategoryTheory.MorphismProperty.Retract
-import TauCeti.Algebra.Homology.Homotopy
-import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
 
 /-!
 # Homotopy invariance of smooth singular homology
@@ -64,10 +62,7 @@ to a constant map `c`, the inclusion is likewise a chain homotopy equivalence (r
 (`TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`,
 `TauCeti.ι_smoothSingularChainHomotopyEquivOfContMDiff_inv_f_zero`), and hence a quasi-isomorphism
 under `[CategoryWithHomology C]`
-(`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`). Under
-`[CategoryWithHomology C]`, the inverse homology comparison isomorphism is natural with respect to
-smooth maps for any comparison chain homotopy equivalences whose forward maps are the subcomplex
-inclusions (`ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular`).
+(`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`).
 
 Homotopy invariance is an input of the comparison of smooth with continuous singular homology by a
 Mayer–Vietoris induction; positive-degree smooth homology vanishing and the empty and star-convex
@@ -93,9 +88,6 @@ open-set applications are in `TauCeti.Geometry.Manifold.SmoothSingular.Contracti
   `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`: chain homotopy
   equivalence, `0`-simplex inverse evaluation, and (under `[CategoryWithHomology C]`)
   quasi-isomorphism for a smoothly contractible charted space.
-* `ContMDiff.homologyMap_comp_toHomologyIso_inv_smoothSingular`: under
-  `[CategoryWithHomology C]`, naturality of the inverse comparison homology isomorphism along
-  smooth maps.
 
 ## References
 
@@ -421,41 +413,3 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff
 end Contractible
 
 end TauCeti
-
-/-! ### Naturality of the inverse homology comparison isomorphism -/
-
-section Naturality
-
-open TauCeti
-
-namespace ContMDiff
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
-  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} {N : Type u} [TopologicalSpace N] [ChartedSpace H' N]
-  {C : Type*} [Category* C] [Preadditive C] [HasCoproducts.{u} C]
-
-/-- **Naturality of the inverse homology comparison isomorphism.** Pushing continuous singular
-homology forward along a smooth map `f : M → N` and then applying the inverse comparison
-isomorphism on `N` agrees with applying the inverse comparison isomorphism on `M` and pushing
-smooth singular homology forward along `f`, for any two chain homotopy equivalences whose forward
-maps are the subcomplex inclusions. -/
-@[reassoc]
-theorem homologyMap_comp_toHomologyIso_inv_smoothSingular [CategoryWithHomology C]
-    {f : M → N} (hf : ContMDiff I J ∞ f) (R : C)
-    (eM : HomotopyEquiv ((smoothSingularSubcomplex I M : SSet).chainComplex R)
-      ((TopCat.toSSet.obj (TopCat.of M)).chainComplex R))
-    (heM : eM.hom = SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R)
-    (eN : HomotopyEquiv ((smoothSingularSubcomplex J N : SSet).chainComplex R)
-      ((TopCat.toSSet.obj (TopCat.of N)).chainComplex R))
-    (heN : eN.hom = SSet.chainComplexMap (smoothSingularSubcomplex J N).ι R) (n : ℕ) :
-    SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom ⟨f, hf.continuous⟩)) R n ≫
-        (eN.toHomologyIso n).inv =
-      (eM.toHomologyIso n).inv ≫ SSet.homologyMap (smoothSingularSubcomplexMap f hf) R n :=
-  eM.homologyMap_comp_toHomologyIso_inv eN
-    (.ofEq (by rw [heM, heN, chainComplexMap_smoothSingularSubcomplexMap_ι hf R])) n
-
-end ContMDiff
-
-end Naturality
