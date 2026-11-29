@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.BinaryQuadraticForm.GenusCharacter
+public import TauCeti.NumberTheory.BinaryQuadraticForm.GenusCharacter.Basic
 public import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Dirichlet.Character
+import TauCeti.Data.ZMod.Units
 
 /-!
 # Prime-discriminant genus characters of binary quadratic forms
@@ -15,6 +16,14 @@ An even prime-discriminant character is a genus character of discriminant `P * e
 `e` is divisible by four (`IsEvenPrimeDiscriminant.isGenusChar_mul`). This specializes the
 dyadic genus characters to the characters attached to the prime discriminants `-4`, `8`, and
 `-8`.
+
+## Main results
+
+* `TauCeti.Multiquadratic.IsEvenPrimeDiscriminant.isGenusChar_mul`: an even
+  prime-discriminant character is a genus character when its cofactor is divisible by four.
+* `TauCeti.Multiquadratic.primeDiscriminantCharFun_principalForm_eq_one`: a
+  prime-discriminant character is trivial on coprime values of the principal form when the
+  complementary factor satisfies the dyadic congruence.
 -/
 
 public section
@@ -57,5 +66,21 @@ theorem IsEvenPrimeDiscriminant.isGenusChar_mul {P e : ℤ}
     have h : (-8 : ℤ) * e = 8 * (-1 * e) := by ring
     rw [h] at hunit ⊢
     exact isGenusChar_iff.mp (h₈ (-1) ZMod.χ₈') x y hunit
+
+/-- A prime-discriminant character is trivial on coprime values of the principal form
+when its complementary factor satisfies the dyadic congruence. -/
+theorem primeDiscriminantCharFun_principalForm_eq_one {P e : ℤ}
+    (hP : IsPrimeDiscriminant P) (he : IsEvenPrimeDiscriminant P → e % 4 = 0 ∨ e % 4 = 1)
+    (hD : (P * e) % 4 = 0 ∨ (P * e) % 4 = 1) (x y : ℤ)
+    (hcop : IsCoprime ((principalForm (P * e)).eval x y) P) :
+    primeDiscriminantCharFun P ((principalForm (P * e)).eval x y) = 1 := by
+  by_cases hzero : IsEvenPrimeDiscriminant P ∧ e % 4 = 0
+  · obtain ⟨hPe, he₀⟩ := hzero
+    rw [← primeDiscriminantChar_apply_int P hPe.isPrimeDiscriminant]
+    exact isGenusChar_iff.mp (hPe.isGenusChar_mul he₀) x y
+      ((ZMod.isUnit_intCast_natAbs_iff_isCoprime _ _).mpr hcop)
+  · exact primeDiscriminantCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq hP
+      (fun hPe => (he hPe).resolve_left (fun h => hzero ⟨hPe, h⟩)) hcop
+      (four_mul_eval_principalForm hD x y)
 
 end TauCeti.Multiquadratic

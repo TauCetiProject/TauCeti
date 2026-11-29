@@ -54,22 +54,6 @@ namespace TauCeti.Multiquadratic
 
 open BinaryQuadraticForm
 
-/-- A prime-discriminant character is trivial on coprime values of the principal form
-when its complementary factor satisfies the dyadic congruence. -/
-private theorem primeDiscriminantCharFun_principalForm_eq_one {P e : ℤ}
-    (hP : IsPrimeDiscriminant P) (he : IsEvenPrimeDiscriminant P → e % 4 = 0 ∨ e % 4 = 1)
-    (hD : (P * e) % 4 = 0 ∨ (P * e) % 4 = 1) (x y : ℤ)
-    (hcop : IsCoprime ((principalForm (P * e)).eval x y) P) :
-    primeDiscriminantCharFun P ((principalForm (P * e)).eval x y) = 1 := by
-  by_cases hzero : IsEvenPrimeDiscriminant P ∧ e % 4 = 0
-  · obtain ⟨hPe, he₀⟩ := hzero
-    rw [← primeDiscriminantChar_apply_int P hPe.isPrimeDiscriminant]
-    exact isGenusChar_iff.mp (hPe.isGenusChar_mul he₀) x y
-      ((ZMod.isUnit_intCast_natAbs_iff_isCoprime _ _).mpr hcop)
-  · exact primeDiscriminantCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq hP
-      (fun hPe => (he hPe).resolve_left (fun h => hzero ⟨hPe, h⟩)) hcop
-      (four_mul_eval_principalForm hD x y)
-
 /-- The product of the characters of the prime discriminants in `t` is a genus character
 for a form of discriminant `(∏ P ∈ t, P) * e` if at most one factor is even and the cofactor
 `e` is a discriminant modulo four. -/
