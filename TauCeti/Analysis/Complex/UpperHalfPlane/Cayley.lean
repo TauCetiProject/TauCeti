@@ -54,6 +54,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 * `TauCeti.differentiableOn_sub_I_div_add_I`: the transform is holomorphic away from its pole.
 * `TauCeti.differentiableOn_sub_I_div_add_I_im_nonneg`: in particular, it is holomorphic on a
   neighbourhood of the closed upper half-plane.
+* `TauCeti.differentiableOn_inv_add_I` and `TauCeti.differentiableOn_inv_add_I_im_nonneg`: the
+  same for `z ↦ 1 / (z + i)`.
 * `TauCeti.hasDerivAt_I_mul_one_add_div_one_sub`: the derivative of the inverse transform.
 * `DifferentiableOn.comp_I_mul_one_add_div_one_sub`: a function holomorphic on the upper half-plane
   transports to a function holomorphic on the unit disc.
@@ -337,6 +339,16 @@ theorem differentiableOn_sub_I_div_add_I :
 theorem differentiableOn_sub_I_div_add_I_im_nonneg :
     DifferentiableOn ℂ (fun z : ℂ => (z - I) / (z + I)) {z | 0 ≤ z.im} :=
   differentiableOn_sub_I_div_add_I.mono fun _ hz => add_I_ne_zero_of_im_nonneg hz
+
+/-- `z ↦ 1 / (z + i)` is complex differentiable away from its pole at `-i`. -/
+theorem differentiableOn_inv_add_I :
+    DifferentiableOn ℂ (fun z : ℂ => (z + I)⁻¹) {z | z + I ≠ 0} :=
+  (differentiableOn_id.add_const I).inv fun _ hz => hz
+
+/-- `z ↦ 1 / (z + i)` is complex differentiable at every point of the closed upper half-plane. -/
+theorem differentiableOn_inv_add_I_im_nonneg :
+    DifferentiableOn ℂ (fun z : ℂ => (z + I)⁻¹) {z | 0 ≤ z.im} :=
+  differentiableOn_inv_add_I.mono fun _ hz => add_I_ne_zero_of_im_nonneg hz
 
 /-- The derivative of the inverse Cayley transform `w ↦ i (1 + w) / (1 - w)` away from its pole
 at `1` is `2 i / (1 - w) ^ 2`. -/

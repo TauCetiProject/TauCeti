@@ -34,12 +34,6 @@ namespace TauCeti.Examples.Hardy
 
 open Complex Filter MeasureTheory Set Topology
 open scoped Real ENNReal
-open _root_.UpperHalfPlane (upperHalfPlaneSet)
-
-/-- `z ↦ 1 / (z + i)` is holomorphic on the upper half-plane. -/
-theorem differentiableOn_inv_add_I :
-    DifferentiableOn ℂ (fun z : ℂ ↦ (z + I)⁻¹) upperHalfPlaneSet :=
-  (differentiableOn_id.add_const I).inv fun _ hz ↦ add_I_ne_zero_of_im_nonneg (le_of_lt hz)
 
 /-- On the line `Im z = y`, `|1 / (x + iy + i)|² = (π / (y + 1)) P((y + 1) i, x)`. -/
 private theorem enorm_inv_add_I_rpow_two {y : ℝ} (hy : 0 < y) (x : ℝ) :
@@ -98,9 +92,10 @@ theorem upperHalfPlaneHardyNorm_two_inv_add_I_sq :
 /-- **`1 / (z + i)` is in `H²(ℂ₊)`**. -/
 theorem memUpperHalfPlaneHardy_two_inv_add_I :
     MemUpperHalfPlaneHardy 2 (fun z : ℂ ↦ (z + I)⁻¹) :=
-  (memUpperHalfPlaneHardy_iff _ _).2 ⟨differentiableOn_inv_add_I, by
-    rw [upperHalfPlaneHardyNorm_two_inv_add_I]
-    exact ENNReal.ofReal_lt_top⟩
+  (memUpperHalfPlaneHardy_iff _ _).2
+    ⟨differentiableOn_inv_add_I_im_nonneg.mono fun _ hz ↦ mem_ofPred.2 (le_of_lt hz), by
+      rw [upperHalfPlaneHardyNorm_two_inv_add_I]
+      exact ENNReal.ofReal_lt_top⟩
 
 /-- **`∫ dx / (x + i)² = 0`**: the boundary integral of the square of `1 / (z + i) ∈ H²(ℂ₊)`
 vanishes, as the product law requires. -/
