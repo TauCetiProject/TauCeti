@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
-import TauCeti.InformationTheory.PartitionEntropy.Mismatch
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Approximation
 import TauCeti.MeasureTheory.Measure.ProdApproximation
-import Mathlib.MeasureTheory.Measure.Real
 
 /-!
 # Entropy of product systems
@@ -141,30 +140,14 @@ private theorem partitionEntropyRate_prodMap_le {T : X → X} {S : Y → Y}
   have hζ (k : ℕ) : Measurable (ζ k) :=
     ((ha k).comp measurable_fst).prodMk ((hb k).comp measurable_snd)
   have hm (k : ℕ) : Measurable (η' k) := (measurable_of_finite _).comp (hζ k)
-  have hbound : Tendsto (fun k : ℕ ↦ (Fintype.card (Fin n) : ℝ≥0∞) *
-      ((k + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) := by
-    simpa only [mul_zero, Function.comp_def] using ENNReal.Tendsto.const_mul
-      (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
-      (Or.inr (ENNReal.natCast_ne_top _))
-  have hsmall : Tendsto (fun k ↦ ρ.real {x | η x ≠ η' k x}) atTop (𝓝 0) := by
-    have h : Tendsto (fun k ↦ ρ {x | η x ≠ η' k x}) atTop (𝓝 0) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound (fun _ ↦ zero_le) happrox
-    simpa only [measureReal_def, ENNReal.toReal_zero, Function.comp_def] using
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
   let c := measureEntropy μ T + measureEntropy ν S
   have hrate (k : ℕ) : partitionEntropyRate ρ (Prod.map T S) (η' k) ≤ c := by
     refine (partitionEntropyRate_comp_le _ (ζ k) (g k)).trans ?_
-    change partitionEntropyRate ρ (Prod.map T S) (fun p ↦ (a k p.1, b k p.2)) ≤ c
+    simp only [ζ]
     rw [partitionEntropyRate_prodMap hT hS (ha k) (hb k)]
     exact add_le_add (partitionEntropyRate_le_measureEntropy_of_finite T (ha k))
       (partitionEntropyRate_le_measureEntropy_of_finite S (hb k))
-  have hlim := (tendsto_const_nhds (x := c)).add
-    (tendsto_countablePartitionEntropy_mismatchLabel hη hm hsmall)
-  rw [add_zero] at hlim
-  exact ge_of_tendsto' hlim fun k ↦
-    (partitionEntropyRate_le_add_conditionalPartitionEntropy hTS hη (hm k)).trans
-      (add_le_add (hrate k)
-        (conditionalPartitionEntropy_le_countablePartitionEntropy_mismatchLabel hη (hm k)))
+  exact partitionEntropyRate_le_of_measure_ne_le_inv_nat hTS hη hm happrox hrate
 
 /-- **Product formula.** The Kolmogorov–Sinai entropy of a product of measure-preserving
 probability systems is the sum of the two entropies, with values in `ℝ≥0∞`. -/
