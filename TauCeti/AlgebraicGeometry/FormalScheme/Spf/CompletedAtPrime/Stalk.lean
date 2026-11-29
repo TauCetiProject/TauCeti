@@ -62,9 +62,8 @@ For maximal-ideal-adic completion comparisons and discrete and complete local sp
 * `TauCeti.FormalScheme.Spf.localizationQuotientEquivStalkQuotient`,
   `TauCeti.FormalScheme.Spf.stalkQuotientEquivCompletedAtPrimeQuotient`: canonical quotient
   isomorphisms modulo open ideals `J` of `A`.
-* `TauCeti.FormalScheme.Spf.localizationQuotientEquivQuotientLocalization`,
-  `TauCeti.FormalScheme.Spf.stalkQuotientEquivQuotientLocalization`: identifications of the
-  quotients modulo `J` with `(A ⧸ J)_Q`.
+* `TauCeti.FormalScheme.Spf.stalkQuotientEquivQuotientLocalization`: identification of
+  `𝒪_{Spf A, p} ⧸ J 𝒪_{Spf A, p}` with `(A ⧸ J)_Q`.
 * `TauCeti.FormalScheme.Spf.stalkAdicCompletionEquivCompletedAtPrime`: identification of `Â_𝔭` with
   the `I`-adic completion of `𝒪_{Spf A, p}`.
 
@@ -315,19 +314,22 @@ private theorem quotientMap_ideal_pow_bijective (n : ℕ) :
     ((IsAdicRing.ideal A ^ n).map (algebraMap A (CompletedAtPrime p)))
     (stalkToCompletedAtPrime p)
     (map_stalkToCompletedAtPrime_map p (IsAdicRing.ideal A ^ n) ▸ Ideal.le_comap_map)
+  have hcomp : q₂.comp q₁ = Ideal.quotientMap _
+      (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (CompletedAtPrime p))
+      (Ideal.map_le_iff_le_comap.mpr fun _ ha ↦ by
+        rw [Ideal.mem_comap, Ideal.mem_comap, ← IsScalarTower.algebraMap_apply]
+        exact Ideal.mem_map_of_mem _ ha) :=
+    (Ideal.quotientMap_comp _ _ _ _ _).trans
+      (Ideal.quotientMap_congr (stalkToCompletedAtPrime_comp_localizationToStalk p))
   have hcomp_bij : Function.Bijective (q₂ ∘ q₁) := by
-    have hbij' := RingHom.quotientMap_bijective_congr
+    change Function.Bijective (q₂.comp q₁)
+    rw [hcomp]
+    exact RingHom.quotientMap_bijective_congr
       (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (CompletedAtPrime p)) rfl
       (Ideal.map_pow _ _ _).symm
       (by rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, ← Ideal.map_pow])
       (AdicCompletion.quotientMap_algebraMap_bijective ((IsAdicRing.ideal_spec A).1.map _) n
         (H := (Ideal.pow_right_mono Ideal.le_comap_map n).trans (Ideal.le_comap_pow _ n)))
-      (H₂ := Ideal.map_le_iff_le_comap.mpr fun _ ha ↦ by
-        rw [Ideal.mem_comap, Ideal.mem_comap, ← IsScalarTower.algebraMap_apply]
-        exact Ideal.mem_map_of_mem _ ha)
-    convert hbij' using 1
-    ext x; obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    simp [q₁, q₂, stalkToCompletedAtPrime_localizationToStalk]
   have hq₁_bij : Function.Bijective q₁ :=
     ⟨Function.Injective.of_comp hcomp_bij.1,
       quotientMap_localizationToStalk_surjective_ideal_pow p n⟩
@@ -380,12 +382,22 @@ theorem quotientMap_algebraMap_completedAtPrime_bijective_of_isOpen {J : Ideal A
     Function.Bijective (Ideal.quotientMap (J.map (algebraMap A (CompletedAtPrime p)))
       (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (CompletedAtPrime p))
       H) := by
-  convert (quotientMap_stalkToCompletedAtPrime_bijective_of_isOpen p hJ
+  have hcomp :
+      (Ideal.quotientMap (J.map (algebraMap A (CompletedAtPrime p)))
+          (stalkToCompletedAtPrime p)
+          (map_stalkToCompletedAtPrime_map p J ▸ Ideal.le_comap_map)).comp
+        (Ideal.quotientMap (J.map (toStalk p)) (localizationToStalk p)
+          (map_localizationToStalk_map p J ▸ Ideal.le_comap_map)) =
+        Ideal.quotientMap (J.map (algebraMap A (CompletedAtPrime p)))
+          (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (CompletedAtPrime p))
+          H :=
+    (Ideal.quotientMap_comp _ _ _ _ _).trans
+      (Ideal.quotientMap_congr (stalkToCompletedAtPrime_comp_localizationToStalk p))
+  rw [← hcomp]
+  exact (quotientMap_stalkToCompletedAtPrime_bijective_of_isOpen p hJ
     (H := map_stalkToCompletedAtPrime_map p J ▸ Ideal.le_comap_map)).comp
     (quotientMap_localizationToStalk_bijective_of_isOpen p hJ
       (H := map_localizationToStalk_map p J ▸ Ideal.le_comap_map))
-  ext x; obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  simp [stalkToCompletedAtPrime_localizationToStalk]
 
 /-- For every open ideal `J` of `A`, the canonical ring isomorphism
 `A_𝔭 ⧸ J A_𝔭 ≃+* 𝒪_{Spf A, p} ⧸ J 𝒪_{Spf A, p}`. In particular this applies to `J = I ^ n` for
@@ -475,41 +487,15 @@ private lemma isLocalization_atPrime_comap {J : Ideal A} (Q : Ideal (A ⧸ J)) [
       (Q.comap (Ideal.Quotient.mk J)) := by
   simp only [hQ]; infer_instance
 
-omit [IsTopologicalRing A] [IsAdicRing A] in
-/-- For any ideal `J` of `A` and prime ideal `Q` of `A ⧸ J` lying over `𝔭`, the quotient
-`A_𝔭 ⧸ J A_𝔭` is canonically `(A ⧸ J)`-algebra isomorphic to the localisation `(A ⧸ J)_Q`. -/
-noncomputable def localizationQuotientEquivQuotientLocalization {J : Ideal A}
-    (Q : Ideal (A ⧸ J)) [Q.IsPrime]
-    (hQ : Q.comap (Ideal.Quotient.mk J) = (p : PrimeSpectrum A).asIdeal) :
-    (Localization.AtPrime (p : PrimeSpectrum A).asIdeal ⧸
-        J.map (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal))) ≃ₐ[A ⧸ J]
-      Localization.AtPrime Q :=
-  haveI := isLocalization_atPrime_comap p Q hQ
-  J.quotientLocalizationAtPrimeEquiv Q
-
-omit [IsTopologicalRing A] [IsAdicRing A] in
-/-- On elements of `A`, `localizationQuotientEquivQuotientLocalization` sends the image of `a` in
-`A_𝔭 ⧸ J A_𝔭` to the image of `a mod J` in `(A ⧸ J)_Q`. -/
-@[simp]
-theorem localizationQuotientEquivQuotientLocalization_algebraMap {J : Ideal A}
-    (Q : Ideal (A ⧸ J)) [Q.IsPrime]
-    (hQ : Q.comap (Ideal.Quotient.mk J) = (p : PrimeSpectrum A).asIdeal) (a : A) :
-    localizationQuotientEquivQuotientLocalization p Q hQ
-        (algebraMap A
-          (Localization.AtPrime (p : PrimeSpectrum A).asIdeal ⧸
-            J.map (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal))) a) =
-      algebraMap (A ⧸ J) (Localization.AtPrime Q) (Ideal.Quotient.mk J a) := by
-  have := isLocalization_atPrime_comap p Q hQ
-  exact J.quotientLocalizationAtPrimeEquiv_algebraMap Q a
-
 /-- For every open ideal `J` of `A` and prime ideal `Q` of `A ⧸ J` lying over `𝔭`, the quotient
 `𝒪_{Spf A, p} ⧸ J 𝒪_{Spf A, p}` is canonically isomorphic to `(A ⧸ J)_Q`. -/
 noncomputable def stalkQuotientEquivQuotientLocalization {J : Ideal A} (hJ : IsOpen (J : Set A))
     (Q : Ideal (A ⧸ J)) [Q.IsPrime]
     (hQ : Q.comap (Ideal.Quotient.mk J) = (p : PrimeSpectrum A).asIdeal) :
     ((Spf A).presheaf.stalk p ⧸ J.map (toStalk p)) ≃+* Localization.AtPrime Q :=
+  haveI := isLocalization_atPrime_comap p Q hQ
   (localizationQuotientEquivStalkQuotient p hJ).symm.trans
-    (localizationQuotientEquivQuotientLocalization p Q hQ).toRingEquiv
+    (J.quotientLocalizationAtPrimeEquiv Q).toRingEquiv
 
 /-- On elements of `A`, `stalkQuotientEquivQuotientLocalization` sends the image of `toStalk p a`
 to the image of `a mod J` in `(A ⧸ J)_Q`. -/
@@ -519,6 +505,7 @@ theorem stalkQuotientEquivQuotientLocalization_mk_toStalk {J : Ideal A} (hJ : Is
     (hQ : Q.comap (Ideal.Quotient.mk J) = (p : PrimeSpectrum A).asIdeal) (a : A) :
     stalkQuotientEquivQuotientLocalization p hJ Q hQ (Ideal.Quotient.mk _ (toStalk p a)) =
       algebraMap (A ⧸ J) (Localization.AtPrime Q) (Ideal.Quotient.mk J a) := by
+  have := isLocalization_atPrime_comap p Q hQ
   have hsymm : (localizationQuotientEquivStalkQuotient p hJ).symm
       (Ideal.Quotient.mk _ (toStalk p a)) =
       algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal ⧸
@@ -526,7 +513,7 @@ theorem stalkQuotientEquivQuotientLocalization_mk_toStalk {J : Ideal A} (hJ : Is
     rw [RingEquiv.symm_apply_eq, ← Ideal.Quotient.mk_algebraMap,
       localizationQuotientEquivStalkQuotient_mk, localizationToStalk_algebraMap_eq_toStalk]
   rw [stalkQuotientEquivQuotientLocalization, RingEquiv.trans_apply, hsymm]
-  exact localizationQuotientEquivQuotientLocalization_algebraMap p Q hQ a
+  exact J.quotientLocalizationAtPrimeEquiv_algebraMap Q a
 
 private theorem toRingHom_ofId_stalkAlgebra :
     (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p)).toRingHom =
@@ -607,9 +594,7 @@ theorem mk_stalkAdicCompletionEquivCompletedAtPrime {I : Ideal A} (hI : IsAdic I
   have := isAdicComplete_completedAtPrime p hI
   rw [← AdicCompletion.evalₐ_of (I.map (algebraMap A (CompletedAtPrime p))) n,
     of_stalkAdicCompletionEquivCompletedAtPrime, AdicCompletion.evalₐ_mapₐ]
-  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (I.map (toStalk p)) n x)
-  rw [← hs, Ideal.quotientMap_mk, Ideal.quotientMap_mk]
-  exact congrArg (Ideal.Quotient.mk _) (RingHom.congr_fun (toRingHom_ofId_stalkAlgebra p) s)
+  exact DFunLike.congr_fun (Ideal.quotientMap_congr (toRingHom_ofId_stalkAlgebra p)) _
 
 end Quotients
 

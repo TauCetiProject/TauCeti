@@ -239,9 +239,8 @@ theorem evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap (n : ℕ)
         (evalₐ (maximalIdeal T) n x) := by
   rw [adicCompletionMaximalIdealRingEquivOfQuotientMap, AlgEquiv.coe_toRingEquiv,
     AlgEquiv.ofBijective_apply, evalₐ_mapₐ]
-  obtain ⟨t, ht⟩ := Ideal.Quotient.mk_surjective (evalₐ (maximalIdeal T) n x)
-  rw [← ht, Ideal.quotientMap_mk, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe,
-    AlgHom.coe_toRingHom, RingHom.toIntAlgHom_apply]
+  exact DFunLike.congr_fun
+    (Ideal.quotientMap_congr (RingHom.ext (RingHom.toIntAlgHom_apply f))) _
 
 /-- On elements of `T`, `adicCompletionMaximalIdealRingEquivOfQuotientMap f` applies `f`. -/
 @[simp]
@@ -263,12 +262,12 @@ theorem adicCompletionMaximalIdealRingEquivOfQuotientMap_trans {T'' : Type*} [Co
     (f.adicCompletionMaximalIdealRingEquivOfQuotientMap hJ hbijf).trans
         (g.adicCompletionMaximalIdealRingEquivOfQuotientMap hJ' hbijg) =
       h.adicCompletionMaximalIdealRingEquivOfQuotientMap hK hbijh := by
-  subst hfg
-  refine RingEquiv.ext fun x ↦ ext_evalₐ fun n ↦ ?_
-  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (evalₐ (maximalIdeal T) n x)
-  simp only [RingEquiv.trans_apply,
-    RingHom.evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap, ← hs, Ideal.quotientMap_mk,
-    RingHom.comp_apply]
+  have hcomp : g.toIntAlgHom.comp f.toIntAlgHom = h.toIntAlgHom :=
+    AlgHom.ext fun s ↦ by simp [← hfg]
+  refine RingEquiv.ext fun x ↦ ?_
+  simp only [adicCompletionMaximalIdealRingEquivOfQuotientMap, RingEquiv.trans_apply,
+    AlgEquiv.coe_toRingEquiv, AlgEquiv.ofBijective_apply, mapₐ_mapₐ]
+  exact mapₐ_congr (AlgHom.congr_fun hcomp) x
 
 end RingHom
 

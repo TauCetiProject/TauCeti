@@ -214,6 +214,17 @@ theorem algebraMap_completedAtPrime_bijective_of_discreteTopology [DiscreteTopol
   exact (stalkToCompletedAtPrime_bijective_of_discreteTopology p).comp
     (localizationToStalk_bijective_of_discreteTopology p)
 
+omit [IsTopologicalRing A] [IsAdicRing A] in
+private theorem bijective_algebraMap_localization [IsLocalRing A]
+    (hp : (p : PrimeSpectrum A).asIdeal = maximalIdeal A) :
+    Function.Bijective (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) :=
+  have hbij (M : Submonoid A) (hM : M = (maximalIdeal A).primeCompl) :
+      Function.Bijective (algebraMap A (Localization M)) := by
+    subst hM
+    simpa only [← funext (IsLocalRing.algEquivLocalizationAtMaximalIdeal_apply A A)] using
+      (IsLocalRing.algEquivLocalizationAtMaximalIdeal A A).bijective
+  hbij _ (by ext x; simp [hp])
+
 /-- For a complete local adic ring `A` at its closed point `p` (with `𝔭 = 𝔪_A`), `A_𝔭 → Â_𝔭`
 is bijective. -/
 theorem algebraMap_completedAtPrime_bijective_of_isLocalRing [IsLocalRing A]
@@ -221,7 +232,7 @@ theorem algebraMap_completedAtPrime_bijective_of_isLocalRing [IsLocalRing A]
     Function.Bijective
       (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (CompletedAtPrime p)) :=
   let e : A ≃+* Localization.AtPrime (p : PrimeSpectrum A).asIdeal :=
-    RingEquiv.ofBijective _ (IsLocalRing.bijective_algebraMap_atPrime_of_eq_maximalIdeal hp)
+    RingEquiv.ofBijective _ (bijective_algebraMap_localization p hp)
   have : IsAdicComplete
       ((IsAdicRing.ideal A).map (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)))
       (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) :=
@@ -235,7 +246,7 @@ theorem toStalk_bijective_of_isLocalRing [IsLocalRing A]
     Function.Bijective (toStalk p) := by
   have hcomp_bij : Function.Bijective (stalkToCompletedAtPrime p ∘ toStalk p) := by
     convert (algebraMap_completedAtPrime_bijective_of_isLocalRing p hp).comp
-      (IsLocalRing.bijective_algebraMap_atPrime_of_eq_maximalIdeal hp)
+      (bijective_algebraMap_localization p hp)
     exact funext fun _ ↦ by simp [← IsScalarTower.algebraMap_apply]
   refine ⟨Function.Injective.of_comp hcomp_bij.1, fun s ↦ ?_⟩
   obtain ⟨f, x, rfl⟩ := exists_completedAway_rep p s
@@ -249,7 +260,7 @@ theorem localizationToStalk_bijective_of_isLocalRing [IsLocalRing A]
     (hp : (p : PrimeSpectrum A).asIdeal = maximalIdeal A) :
     Function.Bijective (localizationToStalk p) := by
   refine (Function.Bijective.of_comp_iff (localizationToStalk p)
-    (IsLocalRing.bijective_algebraMap_atPrime_of_eq_maximalIdeal hp)).mp ?_
+    (bijective_algebraMap_localization p hp)).mp ?_
   convert toStalk_bijective_of_isLocalRing p hp
   exact funext (localizationToStalk_algebraMap_eq_toStalk p)
 

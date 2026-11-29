@@ -273,16 +273,13 @@ theorem map_maximalIdeal_eq_of_quotientMap_bijective (f : R →+* S) {J : Ideal 
   have : Nontrivial (S ⧸ J.map f) := e.injective.nontrivial
   have hJS : J.map f ≤ maximalIdeal S := le_maximalIdeal (Ideal.Quotient.nontrivial_iff.mp ‹_›)
   have : IsLocalRing (S ⧸ J.map f) := .of_surjective' _ Ideal.Quotient.mk_surjective
-  have heq : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map e =
+  have he : (e : R ⧸ J →+* S ⧸ J.map f) = Ideal.quotientMap (J.map f) f H :=
+    RingHom.ext fun _ ↦ RingEquiv.ofBijective_apply _ hbij _
+  have heq : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map (e : R ⧸ J →+* S ⧸ J.map f) =
       (maximalIdeal S).map (Ideal.Quotient.mk (J.map f)) := by
     rw [map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective,
-      map_ringEquiv_maximalIdeal e,
+      map_maximalIdeal_of_surjective (e : R ⧸ J →+* S ⧸ J.map f) e.surjective,
       map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective]
-  have he : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map e =
-      ((maximalIdeal R).map (Ideal.Quotient.mk J)).map (Ideal.quotientMap (J.map f) f H) := by
-    ext x
-    simp [Ideal.mem_map_iff_of_surjective _ e.surjective,
-      Ideal.mem_map_iff_of_surjective _ hbij.2, e]
   rw [he, (maximalIdeal R).map_quotientMap_map_mk f H] at heq
   have hcomap := congrArg (Ideal.comap (Ideal.Quotient.mk (J.map f))) heq
   rwa [Ideal.comap_map_mk (Ideal.map_mono hJ), Ideal.comap_map_mk hJS] at hcomap
