@@ -5,18 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FormalGroup.Basic
-public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 import TauCeti.Algebra.Ring.GeomSum
-import TauCeti.RingTheory.FormalGroup.BaseChange
-import TauCeti.RingTheory.FormalGroup.AddInv
 import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.ZSMul
-import TauCeti.RingTheory.MvPowerSeries.Order
-import TauCeti.RingTheory.MvPowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Changing the coordinate of a formal group law
@@ -67,6 +60,7 @@ representable by a polynomial ring over the Lazard ring.
 * `FormalGroup.map_ofStrictCoeffs_smul_𝔾ₐ`: the base change of the additive law transported along
   `X + ∑ bᵢ X^(i + 1)` is transported along `X + ∑ f(bᵢ) X^(i + 1)`.
 * `FormalGroup.nsmulSeries_smul_eq_zero_iff`: changing coordinates preserves `[n](X) = 0`.
+* `FormalGroup.order_nsmulSeries_smul`: changing coordinates preserves the order of `[n](X)`.
 * `FormalGroup.nsmulSeries_smul_𝔾ₐ_eq_zero`: if `n = 0` in `R`, then `[n](X) = 0` for every
   transport `φ • 𝔾ₐ` of the additive formal group law.
 * `FormalGroup.ofStrictCoeffs_single_smul_𝔾ₐ_toPowerSeries`: if `e² = 0`, transporting the

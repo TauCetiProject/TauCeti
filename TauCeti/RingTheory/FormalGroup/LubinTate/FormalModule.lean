@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
-import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The Lubin–Tate formal module

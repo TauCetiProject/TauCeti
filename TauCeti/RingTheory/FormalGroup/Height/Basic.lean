@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
-public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Basic
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.Data.Nat.Log
 import TauCeti.RingTheory.FormalGroup.ZSMul
-import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Order
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The height of a formal group law
@@ -76,12 +72,9 @@ degree `p ^ h`: two laws of height `h` become laws whose `p`-series have the sam
 * `FormalGroup.height_map`: the height is invariant under extension of the base field.
 * `TauCeti.FormalGroupHom.order_nsmulSeries_eq`: over an integral domain, if there is a nonzero
   homomorphism from `F` to `G`, then `[n]_F` and `[n]_G` have the same order.
-* `TauCeti.FormalGroupIso.order_nsmulSeries_eq`: over any commutative ring, isomorphic formal
-  group laws have multiplication series of the same order.
 * `TauCeti.FormalGroupHom.height_eq` and `TauCeti.FormalGroupIso.height_eq`: formal group laws
   related by a nonzero homomorphism, in particular isomorphic ones, have the same height.
-* `FormalGroup.order_nsmulSeries_smul` and `FormalGroup.height_smul`: the order of `[n]_F` and
-  the height are unchanged by a change of coordinate.
+* `FormalGroup.height_smul`: the height is unchanged by a change of coordinate.
 * `TauCeti.FormalGroupHom.coeff_nsmulSeries_mul_coeff_one_pow`: a homomorphism `u T + ⋯` relates
   the leading coefficients `a` of `[p]_F` and `b` of `[p]_G` by `b u ^ (p ^ h) = u a`; over a
   ring, `TauCeti.FormalGroupHom.coeff_nsmulSeries_mul_coeff_one_pow_of_le_order` gives the same

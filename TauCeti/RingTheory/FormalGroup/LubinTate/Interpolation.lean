@@ -7,11 +7,9 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.PowerSeries.Substitution
-import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.MvPowerSeries.Equiv
 import Mathlib.RingTheory.MvPowerSeries.Expand
-import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -33,11 +31,11 @@ for `π` and `q = Nat.card (ResidueField O)` and any family `a : σ → O`, ther
 
   `f(H) = H(g(X i) : i ∈ σ)`.
 
-Over a DVR the image of `H` is also the unique zero-constant solution with those linear
-coefficients over the fraction field (`RingHom.eq_map_of_lubinTate_functional_equation`).
-In arity one this gives
-the homomorphisms `[a]_(f, g)` between Lubin–Tate formal groups. In arity two, with linear part
-`X + Y` and `f = g`, it gives the Lubin–Tate formal group law itself.
+Over a DVR the image of `H` is also the unique solution with zero constant coefficient and
+those linear coefficients over the fraction field
+(`RingHom.eq_map_of_lubinTate_functional_equation`).
+In arity one this gives the homomorphisms `[a]_(f, g)` between Lubin–Tate formal groups.
+In arity two, with linear part `X + Y` and `f = g`, it gives the Lubin–Tate formal group law itself.
 
 The series is built degree by degree. If `H` solves the equation below degree `r ≥ 2`, then
 modifying `H` by a homogeneous `Δ` of degree `r` changes the degree-`r` part of
@@ -61,8 +59,9 @@ computation for zero-constant solutions and zero-constant `g`
   `f(H) = H(g(X))` with the same linear part are equal when `g` has zero constant coefficient
   and every `coeff 1 f - (coeff 1 g) ^ r`, `r ≥ 2`, is left-regular.
 * `TauCeti.exists_lubinTate_interpolation`: existence and uniqueness over the base ring.
-* `RingHom.eq_map_of_lubinTate_functional_equation`: uniqueness after coefficient base change
-  when the mapped coefficient differences are left-regular.
+* `RingHom.eq_map_of_lubinTate_functional_equation`: uniqueness of zero-constant solutions after
+  coefficient base change when `g` has zero constant coefficient and the mapped coefficient
+  differences are left-regular.
 
 ## References
 
