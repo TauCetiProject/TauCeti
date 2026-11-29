@@ -70,6 +70,12 @@ theorem algebraMap_mem_iff_dvd_of_liesOver {R S : Type*} [CommSemiring R] [Semir
     algebraMap R S m ∈ Q ↔ a ∣ m :=
   (mem_of_liesOver Q (span {a}) m).symm.trans mem_span_singleton
 
+/-- A natural number belongs to an ideal lying over `(p)` in `ℤ` exactly when it is divisible
+by `p`. -/
+theorem natCast_mem_iff_dvd_of_liesOver {S : Type*} [Ring S] {p m : ℕ}
+    (Q : Ideal S) [Q.LiesOver (span {(p : ℤ)})] : (m : S) ∈ Q ↔ p ∣ m := by
+  rw [← Int.natCast_dvd_natCast, ← algebraMap_mem_iff_dvd_of_liesOver Q, map_natCast]
+
 /-- If a prime `P` of `B` lies over `p` and `B ⧸ P` is finite, then `R ⧸ p` is finite: the induced
 map `R ⧸ p → B ⧸ P` is injective. -/
 theorem finite_quotient_of_liesOver {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
