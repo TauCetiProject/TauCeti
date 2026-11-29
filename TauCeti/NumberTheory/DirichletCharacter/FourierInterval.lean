@@ -16,11 +16,18 @@ import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 /-!
 # Fourier expansion and bounds for Dirichlet character interval sums
 
+The Gauss-sum expansion reduces estimates for Dirichlet character interval sums to bounds
+on additive geometric sums. Bounding those sums by a capped reciprocal sine gives a finite
+cosecant sum, the input to explicit Pólya–Vinogradov estimates.
+
+## Main results
+
 * `DirichletCharacter.sum_range_add_eq_inv_gaussSum_mul_sum` sums
   `DirichletCharacter.IsPrimitive.apply_eq_inv_gaussSum_mul_sum_erase_zero` over an interval,
   for any primitive additive character into a field.
-* `DirichletCharacter.norm_sum_range_add_le_sum_norm_stdAddChar` bounds a character sum by
-  the sum of the norms of its additive interval sums, using
+* `DirichletCharacter.norm_sum_range_add_le_sum_norm_stdAddChar` bounds the norm of a primitive
+  nonprincipal complex character sum modulo `q` by `(Real.sqrt q)⁻¹` times the sum of the norms
+  of the additive interval sums over nonzero frequencies, using
   `DirichletCharacter.IsPrimitive.norm_gaussSum`.
 * `DirichletCharacter.norm_intervalSum_le_sum_min_inv_sin` gives the finite cosecant bound for
   `DirichletCharacter.intervalSum`, using
