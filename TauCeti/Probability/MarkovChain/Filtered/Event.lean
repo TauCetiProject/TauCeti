@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Filtered.Basic
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.Kernel.Condexp
 
 /-!
 # Conditional event criteria for Markov chains
@@ -25,38 +26,12 @@ Proposition 1.4 and Remark 1.5 for the countable-state history-filtration formul
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
 
 namespace TauCeti.Probability
 
 variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace S]
   {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → S} {κ : Kernel S S} {μ : Measure Ω}
-
-/-- A one-step conditional event identity determines the mass of that event in the law
-restricted to any history event. -/
-private theorem map_restrict_apply_eq_comp_of_condExp_indicator [IsFiniteMeasure μ]
-    [IsFiniteKernel κ] {n : ℕ} (hcurr : Measurable (X n)) (hnext : Measurable (X (n + 1)))
-    {A : Set Ω} (hA : MeasurableSet[ℱ n] A)
-    {B : Set S} (hB : MeasurableSet B)
-    (h : μ[(X (n + 1) ⁻¹' B).indicator (fun _ => (1 : ℝ)) | ℱ n] =ᵐ[μ]
-      fun ω => (κ (X n ω)).real B) :
-    (μ.restrict A).map (X (n + 1)) B = (κ ∘ₘ (μ.restrict A).map (X n)) B := by
-  have hXB := hnext hB
-  have hκB := (κ.measurable_coe hB).comp hcurr
-  apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).mp
-  calc
-    _ = ∫ ω in A, (X (n + 1) ⁻¹' B).indicator (fun _ => (1 : ℝ)) ω ∂μ := by
-      rw [Measure.map_apply hnext hB, integral_indicator_const _ hXB,
-        smul_eq_mul, mul_one, measureReal_def]
-    _ = ∫ ω in A, μ[(X (n + 1) ⁻¹' B).indicator (fun _ => (1 : ℝ)) | ℱ n] ω ∂μ :=
-      (setIntegral_condExp (ℱ.le n) ((integrable_const _).indicator hXB) hA).symm
-    _ = ∫ ω in A, (κ (X n ω)).real B ∂μ :=
-      integral_congr_ae (ae_restrict_of_ae h)
-    _ = _ := by
-      rw [Measure.bind_apply hB κ.aemeasurable, lintegral_map (κ.measurable_coe hB) hcurr]
-      exact integral_toReal hκB.aemeasurable (.of_forall fun _ => measure_lt_top _ _)
-
-variable [IsMarkovKernel κ]
+  [IsMarkovKernel κ]
 
 /-- The one-step law on history events gives the defining conditional expectations. -/
 private theorem isMarkovChain_of_map_restrict_add_one [IsFiniteMeasure μ]
@@ -98,7 +73,8 @@ theorem isMarkovChain_iff_condExp_indicator (hX : Adapted ℱ X) :
       (integrable_condExp.congr hc)
     exact isMarkovChain_of_map_restrict_add_one hX fun n A hA =>
       Measure.ext fun B hB =>
-        map_restrict_apply_eq_comp_of_condExp_indicator hX.measurable hX.measurable hA hB (h n hB)
+        μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hX.measurable.aemeasurable
+          hX.measurable.aemeasurable hA hB (h n hB)
 
 /-- For an adapted process with countably many measurable states and a finite sample measure,
 the one-step conditional probabilities of singletons characterize the Markov property. -/
@@ -110,7 +86,7 @@ theorem isMarkovChain_iff_condExp_indicator_singleton [Countable S]
   refine ⟨fun h n y => (isMarkovChain_iff_condExp_indicator hX).mp h n (measurableSet_singleton y),
     fun h => isMarkovChain_of_map_restrict_add_one hX fun n A hA => ?_⟩
   exact Measure.ext_of_singleton fun y =>
-    map_restrict_apply_eq_comp_of_condExp_indicator hX.measurable hX.measurable hA
-      (measurableSet_singleton y) (h n y)
+    μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hX.measurable.aemeasurable
+      hX.measurable.aemeasurable hA (measurableSet_singleton y) (h n y)
 
 end TauCeti.Probability
