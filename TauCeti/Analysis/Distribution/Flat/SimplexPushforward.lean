@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
-import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Calculus.FDeriv.ConvexMeasure
 public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 
 /-!
@@ -35,11 +35,13 @@ open scoped Distributions Topology ENNReal NNReal BoundedContinuousFunction
 
 namespace Distribution
 
-variable {p : ℕ} {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-  {Ω : Opens F}
-  {f : EuclideanSpace ℝ (Fin p) → F}
+variable {p : ℕ} {F : Type*} [NormedAddCommGroup F]
 
 local notation "E" => EuclideanSpace ℝ (Fin p)
+
+section Evaluation
+
+variable [NormedSpace ℝ F] {Ω : Opens F} {f : EuclideanSpace ℝ (Fin p) → F}
 
 /-- A smooth pushforward of the simplex current integrates the derivative pullback against volume
 on the full coordinate simplex. -/
@@ -111,15 +113,6 @@ theorem lipschitzPushforward_simplexCurrent_apply
       (ContinuousLinearMap.apply ℝ F
         (EuclideanSpace.basisFun (Fin p) ℝ i)).continuous.continuousAt.tendsto.comp hx
 
-omit [FiniteDimensional ℝ F] in
-private theorem fderivWithin_fullSimplex_ae_eq {g : E → F}
-    (hfg : EqOn f g (fullSimplex p)) :
-    fderivWithin ℝ f (fullSimplex p) =ᵐ[volume.restrict (fullSimplex p)] fderiv ℝ g := by
-  have hs := (isCompact_fullSimplex p).measurableSet
-  filter_upwards [ae_restrict_mem hs,
-    (ae_restrict_iff' hs).2 (convex_fullSimplex p).ae_mem_interior] with x hx hxint
-  rw [fderivWithin_congr' hfg hx, fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hxint)]
-
 /-- A map Lipschitz on the simplex itself defines the same pullback integral, with the
 derivative taken within the simplex. No regularity of its values off the simplex is needed. -/
 theorem lipschitzPushforward_simplexCurrent_apply_of_lipschitzOnWith
@@ -135,8 +128,13 @@ theorem lipschitzPushforward_simplexCurrent_apply_of_lipschitzOnWith
     lipschitzPushforward_simplexCurrent_apply hg]
   apply integral_congr_ae
   filter_upwards [ae_restrict_mem (isCompact_fullSimplex p).measurableSet,
-    fderivWithin_fullSimplex_ae_eq hgf] with x hx hD
+    (convex_fullSimplex p).ae_eq_fderivWithin_fderiv_of_eqOn (μ := volume) hgf] with x hx hD
   rw [hgf hx, hD]
+
+end Evaluation
+
+variable [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {Ω : Opens F}
+  {f : EuclideanSpace ℝ (Fin p) → F} {K : ℝ≥0}
 
 /-- The mass of a Lipschitz pushforward of the simplex current is at most the integral of its
 (p)-dimensional Jacobian. -/
@@ -174,7 +172,8 @@ theorem mass_lipschitzPushforward_simplexCurrent_le_lintegral_encard
     exact and_congr_right fun hx ↦ by rw [hgf hx]
   calc
     _ = ∫⁻ x in fullSimplex p, ENNReal.ofReal (fderiv ℝ g x).toLinearMap.normDet :=
-      lintegral_congr_ae ((fderivWithin_fullSimplex_ae_eq hgf).mono fun x hx ↦ by rw [hx])
+      lintegral_congr_ae (((convex_fullSimplex p).ae_eq_fderivWithin_fderiv_of_eqOn
+        (μ := volume) hgf).mono fun x hx ↦ by rw [hx])
     _ ≤ _ := by simpa only [hset] using hint.le
 
 
