@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import Mathlib.Algebra.Polynomial.Splits
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -70,26 +69,29 @@ theorem rid_toFun_aeval_eq_prod_aroots [IsDomain S]
       (((D.charpoly x).aroots S).map fun a ↦ q.eval a).prod := by
   let K := AlgebraicClosure (FractionRing S)
   have : FaithfulSMul S K := FaithfulSMul.trans S (FractionRing S) K
-  let f := IsScalarTower.toAlgHom A S K
+  let f := (Algebra.ofId S K).restrictScalars A
+  have hf : Function.Injective f := fun _ _ h ↦
+    FaithfulSMul.algebraMap_injective S K (by simpa only [f, AlgHom.restrictScalars_apply,
+      Algebra.ofId_apply] using h)
   have heval : f.toLinearMap.rTensor R (aeval (1 ⊗ₜ[A] x) q) =
       aeval (1 ⊗ₜ[A] x) (q.map (algebraMap S K)) := by
     let g := Algebra.TensorProduct.rTensor (R := A) R (Algebra.ofId S K)
-    have hg : g.restrictScalars A = Algebra.TensorProduct.map f (AlgHom.id A R) :=
-      Algebra.TensorProduct.ext' fun _ _ ↦ rfl
-    rw [AlgHom.rTensor_toLinearMap_apply, ← hg, AlgHom.restrictScalars_apply,
-      aeval_map_algebraMap K]
-    simpa only [g, Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply] using
-      (aeval_algHom_apply g (1 ⊗ₜ[A] x) q).symm
-  apply FaithfulSMul.algebraMap_injective S K
-  rw [Algebra.TensorProduct.coe_rid]
-  change f.toLinearMap (TensorProduct.rid A S _) = _
-  rw [← LinearMap.rid_rTensor_apply f.toLinearMap,
-    PolynomialLaw.isCompat_apply, heval, ← Algebra.TensorProduct.coe_rid A A K,
+    have hmap (z : S ⊗[A] R) : g z = f.toLinearMap.rTensor R z := by
+      dsimp only [g, f]
+      rw [← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map,
+        AlgHom.toLinearMap_id, AlgHom.toLinearMap_restrictScalars]
+      exact congrFun (TensorProduct.AlgebraTensorModule.coe_rTensor
+        (R := A) (N := R) (Algebra.ofId S K).toLinearMap) z
+    rw [← hmap, aeval_map_algebraMap K, ← aeval_algHom_apply]
+    simp only [g, Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply]
+  apply hf
+  rw [f.apply_tensorProduct_rid, PolynomialLaw.isCompat_apply, heval,
     D.rid_toFun_aeval_eq_prod_aroots_of_isAlgClosed x, ← hx.map_aroots_algebraMap (B := K),
     map_multiset_prod, Multiset.map_map, Multiset.map_map]
   exact congrArg Multiset.prod (Multiset.map_congr rfl fun a _ ↦ by
     rw [Function.comp_apply, Function.comp_apply, eval_map_algebraMap]
-    exact aeval_algHom_apply (Algebra.ofId S K) a q)
+    simpa only [f, AlgHom.restrictScalars_apply, Algebra.ofId_apply, Polynomial.coe_aeval_eq_eval]
+      using aeval_algHom_apply (Algebra.ofId S K) a q)
 
 /-- **Milne's root-product formula.** In any integral domain where the characteristic polynomial
 of `x` splits, the image of `D(p(x))` is the product of `p` over its characteristic roots,
@@ -99,8 +101,8 @@ theorem algebraMap_apply_aeval_eq_prod_aroots [IsDomain S]
     algebraMap A S (D (aeval x p)) = (((D.charpoly x).aroots S).map fun a ↦ aeval a p).prod := by
   have h := D.rid_toFun_aeval_eq_prod_aroots x hx (p.map (algebraMap A S))
   rw [aeval_map_algebraMap, ← Algebra.TensorProduct.includeRight_apply,
-    aeval_algHom_apply, Algebra.TensorProduct.includeRight_apply, ← PolynomialLaw.one_tmul_ground,
-    ground_toLaw, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_one] at h
+    aeval_algHom_apply, Algebra.TensorProduct.includeRight_apply, D.toLaw.rid_toFun_one_tmul,
+    ground_toLaw] at h
   simpa only [eval_map_algebraMap] using h
 
 end TauCeti.Determinant

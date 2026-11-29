@@ -491,6 +491,15 @@ end Algebra.TensorProduct
 
 namespace AlgHom
 
+/-- Applying an algebra homomorphism after the right tensor unitor is the same as applying the
+unitor after tensoring its underlying linear map on the right. -/
+theorem apply_tensorProduct_rid {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) (t : A ⊗[R] R) :
+    f (Algebra.TensorProduct.rid R R A t) =
+      Algebra.TensorProduct.rid R R B (f.toLinearMap.rTensor R t) := by
+  simpa only [← Algebra.TensorProduct.coe_rid R R A, ← Algebra.TensorProduct.coe_rid R R B,
+    AlgHom.toLinearMap_apply] using (LinearMap.rid_rTensor_apply f.toLinearMap t).symm
+
 section ProductMap
 
 variable {R H₁ H₂ A : Type*} [CommSemiring R] [Semiring H₁] [Semiring H₂] [CommSemiring A]
