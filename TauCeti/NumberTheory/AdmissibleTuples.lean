@@ -222,8 +222,9 @@ example : (primeTranslates {0}).Infinite := by
   rw [primeTranslates_singleton_zero]
   exact Nat.infinite_setOfPred_prime
 
-/-- `n` and `n + 1` are both prime only for `n = 2`: the set is nonempty but finite, so
-`Infinite` cannot be weakened to `Nonempty` in the conjecture. -/
+/-- `n` and `n + 1` are both prime only for `n = 2`: the set is nonempty but finite, and `{0, 1}`
+is not admissible, so `Infinite` cannot be weakened to `Nonempty` in
+`isAdmissible_of_infinite_primeTranslates`. -/
 example : primeTranslates {0, 1} = {2} := by
   ext n
   simp only [mem_primeTranslates, mem_insert, mem_singleton, forall_eq_or_imp, forall_eq,
