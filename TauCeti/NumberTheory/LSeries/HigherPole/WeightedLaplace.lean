@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.NumberTheory.LSeries.HigherPole.DelangeWeight
 public import TauCeti.NumberTheory.LSeries.HigherPole.Regularized
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Fourier
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -194,22 +195,21 @@ private theorem integrable_cexp_mul_of_forall_hasLaplace {g : ℝ → ℂ} {G : 
   simpa only [ofReal_zero, zero_mul, add_zero] using (hG 0 ⟨by linarith, by linarith⟩).integrable
 
 /-- The angular-frequency Fourier integral of `y ↦ (1 - |y| / 2λ) e^(i y T)` on `(-2λ, 2λ]` at
-`t` is `2π K_λ(t - T)`, by `TauCeti.HigherPoleTauberian.squaredSinc_fourier`. -/
+`t` is `2π K_λ(t - T)`: the modulation `e^(i y T)` translates the transform
+`TauCeti.HigherPoleTauberian.fourierIntegral_probChar_triangle` by `T`. -/
 private theorem fourierIntegral_flip_triangle {ell : ℝ} (hell : 0 ≤ ell) (T t : ℝ) :
     VectorFourier.fourierIntegral Real.probChar
       (volume.restrict (Ioc (-(2 * ell)) (2 * ell))) (LinearMap.mul ℝ ℝ).flip
       (fun y : ℝ ↦ ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T)) t =
       2 * π * squaredSinc ell (t - T) := by
-  rw [← squaredSinc_neg_right, neg_sub, squaredSinc_fourier hell,
-    intervalIntegral.integral_of_le (by linarith), ← mul_assoc,
-    mul_one_div_cancel (by exact_mod_cast Real.two_pi_pos.ne'), one_mul,
-    VectorFourier.fourierIntegral_probChar]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [LinearMap.flip_apply, LinearMap.mul_apply', smul_eq_mul]
-  rw [mul_left_comm, ← Complex.exp_add]
-  congr 2
-  push_cast
-  ring
+  have hmod : (fun y : ℝ ↦ ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T)) =
+      fun y ↦ Real.probChar (LinearMap.mul ℝ ℝ y T) • ((1 - |y| / (2 * ell) : ℝ) : ℂ) := by
+    ext y
+    rw [Circle.smul_def, Real.probChar_apply, LinearMap.mul_apply', smul_eq_mul, mul_comm]
+    push_cast
+    ring_nf
+  rw [LinearMap.flip_mul, hmod, VectorFourier.fourierIntegral_char_smul]
+  exact fourierIntegral_probChar_triangle hell (t - T)
 
 /-- **Smoothing a Laplace integrand against the squared-sinc kernel.** Let `λ ≥ 0` and let `G` be
 the one-sided Laplace transform of `g` at every point `s + i y` with `y ∈ [-2λ, 2λ]`. Then for
@@ -299,7 +299,11 @@ theorem integral_exp_mul_delangeWeight_mul_squaredSinc_sub {α : ℝ → ℝ} {F
 `t ↦ e^(-(a + ε) t) w_k(t) (α(t) - (A / k!) e^(a t) t ^ k) K_λ(t - T)` of
 `TauCeti.HigherPoleTauberian.integral_exp_mul_delangeWeight_mul_squaredSinc_sub` is integrable on
 `(0, ∞)`, where `w_k` is `TauCeti.HigherPoleTauberian.delangeWeight k` and `K_λ` is
-`TauCeti.HigherPoleTauberian.squaredSinc λ`. -/
+`TauCeti.HigherPoleTauberian.squaredSinc λ`. To split this integrand into its `α` and model
+summands, combine it with the undamped model integrability
+`TauCeti.HigherPoleTauberian.integrableOn_delangeWeight_mul_pow_mul_squaredSinc`: the damping
+`e^(-ε t)` is bounded, so the damped model summand is integrable, and hence so is the `α` summand.
+-/
 theorem integrableOn_exp_mul_delangeWeight_mul_squaredSinc_sub {α : ℝ → ℝ} {F : ℂ → ℂ}
     {a A ε : ℝ} (k : ℕ) (hF : ∀ s : ℂ, a < s.re → HasLaplace (fun t ↦ (α t : ℂ)) s (F s))
     (hε : 0 < ε) (ell T : ℝ) :

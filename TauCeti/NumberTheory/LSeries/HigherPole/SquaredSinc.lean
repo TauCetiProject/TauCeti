@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
@@ -42,6 +43,8 @@ only.
   of `π / λ`.
 * `squaredSinc_mass`: `∫ v, K_λ v = 1` for `λ > 0`.
 * `squaredSinc_fourier`: the triangle formula above, for `λ ≥ 0` and every `v`.
+* `fourierIntegral_probChar_triangle`: the same formula as the `VectorFourier.fourierIntegral`
+  of the triangle for `Real.probChar` and the multiplication pairing, which is `2π K_λ`.
 * `abs_one_sub_abs_div_le_one`: the triangle `1 - |y| / (2λ)` is bounded by `1` on `|y| ≤ 2λ`.
 * `tendsto_intervalIntegral_squaredSinc`, `tendsto_integral_squaredSinc_tail`: for `h > 0`, the
   mass of `[-h, h]` tends to `1` and the mass of `{v | h ≤ |v|}` tends to `0` as `λ → ∞`.
@@ -231,6 +234,26 @@ theorem squaredSinc_fourier (hell : 0 ≤ ell) (v : ℝ) :
   rw [hsplit, heven, integral_one_sub_div_mul_cos_mul, squaredSinc_def, hLdef]
   have harg : 2 * ell * v / 2 = ell * v := by ring
   rw [harg]
+  push_cast
+  ring
+
+
+/-- **The Fourier transform of the triangle.** For `λ ≥ 0`, the angular-frequency Fourier
+transform `t ↦ ∫ y in (-2λ, 2λ], e^(-i y t) (1 - |y| / (2λ)) dy` of the triangle, written with
+Mathlib's `VectorFourier.fourierIntegral` for `Real.probChar` and the multiplication pairing, is
+`2π K_λ(t)`. This is `squaredSinc_fourier` together with the evenness of `K_λ`. -/
+theorem fourierIntegral_probChar_triangle (hell : 0 ≤ ell) (t : ℝ) :
+    VectorFourier.fourierIntegral Real.probChar (volume.restrict (Ioc (-(2 * ell)) (2 * ell)))
+      (LinearMap.mul ℝ ℝ) (fun y : ℝ ↦ ((1 - |y| / (2 * ell) : ℝ) : ℂ)) t =
+      2 * π * squaredSinc ell t := by
+  rw [← squaredSinc_neg_right, squaredSinc_fourier hell,
+    intervalIntegral.integral_of_le (by linarith), ← mul_assoc,
+    mul_one_div_cancel (by exact_mod_cast Real.two_pi_pos.ne'), one_mul,
+    VectorFourier.fourierIntegral_probChar]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [LinearMap.mul_apply', smul_eq_mul]
+  rw [mul_comm]
+  congr 2
   push_cast
   ring
 

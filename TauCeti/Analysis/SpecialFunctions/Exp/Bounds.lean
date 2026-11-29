@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # Elementary bounds for the real exponential
@@ -374,7 +373,7 @@ theorem pow_mul_exp_neg_mul_div_factorial_le_profile {a u : ℝ} (ha : 0 < a) (h
 theorem exp_neg_mul_mul_pow_div_factorial_le_one {u t : ℝ} (hu₀ : 0 ≤ u) (hu₁ : u ≤ 1)
     (ht : 0 ≤ t) (k : ℕ) : exp (-(u * t)) * (u ^ k / k !) ≤ 1 := by
   have hw : u ^ k / k ! ≤ 1 :=
-    (div_factorial_le_self (pow_nonneg hu₀ k) k).trans (pow_le_one₀ hu₀ hu₁)
+    (div_nat_le_self_of_nonneg (pow_nonneg hu₀ k) k !).trans (pow_le_one₀ hu₀ hu₁)
   calc exp (-(u * t)) * (u ^ k / k !) ≤ 1 * 1 :=
         mul_le_mul (exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hu₀ ht))) hw (by positivity)
           zero_le_one

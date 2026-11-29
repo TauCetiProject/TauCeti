@@ -70,8 +70,8 @@ private lemma integrable_uncurry_exp_neg_mul_restrict_uIoc
   have hP : ∀ t ∈ uIoc a b, ∀ x ∈ (univ : Set ℝ≥0), ‖Real.exp (-((t - a) * (x : ℝ)))‖ ≤ 1 := by
     intro t ht x _
     rw [uIoc_of_le hab] at ht
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff, neg_nonpos]
-    exact mul_nonneg (sub_nonneg.mpr ht.1.le) x.coe_nonneg
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact exp_neg_mul_le_one (sub_nonneg.mpr ht.1.le) x
   have h := integrable_uncurry_mul_of_norm_le (μ := volume) (ν := σ)
     (h := fun x : ℝ≥0 ↦ Real.exp (-(a * (x : ℝ)))) measurableSet_uIoc MeasurableSet.univ
     (by rw [Real.volume_uIoc]; exact ENNReal.ofReal_ne_top) (by fun_prop) hP hint.integrableOn
