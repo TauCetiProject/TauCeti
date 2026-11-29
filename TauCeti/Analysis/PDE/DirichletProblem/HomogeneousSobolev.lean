@@ -41,8 +41,9 @@ The weak equation, stated against test functions, extends by density to every el
 `D^{1,2}_0(Ω)` in the place of `∇φ`
 (`TauCeti.PDE.integral_matrixBilinearForm_eq_integral_inner_of_forall`): both sides are continuous
 in the test field, the left one because the coefficients are essentially bounded. Testing the
-equation of `u` with a solution `v` of the adjoint equation `-∂ᵢ((aᵀ)ⁱʲ ∂ⱼv) = -div Φ`, and that of
-`v` with `u`, gives the reciprocity `∫_Ω ⟨∇u, Φ⟩ = ∫_Ω ⟨G, ∇v⟩`
+equation of `u` with a solution `v ∈ D^{1,2}_0(Ω)` of the adjoint problem
+`-∂ᵢ((aᵀ)ⁱʲ ∂ⱼv) = -div Φ` in `Ω`, `v = 0` on `∂Ω`, with `Φ ∈ L²(Ω; ℝⁿ)`, and that of `v` with
+`u`, gives the reciprocity `∫_Ω ⟨∇u, Φ⟩ = ∫_Ω ⟨G, ∇v⟩`
 (`TauCeti.PDE.integral_inner_eq_integral_inner_of_forall_transpose`), the basis of duality
 arguments for `Lᵖ` estimates of `∇u`.
 
