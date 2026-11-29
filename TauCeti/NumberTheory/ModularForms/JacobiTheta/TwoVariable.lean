@@ -10,13 +10,19 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
-# Fourier coefficients of the two-variable Jacobi theta function
+# Lattice translations and Fourier coefficients of the two-variable Jacobi theta function
 
-For a nonzero integer `k`, the function `x ↦ θ(kx + w, τ)` built from Mathlib's `jacobiTheta₂` is
-`1`-periodic, and its Fourier series is its theta series `∑_n e^{2πinw + πin²τ} e^{2πiknx}`.
+Mathlib's two-variable theta function `θ(z, τ) = jacobiTheta₂ z τ` is `1`-periodic and
+quasi-periodic with period `τ` in `z`. This file gives the translations by a lattice point
+`m + nτ` and the effect of `τ ↦ τ + 1`. For a nonzero integer `k`, the function
+`x ↦ θ(kx + w, τ)` is `1`-periodic, and its Fourier series is its theta series
+`∑_n e^{2πinw + πin²τ} e^{2πiknx}`.
 
 ## Main results
 
+* `TauCeti.jacobiTheta₂_add_intCast`, `TauCeti.jacobiTheta₂_add_intCast_mul`: for integers `m`,
+  `n`, `θ(z + m, τ) = θ(z, τ)` and `θ(z + nτ, τ) = e^{-πin(nτ + 2z)} θ(z, τ)`.
+* `TauCeti.jacobiTheta₂_add_one_right`: `θ(z, τ + 1) = θ(z + 1/2, τ)`.
 * `TauCeti.integral_cexp_mul_jacobiTheta₂_mul_add`: the Fourier coefficients of `x ↦ θ(kx + w, τ)`
   for a nonzero integer `k`, by termwise integration of the theta series.
 -/
@@ -27,6 +33,34 @@ open Complex MeasureTheory
 open scoped Real Interval
 
 namespace TauCeti
+
+/-! ### Lattice translations and `τ ↦ τ + 1` -/
+
+/-- The two-variable theta function is `1`-periodic in `z`, so it is invariant under translation
+by an integer `m`. -/
+theorem jacobiTheta₂_add_intCast (z τ : ℂ) (m : ℤ) : jacobiTheta₂ (z + m) τ = jacobiTheta₂ z τ := by
+  have hper : Function.Periodic (jacobiTheta₂ · τ) 1 := fun w ↦ jacobiTheta₂_add_left w τ
+  simpa using hper.int_mul m z
+
+/-- Quasi-periodicity under translation by `nτ` for an integer `n`:
+`θ(z + nτ, τ) = e^{-πin(nτ + 2z)} θ(z, τ)`. -/
+theorem jacobiTheta₂_add_intCast_mul (z τ : ℂ) (n : ℤ) :
+    jacobiTheta₂ (z + n * τ) τ = cexp (-π * I * n * (n * τ + 2 * z)) * jacobiTheta₂ z τ := by
+  conv_rhs => rw [jacobiTheta₂, ← tsum_mul_left, ← (Equiv.addRight n).tsum_eq]
+  refine tsum_congr fun k ↦ ?_
+  simp only [jacobiTheta₂_term, ← exp_add, Equiv.coe_addRight, Int.cast_add]
+  ring_nf
+
+/-- The effect of `τ ↦ τ + 1`: `θ(z, τ + 1) = θ(z + 1/2, τ)`, since `e^{πin²} = e^{πin}` for every
+integer `n`. -/
+theorem jacobiTheta₂_add_one_right (z τ : ℂ) :
+    jacobiTheta₂ z (τ + 1) = jacobiTheta₂ (z + 1 / 2) τ := by
+  refine tsum_congr fun n ↦ ?_
+  obtain ⟨k, hk⟩ := Int.even_mul_pred_self n
+  rw [jacobiTheta₂_term, jacobiTheta₂_term, exp_eq_exp_iff_exists_int]
+  refine ⟨k, ?_⟩
+  have hk' : (n : ℂ) * (n - 1) = k + k := by exact_mod_cast hk
+  linear_combination π * I * hk'
 
 /-- **Fourier coefficients of a rescaled theta function.** For a nonzero integer `k`, the function
 `x ↦ θ(kx + w, τ)` is `1`-periodic with Fourier series `∑_n e^{2πinw + πin²τ} e^{2πiknx}`, so its
