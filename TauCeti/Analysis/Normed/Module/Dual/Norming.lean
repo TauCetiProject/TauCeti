@@ -18,6 +18,9 @@ The family need not be norm separable, and the space need not be complete.
 The extraction uses Mathlib's `exists_countable_lowerSemicontinuous_isLUB`.
 This is useful for reducing scalar measurability tests to countably many functions.
 
+A norming subspace of the dual also admits, for each `t < 1`, a choice of norm-one-bounded
+functionals almost attaining the norm at every point (`TauCeti.exists_norming_selection`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*,
@@ -92,3 +95,29 @@ theorem TopologicalSpace.IsSeparable.exists_countable_dual_norming
   exact ⟨D, hDc, hD, hDn⟩
 
 end RCLike
+
+section Selection
+
+namespace TauCeti
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
+
+/-- A norming subspace `Y` admits, for each `t < 1`, a choice of functionals `ψ c ∈ Y` of norm
+at most one with `t ‖c‖ ≤ ‖ψ c c‖`, and `ψ 0 = 0`. -/
+theorem exists_norming_selection
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {t : ℝ} (ht : t < 1) :
+    ∃ ψ : X → StrongDual 𝕜 X, ψ 0 = 0 ∧ ∀ c, ψ c ∈ Y ∧ ‖ψ c‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖ψ c c‖ := by
+  classical
+  have H (c : X) (hc : c ≠ 0) : ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖y c‖ := by
+    obtain ⟨y, hy, hy1, hlt⟩ := hY c (t * ‖c‖) (by nlinarith [norm_pos_iff.2 hc])
+    exact ⟨y, hy, hy1, hlt.le⟩
+  choose ψ hψY hψ1 hψ using H
+  refine ⟨fun c ↦ if hc : c = 0 then 0 else ψ c hc, by simp, fun c ↦ ?_⟩
+  by_cases hc : c = 0
+  · simp [hc]
+  · simpa [hc] using ⟨hψY c hc, hψ1 c hc, hψ c hc⟩
+
+end TauCeti
+
+end Selection

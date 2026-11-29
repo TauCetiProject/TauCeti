@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
+import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -619,21 +620,6 @@ and for every `q` on a σ-finite one. The case `Y = X⋆` says that the integral
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
 
-/-- A norming subspace `Y` admits, for each `t < 1`, a choice of functionals `ψ c ∈ Y` of norm
-at most one with `t ‖c‖ ≤ ‖ψ c c‖`, and `ψ 0 = 0`. -/
-private theorem exists_norming_selection
-    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {t : ℝ} (ht : t < 1) :
-    ∃ ψ : X → StrongDual 𝕜 X, ψ 0 = 0 ∧ ∀ c, ψ c ∈ Y ∧ ‖ψ c‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖ψ c c‖ := by
-  classical
-  have H (c : X) (hc : c ≠ 0) : ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖y c‖ := by
-    obtain ⟨y, hy, hy1, hlt⟩ := hY c (t * ‖c‖) (by nlinarith [norm_pos_iff.2 hc])
-    exact ⟨y, hy, hy1, hlt.le⟩
-  choose ψ hψY hψ1 hψ using H
-  refine ⟨fun c ↦ if hc : c = 0 then 0 else ψ c hc, by simp, fun c ↦ ?_⟩
-  by_cases hc : c = 0
-  · simp [hc]
-  · simpa [hc] using ⟨hψY c hc, hψ1 c hc, hψ c hc⟩
-
 /-- Let `φ` be a simple function vanishing off a set of finite measure, and let `ψ` send each
 value of `φ` to a functional in `Y` of norm at most one, with `ψ 0 = 0`. Under the hypothesis of
 the norming theorems, the scalar function `x ↦ ψ (φ x) (h x)` has `L^q` norm at most `C`: pairing
@@ -811,7 +797,8 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le [S
   refine essSup_le_of_ae_le C ?_
   filter_upwards [ae_all_iff.2 hN] with x hx
   obtain ⟨N, hxN⟩ := ENNReal.exists_nat_gt (eNorm_ne_top (x := h' x))
-  simpa [Set.indicator_of_mem (show x ∈ {x | ‖h' x‖ₑ ≤ N} from hxN.le)] using hx N
+  have hxmem : x ∈ {x | ‖h' x‖ₑ ≤ N} := hxN.le
+  simpa [Set.indicator_of_mem hxmem] using hx N
 
 /-- **Norming by simple functions with values in a norming subspace.** On a σ-finite measure
 space, let `Y` be a linear subspace of `X⋆` that norms `X`, and let `q` and `q'` be Hölder
