@@ -19,17 +19,16 @@ a compactly supported function is compactly supported on the full product.
 public section
 
 open Metric Set
-open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.Cone
 
-variable {M F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {M F A : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Zero A]
 
 /-- An ambient test pulled back to the whole radial line has compact support for a compact
 unit-length link. No continuity of the link is needed for this support bound. -/
 theorem hasCompactSupport_ambientTest [TopologicalSpace M] [R1Space M] [CompactSpace M]
     {f : M → F} (hf : ∀ x, ‖f x‖ = 1)
-    {ζ : F → ℝ} (hζ : HasCompactSupport ζ) :
+    {ζ : F → A} (hζ : HasCompactSupport ζ) :
     HasCompactSupport fun p : ℝ × M ↦ ζ (p.1 • f p.2) := by
   obtain ⟨R, hR⟩ := hζ.isCompact.isBounded.subset_closedBall (0 : F)
   refine HasCompactSupport.comp_of_forall_mem_imp_mem
@@ -39,15 +38,5 @@ theorem hasCompactSupport_ambientTest [TopologicalSpace M] [R1Space M] [CompactS
   have hb := hR hp
   rw [mem_closedBall, dist_zero_right, norm_smul, hf p.2, mul_one] at hb
   rwa [mem_closedBall, dist_zero_right]
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- Smooth ambient and link functions give a smooth cone test on the full radial product,
-including radius zero. -/
-theorem contMDiff_ambientTest {f : M → F} {ζ : F → ℝ} {k : ℕ∞ω}
-    (hf : ContMDiff I 𝓘(ℝ, F) k f) (hζ : ContDiff ℝ k ζ) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) k (fun p : ℝ × M ↦ ζ (p.1 • f p.2)) :=
-  hζ.contMDiff.comp (contMDiff_fst.smul (hf.comp contMDiff_snd))
 
 end TauCeti.Manifold.Cone
