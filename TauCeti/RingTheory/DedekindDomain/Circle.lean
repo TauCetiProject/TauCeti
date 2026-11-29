@@ -524,13 +524,13 @@ private theorem one_add_smul_x_mul_one_sub_smul_x (hε : ε ^ 2 = 1) :
   rw [Algebra.smul_def ε (x : CircleRing k)]
   linear_combination -x_sq_add_y_sq (k := k) - x ^ 2 * hεA
 
-/-- In the overlap `k[x, y, y⁻¹]`, `1 + εx` is a unit whenever `ε² = 1`. -/
+/-- In the overlap `(CircleRing k)[y⁻¹]`, `1 + εx` is a unit whenever `ε² = 1`. -/
 theorem isUnit_one_add_smul_x_away_y (hε : ε ^ 2 = 1) :
     IsUnit (algebraMap (CircleRing k) (Localization.Away (y : CircleRing k)) (1 + ε • x)) :=
   (algebraMap_isUnit_iff (x := y)).2 ⟨2, 1 - ε • x, (one_add_smul_x_mul_one_sub_smul_x hε).symm⟩
 
-/-- The canonical `k`-algebra map from the stereographic chart `k[x, y, (1 + εx)⁻¹]` to the
-overlap `k[x, y, y⁻¹]`, for `ε² = 1`. -/
+/-- The canonical `k`-algebra map from the stereographic chart `(CircleRing k)[(1 + εx)⁻¹]` to
+the overlap `(CircleRing k)[y⁻¹]`, for `ε² = 1`. -/
 noncomputable def chartToOverlap (hε : ε ^ 2 = 1) :
     Localization.Away (1 + ε • x : CircleRing k) →ₐ[k] Localization.Away (y : CircleRing k) :=
   liftAlgHom (1 + ε • x : CircleRing k)
@@ -555,8 +555,8 @@ theorem chartToOverlap_invSelf (hε : ε ^ 2 = 1) :
   · rw [← mul_assoc, ← map_mul, one_add_smul_x_mul_one_sub_smul_x hε, map_pow, ← mul_pow,
       mul_invSelf, one_pow]
 
-/-- The overlap `k[x, y, y⁻¹]` is the localization of the stereographic chart `k[x, y, (1 + εx)⁻¹]`
-away from `y`, as an algebra through `chartToOverlap`. -/
+/-- The overlap `(CircleRing k)[y⁻¹]` is the localization of the stereographic chart
+`(CircleRing k)[(1 + εx)⁻¹]` away from `y`, as an algebra through `chartToOverlap`. -/
 theorem isLocalization_away_y_chartToOverlap (hε : ε ^ 2 = 1) :
     letI := (chartToOverlap hε).toRingHom.toAlgebra
     IsLocalization.Away
@@ -574,8 +574,9 @@ theorem isLocalization_away_y_chartToOverlap (hε : ε ^ 2 = 1) :
   exact IsLocalization.Away.commutes (Localization.Away (1 + ε • x : CircleRing k))
     (Localization.Away (y : CircleRing k)) (Localization.Away (y : CircleRing k)) (1 + ε • x) y
 
-/-- The overlap `k[x, y, y⁻¹]` is the localization of the stereographic chart `k[x, y, (1 + εx)⁻¹]`
-away from the stereographic coordinate `y / (1 + εx)`, as an algebra through `chartToOverlap`. -/
+/-- The overlap `(CircleRing k)[y⁻¹]` is the localization of the stereographic chart
+`(CircleRing k)[(1 + εx)⁻¹]` away from the stereographic coordinate `y / (1 + εx)`, as an
+algebra through `chartToOverlap`. -/
 theorem isLocalization_away_chartToOverlap (hε : ε ^ 2 = 1) :
     letI := (chartToOverlap hε).toRingHom.toAlgebra
     IsLocalization.Away
@@ -590,8 +591,8 @@ theorem isLocalization_away_chartToOverlap (hε : ε ^ 2 = 1) :
   congr 1
   exact Units.inv_eq_of_mul_eq_one_right (mul_invSelf _)
 
-/-- **Overlap compatibility of the explicit stereographic coordinates.** On `k[x, y, y⁻¹]`, the
-localized coordinates `y / (1 + εx)` and `y / (1 - εx)` for `ε² = 1` are mutually inverse,
+/-- **Overlap compatibility of the explicit stereographic coordinates.** On `(CircleRing k)[y⁻¹]`,
+the localized coordinates `y / (1 + εx)` and `y / (1 - εx)` for `ε² = 1` are mutually inverse,
 without assuming `2` is a unit. -/
 theorem stereographic_overlap_coord_of_sq_eq_one (hε : ε ^ 2 = 1) :
     chartToOverlap hε (algebraMap (CircleRing k) _ y * invSelf (1 + ε • x : CircleRing k)) *
@@ -612,10 +613,11 @@ theorem stereographic_overlap_coord_of_sq_eq_one (hε : ε ^ 2 = 1) :
         invSelf (y : CircleRing k) ^ 2) ^ 2 * hxy
   · rw [hyi, one_pow]
 
-/-- **Overlap compatibility of the stereographic charts.** On `k[x, y, y⁻¹]`, the stereographic
-coordinates `t_ε = y / (1 + εx)` and `t_{-ε} = y / (1 - εx)` for `ε² = 1` are mutually inverse:
-`t_ε · t_{-ε} = 1`. In particular, `stereographic_overlap_of_sq_eq_one (one_pow 2) h2` gives the
-plus/minus overlap identity `t₊ · t₋ = 1`. -/
+/-- **Overlap compatibility of the stereographic charts.** On `(CircleRing k)[y⁻¹]`, the
+stereographic coordinates `t_ε = y / (1 + εx)` and `t_{-ε} = y / (1 - εx)` for `ε² = 1` are
+mutually inverse: `t_ε · t_{-ε} = 1`. In particular,
+`stereographic_overlap_of_sq_eq_one (one_pow 2) h2` gives the plus/minus overlap identity
+`t₊ · t₋ = 1`. -/
 theorem stereographic_overlap_of_sq_eq_one (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
     chartToOverlap hε ((stereographicEquiv hε h2).symm (algebraMap k[X] _ X)) *
       chartToOverlap ((neg_sq ε).trans hε)

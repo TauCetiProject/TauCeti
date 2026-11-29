@@ -29,7 +29,6 @@ then propagates nonvanishing from `ℝ` to `k`, and shows that the determinant h
 
 ## Main results
 
-* `TauCeti.CircleRing.rotation_mul_transpose`: `CircleRing.rotation` is algebraically orthogonal.
 * `TauCeti.CircleRing.map_rotation`: base change on `CircleRing` preserves `CircleRing.rotation`.
 * `TauCeti.circle_rotation_not_stably_elementary`: the class of `CircleRing.rotation` in
   `TauCeti.AlgebraicK1 (CircleRing k)` is nontrivial when `k` admits `k →+* ℝ`.
@@ -54,16 +53,6 @@ namespace TauCeti
 noncomputable section
 
 namespace CircleRing
-
-/-- `CircleRing.rotation` is algebraically orthogonal over `CircleRing k`. -/
-theorem rotation_mul_transpose {k : Type*} [CommRing k] :
-    (rotation (k := k) : Matrix (Fin 2) (Fin 2) (CircleRing k)) *
-      (rotation (k := k) : Matrix (Fin 2) (Fin 2) (CircleRing k))ᵀ = 1 := by
-  have hT : (rotation (k := k) : Matrix (Fin 2) (Fin 2) (CircleRing k))ᵀ =
-      adjugate (rotation (k := k) : Matrix (Fin 2) (Fin 2) (CircleRing k)) := by
-    rw [coe_rotation, Matrix.adjugate_fin_two_of, neg_neg]
-    exact (Matrix.transposeᵣ_eq _).symm
-  rw [hT, Matrix.mul_adjugate, (rotation (k := k)).prop, one_smul]
 
 /-- Base change along `f : k →+* S` carries `CircleRing.rotation` over `k` to
 `CircleRing.rotation` over `S`. -/
@@ -101,14 +90,10 @@ theorem circleRotation_notMem_elementarySubgroup {k : Type*} [CommRing k] (f : k
 /-- `SK₁(CircleRing k)` is nontrivial whenever `k` admits a ring homomorphism `k →+* ℝ`: even
 for a Dedekind domain such as `CircleRing ℚ` or `CircleRing ℝ`, `SK₁` need not vanish. -/
 theorem specialAlgebraicK1_circleRing_ne_bot {k : Type*} [CommRing k] (f : k →+* ℝ) :
-    specialAlgebraicK1 (CircleRing k) ≠ ⊥ := by
-  intro hbot
-  have hmem : AlgebraicK1.mk (CircleRing k) 2
-        (SpecialLinearGroup.toGL (CircleRing.rotation (k := k))) ∈
-      specialAlgebraicK1 (CircleRing k) :=
-    AlgebraicK1.mk_mem_specialAlgebraicK1_iff.2 (SpecialLinearGroup.coeToGL_det _)
-  rw [hbot, Subgroup.mem_bot] at hmem
-  exact circle_rotation_not_stably_elementary f hmem
+    specialAlgebraicK1 (CircleRing k) ≠ ⊥ :=
+  (Subgroup.ne_bot_iff_exists_ne_one).2
+    ⟨⟨_, AlgebraicK1.mk_mem_specialAlgebraicK1_iff.2 (SpecialLinearGroup.coeToGL_det _)⟩,
+      fun h ↦ circle_rotation_not_stably_elementary f (congrArg Subtype.val h)⟩
 
 /-- The determinant homomorphism `K₁(CircleRing k) →* (CircleRing k)ˣ` is not injective
 whenever `k` admits a ring homomorphism `k →+* ℝ`. -/

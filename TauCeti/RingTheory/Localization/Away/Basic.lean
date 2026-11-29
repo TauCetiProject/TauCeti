@@ -75,8 +75,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
 * `IsLocalization.Away.isSMulRegular_algebraMap`: an element whose annihilator is killed by `r`
   becomes a nonzerodivisor after inverting `r`.
-* `IsLocalization.Away.algebraMap_mul_invSelf_mul_inv_mul_algebraMap`: scaling `invSelf s` by a
-  unit `u` cancels `u⁻¹ · s` to `1`.
+* `IsLocalization.Away.algebraMap_mul_invSelf_mul_inv_mul_algebraMap`: the image of `u` times
+  `invSelf s` is inverse to the image of `u⁻¹` times the image of `s` in `S`.
 * `IsLocalization.Away.liftNoncomm_eq`, `IsLocalization.Away.liftNoncomm_comp`,
   `IsLocalization.Away.liftNoncomm_mk'_pow`, `IsLocalization.Away.liftNoncomm_divBy`: the lifted
   ring homomorphism into a possibly non-commutative semiring extends the given map along
@@ -566,8 +566,8 @@ theorem isSMulRegular_algebraMap {r a : A} [IsLocalization.Away r B]
   have := h (r ^ n * c) (by linear_combination hn)
   linear_combination this
 
-/-- In a localization away from `s` over a base ring `k`, scaling `invSelf s` by a unit `u : kˣ`
-cancels `u⁻¹ • s` to `1`. -/
+/-- In a localization away from `s` over a base ring `k`, the image of `u : kˣ` times
+`invSelf s` is inverse to the image of `u⁻¹` times the image of `s` in `S`. -/
 theorem algebraMap_mul_invSelf_mul_inv_mul_algebraMap {k R S : Type*}
     [CommSemiring k] [CommSemiring R] [CommSemiring S] [Algebra k S] [Algebra R S]
     (s : R) [IsLocalization.Away s S] (u : kˣ) :
