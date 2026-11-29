@@ -128,6 +128,23 @@ theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbati
       (hD'S hr.2) x w
   exact ⟨L, fun p hp z hz ↦ hL (p, z) ⟨hp, hz⟩⟩
 
+omit [CompactSpace M] in
+/-- Each component `K(z)(w) + δ_p(z)` of the core-perturbed datum is `C³` jointly in the parameter,
+the domain point of `S` and the target point, so its Hamiltonian vector field read in the chart at
+`α` is `C²` on `(W ∩ P × S) × (chart target)`. -/
+private theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    {δ : P → ℝ × ℝ → M → ℝ} (hδ : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
+      (fun q : (P × (ℝ × ℝ)) × M ↦ δ q.1.1 q.1.2 q.2))
+    (W : Set (P × (ℝ × ℝ))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
+        pairOfPantsPerturbation H (equivRealProdCLM.symm z) x w + δ p z x))
+      ((W ∩ univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ ×ˢ thricePuncturedSphereReal)
+    (fun r hr x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ hr.2 x w).of_le
+      (by norm_num)) α).mono (prod_mono inter_subset_right subset_rfl)
+
 variable [I.Boundaryless] [FiniteDimensional ℝ P] {B : Puncture → ℝ}
 
 /-- **Floer pairs of pants with core perturbations in a closed manifold converge off finitely many
@@ -216,21 +233,16 @@ theorem
     hω.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB (hδs.of_le (by norm_num))
       (hδt.of_le (by norm_num)) hA hD isCompact_univ hU hDU hcore hs ht
-  -- Each component of `K + δ_p` is `C³` jointly in the parameter, the domain point of `S` and the
-  -- target point, so its Hamiltonian vector field is `C²` in every chart.
-  have hX (w : ℂ) {δ' : P → ℝ × ℝ → M → ℝ}
-      (hδ' : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
-        (fun q : (P × (ℝ × ℝ)) × M ↦ δ' q.1.1 q.1.2 q.2)) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ ×ˢ S)
-      (fun r hr x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ' hr.2 x
-        w).of_le (by norm_num)) α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset
       (Ks := fun p z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p z x)
       (Kt := fun p z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt p z x)
       he he_inj hWS hA hD' (subset_inter hAD'W (prod_mono (subset_univ _) hD'S))
-      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl)) (hX 1 hδs) (hX Complex.I hδt)
+      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδs W 1)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδt W
+        Complex.I)
       (fun p hp z hz ↦ hJt p hp z (hD'S hz)) hκ hJc hLs hLt
   refine ⟨c, hc, δ, hδ, fun Ω p u x E hΩ hΩD hpA hu hfl hx harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hD'S
@@ -374,14 +386,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPertur
     hω.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB (hδs.of_le (by norm_num))
       (hδt.of_le (by norm_num)) hA hD isCompact_univ hU hDU hcore hs ht
-  -- Each component of `K + δ_p` is `C³` jointly in the parameter, the domain point of `S` and the
-  -- target point, so its Hamiltonian vector field is `C²` in every chart.
-  have hX (w : ℂ) {δ' : P → ℝ × ℝ → M → ℝ}
-      (hδ' : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
-        (fun q : (P × (ℝ × ℝ)) × M ↦ δ' q.1.1 q.1.2 q.2)) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ ×ˢ S)
-      (fun r hr x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ' hr.2 x
-        w).of_le (by norm_num)) α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
   have hAWS : A ×ˢ S ⊆ W ∩ univ ×ˢ S := subset_inter hAW (prod_mono (subset_univ _) subset_rfl)
   -- The perturbed data are the one-form `K + δ_{s,p} ds + δ_{t,p} dt` on `ℂ`, which beyond the
@@ -391,8 +395,14 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPertur
       (K := fun p w y ↦ pairOfPantsPerturbation H w y +
         (δs p (equivRealProdCLM w) y • reCLM + δt p (equivRealProdCLM w) y • imCLM))
       (J := J) hWS hA hAWS (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ by simp only [uncurry_def, coreOneForm_apply_one]; exact hX 1 hδs α)
-      (fun α ↦ by simp only [uncurry_def, coreOneForm_apply_I]; exact hX Complex.I hδt α) hJt hJc
+      (fun α ↦ by
+        simp only [uncurry_def, coreOneForm_apply_one]
+        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδs W
+          1 α)
+      (fun α ↦ by
+        simp only [uncurry_def, coreOneForm_apply_I]
+        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδt W
+          Complex.I α) hJt hJc
       (fun D' hD' hD'S ↦ by
         simpa only [coreOneForm_apply_one, coreOneForm_apply_I] using
           exists_forall_norm_mvfderiv_hamiltonianVectorField_coreOneForm_le hω hH
