@@ -20,16 +20,22 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 For `1 < Re s` and `0 < Re c`, the shifted exponential-kernel integrand
 `t ↦ (t : ℂ) ^ (s - 1) * (cexp (-c * t) / (1 - cexp (-t)))` is integrable on `(0, ∞)` via the
-shared scalar bound `(1 - exp (-t))⁻¹ ≤ 1 + t⁻¹` (`TauCeti.inv_one_sub_exp_neg_le`), and any
-compact subset of `{p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}` admits a common integrable majorant
-(`TauCeti.exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le`). On a truncated
+shared scalar bound `(1 - exp (-t))⁻¹ ≤ 1 + t⁻¹` (`TauCeti.inv_one_sub_exp_neg_le`). More
+generally, any parameter set `K ⊆ ℂ × ℂ` satisfying uniform real-part bounds `1 < a ≤ p.1.re`,
+`p.1.re ≤ b`, and `0 < η ≤ p.2.re` (including unbounded vertical strips as well as compact subsets
+of `{p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}`) admits a common integrable majorant on `(0, ∞)`
+(`TauCeti.exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le_of_re_bounds`,
+specialized to compact subsets in
+`TauCeti.exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le`). On a truncated
 half-line `Ioi T` with `0 < T`, the same integrand is integrable whenever `0 < Re c` (for every
 `s : ℂ`) or `Re c = 0` and `Re s < 0`
 (`TauCeti.integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg`).
 
 For any measure `μ : Measure ℝ` and set `A : Set ℝ` such that `0 < t` almost everywhere on `A`
-with respect to `μ` and the summed kernel is `μ`-integrable on `A`, termwise integration of the
-`t > 0` geometric expansion `exp ((1 - c) * t) / (exp t - 1) = ∑_{k ≥ 0} exp (-(k + c) * t)` gives
+with respect to `μ` and the full integrand
+`t ↦ (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))` (including the factor `t ^ (s - 1)`)
+is `μ`-integrable on `A`, termwise integration of the `t > 0` geometric expansion
+`exp ((1 - c) * t) / (exp t - 1) = ∑_{k ≥ 0} exp (-(k + c) * t)` multiplied by `t ^ (s - 1)` gives
 `TauCeti.hasSum_setIntegral_cpow_mul_exp_neg_mul`, specializing to
 `TauCeti.hasSum_integral_Ioi_zero_cpow_mul_exp_neg_mul` on `(0, ∞)` (for `1 < Re s`, `0 < Re c`)
 and `TauCeti.hasSum_integral_Ioi_cpow_mul_exp_neg_mul` on `(T, ∞)` (for `0 < T`, and
@@ -43,13 +49,15 @@ yields `TauCeti.integrableOn_cpow_div_exp_sub_one`.
   `0 < c.re`.
 * `TauCeti.integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg`: tail integrability on
   `Ioi T` for `0 < T` when `0 < c.re` or `c.re = 0 ∧ s.re < 0`.
-* `TauCeti.exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le`:
-  parameter-uniform integrable majorant on compact subsets of
-  `{p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}`.
+* `TauCeti.exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le_of_re_bounds` and
+  `TauCeti.exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le`:
+  parameter-uniform integrable majorant under uniform real-part bounds `1 < a ≤ p.1.re ≤ b`,
+  `0 < η ≤ p.2.re` and on compact subsets of `{p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}`.
 * `TauCeti.hasSum_setIntegral_cpow_mul_exp_neg_mul`: termwise integration of the `t > 0`
   expansion `t^{s−1} e^{(1−c)t}/(e^t − 1) = ∑_{k ≥ 0} t^{s−1} e^{−(k+c)t}` over any `A : Set ℝ`
-  for a measure `μ : Measure ℝ` with `∀ᵐ t ∂(μ.restrict A), 0 < t` on which the summed kernel is
-  `μ`-integrable.
+  for a measure `μ : Measure ℝ` with `∀ᵐ t ∂(μ.restrict A), 0 < t` on which the full integrand
+  `t ↦ (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))` (including the factor
+  `t ^ (s - 1)`) is `μ`-integrable.
 * `TauCeti.hasSum_integral_Ioi_zero_cpow_mul_exp_neg_mul` and
   `TauCeti.hasSum_integral_Ioi_cpow_mul_exp_neg_mul`: the `(0, ∞)` (`1 < Re s`, `0 < Re c`) and
   tail `(T, ∞)` (`0 < T`, `0 < Re c ∨ (Re c = 0 ∧ Re s < 0)`) specializations.
@@ -124,32 +132,26 @@ theorem integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg {T : ℝ} (hT 
           (Real.rpow_nonneg (hT.trans ht).le _)
     _ = (1 - Real.exp (-T))⁻¹ * (t ^ (s.re - 1) * Real.exp (-c.re * t)) := by ring
 
-/-- On any compact subset `K ⊆ {p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}`, the Mellin–Laplace
-integrand is dominated on `(0, ∞)` by a single parameter-independent integrable function. -/
-theorem exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le {K : Set (ℂ × ℂ)}
-    (hK : IsCompact K) (hK_sub : K ⊆ {p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}) :
+/-- On any set `K : Set (ℂ × ℂ)` with uniform real-part bounds `1 < a ≤ p.1.re ≤ b` and
+`0 < η ≤ p.2.re`, the Mellin–Laplace integrand is dominated on `(0, ∞)` by a single
+parameter-independent integrable function. -/
+theorem exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le_of_re_bounds
+    {K : Set (ℂ × ℂ)} {a b η : ℝ} (ha : 1 < a) (hη : 0 < η)
+    (hK : ∀ p ∈ K, a ≤ p.1.re ∧ p.1.re ≤ b ∧ η ≤ p.2.re) :
     ∃ g : ℝ → ℝ, IntegrableOn g (Ioi 0) ∧
       ∀ p ∈ K, ∀ t ∈ Ioi (0 : ℝ),
         ‖(t : ℂ) ^ (p.1 - 1) * (cexp (-p.2 * t) / (1 - cexp (-t)))‖ ≤ g t := by
-  rcases K.eq_empty_or_nonempty with rfl | hKne
+  rcases K.eq_empty_or_nonempty with rfl | ⟨p₀, hp₀⟩
   · exact ⟨0, integrableOn_zero, fun _ hp => False.elim hp⟩
-  obtain ⟨pa, hpa_mem, hpa⟩ :=
-    hK.exists_isMinOn hKne (continuous_re.comp continuous_fst).continuousOn
-  obtain ⟨pb, hpb_mem, hpb⟩ :=
-    hK.exists_isMaxOn hKne (continuous_re.comp continuous_fst).continuousOn
-  obtain ⟨pη, hpη_mem, hpη⟩ :=
-    hK.exists_isMinOn hKne (continuous_re.comp continuous_snd).continuousOn
-  set a : ℝ := pa.1.re
-  set b : ℝ := pb.1.re
-  set η : ℝ := pη.2.re
-  have ha : 1 < (a : ℂ).re := by simpa [a] using (hK_sub hpa_mem).1
-  have hb : 1 < (b : ℂ).re := by simpa [b] using (hK_sub hpb_mem).1
-  have hη : 0 < (η : ℂ).re := by simpa [η] using (hK_sub hpη_mem).2
+  have ha' : 1 < (a : ℂ).re := by simpa using ha
+  have hb' : 1 < (b : ℂ).re := by
+    simpa using ha.trans_le ((hK p₀ hp₀).1.trans (hK p₀ hp₀).2.1)
+  have hη' : 0 < (η : ℂ).re := by simpa using hη
   refine ⟨fun t : ℝ =>
       ‖(t : ℂ) ^ ((a : ℂ) - 1) * (cexp (-(η : ℂ) * t) / (1 - cexp (-t)))‖ +
         ‖(t : ℂ) ^ ((b : ℂ) - 1) * (cexp (-(η : ℂ) * t) / (1 - cexp (-t)))‖,
-    (integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg ha hη).norm.add
-      (integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg hb hη).norm,
+    (integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg ha' hη').norm.add
+      (integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg hb' hη').norm,
     fun p hp t ht => ?_⟩
   have ht0 : (0 : ℝ) < t := ht
   have h1e : 0 < 1 - Real.exp (-t) := by
@@ -160,12 +162,10 @@ theorem exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le {K 
         t ^ (s.re - 1) * (Real.exp (-c.re * t) / (1 - Real.exp (-t))) := by
     rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht0, sub_re, one_re,
       norm_exp_neg_mul_div_one_sub_exp_neg ht0 c]
+  obtain ⟨hpa, hpb, hpη⟩ := hK p hp
   have hexp : Real.exp (-p.2.re * t) / (1 - Real.exp (-t)) ≤
       Real.exp (-η * t) / (1 - Real.exp (-t)) := by
     gcongr
-    exact hpη hp
-  have hpa' : a ≤ p.1.re := hpa hp
-  have hpb' : p.1.re ≤ b := hpb hp
   rcases le_or_gt t 1 with ht1 | ht1
   · refine le_trans ?_ (le_add_of_nonneg_right (norm_nonneg _))
     rw [hnorm p.1 p.2, hnorm a η]
@@ -178,9 +178,28 @@ theorem exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le {K 
     exact mul_le_mul (Real.rpow_le_rpow_of_exponent_le ht1.le (by linarith))
       hexp (by positivity) (Real.rpow_nonneg ht0.le _)
 
+/-- On any compact subset `K ⊆ {p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}`, the Mellin–Laplace
+integrand is dominated on `(0, ∞)` by a single parameter-independent integrable function. -/
+theorem exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le {K : Set (ℂ × ℂ)}
+    (hK : IsCompact K) (hK_sub : K ⊆ {p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}) :
+    ∃ g : ℝ → ℝ, IntegrableOn g (Ioi 0) ∧
+      ∀ p ∈ K, ∀ t ∈ Ioi (0 : ℝ),
+        ‖(t : ℂ) ^ (p.1 - 1) * (cexp (-p.2 * t) / (1 - cexp (-t)))‖ ≤ g t := by
+  rcases K.eq_empty_or_nonempty with rfl | hKne
+  · exact ⟨0, integrableOn_zero, fun _ hp => False.elim hp⟩
+  obtain ⟨pa, hpa_mem, hpa⟩ :=
+    hK.exists_isMinOn hKne (continuous_re.comp continuous_fst).continuousOn
+  obtain ⟨pb, _, hpb⟩ :=
+    hK.exists_isMaxOn hKne (continuous_re.comp continuous_fst).continuousOn
+  obtain ⟨pη, hpη_mem, hpη⟩ :=
+    hK.exists_isMinOn hKne (continuous_re.comp continuous_snd).continuousOn
+  exact exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le_of_re_bounds
+    (hK_sub hpa_mem).1 (hK_sub hpη_mem).2 fun p hp => ⟨hpa hp, hpb hp, hpη hp⟩
+
 /-- Expansion of `exp ((1 - c) * t) / (exp t - 1)` under the integral: for any measure `μ` and
-set `A : Set ℝ` such that `0 < t` almost everywhere on `A` with respect to `μ` and the summed
-kernel is `μ`-integrable on `A`,
+set `A : Set ℝ` such that `0 < t` almost everywhere on `A` with respect to `μ` and the full
+integrand `t ↦ (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))` (including the factor
+`t ^ (s - 1)`) is `μ`-integrable on `A`,
 `∫_A t^{s−1} e^{(1−c)t}/(e^t − 1) dμ = ∑_{k ≥ 0} ∫_A t^{s−1} e^{−(k+c)t} dμ`. -/
 theorem hasSum_setIntegral_cpow_mul_exp_neg_mul {μ : Measure ℝ} {s c : ℂ} {A : Set ℝ}
     (hA0 : ∀ᵐ t ∂(μ.restrict A), 0 < t)

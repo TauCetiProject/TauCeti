@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.NumberTheory.LSeries.HurwitzZeta.MellinKernel
 public import TauCeti.NumberTheory.LSeries.HurwitzZeta.TaylorKernel
+import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Identity
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
@@ -70,9 +72,12 @@ periodic and Dirichlet L-function decompositions in `TauCeti.NumberTheory.LSerie
 * `TauCeti.complexHurwitzZeta_eventuallyEq_nhdsNE_one`,
   `TauCeti.meromorphic_complexHurwitzZeta_left`,
   `TauCeti.meromorphicOrderAt_complexHurwitzZeta_one`,
-  `TauCeti.meromorphicTrailingCoeffAt_complexHurwitzZeta_one`, and
-  `TauCeti.tendsto_sub_one_mul_complexHurwitzZeta`: simple pole of order `-1` and residue `1` at
-  `s = 1`.
+  `TauCeti.meromorphicTrailingCoeffAt_complexHurwitzZeta_one`,
+  `TauCeti.tendsto_sub_one_mul_complexHurwitzZeta`,
+  `TauCeti.tendsto_complexHurwitzZeta_sub_one_div_nhdsNE_one`, and
+  `TauCeti.deriv_complexHurwitzZeta₁_one_left`: simple pole of order `-1` and residue `1` at
+  `s = 1`, Laurent finite part `deriv (fun s => complexHurwitzZeta₁ s c) 1`, and its relation to
+  the totalized value `complexHurwitzZeta 1 c`.
 * `TauCeti.complexHurwitzZeta_eq_inv_Gamma_mul_integral_Ioi` and
   `TauCeti.complexHurwitzZeta_eq_complexHurwitzSeries`: Mellin–Laplace integral representation
   (using `TauCeti.integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg` and
@@ -302,7 +307,11 @@ private theorem analyticOnNhd_hurwitzCore :
 
 /-- For `0 < c.re`, the canonical meromorphic continuation of `complexHurwitzSeries s c` in
 `s ∈ ℂ`, jointly holomorphic on `{p : ℂ × ℂ | p.1 ≠ 1 ∧ 0 < p.2.re}`. At `s = 1`, the totalized
-polar term `(Gamma s)⁻¹ / (s - 1)` is `0`, leaving the holomorphic core. -/
+polar term `(Gamma s)⁻¹ / (s - 1)` is `0`, leaving the holomorphic core at `s = 1`, which differs
+from the punctured limit `lim_{s → 1} (complexHurwitzZeta s c - 1 / (s - 1)) =
+deriv (fun s => complexHurwitzZeta₁ s c) 1` by `Real.eulerMascheroniConstant`
+(`TauCeti.tendsto_complexHurwitzZeta_sub_one_div_nhdsNE_one`,
+`TauCeti.deriv_complexHurwitzZeta₁_one_left`). -/
 noncomputable def complexHurwitzZeta (s c : ℂ) : ℂ :=
   (Gamma s)⁻¹ / (s - 1) + hurwitzCore s c
 
@@ -477,6 +486,38 @@ theorem tendsto_sub_one_mul_complexHurwitzZeta {c : ℂ} (hc : 0 < c.re) :
   rw [meromorphicOrderAt_complexHurwitzZeta_one hc,
     meromorphicTrailingCoeffAt_complexHurwitzZeta_one hc] at h
   exact h.congr fun s => by simp [smul_eq_mul]
+
+/-- For `0 < c.re`, the punctured limit of `complexHurwitzZeta s c - 1 / (s - 1)` as `s → 1` is
+the Laurent finite part `deriv (fun s => complexHurwitzZeta₁ s c) 1`. -/
+theorem tendsto_complexHurwitzZeta_sub_one_div_nhdsNE_one {c : ℂ} (hc : 0 < c.re) :
+    Tendsto (fun s => complexHurwitzZeta s c - 1 / (s - 1)) (𝓝[≠] 1)
+      (𝓝 (deriv (fun s => complexHurwitzZeta₁ s c) 1)) := by
+  have hslope := hasDerivAt_iff_tendsto_slope.mp
+    (differentiable_complexHurwitzZeta₁_left hc 1).hasDerivAt
+  refine hslope.congr' (eventually_mem_nhdsWithin.mono fun s hs => ?_)
+  dsimp only [slope]
+  rw [complexHurwitzZeta₁_one_left, complexHurwitzZeta_eq_complexHurwitzZeta₁_div hs c,
+    vsub_eq_sub, smul_eq_mul, inv_mul_eq_div, sub_div]
+
+/-- For `0 < c.re`, the Laurent finite part `deriv (fun s => complexHurwitzZeta₁ s c) 1` differs
+from the totalized value `complexHurwitzZeta 1 c` by the Euler–Mascheroni constant
+`deriv (fun s : ℂ => (Gamma s)⁻¹) 1 = Real.eulerMascheroniConstant`. -/
+theorem deriv_complexHurwitzZeta₁_one_left {c : ℂ} (hc : 0 < c.re) :
+    deriv (fun s => complexHurwitzZeta₁ s c) 1 =
+      (Real.eulerMascheroniConstant : ℂ) + complexHurwitzZeta 1 c := by
+  have hΓ : HasDerivAt (fun s : ℂ => (Gamma s)⁻¹) (Real.eulerMascheroniConstant : ℂ) 1 := by
+    refine (Complex.hasDerivAt_Gamma_one.inv (by simp [Gamma_one])).congr_deriv ?_
+    simp [Gamma_one]
+  have hcore_an : AnalyticAt ℂ (fun s => hurwitzCore s c) 1 :=
+    (analyticOnNhd_hurwitzCore (1, c) hc).comp (f := fun s : ℂ => (s, c))
+      (analyticAt_id.prod analyticAt_const)
+  have hmul : HasDerivAt (fun s : ℂ => (s - 1) * hurwitzCore s c) (hurwitzCore 1 c) 1 := by
+    refine (((hasDerivAt_id 1).sub_const 1).mul hcore_an.differentiableAt.hasDerivAt).congr_deriv ?_
+    simp
+  have h1 : complexHurwitzZeta 1 c = hurwitzCore 1 c := by
+    simp [complexHurwitzZeta]
+  rw [h1]
+  exact (hΓ.add hmul).deriv
 
 /-! ### Mellin–Laplace integral representation and agreement with `complexHurwitzSeries` -/
 
