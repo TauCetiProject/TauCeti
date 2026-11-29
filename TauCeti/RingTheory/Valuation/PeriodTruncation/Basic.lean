@@ -121,9 +121,6 @@ private lemma valuation_mul_pow_le (a x : v.integer) (n : ℕ) :
   rw [Subring.coe_mul, map_mul]
   exact pow_le_pow_left₀ zero_le (mul_le_of_le_one_left zero_le a.property) n
 
-private lemma natCast_ne_zero (hp0 : (p : E) ≠ 0) : (p : v.integer) ≠ 0 :=
-  fun h => hp0 (by simpa using congrArg (fun x : v.integer => (x : E)) h)
-
 private lemma valuation_natCast_pos (hp0 : (p : E) ≠ 0) : 0 < v (p : E) :=
   pos_iff_ne_zero.2 ((v.ne_zero_iff).2 hp0)
 
@@ -312,8 +309,8 @@ private lemma frobLift_spec [NeZero p] {i : ℕ} {x : v.integer}
 private lemma frobLift_eq [NeZero p] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) (hy : (-(p : v.integer)) ^ i * y = x ^ p) :
     frobLift p i x = y :=
-  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0)))
-    ((frobLift_spec hx).trans hy.symm)
+  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (ne_zero_of_map (f := v.integer.subtype)
+    (by simpa using hp0)))) ((frobLift_spec hx).trans hy.symm)
 
 /-- The divided Frobenius is additive modulo `p`: the cross terms of `(x + y) ^ p` are divisible
 by `p * (-p) ^ i`. -/
@@ -331,7 +328,8 @@ private lemma frobLift_add_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v
     rw [mul_sub, mul_sub, frobLift_spec (add_mem hx hy), frobLift_spec hx, frobLift_spec hy,
       add_pow_prime_eq' (Fact.out : p.Prime), hs]
     ring
-  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0))) key]
+  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (ne_zero_of_map (f := v.integer.subtype)
+    (by simpa using hp0)))) key]
   exact Ideal.mul_mem_right _ _ (natCast_mem_periodIdeal hp0 hp1 hr)
 
 /-- Changing the representative by an element of the period ideal changes `x ^ p / (-p) ^ i` by

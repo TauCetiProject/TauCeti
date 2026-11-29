@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.WittVector.Isocrystal
+public import TauCeti.Algebra.Algebra.NatCast
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
 /-!
@@ -19,6 +20,9 @@ monodromy operator `N` with `N Φ = p Φ N` on a finite-dimensional isocrystal i
 
 ## Main results
 
+* `WittVector.FractionRing.p_ne_zero_of_isFractionRing` and
+  `WittVector.FractionRing.p_ne_zero_of_algebra`: `(p : K) ≠ 0` in any nontrivial fraction ring
+  `K` of `W(R)`, and `(p : E) ≠ 0` in any nontrivial `K`-algebra `E` when `K` is a field.
 * `WittVector.FractionRing.eq_zero_of_frobenius_mul_p_pow_eq`: in `K(p, k)`,
   `φ(a) p ^ n = a` with `n ≥ 1` forces `a = 0`.
 -/
@@ -28,6 +32,28 @@ public section
 open scoped Isocrystal
 
 namespace WittVector.FractionRing
+
+/-- In any nontrivial commutative ring `K` that is a fraction ring of `WittVector p R` with `p`
+prime, `(p : K) ≠ 0`. -/
+theorem p_ne_zero_of_isFractionRing (p : ℕ) [hp : Fact p.Prime] (R K : Type*) [CommRing R]
+    [CommRing K] [Nontrivial K] [Algebra (WittVector p R) K] [IsFractionRing (WittVector p R) K] :
+    (p : K) ≠ 0 := by
+  have : Nontrivial (WittVector p R) := (algebraMap (WittVector p R) K).domain_nontrivial
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.1 fun _ =>
+    one_ne_zero (α := WittVector p R) (WittVector.ext fun _ => Subsingleton.elim _ _)
+  have hpW : (p : WittVector p R) ≠ 0 := by
+    by_cases hpR : (p : R) = 0
+    · have : CharP R p := (CharP.charP_iff_prime_eq_zero hp.out).2 hpR
+      exact WittVector.p_ne_zero p R
+    · exact ne_zero_of_map (f := WittVector.constantCoeff) (by simpa using hpR)
+  simpa using (IsFractionRing.injective (WittVector p R) K).ne hpW
+
+/-- In any nontrivial `K`-algebra `E` over a field `K` that is a fraction ring of `WittVector p R`
+with `p` prime, `(p : E) ≠ 0`. -/
+theorem p_ne_zero_of_algebra (p : ℕ) [Fact p.Prime] (R K : Type*) {E : Type*} [CommRing R]
+    [Field K] [Algebra (WittVector p R) K] [IsFractionRing (WittVector p R) K]
+    [Semiring E] [Nontrivial E] [Algebra K E] : (p : E) ≠ 0 :=
+  (p_ne_zero_of_isFractionRing p R K).isUnit.natCast_ne_zero_of_algebra
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k p]
   [PerfectRing k p]
