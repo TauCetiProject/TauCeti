@@ -242,24 +242,14 @@ theorem laplacian_circularFlow {ρ : ℝ → ℝ} {x : E} (hρ : ContDiffAt ℝ 
       ((hasFDerivAt_id x).norm_sq)).congr_fderiv ?_
     ext h
     simp [mul_comm, mul_left_comm]
-  refine ext_inner_left ℝ fun e ↦ ?_
-  set g : E →L[ℝ] ℝ := (innerSL ℝ e).comp Jc
-  have hcomp : Δ ((innerSL ℝ e) ∘ o.circularFlow ρ) x = ⟪e, Δ (o.circularFlow ρ) x⟫ := by
-    rw [(contDiffAt_circularFlow hρ).laplacian_CLM_comp_left]
-    rfl
-  have hfun : ((innerSL ℝ e) ∘ o.circularFlow ρ) = fun y ↦ ρ (‖y‖ ^ 2) * g y := by
+  have hfun : o.circularFlow ρ = fun y ↦ ρ (‖y‖ ^ 2) • Jc y := by
     funext y
-    simp [g, Jc, circularFlow_apply, real_inner_smul_right]
-  have hΔg : Δ (g : E → ℝ) x = 0 := congrFun g.laplacian x
-  have hgrad : ⟪∇ (fun y : E ↦ ρ (‖y‖ ^ 2)) x, ∇ (g : E → ℝ) x⟫ =
-      2 * deriv ρ (‖x‖ ^ 2) * ⟪e, J x⟫ := by
-    rw [real_inner_comm, inner_gradient_left, g.fderiv, hgradf, map_smul]
-    simp [g, Jc, smul_eq_mul]
-  rw [← hcomp, hfun, hf.laplacian_fun_mul g.contDiff.contDiffAt, hΔg, hgrad,
-    hρ.laplacian_comp_norm_sq, hB, real_inner_smul_right,
-    (Fact.out : Module.finrank ℝ E = 2)]
-  simp only [g, Jc, ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply,
-    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    simp [Jc, circularFlow_apply]
+  rw [hfun, hf.laplacian_fun_smul Jc.contDiff.contDiffAt, congrFun Jc.laplacian x, Jc.fderiv,
+    hgradf, hρ.laplacian_comp_norm_sq, hB, (Fact.out : Module.finrank ℝ E = 2)]
+  simp only [Jc, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    Pi.zero_apply, smul_zero, zero_add, map_smul, smul_smul, ← add_smul]
+  congr 1
   push_cast
   ring
 
