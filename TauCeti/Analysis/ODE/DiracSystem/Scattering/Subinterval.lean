@@ -114,47 +114,47 @@ theorem diracScatteringB_comp_add_eq_hermiteBiehler (hq : IntegrableOn q (Icc 0 
 
 /-- Restricting a potential to `(s,t)` and scattering up to `t` gives the corresponding
 subinterval data. The reflected coefficient has the phase for translation back by `s`. -/
-theorem diracScatteringA_and_B_indicator_Ioo (hq : IntegrableOn q (Icc 0 t)) (hs : s ∈ Icc 0 t)
-    (z : ℂ) :
+theorem diracScatteringA_and_B_indicator_Ioo (hq : IntegrableOn q (Icc s t))
+    (hs : 0 ≤ s) (hst : s ≤ t) (z : ℂ) :
     diracScatteringA ((Ioo s t).indicator q) t z =
       diracScatteringA (fun u ↦ q (s + u)) (t - s) z ∧
     diracScatteringB ((Ioo s t).indicator q) t z =
       exp (2 * I * (s * z)) * diracScatteringB (fun u ↦ q (s + u)) (t - s) z := by
   let q₀ : ℝ → ℂ := fun u ↦ q (s + u)
-  have hqs := (hq.mono_set (Icc_subset_Icc_left hs.1)).comp_add_right_Icc s
+  have hqs := hq.comp_add_right_Icc s
   have hshift : IntegrableOn q₀ (Icc 0 (t - s)) := by
     simpa [q₀, add_comm] using hqs
-  have hlength : 0 ≤ t - s := sub_nonneg.mpr hs.2
+  have hlength : 0 ≤ t - s := sub_nonneg.mpr hst
   have hlocal :
       diracScatteringMatrix ((Ioo s t).indicator q) t z =
         diracScatteringMatrix ((Ici s).indicator (fun u ↦ q₀ (u - s))) t z := by
     apply diracScatteringMatrix_congr_ae _ z
     filter_upwards [Measure.ae_ne volume s, Measure.ae_ne volume t] with u hus hut hu
-    have hut' : u ≤ t := ((uIoc_of_le (hs.1.trans hs.2)) ▸ hu).2
+    have hut' : u ≤ t := ((uIoc_of_le (hs.trans hst)) ▸ hu).2
     have hq₀ : q₀ (u - s) = q u := by
       unfold q₀
       congr 1
       ring
     by_cases h : s ≤ u
     · have hm : u ∈ Ioo s t := ⟨lt_of_le_of_ne h (Ne.symm hus), lt_of_le_of_ne hut' hut⟩
-      rw [indicator_of_mem hm, indicator_of_mem (show u ∈ Ici s from h), hq₀]
+      rw [indicator_of_mem hm, indicator_of_mem (by simpa only [mem_Ici] using h : u ∈ Ici s), hq₀]
     · rw [indicator_of_notMem (fun hu' : u ∈ Ioo s t ↦ h hu'.1.le),
-        indicator_of_notMem (show u ∉ Ici s from h)]
-  have ha := diracScatteringA_indicator_comp_sub hshift hlength hs.1 z
-  have hb := diracScatteringB_indicator_comp_sub hshift hlength hs.1 z
+        indicator_of_notMem (by simpa only [mem_Ici] using h : u ∉ Ici s)]
+  have ha := diracScatteringA_indicator_comp_sub hshift hlength hs z
+  have hb := diracScatteringB_indicator_comp_sub hshift hlength hs z
   rw [sub_add_cancel] at ha hb
   exact ⟨by simpa only [diracScatteringA_def, hlocal] using ha,
     by simpa only [diracScatteringB_def, hlocal] using hb⟩
 
 /-- The finite reflection ratio of the cut-off potential is the reflection ratio for the
 translated subinterval, multiplied by the spectral phase for its left endpoint. -/
-theorem diracScatteringB_div_A_indicator_Ioo (hq : IntegrableOn q (Icc 0 t))
-    (hs : s ∈ Icc 0 t) (z : ℂ) :
+theorem diracScatteringB_div_A_indicator_Ioo (hq : IntegrableOn q (Icc s t))
+    (hs : 0 ≤ s) (hst : s ≤ t) (z : ℂ) :
     diracScatteringB ((Ioo s t).indicator q) t z / diracScatteringA ((Ioo s t).indicator q) t z =
       exp (2 * I * (s * z)) *
         (diracScatteringB (fun u ↦ q (s + u)) (t - s) z /
           diracScatteringA (fun u ↦ q (s + u)) (t - s) z) := by
-  obtain ⟨hA, hB⟩ := diracScatteringA_and_B_indicator_Ioo hq hs z
+  obtain ⟨hA, hB⟩ := diracScatteringA_and_B_indicator_Ioo hq hs hst z
   rw [hA, hB, mul_div_assoc]
 
 end TauCeti
