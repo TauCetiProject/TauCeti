@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.LinearRecurrence
-public import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.Tactic.Ring
 
@@ -22,8 +21,8 @@ commutative ring.
   `(⟨2, ![a, b]⟩ : LinearRecurrence R).charPoly = X ^ 2 - C b * X - C a`.
 * `LinearRecurrence.isSolution_sum_mul_pow`: a finite sum of geometric sequences with
   characteristic roots as bases is a solution.
-* `LinearRecurrence.finrank_solSpace_eq_natDegree_charPoly`: the solution space has dimension
-  equal to the degree of the characteristic polynomial.
+* `LinearRecurrence.finrank_solSpace` and `LinearRecurrence.finrank_solSpace_eq_natDegree_charPoly`:
+  the solution-space dimension equals the recurrence order and the characteristic degree.
 -/
 
 public section
@@ -55,16 +54,14 @@ theorem isSolution_sum_mul_pow (s : Finset R) (hs : ∀ θ ∈ s, E.charPoly.IsR
   rw [← E.is_sol_iff_mem_solSpace, geom_sol_iff_root_charPoly]
   exact hs θ hθ
 
+/-- The dimension of the solution space is the order of the recurrence. -/
+@[simp]
+theorem finrank_solSpace [StrongRankCondition R] : Module.finrank R E.solSpace = E.order :=
+  Module.finrank_eq_of_rank_eq E.solSpace_rank
+
 /-- The solution space has dimension equal to the degree of the characteristic polynomial. -/
 theorem finrank_solSpace_eq_natDegree_charPoly [Nontrivial R] :
     Module.finrank R E.solSpace = E.charPoly.natDegree := by
-  rw [Module.finrank_eq_of_rank_eq E.solSpace_rank,
-    natDegree_eq_of_degree_eq_some E.charPoly_degree_eq_order]
-
-/-- If the constant coefficient is nonzero, then every characteristic root is nonzero. -/
-theorem ne_zero_of_mem_charPoly_roots [IsDomain R] {θ : R} (hθ : θ ∈ E.charPoly.roots)
-    (h0 : E.charPoly.coeff 0 ≠ 0) : θ ≠ 0 := by
-  rintro rfl
-  exact h0 (coeff_zero_eq_zero_of_zero_isRoot (isRoot_of_mem_roots hθ))
+  rw [E.finrank_solSpace, natDegree_eq_of_degree_eq_some E.charPoly_degree_eq_order]
 
 end LinearRecurrence

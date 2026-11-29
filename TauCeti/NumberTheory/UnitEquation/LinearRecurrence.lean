@@ -70,10 +70,14 @@ theorem exists_eq_sum_mul_pow_and_forall_exists_isNondegenerateSolution_of_eq_ze
   refine ⟨g, hgs, hg, fun m hm ↦ ?_⟩
   set s := E.charPoly.roots.toFinset
   -- `u` is the simple exponential sum with the characteristic roots as units.
-  let α : s ↪ Kˣ := (Subtype.impEmbedding (· ∈ s) (· ≠ 0) fun _ hθ ↦
-    E.ne_zero_of_mem_charPoly_roots (Multiset.mem_toFinset.mp hθ) h0).trans
-      unitsEquivNeZero.symm.toEmbedding
-  have hα (θ : s) : (α θ : K) = θ := rfl
+  have hne (θ : K) (hθ : θ ∈ s) : θ ≠ 0 := by
+    rintro rfl
+    exact h0 (coeff_zero_eq_zero_of_zero_isRoot (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)))
+  let α : s ↪ Kˣ :=
+    (Subtype.impEmbedding (· ∈ s) (· ≠ 0) hne).trans unitsEquivNeZero.symm.toEmbedding
+  have hα (θ : s) : (α θ : K) = θ := by
+    simp only [α, Function.Embedding.trans_apply, Equiv.coe_toEmbedding,
+      unitsEquivNeZero_symm_apply, Units.val_mk0, Subtype.impEmbedding_apply_coe]
   have hsum (n : ℕ) : u n = ∑ θ : s, g θ * (α θ : K) ^ (n : ℤ) := by
     rw [hg n, ← Finset.sum_coe_sort s]
     simp [hα]
@@ -85,7 +89,9 @@ theorem exists_eq_sum_mul_pow_and_forall_exists_isNondegenerateSolution_of_eq_ze
   -- Transport the index set `J` of roots other than `θ₀` into `Kˣ`.
   let f : {θ : s // θ ≠ θ₀} ↪ Kˣ := (Function.Embedding.subtype _).trans α
   have hf (θ : J.map f) : α ((J.equivMap f).symm θ : {θ : s // θ ≠ θ₀}) = θ := by
-    exact congrArg Subtype.val ((J.equivMap f).apply_symm_apply θ)
+    simpa only [Finset.equivMap_apply_coe, f, Function.Embedding.trans_apply,
+      Function.Embedding.subtype_apply] using
+      congrArg Subtype.val ((J.equivMap f).apply_symm_apply θ)
   have hsol : TauCeti.IsNondegenerateSolution (fun θ : J.map f ↦ -g (θ : Kˣ) / g (α θ₀))
       fun θ ↦ ((((θ : Kˣ) / α θ₀) ^ m : Kˣ) : K) := by
     convert hJ.comp_equiv (J.equivMap f).symm using 1 <;> funext θ

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.LinearRecurrence.Basic
 public import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
+import Mathlib.Data.Finsupp.Indicator
 
 /-!
 # Closed form of a linear recurrence
@@ -28,9 +29,8 @@ is a solution, but every `(P 0).eval n * 0 ^ n` vanishes at `n = 1`.
 When the characteristic polynomial splits with distinct roots, the coefficients are constants:
 the solutions are the simple exponential sums `∑ θ, g θ * θ ^ n`. This case needs neither
 characteristic zero nor a nonzero constant term, since the geometric sequences `n ↦ θ ^ n` of the
-distinct roots are distinct monoid homomorphisms `Multiplicative ℕ →* K`, hence linearly
-independent (`linearIndependent_monoidHom`), and there are `E.order` of them. This is the form in
-which the zeros of a solution are studied through unit equations.
+distinct roots are linearly independent (`TauCeti.linearIndependent_geometric`), and there are
+`E.order` of them. This is the form used to study the zeros of a solution through unit equations.
 
 For the polynomial-coefficient closed form, the proof is a dimension count. The characteristic
 polynomial evaluated at the forward shift annihilates exactly the solutions
@@ -121,33 +121,27 @@ theorem exists_eq_sum_mul_pow [DecidableEq K] (hsplit : E.charPoly.Splits)
   let v (θ : s) : E.solSpace :=
     ⟨fun n ↦ (θ : K) ^ n, (E.is_sol_iff_mem_solSpace _).mp <|
       (E.geom_sol_iff_root_charPoly _).mpr (isRoot_of_mem_roots (Multiset.mem_toFinset.mp θ.prop))⟩
-  -- They are independent, being distinct monoid homomorphisms `Multiplicative ℕ →* K`.
+  -- Distinct bases give independent geometric sequences.
   have hli : LinearIndependent K v := by
-    let reindex := (LinearMap.funLeft K K Multiplicative.toAdd).comp E.solSpace.subtype
-    have heq : reindex ∘ v = fun (θ : s) (n : Multiplicative ℕ) ↦ powersHom K θ n := by
-      funext θ n
-      rw [Function.comp_apply, LinearMap.comp_apply, LinearMap.funLeft_apply, powersHom_apply]
-      rfl
-    apply LinearIndependent.of_comp reindex
-    rw [heq]
-    exact (linearIndependent_monoidHom (Multiplicative ℕ) K).comp
-      (fun θ : s ↦ powersHom K θ) ((powersHom K).injective.comp Subtype.val_injective)
-  -- Their number is `E.order`, the dimension of the solution space, so they span it.
+    apply LinearIndependent.of_comp E.solSpace.subtype
+    simpa only [Function.comp_def, Submodule.subtype_apply, v, Submodule.coe_mk] using
+      (TauCeti.linearIndependent_geometric (a := (Subtype.val : s → K)) Subtype.val_injective)
+  -- Their number is `E.order`, the dimension of the solution space, so they form a basis.
   have hcard : Fintype.card s = Module.finrank K E.solSpace := by
     rw [Fintype.card_coe, Multiset.toFinset_card_of_nodup hnodup, ← hsplit.natDegree_eq_card_roots,
       E.finrank_solSpace_eq_natDegree_charPoly]
   have := Module.Finite.of_basis E.basis
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp <|
-    (hli.span_eq_top_of_card_eq_finrank' hcard).symm ▸
-      (Submodule.mem_top : (⟨u, (E.is_sol_iff_mem_solSpace u).mp hu⟩ : E.solSpace) ∈ ⊤)
-  refine ⟨fun θ ↦ if h : θ ∈ s then c ⟨θ, h⟩ else 0, ?_, fun n ↦ ?_⟩
+  let b := basisOfLinearIndependentOfCardEqFinrank' v hli hcard
+  let w : E.solSpace := ⟨u, (E.is_sol_iff_mem_solSpace u).mp hu⟩
+  let c := b.repr w
+  refine ⟨Finsupp.indicator s (fun θ hθ ↦ c ⟨θ, hθ⟩), ?_, fun n ↦ ?_⟩
   · intro θ hθ
-    exact dite_eq_right (hθ ∘ Multiset.mem_toFinset.mp)
-  · have := congrArg (fun w : E.solSpace ↦ (w : ℕ → K) n) hc
-    simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply, v,
-      smul_eq_mul] at this
-    rw [← this, ← Finset.sum_coe_sort s]
-    exact Finset.sum_congr rfl fun θ _ ↦ by simp [θ.property]
+    exact Finsupp.indicator_of_notMem (hθ ∘ Multiset.mem_toFinset.mp) _
+  · have hn := congrArg (fun x : E.solSpace ↦ (x : ℕ → K) n) (b.sum_repr w)
+    simp only [b, coe_basisOfLinearIndependentOfCardEqFinrank', Submodule.coe_sum,
+      Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply, v, w, smul_eq_mul] at hn
+    rw [← hn, ← Finset.sum_coe_sort s]
+    exact Finset.sum_congr rfl fun θ _ ↦ by rw [Finsupp.indicator_of_mem θ.property]
 
 /-- The solutions of a linear recurrence whose characteristic polynomial splits with distinct
 roots are exactly the sums `∑ θ, g θ * θ ^ n` over the characteristic roots `θ`, with
@@ -176,12 +170,12 @@ private theorem expPolyMap_apply (s : Finset K) (m : K → ℕ) (g : Π θ : s, 
   simp [expPolyMap, LinearMap.sum_apply, Finset.sum_apply, mul_comm]
 
 /-- `expPolyMap` with its coefficient family extended by zero outside `s`. -/
-private theorem sum_dite_eval_mul_pow [DecidableEq K] (s : Finset K) (m : K → ℕ)
+private theorem sum_indicator_eval_mul_pow (s : Finset K) (m : K → ℕ)
     (g : Π θ : s, degreeLT K (m θ)) (n : ℕ) :
-    ∑ θ ∈ s, (if h : θ ∈ s then (g ⟨θ, h⟩ : K[X]) else 0).eval (n : K) * θ ^ n =
+    ∑ θ ∈ s, (Finsupp.indicator s (fun θ hθ ↦ (g ⟨θ, hθ⟩ : K[X])) θ).eval (n : K) * θ ^ n =
       expPolyMap s m g n := by
   rw [expPolyMap_apply, ← Finset.sum_coe_sort s]
-  exact Finset.sum_congr rfl fun θ _ ↦ by rw [dite_eq_left θ.property]
+  exact Finset.sum_congr rfl fun θ _ ↦ by rw [Finsupp.indicator_of_mem θ.property]
 
 variable [CharZero K]
 
@@ -192,12 +186,13 @@ private theorem expPolyMap_injective {s : Finset K} (m : K → ℕ) (hs : ∀ θ
   classical
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro g hg
-  have hz (n : ℕ) : ∑ θ ∈ s, (if h : θ ∈ s then (g ⟨θ, h⟩ : K[X]) else 0).eval (n : K) *
-      θ ^ n = 0 := by
-    rw [sum_dite_eval_mul_pow, hg, Pi.zero_apply]
+  have hz (n : ℕ) :
+      ∑ θ ∈ s, (Finsupp.indicator s (fun θ hθ ↦ (g ⟨θ, hθ⟩ : K[X])) θ).eval (n : K) *
+        θ ^ n = 0 := by
+    rw [sum_indicator_eval_mul_pow, hg, Pi.zero_apply]
   funext θ
   have := TauCeti.eq_zero_of_sum_eval_mul_pow_eq_zero hs hz θ θ.property
-  rw [dite_eq_left θ.property] at this
+  rw [Finsupp.indicator_of_mem θ.property] at this
   exact Subtype.ext this
 
 variable [DecidableEq K]
@@ -223,9 +218,12 @@ theorem exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits) (h0 : E.charPoly
   let Φ := (expPolyMap s m).codRestrict E.solSpace hmem
   -- They are independent, since the characteristic roots are nonzero.
   have hinj : Function.Injective Φ := by
-    exact fun g g' h ↦ expPolyMap_injective m
-      (fun _ hθ ↦ E.ne_zero_of_mem_charPoly_roots (Multiset.mem_toFinset.mp hθ) h0)
-      (congrArg Subtype.val h)
+    intro g g' h
+    refine expPolyMap_injective m (fun θ hθ hθ0 ↦ ?_) ?_
+    · subst θ
+      exact h0 <| coeff_zero_eq_zero_of_zero_isRoot <|
+        isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)
+    · simpa only [Φ, LinearMap.codRestrict_apply] using congrArg Subtype.val h
   -- Both spaces have dimension `E.order = ∑ θ, mult θ`, so every solution is attained.
   have := Module.Finite.of_basis E.basis
   have (θ : s) : Module.Finite K (degreeLT K (m θ)) := .equiv (degreeLTEquiv K (m θ)).symm
@@ -238,13 +236,12 @@ theorem exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits) (h0 : E.charPoly
   have hrange : LinearMap.range Φ = ⊤ :=
     Submodule.eq_top_of_finrank_eq ((LinearMap.finrank_range_of_inj hinj).trans hdim)
   obtain ⟨g, hg⟩ := LinearMap.range_eq_top.mp hrange ⟨u, (E.is_sol_iff_mem_solSpace u).mp hu⟩
-  refine ⟨fun θ ↦ if h : θ ∈ s then (g ⟨θ, h⟩ : K[X]) else 0, fun θ hθ ↦ ?_, fun n ↦ ?_⟩
+  refine ⟨Finsupp.indicator s (fun θ hθ ↦ (g ⟨θ, hθ⟩ : K[X])), fun θ hθ ↦ ?_, fun n ↦ ?_⟩
   · have hθs : θ ∈ s := Multiset.mem_toFinset.mpr hθ
-    simpa only [dite_eq_left hθs] using mem_degreeLT.mp (g ⟨θ, hθs⟩).property
+    simpa only [Finsupp.indicator_of_mem hθs] using mem_degreeLT.mp (g ⟨θ, hθs⟩).property
   · have := congrArg (fun v : E.solSpace ↦ (v : ℕ → K) n) hg
     simp only [Φ, LinearMap.codRestrict_apply] at this
-    beta_reduce
-    rw [sum_dite_eval_mul_pow, this]
+    simpa only [sum_indicator_eval_mul_pow] using this.symm
 
 /-- The solutions of a linear recurrence whose characteristic polynomial splits and has nonzero
 constant term are exactly the exponential polynomials `∑ θ, (P θ).eval n * θ ^ n` over the

@@ -17,6 +17,10 @@ nonzero bases `θ`, admit no nontrivial finite relation. Consequently a sequence
 one expression as a sum of polynomial multiples of powers of a fixed finite set of nonzero
 bases. No degree bound on the coefficient polynomials is needed for uniqueness.
 
+For constant coefficients, the geometric sequences with distinct bases are linearly independent
+over any integral domain, including when one base is zero (`TauCeti.linearIndependent_geometric`).
+This follows from Mathlib's `linearIndependent_monoidHom` applied to `powersHom`.
+
 The connection with linear recurrences is the shift operator: the summand with base `θ`
 belongs to its generalized eigenspace for `θ`, of any exponent exceeding the degree of its
 coefficient polynomial: translation of a polynomial preserves its leading coefficient, so
@@ -85,6 +89,20 @@ theorem eval_mul_pow_mem_maxGenEigenspace (p : R[X]) (θ : R) :
 end Polynomial
 
 namespace TauCeti
+
+/-- Geometric sequences with distinct bases in an integral domain are linearly independent.
+The bases may include zero. -/
+theorem linearIndependent_geometric {R ι : Type*} [CommRing R] [IsDomain R] {a : ι → R}
+    (ha : Function.Injective a) : LinearIndependent R (fun i (n : ℕ) ↦ a i ^ n) := by
+  let reindex := LinearMap.funLeft R R (@Multiplicative.toAdd ℕ)
+  have heq : reindex ∘ (fun i (n : ℕ) ↦ a i ^ n) =
+      fun i (n : Multiplicative ℕ) ↦ powersHom R (a i) n := by
+    funext i n
+    simp only [reindex, Function.comp_apply, LinearMap.funLeft_apply, powersHom_apply]
+  apply LinearIndependent.of_comp reindex
+  rw [heq]
+  exact (linearIndependent_monoidHom (Multiplicative ℕ) R).comp
+    (fun i ↦ powersHom R (a i)) ((powersHom R).injective.comp ha)
 
 variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
 
