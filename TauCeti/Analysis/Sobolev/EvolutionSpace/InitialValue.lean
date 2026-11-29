@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Measure.Restrict
 /-!
 # Initial values outside `V` force blow-up
 
-Let `ι : V →L[𝕜] H` be a bounded operator from a reflexive normed space, such as the inclusion
-`V ↪ H` of a Gelfand triple. An element `u` of the energy space
+Let `ι : V →L[ℝ] H` be a bounded operator from a reflexive real normed space into a real Hilbert
+space, such as the inclusion `V ↪ H` of a Gelfand triple. An element `u` of the energy space
 `TauCeti.EvolutionSpace ι a b = L²(a, b; V) ∩ H¹(a, b; V*)` has a representative continuous on
 `[a, b]` with values in `H` (`TauCeti.EvolutionSpace.toContinuousMap`), but its values `u(t)` lie in
 `V` only for almost every `t`. This file shows that the continuity into `H` cannot be improved to
@@ -30,8 +30,8 @@ no representative with values in `V` that is continuous from the right at `a`
 would tend to `u(a)`.
 
 The argument does not use the equation: it needs only a function `u : ℝ → V` and a representative
-`w` of `ι ∘ u` continuous from the right at `a`
-(`TauCeti.tendsto_norm_atTop_of_eventuallyEq_of_notMem_range` and
+`w` of `ι ∘ u` continuous from the right at `a`. In this form both statements hold over a general
+`RCLike` field `𝕜` (`TauCeti.tendsto_norm_atTop_of_eventuallyEq_of_notMem_range` and
 `TauCeti.not_exists_continuousWithinAt_eventuallyEq_of_notMem_range`). If `‖u(t)‖ ≤ M` at times
 `t → a⁺` with `ι (u t) = w t`, then `w a`, a limit of such values `ι (u t)`, lies in the image of
 the closed ball of radius `M`, which is closed by reflexivity
