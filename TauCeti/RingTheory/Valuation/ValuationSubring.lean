@@ -38,10 +38,13 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.instAlgebraComap`: a valuation subring is an algebra over its pullback along
-  a field algebra map, obtained by restricting that map. The map is local by
-  `ValuationSubring.isLocalHom_restrict`, and the action is faithful by
-  `FaithfulSMul.tower_bot`. The action on underlying elements is described by
-  `ValuationSubring.coe_smul_comap`.
+  a field algebra map, obtained by restricting that map.
+* `ValuationSubring.coe_smul_comap`: scalar multiplication on the valuation subring agrees with
+  scalar multiplication in the ambient field extension.
+* `ValuationSubring.isScalarTower_comap`: the pullback, the valuation subring, and its ambient
+  field form a scalar tower.
+* `ValuationSubring.faithfulSMul_comap`: the pullback acts faithfully on the valuation subring.
+* `ValuationSubring.isLocalHom_algebraMap_comap`: the algebra map from the pullback is local.
 * `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
   whose pullback contains `O`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one

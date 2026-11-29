@@ -40,8 +40,8 @@ maximal ideal.
 * `ValuationSubring.smulCommClass_decompositionSubgroup_comap`: the action commutes with
   scalars from the pullback of `A`.
 * `ValuationSubring.isGaloisGroup_decompositionSubgroup_of_eq_top`: when the decomposition group
-  of a Galois extension is full, its fixed ring is the pullback of `A` to the base field.
-  This uses the fixed-point criterion `InfiniteGalois.mem_range_algebraMap_iff_fixed`.
+  of a Galois extension is full, its action on `A` satisfies `IsGaloisGroup` over the
+  pullback of `A` to the base field: the pullback is the fixed ring.
 * `ValuationSubring.mem_inertiaSubgroup_iff`: an element of the decomposition group lies in the
   inertia group exactly when it fixes the residue of every element of `A`.
 * `ValuationSubring.mem_inertiaSubgroup_iff_sub_mem_maximalIdeal`: equivalently, when it moves

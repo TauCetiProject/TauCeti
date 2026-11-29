@@ -25,8 +25,8 @@ of value groups or normalizations. This applies in particular to complete discre
 rings. Every `K`-automorphism of `L` preserves the prolongation, so the decomposition group
 for its ramification action is the full group.
 
-`ValuationSubring.isIntegralClosure_comap` provides the `IsIntegralClosure` instance on
-the prolongation, using `ValuationSubring.mem_iff_isIntegral_of_comap_eq`.
+`ValuationSubring.isIntegralClosure_comap` equips a valuation subring of an algebraic extension
+with `IsIntegralClosure` over its pullback when the pullback is henselian.
 
 ## References
 
