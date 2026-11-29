@@ -210,11 +210,7 @@ of `a - e (a - b)`. -/
 theorem isValuationPair_integralAdeles : (integralAdeles R K).toSubring.IsValuationPair := by
   -- the injection of `𝔸_f` into the full product of the completions
   let f : FiniteAdeleRing R K →+* ∀ v : HeightOneSpectrum R, v.adicCompletion K :=
-    { toFun a v := a v
-      map_one' := rfl
-      map_mul' _ _ := rfl
-      map_zero' := rfl
-      map_add' _ _ := rfl }
+    RingHom.pi (fun v ↦ RestrictedProduct.evalRingHom _ v)
   have hf (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R) : f a v = a v := rfl
   let O : Subring (∀ v : HeightOneSpectrum R, v.adicCompletion K) :=
     ⨅ v : HeightOneSpectrum R, (v.adicCompletionIntegers K).toSubring.comap (Pi.evalRingHom _ v)
