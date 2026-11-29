@@ -256,7 +256,7 @@ instance : IsOrderedAddMonoid (A₁ →CP A₂) where
 def conj (b : A₁) : A₁ →CP A₁ where
   toLinearMap := LinearMap.mulLeftRight ℂ (star b, b)
   map_cstarMatrix_nonneg' k M hM := by
-    let d := CStarMatrix.diagonalNonUnitalStarAlgHom ℂ (Fin k) A₁
+    let d := CStarMatrix.scalarNonUnitalStarAlgHom ℂ (Fin k) A₁
     have hD : M.map (LinearMap.mulLeftRight ℂ (star b, b)) = star (d b) * M * d b := by
       apply CStarMatrix.ofMatrix.symm.injective
       have hd (x : A₁) : CStarMatrix.ofMatrix.symm (d x) = Matrix.diagonal fun _ => x := by

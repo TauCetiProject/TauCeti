@@ -12,6 +12,7 @@ public import Mathlib.Topology.Connected.PathConnected
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Block
 public import TauCeti.Analysis.CStarAlgebra.Exponential
 public import TauCeti.Analysis.CStarAlgebra.Projection.Equivalence
+import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Star.Projection.Basic
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
@@ -25,14 +26,18 @@ Building on `CStarMatrix.MurrayVonNeumannEquiv`
 conjugacy and the explicit exponential rotation path between Murray–von Neumann equivalent
 projections in matrix C⋆-algebras:
 
-* For unital `A`, the symmetry `stabilizedSymmetry p q v = fromBlocks (1 - p) v.conjTranspose v
-  (1 - q)` conjugates `fromBlocks p 0 0 0` to `fromBlocks 0 0 0 q` and equals
-  `expUnitary (π • ⟨r, _⟩)` for the star projection
+* For unital `A`, whenever `v.conjTranspose * v = p`, `v * v.conjTranspose = q`, and `v * p = v`
+  (which holds automatically for idempotent `p` over a star-ordered ring with `IsProperStar A`),
+  the symmetry `stabilizedSymmetry p q v = fromBlocks (1 - p) v.conjTranspose v (1 - q)` is a
+  self-adjoint unitary conjugating `fromBlocks p 0 0 0` to `fromBlocks 0 0 0 q`; over a unital
+  star-ordered C⋆-algebra `A` it equals `expUnitary (π • ⟨r, _⟩)` for the star projection
   `r = (1 / 2 : ℂ) • fromBlocks p (-v.conjTranspose) (-v) q`.
-* For general (possibly non-unital) C⋆-algebras `A`, conjugating by
-  `t ↦ expUnitary ((π * t) • ⟨r, _⟩)` in the unitization gives a norm-continuous path of star
-  projections in `CStarMatrix (m ⊕ n) (m ⊕ n) A` from `inl p` to `inr q` (and hence also to `inl q`
-  when `m = n`).
+* For a possibly non-unital star-ordered C⋆-algebra `A`, given star projections `p`, `q` and a
+  rectangular matrix `v` with `v.conjTranspose * v = p` and `v * v.conjTranspose = q`, conjugating
+  `inl p` by `t ↦ expUnitary ((π * t) • ⟨r, _⟩)` in the unitization produces the explicit
+  norm-continuous path `rotationPath` of star projections in `CStarMatrix (m ⊕ n) (m ⊕ n) A`
+  from `inl p` to `inr q`. In equal matrix sizes (`m = n`), reaching `inl q` (`joined_inl_inl`)
+  concatenates `joined_inl_inr` with the reverse path for `MurrayVonNeumannEquiv.refl q`.
 
 ## Main declarations
 
@@ -118,7 +123,8 @@ theorem stabilizedSymmetry_mem_unitary {p : CStarMatrix m m A} {q : CStarMatrix 
     stabilizedSymmetry_mul_self hvp hvq hv]
   exact ⟨rfl, rfl⟩
 
-/-- `stabilizedSymmetry p q v` conjugates `fromBlocks p 0 0 0` to `fromBlocks 0 0 0 q`. -/
+/-- Whenever `vᴴ * v = p`, `v * vᴴ = q`, and `v * p = v`, `stabilizedSymmetry p q v` conjugates
+`fromBlocks p 0 0 0` to `fromBlocks 0 0 0 q`. -/
 theorem stabilizedSymmetry_conj_inl {p : CStarMatrix m m A} {q : CStarMatrix n n A}
     {v : CStarMatrix n m A} (hvp : v.conjTranspose * v = p)
     (hvq : v * v.conjTranspose = q) (hv : v * p = v) :
@@ -172,11 +178,9 @@ theorem isStarProjection_rotationProjection {m n A : Type*} [Fintype m] [Fintype
     (hvp : v.conjTranspose * v = p) (hvq : v * v.conjTranspose = q) (hv : v * p = v) :
     IsStarProjection (rotationProjection p q v) := by
   have hp_sa : IsSelfAdjoint p := by
-    rw [← hvp]
-    exact (Matrix.isHermitian_conjTranspose_mul_self (ofMatrix.symm v)).isSelfAdjoint
+    rw [IsSelfAdjoint, star_eq_conjTranspose, ← hvp, conjTranspose_mul, conjTranspose_conjTranspose]
   have hq_sa : IsSelfAdjoint q := by
-    rw [← hvq]
-    exact (Matrix.isHermitian_mul_conjTranspose_self (ofMatrix.symm v)).isSelfAdjoint
+    rw [IsSelfAdjoint, star_eq_conjTranspose, ← hvq, conjTranspose_mul, conjTranspose_conjTranspose]
   have hp_idem : p * p = p := calc
     p * p = v.conjTranspose * v * p := by rw [hvp]
     _ = v.conjTranspose * (v * p) := mul_assoc_rectangular _ _ _
@@ -191,7 +195,7 @@ theorem isStarProjection_rotationProjection {m n A : Type*} [Fintype m] [Fintype
       CStarMatrix.neg_mul, CStarMatrix.mul_neg, neg_neg, hvp, hvq,
       mul_conjTranspose_eq_self_of_mul_eq hvp hv,
       conjTranspose_mul_eq_self_of_mul_eq hvp hvq hv,
-      hv, mul_self_eq_self_of_mul_eq hvp hvq hv, two_smul]
+      hv, mul_eq_self_of_mul_conjTranspose_eq hvp hvq hv, two_smul]
   exact ⟨by rw [smul_mul_smul_comm, hB_sq, smul_smul]; norm_num,
     by rw [star_smul, hB_sa.star_eq]; norm_num⟩
 
@@ -243,8 +247,9 @@ private theorem unitization_one_sub_two_mul_rotationProjection_conj
       (ofMatrix_symm_mul_eq hvp) (ofMatrix_symm_mul_eq hvq) (ofMatrix_symm_mul_eq hv)
 
 /-- Explicit norm-continuous path of star projections in `CStarMatrix (m ⊕ n) (m ⊕ n) A` from
-`inl p` to `inr q` associated to a concrete rectangular matrix `v` implementing `p ∼ q`, over any
-(possibly non-unital) C⋆-algebra `A`. -/
+`inl p` to `inr q` associated to star projections `p`, `q` and a rectangular matrix `v` with
+`v.conjTranspose * v = p` and `v * v.conjTranspose = q`, over any (possibly non-unital)
+star-ordered C⋆-algebra `A`. -/
 def rotationPath {p : CStarMatrix m m A} {q : CStarMatrix n n A} {v : CStarMatrix n m A}
     (hp : IsStarProjection p) (hq : IsStarProjection q)
     (hvp : v.conjTranspose * v = p) (hvq : v * v.conjTranspose = q) :
@@ -257,23 +262,35 @@ def rotationPath {p : CStarMatrix m m A} {q : CStarMatrix n n A} {v : CStarMatri
   let x : CStarMatrix (m ⊕ n) (m ⊕ n) A := inl (n := n) (R := ℂ) p
   have hx : IsStarProjection x := hp.map (inl (n := n) (R := ℂ))
   { toFun := fun t ↦
-      ⟨((uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) *
-          (x : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) *
-          star (uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A))).snd,
-        Unitization.isStarProjection_snd_conj hx (SetLike.coe_mem (uPath t))⟩
+      ⟨(uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)).conjStar x,
+        hx.conjStar (SetLike.coe_mem (uPath t))⟩
     continuous_toFun := by
       have hu : Continuous fun t : unitInterval ↦
           (uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) :=
         continuous_subtypeVal.comp uPath.continuous
-      exact Continuous.subtype_mk (Unitization.continuous_snd.comp
-        ((hu.mul continuous_const).mul (continuous_star.comp hu))) _
+      have hfn :
+          (fun t : unitInterval ↦
+            (uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)).conjStar x) =
+          fun t : unitInterval ↦
+            ((uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) *
+              (x : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) *
+              star (uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A))).snd :=
+        funext fun t ↦ by
+          simpa only [Unitization.snd_inr] using
+            congrArg (fun w : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A) ↦ w.snd)
+              (Unitization.inr_conjStar
+                (uPath t : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) x)
+      refine Continuous.subtype_mk ?_ _
+      rw [hfn]
+      exact Unitization.continuous_snd.comp
+        ((hu.mul continuous_const).mul (continuous_star.comp hu))
     source' := by
       refine Subtype.ext (Unitization.inr_injective (R := ℂ) ?_)
-      rw [Unitization.inr_snd_conj _ x, uPath.source]
+      rw [Unitization.inr_conjStar, uPath.source]
       simp [x]
     target' := by
       refine Subtype.ext (Unitization.inr_injective (R := ℂ) ?_)
-      rw [Unitization.inr_snd_conj _ x]
+      rw [Unitization.inr_conjStar]
       have hu1 : (uPath 1 : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) =
           1 - 2 * (rotationProjection p q v : Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) :=
         congrArg Subtype.val uPath.target
@@ -300,7 +317,7 @@ theorem inr_coe_rotationPath_apply {p : CStarMatrix m m A} {q : CStarMatrix n n 
             hp.isIdempotentElem hvp hvq).inr
           (R := ℂ)).expUnitaryPath t :
           Unitization ℂ (CStarMatrix (m ⊕ n) (m ⊕ n) A)) :=
-  Unitization.inr_snd_conj _ _
+  Unitization.inr_conjStar _ _
 
 namespace MurrayVonNeumannEquiv
 

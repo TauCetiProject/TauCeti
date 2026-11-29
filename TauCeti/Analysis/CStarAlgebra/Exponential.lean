@@ -28,7 +28,7 @@ projection `p` gives
 * `selfAdjoint.star_expUnitary`: `star (expUnitary b) = expUnitary (-b)`.
 * `IsStarProjection.coe_expUnitary_smul`, `IsStarProjection.coe_expUnitary_pi_smul`,
   `IsStarProjection.expUnitary_pi_smul`, `IsStarProjection.expUnitaryPath`,
-  `IsStarProjection.joined_one_one_sub_two_mul`:
+  `IsStarProjection.expUnitaryPath_apply`, `IsStarProjection.joined_one_one_sub_two_mul`:
   closed form and path to `1 - 2 * p` in `unitary A`.
 
 ## References
@@ -93,6 +93,14 @@ def expUnitaryPath (hp : IsStarProjection p) :
   continuous_toFun := selfAdjoint.continuous_expUnitary.comp (by fun_prop)
   source' := by simp
   target' := by simpa using expUnitary_pi_smul hp
+
+/-- Evaluating `expUnitaryPath` at `t` gives
+`selfAdjoint.expUnitary ((Real.pi * (t : ℝ)) • ⟨p, hp.isSelfAdjoint⟩)`. -/
+@[simp]
+theorem expUnitaryPath_apply (hp : IsStarProjection p) (t : unitInterval) :
+    hp.expUnitaryPath t =
+      selfAdjoint.expUnitary ((Real.pi * (t : ℝ)) • ⟨p, hp.isSelfAdjoint⟩) :=
+  (rfl)
 
 /-- For any star projection `p`, the reflection unitary `1 - 2 * p` lies in the path component of
 `1` in `unitary A`, joined by `t ↦ expUnitary ((π * t) • ⟨p, _⟩)`. -/

@@ -14,6 +14,7 @@ public import TauCeti.Data.Matrix.Block
 public import TauCeti.Data.Matrix.Composition
 public import TauCeti.LinearAlgebra.Matrix.StarProjection
 public import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.PartialIsometry
 
 /-!
 # Murray–von Neumann equivalence of matrix projections
@@ -344,30 +345,6 @@ theorem _root_.IsStarProjection.isMurrayVonNeumannEquivalent_single [DecidableEq
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, single j i p, ?_, ?_⟩ <;>
     simp [IsIdempotentElem, IsSelfAdjoint, star_eq_conjTranspose, hp.isIdempotentElem.eq,
       hp.isSelfAdjoint.star_eq]
-
-/-- If `vᴴ * v = p` and `v * p = v`, then `p * vᴴ = vᴴ`. -/
-theorem mul_conjTranspose_eq_self_of_mul_eq {p : Matrix m m R} {v : Matrix n m R}
-    (hvp : vᴴ * v = p) (hv : v * p = v) : p * vᴴ = vᴴ := by
-  have hpH : pᴴ = p := by rw [← hvp, conjTranspose_mul, conjTranspose_conjTranspose]
-  simpa [hpH] using congrArg conjTranspose hv
-
-/-- If `vᴴ * v = p`, `v * vᴴ = q`, and `v * p = v`, then `q * v = v`. -/
-theorem mul_self_eq_self_of_mul_eq {p : Matrix m m R} {q : Matrix n n R} {v : Matrix n m R}
-    (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) (hv : v * p = v) : q * v = v := by
-  rw [← hvq, Matrix.mul_assoc, hvp, hv]
-
-/-- If `vᴴ * v = p`, `v * vᴴ = q`, and `v * p = v`, then `vᴴ * q = vᴴ`. -/
-theorem conjTranspose_mul_eq_self_of_mul_eq {p : Matrix m m R} {q : Matrix n n R} {v : Matrix n m R}
-    (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) (hv : v * p = v) : vᴴ * q = vᴴ := by
-  have hqH : qᴴ = q := by rw [← hvq, conjTranspose_mul, conjTranspose_conjTranspose]
-  simpa [hqH] using congrArg conjTranspose (mul_self_eq_self_of_mul_eq hvp hvq hv)
-
-/-- If `vᴴ * v = p`, `v * vᴴ = q`, and `v * p = v`, then `q` is idempotent. -/
-theorem isIdempotentElem_of_mul_conjTranspose_eq {p : Matrix m m R} {q : Matrix n n R}
-    {v : Matrix n m R} (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) (hv : v * p = v) :
-    IsIdempotentElem q := by
-  rw [IsIdempotentElem, ← hvq, Matrix.mul_assoc, hvq,
-    conjTranspose_mul_eq_self_of_mul_eq hvp hvq hv, hvq]
 
 /-- **Orthogonal sums.** If `p ∼ p'` and `q ∼ q'`, where `p` is orthogonal to `q` and `p'` to `q'`,
 then `p + q ∼ p' + q'`. -/

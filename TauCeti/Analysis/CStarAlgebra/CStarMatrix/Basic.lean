@@ -48,8 +48,8 @@ Hilbert C⋆-module.
 The file also collects basic algebraic API for `CStarMatrix` that Mathlib lacks: entries of finite
 sums and of `1 × 1` matrices, entrywise images under sums and scalar multiples of linear maps,
 the transpose as a linear map, the star algebra isomorphism `M_m(M_n(A)) ≃ M_{m × n}(A)`, the
-diagonal embedding `b ↦ diag(b, …, b)`, the matrix units `eᵢⱼ` of `M_n(ℂ)` and the corner
-embeddings into block-diagonal matrices.
+constant-diagonal homomorphism `b ↦ diag(b, …, b)`, the matrix units `eᵢⱼ` of `M_n(ℂ)` and the
+corner embeddings into block-diagonal matrices.
 
 ## Main declarations
 
@@ -78,18 +78,15 @@ embeddings into block-diagonal matrices.
   a C⋆-matrix is a star projection exactly when the underlying matrix is; companions
   `CStarMatrix.isSelfAdjoint_ofMatrix_iff` and `CStarMatrix.ofMatrix_mem_unitary_iff` do the same
   for self-adjoint and unitary matrices.
-* `CStarMatrix.ofMatrix_single_mul_ofMatrix_single_same`,
-  `CStarMatrix.ofMatrix_single_mul_ofMatrix_single_of_ne`,
-  `CStarMatrix.ofMatrix_single_mul_mul_ofMatrix_single`,
-  `CStarMatrix.conjTranspose_ofMatrix_single`, `CStarMatrix.star_ofMatrix_single`,
-  `CStarMatrix.isIdempotentElem_ofMatrix_single_one`,
-  `CStarMatrix.sum_ofMatrix_single_one`, `CStarMatrix.eq_sum_ofMatrix_single`,
-  `CStarMatrix.eq_sum_smul_ofMatrix_single_one`, and their `Pi.single` product forms
-  `CStarMatrix.piSingle_ofMatrix_single_mul_same`,
-  `CStarMatrix.piSingle_ofMatrix_single_mul_of_ne`, `CStarMatrix.star_piSingle_ofMatrix_single`,
-  `CStarMatrix.piSingle_one_eq_sum_ofMatrix_single`,
-  `CStarMatrix.eq_sum_piSingle_ofMatrix_single`, and
-  `CStarMatrix.eq_sum_smul_piSingle_ofMatrix_single_one`: matrix-unit multiplication, adjoint, and
+* `CStarMatrix.single`, `CStarMatrix.single_mul_single_same`,
+  `CStarMatrix.single_mul_single_of_ne`, `CStarMatrix.single_mul_mul_single`,
+  `CStarMatrix.conjTranspose_single`, `CStarMatrix.star_single`,
+  `CStarMatrix.isIdempotentElem_single_one`, `CStarMatrix.sum_single_one`,
+  `CStarMatrix.eq_sum_single`, `CStarMatrix.eq_sum_smul_single_one`, and their `Pi.single`
+  product forms `CStarMatrix.piSingle_single_mul_same`,
+  `CStarMatrix.piSingle_single_mul_of_ne`, `CStarMatrix.star_piSingle_single`,
+  `CStarMatrix.piSingle_one_eq_sum_single`, `CStarMatrix.eq_sum_piSingle_single`, and
+  `CStarMatrix.eq_sum_smul_piSingle_single_one`: matrix-unit multiplication, adjoint, and
   spanning identities for C⋆-matrices and their products.
 * `CStarMatrix.sum_apply`, `CStarMatrix.toOneByOne_apply`, `CStarMatrix.reindexₐ_apply_apply`:
   entries of finite sums, of `1 × 1` C⋆-matrices and of reindexed matrices, with
@@ -106,9 +103,12 @@ embeddings into block-diagonal matrices.
   `M_m(M_n(A)) ≃ M_{m × n}(A)`.
 * `CStarMatrix.piStarAlgEquiv`: a matrix over a product is the family of its components,
   `M_m(Π B_i) ≃ Π M_m(B_i)`, as a star algebra isomorphism.
-* `CStarMatrix.diagonalNonUnitalStarAlgHom`: the constant-diagonal embedding `b ↦ diag(b, …, b)`
-  of `B` in `M_n(B)`, with `CStarMatrix.norm_diagonalNonUnitalStarAlgHom_le` and
-  `CStarMatrix.norm_map_toSpanSingleton_le`: `‖[xᵢⱼ • a]‖ ≤ ‖x‖ ‖a‖` for a scalar matrix `x`.
+* `CStarMatrix.diagonal`, `CStarMatrix.diagonalNonUnitalStarAlgHom`: diagonal matrices and their
+  non-unital `⋆`-algebra homomorphism `d ↦ diag(d₁, …, dₙ)`.
+* `CStarMatrix.scalarNonUnitalStarAlgHom`: the constant-diagonal homomorphism `b ↦ diag(b, …, b)`
+  of `B` in `M_n(B)` (injective when `n` is nonempty), with
+  `CStarMatrix.norm_scalarNonUnitalStarAlgHom_le` and `CStarMatrix.norm_map_toSpanSingleton_le`:
+  `‖[xᵢⱼ • a]‖ ≤ ‖x‖ ‖a‖` for a scalar matrix `x`.
 * `CStarMatrix.diagonalStarAlgHom`: the diagonal embedding `d ↦ diag(d₁, …, dₙ)` of `n → A` in
   `M_n(A)`, as a star algebra homomorphism.
 * `CStarMatrix.blockDiagonalSingle`: the corner embedding of `M_{n i}(B)` as the `i`-th diagonal
@@ -151,10 +151,10 @@ embeddings into block-diagonal matrices.
   `‖∑ i j, (vᵢ wⱼ*) xᵢⱼ‖ ≤ ‖v‖ ‖x‖ ‖w‖`. The proof tests `x` against the vectors `(vᵢ a)ᵢ` and
   `(wⱼ b)ⱼ` of `Aᵐ` and `Aⁿ`, which bounds `‖a z b*‖` for the compression `z`, and takes `a = z*`,
   `b = z* z`; no unit is needed.
-* `CStarMatrix.norm_ofMatrix_diagonal`: a diagonal matrix `diag(d₁, …, dₙ)` over a C⋆-algebra has
-  norm `maxᵢ ‖dᵢ‖`, the sup norm of `d`; `CStarMatrix.norm_ofMatrix_diagonal_fin_two` is the
-  `2 × 2` case `‖diag(a, b)‖ = max ‖a‖ ‖b‖`, and `CStarMatrix.norm_ofMatrix_blockDiagonal'` the
-  block-diagonal case `‖diag(x_i)‖ = maxᵢ ‖x_i‖`.
+* `CStarMatrix.norm_diagonal`: a diagonal matrix `diag(d₁, …, dₙ)` over a C⋆-algebra has norm
+  `maxᵢ ‖dᵢ‖`, the sup norm of `d`; `CStarMatrix.norm_diagonal_fin_two` is the `2 × 2` case
+  `‖diag(a, b)‖ = max ‖a‖ ‖b‖`, and `CStarMatrix.norm_ofMatrix_blockDiagonal'` the block-diagonal
+  case `‖diag(x_i)‖ = maxᵢ ‖x_i‖`.
 
 ## References
 
@@ -246,26 +246,83 @@ end Pi
 
 section Diagonal
 
+variable {n B : Type*}
+
+/-- Diagonal `CStarMatrix` with diagonal entries `d : n → B`. -/
+def diagonal [DecidableEq n] [Zero B] (d : n → B) : CStarMatrix n n B :=
+  ofMatrix (Matrix.diagonal d)
+
+@[simp] theorem ofMatrix_diagonal [DecidableEq n] [Zero B] (d : n → B) :
+    ofMatrix (Matrix.diagonal d) = diagonal d := (rfl)
+
+@[simp] theorem ofMatrix_symm_diagonal [DecidableEq n] [Zero B] (d : n → B) :
+    ofMatrix.symm (diagonal d) = Matrix.diagonal d := (rfl)
+
+theorem diagonal_apply [DecidableEq n] [Zero B] (d : n → B) (i j : n) :
+    diagonal d i j = if i = j then d i else 0 := (rfl)
+
+@[simp] theorem diagonal_apply_eq [DecidableEq n] [Zero B] (d : n → B) (i : n) :
+    diagonal d i i = d i := Matrix.diagonal_apply_eq d i
+
+@[simp] theorem diagonal_apply_ne [DecidableEq n] [Zero B] (d : n → B) {i j : n} (h : i ≠ j) :
+    diagonal d i j = 0 := Matrix.diagonal_apply_ne d h
+
+@[simp] theorem diagonal_zero [DecidableEq n] [Zero B] : diagonal (0 : n → B) = 0 :=
+  Matrix.diagonal_zero
+
+@[simp] theorem diagonal_one [DecidableEq n] [Zero B] [One B] : diagonal (1 : n → B) = 1 :=
+  Matrix.diagonal_one
+
+@[simp] theorem diagonal_add [DecidableEq n] [AddZeroClass B] (d₁ d₂ : n → B) :
+    diagonal d₁ + diagonal d₂ = diagonal (d₁ + d₂) := Matrix.diagonal_add d₁ d₂
+
+@[simp] theorem diagonal_mul [Fintype n] [DecidableEq n] [NonUnitalNonAssocSemiring B]
+    (d₁ d₂ : n → B) : diagonal d₁ * diagonal d₂ = diagonal (fun i ↦ d₁ i * d₂ i) :=
+  congrArg ofMatrix (Matrix.diagonal_mul_diagonal d₁ d₂)
+
+@[simp] theorem star_diagonal [DecidableEq n] [AddMonoid B] [StarAddMonoid B] (d : n → B) :
+    star (diagonal d) = diagonal (star d) :=
+  congrArg ofMatrix (Matrix.diagonal_conjTranspose d)
+
+section Hom
+
 variable (R n B : Type*) [Fintype n] [DecidableEq n] [Monoid R] [NonUnitalNonAssocSemiring B]
   [StarAddMonoid B] [DistribMulAction R B]
 
-/-- The diagonal embedding `b ↦ diag(b, …, b)` of `B` in `CStarMatrix n n B`. The operations of
-C⋆-matrices are those of the underlying matrices, so each field is the corresponding identity
-for `Matrix.diagonal`. -/
-def diagonalNonUnitalStarAlgHom : B →⋆ₙₐ[R] CStarMatrix n n B where
-  toFun b := ofMatrix (Matrix.diagonal fun _ => b)
+/-- The diagonal non-unital `⋆`-algebra homomorphism `(n → B) →⋆ₙₐ[R] CStarMatrix n n B`,
+sending `d ↦ diag(d₁, …, dₙ)`. -/
+def diagonalNonUnitalStarAlgHom : (n → B) →⋆ₙₐ[R] CStarMatrix n n B where
+  toFun := diagonal
+  map_smul' c d := congrArg ofMatrix (Matrix.diagonal_smul c d)
+  map_zero' := diagonal_zero
+  map_add' d₁ d₂ := (diagonal_add d₁ d₂).symm
+  map_mul' d₁ d₂ := (diagonal_mul d₁ d₂).symm
+  map_star' d := (star_diagonal d).symm
+
+/-- The constant-diagonal homomorphism `b ↦ diag(b, …, b)` of `B` into `CStarMatrix n n B`
+(injective when `n` is nonempty). -/
+def scalarNonUnitalStarAlgHom : B →⋆ₙₐ[R] CStarMatrix n n B where
+  toFun b := diagonal fun _ => b
   map_smul' c b := congrArg ofMatrix (Matrix.diagonal_smul c fun _ : n => b)
-  map_zero' := congrArg ofMatrix Matrix.diagonal_zero
-  map_add' a b := congrArg ofMatrix (Matrix.diagonal_add (fun _ : n => a) fun _ => b).symm
-  map_mul' a b := congrArg ofMatrix (Matrix.diagonal_mul_diagonal (fun _ : n => a) fun _ => b).symm
-  map_star' b := congrArg ofMatrix (Matrix.diagonal_conjTranspose fun _ : n => b).symm
+  map_zero' := diagonal_zero
+  map_add' a b := (diagonal_add (fun _ : n => a) fun _ => b).symm
+  map_mul' a b := (diagonal_mul (fun _ : n => a) fun _ => b).symm
+  map_star' b := (star_diagonal fun _ : n => b).symm
 
 variable {R n B}
 
-@[simp]
-theorem diagonalNonUnitalStarAlgHom_apply (b : B) (i j : n) :
-    diagonalNonUnitalStarAlgHom R n B b i j = if i = j then b else 0 :=
+@[simp] theorem diagonalNonUnitalStarAlgHom_apply (d : n → B) :
+    diagonalNonUnitalStarAlgHom R n B d = diagonal d := (rfl)
+
+theorem diagonalNonUnitalStarAlgHom_injective :
+    Function.Injective (diagonalNonUnitalStarAlgHom R n B) := fun _ _ h ↦ by
+  ext i; simpa using congrArg (fun M : CStarMatrix n n B ↦ M i i) h
+
+@[simp] theorem scalarNonUnitalStarAlgHom_apply (b : B) (i j : n) :
+    scalarNonUnitalStarAlgHom R n B b i j = if i = j then b else 0 :=
   Matrix.diagonal_apply ..
+
+end Hom
 
 end Diagonal
 
@@ -313,73 +370,60 @@ instance instModuleFinite {m : Type*} [Finite m] [Finite n] [Semiring R] [AddCom
   inferInstanceAs (Module.Finite R (m → n → A))
 
 /-- Reading a C⋆-matrix as an ordinary matrix respects multiplication. -/
-@[simp]
-lemma ofMatrix_symm_mul {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
+@[simp] lemma ofMatrix_symm_mul {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
     (M : CStarMatrix m n A) (N : CStarMatrix n k A) :
     ofMatrix.symm (M * N) = ofMatrix.symm M * ofMatrix.symm N := (rfl)
 
 /-- Reading a rectangular C⋆-matrix as an ordinary matrix preserves conjugate transpose. -/
-@[simp]
-lemma ofMatrix_symm_conjTranspose {m : Type*} [Star A] (M : CStarMatrix m n A) :
+@[simp] lemma ofMatrix_symm_conjTranspose {m : Type*} [Star A] (M : CStarMatrix m n A) :
     ofMatrix.symm M.conjTranspose = (ofMatrix.symm M)ᴴ := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix sends `star` to the conjugate transpose. -/
-@[simp]
-lemma ofMatrix_symm_star [Star A] (M : CStarMatrix n n A) :
+@[simp] lemma ofMatrix_symm_star [Star A] (M : CStarMatrix n n A) :
     ofMatrix.symm (star M) = (ofMatrix.symm M)ᴴ := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix sends `0` to `0`. -/
-@[simp]
-lemma ofMatrix_symm_zero {m : Type*} [Zero A] : ofMatrix.symm (0 : CStarMatrix m n A) = 0 := (rfl)
+@[simp] lemma ofMatrix_symm_zero {m : Type*} [Zero A] :
+    ofMatrix.symm (0 : CStarMatrix m n A) = 0 := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix sends `1` to `1`. -/
-@[simp]
-lemma ofMatrix_symm_one [DecidableEq n] [Zero A] [One A] :
+@[simp] lemma ofMatrix_symm_one [DecidableEq n] [Zero A] [One A] :
     ofMatrix.symm (1 : CStarMatrix n n A) = 1 := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix respects addition. -/
-@[simp]
-lemma ofMatrix_symm_add [Add A] (M N : CStarMatrix n n A) :
+@[simp] lemma ofMatrix_symm_add [Add A] (M N : CStarMatrix n n A) :
     ofMatrix.symm (M + N) = ofMatrix.symm M + ofMatrix.symm N := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix respects negation. -/
-@[simp]
-lemma ofMatrix_symm_neg {m : Type*} [Neg A] (M : CStarMatrix m n A) :
+@[simp] lemma ofMatrix_symm_neg {m : Type*} [Neg A] (M : CStarMatrix m n A) :
     ofMatrix.symm (-M) = -ofMatrix.symm M := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix respects subtraction. -/
-@[simp]
-lemma ofMatrix_symm_sub [Sub A] (M N : CStarMatrix n n A) :
+@[simp] lemma ofMatrix_symm_sub [Sub A] (M N : CStarMatrix n n A) :
     ofMatrix.symm (M - N) = ofMatrix.symm M - ofMatrix.symm N := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix respects scalar multiplication. -/
-@[simp]
-lemma ofMatrix_symm_smul {m : Type*} [SMul R A] (r : R) (M : CStarMatrix m n A) :
+@[simp] lemma ofMatrix_symm_smul {m : Type*} [SMul R A] (r : R) (M : CStarMatrix m n A) :
     ofMatrix.symm (r • M) = r • ofMatrix.symm M := (rfl)
 
 /-- Reading the entrywise nonunital star-algebra homomorphism as an ordinary matrix applies
 its underlying star-ring homomorphism to each entry. -/
-@[simp↓]
-lemma ofMatrix_symm_mapₙₐ {B : Type*} [Fintype n] [Semiring R]
+@[simp↓] lemma ofMatrix_symm_mapₙₐ {B : Type*} [Fintype n] [Semiring R]
     [NonUnitalNonAssocSemiring A] [Module R A] [Star A]
     [NonUnitalNonAssocSemiring B] [Module R B] [Star B]
     (f : A →⋆ₙₐ[R] B) (M : CStarMatrix n n A) :
-    ofMatrix.symm (mapₙₐ f M) = (ofMatrix.symm M).map (NonUnitalStarRingHom.ofClass f) :=
-  (rfl)
+    ofMatrix.symm (mapₙₐ f M) = (ofMatrix.symm M).map (NonUnitalStarRingHom.ofClass f) := (rfl)
 
 /-- `CStarMatrix.ofMatrixₗ` is `CStarMatrix.ofMatrix`. -/
-@[simp]
-lemma ofMatrixₗ_apply {m : Type*} [AddCommMonoid A] [Semiring R] [Module R A]
+@[simp] lemma ofMatrixₗ_apply {m : Type*} [AddCommMonoid A] [Semiring R] [Module R A]
     (M : Matrix m n A) : ofMatrixₗ (R := R) M = ofMatrix M := (rfl)
 
 /-- The inverse of `CStarMatrix.ofMatrixₗ` is the inverse of `CStarMatrix.ofMatrix`. -/
-@[simp]
-lemma ofMatrixₗ_symm_apply {m : Type*} [AddCommMonoid A] [Semiring R] [Module R A]
+@[simp] lemma ofMatrixₗ_symm_apply {m : Type*} [AddCommMonoid A] [Semiring R] [Module R A]
     (M : CStarMatrix m n A) : (ofMatrixₗ (R := R)).symm M = ofMatrix.symm M := (rfl)
 
 /-- Reading a finite sum of C⋆-matrices as an ordinary matrix distributes over the sum. -/
-@[simp]
-lemma ofMatrix_symm_sum {m α : Type*} [AddCommMonoid A] (s : Finset α)
+@[simp] lemma ofMatrix_symm_sum {m α : Type*} [AddCommMonoid A] (s : Finset α)
     (f : α → CStarMatrix m n A) :
     ofMatrix.symm (∑ x ∈ s, f x) = ∑ x ∈ s, ofMatrix.symm (f x) := by
   simpa only [ofMatrixₗ_symm_apply] using map_sum (ofMatrixₗ (R := ℕ)).symm f s
@@ -433,29 +477,22 @@ theorem isMurrayVonNeumannEquivalent_of_star_mul_self_eq [Fintype n] [NonUnitalS
     by rw [← ofMatrix_symm_star, ← ofMatrix_symm_mul, h₂]⟩
 
 /-- A matrix is self-adjoint exactly when it is self-adjoint as a C⋆-matrix. -/
-@[simp]
-lemma isSelfAdjoint_ofMatrix_iff [Star A] {M : Matrix n n A} :
-    IsSelfAdjoint (ofMatrix M) ↔ IsSelfAdjoint M :=
-  Iff.rfl
+@[simp] lemma isSelfAdjoint_ofMatrix_iff [Star A] {M : Matrix n n A} :
+    IsSelfAdjoint (ofMatrix M) ↔ IsSelfAdjoint M := Iff.rfl
 
 /-- A C⋆-matrix is self-adjoint exactly when the underlying matrix is. -/
-@[simp]
-lemma isSelfAdjoint_ofMatrix_symm_iff [Star A] {M : CStarMatrix n n A} :
-    IsSelfAdjoint (ofMatrix.symm M) ↔ IsSelfAdjoint M :=
-  Iff.rfl
+@[simp] lemma isSelfAdjoint_ofMatrix_symm_iff [Star A] {M : CStarMatrix n n A} :
+    IsSelfAdjoint (ofMatrix.symm M) ↔ IsSelfAdjoint M := Iff.rfl
 
 /-- A matrix is unitary exactly when it is unitary as a C⋆-matrix. -/
-@[simp]
-lemma ofMatrix_mem_unitary_iff [Fintype n] [DecidableEq n] [Semiring A] [StarRing A]
-    {M : Matrix n n A} : ofMatrix M ∈ unitary (CStarMatrix n n A) ↔ M ∈ unitary (Matrix n n A) :=
-  Iff.rfl
+@[simp] lemma ofMatrix_mem_unitary_iff [Fintype n] [DecidableEq n] [Semiring A] [StarRing A]
+    {M : Matrix n n A} :
+    ofMatrix M ∈ unitary (CStarMatrix n n A) ↔ M ∈ unitary (Matrix n n A) := Iff.rfl
 
 /-- A C⋆-matrix is unitary exactly when the underlying matrix is. -/
-@[simp]
-lemma ofMatrix_symm_mem_unitary_iff [Fintype n] [DecidableEq n] [Semiring A] [StarRing A]
+@[simp] lemma ofMatrix_symm_mem_unitary_iff [Fintype n] [DecidableEq n] [Semiring A] [StarRing A]
     {M : CStarMatrix n n A} :
-    ofMatrix.symm M ∈ unitary (Matrix n n A) ↔ M ∈ unitary (CStarMatrix n n A) :=
-  Iff.rfl
+    ofMatrix.symm M ∈ unitary (Matrix n n A) ↔ M ∈ unitary (CStarMatrix n n A) := Iff.rfl
 
 /-- Entries of a finite sum of C⋆-matrices are the sums of the entries. -/
 theorem sum_apply {m : Type*} [AddCommMonoid A] {ι : Type*} (s : Finset ι)
@@ -562,140 +599,152 @@ end Algebraic
 
 section MatrixUnits
 
-variable {n A : Type*}
+variable {l m n k o A R : Type*}
+
+/-- Matrix unit in `CStarMatrix m n A` with entry `a` at `(i, j)` and `0` elsewhere. -/
+def single [DecidableEq m] [DecidableEq n] [Zero A] (i : m) (j : n) (a : A) :
+    CStarMatrix m n A :=
+  ofMatrix (Matrix.single i j a)
+
+@[simp] theorem ofMatrix_single [DecidableEq m] [DecidableEq n] [Zero A]
+    (i : m) (j : n) (a : A) : ofMatrix (Matrix.single i j a) = single i j a := (rfl)
+
+@[simp] theorem ofMatrix_symm_single [DecidableEq m] [DecidableEq n] [Zero A]
+    (i : m) (j : n) (a : A) : ofMatrix.symm (single i j a) = Matrix.single i j a := (rfl)
+
+theorem single_apply [DecidableEq m] [DecidableEq n] [Zero A] (i i' : m) (j j' : n) (a : A) :
+    single i j a i' j' = if i = i' ∧ j = j' then a else 0 := (rfl)
+
+@[simp] theorem single_apply_same [DecidableEq m] [DecidableEq n] [Zero A]
+    (i : m) (j : n) (a : A) : single i j a i j = a := Matrix.single_apply_same i j a
+
+@[simp] theorem single_zero [DecidableEq m] [DecidableEq n] [Zero A] (i : m) (j : n) :
+    single i j (0 : A) = 0 := Matrix.single_zero i j
+
+theorem single_add [DecidableEq m] [DecidableEq n] [AddZeroClass A] (i : m) (j : n) (a b : A) :
+    single i j (a + b) = single i j a + single i j b := Matrix.single_add i j a b
+
+theorem single_smul [DecidableEq m] [DecidableEq n] [Zero A] [SMulZeroClass R A]
+    (i : m) (j : n) (c : R) (a : A) : single i j (c • a) = c • single i j a :=
+  (Matrix.smul_single c i j a).symm
 
 /-- Multiplying two C⋆-matrix units with matching inner index yields a matrix unit with the product
 of their entries. -/
-theorem ofMatrix_single_mul_ofMatrix_single_same {l m k : Type*} [Fintype m]
-    [DecidableEq l] [DecidableEq m] [DecidableEq k] [NonUnitalNonAssocSemiring A]
-    (i : l) (j : m) (p : k) (c d : A) :
-    ofMatrix (Matrix.single i j c) * ofMatrix (Matrix.single j p d) =
-      ofMatrix (Matrix.single i p (c * d)) :=
+@[simp] theorem single_mul_single_same [Fintype m] [DecidableEq l] [DecidableEq m] [DecidableEq k]
+    [NonUnitalNonAssocSemiring A] (i : l) (j : m) (p : k) (c d : A) :
+    single i j c * single j p d = single i p (c * d) :=
   ofMatrix.symm.injective (by simp)
 
 /-- Multiplying two C⋆-matrix units with distinct inner indices yields zero. -/
-theorem ofMatrix_single_mul_ofMatrix_single_of_ne {l m k : Type*} [Fintype m]
-    [DecidableEq l] [DecidableEq m] [DecidableEq k] [NonUnitalNonAssocSemiring A]
-    (i : l) {j j' : m} (h : j ≠ j') (p : k) (c d : A) :
-    ofMatrix (Matrix.single i j c) * ofMatrix (Matrix.single j' p d) = 0 :=
+theorem single_mul_single_of_ne [Fintype m] [DecidableEq l] [DecidableEq m] [DecidableEq k]
+    [NonUnitalNonAssocSemiring A] (i : l) {j j' : m} (p : k) (h : j ≠ j') (c d : A) :
+    single i j c * single j' p d = 0 :=
   ofMatrix.symm.injective (by simp [h])
 
 /-- Sandwiching a C⋆-matrix between two matrix units extracts the `(i', j')` entry. -/
-theorem ofMatrix_single_mul_mul_ofMatrix_single {l m k o : Type*} [Fintype m] [Fintype k]
-    [DecidableEq l] [DecidableEq m] [DecidableEq k] [DecidableEq o]
-    [NonUnitalNonAssocSemiring A] (i : l) (i' : m) (j' : k) (j : o) (a : A)
-    (M : CStarMatrix m k A) (b : A) :
-    ofMatrix (Matrix.single i i' a) * M * ofMatrix (Matrix.single j' j b) =
-      ofMatrix (Matrix.single i j (a * M i' j' * b)) :=
+theorem single_mul_mul_single [Fintype m] [Fintype k] [DecidableEq l] [DecidableEq m]
+    [DecidableEq k] [DecidableEq o] [NonUnitalNonAssocSemiring A]
+    (i : l) (i' : m) (j' : k) (j : o) (a : A) (M : CStarMatrix m k A) (b : A) :
+    single i i' a * M * single j' j b = single i j (a * M i' j' * b) :=
   ofMatrix.symm.injective (by simp)
 
-/-- Every diagonal unit C⋆-matrix unit `ofMatrix (Matrix.single p p 1)` is idempotent. -/
-theorem isIdempotentElem_ofMatrix_single_one [Fintype n] [DecidableEq n] [NonAssocSemiring A]
-    (p : n) :
-    IsIdempotentElem (ofMatrix (Matrix.single p p (1 : A))) := by
-  rw [IsIdempotentElem, ofMatrix_single_mul_ofMatrix_single_same, mul_one]
+/-- Every diagonal unit C⋆-matrix unit `single p p 1` is idempotent. -/
+@[simp] theorem isIdempotentElem_single_one [Fintype n] [DecidableEq n] [NonAssocSemiring A]
+    (p : n) : IsIdempotentElem (single p p (1 : A)) := by
+  rw [IsIdempotentElem, single_mul_single_same, mul_one]
 
 /-- The conjugate transpose of a C⋆-matrix unit swaps its indices and applies `star` to the
 entry. -/
-theorem conjTranspose_ofMatrix_single {m : Type*} [DecidableEq m] [DecidableEq n]
+@[simp] theorem conjTranspose_single [DecidableEq m] [DecidableEq n]
     [AddMonoid A] [StarAddMonoid A] (i : m) (j : n) (a : A) :
-    (ofMatrix (Matrix.single i j a)).conjTranspose = ofMatrix (Matrix.single j i (star a)) :=
+    (single i j a).conjTranspose = single j i (star a) :=
   ofMatrix.symm.injective (by simp)
 
 /-- The star of a square C⋆-matrix unit swaps its indices and applies `star` to the entry. -/
-@[simp]
-theorem star_ofMatrix_single [DecidableEq n] [AddMonoid A] [StarAddMonoid A]
-    (i j : n) (a : A) :
-    star (ofMatrix (Matrix.single i j a)) = ofMatrix (Matrix.single j i (star a)) :=
-  conjTranspose_ofMatrix_single i j a
+@[simp] theorem star_single [DecidableEq n] [AddMonoid A] [StarAddMonoid A]
+    (i j : n) (a : A) : star (single i j a) = single j i (star a) :=
+  conjTranspose_single i j a
 
 /-- The identity C⋆-matrix is the sum of the diagonal unit matrix units. -/
-theorem sum_ofMatrix_single_one [Fintype n] [DecidableEq n] [AddCommMonoid A] [One A] :
-    ∑ i : n, ofMatrix (Matrix.single i i (1 : A)) = (1 : CStarMatrix n n A) :=
+theorem sum_single_one [Fintype n] [DecidableEq n] [AddCommMonoid A] [One A] :
+    ∑ i : n, single i i (1 : A) = (1 : CStarMatrix n n A) :=
   ofMatrix.symm.injective (by simp [Matrix.sum_single_one])
 
 /-- Every C⋆-matrix expands as the sum of its entrywise matrix units. -/
-theorem eq_sum_ofMatrix_single {m : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [AddCommMonoid A] (M : CStarMatrix m n A) :
-    M = ∑ i : m, ∑ j : n, ofMatrix (Matrix.single i j (M i j)) :=
+theorem eq_sum_single [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    [AddCommMonoid A] (M : CStarMatrix m n A) :
+    M = ∑ i : m, ∑ j : n, single i j (M i j) :=
   ofMatrix.symm.injective <| by
-    simp only [ofMatrix_symm_sum, Equiv.symm_apply_apply]
+    simp only [ofMatrix_symm_sum, ofMatrix_symm_single]
     exact Matrix.matrix_eq_sum_single (ofMatrix.symm M)
 
 /-- Every C⋆-matrix over a semiring expands as a linear combination of the unit matrix units
-`ofMatrix (Matrix.single i j 1)`. -/
-theorem eq_sum_smul_ofMatrix_single_one {m : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [Semiring A] (M : CStarMatrix m n A) :
-    M = ∑ i : m, ∑ j : n, M i j • ofMatrix (Matrix.single i j (1 : A)) := by
-  conv_lhs => rw [eq_sum_ofMatrix_single M]
+`single i j 1`. -/
+theorem eq_sum_smul_single_one [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    [Semiring A] (M : CStarMatrix m n A) :
+    M = ∑ i : m, ∑ j : n, M i j • single i j (1 : A) := by
+  conv_lhs => rw [eq_sum_single M]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [smul_eq_mul]
+  rw [← single_smul, smul_eq_mul, mul_one]
 
 /-- Multiplying two single-block C⋆-matrix units in the same coordinate `i` with matching inner
 index `b` yields a single-block matrix unit with the product of their entries. -/
-@[simp]
-theorem piSingle_ofMatrix_single_mul_same {ι : Type*} [DecidableEq ι] {n : ι → Type*}
+@[simp] theorem piSingle_single_mul_same {ι : Type*} [DecidableEq ι] {n : ι → Type*}
     [∀ i, Fintype (n i)] [NonUnitalNonAssocSemiring A] (i : ι) [DecidableEq (n i)]
     (a b c : n i) (x y : A) :
-    (Pi.single i (ofMatrix (Matrix.single a b x)) : ∀ i', CStarMatrix (n i') (n i') A) *
-      Pi.single i (ofMatrix (Matrix.single b c y)) =
-      Pi.single i (ofMatrix (Matrix.single a c (x * y))) := by
-  rw [← Pi.single_mul, ofMatrix_single_mul_ofMatrix_single_same]
+    (Pi.single i (single a b x) : ∀ i', CStarMatrix (n i') (n i') A) *
+      Pi.single i (single b c y) = Pi.single i (single a c (x * y)) := by
+  rw [← Pi.single_mul, single_mul_single_same]
 
 /-- Multiplying two single-block C⋆-matrix units in the same coordinate `i` with distinct inner
 indices yields zero. -/
-@[simp]
-theorem piSingle_ofMatrix_single_mul_of_ne {ι : Type*} [DecidableEq ι] {n : ι → Type*}
+@[simp] theorem piSingle_single_mul_of_ne {ι : Type*} [DecidableEq ι] {n : ι → Type*}
     [∀ i, Fintype (n i)] [NonUnitalNonAssocSemiring A] (i : ι) [DecidableEq (n i)]
     (a : n i) {b b' : n i} (h : b ≠ b') (c : n i) (x y : A) :
-    (Pi.single i (ofMatrix (Matrix.single a b x)) : ∀ i', CStarMatrix (n i') (n i') A) *
-      Pi.single i (ofMatrix (Matrix.single b' c y)) = 0 := by
-  rw [← Pi.single_mul, ofMatrix_single_mul_ofMatrix_single_of_ne a h c x y, Pi.single_zero]
+    (Pi.single i (single a b x) : ∀ i', CStarMatrix (n i') (n i') A) *
+      Pi.single i (single b' c y) = 0 := by
+  rw [← Pi.single_mul, single_mul_single_of_ne a c h x y, Pi.single_zero]
 
 /-- The star of a single-block C⋆-matrix unit swaps its matrix indices and applies `star` to its
 entry. -/
-theorem star_piSingle_ofMatrix_single {ι : Type*} [DecidableEq ι] {n : ι → Type*}
+theorem star_piSingle_single {ι : Type*} [DecidableEq ι] {n : ι → Type*}
     [AddMonoid A] [StarAddMonoid A] (i : ι) [DecidableEq (n i)] (p q : n i) (a : A) :
-    star (Pi.single i (ofMatrix (Matrix.single p q a)) :
-        ∀ i', CStarMatrix (n i') (n i') A) =
-      Pi.single i (ofMatrix (Matrix.single q p (star a))) := by
+    star (Pi.single i (single p q a) : ∀ i', CStarMatrix (n i') (n i') A) =
+      Pi.single i (single q p (star a)) := by
   simp
 
 /-- The `i`-th block identity in a product of C⋆-matrix algebras is the sum of the diagonal unit
 single-block matrix units at coordinate `i`. -/
-theorem piSingle_one_eq_sum_ofMatrix_single {ι : Type*} [DecidableEq ι] {n : ι → Type*}
+theorem piSingle_one_eq_sum_single {ι : Type*} [DecidableEq ι] {n : ι → Type*}
     [AddCommMonoid A] [One A] (i : ι) [Fintype (n i)] [DecidableEq (n i)] :
     (Pi.single i (1 : CStarMatrix (n i) (n i) A) : ∀ i', CStarMatrix (n i') (n i') A) =
-      ∑ q : n i, Pi.single i (ofMatrix (Matrix.single q q (1 : A))) := by
-  rw [← sum_ofMatrix_single_one]
+      ∑ q : n i, Pi.single i (single q q (1 : A)) := by
+  rw [← sum_single_one]
   exact map_sum (AddMonoidHom.single (fun i' ↦ CStarMatrix (n i') (n i') A) i) _ _
 
 /-- Every element of a finite product of C⋆-matrix algebras expands as a sum of single-block matrix
 units. -/
-theorem eq_sum_piSingle_ofMatrix_single {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem eq_sum_piSingle_single {ι : Type*} [Fintype ι] [DecidableEq ι]
     {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [AddCommMonoid A]
     (x : ∀ i, CStarMatrix (n i) (n i) A) :
-    x = ∑ i : ι, ∑ p : n i, ∑ q : n i,
-      Pi.single i (ofMatrix (Matrix.single p q (x i p q))) := by
+    x = ∑ i : ι, ∑ p : n i, ∑ q : n i, Pi.single i (single p q (x i p q)) := by
   conv_lhs => rw [← Finset.univ_sum_single x]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [← AddMonoidHom.single_apply (f := fun i' ↦ CStarMatrix (n i') (n i') A)]
-  conv_lhs => rw [eq_sum_ofMatrix_single (x i)]
+  conv_lhs => rw [eq_sum_single (x i)]
   simp only [map_sum]
 
 /-- Every element of a finite product of C⋆-matrix algebras over a semiring expands as a linear
-combination of the unit single-block matrix units
-`Pi.single i (ofMatrix (Matrix.single p q 1))`. -/
-theorem eq_sum_smul_piSingle_ofMatrix_single_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+combination of the unit single-block matrix units `Pi.single i (single p q 1)`. -/
+theorem eq_sum_smul_piSingle_single_one {ι : Type*} [Fintype ι] [DecidableEq ι]
     {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [Semiring A]
     (x : ∀ i, CStarMatrix (n i) (n i) A) :
     x = ∑ i : ι, ∑ p : n i, ∑ q : n i,
-      x i p q • (Pi.single i (ofMatrix (Matrix.single p q (1 : A))) :
-        ∀ i', CStarMatrix (n i') (n i') A) := by
-  conv_lhs => rw [eq_sum_piSingle_ofMatrix_single x]
+      x i p q • (Pi.single i (single p q (1 : A)) : ∀ i', CStarMatrix (n i') (n i') A) := by
+  conv_lhs => rw [eq_sum_piSingle_single x]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun p _ ↦
     Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [← Pi.single_smul, smul_of, Matrix.smul_single, smul_eq_mul, mul_one]
+  simp only [← Pi.single_smul, ← single_smul, smul_eq_mul, mul_one]
 
 end MatrixUnits
 
@@ -886,14 +935,14 @@ theorem matrixUnit_eq_ofMatrixStarAlgEquiv (i j : n) :
 theorem matrixUnit_mul_matrixUnit (i j k : n) :
     matrixUnit i j * matrixUnit j k = matrixUnit i k := by
   rw [matrixUnit_eq_ofMatrixStarAlgEquiv, matrixUnit_eq_ofMatrixStarAlgEquiv,
-    matrixUnit_eq_ofMatrixStarAlgEquiv, ← map_mul, single_mul_single_same, one_mul]
+    matrixUnit_eq_ofMatrixStarAlgEquiv, ← map_mul, Matrix.single_mul_single_same, one_mul]
 
 /-- Matrix units multiply as `e_ij e_kl = 0` when `j ≠ k`. -/
 @[simp]
 theorem matrixUnit_mul_matrixUnit_of_ne (i : n) {j k : n} (l : n) (h : j ≠ k) :
     matrixUnit i j * matrixUnit k l = 0 := by
   rw [matrixUnit_eq_ofMatrixStarAlgEquiv, matrixUnit_eq_ofMatrixStarAlgEquiv, ← map_mul,
-    single_mul_single_of_ne _ _ _ _ h, map_zero]
+    Matrix.single_mul_single_of_ne _ _ _ _ h, map_zero]
 
 /-- The diagonal matrix unit `e_ii` is a self-adjoint idempotent. -/
 theorem isStarProjection_matrixUnit (i : n) : IsStarProjection (matrixUnit i i) :=
@@ -1062,9 +1111,9 @@ theorem norm_sq_smul_sub_mulLeft_nonneg (c : A) (a : n → A) :
   rw [sub_nonneg, sq, ← CStarRing.norm_star_mul_self (x := c)]
   simpa only [← mul_assoc] using CStarAlgebra.star_left_conjugate_le_norm_smul (a ⬝ᵥ y) (star c * c)
 
-/-- The diagonal matrix `diag(a, …, a)` has norm at most `‖a‖`. -/
-theorem norm_diagonalNonUnitalStarAlgHom_le [DecidableEq n] (a : A) :
-    ‖diagonalNonUnitalStarAlgHom ℂ n A a‖ ≤ ‖a‖ :=
+/-- The constant-diagonal matrix `diag(a, …, a)` has norm at most `‖a‖`. -/
+theorem norm_scalarNonUnitalStarAlgHom_le [DecidableEq n] (a : A) :
+    ‖scalarNonUnitalStarAlgHom ℂ n A a‖ ≤ ‖a‖ :=
   NonUnitalStarAlgHom.norm_apply_le _ a
 
 open scoped ComplexOrder in
@@ -1137,14 +1186,14 @@ theorem norm_map_toSpanSingleton_le (a : A) (x : CStarMatrix n n ℂ) :
   have hιₙ : Function.Injective ιₙ := map_injective Unitization.inr_injective
   let α := mapₙₐ (n := n) ((StarAlgHom.ofId ℂ (Unitization ℂ A)).toNonUnitalStarAlgHom)
   have hfac : ιₙ (x.map (LinearMap.toSpanSingleton ℂ A a)) =
-      α x * diagonalNonUnitalStarAlgHom ℂ n _ (ι a) := by
+      α x * scalarNonUnitalStarAlgHom ℂ n _ (ι a) := by
     refine ext fun i j ↦ ?_
     simp [ιₙ, α, ι, mul_apply, Unitization.algebraMap_eq_inl, Unitization.inl_mul_inr,
       Unitization.inr_smul]
   rw [← NonUnitalStarAlgHom.norm_map ιₙ hιₙ, hfac]
   refine (norm_mul_le _ _).trans (mul_le_mul (NonUnitalStarAlgHom.norm_apply_le α x) ?_
     (norm_nonneg _) (norm_nonneg _))
-  exact (norm_diagonalNonUnitalStarAlgHom_le _).trans (Unitization.norm_inr a).le
+  exact (norm_scalarNonUnitalStarAlgHom_le _).trans (Unitization.norm_inr a).le
 
 section Compression
 
@@ -1327,43 +1376,18 @@ end Compression
 
 section DiagonalNorm
 
-open WithCStarModule CStarModule
-
 variable {n A : Type*} [Fintype n] [DecidableEq n] [NonUnitalCStarAlgebra A] [PartialOrder A]
   [StarOrderedRing A]
 
 /-- A diagonal matrix over a C⋆-algebra has norm the largest norm of its diagonal entries: the
 diagonal matrices form a copy of `Aⁿ` with the sup norm. -/
-theorem norm_ofMatrix_diagonal (d : n → A) : ‖ofMatrix (Matrix.diagonal d)‖ = ‖d‖ := by
-  refine le_antisymm ?_ ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_)
-  · rw [norm_def]
-    refine (toCLM (ofMatrix (Matrix.diagonal d))).opNorm_le_bound (norm_nonneg d) fun v => ?_
-    have hv : toCLM (ofMatrix (Matrix.diagonal d)) v =
-        (equiv A (n → A)).symm fun j => v j * d j := by
-      simp [toCLM_apply_eq_sum, Matrix.diagonal_apply]
-    rw [hv, ← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, norm_sq_eq A (x := v),
-      norm_sq_eq A (x := (equiv A (n → A)).symm _), pi_inner, pi_inner]
-    simp only [equiv_symm_pi_apply, inner_def]
-    -- Each term `vⱼ dⱼ (vⱼ dⱼ)⋆` is the conjugate of `dⱼ dⱼ⋆ ≤ ‖d‖²` by `vⱼ`.
-    calc ‖∑ j, v j * d j * star (v j * d j)‖ ≤ ‖∑ j, ‖d‖ ^ 2 • (v j * star (v j))‖ := by
-          refine CStarAlgebra.norm_le_norm_of_le_of_nonneg (Finset.sum_le_sum fun j _ => ?_)
-            (Finset.sum_nonneg fun j _ => mul_star_self_nonneg _)
-          calc v j * d j * star (v j * d j) = v j * (d j * star (d j)) * star (v j) := by
-                simp [star_mul, mul_assoc]
-            _ ≤ ‖d j * star (d j)‖ • (v j * star (v j)) :=
-                CStarAlgebra.star_right_conjugate_le_norm_smul _ _
-            _ ≤ ‖d‖ ^ 2 • (v j * star (v j)) := by
-                refine smul_le_smul_of_nonneg_right ?_ (mul_star_self_nonneg _)
-                rw [CStarRing.norm_self_mul_star, ← sq]
-                exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm d j) 2
-      _ = ‖d‖ ^ 2 * ‖∑ j, v j * star (v j)‖ := by
-          rw [← Finset.smul_sum, norm_smul, Real.norm_of_nonneg (by positivity)]
-  · simpa using norm_entry_le_norm (M := ofMatrix (Matrix.diagonal d)) (i := i) (j := i)
+@[simp] theorem norm_diagonal (d : n → A) : ‖diagonal d‖ = ‖d‖ :=
+  NonUnitalStarAlgHom.norm_map (diagonalNonUnitalStarAlgHom ℂ n A)
+    diagonalNonUnitalStarAlgHom_injective d
 
 /-- A `2 × 2` diagonal matrix `diag(a, b)` over a C⋆-algebra has norm `max ‖a‖ ‖b‖`. -/
-theorem norm_ofMatrix_diagonal_fin_two (a b : A) :
-    ‖ofMatrix (Matrix.diagonal ![a, b])‖ = max ‖a‖ ‖b‖ := by
-  rw [norm_ofMatrix_diagonal]
+theorem norm_diagonal_fin_two (a b : A) : ‖diagonal ![a, b]‖ = max ‖a‖ ‖b‖ := by
+  rw [norm_diagonal]
   refine le_antisymm ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_)
     (max_le (norm_le_pi_norm ![a, b] 0) (norm_le_pi_norm ![a, b] 1))
   fin_cases i <;> simp

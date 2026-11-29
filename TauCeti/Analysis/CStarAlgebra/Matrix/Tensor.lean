@@ -68,10 +68,10 @@ def cstarMatrixTensorEquiv : CStarMatrix n n ℂ ⊗[ℂ] A ≃⋆ₐ[ℂ] CStar
         at h₁ h₂ ⊢
       rw [h₁, h₂]
     | tmul m a =>
-      conv_rhs => rw [CStarMatrix.eq_sum_smul_ofMatrix_single_one m]
+      conv_rhs => rw [CStarMatrix.eq_sum_smul_single_one m]
       simp only [TensorProduct.lift.tmul, cstarMatrixTensorBilin_apply, TensorProduct.tmul_smul,
-        TensorProduct.smul_tmul', TensorProduct.sum_tmul, ← CStarMatrix.ofMatrix_symm_matrixUnit,
-        Equiv.apply_symm_apply]
+        TensorProduct.smul_tmul', TensorProduct.sum_tmul, ← CStarMatrix.ofMatrix_single,
+        ← CStarMatrix.ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
   right_inv x := by
     refine CStarMatrix.ext fun k l ↦ ?_
     simp [map_sum, CStarMatrix.sum_apply, CStarMatrix.matrixUnit_apply, ite_smul, ite_and]

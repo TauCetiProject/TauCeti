@@ -19,7 +19,7 @@ The amplification `φₙ : M_n(A) → M_n(B)` of a completely positive map `φ :
 completely positive (`CompletelyPositiveMap.mapCStarMatrix`). When `A` is unital, the bound
 `‖ψ a‖ ≤ ‖ψ 1‖ ‖a‖` for the `2`-positive map `ψ = φₙ` on the unital C⋆-algebra `M_n(A)`,
 together with `‖φₙ 1‖ = ‖diag(φ 1, …, φ 1)‖ ≤ ‖φ 1‖`
-(`CStarMatrix.norm_diagonalNonUnitalStarAlgHom_le`), gives the matrix bound `‖φₙ x‖ ≤ ‖φ 1‖ ‖x‖`
+(`CStarMatrix.norm_scalarNonUnitalStarAlgHom_le`), gives the matrix bound `‖φₙ x‖ ≤ ‖φ 1‖ ‖x‖`
 at every level. Hence `φ` is completely bounded and
 `‖φ‖_cb = ‖φ‖ = ‖φ 1‖`.
 
@@ -64,16 +64,16 @@ theorem norm_map_cstarMatrix_le (φ : F) {n : Type*} [Fintype n] (x : CStarMatri
   classical
   let ψ := CompletelyPositiveMap.mapCStarMatrix (φ : A →CP B) n
   have hψ (y : CStarMatrix n n A) : ψ y = y.map φ := CompletelyPositiveMap.mapCStarMatrix_apply _ y
-  have h1 : ψ 1 = CStarMatrix.diagonalNonUnitalStarAlgHom ℂ n B (φ 1) := by
+  have h1 : ψ 1 = CStarMatrix.scalarNonUnitalStarAlgHom ℂ n B (φ 1) := by
     ext i j
-    rw [hψ, CStarMatrix.map_apply, CStarMatrix.diagonalNonUnitalStarAlgHom_apply]
+    rw [hψ, CStarMatrix.map_apply, CStarMatrix.scalarNonUnitalStarAlgHom_apply]
     by_cases h : i = j <;> simp [CStarMatrix.one_apply, h]
   calc ‖x.map φ‖ = ‖ψ x‖ := by rw [hψ]
     _ ≤ ‖ψ 1‖ * ‖x‖ := norm_apply_le ψ x
     _ ≤ ‖φ 1‖ * ‖x‖ := by
       rw [h1]
       gcongr
-      exact CStarMatrix.norm_diagonalNonUnitalStarAlgHom_le _
+      exact CStarMatrix.norm_scalarNonUnitalStarAlgHom_le _
 
 /-- A completely positive map with unital domain is completely bounded. -/
 theorem isCompletelyBounded (φ : F) : (φ : A →ₗ[ℂ] B).IsCompletelyBounded :=

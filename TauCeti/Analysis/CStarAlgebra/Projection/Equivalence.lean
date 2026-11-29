@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Block
 public import TauCeti.Algebra.Star.PartialIsometry
 public import Mathlib.Analysis.CStarAlgebra.Unitization
+import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Star.Projection.Basic
 import TauCeti.Data.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Hermitian
@@ -203,7 +204,7 @@ protected theorem trans (h : MurrayVonNeumannEquiv p q) (h' : MurrayVonNeumannEq
     MurrayVonNeumannEquiv p r := by
   obtain ⟨v, hv, hv', hvp⟩ := h.exists_matrix_mul_eq_self
   obtain ⟨w, hw, hw', hwq⟩ := h'.exists_matrix_mul_eq_self
-  have hqv : q * v = v := mul_self_eq_self_of_mul_eq hv hv' hvp
+  have hqv : q * v = v := mul_eq_self_of_mul_conjTranspose_eq hv hv' hvp
   refine ⟨h.isStarProjection_left, h'.isStarProjection_right, w * v, ?_, ?_⟩
   · calc
       _ = v.conjTranspose * (w.conjTranspose * w) * v := by
@@ -233,36 +234,16 @@ theorem add_of_mul_eq_zero {p₁ p₂ : CStarMatrix m m A} {q₁ q₂ : CStarMat
     rwa [conjTranspose_mul, ← star_eq_conjTranspose, ← star_eq_conjTranspose,
       h₁.isStarProjection_right.isSelfAdjoint.star_eq,
       h₂.isStarProjection_right.isSelfAdjoint.star_eq, conjTranspose_zero] at h
-  have hv₁_conj : p₁ * v₁.conjTranspose = v₁.conjTranspose :=
-    mul_conjTranspose_eq_self_of_mul_eq hv₁p hv₁
-  have hv₂_conj : p₂ * v₂.conjTranspose = v₂.conjTranspose :=
-    mul_conjTranspose_eq_self_of_mul_eq hv₂p hv₂
-  have hq₁v₁ : q₁ * v₁ = v₁ := mul_self_eq_self_of_mul_eq hv₁p hv₁q hv₁
-  have hv₁q₁ : v₁.conjTranspose * q₁ = v₁.conjTranspose :=
-    conjTranspose_mul_eq_self_of_mul_eq hv₁p hv₁q hv₁
-  have hq₂v₂ : q₂ * v₂ = v₂ := mul_self_eq_self_of_mul_eq hv₂p hv₂q hv₂
-  have hv₂q₂ : v₂.conjTranspose * q₂ = v₂.conjTranspose :=
-    conjTranspose_mul_eq_self_of_mul_eq hv₂p hv₂q hv₂
-  have h12_conj : v₁.conjTranspose * v₂ = 0 := by
-    calc
-      v₁.conjTranspose * v₂ = (v₁.conjTranspose * q₁) * (q₂ * v₂) := by rw [hv₁q₁, hq₂v₂]
-      _ = v₁.conjTranspose * (q₁ * q₂) * v₂ := by simp only [mul_assoc_rectangular]
-      _ = 0 := by rw [hq, CStarMatrix.mul_zero, CStarMatrix.zero_mul]
-  have h21_conj : v₂.conjTranspose * v₁ = 0 := by
-    calc
-      v₂.conjTranspose * v₁ = (v₂.conjTranspose * q₂) * (q₁ * v₁) := by rw [hv₂q₂, hq₁v₁]
-      _ = v₂.conjTranspose * (q₂ * q₁) * v₁ := by simp only [mul_assoc_rectangular]
-      _ = 0 := by rw [hq', CStarMatrix.mul_zero, CStarMatrix.zero_mul]
-  have h12 : v₁ * v₂.conjTranspose = 0 := by
-    calc
-      v₁ * v₂.conjTranspose = (v₁ * p₁) * (p₂ * v₂.conjTranspose) := by rw [hv₁, hv₂_conj]
-      _ = v₁ * (p₁ * p₂) * v₂.conjTranspose := by simp only [mul_assoc_rectangular]
-      _ = 0 := by rw [hp, CStarMatrix.mul_zero, CStarMatrix.zero_mul]
-  have h21 : v₂ * v₁.conjTranspose = 0 := by
-    calc
-      v₂ * v₁.conjTranspose = (v₂ * p₂) * (p₁ * v₁.conjTranspose) := by rw [hv₂, hv₁_conj]
-      _ = v₂ * (p₂ * p₁) * v₁.conjTranspose := by simp only [mul_assoc_rectangular]
-      _ = 0 := by rw [hp', CStarMatrix.mul_zero, CStarMatrix.zero_mul]
+  have hq₁v₁ : q₁ * v₁ = v₁ := mul_eq_self_of_mul_conjTranspose_eq hv₁p hv₁q hv₁
+  have hq₂v₂ : q₂ * v₂ = v₂ := mul_eq_self_of_mul_conjTranspose_eq hv₂p hv₂q hv₂
+  have h12_conj : v₁.conjTranspose * v₂ = 0 :=
+    conjTranspose_mul_eq_zero_of_mul_eq_zero h₁.isStarProjection_right.isSelfAdjoint hq₁v₁ hq₂v₂ hq
+  have h21_conj : v₂.conjTranspose * v₁ = 0 :=
+    conjTranspose_mul_eq_zero_of_mul_eq_zero h₂.isStarProjection_right.isSelfAdjoint hq₂v₂ hq₁v₁ hq'
+  have h12 : v₁ * v₂.conjTranspose = 0 :=
+    mul_conjTranspose_eq_zero_of_mul_eq_zero h₂.isStarProjection_left.isSelfAdjoint hv₁ hv₂ hp
+  have h21 : v₂ * v₁.conjTranspose = 0 :=
+    mul_conjTranspose_eq_zero_of_mul_eq_zero h₁.isStarProjection_left.isSelfAdjoint hv₂ hv₁ hp'
   refine ⟨h₁.isStarProjection_left.add h₂.isStarProjection_left hp,
     h₁.isStarProjection_right.add h₂.isStarProjection_right hq, v₁ + v₂, ?_, ?_⟩
   · simp [CStarMatrix.add_mul, CStarMatrix.mul_add, hv₁p, hv₂p, h12_conj, h21_conj]
@@ -352,8 +333,9 @@ theorem murrayVonNeumannEquiv_of_unitization_unitary_conj {R : Type*}
     Unitization.inr_snd_of_fst_eq_zero (by simp [Unitization.fst_mul, Unitization.fst_inr])
   have hp_coe : IsStarProjection (p : Unitization R M) := hp.inr
   have hq : IsStarProjection q := by
-    have hq_snd := Unitization.isStarProjection_snd_conj hp hu
-    rwa [hconj, Unitization.snd_inr] at hq_snd
+    have hq_eq : u.conjStar p = q :=
+      Unitization.inr_injective (R := R) ((Unitization.inr_conjStar u p).trans hconj)
+    exact hq_eq ▸ hp.conjStar hu
   refine (murrayVonNeumannEquiv_iff hp hq).mpr ⟨v, Unitization.inr_injective (R := R) ?_,
     Unitization.inr_injective (R := R) ?_⟩
   · rw [Unitization.inr_mul, ← star_eq_conjTranspose, Unitization.inr_star, hv_coe]

@@ -45,8 +45,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `a • x = x.fst • a + a * x.snd` (`Unitization.inr_op_smul`).
 * `Unitization.conjStar`: the element `u * x * star u` of `A`, for `u` in the unitization and
   `x : A`, with `Unitization.inr_conjStar`, `Unitization.conjStar_mul`,
-  `Unitization.conjStar_smul`, `Unitization.star_conjStar`, `IsSelfAdjoint.conjStar` and
-  `Unitization.conjStar_nonneg`.
+  `Unitization.conjStar_smul`, `Unitization.star_conjStar`, `IsSelfAdjoint.conjStar`,
+  `IsStarProjection.conjStar` and `Unitization.conjStar_nonneg`.
 * `Unitization.map`: the unital algebra homomorphism induced on forced unitizations.
 * `Unitization.map_id`, `Unitization.map_comp`: functoriality.
 * `Unitization.fstHom_comp_map`: the induced map preserves the augmentation.
@@ -190,6 +190,21 @@ theorem star_conjStar (u : Unitization R A) (x : A) :
 theorem _root_.IsSelfAdjoint.conjStar {x : A} (hx : IsSelfAdjoint x) (u : Unitization R A) :
     IsSelfAdjoint (u.conjStar x) := by
   rw [IsSelfAdjoint, star_conjStar, hx.star_eq]
+
+/-- Conjugation by a unitary of the unitization preserves star projections. -/
+theorem _root_.IsStarProjection.conjStar {x : A} (hx : IsStarProjection x)
+    {u : Unitization R A} (hu : u ∈ unitary (Unitization R A)) :
+    IsStarProjection (u.conjStar x) := by
+  refine ⟨?_, hx.isSelfAdjoint.conjStar u⟩
+  rw [IsIdempotentElem]
+  apply inr_injective (R := R)
+  rw [inr_mul, inr_conjStar]
+  calc u * (x : Unitization R A) * star u * (u * (x : Unitization R A) * star u)
+      = u * (x : Unitization R A) * (star u * u) * (x : Unitization R A) * star u := by
+        simp only [mul_assoc]
+    _ = u * ((x : Unitization R A) * x) * star u := by
+        rw [Unitary.star_mul_self_of_mem hu, mul_one, mul_assoc u]
+    _ = u * (x : Unitization R A) * star u := by rw [← inr_mul, hx.isIdempotentElem.eq]
 
 /-- Conjugation by a product is the composite of the conjugations. -/
 theorem conjStar_mul (u v : Unitization R A) (x : A) :

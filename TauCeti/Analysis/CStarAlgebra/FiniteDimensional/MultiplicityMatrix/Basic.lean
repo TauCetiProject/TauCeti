@@ -176,12 +176,12 @@ private theorem rank_map_piSingle_one_eq_rank_single_mul_card [DecidableEq ι]
   rw [← Matrix.IsIdempotentElem.trace_eq_rank
       (isIdempotentElem_ofMatrix_symm_map φ (IsIdempotentElem.one.piSingle i) j),
     Nat.cast_mul,
-    ← Matrix.IsIdempotentElem.trace_eq_rank
-      (isIdempotentElem_ofMatrix_symm_map φ
-        ((CStarMatrix.isIdempotentElem_ofMatrix_single_one p).piSingle i) j),
-    CStarMatrix.piSingle_one_eq_sum_ofMatrix_single i, map_sum, Finset.sum_apply,
+    ← Matrix.IsIdempotentElem.trace_eq_rank (by
+      simpa only [← CStarMatrix.ofMatrix_single] using isIdempotentElem_ofMatrix_symm_map φ
+        ((CStarMatrix.isIdempotentElem_single_one p).piSingle i) j),
+    CStarMatrix.piSingle_one_eq_sum_single i, map_sum, Finset.sum_apply,
     CStarMatrix.ofMatrix_symm_sum, Matrix.trace_sum]
-  simp_rw [trace_map_single_eq_of_index φ j i _ p]
+  simp_rw [← CStarMatrix.ofMatrix_single, trace_map_single_eq_of_index φ j i _ p]
   simp [mul_comm]
 
 /-- For any diagonal index `p : n i`, entry `(j, i)` of `φ.multiplicityMatrix` equals the rank of
@@ -204,9 +204,9 @@ theorem natCast_multiplicityMatrix_apply_eq_trace_single [DecidableEq ι]
       Matrix.trace (CStarMatrix.ofMatrix.symm
         (φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p 1))) j)) := by
   rw [multiplicityMatrix_apply_eq_rank_single φ j i p,
-    Matrix.IsIdempotentElem.trace_eq_rank
-      (isIdempotentElem_ofMatrix_symm_map φ
-        ((CStarMatrix.isIdempotentElem_ofMatrix_single_one p).piSingle i) j)]
+    Matrix.IsIdempotentElem.trace_eq_rank (by
+      simpa only [← CStarMatrix.ofMatrix_single] using isIdempotentElem_ofMatrix_symm_map φ
+        ((CStarMatrix.isIdempotentElem_single_one p).piSingle i) j)]
 
 /-- Multiplying entry `(j, i)` of `φ.multiplicityMatrix` by `Fintype.card (n i)` recovers the rank
 of the image of the `i`-th block unit in target block `j`, including when `n i` is empty. -/
@@ -371,8 +371,9 @@ theorem injective_iff_forall_nonempty_exists_multiplicityMatrix_ne_zero
             ∀ i', CStarMatrix (n i') (n i') ℂ) =
             Pi.single i (CStarMatrix.ofMatrix (Matrix.single a p 1)) * x *
               Pi.single i (CStarMatrix.ofMatrix (Matrix.single q b (x i p q)⁻¹)) := by
-          rw [← Pi.single_mul_left, ← Pi.single_mul,
-            CStarMatrix.ofMatrix_single_mul_mul_ofMatrix_single, one_mul, mul_inv_cancel₀ hpq]
+          rw [← Pi.single_mul_left, ← Pi.single_mul, CStarMatrix.ofMatrix_single,
+            CStarMatrix.ofMatrix_single, CStarMatrix.ofMatrix_single,
+            CStarMatrix.single_mul_mul_single, one_mul, mul_inv_cancel₀ hpq]
         rw [hid, map_mul, map_mul, hx, mul_zero, zero_mul]
       obtain ⟨j, hj⟩ := hcol i hne
       apply hj

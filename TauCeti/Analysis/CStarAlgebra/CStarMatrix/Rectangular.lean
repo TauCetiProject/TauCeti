@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
 import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Module.AdjointPair
 import TauCeti.LinearAlgebra.Matrix.PartialIsometry
+import TauCeti.LinearAlgebra.Matrix.StarProjection
 
 /-!
 # Rectangular norms, reindexing, and permutation matrices on `CStarMatrix`
@@ -23,23 +24,27 @@ decompositions, and coordinate equivalences `e : m ≃ n` requires rectangular m
 conjugate transposition, and reindexing to interact cleanly with that operator norm. This file
 develops that rectangular calculus:
 
-* Rectangular algebraic, conjugate-transpose, and entrywise map identities.
+* Rectangular algebraic, conjugate-transpose, orthogonality, and entrywise map identities.
 * Rectangular operator-norm submultiplicativity `‖M * N‖ ≤ ‖M‖ * ‖N‖` and the rectangular
   C⋆-identities `‖M.conjTranspose‖ = ‖M‖`, `‖M * M.conjTranspose‖ = ‖M‖ ^ 2`, and
-  `‖M.conjTranspose * M‖ = ‖M‖ ^ 2`.
+  `‖M.conjTranspose * M‖ = ‖M‖ ^ 2`, derived from the Hilbert C⋆-module adjoint pair
+  `CStarMatrix.isAdjointPair_toCLM`.
 * Row-and-column reindexing `CStarMatrix.reindexₗᵢ` as a linear isometry equivalence, together
   with rectangular `0`-`1` permutation matrices `CStarMatrix.permMatrix` implementing `reindexₗ`.
 
 ## Main declarations
 
-* `CStarMatrix.norm_mul_le`, `CStarMatrix.norm_conjTranspose`,
+* `CStarMatrix.isAdjointPair_toCLM`, `CStarMatrix.norm_mul_le`, `CStarMatrix.norm_conjTranspose`,
   `CStarMatrix.norm_self_mul_conjTranspose`, `CStarMatrix.norm_conjTranspose_mul_self`:
-  rectangular operator-norm submultiplicativity and C⋆-identities.
+  Hilbert C⋆-module adjointness, rectangular operator-norm submultiplicativity, and C⋆-identities.
 * `CStarMatrix.reindexₗᵢ`: rectangular row-and-column reindexing as a linear isometry equivalence.
 * `CStarMatrix.permMatrix`: rectangular `0`-`1` matrices attached to `e : m ≃ n`, implementing
   `reindexₗ` by `(permMatrix A e₁).conjTranspose * M * permMatrix A e₂ = reindexₗ R A e₁ e₂ M`.
 * `CStarMatrix.mul_eq_self_of_conjTranspose_mul_eq`: over a star-ordered ring with proper star,
   a rectangular matrix is supported on its initial projection.
+* `CStarMatrix.conjTranspose_mul_eq_zero_of_mul_eq_zero`,
+  `CStarMatrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: range-orthogonality for rectangular
+  C⋆-matrices.
 
 ## References
 
@@ -177,27 +182,34 @@ theorem reindexₗ_conjTranspose [Semiring R] [AddCommMonoid A] [Module R A] [St
 
 /-- If `v.conjTranspose * v = p` and `v * p = v`, then `p * v.conjTranspose = v.conjTranspose`. -/
 lemma mul_conjTranspose_eq_self_of_mul_eq {p : CStarMatrix m m A} {v : CStarMatrix n m A}
-    [Fintype m] [Fintype n] [NonUnitalSemiring A] [StarRing A]
+    [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring A] [StarRing A]
     (hvp : v.conjTranspose * v = p) (hv : v * p = v) :
-    p * v.conjTranspose = v.conjTranspose := by
-  have hp_sa : p.conjTranspose = p := by rw [← hvp, conjTranspose_mul, conjTranspose_conjTranspose]
-  simpa [hp_sa] using congrArg conjTranspose hv
+    p * v.conjTranspose = v.conjTranspose :=
+  ofMatrix.symm.injective <| by
+    simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
+      Matrix.mul_conjTranspose_eq_self_of_mul_eq
+        (ofMatrix_symm_mul_eq hvp) (ofMatrix_symm_mul_eq hv)
 
 /-- If `v.conjTranspose * v = p`, `v * v.conjTranspose = q`, and `v * p = v`, then `q * v = v`. -/
-lemma mul_self_eq_self_of_mul_eq [Fintype m] [Fintype n] [NonUnitalSemiring A]
+lemma mul_eq_self_of_mul_conjTranspose_eq [Fintype m] [Fintype n] [NonUnitalSemiring A]
     [StarRing A] {p : CStarMatrix m m A} {q : CStarMatrix n n A} {v : CStarMatrix n m A}
     (hvp : v.conjTranspose * v = p) (hvq : v * v.conjTranspose = q) (hv : v * p = v) :
-    q * v = v := by
-  rw [← hvq, mul_assoc_rectangular, hvp, hv]
+    q * v = v :=
+  ofMatrix.symm.injective <| by
+    simpa only [ofMatrix_symm_mul] using
+      Matrix.mul_eq_self_of_mul_conjTranspose_eq
+        (ofMatrix_symm_mul_eq hvp) (ofMatrix_symm_mul_eq hvq) (ofMatrix_symm_mul_eq hv)
 
 /-- If `v.conjTranspose * v = p`, `v * v.conjTranspose = q`, and `v * p = v`, then
 `v.conjTranspose * q = v.conjTranspose`. -/
 lemma conjTranspose_mul_eq_self_of_mul_eq [Fintype m] [Fintype n]
     [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
     {v : CStarMatrix n m A} (hvp : v.conjTranspose * v = p) (hvq : v * v.conjTranspose = q)
-    (hv : v * p = v) : v.conjTranspose * q = v.conjTranspose := by
-  have hq_sa : q.conjTranspose = q := by rw [← hvq, conjTranspose_mul, conjTranspose_conjTranspose]
-  simpa [hq_sa] using congrArg conjTranspose (mul_self_eq_self_of_mul_eq hvp hvq hv)
+    (hv : v * p = v) : v.conjTranspose * q = v.conjTranspose :=
+  ofMatrix.symm.injective <| by
+    simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
+      Matrix.conjTranspose_mul_eq_self_of_mul_eq
+        (ofMatrix_symm_mul_eq hvp) (ofMatrix_symm_mul_eq hvq) (ofMatrix_symm_mul_eq hv)
 
 /-- If `v.conjTranspose * v = p`, `v * v.conjTranspose = q`, and `v * p = v`, then `q` is
 idempotent. -/
@@ -205,8 +217,33 @@ lemma isIdempotentElem_of_mul_conjTranspose_eq [Fintype m] [Fintype n]
     [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
     {v : CStarMatrix n m A} (hvp : v.conjTranspose * v = p) (hvq : v * v.conjTranspose = q)
     (hv : v * p = v) : IsIdempotentElem q := by
-  rw [IsIdempotentElem, ← hvq, mul_assoc_rectangular, hvq,
-    conjTranspose_mul_eq_self_of_mul_eq hvp hvq hv, hvq]
+  rw [IsIdempotentElem]
+  exact ofMatrix.symm.injective <| by
+    simpa only [ofMatrix_symm_mul] using
+      (Matrix.isIdempotentElem_of_mul_conjTranspose_eq
+        (ofMatrix_symm_mul_eq hvp) (ofMatrix_symm_mul_eq hvq) (ofMatrix_symm_mul_eq hv)).eq
+
+/-- If `a` is self-adjoint and `a * b = 0`, then matrices `v` and `w` with `a * v = v` and
+`b * w = w` satisfy `v.conjTranspose * w = 0`. -/
+theorem conjTranspose_mul_eq_zero_of_mul_eq_zero [Fintype n] [NonUnitalSemiring A] [StarRing A]
+    {a b : CStarMatrix n n A} (ha : IsSelfAdjoint a) {v : CStarMatrix n k A}
+    {w : CStarMatrix n l A} (hv : a * v = v) (hw : b * w = w) (hab : a * b = 0) :
+    v.conjTranspose * w = 0 :=
+  ofMatrix.symm.injective <| by
+    simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose, ofMatrix_symm_zero] using
+      Matrix.conjTranspose_mul_eq_zero_of_mul_eq_zero (isSelfAdjoint_ofMatrix_symm_iff.mpr ha)
+        (ofMatrix_symm_mul_eq hv) (ofMatrix_symm_mul_eq hw) (ofMatrix_symm_mul_eq hab)
+
+/-- If `b` is self-adjoint and `a * b = 0`, then matrices `v` and `w` with `v * a = v` and
+`w * b = w` satisfy `v * w.conjTranspose = 0`. -/
+theorem mul_conjTranspose_eq_zero_of_mul_eq_zero [Fintype m] [NonUnitalSemiring A] [StarRing A]
+    {a b : CStarMatrix m m A} (hb : IsSelfAdjoint b) {v : CStarMatrix k m A}
+    {w : CStarMatrix l m A} (hv : v * a = v) (hw : w * b = w) (hab : a * b = 0) :
+    v * w.conjTranspose = 0 :=
+  ofMatrix.symm.injective <| by
+    simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose, ofMatrix_symm_zero] using
+      Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero (isSelfAdjoint_ofMatrix_symm_iff.mpr hb)
+        (ofMatrix_symm_mul_eq hv) (ofMatrix_symm_mul_eq hw) (ofMatrix_symm_mul_eq hab)
 
 /-- Over a star-ordered ring with proper star, a rectangular matrix whose initial Gram matrix is
 an idempotent `p` is supported on `p`. -/
@@ -234,12 +271,12 @@ lemma mul_conjTranspose_eq_self_of_conjTranspose_mul_self [Fintype m] [Fintype n
 
 /-- Over a star-ordered ring with proper star, if `v.conjTranspose * v = p` is idempotent and
 `v * v.conjTranspose = q`, then `q * v = v`. -/
-lemma mul_self_eq_self_of_self_mul_conjTranspose [Fintype m] [Fintype n]
+lemma mul_eq_self_of_mul_conjTranspose_eq_of_isIdempotentElem [Fintype m] [Fintype n]
     [NonUnitalRing A] [StarRing A] [PartialOrder A] [StarOrderedRing A] [IsProperStar A]
     {p : CStarMatrix m m A} {q : CStarMatrix n n A} {v : CStarMatrix n m A}
     (hp : IsIdempotentElem p) (hvp : v.conjTranspose * v = p) (hvq : v * v.conjTranspose = q) :
     q * v = v :=
-  mul_self_eq_self_of_mul_eq hvp hvq (mul_eq_self_of_conjTranspose_mul_eq v hp hvp)
+  mul_eq_self_of_mul_conjTranspose_eq hvp hvq (mul_eq_self_of_conjTranspose_mul_eq v hp hvp)
 
 /-- Over a star-ordered ring with proper star, if `v.conjTranspose * v = p` is idempotent and
 `v * v.conjTranspose = q`, then `v.conjTranspose * q = v.conjTranspose`. -/
@@ -282,7 +319,7 @@ protected theorem norm_mul_le [Fintype l] [Fintype m] [Fintype n]
   exact (toCLM N).opNorm_comp_le (toCLM M)
 
 /-- `toCLM M` and `toCLM M.conjTranspose` form a bounded Hilbert C⋆-module adjoint pair. -/
-private theorem isAdjointPair_toCLM [Fintype m] [Fintype n] (M : CStarMatrix m n A) :
+theorem isAdjointPair_toCLM [Fintype m] [Fintype n] (M : CStarMatrix m n A) :
     LinearMap.IsAdjointPair (CStarModule.innerₛₗ (A := A) (E := C⋆ᵐᵒᵈ(A, m → A))).flip
       (CStarModule.innerₛₗ (A := A) (E := C⋆ᵐᵒᵈ(A, n → A))).flip
       (toCLM M : C⋆ᵐᵒᵈ(A, m → A) →L[ℂ] C⋆ᵐᵒᵈ(A, n → A))

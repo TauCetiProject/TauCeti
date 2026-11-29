@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Rectangular
 import Mathlib.Analysis.CStarAlgebra.Hom
@@ -14,19 +13,17 @@ import Mathlib.Analysis.CStarAlgebra.Hom
 # Block matrices, corner embeddings, and block operator norms on `CStarMatrix`
 
 Building on the rectangular `CStarMatrix` calculus, this file develops `2 × 2` block matrices and
-standard corner/diagonal `⋆`-algebra embeddings for `CStarMatrix`:
+standard corner `⋆`-algebra embeddings for `CStarMatrix`:
 
 * Block matrices `CStarMatrix.fromBlocks`, their algebraic and star operations, block-diagonal
   characterizations of self-adjointness, and reindexing under
   `Equiv.sumCongr`, `Equiv.sumComm`, and `Equiv.sumAssoc`.
 * Block-diagonal `⋆`-algebra embedding `CStarMatrix.blockDiagNonUnitalStarAlgHom`, corner
-  embeddings `CStarMatrix.inl` and `CStarMatrix.inr`, matrix units `CStarMatrix.single` and
-  `CStarMatrix.singleNonUnitalStarAlgHom`, and block/norm properties
-  (`CStarMatrix.fromBlocks_diagonal`, `CStarMatrix.norm_diagonal`) of the diagonal embedding
-  `CStarMatrix.diagonal`.
+  embeddings `CStarMatrix.inl`, `CStarMatrix.inr`, and `CStarMatrix.singleNonUnitalStarAlgHom`, and
+  block-diagonal assembly `CStarMatrix.fromBlocks_diagonal` of `CStarMatrix.diagonal`.
 * Exact operator-norm formulas `‖fromBlocks M 0 0 N‖ = max ‖M‖ ‖N‖` and
   `‖fromBlocks 0 M N 0‖ = max ‖M‖ ‖N‖` for arbitrary rectangular blocks `M` and `N`, together with
-  isometry lemmas for `inl`, `inr`, `singleNonUnitalStarAlgHom`, `single`, and `diagonal`.
+  isometry lemmas for `inl`, `inr`, `singleNonUnitalStarAlgHom`, and `single`.
 
 ## Main declarations
 
@@ -34,9 +31,8 @@ standard corner/diagonal `⋆`-algebra embeddings for `CStarMatrix`:
 * `CStarMatrix.blockDiagNonUnitalStarAlgHom`: `⋆`-algebra embedding `(M, N) ↦ fromBlocks M 0 0 N`.
 * `CStarMatrix.inl`, `CStarMatrix.inr`, `CStarMatrix.singleNonUnitalStarAlgHom`: isometric
   `⋆`-algebra corner embeddings.
-* `CStarMatrix.diagonal`, `CStarMatrix.piDiagonalNonUnitalStarAlgHom`,
-  `CStarMatrix.fromBlocks_diagonal`, `CStarMatrix.norm_diagonal`: diagonal matrices, their
-  `⋆`-algebra embedding, block-diagonal compatibility, and exact operator norm.
+* `CStarMatrix.fromBlocks_diagonal`: block-diagonal assembly of `CStarMatrix.diagonal` via
+  `Sum.elim`.
 * `CStarMatrix.norm_fromBlocks_zero₁₂_zero₂₁`, `CStarMatrix.norm_fromBlocks_zero₁₁_zero₂₂`: exact
   operator-norm formulas `max ‖M‖ ‖N‖` for diagonal and anti-diagonal `2 × 2` block matrices.
 
@@ -125,6 +121,8 @@ theorem fromBlocks_smul [SMul R A] (c : R) (M₁₁ : CStarMatrix n l A) (M₁�
     c • fromBlocks M₁₁ M₁₂ M₂₁ M₂₂ = fromBlocks (c • M₁₁) (c • M₁₂) (c • M₂₁) (c • M₂₂) :=
   Matrix.fromBlocks_smul c M₁₁ M₁₂ M₂₁ M₂₂
 
+/-- Multiplying compatible `2 × 2` block `CStarMatrix` values acts by block row-by-column
+multiplication. -/
 theorem fromBlocks_multiply [Fintype l] [Fintype m] [NonUnitalNonAssocSemiring A]
     (M₁₁ : CStarMatrix n l A) (M₁₂ : CStarMatrix n m A)
     (M₂₁ : CStarMatrix o l A) (M₂₂ : CStarMatrix o m A)
@@ -147,14 +145,16 @@ theorem fromBlocks_transpose (M₁₁ : CStarMatrix n l A) (M₁₂ : CStarMatri
       fromBlocks M₁₁.transpose M₂₁.transpose M₁₂.transpose M₂₂.transpose :=
   Matrix.fromBlocks_transpose M₁₁ M₁₂ M₂₁ M₂₂
 
+/-- The conjugate transpose of a rectangular `2 × 2` block `CStarMatrix` swaps the off-diagonal
+blocks and conjugate-transposes all four blocks. -/
 theorem fromBlocks_conjTranspose [Star A] (M₁₁ : CStarMatrix n l A) (M₁₂ : CStarMatrix n m A)
     (M₂₁ : CStarMatrix o l A) (M₂₂ : CStarMatrix o m A) :
     (fromBlocks M₁₁ M₁₂ M₂₁ M₂₂).conjTranspose =
       fromBlocks M₁₁.conjTranspose M₂₁.conjTranspose M₁₂.conjTranspose M₂₂.conjTranspose :=
   Matrix.fromBlocks_conjTranspose M₁₁ M₁₂ M₂₁ M₂₂
 
-/-- `star` of a square `2 × 2` block `CStarMatrix` transposes the off-diagonal blocks and applies
-`star` to the diagonal blocks. -/
+/-- `star` of a square `2 × 2` block `CStarMatrix` applies `star` to each diagonal block and swaps
+the off-diagonal blocks while conjugate-transposing them. -/
 theorem star_fromBlocks [Star A] (M₁₁ : CStarMatrix m m A) (M₁₂ : CStarMatrix m n A)
     (M₂₁ : CStarMatrix n m A) (M₂₂ : CStarMatrix n n A) :
     star (fromBlocks M₁₁ M₁₂ M₂₁ M₂₂) =
@@ -298,44 +298,7 @@ theorem inr_mul_inl [Fintype m] [Fintype n] [Semiring R]
     (N : CStarMatrix n n A) (M : CStarMatrix m m A) :
     inr (m := m) (R := R) N * inl (n := n) (R := R) M = 0 := by simp [fromBlocks_multiply]
 
-section MatrixUnitsAndDiagonal
-
-/-- Matrix unit in `CStarMatrix m n A` with entry `a` at `(i, j)` and `0` elsewhere. -/
-def single [DecidableEq m] [DecidableEq n] [Zero A] (i : m) (j : n) (a : A) : CStarMatrix m n A :=
-  ofMatrix (Matrix.single i j a)
-
-@[simp] theorem ofMatrix_symm_single [DecidableEq m] [DecidableEq n] [Zero A]
-    (i : m) (j : n) (a : A) : ofMatrix.symm (single i j a) = Matrix.single i j a := (rfl)
-
-theorem single_apply [DecidableEq m] [DecidableEq n] [Zero A] (i i' : m) (j j' : n) (a : A) :
-    single i j a i' j' = if i = i' ∧ j = j' then a else 0 := (rfl)
-
-@[simp] theorem single_apply_same [DecidableEq m] [DecidableEq n] [Zero A]
-    (i : m) (j : n) (a : A) : single i j a i j = a := Matrix.single_apply_same i j a
-
-@[simp] theorem single_zero [DecidableEq m] [DecidableEq n] [Zero A] (i : m) (j : n) :
-    single i j (0 : A) = 0 := Matrix.single_zero i j
-
-theorem single_add [DecidableEq m] [DecidableEq n] [AddZeroClass A] (i : m) (j : n) (a b : A) :
-    single i j (a + b) = single i j a + single i j b := Matrix.single_add i j a b
-
-theorem single_smul [DecidableEq m] [DecidableEq n] [Zero A] [SMulZeroClass R A]
-    (i : m) (j : n) (c : R) (a : A) : single i j (c • a) = c • single i j a :=
-  (Matrix.smul_single c i j a).symm
-
-@[simp] theorem conjTranspose_single [DecidableEq m] [DecidableEq n] [AddMonoid A] [StarAddMonoid A]
-    (i : m) (j : n) (a : A) : (single i j a).conjTranspose = single j i (star a) :=
-  Matrix.conjTranspose_single i j a
-
-@[simp] theorem single_mul_single_same [Fintype m] [DecidableEq l] [DecidableEq m] [DecidableEq n]
-    [NonUnitalNonAssocSemiring A] (i : l) (j : m) (k : n) (a b : A) :
-    single i j a * single j k b = single i k (a * b) := by
-  rw [single, single, single, of_mul_of, Matrix.single_mul_single_same]
-
-theorem single_mul_single_of_ne [Fintype m] [DecidableEq l] [DecidableEq m] [DecidableEq n]
-    [NonUnitalNonAssocSemiring A] (i : l) {j j' : m} (k : n) (h : j ≠ j') (a b : A) :
-    single i j a * single j' k b = 0 := by
-  rw [single, single, of_mul_of, Matrix.single_mul_single_of_ne a i j j' h b, of_zero]
+section SingleAndDiagonal
 
 /-- Diagonal corner embedding `a ↦ single i i a` into `CStarMatrix n n A`. -/
 def singleNonUnitalStarAlgHom [Fintype n] [DecidableEq n] [Semiring R]
@@ -357,76 +320,15 @@ theorem singleNonUnitalStarAlgHom_injective [Fintype n] [DecidableEq n] [Semirin
     Function.Injective (singleNonUnitalStarAlgHom (R := R) (A := A) i) := fun a b h ↦ by
   simpa using congrArg (fun M : CStarMatrix n n A ↦ M i i) h
 
-/-- Diagonal `CStarMatrix` with diagonal entries `d : n → A`. -/
-def diagonal [DecidableEq n] [Zero A] (d : n → A) : CStarMatrix n n A :=
-  ofMatrix (Matrix.diagonal d)
-
-@[simp]
-theorem ofMatrix_symm_diagonal [DecidableEq n] [Zero A] (d : n → A) :
-    ofMatrix.symm (diagonal d) = Matrix.diagonal d := (rfl)
-
-theorem diagonal_apply [DecidableEq n] [Zero A] (d : n → A) (i j : n) :
-    diagonal d i j = if i = j then d i else 0 := (rfl)
-
-@[simp]
-theorem diagonal_apply_eq [DecidableEq n] [Zero A] (d : n → A) (i : n) :
-    diagonal d i i = d i := Matrix.diagonal_apply_eq d i
-
-@[simp]
-theorem diagonal_apply_ne [DecidableEq n] [Zero A] (d : n → A) {i j : n} (h : i ≠ j) :
-    diagonal d i j = 0 := Matrix.diagonal_apply_ne d h
-
-@[simp]
-theorem diagonal_zero [DecidableEq n] [Zero A] :
-    diagonal (0 : n → A) = 0 := Matrix.diagonal_zero
-
-@[simp]
-theorem diagonal_one [DecidableEq n] [Zero A] [One A] :
-    diagonal (1 : n → A) = 1 := Matrix.diagonal_one
-
-@[simp]
-theorem diagonal_add [DecidableEq n] [AddZeroClass A] (d₁ d₂ : n → A) :
-    diagonal d₁ + diagonal d₂ = diagonal (d₁ + d₂) := Matrix.diagonal_add d₁ d₂
-
-@[simp]
-theorem diagonal_mul [Fintype n] [DecidableEq n] [NonUnitalNonAssocSemiring A] (d₁ d₂ : n → A) :
-    diagonal d₁ * diagonal d₂ = diagonal (fun i ↦ d₁ i * d₂ i) :=
-  congrArg ofMatrix (Matrix.diagonal_mul_diagonal d₁ d₂)
-
-@[simp]
-theorem star_diagonal [DecidableEq n] [AddMonoid A] [StarAddMonoid A] (d : n → A) :
-    star (diagonal d) = diagonal (star d) :=
-  congrArg ofMatrix (Matrix.diagonal_conjTranspose d)
-
-/-- Diagonal non-unital `⋆`-homomorphism `(n → A) →⋆ₙₐ[R] CStarMatrix n n A`. -/
-def piDiagonalNonUnitalStarAlgHom [Fintype n] [DecidableEq n] [Monoid R]
-    [NonUnitalNonAssocSemiring A] [DistribMulAction R A] [StarAddMonoid A] :
-    (n → A) →⋆ₙₐ[R] CStarMatrix n n A where
-  toFun := diagonal
-  map_smul' c d := congrArg ofMatrix (Matrix.diagonal_smul c d)
-  map_zero' := diagonal_zero
-  map_add' d₁ d₂ := (diagonal_add d₁ d₂).symm
-  map_mul' d₁ d₂ := (diagonal_mul d₁ d₂).symm
-  map_star' d := (star_diagonal d).symm
-
-@[simp]
-theorem piDiagonalNonUnitalStarAlgHom_apply [Fintype n] [DecidableEq n] [Monoid R]
-    [NonUnitalNonAssocSemiring A] [DistribMulAction R A] [StarAddMonoid A] (d : n → A) :
-    (piDiagonalNonUnitalStarAlgHom : (n → A) →⋆ₙₐ[R] CStarMatrix n n A) d = diagonal d := (rfl)
-
-theorem piDiagonalNonUnitalStarAlgHom_injective [Fintype n] [DecidableEq n] [Monoid R]
-    [NonUnitalNonAssocSemiring A] [DistribMulAction R A] [StarAddMonoid A] :
-    Function.Injective (piDiagonalNonUnitalStarAlgHom (n := n) (R := R) (A := A)) :=
-  fun _ _ h ↦ by
-    ext i; simpa using congrArg (fun M : CStarMatrix n n A ↦ M i i) h
-
+/-- Assembling two diagonal `CStarMatrix` blocks via `fromBlocks` produces the diagonal matrix
+indexed by `Sum.elim`. -/
 @[simp] theorem fromBlocks_diagonal [DecidableEq l] [DecidableEq m] [Zero A]
     (d₁ : l → A) (d₂ : m → A) :
     fromBlocks (diagonal d₁) 0 0 (diagonal d₂) = diagonal (Sum.elim d₁ d₂) := by
   apply ofMatrix.symm.injective
   simp [Matrix.fromBlocks_diagonal]
 
-end MatrixUnitsAndDiagonal
+end SingleAndDiagonal
 
 section Norm
 
@@ -496,12 +398,6 @@ theorem norm_singleNonUnitalStarAlgHom [DecidableEq n] [Semiring R] [Module R A]
 theorem isometry_singleNonUnitalStarAlgHom [DecidableEq n] [Semiring R] [Module R A] (i : n) :
     Isometry (singleNonUnitalStarAlgHom (R := R) (A := A) i) :=
   AddMonoidHomClass.isometry_of_norm _ (norm_singleNonUnitalStarAlgHom i)
-
-/-- The operator norm of `diagonal d` equals `‖d‖` (`supᵢ ‖d i‖`). -/
-@[simp] theorem norm_diagonal [DecidableEq n] (d : n → A) : ‖diagonal d‖ = ‖d‖ := by
-  rw [← piDiagonalNonUnitalStarAlgHom_apply (R := ℂ)]
-  exact NonUnitalStarAlgHom.norm_map (piDiagonalNonUnitalStarAlgHom (R := ℂ))
-    piDiagonalNonUnitalStarAlgHom_injective d
 
 end Norm
 

@@ -128,14 +128,14 @@ theorem norm_sum_hermitianDilation_mul_hermitianDilation {ι : Type*} (s : Finse
       ofMatrix (Matrix.diagonal ![∑ k ∈ s, x k * star (y k), ∑ k ∈ s, star (x k) * y k]) := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [sum_apply, hermitianDilation_mul_hermitianDilation]
-  rw [h, norm_ofMatrix_diagonal_fin_two]
+  rw [h, ofMatrix_diagonal, norm_diagonal_fin_two]
 
 /-- The Hermitian dilation is isometric: `‖!![0, x; x⋆, 0]‖ = ‖x‖`. -/
 @[simp]
 theorem norm_hermitianDilation (x : A) : ‖hermitianDilation x‖ = ‖x‖ := by
   have h := CStarRing.norm_star_mul_self (x := hermitianDilation x)
-  rw [star_hermitianDilation, hermitianDilation_mul_hermitianDilation,
-    norm_ofMatrix_diagonal_fin_two, CStarRing.norm_self_mul_star, CStarRing.norm_star_mul_self,
+  rw [star_hermitianDilation, hermitianDilation_mul_hermitianDilation, ofMatrix_diagonal,
+    norm_diagonal_fin_two, CStarRing.norm_self_mul_star, CStarRing.norm_star_mul_self,
     max_self] at h
   exact (mul_self_inj (norm_nonneg _) (norm_nonneg _)).1 h.symm
 

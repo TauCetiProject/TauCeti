@@ -181,12 +181,11 @@ theorem IsNPositive.map_nonneg {n : ℕ} {φ : A →ₗ[ℂ] B} (hφ : IsNPositi
     {a : A} (ha : 0 ≤ a) : 0 ≤ φ a := by
   -- `a` sits in a corner of the positive diagonal matrix `diag(a, 0, …, 0)`.
   let i₀ : Fin n := ⟨0, hn⟩
-  let M : CStarMatrix (Fin n) (Fin n) A :=
-    CStarMatrix.ofMatrix (Matrix.diagonal (Pi.single i₀ a))
+  let M : CStarMatrix (Fin n) (Fin n) A := CStarMatrix.diagonal (Pi.single i₀ a)
   have hM : 0 ≤ M := CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun x => by
-    simpa [M, CStarMatrix.ofMatrix_apply, Matrix.diagonal_apply, Pi.single_apply]
+    simpa [M, CStarMatrix.diagonal_apply, Pi.single_apply]
       using star_left_conjugate_nonneg ha (x i₀)
-  simpa [M, CStarMatrix.map_apply, CStarMatrix.ofMatrix_apply] using
+  simpa [M, CStarMatrix.map_apply] using
     CStarMatrix.diag_nonneg_of_nonneg (hφ M hM) i₀
 
 /-- An `n`-positive map with `0 < n`, as a positive linear map. -/

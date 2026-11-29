@@ -50,33 +50,34 @@ namespace IsTrace
 square-integrable for `τ`. -/
 private theorem single_mem_sqIntegrable_matrixTrace [DecidableEq n] (hτ : IsTrace τ) (i j : n)
     {z : B} (hz : z ∈ sqIntegrable τ) :
-    CStarMatrix.ofMatrix (Matrix.single i j z) ∈ sqIntegrable (matrixTrace τ n) := by
+    CStarMatrix.single i j z ∈ sqIntegrable (matrixTrace τ n) := by
   refine hτ.mem_sqIntegrable_matrixTrace_iff.2 fun p q ↦ ?_
   by_cases h : i = p ∧ j = q
   · obtain ⟨rfl, rfl⟩ := h
-    simpa [CStarMatrix.ofMatrix_apply] using hz
-  · simpa [CStarMatrix.ofMatrix_apply, Matrix.single_apply, h] using hτ.zero_mem_sqIntegrable
+    simpa [CStarMatrix.single_apply] using hz
+  · simpa [CStarMatrix.single_apply, h] using hτ.zero_mem_sqIntegrable
 
 /-- The matrix with the single entry `b` at `(i, j)` lies in the domain of `τ_n` when `b` lies in
 the domain of `τ`. -/
 private theorem single_mem_domain_matrixTrace [DecidableEq n] (hτ : IsTrace τ) (i j : n) {b : B}
     (hb : b ∈ domain τ) :
-    CStarMatrix.ofMatrix (Matrix.single i j b) ∈ domain (matrixTrace τ n) := by
+    CStarMatrix.single i j b ∈ domain (matrixTrace τ n) := by
   rw [hτ.domain_eq_span_star_mul] at hb
   induction hb using Submodule.span_induction with
   | mem z hz =>
     obtain ⟨x, hx, y, hy, rfl⟩ := hz
     -- `Eᵢⱼ(y⋆x) = Eᵢᵢ(y)⋆ Eᵢⱼ(x)`.
-    rw [← CStarMatrix.ofMatrix_single_mul_ofMatrix_single_same i i j (star y) x,
-      ← CStarMatrix.star_ofMatrix_single i i y]
+    rw [← CStarMatrix.single_mul_single_same i i j (star y) x, ← CStarMatrix.star_single i i y]
     exact hτ.isTrace_matrixTrace.star_mul_mem_domain
       (hτ.single_mem_sqIntegrable_matrixTrace i j hx)
       (hτ.single_mem_sqIntegrable_matrixTrace i i hy)
-  | zero => simp [Matrix.single_zero]
+  | zero => simp
   | add x y _ _ hx hy =>
-    simpa [Matrix.single_add] using (domain (matrixTrace τ n)).add_mem hx hy
+    rw [CStarMatrix.single_add]
+    exact (domain (matrixTrace τ n)).add_mem hx hy
   | smul c x _ hx =>
-    simpa [Matrix.smul_single] using (domain (matrixTrace τ n)).smul_mem c hx
+    rw [CStarMatrix.single_smul]
+    exact (domain (matrixTrace τ n)).smul_mem c hx
 
 /-- **`𝔪_{τ_n} = M_n(𝔪_τ)`**: a matrix lies in the domain of the matrix amplification exactly
 when all its entries lie in the domain of `τ` (Thomsen [WTK], Lemma 3.1 (f)). -/
@@ -99,7 +100,7 @@ theorem mem_domain_matrixTrace_iff (hτ : IsTrace τ) {x : CStarMatrix n n B} :
     | smul c x _ hx => exact fun i j ↦ (domain τ).smul_mem c (hx i j)
   · intro hx
     classical
-    rw [CStarMatrix.eq_sum_ofMatrix_single x]
+    rw [CStarMatrix.eq_sum_single x]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       hτ.single_mem_domain_matrixTrace i j (hx i j)
 

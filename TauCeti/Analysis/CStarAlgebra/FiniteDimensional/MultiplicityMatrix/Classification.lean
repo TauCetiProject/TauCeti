@@ -135,7 +135,8 @@ private theorem evalEuclideanHom_single_partialBasisVec [DecidableEq ι]
     simp only [↓reduceDIte]
     by_cases hq : q = q'
     · subst hq; simp [partialBasisVec_mk]
-    · rw [CStarMatrix.piSingle_ofMatrix_single_mul_of_ne i p hq]; simp [hq]
+    · simp only [CStarMatrix.ofMatrix_single, CStarMatrix.piSingle_single_mul_of_ne i p hq]
+      simp [hq]
   · rw [Pi.single_mul_single_of_ne hi]; simp [hi]
 
 private theorem orthonormal_partialBasisVec [DecidableEq ι]
@@ -146,8 +147,14 @@ private theorem orthonormal_partialBasisVec [DecidableEq ι]
   rw [orthonormal_iff_ite]
   rintro ⟨i₁, p₁, t₁⟩ ⟨i₂, p₂, t₂⟩
   rw [partialBasisVec_mk φ j i₁ p₁ t₁, ← ContinuousLinearMap.adjoint_inner_right,
-    ← ContinuousLinearMap.star_eq_adjoint, ← map_star, CStarMatrix.star_piSingle_ofMatrix_single,
-    star_one, evalEuclideanHom_single_partialBasisVec]
+    ← ContinuousLinearMap.star_eq_adjoint, ← map_star]
+  have hstar :
+      (star (Pi.single i₁ (CStarMatrix.ofMatrix
+        (Matrix.single p₁ (⟨p₁⟩ : Nonempty (n i₁)).some 1)) :
+        ∀ i, CStarMatrix (n i) (n i) ℂ)) =
+        Pi.single i₁ (CStarMatrix.ofMatrix (Matrix.single (⟨p₁⟩ : Nonempty (n i₁)).some p₁ 1)) := by
+    simp
+  rw [hstar, evalEuclideanHom_single_partialBasisVec]
   by_cases hi : i₁ = i₂
   · subst hi; simp only [↓reduceDIte]
     by_cases hp : p₁ = p₂
@@ -159,7 +166,7 @@ private theorem orthonormal_partialBasisVec [DecidableEq ι]
           (Pi.single i₁ (CStarMatrix.ofMatrix (Matrix.single h.some h.some 1))) w = w := by
         rw [← hu]
         simp only [ContinuousLinearMap.coe_coe, ← mul_apply_eq_comp, ← map_mul,
-          CStarMatrix.piSingle_ofMatrix_single_mul_same, mul_one]
+          CStarMatrix.ofMatrix_single, CStarMatrix.piSingle_single_mul_same, mul_one]
       rw [hw, ← Submodule.coe_inner,
         orthonormal_iff_ite.mp (minimalRangeBasis φ j i₁ h).orthonormal t₁ t₂]; simp
     · simp [hp]
@@ -269,9 +276,9 @@ private theorem intertwine_of_basis [Fintype ι] [DecidableEq ι]
   have key (i : ι) (p q : n i) :=
     congrFun (congrArg DFunLike.coe (intertwine_single_of_basis φ j hb i p q)) w
   simp only [mul_apply_eq_comp] at key ⊢
-  conv_lhs => rw [CStarMatrix.eq_sum_smul_piSingle_ofMatrix_single_one x]
-  conv_rhs => rw [CStarMatrix.eq_sum_smul_piSingle_ofMatrix_single_one x]
-  simp only [map_sum, map_smul, sum_apply, smul_apply, key]
+  conv_lhs => rw [CStarMatrix.eq_sum_smul_piSingle_single_one x]
+  conv_rhs => rw [CStarMatrix.eq_sum_smul_piSingle_single_one x]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, ← CStarMatrix.ofMatrix_single, key]
 
 private theorem exists_orthonormalBasis_partialBasisVec [DecidableEq ι]
     [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]

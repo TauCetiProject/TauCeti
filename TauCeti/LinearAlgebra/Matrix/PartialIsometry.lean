@@ -12,8 +12,9 @@ public import Mathlib.Algebra.Ring.Idempotent
 # Rectangular partial isometries
 
 A rectangular matrix whose initial Gram matrix is idempotent satisfies the partial-isometry
-identity. This gives the support identities used to compose rectangular equivalences of
-projections. The coefficients may lie in any star-ordered ring with proper star.
+identity. This file records both the algebraic support identities for rectangular matrices
+`vᴴ * v = p`, `v * vᴴ = q` with `v * p = v`, and the proper-star partial-isometry identity
+over a star-ordered ring with proper star.
 
 ## References
 
@@ -23,6 +24,42 @@ projections. The coefficients may lie in any star-ordered ring with proper star.
 public section
 
 namespace Matrix
+
+section NonUnitalNonAssocSemiring
+
+variable {m n R : Type*} [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring R] [StarRing R]
+
+/-- If `vᴴ * v = p` and `v * p = v`, then `p * vᴴ = vᴴ`. -/
+theorem mul_conjTranspose_eq_self_of_mul_eq {p : Matrix m m R} {v : Matrix n m R}
+    (hvp : vᴴ * v = p) (hv : v * p = v) : p * vᴴ = vᴴ := by
+  have hpH : pᴴ = p := by rw [← hvp, conjTranspose_mul, conjTranspose_conjTranspose]
+  simpa [hpH] using congrArg conjTranspose hv
+
+end NonUnitalNonAssocSemiring
+
+section NonUnitalSemiring
+
+variable {m n R : Type*} [Fintype m] [Fintype n] [NonUnitalSemiring R] [StarRing R]
+
+/-- If `vᴴ * v = p`, `v * vᴴ = q`, and `v * p = v`, then `q * v = v`. -/
+theorem mul_eq_self_of_mul_conjTranspose_eq {p : Matrix m m R} {q : Matrix n n R} {v : Matrix n m R}
+    (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) (hv : v * p = v) : q * v = v := by
+  rw [← hvq, Matrix.mul_assoc, hvp, hv]
+
+/-- If `vᴴ * v = p`, `v * vᴴ = q`, and `v * p = v`, then `vᴴ * q = vᴴ`. -/
+theorem conjTranspose_mul_eq_self_of_mul_eq {p : Matrix m m R} {q : Matrix n n R} {v : Matrix n m R}
+    (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) (hv : v * p = v) : vᴴ * q = vᴴ := by
+  have hqH : qᴴ = q := by rw [← hvq, conjTranspose_mul, conjTranspose_conjTranspose]
+  simpa [hqH] using congrArg conjTranspose (mul_eq_self_of_mul_conjTranspose_eq hvp hvq hv)
+
+/-- If `vᴴ * v = p`, `v * vᴴ = q`, and `v * p = v`, then `q` is idempotent. -/
+theorem isIdempotentElem_of_mul_conjTranspose_eq {p : Matrix m m R} {q : Matrix n n R}
+    {v : Matrix n m R} (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) (hv : v * p = v) :
+    IsIdempotentElem q := by
+  rw [IsIdempotentElem, ← hvq, Matrix.mul_assoc, hvq,
+    conjTranspose_mul_eq_self_of_mul_eq hvp hvq hv, hvq]
+
+end NonUnitalSemiring
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [NonUnitalRing R] [StarRing R]
   [PartialOrder R] [StarOrderedRing R] [IsProperStar R]

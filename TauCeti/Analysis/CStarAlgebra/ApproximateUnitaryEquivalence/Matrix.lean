@@ -60,9 +60,8 @@ theorem matrix_map (h : ApproximatelyUnitarilyEquivalent φ ψ) (n : Type*)
       CStarMatrix.ofMatrix D := by
     ext i j
     simp only [CStarMatrix.sub_apply, CStarMatrix.ofMatrix_apply]
-    simp [U, D, CStarMatrix.mul_apply, Matrix.diagonal_apply, CStarMatrix.star_apply,
-      CStarMatrix.ofMatrix_apply, CStarMatrix.mapₙₐ_apply, CStarMatrix.mapₗ_apply,
-      CStarMatrix.map_apply, apply_ite]
+    simp [U, D, CStarMatrix.mul_apply, CStarMatrix.diagonal_apply,
+      CStarMatrix.mapₙₐ_apply, CStarMatrix.mapₗ_apply, CStarMatrix.map_apply]
   rw [hconj]
   simpa only [← CStarMatrix.ofMatrix_eq_ofMatrixL, map_zero, dist_zero_right] using hnorm
 
