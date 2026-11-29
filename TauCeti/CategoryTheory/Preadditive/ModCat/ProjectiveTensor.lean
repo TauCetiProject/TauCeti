@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import Mathlib.CategoryTheory.Preadditive.Transfer
 import TauCeti.CategoryTheory.Functor.EpiMono
-import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Coproduct
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Restriction
 
 /-!
@@ -24,10 +24,12 @@ other variable. Applied degreewise to a projective resolution, this keeps the fi
 exact sequence of modules injective after tensoring.
 
 Tensoring with a representable computes evaluation (`TauCeti.ModCat.yonedaTensorIso` and
-`TauCeti.ModCat.tensorYonedaIso`), which preserves monomorphisms. Since the tensor product
-preserves coproducts in each variable and coproducts of monomorphisms of abelian groups are
-monomorphisms, this passes to the coproduct of the representables, a separator of the modules over
-a small category. A projective module is a retract of a coproduct of copies of this separator
+`TauCeti.ModCat.tensorYonedaIso`), which preserves monomorphisms. The tensor product is a left
+adjoint in each variable (`TauCeti.ModCat.tensorHomRightAdjunction` and
+`TauCeti.ModCat.tensorHomLeftAdjunction`), so it preserves coproducts. Since coproducts of
+monomorphisms of abelian groups are monomorphisms, this passes to the coproduct of the
+representables, a separator of the modules over a small category. A projective module is a
+retract of a coproduct of copies of this separator
 (`CategoryTheory.Functor.preservesMonomorphisms_obj_of_projective`). For an essentially small
 category, restriction to a small model preserves the tensor product
 (`TauCeti.ModCat.tensorRestrictIso`, which rests on
