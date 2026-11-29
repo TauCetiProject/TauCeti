@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Polynomial.Norm
+public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Algebra.Polynomial.Homogenize.Basic
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
+import TauCeti.Algebra.Polynomial.Expand
 
 /-!
 # The coefficient l¹-norm of a polynomial
@@ -36,8 +38,10 @@ coefficients.
   translation bounds.
 * `Polynomial.l1Norm_hasseDeriv_le` and `Polynomial.l1Norm_hasseDeriv_le_pow`: Hasse derivative
   bounds in terms of the degree and coefficient length.
-* `Polynomial.l1Norm_mul_X_pow` and `Polynomial.l1Norm_map`: invariance under shifts and
-  norm-preserving coefficient maps.
+* `Polynomial.l1Norm_expand`, `Polynomial.l1Norm_mul_X_pow` and `Polynomial.l1Norm_map`:
+  invariance under expansion, shifts and norm-preserving coefficient maps.
+* `Polynomial.norm_coeff_divByMonic_X_sub_C_le_l1Norm`: the quotient coefficient bound from
+  Mathlib's synthetic-division formula.
 * `Polynomial.norm_eval_le_l1Norm_mul_of_mul_X_sub_C_pow_eq`: the values near `a` of the
   quotient of a polynomial by a power of `X - a`.
 * `Polynomial.l1Norm_aeval_homogenize_le`: the bound `‖p‖∞ (‖g‖₁ + ‖h‖₁) ^ n` after substituting
@@ -75,6 +79,12 @@ theorem l1Norm_eq_sum_range (P : R[X]) :
     P.l1Norm = ∑ i ∈ Finset.range (P.natDegree + 1), ‖P.coeff i‖ :=
   P.l1Norm_eq_sum_of_support_subset fun i hi ↦
     Finset.mem_range.2 (Nat.lt_succ_iff.2 (le_natDegree_of_mem_supp i hi))
+
+/-- Substituting a positive power of `X` leaves the coefficient l¹-norm unchanged. -/
+@[simp] theorem l1Norm_expand {S : Type*} [SeminormedCommRing S] (P : S[X]) {m : ℕ} (hm : 0 < m) :
+    (expand S m P).l1Norm = P.l1Norm := by
+  rw [l1Norm_eq_sum_support, P.support_expand hm, Finset.sum_map, l1Norm_eq_sum_support]
+  exact Finset.sum_congr rfl fun n _ ↦ congrArg norm (coeff_expand_mul' hm P n)
 
 /-- A sum over the support of coefficient norms weighted by factors bounded by `c` is at most
 `c` times the coefficient l¹-norm. -/
@@ -159,6 +169,22 @@ theorem norm_coeff_le_l1Norm (P : R[X]) (i : ℕ) : ‖P.coeff i‖ ≤ P.l1Norm
   · exact Finset.single_le_sum (fun j _ ↦ norm_nonneg (P.coeff j)) hi
   · rw [notMem_support_iff.mp hi, norm_zero]
     exact P.l1Norm_nonneg
+
+/-- Dividing by `X - C z` with `‖z‖ ≤ 1` bounds each quotient coefficient by the coefficient
+l¹-norm of the dividend. The estimate also applies when the remainder is nonzero. -/
+theorem norm_coeff_divByMonic_X_sub_C_le_l1Norm (p : R[X])
+    {z : R} (hz : ‖z‖ ≤ 1) (i : ℕ) : ‖(p /ₘ (X - C z)).coeff i‖ ≤ p.l1Norm := by
+  rw [coeff_divByMonic_X_sub_C, l1Norm_eq_sum_range]
+  calc
+    _ ≤ ∑ j ∈ Finset.Icc (i + 1) p.natDegree, ‖p.coeff j‖ := by
+      refine norm_sum_le_of_le _ fun j _ ↦ ?_
+      rcases Nat.eq_zero_or_pos (j - (i + 1)) with he | he
+      · rw [he, pow_zero, one_mul]
+      · exact (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _)
+          ((norm_pow_le' z he).trans (pow_le_one₀ (norm_nonneg _) hz)))
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
+      (fun j hj ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_Icc.mp hj).2))
+      (fun j _ _ ↦ norm_nonneg _)
 
 /-- The coefficient sup norm is at most the coefficient l¹-norm. -/
 theorem supNorm_le_l1Norm (P : R[X]) : P.supNorm ≤ P.l1Norm := by
