@@ -136,17 +136,22 @@ theorem infiniteAdeleTrace_algebraMap_mul (ξ : K) (x : InfiniteAdeleRing K) :
     rw [mult_isReal w, Nat.cast_one, one_mul,
       ← Completion.extensionEmbeddingOfIsReal_apply w.property, Complex.ofReal_re]
     -- read the coordinate of `ξ x` in the mixed space, where it is `σ ξ * x`
-    change (InfiniteAdeleRing.ringEquiv_mixedSpace K (algebraMap K _ ξ * x)).1 w = _
-    rw [map_mul, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.fst_mul,
+    have hc := congr_arg (fun y ↦ y.1 w)
+      (InfiniteAdeleRing.ringEquiv_mixedSpace_apply K (algebraMap K _ ξ * x))
+    dsimp only at hc
+    rw [← hc, map_mul, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.fst_mul,
       Pi.mul_apply, traceToEuclidean_apply_isReal, mul_comm]
   · refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ not_isReal_iff_isComplex) _ _
       fun w ↦ ?_
     have hw : IsComplex w.val := not_isReal_iff_isComplex.mp w.property
     rw [hw.mult_eq_two, Nat.cast_ofNat]
-    change 2 * ((InfiniteAdeleRing.ringEquiv_mixedSpace K (algebraMap K _ ξ * x)).2 ⟨w, hw⟩).re = _
-    rw [map_mul, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.snd_mul,
-      Pi.mul_apply, Equiv.subtypeEquivRight_apply, traceToEuclidean_apply_isComplex, map_mul,
-      Complex.conj_conj, map_ofNat]
+    -- read the coordinate of `ξ x` in the mixed space, where it is `σ ξ * x`
+    have hc := congr_arg (fun y ↦ y.2 ⟨w, hw⟩)
+      (InfiniteAdeleRing.ringEquiv_mixedSpace_apply K (algebraMap K _ ξ * x))
+    dsimp only at hc
+    rw [Equiv.subtypeEquivRight_apply, ← hc, map_mul,
+      ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.snd_mul, Pi.mul_apply,
+      traceToEuclidean_apply_isComplex, map_mul, Complex.conj_conj, map_ofNat]
     simp only [Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat]
     ring
 
