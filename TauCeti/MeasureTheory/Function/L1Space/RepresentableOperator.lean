@@ -10,7 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Metric
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.ConvexDetection
 
 /-!
 # Operators on scalar `L¹` represented by essentially bounded densities
@@ -21,11 +22,11 @@ An essentially bounded density `g ∈ L∞(μ; X)` defines the bounded operator
 `g ↦ T_g` is a contraction `L∞(μ; X) → 𝓛(L¹(μ), X)`. On an indicator, `T_g 𝟙_A = ∫_A g`.
 
 The map is isometric whenever the measure is semifinite, and for an arbitrary measure on the
-support-restricted space `L∞_σ(μ; X)` (`TauCeti.linftySigma`). The lower bound tests `T_g` on
-indicators of sets of finite positive measure on which `g` is nearly constant; these exist
-because a strongly measurable representative of `g` has separable range
-(`MeasureTheory.StronglyMeasurable.exists_subset_measure_ne_zero_forall_dist_le`). Hence the
-density representing an operator is unique as a class. Without semifiniteness the map need not be
+support-restricted space `L∞_σ(μ; X)` (`TauCeti.linftySigma`). For the lower bound, testing
+`T_g` on indicators bounds every set average of `g` over a set of finite positive measure by
+`‖T_g‖`, and set averages detect the closed ball of that radius
+(`TauCeti.ae_mem_of_set_averages_of_zero_mem`). Hence the density representing an operator is
+unique as a class. Without semifiniteness the map need not be
 injective: on a single point of infinite measure, scalar `L¹` is zero while `L∞` is not.
 
 ## Main declarations
@@ -91,33 +92,6 @@ theorem norm_representableOperatorMap_le (g : Lp X ∞ μ) :
   rw [mul_assoc]
   exact mul_le_of_le_one_left (by positivity) hB
 
-/-- If `g` lies within `r` of a fixed vector `x` almost everywhere on a set of finite positive
-measure, then `‖x‖ - r ≤ ‖T_g‖`. -/
-private theorem norm_sub_le_norm_representableOperatorMap (g : Lp X ∞ μ) {A : Set S}
-    (hA : MeasurableSet A) (hA0 : μ A ≠ 0) (hμA : μ A ≠ ∞) {x : X} {r : ℝ}
-    (hgx : ∀ᵐ s ∂μ.restrict A, ‖g s - x‖ ≤ r) :
-    ‖x‖ - r ≤ ‖representableOperatorMap 𝕜 g‖ := by
-  set T := representableOperatorMap 𝕜 g
-  have hpos : 0 < μ.real A := ENNReal.toReal_pos hA0 hμA
-  have hT : ‖∫ s in A, g s ∂μ‖ ≤ ‖T‖ * μ.real A := by
-    have h := T.le_opNorm (indicatorConstLp 1 hA hμA (1 : 𝕜))
-    rwa [representableOperatorMap_indicatorConstLp, one_smul,
-      norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top, norm_one, one_mul,
-      ENNReal.toReal_one, div_one, Real.rpow_one] at h
-  have hr : ‖∫ s in A, (g s - x) ∂μ‖ ≤ r * μ.real A :=
-    norm_setIntegral_le_of_norm_le_const_ae hμA.lt_top hgx
-  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA
-  have hgA : IntegrableOn g A μ := ((Lp.memLp g).restrict A).integrable le_top
-  have hsplit : μ.real A • x = ∫ s in A, g s ∂μ - ∫ s in A, (g s - x) ∂μ := by
-    rw [integral_sub hgA (integrable_const x), setIntegral_const, sub_sub_cancel]
-  have hx : μ.real A * ‖x‖ ≤ (‖T‖ + r) * μ.real A := by
-    calc μ.real A * ‖x‖ = ‖μ.real A • x‖ := by rw [norm_smul, Real.norm_of_nonneg hpos.le]
-      _ ≤ ‖∫ s in A, g s ∂μ‖ + ‖∫ s in A, (g s - x) ∂μ‖ := by
-        rw [hsplit]
-        exact norm_sub_le _ _
-      _ ≤ (‖T‖ + r) * μ.real A := by linarith
-  nlinarith
-
 /-- The operator represented by `g` has norm `‖T_g‖ = ‖g‖_∞` if `g` vanishes almost everywhere
 off a measurable set `t` on which `μ` is semifinite: every measurable subset of `t` of positive
 measure contains a measurable subset of finite positive measure. -/
@@ -125,38 +99,49 @@ theorem norm_representableOperatorMap_of_ae_notMem_eq_zero (g : Lp X ∞ μ) {t 
     (ht : MeasurableSet t) (hgt : ∀ᵐ s ∂μ, s ∉ t → g s = 0)
     (hμ : ∀ u ⊆ t, MeasurableSet u → μ u ≠ 0 → ∃ v ⊆ u, MeasurableSet v ∧ μ v ≠ 0 ∧ μ v < ∞) :
     ‖representableOperatorMap 𝕜 g‖ = ‖g‖ := by
-  set a := ‖representableOperatorMap 𝕜 g‖
-  refine le_antisymm (norm_representableOperatorMap_le g) (not_lt.1 fun ha ↦ ?_)
-  -- Choose a threshold `a < b < ‖g‖_∞` and a strongly measurable representative `g'`.
-  set b := (a + ‖g‖) / 2
-  have hab : a < b := by simp only [b]; linarith
-  have hbg : b < ‖g‖ := by simp only [b]; linarith
+  set T := representableOperatorMap 𝕜 g
+  refine le_antisymm (norm_representableOperatorMap_le g) ?_
+  -- Testing `T` on indicators bounds the set integrals of `g`.
+  have hT : ∀ A, MeasurableSet A → μ A ≠ ∞ → ‖∫ s in A, g s ∂μ‖ ≤ ‖T‖ * μ.real A := by
+    intro A hA hμA
+    have h := T.le_opNorm (indicatorConstLp 1 hA hμA (1 : 𝕜))
+    rwa [representableOperatorMap_indicatorConstLp, one_smul,
+      norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top, norm_one, one_mul,
+      ENNReal.toReal_one, div_one, Real.rpow_one] at h
   have hg' := (Lp.aestronglyMeasurable g).stronglyMeasurable_mk
   have hgg' := (Lp.aestronglyMeasurable g).ae_eq_mk
   set g' := (Lp.aestronglyMeasurable g).mk g
-  set B := t ∩ {s | b < ‖g' s‖}
+  set B := t ∩ {s | ‖T‖ < ‖g' s‖}
   have hB : MeasurableSet B := ht.inter (measurableSet_lt measurable_const hg'.norm.measurable)
-  -- The set where `‖g'‖` exceeds `b` is not null, since otherwise `‖g‖_∞ ≤ b`.
-  have hB0 : μ B ≠ 0 := by
-    intro hB0
-    refine hbg.not_ge (Lp.norm_le_of_ae_bound_top (hab.trans_le' (norm_nonneg _)).le ?_)
+  -- It suffices that the set where `‖g'‖` exceeds `‖T‖` is null.
+  suffices hB0 : μ B = 0 by
+    refine Lp.norm_le_of_ae_bound_top (norm_nonneg _) ?_
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hB0, hgt, hgg'] with s hsB hst hs
     by_cases hs_t : s ∈ t
     · rw [hs]
       exact not_lt.1 fun h ↦ hsB ⟨hs_t, h⟩
     · rw [hst hs_t, norm_zero]
-      exact (hab.trans_le' (norm_nonneg _)).le
-  -- On a subset of finite positive measure, `g'` stays within `b - a` of a value of norm `> b`.
-  obtain ⟨A, hAB, hA, hA0, s₀, hs₀, hdist⟩ :=
-    hg'.exists_subset_measure_ne_zero_forall_dist_le hB hB0 (sub_pos.2 hab)
-  obtain ⟨v, hvA, hv, hv0, hvt⟩ := hμ A (hAB.trans inter_subset_left) hA hA0
-  have hgv : ∀ᵐ s ∂μ.restrict v, ‖g s - g' s₀‖ ≤ b - a := by
-    filter_upwards [ae_restrict_mem hv, ae_restrict_of_ae hgg'] with s hs hgs
-    rw [hgs, ← dist_eq_norm]
-    exact hdist s (hvA hs)
-  have h := norm_sub_le_norm_representableOperatorMap (𝕜 := 𝕜) g hv hv0 hvt.ne hgv
-  have hs₀b : b < ‖g' s₀‖ := (hAB hs₀).2
-  linarith
+      exact norm_nonneg _
+  by_contra hB0
+  obtain ⟨v, hvB, hv, hv0, hvt⟩ := hμ B inter_subset_left hB hB0
+  -- On `v`, the set averages of `g` lie in the closed ball of radius `‖T‖`, hence so does `g`.
+  have : IsFiniteMeasure (μ.restrict v) := isFiniteMeasure_restrict.2 hvt.ne
+  have hgv : ∀ᵐ s ∂μ.restrict v, g s ∈ Metric.closedBall 0 ‖T‖ := by
+    refine ae_mem_of_set_averages_of_zero_mem (((Lp.memLp g).restrict v).integrable le_top)
+      (convex_closedBall 0 _) Metric.isClosed_closedBall
+      (Metric.mem_closedBall_self (norm_nonneg _)) fun A hA hA0 _ ↦ ?_
+    rw [Measure.restrict_apply hA] at hA0
+    have hpos : 0 < μ.real (A ∩ v) :=
+      ENNReal.toReal_pos hA0 ((measure_mono inter_subset_right).trans_lt hvt).ne
+    rw [mem_closedBall_zero_iff, setAverage_eq, measureReal_restrict_apply hA,
+      Measure.restrict_restrict hA, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hpos.le),
+      inv_mul_le_iff₀ hpos, mul_comm]
+    exact hT _ (hA.inter hv) ((measure_mono inter_subset_right).trans_lt hvt).ne
+  have hfalse : ∀ᵐ _ ∂μ.restrict v, False := by
+    filter_upwards [hgv, ae_restrict_of_ae hgg', ae_restrict_mem hv] with s hs hgs hsv
+    rw [mem_closedBall_zero_iff, hgs] at hs
+    exact (hvB hsv).2.not_ge hs
+  exact hv0 (by simpa using hfalse)
 
 /-- **Representing densities are isometric for a semifinite measure**: `‖T_g‖ = ‖g‖_∞` when
 every measurable set of positive measure contains a measurable subset of finite positive
@@ -181,11 +166,9 @@ theorem norm_representableOperatorMap_of_mem_linftySigma {g : Lp X ∞ μ}
   obtain ⟨t, ht, hgt, hσ⟩ := (mem_linftySigma_iff.1 hg).exists_set_sigmaFinite
   refine norm_representableOperatorMap_of_ae_notMem_eq_zero g ht
     ((ae_restrict_iff' ht.compl).1 hgt) fun u hut hu hu0 ↦ ?_
-  have hrestrict : ∀ w ⊆ t, MeasurableSet w → μ.restrict t w = μ w := fun w hwt hw ↦ by
-    rw [Measure.restrict_apply hw, inter_eq_left.2 hwt]
   obtain ⟨v, hv, hvu, hv0, hvt⟩ := Measure.exists_subset_measure_lt_top (μ := μ.restrict t) hu
-    (pos_iff_ne_zero.2 (by rwa [hrestrict u hut hu]))
-  rw [hrestrict v (hvu.trans hut) hv] at hv0 hvt
+    (pos_iff_ne_zero.2 (by rwa [Measure.restrict_eq_self μ hut]))
+  rw [Measure.restrict_eq_self μ (hvu.trans hut)] at hv0 hvt
   exact ⟨v, hvu, hv, hv0.ne', hvt⟩
 
 /-- For an arbitrary measure, the density in `L∞_σ(μ; X)` representing an operator on `L¹` is
@@ -210,9 +193,7 @@ theorem ContinuousLinearMap.representableOperatorMap_compLp [NormedAddCommGroup 
   have hint : Integrable (fun s ↦ φ s • g s) μ := memLp_one_iff_integrable.1 <|
     (ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).memLp_of_bilin 1 (Lp.memLp φ)
       (Lp.memLp g)
-  -- A continuous additive map is real-linear, so it commutes with the Bochner integral.
-  have hL := ((L : X →+ Y).toRealLinearMap L.continuous).integral_comp_comm hint
-  simp only [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] at hL
+  have hL := integral_comp_comm_of_addMonoidHomClass L hint
   rw [ContinuousLinearMap.comp_apply, TauCeti.representableOperatorMap_apply,
     TauCeti.representableOperatorMap_apply, ← hL]
   refine integral_congr_ae ?_
