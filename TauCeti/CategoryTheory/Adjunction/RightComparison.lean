@@ -42,6 +42,24 @@ theorem unit_map_transitionOfRightComparison (e : R₂ ⟶ U ⋙ R₁) (P : B) :
   exact (adj₁.homEquiv P (U.obj (L₂.obj P))).apply_symm_apply
     (adj₂.unit.app P ≫ e.app (L₂.obj P))
 
+/-- The right-adjoint comparison induces a transition natural in the source object. -/
+@[reassoc]
+theorem transitionOfRightComparison_naturality
+    (e : R₂ ⟶ U ⋙ R₁) {P Q : B} (f : P ⟶ Q) :
+    adj₁.transitionOfRightComparison adj₂ e P ≫ U.map (L₂.map f) =
+      L₁.map f ≫ adj₁.transitionOfRightComparison adj₂ e Q := by
+  apply (adj₁.homEquiv P _).injective
+  simp only [Adjunction.homEquiv_apply, Functor.map_comp]
+  have h₁ : f ≫ adj₁.unit.app Q = adj₁.unit.app P ≫ R₁.map (L₁.map f) :=
+    adj₁.unit.naturality f
+  have h₂ : f ≫ adj₂.unit.app Q = adj₂.unit.app P ≫ R₂.map (L₂.map f) :=
+    adj₂.unit.naturality f
+  rw [adj₁.unit_map_transitionOfRightComparison_assoc adj₂ e,
+    ← reassoc_of% h₁, adj₁.unit_map_transitionOfRightComparison adj₂ e, reassoc_of% h₂]
+  have h := e.naturality (L₂.map f)
+  simp only [Functor.comp_map] at h
+  rw [h]
+
 /-- Coherent right-adjoint comparisons induce coherent stage transitions. -/
 theorem transitionOfRightComparison_comp (e : R₂ ⟶ U ⋙ R₁) (d : R₃ ⟶ V ⋙ R₂)
     (s : R₃ ⟶ W ⋙ R₁) (k : V ⋙ U ⟶ W) (P : B)

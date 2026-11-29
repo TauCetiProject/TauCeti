@@ -6,7 +6,9 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -555,6 +557,29 @@ theorem exists_lipschitzOnWith_extChartAt (x : M) :
   change dist (extChartAt I x y) (extChartAt I x z) ≤ K * dist y z
   simpa only [dist_eq_norm, norm_sub_rev] using
     norm_sub_le_mul_dist_of_mem_ball hd hK.le hdiff hyz
+
+/-- An extended chart is locally Lipschitz on its source in a boundaryless Riemannian manifold.
+A Lipschitz bound in a chart centered at each point transfers by a smooth chart change. -/
+theorem locallyLipschitzOn_extChartAt [I.Boundaryless] (x : M) :
+    LocallyLipschitzOn (extChartAt I x).source (extChartAt I x) := by
+  intro q hq
+  obtain ⟨r, hr, K, hK⟩ := exists_lipschitzOnWith_extChartAt (I := I) q
+  let e := extChartAt I x ∘ (extChartAt I q).symm
+  have he : ContDiffAt ℝ 1 e (extChartAt I q q) :=
+    contDiffAt_ext_coord_change_extChartAt
+      (by simpa only [extChartAt_source] using hq) (mem_chart_source H q)
+  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith
+  let V := (Metric.ball q r ∩ (extChartAt I q) ⁻¹' W) ∩ (extChartAt I q).source
+  have hV : V ∈ 𝓝 q :=
+    inter_mem (inter_mem (Metric.ball_mem_nhds q hr)
+      ((continuousAt_extChartAt (I := I) q).preimage_mem_nhds hW))
+      ((isOpen_extChartAt_source q).mem_nhds (mem_extChartAt_source q))
+  refine ⟨L * K, V, mem_nhdsWithin_of_mem_nhds hV, fun a ha b hb ↦ ?_⟩
+  have hK' : LipschitzOnWith K (extChartAt I q) V := hK.mono fun _ hz ↦ hz.1.1
+  have hmap : MapsTo (extChartAt I q) V W := fun _ hz ↦ hz.1.2
+  have h := hL.comp hK' hmap ha hb
+  simpa only [Function.comp_apply, e, (extChartAt I q).left_inv ha.2,
+    (extChartAt I q).left_inv hb.2] using h
 
 end Centre
 
