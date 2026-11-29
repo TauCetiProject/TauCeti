@@ -114,24 +114,22 @@ theorem countablePartitionEntropy_le_measureEntropy_of_iIndepFun
   rw [countablePartitionEntropy_def, tsum_eq_iSup_sum]
   refine iSup_le fun s ↦ ?_
   let g (i : ι) : (↑s : Type _) ⊕ (PUnit : Type) :=
-    if h : i ∈ s then Sum.inl ⟨i, h⟩ else Sum.inr PUnit.unit
+    if h : i ∈ (s : Set ι) then Sum.inl ⟨i, h⟩ else Sum.inr PUnit.unit
   have hkeep (i : s) : g ⁻¹' {Sum.inl i} = {i.val} := by
     ext x
-    by_cases hx : x ∈ s
-    · simp [g, hx, Subtype.ext_iff]
+    change g x = Sum.inl i ↔ x = i.val
+    by_cases hx : x ∈ (s : Set ι)
+    · dsimp only [g]
+      rw [dite_eq_left hx]
+      simp [Subtype.ext_iff]
     · have hne : x ≠ i.val := fun h ↦ hx (h.symm ▸ i.property)
-      simp [g, hx, hne]
+      dsimp only [g]
+      rw [dite_eq_right hx]
+      simp [hne]
   have hg : Measurable g := by
-    refine measurable_to_countable' (f := g) fun j ↦ ?_
-    cases j with
-    | inl i => rw [hkeep]; exact measurableSet_singleton _
-    | inr u =>
-      cases u
-      have hrest : g ⁻¹' {Sum.inr PUnit.unit} = (↑s : Set ι)ᶜ := by
-        ext x
-        by_cases hx : x ∈ s <;> simp [g, hx]
-      rw [hrest]
-      exact s.finite_toSet.measurableSet.compl
+    simpa only [g] using
+      (measurable_inl : Measurable (Sum.inl : (↑s : Type _) → (↑s : Type _) ⊕ PUnit)).dite
+        measurable_const s.finite_toSet.measurableSet
   have hpre (i : s) : (g ∘ a) ⁻¹' {Sum.inl i} = a ⁻¹' {i.val} := by
     rw [Set.preimage_comp, hkeep]
   have hcoarse : (∑ i ∈ s, ENNReal.ofReal (Real.negMulLog (μ.real (a ⁻¹' {i})))) ≤
