@@ -79,7 +79,7 @@ def _root_.MeasureTheory.Measure.convolutionFixedSupport (μ : Measure G)
 /-- The inclusion of a fixed-support convolution into the space of test functions is the
 convolution of the two inclusions. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.convolutionFixedSupport_inclusion
+theorem _root_.MeasureTheory.Measure.inclusion_convolutionFixedSupport
     (a : FixedSupport I G C) (b : FixedSupport I G D) :
     inclusion I G (C * D) (μ.convolutionFixedSupport a b) =
       LieTestFunction.convolution μ (inclusion I G C a) (inclusion I G D b) := by
@@ -91,7 +91,7 @@ theorem _root_.MeasureTheory.Measure.seminormFamily_convolutionFixedSupport_le
     (w : List (GroupLieAlgebra I G)) :
     seminormFamily I G (C * D) w (μ.convolutionFixedSupport a b) ≤
       μ.real C * (seminormFamily I G C w a * seminormFamily I G D [] b) := by
-  simp only [seminormFamily_apply, Measure.convolutionFixedSupport_inclusion]
+  simp only [seminormFamily_apply, Measure.inclusion_convolutionFixedSupport]
   refine (μ.fixedSupportSeminorm_convolution_le _ _ w).trans ?_
   gcongr
   exact tsupport_inclusion_subset a

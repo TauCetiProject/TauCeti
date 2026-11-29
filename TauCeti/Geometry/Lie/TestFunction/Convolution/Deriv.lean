@@ -134,20 +134,9 @@ theorem leftDeriv_convolution [μ.IsMulLeftInvariant]
   simp only [hfx] at hderiv
   refine (hcurve (convolution μ a b) g).unique ?_
   have hconv (t : ℝ) : convolution μ a b (γ t * g) = ∫ x, f t x ∂μ := by
-    rw [convolution_apply]
-    by_cases hμ : μ = 0
-    · simp only [hμ, integral_zero_measure]
-    have hmap := map_mul_left_eq_self μ (γ t)
-    -- A non-AE-measurable pushforward would force `μ` to be a Dirac measure.
-    have hm : AEMeasurable (γ t * ·) μ := by
-      by_contra h
-      have hdirac := hmap.symm.trans (Measure.map_of_not_aemeasurable_of_ne_zero h hμ)
-      have : MeasurableSingletonClass G := ⟨fun x ↦ isClosed_singleton.measurableSet⟩
-      exact h (hdirac ▸ aemeasurable_dirac)
-    have hint := (integrable_mul_inv_mul μ a b (γ t * g)).aestronglyMeasurable
-    rw [← hmap] at hint
-    conv_lhs => rw [← hmap, integral_map hm hint]
-    simp only [f, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+    have ht := congrArg (fun c : LieTestFunction I G ↦ c g)
+      (leftTranslate_convolution μ (γ t)⁻¹ a b)
+    simpa only [leftTranslate_apply, inv_inv, convolution_apply, f] using ht
   rwa [funext hconv, convolution_apply]
 
 omit [CompleteSpace E] [I.Boundaryless] in

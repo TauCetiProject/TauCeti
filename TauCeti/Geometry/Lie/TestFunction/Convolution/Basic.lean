@@ -174,7 +174,7 @@ theorem conj_convolution (a b : LieTestFunction I G) :
 
 section LeftInvariant
 
-variable [MeasurableMul G] [μ.IsMulLeftInvariant]
+variable [μ.IsMulLeftInvariant]
 
 /-- For a left-invariant measure, left translation acts on the first factor of a convolution:
 `L(y) (a * b) = L(y) a * b`. -/
@@ -182,8 +182,23 @@ theorem leftTranslate_convolution (y : G) (a b : LieTestFunction I G) :
     leftTranslate y (convolution μ a b) = convolution μ (leftTranslate y a) b := by
   ext g
   simp only [leftTranslate_apply, convolution_apply]
-  conv_rhs => rw [← integral_mul_left_eq_self _ y]
-  simp [mul_assoc]
+  by_cases hμ : μ = 0
+  · simp only [hμ, integral_zero_measure]
+  have hmap := map_mul_left_eq_self μ y
+  have hm : AEMeasurable (y * ·) μ := by
+    by_contra h
+    -- A non-AE-measurable pushforward would force `μ` to be a Dirac measure.
+    have hdirac := hmap.symm.trans (Measure.map_of_not_aemeasurable_of_ne_zero h hμ)
+    have := I.t2Space_of_lieGroup ∞ (G := G)
+    have : MeasurableSingletonClass G := ⟨fun _ ↦ isClosed_singleton.measurableSet⟩
+    exact h (hdirac ▸ aemeasurable_dirac)
+  have hint := (integrable_mul_inv_mul μ (leftTranslate y a) b g).aestronglyMeasurable
+  rw [← hmap] at hint
+  simp only [leftTranslate_apply] at hint
+  conv_rhs => rw [← hmap, integral_map hm hint]
+  simp only [mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+
+variable [MeasurableMul G]
 
 /-- Convolution of test functions with respect to a left-invariant measure is associative. -/
 theorem convolution_assoc (a b c : LieTestFunction I G) :
