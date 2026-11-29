@@ -238,13 +238,15 @@ geometrically connected curve `X` over `k`, the degree of every line bundle on `
 of a `k`-rational divisor class, namely its class in `Pic_{X/k}(k)`. -/
 theorem eulerDegree_mem_curvePeriodSubgroup (a : LineBundleClass X) :
     a.eulerDegree k ∈ curvePeriodSubgroup (X ↘ Spec (.of k)) :=
-  ⟨_, (picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff a).2 rfl⟩
+  (mem_curvePeriodSubgroup_iff _).2
+    ⟨_, (picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff a).2 rfl⟩
 
 /-- **The period divides the degree of every line bundle** on a smooth proper geometrically
 connected curve over `k`. -/
 theorem curvePeriod_dvd_eulerDegree (a : LineBundleClass X) :
     (curvePeriod (X ↘ Spec (.of k)) : ℤ) ∣ a.eulerDegree k :=
-  (curvePeriod_dvd_iff _).2 (eulerDegree_mem_curvePeriodSubgroup a)
+  (curvePeriod_dvd_iff _).2
+    ((mem_curvePeriodSubgroup_iff _).1 (eulerDegree_mem_curvePeriodSubgroup a))
 
 end Field
 
