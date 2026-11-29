@@ -185,7 +185,7 @@ noncomputable def baseChangeHyperbolicPlane {R : Type u} {A : Type v} [CommRing 
     [Algebra R A] [Invertible (2 : R)] [Invertible (2 : A)] :
     ((hyperbolicPlane R).baseChange A).IsometryEquiv (hyperbolicPlane A) :=
   let e := QuadraticForm.baseChangeWeightedSumSquares (A := A) ![(1 : R), -1]
-  have h1 : hyperbolicPlane R = weightedSumSquares R ![(1 : R), -1] := rfl
+  have h1 : hyperbolicPlane R = weightedSumSquares R ![(1 : R), -1] := by rw [hyperbolicPlane]
   have h2 : weightedSumSquares A (fun i : Fin 2 ↦ algebraMap R A (![(1 : R), -1] i)) =
       hyperbolicPlane A := by
     rw [hyperbolicPlane]

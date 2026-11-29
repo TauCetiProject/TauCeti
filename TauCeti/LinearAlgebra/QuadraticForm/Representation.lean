@@ -546,6 +546,19 @@ theorem zero_equivalent_zero_of_finrank_eq
   ⟨{ toLinearEquiv := LinearEquiv.ofFinrankEq M₁ M₂ h
      map_app' := fun _ ↦ rfl }⟩
 
+/-- Any zero quadratic map on a finite-dimensional space is isometric to the orthogonal sum of
+two zero maps whose dimensions sum to its dimension. -/
+theorem zero_equivalent_zero_prod_zero_of_finrank_eq
+    {F M₁ M₂ M₃ N : Type*} [Field F] [AddCommGroup M₁] [Module F M₁] [FiniteDimensional F M₁]
+    [AddCommGroup M₂] [Module F M₂] [FiniteDimensional F M₂]
+    [AddCommGroup M₃] [Module F M₃] [FiniteDimensional F M₃]
+    [AddCommMonoid N] [Module F N]
+    (h : Module.finrank F M₁ = Module.finrank F M₂ + Module.finrank F M₃) :
+    (0 : QuadraticMap F M₁ N).Equivalent
+      ((0 : QuadraticMap F M₂ N).prod (0 : QuadraticMap F M₃ N)) := by
+  rw [zero_prod_zero]
+  exact zero_equivalent_zero_of_finrank_eq (by simpa [Module.finrank_prod] using h)
+
 /-- A zero quadratic map on a finite-dimensional space is represented by the zero map on any
 finite-dimensional space of at least as large dimension. -/
 theorem zero_isRepresentedBy_zero_of_finrank_le
