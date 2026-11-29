@@ -15,17 +15,16 @@ import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 /-!
 # Analytic, noetherian, and discrete affinoid comparisons for `LocallyOfFinitePresentation`
 
-This file compares `TauCeti.AdicSpace.LocallyOfFinitePresentation` with
-`TauCeti.AdicSpace.LocallyOfFiniteType` and gives affinoid criteria:
+Compares `LocallyOfFinitePresentation` with `LocallyOfFiniteType` and establishes affinoid and
+discrete criteria:
 
-* **Discrete-noetherian and analytic equivalence**: over `Y.IsLocallyHuberStandard`, the two
-  properties coincide when every discrete complete affinoid open of `Y` is noetherian, and in
-  particular whenever `Y` is analytic.
-* **Affinoid criteria**: for `φ` topologically of finite type, `comapOfPresentation` and
-  `comapOfPair` are locally of finite presentation under `IsHuberStandard A` and
-  `DiscreteTopology A → φ.toRingHom.FinitePresentation` (automatically satisfied over strongly
-  noetherian Tate bases).
-* **Discrete affinoid comparison**: for discrete rings with `Pair.discrete`,
+* Over `Y.IsLocallyHuberStandard`, `LocallyOfFinitePresentation f ↔ LocallyOfFiniteType f` when
+  every discrete complete affinoid open of `Y` is noetherian, in particular when `Y` is analytic.
+* Over `IsHuberStandard A`, `comapOfPresentation` and `comapOfPair` are locally of finite
+  presentation under `φ.IsTopologicallyFiniteType` and
+  `DiscreteTopology A → φ.toRingHom.FinitePresentation` (automatic over strongly noetherian Tate
+  rings).
+* For `Pair.discrete`,
   `LocallyOfFinitePresentation (comapOfPair hS hT φ) ↔ φ.toRingHom.FinitePresentation`.
 
 ## Main results
@@ -42,9 +41,8 @@ This file compares `TauCeti.AdicSpace.LocallyOfFinitePresentation` with
 
 ## References
 
-* R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
-  Mathematics E30 (1996), §1.1–1.2.
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Remark 6.37 and Definition 8.48.
+* R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces* (1996), §1.1–1.2.
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Remark 6.37, Definition 8.48.
 -/
 
 public section
@@ -171,8 +169,7 @@ theorem locallyOfFinitePresentation_comapOfPresentation {A B : Type u} [CommRing
     (φ : Pair.Hom S T) (hφ : φ.IsTopologicallyFiniteType)
     (hfp : DiscreteTopology A → φ.toRingHom.FinitePresentation) :
     LocallyOfFinitePresentation (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ) := by
-  let CY := ofCompletion P hS hsheafS
-  let CX := ofCompletion P' hT hsheafT
+  let CY := ofCompletion P hS hsheafS; let CX := ofCompletion P' hT hsheafT
   have : IsHuberStandard CY.Ring := isHuberStandard_ofCompletion P hS hsheafS
   have hCY : PreAdicSpace.isAdic CY.space :=
     isAdic_presentationLimitPreAdicSpace CY.pairOfDefinition CY.pair.plus _ CY.le_plus CY.isSheaf
@@ -187,19 +184,17 @@ theorem locallyOfFinitePresentation_comapOfPresentation {A B : Type u} [CommRing
     (presentationLimitPreAdicSpaceComap ψ.toRingHom ψ.continuous_toRingHom ψ.map_mem_plus
       CY.pair.isRingOfIntegralElements.isPowerBounded_of_mem
       CX.pair.isRingOfIntegralElements.isPowerBounded_of_mem CY.le_plus CX.le_plus CX.isSheaf)
-  have hg : LocallyOfFinitePresentation g :=
-    locallyOfFinitePresentation_presentationLimitPreAdicSpaceComap
-      CY.pairOfDefinition CX.pairOfDefinition CY.le_plus CX.le_plus CX.isSheaf hCY ψ
-      (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ hφ)
-      fun _ ↦ finitePresentation_ofCompletionMap_of_discreteTopology P hS hsheafS P' hT hsheafT φ
-        hφ hfp
+  have hg := locallyOfFinitePresentation_presentationLimitPreAdicSpaceComap
+    CY.pairOfDefinition CX.pairOfDefinition CY.le_plus CX.le_plus CX.isSheaf hCY ψ
+    (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ hφ)
+    fun _ ↦ finitePresentation_ofCompletionMap_of_discreteTopology P hS hsheafS P' hT hsheafT φ
+      hφ hfp
   have hsq : eX.hom ≫ comapOfPresentation S P hS hsheafS T P' hT hsheafT φ = g ≫ eY.hom := by
     ext1
     dsimp only [eX, eY, g, ψ]
-    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-      ObjectProperty.isoMk_hom, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
-      ObjectProperty.homMk_hom, asIso_hom, asIso_hom, comapOfPresentation_hom,
-      ← presentationLimitPreAdicSpacePairComap_def, ← pairComap]
+    simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom,
+      ObjectProperty.homMk_hom, asIso_hom, comapOfPresentation_hom]
+    rw [← presentationLimitPreAdicSpacePairComap_def, ← pairComap]
     exact (pairComap_ofCompletionMap_comp_hom P hS hsheafS P' hT hsheafT φ).symm
   exact (MorphismProperty.cancel_left_of_respectsIso @LocallyOfFinitePresentation.{u}
     eX.hom _).mp (hsq ▸ (MorphismProperty.cancel_right_of_respectsIso

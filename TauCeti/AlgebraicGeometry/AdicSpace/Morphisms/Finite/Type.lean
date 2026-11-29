@@ -17,23 +17,17 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 /-!
 # Morphisms of adic spaces locally of finite type
 
-A morphism `f : X ⟶ Y` of adic spaces is *locally of finite type* (Huber 1996, Definition
-1.2.1(iii); Huber 1994, §3, p. 535; Wedhorn, Definitions 8.42 and 8.48) when its underlying morphism
-of pre-adic spaces is locally of finite type. Using `CompleteAffinoidOpen` from
+Using `TauCeti.AdicSpace.LocallyOfFiniteType` (defined in
+`TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Type.Basic`) and `CompleteAffinoidOpen` from
 `PreAdicSpace.Affinoid.Complete.Open`, this file develops chart refinement for
 `LocallyOfFiniteType`, proves Wedhorn's Proposition 8.50 (composition, right-cancellation, open
 restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves for
 `φ : Pair.Hom (Pair.discrete A) (Pair.discrete B)` the discrete comparison
 `LocallyOfFiniteType (comapOfPair hS hT φ) ↔ φ.toRingHom.FiniteType`.
 
-## Main definitions
-
-* `TauCeti.AdicSpace.LocallyOfFiniteType`: the `MorphismProperty` of morphisms of adic spaces
-  locally of finite type.
-
 ## Main results
 
-* `LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType`, `.locallyOfWeaklyFiniteType`, `.isAdic`.
+* `LocallyOfFiniteType.isAdic`: a morphism locally of finite type is adic.
 * `LocallyOfFiniteType.exists_complete_openImmersion_chart`,
   `locallyOfFiniteType_of_forall_openImmersion_sq`,
   `LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization`.
@@ -66,58 +60,11 @@ namespace AdicSpace
 
 open PreAdicSpace
 
-/-- **Morphisms locally of finite type** (Huber 1996, Definition 1.2.1(iii); Huber 1994, §3,
-p. 535; Wedhorn, Definitions 8.42 and 8.48): `f.hom` is locally of finite type on `PreAdicSpace`. -/
-def LocallyOfFiniteType : MorphismProperty AdicSpace.{u} := fun _ _ f ↦
-  PreAdicSpace.LocallyOfFiniteType f.hom
-
 variable {X Y Z : AdicSpace.{u}}
-
-/-- Unfolding lemma for `TauCeti.AdicSpace.LocallyOfFiniteType` in terms of
-`TauCeti.PreAdicSpace.LocallyOfFiniteType`. -/
-theorem locallyOfFiniteType_iff (f : X ⟶ Y) :
-    LocallyOfFiniteType f ↔ PreAdicSpace.LocallyOfFiniteType f.hom := Iff.rfl
-
-/-- Unfolding lemma for `TauCeti.AdicSpace.LocallyOfFiniteType` in terms of
-`TauCeti.PreAdicSpace.chartLocally`. -/
-theorem locallyOfFiniteType_iff_chartLocally (f : X ⟶ Y) :
-    LocallyOfFiniteType f ↔ chartLocally (fun φ ↦ φ.IsTopologicallyFiniteType) f.hom :=
-  PreAdicSpace.locallyOfFiniteType_iff f.hom
-
-/-- **A morphism of adic spaces locally of finite type is locally of +weakly finite type**
-(Huber 1996, §1.2). -/
-theorem LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType {f : X ⟶ Y}
-    (hf : LocallyOfFiniteType f) : LocallyOfPlusWeaklyFiniteType f :=
-  (locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mpr <| chartLocally_mono
-    (fun _ hφ ↦ hφ.isPlusWeaklyFiniteType) ((locallyOfFiniteType_iff_chartLocally f).mp hf)
-
-/-- **A morphism of adic spaces locally of finite type is locally of weakly finite type**
-(Huber 1996, §1.2; Wedhorn, Definition 8.48). -/
-theorem LocallyOfFiniteType.locallyOfWeaklyFiniteType {f : X ⟶ Y}
-    (hf : LocallyOfFiniteType f) : LocallyOfWeaklyFiniteType f :=
-  hf.locallyOfPlusWeaklyFiniteType.locallyOfWeaklyFiniteType
 
 /-- **A morphism of adic spaces locally of finite type is adic** (Huber 1996, §1.2). -/
 theorem LocallyOfFiniteType.isAdic {f : X ⟶ Y} (hf : LocallyOfFiniteType f) : IsAdic f :=
   hf.locallyOfWeaklyFiniteType.isAdic
-
-/-- **Identities on adic spaces are locally of finite type.** -/
-instance LocallyOfFiniteType.containsIdentities :
-    LocallyOfFiniteType.{u}.ContainsIdentities where id_mem X := locallyOfFiniteType_id X.property
-
-/-- **Being locally of finite type is invariant under isomorphisms.** -/
-instance LocallyOfFiniteType.respectsIso :
-    MorphismProperty.RespectsIso (@LocallyOfFiniteType.{u}) :=
-  .inverseImage (@PreAdicSpace.LocallyOfFiniteType.{u}) (ObjectProperty.ι PreAdicSpace.isAdic)
-
-/-- **Open immersions of adic spaces are locally of finite type.** -/
-theorem LocallyOfFiniteType.of_isOpenImmersion (f : X ⟶ Y)
-    [PreAdicSpace.IsOpenImmersion f.hom] : LocallyOfFiniteType f :=
-  locallyOfFiniteType_of_isOpenImmersion f.hom X.property
-
-/-- **Every morphism out of an empty adic space is locally of finite type.** -/
-theorem LocallyOfFiniteType.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : LocallyOfFiniteType f :=
-  (locallyOfFiniteType_iff_chartLocally f).mpr <| (chartLocally_iff _).mpr fun x ↦ isEmptyElim x
 
 section OpenImmersionCharts
 
@@ -149,6 +96,7 @@ theorem locallyOfFiniteType_of_forall_openImmersion_sq {f : X ⟶ Y}
   choose CY CX φ hφ b₀ hb₀ hsq using h
   let U (x : X.obj) : Opens X.obj :=
     ⟨Set.range (CX x).hom.base, (CX x).hom.isOpenEmbedding.isOpen_range⟩
+  rw [locallyOfFiniteType_iff]
   refine PreAdicSpace.LocallyOfFiniteType.of_iSup_eq_top U
     (eq_top_iff.mpr fun x _ ↦ Opens.mem_iSup.mpr ⟨x, b₀ x, hb₀ x⟩) fun x ↦ ?_
   have h1 : PreAdicSpace.LocallyOfFiniteType ((CX x).hom ≫ f.hom) := by
@@ -218,8 +166,8 @@ theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
   refine locallyOfFiniteType_of_forall_openImmersion_sq fun x ↦ ?_
   obtain ⟨CZ, CX, χ, hχ, c₀, hc₀, hsq_fg⟩ := hfg.exists_complete_openImmersion_chart x
   have hfxO : f.hom.base x ∈ (⟨g.hom.base ⁻¹' Set.range CZ.hom.base,
-      CZ.hom.isOpenEmbedding.isOpen_range.preimage g.hom.base.hom.continuous_toFun⟩ :
-      Opens Y.obj) :=
+      CZ.hom.isOpenEmbedding.isOpen_range.preimage
+        g.hom.base.hom.continuous_toFun⟩ : Opens Y.obj) :=
     ⟨(CZ.pairComap CX χ).base c₀,
       CZ.pairComap_comp_hom_base_comp CX χ (f := f.hom) (g := g.hom) hsq_fg hc₀⟩
   obtain ⟨W, hW, hfxW, hWO⟩ :=
@@ -227,11 +175,10 @@ theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
   obtain ⟨B, _, _, _, _, _, _, _, T, P', hP', hsheafB, ⟨eW⟩⟩ :=
     Y.property.isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens hW
   let CY := ofRestrictIso T P' hP' hsheafB eW
-  have hrangeY : Set.range (CY.hom ≫ g.hom).base ⊆ Set.range CZ.hom.base := by
+  obtain ⟨ψ, hsq_g, -⟩ := CZ.existsUnique_pairHom_of_range_subset CY g.hom <| by
     rintro _ ⟨b, rfl⟩
     rw [PreAdicSpace.comp_base_apply, ofRestrictIso_hom_base_apply T P' hP' hsheafB eW b]
     exact hWO (eW.inv.base b).property
-  obtain ⟨ψ, hsq_g, -⟩ := CZ.existsUnique_pairHom_of_range_subset CY g.hom hrangeY
   obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ⟩ := exists_rationalLocalization_lift_sq (f := f.hom)
     (g := g.hom) CZ CY CX ψ χ (ofRestrictIso_hom_base T P' hP' hsheafB eW hfxW) hc₀ hsq_g hsq_fg
   exact ⟨CY, CX.rationalLocalization TC sC hTC, φ,
@@ -270,18 +217,17 @@ theorem locallyOfFiniteType_comapOfPresentation {A : Type u} [CommRing A] [Topol
     LocallyOfFiniteType (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ) := by
   have hsq := pairComap_ofCompletionMap_comp_hom P hS hsheafS P' hT hsheafT φ
   rw [pairComap, presentationLimitPreAdicSpacePairComap_def] at hsq
-  have h1 : PreAdicSpace.LocallyOfFiniteType ((ofCompletion P' hT hsheafT).hom ≫
-      (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ).hom) := by
-    rw [comapOfPresentation_hom, ← hsq]
-    exact (ValuationSpectrum.locallyOfFiniteType_presentationLimitPreAdicSpaceComap
-      (ofCompletion P hS hsheafS).pairOfDefinition (ofCompletion P' hT hsheafT).pairOfDefinition
-      (ofCompletion P hS hsheafS).le_plus (ofCompletion P' hT hsheafT).le_plus
-      (ofCompletion P' hT hsheafT).isSheaf (ofCompletionMap P hS hsheafS P' hT hsheafT φ)
-      (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ
-        hφ)).comp_of_isOpenImmersion (ofCompletion P hS hsheafS).hom
-  exact (MorphismProperty.cancel_left_of_respectsIso @PreAdicSpace.LocallyOfFiniteType.{u}
-    (ofCompletion P' hT hsheafT).hom
-    (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ).hom).mp h1
+  refine (locallyOfFiniteType_iff _).mpr <|
+    (MorphismProperty.cancel_left_of_respectsIso @PreAdicSpace.LocallyOfFiniteType.{u}
+      (ofCompletion P' hT hsheafT).hom
+      (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ).hom).mp ?_
+  rw [comapOfPresentation_hom, ← hsq]
+  exact (ValuationSpectrum.locallyOfFiniteType_presentationLimitPreAdicSpaceComap
+    (ofCompletion P hS hsheafS).pairOfDefinition (ofCompletion P' hT hsheafT).pairOfDefinition
+    (ofCompletion P hS hsheafS).le_plus (ofCompletion P' hT hsheafT).le_plus
+    (ofCompletion P' hT hsheafT).isSheaf (ofCompletionMap P hS hsheafS P' hT hsheafT φ)
+    (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ
+      hφ)).comp_of_isOpenImmersion (ofCompletion P hS hsheafS).hom
 
 /-- **Affinoid morphisms**: if `φ : S → T` is a morphism of Huber pairs topologically of finite
 type between pairs whose adic spectra are sheafy for every presentation, then `comapOfPair hS hT φ`

@@ -65,19 +65,20 @@ private theorem integralClosure_map_weighted_plus_eq [DiscreteTopology B]
         weightedRestrictedSubring T hT) : Completion (weightedRestrictedSubring T hT)) =
       (eE j : B)) :
     U.plus = (integralClosure ((S.weighted hT).completion.plus.map π) B).toSubring := by
-  let I := integralClosure ((S.weighted hT).completion.plus.map π) B
   refine le_antisymm ?_ ?_
   · rw [hE]; refine plusClosure_le (isOpen_discrete _) (Set.union_subset ?_ ?_)
     · rintro _ ⟨a, ha, rfl⟩
-      refine I.algebraMap_mem ⟨f.toRingHom a, Subring.mem_map.mpr
-        ⟨(weightedC T hT a : _), S.weightedC_mem_weighted_completion_plus hT ha, ?_⟩⟩
-      rw [← algebraMap_completion_weightedRestrictedSubring_apply, hπC]
-    · intro b hb; let j : Fin E.card := eE.symm ⟨b, hb⟩
-      refine I.algebraMap_mem ⟨b, Subring.mem_map.mpr
-        ⟨((weightedC T hT 1 * weightedX T hT (Fin.natAdd k j) : weightedRestrictedSubring T hT) :
+      exact (integralClosure ((S.weighted hT).completion.plus.map π) B).algebraMap_mem
+        ⟨f.toRingHom a, Subring.mem_map.mpr ⟨(weightedC T hT a : _),
+          S.weightedC_mem_weighted_completion_plus hT ha,
+          by rw [← algebraMap_completion_weightedRestrictedSubring_apply, hπC]⟩⟩
+    · intro b hb
+      exact (integralClosure ((S.weighted hT).completion.plus.map π) B).algebraMap_mem
+        ⟨b, Subring.mem_map.mpr ⟨((weightedC T hT 1 * weightedX T hT (Fin.natAdd k (eE.symm
+              ⟨b, hb⟩)) : weightedRestrictedSubring T hT) :
             Completion (weightedRestrictedSubring T hT)),
-          S.weightedC_mul_weightedX_mem_weighted_completion_plus hT (hT_right j ▸ rfl),
-          (hπ_right j).trans (congrArg Subtype.val (eE.apply_symm_apply ⟨b, hb⟩))⟩⟩
+          S.weightedC_mul_weightedX_mem_weighted_completion_plus hT (hT_right _ ▸ rfl),
+          (hπ_right _).trans (congrArg Subtype.val (eE.apply_symm_apply ⟨b, hb⟩))⟩⟩
   · have := U.isRingOfIntegralElements.isIntegrallyClosedIn
     rw [Subring.integralClosure_subring_le_iff]
     refine Subring.map_le_iff_le_comap.mpr <| S.weighted_completion_plus_le_comap hT U hπc
@@ -113,16 +114,13 @@ theorem isTopologicallyFiniteType_iff_isPlusWeaklyFiniteType_of_discreteTopology
       simpa [ev, Function.comp_def, MvPolynomial.aeval_comp_rename, ← AlgHom.comp_apply] using
         AlgHom.congr_fun (MvPolynomial.aeval_unique ψ₀).symm p⟩
   let π := weightedCompletionQuotientHom T hT ev
-  have hπ : IsOpenQuotientMap π :=
-    isOpenQuotientMap_weightedCompletionQuotientHom T hT ev hev_surj
-  have hπC (a : A) : π (algebraMap A _ a) = f.toRingHom a :=
-    weightedCompletionQuotientHom_algebraMap T hT ev a
+  have hπ := isOpenQuotientMap_weightedCompletionQuotientHom T hT ev hev_surj
+  have hπC (a : A) := weightedCompletionQuotientHom_algebraMap T hT ev a
   have hπ_right (j : Fin E.card) :
       π ((weightedC T hT 1 * weightedX T hT (Fin.natAdd k j) : weightedRestrictedSubring T hT) :
         Completion (weightedRestrictedSubring T hT)) = (eE j : B) := by
     rw [Completion.coe_mul, map_mul, ← algebraMap_completion_weightedRestrictedSubring_apply, hπC,
-      map_one, one_mul, weightedCompletionQuotientHom_weightedX]
-    simp [ev]
+      map_one, one_mul, weightedCompletionQuotientHom_weightedX]; simp [ev]
   exact isTopologicallyFiniteType_iff_exists_isOpenQuotientMap.mpr
     ⟨k + E.card, T, Fin.addCases (fun _ ↦ by simp [T]) (fun _ ↦ by simp [T]), hT, π, hπ,
       RingHom.ext hπC, integralClosure_map_weighted_plus_eq eE hE hT (fun _ ↦ by simp [T])

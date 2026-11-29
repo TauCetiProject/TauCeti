@@ -17,31 +17,18 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp
 /-!
 # Completed presentations via `{1} / 1`
 
-This module packages the trivial `{1} / 1` rational-localisation completion of a sheafy
-presentation `(P, S)` into a `CompleteAffinoidOpen` interface built on
-`TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open`:
+This module packages the `{1} / 1` completion of a sheafy presentation `(P, S)` into the
+`CompleteAffinoidOpen` API (`PreAdicSpace.Affinoid.Complete.Open`):
 
-* **Completed presentations**: `CompleteAffinoidOpen.ofCompletion` produces a complete Hausdorff
-  sheafy `CompleteAffinoidOpen` over `Spa(A, A⁺)`, with canonical pair morphism
-  `CompleteAffinoidOpen.toCompletionHom`, isomorphism `isIso_ofCompletion_hom`, surjectivity on
-  underlying points (`range_ofCompletion_hom_base`), ascent of Huber's standing class
-  (`isHuberStandard_ofCompletion`), and finite-type / discrete finite-presentation lemmas
-  (`isTopologicallyFiniteType_toCompletionHom`, `finitePresentation_toCompletionHom`).
-* **Functoriality and commuting completion square**: `CompleteAffinoidOpen.ofCompletionMap` lifts
-  any Huber-pair morphism `φ : S → T` between sheafy presentations to a morphism between their
-  `{1} / 1` completions, obeying functoriality (`ofCompletionMap_id`, `ofCompletionMap_comp`),
-  naturality (`ofCompletionMap_comp_toCompletionHom`), the commuting-square law
-  (`pairComap_ofCompletionMap_comp_hom`), preservation of topological finite type
-  (`isTopologicallyFiniteType_ofCompletionMap`), and conditional discrete algebraic finite
-  presentation (`finitePresentation_ofCompletionMap_of_discreteTopology`): under
-  `IsHuberStandard A`, `φ.IsTopologicallyFiniteType`,
-  `DiscreteTopology A → φ.toRingHom.FinitePresentation` (so `φ` is finitely presented whenever
-  the original base `A` is discrete), and discrete completed base
-  `(ofCompletion P hP hsheafA).Ring`, `ofCompletionMap ... φ` is finitely presented.
-* **Rational-localisation finiteness transfer**:
-  `isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization` transfers
-  `IsTopologicallyFiniteType` and conditional discrete `FinitePresentation` across a chart
-  factorisation into a rational localisation.
+* `CompleteAffinoidOpen.ofCompletion` and `toCompletionHom`: complete Hausdorff affinoid chart
+  isomorphic to `Spa(A, A⁺)`, with `isHuberStandard_ofCompletion`,
+  `isTopologicallyFiniteType_toCompletionHom`, and `finitePresentation_toCompletionHom`.
+* `CompleteAffinoidOpen.ofCompletionMap`: functorial `{1} / 1` completion of `φ : S → T`, with
+  `ofCompletionMap_id`, `ofCompletionMap_comp`, `pairComap_ofCompletionMap_comp_hom`,
+  `isTopologicallyFiniteType_ofCompletionMap`, and
+  `finitePresentation_ofCompletionMap_of_discreteTopology`.
+* `isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization`: transfers
+  finiteness and conditional discrete finite presentation across rational chart factorisations.
 
 ## References
 
@@ -70,6 +57,7 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [I
 
 /-- Complete Hausdorff affinoid open `Spa(A⟨{1}/1⟩, A⟨{1}/1⟩⁺) ⟶ Spa(A, A⁺)` obtained by completing
 a sheafy presentation `(P, S)` via the trivial rational localisation `R({1} / 1)`. -/
+@[expose]
 noncomputable def ofCompletion :
     CompleteAffinoidOpen (presentationLimitPreAdicSpace P S.plus
       S.isRingOfIntegralElements.isPowerBounded_of_mem hP) :=
@@ -79,6 +67,12 @@ noncomputable def ofCompletion :
 presentation into its `{1} / 1` completion. -/
 noncomputable def toCompletionHom : Pair.Hom S (ofCompletion P hP hsheaf).pair :=
   toRationalLocalizationHom P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp)
+
+/-- Unfolding lemma for `CompleteAffinoidOpen.toCompletionHom`. -/
+theorem toCompletionHom_def :
+    toCompletionHom P hP hsheaf =
+      toRationalLocalizationHom P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp) := by
+  unfold toCompletionHom; rfl
 
 /-- The structure morphism of `ofCompletion` is the morphism induced by `toCompletionHom`. -/
 @[reassoc]
@@ -102,18 +96,17 @@ theorem range_ofCompletion_hom_base :
 instance isIso_ofCompletion_hom : IsIso (ofCompletion P hP hsheaf).hom := by
   let L := Localization.Away (1 : A)
   have hden := P.hasDenominatorPower_of_isOpen_span ({1} : Finset A) 1 L (by simp)
-  let _ := P.locUniformSpace ({1} : Finset A) 1 L hden
-  let _ := P.isUniformAddGroup_locUniformSpace ({1} : Finset A) 1 L hden
-  let _ := P.isTopologicalRing_locUniformSpace ({1} : Finset A) 1 L hden
-  let _ := P.isHuberRing_completion_locTopology ({1} : Finset A) 1 L hden
+  let := P.locUniformSpace ({1} : Finset A) 1 L hden
+  have := P.isUniformAddGroup_locUniformSpace ({1} : Finset A) 1 L hden
+  have := P.isTopologicalRing_locUniformSpace ({1} : Finset A) 1 L hden
+  have := P.isHuberRing_completion_locTopology ({1} : Finset A) 1 L hden
   obtain ⟨e, he⟩ := exists_iso_presentationLimitPreAdicSpaceComap_toCompletionLocHom_of_forall_mem
     P hP ({1} : Finset A) 1 L hden (by simp)
     (fun y ↦ by rw [rationalSubset_singleton_one]; exact y.property)
     (ofCompletion P hP hsheaf).isSheaf
   have hhom : e.hom = (ofCompletion P hP hsheaf).hom := by
-    rw [he, ofCompletion_hom, presentationLimitPreAdicSpacePairComap_def, toCompletionHom,
-      toRationalLocalizationHom_def]
-    rfl
+    rw [he, ofCompletion_hom, presentationLimitPreAdicSpacePairComap_def, toCompletionHom_def,
+      toRationalLocalizationHom_def]; rfl
   exact hhom ▸ (inferInstance : IsIso e.hom)
 
 /-- The canonical completion morphism `toCompletionHom` is topologically of finite type. -/
@@ -186,10 +179,8 @@ pair. -/
 theorem ofCompletionMap_id :
     ofCompletionMap P hP hsheafA P hP hsheafA (Pair.Hom.id S) =
       Pair.Hom.id (ofCompletion P hP hsheafA).pair := by
-  apply (ofCompletion P hP hsheafA).pairComap_comp_hom_injective (ofCompletion P hP hsheafA)
-  dsimp only
-  rw [pairComap_ofCompletionMap_comp_hom, presentationLimitPreAdicSpacePairComap_id,
-    Category.comp_id, pairComap, presentationLimitPreAdicSpacePairComap_id, Category.id_comp]
+  unfold ofCompletionMap ofCompletion
+  exact P.completionLocPairMap_id S hP ({1} : Finset A) 1 (Localization.Away (1 : A)) _
 
 /-- `ofCompletionMap` is functorial with respect to composition of Huber-pair morphisms. -/
 @[simp]
@@ -200,15 +191,10 @@ theorem ofCompletionMap_comp {C : Type u} [CommRing C] [TopologicalSpace C] [IsT
     (ofCompletionMap P' hP' hsheafB P'' hU hsheafC ψ).comp
         (ofCompletionMap P hP hsheafA P' hP' hsheafB φ) =
       ofCompletionMap P hP hsheafA P'' hU hsheafC (ψ.comp φ) := by
-  symm
-  apply (ofCompletion P hP hsheafA).pairComap_comp_hom_injective (ofCompletion P'' hU hsheafC)
-  dsimp only
-  rw [pairComap_ofCompletionMap_comp_hom,
-    presentationLimitPreAdicSpacePairComap_comp P P' P'' hP hP' hU hsheafB hsheafC,
-    ← Category.assoc, ← pairComap_ofCompletionMap_comp_hom P' hP' hsheafB P'' hU hsheafC ψ,
-    Category.assoc, ← pairComap_ofCompletionMap_comp_hom P hP hsheafA P' hP' hsheafB φ,
-    ← Category.assoc, pairComap, pairComap, pairComap,
-    ← presentationLimitPreAdicSpacePairComap_comp]
+  unfold ofCompletionMap
+  exact P.completionLocPairMap_comp_completionLocPairMap S hP ({1} : Finset A) 1
+    (Localization.Away (1 : A)) _ P' T hP' φ ({1} : Finset B) 1 (Localization.Away (1 : B)) _ _ _
+    P'' U hU ψ ({1} : Finset C) 1 (Localization.Away (1 : C)) _ _ _
 
 /-- `ofCompletionMap` preserves `Pair.Hom.IsTopologicallyFiniteType`. -/
 theorem isTopologicallyFiniteType_ofCompletionMap (φ : Pair.Hom S T)

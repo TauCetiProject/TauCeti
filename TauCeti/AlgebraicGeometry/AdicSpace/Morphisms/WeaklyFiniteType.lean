@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Adic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Type.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyHuberStandard
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyOfFiniteType.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyStablySheafy
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Adic
 
@@ -68,6 +68,8 @@ finite type) to its source.
 
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.isAdic`: a morphism locally of weakly finite type
   is adic.
+* `TauCeti.AdicSpace.LocallyOfFiniteType.locallyOfWeaklyFiniteType`: a morphism locally of
+  finite type is locally of weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.of_isOpenImmersion`: open immersions are locally of
   weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.containsIdentities`,
@@ -144,25 +146,19 @@ theorem LocallyOfWeaklyFiniteType.isAdic {f : X ⟶ Y} (hf : LocallyOfWeaklyFini
   (isAdic_iff_chartLocally f).mpr <| chartLocally_mono (fun _ hφ ↦ hφ.isAdicHom)
     ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf)
 
-end AdicSpace
-
-private theorem locallyOfWeaklyFiniteType_of_preAdic {X Y : AdicSpace.{u}}
-    {f : X ⟶ Y} (hf : PreAdicSpace.LocallyOfFiniteType f.hom) :
-    AdicSpace.LocallyOfWeaklyFiniteType f :=
-  (AdicSpace.locallyOfWeaklyFiniteType_iff_chartLocally f).mpr <|
-    PreAdicSpace.chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
-      ((PreAdicSpace.locallyOfFiniteType_iff f.hom).mp hf)
-
-namespace AdicSpace
-
-open PreAdicSpace ValuationSpectrum
-
-variable {X Y : AdicSpace.{u}}
+/-- **A morphism of adic spaces locally of finite type is locally of weakly finite type**
+(Huber 1996, §1.2; Wedhorn, Definition 8.48): the ring homomorphism of a morphism of Huber pairs
+topologically of finite type is topologically of finite type. -/
+theorem LocallyOfFiniteType.locallyOfWeaklyFiniteType {f : X ⟶ Y} (hf : LocallyOfFiniteType f) :
+    LocallyOfWeaklyFiniteType f :=
+  (locallyOfWeaklyFiniteType_iff_chartLocally f).mpr <|
+    chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
+      ((locallyOfFiniteType_iff_chartLocally f).mp hf)
 
 /-- **Open immersions are locally of weakly finite type**: they are locally of finite type. -/
 theorem LocallyOfWeaklyFiniteType.of_isOpenImmersion (f : X ⟶ Y)
     [PreAdicSpace.IsOpenImmersion f.hom] : LocallyOfWeaklyFiniteType f :=
-  locallyOfWeaklyFiniteType_of_preAdic (locallyOfFiniteType_of_isOpenImmersion f.hom X.property)
+  (LocallyOfFiniteType.of_isOpenImmersion f).locallyOfWeaklyFiniteType
 
 /-- **Identities are locally of weakly finite type.** -/
 instance LocallyOfWeaklyFiniteType.containsIdentities :
@@ -402,7 +398,8 @@ theorem IsLocallyNoetherian.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 theorem IsLocallyNoetherian.of_locallyOfFiniteType {f : X ⟶ Y}
     (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyNoetherian) :
     X.IsLocallyNoetherian :=
-  hY.of_locallyOfWeaklyFiniteType (locallyOfWeaklyFiniteType_of_preAdic hf)
+  hY.of_locallyOfWeaklyFiniteType
+    (LocallyOfFiniteType.locallyOfWeaklyFiniteType ((locallyOfFiniteType_iff f).mpr hf))
 
 /-- **Being locally of Huber's standing class ascends along morphisms locally of weakly finite
 type** (Huber 1996, (1.1.1) and §1.2): if `f : X ⟶ Y` is locally of weakly finite type and `Y` is
@@ -423,7 +420,8 @@ theorem IsLocallyHuberStandard.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 theorem IsLocallyHuberStandard.of_locallyOfFiniteType {f : X ⟶ Y}
     (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyHuberStandard) :
     X.IsLocallyHuberStandard :=
-  hY.of_locallyOfWeaklyFiniteType (locallyOfWeaklyFiniteType_of_preAdic hf)
+  hY.of_locallyOfWeaklyFiniteType
+    (LocallyOfFiniteType.locallyOfWeaklyFiniteType ((locallyOfFiniteType_iff f).mpr hf))
 
 /-- **Local stable sheafiness ascends along morphisms locally of weakly finite type** (Wedhorn,
 Proposition 6.33 and Definition 8.26): if `f : X ⟶ Y` is locally of weakly finite type and `Y` is
@@ -444,7 +442,8 @@ theorem IsLocallyStablySheafy.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 theorem IsLocallyStablySheafy.of_locallyOfFiniteType {f : X ⟶ Y}
     (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyStablySheafy) :
     X.IsLocallyStablySheafy :=
-  hY.of_locallyOfWeaklyFiniteType (locallyOfWeaklyFiniteType_of_preAdic hf)
+  hY.of_locallyOfWeaklyFiniteType
+    (LocallyOfFiniteType.locallyOfWeaklyFiniteType ((locallyOfFiniteType_iff f).mpr hf))
 
 end Ascent
 

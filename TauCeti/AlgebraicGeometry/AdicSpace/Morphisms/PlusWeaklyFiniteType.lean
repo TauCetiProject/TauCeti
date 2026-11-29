@@ -38,6 +38,8 @@ affinoid adic spaces induced by a morphism of Huber pairs of +weakly finite type
 
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.locallyOfWeaklyFiniteType`: a morphism locally
   of +weakly finite type is locally of weakly finite type.
+* `TauCeti.AdicSpace.LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType`: a morphism locally of
+  finite type is locally of +weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion`: open immersions are
   locally of +weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.containsIdentities`,
@@ -97,12 +99,19 @@ theorem LocallyOfPlusWeaklyFiniteType.locallyOfWeaklyFiniteType {f : X ⟶ Y}
     chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
       ((locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mp hf)
 
+/-- **A morphism of adic spaces locally of finite type is locally of +weakly finite type**
+(Huber 1996, §1.2): a morphism of Huber pairs topologically of finite type is of +weakly finite
+type. -/
+theorem LocallyOfFiniteType.locallyOfPlusWeaklyFiniteType {f : X ⟶ Y}
+    (hf : LocallyOfFiniteType f) : LocallyOfPlusWeaklyFiniteType f :=
+  (locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mpr <|
+    chartLocally_mono (fun _ hφ ↦ hφ.isPlusWeaklyFiniteType)
+      ((locallyOfFiniteType_iff_chartLocally f).mp hf)
+
 /-- **Open immersions are locally of +weakly finite type**: they are locally of finite type. -/
 theorem LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion (f : X ⟶ Y)
     [PreAdicSpace.IsOpenImmersion f.hom] : LocallyOfPlusWeaklyFiniteType f :=
-  (locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mpr <|
-    chartLocally_mono (fun _ hφ ↦ hφ.isPlusWeaklyFiniteType)
-      ((locallyOfFiniteType_iff f.hom).mp (locallyOfFiniteType_of_isOpenImmersion f.hom X.property))
+  (LocallyOfFiniteType.of_isOpenImmersion f).locallyOfPlusWeaklyFiniteType
 
 /-- **Identities are locally of +weakly finite type.** -/
 instance LocallyOfPlusWeaklyFiniteType.containsIdentities :

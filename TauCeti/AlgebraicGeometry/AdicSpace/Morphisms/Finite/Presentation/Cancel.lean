@@ -13,27 +13,18 @@ import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 /-!
 # Cancellation and open restriction for morphisms locally of finite presentation
 
-This file proves right-cancellation (`LocallyOfFinitePresentation.of_comp`, Huber 1996,
-Proposition 1.6.7(iii); Stacks Project, Tag 02FV) and open restriction
-(`LocallyOfFinitePresentation.restrict`) for morphisms of adic spaces locally of finite
-presentation. Unlike `LocallyOfFiniteType.of_comp`, cancelling `LocallyOfFinitePresentation` from
-`f ≫ g` assumes `g` is locally of finite type so target charts on `Z` refine over `Y` and lift
-both `IsHuberStandard` and algebraic finite type for discrete right-cancellation.
+Proves `LocallyOfFinitePresentation.of_comp` (Huber 1996, Proposition 1.6.7(iii); Stacks Project,
+Tag 02FV), `LocallyOfFinitePresentation.restrict`, and source open-cover descent.
 
 ## Main results
 
-* `TauCeti.AdicSpace.LocallyOfFinitePresentation.of_comp`: if `f ≫ g` is locally of finite
-  presentation and `g` is locally of finite type, then `f` is locally of finite presentation.
-* `TauCeti.AdicSpace.LocallyOfFinitePresentation.restrict`: if `g ≫ iV = iU ≫ f` with `iU` and
-  `iV` open immersions and `f` locally of finite presentation, then `g` is locally of finite
-  presentation.
-* `TauCeti.AdicSpace.locallyOfFinitePresentation_iff_of_iSup_eq_top_source`: open-cover descent on
-  the source for `LocallyOfFinitePresentation`.
+* `TauCeti.AdicSpace.LocallyOfFinitePresentation.of_comp`, `.restrict`
+* `TauCeti.AdicSpace.locallyOfFinitePresentation_iff_of_iSup_eq_top_source`
 
 ## References
 
-* R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
-  Mathematics E30 (1996), Proposition 1.6.7(iii).
+* R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces* (1996),
+  Proposition 1.6.7(iii).
 * The Stacks Project, [Tag 02FV](https://stacks.math.columbia.edu/tag/02FV).
 -/
 
@@ -50,9 +41,7 @@ universe u
 variable {X Y Z : AdicSpace.{u}}
 
 /-- **Right-cancellation of `LocallyOfFinitePresentation` along `LocallyOfFiniteType`**
-(Huber 1996, Proposition 1.6.7(iii); Stacks Project, Tag 02FV): if `f ≫ g` is locally of finite
-presentation and `g : Y ⟶ Z` is locally of finite type, then `f : X ⟶ Y` is locally of finite
-presentation. -/
+(Huber 1996, Proposition 1.6.7(iii); Stacks Project, Tag 02FV). -/
 theorem LocallyOfFinitePresentation.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     (hfg : LocallyOfFinitePresentation (f ≫ g)) (hg : LocallyOfFiniteType g) :
     LocallyOfFinitePresentation f := (locallyOfFinitePresentation_iff f).mpr fun x ↦ by
@@ -67,18 +56,16 @@ theorem LocallyOfFinitePresentation.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     CZ.pairOfDefinition CZ.le_plus CZ.isSheaf CZ.hom TA sA hTA)
   have : IsHuberStandard CY.Ring :=
     .of_isTopologicallyFiniteType hψ₀_tft.isTopologicallyFiniteType_toRingHom
-  obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ₀⟩ :=
-    exists_rationalLocalization_lift_sq CZ CY CX₀ ψ₀ χ hb₀ hc₀₀
-      ((CZ.pairComap_comp_rationalLocalizationHom_comp_hom CY ψ).trans hsq_g) hsq_fg
+  obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ₀⟩ := exists_rationalLocalization_lift_sq CZ CY CX₀
+    ψ₀ χ hb₀ hc₀₀ ((CZ.pairComap_comp_rationalLocalizationHom_comp_hom CY ψ).trans hsq_g) hsq_fg
   obtain ⟨hφ_tft, hφ_fp⟩ :=
     isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization
       hψ₀_tft hχ hχ_fp hφψ₀
   exact (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mpr
     ⟨CY, CX₀.rationalLocalization TC sC hTC, inferInstance, φ, hφ_tft, hφ_fp, c₁, hc₁, hsq_f⟩
 
-/-- **Restriction of `LocallyOfFinitePresentation` along open immersions**: given a commuting
-square `g ≫ iV = iU ≫ f` of adic spaces with `iU` and `iV` open immersions and `f` locally of
-finite presentation, the restricted morphism `g : U ⟶ V` is locally of finite presentation. -/
+/-- **Restriction of `LocallyOfFinitePresentation` along open immersions**: if `g ≫ iV = iU ≫ f`
+with `iU`, `iV` open immersions and `f` locally of finite presentation, then so is `g`. -/
 theorem LocallyOfFinitePresentation.restrict {U V : AdicSpace.{u}} {iU : U ⟶ X} {iV : V ⟶ Y}
     {f : X ⟶ Y} {g : U ⟶ V} [PreAdicSpace.IsOpenImmersion iU.hom]
     [PreAdicSpace.IsOpenImmersion iV.hom] (hcomm : g ≫ iV = iU ≫ f)
@@ -88,10 +75,7 @@ theorem LocallyOfFinitePresentation.restrict {U V : AdicSpace.{u}} {iU : U ⟶ X
       ((IsLocallyHuberStandard.of_locallyOfFinitePresentation hf).of_isOpenImmersion iU)).comp hf)
     (LocallyOfFiniteType.of_isOpenImmersion iV)
 
-/-- **Open-cover descent on the source for `LocallyOfFinitePresentation`**: a morphism
-`f : X ⟶ Y` of adic spaces is locally of finite presentation if and only if its restriction
-`X.ofRestrict (U i) ≫ f` to each member of an open cover `U` of `X` is locally of finite
-presentation. -/
+/-- **Open-cover descent on the source for `LocallyOfFinitePresentation`**. -/
 theorem locallyOfFinitePresentation_iff_of_iSup_eq_top_source {f : X ⟶ Y} {ι : Type*}
     (U : ι → Opens X.obj) (hU : iSup U = ⊤) :
     LocallyOfFinitePresentation f ↔ ∀ i, LocallyOfFinitePresentation (X.ofRestrict (U i) ≫ f) := by
