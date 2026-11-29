@@ -64,15 +64,18 @@ algebras. -/
 @[simp]
 lemma sectionsPresheafIso_hom_app (X : Scheme.{u}) (A : CommMon X.Modules) :
     (sectionsPresheafIso X).hom.app A =
-      X.affineAlgebraSheafEquiv.unitIso.inv.app ((sectionsSheafFunctor X).obj A) :=
-  (rfl)
+      X.affineAlgebraSheafEquiv.unitIso.inv.app ((sectionsSheafFunctor X).obj A) := by
+  simp only [sectionsPresheafIso, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Iso.symm_hom, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app]
+  exact Category.comp_id _
 
 /-- The inverse comparison is the unit of affine restriction on sheaves of algebras. -/
 @[simp]
 lemma sectionsPresheafIso_inv_app (X : Scheme.{u}) (A : CommMon X.Modules) :
     (sectionsPresheafIso X).inv.app A =
-      X.affineAlgebraSheafEquiv.unitIso.hom.app ((sectionsSheafFunctor X).obj A) :=
-  (rfl)
+      X.affineAlgebraSheafEquiv.unitIso.hom.app ((sectionsSheafFunctor X).obj A) := by
+  simp only [sectionsPresheafIso, Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerLeft_inv,
+    Iso.symm_inv, Functor.whiskerLeft_app, Functor.rightUnitor_inv_app, Category.id_comp]
 
 end
 

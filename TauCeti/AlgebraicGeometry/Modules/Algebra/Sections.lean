@@ -490,16 +490,27 @@ lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_obj_right_obj (A : Comm
 @[simp]
 lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_obj_hom_hom (A : CommMon X.Modules) :
     (X.sectionsSheafFunctor.obj A).hom.hom ≫
-        eqToHom A.sectionsSheafFunctor_obj_right_obj = A.toSectionsPresheaf :=
-  (rfl)
+        eqToHom A.sectionsSheafFunctor_obj_right_obj = A.toSectionsPresheaf := by
+  have h : eqToHom A.sectionsSheafFunctor_obj_right_obj = 𝟙 A.sectionsPresheaf :=
+    eqToHom_refl _ _
+  exact (congrArg (A.toSectionsPresheaf ≫ ·) h).trans (Category.comp_id _)
 
 /-- On the underlying presheaves, the section sheaf functor applies the given map to sections. -/
 @[simp]
 lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_map_right_hom
     {A B : CommMon X.Modules} (f : A ⟶ B) :
     (X.sectionsSheafFunctor.map f).right.hom ≫ eqToHom B.sectionsSheafFunctor_obj_right_obj =
-      eqToHom A.sectionsSheafFunctor_obj_right_obj ≫ CommMon.sectionsPresheafMap f :=
-  (rfl)
+      eqToHom A.sectionsSheafFunctor_obj_right_obj ≫ CommMon.sectionsPresheafMap f := by
+  have hA : eqToHom A.sectionsSheafFunctor_obj_right_obj = 𝟙 A.sectionsPresheaf :=
+    eqToHom_refl _ _
+  have hB : eqToHom B.sectionsSheafFunctor_obj_right_obj = 𝟙 B.sectionsPresheaf :=
+    eqToHom_refl _ _
+  let g := CommMon.sectionsPresheafMap f
+  have hRight : g ≫ eqToHom B.sectionsSheafFunctor_obj_right_obj = g :=
+    (congrArg (g ≫ ·) hB).trans (Category.comp_id g)
+  have hLeft : eqToHom A.sectionsSheafFunctor_obj_right_obj ≫ g = g :=
+    (congrArg (· ≫ g) hA).trans (Category.id_comp g)
+  exact hRight.trans hLeft.symm
 
 /-- Two morphisms into the presheaf of section rings of a commutative `𝒪ₓ`-algebra agree as soon
 as they agree on affine opens. -/
