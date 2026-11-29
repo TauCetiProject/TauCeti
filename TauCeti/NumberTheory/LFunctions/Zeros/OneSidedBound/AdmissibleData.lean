@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AuxiliaryPrimes
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level
@@ -20,18 +17,22 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LogarithmicWindow
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
+import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
 
 /-!
 # Admissible data for the signed prime sum
 
 At a large integer cutoff, choose the tower and sparse place labels along with the two
-auxiliary primes and the level prime. The level window uses the weights of the very same
-sparse set and the product of the chosen auxiliary primes. Its integral norm witness lives
+auxiliary primes and the level prime. The lower endpoint `ThetaLift.logLevelMin` uses the
+weights of the same sparse set and the product of the chosen auxiliary primes. The supply lemma
+`Parameters.eventually_exists_prime_log_mem_Icc_modEq_one` gives the narrower window used
+in `Parameters.eventually_exists_admissible_data`. Its integral norm witness lives
 in that tower's CM field, while the auxiliary norm witness lives in the quadratic base.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1).
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
@@ -151,7 +152,8 @@ private theorem eventually_rootDiscr_mem_Icc_cutoff (P : Parameters) {ε : ℝ} 
   simpa only [mul_comm] using hle.trans hb
 
 /-- Construct both auxiliary primes and the level prime on the same tower, for the sparse
-labels and cutoffs already chosen. -/
+labels and cutoffs already chosen. The level prime lies in both the window of width
+`(x : ℝ) ^ (ε / 6)` and the window of width `√(log b)`, with the same lower endpoint. -/
 private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ x : ℕ in atTop, ∀ (s m x₁ b : ℕ) (B : Finset (ZMod (P.q₁ s))ˣ),
       P.q₁ s ≤ x ^ 12 → P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → x ≤ x₁ →
@@ -163,10 +165,20 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
         p₀ ∈ Icc (b ^ 10) (b ^ 11) ∧ p₁ ∈ Icc (b ^ 10) (b ^ 11) ∧
         πM * ringOfIntegersComplexConj P.baseField πM = (p₀ : 𝓞 P.baseField) * p₁ ∧
         πN * ringOfIntegersComplexConj (P.hostField s) πN = N ∧
-        let U := ThetaLift.logLevelMin m
-          (𝔼 v : (ZMod (P.q₁ s))ˣ, log (if v ∈ B then b else x * b / x₁ : ℕ))
-          ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b)
-        log (N : ℝ) ∈ Icc U (U + √(log b)) := by
+        log (N : ℝ) ∈ Icc
+          (ThetaLift.logLevelMin m
+            (𝔼 v : (ZMod (P.q₁ s))ˣ, log (if v ∈ B then b else x * b / x₁ : ℕ))
+            ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b))
+          (ThetaLift.logLevelMin m
+            (𝔼 v : (ZMod (P.q₁ s))ˣ, log (if v ∈ B then b else x * b / x₁ : ℕ))
+            ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b) + √(log b)) ∧
+        log (N : ℝ) ∈ Icc
+          (ThetaLift.logLevelMin m
+            (𝔼 v : (ZMod (P.q₁ s))ˣ, log (if v ∈ B then b else x * b / x₁ : ℕ))
+            ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b))
+          (ThetaLift.logLevelMin m
+            (𝔼 v : (ZMod (P.q₁ s))ˣ, log (if v ∈ B then b else x * b / x₁ : ℕ))
+            ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b) + (x : ℝ) ^ (ε / 6)) := by
   obtain ⟨A, hA⟩ := exists_nat_ge ((66 : ℝ) * P.q₀ * P.d / (ε / 6))
   have hA' : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A := by
     simpa only [mul_comm (ε / 6)] using (div_le_iff₀ (by positivity : 0 < ε / 6)).mp hA
@@ -200,14 +212,20 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
     (hbπ.trans hb) (hdisc s b hq₁ hb) (hcast hpI) (hcast hqI)
   obtain ⟨hU', hw, _⟩ := hwidth s m (log b) _ hq₂ (by omega) hm' hlo hhi hU.1 hU.2
   have h₄Q := h₄.trans ((dvd_mul_right (P.q₁ s) P.d).trans hQ)
-  obtain ⟨N, hN, hNQ, hNI, w, hwN⟩ := ThetaLift.exists_prime_log_mem_Icc_mul_complexConj_eq
-    (P.isPrimitiveRoot_hostRoot s) (P.q₁_pos s) h₄ h₄Q hU' hw fun U hU ↦
-      hwin₁ s hq₂ U ⟨(zero_le_one.trans hW).trans hU.1, hU.2⟩
-  exact ⟨p, q, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hwN, hNI⟩
+  have hstart : _ ∈ Icc 0 (W ^ (A + 7)) := ⟨(zero_le_one.trans hW).trans hU'.1, hU'.2⟩
+  obtain ⟨N, hN, hNQ, hNI⟩ := hwin₁ s hq₂ _ hstart
+  have hN₄ : N % 4 = 1 := hNQ.of_dvd h₄Q
+  obtain ⟨a, ha⟩ := h₄
+  have hfour : IsPrimitiveRoot (P.hostRoot s ^ a) 4 :=
+    (P.isPrimitiveRoot_hostRoot s).pow (P.q₁_pos s) (by simpa only [Nat.mul_comm] using ha)
+  obtain ⟨w, hwN⟩ := hN.exists_mul_ringOfIntegersComplexConj_eq (by lia) hfour
+  have hNI' := Icc_subset_Icc le_rfl (add_le_add_right hw _) hNI
+  exact ⟨p, q, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hwN, hNI', hNI⟩
 
 /-- At every sufficiently large cutoff, admissible data exist with the prescribed rounded
 scales and the least dyadic and ternary ranks. The choices give the logarithmic control at
-both cutoffs needed to turn the main inequality into a one-sided prime-sum bound. -/
+both cutoffs and place `log (D.N : ℝ)` in the window of width `(x : ℝ) ^ (ε / 6)`
+starting at `ThetaLift.logLevelMin` (ShortGRH roadmap, §3.7). -/
 theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥0) {ε : ℝ}
     (hε : 0 < ε) (hε' : ε < 1 / 100) :
     ∀ᶠ x : ℕ in atTop, ∃ D : AdmissibleData P vacuumBound x,
@@ -216,7 +234,15 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
       IsLeast {m : ℕ | (∃ i : ℕ, m = 2 ^ i) ∧ √(x : ℝ) ≤ m} (2 ^ D.e) ∧
       IsLeast {r : ℕ | (∃ i : ℕ, r = 3 ^ i) ∧ x ^ 5 ≤ r} (3 ^ D.e') ∧
       (x : ℝ) ^ (ε / 6) - 1 ≤ log D.x₁ ∧
-      (x : ℝ) ^ ε ≤ log D.b ∧ log D.b ≤ (x : ℝ) ^ ε + 1 := by
+      (x : ℝ) ^ ε ≤ log D.b ∧ log D.b ≤ (x : ℝ) ^ ε + 1 ∧
+      log (D.N : ℝ) ∈ Icc
+        (ThetaLift.logLevelMin (2 ^ D.e)
+          (𝔼 v : (ZMod (P.q₁ (22 * D.e)))ˣ, log (if v ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ))
+          ((D.p₀ : ℝ) * D.p₁) (rootDiscr (P.hostField (22 * D.e))) (log D.b))
+        (ThetaLift.logLevelMin (2 ^ D.e)
+          (𝔼 v : (ZMod (P.q₁ (22 * D.e)))ˣ, log (if v ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ))
+          ((D.p₀ : ℝ) * D.p₁) (rootDiscr (P.hostField (22 * D.e))) (log D.b) +
+            (x : ℝ) ^ (ε / 6)) := by
   have hscales := P.eventually_exists_admissible_sparse_labels
     (10 ^ 12 * P.constantBound vacuumBound) hε hε'
   filter_upwards [hscales, P.eventually_exists_admissible_levels hε,
@@ -226,7 +252,7 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
   have hm₂ : 2 ≤ (2 : ℕ) ^ e := by simpa using pow_le_pow_right₀ (by decide : 1 ≤ (2 : ℕ)) he
   have hm'' : ((2 ^ e : ℕ) : ℝ) ≤ 2 * √(x : ℝ) := by simpa using hm'.le
   have hxx₁' := (Nat.le_self_pow (by decide : (10 ^ 6 : ℕ) ≠ 0) x).trans hxx₁
-  obtain ⟨p₀, p₁, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hw, hNI⟩ :=
+  obtain ⟨p₀, p₁, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hw, hNI, hNI_narrow⟩ :=
     hx (22 * e) (2 ^ e) x₁ b B hq₁ hq₂ hxx₁' hm₂ hm'' hb.1.2.le hlogb'
   exact ⟨{
     x₁ := x₁, b := b, e := e, e' := e', bPlaces := B, p₀ := p₀, p₁ := p₁, N := N,
@@ -237,7 +263,7 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
     bPlaces_class := hclass, towerDeg_le := hcard, p₀_ne_p₁ := hpq, prime_p₀ := hp, prime_p₁ := hq,
     prime_N := hN, p₀_modEq := hpQ, p₁_modEq := hqQ, N_modEq := hNQ, p₀_mem := hpI, p₁_mem := hqI,
     πM_mul_conj := hz, πN_mul_conj := hw, log_N_mem := hNI },
-    hx₁, hb, hm, hr, hlogx₁, hlogb, hlogb'⟩
+    hx₁, hb, hm, hr, hlogx₁, hlogb, hlogb', hNI_narrow⟩
 
 end Parameters
 end TauCeti.OneSidedBound
