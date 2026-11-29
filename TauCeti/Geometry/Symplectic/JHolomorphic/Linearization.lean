@@ -226,7 +226,7 @@ theorem _root_.Filter.EventuallyEq.normalizedCauchyRiemannLinearization_eq
 
 /-- The normalized linearization varies continuously at a point where the map, the
 structure near its image, and the direction have continuous first derivatives. -/
-theorem continuousAt_normalizedCauchyRiemannLinearization
+theorem _root_.ContDiffAt.continuousAt_normalizedCauchyRiemannLinearization
     {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ : U → V} {x : U}
     (hu : ContDiffAt ℝ 1 u x) (hξ : ContDiffAt ℝ 1 ξ x)
     (hJ : ContDiffAt ℝ 1 J (u x)) :
