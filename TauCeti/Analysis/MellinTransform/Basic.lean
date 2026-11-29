@@ -54,7 +54,7 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 * `TauCeti.integrableOn_Ioc_cpow_smul_cpow_smul`, `TauCeti.integral_Ioc_cpow_smul_cpow_smul`: for
   `0 < Re (z + w)`, `∫₀¹ t^{z-1} t^w c dt = c / (z + w)`, with absolute convergence.
 * `TauCeti.integrableOn_Ioc_pow_smul`, `TauCeti.integrableOn_Ioc_pow_smul_cpow_smul`: on `(0, 1]`,
-  `t ^ m f(t)` is integrable for `f` locally integrable on `[0, ∞)`, and so is
+  `t ^ m f(t)` is integrable for `f` integrable on `(0, 1]`, and so is
   `t ^ m t ^ (-k-α) c` for `k + α < m + 1`.
 * `TauCeti.continuousOn_sum_cpow_smul`, `TauCeti.locallyIntegrableOn_sum_cpow_smul`,
   `TauCeti.locallyIntegrableOn_cpow_smul`: finite power sums `∑_{k<n} t^{w_k} c_k` are continuous
@@ -240,11 +240,10 @@ theorem integral_Ioc_cpow_smul_cpow_smul [CompleteSpace E] {z w : ℂ}
   simp_rw [← smul_assoc]
   rw [integral_smul_const, h, one_div]
 
-/-- Near `0`, `t ^ m f(t)` is integrable on `(0, 1]`. -/
-theorem integrableOn_Ioc_pow_smul {f : ℝ → E} (hf : LocallyIntegrableOn f (Ici 0)) (m : ℕ) :
+/-- If `f` is integrable on `(0, 1]`, then so is `t ^ m f(t)`. -/
+theorem integrableOn_Ioc_pow_smul {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 1)) (m : ℕ) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1) := by
-  refine ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
-    Ioc_subset_Icc_self).bdd_smul 1
+  refine hf.bdd_smul 1
     (by fun_prop : Continuous fun t : ℝ ↦ (t : ℂ) ^ m).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
   rw [norm_pow, norm_real, Real.norm_of_nonneg ht.1.le]

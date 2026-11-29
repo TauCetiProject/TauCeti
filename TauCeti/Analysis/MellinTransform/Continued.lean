@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.Asymptotics.AsymptoticExpansion
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.Normed.Field.PartialFraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -73,8 +74,6 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
   (DLMF 2.6.29). `TauCeti.tendsto_mellinContAtTop_add_inv_smul_of_integrableOn`: the same limit
   within a closed half-plane `σ ≤ Re z` containing `β_j`, when `t ^ (σ - 1) f(t)` is integrable
   on `(0, 1]`.
-* `TauCeti.continuousAt_sum_sub_inv_smul`: a finite sum of principal parts `(z - β_k)⁻¹ • b_k` is
-  continuous away from its poles.
 * `TauCeti.add_re_pos_of_mellinConvergent`, `TauCeti.re_lt_of_mellinConvergent`: a nonzero
   coefficient bounds the strip of absolute convergence.
 * `TauCeti.mellinContAtZero_spec`, `TauCeti.mellinContAtTop_spec`: these properties assembled
@@ -83,6 +82,9 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
   with the split point `1` moved to any `R > 0`.
 * `TauCeti.mellinContAtZero_comp_mul_left`, `TauCeti.mellinContAtTop_comp_mul_left`: rescaling the
   variable by `x > 0` multiplies the continuation by `x^{-z}`.
+* `TauCeti.integrableOn_Ioc_pow_smul_sub_sum`, `TauCeti.integral_Ioc_pow_smul_sub_sum`: on
+  `(0, 1]`, `t ^ m` times the remainder after `j` terms, `j + α < m + 2`, is integrable when
+  `t ^ m f(t)` is, and its integral subtracts the principal parts `a_k / (m + 1 - k - α)`.
 * `TauCeti.mellinContAtTop_succ_natCast_add_one`,
   `TauCeti.mellinContAtTop_natCast_add_one_eq_integral`: for an expansion in the powers
   `t^{-k-α}`, `0 < α < 1`, the continuation at `s + 1 ≤ n` ignores the term `k = n`, and the one
@@ -416,15 +418,6 @@ theorem mellinContAtTop_def (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (
         ∑ k ∈ Finset.range n, (z - β k)⁻¹ • b k :=
   (rfl)
 
-/-- A finite sum of principal parts `(z - β_k)⁻¹ • b_k` is continuous at every point that is none
-of its poles `β_k`. -/
-theorem continuousAt_sum_sub_inv_smul {ι : Type*} (s : Finset ι) (β : ι → ℂ) (b : ι → E)
-    {z₀ : ℂ} (h : ∀ k ∈ s, β k ≠ z₀) :
-    ContinuousAt (fun z ↦ ∑ k ∈ s, (z - β k)⁻¹ • b k) z₀ :=
-  tendsto_finsetSum _ fun k hk ↦ ContinuousAt.tendsto <|
-    ((continuousAt_id.sub continuousAt_const).inv₀ (sub_ne_zero.mpr (h k hk).symm)).smul
-      continuousAt_const
-
 section AtTop
 
 variable {f : ℝ → E} {b : ℕ → E} {β : ℕ → ℂ} {n : ℕ} {z : ℂ}
@@ -559,7 +552,7 @@ theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf : LocallyIntegr
   have h : ContinuousWithinAt (fun z ↦ mellinContAtTop f b β n z + (z - β j)⁻¹ • b j)
       {z | σ ≤ z.re} (β j) :=
     ((h₀.add h₁.continuousWithinAt).sub
-      (continuousAt_sum_sub_inv_smul ((Finset.range n).erase j) β b fun k hk ↦
+      (((Finset.range n).erase j).continuousAt_sum_sub_inv_smul β b fun k hk ↦
         hβ k (Finset.mem_range.mp (Finset.mem_of_mem_erase hk))
           (Finset.ne_of_mem_erase hk)).continuousWithinAt).congr
       (fun z _ ↦ hsplit z) (hsplit _)
@@ -718,17 +711,39 @@ section PowerExpansion
 
 variable {α : ℝ} {f : ℝ → E} {a : ℕ → E}
 
-/-- Near `0`, `t ^ m` times the remainder after `j` terms, `j + α < m + 2`, is integrable on
-`(0, 1]`. -/
-theorem integrableOn_Ioc_pow_smul_sub_sum
-    (hf : LocallyIntegrableOn f (Ici 0)) {m j : ℕ} (hj : (j : ℝ) + α < m + 2) :
+/-- Near `0`, if `t ^ m f(t)` is integrable on `(0, 1]`, then so is `t ^ m` times the remainder
+after `j` terms, `j + α < m + 2`. -/
+theorem integrableOn_Ioc_pow_smul_sub_sum {m : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1)) {j : ℕ}
+    (hj : (j : ℝ) + α < m + 2) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m •
       (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioc 0 1) := by
   simp_rw [smul_sub, Finset.smul_sum]
-  refine (integrableOn_Ioc_pow_smul hf m).sub (integrable_finsetSum _ fun k hk ↦
-    integrableOn_Ioc_pow_smul_cpow_smul ?_ (a k))
+  refine h₀.sub (integrable_finsetSum _ fun k hk ↦ integrableOn_Ioc_pow_smul_cpow_smul ?_ (a k))
   have hk : (k : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.mp hk
   linarith
+
+/-- Near `0`, integrating `t ^ m` times the remainder after `j` terms, `j + α < m + 2`, over
+`(0, 1]` subtracts from `∫₀¹ tᵐ f(t) dt` the principal parts `a_k / (m + 1 - k - α)`, `k < j`. -/
+theorem integral_Ioc_pow_smul_sub_sum [CompleteSpace E] {m : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1)) {j : ℕ}
+    (hj : (j : ℝ) + α < m + 2) :
+    ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ m •
+        (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =
+      (∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ m • f t) -
+        ∑ k ∈ Finset.range j, ((m : ℂ) + 1 - ((k : ℂ) + α))⁻¹ • a k := by
+  have hk {k : ℕ} (hk : k ∈ Finset.range j) : (k : ℝ) + α < m + 1 := by
+    have hk : (k : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.mp hk
+    linarith
+  have hint (k : ℕ) (hk' : k ∈ Finset.range j) :=
+    integrableOn_Ioc_pow_smul_cpow_smul (hk hk') (a k)
+  simp_rw [smul_sub (_ : ℂ) (f _), Finset.smul_sum]
+  rw [integral_sub h₀ (integrable_finsetSum _ hint), integral_finsetSum _ hint]
+  refine congrArg _ (Finset.sum_congr rfl fun k hk' ↦ ?_)
+  -- each subtracted term integrates to its principal part
+  have h := integral_Ioc_cpow_smul_cpow_smul (z := (m : ℂ) + 1) (w := -((k : ℂ) + α))
+    (by simp only [add_re, neg_re, natCast_re, ofReal_re, one_re]; linarith [hk hk']) (a k)
+  simpa only [add_sub_cancel_right, cpow_natCast, ← sub_eq_add_neg] using h
 
 /-- At `+∞`, `t ^ (w - 1)` times the remainder after `j ≥ Re w` terms is integrable on
 `(1, ∞)`. -/
@@ -754,7 +769,9 @@ theorem integrableOn_pow_smul_sub_sum_succ (hα₀ : 0 < α) (hα₁ : α < 1)
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n •
       (f t - ∑ k ∈ Finset.range (n + 1), (t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioi 0) := by
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
-  refine (integrableOn_Ioc_pow_smul_sub_sum hf (by push_cast; linarith)).union ?_
+  refine (integrableOn_Ioc_pow_smul_sub_sum (integrableOn_Ioc_pow_smul
+    ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+      Ioc_subset_Icc_self) n) (by push_cast; linarith)).union ?_
   simpa only [add_sub_cancel_right, cpow_natCast] using
     integrableOn_Ioi_cpow_smul_sub_sum hα₀ hf hn (w := (n : ℂ) + 1) (by simp)
 
@@ -807,21 +824,9 @@ theorem mellinContAtTop_natCast_add_one_eq_integral [CompleteSpace E] (hα₀ : 
     mellinContAtTop_def]
   simp only [add_sub_cancel_right, cpow_natCast]
   -- on `(0, 1]` the subtracted terms integrate to the principal parts
-  have hterm (k : ℕ) (hk : k ∈ Finset.range (n + 1)) :
-      ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ n • ((t : ℂ) ^ (-((k : ℂ) + α)) • a k) =
-        ((n : ℂ) + 1 - ((k : ℂ) + α))⁻¹ • a k := by
-    have hk' : (k : ℝ) ≤ n := by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have h := integral_Ioc_cpow_smul_cpow_smul (z := (n : ℂ) + 1) (w := -((k : ℂ) + α))
-      (by simp only [add_re, neg_re, natCast_re, ofReal_re, one_re]; linarith) (a k)
-    simpa only [add_sub_cancel_right, cpow_natCast, ← sub_eq_add_neg] using h
-  have hint (k : ℕ) (hk : k ∈ Finset.range (n + 1)) :
-      IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • ((t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioc 0 1) := by
-    have hk' : (k : ℝ) ≤ n := by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    exact integrableOn_Ioc_pow_smul_cpow_smul (by linarith) (a k)
-  rw [← Finset.sum_congr rfl hterm]
-  simp_rw [smul_sub (_ : ℂ) (f _), Finset.smul_sum]
-  rw [integral_sub (integrableOn_Ioc_pow_smul hf n) (integrable_finsetSum _ hint),
-    integral_finsetSum _ hint]
+  rw [integral_Ioc_pow_smul_sub_sum (integrableOn_Ioc_pow_smul
+    ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+      Ioc_subset_Icc_self) n) (by push_cast; linarith)]
   abel
 
 /-- At `n + 1`, the continued Mellin transform through `n + 1` terms of an expansion with
@@ -830,8 +835,10 @@ pole is at `n + 1`, drops out of the defining formula. This is an identity of th
 in that formula, which needs no hypothesis at `+∞`; when the integral over `(1, ∞)` does not
 converge, both sides carry its junk value `0`. When `f` is moreover locally integrable on
 `(0, ∞)` and satisfies the remainder bound `f_{n+1}(t) = O(t^{-n-2})`, it converges absolutely,
-and the left side is then the finite part of DLMF 2.6.29 at `n + 1`
-(`TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`); see
+and the left side is then the limit of `𝓜f(w) + a_n / (w - n - 1)` as `w → n + 1` within the
+closed half-plane `Re w ≥ n + 1`, where the integrability of `tⁿ f(t)` on `(0, 1]` makes the
+integral over `(0, 1]` converge (`TauCeti.tendsto_mellinContAtTop_add_inv_smul_of_integrableOn`
+with `σ = n + 1`). For complete `E` this is the finite part of DLMF 2.6.29 at `n + 1`; see
 `TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add_of_lt` for every candidate pole. -/
 theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E] {n : ℕ}
     (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1)) :
@@ -840,24 +847,12 @@ theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E] {n : �
         (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) +
       ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ n •
         (f t - ∑ k ∈ Finset.range (n + 1), (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) := by
-  have hk' {k : ℕ} (hk : k ∈ Finset.range n) : (k : ℝ) < n := by
-    exact_mod_cast Finset.mem_range.mp hk
   -- on `(0, 1]` the subtracted terms `k < n` integrate to the principal parts
-  have hterm (k : ℕ) (hk : k ∈ Finset.range n) :
-      ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ n • ((t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =
-        ((n : ℂ) + 1 - ((k : ℂ) + 1))⁻¹ • a k := by
-    have h := integral_Ioc_cpow_smul_cpow_smul (z := (n : ℂ) + 1) (w := -((k : ℂ) + 1))
-      (by simp only [add_re, neg_re, natCast_re, one_re]; linarith [hk' hk]) (a k)
-    simpa only [add_sub_cancel_right, cpow_natCast, ← sub_eq_add_neg] using h
-  have hint (k : ℕ) (hk : k ∈ Finset.range n) :
-      IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • ((t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) (Ioc 0 1) := by
-    simpa only [ofReal_one] using
-      integrableOn_Ioc_pow_smul_cpow_smul (α := 1) (m := n) (by linarith [hk' hk]) (a k)
+  have h := integral_Ioc_pow_smul_sub_sum (α := 1) (a := a) h₀ (j := n) (by linarith)
+  simp only [ofReal_one] at h
   rw [mellinContAtTop_def, Finset.sum_range_succ (fun k ↦ ((n : ℂ) + 1 - ((k : ℂ) + 1))⁻¹ • a k),
-    sub_self, inv_zero, zero_smul, add_zero, ← Finset.sum_congr rfl hterm]
+    sub_self, inv_zero, zero_smul, add_zero, h]
   simp only [add_sub_cancel_right, cpow_natCast]
-  simp_rw [smul_sub (_ : ℂ) (f _), Finset.smul_sum]
-  rw [integral_sub h₀ (integrable_finsetSum _ hint), integral_finsetSum _ hint]
   abel
 
 /-- **The finite parts at the candidate poles `s + 1`, evaluated** (DLMF 2.6.29). Let `f` be
@@ -889,7 +884,9 @@ theorem mellinContAtTop_natCast_add_one_eq_integral_add_of_lt [CompleteSpace E]
       simp only [ofReal_one] at h hm
       rw [h]
       exact ih hm hsm
-    · exact mellinContAtTop_natCast_add_one_eq_integral_add (integrableOn_Ioc_pow_smul hf _)
+    · exact mellinContAtTop_natCast_add_one_eq_integral_add (integrableOn_Ioc_pow_smul
+        ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+          Ioc_subset_Icc_self) _)
 
 /-- **The finite parts at the candidate poles `s + 1`** (DLMF 2.6.29). Let `f` be locally
 integrable on `[0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`, the
@@ -912,7 +909,8 @@ theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (hf : LocallyIntegr
     (σ := 1) ?_ hs (by simp only [add_re, natCast_re, one_re]; linarith [s.cast_nonneg (α := ℝ)])
     (by simp only [add_re, natCast_re, one_re]; exact_mod_cast Nat.add_lt_add_right hs 1)
     fun k _ hk h ↦ hk (by exact_mod_cast add_right_cancel h)
-  simpa only [ofReal_one, sub_self, cpow_zero, pow_zero] using integrableOn_Ioc_pow_smul hf 0
+  simpa only [ofReal_one, sub_self, cpow_zero, one_smul] using
+    (hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
 
 end PowerExpansion
 

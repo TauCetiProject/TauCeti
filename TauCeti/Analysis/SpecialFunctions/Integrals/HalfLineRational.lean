@@ -265,20 +265,20 @@ namespace Complex
 /-- For `c > 0` and `z` in the slit plane, `t ↦ t⁻¹ (t + z)⁻¹` is integrable on `(c, ∞)`. -/
 theorem integrableOn_Ioi_inv_mul_inv_add {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : z ∈ slitPlane) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ)⁻¹ * ((t : ℂ) + z)⁻¹) (Ioi c) := by
-  obtain ⟨b, hb, hbz⟩ := TauCeti.exists_pos_mul_one_add_le_norm_ofReal_add hz
-  refine ((integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hc).const_mul b⁻¹).mono' ?_ ?_
+  obtain ⟨C, hC, hCz⟩ := TauCeti.exists_norm_inv_ofReal_add_le hz
+  refine ((integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hc).const_mul C).mono' ?_ ?_
   · exact (by fun_prop : Measurable fun t : ℝ ↦
       (t : ℂ)⁻¹ * ((t : ℂ) + z)⁻¹).aestronglyMeasurable
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : c < t)
     have ht0 : 0 < t := hc.trans ht
-    rw [norm_mul, norm_inv, norm_inv, norm_real, Real.norm_of_nonneg ht0.le,
+    rw [norm_mul, norm_inv, norm_real, Real.norm_of_nonneg ht0.le,
       show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg ht0.le, Real.rpow_natCast]
-    calc t⁻¹ * ‖(t : ℂ) + z‖⁻¹ ≤ t⁻¹ * (b * (1 + t))⁻¹ := by
+    calc t⁻¹ * ‖((t : ℂ) + z)⁻¹‖ ≤ t⁻¹ * (C * (1 + t)⁻¹) := by
           gcongr
-          exact hbz t ht0.le
-      _ = b⁻¹ * (t⁻¹ * (1 + t)⁻¹) := by rw [mul_inv]; ring
-      _ ≤ b⁻¹ * (t⁻¹ * t⁻¹) := by gcongr; linarith
-      _ = b⁻¹ * (t ^ 2)⁻¹ := by rw [sq, mul_inv]
+          exact hCz t ht0.le
+      _ = C * (t⁻¹ * (1 + t)⁻¹) := by ring
+      _ ≤ C * (t⁻¹ * t⁻¹) := by gcongr; linarith
+      _ = C * (t ^ 2)⁻¹ := by rw [sq, mul_inv]
 
 /-- **The Stieltjes transform of `t⁻¹` on `(c, ∞)`.** For `c > 0` and `z` in the slit plane,
 `∫_c^∞ t⁻¹ (t + z)⁻¹ dt = z⁻¹ (log (c + z) - log c)`, with the principal logarithm. -/
@@ -292,10 +292,10 @@ theorem integral_Ioi_inv_mul_inv_add {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : z �
       ((t : ℂ)⁻¹ * ((t : ℂ) + z)⁻¹) t := by
     intro t (ht : c ≤ t)
     have ht0 : 0 < t := hc.trans_le ht
-    have hid : HasDerivAt (fun t : ℝ ↦ (t : ℂ)) 1 t := by
-      simpa using (hasDerivAt_id' t).ofReal_comp
-    have h₁ := HasDerivAt.clog_real hid (ofReal_mem_slitPlane.mpr ht0)
-    have h₂ := HasDerivAt.clog_real (hid.add_const z) (hmem ht0.le)
+    have h₁ := HasDerivAt.clog_real (Complex.ofRealCLM.hasDerivAt (x := t))
+      (ofReal_mem_slitPlane.mpr ht0)
+    simp only [ofRealCLM_apply, ofReal_one] at h₁
+    have h₂ := HasDerivAt.clog_real (TauCeti.hasDerivAt_ofReal_add t z) (hmem ht0.le)
     have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht0.ne'
     have htz : (t : ℂ) + z ≠ 0 := slitPlane_ne_zero (hmem ht0.le)
     refine ((h₁.sub h₂).const_mul z⁻¹).congr_deriv ?_

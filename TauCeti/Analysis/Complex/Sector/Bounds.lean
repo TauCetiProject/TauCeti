@@ -23,7 +23,8 @@ real `t`, the norm of the translate `s + t` is bounded below by a fixed multiple
 constant `(1 - cos δ) / 2 = sin (δ / 2) ^ 2` for `t ≥ 0`
 (`Complex.mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`); for `0 < δ` and `t ≥ 0` this bounds the
 reciprocal, `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`
-(`Complex.norm_add_ofReal_inv_le_of_abs_arg_le`). For `z` in the sector
+(`Complex.norm_add_ofReal_inv_le_of_abs_arg_le`), using `0 < sin (δ / 2)`
+(`Complex.sin_half_pos_of_abs_arg_le`). For `z` in the sector
 `Re z ≤ c ‖z‖`, `c < 1`, around the negative real axis,
 `(1 - max c (-1)) / 2 * (t + ‖z‖) ≤ ‖t - z‖`, and in multiplicative form
 `(1 - max c (-1)) / 2 * (1 + ‖z‖ t) ≤ ‖1 - z t‖` (`Complex.mul_one_add_le_norm_one_sub_mul`).
@@ -229,6 +230,12 @@ theorem sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ : �
       (cos_half_arg_mul_norm_add_le_norm_add_ofReal z t)
   · exact (mul_nonpos_of_nonneg_of_nonpos hsin hzt.le).trans (norm_nonneg _)
 
+/-- A closed sector `|arg z| ≤ π - δ` with `0 < δ` has `0 < sin (δ / 2)`: the sector forces
+`δ ≤ π`. -/
+theorem sin_half_pos_of_abs_arg_le {z : ℂ} {δ : ℝ} (hδ : 0 < δ) (hs : |z.arg| ≤ Real.pi - δ) :
+    0 < Real.sin (δ / 2) :=
+  Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [abs_nonneg z.arg, Real.pi_pos])
+
 /-- On the closed sector `|arg z| ≤ π - δ` with `0 < δ`, the reciprocal of every nonnegative real
 translate satisfies `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`. -/
 theorem norm_add_ofReal_inv_le_of_abs_arg_le {z : ℂ} {δ : ℝ} (hδ : 0 < δ)
@@ -240,8 +247,7 @@ theorem norm_add_ofReal_inv_le_of_abs_arg_le {z : ℂ} {δ : ℝ} (hδ : 0 < δ)
     have hz : z = 0 := norm_eq_zero.mp (by linarith [norm_nonneg z])
     have ht0 : t = 0 := by linarith [norm_nonneg z]
     simp [hz, ht0]
-  · exact inv_anti₀ (mul_pos (Real.sin_pos_of_pos_of_lt_pi (by linarith)
-      (by linarith [abs_nonneg z.arg, Real.pi_pos])) h)
+  · exact inv_anti₀ (mul_pos (sin_half_pos_of_abs_arg_le hδ hs) h)
       (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hs t)
 
 /-- A nonzero complex number with `|arg s| < π` lies in the slit plane. -/

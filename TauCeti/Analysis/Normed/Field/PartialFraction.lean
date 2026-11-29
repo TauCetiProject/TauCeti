@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 
 /-!
-# Locally uniform convergence of paired partial-fraction series
+# Partial-fraction sums: continuity and locally uniform convergence
+
+A finite sum of partial fractions `∑_{k ∈ s} (z - β_k)⁻¹ • b_k`, with coefficients in a normed
+space over a normed field, is continuous at every point that is none of its poles
+(`Finset.continuousAt_sum_sub_inv_smul`).
 
 A partial-fraction series whose poles come in pairs `± a i` can be summed pairwise. Over any
 normed field, the paired term `1 / (z - a) + 1 / (z + a) = 2 z / (z² - a²)` is `O(‖a‖⁻²)`
@@ -24,6 +28,8 @@ diverges.
 
 ## Main results
 
+* `Finset.continuousAt_sum_sub_inv_smul`: continuity of a finite partial-fraction sum away from
+  its poles.
 * `TauCeti.norm_one_div_sub_add_one_div_add_le`: the bound `4 R / ‖a‖²` on the paired term.
 * `TauCeti.hasSumUniformlyOn_one_div_sub_add_one_div_add`: uniform convergence on bounded sets
   of paired series with cofinitely nonzero, inverse-square summable poles.
@@ -98,3 +104,18 @@ theorem hasSumLocallyUniformly_one_div_sub_add_one_div_add (ha : ∀ᶠ i in cof
     hasSumUniformlyOn_one_div_sub_add_one_div_add ha hs Metric.isBounded_ball⟩
 
 end TauCeti
+
+namespace Finset
+
+variable {𝕜 E ι : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- A finite sum of partial fractions `(z - β_k)⁻¹ • b_k` is continuous at every point that is none
+of its poles `β_k`. -/
+theorem continuousAt_sum_sub_inv_smul (s : Finset ι) (β : ι → 𝕜) (b : ι → E) {z₀ : 𝕜}
+    (h : ∀ k ∈ s, β k ≠ z₀) :
+    ContinuousAt (fun z ↦ ∑ k ∈ s, (z - β k)⁻¹ • b k) z₀ :=
+  tendsto_finsetSum _ fun k hk ↦ ContinuousAt.tendsto <|
+    ((continuousAt_id.sub continuousAt_const).inv₀ (sub_ne_zero.mpr (h k hk).symm)).smul
+      continuousAt_const
+
+end Finset
