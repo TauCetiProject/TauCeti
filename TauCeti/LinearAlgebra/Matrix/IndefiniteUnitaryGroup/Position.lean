@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -127,12 +126,9 @@ theorem LowersFlag.sum_eq_of_linearIndependent {v : Matrix n (Fin (d + 1)) K} {Y
     (hσ' : LowersFlag v Y σ') : σ = σ' := by
   obtain ⟨N, -, hN, rfl⟩ := hσ
   obtain ⟨N', -, hN', rfl⟩ := hσ'
-  obtain ⟨T, hT⟩ := exists_mul_eq_one_of_linearIndependent_col hv
-  have hZ := submatrix_mul_submatrix_eq_one (Fin.castSucc_injective d) hT
-  have h_eq : N = N' := by
-    rw [← Matrix.one_mul N, ← Matrix.one_mul N', ← hZ, Matrix.mul_assoc, Matrix.mul_assoc, ← hN,
-      ← hN']
-  rw [h_eq]
+  have h_inj : Function.Injective (v.submatrix id Fin.castSucc).mulVec :=
+    mulVec_injective_iff.mpr (hv.comp Fin.castSucc (Fin.castSucc_injective d))
+  rw [mul_left_cancel_of_mulVec_injective h_inj (hN.symm.trans hN')]
 
 variable [StarRing K]
 
@@ -256,14 +252,16 @@ theorem exists_eq_mul_of_orthogonal (hP : IsUnitaryPosition J J' d v i₀) (hJ :
   have h_right : (v.submatrix id Fin.castSucc)ᴴ * J * (J⁻¹ * Zᴴ) = 1 := by
     rw [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hJu, ← conjTranspose_mul, hZ,
       conjTranspose_one]
-  have h_surj : Function.Surjective pairing := Function.RightInverse.surjective
-    (g := (J⁻¹ * Zᴴ).mulVec) fun x ↦ by rw [mulVecLin_apply, mulVec_mulVec, h_right, one_mulVec]
+  have h_surj : Function.Surjective pairing :=
+    mulVec_surjective_iff_exists_right_inverse.mpr ⟨J⁻¹ * Zᴴ, h_right⟩
   have h_eq : LinearMap.range combination = LinearMap.ker pairing := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-    · rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, mul_fromCols]
-      rw [submatrix_conjTranspose_mul_mul_eq_submatrix, hP.conjTranspose_mul_mul_eq_zero hJ,
-        submatrix_zero, Pi.zero_apply, Pi.zero_apply, hP.submatrix_conjTranspose_mul_mul_eq_zero,
-        fromCols_zero, mulVecLin_zero]
+    · have h_zero : (v.submatrix id Fin.castSucc)ᴴ * J * i₀ = 0 := by
+        simpa only [conjTranspose_submatrix, submatrix_id_id, hP.conjTranspose_mul_mul_eq_zero hJ,
+          submatrix_zero, Pi.zero_apply]
+          using submatrix_mul_mul_submatrix vᴴ J i₀ Fin.castSucc id
+      rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, mul_fromCols, h_zero,
+        hP.submatrix_conjTranspose_mul_mul_eq_zero, fromCols_zero, mulVecLin_zero]
     · have h_range : Module.finrank K (LinearMap.range combination) =
           Fintype.card m + (d + 1) := by
         simp [LinearMap.finrank_range_of_inj h_inj]
@@ -303,8 +301,8 @@ theorem trace_mul_eq_of_mul_submatrix_eq_zero (hP : IsUnitaryPosition J J' d v i
   calc (fromCols i₀ v * T * Y).trace = (T * (Y * fromCols i₀ v)).trace := by
         rw [Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc]
     _ = (toRows₁ T * i₀ * Y').trace := by
-        rw [h_blocks]
-        simp [trace, Fintype.sum_sum_type, Matrix.mul_apply, toRows₁_apply]
+        conv_lhs => rw [h_blocks, ← fromRows_toRows T, fromRows_mul, fromRows_mul,
+          ← fromRows_zero, fromCols_fromRows_eq_fromBlocks, trace_fromBlocks, trace_zero, add_zero]
     _ = (formAdjoint J' J i₀ * (fromCols i₀ v * T) * i₀ * Y').trace := by rw [hT_top]
 
 /-- **The trace of `μ Y`.** Let `μ` be self-adjoint for `J` and send each `v_j`, `j ≤ d`, to
@@ -331,13 +329,14 @@ theorem trace_mul_eq_trace_add_sum (hP : IsUnitaryPosition J J' d v i₀) (hJ : 
     simp only [Matrix.mul_assoc]
   have h_adj_flag : formAdjoint J J μ₁ * v.submatrix id Fin.castSucc = 0 := by
     have h_zero : (v.submatrix id t)ᴴ * J * v.submatrix id Fin.castSucc = 0 := by
-      rw [submatrix_conjTranspose_mul_mul_eq_submatrix,
-        hP.conjTranspose_mul_mul_submatrix_eq_zero, submatrix_zero, Pi.zero_apply, Pi.zero_apply]
+      simpa only [conjTranspose_submatrix, submatrix_id_id,
+        hP.conjTranspose_mul_mul_submatrix_eq_zero, submatrix_zero, Pi.zero_apply]
+        using submatrix_mul_mul_submatrix vᴴ J (v.submatrix id Fin.castSucc) t id
     rw [h_adj, Matrix.mul_assoc, h_zero, Matrix.mul_zero]
   have h_adj_i₀ : formAdjoint J J μ₁ * i₀ = 0 := by
     have h_zero : (v.submatrix id t)ᴴ * J * i₀ = 0 := by
-      rw [submatrix_conjTranspose_mul_mul_eq_submatrix, hP.conjTranspose_mul_mul_eq_zero hJ,
-        submatrix_zero, Pi.zero_apply, Pi.zero_apply]
+      simpa only [conjTranspose_submatrix, submatrix_id_id, hP.conjTranspose_mul_mul_eq_zero hJ,
+        submatrix_zero, Pi.zero_apply] using submatrix_mul_mul_submatrix vᴴ J i₀ t id
     rw [h_adj, Matrix.mul_assoc, h_zero, Matrix.mul_zero]
   -- The rest `M` is self-adjoint and vanishes on `A`, so its image is orthogonal to `A`.
   set M : Matrix n n K := μ - μ₁ - formAdjoint J J μ₁ with hM
