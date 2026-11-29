@@ -24,9 +24,9 @@ argument of [Stacks Project, Lemma 59.55.4](https://stacks.math.columbia.edu/tag
 
 public noncomputable section
 
-open CategoryTheory Limits Opposite
+open AlgebraicGeometry CategoryTheory Limits Opposite
 
-namespace AlgebraicGeometry.Scheme
+namespace CommRingCat
 
 universe u
 
@@ -59,6 +59,17 @@ theorem specSubalgebraDiagram_obj (s : (Finset A)ᵒᵖ) :
       Over.mk (Spec.algebraMap R (Algebra.adjoin R (s.unop : Set A))) :=
   (rfl)
 
+/-- A transition is the spectrum of the inclusion of the smaller generated subalgebra. -/
+@[simp]
+theorem specSubalgebraDiagram_map_left {s t : (Finset A)ᵒᵖ} (g : s ⟶ t) :
+    eqToHom (congrArg Over.left (specSubalgebraDiagram_obj R A s)).symm ≫
+      ((specSubalgebraDiagram R A).map g).left ≫
+      eqToHom (congrArg Over.left (specSubalgebraDiagram_obj R A t)) =
+        Spec.map ((TauCeti.CommRingCat.adjoinFinsetDiagram R A).map g.unop) := by
+  -- The transports are identities for the defining spectra of the two subalgebras.
+  change 𝟙 _ ≫ Spec.map ((TauCeti.CommRingCat.adjoinFinsetDiagram R A).map g.unop) ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
+
 private abbrev subalgebraCone : Cone (subalgebraDiagram R A) :=
   Scheme.Spec.mapCone (TauCeti.CommRingCat.adjoinFinsetCocone R A).op
 
@@ -83,10 +94,15 @@ theorem specSubalgebraCone_pt :
   (rfl)
 
 /-- On underlying schemes, a cone leg is the spectrum of the inclusion of its subalgebra. -/
+@[simp]
 theorem specSubalgebraCone_π_app_left (s : (Finset A)ᵒᵖ) :
-    HEq ((specSubalgebraCone R A).π.app s).left
-      (Spec.map ((TauCeti.CommRingCat.adjoinFinsetCocone R A).ι.app s.unop)) :=
-  HEq.rfl
+    eqToHom (congrArg Over.left (specSubalgebraCone_pt R A)).symm ≫
+      ((specSubalgebraCone R A).π.app s).left ≫
+      eqToHom (congrArg Over.left (specSubalgebraDiagram_obj R A s)) =
+        Spec.map ((TauCeti.CommRingCat.adjoinFinsetCocone R A).ι.app s.unop) := by
+  -- The apex and stage equalities are reflexive for the defining cone of spectra.
+  change 𝟙 _ ≫ Spec.map ((TauCeti.CommRingCat.adjoinFinsetCocone R A).ι.app s.unop) ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The original affine algebra spectrum is the limit of the finite-subalgebra diagram
 in the category of schemes over the base. -/
@@ -99,6 +115,7 @@ over the base. -/
 instance [Algebra.IsIntegral R A] (s : (Finset A)ᵒᵖ) :
     IsFinite ((specSubalgebraDiagram R A).obj s).hom := by
   rw [specSubalgebraDiagram_obj]
+  -- The displayed slice object has the indicated spectrum morphism as its structure map.
   change IsFinite (Spec.algebraMap R (Algebra.adjoin R (s.unop : Set A)))
   rw [Spec.algebraMap, IsFinite.SpecMap_iff]
   exact RingHom.finite_algebraMap.mpr inferInstance
@@ -106,8 +123,13 @@ instance [Algebra.IsIntegral R A] (s : (Finset A)ᵒᵖ) :
 /-- The transition maps of the finite-subalgebra spectrum diagram are affine. -/
 instance {s t : (Finset A)ᵒᵖ} (g : s ⟶ t) :
     IsAffineHom (((specSubalgebraDiagram R A).map g).left) := by
+  -- Projection to schemes forgets the commutativity proof of the lifted slice arrow.
   change IsAffineHom (Spec.map ((TauCeti.CommRingCat.adjoinFinsetDiagram R A).map g.unop))
   infer_instance
+
+end CommRingCat
+
+namespace AlgebraicGeometry.Scheme
 
 private theorem exists_isLimit_finiteOverSpec {R : CommRingCat.{u}}
     {X : Scheme.{u}} (f : X ⟶ Spec R) [IsIntegralHom f] :
@@ -122,12 +144,14 @@ private theorem exists_isLimit_finiteOverSpec {R : CommRingCat.{u}}
   have hφ' : IsIntegralHom (Spec.map φ) := hφ ▸ inferInstance
   have : Algebra.IsIntegral R A := algebraMap_isIntegral_iff.mp
     (IsIntegralHom.SpecMap_iff.mp hφ')
-  let c := specSubalgebraCone R A
-  have hc := isLimitSpecSubalgebraCone R A
-  let e : Over.mk f ≅ c.pt :=
-    Over.isoMk X.isoSpec (show X.isoSpec.hom ≫ Spec.algebraMap R A = f by
-      change X.isoSpec.hom ≫ Spec.map φ = f
-      rw [hφ, Iso.hom_inv_id_assoc])
+  let c := R.specSubalgebraCone A
+  have hc := R.isLimitSpecSubalgebraCone A
+  have he : X.isoSpec.hom ≫ Spec.algebraMap R A = f := by
+    -- The algebra induced by φ has φ as its structure map, hence the two spectra agree.
+    change X.isoSpec.hom ≫ Spec.map φ = f
+    rw [hφ, Iso.hom_inv_id_assoc]
+  -- Re-express the lift's apex using its defining structure map in the slice.
+  let e : Over.mk f ≅ c.pt := Over.isoMk X.isoSpec he
   exact ⟨_, c.extend e.hom, rfl, ⟨hc.ofIsoLimit (c.extendIso e.symm)⟩,
     fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
 
