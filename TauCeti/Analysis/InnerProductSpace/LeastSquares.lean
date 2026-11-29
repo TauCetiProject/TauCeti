@@ -17,12 +17,13 @@ point of the range of `X` nearest to `y`, that is `‖y - X b‖ ≤ ‖y - X b'
 rank condition is imposed on `X`.
 
 The least-squares solutions are the vectors whose residual `y - X b` is orthogonal to the range
-of `X`. Equivalently, the fitted value `X b` is the orthogonal projection of `y` onto the range,
-and, in finite dimension, `b` solves the normal equations `X† (X b) = X† y`. All solutions
-differ by elements of the kernel of `X`. A solution exists when the range has an orthogonal
-projection. When the kernel also has an orthogonal projection, exactly one solution lies in the
-orthogonal complement of the kernel, and that one is the unique least-squares solution of least
-norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist.
+of `X`. When the range has an orthogonal projection, they are equivalently the vectors whose
+fitted value `X b` is the orthogonal projection of `y` onto the range. When `E` and `F` are
+finite-dimensional, they are the solutions of the normal equations `X† (X b) = X† y`. All
+solutions differ by elements of the kernel of `X`. A solution exists when the range has an
+orthogonal projection. When the kernel also has an orthogonal projection, exactly one solution
+lies in the orthogonal complement of the kernel, and that one is the unique least-squares
+solution of least norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist.
 
 ## Main definitions
 
@@ -33,8 +34,9 @@ norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist
 * `LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range`: `b` is a least-squares solution if
   and only if the residual `y - X b` is orthogonal to the range of `X`.
 * `LinearMap.IsLeastSquares.apply_eq`: all least-squares solutions have the same fitted value.
-* `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: `b` is a least-squares solution if and
-  only if `X b` is the orthogonal projection of `y` onto the range of `X`.
+* `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: when `range X` has an orthogonal
+  projection, `b` is a least-squares solution if and only if `X b` is the orthogonal projection
+  of `y` onto the range of `X`.
 * `LinearMap.isLeastSquares_iff_adjoint_apply`: when `E` and `F` are finite-dimensional, `b` is
   a least-squares solution if and only if it solves the normal equations `X† (X b) = X† y`.
 * `LinearMap.exists_isLeastSquares`: a least-squares solution exists when `range X` has an
@@ -112,8 +114,8 @@ theorem IsLeastSquares.apply_eq (hb : X.IsLeastSquares y b) (hb' : X.IsLeastSqua
   exact sub_eq_zero.mp <| disjoint_def.mp (range X).orthogonal_disjoint _
     (sub_mem (mem_range_self X b) (mem_range_self X b')) h
 
-/-- `b` is a least-squares solution if and only if the fitted value `X b` is the orthogonal
-projection of `y` onto the range of `X`. -/
+/-- When the range of `X` has an orthogonal projection, `b` is a least-squares solution if and
+only if the fitted value `X b` is the orthogonal projection of `y` onto the range of `X`. -/
 theorem isLeastSquares_iff_apply_eq_starProjection [(range X).HasOrthogonalProjection] :
     X.IsLeastSquares y b ↔ X b = (range X).starProjection y := by
   rw [isLeastSquares_iff_sub_mem_orthogonal_range]
@@ -213,8 +215,8 @@ variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional �
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
   {X : E →ₗ[𝕜] F} {y : F} {b : E}
 
-/-- **Normal equations.** For a linear map `X` of any rank, `b` is a least-squares solution if
-and only if `X† (X b) = X† y`. -/
+/-- **Normal equations.** For a linear map `X` of any rank between finite-dimensional spaces, `b`
+is a least-squares solution if and only if `X† (X b) = X† y`. -/
 theorem isLeastSquares_iff_adjoint_apply :
     X.IsLeastSquares y b ↔ X.adjoint (X b) = X.adjoint y := by
   rw [isLeastSquares_iff_sub_mem_orthogonal_range, orthogonal_range, mem_ker, map_sub,
