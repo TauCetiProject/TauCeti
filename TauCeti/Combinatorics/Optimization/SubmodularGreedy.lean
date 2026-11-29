@@ -31,7 +31,7 @@ least the fraction `1 / k` of the remaining gap to `f T`.
   with the factor `(1 - 1 / k) ^ l`.
 * `TauCeti.IsSubmodular.sub_le_exp_mul_sub_of_greedy`: the same bound with the factor
   `Real.exp (-l / k)`.
-* `TauCeti.IsSubmodular.one_sub_exp_neg_one_mul_le_of_greedy`: for a nonnegative `f` and `l = k`,
+* `TauCeti.IsSubmodular.one_sub_exp_neg_one_mul_le_of_greedy`: for `0 ≤ f (s 0)` and `l = k`,
   the greedy set has at least the fraction `1 - 1 / e` of the value of every set with at most `k`
   elements.
 
@@ -101,17 +101,6 @@ theorem sub_le_pow_mul_sub_of_greedy {f : Finset α → K} (hf : IsSubmodular f)
       mul_le_mul_of_nonneg_left (ih fun i hi ↦ hs i (hi.trans l.lt_succ_self))
         (Nat.one_sub_one_div_cast_nonneg k)
 
-/-- The greedy bound with the gap measured from `f ∅`, which is nonnegative by monotonicity. -/
-private theorem sub_le_pow_mul_sub_empty_of_greedy {f : Finset α → K} (hf : IsSubmodular f)
-    (hmono : Monotone f) (s : ℕ → Finset α) (l : ℕ)
-    (hs : ∀ i < l, ∃ x, s (i + 1) = insert x (s i) ∧
-      ∀ y, f (insert y (s i)) ≤ f (insert x (s i)))
-    {k : ℕ} {T : Finset α} (hT : T.card ≤ k) :
-    f T - f (s l) ≤ (1 - 1 / (k : K)) ^ l * (f T - f ∅) :=
-  (hf.sub_le_pow_mul_sub_of_greedy hmono s l hs hT).trans <|
-    mul_le_mul_of_nonneg_left (sub_le_sub_left (hmono (Finset.empty_subset _)) _)
-      (pow_nonneg (Nat.one_sub_one_div_cast_nonneg k) l)
-
 end Field
 
 /-- The bound of Nemhauser, Wolsey and Fisher with an exponential factor. Let `f` be a monotone
@@ -139,11 +128,11 @@ theorem sub_le_exp_mul_sub_of_greedy {f : Finset α → ℝ} (hf : IsSubmodular 
     nlinarith [mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hexp) h]
 
 /-- The approximation ratio `1 - 1 / e` of greedy maximization. Let `f` be a monotone submodular
-real set function with `0 ≤ f ∅`, and let `s 0, ..., s k` be built by adding at each step an element
-that gives the greatest value of `f`. Then `(1 - Real.exp (-1)) * f T ≤ f (s k)` for every finite
-set `T` with at most `k` elements. -/
+real set function, and let `s 0, ..., s k` be built by adding at each step an element that gives
+the greatest value of `f`, with `0 ≤ f (s 0)`. Then `(1 - Real.exp (-1)) * f T ≤ f (s k)` for
+every finite set `T` with at most `k` elements. -/
 theorem one_sub_exp_neg_one_mul_le_of_greedy {f : Finset α → ℝ} (hf : IsSubmodular f)
-    (hmono : Monotone f) (h₀ : 0 ≤ f ∅) (s : ℕ → Finset α) (k : ℕ)
+    (hmono : Monotone f) (s : ℕ → Finset α) (k : ℕ) (h₀ : 0 ≤ f (s 0))
     (hs : ∀ i < k, ∃ x, s (i + 1) = insert x (s i) ∧
       ∀ y, f (insert y (s i)) ≤ f (insert x (s i)))
     {T : Finset α} (hT : T.card ≤ k) :
@@ -151,11 +140,11 @@ theorem one_sub_exp_neg_one_mul_le_of_greedy {f : Finset α → ℝ} (hf : IsSub
   have hexp := Real.exp_pos (-1)
   rcases Nat.eq_zero_or_pos k with rfl | hpos
   · rw [Finset.card_eq_zero.mp (Nat.le_zero.mp hT)]
+    have hle : Real.exp (-1) ≤ 1 := Real.exp_le_one_iff.mpr (by norm_num)
     nlinarith [hmono (Finset.empty_subset (s 0))]
-  have hpow : (1 - 1 / (k : ℝ)) ^ k ≤ Real.exp (-1) :=
-    Real.one_sub_div_pow_le_exp_neg (by exact_mod_cast hpos)
-  nlinarith [sub_le_pow_mul_sub_empty_of_greedy hf hmono s k hs hT,
-    mul_le_mul_of_nonneg_right hpow (sub_nonneg.mpr (hmono (Finset.empty_subset T)))]
+  have h := hf.sub_le_exp_mul_sub_of_greedy hmono s k hs hT
+  rw [neg_div, div_self (Nat.cast_pos.mpr hpos).ne'] at h
+  nlinarith [mul_nonneg hexp.le h₀]
 
 end IsSubmodular
 
