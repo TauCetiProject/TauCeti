@@ -375,7 +375,7 @@ theorem IsPowerful.commutator_mem_pLowerCentralSeries_of_two
       (hfg.isOpen_pLowerCentralSeries Nat.prime_two (i + 1))
       (gradedMk 2 G i ⟨x, hx⟩) (gradedMkZero 2 G y)
     rw [gradedBracket_gradedMk_gradedMkZero, gradedMk_eq_zero_iff] at hz
-    simpa only [Nat.add_zero, Nat.add_assoc] using hz
+    exact pLowerCentralSeries_antitone (by omega) hz
   | succ j ih =>
     have hy' : ((1 : G) ^ 2)⁻¹ * y ∈ pLowerCentralSeries 2 G (j + 1) := by
       simpa only [one_pow, inv_one, one_mul] using hy
@@ -385,7 +385,7 @@ theorem IsPowerful.commutator_mem_pLowerCentralSeries_of_two
     have hcentral := commutator_mem_pLowerCentralSeries_succ hc z
     have hmem := (commutatorElement_pow_right_mem_iff hcentral 2).mpr
       (pow_mem_pLowerCentralSeries hc)
-    simpa only [Nat.add_assoc, Nat.add_comm 2 1] using hmem
+    exact pLowerCentralSeries_antitone (by omega) hmem
 
 /-- **In a torsion-free powerful group the `p`-power operator is injective**: `π` maps `gr_k(G)`
 injectively to `gr_{k+1}(G)` for a topologically finitely generated, torsion-free, powerful pro-`p`

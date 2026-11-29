@@ -257,8 +257,7 @@ theorem IsUniform.pow_mem_pLowerCentralSeries_succ_iff (hG : IsUniform p G)
     exact gradedMk_eq_zero_iff.mp ((hG.gradedPow_bijective n).injective
       (hz.trans (gradedPow_zero (p := p) (G := G) (k := n)).symm))
 
-/-- The `p`-th power map on a uniform group is injective. Its injectivity on graded
-pieces forces two putative roots to agree modulo every term of the lower `p`-series. -/
+/-- The `p`-th power map on a uniform group is injective. -/
 theorem IsUniform.pow_injective (hG : IsUniform p G) : Function.Injective (fun x : G ↦ x ^ p) := by
   intro x y hxy
   suffices ∀ n, x⁻¹ * y ∈ pLowerCentralSeries p G n by

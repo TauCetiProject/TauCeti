@@ -14,8 +14,8 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform
 Give the layer `λ_n \ λ_{n+1}` of the lower `p`-series weight `n + 1` at odd primes
 and `n + 2` at `2`. The finite superlevel subgroups recover the lower `p`-series,
 so this construction needs no choice of ordered generators. The valuation is
-saturated. Its root maps on the power subgroups are the continuous inverses of the
-power maps between consecutive terms.
+saturated, using `TauCeti.IsUniform.powHomeomorph` from
+`TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform`.
 
 ## References
 
@@ -45,6 +45,43 @@ theorem uniformValuationOffset_two : uniformValuationOffset 2 = 2 :=
 @[simp]
 theorem uniformValuationOffset_of_ne_two (hp : p ≠ 2) : uniformValuationOffset p = 1 := by
   simp [uniformValuationOffset, hp]
+
+/-- The canonical integer offset is above the strict lower bound for a `p`-valuation. -/
+theorem inv_lt_uniformValuationOffset (hp : 2 ≤ p) :
+    (↑(p - 1 : ℕ) : ℝ≥0∞)⁻¹ < uniformValuationOffset p := by
+  unfold uniformValuationOffset
+  split_ifs with h
+  · subst p
+    norm_num
+  · rw [Nat.cast_one, ENNReal.inv_lt_one, ← Nat.cast_one (R := ℝ≥0∞)]
+    exact Nat.cast_lt.mpr (by omega)
+
+/-- The canonical integer offset is at most the saturation threshold. -/
+theorem uniformValuationOffset_le_div (hp : p ≠ 0) :
+    (uniformValuationOffset p : ℝ≥0∞) ≤ (p : ℝ≥0∞) / (↑(p - 1 : ℕ) : ℝ≥0∞) := by
+  by_cases h1 : p = 1
+  · subst p
+    norm_num [uniformValuationOffset]
+  have hden : p - 1 ≠ 0 := by omega
+  unfold uniformValuationOffset
+  split_ifs with h
+  · subst p
+    norm_num
+  · rw [Nat.cast_one, ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast hden))
+      (.inl (ENNReal.natCast_ne_top _)), one_mul]
+    exact Nat.cast_le.mpr (Nat.sub_le _ _)
+
+/-- The sum of two canonical integer offsets exceeds the saturation threshold. -/
+theorem div_lt_uniformValuationOffset_add (hp : 2 ≤ p) :
+    (p : ℝ≥0∞) / (↑(p - 1 : ℕ) : ℝ≥0∞) <
+      (uniformValuationOffset p : ℝ≥0∞) + uniformValuationOffset p := by
+  by_cases h : p = 2
+  · subst p
+    norm_num
+  · have hden : p - 1 ≠ 0 := by omega
+    rw [ENNReal.div_lt_iff (.inl (by exact_mod_cast hden)) (.inl (ENNReal.natCast_ne_top _)),
+      uniformValuationOffset_of_ne_two h, ← Nat.cast_add, ← Nat.cast_mul, Nat.cast_lt]
+    omega
 
 /-- The weight attached to the lower `p`-series before checking the valuation axioms. -/
 private noncomputable def uniformWeight (p : ℕ) (x : G) : ℝ≥0∞ := by
@@ -119,12 +156,7 @@ omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 private theorem inv_lt_uniformWeight (x : G) :
     (↑(p - 1 : ℕ) : ℝ≥0∞)⁻¹ < uniformWeight p x := by
   refine lt_of_lt_of_le ?_ (cast_add_offset_le_uniformWeight (mem_pLowerCentralSeries_zero p x))
-  simp only [zero_add, uniformValuationOffset]
-  split_ifs with h
-  · subst p
-    norm_num
-  · rw [Nat.cast_one, ENNReal.inv_lt_one, ← Nat.cast_one (R := ℝ≥0∞)]
-    exact Nat.cast_lt.mpr (by have := hp.out.two_le; omega)
+  simpa only [zero_add] using inv_lt_uniformValuationOffset hp.out.two_le
 
 private theorem min_le_uniformWeight_mul_inv (hG : IsUniform p G) (x y : G) :
     min (uniformWeight p x) (uniformWeight p y) ≤ uniformWeight p (x * y⁻¹) := by
@@ -225,20 +257,10 @@ theorem IsUniform.isSaturated_pValuation (hG : IsUniform p G) :
     hG.pValuation.IsSaturated := by
   rw [PValuation.isSaturated_iff]
   intro x hx
-  have hp' : p - 1 ≠ 0 := by have := hp.out.two_le; omega
-  have hthreshold : (uniformValuationOffset p : ℝ≥0∞) ≤
-      (p : ℝ≥0∞) / (↑(p - 1 : ℕ) : ℝ≥0∞) := by
-    unfold uniformValuationOffset
-    split_ifs with h
-    · subst p
-      norm_num
-    · rw [Nat.cast_one, ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast hp'))
-        (.inl (ENNReal.natCast_ne_top _)), one_mul]
-      exact Nat.cast_le.mpr (Nat.sub_le _ _)
   have hmem : x ∈ pLowerCentralSeries p G 1 := by
     by_contra hx'
     rw [hG.pValuation_apply_eq (mem_pLowerCentralSeries_zero p x) hx', zero_add] at hx
-    exact (not_lt_of_ge hthreshold) hx
+    exact (not_lt_of_ge (uniformValuationOffset_le_div hp.out.ne_zero)) hx
   let a : pLowerCentralSeries p G 1 := ⟨x, hmem⟩
   exact ⟨(hG.powHomeomorph 0).symm a, hG.coe_powHomeomorph_symm_apply_pow 0 a⟩
 
@@ -247,18 +269,9 @@ In particular, the weights of basis lifts satisfy Schneider–Teitelbaum's condi
 theorem IsUniform.div_lt_pValuation_add (hG : IsUniform p G) (x y : G) :
     (p : ℝ≥0∞) / (↑(p - 1 : ℕ) : ℝ≥0∞) < hG.pValuation x + hG.pValuation y := by
   have hweight (z : G) : (uniformValuationOffset p : ℝ≥0∞) ≤ hG.pValuation z := by
-    have hz : z ∈ hG.pValuation.filtration (↑(0 : ℕ) + ↑(uniformValuationOffset p)) := by
-      rw [hG.filtration_pValuation]
-      exact mem_pLowerCentralSeries_zero p z
-    simpa only [PValuation.mem_filtration, Nat.cast_zero, zero_add] using hz
-  refine lt_of_lt_of_le ?_ (add_le_add (hweight x) (hweight y))
-  by_cases h : p = 2
-  · subst p
-    norm_num
-  · have hp2 := hp.out.two_le
-    have hden : p - 1 ≠ 0 := by omega
-    rw [ENNReal.div_lt_iff (.inl (by exact_mod_cast hden)) (.inl (ENNReal.natCast_ne_top _)),
-      uniformValuationOffset_of_ne_two h, ← Nat.cast_add, ← Nat.cast_mul, Nat.cast_lt]
-    omega
+    simpa only [IsUniform.pValuation, PValuation.coe_mk, zero_add] using
+      cast_add_offset_le_uniformWeight (mem_pLowerCentralSeries_zero p z)
+  exact (div_lt_uniformValuationOffset_add hp.out.two_le).trans_le
+    (add_le_add (hweight x) (hweight y))
 
 end TauCeti

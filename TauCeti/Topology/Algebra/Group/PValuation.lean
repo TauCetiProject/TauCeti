@@ -13,7 +13,7 @@ public import Mathlib.Data.Nat.Prime.Defs
 /-!
 # p-valuations on topological groups
 
-A `p)-valuation is an extended real weight on a group. Its finite superlevel sets
+A `p`-valuation is an extended real weight on a group. Its finite superlevel sets
 are a neighbourhood basis at the identity, and the group is complete for its group uniformity.
 Saturation says that elements of weight strictly greater than `p / (p - 1)` have `p`-th roots.
 
@@ -166,7 +166,7 @@ theorem isSaturated_iff :
 
 /-- In a saturated group an element above the Lazard threshold has a `p`-th root of
 weight one less. -/
-theorem IsSaturated.exists_pow_eq_and_weight (hv : v.IsSaturated) {x : G}
+theorem IsSaturated.exists_pow_eq_and_apply_eq_sub_one (hv : v.IsSaturated) {x : G}
     (hx : (p : ℝ≥0∞) / (↑(p - 1 : ℕ) : ℝ≥0∞) < v x) :
     ∃ y, y ^ p = x ∧ v y = v x - 1 := by
   obtain ⟨y, rfl⟩ := hv x hx
