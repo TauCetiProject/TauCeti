@@ -32,17 +32,10 @@ variable {C D E A : Type*} [Category* C] [Category* D] [Category* E] [Category* 
 variable {W : C ⥤ Type w} {V : D ⥤ Type w} {U : E ⥤ Type w}
 variable {P : Cᵒᵖ ⥤ A} {Q : Dᵒᵖ ⥤ A} {R : Eᵒᵖ ⥤ A}
 
-private def postcomposeBase (F : C ⥤ D) (V : D ⥤ Type w) :
-    (F ⋙ V).Elements ⥤ V.Elements where
-  obj a := V.elementsMk (F.obj a.obj) a.val
-  map f := ⟨F.map f.hom, f.map_val⟩
-  map_id _ := Hom.ext (F.map_id _)
-  map_comp _ _ := Hom.ext (F.map_comp _ _)
-
 /-- A natural transformation to a weight restricted along `F` induces a functor
 on the categories of elements over `F`. -/
 def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
-  α.mapElements ⋙ postcomposeBase F V
+  α.mapElements ⋙ Functor.Elements.precomp F V
 
 /-- A stage element is sent to its image under the weight transformation. -/
 @[simp]
