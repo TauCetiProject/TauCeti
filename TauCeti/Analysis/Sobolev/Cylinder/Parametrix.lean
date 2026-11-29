@@ -198,50 +198,6 @@ end Cutoff
 
 section Operator
 
-/-- A coefficient field acting on values only and vanishing for `|s| > R` is controlled by the
-value on `[-R, R] × [0, 1]`. -/
-private theorem norm_jetOperator_le_mul_norm_restrictValue {G : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hG : MemLp G ∞ stripMeasure) (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0)
-    {R : ℝ} (hR : ∀ᵐ z ∂stripMeasure, R < |z.1| → G z = 0) {C : ℝ} (hC₀ : 0 ≤ C)
-    (hC : ∀ᵐ z ∂stripMeasure, ‖G z‖ ≤ C) (f : Lp (V × V × V) p stripMeasure) :
-    ‖jetOperator p stripMeasure G f‖ ≤ C * ‖restrictValue p R f‖ := by
-  set rect : Set (ℝ × ℝ) := Icc (-R) R ×ˢ Icc (0 : ℝ) 1
-  have hrect : MeasurableSet rect := measurableSet_Icc.prod measurableSet_Icc
-  have hae : (jetOperator p stripMeasure G f : ℝ × ℝ → W) =ᵐ[stripMeasure]
-      rect.indicator fun z ↦ G z ((f z).1, 0, 0) := by
-    filter_upwards [coeFn_jetOperator hG f, hval, hR,
-      ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ h₃ h₄
-    rw [h₁]
-    by_cases hz : z ∈ rect
-    · rw [indicator_of_mem hz]
-      calc G z (f z) = G z (((f z).1, 0, 0) + (0, (f z).2.1, (f z).2.2)) := by
-            congr 1
-            ext <;> simp
-        _ = G z ((f z).1, 0, 0) := by rw [map_add, h₂, add_zero]
-    · have hlt : R < |z.1| := by
-        by_contra h
-        exact hz ⟨abs_le.1 (not_lt.1 h), h₄.2⟩
-      rw [indicator_of_notMem hz, h₃ hlt, zero_apply]
-  have hle : eLpNorm (fun z ↦ G z ((f z).1, 0, 0)) p (stripMeasure.restrict rect) ≤
-      ENNReal.ofReal C * eLpNorm (restrictValue p R f) p (stripMeasure.restrict rect) := by
-    have hmeas : AEStronglyMeasurable (fun z ↦ G z ((f z).1, 0, 0)) stripMeasure :=
-      (ContinuousLinearMap.id ℝ (V × V × V →L[ℝ] W)).aestronglyMeasurable_comp₂
-        hG.aestronglyMeasurable ((continuous_fst.prodMk continuous_const).comp_aestronglyMeasurable
-          (Lp.aestronglyMeasurable f))
-    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas.restrict ?_ p
-    filter_upwards [ae_restrict_of_ae hC, coeFn_restrictValue p R f] with z h₁ h₂
-    rw [h₂]
-    calc ‖G z ((f z).1, 0, 0)‖ ≤ ‖G z‖ * ‖((f z).1, (0 : V), (0 : V))‖ := (G z).le_opNorm _
-      _ ≤ C * ‖(f z).1‖ := by
-        rw [show ‖((f z).1, (0 : V), (0 : V))‖ = ‖(f z).1‖ by simp [Prod.norm_def]]
-        exact mul_le_mul_of_nonneg_right h₁ (norm_nonneg _)
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hae,
-    eLpNorm_indicator_eq_eLpNorm_restrict hrect.nullMeasurableSet]
-  calc _ ≤
-      (ENNReal.ofReal C * eLpNorm (restrictValue p R f) p (stripMeasure.restrict rect)).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) hle
-    _ = _ := by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC₀]
-
 /-- A coefficient field acting on values only and vanishing for `|s| > R` gives a compact
 operator on `W1p V p`: it is controlled by the value on the compact piece `[-R, R] × S¹`, which is
 compact by Rellich's theorem. -/
@@ -251,13 +207,18 @@ private theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero [FiniteDi
     (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0) {R : ℝ}
     (hR : ∀ᵐ z ∂stripMeasure, R < |z.1| → G z = 0) :
     IsCompactOperator ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL) := by
-  have hC := ae_le_lpNorm_exponent_top hG
-  have hT₀ := isCompactOperator_restrictValue_comp_subtypeL (V := V) hp R
-  exact IsCompactOperator.of_norm_le_mul_norm
-    (T₀ := ((restrictValue (V := V) p R).comp (W1p V p).subtypeL).toLinearMap) hT₀
-    (T := ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).toLinearMap) fun x ↦
-      norm_jetOperator_le_mul_norm_restrictValue hG hval hR lpNorm_nonneg hC
-        (x : Lp (V × V × V) p stripMeasure)
+  have hout : ∀ᵐ z ∂stripMeasure, z ∉ Icc (-R) R ×ˢ Icc (0 : ℝ) 1 → G z = 0 := by
+    filter_upwards [hR, ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ hz
+    exact h₁ (not_le.1 fun h ↦ hz ⟨abs_le.1 h, h₂.2⟩)
+  refine IsCompactOperator.of_norm_le_mul_norm
+    (T₀ := ((restrictValue (V := V) p R).comp (W1p V p).subtypeL).toLinearMap)
+    (isCompactOperator_restrictValue_comp_subtypeL hp R)
+    (T := ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).toLinearMap)
+    (C := lpNorm G ∞ stripMeasure) fun x ↦ ?_
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+  rw [Lp.norm_def (restrictValue p R _), eLpNorm_congr_ae (coeFn_restrictValue p R _)]
+  exact norm_jetOperator_apply_le_mul_eLpNorm_restrict hG hval
+    (measurableSet_Icc.prod measurableSet_Icc) hout lpNorm_nonneg (ae_le_lpNorm_exponent_top hG) _
 
 /-- A coefficient field acting on values only with `‖G z‖ ≤ ε` for `|s| > R` gives an operator on
 `W1p V p` within `ε` of a compact one: the part of `G` over `[-R, R] × S¹`. -/
