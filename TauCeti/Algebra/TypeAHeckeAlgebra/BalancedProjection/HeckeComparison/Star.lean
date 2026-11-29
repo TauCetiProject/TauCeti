@@ -5,28 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Wenzl
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 public import TauCeti.Algebra.TypeAHeckeAlgebra.UnitaryStar
+import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Complement
 
 /-!
 # Star-algebra comparisons with the type-A Hecke algebra
 
-Whenever `τ * (q + q⁻¹) ^ 2 = 1`, `BalancedProjectionAlgebra.heckeEquiv` upgrades to a
-`⋆`-algebra isomorphism `BalancedProjectionAlgebra R τ ≃⋆ₐ[R] InfiniteTypeAHeckeAlgebra R q` in
-both involutive parameter fibers:
+Whenever `τ * (q + q⁻¹) ^ 2 = 1`, `BalancedProjectionAlgebra.heckeEquiv` and
+`BalancedProjectionAlgebra.wenzlHeckeEquiv` upgrade to `⋆`-algebra isomorphisms
+`BalancedProjectionAlgebra R τ ≃⋆ₐ[R] InfiniteTypeAHeckeAlgebra R q` in both involutive parameter
+fibers:
 * **real-parameter fiber** (`Fact (IsSelfAdjoint (q : R))`, `star (T i) = T i`);
 * **unit-circle fiber** (`Fact ((q : R) ∈ unitary R)`, `star (T i) = T i⁻¹ = T i - (q - q⁻¹)`).
 
 ## Main definitions and results
 
 * `TauCeti.BalancedProjectionAlgebra.heckeEquiv_star`,
-  `TauCeti.BalancedProjectionAlgebra.heckeStarAlgEquiv`: real-fiber `⋆`-isomorphism with
+  `TauCeti.BalancedProjectionAlgebra.heckeStarAlgEquiv`,
+  `TauCeti.BalancedProjectionAlgebra.wenzlHeckeStarAlgEquiv`: real-fiber `⋆`-isomorphisms with
   `InfiniteTypeAHeckeAlgebra R q`.
 * `TauCeti.BalancedProjectionAlgebra.UnitCircle.heckeEquiv_star`,
-  `TauCeti.BalancedProjectionAlgebra.UnitCircle.heckeStarAlgEquiv`: unit-circle `⋆`-isomorphism
-  with `InfiniteTypeAHeckeAlgebra R q`.
+  `TauCeti.BalancedProjectionAlgebra.UnitCircle.heckeStarAlgEquiv`,
+  `TauCeti.BalancedProjectionAlgebra.UnitCircle.wenzlHeckeStarAlgEquiv`: unit-circle
+  `⋆`-isomorphisms with `InfiniteTypeAHeckeAlgebra R q`.
 
 ## References
 
@@ -103,6 +107,33 @@ theorem heckeStarAlgEquiv_symm_T (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i :
     (heckeStarAlgEquiv q hτ).symm (T q i) =
       ((q : R) + ↑q⁻¹) • e τ i - algebraMap R _ ↑q⁻¹ := heckeEquiv_symm_T hτ i
 
+variable (q) in
+/-- In the real-parameter fiber, Wenzl's isomorphism `wenzlHeckeEquiv` upgrades to a
+`⋆`-algebra isomorphism `BalancedProjectionAlgebra R τ ≃⋆ₐ[R] InfiniteTypeAHeckeAlgebra R q`. -/
+def wenzlHeckeStarAlgEquiv (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) :
+    BalancedProjectionAlgebra R τ ≃⋆ₐ[R] InfiniteTypeAHeckeAlgebra R q :=
+  (complementStarAlgEquiv τ).trans (heckeStarAlgEquiv q hτ)
+
+@[simp]
+theorem toAlgEquiv_wenzlHeckeStarAlgEquiv (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) :
+    (wenzlHeckeStarAlgEquiv q hτ).toAlgEquiv = wenzlHeckeEquiv q hτ :=
+  AlgEquiv.ext fun x ↦ by
+    simp only [wenzlHeckeStarAlgEquiv, StarAlgEquiv.toAlgEquiv_trans, AlgEquiv.trans_apply,
+      toAlgEquiv_complementStarAlgEquiv, toAlgEquiv_heckeStarAlgEquiv, wenzlHeckeEquiv_apply,
+      heckeEquiv_complementEquiv]
+
+@[simp]
+theorem wenzlHeckeStarAlgEquiv_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : BalancedProjectionAlgebra R τ) :
+    wenzlHeckeStarAlgEquiv q hτ x = wenzlHeckeEquiv q hτ x := by
+  rw [← StarAlgEquiv.coe_toAlgEquiv, toAlgEquiv_wenzlHeckeStarAlgEquiv]
+
+@[simp]
+theorem wenzlHeckeStarAlgEquiv_symm_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : InfiniteTypeAHeckeAlgebra R q) :
+    (wenzlHeckeStarAlgEquiv q hτ).symm x = (wenzlHeckeEquiv q hτ).symm x := by
+  rw [← StarAlgEquiv.coe_symm_toAlgEquiv, toAlgEquiv_wenzlHeckeStarAlgEquiv]
+
 end BalancedProjectionAlgebra
 
 end RealHecke
@@ -155,6 +186,33 @@ theorem heckeStarAlgEquiv_e (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ)
 theorem heckeStarAlgEquiv_symm_T (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ) :
     (heckeStarAlgEquiv q hτ).symm (T q i) =
       ((q : R) + ↑q⁻¹) • e τ i - algebraMap R _ ↑q⁻¹ := heckeEquiv_symm_T hτ i
+
+variable (q) in
+/-- In the unit-circle fiber, Wenzl's isomorphism `wenzlHeckeEquiv` upgrades to a
+`⋆`-algebra isomorphism `BalancedProjectionAlgebra R τ ≃⋆ₐ[R] InfiniteTypeAHeckeAlgebra R q`. -/
+def wenzlHeckeStarAlgEquiv (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) :
+    BalancedProjectionAlgebra R τ ≃⋆ₐ[R] InfiniteTypeAHeckeAlgebra R q :=
+  (complementStarAlgEquiv τ).trans (heckeStarAlgEquiv q hτ)
+
+@[simp]
+theorem toAlgEquiv_wenzlHeckeStarAlgEquiv (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) :
+    (wenzlHeckeStarAlgEquiv q hτ).toAlgEquiv = wenzlHeckeEquiv q hτ :=
+  AlgEquiv.ext fun x ↦ by
+    simp only [wenzlHeckeStarAlgEquiv, StarAlgEquiv.toAlgEquiv_trans, AlgEquiv.trans_apply,
+      toAlgEquiv_complementStarAlgEquiv, toAlgEquiv_heckeStarAlgEquiv, wenzlHeckeEquiv_apply,
+      heckeEquiv_complementEquiv]
+
+@[simp]
+theorem wenzlHeckeStarAlgEquiv_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : BalancedProjectionAlgebra R τ) :
+    wenzlHeckeStarAlgEquiv q hτ x = wenzlHeckeEquiv q hτ x := by
+  rw [← StarAlgEquiv.coe_toAlgEquiv, toAlgEquiv_wenzlHeckeStarAlgEquiv]
+
+@[simp]
+theorem wenzlHeckeStarAlgEquiv_symm_apply (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    (x : InfiniteTypeAHeckeAlgebra R q) :
+    (wenzlHeckeStarAlgEquiv q hτ).symm x = (wenzlHeckeEquiv q hτ).symm x := by
+  rw [← StarAlgEquiv.coe_symm_toAlgEquiv, toAlgEquiv_wenzlHeckeStarAlgEquiv]
 
 end BalancedProjectionAlgebra.UnitCircle
 

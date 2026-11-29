@@ -85,8 +85,7 @@ theorem add_inv_ne_zero_of_isSelfAdjoint {q : ℂˣ} (hq : IsSelfAdjoint (q : �
   intro h0
   have hcomplex : 1 + (r : ℂ) ^ 2 = 0 := by
     simpa only [← hr, h0, mul_zero] using (Units.val_mul_val_add_val_inv q).symm
-  have hreal : 1 + r ^ 2 = 0 := by exact_mod_cast hcomplex
-  exact absurd hreal (by positivity)
+  exact one_add_ofReal_sq_ne_zero r hcomplex
 
 end Complex
 

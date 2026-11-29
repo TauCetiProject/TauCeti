@@ -87,25 +87,32 @@ private theorem conjugateInverse_algebraMap (r : R) :
       op (algebraMap R _ (star r)) := by
   simp [conjugateInverse, Algebra.compHom_algebraMap_apply, starRingEnd_apply]
 
+private theorem conjugateInverse_involutive :
+    ∀ x ∈ Set.range (T (R := R) q), (conjugateInverse (conjugateInverse x).unop).unop = x := by
+  rintro _ ⟨i, rfl⟩
+  simp [conjugateInverse_T, conjugateInverse_algebraMap,
+    Units.mem_unitary_iff_star_eq_inv.1 hq.out, Units.star_inv_eq_of_mem_unitary hq.out]
+  abel
+
 /-- The unit-circle star ring structure: each generator is sent to its inverse and scalars are
 conjugated. Requires `Fact (q ∈ unitary R)`, i.e. a unitary (e.g. modulus-one) parameter. -/
 @[no_expose]
 instance instStarRing : StarRing (InfiniteTypeAHeckeAlgebra R q) :=
-  starRingOfConjOpposite adjoin_range_T conjugateInverse conjugateInverse_algebraMap (by
-    rintro _ ⟨i, rfl⟩
-    simp [conjugateInverse_T, conjugateInverse_algebraMap,
-      Units.mem_unitary_iff_star_eq_inv.1 hq.out, Units.star_inv_eq_of_mem_unitary hq.out]
-    abel)
+  starRingOfConjOpposite adjoin_range_T conjugateInverse conjugateInverse_algebraMap
+    conjugateInverse_involutive
 
 /-- In the unit-circle convention the adjoint of a generator is its inverse. -/
 @[simp]
 theorem star_T (i : ℕ) :
-    star (T q i) = (↑(unitT q i)⁻¹ : InfiniteTypeAHeckeAlgebra R q) :=
-  congrArg unop (conjugateInverse_T (q := q) i)
+    star (T q i) = (↑(unitT q i)⁻¹ : InfiniteTypeAHeckeAlgebra R q) := by
+  rw [star_starRingOfConjOpposite adjoin_range_T conjugateInverse conjugateInverse_algebraMap
+    conjugateInverse_involutive, conjugateInverse_T, unop_op]
 
 /-- The unit-circle involution is conjugate-linear over the coefficient ring. -/
 instance instStarModule : StarModule R (InfiniteTypeAHeckeAlgebra R q) :=
-  starModule_of_conjOpposite conjugateInverse conjugateInverse_algebraMap (fun _ ↦ rfl)
+  starModule_of_conjOpposite conjugateInverse conjugateInverse_algebraMap
+    (star_starRingOfConjOpposite adjoin_range_T conjugateInverse conjugateInverse_algebraMap
+      conjugateInverse_involutive)
 
 /-- The adjoint of the inverse of a generator is the generator. -/
 theorem star_val_inv_unitT (i : ℕ) :

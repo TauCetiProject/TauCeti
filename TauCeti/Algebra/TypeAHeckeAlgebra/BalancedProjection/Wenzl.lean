@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.MarkovTrace
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
 import TauCeti.Algebra.Ring.Units
+import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Complement
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
@@ -102,9 +102,7 @@ theorem wenzlHeckeEquiv_symm_apply (x : InfiniteTypeAHeckeAlgebra R q) :
 theorem wenzlHeckeEquiv_e (i : ℕ) :
     wenzlHeckeEquiv q hτ (e τ i) =
       (τ * ((q : R) + ↑q⁻¹)) • (algebraMap R _ (q : R) - T q i) := by
-  rw [wenzlHeckeEquiv_apply, heckeEquiv_e, map_smul, map_add, complementEquiv_T, AlgEquiv.commutes]
-  simp only [Algebra.algebraMap_eq_smul_one]
-  module
+  rw [wenzlHeckeEquiv_apply, ← heckeEquiv_complementEquiv, complementEquiv_e, heckeEquiv_one_sub_e]
 
 /-- **Generator comparison `e_i^W = 1 - P_i`.** Under Wenzl's isomorphism, each generator `e i` maps
 to `1` minus its image under the native eigenprojection isomorphism `heckeEquiv`. -/

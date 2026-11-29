@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.Complex.Trigonometric
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Topology.Order.Interval.Basic
@@ -133,6 +134,9 @@ Around any `w₀ : ℂ` whose real part avoids a closed real set `s` (in particu
 open disc `Metric.ball w₀ δ` keeps `w.re ∉ s` and preserves which side of `w.re` each `y ∈ s`
 lies on (`Complex.exists_ball_re_notMem_and_lt_iff`,
 `Complex.exists_ball_re_add_ne_neg_natCast_and_lt_iff`).
+
+For any nonzero `z : ℂ` satisfying `z ≤ 1` in `ComplexOrder`, its reciprocal `z⁻¹` lies outside
+the real image of `[0, 1)` (`Complex.inv_notMem_image_ofReal_Ico_of_le_one`).
 -/
 
 public section
@@ -776,6 +780,22 @@ theorem exists_ball_re_add_ne_neg_natCast_and_lt_iff (w₀ : ℂ) {σ : ℝ}
   have h := (hav w hw).2 (-(k : ℝ) - σ) ⟨k, by ring⟩
   simp only [sub_re, neg_re, natCast_re]
   exact ⟨fun _ => by linarith [h.1 (by linarith)], fun _ => by linarith [h.2 (by linarith)]⟩
+
+section
+
+open scoped ComplexOrder
+
+/-- If `z ≠ 0` and `z ≤ 1` in the complex partial order, then `z⁻¹` lies outside the real image
+of `[0, 1)`. -/
+theorem inv_notMem_image_ofReal_Ico_of_le_one {z : ℂ} (hz0 : z ≠ 0) (hz1 : z ≤ 1) :
+    z⁻¹ ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1 := by
+  rintro ⟨t, ⟨ht0, ht1⟩, hteq⟩
+  have hre : z.re ≤ 1 := (Complex.le_def.mp hz1).1
+  have hmul := congrArg Complex.re (inv_mul_cancel₀ hz0)
+  rw [← hteq, re_ofReal_mul, one_re] at hmul
+  nlinarith
+
+end
 
 end Complex
 

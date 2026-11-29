@@ -99,18 +99,24 @@ private theorem conjugateReverse_algebraMap (r : R) :
       op (algebraMap R _ (star r)) := by
   simp [conjugateReverse, Algebra.compHom_algebraMap_apply, starRingEnd_apply]
 
+private theorem conjugateReverse_involutive :
+    ∀ x ∈ Set.range (e (R := R) (n := n) δ),
+      (conjugateReverse (conjugateReverse x).unop).unop = x := by
+  rintro _ ⟨i, rfl⟩
+  simp [conjugateReverse_e]
+
 /-- For a self-adjoint loop value, the analytic adjoint on the Temperley–Lieb algebra: the
 conjugate-linear, product-reversing involution fixing every generator. -/
 @[no_expose]
 instance instStarRing : StarRing (TemperleyLieb R δ n) :=
-  starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap (by
-    rintro _ ⟨i, rfl⟩
-    simp [conjugateReverse_e])
+  starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap
+    conjugateReverse_involutive
 
 /-- Every generator is self-adjoint. -/
 @[simp]
-theorem star_e (i : Fin (n - 1)) : star (e δ i) = e δ i :=
-  congrArg unop (conjugateReverse_e i)
+theorem star_e (i : Fin (n - 1)) : star (e δ i) = e δ i := by
+  rw [star_starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap
+    conjugateReverse_involutive, conjugateReverse_e, unop_op]
 
 /-- Every generator is self-adjoint, stated with `IsSelfAdjoint`. -/
 theorem isSelfAdjoint_e (i : Fin (n - 1)) : IsSelfAdjoint (e δ i) :=
@@ -118,7 +124,9 @@ theorem isSelfAdjoint_e (i : Fin (n - 1)) : IsSelfAdjoint (e δ i) :=
 
 /-- The analytic adjoint is conjugate-linear. -/
 instance instStarModule : StarModule R (TemperleyLieb R δ n) :=
-  starModule_of_conjOpposite conjugateReverse conjugateReverse_algebraMap (fun _ ↦ rfl)
+  starModule_of_conjOpposite conjugateReverse conjugateReverse_algebraMap
+    (star_starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap
+      conjugateReverse_involutive)
 
 /-- The analytic adjoint is the unique additive, product-reversing, conjugate-linear unital map
 fixing every generator. -/

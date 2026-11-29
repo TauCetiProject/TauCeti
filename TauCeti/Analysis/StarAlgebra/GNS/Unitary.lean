@@ -78,8 +78,8 @@ theorem hilbertLeftMul_mem_unitary {u : A} (hu : u ∈ unitary A) :
     φ.hilbertLeftMul (φ.continuous_leftMul_of_mem_unitary hu) ∈
       unitary (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) := by
   rw [Unitary.mem_iff, φ.star_hilbertLeftMul, ← φ.hilbertLeftMul_mul, ← φ.hilbertLeftMul_mul]
-  exact ⟨φ.hilbertClassMap_clm_ext fun b => by simp [Unitary.star_mul_self_of_mem hu],
-    φ.hilbertClassMap_clm_ext fun b => by simp [Unitary.mul_star_self_of_mem hu]⟩
+  exact ⟨by simp only [Unitary.star_mul_self_of_mem hu, hilbertLeftMul_one],
+    by simp only [Unitary.mul_star_self_of_mem hu, hilbertLeftMul_one]⟩
 
 end
 

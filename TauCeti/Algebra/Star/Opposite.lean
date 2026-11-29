@@ -20,9 +20,10 @@ opposite equivalences on nonunital and unital `⋆`-algebra homomorphisms and no
 * `StarAlgHom.op`, `StarAlgHom.unop`: `(A →⋆ₐ[R] B) ≃ (Aᵐᵒᵖ →⋆ₐ[R] Bᵐᵒᵖ)`.
 * `NonUnitalStarSubalgebra.op`, `NonUnitalStarSubalgebra.unop`, `NonUnitalStarSubalgebra.opEquiv`:
   `NonUnitalStarSubalgebra R A ≃o NonUnitalStarSubalgebra R Aᵐᵒᵖ`.
-* `TauCeti.starRingOfConjOpposite`, `TauCeti.starModule_of_conjOpposite`: assemble `StarRing` and
-  `StarModule` instances on an `R`-algebra from a conjugate-linear algebra map into `Aᵐᵒᵖ`
-  whose double application fixes an algebra-generating set.
+* `TauCeti.starRingOfConjOpposite`, `TauCeti.star_starRingOfConjOpposite`,
+  `TauCeti.starModule_of_conjOpposite`: assemble `StarRing` and `StarModule` instances on an
+  `R`-algebra from a conjugate-linear algebra map into `Aᵐᵒᵖ` whose double application fixes an
+  algebra-generating set, together with the evaluation law `star x = (f x).unop`.
 -/
 
 public section
@@ -157,7 +158,7 @@ variable {R A : Type*} [CommSemiring R] [StarRing R] [Semiring A] [Algebra R A]
 
 /-- Assemble a `StarRing` instance on an `R`-algebra `A` from a ring homomorphism `f : A →+* Aᵐᵒᵖ`
 conjugating scalars whose double application fixes an algebra-generating set `s`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def starRingOfConjOpposite {s : Set A} (hs : Algebra.adjoin R s = ⊤)
     (f : A →+* Aᵐᵒᵖ) (hf : ∀ r : R, f (algebraMap R A r) = op (algebraMap R A (star r)))
     (hinv : ∀ x ∈ s, (f (f x).unop).unop = x) : StarRing A where
@@ -174,6 +175,14 @@ def starRingOfConjOpposite {s : Set A} (hs : Algebra.adjoin R s = ⊤)
       (AlgHom.ext_of_adjoin_eq_top (φ₁ := g) (φ₂ := AlgHom.id R A) hs hinv)
   star_mul x y := by simp
   star_add x y := by simp
+
+/-- The star involution constructed by `starRingOfConjOpposite` sends `x` to `(f x).unop`. -/
+theorem star_starRingOfConjOpposite {s : Set A} (hs : Algebra.adjoin R s = ⊤)
+    (f : A →+* Aᵐᵒᵖ) (hf : ∀ r : R, f (algebraMap R A r) = op (algebraMap R A (star r)))
+    (hinv : ∀ x ∈ s, (f (f x).unop).unop = x) (x : A) :
+    letI := starRingOfConjOpposite hs f hf hinv
+    star x = (f x).unop :=
+  (rfl)
 
 /-- The `StarModule` instance accompanying `starRingOfConjOpposite`. -/
 theorem starModule_of_conjOpposite [StarRing A] (f : A →+* Aᵐᵒᵖ)

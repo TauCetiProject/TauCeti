@@ -368,6 +368,22 @@ theorem apply_star_mul_self_le_of_cstar_source {A B : Type*} [CStarAlgebra A] [R
   rw [heq, map_sub, map_smul] at h
   exact sub_nonneg.mp h
 
+section Ring
+
+variable {A : Type*} [Ring A] [Module ℂ A] [StarRing A] [StarModule ℂ A]
+  [IsScalarTower ℂ A A] (φ : StarPositiveFunctional A)
+
+theorem continuous_leftMul_one : Continuous (φ.leftMul (1 : A)) := by
+  have h : φ.leftMul (1 : A) = LinearMap.id := φ.classMap_ext fun b => by simp
+  rw [h]
+  exact continuous_id
+
+@[simp]
+theorem hilbertLeftMul_one : φ.hilbertLeftMul φ.continuous_leftMul_one = 1 :=
+  φ.hilbertClassMap_clm_ext fun b => by simp
+
+end Ring
+
 section Unital
 
 variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
@@ -379,20 +395,9 @@ theorem continuous_leftMul_of_cstar_source {C : Type*} [CStarAlgebra C]
   (φ.continuous_leftMul_iff _).mpr
     ⟨‖a‖, norm_nonneg _, φ.apply_star_mul_self_le_of_cstar_source f a⟩
 
-theorem continuous_leftMul_one : Continuous (φ.leftMul (1 : A)) := by
-  have h : φ.leftMul (1 : A) = LinearMap.id := by
-    rw [← φ.representation_apply, map_one]
-    rfl
-  rw [h]
-  exact continuous_id
-
 theorem continuous_leftMul_algebraMap (r : ℂ) : Continuous (φ.leftMul (algebraMap ℂ A r)) := by
   rw [Algebra.algebraMap_eq_smul_one]
   exact φ.continuous_leftMul_smul r φ.continuous_leftMul_one
-
-@[simp]
-theorem hilbertLeftMul_one : φ.hilbertLeftMul φ.continuous_leftMul_one = 1 :=
-  φ.hilbertClassMap_clm_ext fun b => by simp
 
 theorem hilbertLeftMul_algebraMap (r : ℂ) :
     φ.hilbertLeftMul (φ.continuous_leftMul_algebraMap r) =

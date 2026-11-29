@@ -75,18 +75,23 @@ private theorem conjugateReverse_algebraMap (r : R) :
       op (algebraMap R _ (star r)) := by
   simp [conjugateReverse, Algebra.compHom_algebraMap_apply, starRingEnd_apply]
 
+private theorem conjugateReverse_involutive :
+    ∀ x ∈ Set.range (T (R := R) q), (conjugateReverse (conjugateReverse x).unop).unop = x := by
+  rintro _ ⟨i, rfl⟩
+  simp [conjugateReverse_T]
+
 /-- The real-parameter star ring structure: generators are self-adjoint and scalars are
 conjugated. Requires `Fact (IsSelfAdjoint (q : R))`, i.e. a star-fixed (e.g. real) parameter. -/
 @[no_expose]
 instance instStarRing : StarRing (InfiniteTypeAHeckeAlgebra R q) :=
-  starRingOfConjOpposite adjoin_range_T conjugateReverse conjugateReverse_algebraMap (by
-    rintro _ ⟨i, rfl⟩
-    simp [conjugateReverse_T])
+  starRingOfConjOpposite adjoin_range_T conjugateReverse conjugateReverse_algebraMap
+    conjugateReverse_involutive
 
 /-- Every generator is self-adjoint in the real-parameter convention. -/
 @[simp]
-theorem star_T (i : ℕ) : star (T q i) = T q i :=
-  congrArg unop (conjugateReverse_T (q := q) i)
+theorem star_T (i : ℕ) : star (T q i) = T q i := by
+  rw [star_starRingOfConjOpposite adjoin_range_T conjugateReverse conjugateReverse_algebraMap
+    conjugateReverse_involutive, conjugateReverse_T, unop_op]
 
 /-- The inverse of every generator is self-adjoint in the real-parameter convention. -/
 theorem star_val_inv_unitT (i : ℕ) :
@@ -97,7 +102,9 @@ theorem star_val_inv_unitT (i : ℕ) :
 
 /-- The real-parameter involution is conjugate-linear over the coefficient ring. -/
 instance instStarModule : StarModule R (InfiniteTypeAHeckeAlgebra R q) :=
-  starModule_of_conjOpposite conjugateReverse conjugateReverse_algebraMap (fun _ ↦ rfl)
+  starModule_of_conjOpposite conjugateReverse conjugateReverse_algebraMap
+    (star_starRingOfConjOpposite adjoin_range_T conjugateReverse conjugateReverse_algebraMap
+      conjugateReverse_involutive)
 
 section UniversalProperty
 

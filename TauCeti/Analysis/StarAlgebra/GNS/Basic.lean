@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Module
+public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Analysis.Normed.Group.NullSubmodule
 public import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
@@ -29,7 +30,10 @@ functionals back along (possibly non-unital) `⋆`-algebra homomorphisms,
 constant keeps the null space (`StarPositiveFunctional.nullSubmodule_smulOfNonneg`),
 `StarPositiveFunctional.ofPositiveLinearMap` views any order-positive functional on a
 `StarOrderedRing` as a `StarPositiveFunctional`, whose null space is then a left ideal
-(`TauCeti.map_star_mul_mul_self_eq_zero`), and
+(`TauCeti.map_star_mul_mul_self_eq_zero`),
+`StarPositiveFunctional.apply_star_mul_mul_nonneg_of_isStarProjection` and
+`StarPositiveFunctional.apply_star_mul_mul_le_of_isStarProjection` establish the non-unital
+quadratic-form bounds `0 ≤ φ (star b * p * b) ≤ φ (star b * b)` for star projections `p`, and
 `StarPositiveFunctional.algebraicPositiveLinearMap` realizes a unital positive functional as the
 positive vector functional at `cyclicVector` on `Module.End ℂ φ.GNS`.
 
@@ -144,6 +148,38 @@ theorem smulOfNonneg_apply (φ : StarPositiveFunctional A) {c : ℂ} (hc : 0 ≤
   (rfl)
 
 variable (φ : StarPositiveFunctional A)
+
+/-- For a star projection `p`, `φ (star b * p * b)` is nonnegative. -/
+theorem apply_star_mul_mul_nonneg_of_isStarProjection {p : A} (hp : IsStarProjection p) (b : A) :
+    0 ≤ φ (star b * p * b) := by
+  have heq : star (p * b) * (p * b) = star b * p * b := by
+    rw [star_mul, hp.isSelfAdjoint.star_eq, ← mul_assoc, mul_assoc (star b) p p,
+      hp.isIdempotentElem.eq]
+  simpa only [heq, φ.toLinearMap_apply] using φ.square_nonneg (p * b)
+
+/-- For a star projection `p`, `φ (star b * p * b) ≤ φ (star b * b)` in any non-unital
+complex `⋆`-algebra. -/
+theorem apply_star_mul_mul_le_of_isStarProjection {p : A} (hp : IsStarProjection p) (b : A) :
+    φ (star b * p * b) ≤ φ (star b * b) := by
+  have hp_mul : p * (p * b) = p * b := by
+    rw [← mul_assoc, hp.isIdempotentElem.eq]
+  have hp_sub : p * (b - p * b) = 0 := by
+    rw [mul_sub, hp_mul, sub_self]
+  have heq : star (b - p * b) * (b - p * b) = star b * b - star b * p * b := by
+    suffices star (b - p * b) * (b - p * b) = star b * (b - p * b) by
+      rw [this, mul_sub, mul_assoc]
+    simp [hp.isSelfAdjoint.star_eq, sub_mul, mul_assoc, hp_sub]
+  have h : 0 ≤ φ (star (b - p * b) * (b - p * b)) := by
+    simpa only [φ.toLinearMap_apply] using φ.square_nonneg (b - p * b)
+  rw [heq, map_sub] at h
+  exact sub_nonneg.mp h
+
+/-- Quadratic-form bound `φ (star b * star p * p * b) ≤ φ (star b * b)` for a star projection
+`p`. -/
+theorem apply_star_mul_self_le_of_isStarProjection {p : A} (hp : IsStarProjection p) (b : A) :
+    φ (star b * star p * p * b) ≤ φ (star b * b) := by
+  rw [hp.isSelfAdjoint.star_eq, mul_assoc (star b) p p, hp.isIdempotentElem.eq]
+  exact φ.apply_star_mul_mul_le_of_isStarProjection hp b
 
 variable [StarModule ℂ A] [IsScalarTower ℂ A A]
 

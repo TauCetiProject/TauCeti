@@ -31,9 +31,8 @@ When `τ * (q + q⁻¹) ^ 2 = 1` for a unit `q : Rˣ`, the change of generators
   `TauCeti.BalancedProjectionAlgebra.heckeEquiv_mem_stage_iff`: finite-stage matching.
 * `TauCeti.BalancedProjectionAlgebra.indexCharacter_heckeEquiv`,
   `TauCeti.BalancedProjectionAlgebra.signCharacter_heckeEquiv`: scalar character matching.
-* `TauCeti.BalancedProjectionAlgebra.heckeEquiv_one_sub_e`,
-  `TauCeti.BalancedProjectionAlgebra.one_add_sq_smul_heckeEquiv_one_sub_e`: action on `1 - e i`
-  and Wenzl's eigenprojection.
+* `TauCeti.BalancedProjectionAlgebra.heckeEquiv_one_sub_e`: action on `1 - e i` as the
+  complementary eigenprojection.
 
 ## References
 
@@ -284,17 +283,6 @@ theorem heckeEquiv_one_sub_e (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ
   match_scalars
   · linear_combination -hτ
   · ring
-
-/-- In Wenzl's generators `g i = q • T i` with `Q = q ^ 2`, the complementary projection `1 - e i`
-satisfies `(1 + Q) • e_i^W = Q - g i`. -/
-theorem one_add_sq_smul_heckeEquiv_one_sub_e (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (i : ℕ) :
-    ((1 : R) + (q : R) ^ 2) • heckeEquiv q hτ (1 - e τ i) =
-      algebraMap R _ ((q : R) ^ 2) - (q : R) • T q i := by
-  have hcoeff : ((1 : R) + (q : R) ^ 2) * (τ * ((q : R) + ↑q⁻¹)) = q := by
-    rw [← Units.val_mul_val_add_val_inv q, mul_assoc, ← val_inv_addInvUnit hτ,
-      ← val_addInvUnit hτ, Units.mul_inv, mul_one]
-  rw [heckeEquiv_one_sub_e hτ, smul_smul, hcoeff, smul_sub, Algebra.algebraMap_eq_smul_one,
-    Algebra.algebraMap_eq_smul_one, smul_smul, ← sq]
 
 end HeckeEigenprojection
 

@@ -81,18 +81,23 @@ private theorem conjugateReverse_algebraMap (r : R) :
       op (algebraMap R _ (star r)) :=
   (conjugateReverseData (R := R) (τ := τ)).property.right r
 
+private theorem conjugateReverse_involutive :
+    ∀ x ∈ Set.range (e (R := R) τ), (conjugateReverse (conjugateReverse x).unop).unop = x := by
+  rintro _ ⟨i, rfl⟩
+  simp [conjugateReverse_e]
+
 /-- When `τ` is self-adjoint, `BalancedProjectionAlgebra R τ` is a star ring in which every
 generator `e i` is self-adjoint and scalars are conjugated. -/
 @[no_expose]
 instance instStarRing : StarRing (BalancedProjectionAlgebra R τ) :=
-  starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap (by
-    rintro _ ⟨i, rfl⟩
-    simp [conjugateReverse_e])
+  starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap
+    conjugateReverse_involutive
 
 /-- Every generator `e i` is self-adjoint. -/
 @[simp]
-theorem star_e (i : ℕ) : star (e (R := R) τ i) = e τ i :=
-  congrArg unop (conjugateReverse_e i)
+theorem star_e (i : ℕ) : star (e (R := R) τ i) = e τ i := by
+  rw [star_starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap
+    conjugateReverse_involutive, conjugateReverse_e, unop_op]
 
 /-- Every generator `e i` is self-adjoint as an `IsSelfAdjoint` predicate. -/
 theorem isSelfAdjoint_e (i : ℕ) : IsSelfAdjoint (e (R := R) τ i) := star_e i
@@ -103,7 +108,9 @@ theorem isStarProjection_e (i : ℕ) : IsStarProjection (e (R := R) τ i) :=
 
 /-- Scalar multiplication is conjugate-linear with respect to `star`. -/
 instance instStarModule : StarModule R (BalancedProjectionAlgebra R τ) :=
-  starModule_of_conjOpposite conjugateReverse conjugateReverse_algebraMap (fun _ ↦ rfl)
+  starModule_of_conjOpposite conjugateReverse conjugateReverse_algebraMap
+    (star_starRingOfConjOpposite adjoin_range_e conjugateReverse conjugateReverse_algebraMap
+      conjugateReverse_involutive)
 
 section UniversalProperty
 
