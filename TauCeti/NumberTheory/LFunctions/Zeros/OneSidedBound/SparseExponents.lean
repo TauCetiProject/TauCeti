@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Card
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Combinatorics.Additive.NoRelation
 
 /-!
@@ -17,11 +15,14 @@ To construct sparse sets of places in a cyclotomic tower, one takes powers of a 
 order `2 ^ s` with exponents from a modular Behrend set. The exponents must avoid weighted
 means with total weight at most `2 * l₀ s`, and the set must be large compared with
 `towerDeg s = 3 * l₀ s * 2 ^ s`. This file supplies the exponent set with the required
-cardinality, and gives a digit bound for constructions that take the digit box as input.
+cardinality in `exists_large_sparse_exponents` and a dyadic digit bound in
+`exists_sparse_place_digit_bound`.
 
 The cardinality budget is that of `New.Parameters.exists_isSparse` in
-`grh/src/New/Reduction/Data/Existence.lean` of lsernau/grh-lean (`72fead1`). We take the
-floor of a real root to choose the digit bound.
+`grh/src/New/Reduction/Data/Existence.lean` of lsernau/grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC) at
+`72fead1`. We use `Nat.log` to round a real root down to a power of two, giving
+`H ^ n ≤ 2 ^ s / W < (2 * H) ^ n` over the reals.
 -/
 
 public section
@@ -34,7 +35,7 @@ private theorem exists_sparse_digit_bound {s n : ℕ} {W : ℝ} (hn : 0 < n)
     (hW : W ≤ 2 ^ s) (ho : (2 : ℝ) ^ s ≤ W ^ (n + 1))
     (hbase : (2 * (l₀ s : ℝ)) ^ n ≤ W) :
     ∃ H : ℕ, 0 < H ∧ (2 * l₀ s * H) ^ n ≤ 2 ^ s ∧ (H : ℝ) ≤ W ∧
-      (2 : ℝ) ^ s < W * (2 * H) ^ n := by
+      (2 : ℝ) ^ s < W * (2 * H) ^ n ∧ ∃ k : ℕ, H = 2 ^ k := by
   have hW₀ : 0 < W := lt_of_lt_of_le (by rw [l₀_def]; positivity) hbase
   let u : ℝ := ((2 : ℝ) ^ s / W) ^ ((n : ℝ)⁻¹)
   have hu₀ : 0 ≤ u := by dsimp [u]; positivity
@@ -52,19 +53,26 @@ private theorem exists_sparse_digit_bound {s n : ℕ} {W : ℝ} (hn : 0 < n)
     have h' := pow_lt_pow_left₀ h hW₀.le hn.ne'
     rw [hup, lt_div_iff₀ hW₀, ← pow_succ] at h'
     exact h'.not_ge ho
-  let H := ⌊u⌋₊
-  have hH : 0 < H := Nat.floor_pos.mpr hu₁
-  have hHu : (H : ℝ) ≤ u := Nat.floor_le hu₀
-  have hH₂ : H + 1 ≤ 2 * H := by omega
-  have huH : u < 2 * (H : ℝ) := (Nat.lt_floor_add_one u).trans_le (by exact_mod_cast hH₂)
-  refine ⟨H, hH, ?_, hHu.trans huW, ?_⟩
-  · have hh := pow_le_pow_left₀ (Nat.cast_nonneg H) hHu n
+  let m := ⌊u⌋₊
+  let k := Nat.log 2 m
+  let H := 2 ^ k
+  have hm : 0 < m := Nat.floor_pos.mpr hu₁
+  have hH : 0 < H := Nat.two_pow_pos k
+  have hHm : H ≤ m := Nat.pow_log_le_self 2 hm.ne'
+  have hmH : m < 2 * H := by
+    simpa only [H, k, pow_succ'] using Nat.lt_pow_succ_log_self (by decide : 1 < 2) m
+  have hHu : (H : ℝ) ≤ u :=
+    (Nat.cast_le.mpr hHm : (H : ℝ) ≤ m).trans (Nat.floor_le hu₀)
+  have hmH' : m + 1 ≤ 2 * H := Nat.succ_le_of_lt hmH
+  have huH : u < 2 * (H : ℝ) := (Nat.lt_floor_add_one u).trans_le (by exact_mod_cast hmH')
+  refine ⟨H, hH, ?_, hHu.trans huW, ?_, k, rfl⟩
+  · have hh : (H : ℝ) ^ n ≤ u ^ n := pow_le_pow_left₀ (Nat.cast_nonneg H) hHu n
     rw [hup] at hh
     have hfit : (2 * (l₀ s : ℝ) * H) ^ n ≤ (2 : ℝ) ^ s := by
       rw [mul_pow]
       exact (mul_le_mul hbase hh (by positivity) hW₀.le).trans_eq (mul_div_cancel₀ _ hW₀.ne')
     exact_mod_cast hfit
-  · have hh := pow_lt_pow_left₀ huH hu₀ hn.ne'
+  · have hh : u ^ n < (2 * (H : ℝ)) ^ n := pow_lt_pow_left₀ huH hu₀ hn.ne'
     rwa [hup, div_lt_iff₀ hW₀, mul_comm] at hh
 
 -- The budget for the base pays both for rounding the digits and for the loss from the sphere.
@@ -106,16 +114,17 @@ private theorem towerDeg_le_sparse_bound {s n H : ℕ} {W : ℝ} (hn : 0 < n)
       rw [← hWW]
       gcongr
 
-/-- Choose a positive side length `H` for the modular Behrend construction. The digit box
-fits modulo `2 ^ s`, and its sphere-count lower bound covers the tower degree after
-multiplication by `W ^ 6`. -/
+/-- For a positive dimension `n` and a scale `W` satisfying the base, overlap, and
+modulus bounds, choose a side length `H = 2 ^ k` for the modular Behrend construction.
+The digit box fits modulo `2 ^ s`, and its sphere-count lower bound covers the tower
+degree after multiplication by `W ^ 6`. -/
 theorem exists_sparse_place_digit_bound {s n : ℕ} {W : ℝ} (hn : 0 < n)
     (hW : W ≤ 2 ^ s) (ho : (2 : ℝ) ^ s ≤ W ^ (n + 1))
     (hbase : (2 * (l₀ s : ℝ)) ^ n ≤ W) :
     ∃ H : ℕ, 0 < H ∧ (2 * l₀ s * H) ^ n ≤ 2 ^ s ∧
-      (towerDeg s : ℝ) ≤ ((H : ℝ) ^ n / (n * H ^ 2)) * W ^ 6 := by
-  obtain ⟨H, hH, hfit, hHW, hcover⟩ := exists_sparse_digit_bound hn hW ho hbase
-  exact ⟨H, hH, hfit, towerDeg_le_sparse_bound hn hbase hHW hcover⟩
+      (towerDeg s : ℝ) ≤ ((H : ℝ) ^ n / (n * H ^ 2)) * W ^ 6 ∧ ∃ k : ℕ, H = 2 ^ k := by
+  obtain ⟨H, hH, hfit, hHW, hcover, hdyadic⟩ := exists_sparse_digit_bound hn hW ho hbase
+  exact ⟨H, hH, hfit, towerDeg_le_sparse_bound hn hbase hHW hcover, hdyadic⟩
 
 /-- At tower exponent `s`, there is a set of exponents below `2 ^ s` with cardinality at least
 `towerDeg s / W ^ 6`, avoiding all nontrivial modular weighted means with positive weights
@@ -127,7 +136,7 @@ theorem exists_large_sparse_exponents {s n : ℕ} {W : ℝ} (hn : 0 < n)
         (a + b) * e₂ ≡ a * e₁ + b * e₃ [MOD 2 ^ s] → e₁ = e₂ ∧ e₂ = e₃ := by
   have hL : 0 < l₀ s := by rw [l₀_def]; positivity
   by_cases hW : W ≤ (2 : ℝ) ^ s
-  · obtain ⟨H, _, hfit, hbudget⟩ := exists_sparse_place_digit_bound hn hW ho hbase
+  · obtain ⟨H, _, hfit, hbudget, _⟩ := exists_sparse_place_digit_bound hn hW ho hbase
     obtain ⟨S, hS, hcard, hmean⟩ :=
       exists_eq_and_eq_of_add_mul_modEq (n := n) (H := H) (L := 2 * l₀ s) (by omega) hfit
     refine ⟨S, hS, hbudget.trans ?_, hmean⟩

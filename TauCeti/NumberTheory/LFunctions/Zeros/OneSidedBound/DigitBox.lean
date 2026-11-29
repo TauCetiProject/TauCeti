@@ -44,8 +44,8 @@ theorem eventually_exists_sparse_place_digit_bound {ε : ℝ} (hε : 0 < ε) :
   refine ⟨n, hn, ?_⟩
   filter_upwards [he, eventually_ge_atTop (1 : ℝ)] with x hx hx₁ s b hlo hup hb
   obtain ⟨hW₁, hW, ho, hbase, _⟩ := hx s hlo hup
-  have ho' : (2 : ℝ) ^ s ≤ (x ^ δ) ^ (n + 1) := ho.trans (pow_le_pow_right₀ hW₁ (by omega))
-  obtain ⟨H, hH, hfit, hbudget⟩ := exists_sparse_place_digit_bound hn hW ho' hbase
+  have ho' : (2 : ℝ) ^ s ≤ (x ^ δ) ^ (n + 1) := ho.trans (pow_le_pow_right₀ hW₁ (by lia))
+  obtain ⟨H, hH, hfit, hbudget, _⟩ := exists_sparse_place_digit_bound hn hW ho' hbase
   have hlog : (x ^ δ) ^ (6 : ℕ) ≤ log b := by
     rw [← rpow_mul_natCast (zero_le_one.trans hx₁)]
     exact (rpow_le_rpow_of_exponent_le hx₁ ((le_div_iff₀ (by norm_num)).mp hδε)).trans hb
