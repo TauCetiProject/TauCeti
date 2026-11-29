@@ -12,16 +12,16 @@ import TauCeti.Analysis.Normed.Group.Basic
 # Q-functions of a discounted Markov decision process
 
 A bounded Q-function is an element `q` of `BoundedFn (S × A)`: a bounded value for each state and
-action. For finitely many nonempty actions, `MDP.maxQ q s = ⨆ b, q (s, b)` is the best value of
-`q` at the state `s`, and the **Q-Bellman operator**
+action. For a nonempty action space, `MDP.maxQ q s = ⨆ b, q (s, b)` is the supremum of `q` over
+the actions at the state `s`, and the **Q-Bellman operator**
 `M.qBellman γ q (s, a) = M.reward s a + γ * M.expect (maxQ q) s a` is the one-step lookahead of
 `maxQ q`. The **optimal Q-function** `M.optimalQ γ` is the limit of the iterates of the Q-Bellman
 operator from `0`.
 
-The Q-Bellman operator and the Bellman optimality operator `MDP.bellman` are related by
-`maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`. For `γ < 1` this identity transports the Bellman
-optimality equation to Q-functions: the optimal Q-function is the one-step lookahead of the optimal
-value, and the optimal value is its maximum over the actions.
+For finitely many actions, the Q-Bellman operator and the Bellman optimality operator
+`MDP.bellman` are related by `maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`. For `γ < 1` this
+identity transports the Bellman optimality equation to Q-functions: the optimal Q-function is the
+one-step lookahead of the optimal value, and the optimal value is its maximum over the actions.
 
 ## Main results
 
@@ -59,20 +59,30 @@ namespace TauCeti.MDP
 
 variable {S A : Type*}
 
-section Finite
+/-! ### The supremum over the actions -/
 
-variable [Finite A] [Nonempty A]
+private theorem abs_apply_le_norm (q : BoundedFn (S × A)) (sa : S × A) : |q sa| ≤ ‖q‖ :=
+  (Real.norm_eq_abs _).symm.trans_le (lp.norm_apply_le_norm ENNReal.top_ne_zero q sa)
 
-/-! ### The maximum over the actions -/
+private theorem bddAbove_range_apply (q : BoundedFn (S × A)) (s : S) :
+    BddAbove (Set.range fun b ↦ q (s, b)) :=
+  ⟨‖q‖, by
+    rintro _ ⟨b, rfl⟩
+    exact (le_abs_self _).trans (abs_apply_le_norm q (s, b))⟩
+
+section Supremum
+
+variable [Nonempty A]
 
 private theorem abs_iSup_apply_le (q : BoundedFn (S × A)) (s : S) :
     |⨆ b, q (s, b)| ≤ ‖q‖ := by
-  obtain ⟨b, hb⟩ := exists_eq_ciSup_of_finite (f := fun b ↦ q (s, b))
-  rw [← hb, ← Real.norm_eq_abs]
-  exact lp.norm_apply_le_norm ENNReal.top_ne_zero q (s, b)
+  obtain ⟨b⟩ := ‹Nonempty A›
+  refine abs_le.2 ⟨?_, ciSup_le fun b ↦ (le_abs_self _).trans (abs_apply_le_norm q (s, b))⟩
+  exact (neg_le_of_abs_le (abs_apply_le_norm q (s, b))).trans
+    (le_ciSup (bddAbove_range_apply q s) b)
 
-/-- The state function `s ↦ ⨆ b, q (s, b)` of a bounded Q-function `q`: the largest value of `q`
-over the actions at each state. -/
+/-- The state function `s ↦ ⨆ b, q (s, b)` of a bounded Q-function `q`: the supremum of `q` over
+the actions at each state. -/
 def maxQ (q : BoundedFn (S × A)) : BoundedFn S :=
   ⟨fun s ↦ ⨆ b, q (s, b),
     memℓp_infty ⟨‖q‖, by
@@ -82,34 +92,48 @@ def maxQ (q : BoundedFn (S × A)) : BoundedFn S :=
 /-- The value of `maxQ q` at a state is the supremum of `q` over the actions. -/
 theorem maxQ_apply (q : BoundedFn (S × A)) (s : S) : maxQ q s = ⨆ b, q (s, b) := (rfl)
 
-/-- Every action value is below the maximum over the actions. -/
-theorem le_maxQ (q : BoundedFn (S × A)) (s : S) (a : A) : q (s, a) ≤ maxQ q s := by
-  rw [maxQ_apply]
-  exact le_ciSup (f := fun b ↦ q (s, b)) (Set.finite_range _).bddAbove a
+/-- Every action value is below the supremum over the actions. -/
+theorem le_maxQ (q : BoundedFn (S × A)) (s : S) (a : A) : q (s, a) ≤ maxQ q s :=
+  le_ciSup (bddAbove_range_apply q s) a
 
-/-- Bounding the maximum over the actions is equivalent to bounding every action value. -/
+/-- Bounding the supremum over the actions is equivalent to bounding every action value. -/
 theorem maxQ_le_iff (q : BoundedFn (S × A)) (s : S) (c : ℝ) :
-    maxQ q s ≤ c ↔ ∀ a, q (s, a) ≤ c := by
-  rw [maxQ_apply]
-  exact ciSup_le_iff (Set.finite_range _).bddAbove
+    maxQ q s ≤ c ↔ ∀ a, q (s, a) ≤ c :=
+  ciSup_le_iff (bddAbove_range_apply q s)
 
-/-- The maximum over the actions does not increase the sup norm. -/
+/-- A Q-function that does not depend on the action is its own supremum over the actions. -/
+theorem maxQ_eq_of_forall_eq {q : BoundedFn (S × A)} {v : BoundedFn S}
+    (h : ∀ s a, q (s, a) = v s) : maxQ q = v :=
+  lp.ext (funext fun s ↦ by simp only [maxQ_apply, h, ciSup_const])
+
+/-- The supremum over the actions of the zero Q-function is zero. -/
+@[simp]
+theorem maxQ_zero : maxQ (0 : BoundedFn (S × A)) = 0 :=
+  maxQ_eq_of_forall_eq fun _ _ ↦ by simp only [lp.coeFn_zero, Pi.zero_apply]
+
+/-- The supremum over the actions of the constant Q-function `c` is the constant `c`. -/
+@[simp]
+theorem maxQ_smul_one (c : ℝ) : maxQ (c • 1 : BoundedFn (S × A)) = c • 1 :=
+  maxQ_eq_of_forall_eq fun _ _ ↦ by
+    simp only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply]
+
+/-- The supremum over the actions does not increase the sup norm. -/
 theorem norm_maxQ_le (q : BoundedFn (S × A)) : ‖maxQ q‖ ≤ ‖q‖ :=
   lp.norm_le_of_forall_le (norm_nonneg q) fun s ↦ by
     rw [Real.norm_eq_abs, maxQ_apply]
     exact abs_iSup_apply_le q s
 
-/-- The maximum over the actions preserves pointwise inequalities. -/
+/-- The supremum over the actions preserves pointwise inequalities. -/
 theorem maxQ_mono {q q' : BoundedFn (S × A)} (h : ∀ sa, q sa ≤ q' sa) (s : S) :
     maxQ q s ≤ maxQ q' s :=
   (maxQ_le_iff q s _).2 fun a ↦ (h (s, a)).trans (le_maxQ q' s a)
 
-/-- Raising a Q-function by a constant `c` raises its maximum over the actions by `c`. -/
+/-- Raising a Q-function by a constant `c` raises its supremum over the actions by `c`. -/
 theorem maxQ_add_smul_one (q : BoundedFn (S × A)) (c : ℝ) :
     maxQ (q + c • 1) = maxQ q + c • 1 := by
   refine lp.ext (funext fun s ↦ ?_)
   simp only [lp.infty_coeFn_add_smul_one, maxQ_apply]
-  exact ((OrderIso.addRight c).map_ciSup (Set.finite_range fun b ↦ q (s, b)).bddAbove).symm
+  exact ((OrderIso.addRight c).map_ciSup (bddAbove_range_apply q s)).symm
 
 private theorem maxQ_sub_le (q q' : BoundedFn (S × A)) (s : S) :
     maxQ q s - maxQ q' s ≤ ‖q - q'‖ := by
@@ -118,13 +142,13 @@ private theorem maxQ_sub_le (q q' : BoundedFn (S × A)) (s : S) :
   rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs] at h
   linarith [le_abs_self (q (s, a) - q' (s, a)), le_maxQ q' s a]
 
-/-- The maximum over the actions does not increase sup-norm distances. -/
+/-- The supremum over the actions does not increase sup-norm distances. -/
 theorem norm_maxQ_sub_le (q q' : BoundedFn (S × A)) : ‖maxQ q - maxQ q'‖ ≤ ‖q - q'‖ := by
   refine lp.norm_le_of_forall_le (norm_nonneg _) fun s ↦ ?_
   rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨maxQ_sub_le q q' s, norm_sub_rev q q' ▸ maxQ_sub_le q' q s⟩
 
-/-- The maximum over the actions is `1`-Lipschitz for the sup norms. -/
+/-- The supremum over the actions is `1`-Lipschitz for the sup norms. -/
 theorem lipschitzWith_maxQ : LipschitzWith 1 (maxQ : BoundedFn (S × A) → BoundedFn S) :=
   LipschitzWith.of_dist_le_mul fun q q' ↦ by
     rw [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul]
@@ -161,9 +185,9 @@ theorem norm_qBellman_le [Nonempty S] (γ : ℝ≥0) (q : BoundedFn (S × A)) :
   gcongr
   exact norm_maxQ_le q
 
-/-- The maximum over the actions of the Q-Bellman operator is the Bellman optimality operator
-applied to the maximum over the actions. -/
-theorem maxQ_qBellman (γ : ℝ≥0) (q : BoundedFn (S × A)) :
+/-- For finitely many actions, the supremum over the actions of the Q-Bellman operator is the
+Bellman optimality operator applied to the supremum over the actions. -/
+theorem maxQ_qBellman [Finite A] (γ : ℝ≥0) (q : BoundedFn (S × A)) :
     maxQ (M.qBellman γ q) = M.bellman γ (maxQ q) :=
   lp.ext (funext fun s ↦ by simp only [maxQ_apply, qBellman_apply, bellman_apply])
 
@@ -236,7 +260,7 @@ theorem norm_optimalQ_le [Nonempty S] (hγ : γ < 1) :
 
 end Countable
 
-end Finite
+end Supremum
 
 /-! ### The optimal Q-function and the optimal value -/
 
