@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Field.PowerModulus
 public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
-public import TauCeti.NumberTheory.Height.LatticeOverPairs
+public import TauCeti.NumberTheory.Height.LatticeOverPairs.Basic
 import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Completion
 
 /-!
