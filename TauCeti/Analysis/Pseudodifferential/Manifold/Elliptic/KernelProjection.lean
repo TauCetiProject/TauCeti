@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 public import TauCeti.Geometry.Manifold.Sobolev.Pairing
 import TauCeti.Analysis.Normed.Operator.ClosedRange
+import TauCeti.Analysis.Pseudodifferential.Manifold.Rellich
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
@@ -148,16 +149,11 @@ theorem IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension (hPe : IsClassi
     (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).ker.IsTopCompl
       (⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v s).ker) := by
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   set L := chartSobolevExtension hc ψ hc' φ P s (s - m)
-  have := (hPe.isFredholm_chartSobolevExtension hP hψ hφ s).finite_ker
-  -- The kernel of `P_s` is the image of the smooth kernel, which is therefore finite-dimensional.
+  -- The kernel of `P_s` is the image of the finite-dimensional smooth kernel.
   have hker : L.ker = (LinearMap.ker P).map (toChartSobolevSpace hc ψ s) :=
     hPe.ker_chartSobolevExtension hψ hφ s
-  let eK := Submodule.equivMapOfInjective _ (toChartSobolevSpace_injective hc ψ hψ s)
-    (LinearMap.ker P)
-  have : FiniteDimensional ℂ (LinearMap.ker P) :=
-    (eK.trans (LinearEquiv.ofEq _ _ hker.symm)).symm.finiteDimensional
+  have := hPe.finiteDimensional_ker
   -- The pairings with a basis `bⱼ` of the smooth kernel cut out the complement.
   let b := Module.finBasis ℂ (LinearMap.ker P)
   let Λ : chartSobolevSpace hc ψ s →L[ℂ] (Fin (Module.finrank ℂ (LinearMap.ker P)) → ℂ) :=
@@ -170,8 +166,8 @@ theorem IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension (hPe : IsClassi
   rw [← hΛ, ← Submodule.range_subtype L.ker]
   refine ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp (L := L.ker.subtypeL)
     ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq ?_).2 ?_)
-  · rw [Module.finrank_fin_fun, ← LinearEquiv.finrank_eq (LinearEquiv.ofEq _ _ hker.symm),
-      ← LinearEquiv.finrank_eq eK]
+  · rw [Module.finrank_fin_fun]
+    exact hPe.finrank_ker_chartSobolevExtension hψ hφ s
   -- On the kernel, `Λ k = 0` forces `k = u` smooth with `∫ ⟪u, u⟫ dμ = 0`, hence `k = 0`.
   refine (injective_iff_map_eq_zero _).2 fun k hk ↦ ?_
   have hk' : (k : chartSobolevSpace hc ψ s) ∈
