@@ -91,9 +91,6 @@ theorem integral_stdGaussian_of_posHomog [NormedAddCommGroup G] [NormedSpace ℝ
     exact add_eq_left.1 h.symm
   rcases subsingleton_or_nontrivial E with hE | hE
   · have hzero : ∀ x : E, f x = 0 := fun x ↦ Subsingleton.elim x 0 ▸ hf0
-    have : IsEmpty (sphere (0 : E) 1) :=
-      ⟨fun u ↦ (zero_ne_one' ℝ)
-        (by simpa [Subsingleton.elim (u : E) 0] using norm_eq_of_mem_sphere u)⟩
     simp [hzero]
   · have : IsProbabilityMeasure (chiMeasure (Module.finrank ℝ E) 1) :=
       isProbabilityMeasure_chiMeasure (Nat.cast_nonneg _) one_pos
