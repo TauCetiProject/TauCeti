@@ -28,20 +28,25 @@ section WeightedColimits
 variable {C : Type*} [Category* C] {A : Type*} [Category* A]
   (P : Cᵒᵖ ⥤ A) [∀ W : C ⥤ Type w, HasColimit ((π W).op ⋙ P)]
 
+/-- A map of weights induces the colimit map obtained by whiskering the
+target cocone by its functor of elements. -/
+noncomputable def colimitWithWeightMap {W W' : C ⥤ Type w} (f : W ⟶ W') :
+    colimit ((π W).op ⋙ P) ⟶ colimit ((π W').op ⋙ P) :=
+  colimit.desc ((π W).op ⋙ P) ((colimit.cocone ((π W').op ⋙ P)).whisker f.mapElements.op)
+
 /-- The colimit against a covariant weight, functorial in the weight. -/
 noncomputable abbrev colimitWithWeight : (C ⥤ Type w) ⥤ A where
   obj W := colimit ((π W).op ⋙ P)
-  map {W W'} f :=
-    colimit.desc ((π W).op ⋙ P) ((colimit.cocone ((π W').op ⋙ P)).whisker f.mapElements.op)
+  map f := colimitWithWeightMap P f
   map_id W := by
     apply colimit.hom_ext
     intro a
-    simp
+    simp [colimitWithWeightMap]
     rfl
   map_comp f g := by
     apply colimit.hom_ext
     intro a
-    simp
+    simp [colimitWithWeightMap]
     rfl
 
 /-- A weight map sends each colimit injection to the injection indexed by its image. -/

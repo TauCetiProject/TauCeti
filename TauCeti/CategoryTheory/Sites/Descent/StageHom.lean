@@ -298,10 +298,12 @@ theorem ι_stageWeightedPresheafObjIso_hom_app
     [∀ X, HasColimit (CostructuredArrow.proj (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op
       (op X) ⋙ P)] (M : F.obj (.mk (op (D.obj i))))
     (x : (((F.stageHomInSource D).flip.obj a).obj (op M)).Elementsᵒᵖ) :
-    colimit.ι ((π (((F.stageHomInSource D).flip.obj a).obj (op M))).op ⋙ P) x ≫
-      (F.stageWeightedPresheafObjIso D P a hE).hom.app (op M) =
-    E.hom.app (op x.unop.obj) ≫ E.right.map
-      ((((F.stageHomInSourceObjIso D a).hom.app (op M)).app x.unop.obj) x.unop.val).op := by
+    dsimp% only [Functor.flip_obj_obj, Functor.comp_obj, flipFunctor_obj,
+      Functor.whiskeringLeft_obj_obj, Functor.op_obj, Over.post_obj, Functor.Elements.π_obj]
+      (colimit.ι ((π (((F.stageHomInSource D).flip.obj a).obj (op M))).op ⋙ P) x ≫
+        (F.stageWeightedPresheafObjIso D P a hE).hom.app (op M) =
+      E.hom.app (op x.unop.obj) ≫ E.right.map
+        ((((F.stageHomInSourceObjIso D a).hom.app (op M)).app x.unop.obj) x.unop.val).op) := by
   unfold stageWeightedPresheafObjIso
   simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
     Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app,

@@ -262,7 +262,7 @@ section WeightedColimits
 
 variable {A : Type*} [Category* A]
 variable (P : Cᵒᵖ ⥤ A)
-variable [∀ W : C ⥤ Type w, HasColimitsOfShape W.Elementsᵒᵖ A]
+variable [∀ W : C ⥤ Type w, HasColimit ((π W).op ⋙ P)]
 variable {J : Type*} [Category* J] {W : J ⥤ C ⥤ Type w} (t : Cocone W)
 
 private noncomputable def weightedCoconeTypes (s : Cocone (W ⋙ colimitWithWeight P)) (X : C) :
@@ -298,6 +298,7 @@ private theorem weightedDescLeg_natural (s : Cocone (W ⋙ colimitWithWeight P))
   have hn := (t.ι.app j).naturality_apply f y
   change (t.ι.app j).app Y ((W.obj j).map f y) =
     t.pt.map f ((t.ι.app j).app X y) at hn
+  -- Evaluating the cocone leg at X gives the component of the weight map.
   change P.map f.op ≫ weightedDescLeg P t ht s X ((t.ι.app j).app X y) =
     weightedDescLeg P t ht s Y (t.pt.map f ((t.ι.app j).app X y))
   rw [← hn, weightedDescLeg_apply, weightedDescLeg_apply]
