@@ -723,7 +723,7 @@ theorem simpleWeylIntertwiner_mem_weightSpace {i : I}
     (hA : A i i = 2) {μ : Dual K H} {m : M} (hm : m ∈ weightSpace R M μ) :
     simpleWeylIntertwiner he hf m ∈ weightSpace R M (μ - μ (R.coroot i) • R.root i) := by
   rw [mem_weightSpace_iff]; intro x
-  rw [cartanAction_simpleWeylIntertwiner_apply he hf hA,
+  rw [lie_cartanElement_eq_cartanAction, cartanAction_simpleWeylIntertwiner_apply he hf hA,
     cartanAction_apply_of_mem_weightSpace hm, map_smul, sub_apply_coroot_smul_root_apply]
 
 /-- **Simple Weyl intertwiners permute weight spaces by simple reflections (inverse direction).**
@@ -736,7 +736,8 @@ theorem simpleWeylIntertwiner_symm_mem_weightSpace {i : I}
     (simpleWeylIntertwiner he hf).symm m ∈ weightSpace R M (μ - μ (R.coroot i) • R.root i) := by
   rw [mem_weightSpace_iff]; intro x
   apply (simpleWeylIntertwiner he hf).injective
-  rw [map_smul, LinearEquiv.apply_symm_apply, simpleWeylIntertwiner_cartanAction_apply he hf hA,
+  rw [map_smul, LinearEquiv.apply_symm_apply, lie_cartanElement_eq_cartanAction,
+    simpleWeylIntertwiner_cartanAction_apply he hf hA,
     LinearEquiv.apply_symm_apply, cartanAction_apply_of_mem_weightSpace hm,
     sub_apply_coroot_smul_root_apply]
 

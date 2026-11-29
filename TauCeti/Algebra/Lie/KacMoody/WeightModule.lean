@@ -9,6 +9,8 @@ public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.KacMoody.Basic
+public import TauCeti.Algebra.Lie.KacMoody.HighestWeight
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Lie.OfAssociative
@@ -26,16 +28,17 @@ between `Enveloping R`-modules and Lie modules whenever Lie-module predicates ar
 
 For any `Enveloping R`-module `M` whose `K`-action is compatible with the algebra structure of
 `Enveloping R`, the Cartan and Chevalley generators act by `K`-linear endomorphisms
-`cartanAction R M`, `positiveAction R M`, and `negativeAction R M`. For `μ ∈ Dual K H`,
-`Enveloping.weightSpace R M μ` is `⨅ x : H, (cartanAction R M x).eigenspace (μ x)` (cf.
-`TauCeti.KacMoody.weightSpace`).
+`cartanAction R M`, `positiveAction R M`, and `negativeAction R M`. Using the canonical
+`PresentedLieAlgebra R`-module structure induced by `Enveloping R`
+(`Enveloping.instLieRingModule` and `Enveloping.instLieModule`), the weight space `M_μ` for
+`μ ∈ Dual K H` is the existing `TauCeti.KacMoody.weightSpace R M μ`.
 The defining relations move weight vectors along simple roots: `positiveAction R M i` carries weight
 `μ` into `μ + αᵢ` and `negativeAction R M i` carries `μ` into `μ - αᵢ`.
 
 A module `M` is a *weight module* (`IsWeightModule R M`) when its weight spaces span `M`. Because
-joint eigenspaces of any linear family are independent (`Enveloping.iSupIndep_weightSpace`) and
-non-linear eigenvalue functions have trivial joint eigenspaces (`TauCeti.iSup_dual_eq_iSup`), every
-`cartanAction`-invariant `K`-subspace of a weight module — in particular every
+joint eigenspaces of any linear family are independent (`TauCeti.KacMoody.iSupIndep_weightSpace`)
+and non-linear eigenvalue functions have trivial joint eigenspaces (`TauCeti.iSup_dual_eq_iSup`),
+every `cartanAction`-invariant `K`-subspace of a weight module — in particular every
 `Enveloping R`-submodule of a weight module — decomposes as the direct sum of its intersections
 with the weight spaces, over an arbitrary base field.
 
@@ -52,12 +55,16 @@ finiteness hypothesis on the index set `I`.
 ## Main definitions
 
 * `TauCeti.KacMoody.Enveloping`: the universal enveloping algebra of `PresentedLieAlgebra R`.
+* `TauCeti.KacMoody.Enveloping.instLieRingModule` and
+  `TauCeti.KacMoody.Enveloping.instLieModule`: scoped canonical Lie-module instances on an
+  `Enveloping R`-module, identifying `TauCeti.KacMoody.weightSpace R M μ` with the `cartanAction`
+  weight spaces.
 * `TauCeti.KacMoody.lieAction`, `TauCeti.KacMoody.cartanAction`,
   `TauCeti.KacMoody.positiveAction`, `TauCeti.KacMoody.negativeAction`: the `K`-linear actions of
   the presented algebra and its Cartan, raising, and lowering generators on an
   `Enveloping R`-module.
-* `TauCeti.KacMoody.Enveloping.weightSpace`: `cartanAction R M` weight spaces, with
-  `TauCeti.KacMoody.weightSpaceMap` and `TauCeti.KacMoody.weightSpaceDirectSumEquiv`.
+* `TauCeti.KacMoody.weightSpaceMap` and `TauCeti.KacMoody.weightSpaceDirectSumEquiv`: functorial
+  weight-space maps and direct-sum decompositions on `TauCeti.KacMoody.weightSpace`.
 * `TauCeti.KacMoody.IsWeightModule`: predicate that the weight spaces span `M`.
 * `TauCeti.KacMoody.IsCategoryO`: Kac's category `O` predicate (weight module with
   finite-dimensional weight spaces and weights bounded above by finitely many cones `λ - Q₊`).
@@ -66,10 +73,11 @@ finiteness hypothesis on the index set `I`.
 
 * `TauCeti.KacMoody.positiveAction_mem_weightSpace` and
   `TauCeti.KacMoody.negativeAction_mem_weightSpace`: ladder shifts by `±αᵢ`.
-* `TauCeti.KacMoody.Enveloping.iSupIndep_weightSpace` and
-  `TauCeti.KacMoody.IsWeightModule.isInternal`: independence and internal decomposition.
+* `TauCeti.KacMoody.IsWeightModule.isInternal`: internal direct-sum decomposition of weight modules.
 * `TauCeti.KacMoody.IsWeightModule.iSup_inf_weightSpace_eq`: every `Enveloping R`-submodule of a
   weight module is the supremum of its weight components.
+* `TauCeti.KacMoody.IsWeightModule.weightSpaceMap_exact`: weight-space functoriality preserves
+  exactness when the source is a weight module.
 * `TauCeti.KacMoody.IsWeightModule.submodule`, `TauCeti.KacMoody.IsWeightModule.quotient`,
   `TauCeti.KacMoody.IsWeightModule.prod`, `TauCeti.KacMoody.IsWeightModule.directSum`, and the
   corresponding closure theorems for `TauCeti.KacMoody.IsCategoryO`.
@@ -295,28 +303,23 @@ variable (M : Type*) [AddCommGroup M] [Module K M] [Module (Enveloping R) M]
 
 namespace Enveloping
 
-/-- The **weight space** `M_μ` of an `Enveloping R`-module `M` for `μ ∈ Dual K H`, defined as the
-joint eigenspace `⨅ x : H, (cartanAction R M x).eigenspace (μ x)`. -/
-noncomputable def weightSpace (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
+/-- The canonical Lie-ring module structure on an `Enveloping R`-module, induced by
+`TauCeti.UniversalEnvelopingAlgebra.asLieRingModule`. -/
+@[instance_reducible]
+noncomputable scoped instance (priority := 1100) instLieRingModule
+    (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
+    (M : Type*) [AddCommGroup M] [Module (Enveloping R) M] :
+    LieRingModule (PresentedLieAlgebra R) M :=
+  TauCeti.UniversalEnvelopingAlgebra.asLieRingModule K (PresentedLieAlgebra R) M
+
+/-- The canonical Lie-module structure on an `Enveloping R`-module, induced by
+`TauCeti.UniversalEnvelopingAlgebra.asLieModule`. -/
+noncomputable scoped instance (priority := 1100) instLieModule
+    (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
     (M : Type*) [AddCommGroup M] [Module K M] [Module (Enveloping R) M]
-    [IsScalarTower K (Enveloping R) M] (μ : Dual K H) : Submodule K M :=
-  ⨅ x : H, (cartanAction R M x).eigenspace (μ x)
-
-theorem weightSpace_def (μ : Dual K H) :
-    weightSpace R M μ = ⨅ x : H, (cartanAction R M x).eigenspace (μ x) := (rfl)
-
-/-- **Weight spaces for distinct weights are independent**, over any base field. -/
-theorem iSupIndep_weightSpace : iSupIndep (weightSpace R M) :=
-  (iSupIndep_iInf_eigenspace fun x : H ↦ cartanAction R M x).comp DFunLike.coe_injective
-
-variable {R M}
-
-/-- **Simultaneous eigenvector criterion for weight spaces.** A vector `m` lies in
-`Enveloping.weightSpace R M μ` if and only if every Cartan element `x : H` acts on `m` by the
-scalar `μ x`. -/
-theorem mem_weightSpace_iff {μ : Dual K H} {m : M} :
-    m ∈ weightSpace R M μ ↔ ∀ x : H, cartanAction R M x m = μ x • m := by
-  simp [weightSpace_def, Submodule.mem_iInf]
+    [IsScalarTower K (Enveloping R) M] :
+    LieModule K (PresentedLieAlgebra R) M :=
+  TauCeti.UniversalEnvelopingAlgebra.asLieModule K (PresentedLieAlgebra R) M
 
 end Enveloping
 
@@ -324,11 +327,24 @@ open Enveloping
 
 variable {R M}
 
+/-- Under the canonical Lie-module structure of an `Enveloping R`-module, the bracket of a
+Cartan element is `cartanAction`. -/
+theorem lie_cartanElement_eq_cartanAction (x : H) (m : M) :
+    ⁅cartanElement R x, m⁆ = cartanAction R M x m :=
+  TauCeti.UniversalEnvelopingAlgebra.asLieRingModule_bracket K (PresentedLieAlgebra R) M
+    (cartanElement R x) m
+
+private theorem toEnd_cartanElement_eq_cartanAction (x : H) :
+    LieModule.toEnd K (PresentedLieAlgebra R) M (cartanElement R x) = cartanAction R M x := by
+  ext m
+  exact lie_cartanElement_eq_cartanAction x m
+
 /-- Every Cartan element `x : H` acts on a vector in `weightSpace R M μ` by the scalar `μ x`. -/
 theorem cartanAction_apply_of_mem_weightSpace {μ : Dual K H} {m : M}
     (hm : m ∈ weightSpace R M μ) (x : H) :
-    cartanAction R M x m = μ x • m :=
-  mem_weightSpace_iff.mp hm x
+    cartanAction R M x m = μ x • m := by
+  rw [← lie_cartanElement_eq_cartanAction]
+  exact mem_weightSpace_iff.mp hm x
 
 /-- The Cartan action stabilizes each weight space. -/
 theorem cartanAction_mem_weightSpace {μ : Dual K H} {m : M} (hm : m ∈ weightSpace R M μ) (x : H) :
@@ -340,17 +356,17 @@ theorem cartanAction_mem_weightSpace {μ : Dual K H} {m : M} (hm : m ∈ weightS
 theorem positiveAction_mem_weightSpace {μ : Dual K H} {m : M}
     (hm : m ∈ weightSpace R M μ) (i : I) :
     positiveAction R M i m ∈ weightSpace R M (μ + R.root i) := by
-  rw [mem_weightSpace_iff]; intro x
-  rw [cartanAction_positiveAction_apply, cartanAction_apply_of_mem_weightSpace hm, map_smul,
-    LinearMap.add_apply, add_smul]
+  rw [positiveAction_apply,
+    ← TauCeti.UniversalEnvelopingAlgebra.asLieRingModule_bracket K (PresentedLieAlgebra R) M]
+  exact lie_positiveGenerator_mem_weightSpace hm i
 
 /-- **Lowering shifts weights by `-αᵢ`.** -/
 theorem negativeAction_mem_weightSpace {μ : Dual K H} {m : M}
     (hm : m ∈ weightSpace R M μ) (i : I) :
     negativeAction R M i m ∈ weightSpace R M (μ - R.root i) := by
-  rw [mem_weightSpace_iff]; intro x
-  rw [cartanAction_negativeAction_apply, cartanAction_apply_of_mem_weightSpace hm, map_smul,
-    LinearMap.sub_apply, sub_smul]
+  rw [negativeAction_apply,
+    ← TauCeti.UniversalEnvelopingAlgebra.asLieRingModule_bracket K (PresentedLieAlgebra R) M]
+  exact lie_negativeGenerator_mem_weightSpace hm i
 
 /-- Iterating `positiveAction R M i` `k` times shifts weights by `k • αᵢ`. -/
 theorem positiveAction_pow_mem_weightSpace {μ : Dual K H} {m : M}
@@ -378,8 +394,9 @@ variable (R M)
 `weightSpace R M μ` over `Dual K H` equals the supremum over all `χ : H → K`. -/
 theorem iSup_weightSpace_eq_iSup_iInf_eigenspace :
     (⨆ μ : Dual K H, weightSpace R M μ) =
-      ⨆ χ : H → K, ⨅ x : H, (cartanAction R M x).eigenspace (χ x) :=
-  iSup_dual_eq_iSup (ρ := cartanAction R M)
+      ⨆ χ : H → K, ⨅ x : H, (cartanAction R M x).eigenspace (χ x) := by
+  simp_rw [KacMoody.weightSpace_def, toEnd_cartanElement_eq_cartanAction]
+  exact iSup_dual_eq_iSup (ρ := cartanAction R M)
     (fun χ ↦ ⨅ x : H, (cartanAction R M x).eigenspace (χ x)) fun _ ↦ le_rfl
 
 /-- If submodules `W j ≤ weightSpace R M (w j)` with pairwise distinct weights `w j` span `M`,
@@ -387,18 +404,24 @@ then each `weightSpace R M (w k)` equals `W k`. -/
 theorem weightSpace_eq_of_iSup_eq_top {κ : Type*} {W : κ → Submodule K M} {w : κ → Dual K H}
     (hW : ∀ j, W j ≤ weightSpace R M (w j)) (htop : ⨆ j, W j = ⊤) (hw : Function.Injective w)
     (k : κ) :
-    weightSpace R M (w k) = W k :=
-  iInf_eigenspace_eq_of_iSup_eq_top (fun x : H ↦ cartanAction R M x) hW htop
-    (DFunLike.coe_injective.comp hw) k
+    weightSpace R M (w k) = W k := by
+  rw [KacMoody.weightSpace_def]
+  exact iInf_eigenspace_eq_of_iSup_eq_top
+    (fun x : H ↦ LieModule.toEnd K (PresentedLieAlgebra R) M (cartanElement R x))
+    (fun j ↦ (hW j).trans_eq (KacMoody.weightSpace_def R M (w j)))
+    htop (DFunLike.coe_injective.comp hw) k
 
 /-- If submodules `W j ≤ weightSpace R M (w j)` span `M`, then every weight outside the range of
 `w` has zero weight space. -/
 theorem weightSpace_eq_bot_of_iSup_eq_top {κ : Type*} {W : κ → Submodule K M} {w : κ → Dual K H}
     (hW : ∀ j, W j ≤ weightSpace R M (w j)) (htop : ⨆ j, W j = ⊤) {μ : Dual K H}
     (hμ : μ ∉ Set.range w) :
-    weightSpace R M μ = ⊥ :=
-  iInf_eigenspace_eq_bot_of_iSup_eq_top (fun x : H ↦ cartanAction R M x) hW htop
-    fun ⟨j, hj⟩ ↦ hμ ⟨j, DFunLike.coe_injective hj⟩
+    weightSpace R M μ = ⊥ := by
+  rw [KacMoody.weightSpace_def]
+  exact iInf_eigenspace_eq_bot_of_iSup_eq_top
+    (fun x : H ↦ LieModule.toEnd K (PresentedLieAlgebra R) M (cartanElement R x))
+    (fun j ↦ (hW j).trans_eq (KacMoody.weightSpace_def R M (w j)))
+    htop fun ⟨j, hj⟩ ↦ hμ ⟨j, DFunLike.coe_injective hj⟩
 
 variable {R M}
 variable {N : Type*} [AddCommGroup N] [Module K N] [Module (Enveloping R) N]
@@ -409,8 +432,8 @@ theorem map_weightSpace_le (f : M →ₗ[Enveloping R] N) (μ : Dual K H) :
     (weightSpace R M μ).map (f.restrictScalars K) ≤ weightSpace R N μ := by
   rintro _ ⟨m, hm, rfl⟩
   rw [mem_weightSpace_iff]; intro x
-  rw [LinearMap.coe_restrictScalars, ← map_cartanAction, cartanAction_apply_of_mem_weightSpace hm,
-    ← LinearMap.coe_restrictScalars (R := K), map_smul]
+  rw [lie_cartanElement_eq_cartanAction, LinearMap.coe_restrictScalars, ← map_cartanAction,
+    cartanAction_apply_of_mem_weightSpace hm, ← LinearMap.coe_restrictScalars (R := K), map_smul]
 
 /-- The `K`-linear map between weight spaces induced by an `Enveloping R`-linear map
 `f : M →ₗ[Enveloping R] N`. -/
@@ -463,8 +486,9 @@ theorem apply_mem_weightSpace_iff_of_injective {f : M →ₗ[Enveloping R] N}
     (hf : Function.Injective f) {μ : Dual K H} {m : M} :
     f m ∈ weightSpace R N μ ↔ m ∈ weightSpace R M μ := by
   refine ⟨fun h ↦ mem_weightSpace_iff.mpr fun x ↦ hf ?_, fun h ↦ map_weightSpace_le f μ ⟨m, h, rfl⟩⟩
-  rw [map_cartanAction, cartanAction_apply_of_mem_weightSpace h,
-    ← LinearMap.coe_restrictScalars (R := K) f, map_smul, LinearMap.coe_restrictScalars]
+  rw [lie_cartanElement_eq_cartanAction, map_cartanAction,
+    cartanAction_apply_of_mem_weightSpace h, ← LinearMap.coe_restrictScalars (R := K) f, map_smul,
+    LinearMap.coe_restrictScalars]
 
 /-- Along an injective `Enveloping R`-linear map, each source weight space equals the `comap` of
 the corresponding target weight space. -/
@@ -478,7 +502,9 @@ spaces. -/
 @[simp]
 theorem weightSpace_prod (μ : Dual K H) :
     weightSpace R (M × N) μ = (weightSpace R M μ).prod (weightSpace R N μ) := by
-  ext ⟨m, n⟩; simp [mem_weightSpace_iff, cartanAction_apply, Prod.ext_iff, forall_and]
+  ext ⟨m, n⟩
+  simp [mem_weightSpace_iff, lie_cartanElement_eq_cartanAction, cartanAction_apply, Prod.ext_iff,
+    forall_and]
 
 section DirectSum
 
@@ -490,7 +516,7 @@ variable {κ : Type*} {P : κ → Type*} [∀ j, AddCommGroup (P j)] [∀ j, Mod
 @[simp]
 theorem mem_weightSpace_directSum_iff {μ : Dual K H} {v : ⨁ j, P j} :
     v ∈ weightSpace R (⨁ j, P j) μ ↔ ∀ j, v j ∈ weightSpace R (P j) μ := by
-  simp only [mem_weightSpace_iff]
+  simp only [mem_weightSpace_iff, lie_cartanElement_eq_cartanAction]
   trans ∀ (x : H) (j : κ), (cartanAction R (⨁ j, P j) x v) j = (μ x • v) j
   · exact forall_congr' fun _ ↦ DFinsupp.ext_iff
   rw [forall_comm]
@@ -606,7 +632,7 @@ theorem IsWeightModule.iSup_inf_weightSpace_eq_of_forall_mapsTo (hM : IsWeightMo
   have htop : (⨆ χ : H → K, ⨅ x : H, (cartanAction R M x).eigenspace (χ x)) = ⊤ := by
     rwa [← iSup_weightSpace_eq_iSup_iInf_eigenspace]
   have hle : P ≤ ⨆ χ : H → K, ⨅ x : H, (cartanAction R M x).eigenspace (χ x) := htop ▸ le_top
-  simp_rw [weightSpace_def]
+  simp_rw [KacMoody.weightSpace_def, toEnd_cartanElement_eq_cartanAction]
   rw [iSup_dual_eq_iSup (ρ := cartanAction R M)
     (fun χ ↦ P ⊓ ⨅ x : H, (cartanAction R M x).eigenspace (χ x)) fun _ ↦ inf_le_right]
   exact P.iSup_inf_iInf_eigenspace_eq_of_le hP hle
@@ -687,6 +713,34 @@ theorem IsWeightModule.weightSpaceMap_surjective (hM : IsWeightModule R M)
   rw [← hM.map_weightSpace_of_surjective hf μ, Submodule.mem_map] at hy
   obtain ⟨x, hx, hxy⟩ := hy
   exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
+
+/-- An exact sequence of `Enveloping R`-linear maps whose first module is a weight module induces
+an exact sequence on every weight space. -/
+theorem IsWeightModule.weightSpaceMap_exact (hM : IsWeightModule R M)
+    {P : Type*} [AddCommGroup P] [Module K P] [Module (Enveloping R) P]
+    [IsScalarTower K (Enveloping R) P]
+    {f : M →ₗ[Enveloping R] N} {g : N →ₗ[Enveloping R] P} (hfg : Function.Exact f g)
+    (μ : Dual K H) :
+    Function.Exact (weightSpaceMap f μ) (weightSpaceMap g μ) := by
+  intro ⟨y, hy⟩
+  constructor
+  · intro hg
+    let f' : M →ₗ[Enveloping R] LinearMap.ker g :=
+      f.codRestrict (LinearMap.ker g) fun m ↦ (hfg (f m)).mpr ⟨m, rfl⟩
+    have hf' : Function.Surjective f' := by
+      rintro ⟨z, hz⟩
+      obtain ⟨m, hm⟩ := (hfg z).mp hz
+      exact ⟨m, Subtype.ext hm⟩
+    have hy' : (⟨y, congrArg Subtype.val hg⟩ : LinearMap.ker g) ∈
+        weightSpace R (LinearMap.ker g) μ :=
+      (apply_mem_weightSpace_iff_of_injective (LinearMap.ker g).injective_subtype).mp hy
+    obtain ⟨x, hx⟩ := hM.weightSpaceMap_surjective hf' μ ⟨_, hy'⟩
+    exact ⟨x, Subtype.ext (congrArg (fun z : weightSpace R (LinearMap.ker g) μ ↦
+      ((z : LinearMap.ker g) : N)) hx)⟩
+  · rintro ⟨x, hx⟩
+    apply Subtype.ext
+    rw [coe_weightSpaceMap_apply, ← congrArg Subtype.val hx]
+    exact (hfg (f x)).mpr ⟨x, rfl⟩
 
 /-- Surjective `Enveloping R`-linear images of weight modules are weight modules. -/
 theorem IsWeightModule.of_surjective (hM : IsWeightModule R M) {f : M →ₗ[Enveloping R] N}

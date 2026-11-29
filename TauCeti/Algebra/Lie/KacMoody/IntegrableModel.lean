@@ -140,6 +140,12 @@ instance : IsScalarTower K (Enveloping R) (OneDimModule R lam hlam) where
   smul_assoc c u v := by
     rw [smul_def, smul_def, AlgHom.map_smul_of_tower, LinearMap.smul_apply]
 
+noncomputable instance : LieRingModule (PresentedLieAlgebra R) (OneDimModule R lam hlam) :=
+  TauCeti.UniversalEnvelopingAlgebra.asLieRingModule K (PresentedLieAlgebra R) _
+
+noncomputable instance : LieModule K (PresentedLieAlgebra R) (OneDimModule R lam hlam) :=
+  TauCeti.UniversalEnvelopingAlgebra.asLieModule K (PresentedLieAlgebra R) _
+
 /-- On `OneDimModule R lam hlam`, `cartanAction` acts by scalar multiplication by `lam x`. -/
 @[simp]
 theorem cartanAction_apply_eq (x : H) (v : OneDimModule R lam hlam) :
@@ -186,7 +192,8 @@ theorem cartanAction_equiv_symm (x : H) (c : K) :
 @[simp]
 theorem weightSpace_self : weightSpace R (OneDimModule R lam hlam) lam = ⊤ := by
   rw [eq_top_iff]
-  exact fun v _ ↦ mem_weightSpace_iff.mpr fun x ↦ cartanAction_apply_eq R lam hlam x v
+  exact fun v _ ↦ mem_weightSpace_iff.mpr fun x ↦ by
+    rw [lie_cartanElement_eq_cartanAction, cartanAction_apply_eq]
 
 /-- Every weight space of `OneDimModule R lam hlam` at a weight `μ ≠ lam` is trivial (`⊥`). -/
 theorem weightSpace_eq_bot_of_ne {μ : Dual K H} (hμ : μ ≠ lam) :
@@ -336,6 +343,12 @@ instance : IsScalarTower K (Enveloping R) (RankOneModule R hA lam n hlam) where
   smul_assoc c u v := by
     rw [smul_def, smul_def, AlgHom.map_smul_of_tower, LinearMap.smul_apply]
 
+noncomputable instance : LieRingModule (PresentedLieAlgebra R) (RankOneModule R hA lam n hlam) :=
+  TauCeti.UniversalEnvelopingAlgebra.asLieRingModule K (PresentedLieAlgebra R) _
+
+noncomputable instance : LieModule K (PresentedLieAlgebra R) (RankOneModule R hA lam n hlam) :=
+  TauCeti.UniversalEnvelopingAlgebra.asLieModule K (PresentedLieAlgebra R) _
+
 /-- Under `equiv`, the Chevalley generator `eᵢ` acts on `RankOneModule R hA lam n hlam` as
 `Sl2Std.raise K n`. -/
 theorem positiveAction_eq (i : I) :
@@ -419,7 +432,8 @@ theorem basis_mem_weightSpace (i : I) (k : Fin (n + 1)) :
   rw [Unique.eq_default i, mem_weightSpace_iff]
   intro x
   apply (equiv R hA lam n hlam).injective
-  rw [equiv_cartanAction_apply, map_smul, equiv_basis, Sl2Std.diag_basis]
+  rw [lie_cartanElement_eq_cartanAction, equiv_cartanAction_apply, map_smul, equiv_basis,
+    Sl2Std.diag_basis]
   simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_smul, ← add_smul, nsmul_eq_mul]
   congr 1
   have h2 : (2⁻¹ : K) * 2 = 1 := inv_mul_cancel₀ two_ne_zero
@@ -517,27 +531,25 @@ theorem equiv_simpleWeylIntertwiner_apply {i : I}
     equiv R hA lam n hlam (simpleWeylIntertwiner he hf v) =
       (Sl2Std.weylUnit K n : Module.End K (Sl2Std K n)) (equiv R hA lam n hlam v) := by
   let : Module ℚ (RankOneModule R hA lam n hlam) := Module.compHom _ (algebraMap ℚ K)
-  let φ := (equiv R hA lam n hlam).symm.conjAlgEquiv K
-  have hep : (Module.End.locallyNilpotentExp
-      (positiveAction R (RankOneModule R hA lam n hlam) i) he).toLinearMap =
-      φ (IsNilpotent.exp (Sl2Std.raise K n)) := by
-    rw [Module.End.locallyNilpotentExp_eq_exp _ (isNilpotent_positiveAction R hA lam n hlam i),
-      positiveAction_eq, IsNilpotent.map_exp Sl2Std.isNilpotent_raise φ]
-  have hfn : (Module.End.locallyNilpotentExp
-      (-negativeAction R (RankOneModule R hA lam n hlam) i)
-      (Module.End.exists_neg_pow_apply_eq_zero hf)).toLinearMap =
-      φ (IsNilpotent.exp (-(Sl2Std.lower K n))) := by
-    rw [Module.End.locallyNilpotentExp_eq_exp _ (isNilpotent_negativeAction R hA lam n hlam i).neg,
-      negativeAction_eq, ← map_neg, IsNilpotent.map_exp Sl2Std.isNilpotent_lower.neg φ]
-  have hweyl : (simpleWeylIntertwiner he hf).toLinearMap =
-      φ (Sl2Std.weylUnit K n : Module.End K (Sl2Std K n)) := by
-    ext x
-    rw [LinearEquiv.coe_coe, simpleWeylIntertwiner_apply, Sl2Std.coe_weylUnit, map_mul, map_mul,
-      _root_.mul_apply_eq_comp, _root_.mul_apply_eq_comp, ← LinearEquiv.coe_toLinearMap, hep,
-      ← LinearEquiv.coe_toLinearMap, hfn]
-  have hv := congrArg (fun g : Module.End K (RankOneModule R hA lam n hlam) ↦
-    equiv R hA lam n hlam (g v)) hweyl
-  simpa [φ, LinearEquiv.conjAlgEquiv_apply] using hv
+  have hpos : Function.Semiconj (equiv R hA lam n hlam)
+      (positiveAction R (RankOneModule R hA lam n hlam) i) (Sl2Std.raise K n) :=
+    equiv_positiveAction_apply R hA lam n hlam i
+  have hneg : Function.Semiconj (equiv R hA lam n hlam)
+      (-negativeAction R (RankOneModule R hA lam n hlam) i) (-Sl2Std.lower K n) := fun w ↦ by
+    simp [equiv_negativeAction_apply]
+  have hre : ∀ w, Module.End.locallyNilpotentExp (Sl2Std.raise K n)
+      Sl2Std.isNilpotent_raise.exists_pow_apply_eq_zero w = IsNilpotent.exp (Sl2Std.raise K n) w :=
+    LinearMap.congr_fun (Module.End.locallyNilpotentExp_eq_exp _ Sl2Std.isNilpotent_raise)
+  have hlo : ∀ w, Module.End.locallyNilpotentExp (-Sl2Std.lower K n)
+      Sl2Std.isNilpotent_lower.neg.exists_pow_apply_eq_zero w =
+      IsNilpotent.exp (-Sl2Std.lower K n) w :=
+    LinearMap.congr_fun (Module.End.locallyNilpotentExp_eq_exp _ Sl2Std.isNilpotent_lower.neg)
+  rw [simpleWeylIntertwiner_apply,
+    Module.End.map_locallyNilpotentExp _ _ Sl2Std.isNilpotent_raise.exists_pow_apply_eq_zero _ hpos,
+    Module.End.map_locallyNilpotentExp _ _ Sl2Std.isNilpotent_lower.neg.exists_pow_apply_eq_zero _
+      hneg,
+    Module.End.map_locallyNilpotentExp _ _ Sl2Std.isNilpotent_raise.exists_pow_apply_eq_zero _ hpos,
+    Sl2Std.coe_weylUnit, _root_.mul_apply_eq_comp, _root_.mul_apply_eq_comp, hre, hlo, hre]
 
 /-- On the coordinate basis of `RankOneModule`, `simpleWeylIntertwiner` reverses the basis with
 signs `(-1) ^ (n - k)`. -/

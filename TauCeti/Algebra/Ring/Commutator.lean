@@ -229,18 +229,24 @@ theorem pow_mul_eq_sum_antidiagonal (x y : A) (n : ℕ) :
       ∑ ij ∈ Finset.antidiagonal n,
         n.choose ij.fst • ((fun z ↦ ⁅x, z⁆)^[ij.fst] y * x ^ ij.snd) := by
   let : LieRing A := LieRing.ofAssociativeRing
+  have hbr (u v : A) :
+      @Bracket.bracket A A LieRingModule.ofAssociativeModule.toBracket u v = u * v := by
+    rw [@lie_eq_smul A _ A _ _ u v, smul_eq_mul]
+  have htoEnd_eq :
+      @LieModule.toEnd ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
+        LieModule.ofAssociativeModule x = Algebra.lmul ℤ A x := by
+    ext z
+    rw [@LieModule.toEnd_apply_apply ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
+      LieModule.ofAssociativeModule x z, hbr, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
   have htoEnd (k : ℕ) (z : A) :
       ((@LieModule.toEnd ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
         LieModule.ofAssociativeModule x) ^ k) z = x ^ k * z := by
-    rw [show @LieModule.toEnd ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
-      LieModule.ofAssociativeModule x = Algebra.lmul ℤ A x from rfl, ← map_pow]
-    rfl
+    rw [htoEnd_eq, ← map_pow, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+  have had_eq : ⇑(LieAlgebra.ad ℤ A x) = fun w ↦ ⁅x, w⁆ :=
+    funext (LieAlgebra.ad_apply ℤ A x)
   have had (k : ℕ) (z : A) :
       ((LieAlgebra.ad ℤ A x) ^ k) z = (fun w ↦ ⁅x, w⁆)^[k] z := by
-    rw [pow_apply_eq_iterate]
-    rfl
-  have hbr (u v : A) :
-      @Bracket.bracket A A LieRingModule.ofAssociativeModule.toBracket u v = u * v := rfl
+    rw [pow_apply_eq_iterate, had_eq]
   simpa only [htoEnd, had, hbr, mul_one] using
     @LieModule.toEnd_pow_lie ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
       LieModule.ofAssociativeModule x y 1 n
