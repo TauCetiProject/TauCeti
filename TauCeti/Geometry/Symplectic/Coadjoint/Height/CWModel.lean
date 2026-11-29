@@ -42,11 +42,13 @@ integral homology and cohomology. Write `S_m ⊆ W / W_μ` for the set of cosets
   finite CW model of `O_μ` whose cells are in bijection with `W / W_μ` and which has no cells of
   odd dimension
   (`TauCeti.Lie.exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation`).
-* **Integral homology with the cells as basis.** Since no two indices differ by one, the cellular
-  differentials vanish and `H_m(O_μ; ℤ)` is the free abelian group on `S_m`
+* **Integral homology is free on `S_m`.** Since no two indices differ by one, the cellular
+  differentials vanish and `H_m(O_μ; ℤ)` is isomorphic to the free abelian group on `S_m`
   (`nonempty_singularHomology_int_linearEquiv_finsupp_quotient_stabilizer_coadjointRepresentation`).
-  In particular it vanishes in odd degrees, and in degree `2 j` it is free with one generator for
-  each point of the Weyl orbit `W μ` at which exactly `j` roots have the sign they have at `X`.
+  In particular it vanishes in odd degrees, and in degree `2 j` it is free of rank the number of
+  points of the Weyl orbit `W μ` at which exactly `j` roots have the sign they have at `X`. The
+  isomorphism is only asserted to exist: it is not identified with a map built from the cells of
+  the CW model, so this does not say that the cells give a basis.
 * **Integral cohomology.** By the universal coefficient theorem, `H^m(O_μ; A)` is the group of
   functions `S_m → A`, for every abelian group `A`
   (`nonempty_singularCohomology_int_linearEquiv_pi_quotient_stabilizer_coadjointRepresentation`).
